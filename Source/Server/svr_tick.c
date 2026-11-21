@@ -1457,8 +1457,8 @@ void plr_newlogin(int nr)
 		}
 	}
 
-	ch[cn].creation_date = time(NULL);
-	ch[cn].login_date = time(NULL);
+	ch[cn].creation_date = merc_time();
+	ch[cn].login_date = merc_time();
 	ch[cn].flags |= CF_NEWUSER | CF_PLAYER;
 	ch[cn].addr   = player[nr].addr;
 	char_add_net(cn, ch[cn].addr);
@@ -1605,7 +1605,7 @@ void plr_login(int nr)
 	xsend(nr, buf, 2);
 
 	ch[cn].used = USE_ACTIVE;
-	ch[cn].login_date = time(NULL);
+	ch[cn].login_date = merc_time();
 	ch[cn].addr = player[nr].addr;
 	char_add_net(cn, ch[cn].addr);
 	ch[cn].current_online_time = 0;
@@ -1779,7 +1779,7 @@ void plr_logout(int cn, int nr, int reason)
 		ch[cn].data[96] = 0;
 
 		ch[cn].used = USE_NONACTIVE;
-		ch[cn].logout_date = time(NULL);
+		ch[cn].logout_date = merc_time();
 
 		ch[cn].flags |= CF_SAVEME;
 
@@ -3810,7 +3810,7 @@ void check_expire(int cn)
 {
 	int erase = 0, t, week = 60 * 60 * 24 * 7, day = 60 * 60 * 24;
 
-	t = time(NULL);
+	t = merc_time();
 
 	if (ch[cn].points_tot==0)
 	{
@@ -3897,7 +3897,7 @@ void tick(void)
 
 	prof_tick();
 
-	t  = time(NULL);
+	t  = merc_time();
 	tm = localtime(&t);
 	hour = tm->tm_hour;
 
@@ -4120,7 +4120,7 @@ void tick(void)
 	if (cltick>17)
 	{
 		cltick = 0;
-		n = clock() / (CLOCKS_PER_SEC / 100);
+		n = merc_cpu_centis();
 		if (cl && n>cl)
 		{
 			globs->load = n - cl;

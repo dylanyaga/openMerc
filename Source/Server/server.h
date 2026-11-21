@@ -10,6 +10,10 @@
 #include <time.h>
 #endif
 
+/* per-connection tick and output buffer sizes (server.c, sim.c) */
+#define TBUFSIZE (4096*16)
+#define OBUFSIZE (TBUFSIZE)
+
 #include "gendefs.h"
 #include "data.h"
 #include "globals.h"

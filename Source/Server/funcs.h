@@ -16,6 +16,15 @@ unsigned long long prof_start(void);
 void prof_stop(int task, unsigned long long cycle);
 int csend(int nr, unsigned char *buf, int len);
 void pkt_list(void);
+void compress_ticks(void);
+void init_world(unsigned int seed, int write_pidfile);
+unsigned int xcrypt(unsigned int val);
+
+// sim.c: deterministic simulation and the clock seams
+extern int sim_mode;
+time_t merc_time(void);           // game wall clock (simulated in simulation)
+long merc_cpu_centis(void);       // CPU time in 1/100 s (constant in simulation)
+int sim_main(int argc, char *args[]);
 
 // rdtsc
 unsigned long long rdtsc(void);

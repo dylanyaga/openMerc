@@ -7535,7 +7535,7 @@ void do_seen(int cn, char *cco)
 		struct tm tlast, tnow, *tmp;
 
 		last = max(ch[co].login_date, ch[co].logout_date);
-		now  = time(NULL);
+		now  = merc_time();
 
 		tmp = localtime(&last);
 		tlast = *tmp;
@@ -7567,7 +7567,7 @@ void do_seen(int cn, char *cco)
 	else
 	{
 		last_date = max(ch[co].login_date, ch[co].logout_date) / (24 * 3600);
-		current_date = time(NULL) / (24 * 3600);
+		current_date = merc_time() / (24 * 3600);
 		days = current_date - last_date;
 		switch (days)
 		{

@@ -24,9 +24,6 @@
 #include <sys/wait.h>
 #include <errno.h>
 
-#define TBUFSIZE (4096*16)
-#define OBUFSIZE (TBUFSIZE)
-
 #include "server.h"
 
 volatile int quit = 0;
@@ -842,12 +839,105 @@ void tmplabcheck(int in)
 
 int see_hit = 0, see_miss = 0;
 
+/* everything between opening the listen socket and the game loop; shared
+   by the server and the simulation (sim.c), in the original order */
+void init_world(unsigned int seed, int write_pidfile)
+{
+	int n, pidfile;
+	char pid_str[10];
+
+	for (n = 1; n<MAXPLAYER; n++)
+	{
+		player[n].sock  = 0;
+		player[n].tbuf  = malloc(16 * TBUFSIZE);
+		player[n].obuf  = malloc(OBUFSIZE);
+		player[n].ltick = 0;
+		player[n].rtick = 0;
+	}
+
+	for (n = 1; n<MAXCHARS; n++)
+	{
+		if (ch[n].used==USE_ACTIVE)
+		{
+			plr_logout(n, 0, LO_SHUTDOWN);
+		}
+	}
+
+	srand(seed);
+
+	/* set up pid file */
+	if (write_pidfile)
+	{
+		pidfile = open("server.pid", O_WRONLY | O_CREAT | O_TRUNC, 0664);
+		if (pidfile!=-1)
+		{
+			sprintf(pid_str, "%d\n", getpid());
+			write(pidfile, pid_str, strlen(pid_str));
+			close(pidfile);
+			chmod("server.pid", 0664);
+		}
+	}
+
+	init_node();
+	init_lab9();
+	god_init_freelist();
+	god_init_badnames();
+	init_badwords();
+	god_read_banlist();
+	reset_changed_items();
+
+	// remove lab items from all players (leave this here for a while!)
+	for (n = 1; n<MAXITEM; n++)
+	{
+		if (!it[n].used)
+		{
+			continue;
+		}
+		if (it[n].flags & IF_LABYDESTROY)
+		{
+			tmplabcheck(n);
+		}
+		if ((it[n].flags & IF_SOULSTONE) && it[n].max_damage==0)
+		{
+			it[n].max_damage = 60000;
+			xlog("Set %s (%d) max_damage to %d", it[n].name, n, it[n].max_damage);
+		}
+	}
+
+	for (n = 1; n<MAXTCHARS; n++)
+	{
+		int x, y;
+
+		if (!ch_temp[n].used)
+		{
+			continue;
+		}
+
+		x = ch_temp[n].data[29] % MAPX;
+		y = ch_temp[n].data[29] / MAPX;
+
+		if (!x && !y)
+		{
+			continue;
+		}
+
+		if (abs(x - ch_temp[n].x) + abs(y - ch_temp[n].y)>200)
+		{
+			xlog("RESET %d (%s): %d %d -> %d %d", n, ch_temp[n].name, ch_temp[n].x, ch_temp[n].y, x, y);
+			ch_temp[n].data[29] = ch_temp[n].x + ch_temp[n].y * MAPX;
+		}
+	}
+
+	globs->flags |= GF_DIRTY;
+
+	load_mod();
+
+}
+
 int main(int argc, char *args[])
 {
 	int sock, n, one = 1, doleave = 0, ltimer = 0;
 	struct sockaddr_in addr;
-	int pidfile;
-	char pid_str[10];
 	unsigned long long t1, t2;
 
 	nice(5);
@@ -911,7 +1001,7 @@ int main(int argc, char *args[])
 	if (globs->flags & GF_DIRTY)
 	{
 		xlog("Data files were not cleanly unmounted.");
-		if (argc!=2)
+		if (argc!=2 && !(argc>1 && strcasecmp("simulate", args[1])==0))
 		{
 			exit(1);
 		}
@@ -975,6 +1065,11 @@ int main(int argc, char *args[])
 		}
 	}
 
+	if (argc>1 && strcasecmp("simulate", args[1])==0)
+	{
+		return(sim_main(argc, args));
+	}
+
 	sock = socket(PF_INET, SOCK_STREAM, 0);
 	if (sock==-1)
 	{
@@ -1002,88 +1097,7 @@ int main(int argc, char *args[])
 		return(1);
 	}
 
-	for (n = 1; n<MAXPLAYER; n++)
-	{
-		player[n].sock  = 0;
-		player[n].tbuf  = malloc(16 * TBUFSIZE);
-		player[n].obuf  = malloc(OBUFSIZE);
-		player[n].ltick = 0;
-		player[n].rtick = 0;
-	}
-
-	for (n = 1; n<MAXCHARS; n++)
-	{
-		if (ch[n].used==USE_ACTIVE)
-		{
-			plr_logout(n, 0, LO_SHUTDOWN);
-		}
-	}
-
-	srand(time(NULL));
-
-	/* set up pid file */
-	pidfile = open("server.pid", O_WRONLY | O_CREAT | O_TRUNC, 0664);
-	if (pidfile!=-1)
-	{
-		sprintf(pid_str, "%d\n", getpid());
-		write(pidfile, pid_str, strlen(pid_str));
-		close(pidfile);
-		chmod("server.pid", 0664);
-	}
-
-	init_node();
-	init_lab9();
-	god_init_freelist();
-	god_init_badnames();
-	init_badwords();
-	god_read_banlist();
-	reset_changed_items();
-
-	// remove lab items from all players (leave this here for a while!)
-	for (n = 1; n<MAXITEM; n++)
-	{
-		if (!it[n].used)
-		{
-			continue;
-		}
-		if (it[n].flags & IF_LABYDESTROY)
-		{
-			tmplabcheck(n);
-		}
-		if ((it[n].flags & IF_SOULSTONE) && it[n].max_damage==0)
-		{
-			it[n].max_damage = 60000;
-			xlog("Set %s (%d) max_damage to %d", it[n].name, n, it[n].max_damage);
-		}
-	}
-
-	for (n = 1; n<MAXTCHARS; n++)
-	{
-		int x, y;
-
-		if (!ch_temp[n].used)
-		{
-			continue;
-		}
-
-		x = ch_temp[n].data[29] % MAPX;
-		y = ch_temp[n].data[29] / MAPX;
-
-		if (!x && !y)
-		{
-			continue;
-		}
-
-		if (abs(x - ch_temp[n].x) + abs(y - ch_temp[n].y)>200)
-		{
-			xlog("RESET %d (%s): %d %d -> %d %d", n, ch_temp[n].name, ch_temp[n].x, ch_temp[n].y, x, y);
-			ch_temp[n].data[29] = ch_temp[n].x + ch_temp[n].y * MAPX;
-		}
-	}
-
-	globs->flags |= GF_DIRTY;
-
-	load_mod();
+	init_world((unsigned int)time(NULL), 1);
 
 	xlog("Entering game loop...");
 

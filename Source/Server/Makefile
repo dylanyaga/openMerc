@@ -27,7 +27,7 @@ SERVER_SRCS = server.c svr_disk.c svr_tick.c svr_act.c driver.c svr_god.c \
 	svr_do.c svr_glob.c build.c use_driver.c look_driver.c svr_effect.c \
 	driver_etc.c driver_generic.c populate.c helper.c skill.c skill_driver.c \
 	talk.c area.c path.c stunrun.c cityattack.c npc_malte.c lab9.c rdtsc.c \
-	ccp_driver.c
+	ccp_driver.c sim.c
 SERVER_OBJS = $(SERVER_SRCS:%.c=$(OBJDIR)/%.o)
 
 HEADERS = client.h data.h funcs.h gendefs.h globals.h server.h driver.h \

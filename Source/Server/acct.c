@@ -712,7 +712,7 @@ void view_character_template(LIST *head)
 	       ch_temp[cn].sound);
 
 	printf("<tr><td valign=top>Class:</td><td><input type=text name=class value=\"%d\" size=10 maxlength=10></td></tr>\n",
-	       ch_temp[cn].class);
+	       ch_temp[cn].monster_class);
 
 	printf("<tr><td valign=top>Flags:</td><td>\n");
 	printf("<input type=checkbox name=flags value=%Lu %s>Infrared<br>\n",
@@ -939,7 +939,7 @@ void view_character_player(LIST *head)
 	       ch[cn].sound);
 
 	printf("<tr><td valign=top>Class:</td><td><input type=text name=class value=\"%d\" size=10 maxlength=10></td></tr>\n",
-	       ch[cn].class);
+	       ch[cn].monster_class);
 
 	printf("<tr><td valign=top>Flags:</td><td>\n");
 	printf("<input type=checkbox name=flags value=%Lu %s>Player<br>\n", CF_PLAYER, (ch[cn].flags & CF_PLAYER) ? "checked" : "");
@@ -1910,7 +1910,7 @@ void update_character_player(LIST *head)
 	tmp = find_val(head, "class");
 	if (tmp)
 	{
-		ch[cn].class = atoi(tmp);
+		ch[cn].monster_class = atoi(tmp);
 	}
 	else
 	{
@@ -2554,7 +2554,7 @@ void update_character_template(LIST *head)
 	tmp = find_val(head, "class");
 	if (tmp)
 	{
-		ch_temp[cn].class = atoi(tmp);
+		ch_temp[cn].monster_class = atoi(tmp);
 	}
 	else
 	{

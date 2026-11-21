@@ -1313,7 +1313,7 @@ void init_badwords(void)
 		if (cursize>=maxsize)
 		{
 			maxsize += 256;
-			badword  = realloc(badword, maxsize * sizeof(char**));
+			badword  = (char **)realloc(badword, maxsize * sizeof(char**));
 		}
 		badword[cursize++] = strdup(buf);
 	}
@@ -1396,7 +1396,7 @@ void show_time(int cn)
 	            year);
 }
 
-void scprintf(char *dst, char *format, ...)
+void scprintf(char *dst, const char *format, ...)
 {
 	va_list va;
 

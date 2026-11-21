@@ -239,7 +239,7 @@ struct seen
 {
 	int co;
 	int dist;
-	int friend;
+	int is_friend;
 	int stun;
 	int help;
 };
@@ -263,7 +263,7 @@ int npc_stunrun_high(int cn)
 			{
 				seen[maxseen].co = co;
 				seen[maxseen].dist = npc_dist(cn, co);
-				seen[maxseen].friend = 1;
+				seen[maxseen].is_friend = 1;
 				seen[maxseen].stun = 0;
 				seen[maxseen].help = (ch[co].a_hp<ch[co].hp[5] * 400);
 				help = max(seen[maxseen].help, help);
@@ -273,7 +273,7 @@ int npc_stunrun_high(int cn)
 			{
 				seen[maxseen].co = co;
 				seen[maxseen].dist = npc_dist(cn, co);
-				seen[maxseen].friend = 0;
+				seen[maxseen].is_friend = 0;
 				if (!npc_is_stunned(co))
 				{
 					seen[maxseen].stun = (ch[cn].skill[SK_STUN][5] * 12>ch[co].skill[SK_RESIST][5] * 10);
@@ -356,7 +356,7 @@ int npc_stunrun_high(int cn)
 		{
 			seen[maxseen].co = co;
 			seen[maxseen].dist = npc_dist(cn, co);
-			seen[maxseen].friend = 0;
+			seen[maxseen].is_friend = 0;
 			seen[maxseen].stun = (ch[cn].skill[SK_STUN][5] * 12>ch[co].skill[SK_RESIST][5] * 10);
 			if (seen[maxseen].stun)
 			{
@@ -384,7 +384,7 @@ int npc_stunrun_high(int cn)
 	        do_sayx(cn,"%s: dist=%d, friend=%d, stun=%d, help=%d",
 	                ch[seen[n].co].reference,
 	                seen[n].dist,
-	                seen[n].friend,
+	                seen[n].is_friend,
 	                seen[n].stun,
 	                seen[n].help);
 	   } */
@@ -430,7 +430,7 @@ int npc_stunrun_high(int cn)
 
 		for (n = 0; n<maxseen; n++)
 		{
-			if (!seen[n].friend)
+			if (!seen[n].is_friend)
 			{
 				if (seen[n].dist<6)
 				{

@@ -11,7 +11,7 @@
 // On-disk layout note: every struct below is mmapped straight from .dat files
 // (and the protocol code copies fields byte-for-byte), so the layout must stay
 // identical to the original i386 build. Use fixed-width types, never long or
-// time_t, in these structs. The _Static_asserts at the end pin the struct sizes.
+// time_t, in these structs. The static asserts at the end pin the struct sizes.
 
 // For all .used:
 #define USE_EMPTY     ((unsigned char)0)
@@ -466,7 +466,7 @@ struct character
 
 	int unreach, unreachx, unreachy;
 
-	int class;                      // monster class
+	int monster_class;              // monster class (was "class", a C++ keyword)
 
 	int future3[12];
 
@@ -657,8 +657,15 @@ extern struct see_map *  see;
 
 /* Sizes of the original i386 on-disk format. If one of these fires, the
    .dat files and the client protocol would no longer match. */
-_Static_assert(sizeof(struct global)    ==  644, "struct global must match i386 layout");
-_Static_assert(sizeof(struct map)       ==   28, "struct map must match i386 layout");
-_Static_assert(sizeof(struct character) == 3605, "struct character must match i386 layout");
-_Static_assert(sizeof(struct item)      ==  634, "struct item must match i386 layout");
-_Static_assert(sizeof(struct effect)    ==   47, "struct effect must match i386 layout");
+/* data.h is shared by the C++ server and the C web tools */
+#ifdef __cplusplus
+#define MERC_STATIC_ASSERT(cond, msg) static_assert(cond, msg)
+#else
+#define MERC_STATIC_ASSERT(cond, msg) _Static_assert(cond, msg)
+#endif
+
+MERC_STATIC_ASSERT(sizeof(struct global)    ==  644, "struct global must match i386 layout");
+MERC_STATIC_ASSERT(sizeof(struct map)       ==   28, "struct map must match i386 layout");
+MERC_STATIC_ASSERT(sizeof(struct character) == 3605, "struct character must match i386 layout");
+MERC_STATIC_ASSERT(sizeof(struct item)      ==  634, "struct item must match i386 layout");
+MERC_STATIC_ASSERT(sizeof(struct effect)    ==   47, "struct effect must match i386 layout");

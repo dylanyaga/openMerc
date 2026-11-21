@@ -3759,7 +3759,7 @@ void god_init_badnames(void)
 		if (cursize>=maxsize)
 		{
 			maxsize += 256;
-			badname  = realloc(badname, maxsize * sizeof(char**));
+			badname  = (char **)realloc(badname, maxsize * sizeof(char**));
 		}
 		badname[cursize++] = strdup(buf);
 	}

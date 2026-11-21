@@ -63,7 +63,7 @@ void initspiral()
 }
 
 
-void do_area_log(int cn, int co, int xs, int ys, int font, char *format, ...) // cn,co are the only ones NOT to get the message
+void do_area_log(int cn, int co, int xs, int ys, int font, const char *format, ...) // cn,co are the only ones NOT to get the message
 {
 	int x, y, cc, m;
 	va_list args;
@@ -354,7 +354,7 @@ void do_log(int cn, int font, char *text)
 	}
 }
 
-void do_char_log(int cn, int font, char *format, ...)
+void do_char_log(int cn, int font, const char *format, ...)
 {
 	va_list args;
 	char buf[1024];
@@ -370,7 +370,7 @@ void do_char_log(int cn, int font, char *format, ...)
 	va_end(args);
 }
 
-void do_staff_log(int font, char *format, ...)
+void do_staff_log(int font, const char *format, ...)
 {
 	va_list args;
 	char buf[1024];
@@ -391,7 +391,7 @@ void do_staff_log(int font, char *format, ...)
 
 /* CS, 991113: #NOWHO and visibility levels */
 /* A level conscious variant of do_staff_log() */
-void do_admin_log(int source, char *format, ...)
+void do_admin_log(int source, const char *format, ...)
 {
 	va_list args;
 	char buf[1024];
@@ -424,7 +424,7 @@ void do_admin_log(int source, char *format, ...)
 
 /* CS, 991205: Players see new arrivals */
 /* Announcement to all players */
-void do_announce(int source, int author, char *format, ...)
+void do_announce(int source, int author, const char *format, ...)
 {
 	va_list args;
 	char buf_anon[1024];
@@ -471,7 +471,7 @@ void do_announce(int source, int author, char *format, ...)
 	va_end(args);
 }
 
-void do_caution(int source, int author, char *format, ...)
+void do_caution(int source, int author, const char *format, ...)
 {
 	va_list args;
 	char buf_anon[1024];
@@ -518,7 +518,7 @@ void do_caution(int source, int author, char *format, ...)
 	va_end(args);
 }
 
-void do_imp_log(int font, char *format, ...)
+void do_imp_log(int font, const char *format, ...)
 {
 	va_list args;
 	char buf[1024];
@@ -3102,7 +3102,7 @@ void process_options(int cn, char *buf)
 	}
 }
 
-void do_sayx(int cn, char *format, ...)
+void do_sayx(int cn, const char *format, ...)
 {
 	va_list args;
 	char buf[1024];
@@ -3323,10 +3323,10 @@ void do_char_killed(int cn, int co)
 		}
 		else
 		{
-			if (ch[co].class && !killed_class(cn, ch[co].class))
+			if (ch[co].monster_class && !killed_class(cn, ch[co].monster_class))
 			{
 				do_char_log(cn, 0, "You just killed your first %s. Good job.\n",
-				            get_class_name(ch[co].class));
+				            get_class_name(ch[co].monster_class));
 				do_give_exp(cn, do_char_score(co) * 25, 0, -1);
 			}
 		}
@@ -6445,7 +6445,7 @@ void do_look_char(int cn, int co, int godflag, int autoflag, int lootflag)
 		*(unsigned short*)(buf + 13) = 35;
 		*(unsigned char*)(buf + 15)  = autoflag;
 	}
-	xsend(nr, buf, 16);
+	xsend(nr, (unsigned char *)buf, 16);
 
 	buf[0] = SV_LOOK2;
 
@@ -6469,7 +6469,7 @@ void do_look_char(int cn, int co, int godflag, int autoflag, int lootflag)
 		mana_diff = ch[co].mana[5] / 2 - RANDOM(ch[co].mana[5] + 1);
 	}
 	*(unsigned int*)(buf + 9) = ch[co].hp[5] + hp_diff;
-	xsend(nr, buf, 16);
+	xsend(nr, (unsigned char *)buf, 16);
 
 	buf[0] = SV_LOOK3;
 	*(unsigned short*)(buf + 1)  = ch[co].end[5] + end_diff;
@@ -6480,7 +6480,7 @@ void do_look_char(int cn, int co, int godflag, int autoflag, int lootflag)
 	*(unsigned short*)(buf + 11) = ch[co].mana[5] + mana_diff;
 	*(unsigned short*)(buf + 13) = (ch[co].a_mana + 500) / 1000 + mana_diff;
 
-	xsend(nr, buf, 16);
+	xsend(nr, (unsigned char *)buf, 16);
 
 	buf[0] = SV_LOOK4;
 	if (p<=75)
@@ -6524,14 +6524,14 @@ void do_look_char(int cn, int co, int godflag, int autoflag, int lootflag)
 		*(unsigned char*)(buf + 5) = 0;
 	}
 
-	xsend(nr, buf, 16);
+	xsend(nr, (unsigned char *)buf, 16);
 
 	buf[0] = SV_LOOK5;
 	for (n = 0; n<15; n++)
 	{
 		buf[n + 1] = ch[co].name[n];
 	}
-	xsend(nr, buf, 16);
+	xsend(nr, (unsigned char *)buf, 16);
 
 	if ((ch[co].flags & (CF_MERCHANT | CF_BODY)) && !autoflag)
 	{
@@ -6560,7 +6560,7 @@ void do_look_char(int cn, int co, int godflag, int autoflag, int lootflag)
 				*(unsigned short*)(buf + 2 + (m - n) * 6) = spr;
 				*(unsigned int*)(buf + 4 + (m - n) * 6) = pr;
 			}
-			xsend(nr, buf, 16);
+			xsend(nr, (unsigned char *)buf, 16);
 		}
 
 		for (n = 0; n<20; n += 2)
@@ -6581,7 +6581,7 @@ void do_look_char(int cn, int co, int godflag, int autoflag, int lootflag)
 				*(unsigned short*)(buf + 2 + (m - n) * 6) = spr;
 				*(unsigned int*)(buf + 4 + (m - n) * 6) = pr;
 			}
-			xsend(nr, buf, 16);
+			xsend(nr, (unsigned char *)buf, 16);
 		}
 
 		buf[0] = SV_LOOK6;
@@ -6636,7 +6636,7 @@ void do_look_char(int cn, int co, int godflag, int autoflag, int lootflag)
 		}
 		*(unsigned short*)(buf + 2 + 1 * 6) = spr;
 		*(unsigned int*)(buf + 4 + 1 * 6) = pr;
-		xsend(nr, buf, 16);
+		xsend(nr, (unsigned char *)buf, 16);
 	}
 
 	if ((ch[cn].flags & (CF_GOD | CF_IMP | CF_USURP)) && !autoflag && !(ch[co].flags & CF_MERCHANT) && !(ch[co].flags & CF_BODY) && !(ch[co].flags & CF_GOD))
@@ -6684,7 +6684,7 @@ void do_look_depot(int cn, int co)
 	*(unsigned short*)(buf + 11) = 35;
 	*(unsigned short*)(buf + 13) = 35;
 	*(unsigned char*)(buf + 15)  = 0;
-	xsend(nr, buf, 16);
+	xsend(nr, (unsigned char *)buf, 16);
 
 	buf[0] = SV_LOOK2;
 
@@ -6695,7 +6695,7 @@ void do_look_depot(int cn, int co)
 	*(unsigned int*)(buf + 5) = ch[co].points_tot;
 
 	*(unsigned int*)(buf + 9) = ch[co].hp[5];
-	xsend(nr, buf, 16);
+	xsend(nr, (unsigned char *)buf, 16);
 
 	buf[0] = SV_LOOK3;
 	*(unsigned short*)(buf + 1)  = ch[co].end[5];
@@ -6706,7 +6706,7 @@ void do_look_depot(int cn, int co)
 	*(unsigned short*)(buf + 11) = ch[co].mana[5];
 	*(unsigned short*)(buf + 13) = (ch[co].a_mana + 500) / 1000;
 
-	xsend(nr, buf, 16);
+	xsend(nr, (unsigned char *)buf, 16);
 
 	buf[0] = SV_LOOK4;
 	*(unsigned short*)(buf + 1)  = 35;
@@ -6727,14 +6727,14 @@ void do_look_depot(int cn, int co)
 	}
 
 	*(unsigned int*)(buf + 6) = pr;
-	xsend(nr, buf, 16);
+	xsend(nr, (unsigned char *)buf, 16);
 
 	buf[0] = SV_LOOK5;
 	for (n = 0; n<15; n++)
 	{
 		buf[n + 1] = ch[co].name[n];
 	}
-	xsend(nr, buf, 16);
+	xsend(nr, (unsigned char *)buf, 16);
 
 	for (n = 0; n<62; n += 2)
 	{
@@ -6754,7 +6754,7 @@ void do_look_depot(int cn, int co)
 			*(unsigned short*)(buf + 2 + (m - n) * 6) = spr;
 			*(unsigned int*)(buf + 4 + (m - n) * 6) = pr;
 		}
-		xsend(nr, buf, 16);
+		xsend(nr, (unsigned char *)buf, 16);
 	}
 }
 
@@ -6931,7 +6931,7 @@ void do_steal_player(int cn, char *cv, char *ci)
 
 static inline void map_add_light(int x, int y, int v)
 {
-	register unsigned int m;
+	unsigned int m;
 	// if (x<0 || x>=MAPX || y<0 || y>=MAPY || v==0) return;
 
 	m = x + y * MAPX;

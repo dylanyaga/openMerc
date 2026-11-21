@@ -36,7 +36,7 @@ FILE *logfp;
 char  mod[256];
 
 /* disembodied server log */
-void xlog(char *format, ...)
+void xlog(const char *format, ...)
 {
 	va_list args;
 	char buf[1024];
@@ -57,7 +57,7 @@ void xlog(char *format, ...)
 }
 
 /* server log message about a character */
-void chlog(int cn, char *format, ...)
+void chlog(int cn, const char *format, ...)
 {
 	va_list args;
 	char buf[1024];
@@ -113,7 +113,7 @@ void chlog(int cn, char *format, ...)
 }
 
 /* server log about a player */
-void plog(int nr, char *format, ...)
+void plog(int nr, const char *format, ...)
 {
 	va_list args;
 	char buf[1024];
@@ -167,7 +167,8 @@ void plog(int nr, char *format, ...)
 /* Process a new connection by finding, initializing and connecting a player entry to a new socket */
 void new_player(int sock)
 {
-	int n, m, nsock, len = sizeof(struct sockaddr_in), one = 1, onek = 65536, zero = 0;
+	int n, m, nsock, one = 1, onek = 65536, zero = 0;
+	socklen_t len = sizeof(struct sockaddr_in);
 	struct sockaddr_in addr;
 
 	nsock = accept(sock, (struct sockaddr *)&addr, &len);
@@ -244,7 +245,7 @@ void new_player(int sock)
 void send_player(int nr)
 {
 	int ret, len;
-	char *ptr;
+	unsigned char *ptr;
 
 	if (player[nr].iptr<player[nr].optr)
 	{
@@ -470,12 +471,12 @@ void compress_ticks(void)
 			csize = 65536 - player[n].zs.avail_out;
 
 			olen = (csize + 2) | 0x8000;
-			csend(n, (void*)(&olen), 2);
+			csend(n, (unsigned char *)(&olen), 2);
 			csend(n, obuf, csize);
 		}
 		else
 		{
-			csend(n, (void*)(&olen), 2);
+			csend(n, (unsigned char *)(&olen), 2);
 			if (ilen)
 			{
 				csend(n, player[n].tbuf, ilen);
@@ -849,8 +850,8 @@ void init_world(unsigned int seed, int write_pidfile)
 	for (n = 1; n<MAXPLAYER; n++)
 	{
 		player[n].sock  = 0;
-		player[n].tbuf  = malloc(16 * TBUFSIZE);
-		player[n].obuf  = malloc(OBUFSIZE);
+		player[n].tbuf  = (unsigned char *)malloc(16 * TBUFSIZE);
+		player[n].obuf  = (unsigned char *)malloc(OBUFSIZE);
 		player[n].ltick = 0;
 		player[n].rtick = 0;
 	}
@@ -1007,7 +1008,7 @@ int main(int argc, char *args[])
 		}
 	}
 
-	see = malloc(sizeof(struct see_map) * MAXCHARS);
+	see = (struct see_map *)malloc(sizeof(struct see_map) * MAXCHARS);
 	if (see==NULL)
 	{
 		xlog("Memory low!");

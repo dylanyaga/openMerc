@@ -12,9 +12,17 @@
 # wire protocol: see the note at the top of data.h.
 
 CC      = gcc
+CXX     = g++
 DEBUG   = -g
-# -std=gnu99 -fgnu89-inline -fcommon -fwrapv keep the semantics the legacy code
-# was written against (gnu89 inline, common symbols, wrapping signed overflow).
+# The server is C++20. -fwrapv -fno-strict-aliasing keep the semantics the
+# legacy code was written against (wrapping signed overflow, type punning).
+# Not yet fixed in the legacy code, so off for now (the C build never had
+# them): -Wwrite-strings (string literals in char * tables and parameters,
+# ~1900) and -Wsign-compare (~65). To be cleaned up in a later step.
+WARN_LEGACY = -Wno-write-strings -Wno-sign-compare
+CXXFLAGS = -std=gnu++20 -Wall -Wshadow $(WARN_LEGACY) -O3 $(DEBUG) -fwrapv -fno-strict-aliasing $(EXTRA_CXXFLAGS)
+# The C tools (web CGIs, respawn, password) share data.h with the server.
+# -std=gnu99 -fgnu89-inline -fcommon -fwrapv keep their legacy semantics.
 LEGACY  = -std=gnu99 -fgnu89-inline -fcommon -fwrapv -fno-strict-aliasing
 CFLAGS  = -Wall -Wshadow -Wno-pointer-sign -O3 $(DEBUG) $(LEGACY) $(EXTRA_CFLAGS)
 LDFLAGS = $(DEBUG) $(EXTRA_LDFLAGS)
@@ -23,12 +31,12 @@ LIBS    = -lm -lz -lcrypt
 OBJDIR     = .obj
 SERVER_BIN = server
 
-SERVER_SRCS = server.c svr_disk.c svr_tick.c svr_act.c driver.c svr_god.c \
-	svr_do.c svr_glob.c build.c use_driver.c look_driver.c svr_effect.c \
-	driver_etc.c driver_generic.c populate.c helper.c skill.c skill_driver.c \
-	talk.c area.c path.c stunrun.c cityattack.c npc_malte.c lab9.c rdtsc.c \
-	ccp_driver.c sim.c
-SERVER_OBJS = $(SERVER_SRCS:%.c=$(OBJDIR)/%.o)
+SERVER_SRCS = server.cpp svr_disk.cpp svr_tick.cpp svr_act.cpp driver.cpp svr_god.cpp \
+	svr_do.cpp svr_glob.cpp build.cpp use_driver.cpp look_driver.cpp svr_effect.cpp \
+	driver_etc.cpp driver_generic.cpp populate.cpp helper.cpp skill.cpp skill_driver.cpp \
+	talk.cpp area.cpp path.cpp stunrun.cpp cityattack.cpp npc_malte.cpp lab9.cpp rdtsc.cpp \
+	ccp_driver.cpp sim.cpp
+SERVER_OBJS = $(SERVER_SRCS:%.cpp=$(OBJDIR)/%.o)
 
 HEADERS = client.h data.h funcs.h gendefs.h globals.h server.h driver.h \
 	lab9.h macros.h numbers.h npc.h
@@ -48,11 +56,11 @@ USERNAME := $(shell logname 2>/dev/null || id -un)
 all: $(SERVER_BIN) respawn password info.cgi acct.cgi
 
 $(SERVER_BIN): $(SERVER_OBJS)
-	$(CC) $(LDFLAGS) -o $@ $(SERVER_OBJS) $(LIBS)
+	$(CXX) $(LDFLAGS) -o $@ $(SERVER_OBJS) $(LIBS)
 
-$(OBJDIR)/%.o: %.c $(HEADERS)
+$(OBJDIR)/%.o: %.cpp $(HEADERS)
 	@mkdir -p $(dir $@)
-	$(CC) $(CFLAGS) -o $@ -c $<
+	$(CXX) $(CXXFLAGS) -o $@ -c $<
 
 respawn: respawn.c $(HEADERS)
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ respawn.c $(LIBS)
@@ -77,7 +85,7 @@ $(CGILIB): $(CGILIB_OBJS)
 # AddressSanitizer build of the server
 asan:
 	$(MAKE) $(OBJDIR)/asan/server-asan OBJDIR=$(OBJDIR)/asan SERVER_BIN=$(OBJDIR)/asan/server-asan \
-		EXTRA_CFLAGS="-fsanitize=address -fno-omit-frame-pointer" EXTRA_LDFLAGS="-fsanitize=address"
+		EXTRA_CXXFLAGS="-fsanitize=address -fno-omit-frame-pointer" EXTRA_LDFLAGS="-fsanitize=address"
 
 # local dev server: ./run keeps its own world data between runs
 RUNDIR = run

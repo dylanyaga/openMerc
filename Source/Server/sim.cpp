@@ -255,7 +255,7 @@ static int load_script(const char *file)
 		if (script_len==cap)
 		{
 			cap = cap ? cap * 2 : 64;
-			script = realloc(script, cap * sizeof(*script));
+			script = (struct sim_cmd *)realloc(script, cap * sizeof(*script));
 		}
 		script[script_len].tick = tick;
 		strncpy(script[script_len].line, p, sizeof(script[0].line) - 1);

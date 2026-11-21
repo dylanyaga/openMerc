@@ -6,6 +6,18 @@
 * Run the server with: `./server console`, `CTRL + C` will shutdown
 * After further changes, run `make` to build and `make install` to deploy (existing world data is kept; `make install-data` replaces it)
 
+## Code
+The server is C++20 (`g++`), being moved step by step from the original C to a
+class-based design. Its data files and network protocol stay byte-identical to the
+original, so existing clients and world data keep working. The web tools (`acct.c`,
+`info.c`) and `respawn`/`password` are still C and share `data.h` with the server.
+
+`./server simulate <ticks> <seed> [script|-] [capture-file]` runs the game without
+network, with a fixed random seed, a simulated clock and optional scripted players
+(see the top of `sim.cpp`). The same data, seed and script always give the same
+results, which is how each refactoring step is checked against the previous one.
+Run it on a copy of the data: it changes the files like the real server.
+
 ## Web UI
 * Open a browser and navigate to `localhost/cgi-imp/acct.cgi`
 * Edit items, NPCs and templates

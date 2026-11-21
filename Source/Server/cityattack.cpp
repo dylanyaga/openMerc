@@ -229,7 +229,7 @@ int npc_cityattack_high(int cn)
 
 int npc_moveto(int cn, int x, int y)
 {
-	int dx, dy, try;
+	int dx, dy, tries;
 
 	if (abs(ch[cn].x - x)<3 && abs(ch[cn].y - y)<3)
 	{
@@ -245,32 +245,32 @@ int npc_moveto(int cn, int x, int y)
 		return(0);
 	}
 
-	for (dx = 0, try = 1; dx<3; dx++)
+	for (dx = 0, tries = 1; dx<3; dx++)
 	{
-		for (dy = 0; dy<3; dy++, try++)
+		for (dy = 0; dy<3; dy++, tries++)
 		{
-			if (ch[cn].data[1]<try && npc_check_target(x + dx, y + dy))
+			if (ch[cn].data[1]<tries && npc_check_target(x + dx, y + dy))
 			{
 				ch[cn].data[1]++;
 				ch[cn].goto_x = x + dx;
 				ch[cn].goto_y = y + dy;
 				return(0);
 			}
-			if (ch[cn].data[1]<try && npc_check_target(x - dx, y + dy))
+			if (ch[cn].data[1]<tries && npc_check_target(x - dx, y + dy))
 			{
 				ch[cn].data[1]++;
 				ch[cn].goto_x = x - dx;
 				ch[cn].goto_y = y + dy;
 				return(0);
 			}
-			if (ch[cn].data[1]<try && npc_check_target(x + dx, y - dy))
+			if (ch[cn].data[1]<tries && npc_check_target(x + dx, y - dy))
 			{
 				ch[cn].data[1]++;
 				ch[cn].goto_x = x + dx;
 				ch[cn].goto_y = y - dy;
 				return(0);
 			}
-			if (ch[cn].data[1]<try && npc_check_target(x - dx, y - dy))
+			if (ch[cn].data[1]<tries && npc_check_target(x - dx, y - dy))
 			{
 				ch[cn].data[1]++;
 				ch[cn].goto_x = x - dx;

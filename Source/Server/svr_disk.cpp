@@ -83,7 +83,7 @@ int load(void)
 		return( -1);
 	}
 
-	map = mmap(NULL, MAPSIZE, PROT_READ | PROT_WRITE, MAP_SHARED, handle, 0);
+	map = (struct map *)mmap(NULL, MAPSIZE, PROT_READ | PROT_WRITE, MAP_SHARED, handle, 0);
 	if (map==(void*)-1)
 	{
 		return( -1);
@@ -105,7 +105,7 @@ int load(void)
 		return( -1);
 	}
 
-	ch = mmap(NULL, CHARSIZE, PROT_READ | PROT_WRITE, MAP_SHARED, handle, 0);
+	ch = (struct character *)mmap(NULL, CHARSIZE, PROT_READ | PROT_WRITE, MAP_SHARED, handle, 0);
 	if (ch==(void*)-1)
 	{
 		return( -1);
@@ -127,7 +127,7 @@ int load(void)
 		return( -1);
 	}
 
-	ch_temp = mmap(NULL, TCHARSIZE, PROT_READ | PROT_WRITE, MAP_SHARED, handle, 0);
+	ch_temp = (struct character *)mmap(NULL, TCHARSIZE, PROT_READ | PROT_WRITE, MAP_SHARED, handle, 0);
 	if (ch_temp==(void*)-1)
 	{
 		return( -1);
@@ -150,7 +150,7 @@ int load(void)
 	}
 
 
-	it = mmap(NULL, ITEMSIZE, PROT_READ | PROT_WRITE, MAP_SHARED, handle, 0);
+	it = (struct item *)mmap(NULL, ITEMSIZE, PROT_READ | PROT_WRITE, MAP_SHARED, handle, 0);
 	if (it==(void*)-1)
 	{
 		return( -1);
@@ -172,7 +172,7 @@ int load(void)
 		return( -1);
 	}
 
-	it_temp = mmap(NULL, TITEMSIZE, PROT_READ | PROT_WRITE, MAP_SHARED, handle, 0);
+	it_temp = (struct item *)mmap(NULL, TITEMSIZE, PROT_READ | PROT_WRITE, MAP_SHARED, handle, 0);
 	if (it==(void*)-1)
 	{
 		return( -1);
@@ -194,7 +194,7 @@ int load(void)
 		return( -1);
 	}
 
-	fx = mmap(NULL, EFFECTSIZE, PROT_READ | PROT_WRITE, MAP_SHARED, handle, 0);
+	fx = (struct effect *)mmap(NULL, EFFECTSIZE, PROT_READ | PROT_WRITE, MAP_SHARED, handle, 0);
 	if (fx==(void*)-1)
 	{
 		return( -1);
@@ -216,7 +216,7 @@ int load(void)
 		return( -1);
 	}
 
-	globs = mmap(NULL, sizeof(struct global), PROT_READ | PROT_WRITE, MAP_SHARED, handle, 0);
+	globs = (struct global *)mmap(NULL, sizeof(struct global), PROT_READ | PROT_WRITE, MAP_SHARED, handle, 0);
 	if (globs==(void*)-1)
 	{
 		return( -1);

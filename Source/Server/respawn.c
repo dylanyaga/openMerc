@@ -110,7 +110,7 @@ int main(int argc, char *args[])
 		{
 			if (strstr(ch[n].name, args[1]))
 			{
-				printf("%d: %s (%d)\n", n, ch[n].name, ch[n].class);
+				printf("%d: %s (%d)\n", n, ch[n].name, ch[n].monster_class);
 			}
 		}
 	}

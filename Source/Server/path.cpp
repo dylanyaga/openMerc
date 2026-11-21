@@ -84,7 +84,7 @@ static int cost(int fx, int fy, int cdir)
 
 int init_node(void)
 {
-	nmap = calloc(MAPX * MAPY, sizeof(struct node *));
+	nmap = (struct node **)calloc(MAPX * MAPY, sizeof(struct node *));
 	if (!nmap)
 	{
 		return( 0);
@@ -94,13 +94,13 @@ int init_node(void)
 	// initialising next/prev/visited. The legacy build relied on fresh heap
 	// memory being zero for the first search (later searches see stale links
 	// from the previous one - legacy pathfinder behaviour, kept as is for now).
-	nodes = calloc(MAXNODE, sizeof(struct node));
+	nodes = (struct node *)calloc(MAXNODE, sizeof(struct node));
 	if (!nodes)
 	{
 		return( 0);
 	}
 
-	bad = calloc(MAPX * MAPY, sizeof(struct badtarget));
+	bad = (struct badtarget *)calloc(MAPX * MAPY, sizeof(struct badtarget));
 
 	return(1);
 }

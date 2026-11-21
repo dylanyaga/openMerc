@@ -7,10 +7,10 @@
  **************************************************************************/
 
 // -- server --
-void xlog(char *format, ...) __attribute__ ((format(printf, 1, 2)));
-void seclog(char *format, ...) __attribute__ ((format(printf, 1, 2)));
-void chlog(int cn, char *format, ...) __attribute__ ((format(printf, 2, 3)));
-void plog(int nr, char *format, ...) __attribute__ ((format(printf, 2, 3)));
+void xlog(const char *format, ...) __attribute__ ((format(printf, 1, 2)));
+void seclog(const char *format, ...) __attribute__ ((format(printf, 1, 2)));
+void chlog(int cn, const char *format, ...) __attribute__ ((format(printf, 2, 3)));
+void plog(int nr, const char *format, ...) __attribute__ ((format(printf, 2, 3)));
 void prof_tick(void);
 unsigned long long prof_start(void);
 void prof_stop(int task, unsigned long long cycle);
@@ -188,9 +188,9 @@ int do_char_can_see_item(int cn, int in);
 void do_update_char(int cn);
 void do_regenerate(int cn);
 int do_lookup_char_self(char *name, int cn);
-void do_admin_log(int source, char *format, ...);
-void do_imp_log(int font, char *format, ...);
-void do_announce(int source, int author, char *format, ...);
+void do_admin_log(int source, const char *format, ...);
+void do_imp_log(int font, const char *format, ...);
+void do_announce(int source, int author, const char *format, ...);
 
 int do_raise_attrib(int cn, int nr);
 int do_raise_skill(int cn, int nr);
@@ -212,10 +212,10 @@ int do_swap_item(int cn, int n);
 void do_look_char(int cn, int co, int godflag, int autoflag, int lootflag);
 void do_look_item(int cn, int in);
 int do_char_calc_light(int cn, int light);
-void do_char_log(int cn, int font, char *format, ...) __attribute__ ((format(printf, 3, 4)));
+void do_char_log(int cn, int font, const char *format, ...) __attribute__ ((format(printf, 3, 4)));
 void do_say(int cn, char *text);
 int do_char_score(int cn);
-void do_area_log(int cn, int co, int x, int y, int font, char *format, ...) __attribute__ ((format(printf, 6, 7)));
+void do_area_log(int cn, int co, int x, int y, int font, const char *format, ...) __attribute__ ((format(printf, 6, 7)));
 int do_char_can_flee(int cn);
 void remove_enemy(int cn);
 void do_char_killed(int cn, int co);
@@ -228,7 +228,7 @@ void do_shop_char(int cn, int co, int nr);
 void do_give_exp(int cn, int p, int gflag, int rank);
 int get_fight_skill(int cn);
 int do_hurt(int cn, int co, int dam, int type);
-void do_staff_log(int font, char *format, ...) __attribute__ ((format(printf, 2, 3)));
+void do_staff_log(int font, const char *format, ...) __attribute__ ((format(printf, 2, 3)));
 int do_remove_unique(int cn);
 void do_unique_info(int cn);
 void do_look_depot(int cn, int co);

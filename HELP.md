@@ -1,6 +1,6 @@
 
 # Server Setup
-Using Ubuntu 16.04.1 LTS 32-Bit
+Native x86_64 build (tested on Ubuntu 26.04); the data files and protocol keep the original i386 layout.
 
 ## Initial Setup:
 1. Open a Terminal
@@ -13,9 +13,9 @@ The setup script will install all necessary libraries, configure Apache2, compil
 ## To Compile, after initial Setup:
 1. Open a terminal
 2. `cd` the Terminal to your `Source\Server` directory
-3. run the command `make`
+3. run `make` to build, then `make install` to deploy
 
-The makefile will compile, and move all necessary files after.
+`make install` never overwrites existing world data; use `make install-data` to replace it with the repo snapshot.
 
 ## To Start the Server:
 1. Open a Terminal

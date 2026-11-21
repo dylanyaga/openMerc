@@ -742,7 +742,7 @@ static void info(int cn)
 	printf("<tr><td>Actual traffic: </td><td> %.3fGB </td><td> (%.2f%%)</td></tr>", (globs->recv + globs->send) / (1024.0 * 1024 * 1024), proz1);
 	printf("<tr><td colspan=3><hr></td></tr>");
 
-	printf("<tr><td>CPU usage: </td><td> (current)</td><td> %ld%% </td></tr>", globs->load);
+	printf("<tr><td>CPU usage: </td><td> (current)</td><td> %d%% </td></tr>", globs->load);
 	printf("<tr><td>CPU usage: </td><td> (avg)</td><td> %.2f%% </td></tr>", proz2);
 	printf("<tr><td colspan=3><hr></td></tr>");
 

@@ -66,7 +66,7 @@ int load(void)
 	struct map tmap;
 
 	/** MAP **/
-	xlog("Loading MAP: Item size=%d, file size=%dK",
+	xlog("Loading MAP: Item size=%zu, file size=%zuK",
 	     sizeof(struct map), MAPSIZE >> 10);
 
 	handle = open(DATDIR "/map.dat", O_RDWR);
@@ -91,7 +91,7 @@ int load(void)
 	close(handle);
 
 	/** CHAR **/
-	xlog("Loading CHAR: Item size=%d, file size=%dK",
+	xlog("Loading CHAR: Item size=%zu, file size=%zuK",
 	     sizeof(struct character), CHARSIZE >> 10);
 
 	handle = open(DATDIR "/char.dat", O_RDWR);
@@ -113,7 +113,7 @@ int load(void)
 	close(handle);
 
 	/** TCHAR **/
-	xlog("Loading TCHAR: Item size=%d, file size=%dK",
+	xlog("Loading TCHAR: Item size=%zu, file size=%zuK",
 	     sizeof(struct character), TCHARSIZE >> 10);
 
 	handle = open(DATDIR "/tchar.dat", O_RDWR);
@@ -135,7 +135,7 @@ int load(void)
 	close(handle);
 
 	/** ITEM **/
-	xlog("Loading ITEM: Item size=%d, file size=%dK",
+	xlog("Loading ITEM: Item size=%zu, file size=%zuK",
 	     sizeof(struct item), ITEMSIZE >> 10);
 
 	handle = open(DATDIR "/item.dat", O_RDWR);
@@ -158,7 +158,7 @@ int load(void)
 	close(handle);
 
 	/** TITEM **/
-	xlog("Loading TITEM: Item size=%d, file size=%dK",
+	xlog("Loading TITEM: Item size=%zu, file size=%zuK",
 	     sizeof(struct item), TITEMSIZE >> 10);
 
 	handle = open(DATDIR "/titem.dat", O_RDWR);
@@ -180,7 +180,7 @@ int load(void)
 	close(handle);
 
 	/** EFFECT **/
-	xlog("Loading EFFECT: Item size=%d, file size=%dK",
+	xlog("Loading EFFECT: Item size=%zu, file size=%zuK",
 	     sizeof(struct effect), EFFECTSIZE >> 10);
 
 	handle = open(DATDIR "/effect.dat", O_RDWR);
@@ -202,7 +202,7 @@ int load(void)
 	close(handle);
 
 	/** GLOBS **/
-	xlog("Loading GLOBS: Item size=%d, file size=%db",
+	xlog("Loading GLOBS: Item size=%zu, file size=%zub",
 	     sizeof(struct global), sizeof(struct global));
 
 	handle = open(DATDIR "/global.dat", O_RDWR);

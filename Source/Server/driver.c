@@ -2052,9 +2052,16 @@ int npc_item_value(int in)
 {
 	int score = 0, n;
 
-	for (n = 0; n<50; n++)
+	// Legacy behaviour kept on purpose: the original loop ran attrib[n][0] for
+	// n<50 although attrib has only 5 rows, so it also sums every 3rd byte of
+	// the fields that follow attrib in the packed item (hp, end, mana, skill).
+	// Done via a byte pointer so the compiler cannot optimise the overread away.
 	{
-		score += it[in].attrib[n][0] * 5;
+		const char *raw = (const char *)it[in].attrib;
+		for (n = 0; n<50; n++)
+		{
+			score += raw[n * 3] * 5;
+		}
 	}
 
 	score += it[in].value / 10;

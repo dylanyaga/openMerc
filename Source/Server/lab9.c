@@ -594,7 +594,7 @@ void lab9_pose_riddle(int riddler, int co)
 		{
 			break;
 		}
-		do_sayx(riddler, "%-.*s", q - p, p);
+		do_sayx(riddler, "%-.*s", (int)(q - p), p);
 	}
 	ch[co].data[CHD_RIDDLER] = riddler;
 }

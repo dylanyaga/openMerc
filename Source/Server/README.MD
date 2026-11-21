@@ -4,7 +4,7 @@
 * Run `./setup.sh`
 * Change directories to `/home/merc/`
 * Run the server with: `./server console`, `CTRL + C` will shutdown
-* After further changes are made to the source, just run `make` and it will compile and deploy
+* After further changes, run `make` to build and `make install` to deploy (existing world data is kept; `make install-data` replaces it)
 
 ## Web UI
 * Open a browser and navigate to `localhost/cgi-imp/acct.cgi`

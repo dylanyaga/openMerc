@@ -6,6 +6,13 @@
 
  **************************************************************************/
 
+#include <stdint.h>
+
+// On-disk layout note: every struct below is mmapped straight from .dat files
+// (and the protocol code copies fields byte-for-byte), so the layout must stay
+// identical to the original i386 build. Use fixed-width types, never long or
+// time_t, in these structs. The _Static_asserts at the end pin the struct sizes.
+
 // For all .used:
 #define USE_EMPTY     ((unsigned char)0)
 #define USE_ACTIVE    ((unsigned char)1)
@@ -75,18 +82,20 @@ struct global
 	int transfer_reset_time;
 	int load_avg;
 
-	long load;
+	int32_t load;                  // was 'long' (32-bit on i386)
 
 	int max_online;
 	int max_online_per_hour[24];
 
 	char fullmoon;
 	char newmoon;
+	char _pad_i386[2];              // implicit padding of the i386 layout
 
 	unsigned long long unique;
 
 	int cap;
-};
+}
+__attribute__ ((packed, aligned(4)));   // i386 aligned long long to 4 bytes
 
 
 /*******/
@@ -394,8 +403,8 @@ struct character
 	// item currently in hand (mouse cursor)
 	unsigned int citem;
 
-	time_t creation_date;
-	time_t login_date;
+	int32_t creation_date;         // 32-bit time_t of the i386 layout
+	int32_t login_date;            // 32-bit time_t of the i386 layout
 
 	unsigned int addr;
 
@@ -461,7 +470,7 @@ struct character
 
 	int future3[12];
 
-	time_t logout_date;
+	int32_t logout_date;           // 32-bit time_t of the i386 layout
 
 	// driver data
 	int data[100];
@@ -645,3 +654,11 @@ extern struct character *ch_temp;
 extern struct item *it_temp;
 extern struct effect *fx;
 extern struct see_map *  see;
+
+/* Sizes of the original i386 on-disk format. If one of these fires, the
+   .dat files and the client protocol would no longer match. */
+_Static_assert(sizeof(struct global)    ==  644, "struct global must match i386 layout");
+_Static_assert(sizeof(struct map)       ==   28, "struct map must match i386 layout");
+_Static_assert(sizeof(struct character) == 3605, "struct character must match i386 layout");
+_Static_assert(sizeof(struct item)      ==  634, "struct item must match i386 layout");
+_Static_assert(sizeof(struct effect)    ==   47, "struct effect must match i386 layout");

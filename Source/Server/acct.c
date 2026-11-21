@@ -420,7 +420,7 @@ static int web_load(void)
 	int handle = 0;
 
 	/** CHAR **/
-	fprintf(stderr, "Loading CHAR: Item size=%d, file size=%dK",
+	fprintf(stderr, "Loading CHAR: Item size=%zu, file size=%zuK",
 	        sizeof(struct character), CHARSIZE >> 10);
 
 	handle = open(DATDIR "/char.dat", O_RDWR);
@@ -444,7 +444,7 @@ static int web_load(void)
 	close(handle);
 
 	/** TCHAR **/
-	fprintf(stderr, "Loading TCHAR: Item size=%d, file size=%dK",
+	fprintf(stderr, "Loading TCHAR: Item size=%zu, file size=%zuK",
 	        sizeof(struct character), TCHARSIZE >> 10);
 
 	handle = open(DATDIR "/tchar.dat", O_RDWR);
@@ -468,7 +468,7 @@ static int web_load(void)
 	close(handle);
 
 	/** ITEM **/
-	fprintf(stderr, "Loading ITEM: Item size=%d, file size=%dK",
+	fprintf(stderr, "Loading ITEM: Item size=%zu, file size=%zuK",
 	        sizeof(struct item), ITEMSIZE >> 10);
 
 	handle = open(DATDIR "/item.dat", O_RDWR);
@@ -493,7 +493,7 @@ static int web_load(void)
 	close(handle);
 
 	/** TITEM **/
-	fprintf(stderr, "Loading TITEM: Item size=%d, file size=%dK",
+	fprintf(stderr, "Loading TITEM: Item size=%zu, file size=%zuK",
 	        sizeof(struct item), TITEMSIZE >> 10);
 
 	handle = open(DATDIR "/titem.dat", O_RDWR);
@@ -517,7 +517,7 @@ static int web_load(void)
 	close(handle);
 
 	/** GLOBS **/
-	fprintf(stderr, "Loading GLOBS: Item size=%d, file size=%db",
+	fprintf(stderr, "Loading GLOBS: Item size=%zu, file size=%zub",
 	        sizeof(struct global), sizeof(struct global));
 
 	handle = open(DATDIR "/global.dat", O_RDWR);
@@ -1185,7 +1185,7 @@ void save_character_player(LIST *head)
 	{
 		printf("Could not open file.\n");
 		perror(buf);
-		return(0);
+		return;
 	}
 	write(handle, &cn, 4);
 	write(handle, &ch[cn].pass1, 4);
@@ -1196,7 +1196,7 @@ void save_character_player(LIST *head)
 	printf("Saved as %s.moa.\n", ch[cn].name);
 
 
-	return(1);
+	return;
 }
 
 void copy_object(LIST *head)

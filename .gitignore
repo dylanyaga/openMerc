@@ -12,3 +12,12 @@ Source/Server/password
 Source/Server/respawn
 
 Source/Server/server
+Source/Server/acct.cgi
+Source/Server/info.cgi
+Source/Server/run/
+
+# local-only test harness and agent notes (not committed)
+Source/Server/tools/
+__pycache__/
+*.pyc
+CLAUDE.md

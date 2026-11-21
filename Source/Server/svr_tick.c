@@ -34,7 +34,7 @@ static char intro_msg4[] = {"Use #help (or /help) to get a listing of the text c
 static inline unsigned int _mcmp(unsigned char *a, unsigned char *b, unsigned int len)
 {
 	// align a
-	while (len>0 && ((int)(a) & 3))
+	while (len>0 && ((uintptr_t)(a) & 3))
 	{
 		if (*a!=*b)
 		{
@@ -47,7 +47,7 @@ static inline unsigned int _mcmp(unsigned char *a, unsigned char *b, unsigned in
 	// compare as much as possible with 32 bit cmds
 	while (len>3)
 	{
-		if (*(unsigned long *)a!=*(unsigned long *)b)
+		if (*(uint32_t *)a!=*(uint32_t *)b)
 		{
 			return( 1);
 		}
@@ -78,7 +78,7 @@ static inline unsigned int mcmp(void *a, void *b, unsigned int len)
 static inline void *_fdiff(unsigned char *a, unsigned char *b, unsigned int len)
 {
 	// align a
-	while (len>0 && ((int)(a) & 3))
+	while (len>0 && ((uintptr_t)(a) & 3))
 	{
 		if (*a!=*b)
 		{
@@ -91,7 +91,7 @@ static inline void *_fdiff(unsigned char *a, unsigned char *b, unsigned int len)
 	// compare as much as possible with 32 bit cmds
 	while (len>3)
 	{
-		if (*(unsigned long *)a!=*(unsigned long *)b)
+		if (*(uint32_t *)a!=*(uint32_t *)b)
 		{
 			while (*a==*b)
 			{
@@ -127,7 +127,7 @@ static inline void *fdiff(void *a, void *b, unsigned int len)
 static inline unsigned int _mcpy(unsigned char *a, unsigned char *b, unsigned int len)
 {
 	// align a
-	while (len>0 && ((int)(a) & 3))
+	while (len>0 && ((uintptr_t)(a) & 3))
 	{
 		*a = *b;
 		a++;
@@ -137,7 +137,7 @@ static inline unsigned int _mcpy(unsigned char *a, unsigned char *b, unsigned in
 	// compare as much as possible with 32 bit cmds
 	while (len>3)
 	{
-		*(unsigned long *)a = *(unsigned long *)b;
+		*(uint32_t *)a = *(uint32_t *)b;
 		a += 4;
 		b += 4;
 		len -= 4;
@@ -210,7 +210,7 @@ void plr_challenge_newlogin(int nr)
 	player[nr].lasttick = globs->ticker;
 
 	buf[0] = SV_CHALLENGE;
-	*(unsigned long *)(buf + 1) = tmp;
+	*(uint32_t *)(buf + 1) = tmp;
 
 	csend(nr, buf, 16);
 
@@ -235,11 +235,11 @@ void plr_challenge_login(int nr)
 	player[nr].lasttick = globs->ticker;
 
 	buf[0] = SV_CHALLENGE;
-	*(unsigned long *)(buf + 1) = tmp;
+	*(uint32_t *)(buf + 1) = tmp;
 
 	csend(nr, buf, 16);
 
-	cn = *(unsigned long*)(player[nr].inbuf + 1);
+	cn = *(uint32_t *)(player[nr].inbuf + 1);
 	if (cn<1 || cn>=MAXCHARS)
 	{
 		plog(nr, "sent wrong cn %d in challenge login", cn);
@@ -247,8 +247,8 @@ void plr_challenge_login(int nr)
 		return;
 	}
 	player[nr].usnr  = cn;
-	player[nr].pass1 = *(unsigned long*)(player[nr].inbuf + 5);
-	player[nr].pass2 = *(unsigned long*)(player[nr].inbuf + 9);
+	player[nr].pass1 = *(uint32_t *)(player[nr].inbuf + 5);
+	player[nr].pass2 = *(uint32_t *)(player[nr].inbuf + 9);
 
 	send_mod(nr);
 }
@@ -257,9 +257,9 @@ void plr_challenge(int nr)
 {
 	unsigned int tmp;
 
-	tmp = *(unsigned long*)(player[nr].inbuf + 1);
-	player[nr].version = *(unsigned long*)(player[nr].inbuf + 5);
-	player[nr].race = *(unsigned long*)(player[nr].inbuf + 9);
+	tmp = *(uint32_t *)(player[nr].inbuf + 1);
+	player[nr].version = *(uint32_t *)(player[nr].inbuf + 5);
+	player[nr].race = *(uint32_t *)(player[nr].inbuf + 9);
 
 	if (tmp!=xcrypt(player[nr].challenge))
 	{
@@ -426,9 +426,9 @@ void plr_cmd_inv(int nr)
 
 	cn = player[nr].usnr;
 
-	what = *(unsigned long*)(player[nr].inbuf + 1);
-	n  = *(unsigned long*)(player[nr].inbuf + 5);
-	co = *(unsigned long*)(player[nr].inbuf + 9);
+	what = *(uint32_t *)(player[nr].inbuf + 1);
+	n  = *(uint32_t *)(player[nr].inbuf + 5);
+	co = *(uint32_t *)(player[nr].inbuf + 9);
 	if (co<1 || co>=MAXCHARS)
 	{
 		co = 0;
@@ -880,8 +880,8 @@ void plr_cmd_skill(int nr)
 
 	cn = player[nr].usnr;
 
-	n  = *(unsigned long*)(player[nr].inbuf + 1);
-	co = *(unsigned long*)(player[nr].inbuf + 5);
+	n  = *(uint32_t *)(player[nr].inbuf + 1);
+	co = *(uint32_t *)(player[nr].inbuf + 5);
 
 	if (n<0 || n>99)
 	{
@@ -1194,11 +1194,11 @@ void plr_cmd_exit(int nr)
 
 void plr_cmd_ctick(int nr)
 {
-	player[nr].rtick = *(unsigned long*)(player[nr].inbuf + 1);
+	player[nr].rtick = *(uint32_t *)(player[nr].inbuf + 1);
 	player[nr].lasttick = globs->ticker;
 }
 
-static unsigned int clcmd[255];
+static unsigned int clcmd[256];  // indexed by command byte 0..255 (was [255]: CL_CMD_CTICK=255 overflowed)
 
 void cl_list(void)
 {
@@ -1470,9 +1470,9 @@ void plr_newlogin(int nr)
 	player[nr].pass2 = ch[cn].pass2;
 
 	buf[0] = SV_NEWPLAYER;
-	*(unsigned long*)(buf + 1)  = cn;
-	*(unsigned long*)(buf + 5)  = ch[cn].pass1;
-	*(unsigned long*)(buf + 9)  = ch[cn].pass2;
+	*(uint32_t *)(buf + 1)  = cn;
+	*(uint32_t *)(buf + 5)  = ch[cn].pass1;
+	*(uint32_t *)(buf + 9)  = ch[cn].pass2;
 	*(unsigned char*)(buf + 13) = VERSION & 255;
 	*(unsigned char*)(buf + 14) = (VERSION >> 8) & 255;
 	*(unsigned char*)(buf + 15) = VERSION >> 16;
@@ -1597,7 +1597,7 @@ void plr_login(int nr)
 	player[nr].ticker_started = 1;
 
 	buf[0] = SV_LOGIN_OK;
-	*(unsigned long*)(buf + 1) = VERSION;
+	*(uint32_t *)(buf + 1) = VERSION;
 	csend(nr, buf, 16);
 
 	buf[0] = SV_TICK;
@@ -1864,7 +1864,7 @@ void inline plr_change_stat(int nr, unsigned char *a, unsigned char *b, unsigned
 	unsigned char buf[16];
 
 	//if (a[0]!=b[0] || a[1]!=b[1] || a[2]!=b[2] || a[3]!=b[3] || a[4]!=b[4] || a[5]!=b[5]) {
-	if (*(unsigned long*)a!=*(unsigned long*)b ||
+	if (*(uint32_t *)a!=*(uint32_t *)b ||
 	    *(unsigned short*)(a + 4)!=*(unsigned short*)(b + 4))
 	{
 		buf[0] = code;
@@ -2232,7 +2232,7 @@ void plr_change(int nr)
 			xsend(nr, buf, 16);
 			buf[0] = SV_SETCHAR_NAME3;
 			mcpy(buf + 1, ch[cn].name + 30, 10);
-			*(unsigned long*)(buf + 11) = ch[cn].temp;
+			*(uint32_t *)(buf + 11) = ch[cn].temp;
 			xsend(nr, buf, 16);
 			mcpy(cpl->name, ch[cn].name, 40);
 		}
@@ -2263,7 +2263,7 @@ void plr_change(int nr)
 			if (cpl->item[n]!=(in = ch[cn].item[n]) || (!IS_BUILDING(cn) && it[in].flags & IF_UPDATE))
 			{
 				buf[0] = SV_SETCHAR_ITEM;
-				*(unsigned long*)(buf + 1) = n;
+				*(uint32_t *)(buf + 1) = n;
 				if (in)
 				{
 					if (IS_BUILDING(cn))
@@ -2357,7 +2357,7 @@ void plr_change(int nr)
 			if (cpl->worn[n]!=(in = ch[cn].worn[n]) || (it[in].flags & IF_UPDATE))
 			{
 				buf[0] = SV_SETCHAR_WORN;
-				*(unsigned long*)(buf + 1) = n;
+				*(uint32_t *)(buf + 1) = n;
 				if (in)
 				{
 					if (it[in].active)
@@ -2388,7 +2388,7 @@ void plr_change(int nr)
 			    (cpl->active[n]!=it[in].active * 16 / max(1, it[in].duration)) || (it[in].flags & IF_UPDATE))
 			{
 				buf[0] = SV_SETCHAR_SPELL;
-				*(unsigned long*)(buf + 1) = n;
+				*(uint32_t *)(buf + 1) = n;
 				if (in)
 				{
 					*(short int*)(buf + 5) = it[in].sprite[1];
@@ -2517,8 +2517,8 @@ void plr_change(int nr)
 	    cpl->kindred!=ch[cn].kindred)
 	{
 		buf[0] = SV_SETCHAR_PTS;
-		*(unsigned long*)(buf + 1) = ch[cn].points;
-		*(unsigned long*)(buf + 5) = ch[cn].points_tot;
+		*(uint32_t *)(buf + 1) = ch[cn].points;
+		*(uint32_t *)(buf + 5) = ch[cn].points_tot;
 		*(unsigned int*)(buf + 9)  = ch[cn].kindred;
 		xsend(nr, buf, 13);
 
@@ -2530,9 +2530,9 @@ void plr_change(int nr)
 	if (cpl->gold!=ch[cn].gold || cpl->armor!=ch[cn].armor || cpl->weapon!=ch[cn].weapon)
 	{
 		buf[0] = SV_SETCHAR_GOLD;
-		*(unsigned long*)(buf + 1) = ch[cn].gold;
-		*(unsigned long*)(buf + 5) = ch[cn].armor;
-		*(unsigned long*)(buf + 9) = ch[cn].weapon;
+		*(uint32_t *)(buf + 1) = ch[cn].gold;
+		*(uint32_t *)(buf + 5) = ch[cn].armor;
+		*(uint32_t *)(buf + 9) = ch[cn].weapon;
 		xsend(nr, buf, 13);
 
 		cpl->gold = ch[cn].gold;
@@ -3884,7 +3884,7 @@ char *strnchr(char *ptr, char c, int len)
 	return(NULL);
 }
 
-static long cl = 0;
+static int cl = 0;
 static int  cltick = 0;
 static int  wakeup = 1;
 

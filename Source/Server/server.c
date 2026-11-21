@@ -986,7 +986,8 @@ int main(int argc, char *args[])
 	setsockopt(sock, SOL_SOCKET, SO_REUSEADDR, (const char *)&one, sizeof(int));
 
 	addr.sin_family = AF_INET;
-	addr.sin_port = htons(5555);
+	// MERC_PORT overrides the default port (e.g. to run a test server alongside a live one)
+	addr.sin_port = htons(getenv("MERC_PORT") ? atoi(getenv("MERC_PORT")) : 5555);
 	addr.sin_addr.s_addr = 0;
 
 	if (bind(sock, (struct sockaddr *)&addr, sizeof(addr)))

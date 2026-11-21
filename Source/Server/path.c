@@ -41,7 +41,7 @@ struct badtarget
 struct badtarget *bad;
 
 static int ccn, step;
-static unsigned long mapblock;
+static unsigned int mapblock;
 static int tx1, ty1, tx2, ty2, mode, maxstep;
 static int failed = 0;
 
@@ -90,7 +90,11 @@ int init_node(void)
 		return( 0);
 	}
 
-	nodes = malloc(sizeof(struct node) * MAXNODE);
+	// calloc, not malloc: astar() reuses nodes[0] as the start node without
+	// initialising next/prev/visited. The legacy build relied on fresh heap
+	// memory being zero for the first search (later searches see stale links
+	// from the previous one - legacy pathfinder behaviour, kept as is for now).
+	nodes = calloc(MAXNODE, sizeof(struct node));
 	if (!nodes)
 	{
 		return( 0);
@@ -202,7 +206,7 @@ static inline int dr_check_target(int m)
 {
 	int in;
 
-	if (((unsigned long)map[m].flags & mapblock) || map[m].ch || map[m].to_ch ||
+	if (((unsigned int)map[m].flags & mapblock) || map[m].ch || map[m].to_ch ||
 	    ((in = map[m].it) && (it[in].flags & IF_MOVEBLOCK) && it[in].driver!=2))
 	{
 		return( 0);

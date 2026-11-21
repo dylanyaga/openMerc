@@ -178,7 +178,6 @@ void god_del_ban(int cn, int nr);
 void god_list_ban(int cn);
 int god_change_pass(int cn, int co, char *pass);
 void god_implist(int cn);
-void god_mail_pass(int cn, int co);
 void god_set_gflag(int cn, int flag);
 void god_init_badnames(void);
 int god_is_badname(char *name);

@@ -10,9 +10,9 @@
 The server reads `server.conf` from its directory (next to `.dat`) at start-up; without
 it, defaults are used. `make install` puts a commented `server.conf.example` there and
 creates `server.conf` from it if there is none. Currently:
-* `mailpass_to`: where the god command `#mailpass <player>` mails a player's login file
-  (`.save/<name>.moa`) for account recovery. Empty by default: the file is only saved.
-  Mailing needs `uuencode` (sharutils), `mail` and a working mail transport on the machine.
+* `export_dir`: where the god command `#save <player>` exports a player's login file
+  (`<name>.moa`, the file the client opens with "Load") for account recovery.
+  Default `.save`; created if missing.
 
 ## Code
 The server is C++20 (`g++`), being moved step by step from the original C to a

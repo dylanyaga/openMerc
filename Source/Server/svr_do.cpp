@@ -1030,11 +1030,11 @@ void do_help(int cn, char *topic)
 		do_char_log(cn, 3, "#ggold <amount>         give money to a player.\n");
 		do_char_log(cn, 3, "#god <player>           make player a God.\n");
 		do_char_log(cn, 3, "#imp <player> <amount>  make player an Imp.\n");
-		do_char_log(cn, 3, "#mailpass <player>      save login file, mail it (server.conf).\n");
 		do_char_log(cn, 3, "#password <name>        change a plr's passwd.\n");
 		do_char_log(cn, 3, "#perase <player>        total player erase.\n");
 		do_char_log(cn, 3, "#pol <player>           make player POH leader.\n");
 		//do_char_log(cn,3,"#race <player> <temp>   new race for a player(avoid).\n");
+		do_char_log(cn, 3, "#save <player>          export login file (export_dir).\n");
 		do_char_log(cn, 3, "#send <player> <target> teleport player to target.\n");
 		do_char_log(cn, 3, "#staff <player>         make a player staffer.\n");
 		do_char_log(cn, 3, "#summon <name> [<rank> [<which>]]\n");
@@ -2531,16 +2531,6 @@ void do_command(int cn, char *ptr)
 			return;
 		}
 		;
-		if (prefix(cmd, "mailpas") && f_g)
-		{
-			break;
-		}
-		;
-		if (prefix(cmd, "mailpass") && f_g)
-		{
-			god_mail_pass(cn, dbatoi(arg[1]));
-			return;
-		}
 		break;
 	case 'n':
 		if (prefix(cmd, "noshout") && !f_m)

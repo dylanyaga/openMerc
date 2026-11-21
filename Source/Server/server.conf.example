@@ -2,12 +2,8 @@
 # (next to .dat, e.g. /home/merc/server.conf) and edit. Read at start-up.
 # Format: key = value; '#' starts a comment. Missing keys use the defaults.
 
-# Address that the god command #mailpass <player> mails a player's login
-# file (.save/<name>.moa) to, for account recovery. Empty (the default):
-# the file is only saved, and the god is told where it is.
-#
-# Mailing needs `uuencode` (package sharutils), `mail` (e.g. mailutils) and
-# a working mail transport on this machine (e.g. postfix relaying through
-# your mail provider). Mail sent straight from a home or cloud server is
-# usually blocked or filtered as spam.
-mailpass_to =
+# Directory the god command #save <player> exports a player's login file
+# to (<export_dir>/<name>.moa: the file the client opens with "Load"), for
+# account recovery. Relative paths are relative to the server's directory;
+# it is created if missing. Default: .save
+export_dir = .save

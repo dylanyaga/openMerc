@@ -7,7 +7,8 @@
  **************************************************************************/
 
 #include <stdio.h>
-#include <signal.h>
+#include <sys/stat.h>
+#include <errno.h>
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
@@ -3003,10 +3004,14 @@ void god_racechange(int co, int temp)
 	do_update_char(co);
 }
 
+/* #save <player>: export the player's login file <export_dir>/<name>.moa
+   (export_dir in server.conf, default .save), the file the client loads
+   with "Load" - for account recovery */
 int god_save(int cn, int co)
 {
 	int handle;
-	char buf[80];
+	char buf[300];
+	const char *dir = config_get("export_dir", ".save");
 
 	if (co == 0)
 	{
@@ -3024,7 +3029,13 @@ int god_save(int cn, int co)
 		return(0);
 	}
 
-	sprintf(buf, ".save/%s.moa", ch[co].name);
+	if (mkdir(dir, 0700)==-1 && errno!=EEXIST)
+	{
+		do_char_log(cn, 0, "Could not create the export directory.\n");
+		xlog("god_save: mkdir(%s): %s", dir, strerror(errno));
+		return(0);
+	}
+	snprintf(buf, sizeof(buf), "%s/%.40s.moa", dir, ch[co].name);
 	handle = open(buf, O_WRONLY | O_TRUNC | O_CREAT, 0600);
 	if (handle==-1)
 	{
@@ -3038,61 +3049,10 @@ int god_save(int cn, int co)
 	xwrite(handle, ch[co].name, 40);
 	xwrite(handle, (char *)&ch[co] + offsetof(struct character, temp), 4);   // 2-byte temp + next 2 bytes, as the file always had
 	close(handle);
-	do_char_log(cn, 1, "Saved as %s.moa.\n", ch[co].name);
-	chlog(cn, "IMP: Saved %s.", ch[co].name);
+	do_char_log(cn, 1, "Saved as %s.\n", buf);
+	chlog(cn, "IMP: Saved %s as %s.", ch[co].name, buf);
 
 	return(1);
-}
-
-/* #mailpass <player>: save the player's login file (.save/<name>.moa) and
-   mail it to the address in server.conf (mailpass_to), for account
-   recovery. Without an address the file is only saved. */
-void god_mail_pass(int cn, int co)
-{
-	const char *to = config_get("mailpass_to", "");
-	char buf[512];
-	int status;
-
-	if (!god_save(cn, co))
-	{
-		return;
-	}
-
-	if (!*to)
-	{
-		do_char_log(cn, 1, "Not mailed: no address set (mailpass_to in server.conf). The file is .save/%s.moa.\n", ch[co].name);
-		return;
-	}
-	// the address goes into a shell command: plain address characters only
-	if (strspn(to, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@._+-")!=strlen(to) || !strchr(to, '@'))
-	{
-		xlog("god_mail_pass: mailpass_to \"%s\" is not a plain mail address", to);
-		do_char_log(cn, 0, "Not mailed: mailpass_to in server.conf is not a valid address.\n");
-		return;
-	}
-
-	// player names are letters only; "command -v": a missing uuencode would
-	// otherwise send an empty mail and still report success
-	snprintf(buf, sizeof(buf),
-	         "command -v uuencode >/dev/null && uuencode '%s.moa' <'.save/%s.moa' | mail -s '%s savefile' '%s'",
-	         ch[co].name, ch[co].name, ch[co].name, to);
-
-	{
-		// the server ignores SIGCHLD (children are reaped automatically), which
-		// would leave system() without the command's exit status
-		void (*old_chld)(int) = signal(SIGCHLD, SIG_DFL);
-
-		status = system(buf);
-		signal(SIGCHLD, old_chld);
-	}
-	if (status!=0)
-	{
-		xlog("god_mail_pass: \"%s\" failed (status %d)", buf, status);
-		do_char_log(cn, 0, "Mailing failed (see the server log). The file is .save/%s.moa.\n", ch[co].name);
-		return;
-	}
-	do_char_log(cn, 1, "Mailed %s.moa to %s.\n", ch[co].name, to);
-	chlog(cn, "IMP: Mailed %s's login file to %s.", ch[co].name, to);
 }
 
 void god_slap(int cn, int co)

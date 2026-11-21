@@ -1752,7 +1752,18 @@ void dd_invalidate_cache(void)
 void dd_init_sprites(void)
 {
 	GlobalMemoryStatus(&memstat);
-	maxmem = max(8192 * 1024, memstat.dwTotalPhys - 8192 * 1024);
+	{
+		// Windows caps this at 2 GB for 32-bit programs, which the original
+		// relied on: maxmem is an int. On 64-bit the full RAM size is reported
+		// and wrapped to a negative maxmem, so free_2nd_cache() never finished.
+		unsigned long long total = memstat.dwTotalPhys;
+
+		if (total>0x7FFFFFFF)
+		{
+			total = 0x7FFFFFFF;
+		}
+		maxmem = max(8192 * 1024, (int)(total - 8192 * 1024));
+	}
 	maxvid = MAXCACHE;
 
 	if (!sprtab)

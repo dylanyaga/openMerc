@@ -1,14 +1,14 @@
 # openMerc client build: MinGW-w64 gcc cross-compile (replaces Borland C++ 5.5)
 #
-#   make            build build/openMerc.exe (32-bit Windows, static, no extra DLLs)
+#   make            build build/openMerc.exe (64-bit Windows, static, no extra DLLs)
 #   make package    assemble a runnable client in build/openMerc/
 #   make run        package, then run it under Wine (server must be on 127.0.0.1:5555)
 #   make clean
 #
-# Needs: sudo apt install gcc-mingw-w64-i686
+# Needs: sudo apt install gcc-mingw-w64-x86-64
 # zlib and libpng are built from third_party/ (see third_party/README.md).
 
-TARGET  ?= i686-w64-mingw32
+TARGET  ?= x86_64-w64-mingw32
 CC       = $(TARGET)-gcc
 AR       = $(TARGET)-ar
 WINDRES  = $(TARGET)-windres
@@ -75,7 +75,9 @@ package: $(EXE)
 	cp $(EXE) $(PKG)/
 	cp "$(RES)/Packaged Graphics/"*.dat "$(RES)/Packaged Graphics/"*.idx $(PKG)/
 	cp $(RES)/Sound/sfx/* $(PKG)/sfx/
-	cp $(RES)/DLLs/NVIDIA/*.dll $(PKG)/   # only used on Windows hosts; Wine uses its own ddraw
+	rm -f $(PKG)/ddraw.dll $(PKG)/wined3d.dll $(PKG)/libwine.dll
+	# no bundled DLLs: Resources/DLLs are 32-bit and would stop a 64-bit
+	# client from starting on Windows (the program folder is searched first)
 
 run: package
 	./run_wine.sh $(PKG)

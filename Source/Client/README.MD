@@ -1,10 +1,10 @@
 # openMerc Client
 
 ## Building (MinGW-w64 gcc)
-The client is a 32-bit Windows program, cross-compiled from Linux with MinGW-w64.
-It previously built with Borland C++ 5.5 (see the `v2-legacy` tag).
+The client is a 64-bit Windows program, cross-compiled from Linux with MinGW-w64.
+It previously built as a 32-bit program with Borland C++ 5.5 (see the `v2-legacy` tag).
 
-* Install the compiler: `sudo apt install gcc-mingw-w64-i686`
+* Install the compiler: `sudo apt install gcc-mingw-w64-x86-64`
 * `make`: builds `build/openMerc.exe` (statically linked; zlib and libpng are built from `third_party/`)
 * `make package`: assembles a runnable client in `build/openMerc/` (graphics, sounds, DLLs from `Resources/`)
 * `make run`: packages and starts it under Wine (start the server first, e.g. `make run` in `Source/Server`)

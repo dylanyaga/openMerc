@@ -627,7 +627,7 @@ HWND InitWindow(HINSTANCE hInstance, int nCmdShow)
 	}
 
 	wc.style = CS_HREDRAW | CS_VREDRAW;
-	wc.lpfnWndProc = (long (FAR PASCAL*)())MainWndProc;
+	wc.lpfnWndProc = MainWndProc;
 	wc.cbClsExtra  = 0;
 	wc.cbWndExtra  = 0;
 	wc.hInstance = hInstance;

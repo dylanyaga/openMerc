@@ -515,7 +515,7 @@ void update_alpha(HWND hwnd)
 }
 
 #pragma argsused
-APIENTRY OptionsProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
+INT_PTR CALLBACK OptionsProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
 	int n;
 	char buf[256];
@@ -531,7 +531,7 @@ APIENTRY OptionsProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
 	case WM_CTLCOLORSCROLLBAR:
 		SetTextColor((HDC) wParam, dlg_fcol);
 		SetBkColor((HDC) wParam, dlg_col);
-		return((int) dlg_back);
+		return((INT_PTR) dlg_back);   // brush handle: must not be truncated on 64-bit
 
 	case WM_CLOSE:
 		//if (IsDlgButtonChecked(hwnd,IDC_DOMUSIC)) domusic=1;

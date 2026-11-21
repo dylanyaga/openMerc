@@ -121,20 +121,20 @@ int so_login(unsigned char *buf, HWND hwnd)
 	{
 		SetDlgItemText(hwnd, IDC_STATUS, "STATUS: Login Part I");
 
-		tmp = *(unsigned long*)(buf + 1);
+		tmp = *(uint32_t *)(buf + 1);
 		tmp = xcrypt(tmp);
 
 		obuf[0] = CL_CHALLENGE;
-		*(unsigned long*)(obuf + 1) = tmp;
-		*(unsigned long*)(obuf + 5) = VERSION;
-		*(unsigned long*)(obuf + 9) = race;
+		*(uint32_t *)(obuf + 1) = tmp;
+		*(uint32_t *)(obuf + 5) = VERSION;
+		*(uint32_t *)(obuf + 9) = race;
 		send(sock, (char*)obuf, 16, 0);
 
 		load_unique();
 
 		obuf[0] = CL_CMD_UNIQUE;
-		*(unsigned long*)(obuf + 1) = unique1;
-		*(unsigned long*)(obuf + 5) = unique2;
+		*(uint32_t *)(obuf + 1) = unique1;
+		*(uint32_t *)(obuf + 5) = unique2;
 		send(sock, (char*)obuf, 16, 0);
 
 		capcnt = 0;
@@ -144,9 +144,9 @@ int so_login(unsigned char *buf, HWND hwnd)
 	if (buf[0]==SV_NEWPLAYER)   // answer newplayer at once
 	{
 		SetDlgItemText(hwnd, IDC_STATUS, "STATUS: Login as New Player OK");
-		okey.usnr  = *(unsigned long*)(buf + 1);
-		okey.pass1 = *(unsigned long*)(buf + 5);
-		okey.pass2 = *(unsigned long*)(buf + 9);
+		okey.usnr  = *(uint32_t *)(buf + 1);
+		okey.pass1 = *(uint32_t *)(buf + 5);
+		okey.pass2 = *(uint32_t *)(buf + 9);
 		ser_ver  = *(unsigned char*)(buf + 13);
 		ser_ver += (int)((*(unsigned char*)(buf + 14))) << 8;
 		ser_ver += (int)((*(unsigned char*)(buf + 15))) << 16;
@@ -155,7 +155,7 @@ int so_login(unsigned char *buf, HWND hwnd)
 	}
 	if (buf[0]==SV_LOGIN_OK)
 	{
-		ser_ver = *(unsigned long*)(buf + 1);
+		ser_ver = *(uint32_t *)(buf + 1);
 		SetDlgItemText(hwnd, IDC_STATUS, "STATUS: Login OK");
 		return(1);
 	}
@@ -236,7 +236,7 @@ void so_connect(HWND hwnd)
 	struct hostent *he;
 	unsigned char   buf[16];
 	static int flag = 0;
-	unsigned long   haddr;
+	uint32_t        haddr;
 	int one = 1, tmp;
 
 	if (so_status)
@@ -287,7 +287,7 @@ void so_connect(HWND hwnd)
 			so_status = 0;
 			return;
 		}
-		haddr = *(unsigned long *)(&he->h_addr_list[0][0]);
+		haddr = *(uint32_t *)(&he->h_addr_list[0][0]);
 	}
 
 	addr.sin_family = AF_INET;
@@ -318,9 +318,9 @@ void so_connect(HWND hwnd)
 	if (okey.usnr)
 	{
 		buf[0] = CL_LOGIN;
-		*(unsigned long*)(buf + 1) = okey.usnr;
-		*(unsigned long*)(buf + 5) = okey.pass1;
-		*(unsigned long*)(buf + 9) = okey.pass2;
+		*(uint32_t *)(buf + 1) = okey.usnr;
+		*(uint32_t *)(buf + 5) = okey.pass1;
+		*(uint32_t *)(buf + 9) = okey.pass2;
 	}
 	else
 	{
@@ -400,9 +400,9 @@ void sv_newplayer(unsigned char *buf)
 {
 	DEBUG("SV NEWPLAYER");
 
-	okey.usnr  = *(unsigned long*)(buf + 1);
-	okey.pass1 = *(unsigned long*)(buf + 5);
-	okey.pass2 = *(unsigned long*)(buf + 9);
+	okey.usnr  = *(uint32_t *)(buf + 1);
+	okey.pass1 = *(uint32_t *)(buf + 5);
+	okey.pass2 = *(uint32_t *)(buf + 9);
 
 	save_options();
 }
@@ -424,7 +424,7 @@ void sv_setchar_name3(unsigned char *buf)
 	DEBUG("SV SETCHAR NAME3");
 	memcpy(pl.name + 30, buf + 1, 10);
 	strcpy(okey.name, pl.name);
-	okey.race = *(unsigned long *)(buf + 11);
+	okey.race = *(uint32_t *)(buf + 11);
 	save_options();
 }
 
@@ -536,17 +536,17 @@ void sv_setchar_dir(unsigned char *buf)
 void sv_setchar_pts(unsigned char *buf)
 {
 	DEBUG("SV SETCHAR PTS");
-	pl.points = *(unsigned long*)(buf + 1);
-	pl.points_tot = *(unsigned long*)(buf + 5);
-	pl.kindred = *(unsigned long*)(buf + 9);
+	pl.points = *(uint32_t *)(buf + 1);
+	pl.points_tot = *(uint32_t *)(buf + 5);
+	pl.kindred = *(uint32_t *)(buf + 9);
 }
 
 void sv_setchar_gold(unsigned char *buf)
 {
 	DEBUG("SV SETCHAR GOLD");
-	pl.gold   = *(unsigned long*)(buf + 1);
-	pl.armor  = *(unsigned long*)(buf + 5);
-	pl.weapon = *(unsigned long*)(buf + 9);
+	pl.gold   = *(uint32_t *)(buf + 1);
+	pl.armor  = *(uint32_t *)(buf + 5);
+	pl.weapon = *(uint32_t *)(buf + 9);
 }
 
 void sv_setchar_item(unsigned char *buf)
@@ -554,7 +554,7 @@ void sv_setchar_item(unsigned char *buf)
 	int n;
 	DEBUG("SV SETCHAR ITEM");
 
-	n = *(unsigned long*)(buf + 1);
+	n = *(uint32_t *)(buf + 1);
 	if (n<0 || n>39)
 	{
 		xlog(0, "Invalid setchar item");
@@ -562,7 +562,7 @@ void sv_setchar_item(unsigned char *buf)
 	pl.item[n] = *(short int*)(buf + 5);
 	pl.item_p[n] = *(short int*)(buf + 7);
 
-//  xlog("SV SETCHAR ITEM (%d,%d,%d)",*(unsigned long*)(buf+1),*(short int*)(buf+5),*(short int*)(buf+7));
+//  xlog("SV SETCHAR ITEM (%d,%d,%d)",*(uint32_t *)(buf+1),*(short int*)(buf+5),*(short int*)(buf+7));
 }
 
 void sv_setchar_worn(unsigned char *buf)
@@ -570,7 +570,7 @@ void sv_setchar_worn(unsigned char *buf)
 	int n;
 	DEBUG("SV SETCHAR WORN");
 
-	n = *(unsigned long*)(buf + 1);
+	n = *(uint32_t *)(buf + 1);
 	if (n<0 || n>19)
 	{
 		xlog(0, "Invalid setchar worn");
@@ -584,7 +584,7 @@ void sv_setchar_spell(unsigned char *buf)
 	int n;
 	DEBUG("SV SETCHAR SPELL");
 
-	n = *(unsigned long*)(buf + 1);
+	n = *(uint32_t *)(buf + 1);
 	if (n<0 || n>19)
 	{
 		xlog(0, "Invalid setchar spell");

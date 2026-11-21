@@ -1,9 +1,9 @@
+#include "compat.h"
 #include <windows.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <io.h>
 #include <fcntl.h>
-#include <dir.h>
 #pragma hdrstop
 #include "dd.h"
 #include "common.h"
@@ -23,6 +23,7 @@ struct gfx
 	int xs, ys;
 	int off;
 };
+_Static_assert(sizeof(struct gfx)==12, "struct gfx must match the gx00.idx layout");
 
 void convert(HWND hwnd)
 {

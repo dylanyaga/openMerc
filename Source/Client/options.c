@@ -1,51 +1,20 @@
+#include "compat.h"
 
 #include <stdio.h>
-#include <alloc.h>
 #include <fcntl.h>
 #include <io.h>
 #include <stdlib.h>
 #include <windows.h>
 #include <windowsx.h>
-#include "ddraw.h"
+#include <ddraw.h>
 #include <process.h>
 #include <time.h>
-#include <dir.h>
 #pragma hdrstop
 #include "dd.h"
 #include "common.h"
 #include "inter.h"
 #include "merc.rh"
 
-/*
- * Borland and Microsoft disagree on the size of the OPENFILENAME structure.
- * The following header is excerpted from "win.h" as included with
- * Jacob Navia's * lcc32 compiler.
- */
-
-typedef struct tagOFN
-{
-	DWORD lStructSize;
-	HWND hwndOwner;
-	HINSTANCE hInstance;
-	LPCTSTR lpstrFilter;
-	LPTSTR lpstrCustomFilter;
-	DWORD nMaxCustFilter;
-	DWORD nFilterIndex;
-	LPTSTR lpstrFile;
-	DWORD nMaxFile;
-	LPTSTR lpstrFileTitle;
-	DWORD nMaxFileTitle;
-	LPCTSTR lpstrInitialDir;
-	LPCTSTR lpstrTitle;
-	DWORD Flags;
-	WORD nFileOffset;
-	WORD nFileExtension;
-	LPCTSTR lpstrDefExt;
-	DWORD lCustData;
-	LPOFNHOOKPROC lpfnHook;
-	LPCTSTR lpTemplateName;
-}
-LCC_OPENFILENAME, *LCC_LPOPENFILENAME;
 
 extern char history[20][128];
 extern int  hist_len[20];
@@ -393,7 +362,7 @@ struct mtp
 
 int load_dialog(HWND hwnd, char *name)
 {
-	LCC_OPENFILENAME ofn;
+	OPENFILENAME ofn;
 	char filter[] = {MNAME " Character Save\0*.moa\0\0"};
 	char buf[256] = {"\0"};
 	int  disk, err;
@@ -417,10 +386,10 @@ int load_dialog(HWND hwnd, char *name)
 	ofn.nFileOffset = 0;
 	ofn.nFileExtension = 0;
 	ofn.lpstrDefExt = "moa";
-	ofn.lCustData = NULL;
+	ofn.lCustData = 0;
 	ofn.lpfnHook  = NULL;
 
-	if (!GetOpenFileName((OPENFILENAME *) &ofn))
+	if (!GetOpenFileName(&ofn))
 	{
 		setdisk(disk);
 		chdir(dir);
@@ -438,7 +407,7 @@ int load_dialog(HWND hwnd, char *name)
 
 int save_dialog(HWND hwnd, char *name)
 {
-	LCC_OPENFILENAME ofn;
+	OPENFILENAME ofn;
 	char filter[] = {MNAME " Character Save\0*.moa\0\0"};
 	char buf[256];
 	int  disk;
@@ -465,10 +434,10 @@ int save_dialog(HWND hwnd, char *name)
 	ofn.nFileOffset = 0;
 	ofn.nFileExtension = 0;
 	ofn.lpstrDefExt = "moa";
-	ofn.lCustData = NULL;
+	ofn.lCustData = 0;
 	ofn.lpfnHook  = NULL;
 
-	if (!GetSaveFileName((OPENFILENAME *) &ofn))
+	if (!GetSaveFileName(&ofn))
 	{
 		setdisk(disk);
 		chdir(dir);

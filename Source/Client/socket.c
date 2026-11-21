@@ -1,5 +1,5 @@
+#include "compat.h"
 #include <stdio.h>
-#include <alloc.h>
 #include <fcntl.h>
 #include <io.h>
 #include <stdlib.h>
@@ -348,7 +348,7 @@ void so_connect(HWND hwnd)
 		if (tmp==-1)
 		{
 			so_status = 0;
-			close(sock);
+			closesocket(sock);   // was close(): not valid for Winsock sockets
 			return;
 		}
 	}

@@ -1,3 +1,4 @@
+#include "compat.h"
 #include <windows.h>
 #pragma hdrstop
 #include "common.h"

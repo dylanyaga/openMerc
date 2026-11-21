@@ -1,4 +1,4 @@
-#include <alloc.h>
+#include "compat.h"
 #include <windows.h>
 #include <stdarg.h>
 #include <stdlib.h>
@@ -1586,10 +1586,9 @@ void tlog(char *text, char font)
 
 	if (!flag)
 	{
-		for (n = 0; n<XLL * 60; n++)
-		{
-			logtext[0][n] = 0;
-		}
+		// was a flattened loop over logtext[0][n] for n < XLL*60 (out of bounds
+		// of row 0 by the letter of C, so gcc may shorten it); same effect:
+		memset(logtext, 0, sizeof(logtext));
 		for (n = 0; n<XLL; n++)
 		{
 			logfont[n] = 0;

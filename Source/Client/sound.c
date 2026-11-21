@@ -1,5 +1,5 @@
+#include "compat.h"
 #include <stdio.h>
-#include <alloc.h>
 #include <fcntl.h>
 #include <io.h>
 #include <stdlib.h>
@@ -8,7 +8,8 @@
 #include <process.h>
 #include <errno.h>
 #pragma hdrstop
-#include "dsound.h"
+#include <dsound.h>
+#include <ddraw.h>   // DD_OK (Borland headers pulled it in implicitly)
 
 #include "common.h"
 #include "inter.h"
@@ -167,6 +168,17 @@ int play_sound(char *file, int vol, int p)
 }
 
 #pragma argsused
+// close a channel's sound file once; the streaming loop used to call close()
+// on the same (or -1) handle every pass, which MSVCRT reports as an error
+static void sclose(int n)
+{
+	if (shandle[n]!=-1)
+	{
+		close(shandle[n]);
+		shandle[n] = -1;
+	}
+}
+
 void sounder(void *dummy)
 {
 	extern int quit;
@@ -227,13 +239,13 @@ void sounder(void *dummy)
 			if (start[n])
 			{
 				shandle[n] = open(sname[n], O_RDONLY | O_BINARY | O_DENYNONE);
-				lseek(shandle[n], 0x2e, SEEK_SET); // skip wave header
 				if (shandle[n]==-1)
 				{
 					xlog(0, "%s: %s", sname[n], strerror(errno), sname[n]);
 					start[n] = 0;
 					continue;
 				}
+				lseek(shandle[n], 0x2e, SEEK_SET); // skip wave header (after the check: MSVCRT rejects lseek(-1))
 				used[n] = 1;
 				cpos[n] = 0;
 			}
@@ -270,7 +282,7 @@ void sounder(void *dummy)
 			{
 				sound_error(hr, desk_hwnd, "Lock");
 				used[n] = 0;
-				close(shandle[n]);
+				sclose(n);
 				continue;
 			}
 
@@ -293,19 +305,19 @@ void sounder(void *dummy)
 					if (hr!=DD_OK)
 					{
 						sound_error(hr, desk_hwnd, "Play");
-						close(shandle[n]);
+						sclose(n);
 					}
 					hr = sb[n]->lpVtbl->SetVolume(sb[n], volume[n]);
 					if (hr!=DD_OK)
 					{
 						sound_error(hr, desk_hwnd, "SetVolume");
-						close(shandle[n]);
+						sclose(n);
 					}
 					hr = sb[n]->lpVtbl->SetPan(sb[n], pan[n]);
 					if (hr!=DD_OK)
 					{
 						sound_error(hr, desk_hwnd, "SetPan");
-						close(shandle[n]);
+						sclose(n);
 					}
 				}
 				else
@@ -322,24 +334,23 @@ void sounder(void *dummy)
 						if (hr!=DD_OK)
 						{
 							sound_error(hr, desk_hwnd, "Play");
-							close(shandle[n]);
+							sclose(n);
 						}
 						hr = sb[n]->lpVtbl->SetVolume(sb[n], volume[n]);
 						if (hr!=DD_OK)
 						{
 							sound_error(hr, desk_hwnd, "SetVolume");
-							close(shandle[n]);
+							sclose(n);
 						}
 						hr = sb[n]->lpVtbl->SetPan(sb[n], pan[n]);
 						if (hr!=DD_OK)
 						{
 							sound_error(hr, desk_hwnd, "SetPan");
-							close(shandle[n]);
+							sclose(n);
 						}
 					}
 				}
-				close(shandle[n]);
-				shandle[n] = -1;
+				sclose(n);
 			}
 			else
 			{
@@ -353,13 +364,13 @@ void sounder(void *dummy)
 				if (hr!=DD_OK)
 				{
 					sound_error(hr, desk_hwnd, "SetVolume");
-					close(shandle[n]);
+					sclose(n);
 				}
 				hr = sb[n]->lpVtbl->SetPan(sb[n], pan[n]);
 				if (hr!=DD_OK)
 				{
 					sound_error(hr, desk_hwnd, "SetPan");
-					close(shandle[n]);
+					sclose(n);
 				}
 			}
 
@@ -368,7 +379,7 @@ void sounder(void *dummy)
 			{
 				sound_error(hr, desk_hwnd, "Unlock");
 				used[n] = 0;
-				close(shandle[n]);
+				sclose(n);
 				continue;
 			}
 

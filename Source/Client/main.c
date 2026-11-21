@@ -1,11 +1,11 @@
+#include "compat.h"
 #include <stdio.h>
-#include <alloc.h>
 #include <fcntl.h>
 #include <io.h>
 #include <stdlib.h>
 #include <windows.h>
 #include <windowsx.h>
-#include "ddraw.h"
+#include <ddraw.h>
 #include <process.h>
 #include <signal.h>
 #pragma hdrstop

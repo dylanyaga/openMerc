@@ -1,5 +1,5 @@
+#include "compat.h"
 #include <stdio.h>
-#include <alloc.h>
 #include <fcntl.h>
 #include <io.h>
 #include <stdlib.h>
@@ -15,7 +15,7 @@
 #include "dd.h"
 #include "common.h"
 #include "inter.h"
-#include "lpng/png.h"
+#include <png.h>
 
 int tricky_flag = 0;
 

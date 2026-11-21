@@ -45,7 +45,8 @@ struct pdata
 	int show_names;
 	int show_proz;
 	struct xbutton xbutton[12];
-};
+}
+__attribute__ ((packed));   // Borland built with byte packing: merc.dat stores this raw
 
 extern struct pdata pdata;
 
@@ -87,6 +88,10 @@ struct key
 	char name[40];
 	int race;
 };
+
+// on-disk sizes of the Borland build (merc.dat); must not change
+_Static_assert(sizeof(struct pdata)==477, "struct pdata must match the Borland merc.dat layout");
+_Static_assert(sizeof(struct key)==56, "struct key must match the Borland merc.dat layout");
 
 struct look
 {

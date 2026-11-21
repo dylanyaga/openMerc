@@ -1,5 +1,21 @@
 # openMerc Client
 
+## Building (MinGW-w64 gcc)
+The client is a 32-bit Windows program, cross-compiled from Linux with MinGW-w64.
+It previously built with Borland C++ 5.5 (see the `v2-legacy` tag).
+
+* Install the compiler: `sudo apt install gcc-mingw-w64-i686`
+* `make`: builds `build/openMerc.exe` (statically linked; zlib and libpng are built from `third_party/`)
+* `make package`: assembles a runnable client in `build/openMerc/` (graphics, sounds, DLLs from `Resources/`)
+* `make run`: packages and starts it under Wine (start the server first, e.g. `make run` in `Source/Server`)
+
+`compat.h` maps the Borland runtime functions the code uses (`random`, `findfirst`, `getdisk`, ...)
+onto MSVCRT ones. `struct pdata` is packed because Borland compiled with byte packing and
+`merc.dat` stores it raw; the `_Static_assert`s in `inter.h` keep `merc.dat` compatible.
+
+## Running on Linux
+`./run_wine.sh [client-dir]` runs the client under Wine with its own prefix and Wine's built-in DirectDraw.
+
 ## Setting IP
 The IP address for the server must be changed in two places:
 * `main.c` in  the function: `WinMain` - `strcmp(host_addr,"127.0.0.1")`

@@ -6,7 +6,7 @@
  * The game draws each 800x600 RGB565 frame in memory (dd.c). plat_present()
  * uploads it to one streaming texture; SDL's logical presentation scales it
  * to the window with the aspect ratio kept (black bars) and maps the mouse
- * back to game coordinates. Nearest-neighbour scaling, like the Win32
+ * back to game coordinates. Nearest-neighbour scaling, like the old GDI
  * backend's StretchDIBits with COLORONCOLOR.
  *
  * Fullscreen is borderless desktop fullscreen (no display mode change).
@@ -310,7 +310,7 @@ void *plat_window_create(void)
 
 	sprintf(title, MNAME " v%d.%02d.%02d", VERSION >> 16, (VERSION >> 8) & 255, VERSION & 255);
 
-	/* hidden until plat_video_init(), like the Win32 backend's zero-size popup */
+	/* hidden until plat_video_init() */
 	win = SDL_CreateWindow(title, game_w, game_h, SDL_WINDOW_HIDDEN | SDL_WINDOW_RESIZABLE);
 	if (!win)
 	{
@@ -676,11 +676,6 @@ int plat_copy_screenshot(const uint16_t *fb, int w, int h)
 	return(0);
 }
 
-void *plat_native_window(void)
-{
-	return(win);
-}
-
 /* ---- messages, threads, system ---- */
 
 void plat_message(const char *title, const char *text, int error)
@@ -728,7 +723,8 @@ static int SDLCALL thread_main(void *p)
 }
 
 /* the requested stack size (16 KB for the connect thread) was sized for
-   Win32; name lookups on Linux can need more, so the system default is used */
+   the old Win32 build; name lookups on Linux can need more, so the system
+   default is used */
 int plat_thread_start(void (*fn)(void *), void *arg, int stack_size)
 {
 	struct thread_start *ts = SDL_malloc(sizeof(*ts));
@@ -855,6 +851,11 @@ int main(int argc, char *argv[])
 
 	/* Ctrl+C in a terminal ends the program as before (no SDL quit event) */
 	SDL_SetHint(SDL_HINT_NO_SIGNAL_HANDLERS, "1");
+#ifdef _WIN32
+	/* window icon: the exe's icon resource (ICON_1 in merc.rc) */
+	SDL_SetHint(SDL_HINT_WINDOWS_INTRESOURCE_ICON, "1");
+	SDL_SetHint(SDL_HINT_WINDOWS_INTRESOURCE_ICON_SMALL, "1");
+#endif
 	SDL_SetAppMetadata(MNAME, NULL, "openMerc");
 	if (!SDL_Init(SDL_INIT_VIDEO))
 	{

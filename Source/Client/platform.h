@@ -3,8 +3,9 @@
  * display, input and timing. The game draws each frame into an 800x600
  * RGB565 buffer in memory (dd.c) and hands it to plat_present() once.
  *
- * Backends: platform_win32.c (GDI) and platform_sdl.c (SDL3, with
- * net_posix.c and sys_posix.c on Linux).
+ * Backend: platform_sdl.c (SDL3) on every platform, with sound_sdl.c, and
+ * net_win32.c + sys_win32.c on Windows or net_posix.c + sys_posix.c on
+ * Linux for networking and the system services.
  *
  * Key codes are Windows virtual-key codes (VK_*) on every platform: the game
  * logic is written against them (e.g. 'p' == VK_F1), so other backends
@@ -17,8 +18,7 @@
 
 /* ---- implemented by the backend ---- */
 
-/* create the (still empty) game window; returns the native handle, which
-   the Win32 setup dialog uses as its parent */
+/* create the (still hidden) game window; returns the backend's handle */
 void *plat_window_create(void);
 
 /* show the w x h game window, starting as a normal window (the setup screen);
@@ -52,9 +52,6 @@ unsigned long long plat_total_ram(void);
 
 /* put a w x h RGB565 frame on the clipboard as an image; 0 = ok */
 int  plat_copy_screenshot(const uint16_t *fb, int w, int h);
-
-/* native window handle (HWND on Windows), for backend-internal use */
-void *plat_native_window(void);
 
 /* ---- messages, threads, system ---- */
 

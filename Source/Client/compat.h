@@ -10,12 +10,6 @@
 #ifndef OPENMERC_COMPAT_H
 #define OPENMERC_COMPAT_H
 
-/* The code uses the old DirectX SDK's named unions (ddpf.u1, ...).
-   Must be defined before the first system header. */
-#ifndef NONAMELESSUNION
-#define NONAMELESSUNION
-#endif
-
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
@@ -23,7 +17,6 @@
 #ifdef _WIN32
 #include <malloc.h>
 #include <io.h>
-#include <direct.h>
 #else
 #include <unistd.h>
 #include <fcntl.h>
@@ -50,40 +43,6 @@
 #define _export
 
 #ifdef _WIN32
-/* Borland <dir.h>: drive and directory helpers (drive 0 = A:) */
-static inline int getdisk(void)
-{
-	return(_getdrive() - 1);
-}
-
-static inline int setdisk(int drive)
-{
-	_chdrive(drive + 1);
-	return(26);
-}
-
-/* fills dir with the current directory of drive (0 = current, 1 = A:, ...)
-   without the drive letter and leading backslash, as Borland's did */
-static inline int getcurdir(int drive, char *dir)
-{
-	char buf[_MAX_PATH], *p = buf;
-
-	if (!_getdcwd(drive, buf, sizeof(buf)))
-	{
-		return(-1);
-	}
-	if (p[0] && p[1]==':')
-	{
-		p += 2;
-	}
-	if (*p=='\\')
-	{
-		p++;
-	}
-	strcpy(dir, p);
-	return(0);
-}
-
 /* Borland <dir.h>: findfirst/findnext (only used by the DOCONVERT sprite packer) */
 #define FA_ARCH 0x20
 

@@ -1,8 +1,6 @@
 #include <windows.h>
 #include "merc.rh"
 
-CURSOR_1 CURSOR "mouse.cur"
-
 /* the Game Setup dialog (OPTIONS) was replaced by the in-game setup screen (setup_screen.c) */
 2 VERSIONINFO
 FILEVERSION 0, 2, 14, 06
@@ -47,14 +45,3 @@ FILETYPE VFT_APP
 
 ICON_1 ICON "tlb.ico"
 
-CURSOR_2 CURSOR "res/cursor2.cur"
-CURSOR_3 CURSOR "res/cursor3.cur"
-CURSOR_4 CURSOR "res/cursor4.cur"
-CURSOR_5 CURSOR "res/cursor5.cur"
-CURSOR_6 CURSOR "res/cursor6.cur"
-CURSOR_7 CURSOR "res/cursor7.cur"
-
-CURSOR_8 CURSOR "res/cursor8.cur"
-
-
-CURSOR_9 CURSOR "res/cursor9.cur"

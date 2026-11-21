@@ -1,23 +1,37 @@
-# openMerc client build (replaces Borland C++ 5.5)
+# openMerc client build (replaces Borland C++ 5.5). Both platforms use the
+# SDL3 backend (platform_sdl.c, sound_sdl.c).
 #
-# Windows (default): MinGW-w64 gcc cross-compile, Win32 backend
-#   make            build build/openMerc.exe (64-bit Windows, static, no extra DLLs)
-#   make package    assemble a runnable client in build/openMerc/
+# Windows (default): MinGW-w64 gcc cross-compile
+#   make deps       download the official SDL3 MinGW developer release into
+#                   deps/ (pinned version, SHA-256 checked); `make` does this
+#                   by itself when needed
+#   make            build build/openMerc.exe (64-bit, needs SDL3.dll beside it)
+#   make package    assemble a runnable client in build/openMerc/ (with SDL3.dll)
 #   make run        package, then run it under Wine (server must be on 127.0.0.1:5555)
-#   Needs: sudo apt install gcc-mingw-w64-x86-64
+#   Needs: sudo apt install gcc-mingw-w64-x86-64 curl
 #
-# Linux: native gcc, SDL3 backend
+# Linux: native gcc
 #   make PLATFORM=linux          build build/linux/openmerc
 #   make PLATFORM=linux package  assemble a runnable client in build/linux/openMerc/
 #   make PLATFORM=linux run      package, then run it (server must be on 127.0.0.1:5555)
 #   Needs: sudo apt install libsdl3-dev
 #
-#   make clean      removes build/ (both platforms)
+#   make clean      removes build/ (both platforms); deps/ is kept
 #
 # zlib and libpng are built from third_party/ (see third_party/README.md).
 
 PLATFORM ?= win32
 RES      = ../../Resources
+
+# SDL3 for the Windows build: official release asset, digest as published
+# by GitHub for it
+SDL_VER    = 3.4.2
+SDL_SHA256 = 7b8f0c5453ea68e7afc6bacb79c44b8492aa312fce712fb3be5a7b3ada393cb2
+SDL_TGZ    = deps/SDL3-devel-$(SDL_VER)-mingw.tar.gz
+SDL_URL    = https://github.com/libsdl-org/SDL/releases/download/release-$(SDL_VER)/SDL3-devel-$(SDL_VER)-mingw.tar.gz
+SDL_ROOT   = deps/SDL3-$(SDL_VER)
+SDL_DIR    = $(SDL_ROOT)/x86_64-w64-mingw32
+SDL_STAMP  = $(SDL_ROOT)/.extracted
 
 ifeq ($(PLATFORM),linux)
 CC       = gcc
@@ -28,6 +42,7 @@ PKG      = $(BUILD)/openMerc
 PLAT_SRCS   = platform_sdl.c sound_sdl.c net_posix.c sys_posix.c
 PLAT_OBJS   =
 PLAT_CFLAGS := $(shell pkg-config --cflags sdl3)
+PLAT_DEPS   =
 ZLIB_DEFS   = -DHAVE_UNISTD_H
 LDFLAGS  =
 LIBS     := $(shell pkg-config --libs sdl3) -lm
@@ -39,12 +54,14 @@ WINDRES  = $(TARGET)-windres
 BUILD    = build
 EXE      = $(BUILD)/openMerc.exe
 PKG      = $(BUILD)/openMerc
-PLAT_SRCS   = platform_win32.c sound_win32.c
-PLAT_OBJS   = $(BUILD)/merc.res.o
-PLAT_CFLAGS =
+PLAT_SRCS   = platform_sdl.c sound_sdl.c net_win32.c sys_win32.c
+PLAT_OBJS   = $(BUILD)/merc.res.o       # icon and version info
+PLAT_CFLAGS = -I$(SDL_DIR)/include
+PLAT_DEPS   = $(SDL_STAMP)
 ZLIB_DEFS   =
-LDFLAGS  = -mwindows -static -static-libgcc -Wl,--stack,1048576
-LIBS     = -ldsound -lwsock32 -lcomdlg32 -lgdi32 -luser32 -lwinmm -ldxguid
+# SDL3 is a DLL; everything else (libgcc, zlib, libpng) is linked statically
+LDFLAGS  = -mwindows -static-libgcc -Wl,--stack,1048576
+LIBS     = -L$(SDL_DIR)/lib -lSDL3 -lws2_32 -ladvapi32
 else
 $(error PLATFORM must be win32 or linux)
 endif
@@ -69,18 +86,33 @@ PNG_OBJS  = $(PNG_SRCS:%.c=$(BUILD)/libpng/%.o)
 LIBZ      = $(BUILD)/libz.a
 LIBPNG    = $(BUILD)/libpng.a
 
-.PHONY: all package run clean
+.PHONY: all deps package run clean
 
 all: $(EXE)
 
 $(EXE): $(OBJS) $(LIBPNG) $(LIBZ)
 	$(CC) $(LDFLAGS) -o $@ $(OBJS) $(LIBPNG) $(LIBZ) $(LIBS)
 
-$(BUILD)/%.o: %.c $(HEADERS)
+$(BUILD)/%.o: %.c $(HEADERS) | $(PLAT_DEPS)
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -c -o $@ $<
 
-$(BUILD)/merc.res.o: merc.rc merc.rh mouse.cur tlb.ico $(wildcard res/*.cur)
+# SDL3 MinGW developer release: download, check, unpack only what's needed
+deps: $(SDL_STAMP)
+
+$(SDL_TGZ):
+	@mkdir -p $(dir $@)
+	curl -fL -o $@.part $(SDL_URL)
+	echo "$(SDL_SHA256)  $@.part" | sha256sum -c -
+	mv $@.part $@
+
+$(SDL_STAMP): $(SDL_TGZ)
+	tar -xzf $< -C deps SDL3-$(SDL_VER)/x86_64-w64-mingw32/include \
+	    SDL3-$(SDL_VER)/x86_64-w64-mingw32/lib/libSDL3.dll.a \
+	    SDL3-$(SDL_VER)/x86_64-w64-mingw32/bin/SDL3.dll SDL3-$(SDL_VER)/LICENSE.txt
+	touch $@
+
+$(BUILD)/merc.res.o: merc.rc merc.rh tlb.ico
 	@mkdir -p $(dir $@)
 	$(WINDRES) -O coff -o $@ merc.rc
 
@@ -99,11 +131,10 @@ $(LIBZ): $(ZLIB_OBJS)
 $(LIBPNG): $(PNG_OBJS)
 	$(AR) rcs $@ $^
 
-# runnable client folder, like the old make.bat produced
-ifeq ($(PLATFORM),linux)
-# sound files are lower-cased (11.WAV -> 11.wav): the game asks for lower
-# case and Linux file names are case-sensitive. The cursors are the
-# original .cur files, read by platform_sdl.c.
+# runnable client folder, like the old make.bat produced. Sound files are
+# lower-cased (11.WAV -> 11.wav): the game asks for lower case and Linux
+# file names are case-sensitive. The cursors are the original .cur files,
+# read by platform_sdl.c. cp -f: replaces the program even while it runs.
 package: $(EXE)
 	mkdir -p $(PKG)/gfx $(PKG)/sfx $(PKG)/cursors
 	cp -f $(EXE) $(PKG)/
@@ -112,19 +143,18 @@ package: $(EXE)
 		cp "$$f" "$(PKG)/sfx/$$(basename "$$f" | tr 'A-Z' 'a-z')"; \
 	done
 	cp mouse.cur res/cursor*.cur $(PKG)/cursors/
+ifeq ($(PLATFORM),win32)
+	cp -f $(SDL_DIR)/bin/SDL3.dll $(PKG)/
+	cp $(SDL_ROOT)/LICENSE.txt $(PKG)/SDL3-LICENSE.txt
+	rm -f $(PKG)/ddraw.dll $(PKG)/wined3d.dll $(PKG)/libwine.dll
+	# no bundled DirectDraw DLLs: Resources/DLLs are 32-bit, and the client
+	# no longer uses DirectDraw
+endif
 
+ifeq ($(PLATFORM),linux)
 run: package
 	cd $(PKG) && ./openmerc
 else
-package: $(EXE)
-	mkdir -p $(PKG)/gfx $(PKG)/sfx
-	cp $(EXE) $(PKG)/
-	cp "$(RES)/Packaged Graphics/"*.dat "$(RES)/Packaged Graphics/"*.idx $(PKG)/
-	cp $(RES)/Sound/sfx/* $(PKG)/sfx/
-	rm -f $(PKG)/ddraw.dll $(PKG)/wined3d.dll $(PKG)/libwine.dll
-	# no bundled DLLs: Resources/DLLs are 32-bit and would stop a 64-bit
-	# client from starting on Windows (the program folder is searched first)
-
 run: package
 	./run_wine.sh $(PKG)
 endif

@@ -1,7 +1,7 @@
 /*
  * Sound effects through SDL3 audio (see sound.h).
  *
- * Same model as the DirectSound code in sound_win32.c: channel 0 is
+ * Same model as the original DirectSound code (v2-legacy tag): channel 0 is
  * reserved for background music (only when domusic is set, which the
  * original never did), channels 1..9 play effects; a new effect takes the
  * first free channel or is dropped. Each channel is an SDL audio stream
@@ -129,7 +129,7 @@ static void queue(int c, int s, int vol, int pan)
 	SDL_free(buf);
 }
 
-/* channel 0: the three songs in turn, as sound_win32.c's sounder() did */
+/* channel 0: the three songs in turn, as the original sounder() did */
 static void SDLCALL music_more(void *userdata, SDL_AudioStream *stream, int additional, int total)
 {
 	static const char *songs[3] = {"sfx/s2.wav", "sfx/intro.wav", "sfx/mission.wav"};

@@ -1,6 +1,6 @@
 /*
- * Sound effects. Backends: sound_win32.c (DirectSound streaming, unchanged
- * from the original client) and sound_sdl.c (SDL3 audio streams).
+ * Sound effects. Backend: sound_sdl.c (SDL3 audio streams), replacing the
+ * original client's DirectSound code (see the v2-legacy tag).
  */
 #ifndef OPENMERC_SOUND_H
 #define OPENMERC_SOUND_H

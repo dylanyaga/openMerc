@@ -2021,7 +2021,14 @@ int god_build_start(int cn)
 	ch[co].citem = ch[cn].citem;
 	ch[cn].citem = 0;
 
-	sprintf(ch[co].name, "%s's holder", ch[cn].name);
+	{
+		// was sprintf, which ran past name[40] into reference for names over
+		// 30 chars; the same for shorter names, cut to 30 chars otherwise
+		char owner[sizeof(ch[cn].name) + 1];
+
+		snprintf(owner, sizeof(owner), "%.*s", (int)sizeof(ch[cn].name), ch[cn].name);
+		snprintf(ch[co].name, sizeof(ch[co].name), "%.30s's holder", owner);
+	}
 	god_drop_char(co, 10, 10);
 
 	/* Set build mode flag */
@@ -3023,11 +3030,11 @@ int god_save(int cn, int co)
 		perror(buf);
 		return(0);
 	}
-	write(handle, &co, 4);
-	write(handle, &ch[co].pass1, 4);
-	write(handle, &ch[co].pass2, 4);
-	write(handle, ch[co].name, 40);
-	write(handle, &ch[co].temp, 4);
+	xwrite(handle, &co, 4);
+	xwrite(handle, &ch[co].pass1, 4);
+	xwrite(handle, &ch[co].pass2, 4);
+	xwrite(handle, ch[co].name, 40);
+	xwrite(handle, (char *)&ch[co] + offsetof(struct character, temp), 4);   // 2-byte temp + next 2 bytes, as the file always had
 	close(handle);
 	do_char_log(cn, 1, "Saved as %s.moa.\n", ch[co].name);
 	chlog(cn, "IMP: Saved %s.", ch[co].name);
@@ -3050,7 +3057,11 @@ void god_mail_pass(int cn, int co)
 	        ch[co].name,
 	        "admin@astonia.com");
 
-	system(buf);
+	int status = system(buf);   // TODO: hard-coded mail address and path (CLI/config step)
+	if (status!=0)
+	{
+		xlog("god_export: \"%s\" failed (status %d)", buf, status);
+	}
 }
 
 void god_slap(int cn, int co)
@@ -3581,8 +3592,8 @@ int god_read_banlist(void)
 		return( 0);
 	}
 
-	read(handle, &maxban, sizeof(maxban));
-	read(handle, ban, sizeof(ban));
+	xread(handle, &maxban, sizeof(maxban));
+	xread(handle, ban, sizeof(ban));
 
 	close(handle);
 
@@ -3599,8 +3610,8 @@ int god_write_banlist(void)
 		return( 0);
 	}
 
-	write(handle, &maxban, sizeof(maxban));
-	write(handle, ban, sizeof(ban));
+	xwrite(handle, &maxban, sizeof(maxban));
+	xwrite(handle, ban, sizeof(ban));
 
 	close(handle);
 

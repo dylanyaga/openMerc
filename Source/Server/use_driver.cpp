@@ -2619,8 +2619,8 @@ void boost_char(int cn, int divi)
 	}
 
 	sprintf(buf, "Strong %s", ch[cn].name);
-	strncpy(ch[cn].name, buf, 39);
-	ch[cn].name[39] = 0;
+	memset(ch[cn].name, 0, 40);     // = strncpy(name, buf, 39) + name[39] = 0
+	memcpy(ch[cn].name, buf, min(strlen(buf), (size_t)39));
 	strncpy(ch[cn].reference, buf, 39);
 	ch[cn].reference[39] = 0;
 

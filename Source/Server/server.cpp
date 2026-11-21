@@ -820,8 +820,10 @@ void tmplabcheck(int in)
 {
 	int cn;
 
-	// carried by a player?
-	if (!(cn = it[in].carried) | !IS_SANEPLAYER(cn))
+	// carried by a player? (was "!(cn = ...) | !IS_SANEPLAYER(cn)", which read
+	// cn unsequenced against the assignment; the assignment comes first now)
+	cn = it[in].carried;
+	if (!cn || !IS_SANEPLAYER(cn))
 	{
 		return;
 	}
@@ -873,7 +875,7 @@ void init_world(unsigned int seed, int write_pidfile)
 		if (pidfile!=-1)
 		{
 			sprintf(pid_str, "%d\n", getpid());
-			write(pidfile, pid_str, strlen(pid_str));
+			xwrite(pidfile, pid_str, strlen(pid_str));
 			close(pidfile);
 			chmod("server.pid", 0664);
 		}
@@ -941,7 +943,11 @@ int main(int argc, char *args[])
 	struct sockaddr_in addr;
 	unsigned long long t1, t2;
 
-	nice(5);
+	errno = 0;
+	if (nice(5)==-1 && errno)
+	{
+		perror("nice");
+	}
 
 	if (argc==1)
 	{

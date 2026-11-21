@@ -1383,7 +1383,7 @@ void pop_remove(void)
 		{
 			if ((in = ch[n].item[m])!=0)
 			{
-				write(h2, &it[in], sizeof(struct item));
+				xwrite(h2, &it[in], sizeof(struct item));
 				itc++;
 			}
 		}
@@ -1392,7 +1392,7 @@ void pop_remove(void)
 		{
 			if ((in = ch[n].worn[m])!=0)
 			{
-				write(h2, &it[in], sizeof(struct item));
+				xwrite(h2, &it[in], sizeof(struct item));
 				itc++;
 			}
 		}
@@ -1401,7 +1401,7 @@ void pop_remove(void)
 		{
 			if ((in = ch[n].spell[m])!=0)
 			{
-				write(h2, &it[in], sizeof(struct item));
+				xwrite(h2, &it[in], sizeof(struct item));
 				itc++;
 			}
 		}
@@ -1410,17 +1410,17 @@ void pop_remove(void)
 		{
 			if ((in = ch[n].depot[m])!=0)
 			{
-				write(h2, &it[in], sizeof(struct item));
+				xwrite(h2, &it[in], sizeof(struct item));
 				itc++;
 			}
 		}
 
 		ch[n].data[99] = n;
-		write(h1, &ch[n], sizeof(struct character));
+		xwrite(h1, &ch[n], sizeof(struct character));
 		chc++;
 	}
 
-	write(h3, globs, sizeof(struct global));
+	xwrite(h3, globs, sizeof(struct global));
 
 /*	for (m=0; m<MAPX*MAPY; m++) {
                 if ((in=map[m].it)!=0) {
@@ -1514,7 +1514,7 @@ void pop_load(void)
 					break;
 				}
 
-				read(h2, &it[in], sizeof(struct item));
+				xread(h2, &it[in], sizeof(struct item));
 				itc++;
 
 				ch[n].item[m] = in;
@@ -1538,7 +1538,7 @@ void pop_load(void)
 					break;
 				}
 
-				read(h2, &it[in], sizeof(struct item));
+				xread(h2, &it[in], sizeof(struct item));
 				itc++;
 
 				ch[n].worn[m] = in;
@@ -1562,7 +1562,7 @@ void pop_load(void)
 					break;
 				}
 
-				read(h2, &it[in], sizeof(struct item));
+				xread(h2, &it[in], sizeof(struct item));
 				itc++;
 
 				ch[n].spell[m] = in;
@@ -1586,7 +1586,7 @@ void pop_load(void)
 					break;
 				}
 
-				read(h2, &it[in], sizeof(struct item));
+				xread(h2, &it[in], sizeof(struct item));
 				itc++;
 
 				ch[n].depot[m] = in;
@@ -1602,7 +1602,7 @@ void pop_load(void)
 		}
 	}
 
-	read(h3, globs, sizeof(struct global));
+	xread(h3, globs, sizeof(struct global));
 
 	while (1)
 	{
@@ -1714,7 +1714,7 @@ void pop_save_char(int nr)
 
 	// save player
 	ch[nr].data[99] = nr;
-	write(h1, &ch[nr], sizeof(struct character));
+	xwrite(h1, &ch[nr], sizeof(struct character));
 	chc++;
 
 	// save inventory
@@ -1722,7 +1722,7 @@ void pop_save_char(int nr)
 	{
 		if ((in = ch[nr].item[m])!=0)
 		{
-			write(h1, &it[in], sizeof(struct item));
+			xwrite(h1, &it[in], sizeof(struct item));
 			itc++;
 		}
 	}
@@ -1732,7 +1732,7 @@ void pop_save_char(int nr)
 	{
 		if ((in = ch[nr].worn[m])!=0)
 		{
-			write(h1, &it[in], sizeof(struct item));
+			xwrite(h1, &it[in], sizeof(struct item));
 			itc++;
 		}
 	}
@@ -1742,7 +1742,7 @@ void pop_save_char(int nr)
 	{
 		if ((in = ch[nr].depot[m])!=0)
 		{
-			write(h1, &it[in], sizeof(struct item));
+			xwrite(h1, &it[in], sizeof(struct item));
 			itc++;
 		}
 	}
@@ -1830,7 +1830,7 @@ void pop_load_char(int nr)
 				break;
 			}
 
-			read(h1, &it[in], sizeof(struct item));
+			xread(h1, &it[in], sizeof(struct item));
 			itc++;
 
 			ch[nr].item[m] = in;
@@ -1859,7 +1859,7 @@ void pop_load_char(int nr)
 				break;
 			}
 
-			read(h1, &it[in], sizeof(struct item));
+			xread(h1, &it[in], sizeof(struct item));
 			itc++;
 
 			ch[nr].worn[m] = in;
@@ -1883,7 +1883,7 @@ void pop_load_char(int nr)
 				break;
 			}
 
-			read(h1, &it[in], sizeof(struct item));
+			xread(h1, &it[in], sizeof(struct item));
 			itc++;
 
 			ch[nr].depot[m] = in;

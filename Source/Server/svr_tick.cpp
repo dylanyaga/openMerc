@@ -291,7 +291,7 @@ void plr_challenge(int nr)
 
 void plr_perf_report(int nr)
 {
-	int ticksize, _idle, skip; //,cn;
+	[[maybe_unused]] int ticksize, _idle, skip;   // fields of the client's perf report (debug log below is disabled)
 //      float kbps;
 
 	ticksize = *(unsigned short*)(player[nr].inbuf + 1);
@@ -1489,13 +1489,13 @@ void plr_newlogin(int nr)
 
 	plog(nr, "Created new character");
 
-	do_char_log(cn, 1, intro_msg1);
+	do_char_log(cn, 1, "%s", intro_msg1);
 	do_char_log(cn, 1, " \n");
-	do_char_log(cn, 1, intro_msg2);
+	do_char_log(cn, 1, "%s", intro_msg2);
 	do_char_log(cn, 1, " \n");
-	do_char_log(cn, 1, intro_msg3);
+	do_char_log(cn, 1, "%s", intro_msg3);
 	do_char_log(cn, 1, " \n");
-	do_char_log(cn, 1, intro_msg4);
+	do_char_log(cn, 1, "%s", intro_msg4);
 	do_char_log(cn, 1, " \n");
 
 	if (player[nr].passwd[0] && !(ch[cn].flags & CF_PASSWD))
@@ -1529,7 +1529,9 @@ void plr_login(int nr)
 		return;
 	}
 
-	if (ch[cn].pass1!=player[nr].pass1 || ch[cn].pass2!=ch[cn].pass2)
+	// legacy quirk, kept on purpose: only pass1 is checked. The original
+	// compared ch[cn].pass2 with itself (always equal), so pass2 never counted.
+	if (ch[cn].pass1!=player[nr].pass1)
 	{
 		plog(nr, "Login as %s denied (pass1/pass2)", ch[cn].name);
 		plr_logout(0, nr, LO_PASSWORD);
@@ -1647,13 +1649,13 @@ void plr_login(int nr)
 
 	plog(nr, "Login successful");
 
-	do_char_log(cn, 1, intro_msg1);
+	do_char_log(cn, 1, "%s", intro_msg1);
 	do_char_log(cn, 1, " \n");
-	do_char_log(cn, 1, intro_msg2);
+	do_char_log(cn, 1, "%s", intro_msg2);
 	do_char_log(cn, 1, " \n");
-	do_char_log(cn, 1, intro_msg3);
+	do_char_log(cn, 1, "%s", intro_msg3);
 	do_char_log(cn, 1, " \n");
-	do_char_log(cn, 1, intro_msg4);
+	do_char_log(cn, 1, "%s", intro_msg4);
 	do_char_log(cn, 1, " \n");
 
 	if (player[nr].passwd[0] && !(ch[cn].flags & CF_PASSWD))
@@ -1882,9 +1884,12 @@ void plr_change_stat(int nr, unsigned char *a, unsigned char *b, unsigned char c
 	}
 }
 
-void plr_change_power(int nr, unsigned short *a, unsigned short *b, unsigned char code)
+void plr_change_power(int nr, unsigned short *a, const void *bp, unsigned char code)
 {
 	unsigned char buf[16];
+	unsigned short b[6];
+
+	memcpy(b, bp, sizeof(b));     // bp points into the packed struct character
 
 	if (mcmp(a, b, 12))
 	{

@@ -20,6 +20,11 @@ void compress_ticks(void);
 void init_world(unsigned int seed, int write_pidfile);
 unsigned int xcrypt(unsigned int val);
 
+// read()/write() that log a failed or short transfer (same single call otherwise)
+#include <sys/types.h>
+ssize_t xread(int fd, void *buf, size_t len);
+ssize_t xwrite(int fd, const void *buf, size_t len);
+
 // sim.c: deterministic simulation and the clock seams
 extern int sim_mode;
 time_t merc_time(void);           // game wall clock (simulated in simulation)

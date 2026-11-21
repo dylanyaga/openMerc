@@ -378,7 +378,7 @@ int astar(int fx, int fy, int cdir)
 
 int is_bad_target(int x, int y)
 {
-	return(bad[x + y * MAPX].tick>globs->ticker);
+	return(bad[x + y * MAPX].tick>(unsigned int)globs->ticker);
 }
 
 void add_bad_target(int x, int y)

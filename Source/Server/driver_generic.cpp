@@ -60,9 +60,9 @@ int follow_driver(int cn, int co)
 		break;
 	}
 
-	if (map[m].ch==cn || map[m + 1].ch==cn || map[m - 1].ch==cn || map[m + MAPX].ch==cn ||
-	    map[m - MAPX].ch==cn || map[m + 1 + MAPX].ch==cn || map[m + 1 - MAPX].ch==cn || map[m - 1 + MAPX].ch==cn ||
-	    map[m - 1 - MAPX].ch==cn)
+	if (map[m].ch==(unsigned int)cn || map[m + 1].ch==(unsigned int)cn || map[m - 1].ch==(unsigned int)cn || map[m + MAPX].ch==(unsigned int)cn ||
+	    map[m - MAPX].ch==(unsigned int)cn || map[m + 1 + MAPX].ch==(unsigned int)cn || map[m + 1 - MAPX].ch==(unsigned int)cn || map[m - 1 + MAPX].ch==(unsigned int)cn ||
+	    map[m - 1 - MAPX].ch==(unsigned int)cn)
 	{
 
 		if (ch[cn].dir==dir)

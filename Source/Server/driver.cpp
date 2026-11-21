@@ -825,7 +825,7 @@ int is_potion(int in)
 	int tn, n;
 
 	tn = it[in].temp;
-	for (n = 0; n<ARRAYSIZE(potions); n++)
+	for (n = 0; n<(int)ARRAYSIZE(potions); n++)
 	{
 		if (tn == potions[n])
 		{
@@ -1343,7 +1343,7 @@ int npc_try_spell(int cn, int co, int spell)
 	{
 		if ((in = ch[co].spell[n])!=0)
 		{
-			if (it[in].temp==spell && it[in].power + 10>=spell_immunity(ch[cn].skill[spell][5], ch[co].skill[SK_IMMUN][5]) && it[in].active>it[in].duration / 2)
+			if (it[in].temp==spell && it[in].power + 10>=(unsigned int)spell_immunity(ch[cn].skill[spell][5], ch[co].skill[SK_IMMUN][5]) && it[in].active>it[in].duration / 2)
 			{
 				break;
 			}

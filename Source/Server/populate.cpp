@@ -1077,7 +1077,7 @@ void reset_char(int n)
 		{
 			continue;
 		}
-		if (fx[m].type==2 && fx[m].data[2]==n)
+		if (fx[m].type==2 && fx[m].data[2]==(unsigned int)n)
 		{
 			xlog(" --> effect %d", m);
 			fx[m].used = USE_EMPTY;
@@ -1228,7 +1228,7 @@ void reset_changed_items(void)
 	static int changelist[] = {};
 	int n;
 
-	for (n = 0; n<sizeof(changelist) / sizeof(int); n++)
+	for (n = 0; n<(int)(sizeof(changelist) / sizeof(int)); n++)
 	{
 		reset_item(changelist[n]);
 	}

@@ -16,11 +16,7 @@ CXX     = g++
 DEBUG   = -g
 # The server is C++20. -fwrapv -fno-strict-aliasing keep the semantics the
 # legacy code was written against (wrapping signed overflow, type punning).
-# Not yet fixed in the legacy code, so off for now (the C build never had
-# them): -Wwrite-strings (string literals in char * tables and parameters,
-# ~1900) and -Wsign-compare (~65). To be cleaned up in a later step.
-WARN_LEGACY = -Wno-sign-compare
-CXXFLAGS = -std=gnu++20 -Wall -Wshadow $(WARN_LEGACY) -O3 $(DEBUG) -fwrapv -fno-strict-aliasing $(EXTRA_CXXFLAGS)
+CXXFLAGS = -std=gnu++20 -Wall -Wshadow -O3 $(DEBUG) -fwrapv -fno-strict-aliasing $(EXTRA_CXXFLAGS)
 # The C tools (web CGIs, respawn, password) share data.h with the server.
 # -std=gnu99 -fgnu89-inline -fcommon -fwrapv keep their legacy semantics.
 LEGACY  = -std=gnu99 -fgnu89-inline -fcommon -fwrapv -fno-strict-aliasing

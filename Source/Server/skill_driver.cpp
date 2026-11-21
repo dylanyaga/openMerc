@@ -233,7 +233,7 @@ int add_spell(int cn, int in)
 			{
 				break;
 			}
-			if (it[in2].power<weak)
+			if (it[in2].power<(unsigned int)weak)
 			{
 				weak = it[in2].power;
 				weakest = n;
@@ -241,7 +241,7 @@ int add_spell(int cn, int in)
 		}
 		if (n==20)      // overwrite weakest spell if it is weaker than the new spell
 		{
-			if (weak<999 && weak<it[in].power)
+			if (weak<999 && (unsigned int)weak<it[in].power)
 			{
 				n = weakest;
 				if ((in2 = ch[cn].spell[n])!=0)
@@ -1794,7 +1794,7 @@ void skill_repair(int cn)
 		do_char_log(cn, 0, "That's too difficult for you.\n");
 		return;
 	}
-	if (ch[cn].a_end<it[in].power * 1000)
+	if ((unsigned int)ch[cn].a_end<it[in].power * 1000)
 	{
 		do_char_log(cn, 0, "You're too exhausted to repair that.\n");
 		return;

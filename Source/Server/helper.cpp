@@ -1054,7 +1054,7 @@ const char *get_class_name(int nr)
 		xlog("error: get_class_name(%d)", nr);
 		return("err... nothing");
 	}
-	else if (nr >= ARRAYSIZE(npc_class))
+	else if (nr >= (int)ARRAYSIZE(npc_class))
 	{
 		xlog("error: get_class_name(%d)", nr);
 		return("umm... whatzit");
@@ -1740,7 +1740,7 @@ void soultrans_equipment(int cn, int in, int in2)
 	it[in2].temp   = 0;
 	it[in2].flags |= IF_UPDATE | IF_IDENTIFIED | IF_NOREPAIR | IF_SOULSTONE;
 
-	it[in2].min_rank = max(it[in].data[0], it[in2].min_rank);
+	it[in2].min_rank = max(it[in].data[0], (unsigned int)it[in2].min_rank);
 
 	if (!it[in2].max_damage)
 	{

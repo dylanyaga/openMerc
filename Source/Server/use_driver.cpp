@@ -31,7 +31,7 @@ int sub_door_driver(int cn, int in)
 			{
 				continue;
 			}
-			if (it[in2].data[1]!=n)
+			if (it[in2].data[1]!=(unsigned int)n)
 			{
 				continue;
 			}
@@ -1108,7 +1108,7 @@ int teleport2(int cn, int in2)
 	      it[in2].data[1],
 	      get_area_m(it[in2].data[0], it[in2].data[1], 0));
 
-	if (it[in2].data[2] && it[in2].data[2] + TICKS * 60 * 4<globs->ticker)
+	if (it[in2].data[2] && it[in2].data[2] + TICKS * 60 * 4<(unsigned int)globs->ticker)
 	{
 		chlog(cn, "Lag Scroll Time Difference: %d ticks (%.2fs)",
 		      globs->ticker - it[in2].data[2],
@@ -1938,7 +1938,7 @@ int rat_eye(int cn, int in)
 
 int skua_protect(int cn, int in)
 {
-	if (ch[cn].worn[WN_RHAND]!=in)
+	if (ch[cn].worn[WN_RHAND]!=(unsigned int)in)
 	{
 		do_char_log(cn, 0, "You cannot use Skua's weapon if you're not wielding it.\n");
 		return(0);
@@ -1968,7 +1968,7 @@ int skua_protect(int cn, int in)
 
 int purple_protect(int cn, int in)
 {
-	if (ch[cn].worn[WN_RHAND]!=in)
+	if (ch[cn].worn[WN_RHAND]!=(unsigned int)in)
 	{
 		do_char_log(cn, 0, "You cannot use the Purple One's weapon if you're not wielding it.\n");
 		return(0);
@@ -2868,12 +2868,12 @@ int use_pentagram(int cn, int in)
 			continue;
 		}
 		tot++;
-		if (n!=in && it[n].active!=-1)
+		if (n!=in && it[n].active!=(unsigned int)-1)
 		{
 			continue;
 		}
 		act++;
-		if (it[n].data[8]!=cn)
+		if (it[n].data[8]!=(unsigned int)cn)
 		{
 			continue;
 		}
@@ -3215,7 +3215,7 @@ int use_kill_undead(int cn, int in)
 		return( 0);
 	}
 
-	if (ch[cn].worn[WN_RHAND]!=in)
+	if (ch[cn].worn[WN_RHAND]!=(unsigned int)in)
 	{
 		return( 0);
 	}
@@ -3355,7 +3355,7 @@ int use_seyan_shrine(int cn, int in)
 	}
 
 	// remove old sword if necessary
-	if (!(in2 = ch[cn].worn[WN_RHAND]) || it[in2].driver!=40 || it[in2].data[0]!=cn)
+	if (!(in2 = ch[cn].worn[WN_RHAND]) || it[in2].driver!=40 || it[in2].data[0]!=(unsigned int)cn)
 	{
 		for (n = 1; n<MAXITEM; n++)
 		{
@@ -3367,7 +3367,7 @@ int use_seyan_shrine(int cn, int in)
 			{
 				continue;
 			}
-			if (it[n].data[0]!=cn)
+			if (it[n].data[0]!=(unsigned int)cn)
 			{
 				continue;
 			}
@@ -3788,7 +3788,7 @@ int use_lab8_moneyshrine(int cn, int in)
 	}
 
 	offer &= 0x7fffffff;
-	if (offer < it[in].data[0])
+	if ((unsigned int)offer < it[in].data[0])
 	{
 		do_char_log(cn, 1, "Your offering is not sufficient, and was rejected.\n");
 		return(0);
@@ -5205,7 +5205,7 @@ void item_tick_gc(void)
 			{
 				for (z = 0; z<40; z++)
 				{
-					if (ch[cn].item[z]==n)
+					if (ch[cn].item[z]==(unsigned int)n)
 					{
 						break;
 					}
@@ -5216,11 +5216,11 @@ void item_tick_gc(void)
 				}
 				for (z = 0; z<20; z++)
 				{
-					if (ch[cn].worn[z]==n)
+					if (ch[cn].worn[z]==(unsigned int)n)
 					{
 						break;
 					}
-					if (ch[cn].spell[z]==n)
+					if (ch[cn].spell[z]==(unsigned int)n)
 					{
 						break;
 					}
@@ -5229,7 +5229,7 @@ void item_tick_gc(void)
 				{
 					continue;
 				}
-				if (ch[cn].citem==n)
+				if (ch[cn].citem==(unsigned int)n)
 				{
 					continue;
 				}
@@ -5237,7 +5237,7 @@ void item_tick_gc(void)
 				{
 					for (z = 0; z<62; z++)
 					{
-						if (ch[cn].depot[z]==n)
+						if (ch[cn].depot[z]==(unsigned int)n)
 						{
 							break;
 						}
@@ -5655,7 +5655,7 @@ int step_teleport(int cn, int in)
 	m  = XY2M(x, y);
 	m3 = 0;
 	/* check for unoccupied landing spot */
-	for (j = 0; j<ARRAYSIZE(loc_off); j++)
+	for (j = 0; j<(int)ARRAYSIZE(loc_off); j++)
 	{
 		m2 = m + loc_off[j];
 		if (map[m2].flags & MF_MOVEBLOCK)

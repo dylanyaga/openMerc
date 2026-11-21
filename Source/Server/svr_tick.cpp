@@ -1207,7 +1207,7 @@ void cl_list(void)
 	for (n = 0; n<256; n++)
 	{
 		tot += clcmd[n];
-		if (clcmd[n]>m)
+		if (clcmd[n]>(unsigned int)m)
 		{
 			m = clcmd[n];
 		}
@@ -1215,7 +1215,7 @@ void cl_list(void)
 
 	for (n = 0; n<256; n++)
 	{
-		if (clcmd[n]>m / 16)
+		if (clcmd[n]>(unsigned int)(m / 16))
 		{
 			xlog("cl type %2d: %5d (%.2f%%)", n, clcmd[n], 100.0 / tot * clcmd[n]);
 		}
@@ -1721,7 +1721,7 @@ void plr_logout(int cn, int nr, int reason)
 			do_area_log(cn, 0, ch[cn].x, ch[cn].y, 2, "%s left the game without saying goodbye and was punished by the gods.\n", ch[cn].name);
 		}
 
-		if (map[ch[cn].x + ch[cn].y * MAPX].ch==cn)
+		if (map[ch[cn].x + ch[cn].y * MAPX].ch==(unsigned int)cn)
 		{
 			map[ch[cn].x + ch[cn].y * MAPX].ch = 0;
 			if (ch[cn].light)
@@ -1729,7 +1729,7 @@ void plr_logout(int cn, int nr, int reason)
 				do_add_light(ch[cn].x, ch[cn].y, -ch[cn].light);
 			}
 		}
-		if (map[ch[cn].tox + ch[cn].toy * MAPX].to_ch==cn)
+		if (map[ch[cn].tox + ch[cn].toy * MAPX].to_ch==(unsigned int)cn)
 		{
 			map[ch[cn].tox + ch[cn].toy * MAPX].to_ch = 0;
 		}
@@ -2385,7 +2385,7 @@ void plr_change(int nr)
 		for (n = 0; n<20; n++)
 		{
 			if (cpl->spell[n]!=(in = ch[cn].spell[n]) ||
-			    (cpl->active[n]!=it[in].active * 16 / max(1, it[in].duration)) || (it[in].flags & IF_UPDATE))
+			    ((unsigned int)cpl->active[n]!=it[in].active * 16 / max(1u, it[in].duration)) || (it[in].flags & IF_UPDATE))
 			{
 				buf[0] = SV_SETCHAR_SPELL;
 				*(uint32_t *)(buf + 1) = n;
@@ -2626,7 +2626,7 @@ void plr_change(int nr)
 			static int (*lfunc[])(int, int, struct cmap*, struct cmap*) =
 			{cl_light_one, cl_light_three, cl_light_seven, cl_light_26};
 
-			for (l = 0; l<sizeof(lfunc) / sizeof(int*); l++)
+			for (l = 0; l<(int)(sizeof(lfunc) / sizeof(int*)); l++)
 			{
 				pe = lfunc[l](n, 0, cmap, smap);
 				if (pe>=bp)
@@ -3031,7 +3031,7 @@ void plr_getmap_complete(int nr)
 			}
 
 			// everybody sees himself
-			if (light==0 && map[m].ch==cn)
+			if (light==0 && map[m].ch==(unsigned int)cn)
 			{
 				light = 1;
 			}
@@ -3368,7 +3368,7 @@ void plr_getmap_fast(int nr)
 			}
 
 			// everybody sees himself
-			if (light==0 && map[m].ch==cn)
+			if (light==0 && map[m].ch==(unsigned int)cn)
 			{
 				light = 1;
 			}
@@ -3726,7 +3726,7 @@ int check_valid(int cn)
 	}
 
 	n = ch[cn].x + ch[cn].y * MAPX;
-	if (map[n].ch!=cn)
+	if (map[n].ch!=(unsigned int)cn)
 	{
 		chlog(cn, "Not on map (%d)!", map[n].ch);
 		if (map[n].ch)

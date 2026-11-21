@@ -820,7 +820,7 @@ int god_take_from_char(int in, int cn)
 {
 	int n;
 
-	if (ch[cn].citem==in)
+	if (ch[cn].citem==(unsigned int)in)
 	{
 		ch[cn].citem = 0;
 	}
@@ -828,7 +828,7 @@ int god_take_from_char(int in, int cn)
 	{
 		for (n = 0; n<40; n++)
 		{
-			if (ch[cn].item[n]==in)
+			if (ch[cn].item[n]==(unsigned int)in)
 			{
 				break;
 			}
@@ -841,7 +841,7 @@ int god_take_from_char(int in, int cn)
 		{
 			for (n = 0; n<20; n++)
 			{
-				if (ch[cn].worn[n]==in)
+				if (ch[cn].worn[n]==(unsigned int)in)
 				{
 					break;
 				}

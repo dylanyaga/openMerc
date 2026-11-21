@@ -180,7 +180,7 @@ char *get_area(int cn, int verbose)
 		return( buf);
 	}
 
-	for (n = 0; n<sizeof(area) / sizeof(area[0]); n++)
+	for (n = 0; n<(int)(sizeof(area) / sizeof(area[0])); n++)
 	{
 		if (ch[cn].x>=area[n].x1 && ch[cn].y>=area[n].y1 &&
 		    ch[cn].x<=area[n].x2 && ch[cn].y<=area[n].y2)
@@ -236,7 +236,7 @@ char *get_area_m(int x, int y, int verbose)
 
 	buf[0] = 0;
 
-	for (n = 0; n<sizeof(area) / sizeof(area[0]); n++)
+	for (n = 0; n<(int)(sizeof(area) / sizeof(area[0])); n++)
 	{
 		if (x>=area[n].x1 && y>=area[n].y1 &&
 		    x<=area[n].x2 && y<=area[n].y2)

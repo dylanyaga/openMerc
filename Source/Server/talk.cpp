@@ -31,7 +31,7 @@ int is_fillword(char *a)
 {
 	int n;
 
-	for (n = 0; n<sizeof(fillword) / sizeof(fillword[0]); n++)
+	for (n = 0; n<(int)(sizeof(fillword) / sizeof(fillword[0])); n++)
 	{
 		if (!strcmp(a, fillword[n]))
 		{
@@ -101,7 +101,7 @@ void replace_synonym(char *a)
 {
 	int n;
 
-	for (n = 0; n<sizeof(syn) / sizeof(syn[0]); n += 2)
+	for (n = 0; n<(int)(sizeof(syn) / sizeof(syn[0])); n += 2)
 	{
 		if (!strcmp(a, syn[n]))
 		{
@@ -1478,7 +1478,7 @@ void npc_hear(int cn, int co, const char *text)
 
         do_sayx(cn,"Question=%d, Exlam=%d, name=%d",question,exclam,name); */
 
-	for (n = 0; n<sizeof(know) / sizeof(know[0]); n++)
+	for (n = 0; n<(int)(sizeof(know) / sizeof(know[0])); n++)
 	{
 		if (ch[cn].data[68]>=know[n].value &&
 		    (ch[cn].data[72]==know[n].area || ch[cn].data[72]==AR_ALL || know[n].area==AR_GENERAL) &&

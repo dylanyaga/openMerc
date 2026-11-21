@@ -74,7 +74,7 @@ void chlog(int cn, const char *format, ...)
 	{
 		nr = 0;
 	}
-	if (player[nr].usnr!=cn)
+	if (player[nr].usnr!=(unsigned int)cn)
 	{
 		nr = 0;
 	}

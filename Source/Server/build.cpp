@@ -50,7 +50,7 @@ int build_item(int nr, int x, int y)
 				}
 				if (it[n].driver==33)
 				{
-					m = max(it[n].data[0], m);
+					m = max(it[n].data[0], (unsigned int)m);
 				}
 			}
 

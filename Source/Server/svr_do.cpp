@@ -144,7 +144,7 @@ void do_area_say1(int cn, int xs, int ys, const char *msg)
 		}
 		else     // listener is NPC: Store in list for second pass
 		{        // DB: note: this should be changed for staff/god NPCs
-			if (!invis && cnt<ARRAYSIZE(npcs))   // NPCs pretend not to hear invis people
+			if (!invis && cnt<(int)ARRAYSIZE(npcs))   // NPCs pretend not to hear invis people
 			{
 				if (j < 169)   // don't address mobs outside radius 6
 				{
@@ -336,7 +336,7 @@ void do_log(int cn, int font, char *text)
 		return;
 	}
 
-	if (player[nr].usnr!=cn)
+	if (player[nr].usnr!=(unsigned int)cn)
 	{
 		ch[cn].player = 0;
 		return;
@@ -567,7 +567,7 @@ int do_lookup_char(const char *name)
 		{
 			continue;
 		}
-		if (strlen(ch[n].name) == len)   // perfect match
+		if (strlen(ch[n].name) == (size_t)len)   // perfect match
 		{
 			bestmatch = n;
 			break;
@@ -4005,7 +4005,7 @@ int do_hurt(int cn, int co, int dam, int type)
 
 				if (tmp>0)
 				{
-					if (tmp>=it[in].active)
+					if ((unsigned int)tmp>=it[in].active)
 					{
 						ch[co].spell[n] = 0;
 						it[in].used = 0;
@@ -5185,7 +5185,7 @@ void really_update_char(int cn)
 
 	if (oldlight!=ch[cn].light && ch[cn].used==USE_ACTIVE &&
 	    ch[cn].x>0 && ch[cn].x<MAPX && ch[cn].y>0 && ch[cn].y<MAPY &&
-	    map[ch[cn].x + ch[cn].y * MAPX].ch==cn)
+	    map[ch[cn].x + ch[cn].y * MAPX].ch==(unsigned int)cn)
 	{
 		do_add_light(ch[cn].x, ch[cn].y, ch[cn].light - oldlight);
 	}
@@ -5766,7 +5766,7 @@ void do_look_item(int cn, int in)
 
 	for (n = 0; n<40; n++)
 	{
-		if (ch[cn].item[n]==in)
+		if (ch[cn].item[n]==(unsigned int)in)
 		{
 			flag = 1;
 			break;
@@ -5774,7 +5774,7 @@ void do_look_item(int cn, int in)
 	}
 	for (n = 0; n<20 && !flag; n++)
 	{
-		if (ch[cn].worn[n]==in)
+		if (ch[cn].worn[n]==(unsigned int)in)
 		{
 			flag = 1;
 			break;
@@ -6866,7 +6866,7 @@ void do_steal_player(int cn, char *cv, char *ci)
 	//look through depot and inventory for this item
 	for (n = 0; n<40; n++)
 	{
-		if (in==ch[co].item[n])
+		if ((unsigned int)in==ch[co].item[n])
 		{
 			i_index = n;
 			found_i = !(0);
@@ -6878,7 +6878,7 @@ void do_steal_player(int cn, char *cv, char *ci)
 	{
 		for (n = 0; n<62; n++)
 		{
-			if (in==ch[co].depot[n])
+			if ((unsigned int)in==ch[co].depot[n])
 			{
 				i_index = n;
 				found_d = !(0);
@@ -6891,7 +6891,7 @@ void do_steal_player(int cn, char *cv, char *ci)
 	{
 		for (n = 0; n<20; n++)
 		{
-			if (in==ch[co].worn[n])
+			if ((unsigned int)in==ch[co].worn[n])
 			{
 				i_index = n;
 				found_e = !(0);
@@ -7052,7 +7052,7 @@ int do_swap_item(int cn, int n)
 	// check prerequisites:
 	if (tmp)
 	{
-		if (it[tmp].driver==52 && it[tmp].data[0]!=cn)
+		if (it[tmp].driver==52 && it[tmp].data[0]!=(unsigned int)cn)
 		{
 			if (it[tmp].data[0]==0)
 			{

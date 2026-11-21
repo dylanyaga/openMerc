@@ -102,7 +102,7 @@ install: all
 	sudo chmod a+rwx $(SERVERDIR)/.dat $(SERVERDIR)/.save $(SERVERDIR)/.tmp
 	sudo cp server respawn password start.sh shutdown.sh badnames.txt badwords.txt $(SERVERDIR)/
 	sudo cp server.conf.example $(SERVERDIR)/
-	[ -f $(SERVERDIR)/server.conf ] || sudo cp server.conf.example $(SERVERDIR)/server.conf
+	[ -f $(SERVERDIR)/server.conf ] || sudo install -m 600 server.conf.example $(SERVERDIR)/server.conf
 	sudo chmod a+x $(SERVERDIR)/start.sh $(SERVERDIR)/shutdown.sh
 	sudo touch $(SERVERDIR)/server.log $(SERVERDIR)/server.pid
 	sudo cp acct.cgi $(CGIIMP)/acct.cgi

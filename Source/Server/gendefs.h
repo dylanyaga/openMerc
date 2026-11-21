@@ -37,7 +37,6 @@
 #define CNTSAY (TICKS)
 #define MAXSAY (TICKS*7)
 
-#define GODPASSWORD "xxxxxxxxxxxx"
 
 // wear positions
 #define WN_HEAD  0

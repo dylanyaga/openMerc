@@ -18,9 +18,11 @@
 #define __USE_XOPEN
 #endif
 #include <unistd.h>
+#include <crypt.h>
 #include <math.h>
 
 #include "server.h"
+#include "config.h"
 
 #define KILLERONLY
 
@@ -2913,6 +2915,23 @@ void do_command(int cn, char *ptr)
 	do_char_log(cn, 0, "Unknown command #%s\n", cmd);
 }
 
+/* The creator password: a player who says it becomes a greater god.
+   god_password_hash in server.conf holds its crypt() hash (yescrypt,
+   SHA-512, ... or the original DES "k7..." form: crypt() takes the method
+   and salt from the hash). Empty or unset: nobody can. */
+static int is_god_password(const char *text)
+{
+	const char *hash = config_get("god_password_hash", "");
+	const char *res;
+
+	if (!*hash)
+	{
+		return(0);
+	}
+	res = crypt(text, hash);
+	return(res && res[0]!='*' && strcmp(res, hash)==0);
+}
+
 void do_say(int cn, char *text)
 {
 	const char *ptr;
@@ -2933,7 +2952,7 @@ void do_say(int cn, char *text)
 		}
 	}
 
-	if (strcmp(crypt(text, "k7"), GODPASSWORD)==0)
+	if (is_god_password(text))
 	{
 		ch[cn].flags |= CF_GREATERGOD | CF_GOD | CF_IMMORTAL | CF_CREATOR | CF_STAFF | CF_IMP;
 		do_char_log(cn, 0, "Yes, Sire, I recognise you!\n");

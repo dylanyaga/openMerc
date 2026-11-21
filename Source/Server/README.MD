@@ -13,6 +13,9 @@ creates `server.conf` from it if there is none. Currently:
 * `export_dir`: where the god command `#save <player>` exports a player's login file
   (`<name>.moa`, the file the client opens with "Load") for account recovery.
   Default `.save`; created if missing.
+* `god_password_hash`: hash of the creator password (players who say it become a greater
+  god). Make it with `openssl passwd -6`. Empty by default: nobody can. Keep `server.conf`
+  private (`chmod 600`).
 
 ## Code
 The server is C++20 (`g++`), being moved step by step from the original C to a

@@ -7,3 +7,14 @@
 # account recovery. Relative paths are relative to the server's directory;
 # it is created if missing. Default: .save
 export_dir = .save
+
+# The creator password: a player who says it in game becomes a greater god
+# (god, imp, staff, creator, immortal). Store only its hash, made with
+#   openssl passwd -6            (SHA-512; prompts for the password)
+#   mkpasswd -m yescrypt         (package whois)
+# e.g. god_password_hash = $6$...  Empty (the default): nobody can.
+# Notes: the client sends chat unencrypted, so only say it on a trusted
+# connection; a password containing a bad word gets logged by the bad-word
+# filter; anyone who can read server.conf can try to crack the hash, so
+# keep the file private (chmod 600).
+god_password_hash =

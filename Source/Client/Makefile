@@ -24,11 +24,11 @@ LEGACY   = -std=gnu99 -fcommon -fgnu89-inline -fwrapv -fno-strict-aliasing
 CFLAGS   = -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Wno-pointer-sign \
            -Ithird_party/zlib -Ithird_party/libpng $(EXTRA_CFLAGS)
 LDFLAGS  = -mwindows -static -static-libgcc -Wl,--stack,1048576
-LIBS     = -lddraw -ldsound -lwsock32 -lcomdlg32 -lgdi32 -luser32 -lwinmm -ldxguid
+LIBS     = -ldsound -lwsock32 -lcomdlg32 -lgdi32 -luser32 -lwinmm -ldxguid
 
-SRCS     = main.c options.c dd.c engine.c inter.c socket.c sound.c conv.c
+SRCS     = main.c options.c dd.c engine.c inter.c socket.c sound.c conv.c platform_win32.c
 OBJS     = $(SRCS:%.c=$(BUILD)/%.o) $(BUILD)/merc.res.o
-HEADERS  = compat.h common.h dd.h inter.h merc.rh
+HEADERS  = compat.h common.h dd.h inter.h merc.rh platform.h
 
 ZLIB_SRCS = adler32.c compress.c crc32.c deflate.c gzclose.c gzlib.c gzread.c \
             gzwrite.c infback.c inffast.c inflate.c inftrees.c trees.c uncompr.c zutil.c

@@ -3,19 +3,26 @@
 #include <fcntl.h>
 #include <io.h>
 #include <stdlib.h>
-#include <windows.h>
-#include <windowsx.h>
-#include <process.h>
+#include <string.h>
+#include <stdint.h>
+#include <stdarg.h>
 #include <time.h>
 #include <math.h>
-#pragma hdrstop
-#define INITGUID
-#include <ddraw.h>
-#include <dsound.h>
+#include "platform.h"
 #include "dd.h"
 #include "common.h"
 #include "inter.h"
 #include <png.h>
+
+/*
+ * Renderer. Everything is drawn into memory: the back buffer (sur1/sur2,
+ * 800x600 RGB565) and the sprite tile cache (suro, 1024x2048 RGB565, i.e.
+ * 32x64 tiles of 32x32). dd_flip() hands the finished frame to the platform
+ * layer once. This replaced DirectDraw surfaces, whose per-draw locks and
+ * blits ran at ~1 fps under modern Windows' DirectDraw emulation.
+ * The sur1/sur2/suro names and dd_get_ptr()/dd_release_ptr() are kept so the
+ * drawing code is unchanged.
+ */
 
 int tricky_flag = 0;
 
@@ -25,7 +32,6 @@ char *DDERR;
 extern int do_alpha;
 extern int do_shadow;
 
-HANDLE heap = NULL;
 
 int blockcnt = 0, blocktot = 0, blockgc = 0;
 int alphapix = 0, fullpix = 0;
@@ -36,8 +42,12 @@ FILE *load_pnglib(int nr);
 
 void init_xalloc(void)
 {
-	heap = HeapCreate(HEAP_GENERATE_EXCEPTIONS, maxmem + 4096 * 1024, 0);
 }
+
+/* blocks carry their size in front, for the usedmem accounting the sprite
+   cache uses (was HeapSize() on a Win32 heap) */
+#define XHDR 16
+
 
 void *xmalloc(int size)
 {
@@ -46,37 +56,38 @@ void *xmalloc(int size)
 	blockcnt++;
 	blocktot++;
 
-	ptr = HeapAlloc(heap, 0, size);
-	usedmem += HeapSize(heap, 0, ptr) + 16;
+	ptr = malloc(size + XHDR);
+	if (!ptr)
+	{
+		xlog(0, "out of memory (%d bytes)", size);
+		abort();               /* the Win32 heap raised an exception here */
+	}
+	*(int *)ptr = size;
+	usedmem += size + 16;
 
-	return(ptr);
+	return(ptr + XHDR);
 }
 
 void xfree(void *ptr)
 {
-	blockcnt--;
-	usedmem -= HeapSize(heap, 0, ptr) + 16;
+	char *p = (char *)ptr - XHDR;
 
-	HeapFree(heap, 0, ptr);
+	blockcnt--;
+	usedmem -= *(int *)p + 16;
+
+	free(p);
 }
 
 void *xcalloc(int size1, int size2)
 {
-	int size;
-	unsigned char *ptr;
+	char *ptr;
 
-	size = size1 * size2;
-
-	blockcnt++;
-	blocktot++;
-
-	ptr = HeapAlloc(heap, HEAP_ZERO_MEMORY, size);
-	usedmem += HeapSize(heap, 0, ptr) + 16;
+	ptr = xmalloc(size1 * size2);
+	memset(ptr, 0, size1 * size2);
 
 	return(ptr);
 }
 
-extern HWND desk_hwnd;
 
 #define TILE 32
 unsigned short background = 0;
@@ -93,15 +104,26 @@ int MAXX1, MAXY1;
 int RED, GREEN, BLUE;
 int RGBM = -1;
 
-LPDIRECTDRAW dd = NULL;
+struct memsurf
+{
+	unsigned short *mem;
+	int w, h;               /* pitch == w */
+};
+typedef struct memsurf *SURFACE;
 
-LPDIRECTDRAWSURFACE sur1 = NULL, sur2 = NULL, suro = NULL;
-LPDIRECTDRAWCLIPPER clip = NULL;
+static struct memsurf back_surf, cache_surf;
+
+/* sur1 (was the visible surface) and sur2 (the back buffer) are the same
+   memory now: the frame is copied to the screen by dd_flip() */
+SURFACE sur1 = NULL, sur2 = NULL, suro = NULL;
+
+#define CACHE_W 1024   /* largest sprite cache the original tried (vtab[0]) */
+#define CACHE_H 2048
 
 void *load_file(char *file);
 void dd_invalidate_cache(void);
-void *dd_get_ptr(LPDIRECTDRAWSURFACE sur);
-int dd_release_ptr(LPDIRECTDRAWSURFACE sur);
+void *dd_get_ptr(SURFACE sur);
+int dd_release_ptr(SURFACE sur);
 void dd_flip(void);
 
 int MAXCACHE;
@@ -109,100 +131,8 @@ int MAXXOVER;
 
 int cachex, cachey;
 
-DWORD total, left;
+unsigned int total, left;
 
-void dd_error(HWND hwnd, char *msg, long err);
-
-char *get_dderr(long err)
-{
-	char *ptr;
-
-	switch (err)
-	{
-	case DDERR_INVALIDOBJECT:
-		ptr = "INVALIDOBJECT";
-		break;
-	case DDERR_INVALIDPARAMS:
-		ptr = "INVALIDPARAMS";
-		break;
-	case DDERR_OUTOFMEMORY:
-		ptr = "OUTOFMEMORY";
-		break;
-	case DDERR_SURFACEBUSY:
-		ptr = "SURFACEBUSY";
-		break;
-	case DDERR_SURFACELOST:
-		ptr = "SURFACELOST";
-		break;
-	case DDERR_WASSTILLDRAWING:
-		ptr = "WASSTILLDRAWING";
-		break;
-	case DDERR_INCOMPATIBLEPRIMARY:
-		ptr = "INCOMPATIBLEPRIMARY";
-		break;
-	case DDERR_INVALIDCAPS:
-		ptr = "INVALIDCAPS";
-		break;
-	case DDERR_INVALIDPIXELFORMAT:
-		ptr = "INVALIDPIXELFORMAT";
-		break;
-	case DDERR_NOALPHAHW:
-		ptr = "NOALPHAHW";
-		break;
-	case DDERR_NOCOOPERATIVELEVELSET:
-		ptr = "NOCOOPERATIVELEVELSET";
-		break;
-	case DDERR_NODIRECTDRAWHW:
-		ptr = "NODIRECTDRAWHW";
-		break;
-	case DDERR_NOEMULATION:
-		ptr = "NOEMULATION";
-		break;
-	case DDERR_NOEXCLUSIVEMODE:
-		ptr = "NOEXCLUSIVEMODE";
-		break;
-	case DDERR_NOFLIPHW:
-		ptr = "NOFLIPHW";
-		break;
-	case DDERR_NOMIPMAPHW:
-		ptr = "NOMIPMAPHW";
-		break;
-	case DDERR_NOOVERLAYHW:
-		ptr = "NOOVERLAYHW";
-		break;
-	case DDERR_NOZBUFFERHW:
-		ptr = "NOZBUFFERHW";
-		break;
-	case DDERR_OUTOFVIDEOMEMORY:
-		ptr = "OUTOFVIDEOMEMORY";
-		break;
-	case DDERR_PRIMARYSURFACEALREADYEXISTS:
-		ptr = "PRIMARYSURFACEALREADYEXISTS";
-		break;
-	case DDERR_UNSUPPORTEDMODE:
-		ptr = "UNSUPPORTEDMODE";
-		break;
-	case DDERR_EXCEPTION:
-		ptr = "EXCEPTION";
-		break;
-	case DDERR_GENERIC:
-		ptr = "GENERIC";
-		break;
-	case DDERR_INVALIDRECT:
-		ptr = "INVALIDRECT";
-		break;
-	case DDERR_NOTFLIPPABLE:
-		ptr = "NOTFLIPPABLE";
-		break;
-	case DDERR_UNSUPPORTED:
-		ptr = "UNSUPPORTED";
-		break;
-	default:
-		ptr = "Unknown Error";
-		break;
-	}
-	return(ptr);
-}
 
 void dd_clear(void)
 {
@@ -252,262 +182,46 @@ void dd_clear(void)
 	dd_release_ptr(suro);
 }
 
-struct vtab
+int usedvidmem = 0;   /* kept for the debug output (F11 statistics) */
+
+int dd_init(int x, int y)
 {
-	int x, y;
-};
+	MAXX = MAXX1 = x;
+	MAXY = MAXY1 = y;
 
-struct vtab vtab[] = {
-	{   1024, 2048},
-	{   800,  2048},
-	{   640,  2048},
-	{   512,  2048},
-	{   1024, 1024},
-	{   800,  1024},
-	{   640,  1024},
-	{   512,  1024},
-	{   1024, 600 },
-	{   800,  600 },
-	{   640,  600 },
-	{   512,  600 },
-	{   1024, 512 },
-	{   800,  512 },
-	{   640,  512 },
-	{   512,  512 },
-	{   1024, 480 },
-	{   800,  480 },
-	{   640,  480 },
-	{   512,  480 },
-	{   1024, 256 },
-	{   800,  256 },
-	{   640,  256 },
-	{   512,  256 },
-/*  {  1024,  128  },
-   {  800,  128  },
-   {  640,  128  },
-   {  512,  128  },
-   {  1024,  64  },
-   {  800,  64  },
-   {  640,  64  },
-   {  512,  64  },
-   {  256,  64  },
-   {  128,  64  },
-   {  64,  64  } */};
+	/* frames are always RGB565 in memory */
+	RED   = 0xF800;
+	GREEN = 0x07E0;
+	BLUE  = 0x001F;
+	RGBM  = 0;
 
-int usedvidmem = 0;
+	back_surf.w = x;
+	back_surf.h = y;
+	back_surf.mem = calloc((size_t)x * y, sizeof(unsigned short));
 
-#ifndef DB_WINDOWED
-int dd_init(HWND hwnd, int x, int y)
-{
-	DDSURFACEDESC surface;
-	long ret;
-	int  ysize, n;
+	cache_surf.w = CACHE_W;
+	cache_surf.h = CACHE_H;
+	cache_surf.mem = calloc((size_t)CACHE_W * CACHE_H, sizeof(unsigned short));
 
-	MAXX = x;
-	MAXY = y;
-
-	if ((ret = DirectDrawCreate(NULL, &dd, NULL))!=DD_OK)
+	if (!back_surf.mem || !cache_surf.mem)
 	{
-		DDERR = get_dderr(ret);
+		DDERR = "out of memory";
 		return(-1);
 	}
 
-	ret = dd->lpVtbl->SetCooperativeLevel(dd, hwnd, DDSCL_EXCLUSIVE | DDSCL_FULLSCREEN);
-	if (ret!=DD_OK)
+	sur1 = sur2 = &back_surf;
+	suro = &cache_surf;
+
+	MAXXOVER = CACHE_W;
+	cachex = CACHE_W / TILE;
+	cachey = CACHE_H / TILE;
+	MAXCACHE = min(65535, cachex * cachey);
+
+	if (plat_video_init(x, y))
 	{
-		dd->lpVtbl->Release(dd);
-		DDERR = get_dderr(ret);
+		DDERR = "could not create the game window";
 		return(-2);
 	}
-
-	ret = dd->lpVtbl->SetDisplayMode(dd, x, y, 16);
-	if (ret!=DD_OK)
-	{
-		dd->lpVtbl->Release(dd);
-		DDERR = get_dderr(ret);
-		return(-3);
-	}
-
-	surface.dwSize  = sizeof(surface);
-	surface.dwFlags = DDSD_ALL;
-	ret = dd->lpVtbl->GetDisplayMode(dd, &surface);
-	if (ret!=DD_OK)
-	{
-		dd->lpVtbl->RestoreDisplayMode(dd);
-		dd->lpVtbl->Release(dd);
-		DDERR = get_dderr(ret);
-		return(-4);
-	}
-
-	if (!(surface.ddpfPixelFormat.dwFlags & DDPF_RGB))
-	{
-		dd->lpVtbl->RestoreDisplayMode(dd);
-		dd->lpVtbl->Release(dd);
-		DDERR = get_dderr(ret);
-		return(-5);
-	}
-
-	RED = surface.ddpfPixelFormat.u2.dwRBitMask;
-	GREEN = surface.ddpfPixelFormat.u3.dwGBitMask;
-	BLUE  = surface.ddpfPixelFormat.u4.dwBBitMask;
-
-	if (RED==0xF800 && GREEN==0x07E0 && BLUE==0x001F)
-	{
-		RGBM = 0;
-	}
-	else if (RED==0x7C00 && GREEN==0x03E0 && BLUE==0x001F)
-	{
-		RGBM = 1;
-	}
-	else if (RED==0x001F && GREEN==0x07E0 && BLUE==0xF800)
-	{
-		RGBM = 2;
-	}
-
-	if (tricky_flag)
-	{
-		surface.dwSize  = sizeof(surface);
-		surface.dwFlags = DDSD_CAPS | DDSD_HEIGHT | DDSD_WIDTH;
-		surface.ddsCaps.dwCaps = DDSCAPS_OFFSCREENPLAIN | DDSCAPS_VIDEOMEMORY;
-		surface.dwWidth  = 800;
-		surface.dwHeight = 600;
-
-		dd->lpVtbl->CreateSurface(dd, &surface, &suro, NULL);
-	}
-
-	memset(&surface, 0, sizeof(surface));
-	surface.dwSize  = sizeof(surface);
-	surface.dwFlags = DDSD_CAPS | DDSD_BACKBUFFERCOUNT;
-	surface.ddsCaps.dwCaps = DDSCAPS_PRIMARYSURFACE | DDSCAPS_FLIP | DDSCAPS_COMPLEX;
-	surface.dwBackBufferCount = 1;
-
-	ret = dd->lpVtbl->CreateSurface(dd, &surface, &sur1, NULL);
-	if (ret!=DD_OK)
-	{
-		dd->lpVtbl->RestoreDisplayMode(dd);
-		dd->lpVtbl->Release(dd);
-		DDERR = get_dderr(ret);
-		return(-6);
-	}
-
-	surface.dwSize  = sizeof(surface);
-	surface.dwFlags = DDSD_CAPS;
-	surface.ddsCaps.dwCaps = DDSCAPS_BACKBUFFER;
-	ret = sur1->lpVtbl->GetAttachedSurface(sur1, &surface.ddsCaps, &sur2);
-	if (ret!=DD_OK)
-	{
-		sur1->lpVtbl->Release(sur1);
-		dd->lpVtbl->RestoreDisplayMode(dd);
-		dd->lpVtbl->Release(dd);
-		DDERR = get_dderr(ret);
-		return(-7);
-	}
-
-	if (tricky_flag)
-	{
-		suro->lpVtbl->Release(suro);
-	}
-
-	surface.dwSize  = sizeof(surface);
-	surface.dwFlags = DDSD_PITCH | DDSD_HEIGHT;
-	ret = sur1->lpVtbl->GetSurfaceDesc(sur1, &surface);
-	if (ret!=DD_OK)
-	{
-		sur1->lpVtbl->Release(sur1);
-		dd->lpVtbl->RestoreDisplayMode(dd);
-		dd->lpVtbl->Release(dd);
-		DDERR = get_dderr(ret);
-		return(-8);
-	}
-	MAXX1 = surface.u1.lPitch / 2;
-	MAXY1 = surface.dwHeight;
-	MAXX  = MAXX1;
-	MAXY  = MAXY1;
-
-	surface.dwSize  = sizeof(surface);
-	surface.dwFlags = DDSD_CAPS;
-	ret = sur1->lpVtbl->GetSurfaceDesc(sur2, &surface);
-	if (ret!=DD_OK)
-	{
-		sur1->lpVtbl->Release(sur1);
-		dd->lpVtbl->RestoreDisplayMode(dd);
-		dd->lpVtbl->Release(dd);
-		DDERR = get_dderr(ret);
-		return(-108);
-	}
-	usedvidmem = surface.ddsCaps.dwCaps & DDSCAPS_VIDEOMEMORY;
-
-	// trying some combinations
-	if (usedvidmem)
-	{
-		for (n = 0; n<sizeof(vtab) / sizeof(struct vtab); n++)
-		{
-			surface.dwSize  = sizeof(surface);
-			surface.dwFlags = DDSD_CAPS | DDSD_HEIGHT | DDSD_WIDTH;
-			surface.ddsCaps.dwCaps = DDSCAPS_OFFSCREENPLAIN | DDSCAPS_VIDEOMEMORY;
-			surface.dwWidth  = vtab[n].x;
-			surface.dwHeight = vtab[n].y;
-
-			ret = dd->lpVtbl->CreateSurface(dd, &surface, &suro, NULL);
-			if (ret==DD_OK)
-			{
-				break;
-			}
-		}
-	}
-	else
-	{
-		ret = !DD_OK;
-	}
-
-	if (ret!=DD_OK)
-	{
-		// trying some combinations
-		for (n = 0; n<sizeof(vtab) / sizeof(struct vtab); n++)
-		{
-			surface.dwSize  = sizeof(surface);
-			surface.dwFlags = DDSD_CAPS | DDSD_HEIGHT | DDSD_WIDTH;
-			surface.ddsCaps.dwCaps = DDSCAPS_OFFSCREENPLAIN;
-			surface.dwWidth  = vtab[n].x;
-			surface.dwHeight = vtab[n].y;
-
-			ret = dd->lpVtbl->CreateSurface(dd, &surface, &suro, NULL);
-			if (ret==DD_OK)
-			{
-				break;
-			}
-		}
-		if (ret!=DD_OK)
-		{
-			DDERR = get_dderr(ret);
-			return(-9);
-		}
-	}
-
-	surface.dwSize  = sizeof(surface);
-	surface.dwFlags = DDSD_PITCH | DDSD_CAPS | DDSD_WIDTH;
-	ret = suro->lpVtbl->GetSurfaceDesc(suro, &surface);
-	if (ret!=DD_OK)
-	{
-		sur1->lpVtbl->Release(sur1);
-		dd->lpVtbl->RestoreDisplayMode(dd);
-		dd->lpVtbl->Release(dd);
-		DDERR = get_dderr(ret);
-		return(-10);
-	}
-	MAXXOVER = surface.u1.lPitch / 2; // God, I hate DirectDraw!! It sucks!!
-	ysize = surface.dwHeight; // Absolutely everying seems to be variable.
-
-	if (!(surface.ddsCaps.dwCaps & DDSCAPS_VIDEOMEMORY))
-	{
-		xlog(0, "Could not allocate sprite cache (not enough video memory).");
-		xlog(0, "Performance will suffer severely.");
-	}
-
-	cachex = MAXXOVER / TILE;
-	cachey = ysize / TILE;
-
-	MAXCACHE = min(65535, cachex * cachey);
 
 	dd_clear();
 
@@ -516,283 +230,22 @@ int dd_init(HWND hwnd, int x, int y)
 
 void dd_deinit(void)
 {
-	if (sur1)
-	{
-		sur1->lpVtbl->Release(sur1);
-		sur1 = NULL;
-	}
-	if (dd)
-	{
-		dd->lpVtbl->RestoreDisplayMode(dd);
-		dd->lpVtbl->Release(dd);
-		dd = NULL;
-	}
+	plat_video_deinit();
+	sur1 = sur2 = suro = NULL;
+	free(back_surf.mem);
+	free(cache_surf.mem);
+	back_surf.mem  = NULL;
+	cache_surf.mem = NULL;
 }
-#else
-int dd_init(HWND hwnd, int x, int y)
+void *dd_get_ptr(SURFACE sur)
 {
-	DDSURFACEDESC surface;
-	long ret;
-	int  ysize, n;
+	return(sur ? sur->mem : NULL);
+}
 
-	printf("DirectDrawCreate\n");
-	if ((ret = DirectDrawCreate(NULL, &dd, NULL))!=DD_OK)
-	{
-		DDERR = get_dderr(ret);
-		return( -1);
-	}
-
-	printf("SetCooperativeLevel\n");
-	ret = dd->lpVtbl->SetCooperativeLevel(dd, hwnd, DDSCL_NORMAL);
-	if (ret!=DD_OK)
-	{
-		DDERR = get_dderr(ret);
-		return( -2);
-	}
-
-	printf("CreateSurface\n");
-	memset(&surface, 0, sizeof(surface));
-	surface.dwSize  = sizeof(surface);
-	surface.dwFlags = DDSD_CAPS;
-	surface.ddsCaps.dwCaps = DDSCAPS_PRIMARYSURFACE;
-
-	ret = dd->lpVtbl->CreateSurface(dd, &surface, &sur1, NULL);
-	if (ret!=DD_OK)
-	{
-		DDERR = get_dderr(ret);
-		return( -3);
-	}
-
-	printf("CreateSurface 2\n");
-	memset(&surface, 0, sizeof(surface));
-	surface.dwSize  = sizeof(surface);
-	surface.dwFlags = DDSD_CAPS | DDSD_WIDTH | DDSD_HEIGHT | DDSD_PIXELFORMAT;
-	surface.ddsCaps.dwCaps = DDSCAPS_OFFSCREENPLAIN | DDSCAPS_VIDEOMEMORY;
-	surface.dwWidth  = x;
-	surface.dwHeight = y;
-
-	surface.ddpfPixelFormat.dwSize  = sizeof(surface.ddpfPixelFormat);
-	surface.ddpfPixelFormat.dwFlags = DDPF_RGB;
-	surface.ddpfPixelFormat.u1.dwRGBBitCount = 16;
-	surface.ddpfPixelFormat.u2.dwRBitMask = 0xf800;
-	surface.ddpfPixelFormat.u3.dwGBitMask = 0x07e0;
-	surface.ddpfPixelFormat.u4.dwBBitMask = 0x001f;
-	surface.ddpfPixelFormat.u5.dwRGBAlphaBitMask = 0;
-
-	ret = dd->lpVtbl->CreateSurface(dd, &surface, &sur2, NULL);
-	if (ret!=DD_OK)
-	{
-		DDERR = get_dderr(ret);
-		return( -4);
-	}
-
-	printf("CreateClipper\n");
-	ret = dd->lpVtbl->CreateClipper(dd, 0, &clip, NULL);
-	if (ret!=DD_OK)
-	{
-		DDERR = get_dderr(ret);
-		return( -5);
-	}
-
-	printf("Attach Clipper to Window\n");
-	ret = clip->lpVtbl->SetHWnd(clip, 0, hwnd);
-	if (ret!=DD_OK)
-	{
-		DDERR = get_dderr(ret);
-		return( -6);
-	}
-
-	printf("Attach Clipper to Primary\n");
-	ret = sur1->lpVtbl->SetClipper(sur1, clip);
-	if (ret!=DD_OK)
-	{
-		DDERR = get_dderr(ret);
-		return( -7);
-	}
-
-	surface.dwSize  = sizeof(surface);
-	surface.dwFlags = DDSD_PITCH | DDSD_HEIGHT;
-	ret = sur2->lpVtbl->GetSurfaceDesc(sur2, &surface);
-	if (ret!=DD_OK)
-	{
-		sur2->lpVtbl->Release(sur2);
-		dd->lpVtbl->Release(dd);
-		DDERR = get_dderr(ret);
-		return(-8);
-	}
-	MAXX1 = surface.u1.lPitch / 2;
-	MAXY1 = surface.dwHeight;
-	MAXX  = MAXX1;
-	MAXY  = MAXY1;
-
-	RED = 0xF800;
-	GREEN = 0x07E0;
-	BLUE  = 0x001F;
-	RGBM  = 0;
-
-	for (n = 0; n<sizeof(vtab) / sizeof(struct vtab); n++)
-	{
-		surface.dwSize  = sizeof(surface);
-		surface.dwFlags = DDSD_CAPS | DDSD_HEIGHT | DDSD_WIDTH | DDSD_PIXELFORMAT;
-		surface.ddsCaps.dwCaps = DDSCAPS_OFFSCREENPLAIN | DDSCAPS_VIDEOMEMORY;
-		surface.dwWidth  = vtab[n].x;
-		surface.dwHeight = vtab[n].y;
-		surface.ddpfPixelFormat.dwSize  = sizeof(surface.ddpfPixelFormat);
-		surface.ddpfPixelFormat.dwFlags = DDPF_RGB;
-		surface.ddpfPixelFormat.u1.dwRGBBitCount = 16;
-		surface.ddpfPixelFormat.u2.dwRBitMask = 0x7c00;
-		surface.ddpfPixelFormat.u3.dwGBitMask = 0x03e0;
-		surface.ddpfPixelFormat.u4.dwBBitMask = 0x001f;
-		surface.ddpfPixelFormat.u5.dwRGBAlphaBitMask = 0;
-
-		ret = dd->lpVtbl->CreateSurface(dd, &surface, &suro, NULL);
-		if (ret==DD_OK)
-		{
-			break;
-		}
-	}
-	if (ret!=DD_OK)
-	{
-		sur1->lpVtbl->Release(sur1);
-		sur2->lpVtbl->Release(sur2);
-		dd->lpVtbl->Release(dd);
-		DDERR = get_dderr(ret);
-		return(-9);
-	}
-
-	surface.dwSize  = sizeof(surface);
-	surface.dwFlags = DDSD_PITCH | DDSD_CAPS | DDSD_WIDTH;
-	ret = suro->lpVtbl->GetSurfaceDesc(suro, &surface);
-	if (ret!=DD_OK)
-	{
-		sur1->lpVtbl->Release(sur1);
-		sur2->lpVtbl->Release(sur2);
-		dd->lpVtbl->Release(dd);
-		DDERR = get_dderr(ret);
-		return(-10);
-	}
-	MAXXOVER = surface.u1.lPitch / 2; // God, I hate DirectDraw!! It sucks!!
-	ysize = surface.dwHeight; // Absolutely everying seems to be variable.
-
-	if (!(surface.ddsCaps.dwCaps & DDSCAPS_VIDEOMEMORY))
-	{
-		xlog(0, "Could not allocate sprite cache (not enough video memory).");
-		xlog(0, "Performance will suffer severely.");
-	}
-
-	cachex = MAXXOVER / TILE;
-	cachey = ysize / TILE;
-
-	MAXCACHE = min(65535, cachex * cachey);
-
+int dd_release_ptr(SURFACE sur)
+{
+	(void)sur;
 	return(0);
-}
-
-void dd_deinit(void)
-{
-	if (sur1)
-	{
-		sur1->lpVtbl->Release(sur1);
-		sur1 = NULL;
-	}
-
-	if (dd)
-	{
-		dd->lpVtbl->Release(dd);
-		dd = NULL;
-	}
-}
-#endif
-static int locks = 0;
-
-void *dd_get_ptr(LPDIRECTDRAWSURFACE sur)
-{
-	DDSURFACEDESC surface;
-	long ret;
-
-	surface.dwSize = sizeof(surface);
-	ret = sur->lpVtbl->Lock(sur, NULL, &surface, DDLOCK_SURFACEMEMORYPTR | DDLOCK_WAIT, NULL);
-	if (ret!=DD_OK)
-	{
-		dd_error(0, "dd_get_ptr", ret);
-		return(NULL);
-	}
-
-	locks++;
-
-	return(surface.lpSurface);
-}
-
-int dd_release_ptr(LPDIRECTDRAWSURFACE sur)
-{
-	long ret;
-
-	locks--;
-	ret = sur->lpVtbl->Unlock(sur, NULL);
-	if (ret!=DD_OK)
-	{
-		dd_error(0, "dd_release_ptr", ret);
-		return( -1);
-	}
-
-	return(0);
-}
-
-void *_dd_get_ptr(LPDIRECTDRAWSURFACE sur)
-{
-	DDSURFACEDESC surface;
-	long ret;
-
-	surface.dwSize = sizeof(surface);
-
-	ret = sur->lpVtbl->Lock(sur, NULL, &surface, DDLOCK_SURFACEMEMORYPTR | DDLOCK_WAIT, NULL);
-	if (ret!=DD_OK)
-	{
-		dd_error(0, "dd_get_ptr", ret);
-		return( NULL);
-	}
-
-	return(surface.lpSurface);
-}
-
-int _dd_release_ptr(LPDIRECTDRAWSURFACE sur)
-{
-	long ret;
-
-	ret = sur->lpVtbl->Unlock(sur, NULL);
-
-	if (ret!=DD_OK)
-	{
-		dd_error(0, "dd_release_ptr", ret);
-		return( -1);
-	}
-
-	return(0);
-}
-
-void islocked(void)
-{
-	unsigned short *ptr;
-	int n;
-
-	if (!locks)
-	{
-		return;
-	}
-
-	ptr = _dd_get_ptr(sur1);
-	if (!ptr)
-	{
-		return;
-	}
-
-	for (n = 0; n<10; n++)
-	{
-		ptr[n] = 0xF800;
-		ptr[n + MODEX] = 0xF800;
-		ptr[n + MODEX * 2] = 0xF800;
-	}
-	_dd_release_ptr(sur1);
 }
 
 void dd_showbar(int xf, int yf, int xs, int ys, unsigned short col)
@@ -888,78 +341,17 @@ void dd_showbox(int xf, int yf, int xs, int ys, unsigned short col)
 
 int dd_set_background(int color)
 {
-	DDCOLORKEY key;
-	long ret;
-
-	background = (unsigned short)color;
-	key.dwColorSpaceLowValue  = color;
-	key.dwColorSpaceHighValue = color;
-
-	ret = suro->lpVtbl->SetColorKey(suro, DDCKEY_SRCBLT, &key);
-
-	if (ret!=DD_OK)
-	{
-		dd_error(0, "dd_set_background", ret);
-		return( -1);
-	}
+	background = (unsigned short)color;   /* transparent colour for dd_copytile */
 
 	return(0);
 }
 
-// BLTFast compatible (fairly)
-int DBBltFast(LPDIRECTDRAWSURFACE sur1, int xt, int yt, LPDIRECTDRAWSURFACE sur2, RECT *rect)
-{
-	unsigned short *from, *to;
-	DDSURFACEDESC   surface;
-	int ret, ys, xs, x;
-
-	surface.dwSize = sizeof(surface);
-	ret = sur1->lpVtbl->Lock(sur1, NULL, &surface, DDLOCK_SURFACEMEMORYPTR | DDLOCK_WAIT, NULL);
-	if (ret!=DD_OK)
-	{
-		dd_error(0, "dd_get_ptr", ret);
-		return( ret);
-	}
-	to = surface.lpSurface;
-
-	surface.dwSize = sizeof(surface);
-	ret = sur2->lpVtbl->Lock(sur2, NULL, &surface, DDLOCK_SURFACEMEMORYPTR | DDLOCK_WAIT, NULL);
-	if (ret!=DD_OK)
-	{
-		sur1->lpVtbl->Unlock(sur1, NULL);
-		dd_error(0, "dd_get_ptr", ret);
-		return( ret);
-	}
-	from = surface.lpSurface;
-
-	from += rect->top * MAXXOVER + rect->left;
-	to += yt * MAXX + xt;
-	xs  = rect->right - rect->left;
-
-	for (ys = rect->bottom - rect->top; ys; ys--)
-	{
-		for (x = 0; x<xs; x++, from++, to++)
-		{
-			if (*from!=RED + BLUE)
-			{
-				*to = *from;
-			}
-		}
-		from += MAXXOVER - xs;
-		to += MAXX - xs;
-	}
-
-	sur1->lpVtbl->Unlock(sur1, NULL);
-	sur2->lpVtbl->Unlock(sur2, NULL);
-
-	return(DD_OK);
-}
 
 // copy tile nr from offscreen to x,y at surface sur
-int dd_copytile(int nr, int x, int y, LPDIRECTDRAWSURFACE sur, int mapcheck)
+int dd_copytile(int nr, int x, int y, SURFACE sur, int mapcheck)
 {
-	RECT rect;
-	long ret;
+	unsigned short *from, *to;
+	int left, top, w, h, yy, xx;
 	int  xs = 0, ys = 0, xe = 0, ye = 0;
 
 	if (!mapcheck)
@@ -1017,19 +409,26 @@ int dd_copytile(int nr, int x, int y, LPDIRECTDRAWSURFACE sur, int mapcheck)
 		}
 	}
 
-	rect.left  = (nr % cachex) * TILE + xs;
-	rect.right = (nr % cachex) * TILE + TILE - xe;
-	rect.top = (nr / cachex) * TILE + ys;
-	rect.bottom = (nr / cachex) * TILE + TILE - ye;
+	left = (nr % cachex) * TILE + xs;
+	top  = (nr / cachex) * TILE + ys;
+	w = TILE - xe - xs;
+	h = TILE - ye - ys;
 
-
-	//ret=DBBltFast(sur,x,y,suro,&rect);
-	ret = sur->lpVtbl->BltFast(sur, x, y, suro, &rect, DDBLTFAST_WAIT | DDBLTFAST_SRCCOLORKEY);
-
-	if (ret!=DD_OK)
+	/* colour-keyed copy from the tile cache (was a DirectDraw BltFast
+	   with DDBLTFAST_SRCCOLORKEY; same logic as the old DBBltFast) */
+	from = suro->mem + top * MAXXOVER + left;
+	to   = sur->mem + y * MAXX + x;
+	for (yy = 0; yy<h; yy++)
 	{
-		dd_error(0, "dd_copytile", ret);
-		return( -1);
+		for (xx = 0; xx<w; xx++)
+		{
+			if (from[xx]!=background)
+			{
+				to[xx] = from[xx];
+			}
+		}
+		from += MAXXOVER;
+		to   += MAXX;
 	}
 	return(0);
 }
@@ -1321,64 +720,14 @@ void dd_alphaeffect_magic(int nr, int str, int xpos, int ypos, int xoff, int yof
 	}
 }
 
-HDC dd_getDC(LPDIRECTDRAWSURFACE sur)
-{
-	HDC hdc;
 
-	suro->lpVtbl->GetDC(sur, &hdc);
 
-	return(hdc);
-}
-
-void dd_releaseDC(HDC hdc, LPDIRECTDRAWSURFACE sur)
-{
-	suro->lpVtbl->ReleaseDC(sur, hdc);
-}
-
-#ifndef DB_WINDOWED
 void dd_flip(void)
 {
-	long ret;
-
-	ret = sur1->lpVtbl->Flip(sur1, NULL, DDFLIP_WAIT);
-	if (ret!=DD_OK)
-	{
-		dd_error(0, "dd_flip", ret);
-	}
+	plat_present(back_surf.mem, MAXX, MAXY);
 }
-#else
-void dd_flip(void)
-{
-	RECT rect;
-
-	GetWindowRect(desk_hwnd, &rect);
-
-	// determine bounds of window in a more sensible way !!!
-	rect.bottom -= 1;
-	rect.left  += 1;
-	rect.right -= 1;
-	rect.top += 20;
-
-	sur1->lpVtbl->Blt(sur1, &rect, sur2, NULL, DDBLT_WAIT, NULL);
-}
-#endif
 
 /* Translate direct draw error code to human readable form. */
-void dd_error(HWND hwnd, char *msg, long err)
-{
-	char *ptr;
-	HDC   hdc;
-
-	ptr = get_dderr(err);
-
-	if (err!=DDERR_SURFACELOST)
-	{
-		hdc = GetWindowDC(hwnd);
-		TextOut(hdc, 10, 10, msg, strlen(msg));
-		TextOut(hdc, 10, 30, ptr, strlen(ptr));
-		ReleaseDC(hwnd, hdc);
-	}
-}
 
 
 /* -------------
@@ -1393,11 +742,6 @@ void *load_file(char *file)
 	int handle;
 	int size;
 	unsigned char *ptr;
-
-	if (locks)
-	{
-		xlog(0, "trying to read while locked");
-	}
 
 	handle = open(file, O_RDONLY | O_BINARY);
 	if (handle==-1)
@@ -1427,75 +771,102 @@ void *load_file(char *file)
 	return(ptr);
 }
 
-#pragma argsused
-static void unload_file(void *ptr)
-{
-	//xfree(ptr);
-	;
-}
 
 /* Load a bitmap and return it's contents */
 
-void *dd_load_bitmap(char *name, int *xs, int *ys, LPDIRECTDRAWSURFACE sur)
+static unsigned int le16(const unsigned char *p)
 {
-	BITMAPINFO *info;
-	BITMAPFILEHEADER *file_hdr;
-	HDC hdc, hdcMem;
-	char *ptr, *target;
-	void *bits;
-	HBITMAP hbm;
+	return(p[0] | (p[1] << 8));
+}
+
+static unsigned int le32(const unsigned char *p)
+{
+	return(p[0] | (p[1] << 8) | (p[2] << 16) | ((unsigned int)p[3] << 24));
+}
+
+/* Load an uncompressed 8/16/24/32-bit .bmp as RGB565 (replaces the GDI
+   CreateDIBitmap/GetBitmapBits conversion to the 16-bit display format) */
+void *dd_load_bitmap(char *name, int *xs, int *ys, SURFACE sur)
+{
+	unsigned char *ptr, *bits, *row, *pal;
+	unsigned short *target;
+	int w, h, bpp, comp, stride, x, y, topdown, ncol;
+	unsigned int r, g, b, v;
+
+	(void)sur;
 
 	ptr = load_file(name);
 	if (ptr==NULL)
 	{
-		return( NULL);
+		return(NULL);
 	}
-
-	if (sur->lpVtbl->GetDC(sur, &hdc)!=DD_OK)
+	if (ptr[0]!='B' || ptr[1]!='M')
 	{
-		unload_file(ptr);
-		sur->lpVtbl->ReleaseDC(sur, hdc);
-		xlog(0, "cannot get dc");
-		return( NULL);
+		xlog(0, "%s: not a bmp file", name);
+		return(NULL);
 	}
 
-	file_hdr = (void*)ptr;
-	bits = ptr + file_hdr->bfOffBits;
-	info = (void*)&ptr[sizeof(BITMAPFILEHEADER)];
-
-	*xs = info->bmiHeader.biWidth;
-	*ys = info->bmiHeader.biHeight;
-
-	hdcMem = CreateCompatibleDC(hdc);
-	if (hdcMem==0)
+	bits = ptr + le32(ptr + 10);
+	w = (int)le32(ptr + 18);
+	h = (int)le32(ptr + 22);
+	bpp  = le16(ptr + 28);
+	comp = le32(ptr + 30);
+	ncol = le32(ptr + 46);
+	pal  = ptr + 14 + le32(ptr + 14);
+	topdown = h<0;
+	if (topdown)
 	{
-		unload_file(ptr);
-		sur->lpVtbl->ReleaseDC(sur, hdc);
-		xlog(0, "cannot create hdcmem");
-		return( NULL);
+		h = -h;
 	}
-
-	hbm = CreateDIBitmap(hdc, &info->bmiHeader, CBM_INIT, bits, info, DIB_RGB_COLORS);
-	if (hbm==0)
+	if (w<1 || h<1 || (comp!=0 && !(comp==3 && bpp==16)) ||
+	    (bpp!=8 && bpp!=16 && bpp!=24 && bpp!=32))
 	{
-		unload_file(ptr);
-		sur->lpVtbl->ReleaseDC(sur, hdc);
-		DeleteDC(hdcMem);
-		xlog(0, "cannot create hbm (%d)", GetLastError());
-		return( NULL);
+		xlog(0, "%s: unsupported bmp format (%d bpp, compression %d)", name, bpp, comp);
+		return(NULL);
+	}
+	if (bpp==8 && ncol==0)
+	{
+		ncol = 256;
 	}
 
-	target = xmalloc(*xs * *ys * 2);
+	*xs = w;
+	*ys = h;
+	stride = ((w * bpp + 31) / 32) * 4;
+	target = xmalloc(w * h * 2);
 
-	GetBitmapBits(hbm, *xs * *ys * 2, target);
-
-	DeleteObject(hbm);
-
-	DeleteDC(hdcMem);
-
-	sur->lpVtbl->ReleaseDC(sur, hdc);
-
-	unload_file(ptr);
+	for (y = 0; y<h; y++)
+	{
+		row = bits + (size_t)(topdown ? y : h - 1 - y) * stride;
+		for (x = 0; x<w; x++)
+		{
+			switch (bpp)
+			{
+			case 8:
+				v = row[x];
+				b = pal[v * 4];
+				g = pal[v * 4 + 1];
+				r = pal[v * 4 + 2];
+				break;
+			case 16:
+				v = le16(row + x * 2);
+				if (comp==3)    /* 565 */
+				{
+					target[y * w + x] = (unsigned short)v;
+					continue;
+				}
+				r = ((v >> 10) & 31) << 3;  /* 555 */
+				g = ((v >> 5) & 31) << 3;
+				b = (v & 31) << 3;
+				break;
+			default:  /* 24, 32 */
+				b = row[x * (bpp / 8)];
+				g = row[x * (bpp / 8) + 1];
+				r = row[x * (bpp / 8) + 2];
+				break;
+			}
+			target[y * w + x] = (unsigned short)(((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3));
+		}
+	}
 
 	return(target);
 }
@@ -1510,9 +881,8 @@ void *dd_load_bitmap(char *name, int *xs, int *ys, LPDIRECTDRAWSURFACE sur)
 
 #define MAXEFFECT 1024
 
-#define current_tick GetTickCount()
+#define current_tick plat_ticks_ms()
 
-static MEMORYSTATUS memstat;
 
 struct sprtab
 {
@@ -1543,7 +913,7 @@ void free_2nd_cache(void)
 {
 	int n, m, old = 0, tmp, t;
 
-	t = GetTickCount();
+	t = plat_ticks_ms();
 
 	while (usedmem + 256 * 1024>maxmem)
 	{
@@ -1751,12 +1121,11 @@ void dd_invalidate_cache(void)
 
 void dd_init_sprites(void)
 {
-	GlobalMemoryStatus(&memstat);
 	{
 		// Windows caps this at 2 GB for 32-bit programs, which the original
 		// relied on: maxmem is an int. On 64-bit the full RAM size is reported
 		// and wrapped to a negative maxmem, so free_2nd_cache() never finished.
-		unsigned long long total = memstat.dwTotalPhys;
+		unsigned long long total = plat_total_ram();
 
 		if (total>0x7FFFFFFF)
 		{
@@ -2335,11 +1704,6 @@ void copyspritex(int nr, int xpos, int ypos, int effect)
 
 void dd_savescreen(void)
 {
-	unsigned char *ptr;
-	int n;
-	HBITMAP hbm;
-	HDC hdc;
-	unsigned char *pix;
 	static int lasttime = 0;
 
 	if (time(NULL) - lasttime<10)
@@ -2350,53 +1714,10 @@ void dd_savescreen(void)
 
 	lasttime = time(NULL);
 
-	if (!OpenClipboard(desk_hwnd))
+	if (plat_copy_screenshot(back_surf.mem, MODEX, MODEY)!=0)
 	{
 		return;
 	}
-	if (!EmptyClipboard())
-	{
-		return;
-	}
-
-	sur1->lpVtbl->GetDC(sur1, &hdc);
-
-	hbm = CreateCompatibleBitmap(hdc, MODEX, MODEY);
-	if (hbm==NULL)
-	{
-		return;
-	}
-
-	sur1->lpVtbl->ReleaseDC(sur1, hdc);
-
-	pix = xmalloc(MODEX * MODEY * 2);
-	ptr = dd_get_ptr(sur1);
-	if (!ptr)
-	{
-		return;
-	}
-
-	for (n = 0; n<MODEX * MODEY * 2; n++)
-	{
-		pix[n] = ptr[n];
-	}
-
-	dd_release_ptr(sur1);
-
-	if (!SetBitmapBits(hbm, MODEX * MODEY * 2, pix))
-	{
-		return;
-	}
-	if (!SetClipboardData(CF_BITMAP, hbm))
-	{
-		return;
-	}
-	if (!CloseClipboard())
-	{
-		return;
-	}
-
-	xfree(pix);
 
 	xlog(2, "Placed screenshot in clipboard.");
 }
@@ -2575,42 +1896,8 @@ void dd_xputtext(int x, int y, int font, char *format, ...)
 
 int dd_isvisible(void)
 {
-	long ret;
-
-	ret = sur1->lpVtbl->IsLost(sur1);
-	if (ret!=DD_OK)
-	{
-		sur1->lpVtbl->Restore(sur1);
-	}
-	ret = sur2->lpVtbl->IsLost(sur2);
-	if (ret!=DD_OK)
-	{
-		sur2->lpVtbl->Restore(sur2);
-	}
-	ret = suro->lpVtbl->IsLost(suro);
-	if (ret!=DD_OK)
-	{
-		suro->lpVtbl->Restore(suro);
-		dd_invalidate_cache();
-	}
-
-	ret = sur1->lpVtbl->IsLost(sur1);
-	if (ret!=DD_OK)
-	{
-		return( 0);
-	}
-	ret = sur2->lpVtbl->IsLost(sur2);
-	if (ret!=DD_OK)
-	{
-		return( 0);
-	}
-	ret = suro->lpVtbl->IsLost(suro);
-	if (ret!=DD_OK)
-	{
-		return( 0);
-	}
-
-	return(1);
+	/* memory surfaces can't be lost; only skip drawing while minimised */
+	return(plat_window_visible());
 }
 
 void dd_show_map(unsigned short *src, int xo, int yo)

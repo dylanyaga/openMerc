@@ -30,6 +30,14 @@
 /* Borland <fcntl.h> share flag; MSVCRT open() shares by default */
 #define O_DENYNONE 0
 
+/* Borland <stdlib.h> (and <windows.h>) provide max/min as macros */
+#ifndef max
+#define max(a, b) (((a)>(b)) ? (a) : (b))
+#endif
+#ifndef min
+#define min(a, b) (((a)<(b)) ? (a) : (b))
+#endif
+
 /* Win16-era export keyword, meaningless for Win32 */
 #define _export
 

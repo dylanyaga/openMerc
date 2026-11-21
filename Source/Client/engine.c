@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <math.h>
 #pragma hdrstop
+#include "platform.h"
 #include "dd.h"
 #include "common.h"
 #include "inter.h"
@@ -19,7 +20,6 @@ int pskip = 0, pidle = 0;
 extern int t_size;
 
 extern int cursor_type;
-extern HCURSOR cursor[10];
 
 // from dd.c
 int copysprite(int nr, int effect, int x, int y, int xoff, int yoff);
@@ -1159,7 +1159,7 @@ void eng_display(int init)  // optimize me!!!!!
 	}
 
 	mouse(mx, my, 0);
-	SetCursor(cursor[cursor_type]);
+	plat_set_cursor(cursor_type);
 
 	// *******
 	// * map *
@@ -1654,21 +1654,13 @@ void init_engine(void)
 
 void do_msg(void)
 {
-	MSG msg;
-
-	if (PeekMessage(&msg, NULL, 0, 0, PM_REMOVE))
-	{
-		TranslateMessage(&msg);
-		DispatchMessage(&msg);
-	}
+	plat_pump_events();
 }
 
 void eng_flip(unsigned int t)
 {
 	int diff;
-	MSG msg;
-
-	diff = t - GetTickCount();
+	diff = t - plat_ticks_ms();
 	if (diff>0)
 	{
 		idle += diff;
@@ -1676,17 +1668,12 @@ void eng_flip(unsigned int t)
 
 	do
 	{
-		if (PeekMessage(&msg, NULL, 0, 0, PM_REMOVE))
+		if (!plat_pump_events())
 		{
-			TranslateMessage(&msg);
-			DispatchMessage(&msg);
-		}
-		else
-		{
-			Sleep(1);
+			plat_sleep(1);
 		}
 	}
-	while (t>GetTickCount());
+	while (t>plat_ticks_ms());
 
 	dd_flip();
 
@@ -3019,7 +3006,7 @@ void engine(void)
 
 	init_done = 1;
 
-	t = GetTickCount();
+	t = plat_ticks_ms();
 
 	while (!quit)
 	{
@@ -3129,7 +3116,7 @@ void engine(void)
 			noshop--;
 			show_shop = 0;
 		}
-		if (t>GetTickCount() || skipinrow>100)   // display frame only if we've got enough time
+		if (t>plat_ticks_ms() || skipinrow>100)   // display frame only if we've got enough time
 		{
 			eng_display(init);
 			eng_flip(t);

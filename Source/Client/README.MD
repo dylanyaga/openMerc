@@ -13,6 +13,12 @@ It previously built as a 32-bit program with Borland C++ 5.5 (see the `v2-legacy
 onto MSVCRT ones. `struct pdata` is packed because Borland compiled with byte packing and
 `merc.dat` stores it raw; the `_Static_assert`s in `inter.h` keep `merc.dat` compatible.
 
+## Display
+The game draws each frame in memory (800x600, RGB565) and presents it once per frame
+through the platform layer (`platform.h`, Windows backend `platform_win32.c`, GDI).
+It starts borderless fullscreen, scaled to fit with black bars; **Alt+Enter** toggles a
+resizable window. DirectDraw is no longer used.
+
 ## Running on Linux
 `./run_wine.sh [client-dir]` runs the client under Wine with its own prefix and Wine's built-in DirectDraw.
 

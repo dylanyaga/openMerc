@@ -1,7 +1,7 @@
 extern int MAXX, MAXY;
 extern unsigned int volatile dd_tick;
 
-int dd_init(HWND hwnd, int x, int y);
+int dd_init(int x, int y);
 void dd_init_sprites();
 int dd_change(int x, int y);
 void dd_savescreen(void);

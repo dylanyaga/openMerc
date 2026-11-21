@@ -9,6 +9,7 @@
 #include <process.h>
 #include <signal.h>
 #pragma hdrstop
+#include "platform.h"
 #include "dd.h"
 #include "common.h"
 #include "inter.h"
@@ -25,7 +26,6 @@ void conv_init(void);
 int init_pnglib(void);
 
 extern int cursor_type;
-HCURSOR cursor[10];
 
 void cmd(int cmd, int x, int y);
 
@@ -233,440 +233,359 @@ extern int usedvidmem;
 
 extern int alphapix, fullpix;
 
-LRESULT FAR PASCAL _export MainWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
+/* ---- input handlers, called by the platform layer (platform.h) ---- */
+
+void game_key_down(int vk)
 {
-	PAINTSTRUCT ps;
 	int keys;
 	extern int  ser_ver, xmove;
 
 	keys = 0;
-	if (GetAsyncKeyState(VK_SHIFT) & 0x8000)
+	if (plat_key_down(VK_SHIFT))
 	{
 		keys |= 1;
 	}
-	if (GetAsyncKeyState(VK_CONTROL) & 0x8000)
+	if (plat_key_down(VK_CONTROL))
 	{
 		keys |= 2;
 	}
 
-	switch (message)
+	switch (vk)
 	{
-	case    WM_SYSKEYDOWN:
-	case WM_KEYDOWN:
-		switch ((int)wParam)
+	case    27:
+		cmd(CL_CMD_RESET, 0, 0);
+		show_shop = 0;
+		noshop = QSIZE * 12;
+		xmove  = 0;
+		break;                                                                          //ESC
+	case    'p':
+		if (keys)
 		{
-		case    27:
-			cmd(CL_CMD_RESET, 0, 0);
-			show_shop = 0;
-			noshop = QSIZE * 12;
-			xmove  = 0;
-			break;                                                                          //ESC
-		case    'p':
-			if (keys)
+			button_command(16);
+		}
+		else
+		{
+			cmd(CL_CMD_MODE, 2, 0);
+		} break;                          //F1
+	case    'q':
+		if (keys)
+		{
+			button_command(17);
+		}
+		else
+		{
+			cmd(CL_CMD_MODE, 1, 0);
+		} break;                          //F2
+	case    'r':
+		if (keys)
+		{
+			button_command(18);
+		}
+		else
+		{
+			cmd(CL_CMD_MODE, 0, 0);
+		} break;                          //F3
+	case    's':
+		if (keys)
+		{
+			button_command(19);
+		}
+		else
+		{
+			pdata.show_proz = 1 - pdata.show_proz;
+		} break;                                       //F4
+	case    't':
+		if (keys)
+		{
+			button_command(20);                   //F5
+		}
+		else
+		{
+			do_alpha++;
+		} if (do_alpha==3)
+		{
+			do_alpha = 0;
+		}
+		dd_invalidate_alpha();
+		break;
+	case    'u':
+		if (keys)
+		{
+			button_command(21);
+		}
+		else
+		{
+			pdata.hide = 1 - pdata.hide;
+		} break;                             //F6
+	case    'v':
+		if (keys)
+		{
+			button_command(22);
+		}
+		else
+		{
+			pdata.show_names = 1 - pdata.show_names;
+		} break;                                        //F7
+	case    'w':
+		if (keys)
+		{
+			button_command(23);
+		}
+		break;                                              //F8
+	case    'x':
+		if (keys)
+		{
+			button_command(24);
+		}
+		else
+		{
+			dd_savescreen();
+		} break;                     //F9
+	case  'y':
+		if (keys)
+		{
+			button_command(25);
+		}
+		else
+		{
+			gamma += 250;
+			if (gamma>6000)
 			{
-				button_command(16);
+				gamma = 5000;
 			}
-			else
-			{
-				cmd(CL_CMD_MODE, 2, 0);
-			} break;                          //F1
-		case    'q':
-			if (keys)
-			{
-				button_command(17);
-			}
-			else
-			{
-				cmd(CL_CMD_MODE, 1, 0);
-			} break;                          //F2
-		case    'r':
-			if (keys)
-			{
-				button_command(18);
-			}
-			else
-			{
-				cmd(CL_CMD_MODE, 0, 0);
-			} break;                          //F3
-		case    's':
-			if (keys)
-			{
-				button_command(19);
-			}
-			else
-			{
-				pdata.show_proz = 1 - pdata.show_proz;
-			} break;                                       //F4
-		case    't':
-			if (keys)
-			{
-				button_command(20);                   //F5
-			}
-			else
-			{
-				do_alpha++;
-			} if (do_alpha==3)
-			{
-				do_alpha = 0;
-			}
-			dd_invalidate_alpha();
-			break;
-		case    'u':
-			if (keys)
-			{
-				button_command(21);
-			}
-			else
-			{
-				pdata.hide = 1 - pdata.hide;
-			} break;                             //F6
-		case    'v':
-			if (keys)
-			{
-				button_command(22);
-			}
-			else
-			{
-				pdata.show_names = 1 - pdata.show_names;
-			} break;                                        //F7
-		case    'w':
-			if (keys)
-			{
-				button_command(23);
-			}
-			break;                                              //F8
-		case    'x':
-			if (keys)
-			{
-				button_command(24);
-			}
-			else
-			{
-				dd_savescreen();
-			} break;                     //F9
-		case  'y':
-			if (keys)
-			{
-				button_command(25);
-			}
-			else
-			{
-				gamma += 250;
-				if (gamma>6000)
-				{
-					gamma = 5000;
-				}
-				xlog(2, "Set gamma correction to %1.2f", gamma / 5000.0);
-				dd_invalidate_cache();
-			}
-			break; // F10
-		case    'z':
-			if (keys)
-			{
-				button_command(26);
-			}
-			else
-			{
-				xlog(2, " ");  //F11
-				xlog(2, "Client Version %d.%02d.%02d", VERSION >> 16, (VERSION >> 8) & 255, VERSION & 255);
-				xlog(2, "Server Version %d.%02d.%02d", ser_ver >> 16, (ser_ver >> 8) & 255, ser_ver & 255);
-				xlog(2, "MAXX=%d, MAXY=%d, MAXXO=%d", MAXX, MAXY, MAXXOVER);
-				xlog(2, "R=%04X, G=%04X, B=%04X", RED, GREEN, BLUE);
-				xlog(2, "RGBM=%d", RGBM);
-				xlog(2, "MAXCACHE=%d", MAXCACHE);
-				xlog(2, "Hit=%d, Miss=%d, Invis=%d", dd_cache_hit, dd_cache_miss, invisible);
-				xlog(2, "Ratio=%.2f%%", 100.0 / (dd_cache_hit + dd_cache_miss) * dd_cache_hit);
-				xlog(2, "Skip=%d%% Idle=%d%%", pskip, pidle);
-				xlog(2, "MaxMem=%dK, UsedMem=%dK", maxmem >> 10, usedmem >> 10);
-				xlog(2, "MemBlocks=%d (T=%d,GC=%d)", blockcnt, blocktot, blockgc);
-				xlog(2, "MaxVid=%dK, UsedVid=%dK", (maxvid * 32 * 32 * 2) >> 10, (usedvid * 32 * 32 * 2) >> 10);
-				xlog(2, "cachex=%d, cachey=%d, MAXXOVER=%d", cachex, cachey, MAXXOVER);
-				xlog(2, "usedvidmemflag=%d", usedvidmem);
-				xlog(2, "alphapix=%d, fullpix=%d, ratio=%.2f", alphapix, fullpix, 100.0 / (alphapix + fullpix + 1) * alphapix);
+			xlog(2, "Set gamma correction to %1.2f", gamma / 5000.0);
+			dd_invalidate_cache();
+		}
+		break; // F10
+	case    'z':
+		if (keys)
+		{
+			button_command(26);
+		}
+		else
+		{
+			xlog(2, " ");  //F11
+			xlog(2, "Client Version %d.%02d.%02d", VERSION >> 16, (VERSION >> 8) & 255, VERSION & 255);
+			xlog(2, "Server Version %d.%02d.%02d", ser_ver >> 16, (ser_ver >> 8) & 255, ser_ver & 255);
+			xlog(2, "MAXX=%d, MAXY=%d, MAXXO=%d", MAXX, MAXY, MAXXOVER);
+			xlog(2, "R=%04X, G=%04X, B=%04X", RED, GREEN, BLUE);
+			xlog(2, "RGBM=%d", RGBM);
+			xlog(2, "MAXCACHE=%d", MAXCACHE);
+			xlog(2, "Hit=%d, Miss=%d, Invis=%d", dd_cache_hit, dd_cache_miss, invisible);
+			xlog(2, "Ratio=%.2f%%", 100.0 / (dd_cache_hit + dd_cache_miss) * dd_cache_hit);
+			xlog(2, "Skip=%d%% Idle=%d%%", pskip, pidle);
+			xlog(2, "MaxMem=%dK, UsedMem=%dK", maxmem >> 10, usedmem >> 10);
+			xlog(2, "MemBlocks=%d (T=%d,GC=%d)", blockcnt, blocktot, blockgc);
+			xlog(2, "MaxVid=%dK, UsedVid=%dK", (maxvid * 32 * 32 * 2) >> 10, (usedvid * 32 * 32 * 2) >> 10);
+			xlog(2, "cachex=%d, cachey=%d, MAXXOVER=%d", cachex, cachey, MAXXOVER);
+			xlog(2, "usedvidmemflag=%d", usedvidmem);
+			xlog(2, "alphapix=%d, fullpix=%d, ratio=%.2f", alphapix, fullpix, 100.0 / (alphapix + fullpix + 1) * alphapix);
 
 //                                do_ticker=1-do_ticker;
-			}
-			break;
+		}
+		break;
 
-		case    '{':
-			if (keys)
+	case    '{':
+		if (keys)
+		{
+			button_command(27);
+		}
+		else
+		{
+			cmd_exit();
+		}
+		break; //F12
+
+
+	// text editor
+	case  9:
+		complete_word();
+		break;
+
+	case    8:
+		if (cur_pos && in_len)                  //BACKSPACE
+		{
+			if (tabmode)
 			{
-				button_command(27);
+				in_len   = cur_pos;
+				tabmode  = 0;
+				tabstart = 0;
+			}
+			if (cur_pos>in_len)
+			{
+				cur_pos = in_len;
+			}
+			memmove(input + cur_pos - 1, input + cur_pos, 120 - cur_pos);
+			in_len--;
+			cur_pos--;
+		}
+		break;
+	case 46:
+		if (in_len)               // DEL
+		{
+			if (tabmode)
+			{
+				in_len   = cur_pos;
+				tabmode  = 0;
+				tabstart = 0;
 			}
 			else
 			{
-				cmd_exit();
-			}
-			break; //F12
-
-
-		// text editor
-		case  9:
-			complete_word();
-			break;
-
-		case    8:
-			if (cur_pos && in_len)                  //BACKSPACE
-			{
-				if (tabmode)
-				{
-					in_len   = cur_pos;
-					tabmode  = 0;
-					tabstart = 0;
-				}
-				if (cur_pos>in_len)
-				{
-					cur_pos = in_len;
-				}
-				memmove(input + cur_pos - 1, input + cur_pos, 120 - cur_pos);
+				memmove(input + cur_pos, input + cur_pos + 1, 120 - cur_pos);
 				in_len--;
-				cur_pos--;
 			}
-			break;
-		case 46:
-			if (in_len)               // DEL
-			{
-				if (tabmode)
-				{
-					in_len   = cur_pos;
-					tabmode  = 0;
-					tabstart = 0;
-				}
-				else
-				{
-					memmove(input + cur_pos, input + cur_pos + 1, 120 - cur_pos);
-					in_len--;
-				}
-			}
-			break;
-		case 33:
-			if (logstart<22 * 8)
-			{
-				logstart += 11;
-				logtimer  = TICKS * 30;
-			}
-			break;
-		case 34:
-			if (logstart>0)
-			{
-				logstart -= 11;
-				logtimer  = TICKS * 30;
-			}
-			break;
-		case 36:
-			cur_pos  = 0;
+		}
+		break;
+	case 33:
+		if (logstart<22 * 8)
+		{
+			logstart += 11;
+			logtimer  = TICKS * 30;
+		}
+		break;
+	case 34:
+		if (logstart>0)
+		{
+			logstart -= 11;
+			logtimer  = TICKS * 30;
+		}
+		break;
+	case 36:
+		cur_pos  = 0;
+		tabmode  = 0;
+		tabstart = 0;
+		break;                                            // HOME
+	case 35:
+		cur_pos  = in_len;
+		tabmode  = 0;
+		tabstart = 0;
+		break;                                                 // END
+	case 37:
+		if (cur_pos)
+		{
+			cur_pos--;
+		}
+		tabmode  = 0;
+		tabstart = 0;
+		break;
+	case 39:
+		if (cur_pos<115)
+		{
+			cur_pos++;
+		}
+		tabmode  = 0;
+		tabstart = 0;
+		break;
+	case 38:
+		if (hist_nr<19)
+		{
+			memcpy(history[hist_nr], input, 128);
+			hist_len[hist_nr] = in_len;
+			hist_nr++;
+
+			memcpy(input, history[hist_nr], 128);
+			in_len = cur_pos = hist_len[hist_nr];
+
 			tabmode  = 0;
 			tabstart = 0;
-			break;                                            // HOME
-		case 35:
-			cur_pos  = in_len;
+		}
+		break;
+	case 40:
+		if (hist_nr>0)
+		{
+			memcpy(history[hist_nr], input, 128);
+			hist_len[hist_nr] = in_len;
+
+			hist_nr--;
+
+			memcpy(input, history[hist_nr], 128);
+			in_len = cur_pos = hist_len[hist_nr];
+
 			tabmode  = 0;
 			tabstart = 0;
-			break;                                                 // END
-		case 37:
-			if (cur_pos)
-			{
-				cur_pos--;
-			}
-			tabmode  = 0;
-			tabstart = 0;
-			break;
-		case 39:
-			if (cur_pos<115)
-			{
-				cur_pos++;
-			}
-			tabmode  = 0;
-			tabstart = 0;
-			break;
-		case 38:
-			if (hist_nr<19)
-			{
-				memcpy(history[hist_nr], input, 128);
-				hist_len[hist_nr] = in_len;
-				hist_nr++;
-
-				memcpy(input, history[hist_nr], 128);
-				in_len = cur_pos = hist_len[hist_nr];
-
-				tabmode  = 0;
-				tabstart = 0;
-			}
-			break;
-		case 40:
-			if (hist_nr>0)
-			{
-				memcpy(history[hist_nr], input, 128);
-				hist_len[hist_nr] = in_len;
-
-				hist_nr--;
-
-				memcpy(input, history[hist_nr], 128);
-				in_len = cur_pos = hist_len[hist_nr];
-
-				tabmode  = 0;
-				tabstart = 0;
-			}
-			break;
-/*           default:          xlog(3,"key=%d",(int)wParam);
+		}
+		break;
+/*           default:          xlog(3,"key=%d",vk);
                break;*/
 
-		}
-		break;
+	}
+}
 
-	case WM_CHAR:
-		switch ((int)wParam)
+void game_char(int c)
+{
+	switch (c)
+	{
+	case    13:
+		if (in_len==0)
 		{
-		case    13:
-			if (in_len==0)
-			{
-				break;
-			}
-
-			if (tabmode)
-			{
-				tabmode  = 0;
-				tabstart = 0;
-				in_len--;
-			}
-
-			memmove(history[2], history[1], 18 * 128);
-			memmove(&hist_len[2], &hist_len[1], sizeof(int) * 18);
-
-			memcpy(history[1], input, 128);
-			hist_len[1] = in_len;
-
-			input[in_len] = 0;
-			in_len   = 0;
-			cur_pos  = 0;
-			view_pos = 0;
-			hist_nr  = 0;
-
-			add_words();
-
-			say(input);
-
-			break;
-
-		default:
-			if ((int)wParam>31 && (int)wParam<128 && in_len<115)
-			{
-				if (tabmode)
-				{
-					if (!isalnum((char)wParam))
-					{
-						in_len--;
-					}
-					cur_pos  = in_len;
-					tabmode  = 0;
-					tabstart = 0;
-				}
-				if (cur_pos>in_len)
-				{
-					cur_pos = in_len;
-				}
-				memmove(input + cur_pos + 1, input + cur_pos, 120 - cur_pos);
-				input[cur_pos] = (char)wParam;
-				in_len++;
-				cur_pos++;
-			}
 			break;
 		}
-		break;
 
-	case WM_PAINT:
-		BeginPaint(hWnd, &ps);
-		EndPaint(hWnd, &ps);
-		break;
+		if (tabmode)
+		{
+			tabmode  = 0;
+			tabstart = 0;
+			in_len--;
+		}
 
-	case WM_DESTROY:
-		PostQuitMessage(0);
-		break;
+		memmove(history[2], history[1], 18 * 128);
+		memmove(&hist_len[2], &hist_len[1], sizeof(int) * 18);
 
-	case WM_MOUSEMOVE:
-		mouse(LOWORD(lParam), HIWORD(lParam), MS_MOVE);
-		mx = LOWORD(lParam);
-		my = HIWORD(lParam);
-		break;
+		memcpy(history[1], input, 128);
+		hist_len[1] = in_len;
 
-	case WM_LBUTTONDOWN:
-		mouse(LOWORD(lParam), HIWORD(lParam), MS_LB_DOWN);
-		break;
+		input[in_len] = 0;
+		in_len   = 0;
+		cur_pos  = 0;
+		view_pos = 0;
+		hist_nr  = 0;
 
-	case WM_LBUTTONUP:
-		mouse(LOWORD(lParam), HIWORD(lParam), MS_LB_UP);
-		break;
+		add_words();
 
-	case WM_RBUTTONDOWN:
-		mouse(LOWORD(lParam), HIWORD(lParam), MS_RB_DOWN);
-		break;
+		say(input);
 
-	case WM_RBUTTONUP:
-		mouse(LOWORD(lParam), HIWORD(lParam), MS_RB_UP);
 		break;
 
 	default:
-		return(DefWindowProc(hWnd, message, wParam, lParam));
+		if (c>31 && c<128 && in_len<115)
+		{
+			if (tabmode)
+			{
+				if (!isalnum((char)c))
+				{
+					in_len--;
+				}
+				cur_pos  = in_len;
+				tabmode  = 0;
+				tabstart = 0;
+			}
+			if (cur_pos>in_len)
+			{
+				cur_pos = in_len;
+			}
+			memmove(input + cur_pos + 1, input + cur_pos, 120 - cur_pos);
+			input[cur_pos] = (char)c;
+			in_len++;
+			cur_pos++;
+		}
+		break;
 	}
-	return(0);
 }
 
-
-HWND InitWindow(HINSTANCE hInstance, int nCmdShow)
+void game_mouse(int x, int y, int state)
 {
-	WNDCLASS wc;
-	HWND hWnd;
-	char buf[256];
-	int  n;
-
-	hinst = hInstance;
-
-	for (n = 1; n<10; n++)
+	mouse(x, y, state);
+	if (state==MS_MOVE)
 	{
-		cursor[n] = LoadCursor(hInstance, MAKEINTRESOURCE(n));
+		mx = x;
+		my = y;
 	}
+}
 
-	wc.style = CS_HREDRAW | CS_VREDRAW;
-	wc.lpfnWndProc = MainWndProc;
-	wc.cbClsExtra  = 0;
-	wc.cbWndExtra  = 0;
-	wc.hInstance = hInstance;
-	wc.hIcon = LoadIcon(hInstance, MAKEINTRESOURCE(1));
-	wc.hCursor = NULL;
-	wc.hbrBackground = NULL;
-	wc.lpszMenuName  = NULL;
-	wc.lpszClassName = "DDCWin";
-
-	RegisterClass(&wc);
-
-	sprintf(buf, MNAME " v%d.%02d.%02d",
-	        VERSION >> 16, (VERSION >> 8) & 255, VERSION & 255);
-
-	desk_hwnd = hWnd = CreateWindowEx(
-#ifndef DB_WINDOWED
-			    WS_EX_TOPMOST,
-#else
-			    0,
-#endif
-			    "DDCWin",
-			    buf,
-#ifndef DB_WINDOWED
-			    WS_VISIBLE | WS_BORDER | WS_POPUP | WS_SYSMENU,
-			    10, 10, 0, 0,
-#else
-			    WS_VISIBLE | WS_BORDER | WS_SYSMENU | WS_MINIMIZEBOX,
-			    10, 10, 802, 621,
-#endif
-			    NULL,
-			    NULL,
-			    hInstance,
-			    NULL);
-
-	SetFocus(hWnd);
-	ShowWindow(hWnd, nCmdShow);
-	UpdateWindow(hWnd);
-
-	return(hWnd);
+/* window close button: same as leaving from the game (tavern rules apply) */
+void game_close_request(void)
+{
+	cmd_exit();
 }
 
 int parse_cmd(char *s)
@@ -810,7 +729,9 @@ int PASCAL WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
 	dlg_back = CreateSolidBrush(dlg_col);
 	dlg_fcol = GetSysColor(COLOR_WINDOWTEXT);
 
-	hwnd = InitWindow(hInstance, nCmdShow);
+	hinst = hInstance;
+	desk_hwnd = hwnd = plat_window_create();
+	(void)nCmdShow;
 
 	load_options();
 	init_engine();
@@ -822,7 +743,7 @@ int PASCAL WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
 
 	init_sound(hwnd);
 
-	if ((tmp = dd_init(hwnd, MODEX, MODEY))!=0)
+	if ((tmp = dd_init(MODEX, MODEY))!=0)
 	{
 
 		sprintf(buf, "|DDERROR=%d", -tmp);
@@ -830,15 +751,15 @@ int PASCAL WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
 		Sleep(1000);
 
 		sprintf(buf,
-		        "DirectX init failed with code %d.\n"
-		        "DDError=%s\n"
+		        "Display init failed with code %d.\n"
+		        "Error=%s\n"
 		        "Client Version %d.%02d.%02d\n"
 		        "MAXX=%d, MAXY=%d\n"
 		        "R=%04X, G=%04X, B=%04X\n"
 		        "RGBM=%d\n"
 		        "MAXCACHE=%d\n",
 		        -tmp, DDERR, VERSION >> 16, (VERSION >> 8) & 255, VERSION & 255, MAXX, MAXY, RED, GREEN, BLUE, RGBM, MAXCACHE);
-		MessageBox(hwnd, buf, "DirectX init failed.", MB_ICONSTOP | MB_OK);
+		MessageBox(hwnd, buf, "Display init failed.", MB_ICONSTOP | MB_OK);
 		exit(1);
 	}
 	sprintf(buf, "|R=%04X, G=%04X, B=%04X, RGBM=%d", RED, GREEN, BLUE, RGBM);

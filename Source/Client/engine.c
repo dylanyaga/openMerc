@@ -1,5 +1,4 @@
 #include "compat.h"
-#include <windows.h>
 #include <stdarg.h>
 #include <stdlib.h>
 #include <stdio.h>

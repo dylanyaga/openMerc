@@ -1,8 +1,9 @@
 #include "compat.h"
-#include <windows.h>
 #pragma hdrstop
 #include "platform.h"
+#include "keys.h"
 #include "common.h"
+#include "proto.h"
 #include "inter.h"
 
 extern int init_done;
@@ -1729,8 +1730,8 @@ void cmd(int cmd, int x, int y)
 	play_sound("sfx\\click.wav", -1000, 0);
 
 	buf[0] = (char)cmd;
-	*(unsigned short*)(buf + 1) = (short)x;
-	*(unsigned long*)(buf + 3)  = (long)y;
+	put_u16(buf + 1, (short)x);
+	put_u32(buf + 3, (long)y);
 	xsend(buf);
 }
 
@@ -1739,8 +1740,8 @@ void cmds(int cmd, int x, int y)
 	unsigned char buf[16];
 
 	buf[0] = (char)cmd;
-	*(unsigned short*)(buf + 1) = (short)x;
-	*(unsigned long*)(buf + 3)  = (long)y;
+	put_u16(buf + 1, (short)x);
+	put_u32(buf + 3, (long)y);
 	xsend(buf);
 }
 
@@ -1751,9 +1752,9 @@ void cmd3(int cmd, int x, int y, int z)
 	play_sound("sfx\\click.wav", -1000, 0);
 
 	buf[0] = (char)cmd;
-	*(unsigned long*)(buf + 1) = x;
-	*(unsigned long*)(buf + 5) = y;
-	*(unsigned long*)(buf + 9) = z;
+	put_u32(buf + 1, x);
+	put_u32(buf + 5, y);
+	put_u32(buf + 9, z);
 	xsend(buf);
 }
 
@@ -1764,7 +1765,7 @@ void cmd1(int cmd, int x)
 	play_sound("sfx\\click.wav", -1000, 0);
 
 	buf[0] = (char)cmd;
-	*(unsigned int*)(buf + 1) = x;
+	put_u32(buf + 1, x);
 	xsend(buf);
 }
 
@@ -1773,7 +1774,7 @@ void cmd1s(int cmd, int x)
 	unsigned char buf[16];
 
 	buf[0] = (char)cmd;
-	*(unsigned int*)(buf + 1) = x;
+	put_u32(buf + 1, x);
 	xsend(buf);
 }
 

@@ -13,6 +13,7 @@
 #include "compat.h"
 #include <stdio.h>
 #include <windows.h>
+#include <process.h>   /* _beginthread */
 #include "platform.h"
 #include "common.h"  /* MNAME */
 #include "inter.h"   /* MS_* mouse states, VERSION */
@@ -470,4 +471,232 @@ int plat_copy_screenshot(const uint16_t *fb, int w, int h)
 	}
 	CloseClipboard();
 	return(0);
+}
+
+void *plat_native_window(void)
+{
+	return(hwnd);
+}
+
+/* ---- messages, threads, system ---- */
+
+void plat_message(const char *title, const char *text, int error)
+{
+	MessageBox(hwnd, text, title, MB_OK | (error ? MB_ICONSTOP : 0));
+}
+
+int plat_confirm(const char *title, const char *text)
+{
+	return(MessageBox(hwnd, text, title, MB_YESNO | MB_ICONQUESTION | MB_APPLMODAL)==IDYES);
+}
+
+int plat_thread_start(void (*fn)(void *), void *arg, int stack_size)
+{
+	return(_beginthread(fn, stack_size, arg)==(uintptr_t)-1L ? -1 : 0);
+}
+
+int plat_instance_check(void)
+{
+	HANDLE mutex = CreateMutex(NULL, 0, "MOAB");
+
+	if (mutex==NULL)
+	{
+		return(-1);
+	}
+	return(GetLastError()==ERROR_ALREADY_EXISTS ? 1 : 0);
+}
+
+void plat_system_info(void (*say_line)(char *line))
+{
+	char buf[512];
+	DWORD size = 80;
+	char systemdir[256], windir[256], cdir[256], user[256], computer[256];
+
+	sprintf(buf, "|langid=%u, lcid=%u", (unsigned)GetSystemDefaultLangID(), (unsigned)GetSystemDefaultLCID());
+	say_line(buf);
+
+	GetSystemDirectory(systemdir, 80);
+	GetWindowsDirectory(windir, 80);
+	GetCurrentDirectory(80, cdir);
+	GetUserName(user, &size);
+	size = 80;
+	GetComputerName(computer, &size);
+
+	sprintf(buf, "|systemdir=\"%s\"", systemdir);
+	say_line(buf);
+	sprintf(buf, "|windowsdir=\"%s\"", windir);
+	say_line(buf);
+	sprintf(buf, "|currentdir=\"%s\"", cdir);
+	say_line(buf);
+	sprintf(buf, "|username=\"%s\"", user);
+	say_line(buf);
+	sprintf(buf, "|computername=\"%s\"", computer);
+	say_line(buf);
+}
+
+/* the original stored the machine ID under a deliberately misleading key;
+   kept so existing players keep their ID */
+#define UNIQUE_KEY "Software\\Microsoft\\Notepad"
+
+void plat_load_unique(unsigned int *u1, unsigned int *u2)
+{
+	HKEY hk;
+	DWORD size = 4, type;
+
+	if (RegCreateKey(HKEY_CURRENT_USER, UNIQUE_KEY, &hk)!=ERROR_SUCCESS)
+	{
+		return;
+	}
+	RegQueryValueEx(hk, "fStyle1", 0, &type, (void *)u1, &size);
+	size = 4;
+	RegQueryValueEx(hk, "fStyle2", 0, &type, (void *)u2, &size);
+	RegCloseKey(hk);
+}
+
+void plat_save_unique(unsigned int u1, unsigned int u2)
+{
+	HKEY hk;
+
+	if (RegCreateKey(HKEY_CURRENT_USER, UNIQUE_KEY, &hk)!=ERROR_SUCCESS)
+	{
+		return;
+	}
+	RegSetValueEx(hk, "fStyle1", 0, REG_DWORD, (void *)&u1, 4);
+	RegSetValueEx(hk, "fStyle2", 0, REG_DWORD, (void *)&u2, 4);
+	RegCloseKey(hk);
+}
+
+void plat_open_url(const char *url)
+{
+	ShellExecute(hwnd, "open", url, NULL, NULL, SW_SHOWNORMAL);
+}
+
+/* ---- networking (Winsock) ---- */
+
+static SOCKET net_sock = INVALID_SOCKET;
+static int net_err = 0;
+
+/* same split as the original non_critical_socket_error() */
+static int net_fail(void)
+{
+	net_err = WSAGetLastError();
+	switch (net_err)
+	{
+	case 0:
+	case WSAEWOULDBLOCK:
+	case WSAEINTR:
+	case WSAEINPROGRESS:
+		return(PLAT_NET_AGAIN);
+	default:
+		return(PLAT_NET_ERROR);
+	}
+}
+
+int plat_net_init(void)
+{
+	static int done = 0;
+	WSADATA dummy;
+
+	if (done)
+	{
+		return(0);
+	}
+	if (WSAStartup((1 << 8) + 1, &dummy))
+	{
+		return(-1);
+	}
+	done = 1;
+	return(0);
+}
+
+int plat_net_parse_ip(const char *text, uint32_t *addr)
+{
+	unsigned long a = inet_addr(text);
+
+	if (a==INADDR_NONE)
+	{
+		return(-1);
+	}
+	*addr = (uint32_t)a;
+	return(0);
+}
+
+int plat_net_lookup(const char *host, uint32_t *addr)
+{
+	struct hostent *he = gethostbyname(host);
+
+	if (!he)
+	{
+		return(-1);
+	}
+	memcpy(addr, he->h_addr_list[0], 4);   /* network byte order */
+	return(0);
+}
+
+int plat_net_connect(uint32_t addr, int port)
+{
+	struct sockaddr_in sa;
+
+	net_sock = socket(PF_INET, SOCK_STREAM, 0);
+	if (net_sock==INVALID_SOCKET)
+	{
+		net_err = WSAGetLastError();
+		return(-1);
+	}
+	memset(&sa, 0, sizeof(sa));
+	sa.sin_family = AF_INET;
+	sa.sin_port = htons(port);
+	sa.sin_addr.s_addr = addr;
+	if (connect(net_sock, (struct sockaddr *)&sa, sizeof(sa)))
+	{
+		net_err = WSAGetLastError();
+		return(-1);
+	}
+	return(0);
+}
+
+int plat_net_send(const void *buf, int len)
+{
+	int ret = send(net_sock, buf, len, 0);
+
+	return(ret<0 ? net_fail() : ret);
+}
+
+int plat_net_recv(void *buf, int len)
+{
+	int ret = recv(net_sock, buf, len, 0);
+
+	return(ret<0 ? net_fail() : ret);
+}
+
+void plat_net_set_nonblocking(void)
+{
+	u_long one = 1;
+
+	ioctlsocket(net_sock, FIONBIO, &one);
+}
+
+void plat_net_close(void)
+{
+	if (net_sock!=INVALID_SOCKET)
+	{
+		closesocket(net_sock);
+		net_sock = INVALID_SOCKET;
+	}
+}
+
+int plat_net_last_error(void)
+{
+	return(net_err);
+}
+
+/* ---- program entry ---- */
+
+int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nCmdShow)
+{
+	(void)hInstance;
+	(void)hPrevInstance;
+	(void)nCmdShow;
+
+	return(game_main(lpCmdLine));
 }

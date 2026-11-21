@@ -4,10 +4,8 @@
 #include <fcntl.h>
 #include <io.h>
 #include <stdlib.h>
-#include <windows.h>
-#include <windowsx.h>
-#include <ddraw.h>
-#include <process.h>
+#include <string.h>
+#include "platform.h"
 #include <time.h>
 #pragma hdrstop
 #include "dd.h"
@@ -21,17 +19,11 @@ extern int  hist_len[20];
 extern char words[2048][40];
 extern char passwd[15];
 
-extern void pascal (*ctl3don)(HANDLE, short int);
-extern HBRUSH dlg_back;
-extern int  dlg_col, dlg_fcol;
-
 extern int  quit;
 
 extern int  do_alpha;
 extern int  do_shadow;
 
-extern HINSTANCE hinst;
-extern HWND desk_hwnd;
 extern int  so_status;
 
 struct key  okey;
@@ -43,15 +35,14 @@ struct pdata pdata = {"", "", "", 0};
 
 extern int  domusic, dosound, smode;
 extern char host_addr[];
-static int  opmusic, opsound, opshadow;
 int race = 0, sex = 0;
 
-static char *new_msg1 = {
+char *new_msg1 = {
 	"Do you really want to create a new account?\n\n"
 	"Your old account will no longer be accessible, unless you remembered to save it. You did save it, didn't you?\n"
 };
 
-static char *new_msg2 = {
+char *new_msg2 = {
 	"Have you read and understood the previous message?"
 };
 
@@ -250,12 +241,12 @@ void save_options(void)
 	}
 }
 
-void load_char(HWND hwnd, char *name)
+void load_char(char *name)
 {
 	int handle, n, flag = 0;
 	char buf[256];
 
-	if (MessageBox(hwnd, load_msg, "Are you sure?", MB_YESNO | MB_ICONQUESTION | MB_APPLMODAL)!=IDYES)
+	if (!plat_confirm("Are you sure?", load_msg))
 	{
 		return;
 	}
@@ -264,7 +255,7 @@ void load_char(HWND hwnd, char *name)
 	if (handle==-1)
 	{
 		sprintf(buf, "Could not open file \"%s\".", name);
-		MessageBox(hwnd, buf, "Error", MB_OK | MB_ICONSTOP);
+		plat_message("Error", buf, 1);
 		return;
 	}
 
@@ -297,7 +288,7 @@ void load_char(HWND hwnd, char *name)
 	pdata.changed = 1;
 }
 
-void save_char(HWND hwnd, char *name)
+void save_char(char *name)
 {
 	int handle;
 	char buf[256];
@@ -306,7 +297,7 @@ void save_char(HWND hwnd, char *name)
 	if (handle==-1)
 	{
 		sprintf(buf, "Could not open file \"%s\".", name);
-		MessageBox(hwnd, buf, "Error", MB_OK | MB_ICONSTOP);
+		plat_message("Error", buf, 1);
 		return;
 	}
 
@@ -316,608 +307,71 @@ void save_char(HWND hwnd, char *name)
 	close(handle);
 
 	sprintf(buf, "Saved as \"%s\".", name);
-	MessageBox(hwnd, buf, "Done", MB_OK);
+	plat_message("Done", buf, 0);
 }
 
-int isNT(void)
+void so_connect(void *unused);
+
+/* Start pressed on the setup screen (account fields already read into
+   pdata/passwd): pick race/gender, save, and connect in the background */
+void setup_start(void)
 {
-	OSVERSIONINFO o;
-	o.dwOSVersionInfoSize = sizeof(o);
+	randomize();
 
-	GetVersionEx(&o);
-
-	if (o.dwPlatformId==VER_PLATFORM_WIN32_NT)
+	if (sex==0)
 	{
-		return( 1);
+		sex = random(2) + 1;
 	}
-	else
+	if (race==0)
 	{
-		return( 0);
-	}
-}
-
-struct mtp
-{
-	DWORD lStructSize;
-	HWND hwndOwner;
-	HINSTANCE hInstance;
-	LPCSTR lpstrFilter;
-	LPSTR lpstrCustomFilter;
-	DWORD nMaxCustFilter;
-	DWORD nFilterIndex;
-	LPSTR lpstrFile;
-	DWORD nMaxFile;
-	LPSTR lpstrFileTitle;
-	DWORD nMaxFileTitle;
-	LPCSTR lpstrInitialDir;
-	LPCSTR lpstrTitle;
-	DWORD Flags;
-	WORD nFileOffset;
-	WORD nFileExtension;
-	LPCSTR lpstrDefExt;
-	LPARAM lCustData;
-	LPOFNHOOKPROC lpfnHook;
-	LPCSTR lpTemplateName;
-};
-
-int load_dialog(HWND hwnd, char *name)
-{
-	OPENFILENAME ofn;
-	char filter[] = {MNAME " Character Save\0*.moa\0\0"};
-	char buf[256] = {"\0"};
-	int  disk, err;
-	char dir[256], dir2[300];
-
-	disk = getdisk();
-	getcurdir(0, dir);
-
-	memset(&ofn, 0, sizeof(ofn));
-	ofn.lStructSize = sizeof(ofn);
-	ofn.hwndOwner = hwnd;
-	ofn.hInstance = hinst;
-	ofn.lpstrFilter = filter;
-	ofn.lpstrCustomFilter = NULL;
-	ofn.nFilterIndex = 1;
-	ofn.lpstrFile = buf;
-	ofn.nMaxFile  = 256;
-	ofn.lpstrInitialDir = NULL;
-	ofn.lpstrTitle = "Load Character";
-	ofn.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST;
-	ofn.nFileOffset = 0;
-	ofn.nFileExtension = 0;
-	ofn.lpstrDefExt = "moa";
-	ofn.lCustData = 0;
-	ofn.lpfnHook  = NULL;
-
-	if (!GetOpenFileName(&ofn))
-	{
-		setdisk(disk);
-		chdir(dir);
-		return(0);
-	}
-
-	strcpy(name, buf);
-
-	setdisk(disk);
-	sprintf(dir2, "\\%s", dir);
-	chdir(dir2);
-
-	return(1);
-}
-
-int save_dialog(HWND hwnd, char *name)
-{
-	OPENFILENAME ofn;
-	char filter[] = {MNAME " Character Save\0*.moa\0\0"};
-	char buf[256];
-	int  disk;
-	char dir[256], dir2[300];
-
-	disk = getdisk();
-	getcurdir(0, dir);
-
-	strcpy(buf, okey.name);
-	strcat(buf, ".moa");
-
-	memset(&ofn, 0, sizeof(ofn));
-	ofn.lStructSize = sizeof(ofn);
-	ofn.hwndOwner = hwnd;
-	ofn.hInstance = hinst;
-	ofn.lpstrFilter = filter;
-	ofn.lpstrCustomFilter = NULL;
-	ofn.nFilterIndex = 1;
-	ofn.lpstrFile = buf;
-	ofn.nMaxFile  = 256;
-	ofn.lpstrInitialDir = NULL;
-	ofn.lpstrTitle = "Save Character as";
-	ofn.Flags = OFN_OVERWRITEPROMPT | OFN_PATHMUSTEXIST | OFN_HIDEREADONLY;
-	ofn.nFileOffset = 0;
-	ofn.nFileExtension = 0;
-	ofn.lpstrDefExt = "moa";
-	ofn.lCustData = 0;
-	ofn.lpfnHook  = NULL;
-
-	if (!GetSaveFileName(&ofn))
-	{
-		setdisk(disk);
-		chdir(dir);
-		return(0);
-	}
-
-	strcpy(name, buf);
-
-	setdisk(disk);
-	sprintf(dir2, "\\%s", dir);
-	chdir(dir2);
-
-	return(1);
-}
-
-void update_race(HWND hwnd)
-{
-	if (race==1)
-	{
-		CheckRadioButton(hwnd, IDC_TEMP, IDC_SEY, IDC_TEMP);
-	}
-	if (race==2)
-	{
-		CheckRadioButton(hwnd, IDC_TEMP, IDC_SEY, IDC_MERC);
-	}
-	if (race==3)
-	{
-		CheckRadioButton(hwnd, IDC_TEMP, IDC_SEY, IDC_HARA);
-	}
-	if (race==4)
-	{
-		CheckRadioButton(hwnd, IDC_TEMP, IDC_SEY, IDC_SEY);
-	}
-	if (race==5)
-	{
-		CheckRadioButton(hwnd, IDC_TEMP, IDC_SEY, IDC_ARCHTEMPLAR);
-	}
-	if (race==6)
-	{
-		CheckRadioButton(hwnd, IDC_TEMP, IDC_SEY, IDC_ARCHHARAKIM);
-	}
-	if (race==7)
-	{
-		CheckRadioButton(hwnd, IDC_TEMP, IDC_SEY, IDC_WARRIOR);
-	}
-	if (race==8)
-	{
-		CheckRadioButton(hwnd, IDC_TEMP, IDC_SEY, IDC_SORCERER);
+		race = random(4) + 1;
 	}
 
 	if (sex==1)
 	{
-		CheckRadioButton(hwnd, IDC_MALE, IDC_FEMALE, IDC_MALE);
-	}
-	if (sex==2)
-	{
-		CheckRadioButton(hwnd, IDC_MALE, IDC_FEMALE, IDC_FEMALE);
-	}
-}
-
-void update_alpha(HWND hwnd)
-{
-	if (do_alpha==2)
-	{
-		CheckRadioButton(hwnd, IDC_FULLALPHA, IDC_NOALPHA, IDC_FULLALPHA);
-	}
-	if (do_alpha==1)
-	{
-		CheckRadioButton(hwnd, IDC_FULLALPHA, IDC_NOALPHA, IDC_PARTIALALPHA);
-	}
-	if (do_alpha==0)
-	{
-		CheckRadioButton(hwnd, IDC_FULLALPHA, IDC_NOALPHA, IDC_NOALPHA);
-	}
-}
-
-#pragma argsused
-INT_PTR CALLBACK OptionsProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
-{
-	int n;
-	char buf[256];
-	static int done = 0;
-	CREATESTRUCT *cs;
-
-	switch (message)
-	{
-	case WM_CTLCOLOR:
-	case WM_CTLCOLORDLG:
-	case WM_CTLCOLORSTATIC:
-	case WM_CTLCOLORBTN:
-	case WM_CTLCOLORSCROLLBAR:
-		SetTextColor((HDC) wParam, dlg_fcol);
-		SetBkColor((HDC) wParam, dlg_col);
-		return((INT_PTR) dlg_back);   // brush handle: must not be truncated on 64-bit
-
-	case WM_CLOSE:
-		//if (IsDlgButtonChecked(hwnd,IDC_DOMUSIC)) domusic=1;
-		//else domusic=0;
-		if (IsDlgButtonChecked(hwnd, IDC_DOSOUND))
+		if (race==1)
 		{
-			dosound = 1;
+			race = 3;
+		}
+		else if (race==2)
+		{
+			race = 2;
+		}
+		else if (race==3)
+		{
+			race = 4;
 		}
 		else
 		{
-			dosound = 0;
+			race = 13;
 		}
-
-		if (IsDlgButtonChecked(hwnd, IDC_DOSHADOW))
+	}
+	else
+	{
+		if (race==1)
 		{
-			do_shadow = 1;
+			race = 77;
+		}
+		else if (race==2)
+		{
+			race = 76;
+		}
+		else if (race==3)
+		{
+			race = 78;
 		}
 		else
 		{
-			do_shadow = 0;
+			race = 79;
 		}
-
-		GetDlgItemText(hwnd, IDC_CNAME, pdata.cname, 79);
-		GetDlgItemText(hwnd, IDC_DESC, pdata.desc, 149);
-
-		save_options();
-		EndDialog(hwnd, 0);
-		quit = 1;
-		return(1);
-
-	case WM_COMMAND:
-		switch (LOWORD(wParam))
-		{
-		case    IDOK:
-#ifdef DOCONVERT
-			convert(hwnd);
-			create_pnglib(hwnd);
-			exit(1);
-#endif
-
-			if (so_status)
-			{
-				MessageBeep(MB_ICONEXCLAMATION);
-				break;
-			}
-			//if (IsDlgButtonChecked(hwnd,IDC_DOMUSIC)) domusic=1;
-			//else domusic=0;
-			if (IsDlgButtonChecked(hwnd, IDC_DOSOUND))
-			{
-				dosound = 1;
-			}
-			else
-			{
-				dosound = 0;
-			}
-			if (IsDlgButtonChecked(hwnd, IDC_DOSHADOW))
-			{
-				do_shadow = 1;
-			}
-			else
-			{
-				do_shadow = 0;
-			}
-
-			GetDlgItemText(hwnd, IDC_CNAME, pdata.cname, 79);
-			GetDlgItemText(hwnd, IDC_DESC, pdata.desc, 158);
-			GetDlgItemText(hwnd, IDC_PASS, passwd, 15);
-
-			randomize();
-
-			if (sex==0)
-			{
-				sex = random(2) + 1;
-			}
-			if (race==0)
-			{
-				race = random(4) + 1;
-			}
-
-			if (sex==1)
-			{
-				if (race==1)
-				{
-					race = 3;
-				}
-				else if (race==2)
-				{
-					race = 2;
-				}
-				else if (race==3)
-				{
-					race = 4;
-				}
-				else
-				{
-					race = 13;
-				}
-			}
-			else
-			{
-				if (race==1)
-				{
-					race = 77;
-				}
-				else if (race==2)
-				{
-					race = 76;
-				}
-				else if (race==3)
-				{
-					race = 78;
-				}
-				else
-				{
-					race = 79;
-				}
-			}
-
-			save_options();
-			{
-				void so_connect(void*);
-				_beginthread(so_connect, 16384, (void*)hwnd);
-			}
-
-			return(1);
-
-		case    IDCANCEL:
-			//if (IsDlgButtonChecked(hwnd,IDC_DOMUSIC)) domusic=1;
-			//else domusic=0;
-			if (IsDlgButtonChecked(hwnd, IDC_DOSOUND))
-			{
-				dosound = 1;
-			}
-			else
-			{
-				dosound = 0;
-			}
-			if (IsDlgButtonChecked(hwnd, IDC_DOSHADOW))
-			{
-				do_shadow = 1;
-			}
-			else
-			{
-				do_shadow = 0;
-			}
-
-			GetDlgItemText(hwnd, IDC_CNAME, pdata.cname, 79);
-			GetDlgItemText(hwnd, IDC_DESC, pdata.desc, 149);
-
-			save_options();
-			EndDialog(hwnd, 0);
-			quit = 1;
-			return(1);
-		case    IDC_HELP:
-			ShowWindow(hwnd, SW_MINIMIZE);
-			ShellExecute(hwnd, "open", MHELP, NULL, NULL, SW_SHOWNORMAL);
-			break;
-		case    IDC_NEWS:
-			ShowWindow(hwnd, SW_MINIMIZE);
-			ShellExecute(hwnd, "open", MNEWS, NULL, NULL, SW_SHOWNORMAL);
-			break;
-		case    IDC_NEW:
-			if (MessageBox(hwnd, new_msg1, "Are you sure?", MB_YESNO | MB_ICONQUESTION | MB_APPLMODAL)!=IDYES)
-			{
-				return(1);
-			}
-			if (MessageBox(hwnd, new_msg2, "Are you really sure?", MB_YESNO | MB_ICONQUESTION | MB_APPLMODAL)!=IDYES)
-			{
-				return(1);
-			}
-			okey.usnr  = 0;
-			okey.pass1 = 0;
-			okey.pass2 = 0;
-			pdata.changed = 1;
-			strcpy(okey.name, "New Account");
-			SetDlgItemText(hwnd, IDC_RNAME, okey.name);
-			return(1);
-		case IDC_SAVE:
-			if (save_dialog(hwnd, buf))
-			{
-				save_char(hwnd, buf);
-			}
-			return(1);
-		case IDC_LOAD:
-			if (load_dialog(hwnd, buf))
-			{
-				load_char(hwnd, buf);
-			}
-			SetDlgItemText(hwnd, IDC_RNAME, okey.name);
-
-			SetDlgItemText(hwnd, IDC_CNAME, pdata.cname);
-			SetDlgItemText(hwnd, IDC_DESC, pdata.desc);
-
-			translate_okey2race(&race, &sex);
-
-			update_race(hwnd);
-			update_alpha(hwnd);
-			return(1);
-		/*case IDC_DOMUSIC:
-		   opmusic=1-opmusic; CheckDlgButton(hwnd,IDC_DOMUSIC,opmusic);
-		   return 1;*/
-		case IDC_DOSOUND:
-			opsound = 1 - opsound;
-			CheckDlgButton(hwnd, IDC_DOSOUND, opsound);
-			return(1);
-		case IDC_DOSHADOW:
-			opshadow = 1 - opshadow;
-			CheckDlgButton(hwnd, IDC_DOSHADOW, opshadow);
-			return(1);
-
-		case IDC_CNAME:
-			if (done && HIWORD(wParam)==EN_CHANGE)
-			{
-				n = SendDlgItemMessage(hwnd, LOWORD(wParam), EM_LINELENGTH, 0, 0);
-				if (n>38)
-				{
-					GetDlgItemText(hwnd, LOWORD(wParam), buf, 79);
-					buf[38] = 0;
-					SetDlgItemText(hwnd, LOWORD(wParam), buf);
-					MessageBeep(-1);
-				}
-				pdata.changed = 1;
-			}
-			return(1);
-
-		case IDC_DESC:
-			if (done && HIWORD(wParam)==EN_CHANGE)
-			{
-				n = SendDlgItemMessage(hwnd, LOWORD(wParam), EM_LINELENGTH, 0, 0);
-				if (n>150)
-				{
-					GetDlgItemText(hwnd, LOWORD(wParam), buf, 149);
-					buf[150] = 0;
-					SetDlgItemText(hwnd, LOWORD(wParam), buf);
-					MessageBeep(-1);
-				}
-				pdata.changed = 1;
-			}
-			return(1);
-
-		case IDC_MALE:
-			if (okey.usnr)
-			{
-				MessageBox(hwnd, "Changing the gender has no effect for existing accounts.", "Sorry", MB_OK | MB_ICONSTOP);
-			}
-			else
-			{
-				sex = 1;
-			}
-			update_race(hwnd);
-			update_alpha(hwnd);
-			return(1);
-
-		case IDC_FEMALE:
-			if (okey.usnr)
-			{
-				MessageBox(hwnd, "Changing the gender has no effect for existing accounts.", "Sorry", MB_OK | MB_ICONSTOP);
-			}
-			else
-			{
-				sex = 2;
-			}
-			update_race(hwnd);
-			update_alpha(hwnd);
-			return(1);
-
-		case IDC_TEMP:
-			if (okey.usnr)
-			{
-				MessageBox(hwnd, "Changing the race has no effect for existing accounts.", "Sorry", MB_OK | MB_ICONSTOP);
-			}
-			else
-			{
-				race = 1;
-			}
-			update_race(hwnd);
-			update_alpha(hwnd);
-			return(1);
-
-		case IDC_MERC:
-			if (okey.usnr)
-			{
-				MessageBox(hwnd, "Changing the race has no effect for existing accounts.", "Sorry", MB_OK | MB_ICONSTOP);
-			}
-			else
-			{
-				race = 2;
-			}
-			update_race(hwnd);
-			update_alpha(hwnd);
-			return(1);
-
-		case IDC_HARA:
-			if (okey.usnr)
-			{
-				MessageBox(hwnd, "Changing the race has no effect for existing accounts.", "Sorry", MB_OK | MB_ICONSTOP);
-			}
-			else
-			{
-				race = 3;
-			}
-			update_race(hwnd);
-			update_alpha(hwnd);
-			return(1);
-
-		case IDC_SEY:
-		case IDC_ARCHTEMPLAR:
-		case IDC_ARCHHARAKIM:
-		case IDC_WARRIOR:
-		case IDC_SORCERER:
-			if (okey.usnr)
-			{
-				MessageBox(hwnd, "Changing the race has no effect for existing accounts.", "Sorry", MB_OK | MB_ICONSTOP);
-			}
-			else
-			{
-				MessageBox(hwnd, "This race has to be earned, it cannot be chosen.", "Sorry", MB_OK | MB_ICONSTOP);
-				race = 2;
-			}
-			update_race(hwnd);
-			update_alpha(hwnd);
-			return(1);
-
-		case IDC_FULLALPHA:
-			do_alpha = 2;
-			update_alpha(hwnd);
-			update_race(hwnd);
-			return(1);
-
-		case IDC_PARTIALALPHA:
-			do_alpha = 1;
-			update_alpha(hwnd);
-			update_race(hwnd);
-			return(1);
-
-		case IDC_NOALPHA:
-			do_alpha = 0;
-			update_alpha(hwnd);
-			update_race(hwnd);
-			return(1);
-
-
-		default:
-			return(1);
-		}
-	case WM_INITDIALOG:
-		if (ctl3don)
-		{
-			ctl3don(hwnd, 0xfffe);
-		}
-
-		//CheckDlgButton(hwnd,IDC_DOMUSIC,opmusic);
-		CheckDlgButton(hwnd, IDC_DOSOUND, opsound);
-		CheckDlgButton(hwnd, IDC_DOSHADOW, opshadow);
-
-		SetFocus(GetDlgItem(hwnd, IDOK));
-
-		SetDlgItemText(hwnd, IDC_RNAME, okey.name);
-
-		SetDlgItemText(hwnd, IDC_CNAME, pdata.cname);
-		SetDlgItemText(hwnd, IDC_DESC, pdata.desc);
-
-		translate_okey2race(&race, &sex);
-
-		update_race(hwnd);
-		update_alpha(hwnd);
-
-		sprintf(buf, MNAME " v%d.%02d.%02d  --  Game Options", VERSION >> 16, (VERSION >> 8) & 255, VERSION & 255);
-		SetWindowText(hwnd, buf);
-		done = 1;
-		return(1);
-
-	default:
-		return(0);
 	}
+
+	save_options();
+	plat_thread_start(so_connect, NULL, 16384);
 }
 
 void options(void)
 {
-	opmusic  = domusic;
-	opsound  = dosound;
-	opshadow = do_shadow;
-
-	if (DialogBox(hinst, MAKEINTRESOURCE(OPTIONS), desk_hwnd, OptionsProc)==-1)
-	{
-		MessageBeep(MB_ICONEXCLAMATION);
-	}
+	plat_setup_dialog();
 	save_options();
 }

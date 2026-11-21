@@ -1,3 +1,5 @@
+/* Sound effects through DirectSound (the original client code, moved here
+   unchanged in Phase 3b; see sound.h). */
 #include "compat.h"
 #include <stdio.h>
 #include <fcntl.h>
@@ -11,6 +13,8 @@
 #include <dsound.h>
 #include <ddraw.h>   // DD_OK (Borland headers pulled it in implicitly)
 
+#include "platform.h"
+#include "sound.h"
 #include "common.h"
 #include "inter.h"
 
@@ -20,7 +24,7 @@ int dosound = 1;
 #define BUFFSIZE  (1024 * 32)
 #define BUFFCHUNK (1024 * 8)
 
-extern HWND desk_hwnd;
+#define desk_hwnd ((HWND)plat_native_window())
 
 void sound_error(int nr, HWND hwnd, char *title);
 void sounder(void *dummy);
@@ -37,8 +41,9 @@ static int  volume[10];
 static int  pan[10];
 char sname[10][256];
 
-int init_sound(HWND hwnd)
+int init_sound(void)
 {
+	HWND hwnd = (HWND)plat_native_window();
 	PCMWAVEFORMAT pcmwf;
 	DSBUFFERDESC  buffdesc;
 	HRESULT hr;

@@ -19,6 +19,14 @@ through the platform layer (`platform.h`, Windows backend `platform_win32.c`, GD
 It starts borderless fullscreen, scaled to fit with black bars; **Alt+Enter** toggles a
 resizable window. DirectDraw is no longer used.
 
+## Platform layer
+Everything OS-specific goes through `platform.h`: window, display, input, timing,
+networking, threads, message boxes, the machine ID and the setup screen.
+Windows backend: `platform_win32.c`, `setup_win32.c` (the Game Setup dialog) and
+`sound_win32.c` (DirectSound); only these three include `<windows.h>`.
+Packet fields are read and written with the helpers in `proto.h` (little-endian,
+unaligned), never by pointer casts.
+
 ## Running on Linux
 `./run_wine.sh [client-dir]` runs the client under Wine with its own prefix and Wine's built-in DirectDraw.
 

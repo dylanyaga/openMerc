@@ -3,13 +3,13 @@
 #include <fcntl.h>
 #include <io.h>
 #include <stdlib.h>
-#include <windows.h>
-#include <windowsx.h>
-#include <ddraw.h>
-#include <process.h>
+#include <string.h>
+#include <ctype.h>
 #include <signal.h>
 #pragma hdrstop
 #include "platform.h"
+#include "keys.h"
+#include "sound.h"
 #include "dd.h"
 #include "common.h"
 #include "inter.h"
@@ -36,10 +36,6 @@ int host_port = 5555;
 extern char path[];
 extern int tricky_flag;
 
-HWND desk_hwnd;
-HINSTANCE  hinst;
-
-int init_sound(HWND hwnd);
 void engine(void);
 
 #define MWORD 2048
@@ -158,10 +154,6 @@ void add_words(void)
 	}
 }
 
-// CTL3D
-void pascal (*ctl3don)(HANDLE, short int) = NULL;
-HBRUSH dlg_back;
-int dlg_col, dlg_fcol;
 
 extern int  blockcnt, blocktot, blockgc;
 int mx = 0, my = 0;
@@ -654,84 +646,27 @@ int parse_cmd(char *s)
 	return(1);
 }
 
-void log_system_data(void)
+
+/* program entry, called by the platform backend */
+int game_main(char *cmdline)
 {
-	char buf[256];
-	unsigned int langid, lcid, size = 80;
-	char systemdir[256], windir[256], cdir[256], user[256], computer[256];
-
-	langid = GetSystemDefaultLangID();
-	lcid = GetSystemDefaultLCID();
-
-	GetSystemDirectory(systemdir, 80);
-	GetWindowsDirectory(windir, 80);
-	GetCurrentDirectory(80, cdir);
-	GetUserName((void*)user, &size);
-	size = 80;
-	GetComputerName((void*)computer, &size);
-
-	sprintf(buf, "|langid=%u, lcid=%u", langid, lcid);
-	say(buf);
-	sprintf(buf, "|systemdir=\"%s\"", systemdir);
-	say(buf);
-	sprintf(buf, "|windowsdir=\"%s\"", windir);
-	say(buf);
-	sprintf(buf, "|currentdir=\"%s\"", cdir);
-	say(buf);
-	sprintf(buf, "|username=\"%s\"", user);
-	say(buf);
-	sprintf(buf, "|computername=\"%s\"", computer);
-	say(buf);
-}
-
-#pragma argsused
-int PASCAL WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
-                   LPSTR lpCmdLine, int nCmdShow)
-{
-	HWND hwnd;
 	char buf[2048];
 	int  tmp;
-	HANDLE lib;
-	void pascal (*regxx)(HANDLE);
-	void pascal (*regxy)(HANDLE);
-	HANDLE mutex;
 
 	/* create_pnglib();
 	   exit(1); */
 
-	parse_cmd(lpCmdLine);
+	parse_cmd(cmdline);
 
-	mutex = CreateMutex(NULL, 0, "MOAB");
-	if (mutex==NULL || GetLastError()==ERROR_ALREADY_EXISTS && strcmp(host_addr, "127.0.0.1"))
+	/* one client at a time, except when playing on a local server */
+	tmp = plat_instance_check();
+	if (tmp<0 || (tmp==1 && strcmp(host_addr, "127.0.0.1")))
 	{
-		MessageBox(0, "Another instance of "MNAME " is already running.", "Error", MB_OK | MB_ICONSTOP);
+		plat_message("Error", "Another instance of "MNAME " is already running.", 1);
 		return(0);
 	}
 
-	lib = LoadLibrary("CTL3D32.DLL");
-	if (lib)
-	{
-		regxx = (void pascal *)GetProcAddress(lib, "Ctl3dRegister");
-		if (regxx)
-		{
-			regxx(GetCurrentProcess());
-		}
-		ctl3don = (void pascal *)GetProcAddress(lib, "Ctl3dSubclassDlg");
-		regxy = (void pascal *)GetProcAddress(lib, "Ctl3dUnregister");
-	}
-	else
-	{
-		regxy = NULL;
-		ctl3don = NULL;
-	}
-
-	dlg_col  = GetSysColor(COLOR_BTNFACE);
-	dlg_back = CreateSolidBrush(dlg_col);
-	dlg_fcol = GetSysColor(COLOR_WINDOWTEXT);
-
-	hinst = hInstance;
-	desk_hwnd = hwnd = plat_window_create();
-	(void)nCmdShow;
+	plat_window_create();
 
 	load_options();
 	init_engine();
@@ -741,14 +676,14 @@ int PASCAL WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
 		exit(0);
 	}
 
-	init_sound(hwnd);
+	init_sound();
 
 	if ((tmp = dd_init(MODEX, MODEY))!=0)
 	{
 
 		sprintf(buf, "|DDERROR=%d", -tmp);
 		say(buf);
-		Sleep(1000);
+		plat_sleep(1000);
 
 		sprintf(buf,
 		        "Display init failed with code %d.\n"
@@ -759,7 +694,7 @@ int PASCAL WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
 		        "RGBM=%d\n"
 		        "MAXCACHE=%d\n",
 		        -tmp, DDERR, VERSION >> 16, (VERSION >> 8) & 255, VERSION & 255, MAXX, MAXY, RED, GREEN, BLUE, RGBM, MAXCACHE);
-		MessageBox(hwnd, buf, "Display init failed.", MB_ICONSTOP | MB_OK);
+		plat_message("Display init failed.", buf, 1);
 		exit(1);
 	}
 	sprintf(buf, "|R=%04X, G=%04X, B=%04X, RGBM=%d", RED, GREEN, BLUE, RGBM);
@@ -776,16 +711,11 @@ int PASCAL WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
 		say(buf);
 	}
 
-	log_system_data();
+	plat_system_info(say);
 
 	engine();
 
 	dd_deinit();
-
-	if (regxy)
-	{
-		regxy(GetCurrentProcess());
-	}
 
 	save_options();
 

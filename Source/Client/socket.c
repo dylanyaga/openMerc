@@ -3,14 +3,15 @@
 #include <fcntl.h>
 #include <io.h>
 #include <stdlib.h>
-#include <windows.h>
-#include <winsock.h>
+#include <ctype.h>
 #include <zlib.h>
+#include "platform.h"
 
 struct z_stream_s zs;
 
 #pragma hdrstop
 #include "common.h"
+#include "proto.h"
 #include "inter.h"
 #include "merc.rh"
 #include "dd.h"
@@ -34,7 +35,6 @@ struct look shop;
 
 extern int show_look, look_timer;
 
-static int sock = -1;
 
 int t_size = 0;  // ticks in queue
 
@@ -72,15 +72,14 @@ char *logout_reason[] = {
 	"You have been banned for an hour. Enhance your social behaviour before you come back."         //14
 };
 
-extern HWND desk_hwnd;
 
-int xrecv(int sock, char *buf, int len, int flags)
+int xrecv(unsigned char *buf, int len)
 {
 	int ret, size = 0;
 
 	while (size<len)
 	{
-		ret = recv(sock, buf + size, len - size, flags);
+		ret = plat_net_recv(buf + size, len - size);
 		if (ret<1)
 		{
 			return( size);
@@ -101,14 +100,14 @@ void so_error(char *err)
 
 	if (!do_exit)
 	{
-		sprintf(buf, "Error: %s (%d)", err, WSAGetLastError());
-		MessageBox(desk_hwnd, buf, "Irregular Exit", MB_ICONSTOP | MB_OK);
+		sprintf(buf, "Error: %s (%d)", err, plat_net_last_error());
+		plat_message("Irregular Exit", buf, 1);
 	}
 
 	exit(0);
 }
 
-int so_login(unsigned char *buf, HWND hwnd)
+int so_login(unsigned char *buf)
 {
 	unsigned int tmp, prio;
 	unsigned char obuf[16];
@@ -119,23 +118,23 @@ int so_login(unsigned char *buf, HWND hwnd)
 
 	if (buf[0]==SV_CHALLENGE)   // answer challenges at once
 	{
-		SetDlgItemText(hwnd, IDC_STATUS, "STATUS: Login Part I");
+		plat_setup_status("STATUS: Login Part I");
 
-		tmp = *(uint32_t *)(buf + 1);
+		tmp = get_u32(buf + 1);
 		tmp = xcrypt(tmp);
 
 		obuf[0] = CL_CHALLENGE;
-		*(uint32_t *)(obuf + 1) = tmp;
-		*(uint32_t *)(obuf + 5) = VERSION;
-		*(uint32_t *)(obuf + 9) = race;
-		send(sock, (char*)obuf, 16, 0);
+		put_u32(obuf + 1, tmp);
+		put_u32(obuf + 5, VERSION);
+		put_u32(obuf + 9, race);
+		plat_net_send(obuf, 16);
 
 		load_unique();
 
 		obuf[0] = CL_CMD_UNIQUE;
-		*(uint32_t *)(obuf + 1) = unique1;
-		*(uint32_t *)(obuf + 5) = unique2;
-		send(sock, (char*)obuf, 16, 0);
+		put_u32(obuf + 1, unique1);
+		put_u32(obuf + 5, unique2);
+		plat_net_send(obuf, 16);
 
 		capcnt = 0;
 
@@ -143,10 +142,10 @@ int so_login(unsigned char *buf, HWND hwnd)
 	}
 	if (buf[0]==SV_NEWPLAYER)   // answer newplayer at once
 	{
-		SetDlgItemText(hwnd, IDC_STATUS, "STATUS: Login as New Player OK");
-		okey.usnr  = *(uint32_t *)(buf + 1);
-		okey.pass1 = *(uint32_t *)(buf + 5);
-		okey.pass2 = *(uint32_t *)(buf + 9);
+		plat_setup_status("STATUS: Login as New Player OK");
+		okey.usnr  = get_u32(buf + 1);
+		okey.pass1 = get_u32(buf + 5);
+		okey.pass2 = get_u32(buf + 9);
 		ser_ver  = *(unsigned char*)(buf + 13);
 		ser_ver += (int)((*(unsigned char*)(buf + 14))) << 8;
 		ser_ver += (int)((*(unsigned char*)(buf + 15))) << 16;
@@ -155,30 +154,30 @@ int so_login(unsigned char *buf, HWND hwnd)
 	}
 	if (buf[0]==SV_LOGIN_OK)
 	{
-		ser_ver = *(uint32_t *)(buf + 1);
-		SetDlgItemText(hwnd, IDC_STATUS, "STATUS: Login OK");
+		ser_ver = get_u32(buf + 1);
+		plat_setup_status("STATUS: Login OK");
 		return(1);
 	}
 
 	if (buf[0]==SV_EXIT)
 	{
-		tmp = *(unsigned int *)(buf + 1);
+		tmp = get_u32(buf + 1);
 		if (tmp<1 || tmp>14)
 		{
 			sprintf(xbuf, "STATUS: Server demands exit:\nunknown reason");
 		}
 		sprintf(xbuf, "STATUS: Server demands exit:\n%s", logout_reason[tmp]);
-		SetDlgItemText(hwnd, IDC_STATUS, xbuf);
+		plat_setup_status(xbuf);
 		return(-1);
 	}
 
 	if (buf[0]==SV_CAP)
 	{
-		tmp  = *(unsigned int*)(buf + 1);
-		prio = *(unsigned int*)(buf + 5);
+		tmp  = get_u32(buf + 1);
+		prio = get_u32(buf + 5);
 		capcnt++;
 		sprintf(xbuf, "STATUS: Player limit reached. Your place in queue: %d. Priority: %d. Try: %d", tmp, prio, capcnt);
-		SetDlgItemText(hwnd, IDC_STATUS, xbuf);
+		plat_setup_status(xbuf);
 		return(0);
 	}
 
@@ -220,24 +219,20 @@ int so_login(unsigned char *buf, HWND hwnd)
 	if (buf[0]==SV_MOD8)
 	{
 		memcpy(mod + 105, buf + 1, 15);
-		SetDlgItemText(hwnd, IDC_MOD, mod);
+		plat_setup_motd(mod);
 		return(0);
 	}
 
 	return(0);
 }
 
-void convert(HWND hwnd);
 
-void so_connect(HWND hwnd)
+void so_connect(void *unused)
 {
-	WSADATA dummy;
-	struct sockaddr_in addr;
-	struct hostent *he;
 	unsigned char   buf[16];
 	static int flag = 0;
 	uint32_t        haddr;
-	int one = 1, tmp;
+	int tmp;
 
 	if (so_status)
 	{
@@ -245,59 +240,43 @@ void so_connect(HWND hwnd)
 	}
 	so_status = 1;
 
-	//convert(hwnd); return;
-
 	if (!flag)
 	{
-		SetDlgItemText(hwnd, IDC_STATUS, "STATUS: Windows Sockets");
-		if (WSAStartup((1 << 8) + 1, &dummy))
+		plat_setup_status("STATUS: Windows Sockets");
+		if (plat_net_init())
 		{
-			SetDlgItemText(hwnd, IDC_STATUS, "STATUS: ERROR: Could not init Windows Sockets");
+			plat_setup_status("STATUS: ERROR: Could not init Windows Sockets");
 			so_status = 0;
 		}
 		flag = 1;
 	}
 
-	SetDlgItemText(hwnd, IDC_STATUS, "STATUS: Initialising socket");
-	sock = socket(PF_INET, SOCK_STREAM, 0);
-	if (sock==-1)
-	{
-		SetDlgItemText(hwnd, IDC_STATUS, "STATUS: ERROR: Could not init socket");
-		so_status = 0;
-		return;
-	}
+	plat_setup_status("STATUS: Initialising socket");
 
 	if (isdigit(host_addr[0]))
 	{
-		haddr = inet_addr(host_addr);
-		if (haddr==INADDR_NONE)
+		if (plat_net_parse_ip(host_addr, &haddr))
 		{
-			SetDlgItemText(hwnd, IDC_STATUS, "STATUS: ERROR: Illegal IP Address");
+			plat_setup_status("STATUS: ERROR: Illegal IP Address");
 			so_status = 0;
 			return;
 		}
 	}
 	else
 	{
-		SetDlgItemText(hwnd, IDC_STATUS, "STATUS: Getting server address");
-		he = gethostbyname(host_addr);
-		if (!he)
+		plat_setup_status("STATUS: Getting server address");
+		if (plat_net_lookup(host_addr, &haddr))
 		{
-			SetDlgItemText(hwnd, IDC_STATUS, "STATUS: ERROR: Server unknown");
+			plat_setup_status("STATUS: ERROR: Server unknown");
 			so_status = 0;
 			return;
 		}
-		haddr = *(uint32_t *)(&he->h_addr_list[0][0]);
 	}
 
-	addr.sin_family = AF_INET;
-	addr.sin_port = htons(host_port);
-	addr.sin_addr.s_addr = haddr;
-
-	SetDlgItemText(hwnd, IDC_STATUS, "STATUS: Connecting to server");
-	if (connect(sock, (struct sockaddr *)&addr, sizeof(addr)))
+	plat_setup_status("STATUS: Connecting to server");
+	if (plat_net_connect(haddr, host_port))
 	{
-		SetDlgItemText(hwnd, IDC_STATUS, "STATUS: ERROR: Could not establish connection");
+		plat_setup_status("STATUS: ERROR: Could not establish connection");
 		so_status = 0;
 		return;
 	}
@@ -306,10 +285,10 @@ void so_connect(HWND hwnd)
 	{
 		buf[0] = CL_PASSWD;
 		memcpy(buf + 1, passwd, 15);
-		SetDlgItemText(hwnd, IDC_STATUS, "STATUS: Sending Password");
-		if (send(sock, (char*)buf, 16, 0)<16)
+		plat_setup_status("STATUS: Sending Password");
+		if (plat_net_send(buf, 16)<16)
 		{
-			SetDlgItemText(hwnd, IDC_STATUS, "STATUS: ERROR: Server closed connection (1).");
+			plat_setup_status("STATUS: ERROR: Server closed connection (1).");
 			so_status = 0;
 			return;
 		}
@@ -318,58 +297,58 @@ void so_connect(HWND hwnd)
 	if (okey.usnr)
 	{
 		buf[0] = CL_LOGIN;
-		*(uint32_t *)(buf + 1) = okey.usnr;
-		*(uint32_t *)(buf + 5) = okey.pass1;
-		*(uint32_t *)(buf + 9) = okey.pass2;
+		put_u32(buf + 1, okey.usnr);
+		put_u32(buf + 5, okey.pass1);
+		put_u32(buf + 9, okey.pass2);
 	}
 	else
 	{
 		buf[0] = CL_NEWLOGIN;
 	}
 
-	SetDlgItemText(hwnd, IDC_STATUS, "STATUS: Sending Login Info");
-	if (send(sock, (char*)buf, 16, 0)<16)
+	plat_setup_status("STATUS: Sending Login Info");
+	if (plat_net_send(buf, 16)<16)
 	{
-		SetDlgItemText(hwnd, IDC_STATUS, "STATUS: ERROR: Server closed connection (1).");
+		plat_setup_status("STATUS: ERROR: Server closed connection (1).");
 		so_status = 0;
 		return;
 	}
-	SetDlgItemText(hwnd, IDC_STATUS, "STATUS: Waiting for reply");
+	plat_setup_status("STATUS: Waiting for reply");
 
 	do
 	{
-		if (xrecv(sock, buf, 16, 0)<16)
+		if (xrecv(buf, 16)<16)
 		{
-			SetDlgItemText(hwnd, IDC_STATUS, "STATUS: ERROR: Server closed connection (2).");
+			plat_setup_status("STATUS: ERROR: Server closed connection (2).");
 			so_status = 0;
 			return;
 		}
-		tmp = so_login(buf, hwnd);
+		tmp = so_login(buf);
 		if (tmp==-1)
 		{
 			so_status = 0;
-			closesocket(sock);   // was close(): not valid for Winsock sockets
+			plat_net_close();
 			return;
 		}
 	}
 	while (!tmp);
 
-	Sleep(500);
+	plat_sleep(500);
 
-	ioctlsocket(sock, FIONBIO, (u_long*)&one);
+	plat_net_set_nonblocking();
 
 	zs.zalloc = Z_NULL;
 	zs.zfree  = Z_NULL;
 	zs.opaque = Z_NULL;
 	if (inflateInit(&zs))
 	{
-		SetDlgItemText(hwnd, IDC_STATUS, "STATUS: ERROR: Compressor failure.");
+		plat_setup_status("STATUS: ERROR: Compressor failure.");
 		so_status = 0;
 		return;
 	}
 
 
-	EndDialog(hwnd, 0);
+	plat_setup_close();
 
 	return;
 }
@@ -400,9 +379,9 @@ void sv_newplayer(unsigned char *buf)
 {
 	DEBUG("SV NEWPLAYER");
 
-	okey.usnr  = *(uint32_t *)(buf + 1);
-	okey.pass1 = *(uint32_t *)(buf + 5);
-	okey.pass2 = *(uint32_t *)(buf + 9);
+	okey.usnr  = get_u32(buf + 1);
+	okey.pass1 = get_u32(buf + 5);
+	okey.pass2 = get_u32(buf + 9);
 
 	save_options();
 }
@@ -424,7 +403,7 @@ void sv_setchar_name3(unsigned char *buf)
 	DEBUG("SV SETCHAR NAME3");
 	memcpy(pl.name + 30, buf + 1, 10);
 	strcpy(okey.name, pl.name);
-	okey.race = *(uint32_t *)(buf + 11);
+	okey.race = get_u32(buf + 11);
 	save_options();
 }
 
@@ -437,34 +416,34 @@ void sv_setchar_mode(unsigned char *buf)
 void sv_setchar_hp(unsigned char *buf)
 {
 	DEBUG("SV SETCHAR HP");
-	pl.hp[0] = *(unsigned short *)(buf + 1);
-	pl.hp[1] = *(unsigned short *)(buf + 3);
-	pl.hp[2] = *(unsigned short *)(buf + 5);
-	pl.hp[3] = *(unsigned short *)(buf + 7);
-	pl.hp[4] = *(unsigned short *)(buf + 9);
-	pl.hp[5] = *(unsigned short *)(buf + 11);
+	pl.hp[0] = get_u16(buf + 1);
+	pl.hp[1] = get_u16(buf + 3);
+	pl.hp[2] = get_u16(buf + 5);
+	pl.hp[3] = get_u16(buf + 7);
+	pl.hp[4] = get_u16(buf + 9);
+	pl.hp[5] = get_u16(buf + 11);
 }
 
 void sv_setchar_endur(unsigned char *buf)
 {
 	DEBUG("SV SETCHAR ENDUR");
-	pl.end[0] = *(short int*)(buf + 1);
-	pl.end[1] = *(short int*)(buf + 3);
-	pl.end[2] = *(short int*)(buf + 5);
-	pl.end[3] = *(short int*)(buf + 7);
-	pl.end[4] = *(short int*)(buf + 9);
-	pl.end[5] = *(short int*)(buf + 11);
+	pl.end[0] = get_s16(buf + 1);
+	pl.end[1] = get_s16(buf + 3);
+	pl.end[2] = get_s16(buf + 5);
+	pl.end[3] = get_s16(buf + 7);
+	pl.end[4] = get_s16(buf + 9);
+	pl.end[5] = get_s16(buf + 11);
 }
 
 void sv_setchar_mana(unsigned char *buf)
 {
 	DEBUG("SV SETCHAR MANA");
-	pl.mana[0] = *(short int*)(buf + 1);
-	pl.mana[1] = *(short int*)(buf + 3);
-	pl.mana[2] = *(short int*)(buf + 5);
-	pl.mana[3] = *(short int*)(buf + 7);
-	pl.mana[4] = *(short int*)(buf + 9);
-	pl.mana[5] = *(short int*)(buf + 11);
+	pl.mana[0] = get_s16(buf + 1);
+	pl.mana[1] = get_s16(buf + 3);
+	pl.mana[2] = get_s16(buf + 5);
+	pl.mana[3] = get_s16(buf + 7);
+	pl.mana[4] = get_s16(buf + 9);
+	pl.mana[5] = get_s16(buf + 11);
 }
 
 void sv_setchar_attrib(unsigned char *buf)
@@ -512,19 +491,19 @@ void sv_setchar_skill(unsigned char *buf)
 void sv_setchar_ahp(unsigned char *buf)
 {
 	DEBUG("SV SETCHAR AHP");
-	pl.a_hp = *(unsigned short*)(buf + 1);
+	pl.a_hp = get_u16(buf + 1);
 }
 
 void sv_setchar_aend(unsigned char *buf)
 {
 	DEBUG("SV SETCHAR AEND");
-	pl.a_end = *(unsigned short*)(buf + 1);
+	pl.a_end = get_u16(buf + 1);
 }
 
 void sv_setchar_amana(unsigned char *buf)
 {
 	DEBUG("SV SETCHAR AMAANA");
-	pl.a_mana = *(unsigned short*)(buf + 1);
+	pl.a_mana = get_u16(buf + 1);
 }
 
 void sv_setchar_dir(unsigned char *buf)
@@ -536,17 +515,17 @@ void sv_setchar_dir(unsigned char *buf)
 void sv_setchar_pts(unsigned char *buf)
 {
 	DEBUG("SV SETCHAR PTS");
-	pl.points = *(uint32_t *)(buf + 1);
-	pl.points_tot = *(uint32_t *)(buf + 5);
-	pl.kindred = *(uint32_t *)(buf + 9);
+	pl.points = get_u32(buf + 1);
+	pl.points_tot = get_u32(buf + 5);
+	pl.kindred = get_u32(buf + 9);
 }
 
 void sv_setchar_gold(unsigned char *buf)
 {
 	DEBUG("SV SETCHAR GOLD");
-	pl.gold   = *(uint32_t *)(buf + 1);
-	pl.armor  = *(uint32_t *)(buf + 5);
-	pl.weapon = *(uint32_t *)(buf + 9);
+	pl.gold   = get_u32(buf + 1);
+	pl.armor  = get_u32(buf + 5);
+	pl.weapon = get_u32(buf + 9);
 }
 
 void sv_setchar_item(unsigned char *buf)
@@ -554,15 +533,15 @@ void sv_setchar_item(unsigned char *buf)
 	int n;
 	DEBUG("SV SETCHAR ITEM");
 
-	n = *(uint32_t *)(buf + 1);
+	n = get_u32(buf + 1);
 	if (n<0 || n>39)
 	{
 		xlog(0, "Invalid setchar item");
 	}
-	pl.item[n] = *(short int*)(buf + 5);
-	pl.item_p[n] = *(short int*)(buf + 7);
+	pl.item[n] = get_s16(buf + 5);
+	pl.item_p[n] = get_s16(buf + 7);
 
-//  xlog("SV SETCHAR ITEM (%d,%d,%d)",*(uint32_t *)(buf+1),*(short int*)(buf+5),*(short int*)(buf+7));
+//  xlog("SV SETCHAR ITEM (%d,%d,%d)",get_u32(buf+1),get_s16(buf+5),get_s16(buf+7));
 }
 
 void sv_setchar_worn(unsigned char *buf)
@@ -570,13 +549,13 @@ void sv_setchar_worn(unsigned char *buf)
 	int n;
 	DEBUG("SV SETCHAR WORN");
 
-	n = *(uint32_t *)(buf + 1);
+	n = get_u32(buf + 1);
 	if (n<0 || n>19)
 	{
 		xlog(0, "Invalid setchar worn");
 	}
-	pl.worn[n] = *(short int*)(buf + 5);
-	pl.worn_p[n] = *(short int*)(buf + 7);
+	pl.worn[n] = get_s16(buf + 5);
+	pl.worn_p[n] = get_s16(buf + 7);
 }
 
 void sv_setchar_spell(unsigned char *buf)
@@ -584,23 +563,23 @@ void sv_setchar_spell(unsigned char *buf)
 	int n;
 	DEBUG("SV SETCHAR SPELL");
 
-	n = *(uint32_t *)(buf + 1);
+	n = get_u32(buf + 1);
 	if (n<0 || n>19)
 	{
 		xlog(0, "Invalid setchar spell");
 	}
-	pl.spell[n]  = *(short int*)(buf + 5);
-	pl.active[n] = *(short int*)(buf + 7);
+	pl.spell[n]  = get_s16(buf + 5);
+	pl.active[n] = get_s16(buf + 7);
 }
 
 void sv_setchar_obj(unsigned char *buf)
 {
 	DEBUG("SV SETCHAR OBJ");
 
-	pl.citem = *(short int*)(buf + 1);
-	pl.citem_p = *(short int*)(buf + 3);
+	pl.citem = get_s16(buf + 1);
+	pl.citem_p = get_s16(buf + 3);
 
-//  xlog("SV SETCHAR OBJ (%d,%d)",*(short int*)(buf+1),*(short int*)(buf+3));
+//  xlog("SV SETCHAR OBJ (%d,%d)",get_s16(buf+1),get_s16(buf+3));
 }
 
 static int lastn = 0;
@@ -619,7 +598,7 @@ int sv_setmap(unsigned char *buf, int off)
 	}
 	else
 	{
-		n = *(unsigned short*)(buf + 2);
+		n = get_u16(buf + 2);
 		p = 4;
 	}
 
@@ -638,25 +617,25 @@ int sv_setmap(unsigned char *buf, int off)
 
 	if (buf[1] & 1)
 	{
-		map[n].ba_sprite = *(unsigned short*)(buf + p);
+		map[n].ba_sprite = get_u16(buf + p);
 		p += 2;
 		cnt[0]++;
 	}
 	if (buf[1] & 2)
 	{
-		map[n].flags = *(unsigned int*)(buf + p);
+		map[n].flags = get_u32(buf + p);
 		p += 4;
 		cnt[1]++;
 	}
 	if (buf[1] & 4)
 	{
-		map[n].flags2 = *(unsigned int*)(buf + p);
+		map[n].flags2 = get_u32(buf + p);
 		p += 4;
 		cnt[2]++;
 	}
 	if (buf[1] & 8)
 	{
-		map[n].it_sprite = *(unsigned short*)(buf + p);
+		map[n].it_sprite = get_u16(buf + p);
 		p += 2;
 		cnt[3]++;
 	}
@@ -668,7 +647,7 @@ int sv_setmap(unsigned char *buf, int off)
 	}
 	if (buf[1] & 32)
 	{
-		map[n].ch_sprite = *(unsigned short*)(buf + p);
+		map[n].ch_sprite = get_u16(buf + p);
 		p += 2;
 		map[n].ch_status = *(unsigned char*)(buf + p);
 		p += 1;
@@ -678,9 +657,9 @@ int sv_setmap(unsigned char *buf, int off)
 	}
 	if (buf[1] & 64)
 	{
-		map[n].ch_nr = *(unsigned short*)(buf + p);
+		map[n].ch_nr = get_u16(buf + p);
 		p += 2;
-		map[n].ch_id = *(unsigned short*)(buf + p);
+		map[n].ch_id = get_u16(buf + p);
 		p += 2;
 		map[n].ch_speed = *(unsigned char*)(buf + p);
 		p += 1;
@@ -703,8 +682,8 @@ int sv_setmap3(unsigned char *buf, int cnt)
 	//printf("cnt=%d, ",cnt);
 	DEBUG("SV SETMAP3");
 
-	n = (*(unsigned short*)(buf + 1)) & 2047;
-	tmp = (*(unsigned short*)(buf + 1)) >> 12;
+	n = (get_u16(buf + 1)) & 2047;
+	tmp = (get_u16(buf + 1)) >> 12;
 	if (n<0 || n>=TILEX * TILEY)
 	{
 		xlog(0, "corrupt setmap3!");
@@ -733,8 +712,8 @@ void sv_setorigin(unsigned char *buf)
 
 	DEBUG("SV SETORIGIN");
 
-	xp = *(short*)(buf + 1);
-	yp = *(short*)(buf + 3);
+	xp = get_s16(buf + 1);
+	yp = get_s16(buf + 3);
 
 	for (y = n = 0; y<TILEY; y++)
 	{
@@ -852,13 +831,13 @@ void sv_look1(unsigned char *buf)
 {
 	DEBUG("SV LOOK1");
 
-	tmplook.worn[0]  = *(unsigned short*)(buf + 1);
-	tmplook.worn[2]  = *(unsigned short*)(buf + 3);
-	tmplook.worn[3]  = *(unsigned short*)(buf + 5);
-	tmplook.worn[5]  = *(unsigned short*)(buf + 7);
-	tmplook.worn[6]  = *(unsigned short*)(buf + 9);
-	tmplook.worn[7]  = *(unsigned short*)(buf + 11);
-	tmplook.worn[8]  = *(unsigned short*)(buf + 13);
+	tmplook.worn[0]  = get_u16(buf + 1);
+	tmplook.worn[2]  = get_u16(buf + 3);
+	tmplook.worn[3]  = get_u16(buf + 5);
+	tmplook.worn[5]  = get_u16(buf + 7);
+	tmplook.worn[6]  = get_u16(buf + 9);
+	tmplook.worn[7]  = get_u16(buf + 11);
+	tmplook.worn[8]  = get_u16(buf + 13);
 	tmplook.autoflag = *(unsigned char*)(buf + 15);
 }
 
@@ -866,37 +845,37 @@ void sv_look2(unsigned char *buf)
 {
 	DEBUG("SV LOOK2");
 
-	tmplook.worn[9] = *(unsigned short*)(buf + 1); // 1 2
-	tmplook.sprite  = *(unsigned short*)(buf + 3); // 3 4
-	tmplook.points  = *(unsigned int*)(buf + 5); // 5 6 7 8
-	tmplook.hp = *(unsigned int*)(buf + 9); //9 10 11 12
-	tmplook.worn[10] = *(unsigned short*)(buf + 13); // 13 14
+	tmplook.worn[9] = get_u16(buf + 1); // 1 2
+	tmplook.sprite  = get_u16(buf + 3); // 3 4
+	tmplook.points  = get_u32(buf + 5); // 5 6 7 8
+	tmplook.hp = get_u32(buf + 9); //9 10 11 12
+	tmplook.worn[10] = get_u16(buf + 13); // 13 14
 }
 
 void sv_look3(unsigned char *buf)
 {
 	DEBUG("SV LOOK3");
 
-	tmplook.end   = *(unsigned short*)(buf + 1);
-	tmplook.a_hp  = *(unsigned short*)(buf + 3);
-	tmplook.a_end = *(unsigned short*)(buf + 5);
-	tmplook.nr = *(unsigned short*)(buf + 7);
-	tmplook.id = *(unsigned short*)(buf + 9);
-	tmplook.mana = *(unsigned short*)(buf + 11);
-	tmplook.a_mana = *(unsigned short*)(buf + 13);
+	tmplook.end   = get_u16(buf + 1);
+	tmplook.a_hp  = get_u16(buf + 3);
+	tmplook.a_end = get_u16(buf + 5);
+	tmplook.nr = get_u16(buf + 7);
+	tmplook.id = get_u16(buf + 9);
+	tmplook.mana = get_u16(buf + 11);
+	tmplook.a_mana = get_u16(buf + 13);
 }
 
 void sv_look4(unsigned char *buf)
 {
 	DEBUG("SV LOOK4");
 
-	tmplook.worn[1]  = *(unsigned short*)(buf + 1);
-	tmplook.worn[4]  = *(unsigned short*)(buf + 3);
+	tmplook.worn[1]  = get_u16(buf + 1);
+	tmplook.worn[4]  = get_u16(buf + 3);
 	tmplook.extended = buf[5];
-	tmplook.pl_price = *(unsigned int*)(buf + 6);
-	tmplook.worn[11] = *(unsigned short*)(buf + 10);
-	tmplook.worn[12] = *(unsigned short*)(buf + 12);
-	tmplook.worn[13] = *(unsigned short*)(buf + 14);
+	tmplook.pl_price = get_u32(buf + 6);
+	tmplook.worn[11] = get_u16(buf + 10);
+	tmplook.worn[12] = get_u16(buf + 12);
+	tmplook.worn[13] = get_u16(buf + 14);
 }
 
 void sv_look5(unsigned char *buf)
@@ -933,8 +912,8 @@ void sv_look6(unsigned char *buf)
 
 	for (n = s; n<min(62, s + 2); n++)
 	{
-		tmplook.item[n]  = *(unsigned short *)(buf + 2 + (n - s) * 6);
-		tmplook.price[n] = *(unsigned int *)(buf + 4 + (n - s) * 6);
+		tmplook.item[n]  = get_u16(buf + 2 + (n - s) * 6);
+		tmplook.price[n] = get_u32(buf + 4 + (n - s) * 6);
 	}
 	if (n==62)
 	{
@@ -947,12 +926,12 @@ void sv_settarget(unsigned char *buf)
 {
 	DEBUG("SV SETTARGET");
 
-	pl.attack_cn = *(unsigned short*)(buf + 1);
-	pl.goto_x = *(unsigned short*)(buf + 3);
-	pl.goto_y = *(unsigned short*)(buf + 5);
-	pl.misc_action  = *(unsigned short*)(buf + 7);
-	pl.misc_target1 = *(unsigned short*)(buf + 9);
-	pl.misc_target2 = *(unsigned short*)(buf + 11);
+	pl.attack_cn = get_u16(buf + 1);
+	pl.goto_x = get_u16(buf + 3);
+	pl.goto_y = get_u16(buf + 5);
+	pl.misc_action  = get_u16(buf + 7);
+	pl.misc_target1 = get_u16(buf + 9);
+	pl.misc_target2 = get_u16(buf + 11);
 }
 
 void sv_playsound(unsigned char *buf)
@@ -962,9 +941,9 @@ void sv_playsound(unsigned char *buf)
 
 	DEBUG("SV PLAYSOUND");
 
-	nr  = *(unsigned int*)(buf + 1);
-	vol = *(int*)(buf + 5);
-	pan = *(int*)(buf + 9);
+	nr  = get_u32(buf + 1);
+	vol = get_s32(buf + 5);
+	pan = get_s32(buf + 9);
 
 //  xlog(1,"sample=%d, pan=%d, vol=%d",nr,pan,vol);
 
@@ -978,7 +957,7 @@ void sv_exit(unsigned char *buf)
 
 	DEBUG("SV EXIT");
 
-	reason = *(unsigned int*)(buf + 1);
+	reason = get_u32(buf + 1);
 
 	xlog(1, " ");
 	if (reason<1 || reason>12)
@@ -999,7 +978,7 @@ void sv_load(unsigned char *buf)
 
 	DEBUG("SV LOAD");
 
-	load = *(unsigned int*)(buf + 1);
+	load = get_u32(buf + 1);
 }
 
 void sv_unique(unsigned char *buf)
@@ -1008,8 +987,8 @@ void sv_unique(unsigned char *buf)
 
 	DEBUG("SV UNIQUE");
 
-	unique1 = *(unsigned int*)(buf + 1);
-	unique2 = *(unsigned int*)(buf + 5);
+	unique1 = get_u32(buf + 1);
+	unique2 = get_u32(buf + 5);
 	save_unique();
 }
 
@@ -1018,7 +997,7 @@ int sv_ignore(unsigned char *buf)
 	int size, d;
 	static int cnt = 0, got = 0, start = 0;
 
-	size = *(unsigned int*)(buf + 1);
+	size = get_u32(buf + 1);
 	got += size;
 
 	if (!start)
@@ -1220,45 +1199,11 @@ void so_perf_report(int ticksize, int skip, int idle)
 	unsigned char buf[16];
 
 	buf[0] = CL_PERF_REPORT;
-	*(unsigned short*)(buf + 1) = (unsigned short)0;
-	*(unsigned short*)(buf + 3) = (unsigned short)0;
-	*(unsigned short*)(buf + 5) = (unsigned short)0;
-	*(float*)(buf + 7) = 0;
+	put_u16(buf + 1, (unsigned short)0);
+	put_u16(buf + 3, (unsigned short)0);
+	put_u16(buf + 5, (unsigned short)0);
+	put_u32(buf + 7, 0);   // was *(float *) = 0: same 4 zero bytes
 	xsend(buf);
-}
-
-int non_critical_socket_error(void)
-{
-	int err;
-
-	err = WSAGetLastError();
-	WSASetLastError(0);
-
-	switch(err)
-	{
-	case 0:
-	case WSAEWOULDBLOCK:
-	case WSAEINTR:
-	case WSAEINPROGRESS:
-		return( 1);
-
-	case WSAEFAULT:
-	case WSAENETDOWN:
-	case WSAENOTCONN:
-	case WSAENETRESET:
-	case WSAENOTSOCK:
-	case WSAEOPNOTSUPP:
-	case WSAESHUTDOWN:
-	case WSAEMSGSIZE:
-	case WSAEINVAL:
-	case WSAECONNABORTED:
-	case WSAETIMEDOUT:
-	case WSAECONNRESET:
-	case WSANOTINITIALISED:
-		return( 0);
-	}
-
-	return(0);
 }
 
 void xsend(unsigned char *buf)
@@ -1267,10 +1212,10 @@ void xsend(unsigned char *buf)
 
 	while (len<16)
 	{
-		ret = send(sock, buf + len, 16 - len, 0);
+		ret = plat_net_send(buf + len, 16 - len);
 		if (ret<0)
 		{
-			if (!non_critical_socket_error())
+			if (ret==PLAT_NET_ERROR)
 			{
 				so_error("transmit buffer overflow");
 			}
@@ -1313,13 +1258,13 @@ int game_loop(void)
 	while (1)
 	{
 #ifdef TRANS
-		ret = recv(sock, tickbuf + ticksize, min(TRANS - tmpsize, TSIZE - ticksize), 0);
+		ret = plat_net_recv(tickbuf + ticksize, min(TRANS - tmpsize, TSIZE - ticksize));
 #else
-		ret = recv(sock, tickbuf + ticksize, TSIZE - ticksize, 0);
+		ret = plat_net_recv(tickbuf + ticksize, TSIZE - ticksize);
 #endif
 		if (ret<0)
 		{
-			if (!non_critical_socket_error())
+			if (ret==PLAT_NET_ERROR)
 			{
 				so_error("receive error");
 			}
@@ -1332,7 +1277,7 @@ int game_loop(void)
 
 		if (ticksize>=tickstart + 2)
 		{
-			tmp  = *(unsigned short*)(tickbuf + tickstart);
+			tmp  = get_u16(tickbuf + tickstart);
 			tmp &= 0x7fff;
 			if (tmp<2)
 			{
@@ -1362,7 +1307,7 @@ int tick_do(void)
 		t = time(NULL);
 	}
 
-	len   = *(unsigned short*)(tickbuf);
+	len   = get_u16(tickbuf);
 	comp  = len & 0x8000;
 	len  &= 0x7fff;
 	ctot += len;
@@ -1443,27 +1388,10 @@ int tick_do(void)
 
 static void save_unique(void)
 {
-	HKEY hk;
-
-	if (RegCreateKey(HKEY_CURRENT_USER, "Software\\Microsoft\\Notepad", &hk)!=ERROR_SUCCESS)
-	{
-		return;
-	}
-
-	RegSetValueEx(hk, "fStyle1", 0, REG_DWORD, (void*)&unique1, 4);
-	RegSetValueEx(hk, "fStyle2", 0, REG_DWORD, (void*)&unique2, 4);
+	plat_save_unique(unique1, unique2);
 }
 
 static void load_unique(void)
 {
-	HKEY hk;
-	int  size = 4, type;
-
-	if (RegCreateKey(HKEY_CURRENT_USER, "Software\\Microsoft\\Notepad", &hk)!=ERROR_SUCCESS)
-	{
-		return;
-	}
-
-	RegQueryValueEx(hk, "fStyle1", 0, (void*)&type, (void*)&unique1, (void*)&size);
-	RegQueryValueEx(hk, "fStyle2", 0, (void*)&type, (void*)&unique2, (void*)&size);
+	plat_load_unique((unsigned int *)&unique1, (unsigned int *)&unique2);
 }

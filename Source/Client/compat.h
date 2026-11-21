@@ -1,5 +1,6 @@
 /*
- * Borland C++ 5.5 runtime compatibility for the MinGW-w64 (gcc) build.
+ * Borland C++ 5.5 runtime compatibility for the gcc builds (MinGW-w64 and
+ * native Linux).
  *
  * The client was written against Borland's RTL. This header maps the few
  * Borland-only functions and keywords it uses onto standard / MSVCRT ones,
@@ -16,12 +17,19 @@
 #endif
 
 #include <stdlib.h>
-#include <malloc.h>
 #include <string.h>
 #include <time.h>
+#include <stdint.h>
+#ifdef _WIN32
+#include <malloc.h>
 #include <io.h>
 #include <direct.h>
-#include <stdint.h>
+#else
+#include <unistd.h>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <glob.h>
+#endif
 
 /* Borland <stdlib.h>: random(n) scales rand() rather than taking a modulo */
 #define random(num)  ((int)(((long long)rand() * (num)) / ((long long)RAND_MAX + 1)))
@@ -41,6 +49,7 @@
 /* Win16-era export keyword, meaningless for Win32 */
 #define _export
 
+#ifdef _WIN32
 /* Borland <dir.h>: drive and directory helpers (drive 0 = A:) */
 static inline int getdisk(void)
 {
@@ -112,5 +121,57 @@ static inline int findfirst(const char *pattern, struct ffblk *ff, int attrib)
 	ff->ff_name[sizeof(ff->ff_name) - 1] = 0;
 	return(0);
 }
+
+#else /* POSIX */
+
+/* Borland <dir.h>: findfirst/findnext (only used by the DOCONVERT sprite packer) */
+#define FA_ARCH 0x20
+
+/* MSVCRT/Borland open() flag; POSIX has no text mode */
+#define O_BINARY 0
+
+/* Borland <io.h>: length of an open file */
+static inline long filelength(int handle)
+{
+	struct stat st;
+
+	if (fstat(handle, &st))
+	{
+		return(-1);
+	}
+	return((long)st.st_size);
+}
+
+struct ffblk
+{
+	char ff_name[260];
+	glob_t ff_glob;
+	size_t ff_next;
+};
+
+static inline int findnext(struct ffblk *ff)
+{
+	if (ff->ff_next>=ff->ff_glob.gl_pathc)
+	{
+		globfree(&ff->ff_glob);
+		return(-1);
+	}
+	strncpy(ff->ff_name, ff->ff_glob.gl_pathv[ff->ff_next++], sizeof(ff->ff_name) - 1);
+	ff->ff_name[sizeof(ff->ff_name) - 1] = 0;
+	return(0);
+}
+
+static inline int findfirst(const char *pattern, struct ffblk *ff, int attrib)
+{
+	(void)attrib;
+	ff->ff_next = 0;
+	if (glob(pattern, 0, NULL, &ff->ff_glob))
+	{
+		return(-1);
+	}
+	return(findnext(ff));
+}
+
+#endif /* _WIN32 */
 
 #endif

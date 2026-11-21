@@ -9,6 +9,7 @@
 #include "compat.h"
 #include <stdio.h>
 #include <string.h>
+#include <ctype.h>
 #include "platform.h"
 #include "keys.h"
 #include "dd.h"
@@ -68,6 +69,39 @@ static int opsound, opshadow;
 static volatile int close_requested = 0;
 static int mouse_x = -1, mouse_y = -1;
 static int pressed = -1;       /* button held down, acts on release */
+
+/* The server takes a typed name only while the character is new
+   (CF_NEWUSER); once it accepts one, it stores exactly that name, only
+   re-capitalised. So a typed name equal to the account's name (ignoring
+   case) was accepted and is final: the field is shown but can't be edited.
+   A rejected name doesn't match, and New Account resets the account, so
+   both stay editable. */
+static int name_locked(void)
+{
+	const char *a = pdata.cname, *b = okey.name;
+
+	if (!okey.usnr || !*a)
+	{
+		return(0);
+	}
+	for (; *a && *b; a++, b++)
+	{
+		if (tolower((unsigned char)*a)!=tolower((unsigned char)*b))
+		{
+			return(0);
+		}
+	}
+	return(*a==*b);
+}
+
+/* keep the focus off a locked Name field */
+static void fix_focus(void)
+{
+	if (focus==F_NAME && name_locked())
+	{
+		focus = F_PASS;
+	}
+}
 
 static void *lock = NULL;
 static char status[256] = "STATUS: OK";
@@ -186,8 +220,26 @@ static void draw_field(int f)
 	char buf[160];
 	int n, len = strlen(src);
 
+	if (f==F_NAME && name_locked())
+	{
+		/* final name: greyed out, not editable */
+		dd_fillrect(r->x, r->y, r->w, r->h, COL_PANEL);
+		dd_showbox(r->x, r->y, r->w, r->h, COL_BUTTON);
+		text(r->x + 4, r->y + 4, FONT_HINT, src);
+		return;
+	}
+
 	dd_fillrect(r->x, r->y, r->w, r->h, COL_FIELD);
 	dd_showbox(r->x, r->y, r->w, r->h, focus==f ? COL_FOCUS : COL_FRAME);
+
+	/* empty Name field of an existing account: the character's current name
+	   as a hint in the hint colour. Display only, never stored or sent: the
+	   field stays what the player typed, so a character the server named
+	   (still CF_NEWUSER) can be given a name later, as before */
+	if (f==F_NAME && len==0 && okey.usnr)
+	{
+		text(r->x + 4, r->y + 4, FONT_HINT, okey.name);
+	}
 
 	for (n = 0; n<len && n<(int)sizeof(buf) - 2; n++)
 	{
@@ -260,6 +312,7 @@ static void draw(void)
 	text(130, 117, FONT_TEXT, "Name:");
 	text(130, 141, FONT_TEXT, "Password:");
 	text(130, 165, FONT_TEXT, "Description:");
+	fix_focus();
 	for (n = 0; n<NFIELDS; n++)
 	{
 		draw_field(n);
@@ -350,6 +403,7 @@ static void do_new_account(void)
 	okey.pass2 = 0;
 	pdata.changed = 1;
 	strcpy(okey.name, "New Account");
+	pdata.cname[0] = 0;     /* the old character's name is taken: the new one needs its own */
 }
 
 static void do_load(void)
@@ -460,7 +514,10 @@ void setup_mouse(int x, int y, int state)
 	{
 		if (inside(&field_rect[n], x, y))
 		{
-			focus = n;
+			if (!(n==F_NAME && name_locked()))
+			{
+				focus = n;
+			}
 			return;
 		}
 	}
@@ -503,8 +560,12 @@ static char *field_buf(int f)
 
 void setup_key_down(int vk)
 {
-	char *buf = field_buf(focus);
-	int len = strlen(buf);
+	char *buf;
+	int len;
+
+	fix_focus();
+	buf = field_buf(focus);
+	len = strlen(buf);
 
 	switch (vk)
 	{
@@ -520,6 +581,10 @@ void setup_key_down(int vk)
 		break;
 	case 9:         /* Tab, Shift+Tab */
 		focus = (focus + (plat_key_down(VK_SHIFT) ? NFIELDS - 1 : 1)) % NFIELDS;
+		if (focus==F_NAME && name_locked())
+		{
+			focus = (focus + (plat_key_down(VK_SHIFT) ? NFIELDS - 1 : 1)) % NFIELDS;
+		}
 		break;
 	case 27:        /* Esc: like the dialog's Cancel */
 		do_quit();
@@ -529,8 +594,12 @@ void setup_key_down(int vk)
 
 void setup_char(int c)
 {
-	char *buf = field_buf(focus);
-	int len = strlen(buf);
+	char *buf;
+	int len;
+
+	fix_focus();
+	buf = field_buf(focus);
+	len = strlen(buf);
 
 	if (c==13)      /* Enter: the dialog's default button */
 	{

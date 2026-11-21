@@ -3,7 +3,8 @@
  * display, input and timing. The game draws each frame into an 800x600
  * RGB565 buffer in memory (dd.c) and hands it to plat_present() once.
  *
- * Backends: platform_win32.c (GDI). An SDL2 backend follows in Phase 4.
+ * Backends: platform_win32.c (GDI) and platform_sdl.c (SDL3, with
+ * net_posix.c and sys_posix.c on Linux).
  *
  * Key codes are Windows virtual-key codes (VK_*) on every platform: the game
  * logic is written against them (e.g. 'p' == VK_F1), so other backends

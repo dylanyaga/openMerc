@@ -1140,7 +1140,7 @@ void eng_display(int init)  // optimize me!!!!!
 	int x, y, m, plr_sprite, tmp, mapx, mapy, selected_visible = 0, alpha, alphastr;
 	extern int dd_cache_hit, dd_cache_miss, swap, MAXCACHE;
 	static unsigned short xmap[1024 * 1024];
-	static xm_flag = 1;
+	static int xm_flag = 1;
 
 	if (xm_flag)
 	{

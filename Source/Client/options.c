@@ -2,7 +2,6 @@
 
 #include <stdio.h>
 #include <fcntl.h>
-#include <io.h>
 #include <stdlib.h>
 #include <string.h>
 #include "platform.h"

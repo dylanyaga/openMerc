@@ -5,7 +5,6 @@
 #include "proto.h"
 #include <stdio.h>
 #include <stdlib.h>
-#include <io.h>
 #include <fcntl.h>
 #pragma hdrstop
 #include "dd.h"
@@ -45,7 +44,7 @@ void convert(void)
 		sprintf(buf, "STATUS: Preparing gx00.dat: %3.0f%% done", 100.0 / 40000.0 * n);
 		setup_status(buf);
 
-		sprintf(buf, "gfx\\%05d.bmp", n);
+		sprintf(buf, "gfx/%05d.bmp", n);
 
 		handle = open(buf, O_RDONLY | O_BINARY);
 		if (handle==-1)

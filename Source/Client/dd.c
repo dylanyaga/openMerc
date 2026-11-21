@@ -1,7 +1,6 @@
 #include "compat.h"
 #include <stdio.h>
 #include <fcntl.h>
-#include <io.h>
 #include <stdlib.h>
 #include <string.h>
 #include <stdint.h>
@@ -1102,7 +1101,7 @@ void dd_load_sprite(int nr)
 
 	if (!optr)   // try to load from single png file
 	{
-		sprintf(buf, "%sgfx\\%05d.png", path, nr);
+		sprintf(buf, "%sgfx/%05d.png", path, nr);
 		fp = fopen(buf, "rb");
 		if (fp)
 		{
@@ -1120,7 +1119,7 @@ void dd_load_sprite(int nr)
 	}
 	if (!optr)    // try to load from single bmp file
 	{
-		sprintf(buf, "%sgfx\\%05d.bmp", path, nr);
+		sprintf(buf, "%sgfx/%05d.bmp", path, nr);
 		optr = dd_load_bitmap(buf, &xs, &ys, suro);
 	}
 	if (!optr)   // try to load from bmplib
@@ -1186,9 +1185,9 @@ void dd_init_sprites(void)
 	dd_set_background(RED + BLUE);
 }
 
-#define LEFFECT (gamma-4880)     //120
+#define LEFFECT (gamma_level-4880)     //120
 
-int gamma = 5000;
+int gamma_level = 5000;
 
 #pragma argsused
 unsigned short do_effect(unsigned short val, int effect, int seed1, int seed2, int sprite)
@@ -1300,19 +1299,19 @@ unsigned short do_effect(unsigned short val, int effect, int seed1, int seed2, i
 				g = ((g + tmp) / 3) * 2;
 			}
 
-			if (gamma!=5000)
+			if (gamma_level!=5000)
 			{
-				r = r * gamma / 5000;
+				r = r * gamma_level / 5000;
 				if (r>31)
 				{
 					r = 31;
 				}
-				g = g * gamma / 5000;
+				g = g * gamma_level / 5000;
 				if (g>63)
 				{
 					g = 63;
 				}
-				b = b * gamma / 5000;
+				b = b * gamma_level / 5000;
 				if (b>31)
 				{
 					b = 31;
@@ -1407,19 +1406,19 @@ unsigned short do_effect(unsigned short val, int effect, int seed1, int seed2, i
 				g = (g + tmp) / 3;
 			}
 
-			if (gamma!=5000)
+			if (gamma_level!=5000)
 			{
-				r = r * gamma / 5000;
+				r = r * gamma_level / 5000;
 				if (r>31)
 				{
 					r = 31;
 				}
-				g = g * gamma / 5000;
+				g = g * gamma_level / 5000;
 				if (g>31)
 				{
 					g = 31;
 				}
-				b = b * gamma / 5000;
+				b = b * gamma_level / 5000;
 				if (b>31)
 				{
 					b = 31;
@@ -1506,19 +1505,19 @@ unsigned short do_effect(unsigned short val, int effect, int seed1, int seed2, i
 				g = (g + tmp) / 3;
 			}
 
-			if (gamma!=5000)
+			if (gamma_level!=5000)
 			{
-				r = r * gamma / 5000;
+				r = r * gamma_level / 5000;
 				if (r>31)
 				{
 					r = 31;
 				}
-				g = g * gamma / 5000;
+				g = g * gamma_level / 5000;
 				if (g>63)
 				{
 					g = 63;
 				}
-				b = b * gamma / 5000;
+				b = b * gamma_level / 5000;
 				if (b>31)
 				{
 					b = 31;
@@ -2040,19 +2039,19 @@ void do_rgb8_effect(int *r1, int *g1, int *b1, int effect)
 		g = (g + tmp) / 3;
 	}
 
-	if (gamma!=5000)
+	if (gamma_level!=5000)
 	{
-		r = r * gamma / 5000;
+		r = r * gamma_level / 5000;
 		if (r>255)
 		{
 			r = 255;
 		}
-		g = g * gamma / 5000;
+		g = g * gamma_level / 5000;
 		if (g>255)
 		{
 			g = 255;
 		}
-		b = b * gamma / 5000;
+		b = b * gamma_level / 5000;
 		if (b>255)
 		{
 			b = 255;

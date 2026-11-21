@@ -1,0 +1,129 @@
+/*
+ * Networking for POSIX systems (BSD sockets): the one TCP connection to the
+ * server (see platform.h). Same behaviour as the Winsock code in
+ * platform_win32.c.
+ */
+#include "compat.h"
+#include <errno.h>
+#include <netdb.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
+#include <sys/socket.h>
+#include "platform.h"
+
+#ifndef MSG_NOSIGNAL
+#define MSG_NOSIGNAL 0
+#endif
+
+static int net_sock = -1;
+static int net_err = 0;
+
+/* same split as the original non_critical_socket_error() */
+static int net_fail(void)
+{
+	net_err = errno;
+	switch (net_err)
+	{
+	case 0:
+	case EAGAIN:
+#if EWOULDBLOCK!=EAGAIN
+	case EWOULDBLOCK:
+#endif
+	case EINTR:
+	case EINPROGRESS:
+		return(PLAT_NET_AGAIN);
+	default:
+		return(PLAT_NET_ERROR);
+	}
+}
+
+int plat_net_init(void)
+{
+	return(0);
+}
+
+int plat_net_parse_ip(const char *text, uint32_t *addr)
+{
+	struct in_addr a;
+
+	if (inet_pton(AF_INET, text, &a)!=1)
+	{
+		return(-1);
+	}
+	*addr = (uint32_t)a.s_addr;
+	return(0);
+}
+
+int plat_net_lookup(const char *host, uint32_t *addr)
+{
+	struct addrinfo hints, *res = NULL;
+
+	memset(&hints, 0, sizeof(hints));
+	hints.ai_family = AF_INET;
+	hints.ai_socktype = SOCK_STREAM;
+	if (getaddrinfo(host, NULL, &hints, &res) || !res)
+	{
+		return(-1);
+	}
+	*addr = (uint32_t)((struct sockaddr_in *)res->ai_addr)->sin_addr.s_addr;   /* network byte order */
+	freeaddrinfo(res);
+	return(0);
+}
+
+int plat_net_connect(uint32_t addr, int port)
+{
+	struct sockaddr_in sa;
+
+	net_sock = socket(PF_INET, SOCK_STREAM, 0);
+	if (net_sock<0)
+	{
+		net_err = errno;
+		return(-1);
+	}
+	memset(&sa, 0, sizeof(sa));
+	sa.sin_family = AF_INET;
+	sa.sin_port = htons(port);
+	sa.sin_addr.s_addr = addr;
+	if (connect(net_sock, (struct sockaddr *)&sa, sizeof(sa)))
+	{
+		net_err = errno;
+		return(-1);
+	}
+	return(0);
+}
+
+int plat_net_send(const void *buf, int len)
+{
+	/* MSG_NOSIGNAL: a dropped connection is an error return, not SIGPIPE */
+	int ret = (int)send(net_sock, buf, len, MSG_NOSIGNAL);
+
+	return(ret<0 ? net_fail() : ret);
+}
+
+int plat_net_recv(void *buf, int len)
+{
+	int ret = (int)recv(net_sock, buf, len, 0);
+
+	return(ret<0 ? net_fail() : ret);
+}
+
+void plat_net_set_nonblocking(void)
+{
+	int fl = fcntl(net_sock, F_GETFL, 0);
+
+	fcntl(net_sock, F_SETFL, fl | O_NONBLOCK);
+}
+
+void plat_net_close(void)
+{
+	if (net_sock>=0)
+	{
+		close(net_sock);
+		net_sock = -1;
+	}
+}
+
+int plat_net_last_error(void)
+{
+	return(net_err);
+}

@@ -1,7 +1,6 @@
 #include "compat.h"
 #include <stdio.h>
 #include <fcntl.h>
-#include <io.h>
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
@@ -221,7 +220,7 @@ void say(char *input)
 }
 
 int do_ticker = 1;
-extern int gamma;
+extern int gamma_level;
 extern int usedvidmem;
 
 extern int alphapix, fullpix;
@@ -347,12 +346,12 @@ void game_key_down(int vk)
 		}
 		else
 		{
-			gamma += 250;
-			if (gamma>6000)
+			gamma_level += 250;
+			if (gamma_level>6000)
 			{
-				gamma = 5000;
+				gamma_level = 5000;
 			}
-			xlog(2, "Set gamma correction to %1.2f", gamma / 5000.0);
+			xlog(2, "Set gamma correction to %1.2f", gamma_level / 5000.0);
 			dd_invalidate_cache();
 		}
 		break; // F10
@@ -633,9 +632,9 @@ int parse_cmd(char *s)
 				{
 					path[n++] = *s++;
 				}
-				if (path[n]!='\\')
+				if (path[n]!='/')
 				{
-					path[n++] = '\\';
+					path[n++] = '/';
 				}
 				path[n] = 0;
 			}

@@ -10,7 +10,7 @@
  *
  * Works on the data in the current directory (use a copy). The script has
  * one command per line, "<tick> <command> [args]", executed before that
- * tick (numbered from 0); '#' starts a comment:
+ * tick (numbered from 0); lines starting with '#' are comments:
  *
  *   newlogin [slot]                      CL_NEWLOGIN on a new connection
  *   login <cn> <pass1> <pass2> [slot]    CL_LOGIN on a new connection
@@ -227,16 +227,13 @@ static int load_script(const char *file)
 	}
 	while (fgets(buf, sizeof(buf), f))
 	{
-		if ((p = strchr(buf, '#')))
-		{
-			*p = 0;
-		}
 		p = buf;
 		while (*p==' ' || *p=='\t')
 		{
 			p++;
 		}
-		if (!*p || *p=='\n')
+		// comment lines only: '#' elsewhere is text ("say #help")
+		if (!*p || *p=='\n' || *p=='\r' || *p=='#')
 		{
 			continue;
 		}

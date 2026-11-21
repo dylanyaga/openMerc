@@ -31,10 +31,10 @@ SERVER_SRCS = server.cpp svr_disk.cpp svr_tick.cpp svr_act.cpp driver.cpp svr_go
 	svr_do.cpp svr_glob.cpp build.cpp use_driver.cpp look_driver.cpp svr_effect.cpp \
 	driver_etc.cpp driver_generic.cpp populate.cpp helper.cpp skill.cpp skill_driver.cpp \
 	talk.cpp area.cpp path.cpp stunrun.cpp cityattack.cpp npc_malte.cpp lab9.cpp rdtsc.cpp \
-	ccp_driver.cpp sim.cpp
+	ccp_driver.cpp sim.cpp config.cpp
 SERVER_OBJS = $(SERVER_SRCS:%.cpp=$(OBJDIR)/%.o)
 
-HEADERS = client.h data.h funcs.h gendefs.h globals.h server.h driver.h \
+HEADERS = client.h config.h data.h funcs.h gendefs.h globals.h server.h driver.h \
 	lab9.h macros.h numbers.h npc.h
 
 CGILIB_OBJS = $(OBJDIR)/cgilib/cgi-lib.o $(OBJDIR)/cgilib/html-lib.o \
@@ -101,6 +101,8 @@ install: all
 	sudo mkdir -p $(SERVERDIR)/.dat $(SERVERDIR)/.save $(SERVERDIR)/.tmp $(CGIIMP) $(CGIBIN)
 	sudo chmod a+rwx $(SERVERDIR)/.dat $(SERVERDIR)/.save $(SERVERDIR)/.tmp
 	sudo cp server respawn password start.sh shutdown.sh badnames.txt badwords.txt $(SERVERDIR)/
+	sudo cp server.conf.example $(SERVERDIR)/
+	[ -f $(SERVERDIR)/server.conf ] || sudo cp server.conf.example $(SERVERDIR)/server.conf
 	sudo chmod a+x $(SERVERDIR)/start.sh $(SERVERDIR)/shutdown.sh
 	sudo touch $(SERVERDIR)/server.log $(SERVERDIR)/server.pid
 	sudo cp acct.cgi $(CGIIMP)/acct.cgi

@@ -1030,7 +1030,7 @@ void do_help(int cn, char *topic)
 		do_char_log(cn, 3, "#ggold <amount>         give money to a player.\n");
 		do_char_log(cn, 3, "#god <player>           make player a God.\n");
 		do_char_log(cn, 3, "#imp <player> <amount>  make player an Imp.\n");
-		do_char_log(cn, 3, "#mailpass <player>      send passwd to admin.\n");
+		do_char_log(cn, 3, "#mailpass <player>      save login file, mail it (server.conf).\n");
 		do_char_log(cn, 3, "#password <name>        change a plr's passwd.\n");
 		do_char_log(cn, 3, "#perase <player>        total player erase.\n");
 		do_char_log(cn, 3, "#pol <player>           make player POH leader.\n");

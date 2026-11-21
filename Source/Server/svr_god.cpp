@@ -7,6 +7,7 @@
  **************************************************************************/
 
 #include <stdio.h>
+#include <signal.h>
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
@@ -15,6 +16,7 @@
 #include <unistd.h>
 
 #include "server.h"
+#include "config.h"
 #include "driver.h"
 
 static char *mkp(void)
@@ -3042,26 +3044,55 @@ int god_save(int cn, int co)
 	return(1);
 }
 
+/* #mailpass <player>: save the player's login file (.save/<name>.moa) and
+   mail it to the address in server.conf (mailpass_to), for account
+   recovery. Without an address the file is only saved. */
 void god_mail_pass(int cn, int co)
 {
-	char buf[256];
+	const char *to = config_get("mailpass_to", "");
+	char buf[512];
+	int status;
 
 	if (!god_save(cn, co))
 	{
 		return;
 	}
 
-	sprintf(buf, "uuencode %s.moa </home/merc/.save/%s.moa | mail -s \"%s savefile\" %s",
-	        ch[co].name,
-	        ch[co].name,
-	        ch[co].name,
-	        "admin@astonia.com");
+	if (!*to)
+	{
+		do_char_log(cn, 1, "Not mailed: no address set (mailpass_to in server.conf). The file is .save/%s.moa.\n", ch[co].name);
+		return;
+	}
+	// the address goes into a shell command: plain address characters only
+	if (strspn(to, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@._+-")!=strlen(to) || !strchr(to, '@'))
+	{
+		xlog("god_mail_pass: mailpass_to \"%s\" is not a plain mail address", to);
+		do_char_log(cn, 0, "Not mailed: mailpass_to in server.conf is not a valid address.\n");
+		return;
+	}
 
-	int status = system(buf);   // TODO: hard-coded mail address and path (CLI/config step)
+	// player names are letters only; "command -v": a missing uuencode would
+	// otherwise send an empty mail and still report success
+	snprintf(buf, sizeof(buf),
+	         "command -v uuencode >/dev/null && uuencode '%s.moa' <'.save/%s.moa' | mail -s '%s savefile' '%s'",
+	         ch[co].name, ch[co].name, ch[co].name, to);
+
+	{
+		// the server ignores SIGCHLD (children are reaped automatically), which
+		// would leave system() without the command's exit status
+		void (*old_chld)(int) = signal(SIGCHLD, SIG_DFL);
+
+		status = system(buf);
+		signal(SIGCHLD, old_chld);
+	}
 	if (status!=0)
 	{
-		xlog("god_export: \"%s\" failed (status %d)", buf, status);
+		xlog("god_mail_pass: \"%s\" failed (status %d)", buf, status);
+		do_char_log(cn, 0, "Mailing failed (see the server log). The file is .save/%s.moa.\n", ch[co].name);
+		return;
 	}
+	do_char_log(cn, 1, "Mailed %s.moa to %s.\n", ch[co].name, to);
+	chlog(cn, "IMP: Mailed %s's login file to %s.", ch[co].name, to);
 }
 
 void god_slap(int cn, int co)

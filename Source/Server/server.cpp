@@ -25,6 +25,7 @@
 #include <errno.h>
 
 #include "server.h"
+#include "config.h"
 
 volatile int quit = 0;
 
@@ -998,6 +999,8 @@ int main(int argc, char *args[])
 	{
 		proftab[n] = 0;
 	}
+
+	config_load("server.conf");
 
 	if (load())
 	{

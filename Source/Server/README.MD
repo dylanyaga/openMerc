@@ -6,6 +6,14 @@
 * Run the server with: `./server console`, `CTRL + C` will shutdown
 * After further changes, run `make` to build and `make install` to deploy (existing world data is kept; `make install-data` replaces it)
 
+## Settings
+The server reads `server.conf` from its directory (next to `.dat`) at start-up; without
+it, defaults are used. `make install` puts a commented `server.conf.example` there and
+creates `server.conf` from it if there is none. Currently:
+* `mailpass_to`: where the god command `#mailpass <player>` mails a player's login file
+  (`.save/<name>.moa`) for account recovery. Empty by default: the file is only saved.
+  Mailing needs `uuencode` (sharutils), `mail` and a working mail transport on the machine.
+
 ## Code
 The server is C++20 (`g++`), being moved step by step from the original C to a
 class-based design. Its data files and network protocol stay byte-identical to the

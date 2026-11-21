@@ -1,0 +1,26 @@
+/*
+ * In-game setup screen (account, options, Start/Quit), drawn in the game
+ * window by setup_screen.c. Replaces the Win32 "Game Setup" dialog.
+ */
+#ifndef OPENMERC_SETUP_H
+#define OPENMERC_SETUP_H
+
+/* run the setup screen until the game starts (login succeeded) or the
+   player quits (then `quit` is set) */
+void setup_screen_run(void);
+
+/* 1 while the setup screen has the input */
+int  setup_active(void);
+
+/* input while active (from main.c's game_* handlers) */
+void setup_key_down(int vk);
+void setup_char(int c);
+void setup_mouse(int x, int y, int state);
+void setup_close_request(void);
+
+/* from the connect thread (socket.c) */
+void setup_status(const char *text);
+void setup_motd(const char *text);
+void setup_close(void);         /* login succeeded */
+
+#endif

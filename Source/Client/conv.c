@@ -1,6 +1,7 @@
 #include "compat.h"
 #include <string.h>
 #include "platform.h"
+#include "setup.h"
 #include "proto.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -42,7 +43,7 @@ void convert(void)
 	{
 
 		sprintf(buf, "STATUS: Preparing gx00.dat: %3.0f%% done", 100.0 / 40000.0 * n);
-		plat_setup_status(buf);
+		setup_status(buf);
 
 		sprintf(buf, "gfx\\%05d.bmp", n);
 
@@ -251,7 +252,7 @@ int create_pnglib(void)
 				continue;
 			}
 			sprintf(buf, "STATUS: Preparing pnglib.dat: %d", nr);
-			plat_setup_status(buf);
+			setup_status(buf);
 
 			hin = open(ff.ff_name, O_RDONLY | O_BINARY);
 			if (hin==-1)

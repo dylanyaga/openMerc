@@ -1,0 +1,592 @@
+/*
+ * In-game setup screen: account, password, race, options, Start/Quit,
+ * Load/Save (.moa), Help/News. Drawn into the game's 800x600 frame with the
+ * game's own font and handled by the game's input, so it works with every
+ * platform backend. It replaces the Win32 "Game Setup" dialog (merc.rc
+ * OPTIONS) and keeps its behaviour: the rules below follow the original
+ * dialog procedure (OptionsProc).
+ */
+#include "compat.h"
+#include <stdio.h>
+#include <string.h>
+#include "platform.h"
+#include "keys.h"
+#include "dd.h"
+#include "common.h"
+#include "inter.h"
+#include "setup.h"
+
+/* game state the screen edits (options.c, socket.c, main.c) */
+extern char passwd[15];
+extern int  quit;
+extern int  do_alpha;
+extern int  do_shadow;
+extern int  so_status;
+extern int  domusic, dosound;
+extern struct key okey;
+extern struct pdata pdata;
+extern int  race, sex;
+extern char *new_msg1, *new_msg2;
+
+void translate_okey2race(int *race_ptr, int *sex_ptr);
+void load_char(char *name);
+void save_char(char *name);
+void save_options(void);
+void setup_start(void);
+void convert(void);
+int  create_pnglib(void);
+
+#define RGB565(r, g, b) ((unsigned short)((((r) >> 3) << 11) | (((g) >> 2) << 5) | ((b) >> 3)))
+
+#define COL_BACK    RGB565(16, 20, 32)
+#define COL_PANEL   RGB565(28, 34, 52)
+#define COL_FRAME   RGB565(200, 160, 70)      /* gold, like the game UI's borders */
+#define COL_FIELD   RGB565(8, 10, 16)
+#define COL_FOCUS   RGB565(230, 200, 90)
+#define COL_BUTTON  RGB565(52, 62, 92)
+#define COL_HOVER   RGB565(78, 92, 132)
+#define COL_PRESSED RGB565(30, 36, 56)
+
+#define FONT_TEXT  1
+#define FONT_TITLE 2
+#define FONT_HINT  3
+#define FONT_ERROR 0
+
+#define CW 6           /* font cell width */
+
+/* text fields */
+#define F_NAME 0
+#define F_PASS 1
+#define F_DESC 2
+#define NFIELDS 3
+
+static const int field_max[NFIELDS] = {38, 14, 150};
+
+static int active = 0;
+static int focus = F_NAME;
+static int opsound, opshadow;
+static volatile int close_requested = 0;
+static int mouse_x = -1, mouse_y = -1;
+static int pressed = -1;       /* button held down, acts on release */
+
+static void *lock = NULL;
+static char status[256] = "STATUS: OK";
+static char motd[256] = "";
+
+/* ---- layout ---- */
+
+struct rect
+{
+	int x, y, w, h;
+};
+
+static const struct rect field_rect[NFIELDS] = {
+	{240, 113, CW * 38 + 8, 15},      /* name */
+	{240, 137, CW * 14 + 8, 15},      /* password */
+	{130, 178, CW * 90 + 8, 26},      /* description, two lines of 90 */
+};
+
+/* race radio buttons: dialog race numbers 1..8 */
+static const char *race_name[9] = {
+	"", "Templar", "Mercenary", "Harakim", "Seyan'Du",
+	"Arch-Templar", "Arch-Harakim", "Warrior", "Sorcerer"
+};
+#define RACE_X 130
+#define RACE_Y 236
+
+#define SEX_X 330
+#define SEX_Y 236
+#define ALPHA_X 330
+#define ALPHA_Y 290
+#define OPT_X 520
+#define OPT_Y 236
+
+#define ROW 15
+
+enum
+{
+	B_START, B_LOAD, B_SAVE, B_NEWS, B_HELP, B_QUIT, B_NEW, NBUTTONS
+};
+static const struct rect button_rect[NBUTTONS] = {
+	{130, 525, 80, 18}, {220, 525, 80, 18}, {310, 525, 80, 18}, {400, 525, 80, 18},
+	{490, 525, 80, 18}, {580, 525, 80, 18}, {560, 87, 110, 18},
+};
+static const char *button_name[NBUTTONS] = {"Start", "Load", "Save", "News", "Help", "Quit", "New Account"};
+
+static int inside(const struct rect *r, int x, int y)
+{
+	return(x>=r->x && x<=r->x + r->w && y>=r->y && y<=r->y + r->h);
+}
+
+/* ---- connect thread interface ---- */
+
+void setup_status(const char *text)
+{
+	plat_mutex_lock(lock);
+	strncpy(status, text, sizeof(status) - 1);
+	status[sizeof(status) - 1] = 0;
+	plat_mutex_unlock(lock);
+}
+
+void setup_motd(const char *text)
+{
+	plat_mutex_lock(lock);
+	strncpy(motd, text, sizeof(motd) - 1);
+	motd[sizeof(motd) - 1] = 0;
+	plat_mutex_unlock(lock);
+}
+
+void setup_close(void)
+{
+	close_requested = 1;
+}
+
+int setup_active(void)
+{
+	return(active);
+}
+
+/* ---- drawing ---- */
+
+static void text(int x, int y, int font, const char *s)
+{
+	dd_puttext(x, y, font, (char *)s);
+}
+
+/* wrapped text in a box: '\n' starts a new line, long lines wrap */
+static void text_box(int x, int y, int w, int lines, int font, const char *s)
+{
+	char line[128];
+	int cols = (w - 8) / CW, n, l;
+
+	if (cols>(int)sizeof(line) - 1)
+	{
+		cols = sizeof(line) - 1;
+	}
+	for (l = 0; l<lines && *s; l++)
+	{
+		for (n = 0; n<cols && s[n] && s[n]!='\n'; n++)
+		{
+			line[n] = s[n];
+		}
+		line[n] = 0;
+		text(x + 4, y + 4 + l * 11, font, line);
+		s += n;
+		if (*s=='\n')
+		{
+			s++;
+		}
+	}
+}
+
+static void draw_field(int f)
+{
+	const struct rect *r = &field_rect[f];
+	const char *src = f==F_NAME ? pdata.cname : f==F_PASS ? passwd : pdata.desc;
+	char buf[160];
+	int n, len = strlen(src);
+
+	dd_fillrect(r->x, r->y, r->w, r->h, COL_FIELD);
+	dd_showbox(r->x, r->y, r->w, r->h, focus==f ? COL_FOCUS : COL_FRAME);
+
+	for (n = 0; n<len && n<(int)sizeof(buf) - 2; n++)
+	{
+		buf[n] = f==F_PASS ? '*' : src[n];
+	}
+	if (focus==f && (plat_ticks_ms() / 500) % 2)
+	{
+		buf[n++] = '_';
+	}
+	buf[n] = 0;
+
+	if (f==F_DESC)
+	{
+		char l1[91], l2[91];
+
+		memset(l1, 0, sizeof(l1));
+		memset(l2, 0, sizeof(l2));
+		strncpy(l1, buf, 90);
+		if (n>90)
+		{
+			strncpy(l2, buf + 90, 90);
+		}
+		text(r->x + 4, r->y + 4, FONT_TEXT, l1);
+		text(r->x + 4, r->y + 15, FONT_TEXT, l2);
+	}
+	else
+	{
+		text(r->x + 4, r->y + 4, FONT_TEXT, buf);
+	}
+}
+
+static void draw_option(int x, int y, int radio, int on, const char *label)
+{
+	char buf[64];
+
+	sprintf(buf, radio ? "(%c) %s" : "[%c] %s", on ? (radio ? 'o' : 'x') : ' ', label);
+	text(x, y, FONT_TEXT, buf);
+}
+
+static void draw_button(int b)
+{
+	const struct rect *r = &button_rect[b];
+	int len = strlen(button_name[b]);
+	int hover = inside(r, mouse_x, mouse_y);
+	int down  = pressed==b && hover;
+
+	dd_fillrect(r->x, r->y, r->w, r->h, down ? COL_PRESSED : hover ? COL_HOVER : COL_BUTTON);
+	dd_showbox(r->x, r->y, r->w, r->h, hover ? COL_FOCUS : COL_FRAME);
+	text(r->x + (r->w - len * CW) / 2 + down, r->y + 5 + down, FONT_TEXT, button_name[b]);
+}
+
+static void draw(void)
+{
+	char buf[256], st[256], md[256];
+	int n;
+
+	/* backdrop: the red stone texture of the game UI's panels. In sprite 1
+	   (the UI) it is an exact 90x102-pixel repeating tile; one period is
+	   taken from inside the large top-right panel, so the tiling is seamless */
+	dd_tile_sprite(1, 504, 4, 90, 102, 0);
+	dd_fillrect(100, 40, 600, 520, COL_PANEL);
+	dd_showbox(100, 40, 600, 520, COL_FRAME);
+
+	sprintf(buf, MNAME " v%d.%02d.%02d  --  Game Options", VERSION >> 16, (VERSION >> 8) & 255, VERSION & 255);
+	text(400 - strlen(buf) * CW / 2, 55, FONT_TITLE, buf);
+
+	text(130, 92, FONT_TEXT, "Account:");
+	text(240, 92, FONT_TITLE, okey.name);
+
+	text(130, 117, FONT_TEXT, "Name:");
+	text(130, 141, FONT_TEXT, "Password:");
+	text(130, 165, FONT_TEXT, "Description:");
+	for (n = 0; n<NFIELDS; n++)
+	{
+		draw_field(n);
+	}
+
+	text(RACE_X, RACE_Y - 16, FONT_TITLE, "Race");
+	for (n = 1; n<=8; n++)
+	{
+		draw_option(RACE_X, RACE_Y + (n - 1) * ROW, 1, race==n, race_name[n]);
+	}
+
+	text(SEX_X, SEX_Y - 16, FONT_TITLE, "Gender");
+	draw_option(SEX_X, SEX_Y, 1, sex==1, "Male");
+	draw_option(SEX_X, SEX_Y + ROW, 1, sex==2, "Female");
+
+	text(ALPHA_X, ALPHA_Y - 16, FONT_TITLE, "Alpha");
+	draw_option(ALPHA_X, ALPHA_Y, 1, do_alpha==2, "Full Alpha");
+	draw_option(ALPHA_X, ALPHA_Y + ROW, 1, do_alpha==1, "Partial Alpha");
+	draw_option(ALPHA_X, ALPHA_Y + 2 * ROW, 1, do_alpha==0, "No Alpha");
+
+	text(OPT_X, OPT_Y - 16, FONT_TITLE, "Options");
+	draw_option(OPT_X, OPT_Y, 0, opsound, "Sound Effects");
+	draw_option(OPT_X, OPT_Y + ROW, 0, opshadow, "Shadows");
+
+	plat_mutex_lock(lock);
+	strcpy(st, status);
+	strcpy(md, motd);
+	plat_mutex_unlock(lock);
+
+	dd_fillrect(130, 375, 540, 50, COL_FIELD);
+	dd_showbox(130, 375, 540, 50, COL_FRAME);
+	text_box(130, 375, 540, 4, strstr(st, "ERROR") || strstr(st, "exit") ? FONT_ERROR : FONT_TEXT, st);
+
+	dd_fillrect(130, 440, 540, 50, COL_FIELD);
+	dd_showbox(130, 440, 540, 50, COL_FRAME);
+	text_box(130, 440, 540, 4, FONT_HINT, md);
+
+	for (n = 0; n<NBUTTONS; n++)
+	{
+		draw_button(n);
+	}
+	text(130, 503, FONT_HINT, "Tab: next field   Enter: Start   Esc: Quit   Alt+Enter: window");
+}
+
+/* ---- actions (as in the original dialog) ---- */
+
+static void apply_options(void)
+{
+	dosound   = opsound;
+	do_shadow = opshadow;
+}
+
+static void do_quit(void)
+{
+	apply_options();
+	save_options();
+	quit = 1;
+	active = 0;
+}
+
+static void do_start(void)
+{
+#ifdef DOCONVERT
+	convert();
+	create_pnglib();
+	exit(1);
+#endif
+	if (so_status)
+	{
+		return;                 /* already connecting */
+	}
+	apply_options();
+	setup_start();
+}
+
+static void do_new_account(void)
+{
+	if (!plat_confirm("Are you sure?", new_msg1))
+	{
+		return;
+	}
+	if (!plat_confirm("Are you really sure?", new_msg2))
+	{
+		return;
+	}
+	okey.usnr  = 0;
+	okey.pass1 = 0;
+	okey.pass2 = 0;
+	pdata.changed = 1;
+	strcpy(okey.name, "New Account");
+}
+
+static void do_load(void)
+{
+	char name[256] = "";
+
+	if (plat_file_dialog(0, name, sizeof(name)))
+	{
+		load_char(name);
+	}
+	translate_okey2race(&race, &sex);
+}
+
+static void do_save(void)
+{
+	char name[256];
+
+	snprintf(name, sizeof(name), "%s.moa", okey.name);
+	if (plat_file_dialog(1, name, sizeof(name)))
+	{
+		save_char(name);
+	}
+}
+
+static void choose_sex(int s)
+{
+	if (okey.usnr)
+	{
+		plat_message("Sorry", "Changing the gender has no effect for existing accounts.", 1);
+	}
+	else
+	{
+		sex = s;
+	}
+}
+
+static void choose_race(int r)
+{
+	if (okey.usnr)
+	{
+		plat_message("Sorry", "Changing the race has no effect for existing accounts.", 1);
+	}
+	else if (r>=4)
+	{
+		plat_message("Sorry", "This race has to be earned, it cannot be chosen.", 1);
+		race = 2;
+	}
+	else
+	{
+		race = r;
+	}
+}
+
+static void button(int b)
+{
+	switch (b)
+	{
+	case B_START:
+		do_start();
+		break;
+	case B_LOAD:
+		do_load();
+		break;
+	case B_SAVE:
+		do_save();
+		break;
+	case B_NEWS:
+		plat_open_url(MNEWS);
+		break;
+	case B_HELP:
+		plat_open_url(MHELP);
+		break;
+	case B_QUIT:
+		do_quit();
+		break;
+	case B_NEW:
+		do_new_account();
+		break;
+	}
+}
+
+/* ---- input ---- */
+
+void setup_mouse(int x, int y, int state)
+{
+	int n;
+
+	mouse_x = x;
+	mouse_y = y;
+
+	/* buttons act on release over the same button, like Windows buttons */
+	if (state==MS_LB_UP)
+	{
+		n = pressed;
+		pressed = -1;
+		if (n>=0 && inside(&button_rect[n], x, y))
+		{
+			button(n);
+		}
+		return;
+	}
+	if (state!=MS_LB_DOWN)
+	{
+		return;
+	}
+
+	for (n = 0; n<NFIELDS; n++)
+	{
+		if (inside(&field_rect[n], x, y))
+		{
+			focus = n;
+			return;
+		}
+	}
+	for (n = 0; n<NBUTTONS; n++)
+	{
+		if (inside(&button_rect[n], x, y))
+		{
+			pressed = n;
+			return;
+		}
+	}
+
+	/* option rows: click anywhere on the label */
+	if (y>=RACE_Y - 2 && y<RACE_Y - 2 + 8 * ROW && x>=RACE_X && x<RACE_X + 150)
+	{
+		choose_race((y - RACE_Y + 2) / ROW + 1);
+	}
+	else if (y>=SEX_Y - 2 && y<SEX_Y - 2 + 2 * ROW && x>=SEX_X && x<SEX_X + 150)
+	{
+		choose_sex((y - SEX_Y + 2) / ROW + 1);
+	}
+	else if (y>=ALPHA_Y - 2 && y<ALPHA_Y - 2 + 3 * ROW && x>=ALPHA_X && x<ALPHA_X + 150)
+	{
+		do_alpha = 2 - (y - ALPHA_Y + 2) / ROW;
+	}
+	else if (y>=OPT_Y - 2 && y<OPT_Y - 2 + ROW && x>=OPT_X && x<OPT_X + 150)
+	{
+		opsound = 1 - opsound;
+	}
+	else if (y>=OPT_Y - 2 + ROW && y<OPT_Y - 2 + 2 * ROW && x>=OPT_X && x<OPT_X + 150)
+	{
+		opshadow = 1 - opshadow;
+	}
+}
+
+static char *field_buf(int f)
+{
+	return(f==F_NAME ? pdata.cname : f==F_PASS ? passwd : pdata.desc);
+}
+
+void setup_key_down(int vk)
+{
+	char *buf = field_buf(focus);
+	int len = strlen(buf);
+
+	switch (vk)
+	{
+	case 8:         /* Backspace */
+		if (len)
+		{
+			buf[len - 1] = 0;
+			if (focus!=F_PASS)
+			{
+				pdata.changed = 1;
+			}
+		}
+		break;
+	case 9:         /* Tab, Shift+Tab */
+		focus = (focus + (plat_key_down(VK_SHIFT) ? NFIELDS - 1 : 1)) % NFIELDS;
+		break;
+	case 27:        /* Esc: like the dialog's Cancel */
+		do_quit();
+		break;
+	}
+}
+
+void setup_char(int c)
+{
+	char *buf = field_buf(focus);
+	int len = strlen(buf);
+
+	if (c==13)      /* Enter: the dialog's default button */
+	{
+		do_start();
+		return;
+	}
+	if (c<32 || c>126 || len>=field_max[focus])
+	{
+		return;
+	}
+	buf[len] = (char)c;
+	buf[len + 1] = 0;
+	if (focus!=F_PASS)
+	{
+		pdata.changed = 1;
+	}
+}
+
+void setup_close_request(void)
+{
+	do_quit();
+}
+
+/* ---- main loop ---- */
+
+void setup_screen_run(void)
+{
+	if (!lock)
+	{
+		lock = plat_mutex_create();
+	}
+
+	opsound  = dosound;
+	opshadow = do_shadow;
+	translate_okey2race(&race, &sex);
+	focus = F_NAME;
+	close_requested = 0;
+	active = 1;
+	plat_set_cursor(CT_NONE);
+
+	while (active && !close_requested)
+	{
+		while (plat_pump_events())
+		{
+			if (!active)
+			{
+				break;
+			}
+		}
+		if (!active)
+		{
+			break;
+		}
+		draw();
+		dd_flip();
+		plat_sleep(15);
+	}
+	active = 0;
+}

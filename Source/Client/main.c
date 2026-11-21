@@ -10,6 +10,7 @@
 #include "platform.h"
 #include "keys.h"
 #include "sound.h"
+#include "setup.h"
 #include "dd.h"
 #include "common.h"
 #include "inter.h"
@@ -231,6 +232,12 @@ void game_key_down(int vk)
 {
 	int keys;
 	extern int  ser_ver, xmove;
+
+	if (setup_active())
+	{
+		setup_key_down(vk);
+		return;
+	}
 
 	keys = 0;
 	if (plat_key_down(VK_SHIFT))
@@ -505,6 +512,12 @@ void game_key_down(int vk)
 
 void game_char(int c)
 {
+	if (setup_active())
+	{
+		setup_char(c);
+		return;
+	}
+
 	switch (c)
 	{
 	case    13:
@@ -566,6 +579,11 @@ void game_char(int c)
 
 void game_mouse(int x, int y, int state)
 {
+	if (setup_active())
+	{
+		setup_mouse(x, y, state);
+		return;
+	}
 	mouse(x, y, state);
 	if (state==MS_MOVE)
 	{
@@ -577,6 +595,11 @@ void game_mouse(int x, int y, int state)
 /* window close button: same as leaving from the game (tavern rules apply) */
 void game_close_request(void)
 {
+	if (setup_active())
+	{
+		setup_close_request();
+		return;
+	}
 	cmd_exit();
 }
 
@@ -670,21 +693,11 @@ int game_main(char *cmdline)
 
 	load_options();
 	init_engine();
-	options();
-	if (quit)
-	{
-		exit(0);
-	}
 
-	init_sound();
-
+	/* the window and graphics come first: the setup screen is drawn in the
+	   game window with the game's font (the old Win32 dialog came before) */
 	if ((tmp = dd_init(MODEX, MODEY))!=0)
 	{
-
-		sprintf(buf, "|DDERROR=%d", -tmp);
-		say(buf);
-		plat_sleep(1000);
-
 		sprintf(buf,
 		        "Display init failed with code %d.\n"
 		        "Error=%s\n"
@@ -697,13 +710,26 @@ int game_main(char *cmdline)
 		plat_message("Display init failed.", buf, 1);
 		exit(1);
 	}
-	sprintf(buf, "|R=%04X, G=%04X, B=%04X, RGBM=%d", RED, GREEN, BLUE, RGBM);
-	say(buf);
 
 	init_xalloc();
 	conv_init();
 	init_pnglib();
 	dd_init_sprites();
+
+	options();
+	if (quit)
+	{
+		exit(0);
+	}
+
+	/* setup screen in a window, the game fullscreen (Alt+Enter toggles) */
+	plat_set_fullscreen(1);
+
+	init_sound();
+
+	/* reported to the server once logged in, as before */
+	sprintf(buf, "|R=%04X, G=%04X, B=%04X, RGBM=%d", RED, GREEN, BLUE, RGBM);
+	say(buf);
 
 	if (RGBM==-1)
 	{

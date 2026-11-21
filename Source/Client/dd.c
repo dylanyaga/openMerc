@@ -309,6 +309,45 @@ void dd_showbar(int xf, int yf, int xs, int ys, unsigned short col)
 	dd_release_ptr(sur2);
 }
 
+/* solid rectangle, clipped to the screen (used by the setup screen) */
+void dd_fillrect(int xf, int yf, int xs, int ys, unsigned short col)
+{
+	unsigned short *ptr;
+	int x, y;
+
+	if (xf<0)
+	{
+		xs += xf;
+		xf = 0;
+	}
+	if (yf<0)
+	{
+		ys += yf;
+		yf = 0;
+	}
+	if (xf + xs>MAXX)
+	{
+		xs = MAXX - xf;
+	}
+	if (yf + ys>MAXY)
+	{
+		ys = MAXY - yf;
+	}
+	ptr = dd_get_ptr(sur2);
+	if (!ptr || xs<=0 || ys<=0)
+	{
+		return;
+	}
+	for (y = yf; y<yf + ys; y++)
+	{
+		for (x = xf; x<xf + xs; x++)
+		{
+			ptr[y * MAXX + x] = col;
+		}
+	}
+	dd_release_ptr(sur2);
+}
+
 void dd_showbox(int xf, int yf, int xs, int ys, unsigned short col)
 {
 	unsigned short *ptr;
@@ -2637,3 +2676,46 @@ void dd_shadow(int nr, int xpos, int ypos, int xoff, int yoff)
 
    }
  */
+
+/* fill the whole screen by repeating a w x h patch of sprite nr (at sx,sy
+   in the sprite). For a seamless result the patch must be exactly one
+   period of a repeating texture. shade 0..2 darkens by 0%, 25%, 50%
+   (used as the setup screen backdrop) */
+void dd_tile_sprite(int nr, int sx, int sy, int w, int h, int shade)
+{
+	unsigned short *ptr, *img, v;
+	int x, y, tx, ty, iw;
+
+	if (!sprtab[nr].image)
+	{
+		dd_load_sprite(nr);
+	}
+	img = sprtab[nr].image;
+	ptr = dd_get_ptr(sur2);
+	if (!img || !ptr || w<1 || h<1)
+	{
+		return;
+	}
+	iw = sprtab[nr].xs * 32;
+	sprtab[nr].ticker = current_tick;
+
+	for (y = 0; y<MAXY; y++)
+	{
+		ty = y % h;
+		for (x = 0; x<MAXX; x++)
+		{
+			tx = x % w;
+			v = img[(sy + ty) * iw + sx + tx];
+			if (shade==1)
+			{
+				v = (unsigned short)(((v >> 1) & 0x7BEF) + ((v >> 2) & 0x39E7));   /* 75% */
+			}
+			else if (shade==2)
+			{
+				v = (unsigned short)((v >> 1) & 0x7BEF);                         /* 50% */
+			}
+			ptr[y * MAXX + x] = v;
+		}
+	}
+	dd_release_ptr(sur2);
+}

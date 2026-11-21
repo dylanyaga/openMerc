@@ -20,10 +20,13 @@
    the Win32 setup dialog uses as its parent */
 void *plat_window_create(void);
 
-/* show the window for play: borderless fullscreen with the w x h frame
-   scaled to fit; Alt+Enter toggles a resizable window. 0 = ok */
+/* show the w x h game window, starting as a normal window (the setup screen);
+   the frame is scaled to fit with black bars. 0 = ok */
 int  plat_video_init(int w, int h);
 void plat_video_deinit(void);
+
+/* switch between borderless fullscreen and a window (also Alt+Enter) */
+void plat_set_fullscreen(int on);
 
 /* present one finished w x h RGB565 frame */
 void plat_present(const uint16_t *fb, int w, int h);
@@ -77,20 +80,14 @@ void plat_save_unique(unsigned int u1, unsigned int u2);
 /* open a web page in the user's browser */
 void plat_open_url(const char *url);
 
-/* ---- setup screen (account, options, Start/Quit) ---- */
+/* mutex for data shared with the connect thread */
+void *plat_mutex_create(void);
+void plat_mutex_lock(void *m);
+void plat_mutex_unlock(void *m);
 
-/* show the setup screen; returns when the game starts or the player quits
-   (the game sets `quit` in that case) */
-void plat_setup_dialog(void);
-
-/* status line on the setup screen (called from the connect thread) */
-void plat_setup_status(const char *text);
-
-/* server's message of the day, shown on the setup screen */
-void plat_setup_motd(const char *text);
-
-/* login succeeded: close the setup screen (called from the connect thread) */
-void plat_setup_close(void);
+/* modal file dialog for character files (*.moa); save!=0 for "save as".
+   name: in = suggested file name (save), out = chosen path. 1 = chosen */
+int  plat_file_dialog(int save, char *name, int len);
 
 /* ---- networking: the one TCP connection to the server ---- */
 

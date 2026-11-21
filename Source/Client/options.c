@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "platform.h"
+#include "setup.h"
 #include <time.h>
 #pragma hdrstop
 #include "dd.h"
@@ -372,6 +373,6 @@ void setup_start(void)
 
 void options(void)
 {
-	plat_setup_dialog();
+	setup_screen_run();
 	save_options();
 }

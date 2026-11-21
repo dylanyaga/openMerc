@@ -6,6 +6,7 @@
 #include <ctype.h>
 #include <zlib.h>
 #include "platform.h"
+#include "setup.h"
 
 struct z_stream_s zs;
 
@@ -118,7 +119,7 @@ int so_login(unsigned char *buf)
 
 	if (buf[0]==SV_CHALLENGE)   // answer challenges at once
 	{
-		plat_setup_status("STATUS: Login Part I");
+		setup_status("STATUS: Login Part I");
 
 		tmp = get_u32(buf + 1);
 		tmp = xcrypt(tmp);
@@ -142,7 +143,7 @@ int so_login(unsigned char *buf)
 	}
 	if (buf[0]==SV_NEWPLAYER)   // answer newplayer at once
 	{
-		plat_setup_status("STATUS: Login as New Player OK");
+		setup_status("STATUS: Login as New Player OK");
 		okey.usnr  = get_u32(buf + 1);
 		okey.pass1 = get_u32(buf + 5);
 		okey.pass2 = get_u32(buf + 9);
@@ -155,7 +156,7 @@ int so_login(unsigned char *buf)
 	if (buf[0]==SV_LOGIN_OK)
 	{
 		ser_ver = get_u32(buf + 1);
-		plat_setup_status("STATUS: Login OK");
+		setup_status("STATUS: Login OK");
 		return(1);
 	}
 
@@ -167,7 +168,7 @@ int so_login(unsigned char *buf)
 			sprintf(xbuf, "STATUS: Server demands exit:\nunknown reason");
 		}
 		sprintf(xbuf, "STATUS: Server demands exit:\n%s", logout_reason[tmp]);
-		plat_setup_status(xbuf);
+		setup_status(xbuf);
 		return(-1);
 	}
 
@@ -177,7 +178,7 @@ int so_login(unsigned char *buf)
 		prio = get_u32(buf + 5);
 		capcnt++;
 		sprintf(xbuf, "STATUS: Player limit reached. Your place in queue: %d. Priority: %d. Try: %d", tmp, prio, capcnt);
-		plat_setup_status(xbuf);
+		setup_status(xbuf);
 		return(0);
 	}
 
@@ -219,7 +220,7 @@ int so_login(unsigned char *buf)
 	if (buf[0]==SV_MOD8)
 	{
 		memcpy(mod + 105, buf + 1, 15);
-		plat_setup_motd(mod);
+		setup_motd(mod);
 		return(0);
 	}
 
@@ -242,41 +243,41 @@ void so_connect(void *unused)
 
 	if (!flag)
 	{
-		plat_setup_status("STATUS: Windows Sockets");
+		setup_status("STATUS: Windows Sockets");
 		if (plat_net_init())
 		{
-			plat_setup_status("STATUS: ERROR: Could not init Windows Sockets");
+			setup_status("STATUS: ERROR: Could not init Windows Sockets");
 			so_status = 0;
 		}
 		flag = 1;
 	}
 
-	plat_setup_status("STATUS: Initialising socket");
+	setup_status("STATUS: Initialising socket");
 
 	if (isdigit(host_addr[0]))
 	{
 		if (plat_net_parse_ip(host_addr, &haddr))
 		{
-			plat_setup_status("STATUS: ERROR: Illegal IP Address");
+			setup_status("STATUS: ERROR: Illegal IP Address");
 			so_status = 0;
 			return;
 		}
 	}
 	else
 	{
-		plat_setup_status("STATUS: Getting server address");
+		setup_status("STATUS: Getting server address");
 		if (plat_net_lookup(host_addr, &haddr))
 		{
-			plat_setup_status("STATUS: ERROR: Server unknown");
+			setup_status("STATUS: ERROR: Server unknown");
 			so_status = 0;
 			return;
 		}
 	}
 
-	plat_setup_status("STATUS: Connecting to server");
+	setup_status("STATUS: Connecting to server");
 	if (plat_net_connect(haddr, host_port))
 	{
-		plat_setup_status("STATUS: ERROR: Could not establish connection");
+		setup_status("STATUS: ERROR: Could not establish connection");
 		so_status = 0;
 		return;
 	}
@@ -285,10 +286,10 @@ void so_connect(void *unused)
 	{
 		buf[0] = CL_PASSWD;
 		memcpy(buf + 1, passwd, 15);
-		plat_setup_status("STATUS: Sending Password");
+		setup_status("STATUS: Sending Password");
 		if (plat_net_send(buf, 16)<16)
 		{
-			plat_setup_status("STATUS: ERROR: Server closed connection (1).");
+			setup_status("STATUS: ERROR: Server closed connection (1).");
 			so_status = 0;
 			return;
 		}
@@ -306,20 +307,20 @@ void so_connect(void *unused)
 		buf[0] = CL_NEWLOGIN;
 	}
 
-	plat_setup_status("STATUS: Sending Login Info");
+	setup_status("STATUS: Sending Login Info");
 	if (plat_net_send(buf, 16)<16)
 	{
-		plat_setup_status("STATUS: ERROR: Server closed connection (1).");
+		setup_status("STATUS: ERROR: Server closed connection (1).");
 		so_status = 0;
 		return;
 	}
-	plat_setup_status("STATUS: Waiting for reply");
+	setup_status("STATUS: Waiting for reply");
 
 	do
 	{
 		if (xrecv(buf, 16)<16)
 		{
-			plat_setup_status("STATUS: ERROR: Server closed connection (2).");
+			setup_status("STATUS: ERROR: Server closed connection (2).");
 			so_status = 0;
 			return;
 		}
@@ -342,13 +343,13 @@ void so_connect(void *unused)
 	zs.opaque = Z_NULL;
 	if (inflateInit(&zs))
 	{
-		plat_setup_status("STATUS: ERROR: Compressor failure.");
+		setup_status("STATUS: ERROR: Compressor failure.");
 		so_status = 0;
 		return;
 	}
 
 
-	plat_setup_close();
+	setup_close();
 
 	return;
 }

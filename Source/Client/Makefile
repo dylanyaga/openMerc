@@ -27,9 +27,9 @@ LDFLAGS  = -mwindows -static -static-libgcc -Wl,--stack,1048576
 LIBS     = -ldsound -lwsock32 -lcomdlg32 -lgdi32 -luser32 -lwinmm -ldxguid
 
 SRCS     = main.c options.c dd.c engine.c inter.c socket.c conv.c \
-           platform_win32.c sound_win32.c setup_win32.c
+           platform_win32.c sound_win32.c setup_screen.c
 OBJS     = $(SRCS:%.c=$(BUILD)/%.o) $(BUILD)/merc.res.o
-HEADERS  = compat.h common.h dd.h inter.h merc.rh platform.h proto.h keys.h sound.h
+HEADERS  = compat.h common.h dd.h inter.h merc.rh platform.h proto.h keys.h sound.h setup.h
 
 ZLIB_SRCS = adler32.c compress.c crc32.c deflate.c gzclose.c gzlib.c gzread.c \
             gzwrite.c infback.c inffast.c inflate.c inftrees.c trees.c uncompr.c zutil.c

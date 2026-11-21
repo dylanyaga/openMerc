@@ -326,13 +326,7 @@ int plat_video_init(int w, int h)
 	dib.masks[1] = 0x07E0;
 	dib.masks[2] = 0x001F;
 
-	video_ready = 1;
-	fullscreen  = 0;
-	set_fullscreen(1);
-
-	/* windowed size for Alt+Enter: client area w x h, centred. Set after
-	   going fullscreen, which saves the current (still zero-size setup
-	   placeholder) window rect as the one to restore. */
+	/* windowed size: client area w x h, centred */
 	rc.left = 0;
 	rc.top  = 0;
 	rc.right  = w;
@@ -345,10 +339,24 @@ int plat_video_init(int w, int h)
 	windowed_rect.right  = windowed_rect.left + (rc.right - rc.left);
 	windowed_rect.bottom = windowed_rect.top + (rc.bottom - rc.top);
 
+	/* start windowed (the setup screen, like the original's setup dialog);
+	   the game goes fullscreen with plat_set_fullscreen() after login */
+	video_ready = 1;
+	fullscreen  = 1;            /* so set_fullscreen(0) doesn't save the placeholder rect */
+	set_fullscreen(0);
+
 	SetForegroundWindow(hwnd);
 	SetFocus(hwnd);
 
 	return(0);
+}
+
+void plat_set_fullscreen(int on)
+{
+	if (video_ready && on!=fullscreen)
+	{
+		set_fullscreen(on);
+	}
 }
 
 void plat_video_deinit(void)
@@ -569,6 +577,58 @@ void plat_save_unique(unsigned int u1, unsigned int u2)
 void plat_open_url(const char *url)
 {
 	ShellExecute(hwnd, "open", url, NULL, NULL, SW_SHOWNORMAL);
+}
+
+void *plat_mutex_create(void)
+{
+	CRITICAL_SECTION *cs = malloc(sizeof(CRITICAL_SECTION));
+
+	InitializeCriticalSection(cs);
+	return(cs);
+}
+
+void plat_mutex_lock(void *m)
+{
+	EnterCriticalSection(m);
+}
+
+void plat_mutex_unlock(void *m)
+{
+	LeaveCriticalSection(m);
+}
+
+/* character file dialog, as the original setup dialog had it; NOCHANGEDIR
+   replaces the old getdisk()/getcurdir() save-and-restore of the working
+   directory (the game loads its data with relative paths) */
+int plat_file_dialog(int save, char *name, int len)
+{
+	OPENFILENAME ofn;
+	char filter[] = {MNAME " Character Save\0*.moa\0\0"};
+	char buf[256];
+
+	strncpy(buf, save ? name : "", sizeof(buf) - 1);
+	buf[sizeof(buf) - 1] = 0;
+
+	memset(&ofn, 0, sizeof(ofn));
+	ofn.lStructSize = sizeof(ofn);
+	ofn.hwndOwner = hwnd;
+	ofn.hInstance = GetModuleHandle(NULL);
+	ofn.lpstrFilter = filter;
+	ofn.nFilterIndex = 1;
+	ofn.lpstrFile = buf;
+	ofn.nMaxFile  = sizeof(buf);
+	ofn.lpstrTitle = save ? "Save Character as" : "Load Character";
+	ofn.Flags = OFN_NOCHANGEDIR | OFN_PATHMUSTEXIST |
+	            (save ? OFN_OVERWRITEPROMPT | OFN_HIDEREADONLY : OFN_FILEMUSTEXIST);
+	ofn.lpstrDefExt = "moa";
+
+	if (!(save ? GetSaveFileName(&ofn) : GetOpenFileName(&ofn)))
+	{
+		return(0);
+	}
+	strncpy(name, buf, len - 1);
+	name[len - 1] = 0;
+	return(1);
 }
 
 /* ---- networking (Winsock) ---- */

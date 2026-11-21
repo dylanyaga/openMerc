@@ -65,7 +65,7 @@ void chlog(int cn, const char *format, ...)
 	time_t  t;
 	int nr, co;
 	unsigned int addr;
-	char *  name;
+	const char *name;
 	char *  usurp = NULL;
 	unsigned long long unique;
 
@@ -121,7 +121,7 @@ void plog(int nr, const char *format, ...)
 	time_t  t;
 	int cn, x, y;
 	unsigned int addr;
-	char *  name;
+	const char *name;
 	unsigned long long unique;
 
 	cn = player[nr].usnr;
@@ -663,7 +663,7 @@ void leave(int dummy)
 
 unsigned long long proftab[100];
 
-char *profname[100] = {
+const char *profname[100] = {
 	"misc",         //0
 	"  pathfinder", //1
 	"  area_log",   //2

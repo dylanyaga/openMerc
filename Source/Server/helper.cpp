@@ -777,7 +777,7 @@ int scale_exps(int cn, int co, int exp)
 }
 
 /* CS, 991128: Ranks rearranged for clarity */
-char *rank_name[RANKS] = {
+const char *rank_name[RANKS] = {
 	"Private",           "Private First Class", "Lance Corporal",   // 0 1 2
 	"Corporal",          "Sergeant", "Staff Sergeant",              // 3 4 5
 	"Master Sergeant",   "First Sergeant", "Sergeant Major",        // 6 7 8
@@ -789,7 +789,7 @@ char *rank_name[RANKS] = {
 	"Baron of openMerc", "Earl of openMerc", "Warlord of openMerc"  // 21 22 23
 };
 
-char *who_rank_name[RANKS] = {
+const char *who_rank_name[RANKS] = {
 	" Pvt ", " PFC ", " LCp ",
 	" Cpl ", " Sgt ", " SSg ",
 	" MSg ", " 1Sg ", " SgM ",
@@ -805,7 +805,8 @@ char *who_rank_name[RANKS] = {
 int create_special_item(int temp)
 {
 	int in, mul = 1, spr;
-	char *pref, *suffix, name[60];
+	const char *pref, *suffix;
+	char name[60];
 
 	in = god_create_item(temp);
 	if (!in)
@@ -928,7 +929,7 @@ int create_special_item(int temp)
 
 struct npc_class
 {
-	char *name;
+	const char *name;
 };
 
 struct npc_class npc_class[] = {
@@ -1045,7 +1046,7 @@ int killed_class(int cn, int val)
 	}
 }
 
-char *get_class_name(int nr)
+const char *get_class_name(int nr)
 {
 	/* CS, 991128: Check for out-of-bounds on class number */
 	if (nr < 0)
@@ -1077,7 +1078,7 @@ void titlecase_str(char *str)
 }
 
 /* Returns 1 if the <abbr> is an abbreviation of <name> */
-int prefix(char *abbr, char *name)
+int prefix(const char *abbr, const char *name)
 {
 	if (!*abbr)
 	{

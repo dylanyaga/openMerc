@@ -98,7 +98,7 @@ void do_area_log(int cn, int co, int xs, int ys, int font, const char *format, .
 }
 
 /* CS, 991113: Respect invisibility in 'say'. */
-void do_area_say1(int cn, int xs, int ys, char *msg)
+void do_area_say1(int cn, int xs, int ys, const char *msg)
 {
 	char msg_named[500], msg_invis[500];
 	int  invis = 0;
@@ -538,7 +538,7 @@ void do_imp_log(int font, const char *format, ...)
 }
 
 /* CS, 991204: Match on partial names */
-int do_lookup_char(char *name)
+int do_lookup_char(const char *name)
 {
 	int n;
 	char matchname[100];
@@ -605,7 +605,7 @@ int do_lookup_char(char *name)
 
 /* look up a character by name.
    special case "self" returns the looker. */
-int do_lookup_char_self(char *name, int cn)
+int do_lookup_char_self(const char *name, int cn)
 {
 	if (!strcasecmp(name, "self"))
 	{
@@ -1485,12 +1485,12 @@ void do_balance(int cn)
 	}
 }
 
-static char *order = NULL;
+static const char *order = NULL;
 
 int qsort_proc(const void *a, const void *b)
 {
 	int in, in2;
-	char *o;
+	const char *o;
 
 	in  = *((int*)a);
 	in2 = *((int*)b);
@@ -1618,7 +1618,7 @@ int qsort_proc(const void *a, const void *b)
 	return(0);
 }
 
-void do_sort(int cn, char *arg)
+void do_sort(int cn, const char *arg)
 {
 	if (IS_BUILDING(cn))
 	{
@@ -1777,7 +1777,7 @@ void do_create_note(int cn, char *text)
 }
 /* --SH end */
 
-int dbatoi_self(int cn, char *text)
+int dbatoi_self(int cn, const char *text)
 {
 	if (!text)
 	{
@@ -1797,7 +1797,7 @@ int dbatoi_self(int cn, char *text)
 	}
 }
 
-int dbatoi(char *text)
+int dbatoi(const char *text)
 {
 	if (!text)
 	{
@@ -2918,7 +2918,7 @@ void do_command(int cn, char *ptr)
 
 void do_say(int cn, char *text)
 {
-	char *ptr;
+	const char *ptr;
 	int   n, m, in;
 
 	if (ch[cn].flags & CF_PLAYER)
@@ -3146,7 +3146,7 @@ void remove_enemy(int co)
 
 // For examining a corpse for special stuff at a glance with Sense Magic.
 // msg must be a do_char_log() format string like "you see %s in the corpse.\n".
-void do_ransack_corpse(int cn, int co, char *msg)
+void do_ransack_corpse(int cn, int co, const char *msg)
 {
 	int in, n, t;
 
@@ -6299,7 +6299,8 @@ void do_depot_char(int cn, int co, int nr)
 void do_look_char(int cn, int co, int godflag, int autoflag, int lootflag)
 {
 	int p, n, nr, hp_diff = 0, end_diff = 0, mana_diff = 0, in, pr, spr, m;
-	char buf[16], *killer;
+	char buf[16];
+	const char *killer;
 
 	if (co<=0 || co>=MAXCHARS)
 	{
@@ -7034,7 +7035,7 @@ int do_store_item(int cn)
 int do_swap_item(int cn, int n)
 {
 	int tmp, in, m;
-	static char *at_text[5] = {"not brave enough", "not determined enough", "not intuitive enough", "not agile enough", "not strong enough"};
+	static const char *at_text[5] = {"not brave enough", "not determined enough", "not intuitive enough", "not agile enough", "not strong enough"};
 
 	if (ch[cn].citem & 0x80000000)
 	{
@@ -7492,7 +7493,7 @@ void do_seen(int cn, char *cco)
 	int co;
 	time_t last_date, current_date;
 	int days;
-	char *when;
+	const char *when;
 	char  interval[50];
 
 	if (!*cco)

@@ -114,4 +114,4 @@
 #define SP_STUN    (1u<<6)
 #define SP_DISPEL  (1u<<7)
 
-extern char *at_name[];
+extern const char *at_name[];

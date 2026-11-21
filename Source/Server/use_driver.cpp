@@ -4632,9 +4632,9 @@ void lightage(int in, int multi)
 }
 
 /* CS, 991114: age messages for ice stuff and other stuff */
-void age_message(int cn, int in, char *where)
+void age_message(int cn, int in, const char *where)
 {
-	char *msg  = "whatzit";
+	const char *msg  = "whatzit";
 	int   font = 1;
 
 	if (it[in].driver == 60)   // ice egg or cloak

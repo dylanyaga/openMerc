@@ -20,7 +20,7 @@
 static char *mkp(void)
 {
 	static char buf[40];
-	static char *syl1[] = {
+	static const char *syl1[] = {
 		"thi", "ar",  "an",   "un",  "iss", "ish", "urs", "ur",
 		"ent", "esh", "ash",  "jey", "jay",
 		"dur", "lon", "lan",  "len", "lun",
@@ -38,10 +38,10 @@ static char *mkp(void)
 		"rez", "rel", "rar",  "dom", "rom", "tom",
 		"ar",  "ur",  "ir",   "er",  "yr",  "li",  "la",  "lu", "lo"
 	};
-	static char *syl2[] = {
+	static const char *syl2[] = {
 		"tar", "tur", "kar", "kur", "kan", "tan", "gar", "gur", "run"
 	};
-	static char *syl3[] = {
+	static const char *syl3[] = {
 		"a", "e", "i", "o", "u"
 	};
 
@@ -904,7 +904,7 @@ int god_transfer_char(int cn, int x, int y)
 }
 
 /* CS, 991128: GOTO n|e|s|w <nnn> */
-void god_goto(int cn, int co, char *cx, char *cy)
+void god_goto(int cn, int co, const char *cx, const char *cy)
 {
 	int xo, yo;
 
@@ -2623,7 +2623,7 @@ void god_donate_item(int in, int place)
 
 void god_set_flag(int cn, int co, unsigned long long flag)
 {
-	char *ptr = "unknown";
+	const char *ptr = "unknown";
 
 	if (!co || !IS_SANECHAR(co))
 	{
@@ -2777,7 +2777,7 @@ void god_set_flag(int cn, int co, unsigned long long flag)
 
 void god_set_gflag(int cn, int flag)
 {
-	char *ptr = "unknown";
+	const char *ptr = "unknown";
 
 	globs->flags ^= flag;
 
@@ -3315,7 +3315,7 @@ void god_grolm(int cn)
 
 void god_grolm_info(int cn)
 {
-	static char *states[3] = {"at_home", "moving_out", "moving_in"};
+	static const char *states[3] = {"at_home", "moving_out", "moving_in"};
 	int co;
 
 	for (co = 1; co<MAXCHARS; co++)

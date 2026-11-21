@@ -25,7 +25,7 @@ void strlower(char *a)
 }
 
 // these words are ignore
-char *fillword[] = {"the", "a", "an", "do", "'", "of", "is", "that", "those", "these", "they", "-", "does", "can", "oh", "me", "about", "to", "if", "for"};
+const char *fillword[] = {"the", "a", "an", "do", "'", "of", "is", "that", "those", "these", "they", "-", "does", "can", "oh", "me", "about", "to", "if", "for"};
 
 int is_fillword(char *a)
 {
@@ -43,7 +43,7 @@ int is_fillword(char *a)
 }
 
 // left word is changed into right word before parsing the text
-char *syn[] = {
+const char *syn[] = {
 	"1",           "one",
 	"2",           "two",
 	"3",           "three",
@@ -113,7 +113,7 @@ void replace_synonym(char *a)
 
 struct know
 {
-	char *word[20];         // up to 20 keywords which trigger the response
+	const char *word[20];   // up to 20 keywords which trigger the response
 	                        // !word means the word is essential, ?word means the word may or may not be in the input
 	                        // ? alone shows a question.
 	                        // example: "!where", "?haunted", "!castle", "?"
@@ -122,7 +122,7 @@ struct know
 	int value;              // difficulty of the question. used to keep some NPCs from telling everything about an area
 	int area;               // area of the game the question belongs to
 	int temp;               // ID of the NPC who know the question (example follows)
-	char *answer;           // actual text of the answer. Note: Never more than 400 chars!
+	const char *answer;     // actual text of the answer. Note: Never more than 400 chars!
 	int special;            // needs a special function (piece of code) to answer the question
 };
 
@@ -1020,7 +1020,7 @@ void answer_move(int cn, int co)
 	}
 }
 
-void answer_attack(int cn, int co, char *text)
+void answer_attack(int cn, int co, const char *text)
 {
 	int n, best = 9999, bestn = 0, dist, idx;
 	char name[50];
@@ -1283,7 +1283,7 @@ void answer_buyexp(int cn, int co)
 	chlog(co, "bought %d exps from cityguard (%d pts)", pts * exp, pts);
 }
 
-void special_answer(int cn, int co, int spec, char *word, int nr)
+void special_answer(int cn, int co, int spec, const char *word, int nr)
 {
 	switch(spec)
 	{
@@ -1352,7 +1352,7 @@ void special_answer(int cn, int co, int spec, char *word, int nr)
 
 // no user servicable parts below this line ;-)
 
-void npc_hear(int cn, int co, char *text)
+void npc_hear(int cn, int co, const char *text)
 {
 	char buf[512];
 	char word[20][40];

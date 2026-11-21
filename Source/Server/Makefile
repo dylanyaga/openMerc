@@ -19,7 +19,7 @@ DEBUG   = -g
 # Not yet fixed in the legacy code, so off for now (the C build never had
 # them): -Wwrite-strings (string literals in char * tables and parameters,
 # ~1900) and -Wsign-compare (~65). To be cleaned up in a later step.
-WARN_LEGACY = -Wno-write-strings -Wno-sign-compare
+WARN_LEGACY = -Wno-sign-compare
 CXXFLAGS = -std=gnu++20 -Wall -Wshadow $(WARN_LEGACY) -O3 $(DEBUG) -fwrapv -fno-strict-aliasing $(EXTRA_CXXFLAGS)
 # The C tools (web CGIs, respawn, password) share data.h with the server.
 # -std=gnu99 -fgnu89-inline -fcommon -fwrapv keep their legacy semantics.

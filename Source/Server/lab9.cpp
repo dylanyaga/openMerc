@@ -34,8 +34,8 @@ destinations[RIDDLEGIVERS] = {
 // There are up to 3 correct answer words.
 struct riddle
 {
-	char *question;
-	char *answer1, *answer2, *answer3;
+	const char *question;
+	const char *answer1, *answer2, *answer3;
 }
 riddles[RIDDLEGIVERS][MAX_RIDDLES] = {
 	{ // Riddler 1
@@ -380,7 +380,7 @@ riddles[RIDDLEGIVERS][MAX_RIDDLES] = {
 struct switch_question
 {
 	int truth;
-	char *question;
+	const char *question;
 }
 switch_questions[BANKS][BANK_QUESTIONS] = {
 	{ //bank 1
@@ -575,8 +575,8 @@ void lab9_pose_riddle(int riddler, int co)
 {
 	int idx;
 	int rno; // riddle number
-	char *question;
-	char *p, *q;
+	const char *question;
+	const char *p, *q;
 
 	idx = ch[riddler].data[72] - RIDDLE_MIN_AREA;
 	rno = 1 + RANDOM(MAX_RIDDLES);

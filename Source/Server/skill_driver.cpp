@@ -1396,7 +1396,7 @@ void skill_warcry(int cn)
 	            hit, hit + miss);
 }
 
-char *at_name[5] = {
+const char *at_name[5] = {
 	"Braveness",
 	"Willpower",
 	"Intuition",

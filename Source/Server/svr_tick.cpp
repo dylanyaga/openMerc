@@ -588,7 +588,7 @@ void plr_cmd_inv_look(int nr)
 void plr_cmd_mode(int nr)       // speed change, done at once
 {
 	int cn, mode;
-	static char *speedname[3] = {"Slow", "Normal", "Fast"};
+	static const char *speedname[3] = {"Slow", "Normal", "Fast"};
 
 	cn = player[nr].usnr;
 
@@ -987,8 +987,8 @@ void plr_cmd_input8(int nr)
 void plr_cmd_setuser(int nr)
 {
 	int n, cn, pos, flag;
-	char *reason = NULL;
-	char *race_name;
+	const char *reason = NULL;
+	const char *race_name;
 
 	cn = player[nr].usnr;
 

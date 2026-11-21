@@ -17,7 +17,7 @@ struct area
 {
 	int x1, y1;
 	int x2, y2;
-	char *name;
+	const char *name;
 	int flag;       // 0=in, 1=the, 2=on, 3=at
 };
 

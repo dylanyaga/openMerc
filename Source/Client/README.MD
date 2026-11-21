@@ -13,6 +13,14 @@ Borland C++ 5.5 and DirectDraw (see the `v2-legacy` tag).
 The packaged program can also be started directly (`build/linux/openMerc/openmerc`);
 it switches to its own folder. The machine ID is kept in `~/.local/share/openMerc/machine_id`.
 
+* `make PLATFORM=linux install`: installs the game for the current user in
+  `~/.local/share/openMerc/` with an application-menu launcher and icon (no sudo).
+  Copy your `merc.dat` there to keep your account; install never overwrites it.
+* `make PLATFORM=linux uninstall`: removes the program, launcher and icons, but keeps
+  `merc.dat`, `.moa` files and the machine ID.
+
+The icons in `res/icons/` are `tlb.ico` (32x32) scaled up 2x/4x/8x with nearest-neighbour.
+
 ## Building for Windows (MinGW-w64 cross-compile from Linux)
 * Install the compiler: `sudo apt install gcc-mingw-w64-x86-64 curl`
 * `make`: builds `build/openMerc.exe`. On first use it downloads the official SDL3

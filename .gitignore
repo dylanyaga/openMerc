@@ -21,3 +21,4 @@ Source/Server/tools/
 __pycache__/
 *.pyc
 CLAUDE.md
+handoff.md

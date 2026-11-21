@@ -14,6 +14,8 @@
 #   make PLATFORM=linux          build build/linux/openmerc
 #   make PLATFORM=linux package  assemble a runnable client in build/linux/openMerc/
 #   make PLATFORM=linux run      package, then run it (server must be on 127.0.0.1:5555)
+#   make PLATFORM=linux install  install for the current user, with a menu launcher
+#                                (~/.local/share/openMerc/; uninstall removes it again)
 #   Needs: sudo apt install libsdl3-dev
 #
 #   make clean      removes build/ (both platforms); deps/ is kept
@@ -86,7 +88,7 @@ PNG_OBJS  = $(PNG_SRCS:%.c=$(BUILD)/libpng/%.o)
 LIBZ      = $(BUILD)/libz.a
 LIBPNG    = $(BUILD)/libpng.a
 
-.PHONY: all deps package run clean
+.PHONY: all deps package run install uninstall clean
 
 all: $(EXE)
 
@@ -152,8 +154,42 @@ ifeq ($(PLATFORM),win32)
 endif
 
 ifeq ($(PLATFORM),linux)
+	cp res/icons/openmerc-256.png $(PKG)/openmerc.png
+endif
+
+ifeq ($(PLATFORM),linux)
 run: package
 	cd $(PKG) && ./openmerc
+
+# install for the current user (no sudo): the game goes to GAMEDIR, which
+# is also where the machine ID is kept; a launcher and the icon go to the
+# desktop's per-user folders. The player's files (merc.dat, *.moa) are
+# never copied or overwritten; uninstall leaves them too.
+GAMEDIR  ?= $(HOME)/.local/share/openMerc
+APPDIR   ?= $(HOME)/.local/share/applications
+ICONDIR  ?= $(HOME)/.local/share/icons/hicolor
+GAMEFILES = openmerc openmerc.png gx00.dat gx00.idx pnglib.dat pnglib.idx
+
+install: package
+	mkdir -p $(GAMEDIR) $(APPDIR)
+	cd $(PKG) && cp -f $(GAMEFILES) $(GAMEDIR)/
+	cp -rf $(PKG)/sfx $(PKG)/cursors $(PKG)/gfx $(GAMEDIR)/
+	sed 's|@GAMEDIR@|$(GAMEDIR)|g' openmerc.desktop.in > $(APPDIR)/openmerc.desktop
+	for s in 32 64 128 256; do \
+		mkdir -p $(ICONDIR)/$${s}x$${s}/apps; \
+		cp res/icons/openmerc-$$s.png $(ICONDIR)/$${s}x$${s}/apps/openmerc.png; \
+	done
+	-update-desktop-database $(APPDIR) 2>/dev/null
+	@echo "Installed to $(GAMEDIR); start it from the application menu (openMerc)."
+	@test -f $(GAMEDIR)/merc.dat || echo "No merc.dat in $(GAMEDIR) yet: copy yours there to keep your account."
+
+uninstall:
+	cd $(GAMEDIR) && rm -f $(GAMEFILES)
+	cd $(GAMEDIR) && rm -rf sfx cursors gfx
+	rm -f $(APPDIR)/openmerc.desktop
+	for s in 32 64 128 256; do rm -f $(ICONDIR)/$${s}x$${s}/apps/openmerc.png; done
+	-update-desktop-database $(APPDIR) 2>/dev/null
+	@echo "Removed the program; merc.dat, *.moa and machine_id in $(GAMEDIR) are kept."
 else
 run: package
 	./run_wine.sh $(PKG)

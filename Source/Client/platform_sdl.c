@@ -316,6 +316,18 @@ void *plat_window_create(void)
 	{
 		return(NULL);
 	}
+#ifndef _WIN32
+	/* window icon (Windows takes it from the exe's icon resource) */
+	{
+		SDL_Surface *icon = SDL_LoadPNG("openmerc.png");
+
+		if (icon)
+		{
+			SDL_SetWindowIcon(win, icon);
+			SDL_DestroySurface(icon);
+		}
+	}
+#endif
 	load_cursors();
 	return(win);
 }
@@ -856,7 +868,9 @@ int main(int argc, char *argv[])
 	SDL_SetHint(SDL_HINT_WINDOWS_INTRESOURCE_ICON, "1");
 	SDL_SetHint(SDL_HINT_WINDOWS_INTRESOURCE_ICON_SMALL, "1");
 #endif
-	SDL_SetAppMetadata(MNAME, NULL, "openMerc");
+	/* the identifier is the Wayland app ID / X11 window class: it matches
+	   openmerc.desktop, so the desktop shows the launcher's name and icon */
+	SDL_SetAppMetadata(MNAME, NULL, "openmerc");
 	if (!SDL_Init(SDL_INIT_VIDEO))
 	{
 		fprintf(stderr, "SDL_Init failed: %s\n", SDL_GetError());

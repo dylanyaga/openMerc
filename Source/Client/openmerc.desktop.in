@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=openMerc
+GenericName=Online Role-Playing Game
+Comment=Mercenaries of Astonia v2 client
+Exec="@GAMEDIR@/openmerc"
+Icon=openmerc
+Terminal=false
+Categories=Game;RolePlaying;
+StartupWMClass=openmerc

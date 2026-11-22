@@ -22,6 +22,7 @@
 
 #include "server.h"
 #include "cli.h"
+#include "content.h"
 #include "checkpoint.h"
 #include "console.h"
 
@@ -57,7 +58,7 @@ const Option options[] = {
 	{ "version",     0,             false, "      show the version" },
 };
 
-enum class Cmd { serve, maintenance, simulate, reset_password, respawn, restore, migrate, import_dat, export_dat, attach, status, stop, init, completion, help };
+enum class Cmd { serve, maintenance, simulate, reset_password, respawn, restore, migrate, import_dat, export_dat, dump_content, load_content, attach, status, stop, init, completion, help };
 
 struct Command
 {
@@ -109,6 +110,10 @@ const Command commands[] = {
 	  "copy players, globals, bans, templates and the map from .dat into the database", true, "import" },
 	{ "export-dat", Cmd::export_dat, {}, O_YES, 0, 0, "",
 	  "copy players, globals, bans, templates and the map from the database back into .dat", true, "export" },
+	{ "dump-content", Cmd::dump_content, {}, 0, 0, 1, "[dir]",
+	  "write the templates, placed items and map as text files (default content/)", true, nullptr },
+	{ "load-content", Cmd::load_content, {}, O_YES, 0, 1, "[dir]",
+	  "load the templates, placed items and map back from text files (default content/)", true, "load" },
 	{ "init", Cmd::init, {}, O_FROM, 1, 1, "<dir>",
 	  "create a new world in <dir> from the .dat snapshot (and server.conf from the example)", false, nullptr },
 	{ "completion", Cmd::completion, {}, 0, 1, 1, "bash",
@@ -598,6 +603,10 @@ int cli_main(int argc, char *argv[])
 		return(cmd_restore(args.size()>1 ? args[1].c_str() : nullptr));
 	case Cmd::migrate:
 		return(cmd_migrate());
+	case Cmd::dump_content:
+		return(cmd_dump_content(args.size()>1 ? args[1].c_str() : nullptr));
+	case Cmd::load_content:
+		return(cmd_load_content(args.size()>1 ? args[1].c_str() : nullptr));
 	case Cmd::import_dat:
 		return(cmd_players_dat(true));
 	case Cmd::export_dat:

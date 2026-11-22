@@ -23,7 +23,7 @@ size_t elem_size(Elem e)
 	return(1);
 }
 
-static int64_t get_elem(const unsigned char *p, Elem e)
+int64_t get_elem(const unsigned char *p, Elem e)
 {
 	switch (e)
 	{
@@ -39,7 +39,7 @@ static int64_t get_elem(const unsigned char *p, Elem e)
 	return(0);
 }
 
-static void put_elem(unsigned char *p, Elem e, int64_t value)
+void put_elem(unsigned char *p, Elem e, int64_t value)
 {
 	switch (e)
 	{

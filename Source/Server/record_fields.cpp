@@ -105,7 +105,7 @@ const Field character_fields[] = {
 	{ "future3", CH(future3), Kind::arr, Elem::i32, 0 },
 	{ "logout_date", CH(logout_date), Kind::num, Elem::i32, 0 },
 	{ "data", CH(data), Kind::arr, Elem::i32, 0 },
-	{ "text_slots", CH(text), Kind::raw, Elem::i8, 0 },
+	{ "text_slots", CH(text), Kind::raw, Elem::i8, sizeof(((struct character *)0)->text[0]) },
 };
 const size_t character_field_count = count(character_fields);
 

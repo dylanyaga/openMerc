@@ -5,7 +5,8 @@
  * by player_db.cpp (characters, items) and globals_db.cpp (global, bans).
  *
  * Kinds: num = INTEGER; arr = a JSON array of numbers (a two-dimensional
- * array as rows of row_bytes); str = TEXT up to the NUL plus a second
+ * array as rows of row_bytes; a raw field's row_bytes only shapes the text
+ * files of content.h); str = TEXT up to the NUL plus a second
  * column <column>_tail: the bytes after the NUL (leftovers of older, longer
  * strings, which some packets send), trailing zeros dropped, NULL if none,
  * so the record comes back byte for byte; raw = the bytes as a BLOB.
@@ -14,6 +15,7 @@
 #define OPENMERC_RECORD_DB_H
 
 #include <cstddef>
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -34,8 +36,10 @@ struct Field
 	size_t row_bytes;
 };
 
-/* bytes per element */
+/* bytes per element; one element at <p> as a number, and back */
 size_t elem_size(Elem e);
+int64_t get_elem(const unsigned char *p, Elem e);
+void put_elem(unsigned char *p, Elem e, int64_t value);
 
 /* the number of fields in a table */
 template<size_t N>

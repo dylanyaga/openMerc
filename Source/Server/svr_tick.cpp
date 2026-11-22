@@ -365,7 +365,7 @@ void plr_cmd_move(int nr)
 	ch[cn].goto_y = y;
 	ch[cn].misc_action = 0;
 	ch[cn].cerrno = 0;
-	ch[cn].data[12] = globs->ticker;
+	ch[cn].data[CHD_FOLLOWSUSPEND] = globs->ticker;
 }
 
 void plr_cmd_reset(int nr)
@@ -381,7 +381,7 @@ void plr_cmd_reset(int nr)
 	ch[cn].goto_y = 0;
 	ch[cn].misc_action = 0;
 	ch[cn].cerrno = 0;
-	ch[cn].data[12] = globs->ticker;
+	ch[cn].data[CHD_FOLLOWSUSPEND] = globs->ticker;
 }
 
 void plr_cmd_turn(int nr)
@@ -416,7 +416,7 @@ void plr_cmd_turn(int nr)
 	ch[cn].misc_target1 = x;
 	ch[cn].misc_target2 = y;
 	ch[cn].cerrno = 0;
-	ch[cn].data[12] = globs->ticker;
+	ch[cn].data[CHD_FOLLOWSUSPEND] = globs->ticker;
 }
 
 // inventory manipulation... moves citem from/to item or worn - will be done at once
@@ -670,7 +670,7 @@ void plr_cmd_drop(int nr)
 	ch[cn].misc_target1 = x;
 	ch[cn].misc_target2 = y;
 	ch[cn].cerrno = 0;
-	ch[cn].data[12] = globs->ticker;
+	ch[cn].data[CHD_FOLLOWSUSPEND] = globs->ticker;
 }
 
 void plr_cmd_give(int nr)
@@ -691,7 +691,7 @@ void plr_cmd_give(int nr)
 	ch[cn].misc_action  = DR_GIVE;
 	ch[cn].misc_target1 = co;
 	ch[cn].cerrno = 0;
-	ch[cn].data[12] = globs->ticker;
+	ch[cn].data[CHD_FOLLOWSUSPEND] = globs->ticker;
 }
 
 void plr_cmd_pickup(int nr)
@@ -716,7 +716,7 @@ void plr_cmd_pickup(int nr)
 	ch[cn].misc_target1 = x;
 	ch[cn].misc_target2 = y;
 	ch[cn].cerrno = 0;
-	ch[cn].data[12] = globs->ticker;
+	ch[cn].data[CHD_FOLLOWSUSPEND] = globs->ticker;
 }
 
 void plr_cmd_use(int nr)
@@ -735,7 +735,7 @@ void plr_cmd_use(int nr)
 	ch[cn].misc_target1 = x;
 	ch[cn].misc_target2 = y;
 	ch[cn].cerrno = 0;
-	ch[cn].data[12] = globs->ticker;
+	ch[cn].data[CHD_FOLLOWSUSPEND] = globs->ticker;
 }
 
 void plr_cmd_attack(int nr)
@@ -754,7 +754,7 @@ void plr_cmd_attack(int nr)
 	ch[cn].goto_x = 0;
 	ch[cn].misc_action = 0;
 	ch[cn].cerrno = 0;
-	ch[cn].data[12] = globs->ticker;
+	ch[cn].data[CHD_FOLLOWSUSPEND] = globs->ticker;
 
 	plog(nr, "Trying to attack %s (%d)", ch[co].name, co);
 	remember_pvp(cn, co);
@@ -1391,7 +1391,7 @@ void char_add_net(int cn, unsigned int net)
 		ch[cn].data[m] = ch[cn].data[m - 1];
 	}
 
-	ch[cn].data[80] = net;
+	ch[cn].data[CHD_NET1ST] = net;
 }
 
 void plr_newlogin(int nr)
@@ -1684,7 +1684,7 @@ void plr_logout(int cn, int nr, int reason)
 	if (cn>0 && cn<MAXCHARS && (ch[cn].player==nr || nr==0) && (ch[cn].flags & CF_USURP))
 	{
 		ch[cn].flags &= ~(CF_CCP | CF_USURP | CF_STAFF | CF_IMMORTAL | CF_GOD | CF_CREATOR);
-		co = ch[cn].data[97];
+		co = ch[cn].data[CHD_USURP];
 		plr_logout(co, 0, LO_SHUTDOWN);
 	}
 
@@ -1778,7 +1778,7 @@ void plr_logout(int cn, int nr, int reason)
 			}
 			ch[cn].data[n] = 0;
 		}
-		ch[cn].data[96] = 0;
+		ch[cn].data[CHD_QUEUEDSPELLS] = 0;
 
 		ch[cn].used = USE_NONACTIVE;
 		ch[cn].logout_date = merc_time();
@@ -3669,7 +3669,7 @@ void stone_gc(int cn, int mode)
 	{
 		return;
 	}
-	if (!(co = ch[cn].data[64]))
+	if (!(co = ch[cn].data[CHD_COMPANION]))
 	{
 		return;
 	}
@@ -3677,7 +3677,7 @@ void stone_gc(int cn, int mode)
 	{
 		return;
 	}
-	if (ch[co].data[63]!=cn)
+	if (ch[co].data[CHD_MASTER]!=cn)
 	{
 		return;
 	}
@@ -3701,15 +3701,15 @@ void plr_tick(int nr)
 	{
 		cn = player[nr].usnr;
 
-		if (cn && ch[cn].data[19] && (ch[cn].flags & CF_PLAYER))
+		if (cn && ch[cn].data[CHD_LAG] && (ch[cn].flags & CF_PLAYER))
 		{
-			if (player[nr].ltick>player[nr].rtick + ch[cn].data[19] && !(ch[cn].flags & CF_STONED))
+			if (player[nr].ltick>player[nr].rtick + ch[cn].data[CHD_LAG] && !(ch[cn].flags & CF_STONED))
 			{
 				chlog(cn, "Turned to stone due to lag (%.2fs)", (player[nr].ltick - player[nr].rtick) / 18.0);
 				ch[cn].flags |= CF_STONED;
 				stone_gc(cn, 1);
 			}
-			else if (player[nr].ltick<player[nr].rtick + ch[cn].data[19] - TICKS && (ch[cn].flags & CF_STONED))
+			else if (player[nr].ltick<player[nr].rtick + ch[cn].data[CHD_LAG] - TICKS && (ch[cn].flags & CF_STONED))
 			{
 				chlog(cn, "Unstoned, lag is gone");
 				ch[cn].flags &= ~CF_STONED;
@@ -3801,7 +3801,7 @@ int check_valid(int cn)
 	{
 		int co;
 
-		if (!(co = ch[cn].data[63]) || !IS_ACTIVECHAR(co))
+		if (!(co = ch[cn].data[CHD_MASTER]) || !IS_ACTIVECHAR(co))
 		{
 			ch[cn].flags &= ~CF_STONED;
 			chlog(cn, "oops, stoned removed");
@@ -3867,7 +3867,7 @@ int group_active(int cn)
 		return( 1);
 	}
 
-	if (ch[cn].data[92])
+	if (ch[cn].data[CHD_AWAKE])
 	{
 		return( 1);
 	}
@@ -4019,7 +4019,7 @@ void tick(void)
 		{
 			wakeup = 1;
 		}
-		ch[wakeup++].data[92] = TICKS * 60;
+		ch[wakeup++].data[CHD_AWAKE] = TICKS * 60;
 	}
 
 	for (n = 1; n<MAXCHARS; n++)
@@ -4042,7 +4042,7 @@ void tick(void)
 		}
 		if (ch[n].flags & CF_BODY)
 		{
-			if (!(ch[n].flags & CF_PLAYER) && ch[n].data[98]++>TICKS * 60 * 30)
+			if (!(ch[n].flags & CF_PLAYER) && ch[n].data[CHD_BODY_AGE]++>TICKS * 60 * 30)
 			{
 				chlog(n, "removing lost body");
 				god_destroy_items(n);
@@ -4053,9 +4053,9 @@ void tick(void)
 			continue;
 		}
 
-		if (ch[n].data[92]>0)
+		if (ch[n].data[CHD_AWAKE]>0)
 		{
-			ch[n].data[92]--;               // reduce single awake
+			ch[n].data[CHD_AWAKE]--;               // reduce single awake
 		}
 		if (ch[n].status<8 && !group_active(n))
 		{
@@ -4076,13 +4076,13 @@ void tick(void)
 			{
 				globs->total_online_time++;
 				globs->online_per_hour[hour]++;
-				if ((ch[n].flags & CF_PLAYER) && ch[n].data[71]>0)
+				if ((ch[n].flags & CF_PLAYER) && ch[n].data[CHD_SAYCOUNT]>0)
 				{
-					ch[n].data[71]--;
+					ch[n].data[CHD_SAYCOUNT]--;
 				}
-				if ((ch[n].flags & CF_PLAYER) && ch[n].data[72]>0)
+				if ((ch[n].flags & CF_PLAYER) && ch[n].data[CHD_BADWORDS]>0)
 				{
-					ch[n].data[72]--;
+					ch[n].data[CHD_BADWORDS]--;
 				}
 				if ((ch[n].flags & CF_PLAYER) && !(ch[n].flags & CF_INVISIBLE))
 				{

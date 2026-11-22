@@ -257,7 +257,7 @@ void do_npc_shout(int cn, int type, int dat1, int dat2, int dat3, int dat4)
 	unsigned long long prof;
 
 	prof = prof_start();
-	if (ch[cn].data[52]==3)
+	if (ch[cn].data[NPD_SHOUTCODE]==3)
 	{
 
 		for (co = 1; co<MAXCHARS; co++)
@@ -268,7 +268,7 @@ void do_npc_shout(int cn, int type, int dat1, int dat2, int dat3, int dat4)
 				{
 					continue;
 				}
-				if (ch[co].data[53]!=ch[cn].data[52])
+				if (ch[co].data[NPD_HELPCODE]!=ch[cn].data[NPD_SHOUTCODE])
 				{
 					continue;
 				}
@@ -320,7 +320,7 @@ void do_npc_shout(int cn, int type, int dat1, int dat2, int dat3, int dat4)
 				{
 					continue;
 				}
-				if (ch[co].data[53]!=ch[cn].data[52])
+				if (ch[co].data[NPD_HELPCODE]!=ch[cn].data[NPD_SHOUTCODE])
 				{
 					continue;
 				}
@@ -676,7 +676,7 @@ void do_tell(int cn, char *con, char *text)
 	}
 
 	/* CS, 991127: Support for AFK <message> */
-	if (ch[co].data[0])
+	if (ch[co].data[CHD_AFK])
 	{
 		if (ch[co].text[0][0])
 		{
@@ -830,7 +830,7 @@ void do_itell(int cn, char *text)
 		return;
 	}
 
-	if ((ch[cn].flags & CF_USURP) && IS_SANECHAR(co = ch[cn].data[97]))
+	if ((ch[cn].flags & CF_USURP) && IS_SANECHAR(co = ch[cn].data[CHD_USURP]))
 	{
 		do_imp_log(2, "%.30s (%.30s) imp-tells: \"%.170s\"\n", ch[cn].name, ch[co].name, text);
 	}
@@ -1336,7 +1336,7 @@ void do_follow(int cn, char *name)
 
 	if (name[0]==0)
 	{
-		if ((co = ch[cn].data[10])!=0)
+		if ((co = ch[cn].data[CHD_FOLLOWING])!=0)
 		{
 			do_char_log(cn, 1, "You're following %s; type '#follow self' to stop.\n", ch[co].name);
 		}
@@ -1355,7 +1355,7 @@ void do_follow(int cn, char *name)
 	if (co==cn)
 	{
 		do_char_log(cn, 1, "Now following no one.\n");
-		ch[cn].data[10] = 0;
+		ch[cn].data[CHD_FOLLOWING] = 0;
 		ch[cn].goto_x = 0;
 		return;
 	}
@@ -1366,20 +1366,20 @@ void do_follow(int cn, char *name)
 		do_char_log(cn, 0, "Sorry, I cannot find %s.\n", name);
 		return;
 	}
-	ch[cn].data[10] = co;
+	ch[cn].data[CHD_FOLLOWING] = co;
 	do_char_log(cn, 1, "Now following %s.\n", ch[co].name);
 }
 
 void do_fightback(int cn)
 {
-	if (ch[cn].data[11])
+	if (ch[cn].data[CHD_FIGHTBACK])
 	{
-		ch[cn].data[11] = 0;
+		ch[cn].data[CHD_FIGHTBACK] = 0;
 		do_char_log(cn, 1, "Auto-Fightback enabled.\n");
 	}
 	else
 	{
-		ch[cn].data[11] = 1;
+		ch[cn].data[CHD_FIGHTBACK] = 1;
 		do_char_log(cn, 1, "Auto-Fightback disabled.\n");
 	}
 }
@@ -1407,12 +1407,12 @@ void do_deposit(int cn, int g, int s)
 		return;
 	}
 	ch[cn].gold -= v;
-	ch[cn].data[13] += v;
+	ch[cn].data[CHD_BANK] += v;
 
 	do_update_char(cn);
 
 	do_char_log(cn, 1, "You deposited %dG %dS; your new balance is %dG %dS.\n",
-	            v / 100, v % 100, ch[cn].data[13] / 100, ch[cn].data[13] % 100);
+	            v / 100, v % 100, ch[cn].data[CHD_BANK] / 100, ch[cn].data[CHD_BANK] % 100);
 }
 
 void do_withdraw(int cn, int g, int s)
@@ -1432,18 +1432,18 @@ void do_withdraw(int cn, int g, int s)
 		do_char_log(cn, 0, "If you want to deposit money, then say so!\n");
 		return;
 	}
-	if (v>ch[cn].data[13] || v<0)
+	if (v>ch[cn].data[CHD_BANK] || v<0)
 	{
 		do_char_log(cn, 0, "Sorry, you don't have that much money in the bank.\n");
 		return;
 	}
 	ch[cn].gold += v;
-	ch[cn].data[13] -= v;
+	ch[cn].data[CHD_BANK] -= v;
 
 	do_update_char(cn);
 
 	do_char_log(cn, 1, "You withdraw %dG %dS; your new balance is %dG %dS.\n",
-	            v / 100, v % 100, ch[cn].data[13] / 100, ch[cn].data[13] % 100);
+	            v / 100, v % 100, ch[cn].data[CHD_BANK] / 100, ch[cn].data[CHD_BANK] % 100);
 }
 
 int get_depot_cost(int cn)
@@ -1471,7 +1471,7 @@ void do_balance(int cn)
 		do_char_log(cn, 0, "Sorry, balance works only in banks.\n");
 		return;
 	}
-	do_char_log(cn, 1, "Your balance is %dG %dS.\n", ch[cn].data[13] / 100, ch[cn].data[13] % 100);
+	do_char_log(cn, 1, "Your balance is %dG %dS.\n", ch[cn].data[CHD_BANK] / 100, ch[cn].data[CHD_BANK] % 100);
 
 	tmp = get_depot_cost(cn);
 
@@ -1654,8 +1654,8 @@ void do_lag(int cn, int lag)
 {
 	if (lag==0)
 	{
-		do_char_log(cn, 1, "Lag control turned off (was at %d).\n", ch[cn].data[19] / TICKS);
-		ch[cn].data[19] = 0;
+		do_char_log(cn, 1, "Lag control turned off (was at %d).\n", ch[cn].data[CHD_LAG] / TICKS);
+		ch[cn].data[CHD_LAG] = 0;
 		return;
 	}
 	if (lag>20 || lag<3)
@@ -1663,7 +1663,7 @@ void do_lag(int cn, int lag)
 		do_char_log(cn, 1, "Lag control needs a value between 3 and 20. Use 0 to turn it off.\n");
 		return;
 	}
-	ch[cn].data[19] = lag * TICKS;
+	ch[cn].data[CHD_LAG] = lag * TICKS;
 	do_char_log(cn, 1, "Lag control will turn you to stone if lag exceeds %d seconds.\n", lag);
 }
 
@@ -1825,7 +1825,7 @@ int dbatoi(const char *text)
 
 void do_become_purple(int cn)
 {
-	if (globs->ticker - ch[cn].data[67]<TICKS * 60 && !(ch[cn].kindred & KIN_PURPLE))
+	if (globs->ticker - ch[cn].data[CHD_PURPLEASKED]<TICKS * 60 && !(ch[cn].kindred & KIN_PURPLE))
 	{
 		do_char_log(cn, 0, " \n");
 		do_char_log(cn, 0, "You feel a god leave you. You feel alone. Scared. Unprotected.\n");
@@ -2944,8 +2944,8 @@ void do_say(int cn, char *text)
 
 	if ((ch[cn].flags & CF_PLAYER) && *text!='|')
 	{
-		ch[cn].data[71] += CNTSAY;
-		if (ch[cn].data[71]>MAXSAY)
+		ch[cn].data[CHD_SAYCOUNT] += CNTSAY;
+		if (ch[cn].data[CHD_SAYCOUNT]>MAXSAY)
 		{
 			do_char_log(cn, 0, "Oops, you're a bit too fast for me!\n");
 			return;
@@ -3249,12 +3249,12 @@ void do_char_killed(int cn, int co)
 	// cleanup for ghost companions
 	if (ch[co].temp == CT_COMPANION)
 	{
-		cc = ch[co].data[63];
-		if (IS_SANECHAR(cc) && (ch[cc].data[64] == co))
+		cc = ch[co].data[CHD_MASTER];
+		if (IS_SANECHAR(cc) && (ch[cc].data[CHD_COMPANION] == co))
 		{
-			ch[cc].data[64] = 0;
+			ch[cc].data[CHD_COMPANION] = 0;
 		}
-		ch[co].data[63] = 0;
+		ch[co].data[CHD_MASTER] = 0;
 	}
 
 	// a player killed someone or something.
@@ -3279,7 +3279,7 @@ void do_char_killed(int cn, int co)
 			}
 			else
 			{
-				ch[cn].data[67] = globs->ticker;
+				ch[cn].data[CHD_PURPLEASKED] = globs->ticker;
 				do_char_log(cn, 0, "So, you want to be a player killer, right?\n");
 				do_char_log(cn, 0, "To join the purple one and be a killer, type #purple now.\n");
 				fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
@@ -3290,10 +3290,10 @@ void do_char_killed(int cn, int co)
 		{
 			do_char_log(cn, 0, "You feel a god look into your soul. He seems to be angry.\n");
 
-			ch[cn].data[40]++;
-			if (ch[cn].data[40]<50)
+			ch[cn].data[CHD_SHOPKILLS]++;
+			if (ch[cn].data[CHD_SHOPKILLS]<50)
 			{
-				tmp = -ch[cn].data[40] * 100;
+				tmp = -ch[cn].data[CHD_SHOPKILLS] * 100;
 			}
 			else
 			{
@@ -3309,32 +3309,32 @@ void do_char_killed(int cn, int co)
 
 		if (abs(r1 - r2)<3) // aprox. own rank
 		{
-			ch[cn].data[24]++;                              // overall counter
-			if (ch[co].data[42]==27)
+			ch[cn].data[CHD_KILLS_AT]++;                              // overall counter
+			if (ch[co].data[CHD_GROUP]==27)
 			{
-				ch[cn].data[27]++;                      // black stronghold counter
+				ch[cn].data[CHD_BSKILLS_AT]++;                      // black stronghold counter
 			}
 		}
 		else if (r2>r1)     // above own rank
 		{
-			ch[cn].data[25]++;
-			if (ch[co].data[42]==27)
+			ch[cn].data[CHD_KILLS_ABOVE]++;
+			if (ch[co].data[CHD_GROUP]==27)
 			{
-				ch[cn].data[28]++;
+				ch[cn].data[CHD_BSKILLS_ABOVE]++;
 			}
 		}
 		else     // below own rank
 		{
-			ch[cn].data[23]++;
-			if (ch[co].data[42]==27)
+			ch[cn].data[CHD_KILLS_BELOW]++;
+			if (ch[co].data[CHD_GROUP]==27)
 			{
-				ch[cn].data[26]++;
+				ch[cn].data[CHD_BSKILLS_BELOW]++;
 			}
 		}
 
 		if (ch[co].flags & (CF_PLAYER))
 		{
-			ch[cn].data[29]++;
+			ch[cn].data[CHD_PLAYERKILLS]++;
 		}
 		else
 		{
@@ -3348,16 +3348,16 @@ void do_char_killed(int cn, int co)
 	}
 
 	// a follower (garg, ghost comp or whatever) killed someone or something.
-	if (cn && cn!=co && !(ch[cn].flags & (CF_PLAYER)) && (cc = ch[cn].data[63])!=0 && (ch[cc].flags & (CF_PLAYER)))
+	if (cn && cn!=co && !(ch[cn].flags & (CF_PLAYER)) && (cc = ch[cn].data[CHD_MASTER])!=0 && (ch[cc].flags & (CF_PLAYER)))
 	{
 		if (!(ch[co].flags & (CF_PLAYER)) && ch[co].alignment==10000)
 		{
 			do_char_log(cc, 0, "A goddess is about to turn your follower into a frog, but notices that you are responsible. You feel her do something to you. Nothing good, that's for sure.\n");
 
-			ch[cc].data[40]++;
-			if (ch[cc].data[40]<50)
+			ch[cc].data[CHD_SHOPKILLS]++;
+			if (ch[cc].data[CHD_SHOPKILLS]<50)
 			{
-				tmp = -ch[cc].data[40] * 100;
+				tmp = -ch[cc].data[CHD_SHOPKILLS] * 100;
 			}
 			else
 			{
@@ -3377,24 +3377,24 @@ void do_char_killed(int cn, int co)
 		}
 
 		// set killed by message (buggy!)
-		ch[co].data[14]++;
+		ch[co].data[CHD_DEATHS]++;
 		if (cn)
 		{
 			if (ch[cn].flags & (CF_PLAYER))
 			{
-				ch[co].data[15] = cn | 0x10000;
+				ch[co].data[CHD_KILLEDBY] = cn | 0x10000;
 			}
 			else
 			{
-				ch[co].data[15] = ch[cn].temp;
+				ch[co].data[CHD_KILLEDBY] = ch[cn].temp;
 			}
 		}
 		else
 		{
-			ch[co].data[15] = 0;
+			ch[co].data[CHD_KILLEDBY] = 0;
 		}
-		ch[co].data[16] = globs->mdday + globs->mdyear * 300;
-		ch[co].data[17] = ch[co].x + ch[co].y * MAPX;
+		ch[co].data[CHD_DEATHDATE] = globs->mdday + globs->mdyear * 300;
+		ch[co].data[CHD_DEATHAREA] = ch[co].x + ch[co].y * MAPX;
 	}
 
 	remove_enemy(co);
@@ -3627,8 +3627,8 @@ void do_char_killed(int cn, int co)
 		ch[cc].flags  = CF_BODY;
 		ch[cc].a_hp = 0;
 		ch[cc].data[CHD_CORPSEOWNER] = co;
-		ch[cc].data[99] = 1;
-		ch[cc].data[98] = 0;
+		ch[cc].data[CHD_BODY_PLAYER] = 1;
+		ch[cc].data[CHD_BODY_AGE] = 0;
 
 		ch[cc].attack_cn = 0;
 		ch[cc].skill_nr  = 0;
@@ -3654,7 +3654,7 @@ void do_char_killed(int cn, int co)
 		{
 			int nr, c2;
 
-			c2 = ch[co].data[97];
+			c2 = ch[co].data[CHD_USURP];
 
 			if (IS_SANECHAR(c2))
 			{
@@ -3682,7 +3682,7 @@ void do_char_killed(int cn, int co)
 		}
 		ch[co].a_hp = 0;
 #ifdef KILLERONLY
-		if ((cc = ch[cn].data[63])!=0 && (ch[cc].flags & (CF_PLAYER)))
+		if ((cc = ch[cn].data[CHD_MASTER])!=0 && (ch[cc].flags & (CF_PLAYER)))
 		{
 			ch[co].data[CHD_CORPSEOWNER] = cc;
 		}
@@ -3697,8 +3697,8 @@ void do_char_killed(int cn, int co)
 #else
 		ch[co].data[CHD_CORPSEOWNER] = 0;
 #endif
-		ch[co].data[99] = 0;
-		ch[co].data[98] = 0;
+		ch[co].data[CHD_BODY_PLAYER] = 0;
+		ch[co].data[CHD_BODY_AGE] = 0;
 
 		ch[co].attack_cn = 0;
 		ch[co].skill_nr  = 0;
@@ -3922,16 +3922,16 @@ void do_give_exp(int cn, int p, int gflag, int rank)
 		}
 		else     // we're an NPC
 		{
-			if ((co = ch[cn].data[63])!=0) // we are the follower of someone
+			if ((co = ch[cn].data[CHD_MASTER])!=0) // we are the follower of someone
 			{
 				do_give_exp(cn, p, 0, rank);
-				if ((master = ch[cn].data[63])>0 && master<MAXCHARS && ch[master].points_tot>ch[cn].points_tot)
+				if ((master = ch[cn].data[CHD_MASTER])>0 && master<MAXCHARS && ch[master].points_tot>ch[cn].points_tot)
 				{
-					ch[cn].data[28] += scale_exps2(master, rank, p);
+					ch[cn].data[NPD_EXP] += scale_exps2(master, rank, p);
 				}
 				else
 				{
-					ch[cn].data[28] += scale_exps2(cn, rank, p);
+					ch[cn].data[NPD_EXP] += scale_exps2(cn, rank, p);
 				}
 			}
 		}
@@ -3940,7 +3940,7 @@ void do_give_exp(int cn, int p, int gflag, int rank)
 	{
 		if (rank>=0 && rank<=24)
 		{
-			if ((master = ch[cn].data[63])>0 && master<MAXCHARS && ch[master].points_tot>ch[cn].points_tot)
+			if ((master = ch[cn].data[CHD_MASTER])>0 && master<MAXCHARS && ch[master].points_tot>ch[cn].points_tot)
 			{
 				p = scale_exps2(master, rank, p);
 			}
@@ -3987,7 +3987,7 @@ int do_hurt(int cn, int co, int dam, int type)
 		item_damage_armor(co, dam);
 	}
 
-	if (!(ch[cn].flags & CF_PLAYER) && ch[cn].data[63]==co)
+	if (!(ch[cn].flags & CF_PLAYER) && ch[cn].data[CHD_MASTER]==co)
 	{
 		noexp = 1;
 	}
@@ -4133,7 +4133,7 @@ int do_hurt(int cn, int co, int dam, int type)
 		fx_add_effect(6, 0, ch[co].x, ch[co].y, 0);
 
 		chlog(co, "Saved by the Gods (new luck=%d)", ch[co].luck);
-		ch[co].data[44]++;
+		ch[co].data[CHD_SAVED]++;
 
 		do_notify_char(cn, NT_DIDKILL, co, 0, 0, 0);
 		do_area_notify(cn, co, ch[cn].x, ch[cn].y, NT_SEEKILL, cn, co, 0, 0);
@@ -5406,11 +5406,11 @@ void do_regenerate(int cn)
 
 	if (hp && ch[cn].a_hp<ch[cn].hp[5] * 900)
 	{
-		ch[cn].data[92] = TICKS * 60;
+		ch[cn].data[CHD_AWAKE] = TICKS * 60;
 	}
 	if (mana && ch[cn].a_mana<ch[cn].mana[5] * 900)
 	{
-		ch[cn].data[92] = TICKS * 60;
+		ch[cn].data[CHD_AWAKE] = TICKS * 60;
 	}
 
 	if (ch[cn].a_end<1500 && ch[cn].mode!=0)
@@ -5430,7 +5430,7 @@ void do_regenerate(int cn)
 	{
 		if ((in = ch[cn].spell[n])!=0)
 		{
-//                      ch[cn].data[92]=TICKS*60;
+//                      ch[cn].data[CHD_AWAKE]=TICKS*60;
 			if (it[in].flags & IF_PERMSPELL)
 			{
 				if (it[in].hp[0]!=-1)
@@ -5479,7 +5479,7 @@ void do_regenerate(int cn)
 					{
 						int co;
 
-						if (ch[cn].temp==CT_COMPANION && (co = ch[cn].data[63]) &&
+						if (ch[cn].temp==CT_COMPANION && (co = ch[cn].data[CHD_MASTER]) &&
 						    IS_SANEPLAYER(co) && (it[in].temp==SK_BLESS ||
 						                          it[in].temp==SK_PROTECT || it[in].temp==SK_ENHANCE))
 						{
@@ -6190,7 +6190,7 @@ void do_pay_depot(int cn)
 	{
 		c = get_depot_cost(cn);
 
-		if (c>ch[cn].data[13])
+		if (c>ch[cn].data[CHD_BANK])
 		{
 			lv = 99999999;
 			ln = -1;
@@ -6211,7 +6211,7 @@ void do_pay_depot(int cn)
 				chlog(cn, "PANIC: depot forced sale failed!");
 				return;
 			}
-			ch[cn].data[13] += lv / 2;
+			ch[cn].data[CHD_BANK] += lv / 2;
 			in = ch[cn].depot[ln];
 			it[in].used = USE_EMPTY;
 			ch[cn].depot[ln] = 0;
@@ -6221,7 +6221,7 @@ void do_pay_depot(int cn)
 		}
 		else
 		{
-			ch[cn].data[13] -= c;
+			ch[cn].data[CHD_BANK] -= c;
 			ch[cn].depot_cost += c;
 			break;
 		}
@@ -6342,8 +6342,8 @@ void do_look_char(int cn, int co, int godflag, int autoflag, int lootflag)
 	{
 		if ((ch[cn].flags & CF_PLAYER) && !autoflag)
 		{
-			ch[cn].data[71] += CNTSAY;
-			if (ch[cn].data[71]>MAXSAY)
+			ch[cn].data[CHD_SAYCOUNT] += CNTSAY;
+			if (ch[cn].data[CHD_SAYCOUNT]>MAXSAY)
 			{
 				do_char_log(cn, 0, "Oops, you're a bit too fast for me!\n");
 				return;
@@ -6359,7 +6359,7 @@ void do_look_char(int cn, int co, int godflag, int autoflag, int lootflag)
 			do_char_log(cn, 1, "You see %s.\n", ch[co].reference);
 		}
 
-		if (IS_PLAYER(co) && ch[co].data[0])
+		if (IS_PLAYER(co) && ch[co].data[CHD_AFK])
 		{
 			if (ch[co].text[0][0])
 			{
@@ -6382,34 +6382,34 @@ void do_look_char(int cn, int co, int godflag, int autoflag, int lootflag)
 			do_char_log(co, 1, "%s looks at you.\n", ch[cn].name);
 		}
 
-		if ((ch[co].flags & (CF_PLAYER)) && ch[co].data[14] && !(ch[co].flags & CF_GOD))
+		if ((ch[co].flags & (CF_PLAYER)) && ch[co].data[CHD_DEATHS] && !(ch[co].flags & CF_GOD))
 		{
-			if (!ch[co].data[15])
+			if (!ch[co].data[CHD_KILLEDBY])
 			{
 				killer = "unknown causes";
 			}
-			else if (ch[co].data[15]>=MAXCHARS)
+			else if (ch[co].data[CHD_KILLEDBY]>=MAXCHARS)
 			{
-				killer = ch[ch[co].data[15] & 0xffff].reference;
+				killer = ch[ch[co].data[CHD_KILLEDBY] & 0xffff].reference;
 			}
 			else
 			{
-				killer = ch_temp[ch[co].data[15]].reference;
+				killer = ch_temp[ch[co].data[CHD_KILLEDBY]].reference;
 			}
 
 			do_char_log(cn, 1, "%s died %d times, the last time on the day %d of the year %d, killed by %s %s.\n",
 			            ch[co].reference,
-			            ch[co].data[14],
-			            ch[co].data[16] % 300, ch[co].data[16] / 300,
+			            ch[co].data[CHD_DEATHS],
+			            ch[co].data[CHD_DEATHDATE] % 300, ch[co].data[CHD_DEATHDATE] / 300,
 			            killer,
-			            get_area_m(ch[co].data[17] % MAPX, ch[co].data[17] / MAPX, 1));
+			            get_area_m(ch[co].data[CHD_DEATHAREA] % MAPX, ch[co].data[CHD_DEATHAREA] / MAPX, 1));
 		}
 
-		if ((ch[co].flags & (CF_PLAYER)) && ch[co].data[44] && !(ch[co].flags & CF_GOD))
+		if ((ch[co].flags & (CF_PLAYER)) && ch[co].data[CHD_SAVED] && !(ch[co].flags & CF_GOD))
 		{
 			do_char_log(cn, 1, "%s was saved from death %d times.\n",
 			            ch[co].reference,
-			            ch[co].data[44]);
+			            ch[co].data[CHD_SAVED]);
 		}
 
 		if ((ch[co].flags & (CF_PLAYER)) && (ch[co].flags & (CF_POH)))
@@ -7295,9 +7295,9 @@ int may_attack_msg(int cn, int co, int msg)
 	}
 
 	// player GC? act as if he would try to attack the master of the GC instead
-	if (IS_COMPANION(cn) && ch[cn].data[64]==0)
+	if (IS_COMPANION(cn) && ch[cn].data[NPD_DIEAT]==0)
 	{
-		cn = ch[cn].data[63];
+		cn = ch[cn].data[CHD_MASTER];
 		if (!IS_SANECHAR(cn))
 		{
 			return( 1);             // um, lets him try to kill this GC - it's got bad values anway
@@ -7323,9 +7323,9 @@ int may_attack_msg(int cn, int co, int msg)
 	}
 
 	// player GC? act as if he would try to attack the master of the GC instead
-	if (IS_COMPANION(co) && ch[co].data[64]==0)
+	if (IS_COMPANION(co) && ch[co].data[NPD_DIEAT]==0)
 	{
-		co = ch[co].data[63];
+		co = ch[co].data[CHD_MASTER];
 		if (!IS_SANECHAR(co))
 		{
 			return( 1);             // um, lets him try to kill this GC - it's got bad values anway
@@ -7423,7 +7423,7 @@ void do_check_new_level(int cn)
 
 	rank = points2rank(ch[cn].points_tot);
 
-	if (ch[cn].data[45]<rank)
+	if (ch[cn].data[CHD_RANKBONUS]<rank)
 	{
 		if (ch[cn].kindred & (KIN_TEMPLAR | KIN_ARCHTEMPLAR))
 		{
@@ -7448,8 +7448,8 @@ void do_check_new_level(int cn)
 			return;
 		}
 
-		diff = rank - ch[cn].data[45];
-		ch[cn].data[45] = rank;
+		diff = rank - ch[cn].data[CHD_RANKBONUS];
+		ch[cn].data[CHD_RANKBONUS] = rank;
 
 		if (diff==1)
 		{

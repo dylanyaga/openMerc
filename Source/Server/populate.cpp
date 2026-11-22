@@ -922,7 +922,7 @@ int pop_create_char(int n, int drop)
 		ch[cn].a_mana = RANDOM(8) * RANDOM(8) * RANDOM(8) * RANDOM(8) * 100;
 	}
 	ch[cn].dir = DX_DOWN;
-	ch[cn].data[92] = TICKS * 60;
+	ch[cn].data[CHD_AWAKE] = TICKS * 60;
 
 	chance = 25;
 	if (!ch[cn].skill[SK_MEDIT][0] && ch[cn].a_mana>15 * 100)
@@ -1415,7 +1415,7 @@ void pop_remove(void)
 			}
 		}
 
-		ch[n].data[99] = n;
+		ch[n].data[CHD_SAVEINDEX] = n;
 		xwrite(h1, &ch[n], sizeof(struct character));
 		chc++;
 	}
@@ -1463,7 +1463,7 @@ void pop_load(void)
 		{
 			break;
 		}
-		n = ctmp.data[99];
+		n = ctmp.data[CHD_SAVEINDEX];
 
 		if (ch[n].used!=USE_EMPTY)
 		{
@@ -1713,7 +1713,7 @@ void pop_save_char(int nr)
 	}
 
 	// save player
-	ch[nr].data[99] = nr;
+	ch[nr].data[CHD_SAVEINDEX] = nr;
 	xwrite(h1, &ch[nr], sizeof(struct character));
 	chc++;
 
@@ -1768,7 +1768,7 @@ void pop_load_char(int nr)
 		return;
 	}
 
-	if (read(h1, &ctmp, sizeof(struct character))<1 || ctmp.data[99]!=nr)
+	if (read(h1, &ctmp, sizeof(struct character))<1 || ctmp.data[CHD_SAVEINDEX]!=nr)
 	{
 		xlog("data seems to be corrupt. Giving up.");
 		return;

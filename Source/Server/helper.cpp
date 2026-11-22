@@ -1020,29 +1020,29 @@ int killed_class(int cn, int val)
 	if (val<32)
 	{
 		bit = 1 << (val);
-		tmp = ch[cn].data[60] & bit;
-		ch[cn].data[60] |= bit;
+		tmp = ch[cn].data[CHD_KILLFLAGS1ST] & bit;
+		ch[cn].data[CHD_KILLFLAGS1ST] |= bit;
 		return(tmp);
 	}
 	else if (val<64)
 	{
 		bit = 1 << (val - 32);
-		tmp = ch[cn].data[61] & bit;
-		ch[cn].data[61] |= bit;
+		tmp = ch[cn].data[CHD_KILLFLAGS1ST + 1] & bit;
+		ch[cn].data[CHD_KILLFLAGS1ST + 1] |= bit;
 		return(tmp);
 	}
 	else if (val<96)
 	{
 		bit = 1 << (val - 64);
-		tmp = ch[cn].data[62] & bit;
-		ch[cn].data[62] |= bit;
+		tmp = ch[cn].data[CHD_KILLFLAGS1ST + 2] & bit;
+		ch[cn].data[CHD_KILLFLAGS1ST + 2] |= bit;
 		return(tmp);
 	}
 	else
 	{
 		bit = 1 << (val - 96);
-		tmp = ch[cn].data[63] & bit;
-		ch[cn].data[63] |= bit;
+		tmp = ch[cn].data[CHD_KILLFLAGS1ST + 3] & bit;
+		ch[cn].data[CHD_KILLFLAGS1ST + 3] |= bit;
 		return(tmp);
 	}
 }
@@ -1209,11 +1209,11 @@ int use_labtransfer(int cn, int nr, int exp)
 		return(0);
 	}
 
-	ch[co].data[64] = globs->ticker + 5 * 60 * TICKS; // die in two minutes if not otherwise
-	ch[co].data[24] = 0;    // do not interfere in fights
-	ch[co].data[36] = 0;    // no walking around
-	ch[co].data[43] = 0;    // don't attack anyone
-	ch[co].data[80] = 0;    // no enemies
+	ch[co].data[NPD_DIEAT] = globs->ticker + 5 * 60 * TICKS; // die in two minutes if not otherwise
+	ch[co].data[NPD_FIGHTMODE] = 0;    // do not interfere in fights
+	ch[co].data[NPD_FRUST] = 0;    // no walking around
+	ch[co].data[NPD_ATTACKGROUP1ST] = 0;    // don't attack anyone
+	ch[co].data[CHD_ENEMY1ST] = 0;    // no enemies
 
 	ch[co].data[0] = cn;      // person to make solve
 	ch[co].data[1] = nr;      // labnr
@@ -1240,7 +1240,7 @@ void use_labtransfer2(int cn, int co)
 {
 	int cc;
 
-	if (IS_COMPANION(cn) && (cc = ch[cn].data[63])==ch[co].data[0])
+	if (IS_COMPANION(cn) && (cc = ch[cn].data[CHD_MASTER])==ch[co].data[0])
 	{
 		do_char_log(cc, 0, "Your Companion killed your enemy.\n");
 		finish_laby_teleport(cc, ch[co].data[1], ch[co].data[2]);
@@ -1257,7 +1257,7 @@ void use_labtransfer2(int cn, int co)
 	finish_laby_teleport(cn, ch[co].data[1], ch[co].data[2]);
 	chlog(cn, "Solved Labkeeper Room");
 
-	if ((cc = ch[cn].data[64]) && IS_SANENPC(cc) && IS_COMPANION(cc))         // transfer GC as well
+	if ((cc = ch[cn].data[CHD_COMPANION]) && IS_SANENPC(cc) && IS_COMPANION(cc))         // transfer GC as well
 	{
 		god_transfer_char(cc, 512, 512);
 	}
@@ -1355,17 +1355,17 @@ void player_analyser(int cn, char *text)
 
 	if (is_badword(text))
 	{
-		ch[cn].data[72] += TICKS * 50;
-		if (ch[cn].data[72]>TICKS * 120)
+		ch[cn].data[CHD_BADWORDS] += TICKS * 50;
+		if (ch[cn].data[CHD_BADWORDS]>TICKS * 120)
 		{
 			do_char_log(cn, 0, "Don't say I didn't warn you. Now I'll shut your mouth for you!\n");
 			ch[cn].flags |= CF_SHUTUP;
-			chlog(cn, "Auto-Shutup for \"%s\" (%d)", text, ch[cn].data[72] / TICKS);
+			chlog(cn, "Auto-Shutup for \"%s\" (%d)", text, ch[cn].data[CHD_BADWORDS] / TICKS);
 		}
-		else if (ch[cn].data[72]>TICKS * 80)
+		else if (ch[cn].data[CHD_BADWORDS]>TICKS * 80)
 		{
 			do_char_log(cn, 0, "My, what a filthy mouth you have. You'd better keep it closed for a while!\n");
-			chlog(cn, "Bad-Mouth warning for \"%s\" (%d)", text, ch[cn].data[72] / TICKS);
+			chlog(cn, "Bad-Mouth warning for \"%s\" (%d)", text, ch[cn].data[CHD_BADWORDS] / TICKS);
 		}
 	}
 }

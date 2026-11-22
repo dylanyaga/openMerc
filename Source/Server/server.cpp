@@ -95,7 +95,7 @@ void chlog(int cn, const char *format, ...)
 
 	name = ch[cn].name;
 
-	if ((co = ch[cn].data[97]) && IS_SANECHAR(co) && IS_PLAYER(co))
+	if ((co = ch[cn].data[CHD_USURP]) && IS_SANECHAR(co) && IS_PLAYER(co))
 	{
 		usurp = ch[co].name;
 	}
@@ -920,8 +920,8 @@ void init_world(unsigned int seed, int write_pidfile)
 			continue;
 		}
 
-		x = ch_temp[n].data[29] % MAPX;
-		y = ch_temp[n].data[29] / MAPX;
+		x = ch_temp[n].data[NPD_RESTPOS] % MAPX;
+		y = ch_temp[n].data[NPD_RESTPOS] / MAPX;
 
 		if (!x && !y)
 		{
@@ -931,7 +931,7 @@ void init_world(unsigned int seed, int write_pidfile)
 		if (abs(x - ch_temp[n].x) + abs(y - ch_temp[n].y)>200)
 		{
 			xlog("RESET %d (%s): %d %d -> %d %d", n, ch_temp[n].name, ch_temp[n].x, ch_temp[n].y, x, y);
-			ch_temp[n].data[29] = ch_temp[n].x + ch_temp[n].y * MAPX;
+			ch_temp[n].data[NPD_RESTPOS] = ch_temp[n].x + ch_temp[n].y * MAPX;
 		}
 	}
 

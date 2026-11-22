@@ -1063,7 +1063,7 @@ void god_info(int cn, int co)
 	do_char_log(cn, 2, "Speed=%d. Gold=%d.%02dG (%d.%02dG).\n",
 	            ch[co].speed,
 	            ch[co].gold / 100, ch[co].gold % 100,
-	            ch[co].data[13] / 100, ch[co].data[13] % 100);
+	            ch[co].data[CHD_BANK] / 100, ch[co].data[CHD_BANK] % 100);
 	if (IS_PLAYER(co) && IS_PURPLE(co) && ch[co].data[CHD_ATTACKTIME])
 	{
 		if (IS_IMP(cn) && IS_SANEPLAYER(ch[co].data[CHD_ATTACKVICT]))
@@ -1083,14 +1083,14 @@ void god_info(int cn, int co)
 		if (IS_PLAYER(co))
 		{
 			do_char_log(cn, 3, "Killed %d NPCs below rank, %d NPCs at rank, %d NPCs above rank.\n",
-			            ch[co].data[23], ch[co].data[24], ch[co].data[25]);
+			            ch[co].data[CHD_KILLS_BELOW], ch[co].data[CHD_KILLS_AT], ch[co].data[CHD_KILLS_ABOVE]);
 			do_char_log(cn, 3, "Killed %d players outside arena, killed %d shopkeepers.\n",
-			            ch[co].data[29], ch[co].data[40]);
+			            ch[co].data[CHD_PLAYERKILLS], ch[co].data[CHD_SHOPKILLS]);
 			do_char_log(cn, 3, "BS: Killed %d NPCs below rank, %d NPCs at rank, %d NPCs above rank, %d candles returned.\n",
-			            ch[co].data[26], ch[co].data[27], ch[co].data[28], ch[co].data[43]);
+			            ch[co].data[CHD_BSKILLS_BELOW], ch[co].data[CHD_BSKILLS_AT], ch[co].data[CHD_BSKILLS_ABOVE], ch[co].data[CHD_CANDLES]);
 		}
 		do_char_log(cn, 3, "Armor=%d, Weapon=%d. Alignment=%d.\n", ch[co].armor, ch[co].weapon, ch[co].alignment);
-		do_char_log(cn, 3, "Group=%d (%d), Single Awake=%d, Spells=%d.\n", ch[co].data[42], group_active(co), ch[co].data[92], ch[co].data[96]);
+		do_char_log(cn, 3, "Group=%d (%d), Single Awake=%d, Spells=%d.\n", ch[co].data[CHD_GROUP], group_active(co), ch[co].data[CHD_AWAKE], ch[co].data[CHD_QUEUEDSPELLS]);
 		do_char_log(cn, 3, "Luck=%d, Gethit_Dam=%d.\n", ch[co].luck, ch[co].gethit_dam);
 		do_char_log(cn, 3, "Current Online Time: %dd %dh %dm %ds, Total Online Time: %dd %dh %dm %ds.\n",
 		            ch[co].current_online_time / (TICKS * 60 * 60 * 24),
@@ -1102,9 +1102,9 @@ void god_info(int cn, int co)
 		            ch[co].total_online_time / (TICKS * 60) % 60,
 		            ch[co].total_online_time / (TICKS) % 60);
 
-		if (IS_SANENPC(co) && ch[co].data[64])
+		if (IS_SANENPC(co) && ch[co].data[NPD_DIEAT])
 		{
-			t  = ch[co].data[64] - globs->ticker;
+			t  = ch[co].data[NPD_DIEAT] - globs->ticker;
 			t /= TICKS;
 			do_char_log(cn, 3, "Will self destruct in %dm %ds.\n", t / 60, t % 60);
 		}
@@ -1299,7 +1299,7 @@ void god_who(int cn)
 		{
 			continue;
 		}
-		if (ch[n].data[63] != cn)
+		if (ch[n].data[CHD_MASTER] != cn)
 		{
 			continue;
 		}
@@ -1923,16 +1923,16 @@ int god_thrall(int cn, char *spec1, char *spec2)
 
 	/* tricky: make thrall act like a ghost companion */
 	ch[ct].temp = CT_COMPANION;
-	ch[ct].data[64] = globs->ticker + 7 * 24 * 3600 * TICKS; // die in one week if not otherwise
-	ch[ct].data[42] = 65536 + cn;                       // set group
-	ch[ct].data[59] = 65536 + cn;                       // protect all other members of this group
+	ch[ct].data[NPD_DIEAT] = globs->ticker + 7 * 24 * 3600 * TICKS; // die in one week if not otherwise
+	ch[ct].data[CHD_GROUP] = 65536 + cn;                       // set group
+	ch[ct].data[NPD_HELPGROUP] = 65536 + cn;                       // protect all other members of this group
 
 	/* make thrall harmless */
-	ch[ct].data[24] = 0;    // do not interfere in fights
-	ch[ct].data[36] = 0;    // no walking around
-	ch[ct].data[43] = 0;    // don't attack anyone
-	ch[ct].data[80] = 0;    // no enemies
-	ch[ct].data[63] = cn;   // obey and protect enthraller
+	ch[ct].data[NPD_FIGHTMODE] = 0;    // do not interfere in fights
+	ch[ct].data[NPD_FRUST] = 0;    // no walking around
+	ch[ct].data[NPD_ATTACKGROUP1ST] = 0;    // don't attack anyone
+	ch[ct].data[CHD_ENEMY1ST] = 0;    // no enemies
+	ch[ct].data[CHD_MASTER] = cn;   // obey and protect enthraller
 
 	ch[ct].flags |= CF_SHUTUP | CF_THRALL;
 
@@ -2990,11 +2990,11 @@ void god_racechange(int co, int temp)
 		ch[co].data[n] = old.data[n];
 	}
 
-	ch[co].data[18] = 0;      // pentagram experience
-	ch[co].data[20] = 0;      // highest gorge solved
-	ch[co].data[21] = 0;      // seyan'du sword bits
-	ch[co].data[22] = 0;      // arena monster reset
-	ch[co].data[45] = 0;      // current rank
+	ch[co].data[CHD_PENTEXP] = 0;      // pentagram experience
+	ch[co].data[CHD_GORGE] = 0;      // highest gorge solved
+	ch[co].data[CHD_SEYANSHRINES] = 0;      // seyan'du sword bits
+	ch[co].data[CHD_ARENAMONSTER] = 0;      // arena monster reset
+	ch[co].data[CHD_RANKBONUS] = 0;      // current rank
 
 	for (n = 0; n<62; n++)
 	{
@@ -3209,7 +3209,7 @@ void god_set_name(int cn, int co, char *name)
 		do_char_log(cn, 0, "Bad character number: %d\n", co);
 		return;
 	}
-	else if (!IS_GOD(cn) && ch[co].data[63]!=cn)
+	else if (!IS_GOD(cn) && ch[co].data[CHD_MASTER]!=cn)
 	{
 		do_char_log(cn, 0, "Character %d isn't one of your thralls.\n", co);
 		return;
@@ -3261,12 +3261,12 @@ void god_usurp(int cn, int co)
 
 	if (ch[cn].flags & CF_USURP)
 	{
-		ch[co].data[97] = ch[cn].data[97];
-		ch[cn].data[97] = 0;
+		ch[co].data[CHD_USURP] = ch[cn].data[CHD_USURP];
+		ch[cn].data[CHD_USURP] = 0;
 	}
 	else
 	{
-		ch[co].data[97] = cn;
+		ch[co].data[CHD_USURP] = cn;
 		ch[cn].flags |= CF_CCP;
 	}
 
@@ -3290,7 +3290,7 @@ void god_exit_usurp(int cn)
 	int co, nr;
 
 	ch[cn].flags &= ~(CF_USURP | CF_STAFF | CF_IMMORTAL | CF_GOD | CF_CREATOR);
-	co = ch[cn].data[97];
+	co = ch[cn].data[CHD_USURP];
 	ch[co].flags &= ~CF_CCP;
 
 	nr = ch[cn].player;
@@ -3440,7 +3440,7 @@ void god_minor_racechange(int cn, int t) // note: cannot deal with values which 
 		ch[cn].skill[n][3] = ch_temp[t].skill[n][3];
 	}
 
-	ch[cn].data[45] = 0;      // reset level
+	ch[cn].data[CHD_RANKBONUS] = 0;      // reset level
 	do_check_new_level(cn);
 }
 

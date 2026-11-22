@@ -446,7 +446,7 @@ int pathfinder(int cn, int x1, int y1, int flag, int x2, int y2)
 		return( -1);
 	}
 
-	if (ch[cn].attack_cn || (!(ch[cn].flags & (CF_PLAYER | CF_USURP)) && ch[cn].data[78]))
+	if (ch[cn].attack_cn || (!(ch[cn].flags & (CF_PLAYER | CF_USURP)) && ch[cn].data[NPD_INVISATTACK]))
 	{
 		maxstep = max(abs(ch[cn].x - x1), abs(ch[cn].y - y1)) * 4 + 50;
 	}

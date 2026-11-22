@@ -289,25 +289,8 @@ extern unsigned int mapmarker;
 #define SK_WARCRY   35
 #define SK_WARCRY2  (SK_WARCRY+100)
 
-/* ch.data[] definitions */
-/* (this list is growing very slowly;
-   see definitions at the beginning of driver.c for NPCs and
-   README for player characters. */
-#define CHD_AFK         0
-#define CHD_MINGROUP    1
-#define CHD_MAXGROUP    9
-#define CHD_FIGHTBACK   11
-#define CHD_GROUP       42
-#define CHD_MASTER      63
-#define CHD_COMPANION   64
-#define CHD_ALLOW       65
-#define CHD_CORPSEOWNER 66
-#define CHD_RIDDLER     67
-#define CHD_ATTACKTIME  68
-#define CHD_ATTACKVICT  69
-#define CHD_TALKATIVE   71
-#define CHD_ENEMY1ST    80
-#define CHD_ENEMYZZZ    91
+/* ch.data[] slot names: chardata.h */
+#include "chardata.h"
 
 #define RANKS 24
 

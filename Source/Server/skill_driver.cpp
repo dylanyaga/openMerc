@@ -37,7 +37,7 @@ int player_or_ghost(int cn, int co)
 	{
 		return( 1);
 	}
-	if (ch[co].data[63]==cn)
+	if (ch[co].data[CHD_MASTER]==cn)
 	{
 		return( 1);
 	}
@@ -439,8 +439,8 @@ void skill_light(int cn)
 
 	if (ch[cn].flags & CF_PLAYER)
 	{
-		ch[cn].data[71] += CNTSAY;
-		if (ch[cn].data[71]>MAXSAY)
+		ch[cn].data[CHD_SAYCOUNT] += CNTSAY;
+		if (ch[cn].data[CHD_SAYCOUNT]>MAXSAY)
 		{
 			do_char_log(cn, 0, "Oops, you're a bit too fast for me!\n");
 			return;
@@ -2247,7 +2247,7 @@ void skill_ghost(int cn)
 
 	if ((ch[cn].flags & CF_PLAYER) && (co = ch[cn].data[CHD_COMPANION]))
 	{
-		if (!IS_SANECHAR(co) || ch[co].data[63]!=cn || (ch[co].flags & CF_BODY) || ch[co].used==USE_EMPTY)
+		if (!IS_SANECHAR(co) || ch[co].data[CHD_MASTER]!=cn || (ch[co].flags & CF_BODY) || ch[co].used==USE_EMPTY)
 		{
 			co = 0;
 		}
@@ -2340,18 +2340,18 @@ void skill_ghost(int cn)
 
 	base = spell_race_mod(base, ch[cn].kindred);
 
-	ch[cc].data[29] = 0;                              // reset experience earned
-	ch[cc].data[42] = 65536 + cn;                       // set group
+	ch[cc].data[NPD_RESTPOS] = 0;                              // "reset experience earned" (sic: that counter is NPD_EXP)
+	ch[cc].data[CHD_GROUP] = 65536 + cn;                       // set group
 	ch[cc].kindred &= ~(KIN_MONSTER);
 
 	if (co)
 	{
 		ch[cc].attack_cn = co;
 		idx = co | (char_id(co) << 16);
-		ch[cc].data[80] = idx;            // add enemy to kill list
+		ch[cc].data[CHD_ENEMY1ST] = idx;            // add enemy to kill list
 	}
-	ch[cc].data[63] = cn;
-	ch[cc].data[69] = cn;
+	ch[cc].data[CHD_MASTER] = cn;
+	ch[cc].data[NPD_FOLLOW] = cn;
 	if (ch[cn].flags & CF_PLAYER)
 	{
 		ch[cc].data[CHD_COMPANION] = 0;                    // player GCs stay forever
@@ -2360,14 +2360,14 @@ void skill_ghost(int cn)
 	{
 		ch[cc].data[CHD_COMPANION] = globs->ticker + TICKS * 60 * 5; // NPC GCs stay only for 5 minutes
 	}
-	ch[cc].data[98] = globs->ticker + COMPANION_TIMEOUT;
+	ch[cc].data[NPD_NOSEEMASTER] = globs->ticker + COMPANION_TIMEOUT;
 
 	strcpy(ch[cc].text[0], "#14#Yes! %s buys the farm!");
 	strcpy(ch[cc].text[1], "#13#Yahoo! An enemy! Prepare to die, %s!");
 	strcpy(ch[cc].text[3], "My successor will avenge me, %s!");
 	ch[cc].data[CHD_TALKATIVE] = ch_temp[CT_COMPANION].data[CHD_TALKATIVE];
 
-	ch[cc].data[48] = 33;
+	ch[cc].data[NPD_DEATHTALK] = 33;
 
 	for (n = 0; n<5; n++)
 	{

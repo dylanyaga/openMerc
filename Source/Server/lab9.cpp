@@ -482,7 +482,7 @@ int lab9_guesser_says(int cn, char *text)
 	}
 
 	// is the riddler a certified riddler?
-	ar = ch[riddler].data[72]; // area of knowledge
+	ar = ch[riddler].data[NPD_KNOWAREA]; // area of knowledge
 	if ((ar < RIDDLE_MIN_AREA) || (ar > RIDDLE_MAX_AREA))
 	{
 		ch[cn].data[CHD_RIDDLER] = 0;
@@ -578,7 +578,7 @@ void lab9_pose_riddle(int riddler, int co)
 	const char *question;
 	const char *p, *q;
 
-	idx = ch[riddler].data[72] - RIDDLE_MIN_AREA;
+	idx = ch[riddler].data[NPD_KNOWAREA] - RIDDLE_MIN_AREA;
 	rno = 1 + RANDOM(MAX_RIDDLES);
 	question = riddles[idx][rno - 1].question;
 	guesser[idx]  = co;

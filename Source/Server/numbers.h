@@ -6,6 +6,9 @@
 
  **************************************************************************/
 
+#ifndef OPENMERC_NUMBERS_H
+#define OPENMERC_NUMBERS_H
+
 #define CT_COMPANION 158
 
 #define COMPANION_TIMEOUT (5 * 60 * TICKS)
@@ -212,3 +215,5 @@
 #define IT_TITANIUM_ARMOR          95    /* Titanium Armor */
 #define IT_EMERALD_HELMET          981   /* Emerald Helmet */
 #define IT_EMERALD_ARMOR           982   /* Emerald Armor */
+
+#endif

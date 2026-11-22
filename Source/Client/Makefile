@@ -146,7 +146,8 @@ package: $(EXE)
 	done
 	cp mouse.cur res/cursor*.cur $(PKG)/cursors/
 	# the setup screen's backdrop, sprite 5 (made from the website's
-	# Source/Server/Web/gfx/back4.gif: blue channel, auto-levelled, x0.36, as red)
+	# Source/Server/Web/gfx/back4.gif: blue channel, 3x3 median + 0.6 blur
+	# (wrapping) against its dither, auto-levelled, x0.36, as red)
 	cp res/setup_back.png $(PKG)/gfx/00005.png
 ifeq ($(PLATFORM),win32)
 	cp -f $(SDL_DIR)/bin/SDL3.dll $(PKG)/

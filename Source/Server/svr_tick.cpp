@@ -3900,19 +3900,11 @@ static int cl = 0;
 static int  cltick = 0;
 static int  wakeup = 1;
 
-void tick(void)
+/* ---- the tick, in phases (called in this order by tick()) ---- */
+
+/* the game clock: ticker, uptime statistics, a player saved now and then */
+static void tick_clock(int hour)
 {
-	int n, cnt, hour, awake, body, online = 0, plon;
-	unsigned long long prof;
-	time_t t;
-	struct tm *tm;
-
-	prof_tick();
-
-	t  = merc_time();
-	tm = localtime(&t);
-	hour = tm->tm_hour;
-
 	globs->ticker++;
 	globs->uptime++;
 
@@ -3922,6 +3914,12 @@ void tick(void)
 	{
 		pop_save_char(globs->ticker % MAXCHARS);
 	}
+}
+
+/* send each playing (or leaving) client its tick, count who is online */
+static void tick_send_ticks(int hour)
+{
+	int n, online = 0;
 
 	// send tick to players
 	for (n = 1; n<MAXPLAYER; n++)
@@ -3949,6 +3947,13 @@ void tick(void)
 	{
 		globs->max_online_per_hour[hour] = online;
 	}
+}
+
+/* read the clients' commands and translate them to character commands;
+   timeouts */
+static void tick_read_commands(void)
+{
+	int n;
 
 	// check for player commands and translate to character commands, also does timeout checking
 	for (n = 1; n<MAXPLAYER; n++)
@@ -3965,6 +3970,12 @@ void tick(void)
 		}
 		plr_idle(n);
 	}
+}
+
+/* advance connections that are still logging in */
+static void tick_logins(void)
+{
+	int n;
 
 	// do login stuff
 	for (n = 1; n<MAXPLAYER; n++)
@@ -3979,6 +3990,13 @@ void tick(void)
 		}
 		plr_state(n);
 	}
+}
+
+/* send each playing client what changed: map and character */
+static void tick_send_changes(void)
+{
+	int n;
+	unsigned long long prof;
 
 	// send changes to players
 	for (n = 1; n<MAXPLAYER; n++)
@@ -4015,7 +4033,14 @@ void tick(void)
 		prof_stop(11, prof);
 #endif
 	}
+}
 
+/* let the characters act (players' commands, NPC drivers), regenerate,
+   expire, remove old bodies; character statistics */
+static void tick_characters(int hour)
+{
+	int n, cnt, awake, body, plon;
+	unsigned long long prof;
 
 	// let characters act
 	cnt = awake = body = plon = 0;
@@ -4106,6 +4131,12 @@ void tick(void)
 	globs->awake = awake;
 	globs->body  = body;
 	globs->players_online = plon;
+}
+
+/* the world: respawns, effects, items, time of day and weather */
+static void tick_world(void)
+{
+	unsigned long long prof;
 
 	prof = prof_start();
 	pop_tick();
@@ -4121,6 +4152,12 @@ void tick(void)
 	prof = prof_start();
 	global_tick();
 	prof_stop(26, prof);
+}
+
+/* client tick counter and the server load statistics */
+static void tick_counters(void)
+{
+	int n;
 
 	ctick++;
 	if (ctick>19)
@@ -4140,6 +4177,29 @@ void tick(void)
 		}
 		cl = n;
 	}
+}
+
+/* one game tick (Game::step() calls it 18 times a second) */
+void tick(void)
+{
+	int hour;
+	time_t t;
+	struct tm *tm;
+
+	prof_tick();
+
+	t  = merc_time();
+	tm = localtime(&t);
+	hour = tm->tm_hour;
+
+	tick_clock(hour);
+	tick_send_ticks(hour);
+	tick_read_commands();
+	tick_logins();
+	tick_send_changes();
+	tick_characters(hour);
+	tick_world();
+	tick_counters();
 }
 
 void player_exit(int nr)

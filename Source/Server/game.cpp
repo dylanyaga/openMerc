@@ -74,6 +74,7 @@ void Game::step(void)
 	prof = prof_start();
 	tick();
 	prof_stop(25, prof);
+	storage().tick();       /* sqlite: a world snapshot now and then */
 	prof = prof_start();
 	compress_ticks();
 	prof_stop(44, prof);

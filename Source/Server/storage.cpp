@@ -1,15 +1,15 @@
 /*
  * The storage back-ends (storage.h).
  */
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <string>
 
 #include "db.h"
 #include "db_schema.h"
-#include "player_db.h"
-#include "globals_db.h"
-#include "template_db.h"
-#include "map_db.h"
+#include "snapshot.h"
+#include "world_db.h"
 #include "bans.h"
 #include "server.h"
 #include "config.h"
@@ -37,6 +37,11 @@ void DatStorage::save_player(int cn)
 	pop_save_char(cn);
 }
 
+void DatStorage::describe(char *buf, size_t size) const
+{
+	snprintf(buf, size, "dat (the .dat files)");
+}
+
 void DatStorage::load_bans()
 {
 	god_read_banlist();
@@ -47,13 +52,20 @@ void DatStorage::save_bans()
 	god_write_banlist();
 }
 
-SqliteStorage::SqliteStorage() : db_(new Db)
+struct SqliteState
+{
+	Db db;
+	SnapshotWriter writer;
+	WorldTables tables;
+};
+
+SqliteStorage::SqliteStorage() : s_(new SqliteState)
 {
 }
 
 SqliteStorage::~SqliteStorage()
 {
-	delete db_;
+	delete s_;
 }
 
 bool SqliteStorage::open()
@@ -64,241 +76,105 @@ bool SqliteStorage::open()
 	{
 		return(false);
 	}
-	if (!db_->open(db_file(), false))
+	if (!s_->db.open(db_file(), false))
 	{
 		xlog("ERROR: storage sqlite: no database %s; create it with merc-server import-dat", db_file());
 		world.close();
 		return(false);
 	}
-	if (!db_migrate(*db_, msg))
+	if (!db_migrate(s_->db, msg))
 	{
 		xlog("ERROR: storage sqlite: %s", msg.c_str());
 		close();
 		return(false);
 	}
-	{
-		Stmt st(*db_, "SELECT count(*) FROM characters");
-
-		if (!st.step() || st.integer(0)==0)
-		{
-			xlog("ERROR: storage sqlite: %s holds no players; copy them from .dat with merc-server import-dat",
-			     db_file());
-			close();
-			return(false);
-		}
-	}
-	if (!player_db_export(*db_, msg))
+	s_->tables = world_tables();
+	if (!world_db_load(s_->db, s_->tables, msg))
 	{
 		xlog("ERROR: storage sqlite: %s", msg.c_str());
 		close();
 		return(false);
 	}
 	xlog("Storage sqlite: %s", msg.c_str());
-	if (globals_db_load(*db_))
+	interval_ = atoi(config_get("snapshot_seconds", "10")) * TICKS;
+	if (interval_<TICKS)
 	{
-		xlog("Storage sqlite: globals (ticker %d) loaded", world.globals->ticker);
+		interval_ = TICKS;
 	}
-	else
-	{
-		xlog("Storage sqlite: no globals in %s yet; keeping global.dat's (saved from now on)", db_file());
-	}
-	{
-		size_t rows = 0;
-
-		if (templates_db_load_all(*db_, &rows))
-		{
-			xlog("Storage sqlite: %zu templates loaded", rows);
-		}
-		else
-		{
-			Transaction tx(*db_);
-
-			if (!tx.ok() || !templates_db_save_all(*db_) || !tx.commit())
-			{
-				xlog("ERROR: storage sqlite: could not store the templates: %s", db_->error().c_str());
-				close();
-				return(false);
-			}
-			xlog("Storage sqlite: no templates in %s yet; stored those of tchar.dat/titem.dat", db_file());
-		}
-	}
-	{
-		size_t chunks = 0;
-
-		if (map_db_load_all(*db_, &chunks))
-		{
-			xlog("Storage sqlite: the map loaded (%zu chunks)", chunks);
-		}
-		else
-		{
-			Transaction tx(*db_);
-
-			if (!tx.ok() || !map_db_save_all(*db_) || !tx.commit())
-			{
-				xlog("ERROR: storage sqlite: could not store the map: %s", db_->error().c_str());
-				close();
-				return(false);
-			}
-			xlog("Storage sqlite: no map in %s yet; stored map.dat's", db_file());
-		}
-	}
+	since_ = 0;
+	want_ = false;
+	s_->writer.start(&s_->db);
 	return(true);
 }
 
-/* the globals, the changed templates and the changed map chunks, in the
-   caller's transaction */
-bool SqliteStorage::save_world(size_t *templates, size_t *chunks)
+void SqliteStorage::snapshot()
 {
-	return(globals_db_save(*db_) && templates_db_save_changed(*db_, templates) && map_db_save_changed(*db_, chunks));
+	std::vector<Change> changes;
+
+	for (auto &t : s_->tables)
+	{
+		t->diff(changes);
+	}
+	since_ = 0;
+	want_ = false;
+	snapshots_++;
+	changes_ += (long)changes.size();
+	s_->writer.submit(std::move(changes));
 }
 
-/* after save_world: the copies follow what was committed, or not */
-static void world_saved(bool committed)
+void SqliteStorage::tick()
 {
-	if (committed)
+	since_++;
+	if ((want_ && since_>=TICKS) || since_>=interval_)
 	{
-		templates_db_committed();
-		map_db_committed();
-	}
-	else
-	{
-		templates_db_rolled_back();
-		map_db_rolled_back();
+		snapshot();
 	}
 }
 
 void SqliteStorage::sync(bool wait)
 {
 	world.sync(wait);
-	if (db_->is_open())
+	if (s_->writer.running())
 	{
-		Transaction tx(*db_);
-		size_t templates = 0, chunks = 0;
-		bool ok = tx.ok() && save_world(&templates, &chunks) && tx.commit();
+		snapshot();
+		if (wait)
+		{
+			s_->writer.drain();
+		}
+	}
+}
 
-		world_saved(ok);
-		if (!ok)
-		{
-			failures_++;
-			xlog("ERROR: storage sqlite: could not save the world: %s", db_->error().c_str());
-		}
-		else if (templates || chunks)
-		{
-			xlog("Storage sqlite: saved %zu changed templates, %zu changed map chunks", templates, chunks);
-		}
-	}
-	if (wait && db_->is_open())
-	{
-		db_->exec("PRAGMA wal_checkpoint(PASSIVE)");
-	}
+void SqliteStorage::stats(char *buf, size_t size) const
+{
+	SnapshotWriter::Stats s = s_->writer.stats();
+
+	snprintf(buf, size, "%ld snapshots, %ld changes; written: %ld (%ld records, last %.1f ms), "
+	         "failed: %ld, waiting: %zu", snapshots_, changes_, s.batches, s.records, s.last_ms, s.failures, s.queued);
+}
+
+void SqliteStorage::describe(char *buf, size_t size) const
+{
+	char s[200];
+
+	stats(s, sizeof(s));
+	snprintf(buf, size, "sqlite (%s, a snapshot every %d s): %s", db_file(), interval_ / TICKS, s);
 }
 
 void SqliteStorage::close()
 {
-	if (db_->is_open() && world.chars.is_mapped())
+	if (s_->writer.running() && world.chars.is_mapped())
 	{
-		Transaction tx(*db_);
-		size_t templates = 0, chunks = 0;
-		bool ok = tx.ok();
-		int n = 0;
+		snapshot();
+		s_->writer.stop();
+		char buf[200];
 
-		for (int cn = 1; cn<MAXCHARS && ok; cn++)
-		{
-			if (player_db_wanted(cn))
-			{
-				ok = player_db_save(*db_, cn);
-				n++;
-			}
-		}
-		ok = ok && save_world(&templates, &chunks) && tx.commit();
-		world_saved(ok);
-		if (ok)
-		{
-			xlog("Storage sqlite: %d players, the globals, %zu changed templates and %zu changed map chunks saved in %s",
-			     n, templates, chunks, db_file());
-		}
-		else
-		{
-			xlog("ERROR: storage sqlite: saving at shutdown failed: %s", db_->error().c_str());
-		}
+		stats(buf, sizeof(buf));
+		xlog("Storage sqlite: the world saved in %s (%s)", db_file(), buf);
 	}
-	db_->close();
+	s_->writer.stop();
+	s_->tables.clear();
+	s_->db.close();
 	world.close();
-}
-
-bool SqliteStorage::save(int cn, int co, const char *why)
-{
-	Transaction tx(*db_);
-	bool ok = tx.ok();
-
-	if (cn>0 && cn<MAXCHARS && player_db_wanted(cn))
-	{
-		ok = ok && player_db_save(*db_, cn);
-	}
-	if (co!=cn && co>0 && co<MAXCHARS && player_db_wanted(co))
-	{
-		ok = ok && player_db_save(*db_, co);
-	}
-	ok = ok && tx.commit();
-	if (ok)
-	{
-		saves_++;
-	}
-	else
-	{
-		failures_++;
-		xlog("ERROR: storage sqlite: could not save %d/%d (%s): %s", cn, co, why, db_->error().c_str());
-	}
-	return(ok);
-}
-
-void SqliteStorage::player_login(int cn)
-{
-	save(cn, cn, "login");
-}
-
-void SqliteStorage::player_logout(int cn)
-{
-	save(cn, cn, "logout");
-}
-
-/* the next online player after the last one saved, whatever cn the clock
-   offers (DatStorage's rolling save only ever reaches every 32nd slot) */
-void SqliteStorage::save_player(int)
-{
-	for (int i = 0; i<MAXCHARS; i++)
-	{
-		cursor_ = cursor_ % (MAXCHARS - 1) + 1;
-		if (world.chars[cursor_].used==USE_ACTIVE && player_db_wanted(cursor_))
-		{
-			save(cursor_, cursor_, "rolling");
-			return;
-		}
-	}
-}
-
-void SqliteStorage::transfer(int cn, int co)
-{
-	save(cn, co, "transfer");
-}
-
-void SqliteStorage::load_bans()
-{
-	if (!bans_db_load(*db_))
-	{
-		xlog("ERROR: storage sqlite: could not read the ban list: %s", db_->error().c_str());
-	}
-}
-
-void SqliteStorage::save_bans()
-{
-	Transaction tx(*db_);
-
-	if (!tx.ok() || !bans_db_save(*db_) || !tx.commit())
-	{
-		failures_++;
-		xlog("ERROR: storage sqlite: could not save the ban list: %s", db_->error().c_str());
-	}
 }
 
 static DatStorage dat_storage;

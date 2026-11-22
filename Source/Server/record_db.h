@@ -57,40 +57,65 @@ void bind_fields(Stmt &st, int first, const unsigned char *rec, const Field *fs,
    if an array or blob has the wrong size */
 bool read_fields(Db &db, Stmt &st, int first, unsigned char *rec, const Field *fs, size_t n);
 
-/* An array of records (e.g. all character templates) as a table: one row
-   per record that isn't all zeros, id = its index. RecordTable remembers
-   the array as last saved or loaded; save_changed() writes only the
-   records that differ from that copy (an upsert, or a delete when a record
-   became all zeros). The caller holds the transaction and then calls
-   committed() (the written records become the copy) or rolled_back()
-   (they stay changed, so the next save writes them again). */
-class RecordTable
+class SlotTable;
+
+/* one record (or map chunk) that changed, taken from the world on the main
+   thread and written by the snapshot writer (snapshot.h); bytes empty = the
+   record became all zeros (its row is deleted) */
+struct Change
+{
+	const SlotTable *table;
+	size_t id;
+	std::vector<unsigned char> bytes;
+};
+
+/* A part of the world kept in a table of world.db (world_db.h lists them):
+   the records of one array, the map chunks, the globals, the bans. The
+   table remembers the state as last saved or loaded; diff() (main thread,
+   between ticks) returns what differs now and takes it as saved, write()
+   (the snapshot writer's thread, inside its transaction) writes a run of
+   its changes. Nothing else in a SlotTable changes after construction, so
+   write() may run on another thread while diff() runs on the main one. */
+class SlotTable
 {
 public:
-	RecordTable(const char *table, const Field *fs, size_t nfields, size_t record_size, size_t count);
+	virtual ~SlotTable() = default;
+	virtual const char *name() const = 0;
 
-	/* replaces the table with the array (all non-zero records) */
-	bool save_all(Db &db, const void *base);
-	/* the table into the array (records without a row become zeros); rows = how many */
-	bool load_all(Db &db, void *base, size_t *rows);
-	/* the records changed since the last save/load; written = how many */
-	bool save_changed(Db &db, const void *base, size_t *written);
-	void committed();
-	void rolled_back();
-	/* take the array as saved (after loading it some other way) */
-	void remember(const void *base);
-	size_t rows_in(Db &db) const;
+	/* replaces the table with the world's state, which becomes the copy */
+	virtual bool save_all(Db &db) = 0;
+	/* the table into the world (and the copy): 1 = loaded, 0 = the table is
+	   empty (nothing changed), -1 = error (logged) */
+	virtual int load_all(Db &db, size_t *rows) = 0;
+	/* appends what changed since the last save/load/diff; returns how many */
+	virtual size_t diff(std::vector<Change> &out) = 0;
+	/* writes changes [begin, end) (all of this table) */
+	virtual bool write(Db &db, const Change *begin, const Change *end) const = 0;
+};
+
+/* An array of records (characters, items, effects, templates) as a table:
+   one row per record that isn't all zeros, id = its index, a column per
+   field (and a _tail per string). <base> returns the array (the world's
+   mapping, looked up when used). */
+class RecordTable : public SlotTable
+{
+public:
+	RecordTable(const char *table, const Field *fs, size_t nfields, size_t record_size, size_t count,
+	            void *(*base)(void));
+
+	const char *name() const override { return(table_.c_str()); }
+	bool save_all(Db &db) override;
+	int load_all(Db &db, size_t *rows) override;
+	size_t diff(std::vector<Change> &out) override;
+	bool write(Db &db, const Change *begin, const Change *end) const override;
 
 private:
-	bool write(Db &db, Stmt &upsert, Stmt &del, const unsigned char *rec, size_t i);
-
 	std::string table_;
 	const Field *fs_;
 	size_t nfields_, size_, count_;
-	std::string upsert_, select_;
+	void *(*base_)(void);
+	std::string upsert_, delete_, select_;
 	std::vector<unsigned char> copy_;
-	std::vector<size_t> pending_;               /* written, not yet committed */
-	std::vector<unsigned char> pending_bytes_;  /* what was written */
 };
 
 #endif

@@ -145,7 +145,7 @@ const char *const session =
 
 } // namespace
 
-TEST_CASE("storage sqlite: refuses a world without imported players")
+TEST_CASE("storage sqlite: refuses a world without a database")
 {
 	TempDir d;
 
@@ -155,7 +155,7 @@ TEST_CASE("storage sqlite: refuses a world without imported players")
 	CHECK(read_file(d.path / "sim.log").find("import-dat")!=std::string::npos);
 }
 
-TEST_CASE("storage sqlite: the same session as with dat, and the players end up in world.db")
+TEST_CASE("storage sqlite: the same session as with dat; the world ends up in world.db")
 {
 	TempDir a, b;
 	std::string out, err;
@@ -163,28 +163,30 @@ TEST_CASE("storage sqlite: the same session as with dat, and the players end up 
 	copy_world(a.path);
 	copy_world(b.path);
 	REQUIRE(run_cli({ "--data-dir", b.path.string(), "import-dat", "--yes" }, &out, &err)==0);
-	write_file(b.path / "server.conf", "storage = sqlite\n");
+	write_file(b.path / "server.conf", "storage = sqlite\nsnapshot_seconds = 2\n");
 
 	REQUIRE(simulate_in(a.path, session, 400)==0);
 	REQUIRE(simulate_in(b.path, session, 400)==0);
 	CHECK(read_file(a.path / "capture.bin")==read_file(b.path / "capture.bin"));
+	for (const char *f : { "char.dat", "item.dat", "effect.dat", "tchar.dat", "titem.dat", "global.dat", "map.dat" })
+	{
+		INFO(f);
+		CHECK(read_file(a.path / ".dat" / f)==read_file(b.path / ".dat" / f));
+	}
 
 	std::string log = read_file(b.path / "sim.log");
 	INFO(log.substr(log.size()>3000 ? log.size() - 3000 : 0));
-	CHECK(log.find("Storage sqlite: 4 players loaded")!=std::string::npos);
-	CHECK(log.find("changed map chunks saved in world.db")!=std::string::npos);
+	CHECK(log.find("Storage sqlite: loaded globals 1")!=std::string::npos);
+	CHECK(log.find("Storage sqlite: the world saved in world.db")!=std::string::npos);
+	CHECK(log.find("failed: 0")!=std::string::npos);
 	CHECK(log.find("ERROR")==std::string::npos);
 
 	Db db;
 	REQUIRE(db.open((b.path / "world.db").c_str(), false));
-	Stmt st(db, "SELECT count(*) FROM characters");
+	Stmt st(db, "SELECT count(*) FROM characters WHERE is_player=1 AND used!=0 AND is_body=0");
 	REQUIRE(st.step());
 	CHECK(st.integer(0)==5);    /* the 4 imported and the new one */
-
-	/* the globals came from the database and went back with the clock moved on */
-	CHECK(log.find("Storage sqlite: globals (ticker")!=std::string::npos);
 	Stmt ticker(db, "SELECT ticker FROM globals");
 	REQUIRE(ticker.step());
-	int saved = ticker.integer(0);
-	CHECK(saved>=400);
+	CHECK(ticker.integer(0)>=400);
 }

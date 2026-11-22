@@ -8,6 +8,7 @@
 
 #define CH(f) offsetof(struct character, f), sizeof(((struct character *)0)->f)
 #define IT(f) offsetof(struct item, f), sizeof(((struct item *)0)->f)
+#define FX(f) offsetof(struct effect, f), sizeof(((struct effect *)0)->f)
 
 const Field character_fields[] = {
 	{ "used", CH(used), Kind::num, Elem::u8, 0 },
@@ -150,3 +151,12 @@ const Field item_record_fields[] = {
 	{ "data", IT(data), Kind::arr, Elem::u32, 0 },
 };
 const size_t item_record_field_count = count(item_record_fields);
+
+const Field effect_record_fields[] = {
+	{ "used", FX(used), Kind::num, Elem::u8, 0 },
+	{ "flags", FX(flags), Kind::num, Elem::u8, 0 },
+	{ "type", FX(type), Kind::num, Elem::u8, 0 },
+	{ "duration", FX(duration), Kind::num, Elem::u32, 0 },
+	{ "data", FX(data), Kind::arr, Elem::u32, 0 },
+};
+const size_t effect_record_field_count = count(effect_record_fields);

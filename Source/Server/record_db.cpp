@@ -286,55 +286,89 @@ static bool all_zero(const unsigned char *p, size_t n)
 	return(true);
 }
 
-RecordTable::RecordTable(const char *table, const Field *fs, size_t nfields, size_t record_size, size_t count)
-	: table_(table), fs_(fs), nfields_(nfields), size_(record_size), count_(count), copy_(record_size * count)
+RecordTable::RecordTable(const char *table, const Field *fs, size_t nfields, size_t record_size, size_t count,
+                         void *(*base)(void))
+	: table_(table), fs_(fs), nfields_(nfields), size_(record_size), count_(count), base_(base),
+	  copy_(record_size * count)
 {
 	upsert_ = "INSERT INTO " + table_ + " (id, " + column_list(fs, nfields) + ") VALUES (?, " +
 	          placeholders(fs, nfields) + ") ON CONFLICT(id) DO UPDATE SET " + update_list(fs, nfields);
+	delete_ = "DELETE FROM " + table_ + " WHERE id=?";
 	select_ = "SELECT id, " + column_list(fs, nfields) + " FROM " + table_;
 }
 
-bool RecordTable::write(Db &db, Stmt &upsert, Stmt &del, const unsigned char *rec, size_t i)
+bool RecordTable::write(Db &db, const Change *begin, const Change *end) const
 {
-	if (all_zero(rec, size_))
+	Stmt upsert(db, upsert_.c_str()), del(db, delete_.c_str());
+
+	for (const Change *c = begin; c<end; c++)
 	{
-		del.reset();
-		return(del.bind(1, (int64_t)i).run());
+		if (c->bytes.empty())
+		{
+			del.reset();
+			if (!del.bind(1, (int64_t)c->id).run())
+			{
+				return(false);
+			}
+			continue;
+		}
+		upsert.reset();
+		upsert.bind(1, (int64_t)c->id);
+		bind_fields(upsert, 2, c->bytes.data(), fs_, nfields_);
+		if (!upsert.run())
+		{
+			return(false);
+		}
 	}
-	upsert.reset();
-	upsert.bind(1, (int64_t)i);
-	bind_fields(upsert, 2, rec, fs_, nfields_);
-	return(upsert.run());
+	return(true);
 }
 
-bool RecordTable::save_all(Db &db, const void *base)
+bool RecordTable::save_all(Db &db)
 {
-	const unsigned char *b = (const unsigned char *)base;
+	const unsigned char *b = (const unsigned char *)base_();
+	std::vector<Change> all;
 
 	if (!db.exec(("DELETE FROM " + table_).c_str()))
 	{
 		return(false);
 	}
-	Stmt upsert(db, upsert_.c_str()), del(db, ("DELETE FROM " + table_ + " WHERE id=?").c_str());
 	for (size_t i = 0; i<count_; i++)
 	{
-		if (!all_zero(b + i * size_, size_) && !write(db, upsert, del, b + i * size_, i))
+		const unsigned char *rec = b + i * size_;
+
+		if (!all_zero(rec, size_))
 		{
-			return(false);
+			all.push_back({ this, i, std::vector<unsigned char>(rec, rec + size_) });
 		}
 	}
-	remember(base);
+	if (!write(db, all.data(), all.data() + all.size()))
+	{
+		return(false);
+	}
+	memcpy(copy_.data(), b, size_ * count_);
 	return(true);
 }
 
-bool RecordTable::load_all(Db &db, void *base, size_t *rows)
+int RecordTable::load_all(Db &db, size_t *rows)
 {
-	unsigned char *b = (unsigned char *)base;
+	unsigned char *b = (unsigned char *)base_();
 	std::vector<unsigned char> rec(size_);
 	size_t n = 0;
 
+	{
+		Stmt c(db, ("SELECT count(*) FROM " + table_).c_str());
+
+		if (!c.step())
+		{
+			return(-1);
+		}
+		if (c.int64(0)==0)
+		{
+			return(0);
+		}
+	}
 	Stmt st(db, select_.c_str());
-	memset(base, 0, size_ * count_);
+	memset(b, 0, size_ * count_);
 	while (st.step())
 	{
 		int64_t i = st.int64(0);
@@ -343,82 +377,52 @@ bool RecordTable::load_all(Db &db, void *base, size_t *rows)
 		{
 			xlog("ERROR: database %s: %s row %lld out of range (max %zu)", db.path().c_str(), table_.c_str(),
 			     (long long)i, count_ - 1);
-			return(false);
+			return(-1);
 		}
 		memset(rec.data(), 0, size_);
 		if (!read_fields(db, st, 1, rec.data(), fs_, nfields_))
 		{
-			return(false);
+			return(-1);
 		}
 		memcpy(b + i * size_, rec.data(), size_);
 		n++;
 	}
 	if (st.failed())
 	{
-		return(false);
+		return(-1);
 	}
-	remember(base);
+	memcpy(copy_.data(), b, size_ * count_);
 	if (rows)
 	{
 		*rows = n;
 	}
-	return(true);
+	return(1);
 }
 
-bool RecordTable::save_changed(Db &db, const void *base, size_t *written)
+size_t RecordTable::diff(std::vector<Change> &out)
 {
-	const unsigned char *b = (const unsigned char *)base;
+	const unsigned char *b = (const unsigned char *)base_();
 	size_t n = 0;
 
-	Stmt upsert(db, upsert_.c_str()), del(db, ("DELETE FROM " + table_ + " WHERE id=?").c_str());
-	rolled_back();
 	for (size_t i = 0; i<count_; i++)
 	{
 		const unsigned char *rec = b + i * size_;
+		unsigned char *old = copy_.data() + i * size_;
 
-		if (memcmp(rec, copy_.data() + i * size_, size_)==0)
+		if (memcmp(rec, old, size_)==0)
 		{
 			continue;
 		}
-		if (!write(db, upsert, del, rec, i))
+		memcpy(old, rec, size_);
+		if (all_zero(rec, size_))
 		{
-			rolled_back();
-			return(false);
+			out.push_back({ this, i, {} });
 		}
-		pending_.push_back(i);
-		pending_bytes_.insert(pending_bytes_.end(), rec, rec + size_);
+		else
+		{
+			out.push_back({ this, i, std::vector<unsigned char>(rec, rec + size_) });
+		}
 		n++;
 	}
-	if (written)
-	{
-		*written = n;
-	}
-	return(true);
-}
-
-void RecordTable::committed()
-{
-	for (size_t k = 0; k<pending_.size(); k++)
-	{
-		memcpy(copy_.data() + pending_[k] * size_, pending_bytes_.data() + k * size_, size_);
-	}
-	rolled_back();
-}
-
-void RecordTable::rolled_back()
-{
-	pending_.clear();
-	pending_bytes_.clear();
-}
-
-void RecordTable::remember(const void *base)
-{
-	memcpy(copy_.data(), base, size_ * count_);
-}
-
-size_t RecordTable::rows_in(Db &db) const
-{
-	Stmt st(db, ("SELECT count(*) FROM " + table_).c_str());
-
-	return(st.step() ? (size_t)st.int64(0) : 0);
+	return(n);
 }

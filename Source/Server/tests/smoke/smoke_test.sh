@@ -9,10 +9,10 @@
 #   tests/smoke/smoke_test.sh [server-binary] [seconds-of-ticks]
 #
 # Environment: SMOKE_PORT (default 15555), KEEP_RUNDIR=1 to keep the run dir,
-# SMOKE_STORAGE=sqlite: the players in world.db (import-dat first); then the
-# character made before the crash must be in the database (integrity ok),
-# still exist after the restore (the next new character gets another slot)
-# and be saved at the shutdown.
+# SMOKE_STORAGE=sqlite: the world in world.db (import-dat first); after the
+# crash the database must be intact and hold the character made before it,
+# serve must start from it without a restore (the next new character gets
+# another slot), and the shutdown must save the world.
 
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -69,31 +69,37 @@ kill -9 "$PID"
 wait "$PID" 2>/dev/null || true
 PID=
 
-set +e; (cd "$RUN" && MERC_PORT=$PORT "$SERVER" serve) > "$RUN/refused.log" 2>&1 < /dev/null; STATUS=$?; set -e
-[ "$STATUS" -eq 1 ] || fail "serve on a crashed world exited $STATUS, not 1 (refuse)"
 if [ "$STORAGE" = sqlite ]; then
+	# the database is one consistent snapshot: intact, with the character
+	# (saved within a second of its login), and serve starts from it at once
 	python3 -I -c '
 import sqlite3, sys
 db = sqlite3.connect(sys.argv[1])
 assert db.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
-assert db.execute("SELECT count(*) FROM characters WHERE slot=?", (int(sys.argv[2]),)).fetchone()[0] == 1
+assert db.execute("SELECT count(*) FROM characters WHERE id=? AND is_player=1", (int(sys.argv[2]),)).fetchone()[0] == 1
 ' "$RUN/world.db" "$FIRST_CN" || fail "world.db after the crash: not intact or without character $FIRST_CN"
-fi
-grep -q "merc-server restore" "$RUN/refused.log" || fail "the refusal does not offer merc-server restore"
-
-echo "smoke_test: crashed it; restarting with --restore-if-dirty"
-(cd "$RUN" && MERC_PORT=$PORT exec "$SERVER" serve --restore-if-dirty) > "$RUN/console.log" 2>&1 &
-PID=$!
-python3 tests/smoke/smoke_client.py "$PORT" 2 | tee "$RUN/client2.log" || fail "client session after the restore failed"
-if [ "$STORAGE" = sqlite ]; then
+	echo "smoke_test: crashed it; restarting from the database"
+	(cd "$RUN" && MERC_PORT=$PORT exec "$SERVER" serve) > "$RUN/console.log" 2>&1 &
+	PID=$!
+	python3 tests/smoke/smoke_client.py "$PORT" 2 | tee "$RUN/client2.log" || fail "client session after the crash failed"
+	kill -0 "$PID" 2>/dev/null || fail "server died after the crash"
 	SECOND_CN=$(sed -n 's/.*new login OK - cn=\([0-9]*\).*/\1/p' "$RUN/client2.log")
 	[ "$SECOND_CN" != "$FIRST_CN" ] || fail "character $FIRST_CN was lost in the crash (its slot was given out again)"
-	grep -q "Storage sqlite: .* players loaded" "$RUN/console.log" || fail "no 'players loaded' line"
+	grep -q "the world is the database's last snapshot" "$RUN/console.log" || fail "no 'last snapshot' line after the crash"
+else
+	set +e; (cd "$RUN" && MERC_PORT=$PORT "$SERVER" serve) > "$RUN/refused.log" 2>&1 < /dev/null; STATUS=$?; set -e
+	[ "$STATUS" -eq 1 ] || fail "serve on a crashed world exited $STATUS, not 1 (refuse)"
+	grep -q "merc-server restore" "$RUN/refused.log" || fail "the refusal does not offer merc-server restore"
+
+	echo "smoke_test: crashed it; restarting with --restore-if-dirty"
+	(cd "$RUN" && MERC_PORT=$PORT exec "$SERVER" serve --restore-if-dirty) > "$RUN/console.log" 2>&1 &
+	PID=$!
+	python3 tests/smoke/smoke_client.py "$PORT" 2 || fail "client session after the restore failed"
+	kill -0 "$PID" 2>/dev/null || fail "server died after the restore"
+	grep -q "restored checkpoint $(basename "$CKPTS")" "$RUN/console.log" || fail "no 'restored checkpoint' line"
+	ls -d "$RUN"/.checkpoint/replaced-* >/dev/null 2>&1 || fail "the replaced files were not kept"
+	[ "$(ls -d "$RUN"/.checkpoint/ckpt-*)" = "$CKPTS" ] || fail "the restart added a checkpoint (would push out older ones)"
 fi
-kill -0 "$PID" 2>/dev/null || fail "server died after the restore"
-grep -q "restored checkpoint $(basename "$CKPTS")" "$RUN/console.log" || fail "no 'restored checkpoint' line"
-ls -d "$RUN"/.checkpoint/replaced-* >/dev/null 2>&1 || fail "the replaced files were not kept"
-[ "$(ls -d "$RUN"/.checkpoint/ckpt-*)" = "$CKPTS" ] || fail "the restart added a checkpoint (would push out older ones)"
 kill -INT "$PID"
 for _ in $(seq 1 120); do
 	kill -0 "$PID" 2>/dev/null || break
@@ -107,7 +113,7 @@ grep -q "AddressSanitizer\|runtime error:" "$RUN/console.log" && fail "sanitizer
 [ "$STATUS" -eq 0 ] || fail "server exited with status $STATUS"
 grep -q "Server down" "$RUN/console.log" || fail "no 'Server down' line in the log"
 if [ "$STORAGE" = sqlite ]; then
-	grep -q "changed map chunks saved in" "$RUN/console.log" || fail "no 'players saved' line at the shutdown"
+	grep -q "the world saved in world.db" "$RUN/console.log" || fail "no 'world saved' line at the shutdown"
 fi
 
 # GF_DIRTY (bit 5 of globs->flags) must be cleared by unload()

@@ -48,10 +48,10 @@ SERVER_SRCS = server.cpp world.cpp svr_tick.cpp svr_act.cpp driver.cpp svr_god.c
 	item_tick.cpp item_step.cpp look_driver.cpp svr_effect.cpp \
 	driver_etc.cpp driver_generic.cpp populate.cpp helper.cpp skill.cpp skill_driver.cpp \
 	talk.cpp area.cpp path.cpp stunrun.cpp cityattack.cpp npc_malte.cpp lab9.cpp rdtsc.cpp \
-	ccp_driver.cpp sim.cpp config.cpp main.cpp cli.cpp admin.cpp console.cpp checkpoint.cpp attach.cpp lineedit.cpp connection.cpp netserver.cpp game.cpp item_behaviour.cpp npc_special.cpp storage.cpp db.cpp db_schema.cpp player_db.cpp record_db.cpp globals_db.cpp record_fields.cpp template_db.cpp map_db.cpp
+	ccp_driver.cpp sim.cpp config.cpp main.cpp cli.cpp admin.cpp console.cpp checkpoint.cpp attach.cpp lineedit.cpp connection.cpp netserver.cpp game.cpp item_behaviour.cpp npc_special.cpp storage.cpp db.cpp db_schema.cpp  record_db.cpp globals_db.cpp record_fields.cpp map_db.cpp world_db.cpp snapshot.cpp
 SERVER_OBJS = $(SERVER_SRCS:%.cpp=$(OBJDIR)/%.o)
 
-HEADERS = map_db.h template_db.h record_fields.h bans.h globals_db.h record_db.h player_db.h db.h db_schema.h storage.h effect_behaviour.h skills.h npc_special.h items.h item_behaviour.h game.h netserver.h connection.h protocol.h lineedit.h logfile.h checkpoint.h console.h entity.h chardata.h itemdrivers.h effects.h world.h cli.h client.h config.h data.h funcs.h gendefs.h globals.h server.h driver.h \
+HEADERS = snapshot.h world_db.h map_db.h record_fields.h bans.h globals_db.h record_db.h db.h db_schema.h storage.h effect_behaviour.h skills.h npc_special.h items.h item_behaviour.h game.h netserver.h connection.h protocol.h lineedit.h logfile.h checkpoint.h console.h entity.h chardata.h itemdrivers.h effects.h world.h cli.h client.h config.h data.h funcs.h gendefs.h globals.h server.h driver.h \
 	lab9.h macros.h numbers.h npc.h
 
 CGILIB_OBJS = $(OBJDIR)/cgilib/cgi-lib.o $(OBJDIR)/cgilib/html-lib.o \

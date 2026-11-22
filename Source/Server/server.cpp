@@ -894,8 +894,15 @@ int cmd_serve(const ServeOptions &opt)
 	Game game;
 	char restored[128] = "", moved[256] = "";
 	long restored_age = 0;
+	bool from_db;
 
-	if (world_dirty())
+	/* storage = sqlite: the database holds one consistent moment (each
+	   snapshot is one transaction) and replaces the .dat files at start-up,
+	   so a crash needs no checkpoint restore */
+	config_load_quiet();
+	from_db = storage_select() && strcmp(storage().name(), "sqlite")==0;
+
+	if (!from_db && world_dirty())
 	{
 		if (opt.restore_if_dirty)
 		{
@@ -944,7 +951,11 @@ int cmd_serve(const ServeOptions &opt)
 	{
 		return(1);
 	}
-	if (world.globals->flags & GF_DIRTY)
+	if ((world.globals->flags & GF_DIRTY) && from_db)
+	{
+		xlog("The server was not shut down cleanly; the world is the database's last snapshot.");
+	}
+	else if (world.globals->flags & GF_DIRTY)
 	{
 		xlog("Data files were not cleanly unmounted (starting anyway: --allow-dirty).");
 	}

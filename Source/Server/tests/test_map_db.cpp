@@ -1,6 +1,7 @@
 /*
  * The map in world.db (map_db.h): every byte of every tile survives, the
- * columns are what the schema says, and only changed chunks are written.
+ * columns are what the schema says, and diff finds exactly the changed
+ * chunks.
  */
 #include "testutil.h"
 
@@ -35,30 +36,41 @@ size_t chunk_rows(Db &db)
 	return(st.step() ? (size_t)st.int64(0) : 0);
 }
 
+bool write_diff(Db &db, SlotTable &t, size_t *n)
+{
+	std::vector<Change> c;
+	Transaction tx(db);
+
+	*n = t.diff(c);
+	return(tx.ok() && t.write(db, c.data(), c.data() + c.size()) && tx.commit());
+}
+
+const size_t CHUNKS = (size_t)(MAPX / MAP_CHUNK) * (MAPY / MAP_CHUNK);
+
 } // namespace
 
 TEST_CASE("map_db: a random map survives byte for byte; columns are little-endian per field")
 {
 	OpenWorld w;
 	TestDb t;
+	MapTable table;
 	std::mt19937 rng(3);
 	unsigned char *m = (unsigned char *)world.map.data();
 	size_t chunks = 0;
 
-	CHECK_FALSE(map_db_load_all(t.db, &chunks));       /* none yet */
+	CHECK(table.load_all(t.db, &chunks)==0);       /* none yet */
 	for (size_t i = 0; i<MAPSIZE; i++)
 	{
 		m[i] = (unsigned char)rng();
 	}
-	/* one chunk all zeros: no row for it */
-	for (int y = 0; y<MAP_CHUNK; y++)
+	for (int y = 0; y<MAP_CHUNK; y++)               /* chunk (5, 0) all zeros: no row */
 	{
 		memset(&world.map[(size_t)y * MAPX + 5 * MAP_CHUNK], 0, MAP_CHUNK * sizeof(struct map));
 	}
 	std::vector<unsigned char> want(m, m + MAPSIZE);
 
-	REQUIRE(map_db_save_all(t.db));
-	CHECK(chunk_rows(t.db)==(size_t)(MAPX / MAP_CHUNK) * (MAPY / MAP_CHUNK) - 1);
+	REQUIRE(table.save_all(t.db));
+	CHECK(chunk_rows(t.db)==CHUNKS - 1);
 	{
 		/* chunk (1, 2): its first sprite is tile (32, 64)'s, its 33rd flags tile (32, 65)'s */
 		Stmt st(t.db, "SELECT sprite, flags, length(ch) FROM map_chunks WHERE cx=1 AND cy=2");
@@ -73,50 +85,40 @@ TEST_CASE("map_db: a random map survives byte for byte; columns are little-endia
 	}
 
 	memset(m, 0x77, MAPSIZE);
-	REQUIRE(map_db_load_all(t.db, &chunks));
-	CHECK(chunks==(size_t)(MAPX / MAP_CHUNK) * (MAPY / MAP_CHUNK) - 1);
+	REQUIRE(table.load_all(t.db, &chunks)==1);
+	CHECK(chunks==CHUNKS - 1);
 	CHECK(memcmp(m, want.data(), MAPSIZE)==0);
 }
 
-TEST_CASE("map_db: only changed chunks are written; a rollback writes them again")
+TEST_CASE("map_db: diff finds the changed chunks once; an emptied chunk loses its row")
 {
 	OpenWorld w;
 	TestDb t;
-	size_t written = 0;
+	MapTable table;
+	size_t n = 0;
 
-	REQUIRE(map_db_save_all(t.db));
+	REQUIRE(table.save_all(t.db));
 	size_t rows = chunk_rows(t.db);
-
-	REQUIRE(map_db_save_changed(t.db, &written));
-	map_db_committed();
-	CHECK(written==0);
+	REQUIRE(write_diff(t.db, table, &n));
+	CHECK(n==0);
 
 	world.map[100 + 100 * MAPX].ch = 4242;          /* chunk (3, 3) */
 	world.map[1000 + 1000 * MAPX].light = 9;        /* chunk (31, 31) */
-	{
-		Transaction tx(t.db);
-		REQUIRE(map_db_save_changed(t.db, &written));
-		CHECK(written==2);
-	}
-	map_db_rolled_back();
-	REQUIRE(map_db_save_changed(t.db, &written));
-	map_db_committed();
-	CHECK(written==2);
-	REQUIRE(map_db_save_changed(t.db, &written));
-	CHECK(written==0);
+	REQUIRE(write_diff(t.db, table, &n));
+	CHECK(n==2);
+	REQUIRE(write_diff(t.db, table, &n));
+	CHECK(n==0);
 
-	/* a chunk that became all zeros loses its row */
 	for (int y = 0; y<MAP_CHUNK; y++)
 	{
 		memset(&world.map[(size_t)y * MAPX], 0, MAP_CHUNK * sizeof(struct map));
 	}
-	REQUIRE(map_db_save_changed(t.db, &written));
-	map_db_committed();
-	CHECK(written==1);
+	REQUIRE(write_diff(t.db, table, &n));
+	CHECK(n==1);
 	CHECK(chunk_rows(t.db)==rows - 1);
 
 	std::vector<struct map> want(world.map.data(), world.map.data() + (size_t)MAPX * MAPY);
-	REQUIRE(map_db_load_all(t.db, nullptr));
+	REQUIRE(table.load_all(t.db, nullptr)==1);
 	CHECK(memcmp(world.map.data(), want.data(), MAPSIZE)==0);
 	CHECK(v(world.map[100 + 100 * MAPX].ch)==4242u);
 }

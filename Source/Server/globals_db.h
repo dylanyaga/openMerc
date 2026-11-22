@@ -1,23 +1,46 @@
 /*
  * The global record (struct global: counters, the clock, flags) and the
- * ban list (bans.h) in world.db (Phase 5, P5.3; schema version 3).
- * Callers handle transactions; errors are logged.
+ * ban list (bans.h) in world.db (Phase 5, P5.3; schema version 3), as
+ * SlotTables (record_db.h).
  */
 #ifndef OPENMERC_GLOBALS_DB_H
 #define OPENMERC_GLOBALS_DB_H
 
-class Db;
+#include <cstddef>
+#include <vector>
 
-/* world.globals into the globals row */
-bool globals_db_save(Db &db);
+#include "record_db.h"
 
-/* the globals row into world.globals, keeping the live GF_DIRTY bit (it
-   belongs to the files being open, not to the saved state); false if
-   there is no row yet (or on error) */
-bool globals_db_load(Db &db);
+/* world.globals as the one row of globals; loading keeps the live GF_DIRTY
+   bit (it belongs to the open files) and the i386 padding */
+class GlobalsTable : public SlotTable
+{
+public:
+	GlobalsTable();
+	const char *name() const override { return("globals"); }
+	bool save_all(Db &db) override;
+	int load_all(Db &db, size_t *rows) override;
+	size_t diff(std::vector<Change> &out) override;
+	bool write(Db &db, const Change *begin, const Change *end) const override;
 
-/* the ban list into the bans table (replacing it), and back */
-bool bans_db_save(Db &db);
-bool bans_db_load(Db &db);
+private:
+	std::vector<unsigned char> copy_;
+};
+
+/* the ban list (positions kept; deleted entries not stored); an empty
+   table loads as 0 (no bans) */
+class BansTable : public SlotTable
+{
+public:
+	BansTable();
+	const char *name() const override { return("bans"); }
+	bool save_all(Db &db) override;
+	int load_all(Db &db, size_t *rows) override;
+	size_t diff(std::vector<Change> &out) override;
+	bool write(Db &db, const Change *begin, const Change *end) const override;
+
+private:
+	std::vector<unsigned char> copy_;
+};
 
 #endif

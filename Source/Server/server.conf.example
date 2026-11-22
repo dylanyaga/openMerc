@@ -49,12 +49,19 @@ log_time_format = classic
 
 # Where the game state is kept between runs (read at start-up):
 #   dat     the .dat files in .dat/ (the original format; the default)
-#   sqlite  the players (characters and what they own) in db_file, saved
-#           at every login, logout, give/shop/depot and in turn while online;
-#           everything else still in .dat/. Copy the players over once with
-#           `merc-server import-dat` (and back with export-dat).
+#   sqlite  the whole world in db_file, saved as consistent snapshots
+#           (snapshot_seconds below); the .dat files are loaded over from it
+#           at start-up, and a crash needs no checkpoint restore. Copy the
+#           world over once with `merc-server import-dat` (and back with
+#           export-dat).
 storage = dat
 
 # The database (SQLite, Phase 5), relative to the data directory. Created
 # and brought up to date by `merc-server migrate` (import-dat does it too).
 db_file = world.db
+
+# storage = sqlite: seconds between two world snapshots (each one writes
+# what changed since the last, in one transaction; a crash loses at most
+# this long). A login, logout, give/shop/depot or ban change takes one
+# within a second anyway.
+snapshot_seconds = 10

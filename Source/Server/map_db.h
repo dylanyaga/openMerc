@@ -1,29 +1,33 @@
 /*
- * The map (map.dat: MAPX x MAPY tiles of struct map) in world.db (Phase 5,
- * P5.5; schema version 5): table map_chunks, one row per 32x32 chunk that
- * isn't all zeros, a BLOB column per field. Saving writes only the chunks
- * changed since the last save or load (the copy follows after
- * map_db_committed; map_db_rolled_back keeps them for the next save).
+ * The map (MAPX x MAPY tiles of struct map) in world.db (Phase 5, P5.5;
+ * schema version 5): table map_chunks, one row per 32x32 chunk that isn't
+ * all zeros, a BLOB column per field (the chunk's 1024 values, x first,
+ * little-endian). A SlotTable (record_db.h): a change is one chunk, its
+ * 1024 tiles in row order.
  */
 #ifndef OPENMERC_MAP_DB_H
 #define OPENMERC_MAP_DB_H
 
 #include <cstddef>
+#include <vector>
 
-class Db;
+#include "record_db.h"
 
 #define MAP_CHUNK 32
 
-/* the whole map into the table (replacing it) */
-bool map_db_save_all(Db &db);
+class MapTable : public SlotTable
+{
+public:
+	MapTable();
 
-/* the table into world.map (missing chunks become zeros); false if the
-   table is empty (or on error); chunks = rows read */
-bool map_db_load_all(Db &db, size_t *chunks);
+	const char *name() const override { return("map_chunks"); }
+	bool save_all(Db &db) override;
+	int load_all(Db &db, size_t *rows) override;
+	size_t diff(std::vector<Change> &out) override;
+	bool write(Db &db, const Change *begin, const Change *end) const override;
 
-/* the chunks changed since the last save/load */
-bool map_db_save_changed(Db &db, size_t *written);
-void map_db_committed(void);
-void map_db_rolled_back(void);
+private:
+	std::vector<unsigned char> copy_;
+};
 
 #endif

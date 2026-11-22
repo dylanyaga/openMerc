@@ -308,6 +308,12 @@ static void cmd_stats(const char *)
 	    up / 86400, (up / 3600) % 24, (up / 60) % 60, up % 60,
 	    world.globals->ticker, online, world.globals->max_online);
 	out("Traffic: %.1f MB sent, %.1f MB received.", world.globals->send / 1048576.0, world.globals->recv / 1048576.0);
+	{
+		char buf[300];
+
+		storage().describe(buf, sizeof(buf));
+		out("Storage: %s.", buf);
+	}
 	if (shutdown_at)
 	{
 		long left = (long)(shutdown_at - time(NULL));

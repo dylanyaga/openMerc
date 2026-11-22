@@ -10,7 +10,9 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <memory>
 #include <string>
+#include <vector>
 #include <fcntl.h>
 #include <strings.h>
 #include <unistd.h>
@@ -21,10 +23,7 @@
 #include "config.h"
 #include "db.h"
 #include "db_schema.h"
-#include "player_db.h"
-#include "globals_db.h"
-#include "template_db.h"
-#include "map_db.h"
+#include "world_db.h"
 #include "bans.h"
 
 /* new login keys for the player <name>, in the character array as mapped
@@ -256,8 +255,34 @@ int cmd_migrate(void)
 	return(0);
 }
 
-/* merc-server import-dat / export-dat: char.dat and item.dat mapped into
-   the World, the players copied one way or the other */
+/* what the world holds: "N characters (M players), N items, N effects" */
+static std::string world_counts(void)
+{
+	int chars = 0, players = 0, items = 0, effects = 0;
+
+	for (int n = 1; n<MAXCHARS; n++)
+	{
+		if (world.chars[n].used!=USE_EMPTY)
+		{
+			chars++;
+			players += (world.chars[n].flags & CF_PLAYER) && !(world.chars[n].flags & CF_BODY);
+		}
+	}
+	for (int n = 1; n<MAXITEM; n++)
+	{
+		items += world.items[n].used!=USE_EMPTY;
+	}
+	for (int n = 1; n<MAXEFFECT; n++)
+	{
+		effects += world.effects[n].used!=USE_EMPTY;
+	}
+	return(std::to_string(chars) + " characters (" + std::to_string(players) + " players), " +
+	       std::to_string(items) + " items, " + std::to_string(effects) + " effects, " +
+	       std::to_string(maxban) + " ban list places");
+}
+
+/* merc-server import-dat / export-dat: the seven .dat files mapped into
+   the World (and banlist.dat), the whole world copied one way or the other */
 int cmd_players_dat(bool import)
 {
 	Db db;
@@ -271,6 +296,7 @@ int cmd_players_dat(bool import)
 	}
 	if (!world.chars.map(DATDIR "/char.dat", MAXCHARS, nullptr, MappedRegion::Create::no) ||
 	    !world.items.map(DATDIR "/item.dat", MAXITEM, nullptr, MappedRegion::Create::no) ||
+	    !world.effects.map(DATDIR "/effect.dat", MAXEFFECT, nullptr, MappedRegion::Create::no) ||
 	    !world.globals.map(DATDIR "/global.dat", 1, nullptr, MappedRegion::Create::no) ||
 	    !world.char_templates.map(DATDIR "/tchar.dat", MAXTCHARS, nullptr, MappedRegion::Create::no) ||
 	    !world.item_templates.map(DATDIR "/titem.dat", MAXTITEM, nullptr, MappedRegion::Create::no) ||
@@ -278,44 +304,33 @@ int cmd_players_dat(bool import)
 	{
 		return(1);
 	}
-	ok = import ? player_db_import(db, msg) : player_db_export(db, msg);
-	if (ok && import)
-	{
-		/* the globals and banlist.dat (none = no bans) */
-		Transaction tx(db);
+	WorldTables tables = world_tables();
 
-		god_read_banlist();
-		ok = tx.ok() && globals_db_save(db) && bans_db_save(db) && templates_db_save_all(db) && map_db_save_all(db) && tx.commit();
-		msg += ok ? "; the globals, " + std::to_string(maxban) + " ban list places, the templates and the map too"
-		          : "; saving the globals/bans/templates failed: " + db.error();
+	if (import)
+	{
+		god_read_banlist();     /* none = no bans */
+		ok = world_db_save_all(db, tables, msg);
+		if (ok)
+		{
+			msg = "stored in " + db.path() + ": " + world_counts() + ", the templates, the map and the globals";
+		}
 	}
-	else if (ok)
+	else
 	{
-		if (globals_db_load(db))
-		{
-			msg += "; the globals too";
-		}
-		size_t rows = 0;
-
-		if (templates_db_load_all(db, &rows))
-		{
-			msg += "; " + std::to_string(rows) + " templates";
-		}
-		if (map_db_load_all(db, &rows))
-		{
-			msg += "; the map (" + std::to_string(rows) + " chunks)";
-		}
-		if (bans_db_load(db))
+		ok = world_db_load(db, tables, msg);
+		if (ok)
 		{
 			ok = god_write_banlist()!=0;
-			msg += ok ? "; banlist.dat written" : "; writing banlist.dat failed";
+			msg = ok ? "loaded from " + db.path() + " into .dat: " + world_counts() + " (" + msg + "); banlist.dat written"
+			         : "writing banlist.dat failed";
 		}
-		world.chars.sync(true);
-		world.items.sync(true);
-		world.globals.sync(true);
-		world.char_templates.sync(true);
-		world.item_templates.sync(true);
-		world.map.sync(true);
+		for (const MappedRegion *f : { (MappedRegion *)&world.chars, (MappedRegion *)&world.items,
+		                               (MappedRegion *)&world.effects, (MappedRegion *)&world.globals,
+		                               (MappedRegion *)&world.char_templates, (MappedRegion *)&world.item_templates,
+		                               (MappedRegion *)&world.map })
+		{
+			f->sync(true);
+		}
 	}
 	fprintf(ok ? stdout : stderr, "%s%s\n", ok ? "" : "merc-server: ", msg.c_str());
 	return(ok ? 0 : 1);

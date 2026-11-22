@@ -4,7 +4,9 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <cstdio>
 #include <string>
+#include <vector>
 
 #include "db.h"
 #include "globals_db.h"
@@ -62,50 +64,53 @@ const Field global_fields[] = {
 
 #undef GL
 
-} // namespace
+const size_t NG = count(global_fields);
 
-bool globals_db_save(Db &db)
+bool write_globals(Db &db, const unsigned char *g)
 {
-	const size_t n = count(global_fields);
-	Stmt st(db, ("INSERT INTO globals (id, " + column_list(global_fields, n) + ") VALUES (1, " +
-	             placeholders(global_fields, n) + ") ON CONFLICT(id) DO UPDATE SET " + update_list(global_fields, n)).c_str());
-	bind_fields(st, 1, (const unsigned char *)world.globals.data(), global_fields, n);
+	Stmt st(db, ("INSERT INTO globals (id, " + column_list(global_fields, NG) + ") VALUES (1, " +
+	             placeholders(global_fields, NG) + ") ON CONFLICT(id) DO UPDATE SET " +
+	             update_list(global_fields, NG)).c_str());
+
+	bind_fields(st, 1, g, global_fields, NG);
 	return(st.run());
 }
 
-bool globals_db_load(Db &db)
+/* the ban list as bytes: maxban, then the array */
+std::vector<unsigned char> bans_bytes(void)
 {
-	const size_t n = count(global_fields);
-	struct global g = *world.globals.data();       /* the padding stays as it is */
+	std::vector<unsigned char> out(sizeof(int) + sizeof(ban));
 
-	Stmt st(db, ("SELECT " + column_list(global_fields, n) + " FROM globals WHERE id=1").c_str());
-	if (!st.step() || !read_fields(db, st, 0, (unsigned char *)&g, global_fields, n))
-	{
-		return(false);
-	}
-	g.flags = (g.flags & ~GF_DIRTY) | (world.globals->flags & GF_DIRTY);
-	*world.globals.data() = g;
-	return(true);
+	memcpy(out.data(), &maxban, sizeof(int));
+	memcpy(out.data() + sizeof(int), ban, sizeof(ban));
+	return(out);
 }
 
-bool bans_db_save(Db &db)
+bool write_bans(Db &db, const unsigned char *bytes)
 {
+	int max;
+	const struct ban *list = (const struct ban *)(bytes + sizeof(int));
+
+	memcpy(&max, bytes, sizeof(int));
 	if (!db.exec("DELETE FROM bans"))
 	{
 		return(false);
 	}
 	Stmt st(db, "INSERT INTO bans (pos, creator, victim, addr) VALUES (?, ?, ?, ?)");
-	for (int n = 0; n<maxban && n<MAXBAN; n++)
+	for (int n = 0; n<max && n<MAXBAN; n++)
 	{
-		if (!ban[n].addr)
+		struct ban b;
+
+		memcpy(&b, &list[n], sizeof(b));
+		if (!b.addr)
 		{
 			continue;       /* a deleted entry: its place stays free */
 		}
 		st.reset();
 		st.bind(1, (int64_t)n)
-		.bind(2, std::string(ban[n].creator, strnlen(ban[n].creator, sizeof(ban[n].creator))))
-		.bind(3, std::string(ban[n].victim, strnlen(ban[n].victim, sizeof(ban[n].victim))))
-		.bind(4, (int64_t)ban[n].addr);
+		.bind(2, std::string(b.creator, strnlen(b.creator, sizeof(b.creator))))
+		.bind(3, std::string(b.victim, strnlen(b.victim, sizeof(b.victim))))
+		.bind(4, (int64_t)b.addr);
 		if (!st.run())
 		{
 			return(false);
@@ -114,29 +119,135 @@ bool bans_db_save(Db &db)
 	return(true);
 }
 
-bool bans_db_load(Db &db)
+} // namespace
+
+GlobalsTable::GlobalsTable() : copy_(sizeof(struct global))
+{
+}
+
+bool GlobalsTable::save_all(Db &db)
+{
+	memcpy(copy_.data(), world.globals.data(), sizeof(struct global));
+	return(write_globals(db, copy_.data()));
+}
+
+int GlobalsTable::load_all(Db &db, size_t *rows)
+{
+	struct global g = *world.globals.data();       /* the padding stays as it is */
+
+	Stmt st(db, ("SELECT " + column_list(global_fields, NG) + " FROM globals WHERE id=1").c_str());
+	if (!st.step())
+	{
+		return(st.failed() ? -1 : 0);
+	}
+	if (!read_fields(db, st, 0, (unsigned char *)&g, global_fields, NG))
+	{
+		return(-1);
+	}
+	g.flags = (g.flags & ~GF_DIRTY) | (world.globals->flags & GF_DIRTY);
+	*world.globals.data() = g;
+	memcpy(copy_.data(), &g, sizeof(g));
+	if (rows)
+	{
+		*rows = 1;
+	}
+	return(1);
+}
+
+size_t GlobalsTable::diff(std::vector<Change> &out)
+{
+	const unsigned char *g = (const unsigned char *)world.globals.data();
+
+	if (memcmp(g, copy_.data(), sizeof(struct global))==0)
+	{
+		return(0);
+	}
+	memcpy(copy_.data(), g, sizeof(struct global));
+	out.push_back({ this, 1, copy_ });
+	return(1);
+}
+
+bool GlobalsTable::write(Db &db, const Change *begin, const Change *end) const
+{
+	for (const Change *c = begin; c<end; c++)
+	{
+		if (!write_globals(db, c->bytes.data()))
+		{
+			return(false);
+		}
+	}
+	return(true);
+}
+
+BansTable::BansTable() : copy_(sizeof(int) + sizeof(ban))
+{
+}
+
+bool BansTable::save_all(Db &db)
+{
+	copy_ = bans_bytes();
+	return(write_bans(db, copy_.data()));
+}
+
+int BansTable::load_all(Db &db, size_t *rows)
 {
 	Stmt st(db, "SELECT pos, creator, victim, addr FROM bans ORDER BY pos");
+	size_t n = 0;
 
 	memset(ban, 0, sizeof(ban));
 	maxban = 0;
 	while (st.step())
 	{
-		int n = st.integer(0);
+		int p = st.integer(0);
 		std::string creator = st.text(1), victim = st.text(2);
 
-		if (n<0 || n>=MAXBAN)
+		if (p<0 || p>=MAXBAN)
 		{
-			xlog("bans_db_load: ban at position %d skipped (max %d)", n, MAXBAN);
+			xlog("bans: ban at position %d skipped (max %d)", p, MAXBAN);
 			continue;
 		}
-		snprintf(ban[n].creator, sizeof(ban[n].creator), "%s", creator.c_str());
-		snprintf(ban[n].victim, sizeof(ban[n].victim), "%s", victim.c_str());
-		ban[n].addr = (unsigned int)st.int64(3);
-		if (n>=maxban)
+		snprintf(ban[p].creator, sizeof(ban[p].creator), "%s", creator.c_str());
+		snprintf(ban[p].victim, sizeof(ban[p].victim), "%s", victim.c_str());
+		ban[p].addr = (unsigned int)st.int64(3);
+		if (p>=maxban)
 		{
-			maxban = n + 1;
+			maxban = p + 1;
+		}
+		n++;
+	}
+	if (st.failed())
+	{
+		return(-1);
+	}
+	copy_ = bans_bytes();
+	if (rows)
+	{
+		*rows = n;
+	}
+	return(n ? 1 : 0);
+}
+
+size_t BansTable::diff(std::vector<Change> &out)
+{
+	std::vector<unsigned char> now = bans_bytes();
+
+	if (now==copy_)
+	{
+		return(0);
+	}
+	copy_ = now;
+	out.push_back({ this, 0, std::move(now) });
+	return(1);
+}
+
+bool BansTable::write(Db &db, const Change *begin, const Change *end) const
+{
+	for (const Change *c = begin; c<end; c++)
+	{
+		if (!write_bans(db, c->bytes.data()))
+		{
+			return(false);
 		}
 	}
-	return(!st.failed());
+	return(true);
 }

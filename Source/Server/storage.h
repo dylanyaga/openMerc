@@ -11,18 +11,16 @@
  *                 the files at once; sync() only asks the kernel to write
  *                 them out) plus the original rolling player backup in
  *                 .tmp/<cn>.chdat (pop_save_char). The default.
- *   SqliteStorage the players (characters and what they own) in world.db
- *                 (player_db.h), everything else still in the .dat files.
- *                 At start-up the database's players replace those in
- *                 .dat (run merc-server import-dat once first); each
- *                 player is saved in one transaction when entering and
- *                 leaving, both sides of a transfer together, and the
- *                 online players in turn while the game runs (one per
- *                 save_player call), all of them at shutdown. The
- *                 globals (the clock, counters) come from world.db too
- *                 and are saved at every sync and at shutdown, and so
- *                 are the templates and the map (only what changed); the ban
- *                 list is in world.db instead of banlist.dat.
+ *   SqliteStorage the whole world in world.db (world_db.h): at start-up
+ *                 every table is loaded over the .dat files (an empty one
+ *                 is filled from them: run merc-server import-dat once
+ *                 first); while the game runs, a snapshot of everything
+ *                 that changed is taken between ticks every
+ *                 snapshot_seconds (server.conf, 10) and within a second
+ *                 of a login, logout, transfer or ban change, and written
+ *                 by a thread in one transaction (snapshot.h). A crash
+ *                 loses at most those seconds, and the database is always
+ *                 one consistent moment of the world.
  * server.conf `storage` picks one: dat (default) or sqlite.
  *
  * The player hooks take character numbers. A hook may be called for a
@@ -40,6 +38,8 @@ public:
 	virtual ~Storage() = default;
 
 	virtual const char *name() const = 0;
+	/* one line for the console's stats */
+	virtual void describe(char *buf, size_t size) const = 0;
 
 	/* the world: load at start-up (false: cannot run), write back (wait:
 	   until it is on disk; periodic calls don't wait), and close at
@@ -60,6 +60,9 @@ public:
 	   or cn itself): what both own now belongs together */
 	virtual void transfer(int cn, int co) = 0;
 
+	/* between two ticks (Game::step) */
+	virtual void tick() = 0;
+
 	/* the ban list (bans.h): read at start-up, written after each change */
 	virtual void load_bans() = 0;
 	virtual void save_bans() = 0;
@@ -69,6 +72,7 @@ class DatStorage : public Storage
 {
 public:
 	const char *name() const override { return("dat"); }
+	void describe(char *buf, size_t size) const override;
 	bool open() override;
 	void sync(bool wait) override;
 	void close() override;
@@ -76,11 +80,12 @@ public:
 	void player_logout(int) override {}
 	void save_player(int cn) override;
 	void transfer(int, int) override {}
+	void tick() override {}
 	void load_bans() override;      /* banlist.dat */
 	void save_bans() override;
 };
 
-class Db;
+struct SqliteState;     /* storage.cpp: the database, the writer, the tables */
 
 class SqliteStorage : public Storage
 {
@@ -88,29 +93,32 @@ public:
 	SqliteStorage();
 	~SqliteStorage() override;
 	const char *name() const override { return("sqlite"); }
+	void describe(char *buf, size_t size) const override;
 	bool open() override;
 	void sync(bool wait) override;
 	void close() override;
-	void player_login(int cn) override;
-	void player_logout(int cn) override;
-	void save_player(int cn) override;
-	void transfer(int cn, int co) override;
-	void load_bans() override;
-	void save_bans() override;
+	void tick() override;
+	void player_login(int) override { want_ = true; }
+	void player_logout(int) override { want_ = true; }
+	void save_player(int) override {}       /* the snapshots cover it */
+	void transfer(int, int) override { want_ = true; }
+	void load_bans() override {}            /* loaded with the world in open() */
+	void save_bans() override { want_ = true; }
 
-	/* players saved so far, and saves that failed (logged) */
-	long saves() const { return(saves_); }
-	long failures() const { return(failures_); }
+	/* snapshots taken, records changed in them, and the writer's numbers */
+	long snapshots() const { return(snapshots_); }
+	long changes() const { return(changes_); }
+	void stats(char *buf, size_t size) const;
 
 private:
-	/* saves those of cn/co that are players, in one transaction */
-	bool save(int cn, int co, const char *why);
-	/* the globals, changed templates and map chunks (caller's transaction) */
-	bool save_world(size_t *templates, size_t *chunks);
+	/* diff every table and hand the changes to the writer */
+	void snapshot();
 
-	Db *db_;
-	int cursor_ = 0;        /* the rolling save's position */
-	long saves_ = 0, failures_ = 0;
+	SqliteState *s_;
+	int interval_ = 0;          /* ticks between snapshots */
+	int since_ = 0;             /* ticks since the last one */
+	bool want_ = false;         /* a login/logout/transfer/ban: soon (within a second) */
+	long snapshots_ = 0, changes_ = 0;
 };
 
 /* the storage the server uses (set by storage_select; DatStorage before) */

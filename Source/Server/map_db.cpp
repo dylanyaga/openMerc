@@ -9,7 +9,6 @@
 
 #include "db.h"
 #include "map_db.h"
-#include "record_db.h"
 #include "server.h"
 
 namespace {
@@ -39,162 +38,146 @@ const MapField fields[] = {
 
 const int NFIELDS = (int)(sizeof(fields) / sizeof(fields[0]));
 const int CHUNKS_X = MAPX / MAP_CHUNK, CHUNKS_Y = MAPY / MAP_CHUNK;
-const size_t ROW_BYTES = MAP_CHUNK * sizeof(struct map);     /* one chunk row of tiles */
+const size_t TILES = MAP_CHUNK * MAP_CHUNK;
+const size_t ROW_BYTES = MAP_CHUNK * sizeof(struct map);     /* one row of a chunk */
+const size_t CHUNK_BYTES = TILES * sizeof(struct map);
 
 static_assert(MAPX % MAP_CHUNK==0 && MAPY % MAP_CHUNK==0, "the map must be whole chunks");
 
-std::vector<unsigned char> &copy(void)
+unsigned char *map_bytes(void)
 {
-	static std::vector<unsigned char> c(MAPSIZE);
-	return(c);
+	return((unsigned char *)world.map.data());
 }
 
-std::vector<int> &pending(void)
-{
-	static std::vector<int> p;      /* chunk numbers written, not committed */
-	return(p);
-}
-
-const unsigned char *map_bytes(void)
-{
-	return((const unsigned char *)world.map.data());
-}
-
-/* the byte offset of chunk row r (0..31) of chunk (cx, cy) */
+/* the byte offset of row r (0..31) of chunk (cx, cy) in the map */
 size_t row_offset(int cx, int cy, int r)
 {
 	return(((size_t)(cy * MAP_CHUNK + r) * MAPX + (size_t)cx * MAP_CHUNK) * sizeof(struct map));
 }
 
-bool chunk_is_zero(const unsigned char *base, int cx, int cy)
+/* the chunk's tiles, row after row */
+std::vector<unsigned char> gather(const unsigned char *base, int cx, int cy)
 {
-	for (int r = 0; r<MAP_CHUNK; r++)
-	{
-		const unsigned char *p = base + row_offset(cx, cy, r);
-
-		for (size_t i = 0; i<ROW_BYTES; i++)
-		{
-			if (p[i])
-			{
-				return(false);
-			}
-		}
-	}
-	return(true);
-}
-
-bool chunk_changed(int cx, int cy)
-{
-	for (int r = 0; r<MAP_CHUNK; r++)
-	{
-		size_t o = row_offset(cx, cy, r);
-
-		if (memcmp(map_bytes() + o, copy().data() + o, ROW_BYTES))
-		{
-			return(true);
-		}
-	}
-	return(false);
-}
-
-void remember_chunk(int cx, int cy)
-{
-	for (int r = 0; r<MAP_CHUNK; r++)
-	{
-		size_t o = row_offset(cx, cy, r);
-
-		memcpy(copy().data() + o, map_bytes() + o, ROW_BYTES);
-	}
-}
-
-/* the column of one field: the chunk's values, x first, little-endian */
-std::vector<unsigned char> column(int cx, int cy, const MapField &f)
-{
-	size_t es = elem_size(f.elem);
-	std::vector<unsigned char> out(MAP_CHUNK * MAP_CHUNK * es);
-	unsigned char *o = out.data();
+	std::vector<unsigned char> out(CHUNK_BYTES);
 
 	for (int r = 0; r<MAP_CHUNK; r++)
 	{
-		const unsigned char *tile = map_bytes() + row_offset(cx, cy, r);
-
-		for (int x = 0; x<MAP_CHUNK; x++, tile += sizeof(struct map), o += es)
-		{
-			memcpy(o, tile + f.offset, es);    /* x86: the record is little-endian already */
-		}
+		memcpy(out.data() + r * ROW_BYTES, base + row_offset(cx, cy, r), ROW_BYTES);
 	}
 	return(out);
 }
 
-class Writer
+bool all_zero(const std::vector<unsigned char> &v)
 {
-public:
-	explicit Writer(Db &db)
-		: del_(db, "DELETE FROM map_chunks WHERE cx=? AND cy=?"),
-		  ins_(db, "INSERT INTO map_chunks (cx, cy, sprite, fsprite, ch, to_ch, it, dlight, light, flags) "
-		           "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(cx, cy) DO UPDATE SET "
-		           "sprite=excluded.sprite, fsprite=excluded.fsprite, ch=excluded.ch, to_ch=excluded.to_ch, "
-		           "it=excluded.it, dlight=excluded.dlight, light=excluded.light, flags=excluded.flags")
+	for (unsigned char c : v)
 	{
+		if (c)
+		{
+			return(false);
+		}
 	}
+	return(true);
+}
 
-	bool write(int cx, int cy)
+/* one field's column from a gathered chunk: 1024 values, little-endian */
+std::vector<unsigned char> column(const unsigned char *tiles, const MapField &f)
+{
+	size_t es = elem_size(f.elem);
+	std::vector<unsigned char> out(TILES * es);
+
+	for (size_t t = 0; t<TILES; t++)
 	{
-		if (chunk_is_zero(map_bytes(), cx, cy))
-		{
-			del_.reset();
-			return(del_.bind(1, (int64_t)cx).bind(2, (int64_t)cy).run());
-		}
-		ins_.reset();
-		ins_.bind(1, (int64_t)cx).bind(2, (int64_t)cy);
-		for (int i = 0; i<NFIELDS; i++)
-		{
-			std::vector<unsigned char> c = column(cx, cy, fields[i]);
-
-			ins_.bind_blob(3 + i, c.data(), c.size());
-		}
-		return(ins_.run());
+		memcpy(out.data() + t * es, tiles + t * sizeof(struct map) + f.offset, es);   /* x86: little-endian */
 	}
-
-private:
-	Stmt del_, ins_;
-};
+	return(out);
+}
 
 } // namespace
 
-bool map_db_save_all(Db &db)
+MapTable::MapTable() : copy_(MAPSIZE)
 {
+}
+
+bool MapTable::write(Db &db, const Change *begin, const Change *end) const
+{
+	Stmt del(db, "DELETE FROM map_chunks WHERE cx=? AND cy=?");
+	Stmt ins(db, "INSERT INTO map_chunks (cx, cy, sprite, fsprite, ch, to_ch, it, dlight, light, flags) "
+	             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(cx, cy) DO UPDATE SET "
+	             "sprite=excluded.sprite, fsprite=excluded.fsprite, ch=excluded.ch, to_ch=excluded.to_ch, "
+	             "it=excluded.it, dlight=excluded.dlight, light=excluded.light, flags=excluded.flags");
+
+	for (const Change *c = begin; c<end; c++)
+	{
+		int64_t cx = (int64_t)(c->id % CHUNKS_X), cy = (int64_t)(c->id / CHUNKS_X);
+
+		if (c->bytes.empty())
+		{
+			del.reset();
+			if (!del.bind(1, cx).bind(2, cy).run())
+			{
+				return(false);
+			}
+			continue;
+		}
+		ins.reset();
+		ins.bind(1, cx).bind(2, cy);
+		for (int i = 0; i<NFIELDS; i++)
+		{
+			std::vector<unsigned char> col = column(c->bytes.data(), fields[i]);
+
+			ins.bind_blob(3 + i, col.data(), col.size());
+		}
+		if (!ins.run())
+		{
+			return(false);
+		}
+	}
+	return(true);
+}
+
+bool MapTable::save_all(Db &db)
+{
+	std::vector<Change> all;
+
 	if (!db.exec("DELETE FROM map_chunks"))
 	{
 		return(false);
 	}
-	Writer w(db);
 	for (int cy = 0; cy<CHUNKS_Y; cy++)
 	{
 		for (int cx = 0; cx<CHUNKS_X; cx++)
 		{
-			if (!chunk_is_zero(map_bytes(), cx, cy) && !w.write(cx, cy))
+			std::vector<unsigned char> tiles = gather(map_bytes(), cx, cy);
+
+			if (!all_zero(tiles))
 			{
-				return(false);
+				all.push_back({ this, (size_t)(cy * CHUNKS_X + cx), std::move(tiles) });
 			}
 		}
 	}
-	memcpy(copy().data(), map_bytes(), MAPSIZE);
-	pending().clear();
+	if (!write(db, all.data(), all.data() + all.size()))
+	{
+		return(false);
+	}
+	memcpy(copy_.data(), map_bytes(), MAPSIZE);
 	return(true);
 }
 
-bool map_db_load_all(Db &db, size_t *chunks)
+int MapTable::load_all(Db &db, size_t *rows)
 {
-	unsigned char *base = (unsigned char *)world.map.data();
+	unsigned char *base = map_bytes();
 	size_t n = 0;
 
 	{
 		Stmt c(db, "SELECT count(*) FROM map_chunks");
 
-		if (!c.step() || c.int64(0)==0)
+		if (!c.step())
 		{
-			return(false);
+			return(-1);
+		}
+		if (c.int64(0)==0)
+		{
+			return(0);
 		}
 	}
 	Stmt st(db, "SELECT cx, cy, sprite, fsprite, ch, to_ch, it, dlight, light, flags FROM map_chunks");
@@ -206,18 +189,18 @@ bool map_db_load_all(Db &db, size_t *chunks)
 		if (cx<0 || cx>=CHUNKS_X || cy<0 || cy>=CHUNKS_Y)
 		{
 			xlog("ERROR: database %s: map chunk %d,%d out of range", db.path().c_str(), cx, cy);
-			return(false);
+			return(-1);
 		}
 		for (int i = 0; i<NFIELDS; i++)
 		{
 			size_t es = elem_size(fields[i].elem);
 			const unsigned char *v = (const unsigned char *)st.blob(2 + i);
 
-			if (st.bytes(2 + i)!=MAP_CHUNK * MAP_CHUNK * es)
+			if (st.bytes(2 + i)!=TILES * es)
 			{
 				xlog("ERROR: database %s: map chunk %d,%d column %s: %zu bytes, expected %zu", db.path().c_str(),
-				     cx, cy, fields[i].column, st.bytes(2 + i), MAP_CHUNK * MAP_CHUNK * es);
-				return(false);
+				     cx, cy, fields[i].column, st.bytes(2 + i), TILES * es);
+				return(-1);
 			}
 			for (int r = 0; r<MAP_CHUNK; r++)
 			{
@@ -233,59 +216,50 @@ bool map_db_load_all(Db &db, size_t *chunks)
 	}
 	if (st.failed())
 	{
-		return(false);
+		return(-1);
 	}
-	memcpy(copy().data(), base, MAPSIZE);
-	pending().clear();
-	if (chunks)
+	memcpy(copy_.data(), base, MAPSIZE);
+	if (rows)
 	{
-		*chunks = n;
+		*rows = n;
 	}
-	return(true);
+	return(1);
 }
 
-bool map_db_save_changed(Db &db, size_t *written)
+size_t MapTable::diff(std::vector<Change> &out)
 {
-	Writer w(db);
+	const unsigned char *base = map_bytes();
 	size_t n = 0;
 
-	pending().clear();
 	for (int cy = 0; cy<CHUNKS_Y; cy++)
 	{
 		for (int cx = 0; cx<CHUNKS_X; cx++)
 		{
-			if (!chunk_changed(cx, cy))
+			bool changed = false;
+
+			for (int r = 0; r<MAP_CHUNK && !changed; r++)
+			{
+				size_t o = row_offset(cx, cy, r);
+
+				changed = memcmp(base + o, copy_.data() + o, ROW_BYTES)!=0;
+			}
+			if (!changed)
 			{
 				continue;
 			}
-			if (!w.write(cx, cy))
+			std::vector<unsigned char> tiles = gather(base, cx, cy);
+
+			for (int r = 0; r<MAP_CHUNK; r++)
 			{
-				pending().clear();
-				return(false);
+				memcpy(copy_.data() + row_offset(cx, cy, r), tiles.data() + r * ROW_BYTES, ROW_BYTES);
 			}
-			pending().push_back(cy * CHUNKS_X + cx);
+			if (all_zero(tiles))
+			{
+				tiles.clear();
+			}
+			out.push_back({ this, (size_t)(cy * CHUNKS_X + cx), std::move(tiles) });
 			n++;
 		}
 	}
-	if (written)
-	{
-		*written = n;
-	}
-	return(true);
-}
-
-/* the map doesn't change between save_changed and the commit (both run
-   between ticks), so the copy is taken from the map itself */
-void map_db_committed(void)
-{
-	for (int k : pending())
-	{
-		remember_chunk(k % CHUNKS_X, k / CHUNKS_X);
-	}
-	pending().clear();
-}
-
-void map_db_rolled_back(void)
-{
-	pending().clear();
+	return(n);
 }

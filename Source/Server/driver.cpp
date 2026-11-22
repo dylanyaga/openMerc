@@ -1830,7 +1830,7 @@ int npc_driver_high(int cn)
 					ch[cn].data[NPD_JOBPRIO] = 1;
 					return(1);
 				}
-				if (ch[cn].data[NPD_GARBAGE] && indoor1==indoor2 && (it[in].driver==7) &&
+				if (ch[cn].data[NPD_GARBAGE] && indoor1==indoor2 && (it[in].driver==IDR_TOMB) &&
 				    can_go(ch[cn].x, ch[cn].y, it[in].x, it[in].y) &&
 				    do_char_can_see_item(cn, in))
 				{

@@ -291,6 +291,7 @@ extern unsigned int mapmarker;
 
 /* ch.data[] slot names: chardata.h */
 #include "chardata.h"
+#include "itemdrivers.h"
 
 #define RANKS 24
 

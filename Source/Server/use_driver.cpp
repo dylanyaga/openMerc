@@ -119,7 +119,7 @@ int use_door(int cn, int in)
 				}
 			}
 		}
-		if (!lock && (in2 = ch[cn].citem)!=0 && !(in2 & 0x80000000) && it[in2].driver==3) // try to pick the lock
+		if (!lock && (in2 = ch[cn].citem)!=0 && !(in2 & 0x80000000) && it[in2].driver==IDR_LOCKPICK) // try to pick the lock
 		{
 			skill = ch[cn].skill[SK_LOCK][5] + it[in2].data[0];
 			power = it[in].data[2];
@@ -198,7 +198,7 @@ int use_create_item(int cn, int in)
 	do_char_log(cn, 1, "You got a %s.\n", it[in2].reference);
 	chlog(cn, "Got %s from %s", it[in2].name, it[in].name);
 
-	if (it[in].data[1] && it[in].driver==53)
+	if (it[in].data[1] && it[in].driver==IDR_PERSONALCHEST)
 	{
 		char buf[300];
 
@@ -213,7 +213,7 @@ int use_create_item(int cn, int in)
 		}
 	}
 
-	if (it[in].driver==54)
+	if (it[in].driver==IDR_ATTACKTRIGGER)
 	{
 		do_area_notify(cn, 0, it[in].x, it[in].y, NT_HITME, cn, 0, 0, 0);
 	}
@@ -1835,7 +1835,7 @@ int use_mine_respawn(int cn, int in)
 		{
 			return( 0);
 		}
-		if (it[in2].driver!=26)
+		if (it[in2].driver!=IDR_MINEWALLFAST)
 		{
 			return( 0);
 		}
@@ -2219,7 +2219,7 @@ int mine_state(int x, int y)
 	{
 		return( 0);
 	}
-	if (it[in].driver!=25)
+	if (it[in].driver!=IDR_MINEWALL)
 	{
 		return( 0);
 	}
@@ -2637,7 +2637,7 @@ void boost_char(int cn, int divi)
 		it[in].data[0] = rank;
 		it[in].data[1] = exp;
 		it[in].temp = 0;
-		it[in].driver = 68;
+		it[in].driver = IDR_SOULSTONE;
 
 		god_give_char(in, cn);
 	}
@@ -2780,7 +2780,7 @@ void solved_pentagram(int cn, int in)
 		{
 			continue;
 		}
-		if (it[n].driver!=33)
+		if (it[n].driver!=IDR_PENTAGRAM)
 		{
 			continue;
 		}
@@ -2863,7 +2863,7 @@ int use_pentagram(int cn, int in)
 		{
 			continue;
 		}
-		if (it[n].driver!=33)
+		if (it[n].driver!=IDR_PENTAGRAM)
 		{
 			continue;
 		}
@@ -3355,7 +3355,7 @@ int use_seyan_shrine(int cn, int in)
 	}
 
 	// remove old sword if necessary
-	if (!(in2 = ch[cn].worn[WN_RHAND]) || it[in2].driver!=40 || it[in2].data[0]!=(unsigned int)cn)
+	if (!(in2 = ch[cn].worn[WN_RHAND]) || it[in2].driver!=IDR_SEYANSWORD || it[in2].data[0]!=(unsigned int)cn)
 	{
 		for (n = 1; n<MAXITEM; n++)
 		{
@@ -3363,7 +3363,7 @@ int use_seyan_shrine(int cn, int in)
 			{
 				continue;
 			}
-			if (it[n].driver!=40)
+			if (it[n].driver!=IDR_SEYANSWORD)
 			{
 				continue;
 			}
@@ -4074,212 +4074,212 @@ void use_driver(int cn, int in, int carried)
 		{
 			switch(it[in].driver)
 			{
-			case 1:
+			case IDR_CREATEITEM:
 				ret = use_create_item(cn, in);
 				break;                                             // uses may-deactivate
-			case 2:
+			case IDR_DOOR:
 				ret = use_door(cn, in);
 				break;
-			case 3:
+			case IDR_LOCKPICK:
 				do_char_log(cn, 0, "You use cannot the lock-pick directly. Hold it under your mouse cursor and click on the door...\n");
 				ret = 0;
 				break;
-			case 4:
+			case IDR_POTION:
 				ret = use_mix_potion(cn, in);
 				break;
-			case 5:
+			case IDR_STONESWORD:
 				ret = stone_sword(cn, in);
 				break;
-			case 6:
+			case IDR_TELEPORT:
 				ret = teleport(cn, in);
 				break;
-			case 7:
+			case IDR_TOMB:
 				ret = use_bag(cn, in);
 				break;
-			case 8:
+			case IDR_SKILLSCROLL:
 				ret = use_scroll(cn, in);
 				break;                                        // skills
-			case 9:
+			case IDR_CRYSTAL:
 				ret = use_crystal(cn, in);
 				break;
-			case 10:
+			case IDR_ATTRIBSCROLL:
 				ret = use_scroll2(cn, in);
 				break;                                         // attribs
-			case 11:
+			case IDR_HPSCROLL:
 				ret = use_scroll3(cn, in);
 				break;                                         // hp
-			case 12:
+			case IDR_ENDSCROLL:
 				ret = use_scroll4(cn, in);
 				break;                                         // endurance
-			case 13:
+			case IDR_MANASCROLL:
 				ret = use_scroll5(cn, in);
 				break;                                         // mana
-			case 14:
+			case IDR_NECKLACE:
 				ret = use_chain(cn, in);
 				break;                                       // leather necklace + lizards teeth
-			case 15:
+			case IDR_LABYRINTH:
 				ret = use_labyrinth(cn, in);
 				break;                                           // teleport into labyrinth special
-			case 16:
+			case IDR_LADDER:
 				ret = use_ladder(cn, in);
 				break;
-			case 17:
+			case IDR_EYECOLLECTOR:
 				ret = rat_eye(cn, in);
 				break;
-			case 18:
+			case IDR_SKUAWEAPON:
 				ret = skua_protect(cn, in);
 				break;
-			case 19:
+			case IDR_LEVER:
 				ret = use_lever(cn, in);
 				break;
-			case 20:
+			case IDR_INVISDOOR:
 				ret = use_door(cn, in);
 				break;
-			case 21:
+			case IDR_SPAWN:
 				ret = use_spawn(cn, in);
 				break;
-			case 22:
+			case IDR_STONEPILE:
 				ret = use_pile(cn, in);
 				break;
-			case 23:
+			case IDR_TELEPORTSCROLL:
 				ret = teleport2(cn, in);
 				break;
-			case 24:
+			case IDR_RINGPART:
 				ret = build_ring(cn, in);
 				break;
-			case 25:
+			case IDR_MINEWALL:
 				ret = use_mine(cn, in);
 				break;
-			case 26:
+			case IDR_MINEWALLFAST:
 				ret = use_mine_fast(cn, in);
 				break;
-			case 27:
+			case IDR_SKULL:
 				ret = use_mine_respawn(cn, in);
 				break;
-			case 28:
+			case IDR_GARGOYLE:
 				ret = use_gargoyle(cn, in);
 				break;
-			case 29:
+			case IDR_GRAVE:
 				ret = use_grave(cn, in);
 				break;
-			case 30:
+			case IDR_WATERPOT:
 				ret = use_create_item2(cn, in);
 				break;
-			case 31:
+			case IDR_HOLYWATER:
 				ret = 0;
 				break;                        // empty, hole water
-			case 32:
+			case IDR_AMULETPART:
 				ret = build_amulet(cn, in);
 				break;
-			case 33:
+			case IDR_PENTAGRAM:
 				ret = use_pentagram(cn, in);
 				break;
-			case 34:
+			case IDR_SEYANSHRINE:
 				ret = use_seyan_shrine(cn, in);
 				break;
-			case 35:
+			case IDR_SEYANDOOR:
 				ret = use_seyan_door(cn, in);
 				break;
-			case 36:
+			case IDR_LAB13GATE1:
 				ret = 0;
 				break;                        // magic portal 1 in lab13
-			case 37:
+			case IDR_TRAP:
 				ret = 0;
 				break;                        // traps
-			case 38:
+			case IDR_LAB13GATE2:
 				ret = 0;
 				break;                        // magic portal 2 in lab13
-			case 39:
+			case IDR_PURPLEWEAPON:
 				ret = purple_protect(cn, in);
 				break;
-			case 40:
+			case IDR_SEYANSWORD:
 				ret = 0;
 				break;                        // seyan'du sword
-			case 41:
+			case IDR_SHRINE:
 				ret = use_shrine(cn, in);
 				break;
-			case 42:
+			case IDR_TREASURECHEST:
 				ret = use_create_item3(cn, in);
 				break;
-			case 43:
+			case IDR_SPIDERWEB:
 				ret = 0;
 				break;                        // spiderweb
-			case 44:
+			case IDR_KILLUNDEAD:
 				ret = use_kill_undead(cn, in);
 				break;
-			case 45:
+			case IDR_SEYANPORTAL:
 				ret = use_seyan_portal(cn, in);
 				break;
-			case 46:
+			case IDR_TELEPORT3:
 				ret = teleport3(cn, in);
 				break;
-			case 47:
+			case IDR_ARENAGATE:
 				ret = 0;
 				break;                        // arena portal
-			case 48:
+			case IDR_SPELLSCROLL:
 				ret = spell_scroll(cn, in);
 				break;
-			case 49:
+			case IDR_BLOODPENTA:
 				ret = use_blook_penta(cn, in);
 				break;                                             // blood-penta
-			case 50:
+			case IDR_PRISONER:
 				ret = use_create_npc(cn, in);
 				break;
-			case 51:
+			case IDR_BSCOIN:
 				ret = use_rotate(cn, in);
 				break;
-			case 52:
+			case IDR_PERSONAL:
 				ret = 0;
 				break;                        // personal item
-			case 53:
+			case IDR_PERSONALCHEST:
 				ret = use_create_item(cn, in);
 				break;                                             // for personal items
-			case 54:
+			case IDR_ATTACKTRIGGER:
 				ret = use_create_item(cn, in);
 				break;                                             // attack trigger
-			case 55:
+			case IDR_SHRINEOFCHANGE:
 				ret = shrine_of_change(cn, in);
 				break;
-			case 56:
+			case IDR_GREENBALL:
 				ret = 0;
 				break;                        // greenling green ball
-			case 57:
+			case IDR_EXPLORERPOINT:
 				ret = explorer_point(cn, in);
 				break;
-			case 58:
+			case IDR_GROLM:
 				ret = use_grolm(cn, in);
 				break;
-			case 59:
+			case IDR_GOLDCHEST:
 				ret = use_create_gold(cn, in);
 				break;
 			/* CS, 991127: assembling Lab 8 key */
-			case 61:
+			case IDR_LAB8KEY:
 				ret = use_lab8_key(cn, in);
 				break;
 			/* CS, 991127: offering to shrines in Lab 8 */
-			case 63:
+			case IDR_LAB8SHRINE:
 				ret = use_lab8_shrine(cn, in);
 				break;
 			/* CS, 991127: offering money to shrine in Lab 8 */
-			case 64:
+			case IDR_LAB8MONEYSHRINE:
 				ret = use_lab8_moneyshrine(cn, in);
 				break;
 			/* CS, 991219: switches in lab9 */
-			case 65:
+			case IDR_LAB9SWITCH:
 				ret = use_lab9_switch(cn, in);
 				break;
 			/* CS, 991219: lab9 one way door */
-			case 66:
+			case IDR_LAB9DOOR:
 				ret = use_lab9_door(cn, in);
 				break;
 			/* JC, 000615: garbage disposal */
-			case 67:
+			case IDR_TRASHCAN:
 				ret = use_garbage(cn, in);
 				break;
-			case 68:
+			case IDR_SOULSTONE:
 				ret = use_soulstone(cn, in);
 				break;
-			case 69:
+			case IDR_CAMPFIRE:
 				ret = 0;
 				break;
 			default:
@@ -4637,7 +4637,7 @@ void age_message(int cn, int in, const char *where)
 	const char *msg  = "whatzit";
 	int   font = 1;
 
-	if (it[in].driver == 60)   // ice egg or cloak
+	if (it[in].driver == IDR_ICE)   // ice egg or cloak
 	{
 		switch (it[in].damage_state)
 		{
@@ -4715,7 +4715,7 @@ void char_item_expire(int cn)
 			if ((act==0 && (it[in].flags & IF_ALWAYSEXP1)) || (act==1 && (it[in].flags & IF_ALWAYSEXP2)))
 			{
 				// ice cloak ages more slowly when not worn or held
-				if (it[in].driver == 60 && (clock4 % 4 != 0))
+				if (it[in].driver == IDR_ICE && (clock4 % 4 != 0))
 				{
 					continue;
 				}
@@ -4824,7 +4824,7 @@ int may_deactivate(int in)
 {
 	int n, m, in2;
 
-	if (it[in].driver!=1)
+	if (it[in].driver!=IDR_CREATEITEM)
 	{
 		return( 1);
 	}
@@ -4839,7 +4839,7 @@ int may_deactivate(int in)
 		{
 			return( 0);
 		}
-		if (it[in2].driver!=26)
+		if (it[in2].driver!=IDR_MINEWALLFAST)
 		{
 			return( 0);
 		}
@@ -4973,7 +4973,7 @@ void expire_driver(int in)
 {
 	switch(it[in].driver)
 	{
-	case    49:
+	case    IDR_BLOODPENTA:
 		expire_blood_penta(in);
 		break;
 	default:
@@ -5027,15 +5027,15 @@ void item_tick_expire(void)
 			}
 
 			// legacy drivers, replace by IF_EXPIREPROC!
-			if (it[in].driver==33)
+			if (it[in].driver==IDR_PENTAGRAM)
 			{
 				pentagram(in);
 			}
-			if (it[in].driver==43)
+			if (it[in].driver==IDR_SPIDERWEB)
 			{
 				spiderweb(in);
 			}
-			if (it[in].driver==56)
+			if (it[in].driver==IDR_GREENBALL)
 			{
 				greenlingball(in);
 			}
@@ -5045,15 +5045,15 @@ void item_tick_expire(void)
 				expire_driver(in);
 			}
 
-			if (!(it[in].flags & IF_TAKE) && it[in].driver!=7)
+			if (!(it[in].flags & IF_TAKE) && it[in].driver!=IDR_TOMB)
 			{
 				goto noexpire;
 			}
-			if ((map[m].flags & MF_NOEXPIRE) && it[in].driver!=7)
+			if ((map[m].flags & MF_NOEXPIRE) && it[in].driver!=IDR_TOMB)
 			{
 				goto noexpire;                                                  // yuck!
 			}
-			if (it[in].driver==37)
+			if (it[in].driver==IDR_TRAP)
 			{
 				goto noexpire;
 			}
@@ -5091,7 +5091,7 @@ void item_tick_expire(void)
 				it[in].used = USE_EMPTY;
 				globs->expire_cnt++;
 
-				if (it[in].driver==7)   // tomb
+				if (it[in].driver==IDR_TOMB)   // tomb
 				{
 					int co, temp;
 
@@ -5177,7 +5177,7 @@ void item_tick_gc(void)
 		cnt++;
 
 		// hack: make reset seyan swords unuable
-		if (it[n].driver==40 && !it[n].data[0])
+		if (it[n].driver==IDR_SEYANSWORD && !it[n].data[0])
 		{
 			struct item tmp;
 
@@ -5756,22 +5756,22 @@ int step_driver(int cn, int in)
 
 	switch(it[in].driver)
 	{
-	case    36:
+	case    IDR_LAB13GATE1:
 		ret = step_portal1_lab13(cn, in);
 		break;
-	case    37:
+	case    IDR_TRAP:
 		ret = step_trap(cn, in);
 		break;
-	case    38:
+	case    IDR_LAB13GATE2:
 		ret = step_portal2_lab13(cn, in);
 		break;
-	case    47:
+	case    IDR_ARENAGATE:
 		ret = step_portal_arena(cn, in);
 		break;
-	case    62:
+	case    IDR_FLOORPORTAL:
 		ret = step_teleport(cn, in);
 		break;
-	case    69:
+	case    IDR_CAMPFIRE:
 		ret = step_firefloor(cn, in);
 		break;
 	default:
@@ -5786,18 +5786,18 @@ void step_driver_remove(int cn, int in)
 {
 	switch(it[in].driver)
 	{
-	case    36:
+	case    IDR_LAB13GATE1:
 		break;
-	case    37:
+	case    IDR_TRAP:
 		step_trap_remove(cn, in);
 		break;
-	case    38:
+	case    IDR_LAB13GATE2:
 		break;
-	case    47:
+	case    IDR_ARENAGATE:
 		break;
-	case    62:
+	case    IDR_FLOORPORTAL:
 		break;
-	case    69:
+	case    IDR_CAMPFIRE:
 		step_firefloor_remove(cn, in);
 		break;
 	default:

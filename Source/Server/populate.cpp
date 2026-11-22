@@ -1091,7 +1091,7 @@ void reset_char(int n)
 		{
 			continue;
 		}
-		if (it[m].driver==7 && (cn = it[m].data[0])!=0)
+		if (it[m].driver==IDR_TOMB && (cn = it[m].data[0])!=0)
 		{
 			if (ch[cn].temp==n)
 			{
@@ -1276,7 +1276,7 @@ void pop_reset_all(void)
 	}
 	for (n = 1; n<MAXTITEM; n++)
 	{
-		if (it_temp[n].used!=USE_EMPTY && it_temp[n].driver!=36 && it_temp[n].driver!=38)
+		if (it_temp[n].used!=USE_EMPTY && it_temp[n].driver!=IDR_LAB13GATE1 && it_temp[n].driver!=IDR_LAB13GATE2)
 		{
 			reset_item(n);
 		}
@@ -1308,7 +1308,7 @@ void pop_wipe(void)
 		{
 			continue;
 		}
-		if (!(it[n].flags & IF_TAKE) && it[n].driver!=7)
+		if (!(it[n].flags & IF_TAKE) && it[n].driver!=IDR_TOMB)
 		{
 			continue;
 		}

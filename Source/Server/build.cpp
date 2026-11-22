@@ -40,7 +40,7 @@ int build_item(int nr, int x, int y)
 	{
 		in = god_create_item(nr);
 
-		if (it[in].driver==33)
+		if (it[in].driver==IDR_PENTAGRAM)
 		{
 			for (n = 1, m = 0; n<MAXITEM; n++)
 			{
@@ -48,7 +48,7 @@ int build_item(int nr, int x, int y)
 				{
 					continue;
 				}
-				if (it[n].driver==33)
+				if (it[n].driver==IDR_PENTAGRAM)
 				{
 					m = max(it[n].data[0], (unsigned int)m);
 				}

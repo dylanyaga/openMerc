@@ -1777,7 +1777,7 @@ int use_soulstone(int cn, int in)
 		return( 0);
 	}
 
-	if (it[in2].driver==68)
+	if (it[in2].driver==IDR_SOULSTONE)
 	{
 		it[in].data[1] += RANDOM(it[in2].data[1] + 1);
 		rank = points2rank(it[in].data[1]);

@@ -187,7 +187,7 @@ int npc_check_target(int x, int y)
 	m = x + y * MAPX;
 
 	if (((unsigned int)map[m].flags & (MF_MOVEBLOCK | MF_NOMONST)) || map[m].ch || map[m].to_ch ||
-	    ((in = map[m].it) && (it[in].flags & IF_MOVEBLOCK) && it[in].driver!=2))
+	    ((in = map[m].it) && (it[in].flags & IF_MOVEBLOCK) && it[in].driver!=IDR_DOOR))
 	{
 		return( 0);
 	}

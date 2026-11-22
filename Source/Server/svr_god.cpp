@@ -2373,11 +2373,11 @@ void god_build_equip(int cn, int x)
 		{
 			continue;
 		}
-		if (it_temp[n].driver==25 && it_temp[n].data[3]==0)
+		if (it_temp[n].driver==IDR_MINEWALL && it_temp[n].data[3]==0)
 		{
 			continue;
 		}
-		if (it_temp[n].driver==22)
+		if (it_temp[n].driver==IDR_STONEPILE)
 		{
 			continue;
 		}

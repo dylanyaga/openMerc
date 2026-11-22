@@ -1997,7 +1997,7 @@ void do_make_soulstone(int cn, int cexp)
 		it[in].data[0] = rank;
 		it[in].data[1] = cexp;
 		it[in].temp = 0;
-		it[in].driver = 68;
+		it[in].driver = IDR_SOULSTONE;
 
 		god_give_char(in, cn);
 	}
@@ -4542,7 +4542,7 @@ void do_give(int cn, int co)
 
 	chlog(cn, "Gives %s (%d) to %s (%d)", it[in].name, in, ch[co].name, co);
 
-	if (it[in].driver==31 && (ch[co].flags & CF_UNDEAD))
+	if (it[in].driver==IDR_HOLYWATER && (ch[co].flags & CF_UNDEAD))
 	{
 		if (ch[cn].flags & CF_NOMAGIC)
 		{
@@ -5889,7 +5889,7 @@ void do_look_item(int cn, int in)
 
 			do_ransack_corpse(cn, it[in].data[0], "In the tombstone you notice %s!\n");
 		}
-		if (it[in].driver==57)
+		if (it[in].driver==IDR_EXPLORERPOINT)
 		{
 			int percent;
 
@@ -7061,7 +7061,7 @@ int do_swap_item(int cn, int n)
 	// check prerequisites:
 	if (tmp)
 	{
-		if (it[tmp].driver==52 && it[tmp].data[0]!=(unsigned int)cn)
+		if (it[tmp].driver==IDR_PERSONAL && it[tmp].data[0]!=(unsigned int)cn)
 		{
 			if (it[tmp].data[0]==0)
 			{
@@ -7119,9 +7119,9 @@ int do_swap_item(int cn, int n)
 			return(-1);
 		}
 
-		if ((it[tmp].driver==18 && (ch[cn].kindred & KIN_PURPLE)) ||
-		    (it[tmp].driver==39 && !(ch[cn].kindred & KIN_PURPLE)) ||
-		    (it[tmp].driver==40 && !(ch[cn].kindred & KIN_SEYAN_DU)))
+		if ((it[tmp].driver==IDR_SKUAWEAPON && (ch[cn].kindred & KIN_PURPLE)) ||
+		    (it[tmp].driver==IDR_PURPLEWEAPON && !(ch[cn].kindred & KIN_PURPLE)) ||
+		    (it[tmp].driver==IDR_SEYANSWORD && !(ch[cn].kindred & KIN_SEYAN_DU)))
 		{
 			do_char_log(cn, 0, "Ouch. That hurt.\n");
 			return(-1);

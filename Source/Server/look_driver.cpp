@@ -39,10 +39,10 @@ void look_driver(int cn, int in)
 {
 	switch(it[in].driver)
 	{
-	case    17:
+	case IDR_EYECOLLECTOR:
 		look_rat_eye(cn, in);
 		break;
-	case    48:
+	case IDR_SPELLSCROLL:
 		look_spell_scroll(cn, in);
 		break;
 	default:

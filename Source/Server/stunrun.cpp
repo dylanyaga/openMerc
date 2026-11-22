@@ -187,7 +187,7 @@ int npc_check_target(int x, int y)
 	m = x + y * MAPX;
 
 	if (((unsigned int)world.map[m].flags & (MF_MOVEBLOCK | MF_NOMONST)) || world.map[m].ch || world.map[m].to_ch ||
-	    ((in = world.map[m].it) && (it[in].flags & IF_MOVEBLOCK) && it[in].driver!=IDR_DOOR))
+	    ((in = world.map[m].it) && (world.items[in].flags & IF_MOVEBLOCK) && world.items[in].driver!=IDR_DOOR))
 	{
 		return( 0);
 	}
@@ -201,7 +201,7 @@ int npc_is_stunned(int cn)
 
 	for (n = 0; n<20; n++)
 	{
-		if ((in = ch[cn].spell[n]) && it[in].temp==SK_STUN)
+		if ((in = ch[cn].spell[n]) && world.items[in].temp==SK_STUN)
 		{
 			break;
 		}
@@ -221,7 +221,7 @@ int npc_is_blessed(int cn)
 
 	for (n = 0; n<20; n++)
 	{
-		if ((in = ch[cn].spell[n]) && it[in].temp==SK_BLESS)
+		if ((in = ch[cn].spell[n]) && world.items[in].temp==SK_BLESS)
 		{
 			break;
 		}
@@ -745,7 +745,7 @@ int npc_stunrun_high(int cn)
 			if ((in = ch[cn].citem))
 			{
 				ch[cn].citem = 0;
-				it[in].used  = USE_EMPTY;
+				world.items[in].used  = USE_EMPTY;
 			}
 			if (ch[cn].data[SR_HOMETIME]==0)
 			{
@@ -778,7 +778,7 @@ int npc_stunrun_high(int cn)
 			{
 				in = god_create_item(IT_GROLMLABKEY);
 				ch[cn].citem = in;
-				it[in].carried = cn;
+				world.items[in].carried = cn;
 			}
 			if (abs(ch[cn].x - 264) + abs(ch[cn].y - 317)<20)
 			{

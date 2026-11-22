@@ -207,7 +207,7 @@ static inline int dr_check_target(int m)
 	int in;
 
 	if (((unsigned int)world.map[m].flags & mapblock) || world.map[m].ch || world.map[m].to_ch ||
-	    ((in = world.map[m].it) && (it[in].flags & IF_MOVEBLOCK) && it[in].driver!=IDR_DOOR))
+	    ((in = world.map[m].it) && (world.items[in].flags & IF_MOVEBLOCK) && world.items[in].driver!=IDR_DOOR))
 	{
 		return( 0);
 	}

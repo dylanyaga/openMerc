@@ -447,7 +447,7 @@ void plr_cmd_inv(int nr)
 
 		tmp = ch[cn].item[n];
 
-		if (IS_SANEITEM(tmp) && it[tmp].temp == IT_LAGSCROLL)
+		if (IS_SANEITEM(tmp) && world.items[tmp].temp == IT_LAGSCROLL)
 		{
 			return;
 		}
@@ -1634,9 +1634,9 @@ void plr_login(int nr)
 	{
 		if ((in = ch[cn].spell[n]))
 		{
-			if (it[in].temp==SK_RECALL)
+			if (world.items[in].temp==SK_RECALL)
 			{
-				it[in].used = 0;
+				world.items[in].used = 0;
 				ch[cn].spell[n] = 0;
 				chlog(cn, "CHEATER: removed active teleport");
 			}
@@ -1742,9 +1742,9 @@ void plr_logout(int cn, int nr, int reason)
 			if (abs(ch[cn].x - ch[cn].temple_x) + abs(ch[cn].y - ch[cn].temple_y)>10 && !(world.map[ch[cn].x + ch[cn].y * MAPX].flags & MF_NOLAG))
 			{
 				in = god_create_item(IT_LAGSCROLL);
-				it[in].data[IDD_TSCROLL_X] = ch[cn].x;
-				it[in].data[IDD_TSCROLL_Y] = ch[cn].y;
-				it[in].data[IDD_TSCROLL_LAGTIME] = world.globals->ticker;
+				world.items[in].data[IDD_TSCROLL_X] = ch[cn].x;
+				world.items[in].data[IDD_TSCROLL_Y] = ch[cn].y;
+				world.items[in].data[IDD_TSCROLL_LAGTIME] = world.globals->ticker;
 				if (in)
 				{
 					god_give_char(in, cn);
@@ -2265,7 +2265,7 @@ void plr_change(int nr)
 
 		for (n = 0; n<40; n++)
 		{
-			if (cpl->item[n]!=(in = ch[cn].item[n]) || (!IS_BUILDING(cn) && it[in].flags & IF_UPDATE))
+			if (cpl->item[n]!=(in = ch[cn].item[n]) || (!IS_BUILDING(cn) && world.items[in].flags & IF_UPDATE))
 			{
 				buf[0] = SV_SETCHAR_ITEM;
 				put_u32(buf + 1, n);
@@ -2332,17 +2332,17 @@ void plr_change(int nr)
 					}
 					else
 					{
-						if (it[in].active)
+						if (world.items[in].active)
 						{
-							put_s16(buf + 5, it[in].sprite[1]);
+							put_s16(buf + 5, world.items[in].sprite[1]);
 						}
 						else
 						{
-							put_s16(buf + 5, it[in].sprite[0]);
+							put_s16(buf + 5, world.items[in].sprite[0]);
 						}
-						put_s16(buf + 7, it[in].placement);
+						put_s16(buf + 7, world.items[in].placement);
 
-						it[in].flags &= ~IF_UPDATE;
+						world.items[in].flags &= ~IF_UPDATE;
 					}
 				}
 				else
@@ -2359,21 +2359,21 @@ void plr_change(int nr)
 
 		for (n = 0; n<20; n++)
 		{
-			if (cpl->worn[n]!=(in = ch[cn].worn[n]) || (it[in].flags & IF_UPDATE))
+			if (cpl->worn[n]!=(in = ch[cn].worn[n]) || (world.items[in].flags & IF_UPDATE))
 			{
 				buf[0] = SV_SETCHAR_WORN;
 				put_u32(buf + 1, n);
 				if (in)
 				{
-					if (it[in].active)
+					if (world.items[in].active)
 					{
-						put_s16(buf + 5, it[in].sprite[1]);
+						put_s16(buf + 5, world.items[in].sprite[1]);
 					}
 					else
 					{
-						put_s16(buf + 5, it[in].sprite[0]);
+						put_s16(buf + 5, world.items[in].sprite[0]);
 					}
-					put_s16(buf + 7, it[in].placement);
+					put_s16(buf + 7, world.items[in].placement);
 				}
 				else
 				{
@@ -2383,24 +2383,24 @@ void plr_change(int nr)
 				xsend(nr, buf, 9);
 
 				cpl->worn[n]  = in;
-				it[in].flags &= ~IF_UPDATE;
+				world.items[in].flags &= ~IF_UPDATE;
 			}
 		}
 
 		for (n = 0; n<20; n++)
 		{
 			if (cpl->spell[n]!=(in = ch[cn].spell[n]) ||
-			    ((unsigned int)cpl->active[n]!=it[in].active * 16 / max(1u, it[in].duration)) || (it[in].flags & IF_UPDATE))
+			    ((unsigned int)cpl->active[n]!=world.items[in].active * 16 / max(1u, world.items[in].duration)) || (world.items[in].flags & IF_UPDATE))
 			{
 				buf[0] = SV_SETCHAR_SPELL;
 				put_u32(buf + 1, n);
 				if (in)
 				{
-					put_s16(buf + 5, it[in].sprite[1]);
-					put_s16(buf + 7, it[in].active * 16 / max(1, it[in].duration));
+					put_s16(buf + 5, world.items[in].sprite[1]);
+					put_s16(buf + 7, world.items[in].active * 16 / max(1, world.items[in].duration));
 					cpl->spell[n]  = in;
-					cpl->active[n] = (it[in].active * 16 / max(1, it[in].duration));
-					it[in].flags &= ~IF_UPDATE;
+					cpl->active[n] = (world.items[in].active * 16 / max(1, world.items[in].duration));
+					world.items[in].flags &= ~IF_UPDATE;
 				}
 				else
 				{
@@ -2413,7 +2413,7 @@ void plr_change(int nr)
 			}
 		}
 
-		if (cpl->citem!=(in = ch[cn].citem) || (!IS_BUILDING(cn) && !(in & 0x80000000) && it[in].flags & IF_UPDATE))
+		if (cpl->citem!=(in = ch[cn].citem) || (!IS_BUILDING(cn) && !(in & 0x80000000) && world.items[in].flags & IF_UPDATE))
 		{
 			buf[0] = SV_SETCHAR_OBJ;
 			if (in & 0x80000000)
@@ -2457,17 +2457,17 @@ void plr_change(int nr)
 				}
 				else
 				{
-					if (it[in].active)
+					if (world.items[in].active)
 					{
-						put_s16(buf + 1, it[in].sprite[1]);
+						put_s16(buf + 1, world.items[in].sprite[1]);
 					}
 					else
 					{
-						put_s16(buf + 1, it[in].sprite[0]);
+						put_s16(buf + 1, world.items[in].sprite[0]);
 					}
-					put_s16(buf + 3, it[in].placement);
+					put_s16(buf + 3, world.items[in].placement);
 
-					it[in].flags &= ~IF_UPDATE;
+					world.items[in].flags &= ~IF_UPDATE;
 				}
 			}
 			else
@@ -2872,7 +2872,7 @@ static void inline empty_field(struct cmap *smap, int n)
         int in;
 
         if (world.map[x+y*MAPX].flags&MF_SIGHTBLOCK) return 0;
-        if ((in=world.map[x+y*MAPX].it) && (it[in].flags&IF_SIGHTBLOCK)) return 0;
+        if ((in=world.map[x+y*MAPX].it) && (world.items[in].flags&IF_SIGHTBLOCK)) return 0;
         if (world.map[x+y*MAPX].ch) return 0;
 
         return 1;
@@ -3271,23 +3271,23 @@ void plr_getmap_complete(int nr)
 				smap[n].it_sprite = world.map[m].fsprite;
 				smap[n].it_status = 0;
 			}
-			else if ((co = world.map[m].it)!=0 && (!(it[co].flags & (IF_TAKE | IF_HIDDEN)) || (visible && do_char_can_see_item(cn, co))))
+			else if ((co = world.map[m].it)!=0 && (!(world.items[co].flags & (IF_TAKE | IF_HIDDEN)) || (visible && do_char_can_see_item(cn, co))))
 			{
-				if (it[co].active)
+				if (world.items[co].active)
 				{
-					smap[n].it_sprite = it[co].sprite[1];
-					smap[n].it_status = it[co].status[1];
+					smap[n].it_sprite = world.items[co].sprite[1];
+					smap[n].it_status = world.items[co].status[1];
 				}
 				else
 				{
-					smap[n].it_sprite = it[co].sprite[0];
-					smap[n].it_status = it[co].status[0];
+					smap[n].it_sprite = world.items[co].sprite[0];
+					smap[n].it_status = world.items[co].status[0];
 				}
-				if ((it[co].flags & IF_LOOK) || (it[co].flags & IF_LOOKSPECIAL))
+				if ((world.items[co].flags & IF_LOOK) || (world.items[co].flags & IF_LOOKSPECIAL))
 				{
 					smap[n].flags |= ISITEM;
 				}
-				if (!(it[co].flags & IF_TAKE) && it[co].flags & (IF_USE | IF_USESPECIAL))
+				if (!(world.items[co].flags & IF_TAKE) && world.items[co].flags & (IF_USE | IF_USESPECIAL))
 				{
 					smap[n].flags |= ISUSABLE;
 				}
@@ -3598,23 +3598,23 @@ void plr_getmap_fast(int nr)
 				smap[n].it_sprite = world.map[m].fsprite;
 				smap[n].it_status = 0;
 			}
-			else if ((co = world.map[m].it)!=0 && (!(it[co].flags & (IF_TAKE | IF_HIDDEN)) || (visible && do_char_can_see_item(cn, co))))
+			else if ((co = world.map[m].it)!=0 && (!(world.items[co].flags & (IF_TAKE | IF_HIDDEN)) || (visible && do_char_can_see_item(cn, co))))
 			{
-				if (it[co].active)
+				if (world.items[co].active)
 				{
-					smap[n].it_sprite = it[co].sprite[1];
-					smap[n].it_status = it[co].status[1];
+					smap[n].it_sprite = world.items[co].sprite[1];
+					smap[n].it_status = world.items[co].status[1];
 				}
 				else
 				{
-					smap[n].it_sprite = it[co].sprite[0];
-					smap[n].it_status = it[co].status[0];
+					smap[n].it_sprite = world.items[co].sprite[0];
+					smap[n].it_status = world.items[co].status[0];
 				}
-				if ((it[co].flags & IF_LOOK) || (it[co].flags & IF_LOOKSPECIAL))
+				if ((world.items[co].flags & IF_LOOK) || (world.items[co].flags & IF_LOOKSPECIAL))
 				{
 					smap[n].flags |= ISITEM;
 				}
-				if (!(it[co].flags & IF_TAKE) && it[co].flags & (IF_USE | IF_USESPECIAL))
+				if (!(world.items[co].flags & IF_TAKE) && world.items[co].flags & (IF_USE | IF_USESPECIAL))
 				{
 					smap[n].flags |= ISUSABLE;
 				}
@@ -3760,10 +3760,10 @@ int check_valid(int cn)
 	{
 		if ((in = ch[cn].item[n])!=0)
 		{
-			if (it[in].carried!=cn || it[in].used!=USE_ACTIVE)
+			if (world.items[in].carried!=cn || world.items[in].used!=USE_ACTIVE)
 			{
 				xlog("Reset item %d (%s,%d) from char %d (%s)",
-				     in, it[in].name, it[in].used, cn, ch[cn].name);
+				     in, world.items[in].name, world.items[in].used, cn, ch[cn].name);
 				ch[cn].item[n] = 0;
 			}
 		}
@@ -3773,10 +3773,10 @@ int check_valid(int cn)
 	{
 		if ((in = ch[cn].depot[n])!=0)
 		{
-			if (it[in].carried!=cn || it[in].used!=USE_ACTIVE)
+			if (world.items[in].carried!=cn || world.items[in].used!=USE_ACTIVE)
 			{
 				xlog("Reset depot item %d (%s,%d) from char %d (%s)",
-				     in, it[in].name, it[in].used, cn, ch[cn].name);
+				     in, world.items[in].name, world.items[in].used, cn, ch[cn].name);
 				ch[cn].depot[n] = 0;
 			}
 		}
@@ -3786,19 +3786,19 @@ int check_valid(int cn)
 	{
 		if ((in = ch[cn].worn[n])!=0)
 		{
-			if (it[in].carried!=cn || it[in].used!=USE_ACTIVE)
+			if (world.items[in].carried!=cn || world.items[in].used!=USE_ACTIVE)
 			{
 				xlog("Reset worn item %d (%s,%d) from char %d (%s)",
-				     in, it[in].name, it[in].used, cn, ch[cn].name);
+				     in, world.items[in].name, world.items[in].used, cn, ch[cn].name);
 				ch[cn].worn[n] = 0;
 			}
 		}
 		if ((in = ch[cn].spell[n])!=0)
 		{
-			if (it[in].carried!=cn || it[in].used!=USE_ACTIVE)
+			if (world.items[in].carried!=cn || world.items[in].used!=USE_ACTIVE)
 			{
 				xlog("Reset spell item %d (%s,%d,%d) from char %d (%s)",
-				     in, it[in].name, it[in].carried, it[in].used, cn, ch[cn].name);
+				     in, world.items[in].name, world.items[in].carried, world.items[in].used, cn, ch[cn].name);
 				ch[cn].spell[n] = 0;
 			}
 		}

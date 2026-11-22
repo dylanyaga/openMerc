@@ -83,7 +83,7 @@ void god_init_freelist(void)
 
 	for (m = 0, n = 1; n<MAXITEM; n++)
 	{
-		if (it[n].used==USE_EMPTY)
+		if (world.items[n].used==USE_EMPTY)
 		{
 			free_item_list[m++] = n;
 			if (m>=MAXFREEITEM)
@@ -100,7 +100,7 @@ int get_free_item(void)
 
 	for (n = 0; n<MAXFREEITEM; n++)
 	{
-		if ((in = free_item_list[n]) && it[in].used==USE_EMPTY)
+		if ((in = free_item_list[n]) && world.items[in].used==USE_EMPTY)
 		{
 			break;
 		}
@@ -113,7 +113,7 @@ int get_free_item(void)
 
 	for (m = in = 0, n = 1; n<MAXITEM; n++)
 	{
-		if (it[n].used==USE_EMPTY)
+		if (world.items[n].used==USE_EMPTY)
 		{
 			in = free_item_list[m++] = n;
 			if (m>=MAXFREEITEM)
@@ -157,7 +157,7 @@ int god_create_item(int temp)
 	{
 		for (m = 1; m<MAXITEM; m++)
 		{
-			if (it[m].used!=USE_EMPTY && it[m].temp==temp)
+			if (world.items[m].used!=USE_EMPTY && world.items[m].temp==temp)
 			{
 				break;
 			}
@@ -170,8 +170,8 @@ int god_create_item(int temp)
 		}
 	}
 
-	it[n] = world.item_templates[temp];
-	it[n].temp = temp;
+	world.items[n] = world.item_templates[temp];
+	world.items[n].temp = temp;
 
 	prof_stop(23, prof);
 
@@ -257,7 +257,7 @@ int god_create_char(int temp, int withitems)
 				{
 					flag = 1;
 				}
-				it[tmp].carried = n;
+				world.items[tmp].carried = n;
 			}
 			else
 			{
@@ -278,7 +278,7 @@ int god_create_char(int temp, int withitems)
 				{
 					flag = 1;
 				}
-				it[tmp].carried = n;
+				world.items[tmp].carried = n;
 			}
 			else
 			{
@@ -305,7 +305,7 @@ int god_create_char(int temp, int withitems)
 			{
 				flag = 1;
 			}
-			it[tmp].carried = n;
+			world.items[tmp].carried = n;
 		}
 		else
 		{
@@ -394,22 +394,22 @@ int god_drop_item(int nr, int x, int y)
 
 	world.map[m].it = nr;
 
-	it[nr].x = (short)x;
-	it[nr].y = (short)y;
-	it[nr].carried = 0;
+	world.items[nr].x = (short)x;
+	world.items[nr].y = (short)y;
+	world.items[nr].carried = 0;
 
-	if (it[nr].active)
+	if (world.items[nr].active)
 	{
-		if (it[nr].light[1])
+		if (world.items[nr].light[1])
 		{
-			do_add_light(x, y, it[nr].light[1]);
+			do_add_light(x, y, world.items[nr].light[1]);
 		}
 	}
 	else
 	{
-		if (it[nr].light[0])
+		if (world.items[nr].light[0])
 		{
-			do_add_light(x, y, it[nr].light[0]);
+			do_add_light(x, y, world.items[nr].light[0]);
 		}
 	}
 
@@ -426,9 +426,9 @@ int god_remove_item(int cn, int nr)
 		return( 0);
 	}
 
-	it[in].x = 0;
-	it[in].y = 0;
-	it[in].carried = 0;
+	world.items[in].x = 0;
+	world.items[in].y = 0;
+	world.items[in].carried = 0;
 
 	ch[cn].worn[nr] = 0;
 
@@ -556,7 +556,7 @@ int god_drop_char(int cn, int x, int y)
 	}
 
 	m = x + y * MAPX;
-	if (world.map[m].ch || world.map[m].to_ch || ((in = world.map[m].it)!=0 && (it[in].flags & IF_MOVEBLOCK)) || (world.map[m].flags & MF_MOVEBLOCK) ||
+	if (world.map[m].ch || world.map[m].to_ch || ((in = world.map[m].it)!=0 && (world.items[in].flags & IF_MOVEBLOCK)) || (world.map[m].flags & MF_MOVEBLOCK) ||
 	    (world.map[m].flags & MF_TAVERN) || (world.map[m].flags & MF_DEATHTRAP))
 	{
 		return( 0);
@@ -812,9 +812,9 @@ int god_give_char(int in, int cn)
 
 	ch[cn].item[n] = in;
 
-	it[in].x = 0;
-	it[in].y = 0;
-	it[in].carried = cn;
+	world.items[in].x = 0;
+	world.items[in].y = 0;
+	world.items[in].carried = cn;
 
 	do_update_char(cn);
 
@@ -859,9 +859,9 @@ int god_take_from_char(int in, int cn)
 		}
 	}
 
-	it[in].x = 0;
-	it[in].y = 0;
-	it[in].carried = 0;
+	world.items[in].x = 0;
+	world.items[in].y = 0;
+	world.items[in].carried = 0;
 
 	do_update_char(cn);
 
@@ -1129,7 +1129,7 @@ void god_iinfo(int cn, int in)
 
 	item_info(cn, in, 0);
 	do_char_log(cn, 1, "Owner: %s (%d), Position %d,%d.\n",
-	            ch[it[in].carried].name, it[in].carried, it[in].x, it[in].y);
+	            ch[world.items[in].carried].name, world.items[in].carried, world.items[in].x, world.items[in].y);
 	return;
 }
 
@@ -1145,11 +1145,11 @@ void god_tinfo(int cn, int temp)
 
 	for (in = 1; in<MAXITEM; in++)
 	{
-		if (it[in].used==USE_EMPTY)
+		if (world.items[in].used==USE_EMPTY)
 		{
 			continue;
 		}
-		if (it[in].temp==temp)
+		if (world.items[in].temp==temp)
 		{
 			break;
 		}
@@ -1163,7 +1163,7 @@ void god_tinfo(int cn, int temp)
 
 	item_info(cn, in, 0);
 	do_char_log(cn, 1, "Owner: %s (%d), Position %d,%d (%d).\n",
-	            ch[it[in].carried].name, it[in].carried, it[in].x, it[in].y, in);
+	            ch[world.items[in].carried].name, world.items[in].carried, world.items[in].x, world.items[in].y, in);
 }
 
 void god_unique(int cn)
@@ -1184,15 +1184,15 @@ void god_unique(int cn)
 
 	for (in = 1; in<MAXITEM; in++)
 	{
-		if (it[in].used==USE_EMPTY)
+		if (world.items[in].used==USE_EMPTY)
 		{
 			continue;
 		}
 		for (n = 0; n<60; n++)
 		{
-			if (it[in].temp==unique[n])
+			if (world.items[in].temp==unique[n])
 			{
-				owner[n] = it[in].carried;
+				owner[n] = world.items[in].carried;
 			}
 		}
 	}
@@ -1474,8 +1474,8 @@ void god_create(int cn, int x)
 		do_char_log(cn, 0, "Your inventory is full!\n");
 		return;
 	}
-	do_char_log(cn, 1, "created one %s.\n", it[in].name);
-	chlog(cn, "IMP: created one %s.", it[in].name);
+	do_char_log(cn, 1, "created one %s.\n", world.items[in].name);
+	chlog(cn, "IMP: created one %s.", world.items[in].name);
 	return;
 }
 
@@ -1940,25 +1940,25 @@ int god_thrall(int cn, char *spec1, char *spec2)
 
 	for (n = 0; n<20; n++)
 	{
-		if ((in = ch[ct].worn[n]) && (it[in].flags & IF_LABYDESTROY))
+		if ((in = ch[ct].worn[n]) && (world.items[in].flags & IF_LABYDESTROY))
 		{
-			it[in].used = 0;
+			world.items[in].used = 0;
 			ch[ct].worn[n] = 0;
 		}
 	}
 
 	for (n = 0; n<40; n++)
 	{
-		if ((in = ch[ct].item[n]) && (it[in].flags & IF_LABYDESTROY))
+		if ((in = ch[ct].item[n]) && (world.items[in].flags & IF_LABYDESTROY))
 		{
-			it[in].used = 0;
+			world.items[in].used = 0;
 			ch[ct].item[n] = 0;
 		}
 	}
 
-	if ((in = ch[ct].citem) && (it[in].flags & IF_LABYDESTROY))
+	if ((in = ch[ct].citem) && (world.items[in].flags & IF_LABYDESTROY))
 	{
-		it[in].used  = 0;
+		world.items[in].used  = 0;
 		ch[ct].citem = 0;
 	}
 
@@ -2020,7 +2020,7 @@ int god_build_start(int cn)
 		{
 			ch[co].item[n] = in;
 			ch[cn].item[n] = 0;
-			it[in].carried = co;
+			world.items[in].carried = co;
 		}
 	}
 	ch[co].citem = ch[cn].citem;
@@ -2075,7 +2075,7 @@ void god_build_stop(int cn)
 		{
 			ch[cn].item[n] = in;
 			ch[co].item[n] = 0;
-			it[in].carried = cn;
+			world.items[in].carried = cn;
 		}
 	}
 	ch[cn].citem = ch[co].citem;
@@ -2629,7 +2629,7 @@ void god_donate_item(int in, int place)
 
 	if (!god_drop_item_fuzzy(in, x, y))
 	{
-		it[in].used = USE_EMPTY;
+		world.items[in].used = USE_EMPTY;
 	}
 }
 
@@ -2859,7 +2859,7 @@ void god_destroy_items(int cn)
 			ch[cn].item[n] = 0;
 			if (in>0 && in<MAXITEM)
 			{
-				it[in].used = USE_EMPTY;
+				world.items[in].used = USE_EMPTY;
 			}
 		}
 	}
@@ -2870,7 +2870,7 @@ void god_destroy_items(int cn)
 			ch[cn].worn[n] = 0;
 			if (in>0 && in<MAXITEM)
 			{
-				it[in].used = USE_EMPTY;
+				world.items[in].used = USE_EMPTY;
 			}
 		}
 		if ((in = ch[cn].spell[n])!=0)
@@ -2878,7 +2878,7 @@ void god_destroy_items(int cn)
 			ch[cn].spell[n] = 0;
 			if (in>0 && in<MAXITEM)
 			{
-				it[in].used = USE_EMPTY;
+				world.items[in].used = USE_EMPTY;
 			}
 		}
 	}
@@ -2887,7 +2887,7 @@ void god_destroy_items(int cn)
 		ch[cn].citem = 0;
 		if (in>0 && in<MAXITEM)
 		{
-			it[in].used = USE_EMPTY;
+			world.items[in].used = USE_EMPTY;
 		}
 	}
 	if (ch[cn].flags & CF_PLAYER)
@@ -2899,7 +2899,7 @@ void god_destroy_items(int cn)
 				ch[cn].depot[n] = 0;
 				if (in>0 && in<MAXITEM)
 				{
-					it[in].used = USE_EMPTY;
+					world.items[in].used = USE_EMPTY;
 				}
 			}
 		}

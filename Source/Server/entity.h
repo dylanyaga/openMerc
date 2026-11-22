@@ -122,8 +122,8 @@ public:
 	constexpr int nr() const { return(id_.value); }
 	constexpr explicit operator bool() const { return(id_.value!=0); }
 
-	struct item &rec() const { return(it[id_.value]); }
-	struct item *operator->() const { return(&it[id_.value]); }
+	struct item &rec() const { return(world.items[id_.value]); }
+	struct item *operator->() const { return(&world.items[id_.value]); }
 
 	constexpr bool sane() const { return(id_.sane()); }
 	bool used() const { return(rec().used!=USE_EMPTY); }

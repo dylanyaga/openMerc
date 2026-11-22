@@ -29,27 +29,27 @@ static int mine_wall(int in, int x, int y)
 		return( 0);
 	}
 
-	if (it[in].data[IDD_MINE_REBUILD]) // add rebuild wall effect
+	if (world.items[in].data[IDD_MINE_REBUILD]) // add rebuild wall effect
 	{
-		fx_add_effect(FX_RESPAWNITEM, TICKS * 60 * 15, it[in].x, it[in].y, it[in].temp);
+		fx_add_effect(FX_RESPAWNITEM, TICKS * 60 * 15, world.items[in].x, world.items[in].y, world.items[in].temp);
 	}
 
-	temp = it[in].data[IDD_MINE_NEXT];
-	x = it[in].x;
-	y = it[in].y;
-	carried = it[in].carried;
+	temp = world.items[in].data[IDD_MINE_NEXT];
+	x = world.items[in].x;
+	y = world.items[in].y;
+	carried = world.items[in].carried;
 
-	it[in] = world.item_templates[temp];
-	it[in].x = x;
-	it[in].y = y;
-	it[in].carried = carried;
-	it[in].temp = temp;
+	world.items[in] = world.item_templates[temp];
+	world.items[in].x = x;
+	world.items[in].y = y;
+	world.items[in].carried = carried;
+	world.items[in].temp = temp;
 	if (carried)
 	{
-		it[in].flags |= IF_UPDATE;
+		world.items[in].flags |= IF_UPDATE;
 	}
 
-	return(it[in].data[IDD_MINE_STATE]);
+	return(world.items[in].data[IDD_MINE_STATE]);
 }
 
 // never called (as in the original)
@@ -62,12 +62,12 @@ static int mine_wall(int in, int x, int y)
 	{
 		return( 0);
 	}
-	if (it[in].driver!=IDR_MINEWALL)
+	if (world.items[in].driver!=IDR_MINEWALL)
 	{
 		return( 0);
 	}
 
-	return(it[in].data[IDD_MINE_STATE]);
+	return(world.items[in].data[IDD_MINE_STATE]);
 }
 
 int use_mine(int cn, int in)
@@ -89,7 +89,7 @@ int use_mine(int cn, int in)
 	// check for proper tools!
 	if ((in2 = ch[cn].worn[WN_RHAND])!=0)
 	{
-		if (it[in2].temp==IT_PICKAXE)
+		if (world.items[in2].temp==IT_PICKAXE)
 		{
 			item_damage_weapon(cn, str / 10);
 			str *= 2;
@@ -114,20 +114,20 @@ int use_mine(int cn, int in)
 		ch[cn].a_hp -= 500;
 	}
 
-	tmp = it[in].data[IDD_MINE_HP] - str;
+	tmp = world.items[in].data[IDD_MINE_HP] - str;
 	if (tmp<=0)
 	{
-		reset_go(it[in].x, it[in].y);
-		remove_lights(it[in].x, it[in].y);
+		reset_go(world.items[in].x, world.items[in].y);
+		remove_lights(world.items[in].x, world.items[in].y);
 
 		tmp = mine_wall(in, 0, 0) + 1;
 
-		reset_go(it[in].x, it[in].y);
-		add_lights(it[in].x, it[in].y);
+		reset_go(world.items[in].x, world.items[in].y);
+		add_lights(world.items[in].x, world.items[in].y);
 	}
 	else
 	{
-		it[in].data[IDD_MINE_HP] = tmp;
+		world.items[in].data[IDD_MINE_HP] = tmp;
 	}
 
 	return(0);
@@ -139,21 +139,21 @@ int use_mine_fast(int cn, int in)
 	{
 		return( 0);
 	}
-	if (it[in].carried)
+	if (world.items[in].carried)
 	{
 		return( 0);
 	}
 
-	fx_add_effect(FX_RESPAWNITEM, TICKS * 60 * 15, it[in].x, it[in].y, it[in].temp);
+	fx_add_effect(FX_RESPAWNITEM, TICKS * 60 * 15, world.items[in].x, world.items[in].y, world.items[in].temp);
 
-	reset_go(it[in].x, it[in].y);
-	remove_lights(it[in].x, it[in].y);
+	reset_go(world.items[in].x, world.items[in].y);
+	remove_lights(world.items[in].x, world.items[in].y);
 
-	world.map[it[in].x + it[in].y * MAPX].it = 0;
-	it[in].used = USE_EMPTY;
+	world.map[world.items[in].x + world.items[in].y * MAPX].it = 0;
+	world.items[in].used = USE_EMPTY;
 
-	reset_go(it[in].x, it[in].y);
-	add_lights(it[in].x, it[in].y);
+	reset_go(world.items[in].x, world.items[in].y);
+	add_lights(world.items[in].x, world.items[in].y);
 
 	return(1);
 }

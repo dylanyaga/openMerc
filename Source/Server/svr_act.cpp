@@ -29,7 +29,7 @@ void plr_map_remove(int cn)     // remove character from map
 
 	if (!(ch[cn].flags & CF_BODY))
 	{
-		if ((in = world.map[m].it)!=0 && (it[in].flags & IF_STEPACTION))
+		if ((in = world.map[m].it)!=0 && (world.items[in].flags & IF_STEPACTION))
 		{
 			step_driver_remove(cn, in);
 		}
@@ -42,7 +42,7 @@ int char_wears_item(int cn, int tmp)
 
 	for (n = 0; n<20; n++)
 	{
-		if ((in = ch[cn].worn[n])!=0 && it[in].temp==tmp)
+		if ((in = ch[cn].worn[n])!=0 && world.items[in].temp==tmp)
 		{
 			return( 1);
 		}
@@ -60,7 +60,7 @@ void plr_map_set(int cn)        // set character to map and remove target charac
 	if (!(ch[cn].flags & CF_BODY))
 	{
 
-		if ((in = world.map[m].it)!=0 && (it[in].flags & IF_STEPACTION))
+		if ((in = world.map[m].it)!=0 && (world.items[in].flags & IF_STEPACTION))
 		{
 			ret = step_driver(cn, in);
 			if (ret==1)
@@ -485,7 +485,7 @@ void plr_pickup(int cn)
 		ch[cn].cerrno = ERR_FAILED;
 		return;
 	}
-	if (!(it[in].flags & IF_TAKE))
+	if (!(world.items[in].flags & IF_TAKE))
 	{
 		ch[cn].cerrno = ERR_FAILED;
 		return;
@@ -495,31 +495,31 @@ void plr_pickup(int cn)
 	do_update_char(cn);
 
 	// support for money:
-	if (it[in].flags & IF_MONEY)
+	if (world.items[in].flags & IF_MONEY)
 	{
-		ch[cn].gold += it[in].value;
+		ch[cn].gold += world.items[in].value;
 
-		do_char_log(cn, 2, "You got %dG %dS\n", it[in].value / 100, it[in].value % 100);
-		chlog(cn, "Took %dG %dS", it[in].value / 100, it[in].value % 100);
+		do_char_log(cn, 2, "You got %dG %dS\n", world.items[in].value / 100, world.items[in].value % 100);
+		chlog(cn, "Took %dG %dS", world.items[in].value / 100, world.items[in].value % 100);
 
 		world.map[m].it = 0;
 
-		it[in].used = USE_EMPTY;
-		it[in].x = 0;
-		it[in].y = 0;
+		world.items[in].used = USE_EMPTY;
+		world.items[in].x = 0;
+		world.items[in].y = 0;
 
-		if (it[in].active)
+		if (world.items[in].active)
 		{
-			if (it[in].light[1])
+			if (world.items[in].light[1])
 			{
-				do_add_light(x, y, -it[in].light[1]);
+				do_add_light(x, y, -world.items[in].light[1]);
 			}
 		}
 		else
 		{
-			if (it[in].light[0])
+			if (world.items[in].light[0])
 			{
-				do_add_light(x, y, -it[in].light[0]);
+				do_add_light(x, y, -world.items[in].light[0]);
 			}
 		}
 		return;
@@ -544,29 +544,29 @@ void plr_pickup(int cn)
 		{
 			ch[cn].citem = in;
 		}
-		chlog(cn, "Took %s", it[in].name);
+		chlog(cn, "Took %s", world.items[in].name);
 	}
 	else
 	{
 		ch[cn].citem = in;
 	}
 
-	it[in].x = 0;
-	it[in].y = 0;
-	it[in].carried = cn;
+	world.items[in].x = 0;
+	world.items[in].y = 0;
+	world.items[in].carried = cn;
 
-	if (it[in].active)
+	if (world.items[in].active)
 	{
-		if (it[in].light[1])
+		if (world.items[in].light[1])
 		{
-			do_add_light(x, y, -it[in].light[1]);
+			do_add_light(x, y, -world.items[in].light[1]);
 		}
 	}
 	else
 	{
-		if (it[in].light[0])
+		if (world.items[in].light[0])
 		{
-			do_add_light(x, y, -it[in].light[0]);
+			do_add_light(x, y, -world.items[in].light[0]);
 		}
 	}
 }
@@ -625,7 +625,7 @@ void plr_use(int cn)
 		ch[cn].cerrno = ERR_FAILED;
 		return;
 	}
-	if (!(it[in].flags & (IF_USE | IF_USESPECIAL)))
+	if (!(world.items[in].flags & (IF_USE | IF_USESPECIAL)))
 	{
 		ch[cn].cerrno = ERR_FAILED;
 		return;
@@ -683,7 +683,7 @@ void plr_drop(int cn)
 		return;
 	}
 
-	if ((in2 = world.map[m].it)!=0 && (it[in2].flags & IF_STEPACTION))
+	if ((in2 = world.map[m].it)!=0 && (world.items[in2].flags & IF_STEPACTION))
 	{
 		step_driver(cn, in2);
 		ch[cn].cerrno = ERR_FAILED;
@@ -710,53 +710,53 @@ void plr_drop(int cn)
 			ch[cn].cerrno = ERR_FAILED;
 			return;
 		}
-		it[in].flags |= IF_TAKE | IF_LOOK | IF_MONEY;
-		it[in].value  = tmp;
-		strcpy(it[in].reference, "some money");
+		world.items[in].flags |= IF_TAKE | IF_LOOK | IF_MONEY;
+		world.items[in].value  = tmp;
+		strcpy(world.items[in].reference, "some money");
 		if (tmp>999999)
 		{
-			strcpy(it[in].description, "A huge pile of gold coins");
-			it[in].sprite[0] = 121;
+			strcpy(world.items[in].description, "A huge pile of gold coins");
+			world.items[in].sprite[0] = 121;
 		}
 		else if (tmp>99999)
 		{
-			strcpy(it[in].description, "A very large pile of gold coins");
-			it[in].sprite[0] = 120;
+			strcpy(world.items[in].description, "A very large pile of gold coins");
+			world.items[in].sprite[0] = 120;
 		}
 		else if (tmp>9999)
 		{
-			strcpy(it[in].description, "A large pile of gold coins");
-			it[in].sprite[0] = 41;
+			strcpy(world.items[in].description, "A large pile of gold coins");
+			world.items[in].sprite[0] = 41;
 		}
 		else if (tmp>999)
 		{
-			strcpy(it[in].description, "A small pile of gold coins");
-			it[in].sprite[0] = 40;
+			strcpy(world.items[in].description, "A small pile of gold coins");
+			world.items[in].sprite[0] = 40;
 		}
 		else if (tmp>99)
 		{
-			strcpy(it[in].description, "Some gold coins");
-			it[in].sprite[0] = 39;
+			strcpy(world.items[in].description, "Some gold coins");
+			world.items[in].sprite[0] = 39;
 		}
 		else if (tmp>9)
 		{
-			strcpy(it[in].description, "A pile of silver coins");
-			it[in].sprite[0] = 38;
+			strcpy(world.items[in].description, "A pile of silver coins");
+			world.items[in].sprite[0] = 38;
 		}
 		else if (tmp>2)
 		{
-			strcpy(it[in].description, "A few silver coins");
-			it[in].sprite[0] = 37;
+			strcpy(world.items[in].description, "A few silver coins");
+			world.items[in].sprite[0] = 37;
 		}
 		else if (tmp==2)
 		{
-			strcpy(it[in].description, "A couple of silver coins");
-			it[in].sprite[0] = 37;
+			strcpy(world.items[in].description, "A couple of silver coins");
+			world.items[in].sprite[0] = 37;
 		}
 		else if (tmp==1)
 		{
-			strcpy(it[in].description, "A lonely silver coin");
-			it[in].sprite[0] = 37;
+			strcpy(world.items[in].description, "A lonely silver coin");
+			world.items[in].sprite[0] = 37;
 		}
 
 		chlog(cn, "Dropped %dG %dS", tmp / 100, tmp % 100);
@@ -770,27 +770,27 @@ void plr_drop(int cn)
 			ch[cn].cerrno = ERR_FAILED;
 			return;
 		}
-		chlog(cn, "Dropped %s", it[in].name);
+		chlog(cn, "Dropped %s", world.items[in].name);
 	}
 
 	world.map[m].it = in;
 
-	it[in].x = (short)x;
-	it[in].y = (short)y;
-	it[in].carried = 0;
+	world.items[in].x = (short)x;
+	world.items[in].y = (short)y;
+	world.items[in].carried = 0;
 
-	if (it[in].active)
+	if (world.items[in].active)
 	{
-		if (it[in].light[1])
+		if (world.items[in].light[1])
 		{
-			do_add_light(x, y, it[in].light[1]);
+			do_add_light(x, y, world.items[in].light[1]);
 		}
 	}
 	else
 	{
-		if (it[in].light[0])
+		if (world.items[in].light[0])
 		{
-			do_add_light(x, y, it[in].light[0]);
+			do_add_light(x, y, world.items[in].light[0]);
 		}
 	}
 }
@@ -848,7 +848,7 @@ int plr_check_target(int m)
 		return( 0);
 	}
 
-	if (world.map[m].it && (it[world.map[m].it].flags & IF_MOVEBLOCK))
+	if (world.map[m].it && (world.items[world.map[m].it].flags & IF_MOVEBLOCK))
 	{
 		return( 0);
 	}

@@ -55,7 +55,7 @@ TEST_CASE("checkpoint: a copy of every file, GF_DIRTY cleared, written atomicall
 	CHECK(fs::file_size(all[0] / "char.dat")==CHARSIZE);
 	CHECK(fs::file_size(all[0] / "map.dat")==MAPSIZE);
 	CHECK(memcmp(read_file(all[0] / "char.dat").data(), ch, CHARSIZE)==0);
-	CHECK(memcmp(read_file(all[0] / "item.dat").data(), it, ITEMSIZE)==0);
+	CHECK(memcmp(read_file(all[0] / "item.dat").data(), world.items.data(), ITEMSIZE)==0);
 
 	std::string g = read_file(all[0] / "global.dat");
 	REQUIRE(g.size()==sizeof(struct global));

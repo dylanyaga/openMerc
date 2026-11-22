@@ -31,11 +31,11 @@ int use_shrine(int cn, int in)
 		return(0);
 	}
 
-	if (IS_SANEITEM(in2) && (strcmp(it[in2].description, "ONE FIRE POINT")==0 || strcmp(it[in2].description, "ONE FAKE POINT")==0))
+	if (IS_SANEITEM(in2) && (strcmp(world.items[in2].description, "ONE FIRE POINT")==0 || strcmp(world.items[in2].description, "ONE FAKE POINT")==0))
 	{
 		int better = 0, worse = 0, equal = 0, bestval = 0, bestcn = 0, bestcount = 0;
 
-		if (strcmp(it[in2].description, "ONE FIRE POINT")==0)
+		if (strcmp(world.items[in2].description, "ONE FIRE POINT")==0)
 		{
 			ch[cn].data[CHD_FIREPOINTS]++;
 			do_char_log(cn, 1, "One fire point accounted for. You now have %d fire points.\n", ch[cn].data[CHD_FIREPOINTS]);
@@ -45,7 +45,7 @@ int use_shrine(int cn, int in)
 			do_char_log(cn, 1, "Err, that's a fake point. You have %d fire points.\n", ch[cn].data[CHD_FIREPOINTS]);
 		}
 
-		it[in2].used = USE_EMPTY;
+		world.items[in2].used = USE_EMPTY;
 		ch[cn].citem = 0;
 
 		for (m = 1; m<MAXCHARS; m++)
@@ -139,12 +139,12 @@ int use_shrine(int cn, int in)
 	}
 	else
 	{
-		val = it[in2].value;
-		if (it[in2].flags & IF_UNIQUE)
+		val = world.items[in2].value;
+		if (world.items[in2].flags & IF_UNIQUE)
 		{
 			val *= 4;
 		}
-		it[in2].used = USE_EMPTY;
+		world.items[in2].used = USE_EMPTY;
 		ch[cn].citem = 0;
 	}
 
@@ -207,7 +207,7 @@ int use_shrine(int cn, int in)
 			}
 			else
 			{
-				chlog(cn, "Increased luck by %d to %d for %dG %dS (%s)", m, ch[cn].luck, val / 100, val % 100, it[in2].name);
+				chlog(cn, "Increased luck by %d to %d for %dG %dS (%s)", m, ch[cn].luck, val / 100, val % 100, world.items[in2].name);
 			}
 		}
 	}
@@ -321,30 +321,30 @@ int use_seyan_shrine(int cn, int in)
 	}
 
 	// remove old sword if necessary
-	if (!(in2 = ch[cn].worn[WN_RHAND]) || it[in2].driver!=IDR_SEYANSWORD || it[in2].data[IDD_SEYANSWORD_OWNER]!=(unsigned int)cn)
+	if (!(in2 = ch[cn].worn[WN_RHAND]) || world.items[in2].driver!=IDR_SEYANSWORD || world.items[in2].data[IDD_SEYANSWORD_OWNER]!=(unsigned int)cn)
 	{
 		for (n = 1; n<MAXITEM; n++)
 		{
-			if (it[n].used!=USE_ACTIVE)
+			if (world.items[n].used!=USE_ACTIVE)
 			{
 				continue;
 			}
-			if (it[n].driver!=IDR_SEYANSWORD)
+			if (world.items[n].driver!=IDR_SEYANSWORD)
 			{
 				continue;
 			}
-			if (it[n].data[IDD_SEYANSWORD_OWNER]!=(unsigned int)cn)
+			if (world.items[n].data[IDD_SEYANSWORD_OWNER]!=(unsigned int)cn)
 			{
 				continue;
 			}
 
 			tmp = world.item_templates[IT_SEYANSWORD_VOID];
-			tmp.x = it[n].x;
-			tmp.y = it[n].y;
-			tmp.carried = it[n].carried;
+			tmp.x = world.items[n].x;
+			tmp.y = world.items[n].y;
+			tmp.carried = world.items[n].carried;
 			tmp.temp = IT_SEYANSWORD_VOID;
-			it[n] = tmp;
-			it[n].flags |= IF_UPDATE;
+			world.items[n] = tmp;
+			world.items[n].flags |= IF_UPDATE;
 		}
 
 		if (ch[cn].luck<50)
@@ -355,14 +355,14 @@ int use_seyan_shrine(int cn, int in)
 
 		in2 = god_create_item(IT_SEYANSWORD);
 		god_give_char(in2, cn);
-		it[in2].data[IDD_SEYANSWORD_OWNER] = cn;
+		world.items[in2].data[IDD_SEYANSWORD_OWNER] = cn;
 		do_char_log(cn, 0, "Kwai, the great goddess of war, deemed you worthy to receive a new blade.\n");
 		ch[cn].luck -= 50;
 	}
 
-	if (!(ch[cn].data[CHD_SEYANSHRINES] & it[in].data[IDD_SEYANSHRINE_BIT]))
+	if (!(ch[cn].data[CHD_SEYANSHRINES] & world.items[in].data[IDD_SEYANSHRINE_BIT]))
 	{
-		ch[cn].data[CHD_SEYANSHRINES] |= it[in].data[IDD_SEYANSHRINE_BIT];
+		ch[cn].data[CHD_SEYANSHRINES] |= world.items[in].data[IDD_SEYANSHRINE_BIT];
 
 		do_char_log(cn, 0, "You found a new shrine of Kwai!\n");
 		ch[cn].luck += 10;
@@ -378,11 +378,11 @@ int use_seyan_shrine(int cn, int in)
 
 	do_char_log(cn, 1, "You have visited %d of the 20 shrines of Kwai.\n", bits);
 
-	it[in2].weapon[0] = 15 + bits * 4;
-	it[in2].flags |= IF_UPDATE;
-	it[in2].temp   = 0;
+	world.items[in2].weapon[0] = 15 + bits * 4;
+	world.items[in2].flags |= IF_UPDATE;
+	world.items[in2].temp   = 0;
 
-	sprintf(it[in2].description, "A huge, two-handed sword, engraved with runes and magic symbols. It bears the name %s.",
+	sprintf(world.items[in2].description, "A huge, two-handed sword, engraved with runes and magic symbols. It bears the name %s.",
 	        ch[cn].name);
 
 	do_update_char(cn);
@@ -411,25 +411,25 @@ int use_lab8_shrine(int cn, int in)
 
 	/* CS, 991130: Forgot to check for money here. <Slap Elrac> */
 	if ((offer & 0x80000000) ||
-	    (it[offer].temp != it[in].data[IDD_L8SHRINE_OFFER]))
+	    (world.items[offer].temp != world.items[in].data[IDD_L8SHRINE_OFFER]))
 	{
 		do_char_log(cn, 1, "The Goddess only wants her property back, and rejects your offer.\n");
 		return(0);
 	}
 
 	ch[cn].citem = 0;
-	it[offer].used = USE_EMPTY;
+	world.items[offer].used = USE_EMPTY;
 
-	chlog(cn, "Offered %s at %s", it[offer].reference, it[in].reference);
+	chlog(cn, "Offered %s at %s", world.items[offer].reference, world.items[in].reference);
 
-	gift = god_create_item(it[in].data[IDD_L8SHRINE_GIFT]);
+	gift = god_create_item(world.items[in].data[IDD_L8SHRINE_GIFT]);
 	if (!god_give_char(gift, cn))
 	{
 		ch[cn].citem = gift;
-		it[gift].carried = cn;
+		world.items[gift].carried = cn;
 	}
 	do_char_log(cn, 1, "The Goddess has given you a %s in return!\n",
-	            it[gift].reference);
+	            world.items[gift].reference);
 
 	return(1);
 }
@@ -461,16 +461,16 @@ int use_lab8_moneyshrine(int cn, int in)
 	}
 
 	offer &= 0x7fffffff;
-	if ((unsigned int)offer < it[in].data[IDD_MONEYSHRINE_PRICE])
+	if ((unsigned int)offer < world.items[in].data[IDD_MONEYSHRINE_PRICE])
 	{
 		do_char_log(cn, 1, "Your offering is not sufficient, and was rejected.\n");
 		return(0);
 	}
 
-	chlog(cn, "offered %dG at %s", offer / 100, it[in].reference);
+	chlog(cn, "offered %dG at %s", offer / 100, world.items[in].reference);
 
 	ch[cn].citem = 0;
-	god_transfer_char(cn, it[in].data[IDD_MONEYSHRINE_X], it[in].data[IDD_MONEYSHRINE_Y]);
+	god_transfer_char(cn, world.items[in].data[IDD_MONEYSHRINE_X], world.items[in].data[IDD_MONEYSHRINE_Y]);
 	if (ch[cn].a_mana<ch[cn].mana[5] * 1000)
 	{
 		ch[cn].a_mana = ch[cn].mana[5] * 1000;
@@ -595,7 +595,7 @@ int shrine_of_change(int cn, int in)
 		return(0);
 	}
 
-	if (it[in2].temp==IT_LIFEPOTION)          // potion of life
+	if (world.items[in2].temp==IT_LIFEPOTION)          // potion of life
 	{
 		if (ch[cn].kindred & KIN_TEMPLAR)
 		{
@@ -612,7 +612,7 @@ int shrine_of_change(int cn, int in)
 		return(0);
 	}
 
-	if (it[in2].temp==IT_GREATERHEAL || it[in2].temp==IT_GREATERHEAL2)     // greater healing potion
+	if (world.items[in2].temp==IT_GREATERHEAL || world.items[in2].temp==IT_GREATERHEAL2)     // greater healing potion
 	{
 		if (ch[cn].kindred & KIN_MERCENARY)
 		{
@@ -625,7 +625,7 @@ int shrine_of_change(int cn, int in)
 		return(0);
 	}
 
-	if (it[in2].temp==IT_GREATERMANA || it[in2].temp==IT_GREATERMANA2)     // greater mana potion
+	if (world.items[in2].temp==IT_GREATERMANA || world.items[in2].temp==IT_GREATERMANA2)     // greater mana potion
 	{
 		if (ch[cn].kindred & KIN_MERCENARY)
 		{

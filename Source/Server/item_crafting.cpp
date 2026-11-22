@@ -30,35 +30,35 @@ int use_chain(int cn, int in)
 		return(0);
 	}
 
-	if (it[in].carried==0)
+	if (world.items[in].carried==0)
 	{
 		do_char_log(cn, 0, "Too difficult to do on the ground.\n");
 		return( 0);
 	}
-	if (it[in2].temp!=IT_LIZARDTOOTH)
+	if (world.items[in2].temp!=IT_LIZARDTOOTH)
 	{
 		do_char_log(cn, 0, "Sorry?\n");
 		return( 0);
 	}
 
-	if (it[in].temp>=it[in].data[IDD_NECKLACE_MAXTEMP])
+	if (world.items[in].temp>=world.items[in].data[IDD_NECKLACE_MAXTEMP])
 	{
 		do_char_log(cn, 0, "It won't fit anymore.\n");
 		return( 0);
 	}
 
-	chlog(cn, "Added %s to %s", it[in2].name, it[in].name);
+	chlog(cn, "Added %s to %s", world.items[in2].name, world.items[in].name);
 
-	in3 = it[in].temp + 1;
+	in3 = world.items[in].temp + 1;
 
 	in3 = god_create_item(in3);
-	it[in3].flags |= IF_UPDATE;
+	world.items[in3].flags |= IF_UPDATE;
 
-	it[in2].used = USE_EMPTY;
+	world.items[in2].used = USE_EMPTY;
 	ch[cn].citem = 0;
 
 	god_take_from_char(in, cn);
-	it[in].used = USE_EMPTY;
+	world.items[in].used = USE_EMPTY;
 
 	god_give_char(in3, cn);
 
@@ -73,12 +73,12 @@ int stone_sword(int cn, int in)
 	{
 		return( 0);
 	}
-	if (it[in].active)
+	if (world.items[in].active)
 	{
 		return( 0);
 	}
 
-	n = it[in].data[IDD_STONESWORD_TEMPLATE];
+	n = world.items[in].data[IDD_STONESWORD_TEMPLATE];
 
 	if (n<=0 || n>=MAXTITEM)
 	{
@@ -93,10 +93,10 @@ int stone_sword(int cn, int in)
 
 	in2 = god_create_item(n);
 
-	chlog(cn, "Got %s from %s", it[in2].name, it[in].name);
+	chlog(cn, "Got %s from %s", world.items[in2].name, world.items[in].name);
 
 	god_give_char(in2, cn);
-	do_char_log(cn, 1, "You got a %s.\n", it[in2].reference);
+	do_char_log(cn, 1, "You got a %s.\n", world.items[in2].reference);
 
 	return(1);
 }
@@ -116,7 +116,7 @@ int rat_eye(int cn, int in)
 		return(0);
 	}
 
-	if (it[in].carried==0)
+	if (world.items[in].carried==0)
 	{
 		do_char_log(cn, 0, "Too difficult to do on the ground.\n");
 		return( 0);
@@ -124,7 +124,7 @@ int rat_eye(int cn, int in)
 
 	for (n = 0; n<9; n++)
 	{
-		if (it[in].data[n] && it[in].data[n]==it[in2].temp)
+		if (world.items[in].data[n] && world.items[in].data[n]==world.items[in2].temp)
 		{
 			break;
 		}
@@ -135,19 +135,19 @@ int rat_eye(int cn, int in)
 		return( 0);
 	}
 
-	chlog(cn, "Added %s to %s", it[in2].name, it[in].name);
+	chlog(cn, "Added %s to %s", world.items[in2].name, world.items[in].name);
 
-	it[in].data[n] = 0;
-	it[in].sprite[0]++;
-	it[in].flags |= IF_UPDATE;
-	it[in].temp   = 0;
+	world.items[in].data[n] = 0;
+	world.items[in].sprite[0]++;
+	world.items[in].flags |= IF_UPDATE;
+	world.items[in].temp   = 0;
 
-	it[in2].used = USE_EMPTY;
+	world.items[in2].used = USE_EMPTY;
 	ch[cn].citem = 0;
 
 	for (n = 0; n<9; n++)
 	{
-		if (it[in].data[n])
+		if (world.items[in].data[n])
 		{
 			break;
 		}
@@ -156,13 +156,13 @@ int rat_eye(int cn, int in)
 	{
 		int in3;
 
-		in3 = it[in].data[IDD_EYES_RESULT];
+		in3 = world.items[in].data[IDD_EYES_RESULT];
 
 		in3 = god_create_item(in3);
-		it[in3].flags |= IF_UPDATE;
+		world.items[in3].flags |= IF_UPDATE;
 
 		god_take_from_char(in, cn);
-		it[in].used = USE_EMPTY;
+		world.items[in].used = USE_EMPTY;
 
 		god_give_char(in3, cn);
 	}
@@ -174,7 +174,7 @@ int build_ring(int cn, int in)
 {
 	int t1, t2, in2, r, in3;
 
-	t1 = it[in].temp;
+	t1 = world.items[in].temp;
 
 	in2 = ch[cn].citem;
 	if (!in2)
@@ -183,7 +183,7 @@ int build_ring(int cn, int in)
 	}
 	else
 	{
-		t2 = it[in2].temp;
+		t2 = world.items[in2].temp;
 	}
 
 	if (t1==360 && t2==0)
@@ -283,16 +283,16 @@ int build_ring(int cn, int in)
 	}
 
 	in3 = god_create_item(r);
-	it[in3].flags |= IF_UPDATE;
+	world.items[in3].flags |= IF_UPDATE;
 
 	if (in2)
 	{
 		ch[cn].citem = 0;
-		it[in2].used = USE_EMPTY;
+		world.items[in2].used = USE_EMPTY;
 	}
 
 	god_take_from_char(in, cn);
-	it[in].used = USE_EMPTY;
+	world.items[in].used = USE_EMPTY;
 
 	god_give_char(in3, cn);
 
@@ -303,7 +303,7 @@ int build_amulet(int cn, int in)
 {
 	int t1, t2, in2, r, in3;
 
-	t1 = it[in].temp;
+	t1 = world.items[in].temp;
 
 	in2 = ch[cn].citem;
 	if (!in2 || (in2 & 0x80000000))
@@ -312,7 +312,7 @@ int build_amulet(int cn, int in)
 		return(0);
 	}
 
-	t2 = it[in2].temp;
+	t2 = world.items[in2].temp;
 
 	if (t1==471 && t2==472)
 	{
@@ -369,16 +369,16 @@ int build_amulet(int cn, int in)
 	}
 
 	in3 = god_create_item(r);
-	it[in3].flags |= IF_UPDATE;
+	world.items[in3].flags |= IF_UPDATE;
 
 	if (in2)
 	{
 		ch[cn].citem = 0;
-		it[in2].used = USE_EMPTY;
+		world.items[in2].used = USE_EMPTY;
 	}
 
 	god_take_from_char(in, cn);
-	it[in].used = USE_EMPTY;
+	world.items[in].used = USE_EMPTY;
 
 	god_give_char(in3, cn);
 
@@ -407,20 +407,20 @@ int use_lab8_key(int cn, int in)
 		return(0);
 	}
 
-	if (it[in].carried==0)
+	if (world.items[in].carried==0)
 	{
 		do_char_log(cn, 0, "Too difficult to do on the ground.\n");
 		return(0);
 	}
 
 	// Check for one of the 1 or 2 matching parts
-	if (it[in].data[IDD_L8KEY_FITS1] == it[in2].temp)
+	if (world.items[in].data[IDD_L8KEY_FITS1] == world.items[in2].temp)
 	{
-		in3 = it[in].data[IDD_L8KEY_RESULT1];
+		in3 = world.items[in].data[IDD_L8KEY_RESULT1];
 	}
-	if (it[in].data[IDD_L8KEY_FITS2] == it[in2].temp)
+	if (world.items[in].data[IDD_L8KEY_FITS2] == world.items[in2].temp)
 	{
-		in3 = it[in].data[IDD_L8KEY_RESULT2];
+		in3 = world.items[in].data[IDD_L8KEY_RESULT2];
 	}
 	if (in3 == 0)
 	{
@@ -428,16 +428,16 @@ int use_lab8_key(int cn, int in)
 		return(0);
 	}
 
-	chlog(cn, "Added %s to %s", it[in2].name, it[in].name);
+	chlog(cn, "Added %s to %s", world.items[in2].name, world.items[in].name);
 
 	god_take_from_char(in, cn);
-	it[in].used = USE_EMPTY;
+	world.items[in].used = USE_EMPTY;
 
 	ch[cn].citem = 0;
-	it[in2].used = USE_EMPTY;
+	world.items[in2].used = USE_EMPTY;
 
 	in3 = god_create_item(in3);
-	it[in3].flags |= IF_UPDATE;
+	world.items[in3].flags |= IF_UPDATE;
 	god_give_char(in3, cn);
 
 	return(1);

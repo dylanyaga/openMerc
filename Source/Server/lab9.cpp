@@ -620,13 +620,13 @@ int lab9_check_door(int bankno)
 	{
 		m  = XY2M(x, y);
 		in = world.map[m].it;
-		if (!in || (it[in].temp != t))
+		if (!in || (world.items[in].temp != t))
 		{
 			xlog("lab9_check_door(): panic: no switch at %d!!", m);
 			return(0);
 		}
 		q = questions[bankidx][n];
-		if ((it[in].data[IDD_LAB9SWITCH_STATE] == 0) != switch_questions[bankidx][q - 1].truth)
+		if ((world.items[in].data[IDD_LAB9SWITCH_STATE] == 0) != switch_questions[bankidx][q - 1].truth)
 		{
 			correct = 0;
 		}
@@ -641,29 +641,29 @@ int lab9_check_door(int bankno)
 	}
 	if (correct)
 	{
-		if (!it[in].active)   // open door
+		if (!world.items[in].active)   // open door
 		{
-			it[in].data[IDD_LAB9DOOR_CLOSED] = 0;
-			it[in].active  = it[in].duration;
-			it[in].flags &= ~(IF_MOVEBLOCK | IF_SIGHTBLOCK);
-			do_area_sound(0, 0, it[in].x, it[in].y, 10);
-			reset_go(it[in].x, it[in].y);
-			add_lights(it[in].x, it[in].y);
+			world.items[in].data[IDD_LAB9DOOR_CLOSED] = 0;
+			world.items[in].active  = world.items[in].duration;
+			world.items[in].flags &= ~(IF_MOVEBLOCK | IF_SIGHTBLOCK);
+			do_area_sound(0, 0, world.items[in].x, world.items[in].y, 10);
+			reset_go(world.items[in].x, world.items[in].y);
+			add_lights(world.items[in].x, world.items[in].y);
 		}
 		return(1);
 	}
 	else
 	{
-		if (!correct && it[in].active)   // close door
+		if (!correct && world.items[in].active)   // close door
 		{
-			it[in].data[IDD_LAB9DOOR_CLOSED] = 1;
-			it[in].active  = 0;
-			temp  = it[in].temp;
+			world.items[in].data[IDD_LAB9DOOR_CLOSED] = 1;
+			world.items[in].active  = 0;
+			temp  = world.items[in].temp;
 			flags = world.item_templates[temp].flags & IF_SIGHTBLOCK;
-			it[in].flags |= IF_MOVEBLOCK | flags;
-			do_area_sound(0, 0, it[in].x, it[in].y, 10);
-			reset_go(it[in].x, it[in].y);
-			add_lights(it[in].x, it[in].y);
+			world.items[in].flags |= IF_MOVEBLOCK | flags;
+			do_area_sound(0, 0, world.items[in].x, world.items[in].y, 10);
+			reset_go(world.items[in].x, world.items[in].y);
+			add_lights(world.items[in].x, world.items[in].y);
 		}
 		return(0);
 	}
@@ -691,14 +691,14 @@ void lab9_reset_bank(int bankno, int closedoor)
 	{
 		m  = XY2M(x, y);
 		in = world.map[m].it;
-		if (!in || (it[in].temp != t))
+		if (!in || (world.items[in].temp != t))
 		{
 			xlog("reset_bank_at(): panic: no switch at %d!!", m);
 			return;
 		}
-		bankidx = it[in].data[IDD_LAB9SWITCH_BANK] - 1;
-		it[in].data[IDD_LAB9SWITCH_STATE] = 1;
-		it[in].active  = 0;
+		bankidx = world.items[in].data[IDD_LAB9SWITCH_BANK] - 1;
+		world.items[in].data[IDD_LAB9SWITCH_STATE] = 1;
+		world.items[in].active  = 0;
 		do
 		{
 			q = 1 + RANDOM(BANK_QUESTIONS);
@@ -713,7 +713,7 @@ void lab9_reset_bank(int bankno, int closedoor)
 			}
 		}
 		while (!unique);
-		sprintf(it[in].description, "It looks like a switch. Attached near the bottom is a note that reads: %s\n",
+		sprintf(world.items[in].description, "It looks like a switch. Attached near the bottom is a note that reads: %s\n",
 		        switch_questions[bankidx][q - 1].question);
 		y++;
 	}
@@ -730,9 +730,9 @@ void lab9_reset_bank(int bankno, int closedoor)
 int use_lab9_switch(int cn, int in)
 {
 	chlog(cn, "flipped a switch.");
-	it[in].data[IDD_LAB9SWITCH_STATE] = !it[in].data[IDD_LAB9SWITCH_STATE];
-	do_area_sound(0, 0, it[in].x, it[in].y, 10);
-	if (lab9_check_door(it[in].data[IDD_LAB9SWITCH_BANK]))
+	world.items[in].data[IDD_LAB9SWITCH_STATE] = !world.items[in].data[IDD_LAB9SWITCH_STATE];
+	do_area_sound(0, 0, world.items[in].x, world.items[in].y, 10);
+	if (lab9_check_door(world.items[in].data[IDD_LAB9SWITCH_BANK]))
 	{
 		do_char_log(cn, 2, "You hear a door open nearby.\n");
 	}
@@ -756,7 +756,7 @@ int use_lab9_door(int cn, int in)
 {
 	int temp, flags;
 
-	if (world.map[it[in].x + it[in].y * MAPX].ch)
+	if (world.map[world.items[in].x + world.items[in].y * MAPX].ch)
 	{
 		return( 0);
 	}
@@ -764,34 +764,34 @@ int use_lab9_door(int cn, int in)
 	// This statement allows free movement southward.
 	if (cn==0)
 	{
-		it[in].active = 1; // just so it will close for sure
+		world.items[in].active = 1; // just so it will close for sure
 	}
-	else if (!it[in].active &&
-	         ((ch[cn].x > it[in].x) || (ch[cn].y < it[in].y)))
+	else if (!world.items[in].active &&
+	         ((ch[cn].x > world.items[in].x) || (ch[cn].y < world.items[in].y)))
 	{
 		do_char_log(cn, 0, "It's locked and no key will open it.\n");
 		return(0);
 	}
-	reset_go(it[in].x, it[in].y);
-	remove_lights(it[in].x, it[in].y);
+	reset_go(world.items[in].x, world.items[in].y);
+	remove_lights(world.items[in].x, world.items[in].y);
 
-	do_area_sound(0, 0, it[in].x, it[in].y, 10);
+	do_area_sound(0, 0, world.items[in].x, world.items[in].y, 10);
 
-	if (!it[in].active)     // open door
+	if (!world.items[in].active)     // open door
 	{
-		it[in].flags &= ~(IF_MOVEBLOCK | IF_SIGHTBLOCK);
-		it[in].data[IDD_LAB9DOOR_CLOSED] = 0;
+		world.items[in].flags &= ~(IF_MOVEBLOCK | IF_SIGHTBLOCK);
+		world.items[in].data[IDD_LAB9DOOR_CLOSED] = 0;
 	}
 	else                    // close door
 	{
-		temp  = it[in].temp;
+		temp  = world.items[in].temp;
 		flags = world.item_templates[temp].flags & IF_SIGHTBLOCK;
-		it[in].flags |= IF_MOVEBLOCK | flags;
-		it[in].data[IDD_LAB9DOOR_CLOSED] = 1;
-		lab9_reset_bank(it[in].data[IDD_LAB9DOOR_BANK], 0);
+		world.items[in].flags |= IF_MOVEBLOCK | flags;
+		world.items[in].data[IDD_LAB9DOOR_CLOSED] = 1;
+		lab9_reset_bank(world.items[in].data[IDD_LAB9DOOR_BANK], 0);
 	}
-	reset_go(it[in].x, it[in].y);
-	add_lights(it[in].x, it[in].y);
+	reset_go(world.items[in].x, world.items[in].y);
+	add_lights(world.items[in].x, world.items[in].y);
 	do_area_notify(cn, 0, ch[cn].x, ch[cn].y, NT_SEE, cn, 0, 0, 0);
 
 	return(1);

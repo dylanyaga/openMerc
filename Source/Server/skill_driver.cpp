@@ -213,14 +213,14 @@ int add_spell(int cn, int in)
 	{
 		if ((in2 = ch[cn].spell[n])!=0)
 		{
-			if (it[in2].temp==it[in].temp)
+			if (world.items[in2].temp==world.items[in].temp)
 			{
-				if (it[in].power<it[in2].power && it[in2].active>TICKS * 60)
+				if (world.items[in].power<world.items[in2].power && world.items[in2].active>TICKS * 60)
 				{
-					it[in].used = USE_EMPTY;
+					world.items[in].used = USE_EMPTY;
 					return( 0);
 				}
-				it[in2].used = USE_EMPTY;
+				world.items[in2].used = USE_EMPTY;
 				break;
 			}
 		}
@@ -234,32 +234,32 @@ int add_spell(int cn, int in)
 			{
 				break;
 			}
-			if (it[in2].power<(unsigned int)weak)
+			if (world.items[in2].power<(unsigned int)weak)
 			{
-				weak = it[in2].power;
+				weak = world.items[in2].power;
 				weakest = n;
 			}
 		}
 		if (n==20)      // overwrite weakest spell if it is weaker than the new spell
 		{
-			if (weak<999 && (unsigned int)weak<it[in].power)
+			if (weak<999 && (unsigned int)weak<world.items[in].power)
 			{
 				n = weakest;
 				if ((in2 = ch[cn].spell[n])!=0)
 				{
-					it[in2].used = USE_EMPTY;
+					world.items[in2].used = USE_EMPTY;
 				}
 			}
 			else
 			{
-				it[in].used = USE_EMPTY;
+				world.items[in].used = USE_EMPTY;
 				return( 0);
 			}
 		}
 	}
 
 	ch[cn].spell[n] = in;
-	it[in].carried  = cn;
+	world.items[in].carried  = cn;
 
 	do_update_char(cn);
 
@@ -272,7 +272,7 @@ int is_exhausted(int cn)
 
 	for (n = 0; n<20; n++)
 	{
-		if ((in = ch[cn].spell[n])!=0 && it[in].temp==SK_BLAST)
+		if ((in = ch[cn].spell[n])!=0 && world.items[in].temp==SK_BLAST)
 		{
 			break;
 		}
@@ -296,12 +296,12 @@ void add_exhaust(int cn, int len)
 		return;
 	}
 
-	strcpy(it[in].name, "Spell Exhaustion");
-	it[in].flags |= IF_SPELL;
-	it[in].sprite[1] = 97;
-	it[in].duration  = it[in].active = len;
-	it[in].temp  = SK_BLAST;
-	it[in].power = 255;
+	strcpy(world.items[in].name, "Spell Exhaustion");
+	world.items[in].flags |= IF_SPELL;
+	world.items[in].sprite[1] = 97;
+	world.items[in].duration  = world.items[in].active = len;
+	world.items[in].temp  = SK_BLAST;
+	world.items[in].power = 255;
 
 	add_spell(cn, in);
 }
@@ -323,48 +323,48 @@ void spell_from_item(int cn, int in2)
 		return;
 	}
 
-	strcpy(it[in].name, it[in2].name);
-	it[in].flags |= IF_SPELL;
+	strcpy(world.items[in].name, world.items[in2].name);
+	world.items[in].flags |= IF_SPELL;
 
-	it[in].armor[1]  = it[in2].armor[1];
-	it[in].weapon[1] = it[in2].weapon[1];
+	world.items[in].armor[1]  = world.items[in2].armor[1];
+	world.items[in].weapon[1] = world.items[in2].weapon[1];
 
-	it[in].hp[1]   = it[in2].hp[1];
-	it[in].end[1]  = it[in2].end[1];
-	it[in].mana[1] = it[in2].mana[1];
-	it[in].sprite_override = it[in2].sprite_override;
+	world.items[in].hp[1]   = world.items[in2].hp[1];
+	world.items[in].end[1]  = world.items[in2].end[1];
+	world.items[in].mana[1] = world.items[in2].mana[1];
+	world.items[in].sprite_override = world.items[in2].sprite_override;
 
 	for (n = 0; n<5; n++)
 	{
-		it[in].attrib[n][1] = it[in2].attrib[n][1];
+		world.items[in].attrib[n][1] = world.items[in2].attrib[n][1];
 	}
 	for (n = 0; n<50; n++)
 	{
-		it[in].skill[n][1] = it[in2].skill[n][1];
+		world.items[in].skill[n][1] = world.items[in2].skill[n][1];
 	}
 
-	if (it[in2].data[IDD_WEAPON_SPELLSPRITE])
+	if (world.items[in2].data[IDD_WEAPON_SPELLSPRITE])
 	{
-		it[in].sprite[1] = it[in2].data[IDD_WEAPON_SPELLSPRITE];
+		world.items[in].sprite[1] = world.items[in2].data[IDD_WEAPON_SPELLSPRITE];
 	}
 	else
 	{
-		it[in].sprite[1] = 93;
+		world.items[in].sprite[1] = 93;
 	}
-	it[in].duration = it[in].active = it[in2].duration;
-	if (it[in2].data[IDD_WEAPON_SPELLTEMP])
+	world.items[in].duration = world.items[in].active = world.items[in2].duration;
+	if (world.items[in2].data[IDD_WEAPON_SPELLTEMP])
 	{
-		it[in].temp = it[in2].data[IDD_WEAPON_SPELLTEMP];
+		world.items[in].temp = world.items[in2].data[IDD_WEAPON_SPELLTEMP];
 	}
 	else
 	{
-		it[in].temp = 101;
+		world.items[in].temp = 101;
 	}
-	it[in].power = it[in2].power;
+	world.items[in].power = world.items[in2].power;
 
 	if (!add_spell(cn, in))
 	{
-		do_char_log(cn, 1, "Magical interference neutralised the %s's effect.\n", it[in].name);
+		do_char_log(cn, 1, "Magical interference neutralised the %s's effect.\n", world.items[in].name);
 		return;
 	}
 	do_char_log(cn, 1, "You feel changed.\n");
@@ -384,19 +384,19 @@ int spell_light(int cn, int co, int power)
 	}
 
 	power = spell_race_mod(power, ch[cn].kindred);
-	strcpy(it[in].name, "Light");
-	it[in].flags |= IF_SPELL;
-	it[in].light[1]  = min(250, power * 4);
-	it[in].sprite[1] = 85;
-	it[in].duration  = it[in].active = 18 * 60 * 30;
-	it[in].temp  = SK_LIGHT;
-	it[in].power = power;
+	strcpy(world.items[in].name, "Light");
+	world.items[in].flags |= IF_SPELL;
+	world.items[in].light[1]  = min(250, power * 4);
+	world.items[in].sprite[1] = 85;
+	world.items[in].duration  = world.items[in].active = 18 * 60 * 30;
+	world.items[in].temp  = SK_LIGHT;
+	world.items[in].power = power;
 
 	if (cn!=co)
 	{
 		if (!add_spell(co, in))
 		{
-			do_char_log(cn, 1, "Magical interference neutralised the %s's effect.\n", it[in].name);
+			do_char_log(cn, 1, "Magical interference neutralised the %s's effect.\n", world.items[in].name);
 			return(0);
 		}
 		if (ch[co].skill[SK_SENSE][5] + 10>power)
@@ -417,7 +417,7 @@ int spell_light(int cn, int co, int power)
 	{
 		if (!add_spell(cn, in))
 		{
-			do_char_log(cn, 1, "Magical interference neutralised the %s's effect.\n", it[in].name);
+			do_char_log(cn, 1, "Magical interference neutralised the %s's effect.\n", world.items[in].name);
 			return(0);
 		}
 		do_char_log(cn, 1, "You start to emit light.\n");
@@ -516,19 +516,19 @@ int spell_protect(int cn, int co, int power)
 	}
 
 	power = spell_race_mod(power, ch[cn].kindred);
-	strcpy(it[in].name, "Protection");
-	it[in].flags |= IF_SPELL;
-	it[in].armor[1]  = power / 4 + 4;
-	it[in].sprite[1] = 86;
-	it[in].duration  = it[in].active = 18 * 60 * 10;
-	it[in].temp  = SK_PROTECT;
-	it[in].power = power;
+	strcpy(world.items[in].name, "Protection");
+	world.items[in].flags |= IF_SPELL;
+	world.items[in].armor[1]  = power / 4 + 4;
+	world.items[in].sprite[1] = 86;
+	world.items[in].duration  = world.items[in].active = 18 * 60 * 10;
+	world.items[in].temp  = SK_PROTECT;
+	world.items[in].power = power;
 
 	if (cn!=co)
 	{
 		if (!add_spell(co, in))
 		{
-			do_char_log(cn, 1, "Magical interference neutralised the %s's effect.\n", it[in].name);
+			do_char_log(cn, 1, "Magical interference neutralised the %s's effect.\n", world.items[in].name);
 			return(0);
 		}
 		if (ch[co].skill[SK_SENSE][5] + 10>power)
@@ -549,7 +549,7 @@ int spell_protect(int cn, int co, int power)
 	{
 		if (!add_spell(cn, in))
 		{
-			do_char_log(cn, 1, "Magical interference neutralised the %s's effect.\n", it[in].name);
+			do_char_log(cn, 1, "Magical interference neutralised the %s's effect.\n", world.items[in].name);
 			return(0);
 		}
 		do_char_log(cn, 1, "You feel protected.\n");
@@ -644,19 +644,19 @@ int spell_enhance(int cn, int co, int power)
 	}
 
 	power = spell_race_mod(power, ch[cn].kindred);
-	strcpy(it[in].name, "Enhance Weapon");
-	it[in].flags |= IF_SPELL;
-	it[in].weapon[1] = power / 4 + 4;
-	it[in].sprite[1] = 87;
-	it[in].duration  = it[in].active = 18 * 60 * 10;
-	it[in].temp  = SK_ENHANCE;
-	it[in].power = power;
+	strcpy(world.items[in].name, "Enhance Weapon");
+	world.items[in].flags |= IF_SPELL;
+	world.items[in].weapon[1] = power / 4 + 4;
+	world.items[in].sprite[1] = 87;
+	world.items[in].duration  = world.items[in].active = 18 * 60 * 10;
+	world.items[in].temp  = SK_ENHANCE;
+	world.items[in].power = power;
 
 	if (cn!=co)
 	{
 		if (!add_spell(co, in))
 		{
-			do_char_log(cn, 1, "Magical interference neutralised the %s's effect.\n", it[in].name);
+			do_char_log(cn, 1, "Magical interference neutralised the %s's effect.\n", world.items[in].name);
 			return(0);
 		}
 		if (ch[co].skill[SK_SENSE][5] + 10>power)
@@ -677,7 +677,7 @@ int spell_enhance(int cn, int co, int power)
 	{
 		if (!add_spell(cn, in))
 		{
-			do_char_log(cn, 1, "Magical interference neutralised the %s's effect.\n", it[in].name);
+			do_char_log(cn, 1, "Magical interference neutralised the %s's effect.\n", world.items[in].name);
 			return(0);
 		}
 		do_char_log(cn, 1, "Your weapon feels stronger.\n");
@@ -767,22 +767,22 @@ int spell_bless(int cn, int co, int power)
 	}
 
 	power = spell_race_mod(power, ch[cn].kindred);
-	strcpy(it[in].name, "Bless");
-	it[in].flags |= IF_SPELL;
+	strcpy(world.items[in].name, "Bless");
+	world.items[in].flags |= IF_SPELL;
 	for (n = 0; n<5; n++)
 	{
-		it[in].attrib[n][1] = power / 5 + 3;
+		world.items[in].attrib[n][1] = power / 5 + 3;
 	}
-	it[in].sprite[1] = 88;
-	it[in].duration  = it[in].active = 18 * 60 * 10;
-	it[in].temp  = SK_BLESS;
-	it[in].power = power;
+	world.items[in].sprite[1] = 88;
+	world.items[in].duration  = world.items[in].active = 18 * 60 * 10;
+	world.items[in].temp  = SK_BLESS;
+	world.items[in].power = power;
 
 	if (cn!=co)
 	{
 		if (!add_spell(co, in))
 		{
-			do_char_log(cn, 1, "Magical interference neutralised the %s's effect.\n", it[in].name);
+			do_char_log(cn, 1, "Magical interference neutralised the %s's effect.\n", world.items[in].name);
 			return(0);
 		}
 		if (ch[co].skill[SK_SENSE][5] + 10>power)
@@ -803,7 +803,7 @@ int spell_bless(int cn, int co, int power)
 	{
 		if (!add_spell(cn, in))
 		{
-			do_char_log(cn, 1, "Magical interference neutralised the %s's effect.\n", it[in].name);
+			do_char_log(cn, 1, "Magical interference neutralised the %s's effect.\n", world.items[in].name);
 			return(0);
 		}
 		do_char_log(cn, 1, "You have been blessed.\n");
@@ -876,10 +876,10 @@ void skill_wimp(int cn)
 	{
 		if ((in = ch[cn].spell[n])!=0)
 		{
-			if (it[in].temp==SK_WIMPY)
+			if (world.items[in].temp==SK_WIMPY)
 			{
 				do_char_log(cn, 1, "Guardian Angel no longer active.\n");
-				it[in].used = USE_EMPTY;
+				world.items[in].used = USE_EMPTY;
 				ch[cn].spell[n] = 0;
 				do_update_char(cn);
 				chlog(cn, "Removed Wimp");
@@ -904,19 +904,19 @@ void skill_wimp(int cn)
 		return;
 	}
 
-	strcpy(it[in].name, "Guardian Angel");
-	it[in].flags  |= IF_SPELL | IF_PERMSPELL;
-	it[in].hp[0]   = -1;
-	it[in].end[0]  = -1;
-	it[in].mana[0] = -1;
-	it[in].sprite[1] = 94;
-	it[in].duration  = it[in].active = 18 * 60 * 60 * 2;
-	it[in].temp  = SK_WIMPY;
-	it[in].power = ch[cn].skill[SK_WIMPY][5];
+	strcpy(world.items[in].name, "Guardian Angel");
+	world.items[in].flags  |= IF_SPELL | IF_PERMSPELL;
+	world.items[in].hp[0]   = -1;
+	world.items[in].end[0]  = -1;
+	world.items[in].mana[0] = -1;
+	world.items[in].sprite[1] = 94;
+	world.items[in].duration  = world.items[in].active = 18 * 60 * 60 * 2;
+	world.items[in].temp  = SK_WIMPY;
+	world.items[in].power = ch[cn].skill[SK_WIMPY][5];
 
 	if (!add_spell(cn, in))
 	{
-		do_char_log(cn, 1, "Magical interference neutralised the %s's effect.\n", it[in].name);
+		do_char_log(cn, 1, "Magical interference neutralised the %s's effect.\n", world.items[in].name);
 		return;
 	}
 	do_char_log(cn, 1, "Guardian Angel active!\n");
@@ -940,20 +940,20 @@ int spell_mshield(int cn, int co, int power)
 		return( 0);
 	}
 
-	strcpy(it[in].name, "Magic Shield");
-	it[in].flags |= IF_SPELL;
-	it[in].sprite[1] = 95;
-	//it[in].duration=it[in].active=spell_race_mod(ch[cn].skill[SK_MSHIELD][5]*256,ch[cn].kindred);
-	it[in].duration = it[in].active = spell_race_mod(power * 256, ch[cn].kindred);
-	it[in].armor[1] = it[in].active / 1024 + 1;
-	it[in].temp  = SK_MSHIELD;
-	it[in].power = it[in].active / 256;
+	strcpy(world.items[in].name, "Magic Shield");
+	world.items[in].flags |= IF_SPELL;
+	world.items[in].sprite[1] = 95;
+	//world.items[in].duration=world.items[in].active=spell_race_mod(ch[cn].skill[SK_MSHIELD][5]*256,ch[cn].kindred);
+	world.items[in].duration = world.items[in].active = spell_race_mod(power * 256, ch[cn].kindred);
+	world.items[in].armor[1] = world.items[in].active / 1024 + 1;
+	world.items[in].temp  = SK_MSHIELD;
+	world.items[in].power = world.items[in].active / 256;
 
 	if (cn!=co)
 	{
 		if (!add_spell(co, in))
 		{
-			do_char_log(cn, 1, "Magical interference neutralised the %s's effect.\n", it[in].name);
+			do_char_log(cn, 1, "Magical interference neutralised the %s's effect.\n", world.items[in].name);
 			return(0);
 		}
 		if (ch[co].skill[SK_SENSE][5] + 10>power)
@@ -974,7 +974,7 @@ int spell_mshield(int cn, int co, int power)
 	{
 		if (!add_spell(cn, in))
 		{
-			do_char_log(cn, 1, "Magical interference neutralised the %s's effect.\n", it[in].name);
+			do_char_log(cn, 1, "Magical interference neutralised the %s's effect.\n", world.items[in].name);
 			return(0);
 		}
 		do_char_log(cn, 1, "Magic Shield active!\n");
@@ -1123,20 +1123,20 @@ int spell_curse(int cn, int co, int power)
 	power = spell_immunity(power, ch[co].skill[SK_IMMUN][5]);
 
 	power = spell_race_mod(power, ch[cn].kindred);
-	strcpy(it[in].name, "Curse");
-	it[in].flags |= IF_SPELL;
+	strcpy(world.items[in].name, "Curse");
+	world.items[in].flags |= IF_SPELL;
 	for (n = 0; n<5; n++)
 	{
-		it[in].attrib[n][1] = -(power / 3); //(power/3+10);
+		world.items[in].attrib[n][1] = -(power / 3); //(power/3+10);
 	}
-	it[in].sprite[1] = 89;
-	it[in].duration  = it[in].active = 18 * 60 * 2;
-	it[in].temp  = SK_CURSE;
-	it[in].power = power;
+	world.items[in].sprite[1] = 89;
+	world.items[in].duration  = world.items[in].active = 18 * 60 * 2;
+	world.items[in].temp  = SK_CURSE;
+	world.items[in].power = power;
 
 	if (!add_spell(co, in))
 	{
-		do_char_log(cn, 1, "Magical interference neutralised the %s's effect.\n", it[in].name);
+		do_char_log(cn, 1, "Magical interference neutralised the %s's effect.\n", world.items[in].name);
 		return(0);
 	}
 	if (ch[co].skill[SK_SENSE][5] + 10>power)
@@ -1317,12 +1317,12 @@ int warcry(int cn, int co, int power)
 		return( 0);
 	}
 
-	strcpy(it[in].name, "War-Stun");
-	it[in].flags |= IF_SPELL;
-	it[in].sprite[1] = 91;
-	it[in].duration  = it[in].active = TICKS * 3;
-	it[in].temp  = SK_WARCRY2;
-	it[in].power = power;
+	strcpy(world.items[in].name, "War-Stun");
+	world.items[in].flags |= IF_SPELL;
+	world.items[in].sprite[1] = 91;
+	world.items[in].duration  = world.items[in].active = TICKS * 3;
+	world.items[in].temp  = SK_WARCRY2;
+	world.items[in].power = power;
 
 	add_spell(co, in);
 
@@ -1333,16 +1333,16 @@ int warcry(int cn, int co, int power)
 		return( 0);
 	}
 
-	strcpy(it[in].name, "Warcry");
-	it[in].flags |= IF_SPELL;
+	strcpy(world.items[in].name, "Warcry");
+	world.items[in].flags |= IF_SPELL;
 	for (n = 0; n<5; n++)
 	{
-		it[in].attrib[n][1] = -15;
+		world.items[in].attrib[n][1] = -15;
 	}
-	it[in].sprite[1] = 89;
-	it[in].duration  = it[in].active = 18 * 60;
-	it[in].temp  = SK_WARCRY;
-	it[in].power = power / 2;
+	world.items[in].sprite[1] = 89;
+	world.items[in].duration  = world.items[in].active = 18 * 60;
+	world.items[in].temp  = SK_WARCRY;
+	world.items[in].power = power / 2;
 
 	add_spell(co, in);
 
@@ -1410,73 +1410,73 @@ void item_info(int cn, int in, int look)
 	int n;
 
 	// if (!look) {
-	do_char_log(cn, 1, "%s:\n", it[in].name);
+	do_char_log(cn, 1, "%s:\n", world.items[in].name);
 	// }
 	do_char_log(cn, 1, "Stat         Mod0 Mod1 Min\n");
 	for (n = 0; n<5; n++)
 	{
-		if (!it[in].attrib[n][0] && !it[in].attrib[n][1] && !it[in].attrib[n][2])
+		if (!world.items[in].attrib[n][0] && !world.items[in].attrib[n][1] && !world.items[in].attrib[n][2])
 		{
 			continue;
 		}
 		do_char_log(cn, 1, "%-12.12s %+4d %+4d %3d\n",
-		            at_name[n], it[in].attrib[n][0], it[in].attrib[n][1], it[in].attrib[n][2]);
+		            at_name[n], world.items[in].attrib[n][0], world.items[in].attrib[n][1], world.items[in].attrib[n][2]);
 	}
 
-	if (it[in].hp[0] || it[in].hp[1] || it[in].hp[2])
+	if (world.items[in].hp[0] || world.items[in].hp[1] || world.items[in].hp[2])
 	{
 		do_char_log(cn, 1, "%-12.12s %+4d %+4d %3d\n",
-		            "Hitpoints", it[in].hp[0], it[in].hp[1], it[in].hp[2]);
+		            "Hitpoints", world.items[in].hp[0], world.items[in].hp[1], world.items[in].hp[2]);
 	}
 
-	if (it[in].end[0] || it[in].end[1] || it[in].end[2])
+	if (world.items[in].end[0] || world.items[in].end[1] || world.items[in].end[2])
 	{
 		do_char_log(cn, 1, "%-12.12s %+4d %+4d %3d\n",
-		            "Endurance", it[in].end[0], it[in].end[1], it[in].end[2]);
+		            "Endurance", world.items[in].end[0], world.items[in].end[1], world.items[in].end[2]);
 	}
 
-	if (it[in].mana[0] || it[in].mana[1] || it[in].mana[2])
+	if (world.items[in].mana[0] || world.items[in].mana[1] || world.items[in].mana[2])
 	{
 		do_char_log(cn, 1, "%-12.12s %+4d %+4d %3d\n",
-		            "Mana", it[in].mana[0], it[in].mana[1], it[in].mana[2]);
+		            "Mana", world.items[in].mana[0], world.items[in].mana[1], world.items[in].mana[2]);
 	}
 
 	for (n = 0; n<50; n++)
 	{
-		if (!it[in].skill[n][0] && !it[in].skill[n][1] && !it[in].skill[n][2])
+		if (!world.items[in].skill[n][0] && !world.items[in].skill[n][1] && !world.items[in].skill[n][2])
 		{
 			continue;
 		}
 		do_char_log(cn, 1, "%-12.12s %+4d %+4d %3d\n",
-		            skilltab[n].name, it[in].skill[n][0], it[in].skill[n][1], it[in].skill[n][2]);
+		            skilltab[n].name, world.items[in].skill[n][0], world.items[in].skill[n][1], world.items[in].skill[n][2]);
 	}
 
-	if (it[in].weapon[0] || it[in].weapon[1])
+	if (world.items[in].weapon[0] || world.items[in].weapon[1])
 	{
 		do_char_log(cn, 1, "%-12.12s %+4d %+4d\n",
-		            "Weapon", it[in].weapon[0], it[in].weapon[1]);
+		            "Weapon", world.items[in].weapon[0], world.items[in].weapon[1]);
 	}
-	if (it[in].armor[0] || it[in].armor[1])
+	if (world.items[in].armor[0] || world.items[in].armor[1])
 	{
 		do_char_log(cn, 1, "%-12.12s %+4d %+4d\n",
-		            "Armor", it[in].armor[0], it[in].armor[1]);
+		            "Armor", world.items[in].armor[0], world.items[in].armor[1]);
 	}
-	if (it[in].light[0] || it[in].light[1])
+	if (world.items[in].light[0] || world.items[in].light[1])
 	{
 		do_char_log(cn, 1, "%-12.12s %+4d %+4d\n",
-		            "Light", it[in].light[0], it[in].light[1]);
+		            "Light", world.items[in].light[0], world.items[in].light[1]);
 	}
 
-	if (it[in].power)
+	if (world.items[in].power)
 	{
 		do_char_log(cn, 1, "%-12.12s %+4d",
-		            "Power", it[in].power);
+		            "Power", world.items[in].power);
 	}
 
-	if (it[in].min_rank)
+	if (world.items[in].min_rank)
 	{
 		do_char_log(cn, 1, "%-12.12s %+4d",
-		            "Min. Rank", it[in].min_rank);
+		            "Min. Rank", world.items[in].min_rank);
 	}
 }
 
@@ -1491,7 +1491,7 @@ void char_info(int cn, int co)
 		if ((in = ch[co].spell[n])!=0)
 		{
 			do_char_log(cn, 1, "%s for %dm %ds power of %d\n",
-			            it[in].name, it[in].active / (18 * 60), (it[in].active / 18) % 60, it[in].power);
+			            world.items[in].name, world.items[in].active / (18 * 60), (world.items[in].active / 18) % 60, world.items[in].power);
 			flag = 1;
 		}
 	}
@@ -1556,7 +1556,7 @@ void skill_identify(int cn)
 
 	if ((in = ch[cn].citem)!=0 && IS_SANEITEM(in))
 	{
-		power = it[in].power;
+		power = world.items[in].power;
 	}
 	else
 	{
@@ -1583,8 +1583,8 @@ void skill_identify(int cn)
 	if (in)
 	{
 		item_info(cn, in, 0);
-		it[in].flags ^= IF_IDENTIFIED;
-		if (!(it[in].flags & IF_IDENTIFIED))
+		world.items[in].flags ^= IF_IDENTIFIED;
+		if (!(world.items[in].flags & IF_IDENTIFIED))
 		{
 			do_char_log(cn, 1, "Identify data removed from item.\n");
 		}
@@ -1785,26 +1785,26 @@ void skill_repair(int cn)
 		do_char_log(cn, 0, "Repair. Repair what?\n");
 		return;
 	}
-	if (it[in].damage_state==0)
+	if (world.items[in].damage_state==0)
 	{
 		do_char_log(cn, 0, "That isn't damaged.\n");
 		return;
 	}
-	if (it[in].power>ch[cn].skill[SK_REPAIR][5] || (it[in].flags & IF_NOREPAIR))
+	if (world.items[in].power>ch[cn].skill[SK_REPAIR][5] || (world.items[in].flags & IF_NOREPAIR))
 	{
 		do_char_log(cn, 0, "That's too difficult for you.\n");
 		return;
 	}
-	if ((unsigned int)ch[cn].a_end<it[in].power * 1000)
+	if ((unsigned int)ch[cn].a_end<world.items[in].power * 1000)
 	{
 		do_char_log(cn, 0, "You're too exhausted to repair that.\n");
 		return;
 	}
-	ch[cn].a_end -= it[in].power * 1000;
+	ch[cn].a_end -= world.items[in].power * 1000;
 
-	if (it[in].power)
+	if (world.items[in].power)
 	{
-		chan = ch[cn].skill[SK_REPAIR][5] * 15 / it[in].power;
+		chan = ch[cn].skill[SK_REPAIR][5] * 15 / world.items[in].power;
 	}
 	else
 	{
@@ -1823,15 +1823,15 @@ void skill_repair(int cn)
 
 	if (die<=chan)
 	{
-		in2 = god_create_item(it[in].temp);
+		in2 = god_create_item(world.items[in].temp);
 		if (!in2)
 		{
 			do_char_log(cn, 0, "You failed.\n");
 			return;
 		}
-		it[in].used  = USE_EMPTY;
+		world.items[in].used  = USE_EMPTY;
 		ch[cn].citem = in2;
-		it[in2].carried = cn;
+		world.items[in2].carried = cn;
 		do_char_log(cn, 1, "Success!\n");
 	}
 	else
@@ -1876,18 +1876,18 @@ void skill_recall(int cn)
 		return;
 	}
 
-	strcpy(it[in].name, "Recall");
-	it[in].flags |= IF_SPELL;
-	it[in].sprite[1] = 90;
-	it[in].duration  = it[in].active = max(TICKS / 2, 60 - (ch[cn].skill[SK_RECALL][5] / 4));
-	it[in].temp  = SK_RECALL;
-	it[in].power = ch[cn].skill[SK_RECALL][5];
-	it[in].data[IDD_RECALL_X] = ch[cn].temple_x;
-	it[in].data[IDD_RECALL_Y] = ch[cn].temple_y;
+	strcpy(world.items[in].name, "Recall");
+	world.items[in].flags |= IF_SPELL;
+	world.items[in].sprite[1] = 90;
+	world.items[in].duration  = world.items[in].active = max(TICKS / 2, 60 - (ch[cn].skill[SK_RECALL][5] / 4));
+	world.items[in].temp  = SK_RECALL;
+	world.items[in].power = ch[cn].skill[SK_RECALL][5];
+	world.items[in].data[IDD_RECALL_X] = ch[cn].temple_x;
+	world.items[in].data[IDD_RECALL_Y] = ch[cn].temple_y;
 
 	if (!add_spell(cn, in))
 	{
-		do_char_log(cn, 1, "Magical interference neutralised the %s's effect.\n", it[in].name);
+		do_char_log(cn, 1, "Magical interference neutralised the %s's effect.\n", world.items[in].name);
 		return;
 	}
 	chlog(cn, "Cast Recall");
@@ -1918,12 +1918,12 @@ int spell_stun(int cn, int co, int power)
 	power = spell_immunity(power, ch[co].skill[SK_IMMUN][5]);
 
 	power = spell_race_mod(power, ch[cn].kindred);
-	strcpy(it[in].name, "Stun");
-	it[in].flags |= IF_SPELL;
-	it[in].sprite[1] = 91;
-	it[in].duration  = it[in].active = power + TICKS;
-	it[in].temp  = SK_STUN;
-	it[in].power = power;
+	strcpy(world.items[in].name, "Stun");
+	world.items[in].flags |= IF_SPELL;
+	world.items[in].sprite[1] = 91;
+	world.items[in].duration  = world.items[in].active = power + TICKS;
+	world.items[in].temp  = SK_STUN;
+	world.items[in].power = power;
 
 	if (ch[co].skill[SK_SENSE][5] + 10>power)
 	{
@@ -1944,7 +1944,7 @@ int spell_stun(int cn, int co, int power)
 	chlog(cn, "Cast Stun on %s", ch[co].name);
 	if (!add_spell(co, in))
 	{
-		do_char_log(cn, 1, "Magical interference neutralised the %s's effect.\n", it[in].name);
+		do_char_log(cn, 1, "Magical interference neutralised the %s's effect.\n", world.items[in].name);
 		return(0);
 	}
 
@@ -2069,7 +2069,7 @@ void remove_spells(int cn)
 		{
 			continue;
 		}
-		it[in].used = USE_EMPTY;
+		world.items[in].used = USE_EMPTY;
 		ch[cn].spell[n] = 0;
 	}
 	do_update_char(cn);
@@ -2106,7 +2106,7 @@ void skill_dispel(int cn)
 		{
 			continue;
 		}
-		if (it[in].temp==SK_CURSE)
+		if (world.items[in].temp==SK_CURSE)
 		{
 			nr = n;
 			break;
@@ -2123,7 +2123,7 @@ void skill_dispel(int cn)
 			{
 				continue;
 			}
-			if (it[in].temp == SK_WIMPY)
+			if (world.items[in].temp == SK_WIMPY)
 			{
 				continue;
 			}
@@ -2147,7 +2147,7 @@ void skill_dispel(int cn)
 			{
 				continue;
 			}
-			if (it[in].temp == SK_WIMPY)
+			if (world.items[in].temp == SK_WIMPY)
 			{
 				continue;
 			}
@@ -2166,7 +2166,7 @@ void skill_dispel(int cn)
 		}
 	}
 
-	pwr = it[in].power;
+	pwr = world.items[in].power;
 
 	if (spellcost(cn, 25))
 	{
@@ -2185,11 +2185,11 @@ void skill_dispel(int cn)
 	if ((co = ch[cn].skill_target1))
 	{
 		in = ch[co].spell[nr];
-		it[in].used = USE_EMPTY;
+		world.items[in].used = USE_EMPTY;
 		ch[co].spell[nr] = 0;
 		do_update_char(co);
 		/* CS, 000209: Remember PvP attacks */
-		if (it[in].temp != SK_CURSE)
+		if (world.items[in].temp != SK_CURSE)
 		{
 			remember_pvp(cn, co);
 		}
@@ -2200,10 +2200,10 @@ void skill_dispel(int cn)
 		}
 		else
 		{
-			do_char_log(co, 0, "%s has been removed.\n", it[in].name);
+			do_char_log(co, 0, "%s has been removed.\n", world.items[in].name);
 		}
-		do_char_log(cn, 1, "Removed %s from %s.\n", it[in].name, ch[co].name);
-		if (it[in].temp!=SK_CURSE && !(ch[co].flags & (CF_PLAYER)))
+		do_char_log(cn, 1, "Removed %s from %s.\n", world.items[in].name, ch[co].name);
+		if (world.items[in].temp!=SK_CURSE && !(ch[co].flags & (CF_PLAYER)))
 		{
 			if (!IS_IGNORING_SPELLS(co))
 			{
@@ -2219,11 +2219,11 @@ void skill_dispel(int cn)
 	else
 	{
 		in = ch[cn].spell[nr];
-		it[in].used = USE_EMPTY;
+		world.items[in].used = USE_EMPTY;
 		ch[cn].spell[nr] = 0;
 		do_update_char(co);
 
-		do_char_log(cn, 1, "%s has been removed.\n", it[in].name);
+		do_char_log(cn, 1, "%s has been removed.\n", world.items[in].name);
 		char_play_sound(cn, ch[cn].sound + 1, -150, 0);
 		chlog(cn, "Cast Dispel");
 		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);

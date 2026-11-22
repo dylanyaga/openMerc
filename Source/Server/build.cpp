@@ -40,32 +40,32 @@ int build_item(int nr, int x, int y)
 	{
 		in = god_create_item(nr);
 
-		if (it[in].driver==IDR_PENTAGRAM)
+		if (world.items[in].driver==IDR_PENTAGRAM)
 		{
 			for (n = 1, m = 0; n<MAXITEM; n++)
 			{
-				if (it[n].used==USE_EMPTY)
+				if (world.items[n].used==USE_EMPTY)
 				{
 					continue;
 				}
-				if (it[n].driver==IDR_PENTAGRAM)
+				if (world.items[n].driver==IDR_PENTAGRAM)
 				{
-					m = max(it[n].data[IDD_PENTA_NUMBER], (unsigned int)m);
+					m = max(world.items[n].data[IDD_PENTA_NUMBER], (unsigned int)m);
 				}
 			}
 
 			m++;
 			do_area_log(0, 0, x, y, 1, "Respawn point %d, Level %d.\n", m, diffi);
-			it[in].data[IDD_PENTA_NUMBER] = m;
-			it[in].data[IDD_PENTA_LEVEL] = diffi;   // difficulty level
-			it[in].temp = 0; // make sure it isnt reset when doing #reset
+			world.items[in].data[IDD_PENTA_NUMBER] = m;
+			world.items[in].data[IDD_PENTA_LEVEL] = diffi;   // difficulty level
+			world.items[in].temp = 0; // make sure it isnt reset when doing #reset
 		}
 
 		world.map[x + y * MAPX].it = in;
 
-		it[in].x = (short)x;
-		it[in].y = (short)y;
-		it[in].carried = 0;
+		world.items[in].x = (short)x;
+		world.items[in].y = (short)y;
+		world.items[in].carried = 0;
 	}
 	else
 	{
@@ -162,18 +162,18 @@ void build_drop(int x, int y, int in)
 		return;
 	}
 
-	if (it[nr].active)
+	if (world.items[nr].active)
 	{
-		if (it[nr].light[1])
+		if (world.items[nr].light[1])
 		{
-			do_add_light(x, y, it[nr].light[1]);
+			do_add_light(x, y, world.items[nr].light[1]);
 		}
 	}
 	else
 	{
-		if (it[nr].light[0])
+		if (world.items[nr].light[0])
 		{
-			do_add_light(x, y, it[nr].light[0]);
+			do_add_light(x, y, world.items[nr].light[0]);
 		}
 	}
 }
@@ -199,22 +199,22 @@ void build_remove(int x, int y)
 		return;
 	}
 
-	if (it[nr].active)
+	if (world.items[nr].active)
 	{
-		if (it[nr].light[1])
+		if (world.items[nr].light[1])
 		{
-			do_add_light(x, y, -it[nr].light[1]);
+			do_add_light(x, y, -world.items[nr].light[1]);
 		}
 	}
 	else
 	{
-		if (it[nr].light[0])
+		if (world.items[nr].light[0])
 		{
-			do_add_light(x, y, -it[nr].light[0]);
+			do_add_light(x, y, -world.items[nr].light[0]);
 		}
 	}
 
-	it[nr].used = 0;
+	world.items[nr].used = 0;
 	world.map[x + y * MAPX].it = 0;
 
 	xlog("build: remove item from %d,%d", x, y);

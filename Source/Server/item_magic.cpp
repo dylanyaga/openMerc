@@ -20,11 +20,11 @@ int use_scroll(int cn, int in)
 {
 	int nr, pts, v;
 
-	nr = it[in].data[IDD_SCROLL_SKILL];
+	nr = world.items[in].data[IDD_SCROLL_SKILL];
 
 	if (ch[cn].skill[nr][0])
 	{
-		if (it[in].data[IDD_SCROLL_NEWONLY])
+		if (world.items[in].data[IDD_SCROLL_NEWONLY])
 		{
 			do_char_log(cn, 0, "You already know %s.\n", skilltab[nr].name);
 			return(0);
@@ -55,7 +55,7 @@ int use_scroll(int cn, int in)
 		chlog(cn, "Used scroll to learn %s", skilltab[nr].name);
 	}
 
-	it[in].used = USE_EMPTY;
+	world.items[in].used = USE_EMPTY;
 	god_take_from_char(in, cn);
 
 	do_update_char(cn);
@@ -67,7 +67,7 @@ int use_scroll2(int cn, int in)
 {
 	int nr, pts, v;
 
-	nr = it[in].data[IDD_SCROLL_ATTRIB];
+	nr = world.items[in].data[IDD_SCROLL_ATTRIB];
 
 	v = ch[cn].attrib[nr][0];
 	if (v>=ch[cn].attrib[nr][2])
@@ -84,7 +84,7 @@ int use_scroll2(int cn, int in)
 
 	do_check_new_level(cn);
 
-	it[in].used = USE_EMPTY;
+	world.items[in].used = USE_EMPTY;
 	god_take_from_char(in, cn);
 
 	do_update_char(cn);
@@ -96,7 +96,7 @@ int use_scroll3(int cn, int in)
 {
 	int am, pts = 0, v, n;
 
-	am = it[in].data[IDD_SCROLL_AMOUNT];
+	am = world.items[in].data[IDD_SCROLL_AMOUNT];
 
 	v = ch[cn].hp[0];
 	if (v>=ch[cn].hp[2])
@@ -116,7 +116,7 @@ int use_scroll3(int cn, int in)
 
 	do_check_new_level(cn);
 
-	it[in].used = USE_EMPTY;
+	world.items[in].used = USE_EMPTY;
 	god_take_from_char(in, cn);
 
 	do_update_char(cn);
@@ -128,7 +128,7 @@ int use_scroll4(int cn, int in)
 {
 	int am, pts = 0, v, n;
 
-	am = it[in].data[IDD_SCROLL_AMOUNT];
+	am = world.items[in].data[IDD_SCROLL_AMOUNT];
 
 	v = ch[cn].end[0];
 	if (v>=ch[cn].end[2])
@@ -148,7 +148,7 @@ int use_scroll4(int cn, int in)
 
 	do_check_new_level(cn);
 
-	it[in].used = USE_EMPTY;
+	world.items[in].used = USE_EMPTY;
 	god_take_from_char(in, cn);
 
 	do_update_char(cn);
@@ -160,7 +160,7 @@ int use_scroll5(int cn, int in)
 {
 	int am, pts = 0, v, n;
 
-	am = it[in].data[IDD_SCROLL_AMOUNT];
+	am = world.items[in].data[IDD_SCROLL_AMOUNT];
 
 	v = ch[cn].mana[0];
 	if (v>=ch[cn].mana[2])
@@ -180,7 +180,7 @@ int use_scroll5(int cn, int in)
 
 	do_check_new_level(cn);
 
-	it[in].used = USE_EMPTY;
+	world.items[in].used = USE_EMPTY;
 	god_take_from_char(in, cn);
 
 	do_update_char(cn);
@@ -201,18 +201,18 @@ int skua_protect(int cn, int in)
 		do_char_log(cn, 0, "How dare you to call on Skua to help you? Slave of the Purple One!\n");
 		do_char_log(cn, 0, "Your weapon vanished.\n");
 		ch[cn].worn[WN_RHAND] = 0;
-		it[in].used = USE_EMPTY;
+		world.items[in].used = USE_EMPTY;
 	}
 	else
 	{
 		do_char_log(cn, 0, "You feel Skua's presence protect you.\n");
 		do_char_log(cn, 0, "He takes away His weapon and replaces it by a common one.\n");
 		spell_from_item(cn, in);
-		it[in].used = USE_EMPTY;
-		in = god_create_item(it[in].data[IDD_WEAPON_REPLACE]);
-		it[in].carried = cn;
+		world.items[in].used = USE_EMPTY;
+		in = god_create_item(world.items[in].data[IDD_WEAPON_REPLACE]);
+		world.items[in].carried = cn;
 		ch[cn].worn[WN_RHAND] = in;
-		it[in].flags |= IF_UPDATE;
+		world.items[in].flags |= IF_UPDATE;
 	}
 
 	return(1);
@@ -231,18 +231,18 @@ int purple_protect(int cn, int in)
 		do_char_log(cn, 0, "How dare you to call on the Purple One to help you? Slave of Skua!\n");
 		do_char_log(cn, 0, "Your weapon vanished.\n");
 		ch[cn].worn[WN_RHAND] = 0;
-		it[in].used = USE_EMPTY;
+		world.items[in].used = USE_EMPTY;
 	}
 	else
 	{
 		do_char_log(cn, 0, "You feel the Purple One's presence protect you.\n");
 		do_char_log(cn, 0, "He takes away His weapon and replaces it by a common one.\n");
 		spell_from_item(cn, in);
-		it[in].used = USE_EMPTY;
-		in = god_create_item(it[in].data[IDD_WEAPON_REPLACE]);
-		it[in].carried = cn;
+		world.items[in].used = USE_EMPTY;
+		in = god_create_item(world.items[in].data[IDD_WEAPON_REPLACE]);
+		world.items[in].carried = cn;
 		ch[cn].worn[WN_RHAND] = in;
-		it[in].flags |= IF_UPDATE;
+		world.items[in].flags |= IF_UPDATE;
 	}
 
 	return(1);
@@ -252,9 +252,9 @@ int spell_scroll(int cn, int in)
 {
 	int spell, power, charges, ret, co;
 
-	spell = it[in].data[IDD_SPELL_SPELL];
-	power = it[in].data[IDD_SPELL_POWER];
-	charges = it[in].data[IDD_SPELL_CHARGES];
+	spell = world.items[in].data[IDD_SPELL_SPELL];
+	power = world.items[in].data[IDD_SPELL_POWER];
+	charges = world.items[in].data[IDD_SPELL_CHARGES];
 
 	if (!charges)
 	{
@@ -335,8 +335,8 @@ int spell_scroll(int cn, int in)
 	if (ret)
 	{
 		charges--;
-		it[in].data[IDD_SPELL_CHARGES] = charges;
-		it[in].value /= 2;
+		world.items[in].data[IDD_SPELL_CHARGES] = charges;
+		world.items[in].value /= 2;
 		if (charges<1)
 		{
 			return( 1);

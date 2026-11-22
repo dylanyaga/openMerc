@@ -21,10 +21,10 @@ static void trap1(int cn, int in)
 {
 	int n;
 
-	if ((n = it[in].data[IDD_TRAP_LINK]))
+	if ((n = world.items[in].data[IDD_TRAP_LINK]))
 	{
 		in = world.map[n].it;
-		if (!in || it[in].active || it[in].data[0])
+		if (!in || world.items[in].active || world.items[in].data[0])
 		{
 			do_char_log(cn, 0, "You stepped on a trap, but nothing happened!\n");
 			return;
@@ -36,9 +36,9 @@ static void trap1(int cn, int in)
 
 	if (in)
 	{
-		do_char_log(cn, 0, "You triggered an acid attack. Your %s desintegrated.\n", it[in].name);
-		chlog(cn, "Stepped on Acid Trap, %s (t=%d) vanished", it[in].name, it[in].temp);
-		it[in].used = USE_EMPTY;
+		do_char_log(cn, 0, "You triggered an acid attack. Your %s desintegrated.\n", world.items[in].name);
+		chlog(cn, "Stepped on Acid Trap, %s (t=%d) vanished", world.items[in].name, world.items[in].temp);
+		world.items[in].used = USE_EMPTY;
 		ch[cn].worn[n] = 0;
 		do_update_char(cn);
 	}
@@ -71,16 +71,16 @@ static void trap2(int cn, int tmp)
 
 static void start_trap(int cn, int in)
 {
-	if (it[in].duration)
+	if (world.items[in].duration)
 	{
-		it[in].active = it[in].duration;
-		if (it[in].light[0]!=it[in].light[1] && it[in].x>0)
+		world.items[in].active = world.items[in].duration;
+		if (world.items[in].light[0]!=world.items[in].light[1] && world.items[in].x>0)
 		{
-			do_add_light(it[in].x, it[in].y, it[in].light[1] - it[in].light[0]);
+			do_add_light(world.items[in].x, world.items[in].y, world.items[in].light[1] - world.items[in].light[0]);
 		}
 	}
 
-	switch(it[in].data[IDD_TRAP_TYPE])
+	switch(world.items[in].data[IDD_TRAP_TYPE])
 	{
 	case    0:
 		chlog(cn, "Stepped on Arrow Trap");
@@ -91,7 +91,7 @@ static void start_trap(int cn, int in)
 	case    1:
 		chlog(cn, "Stepped on Attack Trigger Trap");
 		do_char_log(cn, 0, "You hear a loud croaking noise!\n");
-		do_area_notify(cn, 0, it[in].x, it[in].y, NT_HITME, cn, 0, 0, 0);
+		do_area_notify(cn, 0, world.items[in].x, world.items[in].y, NT_HITME, cn, 0, 0, 0);
 		break;
 
 	case    2:
@@ -125,12 +125,12 @@ int step_trap(int cn, int in)
 
 void step_trap_remove(int cn, int in)
 {
-	if (it[in].active)
+	if (world.items[in].active)
 	{
-		it[in].active = 0;
-		if (it[in].light[0]!=it[in].light[1] && it[in].x>0)
+		world.items[in].active = 0;
+		if (world.items[in].light[0]!=world.items[in].light[1] && world.items[in].x>0)
 		{
-			do_add_light(it[in].x, it[in].y, it[in].light[0] - it[in].light[1]);
+			do_add_light(world.items[in].x, world.items[in].y, world.items[in].light[0] - world.items[in].light[1]);
 		}
 	}
 }
@@ -178,7 +178,7 @@ int step_portal1_lab13(int cn, int in)
 	{
 		if ((in = ch[cn].spell[n])!=0)
 		{
-			it[in].used = USE_EMPTY;
+			world.items[in].used = USE_EMPTY;
 			ch[cn].spell[n] = 0;
 		}
 	}
@@ -204,7 +204,7 @@ int step_portal2_lab13(int cn, int in)
 			{
 				flag = 1;
 			}
-			if ((in2 = world.map[x + y * MAPX].it)!=0 && (it[in2].temp==IT_GORGE13KEY || it[in2].temp==IT_TOMBSTONE))
+			if ((in2 = world.map[x + y * MAPX].it)!=0 && (world.items[in2].temp==IT_GORGE13KEY || world.items[in2].temp==IT_TOMBSTONE))
 			{
 				flag = 2;
 			}
@@ -219,7 +219,7 @@ int step_portal2_lab13(int cn, int in)
 			{
 				flag = 1;
 			}
-			if ((in2 = world.map[x + y * MAPX].it)!=0 && (it[in2].temp==IT_GORGE13KEY || it[in2].temp==IT_TOMBSTONE))
+			if ((in2 = world.map[x + y * MAPX].it)!=0 && (world.items[in2].temp==IT_GORGE13KEY || world.items[in2].temp==IT_TOMBSTONE))
 			{
 				flag = 2;
 			}
@@ -260,7 +260,7 @@ int step_portal2_lab13(int cn, int in)
 		return(-1);
 	}
 
-	if (!it[IN_LAB13DOOR].data[IDD_DOOR_LOCKED])
+	if (!world.items[IN_LAB13DOOR].data[IDD_DOOR_LOCKED])
 	{
 		do_char_log(cn, 0, "The doors aren't closed again yet. Please try again in a few minutes.\n");
 		return(-1);
@@ -270,23 +270,23 @@ int step_portal2_lab13(int cn, int in)
 	{
 		if ((in = ch[cn].spell[n])!=0)
 		{
-			it[in].used = USE_EMPTY;
+			world.items[in].used = USE_EMPTY;
 			ch[cn].spell[n] = 0;
 		}
 	}
 
 	for (n = 0; n<40; n++)
 	{
-		if ((in2 = ch[cn].item[n])!=0 && it[in2].temp==IT_GORGE13KEY)
+		if ((in2 = ch[cn].item[n])!=0 && world.items[in2].temp==IT_GORGE13KEY)
 		{
 			ch[cn].item[n] = 0;
-			it[in2].used = USE_EMPTY;
+			world.items[in2].used = USE_EMPTY;
 		}
 	}
-	if ((in2 = ch[cn].citem)!=0 && !(in2 & 0x80000000) && it[in2].temp==IT_GORGE13KEY)
+	if ((in2 = ch[cn].citem)!=0 && !(in2 & 0x80000000) && world.items[in2].temp==IT_GORGE13KEY)
 	{
 		ch[cn].citem = 0;
-		it[in2].used = USE_EMPTY;
+		world.items[in2].used = USE_EMPTY;
 	}
 	do_update_char(cn);
 
@@ -298,20 +298,20 @@ int step_portal_arena(int cn, int in)
 	int nr, co, in2, n, flag = 0;
 	int xs, ys, xe, ye, x, y;
 
-	if ((in2 = ch[cn].citem) && !(in2 & 0x80000000) && it[in2].temp==IT_ARENANOTE)
+	if ((in2 = ch[cn].citem) && !(in2 & 0x80000000) && world.items[in2].temp==IT_ARENANOTE)
 	{
 		ch[cn].citem = 0;
-		it[in2].used = USE_EMPTY;
+		world.items[in2].used = USE_EMPTY;
 		flag = 1;
 	}
 
 	for (n = 0; n<40; n++)
 	{
-		if ((in2 = ch[cn].item[n])!=0 && it[in2].temp==IT_ARENANOTE)
+		if ((in2 = ch[cn].item[n])!=0 && world.items[in2].temp==IT_ARENANOTE)
 		{
 			flag = 1;
 			ch[cn].item[n] = 0;
-			it[in2].used = USE_EMPTY;
+			world.items[in2].used = USE_EMPTY;
 		}
 	}
 
@@ -331,10 +331,10 @@ int step_portal_arena(int cn, int in)
 		return(-1);
 	}
 
-	xs = it[in].data[IDD_ARENA_FROM] % MAPX;
-	ys = it[in].data[IDD_ARENA_FROM] / MAPX;
-	xe = it[in].data[IDD_ARENA_TO] % MAPX;
-	ye = it[in].data[IDD_ARENA_TO] / MAPX;
+	xs = world.items[in].data[IDD_ARENA_FROM] % MAPX;
+	ys = world.items[in].data[IDD_ARENA_FROM] / MAPX;
+	xe = world.items[in].data[IDD_ARENA_TO] % MAPX;
+	ye = world.items[in].data[IDD_ARENA_TO] / MAPX;
 
 	if (ch[cn].frx>=xs && ch[cn].frx<=xe && ch[cn].fry>=ys && ch[cn].fry<=ye)
 	{
@@ -355,7 +355,7 @@ int step_portal_arena(int cn, int in)
 	}
 
 	co = pop_create_char(nr, 0);
-	if (!god_drop_char_fuzzy(co, it[in].data[IDD_ARENA_SPAWN] % MAPX, it[in].data[IDD_ARENA_SPAWN] / MAPX))
+	if (!god_drop_char_fuzzy(co, world.items[in].data[IDD_ARENA_SPAWN] % MAPX, world.items[in].data[IDD_ARENA_SPAWN] / MAPX))
 	{
 		do_char_log(cn, 1, "Please tell the gods that the arena isn't working.\n");
 		return(-1);
@@ -382,8 +382,8 @@ int step_teleport(int cn, int in)
 		xlog("step_teleport(): cn = %d", cn);
 		return(-1);
 	}
-	x = it[in].data[IDD_TELE_X];
-	y = it[in].data[IDD_TELE_Y];
+	x = world.items[in].data[IDD_TELE_X];
+	y = world.items[in].data[IDD_TELE_Y];
 	if (!SANEXY(x, y))
 	{
 		xlog("step_teleport(): bad coordinates in item %d", in);
@@ -407,7 +407,7 @@ int step_teleport(int cn, int in)
 		{
 			continue;
 		}
-		if ((in = world.map[m2].it)!=0 && (it[in].flags & IF_MOVEBLOCK))
+		if ((in = world.map[m2].it)!=0 && (world.items[in].flags & IF_MOVEBLOCK))
 		{
 			continue;
 		}
@@ -452,15 +452,15 @@ int step_firefloor(int cn, int in)
 
 	in2 = god_create_item(IT_BLANK);
 
-	strcpy(it[in2].name, "Fire");
-	strcpy(it[in2].reference, "fire");
-	strcpy(it[in2].description, "Fire.");
+	strcpy(world.items[in2].name, "Fire");
+	strcpy(world.items[in2].reference, "fire");
+	strcpy(world.items[in2].description, "Fire.");
 
-	it[in2].hp[0]  = -5000;
-	it[in2].active = it[in2].duration = 1;
-	it[in2].flags  = IF_SPELL | IF_PERMSPELL;
-	it[in2].temp = it[in].temp;
-	it[in2].sprite[1] = it[in].sprite[1];
+	world.items[in2].hp[0]  = -5000;
+	world.items[in2].active = world.items[in2].duration = 1;
+	world.items[in2].flags  = IF_SPELL | IF_PERMSPELL;
+	world.items[in2].temp = world.items[in].temp;
+	world.items[in2].sprite[1] = world.items[in].sprite[1];
 
 	add_spell(cn, in2);
 
@@ -473,7 +473,7 @@ void step_firefloor_remove(int cn, int in)
 
 	for (n = 0; n<20; n++)
 	{
-		if ((in2 = ch[cn].spell[n]) && it[in2].temp==it[in].temp)
+		if ((in2 = ch[cn].spell[n]) && world.items[in2].temp==world.items[in].temp)
 		{
 			break;
 		}
@@ -483,17 +483,17 @@ void step_firefloor_remove(int cn, int in)
 		return;
 	}
 
-	it[in2].used = USE_EMPTY;
+	world.items[in2].used = USE_EMPTY;
 	ch[cn].spell[n] = 0;
 }
 
 int step_driver(int cn, int in)
 {
-	const ItemBehaviour &behaviour = item_behaviour(it[in].driver);
+	const ItemBehaviour &behaviour = item_behaviour(world.items[in].driver);
 
 	if (!behaviour.step)
 	{
-		xlog("unknown step driver %d for item %s (%d)", it[in].driver, it[in].name, in);
+		xlog("unknown step driver %d for item %s (%d)", world.items[in].driver, world.items[in].name, in);
 		return(0);
 	}
 	return(behaviour.step(cn, in));
@@ -501,11 +501,11 @@ int step_driver(int cn, int in)
 
 void step_driver_remove(int cn, int in)
 {
-	const ItemBehaviour &behaviour = item_behaviour(it[in].driver);
+	const ItemBehaviour &behaviour = item_behaviour(world.items[in].driver);
 
 	if (!behaviour.step)
 	{
-		xlog("unknown step driver %d for item %s (%d)", it[in].driver, it[in].name, in);
+		xlog("unknown step driver %d for item %s (%d)", world.items[in].driver, world.items[in].name, in);
 		return;
 	}
 	if (behaviour.step_off)

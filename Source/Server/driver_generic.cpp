@@ -279,7 +279,7 @@ void drv_useto(int cn, int x, int y)
 	m  = x + y * MAPX;
 	in = world.map[m].it;
 
-	if (ret && (!in || it[in].driver!=IDR_MINEWALL))
+	if (ret && (!in || world.items[in].driver!=IDR_MINEWALL))
 	{
 		ch[cn].misc_action = DR_IDLE;
 	}

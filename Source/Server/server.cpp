@@ -633,7 +633,7 @@ void tmplabcheck(int in)
 
 	// carried by a player? (was "!(cn = ...) | !IS_SANEPLAYER(cn)", which read
 	// cn unsequenced against the assignment; the assignment comes first now)
-	cn = it[in].carried;
+	cn = world.items[in].carried;
 	if (!cn || !IS_SANEPLAYER(cn))
 	{
 		return;
@@ -646,9 +646,9 @@ void tmplabcheck(int in)
 	}
 
 	god_take_from_char(in, cn);
-	it[in].used = USE_EMPTY;
+	world.items[in].used = USE_EMPTY;
 
-	chlog(cn, "Removed Lab Item %s", it[in].name);
+	chlog(cn, "Removed Lab Item %s", world.items[in].name);
 }
 
 int see_hit = 0, see_miss = 0;
@@ -702,18 +702,18 @@ void init_world(unsigned int seed, int write_pidfile)
 	// remove lab items from all players (leave this here for a while!)
 	for (n = 1; n<MAXITEM; n++)
 	{
-		if (!it[n].used)
+		if (!world.items[n].used)
 		{
 			continue;
 		}
-		if (it[n].flags & IF_LABYDESTROY)
+		if (world.items[n].flags & IF_LABYDESTROY)
 		{
 			tmplabcheck(n);
 		}
-		if ((it[n].flags & IF_SOULSTONE) && it[n].max_damage==0)
+		if ((world.items[n].flags & IF_SOULSTONE) && world.items[n].max_damage==0)
 		{
-			it[n].max_damage = 60000;
-			xlog("Set %s (%d) max_damage to %d", it[n].name, n, it[n].max_damage);
+			world.items[n].max_damage = 60000;
+			xlog("Set %s (%d) max_damage to %d", world.items[n].name, n, world.items[n].max_damage);
 		}
 	}
 

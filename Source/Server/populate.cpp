@@ -44,19 +44,19 @@ void init_lights(void)
 			{
 				continue;
 			}
-			if (it[in].active)
+			if (world.items[in].active)
 			{
-				if (it[in].light[1])
+				if (world.items[in].light[1])
 				{
-					do_add_light(x, y, it[in].light[1]);
+					do_add_light(x, y, world.items[in].light[1]);
 					cnt1++;
 				}
 			}
 			else
 			{
-				if (it[in].light[0])
+				if (world.items[in].light[0])
 				{
-					do_add_light(x, y, it[in].light[0]);
+					do_add_light(x, y, world.items[in].light[0]);
 					cnt1++;
 				}
 			}
@@ -287,19 +287,19 @@ int pop_create_item(int temp, int cn)
 	if (!in)
 	{
 		in = god_create_item(temp);
-		if (in && it[in].max_damage>0)
+		if (in && world.items[in].max_damage>0)
 		{
 			if (RANDOM(2))
 			{
-				it[in].current_damage = it[in].max_damage + 1;
+				world.items[in].current_damage = world.items[in].max_damage + 1;
 				item_age(in);
 			}
-			it[in].current_damage = RANDOM(it[in].max_damage);
+			world.items[in].current_damage = RANDOM(world.items[in].max_damage);
 		}
 	}
 	else
 	{
-		xlog("%s got unique item %s.", ch[cn].name, it[in].name);
+		xlog("%s got unique item %s.", ch[cn].name, world.items[in].name);
 	}
 
 	return(in);
@@ -398,7 +398,7 @@ int pop_create_bonus(int cn, int chance)
 	{
 		n = god_create_item(n);
 
-		chlog(cn, "got %s (t=%d)", it[n].name, it[n].temp);
+		chlog(cn, "got %s (t=%d)", world.items[n].name, world.items[n].temp);
 	}
 
 	return(n);
@@ -441,13 +441,13 @@ int pop_create_bonus_belt(int cn)
 		// we need template number for is_belt() function
 		// but seems there is some checks by template so we reset it
 		// and people wont notice belt :)
-		it[n].temp = 0; // clearing template
-		it[n].sprite[0] = 16964;
-		strcpy(it[n].name, "Rainbow Belt");
-		strcpy(it[n].description, "An ancient belt. It seems to be highly magical");
-		strcpy(it[n].reference, "rainbow belt");
+		world.items[n].temp = 0; // clearing template
+		world.items[n].sprite[0] = 16964;
+		strcpy(world.items[n].name, "Rainbow Belt");
+		strcpy(world.items[n].description, "An ancient belt. It seems to be highly magical");
+		strcpy(world.items[n].reference, "rainbow belt");
 		// putting message about created belt into log-file
-		chlog(cn, ", with rank %d, got %s (t=%d)", rank, it[n].name, it[n].temp);
+		chlog(cn, ", with rank %d, got %s (t=%d)", rank, world.items[n].name, world.items[n].temp);
 	}
 
 	j = RANDOM(rank); // how many skills will be in belt?
@@ -455,8 +455,8 @@ int pop_create_bonus_belt(int cn)
 	{
 		j = 1;          //
 	}
-	it[n].power += 5 * j;     // counting power of item, *remind* power = 10 in template
-	it[n].value += 10000 * j; // counting price value, value = 100 in template
+	world.items[n].power += 5 * j;     // counting power of item, *remind* power = 10 in template
+	world.items[n].value += 10000 * j; // counting price value, value = 100 in template
 	// here we decide which skills will be in belt, not more than rank
 	for(i = 0; i < j; i++)
 	{
@@ -475,340 +475,340 @@ int pop_create_bonus_belt(int cn)
 		{
 		case 0:
 			// this line is how much it will raise attribute
-			it[n].attrib[AT_BRAVE][0] += skill_value;
+			world.items[n].attrib[AT_BRAVE][0] += skill_value;
 			// this will check for max level = 12
 			// and if it is reached, will down it back to 12
-			if(it[n].attrib[AT_BRAVE][0] > 12)
+			if(world.items[n].attrib[AT_BRAVE][0] > 12)
 			{
-				it[n].attrib[AT_BRAVE][0] = 12;
+				world.items[n].attrib[AT_BRAVE][0] = 12;
 			}
 			// this line will set requirements
-			it[n].attrib[AT_BRAVE][2] = 10 +
-			                            (it[n].attrib[AT_BRAVE][0] * RANDOM(7));
+			world.items[n].attrib[AT_BRAVE][2] = 10 +
+			                            (world.items[n].attrib[AT_BRAVE][0] * RANDOM(7));
 			break;
 		case 1:
-			it[n].attrib[AT_WILL][0] += skill_value;
-			if(it[n].attrib[AT_WILL][0] > 12)
+			world.items[n].attrib[AT_WILL][0] += skill_value;
+			if(world.items[n].attrib[AT_WILL][0] > 12)
 			{
-				it[n].attrib[AT_WILL][0] = 12;
+				world.items[n].attrib[AT_WILL][0] = 12;
 			}
-			it[n].attrib[AT_WILL][2] = 10 +
-			                           (it[n].attrib[AT_WILL][0] * RANDOM(7));
+			world.items[n].attrib[AT_WILL][2] = 10 +
+			                           (world.items[n].attrib[AT_WILL][0] * RANDOM(7));
 			break;
 		case 2:
-			it[n].attrib[AT_INT][0] += skill_value;
-			if(it[n].attrib[AT_INT][0] > 12)
+			world.items[n].attrib[AT_INT][0] += skill_value;
+			if(world.items[n].attrib[AT_INT][0] > 12)
 			{
-				it[n].attrib[AT_INT][0] = 12;
+				world.items[n].attrib[AT_INT][0] = 12;
 			}
-			it[n].attrib[AT_INT][2] = 10 +
-			                          (it[n].attrib[AT_INT][0] * RANDOM(7));
+			world.items[n].attrib[AT_INT][2] = 10 +
+			                          (world.items[n].attrib[AT_INT][0] * RANDOM(7));
 			break;
 		case 3:
-			it[n].attrib[AT_AGIL][0] += skill_value;
-			if(it[n].attrib[AT_AGIL][0] > 12)
+			world.items[n].attrib[AT_AGIL][0] += skill_value;
+			if(world.items[n].attrib[AT_AGIL][0] > 12)
 			{
-				it[n].attrib[AT_AGIL][0] = 12;
+				world.items[n].attrib[AT_AGIL][0] = 12;
 			}
-			it[n].attrib[AT_AGIL][2] = 10 +
-			                           (it[n].attrib[AT_AGIL][0] * RANDOM(7));
+			world.items[n].attrib[AT_AGIL][2] = 10 +
+			                           (world.items[n].attrib[AT_AGIL][0] * RANDOM(7));
 			break;
 		case 4:
-			it[n].attrib[AT_STREN][0] += skill_value;
-			if(it[n].attrib[AT_STREN][0] > 12)
+			world.items[n].attrib[AT_STREN][0] += skill_value;
+			if(world.items[n].attrib[AT_STREN][0] > 12)
 			{
-				it[n].attrib[AT_STREN][0] = 12;
+				world.items[n].attrib[AT_STREN][0] = 12;
 			}
-			it[n].attrib[AT_STREN][2] = 10 +
-			                            (it[n].attrib[AT_STREN][0] * RANDOM(7));
+			world.items[n].attrib[AT_STREN][2] = 10 +
+			                            (world.items[n].attrib[AT_STREN][0] * RANDOM(7));
 			break;
 		case 5:
-			it[n].hp[0] += (skill_value * 5);
-			if(it[n].hp[0] > 60)
+			world.items[n].hp[0] += (skill_value * 5);
+			if(world.items[n].hp[0] > 60)
 			{
-				it[n].hp[0] = 60;
+				world.items[n].hp[0] = 60;
 			}
-			it[n].hp[2] = 50 +
-			              (it[n].hp[0] * RANDOM(7));
+			world.items[n].hp[2] = 50 +
+			              (world.items[n].hp[0] * RANDOM(7));
 			break;
 		case 6:
-			it[n].end[0] += (skill_value * 5);
-			if(it[n].end[0] > 60)
+			world.items[n].end[0] += (skill_value * 5);
+			if(world.items[n].end[0] > 60)
 			{
-				it[n].end[0] = 60;
+				world.items[n].end[0] = 60;
 			}
-			it[n].end[2] = 50 +
-			               (it[n].end[0] * RANDOM(7));
+			world.items[n].end[2] = 50 +
+			               (world.items[n].end[0] * RANDOM(7));
 			break;
 		case 7:
-			it[n].mana[0] += (skill_value * 5);
-			if(it[n].mana[0] > 60)
+			world.items[n].mana[0] += (skill_value * 5);
+			if(world.items[n].mana[0] > 60)
 			{
-				it[n].mana[0] = 60;
+				world.items[n].mana[0] = 60;
 			}
-			it[n].mana[2] = 50 +
-			                (it[n].mana[0] * RANDOM(7));
+			world.items[n].mana[2] = 50 +
+			                (world.items[n].mana[0] * RANDOM(7));
 			break;
 		case 8:
-			it[n].armor[0] += skill_value;
-			if(it[n].armor[0] > 12)
+			world.items[n].armor[0] += skill_value;
+			if(world.items[n].armor[0] > 12)
 			{
-				it[n].armor[0] = 12;
+				world.items[n].armor[0] = 12;
 			}
 			break;
 		case 9:
-			it[n].skill[SK_WARCRY][0] += skill_value;
-			if(it[n].skill[SK_WARCRY][0] > 12)
+			world.items[n].skill[SK_WARCRY][0] += skill_value;
+			if(world.items[n].skill[SK_WARCRY][0] > 12)
 			{
-				it[n].skill[SK_WARCRY][0] = 12;
+				world.items[n].skill[SK_WARCRY][0] = 12;
 			}
 			break;
 		case 10:
-			it[n].skill[SK_HAND][0] += skill_value;
-			if(it[n].skill[SK_HAND][0] > 12)
+			world.items[n].skill[SK_HAND][0] += skill_value;
+			if(world.items[n].skill[SK_HAND][0] > 12)
 			{
-				it[n].skill[SK_HAND][0] = 12;
+				world.items[n].skill[SK_HAND][0] = 12;
 			}
-			it[n].skill[SK_HAND][2] =
-				(it[n].skill[SK_HAND][0] * RANDOM(7));
+			world.items[n].skill[SK_HAND][2] =
+				(world.items[n].skill[SK_HAND][0] * RANDOM(7));
 			break;
 		case 11:
-			it[n].skill[SK_SWORD][0] += skill_value;
-			if(it[n].skill[SK_SWORD][0] > 12)
+			world.items[n].skill[SK_SWORD][0] += skill_value;
+			if(world.items[n].skill[SK_SWORD][0] > 12)
 			{
-				it[n].skill[SK_SWORD][0] = 12;
+				world.items[n].skill[SK_SWORD][0] = 12;
 			}
 			break;
 		case 12:
-			it[n].skill[SK_DAGGER][0] += skill_value;
-			if(it[n].skill[SK_DAGGER][0] > 12)
+			world.items[n].skill[SK_DAGGER][0] += skill_value;
+			if(world.items[n].skill[SK_DAGGER][0] > 12)
 			{
-				it[n].skill[SK_DAGGER][0] = 12;
+				world.items[n].skill[SK_DAGGER][0] = 12;
 			}
 			break;
 		case 13:
-			it[n].skill[SK_TWOHAND][0] += skill_value;
-			if(it[n].skill[SK_TWOHAND][0] > 12)
+			world.items[n].skill[SK_TWOHAND][0] += skill_value;
+			if(world.items[n].skill[SK_TWOHAND][0] > 12)
 			{
-				it[n].skill[SK_TWOHAND][0] = 12;
+				world.items[n].skill[SK_TWOHAND][0] = 12;
 			}
 			break;
 		case 14:
-			it[n].skill[SK_LOCK][0] += skill_value;
-			if(it[n].skill[SK_LOCK][0] > 12)
+			world.items[n].skill[SK_LOCK][0] += skill_value;
+			if(world.items[n].skill[SK_LOCK][0] > 12)
 			{
-				it[n].skill[SK_LOCK][0] = 12;
+				world.items[n].skill[SK_LOCK][0] = 12;
 			}
-			it[n].skill[SK_LOCK][2] =
-				(it[n].skill[SK_LOCK][0] * RANDOM(7));
+			world.items[n].skill[SK_LOCK][2] =
+				(world.items[n].skill[SK_LOCK][0] * RANDOM(7));
 			break;
 		case 15:
-			it[n].skill[SK_STEALTH][0] += skill_value;
-			if(it[n].skill[SK_STEALTH][0] > 12)
+			world.items[n].skill[SK_STEALTH][0] += skill_value;
+			if(world.items[n].skill[SK_STEALTH][0] > 12)
 			{
-				it[n].skill[SK_STEALTH][0] = 12;
+				world.items[n].skill[SK_STEALTH][0] = 12;
 			}
 			break;
 		case 16:
-			it[n].skill[SK_PERCEPT][0] += skill_value;
-			if(it[n].skill[SK_PERCEPT][0] > 12)
+			world.items[n].skill[SK_PERCEPT][0] += skill_value;
+			if(world.items[n].skill[SK_PERCEPT][0] > 12)
 			{
-				it[n].skill[SK_PERCEPT][0] = 12;
+				world.items[n].skill[SK_PERCEPT][0] = 12;
 			}
-			it[n].skill[SK_PERCEPT][2] =
-				(it[n].skill[SK_PERCEPT][0] * RANDOM(7));
+			world.items[n].skill[SK_PERCEPT][2] =
+				(world.items[n].skill[SK_PERCEPT][0] * RANDOM(7));
 			break;
 		case 17:
-			it[n].skill[SK_MSHIELD][0] += skill_value;
-			if(it[n].skill[SK_MSHIELD][0] > 12)
+			world.items[n].skill[SK_MSHIELD][0] += skill_value;
+			if(world.items[n].skill[SK_MSHIELD][0] > 12)
 			{
-				it[n].skill[SK_MSHIELD][0] = 12;
+				world.items[n].skill[SK_MSHIELD][0] = 12;
 			}
 			break;
 		case 18:
-			it[n].skill[SK_BARTER][0] += skill_value;
-			if(it[n].skill[SK_BARTER][0] > 12)
+			world.items[n].skill[SK_BARTER][0] += skill_value;
+			if(world.items[n].skill[SK_BARTER][0] > 12)
 			{
-				it[n].skill[SK_BARTER][0] = 12;
+				world.items[n].skill[SK_BARTER][0] = 12;
 			}
-			it[n].skill[SK_BARTER][2] =
-				(it[n].skill[SK_BARTER][0] * RANDOM(7));
+			world.items[n].skill[SK_BARTER][2] =
+				(world.items[n].skill[SK_BARTER][0] * RANDOM(7));
 			break;
 		case 19:
-			it[n].skill[SK_REPAIR][0] += skill_value;
-			if(it[n].skill[SK_REPAIR][0] > 12)
+			world.items[n].skill[SK_REPAIR][0] += skill_value;
+			if(world.items[n].skill[SK_REPAIR][0] > 12)
 			{
-				it[n].skill[SK_REPAIR][0] = 12;
+				world.items[n].skill[SK_REPAIR][0] = 12;
 			}
-			it[n].skill[SK_REPAIR][2] =
-				(it[n].skill[SK_REPAIR][0] * RANDOM(7));
+			world.items[n].skill[SK_REPAIR][2] =
+				(world.items[n].skill[SK_REPAIR][0] * RANDOM(7));
 			break;
 		case 20:
-			it[n].skill[SK_LIGHT][0] += skill_value;
-			if(it[n].skill[SK_LIGHT][0] > 12)
+			world.items[n].skill[SK_LIGHT][0] += skill_value;
+			if(world.items[n].skill[SK_LIGHT][0] > 12)
 			{
-				it[n].skill[SK_LIGHT][0] = 12;
+				world.items[n].skill[SK_LIGHT][0] = 12;
 			}
-			it[n].skill[SK_LIGHT][2] =
-				(it[n].skill[SK_LIGHT][0] * RANDOM(7));
+			world.items[n].skill[SK_LIGHT][2] =
+				(world.items[n].skill[SK_LIGHT][0] * RANDOM(7));
 			break;
 		case 21:
-			it[n].skill[SK_RECALL][0] += skill_value;
-			if(it[n].skill[SK_RECALL][0] > 12)
+			world.items[n].skill[SK_RECALL][0] += skill_value;
+			if(world.items[n].skill[SK_RECALL][0] > 12)
 			{
-				it[n].skill[SK_RECALL][0] = 12;
+				world.items[n].skill[SK_RECALL][0] = 12;
 			}
-			it[n].skill[SK_RECALL][2] =
-				(it[n].skill[SK_RECALL][0] * RANDOM(7));
+			world.items[n].skill[SK_RECALL][2] =
+				(world.items[n].skill[SK_RECALL][0] * RANDOM(7));
 			break;
 		case 22:
-			it[n].skill[SK_PROTECT][0] += skill_value;
-			if(it[n].skill[SK_PROTECT][0] > 12)
+			world.items[n].skill[SK_PROTECT][0] += skill_value;
+			if(world.items[n].skill[SK_PROTECT][0] > 12)
 			{
-				it[n].skill[SK_PROTECT][0] = 12;
+				world.items[n].skill[SK_PROTECT][0] = 12;
 			}
-			it[n].skill[SK_PROTECT][2] =
-				(it[n].skill[SK_PROTECT][0] * RANDOM(7));
+			world.items[n].skill[SK_PROTECT][2] =
+				(world.items[n].skill[SK_PROTECT][0] * RANDOM(7));
 			break;
 		case 23:
-			it[n].skill[SK_ENHANCE][0] += skill_value;
-			if(it[n].skill[SK_ENHANCE][0] > 12)
+			world.items[n].skill[SK_ENHANCE][0] += skill_value;
+			if(world.items[n].skill[SK_ENHANCE][0] > 12)
 			{
-				it[n].skill[SK_ENHANCE][0] = 12;
+				world.items[n].skill[SK_ENHANCE][0] = 12;
 			}
-			it[n].skill[SK_ENHANCE][2] =
-				(it[n].skill[SK_ENHANCE][0] * RANDOM(7));
+			world.items[n].skill[SK_ENHANCE][2] =
+				(world.items[n].skill[SK_ENHANCE][0] * RANDOM(7));
 			break;
 		case 24:
-			it[n].skill[SK_STUN][0] += skill_value;
-			if(it[n].skill[SK_STUN][0] > 12)
+			world.items[n].skill[SK_STUN][0] += skill_value;
+			if(world.items[n].skill[SK_STUN][0] > 12)
 			{
-				it[n].skill[SK_STUN][0] = 12;
+				world.items[n].skill[SK_STUN][0] = 12;
 			}
 			break;
 		case 25:
-			it[n].skill[SK_CURSE][0] += skill_value;
-			if(it[n].skill[SK_CURSE][0] > 12)
+			world.items[n].skill[SK_CURSE][0] += skill_value;
+			if(world.items[n].skill[SK_CURSE][0] > 12)
 			{
-				it[n].skill[SK_CURSE][0] = 12;
+				world.items[n].skill[SK_CURSE][0] = 12;
 			}
 			break;
 		case 26:
-			it[n].skill[SK_BLESS][0] += skill_value;
-			if(it[n].skill[SK_BLESS][0] > 12)
+			world.items[n].skill[SK_BLESS][0] += skill_value;
+			if(world.items[n].skill[SK_BLESS][0] > 12)
 			{
-				it[n].skill[SK_BLESS][0] = 12;
+				world.items[n].skill[SK_BLESS][0] = 12;
 			}
-			it[n].skill[SK_BLESS][2] =
-				(it[n].skill[SK_BLESS][0] * RANDOM(7));
+			world.items[n].skill[SK_BLESS][2] =
+				(world.items[n].skill[SK_BLESS][0] * RANDOM(7));
 			break;
 		case 27:
-			it[n].skill[SK_IDENT][0] += skill_value;
-			if(it[n].skill[SK_IDENT][0] > 12)
+			world.items[n].skill[SK_IDENT][0] += skill_value;
+			if(world.items[n].skill[SK_IDENT][0] > 12)
 			{
-				it[n].skill[SK_IDENT][0] = 12;
+				world.items[n].skill[SK_IDENT][0] = 12;
 			}
-			it[n].skill[SK_IDENT][2] =
-				(it[n].skill[SK_IDENT][0] * RANDOM(7));
+			world.items[n].skill[SK_IDENT][2] =
+				(world.items[n].skill[SK_IDENT][0] * RANDOM(7));
 			break;
 		case 28:
-			it[n].skill[SK_RESIST][0] += skill_value;
-			if(it[n].skill[SK_RESIST][0] > 12)
+			world.items[n].skill[SK_RESIST][0] += skill_value;
+			if(world.items[n].skill[SK_RESIST][0] > 12)
 			{
-				it[n].skill[SK_RESIST][0] = 12;
+				world.items[n].skill[SK_RESIST][0] = 12;
 			}
-			it[n].skill[SK_RESIST][2] =
-				(it[n].skill[SK_RESIST][0] * RANDOM(7));
+			world.items[n].skill[SK_RESIST][2] =
+				(world.items[n].skill[SK_RESIST][0] * RANDOM(7));
 			break;
 		case 29:
-			it[n].skill[SK_BLAST][0] += skill_value;
-			if(it[n].skill[SK_BLAST][0] > 12)
+			world.items[n].skill[SK_BLAST][0] += skill_value;
+			if(world.items[n].skill[SK_BLAST][0] > 12)
 			{
-				it[n].skill[SK_BLAST][0] = 12;
+				world.items[n].skill[SK_BLAST][0] = 12;
 			}
 			break;
 		case 30:
-			it[n].skill[SK_DISPEL][0] += skill_value;
-			if(it[n].skill[SK_DISPEL][0] > 12)
+			world.items[n].skill[SK_DISPEL][0] += skill_value;
+			if(world.items[n].skill[SK_DISPEL][0] > 12)
 			{
-				it[n].skill[SK_DISPEL][0] = 12;
+				world.items[n].skill[SK_DISPEL][0] = 12;
 			}
 			break;
 		case 31:
-			it[n].skill[SK_HEAL][0] += skill_value;
-			if(it[n].skill[SK_HEAL][0] > 12)
+			world.items[n].skill[SK_HEAL][0] += skill_value;
+			if(world.items[n].skill[SK_HEAL][0] > 12)
 			{
-				it[n].skill[SK_HEAL][0] = 12;
+				world.items[n].skill[SK_HEAL][0] = 12;
 			}
-			it[n].skill[SK_HEAL][2] =
-				(it[n].skill[SK_HEAL][0] * RANDOM(7));
+			world.items[n].skill[SK_HEAL][2] =
+				(world.items[n].skill[SK_HEAL][0] * RANDOM(7));
 			break;
 		case 32:
-			it[n].skill[SK_GHOST][0] += skill_value;
-			if(it[n].skill[SK_GHOST][0] > 12)
+			world.items[n].skill[SK_GHOST][0] += skill_value;
+			if(world.items[n].skill[SK_GHOST][0] > 12)
 			{
-				it[n].skill[SK_GHOST][0] = 12;
+				world.items[n].skill[SK_GHOST][0] = 12;
 			}
 			break;
 		case 33:
-			it[n].skill[SK_REGEN][0] += skill_value;
-			if(it[n].skill[SK_REGEN][0] > 12)
+			world.items[n].skill[SK_REGEN][0] += skill_value;
+			if(world.items[n].skill[SK_REGEN][0] > 12)
 			{
-				it[n].skill[SK_REGEN][0] = 12;
+				world.items[n].skill[SK_REGEN][0] = 12;
 			}
 			break;
 		case 34:
-			it[n].skill[SK_REST][0] += skill_value;
-			if(it[n].skill[SK_REST][0] > 12)
+			world.items[n].skill[SK_REST][0] += skill_value;
+			if(world.items[n].skill[SK_REST][0] > 12)
 			{
-				it[n].skill[SK_REST][0] = 12;
+				world.items[n].skill[SK_REST][0] = 12;
 			}
-			it[n].skill[SK_REST][2] =
-				(it[n].skill[SK_REST][0] * RANDOM(7));
+			world.items[n].skill[SK_REST][2] =
+				(world.items[n].skill[SK_REST][0] * RANDOM(7));
 			break;
 		case 35:
-			it[n].skill[SK_MEDIT][0] += skill_value;
-			if(it[n].skill[SK_MEDIT][0] > 12)
+			world.items[n].skill[SK_MEDIT][0] += skill_value;
+			if(world.items[n].skill[SK_MEDIT][0] > 12)
 			{
-				it[n].skill[SK_MEDIT][0] = 12;
+				world.items[n].skill[SK_MEDIT][0] = 12;
 			}
 			break;
 		case 36:
-			it[n].skill[SK_SENSE][0] += skill_value;
-			if(it[n].skill[SK_SENSE][0] > 12)
+			world.items[n].skill[SK_SENSE][0] += skill_value;
+			if(world.items[n].skill[SK_SENSE][0] > 12)
 			{
-				it[n].skill[SK_SENSE][0] = 12;
+				world.items[n].skill[SK_SENSE][0] = 12;
 			}
-			it[n].skill[SK_SENSE][2] =
-				(it[n].skill[SK_SENSE][0] * RANDOM(7));
+			world.items[n].skill[SK_SENSE][2] =
+				(world.items[n].skill[SK_SENSE][0] * RANDOM(7));
 			break;
 		case 37:
-			it[n].skill[SK_IMMUN][0] += skill_value;
-			if(it[n].skill[SK_IMMUN][0] > 12)
+			world.items[n].skill[SK_IMMUN][0] += skill_value;
+			if(world.items[n].skill[SK_IMMUN][0] > 12)
 			{
-				it[n].skill[SK_IMMUN][0] = 12;
+				world.items[n].skill[SK_IMMUN][0] = 12;
 			}
 			break;
 		case 38:
-			it[n].skill[SK_SURROUND][0] += skill_value;
-			if(it[n].skill[SK_SURROUND][0] > 12)
+			world.items[n].skill[SK_SURROUND][0] += skill_value;
+			if(world.items[n].skill[SK_SURROUND][0] > 12)
 			{
-				it[n].skill[SK_SURROUND][0] = 12;
+				world.items[n].skill[SK_SURROUND][0] = 12;
 			}
 			break;
 		case 39:
-			it[n].skill[SK_CONCEN][0] += skill_value;
-			if(it[n].skill[SK_CONCEN][0] > 12)
+			world.items[n].skill[SK_CONCEN][0] += skill_value;
+			if(world.items[n].skill[SK_CONCEN][0] > 12)
 			{
-				it[n].skill[SK_CONCEN][0] = 12;
+				world.items[n].skill[SK_CONCEN][0] = 12;
 			}
 			break;
 // this will be created in future, right now it is not needed
 /*		case 40:
-                        it[n].weapon[0] += skill_value;
-                        if(it[n].weapon[0] > 12)
+                        world.items[n].weapon[0] += skill_value;
+                        if(world.items[n].weapon[0] > 12)
                         {
-                                it[n].weapon[0] = 12;
+                                world.items[n].weapon[0] = 12;
                         }
                         break; */
 		default:
@@ -855,7 +855,7 @@ int pop_create_char(int n, int drop)
 			}
 			else
 			{
-				it[tmp].carried = cn;
+				world.items[tmp].carried = cn;
 				ch[cn].item[m]  = tmp;
 				hasitems = 1;
 			}
@@ -874,7 +874,7 @@ int pop_create_char(int n, int drop)
 			}
 			else
 			{
-				it[tmp].carried = cn;
+				world.items[tmp].carried = cn;
 				ch[cn].worn[m]  = tmp;
 				hasitems = 1;
 			}
@@ -899,7 +899,7 @@ int pop_create_char(int n, int drop)
 		}
 		else
 		{
-			it[tmp].carried = cn;
+			world.items[tmp].carried = cn;
 			ch[cn].citem = tmp;
 		}
 	}
@@ -951,7 +951,7 @@ int pop_create_char(int n, int drop)
 					tmp = pop_create_bonus(cn, chance);
 					if (tmp)
 					{
-						it[tmp].carried = cn;
+						world.items[tmp].carried = cn;
 						ch[cn].item[m]  = tmp;
 					}
 				}
@@ -972,7 +972,7 @@ int pop_create_char(int n, int drop)
 					tmp = pop_create_bonus_belt(cn);
 					if (tmp)
 					{
-						it[tmp].carried = cn;
+						world.items[tmp].carried = cn;
 						ch[cn].item[m]  = tmp;
 					}
 				}
@@ -1087,18 +1087,18 @@ void reset_char(int n)
 
 	for (m = 0; m<MAXITEM; m++)
 	{
-		if (it[m].used!=USE_ACTIVE)
+		if (world.items[m].used!=USE_ACTIVE)
 		{
 			continue;
 		}
-		if (it[m].driver==IDR_TOMB && (cn = it[m].data[IDD_TOMB_BODY])!=0)
+		if (world.items[m].driver==IDR_TOMB && (cn = world.items[m].data[IDD_TOMB_BODY])!=0)
 		{
 			if (ch[cn].temp==n)
 			{
 				xlog(" --> grave %d", m);
 				god_destroy_items(cn);
 				ch[cn].used = USE_EMPTY;
-				it[m].data[IDD_TOMB_BODY] = 0;
+				world.items[m].data[IDD_TOMB_BODY] = 0;
 				cnt++;
 			}
 		}
@@ -1182,41 +1182,41 @@ void reset_item(int n)
 
 	for (in = 1; in<MAXITEM; in++)
 	{
-		if (it[in].used!=USE_ACTIVE)
+		if (world.items[in].used!=USE_ACTIVE)
 		{
 			continue;
 		}
-		if (it[in].flags & IF_SPELL)
+		if (world.items[in].flags & IF_SPELL)
 		{
 			continue;
 		}
-		if (it[in].temp==n)
+		if (world.items[in].temp==n)
 		{
-			xlog(" --> %s (%d) (%d, %d,%d).", it[in].name, in, it[in].carried, it[in].x, it[in].y);
+			xlog(" --> %s (%d) (%d, %d,%d).", world.items[in].name, in, world.items[in].carried, world.items[in].x, world.items[in].y);
 			// make light calculations and update characters!!!
 
-			if ((world.item_templates[n].flags & (IF_TAKE | IF_LOOK | IF_LOOKSPECIAL | IF_USE | IF_USESPECIAL)) || it[in].carried)
+			if ((world.item_templates[n].flags & (IF_TAKE | IF_LOOK | IF_LOOKSPECIAL | IF_USE | IF_USESPECIAL)) || world.items[in].carried)
 			{
 				tmp = world.item_templates[n];
-				tmp.x = it[in].x;
-				tmp.y = it[in].y;
-				tmp.carried = it[in].carried;
+				tmp.x = world.items[in].x;
+				tmp.y = world.items[in].y;
+				tmp.carried = world.items[in].carried;
 				tmp.temp = n;
 				// do we need to copy more ? !!!
-				it[in] = tmp;
+				world.items[in] = tmp;
 			}
 			else
 			{
-				world.map[it[in].x + it[in].y * MAPX].it = 0;
-				it[in].used = USE_EMPTY;
-				world.map[it[in].x + it[in].y * MAPX].fsprite = world.item_templates[n].sprite[0];
+				world.map[world.items[in].x + world.items[in].y * MAPX].it = 0;
+				world.items[in].used = USE_EMPTY;
+				world.map[world.items[in].x + world.items[in].y * MAPX].fsprite = world.item_templates[n].sprite[0];
 				if (world.item_templates[n].flags & IF_MOVEBLOCK)
 				{
-					world.map[it[in].x + it[in].y * MAPX].flags |= MF_MOVEBLOCK;
+					world.map[world.items[in].x + world.items[in].y * MAPX].flags |= MF_MOVEBLOCK;
 				}
 				if (world.item_templates[n].flags & IF_SIGHTBLOCK)
 				{
-					world.map[it[in].x + it[in].y * MAPX].flags |= MF_SIGHTBLOCK;
+					world.map[world.items[in].x + world.items[in].y * MAPX].flags |= MF_SIGHTBLOCK;
 				}
 			}
 		}
@@ -1304,19 +1304,19 @@ void pop_wipe(void)
 
 	for (n = 1; n<MAXITEM; n++)
 	{
-		if (it[n].used==USE_EMPTY)
+		if (world.items[n].used==USE_EMPTY)
 		{
 			continue;
 		}
-		if (!(it[n].flags & IF_TAKE) && it[n].driver!=IDR_TOMB)
+		if (!(world.items[n].flags & IF_TAKE) && world.items[n].driver!=IDR_TOMB)
 		{
 			continue;
 		}
-		if (it[n].used==USE_ACTIVE)
+		if (world.items[n].used==USE_ACTIVE)
 		{
-			world.map[it[n].x + it[n].y * MAPX].it = 0;
+			world.map[world.items[n].x + world.items[n].y * MAPX].it = 0;
 		}
-		it[n].used = USE_EMPTY;
+		world.items[n].used = USE_EMPTY;
 	}
 
 	for (n = 1; n<MAXEFFECT; n++)
@@ -1383,7 +1383,7 @@ void pop_remove(void)
 		{
 			if ((in = ch[n].item[m])!=0)
 			{
-				xwrite(h2, &it[in], sizeof(struct item));
+				xwrite(h2, &world.items[in], sizeof(struct item));
 				itc++;
 			}
 		}
@@ -1392,7 +1392,7 @@ void pop_remove(void)
 		{
 			if ((in = ch[n].worn[m])!=0)
 			{
-				xwrite(h2, &it[in], sizeof(struct item));
+				xwrite(h2, &world.items[in], sizeof(struct item));
 				itc++;
 			}
 		}
@@ -1401,7 +1401,7 @@ void pop_remove(void)
 		{
 			if ((in = ch[n].spell[m])!=0)
 			{
-				xwrite(h2, &it[in], sizeof(struct item));
+				xwrite(h2, &world.items[in], sizeof(struct item));
 				itc++;
 			}
 		}
@@ -1410,7 +1410,7 @@ void pop_remove(void)
 		{
 			if ((in = ch[n].depot[m])!=0)
 			{
-				xwrite(h2, &it[in], sizeof(struct item));
+				xwrite(h2, &world.items[in], sizeof(struct item));
 				itc++;
 			}
 		}
@@ -1426,7 +1426,7 @@ void pop_remove(void)
                 if ((in=world.map[m].it)!=0) {
                         if (reason to keep a takeable object) {
 
-                                write(h2,&it[in],sizeof(struct item));
+                                write(h2,&world.items[in],sizeof(struct item));
                                 itc++;
                         ]
                 }
@@ -1472,26 +1472,26 @@ void pop_load(void)
 			{
 				if ((in = ch[n].item[m])!=0)
 				{
-					it[in].used = USE_EMPTY;
+					world.items[in].used = USE_EMPTY;
 				}
 			}
 			for (m = 0; m<20; m++)
 			{
 				if ((in = ch[n].spell[m])!=0)
 				{
-					it[in].used = USE_EMPTY;
+					world.items[in].used = USE_EMPTY;
 				}
 			}
 			for (m = 0; m<20; m++)
 			{
 				if ((in = ch[n].worn[m])!=0)
 				{
-					it[in].used = USE_EMPTY;
+					world.items[in].used = USE_EMPTY;
 				}
 			}
 			if ((in = ch[n].citem)!=0)
 			{
-				it[in].used = USE_EMPTY;
+				world.items[in].used = USE_EMPTY;
 			}
 		}
 		ch[n] = ctmp;
@@ -1503,7 +1503,7 @@ void pop_load(void)
 			{
 				for (in = 1; in<MAXITEM; in++)
 				{
-					if (it[in].used==USE_EMPTY)
+					if (world.items[in].used==USE_EMPTY)
 					{
 						break;
 					}
@@ -1514,7 +1514,7 @@ void pop_load(void)
 					break;
 				}
 
-				xread(h2, &it[in], sizeof(struct item));
+				xread(h2, &world.items[in], sizeof(struct item));
 				itc++;
 
 				ch[n].item[m] = in;
@@ -1527,7 +1527,7 @@ void pop_load(void)
 			{
 				for (in = 1; in<MAXITEM; in++)
 				{
-					if (it[in].used==USE_EMPTY)
+					if (world.items[in].used==USE_EMPTY)
 					{
 						break;
 					}
@@ -1538,7 +1538,7 @@ void pop_load(void)
 					break;
 				}
 
-				xread(h2, &it[in], sizeof(struct item));
+				xread(h2, &world.items[in], sizeof(struct item));
 				itc++;
 
 				ch[n].worn[m] = in;
@@ -1551,7 +1551,7 @@ void pop_load(void)
 			{
 				for (in = 1; in<MAXITEM; in++)
 				{
-					if (it[in].used==USE_EMPTY)
+					if (world.items[in].used==USE_EMPTY)
 					{
 						break;
 					}
@@ -1562,7 +1562,7 @@ void pop_load(void)
 					break;
 				}
 
-				xread(h2, &it[in], sizeof(struct item));
+				xread(h2, &world.items[in], sizeof(struct item));
 				itc++;
 
 				ch[n].spell[m] = in;
@@ -1575,7 +1575,7 @@ void pop_load(void)
 			{
 				for (in = 1; in<MAXITEM; in++)
 				{
-					if (it[in].used==USE_EMPTY)
+					if (world.items[in].used==USE_EMPTY)
 					{
 						break;
 					}
@@ -1586,7 +1586,7 @@ void pop_load(void)
 					break;
 				}
 
-				xread(h2, &it[in], sizeof(struct item));
+				xread(h2, &world.items[in], sizeof(struct item));
 				itc++;
 
 				ch[n].depot[m] = in;
@@ -1612,7 +1612,7 @@ void pop_load(void)
 		}
 		for (m = 1; m<MAXITEM; m++)
 		{
-			if (it[m].used==USE_EMPTY)
+			if (world.items[m].used==USE_EMPTY)
 			{
 				break;
 			}
@@ -1622,19 +1622,19 @@ void pop_load(void)
 			xlog("PANIC: Maxitem reached!");
 			break;
 		}
-		it[m] = itmp;
-		in = world.map[it[m].x + it[m].y * MAPX].it;
+		world.items[m] = itmp;
+		in = world.map[world.items[m].x + world.items[m].y * MAPX].it;
 		if (in)
 		{
 			xlog("Destroyed object %s (%d) on %d,%d",
-			     it[in].name, in,
-			     it[in].x, it[in].y);
-			it[in].used = USE_EMPTY;
+			     world.items[in].name, in,
+			     world.items[in].x, world.items[in].y);
+			world.items[in].used = USE_EMPTY;
 		}
-		world.map[it[m].x + it[m].y * MAPX].it = m;
+		world.map[world.items[m].x + world.items[m].y * MAPX].it = m;
 		xlog("Dropped object %s (%d) on %d,%d",
-		     it[m].name, in,
-		     it[m].x, it[m].y);
+		     world.items[m].name, in,
+		     world.items[m].x, world.items[m].y);
 		itc++;
 	}
 
@@ -1722,7 +1722,7 @@ void pop_save_char(int nr)
 	{
 		if ((in = ch[nr].item[m])!=0)
 		{
-			xwrite(h1, &it[in], sizeof(struct item));
+			xwrite(h1, &world.items[in], sizeof(struct item));
 			itc++;
 		}
 	}
@@ -1732,7 +1732,7 @@ void pop_save_char(int nr)
 	{
 		if ((in = ch[nr].worn[m])!=0)
 		{
-			xwrite(h1, &it[in], sizeof(struct item));
+			xwrite(h1, &world.items[in], sizeof(struct item));
 			itc++;
 		}
 	}
@@ -1742,7 +1742,7 @@ void pop_save_char(int nr)
 	{
 		if ((in = ch[nr].depot[m])!=0)
 		{
-			xwrite(h1, &it[in], sizeof(struct item));
+			xwrite(h1, &world.items[in], sizeof(struct item));
 			itc++;
 		}
 	}
@@ -1781,33 +1781,33 @@ void pop_load_char(int nr)
 		{
 			if ((in = ch[nr].item[m])!=0)
 			{
-				it[in].used = USE_EMPTY;
+				world.items[in].used = USE_EMPTY;
 			}
 		}
 		for (m = 0; m<20; m++)
 		{
 			if ((in = ch[nr].spell[m])!=0)
 			{
-				it[in].used = USE_EMPTY;
+				world.items[in].used = USE_EMPTY;
 			}
 		}
 		for (m = 0; m<20; m++)
 		{
 			if ((in = ch[nr].worn[m])!=0)
 			{
-				it[in].used = USE_EMPTY;
+				world.items[in].used = USE_EMPTY;
 			}
 		}
 		for (m = 0; m<62; m++)
 		{
 			if ((in = ch[nr].depot[m])!=0)
 			{
-				it[in].used = USE_EMPTY;
+				world.items[in].used = USE_EMPTY;
 			}
 		}
 		if ((in = ch[nr].citem)!=0)
 		{
-			it[in].used = USE_EMPTY;
+			world.items[in].used = USE_EMPTY;
 		}
 	}
 	ch[nr] = ctmp;
@@ -1819,7 +1819,7 @@ void pop_load_char(int nr)
 		{
 			for (in = 1; in<MAXITEM; in++)
 			{
-				if (it[in].used==USE_EMPTY)
+				if (world.items[in].used==USE_EMPTY)
 				{
 					break;
 				}
@@ -1830,7 +1830,7 @@ void pop_load_char(int nr)
 				break;
 			}
 
-			xread(h1, &it[in], sizeof(struct item));
+			xread(h1, &world.items[in], sizeof(struct item));
 			itc++;
 
 			ch[nr].item[m] = in;
@@ -1848,7 +1848,7 @@ void pop_load_char(int nr)
 		{
 			for (in = 1; in<MAXITEM; in++)
 			{
-				if (it[in].used==USE_EMPTY)
+				if (world.items[in].used==USE_EMPTY)
 				{
 					break;
 				}
@@ -1859,7 +1859,7 @@ void pop_load_char(int nr)
 				break;
 			}
 
-			xread(h1, &it[in], sizeof(struct item));
+			xread(h1, &world.items[in], sizeof(struct item));
 			itc++;
 
 			ch[nr].worn[m] = in;
@@ -1872,7 +1872,7 @@ void pop_load_char(int nr)
 		{
 			for (in = 1; in<MAXITEM; in++)
 			{
-				if (it[in].used==USE_EMPTY)
+				if (world.items[in].used==USE_EMPTY)
 				{
 					break;
 				}
@@ -1883,7 +1883,7 @@ void pop_load_char(int nr)
 				break;
 			}
 
-			xread(h1, &it[in], sizeof(struct item));
+			xread(h1, &world.items[in], sizeof(struct item));
 			itc++;
 
 			ch[nr].depot[m] = in;

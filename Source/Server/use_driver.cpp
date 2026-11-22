@@ -39,23 +39,23 @@ void use_driver(int cn, int in, int carried)
 		ch[cn].cerrno = ERR_FAILED;             // will be overriden later if another result is desired
 
 	}
-	if ((it[in].flags & IF_USE) || !cn)
+	if ((world.items[in].flags & IF_USE) || !cn)
 	{
 		// check prerequisites (cost, minium stats etc) !!!
 		// remove cost !!!
 
 		if (!carried)
 		{
-			m = it[in].x + it[in].y * MAPX;
+			m = world.items[in].x + world.items[in].y * MAPX;
 			if (world.map[m].ch || world.map[m].to_ch)
 			{
 				return;
 			}
 		}
 
-		if (it[in].flags & IF_USESPECIAL)
+		if (world.items[in].flags & IF_USESPECIAL)
 		{
-			const ItemBehaviour &behaviour = item_behaviour(it[in].driver);
+			const ItemBehaviour &behaviour = item_behaviour(world.items[in].driver);
 
 			if (behaviour.use)
 			{
@@ -63,7 +63,7 @@ void use_driver(int cn, int in, int carried)
 			}
 			else
 			{
-				xlog("use_driver (use_driver.c): Unknown use_driver %d for item %d", it[in].driver, in);
+				xlog("use_driver (use_driver.c): Unknown use_driver %d for item %d", world.items[in].driver, in);
 				ret = 0;
 			}
 			if (cn)
@@ -88,18 +88,18 @@ void use_driver(int cn, int in, int carried)
 			return;         // item_tick does activate and deactive as well
 
 		}
-		if (it[in].active)
+		if (world.items[in].active)
 		{
-			if (it[in].flags & IF_USEDEACTIVATE)
+			if (world.items[in].flags & IF_USEDEACTIVATE)
 			{
-				it[in].active = 0;
-				if (it[in].light[0]!=it[in].light[1] && it[in].x>0)
+				world.items[in].active = 0;
+				if (world.items[in].light[0]!=world.items[in].light[1] && world.items[in].x>0)
 				{
-					do_add_light(it[in].x, it[in].y, it[in].light[0] - it[in].light[1]);
+					do_add_light(world.items[in].x, world.items[in].y, world.items[in].light[0] - world.items[in].light[1]);
 				}
 				if (carried)
 				{
-					it[in].flags |= IF_UPDATE;
+					world.items[in].flags |= IF_UPDATE;
 					do_update_char(cn);
 				}
 				if (cn && !carried)
@@ -110,16 +110,16 @@ void use_driver(int cn, int in, int carried)
 		}
 		else
 		{
-			if (it[in].flags & IF_USEACTIVATE)
+			if (world.items[in].flags & IF_USEACTIVATE)
 			{
-				it[in].active = it[in].duration;
-				if (it[in].light[0]!=it[in].light[1] && it[in].x>0)
+				world.items[in].active = world.items[in].duration;
+				if (world.items[in].light[0]!=world.items[in].light[1] && world.items[in].x>0)
 				{
-					do_add_light(it[in].x, it[in].y, it[in].light[1] - it[in].light[0]);
+					do_add_light(world.items[in].x, world.items[in].y, world.items[in].light[1] - world.items[in].light[0]);
 				}
 				if (carried)
 				{
-					it[in].flags |= IF_UPDATE;
+					world.items[in].flags |= IF_UPDATE;
 					do_update_char(cn);
 				}
 				if (cn && !carried)
@@ -127,48 +127,48 @@ void use_driver(int cn, int in, int carried)
 					ch[cn].cerrno = ERR_SUCCESS;
 				}
 			}
-			if (carried && (it[in].flags & IF_USEDESTROY))
+			if (carried && (world.items[in].flags & IF_USEDESTROY))
 			{
 
-				if (it[in].min_rank>points2rank(ch[cn].points_tot))
+				if (world.items[in].min_rank>points2rank(ch[cn].points_tot))
 				{
 					do_char_log(cn, 0, "You're not experienced enough to use this.\n");
 					return;
 				}
 
-				chlog(cn, "Used %s", it[in].name);
+				chlog(cn, "Used %s", world.items[in].name);
 
-				ch[cn].a_hp += it[in].hp[0] * 1000;
+				ch[cn].a_hp += world.items[in].hp[0] * 1000;
 				if (ch[cn].a_hp<0)
 				{
 					ch[cn].a_hp = 0;
 				}
-				ch[cn].a_end += it[in].end[0] * 1000;
+				ch[cn].a_end += world.items[in].end[0] * 1000;
 				if (ch[cn].a_end<0)
 				{
 					ch[cn].a_end = 0;
 				}
-				ch[cn].a_mana += it[in].mana[0] * 1000;
+				ch[cn].a_mana += world.items[in].mana[0] * 1000;
 				if (ch[cn].a_mana<0)
 				{
 					ch[cn].a_mana = 0;
 				}
 
-				if (it[in].duration)
+				if (world.items[in].duration)
 				{
 					spell_from_item(cn, in);
 				}
 
-				it[in].used = USE_EMPTY;
+				world.items[in].used = USE_EMPTY;
 				god_take_from_char(in, cn);
 
 				if (ch[cn].a_hp<500)
 				{
 					do_area_log(cn, 0, ch[cn].x, ch[cn].y, 0, "%s was killed by %s.\n",
-					            ch[cn].name, it[in].reference);
+					            ch[cn].name, world.items[in].reference);
 
 					do_char_log(cn, 0, "You were killed by %s.\n",
-					            it[in].reference);
+					            world.items[in].reference);
 
 					do_char_killed(0, cn);
 				}

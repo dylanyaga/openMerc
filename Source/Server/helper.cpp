@@ -63,7 +63,7 @@ static inline int check_map_see(int x, int y)
 			return( 0);
 		}
 	}
-	if (world.map[m].it && (it[world.map[m].it].flags & IF_SIGHTBLOCK))
+	if (world.map[m].it && (world.items[world.map[m].it].flags & IF_SIGHTBLOCK))
 	{
 		return( 0);
 	}
@@ -87,7 +87,7 @@ static inline int check_map_go(int x, int y)
 		return( 0);
 	}
 
-	if (world.map[m].it && (it[world.map[m].it].flags & IF_MOVEBLOCK))
+	if (world.map[m].it && (world.items[world.map[m].it].flags & IF_MOVEBLOCK))
 	{
 		return( 0);
 	}
@@ -487,16 +487,16 @@ void remove_lights(int x, int y)
 		{
 			if ((in = world.map[m].it)!=0)
 			{
-				if (it[in].active)
+				if (world.items[in].active)
 				{
-					if ((v = it[in].light[1])!=0)
+					if ((v = world.items[in].light[1])!=0)
 					{
 						do_add_light(x, y, -v);
 					}
 				}
 				else
 				{
-					if ((v = it[in].light[0])!=0)
+					if ((v = world.items[in].light[0])!=0)
 					{
 						do_add_light(x, y, -v);
 					}
@@ -536,16 +536,16 @@ void add_lights(int x, int y)
 		{
 			if ((in = world.map[m].it)!=0)
 			{
-				if (it[in].active)
+				if (world.items[in].active)
 				{
-					if ((v = it[in].light[1])!=0)
+					if ((v = world.items[in].light[1])!=0)
 					{
 						do_add_light(x, y, v);
 					}
 				}
 				else
 				{
-					if ((v = it[in].light[0])!=0)
+					if ((v = world.items[in].light[0])!=0)
 					{
 						do_add_light(x, y, v);
 					}
@@ -815,13 +815,13 @@ int create_special_item(int temp)
 		return( 0);
 	}
 
-	it[in].temp = 0;
+	world.items[in].temp = 0;
 
 	switch(RANDOM(8))
 	{
 	case    0:
 		pref = "Shining ";
-		it[in].light[0] += 10;
+		world.items[in].light[0] += 10;
 		break;
 	case    1:
 		pref = "Godly ";
@@ -835,36 +835,36 @@ int create_special_item(int temp)
 	{//        switch(RANDOM(7)) {
 	case    0:
 		suffix = " of the Lion";
-		it[in].attrib[AT_BRAVE][0] += 4 * mul;
+		world.items[in].attrib[AT_BRAVE][0] += 4 * mul;
 		break;
 	case    1:
 		suffix = " of the Snake";
-		it[in].attrib[AT_WILL][0] += 4 * mul;
+		world.items[in].attrib[AT_WILL][0] += 4 * mul;
 		break;
 	case    2:
 		suffix = " of the Owl";
-		it[in].attrib[AT_INT][0] += 4 * mul;
+		world.items[in].attrib[AT_INT][0] += 4 * mul;
 		break;
 	case    3:
 		suffix = " of the Weasel";
-		it[in].attrib[AT_AGIL][0] += 4 * mul;
+		world.items[in].attrib[AT_AGIL][0] += 4 * mul;
 		break;
 	case    4:
 		suffix = " of the Bear";
-		it[in].attrib[AT_STREN][0] += 4 * mul;
+		world.items[in].attrib[AT_STREN][0] += 4 * mul;
 		break;
 	case    5:
 		suffix = " of Magic";
-		it[in].mana[0] += 10 * mul;
+		world.items[in].mana[0] += 10 * mul;
 		break;
 	case    6:
 		suffix = " of Life";
-		it[in].hp[0] += 10 * mul;
+		world.items[in].hp[0] += 10 * mul;
 		break;
 /* Added by SoulHunter 04.04.2000 */
 	case    7:
 		suffix = " of Defence";
-		it[in].armor[0] += 2 * mul;
+		world.items[in].armor[0] += 2 * mul;
 		break;
 /* --end */
 	default:
@@ -911,18 +911,18 @@ int create_special_item(int temp)
 		spr = 16865;
 		break;                            // DY - Special Emerald Armor
 	default:
-		spr = it[in].sprite[0];
+		spr = world.items[in].sprite[0];
 		break;
 	}
 
-	it[in].sprite[0]  = spr;
-	it[in].max_damage = 0;
+	world.items[in].sprite[0]  = spr;
+	world.items[in].max_damage = 0;
 
-	strcpy(name, it[in].name);
-	sprintf(it[in].name, "%s%s%s", pref, name, suffix);
-	sprintf(it[in].reference, "%s%s%s", pref, name, suffix);
-	sprintf(it[in].description, "A %s%s%s.", pref, name, suffix);
-	it[in].name[0] = toupper(it[in].name[0]);
+	strcpy(name, world.items[in].name);
+	sprintf(world.items[in].name, "%s%s%s", pref, name, suffix);
+	sprintf(world.items[in].reference, "%s%s%s", pref, name, suffix);
+	sprintf(world.items[in].description, "A %s%s%s.", pref, name, suffix);
+	world.items[in].name[0] = toupper(world.items[in].name[0]);
 
 	return(in);
 }
@@ -1584,8 +1584,8 @@ int soultransform(int cn, int in, int in2, int temp)
 	god_take_from_char(in, cn);
 	god_take_from_char(in2, cn);
 
-	it[in].used  = USE_EMPTY;
-	it[in2].used = USE_EMPTY;
+	world.items[in].used  = USE_EMPTY;
+	world.items[in2].used = USE_EMPTY;
 
 	in = god_create_item(temp);
 	god_give_char(in, cn);
@@ -1596,12 +1596,12 @@ int soultransform(int cn, int in, int in2, int temp)
 int soulrepair(int cn, int in, int in2)
 {
 	god_take_from_char(in, cn);
-	it[in].used = USE_EMPTY;
+	world.items[in].used = USE_EMPTY;
 
-	it[in2] = world.item_templates[it[in2].temp];
-	it[in2].carried = cn;
-	it[in2].flags |= IF_UPDATE;
-	it[in2].temp   = 0;
+	world.items[in2] = world.item_templates[world.items[in2].temp];
+	world.items[in2].carried = cn;
+	world.items[in2].flags |= IF_UPDATE;
+	world.items[in2].temp   = 0;
 
 	return(in2);
 }
@@ -1609,7 +1609,7 @@ int soulrepair(int cn, int in, int in2)
 void souldestroy(int cn, int in)
 {
 	god_take_from_char(in, cn);
-	it[in].used = USE_EMPTY;
+	world.items[in].used = USE_EMPTY;
 }
 
 #define over_add(a, b) a=(((int)(a)+(int)(b)>120) ? (120) : ((a)+(b)))
@@ -1618,14 +1618,14 @@ void soultrans_equipment(int cn, int in, int in2)
 {
 	int stren, rank, ran;
 
-	rank = it[in].data[IDD_SOUL_RANK];
+	rank = world.items[in].data[IDD_SOUL_RANK];
 
 	while (rank)
 	{
 		stren = RANDOM(rank + 1);
 		rank -= stren;
 
-		if (it[in].flags & IF_WEAPON)
+		if (world.items[in].flags & IF_WEAPON)
 		{
 			ran = RANDOM(27);
 		}
@@ -1637,12 +1637,12 @@ void soultrans_equipment(int cn, int in, int in2)
 		switch(ran)
 		{
 		case 0:
-			it[in2].hp[2] += stren * 25;
-			it[in2].hp[0] += stren * 5;
+			world.items[in2].hp[2] += stren * 25;
+			world.items[in2].hp[0] += stren * 5;
 			break;
 		case 1:
-			it[in2].mana[2] += stren * 25;
-			it[in2].mana[0] += stren * 5;
+			world.items[in2].mana[2] += stren * 25;
+			world.items[in2].mana[0] += stren * 5;
 			break;
 
 		case 2:
@@ -1650,87 +1650,87 @@ void soultrans_equipment(int cn, int in, int in2)
 		case 4:
 		case 5:
 		case 6:
-			over_add(it[in2].attrib[ran - 2][2], stren * 3);
-			it[in2].attrib[ran - 2][0] += stren / 2;
+			over_add(world.items[in2].attrib[ran - 2][2], stren * 3);
+			world.items[in2].attrib[ran - 2][0] += stren / 2;
 			break;
 
 		case 7:
-			over_add(it[in2].skill[SK_DAGGER][2], stren * 5);
-			it[in2].skill[SK_DAGGER][0] += stren;
+			over_add(world.items[in2].skill[SK_DAGGER][2], stren * 5);
+			world.items[in2].skill[SK_DAGGER][0] += stren;
 			break;
 		case 8:
-			over_add(it[in2].skill[SK_SWORD][2], stren * 5);
-			it[in2].skill[SK_SWORD][0] += stren;
+			over_add(world.items[in2].skill[SK_SWORD][2], stren * 5);
+			world.items[in2].skill[SK_SWORD][0] += stren;
 			break;
 		case 9:
-			over_add(it[in2].skill[SK_TWOHAND][2], stren * 5);
-			it[in2].skill[SK_TWOHAND][0] += stren;
+			over_add(world.items[in2].skill[SK_TWOHAND][2], stren * 5);
+			world.items[in2].skill[SK_TWOHAND][0] += stren;
 			break;
 		case 10:
-			over_add(it[in2].skill[SK_STEALTH][2], stren * 5);
-			it[in2].skill[SK_STEALTH][0] += stren;
+			over_add(world.items[in2].skill[SK_STEALTH][2], stren * 5);
+			world.items[in2].skill[SK_STEALTH][0] += stren;
 			break;
 		case 11:
-			over_add(it[in2].skill[SK_MSHIELD][2], stren * 5);
-			it[in2].skill[SK_MSHIELD][0] += stren;
+			over_add(world.items[in2].skill[SK_MSHIELD][2], stren * 5);
+			world.items[in2].skill[SK_MSHIELD][0] += stren;
 			break;
 		case 12:
-			over_add(it[in2].skill[SK_PROTECT][2], stren * 5);
-			it[in2].skill[SK_PROTECT][0] += stren;
+			over_add(world.items[in2].skill[SK_PROTECT][2], stren * 5);
+			world.items[in2].skill[SK_PROTECT][0] += stren;
 			break;
 		case 13:
-			over_add(it[in2].skill[SK_ENHANCE][2], stren * 5);
-			it[in2].skill[SK_ENHANCE][0] += stren;
+			over_add(world.items[in2].skill[SK_ENHANCE][2], stren * 5);
+			world.items[in2].skill[SK_ENHANCE][0] += stren;
 			break;
 		case 14:
-			over_add(it[in2].skill[SK_STUN][2], stren * 5);
-			it[in2].skill[SK_STUN][0] += stren;
+			over_add(world.items[in2].skill[SK_STUN][2], stren * 5);
+			world.items[in2].skill[SK_STUN][0] += stren;
 			break;
 		case 15:
-			over_add(it[in2].skill[SK_CURSE][2], stren * 5);
-			it[in2].skill[SK_CURSE][0] += stren;
+			over_add(world.items[in2].skill[SK_CURSE][2], stren * 5);
+			world.items[in2].skill[SK_CURSE][0] += stren;
 			break;
 		case 16:
-			over_add(it[in2].skill[SK_BLESS][2], stren * 5);
-			it[in2].skill[SK_BLESS][0] += stren;
+			over_add(world.items[in2].skill[SK_BLESS][2], stren * 5);
+			world.items[in2].skill[SK_BLESS][0] += stren;
 			break;
 		case 17:
-			over_add(it[in2].skill[SK_RESIST][2], stren * 5);
-			it[in2].skill[SK_RESIST][0] += stren;
+			over_add(world.items[in2].skill[SK_RESIST][2], stren * 5);
+			world.items[in2].skill[SK_RESIST][0] += stren;
 			break;
 		case 18:
-			over_add(it[in2].skill[SK_BLAST][2], stren * 5);
-			it[in2].skill[SK_BLAST][0] += stren;
+			over_add(world.items[in2].skill[SK_BLAST][2], stren * 5);
+			world.items[in2].skill[SK_BLAST][0] += stren;
 			break;
 		case 19:
-			over_add(it[in2].skill[SK_HEAL][2], stren * 5);
-			it[in2].skill[SK_HEAL][0] += stren;
+			over_add(world.items[in2].skill[SK_HEAL][2], stren * 5);
+			world.items[in2].skill[SK_HEAL][0] += stren;
 			break;
 		case 20:
-			over_add(it[in2].skill[SK_GHOST][2], stren * 5);
-			it[in2].skill[SK_GHOST][0] += stren;
+			over_add(world.items[in2].skill[SK_GHOST][2], stren * 5);
+			world.items[in2].skill[SK_GHOST][0] += stren;
 			break;
 		case 21:
-			over_add(it[in2].skill[SK_IMMUN][2], stren * 5);
-			it[in2].skill[SK_IMMUN][0] += stren;
+			over_add(world.items[in2].skill[SK_IMMUN][2], stren * 5);
+			world.items[in2].skill[SK_IMMUN][0] += stren;
 			break;
 		case 22:
-			over_add(it[in2].skill[SK_SURROUND][2], stren * 5);
-			it[in2].skill[SK_SURROUND][0] += stren;
+			over_add(world.items[in2].skill[SK_SURROUND][2], stren * 5);
+			world.items[in2].skill[SK_SURROUND][0] += stren;
 			break;
 		case 23:
-			over_add(it[in2].skill[SK_CONCEN][2], stren * 5);
-			it[in2].skill[SK_CONCEN][0] += stren;
+			over_add(world.items[in2].skill[SK_CONCEN][2], stren * 5);
+			world.items[in2].skill[SK_CONCEN][0] += stren;
 			break;
 		case 24:
-			over_add(it[in2].skill[SK_WARCRY][2], stren * 5);
-			it[in2].skill[SK_WARCRY][0] += stren;
+			over_add(world.items[in2].skill[SK_WARCRY][2], stren * 5);
+			world.items[in2].skill[SK_WARCRY][0] += stren;
 			break;
 		case 25:
-			it[in2].armor[0] += stren / 2;
+			world.items[in2].armor[0] += stren / 2;
 			break;
 		case 26:
-			it[in2].weapon[0] += stren / 2;
+			world.items[in2].weapon[0] += stren / 2;
 			break;
 		default:
 			xlog("should never happen in soultrans_equipment()");
@@ -1738,19 +1738,19 @@ void soultrans_equipment(int cn, int in, int in2)
 		}
 	}
 
-	it[in2].temp   = 0;
-	it[in2].flags |= IF_UPDATE | IF_IDENTIFIED | IF_NOREPAIR | IF_SOULSTONE;
+	world.items[in2].temp   = 0;
+	world.items[in2].flags |= IF_UPDATE | IF_IDENTIFIED | IF_NOREPAIR | IF_SOULSTONE;
 
-	it[in2].min_rank = max(it[in].data[IDD_SOUL_RANK], (unsigned int)it[in2].min_rank);
+	world.items[in2].min_rank = max(world.items[in].data[IDD_SOUL_RANK], (unsigned int)world.items[in2].min_rank);
 
-	if (!it[in2].max_damage)
+	if (!world.items[in2].max_damage)
 	{
-		it[in2].max_damage = 60000;
+		world.items[in2].max_damage = 60000;
 	}
 
 	souldestroy(cn, in);
 
-	sprintf(it[in2].description, "A %s enhanced by a rank %d soulstone.", it[in2].name, it[in].data[IDD_SOUL_RANK]);
+	sprintf(world.items[in2].description, "A %s enhanced by a rank %d soulstone.", world.items[in2].name, world.items[in].data[IDD_SOUL_RANK]);
 }
 
 int use_soulstone(int cn, int in)
@@ -1777,12 +1777,12 @@ int use_soulstone(int cn, int in)
 		return( 0);
 	}
 
-	if (it[in2].driver==IDR_SOULSTONE)
+	if (world.items[in2].driver==IDR_SOULSTONE)
 	{
-		it[in].data[IDD_SOUL_EXP] += RANDOM(it[in2].data[IDD_SOUL_EXP] + 1);
-		rank = points2rank(it[in].data[IDD_SOUL_EXP]);
-		it[in].data[IDD_SOUL_RANK] = rank;
-		sprintf(it[in].description, "Level %d soulstone, holding %d exp.", rank, it[in].data[IDD_SOUL_EXP]);
+		world.items[in].data[IDD_SOUL_EXP] += RANDOM(world.items[in2].data[IDD_SOUL_EXP] + 1);
+		rank = points2rank(world.items[in].data[IDD_SOUL_EXP]);
+		world.items[in].data[IDD_SOUL_RANK] = rank;
+		sprintf(world.items[in].description, "Level %d soulstone, holding %d exp.", rank, world.items[in].data[IDD_SOUL_EXP]);
 
 		if (rank>20)
 		{
@@ -1794,19 +1794,19 @@ int use_soulstone(int cn, int in)
 		return(1);
 	}
 
-	switch(it[in2].temp)
+	switch(world.items[in2].temp)
 	{
 	case 18:
 		in = soultransform(cn, in, in2, 101);
-		it[in].hp[0] += 10;
+		world.items[in].hp[0] += 10;
 		return( 1);                                                                     // red flower
 	case 46:
 		in = soultransform(cn, in, in2, 102);
-		it[in].mana[0] += 10;
+		world.items[in].mana[0] += 10;
 		return( 1);                                                                     // purple flower
 	case 91:
 		in = soulrepair(cn, in, in2);
-		it[in].max_age[1] *= 4;
+		world.items[in].max_age[1] *= 4;
 		return( 1);                                                                     // torch
 	case 100:
 		in = soultransform(cn, in, in2, 102);
@@ -1814,11 +1814,11 @@ int use_soulstone(int cn, int in)
 
 	case 101:
 		souldestroy(cn, in);
-		it[in].hp[0] += 10;
+		world.items[in].hp[0] += 10;
 		return( 1);                                                                     // healing potion
 	case 102:
 		souldestroy(cn, in);
-		it[in].mana[0] += 10;
+		world.items[in].mana[0] += 10;
 		return( 1);                                                                     // mana potion
 
 	case 27:

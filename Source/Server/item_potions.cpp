@@ -30,17 +30,17 @@ int use_mix_potion(int cn, int in)
 		return(0);
 	}
 
-	if (it[in].carried==0)
+	if (world.items[in].carried==0)
 	{
 		do_char_log(cn, 0, "Too difficult to do on the ground.\n");
 		return( 0);
 	}
 
-	chlog(cn, "Trying to mix %s with %s", it[in].name, it[in2].name);
+	chlog(cn, "Trying to mix %s with %s", world.items[in].name, world.items[in2].name);
 
-	if (it[in].temp==IT_FLASK)           // empty OK
+	if (world.items[in].temp==IT_FLASK)           // empty OK
 	{
-		switch(it[in2].temp)
+		switch(world.items[in2].temp)
 		{
 		case IT_REDFLOWER:
 			in3 = IT_HEALPOTION;
@@ -74,9 +74,9 @@ int use_mix_potion(int cn, int in)
 			return( 0);
 		}
 	}
-	else if (it[in].temp==IT_GREENPOTION)      // green
+	else if (world.items[in].temp==IT_GREENPOTION)      // green
 	{
-		switch(it[in2].temp)
+		switch(world.items[in2].temp)
 		{
 		case IT_REDFLOWER:
 			in3 = IT_BLACKPOTION;
@@ -110,9 +110,9 @@ int use_mix_potion(int cn, int in)
 			return( 0);
 		}
 	}
-	else if (it[in].temp==IT_YELLOWPOTION)      // yellow
+	else if (world.items[in].temp==IT_YELLOWPOTION)      // yellow
 	{
-		switch(it[in2].temp)
+		switch(world.items[in2].temp)
 		{
 		case IT_REDFLOWER:
 			in3 = IT_BLACKPOTION;
@@ -146,9 +146,9 @@ int use_mix_potion(int cn, int in)
 			return( 0);
 		}
 	}
-	else if (it[in].temp==IT_BLUEPOTION)      // blue
+	else if (world.items[in].temp==IT_BLUEPOTION)      // blue
 	{
-		switch(it[in2].temp)
+		switch(world.items[in2].temp)
 		{
 		case IT_REDFLOWER:
 			in3 = IT_BLACKPOTION;
@@ -182,9 +182,9 @@ int use_mix_potion(int cn, int in)
 			return( 0);
 		}
 	}
-	else if (it[in].temp==IT_BLACKPOTION)      // black
+	else if (world.items[in].temp==IT_BLACKPOTION)      // black
 	{
-		switch(it[in2].temp)
+		switch(world.items[in2].temp)
 		{
 		case IT_REDFLOWER:
 			in3 = IT_BLACKPOTION;
@@ -218,9 +218,9 @@ int use_mix_potion(int cn, int in)
 			return( 0);
 		}
 	}
-	else if (it[in].temp==IT_ORANGEPOTION)      // orange
+	else if (world.items[in].temp==IT_ORANGEPOTION)      // orange
 	{
-		switch(it[in2].temp)
+		switch(world.items[in2].temp)
 		{
 		case IT_REDFLOWER:
 			in3 = IT_BLACKPOTION;
@@ -254,9 +254,9 @@ int use_mix_potion(int cn, int in)
 			return( 0);
 		}
 	}
-	else if (it[in].temp==IT_YELLOWGREENPOTION)      // yellow green OK
+	else if (world.items[in].temp==IT_YELLOWGREENPOTION)      // yellow green OK
 	{
-		switch(it[in2].temp)
+		switch(world.items[in2].temp)
 		{
 		case IT_REDFLOWER:
 			in3 = IT_BLACKPOTION;
@@ -290,9 +290,9 @@ int use_mix_potion(int cn, int in)
 			return( 0);
 		}
 	}
-	else if (it[in].temp==IT_REDGREENPOTION)      // red green OK
+	else if (world.items[in].temp==IT_REDGREENPOTION)      // red green OK
 	{
-		switch(it[in2].temp)
+		switch(world.items[in2].temp)
 		{
 		case IT_REDFLOWER:
 			in3 = IT_BLACKPOTION;
@@ -326,9 +326,9 @@ int use_mix_potion(int cn, int in)
 			return( 0);
 		}
 	}
-	else if (it[in].temp==IT_BLUEGREENPOTION)      // blue green OK
+	else if (world.items[in].temp==IT_BLUEGREENPOTION)      // blue green OK
 	{
-		switch(it[in2].temp)
+		switch(world.items[in2].temp)
 		{
 		case IT_REDFLOWER:
 			in3 = IT_BLACKPOTION;
@@ -362,9 +362,9 @@ int use_mix_potion(int cn, int in)
 			return( 0);
 		}
 	}
-	else if (it[in].temp==IT_BLUEYELLOWGREENPOTION)      // blue yellow green
+	else if (world.items[in].temp==IT_BLUEYELLOWGREENPOTION)      // blue yellow green
 	{
-		switch(it[in2].temp)
+		switch(world.items[in2].temp)
 		{
 		case IT_REDFLOWER:
 			in3 = IT_BLACKPOTION;
@@ -398,9 +398,9 @@ int use_mix_potion(int cn, int in)
 			return( 0);
 		}
 	}
-	else if (it[in].temp==IT_BLUEREDGREENPOTION)      // blue red green
+	else if (world.items[in].temp==IT_BLUEREDGREENPOTION)      // blue red green
 	{
-		switch(it[in2].temp)
+		switch(world.items[in2].temp)
 		{
 		case IT_REDFLOWER:
 			in3 = IT_BLACKPOTION;
@@ -434,9 +434,9 @@ int use_mix_potion(int cn, int in)
 			return( 0);
 		}
 	}
-	else if (it[in].temp==IT_REDYELLOWGREENPOTION)      // jungle I
+	else if (world.items[in].temp==IT_REDYELLOWGREENPOTION)      // jungle I
 	{
-		switch(it[in2].temp)
+		switch(world.items[in2].temp)
 		{
 		case IT_REDFLOWER:
 			in3 = IT_BLACKPOTION;
@@ -470,9 +470,9 @@ int use_mix_potion(int cn, int in)
 			return( 0);
 		}
 	}
-	else if (it[in].temp==IT_YELLOWTULIPPOTION)      // yellow tulip
+	else if (world.items[in].temp==IT_YELLOWTULIPPOTION)      // yellow tulip
 	{
-		switch(it[in2].temp)
+		switch(world.items[in2].temp)
 		{
 		case IT_REDFLOWER:
 			in3 = IT_BLACKPOTION;
@@ -513,13 +513,13 @@ int use_mix_potion(int cn, int in)
 	}
 
 	in3 = god_create_item(in3);
-	it[in3].flags |= IF_UPDATE;
+	world.items[in3].flags |= IF_UPDATE;
 
-	it[in2].used = USE_EMPTY;
+	world.items[in2].used = USE_EMPTY;
 	ch[cn].citem = 0;
 
 	god_take_from_char(in, cn);
-	it[in].used = USE_EMPTY;
+	world.items[in].used = USE_EMPTY;
 
 	god_give_char(in3, cn);
 

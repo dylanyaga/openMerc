@@ -22,7 +22,7 @@ static int use_crystal_sub(int cn, int in)
 	static int temps[6] = {CT_MERCENARY_M, CT_HARAKIM_M, CT_MERCENARY_F, CT_HARAKIM_F, CT_SKELETON_RACE, CT_GHOST_RACE};        // (sic: not templars)
 	int baseg[20] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 
-	group = it[in].data[IDD_CRYSTAL_GROUP];
+	group = world.items[in].data[IDD_CRYSTAL_GROUP];
 
 	for (n = 1, cnt = 0; n<MAXCHARS; n++)
 	{
@@ -38,7 +38,7 @@ static int use_crystal_sub(int cn, int in)
 		}
 	}
 
-	miss = it[in].data[IDD_CRYSTAL_COUNT] - cnt;
+	miss = world.items[in].data[IDD_CRYSTAL_COUNT] - cnt;
 	if (miss<=0)
 	{
 		return( 0);
@@ -58,9 +58,9 @@ static int use_crystal_sub(int cn, int in)
 	tmp = temps[RANDOM(6)];
 
 	cc = god_create_char(tmp, 0);
-	if (!god_drop_char_fuzzy(cc, it[in].x, it[in].y))
+	if (!god_drop_char_fuzzy(cc, world.items[in].x, world.items[in].y))
 	{
-		xlog("use_crystal (%d,%d): drop_char failed", it[in].x, it[in].y);
+		xlog("use_crystal (%d,%d): drop_char failed", world.items[in].x, world.items[in].y);
 		ch[cc].used = USE_EMPTY;
 		return(0);
 	}
@@ -160,201 +160,201 @@ static int use_crystal_sub(int cn, int in)
 	if (ch[cc].attrib[AT_AGIL][0]>=90 && ch[cc].attrib[AT_STREN][0]>=90)   // titanium
 	{
 		tmp = ch[cc].worn[WN_HEAD] = pop_create_item(94, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 		tmp = ch[cc].worn[WN_BODY] = pop_create_item(95, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 		tmp = ch[cc].worn[WN_ARMS] = pop_create_item(98, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 		tmp = ch[cc].worn[WN_LEGS] = pop_create_item(97, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 		tmp = ch[cc].worn[WN_FEET] = pop_create_item(99, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 		tmp = ch[cc].worn[WN_CLOAK] = pop_create_item(96, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 	}
 	else if (ch[cc].attrib[AT_AGIL][0]>=72 && ch[cc].attrib[AT_STREN][0]>=72)     //crystal
 	{
 		tmp = ch[cc].worn[WN_HEAD] = pop_create_item(75, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 		tmp = ch[cc].worn[WN_BODY] = pop_create_item(76, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 		tmp = ch[cc].worn[WN_ARMS] = pop_create_item(79, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 		tmp = ch[cc].worn[WN_LEGS] = pop_create_item(78, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 		tmp = ch[cc].worn[WN_FEET] = pop_create_item(80, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 		tmp = ch[cc].worn[WN_CLOAK] = pop_create_item(77, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 	}
 	else if (ch[cc].attrib[AT_AGIL][0]>=40 && ch[cc].attrib[AT_STREN][0]>=40)     //gold
 	{
 		tmp = ch[cc].worn[WN_HEAD] = pop_create_item(69, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 		tmp = ch[cc].worn[WN_BODY] = pop_create_item(71, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 		tmp = ch[cc].worn[WN_ARMS] = pop_create_item(73, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 		tmp = ch[cc].worn[WN_LEGS] = pop_create_item(72, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 		tmp = ch[cc].worn[WN_FEET] = pop_create_item(74, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 		tmp = ch[cc].worn[WN_CLOAK] = pop_create_item(70, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 	}
 	else if (ch[cc].attrib[AT_AGIL][0]>=24 && ch[cc].attrib[AT_STREN][0]>=24)     //steel
 	{
 		tmp = ch[cc].worn[WN_HEAD] = pop_create_item(63, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 		tmp = ch[cc].worn[WN_BODY] = pop_create_item(65, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 		tmp = ch[cc].worn[WN_ARMS] = pop_create_item(67, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 		tmp = ch[cc].worn[WN_LEGS] = pop_create_item(66, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 		tmp = ch[cc].worn[WN_FEET] = pop_create_item(68, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 		tmp = ch[cc].worn[WN_CLOAK] = pop_create_item(64, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 	}
 	else if (ch[cc].attrib[AT_AGIL][0]>=16 && ch[cc].attrib[AT_STREN][0]>=16)     //bronze
 	{
 		tmp = ch[cc].worn[WN_HEAD] = pop_create_item(57, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 		tmp = ch[cc].worn[WN_BODY] = pop_create_item(59, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 		tmp = ch[cc].worn[WN_ARMS] = pop_create_item(61, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 		tmp = ch[cc].worn[WN_LEGS] = pop_create_item(60, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 		tmp = ch[cc].worn[WN_FEET] = pop_create_item(62, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 		tmp = ch[cc].worn[WN_CLOAK] = pop_create_item(58, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 	}
 	else if (ch[cc].attrib[AT_AGIL][0]>=12 && ch[cc].attrib[AT_STREN][0]>=12)     //leather
 	{
 		tmp = ch[cc].worn[WN_HEAD] = pop_create_item(51, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 		tmp = ch[cc].worn[WN_BODY] = pop_create_item(53, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 		tmp = ch[cc].worn[WN_ARMS] = pop_create_item(55, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 		tmp = ch[cc].worn[WN_LEGS] = pop_create_item(54, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 		tmp = ch[cc].worn[WN_FEET] = pop_create_item(56, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 		tmp = ch[cc].worn[WN_CLOAK] = pop_create_item(52, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 	}
 	else if (ch[cc].attrib[AT_AGIL][0]>=10 && ch[cc].attrib[AT_STREN][0]>=10)     //cloth
 	{
 		tmp = ch[cc].worn[WN_HEAD] = pop_create_item(39, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 		tmp = ch[cc].worn[WN_BODY] = pop_create_item(42, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 		tmp = ch[cc].worn[WN_ARMS] = pop_create_item(44, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 		tmp = ch[cc].worn[WN_LEGS] = pop_create_item(43, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 		tmp = ch[cc].worn[WN_FEET] = pop_create_item(41, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 		tmp = ch[cc].worn[WN_CLOAK] = pop_create_item(40, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 	}
 
 	if (ch[cc].skill[SK_TWOHAND][0]>=60 && ch[cc].attrib[AT_AGIL][0]>=50 && ch[cc].attrib[AT_STREN][0]>=75)
 	{
 		tmp = ch[cc].worn[WN_RHAND] = pop_create_item(125, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 	}
 	else if (ch[cc].skill[SK_TWOHAND][0]>=45 && ch[cc].attrib[AT_AGIL][0]>=40 && ch[cc].attrib[AT_STREN][0]>=60)
 	{
 		tmp = ch[cc].worn[WN_RHAND] = pop_create_item(38, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 	}
 	else if (ch[cc].skill[SK_TWOHAND][0]>=30 && ch[cc].attrib[AT_AGIL][0]>=30 && ch[cc].attrib[AT_STREN][0]>=40)
 	{
 		tmp = ch[cc].worn[WN_RHAND] = pop_create_item(37, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 	}
 	else if (ch[cc].skill[SK_TWOHAND][0]>=15 && ch[cc].attrib[AT_AGIL][0]>=20 && ch[cc].attrib[AT_STREN][0]>=24)
 	{
 		tmp = ch[cc].worn[WN_RHAND] = pop_create_item(36, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 	}
 	else if (ch[cc].skill[SK_TWOHAND][0]>=1 && ch[cc].attrib[AT_AGIL][0]>=10 && ch[cc].attrib[AT_STREN][0]>=12)
 	{
 		tmp = ch[cc].worn[WN_RHAND] = pop_create_item(35, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 	}
 	else if (ch[cc].skill[SK_SWORD][0]>=60 && ch[cc].attrib[AT_AGIL][0]>=32 && ch[cc].attrib[AT_STREN][0]>=56)
 	{
 		tmp = ch[cc].worn[WN_RHAND] = pop_create_item(524, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 	}
 	else if (ch[cc].skill[SK_SWORD][0]>=45 && ch[cc].attrib[AT_AGIL][0]>=24 && ch[cc].attrib[AT_STREN][0]>=48)
 	{
 		tmp = ch[cc].worn[WN_RHAND] = pop_create_item(34, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 	}
 	else if (ch[cc].skill[SK_SWORD][0]>=30 && ch[cc].attrib[AT_AGIL][0]>=16 && ch[cc].attrib[AT_STREN][0]>=32)
 	{
 		tmp = ch[cc].worn[WN_RHAND] = pop_create_item(33, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 	}
 	else if (ch[cc].skill[SK_SWORD][0]>=15 && ch[cc].attrib[AT_AGIL][0]>=12 && ch[cc].attrib[AT_STREN][0]>=16)
 	{
 		tmp = ch[cc].worn[WN_RHAND] = pop_create_item(32, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 	}
 	else if (ch[cc].skill[SK_SWORD][0]>=1 && ch[cc].attrib[AT_AGIL][0]>=8 && ch[cc].attrib[AT_STREN][0]>=8)
 	{
 		tmp = ch[cc].worn[WN_RHAND] = pop_create_item(31, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 	}
 	else if (ch[cc].skill[SK_DAGGER][0]>=60 && ch[cc].attrib[AT_AGIL][0]>=30 && ch[cc].attrib[AT_STREN][0]>=18)
 	{
 		tmp = ch[cc].worn[WN_RHAND] = pop_create_item(523, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 	}
 	else if (ch[cc].skill[SK_DAGGER][0]>=45 && ch[cc].attrib[AT_AGIL][0]>=24 && ch[cc].attrib[AT_STREN][0]>=14)
 	{
 		tmp = ch[cc].worn[WN_RHAND] = pop_create_item(30, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 	}
 	else if (ch[cc].skill[SK_DAGGER][0]>=30 && ch[cc].attrib[AT_AGIL][0]>=16 && ch[cc].attrib[AT_STREN][0]>=10)
 	{
 		tmp = ch[cc].worn[WN_RHAND] = pop_create_item(29, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 	}
 	else if (ch[cc].skill[SK_DAGGER][0]>=15 && ch[cc].attrib[AT_AGIL][0]>=12 && ch[cc].attrib[AT_STREN][0]>=8)
 	{
 		tmp = ch[cc].worn[WN_RHAND] = pop_create_item(28, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 	}
 	else if (ch[cc].skill[SK_DAGGER][0]>=1 && ch[cc].attrib[AT_AGIL][0]>=1 && ch[cc].attrib[AT_STREN][0]>=1)
 	{
 		tmp = ch[cc].worn[WN_RHAND] = pop_create_item(27, cc);
-		it[tmp].carried = cc;
+		world.items[tmp].carried = cc;
 	}
 
 	if (RANDOM(30)==0 && base>5)
 	{
 		god_give_char(tmp = god_create_item(RANDOM(2) + 273), cc);
-		xlog("  got %s", it[tmp].name);
+		xlog("  got %s", world.items[tmp].name);
 	}
 
 	if (RANDOM(60)==0 && base>15)
 	{
 		god_give_char(tmp = god_create_item(RANDOM(2) + 192), cc);
-		xlog("  got %s", it[tmp].name);
+		xlog("  got %s", world.items[tmp].name);
 	}
 
 	if (RANDOM(150)==0 && base>20)
 	{
 		god_give_char(tmp = god_create_item(RANDOM(9) + 181), cc);
-		xlog("  got %s", it[tmp].name);
+		xlog("  got %s", world.items[tmp].name);
 	}
 
 	do_update_char(cc);
@@ -385,13 +385,13 @@ int use_mine_respawn(int cn, int in)
 {
 	int group, n, cnt, cc, m, tmp, in2, maxcnt;
 
-	group = it[in].data[IDD_SKULL_GROUP];
-	tmp = it[in].data[IDD_SKULL_TEMPLATE];
-	maxcnt = it[in].data[IDD_SKULL_MAX];
+	group = world.items[in].data[IDD_SKULL_GROUP];
+	tmp = world.items[in].data[IDD_SKULL_TEMPLATE];
+	maxcnt = world.items[in].data[IDD_SKULL_MAX];
 
 	for (n = 3; n<10; n++)
 	{
-		if ((m = it[in].data[n])==0)
+		if ((m = world.items[in].data[n])==0)
 		{
 			break;
 		}
@@ -399,7 +399,7 @@ int use_mine_respawn(int cn, int in)
 		{
 			return( 0);
 		}
-		if (it[in2].driver!=IDR_MINEWALLFAST)
+		if (world.items[in2].driver!=IDR_MINEWALLFAST)
 		{
 			return( 0);
 		}
@@ -419,9 +419,9 @@ int use_mine_respawn(int cn, int in)
 	}
 
 	cc = pop_create_char(tmp, 0);
-	if (!god_drop_char_fuzzy(cc, it[in].x, it[in].y))
+	if (!god_drop_char_fuzzy(cc, world.items[in].x, world.items[in].y))
 	{
-		xlog("mine_respawn (%d,%d): drop_char failed", it[in].x, it[in].y);
+		xlog("mine_respawn (%d,%d): drop_char failed", world.items[in].x, world.items[in].y);
 		ch[cc].used = USE_EMPTY;
 		return(0);
 	}
@@ -435,26 +435,26 @@ int use_spawn(int cn, int in)
 {
 	int in2, temp;
 
-	if (it[in].active)
+	if (world.items[in].active)
 	{
 		return( 0);
 	}
 
-	if (cn && it[in].data[IDD_SPAWN_NEEDS])
+	if (cn && world.items[in].data[IDD_SPAWN_NEEDS])
 	{
 		if (!(in2 = ch[cn].citem) || (in2 & 0x80000000))
 		{
 			return( 0);
 		}
-		if (it[in2].temp!=it[in].data[IDD_SPAWN_NEEDS])
+		if (world.items[in2].temp!=world.items[in].data[IDD_SPAWN_NEEDS])
 		{
 			return( 0);
 		}
-		it[in2].used = USE_EMPTY;
+		world.items[in2].used = USE_EMPTY;
 		ch[cn].citem = 0;
 	}
 
-	if ((temp = it[in].data[IDD_SPAWN_TEMPLATE])!=0)
+	if ((temp = world.items[in].data[IDD_SPAWN_TEMPLATE])!=0)
 	{
 		fx_add_effect(FX_RESPAWNTIMER, TICKS * 10, world.char_templates[temp].x, world.char_templates[temp].y, temp);
 	}
@@ -467,7 +467,7 @@ int use_grave(int cn, int in)
 	int cc;
 
 	// get previously spawned character
-	cc = it[in].data[IDD_GRAVE_SPAWNED];
+	cc = world.items[in].data[IDD_GRAVE_SPAWNED];
 	// still alive? then don't spawn new one
 	if (ch[cc].data[0]==in && !(ch[cc].flags & CF_BODY) && ch[cc].used)
 	{
@@ -475,7 +475,7 @@ int use_grave(int cn, int in)
 	}
 
 	cc = pop_create_char(CT_UNDEAD, 0);
-	if (!god_drop_char_fuzzy(cc, it[in].x, it[in].y))
+	if (!god_drop_char_fuzzy(cc, world.items[in].x, world.items[in].y))
 	{
 		god_destroy_items(cc);
 		ch[cc].used = USE_EMPTY;
@@ -484,7 +484,7 @@ int use_grave(int cn, int in)
 
 	// create link between item and character
 	ch[cc].data[0] = in;
-	it[in].data[IDD_GRAVE_SPAWNED] = cc;
+	world.items[in].data[IDD_GRAVE_SPAWNED] = cc;
 
 	return(1);
 }
@@ -497,7 +497,7 @@ int use_gargoyle(int cn, int in)
 	{
 		return( 0);
 	}
-	if (!it[in].carried)
+	if (!world.items[in].carried)
 	{
 		return( 0);
 	}
@@ -511,7 +511,7 @@ int use_gargoyle(int cn, int in)
 	}
 
 	god_take_from_char(in, cn);
-	it[in].used = USE_EMPTY;
+	world.items[in].used = USE_EMPTY;
 
 	ch[cc].data[CHD_GROUP] = 65536 + cn;                       // set group
 	ch[cc].data[NPD_HELPGROUP] = 65536 + cn;                       // protect all other members of this group
@@ -531,7 +531,7 @@ int use_grolm(int cn, int in)
 	{
 		return( 0);
 	}
-	if (!it[in].carried)
+	if (!world.items[in].carried)
 	{
 		return( 0);
 	}
@@ -545,7 +545,7 @@ int use_grolm(int cn, int in)
 	}
 
 	god_take_from_char(in, cn);
-	it[in].used = USE_EMPTY;
+	world.items[in].used = USE_EMPTY;
 
 	ch[cc].data[CHD_GROUP] = 65536 + cn;                       // set group
 	ch[cc].data[NPD_HELPGROUP] = 65536 + cn;                       // protect all other members of this group
@@ -561,7 +561,7 @@ int use_create_npc(int cn, int in)
 {
 	int co;
 
-	if (it[in].active)
+	if (world.items[in].active)
 	{
 		return( 0);
 	}
@@ -570,13 +570,13 @@ int use_create_npc(int cn, int in)
 		return( 0);
 	}
 
-	co = pop_create_char(it[in].data[IDD_PRISONER_TEMPLATE], 0);
+	co = pop_create_char(world.items[in].data[IDD_PRISONER_TEMPLATE], 0);
 	if (!co)
 	{
 		return( 0);
 	}
 
-	if (!god_drop_char_fuzzy(co, it[in].x, it[in].y))
+	if (!god_drop_char_fuzzy(co, world.items[in].x, world.items[in].y))
 	{
 		god_destroy_items(co);
 		ch[co].used = USE_EMPTY;

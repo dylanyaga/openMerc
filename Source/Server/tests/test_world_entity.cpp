@@ -185,9 +185,9 @@ TEST_CASE("Item handle: carried(), driver(), data()")
 		{
 			continue;
 		}
-		CHECK(i.driver()==it[n].driver);
-		CHECK(i.carried().nr()==v(it[n].carried));
-		CHECK(i.data(0)==v(it[n].data[0]));
+		CHECK(i.driver()==world.items[n].driver);
+		CHECK(i.carried().nr()==v(world.items[n].carried));
+		CHECK(i.data(0)==v(world.items[n].data[0]));
 		found++;
 	}
 	CHECK(found==50);

@@ -18,11 +18,11 @@
 
 int sub_door_driver(int cn, int in)
 {
-	if (it[in].data[IDD_DOOR_KEY]==65500)
+	if (world.items[in].data[IDD_DOOR_KEY]==65500)
 	{
 		return( 0);
 	}
-	if (it[in].data[IDD_DOOR_KEY]==65501 || it[in].data[IDD_DOOR_KEY]==65502)   // star door in black stronghold
+	if (world.items[in].data[IDD_DOOR_KEY]==65501 || world.items[in].data[IDD_DOOR_KEY]==65502)   // star door in black stronghold
 	{
 		int empty = 0, star = 0, circle = 0, in2, n;
 		static int loctab[4] = {344487, 343463, 344488, 343464};
@@ -34,30 +34,30 @@ int sub_door_driver(int cn, int in)
 			{
 				continue;
 			}
-			if (it[in2].data[IDD_COIN_ROTATION]!=(unsigned int)n)
+			if (world.items[in2].data[IDD_COIN_ROTATION]!=(unsigned int)n)
 			{
 				continue;
 			}
 
-			if (it[in2].temp==IT_BSCOIN_STAR)
+			if (world.items[in2].temp==IT_BSCOIN_STAR)
 			{
 				star++;
 			}
-			if (it[in2].temp==IT_BSCOIN_CIRCLE)
+			if (world.items[in2].temp==IT_BSCOIN_CIRCLE)
 			{
 				circle++;
 			}
-			if (it[in2].temp==IT_BSCOIN_EMPTY)
+			if (world.items[in2].temp==IT_BSCOIN_EMPTY)
 			{
 				empty++;
 			}
 		}
 
-		if (it[in].data[IDD_DOOR_KEY]==65501 && empty==3 && star==1)
+		if (world.items[in].data[IDD_DOOR_KEY]==65501 && empty==3 && star==1)
 		{
 			return( 1);
 		}
-		else if (it[in].data[IDD_DOOR_KEY]==65502 && empty==3 && circle==1)
+		else if (world.items[in].data[IDD_DOOR_KEY]==65502 && empty==3 && circle==1)
 		{
 			return( 1);
 		}
@@ -74,28 +74,28 @@ int use_door(int cn, int in)
 {
 	int in2, lock = 0, n, skill, power, temp, flags;
 
-	if (world.map[it[in].x + it[in].y * MAPX].ch)
+	if (world.map[world.items[in].x + world.items[in].y * MAPX].ch)
 	{
 		return( 0);
 	}
 
-	if (it[in].data[IDD_DOOR_KEY])
+	if (world.items[in].data[IDD_DOOR_KEY])
 	{
 		if (cn==0)
 		{
 			lock = 1;
 		}
-		else if (it[in].data[IDD_DOOR_KEY]>=65500)
+		else if (world.items[in].data[IDD_DOOR_KEY]>=65500)
 		{
 			lock = sub_door_driver(cn, in);
 		}
-		else if ((in2 = ch[cn].citem)!=0 && !(in2 & 0x80000000) && it[in2].temp==it[in].data[IDD_DOOR_KEY])
+		else if ((in2 = ch[cn].citem)!=0 && !(in2 & 0x80000000) && world.items[in2].temp==world.items[in].data[IDD_DOOR_KEY])
 		{
 			lock = 1;
-			if (it[in].data[IDD_DOOR_KEYVANISH])
+			if (world.items[in].data[IDD_DOOR_KEYVANISH])
 			{
 				ch[cn].citem = 0;
-				it[in2].used = USE_EMPTY;
+				world.items[in2].used = USE_EMPTY;
 				do_char_log(cn, 1, "The key vanished.\n");
 			}
 		}
@@ -105,7 +105,7 @@ int use_door(int cn, int in)
 			{
 				if ((in2 = ch[cn].item[n])!=0)
 				{
-					if (it[in2].temp==it[in].data[IDD_DOOR_KEY])
+					if (world.items[in2].temp==world.items[in].data[IDD_DOOR_KEY])
 					{
 						break;
 					}
@@ -114,18 +114,18 @@ int use_door(int cn, int in)
 			if (n<40)
 			{
 				lock = 1;
-				if (it[in].data[IDD_DOOR_KEYVANISH])
+				if (world.items[in].data[IDD_DOOR_KEYVANISH])
 				{
 					ch[cn].item[n] = 0;
-					it[in2].used = USE_EMPTY;
+					world.items[in2].used = USE_EMPTY;
 					do_char_log(cn, 1, "The key vanished.\n");
 				}
 			}
 		}
-		if (!lock && (in2 = ch[cn].citem)!=0 && !(in2 & 0x80000000) && it[in2].driver==IDR_LOCKPICK) // try to pick the lock
+		if (!lock && (in2 = ch[cn].citem)!=0 && !(in2 & 0x80000000) && world.items[in2].driver==IDR_LOCKPICK) // try to pick the lock
 		{
-			skill = ch[cn].skill[SK_LOCK][5] + it[in2].data[IDD_LOCKPICK_BONUS];
-			power = it[in].data[IDD_DOOR_PICKDIFF];
+			skill = ch[cn].skill[SK_LOCK][5] + world.items[in2].data[IDD_LOCKPICK_BONUS];
+			power = world.items[in].data[IDD_DOOR_PICKDIFF];
 			if (!power || skill<power + RANDOM(20))
 			{
 				do_char_log(cn, 0, "You failed to pick the lock.\n");
@@ -136,35 +136,35 @@ int use_door(int cn, int in)
 			}
 			item_damage_citem(cn, 1);
 		}
-		if (it[in].data[IDD_DOOR_LOCKED] && !lock)
+		if (world.items[in].data[IDD_DOOR_LOCKED] && !lock)
 		{
 			do_char_log(cn, 0, "It's locked and you don't have the right key.\n");
 			return(0);
 		}
 	}
-	reset_go(it[in].x, it[in].y);
-	remove_lights(it[in].x, it[in].y);
+	reset_go(world.items[in].x, world.items[in].y);
+	remove_lights(world.items[in].x, world.items[in].y);
 
-	do_area_sound(0, 0, it[in].x, it[in].y, 10);
+	do_area_sound(0, 0, world.items[in].x, world.items[in].y, 10);
 
-	if (!it[in].active)
+	if (!world.items[in].active)
 	{
-		it[in].flags &= ~(IF_MOVEBLOCK | IF_SIGHTBLOCK);
-		it[in].data[IDD_DOOR_LOCKED] = 0;
+		world.items[in].flags &= ~(IF_MOVEBLOCK | IF_SIGHTBLOCK);
+		world.items[in].data[IDD_DOOR_LOCKED] = 0;
 	}
 	else
 	{
-		temp  = it[in].temp;
+		temp  = world.items[in].temp;
 		flags = world.item_templates[temp].flags & IF_SIGHTBLOCK;
 
-		it[in].flags |= IF_MOVEBLOCK | flags;
+		world.items[in].flags |= IF_MOVEBLOCK | flags;
 		if (lock)
 		{
-			it[in].data[IDD_DOOR_LOCKED] = 1;
+			world.items[in].data[IDD_DOOR_LOCKED] = 1;
 		}
 	}
-	reset_go(it[in].x, it[in].y);
-	add_lights(it[in].x, it[in].y);
+	reset_go(world.items[in].x, world.items[in].y);
+	add_lights(world.items[in].x, world.items[in].y);
 	do_area_notify(cn, 0, ch[cn].x, ch[cn].y, NT_SEE, cn, 0, 0, 0);
 
 	return(1);
@@ -174,23 +174,23 @@ int use_lever(int cn, int in)
 {
 	int in2, m;
 
-	m = it[in].data[IDD_LEVER_TARGET];
+	m = world.items[in].data[IDD_LEVER_TARGET];
 	in2 = world.map[m].it;
 
 	if (!in2)
 	{
 		return( 0);
 	}
-	if (it[in2].active)
+	if (world.items[in2].active)
 	{
 		return( 0);
 	}
 
 	use_driver(0, in2, 0);
-	it[in2].active = it[in2].duration;
-	if (it[in2].light[0]!=it[in2].light[1])
+	world.items[in2].active = world.items[in2].duration;
+	if (world.items[in2].light[0]!=world.items[in2].light[1])
 	{
-		do_add_light(it[in2].x, it[in2].y, it[in2].light[1] - it[in2].light[0]);
+		do_add_light(world.items[in2].x, world.items[in2].y, world.items[in2].light[1] - world.items[in2].light[0]);
 	}
 
 	return(1);
@@ -215,13 +215,13 @@ int use_rotate(int cn, int in)
 		return( 0);
 	}
 
-	it[in].data[IDD_COIN_ROTATION]++;
-	if (it[in].data[IDD_COIN_ROTATION]>3)
+	world.items[in].data[IDD_COIN_ROTATION]++;
+	if (world.items[in].data[IDD_COIN_ROTATION]>3)
 	{
-		it[in].data[IDD_COIN_ROTATION] = 0;
+		world.items[in].data[IDD_COIN_ROTATION] = 0;
 	}
-	it[in].sprite[0] = it[in].data[IDD_COIN_SPRITE] + it[in].data[IDD_COIN_ROTATION];
-	it[in].flags |= IF_UPDATE;
+	world.items[in].sprite[0] = world.items[in].data[IDD_COIN_SPRITE] + world.items[in].data[IDD_COIN_ROTATION];
+	world.items[in].flags |= IF_UPDATE;
 
 	return(1);
 }

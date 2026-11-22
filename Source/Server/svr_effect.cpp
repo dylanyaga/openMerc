@@ -26,11 +26,11 @@ int is_beam(int in)
 	{
 		return( 0);
 	}
-	if (it[in].temp!=IT_SUPPORTBEAM)
+	if (world.items[in].temp!=IT_SUPPORTBEAM)
 	{
 		return( 0);
 	}
-	if (!it[in].active)
+	if (!world.items[in].active)
 	{
 		return( 0);
 	}
@@ -297,13 +297,13 @@ static void fx_tomb(int n)
 		world.map[m].flags &= ~MF_MOVEBLOCK;
 
 		in = god_create_item(IT_TOMBSTONE);
-		it[in].data[IDD_TOMB_BODY] = co;
+		world.items[in].data[IDD_TOMB_BODY] = co;
 		if (ch[co].data[CHD_BODY_PLAYER])
 		{
-			it[in].max_age[0] *= 4;
+			world.items[in].max_age[0] *= 4;
 		}
 
-		sprintf(it[in].description, "Here rests %s, killed by %s on the %d%s%s%s%s day of the Year %d.",
+		sprintf(world.items[in].description, "Here rests %s, killed by %s on the %d%s%s%s%s day of the Year %d.",
 		        ch[co].reference,
 		        world.effects[n].data[FXD_KILLER] ? ch[world.effects[n].data[FXD_KILLER]].reference : "unknown causes",
 		        world.globals->mdday,
@@ -313,8 +313,8 @@ static void fx_tomb(int n)
 		        (world.globals->mdday>3 ? "th" : ""),
 		        world.globals->mdyear);
 		god_drop_item(in, world.effects[n].data[FXD_X], world.effects[n].data[FXD_Y]);
-		ch[co].x = it[in].x;
-		ch[co].y = it[in].y;
+		ch[co].x = world.items[in].x;
+		ch[co].y = world.items[in].y;
 
 		chlog(co, "grave done");
 	}
@@ -425,21 +425,21 @@ static void fx_itemanim(int n)
 	in = world.effects[n].data[FXD_ANIM_ITEM];
 	if (!(world.effects[n].duration & 1))
 	{
-		it[in].status[1]++;
+		world.items[in].status[1]++;
 	}
 
 	if (world.effects[n].duration==0)
 	{
-		world.map[it[in].x + it[in].y * MAPX].it = 0;
+		world.map[world.items[in].x + world.items[in].y * MAPX].it = 0;
 		if (world.effects[n].data[FXD_ANIM_MONSTER])
 		{
 			cn = pop_create_char(world.effects[n].data[FXD_ANIM_MONSTER], 0);
-			god_drop_char(cn, it[in].x, it[in].y);
+			god_drop_char(cn, world.items[in].x, world.items[in].y);
 			ch[cn].dir = DX_RIGHTUP;
 			plr_reset_status(cn);
 		}
 		world.effects[n].used  = USE_EMPTY;
-		it[in].used = USE_EMPTY;
+		world.items[in].used = USE_EMPTY;
 	}
 }
 
@@ -487,7 +487,7 @@ static void fx_respawnitem(int n)
 		if (!god_drop_item(in, world.effects[n].data[FXD_X], world.effects[n].data[FXD_Y]))
 		{
 			world.effects[n].duration = TICKS * 60;
-			it[in].used = USE_EMPTY;
+			world.items[in].used = USE_EMPTY;
 			world.map[m].it = in2;
 		}
 		else
@@ -495,7 +495,7 @@ static void fx_respawnitem(int n)
 			world.effects[n].used = USE_EMPTY;
 			if (in2)
 			{
-				it[in2].used = USE_EMPTY;
+				world.items[in2].used = USE_EMPTY;
 			}
 			reset_go(world.effects[n].data[FXD_X], world.effects[n].data[FXD_Y]);
 		}

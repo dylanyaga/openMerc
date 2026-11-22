@@ -1527,77 +1527,77 @@ int qsort_proc(const void *a, const void *b)
 		switch(*o)
 		{
 		case 'w':
-			if ((it[in].flags & IF_WEAPON) && !(it[in2].flags & IF_WEAPON))
+			if ((world.items[in].flags & IF_WEAPON) && !(world.items[in2].flags & IF_WEAPON))
 			{
 				return( -1);
 			}
-			if (!(it[in].flags & IF_WEAPON) && (it[in2].flags & IF_WEAPON))
+			if (!(world.items[in].flags & IF_WEAPON) && (world.items[in2].flags & IF_WEAPON))
 			{
 				return( 1);
 			}
 			break;
 
 		case 'a':
-			if ((it[in].flags & IF_ARMOR) && !(it[in2].flags & IF_ARMOR))
+			if ((world.items[in].flags & IF_ARMOR) && !(world.items[in2].flags & IF_ARMOR))
 			{
 				return( -1);
 			}
-			if (!(it[in].flags & IF_ARMOR) && (it[in2].flags & IF_ARMOR))
+			if (!(world.items[in].flags & IF_ARMOR) && (world.items[in2].flags & IF_ARMOR))
 			{
 				return( 1);
 			}
 			break;
 
 		case 'p':
-			if ((it[in].flags & IF_USEDESTROY) && !(it[in2].flags & IF_USEDESTROY))
+			if ((world.items[in].flags & IF_USEDESTROY) && !(world.items[in2].flags & IF_USEDESTROY))
 			{
 				return( -1);
 			}
-			if (!(it[in].flags & IF_USEDESTROY) && (it[in2].flags & IF_USEDESTROY))
+			if (!(world.items[in].flags & IF_USEDESTROY) && (world.items[in2].flags & IF_USEDESTROY))
 			{
 				return( 1);
 			}
 			break;
 
 		case 'h':
-			if (it[in].hp[0]>it[in2].hp[0])
+			if (world.items[in].hp[0]>world.items[in2].hp[0])
 			{
 				return( -1);
 			}
-			if (it[in].hp[0]<it[in2].hp[0])
+			if (world.items[in].hp[0]<world.items[in2].hp[0])
 			{
 				return( 1);
 			}
 			break;
 
 		case 'e':
-			if (it[in].end[0]>it[in2].end[0])
+			if (world.items[in].end[0]>world.items[in2].end[0])
 			{
 				return( -1);
 			}
-			if (it[in].end[0]<it[in2].end[0])
+			if (world.items[in].end[0]<world.items[in2].end[0])
 			{
 				return( 1);
 			}
 			break;
 
 		case 'm':
-			if (it[in].mana[0]>it[in2].mana[0])
+			if (world.items[in].mana[0]>world.items[in2].mana[0])
 			{
 				return( -1);
 			}
-			if (it[in].mana[0]<it[in2].mana[0])
+			if (world.items[in].mana[0]<world.items[in2].mana[0])
 			{
 				return( 1);
 			}
 			break;
 
 		case 'v':
-			if (it[in].value>it[in2].value)
+			if (world.items[in].value>world.items[in2].value)
 			{
 				return( -1);
 			}
-			if (it[in].value<it[in2].value)
+			if (world.items[in].value<world.items[in2].value)
 			{
 				return( 1);
 			}
@@ -1610,20 +1610,20 @@ int qsort_proc(const void *a, const void *b)
 	}
 
 	// fall back to sort by value
-	if (it[in].value>it[in2].value)
+	if (world.items[in].value>world.items[in2].value)
 	{
 		return( -1);
 	}
-	if (it[in].value<it[in2].value)
+	if (world.items[in].value<world.items[in2].value)
 	{
 		return( 1);
 	}
 
-	if (it[in].temp>it[in2].temp)
+	if (world.items[in].temp>world.items[in2].temp)
 	{
 		return( 1);
 	}
-	if (it[in].temp<it[in2].temp)
+	if (world.items[in].temp<world.items[in2].temp)
 	{
 		return( -1);
 	}
@@ -1687,8 +1687,8 @@ void do_god_give(int cn, int co)
 		do_char_log(cn, 1, "god_give_char() returned error.\n");
 		return;
 	}
-	do_char_log(cn, 1, "%s given to %s.\n", it[in].name, ch[co].name);
-	chlog(cn, "IMP: Gave %s (t=%d) to %s (%d)", it[in].name, in, ch[co].name, co);
+	do_char_log(cn, 1, "%s given to %s.\n", world.items[in].name, ch[co].name);
+	chlog(cn, "IMP: Gave %s (t=%d) to %s (%d)", world.items[in].name, in, ch[co].name, co);
 	ch[cn].citem = 0;
 }
 
@@ -1773,10 +1773,10 @@ void do_create_note(int cn, char *text)
 			tmp = god_create_item(tmp); // creating from template 132
 			if (tmp)   // successful
 			{
-				it[tmp].temp = 0;       // clear template
-				strcpy(&it[tmp].description[0], text); // copy new description
-				it[tmp].flags |= IF_NOEXPIRE;
-				it[tmp].carried = cn; // carried by <cn>
+				world.items[tmp].temp = 0;       // clear template
+				strcpy(&world.items[tmp].description[0], text); // copy new description
+				world.items[tmp].flags |= IF_NOEXPIRE;
+				world.items[tmp].carried = cn; // carried by <cn>
 				ch[cn].item[m]  = tmp; // item is in inventory
 			}
 
@@ -1993,14 +1993,14 @@ void do_make_soulstone(int cn, int cexp)
 	{
 		rank = points2rank(cexp);
 
-		sprintf(it[in].name, "Soulstone");
-		sprintf(it[in].reference, "soulstone");
-		sprintf(it[in].description, "Level %d soulstone, holding %d exp.", rank, cexp);
+		sprintf(world.items[in].name, "Soulstone");
+		sprintf(world.items[in].reference, "soulstone");
+		sprintf(world.items[in].description, "Level %d soulstone, holding %d exp.", rank, cexp);
 
-		it[in].data[IDD_SOUL_RANK] = rank;
-		it[in].data[IDD_SOUL_EXP] = cexp;
-		it[in].temp = 0;
-		it[in].driver = IDR_SOULSTONE;
+		world.items[in].data[IDD_SOUL_RANK] = rank;
+		world.items[in].data[IDD_SOUL_EXP] = cexp;
+		world.items[in].temp = 0;
+		world.items[in].driver = IDR_SOULSTONE;
 
 		god_give_char(in, cn);
 	}
@@ -3029,7 +3029,7 @@ void do_say(int cn, char *text)
 	{
 		for (n = 0; n<20; n++)
 		{
-			if ((in = ch[cn].spell[n])!=0 && it[in].temp==IT_GREENPILL)
+			if ((in = ch[cn].spell[n])!=0 && world.items[in].temp==IT_GREENPILL)
 			{
 				break;                                          // blue pill
 			}
@@ -3182,7 +3182,7 @@ void do_ransack_corpse(int cn, int co, const char *msg)
 		{
 			continue;
 		}
-		if(!(it[in].flags & IF_MAGIC))
+		if(!(world.items[in].flags & IF_MAGIC))
 		{
 			continue;                      // this item havent 'magic' flag
 		}
@@ -3201,7 +3201,7 @@ void do_ransack_corpse(int cn, int co, const char *msg)
 			do_char_log(cn, 0, msg, "a magical potion");
 			continue;
 		}
-		if ((it[in].placement & 0x00) && ch[cn].skill[SK_SENSE][5] > RANDOM(200))
+		if ((world.items[in].placement & 0x00) && ch[cn].skill[SK_SENSE][5] > RANDOM(200))
 		{
 			do_char_log(cn, 0, msg, " a magical belt");
 			continue;
@@ -3423,10 +3423,10 @@ void do_char_killed(int cn, int co)
 	{
 		if ((in = ch[co].spell[n])!=0)
 		{
-			chlog(co, "spell active: %s, power of %d", it[in].name, it[in].power);
-			if (it[in].temp==SK_WIMPY)
+			chlog(co, "spell active: %s, power of %d", world.items[in].name, world.items[in].power);
+			if (world.items[in].temp==SK_WIMPY)
 			{
-				wimp = it[in].power / 2;
+				wimp = world.items[in].power / 2;
 			}
 		}
 	}
@@ -3472,7 +3472,7 @@ void do_char_killed(int cn, int co)
 			}
 			if (!do_maygive(cn, 0, in))
 			{
-				it[in].used = USE_EMPTY;
+				world.items[in].used = USE_EMPTY;
 				ch[co].item[n] = 0;
 				ch[cc].item[n] = 0;
 				continue;
@@ -3480,8 +3480,8 @@ void do_char_killed(int cn, int co)
 			if (wimp<=RANDOM(100))
 			{
 				ch[co].item[n] = 0;
-				it[in].carried = cc;
-				chlog(co, "Dropped %s (t=%d) in Grave", it[in].name, it[in].temp);
+				world.items[in].carried = cc;
+				chlog(co, "Dropped %s (t=%d) in Grave", world.items[in].name, world.items[in].temp);
 			}
 			else
 			{
@@ -3493,7 +3493,7 @@ void do_char_killed(int cn, int co)
 		{
 			if (!do_maygive(cn, 0, in))
 			{
-				it[in].used  = USE_EMPTY;
+				world.items[in].used  = USE_EMPTY;
 				ch[co].citem = 0;
 				ch[cc].citem = 0;
 			}
@@ -3502,8 +3502,8 @@ void do_char_killed(int cn, int co)
 				if (wimp<=RANDOM(100))
 				{
 					ch[co].citem = 0;
-					it[in].carried = cc;
-					chlog(co, "Dropped %s (t=%d) in Grave", it[in].name, it[in].temp);
+					world.items[in].carried = cc;
+					chlog(co, "Dropped %s (t=%d) in Grave", world.items[in].name, world.items[in].temp);
 				}
 				else
 				{
@@ -3520,7 +3520,7 @@ void do_char_killed(int cn, int co)
 			}
 			if (!do_maygive(cn, 0, in))
 			{
-				it[in].used = USE_EMPTY;
+				world.items[in].used = USE_EMPTY;
 				ch[co].worn[n] = 0;
 				ch[cc].worn[n] = 0;
 				continue;
@@ -3528,8 +3528,8 @@ void do_char_killed(int cn, int co)
 			if (wimp<=RANDOM(100))
 			{
 				ch[co].worn[n] = 0;
-				it[in].carried = cc;
-				chlog(co, "Dropped %s (t=%d) in Grave", it[in].name, it[in].temp);
+				world.items[in].carried = cc;
+				chlog(co, "Dropped %s (t=%d) in Grave", world.items[in].name, world.items[in].temp);
 			}
 			else
 			{
@@ -3544,7 +3544,7 @@ void do_char_killed(int cn, int co)
 				continue;
 			}
 			ch[co].spell[n] = ch[cc].spell[n] = 0;
-			it[in].used = USE_EMPTY;  // destroy spells all the time
+			world.items[in].used = USE_EMPTY;  // destroy spells all the time
 		}
 
 		// move evidence (body) away
@@ -3723,7 +3723,7 @@ void do_char_killed(int cn, int co)
 				continue;
 			}
 			ch[co].spell[n] = 0;
-			it[in].used = USE_EMPTY;  // destroy spells all the time
+			world.items[in].used = USE_EMPTY;  // destroy spells all the time
 		}
 		// if killer is a player, check for special items in grave
 		if (IS_SANEPLAYER(cn))
@@ -3866,23 +3866,23 @@ int get_fight_skill(int cn)
 		return( max(ch[cn].skill[SK_KARATE][5], ch[cn].skill[SK_HAND][5]));
 	}
 
-	if (it[in].flags & IF_WP_SWORD)
+	if (world.items[in].flags & IF_WP_SWORD)
 	{
 		return( ch[cn].skill[SK_SWORD][5]);
 	}
-	if (it[in].flags & IF_WP_DAGGER)
+	if (world.items[in].flags & IF_WP_DAGGER)
 	{
 		return( ch[cn].skill[SK_DAGGER][5]);
 	}
-	if (it[in].flags & IF_WP_AXE)
+	if (world.items[in].flags & IF_WP_AXE)
 	{
 		return( ch[cn].skill[SK_AXE][5]);
 	}
-	if (it[in].flags & IF_WP_STAFF)
+	if (world.items[in].flags & IF_WP_STAFF)
 	{
 		return( ch[cn].skill[SK_STAFF][5]);
 	}
-	if (it[in].flags & IF_WP_TWOHAND)
+	if (world.items[in].flags & IF_WP_TWOHAND)
 	{
 		return( ch[cn].skill[SK_TWOHAND][5]);
 	}
@@ -4011,26 +4011,26 @@ int do_hurt(int cn, int co, int dam, int type)
 	{
 		if ((in = ch[co].spell[n])!=0)
 		{
-			if (it[in].temp==SK_MSHIELD)
+			if (world.items[in].temp==SK_MSHIELD)
 			{
 
-				tmp = it[in].active / 1024 + 1;
+				tmp = world.items[in].active / 1024 + 1;
 
 				tmp = (dam + tmp - ch[co].armor) * 5;
 
 				if (tmp>0)
 				{
-					if ((unsigned int)tmp>=it[in].active)
+					if ((unsigned int)tmp>=world.items[in].active)
 					{
 						ch[co].spell[n] = 0;
-						it[in].used = 0;
+						world.items[in].used = 0;
 						do_update_char(co);
 					}
 					else
 					{
-						it[in].active -= tmp;
-						it[in].armor[1] = it[in].active / 1024 + 1;
-						it[in].power = it[in].active / 256;
+						world.items[in].active -= tmp;
+						world.items[in].armor[1] = world.items[in].active / 1024 + 1;
+						world.items[in].power = world.items[in].active / 256;
 						do_update_char(co);
 					}
 				}
@@ -4178,7 +4178,7 @@ int do_hurt(int cn, int co, int dam, int type)
 				{
 					if ((in = ch[co].spell[n]))
 					{
-						if (it[in].temp==SK_PROTECT || it[in].temp==SK_ENHANCE || it[in].temp==SK_BLESS)
+						if (world.items[in].temp==SK_PROTECT || world.items[in].temp==SK_ENHANCE || world.items[in].temp==SK_BLESS)
 						{
 							tmp += tmp / 5;
 						}
@@ -4491,7 +4491,7 @@ int do_maygive(int cn, int co, int in)
 		return( 1);
 	}
 
-	if (it[in].temp==IT_LAGSCROLL)
+	if (world.items[in].temp==IT_LAGSCROLL)
 	{
 		return( 0);                      // lag scroll
 
@@ -4543,9 +4543,9 @@ void do_give(int cn, int co)
 		return;
 	}
 
-	chlog(cn, "Gives %s (%d) to %s (%d)", it[in].name, in, ch[co].name, co);
+	chlog(cn, "Gives %s (%d) to %s (%d)", world.items[in].name, in, ch[co].name, co);
 
-	if (it[in].driver==IDR_HOLYWATER && (ch[co].flags & CF_UNDEAD))
+	if (world.items[in].driver==IDR_HOLYWATER && (ch[co].flags & CF_UNDEAD))
 	{
 		if (ch[cn].flags & CF_NOMAGIC)
 		{
@@ -4553,13 +4553,13 @@ void do_give(int cn, int co)
 			ch[cn].misc_action = DR_IDLE;
 			return;
 		}
-		do_hurt(cn, co, it[in].data[IDD_HOLYWATER_DAMAGE], 2);
-		it[in].used  = USE_EMPTY;
+		do_hurt(cn, co, world.items[in].data[IDD_HOLYWATER_DAMAGE], 2);
+		world.items[in].used  = USE_EMPTY;
 		ch[cn].citem = 0;
 		return;
 	}
 
-	if ((ch[co].flags & (CF_PLAYER)) && (it[in].flags & IF_SHOPDESTROY))
+	if ((ch[co].flags & (CF_PLAYER)) && (world.items[in].flags & IF_SHOPDESTROY))
 	{
 		do_char_log(cn, 0, "Beware! The gods see what you're doing.\n");
 	}
@@ -4572,7 +4572,7 @@ void do_give(int cn, int co)
 		{
 			ch[cn].citem = 0;
 			do_char_log(cn, 1, "You give %s to %s.\n",
-			            it[in].name, ch[co].name);
+			            world.items[in].name, ch[co].name);
 		}
 		else
 		{
@@ -4583,11 +4583,11 @@ void do_give(int cn, int co)
 	{
 		ch[cn].citem = 0;
 		ch[co].citem = in;
-		it[in].carried = co;
+		world.items[in].carried = co;
 
 		do_update_char(cn);
 
-		do_char_log(cn, 1, "You give %s to %s.\n", it[in].name, ch[co].name);
+		do_char_log(cn, 1, "You give %s to %s.\n", world.items[in].name, ch[co].name);
 	}
 	do_notify_char(co, NT_GIVE, cn, in, 0, 0);
 }
@@ -4716,15 +4716,15 @@ int do_char_can_see_item(int cn, int in)
 	int d, d1, d2, light, rd;
 	unsigned long long prof;
 
-	if (it[in].used!=USE_ACTIVE)
+	if (world.items[in].used!=USE_ACTIVE)
 	{
 		return( 0);
 	}
 
 	// raw distance:
-	d1 = abs(ch[cn].x - it[in].x);
+	d1 = abs(ch[cn].x - world.items[in].x);
 
-	d2 = abs(ch[cn].y - it[in].y);
+	d2 = abs(ch[cn].y - world.items[in].y);
 
 	rd = d = d1 * d1 + d2 * d2;
 
@@ -4741,7 +4741,7 @@ int do_char_can_see_item(int cn, int in)
 	// modify by light:
 	if (!(ch[cn].flags & CF_INFRARED))
 	{
-		light = max(world.map[it[in].x + it[in].y * MAPX].light, check_dlight(it[in].x, it[in].y));
+		light = max(world.map[world.items[in].x + world.items[in].y * MAPX].light, check_dlight(world.items[in].x, world.items[in].y));
 		light = do_char_calc_light(cn, light);
 
 		if (light==0)
@@ -4756,9 +4756,9 @@ int do_char_can_see_item(int cn, int in)
 		d += (64 - light) * 3;
 	}
 
-	if (it[in].flags & IF_HIDDEN)
+	if (world.items[in].flags & IF_HIDDEN)
 	{
-		d += it[in].data[IDD_HIDDEN_DIFFICULTY];
+		d += world.items[in].data[IDD_HIDDEN_DIFFICULTY];
 	}
 	else if (rd<3 && d>200)
 	{
@@ -4771,7 +4771,7 @@ int do_char_can_see_item(int cn, int in)
 		return( 0);
 	}
 
-	if (!can_see(cn, ch[cn].x, ch[cn].y, it[in].x, it[in].y, 15))
+	if (!can_see(cn, ch[cn].x, ch[cn].y, world.items[in].x, world.items[in].y, 15))
 	{
 		prof_stop(22, prof);
 		return( 0);
@@ -4871,88 +4871,88 @@ void really_update_char(int cn)
 
 			for (z = 0; z<5; z++)
 			{
-				if (it[m].active)
+				if (world.items[m].active)
 				{
-					attrib[z] += it[m].attrib[z][1];
+					attrib[z] += world.items[m].attrib[z][1];
 				}
 				else
 				{
-					attrib[z] += it[m].attrib[z][0];
+					attrib[z] += world.items[m].attrib[z][0];
 				}
 			}
 
-			if (it[m].active)
+			if (world.items[m].active)
 			{
-				hp += it[m].hp[1];
+				hp += world.items[m].hp[1];
 			}
 			else
 			{
-				hp += it[m].hp[0];
+				hp += world.items[m].hp[0];
 			}
 
-			if (it[m].active)
+			if (world.items[m].active)
 			{
-				end += it[m].end[1];
+				end += world.items[m].end[1];
 			}
 			else
 			{
-				end += it[m].end[0];
+				end += world.items[m].end[0];
 			}
 
-			if (it[m].active)
+			if (world.items[m].active)
 			{
-				mana += it[m].mana[1];
+				mana += world.items[m].mana[1];
 			}
 			else
 			{
-				mana += it[m].mana[0];
+				mana += world.items[m].mana[0];
 			}
 
 			for (z = 0; z<50; z++)
 			{
-				if (it[m].active)
+				if (world.items[m].active)
 				{
-					skill[z] += it[m].skill[z][1];
+					skill[z] += world.items[m].skill[z][1];
 				}
 				else
 				{
-					skill[z] += it[m].skill[z][0];
+					skill[z] += world.items[m].skill[z][0];
 				}
 			}
 		}
 
-		if (it[m].active)
+		if (world.items[m].active)
 		{
-			armor  += it[m].armor[1];
-			gethit += it[m].gethit_dam[1];
-			if (it[m].weapon[1]>weapon)
+			armor  += world.items[m].armor[1];
+			gethit += world.items[m].gethit_dam[1];
+			if (world.items[m].weapon[1]>weapon)
 			{
-				weapon = it[m].weapon[1];
+				weapon = world.items[m].weapon[1];
 			}
-			if (it[m].light[1]>light)
+			if (world.items[m].light[1]>light)
 			{
-				light = it[m].light[1];
+				light = world.items[m].light[1];
 			}
-			else if (it[m].light[1]<0)
+			else if (world.items[m].light[1]<0)
 			{
-				sublight -= it[m].light[1];
+				sublight -= world.items[m].light[1];
 			}
 		}
 		else
 		{
-			armor  += it[m].armor[0];
-			gethit += it[m].gethit_dam[0];
-			if (it[m].weapon[0]>weapon)
+			armor  += world.items[m].armor[0];
+			gethit += world.items[m].gethit_dam[0];
+			if (world.items[m].weapon[0]>weapon)
 			{
-				weapon = it[m].weapon[0];
+				weapon = world.items[m].weapon[0];
 			}
-			if (it[m].light[0]>light)
+			if (world.items[m].light[0]>light)
 			{
-				light = it[m].light[0];
+				light = world.items[m].light[0];
 			}
-			else if (it[m].light[0]<0)
+			else if (world.items[m].light[0]<0)
 			{
-				sublight -= it[m].light[0];
+				sublight -= world.items[m].light[0];
 			}
 		}
 	}
@@ -4974,65 +4974,65 @@ void really_update_char(int cn)
 
 			for (z = 0; z<5; z++)
 			{
-				attrib[z] += it[m].attrib[z][1];
+				attrib[z] += world.items[m].attrib[z][1];
 			}
 
-			hp   += it[m].hp[1];
-			end  += it[m].end[1];
-			mana += it[m].mana[1];
+			hp   += world.items[m].hp[1];
+			end  += world.items[m].end[1];
+			mana += world.items[m].mana[1];
 
 			for (z = 0; z<50; z++)
 			{
-				skill[z] += it[m].skill[z][1];
+				skill[z] += world.items[m].skill[z][1];
 			}
 
-			armor  += it[m].armor[1];
-			weapon += it[m].weapon[1];
-			if (it[m].light[1]>light)
+			armor  += world.items[m].armor[1];
+			weapon += world.items[m].weapon[1];
+			if (world.items[m].light[1]>light)
 			{
-				light = it[m].light[1];
+				light = world.items[m].light[1];
 			}
-			else if (it[m].light[1]<0)
+			else if (world.items[m].light[1]<0)
 			{
-				sublight -= it[m].light[1];
+				sublight -= world.items[m].light[1];
 			}
 
-			if (it[m].temp==SK_STUN || it[m].temp==SK_WARCRY2)
+			if (world.items[m].temp==SK_STUN || world.items[m].temp==SK_WARCRY2)
 			{
 				ch[cn].stunned = 1;
 			}
 
-			if (it[m].hp[0]<0)
+			if (world.items[m].hp[0]<0)
 			{
 				ch[cn].flags |= CF_NOHPREG;
 			}
-			if (it[m].end[0]<0)
+			if (world.items[m].end[0]<0)
 			{
 				ch[cn].flags |= CF_NOENDREG;
 			}
-			if (it[m].mana[0]<0)
+			if (world.items[m].mana[0]<0)
 			{
 				ch[cn].flags |= CF_NOMANAREG;
 			}
 
-			if (it[m].sprite_override)
+			if (world.items[m].sprite_override)
 			{
-				ch[cn].sprite_override = it[m].sprite_override;
+				ch[cn].sprite_override = world.items[m].sprite_override;
 			}
 
-			if (it[m].temp==IT_INFRA_GREEN)
+			if (world.items[m].temp==IT_INFRA_GREEN)
 			{
 				infra |= 1;
 			}
-			if (it[m].temp==IT_INFRA_RED)
+			if (world.items[m].temp==IT_INFRA_RED)
 			{
 				infra |= 2;
 			}
-			if (it[m].temp==IT_INFRA_BLUE)
+			if (world.items[m].temp==IT_INFRA_BLUE)
 			{
 				infra |= 4;
 			}
-			if (it[m].temp==IT_INFRA_BROWN)
+			if (world.items[m].temp==IT_INFRA_BROWN)
 			{
 				infra |= 8;
 			}
@@ -5377,7 +5377,7 @@ void do_regenerate(int cn)
 		gothp += 650;
 	}
 
-	if ((in = ch[cn].worn[WN_NECK]) && it[in].temp==IT_ANKHAMULET) // amulet of ankh
+	if ((in = ch[cn].worn[WN_NECK]) && world.items[in].temp==IT_ANKHAMULET) // amulet of ankh
 	{
 		if (ch[cn].skill[SK_REGEN][0])
 		{
@@ -5434,91 +5434,91 @@ void do_regenerate(int cn)
 		if ((in = ch[cn].spell[n])!=0)
 		{
 //                      ch[cn].data[CHD_AWAKE]=TICKS*60;
-			if (it[in].flags & IF_PERMSPELL)
+			if (world.items[in].flags & IF_PERMSPELL)
 			{
-				if (it[in].hp[0]!=-1)
+				if (world.items[in].hp[0]!=-1)
 				{
-					ch[cn].a_hp += it[in].hp[0];
+					ch[cn].a_hp += world.items[in].hp[0];
 				}
-				if (it[in].end[0]!=-1)
+				if (world.items[in].end[0]!=-1)
 				{
-					ch[cn].a_end += it[in].end[0];
+					ch[cn].a_end += world.items[in].end[0];
 				}
-				if (it[in].mana[0]!=-1)
+				if (world.items[in].mana[0]!=-1)
 				{
-					ch[cn].a_mana += it[in].mana[0];
+					ch[cn].a_mana += world.items[in].mana[0];
 				}
 				if (ch[cn].a_hp<500)
 				{
-					chlog(cn, "killed by spell: %s", it[in].name);
-					do_char_log(cn, 0, "The %s killed you!\n", it[in].name);
-					do_area_log(cn, 0, ch[cn].x, ch[cn].y, 0, "The %s killed %s.\n", it[in].name, ch[cn].reference);
+					chlog(cn, "killed by spell: %s", world.items[in].name);
+					do_char_log(cn, 0, "The %s killed you!\n", world.items[in].name);
+					do_area_log(cn, 0, ch[cn].x, ch[cn].y, 0, "The %s killed %s.\n", world.items[in].name, ch[cn].reference);
 					do_char_killed(0, cn);
 					return;
 				}
 				if (ch[cn].a_end<500)
 				{
 					ch[cn].a_end  = 500;
-					it[in].active = 0;
-					chlog(cn, "%s ran out due to lack of endurance", it[in].name);
+					world.items[in].active = 0;
+					chlog(cn, "%s ran out due to lack of endurance", world.items[in].name);
 				}
 				if (ch[cn].a_mana<500)
 				{
 					ch[cn].a_mana = 500;
-					it[in].active = 0;
-					chlog(cn, "%s ran out due to lack of mana", it[in].name);
+					world.items[in].active = 0;
+					chlog(cn, "%s ran out due to lack of mana", world.items[in].name);
 				}
 			}
 			else
 			{
-				it[in].active--;
-				if (it[in].active==TICKS * 30)
+				world.items[in].active--;
+				if (world.items[in].active==TICKS * 30)
 				{
 					if (ch[cn].flags & (CF_PLAYER | CF_USURP))
 					{
-						do_char_log(cn, 0, "%s is about to run out.\n", it[in].name);
+						do_char_log(cn, 0, "%s is about to run out.\n", world.items[in].name);
 					}
 					else
 					{
 						int co;
 
 						if (ch[cn].temp==CT_COMPANION && (co = ch[cn].data[CHD_MASTER]) &&
-						    IS_SANEPLAYER(co) && (it[in].temp==SK_BLESS ||
-						                          it[in].temp==SK_PROTECT || it[in].temp==SK_ENHANCE))
+						    IS_SANEPLAYER(co) && (world.items[in].temp==SK_BLESS ||
+						                          world.items[in].temp==SK_PROTECT || world.items[in].temp==SK_ENHANCE))
 						{
 							do_sayx(cn, "My spell %s is running out, %s.",
-							        it[in].name, ch[co].name);
+							        world.items[in].name, ch[co].name);
 						}
 					}
 				}
 			}
 
-			if (it[in].temp==IT_BLUEPILL)
+			if (world.items[in].temp==IT_BLUEPILL)
 			{
 				uwater = 0;
 			}
 
-			if (it[in].temp==SK_MSHIELD)
+			if (world.items[in].temp==SK_MSHIELD)
 			{
-				old = it[in].armor[1];
-				it[in].armor[1] = it[in].active / 1024 + 1;
-				it[in].power = it[in].active / 256;
-				if (old!=it[in].armor[1])
+				old = world.items[in].armor[1];
+				world.items[in].armor[1] = world.items[in].active / 1024 + 1;
+				world.items[in].power = world.items[in].active / 256;
+				if (old!=world.items[in].armor[1])
 				{
 					do_update_char(cn);
 				}
 			}
 
-			if (!it[in].active)
+			if (!world.items[in].active)
 			{
-				if (it[in].temp==SK_RECALL && ch[cn].used==USE_ACTIVE)
+				if (world.items[in].temp==SK_RECALL && ch[cn].used==USE_ACTIVE)
 				{
 					int xo, yo;
 
 					xo = ch[cn].x;
 					yo = ch[cn].y;
 
-					if (god_transfer_char(cn, it[in].data[IDD_RECALL_X], it[in].data[IDD_RECALL_Y]))
+					if (god_transfer_char(cn, world.items[in].data[IDD_RECALL_X], world.items[in].data[IDD_RECALL_Y]))
 					{
 						if (!(ch[cn].flags & CF_INVISIBLE))
 						{
@@ -5537,9 +5537,9 @@ void do_regenerate(int cn)
 				}
 				else
 				{
-					do_char_log(cn, 0, "%s ran out.\n", it[in].name);
+					do_char_log(cn, 0, "%s ran out.\n", world.items[in].name);
 				}
-				it[in].used = USE_EMPTY;
+				world.items[in].used = USE_EMPTY;
 				ch[cn].spell[n] = 0;
 				do_update_char(cn);
 			}
@@ -5759,7 +5759,7 @@ int do_item_value(int in)
 	{
 		return( 0);
 	}
-	return(it[in].value);
+	return(world.items[in].value);
 }
 
 
@@ -5767,7 +5767,7 @@ void do_look_item(int cn, int in)
 {
 	int n, in2, flag = 0, act;
 
-	if (it[in].active)
+	if (world.items[in].active)
 	{
 		act = 1;
 	}
@@ -5797,54 +5797,54 @@ void do_look_item(int cn, int in)
 		return;
 	}
 
-	if (it[in].flags & IF_LOOKSPECIAL)
+	if (world.items[in].flags & IF_LOOKSPECIAL)
 	{
 		look_driver(cn, in);
 	}
 	else
 	{
-		do_char_log(cn, 1, "%s\n", it[in].description);
-		if (it[in].max_age[act] || it[in].max_damage)
+		do_char_log(cn, 1, "%s\n", world.items[in].description);
+		if (world.items[in].max_age[act] || world.items[in].max_damage)
 		{
-			if (it[in].damage_state==0)
+			if (world.items[in].damage_state==0)
 			{
 				do_char_log(cn, 1, "It's in perfect condition.\n");
 			}
-			else if (it[in].damage_state==1)
+			else if (world.items[in].damage_state==1)
 			{
 				do_char_log(cn, 1, "It's showing signs of age.\n");
 			}
-			else if (it[in].damage_state==2)
+			else if (world.items[in].damage_state==2)
 			{
 				do_char_log(cn, 1, "It's fairly old.\n");
 			}
-			else if (it[in].damage_state==3)
+			else if (world.items[in].damage_state==3)
 			{
 				do_char_log(cn, 1, "It is old.\n");
 			}
-			else if (it[in].damage_state==4)
+			else if (world.items[in].damage_state==4)
 			{
 				do_char_log(cn, 0, "It is very old and battered.\n");
 			}
 		}
 		if (IS_BUILDING(cn))
 		{
-			do_char_log(cn, 1, "Temp: %d, Sprite: %d,%d.\n", it[in].temp, it[in].sprite[0], it[in].sprite[1]);
-			do_char_log(cn, 1, "In-Active Age %d of %d.\n", it[in].current_age[0], it[in].max_age[0]);
-			do_char_log(cn, 1, "Active Age %d of %d.\n", it[in].current_age[1], it[in].max_age[1]);
-			do_char_log(cn, 1, "Damage %d of %d.\n", it[in].current_damage, it[in].max_damage);
-			do_char_log(cn, 1, "Active %d of %d.\n", it[in].active, it[in].duration);
+			do_char_log(cn, 1, "Temp: %d, Sprite: %d,%d.\n", world.items[in].temp, world.items[in].sprite[0], world.items[in].sprite[1]);
+			do_char_log(cn, 1, "In-Active Age %d of %d.\n", world.items[in].current_age[0], world.items[in].max_age[0]);
+			do_char_log(cn, 1, "Active Age %d of %d.\n", world.items[in].current_age[1], world.items[in].max_age[1]);
+			do_char_log(cn, 1, "Damage %d of %d.\n", world.items[in].current_damage, world.items[in].max_damage);
+			do_char_log(cn, 1, "Active %d of %d.\n", world.items[in].active, world.items[in].duration);
 			do_char_log(cn, 1, "Driver=%d [%d,%d,%d,%d,%d,%d,%d,%d,%d,%d].\n",
-			            it[in].driver, it[in].data[0], it[in].data[1], it[in].data[2], it[in].data[3], it[in].data[4],
-			            it[in].data[5], it[in].data[6], it[in].data[7], it[in].data[8], it[in].data[9]);
+			            world.items[in].driver, world.items[in].data[0], world.items[in].data[1], world.items[in].data[2], world.items[in].data[3], world.items[in].data[4],
+			            world.items[in].data[5], world.items[in].data[6], world.items[in].data[7], world.items[in].data[8], world.items[in].data[9]);
 		}
 
 		if (ch[cn].flags & CF_GOD)
 		{
-			do_char_log(cn, 2, "ID=%d, Temp=%d, Value: %dG %dS.\n", in, it[in].temp, it[in].value / 100, it[in].value % 100);
-			do_char_log(cn, 2, "active=%d, sprite=%d/%d\n", it[in].active, it[in].sprite[0], it[in].sprite[1]);
-			do_char_log(cn, 2, "max_age=%d/%d, current_age=%d/%d\n", it[in].max_age[0], it[in].max_age[1], it[in].current_age[0], it[in].current_age[1]);
-			do_char_log(cn, 2, "max_damage=%d, current_damage=%d\n", it[in].max_damage, it[in].current_damage);
+			do_char_log(cn, 2, "ID=%d, Temp=%d, Value: %dG %dS.\n", in, world.items[in].temp, world.items[in].value / 100, world.items[in].value % 100);
+			do_char_log(cn, 2, "active=%d, sprite=%d/%d\n", world.items[in].active, world.items[in].sprite[0], world.items[in].sprite[1]);
+			do_char_log(cn, 2, "max_age=%d/%d, current_age=%d/%d\n", world.items[in].max_age[0], world.items[in].max_age[1], world.items[in].current_age[0], world.items[in].current_age[1]);
+			do_char_log(cn, 2, "max_damage=%d, current_damage=%d\n", world.items[in].max_damage, world.items[in].current_damage);
 		}
 
 		in2 = ch[cn].citem;
@@ -5852,27 +5852,27 @@ void do_look_item(int cn, int in)
 		if (IS_SANEITEM(in2))
 		{
 			do_char_log(cn, 1, " \n");
-			do_char_log(cn, 1, "You compare it with a %s:\n", it[in2].name);
-			if (it[in].weapon[0]>it[in2].weapon[0])
+			do_char_log(cn, 1, "You compare it with a %s:\n", world.items[in2].name);
+			if (world.items[in].weapon[0]>world.items[in2].weapon[0])
 			{
-				do_char_log(cn, 1, "A %s is the better weapon.\n", it[in].name);
+				do_char_log(cn, 1, "A %s is the better weapon.\n", world.items[in].name);
 			}
-			else if (it[in].weapon[0]<it[in2].weapon[0])
+			else if (world.items[in].weapon[0]<world.items[in2].weapon[0])
 			{
-				do_char_log(cn, 1, "A %s is the better weapon.\n", it[in2].name);
+				do_char_log(cn, 1, "A %s is the better weapon.\n", world.items[in2].name);
 			}
 			else
 			{
 				do_char_log(cn, 1, "No difference as a weapon.\n");
 			}
 
-			if (it[in].armor[0]>it[in2].armor[0])
+			if (world.items[in].armor[0]>world.items[in2].armor[0])
 			{
-				do_char_log(cn, 1, "A %s is the better armor.\n", it[in].name);
+				do_char_log(cn, 1, "A %s is the better armor.\n", world.items[in].name);
 			}
-			else if (it[in].armor[0]<it[in2].armor[0])
+			else if (world.items[in].armor[0]<world.items[in2].armor[0])
 			{
-				do_char_log(cn, 1, "A %s is the better armor.\n", it[in2].name);
+				do_char_log(cn, 1, "A %s is the better armor.\n", world.items[in2].name);
 			}
 			else
 			{
@@ -5881,22 +5881,22 @@ void do_look_item(int cn, int in)
 		}
 		else
 		{
-			if (it[in].flags & IF_IDENTIFIED)
+			if (world.items[in].flags & IF_IDENTIFIED)
 			{
 				item_info(cn, in, 1);
 			}
 		}
 		// Remote scan of tombstones
-		if (it[in].temp == IT_TOMBSTONE && it[in].data[IDD_TOMB_BODY])
+		if (world.items[in].temp == IT_TOMBSTONE && world.items[in].data[IDD_TOMB_BODY])
 		{
 
-			do_ransack_corpse(cn, it[in].data[IDD_TOMB_BODY], "In the tombstone you notice %s!\n");
+			do_ransack_corpse(cn, world.items[in].data[IDD_TOMB_BODY], "In the tombstone you notice %s!\n");
 		}
-		if (it[in].driver==IDR_EXPLORERPOINT)
+		if (world.items[in].driver==IDR_EXPLORERPOINT)
 		{
 			int percent;
 
-			percent = min(100, 100 * (ch[cn].points_tot / 10) / (it[in].data[IDD_EXPLORE_EXP] + 1));
+			percent = min(100, 100 * (ch[cn].points_tot / 10) / (world.items[in].data[IDD_EXPLORE_EXP] + 1));
 
 			if (percent<50)
 			{
@@ -5964,19 +5964,19 @@ void do_shop_char(int cn, int co, int nr)
 		}
 
 		in2 = ch[co].data[0];
-		if ((it[in].flags & IF_ARMOR) && (world.item_templates[in2].flags & IF_ARMOR))
+		if ((world.items[in].flags & IF_ARMOR) && (world.item_templates[in2].flags & IF_ARMOR))
 		{
 			flag = 1;
 		}
-		if ((it[in].flags & IF_WEAPON) && (world.item_templates[in2].flags & IF_WEAPON))
+		if ((world.items[in].flags & IF_WEAPON) && (world.item_templates[in2].flags & IF_WEAPON))
 		{
 			flag = 1;
 		}
-		if ((it[in].flags & IF_MAGIC) && (world.item_templates[in2].flags & IF_MAGIC))
+		if ((world.items[in].flags & IF_MAGIC) && (world.item_templates[in2].flags & IF_MAGIC))
 		{
 			flag = 1;
 		}
-		if ((it[in].flags & IF_MISC) && (world.item_templates[in2].flags & IF_MISC))
+		if ((world.items[in].flags & IF_MISC) && (world.item_templates[in2].flags & IF_MISC))
 		{
 			flag = 1;
 		}
@@ -5997,10 +5997,10 @@ void do_shop_char(int cn, int co, int nr)
 		ch[cn].gold += pr;
 
 		god_give_char(in, co);
-		chlog(cn, "Sold %s", it[in].name);
-		do_char_log(cn, 1, "You sold a %s for %dG %dS.\n", it[in].reference, pr / 100, pr % 100);
+		chlog(cn, "Sold %s", world.items[in].name);
+		do_char_log(cn, 1, "You sold a %s for %dG %dS.\n", world.items[in].reference, pr / 100, pr % 100);
 
-		tmp = it[in].temp;
+		tmp = world.items[in].temp;
 		if (tmp>0 && tmp<MAXTITEM)
 		{
 			world.item_templates[tmp].t_sold++;
@@ -6035,10 +6035,10 @@ void do_shop_char(int cn, int co, int nr)
 
 							ch[cn].gold -= pr;
 
-							chlog(cn, "Bought %s", it[in].name);
-							do_char_log(cn, 1, "You bought a %s for %dG %dS.\n", it[in].reference, pr / 100, pr % 100);
+							chlog(cn, "Bought %s", world.items[in].name);
+							do_char_log(cn, 1, "You bought a %s for %dG %dS.\n", world.items[in].reference, pr / 100, pr % 100);
 
-							tmp = it[in].temp;
+							tmp = world.items[in].temp;
 							if (tmp>0 && tmp<MAXTITEM)
 							{
 								world.item_templates[tmp].t_bought++;
@@ -6046,8 +6046,8 @@ void do_shop_char(int cn, int co, int nr)
 						}
 						else
 						{
-							chlog(cn, "Took %s", it[in].name);
-							do_char_log(cn, 1, "You took a %s.\n", it[in].reference);
+							chlog(cn, "Took %s", world.items[in].name);
+							do_char_log(cn, 1, "You took a %s.\n", world.items[in].reference);
 						}
 					}
 					else
@@ -6055,11 +6055,11 @@ void do_shop_char(int cn, int co, int nr)
 						god_give_char(in, co);
 						if (ch[co].flags & CF_MERCHANT)
 						{
-							do_char_log(cn, 0, "You cannot buy the %s because your inventory is full.\n", it[in].reference);
+							do_char_log(cn, 0, "You cannot buy the %s because your inventory is full.\n", world.items[in].reference);
 						}
 						else
 						{
-							do_char_log(cn, 0, "You cannot take the %s because your inventory is full.\n", it[in].reference);
+							do_char_log(cn, 0, "You cannot take the %s because your inventory is full.\n", world.items[in].reference);
 						}
 					}
 				}
@@ -6071,13 +6071,13 @@ void do_shop_char(int cn, int co, int nr)
 					god_take_from_char(in, co);
 					if (god_give_char(in, cn))
 					{
-						chlog(cn, "Took %s", it[in].name);
-						do_char_log(cn, 1, "You took a %s.\n", it[in].reference);
+						chlog(cn, "Took %s", world.items[in].name);
+						do_char_log(cn, 1, "You took a %s.\n", world.items[in].reference);
 					}
 					else
 					{
 						god_give_char(in, co);
-						do_char_log(cn, 0, "You cannot take the %s because your inventory is full.\n", it[in].reference);
+						do_char_log(cn, 0, "You cannot take the %s because your inventory is full.\n", world.items[in].reference);
 					}
 				}
 			}
@@ -6088,13 +6088,13 @@ void do_shop_char(int cn, int co, int nr)
 					god_take_from_char(in, co);
 					if (god_give_char(in, cn))
 					{
-						chlog(cn, "Took %s", it[in].name);
-						do_char_log(cn, 1, "You took a %s.\n", it[in].reference);
+						chlog(cn, "Took %s", world.items[in].name);
+						do_char_log(cn, 1, "You took a %s.\n", world.items[in].reference);
 					}
 					else
 					{
 						god_give_char(in, co);
-						do_char_log(cn, 0, "You cannot take the %s because your inventory is full.\n", it[in].reference);
+						do_char_log(cn, 0, "You cannot take the %s because your inventory is full.\n", world.items[in].reference);
 					}
 				}
 			}
@@ -6117,24 +6117,24 @@ void do_shop_char(int cn, int co, int nr)
 			{
 				if ((in = ch[co].item[nr])!=0)
 				{
-					do_char_log(cn, 1, "%s:\n", it[in].name);
-					do_char_log(cn, 1, "%s\n", it[in].description);
+					do_char_log(cn, 1, "%s:\n", world.items[in].name);
+					do_char_log(cn, 1, "%s\n", world.items[in].description);
 				}
 			}
 			else if (nr<61)
 			{
 				if ((ch[co].flags & CF_BODY) && (in = ch[co].worn[nr - 40])!=0)
 				{
-					do_char_log(cn, 1, "%s:\n", it[in].name);
-					do_char_log(cn, 1, "%s\n", it[in].description);
+					do_char_log(cn, 1, "%s:\n", world.items[in].name);
+					do_char_log(cn, 1, "%s\n", world.items[in].description);
 				}
 			}
 			else
 			{
 				if ((ch[co].flags & CF_BODY) && (in = ch[co].citem)!=0)
 				{
-					do_char_log(cn, 1, "%s:\n", it[in].name);
-					do_char_log(cn, 1, "%s\n", it[in].description);
+					do_char_log(cn, 1, "%s:\n", world.items[in].name);
+					do_char_log(cn, 1, "%s\n", world.items[in].description);
 				}
 			}
 		}
@@ -6151,10 +6151,10 @@ int do_depot_cost(int in)
 	int cost;
 
 	cost  = 1;
-	cost += it[in].value / 1600;
-	cost += (it[in].power * it[in].power * it[in].power) / 16000;
+	cost += world.items[in].value / 1600;
+	cost += (world.items[in].power * world.items[in].power * world.items[in].power) / 16000;
 
-	if (it[in].flags & IF_LABYDESTROY)
+	if (world.items[in].flags & IF_LABYDESTROY)
 	{
 		cost += 20000;
 	}
@@ -6216,11 +6216,11 @@ void do_pay_depot(int cn)
 			}
 			ch[cn].data[CHD_BANK] += lv / 2;
 			in = ch[cn].depot[ln];
-			it[in].used = USE_EMPTY;
+			world.items[in].used = USE_EMPTY;
 			ch[cn].depot[ln] = 0;
 			ch[cn].depot_sold++;
 			chlog(cn, "Bank sold %s for %dG %dS to pay for depot (slot %d)",
-			      it[in].name, (lv / 2) / 100, (lv / 2) % 100, ln);
+			      world.items[in].name, (lv / 2) / 100, (lv / 2) % 100, ln);
 		}
 		else
 		{
@@ -6259,7 +6259,7 @@ void do_depot_char(int cn, int co, int nr)
 			return;
 		}
 
-		if (!do_maygive(cn, 0, in) || (it[in].flags & IF_NODEPOT))
+		if (!do_maygive(cn, 0, in) || (world.items[in].flags & IF_NODEPOT))
 		{
 			do_char_log(cn, 0, "You are not allowed to do that!\n");
 			return;
@@ -6271,9 +6271,9 @@ void do_depot_char(int cn, int co, int nr)
 		{
 			ch[cn].citem = 0;
 			do_char_log(cn, 1, "You deposited %s. The rent is %dG %dS per Astonian day or %dG %dS per Earth day.\n",
-			            it[in].reference,
+			            world.items[in].reference,
 			            pr / 100, pr % 100, (pr * 18) / 100, (pr * 18) % 100);
-			chlog(cn, "Deposited %s", it[in].name);
+			chlog(cn, "Deposited %s", world.items[in].name);
 		}
 	}
 	else
@@ -6285,12 +6285,12 @@ void do_depot_char(int cn, int co, int nr)
 				if (god_give_char(in, cn))
 				{
 					ch[co].depot[nr] = 0;
-					do_char_log(cn, 1, "You took the %s from your depot.\n", it[in].reference);
-					chlog(cn, "Took %s from depot", it[in].name);
+					do_char_log(cn, 1, "You took the %s from your depot.\n", world.items[in].reference);
+					chlog(cn, "Took %s from depot", world.items[in].name);
 				}
 				else
 				{
-					do_char_log(cn, 0, "You cannot take the %s because your inventory is full.\n", it[in].reference);
+					do_char_log(cn, 0, "You cannot take the %s because your inventory is full.\n", world.items[in].reference);
 				}
 			}
 
@@ -6301,8 +6301,8 @@ void do_depot_char(int cn, int co, int nr)
 
 			if ((in = ch[co].depot[nr])!=0)
 			{
-				do_char_log(cn, 1, "%s:\n", it[in].name);
-				do_char_log(cn, 1, "%s\n", it[in].description);
+				do_char_log(cn, 1, "%s:\n", world.items[in].name);
+				do_char_log(cn, 1, "%s\n", world.items[in].description);
 			}
 		}
 	}
@@ -6438,13 +6438,13 @@ void do_look_char(int cn, int co, int godflag, int autoflag, int lootflag)
 	buf[0] = SV_LOOK1;
 	if (p<=75)
 	{
-		put_u16(buf + 1, (ch[co].worn[WN_HEAD] ? it[ch[co].worn[WN_HEAD]].sprite[0] : 0));
-		put_u16(buf + 3, (ch[co].worn[WN_BODY] ? it[ch[co].worn[WN_BODY]].sprite[0] : 0));
-		put_u16(buf + 5, (ch[co].worn[WN_ARMS] ? it[ch[co].worn[WN_ARMS]].sprite[0] : 0));
-		put_u16(buf + 7, (ch[co].worn[WN_LEGS] ? it[ch[co].worn[WN_LEGS]].sprite[0] : 0));
-		put_u16(buf + 9, (ch[co].worn[WN_FEET] ? it[ch[co].worn[WN_FEET]].sprite[0] : 0));
-		put_u16(buf + 11, (ch[co].worn[WN_LHAND] ? it[ch[co].worn[WN_LHAND]].sprite[0] : 0));
-		put_u16(buf + 13, (ch[co].worn[WN_RHAND] ? it[ch[co].worn[WN_RHAND]].sprite[0] : 0));
+		put_u16(buf + 1, (ch[co].worn[WN_HEAD] ? world.items[ch[co].worn[WN_HEAD]].sprite[0] : 0));
+		put_u16(buf + 3, (ch[co].worn[WN_BODY] ? world.items[ch[co].worn[WN_BODY]].sprite[0] : 0));
+		put_u16(buf + 5, (ch[co].worn[WN_ARMS] ? world.items[ch[co].worn[WN_ARMS]].sprite[0] : 0));
+		put_u16(buf + 7, (ch[co].worn[WN_LEGS] ? world.items[ch[co].worn[WN_LEGS]].sprite[0] : 0));
+		put_u16(buf + 9, (ch[co].worn[WN_FEET] ? world.items[ch[co].worn[WN_FEET]].sprite[0] : 0));
+		put_u16(buf + 11, (ch[co].worn[WN_LHAND] ? world.items[ch[co].worn[WN_LHAND]].sprite[0] : 0));
+		put_u16(buf + 13, (ch[co].worn[WN_RHAND] ? world.items[ch[co].worn[WN_RHAND]].sprite[0] : 0));
 		put_u8(buf + 15, autoflag);
 	}
 	else
@@ -6464,8 +6464,8 @@ void do_look_char(int cn, int co, int godflag, int autoflag, int lootflag)
 
 	if (p<=75)
 	{
-		put_u16(buf + 1, (ch[co].worn[WN_CLOAK] ? it[ch[co].worn[WN_CLOAK]].sprite[0] : 0));
-		put_u16(buf + 13, (ch[co].worn[WN_LRING] ? it[ch[co].worn[WN_LRING]].sprite[0] : 0));
+		put_u16(buf + 1, (ch[co].worn[WN_CLOAK] ? world.items[ch[co].worn[WN_CLOAK]].sprite[0] : 0));
+		put_u16(buf + 13, (ch[co].worn[WN_LRING] ? world.items[ch[co].worn[WN_LRING]].sprite[0] : 0));
 	}
 	else
 	{
@@ -6498,11 +6498,11 @@ void do_look_char(int cn, int co, int godflag, int autoflag, int lootflag)
 	buf[0] = SV_LOOK4;
 	if (p<=75)
 	{
-		put_u16(buf + 1, (ch[co].worn[WN_NECK] ? it[ch[co].worn[WN_NECK]].sprite[0] : 0));
-		put_u16(buf + 3, (ch[co].worn[WN_BELT] ? it[ch[co].worn[WN_BELT]].sprite[0] : 0));
-		put_u16(buf + 10, (ch[co].worn[WN_RRING] ? it[ch[co].worn[WN_RRING]].sprite[0] : 0));
-		put_u16(buf + 12, (ch[co].worn[12] ? it[ch[co].worn[12]].sprite[0] : 0));
-		put_u16(buf + 14, (ch[co].worn[13] ? it[ch[co].worn[13]].sprite[0] : 0));
+		put_u16(buf + 1, (ch[co].worn[WN_NECK] ? world.items[ch[co].worn[WN_NECK]].sprite[0] : 0));
+		put_u16(buf + 3, (ch[co].worn[WN_BELT] ? world.items[ch[co].worn[WN_BELT]].sprite[0] : 0));
+		put_u16(buf + 10, (ch[co].worn[WN_RRING] ? world.items[ch[co].worn[WN_RRING]].sprite[0] : 0));
+		put_u16(buf + 12, (ch[co].worn[12] ? world.items[ch[co].worn[12]].sprite[0] : 0));
+		put_u16(buf + 14, (ch[co].worn[13] ? world.items[ch[co].worn[13]].sprite[0] : 0));
 	}
 	else
 	{
@@ -6556,7 +6556,7 @@ void do_look_char(int cn, int co, int godflag, int autoflag, int lootflag)
 			{
 				if ((in = ch[co].item[m])!=0)
 				{
-					spr = it[in].sprite[0];
+					spr = world.items[in].sprite[0];
 					if (ch[co].flags & CF_MERCHANT)
 					{
 						pr = barter(cn, do_item_value(in), 1);
@@ -6584,7 +6584,7 @@ void do_look_char(int cn, int co, int godflag, int autoflag, int lootflag)
 			{
 				if ((in = ch[co].worn[m])!=0 && (ch[co].flags & CF_BODY))
 				{
-					spr = it[in].sprite[0];
+					spr = world.items[in].sprite[0];
 					pr  = 0;
 				}
 				else
@@ -6601,7 +6601,7 @@ void do_look_char(int cn, int co, int godflag, int autoflag, int lootflag)
 		buf[1] = 60;
 		if ((in = ch[co].citem)!=0 && (ch[co].flags & CF_BODY))
 		{
-			spr = it[in].sprite[0];
+			spr = world.items[in].sprite[0];
 			pr  = 0;
 		}
 		else
@@ -6757,7 +6757,7 @@ void do_look_depot(int cn, int co)
 		{
 			if ((in = ch[co].depot[m])!=0)
 			{
-				spr = it[in].sprite[0];
+				spr = world.items[in].sprite[0];
 				pr  = TICKS * do_depot_cost(in);
 			}
 			else
@@ -6790,7 +6790,7 @@ void do_look_player_depot(int cn, char *cv)
 	{
 		if ((in = ch[co].depot[m])!=0)
 		{
-			do_char_log(cn, 1, "%6d: %s\n", in, it[in].name);
+			do_char_log(cn, 1, "%6d: %s\n", in, world.items[in].name);
 			count++;
 		}
 	}
@@ -6817,7 +6817,7 @@ void do_look_player_inventory(int cn, char *cv)
 	{
 		if ((in = ch[co].item[n])!=0)
 		{
-			do_char_log(cn, 1, "%6d: %s\n", in, it[in].name);
+			do_char_log(cn, 1, "%6d: %s\n", in, world.items[in].name);
 			count++;
 		}
 	}
@@ -6844,7 +6844,7 @@ void do_look_player_equipment(int cn, char *cv)
 	{
 		if ((in = ch[co].worn[n])!=0)
 		{
-			do_char_log(cn, 1, "%6d: %s\n", in, it[in].name);
+			do_char_log(cn, 1, "%6d: %s\n", in, world.items[in].name);
 			count++;
 		}
 	}
@@ -6929,11 +6929,11 @@ void do_steal_player(int cn, char *cv, char *ci)
 				ch[co].worn[i_index] = 0;
 			}
 
-			do_char_log(cn, 1, "You stole %s from %s.", it[in].reference, ch[co].name);
+			do_char_log(cn, 1, "You stole %s from %s.", world.items[in].reference, ch[co].name);
 		}
 		else
 		{
-			do_char_log(cn, 0, "You cannot take the %s because your inventory is full.\n", it[in].reference);
+			do_char_log(cn, 0, "You cannot take the %s because your inventory is full.\n", world.items[in].reference);
 		}
 	}
 	else
@@ -7064,30 +7064,30 @@ int do_swap_item(int cn, int n)
 	// check prerequisites:
 	if (tmp)
 	{
-		if (it[tmp].driver==IDR_PERSONAL && it[tmp].data[IDD_PERSONAL_OWNER]!=(unsigned int)cn)
+		if (world.items[tmp].driver==IDR_PERSONAL && world.items[tmp].data[IDD_PERSONAL_OWNER]!=(unsigned int)cn)
 		{
-			if (it[tmp].data[IDD_PERSONAL_OWNER]==0)
+			if (world.items[tmp].data[IDD_PERSONAL_OWNER]==0)
 			{
 				char buf[300];
 
-				it[tmp].data[IDD_PERSONAL_OWNER] = cn;
+				world.items[tmp].data[IDD_PERSONAL_OWNER] = cn;
 
 				sprintf(buf, "%s Engraved in it are the letters \"%s\".",
-				        it[tmp].description, ch[cn].name);
+				        world.items[tmp].description, ch[cn].name);
 				if (strlen(buf)<200)
 				{
-					strcpy(it[tmp].description, buf);
+					strcpy(world.items[tmp].description, buf);
 				}
 			}
 			else
 			{
-				do_char_log(cn, 0, "The gods frown at your attempt to wear another ones %s.\n", it[tmp].reference);
+				do_char_log(cn, 0, "The gods frown at your attempt to wear another ones %s.\n", world.items[tmp].reference);
 				return(-1);
 			}
 		}
 		for (m = 0; m<5; m++)
 		{
-			if (it[tmp].attrib[m][2]>ch[cn].attrib[m][0])
+			if (world.items[tmp].attrib[m][2]>ch[cn].attrib[m][0])
 			{
 				do_char_log(cn, 0, "You're %s to use that.\n", at_text[m]);
 				return(-1);
@@ -7095,42 +7095,42 @@ int do_swap_item(int cn, int n)
 		}
 		for (m = 0; m<50; m++)
 		{
-			if (it[tmp].skill[m][2]>ch[cn].skill[m][0])
+			if (world.items[tmp].skill[m][2]>ch[cn].skill[m][0])
 			{
 				do_char_log(cn, 0, "You don't know how to use that.\n");
 				return(-1);
 			}
-			if (it[tmp].skill[m][2] && !ch[cn].skill[m][0])
+			if (world.items[tmp].skill[m][2] && !ch[cn].skill[m][0])
 			{
 				do_char_log(cn, 0, "You don't know how to use that.\n");
 				return(-1);
 			}
 		}
-		if (it[tmp].hp[2]>ch[cn].hp[0])
+		if (world.items[tmp].hp[2]>ch[cn].hp[0])
 		{
 			do_char_log(cn, 0, "You don't have enough life force to use that.\n");
 			return(-1);
 		}
-		if (it[tmp].end[2]>ch[cn].end[0])
+		if (world.items[tmp].end[2]>ch[cn].end[0])
 		{
 			do_char_log(cn, 0, "You don't have enough endurance to use that.\n");
 			return(-1);
 		}
-		if (it[tmp].mana[2]>ch[cn].mana[0])
+		if (world.items[tmp].mana[2]>ch[cn].mana[0])
 		{
 			do_char_log(cn, 0, "You don't have enough mana to use that.\n");
 			return(-1);
 		}
 
-		if ((it[tmp].driver==IDR_SKUAWEAPON && (ch[cn].kindred & KIN_PURPLE)) ||
-		    (it[tmp].driver==IDR_PURPLEWEAPON && !(ch[cn].kindred & KIN_PURPLE)) ||
-		    (it[tmp].driver==IDR_SEYANSWORD && !(ch[cn].kindred & KIN_SEYAN_DU)))
+		if ((world.items[tmp].driver==IDR_SKUAWEAPON && (ch[cn].kindred & KIN_PURPLE)) ||
+		    (world.items[tmp].driver==IDR_PURPLEWEAPON && !(ch[cn].kindred & KIN_PURPLE)) ||
+		    (world.items[tmp].driver==IDR_SEYANSWORD && !(ch[cn].kindred & KIN_SEYAN_DU)))
 		{
 			do_char_log(cn, 0, "Ouch. That hurt.\n");
 			return(-1);
 		}
 
-		if (it[tmp].min_rank>points2rank(ch[cn].points_tot))
+		if (world.items[tmp].min_rank>points2rank(ch[cn].points_tot))
 		{
 			do_char_log(cn, 0, "You're not experienced enough to use that.\n");
 			return(-1);
@@ -7141,7 +7141,7 @@ int do_swap_item(int cn, int n)
 		switch(n)
 		{
 		case    WN_HEAD:
-			if (!(it[tmp].placement & PL_HEAD))
+			if (!(world.items[tmp].placement & PL_HEAD))
 			{
 				return( -1);
 			}
@@ -7150,7 +7150,7 @@ int do_swap_item(int cn, int n)
 				break;
 			}
 		case    WN_NECK:
-			if (!(it[tmp].placement & PL_NECK))
+			if (!(world.items[tmp].placement & PL_NECK))
 			{
 				return( -1);
 			}
@@ -7159,7 +7159,7 @@ int do_swap_item(int cn, int n)
 				break;
 			}
 		case    WN_BODY:
-			if (!(it[tmp].placement & PL_BODY))
+			if (!(world.items[tmp].placement & PL_BODY))
 			{
 				return( -1);
 			}
@@ -7168,7 +7168,7 @@ int do_swap_item(int cn, int n)
 				break;
 			}
 		case    WN_ARMS:
-			if (!(it[tmp].placement & PL_ARMS))
+			if (!(world.items[tmp].placement & PL_ARMS))
 			{
 				return( -1);
 			}
@@ -7177,7 +7177,7 @@ int do_swap_item(int cn, int n)
 				break;
 			}
 		case    WN_BELT:
-			if (!(it[tmp].placement & PL_BELT))
+			if (!(world.items[tmp].placement & PL_BELT))
 			{
 				return( -1);
 			}
@@ -7186,7 +7186,7 @@ int do_swap_item(int cn, int n)
 				break;
 			}
 		case    WN_LEGS:
-			if (!(it[tmp].placement & PL_LEGS))
+			if (!(world.items[tmp].placement & PL_LEGS))
 			{
 				return( -1);
 			}
@@ -7195,7 +7195,7 @@ int do_swap_item(int cn, int n)
 				break;
 			}
 		case    WN_FEET:
-			if (!(it[tmp].placement & PL_FEET))
+			if (!(world.items[tmp].placement & PL_FEET))
 			{
 				return( -1);
 			}
@@ -7204,27 +7204,27 @@ int do_swap_item(int cn, int n)
 				break;
 			}
 		case    WN_LHAND:
-			if (!(it[tmp].placement & PL_SHIELD))
+			if (!(world.items[tmp].placement & PL_SHIELD))
 			{
 				return( -1);
 			}
-			if ((in = ch[cn].worn[WN_RHAND])!=0 && (it[in].placement & PL_TWOHAND))
+			if ((in = ch[cn].worn[WN_RHAND])!=0 && (world.items[in].placement & PL_TWOHAND))
 			{
 				return( -1);
 			}
 			break;
 		case    WN_RHAND:
-			if (!(it[tmp].placement & PL_WEAPON))
+			if (!(world.items[tmp].placement & PL_WEAPON))
 			{
 				return( -1);
 			}
-			if ((it[tmp].placement & PL_TWOHAND) && ch[cn].worn[WN_LHAND])
+			if ((world.items[tmp].placement & PL_TWOHAND) && ch[cn].worn[WN_LHAND])
 			{
 				return( -1);
 			}
 			break;
 		case    WN_CLOAK:
-			if (!(it[tmp].placement & PL_CLOAK))
+			if (!(world.items[tmp].placement & PL_CLOAK))
 			{
 				return( -1);
 			}
@@ -7234,7 +7234,7 @@ int do_swap_item(int cn, int n)
 			}
 		case    WN_RRING:
 		case    WN_LRING:
-			if (!(it[tmp].placement & PL_RING))
+			if (!(world.items[tmp].placement & PL_RING))
 			{
 				return( -1);
 			}

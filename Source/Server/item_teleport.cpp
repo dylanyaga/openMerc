@@ -32,28 +32,28 @@ void finish_laby_teleport(int cn, int nr, int exp)
 		do_give_exp(cn, exp, 0, -1);
 		chlog(cn, "Solved Labyrinth Part %d", nr);
 	}
-	if ((in2 = ch[cn].citem) && !(in2 & 0x80000000) && (it[in2].flags & IF_LABYDESTROY))
+	if ((in2 = ch[cn].citem) && !(in2 & 0x80000000) && (world.items[in2].flags & IF_LABYDESTROY))
 	{
 		ch[cn].citem = 0;
-		it[in2].used = USE_EMPTY;
-		do_char_log(cn, 1, "Your %s vanished.\n", it[in2].reference);
+		world.items[in2].used = USE_EMPTY;
+		do_char_log(cn, 1, "Your %s vanished.\n", world.items[in2].reference);
 	}
 	for (n = 0; n<40; n++)
 	{
-		if ((in2 = ch[cn].item[n]) && (it[in2].flags & IF_LABYDESTROY))
+		if ((in2 = ch[cn].item[n]) && (world.items[in2].flags & IF_LABYDESTROY))
 		{
 			ch[cn].item[n] = 0;
-			it[in2].used = USE_EMPTY;
-			do_char_log(cn, 1, "Your %s vanished.\n", it[in2].reference);
+			world.items[in2].used = USE_EMPTY;
+			do_char_log(cn, 1, "Your %s vanished.\n", world.items[in2].reference);
 		}
 	}
 	for (n = 0; n<20; n++)
 	{
-		if ((in2 = ch[cn].worn[n]) && (it[in2].flags & IF_LABYDESTROY))
+		if ((in2 = ch[cn].worn[n]) && (world.items[in2].flags & IF_LABYDESTROY))
 		{
 			ch[cn].worn[n] = 0;
-			it[in2].used = USE_EMPTY;
-			do_char_log(cn, 1, "Your %s vanished.\n", it[in2].reference);
+			world.items[in2].used = USE_EMPTY;
+			do_char_log(cn, 1, "Your %s vanished.\n", world.items[in2].reference);
 		}
 	}
 
@@ -62,8 +62,8 @@ void finish_laby_teleport(int cn, int nr, int exp)
 		if ((in2 = ch[cn].spell[n]))
 		{
 			ch[cn].spell[n] = 0;
-			it[in2].used = USE_EMPTY;
-			do_char_log(cn, 1, "Your %s vanished.\n", it[in2].name);
+			world.items[in2].used = USE_EMPTY;
+			do_char_log(cn, 1, "Your %s vanished.\n", world.items[in2].name);
 		}
 	}
 
@@ -82,7 +82,7 @@ static int is_nolab_item(int in)
 		return( 0);
 	}
 
-	switch(it[in].temp)
+	switch(world.items[in].temp)
 	{
 
 	case IT_TAVERNSCROLL:               // tavern scroll
@@ -106,7 +106,7 @@ int teleport(int cn, int in)
 	{
 		return( 1);
 	}
-	if (it[in].flags & IF_USEACTIVATE && !(it[in].active))
+	if (world.items[in].flags & IF_USEACTIVATE && !(world.items[in].active))
 	{
 		return( 1);
 	}
@@ -114,8 +114,8 @@ int teleport(int cn, int in)
 	if ((in2 = ch[cn].citem) && is_nolab_item(in2))
 	{
 		ch[cn].citem = 0;
-		it[in2].used = USE_EMPTY;
-		do_char_log(cn, 1, "Your %s vanished.\n", it[in2].reference);
+		world.items[in2].used = USE_EMPTY;
+		do_char_log(cn, 1, "Your %s vanished.\n", world.items[in2].reference);
 	}
 
 	for (n = 0; n<40; n++)
@@ -123,28 +123,28 @@ int teleport(int cn, int in)
 		if ((in2 = ch[cn].item[n]) && is_nolab_item(in2))
 		{
 			ch[cn].item[n] = 0;
-			it[in2].used = USE_EMPTY;
-			do_char_log(cn, 1, "Your %s vanished.\n", it[in2].reference);
+			world.items[in2].used = USE_EMPTY;
+			do_char_log(cn, 1, "Your %s vanished.\n", world.items[in2].reference);
 		}
 	}
 
 	for (n = 0; n<20; n++)
 	{
-		if ((in2 = ch[cn].spell[n]) && (it[in2].temp==SK_RECALL))
+		if ((in2 = ch[cn].spell[n]) && (world.items[in2].temp==SK_RECALL))
 		{
 			ch[cn].spell[n] = 0;
-			it[in2].used = USE_EMPTY;
+			world.items[in2].used = USE_EMPTY;
 		}
 	}
 
-	if (it[in].data[IDD_TELE_LAB])     // lab-solved teleport
+	if (world.items[in].data[IDD_TELE_LAB])     // lab-solved teleport
 	{
-		return(use_labtransfer(cn, it[in].data[IDD_TELE_LAB], it[in].data[IDD_TELE_LABEXP]));
+		return(use_labtransfer(cn, world.items[in].data[IDD_TELE_LAB], world.items[in].data[IDD_TELE_LABEXP]));
 	}
 	else
 	{
 		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
-		god_transfer_char(cn, it[in].data[IDD_TELE_X], it[in].data[IDD_TELE_Y]);
+		god_transfer_char(cn, world.items[in].data[IDD_TELE_X], world.items[in].data[IDD_TELE_Y]);
 		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 	}
 
@@ -161,15 +161,15 @@ int teleport2(int cn, int in2)
 	}
 
 	chlog(cn, "Used teleport scroll to %d,%d (%s)",
-	      it[in2].data[IDD_TSCROLL_X],
-	      it[in2].data[IDD_TSCROLL_Y],
-	      get_area_m(it[in2].data[IDD_TSCROLL_X], it[in2].data[IDD_TSCROLL_Y], 0));
+	      world.items[in2].data[IDD_TSCROLL_X],
+	      world.items[in2].data[IDD_TSCROLL_Y],
+	      get_area_m(world.items[in2].data[IDD_TSCROLL_X], world.items[in2].data[IDD_TSCROLL_Y], 0));
 
-	if (it[in2].data[IDD_TSCROLL_LAGTIME] && it[in2].data[IDD_TSCROLL_LAGTIME] + TICKS * 60 * 4<(unsigned int)world.globals->ticker)
+	if (world.items[in2].data[IDD_TSCROLL_LAGTIME] && world.items[in2].data[IDD_TSCROLL_LAGTIME] + TICKS * 60 * 4<(unsigned int)world.globals->ticker)
 	{
 		chlog(cn, "Lag Scroll Time Difference: %d ticks (%.2fs)",
-		      world.globals->ticker - it[in2].data[IDD_TSCROLL_LAGTIME],
-		      (world.globals->ticker - it[in2].data[IDD_TSCROLL_LAGTIME]) / (double)TICKS);
+		      world.globals->ticker - world.items[in2].data[IDD_TSCROLL_LAGTIME],
+		      (world.globals->ticker - world.items[in2].data[IDD_TSCROLL_LAGTIME]) / (double)TICKS);
 
 		do_char_log(cn, 0, "Sorry, this lag scroll was too old. You need to use it four minutes after lagging out or earlier!\n");
 
@@ -183,18 +183,18 @@ int teleport2(int cn, int in2)
 		return( 0);
 	}
 
-	strcpy(it[in].name, "Teleport");
-	it[in].flags |= IF_SPELL;
-	it[in].sprite[1] = 90;
-	it[in].duration  = it[in].active = 180;
-	it[in].temp  = SK_RECALL;
-	it[in].power = it[in2].power;
-	it[in].data[IDD_RECALL_X] = it[in2].data[IDD_TSCROLL_X];
-	it[in].data[IDD_RECALL_Y] = it[in2].data[IDD_TSCROLL_Y];
+	strcpy(world.items[in].name, "Teleport");
+	world.items[in].flags |= IF_SPELL;
+	world.items[in].sprite[1] = 90;
+	world.items[in].duration  = world.items[in].active = 180;
+	world.items[in].temp  = SK_RECALL;
+	world.items[in].power = world.items[in2].power;
+	world.items[in].data[IDD_RECALL_X] = world.items[in2].data[IDD_TSCROLL_X];
+	world.items[in].data[IDD_RECALL_Y] = world.items[in2].data[IDD_TSCROLL_Y];
 
 	if (!add_spell(cn, in))
 	{
-		do_char_log(cn, 1, "Magical interference neutralised the %s's effect.\n", it[in].name);
+		do_char_log(cn, 1, "Magical interference neutralised the %s's effect.\n", world.items[in].name);
 		return(0);
 	}
 	fx_add_effect(FX_CASTERMAGIC, 0, ch[cn].x, ch[cn].y, 0);
@@ -209,8 +209,8 @@ int use_labyrinth(int cn, int in)
 	if ((in2 = ch[cn].citem) && is_nolab_item(in2))
 	{
 		ch[cn].citem = 0;
-		it[in2].used = USE_EMPTY;
-		do_char_log(cn, 1, "Your %s vanished.\n", it[in2].reference);
+		world.items[in2].used = USE_EMPTY;
+		do_char_log(cn, 1, "Your %s vanished.\n", world.items[in2].reference);
 	}
 
 	for (n = 0; n<40; n++)
@@ -218,17 +218,17 @@ int use_labyrinth(int cn, int in)
 		if ((in2 = ch[cn].item[n]) && is_nolab_item(in2))
 		{
 			ch[cn].item[n] = 0;
-			it[in2].used = USE_EMPTY;
-			do_char_log(cn, 1, "Your %s vanished.\n", it[in2].reference);
+			world.items[in2].used = USE_EMPTY;
+			do_char_log(cn, 1, "Your %s vanished.\n", world.items[in2].reference);
 		}
 	}
 
 	for (n = 0; n<20; n++)
 	{
-		if ((in2 = ch[cn].spell[n]) && (it[in2].temp==SK_RECALL))
+		if ((in2 = ch[cn].spell[n]) && (world.items[in2].temp==SK_RECALL))
 		{
 			ch[cn].spell[n] = 0;
-			it[in2].used = USE_EMPTY;
+			world.items[in2].used = USE_EMPTY;
 		}
 	}
 
@@ -305,7 +305,7 @@ int use_labyrinth(int cn, int in)
 
 int use_ladder(int cn, int in)
 {
-	god_transfer_char(cn, it[in].x + it[in].data[IDD_LADDER_DX], it[in].y + it[in].data[IDD_LADDER_DY]);
+	god_transfer_char(cn, world.items[in].x + world.items[in].data[IDD_LADDER_DX], world.items[in].y + world.items[in].data[IDD_LADDER_DY]);
 
 	return(1);
 }
@@ -318,7 +318,7 @@ int teleport3(int cn, int in)    // out of labyrinth
 	{
 		return( 1);
 	}
-	if (it[in].flags & IF_USEACTIVATE && !(it[in].active))
+	if (world.items[in].flags & IF_USEACTIVATE && !(world.items[in].active))
 	{
 		return( 1);
 	}
@@ -326,8 +326,8 @@ int teleport3(int cn, int in)    // out of labyrinth
 	if ((in2 = ch[cn].citem) && is_nolab_item(in2))
 	{
 		ch[cn].citem = 0;
-		it[in2].used = USE_EMPTY;
-		do_char_log(cn, 1, "Your %s vanished.\n", it[in2].reference);
+		world.items[in2].used = USE_EMPTY;
+		do_char_log(cn, 1, "Your %s vanished.\n", world.items[in2].reference);
 	}
 
 	for (n = 0; n<40; n++)
@@ -335,46 +335,46 @@ int teleport3(int cn, int in)    // out of labyrinth
 		if ((in2 = ch[cn].item[n]) && is_nolab_item(in2))
 		{
 			ch[cn].item[n] = 0;
-			it[in2].used = USE_EMPTY;
-			do_char_log(cn, 1, "Your %s vanished.\n", it[in2].reference);
+			world.items[in2].used = USE_EMPTY;
+			do_char_log(cn, 1, "Your %s vanished.\n", world.items[in2].reference);
 		}
 	}
 
 	for (n = 0; n<20; n++)
 	{
-		if ((in2 = ch[cn].spell[n]) && (it[in2].temp==SK_RECALL))
+		if ((in2 = ch[cn].spell[n]) && (world.items[in2].temp==SK_RECALL))
 		{
 			ch[cn].spell[n] = 0;
-			it[in2].used = USE_EMPTY;
+			world.items[in2].used = USE_EMPTY;
 		}
 	}
 
 	fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
-	god_transfer_char(cn, it[in].data[IDD_TELE_X], it[in].data[IDD_TELE_Y]);
+	god_transfer_char(cn, world.items[in].data[IDD_TELE_X], world.items[in].data[IDD_TELE_Y]);
 	fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 
-	if ((in2 = ch[cn].citem) && !(in2 & 0x80000000) && (it[in2].flags & IF_LABYDESTROY))
+	if ((in2 = ch[cn].citem) && !(in2 & 0x80000000) && (world.items[in2].flags & IF_LABYDESTROY))
 	{
 		ch[cn].citem = 0;
-		it[in2].used = USE_EMPTY;
-		do_char_log(cn, 1, "Your %s vanished.\n", it[in2].reference);
+		world.items[in2].used = USE_EMPTY;
+		do_char_log(cn, 1, "Your %s vanished.\n", world.items[in2].reference);
 	}
 	for (n = 0; n<40; n++)
 	{
-		if ((in2 = ch[cn].item[n]) && (it[in2].flags & IF_LABYDESTROY))
+		if ((in2 = ch[cn].item[n]) && (world.items[in2].flags & IF_LABYDESTROY))
 		{
 			ch[cn].item[n] = 0;
-			it[in2].used = USE_EMPTY;
-			do_char_log(cn, 1, "Your %s vanished.\n", it[in2].reference);
+			world.items[in2].used = USE_EMPTY;
+			do_char_log(cn, 1, "Your %s vanished.\n", world.items[in2].reference);
 		}
 	}
 	for (n = 0; n<20; n++)
 	{
-		if ((in2 = ch[cn].worn[n]) && (it[in2].flags & IF_LABYDESTROY))
+		if ((in2 = ch[cn].worn[n]) && (world.items[in2].flags & IF_LABYDESTROY))
 		{
 			ch[cn].worn[n] = 0;
-			it[in2].used = USE_EMPTY;
-			do_char_log(cn, 1, "Your %s vanished.\n", it[in2].reference);
+			world.items[in2].used = USE_EMPTY;
+			do_char_log(cn, 1, "Your %s vanished.\n", world.items[in2].reference);
 		}
 	}
 
@@ -424,36 +424,36 @@ int use_seyan_portal(int cn, int in)
 
 		in2 = god_create_item(IT_SEYANSWORD);
 		god_give_char(in2, cn);
-		it[in2].data[IDD_SEYANSWORD_OWNER] = cn;
+		world.items[in2].data[IDD_SEYANSWORD_OWNER] = cn;
 	}
 
-	if ((in2 = ch[cn].citem) && !(in2 & 0x80000000) && (it[in2].flags & IF_LABYDESTROY))
+	if ((in2 = ch[cn].citem) && !(in2 & 0x80000000) && (world.items[in2].flags & IF_LABYDESTROY))
 	{
 		ch[cn].citem = 0;
-		it[in2].used = USE_EMPTY;
-		do_char_log(cn, 1, "Your %s vanished.\n", it[in2].reference);
+		world.items[in2].used = USE_EMPTY;
+		do_char_log(cn, 1, "Your %s vanished.\n", world.items[in2].reference);
 	}
 	for (n = 0; n<40; n++)
 	{
-		if ((in2 = ch[cn].item[n]) && (it[in2].flags & IF_LABYDESTROY))
+		if ((in2 = ch[cn].item[n]) && (world.items[in2].flags & IF_LABYDESTROY))
 		{
 			ch[cn].item[n] = 0;
-			it[in2].used = USE_EMPTY;
-			do_char_log(cn, 1, "Your %s vanished.\n", it[in2].reference);
+			world.items[in2].used = USE_EMPTY;
+			do_char_log(cn, 1, "Your %s vanished.\n", world.items[in2].reference);
 		}
 	}
 	for (n = 0; n<20; n++)
 	{
-		if ((in2 = ch[cn].worn[n]) && (it[in2].flags & IF_LABYDESTROY))
+		if ((in2 = ch[cn].worn[n]) && (world.items[in2].flags & IF_LABYDESTROY))
 		{
 			ch[cn].worn[n] = 0;
-			it[in2].used = USE_EMPTY;
-			do_char_log(cn, 1, "Your %s vanished.\n", it[in2].reference);
+			world.items[in2].used = USE_EMPTY;
+			do_char_log(cn, 1, "Your %s vanished.\n", world.items[in2].reference);
 		}
 	}
 
 	fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
-	god_transfer_char(cn, it[in].data[IDD_TELE_X], it[in].data[IDD_TELE_Y]);
+	god_transfer_char(cn, world.items[in].data[IDD_TELE_X], world.items[in].data[IDD_TELE_Y]);
 	fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 
 	return(1);
@@ -463,23 +463,23 @@ int explorer_point(int cn, int in)
 {
 	int exp;
 
-	if (!(ch[cn].data[CHD_EXPLORE1ST + 0] & it[in].data[IDD_EXPLORE_FLAGS1ST]) && !(ch[cn].data[CHD_EXPLORE1ST + 1] & it[in].data[IDD_EXPLORE_FLAGS1ST + 1]) &&
-	    !(ch[cn].data[CHD_EXPLORE1ST + 2] & it[in].data[IDD_EXPLORE_FLAGS1ST + 2]) && !(ch[cn].data[CHD_EXPLORE1ST + 3] & it[in].data[IDD_EXPLORE_FLAGS1ST + 3]))
+	if (!(ch[cn].data[CHD_EXPLORE1ST + 0] & world.items[in].data[IDD_EXPLORE_FLAGS1ST]) && !(ch[cn].data[CHD_EXPLORE1ST + 1] & world.items[in].data[IDD_EXPLORE_FLAGS1ST + 1]) &&
+	    !(ch[cn].data[CHD_EXPLORE1ST + 2] & world.items[in].data[IDD_EXPLORE_FLAGS1ST + 2]) && !(ch[cn].data[CHD_EXPLORE1ST + 3] & world.items[in].data[IDD_EXPLORE_FLAGS1ST + 3]))
 	{
 
-		ch[cn].data[CHD_EXPLORE1ST + 0] |= it[in].data[IDD_EXPLORE_FLAGS1ST];
-		ch[cn].data[CHD_EXPLORE1ST + 1] |= it[in].data[IDD_EXPLORE_FLAGS1ST + 1];
-		ch[cn].data[CHD_EXPLORE1ST + 2] |= it[in].data[IDD_EXPLORE_FLAGS1ST + 2];
-		ch[cn].data[CHD_EXPLORE1ST + 3] |= it[in].data[IDD_EXPLORE_FLAGS1ST + 3];
+		ch[cn].data[CHD_EXPLORE1ST + 0] |= world.items[in].data[IDD_EXPLORE_FLAGS1ST];
+		ch[cn].data[CHD_EXPLORE1ST + 1] |= world.items[in].data[IDD_EXPLORE_FLAGS1ST + 1];
+		ch[cn].data[CHD_EXPLORE1ST + 2] |= world.items[in].data[IDD_EXPLORE_FLAGS1ST + 2];
+		ch[cn].data[CHD_EXPLORE1ST + 3] |= world.items[in].data[IDD_EXPLORE_FLAGS1ST + 3];
 
 		do_char_log(cn, 0, "You found a new exploration point!\n");
 		ch[cn].luck += 10;
 
-		exp  = it[in].data[IDD_EXPLORE_EXP] / 2 + RANDOM(it[in].data[IDD_EXPLORE_EXP]); // some randomness
+		exp  = world.items[in].data[IDD_EXPLORE_EXP] / 2 + RANDOM(world.items[in].data[IDD_EXPLORE_EXP]); // some randomness
 		exp  = min(ch[cn].points_tot / 10, exp);        // not more than 10% of total experience
 		exp += RANDOM(exp / 10 + 1);                          // some more randomness (needs +1 to avoid division by zero)
 
-		xlog("exp point giving %d (%d) exp, char has %d exp", exp, it[in].data[IDD_EXPLORE_EXP], ch[cn].points_tot);
+		xlog("exp point giving %d (%d) exp, char has %d exp", exp, world.items[in].data[IDD_EXPLORE_EXP], ch[cn].points_tot);
 		do_give_exp(cn, exp, 0, -1);
 
 	}

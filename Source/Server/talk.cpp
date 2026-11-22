@@ -915,7 +915,7 @@ void answer_spellinfo(int cn, int co)
 			if ((in = ch[cn].spell[n]))
 			{
 				do_sayx(cn, "%s, for %dm %ds.",
-				        it[in].name, it[in].active / (18 * 60), (it[in].active / 18) % 60);
+				        world.items[in].name, world.items[in].active / (18 * 60), (world.items[in].active / 18) % 60);
 				found = 1;
 			}
 		}

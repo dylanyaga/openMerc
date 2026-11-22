@@ -24,12 +24,12 @@ int use_create_item(int cn, int in)
 	{
 		return( 0);
 	}
-	if (it[in].active)
+	if (world.items[in].active)
 	{
 		return( 0);
 	}
 
-	n = it[in].data[IDD_CREATE_TEMPLATE];
+	n = world.items[in].data[IDD_CREATE_TEMPLATE];
 
 	if (n<=0 || n>=MAXTITEM)
 	{
@@ -40,31 +40,31 @@ int use_create_item(int cn, int in)
 
 	if (!god_give_char(in2, cn))
 	{
-		do_char_log(cn, 0, "Your backpack is full, so you can't take the %s.\n", it[in2].reference);
-		it[in2].used = USE_EMPTY;
+		do_char_log(cn, 0, "Your backpack is full, so you can't take the %s.\n", world.items[in2].reference);
+		world.items[in2].used = USE_EMPTY;
 		return(0);
 	}
-	do_char_log(cn, 1, "You got a %s.\n", it[in2].reference);
-	chlog(cn, "Got %s from %s", it[in2].name, it[in].name);
+	do_char_log(cn, 1, "You got a %s.\n", world.items[in2].reference);
+	chlog(cn, "Got %s from %s", world.items[in2].name, world.items[in].name);
 
-	if (it[in].data[IDD_CREATE_PERSONAL] && it[in].driver==IDR_PERSONALCHEST)
+	if (world.items[in].data[IDD_CREATE_PERSONAL] && world.items[in].driver==IDR_PERSONALCHEST)
 	{
 		char buf[300];
 
-		do_char_log(cn, 0, "You feel yourself form a magical connection with the %s.\n", it[in2].reference);
-		it[in2].data[IDD_PERSONAL_OWNER] = cn;
+		do_char_log(cn, 0, "You feel yourself form a magical connection with the %s.\n", world.items[in2].reference);
+		world.items[in2].data[IDD_PERSONAL_OWNER] = cn;
 
 		sprintf(buf, "%s Engraved in it are the letters \"%s\".",
-		        it[in2].description, ch[cn].name);
+		        world.items[in2].description, ch[cn].name);
 		if (strlen(buf)<200)
 		{
-			strcpy(it[in2].description, buf);
+			strcpy(world.items[in2].description, buf);
 		}
 	}
 
-	if (it[in].driver==IDR_ATTACKTRIGGER)
+	if (world.items[in].driver==IDR_ATTACKTRIGGER)
 	{
-		do_area_notify(cn, 0, it[in].x, it[in].y, NT_HITME, cn, 0, 0, 0);
+		do_area_notify(cn, 0, world.items[in].x, world.items[in].y, NT_HITME, cn, 0, 0, 0);
 	}
 
 	return(1);
@@ -78,15 +78,15 @@ int use_create_gold(int cn, int in)
 	{
 		return( 0);
 	}
-	if (it[in].active)
+	if (world.items[in].active)
 	{
 		return( 0);
 	}
 
-	n = it[in].data[IDD_GOLDCHEST_AMOUNT];
+	n = world.items[in].data[IDD_GOLDCHEST_AMOUNT];
 
 	do_char_log(cn, 1, "You got a %dG.\n", n);
-	chlog(cn, "Got %dG from %s", n, it[in].name);
+	chlog(cn, "Got %dG from %s", n, world.items[in].name);
 	ch[cn].gold += n * 100;
 
 	return(1);
@@ -100,7 +100,7 @@ int use_create_item2(int cn, int in)
 	{
 		return( 0);
 	}
-	if (it[in].active)
+	if (world.items[in].active)
 	{
 		return( 0);
 	}
@@ -109,12 +109,12 @@ int use_create_item2(int cn, int in)
 	{
 		return( 0);
 	}
-	if (it[in3].temp!=it[in].data[IDD_WATERPOT_NEEDS])
+	if (world.items[in3].temp!=world.items[in].data[IDD_WATERPOT_NEEDS])
 	{
 		return( 0);
 	}
 
-	n = it[in].data[IDD_WATERPOT_TEMPLATE];
+	n = world.items[in].data[IDD_WATERPOT_TEMPLATE];
 
 	if (n<=0 || n>=MAXTITEM)
 	{
@@ -125,14 +125,14 @@ int use_create_item2(int cn, int in)
 
 	if (!god_give_char(in2, cn))
 	{
-		do_char_log(cn, 0, "Your backpack is full, so you can't take the %s.\n", it[in2].reference);
-		it[in2].used = USE_EMPTY;
+		do_char_log(cn, 0, "Your backpack is full, so you can't take the %s.\n", world.items[in2].reference);
+		world.items[in2].used = USE_EMPTY;
 		return(0);
 	}
-	do_char_log(cn, 1, "You got a %s.\n", it[in2].reference);
-	chlog(cn, "Got %s from %s", it[in2].name, it[in].name);
+	do_char_log(cn, 1, "You got a %s.\n", world.items[in2].reference);
+	chlog(cn, "Got %s from %s", world.items[in2].name, world.items[in].name);
 
-	it[in3].used = USE_EMPTY;
+	world.items[in3].used = USE_EMPTY;
 	ch[cn].citem = 0;
 
 	return(1);
@@ -146,14 +146,14 @@ int use_create_item3(int cn, int in)
 	{
 		return( 0);
 	}
-	if (it[in].active)
+	if (world.items[in].active)
 	{
 		return( 0);
 	}
 
 	for (n = 0; n<10; n++)
 	{
-		if (!it[in].data[n])
+		if (!world.items[in].data[n])
 		{
 			break;
 		}
@@ -164,7 +164,7 @@ int use_create_item3(int cn, int in)
 	}
 
 	n = RANDOM(n);
-	n = it[in].data[n];
+	n = world.items[in].data[n];
 
 	if (n<=0 || n>=MAXTITEM)
 	{
@@ -203,11 +203,11 @@ int use_create_item3(int cn, int in)
 	if (!god_give_char(in2, cn))
 	{
 		do_char_log(cn, 0, "Your backpack is full, so you can't take anything.\n");
-		it[in2].used = USE_EMPTY;
+		world.items[in2].used = USE_EMPTY;
 		return(0);
 	}
-	do_char_log(cn, 1, "You got a %s.\n", it[in2].reference);
-	chlog(cn, "Got %s from %s", it[in2].name, it[in].name);
+	do_char_log(cn, 1, "You got a %s.\n", world.items[in2].reference);
+	chlog(cn, "Got %s from %s", world.items[in2].name, world.items[in].name);
 
 	return(1);
 }
@@ -216,7 +216,7 @@ int use_bag(int cn, int in)
 {
 	int co, owner;
 
-	co = it[in].data[IDD_TOMB_BODY];
+	co = world.items[in].data[IDD_TOMB_BODY];
 	owner = ch[co].data[CHD_CORPSEOWNER];
 
 	// prevent graverobbing by the unauthorized
@@ -256,17 +256,17 @@ int use_pile(int cn, int in)
 		360, 341, 344, 347, 372, 372, 372, 489, 372, 372
 	};                                                      // gold, big jewels, gargoyle
 
-	if (it[in].active)
+	if (world.items[in].active)
 	{
 		return( 0);
 	}
 
 	// destroy this object
-	it[in].used = USE_EMPTY;
-	x = it[in].x;
-	y = it[in].y;
+	world.items[in].used = USE_EMPTY;
+	x = world.items[in].x;
+	y = world.items[in].y;
 	m = x + y * MAPX;
-	level = it[in].data[IDD_PILE_LEVEL];
+	level = world.items[in].data[IDD_PILE_LEVEL];
 	world.map[m].it = 0;
 
 	// decide what the player's gonna find
@@ -319,15 +319,15 @@ int use_pile(int cn, int in)
 
 		// create it and give it to player (unless it's the monster, then have it attack)
 		in2 = god_create_item(tmp);
-		if (it[in2].flags & IF_TAKE)      // takeable object?
+		if (world.items[in2].flags & IF_TAKE)      // takeable object?
 		{
 			god_give_char(in2, cn);
-			do_char_log(cn, 0, "You've found a %s!\n", it[in2].reference);
+			do_char_log(cn, 0, "You've found a %s!\n", world.items[in2].reference);
 		}
 		else     // no? then it's an object which creates a monster
 		{
 			god_drop_item(in2, x, y);
-			fx_add_effect(FX_ITEMANIM, 16, in2, it[in2].data[0], 0);
+			fx_add_effect(FX_ITEMANIM, 16, in2, world.items[in2].data[0], 0);
 		}
 	}
 	return(1);
@@ -358,10 +358,10 @@ int use_garbage(int cn, int in)
 	else
 	{
 		ch[cn].citem = 0;
-		it[in2].used = USE_EMPTY;
+		world.items[in2].used = USE_EMPTY;
 		/* JC, 000615: set item in hand to nothing, effectively destroying it */
 
-		do_char_log(cn, 1, "You disposed of the %s.\n", it[in2].reference);
+		do_char_log(cn, 1, "You disposed of the %s.\n", world.items[in2].reference);
 	}
 
 	return(1);

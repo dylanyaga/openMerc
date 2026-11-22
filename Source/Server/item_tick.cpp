@@ -21,7 +21,7 @@ int item_age(int in)
 {
 	int act, st;
 
-	if (it[in].active)
+	if (world.items[in].active)
 	{
 		act = 1;
 	}
@@ -30,59 +30,59 @@ int item_age(int in)
 		act = 0;
 	}
 
-	if ((it[in].max_age[act] && it[in].current_age[act]>it[in].max_age[act]) ||
-	    (it[in].max_damage && it[in].current_damage>it[in].max_damage))
+	if ((world.items[in].max_age[act] && world.items[in].current_age[act]>world.items[in].max_age[act]) ||
+	    (world.items[in].max_damage && world.items[in].current_damage>world.items[in].max_damage))
 	{
-		it[in].flags |= IF_UPDATE;
+		world.items[in].flags |= IF_UPDATE;
 
-		it[in].current_damage = 0;
+		world.items[in].current_damage = 0;
 
-		it[in].current_age[0] = 0;
-		it[in].current_age[1] = 0;
+		world.items[in].current_age[0] = 0;
+		world.items[in].current_age[1] = 0;
 
-		it[in].damage_state++;
+		world.items[in].damage_state++;
 
-		it[in].value /= 2;
+		world.items[in].value /= 2;
 
-		if (it[in].damage_state>1)
+		if (world.items[in].damage_state>1)
 		{
 
-			st = max(0, 4 - it[in].damage_state);
+			st = max(0, 4 - world.items[in].damage_state);
 
-			if (it[in].armor[0]>st)
+			if (world.items[in].armor[0]>st)
 			{
-				it[in].armor[0]--;
+				world.items[in].armor[0]--;
 			}
-			if (it[in].armor[1]>st)
+			if (world.items[in].armor[1]>st)
 			{
-				it[in].armor[1]--;
+				world.items[in].armor[1]--;
 			}
 
-			if (it[in].weapon[0]>st * 2)
+			if (world.items[in].weapon[0]>st * 2)
 			{
-				it[in].weapon[0]--;
-				if (it[in].weapon[0]>0)
+				world.items[in].weapon[0]--;
+				if (world.items[in].weapon[0]>0)
 				{
-					it[in].weapon[0]--;
+					world.items[in].weapon[0]--;
 				}
 			}
-			if (it[in].weapon[1]>st * 2)
+			if (world.items[in].weapon[1]>st * 2)
 			{
-				it[in].weapon[1]--;
-				if (it[in].weapon[1]>0)
+				world.items[in].weapon[1]--;
+				if (world.items[in].weapon[1]>0)
 				{
-					it[in].weapon[1]--;
+					world.items[in].weapon[1]--;
 				}
 			}
 		}
 
-		if (it[in].max_age[0])
+		if (world.items[in].max_age[0])
 		{
-			it[in].sprite[0]++;
+			world.items[in].sprite[0]++;
 		}
-		if (it[in].max_age[1])
+		if (world.items[in].max_age[1])
 		{
-			it[in].sprite[1]++;
+			world.items[in].sprite[1]++;
 		}
 
 		return(1);
@@ -90,11 +90,11 @@ int item_age(int in)
 
 	// expire no-age items in one jump after thirty minutes
 	// lag scrolls vanish after 60 seconds
-	if (!it[in].max_age[act] &&
-	    (it[in].current_age[act]>TICKS * 60 * 30 ||
-	     (it[in].temp==IT_LAGSCROLL && it[in].current_age[act]>TICKS * 60 * 2)))
+	if (!world.items[in].max_age[act] &&
+	    (world.items[in].current_age[act]>TICKS * 60 * 30 ||
+	     (world.items[in].temp==IT_LAGSCROLL && world.items[in].current_age[act]>TICKS * 60 * 2)))
 	{
-		it[in].damage_state = 5;
+		world.items[in].damage_state = 5;
 		return(1);
 	}
 
@@ -105,37 +105,37 @@ void item_damage_worn(int cn, int n, int dam)
 {
 	int in;
 
-	if ((in = ch[cn].worn[n])!=0 && it[in].max_damage)
+	if ((in = ch[cn].worn[n])!=0 && world.items[in].max_damage)
 	{
-		it[in].current_damage += dam;
+		world.items[in].current_damage += dam;
 		if (item_age(in))
 		{
-			if (it[in].damage_state==1)
+			if (world.items[in].damage_state==1)
 			{
 				do_char_log(cn, 1, "The %s you are using is showing signs of use.\n",
-				            it[in].reference);
+				            world.items[in].reference);
 			}
-			else if (it[in].damage_state==2)
+			else if (world.items[in].damage_state==2)
 			{
 				do_char_log(cn, 1, "The %s you are using was slightly damaged.\n",
-				            it[in].reference);
+				            world.items[in].reference);
 			}
-			else if (it[in].damage_state==3)
+			else if (world.items[in].damage_state==3)
 			{
 				do_char_log(cn, 1, "The %s you are using was damaged.\n",
-				            it[in].reference);
+				            world.items[in].reference);
 			}
-			else if (it[in].damage_state==4)
+			else if (world.items[in].damage_state==4)
 			{
 				do_char_log(cn, 0, "The %s you are using was badly damaged.\n",
-				            it[in].reference);
+				            world.items[in].reference);
 			}
-			else if (it[in].damage_state==5)
+			else if (world.items[in].damage_state==5)
 			{
 				ch[cn].worn[n] = 0;
-				it[in].used = USE_EMPTY;
+				world.items[in].used = USE_EMPTY;
 				do_char_log(cn, 0, "The %s you were using was destroyed.\n",
-				            it[in].reference);
+				            world.items[in].reference);
 			}
 			do_update_char(cn);
 		}
@@ -146,37 +146,37 @@ void item_damage_citem(int cn, int dam)
 {
 	int in;
 
-	if ((in = ch[cn].citem)!=0 && !(in & 0x80000000) && it[in].max_damage)
+	if ((in = ch[cn].citem)!=0 && !(in & 0x80000000) && world.items[in].max_damage)
 	{
-		it[in].current_damage += dam;
+		world.items[in].current_damage += dam;
 		if (item_age(in))
 		{
-			if (it[in].damage_state==1)
+			if (world.items[in].damage_state==1)
 			{
 				do_char_log(cn, 1, "The %s you are using is showing signs of use.\n",
-				            it[in].reference);
+				            world.items[in].reference);
 			}
-			else if (it[in].damage_state==2)
+			else if (world.items[in].damage_state==2)
 			{
 				do_char_log(cn, 1, "The %s you are using was slightly damaged.\n",
-				            it[in].reference);
+				            world.items[in].reference);
 			}
-			else if (it[in].damage_state==3)
+			else if (world.items[in].damage_state==3)
 			{
 				do_char_log(cn, 1, "The %s you are using was damaged.\n",
-				            it[in].reference);
+				            world.items[in].reference);
 			}
-			else if (it[in].damage_state==4)
+			else if (world.items[in].damage_state==4)
 			{
 				do_char_log(cn, 0, "The %s you are using was badly damaged.\n",
-				            it[in].reference);
+				            world.items[in].reference);
 			}
-			else if (it[in].damage_state==5)
+			else if (world.items[in].damage_state==5)
 			{
 				ch[cn].citem = 0;
-				it[in].used  = USE_EMPTY;
+				world.items[in].used  = USE_EMPTY;
 				do_char_log(cn, 0, "The %s you were using was destroyed.\n",
-				            it[in].reference);
+				            world.items[in].reference);
 			}
 		}
 	}
@@ -210,13 +210,13 @@ static void lightage(int in, int multi)
 {
 	int m, cn, light, act;
 
-	if ((cn = it[in].carried)!=0)
+	if ((cn = world.items[in].carried)!=0)
 	{
 		m = ch[cn].x + ch[cn].y * MAPX;
 	}
 	else
 	{
-		m = it[in].x + it[in].y * MAPX;
+		m = world.items[in].x + world.items[in].y * MAPX;
 	}
 
 	if (m<1 || m>=MAPX * MAPY)
@@ -236,7 +236,7 @@ static void lightage(int in, int multi)
 
 	light *= multi;
 
-	if (it[in].active)
+	if (world.items[in].active)
 	{
 		act = 1;
 	}
@@ -245,7 +245,7 @@ static void lightage(int in, int multi)
 		act = 0;
 	}
 
-	it[in].current_age[act] += light * 2;
+	world.items[in].current_age[act] += light * 2;
 }
 
 /* CS, 991114: age messages for ice stuff and other stuff */
@@ -254,9 +254,9 @@ static void age_message(int cn, int in, const char *where)
 	const char *msg  = "whatzit";
 	int   font = 1;
 
-	if (it[in].driver == IDR_ICE)   // ice egg or cloak
+	if (world.items[in].driver == IDR_ICE)   // ice egg or cloak
 	{
-		switch (it[in].damage_state)
+		switch (world.items[in].damage_state)
 		{
 		case 1:
 			msg = "The %s %s is beginning to melt.\n";
@@ -278,7 +278,7 @@ static void age_message(int cn, int in, const char *where)
 	}
 	else     // anything else
 	{
-		switch (it[in].damage_state)
+		switch (world.items[in].damage_state)
 		{
 		case 1:
 			msg = "The %s %s is showing signs of age.\n";
@@ -298,7 +298,7 @@ static void age_message(int cn, int in, const char *where)
 			msg  = "The %s %s was so old and battered that it finally vanished.\n";
 		}
 	}
-	do_char_log(cn, font, msg, it[in].reference, where);
+	do_char_log(cn, font, msg, world.items[in].reference, where);
 }
 
 void char_item_expire(int cn)
@@ -320,7 +320,7 @@ void char_item_expire(int cn)
 		in = ch[cn].item[n];
 		if (in)
 		{
-			if (it[in].active)
+			if (world.items[in].active)
 			{
 				act = 1;
 			}
@@ -329,15 +329,15 @@ void char_item_expire(int cn)
 				act = 0;
 			}
 
-			if ((act==0 && (it[in].flags & IF_ALWAYSEXP1)) || (act==1 && (it[in].flags & IF_ALWAYSEXP2)))
+			if ((act==0 && (world.items[in].flags & IF_ALWAYSEXP1)) || (act==1 && (world.items[in].flags & IF_ALWAYSEXP2)))
 			{
 				// ice cloak ages more slowly when not worn or held
-				if (it[in].driver == IDR_ICE && (clock4 % 4 != 0))
+				if (world.items[in].driver == IDR_ICE && (clock4 % 4 != 0))
 				{
 					continue;
 				}
-				it[in].current_age[act]++;
-				if (it[in].flags & IF_LIGHTAGE)
+				world.items[in].current_age[act]++;
+				if (world.items[in].flags & IF_LIGHTAGE)
 				{
 					lightage(in, 1);
 				}
@@ -345,10 +345,10 @@ void char_item_expire(int cn)
 				{
 					must_update = 1;
 					age_message(cn, in, "in your backpack");
-					if (it[in].damage_state==5)
+					if (world.items[in].damage_state==5)
 					{
 						ch[cn].item[n] = 0;
-						it[in].used = USE_EMPTY;
+						world.items[in].used = USE_EMPTY;
 					}
 				}
 			}
@@ -361,7 +361,7 @@ void char_item_expire(int cn)
 		in = ch[cn].worn[n];
 		if (in)
 		{
-			if (it[in].active)
+			if (world.items[in].active)
 			{
 				act = 1;
 			}
@@ -370,21 +370,21 @@ void char_item_expire(int cn)
 				act = 0;
 			}
 
-			if ((act==0 && (it[in].flags & IF_ALWAYSEXP1)) || (act==1 && (it[in].flags & IF_ALWAYSEXP2)))
+			if ((act==0 && (world.items[in].flags & IF_ALWAYSEXP1)) || (act==1 && (world.items[in].flags & IF_ALWAYSEXP2)))
 			{
-				it[in].current_age[act]++;
-				if (it[in].flags & IF_LIGHTAGE)
+				world.items[in].current_age[act]++;
+				if (world.items[in].flags & IF_LIGHTAGE)
 				{
 					lightage(in, 1);
 				}
 				if (item_age(in))
 				{
 					must_update = 1;
-					if (it[in].damage_state==5)
+					if (world.items[in].damage_state==5)
 					{
 						age_message(cn, in, "you were using");
 						ch[cn].worn[n] = 0;
-						it[in].used = USE_EMPTY;
+						world.items[in].used = USE_EMPTY;
 					}
 					else
 					{
@@ -399,7 +399,7 @@ void char_item_expire(int cn)
 	in = ch[cn].citem;
 	if (in && !(in & 0x80000000))
 	{
-		if (it[in].active)
+		if (world.items[in].active)
 		{
 			act = 1;
 		}
@@ -408,21 +408,21 @@ void char_item_expire(int cn)
 			act = 0;
 		}
 
-		if ((act==0 && (it[in].flags & IF_ALWAYSEXP1)) || (act==1 && (it[in].flags & IF_ALWAYSEXP2)))
+		if ((act==0 && (world.items[in].flags & IF_ALWAYSEXP1)) || (act==1 && (world.items[in].flags & IF_ALWAYSEXP2)))
 		{
-			it[in].current_age[act]++;
-			if (it[in].flags & IF_LIGHTAGE)
+			world.items[in].current_age[act]++;
+			if (world.items[in].flags & IF_LIGHTAGE)
 			{
 				lightage(in, 1);
 			}
 			if (item_age(in))
 			{
 				must_update = 1;
-				if (it[in].damage_state==5)
+				if (world.items[in].damage_state==5)
 				{
 					age_message(cn, in, "you were using");
 					ch[cn].citem = 0;
-					it[in].used  = USE_EMPTY;
+					world.items[in].used  = USE_EMPTY;
 				}
 				else
 				{
@@ -441,14 +441,14 @@ static int may_deactivate(int in)
 {
 	int n, m, in2;
 
-	if (it[in].driver!=IDR_CREATEITEM)
+	if (world.items[in].driver!=IDR_CREATEITEM)
 	{
 		return( 1);
 	}
 
 	for (n = 1; n<10; n++)
 	{
-		if ((m = it[in].data[n])==0)
+		if ((m = world.items[in].data[n])==0)
 		{
 			return( 1);
 		}
@@ -456,7 +456,7 @@ static int may_deactivate(int in)
 		{
 			return( 0);
 		}
-		if (it[in2].driver!=IDR_MINEWALLFAST)
+		if (world.items[in2].driver!=IDR_MINEWALLFAST)
 		{
 			return( 0);
 		}
@@ -468,7 +468,7 @@ static void spiderweb(int in)
 {
 	int n, cn;
 
-	if (it[in].active)
+	if (world.items[in].active)
 	{
 		return;
 	}
@@ -479,7 +479,7 @@ static void spiderweb(int in)
 
 	for (n = 1; n<4; n++)
 	{
-		if ((cn = it[in].data[n])==0 || ch[cn].data[0]!=in || ch[cn].used==USE_EMPTY || (ch[cn].flags & CF_BODY))
+		if ((cn = world.items[in].data[n])==0 || ch[cn].data[0]!=in || ch[cn].used==USE_EMPTY || (ch[cn].flags & CF_BODY))
 		{
 			cn = pop_create_char(CT_SPIDER1ST + RANDOM(3), 0);
 			if (!cn)
@@ -488,18 +488,18 @@ static void spiderweb(int in)
 			}
 			ch[cn].flags &= ~CF_RESPAWN;
 			ch[cn].data[0]  = in;
-			ch[cn].data[NPD_RESTPOS] = it[in].x + it[in].y * MAPX;
+			ch[cn].data[NPD_RESTPOS] = world.items[in].x + world.items[in].y * MAPX;
 			ch[cn].data[NPD_RANDWALK] = TICKS * 60 * 2;
 			ch[cn].data[NPD_RANDWALKDIST] = 8;
 			ch[cn].dir = 1;
-			if (!god_drop_char_fuzzy(cn, it[in].x, it[in].y))
+			if (!god_drop_char_fuzzy(cn, world.items[in].x, world.items[in].y))
 			{
 				god_destroy_items(cn);
 				ch[cn].used = USE_EMPTY;
 			}
 			else
 			{
-				it[in].data[n] = cn;
+				world.items[in].data[n] = cn;
 			}
 			break;
 		}
@@ -510,7 +510,7 @@ static void greenlingball(int in)
 {
 	int n, cn;
 
-	if (it[in].active)
+	if (world.items[in].active)
 	{
 		return;
 	}
@@ -521,27 +521,27 @@ static void greenlingball(int in)
 
 	for (n = 1; n<4; n++)
 	{
-		if ((cn = it[in].data[n])==0 || ch[cn].data[0]!=in || ch[cn].used==USE_EMPTY || (ch[cn].flags & CF_BODY))
+		if ((cn = world.items[in].data[n])==0 || ch[cn].data[0]!=in || ch[cn].used==USE_EMPTY || (ch[cn].flags & CF_BODY))
 		{
-			cn = pop_create_char(CT_GREENLING1ST + it[in].data[IDD_GREENBALL_KIND], 0);
+			cn = pop_create_char(CT_GREENLING1ST + world.items[in].data[IDD_GREENBALL_KIND], 0);
 			if (!cn)
 			{
 				continue;
 			}
 			ch[cn].flags &= ~CF_RESPAWN;
 			ch[cn].data[0]  = in;
-			ch[cn].data[NPD_RESTPOS] = it[in].x + it[in].y * MAPX;
+			ch[cn].data[NPD_RESTPOS] = world.items[in].x + world.items[in].y * MAPX;
 			ch[cn].data[NPD_RANDWALK] = TICKS * 60 * 2;
 			ch[cn].data[NPD_RANDWALKDIST] = 8;
 			ch[cn].dir = 1;
-			if (!god_drop_char_fuzzy(cn, it[in].x, it[in].y))
+			if (!god_drop_char_fuzzy(cn, world.items[in].x, world.items[in].y))
 			{
 				god_destroy_items(cn);
 				ch[cn].used = USE_EMPTY;
 			}
 			else
 			{
-				it[in].data[n] = cn;
+				world.items[in].data[n] = cn;
 			}
 			break;
 		}
@@ -550,7 +550,7 @@ static void greenlingball(int in)
 
 static void expire_driver(int in)
 {
-	const ItemBehaviour &behaviour = item_behaviour(it[in].driver);
+	const ItemBehaviour &behaviour = item_behaviour(world.items[in].driver);
 
 	if (behaviour.expire)
 	{
@@ -559,7 +559,7 @@ static void expire_driver(int in)
 	else
 	{
 		xlog("unknown expire driver %d for item %s (%d)\n",
-		     it[in].driver, it[in].name, in);
+		     world.items[in].driver, world.items[in].name, in);
 	}
 }
 
@@ -574,76 +574,76 @@ static void item_tick_expire(void)
 	{
 		if ((in = world.map[m].it)!=0)
 		{
-			if ((it[in].flags & IF_REACTIVATE) && !it[in].active)
+			if ((world.items[in].flags & IF_REACTIVATE) && !world.items[in].active)
 			{
 				if (!world.map[m].ch && !world.map[m].to_ch)
 				{
-					it[in].active = it[in].duration;
-					if (it[in].light[0]!=it[in].light[1])
+					world.items[in].active = world.items[in].duration;
+					if (world.items[in].light[0]!=world.items[in].light[1])
 					{
-						do_add_light(x, y, it[in].light[1] - it[in].light[0]);
+						do_add_light(x, y, world.items[in].light[1] - world.items[in].light[0]);
 					}
 				}
 			}
 			// active and expire
-			if (it[in].active && it[in].active!=0xffffffff)
+			if (world.items[in].active && world.items[in].active!=0xffffffff)
 			{
-				if (it[in].active<=EXP_TIME)
+				if (world.items[in].active<=EXP_TIME)
 				{
 					if (may_deactivate(in) && !world.map[m].ch && !world.map[m].to_ch)
 					{
 						use_driver(0, in, 0);
-						it[in].active = 0;
-						if (it[in].light[0]!=it[in].light[1])
+						world.items[in].active = 0;
+						if (world.items[in].light[0]!=world.items[in].light[1])
 						{
-							do_add_light(x, y, it[in].light[0] - it[in].light[1]);
+							do_add_light(x, y, world.items[in].light[0] - world.items[in].light[1]);
 						}
 					}
 				}
 				else
 				{
-					it[in].active -= EXP_TIME;
+					world.items[in].active -= EXP_TIME;
 				}
 			}
 
 			// legacy drivers, replace by IF_EXPIREPROC!
-			if (it[in].driver==IDR_PENTAGRAM)
+			if (world.items[in].driver==IDR_PENTAGRAM)
 			{
 				pentagram(in);
 			}
-			if (it[in].driver==IDR_SPIDERWEB)
+			if (world.items[in].driver==IDR_SPIDERWEB)
 			{
 				spiderweb(in);
 			}
-			if (it[in].driver==IDR_GREENBALL)
+			if (world.items[in].driver==IDR_GREENBALL)
 			{
 				greenlingball(in);
 			}
 
-			if (it[in].flags & IF_EXPIREPROC)
+			if (world.items[in].flags & IF_EXPIREPROC)
 			{
 				expire_driver(in);
 			}
 
-			if (!(it[in].flags & IF_TAKE) && it[in].driver!=IDR_TOMB)
+			if (!(world.items[in].flags & IF_TAKE) && world.items[in].driver!=IDR_TOMB)
 			{
 				goto noexpire;
 			}
-			if ((world.map[m].flags & MF_NOEXPIRE) && it[in].driver!=IDR_TOMB)
+			if ((world.map[m].flags & MF_NOEXPIRE) && world.items[in].driver!=IDR_TOMB)
 			{
 				goto noexpire;                                                  // yuck!
 			}
-			if (it[in].driver==IDR_TRAP)
+			if (world.items[in].driver==IDR_TRAP)
 			{
 				goto noexpire;
 			}
 
-			if (it[in].flags & IF_NOEXPIRE)
+			if (world.items[in].flags & IF_NOEXPIRE)
 			{
 				goto noexpire;
 			}
 
-			if (it[in].active)
+			if (world.items[in].active)
 			{
 				act = 1;
 			}
@@ -652,30 +652,30 @@ static void item_tick_expire(void)
 				act = 0;
 			}
 
-			it[in].current_age[act] += EXP_TIME;      // each place is only checked every MAPY ticks
+			world.items[in].current_age[act] += EXP_TIME;      // each place is only checked every MAPY ticks
 			                                          // so we add MAPY instead of one
 
-			if (it[in].flags & IF_LIGHTAGE)
+			if (world.items[in].flags & IF_LIGHTAGE)
 			{
 				lightage(in, EXP_TIME);
 			}
 
 
-			if (item_age(in) && it[in].damage_state==5)
+			if (item_age(in) && world.items[in].damage_state==5)
 			{
-				if (it[in].light[act])
+				if (world.items[in].light[act])
 				{
-					do_add_light(x, y, -it[in].light[act]);
+					do_add_light(x, y, -world.items[in].light[act]);
 				}
 				world.map[m].it = 0;
-				it[in].used = USE_EMPTY;
+				world.items[in].used = USE_EMPTY;
 				world.globals->expire_cnt++;
 
-				if (it[in].driver==IDR_TOMB)   // tomb
+				if (world.items[in].driver==IDR_TOMB)   // tomb
 				{
 					int co, temp;
 
-					co = it[in].data[IDD_TOMB_BODY];
+					co = world.items[in].data[IDD_TOMB_BODY];
 					temp = ch[co].temp;
 
 					god_destroy_items(co);
@@ -707,7 +707,7 @@ noexpire:
 		{
 			if (ch[cn].x!=x || ch[cn].y!=y || ch[cn].used!=USE_ACTIVE)
 			{
-				xlog("world.map[%d,%d].ch reset from %d (%s) to 0", x, y, cn, ch[cn].reference);
+				xlog("map[%d,%d].ch reset from %d (%s) to 0", x, y, cn, ch[cn].reference);
 				world.map[m].ch = 0;
 				world.globals->lost_cnt++;
 			}
@@ -716,16 +716,16 @@ noexpire:
 		{
 			if (ch[cn].tox!=x || ch[cn].toy!=y || ch[cn].used!=USE_ACTIVE)
 			{
-				xlog("world.map[%d,%d].to_ch reset from %d (%s) to 0", x, y, cn, ch[cn].reference);
+				xlog("map[%d,%d].to_ch reset from %d (%s) to 0", x, y, cn, ch[cn].reference);
 				world.map[m].to_ch = 0;
 				world.globals->lost_cnt++;
 			}
 		}
 		if ((in = world.map[m].it)!=0)
 		{
-			if (it[in].x!=x || it[in].y!=y || it[in].used!=USE_ACTIVE)
+			if (world.items[in].x!=x || world.items[in].y!=y || world.items[in].used!=USE_ACTIVE)
 			{
-				xlog("world.map[%d,%d].it reset from %d (%s) to 0", x, y, in, it[in].reference);
+				xlog("map[%d,%d].it reset from %d (%s) to 0", x, y, in, world.items[in].reference);
 				world.map[m].it = 0;
 				world.globals->lost_cnt++;
 			}
@@ -750,26 +750,26 @@ static void item_tick_gc(void)
 
 	for (n = off; n<m; n++)
 	{
-		if (it[n].used==USE_EMPTY)
+		if (world.items[n].used==USE_EMPTY)
 		{
 			continue;
 		}
 		cnt++;
 
 		// hack: make reset seyan swords unuable
-		if (it[n].driver==IDR_SEYANSWORD && !it[n].data[IDD_SEYANSWORD_OWNER])
+		if (world.items[n].driver==IDR_SEYANSWORD && !world.items[n].data[IDD_SEYANSWORD_OWNER])
 		{
 			struct item tmp;
 
 			tmp = world.item_templates[IT_SEYANSWORD_VOID];
-			tmp.x = it[n].x;
-			tmp.y = it[n].y;
-			tmp.carried = it[n].carried;
+			tmp.x = world.items[n].x;
+			tmp.y = world.items[n].y;
+			tmp.carried = world.items[n].carried;
 			tmp.temp = IT_SEYANSWORD_VOID;
-			it[n] = tmp;
-			it[n].flags |= IF_UPDATE;
+			world.items[n] = tmp;
+			world.items[n].flags |= IF_UPDATE;
 
-			cn = it[n].carried;
+			cn = world.items[n].carried;
 
 			if (cn)
 			{
@@ -779,7 +779,7 @@ static void item_tick_gc(void)
 			xlog("reset sword from %s (%d)", ch[cn].name, cn);
 		}
 
-		if ((cn = it[n].carried)!=0)
+		if ((cn = world.items[n].carried)!=0)
 		{
 			if (IS_SANECHAR(cn) && ch[cn].used)
 			{
@@ -831,14 +831,14 @@ static void item_tick_gc(void)
 		}
 		else
 		{
-			in2 = world.map[it[n].x + it[n].y * MAPX].it;
+			in2 = world.map[world.items[n].x + world.items[n].y * MAPX].it;
 			if (in2==n)
 			{
 				continue;
 			}
 		}
-		xlog("Garbage: Item %d (%s) (%d, %d,%d)", n, it[n].reference, it[n].carried, it[n].x, it[n].y);
-		it[n].used = USE_EMPTY;
+		xlog("Garbage: Item %d (%s) (%d, %d,%d)", n, world.items[n].reference, world.items[n].carried, world.items[n].x, world.items[n].y);
+		world.items[n].used = USE_EMPTY;
 		world.globals->gc_cnt++;
 	}
 	off += 256;

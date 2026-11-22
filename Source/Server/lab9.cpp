@@ -626,7 +626,7 @@ int lab9_check_door(int bankno)
 			return(0);
 		}
 		q = questions[bankidx][n];
-		if ((it[in].data[1] == 0) != switch_questions[bankidx][q - 1].truth)
+		if ((it[in].data[IDD_LAB9SWITCH_STATE] == 0) != switch_questions[bankidx][q - 1].truth)
 		{
 			correct = 0;
 		}
@@ -643,7 +643,7 @@ int lab9_check_door(int bankno)
 	{
 		if (!it[in].active)   // open door
 		{
-			it[in].data[1] = 0;
+			it[in].data[IDD_LAB9DOOR_CLOSED] = 0;
 			it[in].active  = it[in].duration;
 			it[in].flags &= ~(IF_MOVEBLOCK | IF_SIGHTBLOCK);
 			do_area_sound(0, 0, it[in].x, it[in].y, 10);
@@ -656,7 +656,7 @@ int lab9_check_door(int bankno)
 	{
 		if (!correct && it[in].active)   // close door
 		{
-			it[in].data[1] = 1;
+			it[in].data[IDD_LAB9DOOR_CLOSED] = 1;
 			it[in].active  = 0;
 			temp  = it[in].temp;
 			flags = it_temp[temp].flags & IF_SIGHTBLOCK;
@@ -696,8 +696,8 @@ void lab9_reset_bank(int bankno, int closedoor)
 			xlog("reset_bank_at(): panic: no switch at %d!!", m);
 			return;
 		}
-		bankidx = it[in].data[0] - 1;
-		it[in].data[1] = 1;
+		bankidx = it[in].data[IDD_LAB9SWITCH_BANK] - 1;
+		it[in].data[IDD_LAB9SWITCH_STATE] = 1;
 		it[in].active  = 0;
 		do
 		{
@@ -730,9 +730,9 @@ void lab9_reset_bank(int bankno, int closedoor)
 int use_lab9_switch(int cn, int in)
 {
 	chlog(cn, "flipped a switch.");
-	it[in].data[1] = !it[in].data[1];
+	it[in].data[IDD_LAB9SWITCH_STATE] = !it[in].data[IDD_LAB9SWITCH_STATE];
 	do_area_sound(0, 0, it[in].x, it[in].y, 10);
-	if (lab9_check_door(it[in].data[0]))
+	if (lab9_check_door(it[in].data[IDD_LAB9SWITCH_BANK]))
 	{
 		do_char_log(cn, 2, "You hear a door open nearby.\n");
 	}
@@ -780,15 +780,15 @@ int use_lab9_door(int cn, int in)
 	if (!it[in].active)     // open door
 	{
 		it[in].flags &= ~(IF_MOVEBLOCK | IF_SIGHTBLOCK);
-		it[in].data[1] = 0;
+		it[in].data[IDD_LAB9DOOR_CLOSED] = 0;
 	}
 	else                    // close door
 	{
 		temp  = it[in].temp;
 		flags = it_temp[temp].flags & IF_SIGHTBLOCK;
 		it[in].flags |= IF_MOVEBLOCK | flags;
-		it[in].data[1] = 1;
-		lab9_reset_bank(it[in].data[3], 0);
+		it[in].data[IDD_LAB9DOOR_CLOSED] = 1;
+		lab9_reset_bank(it[in].data[IDD_LAB9DOOR_BANK], 0);
 	}
 	reset_go(it[in].x, it[in].y);
 	add_lights(it[in].x, it[in].y);

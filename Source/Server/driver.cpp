@@ -2162,7 +2162,7 @@ int npc_loot_grave(int cn, int in)
 		return(1);
 	}
 
-	co = it[in].data[0];
+	co = it[in].data[IDD_TOMB_BODY];
 
 	for (n = 0; n<20; n++)
 	{

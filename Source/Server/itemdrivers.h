@@ -86,4 +86,144 @@ enum
 	IDR_CANDLE          = 70,   /* candles */
 };
 
+/*
+ * data[] slots per driver (IDD_<driver>_<what>). Unlisted slots are unused
+ * by that driver; "template" = an item or character template number,
+ * "position" = x + y*MAPX.
+ */
+enum
+{
+	/* IDR_DOOR, IDR_INVISDOOR (also hard-coded item 15220, the lab 13 doors) */
+	IDD_DOOR_KEY          = 0,  /* key template; 0 = no lock; 65500 = never opens, 65501/65502 = Black Stronghold star/circle doors */
+	IDD_DOOR_LOCKED       = 1,  /* locked (set when closed with the key) */
+	IDD_DOOR_PICKDIFF     = 2,  /* lock-picking difficulty, 0 = can't be picked */
+	IDD_DOOR_KEYVANISH    = 3,  /* the key is used up */
+	/* IDR_LOCKPICK */
+	IDD_LOCKPICK_BONUS    = 0,  /* added to the lock-picking skill */
+	/* IDR_CREATEITEM, IDR_PERSONALCHEST, IDR_ATTACKTRIGGER */
+	IDD_CREATE_TEMPLATE   = 0,  /* item handed out */
+	IDD_CREATE_PERSONAL   = 1,  /* IDR_PERSONALCHEST: bind the item to its taker */
+	/* IDR_PERSONAL */
+	IDD_PERSONAL_OWNER    = 0,  /* owner (cn), 0 = not bound yet */
+	/* IDR_GOLDCHEST */
+	IDD_GOLDCHEST_AMOUNT  = 0,  /* gold handed out */
+	/* IDR_WATERPOT */
+	IDD_WATERPOT_TEMPLATE = 0,  /* item handed out */
+	IDD_WATERPOT_NEEDS    = 1,  /* item template needed in hand */
+	/* IDR_NECKLACE */
+	IDD_NECKLACE_MAXTEMP  = 0,  /* last template of the chain: full */
+	/* IDR_STONESWORD */
+	IDD_STONESWORD_TEMPLATE = 0, /* item handed out */
+	/* IDR_TELEPORT, IDR_TELEPORT3, IDR_SEYANPORTAL, IDR_FLOORPORTAL */
+	IDD_TELE_X            = 0,  /* destination */
+	IDD_TELE_Y            = 1,
+	IDD_TELE_LAB          = 2,  /* IDR_TELEPORT: lab solved by taking it (0 = plain teleport) */
+	IDD_TELE_LABEXP       = 3,  /* IDR_TELEPORT: experience for solving it */
+	/* IDR_TELEPORTSCROLL (also the lag scroll given at logout) */
+	IDD_TSCROLL_X         = 0,  /* destination */
+	IDD_TSCROLL_Y         = 1,
+	IDD_TSCROLL_LAGTIME   = 2,  /* lag scroll: tick of the logout, 0 = plain scroll */
+	/* recall spell items (temp SK_RECALL) */
+	IDD_RECALL_X          = 0,  /* destination */
+	IDD_RECALL_Y          = 1,
+	/* IDR_LADDER */
+	IDD_LADDER_DX         = 0,  /* destination relative to the ladder */
+	IDD_LADDER_DY         = 1,
+	/* IDR_TOMB */
+	IDD_TOMB_BODY         = 0,  /* the body (cn) whose items it holds */
+	/* IDR_SKILLSCROLL */
+	IDD_SCROLL_SKILL      = 0,  /* skill number */
+	IDD_SCROLL_NEWONLY    = 1,  /* only teaches the skill, can't raise it */
+	/* IDR_ATTRIBSCROLL */
+	IDD_SCROLL_ATTRIB     = 0,  /* attribute number */
+	/* IDR_HPSCROLL, IDR_ENDSCROLL, IDR_MANASCROLL */
+	IDD_SCROLL_AMOUNT     = 0,
+	/* IDR_CRYSTAL */
+	IDD_CRYSTAL_GROUP     = 0,  /* NPC group it keeps populated */
+	IDD_CRYSTAL_COUNT     = 1,  /* wanted number of NPCs */
+	/* IDR_SKULL */
+	IDD_SKULL_GROUP       = 0,  /* NPC group */
+	IDD_SKULL_TEMPLATE    = 1,  /* character template spawned */
+	IDD_SKULL_MAX         = 2,  /* max number alive */
+	IDD_SKULL_WALL1ST     = 3,  /* 3-9: positions of mine walls that must stand */
+	/* IDR_EYECOLLECTOR */
+	IDD_EYES_NEED1ST      = 0,  /* 0-8: eye templates still missing */
+	IDD_EYES_RESULT       = 9,  /* template of the finished item */
+	/* IDR_SKUAWEAPON, IDR_PURPLEWEAPON */
+	IDD_WEAPON_SPELLSPRITE = 0, /* sprite of the protection spell, 0 = default */
+	IDD_WEAPON_SPELLTEMP  = 1,  /* spell template, 0 = default */
+	IDD_WEAPON_REPLACE    = 2,  /* template of the common weapon it is replaced by */
+	/* IDR_LEVER */
+	IDD_LEVER_TARGET      = 0,  /* position of the item it switches */
+	/* IDR_SPAWN */
+	IDD_SPAWN_NEEDS       = 1,  /* item template needed in hand, 0 = none */
+	IDD_SPAWN_TEMPLATE    = 2,  /* character template spawned */
+	/* IDR_STONEPILE */
+	IDD_PILE_LEVEL        = 0,  /* what can be found */
+	/* IDR_GRAVE */
+	IDD_GRAVE_SPAWNED     = 0,  /* the character it spawned last */
+	/* IDR_MINEWALL, IDR_MINEWALLFAST */
+	IDD_MINE_NEXT         = 0,  /* template it turns into when broken */
+	IDD_MINE_HP           = 1,  /* strength left */
+	IDD_MINE_STATE        = 2,  /* returned to the miner (mine_state) */
+	IDD_MINE_REBUILD      = 3,  /* rebuilt after 15 minutes */
+	/* IDR_SOULSTONE */
+	IDD_SOUL_RANK         = 0,
+	IDD_SOUL_EXP          = 1,  /* experience it holds */
+	/* IDR_PENTAGRAM */
+	IDD_PENTA_NUMBER      = 0,  /* pentagram number */
+	IDD_PENTA_ACTIVATOR   = 8,  /* who activated it (cn) */
+	IDD_PENTA_LEVEL       = 9,  /* difficulty level (picks the enemies) */
+	/* IDR_SEYANSHRINE */
+	IDD_SEYANSHRINE_BIT   = 0,  /* its bit in CHD_SEYANSHRINES */
+	/* IDR_SEYANSWORD */
+	IDD_SEYANSWORD_OWNER  = 0,  /* owner (cn), 0 = none */
+	/* IDR_SPELLSCROLL */
+	IDD_SPELL_SPELL       = 0,  /* skill number of the spell */
+	IDD_SPELL_POWER       = 1,
+	IDD_SPELL_CHARGES     = 2,
+	/* IDR_BLOODPENTA */
+	IDD_BLOODPENTA_STATE  = 0,  /* animation step, 0 = inactive */
+	IDD_BLOODPENTA_SPRITE = 1,  /* first sprite */
+	/* IDR_PRISONER */
+	IDD_PRISONER_TEMPLATE = 0,  /* character template created */
+	/* IDR_BSCOIN */
+	IDD_COIN_SPRITE       = 0,  /* first sprite */
+	IDD_COIN_ROTATION     = 1,  /* 0-3 */
+	/* IDR_LAB8KEY */
+	IDD_L8KEY_FITS1       = 0,  /* part template that fits */
+	IDD_L8KEY_RESULT1     = 1,  /* template of the joined parts */
+	IDD_L8KEY_FITS2       = 2,  /* the other part that fits */
+	IDD_L8KEY_RESULT2     = 3,
+	/* IDR_LAB8SHRINE */
+	IDD_L8SHRINE_OFFER    = 0,  /* item template to offer */
+	IDD_L8SHRINE_GIFT     = 1,  /* item template given for it */
+	/* IDR_LAB8MONEYSHRINE */
+	IDD_MONEYSHRINE_PRICE = 0,
+	IDD_MONEYSHRINE_X     = 1,  /* destination */
+	IDD_MONEYSHRINE_Y     = 2,
+	/* IDR_LAB9SWITCH */
+	IDD_LAB9SWITCH_BANK   = 0,  /* switch bank number (1-) */
+	IDD_LAB9SWITCH_STATE  = 1,
+	/* IDR_LAB9DOOR */
+	IDD_LAB9DOOR_CLOSED   = 1,
+	IDD_LAB9DOOR_BANK     = 3,  /* switch bank that opens it */
+	/* IDR_EXPLORERPOINT */
+	IDD_EXPLORE_FLAGS1ST  = 0,  /* 0-3: bits set in CHD_EXPLORE1ST..+3 */
+	IDD_EXPLORE_EXP       = 4,  /* experience (average) */
+	/* IDR_GREENBALL */
+	IDD_GREENBALL_KIND    = 0,  /* greenling spawned: template 553 + this */
+	/* IDR_HOLYWATER */
+	IDD_HOLYWATER_DAMAGE  = 0,  /* damage to undead */
+	/* IDR_TRAP */
+	IDD_TRAP_TYPE         = 0,  /* 0 = arrow, ... (start_trap) */
+	IDD_TRAP_LINK         = 1,  /* position of the item it triggers, 0 = itself */
+	/* IDR_ARENAGATE */
+	IDD_ARENA_SPAWN       = 0,  /* position where the monster appears */
+	IDD_ARENA_FROM        = 1,  /* arena area: top left position */
+	IDD_ARENA_TO          = 2,  /* bottom right */
+	/* any item with IF_HIDDEN */
+	IDD_HIDDEN_DIFFICULTY = 9,  /* added to the search difficulty */
+};
+
 #endif

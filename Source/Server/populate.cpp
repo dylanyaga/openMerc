@@ -1091,14 +1091,14 @@ void reset_char(int n)
 		{
 			continue;
 		}
-		if (it[m].driver==IDR_TOMB && (cn = it[m].data[0])!=0)
+		if (it[m].driver==IDR_TOMB && (cn = it[m].data[IDD_TOMB_BODY])!=0)
 		{
 			if (ch[cn].temp==n)
 			{
 				xlog(" --> grave %d", m);
 				god_destroy_items(cn);
 				ch[cn].used = USE_EMPTY;
-				it[m].data[0] = 0;
+				it[m].data[IDD_TOMB_BODY] = 0;
 				cnt++;
 			}
 		}

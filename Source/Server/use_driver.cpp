@@ -15,11 +15,11 @@
 
 int sub_door_driver(int cn, int in)
 {
-	if (it[in].data[0]==65500)
+	if (it[in].data[IDD_DOOR_KEY]==65500)
 	{
 		return( 0);
 	}
-	if (it[in].data[0]==65501 || it[in].data[0]==65502)   // star door in black stronghold
+	if (it[in].data[IDD_DOOR_KEY]==65501 || it[in].data[IDD_DOOR_KEY]==65502)   // star door in black stronghold
 	{
 		int empty = 0, star = 0, circle = 0, in2, n;
 		static int loctab[4] = {344487, 343463, 344488, 343464};
@@ -31,7 +31,7 @@ int sub_door_driver(int cn, int in)
 			{
 				continue;
 			}
-			if (it[in2].data[1]!=(unsigned int)n)
+			if (it[in2].data[IDD_COIN_ROTATION]!=(unsigned int)n)
 			{
 				continue;
 			}
@@ -50,11 +50,11 @@ int sub_door_driver(int cn, int in)
 			}
 		}
 
-		if (it[in].data[0]==65501 && empty==3 && star==1)
+		if (it[in].data[IDD_DOOR_KEY]==65501 && empty==3 && star==1)
 		{
 			return( 1);
 		}
-		else if (it[in].data[0]==65502 && empty==3 && circle==1)
+		else if (it[in].data[IDD_DOOR_KEY]==65502 && empty==3 && circle==1)
 		{
 			return( 1);
 		}
@@ -76,20 +76,20 @@ int use_door(int cn, int in)
 		return( 0);
 	}
 
-	if (it[in].data[0])
+	if (it[in].data[IDD_DOOR_KEY])
 	{
 		if (cn==0)
 		{
 			lock = 1;
 		}
-		else if (it[in].data[0]>=65500)
+		else if (it[in].data[IDD_DOOR_KEY]>=65500)
 		{
 			lock = sub_door_driver(cn, in);
 		}
-		else if ((in2 = ch[cn].citem)!=0 && !(in2 & 0x80000000) && it[in2].temp==it[in].data[0])
+		else if ((in2 = ch[cn].citem)!=0 && !(in2 & 0x80000000) && it[in2].temp==it[in].data[IDD_DOOR_KEY])
 		{
 			lock = 1;
-			if (it[in].data[3])
+			if (it[in].data[IDD_DOOR_KEYVANISH])
 			{
 				ch[cn].citem = 0;
 				it[in2].used = USE_EMPTY;
@@ -102,7 +102,7 @@ int use_door(int cn, int in)
 			{
 				if ((in2 = ch[cn].item[n])!=0)
 				{
-					if (it[in2].temp==it[in].data[0])
+					if (it[in2].temp==it[in].data[IDD_DOOR_KEY])
 					{
 						break;
 					}
@@ -111,7 +111,7 @@ int use_door(int cn, int in)
 			if (n<40)
 			{
 				lock = 1;
-				if (it[in].data[3])
+				if (it[in].data[IDD_DOOR_KEYVANISH])
 				{
 					ch[cn].item[n] = 0;
 					it[in2].used = USE_EMPTY;
@@ -121,8 +121,8 @@ int use_door(int cn, int in)
 		}
 		if (!lock && (in2 = ch[cn].citem)!=0 && !(in2 & 0x80000000) && it[in2].driver==IDR_LOCKPICK) // try to pick the lock
 		{
-			skill = ch[cn].skill[SK_LOCK][5] + it[in2].data[0];
-			power = it[in].data[2];
+			skill = ch[cn].skill[SK_LOCK][5] + it[in2].data[IDD_LOCKPICK_BONUS];
+			power = it[in].data[IDD_DOOR_PICKDIFF];
 			if (!power || skill<power + RANDOM(20))
 			{
 				do_char_log(cn, 0, "You failed to pick the lock.\n");
@@ -133,7 +133,7 @@ int use_door(int cn, int in)
 			}
 			item_damage_citem(cn, 1);
 		}
-		if (it[in].data[1] && !lock)
+		if (it[in].data[IDD_DOOR_LOCKED] && !lock)
 		{
 			do_char_log(cn, 0, "It's locked and you don't have the right key.\n");
 			return(0);
@@ -147,7 +147,7 @@ int use_door(int cn, int in)
 	if (!it[in].active)
 	{
 		it[in].flags &= ~(IF_MOVEBLOCK | IF_SIGHTBLOCK);
-		it[in].data[1] = 0;
+		it[in].data[IDD_DOOR_LOCKED] = 0;
 	}
 	else
 	{
@@ -157,7 +157,7 @@ int use_door(int cn, int in)
 		it[in].flags |= IF_MOVEBLOCK | flags;
 		if (lock)
 		{
-			it[in].data[1] = 1;
+			it[in].data[IDD_DOOR_LOCKED] = 1;
 		}
 	}
 	reset_go(it[in].x, it[in].y);
@@ -180,7 +180,7 @@ int use_create_item(int cn, int in)
 		return( 0);
 	}
 
-	n = it[in].data[0];
+	n = it[in].data[IDD_CREATE_TEMPLATE];
 
 	if (n<=0 || n>=MAXTITEM)
 	{
@@ -198,12 +198,12 @@ int use_create_item(int cn, int in)
 	do_char_log(cn, 1, "You got a %s.\n", it[in2].reference);
 	chlog(cn, "Got %s from %s", it[in2].name, it[in].name);
 
-	if (it[in].data[1] && it[in].driver==IDR_PERSONALCHEST)
+	if (it[in].data[IDD_CREATE_PERSONAL] && it[in].driver==IDR_PERSONALCHEST)
 	{
 		char buf[300];
 
 		do_char_log(cn, 0, "You feel yourself form a magical connection with the %s.\n", it[in2].reference);
-		it[in2].data[0] = cn;
+		it[in2].data[IDD_PERSONAL_OWNER] = cn;
 
 		sprintf(buf, "%s Engraved in it are the letters \"%s\".",
 		        it[in2].description, ch[cn].name);
@@ -234,7 +234,7 @@ int use_create_gold(int cn, int in)
 		return( 0);
 	}
 
-	n = it[in].data[0];
+	n = it[in].data[IDD_GOLDCHEST_AMOUNT];
 
 	do_char_log(cn, 1, "You got a %dG.\n", n);
 	chlog(cn, "Got %dG from %s", n, it[in].name);
@@ -260,12 +260,12 @@ int use_create_item2(int cn, int in)
 	{
 		return( 0);
 	}
-	if (it[in3].temp!=it[in].data[1])
+	if (it[in3].temp!=it[in].data[IDD_WATERPOT_NEEDS])
 	{
 		return( 0);
 	}
 
-	n = it[in].data[0];
+	n = it[in].data[IDD_WATERPOT_TEMPLATE];
 
 	if (n<=0 || n>=MAXTITEM)
 	{
@@ -898,7 +898,7 @@ int use_chain(int cn, int in)
 		return( 0);
 	}
 
-	if (it[in].temp>=it[in].data[0])
+	if (it[in].temp>=it[in].data[IDD_NECKLACE_MAXTEMP])
 	{
 		do_char_log(cn, 0, "It won't fit anymore.\n");
 		return( 0);
@@ -935,7 +935,7 @@ int stone_sword(int cn, int in)
 		return( 0);
 	}
 
-	n = it[in].data[0];
+	n = it[in].data[IDD_STONESWORD_TEMPLATE];
 
 	if (n<=0 || n>=MAXTITEM)
 	{
@@ -1080,14 +1080,14 @@ int teleport(int cn, int in)
 		}
 	}
 
-	if (it[in].data[2])     // lab-solved teleport
+	if (it[in].data[IDD_TELE_LAB])     // lab-solved teleport
 	{
-		return(use_labtransfer(cn, it[in].data[2], it[in].data[3]));
+		return(use_labtransfer(cn, it[in].data[IDD_TELE_LAB], it[in].data[IDD_TELE_LABEXP]));
 	}
 	else
 	{
 		fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
-		god_transfer_char(cn, it[in].data[0], it[in].data[1]);
+		god_transfer_char(cn, it[in].data[IDD_TELE_X], it[in].data[IDD_TELE_Y]);
 		fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
 	}
 
@@ -1104,15 +1104,15 @@ int teleport2(int cn, int in2)
 	}
 
 	chlog(cn, "Used teleport scroll to %d,%d (%s)",
-	      it[in2].data[0],
-	      it[in2].data[1],
-	      get_area_m(it[in2].data[0], it[in2].data[1], 0));
+	      it[in2].data[IDD_TSCROLL_X],
+	      it[in2].data[IDD_TSCROLL_Y],
+	      get_area_m(it[in2].data[IDD_TSCROLL_X], it[in2].data[IDD_TSCROLL_Y], 0));
 
-	if (it[in2].data[2] && it[in2].data[2] + TICKS * 60 * 4<(unsigned int)globs->ticker)
+	if (it[in2].data[IDD_TSCROLL_LAGTIME] && it[in2].data[IDD_TSCROLL_LAGTIME] + TICKS * 60 * 4<(unsigned int)globs->ticker)
 	{
 		chlog(cn, "Lag Scroll Time Difference: %d ticks (%.2fs)",
-		      globs->ticker - it[in2].data[2],
-		      (globs->ticker - it[in2].data[2]) / (double)TICKS);
+		      globs->ticker - it[in2].data[IDD_TSCROLL_LAGTIME],
+		      (globs->ticker - it[in2].data[IDD_TSCROLL_LAGTIME]) / (double)TICKS);
 
 		do_char_log(cn, 0, "Sorry, this lag scroll was too old. You need to use it four minutes after lagging out or earlier!\n");
 
@@ -1132,8 +1132,8 @@ int teleport2(int cn, int in2)
 	it[in].duration  = it[in].active = 180;
 	it[in].temp  = SK_RECALL;
 	it[in].power = it[in2].power;
-	it[in].data[0] = it[in2].data[0];
-	it[in].data[1] = it[in2].data[1];
+	it[in].data[IDD_RECALL_X] = it[in2].data[IDD_TSCROLL_X];
+	it[in].data[IDD_RECALL_Y] = it[in2].data[IDD_TSCROLL_Y];
 
 	if (!add_spell(cn, in))
 	{
@@ -1248,7 +1248,7 @@ int use_labyrinth(int cn, int in)
 
 int use_ladder(int cn, int in)
 {
-	god_transfer_char(cn, it[in].x + it[in].data[0], it[in].y + it[in].data[1]);
+	god_transfer_char(cn, it[in].x + it[in].data[IDD_LADDER_DX], it[in].y + it[in].data[IDD_LADDER_DY]);
 
 	return(1);
 }
@@ -1257,7 +1257,7 @@ int use_bag(int cn, int in)
 {
 	int co, owner;
 
-	co = it[in].data[0];
+	co = it[in].data[IDD_TOMB_BODY];
 	owner = ch[co].data[CHD_CORPSEOWNER];
 
 	// prevent graverobbing by the unauthorized
@@ -1284,11 +1284,11 @@ int use_scroll(int cn, int in)
 {
 	int nr, pts, v;
 
-	nr = it[in].data[0];
+	nr = it[in].data[IDD_SCROLL_SKILL];
 
 	if (ch[cn].skill[nr][0])
 	{
-		if (it[in].data[1])
+		if (it[in].data[IDD_SCROLL_NEWONLY])
 		{
 			do_char_log(cn, 0, "You already know %s.\n", skilltab[nr].name);
 			return(0);
@@ -1331,7 +1331,7 @@ int use_scroll2(int cn, int in)
 {
 	int nr, pts, v;
 
-	nr = it[in].data[0];
+	nr = it[in].data[IDD_SCROLL_ATTRIB];
 
 	v = ch[cn].attrib[nr][0];
 	if (v>=ch[cn].attrib[nr][2])
@@ -1360,7 +1360,7 @@ int use_scroll3(int cn, int in)
 {
 	int am, pts = 0, v, n;
 
-	am = it[in].data[0];
+	am = it[in].data[IDD_SCROLL_AMOUNT];
 
 	v = ch[cn].hp[0];
 	if (v>=ch[cn].hp[2])
@@ -1392,7 +1392,7 @@ int use_scroll4(int cn, int in)
 {
 	int am, pts = 0, v, n;
 
-	am = it[in].data[0];
+	am = it[in].data[IDD_SCROLL_AMOUNT];
 
 	v = ch[cn].end[0];
 	if (v>=ch[cn].end[2])
@@ -1424,7 +1424,7 @@ int use_scroll5(int cn, int in)
 {
 	int am, pts = 0, v, n;
 
-	am = it[in].data[0];
+	am = it[in].data[IDD_SCROLL_AMOUNT];
 
 	v = ch[cn].mana[0];
 	if (v>=ch[cn].mana[2])
@@ -1458,7 +1458,7 @@ int use_crystal_sub(int cn, int in)
 	static int temps[6] = {2, 4, 76, 78, 150, 151};        // templar?
 	int baseg[20] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 
-	group = it[in].data[0];
+	group = it[in].data[IDD_CRYSTAL_GROUP];
 
 	for (n = 1, cnt = 0; n<MAXCHARS; n++)
 	{
@@ -1474,7 +1474,7 @@ int use_crystal_sub(int cn, int in)
 		}
 	}
 
-	miss = it[in].data[1] - cnt;
+	miss = it[in].data[IDD_CRYSTAL_COUNT] - cnt;
 	if (miss<=0)
 	{
 		return( 0);
@@ -1821,9 +1821,9 @@ int use_mine_respawn(int cn, int in)
 {
 	int group, n, cnt, cc, m, tmp, in2, maxcnt;
 
-	group = it[in].data[0];
-	tmp = it[in].data[1];
-	maxcnt = it[in].data[2];
+	group = it[in].data[IDD_SKULL_GROUP];
+	tmp = it[in].data[IDD_SKULL_TEMPLATE];
+	maxcnt = it[in].data[IDD_SKULL_MAX];
 
 	for (n = 3; n<10; n++)
 	{
@@ -1922,7 +1922,7 @@ int rat_eye(int cn, int in)
 	{
 		int in3;
 
-		in3 = it[in].data[9];
+		in3 = it[in].data[IDD_EYES_RESULT];
 
 		in3 = god_create_item(in3);
 		it[in3].flags |= IF_UPDATE;
@@ -1957,7 +1957,7 @@ int skua_protect(int cn, int in)
 		do_char_log(cn, 0, "He takes away His weapon and replaces it by a common one.\n");
 		spell_from_item(cn, in);
 		it[in].used = USE_EMPTY;
-		in = god_create_item(it[in].data[2]);
+		in = god_create_item(it[in].data[IDD_WEAPON_REPLACE]);
 		it[in].carried = cn;
 		ch[cn].worn[WN_RHAND] = in;
 		it[in].flags |= IF_UPDATE;
@@ -1987,7 +1987,7 @@ int purple_protect(int cn, int in)
 		do_char_log(cn, 0, "He takes away His weapon and replaces it by a common one.\n");
 		spell_from_item(cn, in);
 		it[in].used = USE_EMPTY;
-		in = god_create_item(it[in].data[2]);
+		in = god_create_item(it[in].data[IDD_WEAPON_REPLACE]);
 		it[in].carried = cn;
 		ch[cn].worn[WN_RHAND] = in;
 		it[in].flags |= IF_UPDATE;
@@ -2000,7 +2000,7 @@ int use_lever(int cn, int in)
 {
 	int in2, m;
 
-	m = it[in].data[0];
+	m = it[in].data[IDD_LEVER_TARGET];
 	in2 = map[m].it;
 
 	if (!in2)
@@ -2031,13 +2031,13 @@ int use_spawn(int cn, int in)
 		return( 0);
 	}
 
-	if (cn && it[in].data[1])
+	if (cn && it[in].data[IDD_SPAWN_NEEDS])
 	{
 		if (!(in2 = ch[cn].citem) || (in2 & 0x80000000))
 		{
 			return( 0);
 		}
-		if (it[in2].temp!=it[in].data[1])
+		if (it[in2].temp!=it[in].data[IDD_SPAWN_NEEDS])
 		{
 			return( 0);
 		}
@@ -2045,7 +2045,7 @@ int use_spawn(int cn, int in)
 		ch[cn].citem = 0;
 	}
 
-	if ((temp = it[in].data[2])!=0)
+	if ((temp = it[in].data[IDD_SPAWN_TEMPLATE])!=0)
 	{
 		fx_add_effect(2, TICKS * 10, ch_temp[temp].x, ch_temp[temp].y, temp);
 	}
@@ -2080,7 +2080,7 @@ int use_pile(int cn, int in)
 	x = it[in].x;
 	y = it[in].y;
 	m = x + y * MAPX;
-	level = it[in].data[0];
+	level = it[in].data[IDD_PILE_LEVEL];
 	map[m].it = 0;
 
 	// decide what the player's gonna find
@@ -2152,7 +2152,7 @@ int use_grave(int cn, int in)
 	int cc;
 
 	// get previously spawned character
-	cc = it[in].data[0];
+	cc = it[in].data[IDD_GRAVE_SPAWNED];
 	// still alive? then don't spawn new one
 	if (ch[cc].data[0]==in && !(ch[cc].flags & CF_BODY) && ch[cc].used)
 	{
@@ -2169,7 +2169,7 @@ int use_grave(int cn, int in)
 
 	// create link between item and character
 	ch[cc].data[0] = in;
-	it[in].data[0] = cc;
+	it[in].data[IDD_GRAVE_SPAWNED] = cc;
 
 	return(1);
 }
@@ -2187,12 +2187,12 @@ int mine_wall(int in, int x, int y)
 		return( 0);
 	}
 
-	if (it[in].data[3]) // add rebuild wall effect
+	if (it[in].data[IDD_MINE_REBUILD]) // add rebuild wall effect
 	{
 		fx_add_effect(10, TICKS * 60 * 15, it[in].x, it[in].y, it[in].temp);
 	}
 
-	temp = it[in].data[0];
+	temp = it[in].data[IDD_MINE_NEXT];
 	x = it[in].x;
 	y = it[in].y;
 	carried = it[in].carried;
@@ -2207,7 +2207,7 @@ int mine_wall(int in, int x, int y)
 		it[in].flags |= IF_UPDATE;
 	}
 
-	return(it[in].data[2]);
+	return(it[in].data[IDD_MINE_STATE]);
 }
 
 int mine_state(int x, int y)
@@ -2224,7 +2224,7 @@ int mine_state(int x, int y)
 		return( 0);
 	}
 
-	return(it[in].data[2]);
+	return(it[in].data[IDD_MINE_STATE]);
 }
 
 int use_mine(int cn, int in)
@@ -2271,7 +2271,7 @@ int use_mine(int cn, int in)
 		ch[cn].a_hp -= 500;
 	}
 
-	tmp = it[in].data[1] - str;
+	tmp = it[in].data[IDD_MINE_HP] - str;
 	if (tmp<=0)
 	{
 		reset_go(it[in].x, it[in].y);
@@ -2284,7 +2284,7 @@ int use_mine(int cn, int in)
 	}
 	else
 	{
-		it[in].data[1] = tmp;
+		it[in].data[IDD_MINE_HP] = tmp;
 	}
 
 	return(0);
@@ -2634,8 +2634,8 @@ void boost_char(int cn, int divi)
 		sprintf(it[in].reference, "soulstone");
 		sprintf(it[in].description, "Level %d soulstone, holding %d exp.", rank, exp);
 
-		it[in].data[0] = rank;
-		it[in].data[1] = exp;
+		it[in].data[IDD_SOUL_RANK] = rank;
+		it[in].data[IDD_SOUL_EXP] = exp;
 		it[in].temp = 0;
 		it[in].driver = IDR_SOULSTONE;
 
@@ -2647,37 +2647,37 @@ int spawn_penta_enemy(int in)
 {
 	int cn, tmp;
 
-	if (it[in].data[9]==10)
+	if (it[in].data[IDD_PENTA_LEVEL]==10)
 	{
 		tmp = RANDOM(2) + 9;
 	}
-	else if (it[in].data[9]==11)
+	else if (it[in].data[IDD_PENTA_LEVEL]==11)
 	{
 		tmp = RANDOM(2) + 11;
 	}
-	else if (it[in].data[9]==17)
+	else if (it[in].data[IDD_PENTA_LEVEL]==17)
 	{
 		tmp = RANDOM(2) + 17;
 	}
-	else if (it[in].data[9]==18)
+	else if (it[in].data[IDD_PENTA_LEVEL]==18)
 	{
 		tmp = RANDOM(2) + 18;
 	}
-	else if (it[in].data[9]==21)
+	else if (it[in].data[IDD_PENTA_LEVEL]==21)
 	{
 		tmp = 22;
 	}
-	else if (it[in].data[9]==22)
+	else if (it[in].data[IDD_PENTA_LEVEL]==22)
 	{
 		tmp = 23;
 	}
-	else if (it[in].data[9]==23)
+	else if (it[in].data[IDD_PENTA_LEVEL]==23)
 	{
 		tmp = 24;
 	}
 	else
 	{
-		tmp = RANDOM(3) - 1 + it[in].data[9];
+		tmp = RANDOM(3) - 1 + it[in].data[IDD_PENTA_LEVEL];
 	}
 
 	if (tmp<0)
@@ -2742,7 +2742,7 @@ void solved_pentagram(int cn, int in)
 {
 	int n, bonus;
 
-	bonus = (it[in].data[0] * it[in].data[0] * 3) / 7 + 1;
+	bonus = (it[in].data[IDD_PENTA_NUMBER] * it[in].data[IDD_PENTA_NUMBER] * 3) / 7 + 1;
 	ch[cn].data[CHD_PENTEXP] += bonus;
 
 	do_char_log(cn, 0, "You solved the pentagram quest. Congratulations! You will get %d bonus experience points.\n", bonus);
@@ -2822,7 +2822,7 @@ int use_pentagram(int cn, int in)
 	}
 
 	r1 = points2rank(ch[cn].points_tot);
-	r2 = it[in].data[9];
+	r2 = it[in].data[IDD_PENTA_LEVEL];
 	if (r2<5)
 	{
 		r2 += 5;
@@ -2851,8 +2851,8 @@ int use_pentagram(int cn, int in)
 		return(0);
 	}
 
-	v = it[in].data[0];
-	it[in].data[8]  = cn;
+	v = it[in].data[IDD_PENTA_NUMBER];
+	it[in].data[IDD_PENTA_ACTIVATOR]  = cn;
 	it[in].duration = -1;
 
 	do_char_log(cn, 1, "You activated the pentagram with the value %d. It is worth %d experience point%s.\n", v, (v * v) / 7 + 1, v==1 ? "" : "s");
@@ -2873,12 +2873,12 @@ int use_pentagram(int cn, int in)
 			continue;
 		}
 		act++;
-		if (it[n].data[8]!=(unsigned int)cn)
+		if (it[n].data[IDD_PENTA_ACTIVATOR]!=(unsigned int)cn)
 		{
 			continue;
 		}
 
-		v = it[n].data[0];
+		v = it[n].data[IDD_PENTA_NUMBER];
 		if (v>bv[0])
 		{
 			bv[4] = bv[3];
@@ -2944,7 +2944,7 @@ int use_pentagram(int cn, int in)
 	do_char_log(cn, 1, "Your pentagrammas are worth a total of %d experience points. Note that only the highest 5 pentagrammas count towards your experience bonus.\n", exp);
 	do_char_log(cn, 1, "There are %d pentagrammas total, of which %d are active.\n", tot, act);
 
-	chlog(cn, "Activated pentagram %d (%d of %d)", it[in].data[0], act, penta_needed);
+	chlog(cn, "Activated pentagram %d (%d of %d)", it[in].data[IDD_PENTA_NUMBER], act, penta_needed);
 
 	if (act>=penta_needed)
 	{
@@ -3290,7 +3290,7 @@ int teleport3(int cn, int in)    // out of labyrinth
 	}
 
 	fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
-	god_transfer_char(cn, it[in].data[0], it[in].data[1]);
+	god_transfer_char(cn, it[in].data[IDD_TELE_X], it[in].data[IDD_TELE_Y]);
 	fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
 
 	if ((in2 = ch[cn].citem) && !(in2 & 0x80000000) && (it[in2].flags & IF_LABYDESTROY))
@@ -3355,7 +3355,7 @@ int use_seyan_shrine(int cn, int in)
 	}
 
 	// remove old sword if necessary
-	if (!(in2 = ch[cn].worn[WN_RHAND]) || it[in2].driver!=IDR_SEYANSWORD || it[in2].data[0]!=(unsigned int)cn)
+	if (!(in2 = ch[cn].worn[WN_RHAND]) || it[in2].driver!=IDR_SEYANSWORD || it[in2].data[IDD_SEYANSWORD_OWNER]!=(unsigned int)cn)
 	{
 		for (n = 1; n<MAXITEM; n++)
 		{
@@ -3367,7 +3367,7 @@ int use_seyan_shrine(int cn, int in)
 			{
 				continue;
 			}
-			if (it[n].data[0]!=(unsigned int)cn)
+			if (it[n].data[IDD_SEYANSWORD_OWNER]!=(unsigned int)cn)
 			{
 				continue;
 			}
@@ -3389,14 +3389,14 @@ int use_seyan_shrine(int cn, int in)
 
 		in2 = god_create_item(682);
 		god_give_char(in2, cn);
-		it[in2].data[0] = cn;
+		it[in2].data[IDD_SEYANSWORD_OWNER] = cn;
 		do_char_log(cn, 0, "Kwai, the great goddess of war, deemed you worthy to receive a new blade.\n");
 		ch[cn].luck -= 50;
 	}
 
-	if (!(ch[cn].data[CHD_SEYANSHRINES] & it[in].data[0]))
+	if (!(ch[cn].data[CHD_SEYANSHRINES] & it[in].data[IDD_SEYANSHRINE_BIT]))
 	{
-		ch[cn].data[CHD_SEYANSHRINES] |= it[in].data[0];
+		ch[cn].data[CHD_SEYANSHRINES] |= it[in].data[IDD_SEYANSHRINE_BIT];
 
 		do_char_log(cn, 0, "You found a new shrine of Kwai!\n");
 		ch[cn].luck += 10;
@@ -3463,7 +3463,7 @@ int use_seyan_portal(int cn, int in)
 
 		in2 = god_create_item(682);
 		god_give_char(in2, cn);
-		it[in2].data[0] = cn;
+		it[in2].data[IDD_SEYANSWORD_OWNER] = cn;
 	}
 
 	if ((in2 = ch[cn].citem) && !(in2 & 0x80000000) && (it[in2].flags & IF_LABYDESTROY))
@@ -3492,7 +3492,7 @@ int use_seyan_portal(int cn, int in)
 	}
 
 	fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
-	god_transfer_char(cn, it[in].data[0], it[in].data[1]);
+	god_transfer_char(cn, it[in].data[IDD_TELE_X], it[in].data[IDD_TELE_Y]);
 	fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
 
 	return(1);
@@ -3502,9 +3502,9 @@ int spell_scroll(int cn, int in)
 {
 	int spell, power, charges, ret, co;
 
-	spell = it[in].data[0];
-	power = it[in].data[1];
-	charges = it[in].data[2];
+	spell = it[in].data[IDD_SPELL_SPELL];
+	power = it[in].data[IDD_SPELL_POWER];
+	charges = it[in].data[IDD_SPELL_CHARGES];
 
 	if (!charges)
 	{
@@ -3585,7 +3585,7 @@ int spell_scroll(int cn, int in)
 	if (ret)
 	{
 		charges--;
-		it[in].data[2] = charges;
+		it[in].data[IDD_SPELL_CHARGES] = charges;
 		it[in].value /= 2;
 		if (charges<1)
 		{
@@ -3604,8 +3604,8 @@ int use_blook_penta(int cn, int in)
 	}
 
 	do_char_log(cn, 1, "You try to wipe off the blood, but it seems to be coming back slowly.\n");
-	it[in].data[0] = 1;
-	it[in].sprite[0] = it[in].data[1] + it[in].data[0];
+	it[in].data[IDD_BLOODPENTA_STATE] = 1;
+	it[in].sprite[0] = it[in].data[IDD_BLOODPENTA_SPRITE] + it[in].data[IDD_BLOODPENTA_STATE];
 
 	return(1);
 }
@@ -3623,7 +3623,7 @@ int use_create_npc(int cn, int in)
 		return( 0);
 	}
 
-	co = pop_create_char(it[in].data[0], 0);
+	co = pop_create_char(it[in].data[IDD_PRISONER_TEMPLATE], 0);
 	if (!co)
 	{
 		return( 0);
@@ -3648,12 +3648,12 @@ int use_rotate(int cn, int in)
 		return( 0);
 	}
 
-	it[in].data[1]++;
-	if (it[in].data[1]>3)
+	it[in].data[IDD_COIN_ROTATION]++;
+	if (it[in].data[IDD_COIN_ROTATION]>3)
 	{
-		it[in].data[1] = 0;
+		it[in].data[IDD_COIN_ROTATION] = 0;
 	}
-	it[in].sprite[0] = it[in].data[0] + it[in].data[1];
+	it[in].sprite[0] = it[in].data[IDD_COIN_SPRITE] + it[in].data[IDD_COIN_ROTATION];
 	it[in].flags |= IF_UPDATE;
 
 	return(1);
@@ -3688,13 +3688,13 @@ int use_lab8_key(int cn, int in)
 	}
 
 	// Check for one of the 1 or 2 matching parts
-	if (it[in].data[0] == it[in2].temp)
+	if (it[in].data[IDD_L8KEY_FITS1] == it[in2].temp)
 	{
-		in3 = it[in].data[1];
+		in3 = it[in].data[IDD_L8KEY_RESULT1];
 	}
-	if (it[in].data[2] == it[in2].temp)
+	if (it[in].data[IDD_L8KEY_FITS2] == it[in2].temp)
 	{
-		in3 = it[in].data[3];
+		in3 = it[in].data[IDD_L8KEY_RESULT2];
 	}
 	if (in3 == 0)
 	{
@@ -3738,7 +3738,7 @@ int use_lab8_shrine(int cn, int in)
 
 	/* CS, 991130: Forgot to check for money here. <Slap Elrac> */
 	if ((offer & 0x80000000) ||
-	    (it[offer].temp != it[in].data[0]))
+	    (it[offer].temp != it[in].data[IDD_L8SHRINE_OFFER]))
 	{
 		do_char_log(cn, 1, "The Goddess only wants her property back, and rejects your offer.\n");
 		return(0);
@@ -3749,7 +3749,7 @@ int use_lab8_shrine(int cn, int in)
 
 	chlog(cn, "Offered %s at %s", it[offer].reference, it[in].reference);
 
-	gift = god_create_item(it[in].data[1]);
+	gift = god_create_item(it[in].data[IDD_L8SHRINE_GIFT]);
 	if (!god_give_char(gift, cn))
 	{
 		ch[cn].citem = gift;
@@ -3788,7 +3788,7 @@ int use_lab8_moneyshrine(int cn, int in)
 	}
 
 	offer &= 0x7fffffff;
-	if ((unsigned int)offer < it[in].data[0])
+	if ((unsigned int)offer < it[in].data[IDD_MONEYSHRINE_PRICE])
 	{
 		do_char_log(cn, 1, "Your offering is not sufficient, and was rejected.\n");
 		return(0);
@@ -3797,7 +3797,7 @@ int use_lab8_moneyshrine(int cn, int in)
 	chlog(cn, "offered %dG at %s", offer / 100, it[in].reference);
 
 	ch[cn].citem = 0;
-	god_transfer_char(cn, it[in].data[1], it[in].data[2]);
+	god_transfer_char(cn, it[in].data[IDD_MONEYSHRINE_X], it[in].data[IDD_MONEYSHRINE_Y]);
 	if (ch[cn].a_mana<ch[cn].mana[5] * 1000)
 	{
 		ch[cn].a_mana = ch[cn].mana[5] * 1000;
@@ -3972,23 +3972,23 @@ int explorer_point(int cn, int in)
 {
 	int exp;
 
-	if (!(ch[cn].data[CHD_EXPLORE1ST + 0] & it[in].data[0]) && !(ch[cn].data[CHD_EXPLORE1ST + 1] & it[in].data[1]) &&
-	    !(ch[cn].data[CHD_EXPLORE1ST + 2] & it[in].data[2]) && !(ch[cn].data[CHD_EXPLORE1ST + 3] & it[in].data[3]))
+	if (!(ch[cn].data[CHD_EXPLORE1ST + 0] & it[in].data[IDD_EXPLORE_FLAGS1ST]) && !(ch[cn].data[CHD_EXPLORE1ST + 1] & it[in].data[IDD_EXPLORE_FLAGS1ST + 1]) &&
+	    !(ch[cn].data[CHD_EXPLORE1ST + 2] & it[in].data[IDD_EXPLORE_FLAGS1ST + 2]) && !(ch[cn].data[CHD_EXPLORE1ST + 3] & it[in].data[IDD_EXPLORE_FLAGS1ST + 3]))
 	{
 
-		ch[cn].data[CHD_EXPLORE1ST + 0] |= it[in].data[0];
-		ch[cn].data[CHD_EXPLORE1ST + 1] |= it[in].data[1];
-		ch[cn].data[CHD_EXPLORE1ST + 2] |= it[in].data[2];
-		ch[cn].data[CHD_EXPLORE1ST + 3] |= it[in].data[3];
+		ch[cn].data[CHD_EXPLORE1ST + 0] |= it[in].data[IDD_EXPLORE_FLAGS1ST];
+		ch[cn].data[CHD_EXPLORE1ST + 1] |= it[in].data[IDD_EXPLORE_FLAGS1ST + 1];
+		ch[cn].data[CHD_EXPLORE1ST + 2] |= it[in].data[IDD_EXPLORE_FLAGS1ST + 2];
+		ch[cn].data[CHD_EXPLORE1ST + 3] |= it[in].data[IDD_EXPLORE_FLAGS1ST + 3];
 
 		do_char_log(cn, 0, "You found a new exploration point!\n");
 		ch[cn].luck += 10;
 
-		exp  = it[in].data[4] / 2 + RANDOM(it[in].data[4]); // some randomness
+		exp  = it[in].data[IDD_EXPLORE_EXP] / 2 + RANDOM(it[in].data[IDD_EXPLORE_EXP]); // some randomness
 		exp  = min(ch[cn].points_tot / 10, exp);        // not more than 10% of total experience
 		exp += RANDOM(exp / 10 + 1);                          // some more randomness (needs +1 to avoid division by zero)
 
-		xlog("exp point giving %d (%d) exp, char has %d exp", exp, it[in].data[4], ch[cn].points_tot);
+		xlog("exp point giving %d (%d) exp, char has %d exp", exp, it[in].data[IDD_EXPLORE_EXP], ch[cn].points_tot);
 		do_give_exp(cn, exp, 0, -1);
 
 	}
@@ -4931,7 +4931,7 @@ void greenlingball(int in)
 	{
 		if ((cn = it[in].data[n])==0 || ch[cn].data[0]!=in || ch[cn].used==USE_EMPTY || (ch[cn].flags & CF_BODY))
 		{
-			cn = pop_create_char(553 + it[in].data[0], 0);
+			cn = pop_create_char(553 + it[in].data[IDD_GREENBALL_KIND], 0);
 			if (!cn)
 			{
 				continue;
@@ -4958,14 +4958,14 @@ void greenlingball(int in)
 
 void expire_blood_penta(int in)
 {
-	if (it[in].data[0])
+	if (it[in].data[IDD_BLOODPENTA_STATE])
 	{
-		it[in].data[0]++;
-		if (it[in].data[0]>7)
+		it[in].data[IDD_BLOODPENTA_STATE]++;
+		if (it[in].data[IDD_BLOODPENTA_STATE]>7)
 		{
-			it[in].data[0] = 0;
+			it[in].data[IDD_BLOODPENTA_STATE] = 0;
 		}
-		it[in].sprite[0] = it[in].data[1] + it[in].data[0];
+		it[in].sprite[0] = it[in].data[IDD_BLOODPENTA_SPRITE] + it[in].data[IDD_BLOODPENTA_STATE];
 	}
 }
 
@@ -5095,7 +5095,7 @@ void item_tick_expire(void)
 				{
 					int co, temp;
 
-					co = it[in].data[0];
+					co = it[in].data[IDD_TOMB_BODY];
 					temp = ch[co].temp;
 
 					god_destroy_items(co);
@@ -5177,7 +5177,7 @@ void item_tick_gc(void)
 		cnt++;
 
 		// hack: make reset seyan swords unuable
-		if (it[n].driver==IDR_SEYANSWORD && !it[n].data[0])
+		if (it[n].driver==IDR_SEYANSWORD && !it[n].data[IDD_SEYANSWORD_OWNER])
 		{
 			struct item tmp;
 
@@ -5284,7 +5284,7 @@ void trap1(int cn, int in)
 {
 	int n;
 
-	if ((n = it[in].data[1]))
+	if ((n = it[in].data[IDD_TRAP_LINK]))
 	{
 		in = map[n].it;
 		if (!in || it[in].active || it[in].data[0])
@@ -5343,7 +5343,7 @@ void start_trap(int cn, int in)
 		}
 	}
 
-	switch(it[in].data[0])
+	switch(it[in].data[IDD_TRAP_TYPE])
 	{
 	case    0:
 		chlog(cn, "Stepped on Arrow Trap");
@@ -5523,7 +5523,7 @@ int step_portal2_lab13(int cn, int in)
 		return(-1);
 	}
 
-	if (!it[15220].data[1])
+	if (!it[15220].data[IDD_DOOR_LOCKED])
 	{
 		do_char_log(cn, 0, "The doors aren't closed again yet. Please try again in a few minutes.\n");
 		return(-1);
@@ -5594,10 +5594,10 @@ int step_portal_arena(int cn, int in)
 		return(-1);
 	}
 
-	xs = it[in].data[1] % MAPX;
-	ys = it[in].data[1] / MAPX;
-	xe = it[in].data[2] % MAPX;
-	ye = it[in].data[2] / MAPX;
+	xs = it[in].data[IDD_ARENA_FROM] % MAPX;
+	ys = it[in].data[IDD_ARENA_FROM] / MAPX;
+	xe = it[in].data[IDD_ARENA_TO] % MAPX;
+	ye = it[in].data[IDD_ARENA_TO] / MAPX;
 
 	if (ch[cn].frx>=xs && ch[cn].frx<=xe && ch[cn].fry>=ys && ch[cn].fry<=ye)
 	{
@@ -5618,7 +5618,7 @@ int step_portal_arena(int cn, int in)
 	}
 
 	co = pop_create_char(nr, 0);
-	if (!god_drop_char_fuzzy(co, it[in].data[0] % MAPX, it[in].data[0] / MAPX))
+	if (!god_drop_char_fuzzy(co, it[in].data[IDD_ARENA_SPAWN] % MAPX, it[in].data[IDD_ARENA_SPAWN] / MAPX))
 	{
 		do_char_log(cn, 1, "Please tell the gods that the arena isn't working.\n");
 		return(-1);
@@ -5645,8 +5645,8 @@ int step_teleport(int cn, int in)
 		xlog("step_teleport(): cn = %d", cn);
 		return(-1);
 	}
-	x = it[in].data[0];
-	y = it[in].data[1];
+	x = it[in].data[IDD_TELE_X];
+	y = it[in].data[IDD_TELE_Y];
 	if (!SANEXY(x, y))
 	{
 		xlog("step_teleport(): bad coordinates in item %d", in);

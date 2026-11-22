@@ -342,18 +342,18 @@ void spell_from_item(int cn, int in2)
 		it[in].skill[n][1] = it[in2].skill[n][1];
 	}
 
-	if (it[in2].data[0])
+	if (it[in2].data[IDD_WEAPON_SPELLSPRITE])
 	{
-		it[in].sprite[1] = it[in2].data[0];
+		it[in].sprite[1] = it[in2].data[IDD_WEAPON_SPELLSPRITE];
 	}
 	else
 	{
 		it[in].sprite[1] = 93;
 	}
 	it[in].duration = it[in].active = it[in2].duration;
-	if (it[in2].data[1])
+	if (it[in2].data[IDD_WEAPON_SPELLTEMP])
 	{
-		it[in].temp = it[in2].data[1];
+		it[in].temp = it[in2].data[IDD_WEAPON_SPELLTEMP];
 	}
 	else
 	{
@@ -1881,8 +1881,8 @@ void skill_recall(int cn)
 	it[in].duration  = it[in].active = max(TICKS / 2, 60 - (ch[cn].skill[SK_RECALL][5] / 4));
 	it[in].temp  = SK_RECALL;
 	it[in].power = ch[cn].skill[SK_RECALL][5];
-	it[in].data[0] = ch[cn].temple_x;
-	it[in].data[1] = ch[cn].temple_y;
+	it[in].data[IDD_RECALL_X] = ch[cn].temple_x;
+	it[in].data[IDD_RECALL_Y] = ch[cn].temple_y;
 
 	if (!add_spell(cn, in))
 	{

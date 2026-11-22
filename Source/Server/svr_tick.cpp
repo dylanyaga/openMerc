@@ -1742,9 +1742,9 @@ void plr_logout(int cn, int nr, int reason)
 			if (abs(ch[cn].x - ch[cn].temple_x) + abs(ch[cn].y - ch[cn].temple_y)>10 && !(map[ch[cn].x + ch[cn].y * MAPX].flags & MF_NOLAG))
 			{
 				in = god_create_item(IT_LAGSCROLL);
-				it[in].data[0] = ch[cn].x;
-				it[in].data[1] = ch[cn].y;
-				it[in].data[2] = globs->ticker;
+				it[in].data[IDD_TSCROLL_X] = ch[cn].x;
+				it[in].data[IDD_TSCROLL_Y] = ch[cn].y;
+				it[in].data[IDD_TSCROLL_LAGTIME] = globs->ticker;
 				if (in)
 				{
 					god_give_char(in, cn);

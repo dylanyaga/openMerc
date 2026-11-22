@@ -30,7 +30,7 @@ void look_spell_scroll(int cn, int in)
 
 	do_char_log(cn, 1, "%s\n", it[in].description);
 
-	n = it[in].data[2];
+	n = it[in].data[IDD_SPELL_CHARGES];
 
 	do_char_log(cn, 1, "There are %d charge%s left.\n", n, (n==1 ? "s" : ""));
 }

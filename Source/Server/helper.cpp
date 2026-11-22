@@ -1618,7 +1618,7 @@ void soultrans_equipment(int cn, int in, int in2)
 {
 	int stren, rank, ran;
 
-	rank = it[in].data[0];
+	rank = it[in].data[IDD_SOUL_RANK];
 
 	while (rank)
 	{
@@ -1741,7 +1741,7 @@ void soultrans_equipment(int cn, int in, int in2)
 	it[in2].temp   = 0;
 	it[in2].flags |= IF_UPDATE | IF_IDENTIFIED | IF_NOREPAIR | IF_SOULSTONE;
 
-	it[in2].min_rank = max(it[in].data[0], (unsigned int)it[in2].min_rank);
+	it[in2].min_rank = max(it[in].data[IDD_SOUL_RANK], (unsigned int)it[in2].min_rank);
 
 	if (!it[in2].max_damage)
 	{
@@ -1750,7 +1750,7 @@ void soultrans_equipment(int cn, int in, int in2)
 
 	souldestroy(cn, in);
 
-	sprintf(it[in2].description, "A %s enhanced by a rank %d soulstone.", it[in2].name, it[in].data[0]);
+	sprintf(it[in2].description, "A %s enhanced by a rank %d soulstone.", it[in2].name, it[in].data[IDD_SOUL_RANK]);
 }
 
 int use_soulstone(int cn, int in)
@@ -1779,10 +1779,10 @@ int use_soulstone(int cn, int in)
 
 	if (it[in2].driver==IDR_SOULSTONE)
 	{
-		it[in].data[1] += RANDOM(it[in2].data[1] + 1);
-		rank = points2rank(it[in].data[1]);
-		it[in].data[0] = rank;
-		sprintf(it[in].description, "Level %d soulstone, holding %d exp.", rank, it[in].data[1]);
+		it[in].data[IDD_SOUL_EXP] += RANDOM(it[in2].data[IDD_SOUL_EXP] + 1);
+		rank = points2rank(it[in].data[IDD_SOUL_EXP]);
+		it[in].data[IDD_SOUL_RANK] = rank;
+		sprintf(it[in].description, "Level %d soulstone, holding %d exp.", rank, it[in].data[IDD_SOUL_EXP]);
 
 		if (rank>20)
 		{

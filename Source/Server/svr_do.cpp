@@ -1994,8 +1994,8 @@ void do_make_soulstone(int cn, int cexp)
 		sprintf(it[in].reference, "soulstone");
 		sprintf(it[in].description, "Level %d soulstone, holding %d exp.", rank, cexp);
 
-		it[in].data[0] = rank;
-		it[in].data[1] = cexp;
+		it[in].data[IDD_SOUL_RANK] = rank;
+		it[in].data[IDD_SOUL_EXP] = cexp;
 		it[in].temp = 0;
 		it[in].driver = IDR_SOULSTONE;
 
@@ -4550,7 +4550,7 @@ void do_give(int cn, int co)
 			ch[cn].misc_action = DR_IDLE;
 			return;
 		}
-		do_hurt(cn, co, it[in].data[0], 2);
+		do_hurt(cn, co, it[in].data[IDD_HOLYWATER_DAMAGE], 2);
 		it[in].used  = USE_EMPTY;
 		ch[cn].citem = 0;
 		return;
@@ -4755,7 +4755,7 @@ int do_char_can_see_item(int cn, int in)
 
 	if (it[in].flags & IF_HIDDEN)
 	{
-		d += it[in].data[9];
+		d += it[in].data[IDD_HIDDEN_DIFFICULTY];
 	}
 	else if (rd<3 && d>200)
 	{
@@ -5515,7 +5515,7 @@ void do_regenerate(int cn)
 					xo = ch[cn].x;
 					yo = ch[cn].y;
 
-					if (god_transfer_char(cn, it[in].data[0], it[in].data[1]))
+					if (god_transfer_char(cn, it[in].data[IDD_RECALL_X], it[in].data[IDD_RECALL_Y]))
 					{
 						if (!(ch[cn].flags & CF_INVISIBLE))
 						{
@@ -5884,16 +5884,16 @@ void do_look_item(int cn, int in)
 			}
 		}
 		// Remote scan of tombstones
-		if (it[in].temp == IT_TOMBSTONE && it[in].data[0])
+		if (it[in].temp == IT_TOMBSTONE && it[in].data[IDD_TOMB_BODY])
 		{
 
-			do_ransack_corpse(cn, it[in].data[0], "In the tombstone you notice %s!\n");
+			do_ransack_corpse(cn, it[in].data[IDD_TOMB_BODY], "In the tombstone you notice %s!\n");
 		}
 		if (it[in].driver==IDR_EXPLORERPOINT)
 		{
 			int percent;
 
-			percent = min(100, 100 * (ch[cn].points_tot / 10) / (it[in].data[4] + 1));
+			percent = min(100, 100 * (ch[cn].points_tot / 10) / (it[in].data[IDD_EXPLORE_EXP] + 1));
 
 			if (percent<50)
 			{
@@ -7061,13 +7061,13 @@ int do_swap_item(int cn, int n)
 	// check prerequisites:
 	if (tmp)
 	{
-		if (it[tmp].driver==IDR_PERSONAL && it[tmp].data[0]!=(unsigned int)cn)
+		if (it[tmp].driver==IDR_PERSONAL && it[tmp].data[IDD_PERSONAL_OWNER]!=(unsigned int)cn)
 		{
-			if (it[tmp].data[0]==0)
+			if (it[tmp].data[IDD_PERSONAL_OWNER]==0)
 			{
 				char buf[300];
 
-				it[tmp].data[0] = cn;
+				it[tmp].data[IDD_PERSONAL_OWNER] = cn;
 
 				sprintf(buf, "%s Engraved in it are the letters \"%s\".",
 				        it[tmp].description, ch[cn].name);

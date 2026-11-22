@@ -50,14 +50,14 @@ int build_item(int nr, int x, int y)
 				}
 				if (it[n].driver==IDR_PENTAGRAM)
 				{
-					m = max(it[n].data[0], (unsigned int)m);
+					m = max(it[n].data[IDD_PENTA_NUMBER], (unsigned int)m);
 				}
 			}
 
 			m++;
 			do_area_log(0, 0, x, y, 1, "Respawn point %d, Level %d.\n", m, diffi);
-			it[in].data[0] = m;
-			it[in].data[9] = diffi;   // difficulty level
+			it[in].data[IDD_PENTA_NUMBER] = m;
+			it[in].data[IDD_PENTA_LEVEL] = diffi;   // difficulty level
 			it[in].temp = 0; // make sure it isnt reset when doing #reset
 		}
 

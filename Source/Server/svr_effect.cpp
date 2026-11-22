@@ -300,7 +300,7 @@ void effect_tick(void)
 				map[m].flags &= ~MF_MOVEBLOCK;
 
 				in = god_create_item(170);
-				it[in].data[0] = co;
+				it[in].data[IDD_TOMB_BODY] = co;
 				if (ch[co].data[CHD_BODY_PLAYER])
 				{
 					it[in].max_age[0] *= 4;

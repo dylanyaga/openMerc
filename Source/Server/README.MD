@@ -36,6 +36,11 @@ The server console (while `serve` runs):
 | `kick <player>` | log a player out |
 | `reset-password <player>` | new login keys |
 | `respawn <number\|name>` | reset an NPC template / list templates |
+| `info <player\|number>` | a character's details (rank, exp, position, hp, gold, online time, kills) |
+| `find <name>` | characters and templates whose name contains it |
+| `ban <player\|a.b.c.d>` | ban a player's known networks (and kick them) or an address's class C network |
+| `unban <number>`, `bans` | remove a ban / list the bans |
+| `config reload` | re-read `server.conf` without a restart |
 | `save` | write the data files to disk now and take a checkpoint |
 | `shutdown [now]` | shut down cleanly now |
 | `shutdown <minutes> [reason]` | shut down later, warning the players every minute and at 30 and 10 seconds |

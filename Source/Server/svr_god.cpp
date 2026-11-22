@@ -6,6 +6,8 @@
 
  **************************************************************************/
 
+#include <string>
+#include <vector>
 #include <stdio.h>
 #include <sys/stat.h>
 #include <errno.h>
@@ -3709,6 +3711,118 @@ void god_list_ban(int cn)
 		            ban[n].addr & 255, (ban[n].addr >> 8) & 255, (ban[n].addr >> 16) & 255, ban[n].addr >> 24,
 		            ban[n].creator);
 	}
+}
+
+/* ---- the ban list for the server console (the god commands above talk to
+   a god character instead) ---- */
+
+static std::string ban_addr_str(unsigned int addr)
+{
+	char buf[32];
+
+	snprintf(buf, sizeof(buf), "%u.%u.%u.%u", addr & 255, (addr >> 8) & 255, (addr >> 16) & 255, addr >> 24);
+	return(buf);
+}
+
+/* one entry (class C net of addr); 1 = added, 0 = already banned, -1 = list full */
+static int ban_add_entry(const char *creator, const char *victim, unsigned int addr)
+{
+	int n;
+
+	for (n = 0; n<maxban; n++)
+	{
+		if (ban[n].addr && (ban[n].addr & 0x00ffffff)==(addr & 0x00ffffff))
+		{
+			return(0);
+		}
+	}
+	for (n = 0; n<maxban && ban[n].addr; n++)
+	{
+	}
+	if (n + 1>=MAXBAN)
+	{
+		return(-1);
+	}
+	snprintf(ban[n].creator, sizeof(ban[n].creator), "%s", creator);
+	snprintf(ban[n].victim, sizeof(ban[n].victim), "%s", victim);
+	ban[n].addr = addr;
+	if (n==maxban)
+	{
+		maxban = n + 1;
+	}
+	return(1);
+}
+
+/* ban every class C net character co was seen logging in from */
+int ban_character(const char *creator, int co, std::string &msg)
+{
+	int n, added = 0, r;
+
+	msg.clear();
+	for (n = CHD_NET1ST; n<=CHD_NETLAST; n++)
+	{
+		if (!ch[co].data[n])
+		{
+			continue;
+		}
+		r = ban_add_entry(creator, ch[co].name, (unsigned int)ch[co].data[n]);
+		if (r<0)
+		{
+			msg += "The ban list is full. ";
+			break;
+		}
+		if (r>0)
+		{
+			msg += "Banned " + ban_addr_str((unsigned int)ch[co].data[n]) + " (class C). ";
+			added++;
+		}
+	}
+	if (!added && msg.empty())
+	{
+		msg = std::string(ch[co].name) + ": no new networks to ban (none known, or all banned already).";
+	}
+	god_write_banlist();
+	return(added);
+}
+
+/* ban the class C net of an address */
+int ban_address(const char *creator, unsigned int addr, std::string &msg)
+{
+	int r = ban_add_entry(creator, "(address)", addr);
+
+	msg = r>0 ? "Banned " + ban_addr_str(addr) + " (class C)." :
+	      r==0 ? ban_addr_str(addr) + " is already banned." : std::string("The ban list is full.");
+	god_write_banlist();
+	return(r>0);
+}
+
+bool ban_remove(int nr)
+{
+	if (nr<0 || nr>=maxban || !ban[nr].addr)
+	{
+		return(false);
+	}
+	ban[nr].addr = 0;
+	god_write_banlist();
+	return(true);
+}
+
+std::vector<std::string> ban_list(void)
+{
+	std::vector<std::string> out;
+	char buf[300];
+	int n;
+
+	for (n = 0; n<maxban; n++)
+	{
+		if (ban[n].addr)
+		{
+			snprintf(buf, sizeof(buf), "%3d: %-20.20s %-15.15s (by %.79s)", n, ban[n].victim,
+			         ban_addr_str(ban[n].addr).c_str(), ban[n].creator);
+			out.push_back(buf);
+		}
+	}
+	return(out);
 }
 
 static char **badname = NULL;

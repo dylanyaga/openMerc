@@ -261,8 +261,14 @@ bool take(void)
 
 }       // namespace
 
-void checkpoint_start(void)
+void checkpoint_configure(void)
 {
+	int old = minutes;
+
+	if (writing)
+	{
+		checkpoint_finish();    /* the writer reads dir and keep */
+	}
 	dir = config_get("checkpoint_dir", ".checkpoint");
 	minutes = atoi(config_get("checkpoint_minutes", "15"));
 	keep = atoi(config_get("checkpoint_keep", "4"));
@@ -270,6 +276,15 @@ void checkpoint_start(void)
 	{
 		keep = 1;
 	}
+	if (minutes!=old && minutes>0)
+	{
+		next_due = time(NULL) + minutes * 60;
+	}
+}
+
+void checkpoint_start(void)
+{
+	checkpoint_configure();
 	if (minutes<=0)
 	{
 		xlog("Checkpoints are off (checkpoint_minutes = 0)");

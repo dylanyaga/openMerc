@@ -16,6 +16,7 @@
 #define OPENMERC_CHECKPOINT_H
 
 void checkpoint_start(void);    /* serve: read the settings, take the first checkpoint */
+void checkpoint_configure(void); /* (re)read the settings (config reload) */
 void checkpoint_poll(void);     /* once per game loop pass: take one when due */
 bool checkpoint_now(void);      /* take one now (console save); false if one is still being written */
 void checkpoint_finish(void);   /* wait for a checkpoint being written (shutdown) */

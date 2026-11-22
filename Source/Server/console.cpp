@@ -7,6 +7,7 @@
  * Command output goes to the terminal only; anything that changes the
  * world or a player is also written to the log.
  */
+#include <cctype>
 #include <cerrno>
 #include <cstdarg>
 #include <cstdio>
@@ -24,6 +25,7 @@
 #include "checkpoint.h"
 #include "world.h"
 #include "logfile.h"
+#include "config.h"
 
 extern volatile int quit;
 
@@ -133,6 +135,11 @@ static void cmd_help(const char *)
 	out("  kick <player>              log a player out");
 	out("  reset-password <player>    new login keys (their login file stops working)");
 	out("  respawn <number|name>      reset an NPC template now / list templates");
+	out("  info <player|number>       a character's details");
+	out("  find <name>                characters and templates whose name contains it");
+	out("  ban <player|a.b.c.d>       ban a player's networks (and kick) / an address's class C net");
+	out("  unban <number> / bans      remove a ban / list the bans");
+	out("  config reload              re-read server.conf");
 	out("  save                       write the data files to disk now and take a checkpoint");
 	out("  shutdown [now]             shut down cleanly now (like Ctrl+C)");
 	out("  shutdown <min> [reason]    shut down in <min> minutes, warning the players");
@@ -284,6 +291,198 @@ static void cmd_log(const char *args)
 	}
 }
 
+/* a character by name (players first, like the god commands) or number */
+static int find_char(const char *what)
+{
+	int co;
+
+	if (isdigit((unsigned char)*what))
+	{
+		co = atoi(what);
+		if (!IS_SANECHAR(co) || ch[co].used==USE_EMPTY)
+		{
+			out("No character %s.", what);
+			return(0);
+		}
+		return(co);
+	}
+	if (!(co = do_lookup_char(what)))
+	{
+		out("No character named %s.", what);
+	}
+	return(co);
+}
+
+static void cmd_info(const char *what)
+{
+	int co, pts;
+	unsigned int t;
+	const char *state;
+
+	if (!*what)
+	{
+		out("Usage: info <player|character number>");
+		return;
+	}
+	if (!(co = find_char(what)))
+	{
+		return;
+	}
+	pts = ch[co].points_tot;
+	state = (ch[co].flags & CF_BODY) ? "a body" : ch[co].used==USE_ACTIVE ? (ch[co].player ? "online" : "active") : "offline";
+	if (IS_PLAYER(co))
+	{
+		out("%s %s (%d), player, %s. Exp %s, %s to the next rank.", who_rank_name[points2rank(pts)], ch[co].name, co,
+		    state, int2str(pts), int2str(points_tolevel(pts)));
+	}
+	else
+	{
+		out("%s %s (%d), NPC from template %d, %s.", who_rank_name[points2rank(pts)], ch[co].name, co,
+		    ch[co].temp, state);
+	}
+	out("  Pos %d,%d. HP %d/%d, End %d/%d, Mana %d/%d.", ch[co].x, ch[co].y,
+	    ch[co].a_hp / 1000, ch[co].hp[5], ch[co].a_end / 1000, ch[co].end[5], ch[co].a_mana / 1000, ch[co].mana[5]);
+	out("  Gold %d.%02dG, bank %d.%02dG. Armor %d, weapon %d, alignment %d.",
+	    ch[co].gold / 100, ch[co].gold % 100, ch[co].data[CHD_BANK] / 100, ch[co].data[CHD_BANK] % 100,
+	    ch[co].armor, ch[co].weapon, ch[co].alignment);
+	if (IS_PLAYER(co))
+	{
+		t = ch[co].total_online_time;
+		out("  Deaths %d, saved by the gods %d. Online %ud %uh %um in all%s.", ch[co].data[CHD_DEATHS],
+		    ch[co].data[CHD_SAVED], t / (TICKS * 86400), t / (TICKS * 3600) % 24, t / (TICKS * 60) % 60,
+		    (ch[co].flags & CF_GOD) ? "; god" : (ch[co].flags & CF_IMP) ? "; imp" : "");
+		out("  Kills: %d below / %d at / %d above own rank; %d players, %d shopkeepers.",
+		    ch[co].data[CHD_KILLS_BELOW], ch[co].data[CHD_KILLS_AT], ch[co].data[CHD_KILLS_ABOVE],
+		    ch[co].data[CHD_PLAYERKILLS], ch[co].data[CHD_SHOPKILLS]);
+	}
+}
+
+/* characters and templates whose name contains <text> */
+static void cmd_find(const char *text)
+{
+	int n, found = 0;
+
+	if (strlen(text)<2)
+	{
+		out("Usage: find <at least 2 letters of a name>");
+		return;
+	}
+	for (n = 1; n<MAXCHARS && found<30; n++)
+	{
+		if (ch[n].used!=USE_EMPTY && !(ch[n].flags & CF_BODY) && strcasestr(ch[n].name, text))
+		{
+			out("  char %5d  %-20s %s%s at %d,%d", n, ch[n].name, IS_PLAYER(n) ? "player" : "NPC",
+			    ch[n].used==USE_ACTIVE && ch[n].player ? " (online)" : "", ch[n].x, ch[n].y);
+			found++;
+		}
+	}
+	for (n = 1; n<MAXTCHARS && found<30; n++)
+	{
+		if (ch_temp[n].used!=USE_EMPTY && strcasestr(ch_temp[n].name, text))
+		{
+			out("  template %5d  %s", n, ch_temp[n].name);
+			found++;
+		}
+	}
+	out(found>=30 ? "(first 30 shown)" : found ? "%d found." : "Nothing found.", found);
+}
+
+/* an address a.b.c.d as the server stores it (first byte lowest) */
+static bool parse_addr(const char *s, unsigned int *addr)
+{
+	unsigned int a, b, c, d;
+	char extra;
+
+	if (sscanf(s, "%u.%u.%u.%u%c", &a, &b, &c, &d, &extra)!=4 || a>255 || b>255 || c>255 || d>255)
+	{
+		return(false);
+	}
+	*addr = a | (b << 8) | (c << 16) | (d << 24);
+	return(true);
+}
+
+static void cmd_ban(const char *what)
+{
+	std::string msg;
+	unsigned int addr;
+	int co;
+
+	if (!*what)
+	{
+		out("Usage: ban <player|a.b.c.d>   (bans the class C network)");
+		return;
+	}
+	if (parse_addr(what, &addr))
+	{
+		ban_address("Console", addr, msg);
+		xlog("Console: ban %s: %s", what, msg.c_str());
+		out("%s", msg.c_str());
+		return;
+	}
+	if (!(co = find_char(what)))
+	{
+		return;
+	}
+	if (!IS_PLAYER(co))
+	{
+		out("%s is not a player.", ch[co].name);
+		return;
+	}
+	ban_character("Console", co, msg);
+	xlog("Console: ban %s (%d): %s", ch[co].name, co, msg.c_str());
+	out("%s", msg.c_str());
+	if (ch[co].used==USE_ACTIVE && ch[co].player)
+	{
+		plr_logout(co, ch[co].player, LO_IDLE);
+		ch[co].flags |= CF_KICKED;
+		out("Kicked %s.", ch[co].name);
+	}
+}
+
+static void cmd_unban(const char *what)
+{
+	if (!*what || !isdigit((unsigned char)*what))
+	{
+		out("Usage: unban <number from bans>");
+		return;
+	}
+	if (!ban_remove(atoi(what)))
+	{
+		out("No ban number %s.", what);
+		return;
+	}
+	xlog("Console: removed ban %s", what);
+	out("Removed ban %s.", what);
+}
+
+static void cmd_bans(const char *)
+{
+	std::vector<std::string> all = ban_list();
+
+	for (const std::string &l : all)
+	{
+		out("%s", l.c_str());
+	}
+	out("%d ban(s).", (int)all.size());
+}
+
+static void cmd_config(const char *args)
+{
+	if (strcasecmp(args, "reload")!=0)
+	{
+		out("Usage: config reload   (re-read server.conf)");
+		return;
+	}
+	if (config_load("server.conf"))
+	{
+		out("server.conf has errors (see the log); the lines that could be read are in effect.");
+	}
+	log_configure();
+	checkpoint_configure();
+	xlog("Console: reloaded server.conf");
+	out("Reloaded server.conf (god password, export_dir, log, checkpoint and console settings).");
+}
+
 static void cmd_save(const char *)
 {
 	world.sync(true);
@@ -352,6 +551,12 @@ static const struct
 	{ "kick", cmd_kick },
 	{ "reset-password", cmd_reset_password_live },
 	{ "respawn", cmd_respawn_live },
+	{ "info", cmd_info },
+	{ "find", cmd_find },
+	{ "ban", cmd_ban },
+	{ "unban", cmd_unban },
+	{ "bans", cmd_bans },
+	{ "config", cmd_config },
 	{ "save", cmd_save },
 	{ "shutdown", cmd_shutdown }, { "quit", cmd_shutdown }, { "exit", cmd_shutdown },
 };

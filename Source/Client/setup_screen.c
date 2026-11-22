@@ -145,6 +145,30 @@ static const struct rect button_rect[NBUTTONS] = {
 };
 static const char *button_name[NBUTTONS] = {"Start", "Load", "Save", "News", "Help", "Quit", "New Account"};
 
+/* the open dialog (see setup_message/setup_confirm below) */
+#define DLG_W     420
+#define DLG_LINES 12
+#define DLG_COLS  ((DLG_W - 40) / CW)
+#define DLG_BW    80
+
+static struct
+{
+	int on;                 /* a dialog is shown */
+	int confirm;            /* Yes/No (else OK) */
+	int error;              /* title in the error font */
+	int answer;             /* -1 while open, then 1 = OK/Yes, 0 = No */
+	int sel;                /* the button Enter presses: 1 = Yes/OK, 0 = No */
+	int pressed;            /* button held down: 1, 0, or -1 */
+	const char *title;
+	char line[DLG_LINES][DLG_COLS + 1];
+	int lines;
+	struct rect box, yes, no;
+} dlg;
+
+static void dlg_mouse(int x, int y, int state);
+static void dlg_key(int vk);
+static void dlg_char(int c);
+
 static int inside(const struct rect *r, int x, int y)
 {
 	return(x>=r->x && x<=r->x + r->w && y>=r->y && y<=r->y + r->h);
@@ -292,7 +316,7 @@ static void draw_button(int b)
 {
 	const struct rect *r = &button_rect[b];
 	int len = strlen(button_name[b]);
-	int hover = inside(r, mouse_x, mouse_y);
+	int hover = !dlg.on && inside(r, mouse_x, mouse_y);
 	int down  = pressed==b && hover;
 
 	dd_fillrect(r->x, r->y, r->w, r->h, down ? COL_PRESSED : hover ? COL_HOVER : COL_BUTTON);
@@ -401,11 +425,11 @@ static void do_start(void)
 
 static void do_new_account(void)
 {
-	if (!plat_confirm("Are you sure?", new_msg1))
+	if (!setup_confirm("Are you sure?", new_msg1))
 	{
 		return;
 	}
-	if (!plat_confirm("Are you really sure?", new_msg2))
+	if (!setup_confirm("Are you really sure?", new_msg2))
 	{
 		return;
 	}
@@ -495,6 +519,12 @@ void setup_mouse(int x, int y, int state)
 	mouse_x = x;
 	mouse_y = y;
 
+	if (dlg.on)
+	{
+		dlg_mouse(x, y, state);
+		return;
+	}
+
 	/* buttons act on release over the same button, like Windows buttons */
 	if (state==MS_LB_UP)
 	{
@@ -570,6 +600,11 @@ void setup_key_down(int vk)
 	char *buf;
 	int len;
 
+	if (dlg.on)
+	{
+		dlg_key(vk);
+		return;
+	}
 	fix_focus();
 	buf = field_buf(focus);
 	len = strlen(buf);
@@ -604,6 +639,11 @@ void setup_char(int c)
 	char *buf;
 	int len;
 
+	if (dlg.on)
+	{
+		dlg_char(c);
+		return;
+	}
 	fix_focus();
 	buf = field_buf(focus);
 	len = strlen(buf);
@@ -628,6 +668,207 @@ void setup_char(int c)
 void setup_close_request(void)
 {
 	do_quit();
+}
+
+/* ---- dialogs in the setup screen's style ----
+   setup_message() / setup_confirm() replace the system message boxes while
+   the setup screen is shown: a panel over the dimmed screen, with its own
+   event loop until it is answered (Enter = OK/Yes, Esc = No, Left/Right/
+   Tab move between Yes and No, Y/N). Outside the setup screen they fall
+   back to the system dialogs (plat_message/plat_confirm). */
+
+
+/* word-wrap text into dlg.line ('\n' starts a new line) */
+static void dlg_wrap(const char *t)
+{
+	dlg.lines = 0;
+	while (*t && dlg.lines<DLG_LINES)
+	{
+		int n = 0, cut = -1;
+
+		while (t[n] && t[n]!='\n' && n<DLG_COLS)
+		{
+			if (t[n]==' ')
+			{
+				cut = n;
+			}
+			n++;
+		}
+		if (t[n] && t[n]!='\n' && cut>0)
+		{
+			n = cut;        /* break at the last space that fits */
+		}
+		memcpy(dlg.line[dlg.lines], t, n);
+		dlg.line[dlg.lines++][n] = 0;
+		t += n;
+		if (*t==' ' || *t=='\n')
+		{
+			t++;
+		}
+	}
+	while (dlg.lines && !dlg.line[dlg.lines - 1][0])
+	{
+		dlg.lines--;    /* no empty lines at the end */
+	}
+}
+
+static void dlg_layout(void)
+{
+	int h = 36 + dlg.lines * 11 + 16 + 18 + 14;
+
+	dlg.box.w = DLG_W;
+	dlg.box.h = h;
+	dlg.box.x = (800 - DLG_W) / 2;
+	dlg.box.y = (600 - h) / 2;
+	dlg.yes.w = dlg.no.w = DLG_BW;
+	dlg.yes.h = dlg.no.h = 18;
+	dlg.yes.y = dlg.no.y = dlg.box.y + h - 18 - 14;
+	if (dlg.confirm)
+	{
+		dlg.yes.x = 400 - DLG_BW - 10;
+		dlg.no.x  = 400 + 10;
+	}
+	else
+	{
+		dlg.yes.x = 400 - DLG_BW / 2;
+		dlg.no.x  = -1000;      /* no No button */
+	}
+}
+
+static void dlg_button(const struct rect *r, int which, const char *label)
+{
+	int hover = inside(r, mouse_x, mouse_y);
+	int down  = dlg.pressed==which && hover;
+	int len   = strlen(label);
+
+	dd_fillrect(r->x, r->y, r->w, r->h, down ? COL_PRESSED : hover ? COL_HOVER : COL_BUTTON);
+	dd_showbox(r->x, r->y, r->w, r->h, hover || dlg.sel==which ? COL_FOCUS : COL_FRAME);
+	text(r->x + (r->w - len * CW) / 2 + down, r->y + 5 + down, FONT_TEXT, label);
+}
+
+static void dlg_draw(void)
+{
+	const struct rect *b = &dlg.box;
+	int n;
+
+	dd_dimrect(0, 0, 800, 600, 0);      /* the screen behind, halfway to black */
+	dd_fillrect(b->x, b->y, b->w, b->h, COL_PANEL);
+	dd_showbox(b->x, b->y, b->w, b->h, COL_FRAME);
+	text(400 - (int)strlen(dlg.title) * CW / 2, b->y + 12, dlg.error ? FONT_ERROR : FONT_TITLE, dlg.title);
+	for (n = 0; n<dlg.lines; n++)
+	{
+		text(b->x + 20, b->y + 36 + n * 11, FONT_TEXT, dlg.line[n]);
+	}
+	if (dlg.confirm)
+	{
+		dlg_button(&dlg.yes, 1, "Yes");
+		dlg_button(&dlg.no, 0, "No");
+	}
+	else
+	{
+		dlg_button(&dlg.yes, 1, "OK");
+	}
+}
+
+static void dlg_mouse(int x, int y, int state)
+{
+	if (state==MS_LB_DOWN)
+	{
+		dlg.pressed = inside(&dlg.yes, x, y) ? 1 : dlg.confirm && inside(&dlg.no, x, y) ? 0 : -1;
+	}
+	else if (state==MS_LB_UP)
+	{
+		if (dlg.pressed==1 && inside(&dlg.yes, x, y))
+		{
+			dlg.answer = 1;
+		}
+		else if (dlg.pressed==0 && inside(&dlg.no, x, y))
+		{
+			dlg.answer = 0;
+		}
+		dlg.pressed = -1;
+	}
+}
+
+static void dlg_key(int vk)
+{
+	switch (vk)
+	{
+	case 27:                /* Esc: No (or OK) */
+		dlg.answer = 0;
+		break;
+	case 9:                 /* Tab */
+	case 37:                /* Left */
+	case 39:                /* Right */
+		if (dlg.confirm)
+		{
+			dlg.sel = !dlg.sel;
+		}
+		break;
+	}
+}
+
+static void dlg_char(int c)
+{
+	if (c==13 || c==' ')
+	{
+		dlg.answer = dlg.sel;
+	}
+	else if (dlg.confirm && (c=='y' || c=='Y'))
+	{
+		dlg.answer = 1;
+	}
+	else if (dlg.confirm && (c=='n' || c=='N'))
+	{
+		dlg.answer = 0;
+	}
+}
+
+static int run_dialog(const char *title, const char *t, int confirm, int error)
+{
+	memset(&dlg, 0, sizeof(dlg));
+	dlg.title   = title;
+	dlg.confirm = confirm;
+	dlg.error   = error;
+	dlg.answer  = -1;
+	dlg.sel     = 1;
+	dlg.pressed = -1;
+	dlg_wrap(t);
+	dlg_layout();
+	pressed = -1;
+	dlg.on = 1;
+
+	while (dlg.answer<0 && active && !close_requested)
+	{
+		while (plat_pump_events())
+		{
+		}
+		draw();
+		dlg_draw();
+		dd_flip();
+		plat_sleep(15);
+	}
+	dlg.on = 0;
+	return(dlg.answer==1);
+}
+
+void setup_message(const char *title, const char *t, int error)
+{
+	if (!active)
+	{
+		plat_message(title, t, error);
+		return;
+	}
+	run_dialog(title, t, 0, error);
+}
+
+int setup_confirm(const char *title, const char *t)
+{
+	if (!active)
+	{
+		return(plat_confirm(title, t));
+	}
+	return(run_dialog(title, t, 1, 0));
 }
 
 /* ---- main loop ---- */

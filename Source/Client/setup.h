@@ -36,5 +36,9 @@ void translate_okey2race(int *race_ptr, int *sex_ptr);
 int  race_sprite(int race, int sex);
 /* can setup-screen race 1..8 be chosen (new character, not an earned race) (options.c) */
 int  race_choosable(int race, unsigned int usnr);
+/* message and Yes/No dialogs in the setup screen's style (system dialogs
+   when the setup screen isn't shown) (setup_screen.c) */
+void setup_message(const char *title, const char *text, int error);
+int  setup_confirm(const char *title, const char *text);
 
 #endif

@@ -39,8 +39,8 @@ void save_char(char *name);
 /* the platform calls it makes: record them */
 static int confirm_answer = 1, messages = 0;
 static char last_message[256];
-int plat_confirm(const char *, const char *) { return(confirm_answer); }
-void plat_message(const char *, const char *text, int)
+int setup_confirm(const char *, const char *) { return(confirm_answer); }
+void setup_message(const char *, const char *text, int)
 {
 	messages++;
 	snprintf(last_message, sizeof(last_message), "%s", text);

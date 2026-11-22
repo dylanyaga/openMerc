@@ -200,7 +200,7 @@ void load_char(char *name)
 	int handle, n, flag = 0;
 	char buf[256];
 
-	if (!plat_confirm("Are you sure?", load_msg))
+	if (!setup_confirm("Are you sure?", load_msg))
 	{
 		return;
 	}
@@ -209,7 +209,7 @@ void load_char(char *name)
 	if (handle==-1)
 	{
 		sprintf(buf, "Could not open file \"%s\".", name);
-		plat_message("Error", buf, 1);
+		setup_message("Error", buf, 1);
 		return;
 	}
 
@@ -251,7 +251,7 @@ void save_char(char *name)
 	if (handle==-1)
 	{
 		sprintf(buf, "Could not open file \"%s\".", name);
-		plat_message("Error", buf, 1);
+		setup_message("Error", buf, 1);
 		return;
 	}
 
@@ -261,7 +261,7 @@ void save_char(char *name)
 	close(handle);
 
 	sprintf(buf, "Saved as \"%s\".", name);
-	plat_message("Done", buf, 0);
+	setup_message("Done", buf, 0);
 }
 
 void so_connect(void *unused);

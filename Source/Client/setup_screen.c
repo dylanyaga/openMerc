@@ -29,7 +29,6 @@ extern struct pdata pdata;
 extern int  race, sex;
 extern char *new_msg1, *new_msg2;
 
-void translate_okey2race(int *race_ptr, int *sex_ptr);
 void load_char(char *name);
 void save_char(char *name);
 void save_options(void);

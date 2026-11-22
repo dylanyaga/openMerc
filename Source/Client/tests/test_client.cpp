@@ -290,3 +290,27 @@ TEST_CASE("setup screen: Start leaves the race shown on the screen alone")
 	setup_start();                       /* Start again after a failed connection */
 	CHECK(login_race==4);                /* was 13, which the server turns into a Mercenary */
 }
+
+TEST_CASE("setup screen: the race and gender shown for each server template")
+{
+	struct { int temp, race, sex; } cases[] = {
+		{ 2, 2, 1 }, { 3, 1, 1 }, { 4, 3, 1 }, { 13, 4, 1 },
+		{ 76, 2, 2 }, { 77, 1, 2 }, { 78, 3, 2 }, { 79, 4, 2 },        /* females used to show Mercenary */
+		{ 544, 5, 1 }, { 545, 6, 1 }, { 546, 8, 1 }, { 547, 7, 1 },    /* 546 Sorcerer, 547 Warrior */
+		{ 549, 5, 2 }, { 550, 6, 2 }, { 551, 8, 2 }, { 552, 7, 2 },
+		{ 543, 0, 1 }, { 548, 0, 2 },                                  /* God */
+		{ 0, 0, 1 }, { 999, 0, 1 },                                    /* new account, unknown */
+	};
+
+	for (const auto &c : cases)
+	{
+		int r = -1, s = -1;
+
+		INFO("template ", c.temp);
+		okey.race = c.temp;
+		translate_okey2race(&r, &s);
+		CHECK(r==c.race);
+		CHECK(s==c.sex);
+	}
+	okey.race = 0;
+}

@@ -73,100 +73,34 @@ int name_is_final(const char *typed, const char *account, unsigned int usnr)
 	return(*typed==*account);
 }
 
+/* the setup screen's race (1..8, 0 = none of them) and gender (1 = male,
+   2 = female) of the character whose server template is okey.race (the
+   server sends it at every login). The template numbers are the server's
+   (tchar.dat): 2/76 Mercenary, 3/77 Templar, 4/78 Harakim, 13/79 Seyan'Du,
+   543/548 God, 544/549 Arch-Templar, 545/550 Arch-Harakim, 546/551
+   Sorcerer, 547/552 Warrior (male/female). The old table mapped every
+   female but the Mercenary to Mercenary and swapped Sorcerer and Warrior;
+   the old dialog could not show races 5..8 at all. */
 void translate_okey2race(int *race_ptr, int *sex_ptr)
 {
-	switch(okey.race)
+	static const struct { int male, female, race; } classes[] = {
+		{ 3, 77, 1 }, { 2, 76, 2 }, { 4, 78, 3 }, { 13, 79, 4 },
+		{ 544, 549, 5 }, { 545, 550, 6 }, { 547, 552, 7 }, { 546, 551, 8 },
+		{ 543, 548, 0 },        /* God: not one of the choices */
+	};
+	unsigned int n;
+
+	for (n = 0; n<sizeof(classes) / sizeof(classes[0]); n++)
 	{
-	case 2:
-		race = 2;
-		sex  = 1;
-		break;                // mercenary M
-	case 3:
-		race = 1;
-		sex  = 1;
-		break;                // templar M
-	case 4:
-		race = 3;
-		sex  = 1;
-		break;                // harakim M
-
-	case 13:
-		race = 4;
-		sex  = 1;
-		break;                 // seyan M
-
-	case 76:
-		race = 2;
-		sex  = 2;
-		break;                 // mercenary F
-	case 77:
-		race = 2;
-		sex  = 2;
-		break;                 // templar F
-	case 78:
-		race = 2;
-		sex  = 2;
-		break;                 // harakim F
-
-	case 79:
-		race = 2;
-		sex  = 2;
-		break;                 // seyan F
-
-	case 543:
-		race = 0;
-		sex  = 1;
-		break;                  // god M
-
-	case 544:
-		race = 5;
-		sex  = 1;
-		break;                  // arch templar M
-	case 545:
-		race = 6;
-		sex  = 1;
-		break;                  // arch harakim M
-
-	case 546:
-		race = 7;
-		sex  = 1;
-		break;                  // sorcerer M
-	case 547:
-		race = 8;
-		sex  = 1;
-		break;                  // warrior M
-
-	case 548:
-		race = 0;
-		sex  = 2;
-		break;                  // god F
-
-	case 549:
-		race = 5;
-		sex  = 2;
-		break;                  // arch templar F
-	case 550:
-		race = 6;
-		sex  = 2;
-		break;                  // arch harakim F
-
-	case 551:
-		race = 7;
-		sex  = 2;
-		break;                  // sorcerer F
-	case 552:
-		race = 8;
-		sex  = 2;
-		break;                  // warrior F
-
-	default:
-		race = 0;
-		sex  = 1;
-		break;
+		if (okey.race==classes[n].male || okey.race==classes[n].female)
+		{
+			*race_ptr = classes[n].race;
+			*sex_ptr  = okey.race==classes[n].male ? 1 : 2;
+			return;
+		}
 	}
-
-	*race_ptr = race;
-	*sex_ptr  = sex;
+	*race_ptr = 0;          /* a new account, or a template not listed here */
+	*sex_ptr  = 1;
 }
 
 void load_options(void)

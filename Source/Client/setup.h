@@ -30,5 +30,7 @@ int  name_is_final(const char *typed, const char *account, unsigned int usnr);
 int  race_template(int race, int sex);
 /* Start on the setup screen: connect in the background (options.c) */
 void setup_start(void);
+/* the setup screen race 1..8 (0 = none) and gender of okey.race (options.c) */
+void translate_okey2race(int *race_ptr, int *sex_ptr);
 
 #endif

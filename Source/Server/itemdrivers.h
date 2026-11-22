@@ -84,6 +84,8 @@ enum
 	IDR_SOULSTONE       = 68,   /* soulstones */
 	IDR_CAMPFIRE        = 69,   /* campfire (step: fire floor) */
 	IDR_CANDLE          = 70,   /* candles */
+
+	IDR_COUNT                   /* one past the highest driver number */
 };
 
 /*

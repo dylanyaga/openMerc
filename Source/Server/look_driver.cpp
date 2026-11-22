@@ -7,6 +7,7 @@
  **************************************************************************/
 
 #include "server.h"
+#include "item_behaviour.h"
 
 void look_rat_eye(int cn, int in)
 {
@@ -37,16 +38,14 @@ void look_spell_scroll(int cn, int in)
 
 void look_driver(int cn, int in)
 {
-	switch(it[in].driver)
+	const ItemBehaviour &behaviour = item_behaviour(it[in].driver);
+
+	if (behaviour.look)
 	{
-	case IDR_EYECOLLECTOR:
-		look_rat_eye(cn, in);
-		break;
-	case IDR_SPELLSCROLL:
-		look_spell_scroll(cn, in);
-		break;
-	default:
+		behaviour.look(cn, in);
+	}
+	else
+	{
 		xlog("Unknown look_driver %d", it[in].driver);
-		break;
 	}
 }

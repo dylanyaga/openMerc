@@ -11,6 +11,8 @@
 #include <string.h>
 
 #include "server.h"
+#include "items.h"
+#include "item_behaviour.h"
 #include "funcs.h"
 
 int sub_door_driver(int cn, int in)
@@ -4034,6 +4036,12 @@ int use_garbage(int cn, int in)
 	return(1);
 }
 
+int use_lockpick(int cn, int in)
+{
+	do_char_log(cn, 0, "You use cannot the lock-pick directly. Hold it under your mouse cursor and click on the door...\n");
+	return(0);
+}
+
 void use_driver(int cn, int in, int carried)
 {
 	int ret, m;
@@ -4072,220 +4080,16 @@ void use_driver(int cn, int in, int carried)
 
 		if (it[in].flags & IF_USESPECIAL)
 		{
-			switch(it[in].driver)
+			const ItemBehaviour &behaviour = item_behaviour(it[in].driver);
+
+			if (behaviour.use)
 			{
-			case IDR_CREATEITEM:
-				ret = use_create_item(cn, in);
-				break;                                             // uses may-deactivate
-			case IDR_DOOR:
-				ret = use_door(cn, in);
-				break;
-			case IDR_LOCKPICK:
-				do_char_log(cn, 0, "You use cannot the lock-pick directly. Hold it under your mouse cursor and click on the door...\n");
-				ret = 0;
-				break;
-			case IDR_POTION:
-				ret = use_mix_potion(cn, in);
-				break;
-			case IDR_STONESWORD:
-				ret = stone_sword(cn, in);
-				break;
-			case IDR_TELEPORT:
-				ret = teleport(cn, in);
-				break;
-			case IDR_TOMB:
-				ret = use_bag(cn, in);
-				break;
-			case IDR_SKILLSCROLL:
-				ret = use_scroll(cn, in);
-				break;                                        // skills
-			case IDR_CRYSTAL:
-				ret = use_crystal(cn, in);
-				break;
-			case IDR_ATTRIBSCROLL:
-				ret = use_scroll2(cn, in);
-				break;                                         // attribs
-			case IDR_HPSCROLL:
-				ret = use_scroll3(cn, in);
-				break;                                         // hp
-			case IDR_ENDSCROLL:
-				ret = use_scroll4(cn, in);
-				break;                                         // endurance
-			case IDR_MANASCROLL:
-				ret = use_scroll5(cn, in);
-				break;                                         // mana
-			case IDR_NECKLACE:
-				ret = use_chain(cn, in);
-				break;                                       // leather necklace + lizards teeth
-			case IDR_LABYRINTH:
-				ret = use_labyrinth(cn, in);
-				break;                                           // teleport into labyrinth special
-			case IDR_LADDER:
-				ret = use_ladder(cn, in);
-				break;
-			case IDR_EYECOLLECTOR:
-				ret = rat_eye(cn, in);
-				break;
-			case IDR_SKUAWEAPON:
-				ret = skua_protect(cn, in);
-				break;
-			case IDR_LEVER:
-				ret = use_lever(cn, in);
-				break;
-			case IDR_INVISDOOR:
-				ret = use_door(cn, in);
-				break;
-			case IDR_SPAWN:
-				ret = use_spawn(cn, in);
-				break;
-			case IDR_STONEPILE:
-				ret = use_pile(cn, in);
-				break;
-			case IDR_TELEPORTSCROLL:
-				ret = teleport2(cn, in);
-				break;
-			case IDR_RINGPART:
-				ret = build_ring(cn, in);
-				break;
-			case IDR_MINEWALL:
-				ret = use_mine(cn, in);
-				break;
-			case IDR_MINEWALLFAST:
-				ret = use_mine_fast(cn, in);
-				break;
-			case IDR_SKULL:
-				ret = use_mine_respawn(cn, in);
-				break;
-			case IDR_GARGOYLE:
-				ret = use_gargoyle(cn, in);
-				break;
-			case IDR_GRAVE:
-				ret = use_grave(cn, in);
-				break;
-			case IDR_WATERPOT:
-				ret = use_create_item2(cn, in);
-				break;
-			case IDR_HOLYWATER:
-				ret = 0;
-				break;                        // empty, hole water
-			case IDR_AMULETPART:
-				ret = build_amulet(cn, in);
-				break;
-			case IDR_PENTAGRAM:
-				ret = use_pentagram(cn, in);
-				break;
-			case IDR_SEYANSHRINE:
-				ret = use_seyan_shrine(cn, in);
-				break;
-			case IDR_SEYANDOOR:
-				ret = use_seyan_door(cn, in);
-				break;
-			case IDR_LAB13GATE1:
-				ret = 0;
-				break;                        // magic portal 1 in lab13
-			case IDR_TRAP:
-				ret = 0;
-				break;                        // traps
-			case IDR_LAB13GATE2:
-				ret = 0;
-				break;                        // magic portal 2 in lab13
-			case IDR_PURPLEWEAPON:
-				ret = purple_protect(cn, in);
-				break;
-			case IDR_SEYANSWORD:
-				ret = 0;
-				break;                        // seyan'du sword
-			case IDR_SHRINE:
-				ret = use_shrine(cn, in);
-				break;
-			case IDR_TREASURECHEST:
-				ret = use_create_item3(cn, in);
-				break;
-			case IDR_SPIDERWEB:
-				ret = 0;
-				break;                        // spiderweb
-			case IDR_KILLUNDEAD:
-				ret = use_kill_undead(cn, in);
-				break;
-			case IDR_SEYANPORTAL:
-				ret = use_seyan_portal(cn, in);
-				break;
-			case IDR_TELEPORT3:
-				ret = teleport3(cn, in);
-				break;
-			case IDR_ARENAGATE:
-				ret = 0;
-				break;                        // arena portal
-			case IDR_SPELLSCROLL:
-				ret = spell_scroll(cn, in);
-				break;
-			case IDR_BLOODPENTA:
-				ret = use_blook_penta(cn, in);
-				break;                                             // blood-penta
-			case IDR_PRISONER:
-				ret = use_create_npc(cn, in);
-				break;
-			case IDR_BSCOIN:
-				ret = use_rotate(cn, in);
-				break;
-			case IDR_PERSONAL:
-				ret = 0;
-				break;                        // personal item
-			case IDR_PERSONALCHEST:
-				ret = use_create_item(cn, in);
-				break;                                             // for personal items
-			case IDR_ATTACKTRIGGER:
-				ret = use_create_item(cn, in);
-				break;                                             // attack trigger
-			case IDR_SHRINEOFCHANGE:
-				ret = shrine_of_change(cn, in);
-				break;
-			case IDR_GREENBALL:
-				ret = 0;
-				break;                        // greenling green ball
-			case IDR_EXPLORERPOINT:
-				ret = explorer_point(cn, in);
-				break;
-			case IDR_GROLM:
-				ret = use_grolm(cn, in);
-				break;
-			case IDR_GOLDCHEST:
-				ret = use_create_gold(cn, in);
-				break;
-			/* CS, 991127: assembling Lab 8 key */
-			case IDR_LAB8KEY:
-				ret = use_lab8_key(cn, in);
-				break;
-			/* CS, 991127: offering to shrines in Lab 8 */
-			case IDR_LAB8SHRINE:
-				ret = use_lab8_shrine(cn, in);
-				break;
-			/* CS, 991127: offering money to shrine in Lab 8 */
-			case IDR_LAB8MONEYSHRINE:
-				ret = use_lab8_moneyshrine(cn, in);
-				break;
-			/* CS, 991219: switches in lab9 */
-			case IDR_LAB9SWITCH:
-				ret = use_lab9_switch(cn, in);
-				break;
-			/* CS, 991219: lab9 one way door */
-			case IDR_LAB9DOOR:
-				ret = use_lab9_door(cn, in);
-				break;
-			/* JC, 000615: garbage disposal */
-			case IDR_TRASHCAN:
-				ret = use_garbage(cn, in);
-				break;
-			case IDR_SOULSTONE:
-				ret = use_soulstone(cn, in);
-				break;
-			case IDR_CAMPFIRE:
-				ret = 0;
-				break;
-			default:
+				ret = behaviour.use(cn, in);
+			}
+			else
+			{
 				xlog("use_driver (use_driver.c): Unknown use_driver %d for item %d", it[in].driver, in);
 				ret = 0;
-				break;
 			}
 			if (cn)
 			{
@@ -4971,15 +4775,16 @@ void expire_blood_penta(int in)
 
 void expire_driver(int in)
 {
-	switch(it[in].driver)
+	const ItemBehaviour &behaviour = item_behaviour(it[in].driver);
+
+	if (behaviour.expire)
 	{
-	case    IDR_BLOODPENTA:
-		expire_blood_penta(in);
-		break;
-	default:
+		behaviour.expire(in);
+	}
+	else
+	{
 		xlog("unknown expire driver %d for item %s (%d)\n",
 		     it[in].driver, it[in].name, in);
-		break;
 	}
 }
 
@@ -5752,56 +5557,27 @@ void step_firefloor_remove(int cn, int in)
 
 int step_driver(int cn, int in)
 {
-	int ret = 0;
+	const ItemBehaviour &behaviour = item_behaviour(it[in].driver);
 
-	switch(it[in].driver)
+	if (!behaviour.step)
 	{
-	case    IDR_LAB13GATE1:
-		ret = step_portal1_lab13(cn, in);
-		break;
-	case    IDR_TRAP:
-		ret = step_trap(cn, in);
-		break;
-	case    IDR_LAB13GATE2:
-		ret = step_portal2_lab13(cn, in);
-		break;
-	case    IDR_ARENAGATE:
-		ret = step_portal_arena(cn, in);
-		break;
-	case    IDR_FLOORPORTAL:
-		ret = step_teleport(cn, in);
-		break;
-	case    IDR_CAMPFIRE:
-		ret = step_firefloor(cn, in);
-		break;
-	default:
 		xlog("unknown step driver %d for item %s (%d)", it[in].driver, it[in].name, in);
-		break;
+		return(0);
 	}
-
-	return(ret);
+	return(behaviour.step(cn, in));
 }
 
 void step_driver_remove(int cn, int in)
 {
-	switch(it[in].driver)
+	const ItemBehaviour &behaviour = item_behaviour(it[in].driver);
+
+	if (!behaviour.step)
 	{
-	case    IDR_LAB13GATE1:
-		break;
-	case    IDR_TRAP:
-		step_trap_remove(cn, in);
-		break;
-	case    IDR_LAB13GATE2:
-		break;
-	case    IDR_ARENAGATE:
-		break;
-	case    IDR_FLOORPORTAL:
-		break;
-	case    IDR_CAMPFIRE:
-		step_firefloor_remove(cn, in);
-		break;
-	default:
 		xlog("unknown step driver %d for item %s (%d)", it[in].driver, it[in].name, in);
-		break;
+		return;
+	}
+	if (behaviour.step_off)
+	{
+		behaviour.step_off(cn, in);
 	}
 }

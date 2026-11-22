@@ -15,6 +15,7 @@
 #include <unistd.h>
 #include <sys/mman.h>
 #include <errno.h>
+#include <signal.h>
 #include "cgi-lib.h" /* include the cgi-lib.h header file */
 #include "html-lib.h" /* include the html-lib.h header file */
 #include "gendefs.h"
@@ -1171,13 +1172,7 @@ void save_character_player(LIST *head)
 	int handle;
 	char buf[80];
 
-	int result = chdir("/home/merc");
-
-	if(result != 0)
-	{
-		printf("Unable to find /home/merc");
-		exit(1);
-	}
+	/* main() is already in the data directory */
 	sprintf(buf, ".save/%s.moa", ch[cn].name);
 
 	handle = open(buf, O_WRONLY | O_TRUNC | O_CREAT, 0600);
@@ -3811,6 +3806,56 @@ void list_object_drivers(LIST *head)
 	printf("\n</ul>\n");
 }
 
+/* is the game server running on this world? server.pid names a live
+   process called merc-server (as `merc-server status` checks; kill() from
+   the web server's user gives EPERM for a live process of another user) */
+static int server_running(void)
+{
+	FILE *f = fopen("server.pid", "r");
+	char comm[64] = "", path[64];
+	int pid = 0;
+
+	if (!f)
+	{
+		return(0);
+	}
+	if (fscanf(f, "%d", &pid)!=1 || pid<=0)
+	{
+		pid = 0;
+	}
+	fclose(f);
+	if (!pid || (kill(pid, 0) && errno!=EPERM))
+	{
+		return(0);
+	}
+	snprintf(path, sizeof(path), "/proc/%d/comm", pid);
+	f = fopen(path, "r");
+	if (!f)
+	{
+		return(0);
+	}
+	if (!fgets(comm, sizeof(comm), f))
+	{
+		comm[0] = 0;
+	}
+	fclose(f);
+	comm[strcspn(comm, "\n")] = 0;
+	return(strncmp(comm, "merc-server", 11)==0);
+}
+
+/* the steps that change the world */
+static int step_changes_world(int step)
+{
+	switch (step)
+	{
+	case 12: case 14: case 15:      /* character templates: delete, update, copy */
+	case 22: case 24: case 25:      /* item templates: delete, update, copy */
+	case 26:                        /* a player character: update */
+		return(1);
+	}
+	return(0);
+}
+
 int main(int argc, char *args[])
 {
 	int step = 0;
@@ -3819,13 +3864,17 @@ int main(int argc, char *args[])
 	LIST *head;
 	head = is_form_empty() ? NULL : cgi_input_parse();
 
-	int result = chdir("/home/merc");
+	/* the world: /home/merc, or MERC_DATA_DIR (tests, other installs) */
+	const char *dir = getenv("MERC_DATA_DIR") ? getenv("MERC_DATA_DIR") : "/home/merc";
+	int result = chdir(dir);
+	int editable;
 
 	if(result != 0)
 	{
-		printf("Unable to find /home/merc");
+		printf("Content-Type: text/plain\n\nUnable to find %s\n", dir);
 		exit(1);
 	}
+	editable = server_running();
 
 	printf("Content-Type: text/html\n\n");
 	printf("<html><head><title>World Builder</title><META HTTP-EQUIV=\"PRAGMA\" CONTENT=\"NO-CACHE\"></head>\n");
@@ -3864,11 +3913,28 @@ int main(int argc, char *args[])
 		}
 	}
 
-	ch_temp[1].used = USE_ACTIVE;
-	strcpy(ch_temp[1].name, "Blank Template");
+	/* Edits go to the live files, which the running server is using; with
+	   the server stopped they could be overwritten when it starts (with
+	   storage = sqlite the database wins), so the editor is read-only then. */
+	if (!editable)
+	{
+		printf("<p><b>Read-only: the game server is not running.</b> Changes made now could be lost "
+		       "when it starts, so editing is switched off. Start the server (systemctl start merc, "
+		       "or merc-server serve) to edit.</p>\n");
+	}
+	if (!editable && step_changes_world(step))
+	{
+		printf("<p>Not saved: the game server is not running (see above).</p>\n");
+		step = -1;
+	}
+	if (editable)
+	{
+		ch_temp[1].used = USE_ACTIVE;
+		strcpy(ch_temp[1].name, "Blank Template");
 
-	it_temp[1].used = USE_ACTIVE;
-	strcpy(it_temp[1].name, "Blank Template");
+		it_temp[1].used = USE_ACTIVE;
+		strcpy(it_temp[1].name, "Blank Template");
+	}
 
 	/* for (n=1; n<MAXTCHARS; n++) {
 	        if (ch_temp[n].used==USE_EMPTY) continue;
@@ -3881,6 +3947,8 @@ int main(int argc, char *args[])
 
 	switch(step)
 	{
+	case    -1:             /* refused above */
+		break;
 	case    11:
 		list_characters_template(head);
 		break;

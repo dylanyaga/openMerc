@@ -65,7 +65,7 @@ WEB       = /var/www/html/
 USERNAME := $(shell logname 2>/dev/null || id -un)
 
 .PHONY: all clean asan run deps install install-data editor-password test test-asan check \
-	check-unit check-golden check-golden-sqlite check-layout check-smoke check-smoke-sqlite check-smoke-asan golden-bin
+	check-unit check-golden check-golden-sqlite check-layout check-editor check-smoke check-smoke-sqlite check-smoke-asan golden-bin
 
 all: $(SERVER_BIN) info.cgi acct.cgi
 
@@ -107,13 +107,13 @@ test: $(TEST_BIN)
 # identical to the original server), the on-disk layout, and a real login
 # over the network, also under AddressSanitizer. Needs gdb and python3.
 # First all four builds in parallel (normal, unit tests, golden, ASan), then
-# the seven checks side by side; each check's output is printed in one piece
+# the eight checks side by side; each check's output is printed in one piece
 # when it finishes. The smoke tests use different ports.
 NPROC := $(shell nproc 2>/dev/null || echo 4)
 check:
 	$(MAKE) $(SQLITE_OBJ)
-	$(MAKE) -j$(NPROC) $(TEST_BIN) $(SERVER_BIN) golden-bin asan
-	$(MAKE) -j7 --output-sync=target check-unit check-golden check-golden-sqlite check-layout check-smoke check-smoke-sqlite check-smoke-asan
+	$(MAKE) -j$(NPROC) $(TEST_BIN) $(SERVER_BIN) acct.cgi golden-bin asan
+	$(MAKE) -j8 --output-sync=target check-unit check-golden check-golden-sqlite check-layout check-editor check-smoke check-smoke-sqlite check-smoke-asan
 	@echo "check: all passed"
 
 check-unit:
@@ -122,6 +122,8 @@ check-golden:
 	tests/golden/golden.sh
 check-golden-sqlite:
 	tests/golden/golden.sh --sqlite
+check-editor:
+	tests/web/editor_test.sh ./acct.cgi
 check-layout:
 	tests/layout/check_layout.sh
 check-smoke:

@@ -12,6 +12,7 @@
 #include <string.h>
 
 #include "server.h"
+#include "npc_special.h"
 #include "driver.h"
 #include "npc.h"
 
@@ -933,17 +934,9 @@ int npc_see(int cn, int co)
 	// special sub driver
 	if (ch[cn].data[NPD_SPECIALSUB])
 	{
-		switch(ch[cn].data[NPD_SPECIALSUB])
-		{
-		case NSS_OUTPOSTGUARD:
-			ret = npc_cityguard_see(cn, co, 0);
-			break;
-		case NSS_CITYGUARD:
-			ret = npc_cityguard_see(cn, co, 1);
-			break;
-		default:
-			ret = 0;
-		}
+		const NpcSpecialSub *sub = npc_special_sub(ch[cn].data[NPD_SPECIALSUB]);
+
+		ret = sub && sub->see ? sub->see(cn, co) : 0;
 		if (ret)
 		{
 			return( 1);
@@ -1168,18 +1161,13 @@ int npc_msg(int cn, int type, int dat1, int dat2, int dat3, int dat4)
 {
 	if (ch[cn].data[NPD_SPECIAL])
 	{
-		switch(ch[cn].data[NPD_SPECIAL])
+		const NpcSpecial *special = npc_special(ch[cn].data[NPD_SPECIAL]);
+
+		if (special)
 		{
-		case NSP_STUNRUN:
-			return( npc_stunrun_msg(cn, type, dat1, dat2, dat3, dat4));
-		case NSP_CITYATTACK:
-			return( npc_cityattack_msg(cn, type, dat1, dat2, dat3, dat4));
-		case NSP_MALTE:
-			return( npc_malte_msg(cn, type, dat1, dat2, dat3, dat4));
-		default:
-			chlog(cn, "unknown special driver %d", ch[cn].data[NPD_SPECIAL]);
-			break;
+			return(special->msg(cn, type, dat1, dat2, dat3, dat4));
 		}
+		chlog(cn, "unknown special driver %d", ch[cn].data[NPD_SPECIAL]);
 		return(0);
 	}
 	switch(type)
@@ -1429,18 +1417,13 @@ int npc_driver_high(int cn)
 
 	if (ch[cn].data[NPD_SPECIAL])
 	{
-		switch(ch[cn].data[NPD_SPECIAL])
+		const NpcSpecial *special = npc_special(ch[cn].data[NPD_SPECIAL]);
+
+		if (special)
 		{
-		case NSP_STUNRUN:
-			return( npc_stunrun_high(cn));
-		case NSP_CITYATTACK:
-			return( npc_cityattack_high(cn));
-		case NSP_MALTE:
-			return( npc_malte_high(cn));
-		default:
-			chlog(cn, "unknown special driver %d", ch[cn].data[NPD_SPECIAL]);
-			break;
+			return(special->high(cn));
 		}
+		chlog(cn, "unknown special driver %d", ch[cn].data[NPD_SPECIAL]);
 		return(0);
 	}
 
@@ -2266,21 +2249,14 @@ void npc_driver_low(int cn)
 
 	if (ch[cn].data[NPD_SPECIAL])    // check for special driver routine
 	{
-		switch(ch[cn].data[NPD_SPECIAL])
+		const NpcSpecial *special = npc_special(ch[cn].data[NPD_SPECIAL]);
+
+		if (special)
 		{
-		case NSP_STUNRUN:
-			npc_stunrun_low(cn);
+			special->low(cn);
 			return;
-		case NSP_CITYATTACK:
-			npc_cityattack_low(cn);
-			return;
-		case NSP_MALTE:
-			npc_malte_low(cn);
-			return;
-		default:
-			chlog(cn, "unknown special driver %d", ch[cn].data[NPD_SPECIAL]);
-			break;
 		}
+		chlog(cn, "unknown special driver %d", ch[cn].data[NPD_SPECIAL]);
 		return;
 	}
 

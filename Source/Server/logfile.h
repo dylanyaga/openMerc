@@ -8,6 +8,7 @@
 #ifndef OPENMERC_LOGFILE_H
 #define OPENMERC_LOGFILE_H
 
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -28,6 +29,9 @@ void log_reopen_request(void);      /* async-signal-safe: reopen at the next lin
 /* print a line on the terminal without mixing it into a log line being
    shown at the same time (the checkpoint thread logs too) */
 void log_terminal_line(const char *text);
+
+/* run <f> holding the log lock (the console's line editor and its output) */
+void log_locked(const std::function<void()> &f);
 
 /* the last <n> lines of the current log file */
 std::vector<std::string> log_tail(int n);

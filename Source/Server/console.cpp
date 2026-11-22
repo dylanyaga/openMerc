@@ -8,6 +8,7 @@
  * world or a player is also written to the log.
  */
 #include <cctype>
+#include <functional>
 #include <cerrno>
 #include <cstdarg>
 #include <cstdio>
@@ -31,6 +32,7 @@
 #include "world.h"
 #include "logfile.h"
 #include "config.h"
+#include "lineedit.h"
 
 extern volatile int quit;
 
@@ -58,6 +60,31 @@ static std::list<Session> sessions;     /* the terminal first */
 static std::mutex sessions_mutex;       /* the log listener runs on other threads too */
 static Session *current = nullptr;      /* the session whose command is running */
 static int listen_fd = -1;
+
+static LineEditor editor;               /* the terminal's input line, if it is a tty */
+static bool colour = false;             /* warnings in colour on the terminal */
+
+#define HISTORY_FILE "console_history"
+
+/* text for the server's own terminal (log lock held) */
+static void terminal_write_locked(const std::string &text)
+{
+	if (colour && text.compare(0, 2, "! ")==0)
+	{
+		editor.print("\x1b[33m" + text.substr(0, text.size() - 1) + "\x1b[0m\n");
+	}
+	else
+	{
+		editor.print(text);
+	}
+}
+
+bool console_colour_wanted(void)
+{
+	const char *t = getenv("TERM");
+
+	return(isatty(1) && !getenv("NO_COLOR") && t && strcmp(t, "dumb"));
+}
 
 /* a shutdown with a countdown (shutdown <minutes> [reason]) */
 static time_t shutdown_at = 0;      /* 0 = none planned */
@@ -142,7 +169,9 @@ static void out(const char *format, ...)
 	}
 	else
 	{
-		log_terminal_line(buf);
+		std::string text = std::string(buf) + "\n";
+
+		log_locked([&] { terminal_write_locked(text); });
 	}
 }
 
@@ -189,8 +218,7 @@ static void console_log_line(const char *line, bool warn, LogEcho mode)
 		}
 		if (s.fd<0)
 		{
-			fputs(text.c_str(), stdout);    /* the log lock is held: no mixing */
-			fflush(stdout);
+			terminal_write_locked(text);    /* the log lock is held: no mixing */
 		}
 		else if (s.outbuf.size()<(1u << 20))
 		{
@@ -641,29 +669,81 @@ static void cmd_detach(const char *)
 	current->closing = true;
 }
 
+/* prefix: may be shortened (only commands that change nothing) */
 static const struct
 {
 	const char *name;
 	void (*run)(const char *args);
+	bool prefix;
 } commands[] = {
-	{ "help", cmd_help }, { "?", cmd_help },
-	{ "log", cmd_log },
-	{ "who", cmd_who },
-	{ "stats", cmd_stats },
-	{ "say", cmd_say },
-	{ "kick", cmd_kick },
-	{ "reset-password", cmd_reset_password_live },
-	{ "respawn", cmd_respawn_live },
-	{ "info", cmd_info },
-	{ "find", cmd_find },
-	{ "ban", cmd_ban },
-	{ "unban", cmd_unban },
-	{ "bans", cmd_bans },
-	{ "config", cmd_config },
-	{ "save", cmd_save },
-	{ "shutdown", cmd_shutdown },
-	{ "detach", cmd_detach }, { "exit", cmd_detach }, { "quit", cmd_detach },
+	{ "help", cmd_help, true }, { "?", cmd_help, false },
+	{ "log", cmd_log, true },
+	{ "who", cmd_who, true },
+	{ "stats", cmd_stats, true },
+	{ "info", cmd_info, true },
+	{ "find", cmd_find, true },
+	{ "bans", cmd_bans, true },
+	{ "say", cmd_say, false },
+	{ "kick", cmd_kick, false },
+	{ "reset-password", cmd_reset_password_live, false },
+	{ "respawn", cmd_respawn_live, false },
+	{ "ban", cmd_ban, false },
+	{ "unban", cmd_unban, false },
+	{ "config", cmd_config, false },
+	{ "save", cmd_save, false },
+	{ "shutdown", cmd_shutdown, false },
+	{ "detach", cmd_detach, true }, { "exit", cmd_detach, false }, { "quit", cmd_detach, false },
 };
+
+std::vector<std::string> console_command_names(void)
+{
+	std::vector<std::string> out;
+
+	for (const auto &c : commands)
+	{
+		if (strcmp(c.name, "?"))
+		{
+			out.push_back(c.name);
+		}
+	}
+	return(out);
+}
+
+/* Tab: command names, and player names after the commands that take one */
+static std::vector<std::string> complete_line(const std::string &line)
+{
+	std::vector<std::string> out;
+	size_t sp = line.find(' ');
+	std::string word = line.substr(line.rfind(' ')==std::string::npos ? 0 : line.rfind(' ') + 1);
+	std::string cmd = line.substr(0, sp);
+	int n;
+
+	if (sp==std::string::npos)
+	{
+		for (const std::string &c : console_command_names())
+		{
+			if (strncasecmp(c.c_str(), word.c_str(), word.size())==0)
+			{
+				out.push_back(c);
+			}
+		}
+		return(out);
+	}
+	if (cmd!="info" && cmd!="kick" && cmd!="ban" && cmd!="reset-password")
+	{
+		return(out);
+	}
+	for (n = 1; n<MAXCHARS && out.size()<40; n++)
+	{
+		if ((ch[n].used==USE_ACTIVE || ch[n].used==USE_NONACTIVE) && (ch[n].flags & CF_PLAYER) &&
+		    !(ch[n].flags & CF_BODY) && strncasecmp(ch[n].name, word.c_str(), word.size())==0)
+		{
+			out.push_back(ch[n].name);
+		}
+	}
+	return(out);
+}
+
 
 static void run_line(std::string line)
 {
@@ -698,6 +778,9 @@ static void run_line(std::string line)
 		cmd.erase(0, 1);
 	}
 
+	std::string matches, full;
+	int found = 0;
+
 	for (const auto &c : commands)
 	{
 		if (strcasecmp(cmd.c_str(), c.name)==0)
@@ -706,7 +789,46 @@ static void run_line(std::string line)
 			return;
 		}
 	}
-	out("Unknown command \"%s\" (type help).", cmd.c_str());
+	/* a unique beginning of a command that changes nothing: help, log, who, ... */
+	for (const auto &c : commands)
+	{
+		if (strncasecmp(cmd.c_str(), c.name, cmd.size())==0)
+		{
+			if (c.prefix)
+			{
+				matches += std::string(matches.empty() ? "" : ", ") + c.name;
+				found++;
+			}
+			else
+			{
+				full += std::string(full.empty() ? "" : ", ") + c.name;
+			}
+		}
+	}
+	if (found==1 && full.empty())
+	{
+		for (const auto &c : commands)
+		{
+			if (c.prefix && strncasecmp(cmd.c_str(), c.name, cmd.size())==0)
+			{
+				c.run(args.c_str());
+				return;
+			}
+		}
+	}
+	if (found + !full.empty()>1 || found>1)
+	{
+		out("\"%s\" could be: %s%s%s.", cmd.c_str(), matches.c_str(), matches.empty() || full.empty() ? "" : ", ",
+		    full.c_str());
+	}
+	else if (!full.empty())
+	{
+		out("Type the whole command for that: %s.", full.c_str());
+	}
+	else
+	{
+		out("Unknown command \"%s\" (type help).", cmd.c_str());
+	}
 }
 
 /* the console socket next to .dat/ (owner only): merc-server attach etc. */
@@ -756,6 +878,13 @@ void console_start(int port)
 	}
 	current = &sessions.front();
 	open_socket();
+	if (term.input)
+	{
+		colour = console_colour_wanted();
+		editor.set_completer(complete_line);
+		editor.load_history(HISTORY_FILE);
+		log_locked([] { editor.start("merc> ", colour); });
+	}
 	log_set_listener(console_log_line);
 	out("Server running on port %d. The log is in %s (console: log [lines]).", port, log_file_name());
 	if (term.input)
@@ -852,6 +981,24 @@ void console_poll(void)
 		{
 			continue;
 		}
+		if (s.fd<0 && len>0 && editor.active())
+		{
+			std::vector<std::string> lines;
+			bool more = true;
+
+			log_locked([&] { more = editor.feed(buf, (size_t)len, lines); });
+			for (const std::string &l : lines)
+			{
+				s.in += l + "\n";
+			}
+			run_lines(s);
+			if (!more)
+			{
+				current = &s;
+				out("This is the server's own terminal: use shutdown to stop the server.");
+			}
+			continue;
+		}
 		if (len<=0)
 		{
 			s.input = false;        /* the terminal: keep serving, stop reading; a client: gone */
@@ -906,6 +1053,7 @@ void console_finish(void)
 		}
 	}
 	log_set_listener(nullptr);
+	log_locked([] { editor.stop(); });
 	{
 		std::lock_guard<std::mutex> lock(sessions_mutex);
 

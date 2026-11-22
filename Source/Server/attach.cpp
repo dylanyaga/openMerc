@@ -14,7 +14,9 @@
 #include <cstring>
 #include <fcntl.h>
 #include <poll.h>
+#include <functional>
 #include <string>
+#include <strings.h>
 #include <vector>
 #include <sys/socket.h>
 #include <sys/un.h>
@@ -25,6 +27,7 @@
 #include "console.h"
 #include "checkpoint.h"
 #include "config.h"
+#include "lineedit.h"
 
 #define SOCKET_NAME "server.sock"
 
@@ -191,6 +194,9 @@ int cmd_stop(const char *args)
 int cmd_attach(void)
 {
 	int pid = running_server_pid(), fd = connect_console();
+	LineEditor editor;
+	std::string partial;
+	bool colour = console_colour_wanted();
 	char buf[4096];
 
 	if (fd==-1)
@@ -201,8 +207,25 @@ int cmd_attach(void)
 	}
 	printf("Attached to the server (pid %d). detach or Ctrl+D leaves it running; shutdown stops it.\n", pid);
 	fflush(stdout);
+	editor.set_completer([](const std::string &line) {
+		std::vector<std::string> out;
 
-	for (;;)
+		if (line.find(' ')==std::string::npos)
+		{
+			for (const std::string &c : console_command_names())
+			{
+				if (strncasecmp(c.c_str(), line.c_str(), line.size())==0)
+				{
+					out.push_back(c);
+				}
+			}
+		}
+		return(out);
+	});
+	editor.load_history("console_history");
+	editor.start("merc> ", colour);
+
+	for (bool running = true; running;)
 	{
 		struct pollfd p[2] = { { 0, POLLIN, 0 }, { fd, POLLIN, 0 } };
 		ssize_t n;
@@ -217,29 +240,55 @@ int cmd_attach(void)
 		}
 		if (p[1].revents)
 		{
+			size_t nl;
+
 			n = recv(fd, buf, sizeof(buf), 0);
 			if (n<=0)
 			{
-				printf("The server closed the connection.\n");
+				editor.print("The server closed the connection.\n");
 				break;
 			}
-			fwrite(buf, 1, (size_t)n, stdout);
-			fflush(stdout);
+			partial.append(buf, (size_t)n);
+			/* whole lines only, so the input line is redrawn below them */
+			while ((nl = partial.find('\n'))!=std::string::npos)
+			{
+				std::string line = partial.substr(0, nl + 1);
+
+				partial.erase(0, nl + 1);
+				if (colour && line.compare(0, 2, "! ")==0)
+				{
+					line = "\x1b[33m" + line.substr(0, line.size() - 1) + "\x1b[0m\n";
+				}
+				editor.print(line);
+			}
 		}
 		if (p[0].revents)
 		{
 			n = read(0, buf, sizeof(buf));
 			if (n<=0)
 			{
-				break;      /* Ctrl+D: detach */
+				break;
 			}
-			if (!send_all(fd, std::string(buf, (size_t)n)))
+			if (editor.active())
 			{
-				printf("The server closed the connection.\n");
+				std::vector<std::string> lines;
+
+				running = editor.feed(buf, (size_t)n, lines);    /* Ctrl+D: detach */
+				for (const std::string &l : lines)
+				{
+					if (!send_all(fd, l + "\n"))
+					{
+						running = false;
+					}
+				}
+			}
+			else if (!send_all(fd, std::string(buf, (size_t)n)))
+			{
 				break;
 			}
 		}
 	}
+	editor.stop();
 	close(fd);
 	return(0);
 }

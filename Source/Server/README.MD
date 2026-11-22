@@ -50,6 +50,13 @@ in an attached console `exit`/`quit`/`detach` leave, `shutdown` stops the server
 | `shutdown <minutes> [reason]` | shut down later, warning the players every minute and at 30 and 10 seconds |
 | `shutdown cancel` | cancel a planned shutdown |
 
+On a terminal the console has line editing: the input line (`merc> `) stays at the bottom while
+warnings and replies print above it; arrows/Home/End/Ctrl+A/E/U/K/W edit, Up/Down browse the
+history (kept in `console_history`), Tab completes commands and, after `info`/`kick`/`ban`/
+`reset-password`, player names. Commands that change nothing can be shortened (`st` = `stats`);
+the others (`shutdown`, `kick`, `ban`, `say`, ...) must be typed in full. Warnings are yellow
+(`NO_COLOR` turns colour off).
+
 Actions are also written to the log. Without a terminal (stdin closed, e.g. under a service
 manager) the server runs without the console.
 

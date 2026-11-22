@@ -8,6 +8,7 @@
 
 #include <atomic>
 #include <cctype>
+#include <functional>
 #include <mutex>
 #include <string>
 #include <vector>
@@ -203,6 +204,13 @@ static void log_line(const char *text, bool warn)
 	{
 		log_rotate_locked();
 	}
+}
+
+void log_locked(const std::function<void()> &f)
+{
+	std::lock_guard<std::mutex> lock(log_mutex);
+
+	f();
 }
 
 void log_terminal_line(const char *text)

@@ -419,9 +419,9 @@ int can_go(int _fx, int _fy, int tx, int ty)
 
         m=x+y*MAPX;
 
-        if (!(map[m].flags&MF_INDOORS)) return globs->dlight;
+        if (!(map[m].flags&MF_INDOORS)) return world.globals->dlight;
 
-        return (globs->dlight*map[m].dlight)/256;
+        return (world.globals->dlight*map[m].dlight)/256;
    } */
 
 void compute_dlight(int xc, int yc)
@@ -1209,7 +1209,7 @@ int use_labtransfer(int cn, int nr, int exp)
 		return(0);
 	}
 
-	ch[co].data[NPD_DIEAT] = globs->ticker + 5 * 60 * TICKS; // die in two minutes if not otherwise
+	ch[co].data[NPD_DIEAT] = world.globals->ticker + 5 * 60 * TICKS; // die in two minutes if not otherwise
 	ch[co].data[NPD_FIGHTMODE] = 0;    // do not interfere in fights
 	ch[co].data[NPD_FRUST] = 0;    // no walking around
 	ch[co].data[NPD_ATTACKGROUP1ST] = 0;    // don't attack anyone
@@ -1374,11 +1374,11 @@ void show_time(int cn)
 {
 	int hour, minute, day, month, year;
 
-	hour = globs->mdtime / (60 * 60);
-	minute = (globs->mdtime / 60) % 60;
-	day = globs->mdday % 28 + 1;
-	month = globs->mdday / 28 + 1;
-	year  = globs->mdyear;
+	hour = world.globals->mdtime / (60 * 60);
+	minute = (world.globals->mdtime / 60) % 60;
+	day = world.globals->mdday % 28 + 1;
+	month = world.globals->mdday / 28 + 1;
+	year  = world.globals->mdyear;
 
 	do_char_log(cn, 1, "It's %d:%02d on the %d%s%s%s%s%s%s%s of the %d%s%s%s%s month of the year %d.\n",
 	            hour, minute,
@@ -1473,19 +1473,19 @@ void effectlist(int cn)
 	}
 }
 
-#define CAP (globs->cap)
+#define CAP (world.globals->cap)
 
 void set_cap(int cn, int nr)
 {
 	if (!nr)
 	{
-		globs->flags &= ~GF_CAP;
+		world.globals->flags &= ~GF_CAP;
 		do_char_log(cn, 2, "Removed cap, old setting was at %d\n", CAP);
 	}
 	else
 	{
-		globs->flags |= GF_CAP;
-		globs->cap = nr;
+		world.globals->flags |= GF_CAP;
+		world.globals->cap = nr;
 		do_char_log(cn, 2, "Enabled cap, setting to %d\n", CAP);
 	}
 }
@@ -1494,7 +1494,7 @@ int cap(int cn, int nr)
 {
 	int n, place, qsize = 0;
 
-	if (!(globs->flags & GF_CAP))
+	if (!(world.globals->flags & GF_CAP))
 	{
 		return( 0);                                             // no cap if feature is turned off
 
@@ -1569,9 +1569,9 @@ int cap(int cn, int nr)
 		qsize++;
 	}
 
-	globs->queuesize = qsize + globs->players_online - CAP;
+	world.globals->queuesize = qsize + world.globals->players_online - CAP;
 
-	if (globs->players_online + place<=CAP)
+	if (world.globals->players_online + place<=CAP)
 	{
 		return( 0);
 	}
@@ -1598,7 +1598,7 @@ int soulrepair(int cn, int in, int in2)
 	god_take_from_char(in, cn);
 	it[in].used = USE_EMPTY;
 
-	it[in2] = it_temp[it[in2].temp];
+	it[in2] = world.item_templates[it[in2].temp];
 	it[in2].carried = cn;
 	it[in2].flags |= IF_UPDATE;
 	it[in2].temp   = 0;

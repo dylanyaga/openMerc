@@ -338,7 +338,7 @@ int use_seyan_shrine(int cn, int in)
 				continue;
 			}
 
-			tmp = it_temp[IT_SEYANSWORD_VOID];
+			tmp = world.item_templates[IT_SEYANSWORD_VOID];
 			tmp.x = it[n].x;
 			tmp.y = it[n].y;
 			tmp.carried = it[n].carried;

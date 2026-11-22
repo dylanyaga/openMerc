@@ -456,7 +456,7 @@ int use_spawn(int cn, int in)
 
 	if ((temp = it[in].data[IDD_SPAWN_TEMPLATE])!=0)
 	{
-		fx_add_effect(FX_RESPAWNTIMER, TICKS * 10, ch_temp[temp].x, ch_temp[temp].y, temp);
+		fx_add_effect(FX_RESPAWNTIMER, TICKS * 10, world.char_templates[temp].x, world.char_templates[temp].y, temp);
 	}
 
 	return(1);
@@ -518,7 +518,7 @@ int use_gargoyle(int cn, int in)
 
 	ch[cc].data[CHD_MASTER] = cn;                             // obey and protect char
 	ch[cc].data[NPD_FOLLOW] = cn;                             // follow char
-	ch[cc].data[NPD_DIEAT] = globs->ticker + (TICKS * 60 * 15);    // self destruction
+	ch[cc].data[NPD_DIEAT] = world.globals->ticker + (TICKS * 60 * 15);    // self destruction
 
 	return(1);
 }
@@ -552,7 +552,7 @@ int use_grolm(int cn, int in)
 
 	ch[cc].data[CHD_MASTER] = cn;                             // obey and protect char
 	ch[cc].data[NPD_FOLLOW] = cn;                             // follow char
-	ch[cc].data[NPD_DIEAT] = globs->ticker + (TICKS * 60 * 15);    // self destruction
+	ch[cc].data[NPD_DIEAT] = world.globals->ticker + (TICKS * 60 * 15);    // self destruction
 
 	return(1);
 }

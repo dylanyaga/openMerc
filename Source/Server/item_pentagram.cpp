@@ -211,8 +211,8 @@ static void solved_pentagram(int cn, int in)
 		}
 		it[n].duration = it[n].active = TICKS * (10 + RANDOM(20));
 	}
-	penta_needed = globs->players_online + RANDOM(20) + RANDOM(20) + RANDOM(20);
-	xlog("New solve will be at %d (%d online)", penta_needed, globs->players_online);
+	penta_needed = world.globals->players_online + RANDOM(20) + RANDOM(20) + RANDOM(20);
+	xlog("New solve will be at %d (%d online)", penta_needed, world.globals->players_online);
 }
 
 int use_pentagram(int cn, int in)

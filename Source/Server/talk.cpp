@@ -1001,7 +1001,7 @@ void answer_stop(int cn, int co)
 		ch[cn].misc_action = 0;
 
 		ch[cn].data[NPD_INVISATTACK] = 0;
-		ch[cn].data[NPD_STOPTIME] = globs->ticker;
+		ch[cn].data[NPD_STOPTIME] = world.globals->ticker;
 
 		do_sayx(cn, "Yes master %s!", ch[co].name);
 	}
@@ -1099,7 +1099,7 @@ void answer_quiet(int cn, int co)
 {
 	if (!ch[cn].data[CHD_TALKATIVE])
 	{
-		ch[cn].data[CHD_TALKATIVE] = ch_temp[ch[cn].temp].data[CHD_TALKATIVE];
+		ch[cn].data[CHD_TALKATIVE] = world.char_templates[ch[cn].temp].data[CHD_TALKATIVE];
 		do_sayx(cn, "Thank you, %s, for letting me talk again!", ch[co].name);
 	}
 	else
@@ -1169,12 +1169,12 @@ void answer_where(int cn, int co)
 void answer_time(int cn, int co)
 {
 	do_sayx(cn, "Today is the %d%s%s%s%s day of the Year %d. It is %d:%02d Astonian Standard Time.\n",
-	        globs->mdday,
-	        (globs->mdday==1 ? "st" : ""),
-	        (globs->mdday==2 ? "nd" : ""),
-	        (globs->mdday==3 ? "rd" : ""),
-	        (globs->mdday>3 ? "th" : ""),
-	        globs->mdyear, globs->mdtime / 3600, (globs->mdtime / 60) % 60);
+	        world.globals->mdday,
+	        (world.globals->mdday==1 ? "st" : ""),
+	        (world.globals->mdday==2 ? "nd" : ""),
+	        (world.globals->mdday==3 ? "rd" : ""),
+	        (world.globals->mdday>3 ? "th" : ""),
+	        world.globals->mdyear, world.globals->mdtime / 3600, (world.globals->mdtime / 60) % 60);
 }
 
 int stronghold_points(int cn)
@@ -1373,7 +1373,7 @@ void npc_hear(int cn, int co, const char *text)
 		ch[cn].misc_action = 0;
 
 		ch[cn].data[NPD_INVISATTACK] = 0;
-		ch[cn].data[NPD_STOPTIME] = globs->ticker;
+		ch[cn].data[NPD_STOPTIME] = world.globals->ticker;
 		if (ch[cn].text[7][0])
 		{
 			do_sayx(cn, "%s", ch[cn].text[7]);

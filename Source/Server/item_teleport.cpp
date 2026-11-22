@@ -165,11 +165,11 @@ int teleport2(int cn, int in2)
 	      it[in2].data[IDD_TSCROLL_Y],
 	      get_area_m(it[in2].data[IDD_TSCROLL_X], it[in2].data[IDD_TSCROLL_Y], 0));
 
-	if (it[in2].data[IDD_TSCROLL_LAGTIME] && it[in2].data[IDD_TSCROLL_LAGTIME] + TICKS * 60 * 4<(unsigned int)globs->ticker)
+	if (it[in2].data[IDD_TSCROLL_LAGTIME] && it[in2].data[IDD_TSCROLL_LAGTIME] + TICKS * 60 * 4<(unsigned int)world.globals->ticker)
 	{
 		chlog(cn, "Lag Scroll Time Difference: %d ticks (%.2fs)",
-		      globs->ticker - it[in2].data[IDD_TSCROLL_LAGTIME],
-		      (globs->ticker - it[in2].data[IDD_TSCROLL_LAGTIME]) / (double)TICKS);
+		      world.globals->ticker - it[in2].data[IDD_TSCROLL_LAGTIME],
+		      (world.globals->ticker - it[in2].data[IDD_TSCROLL_LAGTIME]) / (double)TICKS);
 
 		do_char_log(cn, 0, "Sorry, this lag scroll was too old. You need to use it four minutes after lagging out or earlier!\n");
 

@@ -838,7 +838,7 @@ int pop_create_char(int n, int drop)
 		return( 0);
 	}
 
-	ch[cn] = ch_temp[n];
+	ch[cn] = world.char_templates[n];
 	ch[cn].pass1 = RANDOM(0x3fffffff);
 	ch[cn].pass2 = RANDOM(0x3fffffff);
 	ch[cn].temp  = n;
@@ -995,7 +995,7 @@ int pop_create_char(int n, int drop)
 	}
 
 	do_update_char(cn);
-	globs->npcs_created++;
+	world.globals->npcs_created++;
 	return(cn);
 }
 
@@ -1007,36 +1007,36 @@ void reset_char(int n)
 	{
 		return;
 	}
-	if (!ch_temp[n].used)
+	if (!world.char_templates[n].used)
 	{
 		return;
 	}
-	if (!(ch_temp[n].flags & CF_RESPAWN))
+	if (!(world.char_templates[n].flags & CF_RESPAWN))
 	{
 		return;
 	}
 
-	xlog("Resetting char %d (%s)", n, ch_temp[n].name);
+	xlog("Resetting char %d (%s)", n, world.char_templates[n].name);
 
 	for (z = 0; z<5; z++)
 	{
-		for (m = 10; m<ch_temp[n].attrib[z][0]; m++)
+		for (m = 10; m<world.char_templates[n].attrib[z][0]; m++)
 		{
 			pts += attrib_needed(m, 3);
 		}
 	}
 
-	for (m = 50; m<ch_temp[n].hp[0]; m++)
+	for (m = 50; m<world.char_templates[n].hp[0]; m++)
 	{
 		pts += hp_needed(m, 3);
 	}
 
-	for (m = 50; m<ch_temp[n].end[0]; m++)
+	for (m = 50; m<world.char_templates[n].end[0]; m++)
 	{
 		pts += end_needed(m, 2);
 	}
 
-	for (m = 50; m<ch_temp[n].mana[0]; m++)
+	for (m = 50; m<world.char_templates[n].mana[0]; m++)
 	{
 		pts += mana_needed(m, 3);
 	}
@@ -1047,13 +1047,13 @@ void reset_char(int n)
 		{
 			continue;
 		}
-		for (m = 1; m<ch_temp[n].skill[z][0]; m++)
+		for (m = 1; m<world.char_templates[n].skill[z][0]; m++)
 		{
 			pts += skill_needed(m, 2);
 		}
 	}
 
-	ch_temp[n].points_tot = pts;
+	world.char_templates[n].points_tot = pts;
 
 	for (cn = 1; cn<MAXCHARS; cn++)
 	{
@@ -1106,12 +1106,12 @@ void reset_char(int n)
 
 	if (cnt!=1)
 	{
-		xlog("AUTO-RESPAWN: Found %d instances of %s (%d)", cnt, ch_temp[n].name, n);
+		xlog("AUTO-RESPAWN: Found %d instances of %s (%d)", cnt, world.char_templates[n].name, n);
 	}
 
-	if (ch_temp[n].used==USE_ACTIVE)   // schedule respawn
+	if (world.char_templates[n].used==USE_ACTIVE)   // schedule respawn
 	{
-		fx_add_effect(FX_RESPAWNTIMER, TICKS * 10, ch_temp[n].x, ch_temp[n].y, n);
+		fx_add_effect(FX_RESPAWNTIMER, TICKS * 10, world.char_templates[n].x, world.char_templates[n].y, n);
 	}
 
 }
@@ -1142,27 +1142,27 @@ void pop_skill(void)
 
 		for (n = 0; n<50; n++)
 		{
-			if (ch[cn].skill[n][0]==0 && ch_temp[t].skill[n][0])
+			if (ch[cn].skill[n][0]==0 && world.char_templates[t].skill[n][0])
 			{
-				ch[cn].skill[n][0] = ch_temp[t].skill[n][0];
+				ch[cn].skill[n][0] = world.char_templates[t].skill[n][0];
 				xlog("added %s to %s", skilltab[n].name, ch[cn].name);
 			}
-			if (ch_temp[t].skill[n][2]<ch[cn].skill[n][0])
+			if (world.char_templates[t].skill[n][2]<ch[cn].skill[n][0])
 			{
-				p = skillcost(ch[cn].skill[n][0], ch[cn].skill[n][3], ch_temp[t].skill[n][2]);
+				p = skillcost(ch[cn].skill[n][0], ch[cn].skill[n][3], world.char_templates[t].skill[n][2]);
 				xlog("reduced %s on %s from %d to %d, added %d exp",
 				     skilltab[n].name,
 				     ch[cn].name,
 				     ch[cn].skill[n][0],
-				     ch_temp[t].skill[n][2],
+				     world.char_templates[t].skill[n][2],
 				     p);
-				ch[cn].skill[n][0] = ch_temp[t].skill[n][2];
+				ch[cn].skill[n][0] = world.char_templates[t].skill[n][2];
 				ch[cn].points += p;
 			}
 
-			ch[cn].skill[n][1] = ch_temp[t].skill[n][1];
-			ch[cn].skill[n][2] = ch_temp[t].skill[n][2];
-			ch[cn].skill[n][3] = ch_temp[t].skill[n][3];
+			ch[cn].skill[n][1] = world.char_templates[t].skill[n][1];
+			ch[cn].skill[n][2] = world.char_templates[t].skill[n][2];
+			ch[cn].skill[n][3] = world.char_templates[t].skill[n][3];
 		}
 	}
 	xlog("Changed Skills.");
@@ -1178,7 +1178,7 @@ void reset_item(int n)
 		return;                 // never reset blank template (1) stuff
 
 	}
-	xlog("Resetting item %d (%s)", n, it_temp[n].name);
+	xlog("Resetting item %d (%s)", n, world.item_templates[n].name);
 
 	for (in = 1; in<MAXITEM; in++)
 	{
@@ -1195,9 +1195,9 @@ void reset_item(int n)
 			xlog(" --> %s (%d) (%d, %d,%d).", it[in].name, in, it[in].carried, it[in].x, it[in].y);
 			// make light calculations and update characters!!!
 
-			if ((it_temp[n].flags & (IF_TAKE | IF_LOOK | IF_LOOKSPECIAL | IF_USE | IF_USESPECIAL)) || it[in].carried)
+			if ((world.item_templates[n].flags & (IF_TAKE | IF_LOOK | IF_LOOKSPECIAL | IF_USE | IF_USESPECIAL)) || it[in].carried)
 			{
-				tmp = it_temp[n];
+				tmp = world.item_templates[n];
 				tmp.x = it[in].x;
 				tmp.y = it[in].y;
 				tmp.carried = it[in].carried;
@@ -1209,12 +1209,12 @@ void reset_item(int n)
 			{
 				map[it[in].x + it[in].y * MAPX].it = 0;
 				it[in].used = USE_EMPTY;
-				map[it[in].x + it[in].y * MAPX].fsprite = it_temp[n].sprite[0];
-				if (it_temp[n].flags & IF_MOVEBLOCK)
+				map[it[in].x + it[in].y * MAPX].fsprite = world.item_templates[n].sprite[0];
+				if (world.item_templates[n].flags & IF_MOVEBLOCK)
 				{
 					map[it[in].x + it[in].y * MAPX].flags |= MF_MOVEBLOCK;
 				}
-				if (it_temp[n].flags & IF_SIGHTBLOCK)
+				if (world.item_templates[n].flags & IF_SIGHTBLOCK)
 				{
 					map[it[in].x + it[in].y * MAPX].flags |= MF_SIGHTBLOCK;
 				}
@@ -1241,25 +1241,25 @@ void pop_tick(void)
 	static int last_reset = 0;
 	int nr;
 
-	if (globs->ticker - last_reset>=RESETTICKER)      // reset one character per minute
+	if (world.globals->ticker - last_reset>=RESETTICKER)      // reset one character per minute
 	{
-		nr = (globs->ticker / RESETTICKER) % MAXTCHARS;
+		nr = (world.globals->ticker / RESETTICKER) % MAXTCHARS;
 		if (nr>0 && nr<MAXTCHARS)               // yes, we're paranoid :)
 		{
 			reset_char(nr);
 		}
-		last_reset = globs->ticker;
+		last_reset = world.globals->ticker;
 	}
 
-	if (globs->reset_char)
+	if (world.globals->reset_char)
 	{
-		reset_char(globs->reset_char);
-		globs->reset_char = 0;
+		reset_char(world.globals->reset_char);
+		world.globals->reset_char = 0;
 	}
-	if (globs->reset_item)
+	if (world.globals->reset_item)
 	{
-		reset_item(globs->reset_item);
-		globs->reset_item = 0;
+		reset_item(world.globals->reset_item);
+		world.globals->reset_item = 0;
 	}
 }
 
@@ -1269,14 +1269,14 @@ void pop_reset_all(void)
 
 	for (n = 1; n<MAXTCHARS; n++)
 	{
-		if (ch_temp[n].used!=USE_EMPTY)
+		if (world.char_templates[n].used!=USE_EMPTY)
 		{
 			reset_char(n);
 		}
 	}
 	for (n = 1; n<MAXTITEM; n++)
 	{
-		if (it_temp[n].used!=USE_EMPTY && it_temp[n].driver!=IDR_LAB13GATE1 && it_temp[n].driver!=IDR_LAB13GATE2)
+		if (world.item_templates[n].used!=USE_EMPTY && world.item_templates[n].driver!=IDR_LAB13GATE1 && world.item_templates[n].driver!=IDR_LAB13GATE2)
 		{
 			reset_item(n);
 		}
@@ -1328,23 +1328,23 @@ void pop_wipe(void)
 		world.effects[n].used = USE_EMPTY;
 	}
 
-	globs->players_created = 0;
-	globs->npcs_created = 0;
-	globs->players_died = 0;
-	globs->npcs_died  = 0;
-	globs->expire_cnt = 0;
-	globs->expire_run = 0;
-	globs->gc_cnt = 0;
-	globs->gc_run = 0;
-	globs->lost_cnt = 0;
-	globs->lost_run = 0;
-	globs->reset_char = 0;
-	globs->reset_item = 0;
-	globs->total_online_time = 0;
-	globs->uptime = 0;
+	world.globals->players_created = 0;
+	world.globals->npcs_created = 0;
+	world.globals->players_died = 0;
+	world.globals->npcs_died  = 0;
+	world.globals->expire_cnt = 0;
+	world.globals->expire_run = 0;
+	world.globals->gc_cnt = 0;
+	world.globals->gc_run = 0;
+	world.globals->lost_cnt = 0;
+	world.globals->lost_run = 0;
+	world.globals->reset_char = 0;
+	world.globals->reset_item = 0;
+	world.globals->total_online_time = 0;
+	world.globals->uptime = 0;
 	for (n = 0; n<24; n++)
 	{
-		globs->online_per_hour[n] = 0;
+		world.globals->online_per_hour[n] = 0;
 	}
 }
 
@@ -1420,7 +1420,7 @@ void pop_remove(void)
 		chc++;
 	}
 
-	xwrite(h3, globs, sizeof(struct global));
+	xwrite(h3, world.globals.data(), sizeof(struct global));
 
 /*	for (m=0; m<MAPX*MAPY; m++) {
                 if ((in=map[m].it)!=0) {
@@ -1594,7 +1594,7 @@ void pop_load(void)
 		}
 		if (ch[n].flags & (CF_PLAYER))
 		{
-			globs->players_created++;                      // this is useless now (?)
+			world.globals->players_created++;                      // this is useless now (?)
 		}
 		else
 		{
@@ -1602,7 +1602,7 @@ void pop_load(void)
 		}
 	}
 
-	xread(h3, globs, sizeof(struct global));
+	xread(h3, world.globals.data(), sizeof(struct global));
 
 	while (1)
 	{
@@ -1659,7 +1659,7 @@ void populate(void)
 
 	for (n = 1; n<MAXTCHARS; n++)
 	{
-		if (ch_temp[n].used!=USE_EMPTY)
+		if (world.char_templates[n].used!=USE_EMPTY)
 		{
 			for (m = 1; m<MAXCHARS; m++)
 			{
@@ -1891,7 +1891,7 @@ void pop_load_char(int nr)
 	}
 	if (ch[nr].flags & (CF_PLAYER))
 	{
-		globs->players_created++;                       // this is useless now (?)
+		world.globals->players_created++;                       // this is useless now (?)
 	}
 	else
 	{

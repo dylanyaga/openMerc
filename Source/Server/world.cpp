@@ -18,9 +18,6 @@
 struct map *map;
 struct character *ch;
 struct item *it;
-struct character *ch_temp;
-struct item *it_temp;
-struct global *globs;
 
 World world;
 
@@ -181,10 +178,7 @@ bool World::open()
 
 	::map   = map.data();
 	ch      = chars.data();
-	ch_temp = char_templates.data();
 	it      = items.data();
-	it_temp = item_templates.data();
-	globs   = globals.data();
 	return(true);
 }
 
@@ -215,7 +209,6 @@ void World::close()
 	globals.unmap();
 
 	::map = nullptr;
-	ch = ch_temp = nullptr;
-	it = it_temp = nullptr;
-	globs = nullptr;
+	ch = nullptr;
+	it = nullptr;
 }

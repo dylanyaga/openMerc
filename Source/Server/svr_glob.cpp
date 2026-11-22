@@ -75,64 +75,64 @@ void global_tick(void)
 {
 	int tmp;
 
-	globs->mdtime++;
-	if (globs->mdtime>=MD_DAY)
+	world.globals->mdtime++;
+	if (world.globals->mdtime>=MD_DAY)
 	{
-		globs->mdday++;
-		globs->mdtime = 0;
-		xlog("day %d of the year %d begins", globs->mdday, globs->mdyear);
+		world.globals->mdday++;
+		world.globals->mdtime = 0;
+		xlog("day %d of the year %d begins", world.globals->mdday, world.globals->mdyear);
 		pay_rent();
 		do_misc();
 	}
 
-	if (globs->mdday>=MD_YEAR)
+	if (world.globals->mdday>=MD_YEAR)
 	{
-		globs->mdyear++;
-		globs->mdday = 1;
+		world.globals->mdyear++;
+		world.globals->mdday = 1;
 	}
 
-	if (globs->mdtime<MD_HOUR * 6)
+	if (world.globals->mdtime<MD_HOUR * 6)
 	{
-		globs->dlight = 0;
+		world.globals->dlight = 0;
 	}
-	else if (globs->mdtime<MD_HOUR * 7)
+	else if (world.globals->mdtime<MD_HOUR * 7)
 	{
-		globs->dlight = (globs->mdtime - MD_HOUR * 6) * 255 / MD_HOUR;
+		world.globals->dlight = (world.globals->mdtime - MD_HOUR * 6) * 255 / MD_HOUR;
 	}
-	else if (globs->mdtime<MD_HOUR * 22)
+	else if (world.globals->mdtime<MD_HOUR * 22)
 	{
-		globs->dlight = 255;
+		world.globals->dlight = 255;
 	}
-	else if (globs->mdtime<MD_HOUR * 23)
+	else if (world.globals->mdtime<MD_HOUR * 23)
 	{
-		globs->dlight = (MD_HOUR * 23 - globs->mdtime) * 255 / MD_HOUR;
+		world.globals->dlight = (MD_HOUR * 23 - world.globals->mdtime) * 255 / MD_HOUR;
 	}
 	else
 	{
-		globs->dlight = 0;
+		world.globals->dlight = 0;
 	}
 
-	tmp = globs->mdday % 28 + 1;
+	tmp = world.globals->mdday % 28 + 1;
 
-	globs->newmoon  = 0;
-	globs->fullmoon = 0;
+	world.globals->newmoon  = 0;
+	world.globals->fullmoon = 0;
 
 	if (tmp==1)
 	{
-		globs->newmoon = 1;
+		world.globals->newmoon = 1;
 		return;
 	}
 	if (tmp==15)
 	{
-		globs->fullmoon = 1;
+		world.globals->fullmoon = 1;
 	}
 
 	if (tmp>14)
 	{
 		tmp = 28 - tmp;
 	}
-	if (tmp>globs->dlight)
+	if (tmp>world.globals->dlight)
 	{
-		globs->dlight = tmp;
+		world.globals->dlight = tmp;
 	}
 }

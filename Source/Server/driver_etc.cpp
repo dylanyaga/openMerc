@@ -31,7 +31,7 @@ int char_moveto(int cn, int x, int y, int flag, int x2, int y2)
 		return( -1);
 	}
 
-	if (ch[cn].unreach>globs->ticker && ch[cn].unreachx==x && ch[cn].unreachy==y)
+	if (ch[cn].unreach>world.globals->ticker && ch[cn].unreachx==x && ch[cn].unreachy==y)
 	{
 		return(-1);
 	}
@@ -42,7 +42,7 @@ int char_moveto(int cn, int x, int y, int flag, int x2, int y2)
 
 	if (dir==-1)
 	{
-		ch[cn].unreach  = globs->ticker + TICKS;
+		ch[cn].unreach  = world.globals->ticker + TICKS;
 		ch[cn].unreachx = x;
 		ch[cn].unreachy = y;
 		return(-1);

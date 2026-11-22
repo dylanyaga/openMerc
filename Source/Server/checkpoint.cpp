@@ -250,7 +250,7 @@ bool take(void)
 
 	mkdir(dir.c_str(), 0700);
 	writing = true;
-	int ticker = globs->ticker;     /* packed field: copy before passing it on */
+	int ticker = world.globals->ticker;     /* packed field: copy before passing it on */
 	double copy_ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - began).count();
 
 	writer = std::thread(write_checkpoint, (const char *)buffer.get(), "ckpt-" + stamp(now) + "-t" + std::to_string(ticker),

@@ -64,7 +64,7 @@ void Game::step(void)
 
 	/* every 4096 ticks (~4 minutes): re-read the message of the day, and
 	   ask the kernel to write the world files back */
-	if ((globs->ticker & 4095)==0)
+	if ((world.globals->ticker & 4095)==0)
 	{
 		load_mod();
 		world.sync(false);
@@ -121,7 +121,7 @@ void Game::pace(Server &net)
 	}
 
 	/* the network on every 8th tick (as the original) */
-	if (globs->ticker % 8==0)
+	if (world.globals->ticker % 8==0)
 	{
 		net.io();
 	}

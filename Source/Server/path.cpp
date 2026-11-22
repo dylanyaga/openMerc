@@ -378,12 +378,12 @@ int astar(int fx, int fy, int cdir)
 
 int is_bad_target(int x, int y)
 {
-	return(bad[x + y * MAPX].tick>(unsigned int)globs->ticker);
+	return(bad[x + y * MAPX].tick>(unsigned int)world.globals->ticker);
 }
 
 void add_bad_target(int x, int y)
 {
-	bad[x + y * MAPX].tick = globs->ticker + 1;
+	bad[x + y * MAPX].tick = world.globals->ticker + 1;
 }
 
 int pathfinder(int cn, int x1, int y1, int flag, int x2, int y2)

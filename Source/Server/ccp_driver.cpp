@@ -69,7 +69,7 @@ void ccp_shout(int cn, int co, char *text)
 #ifdef REAL_CCP
 	struct ccp_mem *mem = get_ccp_mem(cn);
 
-	if (mem->lastshout>globs->ticker + TICKS * 10)
+	if (mem->lastshout>world.globals->ticker + TICKS * 10)
 	{
 		return;
 	}
@@ -77,7 +77,7 @@ void ccp_shout(int cn, int co, char *text)
 	if (strstr(text, ch[cn].name))
 	{
 		do_shout(cn, "I'm just a robot, stop shouting my name!");
-		mem->lastshout = globs->ticker;
+		mem->lastshout = world.globals->ticker;
 	}
 #endif
 }

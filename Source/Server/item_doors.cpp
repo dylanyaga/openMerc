@@ -155,7 +155,7 @@ int use_door(int cn, int in)
 	else
 	{
 		temp  = it[in].temp;
-		flags = it_temp[temp].flags & IF_SIGHTBLOCK;
+		flags = world.item_templates[temp].flags & IF_SIGHTBLOCK;
 
 		it[in].flags |= IF_MOVEBLOCK | flags;
 		if (lock)

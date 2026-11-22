@@ -1974,7 +1974,7 @@ void act_drop(int cn)           // drops the current object in front of the char
 
 void act_idle(int cn)
 {
-	if ((globs->ticker & 15)==(cn & 15))
+	if ((world.globals->ticker & 15)==(cn & 15))
 	{
 		do_area_notify(cn, 0, ch[cn].x, ch[cn].y, NT_SEE, cn, 0, 0, 0);
 	}

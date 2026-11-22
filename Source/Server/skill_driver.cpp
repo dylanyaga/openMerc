@@ -185,11 +185,11 @@ int spell_race_mod(int power, int kindred)
 		mod = 1.00;
 	}
 
-	if (globs->newmoon)
+	if (world.globals->newmoon)
 	{
 		mod -= 0.15;
 	}
-	if (globs->fullmoon)
+	if (world.globals->fullmoon)
 	{
 		mod += 0.15;
 	}
@@ -2359,14 +2359,14 @@ void skill_ghost(int cn)
 	}
 	else
 	{
-		ch[cc].data[CHD_COMPANION] = globs->ticker + TICKS * 60 * 5; // NPC GCs stay only for 5 minutes
+		ch[cc].data[CHD_COMPANION] = world.globals->ticker + TICKS * 60 * 5; // NPC GCs stay only for 5 minutes
 	}
-	ch[cc].data[NPD_NOSEEMASTER] = globs->ticker + COMPANION_TIMEOUT;
+	ch[cc].data[NPD_NOSEEMASTER] = world.globals->ticker + COMPANION_TIMEOUT;
 
 	strcpy(ch[cc].text[0], "#14#Yes! %s buys the farm!");
 	strcpy(ch[cc].text[1], "#13#Yahoo! An enemy! Prepare to die, %s!");
 	strcpy(ch[cc].text[3], "My successor will avenge me, %s!");
-	ch[cc].data[CHD_TALKATIVE] = ch_temp[CT_COMPANION].data[CHD_TALKATIVE];
+	ch[cc].data[CHD_TALKATIVE] = world.char_templates[CT_COMPANION].data[CHD_TALKATIVE];
 
 	ch[cc].data[NPD_DEATHTALK] = 33;
 

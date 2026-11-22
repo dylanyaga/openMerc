@@ -36,7 +36,7 @@ int build_item(int nr, int x, int y)
 		map[x + y * MAPX].fsprite = 0;
 	}
 
-	if (it_temp[nr].flags & (IF_TAKE | IF_LOOK | IF_LOOKSPECIAL | IF_USE | IF_USESPECIAL))
+	if (world.item_templates[nr].flags & (IF_TAKE | IF_LOOK | IF_LOOKSPECIAL | IF_USE | IF_USESPECIAL))
 	{
 		in = god_create_item(nr);
 
@@ -69,12 +69,12 @@ int build_item(int nr, int x, int y)
 	}
 	else
 	{
-		map[x + y * MAPX].fsprite = it_temp[nr].sprite[0];
-		if (it_temp[nr].flags & IF_MOVEBLOCK)
+		map[x + y * MAPX].fsprite = world.item_templates[nr].sprite[0];
+		if (world.item_templates[nr].flags & IF_MOVEBLOCK)
 		{
 			map[x + y * MAPX].flags |= MF_MOVEBLOCK;
 		}
-		if (it_temp[nr].flags & IF_SIGHTBLOCK)
+		if (world.item_templates[nr].flags & IF_SIGHTBLOCK)
 		{
 			map[x + y * MAPX].flags |= MF_SIGHTBLOCK;
 		}

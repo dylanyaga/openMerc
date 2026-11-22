@@ -721,27 +721,27 @@ void init_world(unsigned int seed, int write_pidfile)
 	{
 		int x, y;
 
-		if (!ch_temp[n].used)
+		if (!world.char_templates[n].used)
 		{
 			continue;
 		}
 
-		x = ch_temp[n].data[NPD_RESTPOS] % MAPX;
-		y = ch_temp[n].data[NPD_RESTPOS] / MAPX;
+		x = world.char_templates[n].data[NPD_RESTPOS] % MAPX;
+		y = world.char_templates[n].data[NPD_RESTPOS] / MAPX;
 
 		if (!x && !y)
 		{
 			continue;
 		}
 
-		if (abs(x - ch_temp[n].x) + abs(y - ch_temp[n].y)>200)
+		if (abs(x - world.char_templates[n].x) + abs(y - world.char_templates[n].y)>200)
 		{
-			xlog("RESET %d (%s): %d %d -> %d %d", n, ch_temp[n].name, ch_temp[n].x, ch_temp[n].y, x, y);
-			ch_temp[n].data[NPD_RESTPOS] = ch_temp[n].x + ch_temp[n].y * MAPX;
+			xlog("RESET %d (%s): %d %d -> %d %d", n, world.char_templates[n].name, world.char_templates[n].x, world.char_templates[n].y, x, y);
+			world.char_templates[n].data[NPD_RESTPOS] = world.char_templates[n].x + world.char_templates[n].y * MAPX;
 		}
 	}
 
-	globs->flags |= GF_DIRTY;
+	world.globals->flags |= GF_DIRTY;
 
 	load_mod();
 
@@ -943,7 +943,7 @@ int cmd_serve(const ServeOptions &opt)
 	{
 		return(1);
 	}
-	if (globs->flags & GF_DIRTY)
+	if (world.globals->flags & GF_DIRTY)
 	{
 		xlog("Data files were not cleanly unmounted (starting anyway: --allow-dirty).");
 	}
@@ -969,7 +969,7 @@ int cmd_serve(const ServeOptions &opt)
 	game.run(net);
 
 	checkpoint_finish();
-	globs->flags &= ~GF_DIRTY;
+	world.globals->flags &= ~GF_DIRTY;
 	world.close();
 
 	xlog("Server down (%d,%d)", see_hit, see_miss);

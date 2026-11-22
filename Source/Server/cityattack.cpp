@@ -180,9 +180,9 @@ int npc_cityattack_high(int cn)
 			}
 		}
 
-		if (co && globs->ticker>ch[cn].data[NPD_STUNTIME] && npc_try_spell(cn, co, SK_STUN))
+		if (co && world.globals->ticker>ch[cn].data[NPD_STUNTIME] && npc_try_spell(cn, co, SK_STUN))
 		{
-			ch[cn].data[NPD_STUNTIME] = globs->ticker + ch[cn].skill[SK_STUN][5] + 18 * 8;
+			ch[cn].data[NPD_STUNTIME] = world.globals->ticker + ch[cn].skill[SK_STUN][5] + 18 * 8;
 			return(1);
 		}
 		if (ch[cn].a_mana>75000 && npc_try_spell(cn, cn, SK_BLESS))
@@ -209,9 +209,9 @@ int npc_cityattack_high(int cn)
 		{
 			return( 1);
 		}
-		if (co && globs->ticker>ch[cn].data[NPD_GHOSTTIME] + TICKS * 10 && npc_try_spell(cn, co, SK_GHOST))
+		if (co && world.globals->ticker>ch[cn].data[NPD_GHOSTTIME] + TICKS * 10 && npc_try_spell(cn, co, SK_GHOST))
 		{
-			ch[cn].data[NPD_GHOSTTIME] = globs->ticker;
+			ch[cn].data[NPD_GHOSTTIME] = world.globals->ticker;
 			return(1);
 		}
 
@@ -288,7 +288,7 @@ int npc_moveto(int cn, int x, int y)
 
 int npc_cityattack_wait(int cn)
 {
-	if ((globs->mdtime % 28800)<20)
+	if ((world.globals->mdtime % 28800)<20)
 	{
 		return( 1);
 	}

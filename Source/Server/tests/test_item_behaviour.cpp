@@ -49,13 +49,13 @@ TEST_CASE("item behaviour: every item template that is used through its driver h
 
 	for (int n = 1; n<MAXTITEM; n++)
 	{
-		if (it_temp[n].used==USE_EMPTY || !(it_temp[n].flags & IF_USESPECIAL))
+		if (world.item_templates[n].used==USE_EMPTY || !(world.item_templates[n].flags & IF_USESPECIAL))
 		{
 			continue;
 		}
-		if (!item_behaviour(it_temp[n].driver).use)
+		if (!item_behaviour(world.item_templates[n].driver).use)
 		{
-			missing.insert(it_temp[n].driver);
+			missing.insert(world.item_templates[n].driver);
 		}
 	}
 	/* the world data's known gaps (legacy, as in the old switch): some

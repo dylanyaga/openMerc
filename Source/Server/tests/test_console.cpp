@@ -83,8 +83,8 @@ TEST_CASE("console: say / kick / reset-password / respawn argument handling")
 	CHECK(has(run("respawn"), "Usage:"));
 	CHECK(has(run("respawn 99999"), "there is no template"));
 	CHECK(has(run("respawn 7"), "Template 7"));
-	CHECK(v(globs->reset_char)==7);
-	globs->reset_char = 0;
+	CHECK(v(world.globals->reset_char)==7);
+	world.globals->reset_char = 0;
 }
 
 TEST_CASE("console: ban / bans / unban")

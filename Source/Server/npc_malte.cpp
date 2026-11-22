@@ -80,7 +80,7 @@ int npc_malte_high(int cn)
 /* the next line of Malte's farewell: advance the state, wait <seconds> */
 static void malte_next(Character malte, int seconds)
 {
-	malte.set_data(MALTE_TIMER, globs->ticker + TICKS * seconds);
+	malte.set_data(MALTE_TIMER, world.globals->ticker + TICKS * seconds);
 	malte.set_data(MALTE_STATE, malte.data(MALTE_STATE) + 1);
 }
 
@@ -91,7 +91,7 @@ void npc_malte_low(int cn)
 	Character saver(malte.data(MALTE_SAVER));
 	int in;
 
-	if (globs->ticker<malte.data(MALTE_TIMER))
+	if (world.globals->ticker<malte.data(MALTE_TIMER))
 	{
 		return;
 	}

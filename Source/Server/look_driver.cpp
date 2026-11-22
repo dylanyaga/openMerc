@@ -19,7 +19,7 @@ void look_rat_eye(int cn, int in)
 	{
 		if (it[in].data[n])
 		{
-			do_char_log(cn, 1, "The slot for a %s is free.\n", it_temp[it[in].data[n]].name);
+			do_char_log(cn, 1, "The slot for a %s is free.\n", world.item_templates[it[in].data[n]].name);
 		}
 	}
 

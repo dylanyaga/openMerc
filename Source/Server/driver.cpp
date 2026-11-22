@@ -163,7 +163,7 @@ int npc_add_enemy(int cn, int co, int always)
 	}
 
 	ch[cn].data[NPD_ENEMYPOS] = ch[co].x + ch[co].y * MAPX;
-	ch[cn].data[NPD_ENEMYPOSTIME] = globs->ticker;
+	ch[cn].data[NPD_ENEMYPOSTIME] = world.globals->ticker;
 
 	cc = ch[cn].attack_cn;
 
@@ -171,7 +171,7 @@ int npc_add_enemy(int cn, int co, int always)
 	d2 = npc_dist(cn, co);
 
 	if (!ch[cn].attack_cn ||
-	    (d1>d2 && (globs->flags & GF_CLOSEENEMY)) ||
+	    (d1>d2 && (world.globals->flags & GF_CLOSEENEMY)) ||
 	    (d1==d2 && (!cc || ch[cc].attack_cn!=cn) && ch[co].attack_cn==cn) )
 	{
 		ch[cn].attack_cn = co;
@@ -301,11 +301,11 @@ int npc_gotattack(int cn, int co, int dam)
 
 	ch[cn].data[NPD_NOSLEEP] = TICKS * 60;
 
-	if (co && (ch[co].flags & CF_PLAYER) && ch[cn].alignment==10000 && (strcmp(ch[cn].name, "Peacekeeper") || ch[cn].a_hp<ch[cn].hp[5] * 500) && ch[cn].data[NPD_GODCALL]<globs->ticker)
+	if (co && (ch[co].flags & CF_PLAYER) && ch[cn].alignment==10000 && (strcmp(ch[cn].name, "Peacekeeper") || ch[cn].a_hp<ch[cn].hp[5] * 500) && ch[cn].data[NPD_GODCALL]<world.globals->ticker)
 	{
 		do_sayx(cn, "Skua! Protect the innocent! Send me a Peacekeeper!");
 		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
-		ch[cn].data[NPD_GODCALL] = globs->ticker + TICKS * 60 * 1;
+		ch[cn].data[NPD_GODCALL] = world.globals->ticker + TICKS * 60 * 1;
 
 		cc = god_create_char(80, 1);
 		ch[cc].temp = CT_COMPANION;
@@ -318,8 +318,8 @@ int npc_gotattack(int cn, int co, int dam)
 		ch[cc].data[NPD_ATTACKGROUP1ST] = 0;    // don't attack anyone
 		ch[cc].data[CHD_ENEMY1ST] = co | (char_id(co) << 16);   // attacker is enemy
 		ch[cc].data[CHD_MASTER] = cn;   // obey and protect enthraller
-		ch[cc].data[NPD_DIEAT] = globs->ticker + 120 * TICKS;        // make her vanish after 2 minutes
-		ch[cc].data[NPD_GODCALL] = globs->ticker + TICKS * 60 * 1;       // and make sure thralled peacies don't summon more than one more
+		ch[cc].data[NPD_DIEAT] = world.globals->ticker + 120 * TICKS;        // make her vanish after 2 minutes
+		ch[cc].data[NPD_GODCALL] = world.globals->ticker + TICKS * 60 * 1;       // and make sure thralled peacies don't summon more than one more
 
 		strcpy(ch[cc].name, "Shadow of Peace");
 		strcpy(ch[cc].reference, "Shadow of Peace");
@@ -332,20 +332,20 @@ int npc_gotattack(int cn, int co, int dam)
 		}
 	}
 
-	if (ch[cn].alignment>1000 && ch[cn].data[NPD_GODCALL]<globs->ticker && ch[cn].a_mana<ch[cn].mana[5] * 333)
+	if (ch[cn].alignment>1000 && ch[cn].data[NPD_GODCALL]<world.globals->ticker && ch[cn].a_mana<ch[cn].mana[5] * 333)
 	{
 		do_sayx(cn, "Skua! Help me!");
-		ch[cn].data[NPD_GODCALL] = globs->ticker + TICKS * 60 * 2;
+		ch[cn].data[NPD_GODCALL] = world.globals->ticker + TICKS * 60 * 2;
 		ch[cn].a_mana = ch[cn].mana[5] * 1000;
 		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 	}
 
 	if (ch[cn].data[NPD_SHOUTCODE] && ch[cn].a_hp<ch[cn].hp[5] * 666)    // we're supposed to shout for help if attacked and HP below 2/3rd
 	{
-		if (ch[cn].data[NPD_SHOUTTIME] + TICKS * 60<globs->ticker) // shout every 60 seconds
+		if (ch[cn].data[NPD_SHOUTTIME] + TICKS * 60<world.globals->ticker) // shout every 60 seconds
 		{
 			ch[cn].data[NPD_SHOUTPOS] = 0;
-			ch[cn].data[NPD_SHOUTTIME] = globs->ticker;
+			ch[cn].data[NPD_SHOUTTIME] = world.globals->ticker;
 			npc_saytext_n(cn, 4, ch[co].name);
 			do_npc_shout(cn, NT_SHOUT, cn, ch[cn].data[NPD_SHOUTCODE], ch[cn].x, ch[cn].y);
 		}
@@ -353,7 +353,7 @@ int npc_gotattack(int cn, int co, int dam)
 
 	if (!do_char_can_see(cn, co))    // we have been attacked but cannot see the attacker
 	{
-		ch[cn].data[NPD_INVISATTACK] = globs->ticker + TICKS * 30;
+		ch[cn].data[NPD_INVISATTACK] = world.globals->ticker + TICKS * 30;
 		return(1);
 	}
 
@@ -738,7 +738,7 @@ int npc_give(int cn, int co, int in, int money)
 		/* items with a return gift */
 		if ((nr = ch[cn].data[NPD_GIVEITEM])!=0)
 		{
-			do_sayx(cn, "Here is your %s in exchange.", it_temp[nr].reference);
+			do_sayx(cn, "Here is your %s in exchange.", world.item_templates[nr].reference);
 			god_take_from_char(in, cn);
 			it[in].used = USE_EMPTY;
 			in = god_create_item(nr);
@@ -792,10 +792,10 @@ int npc_cityguard_see(int cn, int co, int flag)
 
 	if (ch[co].data[CHD_GROUP]==27)   // shout if enemy in sight (!)
 	{
-		if (ch[cn].data[NPD_SHOUTTIME] + TICKS * 180<globs->ticker) // shout every 180 seconds
+		if (ch[cn].data[NPD_SHOUTTIME] + TICKS * 180<world.globals->ticker) // shout every 180 seconds
 		{
 			ch[cn].data[NPD_SHOUTPOS] = 0;
-			ch[cn].data[NPD_SHOUTTIME] = globs->ticker;
+			ch[cn].data[NPD_SHOUTTIME] = world.globals->ticker;
 			npc_saytext_n(cn, 4, ch[co].name);
 			do_npc_shout(cn, NT_SHOUT, cn, ch[cn].data[NPD_SHOUTCODE], ch[cn].x, ch[cn].y);
 
@@ -928,7 +928,7 @@ int npc_see(int cn, int co)
 	if (ch[cn].temp == CT_COMPANION && co == ch[cn].data[CHD_MASTER])
 	{
 		// happy to see master, timeout reset
-		ch[cn].data[NPD_NOSEEMASTER] = globs->ticker + COMPANION_TIMEOUT;
+		ch[cn].data[NPD_NOSEEMASTER] = world.globals->ticker + COMPANION_TIMEOUT;
 	}
 
 	// special sub driver
@@ -1011,7 +1011,7 @@ int npc_see(int cn, int co)
 	}
 
 	// attack with warning
-	if (ch[cn].data[NPD_KEYWORD]==1 && (ch[co].flags & (CF_PLAYER)) && globs->ticker>ch[cn].data[NPD_STOPTIME] + TICKS * 120)
+	if (ch[cn].data[NPD_KEYWORD]==1 && (ch[co].flags & (CF_PLAYER)) && world.globals->ticker>ch[cn].data[NPD_STOPTIME] + TICKS * 120)
 	{
 		x1 = ch[co].x;
 		x2 = ch[cn].data[NPD_RESTPOS] % MAPX;
@@ -1027,16 +1027,16 @@ int npc_see(int cn, int co)
 				return(1);
 			}
 		}
-		else if (dist<=ch[cn].data[NPD_ATTACKDIST] * 2 && ch[cn].data[NPD_WARNTIME] + TICKS * 15<globs->ticker)
+		else if (dist<=ch[cn].data[NPD_ATTACKDIST] * 2 && ch[cn].data[NPD_WARNTIME] + TICKS * 15<world.globals->ticker)
 		{
 			npc_saytext_n(cn, 8, NULL);
-			ch[cn].data[NPD_WARNTIME] = globs->ticker;
+			ch[cn].data[NPD_WARNTIME] = world.globals->ticker;
 			return(1);
 		}
 	}
 
 	// check if we need to talk to him
-	if (!ch[cn].attack_cn && (ch[co].flags & (CF_PLAYER)) && ch[cn].data[NPD_TALK1ST] && indoor1==indoor2 && ch[cn].data[NPD_GREETTIME2]<globs->ticker)
+	if (!ch[cn].attack_cn && (ch[co].flags & (CF_PLAYER)) && ch[cn].data[NPD_TALK1ST] && indoor1==indoor2 && ch[cn].data[NPD_GREETTIME2]<world.globals->ticker)
 	{
 		for (n = 37; n<41; n++)
 		{
@@ -1086,7 +1086,7 @@ int npc_see(int cn, int co)
 			ch[cn].data[NPD_TALK1ST + 2] = ch[cn].data[NPD_TALK1ST + 1];
 			ch[cn].data[NPD_TALK1ST + 1] = ch[cn].data[NPD_TALK1ST];
 			ch[cn].data[NPD_TALK1ST] = co;
-			ch[cn].data[NPD_GREETTIME2] = globs->ticker + TICKS * 30;
+			ch[cn].data[NPD_GREETTIME2] = world.globals->ticker + TICKS * 30;
 
 			if (ch[cn].data[NPD_SPECIALSUB]==NSS_UNIQUEWARN)   // special proc for unique warning
 			{
@@ -1125,7 +1125,7 @@ int npc_shout(int cn, int co, int code, int x, int y)
 	{
 		ch[cn].data[NPD_NOSLEEP] = TICKS * 60;
 		ch[cn].data[NPD_SHOUTPOS] = x + y * MAPX;
-		ch[cn].data[NPD_SHOUTTIME] = globs->ticker;
+		ch[cn].data[NPD_SHOUTTIME] = world.globals->ticker;
 		npc_saytext_n(cn, 5, ch[co].name);
 
 		// cancel current long-term actions:
@@ -1428,7 +1428,7 @@ int npc_driver_high(int cn)
 	}
 
 	// reset panic mode if expired
-	if (ch[cn].data[NPD_INVISATTACK]<globs->ticker)
+	if (ch[cn].data[NPD_INVISATTACK]<world.globals->ticker)
 	{
 		ch[cn].data[NPD_INVISATTACK] = 0;
 	}
@@ -1438,10 +1438,10 @@ int npc_driver_high(int cn)
 	{
 		if (ch[cn].data[NPD_DIEAT]<TICKS * 60 * 15) // values less than 15 minutes mean it's a value set from the administration
 		{                                // interface and shall wait that long...
-			ch[cn].data[NPD_DIEAT] += globs->ticker;
+			ch[cn].data[NPD_DIEAT] += world.globals->ticker;
 		}
 
-		if (ch[cn].data[NPD_DIEAT]<globs->ticker)
+		if (ch[cn].data[NPD_DIEAT]<world.globals->ticker)
 		{
 			do_sayx(cn, "Free!");
 			god_destroy_items(cn);
@@ -1462,7 +1462,7 @@ int npc_driver_high(int cn)
 			die_companion(cn);
 			return(1);
 		}
-		if (globs->ticker > ch[cn].data[NPD_NOSEEMASTER])
+		if (world.globals->ticker > ch[cn].data[NPD_NOSEEMASTER])
 		{
 			ch[co].luck--;
 			chlog(cn, "Self-destructed because of neglect by %s", ch[co].name);
@@ -1671,9 +1671,9 @@ int npc_driver_high(int cn)
 			}
 		}
 
-		if (co && globs->ticker>ch[cn].data[NPD_STUNTIME] && npc_try_spell(cn, co, SK_STUN))
+		if (co && world.globals->ticker>ch[cn].data[NPD_STUNTIME] && npc_try_spell(cn, co, SK_STUN))
 		{
-			ch[cn].data[NPD_STUNTIME] = globs->ticker + ch[cn].skill[SK_STUN][5] + 18 * 8;
+			ch[cn].data[NPD_STUNTIME] = world.globals->ticker + ch[cn].skill[SK_STUN][5] + 18 * 8;
 			return(1);
 		}
 		if (ch[cn].a_mana>75000 && npc_try_spell(cn, cn, SK_BLESS))
@@ -1700,9 +1700,9 @@ int npc_driver_high(int cn)
 		{
 			return( 1);
 		}
-		if (co && globs->ticker>ch[cn].data[NPD_GHOSTTIME] + TICKS * 10 && npc_try_spell(cn, co, SK_GHOST))
+		if (co && world.globals->ticker>ch[cn].data[NPD_GHOSTTIME] + TICKS * 10 && npc_try_spell(cn, co, SK_GHOST))
 		{
-			ch[cn].data[NPD_GHOSTTIME] = globs->ticker;
+			ch[cn].data[NPD_GHOSTTIME] = world.globals->ticker;
 			return(1);
 		}
 
@@ -1782,7 +1782,7 @@ int npc_driver_high(int cn)
 
 				if (it[in].temp==ch[cn].data[NPD_DAYLIGHT])
 				{
-					if (!it[in].active && (globs->dlight<200 || indoor2))
+					if (!it[in].active && (world.globals->dlight<200 || indoor2))
 					{
 						ch[cn].misc_action  = DR_USE;
 						ch[cn].misc_target1 = x;
@@ -1792,7 +1792,7 @@ int npc_driver_high(int cn)
 						return(1);
 					}
 
-					if (it[in].active && globs->dlight>200 && !indoor2)
+					if (it[in].active && world.globals->dlight>200 && !indoor2)
 					{
 						ch[cn].misc_action  = DR_USE;
 						ch[cn].misc_target1 = x;
@@ -1845,18 +1845,18 @@ int npc_driver_high(int cn)
 
 int shiva_activate_candle(int cn, int in)
 {
-	if (globs->mdtime>2000)
+	if (world.globals->mdtime>2000)
 	{
 		return( 0);
 	}
-	if (ch[cn].data[0]>=globs->mdday)
+	if (ch[cn].data[0]>=world.globals->mdday)
 	{
 		return( 0);
 	}
 
-	chlog(cn, "Created new candle, time=%d, day=%d, last day=%d", globs->mdtime, globs->mdday, ch[cn].data[0]);
+	chlog(cn, "Created new candle, time=%d, day=%d, last day=%d", world.globals->mdtime, world.globals->mdday, ch[cn].data[0]);
 
-	ch[cn].data[0] = globs->mdday + 9;
+	ch[cn].data[0] = world.globals->mdday + 9;
 
 	it[in].active = 0;
 	if (it[in].light[0]!=it[in].light[1] && it[in].x>0)
@@ -2271,8 +2271,8 @@ void npc_driver_low(int cn)
 	}
 	// are we supposed to loot graves?
 	if (ch[cn].alignment<0 &&
-	    (globs->flags & GF_LOOTING) &&
-	    ((cn & 15)==(globs->ticker & 15) || (ch[cn].flags & CF_ISLOOTING)) &&
+	    (world.globals->flags & GF_LOOTING) &&
+	    ((cn & 15)==(world.globals->ticker & 15) || (ch[cn].flags & CF_ISLOOTING)) &&
 	    ch[cn].temp!=CT_COMPANION)
 	{
 		if (npc_grave_logic(cn))
@@ -2282,17 +2282,17 @@ void npc_driver_low(int cn)
 	}
 
 	// did someone call help? - high prio
-	if (ch[cn].data[NPD_SHOUTTIME] && ch[cn].data[NPD_SHOUTTIME] + TICKS * 120>globs->ticker && ch[cn].data[NPD_SHOUTPOS])
+	if (ch[cn].data[NPD_SHOUTTIME] && ch[cn].data[NPD_SHOUTTIME] + TICKS * 120>world.globals->ticker && ch[cn].data[NPD_SHOUTPOS])
 	{
 		m = ch[cn].data[NPD_SHOUTPOS];
-		ch[cn].goto_x = m % MAPX + get_frust_x_off(globs->ticker);
-		ch[cn].goto_y = m / MAPX + get_frust_y_off(globs->ticker);
+		ch[cn].goto_x = m % MAPX + get_frust_x_off(world.globals->ticker);
+		ch[cn].goto_y = m / MAPX + get_frust_y_off(world.globals->ticker);
 		ch[cn].data[NPD_JOBPRIO] = 2;
 		return;
 	}
 
 	// go to last known enemy position and stay there for up to 30 seconds
-	if (ch[cn].data[NPD_ENEMYPOSTIME] && ch[cn].data[NPD_ENEMYPOSTIME] + TICKS * 30>globs->ticker)
+	if (ch[cn].data[NPD_ENEMYPOSTIME] && ch[cn].data[NPD_ENEMYPOSTIME] + TICKS * 30>world.globals->ticker)
 	{
 		m = ch[cn].data[NPD_ENEMYPOS];
 		ch[cn].goto_x = m % MAPX + get_frust_x_off(ch[cn].data[NPD_FRUST]);
@@ -2353,7 +2353,7 @@ void npc_driver_low(int cn)
 			ch[cn].data[NPD_NEXTSTOP] = n = 10;
 		}
 
-		if (ch[cn].data[NPD_RESTTIME]>globs->ticker)
+		if (ch[cn].data[NPD_RESTTIME]>world.globals->ticker)
 		{
 			return;
 		}
@@ -2367,7 +2367,7 @@ void npc_driver_low(int cn)
 			{
 				if (ch[cn].data[NPD_PATROLREST])
 				{
-					ch[cn].data[NPD_RESTTIME] = globs->ticker + ch[cn].data[NPD_PATROLREST];
+					ch[cn].data[NPD_RESTTIME] = world.globals->ticker + ch[cn].data[NPD_PATROLREST];
 				}
 			}
 
@@ -2545,7 +2545,7 @@ void npc_driver_low(int cn)
 	}
 
 	// reset talked-to list
-	if (ch[cn].data[NPD_GREETTIME] + (TICKS * 60 * 5)<globs->ticker)
+	if (ch[cn].data[NPD_GREETTIME] + (TICKS * 60 * 5)<world.globals->ticker)
 	{
 		if (ch[cn].data[NPD_TALK1ST])
 		{
@@ -2554,7 +2554,7 @@ void npc_driver_low(int cn)
 				ch[cn].data[NPD_TALK1ST] = 1;                            // hope we never have a character nr 1!
 			}
 		}
-		ch[cn].data[NPD_GREETTIME] = globs->ticker;
+		ch[cn].data[NPD_GREETTIME] = world.globals->ticker;
 	}
 
 	// special sub-proc for Shiva (black stronghold mage)

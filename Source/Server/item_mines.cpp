@@ -39,7 +39,7 @@ static int mine_wall(int in, int x, int y)
 	y = it[in].y;
 	carried = it[in].carried;
 
-	it[in] = it_temp[temp];
+	it[in] = world.item_templates[temp];
 	it[in].x = x;
 	it[in].y = y;
 	it[in].carried = carried;

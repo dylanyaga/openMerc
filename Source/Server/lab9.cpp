@@ -659,7 +659,7 @@ int lab9_check_door(int bankno)
 			it[in].data[IDD_LAB9DOOR_CLOSED] = 1;
 			it[in].active  = 0;
 			temp  = it[in].temp;
-			flags = it_temp[temp].flags & IF_SIGHTBLOCK;
+			flags = world.item_templates[temp].flags & IF_SIGHTBLOCK;
 			it[in].flags |= IF_MOVEBLOCK | flags;
 			do_area_sound(0, 0, it[in].x, it[in].y, 10);
 			reset_go(it[in].x, it[in].y);
@@ -785,7 +785,7 @@ int use_lab9_door(int cn, int in)
 	else                    // close door
 	{
 		temp  = it[in].temp;
-		flags = it_temp[temp].flags & IF_SIGHTBLOCK;
+		flags = world.item_templates[temp].flags & IF_SIGHTBLOCK;
 		it[in].flags |= IF_MOVEBLOCK | flags;
 		it[in].data[IDD_LAB9DOOR_CLOSED] = 1;
 		lab9_reset_bank(it[in].data[IDD_LAB9DOOR_BANK], 0);

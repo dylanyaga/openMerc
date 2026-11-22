@@ -1828,7 +1828,7 @@ int dbatoi(const char *text)
 
 void do_become_purple(int cn)
 {
-	if (globs->ticker - ch[cn].data[CHD_PURPLEASKED]<TICKS * 60 && !(ch[cn].kindred & KIN_PURPLE))
+	if (world.globals->ticker - ch[cn].data[CHD_PURPLEASKED]<TICKS * 60 && !(ch[cn].kindred & KIN_PURPLE))
 	{
 		do_char_log(cn, 0, " \n");
 		do_char_log(cn, 0, "You feel a god leave you. You feel alone. Scared. Unprotected.\n");
@@ -1857,20 +1857,20 @@ void do_become_purple(int cn)
 
 void do_stat(int cn)
 {
-	do_char_log(cn, 2, "items: %d/%d\n", globs->item_cnt, MAXITEM);
-	do_char_log(cn, 2, "chars: %d/%d\n", globs->character_cnt, MAXCHARS);
-	do_char_log(cn, 2, "effes: %d/%d\n", globs->effect_cnt, MAXEFFECT);
+	do_char_log(cn, 2, "items: %d/%d\n", world.globals->item_cnt, MAXITEM);
+	do_char_log(cn, 2, "chars: %d/%d\n", world.globals->character_cnt, MAXCHARS);
+	do_char_log(cn, 2, "effes: %d/%d\n", world.globals->effect_cnt, MAXEFFECT);
 
-	do_char_log(cn, 2, "newmoon=%d\n", globs->newmoon);
-	do_char_log(cn, 2, "fullmoon=%d\n", globs->fullmoon);
-	do_char_log(cn, 2, "mdday=%d (%%28=%d)\n", globs->mdday, globs->mdday % 28);
+	do_char_log(cn, 2, "newmoon=%d\n", world.globals->newmoon);
+	do_char_log(cn, 2, "fullmoon=%d\n", world.globals->fullmoon);
+	do_char_log(cn, 2, "mdday=%d (%%28=%d)\n", world.globals->mdday, world.globals->mdday % 28);
 
 	do_char_log(cn, 2, "mayhem=%s, looting=%s, close=%s, cap=%s, speedy=%s\n",
-	            globs->flags & GF_MAYHEM ? "yes" : "no",
-	            globs->flags & GF_LOOTING ? "yes" : "no",
-	            globs->flags & GF_CLOSEENEMY ? "yes" : "no",
-	            globs->flags & GF_CAP ? "yes" : "no",
-	            globs->flags & GF_SPEEDY ? "yes" : "no");
+	            world.globals->flags & GF_MAYHEM ? "yes" : "no",
+	            world.globals->flags & GF_LOOTING ? "yes" : "no",
+	            world.globals->flags & GF_CLOSEENEMY ? "yes" : "no",
+	            world.globals->flags & GF_CAP ? "yes" : "no",
+	            world.globals->flags & GF_SPEEDY ? "yes" : "no");
 }
 
 void do_enter(int cn)
@@ -1922,15 +1922,15 @@ void do_npclist(int cn, char *name)
 	}
 	for (n = 1; n<MAXTCHARS; n++)
 	{
-		if (!ch_temp[n].used)
+		if (!world.char_templates[n].used)
 		{
 			continue;
 		}
-		if (ch_temp[n].flags & CF_PLAYER)
+		if (world.char_templates[n].flags & CF_PLAYER)
 		{
 			continue;
 		}
-		if (!strstr(ch_temp[n].name, name))
+		if (!strstr(world.char_templates[n].name, name))
 		{
 			continue;
 		}
@@ -1938,7 +1938,7 @@ void do_npclist(int cn, char *name)
 		foundtemp++;
 
 		do_char_log(cn, 1, "T%4d %-20.20s %.20s\n",
-		            n, ch_temp[n].name, ch_temp[n].description);
+		            n, world.char_templates[n].name, world.char_templates[n].description);
 	}
 
 	if (foundalive || foundtemp)
@@ -1955,7 +1955,7 @@ void do_respawn(int cn, int co)
 		do_char_log(cn, 0, "That template number is a bit strange, don't you think so, dude?\n");
 		return;
 	}
-	globs->reset_char = co;
+	world.globals->reset_char = co;
 }
 
 void do_list_net(int cn, int co)
@@ -2017,7 +2017,7 @@ void do_become_skua(int cn)
 	}
 	else
 	{
-		days = (globs->ticker - ch[cn].data[CHD_ATTACKTIME]) / (60 * TICKS) / 60 / 24;
+		days = (world.globals->ticker - ch[cn].data[CHD_ATTACKTIME]) / (60 * TICKS) / 60 / 24;
 		if (days < 30)
 		{
 			do_char_log(cn, 0, "You have %u days of penance left.\n", 30 - days);
@@ -3282,7 +3282,7 @@ void do_char_killed(int cn, int co)
 			}
 			else
 			{
-				ch[cn].data[CHD_PURPLEASKED] = globs->ticker;
+				ch[cn].data[CHD_PURPLEASKED] = world.globals->ticker;
 				do_char_log(cn, 0, "So, you want to be a player killer, right?\n");
 				do_char_log(cn, 0, "To join the purple one and be a killer, type #purple now.\n");
 				fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
@@ -3396,7 +3396,7 @@ void do_char_killed(int cn, int co)
 		{
 			ch[co].data[CHD_KILLEDBY] = 0;
 		}
-		ch[co].data[CHD_DEATHDATE] = globs->mdday + globs->mdyear * 300;
+		ch[co].data[CHD_DEATHDATE] = world.globals->mdday + world.globals->mdyear * 300;
 		ch[co].data[CHD_DEATHAREA] = ch[co].x + ch[co].y * MAPX;
 	}
 
@@ -3404,11 +3404,11 @@ void do_char_killed(int cn, int co)
 
 	if (ch[co].flags & (CF_PLAYER))
 	{
-		globs->players_died++;
+		world.globals->players_died++;
 	}
 	else
 	{
-		globs->npcs_died++;
+		world.globals->npcs_died++;
 	}
 
 	// remember template if we're to respawn this char
@@ -4240,7 +4240,7 @@ void do_attack(int cn, int co, int surround)
 	s1 = get_fight_skill(cn);
 	s2 = get_fight_skill(co);
 
-	if (globs->flags & GF_MAYHEM)
+	if (world.globals->flags & GF_MAYHEM)
 	{
 		if (!(ch[cn].flags & CF_PLAYER))
 		{
@@ -5225,11 +5225,11 @@ void do_regenerate(int cn)
 
 	prof = prof_start();
 
-	if (((globs->flags & GF_MAYHEM) || globs->newmoon) && (ch[cn].flags & (CF_PLAYER)))
+	if (((world.globals->flags & GF_MAYHEM) || world.globals->newmoon) && (ch[cn].flags & (CF_PLAYER)))
 	{
 		moonmult = 10;
 	}
-	if (globs->fullmoon && (ch[cn].flags & (CF_PLAYER)))
+	if (world.globals->fullmoon && (ch[cn].flags & (CF_PLAYER)))
 	{
 		moonmult = 40;
 	}
@@ -5964,19 +5964,19 @@ void do_shop_char(int cn, int co, int nr)
 		}
 
 		in2 = ch[co].data[0];
-		if ((it[in].flags & IF_ARMOR) && (it_temp[in2].flags & IF_ARMOR))
+		if ((it[in].flags & IF_ARMOR) && (world.item_templates[in2].flags & IF_ARMOR))
 		{
 			flag = 1;
 		}
-		if ((it[in].flags & IF_WEAPON) && (it_temp[in2].flags & IF_WEAPON))
+		if ((it[in].flags & IF_WEAPON) && (world.item_templates[in2].flags & IF_WEAPON))
 		{
 			flag = 1;
 		}
-		if ((it[in].flags & IF_MAGIC) && (it_temp[in2].flags & IF_MAGIC))
+		if ((it[in].flags & IF_MAGIC) && (world.item_templates[in2].flags & IF_MAGIC))
 		{
 			flag = 1;
 		}
-		if ((it[in].flags & IF_MISC) && (it_temp[in2].flags & IF_MISC))
+		if ((it[in].flags & IF_MISC) && (world.item_templates[in2].flags & IF_MISC))
 		{
 			flag = 1;
 		}
@@ -6003,7 +6003,7 @@ void do_shop_char(int cn, int co, int nr)
 		tmp = it[in].temp;
 		if (tmp>0 && tmp<MAXTITEM)
 		{
-			it_temp[tmp].t_sold++;
+			world.item_templates[tmp].t_sold++;
 		}
 	}
 	else
@@ -6041,7 +6041,7 @@ void do_shop_char(int cn, int co, int nr)
 							tmp = it[in].temp;
 							if (tmp>0 && tmp<MAXTITEM)
 							{
-								it_temp[tmp].t_bought++;
+								world.item_templates[tmp].t_bought++;
 							}
 						}
 						else
@@ -6397,7 +6397,7 @@ void do_look_char(int cn, int co, int godflag, int autoflag, int lootflag)
 			}
 			else
 			{
-				killer = ch_temp[ch[co].data[CHD_KILLEDBY]].reference;
+				killer = world.char_templates[ch[co].data[CHD_KILLEDBY]].reference;
 			}
 
 			do_char_log(cn, 1, "%s died %d times, the last time on the day %d of the year %d, killed by %s %s.\n",
@@ -7663,6 +7663,6 @@ void remember_pvp(int cn, int co)
 		return;
 	}
 
-	ch[cn].data[CHD_ATTACKTIME] = globs->ticker;
+	ch[cn].data[CHD_ATTACKTIME] = world.globals->ticker;
 	ch[cn].data[CHD_ATTACKVICT] = co;
 }

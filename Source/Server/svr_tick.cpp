@@ -207,7 +207,7 @@ void plr_challenge_newlogin(int nr)
 
 	player[nr].challenge = tmp;
 	player[nr].state = LoginState::new_challenge;
-	player[nr].lasttick = globs->ticker;
+	player[nr].lasttick = world.globals->ticker;
 
 	buf[0] = SV_CHALLENGE;
 	put_u32(buf + 1, tmp);
@@ -232,7 +232,7 @@ void plr_challenge_login(int nr)
 
 	player[nr].challenge = tmp;
 	player[nr].state = LoginState::login_challenge;
-	player[nr].lasttick = globs->ticker;
+	player[nr].lasttick = world.globals->ticker;
 
 	buf[0] = SV_CHALLENGE;
 	put_u32(buf + 1, tmp);
@@ -271,15 +271,15 @@ void plr_challenge(int nr)
 	{
 	case LoginState::new_challenge:
 		player[nr].state = LoginState::newlogin;
-		player[nr].lasttick = globs->ticker;
+		player[nr].lasttick = world.globals->ticker;
 		break;
 	case LoginState::login_challenge:
 		player[nr].state = LoginState::login;
-		player[nr].lasttick = globs->ticker;
+		player[nr].lasttick = world.globals->ticker;
 		break;
 	case LoginState::challenge:
 		player[nr].state = LoginState::normal;
-		player[nr].lasttick = globs->ticker;
+		player[nr].lasttick = world.globals->ticker;
 		player[nr].ltick = 0;
 		break;
 	default:
@@ -299,7 +299,7 @@ void plr_perf_report(int nr)
 	_idle = get_u16(player[nr].inbuf + 5);
 //      kbps=*(float *)(player[nr].inbuf+7);
 
-	player[nr].lasttick = globs->ticker;      // update timeout
+	player[nr].lasttick = world.globals->ticker;      // update timeout
 
 //      plog(nr,"ticksize=%3d, %2d%% skip, %2d%% idle, %2.2fkBps",
 //              ticksize,skip,_idle,kbps);
@@ -324,8 +324,8 @@ void plr_unique(int nr)
 
 	if (!player[nr].unique)
 	{
-		globs->unique++;
-		player[nr].unique = globs->unique;
+		world.globals->unique++;
+		player[nr].unique = world.globals->unique;
 
 		buf[0] = SV_UNIQUE;
 		put_u64(buf + 1, player[nr].unique);
@@ -365,7 +365,7 @@ void plr_cmd_move(int nr)
 	ch[cn].goto_y = y;
 	ch[cn].misc_action = 0;
 	ch[cn].cerrno = 0;
-	ch[cn].data[CHD_FOLLOWSUSPEND] = globs->ticker;
+	ch[cn].data[CHD_FOLLOWSUSPEND] = world.globals->ticker;
 }
 
 void plr_cmd_reset(int nr)
@@ -381,7 +381,7 @@ void plr_cmd_reset(int nr)
 	ch[cn].goto_y = 0;
 	ch[cn].misc_action = 0;
 	ch[cn].cerrno = 0;
-	ch[cn].data[CHD_FOLLOWSUSPEND] = globs->ticker;
+	ch[cn].data[CHD_FOLLOWSUSPEND] = world.globals->ticker;
 }
 
 void plr_cmd_turn(int nr)
@@ -416,7 +416,7 @@ void plr_cmd_turn(int nr)
 	ch[cn].misc_target1 = x;
 	ch[cn].misc_target2 = y;
 	ch[cn].cerrno = 0;
-	ch[cn].data[CHD_FOLLOWSUSPEND] = globs->ticker;
+	ch[cn].data[CHD_FOLLOWSUSPEND] = world.globals->ticker;
 }
 
 // inventory manipulation... moves citem from/to item or worn - will be done at once
@@ -670,7 +670,7 @@ void plr_cmd_drop(int nr)
 	ch[cn].misc_target1 = x;
 	ch[cn].misc_target2 = y;
 	ch[cn].cerrno = 0;
-	ch[cn].data[CHD_FOLLOWSUSPEND] = globs->ticker;
+	ch[cn].data[CHD_FOLLOWSUSPEND] = world.globals->ticker;
 }
 
 void plr_cmd_give(int nr)
@@ -691,7 +691,7 @@ void plr_cmd_give(int nr)
 	ch[cn].misc_action  = DR_GIVE;
 	ch[cn].misc_target1 = co;
 	ch[cn].cerrno = 0;
-	ch[cn].data[CHD_FOLLOWSUSPEND] = globs->ticker;
+	ch[cn].data[CHD_FOLLOWSUSPEND] = world.globals->ticker;
 }
 
 void plr_cmd_pickup(int nr)
@@ -716,7 +716,7 @@ void plr_cmd_pickup(int nr)
 	ch[cn].misc_target1 = x;
 	ch[cn].misc_target2 = y;
 	ch[cn].cerrno = 0;
-	ch[cn].data[CHD_FOLLOWSUSPEND] = globs->ticker;
+	ch[cn].data[CHD_FOLLOWSUSPEND] = world.globals->ticker;
 }
 
 void plr_cmd_use(int nr)
@@ -735,7 +735,7 @@ void plr_cmd_use(int nr)
 	ch[cn].misc_target1 = x;
 	ch[cn].misc_target2 = y;
 	ch[cn].cerrno = 0;
-	ch[cn].data[CHD_FOLLOWSUSPEND] = globs->ticker;
+	ch[cn].data[CHD_FOLLOWSUSPEND] = world.globals->ticker;
 }
 
 void plr_cmd_attack(int nr)
@@ -754,7 +754,7 @@ void plr_cmd_attack(int nr)
 	ch[cn].goto_x = 0;
 	ch[cn].misc_action = 0;
 	ch[cn].cerrno = 0;
-	ch[cn].data[CHD_FOLLOWSUSPEND] = globs->ticker;
+	ch[cn].data[CHD_FOLLOWSUSPEND] = world.globals->ticker;
 
 	plog(nr, "Trying to attack %s (%d)", ch[co].name, co);
 	remember_pvp(cn, co);
@@ -1066,7 +1066,7 @@ void plr_cmd_setuser(int nr)
 			/* CS, 000301: Check for names of mobs in templates */
 			for (n = 1; !flag && n<MAXTCHARS; n++)
 			{
-				if (!strcmp(ch[cn].text[0], ch_temp[n].name))
+				if (!strcmp(ch[cn].text[0], world.char_templates[n].name))
 				{
 					flag = 2;
 					break;
@@ -1169,7 +1169,7 @@ void plr_cmd_setuser(int nr)
 
 void plr_idle(int nr)
 {
-	if (globs->ticker - player[nr].lasttick>TICKS * 60)
+	if (world.globals->ticker - player[nr].lasttick>TICKS * 60)
 	{
 		plog(nr, "Idle too long (protocol level)");
 		plr_logout(player[nr].usnr, nr, LO_IDLE);
@@ -1179,7 +1179,7 @@ void plr_idle(int nr)
 		return;
 	}
 
-	if (globs->ticker - player[nr].lasttick2>TICKS * 60 * 15)
+	if (world.globals->ticker - player[nr].lasttick2>TICKS * 60 * 15)
 	{
 		plog(nr, "Idle too long (player level)");
 		plr_logout(player[nr].usnr, nr, LO_IDLE);
@@ -1195,7 +1195,7 @@ void plr_cmd_exit(int nr)
 void plr_cmd_ctick(int nr)
 {
 	player[nr].rtick = get_u32(player[nr].inbuf + 1);
-	player[nr].lasttick = globs->ticker;
+	player[nr].lasttick = world.globals->ticker;
 }
 
 static unsigned int clcmd[256];  // indexed by command byte 0..255 (was [255]: CL_CMD_CTICK=255 overflowed)
@@ -1256,7 +1256,7 @@ void plr_cmd(int nr)
 	    player[nr].inbuf[0]!=CL_PERF_REPORT &&
 	    player[nr].inbuf[0]!=CL_CMD_CTICK)
 	{
-		player[nr].lasttick2 = globs->ticker;
+		player[nr].lasttick2 = world.globals->ticker;
 	}
 
 	switch(player[nr].inbuf[0])
@@ -1421,8 +1421,8 @@ void plr_newlogin(int nr)
 		csend(nr, buf, 16);
 
 		player[nr].state = LoginState::newcap;
-		player[nr].lasttick  = globs->ticker;
-		player[nr].lasttick2 = globs->ticker;
+		player[nr].lasttick  = world.globals->ticker;
+		player[nr].lasttick2 = world.globals->ticker;
 		return;
 	}
 	temp = player[nr].race;
@@ -1441,7 +1441,7 @@ void plr_newlogin(int nr)
 	ch[cn].points_tot = 0;
 	ch[cn].luck = 205;
 
-	globs->players_created++;
+	world.globals->players_created++;
 
 	if (!god_drop_char_fuzzy_large(cn, ch[cn].temple_x, ch[cn].temple_y, ch[cn].temple_x, ch[cn].temple_y))
 	{
@@ -1479,7 +1479,7 @@ void plr_newlogin(int nr)
 	csend(nr, buf, 16);
 
 	player[nr].state = LoginState::normal;
-	player[nr].lasttick = globs->ticker;
+	player[nr].lasttick = world.globals->ticker;
 	player[nr].ltick = 0;
 	player[nr].ticker_started = 1;
 
@@ -1581,8 +1581,8 @@ void plr_login(int nr)
 		csend(nr, buf, 16);
 
 		player[nr].state = LoginState::cap;
-		player[nr].lasttick  = globs->ticker;
-		player[nr].lasttick2 = globs->ticker;
+		player[nr].lasttick  = world.globals->ticker;
+		player[nr].lasttick2 = world.globals->ticker;
 		return;
 	}
 
@@ -1594,7 +1594,7 @@ void plr_login(int nr)
 	}
 
 	player[nr].state = LoginState::normal;
-	player[nr].lasttick = globs->ticker;
+	player[nr].lasttick = world.globals->ticker;
 	player[nr].ltick = 0;
 	player[nr].ticker_started = 1;
 
@@ -1744,7 +1744,7 @@ void plr_logout(int cn, int nr, int reason)
 				in = god_create_item(IT_LAGSCROLL);
 				it[in].data[IDD_TSCROLL_X] = ch[cn].x;
 				it[in].data[IDD_TSCROLL_Y] = ch[cn].y;
-				it[in].data[IDD_TSCROLL_LAGTIME] = globs->ticker;
+				it[in].data[IDD_TSCROLL_LAGTIME] = world.globals->ticker;
 				if (in)
 				{
 					god_give_char(in, cn);
@@ -1812,7 +1812,7 @@ void plr_logout(int cn, int nr, int reason)
 
 void plr_state(int nr)
 {
-	if (globs->ticker - player[nr].lasttick>TICKS * 15 && player[nr].state==LoginState::exit)
+	if (world.globals->ticker - player[nr].lasttick>TICKS * 15 && player[nr].state==LoginState::exit)
 	{
 		close(player[nr].sock);
 		plog(nr, "Connection closed (LoginState::exit)");
@@ -1820,7 +1820,7 @@ void plr_state(int nr)
 		deflateEnd(&player[nr].zs);
 	}
 
-	if (globs->ticker - player[nr].lasttick>TICKS * 60)
+	if (world.globals->ticker - player[nr].lasttick>TICKS * 60)
 	{
 		plog(nr, "Idle timeout");
 		plr_logout(0, nr, LO_IDLE);
@@ -1836,13 +1836,13 @@ void plr_state(int nr)
 		break;
 
 	case    LoginState::newcap:
-		if (globs->ticker - player[nr].lasttick>TICKS * 10)
+		if (world.globals->ticker - player[nr].lasttick>TICKS * 10)
 		{
 			player[nr].state = LoginState::newlogin;
 		}
 		break;
 	case    LoginState::cap:
-		if (globs->ticker - player[nr].lasttick>TICKS * 10)
+		if (world.globals->ticker - player[nr].lasttick>TICKS * 10)
 		{
 			player[nr].state = LoginState::login;
 		}
@@ -2224,7 +2224,7 @@ void plr_change(int nr)
 	cmap = player[nr].cmap;
 	smap = player[nr].smap;
 
-	if ((ch[cn].flags & CF_UPDATE) || (cn & 15)==(globs->ticker & 15))
+	if ((ch[cn].flags & CF_UPDATE) || (cn & 15)==(world.globals->ticker & 15))
 	{
 		// cplayer - stats
 		if (strcmp(cpl->name, ch[cn].name))
@@ -2326,7 +2326,7 @@ void plr_change(int nr)
 						}
 						else
 						{
-							put_s16(buf + 5, it_temp[in].sprite[0]);
+							put_s16(buf + 5, world.item_templates[in].sprite[0]);
 							put_s16(buf + 7, 0);
 						}
 					}
@@ -2545,10 +2545,10 @@ void plr_change(int nr)
 		cpl->armor  = ch[cn].armor;
 	}
 
-	if ((ch[cn].flags & CF_GOD) && (globs->ticker & 31)==0)
+	if ((ch[cn].flags & CF_GOD) && (world.globals->ticker & 31)==0)
 	{
 		buf[0] = SV_LOAD;
-		put_u32(buf + 1, globs->load);
+		put_u32(buf + 1, world.globals->load);
 		xsend(nr, buf, 5);
 	}
 
@@ -2832,20 +2832,20 @@ int check_dlight(int x, int y)
 
 	if (!(map[m].flags & MF_INDOORS))
 	{
-		return( globs->dlight);
+		return( world.globals->dlight);
 	}
 
-	return((globs->dlight * map[m].dlight) / 256);
+	return((world.globals->dlight * map[m].dlight) / 256);
 }
 
 int check_dlightm(int m)
 {
 	if (!(map[m].flags & MF_INDOORS))
 	{
-		return( globs->dlight);
+		return( world.globals->dlight);
 	}
 
-	return((globs->dlight * map[m].dlight) / 256);
+	return((world.globals->dlight * map[m].dlight) / 256);
 }
 
 static void inline empty_field(struct cmap *smap, int n)
@@ -3646,13 +3646,13 @@ void plr_getmap(int nr)
 {
 	static int mode = 0;
 
-	if (globs->load_avg>8000 && mode==0 && (globs->flags & GF_SPEEDY))
+	if (world.globals->load_avg>8000 && mode==0 && (world.globals->flags & GF_SPEEDY))
 	{
 		mode = 1;
 		plr_clear_map();
 		do_announce(0, 0, "Entered speed savings mode. Display will be imperfect.\n");
 	}
-	if ((!(globs->flags & GF_SPEEDY) || globs->load_avg<6500) && mode!=0)
+	if ((!(world.globals->flags & GF_SPEEDY) || world.globals->load_avg<6500) && mode!=0)
 	{
 		mode = 0;
 		do_announce(0, 0, "Left speed savings mode.\n");
@@ -3905,14 +3905,14 @@ static int  wakeup = 1;
 /* the game clock: ticker, uptime statistics, a player saved now and then */
 static void tick_clock(int hour)
 {
-	globs->ticker++;
-	globs->uptime++;
+	world.globals->ticker++;
+	world.globals->uptime++;
 
-	globs->uptime_per_hour[hour]++;
+	world.globals->uptime_per_hour[hour]++;
 
-	if ((globs->ticker & 31)==0)
+	if ((world.globals->ticker & 31)==0)
 	{
-		pop_save_char(globs->ticker % MAXCHARS);
+		pop_save_char(world.globals->ticker % MAXCHARS);
 	}
 }
 
@@ -3939,13 +3939,13 @@ static void tick_send_ticks(int hour)
 		}
 	}
 
-	if (online>globs->max_online)
+	if (online>world.globals->max_online)
 	{
-		globs->max_online = online;
+		world.globals->max_online = online;
 	}
-	if (online>globs->max_online_per_hour[hour])
+	if (online>world.globals->max_online_per_hour[hour])
 	{
-		globs->max_online_per_hour[hour] = online;
+		world.globals->max_online_per_hour[hour] = online;
 	}
 }
 
@@ -4045,7 +4045,7 @@ static void tick_characters(int hour)
 	// let characters act
 	cnt = awake = body = plon = 0;
 
-	if ((globs->ticker & 63)==0)
+	if ((world.globals->ticker & 63)==0)
 	{
 		if (wakeup>=MAXCHARS)
 		{
@@ -4068,7 +4068,7 @@ static void tick_characters(int hour)
 			ch[n].flags &= ~CF_UPDATE;
 		}
 
-		if (ch[n].used==USE_NONACTIVE && (n & 1023)==(globs->ticker & 1023))
+		if (ch[n].used==USE_NONACTIVE && (n & 1023)==(world.globals->ticker & 1023))
 		{
 			check_expire(n);
 		}
@@ -4098,7 +4098,7 @@ static void tick_characters(int hour)
 
 		if (ch[n].used==USE_ACTIVE)
 		{
-			if ((n & 1023)==(globs->ticker & 1023) && !check_valid(n))
+			if ((n & 1023)==(world.globals->ticker & 1023) && !check_valid(n))
 			{
 				continue;
 			}
@@ -4106,8 +4106,8 @@ static void tick_characters(int hour)
 			ch[n].total_online_time++;
 			if (ch[n].flags & (CF_PLAYER | CF_USURP))
 			{
-				globs->total_online_time++;
-				globs->online_per_hour[hour]++;
+				world.globals->total_online_time++;
+				world.globals->online_per_hour[hour]++;
 				if ((ch[n].flags & CF_PLAYER) && ch[n].data[CHD_SAYCOUNT]>0)
 				{
 					ch[n].data[CHD_SAYCOUNT]--;
@@ -4127,10 +4127,10 @@ static void tick_characters(int hour)
 		}
 		do_regenerate(n);
 	}
-	globs->character_cnt = cnt;
-	globs->awake = awake;
-	globs->body  = body;
-	globs->players_online = plon;
+	world.globals->character_cnt = cnt;
+	world.globals->awake = awake;
+	world.globals->body  = body;
+	world.globals->players_online = plon;
 }
 
 /* the world: respawns, effects, items, time of day and weather */
@@ -4172,8 +4172,8 @@ static void tick_counters(void)
 		n = merc_cpu_centis();
 		if (cl && n>cl)
 		{
-			globs->load = n - cl;
-			globs->load_avg = (int)((globs->load_avg * 0.0099 + globs->load * 0.01) * 100);
+			world.globals->load = n - cl;
+			world.globals->load_avg = (int)((world.globals->load_avg * 0.0099 + world.globals->load * 0.01) * 100);
 		}
 		cl = n;
 	}
@@ -4207,7 +4207,7 @@ void player_exit(int nr)
 	int cn;
 
 	player[nr].state = LoginState::exit;
-	player[nr].lasttick = globs->ticker;
+	player[nr].lasttick = world.globals->ticker;
 
 	cn = player[nr].usnr;
 	if (cn && cn>0 && cn<MAXCHARS && ch[cn].player==nr)

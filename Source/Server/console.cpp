@@ -305,8 +305,8 @@ static void cmd_stats(const char *)
 	}
 	out("Up %ldd %02ld:%02ld:%02ld (this run), tick %d, %d player(s) online (most ever %d).",
 	    up / 86400, (up / 3600) % 24, (up / 60) % 60, up % 60,
-	    globs->ticker, online, globs->max_online);
-	out("Traffic: %.1f MB sent, %.1f MB received.", globs->send / 1048576.0, globs->recv / 1048576.0);
+	    world.globals->ticker, online, world.globals->max_online);
+	out("Traffic: %.1f MB sent, %.1f MB received.", world.globals->send / 1048576.0, world.globals->recv / 1048576.0);
 	if (shutdown_at)
 	{
 		long left = (long)(shutdown_at - time(NULL));
@@ -497,9 +497,9 @@ static void cmd_find(const char *text)
 	}
 	for (n = 1; n<MAXTCHARS && found<30; n++)
 	{
-		if (ch_temp[n].used!=USE_EMPTY && strcasestr(ch_temp[n].name, text))
+		if (world.char_templates[n].used!=USE_EMPTY && strcasestr(world.char_templates[n].name, text))
 		{
-			out("  template %5d  %s", n, ch_temp[n].name);
+			out("  template %5d  %s", n, world.char_templates[n].name);
 			found++;
 		}
 	}

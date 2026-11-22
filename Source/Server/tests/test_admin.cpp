@@ -68,19 +68,19 @@ TEST_CASE("admin_respawn: number, name search, and the refusals")
 	OpenWorld w;
 	std::string msg;
 
-	globs->reset_char = 0;
+	world.globals->reset_char = 0;
 	REQUIRE(admin_respawn("7", true, msg)==0);
-	CHECK(v(globs->reset_char)==7);
+	CHECK(v(world.globals->reset_char)==7);
 	CHECK(msg.find("will be reset.")!=std::string::npos);
 	REQUIRE(admin_respawn("7", false, msg)==0);
 	CHECK(msg.find("when the server next runs")!=std::string::npos);
 
-	globs->reset_char = 0;
+	world.globals->reset_char = 0;
 	CHECK(admin_respawn("99999", true, msg)==1);
 	CHECK(admin_respawn("0", true, msg)==1);
 	CHECK(admin_respawn("1", true, msg)==1);        /* Blank Template: does not respawn */
 	CHECK(msg.find("does not respawn")!=std::string::npos);
-	CHECK(v(globs->reset_char)==0);
+	CHECK(v(world.globals->reset_char)==0);
 
 	REQUIRE(admin_respawn("Gatekeeper", true, msg)==0);
 	CHECK(msg.find("51: Gatekeeper")!=std::string::npos);

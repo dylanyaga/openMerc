@@ -401,7 +401,7 @@ int sim_run(long ticks, unsigned int seed, const char *script_file, const char *
 		}
 	}
 
-	globs->flags &= ~GF_DIRTY;
+	world.globals->flags &= ~GF_DIRTY;
 	world.close();
 	if (capture)
 	{

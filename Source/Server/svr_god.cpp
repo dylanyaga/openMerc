@@ -138,7 +138,7 @@ int god_create_item(int temp)
 
 	prof = prof_start();
 
-	if (it_temp[temp].used == USE_EMPTY)
+	if (world.item_templates[temp].used == USE_EMPTY)
 	{
 		xlog("god_create_item(): unused template.");
 		prof_stop(23, prof);
@@ -153,7 +153,7 @@ int god_create_item(int temp)
 		return(0);
 	}
 
-	if (it_temp[temp].flags & IF_UNIQUE)
+	if (world.item_templates[temp].flags & IF_UNIQUE)
 	{
 		for (m = 1; m<MAXITEM; m++)
 		{
@@ -170,7 +170,7 @@ int god_create_item(int temp)
 		}
 	}
 
-	it[n] = it_temp[temp];
+	it[n] = world.item_templates[temp];
 	it[n].temp = temp;
 
 	prof_stop(23, prof);
@@ -196,7 +196,7 @@ int god_create_char(int temp, int withitems)
 		return(0);
 	}
 
-	ch[n] = ch_temp[temp];
+	ch[n] = world.char_templates[temp];
 	ch[n].pass1 = RANDOM(0x3fffffff);
 	ch[n].pass2 = RANDOM(0x3fffffff);
 	ch[n].temp  = temp;
@@ -1071,13 +1071,13 @@ void god_info(int cn, int co)
 		if (IS_IMP(cn) && IS_SANEPLAYER(ch[co].data[CHD_ATTACKVICT]))
 		{
 			do_char_log(cn, 0, "Last PvP attack: %s, against %s.\n",
-			            ago_string(globs->ticker - ch[co].data[CHD_ATTACKTIME]),
+			            ago_string(world.globals->ticker - ch[co].data[CHD_ATTACKTIME]),
 			            ch[ch[co].data[CHD_ATTACKVICT]].name);
 		}
 		else
 		{
 			do_char_log(cn, 0, "Last PvP attack: %s.\n",
-			            ago_string(globs->ticker - ch[co].data[CHD_ATTACKTIME]));
+			            ago_string(world.globals->ticker - ch[co].data[CHD_ATTACKTIME]));
 		}
 	}
 	if (IS_IMP(cn) || IS_USURP(cn))
@@ -1106,7 +1106,7 @@ void god_info(int cn, int co)
 
 		if (IS_SANENPC(co) && ch[co].data[NPD_DIEAT])
 		{
-			t  = ch[co].data[NPD_DIEAT] - globs->ticker;
+			t  = ch[co].data[NPD_DIEAT] - world.globals->ticker;
 			t /= TICKS;
 			do_char_log(cn, 3, "Will self destruct in %dm %ds.\n", t / 60, t % 60);
 		}
@@ -1137,7 +1137,7 @@ void god_tinfo(int cn, int temp)
 {
 	int in;
 
-	if (!IS_SANEITEMPLATE(temp) || !it_temp[temp].used)
+	if (!IS_SANEITEMPLATE(temp) || !world.item_templates[temp].used)
 	{
 		do_char_log(cn, 0, "There's no such item.\n");
 		return;
@@ -1157,7 +1157,7 @@ void god_tinfo(int cn, int temp)
 
 	if (in==MAXITEM)
 	{
-		do_char_log(cn, 1, "No %s is in the game.\n", it_temp[temp].name);
+		do_char_log(cn, 1, "No %s is in the game.\n", world.item_templates[temp].name);
 		return;
 	}
 
@@ -1200,7 +1200,7 @@ void god_unique(int cn)
 	for (n = 0; n<60; n++)
 	{
 		do_char_log(cn, 2, "%-25.25s: %.10s (%d)\n",
-		            it_temp[unique[n]].name, ch[owner[n]].name, owner[n]);
+		            world.item_templates[unique[n]].name, ch[owner[n]].name, owner[n]);
 	}
 }
 
@@ -1419,22 +1419,22 @@ void god_top(int cn)
 	do_char_log(cn, 1, "Only partially implemented.\n");
 
 	do_char_log(cn, 1, "Today is the %d%s%s%s%s day of the Year %d. It is %d:%02d Astonian Standard Time.\n",
-	            globs->mdday,
-	            (globs->mdday==1 ? "st" : ""),
-	            (globs->mdday==2 ? "nd" : ""),
-	            (globs->mdday==3 ? "rd" : ""),
-	            (globs->mdday>3 ? "th" : ""),
-	            globs->mdyear, globs->mdtime / 3600, (globs->mdtime / 60) % 60);
+	            world.globals->mdday,
+	            (world.globals->mdday==1 ? "st" : ""),
+	            (world.globals->mdday==2 ? "nd" : ""),
+	            (world.globals->mdday==3 ? "rd" : ""),
+	            (world.globals->mdday>3 ? "th" : ""),
+	            world.globals->mdyear, world.globals->mdtime / 3600, (world.globals->mdtime / 60) % 60);
 
-	if ((globs->mdday % 28) + 1==1)
+	if ((world.globals->mdday % 28) + 1==1)
 	{
 		do_char_log(cn, 1, "New Moon tonight!\n");
 	}
-	else if ((globs->mdday % 28) + 1<14)
+	else if ((world.globals->mdday % 28) + 1<14)
 	{
 		do_char_log(cn, 1, "The Moon is growing.\n");
 	}
-	else if ((globs->mdday % 28) + 1==15)
+	else if ((world.globals->mdday % 28) + 1==15)
 	{
 		do_char_log(cn, 1, "Full Moon tonight!\n");
 	}
@@ -1458,7 +1458,7 @@ void god_create(int cn, int x)
 		do_char_log(cn, 0, "Bad item number: %d.\n", x);
 		return;
 	}
-	if (!(it_temp[x].flags & IF_TAKE))
+	if (!(world.item_templates[x].flags & IF_TAKE))
 	{
 		do_char_log(cn, 0, "item is not take-able.\n");
 		return;
@@ -1925,7 +1925,7 @@ int god_thrall(int cn, char *spec1, char *spec2)
 
 	/* tricky: make thrall act like a ghost companion */
 	ch[ct].temp = CT_COMPANION;
-	ch[ct].data[NPD_DIEAT] = globs->ticker + 7 * 24 * 3600 * TICKS; // die in one week if not otherwise
+	ch[ct].data[NPD_DIEAT] = world.globals->ticker + 7 * 24 * 3600 * TICKS; // die in one week if not otherwise
 	ch[ct].data[CHD_GROUP] = 65536 + cn;                       // set group
 	ch[ct].data[NPD_HELPGROUP] = 65536 + cn;                       // protect all other members of this group
 
@@ -2367,19 +2367,19 @@ void god_build_equip(int cn, int x)
 	/* fill inventory with other stuff upward from last item */
 	for (n = x; n<MAXTITEM && m<40; n++)
 	{
-		if (it_temp[n].used==USE_EMPTY)
+		if (world.item_templates[n].used==USE_EMPTY)
 		{
 			continue;
 		}
-		if (it_temp[n].flags & IF_TAKE)
+		if (world.item_templates[n].flags & IF_TAKE)
 		{
 			continue;
 		}
-		if (it_temp[n].driver==IDR_MINEWALL && it_temp[n].data[IDD_MINE_REBUILD]==0)
+		if (world.item_templates[n].driver==IDR_MINEWALL && world.item_templates[n].data[IDD_MINE_REBUILD]==0)
 		{
 			continue;
 		}
-		if (it_temp[n].driver==IDR_STONEPILE)
+		if (world.item_templates[n].driver==IDR_STONEPILE)
 		{
 			continue;
 		}
@@ -2791,7 +2791,7 @@ void god_set_gflag(int cn, int flag)
 {
 	const char *ptr = "unknown";
 
-	globs->flags ^= flag;
+	world.globals->flags ^= flag;
 
 	switch(flag)
 	{
@@ -2813,8 +2813,8 @@ void god_set_gflag(int cn, int flag)
 		break;
 	}
 
-	chlog(cn, "IMP: set %s (%X) to %s", ptr, flag, (globs->flags & flag) ? "on" : "off");
-	do_char_log(cn, 3, "Set %s to %s.\n", ptr, (globs->flags & flag) ? "on" : "off");
+	chlog(cn, "IMP: set %s (%X) to %s", ptr, flag, (world.globals->flags & flag) ? "on" : "off");
+	do_char_log(cn, 3, "Set %s to %s.\n", ptr, (world.globals->flags & flag) ? "on" : "off");
 }
 
 /* toggle purple (PK) status */
@@ -2921,7 +2921,7 @@ void god_racechange(int co, int temp)
 
 	old = ch[co];
 
-	ch[co] = ch_temp[temp];
+	ch[co] = world.char_templates[temp];
 
 	ch[co].temp  = temp;
 	ch[co].pass1 = old.pass1;
@@ -3339,7 +3339,7 @@ void god_grolm_info(int cn)
 	do_char_log(cn, 2, "Current state=%s, runs=%d, timer=%2.2fm, id=%d.\n",
 	            (ch[co].data[SR_STATE]>=0 || ch[co].data[SR_STATE]<=2) ? states[ch[co].data[SR_STATE]] : "unknown",
 	            ch[co].data[SR_RUNS],
-	            (double)(globs->ticker - ch[co].data[SR_HOMETIME]) / (TICKS * 60.0),
+	            (double)(world.globals->ticker - ch[co].data[SR_HOMETIME]) / (TICKS * 60.0),
 	            co);
 }
 
@@ -3391,55 +3391,55 @@ void god_minor_racechange(int cn, int t) // note: cannot deal with values which 
 		return;
 	}
 
-	chlog(cn, "Changed into %s", ch_temp[t].name);
+	chlog(cn, "Changed into %s", world.char_templates[t].name);
 
-	ch[cn].hp[1] = ch_temp[t].hp[1];
-	ch[cn].hp[2] = ch_temp[t].hp[2];
-	ch[cn].hp[3] = ch_temp[t].hp[3];
+	ch[cn].hp[1] = world.char_templates[t].hp[1];
+	ch[cn].hp[2] = world.char_templates[t].hp[2];
+	ch[cn].hp[3] = world.char_templates[t].hp[3];
 
-	ch[cn].end[1] = ch_temp[t].end[1];
-	ch[cn].end[2] = ch_temp[t].end[2];
-	ch[cn].end[3] = ch_temp[t].end[3];
+	ch[cn].end[1] = world.char_templates[t].end[1];
+	ch[cn].end[2] = world.char_templates[t].end[2];
+	ch[cn].end[3] = world.char_templates[t].end[3];
 
-	ch[cn].mana[1] = ch_temp[t].mana[1];
-	ch[cn].mana[2] = ch_temp[t].mana[2];
-	ch[cn].mana[3] = ch_temp[t].mana[3];
+	ch[cn].mana[1] = world.char_templates[t].mana[1];
+	ch[cn].mana[2] = world.char_templates[t].mana[2];
+	ch[cn].mana[3] = world.char_templates[t].mana[3];
 
-	ch[cn].sprite = ch_temp[t].sprite;
+	ch[cn].sprite = world.char_templates[t].sprite;
 
 	if (ch[cn].kindred & KIN_PURPLE)
 	{
-		ch[cn].kindred = ch_temp[t].kindred | KIN_PURPLE;
+		ch[cn].kindred = world.char_templates[t].kindred | KIN_PURPLE;
 	}
 	else
 	{
-		ch[cn].kindred = ch_temp[t].kindred;
+		ch[cn].kindred = world.char_templates[t].kindred;
 	}
 
 	ch[cn].temp = t;
-	ch[cn].weapon_bonus = ch_temp[t].weapon_bonus;
-	ch[cn].armor_bonus  = ch_temp[t].armor_bonus;
-	ch[cn].gethit_bonus = ch_temp[t].gethit_bonus;
+	ch[cn].weapon_bonus = world.char_templates[t].weapon_bonus;
+	ch[cn].armor_bonus  = world.char_templates[t].armor_bonus;
+	ch[cn].gethit_bonus = world.char_templates[t].gethit_bonus;
 
 	// character flags??
 
 	for (n = 0; n<5; n++)
 	{
-		ch[cn].attrib[n][1] = ch_temp[t].attrib[n][1];
-		ch[cn].attrib[n][2] = ch_temp[t].attrib[n][2];
-		ch[cn].attrib[n][3] = ch_temp[t].attrib[n][3];
+		ch[cn].attrib[n][1] = world.char_templates[t].attrib[n][1];
+		ch[cn].attrib[n][2] = world.char_templates[t].attrib[n][2];
+		ch[cn].attrib[n][3] = world.char_templates[t].attrib[n][3];
 	}
 
 	for (n = 0; n<50; n++)
 	{
-		if (ch[cn].skill[n][0]==0 && ch_temp[t].skill[n][0])
+		if (ch[cn].skill[n][0]==0 && world.char_templates[t].skill[n][0])
 		{
-			ch[cn].skill[n][0] = ch_temp[t].skill[n][0];
+			ch[cn].skill[n][0] = world.char_templates[t].skill[n][0];
 			xlog("added %s to %s", skilltab[n].name, ch[cn].name);
 		}
-		ch[cn].skill[n][1] = ch_temp[t].skill[n][1];
-		ch[cn].skill[n][2] = ch_temp[t].skill[n][2];
-		ch[cn].skill[n][3] = ch_temp[t].skill[n][3];
+		ch[cn].skill[n][1] = world.char_templates[t].skill[n][1];
+		ch[cn].skill[n][2] = world.char_templates[t].skill[n][2];
+		ch[cn].skill[n][3] = world.char_templates[t].skill[n][3];
 	}
 
 	ch[cn].data[CHD_RANKBONUS] = 0;      // reset level

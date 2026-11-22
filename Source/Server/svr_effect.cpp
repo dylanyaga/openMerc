@@ -207,7 +207,7 @@ static void fx_deathmist(int n)
 
 				if (ch[co].flags & CF_RESPAWN)
 				{
-					fx_add_effect(FX_RESPAWNTIMER, TICKS * 60 * 5 + RANDOM(TICKS * 60 * 10), ch_temp[temp].x, ch_temp[temp].y, temp);
+					fx_add_effect(FX_RESPAWNTIMER, TICKS * 60 * 5 + RANDOM(TICKS * 60 * 10), world.char_templates[temp].x, world.char_templates[temp].y, temp);
 				}
 				m = 0;
 			}
@@ -261,11 +261,11 @@ static void fx_deathmist(int n)
 					{
 						if (temp==CT_RATLINGKING || temp==CT_GREENLINGKING)
 						{
-							fx_add_effect(FX_RESPAWNTIMER, TICKS * 60 * 20 + RANDOM(TICKS * 60 * 5), ch_temp[temp].x, ch_temp[temp].y, temp);
+							fx_add_effect(FX_RESPAWNTIMER, TICKS * 60 * 20 + RANDOM(TICKS * 60 * 5), world.char_templates[temp].x, world.char_templates[temp].y, temp);
 						}
 						else
 						{
-							fx_add_effect(FX_RESPAWNTIMER, TICKS * 60 * 4 + RANDOM(TICKS * 60 * 1), ch_temp[temp].x, ch_temp[temp].y, temp);
+							fx_add_effect(FX_RESPAWNTIMER, TICKS * 60 * 4 + RANDOM(TICKS * 60 * 1), world.char_templates[temp].x, world.char_templates[temp].y, temp);
 						}
 						xlog("respawn %d (%s): YES", co, ch[co].name);
 					}
@@ -306,12 +306,12 @@ static void fx_tomb(int n)
 		sprintf(it[in].description, "Here rests %s, killed by %s on the %d%s%s%s%s day of the Year %d.",
 		        ch[co].reference,
 		        world.effects[n].data[FXD_KILLER] ? ch[world.effects[n].data[FXD_KILLER]].reference : "unknown causes",
-		        globs->mdday,
-		        (globs->mdday==1 ? "st" : ""),
-		        (globs->mdday==2 ? "nd" : ""),
-		        (globs->mdday==3 ? "rd" : ""),
-		        (globs->mdday>3 ? "th" : ""),
-		        globs->mdyear);
+		        world.globals->mdday,
+		        (world.globals->mdday==1 ? "st" : ""),
+		        (world.globals->mdday==2 ? "nd" : ""),
+		        (world.globals->mdday==3 ? "rd" : ""),
+		        (world.globals->mdday>3 ? "th" : ""),
+		        world.globals->mdyear);
 		god_drop_item(in, world.effects[n].data[FXD_X], world.effects[n].data[FXD_Y]);
 		ch[co].x = it[in].x;
 		ch[co].y = it[in].y;
@@ -406,7 +406,7 @@ static void fx_respawnmist(int n)
 		{
 			m = world.effects[n].data[FXD_X] + world.effects[n].data[FXD_Y] * MAPX;
 			map[m].flags &= ~MF_MOVEBLOCK;
-			if (!pop_create_char(world.effects[n].data[FXD_TEMPLATE], 1) && (ch_temp[world.effects[n].data[FXD_TEMPLATE]].flags & CF_RESPAWN))
+			if (!pop_create_char(world.effects[n].data[FXD_TEMPLATE], 1) && (world.char_templates[world.effects[n].data[FXD_TEMPLATE]].flags & CF_RESPAWN))
 			{
 				world.effects[n].type = FX_RESPAWNTIMER;
 				world.effects[n].duration = TICKS * 60 * 5;      // try again every 5 minutes
@@ -579,7 +579,7 @@ void effect_tick(void)
 			}
 		}
 	}
-	globs->effect_cnt = cnt;
+	world.globals->effect_cnt = cnt;
 }
 
 int fx_add_effect(int type, int duration, int d1, int d2, int d3)

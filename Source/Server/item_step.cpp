@@ -361,7 +361,7 @@ int step_portal_arena(int cn, int in)
 		return(-1);
 	}
 
-	ch[co].data[NPD_DIEAT] = globs->ticker + TICKS * 60 * 5;
+	ch[co].data[NPD_DIEAT] = world.globals->ticker + TICKS * 60 * 5;
 
 	in = god_create_item(IT_ARENANOTE);
 	god_give_char(in, co);

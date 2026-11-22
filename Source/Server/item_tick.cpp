@@ -669,7 +669,7 @@ static void item_tick_expire(void)
 				}
 				map[m].it = 0;
 				it[in].used = USE_EMPTY;
-				globs->expire_cnt++;
+				world.globals->expire_cnt++;
 
 				if (it[in].driver==IDR_TOMB)   // tomb
 				{
@@ -685,11 +685,11 @@ static void item_tick_expire(void)
 					{
 						if (temp==CT_RATLINGKING || temp==CT_GREENLINGKING)
 						{
-							fx_add_effect(FX_RESPAWNTIMER, TICKS * 60 * 20 + RANDOM(TICKS * 60 * 5), ch_temp[temp].x, ch_temp[temp].y, temp);
+							fx_add_effect(FX_RESPAWNTIMER, TICKS * 60 * 20 + RANDOM(TICKS * 60 * 5), world.char_templates[temp].x, world.char_templates[temp].y, temp);
 						}
 						else
 						{
-							fx_add_effect(FX_RESPAWNTIMER, TICKS * 60 * 1 + RANDOM(TICKS * 60 * 1), ch_temp[temp].x, ch_temp[temp].y, temp);
+							fx_add_effect(FX_RESPAWNTIMER, TICKS * 60 * 1 + RANDOM(TICKS * 60 * 1), world.char_templates[temp].x, world.char_templates[temp].y, temp);
 						}
 						xlog("respawn %d (%s): YES", co, ch[co].name);
 					}
@@ -709,7 +709,7 @@ noexpire:
 			{
 				xlog("map[%d,%d].ch reset from %d (%s) to 0", x, y, cn, ch[cn].reference);
 				map[m].ch = 0;
-				globs->lost_cnt++;
+				world.globals->lost_cnt++;
 			}
 		}
 		if ((cn = map[m].to_ch)!=0)
@@ -718,7 +718,7 @@ noexpire:
 			{
 				xlog("map[%d,%d].to_ch reset from %d (%s) to 0", x, y, cn, ch[cn].reference);
 				map[m].to_ch = 0;
-				globs->lost_cnt++;
+				world.globals->lost_cnt++;
 			}
 		}
 		if ((in = map[m].it)!=0)
@@ -727,7 +727,7 @@ noexpire:
 			{
 				xlog("map[%d,%d].it reset from %d (%s) to 0", x, y, in, it[in].reference);
 				map[m].it = 0;
-				globs->lost_cnt++;
+				world.globals->lost_cnt++;
 			}
 		}
 	}
@@ -735,8 +735,8 @@ noexpire:
 	y++;
 	if (y>=MAPY)
 	{
-		globs->expire_run++;
-		globs->lost_run++;
+		world.globals->expire_run++;
+		world.globals->lost_run++;
 		y = 0;
 	}
 }
@@ -761,7 +761,7 @@ static void item_tick_gc(void)
 		{
 			struct item tmp;
 
-			tmp = it_temp[IT_SEYANSWORD_VOID];
+			tmp = world.item_templates[IT_SEYANSWORD_VOID];
 			tmp.x = it[n].x;
 			tmp.y = it[n].y;
 			tmp.carried = it[n].carried;
@@ -839,14 +839,14 @@ static void item_tick_gc(void)
 		}
 		xlog("Garbage: Item %d (%s) (%d, %d,%d)", n, it[n].reference, it[n].carried, it[n].x, it[n].y);
 		it[n].used = USE_EMPTY;
-		globs->gc_cnt++;
+		world.globals->gc_cnt++;
 	}
 	off += 256;
 	if (off>=MAXITEM)
 	{
 		off = 0;
-		globs->item_cnt = cnt;
-		globs->gc_run++;
+		world.globals->item_cnt = cnt;
+		world.globals->gc_run++;
 		cnt = 0;
 	}
 }

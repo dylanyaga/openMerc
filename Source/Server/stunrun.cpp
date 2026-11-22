@@ -45,7 +45,7 @@ int npc_stunrun_add_seen(int cn, int co)
 	{
 		if (ch[cn].data[n]==co)
 		{
-			ch[cn].data[n + 50] = globs->ticker;
+			ch[cn].data[n + 50] = world.globals->ticker;
 			return(1);
 		}
 	}
@@ -60,7 +60,7 @@ int npc_stunrun_add_seen(int cn, int co)
 	if (n<20)
 	{
 		ch[cn].data[n] = co;
-		ch[cn].data[n + 50] = globs->ticker;
+		ch[cn].data[n + 50] = world.globals->ticker;
 	}
 
 	return(1);
@@ -84,7 +84,7 @@ void npc_stunrun_add_fight(int cn, int co)
 	{
 		if (ch[cn].data[n]==co)
 		{
-			ch[cn].data[n + 5] = globs->ticker;
+			ch[cn].data[n + 5] = world.globals->ticker;
 			return;
 		}
 	}
@@ -99,7 +99,7 @@ void npc_stunrun_add_fight(int cn, int co)
 	if (n<35)
 	{
 		ch[cn].data[n] = co;
-		ch[cn].data[n + 5] = globs->ticker;
+		ch[cn].data[n + 5] = world.globals->ticker;
 	}
 }
 
@@ -695,7 +695,7 @@ int npc_stunrun_high(int cn)
 			{
 				done = npc_try_spell(cn, seen[m].co, SK_CURSE);
 			}
-			ch[cn].data[SR_SLOWTIME] = globs->ticker;
+			ch[cn].data[SR_SLOWTIME] = world.globals->ticker;
 		}
 	}
 
@@ -730,7 +730,7 @@ int npc_stunrun_high(int cn)
 			{
 				done = npc_try_spell(cn, seen[m].co, SK_ENHANCE);
 			}
-			ch[cn].data[SR_SLOWTIME] = globs->ticker;
+			ch[cn].data[SR_SLOWTIME] = world.globals->ticker;
 		}
 	}
 
@@ -749,9 +749,9 @@ int npc_stunrun_high(int cn)
 			}
 			if (ch[cn].data[SR_HOMETIME]==0)
 			{
-				ch[cn].data[SR_HOMETIME] = globs->ticker;                // init
+				ch[cn].data[SR_HOMETIME] = world.globals->ticker;                // init
 			}
-			if (ch[cn].data[SR_HOMETIME] + TICKS * 60 * 60<globs->ticker)
+			if (ch[cn].data[SR_HOMETIME] + TICKS * 60 * 60<world.globals->ticker)
 			{
 				int x, y;
 
@@ -769,10 +769,10 @@ int npc_stunrun_high(int cn)
 				{
 					ch[cn].data[SR_STATE] = 1; // set state for moving towards entry
 				}
-				ch[cn].data[SR_HOMETIME] = globs->ticker;
+				ch[cn].data[SR_HOMETIME] = world.globals->ticker;
 			}
 		}
-		if (ch[cn].data[SR_STATE]==1 && globs->ticker>ch[cn].data[SR_SLOWTIME] + TICKS * 10)       // moving towards entry
+		if (ch[cn].data[SR_STATE]==1 && world.globals->ticker>ch[cn].data[SR_SLOWTIME] + TICKS * 10)       // moving towards entry
 		{
 			if (!ch[cn].citem)
 			{
@@ -783,7 +783,7 @@ int npc_stunrun_high(int cn)
 			if (abs(ch[cn].x - 264) + abs(ch[cn].y - 317)<20)
 			{
 				ch[cn].data[SR_STATE] = 2;
-				ch[cn].data[SR_HOMETIME] = globs->ticker;
+				ch[cn].data[SR_HOMETIME] = world.globals->ticker;
 			}
 			else
 			{
@@ -799,7 +799,7 @@ int npc_stunrun_high(int cn)
 				}
 				if (ch[cn].x>232)
 				{
-					ch[cn].data[SR_SLOWTIME] = globs->ticker;
+					ch[cn].data[SR_SLOWTIME] = world.globals->ticker;
 				}
 				else
 				{
@@ -812,7 +812,7 @@ int npc_stunrun_high(int cn)
 			if (abs(ch[cn].x - 217) + abs(ch[cn].y - 349)<3)
 			{
 				ch[cn].data[SR_STATE] = 0;
-				ch[cn].data[SR_HOMETIME] = globs->ticker;
+				ch[cn].data[SR_HOMETIME] = world.globals->ticker;
 				ch[cn].data[SR_RUNS]++;
 			}
 			else
@@ -827,19 +827,19 @@ int npc_stunrun_high(int cn)
 
 	for (n = 0; n<20; n++)
 	{
-		if (ch[cn].data[n + 50] + TICKS * 2<globs->ticker)
+		if (ch[cn].data[n + 50] + TICKS * 2<world.globals->ticker)
 		{
 			ch[cn].data[n] = 0;                                     // erase all chars we saw
 		}
 	}
 	for (n = 30; n<35; n++)
 	{
-		if (ch[cn].data[n + 5] + TICKS * 2<globs->ticker)
+		if (ch[cn].data[n + 5] + TICKS * 2<world.globals->ticker)
 		{
 			ch[cn].data[n] = 0;                                     // erase all fellows that got hit
 		}
 	}
-	if (ch[cn].data[SR_ATTACKTIME] + TICKS * 2<globs->ticker)
+	if (ch[cn].data[SR_ATTACKTIME] + TICKS * 2<world.globals->ticker)
 	{
 		ch[cn].data[SR_ATTACKER] = 0;                                            // forget who hit us
 

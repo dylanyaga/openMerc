@@ -44,7 +44,7 @@ TEST_CASE("checkpoint: a copy of every file, GF_DIRTY cleared, written atomicall
 	write_file("server.conf", "checkpoint_keep = 2\n");
 	config_load_quiet();
 	checkpoint_configure();
-	globs->flags |= GF_DIRTY;           /* as while the server runs */
+	world.globals->flags |= GF_DIRTY;           /* as while the server runs */
 	strcpy(ch[1].name, "Checkpointed");
 	take();
 
@@ -60,7 +60,7 @@ TEST_CASE("checkpoint: a copy of every file, GF_DIRTY cleared, written atomicall
 	std::string g = read_file(all[0] / "global.dat");
 	REQUIRE(g.size()==sizeof(struct global));
 	CHECK((((const struct global *)g.data())->flags & GF_DIRTY)==0);   /* restored = clean */
-	CHECK((globs->flags & GF_DIRTY)!=0);                               /* live: untouched */
+	CHECK((world.globals->flags & GF_DIRTY)!=0);                               /* live: untouched */
 
 	/* no temporary directory left over */
 	for (const auto &e : fs::directory_iterator(".checkpoint"))

@@ -72,7 +72,7 @@ TEST_CASE("connection: open resets the slot")
 	CHECK(c->iptr==c->optr);
 	CHECK(v(c->cmap[0].ba_sprite)==SPR_EMPTY);
 	CHECK(v(c->smap[TILEX * TILEY - 1].ba_sprite)==SPR_EMPTY);
-	CHECK(c->lasttick==(unsigned)v(globs->ticker));
+	CHECK(c->lasttick==(unsigned)v(world.globals->ticker));
 }
 
 TEST_CASE("connection: a small tick is one plain frame")

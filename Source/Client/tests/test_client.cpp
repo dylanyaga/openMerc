@@ -326,3 +326,14 @@ TEST_CASE("setup screen: the character sprite next to the race")
 	CHECK(race_sprite(0, 1)==0);        /* no race (new account, God): nothing */
 	CHECK(race_sprite(9, 1)==0);
 }
+
+TEST_CASE("setup screen: which races can be chosen")
+{
+	CHECK(race_choosable(1, 0));        /* new character: Templar, Mercenary, Harakim */
+	CHECK(race_choosable(2, 0));
+	CHECK(race_choosable(3, 0));
+	CHECK_FALSE(race_choosable(4, 0));  /* Seyan'Du and the others are earned */
+	CHECK_FALSE(race_choosable(8, 0));
+	CHECK_FALSE(race_choosable(0, 0));
+	CHECK_FALSE(race_choosable(3, 2515));   /* existing character: none */
+}

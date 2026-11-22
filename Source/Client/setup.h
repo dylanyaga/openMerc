@@ -34,5 +34,7 @@ void setup_start(void);
 void translate_okey2race(int *race_ptr, int *sex_ptr);
 /* the forward-facing standing sprite of setup-screen race 1..8 and gender, 0 = none (options.c) */
 int  race_sprite(int race, int sex);
+/* can setup-screen race 1..8 be chosen (new character, not an earned race) (options.c) */
+int  race_choosable(int race, unsigned int usnr);
 
 #endif

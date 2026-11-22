@@ -113,6 +113,8 @@ static const char *race_name[9] = {
 };
 #define RACE_X 130
 #define RACE_Y 236
+#define RACE_DIV 6     /* gap with a line between the basic races (1..3) and the earned ones */
+#define COL_DIVIDER RGB565(114, 97, 61)     /* the gold frame, dimmed */
 
 /* the chosen race's character, in the gap between the race and gender columns */
 #define FIGURE_X 245
@@ -126,6 +128,12 @@ static const char *race_name[9] = {
 #define OPT_Y 236
 
 #define ROW 15
+
+/* the y of race option n: the earned races sit below the divider */
+static int race_y(int n)
+{
+	return(RACE_Y + (n - 1) * ROW + (n>=4 ? RACE_DIV : 0));
+}
 
 enum
 {
@@ -269,6 +277,17 @@ static void draw_option(int x, int y, int radio, int on, const char *label)
 	text(x, y, FONT_TEXT, buf);
 }
 
+/* a race or gender option that can't be chosen is dimmed (still bright if
+   it is the current one: an existing character's race) */
+static void draw_choice(int x, int y, int on, int choosable, const char *label)
+{
+	draw_option(x, y, 1, on, label);
+	if (!on && !choosable)
+	{
+		dd_dimrect(x, y, (int)(strlen(label) + 4) * CW, 9, COL_PANEL);   /* the glyphs are 9 high */
+	}
+}
+
 static void draw_button(int b)
 {
 	const struct rect *r = &button_rect[b];
@@ -311,13 +330,14 @@ static void draw(void)
 	text(RACE_X, RACE_Y - 16, FONT_TITLE, "Race");
 	for (n = 1; n<=8; n++)
 	{
-		draw_option(RACE_X, RACE_Y + (n - 1) * ROW, 1, race==n, race_name[n]);
+		draw_choice(RACE_X, race_y(n), race==n, race_choosable(n, okey.usnr), race_name[n]);
 	}
+	dd_fillrect(RACE_X, race_y(4) - RACE_DIV / 2 - 2, 16 * CW, 1, COL_DIVIDER);
 	copyspritex(race_sprite(race, sex), FIGURE_X, FIGURE_Y, 0);   /* 0: full light, no border */
 
 	text(SEX_X, SEX_Y - 16, FONT_TITLE, "Gender");
-	draw_option(SEX_X, SEX_Y, 1, sex==1, "Male");
-	draw_option(SEX_X, SEX_Y + ROW, 1, sex==2, "Female");
+	draw_choice(SEX_X, SEX_Y, sex==1, !okey.usnr, "Male");
+	draw_choice(SEX_X, SEX_Y + ROW, sex==2, !okey.usnr, "Female");
 
 	text(ALPHA_X, ALPHA_Y - 16, FONT_TITLE, "Alpha");
 	draw_option(ALPHA_X, ALPHA_Y, 1, do_alpha==2, "Full Alpha");
@@ -419,13 +439,12 @@ static void do_save(void)
 	}
 }
 
+/* race and gender are chosen only for a new character (the server ignores
+   them for an existing one); the options that can't be chosen are dimmed
+   and clicks on them do nothing */
 static void choose_sex(int s)
 {
-	if (okey.usnr)
-	{
-		plat_message("Sorry", "Changing the gender has no effect for existing accounts.", 1);
-	}
-	else
+	if (!okey.usnr)
 	{
 		sex = s;
 	}
@@ -433,16 +452,7 @@ static void choose_sex(int s)
 
 static void choose_race(int r)
 {
-	if (okey.usnr)
-	{
-		plat_message("Sorry", "Changing the race has no effect for existing accounts.", 1);
-	}
-	else if (r>=4)
-	{
-		plat_message("Sorry", "This race has to be earned, it cannot be chosen.", 1);
-		race = 2;
-	}
-	else
+	if (race_choosable(r, okey.usnr))
 	{
 		race = r;
 	}
@@ -522,9 +532,15 @@ void setup_mouse(int x, int y, int state)
 	}
 
 	/* option rows: click anywhere on the label */
-	if (y>=RACE_Y - 2 && y<RACE_Y - 2 + 8 * ROW && x>=RACE_X && x<RACE_X + 150)
+	if (x>=RACE_X && x<RACE_X + 150 && y>=race_y(1) - 2 && y<race_y(8) - 2 + ROW)
 	{
-		choose_race((y - RACE_Y + 2) / ROW + 1);
+		for (n = 1; n<=8; n++)
+		{
+			if (y>=race_y(n) - 2 && y<race_y(n) - 2 + ROW)
+			{
+				choose_race(n);
+			}
+		}
 	}
 	else if (y>=SEX_Y - 2 && y<SEX_Y - 2 + 2 * ROW && x>=SEX_X && x<SEX_X + 150)
 	{

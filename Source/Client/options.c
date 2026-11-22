@@ -281,6 +281,14 @@ int race_template(int r, int s)
 	return(s==1 ? male[r - 1] : female[r - 1]);
 }
 
+/* can setup-screen race 1..8 be chosen: only for a new character (usnr 0),
+   and only Templar, Mercenary or Harakim (the others are earned in the
+   game; the server turns any other request into a Mercenary) */
+int race_choosable(int r, unsigned int usnr)
+{
+	return(!usnr && r>=1 && r<=3);
+}
+
 /* the standing, forward-facing sprite (south-west on the map) of setup-
    screen race 1..8 and gender (2 = female, else male); 0 for none. The
    base sprites are the player templates' (tchar.dat, see

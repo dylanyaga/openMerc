@@ -309,6 +309,51 @@ void dd_showbar(int xf, int yf, int xs, int ys, unsigned short col)
 }
 
 /* solid rectangle, clipped to the screen (used by the setup screen) */
+/* blend every pixel of a rectangle that isn't bg halfway towards bg: dims
+   what was drawn there (e.g. text) without touching the background */
+void dd_dimrect(int xf, int yf, int xs, int ys, unsigned short bg)
+{
+	unsigned short *ptr, half_bg = (unsigned short)((bg >> 1) & 0x7BEF);
+	int x, y;
+
+	if (xf<0)
+	{
+		xs += xf;
+		xf = 0;
+	}
+	if (yf<0)
+	{
+		ys += yf;
+		yf = 0;
+	}
+	if (xf + xs>MAXX)
+	{
+		xs = MAXX - xf;
+	}
+	if (yf + ys>MAXY)
+	{
+		ys = MAXY - yf;
+	}
+	ptr = dd_get_ptr(sur2);
+	if (!ptr || xs<=0 || ys<=0)
+	{
+		return;
+	}
+	for (y = yf; y<yf + ys; y++)
+	{
+		for (x = xf; x<xf + xs; x++)
+		{
+			unsigned short *p = &ptr[y * MAXX + x];
+
+			if (*p!=bg)
+			{
+				*p = (unsigned short)(((*p >> 1) & 0x7BEF) + half_bg);
+			}
+		}
+	}
+	dd_release_ptr(sur2);
+}
+
 void dd_fillrect(int xf, int yf, int xs, int ys, unsigned short col)
 {
 	unsigned short *ptr;

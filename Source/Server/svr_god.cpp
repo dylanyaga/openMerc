@@ -1757,15 +1757,15 @@ void god_mirror(int cn, char *spec1, char *spec2)
 
 	if      (ch[co].kindred & (KIN_TEMPLAR | KIN_ARCHTEMPLAR | KIN_SEYAN_DU))         // TH -> hand2hand (str,str,agi)
 	{
-		ch[co].skill[0][0] = ch[co].skill[6][0] + bonus + (ch[co].attrib[4][0] - ch[co].attrib[0][0]) / 5;
+		ch[co].skill[SK_HAND][0] = ch[co].skill[SK_TWOHAND][0] + bonus + (ch[co].attrib[AT_STREN][0] - ch[co].attrib[AT_BRAVE][0]) / 5;
 	}
 	else if (ch[co].kindred & (KIN_HARAKIM | KIN_ARCHHARAKIM ))                       // Dag-> hand2hand (wil,agi,int)
 	{
-		ch[co].skill[0][0] = ch[co].skill[2][0] + bonus + (ch[co].attrib[2][0] - ch[co].attrib[4][0]) / 5;
+		ch[co].skill[SK_HAND][0] = ch[co].skill[SK_DAGGER][0] + bonus + (ch[co].attrib[AT_INT][0] - ch[co].attrib[AT_STREN][0]) / 5;
 	}
 	else if (ch[co].kindred & (KIN_MERCENARY | KIN_SORCERER | KIN_WARRIOR ))          // Swo-> hand2hand (wil,agi,str)
 	{
-		ch[co].skill[0][0] = ch[co].skill[3][0] + bonus;
+		ch[co].skill[SK_HAND][0] = ch[co].skill[SK_SWORD][0] + bonus;
 	}
 
 	ch[co].weapon = ch[cn].weapon;

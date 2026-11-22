@@ -138,6 +138,8 @@
 
 /* character template ranges: base + offset */
 #define CT_PENTA1ST        364   /* pentagram enemies, levels 0-17 (Grolms, Gargoyles); also the arena monsters by rank */
+#define CT_PENTAGROLMLAST  374   /* 364-374 are Grolms */
+#define CT_PENTAGARG1ST    375   /* 375-381 are Gargoyles */
 #define CT_ARENALAST       381   /* last arena monster */
 #define CT_PENTAICE1ST     538   /* pentagram enemies, levels 18-22 (Ice Gargoyles) */
 #define CT_PENTATOP1ST     1094  /* pentagram enemies, level 22 and up (Sea Golems, Spider Queen) */
@@ -181,3 +183,32 @@
 /* item instances (item.dat) the code refers to directly: fragile, they
    break if the world's items are renumbered */
 #define IN_LAB13DOOR       15220  /* the doors the lab 13 gatekeeper waits for */
+
+/* plain weapons and armor (titem.dat): the god uniques and special items are made from them */
+#define IT_BRONZE_DAGGER           27    /* Bronze Dagger */
+#define IT_STEEL_DAGGER            28    /* Steel Dagger */
+#define IT_GOLDEN_DAGGER           29    /* Golden Dagger */
+#define IT_CRYSTAL_DAGGER          30    /* Crystal Dagger */
+#define IT_BRONZE_SWORD            31    /* Bronze Sword */
+#define IT_STEEL_SWORD             32    /* Steel Sword */
+#define IT_GOLDEN_SWORD            33    /* Golden Sword */
+#define IT_CRYSTAL_SWORD           34    /* Crystal Sword */
+#define IT_BRONZE_TWOHANDER        35    /* Bronze Two-Handed Sword */
+#define IT_STEEL_TWOHANDER         36    /* Steel Two-Handed Sword */
+#define IT_GOLDEN_TWOHANDER        37    /* Golden Two-Handed Sword */
+#define IT_CRYSTAL_TWOHANDER       38    /* Crystal Two-Handed Sword */
+#define IT_TITANIUM_TWOHANDER      125   /* Titanium Two-Handed Sword */
+#define IT_TITANIUM_DAGGER         523   /* Titanium Dagger */
+#define IT_TITANIUM_SWORD          524   /* Titanium Sword */
+#define IT_BRONZE_HELMET           57    /* Bronze Helmet */
+#define IT_BRONZE_ARMOR            59    /* Bronze Armor */
+#define IT_STEEL_HELMET            63    /* Steel Helmet */
+#define IT_STEEL_ARMOR             65    /* Steel Armor */
+#define IT_GOLDEN_HELMET           69    /* Golden Helmet */
+#define IT_GOLDEN_ARMOR            71    /* Golden Armor */
+#define IT_CRYSTAL_HELMET          75    /* Crystal Helmet */
+#define IT_CRYSTAL_ARMOR           76    /* Crystal Armor */
+#define IT_TITANIUM_HELMET         94    /* Titanium Helmet */
+#define IT_TITANIUM_ARMOR          95    /* Titanium Armor */
+#define IT_EMERALD_HELMET          981   /* Emerald Helmet */
+#define IT_EMERALD_ARMOR           982   /* Emerald Armor */

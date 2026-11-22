@@ -685,28 +685,28 @@ int npc_give(int cn, int co, int in, int money)
 		if ((nr = ch[cn].data[NPD_TEACHSKILL])!=0)
 		{
 			// hack for stun=bash and curse=surround:
-			if (nr==19 && (ch[co].kindred & (KIN_TEMPLAR | KIN_ARCHTEMPLAR)))
+			if (nr==SK_STUN && (ch[co].kindred & (KIN_TEMPLAR | KIN_ARCHTEMPLAR)))
 			{
-				nr = 32;
+				nr = SK_IMMUN;
 			}
-			if (nr==20 && (ch[co].kindred & (KIN_TEMPLAR | KIN_ARCHTEMPLAR)))
+			if (nr==SK_CURSE && (ch[co].kindred & (KIN_TEMPLAR | KIN_ARCHTEMPLAR)))
 			{
-				nr = 33;
+				nr = SK_SURROUND;
 			}
-			if (nr==19 && (ch[co].kindred & KIN_SEYAN_DU) && ch[co].skill[19][0])
+			if (nr==SK_STUN && (ch[co].kindred & KIN_SEYAN_DU) && ch[co].skill[SK_STUN][0])
 			{
-				nr = 32;
+				nr = SK_IMMUN;
 			}
-			if (nr==20 && (ch[co].kindred & KIN_SEYAN_DU) && ch[co].skill[20][0])
+			if (nr==SK_CURSE && (ch[co].kindred & KIN_SEYAN_DU) && ch[co].skill[SK_CURSE][0])
 			{
-				nr = 33;
+				nr = SK_SURROUND;
 			}
 
-			if (nr==19 && (ch[co].kindred & KIN_SEYAN_DU))
+			if (nr==SK_STUN && (ch[co].kindred & KIN_SEYAN_DU))
 			{
 				do_sayx(cn, "Bring me the item again to learn Immunity, %s!", ch[co].name);
 			}
-			if (nr==20 && (ch[co].kindred & KIN_SEYAN_DU))
+			if (nr==SK_CURSE && (ch[co].kindred & KIN_SEYAN_DU))
 			{
 				do_sayx(cn, "Bring me the item again to learn Surround Hit, %s!", ch[co].name);
 			}
@@ -1056,7 +1056,7 @@ int npc_see(int cn, int co)
 		{
 			if (strcmp(ch[cn].text[2], "#stunspec")==0)
 			{
-				if ((ch[co].kindred & KIN_TEMPLAR) || (ch[co].kindred & KIN_ARCHTEMPLAR) || ((ch[co].kindred & KIN_SEYAN_DU) && ch[co].skill[19][0]))
+				if ((ch[co].kindred & KIN_TEMPLAR) || (ch[co].kindred & KIN_ARCHTEMPLAR) || ((ch[co].kindred & KIN_SEYAN_DU) && ch[co].skill[SK_STUN][0]))
 				{
 					do_sayx(cn, "Hello, %s. I'll teach you Immunity, if you bring me the potion from the Skeleton Lord.", ch[co].name);
 				}
@@ -1067,7 +1067,7 @@ int npc_see(int cn, int co)
 			}
 			else if (strcmp(ch[cn].text[2], "#cursespec")==0)
 			{
-				if ((ch[co].kindred & KIN_TEMPLAR) || (ch[co].kindred & KIN_ARCHTEMPLAR) || ((ch[co].kindred & KIN_SEYAN_DU) && ch[co].skill[19][0]))
+				if ((ch[co].kindred & KIN_TEMPLAR) || (ch[co].kindred & KIN_ARCHTEMPLAR) || ((ch[co].kindred & KIN_SEYAN_DU) && ch[co].skill[SK_STUN][0]))
 				{
 					do_sayx(cn, "Hi, %s. Bring me a Potion of Life and I'll teach you Surround Hit.", ch[co].name);
 				}

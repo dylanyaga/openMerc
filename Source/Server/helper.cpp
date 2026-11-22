@@ -874,40 +874,40 @@ int create_special_item(int temp)
 
 	switch(temp)
 	{
-	case    57:
+	case    IT_BRONZE_HELMET:
 		spr = 840;
 		break;
-	case    59:
+	case    IT_BRONZE_ARMOR:
 		spr = 845;
 		break;
-	case    63:
+	case    IT_STEEL_HELMET:
 		spr = 830;
 		break;
-	case    65:
+	case    IT_STEEL_ARMOR:
 		spr = 835;
 		break;
-	case    69:
+	case    IT_GOLDEN_HELMET:
 		spr = 870;
 		break;
-	case    71:
+	case    IT_GOLDEN_ARMOR:
 		spr = 875;
 		break;
-	case    75:
+	case    IT_CRYSTAL_HELMET:
 		spr = 850;
 		break;
-	case    76:
+	case    IT_CRYSTAL_ARMOR:
 		spr = 855;
 		break;
-	case    94:
+	case    IT_TITANIUM_HELMET:
 		spr = 860;
 		break;
-	case    95:
+	case    IT_TITANIUM_ARMOR:
 		spr = 865;
 		break;
-	case    981:
+	case    IT_EMERALD_HELMET:
 		spr = 16860;
 		break;                            // DY - Fix Special Emerald Helm
-	case    982:
+	case    IT_EMERALD_ARMOR:
 		spr = 16865;
 		break;                            // DY - Special Emerald Armor
 	default:

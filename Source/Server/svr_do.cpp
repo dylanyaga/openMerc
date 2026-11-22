@@ -3230,12 +3230,12 @@ void do_char_killed(int cn, int co)
 	}
 
 	// hack for grolms:
-	if (ch[co].temp>=364 && ch[co].temp<=374)
+	if (ch[co].temp>=CT_PENTA1ST && ch[co].temp<=CT_PENTAGROLMLAST)
 	{
 		do_area_sound(co, 0, ch[co].x, ch[co].y, 17);
 		char_play_sound(co, 17, -150, 0);
 	}
-	else if (ch[co].temp>=375 && ch[co].temp<=381)          // hack for gargoyles
+	else if (ch[co].temp>=CT_PENTAGARG1ST && ch[co].temp<=CT_ARENALAST)          // hack for gargoyles
 	{
 		do_area_sound(co, 0, ch[co].x, ch[co].y, 18);
 		char_play_sound(co, 18, -150, 0);
@@ -6435,13 +6435,13 @@ void do_look_char(int cn, int co, int godflag, int autoflag, int lootflag)
 	buf[0] = SV_LOOK1;
 	if (p<=75)
 	{
-		*(unsigned short*)(buf + 1)  = (ch[co].worn[0] ? it[ch[co].worn[0]].sprite[0] : 0);
-		*(unsigned short*)(buf + 3)  = (ch[co].worn[2] ? it[ch[co].worn[2]].sprite[0] : 0);
-		*(unsigned short*)(buf + 5)  = (ch[co].worn[3] ? it[ch[co].worn[3]].sprite[0] : 0);
-		*(unsigned short*)(buf + 7)  = (ch[co].worn[5] ? it[ch[co].worn[5]].sprite[0] : 0);
-		*(unsigned short*)(buf + 9)  = (ch[co].worn[6] ? it[ch[co].worn[6]].sprite[0] : 0);
-		*(unsigned short*)(buf + 11) = (ch[co].worn[7] ? it[ch[co].worn[7]].sprite[0] : 0);
-		*(unsigned short*)(buf + 13) = (ch[co].worn[8] ? it[ch[co].worn[8]].sprite[0] : 0);
+		*(unsigned short*)(buf + 1)  = (ch[co].worn[WN_HEAD] ? it[ch[co].worn[WN_HEAD]].sprite[0] : 0);
+		*(unsigned short*)(buf + 3)  = (ch[co].worn[WN_BODY] ? it[ch[co].worn[WN_BODY]].sprite[0] : 0);
+		*(unsigned short*)(buf + 5)  = (ch[co].worn[WN_ARMS] ? it[ch[co].worn[WN_ARMS]].sprite[0] : 0);
+		*(unsigned short*)(buf + 7)  = (ch[co].worn[WN_LEGS] ? it[ch[co].worn[WN_LEGS]].sprite[0] : 0);
+		*(unsigned short*)(buf + 9)  = (ch[co].worn[WN_FEET] ? it[ch[co].worn[WN_FEET]].sprite[0] : 0);
+		*(unsigned short*)(buf + 11) = (ch[co].worn[WN_LHAND] ? it[ch[co].worn[WN_LHAND]].sprite[0] : 0);
+		*(unsigned short*)(buf + 13) = (ch[co].worn[WN_RHAND] ? it[ch[co].worn[WN_RHAND]].sprite[0] : 0);
 		*(unsigned char*)(buf + 15)  = autoflag;
 	}
 	else
@@ -6461,8 +6461,8 @@ void do_look_char(int cn, int co, int godflag, int autoflag, int lootflag)
 
 	if (p<=75)
 	{
-		*(unsigned short*)(buf + 1)  = (ch[co].worn[9] ? it[ch[co].worn[9]].sprite[0] : 0);
-		*(unsigned short*)(buf + 13) = (ch[co].worn[10] ? it[ch[co].worn[10]].sprite[0] : 0);
+		*(unsigned short*)(buf + 1)  = (ch[co].worn[WN_CLOAK] ? it[ch[co].worn[WN_CLOAK]].sprite[0] : 0);
+		*(unsigned short*)(buf + 13) = (ch[co].worn[WN_LRING] ? it[ch[co].worn[WN_LRING]].sprite[0] : 0);
 	}
 	else
 	{
@@ -6495,9 +6495,9 @@ void do_look_char(int cn, int co, int godflag, int autoflag, int lootflag)
 	buf[0] = SV_LOOK4;
 	if (p<=75)
 	{
-		*(unsigned short*)(buf + 1)  = (ch[co].worn[1] ? it[ch[co].worn[1]].sprite[0] : 0);
-		*(unsigned short*)(buf + 3)  = (ch[co].worn[4] ? it[ch[co].worn[4]].sprite[0] : 0);
-		*(unsigned short*)(buf + 10) = (ch[co].worn[11] ? it[ch[co].worn[11]].sprite[0] : 0);
+		*(unsigned short*)(buf + 1)  = (ch[co].worn[WN_NECK] ? it[ch[co].worn[WN_NECK]].sprite[0] : 0);
+		*(unsigned short*)(buf + 3)  = (ch[co].worn[WN_BELT] ? it[ch[co].worn[WN_BELT]].sprite[0] : 0);
+		*(unsigned short*)(buf + 10) = (ch[co].worn[WN_RRING] ? it[ch[co].worn[WN_RRING]].sprite[0] : 0);
 		*(unsigned short*)(buf + 12) = (ch[co].worn[12] ? it[ch[co].worn[12]].sprite[0] : 0);
 		*(unsigned short*)(buf + 14) = (ch[co].worn[13] ? it[ch[co].worn[13]].sprite[0] : 0);
 	}

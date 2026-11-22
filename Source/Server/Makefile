@@ -12,6 +12,7 @@
 #                        Apache config) and the website (sudo); never overwrites
 #                        existing world data in $(SERVERDIR)/.dat
 #   make install-data    copy the repo's .dat world snapshot to $(SERVERDIR) (overwrites!)
+#   make editor-password set the web world editor's password (/cgi-imp/; sudo)
 #
 # The build is native x86_64 but must keep the original i386 data layout and
 # wire protocol: see the note at the top of data.h.
@@ -52,7 +53,7 @@ CGIBIN    = /usr/lib/cgi-bin
 WEB       = /var/www/html/
 USERNAME := $(shell logname 2>/dev/null || id -un)
 
-.PHONY: all clean asan run deps install install-data test test-asan check
+.PHONY: all clean asan run deps install install-data editor-password test test-asan check
 
 all: $(SERVER_BIN) info.cgi acct.cgi
 
@@ -127,7 +128,7 @@ clean:
 
 # build tools and libraries; apache2 serves the web world editor; gdb and
 # python3 are only for make check
-DEPS = gcc g++ make zlib1g-dev libcrypt-dev apache2 gdb python3
+DEPS = gcc g++ make zlib1g-dev libcrypt-dev apache2 apache2-utils gdb python3
 deps:
 	sudo apt-get install -y $(DEPS)
 
@@ -156,16 +157,29 @@ install: all
 	@# Apache: /cgi-imp/ for acct.cgi, CGI turned on (a2enmod/a2enconf: safe to repeat)
 	@if command -v a2enconf >/dev/null 2>&1; then \
 		sudo cp merc-cgi.conf /etc/apache2/conf-available/merc-cgi.conf && \
-		sudo a2enmod -q cgi && sudo a2enconf -q merc-cgi || exit 1; \
+		sudo a2enmod -q cgi auth_basic authn_file authz_user && sudo a2enconf -q merc-cgi || exit 1; \
 		sudo systemctl reload apache2 || echo "Apache is not running: start it to use the web editor"; \
 		if grep -qs cgi-imp /etc/apache2/conf-available/serve-cgi-bin.conf; then \
-			echo "Note: the old setup.sh also put /cgi-imp/ in /etc/apache2/conf-available/serve-cgi-bin.conf;"; \
-			echo "      merc-cgi.conf has it now, so remove that block there (Apache warns about the duplicate)."; fi; \
+			echo "WARNING: the old setup.sh put /cgi-imp/ in /etc/apache2/conf-available/serve-cgi-bin.conf"; \
+			echo "         with 'Require all granted', which overrides the editor's password (Apache reads it"; \
+			echo "         after merc-cgi.conf): remove that block there, then sudo systemctl reload apache2."; fi; \
+		[ -f $(EDITOR_HTPASSWD) ] || echo "The web world editor (/cgi-imp/) is locked until you set its password: make editor-password"; \
 	else echo "No Apache (a2enconf) here: the web world editor is not set up (make deps installs it)"; fi
 	sudo cp -R Web/* $(WEB)
 	@if [ ! -f $(SERVERDIR)/.dat/char.dat ]; then $(MAKE) install-data; \
 	else echo "Keeping existing world data in $(SERVERDIR)/.dat (run 'make install-data' to replace it)"; fi
 	sudo chown -R $(USERNAME):$(USERNAME) $(SERVERDIR)
+
+# the world editor's password (/cgi-imp/, HTTP basic auth; see merc-cgi.conf):
+# make editor-password [EDITOR_USER=name] adds or changes that user
+EDITOR_USER ?= $(USERNAME)
+EDITOR_HTPASSWD = /etc/apache2/merc-editor.htpasswd
+editor-password:
+	@command -v htpasswd >/dev/null || { echo "htpasswd is missing: sudo apt-get install apache2-utils"; exit 1; }
+	@if [ -f $(EDITOR_HTPASSWD) ]; then sudo htpasswd -B $(EDITOR_HTPASSWD) $(EDITOR_USER); \
+	else sudo htpasswd -B -c $(EDITOR_HTPASSWD) $(EDITOR_USER); fi
+	sudo chown root:www-data $(EDITOR_HTPASSWD)
+	sudo chmod 640 $(EDITOR_HTPASSWD)
 
 install-data:
 	sudo mkdir -p $(SERVERDIR)/.dat

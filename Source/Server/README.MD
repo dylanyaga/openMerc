@@ -142,7 +142,10 @@ over the network (also under AddressSanitizer). It needs gdb and python3. See
 [tests/README.md](tests/README.md).
 
 ## Web UI
-* Open a browser and navigate to `localhost/cgi-imp/acct.cgi`
+* Set its password first: `make editor-password` (one user, `EDITOR_USER=name` for another; run it
+  again to change it). `/cgi-imp/` is refused until the password file exists. It is HTTP basic
+  auth, which sends the password unencrypted: use it over HTTPS or on the server itself.
+* Open a browser and navigate to `localhost/cgi-imp/acct.cgi` and log in
 * Edit items, NPCs and templates
 * **REMEMBER** This is editing the **LIVE** Server data, so be cautious, make backups.
 

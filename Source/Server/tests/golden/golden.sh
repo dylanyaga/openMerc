@@ -41,7 +41,8 @@ done
 
 echo "golden: building deterministic variant ($BIN)"
 mkdir -p $GOLDEN_OBJ
-make -s OBJDIR=$GOLDEN_OBJ SERVER_BIN=$BIN EXTRA_CFLAGS=-ftrivial-auto-var-init=zero EXTRA_CXXFLAGS=-ftrivial-auto-var-init=zero "$BIN" >$GOLDEN_OBJ/build.log 2>&1 || {
+# (the Makefile's golden-bin target; make check has already built it)
+make -s -j"$(nproc 2>/dev/null || echo 4)" golden-bin >$GOLDEN_OBJ/build.log 2>&1 || {
 	echo "golden: build failed:" >&2; grep -E 'error' -A3 $GOLDEN_OBJ/build.log >&2; exit 1; }
 
 run_once() {   # $1 = output hash file

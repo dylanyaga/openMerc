@@ -1,15 +1,20 @@
 # Server tests
 
 Run everything before a commit with `make check` (needs gdb and python3):
-the unit tests, then the three checks below, then the login test again
-under AddressSanitizer.
+the unit tests, the three checks below, and the login test again under
+AddressSanitizer. It first builds the normal server, the unit tests, the
+golden variant and the ASan server in parallel (`-j$(nproc)`), then runs
+the five checks side by side (`make check-unit`, `check-golden`,
+`check-layout`, `check-smoke`, `check-smoke-asan` run one alone); each
+check's output appears in one piece when it is done. The smoke tests use
+ports 15555 and 15556.
 
 | What | Run | Checks |
 |---|---|---|
 | Unit tests (`*.cpp`, doctest) | `make test`, `make test-asan` | the CLI, settings, log, checkpoints, world files, entity handles, console, line editor, game helpers, a simulated session |
 | Golden run (`golden/`) | `tests/golden/golden.sh [--twice] [--record]` | 10 minutes of scripted play (`golden.sim`) on a copy of the repo's world: SHA-256 of every data file and of everything sent to the players must equal `reference.txt`, which was recorded from the original C server. So the game behaves exactly as before. |
 | Layout (`layout/`) | `tests/layout/check_layout.sh [--regen]` | every field offset and size of the on-disk structs against `i386.ref`, the layout of the original 32-bit build (tag `v2-legacy`), so existing `.dat` files and clients keep working |
-| Login (`smoke/`) | `tests/smoke/smoke_test.sh [binary] [seconds]` | starts the server on a copy of the world (port `MERC_PORT`, default 15555); `smoke_client.py` creates a character over the real protocol, plays, logs out and back in; then a clean shutdown |
+| Login (`smoke/`) | `tests/smoke/smoke_test.sh [binary] [seconds]` | starts the server on a copy of the world (port `SMOKE_PORT`, default 15555); `smoke_client.py` creates a character over the real protocol, plays, logs out and back in; then a clean shutdown |
 | Same code (`same_code.sh`) | `tests/same_code.sh ref`, edit, `tests/same_code.sh check` | for pure renames and cleanups: every object file byte-identical to before (debug info aside) |
 
 ## Notes

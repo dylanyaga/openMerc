@@ -1,0 +1,86 @@
+/*
+ * The world: the seven data files in .dat/, memory-mapped.
+ *
+ * MappedFile<T> owns one shared mapping of an array of T records; World
+ * owns all seven. The game state *is* these mappings (MAP_SHARED), so a
+ * change is in the file as soon as it is made; sync() only asks the kernel
+ * to write it out.
+ *
+ * Transitional: the old global pointers (map, ch, ch_temp, it, it_temp, fx,
+ * globs from data.h) still exist and point into the World while it is
+ * open, so the game code keeps working unchanged. They go away in S9.
+ */
+#ifndef OPENMERC_WORLD_H
+#define OPENMERC_WORLD_H
+
+#include <cstddef>
+
+#include "data.h"
+
+/* untyped core of MappedFile (world.cpp) */
+class MappedRegion
+{
+public:
+	enum class Create { yes, no };
+
+	MappedRegion() = default;
+	~MappedRegion() { unmap(); }
+	MappedRegion(const MappedRegion &) = delete;
+	MappedRegion &operator=(const MappedRegion &) = delete;
+
+	/* maps the first <bytes> of <path>, read-write and shared. With
+	   Create::yes a missing file is created and a short one extended by
+	   appending copies of <fill> (<record> bytes; nullptr = zeros), as the
+	   original server did. With Create::no the file must exist and be
+	   big enough. Logs errors (to the server log with Create::yes, else
+	   stderr). */
+	bool map(const char *path, size_t bytes, size_t record, const void *fill, Create create);
+	bool sync(bool wait) const;     /* msync: MS_SYNC if wait, else MS_ASYNC */
+	void unmap();
+
+	bool is_mapped() const { return(base_!=nullptr); }
+	size_t bytes() const { return(bytes_); }
+	const char *path() const { return(path_); }
+
+protected:
+	void *base_ = nullptr;
+	size_t bytes_ = 0;
+	const char *path_ = "";
+};
+
+template<typename T>
+class MappedFile : public MappedRegion
+{
+public:
+	/* <count> records of T */
+	bool map(const char *path, size_t count, const T *fill = nullptr, Create create = Create::yes)
+	{
+		return(MappedRegion::map(path, count * sizeof(T), sizeof(T), fill, create));
+	}
+
+	T *data() const { return(static_cast<T *>(base_)); }
+	size_t count() const { return(bytes_ / sizeof(T)); }
+	T &operator[](size_t n) const { return(data()[n]); }
+};
+
+class World
+{
+public:
+	MappedFile<struct map>       map;
+	MappedFile<struct character> chars;
+	MappedFile<struct character> char_templates;
+	MappedFile<struct item>      items;
+	MappedFile<struct item>      item_templates;
+	MappedFile<struct effect>    effects;
+	MappedFile<struct global>    globals;
+
+	/* maps all seven files (creating or extending them if needed) and
+	   points the global arrays at them; false on failure */
+	bool open();
+	void sync(bool wait);           /* all files; logged */
+	void close();                   /* unmaps; the global arrays become nullptr */
+};
+
+extern World world;
+
+#endif

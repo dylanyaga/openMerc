@@ -27,6 +27,7 @@
 #include "server.h"
 #include "config.h"
 #include "cli.h"
+#include "world.h"
 
 volatile int quit = 0;
 
@@ -971,7 +972,7 @@ static bool world_dirty(void)
 
 	if (fd==-1)
 	{
-		return(false);  /* load() builds a new one */
+		return(false);  /* World::open() builds a new one */
 	}
 	if (read(fd, &g, sizeof(g))==(ssize_t)sizeof(g))
 	{
@@ -1022,9 +1023,9 @@ static int world_open(void)
 
 	config_load("server.conf");
 
-	if (load())
+	if (!world.open())
 	{
-		xlog("load() failed.\n");
+		xlog("Cannot open the data files.");
 		return(-1);
 	}
 
@@ -1060,7 +1061,7 @@ int cmd_maintenance(MaintJob job, const char *log_file)
 	case MaintJob::load_chars: pop_load_all_chars(); break;
 	case MaintJob::save_chars: pop_save_all_chars(); break;
 	}
-	unload();
+	world.close();
 	return(0);
 }
 
@@ -1161,7 +1162,7 @@ int cmd_serve(const ServeOptions &opt)
 		if ((globs->ticker & 4095)==0)
 		{
 			load_mod();
-			update();
+			world.sync(false);
 		}
 		game_loop(sock);
 		if (quit)
@@ -1200,7 +1201,7 @@ int cmd_serve(const ServeOptions &opt)
 	}
 
 	globs->flags &= ~GF_DIRTY;
-	unload();
+	world.close();
 
 	xlog("Server down (%d,%d)", see_hit, see_miss);
 	unlink("server.pid");

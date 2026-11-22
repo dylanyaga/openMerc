@@ -61,11 +61,6 @@ void plr_logout(int cn, int nr, int reason);
 void cl_list(void);
 
 // -- disk --
-void update(void);
-void flush(void);
-int load(void);
-void unload(void);
-void flush_char(int cn);
 
 // -- plr --
 void plr_map_set(int cn);

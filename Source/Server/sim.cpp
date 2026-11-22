@@ -35,6 +35,7 @@
 #include <zlib.h>
 
 #include "server.h"
+#include "world.h"
 
 /* ---- clock seams: real time when serving, simulated in simulation ---- */
 
@@ -425,7 +426,7 @@ int sim_run(long ticks, unsigned int seed, const char *script_file, const char *
 		if ((globs->ticker & 4095)==0)
 		{
 			load_mod();
-			update();
+			world.sync(false);
 		}
 
 		while (script_pos<script_len && script[script_pos].tick<=t)
@@ -490,7 +491,7 @@ int sim_run(long ticks, unsigned int seed, const char *script_file, const char *
 	}
 
 	globs->flags &= ~GF_DIRTY;
-	unload();
+	world.close();
 	if (capture)
 	{
 		fclose(capture);

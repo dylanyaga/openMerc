@@ -6,6 +6,9 @@
 
  **************************************************************************/
 
+#ifndef OPENMERC_DATA_H
+#define OPENMERC_DATA_H
+
 #include <stdint.h>
 
 // On-disk layout note: every struct below is mmapped straight from .dat files
@@ -669,3 +672,5 @@ MERC_STATIC_ASSERT(sizeof(struct map)       ==   28, "struct map must match i386
 MERC_STATIC_ASSERT(sizeof(struct character) == 3605, "struct character must match i386 layout");
 MERC_STATIC_ASSERT(sizeof(struct item)      ==  634, "struct item must match i386 layout");
 MERC_STATIC_ASSERT(sizeof(struct effect)    ==   47, "struct effect must match i386 layout");
+
+#endif

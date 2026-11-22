@@ -11,54 +11,25 @@
 #include <cstring>
 #include <fcntl.h>
 #include <strings.h>
-#include <sys/mman.h>
-#include <sys/stat.h>
 #include <unistd.h>
 
 #include "server.h"
 #include "cli.h"
-
-/* maps one existing data file; never creates or resizes it (unlike load()) */
-static void *map_file(const char *file, size_t size)
-{
-	struct stat st;
-	void *p;
-	int fd = open(file, O_RDWR);
-
-	if (fd==-1)
-	{
-		fprintf(stderr, "merc-server: %s: %s\n", file, strerror(errno));
-		return(nullptr);
-	}
-	if (fstat(fd, &st) || (size_t)st.st_size<size)
-	{
-		fprintf(stderr, "merc-server: %s is too small (%lld bytes, need %zu)\n",
-		        file, (long long)st.st_size, size);
-		close(fd);
-		return(nullptr);
-	}
-	p = mmap(nullptr, size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
-	close(fd);
-	if (p==MAP_FAILED)
-	{
-		fprintf(stderr, "merc-server: cannot map %s: %s\n", file, strerror(errno));
-		return(nullptr);
-	}
-	return(p);
-}
+#include "world.h"
 
 /* new login keys for a player: their client's login file stops working
    (use the god command #save <name> to export a new one) */
 int cmd_reset_password(const char *name)
 {
+	MappedFile<struct character> chars;
 	unsigned int keys[2];
 	int cn;
 
-	ch = (struct character *)map_file(DATDIR "/char.dat", CHARSIZE);
-	if (!ch)
+	if (!chars.map(DATDIR "/char.dat", MAXCHARS, nullptr, MappedRegion::Create::no))
 	{
 		return(1);
 	}
+	ch = chars.data();
 
 	for (cn = 1; cn<MAXCHARS; cn++)
 	{
@@ -70,7 +41,6 @@ int cmd_reset_password(const char *name)
 	if (cn==MAXCHARS)
 	{
 		fprintf(stderr, "merc-server: no player named %s\n", name);
-		munmap(ch, CHARSIZE);
 		return(1);
 	}
 
@@ -78,14 +48,12 @@ int cmd_reset_password(const char *name)
 	if (getentropy(keys, sizeof(keys)))
 	{
 		perror("getentropy");
-		munmap(ch, CHARSIZE);
 		return(1);
 	}
 	ch[cn].pass1 = keys[0] & 0x7fffffff;    /* same range as random() */
 	ch[cn].pass2 = keys[1] & 0x7fffffff;
 
 	printf("Changed player %s (%d)'s password.\n", ch[cn].name, cn);
-	munmap(ch, CHARSIZE);
 	return(0);
 }
 
@@ -109,13 +77,15 @@ static bool all_digits(const char *s)
    <text>: lists the templates whose name contains it */
 int cmd_respawn(const char *what)
 {
-	int n, found = 0, ret = 0;
+	MappedFile<struct character> templates;
+	MappedFile<struct global> globals;
+	int n, found = 0;
 
-	ch_temp = (struct character *)map_file(DATDIR "/tchar.dat", TCHARSIZE);
-	if (!ch_temp)
+	if (!templates.map(DATDIR "/tchar.dat", MAXTCHARS, nullptr, MappedRegion::Create::no))
 	{
 		return(1);
 	}
+	ch_temp = templates.data();
 
 	if (!all_digits(what))
 	{
@@ -131,37 +101,29 @@ int cmd_respawn(const char *what)
 		if (!found)
 		{
 			fprintf(stderr, "merc-server: no template name contains \"%s\"\n", what);
-			ret = 1;
+			return(1);
 		}
-		munmap(ch_temp, TCHARSIZE);
-		return(ret);
+		return(0);
 	}
 
 	n = atoi(what);
 	if (n<1 || n>=MAXTCHARS || !ch_temp[n].used)
 	{
 		fprintf(stderr, "merc-server: there is no template %s\n", what);
-		ret = 1;
+		return(1);
 	}
 	else if (!(ch_temp[n].flags & CF_RESPAWN))
 	{
 		/* reset_char() would ignore it */
 		fprintf(stderr, "merc-server: template %d (%s) does not respawn\n", n, ch_temp[n].name);
-		ret = 1;
-	}
-	munmap(ch_temp, TCHARSIZE);
-	if (ret)
-	{
-		return(ret);
+		return(1);
 	}
 
-	globs = (struct global *)map_file(DATDIR "/global.dat", sizeof(struct global));
-	if (!globs)
+	if (!globals.map(DATDIR "/global.dat", 1, nullptr, MappedRegion::Create::no))
 	{
 		return(1);
 	}
-	globs->reset_char = n;
-	munmap(globs, sizeof(struct global));
+	globals[0].reset_char = n;
 	printf("Template %d will be reset%s.\n", n,
 	       running_server_pid() ? "" : " when the server next runs");
 	return(0);

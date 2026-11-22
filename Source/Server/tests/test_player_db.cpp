@@ -1,5 +1,5 @@
 /*
- * Players to and from world.db (player_db.h): every byte of the records
+ * Players to and from world.db (player_db.h): every byte of the records (strings too)
  * survives (random records prove the field tables cover the whole
  * struct), items come back to their places, and a whole world round-trips.
  */
@@ -14,29 +14,6 @@
 #include "server.h"
 
 namespace {
-
-/* the four strings lose the bytes after their NUL in the database */
-void zero_after_nul(char *s, size_t size)
-{
-	size_t n = strnlen(s, size);
-
-	memset(s + n, 0, size - n);
-}
-
-void normalise(struct character &c)
-{
-	zero_after_nul(c.name, sizeof(c.name));
-	zero_after_nul(c.reference, sizeof(c.reference));
-	zero_after_nul(c.description, sizeof(c.description));
-	zero_after_nul(c.passwd, sizeof(c.passwd));
-}
-
-void normalise(struct item &x)
-{
-	zero_after_nul(x.name, sizeof(x.name));
-	zero_after_nul(x.reference, sizeof(x.reference));
-	zero_after_nul(x.description, sizeof(x.description));
-}
 
 template<typename T>
 void randomise(T &rec, std::mt19937 &rng)
@@ -94,7 +71,6 @@ TEST_CASE("player_db: a random record and its items survive save and load byte f
 	memset(c.worn, 0, sizeof(c.worn));
 	memset(c.spell, 0, sizeof(c.spell));
 	memset(c.depot, 0, sizeof(c.depot));
-	normalise(c);
 
 	/* one item in each kind of place: inventory 3, worn 7, depot 61, hand */
 	for (int i = 0; i<4; i++)
@@ -102,7 +78,6 @@ TEST_CASE("player_db: a random record and its items survive save and load byte f
 		randomise(items[i], rng);
 		items[i].used = USE_ACTIVE;
 		items[i].carried = (unsigned short)cn;
-		normalise(items[i]);
 		nr[i] = 0;
 		for (int in = MAXITEM - 1 - i * 10; in>0; in--)
 		{
@@ -243,8 +218,6 @@ TEST_CASE("player_db: the world's players round-trip through the database")
 	{
 		struct character a = chars[cn], b = world.chars[cn];
 
-		normalise(a);
-		normalise(b);
 		INFO("character " << cn);
 		CHECK(memcmp(&a, &b, sizeof(a))==0);
 	}
@@ -252,8 +225,6 @@ TEST_CASE("player_db: the world's players round-trip through the database")
 	{
 		struct item a = items[in], b = world.items[in];
 
-		normalise(a);
-		normalise(b);
 		INFO("item " << in);
 		CHECK(memcmp(&a, &b, sizeof(a))==0);
 	}

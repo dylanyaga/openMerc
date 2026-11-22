@@ -172,7 +172,7 @@ TEST_CASE("storage sqlite: the same session as with dat, and the players end up 
 	std::string log = read_file(b.path / "sim.log");
 	INFO(log.substr(log.size()>3000 ? log.size() - 3000 : 0));
 	CHECK(log.find("Storage sqlite: 4 players loaded")!=std::string::npos);
-	CHECK(log.find("players and the globals saved in world.db")!=std::string::npos);
+	CHECK(log.find("the globals and")!=std::string::npos);
 	CHECK(log.find("ERROR")==std::string::npos);
 
 	Db db;

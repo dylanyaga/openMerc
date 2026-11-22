@@ -20,7 +20,8 @@
  *                 online players in turn while the game runs (one per
  *                 save_player call), all of them at shutdown. The
  *                 globals (the clock, counters) come from world.db too
- *                 and are saved at every sync and at shutdown; the ban
+ *                 and are saved at every sync and at shutdown, and so
+ *                 are the templates (only the changed ones); the ban
  *                 list is in world.db instead of banlist.dat.
  * server.conf `storage` picks one: dat (default) or sqlite.
  *

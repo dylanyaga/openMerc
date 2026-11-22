@@ -67,14 +67,8 @@ const Field global_fields[] = {
 bool globals_db_save(Db &db)
 {
 	const size_t n = count(global_fields);
-	std::string set;
-
-	for (size_t i = 0; i<n; i++)
-	{
-		set += std::string(i ? ", \"" : "\"") + global_fields[i].column + "\"=excluded.\"" + global_fields[i].column + "\"";
-	}
 	Stmt st(db, ("INSERT INTO globals (id, " + column_list(global_fields, n) + ") VALUES (1, " +
-	             placeholders(n) + ") ON CONFLICT(id) DO UPDATE SET " + set).c_str());
+	             placeholders(global_fields, n) + ") ON CONFLICT(id) DO UPDATE SET " + update_list(global_fields, n)).c_str());
 	bind_fields(st, 1, (const unsigned char *)world.globals.data(), global_fields, n);
 	return(st.run());
 }

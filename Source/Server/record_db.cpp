@@ -115,61 +115,125 @@ static bool decode_array(const std::string &s, unsigned char *rec, const Field &
 	return(i==n);
 }
 
-std::string column_list(const Field *fs, size_t n)
+/* the columns of one field: a string has a second one, <column>_tail */
+static void columns_of(const Field &f, std::vector<std::string> &out)
 {
-	std::string out;
+	out.push_back(f.column);
+	if (f.kind==Kind::str)
+	{
+		out.push_back(std::string(f.column) + "_tail");
+	}
+}
+
+static std::vector<std::string> columns(const Field *fs, size_t n)
+{
+	std::vector<std::string> out;
 
 	for (size_t i = 0; i<n; i++)
 	{
-		out += (i ? ", \"" : "\"") + std::string(fs[i].column) + "\"";
+		columns_of(fs[i], out);
 	}
 	return(out);
 }
 
-std::string placeholders(size_t n)
+std::string column_list(const Field *fs, size_t n)
 {
 	std::string out;
 
-	for (size_t i = 0; i<n; i++)
+	for (const std::string &c : columns(fs, n))
+	{
+		out += (out.empty() ? "\"" : ", \"") + c + "\"";
+	}
+	return(out);
+}
+
+std::string placeholders(const Field *fs, size_t n)
+{
+	std::string out;
+
+	for (size_t i = 0, cols = columns(fs, n).size(); i<cols; i++)
 	{
 		out += i ? ", ?" : "?";
 	}
 	return(out);
 }
 
-/* binds the fields of <rec> to parameters first, first+1, ... */
+std::string update_list(const Field *fs, size_t n)
+{
+	std::string out;
+
+	for (const std::string &c : columns(fs, n))
+	{
+		out += (out.empty() ? "\"" : ", \"") + c + "\"=excluded.\"" + c + "\"";
+	}
+	return(out);
+}
+
+/* the bytes after a string's NUL, without the trailing zeros (empty: none) */
+static size_t tail_length(const unsigned char *s, size_t size, size_t len)
+{
+	size_t end = size;
+
+	if (len + 1>=size)
+	{
+		return(0);
+	}
+	while (end>len + 1 && s[end - 1]==0)
+	{
+		end--;
+	}
+	return(end - (len + 1));
+}
+
 void bind_fields(Stmt &st, int first, const unsigned char *rec, const Field *fs, size_t n)
 {
+	int k = first;
+
 	for (size_t i = 0; i<n; i++)
 	{
 		const Field &f = fs[i];
-		int k = first + (int)i;
+		const unsigned char *p = rec + f.offset;
 
 		switch (f.kind)
 		{
-		case Kind::num: st.bind(k, get_elem(rec + f.offset, f.elem)); break;
-		case Kind::arr: st.bind(k, encode_array(rec, f)); break;
-		case Kind::str: st.bind(k, std::string((const char *)rec + f.offset, strnlen((const char *)rec + f.offset, f.size))); break;
-		case Kind::raw: st.bind_blob(k, rec + f.offset, f.size); break;
+		case Kind::num: st.bind(k++, get_elem(p, f.elem)); break;
+		case Kind::arr: st.bind(k++, encode_array(rec, f)); break;
+		case Kind::str:
+		{
+			size_t len = strnlen((const char *)p, f.size), tail = tail_length(p, f.size, len);
+
+			st.bind(k++, std::string((const char *)p, len));
+			if (tail)
+			{
+				st.bind_blob(k++, p + len + 1, tail);
+			}
+			else
+			{
+				st.bind_null(k++);
+			}
+			break;
+		}
+		case Kind::raw: st.bind_blob(k++, p, f.size); break;
 		}
 	}
 }
 
-/* reads columns first, first+1, ... into the fields of <rec> */
 bool read_fields(Db &db, Stmt &st, int first, unsigned char *rec, const Field *fs, size_t n)
 {
+	int k = first;
+
 	for (size_t i = 0; i<n; i++)
 	{
 		const Field &f = fs[i];
-		int k = first + (int)i;
+		unsigned char *p = rec + f.offset;
 
 		switch (f.kind)
 		{
 		case Kind::num:
-			put_elem(rec + f.offset, f.elem, st.int64(k));
+			put_elem(p, f.elem, st.int64(k++));
 			break;
 		case Kind::arr:
-			if (!decode_array(st.text(k), rec, f))
+			if (!decode_array(st.text(k++), rec, f))
 			{
 				xlog("ERROR: database %s: column %s: not an array of %zu numbers",
 				     db.path().c_str(), f.column, f.size / elem_size(f.elem));
@@ -178,10 +242,22 @@ bool read_fields(Db &db, Stmt &st, int first, unsigned char *rec, const Field *f
 			break;
 		case Kind::str:
 		{
-			std::string s = st.text(k);
+			std::string s = st.text(k++);
+			size_t len = s.size()<f.size ? s.size() : f.size, tail = st.bytes(k);
 
-			memset(rec + f.offset, 0, f.size);
-			memcpy(rec + f.offset, s.data(), s.size()<f.size ? s.size() : f.size);
+			memset(p, 0, f.size);
+			memcpy(p, s.data(), len);
+			if (tail)
+			{
+				if (len + 1 + tail>f.size)
+				{
+					xlog("ERROR: database %s: column %s_tail: %zu bytes do not fit after %zu",
+					     db.path().c_str(), f.column, tail, len);
+					return(false);
+				}
+				memcpy(p + len + 1, st.blob(k), tail);
+			}
+			k++;
 			break;
 		}
 		case Kind::raw:
@@ -191,9 +267,158 @@ bool read_fields(Db &db, Stmt &st, int first, unsigned char *rec, const Field *f
 				     db.path().c_str(), f.column, st.bytes(k), f.size);
 				return(false);
 			}
-			memcpy(rec + f.offset, st.blob(k), f.size);
+			memcpy(p, st.blob(k++), f.size);
 			break;
 		}
 	}
 	return(true);
+}
+
+static bool all_zero(const unsigned char *p, size_t n)
+{
+	for (size_t i = 0; i<n; i++)
+	{
+		if (p[i])
+		{
+			return(false);
+		}
+	}
+	return(true);
+}
+
+RecordTable::RecordTable(const char *table, const Field *fs, size_t nfields, size_t record_size, size_t count)
+	: table_(table), fs_(fs), nfields_(nfields), size_(record_size), count_(count), copy_(record_size * count)
+{
+	upsert_ = "INSERT INTO " + table_ + " (id, " + column_list(fs, nfields) + ") VALUES (?, " +
+	          placeholders(fs, nfields) + ") ON CONFLICT(id) DO UPDATE SET " + update_list(fs, nfields);
+	select_ = "SELECT id, " + column_list(fs, nfields) + " FROM " + table_;
+}
+
+bool RecordTable::write(Db &db, Stmt &upsert, Stmt &del, const unsigned char *rec, size_t i)
+{
+	if (all_zero(rec, size_))
+	{
+		del.reset();
+		return(del.bind(1, (int64_t)i).run());
+	}
+	upsert.reset();
+	upsert.bind(1, (int64_t)i);
+	bind_fields(upsert, 2, rec, fs_, nfields_);
+	return(upsert.run());
+}
+
+bool RecordTable::save_all(Db &db, const void *base)
+{
+	const unsigned char *b = (const unsigned char *)base;
+
+	if (!db.exec(("DELETE FROM " + table_).c_str()))
+	{
+		return(false);
+	}
+	Stmt upsert(db, upsert_.c_str()), del(db, ("DELETE FROM " + table_ + " WHERE id=?").c_str());
+	for (size_t i = 0; i<count_; i++)
+	{
+		if (!all_zero(b + i * size_, size_) && !write(db, upsert, del, b + i * size_, i))
+		{
+			return(false);
+		}
+	}
+	remember(base);
+	return(true);
+}
+
+bool RecordTable::load_all(Db &db, void *base, size_t *rows)
+{
+	unsigned char *b = (unsigned char *)base;
+	std::vector<unsigned char> rec(size_);
+	size_t n = 0;
+
+	Stmt st(db, select_.c_str());
+	memset(base, 0, size_ * count_);
+	while (st.step())
+	{
+		int64_t i = st.int64(0);
+
+		if (i<0 || (size_t)i>=count_)
+		{
+			xlog("ERROR: database %s: %s row %lld out of range (max %zu)", db.path().c_str(), table_.c_str(),
+			     (long long)i, count_ - 1);
+			return(false);
+		}
+		memset(rec.data(), 0, size_);
+		if (!read_fields(db, st, 1, rec.data(), fs_, nfields_))
+		{
+			return(false);
+		}
+		memcpy(b + i * size_, rec.data(), size_);
+		n++;
+	}
+	if (st.failed())
+	{
+		return(false);
+	}
+	remember(base);
+	if (rows)
+	{
+		*rows = n;
+	}
+	return(true);
+}
+
+bool RecordTable::save_changed(Db &db, const void *base, size_t *written)
+{
+	const unsigned char *b = (const unsigned char *)base;
+	size_t n = 0;
+
+	Stmt upsert(db, upsert_.c_str()), del(db, ("DELETE FROM " + table_ + " WHERE id=?").c_str());
+	rolled_back();
+	for (size_t i = 0; i<count_; i++)
+	{
+		const unsigned char *rec = b + i * size_;
+
+		if (memcmp(rec, copy_.data() + i * size_, size_)==0)
+		{
+			continue;
+		}
+		if (!write(db, upsert, del, rec, i))
+		{
+			rolled_back();
+			return(false);
+		}
+		pending_.push_back(i);
+		pending_bytes_.insert(pending_bytes_.end(), rec, rec + size_);
+		n++;
+	}
+	if (written)
+	{
+		*written = n;
+	}
+	return(true);
+}
+
+void RecordTable::committed()
+{
+	for (size_t k = 0; k<pending_.size(); k++)
+	{
+		memcpy(copy_.data() + pending_[k] * size_, pending_bytes_.data() + k * size_, size_);
+	}
+	rolled_back();
+}
+
+void RecordTable::rolled_back()
+{
+	pending_.clear();
+	pending_bytes_.clear();
+}
+
+void RecordTable::remember(const void *base)
+{
+	memcpy(copy_.data(), base, size_ * count_);
+}
+
+size_t RecordTable::rows_in(Db &db) const
+{
+	Stmt st(db, ("SELECT count(*) FROM " + table_).c_str());
+
+	return(st.step() ? (size_t)st.int64(0) : 0);
 }

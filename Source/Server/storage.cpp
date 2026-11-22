@@ -8,6 +8,7 @@
 #include "db_schema.h"
 #include "player_db.h"
 #include "globals_db.h"
+#include "template_db.h"
 #include "bans.h"
 #include "server.h"
 #include "config.h"
@@ -100,6 +101,26 @@ bool SqliteStorage::open()
 	{
 		xlog("Storage sqlite: no globals in %s yet; keeping global.dat's (saved from now on)", db_file());
 	}
+	{
+		size_t rows = 0;
+
+		if (templates_db_load_all(*db_, &rows))
+		{
+			xlog("Storage sqlite: %zu templates loaded", rows);
+		}
+		else
+		{
+			Transaction tx(*db_);
+
+			if (!tx.ok() || !templates_db_save_all(*db_) || !tx.commit())
+			{
+				xlog("ERROR: storage sqlite: could not store the templates: %s", db_->error().c_str());
+				close();
+				return(false);
+			}
+			xlog("Storage sqlite: no templates in %s yet; stored those of tchar.dat/titem.dat", db_file());
+		}
+	}
 	return(true);
 }
 
@@ -109,11 +130,21 @@ void SqliteStorage::sync(bool wait)
 	if (db_->is_open())
 	{
 		Transaction tx(*db_);
+		size_t changed = 0;
 
-		if (!tx.ok() || !globals_db_save(*db_) || !tx.commit())
+		if (tx.ok() && globals_db_save(*db_) && templates_db_save_changed(*db_, &changed) && tx.commit())
 		{
+			templates_db_committed();
+			if (changed)
+			{
+				xlog("Storage sqlite: %zu changed templates saved", changed);
+			}
+		}
+		else
+		{
+			templates_db_rolled_back();
 			failures_++;
-			xlog("ERROR: storage sqlite: could not save the globals: %s", db_->error().c_str());
+			xlog("ERROR: storage sqlite: could not save the globals and templates: %s", db_->error().c_str());
 		}
 	}
 	if (wait && db_->is_open())
@@ -140,12 +171,16 @@ void SqliteStorage::close()
 				n++;
 			}
 		}
-		if (tx.ok() && globals_db_save(*db_) && tx.commit())
+		size_t changed = 0;
+
+		if (tx.ok() && globals_db_save(*db_) && templates_db_save_changed(*db_, &changed) && tx.commit())
 		{
-			xlog("Storage sqlite: %d players and the globals saved in %s", n, db_file());
+			templates_db_committed();
+			xlog("Storage sqlite: %d players, the globals and %zu changed templates saved in %s", n, changed, db_file());
 		}
 		else
 		{
+			templates_db_rolled_back();
 			xlog("ERROR: storage sqlite: saving the players at shutdown failed: %s", db_->error().c_str());
 		}
 	}

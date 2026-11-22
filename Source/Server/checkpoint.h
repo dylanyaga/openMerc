@@ -8,6 +8,11 @@
  * thread writes the copy to a temporary directory, fsyncs it and renames
  * it into place: a checkpoint is either complete or absent.
  *
+ * With storage = sqlite a checkpoint is instead an online backup of
+ * world.db (SQLite's backup API, on the background thread, no pause in the
+ * game loop): the database's last committed snapshot. restore without a
+ * name takes the newest checkpoint of the configured storage's kind.
+ *
  * Settings (server.conf): checkpoint_minutes (default 15, 0 = off),
  * checkpoint_keep (default 4), checkpoint_dir (default .checkpoint).
  * `merc-server restore` copies one back (see cmd_restore).

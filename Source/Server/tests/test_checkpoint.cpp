@@ -7,10 +7,14 @@
 #include <cstring>
 #include <unistd.h>
 
+#include "db.h"
+#include "db_schema.h"
+#include "world_db.h"
 #include "server.h"
 #include "checkpoint.h"
 #include "config.h"
 #include "world.h"
+#include "storage.h"
 
 static std::vector<fs::path> checkpoints(void)
 {
@@ -139,4 +143,96 @@ TEST_CASE("restore: refuses unknown and incomplete checkpoints")
 	err = capture_stderr([] { CHECK(cmd_restore(nullptr)==1); });
 	CHECK(err.find("incomplete")!=std::string::npos);
 	CHECK(fs::file_size(".dat/item.dat")==ITEMSIZE);    /* live files untouched */
+}
+
+namespace {
+
+/* the world in world.db (as import-dat makes it) and storage = sqlite;
+   back to dat (and no server.conf) at the end */
+struct SqliteWorld
+{
+	explicit SqliteWorld(const char *conf)
+	{
+		Db db;
+		std::string msg;
+		WorldTables tables = world_tables();
+
+		REQUIRE(db.open("world.db", true));
+		REQUIRE(db_migrate(db, msg));
+		REQUIRE(world_db_save_all(db, tables, msg));
+		write_file("server.conf", std::string("storage = sqlite\n") + conf);
+		config_load_quiet();
+		REQUIRE(storage_select());
+		checkpoint_configure();
+	}
+	~SqliteWorld()
+	{
+		write_file("server.conf", "");
+		config_load_quiet();
+		storage_select();
+	}
+};
+
+int db_count(const char *path, const char *sql)
+{
+	Db db;
+
+	REQUIRE(db.open(path, false));
+	Stmt st(db, sql);
+	REQUIRE(st.step());
+	return(st.integer(0));
+}
+
+} // namespace
+
+TEST_CASE("checkpoint, storage sqlite: a backup of world.db; restore puts it back")
+{
+	OpenWorld w;
+	SqliteWorld s("checkpoint_keep = 2\n");
+	std::string out;
+	int chars = db_count("world.db", "SELECT count(*) FROM characters");
+
+	take();
+	auto all = checkpoints();
+	REQUIRE(all.size()==1);
+	CHECK(fs::exists(all[0] / "world.db"));
+	CHECK_FALSE(fs::exists(all[0] / "world.db-wal"));    /* one self-contained file */
+	CHECK_FALSE(fs::exists(all[0] / "char.dat"));
+	CHECK(read_file(all[0] / "MANIFEST").find("storage sqlite")!=std::string::npos);
+	CHECK(db_count((all[0] / "world.db").c_str(), "SELECT count(*) FROM characters")==chars);
+
+	/* the world goes on (a character disappears), then is restored */
+	{
+		Db db;
+		REQUIRE(db.open("world.db", false));
+		REQUIRE(db.exec("DELETE FROM characters WHERE id=1"));
+	}
+	CHECK(db_count("world.db", "SELECT count(*) FROM characters")==chars - 1);
+	out = capture_stdout([] { CHECK(cmd_restore("list")==0); });
+	CHECK(out.find("database")!=std::string::npos);
+	char moved[256] = "";
+	out = capture_stdout([&] { CHECK(cmd_restore(nullptr, moved, sizeof(moved))==0); });
+	CHECK(out.find("(the database)")!=std::string::npos);
+	CHECK(db_count("world.db", "SELECT count(*) FROM characters")==chars);
+	CHECK(db_count((fs::path(moved) / "world.db").c_str(), "SELECT count(*) FROM characters")==chars - 1);
+}
+
+TEST_CASE("restore, storage sqlite: picks a database checkpoint; refuses a damaged one")
+{
+	OpenWorld w;
+	std::string err;
+
+	config_load_quiet();
+	checkpoint_configure();
+	take();                                     /* a .dat checkpoint (storage = dat) */
+	SqliteWorld s("");
+	err = capture_stderr([] { CHECK(cmd_restore(nullptr)==1); });
+	CHECK(err.find("no checkpoint of the database")!=std::string::npos);
+
+	take();
+	auto all = checkpoints();
+	REQUIRE(all.size()==2);
+	write_file(all[1] / "world.db", "not a database at all");
+	err = capture_stderr([] { CHECK(cmd_restore(nullptr)==1); });
+	CHECK(err.find("damaged")!=std::string::npos);
 }

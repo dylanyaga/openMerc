@@ -26,6 +26,10 @@ god_password_hash =
 # newest checkpoint; `merc-server restore list` shows them) or
 # `merc-server serve --allow-dirty` (keep the live files). The console
 # command save also takes one. checkpoint_minutes = 0 turns them off.
+# With storage = sqlite a checkpoint is a backup of the database instead
+# (taken in the background, no pause), a crash needs no restore (the
+# database is consistent), and `merc-server restore` puts back a database
+# checkpoint (to go back in time on purpose).
 checkpoint_minutes = 15
 checkpoint_keep = 4
 checkpoint_dir = .checkpoint

@@ -60,9 +60,9 @@ int follow_driver(int cn, int co)
 		break;
 	}
 
-	if (map[m].ch==(unsigned int)cn || map[m + 1].ch==(unsigned int)cn || map[m - 1].ch==(unsigned int)cn || map[m + MAPX].ch==(unsigned int)cn ||
-	    map[m - MAPX].ch==(unsigned int)cn || map[m + 1 + MAPX].ch==(unsigned int)cn || map[m + 1 - MAPX].ch==(unsigned int)cn || map[m - 1 + MAPX].ch==(unsigned int)cn ||
-	    map[m - 1 - MAPX].ch==(unsigned int)cn)
+	if (world.map[m].ch==(unsigned int)cn || world.map[m + 1].ch==(unsigned int)cn || world.map[m - 1].ch==(unsigned int)cn || world.map[m + MAPX].ch==(unsigned int)cn ||
+	    world.map[m - MAPX].ch==(unsigned int)cn || world.map[m + 1 + MAPX].ch==(unsigned int)cn || world.map[m + 1 - MAPX].ch==(unsigned int)cn || world.map[m - 1 + MAPX].ch==(unsigned int)cn ||
+	    world.map[m - 1 - MAPX].ch==(unsigned int)cn)
 	{
 
 		if (ch[cn].dir==dir)
@@ -277,7 +277,7 @@ void drv_useto(int cn, int x, int y)
 	}
 
 	m  = x + y * MAPX;
-	in = map[m].it;
+	in = world.map[m].it;
 
 	if (ret && (!in || it[in].driver!=IDR_MINEWALL))
 	{

@@ -397,16 +397,16 @@ void plr_cmd_turn(int nr)
 	if (IS_BUILDING(cn))
 	{
 		do_char_log(cn, 3, "x=%d, y=%d, m=%d,light=%d, indoors=%lld, dlight=%d.\n",
-		            x, y, x + y * MAPX, map[x + y * MAPX].light, map[x + y * MAPX].flags & MF_INDOORS, map[x + y * MAPX].dlight);
+		            x, y, x + y * MAPX, world.map[x + y * MAPX].light, world.map[x + y * MAPX].flags & MF_INDOORS, world.map[x + y * MAPX].dlight);
 
 		do_char_log(cn, 3, "ch=%d, to_ch=%d, it=%d.\n",
-		            map[x + y * MAPX].ch, map[x + y * MAPX].to_ch, map[x + y * MAPX].it);
+		            world.map[x + y * MAPX].ch, world.map[x + y * MAPX].to_ch, world.map[x + y * MAPX].it);
 		do_char_log(cn, 3, "flags=%04X %04X\n",
-		            (unsigned int) (map[x + y * MAPX].flags >> 32),
-		            (unsigned int) (map[x + y * MAPX].flags & 0xFFFF));
+		            (unsigned int) (world.map[x + y * MAPX].flags >> 32),
+		            (unsigned int) (world.map[x + y * MAPX].flags & 0xFFFF));
 
 		do_char_log(cn, 3, "sprite=%d, fsprite=%d\n",
-		            map[x + y * MAPX].sprite, map[x + y * MAPX].fsprite);
+		            world.map[x + y * MAPX].sprite, world.map[x + y * MAPX].fsprite);
 	}
 
 
@@ -810,7 +810,7 @@ void plr_cmd_look_item(int nr)
 		return;
 	}
 
-	in = map[x + y * MAPX].it;
+	in = world.map[x + y * MAPX].it;
 
 	cn = player[nr].usnr;
 
@@ -1723,23 +1723,23 @@ void plr_logout(int cn, int nr, int reason)
 			do_area_log(cn, 0, ch[cn].x, ch[cn].y, 2, "%s left the game without saying goodbye and was punished by the gods.\n", ch[cn].name);
 		}
 
-		if (map[ch[cn].x + ch[cn].y * MAPX].ch==(unsigned int)cn)
+		if (world.map[ch[cn].x + ch[cn].y * MAPX].ch==(unsigned int)cn)
 		{
-			map[ch[cn].x + ch[cn].y * MAPX].ch = 0;
+			world.map[ch[cn].x + ch[cn].y * MAPX].ch = 0;
 			if (ch[cn].light)
 			{
 				do_add_light(ch[cn].x, ch[cn].y, -ch[cn].light);
 			}
 		}
-		if (map[ch[cn].tox + ch[cn].toy * MAPX].to_ch==(unsigned int)cn)
+		if (world.map[ch[cn].tox + ch[cn].toy * MAPX].to_ch==(unsigned int)cn)
 		{
-			map[ch[cn].tox + ch[cn].toy * MAPX].to_ch = 0;
+			world.map[ch[cn].tox + ch[cn].toy * MAPX].to_ch = 0;
 		}
 		remove_enemy(cn);
 
 		if (reason==LO_IDLE || reason==LO_SHUTDOWN || reason==0)   // give lag scroll to player
 		{
-			if (abs(ch[cn].x - ch[cn].temple_x) + abs(ch[cn].y - ch[cn].temple_y)>10 && !(map[ch[cn].x + ch[cn].y * MAPX].flags & MF_NOLAG))
+			if (abs(ch[cn].x - ch[cn].temple_x) + abs(ch[cn].y - ch[cn].temple_y)>10 && !(world.map[ch[cn].x + ch[cn].y * MAPX].flags & MF_NOLAG))
 			{
 				in = god_create_item(IT_LAGSCROLL);
 				it[in].data[IDD_TSCROLL_X] = ch[cn].x;
@@ -2830,22 +2830,22 @@ int check_dlight(int x, int y)
 
 	m = x + y * MAPX;
 
-	if (!(map[m].flags & MF_INDOORS))
+	if (!(world.map[m].flags & MF_INDOORS))
 	{
 		return( world.globals->dlight);
 	}
 
-	return((world.globals->dlight * map[m].dlight) / 256);
+	return((world.globals->dlight * world.map[m].dlight) / 256);
 }
 
 int check_dlightm(int m)
 {
-	if (!(map[m].flags & MF_INDOORS))
+	if (!(world.map[m].flags & MF_INDOORS))
 	{
 		return( world.globals->dlight);
 	}
 
-	return((world.globals->dlight * map[m].dlight) / 256);
+	return((world.globals->dlight * world.map[m].dlight) / 256);
 }
 
 static void inline empty_field(struct cmap *smap, int n)
@@ -2871,9 +2871,9 @@ static void inline empty_field(struct cmap *smap, int n)
    {
         int in;
 
-        if (map[x+y*MAPX].flags&MF_SIGHTBLOCK) return 0;
-        if ((in=map[x+y*MAPX].it) && (it[in].flags&IF_SIGHTBLOCK)) return 0;
-        if (map[x+y*MAPX].ch) return 0;
+        if (world.map[x+y*MAPX].flags&MF_SIGHTBLOCK) return 0;
+        if ((in=world.map[x+y*MAPX].it) && (it[in].flags&IF_SIGHTBLOCK)) return 0;
+        if (world.map[x+y*MAPX].ch) return 0;
 
         return 1;
    }
@@ -3010,9 +3010,9 @@ void plr_getmap_complete(int nr)
 		for (x = xs; x<xe; x++, n++, m++)
 		{
 
-			if (do_all || map[m].it || map[m].ch || mcmp(&player[nr].xmap[n], &map[m], sizeof(struct map)))   // any change on map data?
+			if (do_all || world.map[m].it || world.map[m].ch || mcmp(&player[nr].xmap[n], &world.map[m], sizeof(struct map)))   // any change on map data?
 			{
-				mcpy(&player[nr].xmap[n], &map[m], sizeof(struct map));           // remember changed values
+				mcpy(&player[nr].xmap[n], &world.map[m], sizeof(struct map));           // remember changed values
 			}
 			else
 			{
@@ -3031,7 +3031,7 @@ void plr_getmap_complete(int nr)
 			// calculate light
 			tmp = check_dlightm(m);
 
-			light = max(map[m].light, tmp);
+			light = max(world.map[m].light, tmp);
 			light = do_char_calc_light(cn, light);
 			if (light<=5 && (ch[cn].flags & CF_INFRARED))
 			{
@@ -3043,7 +3043,7 @@ void plr_getmap_complete(int nr)
 			}
 
 			// everybody sees himself
-			if (light==0 && map[m].ch==(unsigned int)cn)
+			if (light==0 && world.map[m].ch==(unsigned int)cn)
 			{
 				light = 1;
 			}
@@ -3058,7 +3058,7 @@ void plr_getmap_complete(int nr)
 			// --- Begin of Flags -----
 			smap[n].flags = 0;
 
-			if (map[m].flags & (MF_GFX_INJURED |
+			if (world.map[m].flags & (MF_GFX_INJURED |
 			                    MF_GFX_INJURED1 |
 			                    MF_GFX_INJURED2 |
 			                    MF_GFX_DEATH |
@@ -3068,41 +3068,41 @@ void plr_getmap_complete(int nr)
 			                    MF_GFX_CMAGIC |
 			                    MF_UWATER))
 			{
-				if (map[m].flags & MF_GFX_INJURED)
+				if (world.map[m].flags & MF_GFX_INJURED)
 				{
 					smap[n].flags |= INJURED;
 				}
-				if (map[m].flags & MF_GFX_INJURED1)
+				if (world.map[m].flags & MF_GFX_INJURED1)
 				{
 					smap[n].flags |= INJURED1;
 				}
-				if (map[m].flags & MF_GFX_INJURED2)
+				if (world.map[m].flags & MF_GFX_INJURED2)
 				{
 					smap[n].flags |= INJURED2;
 				}
 
-				if (map[m].flags & MF_GFX_DEATH)
+				if (world.map[m].flags & MF_GFX_DEATH)
 				{
-					smap[n].flags |= (map[m].flags & MF_GFX_DEATH) >> 23;
+					smap[n].flags |= (world.map[m].flags & MF_GFX_DEATH) >> 23;
 				}
-				if (map[m].flags & MF_GFX_TOMB)
+				if (world.map[m].flags & MF_GFX_TOMB)
 				{
-					smap[n].flags |= (map[m].flags & MF_GFX_TOMB) >> 23;
+					smap[n].flags |= (world.map[m].flags & MF_GFX_TOMB) >> 23;
 				}
-				if (map[m].flags & MF_GFX_EMAGIC)
+				if (world.map[m].flags & MF_GFX_EMAGIC)
 				{
-					smap[n].flags |= (map[m].flags & MF_GFX_EMAGIC) >> 23;
+					smap[n].flags |= (world.map[m].flags & MF_GFX_EMAGIC) >> 23;
 				}
-				if (map[m].flags & MF_GFX_GMAGIC)
+				if (world.map[m].flags & MF_GFX_GMAGIC)
 				{
-					smap[n].flags |= (map[m].flags & MF_GFX_GMAGIC) >> 23;
+					smap[n].flags |= (world.map[m].flags & MF_GFX_GMAGIC) >> 23;
 				}
-				if (map[m].flags & MF_GFX_CMAGIC)
+				if (world.map[m].flags & MF_GFX_CMAGIC)
 				{
-					smap[n].flags |= (map[m].flags & MF_GFX_CMAGIC) >> 23;
+					smap[n].flags |= (world.map[m].flags & MF_GFX_CMAGIC) >> 23;
 				}
 
-				if (map[m].flags & MF_UWATER)
+				if (world.map[m].flags & MF_UWATER)
 				{
 					smap[n].flags |= UWATER;
 				}
@@ -3115,7 +3115,7 @@ void plr_getmap_complete(int nr)
 
 			if (IS_BUILDING(cn))
 			{
-				smap[n].flags2 = (unsigned int)map[m].flags;
+				smap[n].flags2 = (unsigned int)world.map[m].flags;
 			}
 			else
 			{
@@ -3216,11 +3216,11 @@ void plr_getmap_complete(int nr)
 			// --- End of Flags -----
 
 			// --- Begin of ba_sprite  -----
-			smap[n].ba_sprite = map[m].sprite;
+			smap[n].ba_sprite = world.map[m].sprite;
 			// --- End of ba_sprite -----
 
 			// --- Begin of Character ----- - also sets flags
-			if (visible && (co = map[m].ch)!=0 && (tmp = do_char_can_see(cn, co))!=0)
+			if (visible && (co = world.map[m].ch)!=0 && (tmp = do_char_can_see(cn, co))!=0)
 			{
 				if (!ch[co].sprite_override)
 				{
@@ -3266,12 +3266,12 @@ void plr_getmap_complete(int nr)
 			// --- End of Character -----
 
 			// --- Begin of Item -----
-			if (map[m].fsprite)
+			if (world.map[m].fsprite)
 			{
-				smap[n].it_sprite = map[m].fsprite;
+				smap[n].it_sprite = world.map[m].fsprite;
 				smap[n].it_status = 0;
 			}
-			else if ((co = map[m].it)!=0 && (!(it[co].flags & (IF_TAKE | IF_HIDDEN)) || (visible && do_char_can_see_item(cn, co))))
+			else if ((co = world.map[m].it)!=0 && (!(it[co].flags & (IF_TAKE | IF_HIDDEN)) || (visible && do_char_can_see_item(cn, co))))
 			{
 				if (it[co].active)
 				{
@@ -3349,9 +3349,9 @@ void plr_getmap_fast(int nr)
 		for (x = xs; x<xe; x++, n++, m++)
 		{
 
-			if (do_all || map[m].it || map[m].ch || mcmp(&player[nr].xmap[n], &map[m], sizeof(struct map)))   // any change on map data?
+			if (do_all || world.map[m].it || world.map[m].ch || mcmp(&player[nr].xmap[n], &world.map[m], sizeof(struct map)))   // any change on map data?
 			{
-				mcpy(&player[nr].xmap[n], &map[m], sizeof(struct map));           // remember changed values
+				mcpy(&player[nr].xmap[n], &world.map[m], sizeof(struct map));           // remember changed values
 			}
 			else
 			{
@@ -3368,7 +3368,7 @@ void plr_getmap_fast(int nr)
 			// calculate light
 			tmp = check_dlightm(m);
 
-			light = max(map[m].light, tmp);
+			light = max(world.map[m].light, tmp);
 			light = do_char_calc_light(cn, light);
 			if (light<=5 && (ch[cn].flags & CF_INFRARED))
 			{
@@ -3380,7 +3380,7 @@ void plr_getmap_fast(int nr)
 			}
 
 			// everybody sees himself
-			if (light==0 && map[m].ch==(unsigned int)cn)
+			if (light==0 && world.map[m].ch==(unsigned int)cn)
 			{
 				light = 1;
 			}
@@ -3396,7 +3396,7 @@ void plr_getmap_fast(int nr)
 			smap[n].flags  = 0;
 			smap[n].flags2 = 0;
 
-			if (map[m].flags & (MF_GFX_INJURED |
+			if (world.map[m].flags & (MF_GFX_INJURED |
 			                    MF_GFX_INJURED1 |
 			                    MF_GFX_INJURED2 |
 			                    MF_GFX_DEATH |
@@ -3405,42 +3405,42 @@ void plr_getmap_fast(int nr)
 			                    MF_GFX_GMAGIC |
 			                    MF_GFX_CMAGIC))
 			{
-				if (map[m].flags & MF_GFX_INJURED)
+				if (world.map[m].flags & MF_GFX_INJURED)
 				{
 					smap[n].flags |= INJURED;
 				}
-				if (map[m].flags & MF_GFX_INJURED1)
+				if (world.map[m].flags & MF_GFX_INJURED1)
 				{
 					smap[n].flags |= INJURED1;
 				}
-				if (map[m].flags & MF_GFX_INJURED2)
+				if (world.map[m].flags & MF_GFX_INJURED2)
 				{
 					smap[n].flags |= INJURED2;
 				}
 
-				if (map[m].flags & MF_GFX_DEATH)
+				if (world.map[m].flags & MF_GFX_DEATH)
 				{
-					smap[n].flags |= (map[m].flags & MF_GFX_DEATH) >> 23;
+					smap[n].flags |= (world.map[m].flags & MF_GFX_DEATH) >> 23;
 				}
-				if (map[m].flags & MF_GFX_TOMB)
+				if (world.map[m].flags & MF_GFX_TOMB)
 				{
-					smap[n].flags |= (map[m].flags & MF_GFX_TOMB) >> 23;
+					smap[n].flags |= (world.map[m].flags & MF_GFX_TOMB) >> 23;
 				}
-				if (map[m].flags & MF_GFX_EMAGIC)
+				if (world.map[m].flags & MF_GFX_EMAGIC)
 				{
-					smap[n].flags |= (map[m].flags & MF_GFX_EMAGIC) >> 23;
+					smap[n].flags |= (world.map[m].flags & MF_GFX_EMAGIC) >> 23;
 				}
-				if (map[m].flags & MF_GFX_GMAGIC)
+				if (world.map[m].flags & MF_GFX_GMAGIC)
 				{
-					smap[n].flags |= (map[m].flags & MF_GFX_GMAGIC) >> 23;
+					smap[n].flags |= (world.map[m].flags & MF_GFX_GMAGIC) >> 23;
 				}
-				if (map[m].flags & MF_GFX_CMAGIC)
+				if (world.map[m].flags & MF_GFX_CMAGIC)
 				{
-					smap[n].flags |= (map[m].flags & MF_GFX_CMAGIC) >> 23;
+					smap[n].flags |= (world.map[m].flags & MF_GFX_CMAGIC) >> 23;
 				}
 			}
 
-			if (map[m].flags & MF_UWATER)
+			if (world.map[m].flags & MF_UWATER)
 			{
 				smap[n].flags |= UWATER;
 			}
@@ -3452,7 +3452,7 @@ void plr_getmap_fast(int nr)
 
 			if (IS_BUILDING(cn))
 			{
-				smap[n].flags2 = (unsigned int)map[m].flags;
+				smap[n].flags2 = (unsigned int)world.map[m].flags;
 			}
 
 			tmp = (x - ch[cn].x + 20) + (y - ch[cn].y + 20) * 40;
@@ -3545,10 +3545,10 @@ void plr_getmap_fast(int nr)
 			}
 
 			// background
-			smap[n].ba_sprite = map[m].sprite;
+			smap[n].ba_sprite = world.map[m].sprite;
 
 			// character
-			if (visible && (co = map[m].ch)!=0 && (tmp = do_char_can_see(cn, co))!=0)
+			if (visible && (co = world.map[m].ch)!=0 && (tmp = do_char_can_see(cn, co))!=0)
 			{
 				if (!ch[co].sprite_override)
 				{
@@ -3593,12 +3593,12 @@ void plr_getmap_fast(int nr)
 			}
 
 			// item
-			if (map[m].fsprite)
+			if (world.map[m].fsprite)
 			{
-				smap[n].it_sprite = map[m].fsprite;
+				smap[n].it_sprite = world.map[m].fsprite;
 				smap[n].it_status = 0;
 			}
-			else if ((co = map[m].it)!=0 && (!(it[co].flags & (IF_TAKE | IF_HIDDEN)) || (visible && do_char_can_see_item(cn, co))))
+			else if ((co = world.map[m].it)!=0 && (!(it[co].flags & (IF_TAKE | IF_HIDDEN)) || (visible && do_char_can_see_item(cn, co))))
 			{
 				if (it[co].active)
 				{
@@ -3738,16 +3738,16 @@ int check_valid(int cn)
 	}
 
 	n = ch[cn].x + ch[cn].y * MAPX;
-	if (map[n].ch!=(unsigned int)cn)
+	if (world.map[n].ch!=(unsigned int)cn)
 	{
-		chlog(cn, "Not on map (%d)!", map[n].ch);
-		if (map[n].ch)
+		chlog(cn, "Not on map (%d)!", world.map[n].ch);
+		if (world.map[n].ch)
 		{
 			chlog(cn, "drop=%d", god_drop_char_fuzzy_large(cn, 900, 900, 900, 900));
 		}
 		else
 		{
-			map[n].ch = cn;
+			world.map[n].ch = cn;
 		}
 	}
 

@@ -24,16 +24,16 @@ int build_item(int nr, int x, int y)
 		return( 0);
 	}
 
-	if (map[x + y * MAPX].it)
+	if (world.map[x + y * MAPX].it)
 	{
 		return( 0);
 	}
 
 	xlog("build: add item %d at %d,%d", nr, x, y);
 
-	if (map[x + y * MAPX].fsprite)
+	if (world.map[x + y * MAPX].fsprite)
 	{
-		map[x + y * MAPX].fsprite = 0;
+		world.map[x + y * MAPX].fsprite = 0;
 	}
 
 	if (world.item_templates[nr].flags & (IF_TAKE | IF_LOOK | IF_LOOKSPECIAL | IF_USE | IF_USESPECIAL))
@@ -61,7 +61,7 @@ int build_item(int nr, int x, int y)
 			it[in].temp = 0; // make sure it isnt reset when doing #reset
 		}
 
-		map[x + y * MAPX].it = in;
+		world.map[x + y * MAPX].it = in;
 
 		it[in].x = (short)x;
 		it[in].y = (short)y;
@@ -69,14 +69,14 @@ int build_item(int nr, int x, int y)
 	}
 	else
 	{
-		map[x + y * MAPX].fsprite = world.item_templates[nr].sprite[0];
+		world.map[x + y * MAPX].fsprite = world.item_templates[nr].sprite[0];
 		if (world.item_templates[nr].flags & IF_MOVEBLOCK)
 		{
-			map[x + y * MAPX].flags |= MF_MOVEBLOCK;
+			world.map[x + y * MAPX].flags |= MF_MOVEBLOCK;
 		}
 		if (world.item_templates[nr].flags & IF_SIGHTBLOCK)
 		{
-			map[x + y * MAPX].flags |= MF_SIGHTBLOCK;
+			world.map[x + y * MAPX].flags |= MF_SIGHTBLOCK;
 		}
 		return(0);
 	}
@@ -95,7 +95,7 @@ void build_drop(int x, int y, int in)
 
 	if (in & 0x40000000)
 	{
-		map[x + y * MAPX].flags ^= in & 0xfffffff;
+		world.map[x + y * MAPX].flags ^= in & 0xfffffff;
 		return;
 	}
 	if (in & 0x20000000)
@@ -152,7 +152,7 @@ void build_drop(int x, int y, int in)
 			nr = tab[RANDOM(4)];
 		}
 
-		map[x + y * MAPX].sprite = nr;
+		world.map[x + y * MAPX].sprite = nr;
 		return;
 	}
 
@@ -190,10 +190,10 @@ void build_remove(int x, int y)
 
 
 
-	map[x + y * MAPX].fsprite = 0;
-	map[x + y * MAPX].flags &= ~(MF_MOVEBLOCK | MF_SIGHTBLOCK);
+	world.map[x + y * MAPX].fsprite = 0;
+	world.map[x + y * MAPX].flags &= ~(MF_MOVEBLOCK | MF_SIGHTBLOCK);
 
-	nr = map[x + y * MAPX].it;
+	nr = world.map[x + y * MAPX].it;
 	if (!nr)
 	{
 		return;
@@ -215,7 +215,7 @@ void build_remove(int x, int y)
 	}
 
 	it[nr].used = 0;
-	map[x + y * MAPX].it = 0;
+	world.map[x + y * MAPX].it = 0;
 
 	xlog("build: remove item from %d,%d", x, y);
 }

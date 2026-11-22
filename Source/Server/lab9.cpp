@@ -619,7 +619,7 @@ int lab9_check_door(int bankno)
 	for (n = 0; n<SWITCHES; n++)
 	{
 		m  = XY2M(x, y);
-		in = map[m].it;
+		in = world.map[m].it;
 		if (!in || (it[in].temp != t))
 		{
 			xlog("lab9_check_door(): panic: no switch at %d!!", m);
@@ -633,7 +633,7 @@ int lab9_check_door(int bankno)
 		y++;
 	}
 	m  = XY2M(banks[bankidx].doorx, banks[bankidx].doory);
-	in = map[m].it;
+	in = world.map[m].it;
 	if (!in)
 	{
 		xlog("lab9_check_door(): panic: no door at %d!!", m);
@@ -690,7 +690,7 @@ void lab9_reset_bank(int bankno, int closedoor)
 	for (n = 0; n<SWITCHES; n++)
 	{
 		m  = XY2M(x, y);
-		in = map[m].it;
+		in = world.map[m].it;
 		if (!in || (it[in].temp != t))
 		{
 			xlog("reset_bank_at(): panic: no switch at %d!!", m);
@@ -718,7 +718,7 @@ void lab9_reset_bank(int bankno, int closedoor)
 		y++;
 	}
 	m = XY2M(banks[bankidx].doorx, banks[bankidx].doory);
-	door = map[m].it;
+	door = world.map[m].it;
 	if (closedoor)
 	{
 		(void) use_lab9_door(0, door);
@@ -756,7 +756,7 @@ int use_lab9_door(int cn, int in)
 {
 	int temp, flags;
 
-	if (map[it[in].x + it[in].y * MAPX].ch)
+	if (world.map[it[in].x + it[in].y * MAPX].ch)
 	{
 		return( 0);
 	}

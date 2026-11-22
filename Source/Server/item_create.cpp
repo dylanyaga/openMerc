@@ -267,7 +267,7 @@ int use_pile(int cn, int in)
 	y = it[in].y;
 	m = x + y * MAPX;
 	level = it[in].data[IDD_PILE_LEVEL];
-	map[m].it = 0;
+	world.map[m].it = 0;
 
 	// decide what the player's gonna find
 	chance = 6;

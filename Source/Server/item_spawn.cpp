@@ -395,7 +395,7 @@ int use_mine_respawn(int cn, int in)
 		{
 			break;
 		}
-		if ((in2 = map[m].it)==0)
+		if ((in2 = world.map[m].it)==0)
 		{
 			return( 0);
 		}

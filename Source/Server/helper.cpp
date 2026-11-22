@@ -51,19 +51,19 @@ static inline int check_map_see(int x, int y)
 
 	if (ismonster)
 	{
-		if (map[m].flags & (MF_SIGHTBLOCK | MF_NOMONST))
+		if (world.map[m].flags & (MF_SIGHTBLOCK | MF_NOMONST))
 		{
 			return( 0);
 		}
 	}
 	else
 	{
-		if (map[m].flags & MF_SIGHTBLOCK)
+		if (world.map[m].flags & MF_SIGHTBLOCK)
 		{
 			return( 0);
 		}
 	}
-	if (map[m].it && (it[map[m].it].flags & IF_SIGHTBLOCK))
+	if (world.map[m].it && (it[world.map[m].it].flags & IF_SIGHTBLOCK))
 	{
 		return( 0);
 	}
@@ -82,12 +82,12 @@ static inline int check_map_go(int x, int y)
 
 	m = x + y * MAPX;
 
-	if (map[m].flags & MF_MOVEBLOCK)
+	if (world.map[m].flags & MF_MOVEBLOCK)
 	{
 		return( 0);
 	}
 
-	if (map[m].it && (it[map[m].it].flags & IF_MOVEBLOCK))
+	if (world.map[m].it && (it[world.map[m].it].flags & IF_MOVEBLOCK))
 	{
 		return( 0);
 	}
@@ -325,7 +325,7 @@ void reset_go(int xc, int yc)
 	{
 		for (x = max(0, xc - 18); x<min(MAPX - 1, xc + 18); x++)
 		{
-			if ((cn = map[x + y * MAPX].ch)!=0)
+			if ((cn = world.map[x + y * MAPX].ch)!=0)
 			{
 				see[cn].x = see[cn].y = 0;
 			}
@@ -419,9 +419,9 @@ int can_go(int _fx, int _fy, int tx, int ty)
 
         m=x+y*MAPX;
 
-        if (!(map[m].flags&MF_INDOORS)) return world.globals->dlight;
+        if (!(world.map[m].flags&MF_INDOORS)) return world.globals->dlight;
 
-        return (world.globals->dlight*map[m].dlight)/256;
+        return (world.globals->dlight*world.map[m].dlight)/256;
    } */
 
 void compute_dlight(int xc, int yc)
@@ -445,7 +445,7 @@ void compute_dlight(int xc, int yc)
 			{
 				continue;
 			}
-			if (!(map[m].flags & MF_INDOORS))
+			if (!(world.map[m].flags & MF_INDOORS))
 			{
 				if ((v = can_see(0, xc, yc, x, y, LIGHTDIST))==0)
 				{
@@ -463,7 +463,7 @@ void compute_dlight(int xc, int yc)
 	{
 		best = 256;
 	}
-	map[xc + yc * MAPX].dlight = best;
+	world.map[xc + yc * MAPX].dlight = best;
 
 	prof_stop(18, prof);
 }
@@ -485,7 +485,7 @@ void remove_lights(int x, int y)
 		m = y * MAPX + xs;
 		for (x = xs; x<xe; x++, m++)
 		{
-			if ((in = map[m].it)!=0)
+			if ((in = world.map[m].it)!=0)
 			{
 				if (it[in].active)
 				{
@@ -503,14 +503,14 @@ void remove_lights(int x, int y)
 				}
 			}
 
-			if ((cn = map[m].ch)!=0)
+			if ((cn = world.map[m].ch)!=0)
 			{
 				if ((v = ch[cn].light)!=0)
 				{
 					do_add_light(x, y, -v);
 				}
 			}
-			map[m].dlight = 0;
+			world.map[m].dlight = 0;
 		}
 	}
 
@@ -534,7 +534,7 @@ void add_lights(int x, int y)
 		m = y * MAPX + xs;
 		for (x = xs; x<xe; x++, m++)
 		{
-			if ((in = map[m].it)!=0)
+			if ((in = world.map[m].it)!=0)
 			{
 				if (it[in].active)
 				{
@@ -551,14 +551,14 @@ void add_lights(int x, int y)
 					}
 				}
 			}
-			if ((cn = map[m].ch)!=0)
+			if ((cn = world.map[m].ch)!=0)
 			{
 				if ((v = ch[cn].light)!=0)
 				{
 					do_add_light(x, y, v);
 				}
 			}
-			if (map[m].flags & MF_INDOORS)
+			if (world.map[m].flags & MF_INDOORS)
 			{
 				compute_dlight(x, y);
 			}
@@ -1145,7 +1145,7 @@ int use_labtransfer(int cn, int nr, int exp)
 	{
 		for (x = 164; x<=184; x++)
 		{
-			if ((co = map[x + y * MAPX].ch) && (ch[co].flags & (CF_PLAYER | CF_LABKEEPER)))
+			if ((co = world.map[x + y * MAPX].ch) && (ch[co].flags & (CF_PLAYER | CF_LABKEEPER)))
 			{
 				do_char_log(cn, 0, "Sorry, the area is still busy. %s is there.\n", ch[co].name);
 				chlog(cn, "Sorry, the area is still busy. %s is there", ch[co].name);

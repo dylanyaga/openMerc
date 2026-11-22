@@ -87,7 +87,7 @@ void do_area_log(int cn, int co, int xs, int ys, int font, const char *format, .
 		m = y * MAPX;
 		for (x = max(0, xs - 12); x<min(MAPX, xs + 13); x++)
 		{
-			if ((cc = map[x + m].ch)!=0)
+			if ((cc = world.map[x + m].ch)!=0)
 			{
 				if (cc!=cn && cc!=co)
 				{
@@ -132,7 +132,7 @@ void do_area_say1(int cn, int xs, int ys, const char *msg)
 		{
 			continue;
 		}
-		cc = map[m].ch;
+		cc = world.map[m].ch;
 		if (!IS_SANECHAR(cc))
 		{
 			continue;
@@ -181,7 +181,7 @@ void do_area_sound(int cn, int co, int xs, int ys, int nr)
 		m = y * MAPX;
 		for (x = max(0, xs - 8); x<min(MAPX, xs + 9); x++)
 		{
-			if ((cc = map[x + m].ch)!=0)
+			if ((cc = world.map[x + m].ch)!=0)
 			{
 				if (cc!=cn && cc!=co)
 				{
@@ -235,7 +235,7 @@ void do_area_notify(int cn, int co, int xs, int ys, int type, int dat1, int dat2
 		m = y * MAPX;
 		for (x = max(0, xs - AREASIZE); x<min(MAPX, xs + AREASIZE + 1); x++)
 		{
-			if ((cc = map[x + m].ch)!=0)
+			if ((cc = world.map[x + m].ch)!=0)
 			{
 				if (cc!=cn && cc!=co)
 				{
@@ -1392,7 +1392,7 @@ void do_deposit(int cn, int g, int s)
 	int m, v;
 
 	m = ch[cn].x + ch[cn].y * MAPX;
-	if (!(map[m].flags & MF_BANK))
+	if (!(world.map[m].flags & MF_BANK))
 	{
 		do_char_log(cn, 0, "Sorry, deposit works only in banks.\n");
 		return;
@@ -1423,7 +1423,7 @@ void do_withdraw(int cn, int g, int s)
 	int m, v;
 
 	m = ch[cn].x + ch[cn].y * MAPX;
-	if (!(map[m].flags & MF_BANK))
+	if (!(world.map[m].flags & MF_BANK))
 	{
 		do_char_log(cn, 0, "Sorry, withdraw works only in banks.\n");
 		return;
@@ -1469,7 +1469,7 @@ void do_balance(int cn)
 	int m, tmp;
 
 	m = ch[cn].x + ch[cn].y * MAPX;
-	if (!(map[m].flags & MF_BANK))
+	if (!(world.map[m].flags & MF_BANK))
 	{
 		do_char_log(cn, 0, "Sorry, balance works only in banks.\n");
 		return;
@@ -3025,7 +3025,7 @@ void do_say(int cn, char *text)
 	}
 
 	m = ch[cn].x + ch[cn].y * MAPX;
-	if (map[m].flags & MF_UWATER)
+	if (world.map[m].flags & MF_UWATER)
 	{
 		for (n = 0; n<20; n++)
 		{
@@ -3226,10 +3226,10 @@ void do_char_killed(int cn, int co)
 		chlog(co, "Died");
 	}
 
-	mf = map[ch[co].x + ch[co].y * MAPX].flags;
+	mf = world.map[ch[co].x + ch[co].y * MAPX].flags;
 	if (cn)
 	{
-		mf &= map[ch[cn].x + ch[cn].y * MAPX].flags;
+		mf &= world.map[ch[cn].x + ch[cn].y * MAPX].flags;
 	}
 
 	// hack for grolms:
@@ -3974,10 +3974,10 @@ int do_hurt(int cn, int co, int dam, int type)
 	int tmp = 0, n, in, rank = 0, noexp = 0;
 	unsigned long long mf;
 
-	mf = map[ch[co].x + ch[co].y * MAPX].flags;
+	mf = world.map[ch[co].x + ch[co].y * MAPX].flags;
 	if (cn)
 	{
-		mf |= map[ch[cn].x + ch[cn].y * MAPX].flags;
+		mf |= world.map[ch[cn].x + ch[cn].y * MAPX].flags;
 	}
 
 	if (ch[co].flags & CF_BODY)
@@ -4105,22 +4105,22 @@ int do_hurt(int cn, int co, int dam, int type)
 	{
 		if (dam<10000)
 		{
-			map[ch[co].x + ch[co].y * MAPX].flags |= MF_GFX_INJURED;
+			world.map[ch[co].x + ch[co].y * MAPX].flags |= MF_GFX_INJURED;
 			fx_add_effect(FX_INJURED, 8, ch[co].x, ch[co].y, 0);
 		}
 		else if (dam<30000)
 		{
-			map[ch[co].x + ch[co].y * MAPX].flags |= MF_GFX_INJURED | MF_GFX_INJURED1;
+			world.map[ch[co].x + ch[co].y * MAPX].flags |= MF_GFX_INJURED | MF_GFX_INJURED1;
 			fx_add_effect(FX_INJURED, 8, ch[co].x, ch[co].y, 0);
 		}
 		else if (dam<50000)
 		{
-			map[ch[co].x + ch[co].y * MAPX].flags |= MF_GFX_INJURED | MF_GFX_INJURED2;
+			world.map[ch[co].x + ch[co].y * MAPX].flags |= MF_GFX_INJURED | MF_GFX_INJURED2;
 			fx_add_effect(FX_INJURED, 8, ch[co].x, ch[co].y, 0);
 		}
 		else
 		{
-			map[ch[co].x + ch[co].y * MAPX].flags |= MF_GFX_INJURED | MF_GFX_INJURED1 | MF_GFX_INJURED2;
+			world.map[ch[co].x + ch[co].y * MAPX].flags |= MF_GFX_INJURED | MF_GFX_INJURED1 | MF_GFX_INJURED2;
 			fx_add_effect(FX_INJURED, 8, ch[co].x, ch[co].y, 0);
 		}
 	}
@@ -4443,28 +4443,28 @@ void do_attack(int cn, int co, int surround)
 		if (surround && ch[cn].skill[SK_SURROUND][0])
 		{
 			m = ch[cn].x + ch[cn].y * MAPX;
-			if ((co = map[m + 1].ch)!=0 && ch[co].attack_cn==cn)
+			if ((co = world.map[m + 1].ch)!=0 && ch[co].attack_cn==cn)
 			{
 				if (ch[cn].skill[SK_SURROUND][5] + RANDOM(20)>get_fight_skill(co))
 				{
 					do_hurt(cn, co, odam - odam / 4, 0);
 				}
 			}
-			if ((co = map[m - 1].ch)!=0 && ch[co].attack_cn==cn)
+			if ((co = world.map[m - 1].ch)!=0 && ch[co].attack_cn==cn)
 			{
 				if (ch[cn].skill[SK_SURROUND][5] + RANDOM(20)>get_fight_skill(co))
 				{
 					do_hurt(cn, co, odam - odam / 4, 0);
 				}
 			}
-			if ((co = map[m + MAPX].ch)!=0 && ch[co].attack_cn==cn)
+			if ((co = world.map[m + MAPX].ch)!=0 && ch[co].attack_cn==cn)
 			{
 				if (ch[cn].skill[SK_SURROUND][5] + RANDOM(20)>get_fight_skill(co))
 				{
 					do_hurt(cn, co, odam - odam / 4, 0);
 				}
 			}
-			if ((co = map[m - MAPX].ch)!=0 && ch[co].attack_cn==cn)
+			if ((co = world.map[m - MAPX].ch)!=0 && ch[co].attack_cn==cn)
 			{
 				if (ch[cn].skill[SK_SURROUND][5] + RANDOM(20)>get_fight_skill(co))
 				{
@@ -4670,7 +4670,7 @@ int do_char_can_see(int cn, int co)
 	// modify by light:
 	if (!(ch[cn].flags & CF_INFRARED))
 	{
-		light = max(map[ch[co].x + ch[co].y * MAPX].light, check_dlight(ch[co].x, ch[co].y));
+		light = max(world.map[ch[co].x + ch[co].y * MAPX].light, check_dlight(ch[co].x, ch[co].y));
 		light = do_char_calc_light(cn, light);
 
 		if (light==0)
@@ -4741,7 +4741,7 @@ int do_char_can_see_item(int cn, int in)
 	// modify by light:
 	if (!(ch[cn].flags & CF_INFRARED))
 	{
-		light = max(map[it[in].x + it[in].y * MAPX].light, check_dlight(it[in].x, it[in].y));
+		light = max(world.map[it[in].x + it[in].y * MAPX].light, check_dlight(it[in].x, it[in].y));
 		light = do_char_calc_light(cn, light);
 
 		if (light==0)
@@ -4808,7 +4808,7 @@ void really_update_char(int cn)
 
 	m = ch[cn].x + ch[cn].y * MAPX;
 
-	if ((map[m].flags & MF_NOMAGIC) && !char_wears_item(cn, 466) && !char_wears_item(cn, 481))
+	if ((world.map[m].flags & MF_NOMAGIC) && !char_wears_item(cn, 466) && !char_wears_item(cn, 481))
 	{
 		if (!(ch[cn].flags & CF_NOMAGIC))
 		{
@@ -5200,7 +5200,7 @@ void really_update_char(int cn)
 
 	if (oldlight!=ch[cn].light && ch[cn].used==USE_ACTIVE &&
 	    ch[cn].x>0 && ch[cn].x<MAPX && ch[cn].y>0 && ch[cn].y<MAPY &&
-	    map[ch[cn].x + ch[cn].y * MAPX].ch==(unsigned int)cn)
+	    world.map[ch[cn].x + ch[cn].y * MAPX].ch==(unsigned int)cn)
 	{
 		do_add_light(ch[cn].x, ch[cn].y, ch[cn].light - oldlight);
 	}
@@ -5247,7 +5247,7 @@ void do_regenerate(int cn)
 		nomana = 1;
 	}
 
-	if (map[ch[cn].x + ch[cn].y * MAPX].flags & MF_UWATER)
+	if (world.map[ch[cn].x + ch[cn].y * MAPX].flags & MF_UWATER)
 	{
 		uwater = 1;
 	}
@@ -6244,7 +6244,7 @@ void do_depot_char(int cn, int co, int nr)
 		return;
 	}
 
-	if (!(map[ch[cn].x + ch[cn].y * MAPX].flags & MF_BANK) && !(ch[cn].flags & CF_GOD))
+	if (!(world.map[ch[cn].x + ch[cn].y * MAPX].flags & MF_BANK) && !(ch[cn].flags & CF_GOD))
 	{
 		do_char_log(cn, 0, "You cannot access your depot outside a bank.\n");
 		return;
@@ -6680,7 +6680,7 @@ void do_look_depot(int cn, int co)
 		return;
 	}
 
-	if (!(map[ch[cn].x + ch[cn].y * MAPX].flags & MF_BANK) && !(ch[cn].flags & CF_GOD))
+	if (!(world.map[ch[cn].x + ch[cn].y * MAPX].flags & MF_BANK) && !(ch[cn].flags & CF_GOD))
 	{
 		do_char_log(cn, 0, "You cannot access your depot outside a bank.\n");
 		return;
@@ -6949,12 +6949,12 @@ static inline void map_add_light(int x, int y, int v)
 
 	m = x + y * MAPX;
 
-	map[m].light += v;
+	world.map[m].light += v;
 
-	if (map[m].light<0)
+	if (world.map[m].light<0)
 	{
-//              xlog("Error in light computations at %d,%d (+%d=%d).",x,y,v,map[m].light);
-		map[m].light = 0;
+//              xlog("Error in light computations at %d,%d (+%d=%d).",x,y,v,world.map[m].light);
+		world.map[m].light = 0;
 	}
 }
 
@@ -7265,7 +7265,7 @@ int do_swap_item(int cn, int n)
 
         m1=ch[cn].x+ch[cn].y*MAPX;
         m2=ch[co].x+ch[co].y*MAPX;
-        f=map[m1].flags&map[m2].flags;  // make sure we take only flags present on both player's location
+        f=world.map[m1].flags&world.map[m2].flags;  // make sure we take only flags present on both player's location
 
         if (f&MF_ARENA) return 1;
 
@@ -7316,7 +7316,7 @@ int may_attack_msg(int cn, int co, int msg)
 	// Check for NOFIGHT
 	m1 = XY2M(ch[cn].x, ch[cn].y);
 	m2 = XY2M(ch[co].x, ch[co].y);
-	if ((map[m1].flags | map[m2].flags) & MF_NOFIGHT)
+	if ((world.map[m1].flags | world.map[m2].flags) & MF_NOFIGHT)
 	{
 		if (msg)
 		{
@@ -7342,7 +7342,7 @@ int may_attack_msg(int cn, int co, int msg)
 	}
 
 	// Both are players. Check for Arena (OK)
-	if (map[m1].flags & map[m2].flags & MF_ARENA)
+	if (world.map[m1].flags & world.map[m2].flags & MF_ARENA)
 	{
 		return( 1);
 	}
@@ -7621,7 +7621,7 @@ void do_spellignore(int cn)
 void remember_pvp(int cn, int co)
 {
 	int mf;
-	mf = map[XY2M(ch[cn].x, ch[cn].y)].flags;
+	mf = world.map[XY2M(ch[cn].x, ch[cn].y)].flags;
 	if (mf & MF_ARENA)
 	{
 		return;            // Arena attacks don't count

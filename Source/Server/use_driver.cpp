@@ -47,7 +47,7 @@ void use_driver(int cn, int in, int carried)
 		if (!carried)
 		{
 			m = it[in].x + it[in].y * MAPX;
-			if (map[m].ch || map[m].to_ch)
+			if (world.map[m].ch || world.map[m].to_ch)
 			{
 				return;
 			}

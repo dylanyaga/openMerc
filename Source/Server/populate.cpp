@@ -24,8 +24,8 @@ void init_lights(void)
 	{
 		for (x = 0; x<MAPX; x++, m++)
 		{
-			map[m].light  = 0;
-			map[m].dlight = 0;
+			world.map[m].light  = 0;
+			world.map[m].dlight = 0;
 		}
 	}
 
@@ -35,12 +35,12 @@ void init_lights(void)
 		fflush(stdout);
 		for (x = 0; x<MAPX; x++, m++)
 		{
-			if (map[m].flags & MF_INDOORS)
+			if (world.map[m].flags & MF_INDOORS)
 			{
 				cnt2++;
 				compute_dlight(x, y);
 			}
-			if ((in = map[m].it)==0)
+			if ((in = world.map[m].it)==0)
 			{
 				continue;
 			}
@@ -1207,16 +1207,16 @@ void reset_item(int n)
 			}
 			else
 			{
-				map[it[in].x + it[in].y * MAPX].it = 0;
+				world.map[it[in].x + it[in].y * MAPX].it = 0;
 				it[in].used = USE_EMPTY;
-				map[it[in].x + it[in].y * MAPX].fsprite = world.item_templates[n].sprite[0];
+				world.map[it[in].x + it[in].y * MAPX].fsprite = world.item_templates[n].sprite[0];
 				if (world.item_templates[n].flags & IF_MOVEBLOCK)
 				{
-					map[it[in].x + it[in].y * MAPX].flags |= MF_MOVEBLOCK;
+					world.map[it[in].x + it[in].y * MAPX].flags |= MF_MOVEBLOCK;
 				}
 				if (world.item_templates[n].flags & IF_SIGHTBLOCK)
 				{
-					map[it[in].x + it[in].y * MAPX].flags |= MF_SIGHTBLOCK;
+					world.map[it[in].x + it[in].y * MAPX].flags |= MF_SIGHTBLOCK;
 				}
 			}
 		}
@@ -1314,7 +1314,7 @@ void pop_wipe(void)
 		}
 		if (it[n].used==USE_ACTIVE)
 		{
-			map[it[n].x + it[n].y * MAPX].it = 0;
+			world.map[it[n].x + it[n].y * MAPX].it = 0;
 		}
 		it[n].used = USE_EMPTY;
 	}
@@ -1423,7 +1423,7 @@ void pop_remove(void)
 	xwrite(h3, world.globals.data(), sizeof(struct global));
 
 /*	for (m=0; m<MAPX*MAPY; m++) {
-                if ((in=map[m].it)!=0) {
+                if ((in=world.map[m].it)!=0) {
                         if (reason to keep a takeable object) {
 
                                 write(h2,&it[in],sizeof(struct item));
@@ -1598,7 +1598,7 @@ void pop_load(void)
 		}
 		else
 		{
-			map[ch[n].x + ch[n].y * MAPX].ch = n;
+			world.map[ch[n].x + ch[n].y * MAPX].ch = n;
 		}
 	}
 
@@ -1623,7 +1623,7 @@ void pop_load(void)
 			break;
 		}
 		it[m] = itmp;
-		in = map[it[m].x + it[m].y * MAPX].it;
+		in = world.map[it[m].x + it[m].y * MAPX].it;
 		if (in)
 		{
 			xlog("Destroyed object %s (%d) on %d,%d",
@@ -1631,7 +1631,7 @@ void pop_load(void)
 			     it[in].x, it[in].y);
 			it[in].used = USE_EMPTY;
 		}
-		map[it[m].x + it[m].y * MAPX].it = m;
+		world.map[it[m].x + it[m].y * MAPX].it = m;
 		xlog("Dropped object %s (%d) on %d,%d",
 		     it[m].name, in,
 		     it[m].x, it[m].y);
@@ -1895,7 +1895,7 @@ void pop_load_char(int nr)
 	}
 	else
 	{
-		map[ch[nr].x + ch[nr].y * MAPX].ch = nr;
+		world.map[ch[nr].x + ch[nr].y * MAPX].ch = nr;
 	}
 
 	close(h1);

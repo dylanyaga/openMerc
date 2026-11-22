@@ -22,7 +22,7 @@ static int mine_wall(int in, int x, int y)
 
 	if (!in)
 	{
-		in = map[x + y * MAPX].it;
+		in = world.map[x + y * MAPX].it;
 	}
 	if (!in)
 	{
@@ -57,7 +57,7 @@ static int mine_wall(int in, int x, int y)
 {
 	int in;
 
-	in = map[x + y * MAPX].it;
+	in = world.map[x + y * MAPX].it;
 	if (!in)
 	{
 		return( 0);
@@ -149,7 +149,7 @@ int use_mine_fast(int cn, int in)
 	reset_go(it[in].x, it[in].y);
 	remove_lights(it[in].x, it[in].y);
 
-	map[it[in].x + it[in].y * MAPX].it = 0;
+	world.map[it[in].x + it[in].y * MAPX].it = 0;
 	it[in].used = USE_EMPTY;
 
 	reset_go(it[in].x, it[in].y);

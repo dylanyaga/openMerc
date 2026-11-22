@@ -19,8 +19,8 @@ void plr_map_remove(int cn)     // remove character from map
 
 	m = ch[cn].x + ch[cn].y * MAPX;
 
-	map[m].ch = 0;
-	map[ch[cn].tox + ch[cn].toy * MAPX].to_ch = 0;
+	world.map[m].ch = 0;
+	world.map[ch[cn].tox + ch[cn].toy * MAPX].to_ch = 0;
 
 	if (ch[cn].light)
 	{
@@ -29,7 +29,7 @@ void plr_map_remove(int cn)     // remove character from map
 
 	if (!(ch[cn].flags & CF_BODY))
 	{
-		if ((in = map[m].it)!=0 && (it[in].flags & IF_STEPACTION))
+		if ((in = world.map[m].it)!=0 && (it[in].flags & IF_STEPACTION))
 		{
 			step_driver_remove(cn, in);
 		}
@@ -60,22 +60,22 @@ void plr_map_set(int cn)        // set character to map and remove target charac
 	if (!(ch[cn].flags & CF_BODY))
 	{
 
-		if ((in = map[m].it)!=0 && (it[in].flags & IF_STEPACTION))
+		if ((in = world.map[m].it)!=0 && (it[in].flags & IF_STEPACTION))
 		{
 			ret = step_driver(cn, in);
 			if (ret==1)
 			{
-				map[m].to_ch = 0;
+				world.map[m].to_ch = 0;
 
 				x = ch[cn].x + (ch[cn].x - ch[cn].frx);
 				y = ch[cn].y + (ch[cn].y - ch[cn].fry);
 
-				if (!map[x + y * MAPX].ch)
+				if (!world.map[x + y * MAPX].ch)
 				{
 					ch[cn].x = x;
 					ch[cn].y = y;
 
-					map[ch[cn].x + ch[cn].y * MAPX].ch = cn;
+					world.map[ch[cn].x + ch[cn].y * MAPX].ch = cn;
 
 					ch[cn].use_nr = 0;
 					ch[cn].skill_nr  = 0;
@@ -97,11 +97,11 @@ void plr_map_set(int cn)        // set character to map and remove target charac
 			}
 			if (ret==-1)
 			{
-				map[m].to_ch = 0;
+				world.map[m].to_ch = 0;
 
 				ch[cn].x = ch[cn].frx;
 				ch[cn].y = ch[cn].fry;
-				map[ch[cn].x + ch[cn].y * MAPX].ch = cn;
+				world.map[ch[cn].x + ch[cn].y * MAPX].ch = cn;
 
 				ch[cn].use_nr = 0;
 				ch[cn].skill_nr  = 0;
@@ -127,7 +127,7 @@ void plr_map_set(int cn)        // set character to map and remove target charac
 			}
 		}
 
-		if ((map[m].flags & MF_TAVERN) && (ch[cn].flags & (CF_PLAYER)))
+		if ((world.map[m].flags & MF_TAVERN) && (ch[cn].flags & (CF_PLAYER)))
 		{
 			if (IS_BUILDING(cn))
 			{
@@ -140,7 +140,7 @@ void plr_map_set(int cn)        // set character to map and remove target charac
 			return;
 		}
 
-		if ((map[m].flags & MF_NOMAGIC) && !char_wears_item(cn, 466) && !char_wears_item(cn, 481))
+		if ((world.map[m].flags & MF_NOMAGIC) && !char_wears_item(cn, 466) && !char_wears_item(cn, 481))
 		{
 			if (!(ch[cn].flags & CF_NOMAGIC))
 			{
@@ -160,8 +160,8 @@ void plr_map_set(int cn)        // set character to map and remove target charac
 		}
 	}
 
-	map[m].ch = cn;
-	map[m].to_ch = 0;
+	world.map[m].ch = cn;
+	world.map[m].to_ch = 0;
 
 	if (!(ch[cn].flags & CF_BODY))
 	{
@@ -171,7 +171,7 @@ void plr_map_set(int cn)        // set character to map and remove target charac
 			do_add_light(ch[cn].x, ch[cn].y, ch[cn].light);
 		}
 
-		if (map[m].flags & MF_DEATHTRAP)
+		if (world.map[m].flags & MF_DEATHTRAP)
 		{
 			do_char_log(cn, 0, "You entered a Deathtrap. You are dead!\n");
 			chlog(cn, "entered a Deathtrap");
@@ -369,10 +369,10 @@ void plr_attack(int cn, int surround)
 		return;
 	}
 
-	co = map[x + y * MAPX].ch;
+	co = world.map[x + y * MAPX].ch;
 	if (!co)
 	{
-		co = map[x + y * MAPX].to_ch;
+		co = world.map[x + y * MAPX].to_ch;
 	}
 	if (!co)
 	{
@@ -423,10 +423,10 @@ void plr_give(int cn)
 		return;
 	}
 
-	co = map[x + y * MAPX].ch;
+	co = world.map[x + y * MAPX].ch;
 	if (!co)
 	{
-		co = map[x + y * MAPX].to_ch;
+		co = world.map[x + y * MAPX].to_ch;
 	}
 	if (!co)
 	{
@@ -479,7 +479,7 @@ void plr_pickup(int cn)
 		return;
 	}
 
-	in = map[m].it;
+	in = world.map[m].it;
 	if (!in)
 	{
 		ch[cn].cerrno = ERR_FAILED;
@@ -502,7 +502,7 @@ void plr_pickup(int cn)
 		do_char_log(cn, 2, "You got %dG %dS\n", it[in].value / 100, it[in].value % 100);
 		chlog(cn, "Took %dG %dS", it[in].value / 100, it[in].value % 100);
 
-		map[m].it = 0;
+		world.map[m].it = 0;
 
 		it[in].used = USE_EMPTY;
 		it[in].x = 0;
@@ -525,7 +525,7 @@ void plr_pickup(int cn)
 		return;
 	}
 
-	map[m].it = 0;
+	world.map[m].it = 0;
 
 	if (ch[cn].flags & (CF_PLAYER))
 	{
@@ -619,7 +619,7 @@ void plr_use(int cn)
 		return;
 	}
 
-	in = map[m].it;
+	in = world.map[m].it;
 	if (!in)
 	{
 		ch[cn].cerrno = ERR_FAILED;
@@ -683,14 +683,14 @@ void plr_drop(int cn)
 		return;
 	}
 
-	if ((in2 = map[m].it)!=0 && (it[in2].flags & IF_STEPACTION))
+	if ((in2 = world.map[m].it)!=0 && (it[in2].flags & IF_STEPACTION))
 	{
 		step_driver(cn, in2);
 		ch[cn].cerrno = ERR_FAILED;
 		return;
 	}
 
-	if (map[m].ch || map[m].to_ch || map[m].it || (map[m].flags & MF_MOVEBLOCK))
+	if (world.map[m].ch || world.map[m].to_ch || world.map[m].it || (world.map[m].flags & MF_MOVEBLOCK))
 	{
 		ch[cn].cerrno = ERR_FAILED;
 		return;
@@ -773,7 +773,7 @@ void plr_drop(int cn)
 		chlog(cn, "Dropped %s", it[in].name);
 	}
 
-	map[m].it = in;
+	world.map[m].it = in;
 
 	it[in].x = (short)x;
 	it[in].y = (short)y;
@@ -838,17 +838,17 @@ void plr_misc(int cn)
 
 int plr_check_target(int m)
 {
-	if (map[m].ch || map[m].to_ch)
+	if (world.map[m].ch || world.map[m].to_ch)
 	{
 		return( 0);
 	}
 
-	if (map[m].flags & MF_MOVEBLOCK)
+	if (world.map[m].flags & MF_MOVEBLOCK)
 	{
 		return( 0);
 	}
 
-	if (map[m].it && (it[map[m].it].flags & IF_MOVEBLOCK))
+	if (world.map[m].it && (it[world.map[m].it].flags & IF_MOVEBLOCK))
 	{
 		return( 0);
 	}
@@ -863,7 +863,7 @@ int plr_set_target(int m, int cn)
 		return( 0);
 	}
 
-	map[m].to_ch = cn;
+	world.map[m].to_ch = cn;
 
 	return(1);
 }

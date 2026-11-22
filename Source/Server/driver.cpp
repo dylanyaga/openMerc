@@ -943,7 +943,7 @@ int npc_see(int cn, int co)
 		}
 	}
 
-	if (map[ch[cn].x + ch[cn].y * MAPX].flags & MF_INDOORS)
+	if (world.map[ch[cn].x + ch[cn].y * MAPX].flags & MF_INDOORS)
 	{
 		indoor1 = 1;
 	}
@@ -951,7 +951,7 @@ int npc_see(int cn, int co)
 	{
 		indoor1 = 0;
 	}
-	if (map[ch[co].x + ch[co].y * MAPX].flags & MF_INDOORS)
+	if (world.map[ch[co].x + ch[co].y * MAPX].flags & MF_INDOORS)
 	{
 		indoor2 = 1;
 	}
@@ -1585,7 +1585,7 @@ int npc_driver_high(int cn)
 	}
 
 	// create light
-	if (ch[cn].data[NPD_MAKELIGHT]>ch[cn].data[NPD_JOBPRIO] && check_dlight(ch[cn].x, ch[cn].y)<20 && map[ch[cn].x + ch[cn].y * MAPX].light<20)
+	if (ch[cn].data[NPD_MAKELIGHT]>ch[cn].data[NPD_JOBPRIO] && check_dlight(ch[cn].x, ch[cn].y)<20 && world.map[ch[cn].x + ch[cn].y * MAPX].light<20)
 	{
 		if (npc_try_spell(cn, cn, SK_LIGHT))
 		{
@@ -1756,7 +1756,7 @@ int npc_driver_high(int cn)
 		return( 0);
 	}
 
-	if (map[ch[cn].x + ch[cn].y * MAPX].flags & MF_INDOORS)
+	if (world.map[ch[cn].x + ch[cn].y * MAPX].flags & MF_INDOORS)
 	{
 		indoor1 = 1;
 	}
@@ -1769,9 +1769,9 @@ int npc_driver_high(int cn)
 	{
 		for (x = max(ch[cn].x - 8, 1); x<min(ch[cn].x + 8, MAPX - 1); x++)
 		{
-			if ((in = map[x + y * MAPX].it)!=0)
+			if ((in = world.map[x + y * MAPX].it)!=0)
 			{
-				if (map[x + y * MAPX].flags & MF_INDOORS)
+				if (world.map[x + y * MAPX].flags & MF_INDOORS)
 				{
 					indoor2 = 1;
 				}
@@ -1817,7 +1817,7 @@ int npc_driver_high(int cn)
 				    can_go(ch[cn].x, ch[cn].y, it[in].x, it[in].y) &&
 				    do_char_can_see_item(cn, in))
 				{
-					if (plr_check_target(x + y * MAPX + 1) && !map[x + y * MAPX + 1].it)
+					if (plr_check_target(x + y * MAPX + 1) && !world.map[x + y * MAPX + 1].it)
 					{
 						in2 = god_create_item(IT_REDFLOWER);
 						it[in2].carried = cn;
@@ -2219,7 +2219,7 @@ int npc_grave_logic(int cn)
 	{
 		for (x = max(ch[cn].x - 8, 1); x<min(ch[cn].x + 8, MAPX - 1); x++)
 		{
-			if ((in = map[x + y * MAPX].it)!=0)
+			if ((in = world.map[x + y * MAPX].it)!=0)
 			{
 				if (it[in].temp==IT_TOMBSTONE &&
 				    can_go(ch[cn].x, ch[cn].y, it[in].x, it[in].y) &&
@@ -2310,13 +2310,13 @@ void npc_driver_low(int cn)
 		if ((m = ch[cn].data[n])!=0)
 		{
 			// check if the door is free:
-			if (!map[m].ch && !map[m].to_ch &&
-			    !map[m + 1].ch && !map[m + 1].to_ch &&
-			    !map[m - 1].ch && !map[m - 1].to_ch &&
-			    !map[m + MAPX].ch && !map[m + MAPX].to_ch &&
-			    !map[m - MAPX].ch && !map[m - MAPX].to_ch)
+			if (!world.map[m].ch && !world.map[m].to_ch &&
+			    !world.map[m + 1].ch && !world.map[m + 1].to_ch &&
+			    !world.map[m - 1].ch && !world.map[m - 1].to_ch &&
+			    !world.map[m + MAPX].ch && !world.map[m + MAPX].to_ch &&
+			    !world.map[m - MAPX].ch && !world.map[m - MAPX].to_ch)
 			{
-				in = map[m].it;
+				in = world.map[m].it;
 				if (in && it[in].active)
 				{
 					ch[cn].misc_action  = DR_USE;
@@ -2333,7 +2333,7 @@ void npc_driver_low(int cn)
 	{
 		if ((m = ch[cn].data[n])!=0 && m<MAPX * MAPY)
 		{
-			in = map[m].it;
+			in = world.map[m].it;
 			if (in && !it[in].active)
 			{
 				ch[cn].misc_action  = DR_USE;
@@ -2580,7 +2580,7 @@ void npc_driver_low(int cn)
 		{
 			n = 0;
 
-			in = map[446 + 347 * MAPX].it;
+			in = world.map[446 + 347 * MAPX].it;
 			if (in)
 			{
 				if (!it[in].active)
@@ -2595,7 +2595,7 @@ void npc_driver_low(int cn)
 					}
 				}
 			}
-			in = map[450 + 351 * MAPX].it;
+			in = world.map[450 + 351 * MAPX].it;
 			if (in)
 			{
 				if (!it[in].active)
@@ -2610,7 +2610,7 @@ void npc_driver_low(int cn)
 					}
 				}
 			}
-			in = map[457 + 348 * MAPX].it;
+			in = world.map[457 + 348 * MAPX].it;
 			if (in)
 			{
 				if (!it[in].active)
@@ -2625,7 +2625,7 @@ void npc_driver_low(int cn)
 					}
 				}
 			}
-			in = map[457 + 340 * MAPX].it;
+			in = world.map[457 + 340 * MAPX].it;
 			if (in)
 			{
 				if (!it[in].active)
@@ -2640,7 +2640,7 @@ void npc_driver_low(int cn)
 					}
 				}
 			}
-			in = map[449 + 340 * MAPX].it;
+			in = world.map[449 + 340 * MAPX].it;
 			if (in)
 			{
 				if (!it[in].active)

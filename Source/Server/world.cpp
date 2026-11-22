@@ -15,7 +15,6 @@
 #include "world.h"
 
 /* the transitional globals (data.h); valid while the World is open */
-struct map *map;
 struct character *ch;
 struct item *it;
 
@@ -176,7 +175,6 @@ bool World::open()
 		return(false);
 	}
 
-	::map   = map.data();
 	ch      = chars.data();
 	it      = items.data();
 	return(true);
@@ -208,7 +206,6 @@ void World::close()
 	effects.unmap();
 	globals.unmap();
 
-	::map = nullptr;
 	ch = nullptr;
 	it = nullptr;
 }

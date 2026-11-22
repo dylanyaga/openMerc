@@ -387,12 +387,12 @@ int god_drop_item(int nr, int x, int y)
 		return( 0);
 	}
 	m = XY2M(x, y);
-	if (map[m].ch || map[m].to_ch || map[m].it || (map[m].flags & (MF_MOVEBLOCK | MF_DEATHTRAP)) || map[m].fsprite)
+	if (world.map[m].ch || world.map[m].to_ch || world.map[m].it || (world.map[m].flags & (MF_MOVEBLOCK | MF_DEATHTRAP)) || world.map[m].fsprite)
 	{
 		return( 0);
 	}
 
-	map[m].it = nr;
+	world.map[m].it = nr;
 
 	it[nr].x = (short)x;
 	it[nr].y = (short)y;
@@ -556,8 +556,8 @@ int god_drop_char(int cn, int x, int y)
 	}
 
 	m = x + y * MAPX;
-	if (map[m].ch || map[m].to_ch || ((in = map[m].it)!=0 && (it[in].flags & IF_MOVEBLOCK)) || (map[m].flags & MF_MOVEBLOCK) ||
-	    (map[m].flags & MF_TAVERN) || (map[m].flags & MF_DEATHTRAP))
+	if (world.map[m].ch || world.map[m].to_ch || ((in = world.map[m].it)!=0 && (it[in].flags & IF_MOVEBLOCK)) || (world.map[m].flags & MF_MOVEBLOCK) ||
+	    (world.map[m].flags & MF_TAVERN) || (world.map[m].flags & MF_DEATHTRAP))
 	{
 		return( 0);
 	}

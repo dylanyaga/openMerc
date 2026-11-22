@@ -100,7 +100,7 @@ TEST_CASE("World: a new world is built from nothing (like the original load())")
 	REQUIRE(world.open());
 	CHECK(fs::file_size(".dat/char.dat")==CHARSIZE);
 	CHECK(fs::file_size(".dat/map.dat")==MAPSIZE);
-	CHECK(v(map[0].sprite)==SPR_GROUND1);      /* the fill record */
+	CHECK(v(world.map[0].sprite)==SPR_GROUND1);      /* the fill record */
 	world.close();
 }
 

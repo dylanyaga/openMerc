@@ -224,7 +224,7 @@ static void lightage(int in, int multi)
 		return;
 	}
 
-	light = map[m].light;
+	light = world.map[m].light;
 	if (light<1)
 	{
 		return;
@@ -452,7 +452,7 @@ static int may_deactivate(int in)
 		{
 			return( 1);
 		}
-		if ((in2 = map[m].it)==0)
+		if ((in2 = world.map[m].it)==0)
 		{
 			return( 0);
 		}
@@ -572,11 +572,11 @@ static void item_tick_expire(void)
 
 	for (x = 0, m = y * MAPX; x<MAPX; x++, m++)
 	{
-		if ((in = map[m].it)!=0)
+		if ((in = world.map[m].it)!=0)
 		{
 			if ((it[in].flags & IF_REACTIVATE) && !it[in].active)
 			{
-				if (!map[m].ch && !map[m].to_ch)
+				if (!world.map[m].ch && !world.map[m].to_ch)
 				{
 					it[in].active = it[in].duration;
 					if (it[in].light[0]!=it[in].light[1])
@@ -590,7 +590,7 @@ static void item_tick_expire(void)
 			{
 				if (it[in].active<=EXP_TIME)
 				{
-					if (may_deactivate(in) && !map[m].ch && !map[m].to_ch)
+					if (may_deactivate(in) && !world.map[m].ch && !world.map[m].to_ch)
 					{
 						use_driver(0, in, 0);
 						it[in].active = 0;
@@ -629,7 +629,7 @@ static void item_tick_expire(void)
 			{
 				goto noexpire;
 			}
-			if ((map[m].flags & MF_NOEXPIRE) && it[in].driver!=IDR_TOMB)
+			if ((world.map[m].flags & MF_NOEXPIRE) && it[in].driver!=IDR_TOMB)
 			{
 				goto noexpire;                                                  // yuck!
 			}
@@ -667,7 +667,7 @@ static void item_tick_expire(void)
 				{
 					do_add_light(x, y, -it[in].light[act]);
 				}
-				map[m].it = 0;
+				world.map[m].it = 0;
 				it[in].used = USE_EMPTY;
 				world.globals->expire_cnt++;
 
@@ -703,30 +703,30 @@ static void item_tick_expire(void)
 
 noexpire:
 		// checker
-		if ((cn = map[m].ch)!=0)
+		if ((cn = world.map[m].ch)!=0)
 		{
 			if (ch[cn].x!=x || ch[cn].y!=y || ch[cn].used!=USE_ACTIVE)
 			{
-				xlog("map[%d,%d].ch reset from %d (%s) to 0", x, y, cn, ch[cn].reference);
-				map[m].ch = 0;
+				xlog("world.map[%d,%d].ch reset from %d (%s) to 0", x, y, cn, ch[cn].reference);
+				world.map[m].ch = 0;
 				world.globals->lost_cnt++;
 			}
 		}
-		if ((cn = map[m].to_ch)!=0)
+		if ((cn = world.map[m].to_ch)!=0)
 		{
 			if (ch[cn].tox!=x || ch[cn].toy!=y || ch[cn].used!=USE_ACTIVE)
 			{
-				xlog("map[%d,%d].to_ch reset from %d (%s) to 0", x, y, cn, ch[cn].reference);
-				map[m].to_ch = 0;
+				xlog("world.map[%d,%d].to_ch reset from %d (%s) to 0", x, y, cn, ch[cn].reference);
+				world.map[m].to_ch = 0;
 				world.globals->lost_cnt++;
 			}
 		}
-		if ((in = map[m].it)!=0)
+		if ((in = world.map[m].it)!=0)
 		{
 			if (it[in].x!=x || it[in].y!=y || it[in].used!=USE_ACTIVE)
 			{
-				xlog("map[%d,%d].it reset from %d (%s) to 0", x, y, in, it[in].reference);
-				map[m].it = 0;
+				xlog("world.map[%d,%d].it reset from %d (%s) to 0", x, y, in, it[in].reference);
+				world.map[m].it = 0;
 				world.globals->lost_cnt++;
 			}
 		}
@@ -831,7 +831,7 @@ static void item_tick_gc(void)
 		}
 		else
 		{
-			in2 = map[it[n].x + it[n].y * MAPX].it;
+			in2 = world.map[it[n].x + it[n].y * MAPX].it;
 			if (in2==n)
 			{
 				continue;

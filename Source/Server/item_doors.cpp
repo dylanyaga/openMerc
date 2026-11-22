@@ -29,7 +29,7 @@ int sub_door_driver(int cn, int in)
 
 		for (n = 0; n<4; n++)
 		{
-			in2 = map[loctab[n]].it;
+			in2 = world.map[loctab[n]].it;
 			if (!in2)
 			{
 				continue;
@@ -74,7 +74,7 @@ int use_door(int cn, int in)
 {
 	int in2, lock = 0, n, skill, power, temp, flags;
 
-	if (map[it[in].x + it[in].y * MAPX].ch)
+	if (world.map[it[in].x + it[in].y * MAPX].ch)
 	{
 		return( 0);
 	}
@@ -175,7 +175,7 @@ int use_lever(int cn, int in)
 	int in2, m;
 
 	m = it[in].data[IDD_LEVER_TARGET];
-	in2 = map[m].it;
+	in2 = world.map[m].it;
 
 	if (!in2)
 	{

@@ -92,7 +92,7 @@ int char_moveto(int cn, int x, int y, int flag, int x2, int y2)
 			act_turn_right(cn);
 			return( 0);
 		}
-		if ((in = map[(ch[cn].x + 1) + (ch[cn].y) * MAPX].it)!=0 && !it[in].active && it[in].driver==IDR_DOOR)
+		if ((in = world.map[(ch[cn].x + 1) + (ch[cn].y) * MAPX].it)!=0 && !it[in].active && it[in].driver==IDR_DOOR)
 		{
 			act_use(cn);
 			return( 0);
@@ -105,7 +105,7 @@ int char_moveto(int cn, int x, int y, int flag, int x2, int y2)
 			act_turn_left(cn);
 			return( 0);
 		}
-		if ((in = map[(ch[cn].x - 1) + (ch[cn].y) * MAPX].it)!=0 && !it[in].active && it[in].driver==IDR_DOOR)
+		if ((in = world.map[(ch[cn].x - 1) + (ch[cn].y) * MAPX].it)!=0 && !it[in].active && it[in].driver==IDR_DOOR)
 		{
 			act_use(cn);
 			return( 0);
@@ -118,7 +118,7 @@ int char_moveto(int cn, int x, int y, int flag, int x2, int y2)
 			act_turn_down(cn);
 			return( 0);
 		}
-		if ((in = map[(ch[cn].x) + (ch[cn].y + 1) * MAPX].it)!=0 && !it[in].active && it[in].driver==IDR_DOOR)
+		if ((in = world.map[(ch[cn].x) + (ch[cn].y + 1) * MAPX].it)!=0 && !it[in].active && it[in].driver==IDR_DOOR)
 		{
 			act_use(cn);
 			return( 0);
@@ -131,7 +131,7 @@ int char_moveto(int cn, int x, int y, int flag, int x2, int y2)
 			act_turn_up(cn);
 			return( 0);
 		}
-		if ((in = map[(ch[cn].x) + (ch[cn].y - 1) * MAPX].it)!=0 && !it[in].active && it[in].driver==IDR_DOOR)
+		if ((in = world.map[(ch[cn].x) + (ch[cn].y - 1) * MAPX].it)!=0 && !it[in].active && it[in].driver==IDR_DOOR)
 		{
 			act_use(cn);
 			return( 0);
@@ -166,7 +166,7 @@ int char_dropto(int cn, int x, int y)
 			act_turn_right(cn);
 			return( 0);
 		}
-//		if (map[m].ch || map[m].to_ch || map[m].it || (map[m].flags&MF_MOVEBLOCK)) return-1;
+//		if (world.map[m].ch || world.map[m].to_ch || world.map[m].it || (world.map[m].flags&MF_MOVEBLOCK)) return-1;
 		act_drop(cn);
 		return(1);
 	}
@@ -177,7 +177,7 @@ int char_dropto(int cn, int x, int y)
 			act_turn_left(cn);
 			return( 0);
 		}
-//		if (map[m].ch || map[m].to_ch || map[m].it || (map[m].flags&MF_MOVEBLOCK)) return-1;
+//		if (world.map[m].ch || world.map[m].to_ch || world.map[m].it || (world.map[m].flags&MF_MOVEBLOCK)) return-1;
 		act_drop(cn);
 		return(1);
 	}
@@ -188,7 +188,7 @@ int char_dropto(int cn, int x, int y)
 			act_turn_down(cn);
 			return( 0);
 		}
-//		if (map[m].ch || map[m].to_ch || map[m].it || (map[m].flags&MF_MOVEBLOCK)) return-1;
+//		if (world.map[m].ch || world.map[m].to_ch || world.map[m].it || (world.map[m].flags&MF_MOVEBLOCK)) return-1;
 		act_drop(cn);
 		return(1);
 	}
@@ -199,7 +199,7 @@ int char_dropto(int cn, int x, int y)
 			act_turn_up(cn);
 			return( 0);
 		}
-//		if (map[m].ch || map[m].to_ch || map[m].it || (map[m].flags&MF_MOVEBLOCK)) return-1;
+//		if (world.map[m].ch || world.map[m].to_ch || world.map[m].it || (world.map[m].flags&MF_MOVEBLOCK)) return-1;
 		act_drop(cn);
 		return(1);
 	}

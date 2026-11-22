@@ -287,7 +287,7 @@ int use_kill_undead(int cn, int in)
 			{
 				continue;
 			}
-			if ((co = map[x + y * MAPX].ch)!=0)
+			if ((co = world.map[x + y * MAPX].ch)!=0)
 			{
 				if (ch[co].flags & CF_UNDEAD)
 				{

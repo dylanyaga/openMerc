@@ -13,7 +13,7 @@
 
 int can_drop(int m)
 {
-	if (map[m].ch || map[m].to_ch || map[m].it || (map[m].flags & MF_MOVEBLOCK) || (map[m].flags & MF_DEATHTRAP) || map[m].fsprite)
+	if (world.map[m].ch || world.map[m].to_ch || world.map[m].it || (world.map[m].flags & MF_MOVEBLOCK) || (world.map[m].flags & MF_DEATHTRAP) || world.map[m].fsprite)
 	{
 		return( 0);
 	}
@@ -48,7 +48,7 @@ static void fx_injured(int n)
 	if (world.effects[n].duration==0)
 	{
 		world.effects[n].used = USE_EMPTY;
-		map[world.effects[n].data[FXD_X] + world.effects[n].data[FXD_Y] * MAPX].flags &= ~(MF_GFX_INJURED | MF_GFX_INJURED1 | MF_GFX_INJURED2);
+		world.map[world.effects[n].data[FXD_X] + world.effects[n].data[FXD_Y] * MAPX].flags &= ~(MF_GFX_INJURED | MF_GFX_INJURED1 | MF_GFX_INJURED2);
 	}
 }
 
@@ -64,7 +64,7 @@ static void fx_respawntimer(int n)
 	if (world.effects[n].duration==0 && plr_check_target(world.effects[n].data[FXD_X] + world.effects[n].data[FXD_Y] * MAPX))
 	{
 		m = world.effects[n].data[FXD_X] + world.effects[n].data[FXD_Y] * MAPX;
-		map[m].flags |= MF_MOVEBLOCK;
+		world.map[m].flags |= MF_MOVEBLOCK;
 		world.effects[n].type = FX_RESPAWNMIST;
 	}
 }
@@ -81,13 +81,13 @@ static void fx_deathmist(int n)
 		world.effects[n].used = 0;
 
 		m = world.effects[n].data[FXD_X] + world.effects[n].data[FXD_Y] * MAPX;
-		map[m].flags &= ~MF_GFX_DEATH;
+		world.map[m].flags &= ~MF_GFX_DEATH;
 	}
 	else
 	{
 		m = world.effects[n].data[FXD_X] + world.effects[n].data[FXD_Y] * MAPX;
-		map[m].flags &= ~MF_GFX_DEATH;
-		map[m].flags |= ((unsigned long long)world.effects[n].duration) << 40;
+		world.map[m].flags &= ~MF_GFX_DEATH;
+		world.map[m].flags |= ((unsigned long long)world.effects[n].duration) << 40;
 
 		if (world.effects[n].duration==9)
 		{
@@ -244,7 +244,7 @@ static void fx_deathmist(int n)
 
 				if (flag)
 				{
-					map[m].flags |= MF_MOVEBLOCK;
+					world.map[m].flags |= MF_MOVEBLOCK;
 					fn = fx_add_effect(FX_TOMB, 0, m % MAPX, m / MAPX, world.effects[n].data[FXD_CHAR]);
 					world.effects[fn].data[FXD_KILLER] = world.effects[n].data[FXD_KILLER];
 				}
@@ -293,8 +293,8 @@ static void fx_tomb(int n)
 		co = world.effects[n].data[FXD_CHAR];
 
 		m = world.effects[n].data[FXD_X] + world.effects[n].data[FXD_Y] * MAPX;
-		map[m].flags &= ~MF_GFX_TOMB;
-		map[m].flags &= ~MF_MOVEBLOCK;
+		world.map[m].flags &= ~MF_GFX_TOMB;
+		world.map[m].flags &= ~MF_MOVEBLOCK;
 
 		in = god_create_item(IT_TOMBSTONE);
 		it[in].data[IDD_TOMB_BODY] = co;
@@ -321,8 +321,8 @@ static void fx_tomb(int n)
 	else
 	{
 		m = world.effects[n].data[FXD_X] + world.effects[n].data[FXD_Y] * MAPX;
-		map[m].flags &= ~MF_GFX_TOMB;
-		map[m].flags |= ((unsigned long long)world.effects[n].duration) << 35;
+		world.map[m].flags &= ~MF_GFX_TOMB;
+		world.map[m].flags |= ((unsigned long long)world.effects[n].duration) << 35;
 	}
 }
 
@@ -337,12 +337,12 @@ static void fx_evilmagic(int n)
 	{
 
 		world.effects[n].used = USE_EMPTY;
-		map[m].flags &= ~MF_GFX_EMAGIC;
+		world.map[m].flags &= ~MF_GFX_EMAGIC;
 	}
 	else
 	{
-		map[m].flags &= ~MF_GFX_EMAGIC;
-		map[m].flags |= ((unsigned long long)world.effects[n].duration) << 45;
+		world.map[m].flags &= ~MF_GFX_EMAGIC;
+		world.map[m].flags |= ((unsigned long long)world.effects[n].duration) << 45;
 	}
 }
 
@@ -357,12 +357,12 @@ static void fx_goodmagic(int n)
 	{
 
 		world.effects[n].used = USE_EMPTY;
-		map[m].flags &= ~MF_GFX_GMAGIC;
+		world.map[m].flags &= ~MF_GFX_GMAGIC;
 	}
 	else
 	{
-		map[m].flags &= ~MF_GFX_GMAGIC;
-		map[m].flags |= ((unsigned long long)world.effects[n].duration) << 48;
+		world.map[m].flags &= ~MF_GFX_GMAGIC;
+		world.map[m].flags |= ((unsigned long long)world.effects[n].duration) << 48;
 	}
 }
 
@@ -376,12 +376,12 @@ static void fx_castermagic(int n)
 	if (world.effects[n].duration==8)
 	{
 		world.effects[n].used = USE_EMPTY;
-		map[m].flags &= ~MF_GFX_CMAGIC;
+		world.map[m].flags &= ~MF_GFX_CMAGIC;
 	}
 	else
 	{
-		map[m].flags &= ~MF_GFX_CMAGIC;
-		map[m].flags |= ((unsigned long long)world.effects[n].duration) << 51;
+		world.map[m].flags &= ~MF_GFX_CMAGIC;
+		world.map[m].flags |= ((unsigned long long)world.effects[n].duration) << 51;
 	}
 }
 
@@ -395,22 +395,22 @@ static void fx_respawnmist(int n)
 	{
 		world.effects[n].used = 0;
 		m = world.effects[n].data[FXD_X] + world.effects[n].data[FXD_Y] * MAPX;
-		map[m].flags &= ~MF_GFX_DEATH;
+		world.map[m].flags &= ~MF_GFX_DEATH;
 	}
 	else
 	{
 		m = world.effects[n].data[FXD_X] + world.effects[n].data[FXD_Y] * MAPX;
-		map[m].flags &= ~MF_GFX_DEATH;
-		map[m].flags |= ((unsigned long long)world.effects[n].duration) << 40;
+		world.map[m].flags &= ~MF_GFX_DEATH;
+		world.map[m].flags |= ((unsigned long long)world.effects[n].duration) << 40;
 		if (world.effects[n].duration==9)
 		{
 			m = world.effects[n].data[FXD_X] + world.effects[n].data[FXD_Y] * MAPX;
-			map[m].flags &= ~MF_MOVEBLOCK;
+			world.map[m].flags &= ~MF_MOVEBLOCK;
 			if (!pop_create_char(world.effects[n].data[FXD_TEMPLATE], 1) && (world.char_templates[world.effects[n].data[FXD_TEMPLATE]].flags & CF_RESPAWN))
 			{
 				world.effects[n].type = FX_RESPAWNTIMER;
 				world.effects[n].duration = TICKS * 60 * 5;      // try again every 5 minutes
-				map[m].flags &= ~MF_GFX_DEATH;
+				world.map[m].flags &= ~MF_GFX_DEATH;
 			}
 		}
 	}
@@ -430,7 +430,7 @@ static void fx_itemanim(int n)
 
 	if (world.effects[n].duration==0)
 	{
-		map[it[in].x + it[in].y * MAPX].it = 0;
+		world.map[it[in].x + it[in].y * MAPX].it = 0;
 		if (world.effects[n].data[FXD_ANIM_MONSTER])
 		{
 			cn = pop_create_char(world.effects[n].data[FXD_ANIM_MONSTER], 0);
@@ -457,30 +457,30 @@ static void fx_respawnitem(int n)
 		m = world.effects[n].data[FXD_X] + world.effects[n].data[FXD_Y] * MAPX;
 
 		// check if object isnt allowed to respawn (supporting beams for mine)
-		if (is_beam(map[m].it) ||
-		    is_beam(map[m - 1].it) || is_beam(map[m + 1].it) ||
-		    is_beam(map[m - MAPX].it) || is_beam(map[m + MAPX].it) ||
+		if (is_beam(world.map[m].it) ||
+		    is_beam(world.map[m - 1].it) || is_beam(world.map[m + 1].it) ||
+		    is_beam(world.map[m - MAPX].it) || is_beam(world.map[m + MAPX].it) ||
 
-		    is_beam(map[m - 2].it) || is_beam(map[m + 2].it) ||
-		    is_beam(map[m - 2 * MAPX].it) || is_beam(map[m + 2 * MAPX].it) ||
+		    is_beam(world.map[m - 2].it) || is_beam(world.map[m + 2].it) ||
+		    is_beam(world.map[m - 2 * MAPX].it) || is_beam(world.map[m + 2 * MAPX].it) ||
 
-		    is_beam(map[m - 1 + 1 * MAPX].it) || is_beam(map[m + 1 + 1 * MAPX].it) ||
-		    is_beam(map[m - 1 - 1 * MAPX].it) || is_beam(map[m + 1 - 1 * MAPX].it) ||
+		    is_beam(world.map[m - 1 + 1 * MAPX].it) || is_beam(world.map[m + 1 + 1 * MAPX].it) ||
+		    is_beam(world.map[m - 1 - 1 * MAPX].it) || is_beam(world.map[m + 1 - 1 * MAPX].it) ||
 
-		    is_beam(map[m - 2 + 1 * MAPX].it) || is_beam(map[m + 2 + 1 * MAPX].it) ||
-		    is_beam(map[m - 2 - 1 * MAPX].it) || is_beam(map[m + 2 - 1 * MAPX].it) ||
+		    is_beam(world.map[m - 2 + 1 * MAPX].it) || is_beam(world.map[m + 2 + 1 * MAPX].it) ||
+		    is_beam(world.map[m - 2 - 1 * MAPX].it) || is_beam(world.map[m + 2 - 1 * MAPX].it) ||
 
-		    is_beam(map[m - 1 + 2 * MAPX].it) || is_beam(map[m + 1 + 2 * MAPX].it) ||
-		    is_beam(map[m - 1 - 2 * MAPX].it) || is_beam(map[m + 1 - 2 * MAPX].it) ||
+		    is_beam(world.map[m - 1 + 2 * MAPX].it) || is_beam(world.map[m + 1 + 2 * MAPX].it) ||
+		    is_beam(world.map[m - 1 - 2 * MAPX].it) || is_beam(world.map[m + 1 - 2 * MAPX].it) ||
 
-		    is_beam(map[m - 2 + 2 * MAPX].it) || is_beam(map[m + 2 + 2 * MAPX].it) ||
-		    is_beam(map[m - 2 - 2 * MAPX].it) || is_beam(map[m + 2 - 2 * MAPX].it))
+		    is_beam(world.map[m - 2 + 2 * MAPX].it) || is_beam(world.map[m + 2 + 2 * MAPX].it) ||
+		    is_beam(world.map[m - 2 - 2 * MAPX].it) || is_beam(world.map[m + 2 - 2 * MAPX].it))
 		{
 			world.effects[n].duration = TICKS * 60 * 15;
 			return;
 		}
-		in2 = map[m].it;
-		map[m].it = 0;
+		in2 = world.map[m].it;
+		world.map[m].it = 0;
 
 		in = god_create_item(world.effects[n].data[FXD_TEMPLATE]);
 
@@ -488,7 +488,7 @@ static void fx_respawnitem(int n)
 		{
 			world.effects[n].duration = TICKS * 60;
 			it[in].used = USE_EMPTY;
-			map[m].it = in2;
+			world.map[m].it = in2;
 		}
 		else
 		{
@@ -525,14 +525,14 @@ static void fx_teleportmist(int n)
 		world.effects[n].used = 0;
 
 		m = world.effects[n].data[FXD_X] + world.effects[n].data[FXD_Y] * MAPX;
-		map[m].flags &= ~MF_GFX_DEATH;
+		world.map[m].flags &= ~MF_GFX_DEATH;
 	}
 	else
 	{
 
 		m = world.effects[n].data[FXD_X] + world.effects[n].data[FXD_Y] * MAPX;
-		map[m].flags &= ~MF_GFX_DEATH;
-		map[m].flags |= ((unsigned long long)world.effects[n].duration) << 40;
+		world.map[m].flags &= ~MF_GFX_DEATH;
+		world.map[m].flags |= ((unsigned long long)world.effects[n].duration) << 40;
 	}
 }
 

@@ -23,7 +23,7 @@ static void trap1(int cn, int in)
 
 	if ((n = it[in].data[IDD_TRAP_LINK]))
 	{
-		in = map[n].it;
+		in = world.map[n].it;
 		if (!in || it[in].active || it[in].data[0])
 		{
 			do_char_log(cn, 0, "You stepped on a trap, but nothing happened!\n");
@@ -200,11 +200,11 @@ int step_portal2_lab13(int cn, int in)
 	{
 		for (y = 594; y<=608 && !flag; y++)
 		{
-			if ((co = map[x + y * MAPX].ch)!=0 && co!=cn && (ch[co].flags & (CF_PLAYER)))
+			if ((co = world.map[x + y * MAPX].ch)!=0 && co!=cn && (ch[co].flags & (CF_PLAYER)))
 			{
 				flag = 1;
 			}
-			if ((in2 = map[x + y * MAPX].it)!=0 && (it[in2].temp==IT_GORGE13KEY || it[in2].temp==IT_TOMBSTONE))
+			if ((in2 = world.map[x + y * MAPX].it)!=0 && (it[in2].temp==IT_GORGE13KEY || it[in2].temp==IT_TOMBSTONE))
 			{
 				flag = 2;
 			}
@@ -215,11 +215,11 @@ int step_portal2_lab13(int cn, int in)
 	{
 		for (y = 593; y<=602 && !flag; y++)
 		{
-			if ((co = map[x + y * MAPX].ch)!=0 && co!=cn && (ch[co].flags & (CF_PLAYER)))
+			if ((co = world.map[x + y * MAPX].ch)!=0 && co!=cn && (ch[co].flags & (CF_PLAYER)))
 			{
 				flag = 1;
 			}
-			if ((in2 = map[x + y * MAPX].it)!=0 && (it[in2].temp==IT_GORGE13KEY || it[in2].temp==IT_TOMBSTONE))
+			if ((in2 = world.map[x + y * MAPX].it)!=0 && (it[in2].temp==IT_GORGE13KEY || it[in2].temp==IT_TOMBSTONE))
 			{
 				flag = 2;
 			}
@@ -346,7 +346,7 @@ int step_portal_arena(int cn, int in)
 	{
 		for (y = ys; y<=ye; y++)
 		{
-			if (map[x + y * MAPX].ch)
+			if (world.map[x + y * MAPX].ch)
 			{
 				do_char_log(cn, 1, "The arena is busy. Please come back later.\n");
 				return(-1);
@@ -395,23 +395,23 @@ int step_teleport(int cn, int in)
 	for (j = 0; j<(int)ARRAYSIZE(loc_off); j++)
 	{
 		m2 = m + loc_off[j];
-		if (map[m2].flags & MF_MOVEBLOCK)
+		if (world.map[m2].flags & MF_MOVEBLOCK)
 		{
 			continue;
 		}
-		if (map[m2].ch)
+		if (world.map[m2].ch)
 		{
 			continue;
 		}
-		if (map[m2].to_ch)
+		if (world.map[m2].to_ch)
 		{
 			continue;
 		}
-		if ((in = map[m2].it)!=0 && (it[in].flags & IF_MOVEBLOCK))
+		if ((in = world.map[m2].it)!=0 && (it[in].flags & IF_MOVEBLOCK))
 		{
 			continue;
 		}
-		if (map[m2].flags & (MF_TAVERN | MF_DEATHTRAP))
+		if (world.map[m2].flags & (MF_TAVERN | MF_DEATHTRAP))
 		{
 			continue;
 		}
@@ -434,8 +434,8 @@ int step_teleport(int cn, int in)
 
 
 	// instead of plr_map_set(cn);
-	map[m3].ch = cn;
-	map[m3].to_ch = 0;
+	world.map[m3].ch = cn;
+	world.map[m3].to_ch = 0;
 	ch[cn].x = m3 % MAPX;
 	ch[cn].y = m3 / MAPX;
 	do_area_notify(cn, 0, ch[cn].x, ch[cn].y, NT_SEE, cn, 0, 0, 0);

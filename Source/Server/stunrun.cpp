@@ -186,8 +186,8 @@ int npc_check_target(int x, int y)
 
 	m = x + y * MAPX;
 
-	if (((unsigned int)map[m].flags & (MF_MOVEBLOCK | MF_NOMONST)) || map[m].ch || map[m].to_ch ||
-	    ((in = map[m].it) && (it[in].flags & IF_MOVEBLOCK) && it[in].driver!=IDR_DOOR))
+	if (((unsigned int)world.map[m].flags & (MF_MOVEBLOCK | MF_NOMONST)) || world.map[m].ch || world.map[m].to_ch ||
+	    ((in = world.map[m].it) && (it[in].flags & IF_MOVEBLOCK) && it[in].driver!=IDR_DOOR))
 	{
 		return( 0);
 	}
@@ -759,7 +759,7 @@ int npc_stunrun_high(int cn)
 				{
 					for (x = 212; x<=232 && !tmp; x++)
 					{
-						if ((co = map[x + y * MAPX].ch) && ch[co].data[CHD_GROUP]!=ch[cn].data[CHD_GROUP])
+						if ((co = world.map[x + y * MAPX].ch) && ch[co].data[CHD_GROUP]!=ch[cn].data[CHD_GROUP])
 						{
 							tmp = 1;
 						}

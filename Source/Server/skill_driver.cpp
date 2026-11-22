@@ -203,7 +203,7 @@ int add_spell(int cn, int in)
 	int m;
 
 	m = ch[cn].x + ch[cn].y * MAPX;
-	if (map[m].flags & CF_NOMAGIC)
+	if (world.map[m].flags & CF_NOMAGIC)
 	{
 		return( 0);
 	}
@@ -1232,28 +1232,28 @@ void skill_curse(int cn)
 	co_orig = co;
 
 	m = ch[cn].x + ch[cn].y * MAPX;
-	if ((co = map[m + 1].ch)!=0 && ch[co].attack_cn==cn && co_orig!=co)
+	if ((co = world.map[m + 1].ch)!=0 && ch[co].attack_cn==cn && co_orig!=co)
 	{
 		if (ch[cn].skill[SK_CURSE][5] + RANDOM(20)>ch[co].skill[SK_RESIST][5] + RANDOM(20))
 		{
 			spell_curse(cn, co, ch[cn].skill[SK_CURSE][5]);
 		}
 	}
-	if ((co = map[m - 1].ch)!=0 && ch[co].attack_cn==cn && co_orig!=co)
+	if ((co = world.map[m - 1].ch)!=0 && ch[co].attack_cn==cn && co_orig!=co)
 	{
 		if (ch[cn].skill[SK_CURSE][5] + RANDOM(20)>ch[co].skill[SK_RESIST][5] + RANDOM(20))
 		{
 			spell_curse(cn, co, ch[cn].skill[SK_CURSE][5]);
 		}
 	}
-	if ((co = map[m + MAPX].ch)!=0 && ch[co].attack_cn==cn && co_orig!=co)
+	if ((co = world.map[m + MAPX].ch)!=0 && ch[co].attack_cn==cn && co_orig!=co)
 	{
 		if (ch[cn].skill[SK_CURSE][5] + RANDOM(20)>ch[co].skill[SK_RESIST][5] + RANDOM(20))
 		{
 			spell_curse(cn, co, ch[cn].skill[SK_CURSE][5]);
 		}
 	}
-	if ((co = map[m - MAPX].ch)!=0 && ch[co].attack_cn==cn && co_orig!=co)
+	if ((co = world.map[m - MAPX].ch)!=0 && ch[co].attack_cn==cn && co_orig!=co)
 	{
 		if (ch[cn].skill[SK_CURSE][5] + RANDOM(20)>ch[co].skill[SK_RESIST][5] + RANDOM(20))
 		{
@@ -1376,7 +1376,7 @@ void skill_warcry(int cn)
 	{
 		for (y = yf; y<yt; y++)
 		{
-			if ((co = map[x + y * MAPX].ch))
+			if ((co = world.map[x + y * MAPX].ch))
 			{
 				if (warcry(cn, co, power))
 				{
@@ -1702,7 +1702,7 @@ void skill_blast(int cn)
 	dam = dam / 2 + dam / 4;
 
 	m = ch[cn].x + ch[cn].y * MAPX;
-	if ((co = map[m + 1].ch)!=0 && ch[co].attack_cn==cn && co_orig!=co)
+	if ((co = world.map[m + 1].ch)!=0 && ch[co].attack_cn==cn && co_orig!=co)
 	{
 		chlog(cn, "Cast Blast on %s", ch[co].name);
 
@@ -1719,7 +1719,7 @@ void skill_blast(int cn)
 
 		fx_add_effect(FX_EVILMAGIC, 0, ch[co].x, ch[co].y, 0);
 	}
-	if ((co = map[m - 1].ch)!=0 && ch[co].attack_cn==cn && co_orig!=co)
+	if ((co = world.map[m - 1].ch)!=0 && ch[co].attack_cn==cn && co_orig!=co)
 	{
 		chlog(cn, "Cast Blast on %s", ch[co].name);
 
@@ -1736,7 +1736,7 @@ void skill_blast(int cn)
 
 		fx_add_effect(FX_EVILMAGIC, 0, ch[co].x, ch[co].y, 0);
 	}
-	if ((co = map[m + MAPX].ch)!=0 && ch[co].attack_cn==cn && co_orig!=co)
+	if ((co = world.map[m + MAPX].ch)!=0 && ch[co].attack_cn==cn && co_orig!=co)
 	{
 		chlog(cn, "Cast Blast on %s", ch[co].name);
 
@@ -1753,7 +1753,7 @@ void skill_blast(int cn)
 
 		fx_add_effect(FX_EVILMAGIC, 0, ch[co].x, ch[co].y, 0);
 	}
-	if ((co = map[m - MAPX].ch)!=0 && ch[co].attack_cn==cn && co_orig!=co)
+	if ((co = world.map[m - MAPX].ch)!=0 && ch[co].attack_cn==cn && co_orig!=co)
 	{
 		chlog(cn, "Cast Blast on %s", ch[co].name);
 
@@ -2023,28 +2023,28 @@ void skill_stun(int cn)
 	co_orig = co;
 
 	m = ch[cn].x + ch[cn].y * MAPX;
-	if ((co = map[m + 1].ch)!=0 && ch[co].attack_cn==cn && co_orig!=co)
+	if ((co = world.map[m + 1].ch)!=0 && ch[co].attack_cn==cn && co_orig!=co)
 	{
 		if (ch[cn].skill[SK_STUN][5] + RANDOM(20)>ch[co].skill[SK_RESIST][5] + RANDOM(20))
 		{
 			spell_stun(cn, co, ch[cn].skill[SK_STUN][5]);
 		}
 	}
-	if ((co = map[m - 1].ch)!=0 && ch[co].attack_cn==cn && co_orig!=co)
+	if ((co = world.map[m - 1].ch)!=0 && ch[co].attack_cn==cn && co_orig!=co)
 	{
 		if (ch[cn].skill[SK_STUN][5] + RANDOM(20)>ch[co].skill[SK_RESIST][5] + RANDOM(20))
 		{
 			spell_stun(cn, co, ch[cn].skill[SK_STUN][5]);
 		}
 	}
-	if ((co = map[m + MAPX].ch)!=0 && ch[co].attack_cn==cn && co_orig!=co)
+	if ((co = world.map[m + MAPX].ch)!=0 && ch[co].attack_cn==cn && co_orig!=co)
 	{
 		if (ch[cn].skill[SK_STUN][5] + RANDOM(20)>ch[co].skill[SK_RESIST][5] + RANDOM(20))
 		{
 			spell_stun(cn, co, ch[cn].skill[SK_STUN][5]);
 		}
 	}
-	if ((co = map[m - MAPX].ch)!=0 && ch[co].attack_cn==cn && co_orig!=co)
+	if ((co = world.map[m - MAPX].ch)!=0 && ch[co].attack_cn==cn && co_orig!=co)
 	{
 		if (ch[cn].skill[SK_STUN][5] + RANDOM(20)>ch[co].skill[SK_RESIST][5] + RANDOM(20))
 		{

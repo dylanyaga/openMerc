@@ -632,7 +632,6 @@ struct see_map
 };
 
 extern struct s_skilltab skilltab[MAXSKILL];
-extern struct map *map;
 extern struct character *ch;
 extern struct item *it;
 extern struct see_map *  see;
@@ -641,6 +640,7 @@ extern struct see_map *  see;
    uses the World (world.h) */
 #ifndef __cplusplus
 extern struct global *globs;
+extern struct map *map;
 extern struct character *ch_temp;
 extern struct item *it_temp;
 extern struct effect *fx;

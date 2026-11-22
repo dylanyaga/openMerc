@@ -1306,10 +1306,28 @@ int cmd_serve(const ServeOptions &opt)
 {
 	int sock, n, one = 1, doleave = 0, ltimer = 0;
 	struct sockaddr_in addr;
+	char restored[128] = "", moved[256] = "";
+	long restored_age = 0;
 
 	if (world_dirty())
 	{
-		if (!opt.allow_dirty)
+		if (opt.restore_if_dirty)
+		{
+			/* a service restarting after a crash: go back to the newest
+			   checkpoint (the replaced files are kept) instead of waiting */
+			config_load_quiet();
+			if (!checkpoint_newest(restored, sizeof(restored), &restored_age))
+			{
+				fprintf(stderr, "merc-server: the data files were not shut down cleanly and there is no "
+				        "checkpoint to restore; start it by hand (merc-server serve explains the choices)\n");
+				return(1);
+			}
+			if (cmd_restore(restored, moved, sizeof(moved)))
+			{
+				return(1);
+			}
+		}
+		else if (!opt.allow_dirty)
 		{
 			char name[128];
 			long age;
@@ -1344,6 +1362,11 @@ int cmd_serve(const ServeOptions &opt)
 	{
 		xlog("Data files were not cleanly unmounted (starting anyway: --allow-dirty).");
 	}
+	if (restored[0])
+	{
+		xlog("WARNING: the server was not shut down cleanly; restored checkpoint %s (%ld min old, "
+		     "--restore-if-dirty). The files it replaced are in %s.", restored, restored_age / 60, moved);
+	}
 
 	sock = socket(PF_INET, SOCK_STREAM, 0);
 	if (sock==-1)
@@ -1375,7 +1398,7 @@ int cmd_serve(const ServeOptions &opt)
 	init_world((unsigned int)time(NULL), 1);
 
 	xlog("Entering game loop...");
-	checkpoint_start();
+	checkpoint_start(restored[0]==0);   /* just restored: the newest checkpoint is this world */
 	console_start(opt.port);
 	/* from here on the terminal is the console; the log is in the file */
 	log_set_echo(log_warnings_wanted() ? LogEcho::warnings : LogEcho::none);

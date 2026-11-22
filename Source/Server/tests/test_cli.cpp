@@ -53,6 +53,8 @@ TEST_CASE("cli: bad command lines exit 2 with a reason")
 	CHECK(has(err, "needs --ticks and --seed"));
 	CHECK(run_cli({ "reset-password" }, nullptr, &err)==2);
 	CHECK(run_cli({ "help", "nosuch" }, nullptr, &err)==2);
+	CHECK(run_cli({ "serve", "--allow-dirty", "--restore-if-dirty" }, nullptr, &err)==2);
+	CHECK(has(err, "exclude each other"));
 	CHECK(run_cli({ "--allow-dirty=yes", "serve" }, nullptr, &err)==2);
 	CHECK(has(err, "takes no value"));
 }
@@ -146,7 +148,7 @@ TEST_CASE("cli: bash completion script")
 
 	CHECK(run_cli({ "completion", "bash" }, &out)==0);
 	CHECK(has(out, "complete -F _merc_server merc-server"));
-	CHECK(has(out, "serve) opts=\" --log-file --port --allow-dirty\""));
+	CHECK(has(out, "serve) opts=\" --log-file --port --allow-dirty --restore-if-dirty\""));
 	CHECK(has(out, "stop) opts=\" now cancel\""));
 	CHECK(run_cli({ "completion", "zsh" }, nullptr, &err)==2);
 }

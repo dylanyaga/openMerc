@@ -282,7 +282,7 @@ void checkpoint_configure(void)
 	}
 }
 
-void checkpoint_start(void)
+void checkpoint_start(bool first)
 {
 	checkpoint_configure();
 	if (minutes<=0)
@@ -291,7 +291,14 @@ void checkpoint_start(void)
 		return;
 	}
 	xlog("Checkpoints every %d minute(s) in %s, keeping %d", minutes, dir.c_str(), keep);
-	take();     /* the clean start: a restore never goes back past it */
+	if (first)
+	{
+		take();     /* the clean start: a restore never goes back past it */
+	}
+	else
+	{
+		next_due = time(NULL) + minutes * 60;
+	}
 }
 
 void checkpoint_poll(void)
@@ -332,7 +339,7 @@ bool checkpoint_newest(char *name, int namesize, long *age)
 }
 
 /* merc-server restore [list|<name>] */
-int cmd_restore(const char *which)
+int cmd_restore(const char *which, char *moved_to, int movedsize)
 {
 	std::vector<std::string> all;
 	std::string name, src, moved;
@@ -398,12 +405,19 @@ int cmd_restore(const char *which)
 		std::vector<char> buf(p.bytes);
 		FILE *f = fopen(from.c_str(), "rb");
 		bool ok = f && fread(buf.data(), 1, p.bytes, f)==p.bytes;
+		struct stat live;
 
 		if (f)
 		{
 			fclose(f);
 		}
-		if (!ok || !write_file(tmp, buf.data(), p.bytes))
+		/* a longer live file (the repo's global.dat is padded to 4 KB) keeps
+		   its length: the bytes past the record are zero */
+		if (stat((std::string(DATDIR "/") + p.file).c_str(), &live)==0 && (size_t)live.st_size>p.bytes)
+		{
+			buf.resize((size_t)live.st_size, 0);
+		}
+		if (!ok || !write_file(tmp, buf.data(), buf.size()))
 		{
 			fprintf(stderr, "merc-server: cannot copy %s: %s\n", from.c_str(), strerror(errno));
 			return(1);
@@ -426,5 +440,9 @@ int cmd_restore(const char *which)
 	}
 	fsync_dir(DATDIR);
 	printf("Restored %s. The files it replaced are in %s.\n", name.c_str(), moved.c_str());
+	if (moved_to)
+	{
+		snprintf(moved_to, movedsize, "%s", moved.c_str());
+	}
 	return(0);
 }

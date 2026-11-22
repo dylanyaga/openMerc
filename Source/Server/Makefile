@@ -7,8 +7,10 @@
 #   make check           all checks before a commit (tests/README.md)
 #   make run             run the server in the foreground from ./run (a local copy
 #                        of the world, created from .dat on first use)
-#   make install         deploy binaries, CGIs, scripts and website (sudo);
-#                        never overwrites existing world data in $(SERVERDIR)/.dat
+#   make deps            install the packages needed to build, run and test (apt, sudo)
+#   make install         deploy the server, the systemd service, the CGIs (with their
+#                        Apache config) and the website (sudo); never overwrites
+#                        existing world data in $(SERVERDIR)/.dat
 #   make install-data    copy the repo's .dat world snapshot to $(SERVERDIR) (overwrites!)
 #
 # The build is native x86_64 but must keep the original i386 data layout and
@@ -50,7 +52,7 @@ CGIBIN    = /usr/lib/cgi-bin
 WEB       = /var/www/html/
 USERNAME := $(shell logname 2>/dev/null || id -un)
 
-.PHONY: all clean asan run install install-data test test-asan check
+.PHONY: all clean asan run deps install install-data test test-asan check
 
 all: $(SERVER_BIN) info.cgi acct.cgi
 
@@ -123,21 +125,43 @@ clean:
 
 # ---------------------------------------------------------------- deployment
 
+# build tools and libraries; apache2 serves the web world editor; gdb and
+# python3 are only for make check
+DEPS = gcc g++ make zlib1g-dev libcrypt-dev apache2 gdb python3
+deps:
+	sudo apt-get install -y $(DEPS)
+
 install: all
 	sudo mkdir -p $(SERVERDIR)/.dat $(SERVERDIR)/.save $(SERVERDIR)/.tmp $(CGIIMP) $(CGIBIN)
 	sudo chmod a+rwx $(SERVERDIR)/.dat $(SERVERDIR)/.save $(SERVERDIR)/.tmp
-	sudo cp $(SERVER_BIN) start.sh shutdown.sh badnames.txt badwords.txt $(SERVERDIR)/
-	@# merc-server replaces the old server, respawn and password programs
-	sudo rm -f $(SERVERDIR)/server $(SERVERDIR)/respawn $(SERVERDIR)/password
+	@# install, not cp: it replaces the file, so this works while the server runs
+	sudo install -m 755 $(SERVER_BIN) $(SERVERDIR)/
+	sudo cp badnames.txt badwords.txt $(SERVERDIR)/
+	@# merc-server replaces the old server, respawn and password programs and the scripts
+	sudo rm -f $(SERVERDIR)/server $(SERVERDIR)/respawn $(SERVERDIR)/password $(SERVERDIR)/start.sh $(SERVERDIR)/shutdown.sh
 	sudo cp server.conf.example $(SERVERDIR)/
 	[ -f $(SERVERDIR)/server.conf ] || sudo install -m 600 server.conf.example $(SERVERDIR)/server.conf
-	sudo chmod a+x $(SERVERDIR)/start.sh $(SERVERDIR)/shutdown.sh
+	@# the systemd service (not enabled or started here)
+	@if [ -d /run/systemd/system ]; then \
+		sed -e 's|@SERVERDIR@|$(SERVERDIR)|g' -e 's|@USER@|$(USERNAME)|g' merc.service.in \
+			| sudo tee /etc/systemd/system/merc.service >/dev/null && sudo systemctl daemon-reload; \
+		echo "Installed merc.service: sudo systemctl enable --now merc (start now and at boot)"; \
+	else echo "No systemd here: run $(SERVERDIR)/merc-server serve yourself"; fi
 	@# bash completion for merc-server
 	./$(SERVER_BIN) completion bash | sudo tee /usr/share/bash-completion/completions/merc-server >/dev/null
 	sudo touch $(SERVERDIR)/server.log $(SERVERDIR)/server.pid
 	sudo cp acct.cgi $(CGIIMP)/acct.cgi
 	sudo cp info.cgi $(CGIBIN)/info.cgi
 	sudo chmod a+rx $(CGIIMP)/acct.cgi $(CGIBIN)/info.cgi
+	@# Apache: /cgi-imp/ for acct.cgi, CGI turned on (a2enmod/a2enconf: safe to repeat)
+	@if command -v a2enconf >/dev/null 2>&1; then \
+		sudo cp merc-cgi.conf /etc/apache2/conf-available/merc-cgi.conf && \
+		sudo a2enmod -q cgi && sudo a2enconf -q merc-cgi || exit 1; \
+		sudo systemctl reload apache2 || echo "Apache is not running: start it to use the web editor"; \
+		if grep -qs cgi-imp /etc/apache2/conf-available/serve-cgi-bin.conf; then \
+			echo "Note: the old setup.sh also put /cgi-imp/ in /etc/apache2/conf-available/serve-cgi-bin.conf;"; \
+			echo "      merc-cgi.conf has it now, so remove that block there (Apache warns about the duplicate)."; fi; \
+	else echo "No Apache (a2enconf) here: the web world editor is not set up (make deps installs it)"; fi
 	sudo cp -R Web/* $(WEB)
 	@if [ ! -f $(SERVERDIR)/.dat/char.dat ]; then $(MAKE) install-data; \
 	else echo "Keeping existing world data in $(SERVERDIR)/.dat (run 'make install-data' to replace it)"; fi

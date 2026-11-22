@@ -1,0 +1,31 @@
+# systemd unit for the game server; `make install` fills in @SERVERDIR@ and
+# @USER@ and installs it as /etc/systemd/system/merc.service.
+#
+#   sudo systemctl enable --now merc    start it now and at every boot
+#   systemctl status merc               is it running (and why it stopped)
+#   merc-server attach                  its console (from /home/merc)
+#   sudo systemctl stop merc            shut it down cleanly
+#   journalctl -u merc                  what it printed (the full log is server.log)
+#
+# After a crash it restores the newest checkpoint and starts again
+# (--restore-if-dirty; the replaced files stay in .checkpoint/replaced-*).
+# If it keeps failing (3 times in 10 minutes) systemd gives up and
+# `systemctl status merc` shows it as failed: look at server.log.
+
+[Unit]
+Description=Mercenaries of Astonia server
+After=network.target
+StartLimitIntervalSec=600
+StartLimitBurst=3
+
+[Service]
+User=@USER@
+WorkingDirectory=@SERVERDIR@
+ExecStart=@SERVERDIR@/merc-server serve --restore-if-dirty
+# SIGTERM is a clean shutdown; give it time to write the files
+TimeoutStopSec=120
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

@@ -1,14 +1,18 @@
 # openMerc server
-* Get the Repo
-* Run `chmod +x setup.sh`
-* Run `./setup.sh`
-* Change directories to `/home/merc/`
-* Run the server with: `./merc-server serve`. It runs in the terminal as a console (type `help`):
+* Get the repo, then in `Source/Server`:
+  * `make deps` installs the packages needed (apt, sudo): compiler, zlib, libcrypt, Apache for the
+    web world editor, and gdb/python3 for `make check`
+  * `make` builds, `make install` deploys to `/home/merc` (sudo): `merc-server`, the systemd service
+    `merc`, the web CGIs with their Apache config (`merc-cgi.conf`) and the website. Existing world
+    data is kept; `make install-data` replaces it with the repo snapshot.
+* Run it as a service: `sudo systemctl enable --now merc` (starts now and at every boot);
+  `merc-server attach` (in `/home/merc`, or with `MERC_DATA_DIR=/home/merc`) gives its console,
+  `sudo systemctl stop merc` shuts it down cleanly. After a crash the service restores the newest
+  checkpoint and starts again (see [Running it as a service](#running-it-as-a-service)).
+* Or run it in a terminal: `./merc-server serve` in `/home/merc`. The terminal is then a console (type `help`):
   the log goes to `server.log` (shown on the terminal while starting and shutting down; while
   it runs only warnings appear, marked `!`; `log [lines]` / `log follow` show the log);
   `shutdown` or `CTRL + C` stops it.
-  `./start.sh` runs it in a tmux session called `merc` (`tmux attach -t merc`), `./shutdown.sh` stops it.
-* After further changes, run `make` to build and `make install` to deploy (existing world data is kept; `make install-data` replaces it)
 
 ## The `merc-server` command
 `merc-server <command> [options]`; `merc-server help [command]` lists everything.
@@ -18,7 +22,7 @@ or `--data-dir DIR`, or `$MERC_DATA_DIR` (so e.g. `export MERC_DATA_DIR=/home/me
 
 | Command | What it does |
 |---|---|
-| `serve` | run the game server in this terminal with a console; the log goes to `server.log` (`--log-file FILE`). `--port N` (default `$MERC_PORT`, else 5555), `--allow-dirty` to start after a crash |
+| `serve` | run the game server in this terminal with a console; the log goes to `server.log` (`--log-file FILE`). `--port N` (default `$MERC_PORT`, else 5555), `--allow-dirty` to start after a crash as the files are, `--restore-if-dirty` to restore the newest checkpoint first (what the service uses) |
 | `populate`, `remove`, `wipe`, `lights`, `skills`, `load-chars`, `save-chars` | maintenance jobs (the server must be stopped); `populate`, `remove`, `wipe`, `load-chars` and `restore` ask you to type their name first (`--yes` skips that, e.g. in scripts) |
 | `status` | is a server running here; its uptime, players, traffic; the newest checkpoint (exit 3 = not running) |
 | `stop [now \| <minutes> [reason] \| cancel]` | shut the running server down (`now` waits until it is down) or plan/cancel a shutdown |
@@ -65,31 +69,31 @@ manager) the server runs without the console.
 
 ### Running it as a service
 
-`serve` stays in the foreground, so a service manager can run it directly; the console is then
-reachable with `merc-server attach` (through `server.sock` next to `.dat/`, owner only). Example
-systemd unit (`/etc/systemd/system/merc.service`):
+`make install` installs the systemd unit `/etc/systemd/system/merc.service` (from `merc.service.in`,
+running as the user who ran `make install`, in `/home/merc`); it does not enable or start it.
 
-```
-[Unit]
-Description=Mercenaries of Astonia server
-After=network.target
+| | |
+|---|---|
+| `sudo systemctl enable --now merc` | start it now and at every boot |
+| `systemctl status merc` | is it running, and why it stopped |
+| `merc-server attach` | its console (through `server.sock` next to `.dat/`, owner only); `detach` leaves it running |
+| `merc-server stop [<minutes> [reason]]` | a planned shutdown with warnings to the players (the service then stays stopped) |
+| `sudo systemctl stop merc` | shut it down now, cleanly |
+| `journalctl -u merc` | what it printed; the full log is `server.log` |
 
-[Service]
-User=merc
-WorkingDirectory=/home/merc
-ExecStart=/home/merc/merc-server serve
-ExecStop=/home/merc/merc-server stop
-Restart=on-failure
+Under the service there is no terminal, so the console is only reachable with `attach`.
 
-[Install]
-WantedBy=multi-user.target
-```
-
-After a crash the server refuses to start until you choose (`merc-server restore` or
-`--allow-dirty`), so `Restart=on-failure` will not run it on a half-finished tick by itself.
+**After a crash** systemd starts it again (`Restart=on-failure`) with `serve --restore-if-dirty`: the
+world was not shut down cleanly, so the newest checkpoint is restored first (play since then, up to
+`checkpoint_minutes`, is rolled back), a `WARNING` line in `server.log` says which, and the replaced
+files are kept in `.checkpoint/replaced-<time>/` (never deleted automatically; ~140 MB each). The
+restart takes no new checkpoint, so a crash loop can't push the older ones out. If it fails 3 times
+in 10 minutes systemd gives up: `systemctl status merc` shows it failed; look at `server.log`, and
+choose yourself (`merc-server restore list`, `restore <name>`, or `serve --allow-dirty`). By hand,
+`serve` without the option still refuses an unclean world and explains these choices.
 
 Old forms: `./server console` → `merc-server serve --allow-dirty`,
-`./server` → `merc-server serve` (or `./start.sh` for a tmux session), `./server pop|rem|light|skill|load|save` →
+`./server` → `merc-server serve` (or the `merc` service), `./start.sh`/`./shutdown.sh` → `systemctl start/stop merc` or `merc-server stop`, `./setup.sh` → `make deps && make install`, `./server pop|rem|light|skill|load|save` →
 `populate|remove|lights|skills|load-chars|save-chars`, `./password <name>` →
 `reset-password <name>`, `./respawn <n>` → `respawn <n>`.
 

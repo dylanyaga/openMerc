@@ -1,7 +1,10 @@
 #!/bin/bash
 # End-to-end smoke test: run a server binary against a throwaway copy of the
 # repo's .dat world, log in with tests/smoke/smoke_client.py over the real protocol,
-# then shut down with SIGINT and check the shutdown was clean.
+# crash it (SIGKILL), check that serve refuses the unclean world and that
+# serve --restore-if-dirty (what the systemd service runs) restores the newest
+# checkpoint and serves again, then shut down with SIGINT and check the
+# shutdown was clean.
 #
 #   tests/smoke/smoke_test.sh [server-binary] [seconds-of-ticks]
 #
@@ -44,8 +47,30 @@ export ASAN_OPTIONS=${ASAN_OPTIONS:-detect_leaks=0:abort_on_error=0:exitcode=99}
 PID=$!
 
 python3 tests/smoke/smoke_client.py "$PORT" "$SECONDS_OF_TICKS" || fail "client session failed"
-
 kill -0 "$PID" 2>/dev/null || fail "server died during the session"
+
+# crash: wait for the startup checkpoint, then SIGKILL
+for _ in $(seq 1 120); do
+	ls -d "$RUN"/.checkpoint/ckpt-* >/dev/null 2>&1 && break
+	sleep 0.5
+done
+CKPTS=$(ls -d "$RUN"/.checkpoint/ckpt-* 2>/dev/null) || fail "no startup checkpoint after 60s"
+kill -9 "$PID"
+wait "$PID" 2>/dev/null || true
+PID=
+
+set +e; (cd "$RUN" && MERC_PORT=$PORT "$SERVER" serve) > "$RUN/refused.log" 2>&1 < /dev/null; STATUS=$?; set -e
+[ "$STATUS" -eq 1 ] || fail "serve on a crashed world exited $STATUS, not 1 (refuse)"
+grep -q "merc-server restore" "$RUN/refused.log" || fail "the refusal does not offer merc-server restore"
+
+echo "smoke_test: crashed it; restarting with --restore-if-dirty"
+(cd "$RUN" && MERC_PORT=$PORT exec "$SERVER" serve --restore-if-dirty) > "$RUN/console.log" 2>&1 &
+PID=$!
+python3 tests/smoke/smoke_client.py "$PORT" 2 || fail "client session after the restore failed"
+kill -0 "$PID" 2>/dev/null || fail "server died after the restore"
+grep -q "restored checkpoint $(basename "$CKPTS")" "$RUN/console.log" || fail "no 'restored checkpoint' line"
+ls -d "$RUN"/.checkpoint/replaced-* >/dev/null 2>&1 || fail "the replaced files were not kept"
+[ "$(ls -d "$RUN"/.checkpoint/ckpt-*)" = "$CKPTS" ] || fail "the restart added a checkpoint (would push out older ones)"
 kill -INT "$PID"
 for _ in $(seq 1 120); do
 	kill -0 "$PID" 2>/dev/null || break

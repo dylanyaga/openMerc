@@ -30,7 +30,7 @@ namespace {
 /* options a command accepts */
 enum : unsigned {
 	O_PORT = 1u << 2, O_ALLOW_DIRTY = 1u << 3,
-	O_LOG = 1u << 4, O_TICKS = 1u << 5, O_SEED = 1u << 6, O_SCRIPT = 1u << 7, O_CAPTURE = 1u << 8, O_YES = 1u << 9, O_FROM = 1u << 10,
+	O_LOG = 1u << 4, O_TICKS = 1u << 5, O_SEED = 1u << 6, O_SCRIPT = 1u << 7, O_CAPTURE = 1u << 8, O_YES = 1u << 9, O_FROM = 1u << 10, O_RESTORE_DIRTY = 1u << 11,
 };
 
 struct Option
@@ -46,6 +46,7 @@ const Option options[] = {
 	{ "log-file",    O_LOG,         true,  "FILE  log to FILE (serve: default server.log, also shown on the terminal)" },
 	{ "port",        O_PORT,        true,  "N     TCP port (default: $MERC_PORT, else 5555)" },
 	{ "allow-dirty", O_ALLOW_DIRTY, false, "      start even though the world was not shut down cleanly" },
+	{ "restore-if-dirty", O_RESTORE_DIRTY, false, "      if not shut down cleanly: restore the newest checkpoint, then start (for services)" },
 	{ "ticks",       O_TICKS,       true,  "N     ticks to simulate (18 per second of game time)" },
 	{ "seed",        O_SEED,        true,  "N     random seed" },
 	{ "script",      O_SCRIPT,      true,  "FILE  scripted players (format: top of sim.cpp)" },
@@ -72,7 +73,7 @@ struct Command
 };
 
 const Command commands[] = {
-	{ "serve", Cmd::serve, {}, O_PORT | O_ALLOW_DIRTY | O_LOG, 0, 0, "",
+	{ "serve", Cmd::serve, {}, O_PORT | O_ALLOW_DIRTY | O_RESTORE_DIRTY | O_LOG, 0, 0, "",
 	  "run the game server in this terminal, with a console (type help)", true, nullptr },
 	{ "populate", Cmd::maintenance, MaintJob::populate, O_LOG | O_YES, 0, 0, "",
 	  "create the NPCs (and their items) of all templates", true, "populate" },
@@ -152,7 +153,7 @@ void print_options(unsigned mask)
 	{
 		if ((o.bit && (mask & o.bit)) || (!o.bit && mask==0))
 		{
-			printf("  --%-12s%s\n", o.name, o.help);
+			printf("  --%-17s%s\n", o.name, o.help);
 		}
 	}
 }
@@ -185,7 +186,7 @@ void command_help(const Command &c)
 		printf("\nOptions:\n");
 		print_options(c.opts);
 	}
-	printf("  --%-12s%s\n", "data-dir", options[0].help);
+	printf("  --%-17s%s\n", "data-dir", options[0].help);
 	if (c.needs_stopped)
 	{
 		printf("\nRefuses to run while a server is running on the same world.\n");
@@ -523,6 +524,11 @@ int cli_main(int argc, char *argv[])
 		const char *env = getenv("MERC_PORT");
 
 		so.allow_dirty = opt("allow-dirty")!=nullptr;
+		so.restore_if_dirty = opt("restore-if-dirty")!=nullptr;
+		if (so.allow_dirty && so.restore_if_dirty)
+		{
+			return(usage_error("--allow-dirty and --restore-if-dirty exclude each other%s", ""));
+		}
 		so.log_file = log_file;
 		if (opt("port"))
 		{

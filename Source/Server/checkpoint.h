@@ -15,7 +15,9 @@
 #ifndef OPENMERC_CHECKPOINT_H
 #define OPENMERC_CHECKPOINT_H
 
-void checkpoint_start(void);    /* serve: read the settings, take the first checkpoint */
+/* serve: read the settings and take the first checkpoint (first=false: the
+   world was just restored from the newest one, so don't add a copy of it) */
+void checkpoint_start(bool first = true);
 void checkpoint_configure(void); /* (re)read the settings (config reload) */
 void checkpoint_poll(void);     /* once per game loop pass: take one when due */
 bool checkpoint_now(void);      /* take one now (console save); false if one is still being written */
@@ -24,7 +26,8 @@ void checkpoint_finish(void);   /* wait for a checkpoint being written (shutdown
 /* the newest complete checkpoint's name and age in seconds; false if none */
 bool checkpoint_newest(char *name, int namesize, long *age);
 
-/* merc-server restore [list|<name>] (server stopped) */
-int cmd_restore(const char *which);
+/* merc-server restore [list|<name>] (server stopped); the directory the
+   replaced files went to is put in moved (if given) */
+int cmd_restore(const char *which, char *moved = nullptr, int movedsize = 0);
 
 #endif

@@ -97,8 +97,13 @@ TEST_CASE("restore: the newest checkpoint back into .dat, the live files moved a
 	out = capture_stdout([] { CHECK(cmd_restore("list")==0); });
 	CHECK(out.find(newest)!=std::string::npos);
 
-	out = capture_stdout([] { CHECK(cmd_restore(nullptr)==0); });
+	char moved[256] = "";
+	out = capture_stdout([&] { CHECK(cmd_restore(nullptr, moved, sizeof(moved))==0); });
 	CHECK(out.find("Restored " + newest)!=std::string::npos);
+	CHECK(std::string(moved).rfind(".checkpoint/replaced-", 0)==0);
+	/* every file keeps its length (the repo's global.dat is padded to 4 KB) */
+	CHECK(fs::file_size(".dat/global.dat")==fs::file_size(source_dir() / ".dat/global.dat"));
+	CHECK(fs::file_size(".dat/char.dat")==fs::file_size(source_dir() / ".dat/char.dat"));
 	REQUIRE(world.open());
 	CHECK(std::string(ch[1].name)=="AtCheckpoint");
 

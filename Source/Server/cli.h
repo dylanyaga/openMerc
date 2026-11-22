@@ -11,6 +11,7 @@ struct ServeOptions
 {
 	int port = 5555;
 	bool allow_dirty = false;       /* start even if not shut down cleanly */
+	bool restore_if_dirty = false;  /* if not shut down cleanly: restore the newest checkpoint, then start */
 	const char *log_file = nullptr; /* nullptr: server.log (always also shown on the terminal) */
 };
 

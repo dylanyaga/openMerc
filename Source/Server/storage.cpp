@@ -2,7 +2,11 @@
  * The storage back-ends (storage.h).
  */
 #include <cstring>
+#include <string>
 
+#include "db.h"
+#include "db_schema.h"
+#include "player_db.h"
 #include "server.h"
 #include "config.h"
 #include "storage.h"
@@ -29,7 +33,154 @@ void DatStorage::save_player(int cn)
 	pop_save_char(cn);
 }
 
+SqliteStorage::SqliteStorage() : db_(new Db)
+{
+}
+
+SqliteStorage::~SqliteStorage()
+{
+	delete db_;
+}
+
+bool SqliteStorage::open()
+{
+	std::string msg;
+
+	if (!world.open())
+	{
+		return(false);
+	}
+	if (!db_->open(db_file(), false))
+	{
+		xlog("ERROR: storage sqlite: no database %s; create it with merc-server import-dat", db_file());
+		world.close();
+		return(false);
+	}
+	if (!db_migrate(*db_, msg))
+	{
+		xlog("ERROR: storage sqlite: %s", msg.c_str());
+		close();
+		return(false);
+	}
+	{
+		Stmt st(*db_, "SELECT count(*) FROM characters");
+
+		if (!st.step() || st.integer(0)==0)
+		{
+			xlog("ERROR: storage sqlite: %s holds no players; copy them from .dat with merc-server import-dat",
+			     db_file());
+			close();
+			return(false);
+		}
+	}
+	if (!player_db_export(*db_, msg))
+	{
+		xlog("ERROR: storage sqlite: %s", msg.c_str());
+		close();
+		return(false);
+	}
+	xlog("Storage sqlite: %s", msg.c_str());
+	return(true);
+}
+
+void SqliteStorage::sync(bool wait)
+{
+	world.sync(wait);
+	if (wait && db_->is_open())
+	{
+		db_->exec("PRAGMA wal_checkpoint(PASSIVE)");
+	}
+}
+
+void SqliteStorage::close()
+{
+	if (db_->is_open() && world.chars.is_mapped())
+	{
+		Transaction tx(*db_);
+		int n = 0;
+
+		for (int cn = 1; cn<MAXCHARS && tx.ok(); cn++)
+		{
+			if (player_db_wanted(cn))
+			{
+				if (!player_db_save(*db_, cn))
+				{
+					break;
+				}
+				n++;
+			}
+		}
+		if (tx.commit())
+		{
+			xlog("Storage sqlite: %d players saved in %s", n, db_file());
+		}
+		else
+		{
+			xlog("ERROR: storage sqlite: saving the players at shutdown failed: %s", db_->error().c_str());
+		}
+	}
+	db_->close();
+	world.close();
+}
+
+bool SqliteStorage::save(int cn, int co, const char *why)
+{
+	Transaction tx(*db_);
+	bool ok = tx.ok();
+
+	if (cn>0 && cn<MAXCHARS && player_db_wanted(cn))
+	{
+		ok = ok && player_db_save(*db_, cn);
+	}
+	if (co!=cn && co>0 && co<MAXCHARS && player_db_wanted(co))
+	{
+		ok = ok && player_db_save(*db_, co);
+	}
+	ok = ok && tx.commit();
+	if (ok)
+	{
+		saves_++;
+	}
+	else
+	{
+		failures_++;
+		xlog("ERROR: storage sqlite: could not save %d/%d (%s): %s", cn, co, why, db_->error().c_str());
+	}
+	return(ok);
+}
+
+void SqliteStorage::player_login(int cn)
+{
+	save(cn, cn, "login");
+}
+
+void SqliteStorage::player_logout(int cn)
+{
+	save(cn, cn, "logout");
+}
+
+/* the next online player after the last one saved, whatever cn the clock
+   offers (DatStorage's rolling save only ever reaches every 32nd slot) */
+void SqliteStorage::save_player(int)
+{
+	for (int i = 0; i<MAXCHARS; i++)
+	{
+		cursor_ = cursor_ % (MAXCHARS - 1) + 1;
+		if (world.chars[cursor_].used==USE_ACTIVE && player_db_wanted(cursor_))
+		{
+			save(cursor_, cursor_, "rolling");
+			return;
+		}
+	}
+}
+
+void SqliteStorage::transfer(int cn, int co)
+{
+	save(cn, co, "transfer");
+}
+
 static DatStorage dat_storage;
+static SqliteStorage sqlite_storage;
 static Storage *selected = &dat_storage;
 static Storage *override_storage = nullptr;
 
@@ -47,7 +198,12 @@ bool storage_select(void)
 		selected = &dat_storage;
 		return(true);
 	}
-	xlog("ERROR: server.conf: unknown storage \"%s\" (known: dat)", name);
+	if (strcmp(name, "sqlite")==0)
+	{
+		selected = &sqlite_storage;
+		return(true);
+	}
+	xlog("ERROR: server.conf: unknown storage \"%s\" (known: dat, sqlite)", name);
 	return(false);
 }
 

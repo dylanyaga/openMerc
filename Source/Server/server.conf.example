@@ -47,10 +47,14 @@ console_warnings = 1
 # (2026-11-22 00:02:39: sorts and reads unambiguously).
 log_time_format = classic
 
-# Where the game state is kept between runs. dat: the .dat files in .dat/
-# (the original format; the only one so far). Read at start-up.
+# Where the game state is kept between runs (read at start-up):
+#   dat     the .dat files in .dat/ (the original format; the default)
+#   sqlite  the players (characters and what they own) in db_file, saved
+#           at every login, logout, give/shop/depot and in turn while online;
+#           everything else still in .dat/. Copy the players over once with
+#           `merc-server import-dat` (and back with export-dat).
 storage = dat
 
 # The database (SQLite, Phase 5), relative to the data directory. Created
-# and brought up to date by `merc-server migrate`. Not used by the game yet.
+# and brought up to date by `merc-server migrate` (import-dat does it too).
 db_file = world.db

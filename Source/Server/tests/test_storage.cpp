@@ -12,6 +12,7 @@
 #include "cli.h"
 #include "config.h"
 #include "storage.h"
+#include "db.h"
 
 TEST_CASE("storage: server.conf picks it; dat is the default")
 {
@@ -108,4 +109,75 @@ TEST_CASE("storage: a session opens, logs in, saves, logs out and closes through
 	CHECK(cn_in==cn_out);
 	/* 400 ticks (0..399): the clock offers a character every 32 */
 	CHECK(calls.find("saves 13\n")!=std::string::npos);
+}
+
+namespace {
+
+/* runs <script> for <ticks> in <dir> in a child process (the game keeps its
+   state in globals); returns the exit status */
+int simulate_in(const fs::path &dir, const char *script, long ticks)
+{
+	pid_t pid;
+	int status = -1;
+
+	write_file(dir / "test.sim", script);
+	fflush(nullptr);
+	pid = fork();
+	if (pid==0)
+	{
+		if (chdir(dir.c_str()))
+		{
+			_exit(99);
+		}
+		_exit(cmd_simulate(ticks, 5, "test.sim", "capture.bin", "sim.log"));
+	}
+	REQUIRE(pid>0);
+	waitpid(pid, &status, 0);
+	return(WIFEXITED(status) ? WEXITSTATUS(status) : -1);
+}
+
+const char *const session =
+	"0    newlogin\n"
+	"2    challenge\n"
+	"40   move 520 512\n"
+	"90   say hello there\n"
+	"300  exit\n";
+
+} // namespace
+
+TEST_CASE("storage sqlite: refuses a world without imported players")
+{
+	TempDir d;
+
+	copy_world(d.path);
+	write_file(d.path / "server.conf", "storage = sqlite\n");
+	CHECK(simulate_in(d.path, session, 10)!=0);
+	CHECK(read_file(d.path / "sim.log").find("import-dat")!=std::string::npos);
+}
+
+TEST_CASE("storage sqlite: the same session as with dat, and the players end up in world.db")
+{
+	TempDir a, b;
+	std::string out, err;
+
+	copy_world(a.path);
+	copy_world(b.path);
+	REQUIRE(run_cli({ "--data-dir", b.path.string(), "import-dat", "--yes" }, &out, &err)==0);
+	write_file(b.path / "server.conf", "storage = sqlite\n");
+
+	REQUIRE(simulate_in(a.path, session, 400)==0);
+	REQUIRE(simulate_in(b.path, session, 400)==0);
+	CHECK(read_file(a.path / "capture.bin")==read_file(b.path / "capture.bin"));
+
+	std::string log = read_file(b.path / "sim.log");
+	INFO(log.substr(log.size()>3000 ? log.size() - 3000 : 0));
+	CHECK(log.find("Storage sqlite: 4 players loaded")!=std::string::npos);
+	CHECK(log.find("players saved in world.db")!=std::string::npos);
+	CHECK(log.find("ERROR")==std::string::npos);
+
+	Db db;
+	REQUIRE(db.open((b.path / "world.db").c_str(), false));
+	Stmt st(db, "SELECT count(*) FROM characters");
+	REQUIRE(st.step());
+	CHECK(st.integer(0)==5);    /* the 4 imported and the new one */
 }

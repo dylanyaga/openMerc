@@ -8,7 +8,11 @@
 #
 #   tests/smoke/smoke_test.sh [server-binary] [seconds-of-ticks]
 #
-# Environment: SMOKE_PORT (default 15555), KEEP_RUNDIR=1 to keep the run dir.
+# Environment: SMOKE_PORT (default 15555), KEEP_RUNDIR=1 to keep the run dir,
+# SMOKE_STORAGE=sqlite: the players in world.db (import-dat first); then the
+# character made before the crash must be in the database (integrity ok),
+# still exist after the restore (the next new character gets another slot)
+# and be saved at the shutdown.
 
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -16,6 +20,7 @@ cd "$(dirname "$0")/../.."
 SERVER=$(realpath "${1:-./merc-server}")
 SECONDS_OF_TICKS=${2:-5}
 PORT=${SMOKE_PORT:-15555}
+STORAGE=${SMOKE_STORAGE:-dat}
 RUN=$(mktemp -d "${TMPDIR:-/tmp}/merc-smoke.XXXXXX")
 PID=
 
@@ -40,13 +45,18 @@ fi
 mkdir -p "$RUN/.dat" "$RUN/.save" "$RUN/.tmp"
 cp --reflink=auto .dat/*.dat "$RUN/.dat/"
 cp badnames.txt badwords.txt "$RUN/"
+if [ "$STORAGE" = sqlite ]; then
+	(cd "$RUN" && "$SERVER" import-dat --yes) > "$RUN/import.log" 2>&1 || { cat "$RUN/import.log" >&2; fail "import-dat failed"; }
+	echo "storage = sqlite" > "$RUN/server.conf"
+fi
 
-echo "smoke_test: starting $(basename "$SERVER") on port $PORT in $RUN"
+echo "smoke_test: starting $(basename "$SERVER") ($STORAGE) on port $PORT in $RUN"
 export ASAN_OPTIONS=${ASAN_OPTIONS:-detect_leaks=0:abort_on_error=0:exitcode=99}
 (cd "$RUN" && MERC_PORT=$PORT exec "$SERVER" serve) > "$RUN/console.log" 2>&1 &
 PID=$!
 
-python3 tests/smoke/smoke_client.py "$PORT" "$SECONDS_OF_TICKS" || fail "client session failed"
+python3 tests/smoke/smoke_client.py "$PORT" "$SECONDS_OF_TICKS" | tee "$RUN/client1.log" || fail "client session failed"
+FIRST_CN=$(sed -n 's/.*new login OK - cn=\([0-9]*\).*/\1/p' "$RUN/client1.log")
 kill -0 "$PID" 2>/dev/null || fail "server died during the session"
 
 # crash: wait for the startup checkpoint, then SIGKILL
@@ -61,12 +71,25 @@ PID=
 
 set +e; (cd "$RUN" && MERC_PORT=$PORT "$SERVER" serve) > "$RUN/refused.log" 2>&1 < /dev/null; STATUS=$?; set -e
 [ "$STATUS" -eq 1 ] || fail "serve on a crashed world exited $STATUS, not 1 (refuse)"
+if [ "$STORAGE" = sqlite ]; then
+	python3 -I -c '
+import sqlite3, sys
+db = sqlite3.connect(sys.argv[1])
+assert db.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+assert db.execute("SELECT count(*) FROM characters WHERE slot=?", (int(sys.argv[2]),)).fetchone()[0] == 1
+' "$RUN/world.db" "$FIRST_CN" || fail "world.db after the crash: not intact or without character $FIRST_CN"
+fi
 grep -q "merc-server restore" "$RUN/refused.log" || fail "the refusal does not offer merc-server restore"
 
 echo "smoke_test: crashed it; restarting with --restore-if-dirty"
 (cd "$RUN" && MERC_PORT=$PORT exec "$SERVER" serve --restore-if-dirty) > "$RUN/console.log" 2>&1 &
 PID=$!
-python3 tests/smoke/smoke_client.py "$PORT" 2 || fail "client session after the restore failed"
+python3 tests/smoke/smoke_client.py "$PORT" 2 | tee "$RUN/client2.log" || fail "client session after the restore failed"
+if [ "$STORAGE" = sqlite ]; then
+	SECOND_CN=$(sed -n 's/.*new login OK - cn=\([0-9]*\).*/\1/p' "$RUN/client2.log")
+	[ "$SECOND_CN" != "$FIRST_CN" ] || fail "character $FIRST_CN was lost in the crash (its slot was given out again)"
+	grep -q "Storage sqlite: .* players loaded" "$RUN/console.log" || fail "no 'players loaded' line"
+fi
 kill -0 "$PID" 2>/dev/null || fail "server died after the restore"
 grep -q "restored checkpoint $(basename "$CKPTS")" "$RUN/console.log" || fail "no 'restored checkpoint' line"
 ls -d "$RUN"/.checkpoint/replaced-* >/dev/null 2>&1 || fail "the replaced files were not kept"
@@ -83,6 +106,9 @@ PID=
 grep -q "AddressSanitizer\|runtime error:" "$RUN/console.log" && fail "sanitizer reported an error"
 [ "$STATUS" -eq 0 ] || fail "server exited with status $STATUS"
 grep -q "Server down" "$RUN/console.log" || fail "no 'Server down' line in the log"
+if [ "$STORAGE" = sqlite ]; then
+	grep -q "players saved in world.db" "$RUN/console.log" || fail "no 'players saved' line at the shutdown"
+fi
 
 # GF_DIRTY (bit 5 of globs->flags) must be cleared by unload()
 FLAGS_OFF=$(awk '$1=="global" && $2=="flags" {print $3}' tests/layout/i386.ref)
@@ -97,4 +123,4 @@ for f in .dat/*.dat; do
 	[ "$(stat -c %s "$f")" = "$(stat -c %s "$RUN/$f")" ] || fail "$f changed size during the run"
 done
 
-echo "smoke_test: OK - $(basename "$SERVER") served a full login and shut down cleanly"
+echo "smoke_test: OK - $(basename "$SERVER") ($STORAGE) served a full login and shut down cleanly"

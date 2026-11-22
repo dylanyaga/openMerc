@@ -11,8 +11,15 @@
  *                 the files at once; sync() only asks the kernel to write
  *                 them out) plus the original rolling player backup in
  *                 .tmp/<cn>.chdat (pop_save_char). The default.
- *   (P5.2: SqliteStorage, players in world.db.)
- * server.conf `storage` picks one (only "dat" so far).
+ *   SqliteStorage the players (characters and what they own) in world.db
+ *                 (player_db.h), everything else still in the .dat files.
+ *                 At start-up the database's players replace those in
+ *                 .dat (run merc-server import-dat once first); each
+ *                 player is saved in one transaction when entering and
+ *                 leaving, both sides of a transfer together, and the
+ *                 online players in turn while the game runs (one per
+ *                 save_player call), all of them at shutdown.
+ * server.conf `storage` picks one: dat (default) or sqlite.
  *
  * The player hooks take character numbers. A hook may be called for a
  * character that isn't a player (e.g. a shopkeeper in transfer()); the
@@ -59,6 +66,35 @@ public:
 	void player_logout(int) override {}
 	void save_player(int cn) override;
 	void transfer(int, int) override {}
+};
+
+class Db;
+
+class SqliteStorage : public Storage
+{
+public:
+	SqliteStorage();
+	~SqliteStorage() override;
+	const char *name() const override { return("sqlite"); }
+	bool open() override;
+	void sync(bool wait) override;
+	void close() override;
+	void player_login(int cn) override;
+	void player_logout(int cn) override;
+	void save_player(int cn) override;
+	void transfer(int cn, int co) override;
+
+	/* players saved so far, and saves that failed (logged) */
+	long saves() const { return(saves_); }
+	long failures() const { return(failures_); }
+
+private:
+	/* saves those of cn/co that are players, in one transaction */
+	bool save(int cn, int co, const char *why);
+
+	Db *db_;
+	int cursor_ = 0;        /* the rolling save's position */
+	long saves_ = 0, failures_ = 0;
 };
 
 /* the storage the server uses (set by storage_select; DatStorage before) */

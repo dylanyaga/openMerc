@@ -8,6 +8,10 @@
 #   tests/golden/golden.sh            compare against tests/golden/reference.txt
 #   tests/golden/golden.sh --record   (re)record the reference from the current code
 #   tests/golden/golden.sh --twice    also run twice and check the run is deterministic
+#   tests/golden/golden.sh --sqlite   the players in world.db (storage = sqlite, after
+#                                     import-dat): what the players are sent must match
+#                                     the reference (the .dat files differ: loading from
+#                                     the database zeroes the bytes after string NULs)
 #
 # Environment: GOLDEN_TICKS (default 10800 = 10 game minutes), GOLDEN_SEED (1),
 # KEEP_RUNDIR=1 keeps the run directory.
@@ -31,13 +35,17 @@ GOLDEN_OBJ=.obj/golden
 BIN=$GOLDEN_OBJ/merc-server
 MODE=compare
 TWICE=0
+SQLITE=0
 for a in "$@"; do
 	case "$a" in
 		--record) MODE=record ;;
 		--twice)  TWICE=1 ;;
-		*) echo "usage: $0 [--record] [--twice]" >&2; exit 2 ;;
+		--sqlite) SQLITE=1 ;;
+		*) echo "usage: $0 [--record] [--twice] [--sqlite]" >&2; exit 2 ;;
 	esac
 done
+
+[ $SQLITE = 1 ] && [ $MODE = record ] && { echo "golden: --record records the dat run; not with --sqlite" >&2; exit 2; }
 
 echo "golden: building deterministic variant ($BIN)"
 mkdir -p $GOLDEN_OBJ
@@ -49,9 +57,13 @@ run_once() {   # $1 = output hash file
 	local dir
 	dir=$(mktemp -d "${TMPDIR:-/tmp}/golden.XXXXXX")
 	cp -r .dat badnames.txt badwords.txt "$dir/"
+	if [ $SQLITE = 1 ]; then
+		(cd "$dir" && "$OLDPWD/$BIN" import-dat --yes > import.log 2>&1 && echo "storage = sqlite" > server.conf) || {
+			echo "golden: import-dat failed:" >&2; cat "$dir/import.log" >&2; exit 1; }
+	fi
 	(cd "$dir" && "$OLDPWD/$BIN" simulate --ticks "$TICKS" --seed "$SEED" --script "$OLDPWD/tests/golden/golden.sim" --capture "$dir/capture.bin" > "$dir/sim.log" 2>&1) || {
 		echo "golden: simulation failed, log: $dir/sim.log" >&2; tail -20 "$dir/sim.log" >&2; exit 1; }
-	(cd "$dir" && find . -type f ! -name sim.log ! -name capture.bin -printf '%P\n' | sort | xargs -d '\n' sha256sum
+	(cd "$dir" && if [ $SQLITE = 0 ]; then find . -type f ! -name sim.log ! -name capture.bin -printf '%P\n' | sort | xargs -d '\n' sha256sum; fi
 	 echo "$(sha256sum < capture.bin | cut -d' ' -f1)  <sent-to-players>") > "$1"
 	grep -c 'Created new character\|Login successful' "$dir/sim.log" | sed 's/^/golden: logins in run: /'
 	if [ "${KEEP_RUNDIR:-0}" = 1 ]; then echo "golden: run dir kept: $dir"; else rm -rf "$dir"; fi
@@ -80,6 +92,14 @@ if [ $MODE = record ]; then
 fi
 
 [ -f "$REF" ] || { echo "golden: no reference yet; run $0 --record first" >&2; exit 2; }
+if [ $SQLITE = 1 ]; then
+	if diff <(grep '<sent-to-players>' "$REF") "$OUT" > /dev/null; then
+		echo "golden: OK (sqlite) - what the players were sent matches the reference"
+		exit 0
+	fi
+	echo "golden: FAIL (sqlite) - the players were sent something else than with the reference" >&2
+	exit 1
+fi
 if diff <(grep -v '^#' "$REF") "$OUT" > /dev/null; then
 	echo "golden: OK - $(grep -vc '^#' "$REF") hashes match the reference"
 else

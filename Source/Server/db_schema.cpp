@@ -562,6 +562,28 @@ static const char *const migrations[] = {
 	"  duration INTEGER NOT NULL,"
 	"  data     TEXT NOT NULL"
 	") STRICT;",
+
+	/* 7: the admin app (P5.7): staff accounts (name, yescrypt hash, role:
+	   admin = everything incl. accounts, builder = templates and content,
+	   moderator = players and bans) and the audit log of every change made
+	   through it (who, when, what, the record before and after, as JSON). */
+	"CREATE TABLE admin_users ("
+	"  name       TEXT PRIMARY KEY COLLATE NOCASE,"
+	"  hash       TEXT NOT NULL,"
+	"  role       TEXT NOT NULL CHECK (role IN ('admin', 'builder', 'moderator')),"
+	"  created    TEXT NOT NULL,"
+	"  last_login TEXT"
+	") STRICT;"
+	"CREATE TABLE audit_log ("
+	"  id     INTEGER PRIMARY KEY,"
+	"  at     TEXT NOT NULL,"
+	"  user   TEXT NOT NULL,"
+	"  action TEXT NOT NULL,"
+	"  target TEXT NOT NULL,"
+	"  before TEXT,"
+	"  after  TEXT"
+	") STRICT;"
+	"CREATE INDEX audit_log_at ON audit_log (at);",
 };
 
 int db_schema_version(void)

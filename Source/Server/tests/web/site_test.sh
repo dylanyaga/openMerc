@@ -40,7 +40,7 @@ for f in "$RUN"/web/*.html; do
 	curl -sf "$URL/$(basename "$f")" -o /dev/null || fail "$(basename "$f") not served"
 	pages=$((pages + 1))
 done
-for asset in style.css site.js favicon.ico gfx/logo.gif; do
+for asset in style.css site.js favicon.ico gfx/logo.gif admin/index.html admin/admin.js admin/admin.css; do
 	curl -sf "$URL/$asset" -o /dev/null || fail "$asset not served"
 done
 [ "$(curl -s -o /dev/null -w '%{redirect_url}' "$URL/cgi-bin/info.cgi?who")" = "$URL/who.html" ] || fail "info.cgi?who does not lead to who.html"
@@ -60,6 +60,7 @@ if [ -n "$CHROME" ]; then
 	dom "character.html?cn=$CN" | grep -q "<h1>$NAME</h1>" || fail "character.html?cn=$CN does not show $NAME"
 	dom who.html | grep -q "No players active right now" || fail "who.html is not filled from the API"
 	dom internals.html | grep -q "<th>Name</th>" || fail "internals.html is not filled from the API"
+	dom admin/index.html | grep -q ">Sign in</button>" || fail "admin/ does not show its sign-in form"
 	rendered="live pages rendered in $(basename "$CHROME")"
 fi
 

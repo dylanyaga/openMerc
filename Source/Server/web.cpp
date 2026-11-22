@@ -5,6 +5,7 @@
 
 #include <chrono>
 #include <deque>
+#include <functional>
 #include <future>
 #include <map>
 #include <memory>
@@ -13,6 +14,7 @@
 #include <thread>
 
 #include "web_api.h"
+#include "web_internal.h"
 #include "server.h"
 #include "config.h"
 #include "web.h"
@@ -21,8 +23,7 @@ namespace {
 
 struct Job
 {
-	std::string what;
-	std::map<std::string, std::string> params;
+	std::function<ApiReply(void)> fn;
 	std::promise<ApiReply> reply;
 };
 
@@ -42,25 +43,15 @@ void json(httplib::Response &res, int status, const std::string &body)
 
 void api(const httplib::Request &req, httplib::Response &res)
 {
-	auto job = std::make_shared<Job>();
-	std::future<ApiReply> answer = job->reply.get_future();
+	std::string what = req.matches[1];
+	std::map<std::string, std::string> params;
+	ApiReply r;
 
-	job->what = req.matches[1];
 	for (const auto &p : req.params)
 	{
-		job->params[p.first] = p.second;
+		params[p.first] = p.second;
 	}
-	{
-		std::lock_guard<std::mutex> lock(queue_mutex);
-
-		queue.push_back(job);
-	}
-	if (answer.wait_for(std::chrono::milliseconds(timeout_ms))!=std::future_status::ready)
-	{
-		json(res, 503, "{\"error\":\"the game server is busy; try again\"}");
-		return;
-	}
-	ApiReply r = answer.get();
+	web_in_game([what, params] { return(web_api(what, params)); }, r);
 	json(res, r.status, r.json);
 }
 
@@ -97,6 +88,31 @@ void old_info(const httplib::Request &req, httplib::Response &res)
 
 } // namespace
 
+bool web_in_game(std::function<ApiReply(void)> fn, ApiReply &out)
+{
+	auto job = std::make_shared<Job>();
+	std::future<ApiReply> answer = job->reply.get_future();
+
+	job->fn = std::move(fn);
+	{
+		std::lock_guard<std::mutex> lock(queue_mutex);
+
+		queue.push_back(job);
+	}
+	if (answer.wait_for(std::chrono::milliseconds(timeout_ms))!=std::future_status::ready)
+	{
+		out = { 503, "{\"error\":\"the game server is busy; try again\"}" };
+		return(false);
+	}
+	out = answer.get();
+	return(true);
+}
+
+void web_json(httplib::Response &res, int status, const std::string &body)
+{
+	json(res, status, body);
+}
+
 bool web_start(void)
 {
 	int port = atoi(config_get("web_port", "8080"));
@@ -111,6 +127,7 @@ bool web_start(void)
 	server = std::make_unique<httplib::Server>();
 	server->Get(R"(/api/(.+))", api);
 	server->Get("/cgi-bin/info.cgi", old_info);
+	admin_web_setup(*server);
 	server->set_default_headers({ { "X-Content-Type-Options", "nosniff" } });
 	/* SO_REUSEADDR only: httplib's default adds SO_REUSEPORT, which would let
 	   a second server share the port and take half the requests */
@@ -149,7 +166,7 @@ void web_poll(void)
 	}
 	for (auto &job : jobs)
 	{
-		job->reply.set_value(web_api(job->what, job->params));
+		job->reply.set_value(job->fn());
 	}
 }
 
@@ -174,6 +191,7 @@ void web_stop(void)
 		queue.clear();
 	}
 	server.reset();
+	admin_web_stop();
 	listening = 0;
 	xlog("Web: stopped");
 }

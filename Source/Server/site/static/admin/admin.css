@@ -1,0 +1,22 @@
+/* the admin app, on top of the site's style.css */
+header.top .who { margin-left: auto; color: var(--muted); display: flex; align-items: center; gap: 0.6rem; }
+button, input, select, textarea {
+	font: inherit;
+	color: var(--text);
+	background: var(--panel-2);
+	border: 1px solid var(--line);
+	border-radius: 4px;
+	padding: 0.35rem 0.6rem;
+}
+button { cursor: pointer; }
+button.primary { color: #1a1300; background: var(--gold); border-color: var(--gold); font-weight: 600; }
+button:disabled { opacity: 0.5; cursor: default; }
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+form.login { display: grid; gap: 0.75rem; max-width: 22rem; }
+form.login label { display: grid; gap: 0.25rem; }
+.error { color: #ff9b85; }
+.ok { color: var(--good); }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0.75rem; }
+.cards a { display: block; padding: 0.8rem 1rem; background: var(--panel-2); border: 1px solid var(--line); border-radius: 4px; text-decoration: none; }
+.cards a b { display: block; color: var(--gold); }
+.cards a span { color: var(--muted); font-size: 0.9rem; }

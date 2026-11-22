@@ -5,6 +5,9 @@
 #ifndef OPENMERC_CLI_H
 #define OPENMERC_CLI_H
 
+#include <string>
+#include <vector>
+
 /* needs <string>, included before server.h (gendefs.h defines min/max macros) */
 
 struct ServeOptions
@@ -35,6 +38,9 @@ int cmd_migrate(void);
 
 /* merc-server api <path>: the web API's answer on this world (admin.cpp) */
 int cmd_api(const char *path);
+
+/* merc-server admin-user list|add|passwd|role|remove (admin.cpp) */
+int cmd_admin_user(const std::vector<std::string> &args);
 
 /* merc-server import-dat (import true) / export-dat: the players between
    .dat and world.db (admin.cpp) */

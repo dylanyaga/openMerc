@@ -16,6 +16,7 @@
 #include <vector>
 #include <fcntl.h>
 #include <strings.h>
+#include <termios.h>
 #include <unistd.h>
 
 #include "server.h"
@@ -26,6 +27,7 @@
 #include "db_schema.h"
 #include "world_db.h"
 #include "web_api.h"
+#include "admin_users.h"
 #include "bans.h"
 #include "storage.h"
 
@@ -376,4 +378,125 @@ int cmd_api(const char *path)
 	storage().close();
 	printf("%s\n", r.json.c_str());
 	return(r.status==200 ? 0 : 1);
+}
+
+/* a password: typed twice on the terminal without echo, or one line from
+   stdin when that isn't a terminal (scripts) */
+static bool read_password(std::string &out)
+{
+	auto line = [](FILE *f, std::string &s) {
+		char buf[256];
+
+		if (!fgets(buf, sizeof(buf), f))
+		{
+			return(false);
+		}
+		s = buf;
+		while (!s.empty() && (s.back()=='\n' || s.back()=='\r'))
+		{
+			s.pop_back();
+		}
+		return(true);
+	};
+
+	if (!isatty(0))
+	{
+		return(line(stdin, out));
+	}
+	struct termios old, quiet;
+	std::string again;
+
+	tcgetattr(0, &old);
+	quiet = old;
+	quiet.c_lflag &= ~(tcflag_t)ECHO;
+	tcsetattr(0, TCSAFLUSH, &quiet);
+	fprintf(stderr, "Password: ");
+	bool ok = line(stdin, out);
+	fprintf(stderr, "\nAgain: ");
+	ok = ok && line(stdin, again);
+	fprintf(stderr, "\n");
+	tcsetattr(0, TCSAFLUSH, &old);
+	if (ok && out!=again)
+	{
+		fprintf(stderr, "merc-server: the two passwords differ\n");
+		return(false);
+	}
+	return(ok);
+}
+
+/* merc-server admin-user ... */
+int cmd_admin_user(const std::vector<std::string> &args)
+{
+	Db db;
+	std::string msg, err, password;
+	const std::string what = args.size()>1 ? args[1] : "list";
+	auto need = [&](size_t n) {
+		if (args.size()!=n)
+		{
+			fprintf(stderr, "merc-server: usage: admin-user list | add <name> <role> | passwd <name> | role <name> <role> | remove <name>\n");
+			return(false);
+		}
+		return(true);
+	};
+
+	if (!open_db(db, msg))
+	{
+		fprintf(stderr, "merc-server: %s\n", msg.c_str());
+		return(1);
+	}
+	if (what=="list" && need(2))
+	{
+		std::vector<AdminUser> all = admin_user_list(db);
+
+		if (all.empty())
+		{
+			printf("No admin accounts yet (merc-server admin-user add <name> admin).\n");
+		}
+		for (const AdminUser &u : all)
+		{
+			printf("%-20s %-10s created %s, last login %s\n", u.name.c_str(), u.role.c_str(), u.created.c_str(),
+			       u.last_login.empty() ? "never" : u.last_login.c_str());
+		}
+		return(0);
+	}
+	bool ok;
+	if (what=="add" && need(4))
+	{
+		ok = read_password(password) && admin_user_add(db, args[2], args[3], password, err);
+		msg = "Account " + args[2] + " (" + args[3] + ") added.";
+	}
+	else if (what=="passwd" && need(3))
+	{
+		ok = read_password(password) && admin_user_password(db, args[2], password, err);
+		msg = "Password of " + args[2] + " changed.";
+	}
+	else if (what=="role" && need(4))
+	{
+		ok = admin_user_role(db, args[2], args[3], err);
+		msg = args[2] + " is now " + args[3] + ".";
+	}
+	else if (what=="remove" && need(3))
+	{
+		ok = admin_user_remove(db, args[2], err);
+		msg = "Account " + args[2] + " removed.";
+	}
+	else
+	{
+		if (what!="list" && what!="add" && what!="passwd" && what!="role" && what!="remove")
+		{
+			need(0);
+		}
+		return(2);
+	}
+	if (!ok)
+	{
+		if (!err.empty())
+		{
+			fprintf(stderr, "merc-server: %s\n", err.c_str());
+		}
+		return(1);
+	}
+	audit_write(db, "(console)", "admin-user " + what, args[2], "", what=="role" ? args[3] : "");
+	printf("%s\n", msg.c_str());
+	return(0);
 }

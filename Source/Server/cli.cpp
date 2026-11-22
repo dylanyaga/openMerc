@@ -58,7 +58,7 @@ const Option options[] = {
 	{ "version",     0,             false, "      show the version" },
 };
 
-enum class Cmd { serve, maintenance, simulate, reset_password, respawn, restore, migrate, import_dat, export_dat, dump_content, load_content, api, attach, status, stop, init, completion, help };
+enum class Cmd { serve, maintenance, simulate, reset_password, respawn, restore, migrate, import_dat, export_dat, dump_content, load_content, api, admin_user, attach, status, stop, init, completion, help };
 
 struct Command
 {
@@ -116,6 +116,8 @@ const Command commands[] = {
 	  "load the templates, placed items and map back from text files (default content/)", true, "load" },
 	{ "api", Cmd::api, {}, 0, 1, 1, "<path>",
 	  "print what the web API answers for <path> (status, who, top, char/<n>, ...) on this world", true, nullptr },
+	{ "admin-user", Cmd::admin_user, {}, 0, 1, 3, "list | add <name> <role> | passwd <name> | role <name> <role> | remove <name>",
+	  "manage the web admin accounts (roles: admin, builder, moderator)", false, nullptr },
 	{ "init", Cmd::init, {}, O_FROM, 1, 1, "<dir>",
 	  "create a new world in <dir> from the .dat snapshot (and server.conf from the example)", false, nullptr },
 	{ "completion", Cmd::completion, {}, 0, 1, 1, "bash",
@@ -609,6 +611,8 @@ int cli_main(int argc, char *argv[])
 		return(cmd_dump_content(args.size()>1 ? args[1].c_str() : nullptr));
 	case Cmd::load_content:
 		return(cmd_load_content(args.size()>1 ? args[1].c_str() : nullptr));
+	case Cmd::admin_user:
+		return(cmd_admin_user(args));
 	case Cmd::api:
 		return(cmd_api(args[1].c_str()));
 	case Cmd::import_dat:

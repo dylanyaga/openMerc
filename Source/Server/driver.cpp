@@ -935,10 +935,10 @@ int npc_see(int cn, int co)
 	{
 		switch(ch[cn].data[NPD_SPECIALSUB])
 		{
-		case    1:
+		case NSS_OUTPOSTGUARD:
 			ret = npc_cityguard_see(cn, co, 0);
 			break;
-		case    3:
+		case NSS_CITYGUARD:
 			ret = npc_cityguard_see(cn, co, 1);
 			break;
 		default:
@@ -1095,7 +1095,7 @@ int npc_see(int cn, int co)
 			ch[cn].data[NPD_TALK1ST] = co;
 			ch[cn].data[NPD_GREETTIME2] = globs->ticker + TICKS * 30;
 
-			if (ch[cn].data[NPD_SPECIALSUB]==5)   // special proc for unique warning
+			if (ch[cn].data[NPD_SPECIALSUB]==NSS_UNIQUEWARN)   // special proc for unique warning
 			{
 				cnt = count_uniques(co);
 
@@ -1152,7 +1152,7 @@ int npc_hitme(int cn, int co)
 		return( 1);
 	}
 
-	if (ch[cn].data[NPD_SPECIALSUB]==4 || ch[cn].data[NPD_SPECIALSUB]==2)   // generic or shiva
+	if (ch[cn].data[NPD_SPECIALSUB]==NSS_FLAME || ch[cn].data[NPD_SPECIALSUB]==NSS_SHIVA)   // generic or shiva
 	{
 		if (npc_add_enemy(cn, co, 1))
 		{
@@ -1170,11 +1170,11 @@ int npc_msg(int cn, int type, int dat1, int dat2, int dat3, int dat4)
 	{
 		switch(ch[cn].data[NPD_SPECIAL])
 		{
-		case    1:
+		case NSP_STUNRUN:
 			return( npc_stunrun_msg(cn, type, dat1, dat2, dat3, dat4));
-		case    2:
+		case NSP_CITYATTACK:
 			return( npc_cityattack_msg(cn, type, dat1, dat2, dat3, dat4));
-		case    3:
+		case NSP_MALTE:
 			return( npc_malte_msg(cn, type, dat1, dat2, dat3, dat4));
 		default:
 			chlog(cn, "unknown special driver %d", ch[cn].data[NPD_SPECIAL]);
@@ -1431,11 +1431,11 @@ int npc_driver_high(int cn)
 	{
 		switch(ch[cn].data[NPD_SPECIAL])
 		{
-		case    1:
+		case NSP_STUNRUN:
 			return( npc_stunrun_high(cn));
-		case    2:
+		case NSP_CITYATTACK:
 			return( npc_cityattack_high(cn));
-		case    3:
+		case NSP_MALTE:
 			return( npc_malte_high(cn));
 		default:
 			chlog(cn, "unknown special driver %d", ch[cn].data[NPD_SPECIAL]);
@@ -2268,13 +2268,13 @@ void npc_driver_low(int cn)
 	{
 		switch(ch[cn].data[NPD_SPECIAL])
 		{
-		case    1:
+		case NSP_STUNRUN:
 			npc_stunrun_low(cn);
 			return;
-		case    2:
+		case NSP_CITYATTACK:
 			npc_cityattack_low(cn);
 			return;
-		case    3:
+		case NSP_MALTE:
 			npc_malte_low(cn);
 			return;
 		default:
@@ -2582,7 +2582,7 @@ void npc_driver_low(int cn)
 	}
 
 	// special sub-proc for Shiva (black stronghold mage)
-	if (ch[cn].data[NPD_SPECIALSUB]==2 && ch[cn].a_mana>ch[cn].mana[5] * 900)
+	if (ch[cn].data[NPD_SPECIALSUB]==NSS_SHIVA && ch[cn].a_mana>ch[cn].mana[5] * 900)
 	{
 		for (n = 1, m = 0; n<MAXCHARS; n++)
 		{

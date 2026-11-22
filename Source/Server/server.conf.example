@@ -36,3 +36,9 @@ checkpoint_dir = .checkpoint
 # (SIGHUP still reopens the file, for an external logrotate).
 log_max_mb = 50
 log_keep = 5
+
+# While the server runs, the terminal is a console: the log goes to the file
+# only, except warnings (lines about errors, failures, panics, "Server too
+# slow", ...), at most 10 a minute. console_warnings = 0: none. The console
+# commands "log [lines]" and "log follow" show the log.
+console_warnings = 1

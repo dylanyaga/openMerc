@@ -6,6 +6,8 @@
 
  **************************************************************************/
 
+#include <atomic>
+#include <cctype>
 #include <mutex>
 #include <string>
 #include <vector>
@@ -42,18 +44,53 @@ struct see_map *see;
 
 FILE *logfp;
 static const char *log_path = "server.log";  /* reopened on SIGHUP */
-static bool log_echo = false;                 /* serve: also show the log on the terminal */
+static std::atomic<int> log_echo{(int)LogEcho::none};  /* serve: which lines the terminal shows */
 
 static std::mutex log_mutex;                  /* the checkpoint writer logs from its own thread */
 static volatile sig_atomic_t log_reopen = 0;  /* set by SIGHUP */
 static long log_max_bytes = 0;                /* rotate past this size; 0 = never */
 static int log_keep = 5;
+static bool log_warnings = true;
+
+/* a line worth showing on the console while the server runs: the legacy
+   code has no log levels, so this goes by the wording of its problem
+   messages ("... failed", "PANIC", "Server too slow", "Unknown ...") */
+static bool is_warning(const char *text)
+{
+	static const char *const words[] = {
+		"error", "fail", "panic", "too slow", "unknown", "illegal", "corrupt", "garbage", "bad coord",
+	};
+	char low[1300];
+	size_t n;
+
+	if (strstr(text, "Challenge failed"))     /* a wrong login: routine */
+	{
+		return(false);
+	}
+	for (n = 0; text[n] && n<sizeof(low) - 1; n++)
+	{
+		low[n] = (char)tolower((unsigned char)text[n]);
+	}
+	low[n] = 0;
+	for (const char *w : words)
+	{
+		if (strstr(low, w))
+		{
+			return(true);
+		}
+	}
+	return(false);
+}
+
+/* at most this many warnings a minute reach the terminal */
+#define WARNINGS_PER_MINUTE 10
 
 void log_configure(void)
 {
 	std::lock_guard<std::mutex> lock(log_mutex);
 
 	log_max_bytes = (long)(atof(config_get("log_max_mb", "50")) * 1024 * 1024);
+	log_warnings = atoi(config_get("console_warnings", "1"))!=0;
 	log_keep = atoi(config_get("log_keep", "5"));
 	if (log_keep<1)
 	{
@@ -61,9 +98,14 @@ void log_configure(void)
 	}
 }
 
-void log_set_echo(bool on)
+void log_set_echo(LogEcho mode)
 {
-	log_echo = on;
+	log_echo = (int)mode;
+}
+
+bool log_warnings_wanted(void)
+{
+	return(log_warnings);
 }
 
 const char *log_file_name(void)
@@ -99,8 +141,9 @@ static void log_rotate_locked(void)
 	}
 }
 
-/* one finished log line: stamp it, write it to the log (and the terminal) */
-static void log_line(const char *text)
+/* one finished log line: stamp it, write it to the log (and the terminal).
+   warn: the caller judged it a warning (shown even while the console runs) */
+static void log_line(const char *text, bool warn)
 {
 	std::lock_guard<std::mutex> lock(log_mutex);
 	struct tm tm;
@@ -131,15 +174,44 @@ static void log_line(const char *text)
 	}
 	fprintf(logfp, "%s%s\n", stamp, text);
 	fflush(logfp);
-	if (log_echo && logfp!=stdout)
+	if (logfp!=stdout && log_echo==(int)LogEcho::all)
 	{
 		fprintf(stdout, "%s%s\n", stamp, text);
+		fflush(stdout);
+	}
+	else if (logfp!=stdout && log_echo==(int)LogEcho::warnings && warn)
+	{
+		static time_t minute = 0;
+		static int shown = 0;
+
+		if (t / 60!=minute)
+		{
+			minute = t / 60;
+			shown = 0;
+		}
+		if (shown<WARNINGS_PER_MINUTE)
+		{
+			fprintf(stdout, "! %s%s\n", stamp, text);
+		}
+		else if (shown==WARNINGS_PER_MINUTE)
+		{
+			fprintf(stdout, "! (more warnings this minute: see the log)\n");
+		}
+		shown++;
 		fflush(stdout);
 	}
 	if (log_max_bytes>0 && logfp!=stdout && logfp!=stderr && ftell(logfp)>=log_max_bytes)
 	{
 		log_rotate_locked();
 	}
+}
+
+void log_terminal_line(const char *text)
+{
+	std::lock_guard<std::mutex> lock(log_mutex);
+
+	fprintf(stdout, "%s\n", text);
+	fflush(stdout);
 }
 
 std::vector<std::string> log_tail(int n)
@@ -212,7 +284,8 @@ void xlog(const char *format, ...)
 	vsnprintf(buf, sizeof(buf), format, args);
 	va_end(args);
 
-	log_line(buf);
+	/* server messages; the console's own "Console: ..." lines carry typed text */
+	log_line(buf, is_warning(buf) && strncmp(buf, "Console:", 8));
 }
 
 /* server log message about a character */
@@ -262,7 +335,8 @@ void chlog(int cn, const char *format, ...)
 	         cn, ch[cn].x, ch[cn].y,
 	         addr & 255, (addr >> 8) & 255, (addr >> 16) & 255, addr >> 24,
 	         unique, buf);
-	log_line(line);
+	/* character lines often hold what players typed: only explicit panics */
+	log_line(line, strncmp(buf, "PANIC", 5)==0);
 }
 
 /* server log about a player */
@@ -308,7 +382,8 @@ void plog(int nr, const char *format, ...)
 	         name, cn, x, y,
 	         addr & 255, (addr >> 8) & 255, (addr >> 16) & 255, addr >> 24,
 	         unique, buf);
-	log_line(line);
+	/* judged on the message only (the name part can be "*unknown*") */
+	log_line(line, is_warning(buf));
 }
 
 /* Process a new connection by finding, initializing and connecting a player entry to a new socket */
@@ -1090,7 +1165,7 @@ static int open_log(const char *file, bool tee)
 		fprintf(stderr, "merc-server: cannot open log %s: %s\n", log_path, strerror(errno));
 		return(-1);
 	}
-	log_echo = tee;
+	log_echo = (int)(tee ? LogEcho::all : LogEcho::none);
 	return(0);
 }
 
@@ -1285,7 +1360,8 @@ int cmd_serve(const ServeOptions &opt)
 	xlog("Entering game loop...");
 	checkpoint_start();
 	console_start(opt.port);
-	log_set_echo(false);    /* from here on the terminal is the console; the log is in the file */
+	/* from here on the terminal is the console; the log is in the file */
+	log_set_echo(log_warnings_wanted() ? LogEcho::warnings : LogEcho::none);
 
 	while (!doleave)
 	{
@@ -1304,7 +1380,7 @@ int cmd_serve(const ServeOptions &opt)
 		{
 			if  (ltimer==0)
 			{
-				log_set_echo(true);     /* show the shutdown */
+				log_set_echo(LogEcho::all);     /* show the shutdown */
 				// kick all players
 				for (n = 1; n<MAXPLAYER; n++)
 				{

@@ -4,8 +4,9 @@
 * Run `./setup.sh`
 * Change directories to `/home/merc/`
 * Run the server with: `./merc-server serve`. It runs in the terminal as a console (type `help`):
-  the log goes to `server.log` (shown on the terminal only while starting and shutting down;
-  `log [lines]` shows its end); `shutdown` or `CTRL + C` stops it.
+  the log goes to `server.log` (shown on the terminal while starting and shutting down; while
+  it runs only warnings appear, marked `!`; `log [lines]` / `log follow` show the log);
+  `shutdown` or `CTRL + C` stops it.
   `./start.sh` runs it in a tmux session called `merc` (`tmux attach -t merc`), `./shutdown.sh` stops it.
 * After further changes, run `make` to build and `make install` to deploy (existing world data is kept; `make install-data` replaces it)
 
@@ -28,6 +29,7 @@ The server console (while `serve` runs):
 | Command | What it does |
 |---|---|
 | `log [lines]` | the last lines of the log (default 20) |
+| `log follow` | show the live log until Enter |
 | `who` | connections: name, character number, position, address |
 | `stats` | uptime, tick, players online, traffic |
 | `say <text>` | announce to everyone online |
@@ -56,6 +58,8 @@ creates `server.conf` from it if there is none. Currently:
   copies of the world. The live files are changed in place, so a crash can leave a half-finished
   tick in them; after one, `serve` refuses to start and offers `merc-server restore` (back to the
   newest checkpoint; the replaced files are kept in `.checkpoint/replaced-*`) or `--allow-dirty`.
+* `console_warnings` (1): while the server runs, show warnings on the console (lines about
+  errors, failures, panics, "Server too slow"; at most 10 a minute). Player chat never counts.
 * `log_max_mb` / `log_keep` (50 / 5): the log rotates by size into `server.log.1` ... `.5`
   (0 = never; SIGHUP still reopens the file for an external logrotate).
 * `god_password_hash`: hash of the creator password (players who say it become a greater

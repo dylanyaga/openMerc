@@ -30,17 +30,18 @@ extern volatile int quit;
 static bool enabled = false;
 static std::string pending;         /* typed, not yet a full line */
 static time_t started;
+static bool following = false;     /* log follow: the live log is shown until Enter */
 
 static void out(const char *format, ...) __attribute__((format(printf, 1, 2)));
 static void out(const char *format, ...)
 {
 	va_list args;
+	char buf[2048];
 
 	va_start(args, format);
-	vfprintf(stdout, format, args);
+	vsnprintf(buf, sizeof(buf), format, args);
 	va_end(args);
-	fputc('\n', stdout);
-	fflush(stdout);
+	log_terminal_line(buf);
 }
 
 /* an online player by exact or unique-prefix name (like the god commands) */
@@ -60,6 +61,7 @@ static void cmd_help(const char *)
 {
 	out("Console commands:");
 	out("  log [lines]                the last lines of the log (default 20)");
+	out("  log follow                 show the live log until Enter");
 	out("  who                        players online");
 	out("  stats                      uptime, players, traffic");
 	out("  say <text>                 announce <text> to everyone online");
@@ -186,11 +188,20 @@ static void cmd_respawn_live(const char *what)
 
 static void cmd_log(const char *args)
 {
-	int n = *args ? atoi(args) : 20;
+	int n;
+
+	if (strcasecmp(args, "follow")==0 || strcasecmp(args, "f")==0)
+	{
+		out("Following the log; press Enter to stop.");
+		following = true;
+		log_set_echo(LogEcho::all);
+		return;
+	}
+	n = *args ? atoi(args) : 20;
 
 	if (n<1 || n>5000)
 	{
-		out("Usage: log [lines]   (1-5000, default 20)");
+		out("Usage: log [lines]   (1-5000, default 20), or: log follow");
 		return;
 	}
 	for (const std::string &l : log_tail(n))
@@ -237,6 +248,13 @@ static const struct
 
 static void run_line(std::string line)
 {
+	if (following)      /* any line ends log follow; a command in it still runs */
+	{
+		following = false;
+		log_set_echo(log_warnings_wanted() ? LogEcho::warnings : LogEcho::none);
+		out("(stopped following the log)");
+	}
+
 	size_t a = line.find_first_not_of(" \t\r");
 	size_t b = line.find_last_not_of(" \t\r");
 	std::string cmd, args;

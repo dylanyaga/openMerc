@@ -11,6 +11,7 @@
 #include <string.h>
 
 #include "server.h"
+#include "skills.h"
 
 int friend_is_enemy(int cn, int cc)
 {
@@ -2653,8 +2654,67 @@ int skill_lookup(char *name)
 	return(-1);
 }
 
+namespace {
+
+const char *const NOTE_STILL = "You use this skill automatically when you stand still.\n";
+const char *const NOTE_FIGHT = "You use this skill automatically when you fight.\n";
+
+struct SkillRow
+{
+	int nr;
+	SkillUse u;
+};
+
+/* skill        use               magic  note */
+const SkillRow skill_rows[] = {
+	{ SK_LIGHT,    { skill_light,    true,  nullptr } },
+	{ SK_PROTECT,  { skill_protect,  true,  nullptr } },
+	{ SK_ENHANCE,  { skill_enhance,  true,  nullptr } },
+	{ SK_BLESS,    { skill_bless,    true,  nullptr } },
+	{ SK_CURSE,    { skill_curse,    true,  nullptr } },
+	{ SK_IDENT,    { skill_identify, true,  nullptr } },
+	{ SK_BLAST,    { skill_blast,    true,  nullptr } },
+	{ SK_REPAIR,   { skill_repair,   false, nullptr } },
+	{ SK_LOCK,     { nullptr,        false, "You cannot use this skill directly. Hold a lock-pick under your mouse cursor and click on the door.\n" } },
+	{ SK_RECALL,   { skill_recall,   true,  nullptr } },
+	{ SK_STUN,     { skill_stun,     true,  nullptr } },
+	{ SK_DISPEL,   { skill_dispel,   true,  nullptr } },
+	{ SK_WIMPY,    { skill_wimp,     true,  nullptr } },
+	{ SK_HEAL,     { skill_heal,     true,  nullptr } },
+	{ SK_GHOST,    { skill_ghost,    true,  nullptr } },
+	{ SK_MSHIELD,  { skill_mshield,  true,  nullptr } },
+	{ SK_IMMUN,    { nullptr,        false, "You use this skill automatically when someone casts evil spells on you.\n" } },
+	{ SK_REGEN,    { nullptr,        false, NOTE_STILL } },
+	{ SK_REST,     { nullptr,        false, NOTE_STILL } },
+	{ SK_MEDIT,    { nullptr,        false, NOTE_STILL } },
+	{ SK_DAGGER,   { nullptr,        false, NOTE_FIGHT } },
+	{ SK_SWORD,    { nullptr,        false, NOTE_FIGHT } },
+	{ SK_AXE,      { nullptr,        false, NOTE_FIGHT } },
+	{ SK_STAFF,    { nullptr,        false, NOTE_FIGHT } },
+	{ SK_TWOHAND,  { nullptr,        false, NOTE_FIGHT } },
+	{ SK_SURROUND, { nullptr,        false, NOTE_FIGHT } },
+	{ SK_CONCEN,   { nullptr,        false, "You use this skill automatically when you cast spells.\n" } },
+	{ SK_WARCRY,   { skill_warcry,   false, nullptr } },
+};
+
+}       // namespace
+
+const SkillUse *skill_use(int nr)
+{
+	for (const SkillRow &r : skill_rows)
+	{
+		if (r.nr==nr)
+		{
+			return(&r.u);
+		}
+	}
+	return(nullptr);
+}
+
 void skill_driver(int cn, int nr)
 {
+	const SkillUse *u;
+
 //      ch[cn].errno=ERR_FAILED;        // will be overriden later if another result is desired
 
 	if (!ch[cn].skill[nr][0])
@@ -2663,172 +2723,21 @@ void skill_driver(int cn, int nr)
 		return;
 	}
 
-	switch(nr)
+	u = skill_use(nr);
+	if (!u)
 	{
-	case    SK_LIGHT:
-		if (ch[cn].flags & CF_NOMAGIC)
-		{
-			nomagic(cn);
-		}
-		else
-		{
-			skill_light(cn);
-		} break;
-	case    SK_PROTECT:
-		if (ch[cn].flags & CF_NOMAGIC)
-		{
-			nomagic(cn);
-		}
-		else
-		{
-			skill_protect(cn);
-		} break;
-	case    SK_ENHANCE:
-		if (ch[cn].flags & CF_NOMAGIC)
-		{
-			nomagic(cn);
-		}
-		else
-		{
-			skill_enhance(cn);
-		} break;
-	case    SK_BLESS:
-		if (ch[cn].flags & CF_NOMAGIC)
-		{
-			nomagic(cn);
-		}
-		else
-		{
-			skill_bless(cn);
-		} break;
-	case    SK_CURSE:
-		if (ch[cn].flags & CF_NOMAGIC)
-		{
-			nomagic(cn);
-		}
-		else
-		{
-			skill_curse(cn);
-		} break;
-	case    SK_IDENT:
-		if (ch[cn].flags & CF_NOMAGIC)
-		{
-			nomagic(cn);
-		}
-		else
-		{
-			skill_identify(cn);
-		} break;
-	case    SK_BLAST:
-		if (ch[cn].flags & CF_NOMAGIC)
-		{
-			nomagic(cn);
-		}
-		else
-		{
-			skill_blast(cn);
-		} break;
-	case    SK_REPAIR:
-		skill_repair(cn);
-		break;
-	case    SK_LOCK:
-		do_char_log(cn, 0, "You cannot use this skill directly. Hold a lock-pick under your mouse cursor and click on the door.\n");
-		break;
-	case    SK_RECALL:
-		if (ch[cn].flags & CF_NOMAGIC)
-		{
-			nomagic(cn);
-		}
-		else
-		{
-			skill_recall(cn);
-		} break;
-	case    SK_STUN:
-		if (ch[cn].flags & CF_NOMAGIC)
-		{
-			nomagic(cn);
-		}
-		else
-		{
-			skill_stun(cn);
-		} break;
-	case    SK_DISPEL:
-		if (ch[cn].flags & CF_NOMAGIC)
-		{
-			nomagic(cn);
-		}
-		else
-		{
-			skill_dispel(cn);
-		} break;
-	case    SK_WIMPY:
-		if (ch[cn].flags & CF_NOMAGIC)
-		{
-			nomagic(cn);
-		}
-		else
-		{
-			skill_wimp(cn);
-		} break;
-
-	case    SK_HEAL:
-		if (ch[cn].flags & CF_NOMAGIC)
-		{
-			nomagic(cn);
-		}
-		else
-		{
-			skill_heal(cn);
-		} break;
-
-	case    SK_GHOST:
-		if (ch[cn].flags & CF_NOMAGIC)
-		{
-			nomagic(cn);
-		}
-		else
-		{
-			skill_ghost(cn);
-		} break;
-	case    SK_MSHIELD:
-		if (ch[cn].flags & CF_NOMAGIC)
-		{
-			nomagic(cn);
-		}
-		else
-		{
-			skill_mshield(cn);
-		} break;
-
-	case    SK_IMMUN:
-		do_char_log(cn, 0, "You use this skill automatically when someone casts evil spells on you.\n");
-		break;
-
-	case    SK_REGEN:
-	case    SK_REST:
-	case    SK_MEDIT:
-		do_char_log(cn, 0, "You use this skill automatically when you stand still.\n");
-		break;
-
-	case    SK_DAGGER:
-	case    SK_SWORD:
-	case    SK_AXE:
-	case    SK_STAFF:
-	case    SK_TWOHAND:
-	case    SK_SURROUND:
-		do_char_log(cn, 0, "You use this skill automatically when you fight.\n");
-		break;
-
-	case    SK_CONCEN:
-		do_char_log(cn, 0, "You use this skill automatically when you cast spells.\n");
-		break;
-
-	case    SK_WARCRY:
-		skill_warcry(cn);
-		break;
-
-	default:
 		do_char_log(cn, 0, "You cannot use this skill/spell.\n");
-		break;
+		return;
 	}
+	if (u->note)
+	{
+		do_char_log(cn, 0, "%s", u->note);
+		return;
+	}
+	if (u->magic && (ch[cn].flags & CF_NOMAGIC))
+	{
+		nomagic(cn);
+		return;
+	}
+	u->use(cn);
 }

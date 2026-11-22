@@ -3,8 +3,27 @@
 * Run `chmod +x setup.sh`
 * Run `./setup.sh`
 * Change directories to `/home/merc/`
-* Run the server with: `./server console`, `CTRL + C` will shutdown
+* Run the server with: `./merc-server serve --foreground`, `CTRL + C` will shutdown
+  (or `./start.sh` to run it in the background, `./shutdown.sh` to stop it)
 * After further changes, run `make` to build and `make install` to deploy (existing world data is kept; `make install-data` replaces it)
+
+## The `merc-server` command
+`merc-server <command> [options]`; `merc-server help [command]` lists everything.
+Every command works on the world in the current directory (the one holding `.dat/`),
+or `--data-dir DIR`.
+
+| Command | What it does |
+|---|---|
+| `serve` | run the game server; in the background (log: `server.log`) unless `--foreground`. `--port N` (default `$MERC_PORT`, else 5555), `--log-file FILE`, `--allow-dirty` to start after a crash |
+| `populate`, `remove`, `wipe`, `lights`, `skills`, `load-chars`, `save-chars` | maintenance jobs (the server must be stopped) |
+| `reset-password <player>` | new login keys for a player (works while the server runs) |
+| `respawn <number\|name>` | reset an NPC template now, or list templates matching a name |
+| `simulate --ticks N --seed S [--script F] [--capture F]` | the game without network, deterministic (see below) |
+
+Old forms: `./server console` → `merc-server serve --foreground --allow-dirty`,
+`./server` → `merc-server serve`, `./server pop|rem|light|skill|load|save` →
+`populate|remove|lights|skills|load-chars|save-chars`, `./password <name>` →
+`reset-password <name>`, `./respawn <n>` → `respawn <n>`.
 
 ## Settings
 The server reads `server.conf` from its directory (next to `.dat`) at start-up; without
@@ -21,9 +40,9 @@ creates `server.conf` from it if there is none. Currently:
 The server is C++20 (`g++`), being moved step by step from the original C to a
 class-based design. Its data files and network protocol stay byte-identical to the
 original, so existing clients and world data keep working. The web tools (`acct.c`,
-`info.c`) and `respawn`/`password` are still C and share `data.h` with the server.
+`info.c`) are still C and share `data.h` with the server.
 
-`./server simulate <ticks> <seed> [script|-] [capture-file]` runs the game without
+`merc-server simulate --ticks N --seed S [--script F] [--capture F]` runs the game without
 network, with a fixed random seed, a simulated clock and optional scripted players
 (see the top of `sim.cpp`). The same data, seed and script always give the same
 results, which is how each refactoring step is checked against the previous one.

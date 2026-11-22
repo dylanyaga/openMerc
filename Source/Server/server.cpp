@@ -26,6 +26,7 @@
 
 #include "server.h"
 #include "config.h"
+#include "cli.h"
 
 volatile int quit = 0;
 
@@ -33,6 +34,7 @@ struct player player[MAXPLAYER];
 struct see_map *see;
 
 FILE *logfp;
+static const char *log_path = "server.log";  /* reopened on SIGHUP */
 
 char  mod[256];
 
@@ -638,7 +640,7 @@ void logrotate(int dummy)
 	}
 	if (logfp!=stdout)
 	{
-		logfp = fopen("server.log", "a");
+		logfp = fopen(log_path, "a");
 	}
 	if (!logfp)
 	{
@@ -938,40 +940,58 @@ void init_world(unsigned int seed, int write_pidfile)
 
 }
 
-int main(int argc, char *args[])
+/* opens the log: file (or server.log in daemon mode), else stdout */
+static int open_log(const char *file, bool daemon)
 {
-	int sock, n, one = 1, doleave = 0, ltimer = 0;
-	struct sockaddr_in addr;
+	if (!file && !daemon)
+	{
+		logfp = stdout;
+		return(0);
+	}
+	if (file)
+	{
+		log_path = file;
+	}
+	logfp = fopen(log_path, "a");
+	if (!logfp)
+	{
+		fprintf(stderr, "merc-server: cannot open log %s: %s\n", log_path, strerror(errno));
+		return(-1);
+	}
+	return(0);
+}
+
+/* was the world not shut down cleanly (or is it in use)? read before
+   mapping, so the answer can be given on the terminal before forking */
+static bool world_dirty(void)
+{
+	struct global g;
+	int fd = open(DATDIR "/global.dat", O_RDONLY);
+	bool dirty = false;
+
+	if (fd==-1)
+	{
+		return(false);  /* load() builds a new one */
+	}
+	if (read(fd, &g, sizeof(g))==(ssize_t)sizeof(g))
+	{
+		dirty = (g.flags & GF_DIRTY)!=0;
+	}
+	close(fd);
+	return(dirty);
+}
+
+/* everything every game command does before its job: banner, CPU speed
+   (for the profiler), signals, settings, data files */
+static int world_open(void)
+{
 	unsigned long long t1, t2;
+	int n;
 
 	errno = 0;
 	if (nice(5)==-1 && errno)
 	{
 		perror("nice");
-	}
-
-	if (argc==1)
-	{
-		if (fork())
-		{
-			exit(0);
-		}
-		for (n = 0; n<256; n++)
-		{
-			close(n);
-		}
-		setsid();
-
-		// open logfile
-		logfp = fopen("server.log", "a");
-		if (!logfp)
-		{
-			exit(1);
-		}
-	}
-	else
-	{
-		logfp = stdout;
 	}
 
 	xlog("Mercenaries of Astonia Server v%d.%02d.%02d", VERSION >> 16, (VERSION >> 8) & 255, VERSION & 255);
@@ -1005,79 +1025,104 @@ int main(int argc, char *args[])
 	if (load())
 	{
 		xlog("load() failed.\n");
-		return(1);
-	}
-
-	if (globs->flags & GF_DIRTY)
-	{
-		xlog("Data files were not cleanly unmounted.");
-		if (argc!=2 && !(argc>1 && strcasecmp("simulate", args[1])==0))
-		{
-			exit(1);
-		}
+		return(-1);
 	}
 
 	see = (struct see_map *)malloc(sizeof(struct see_map) * MAXCHARS);
 	if (see==NULL)
 	{
 		xlog("Memory low!");
-		exit(1);
+		return(-1);
 	}
 
 	for (n = 1; n<MAXCHARS; n++)
 	{
 		see[n].x = see[n].y = 0;
 	}
+	return(0);
+}
 
-	if (argc==2)
+/* merc-server populate|remove|wipe|lights|skills|load-chars|save-chars */
+int cmd_maintenance(MaintJob job, const char *log_file)
+{
+	if (open_log(log_file, false) || world_open())
 	{
-		if (strcasecmp("pop", args[1])==0)
+		return(1);
+	}
+
+	switch (job)
+	{
+	case MaintJob::populate:   populate(); break;
+	case MaintJob::remove:     pop_remove(); break;
+	case MaintJob::wipe:       pop_wipe(); break;
+	case MaintJob::lights:     init_lights(); break;
+	case MaintJob::skills:     pop_skill(); break;
+	case MaintJob::load_chars: pop_load_all_chars(); break;
+	case MaintJob::save_chars: pop_save_all_chars(); break;
+	}
+	unload();
+	return(0);
+}
+
+/* merc-server simulate: the game without network (sim.cpp) */
+int cmd_simulate(long ticks, unsigned int seed, const char *script, const char *capture,
+                 const char *log_file)
+{
+	if (open_log(log_file, false) || world_open())
+	{
+		return(1);
+	}
+	return(sim_run(ticks, seed, script, capture));
+}
+
+/* merc-server serve */
+int cmd_serve(const ServeOptions &opt)
+{
+	int sock, n, one = 1, doleave = 0, ltimer = 0;
+	struct sockaddr_in addr;
+
+	if (world_dirty())
+	{
+		if (!opt.allow_dirty)
 		{
-			populate();
-			unload();
-			exit(0);
-		}
-		else if (strcasecmp("rem", args[1])==0)
-		{
-			pop_remove();
-			unload();
-			exit(0);
-		}
-		else if (strcasecmp("wipe", args[1])==0)
-		{
-			pop_wipe();
-			unload();
-			exit(0);
-		}
-		else if (strcasecmp("light", args[1])==0)
-		{
-			init_lights();
-			unload();
-			exit(0);
-		}
-		else if (strcasecmp("skill", args[1])==0)
-		{
-			pop_skill();
-			unload();
-			exit(0);
-		}
-		else if (strcasecmp("load", args[1])==0)
-		{
-			pop_load_all_chars();
-			unload();
-			exit(0);
-		}
-		else if (strcasecmp("save", args[1])==0)
-		{
-			pop_save_all_chars();
-			unload();
-			exit(0);
+			fprintf(stderr, "merc-server: the data files were not shut down cleanly (crash or kill).\n"
+			        "Check them, then start with --allow-dirty.\n");
+			return(1);
 		}
 	}
 
-	if (argc>1 && strcasecmp("simulate", args[1])==0)
+	if (opt.daemon)
 	{
-		return(sim_main(argc, args));
+		if (open_log(opt.log_file, true))
+		{
+			return(1);
+		}
+		fflush(logfp);
+		if (fork())
+		{
+			exit(0);
+		}
+		for (n = 0; n<256; n++)
+		{
+			if (n!=fileno(logfp))
+			{
+				close(n);
+			}
+		}
+		setsid();
+	}
+	else if (open_log(opt.log_file, false))
+	{
+		return(1);
+	}
+
+	if (world_open())
+	{
+		return(1);
+	}
+	if (globs->flags & GF_DIRTY)
+	{
+		xlog("Data files were not cleanly unmounted (starting anyway: --allow-dirty).");
 	}
 
 	sock = socket(PF_INET, SOCK_STREAM, 0);
@@ -1091,13 +1136,12 @@ int main(int argc, char *args[])
 	setsockopt(sock, SOL_SOCKET, SO_REUSEADDR, (const char *)&one, sizeof(int));
 
 	addr.sin_family = AF_INET;
-	// MERC_PORT overrides the default port (e.g. to run a test server alongside a live one)
-	addr.sin_port = htons(getenv("MERC_PORT") ? atoi(getenv("MERC_PORT")) : 5555);
+	addr.sin_port = htons(opt.port);
 	addr.sin_addr.s_addr = 0;
 
 	if (bind(sock, (struct sockaddr *)&addr, sizeof(addr)))
 	{
-		xlog("bind() failed.\n");
+		xlog("bind() to port %d failed: %s", opt.port, strerror(errno));
 		return(1);
 	}
 
@@ -1106,6 +1150,7 @@ int main(int argc, char *args[])
 		xlog("listen() failed.\n");
 		return(1);
 	}
+	xlog("Listening on port %d", opt.port);
 
 	init_world((unsigned int)time(NULL), 1);
 

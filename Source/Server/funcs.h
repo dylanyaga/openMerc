@@ -29,7 +29,7 @@ ssize_t xwrite(int fd, const void *buf, size_t len);
 extern int sim_mode;
 time_t merc_time(void);           // game wall clock (simulated in simulation)
 long merc_cpu_centis(void);       // CPU time in 1/100 s (constant in simulation)
-int sim_main(int argc, char *args[]);
+int sim_run(long ticks, unsigned int seed, const char *script_file, const char *capture_file);
 
 // rdtsc
 unsigned long long rdtsc(void);

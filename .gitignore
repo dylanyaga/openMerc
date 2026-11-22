@@ -7,11 +7,7 @@ Source/Server/.vscode/*
 
 Source/Server/\.obj/
 
-Source/Server/password
-
-Source/Server/respawn
-
-Source/Server/server
+Source/Server/merc-server
 Source/Server/acct.cgi
 Source/Server/info.cgi
 Source/Server/run/

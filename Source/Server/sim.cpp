@@ -6,7 +6,7 @@
  * one server build can be compared against another (a golden test for the
  * refactoring).
  *
- *   ./server simulate <ticks> <seed> [script|-] [capture-file]
+ *   merc-server simulate --ticks N --seed S [--script FILE] [--capture FILE]
  *
  * Works on the data in the current directory (use a copy). The script has
  * one command per line, "<tick> <command> [args]", executed before that
@@ -390,31 +390,23 @@ static void run_command(char *line)
 
 /* ---- the run ---- */
 
-int sim_main(int argc, char *args[])
+int sim_run(long ticks, unsigned int seed, const char *script_file, const char *capture_file)
 {
-	long ticks, t;
-	unsigned int seed;
+	long t;
 	int slot, n, ltimer;
 	unsigned char pkt[16];
 	extern int quit;
 
-	if (argc<4)
-	{
-		fprintf(stderr, "Usage: %s simulate <ticks> <seed> [script|-] [capture-file]\n", args[0]);
-		return(1);
-	}
-	ticks = atol(args[2]);
-	seed  = (unsigned int)strtoul(args[3], NULL, 0);
-	if (argc>4 && strcmp(args[4], "-") && load_script(args[4]))
+	if (script_file && load_script(script_file))
 	{
 		return(1);
 	}
-	if (argc>5)
+	if (capture_file)
 	{
-		capture = fopen(args[5], "wb");
+		capture = fopen(capture_file, "wb");
 		if (!capture)
 		{
-			perror(args[5]);
+			perror(capture_file);
 			return(1);
 		}
 	}

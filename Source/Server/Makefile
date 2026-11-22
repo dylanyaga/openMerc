@@ -1,7 +1,7 @@
 # openMerc server build
 #
 #   make                 build everything locally (no sudo, nothing installed)
-#   make asan            AddressSanitizer build of the server (.obj/asan/server-asan)
+#   make asan            AddressSanitizer build of the server (.obj/asan/merc-server-asan)
 #   make run             run the server in the foreground from ./run (a local copy
 #                        of the world, created from .dat on first use)
 #   make install         deploy binaries, CGIs, scripts and website (sudo);
@@ -17,7 +17,7 @@ DEBUG   = -g
 # The server is C++20. -fwrapv -fno-strict-aliasing keep the semantics the
 # legacy code was written against (wrapping signed overflow, type punning).
 CXXFLAGS = -std=gnu++20 -Wall -Wshadow -O3 $(DEBUG) -fwrapv -fno-strict-aliasing $(EXTRA_CXXFLAGS)
-# The C tools (web CGIs, respawn, password) share data.h with the server.
+# The C tools (web CGIs) share data.h with the server.
 # -std=gnu99 -fgnu89-inline -fcommon -fwrapv keep their legacy semantics.
 LEGACY  = -std=gnu99 -fgnu89-inline -fcommon -fwrapv -fno-strict-aliasing
 CFLAGS  = -Wall -Wshadow -Wno-pointer-sign -O3 $(DEBUG) $(LEGACY) $(EXTRA_CFLAGS)
@@ -25,16 +25,16 @@ LDFLAGS = $(DEBUG) $(EXTRA_LDFLAGS)
 LIBS    = -lm -lz -lcrypt
 
 OBJDIR     = .obj
-SERVER_BIN = server
+SERVER_BIN = merc-server
 
 SERVER_SRCS = server.cpp svr_disk.cpp svr_tick.cpp svr_act.cpp driver.cpp svr_god.cpp \
 	svr_do.cpp svr_glob.cpp build.cpp use_driver.cpp look_driver.cpp svr_effect.cpp \
 	driver_etc.cpp driver_generic.cpp populate.cpp helper.cpp skill.cpp skill_driver.cpp \
 	talk.cpp area.cpp path.cpp stunrun.cpp cityattack.cpp npc_malte.cpp lab9.cpp rdtsc.cpp \
-	ccp_driver.cpp sim.cpp config.cpp
+	ccp_driver.cpp sim.cpp config.cpp cli.cpp admin.cpp
 SERVER_OBJS = $(SERVER_SRCS:%.cpp=$(OBJDIR)/%.o)
 
-HEADERS = client.h config.h data.h funcs.h gendefs.h globals.h server.h driver.h \
+HEADERS = cli.h client.h config.h data.h funcs.h gendefs.h globals.h server.h driver.h \
 	lab9.h macros.h numbers.h npc.h
 
 CGILIB_OBJS = $(OBJDIR)/cgilib/cgi-lib.o $(OBJDIR)/cgilib/html-lib.o \
@@ -49,7 +49,7 @@ USERNAME := $(shell logname 2>/dev/null || id -un)
 
 .PHONY: all clean asan run install install-data
 
-all: $(SERVER_BIN) respawn password info.cgi acct.cgi
+all: $(SERVER_BIN) info.cgi acct.cgi
 
 $(SERVER_BIN): $(SERVER_OBJS)
 	$(CXX) $(LDFLAGS) -o $@ $(SERVER_OBJS) $(LIBS)
@@ -57,12 +57,6 @@ $(SERVER_BIN): $(SERVER_OBJS)
 $(OBJDIR)/%.o: %.cpp $(HEADERS)
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) -o $@ -c $<
-
-respawn: respawn.c $(HEADERS)
-	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ respawn.c $(LIBS)
-
-password: password.c $(HEADERS)
-	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ password.c $(LIBS)
 
 info.cgi: info.c gendefs.h data.h
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ info.c
@@ -78,9 +72,9 @@ $(OBJDIR)/cgilib/%.o: cgilib/%.c cgilib/*.h
 $(CGILIB): $(CGILIB_OBJS)
 	ar rcs $@ $(CGILIB_OBJS)
 
-# AddressSanitizer build of the server
+# AddressSanitizer build of the server (.obj/asan/merc-server-asan)
 asan:
-	$(MAKE) $(OBJDIR)/asan/server-asan OBJDIR=$(OBJDIR)/asan SERVER_BIN=$(OBJDIR)/asan/server-asan \
+	$(MAKE) $(OBJDIR)/asan/merc-server-asan OBJDIR=$(OBJDIR)/asan SERVER_BIN=$(OBJDIR)/asan/merc-server-asan \
 		EXTRA_CXXFLAGS="-fsanitize=address -fno-omit-frame-pointer" EXTRA_LDFLAGS="-fsanitize=address"
 
 # local dev server: ./run keeps its own world data between runs
@@ -90,17 +84,19 @@ run: $(SERVER_BIN)
 	@if [ ! -f $(RUNDIR)/.dat/char.dat ]; then echo "Creating $(RUNDIR)/ from the repo's .dat snapshot"; \
 		cp --reflink=auto .dat/*.dat $(RUNDIR)/.dat/; fi
 	cp badnames.txt badwords.txt $(RUNDIR)/
-	cd $(RUNDIR) && exec ../$(SERVER_BIN) console
+	cd $(RUNDIR) && exec ../$(SERVER_BIN) serve --foreground --allow-dirty
 
 clean:
-	rm -rf $(OBJDIR) server respawn password info.cgi acct.cgi
+	rm -rf $(OBJDIR) $(SERVER_BIN) info.cgi acct.cgi
 
 # ---------------------------------------------------------------- deployment
 
 install: all
 	sudo mkdir -p $(SERVERDIR)/.dat $(SERVERDIR)/.save $(SERVERDIR)/.tmp $(CGIIMP) $(CGIBIN)
 	sudo chmod a+rwx $(SERVERDIR)/.dat $(SERVERDIR)/.save $(SERVERDIR)/.tmp
-	sudo cp server respawn password start.sh shutdown.sh badnames.txt badwords.txt $(SERVERDIR)/
+	sudo cp $(SERVER_BIN) start.sh shutdown.sh badnames.txt badwords.txt $(SERVERDIR)/
+	@# merc-server replaces the old server, respawn and password programs
+	sudo rm -f $(SERVERDIR)/server $(SERVERDIR)/respawn $(SERVERDIR)/password
 	sudo cp server.conf.example $(SERVERDIR)/
 	[ -f $(SERVERDIR)/server.conf ] || sudo install -m 600 server.conf.example $(SERVERDIR)/server.conf
 	sudo chmod a+x $(SERVERDIR)/start.sh $(SERVERDIR)/shutdown.sh

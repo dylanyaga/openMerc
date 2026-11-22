@@ -1432,7 +1432,7 @@ void effectlist(int cn)
 			scprintf(buf, "REMINJ ");
 			break;
 		case 2:
-			scprintf(buf, "RSPAWN (%d,%d t=%d)", fx[n].data[0], fx[n].data[1], fx[n].data[2]);
+			scprintf(buf, "RSPAWN (%d,%d t=%d)", fx[n].data[FXD_X], fx[n].data[FXD_Y], fx[n].data[FXD_TEMPLATE]);
 			break;
 		case 3:
 			scprintf(buf, "DTMIST ");

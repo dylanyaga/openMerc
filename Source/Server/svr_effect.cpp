@@ -54,31 +54,31 @@ void effect_tick(void)
 			continue;
 		}
 
-		if (fx[n].type==1)      // remove injury flag from map
+		if (fx[n].type==FX_INJURED)      // remove injury flag from map
 		{
 			fx[n].duration--;
 			if (fx[n].duration==0)
 			{
 				fx[n].used = USE_EMPTY;
-				map[fx[n].data[0] + fx[n].data[1] * MAPX].flags &= ~(MF_GFX_INJURED | MF_GFX_INJURED1 | MF_GFX_INJURED2);
+				map[fx[n].data[FXD_X] + fx[n].data[FXD_Y] * MAPX].flags &= ~(MF_GFX_INJURED | MF_GFX_INJURED1 | MF_GFX_INJURED2);
 			}
 		}
 
-		if (fx[n].type==2)      // timer for character respawn
+		if (fx[n].type==FX_RESPAWNTIMER)      // timer for character respawn
 		{
 			if (fx[n].duration)
 			{
 				fx[n].duration--;
 			}
-			if (fx[n].duration==0 && plr_check_target(fx[n].data[0] + fx[n].data[1] * MAPX))
+			if (fx[n].duration==0 && plr_check_target(fx[n].data[FXD_X] + fx[n].data[FXD_Y] * MAPX))
 			{
-				m = fx[n].data[0] + fx[n].data[1] * MAPX;
+				m = fx[n].data[FXD_X] + fx[n].data[FXD_Y] * MAPX;
 				map[m].flags |= MF_MOVEBLOCK;
-				fx[n].type = 8;
+				fx[n].type = FX_RESPAWNMIST;
 			}
 		}
 
-		if (fx[n].type==3)      // death mist
+		if (fx[n].type==FX_DEATHMIST)      // death mist
 		{
 			fx[n].duration++;
 			if (fx[n].duration==19)
@@ -86,18 +86,18 @@ void effect_tick(void)
 
 				fx[n].used = 0;
 
-				m = fx[n].data[0] + fx[n].data[1] * MAPX;
+				m = fx[n].data[FXD_X] + fx[n].data[FXD_Y] * MAPX;
 				map[m].flags &= ~MF_GFX_DEATH;
 			}
 			else
 			{
-				m = fx[n].data[0] + fx[n].data[1] * MAPX;
+				m = fx[n].data[FXD_X] + fx[n].data[FXD_Y] * MAPX;
 				map[m].flags &= ~MF_GFX_DEATH;
 				map[m].flags |= ((unsigned long long)fx[n].duration) << 40;
 
 				if (fx[n].duration==9)
 				{
-					plr_map_remove(fx[n].data[2]);
+					plr_map_remove(fx[n].data[FXD_CHAR]);
 
 					if (can_drop(m))
 					{
@@ -203,7 +203,7 @@ void effect_tick(void)
 					{
 						int temp;
 
-						co = fx[n].data[2];
+						co = fx[n].data[FXD_CHAR];
 						temp = ch[co].temp;
 
 						chlog(co, "could not drop grave");
@@ -213,14 +213,14 @@ void effect_tick(void)
 
 						if (ch[co].flags & CF_RESPAWN)
 						{
-							fx_add_effect(2, TICKS * 60 * 5 + RANDOM(TICKS * 60 * 10), ch_temp[temp].x, ch_temp[temp].y, temp);
+							fx_add_effect(FX_RESPAWNTIMER, TICKS * 60 * 5 + RANDOM(TICKS * 60 * 10), ch_temp[temp].x, ch_temp[temp].y, temp);
 						}
 						m = 0;
 					}
 
 					if (m)
 					{
-						co = fx[n].data[2];
+						co = fx[n].data[FXD_CHAR];
 
 						flag = 0;
 						for (z = 0; z<40 && !flag; z++)
@@ -251,8 +251,8 @@ void effect_tick(void)
 						if (flag)
 						{
 							map[m].flags |= MF_MOVEBLOCK;
-							fn = fx_add_effect(4, 0, m % MAPX, m / MAPX, fx[n].data[2]);
-							fx[fn].data[3] = fx[n].data[3];
+							fn = fx_add_effect(FX_TOMB, 0, m % MAPX, m / MAPX, fx[n].data[FXD_CHAR]);
+							fx[fn].data[FXD_KILLER] = fx[n].data[FXD_KILLER];
 						}
 						else
 						{
@@ -267,11 +267,11 @@ void effect_tick(void)
 							{
 								if (temp==189 || temp==561)
 								{
-									fx_add_effect(2, TICKS * 60 * 20 + RANDOM(TICKS * 60 * 5), ch_temp[temp].x, ch_temp[temp].y, temp);
+									fx_add_effect(FX_RESPAWNTIMER, TICKS * 60 * 20 + RANDOM(TICKS * 60 * 5), ch_temp[temp].x, ch_temp[temp].y, temp);
 								}
 								else
 								{
-									fx_add_effect(2, TICKS * 60 * 4 + RANDOM(TICKS * 60 * 1), ch_temp[temp].x, ch_temp[temp].y, temp);
+									fx_add_effect(FX_RESPAWNTIMER, TICKS * 60 * 4 + RANDOM(TICKS * 60 * 1), ch_temp[temp].x, ch_temp[temp].y, temp);
 								}
 								xlog("respawn %d (%s): YES", co, ch[co].name);
 							}
@@ -285,7 +285,7 @@ void effect_tick(void)
 			}
 		}
 
-		if (fx[n].type==4)      // tomb stone
+		if (fx[n].type==FX_TOMB)      // tomb stone
 		{
 			fx[n].duration++;
 			if (fx[n].duration==29)
@@ -293,9 +293,9 @@ void effect_tick(void)
 
 				fx[n].used = USE_EMPTY;
 
-				co = fx[n].data[2];
+				co = fx[n].data[FXD_CHAR];
 
-				m = fx[n].data[0] + fx[n].data[1] * MAPX;
+				m = fx[n].data[FXD_X] + fx[n].data[FXD_Y] * MAPX;
 				map[m].flags &= ~MF_GFX_TOMB;
 				map[m].flags &= ~MF_MOVEBLOCK;
 
@@ -308,14 +308,14 @@ void effect_tick(void)
 
 				sprintf(it[in].description, "Here rests %s, killed by %s on the %d%s%s%s%s day of the Year %d.",
 				        ch[co].reference,
-				        fx[n].data[3] ? ch[fx[n].data[3]].reference : "unknown causes",
+				        fx[n].data[FXD_KILLER] ? ch[fx[n].data[FXD_KILLER]].reference : "unknown causes",
 				        globs->mdday,
 				        (globs->mdday==1 ? "st" : ""),
 				        (globs->mdday==2 ? "nd" : ""),
 				        (globs->mdday==3 ? "rd" : ""),
 				        (globs->mdday>3 ? "th" : ""),
 				        globs->mdyear);
-				god_drop_item(in, fx[n].data[0], fx[n].data[1]);
+				god_drop_item(in, fx[n].data[FXD_X], fx[n].data[FXD_Y]);
 				ch[co].x = it[in].x;
 				ch[co].y = it[in].y;
 
@@ -323,16 +323,16 @@ void effect_tick(void)
 			}
 			else
 			{
-				m = fx[n].data[0] + fx[n].data[1] * MAPX;
+				m = fx[n].data[FXD_X] + fx[n].data[FXD_Y] * MAPX;
 				map[m].flags &= ~MF_GFX_TOMB;
 				map[m].flags |= ((unsigned long long)fx[n].duration) << 35;
 			}
 		}
 
-		if (fx[n].type==5)      // evil magic
+		if (fx[n].type==FX_EVILMAGIC)      // evil magic
 		{
 			fx[n].duration++;
-			m = fx[n].data[0] + fx[n].data[1] * MAPX;
+			m = fx[n].data[FXD_X] + fx[n].data[FXD_Y] * MAPX;
 			if (fx[n].duration==8)
 			{
 
@@ -346,10 +346,10 @@ void effect_tick(void)
 			}
 		}
 
-		if (fx[n].type==6)      // good magic
+		if (fx[n].type==FX_GOODMAGIC)      // good magic
 		{
 			fx[n].duration++;
-			m = fx[n].data[0] + fx[n].data[1] * MAPX;
+			m = fx[n].data[FXD_X] + fx[n].data[FXD_Y] * MAPX;
 			if (fx[n].duration==8)
 			{
 
@@ -363,10 +363,10 @@ void effect_tick(void)
 			}
 		}
 
-		if (fx[n].type==7)      // caster magic
+		if (fx[n].type==FX_CASTERMAGIC)      // caster magic
 		{
 			fx[n].duration++;
-			m = fx[n].data[0] + fx[n].data[1] * MAPX;
+			m = fx[n].data[FXD_X] + fx[n].data[FXD_Y] * MAPX;
 			if (fx[n].duration==8)
 			{
 				fx[n].used = USE_EMPTY;
@@ -379,37 +379,37 @@ void effect_tick(void)
 			}
 		}
 
-		if (fx[n].type==8)      // repawn mist
+		if (fx[n].type==FX_RESPAWNMIST)      // repawn mist
 		{
 			fx[n].duration++;
 			if (fx[n].duration==19)
 			{
 				fx[n].used = 0;
-				m = fx[n].data[0] + fx[n].data[1] * MAPX;
+				m = fx[n].data[FXD_X] + fx[n].data[FXD_Y] * MAPX;
 				map[m].flags &= ~MF_GFX_DEATH;
 			}
 			else
 			{
-				m = fx[n].data[0] + fx[n].data[1] * MAPX;
+				m = fx[n].data[FXD_X] + fx[n].data[FXD_Y] * MAPX;
 				map[m].flags &= ~MF_GFX_DEATH;
 				map[m].flags |= ((unsigned long long)fx[n].duration) << 40;
 				if (fx[n].duration==9)
 				{
-					m = fx[n].data[0] + fx[n].data[1] * MAPX;
+					m = fx[n].data[FXD_X] + fx[n].data[FXD_Y] * MAPX;
 					map[m].flags &= ~MF_MOVEBLOCK;
-					if (!pop_create_char(fx[n].data[2], 1) && (ch_temp[fx[n].data[2]].flags & CF_RESPAWN))
+					if (!pop_create_char(fx[n].data[FXD_TEMPLATE], 1) && (ch_temp[fx[n].data[FXD_TEMPLATE]].flags & CF_RESPAWN))
 					{
-						fx[n].type = 2;
+						fx[n].type = FX_RESPAWNTIMER;
 						fx[n].duration = TICKS * 60 * 5;      // try again every 5 minutes
 						map[m].flags &= ~MF_GFX_DEATH;
 					}
 				}
 			}
 		}
-		if (fx[n].type==9)      // controlled item animation with optional monster creation
+		if (fx[n].type==FX_ITEMANIM)      // controlled item animation with optional monster creation
 		{
 			fx[n].duration--;
-			in = fx[n].data[0];
+			in = fx[n].data[FXD_ANIM_ITEM];
 			if (!(fx[n].duration & 1))
 			{
 				it[in].status[1]++;
@@ -418,9 +418,9 @@ void effect_tick(void)
 			if (fx[n].duration==0)
 			{
 				map[it[in].x + it[in].y * MAPX].it = 0;
-				if (fx[n].data[1])
+				if (fx[n].data[FXD_ANIM_MONSTER])
 				{
-					cn = pop_create_char(fx[n].data[1], 0);
+					cn = pop_create_char(fx[n].data[FXD_ANIM_MONSTER], 0);
 					god_drop_char(cn, it[in].x, it[in].y);
 					ch[cn].dir = DX_RIGHTUP;
 					plr_reset_status(cn);
@@ -429,7 +429,7 @@ void effect_tick(void)
 				it[in].used = USE_EMPTY;
 			}
 		}
-		if (fx[n].type==10)   // respawn object
+		if (fx[n].type==FX_RESPAWNITEM)   // respawn object
 		{
 			if (fx[n].duration)
 			{
@@ -437,7 +437,7 @@ void effect_tick(void)
 			}
 			else
 			{
-				m = fx[n].data[0] + fx[n].data[1] * MAPX;
+				m = fx[n].data[FXD_X] + fx[n].data[FXD_Y] * MAPX;
 
 				// check if object isnt allowed to respawn (supporting beams for mine)
 				if (is_beam(map[m].it) ||
@@ -465,9 +465,9 @@ void effect_tick(void)
 				in2 = map[m].it;
 				map[m].it = 0;
 
-				in = god_create_item(fx[n].data[2]);
+				in = god_create_item(fx[n].data[FXD_TEMPLATE]);
 
-				if (!god_drop_item(in, fx[n].data[0], fx[n].data[1]))
+				if (!god_drop_item(in, fx[n].data[FXD_X], fx[n].data[FXD_Y]))
 				{
 					fx[n].duration = TICKS * 60;
 					it[in].used = USE_EMPTY;
@@ -480,20 +480,20 @@ void effect_tick(void)
 					{
 						it[in2].used = USE_EMPTY;
 					}
-					reset_go(fx[n].data[0], fx[n].data[1]);
+					reset_go(fx[n].data[FXD_X], fx[n].data[FXD_Y]);
 				}
 			}
 		}
-		if (fx[n].type==11)     // remove queued spell flags
+		if (fx[n].type==FX_UNQUEUESPELL)     // remove queued spell flags
 		{
 			fx[n].duration--;
 			if (fx[n].duration<1)
 			{
 				fx[n].used = USE_EMPTY;
-				ch[fx[n].data[0]].data[CHD_QUEUEDSPELLS] &= ~fx[n].data[1];
+				ch[fx[n].data[FXD_SPELL_CHAR]].data[CHD_QUEUEDSPELLS] &= ~fx[n].data[FXD_SPELL_BITS];
 			}
 		}
-		if (fx[n].type==12)     // death mist
+		if (fx[n].type==FX_TELEPORTMIST)     // death mist
 		{
 			fx[n].duration++;
 			if (fx[n].duration==19)
@@ -501,13 +501,13 @@ void effect_tick(void)
 
 				fx[n].used = 0;
 
-				m = fx[n].data[0] + fx[n].data[1] * MAPX;
+				m = fx[n].data[FXD_X] + fx[n].data[FXD_Y] * MAPX;
 				map[m].flags &= ~MF_GFX_DEATH;
 			}
 			else
 			{
 
-				m = fx[n].data[0] + fx[n].data[1] * MAPX;
+				m = fx[n].data[FXD_X] + fx[n].data[FXD_Y] * MAPX;
 				map[m].flags &= ~MF_GFX_DEATH;
 				map[m].flags |= ((unsigned long long)fx[n].duration) << 40;
 			}

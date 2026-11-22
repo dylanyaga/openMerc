@@ -303,7 +303,7 @@ int npc_gotattack(int cn, int co, int dam)
 	if (co && (ch[co].flags & CF_PLAYER) && ch[cn].alignment==10000 && (strcmp(ch[cn].name, "Peacekeeper") || ch[cn].a_hp<ch[cn].hp[5] * 500) && ch[cn].data[NPD_GODCALL]<globs->ticker)
 	{
 		do_sayx(cn, "Skua! Protect the innocent! Send me a Peacekeeper!");
-		fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 		ch[cn].data[NPD_GODCALL] = globs->ticker + TICKS * 60 * 1;
 
 		cc = god_create_char(80, 1);
@@ -336,7 +336,7 @@ int npc_gotattack(int cn, int co, int dam)
 		do_sayx(cn, "Skua! Help me!");
 		ch[cn].data[NPD_GODCALL] = globs->ticker + TICKS * 60 * 2;
 		ch[cn].a_mana = ch[cn].mana[5] * 1000;
-		fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 	}
 
 	if (ch[cn].data[NPD_SHOUTCODE] && ch[cn].a_hp<ch[cn].hp[5] * 666)    // we're supposed to shout for help if attacked and HP below 2/3rd
@@ -1358,7 +1358,7 @@ int npc_try_spell(int cn, int co, int spell)
 			ch[cn].skill_nr = spell;
 			ch[cn].skill_target1 = co;
 			ch[co].data[CHD_QUEUEDSPELLS] |= tmp;
-			fx_add_effect(11, 8, co, tmp, 0);
+			fx_add_effect(FX_UNQUEUESPELL, 8, co, tmp, 0);
 			return(1);
 		}
 	}
@@ -1417,7 +1417,7 @@ int npc_quaff_potion(int cn, int itemp, int stemp)
 
 void die_companion(int cn)
 {
-	fx_add_effect(7, 0, ch[cn].x, ch[cn].y, 0);
+	fx_add_effect(FX_CASTERMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 	god_destroy_items(cn);
 	ch[cn].gold = 0;
 	do_char_killed(0, cn);
@@ -1881,8 +1881,8 @@ int shiva_activate_candle(int cn, int in)
 		do_add_light(it[in].x, it[in].y, it[in].light[0] - it[in].light[1]);
 	}
 
-	fx_add_effect(6, 0, it[in].x, it[in].y, 0);
-	fx_add_effect(7, 0, ch[cn].x, ch[cn].y, 0);
+	fx_add_effect(FX_GOODMAGIC, 0, it[in].x, it[in].y, 0);
+	fx_add_effect(FX_CASTERMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 
 	do_sayx(cn, "Shirak ishagur gorweran dulak!");
 
@@ -2698,9 +2698,9 @@ void npc_driver_low(int cn)
 						ch[co].used = USE_EMPTY;
 						break;
 					}
-					fx_add_effect(6, 0, ch[co].x, ch[co].y, 0);
+					fx_add_effect(FX_GOODMAGIC, 0, ch[co].x, ch[co].y, 0);
 				}
-				fx_add_effect(7, 0, ch[cn].x, ch[cn].y, 0);
+				fx_add_effect(FX_CASTERMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 				do_sayx(cn, "Khuzak gurawin duskar!");
 				ch[cn].a_mana -= n * 100 * 1000;
 				chlog(cn, "created %d new monsters", n);

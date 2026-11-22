@@ -410,7 +410,7 @@ int spell_light(int cn, int co, int power)
 		char_play_sound(co, ch[cn].sound + 1, -150, 0);
 		char_play_sound(cn, ch[cn].sound + 1, -150, 0);
 		chlog(cn, "Cast Light on %s", ch[co].name);
-		fx_add_effect(6, 0, ch[co].x, ch[co].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, ch[co].x, ch[co].y, 0);
 	}
 	else
 	{
@@ -425,10 +425,10 @@ int spell_light(int cn, int co, int power)
 		{
 			chlog(cn, "Cast Light");
 		}
-		fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 	}
 
-	fx_add_effect(7, 0, ch[cn].x, ch[cn].y, 0);
+	fx_add_effect(FX_CASTERMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 
 	return(1);
 }
@@ -542,7 +542,7 @@ int spell_protect(int cn, int co, int power)
 		char_play_sound(co, ch[cn].sound + 1, -150, 0);
 		char_play_sound(cn, ch[cn].sound + 1, -150, 0);
 		chlog(cn, "Cast Protect on %s", ch[co].name);
-		fx_add_effect(6, 0, ch[co].x, ch[co].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, ch[co].x, ch[co].y, 0);
 	}
 	else
 	{
@@ -557,10 +557,10 @@ int spell_protect(int cn, int co, int power)
 		{
 			chlog(cn, "Cast Protect");
 		}
-		fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 	}
 
-	fx_add_effect(7, 0, ch[cn].x, ch[cn].y, 0);
+	fx_add_effect(FX_CASTERMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 
 	return(1);
 }
@@ -670,7 +670,7 @@ int spell_enhance(int cn, int co, int power)
 		char_play_sound(co, ch[cn].sound + 1, -150, 0);
 		char_play_sound(cn, ch[cn].sound + 1, -150, 0);
 		chlog(cn, "Cast Enhance on %s", ch[co].name);
-		fx_add_effect(6, 0, ch[co].x, ch[co].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, ch[co].x, ch[co].y, 0);
 	}
 	else
 	{
@@ -685,10 +685,10 @@ int spell_enhance(int cn, int co, int power)
 		{
 			chlog(cn, "Cast Enhance");
 		}
-		fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 	}
 
-	fx_add_effect(7, 0, ch[cn].x, ch[cn].y, 0);
+	fx_add_effect(FX_CASTERMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 
 	return(1);
 }
@@ -796,7 +796,7 @@ int spell_bless(int cn, int co, int power)
 		char_play_sound(co, ch[cn].sound + 1, -150, 0);
 		char_play_sound(cn, ch[cn].sound + 1, -150, 0);
 		chlog(cn, "Cast Bless on %s", ch[co].name);
-		fx_add_effect(6, 0, ch[co].x, ch[co].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, ch[co].x, ch[co].y, 0);
 	}
 	else
 	{
@@ -811,10 +811,10 @@ int spell_bless(int cn, int co, int power)
 		{
 			chlog(cn, "Cast Bless");
 		}
-		fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 	}
 
-	fx_add_effect(7, 0, ch[cn].x, ch[cn].y, 0);
+	fx_add_effect(FX_CASTERMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 
 	return(1);
 }
@@ -922,8 +922,8 @@ void skill_wimp(int cn)
 	char_play_sound(cn, ch[cn].sound + 1, -150, 0);
 	chlog(cn, "Cast Wimp");
 
-	fx_add_effect(7, 0, ch[cn].x, ch[cn].y, 0);
-	fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
+	fx_add_effect(FX_CASTERMAGIC, 0, ch[cn].x, ch[cn].y, 0);
+	fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 
 //      ch[cn].errno=ERR_SUCCESS;
 }
@@ -967,7 +967,7 @@ int spell_mshield(int cn, int co, int power)
 		char_play_sound(co, ch[cn].sound + 1, -150, 0);
 		char_play_sound(cn, ch[cn].sound + 1, -150, 0);
 		chlog(cn, "Cast Magic Shield on %s", ch[co].name);
-		fx_add_effect(6, 0, ch[co].x, ch[co].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, ch[co].x, ch[co].y, 0);
 	}
 	else
 	{
@@ -982,10 +982,10 @@ int spell_mshield(int cn, int co, int power)
 		{
 			chlog(cn, "Cast Magic Shield");
 		}
-		fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 	}
 
-	fx_add_effect(7, 0, ch[cn].x, ch[cn].y, 0);
+	fx_add_effect(FX_CASTERMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 
 	return(1);
 }
@@ -1032,7 +1032,7 @@ int spell_heal(int cn, int co, int power)
 		char_play_sound(co, ch[cn].sound + 1, -150, 0);
 		char_play_sound(cn, ch[cn].sound + 1, -150, 0);
 		chlog(cn, "Cast Heal on %s", ch[co].name);
-		fx_add_effect(6, 0, ch[co].x, ch[co].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, ch[co].x, ch[co].y, 0);
 	}
 	else
 	{
@@ -1047,10 +1047,10 @@ int spell_heal(int cn, int co, int power)
 		{
 			chlog(cn, "Cast Heal");
 		}
-		fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 	}
 
-	fx_add_effect(7, 0, ch[cn].x, ch[cn].y, 0);
+	fx_add_effect(FX_CASTERMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 
 	return(1);
 }
@@ -1155,7 +1155,7 @@ int spell_curse(int cn, int co, int power)
 	char_play_sound(co, ch[cn].sound + 7, -150, 0);
 	char_play_sound(cn, ch[cn].sound + 1, -150, 0);
 	chlog(cn, "Cast Curse on %s", ch[co].name);
-	fx_add_effect(5, 0, ch[co].x, ch[co].y, 0);
+	fx_add_effect(FX_EVILMAGIC, 0, ch[co].x, ch[co].y, 0);
 
 	return(1);
 }
@@ -1260,7 +1260,7 @@ void skill_curse(int cn)
 		}
 	}
 
-	fx_add_effect(7, 0, ch[cn].x, ch[cn].y, 0);
+	fx_add_effect(FX_CASTERMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 
 	add_exhaust(cn, TICKS * 4);
 
@@ -1347,7 +1347,7 @@ int warcry(int cn, int co, int power)
 
 	chlog(cn, "Cast Warcry on %s", ch[co].name);
 
-	fx_add_effect(5, 0, ch[co].x, ch[co].y, 0);
+	fx_add_effect(FX_EVILMAGIC, 0, ch[co].x, ch[co].y, 0);
 
 	return(1);
 }
@@ -1591,11 +1591,11 @@ void skill_identify(int cn)
 	else
 	{
 		char_info(cn, co);
-		fx_add_effect(6, 0, ch[co].x, ch[co].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, ch[co].x, ch[co].y, 0);
 	}
 
 	add_exhaust(cn, TICKS * 2);
-	fx_add_effect(7, 0, ch[cn].x, ch[cn].y, 0);
+	fx_add_effect(FX_CASTERMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 
 //      ch[cn].errno=ERR_SUCCESS;
 }
@@ -1694,7 +1694,7 @@ void skill_blast(int cn)
 		do_char_log(cn, 1, "You blast %s for %d HP.\n", ch[co].reference, tmp);
 	}
 
-	fx_add_effect(5, 0, ch[co].x, ch[co].y, 0);
+	fx_add_effect(FX_EVILMAGIC, 0, ch[co].x, ch[co].y, 0);
 
 	co_orig = co;
 
@@ -1716,7 +1716,7 @@ void skill_blast(int cn)
 			do_char_log(cn, 1, "You blast %s for %d HP.\n", ch[co].reference, tmp);
 		}
 
-		fx_add_effect(5, 0, ch[co].x, ch[co].y, 0);
+		fx_add_effect(FX_EVILMAGIC, 0, ch[co].x, ch[co].y, 0);
 	}
 	if ((co = map[m - 1].ch)!=0 && ch[co].attack_cn==cn && co_orig!=co)
 	{
@@ -1733,7 +1733,7 @@ void skill_blast(int cn)
 			do_char_log(cn, 1, "You blast %s for %d HP.\n", ch[co].reference, tmp);
 		}
 
-		fx_add_effect(5, 0, ch[co].x, ch[co].y, 0);
+		fx_add_effect(FX_EVILMAGIC, 0, ch[co].x, ch[co].y, 0);
 	}
 	if ((co = map[m + MAPX].ch)!=0 && ch[co].attack_cn==cn && co_orig!=co)
 	{
@@ -1750,7 +1750,7 @@ void skill_blast(int cn)
 			do_char_log(cn, 1, "You blast %s for %d HP.\n", ch[co].reference, tmp);
 		}
 
-		fx_add_effect(5, 0, ch[co].x, ch[co].y, 0);
+		fx_add_effect(FX_EVILMAGIC, 0, ch[co].x, ch[co].y, 0);
 	}
 	if ((co = map[m - MAPX].ch)!=0 && ch[co].attack_cn==cn && co_orig!=co)
 	{
@@ -1767,12 +1767,12 @@ void skill_blast(int cn)
 			do_char_log(cn, 1, "You blast %s for %d HP.\n", ch[co].reference, tmp);
 		}
 
-		fx_add_effect(5, 0, ch[co].x, ch[co].y, 0);
+		fx_add_effect(FX_EVILMAGIC, 0, ch[co].x, ch[co].y, 0);
 	}
 
 	add_exhaust(cn, TICKS * 6);
 
-	fx_add_effect(7, 0, ch[cn].x, ch[cn].y, 0);
+	fx_add_effect(FX_CASTERMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 }
 
 void skill_repair(int cn)
@@ -1893,7 +1893,7 @@ void skill_recall(int cn)
 
 	add_exhaust(cn, TICKS);
 
-	fx_add_effect(7, 0, ch[cn].x, ch[cn].y, 0);
+	fx_add_effect(FX_CASTERMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 
 //      ch[cn].errno=ERR_SUCCESS;
 }
@@ -1947,7 +1947,7 @@ int spell_stun(int cn, int co, int power)
 		return(0);
 	}
 
-	fx_add_effect(5, 0, ch[co].x, ch[co].y, 0);
+	fx_add_effect(FX_EVILMAGIC, 0, ch[co].x, ch[co].y, 0);
 
 	return(1);
 }
@@ -2051,7 +2051,7 @@ void skill_stun(int cn)
 		}
 	}
 
-	fx_add_effect(7, 0, ch[cn].x, ch[cn].y, 0);
+	fx_add_effect(FX_CASTERMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 
 	add_exhaust(cn, TICKS * 3);
 
@@ -2213,7 +2213,7 @@ void skill_dispel(int cn)
 		char_play_sound(co, ch[cn].sound + 1, -150, 0);
 		char_play_sound(cn, ch[cn].sound + 1, -150, 0);
 		chlog(cn, "Cast Dispel on %s", ch[co].name);
-		fx_add_effect(6, 0, ch[co].x, ch[co].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, ch[co].x, ch[co].y, 0);
 	}
 	else
 	{
@@ -2225,12 +2225,12 @@ void skill_dispel(int cn)
 		do_char_log(cn, 1, "%s has been removed.\n", it[in].name);
 		char_play_sound(cn, ch[cn].sound + 1, -150, 0);
 		chlog(cn, "Cast Dispel");
-		fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 	}
 
 	add_exhaust(cn, TICKS * 2);
 
-	fx_add_effect(7, 0, ch[cn].x, ch[cn].y, 0);
+	fx_add_effect(FX_CASTERMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 
 //      ch[cn].errno=ERR_SUCCESS;
 }
@@ -2489,8 +2489,8 @@ void skill_ghost(int cn)
 
 	add_exhaust(cn, TICKS * 4);
 
-	fx_add_effect(6, 0, ch[cc].x, ch[cc].y, 0);
-	fx_add_effect(7, 0, ch[cn].x, ch[cn].y, 0);
+	fx_add_effect(FX_GOODMAGIC, 0, ch[cc].x, ch[cc].y, 0);
+	fx_add_effect(FX_CASTERMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 
 	return;
 }

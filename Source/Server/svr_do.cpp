@@ -1844,7 +1844,7 @@ void do_become_purple(int cn)
 
 		chlog(cn, "Converted to purple.");
 
-		fx_add_effect(5, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_EVILMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 	}
 	else
 	{
@@ -2035,7 +2035,7 @@ void do_become_skua(int cn)
 		ch[cn].temple_x = 512;
 		ch[cn].temple_y = 512;
 		chlog(cn, "Converted to skua. (%u days elapsed)", days);
-		fx_add_effect(5, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_EVILMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 	}
 }
 
@@ -3282,7 +3282,7 @@ void do_char_killed(int cn, int co)
 				ch[cn].data[CHD_PURPLEASKED] = globs->ticker;
 				do_char_log(cn, 0, "So, you want to be a player killer, right?\n");
 				do_char_log(cn, 0, "To join the purple one and be a killer, type #purple now.\n");
-				fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
+				fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 			}
 		}
 
@@ -3753,8 +3753,8 @@ void do_char_killed(int cn, int co)
 		return;
 	}
 	// show death and tomb animations and schedule respawn
-	fn = fx_add_effect(3, 0, ch[co].x, ch[co].y, co);
-	fx[fn].data[3] = cn;
+	fn = fx_add_effect(FX_DEATHMIST, 0, ch[co].x, ch[co].y, co);
+	fx[fn].data[FXD_KILLER] = cn;
 }
 
 int do_char_can_flee(int cn)
@@ -4128,9 +4128,9 @@ int do_hurt(int cn, int co, int dam, int type)
 		ch[co].luck /= 2;
 		do_char_log(co, 0, "A god reached down and saved you from the killing blow. You must have done the gods a favor sometime in the past!\n");
 		do_area_log(co, 0, ch[co].x, ch[co].y, 0, "A god reached down and saved %s from the killing blow.\n", ch[co].reference);
-		fx_add_effect(6, 0, ch[co].x, ch[co].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, ch[co].x, ch[co].y, 0);
 		god_transfer_char(co, ch[co].temple_x, ch[co].temple_y);
-		fx_add_effect(6, 0, ch[co].x, ch[co].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, ch[co].x, ch[co].y, 0);
 
 		chlog(co, "Saved by the Gods (new luck=%d)", ch[co].luck);
 		ch[co].data[CHD_SAVED]++;
@@ -5519,8 +5519,8 @@ void do_regenerate(int cn)
 					{
 						if (!(ch[cn].flags & CF_INVISIBLE))
 						{
-							fx_add_effect(12, 0, xo, yo, 0);
-							fx_add_effect(12, 0, ch[cn].x, ch[cn].y, 0);
+							fx_add_effect(FX_TELEPORTMIST, 0, xo, yo, 0);
+							fx_add_effect(FX_TELEPORTMIST, 0, ch[cn].x, ch[cn].y, 0);
 						}
 					}
 					ch[cn].status = 0;

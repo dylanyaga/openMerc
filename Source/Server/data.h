@@ -292,6 +292,7 @@ extern unsigned int mapmarker;
 /* ch.data[] slot names: chardata.h */
 #include "chardata.h"
 #include "itemdrivers.h"
+#include "effects.h"
 
 #define RANKS 24
 
@@ -597,8 +598,6 @@ __attribute__ ((packed));
 
 #define EF_MOVEBLOCK  1
 #define EF_SIGHTBLOCK 2
-
-#define FX_INJURED 1
 
 /* CS, 991113: SIZEs in one header */
 #define EFFECTSIZE (sizeof(struct effect)*MAXEFFECT)

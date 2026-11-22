@@ -1009,9 +1009,9 @@ void finish_laby_teleport(int cn, int nr, int exp)
 		}
 	}
 
-	fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
+	fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 	god_transfer_char(cn, 512, 512);
-	fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
+	fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 
 	ch[cn].temple_x = ch[cn].tavern_x = ch[cn].x;
 	ch[cn].temple_y = ch[cn].tavern_y = ch[cn].y;
@@ -1086,9 +1086,9 @@ int teleport(int cn, int in)
 	}
 	else
 	{
-		fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 		god_transfer_char(cn, it[in].data[IDD_TELE_X], it[in].data[IDD_TELE_Y]);
-		fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 	}
 
 	return(1);
@@ -1140,7 +1140,7 @@ int teleport2(int cn, int in2)
 		do_char_log(cn, 1, "Magical interference neutralised the %s's effect.\n", it[in].name);
 		return(0);
 	}
-	fx_add_effect(7, 0, ch[cn].x, ch[cn].y, 0);
+	fx_add_effect(FX_CASTERMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 
 	return(1);
 }
@@ -1178,59 +1178,59 @@ int use_labyrinth(int cn, int in)
 	switch(ch[cn].data[CHD_GORGE])
 	{
 	case 0:
-		fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 		flag = god_transfer_char(cn, 64, 56);
-		fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 		break;
 	case 1:
-		fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 		flag = god_transfer_char(cn, 95, 207);
-		fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 		break;
 	case 2:
-		fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 		flag = god_transfer_char(cn, 74, 240);
-		fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 		break;
 	case 3:
-		fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 		flag = god_transfer_char(cn, 37, 370);
-		fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 		break;
 	case 4:
-		fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 		flag = god_transfer_char(cn, 114, 390);
-		fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 		break;
 	case 5:
-		fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 		flag = god_transfer_char(cn, 28, 493);
-		fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 		break;
 	case 6:
-		fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 		flag = god_transfer_char(cn, 24, 534);
-		fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 		break;
 	case 7:
-		fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 		flag = god_transfer_char(cn, 118, 667);
-		fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 		break;
 	case 8:
-		fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 		flag = god_transfer_char(cn, 63, 720);
-		fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 		break;
 	case 9:
-		fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 		flag = god_transfer_char(cn, 53, 838);
-		fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 		break;
 	case 10:
-		fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 		flag = god_transfer_char(cn, 33, 597);
-		fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 		break;
 	default:
 		do_char_log(cn, 0, "You have already solved all existing parts of the labyrinth. Please come back later.\n");
@@ -2047,7 +2047,7 @@ int use_spawn(int cn, int in)
 
 	if ((temp = it[in].data[IDD_SPAWN_TEMPLATE])!=0)
 	{
-		fx_add_effect(2, TICKS * 10, ch_temp[temp].x, ch_temp[temp].y, temp);
+		fx_add_effect(FX_RESPAWNTIMER, TICKS * 10, ch_temp[temp].x, ch_temp[temp].y, temp);
 	}
 
 	return(1);
@@ -2141,7 +2141,7 @@ int use_pile(int cn, int in)
 		else     // no? then it's an object which creates a monster
 		{
 			god_drop_item(in2, x, y);
-			fx_add_effect(9, 16, in2, it[in2].data[0], 0);
+			fx_add_effect(FX_ITEMANIM, 16, in2, it[in2].data[0], 0);
 		}
 	}
 	return(1);
@@ -2189,7 +2189,7 @@ int mine_wall(int in, int x, int y)
 
 	if (it[in].data[IDD_MINE_REBUILD]) // add rebuild wall effect
 	{
-		fx_add_effect(10, TICKS * 60 * 15, it[in].x, it[in].y, it[in].temp);
+		fx_add_effect(FX_RESPAWNITEM, TICKS * 60 * 15, it[in].x, it[in].y, it[in].temp);
 	}
 
 	temp = it[in].data[IDD_MINE_NEXT];
@@ -2301,7 +2301,7 @@ int use_mine_fast(int cn, int in)
 		return( 0);
 	}
 
-	fx_add_effect(10, TICKS * 60 * 15, it[in].x, it[in].y, it[in].temp);
+	fx_add_effect(FX_RESPAWNITEM, TICKS * 60 * 15, it[in].x, it[in].y, it[in].temp);
 
 	reset_go(it[in].x, it[in].y);
 	remove_lights(it[in].x, it[in].y);
@@ -3107,7 +3107,7 @@ int use_shrine(int cn, int in)
 		{
 			ch[cn].a_mana = ch[cn].mana[5] * 1000;
 			do_char_log(cn, 0, "You feel the hand of the Goddess of Magic touch your mind.\n");
-			fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
+			fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 		}
 
 		if (val>=rank * 64)
@@ -3220,7 +3220,7 @@ int use_kill_undead(int cn, int in)
 		return( 0);
 	}
 
-	fx_add_effect(7, 0, ch[cn].x, ch[cn].y, 0);
+	fx_add_effect(FX_CASTERMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 
 	for (y = ch[cn].y - 8; y<ch[cn].y + 8; y++)
 	{
@@ -3239,7 +3239,7 @@ int use_kill_undead(int cn, int in)
 				if (ch[co].flags & CF_UNDEAD)
 				{
 					do_hurt(cn, co, 500, 2);
-					fx_add_effect(5, 0, ch[co].x, ch[co].y, 0);
+					fx_add_effect(FX_EVILMAGIC, 0, ch[co].x, ch[co].y, 0);
 				}
 			}
 		}
@@ -3289,9 +3289,9 @@ int teleport3(int cn, int in)    // out of labyrinth
 		}
 	}
 
-	fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
+	fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 	god_transfer_char(cn, it[in].data[IDD_TELE_X], it[in].data[IDD_TELE_Y]);
-	fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
+	fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 
 	if ((in2 = ch[cn].citem) && !(in2 & 0x80000000) && (it[in2].flags & IF_LABYDESTROY))
 	{
@@ -3491,9 +3491,9 @@ int use_seyan_portal(int cn, int in)
 		}
 	}
 
-	fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
+	fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 	god_transfer_char(cn, it[in].data[IDD_TELE_X], it[in].data[IDD_TELE_Y]);
-	fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
+	fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 
 	return(1);
 }
@@ -3802,7 +3802,7 @@ int use_lab8_moneyshrine(int cn, int in)
 	{
 		ch[cn].a_mana = ch[cn].mana[5] * 1000;
 		do_char_log(cn, 0, "You feel the hand of the Goddess of Magic touch your mind.\n");
-		fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 	}
 	return(1);
 }
@@ -5105,11 +5105,11 @@ void item_tick_expire(void)
 					{
 						if (temp==189 || temp==561)
 						{
-							fx_add_effect(2, TICKS * 60 * 20 + RANDOM(TICKS * 60 * 5), ch_temp[temp].x, ch_temp[temp].y, temp);
+							fx_add_effect(FX_RESPAWNTIMER, TICKS * 60 * 20 + RANDOM(TICKS * 60 * 5), ch_temp[temp].x, ch_temp[temp].y, temp);
 						}
 						else
 						{
-							fx_add_effect(2, TICKS * 60 * 1 + RANDOM(TICKS * 60 * 1), ch_temp[temp].x, ch_temp[temp].y, temp);
+							fx_add_effect(FX_RESPAWNTIMER, TICKS * 60 * 1 + RANDOM(TICKS * 60 * 1), ch_temp[temp].x, ch_temp[temp].y, temp);
 						}
 						xlog("respawn %d (%s): YES", co, ch[co].name);
 					}
@@ -5686,7 +5686,7 @@ int step_teleport(int cn, int in)
 		// target occupied: fail silently
 		return(-1);
 	}
-	fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
+	fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 	plr_map_remove(cn);
 
 	/* mostly copied from plr_map_set() */
@@ -5703,7 +5703,7 @@ int step_teleport(int cn, int in)
 	ch[cn].y = m3 / MAPX;
 	do_area_notify(cn, 0, ch[cn].x, ch[cn].y, NT_SEE, cn, 0, 0, 0);
 
-	fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
+	fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 	return(2); // TELEPORT_SUCCESS
 }
 

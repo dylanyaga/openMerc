@@ -1077,7 +1077,7 @@ void reset_char(int n)
 		{
 			continue;
 		}
-		if (fx[m].type==2 && fx[m].data[2]==(unsigned int)n)
+		if (fx[m].type==FX_RESPAWNTIMER && fx[m].data[FXD_TEMPLATE]==(unsigned int)n)
 		{
 			xlog(" --> effect %d", m);
 			fx[m].used = USE_EMPTY;
@@ -1111,7 +1111,7 @@ void reset_char(int n)
 
 	if (ch_temp[n].used==USE_ACTIVE)   // schedule respawn
 	{
-		fx_add_effect(2, TICKS * 10, ch_temp[n].x, ch_temp[n].y, n);
+		fx_add_effect(FX_RESPAWNTIMER, TICKS * 10, ch_temp[n].x, ch_temp[n].y, n);
 	}
 
 }

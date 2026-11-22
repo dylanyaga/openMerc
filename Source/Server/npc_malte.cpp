@@ -137,7 +137,7 @@ void npc_malte_low(int cn)
 		do_sayx(cn, "I will recall now. I have enough of this prison!");
 		ch[cn].data[MALTE_TIMER] = globs->ticker + TICKS * 6;
 		ch[cn].data[MALTE_STATE]++;
-		fx_add_effect(7, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_CASTERMAGIC, 0, ch[cn].x, ch[cn].y, 0);
 		break;
 	case    6:
 		do_sayx(cn, "Good luck my friend. And thank you for freeing me!");

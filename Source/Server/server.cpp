@@ -37,6 +37,7 @@
 #include "console.h"
 #include "checkpoint.h"
 #include "logfile.h"
+#include "netserver.h"
 
 volatile int quit = 0;
 
@@ -401,50 +402,6 @@ void plog(int nr, const char *format, ...)
 	log_line(line, log_is_warning(buf));
 }
 
-/* Process a new connection by finding, initializing and connecting a player entry to a new socket */
-void new_player(int sock)
-{
-	int n, nsock, one = 1, onek = 65536, zero = 0;
-	socklen_t len = sizeof(struct sockaddr_in);
-	struct sockaddr_in addr;
-
-	nsock = accept(sock, (struct sockaddr *)&addr, &len);
-	if (nsock==-1)
-	{
-		xlog("new_player (server.c): accept() failed");
-		return;
-	}
-	ioctl(nsock, FIONBIO, (u_long*)&one);     // non-blocking mode
-
-	//setsockopt(nsock,IPPROTO_TCP,TCP_NODELAY,(const char *)&one,sizeof(int));
-	setsockopt(nsock, SOL_SOCKET, SO_SNDBUF, (const char *)&onek, sizeof(int));
-	setsockopt(nsock, SOL_SOCKET, SO_RCVBUF, (const char *)&onek, sizeof(int));
-	setsockopt(nsock, SOL_SOCKET, SO_LINGER, (const char *)&zero, sizeof(int));
-	setsockopt(nsock, SOL_SOCKET, SO_KEEPALIVE, (const char *)&one, sizeof(int));
-
-	for (n = 1; n<MAXPLAYER; n++)
-	{
-		if (!player[n].sock)
-		{
-			break;
-		}
-	}
-	if (n==MAXPLAYER)
-	{
-		close(nsock);
-		xlog("new_player (server.c): MAXPLAYER reached");
-		return;
-	}
-
-	if (!player[n].open(nsock, addr.sin_addr.s_addr))
-	{
-		xlog("new_player (server.c): could not init compressor");
-		return;
-	}
-
-	plog(n, "New connection");
-}
-
 int pkt_cnt[256];
 int pkt_mapshort = 0;
 int pkt_light = 0;
@@ -504,14 +461,12 @@ void compress_ticks(void)
 	}
 }
 
-void game_loop(int sock)
+static void game_loop(Server &net)
 {
-	int n, fmax = 0, tmp;
-	fd_set in_fd, out_fd;
-	struct timeval tv;
+	struct timespec ts;
 	long long ttime;
 	static long long ltime = 0;
-	int tdiff, panic = 0;
+	int tdiff;
 	unsigned long long prof;
 
 	if (ltime==0)
@@ -546,83 +501,7 @@ void game_loop(int sock)
 
 	if (globs->ticker % 8==0)
 	{
-		while (panic<500)
-		{
-
-			prof = prof_start();
-
-			panic++;
-
-			FD_ZERO(&in_fd);
-			FD_ZERO(&out_fd);
-
-			FD_SET(sock, &in_fd);
-			if (sock>fmax)
-			{
-				fmax = sock;
-			}
-
-			for (n = 1; n<MAXPLAYER; n++)
-			{
-				if (player[n].sock)
-				{
-					if (player[n].in_len<256)
-					{
-						FD_SET(player[n].sock, &in_fd);
-						if (player[n].sock>fmax)
-						{
-							fmax = player[n].sock;
-						}
-					}
-					if (player[n].iptr!=player[n].optr)
-					{
-						FD_SET(player[n].sock, &out_fd);
-						if (player[n].sock>fmax)
-						{
-							fmax = player[n].sock;
-						}
-					}
-				}
-			}
-
-			tv.tv_sec  = 0;
-			tv.tv_usec = 0;
-
-			prof_stop(42, prof);
-
-			prof = prof_start();
-			tmp  = select(fmax + 1, &in_fd, &out_fd, NULL, &tv);
-			prof_stop(43, prof);
-
-			if (tmp<1)
-			{
-				break;
-			}
-
-			prof = prof_start();
-
-			if (FD_ISSET(sock, &in_fd))
-			{
-				new_player(sock);
-			}
-
-			for (n = 1; n<MAXPLAYER; n++)
-			{
-				if (!player[n].sock)
-				{
-					continue;
-				}
-				if (FD_ISSET(player[n].sock, &in_fd))
-				{
-					rec_player(n);
-				}
-				if (FD_ISSET(player[n].sock, &out_fd))
-				{
-					send_player(n);
-				}
-			}
-			prof_stop(42, prof);
-		}
+		net.io();
 	}
 
 	ttime = timel();
@@ -632,10 +511,11 @@ void game_loop(int sock)
 		return;
 	}
 
-	tv.tv_sec  = 0;
-	tv.tv_usec = tdiff;
+	/* sleep until the next tick is due (tdiff microseconds) */
+	ts.tv_sec  = tdiff / 1000000;
+	ts.tv_nsec = (tdiff % 1000000) * 1000L;
 	prof = prof_start();
-	select(0, NULL, NULL, NULL, &tv);
+	nanosleep(&ts, NULL);
 	prof_stop(43, prof);
 
 }
@@ -1077,8 +957,8 @@ int cmd_simulate(long ticks, unsigned int seed, const char *script, const char *
 /* merc-server serve */
 int cmd_serve(const ServeOptions &opt)
 {
-	int sock, n, one = 1, doleave = 0, ltimer = 0;
-	struct sockaddr_in addr;
+	int n, doleave = 0, ltimer = 0;
+	Server net;
 	char restored[128] = "", moved[256] = "";
 	long restored_age = 0;
 
@@ -1141,32 +1021,10 @@ int cmd_serve(const ServeOptions &opt)
 		     "--restore-if-dirty). The files it replaced are in %s.", restored, restored_age / 60, moved);
 	}
 
-	sock = socket(PF_INET, SOCK_STREAM, 0);
-	if (sock==-1)
+	if (!net.listen(opt.port))
 	{
-		xlog("socket() failed.\n");
 		return(1);
 	}
-
-	ioctl(sock, FIONBIO, (u_long*)&one);      // non-blocking mode
-	setsockopt(sock, SOL_SOCKET, SO_REUSEADDR, (const char *)&one, sizeof(int));
-
-	addr.sin_family = AF_INET;
-	addr.sin_port = htons(opt.port);
-	addr.sin_addr.s_addr = 0;
-
-	if (bind(sock, (struct sockaddr *)&addr, sizeof(addr)))
-	{
-		xlog("bind() to port %d failed: %s", opt.port, strerror(errno));
-		return(1);
-	}
-
-	if (listen(sock, 5))
-	{
-		xlog("listen() failed.\n");
-		return(1);
-	}
-	xlog("Listening on port %d", opt.port);
 
 	init_world((unsigned int)time(NULL), 1);
 
@@ -1183,7 +1041,7 @@ int cmd_serve(const ServeOptions &opt)
 			load_mod();
 			world.sync(false);
 		}
-		game_loop(sock);
+		game_loop(net);
 		console_poll();
 		if (!quit)
 		{
@@ -1213,13 +1071,7 @@ int cmd_serve(const ServeOptions &opt)
 			{
 				xlog("Leaving main loop");
 				// savety measure only. Players should be out already
-				for (n = 1; n<MAXPLAYER; n++)
-				{
-					if (player[n].sock)
-					{
-						close(player[n].sock);
-					}
-				}
+				net.close_clients();
 				doleave = 1;
 			}
 		}

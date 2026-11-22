@@ -87,7 +87,7 @@ static int find_free_player(void)
 	return(0);
 }
 
-/* a connection as new_player() sets it up, on /dev/null instead of a socket */
+/* a connection as Server::accept_new() sets it up, on /dev/null instead of a socket */
 static int sim_connect(int slot)
 {
 	int n;

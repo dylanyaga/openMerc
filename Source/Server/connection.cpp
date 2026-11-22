@@ -1,6 +1,6 @@
 /*
  * Client connections (connection.h): the bodies of the old new_player()
- * set-up, xsend(), csend(), send_player(), rec_player() and the per-player
+ * slot set-up (Connection::open; accepting is Server::accept_new), xsend(), csend(), send_player(), rec_player() and the per-player
  * part of compress_ticks(), now methods of Connection.
  */
 #include <errno.h>

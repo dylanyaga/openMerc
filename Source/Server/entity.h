@@ -55,6 +55,7 @@ public:
 
 	constexpr CharId id() const { return(id_); }
 	constexpr int nr() const { return(id_.value); }
+	constexpr explicit operator bool() const { return(id_.value!=0); }   /* someone (not checked: sane()) */
 
 	/* the record (unchecked: test sane() first where the number may be bad) */
 	struct character &rec() const { return(ch[id_.value]); }
@@ -119,6 +120,7 @@ public:
 
 	constexpr ItemId id() const { return(id_); }
 	constexpr int nr() const { return(id_.value); }
+	constexpr explicit operator bool() const { return(id_.value!=0); }
 
 	struct item &rec() const { return(it[id_.value]); }
 	struct item *operator->() const { return(&it[id_.value]); }

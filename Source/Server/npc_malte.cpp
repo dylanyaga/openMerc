@@ -20,8 +20,9 @@
 
 // data[0] to data[24] are safe to use:
 
-// data[0] = player CN who saved us
-// data[1] = state
+// data[0] = player CN who saved us (MALTE_SAVER)
+// data[1] = state (MALTE_STATE)
+// data[2] = tick the next state starts (MALTE_TIMER)
 
 // data[29] to data[41] are safe to use:
 
@@ -30,14 +31,15 @@
 
 int npc_malte_gotattack(int cn, int co)
 {
-	int cc;
+	Character malte(cn), attacker(co);
+	Character target(malte->attack_cn);
 
-	if (ch[cn].data[CHD_GROUP]!=ch[co].data[CHD_GROUP])
+	if (malte.group()!=attacker.group())
 	{
-		if (!(cc = ch[cn].attack_cn) || npc_dist(cn, co)<npc_dist(cn, cc))
+		if (!target || npc_dist(cn, co)<npc_dist(cn, target.nr()))
 		{
-			ch[cn].attack_cn = co;
-			ch[cn].goto_x = 0;
+			malte->attack_cn = co;
+			malte->goto_x = 0;
 		}
 	}
 
@@ -48,39 +50,25 @@ int npc_malte_msg(int cn, int type, int dat1, int dat2, int dat3, int dat4)
 {
 	switch(type)
 	{
-	case    NT_GOTHIT:
-		return( npc_malte_gotattack(cn, dat1));
-	case    NT_GOTMISS:
-		return( npc_malte_gotattack(cn, dat1));
-	case    NT_DIDHIT:
-		return( 0);
-	case    NT_DIDMISS:
-		return( 0);
-	case    NT_DIDKILL:
-		return( 0);
-	case    NT_GOTEXP:
-		return( 0);
-	case    NT_SEEKILL:
-		return( 0);
-	case    NT_SEEHIT:
-		return( 0);
-	case    NT_SEEMISS:
-		return( 0);
-	case    NT_GIVE:
-		return( 0);
-	case    NT_SEE:
-		return( 0);
-	case    NT_DIED:
-		return( 0);
-	case    NT_SHOUT:
-		return( 0);
-	case    NT_HITME:
-		return( 0);
-
+	case NT_GOTHIT:
+	case NT_GOTMISS:
+		return(npc_malte_gotattack(cn, dat1));
+	case NT_DIDHIT:
+	case NT_DIDMISS:
+	case NT_DIDKILL:
+	case NT_GOTEXP:
+	case NT_SEEKILL:
+	case NT_SEEHIT:
+	case NT_SEEMISS:
+	case NT_GIVE:
+	case NT_SEE:
+	case NT_DIED:
+	case NT_SHOUT:
+	case NT_HITME:
+		return(0);
 	default:
-		xlog("Unknown NPC message for %d (%s): %d",
-		     cn, ch[cn].name, type);
-		return( 0);
+		xlog("Unknown NPC message for %d (%s): %d", cn, ch[cn].name, type);
+		return(0);
 	}
 }
 
@@ -89,61 +77,63 @@ int npc_malte_high(int cn)
 	return(0);
 }
 
+/* the next line of Malte's farewell: advance the state, wait <seconds> */
+static void malte_next(Character malte, int seconds)
+{
+	malte.set_data(MALTE_TIMER, globs->ticker + TICKS * seconds);
+	malte.set_data(MALTE_STATE, malte.data(MALTE_STATE) + 1);
+}
+
+/* after being freed, Malte thanks his saver, hands over a coin part and recalls */
 void npc_malte_low(int cn)
 {
-	int co, in;
+	Character malte(cn);
+	Character saver(malte.data(MALTE_SAVER));
+	int in;
 
-	if (globs->ticker<ch[cn].data[MALTE_TIMER])
+	if (globs->ticker<malte.data(MALTE_TIMER))
 	{
 		return;
 	}
 
-	co = ch[cn].data[MALTE_SAVER];
-
-	switch(ch[cn].data[MALTE_STATE])
+	switch(malte.data(MALTE_STATE))
 	{
-	case    0:
-		do_sayx(cn, "Thank you so much for saving me, %s!", ch[co].name);
-		ch[cn].data[MALTE_TIMER] = globs->ticker + TICKS * 8;
-		ch[cn].data[MALTE_STATE]++;
-		ch[cn].misc_action  = DR_TURN;
-		ch[cn].misc_target1 = DX_DOWN;
+	case 0:
+		do_sayx(cn, "Thank you so much for saving me, %s!", saver->name);
+		malte_next(malte, 8);
+		malte->misc_action  = DR_TURN;
+		malte->misc_target1 = DX_DOWN;
 		break;
-	case    1:
+	case 1:
 		do_sayx(cn, "Before the monsters caught me, I discovered that you need a coin to open certain doors down here.");
-		ch[cn].data[MALTE_TIMER] = globs->ticker + TICKS * 8;
-		ch[cn].data[MALTE_STATE]++;
+		malte_next(malte, 8);
 		break;
-	case    2:
+	case 2:
 		do_sayx(cn, "I found this part of the coin, and I heard that Damor in Aston has another one. Ask him for the 'Black Stronghold Coin'.");
-		ch[cn].data[MALTE_TIMER] = globs->ticker + TICKS * 5;
-		ch[cn].data[MALTE_STATE]++;
-		in = ch[cn].citem = god_create_item(IT_BSCOIN_EMPTY);
+		malte_next(malte, 5);
+		in = malte->citem = god_create_item(IT_BSCOIN_EMPTY);
 		it[in].carried = cn;
-		ch[cn].misc_action  = DR_GIVE;
-		ch[cn].misc_target1 = co;
+		malte->misc_action  = DR_GIVE;
+		malte->misc_target1 = saver.nr();
 		break;
-	case    3:
+	case 3:
 		do_sayx(cn, "Shiva, the mage who creates all the monsters, has the third part of it.");
-		ch[cn].data[MALTE_TIMER] = globs->ticker + TICKS * 8;
-		ch[cn].data[MALTE_STATE]++;
+		malte_next(malte, 8);
 		break;
-	case    4:
+	case 4:
 		do_sayx(cn, "I have no idea where the other parts are.");
-		ch[cn].data[MALTE_TIMER] = globs->ticker + TICKS * 8;
-		ch[cn].data[MALTE_STATE]++;
+		malte_next(malte, 8);
 		break;
-	case    5:
+	case 5:
 		do_sayx(cn, "I will recall now. I have enough of this prison!");
-		ch[cn].data[MALTE_TIMER] = globs->ticker + TICKS * 6;
-		ch[cn].data[MALTE_STATE]++;
-		fx_add_effect(FX_CASTERMAGIC, 0, ch[cn].x, ch[cn].y, 0);
+		malte_next(malte, 6);
+		fx_add_effect(FX_CASTERMAGIC, 0, malte.x(), malte.y(), 0);
 		break;
-	case    6:
+	case 6:
 		do_sayx(cn, "Good luck my friend. And thank you for freeing me!");
 		plr_map_remove(cn);
 		god_destroy_items(cn);
-		ch[cn].used = USE_EMPTY;
+		malte->used = USE_EMPTY;
 		break;
 	}
 }

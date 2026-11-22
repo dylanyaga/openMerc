@@ -10,6 +10,7 @@
 #include <sys/time.h>
 
 #include "server.h"
+#include "storage.h"
 #include "game.h"
 #include "world.h"
 #include "netserver.h"
@@ -67,7 +68,7 @@ void Game::step(void)
 	if ((world.globals->ticker & 4095)==0)
 	{
 		load_mod();
-		world.sync(false);
+		storage().sync(false);
 	}
 
 	prof = prof_start();

@@ -26,6 +26,7 @@
 #include <unistd.h>
 
 #include "server.h"
+#include "storage.h"
 #include "cli.h"
 #include "console.h"
 #include "checkpoint.h"
@@ -604,7 +605,7 @@ static void cmd_config(const char *args)
 
 static void cmd_save(const char *)
 {
-	world.sync(true);
+	storage().sync(true);
 	if (checkpoint_now())
 	{
 		out("Data files written to disk; checkpoint being written (see the log).");

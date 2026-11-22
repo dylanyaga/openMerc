@@ -11,6 +11,7 @@
 #include <string.h>
 
 #include "server.h"
+#include "storage.h"
 #include "driver.h"
 
 void plr_map_remove(int cn)     // remove character from map
@@ -435,6 +436,7 @@ void plr_give(int cn)
 	}
 
 	do_give(cn, co);
+	storage().transfer(cn, co);
 }
 
 void plr_pickup(int cn)

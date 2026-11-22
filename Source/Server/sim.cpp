@@ -36,6 +36,7 @@
 #include <zlib.h>
 
 #include "server.h"
+#include "storage.h"
 #include "game.h"
 #include "world.h"
 
@@ -402,7 +403,7 @@ int sim_run(long ticks, unsigned int seed, const char *script_file, const char *
 	}
 
 	world.globals->flags &= ~GF_DIRTY;
-	world.close();
+	storage().close();
 	if (capture)
 	{
 		fclose(capture);

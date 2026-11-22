@@ -46,3 +46,7 @@ console_warnings = 1
 # Log line timestamps: classic (22.11.26 00:02:39, as always) or iso
 # (2026-11-22 00:02:39: sorts and reads unambiguously).
 log_time_format = classic
+
+# Where the game state is kept between runs. dat: the .dat files in .dat/
+# (the original format; the only one so far). Read at start-up.
+storage = dat

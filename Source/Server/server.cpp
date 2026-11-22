@@ -31,6 +31,7 @@
 #include <errno.h>
 
 #include "server.h"
+#include "storage.h"
 #include "config.h"
 #include "cli.h"
 #include "world.h"
@@ -833,7 +834,7 @@ static int world_open(void)
 	}
 
 
-	if (!world.open())
+	if (!storage_select() || !storage().open())
 	{
 		xlog("Cannot open the data files.");
 		return(-1);
@@ -871,7 +872,7 @@ int cmd_maintenance(MaintJob job, const char *log_file)
 	case MaintJob::load_chars: pop_load_all_chars(); break;
 	case MaintJob::save_chars: pop_save_all_chars(); break;
 	}
-	world.close();
+	storage().close();
 	return(0);
 }
 
@@ -970,7 +971,7 @@ int cmd_serve(const ServeOptions &opt)
 
 	checkpoint_finish();
 	world.globals->flags &= ~GF_DIRTY;
-	world.close();
+	storage().close();
 
 	xlog("Server down (%d,%d)", see_hit, see_miss);
 	unlink("server.pid");

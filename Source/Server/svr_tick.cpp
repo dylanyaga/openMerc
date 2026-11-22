@@ -21,6 +21,7 @@
 #define TMIDDLEY (TILEY/2)
 
 #include "server.h"
+#include "storage.h"
 
 int ctick = 0;
 
@@ -791,10 +792,12 @@ void plr_cmd_shop(int nr)
 	if (co & 0x8000)
 	{
 		do_depot_char(cn, co & 0x7fff, n);
+		storage().transfer(cn, co & 0x7fff);
 	}
 	else
 	{
 		do_shop_char(cn, co, n);
+		storage().transfer(cn, co);
 	}
 }
 
@@ -1505,6 +1508,7 @@ void plr_newlogin(int nr)
 
 	// do_staff_log(2,"New player %s entered the game!\n",world.chars[cn].name);
 	do_announce(cn, 0, "A new player has entered the game.\n", world.chars[cn].name);
+	storage().player_login(cn);
 }
 
 
@@ -1669,6 +1673,7 @@ void plr_login(int nr)
 	}
 
 	do_announce(cn, 0, "%s entered the game.\n", world.chars[cn].name);
+	storage().player_login(cn);
 }
 
 void plr_logout(int cn, int nr, int reason)
@@ -1791,6 +1796,7 @@ void plr_logout(int cn, int nr, int reason)
 		}
 
 		do_announce(cn, 0, "%s left the game.\n", world.chars[cn].name);
+		storage().player_logout(cn);
 	}
 
 	if (nr && reason && reason!=LO_USURP)
@@ -3910,9 +3916,11 @@ static void tick_clock(int hour)
 
 	world.globals->uptime_per_hour[hour]++;
 
+	/* legacy: ticker is a multiple of 32 here, so only characters whose
+	   number is a multiple of 32 are ever offered (kept as it was) */
 	if ((world.globals->ticker & 31)==0)
 	{
-		pop_save_char(world.globals->ticker % MAXCHARS);
+		storage().save_player(world.globals->ticker % MAXCHARS);
 	}
 }
 

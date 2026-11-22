@@ -12,7 +12,7 @@
 
 static inline int get_u16(const void *p)
 {
-	const unsigned char *b = p;
+	const unsigned char *b = (const unsigned char *)p;
 
 	return(b[0] | (b[1] << 8));
 }
@@ -24,7 +24,7 @@ static inline int get_s16(const void *p)
 
 static inline unsigned int get_u32(const void *p)
 {
-	const unsigned char *b = p;
+	const unsigned char *b = (const unsigned char *)p;
 
 	return(b[0] | (b[1] << 8) | (b[2] << 16) | ((unsigned int)b[3] << 24));
 }
@@ -36,7 +36,7 @@ static inline int get_s32(const void *p)
 
 static inline void put_u16(void *p, unsigned int v)
 {
-	unsigned char *b = p;
+	unsigned char *b = (unsigned char *)p;
 
 	b[0] = v & 255;
 	b[1] = (v >> 8) & 255;
@@ -44,7 +44,7 @@ static inline void put_u16(void *p, unsigned int v)
 
 static inline void put_u32(void *p, unsigned int v)
 {
-	unsigned char *b = p;
+	unsigned char *b = (unsigned char *)p;
 
 	b[0] = v & 255;
 	b[1] = (v >> 8) & 255;

@@ -88,7 +88,7 @@ PNG_OBJS  = $(PNG_SRCS:%.c=$(BUILD)/libpng/%.o)
 LIBZ      = $(BUILD)/libz.a
 LIBPNG    = $(BUILD)/libpng.a
 
-.PHONY: all deps package run install uninstall clean
+.PHONY: all deps package run install uninstall clean test
 
 all: $(EXE)
 
@@ -197,3 +197,21 @@ endif
 
 clean:
 	rm -rf $(BUILD)
+
+# ---------------------------------------------------------------- unit tests
+# make test: native, whatever PLATFORM is (the tested code is portable):
+# tests/*.cpp (doctest, ../third_party/doctest) + options.c, built with the
+# host compiler into build/test/
+TEST_DIR = build/test
+
+test: $(TEST_DIR)/run-tests
+	$(TEST_DIR)/run-tests
+
+$(TEST_DIR)/options.o: options.c $(HEADERS)
+	@mkdir -p $(TEST_DIR)
+	gcc -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Wno-pointer-sign -Wno-unused-result -o $@ -c options.c
+
+$(TEST_DIR)/run-tests: tests/test_client.cpp $(TEST_DIR)/options.o $(HEADERS)
+	@mkdir -p $(TEST_DIR)
+	g++ -std=gnu++20 -O1 -g -Wall -I. -I../third_party/doctest -o $@ tests/test_client.cpp $(TEST_DIR)/options.o
+

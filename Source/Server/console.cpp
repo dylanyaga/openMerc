@@ -415,7 +415,7 @@ static int find_char(const char *what)
 {
 	int co;
 
-	if (isdigit((unsigned char)*what))
+	if (*what && strspn(what, "0123456789")==strlen(what))     /* all digits: a number */
 	{
 		co = atoi(what);
 		if (!IS_SANECHAR(co) || ch[co].used==USE_EMPTY)
@@ -851,6 +851,21 @@ static void open_socket(void)
 			listen_fd = -1;
 		}
 	}
+}
+
+/* tests: run one console line as if typed in an attached session and
+   return what it printed */
+std::string console_test_command(const char *line)
+{
+	Session s;
+	Session *before = current;
+	std::string out_text;
+
+	s.fd = 0x7fffffff;      /* "a client": output is collected, never sent */
+	current = &s;
+	run_line(line);
+	current = before;
+	return(s.outbuf);
 }
 
 void console_start(int port)

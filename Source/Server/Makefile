@@ -2,6 +2,8 @@
 #
 #   make                 build everything locally (no sudo, nothing installed)
 #   make asan            AddressSanitizer build of the server (.obj/asan/merc-server-asan)
+#   make test            build and run the unit tests (tests/, doctest)
+#   make test-asan       the same under AddressSanitizer
 #   make run             run the server in the foreground from ./run (a local copy
 #                        of the world, created from .dat on first use)
 #   make install         deploy binaries, CGIs, scripts and website (sudo);
@@ -31,7 +33,7 @@ SERVER_SRCS = server.cpp world.cpp svr_tick.cpp svr_act.cpp driver.cpp svr_god.c
 	svr_do.cpp svr_glob.cpp build.cpp use_driver.cpp look_driver.cpp svr_effect.cpp \
 	driver_etc.cpp driver_generic.cpp populate.cpp helper.cpp skill.cpp skill_driver.cpp \
 	talk.cpp area.cpp path.cpp stunrun.cpp cityattack.cpp npc_malte.cpp lab9.cpp rdtsc.cpp \
-	ccp_driver.cpp sim.cpp config.cpp cli.cpp admin.cpp console.cpp checkpoint.cpp attach.cpp lineedit.cpp
+	ccp_driver.cpp sim.cpp config.cpp main.cpp cli.cpp admin.cpp console.cpp checkpoint.cpp attach.cpp lineedit.cpp
 SERVER_OBJS = $(SERVER_SRCS:%.cpp=$(OBJDIR)/%.o)
 
 HEADERS = lineedit.h logfile.h checkpoint.h console.h entity.h chardata.h itemdrivers.h effects.h world.h cli.h client.h config.h data.h funcs.h gendefs.h globals.h server.h driver.h \
@@ -47,7 +49,7 @@ CGIBIN    = /usr/lib/cgi-bin
 WEB       = /var/www/html/
 USERNAME := $(shell logname 2>/dev/null || id -un)
 
-.PHONY: all clean asan run install install-data
+.PHONY: all clean asan run install install-data test test-asan
 
 all: $(SERVER_BIN) info.cgi acct.cgi
 
@@ -71,6 +73,27 @@ $(OBJDIR)/cgilib/%.o: cgilib/%.c cgilib/*.h
 
 $(CGILIB): $(CGILIB_OBJS)
 	ar rcs $@ $(CGILIB_OBJS)
+
+# unit tests (tests/*.cpp, doctest from ../third_party/doctest): every
+# server object except main.o, linked into one runner; make test runs it
+TEST_SRCS = $(wildcard tests/*.cpp)
+TEST_OBJS = $(TEST_SRCS:tests/%.cpp=$(OBJDIR)/tests/%.o)
+TEST_BIN  = $(OBJDIR)/tests/run-tests
+
+test: $(TEST_BIN)
+	$(TEST_BIN) </dev/null
+
+# the unit tests under AddressSanitizer
+test-asan:
+	$(MAKE) test OBJDIR=$(OBJDIR)/asan \
+		EXTRA_CXXFLAGS="-fsanitize=address -fno-omit-frame-pointer" EXTRA_LDFLAGS="-fsanitize=address"
+
+$(TEST_BIN): $(TEST_OBJS) $(filter-out $(OBJDIR)/main.o,$(SERVER_OBJS))
+	$(CXX) $(LDFLAGS) -o $@ $^ $(LIBS)
+
+$(OBJDIR)/tests/%.o: tests/%.cpp tests/testutil.h $(HEADERS)
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS) -I. -I../third_party/doctest -DMERC_SOURCE_DIR='"$(CURDIR)"' -o $@ -c $<
 
 # AddressSanitizer build of the server (.obj/asan/merc-server-asan)
 asan:

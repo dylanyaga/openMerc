@@ -4,6 +4,7 @@
 #include <fcntl.h>
 #include <stdlib.h>
 #include <string.h>
+#include <ctype.h>
 #include "platform.h"
 #include "setup.h"
 #include <time.h>
@@ -52,6 +53,25 @@ static char *load_msg = {
 };
 
 int dd_change(int x, int y);
+
+/* the setup screen's Name field: a typed name equal to the account's name
+   (ignoring case) was accepted by the server and is final (see
+   setup_screen.c name_locked) */
+int name_is_final(const char *typed, const char *account, unsigned int usnr)
+{
+	if (!usnr || !*typed)
+	{
+		return(0);
+	}
+	for (; *typed && *account; typed++, account++)
+	{
+		if (tolower((unsigned char)*typed)!=tolower((unsigned char)*account))
+		{
+			return(0);
+		}
+	}
+	return(*typed==*account);
+}
 
 void translate_okey2race(int *race_ptr, int *sex_ptr)
 {

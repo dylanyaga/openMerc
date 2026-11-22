@@ -33,6 +33,9 @@ int cmd_init(const char *dest, const char *from);
 int admin_reset_password(const char *name, std::string &msg);
 int admin_respawn(const char *what, bool server_running, std::string &msg);
 
+/* cli.cpp: the command line (main.cpp) */
+int cli_main(int argc, char *argv[]);
+
 /* cli.cpp: the pid of a running merc-server for this data directory, or 0 */
 int running_server_pid(void);
 

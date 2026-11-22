@@ -1,0 +1,195 @@
+/*
+ * reset-password / respawn (admin.cpp), the ban list (svr_god.cpp), and
+ * helper functions used everywhere (helper.cpp, svr_do.cpp).
+ */
+#include "testutil.h"
+
+#include <algorithm>
+#include <cstdlib>
+#include <cstring>
+
+#include "server.h"
+#include "cli.h"
+#include "console.h"
+#include "world.h"
+
+/* the repo's world has no players: make one in a free slot */
+static int make_player(const char *name)
+{
+	for (int n = 1; n<MAXCHARS; n++)
+	{
+		if (ch[n].used==USE_EMPTY)
+		{
+			memset(&ch[n], 0, sizeof(ch[n]));
+			ch[n].used = USE_NONACTIVE;
+			ch[n].flags = CF_PLAYER;
+			snprintf(ch[n].name, sizeof(ch[n].name), "%s", name);
+			return(n);
+		}
+	}
+	FAIL("no free character slot");
+	return(0);
+}
+
+static void clear_bans(void)
+{
+	for (int n = 0; n<250; n++)
+	{
+		ban_remove(n);
+	}
+}
+
+TEST_CASE("admin_reset_password: new random 31-bit keys, players only")
+{
+	OpenWorld w;
+	std::string msg;
+	int cn = make_player("Testplayer");
+
+	ch[cn].pass1 = 1;
+	ch[cn].pass2 = 2;
+	REQUIRE(admin_reset_password("testplayer", msg)==0);    /* name ignores case */
+	CHECK(msg.find("Testplayer")!=std::string::npos);
+	CHECK(v(ch[cn].pass1)!=1);
+	CHECK(v(ch[cn].pass2)!=2);
+	CHECK(v(ch[cn].pass1)<=0x7fffffffu);
+	CHECK(v(ch[cn].pass2)<=0x7fffffffu);
+
+	unsigned int first = ch[cn].pass1;
+	REQUIRE(admin_reset_password("Testplayer", msg)==0);
+	CHECK(v(ch[cn].pass1)!=first);         /* the old tool gave the same keys every time */
+
+	CHECK(admin_reset_password("Nobody", msg)==1);
+	CHECK(msg.find("no player")!=std::string::npos);
+	CHECK(admin_reset_password(ch[1].name, msg)==1);       /* an NPC */
+}
+
+TEST_CASE("admin_respawn: number, name search, and the refusals")
+{
+	OpenWorld w;
+	std::string msg;
+
+	globs->reset_char = 0;
+	REQUIRE(admin_respawn("7", true, msg)==0);
+	CHECK(v(globs->reset_char)==7);
+	CHECK(msg.find("will be reset.")!=std::string::npos);
+	REQUIRE(admin_respawn("7", false, msg)==0);
+	CHECK(msg.find("when the server next runs")!=std::string::npos);
+
+	globs->reset_char = 0;
+	CHECK(admin_respawn("99999", true, msg)==1);
+	CHECK(admin_respawn("0", true, msg)==1);
+	CHECK(admin_respawn("1", true, msg)==1);        /* Blank Template: does not respawn */
+	CHECK(msg.find("does not respawn")!=std::string::npos);
+	CHECK(v(globs->reset_char)==0);
+
+	REQUIRE(admin_respawn("Gatekeeper", true, msg)==0);
+	CHECK(msg.find("51: Gatekeeper")!=std::string::npos);
+	CHECK(admin_respawn("NoSuchTemplateName", true, msg)==1);
+}
+
+TEST_CASE("ban list: add by address and by player, duplicates, remove")
+{
+	OpenWorld w;
+	std::string msg;
+	unsigned int addr = 10 | (1 << 8) | (2 << 16) | (3u << 24);        /* 10.1.2.3 */
+	int cn = make_player("Banme");
+
+	clear_bans();
+	CHECK(ban_list().empty());
+	CHECK(ban_address("Test", addr, msg)==1);
+	CHECK(msg.find("10.1.2.3")!=std::string::npos);
+	CHECK(ban_address("Test", addr ^ (99u << 24), msg)==0);   /* same class C: already banned */
+	CHECK(msg.find("already")!=std::string::npos);
+	REQUIRE(ban_list().size()==1);
+	CHECK(god_is_banned((int)(addr ^ (7u << 24))));
+
+	ch[cn].data[CHD_NET1ST] = (int)(192 | (168 << 8) | (5 << 16));
+	ch[cn].data[CHD_NET1ST + 1] = (int)addr;       /* already banned */
+	CHECK(ban_character("Test", cn, msg)==1);
+	CHECK(ban_list().size()==2);
+	CHECK(fs::exists("banlist.dat"));
+
+	CHECK(ban_remove(0));
+	CHECK_FALSE(ban_remove(0));
+	CHECK_FALSE(ban_remove(9999));
+	CHECK(ban_list().size()==1);
+	CHECK_FALSE(god_is_banned((int)addr));
+	clear_bans();
+}
+
+TEST_CASE("ranks: points2rank thresholds and points_tolevel")
+{
+	CHECK(points2rank(0)==0);
+	CHECK(points2rank(49)==0);
+	CHECK(points2rank(50)==1);
+	CHECK(points2rank(849)==1);
+	CHECK(points2rank(850)==2);
+	CHECK(points2rank(4900)==3);
+	int last = 0;
+	for (int p = 0; p<100000000; p = p * 3 + 7)
+	{
+		int r = points2rank(p);
+
+		CHECK(r>=last);          /* never goes down */
+		CHECK(r<RANKS);
+		last = r;
+	}
+	/* legacy (kept for now, see handoff): the binary search stops one short,
+	   so "experience until next rank" is one too low, and from 0 points it
+	   gives up (0). One more point than it says reaches the next rank: */
+	CHECK(points_tolevel(0)==0);
+	CHECK(points_tolevel(50)==799);         /* rank 2 starts at 850: 800 are needed */
+	/* how far off it is: compared with the exact distance to the next rank */
+	int worst = 0;
+	for (int p = 1; p<20000000; p = p * 2 + 13)
+	{
+		int r = points2rank(p), need = points_tolevel(p), lo = 1, hi = 20 * p;
+
+		if (r>=RANKS - 1)
+		{
+			continue;
+		}
+		while (lo<hi)       /* exact: the smallest d with a higher rank */
+		{
+			int mid = lo + (hi - lo) / 2;
+
+			if (points2rank(p + mid)>r)
+			{
+				hi = mid;
+			}
+			else
+			{
+				lo = mid + 1;
+			}
+		}
+		if (std::abs(lo - need)>worst)
+		{
+			worst = std::abs(lo - need);    /* (max is a macro in gendefs.h) */
+		}
+	}
+	MESSAGE("points_tolevel is off by up to ", worst, " point(s)");
+	CHECK(worst<=2);
+	CHECK(who_rank_name[0]!=nullptr);
+	CHECK(rank_name[RANKS - 1]!=nullptr);
+}
+
+TEST_CASE("prefix(): the god-command abbreviation rule")
+{
+	CHECK(prefix("he", "help"));
+	CHECK(prefix("help", "help"));
+	CHECK_FALSE(prefix("helpx", "help"));
+	CHECK_FALSE(prefix("hx", "help"));
+	CHECK_FALSE(prefix("", "help"));        /* empty never matches */
+}
+
+TEST_CASE("do_lookup_char: exact names and unique prefixes")
+{
+	OpenWorld w;
+	int a = make_player("Zyxwvutest");
+	int b = make_player("Zyxwvuother");
+
+	CHECK(do_lookup_char("Zyxwvutest")==a);
+	CHECK(do_lookup_char("zyxwvuOTHER")==b);
+	CHECK(do_lookup_char("z")==0);          /* too short */
+	CHECK(do_lookup_char("Nosuchcharacterzz")==0);
+}

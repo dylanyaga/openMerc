@@ -57,7 +57,7 @@ static bool log_iso = false;                 /* log_time_format = iso */
 /* a line worth showing on the console while the server runs: the legacy
    code has no log levels, so this goes by the wording of its problem
    messages ("... failed", "PANIC", "Server too slow", "Unknown ...") */
-static bool is_warning(const char *text)
+bool log_is_warning(const char *text)
 {
 	static const char *const words[] = {
 		"error", "fail", "panic", "too slow", "unknown", "illegal", "corrupt", "garbage", "bad coord",
@@ -301,7 +301,7 @@ void xlog(const char *format, ...)
 	va_end(args);
 
 	/* server messages; the console's own "Console: ..." lines carry typed text */
-	log_line(buf, is_warning(buf) && strncmp(buf, "Console:", 8));
+	log_line(buf, log_is_warning(buf) && strncmp(buf, "Console:", 8));
 }
 
 /* server log message about a character */
@@ -399,7 +399,7 @@ void plog(int nr, const char *format, ...)
 	         addr & 255, (addr >> 8) & 255, (addr >> 16) & 255, addr >> 24,
 	         unique, buf);
 	/* judged on the message only (the name part can be "*unknown*") */
-	log_line(line, is_warning(buf));
+	log_line(line, log_is_warning(buf));
 }
 
 /* Process a new connection by finding, initializing and connecting a player entry to a new socket */
@@ -1164,7 +1164,7 @@ void init_world(unsigned int seed, int write_pidfile)
 
 /* opens the log. tee: write it to <file> (default server.log) and show it on
    the terminal (serve); else to <file> if given, or the terminal */
-static int open_log(const char *file, bool tee)
+int log_open(const char *file, bool tee)
 {
 	if (!file && !tee)
 	{
@@ -1271,7 +1271,7 @@ static int world_open(void)
 /* merc-server populate|remove|wipe|lights|skills|load-chars|save-chars */
 int cmd_maintenance(MaintJob job, const char *log_file)
 {
-	if (open_log(log_file, false) || world_open())
+	if (log_open(log_file, false) || world_open())
 	{
 		return(1);
 	}
@@ -1294,7 +1294,7 @@ int cmd_maintenance(MaintJob job, const char *log_file)
 int cmd_simulate(long ticks, unsigned int seed, const char *script, const char *capture,
                  const char *log_file)
 {
-	if (open_log(log_file, false) || world_open())
+	if (log_open(log_file, false) || world_open())
 	{
 		return(1);
 	}
@@ -1331,7 +1331,7 @@ int cmd_serve(const ServeOptions &opt)
 		}
 	}
 
-	if (open_log(opt.log_file, true))
+	if (log_open(opt.log_file, true))
 	{
 		return(1);
 	}

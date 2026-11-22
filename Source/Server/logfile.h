@@ -13,6 +13,13 @@
 #include <vector>
 
 void log_configure(void);           /* serve: read log_max_mb / log_keep (after config_load) */
+
+/* open the log: tee = write <file> (default server.log) and show it on the
+   terminal (serve); else <file> if given, or the terminal */
+int log_open(const char *file, bool tee);
+
+/* would this server message count as a warning on the console? */
+bool log_is_warning(const char *text);
 /* which log lines are also shown on the terminal */
 enum class LogEcho { none, warnings, all };
 void log_set_echo(LogEcho mode);

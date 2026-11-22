@@ -78,20 +78,7 @@ static int pressed = -1;       /* button held down, acts on release */
    both stay editable. */
 static int name_locked(void)
 {
-	const char *a = pdata.cname, *b = okey.name;
-
-	if (!okey.usnr || !*a)
-	{
-		return(0);
-	}
-	for (; *a && *b; a++, b++)
-	{
-		if (tolower((unsigned char)*a)!=tolower((unsigned char)*b))
-		{
-			return(0);
-		}
-	}
-	return(*a==*b);
+	return(name_is_final(pdata.cname, okey.name, okey.usnr));
 }
 
 /* keep the focus off a locked Name field */

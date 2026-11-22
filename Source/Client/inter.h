@@ -90,8 +90,13 @@ struct key
 };
 
 // on-disk sizes of the Borland build (merc.dat); must not change
-_Static_assert(sizeof(struct pdata)==477, "struct pdata must match the Borland merc.dat layout");
-_Static_assert(sizeof(struct key)==56, "struct key must match the Borland merc.dat layout");
+#ifdef __cplusplus      /* the unit tests include this from C++ */
+#define CLIENT_STATIC_ASSERT static_assert
+#else
+#define CLIENT_STATIC_ASSERT _Static_assert
+#endif
+CLIENT_STATIC_ASSERT(sizeof(struct pdata)==477, "struct pdata must match the Borland merc.dat layout");
+CLIENT_STATIC_ASSERT(sizeof(struct key)==56, "struct key must match the Borland merc.dat layout");
 
 struct look
 {

@@ -319,7 +319,8 @@ int running_server_pid(void)
 	return(pid);
 }
 
-int main(int argc, char *argv[])
+/* the whole command line (main.cpp calls it; tests call it too) */
+int cli_main(int argc, char *argv[])
 {
 	std::vector<std::string> args;
 	std::string values[sizeof(options) / sizeof(options[0])];

@@ -125,6 +125,13 @@ network, with a fixed random seed, a simulated clock and optional scripted playe
 results, which is how each refactoring step is checked against the previous one.
 Run it on a copy of the data: it changes the files like the real server.
 
+## Tests
+`make test` builds and runs the unit tests (`tests/`, [doctest](../third_party/doctest/)):
+command line, settings, log, checkpoints and restore, the world files, entity handles,
+admin/ban/console commands, the line editor, game helpers, and a deterministic simulated
+session. They work on temporary copies of the repo's world. `make test-asan` runs them under
+AddressSanitizer. The client has its own `make test` (Source/Client).
+
 ## Web UI
 * Open a browser and navigate to `localhost/cgi-imp/acct.cgi`
 * Edit items, NPCs and templates

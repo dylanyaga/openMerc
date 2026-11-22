@@ -14,7 +14,6 @@ void plog(int nr, const char *format, ...) __attribute__ ((format(printf, 2, 3))
 void prof_tick(void);
 unsigned long long prof_start(void);
 void prof_stop(int task, unsigned long long cycle);
-int csend(int nr, unsigned char *buf, int len);
 void pkt_list(void);
 void compress_ticks(void);
 void init_world(unsigned int seed, int write_pidfile);
@@ -68,7 +67,6 @@ void plr_map_remove(int cn);
 void plr_reset_status(int cn);
 
 void player_exit(int nr);
-void xsend(int nr, unsigned char *buf, int len);
 void plr_act(int nr);
 void driver(int cn);
 void driver_msg(int cn, int type, int dat1, int dat2, int dat3, int dat4);

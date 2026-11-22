@@ -206,7 +206,7 @@ void plr_challenge_newlogin(int nr)
 	}
 
 	player[nr].challenge = tmp;
-	player[nr].state = ST_NEW_CHALLENGE;
+	player[nr].state = LoginState::new_challenge;
 	player[nr].lasttick = globs->ticker;
 
 	buf[0] = SV_CHALLENGE;
@@ -231,7 +231,7 @@ void plr_challenge_login(int nr)
 	}
 
 	player[nr].challenge = tmp;
-	player[nr].state = ST_LOGIN_CHALLENGE;
+	player[nr].state = LoginState::login_challenge;
 	player[nr].lasttick = globs->ticker;
 
 	buf[0] = SV_CHALLENGE;
@@ -269,16 +269,16 @@ void plr_challenge(int nr)
 	}
 	switch(player[nr].state)
 	{
-	case ST_NEW_CHALLENGE:
-		player[nr].state = ST_NEWLOGIN;
+	case LoginState::new_challenge:
+		player[nr].state = LoginState::newlogin;
 		player[nr].lasttick = globs->ticker;
 		break;
-	case ST_LOGIN_CHALLENGE:
-		player[nr].state = ST_LOGIN;
+	case LoginState::login_challenge:
+		player[nr].state = LoginState::login;
 		player[nr].lasttick = globs->ticker;
 		break;
-	case ST_CHALLENGE:
-		player[nr].state = ST_NORMAL;
+	case LoginState::challenge:
+		player[nr].state = LoginState::normal;
 		player[nr].lasttick = globs->ticker;
 		player[nr].ltick = 0;
 		break;
@@ -1174,7 +1174,7 @@ void plr_idle(int nr)
 		plog(nr, "Idle too long (protocol level)");
 		plr_logout(player[nr].usnr, nr, LO_IDLE);
 	}
-	if (player[nr].state==ST_EXIT)
+	if (player[nr].state==LoginState::exit)
 	{
 		return;
 	}
@@ -1247,7 +1247,7 @@ void plr_cmd(int nr)
 		plr_passwd(nr);
 		break;
 	}
-	if (player[nr].state!=ST_NORMAL)
+	if (player[nr].state!=LoginState::normal)
 	{
 		return;
 	}
@@ -1420,7 +1420,7 @@ void plr_newlogin(int nr)
 		put_u32(buf + 5, player[nr].prio);
 		csend(nr, buf, 16);
 
-		player[nr].state = ST_NEWCAP;
+		player[nr].state = LoginState::newcap;
 		player[nr].lasttick  = globs->ticker;
 		player[nr].lasttick2 = globs->ticker;
 		return;
@@ -1478,7 +1478,7 @@ void plr_newlogin(int nr)
 	put_u8(buf + 15, VERSION >> 16);
 	csend(nr, buf, 16);
 
-	player[nr].state = ST_NORMAL;
+	player[nr].state = LoginState::normal;
 	player[nr].lasttick = globs->ticker;
 	player[nr].ltick = 0;
 	player[nr].ticker_started = 1;
@@ -1580,7 +1580,7 @@ void plr_login(int nr)
 		put_u32(buf + 5, player[nr].prio);
 		csend(nr, buf, 16);
 
-		player[nr].state = ST_CAP;
+		player[nr].state = LoginState::cap;
 		player[nr].lasttick  = globs->ticker;
 		player[nr].lasttick2 = globs->ticker;
 		return;
@@ -1593,7 +1593,7 @@ void plr_login(int nr)
 		ch[cn].flags |= CF_INVISIBLE;
 	}
 
-	player[nr].state = ST_NORMAL;
+	player[nr].state = LoginState::normal;
 	player[nr].lasttick = globs->ticker;
 	player[nr].ltick = 0;
 	player[nr].ticker_started = 1;
@@ -1797,7 +1797,7 @@ void plr_logout(int cn, int nr, int reason)
 	{
 		buf[0] = SV_EXIT;
 		put_u32(buf + 1, reason);
-		if (player[nr].state==ST_NORMAL)
+		if (player[nr].state==LoginState::normal)
 		{
 			xsend(nr, buf, 16);
 		}
@@ -1812,10 +1812,10 @@ void plr_logout(int cn, int nr, int reason)
 
 void plr_state(int nr)
 {
-	if (globs->ticker - player[nr].lasttick>TICKS * 15 && player[nr].state==ST_EXIT)
+	if (globs->ticker - player[nr].lasttick>TICKS * 15 && player[nr].state==LoginState::exit)
 	{
 		close(player[nr].sock);
-		plog(nr, "Connection closed (ST_EXIT)");
+		plog(nr, "Connection closed (LoginState::exit)");
 		player[nr].sock = 0;
 		deflateEnd(&player[nr].zs);
 	}
@@ -1828,35 +1828,35 @@ void plr_state(int nr)
 
 	switch(player[nr].state)
 	{
-	case    ST_NEWLOGIN:
+	case    LoginState::newlogin:
 		plr_newlogin(nr);
 		break;
-	case    ST_LOGIN:
+	case    LoginState::login:
 		plr_login(nr);
 		break;
 
-	case    ST_NEWCAP:
+	case    LoginState::newcap:
 		if (globs->ticker - player[nr].lasttick>TICKS * 10)
 		{
-			player[nr].state = ST_NEWLOGIN;
+			player[nr].state = LoginState::newlogin;
 		}
 		break;
-	case    ST_CAP:
+	case    LoginState::cap:
 		if (globs->ticker - player[nr].lasttick>TICKS * 10)
 		{
-			player[nr].state = ST_LOGIN;
+			player[nr].state = LoginState::login;
 		}
 		break;
 
-	case    ST_NEW_CHALLENGE:
-	case    ST_LOGIN_CHALLENGE:
-	case    ST_CONNECT:
+	case    LoginState::new_challenge:
+	case    LoginState::login_challenge:
+	case    LoginState::connect:
 		break;
-	case    ST_EXIT:
+	case    LoginState::exit:
 		break;
 
 	default:
-		plog(nr, "UNKNOWN ST: %d", player[nr].state);
+		plog(nr, "UNKNOWN ST: %d", (int)player[nr].state);
 		break;
 	}
 }
@@ -3704,7 +3704,7 @@ void plr_tick(int nr)
 
 	player[nr].ltick++;
 
-	if (player[nr].state==ST_NORMAL)
+	if (player[nr].state==LoginState::normal)
 	{
 		cn = player[nr].usnr;
 
@@ -3930,12 +3930,12 @@ void tick(void)
 		{
 			continue;
 		}
-		if (player[n].state!=ST_NORMAL && player[n].state!=ST_EXIT)
+		if (player[n].state!=LoginState::normal && player[n].state!=LoginState::exit)
 		{
 			continue;
 		}
 		plr_tick(n);
-		if (player[n].state==ST_NORMAL)
+		if (player[n].state==LoginState::normal)
 		{
 			online++;
 		}
@@ -3973,7 +3973,7 @@ void tick(void)
 		{
 			continue;
 		}
-		if (player[n].state==ST_NORMAL)
+		if (player[n].state==LoginState::normal)
 		{
 			continue;
 		}
@@ -3987,7 +3987,7 @@ void tick(void)
 		{
 			continue;
 		}
-		if (player[n].state!=ST_NORMAL)
+		if (player[n].state!=LoginState::normal)
 		{
 			continue;
 		}
@@ -4146,7 +4146,7 @@ void player_exit(int nr)
 {
 	int cn;
 
-	player[nr].state = ST_EXIT;
+	player[nr].state = LoginState::exit;
 	player[nr].lasttick = globs->ticker;
 
 	cn = player[nr].usnr;

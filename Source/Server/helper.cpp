@@ -1558,7 +1558,7 @@ int cap(int cn, int nr)
 		{
 			continue;
 		}
-		if (player[n].state==ST_NORMAL || player[n].state==ST_EXIT)
+		if (player[n].state==LoginState::normal || player[n].state==LoginState::exit)
 		{
 			continue;
 		}

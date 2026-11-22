@@ -40,7 +40,6 @@
 
 volatile int quit = 0;
 
-struct player player[MAXPLAYER];
 struct see_map *see;
 
 FILE *logfp;
@@ -405,7 +404,7 @@ void plog(int nr, const char *format, ...)
 /* Process a new connection by finding, initializing and connecting a player entry to a new socket */
 void new_player(int sock)
 {
-	int n, m, nsock, one = 1, onek = 65536, zero = 0;
+	int n, nsock, one = 1, onek = 65536, zero = 0;
 	socklen_t len = sizeof(struct sockaddr_in);
 	struct sockaddr_in addr;
 
@@ -437,126 +436,13 @@ void new_player(int sock)
 		return;
 	}
 
-	player[n].zs.zalloc = Z_NULL;
-	player[n].zs.zfree  = Z_NULL;
-	player[n].zs.opaque = Z_NULL;
-	if (deflateInit(&player[n].zs, 9))
+	if (!player[n].open(nsock, addr.sin_addr.s_addr))
 	{
-		close(nsock);
 		xlog("new_player (server.c): could not init compressor");
 		return;
 	}
 
-	player[n].sock = nsock;
-	player[n].addr = addr.sin_addr.s_addr;
-
-	player[n].inbuf[0] = 0;
-	player[n].in_len = 0;
-	player[n].iptr = 0;
-	player[n].optr = 0;
-	player[n].tptr = 0;
-	player[n].challenge = 0;
-	player[n].state = 0;
-	player[n].usnr  = 0;
-	player[n].pass1 = 0;
-	player[n].pass2 = 0;
-	player[n].state = ST_CONNECT;
-	player[n].lasttick  = globs->ticker;
-	player[n].lasttick2 = globs->ticker;
-	player[n].prio = 0;
-	player[n].ticker_started = 0;
-
-	memset(&player[n].cpl, 0, sizeof(struct cplayer));
-	memset(player[n].cmap, 0, sizeof(struct cmap) * TILEX * TILEY);
-	memset(player[n].xmap, 0, sizeof(player[n].xmap));
-	memset(player[n].passwd, 0, sizeof(player[n].passwd));
-
-	for (m = 0; m<TILEX * TILEY; m++)
-	{
-		player[n].cmap[m].ba_sprite = SPR_EMPTY;
-		player[n].smap[m].ba_sprite = SPR_EMPTY;
-	}
-
 	plog(n, "New connection");
-}
-
-void send_player(int nr)
-{
-	int ret, len;
-	unsigned char *ptr;
-
-	if (player[nr].iptr<player[nr].optr)
-	{
-		len = OBUFSIZE - player[nr].optr;
-		ptr = player[nr].obuf + player[nr].optr;
-	}
-	else
-	{
-		len = player[nr].iptr - player[nr].optr;
-		ptr = player[nr].obuf + player[nr].optr;
-	}
-
-	ret = send(player[nr].sock, ptr, len, 0);
-	if (ret==-1)    // send failure
-	{
-		plog(nr, "Connection closed (send, %s)", strerror(errno));
-		plr_logout(player[nr].usnr, nr, 0);
-		close(player[nr].sock);
-		player[nr].sock  = 0;
-		player[nr].ltick = 0;
-		player[nr].rtick = 0;
-		deflateEnd(&player[nr].zs);
-		return;
-	}
-	globs->send += ret;
-
-	player[nr].optr += ret;
-
-	if (player[nr].optr==OBUFSIZE)
-	{
-		player[nr].optr = 0;
-	}
-}
-
-int csend(int nr, unsigned char *buf, int len)
-{
-	int tmp;
-
-	if (nr<1 || nr>=MAXPLAYER)
-	{
-		return( -1);
-	}
-
-	if (player[nr].sock==0)
-	{
-		return( -1);
-	}
-
-	while (len)
-	{
-		tmp = player[nr].iptr + 1;
-		if (tmp==OBUFSIZE)
-		{
-			tmp = 0;
-		}
-
-		if (tmp==player[nr].optr)
-		{
-			plog(nr, "Connection to too slow, terminated");
-			plr_logout(player[nr].usnr, nr, 0);
-			close(player[nr].sock);
-			player[nr].sock  = 0;
-			player[nr].ltick = 0;
-			player[nr].rtick = 0;
-			deflateEnd(&player[nr].zs);
-			return(-1);
-		}
-
-		player[nr].obuf[player[nr].iptr] = *buf++;
-		player[nr].iptr = tmp;
-		len--;
-	}
-	return(0);
 }
 
 int pkt_cnt[256];
@@ -589,71 +475,6 @@ void pkt_list(void)
 	n++;
 }
 
-void xsend(int nr, unsigned char *buf, int len)
-{
-	int pnr;
-
-	if (nr<1 || nr>=MAXPLAYER)
-	{
-		return;
-	}
-
-	if (player[nr].sock==0)
-	{
-		return;
-	}
-
-	if (player[nr].tptr + len>=TBUFSIZE)
-	{
-		plog(nr, "#INTERNAL ERROR# ticksize too large, terminated");
-		plr_logout(player[nr].usnr, nr, 0);
-		close(player[nr].sock);
-		player[nr].sock  = 0;
-		player[nr].ltick = 0;
-		player[nr].rtick = 0;
-		deflateEnd(&player[nr].zs);
-		return;
-	}
-
-	memcpy(player[nr].tbuf + player[nr].tptr, buf, len);
-	player[nr].tptr += len;
-
-	pnr = buf[0];
-	pkt_cnt[pnr] += len;
-	if (pnr>128)
-	{
-		pkt_mapshort += len;
-	}
-	else if (pnr==SV_SETMAP3 || pnr==SV_SETMAP4 || pnr==SV_SETMAP5 || pnr==SV_SETMAP6)
-	{
-		pkt_light += len;
-	}
-}
-
-void rec_player(int nr)
-{
-	int len;
-
-	len = recv(player[nr].sock, (char*)player[nr].inbuf + player[nr].in_len, 256 - player[nr].in_len, 0);
-
-	if (len<1)      // receive failure
-	{
-		if (errno!=EWOULDBLOCK)
-		{
-			plog(nr, "Connection closed (recv, %s)", strerror(errno));
-			plr_logout(player[nr].usnr, nr, 0);
-			close(player[nr].sock);
-			player[nr].sock  = 0;
-			player[nr].ltick = 0;
-			player[nr].rtick = 0;
-			deflateEnd(&player[nr].zs);
-		}
-		return;
-	}
-	player[nr].in_len += len;
-	globs->recv += len;
-}
-
 long long timel(void)
 {
 	struct timeval tv;
@@ -666,7 +487,7 @@ long long timel(void)
 
 void compress_ticks(void)
 {
-	int n, ilen, olen, csize, ret;
+	int n;
 	static unsigned char obuf[OBUFSIZE];
 
 	for (n = 1; n<MAXPLAYER; n++)
@@ -679,54 +500,7 @@ void compress_ticks(void)
 		{
 			continue;
 		}
-		if (player[n].usnr<0 || player[n].usnr>=MAXCHARS)
-		{
-			player[n].usnr = 0;
-		}
-
-		ilen = player[n].tptr;
-		olen = player[n].tptr + 2;
-
-		if (olen>16)
-		{
-			player[n].zs.next_in  = player[n].tbuf;
-			player[n].zs.avail_in = ilen;
-
-			player[n].zs.next_out  = obuf;
-			player[n].zs.avail_out = OBUFSIZE;
-
-			ret = deflate(&player[n].zs, Z_SYNC_FLUSH);
-			if (ret!=Z_OK)
-			{
-				xlog("ARGH %d", ret);
-			}
-
-			if (player[n].zs.avail_in)
-			{
-				printf("HELP (%d)\n", player[n].zs.avail_in);
-			}
-
-			csize = 65536 - player[n].zs.avail_out;
-
-			olen = (csize + 2) | 0x8000;
-			csend(n, (unsigned char *)(&olen), 2);
-			csend(n, obuf, csize);
-		}
-		else
-		{
-			csend(n, (unsigned char *)(&olen), 2);
-			if (ilen)
-			{
-				csend(n, player[n].tbuf, ilen);
-			}
-		}
-
-		ch[player[n].usnr].comp_volume += olen;
-		ch[player[n].usnr].raw_volume  += ilen;
-		player[n].tptr = 0;
-
-		//xlog("uncompressed tick size=%d byte",ilen+4);
-		//xlog("compressed tick size=%d byte",olen+4);
+		player[n].end_tick(obuf, OBUFSIZE);
 	}
 }
 
@@ -1077,8 +851,7 @@ void init_world(unsigned int seed, int write_pidfile)
 	for (n = 1; n<MAXPLAYER; n++)
 	{
 		player[n].sock  = 0;
-		player[n].tbuf  = (unsigned char *)malloc(16 * TBUFSIZE);
-		player[n].obuf  = (unsigned char *)malloc(OBUFSIZE);
+		player[n].allocate();
 		player[n].ltick = 0;
 		player[n].rtick = 0;
 	}

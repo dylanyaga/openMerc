@@ -19,6 +19,7 @@
 #include "globals.h"
 #include "client.h"
 #include "protocol.h"
+#include "connection.h"
 #include "funcs.h"
 #include "driver.h"
 #include "macros.h"

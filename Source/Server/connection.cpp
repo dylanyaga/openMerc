@@ -1,0 +1,277 @@
+/*
+ * Client connections (connection.h): the bodies of the old new_player()
+ * set-up, xsend(), csend(), send_player(), rec_player() and the per-player
+ * part of compress_ticks(), now methods of Connection.
+ */
+#include <errno.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#include <sys/socket.h>
+
+#include "server.h"
+
+Connection player[MAXPLAYER];
+
+/* packet statistics (pkt_list() in server.cpp) */
+extern int pkt_cnt[256];
+extern int pkt_mapshort;
+extern int pkt_light;
+
+int Connection::nr() const
+{
+	return((int)(this - player));
+}
+
+void Connection::allocate(void)
+{
+	tbuf = (unsigned char *)malloc(16 * TBUFSIZE);
+	obuf = (unsigned char *)malloc(OBUFSIZE);
+}
+
+bool Connection::open(int fd, unsigned int address)
+{
+	int m;
+
+	zs.zalloc = Z_NULL;
+	zs.zfree  = Z_NULL;
+	zs.opaque = Z_NULL;
+	if (deflateInit(&zs, 9))
+	{
+		close(fd);
+		return(false);
+	}
+
+	sock = fd;
+	addr = address;
+
+	inbuf[0] = 0;
+	in_len = 0;
+	iptr = 0;
+	optr = 0;
+	tptr = 0;
+	challenge = 0;
+	usnr  = 0;
+	pass1 = 0;
+	pass2 = 0;
+	state = LoginState::connect;
+	lasttick  = globs->ticker;
+	lasttick2 = globs->ticker;
+	prio = 0;
+	ticker_started = 0;
+
+	memset(&cpl, 0, sizeof(struct cplayer));
+	memset(cmap, 0, sizeof(struct cmap) * TILEX * TILEY);
+	memset(xmap, 0, sizeof(xmap));
+	memset(passwd, 0, sizeof(passwd));
+
+	for (m = 0; m<TILEX * TILEY; m++)
+	{
+		cmap[m].ba_sprite = SPR_EMPTY;
+		smap[m].ba_sprite = SPR_EMPTY;
+	}
+	return(true);
+}
+
+void Connection::drop(const char *why)
+{
+	plog(nr(), "%s", why);
+	plr_logout(usnr, nr(), 0);
+	close(sock);
+	sock  = 0;
+	ltick = 0;
+	rtick = 0;
+	deflateEnd(&zs);
+}
+
+void Connection::queue(const unsigned char *buf, int len)
+{
+	int pnr;
+
+	if (tptr + len>=TBUFSIZE)
+	{
+		drop("#INTERNAL ERROR# ticksize too large, terminated");
+		return;
+	}
+
+	memcpy(tbuf + tptr, buf, len);
+	tptr += len;
+
+	pnr = buf[0];
+	pkt_cnt[pnr] += len;
+	if (pnr>128)
+	{
+		pkt_mapshort += len;
+	}
+	else if (pnr==SV_SETMAP3 || pnr==SV_SETMAP4 || pnr==SV_SETMAP5 || pnr==SV_SETMAP6)
+	{
+		pkt_light += len;
+	}
+}
+
+int Connection::send_raw(const unsigned char *buf, int len)
+{
+	int tmp;
+
+	while (len)
+	{
+		tmp = iptr + 1;
+		if (tmp==OBUFSIZE)
+		{
+			tmp = 0;
+		}
+
+		if (tmp==optr)
+		{
+			drop("Connection to too slow, terminated");
+			return(-1);
+		}
+
+		obuf[iptr] = *buf++;
+		iptr = tmp;
+		len--;
+	}
+	return(0);
+}
+
+void Connection::end_tick(unsigned char *scratch, int scratchsize)
+{
+	unsigned char head[2];
+	int ilen, olen, csize, ret;
+
+	if (usnr>=MAXCHARS)
+	{
+		usnr = 0;
+	}
+
+	ilen = tptr;
+	olen = tptr + 2;
+
+	if (olen>16)
+	{
+		zs.next_in  = tbuf;
+		zs.avail_in = ilen;
+
+		zs.next_out  = scratch;
+		zs.avail_out = scratchsize;
+
+		ret = deflate(&zs, Z_SYNC_FLUSH);
+		if (ret!=Z_OK)
+		{
+			xlog("ARGH %d", ret);
+		}
+
+		if (zs.avail_in)
+		{
+			printf("HELP (%d)\n", zs.avail_in);
+		}
+
+		csize = scratchsize - zs.avail_out;
+
+		olen = (csize + 2) | 0x8000;    /* bit 15: compressed */
+		put_u16(head, olen);
+		send_raw(head, 2);
+		send_raw(scratch, csize);
+	}
+	else
+	{
+		put_u16(head, olen);
+		send_raw(head, 2);
+		if (ilen)
+		{
+			send_raw(tbuf, ilen);
+		}
+	}
+
+	ch[usnr].comp_volume += olen;
+	ch[usnr].raw_volume  += ilen;
+	tptr = 0;
+}
+
+int Connection::pending(unsigned char **data) const
+{
+	*data = obuf + optr;
+	if (iptr<optr)
+	{
+		return(OBUFSIZE - optr);
+	}
+	return(iptr - optr);
+}
+
+void Connection::sent(int len)
+{
+	optr += len;
+	if (optr==OBUFSIZE)
+	{
+		optr = 0;
+	}
+}
+
+void Connection::flush(void)
+{
+	unsigned char *ptr;
+	int ret, len;
+	char why[128];
+
+	len = pending(&ptr);
+	ret = send(sock, ptr, len, 0);
+	if (ret==-1)    // send failure
+	{
+		snprintf(why, sizeof(why), "Connection closed (send, %s)", strerror(errno));
+		drop(why);
+		return;
+	}
+	globs->send += ret;
+	sent(ret);
+}
+
+void Connection::receive(void)
+{
+	int len;
+	char why[128];
+
+	len = recv(sock, (char*)inbuf + in_len, 256 - in_len, 0);
+
+	if (len<1)      // receive failure
+	{
+		if (errno!=EWOULDBLOCK)
+		{
+			snprintf(why, sizeof(why), "Connection closed (recv, %s)", strerror(errno));
+			drop(why);
+		}
+		return;
+	}
+	in_len += len;
+	globs->recv += len;
+}
+
+/* ---- the old entry points ---- */
+
+void xsend(int nr, unsigned char *buf, int len)
+{
+	if (nr<1 || nr>=MAXPLAYER || !player[nr].connected())
+	{
+		return;
+	}
+	player[nr].queue(buf, len);
+}
+
+int csend(int nr, unsigned char *buf, int len)
+{
+	if (nr<1 || nr>=MAXPLAYER || !player[nr].connected())
+	{
+		return(-1);
+	}
+	return(player[nr].send_raw(buf, len));
+}
+
+void send_player(int nr)
+{
+	player[nr].flush();
+}
+
+void rec_player(int nr)
+{
+	player[nr].receive();
+}

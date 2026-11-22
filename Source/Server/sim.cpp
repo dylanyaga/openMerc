@@ -90,7 +90,7 @@ static int find_free_player(void)
 /* a connection as new_player() sets it up, on /dev/null instead of a socket */
 static int sim_connect(int slot)
 {
-	int n, m;
+	int n;
 
 	n = find_free_player();
 	if (!n)
@@ -99,43 +99,10 @@ static int sim_connect(int slot)
 		return(0);
 	}
 
-	player[n].zs.zalloc = Z_NULL;
-	player[n].zs.zfree  = Z_NULL;
-	player[n].zs.opaque = Z_NULL;
-	if (deflateInit(&player[n].zs, 9))
+	if (!player[n].open(open("/dev/null", O_RDWR), 0x0100007f))     /* 127.0.0.1 */
 	{
 		xlog("simulate: could not init compressor");
 		return(0);
-	}
-
-	player[n].sock = open("/dev/null", O_RDWR);
-	player[n].addr = 0x0100007f;   /* 127.0.0.1 */
-
-	player[n].inbuf[0] = 0;
-	player[n].in_len = 0;
-	player[n].iptr = 0;
-	player[n].optr = 0;
-	player[n].tptr = 0;
-	player[n].challenge = 0;
-	player[n].state = 0;
-	player[n].usnr  = 0;
-	player[n].pass1 = 0;
-	player[n].pass2 = 0;
-	player[n].state = ST_CONNECT;
-	player[n].lasttick  = globs->ticker;
-	player[n].lasttick2 = globs->ticker;
-	player[n].prio = 0;
-	player[n].ticker_started = 0;
-
-	memset(&player[n].cpl, 0, sizeof(struct cplayer));
-	memset(player[n].cmap, 0, sizeof(struct cmap) * TILEX * TILEY);
-	memset(player[n].xmap, 0, sizeof(player[n].xmap));
-	memset(player[n].passwd, 0, sizeof(player[n].passwd));
-
-	for (m = 0; m<TILEX * TILEY; m++)
-	{
-		player[n].cmap[m].ba_sprite = SPR_EMPTY;
-		player[n].smap[m].ba_sprite = SPR_EMPTY;
 	}
 
 	slot_nr[slot] = n;
@@ -163,13 +130,6 @@ static void sim_input(int slot, const unsigned char *pkt)
 	player[n].in_len += 16;
 }
 
-static void put32(unsigned char *p, unsigned int v)
-{
-	p[0] = v & 255;
-	p[1] = (v >> 8) & 255;
-	p[2] = (v >> 16) & 255;
-	p[3] = (v >> 24) & 255;
-}
 
 /* drain what the server sent to a simulated player into the capture file */
 static void sim_drain(int slot)
@@ -182,24 +142,15 @@ static void sim_drain(int slot)
 	}
 	while (player[n].iptr!=player[n].optr)
 	{
-		if (player[n].iptr<player[n].optr)
-		{
-			len = OBUFSIZE - player[n].optr;
-		}
-		else
-		{
-			len = player[n].iptr - player[n].optr;
-		}
+		unsigned char *data;
+
+		len = player[n].pending(&data);
 		if (capture)
 		{
 			fprintf(capture, "#%d %d\n", slot, len);
-			fwrite(player[n].obuf + player[n].optr, 1, len, capture);
+			fwrite(data, 1, len, capture);
 		}
-		player[n].optr += len;
-		if (player[n].optr==OBUFSIZE)
-		{
-			player[n].optr = 0;
-		}
+		player[n].sent(len);
 	}
 }
 
@@ -337,9 +288,9 @@ static void run_command(char *line)
 		if (sim_connect(slot))
 		{
 			pkt[0] = CL_LOGIN;
-			put32(pkt + 1, (unsigned)strtoul(argv[1], NULL, 0));
-			put32(pkt + 5, (unsigned)strtoul(argv[2], NULL, 0));
-			put32(pkt + 9, (unsigned)strtoul(argv[3], NULL, 0));
+			put_u32(pkt + 1, (unsigned)strtoul(argv[1], NULL, 0));
+			put_u32(pkt + 5, (unsigned)strtoul(argv[2], NULL, 0));
+			put_u32(pkt + 9, (unsigned)strtoul(argv[3], NULL, 0));
 			sim_input(slot, pkt);
 		}
 	}
@@ -348,17 +299,17 @@ static void run_command(char *line)
 		slot = arg_slot(argv, argc, 3);
 		n = slot_nr[slot];
 		pkt[0] = CL_CHALLENGE;
-		put32(pkt + 1, n ? xcrypt(player[n].challenge) : 0);
-		put32(pkt + 5, argc>1 ? (unsigned)strtoul(argv[1], NULL, 0) : VERSION);
-		put32(pkt + 9, argc>2 ? (unsigned)strtoul(argv[2], NULL, 0) : 2);
+		put_u32(pkt + 1, n ? xcrypt(player[n].challenge) : 0);
+		put_u32(pkt + 5, argc>1 ? (unsigned)strtoul(argv[1], NULL, 0) : VERSION);
+		put_u32(pkt + 9, argc>2 ? (unsigned)strtoul(argv[2], NULL, 0) : 2);
 		sim_input(slot, pkt);
 	}
 	else if (!strcmp(argv[0], "unique") && argc>=3)
 	{
 		slot = arg_slot(argv, argc, 3);
 		pkt[0] = CL_CMD_UNIQUE;
-		put32(pkt + 1, (unsigned)strtoul(argv[1], NULL, 0));
-		put32(pkt + 5, (unsigned)strtoul(argv[2], NULL, 0));
+		put_u32(pkt + 1, (unsigned)strtoul(argv[1], NULL, 0));
+		put_u32(pkt + 5, (unsigned)strtoul(argv[2], NULL, 0));
 		sim_input(slot, pkt);
 	}
 	else if (!strcmp(argv[0], "move") && argc>=3)
@@ -443,7 +394,7 @@ int sim_run(long ticks, unsigned int seed, const char *script_file, const char *
 			{
 				memset(pkt, 0, sizeof(pkt));
 				pkt[0] = CL_CMD_CTICK;
-				put32(pkt + 1, (unsigned)player[n].ltick);
+				put_u32(pkt + 1, (unsigned)player[n].ltick);
 				sim_input(slot, pkt);
 			}
 		}

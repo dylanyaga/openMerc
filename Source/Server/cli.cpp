@@ -22,6 +22,7 @@
 
 #include "server.h"
 #include "cli.h"
+#include "checkpoint.h"
 
 namespace {
 
@@ -52,7 +53,7 @@ const Option options[] = {
 	{ "version",     0,             false, "      show the version" },
 };
 
-enum class Cmd { serve, maintenance, simulate, reset_password, respawn, help };
+enum class Cmd { serve, maintenance, simulate, reset_password, respawn, restore, help };
 
 struct Command
 {
@@ -89,6 +90,8 @@ const Command commands[] = {
 	  "give a player new login keys (their login file stops working)", false },
 	{ "respawn", Cmd::respawn, {}, 0, 1, 1, "<template-number|name>",
 	  "reset an NPC template now, or list the templates matching a name", false },
+	{ "restore", Cmd::restore, {}, 0, 0, 1, "[list|<checkpoint>]",
+	  "put the newest (or a named) checkpoint back in .dat/; list shows them", true },
 	{ "help", Cmd::help, {}, 0, 0, 1, "[command]", "show help", false },
 };
 
@@ -444,6 +447,8 @@ int main(int argc, char *argv[])
 		return(cmd_reset_password(args[1].c_str()));
 	case Cmd::respawn:
 		return(cmd_respawn(args[1].c_str()));
+	case Cmd::restore:
+		return(cmd_restore(args.size()>1 ? args[1].c_str() : nullptr));
 	case Cmd::help:
 		break;
 	}

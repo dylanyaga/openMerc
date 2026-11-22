@@ -39,6 +39,7 @@ public:
 	void unmap();
 
 	bool is_mapped() const { return(base_!=nullptr); }
+	const void *data_ptr() const { return(base_); }
 	size_t bytes() const { return(bytes_); }
 	const char *path() const { return(path_); }
 

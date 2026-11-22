@@ -22,7 +22,7 @@ CXXFLAGS = -std=gnu++20 -Wall -Wshadow -O3 $(DEBUG) -fwrapv -fno-strict-aliasing
 LEGACY  = -std=gnu99 -fgnu89-inline -fcommon -fwrapv -fno-strict-aliasing
 CFLAGS  = -Wall -Wshadow -Wno-pointer-sign -O3 $(DEBUG) $(LEGACY) $(EXTRA_CFLAGS)
 LDFLAGS = $(DEBUG) $(EXTRA_LDFLAGS)
-LIBS    = -lm -lz -lcrypt
+LIBS    = -lm -lz -lcrypt -pthread
 
 OBJDIR     = .obj
 SERVER_BIN = merc-server
@@ -31,10 +31,10 @@ SERVER_SRCS = server.cpp world.cpp svr_tick.cpp svr_act.cpp driver.cpp svr_god.c
 	svr_do.cpp svr_glob.cpp build.cpp use_driver.cpp look_driver.cpp svr_effect.cpp \
 	driver_etc.cpp driver_generic.cpp populate.cpp helper.cpp skill.cpp skill_driver.cpp \
 	talk.cpp area.cpp path.cpp stunrun.cpp cityattack.cpp npc_malte.cpp lab9.cpp rdtsc.cpp \
-	ccp_driver.cpp sim.cpp config.cpp cli.cpp admin.cpp console.cpp
+	ccp_driver.cpp sim.cpp config.cpp cli.cpp admin.cpp console.cpp checkpoint.cpp
 SERVER_OBJS = $(SERVER_SRCS:%.cpp=$(OBJDIR)/%.o)
 
-HEADERS = console.h entity.h chardata.h itemdrivers.h effects.h world.h cli.h client.h config.h data.h funcs.h gendefs.h globals.h server.h driver.h \
+HEADERS = checkpoint.h console.h entity.h chardata.h itemdrivers.h effects.h world.h cli.h client.h config.h data.h funcs.h gendefs.h globals.h server.h driver.h \
 	lab9.h macros.h numbers.h npc.h
 
 CGILIB_OBJS = $(OBJDIR)/cgilib/cgi-lib.o $(OBJDIR)/cgilib/html-lib.o \

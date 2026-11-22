@@ -18,3 +18,14 @@ export_dir = .save
 # filter; anyone who can read server.conf can try to crack the hash, so
 # keep the file private (chmod 600).
 god_password_hash =
+
+# Checkpoints: every checkpoint_minutes the server copies all data files at
+# one consistent moment (between two ticks) into checkpoint_dir and keeps the
+# newest checkpoint_keep (each is about 140 MB). After a crash or kill, the
+# server refuses to start and offers `merc-server restore` (go back to the
+# newest checkpoint; `merc-server restore list` shows them) or
+# `merc-server serve --allow-dirty` (keep the live files). The console
+# command save also takes one. checkpoint_minutes = 0 turns them off.
+checkpoint_minutes = 15
+checkpoint_keep = 4
+checkpoint_dir = .checkpoint

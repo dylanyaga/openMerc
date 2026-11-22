@@ -19,6 +19,7 @@
 #include "server.h"
 #include "cli.h"
 #include "console.h"
+#include "checkpoint.h"
 #include "world.h"
 
 extern volatile int quit;
@@ -61,7 +62,7 @@ static void cmd_help(const char *)
 	out("  kick <player>              log a player out");
 	out("  reset-password <player>    new login keys (their login file stops working)");
 	out("  respawn <number|name>      reset an NPC template now / list templates");
-	out("  save                       write the data files to disk now");
+	out("  save                       write the data files to disk now and take a checkpoint");
 	out("  shutdown                   shut down cleanly (like Ctrl+C)");
 }
 
@@ -182,7 +183,14 @@ static void cmd_respawn_live(const char *what)
 static void cmd_save(const char *)
 {
 	world.sync(true);
-	out("Data files written to disk.");
+	if (checkpoint_now())
+	{
+		out("Data files written to disk; checkpoint being written (see the log).");
+	}
+	else
+	{
+		out("Data files written to disk; a checkpoint is still being written, none taken.");
+	}
 }
 
 static void cmd_shutdown(const char *)

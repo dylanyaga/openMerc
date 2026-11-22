@@ -30,6 +30,7 @@
 #include "cli.h"
 #include "world.h"
 #include "console.h"
+#include "checkpoint.h"
 
 volatile int quit = 0;
 
@@ -43,16 +44,21 @@ static bool log_echo = false;                 /* serve: also show the log on the
 /* one finished log line: stamp it, write it to the log (and the terminal) */
 static void log_line(const char *text)
 {
-	struct tm *tm;
+	struct tm tm;
 	time_t t;
 	char stamp[32];
 
 	time(&t);
-	tm = localtime(&t);
+	localtime_r(&t, &tm);   /* the checkpoint writer logs from its own thread */
 	snprintf(stamp, sizeof(stamp), "%02d.%02d.%02d %02d:%02d:%02d: ",
-	         tm->tm_mday, tm->tm_mon + 1, tm->tm_year - 100,
-	         tm->tm_hour, tm->tm_min, tm->tm_sec);
+	         tm.tm_mday, tm.tm_mon + 1, tm.tm_year - 100,
+	         tm.tm_hour, tm.tm_min, tm.tm_sec);
 
+	if (!logfp)
+	{
+		fprintf(stderr, "%s\n", text);  /* a CLI command before any log is open */
+		return;
+	}
 	fprintf(logfp, "%s%s\n", stamp, text);
 	fflush(logfp);
 	if (log_echo && logfp!=stdout)
@@ -1093,8 +1099,22 @@ int cmd_serve(const ServeOptions &opt)
 	{
 		if (!opt.allow_dirty)
 		{
-			fprintf(stderr, "merc-server: the data files were not shut down cleanly (crash or kill).\n"
-			        "Check them, then start with --allow-dirty.\n");
+			char name[128];
+			long age;
+
+			fprintf(stderr, "merc-server: the data files were not shut down cleanly (crash or kill);\n"
+			        "they may hold a half-finished tick. Either:\n");
+			config_load("server.conf");
+			if (checkpoint_newest(name, sizeof(name), &age))
+			{
+				fprintf(stderr, "  merc-server restore          go back to the last checkpoint, %s (%ld min ago)\n",
+				        name, age / 60);
+			}
+			else
+			{
+				fprintf(stderr, "  (no checkpoint to restore)\n");
+			}
+			fprintf(stderr, "  merc-server serve --allow-dirty   keep the live files as they are\n");
 			return(1);
 		}
 	}
@@ -1144,6 +1164,7 @@ int cmd_serve(const ServeOptions &opt)
 
 	xlog("Entering game loop...");
 	console_start();
+	checkpoint_start();
 
 	while (!doleave)
 	{
@@ -1154,6 +1175,10 @@ int cmd_serve(const ServeOptions &opt)
 		}
 		game_loop(sock);
 		console_poll();
+		if (!quit)
+		{
+			checkpoint_poll();
+		}
 		if (quit)
 		{
 			if  (ltimer==0)
@@ -1189,6 +1214,7 @@ int cmd_serve(const ServeOptions &opt)
 		}
 	}
 
+	checkpoint_finish();
 	globs->flags &= ~GF_DIRTY;
 	world.close();
 

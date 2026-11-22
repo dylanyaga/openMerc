@@ -19,6 +19,7 @@ or `--data-dir DIR`.
 | `populate`, `remove`, `wipe`, `lights`, `skills`, `load-chars`, `save-chars` | maintenance jobs (the server must be stopped) |
 | `reset-password <player>` | new login keys for a player (works while the server runs) |
 | `respawn <number\|name>` | reset an NPC template now, or list templates matching a name |
+| `restore [list\|<checkpoint>]` | put the newest (or a named) checkpoint back after a crash (server stopped); `list` shows them |
 | `simulate --ticks N --seed S [--script F] [--capture F]` | the game without network, deterministic (see below) |
 
 The server console (while `serve` runs):
@@ -31,7 +32,7 @@ The server console (while `serve` runs):
 | `kick <player>` | log a player out |
 | `reset-password <player>` | new login keys |
 | `respawn <number\|name>` | reset an NPC template / list templates |
-| `save` | write the data files to disk now |
+| `save` | write the data files to disk now and take a checkpoint |
 | `shutdown` | shut down cleanly |
 
 Actions are also written to the log. Without a terminal (stdin closed, e.g. under a service
@@ -49,6 +50,10 @@ creates `server.conf` from it if there is none. Currently:
 * `export_dir`: where the god command `#save <player>` exports a player's login file
   (`<name>.moa`, the file the client opens with "Load") for account recovery.
   Default `.save`; created if missing.
+* `checkpoint_minutes` / `checkpoint_keep` / `checkpoint_dir` (15 / 4 / `.checkpoint`): consistent
+  copies of the world. The live files are changed in place, so a crash can leave a half-finished
+  tick in them; after one, `serve` refuses to start and offers `merc-server restore` (back to the
+  newest checkpoint; the replaced files are kept in `.checkpoint/replaced-*`) or `--allow-dirty`.
 * `god_password_hash`: hash of the creator password (players who say it become a greater
   god). Make it with `openssl passwd -6`. Empty by default: nobody can. Keep `server.conf`
   private (`chmod 600`).

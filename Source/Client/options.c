@@ -281,6 +281,32 @@ int race_template(int r, int s)
 	return(s==1 ? male[r - 1] : female[r - 1]);
 }
 
+/* the standing, forward-facing sprite (south-west on the map) of setup-
+   screen race 1..8 and gender (2 = female, else male); 0 for none. The
+   base sprites are the player templates' (tchar.dat, see
+   translate_okey2race); a character's eight standing frames follow its
+   base sprite 8 apart, and +48 is the one facing the viewer. */
+int race_sprite(int r, int s)
+{
+	static const int base[9][2] = {
+		{ 0, 0 },
+		{ 2000, 8144 },         /* Templar */
+		{ 5072, 7120 },         /* Mercenary */
+		{ 4048, 6096 },         /* Harakim */
+		{ 3024, 11216 },        /* Seyan'Du */
+		{ 23504, 24528 },       /* Arch-Templar */
+		{ 29648, 30672 },       /* Arch-Harakim */
+		{ 25552, 26576 },       /* Warrior */
+		{ 28624, 27600 },       /* Sorcerer */
+	};
+
+	if (r<1 || r>8)
+	{
+		return(0);
+	}
+	return(base[r][s==2] + 48);
+}
+
 /* sent with the login (socket.c) */
 int login_race = 0;
 

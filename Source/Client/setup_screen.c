@@ -34,6 +34,7 @@ void save_char(char *name);
 void save_options(void);
 void convert(void);
 int  create_pnglib(void);
+void copyspritex(int nr, int xpos, int ypos, int effect);   /* dd.c */
 
 #define RGB565(r, g, b) ((unsigned short)((((r) >> 3) << 11) | (((g) >> 2) << 5) | ((b) >> 3)))
 
@@ -112,6 +113,10 @@ static const char *race_name[9] = {
 };
 #define RACE_X 130
 #define RACE_Y 236
+
+/* the chosen race's character, in the gap between the race and gender columns */
+#define FIGURE_X 245
+#define FIGURE_Y 261
 
 #define SEX_X 330
 #define SEX_Y 236
@@ -308,6 +313,7 @@ static void draw(void)
 	{
 		draw_option(RACE_X, RACE_Y + (n - 1) * ROW, 1, race==n, race_name[n]);
 	}
+	copyspritex(race_sprite(race, sex), FIGURE_X, FIGURE_Y, 0);   /* 0: full light, no border */
 
 	text(SEX_X, SEX_Y - 16, FONT_TITLE, "Gender");
 	draw_option(SEX_X, SEX_Y, 1, sex==1, "Male");

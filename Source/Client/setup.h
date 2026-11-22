@@ -32,5 +32,7 @@ int  race_template(int race, int sex);
 void setup_start(void);
 /* the setup screen race 1..8 (0 = none) and gender of okey.race (options.c) */
 void translate_okey2race(int *race_ptr, int *sex_ptr);
+/* the forward-facing standing sprite of setup-screen race 1..8 and gender, 0 = none (options.c) */
+int  race_sprite(int race, int sex);
 
 #endif

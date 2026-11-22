@@ -314,3 +314,15 @@ TEST_CASE("setup screen: the race and gender shown for each server template")
 	}
 	okey.race = 0;
 }
+
+TEST_CASE("setup screen: the character sprite next to the race")
+{
+	CHECK(race_sprite(1, 1)==2048);     /* male Templar, facing the viewer */
+	CHECK(race_sprite(1, 2)==8192);
+	CHECK(race_sprite(3, 1)==4096);     /* Harakim */
+	CHECK(race_sprite(7, 1)==25600);    /* Warrior */
+	CHECK(race_sprite(8, 2)==27648);    /* Sorcerer F */
+	CHECK(race_sprite(2, 0)==5120);     /* no gender chosen yet: male */
+	CHECK(race_sprite(0, 1)==0);        /* no race (new account, God): nothing */
+	CHECK(race_sprite(9, 1)==0);
+}

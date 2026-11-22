@@ -38,6 +38,7 @@
 #include "checkpoint.h"
 #include "logfile.h"
 #include "netserver.h"
+#include "game.h"
 
 volatile int quit = 0;
 
@@ -432,16 +433,6 @@ void pkt_list(void)
 	n++;
 }
 
-long long timel(void)
-{
-	struct timeval tv;
-
-	gettimeofday(&tv, NULL);
-
-	return((long long)tv.tv_sec * (long long)1000000 +
-	       (long long)tv.tv_usec);
-}
-
 void compress_ticks(void)
 {
 	int n;
@@ -459,65 +450,6 @@ void compress_ticks(void)
 		}
 		player[n].end_tick(obuf, OBUFSIZE);
 	}
-}
-
-static void game_loop(Server &net)
-{
-	struct timespec ts;
-	long long ttime;
-	static long long ltime = 0;
-	int tdiff;
-	unsigned long long prof;
-
-	if (ltime==0)
-	{
-		ltime = timel();
-	}
-
-	ttime = timel();
-	if (ttime>ltime)
-	{
-		ltime += TICK;
-
-		prof = prof_start();
-		tick();
-		prof_stop(25, prof);
-		prof = prof_start();
-		compress_ticks();
-		prof_stop(44, prof);
-
-		ttime = timel();
-		if (ttime>ltime + TICK * TICKS * 10)// serious slowness, do something about that
-		{
-			xlog("Server too slow");
-			ltime = ttime;
-		}
-	}
-	tdiff = ltime - ttime;
-	if (tdiff<1)
-	{
-		tdiff = 1;
-	}
-
-	if (globs->ticker % 8==0)
-	{
-		net.io();
-	}
-
-	ttime = timel();
-	tdiff = ltime - ttime;
-	if (tdiff<1)
-	{
-		return;
-	}
-
-	/* sleep until the next tick is due (tdiff microseconds) */
-	ts.tv_sec  = tdiff / 1000000;
-	ts.tv_nsec = (tdiff % 1000000) * 1000L;
-	prof = prof_start();
-	nanosleep(&ts, NULL);
-	prof_stop(43, prof);
-
 }
 
 void logrotate(int dummy)
@@ -957,8 +889,8 @@ int cmd_simulate(long ticks, unsigned int seed, const char *script, const char *
 /* merc-server serve */
 int cmd_serve(const ServeOptions &opt)
 {
-	int n, doleave = 0, ltimer = 0;
 	Server net;
+	Game game;
 	char restored[128] = "", moved[256] = "";
 	long restored_age = 0;
 
@@ -1034,48 +966,7 @@ int cmd_serve(const ServeOptions &opt)
 	/* from here on the terminal is the console; the log is in the file */
 	log_set_echo(log_warnings_wanted() ? LogEcho::warnings : LogEcho::none);
 
-	while (!doleave)
-	{
-		if ((globs->ticker & 4095)==0)
-		{
-			load_mod();
-			world.sync(false);
-		}
-		game_loop(net);
-		console_poll();
-		if (!quit)
-		{
-			checkpoint_poll();
-		}
-		if (quit)
-		{
-			if  (ltimer==0)
-			{
-				log_set_echo(LogEcho::all);     /* show the shutdown */
-				// kick all players
-				for (n = 1; n<MAXPLAYER; n++)
-				{
-					if (player[n].sock)
-					{
-						plr_logout(player[n].usnr, n, LO_SHUTDOWN);
-					}
-				}
-				xlog("Sending shutdown message");
-				ltimer++;
-			}
-			else
-			{
-				ltimer++;
-			}
-			if (ltimer>25)   // reset this to 250 !!!
-			{
-				xlog("Leaving main loop");
-				// savety measure only. Players should be out already
-				net.close_clients();
-				doleave = 1;
-			}
-		}
-	}
+	game.run(net);
 
 	checkpoint_finish();
 	globs->flags &= ~GF_DIRTY;

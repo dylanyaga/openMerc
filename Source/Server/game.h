@@ -1,0 +1,88 @@
+/*
+ * The game as a whole: the clock and the 18-per-second tick, for both the
+ * real server (serve) and the simulation (simulate).
+ *
+ * Game::step() is one tick: the periodic maintenance, tick() (svr_tick.cpp,
+ * the game itself), compressing what each player gets, and the clock moving
+ * on. Game::run() is serve's real-time loop around it: pacing, the network
+ * (Server, netserver.h), the console, checkpoints and the shutdown. The
+ * simulation calls step() itself, with scripted players in between.
+ *
+ * Transitional (until S9): the world is still the global `world` and its
+ * arrays; Game uses them.
+ */
+#ifndef OPENMERC_GAME_H
+#define OPENMERC_GAME_H
+
+#include <time.h>
+
+class Server;
+
+/* the game's time: real, or simulated (starts at SIM_EPOCH, moves 1/TICKS s
+   per tick, CPU time stands still) so a simulation gives the same results
+   everywhere. merc_time() and merc_cpu_centis() read it. */
+class Clock
+{
+public:
+	enum class Mode { real, simulated };
+
+	static constexpr time_t SIM_EPOCH = 1767225600;     /* 2026-01-01 00:00:00 UTC */
+
+	void set_mode(Mode m)
+	{
+		mode = m;
+		ticks = 0;
+	}
+	bool simulated(void) const
+	{
+		return(mode==Mode::simulated);
+	}
+	/* wall clock for the game (dates, expiry, hour of day) */
+	time_t now(void) const;
+	/* process CPU time in 1/100 s (server load statistics) */
+	long cpu_centis(void) const;
+	/* one tick has passed */
+	void advance(void)
+	{
+		ticks++;
+	}
+	/* ticks since set_mode() */
+	long long elapsed(void) const
+	{
+		return(ticks);
+	}
+
+private:
+	Mode mode = Mode::real;
+	long long ticks = 0;
+};
+
+extern Clock game_clock;
+
+/* set by SIGINT/SIGTERM and the console's shutdown: leave the game loop */
+extern volatile int quit;
+
+class Game
+{
+public:
+	/* ticks a shutdown keeps running after logging everyone out, so the
+	   clients get the message */
+	static constexpr int SHUTDOWN_TICKS = 25;
+
+	/* one tick */
+	void step(void);
+
+	/* log every connected player out (LO_SHUTDOWN) */
+	void log_everyone_out(void);
+
+	/* serve: run in real time until a shutdown has finished */
+	void run(Server &net);
+
+private:
+	/* run(): when the next tick is due, in microseconds (timel()) */
+	long long next_tick = 0;
+	/* run(): one pass of pacing and network (the old game_loop) */
+	void pace(Server &net);
+};
+
+#endif

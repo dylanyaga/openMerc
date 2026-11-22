@@ -25,7 +25,6 @@ ssize_t xread(int fd, void *buf, size_t len);
 ssize_t xwrite(int fd, const void *buf, size_t len);
 
 // sim.c: deterministic simulation and the clock seams
-extern int sim_mode;
 time_t merc_time(void);           // game wall clock (simulated in simulation)
 long merc_cpu_centis(void);       // CPU time in 1/100 s (constant in simulation)
 int sim_run(long ticks, unsigned int seed, const char *script_file, const char *capture_file);

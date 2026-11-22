@@ -36,34 +36,8 @@
 #include <zlib.h>
 
 #include "server.h"
+#include "game.h"
 #include "world.h"
-
-/* ---- clock seams: real time when serving, simulated in simulation ---- */
-
-#define SIM_EPOCH 1767225600    /* 2026-01-01 00:00:00 UTC */
-
-int sim_mode = 0;
-static long long sim_ticks = 0;
-
-/* wall clock for the game (dates, expiry, hour of day) */
-time_t merc_time(void)
-{
-	if (sim_mode)
-	{
-		return((time_t)(SIM_EPOCH + sim_ticks / TICKS));
-	}
-	return(time(NULL));
-}
-
-/* process CPU time in 1/100 s (server load statistics) */
-long merc_cpu_centis(void)
-{
-	if (sim_mode)
-	{
-		return(0);      /* load statistics stay unchanged */
-	}
-	return((long)(clock() / (CLOCKS_PER_SEC / 100)));
-}
 
 /* ---- simulated players ---- */
 
@@ -348,7 +322,7 @@ int sim_run(long ticks, unsigned int seed, const char *script_file, const char *
 	long t;
 	int slot, n, ltimer;
 	unsigned char pkt[16];
-	extern int quit;
+	Game game;
 
 	if (script_file && load_script(script_file))
 	{
@@ -367,7 +341,7 @@ int sim_run(long ticks, unsigned int seed, const char *script_file, const char *
 	/* same results everywhere: simulated clock in UTC */
 	setenv("TZ", "UTC", 1);
 	tzset();
-	sim_mode = 1;
+	game_clock.set_mode(Clock::Mode::simulated);
 
 	init_world(seed, 0);
 
@@ -375,12 +349,6 @@ int sim_run(long ticks, unsigned int seed, const char *script_file, const char *
 
 	for (t = 0; t<ticks; t++)
 	{
-		if ((globs->ticker & 4095)==0)
-		{
-			load_mod();
-			world.sync(false);
-		}
-
 		while (script_pos<script_len && script[script_pos].tick<=t)
 		{
 			run_command(script[script_pos++].line);
@@ -399,9 +367,7 @@ int sim_run(long ticks, unsigned int seed, const char *script_file, const char *
 			}
 		}
 
-		tick();
-		compress_ticks();
-		sim_ticks++;
+		game.step();
 
 		for (slot = 1; slot<SIM_SLOTS; slot++)
 		{
@@ -414,20 +380,13 @@ int sim_run(long ticks, unsigned int seed, const char *script_file, const char *
 		}
 	}
 
-	/* shut down like the server does on SIGINT: kick players, 25 more ticks */
+	/* shut down like the server does on SIGINT: log everyone out, a few
+	   more ticks */
 	quit = 1;
-	for (n = 1; n<MAXPLAYER; n++)
+	game.log_everyone_out();
+	for (ltimer = 1; ltimer<=Game::SHUTDOWN_TICKS; ltimer++)
 	{
-		if (player[n].sock)
-		{
-			plr_logout(player[n].usnr, n, LO_SHUTDOWN);
-		}
-	}
-	for (ltimer = 1; ltimer<=25; ltimer++)
-	{
-		tick();
-		compress_ticks();
-		sim_ticks++;
+		game.step();
 		for (slot = 1; slot<SIM_SLOTS; slot++)
 		{
 			sim_drain(slot);
@@ -448,6 +407,6 @@ int sim_run(long ticks, unsigned int seed, const char *script_file, const char *
 	{
 		fclose(capture);
 	}
-	xlog("Simulation done: %lld ticks", sim_ticks);
+	xlog("Simulation done: %lld ticks", game_clock.elapsed());
 	return(0);
 }

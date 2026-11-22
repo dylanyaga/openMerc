@@ -112,7 +112,7 @@ int so_login(unsigned char *buf)
 	unsigned int tmp, prio;
 	unsigned char obuf[16];
 	char xbuf[128];
-	extern int   race;
+	extern int   login_race;
 	static int   capcnt;
 	static char  mod[256];
 
@@ -126,7 +126,7 @@ int so_login(unsigned char *buf)
 		obuf[0] = CL_CHALLENGE;
 		put_u32(obuf + 1, tmp);
 		put_u32(obuf + 5, VERSION);
-		put_u32(obuf + 9, race);
+		put_u32(obuf + 9, login_race);
 		plat_net_send(obuf, 16);
 
 		load_unique();

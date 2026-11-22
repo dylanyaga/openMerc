@@ -26,5 +26,9 @@ void setup_close(void);         /* login succeeded */
 /* options.c: is the Name field's typed name the server-accepted, final one
    (equal to the account's name ignoring case, on an existing account)? */
 int  name_is_final(const char *typed, const char *account, unsigned int usnr);
+/* the server template for setup-screen race 1..4 and gender 1/2 (options.c) */
+int  race_template(int race, int sex);
+/* Start on the setup screen: connect in the background (options.c) */
+void setup_start(void);
 
 #endif

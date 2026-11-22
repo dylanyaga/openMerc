@@ -31,6 +31,7 @@ char words[2048][40];
 int  domusic, dosound;
 int  do_alpha = 2, do_shadow = 1;
 extern struct key okey;
+extern int race, sex, login_race;
 extern struct pdata pdata;
 void load_char(char *name);
 void save_char(char *name);
@@ -263,4 +264,29 @@ TEST_CASE("setup screen: when the Name field is final")
 	CHECK_FALSE(name_is_final("", "Jokester", 2515));         /* nothing typed */
 	CHECK_FALSE(name_is_final("Jokester", "Jokester", 0));    /* new account */
 	CHECK_FALSE(name_is_final("Relrune", "Jokester", 2515));  /* rejected or server-made */
+}
+
+TEST_CASE("setup screen: race and gender to the template a new character asks for")
+{
+	CHECK(race_template(1, 1)==3);      /* Templar M */
+	CHECK(race_template(2, 1)==2);      /* Mercenary M */
+	CHECK(race_template(3, 1)==4);      /* Harakim M */
+	CHECK(race_template(4, 1)==13);     /* Seyan'Du M (the server refuses it) */
+	CHECK(race_template(1, 2)==77);
+	CHECK(race_template(2, 2)==76);
+	CHECK(race_template(3, 2)==78);
+	CHECK(race_template(7, 1)==13);     /* earned races: as the old dialog did */
+}
+
+TEST_CASE("setup screen: Start leaves the race shown on the screen alone")
+{
+	InTempDir t;                         /* setup_start saves merc.dat */
+
+	race = 3;                            /* Harakim, male */
+	sex = 1;
+	setup_start();
+	CHECK(login_race==4);
+	CHECK(race==3);                      /* was overwritten with 4 = "Seyan'Du" */
+	setup_start();                       /* Start again after a failed connection */
+	CHECK(login_race==4);                /* was 13, which the server turns into a Mercenary */
 }

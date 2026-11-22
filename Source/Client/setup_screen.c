@@ -33,7 +33,6 @@ void translate_okey2race(int *race_ptr, int *sex_ptr);
 void load_char(char *name);
 void save_char(char *name);
 void save_options(void);
-void setup_start(void);
 void convert(void);
 int  create_pnglib(void);
 

@@ -332,59 +332,43 @@ void save_char(char *name)
 
 void so_connect(void *unused);
 
+/* the server's template for a new character of setup-screen race 1..4
+   (Templar, Mercenary, Harakim, Seyan'Du) and gender 1 = male, 2 = female;
+   the server only accepts Templar, Mercenary or Harakim, anything else
+   becomes a Mercenary */
+int race_template(int r, int s)
+{
+	static const int male[4] = { 3, 2, 4, 13 }, female[4] = { 77, 76, 78, 79 };
+
+	if (r<1 || r>4)
+	{
+		r = 4;
+	}
+	return(s==1 ? male[r - 1] : female[r - 1]);
+}
+
+/* sent with the login (socket.c) */
+int login_race = 0;
+
 /* Start pressed on the setup screen (account fields already read into
-   pdata/passwd): pick race/gender, save, and connect in the background */
+   pdata/passwd): pick race/gender, save, and connect in the background.
+   race and sex stay the screen's choice: the screen is still shown while
+   connecting, and Start may be pressed again after a failed connection */
 void setup_start(void)
 {
+	int r = race, s = sex;
+
 	randomize();
 
-	if (sex==0)
+	if (s==0)
 	{
-		sex = random(2) + 1;
+		s = random(2) + 1;
 	}
-	if (race==0)
+	if (r==0)
 	{
-		race = random(4) + 1;
+		r = random(4) + 1;
 	}
-
-	if (sex==1)
-	{
-		if (race==1)
-		{
-			race = 3;
-		}
-		else if (race==2)
-		{
-			race = 2;
-		}
-		else if (race==3)
-		{
-			race = 4;
-		}
-		else
-		{
-			race = 13;
-		}
-	}
-	else
-	{
-		if (race==1)
-		{
-			race = 77;
-		}
-		else if (race==2)
-		{
-			race = 76;
-		}
-		else if (race==3)
-		{
-			race = 78;
-		}
-		else
-		{
-			race = 79;
-		}
-	}
+	login_race = race_template(r, s);
 
 	save_options();
 	plat_thread_start(so_connect, NULL, 16384);

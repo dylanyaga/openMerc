@@ -39,7 +39,7 @@ SERVER_SRCS = server.cpp world.cpp svr_tick.cpp svr_act.cpp driver.cpp svr_god.c
 	ccp_driver.cpp sim.cpp config.cpp main.cpp cli.cpp admin.cpp console.cpp checkpoint.cpp attach.cpp lineedit.cpp
 SERVER_OBJS = $(SERVER_SRCS:%.cpp=$(OBJDIR)/%.o)
 
-HEADERS = lineedit.h logfile.h checkpoint.h console.h entity.h chardata.h itemdrivers.h effects.h world.h cli.h client.h config.h data.h funcs.h gendefs.h globals.h server.h driver.h \
+HEADERS = protocol.h lineedit.h logfile.h checkpoint.h console.h entity.h chardata.h itemdrivers.h effects.h world.h cli.h client.h config.h data.h funcs.h gendefs.h globals.h server.h driver.h \
 	lab9.h macros.h numbers.h npc.h
 
 CGILIB_OBJS = $(OBJDIR)/cgilib/cgi-lib.o $(OBJDIR)/cgilib/html-lib.o \

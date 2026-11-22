@@ -18,6 +18,7 @@
 #include "data.h"
 #include "globals.h"
 #include "client.h"
+#include "protocol.h"
 #include "funcs.h"
 #include "driver.h"
 #include "macros.h"

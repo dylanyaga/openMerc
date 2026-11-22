@@ -183,7 +183,7 @@ unsigned int xcrypt(unsigned int val)
 void send_mod(int nr)
 {
 	int n;
-	unsigned char buf[16];
+	unsigned char buf[16] = {};
 	extern char mod[];
 
 	for (n = 0; n<8; n++)
@@ -196,7 +196,7 @@ void send_mod(int nr)
 
 void plr_challenge_newlogin(int nr)
 {
-	unsigned char buf[16];
+	unsigned char buf[16] = {};
 	int tmp;
 
 	tmp = RANDOM(0x3fffffff);
@@ -210,7 +210,7 @@ void plr_challenge_newlogin(int nr)
 	player[nr].lasttick = globs->ticker;
 
 	buf[0] = SV_CHALLENGE;
-	*(uint32_t *)(buf + 1) = tmp;
+	put_u32(buf + 1, tmp);
 
 	csend(nr, buf, 16);
 
@@ -219,7 +219,7 @@ void plr_challenge_newlogin(int nr)
 
 void plr_challenge_login(int nr)
 {
-	unsigned char buf[16];
+	unsigned char buf[16] = {};
 	int tmp, cn;
 
 	plog(nr, "challenge_login");
@@ -235,11 +235,11 @@ void plr_challenge_login(int nr)
 	player[nr].lasttick = globs->ticker;
 
 	buf[0] = SV_CHALLENGE;
-	*(uint32_t *)(buf + 1) = tmp;
+	put_u32(buf + 1, tmp);
 
 	csend(nr, buf, 16);
 
-	cn = *(uint32_t *)(player[nr].inbuf + 1);
+	cn = get_u32(player[nr].inbuf + 1);
 	if (cn<1 || cn>=MAXCHARS)
 	{
 		plog(nr, "sent wrong cn %d in challenge login", cn);
@@ -247,8 +247,8 @@ void plr_challenge_login(int nr)
 		return;
 	}
 	player[nr].usnr  = cn;
-	player[nr].pass1 = *(uint32_t *)(player[nr].inbuf + 5);
-	player[nr].pass2 = *(uint32_t *)(player[nr].inbuf + 9);
+	player[nr].pass1 = get_u32(player[nr].inbuf + 5);
+	player[nr].pass2 = get_u32(player[nr].inbuf + 9);
 
 	send_mod(nr);
 }
@@ -257,9 +257,9 @@ void plr_challenge(int nr)
 {
 	unsigned int tmp;
 
-	tmp = *(uint32_t *)(player[nr].inbuf + 1);
-	player[nr].version = *(uint32_t *)(player[nr].inbuf + 5);
-	player[nr].race = *(uint32_t *)(player[nr].inbuf + 9);
+	tmp = get_u32(player[nr].inbuf + 1);
+	player[nr].version = get_u32(player[nr].inbuf + 5);
+	player[nr].race = get_u32(player[nr].inbuf + 9);
 
 	if (tmp!=xcrypt(player[nr].challenge))
 	{
@@ -294,9 +294,9 @@ void plr_perf_report(int nr)
 	[[maybe_unused]] int ticksize, _idle, skip;   // fields of the client's perf report (debug log below is disabled)
 //      float kbps;
 
-	ticksize = *(unsigned short*)(player[nr].inbuf + 1);
-	skip  = *(unsigned short*)(player[nr].inbuf + 3);
-	_idle = *(unsigned short*)(player[nr].inbuf + 5);
+	ticksize = get_u16(player[nr].inbuf + 1);
+	skip  = get_u16(player[nr].inbuf + 3);
+	_idle = get_u16(player[nr].inbuf + 5);
 //      kbps=*(float *)(player[nr].inbuf+7);
 
 	player[nr].lasttick = globs->ticker;      // update timeout
@@ -317,9 +317,9 @@ void plr_perf_report(int nr)
 
 void plr_unique(int nr)
 {
-	char buf[16];
+	char buf[16] = {};
 
-	player[nr].unique = *(unsigned long long*)(player[nr].inbuf + 1);
+	player[nr].unique = get_u64(player[nr].inbuf + 1);
 	plog(nr, "received unique %llX", player[nr].unique);
 
 	if (!player[nr].unique)
@@ -328,7 +328,7 @@ void plr_unique(int nr)
 		player[nr].unique = globs->unique;
 
 		buf[0] = SV_UNIQUE;
-		*(unsigned long long*)(buf + 1) = player[nr].unique;
+		put_u64(buf + 1, player[nr].unique);
 		xsend(nr, (unsigned char *)buf, 9);
 
 		plog(nr, "sent unique %llX", player[nr].unique);
@@ -355,8 +355,8 @@ void plr_cmd_move(int nr)
 	int x, y;
 	int cn;
 
-	x = *(unsigned short*)(player[nr].inbuf + 1);
-	y = *(unsigned short*)(player[nr].inbuf + 3);
+	x = get_u16(player[nr].inbuf + 1);
+	y = get_u16(player[nr].inbuf + 3);
 
 	cn = player[nr].usnr;
 
@@ -389,8 +389,8 @@ void plr_cmd_turn(int nr)
 	int x, y;
 	int cn;
 
-	x = *(unsigned short*)(player[nr].inbuf + 1);
-	y = *(unsigned short*)(player[nr].inbuf + 3);
+	x = get_u16(player[nr].inbuf + 1);
+	y = get_u16(player[nr].inbuf + 3);
 
 	cn = player[nr].usnr;
 
@@ -426,9 +426,9 @@ void plr_cmd_inv(int nr)
 
 	cn = player[nr].usnr;
 
-	what = *(uint32_t *)(player[nr].inbuf + 1);
-	n  = *(uint32_t *)(player[nr].inbuf + 5);
-	co = *(uint32_t *)(player[nr].inbuf + 9);
+	what = get_u32(player[nr].inbuf + 1);
+	n  = get_u32(player[nr].inbuf + 5);
+	co = get_u32(player[nr].inbuf + 9);
 	if (co<1 || co>=MAXCHARS)
 	{
 		co = 0;
@@ -566,7 +566,7 @@ void plr_cmd_inv_look(int nr)
 
 	cn = player[nr].usnr;
 
-	n = *(unsigned short*)(player[nr].inbuf + 1);
+	n = get_u16(player[nr].inbuf + 1);
 
 	if (n<0 || n>39)
 	{
@@ -592,7 +592,7 @@ void plr_cmd_mode(int nr)       // speed change, done at once
 
 	cn = player[nr].usnr;
 
-	mode = *(unsigned short*)(player[nr].inbuf + 1);
+	mode = get_u16(player[nr].inbuf + 1);
 	if (mode<0 || mode>2)
 	{
 		return;
@@ -610,8 +610,8 @@ void plr_cmd_drop(int nr)
 	int x, y, xs, ys, xe, ye;
 	int cn;
 
-	x = *(unsigned short*)(player[nr].inbuf + 1);
-	y = *(unsigned short*)(player[nr].inbuf + 3);
+	x = get_u16(player[nr].inbuf + 1);
+	y = get_u16(player[nr].inbuf + 3);
 
 	cn = player[nr].usnr;
 
@@ -677,7 +677,7 @@ void plr_cmd_give(int nr)
 {
 	int cn, co;
 
-	co = *(unsigned int*)(player[nr].inbuf + 1);
+	co = get_u32(player[nr].inbuf + 1);
 
 	if (co<0 || co>=MAXCHARS)
 	{
@@ -699,8 +699,8 @@ void plr_cmd_pickup(int nr)
 	int x, y;
 	int cn;
 
-	x = *(unsigned short*)(player[nr].inbuf + 1);
-	y = *(unsigned short*)(player[nr].inbuf + 3);
+	x = get_u16(player[nr].inbuf + 1);
+	y = get_u16(player[nr].inbuf + 3);
 
 	cn = player[nr].usnr;
 
@@ -726,8 +726,8 @@ void plr_cmd_use(int nr)
 
 	cn = player[nr].usnr;
 
-	x = *(unsigned short*)(player[nr].inbuf + 1);
-	y = *(unsigned short*)(player[nr].inbuf + 3);
+	x = get_u16(player[nr].inbuf + 1);
+	y = get_u16(player[nr].inbuf + 3);
 
 	ch[cn].attack_cn = 0;
 	ch[cn].goto_x = 0;
@@ -742,7 +742,7 @@ void plr_cmd_attack(int nr)
 {
 	int cn, co;
 
-	co = *(unsigned int*)(player[nr].inbuf + 1);
+	co = get_u32(player[nr].inbuf + 1);
 	if (co<0 || co>=MAXCHARS)
 	{
 		return;
@@ -764,7 +764,7 @@ void plr_cmd_look(int nr, int autoflag)
 {
 	int cn, co;
 
-	co = *(unsigned short*)(player[nr].inbuf + 1);
+	co = get_u16(player[nr].inbuf + 1);
 
 	cn = player[nr].usnr;
 
@@ -782,9 +782,9 @@ void plr_cmd_shop(int nr)
 {
 	int cn, co, n;
 
-	co = *(unsigned short*)(player[nr].inbuf + 1);
+	co = get_u16(player[nr].inbuf + 1);
 
-	n = *(unsigned short*)(player[nr].inbuf + 3);
+	n = get_u16(player[nr].inbuf + 3);
 
 	cn = player[nr].usnr;
 
@@ -802,8 +802,8 @@ void plr_cmd_look_item(int nr)
 {
 	int cn, in, x, y;
 
-	x = *(unsigned short*)(player[nr].inbuf + 1);
-	y = *(unsigned short*)(player[nr].inbuf + 3);
+	x = get_u16(player[nr].inbuf + 1);
+	y = get_u16(player[nr].inbuf + 3);
 
 	if (x<0 || x>=MAPX || y<0 || y>=MAPY)
 	{
@@ -823,8 +823,8 @@ void plr_cmd_stat(int nr)
 
 	cn = player[nr].usnr;
 
-	n = *(unsigned short*)(player[nr].inbuf + 1);
-	v = *(unsigned short*)(player[nr].inbuf + 3);
+	n = get_u16(player[nr].inbuf + 1);
+	v = get_u16(player[nr].inbuf + 3);
 
 	if (n<0 || n>107)
 	{
@@ -880,8 +880,8 @@ void plr_cmd_skill(int nr)
 
 	cn = player[nr].usnr;
 
-	n  = *(uint32_t *)(player[nr].inbuf + 1);
-	co = *(uint32_t *)(player[nr].inbuf + 5);
+	n  = get_u32(player[nr].inbuf + 1);
+	co = get_u32(player[nr].inbuf + 5);
 
 	if (n<0 || n>99)
 	{
@@ -1194,7 +1194,7 @@ void plr_cmd_exit(int nr)
 
 void plr_cmd_ctick(int nr)
 {
-	player[nr].rtick = *(uint32_t *)(player[nr].inbuf + 1);
+	player[nr].rtick = get_u32(player[nr].inbuf + 1);
 	player[nr].lasttick = globs->ticker;
 }
 
@@ -1397,7 +1397,7 @@ void char_add_net(int cn, unsigned int net)
 void plr_newlogin(int nr)
 {
 	int cn, temp, tmp;
-	unsigned char buf[16];
+	unsigned char buf[16] = {};
 
 	if (player[nr].version<MINVERSION)
 	{
@@ -1416,8 +1416,8 @@ void plr_newlogin(int nr)
 		plog(nr, "Reached player cap, returned queue place %d, prio=%d", tmp, player[nr].prio);
 
 		buf[0] = SV_CAP;
-		*(unsigned int*)(buf + 1) = tmp;
-		*(unsigned int*)(buf + 5) = player[nr].prio;
+		put_u32(buf + 1, tmp);
+		put_u32(buf + 5, player[nr].prio);
 		csend(nr, buf, 16);
 
 		player[nr].state = ST_NEWCAP;
@@ -1470,12 +1470,12 @@ void plr_newlogin(int nr)
 	player[nr].pass2 = ch[cn].pass2;
 
 	buf[0] = SV_NEWPLAYER;
-	*(uint32_t *)(buf + 1)  = cn;
-	*(uint32_t *)(buf + 5)  = ch[cn].pass1;
-	*(uint32_t *)(buf + 9)  = ch[cn].pass2;
-	*(unsigned char*)(buf + 13) = VERSION & 255;
-	*(unsigned char*)(buf + 14) = (VERSION >> 8) & 255;
-	*(unsigned char*)(buf + 15) = VERSION >> 16;
+	put_u32(buf + 1, cn);
+	put_u32(buf + 5, ch[cn].pass1);
+	put_u32(buf + 9, ch[cn].pass2);
+	put_u8(buf + 13, VERSION & 255);
+	put_u8(buf + 14, (VERSION >> 8) & 255);
+	put_u8(buf + 15, VERSION >> 16);
 	csend(nr, buf, 16);
 
 	player[nr].state = ST_NORMAL;
@@ -1484,7 +1484,7 @@ void plr_newlogin(int nr)
 	player[nr].ticker_started = 1;
 
 	buf[0] = SV_TICK;
-	*(unsigned char*)(buf + 1) = (unsigned char)ctick;
+	put_u8(buf + 1, (unsigned char)ctick);
 	xsend(nr, buf, 2);
 
 	plog(nr, "Created new character");
@@ -1511,7 +1511,7 @@ void plr_newlogin(int nr)
 void plr_login(int nr)
 {
 	int cn, tmp, in, n;
-	unsigned char buf[16];
+	unsigned char buf[16] = {};
 
 	if (player[nr].version<MINVERSION)
 	{
@@ -1576,8 +1576,8 @@ void plr_login(int nr)
 		chlog(cn, "Reached player cap, returned queue place %d, prio=%d", tmp, player[nr].prio);
 
 		buf[0] = SV_CAP;
-		*(unsigned int*)(buf + 1) = tmp;
-		*(unsigned int*)(buf + 5) = player[nr].prio;
+		put_u32(buf + 1, tmp);
+		put_u32(buf + 5, player[nr].prio);
 		csend(nr, buf, 16);
 
 		player[nr].state = ST_CAP;
@@ -1599,11 +1599,11 @@ void plr_login(int nr)
 	player[nr].ticker_started = 1;
 
 	buf[0] = SV_LOGIN_OK;
-	*(uint32_t *)(buf + 1) = VERSION;
+	put_u32(buf + 1, VERSION);
 	csend(nr, buf, 16);
 
 	buf[0] = SV_TICK;
-	*(unsigned char*)(buf + 1) = (unsigned char)ctick;
+	put_u8(buf + 1, (unsigned char)ctick);
 	xsend(nr, buf, 2);
 
 	ch[cn].used = USE_ACTIVE;
@@ -1674,7 +1674,7 @@ void plr_login(int nr)
 void plr_logout(int cn, int nr, int reason)
 {
 	int n, in, co;
-	unsigned char buf[16];
+	unsigned char buf[16] = {};
 
 	if (nr<0 || nr>=MAXPLAYER)
 	{
@@ -1796,7 +1796,7 @@ void plr_logout(int cn, int nr, int reason)
 	if (nr && reason && reason!=LO_USURP)
 	{
 		buf[0] = SV_EXIT;
-		*(unsigned int*)(buf + 1) = reason;
+		put_u32(buf + 1, reason);
 		if (player[nr].state==ST_NORMAL)
 		{
 			xsend(nr, buf, 16);
@@ -1863,7 +1863,7 @@ void plr_state(int nr)
 
 void plr_change_stat(int nr, unsigned char *a, unsigned char *b, unsigned char code, unsigned char n)
 {
-	unsigned char buf[16];
+	unsigned char buf[16] = {};
 
 	//if (a[0]!=b[0] || a[1]!=b[1] || a[2]!=b[2] || a[3]!=b[3] || a[4]!=b[4] || a[5]!=b[5]) {
 	if (*(uint32_t *)a!=*(uint32_t *)b ||
@@ -1886,7 +1886,7 @@ void plr_change_stat(int nr, unsigned char *a, unsigned char *b, unsigned char c
 
 void plr_change_power(int nr, unsigned short *a, const void *bp, unsigned char code)
 {
-	unsigned char buf[16];
+	unsigned char buf[16] = {};
 	unsigned short b[6];
 
 	memcpy(b, bp, sizeof(b));     // bp points into the packed struct character
@@ -1894,12 +1894,12 @@ void plr_change_power(int nr, unsigned short *a, const void *bp, unsigned char c
 	if (mcmp(a, b, 12))
 	{
 		buf[0] = code;
-		*(unsigned short*)(buf + 1)  = b[0];
-		*(unsigned short*)(buf + 3)  = b[1];
-		*(unsigned short*)(buf + 5)  = b[2];
-		*(unsigned short*)(buf + 7)  = b[3];
-		*(unsigned short*)(buf + 9)  = b[4];
-		*(unsigned short*)(buf + 11) = b[5];
+		put_u16(buf + 1, b[0]);
+		put_u16(buf + 3, b[1]);
+		put_u16(buf + 5, b[2]);
+		put_u16(buf + 7, b[3]);
+		put_u16(buf + 9, b[4]);
+		put_u16(buf + 11, b[5]);
 
 		xsend(nr, buf, 13);
 		mcpy(a, b, 12);
@@ -2093,7 +2093,7 @@ static inline int it_base_status(int n)
 
 int cl_light_26(int n, int dosend, struct cmap *cmap, struct cmap *smap)
 {
-	char buf[16], p;
+	char buf[16] = {}, p;
 	int  m, l = 0;
 
 	if (!dosend)
@@ -2111,12 +2111,12 @@ int cl_light_26(int n, int dosend, struct cmap *cmap, struct cmap *smap)
 	{
 
 		buf[0] = SV_SETMAP3;
-		*(unsigned short*)(buf + 1) = (unsigned short)(n | ((unsigned short)(smap[n].light) << 12));
+		put_u16(buf + 1, (unsigned short)(n | ((unsigned short)(smap[n].light) << 12)));
 		cmap[n].light = smap[n].light;
 
 		for (m = n + 2, p = 3; m<min(n + 26 + 2, TILEX * TILEY); m += 2, p++)
 		{
-			*(unsigned char*)(buf + p) = smap[m].light | (smap[m - 1].light << 4);
+			put_u8(buf + p, smap[m].light | (smap[m - 1].light << 4));
 			cmap[m].light = smap[m].light;
 			cmap[m - 1].light = smap[m - 1].light;
 		}
@@ -2126,7 +2126,7 @@ int cl_light_26(int n, int dosend, struct cmap *cmap, struct cmap *smap)
 }
 int cl_light_one(int n, int dosend, struct cmap *cmap, struct cmap *smap)
 {
-	char buf[16];
+	char buf[16] = {};
 
 	if (!dosend)
 	{
@@ -2136,7 +2136,7 @@ int cl_light_one(int n, int dosend, struct cmap *cmap, struct cmap *smap)
 	{
 
 		buf[0] = SV_SETMAP4;
-		*(unsigned short*)(buf + 1) = (unsigned short)(n | ((unsigned short)(smap[n].light) << 12));
+		put_u16(buf + 1, (unsigned short)(n | ((unsigned short)(smap[n].light) << 12)));
 		cmap[n].light = smap[n].light;
 		xsend(dosend, (unsigned char *)buf, 3);
 		return(1);
@@ -2144,7 +2144,7 @@ int cl_light_one(int n, int dosend, struct cmap *cmap, struct cmap *smap)
 }
 int cl_light_three(int n, int dosend, struct cmap *cmap, struct cmap *smap)
 {
-	char buf[16], p;
+	char buf[16] = {}, p;
 	int  m, l = 0;
 
 	if (!dosend)
@@ -2162,12 +2162,12 @@ int cl_light_three(int n, int dosend, struct cmap *cmap, struct cmap *smap)
 	{
 
 		buf[0] = SV_SETMAP5;
-		*(unsigned short*)(buf + 1) = (unsigned short)(n | ((unsigned short)(smap[n].light) << 12));
+		put_u16(buf + 1, (unsigned short)(n | ((unsigned short)(smap[n].light) << 12)));
 		cmap[n].light = smap[n].light;
 
 		for (m = n + 2, p = 3; m<min(n + 2 + 2, TILEX * TILEY); m += 2, p++)
 		{
-			*(unsigned char*)(buf + p) = smap[m].light | (smap[m - 1].light << 4);
+			put_u8(buf + p, smap[m].light | (smap[m - 1].light << 4));
 			cmap[m].light = smap[m].light;
 			cmap[m - 1].light = smap[m - 1].light;
 		}
@@ -2178,7 +2178,7 @@ int cl_light_three(int n, int dosend, struct cmap *cmap, struct cmap *smap)
 }
 int cl_light_seven(int n, int dosend, struct cmap *cmap, struct cmap *smap)
 {
-	char buf[16], p;
+	char buf[16] = {}, p;
 	int  m, l = 0;
 
 	if (!dosend)
@@ -2196,12 +2196,12 @@ int cl_light_seven(int n, int dosend, struct cmap *cmap, struct cmap *smap)
 	{
 
 		buf[0] = SV_SETMAP6;
-		*(unsigned short*)(buf + 1) = (unsigned short)(n | ((unsigned short)(smap[n].light) << 12));
+		put_u16(buf + 1, (unsigned short)(n | ((unsigned short)(smap[n].light) << 12)));
 		cmap[n].light = smap[n].light;
 
 		for (m = n + 2, p = 3; m<min(n + 6 + 2, TILEX * TILEY); m += 2, p++)
 		{
-			*(unsigned char*)(buf + p) = smap[m].light | (smap[m - 1].light << 4);
+			put_u8(buf + p, smap[m].light | (smap[m - 1].light << 4));
 			cmap[m].light = smap[m].light;
 			cmap[m - 1].light = smap[m - 1].light;
 		}
@@ -2217,7 +2217,7 @@ void plr_change(int nr)
 	struct cplayer *cpl;
 	struct cmap *cmap;
 	struct cmap *smap;
-	unsigned char   buf[256];
+	unsigned char   buf[256] = {};
 
 	cn   = player[nr].usnr;
 	cpl  = &player[nr].cpl;
@@ -2237,7 +2237,7 @@ void plr_change(int nr)
 			xsend(nr, buf, 16);
 			buf[0] = SV_SETCHAR_NAME3;
 			mcpy(buf + 1, ch[cn].name + 30, 10);
-			*(uint32_t *)(buf + 11) = ch[cn].temp;
+			put_u32(buf + 11, ch[cn].temp);
 			xsend(nr, buf, 16);
 			mcpy(cpl->name, ch[cn].name, 40);
 		}
@@ -2268,7 +2268,7 @@ void plr_change(int nr)
 			if (cpl->item[n]!=(in = ch[cn].item[n]) || (!IS_BUILDING(cn) && it[in].flags & IF_UPDATE))
 			{
 				buf[0] = SV_SETCHAR_ITEM;
-				*(uint32_t *)(buf + 1) = n;
+				put_u32(buf + 1, n);
 				if (in)
 				{
 					if (IS_BUILDING(cn))
@@ -2278,77 +2278,77 @@ void plr_change(int nr)
 							switch(in & 0xfffffff)
 							{
 							case    MF_MOVEBLOCK:
-								*(short int*)(buf + 5) = 47;
+								put_s16(buf + 5, 47);
 								break;
 							case    MF_SIGHTBLOCK:
-								*(short int*)(buf + 5) = 83;
+								put_s16(buf + 5, 83);
 								break;
 							case    MF_INDOORS:
-								*(short int*)(buf + 5) = 48;
+								put_s16(buf + 5, 48);
 								break;
 							case    MF_UWATER:
-								*(short int*)(buf + 5) = 50;
+								put_s16(buf + 5, 50);
 								break;
 							case    MF_NOMONST:
-								*(short int*)(buf + 5) = 51;
+								put_s16(buf + 5, 51);
 								break;
 							case    MF_BANK:
-								*(short int*)(buf + 5) = 52;
+								put_s16(buf + 5, 52);
 								break;
 							case    MF_TAVERN:
-								*(short int*)(buf + 5) = 53;
+								put_s16(buf + 5, 53);
 								break;
 							case    MF_NOMAGIC:
-								*(short int*)(buf + 5) = 54;
+								put_s16(buf + 5, 54);
 								break;
 							case    MF_DEATHTRAP:
-								*(short int*)(buf + 5) = 74;
+								put_s16(buf + 5, 74);
 								break;
 							case    MF_ARENA:
-								*(short int*)(buf + 5) = 78;
+								put_s16(buf + 5, 78);
 								break;
 							case    MF_NOEXPIRE:
-								*(short int*)(buf + 5) = 81;
+								put_s16(buf + 5, 81);
 								break;
 							case    MF_NOLAG:
-								*(short int*)(buf + 5) = 49;
+								put_s16(buf + 5, 49);
 								break;
 							default:
-								*(short int*)(buf + 5) = 0;
+								put_s16(buf + 5, 0);
 								break;
 							}
-							*(short int*)(buf + 7) = 0;
+							put_s16(buf + 7, 0);
 						}
 						else if (in & 0x20000000)
 						{
-							*(short int*)(buf + 5) = in & 0xfffffff;
-							*(short int*)(buf + 7) = 0;
+							put_s16(buf + 5, in & 0xfffffff);
+							put_s16(buf + 7, 0);
 						}
 						else
 						{
-							*(short int*)(buf + 5) = it_temp[in].sprite[0];
-							*(short int*)(buf + 7) = 0;
+							put_s16(buf + 5, it_temp[in].sprite[0]);
+							put_s16(buf + 7, 0);
 						}
 					}
 					else
 					{
 						if (it[in].active)
 						{
-							*(short int*)(buf + 5) = it[in].sprite[1];
+							put_s16(buf + 5, it[in].sprite[1]);
 						}
 						else
 						{
-							*(short int*)(buf + 5) = it[in].sprite[0];
+							put_s16(buf + 5, it[in].sprite[0]);
 						}
-						*(short int*)(buf + 7) = it[in].placement;
+						put_s16(buf + 7, it[in].placement);
 
 						it[in].flags &= ~IF_UPDATE;
 					}
 				}
 				else
 				{
-					*(short int*)(buf + 5) = 0;
-					*(short int*)(buf + 7) = 0;
+					put_s16(buf + 5, 0);
+					put_s16(buf + 7, 0);
 				}
 				xsend(nr, buf, 9);
 
@@ -2362,23 +2362,23 @@ void plr_change(int nr)
 			if (cpl->worn[n]!=(in = ch[cn].worn[n]) || (it[in].flags & IF_UPDATE))
 			{
 				buf[0] = SV_SETCHAR_WORN;
-				*(uint32_t *)(buf + 1) = n;
+				put_u32(buf + 1, n);
 				if (in)
 				{
 					if (it[in].active)
 					{
-						*(short int*)(buf + 5) = it[in].sprite[1];
+						put_s16(buf + 5, it[in].sprite[1]);
 					}
 					else
 					{
-						*(short int*)(buf + 5) = it[in].sprite[0];
+						put_s16(buf + 5, it[in].sprite[0]);
 					}
-					*(short int*)(buf + 7) = it[in].placement;
+					put_s16(buf + 7, it[in].placement);
 				}
 				else
 				{
-					*(short int*)(buf + 5) = 0;
-					*(short int*)(buf + 7) = 0;
+					put_s16(buf + 5, 0);
+					put_s16(buf + 7, 0);
 				}
 				xsend(nr, buf, 9);
 
@@ -2393,19 +2393,19 @@ void plr_change(int nr)
 			    ((unsigned int)cpl->active[n]!=it[in].active * 16 / max(1u, it[in].duration)) || (it[in].flags & IF_UPDATE))
 			{
 				buf[0] = SV_SETCHAR_SPELL;
-				*(uint32_t *)(buf + 1) = n;
+				put_u32(buf + 1, n);
 				if (in)
 				{
-					*(short int*)(buf + 5) = it[in].sprite[1];
-					*(short int*)(buf + 7) = it[in].active * 16 / max(1, it[in].duration);
+					put_s16(buf + 5, it[in].sprite[1]);
+					put_s16(buf + 7, it[in].active * 16 / max(1, it[in].duration));
 					cpl->spell[n]  = in;
 					cpl->active[n] = (it[in].active * 16 / max(1, it[in].duration));
 					it[in].flags &= ~IF_UPDATE;
 				}
 				else
 				{
-					*(short int*)(buf + 5) = 0;
-					*(short int*)(buf + 7) = 0;
+					put_s16(buf + 5, 0);
+					put_s16(buf + 7, 0);
 					cpl->spell[n]  = 0;
 					cpl->active[n] = 0;
 				}
@@ -2420,60 +2420,60 @@ void plr_change(int nr)
 			{
 				if ((in & 0x7fffffff)>999999)
 				{
-					*(short int*)(buf + 1) = 121;
+					put_s16(buf + 1, 121);
 				}
 				else if ((in & 0x7fffffff)>99999)
 				{
-					*(short int*)(buf + 1) = 120;
+					put_s16(buf + 1, 120);
 				}
 				else if ((in & 0x7fffffff)>9999)
 				{
-					*(short int*)(buf + 1) = 41;
+					put_s16(buf + 1, 41);
 				}
 				else if ((in & 0x7fffffff)>999)
 				{
-					*(short int*)(buf + 1) = 40;
+					put_s16(buf + 1, 40);
 				}
 				else if ((in & 0x7fffffff)>99)
 				{
-					*(short int*)(buf + 1) = 39;
+					put_s16(buf + 1, 39);
 				}
 				else if ((in & 0x7fffffff)>9)
 				{
-					*(short int*)(buf + 1) = 38;
+					put_s16(buf + 1, 38);
 				}
 				else
 				{
-					*(short int*)(buf + 1) = 37;
+					put_s16(buf + 1, 37);
 				}
-				*(short int*)(buf + 3) = 0;
+				put_s16(buf + 3, 0);
 			}
 			else if (in)
 			{
 				if (IS_BUILDING(cn))
 				{
-					*(short int*)(buf + 1) = 46;
-					*(short int*)(buf + 3) = 0;
+					put_s16(buf + 1, 46);
+					put_s16(buf + 3, 0);
 				}
 				else
 				{
 					if (it[in].active)
 					{
-						*(short int*)(buf + 1) = it[in].sprite[1];
+						put_s16(buf + 1, it[in].sprite[1]);
 					}
 					else
 					{
-						*(short int*)(buf + 1) = it[in].sprite[0];
+						put_s16(buf + 1, it[in].sprite[0]);
 					}
-					*(short int*)(buf + 3) = it[in].placement;
+					put_s16(buf + 3, it[in].placement);
 
 					it[in].flags &= ~IF_UPDATE;
 				}
 			}
 			else
 			{
-				*(short int*)(buf + 1) = 0;
-				*(short int*)(buf + 3) = 0;
+				put_s16(buf + 1, 0);
+				put_s16(buf + 3, 0);
 			}
 			xsend(nr, buf, 5);
 
@@ -2484,7 +2484,7 @@ void plr_change(int nr)
 	if (cpl->a_hp!=(ch[cn].a_hp + 500) / 1000)
 	{
 		buf[0] = SV_SETCHAR_AHP;
-		*(unsigned short*)(buf + 1) = (unsigned short)((ch[cn].a_hp + 500) / 1000);
+		put_u16(buf + 1, (unsigned short)((ch[cn].a_hp + 500) / 1000));
 		xsend(nr, buf, 3);
 
 		cpl->a_hp = (ch[cn].a_hp + 500) / 1000;
@@ -2493,7 +2493,7 @@ void plr_change(int nr)
 	if (cpl->a_end!=(ch[cn].a_end + 500) / 1000)
 	{
 		buf[0] = SV_SETCHAR_AEND;
-		*(unsigned short*)(buf + 1) = (unsigned short)((ch[cn].a_end + 500) / 1000);
+		put_u16(buf + 1, (unsigned short)((ch[cn].a_end + 500) / 1000));
 		xsend(nr, buf, 3);
 
 		cpl->a_end = (ch[cn].a_end + 500) / 1000;
@@ -2502,7 +2502,7 @@ void plr_change(int nr)
 	if (cpl->a_mana!=(ch[cn].a_mana + 500) / 1000)
 	{
 		buf[0] = SV_SETCHAR_AMANA;
-		*(unsigned short*)(buf + 1) = (unsigned short)((ch[cn].a_mana + 500) / 1000);
+		put_u16(buf + 1, (unsigned short)((ch[cn].a_mana + 500) / 1000));
 		xsend(nr, buf, 3);
 
 		cpl->a_mana = (ch[cn].a_mana + 500) / 1000;
@@ -2511,7 +2511,7 @@ void plr_change(int nr)
 	if (cpl->dir!=ch[cn].dir)
 	{
 		buf[0] = SV_SETCHAR_DIR;
-		*(unsigned char*)(buf + 1) = ch[cn].dir;
+		put_u8(buf + 1, ch[cn].dir);
 		xsend(nr, buf, 2);
 
 		cpl->dir = ch[cn].dir;
@@ -2522,9 +2522,9 @@ void plr_change(int nr)
 	    cpl->kindred!=ch[cn].kindred)
 	{
 		buf[0] = SV_SETCHAR_PTS;
-		*(uint32_t *)(buf + 1) = ch[cn].points;
-		*(uint32_t *)(buf + 5) = ch[cn].points_tot;
-		*(unsigned int*)(buf + 9)  = ch[cn].kindred;
+		put_u32(buf + 1, ch[cn].points);
+		put_u32(buf + 5, ch[cn].points_tot);
+		put_u32(buf + 9, ch[cn].kindred);
 		xsend(nr, buf, 13);
 
 		cpl->points = ch[cn].points;
@@ -2535,9 +2535,9 @@ void plr_change(int nr)
 	if (cpl->gold!=ch[cn].gold || cpl->armor!=ch[cn].armor || cpl->weapon!=ch[cn].weapon)
 	{
 		buf[0] = SV_SETCHAR_GOLD;
-		*(uint32_t *)(buf + 1) = ch[cn].gold;
-		*(uint32_t *)(buf + 5) = ch[cn].armor;
-		*(uint32_t *)(buf + 9) = ch[cn].weapon;
+		put_u32(buf + 1, ch[cn].gold);
+		put_u32(buf + 5, ch[cn].armor);
+		put_u32(buf + 9, ch[cn].weapon);
 		xsend(nr, buf, 13);
 
 		cpl->gold = ch[cn].gold;
@@ -2548,7 +2548,7 @@ void plr_change(int nr)
 	if ((ch[cn].flags & CF_GOD) && (globs->ticker & 31)==0)
 	{
 		buf[0] = SV_LOAD;
-		*(unsigned int*)(buf + 1) = globs->load;
+		put_u32(buf + 1, globs->load);
 		xsend(nr, buf, 5);
 	}
 
@@ -2617,8 +2617,8 @@ void plr_change(int nr)
 		cpl->y = ch[cn].y;
 
 		buf[0] = SV_SETORIGIN;
-		*(short*)(buf + 1) = ch[cn].x - TMIDDLEX; //smap[0].x;
-		*(short*)(buf + 3) = ch[cn].y - TMIDDLEY; //smap[0].y;
+		put_s16(buf + 1, ch[cn].x - TMIDDLEX); //smap[0].x;
+		put_s16(buf + 3, ch[cn].y - TMIDDLEY); //smap[0].y;
 		xsend(nr, buf, 5);
 	}
 
@@ -2674,39 +2674,39 @@ void plr_change(int nr)
 		{
 			buf[0] = SV_SETMAP;
 			buf[1] = 0;
-			*(unsigned short*)(buf + 2) = (short)n;
+			put_u16(buf + 2, (short)n);
 			p = 4;
 		}
 
 		if (cmap[n].ba_sprite!=smap[n].ba_sprite)
 		{
 			buf[1] |= 1;
-			*(unsigned short*)(buf + p) = smap[n].ba_sprite;
+			put_u16(buf + p, smap[n].ba_sprite);
 			p += 2;
 
 		}
 		if (cmap[n].flags!=smap[n].flags)
 		{
 			buf[1] |= 2;
-			*(unsigned int*)(buf + p) = smap[n].flags;
+			put_u32(buf + p, smap[n].flags);
 			p += 4;
 		}
 		if (cmap[n].flags2!=smap[n].flags2)
 		{
 			buf[1] |= 4;
-			*(unsigned int*)(buf + p) = smap[n].flags2;
+			put_u32(buf + p, smap[n].flags2);
 			p += 4;
 		}
 		if (cmap[n].it_sprite!=smap[n].it_sprite)
 		{
 			buf[1] |= 8;
-			*(unsigned short*)(buf + p) = smap[n].it_sprite;
+			put_u16(buf + p, smap[n].it_sprite);
 			p += 2;
 		}
 		if (cmap[n].it_status!=smap[n].it_status && it_base_status(cmap[n].it_status)!=it_base_status(smap[n].it_status))
 		{
 			buf[1] |= 16;
-			*(unsigned char*)(buf + p) = smap[n].it_status;
+			put_u8(buf + p, smap[n].it_status);
 			p += 1;
 		}
 		if (cmap[n].ch_sprite!=smap[n].ch_sprite ||
@@ -2714,11 +2714,11 @@ void plr_change(int nr)
 		    cmap[n].ch_status2!=smap[n].ch_status2)
 		{
 			buf[1] |= 32;
-			*(unsigned short*)(buf + p) = smap[n].ch_sprite;
+			put_u16(buf + p, smap[n].ch_sprite);
 			p += 2;
-			*(unsigned char*)(buf + p) = smap[n].ch_status;
+			put_u8(buf + p, smap[n].ch_status);
 			p += 1;
-			*(unsigned char*)(buf + p) = smap[n].ch_status2;
+			put_u8(buf + p, smap[n].ch_status2);
 			p += 1;
 		}
 		if (cmap[n].ch_speed!=smap[n].ch_speed ||
@@ -2726,18 +2726,18 @@ void plr_change(int nr)
 		    cmap[n].ch_id!=smap[n].ch_id)
 		{
 			buf[1] |= 64;
-			*(unsigned short*)(buf + p) = smap[n].ch_nr;
+			put_u16(buf + p, smap[n].ch_nr);
 			p += 2;
-			*(unsigned short*)(buf + p) = smap[n].ch_id;
+			put_u16(buf + p, smap[n].ch_id);
 			p += 2;
-			*(unsigned char*)(buf + p) = smap[n].ch_speed;
+			put_u8(buf + p, smap[n].ch_speed);
 			p += 1;
 		}
 
 		if (cmap[n].ch_proz!=smap[n].ch_proz)
 		{
 			buf[1] |= 128;
-			*(unsigned char*)(buf + p) = smap[n].ch_proz;
+			put_u8(buf + p, smap[n].ch_proz);
 			p += 1;
 		}
 
@@ -2763,19 +2763,26 @@ void plr_change(int nr)
 	    ch[cn].misc_target2!=cpl->misc_target2)
 	{
 		buf[0] = SV_SETTARGET;
-		cpl->attack_cn = *(unsigned short*)(buf + 1) = ch[cn].attack_cn;
-		cpl->goto_x = *(unsigned short*)(buf + 3) = ch[cn].goto_x;
-		cpl->goto_y = *(unsigned short*)(buf + 5) = ch[cn].goto_y;
-		cpl->misc_action  = *(unsigned short*)(buf + 7) = ch[cn].misc_action;
-		cpl->misc_target1 = *(unsigned short*)(buf + 9) = ch[cn].misc_target1;
-		cpl->misc_target2 = *(unsigned short*)(buf + 11) = ch[cn].misc_target2;
+		/* cpl keeps the 16-bit values sent (as the old chained casts did) */
+		put_u16(buf + 1, ch[cn].attack_cn);
+		cpl->attack_cn = get_u16(buf + 1);
+		put_u16(buf + 3, ch[cn].goto_x);
+		cpl->goto_x = get_u16(buf + 3);
+		put_u16(buf + 5, ch[cn].goto_y);
+		cpl->goto_y = get_u16(buf + 5);
+		put_u16(buf + 7, ch[cn].misc_action);
+		cpl->misc_action = get_u16(buf + 7);
+		put_u16(buf + 9, ch[cn].misc_target1);
+		cpl->misc_target1 = get_u16(buf + 9);
+		put_u16(buf + 11, ch[cn].misc_target2);
+		cpl->misc_target2 = get_u16(buf + 11);
 		xsend(nr, buf, 13);
 	}
 }
 
 void char_play_sound(int cn, int sound, int vol, int pan)
 {
-	unsigned char buf[16];
+	unsigned char buf[16] = {};
 	int nr;
 
 	nr = ch[cn].player;
@@ -2786,9 +2793,9 @@ void char_play_sound(int cn, int sound, int vol, int pan)
 	}
 
 	buf[0] = SV_PLAYSOUND;
-	*(int*)(buf + 1) = sound;
-	*(int*)(buf + 5) = vol;
-	*(int*)(buf + 9) = pan;
+	put_s32(buf + 1, sound);
+	put_s32(buf + 5, vol);
+	put_s32(buf + 9, pan);
 
 	xsend(nr, buf, 13);
 }

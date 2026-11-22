@@ -59,10 +59,10 @@ TEST_CASE("simulate: a scripted session is deterministic")
 		INFO(f);
 		CHECK(read_file(a.path / ".dat" / f)==read_file(b.path / ".dat" / f));
 	}
-	/* the player got the game; packets carry leftover stack bytes (a
-	   legacy quirk), so only the amount is compared here */
+	/* the player got the game, byte for byte the same both times (packets
+	   no longer carry leftover stack bytes) */
 	CHECK(fs::file_size(a.path / "capture.bin")>1000);
-	CHECK(fs::file_size(a.path / "capture.bin")==fs::file_size(b.path / "capture.bin"));
+	CHECK(read_file(a.path / "capture.bin")==read_file(b.path / "capture.bin"));
 
 	std::string log = read_file(a.path / "sim.log");
 	CHECK(log.find("Created new character")!=std::string::npos);

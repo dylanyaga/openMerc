@@ -13,8 +13,11 @@
 # KEEP_RUNDIR=1 keeps the run directory.
 #
 # The golden binary is built with -ftrivial-auto-var-init=zero: the legacy
-# packets carry uninitialised stack bytes, which would otherwise make every
-# run (and every build) send different garbage. Production builds don't use it.
+# packets used to carry uninitialised stack bytes (fixed in S6a: packet
+# buffers are zeroed, and the normal build now sends the same bytes); the
+# flag stays as a guard, so a leak brought back by later code shows up as
+# nondeterminism here rather than as a changed reference. Production builds
+# don't use it.
 # The reference depends on the repo's .dat snapshot: re-record after
 # committing new world data.
 

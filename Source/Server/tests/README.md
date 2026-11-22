@@ -17,8 +17,9 @@ under AddressSanitizer.
 - **The golden reference belongs to the repo's `.dat` snapshot and to
   `golden.sim`.** After committing new world data, or a deliberate change in
   game behaviour, re-record it: `tests/golden/golden.sh --record`, and say so
-  in the commit. Its build uses `-ftrivial-auto-var-init=zero` because the
-  legacy server sends uninitialised stack bytes in some packets.
+  in the commit. Its build uses `-ftrivial-auto-var-init=zero`, a guard
+  from when the server sent uninitialised stack bytes in some packets (fixed
+  in S6a; the normal build now sends the same bytes).
 - `golden.sim`'s re-login uses the keys the server hands out to the first new
   character with seed 1 (Ishgaro, 2430); see the top of `sim.cpp` for the
   script format.

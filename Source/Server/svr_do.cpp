@@ -334,7 +334,7 @@ void do_npc_shout(int cn, int type, int dat1, int dat2, int dat3, int dat4)
 void do_log(int cn, int font, char *text)
 {
 	int n = 0, len, nr;
-	unsigned char buf[16];
+	unsigned char buf[16] = {};
 
 	nr = ch[cn].player;
 	if (nr<1 || nr>=MAXPLAYER)
@@ -348,12 +348,15 @@ void do_log(int cn, int font, char *text)
 		return;
 	}
 
-	len = strlen(text) - 1;
+	len = strlen(text);
 
-	while (n<=len)
+	/* 15 bytes of text per packet; the last one is padded with zeros (it
+	   used to copy whatever followed the text, maybe past its end) */
+	while (n<len)
 	{
 		buf[0] = SV_LOG + font;
-		memcpy(buf + 1, text + n, 15); // possible bug: n+15>textend !!!
+		memset(buf + 1, 0, 15);
+		memcpy(buf + 1, text + n, min(15, len - n));
 		xsend(ch[cn].player, buf, 16);
 
 		n += 15;
@@ -6308,7 +6311,7 @@ void do_depot_char(int cn, int co, int nr)
 void do_look_char(int cn, int co, int godflag, int autoflag, int lootflag)
 {
 	int p, n, nr, hp_diff = 0, end_diff = 0, mana_diff = 0, in, pr, spr, m;
-	char buf[16];
+	char buf[16] = {};
 	const char *killer;
 
 	if (co<=0 || co>=MAXCHARS)
@@ -6435,25 +6438,25 @@ void do_look_char(int cn, int co, int godflag, int autoflag, int lootflag)
 	buf[0] = SV_LOOK1;
 	if (p<=75)
 	{
-		*(unsigned short*)(buf + 1)  = (ch[co].worn[WN_HEAD] ? it[ch[co].worn[WN_HEAD]].sprite[0] : 0);
-		*(unsigned short*)(buf + 3)  = (ch[co].worn[WN_BODY] ? it[ch[co].worn[WN_BODY]].sprite[0] : 0);
-		*(unsigned short*)(buf + 5)  = (ch[co].worn[WN_ARMS] ? it[ch[co].worn[WN_ARMS]].sprite[0] : 0);
-		*(unsigned short*)(buf + 7)  = (ch[co].worn[WN_LEGS] ? it[ch[co].worn[WN_LEGS]].sprite[0] : 0);
-		*(unsigned short*)(buf + 9)  = (ch[co].worn[WN_FEET] ? it[ch[co].worn[WN_FEET]].sprite[0] : 0);
-		*(unsigned short*)(buf + 11) = (ch[co].worn[WN_LHAND] ? it[ch[co].worn[WN_LHAND]].sprite[0] : 0);
-		*(unsigned short*)(buf + 13) = (ch[co].worn[WN_RHAND] ? it[ch[co].worn[WN_RHAND]].sprite[0] : 0);
-		*(unsigned char*)(buf + 15)  = autoflag;
+		put_u16(buf + 1, (ch[co].worn[WN_HEAD] ? it[ch[co].worn[WN_HEAD]].sprite[0] : 0));
+		put_u16(buf + 3, (ch[co].worn[WN_BODY] ? it[ch[co].worn[WN_BODY]].sprite[0] : 0));
+		put_u16(buf + 5, (ch[co].worn[WN_ARMS] ? it[ch[co].worn[WN_ARMS]].sprite[0] : 0));
+		put_u16(buf + 7, (ch[co].worn[WN_LEGS] ? it[ch[co].worn[WN_LEGS]].sprite[0] : 0));
+		put_u16(buf + 9, (ch[co].worn[WN_FEET] ? it[ch[co].worn[WN_FEET]].sprite[0] : 0));
+		put_u16(buf + 11, (ch[co].worn[WN_LHAND] ? it[ch[co].worn[WN_LHAND]].sprite[0] : 0));
+		put_u16(buf + 13, (ch[co].worn[WN_RHAND] ? it[ch[co].worn[WN_RHAND]].sprite[0] : 0));
+		put_u8(buf + 15, autoflag);
 	}
 	else
 	{
-		*(unsigned short*)(buf + 1)  = 35;
-		*(unsigned short*)(buf + 3)  = 35;
-		*(unsigned short*)(buf + 5)  = 35;
-		*(unsigned short*)(buf + 7)  = 35;
-		*(unsigned short*)(buf + 9)  = 35;
-		*(unsigned short*)(buf + 11) = 35;
-		*(unsigned short*)(buf + 13) = 35;
-		*(unsigned char*)(buf + 15)  = autoflag;
+		put_u16(buf + 1, 35);
+		put_u16(buf + 3, 35);
+		put_u16(buf + 5, 35);
+		put_u16(buf + 7, 35);
+		put_u16(buf + 9, 35);
+		put_u16(buf + 11, 35);
+		put_u16(buf + 13, 35);
+		put_u8(buf + 15, autoflag);
 	}
 	xsend(nr, (unsigned char *)buf, 16);
 
@@ -6461,57 +6464,57 @@ void do_look_char(int cn, int co, int godflag, int autoflag, int lootflag)
 
 	if (p<=75)
 	{
-		*(unsigned short*)(buf + 1)  = (ch[co].worn[WN_CLOAK] ? it[ch[co].worn[WN_CLOAK]].sprite[0] : 0);
-		*(unsigned short*)(buf + 13) = (ch[co].worn[WN_LRING] ? it[ch[co].worn[WN_LRING]].sprite[0] : 0);
+		put_u16(buf + 1, (ch[co].worn[WN_CLOAK] ? it[ch[co].worn[WN_CLOAK]].sprite[0] : 0));
+		put_u16(buf + 13, (ch[co].worn[WN_LRING] ? it[ch[co].worn[WN_LRING]].sprite[0] : 0));
 	}
 	else
 	{
-		*(unsigned short*)(buf + 1)  = 35;
-		*(unsigned short*)(buf + 13) = 35;
+		put_u16(buf + 1, 35);
+		put_u16(buf + 13, 35);
 	}
 
-	*(unsigned short*)(buf + 3) = ch[co].sprite;
-	*(unsigned int*)(buf + 5) = ch[co].points_tot;
+	put_u16(buf + 3, ch[co].sprite);
+	put_u32(buf + 5, ch[co].points_tot);
 	if (p>75)
 	{
 		hp_diff   = ch[co].hp[5] / 2 - RANDOM(ch[co].hp[5] + 1);
 		end_diff  = ch[co].end[5] / 2 - RANDOM(ch[co].end[5] + 1);
 		mana_diff = ch[co].mana[5] / 2 - RANDOM(ch[co].mana[5] + 1);
 	}
-	*(unsigned int*)(buf + 9) = ch[co].hp[5] + hp_diff;
+	put_u32(buf + 9, ch[co].hp[5] + hp_diff);
 	xsend(nr, (unsigned char *)buf, 16);
 
 	buf[0] = SV_LOOK3;
-	*(unsigned short*)(buf + 1)  = ch[co].end[5] + end_diff;
-	*(unsigned short*)(buf + 3)  = (ch[co].a_hp + 500) / 1000 + hp_diff;
-	*(unsigned short*)(buf + 5)  = (ch[co].a_end + 500) / 1000 + end_diff;
-	*(unsigned short*)(buf + 7)  = co;
-	*(unsigned short*)(buf + 9)  = (unsigned short)char_id(co);
-	*(unsigned short*)(buf + 11) = ch[co].mana[5] + mana_diff;
-	*(unsigned short*)(buf + 13) = (ch[co].a_mana + 500) / 1000 + mana_diff;
+	put_u16(buf + 1, ch[co].end[5] + end_diff);
+	put_u16(buf + 3, (ch[co].a_hp + 500) / 1000 + hp_diff);
+	put_u16(buf + 5, (ch[co].a_end + 500) / 1000 + end_diff);
+	put_u16(buf + 7, co);
+	put_u16(buf + 9, (unsigned short)char_id(co));
+	put_u16(buf + 11, ch[co].mana[5] + mana_diff);
+	put_u16(buf + 13, (ch[co].a_mana + 500) / 1000 + mana_diff);
 
 	xsend(nr, (unsigned char *)buf, 16);
 
 	buf[0] = SV_LOOK4;
 	if (p<=75)
 	{
-		*(unsigned short*)(buf + 1)  = (ch[co].worn[WN_NECK] ? it[ch[co].worn[WN_NECK]].sprite[0] : 0);
-		*(unsigned short*)(buf + 3)  = (ch[co].worn[WN_BELT] ? it[ch[co].worn[WN_BELT]].sprite[0] : 0);
-		*(unsigned short*)(buf + 10) = (ch[co].worn[WN_RRING] ? it[ch[co].worn[WN_RRING]].sprite[0] : 0);
-		*(unsigned short*)(buf + 12) = (ch[co].worn[12] ? it[ch[co].worn[12]].sprite[0] : 0);
-		*(unsigned short*)(buf + 14) = (ch[co].worn[13] ? it[ch[co].worn[13]].sprite[0] : 0);
+		put_u16(buf + 1, (ch[co].worn[WN_NECK] ? it[ch[co].worn[WN_NECK]].sprite[0] : 0));
+		put_u16(buf + 3, (ch[co].worn[WN_BELT] ? it[ch[co].worn[WN_BELT]].sprite[0] : 0));
+		put_u16(buf + 10, (ch[co].worn[WN_RRING] ? it[ch[co].worn[WN_RRING]].sprite[0] : 0));
+		put_u16(buf + 12, (ch[co].worn[12] ? it[ch[co].worn[12]].sprite[0] : 0));
+		put_u16(buf + 14, (ch[co].worn[13] ? it[ch[co].worn[13]].sprite[0] : 0));
 	}
 	else
 	{
-		*(unsigned short*)(buf + 1)  = 35;
-		*(unsigned short*)(buf + 3)  = 35;
-		*(unsigned short*)(buf + 10) = 35;
-		*(unsigned short*)(buf + 12) = 35;
-		*(unsigned short*)(buf + 14) = 35;
+		put_u16(buf + 1, 35);
+		put_u16(buf + 3, 35);
+		put_u16(buf + 10, 35);
+		put_u16(buf + 12, 35);
+		put_u16(buf + 14, 35);
 	}
 	if ((ch[co].flags & (CF_MERCHANT | CF_BODY)) && !autoflag)
 	{
-		*(unsigned char*)(buf + 5) = 1;
+		put_u8(buf + 5, 1);
 		if ((in = ch[cn].citem)!=0)
 		{
 			if (ch[co].flags & CF_MERCHANT)
@@ -6527,11 +6530,11 @@ void do_look_char(int cn, int co, int godflag, int autoflag, int lootflag)
 		{
 			pr = 0;
 		}
-		*(unsigned int*)(buf + 6) = pr;
+		put_u32(buf + 6, pr);
 	}
 	else
 	{
-		*(unsigned char*)(buf + 5) = 0;
+		put_u8(buf + 5, 0);
 	}
 
 	xsend(nr, (unsigned char *)buf, 16);
@@ -6567,8 +6570,8 @@ void do_look_char(int cn, int co, int godflag, int autoflag, int lootflag)
 				{
 					spr = pr = 0;
 				}
-				*(unsigned short*)(buf + 2 + (m - n) * 6) = spr;
-				*(unsigned int*)(buf + 4 + (m - n) * 6) = pr;
+				put_u16(buf + 2 + (m - n) * 6, spr);
+				put_u32(buf + 4 + (m - n) * 6, pr);
 			}
 			xsend(nr, (unsigned char *)buf, 16);
 		}
@@ -6588,8 +6591,8 @@ void do_look_char(int cn, int co, int godflag, int autoflag, int lootflag)
 				{
 					spr = pr = 0;
 				}
-				*(unsigned short*)(buf + 2 + (m - n) * 6) = spr;
-				*(unsigned int*)(buf + 4 + (m - n) * 6) = pr;
+				put_u16(buf + 2 + (m - n) * 6, spr);
+				put_u32(buf + 4 + (m - n) * 6, pr);
 			}
 			xsend(nr, (unsigned char *)buf, 16);
 		}
@@ -6605,8 +6608,8 @@ void do_look_char(int cn, int co, int godflag, int autoflag, int lootflag)
 		{
 			spr = pr = 0;
 		}
-		*(unsigned short*)(buf + 2 + 0 * 6) = spr;
-		*(unsigned int*)(buf + 4 + 0 * 6) = pr;
+		put_u16(buf + 2 + 0 * 6, spr);
+		put_u32(buf + 4 + 0 * 6, pr);
 
 		if (ch[co].gold && (ch[co].flags & CF_BODY))
 		{
@@ -6644,8 +6647,8 @@ void do_look_char(int cn, int co, int godflag, int autoflag, int lootflag)
 		{
 			spr = pr = 0;
 		}
-		*(unsigned short*)(buf + 2 + 1 * 6) = spr;
-		*(unsigned int*)(buf + 4 + 1 * 6) = pr;
+		put_u16(buf + 2 + 1 * 6, spr);
+		put_u32(buf + 4 + 1 * 6, pr);
 		xsend(nr, (unsigned char *)buf, 16);
 	}
 
@@ -6666,7 +6669,7 @@ void do_look_char(int cn, int co, int godflag, int autoflag, int lootflag)
 void do_look_depot(int cn, int co)
 {
 	int n, nr, in, pr, spr, m;
-	char buf[16];
+	char buf[16] = {};
 
 	if (co<=0 || co>=MAXCHARS)
 	{
@@ -6686,45 +6689,45 @@ void do_look_depot(int cn, int co)
 	nr = ch[cn].player;
 
 	buf[0] = SV_LOOK1;
-	*(unsigned short*)(buf + 1)  = 35;
-	*(unsigned short*)(buf + 3)  = 35;
-	*(unsigned short*)(buf + 5)  = 35;
-	*(unsigned short*)(buf + 7)  = 35;
-	*(unsigned short*)(buf + 9)  = 35;
-	*(unsigned short*)(buf + 11) = 35;
-	*(unsigned short*)(buf + 13) = 35;
-	*(unsigned char*)(buf + 15)  = 0;
+	put_u16(buf + 1, 35);
+	put_u16(buf + 3, 35);
+	put_u16(buf + 5, 35);
+	put_u16(buf + 7, 35);
+	put_u16(buf + 9, 35);
+	put_u16(buf + 11, 35);
+	put_u16(buf + 13, 35);
+	put_u8(buf + 15, 0);
 	xsend(nr, (unsigned char *)buf, 16);
 
 	buf[0] = SV_LOOK2;
 
-	*(unsigned short*)(buf + 1)  = 35;
-	*(unsigned short*)(buf + 13) = 35;
+	put_u16(buf + 1, 35);
+	put_u16(buf + 13, 35);
 
-	*(unsigned short*)(buf + 3) = ch[co].sprite;
-	*(unsigned int*)(buf + 5) = ch[co].points_tot;
+	put_u16(buf + 3, ch[co].sprite);
+	put_u32(buf + 5, ch[co].points_tot);
 
-	*(unsigned int*)(buf + 9) = ch[co].hp[5];
+	put_u32(buf + 9, ch[co].hp[5]);
 	xsend(nr, (unsigned char *)buf, 16);
 
 	buf[0] = SV_LOOK3;
-	*(unsigned short*)(buf + 1)  = ch[co].end[5];
-	*(unsigned short*)(buf + 3)  = (ch[co].a_hp + 500) / 1000;
-	*(unsigned short*)(buf + 5)  = (ch[co].a_end + 500) / 1000;
-	*(unsigned short*)(buf + 7)  = co | 0x8000;
-	*(unsigned short*)(buf + 9)  = (unsigned short)char_id(co);
-	*(unsigned short*)(buf + 11) = ch[co].mana[5];
-	*(unsigned short*)(buf + 13) = (ch[co].a_mana + 500) / 1000;
+	put_u16(buf + 1, ch[co].end[5]);
+	put_u16(buf + 3, (ch[co].a_hp + 500) / 1000);
+	put_u16(buf + 5, (ch[co].a_end + 500) / 1000);
+	put_u16(buf + 7, co | 0x8000);
+	put_u16(buf + 9, (unsigned short)char_id(co));
+	put_u16(buf + 11, ch[co].mana[5]);
+	put_u16(buf + 13, (ch[co].a_mana + 500) / 1000);
 
 	xsend(nr, (unsigned char *)buf, 16);
 
 	buf[0] = SV_LOOK4;
-	*(unsigned short*)(buf + 1)  = 35;
-	*(unsigned short*)(buf + 3)  = 35;
-	*(unsigned short*)(buf + 10) = 35;
-	*(unsigned short*)(buf + 12) = 35;
-	*(unsigned short*)(buf + 14) = 35;
-	*(unsigned char*)(buf + 5) = 1;
+	put_u16(buf + 1, 35);
+	put_u16(buf + 3, 35);
+	put_u16(buf + 10, 35);
+	put_u16(buf + 12, 35);
+	put_u16(buf + 14, 35);
+	put_u8(buf + 5, 1);
 
 	// CS, 000205: Check for sane item (not money)
 	if (IS_SANEITEM(in = ch[cn].citem))
@@ -6736,7 +6739,7 @@ void do_look_depot(int cn, int co)
 		pr = 0;
 	}
 
-	*(unsigned int*)(buf + 6) = pr;
+	put_u32(buf + 6, pr);
 	xsend(nr, (unsigned char *)buf, 16);
 
 	buf[0] = SV_LOOK5;
@@ -6761,8 +6764,8 @@ void do_look_depot(int cn, int co)
 			{
 				spr = pr = 0;
 			}
-			*(unsigned short*)(buf + 2 + (m - n) * 6) = spr;
-			*(unsigned int*)(buf + 4 + (m - n) * 6) = pr;
+			put_u16(buf + 2 + (m - n) * 6, spr);
+			put_u32(buf + 4 + (m - n) * 6, pr);
 		}
 		xsend(nr, (unsigned char *)buf, 16);
 	}

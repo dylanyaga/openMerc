@@ -288,7 +288,7 @@ void add_exhaust(int cn, int len)
 {
 	int in;
 
-	in = god_create_item(1);
+	in = god_create_item(IT_BLANK);
 	if (!in)
 	{
 		xlog("god_create_item failed in add_exhaust");
@@ -315,7 +315,7 @@ void spell_from_item(int cn, int in2)
 		return;
 	}
 
-	in = god_create_item(1);
+	in = god_create_item(IT_BLANK);
 	if (!in)
 	{
 		xlog("god_create_item failed in skill_from_item");
@@ -375,7 +375,7 @@ int spell_light(int cn, int co, int power)
 {
 	int in;
 
-	in = god_create_item(1);
+	in = god_create_item(IT_BLANK);
 	if (!in)
 	{
 		xlog("god_create_item failed in skill_light");
@@ -494,7 +494,7 @@ int spell_protect(int cn, int co, int power)
 {
 	int in, tmp;
 
-	in = god_create_item(1);
+	in = god_create_item(IT_BLANK);
 	if (!in)
 	{
 		xlog("god_create_item failed in skill_protect");
@@ -622,7 +622,7 @@ int spell_enhance(int cn, int co, int power)
 {
 	int in, tmp;
 
-	in = god_create_item(1);
+	in = god_create_item(IT_BLANK);
 	if (!in)
 	{
 		xlog("god_create_item failed in skill_enhance");
@@ -745,7 +745,7 @@ int spell_bless(int cn, int co, int power)
 {
 	int in, n, tmp;
 
-	in = god_create_item(1);
+	in = god_create_item(IT_BLANK);
 	if (!in)
 	{
 		xlog("god_create_item failed in skill_bless");
@@ -896,7 +896,7 @@ void skill_wimp(int cn)
 
 	ch[cn].a_end -= 20000;
 
-	in = god_create_item(1);
+	in = god_create_item(IT_BLANK);
 	if (!in)
 	{
 		xlog("god_create_item failed in skill_wimp");
@@ -932,7 +932,7 @@ int spell_mshield(int cn, int co, int power)
 {
 	int in;
 
-	in = god_create_item(1);
+	in = god_create_item(IT_BLANK);
 	if (!in)
 	{
 		xlog("god_create_item failed in skill_mshield");
@@ -1112,7 +1112,7 @@ int spell_curse(int cn, int co, int power)
 		return( 0);
 	}
 
-	in = god_create_item(1);
+	in = god_create_item(IT_BLANK);
 	if (!in)
 	{
 		xlog("god_create_item failed in spell_curse");
@@ -1309,7 +1309,7 @@ int warcry(int cn, int co, int power)
 		do_notify_char(co, NT_GOTHIT, cn, 0, 0, 0);
 	}
 
-	in = god_create_item(1);
+	in = god_create_item(IT_BLANK);
 	if (!in)
 	{
 		xlog("god_create_item failed in skill_warcry");
@@ -1325,7 +1325,7 @@ int warcry(int cn, int co, int power)
 
 	add_spell(co, in);
 
-	in = god_create_item(1);
+	in = god_create_item(IT_BLANK);
 	if (!in)
 	{
 		xlog("god_create_item failed in skill_warcry");
@@ -1868,7 +1868,7 @@ void skill_recall(int cn)
 		return;
 	}
 
-	in = god_create_item(1);
+	in = god_create_item(IT_BLANK);
 	if (!in)
 	{
 		xlog("god_create_item failed in skill_recall");
@@ -1907,7 +1907,7 @@ int spell_stun(int cn, int co, int power)
 		return( 0);
 	}
 
-	in = god_create_item(1);
+	in = god_create_item(IT_BLANK);
 	if (!in)
 	{
 		xlog("god_create_item failed in skill_stun");

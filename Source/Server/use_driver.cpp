@@ -36,15 +36,15 @@ int sub_door_driver(int cn, int in)
 				continue;
 			}
 
-			if (it[in2].temp==761)
+			if (it[in2].temp==IT_BSCOIN_STAR)
 			{
 				star++;
 			}
-			if (it[in2].temp==762)
+			if (it[in2].temp==IT_BSCOIN_CIRCLE)
 			{
 				circle++;
 			}
-			if (it[in2].temp==763)
+			if (it[in2].temp==IT_BSCOIN_EMPTY)
 			{
 				empty++;
 			}
@@ -385,468 +385,468 @@ int use_mix_potion(int cn, int in)
 
 	chlog(cn, "Trying to mix %s with %s", it[in].name, it[in2].name);
 
-	if (it[in].temp==100)           // empty OK
+	if (it[in].temp==IT_FLASK)           // empty OK
 	{
 		switch(it[in2].temp)
 		{
-		case 18:
-			in3 = 101;
+		case IT_REDFLOWER:
+			in3 = IT_HEALPOTION;
 			break;
-		case 46:
-			in3 = 102;
+		case IT_PURPLEFLOWER:
+			in3 = IT_MANAPOTION;
 			break;
-		case 141:
-			in3 = 145;
+		case IT_BLUEFLOWER:
+			in3 = IT_BLUEPOTION;
 			break;
-		case 140:
-			in3 = 144;
+		case IT_YELLOWFLOWER:
+			in3 = IT_YELLOWPOTION;
 			break;
-		case 142:
-			in3 = 143;
+		case IT_GREENFLOWER:
+			in3 = IT_GREENPOTION;
 			break;
-		case 197:
-			in3 = 219;
+		case IT_JUNGLEFLOWER1:
+			in3 = IT_REDGREENPOTION;
 			break;
-		case 198:
-			in3 = 220;
+		case IT_JUNGLEFLOWER2:
+			in3 = IT_BLUEGREENPOTION;
 			break;
-		case 199:
-			in3 = 218;
+		case IT_JUNGLEFLOWER3:
+			in3 = IT_YELLOWGREENPOTION;
 			break;
-		case 294:
-			in3 = 295;
+		case IT_YELLOWTULIP:
+			in3 = IT_YELLOWTULIPPOTION;
 			break;
 		default:
 			do_char_log(cn, 0, "Sorry?\n");
 			return( 0);
 		}
 	}
-	else if (it[in].temp==143)      // green
+	else if (it[in].temp==IT_GREENPOTION)      // green
 	{
 		switch(it[in2].temp)
 		{
-		case 18:
-			in3 = 146;
+		case IT_REDFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 46:
-			in3 = 146;
+		case IT_PURPLEFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 140:
-			in3 = 147;
+		case IT_YELLOWFLOWER:
+			in3 = IT_ORANGEPOTION;
 			break;
-		case 141:
-			in3 = 146;
+		case IT_BLUEFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 142:
-			in3 = 146;
+		case IT_GREENFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 197:
-			in3 = 146;
+		case IT_JUNGLEFLOWER1:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 198:
-			in3 = 146;
+		case IT_JUNGLEFLOWER2:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 199:
-			in3 = 146;
+		case IT_JUNGLEFLOWER3:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 294:
-			in3 = 146;
+		case IT_YELLOWTULIP:
+			in3 = IT_BLACKPOTION;
 			break;
 		default:
 			do_char_log(cn, 0, "Sorry?\n");
 			return( 0);
 		}
 	}
-	else if (it[in].temp==144)      // yellow
+	else if (it[in].temp==IT_YELLOWPOTION)      // yellow
 	{
 		switch(it[in2].temp)
 		{
-		case 18:
-			in3 = 146;
+		case IT_REDFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 46:
-			in3 = 146;
+		case IT_PURPLEFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 140:
-			in3 = 146;
+		case IT_YELLOWFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 141:
-			in3 = 146;
+		case IT_BLUEFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 142:
-			in3 = 147;
+		case IT_GREENFLOWER:
+			in3 = IT_ORANGEPOTION;
 			break;
-		case 197:
-			in3 = 146;
+		case IT_JUNGLEFLOWER1:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 198:
-			in3 = 146;
+		case IT_JUNGLEFLOWER2:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 199:
-			in3 = 146;
+		case IT_JUNGLEFLOWER3:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 294:
-			in3 = 146;
+		case IT_YELLOWTULIP:
+			in3 = IT_BLACKPOTION;
 			break;
 		default:
 			do_char_log(cn, 0, "Sorry?\n");
 			return( 0);
 		}
 	}
-	else if (it[in].temp==145)      // blue
+	else if (it[in].temp==IT_BLUEPOTION)      // blue
 	{
 		switch(it[in2].temp)
 		{
-		case 18:
-			in3 = 146;
+		case IT_REDFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 46:
-			in3 = 146;
+		case IT_PURPLEFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 140:
-			in3 = 146;
+		case IT_YELLOWFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 141:
-			in3 = 146;
+		case IT_BLUEFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 142:
-			in3 = 146;
+		case IT_GREENFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 197:
-			in3 = 146;
+		case IT_JUNGLEFLOWER1:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 198:
-			in3 = 146;
+		case IT_JUNGLEFLOWER2:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 199:
-			in3 = 146;
+		case IT_JUNGLEFLOWER3:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 294:
-			in3 = 146;
+		case IT_YELLOWTULIP:
+			in3 = IT_BLACKPOTION;
 			break;
 		default:
 			do_char_log(cn, 0, "Sorry?\n");
 			return( 0);
 		}
 	}
-	else if (it[in].temp==146)      // black
+	else if (it[in].temp==IT_BLACKPOTION)      // black
 	{
 		switch(it[in2].temp)
 		{
-		case 18:
-			in3 = 146;
+		case IT_REDFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 46:
-			in3 = 146;
+		case IT_PURPLEFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 140:
-			in3 = 146;
+		case IT_YELLOWFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 141:
-			in3 = 146;
+		case IT_BLUEFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 142:
-			in3 = 146;
+		case IT_GREENFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 197:
-			in3 = 146;
+		case IT_JUNGLEFLOWER1:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 198:
-			in3 = 146;
+		case IT_JUNGLEFLOWER2:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 199:
-			in3 = 146;
+		case IT_JUNGLEFLOWER3:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 294:
-			in3 = 146;
+		case IT_YELLOWTULIP:
+			in3 = IT_BLACKPOTION;
 			break;
 		default:
 			do_char_log(cn, 0, "Sorry?\n");
 			return( 0);
 		}
 	}
-	else if (it[in].temp==147)      // orange
+	else if (it[in].temp==IT_ORANGEPOTION)      // orange
 	{
 		switch(it[in2].temp)
 		{
-		case 18:
-			in3 = 146;
+		case IT_REDFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 46:
-			in3 = 146;
+		case IT_PURPLEFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 141:
-			in3 = 148;
+		case IT_BLUEFLOWER:
+			in3 = IT_LIFEPOTION;
 			break;
-		case 140:
-			in3 = 146;
+		case IT_YELLOWFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 142:
-			in3 = 146;
+		case IT_GREENFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 197:
-			in3 = 146;
+		case IT_JUNGLEFLOWER1:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 198:
-			in3 = 146;
+		case IT_JUNGLEFLOWER2:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 199:
-			in3 = 146;
+		case IT_JUNGLEFLOWER3:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 294:
-			in3 = 146;
+		case IT_YELLOWTULIP:
+			in3 = IT_BLACKPOTION;
 			break;
 		default:
 			do_char_log(cn, 0, "Sorry?\n");
 			return( 0);
 		}
 	}
-	else if (it[in].temp==218)      // yellow green OK
+	else if (it[in].temp==IT_YELLOWGREENPOTION)      // yellow green OK
 	{
 		switch(it[in2].temp)
 		{
-		case 18:
-			in3 = 146;
+		case IT_REDFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 46:
-			in3 = 146;
+		case IT_PURPLEFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 141:
-			in3 = 146;
+		case IT_BLUEFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 140:
-			in3 = 146;
+		case IT_YELLOWFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 142:
-			in3 = 146;
+		case IT_GREENFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 197:
-			in3 = 223;
+		case IT_JUNGLEFLOWER1:
+			in3 = IT_REDYELLOWGREENPOTION;
 			break;
-		case 198:
-			in3 = 221;
+		case IT_JUNGLEFLOWER2:
+			in3 = IT_BLUEYELLOWGREENPOTION;
 			break;
-		case 199:
-			in3 = 146;
+		case IT_JUNGLEFLOWER3:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 294:
-			in3 = 146;
+		case IT_YELLOWTULIP:
+			in3 = IT_BLACKPOTION;
 			break;
 		default:
 			do_char_log(cn, 0, "Sorry?\n");
 			return( 0);
 		}
 	}
-	else if (it[in].temp==219)      // red green OK
+	else if (it[in].temp==IT_REDGREENPOTION)      // red green OK
 	{
 		switch(it[in2].temp)
 		{
-		case 18:
-			in3 = 146;
+		case IT_REDFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 46:
-			in3 = 146;
+		case IT_PURPLEFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 141:
-			in3 = 146;
+		case IT_BLUEFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 140:
-			in3 = 146;
+		case IT_YELLOWFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 142:
-			in3 = 146;
+		case IT_GREENFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 197:
-			in3 = 146;
+		case IT_JUNGLEFLOWER1:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 198:
-			in3 = 222;
+		case IT_JUNGLEFLOWER2:
+			in3 = IT_BLUEREDGREENPOTION;
 			break;
-		case 199:
-			in3 = 223;
+		case IT_JUNGLEFLOWER3:
+			in3 = IT_REDYELLOWGREENPOTION;
 			break;
-		case 294:
-			in3 = 146;
+		case IT_YELLOWTULIP:
+			in3 = IT_BLACKPOTION;
 			break;
 		default:
 			do_char_log(cn, 0, "Sorry?\n");
 			return( 0);
 		}
 	}
-	else if (it[in].temp==220)      // blue green OK
+	else if (it[in].temp==IT_BLUEGREENPOTION)      // blue green OK
 	{
 		switch(it[in2].temp)
 		{
-		case 18:
-			in3 = 146;
+		case IT_REDFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 46:
-			in3 = 146;
+		case IT_PURPLEFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 141:
-			in3 = 146;
+		case IT_BLUEFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 140:
-			in3 = 146;
+		case IT_YELLOWFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 142:
-			in3 = 146;
+		case IT_GREENFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 197:
-			in3 = 222;
+		case IT_JUNGLEFLOWER1:
+			in3 = IT_BLUEREDGREENPOTION;
 			break;
-		case 198:
-			in3 = 146;
+		case IT_JUNGLEFLOWER2:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 199:
-			in3 = 221;
+		case IT_JUNGLEFLOWER3:
+			in3 = IT_BLUEYELLOWGREENPOTION;
 			break;
-		case 294:
-			in3 = 146;
+		case IT_YELLOWTULIP:
+			in3 = IT_BLACKPOTION;
 			break;
 		default:
 			do_char_log(cn, 0, "Sorry?\n");
 			return( 0);
 		}
 	}
-	else if (it[in].temp==221)      // blue yellow green
+	else if (it[in].temp==IT_BLUEYELLOWGREENPOTION)      // blue yellow green
 	{
 		switch(it[in2].temp)
 		{
-		case 18:
-			in3 = 146;
+		case IT_REDFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 46:
-			in3 = 146;
+		case IT_PURPLEFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 141:
-			in3 = 146;
+		case IT_BLUEFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 140:
-			in3 = 146;
+		case IT_YELLOWFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 142:
-			in3 = 146;
+		case IT_GREENFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 197:
-			in3 = 224;
+		case IT_JUNGLEFLOWER1:
+			in3 = IT_AGILITYPOTION;
 			break;
-		case 198:
-			in3 = 146;
+		case IT_JUNGLEFLOWER2:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 199:
-			in3 = 146;
+		case IT_JUNGLEFLOWER3:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 294:
-			in3 = 146;
+		case IT_YELLOWTULIP:
+			in3 = IT_BLACKPOTION;
 			break;
 		default:
 			do_char_log(cn, 0, "Sorry?\n");
 			return( 0);
 		}
 	}
-	else if (it[in].temp==222)      // blue red green
+	else if (it[in].temp==IT_BLUEREDGREENPOTION)      // blue red green
 	{
 		switch(it[in2].temp)
 		{
-		case 18:
-			in3 = 146;
+		case IT_REDFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 46:
-			in3 = 146;
+		case IT_PURPLEFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 141:
-			in3 = 146;
+		case IT_BLUEFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 140:
-			in3 = 146;
+		case IT_YELLOWFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 142:
-			in3 = 146;
+		case IT_GREENFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 197:
-			in3 = 146;
+		case IT_JUNGLEFLOWER1:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 198:
-			in3 = 146;
+		case IT_JUNGLEFLOWER2:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 199:
-			in3 = 224;
+		case IT_JUNGLEFLOWER3:
+			in3 = IT_AGILITYPOTION;
 			break;
-		case 294:
-			in3 = 146;
+		case IT_YELLOWTULIP:
+			in3 = IT_BLACKPOTION;
 			break;
 		default:
 			do_char_log(cn, 0, "Sorry?\n");
 			return( 0);
 		}
 	}
-	else if (it[in].temp==223)      // jungle I
+	else if (it[in].temp==IT_REDYELLOWGREENPOTION)      // jungle I
 	{
 		switch(it[in2].temp)
 		{
-		case 18:
-			in3 = 146;
+		case IT_REDFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 46:
-			in3 = 146;
+		case IT_PURPLEFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 141:
-			in3 = 146;
+		case IT_BLUEFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 140:
-			in3 = 146;
+		case IT_YELLOWFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 142:
-			in3 = 146;
+		case IT_GREENFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 197:
-			in3 = 146;
+		case IT_JUNGLEFLOWER1:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 198:
-			in3 = 224;
+		case IT_JUNGLEFLOWER2:
+			in3 = IT_AGILITYPOTION;
 			break;
-		case 199:
-			in3 = 146;
+		case IT_JUNGLEFLOWER3:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 294:
-			in3 = 146;
+		case IT_YELLOWTULIP:
+			in3 = IT_BLACKPOTION;
 			break;
 		default:
 			do_char_log(cn, 0, "Sorry?\n");
 			return( 0);
 		}
 	}
-	else if (it[in].temp==295)      // yellow tulip
+	else if (it[in].temp==IT_YELLOWTULIPPOTION)      // yellow tulip
 	{
 		switch(it[in2].temp)
 		{
-		case 18:
-			in3 = 146;
+		case IT_REDFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 46:
-			in3 = 146;
+		case IT_PURPLEFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 141:
-			in3 = 146;
+		case IT_BLUEFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 140:
-			in3 = 146;
+		case IT_YELLOWFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 142:
-			in3 = 146;
+		case IT_GREENFLOWER:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 197:
-			in3 = 146;
+		case IT_JUNGLEFLOWER1:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 198:
-			in3 = 146;
+		case IT_JUNGLEFLOWER2:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 199:
-			in3 = 146;
+		case IT_JUNGLEFLOWER3:
+			in3 = IT_BLACKPOTION;
 			break;
-		case 294:
-			in3 = 146;
+		case IT_YELLOWTULIP:
+			in3 = IT_BLACKPOTION;
 			break;
 		default:
 			do_char_log(cn, 0, "Sorry?\n");
@@ -892,7 +892,7 @@ int use_chain(int cn, int in)
 		do_char_log(cn, 0, "Too difficult to do on the ground.\n");
 		return( 0);
 	}
-	if (it[in2].temp!=206)
+	if (it[in2].temp!=IT_LIZARDTOOTH)
 	{
 		do_char_log(cn, 0, "Sorry?\n");
 		return( 0);
@@ -1028,13 +1028,13 @@ int is_nolab_item(int in)
 	switch(it[in].temp)
 	{
 
-	case 331:               // tavern scroll
-	case 500:               // lag scroll
-	case 592:               // gorn scroll
-	case 903:               // forest scroll
-	case 1114:              // staffers corner scroll
-	case 1118:              // inn scroll
-	case 1144:              // arena scroll
+	case IT_TAVERNSCROLL:               // tavern scroll
+	case IT_LAGSCROLL:               // lag scroll
+	case IT_GORNSCROLL:               // gorn scroll
+	case IT_FORESTSCROLL:               // forest scroll
+	case IT_STAFFERSSCROLL:              // staffers corner scroll
+	case IT_INNSCROLL:              // inn scroll
+	case IT_ARENASCROLL:              // arena scroll
 		return( 1);
 	default:
 		return( 0);
@@ -1119,7 +1119,7 @@ int teleport2(int cn, int in2)
 		return(1);
 	}
 
-	in = god_create_item(1);
+	in = god_create_item(IT_BLANK);
 	if (!in)
 	{
 		xlog("god_create_item failed in teleport2");
@@ -1455,7 +1455,7 @@ int use_scroll5(int cn, int in)
 int use_crystal_sub(int cn, int in)
 {
 	int group, n, cnt, cc, base, pts = 0, m, z, tmp, sbase, miss = 0;
-	static int temps[6] = {2, 4, 76, 78, 150, 151};        // templar?
+	static int temps[6] = {CT_MERCENARY_M, CT_HARAKIM_M, CT_MERCENARY_F, CT_HARAKIM_F, CT_SKELETON_RACE, CT_GHOST_RACE};        // (sic: not templars)
 	int baseg[20] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 
 	group = it[in].data[IDD_CRYSTAL_GROUP];
@@ -2159,7 +2159,7 @@ int use_grave(int cn, int in)
 		return( 1);
 	}
 
-	cc = pop_create_char(328, 0);
+	cc = pop_create_char(CT_UNDEAD, 0);
 	if (!god_drop_char_fuzzy(cc, it[in].x, it[in].y))
 	{
 		god_destroy_items(cc);
@@ -2246,7 +2246,7 @@ int use_mine(int cn, int in)
 	// check for proper tools!
 	if ((in2 = ch[cn].worn[WN_RHAND])!=0)
 	{
-		if (it[in2].temp==458)
+		if (it[in2].temp==IT_PICKAXE)
 		{
 			item_damage_weapon(cn, str / 10);
 			str *= 2;
@@ -2624,7 +2624,7 @@ void boost_char(int cn, int divi)
 	strncpy(ch[cn].reference, buf, 39);
 	ch[cn].reference[39] = 0;
 
-	in = god_create_item(1146);
+	in = god_create_item(IT_SOULSTONE);
 	if (in)
 	{
 		exp  = ch[cn].points_tot / 10 + RANDOM(ch[cn].points_tot / 20 + 1);
@@ -2692,7 +2692,7 @@ int spawn_penta_enemy(int in)
 		{
 			tmp = 3;
 		}
-		cn = pop_create_char(1094 + tmp, 0);
+		cn = pop_create_char(CT_PENTATOP1ST + tmp, 0);
 	}
 	else if (tmp>17)
 	{
@@ -2701,11 +2701,11 @@ int spawn_penta_enemy(int in)
 		{
 			tmp = 4;
 		}
-		cn = pop_create_char(538 + tmp, 0);
+		cn = pop_create_char(CT_PENTAICE1ST + tmp, 0);
 	}
 	else
 	{
-		cn = pop_create_char(364 + tmp, 0);
+		cn = pop_create_char(CT_PENTA1ST + tmp, 0);
 	}
 
 	if (!cn)
@@ -3372,11 +3372,11 @@ int use_seyan_shrine(int cn, int in)
 				continue;
 			}
 
-			tmp = it_temp[683];
+			tmp = it_temp[IT_SEYANSWORD_VOID];
 			tmp.x = it[n].x;
 			tmp.y = it[n].y;
 			tmp.carried = it[n].carried;
-			tmp.temp = 683;
+			tmp.temp = IT_SEYANSWORD_VOID;
 			it[n] = tmp;
 			it[n].flags |= IF_UPDATE;
 		}
@@ -3387,7 +3387,7 @@ int use_seyan_shrine(int cn, int in)
 			return(0);
 		}
 
-		in2 = god_create_item(682);
+		in2 = god_create_item(IT_SEYANSWORD);
 		god_give_char(in2, cn);
 		it[in2].data[IDD_SEYANSWORD_OWNER] = cn;
 		do_char_log(cn, 0, "Kwai, the great goddess of war, deemed you worthy to receive a new blade.\n");
@@ -3454,14 +3454,14 @@ int use_seyan_portal(int cn, int in)
 		do_char_log(cn, 0, "The Seyan'Du welcome you among their ranks, %s!\n", ch[cn].name);
 		if (ch[cn].kindred & KIN_MALE)
 		{
-			god_racechange(cn, 13);
+			god_racechange(cn, CT_SEYANDU_M);
 		}
 		else
 		{
-			god_racechange(cn, 79);
+			god_racechange(cn, CT_SEYANDU_F);
 		}
 
-		in2 = god_create_item(682);
+		in2 = god_create_item(IT_SEYANSWORD);
 		god_give_char(in2, cn);
 		it[in2].data[IDD_SEYANSWORD_OWNER] = cn;
 	}
@@ -3922,7 +3922,7 @@ int shrine_of_change(int cn, int in)
 		return(0);
 	}
 
-	if (it[in2].temp==148)          // potion of life
+	if (it[in2].temp==IT_LIFEPOTION)          // potion of life
 	{
 		if (ch[cn].kindred & KIN_TEMPLAR)
 		{
@@ -3939,7 +3939,7 @@ int shrine_of_change(int cn, int in)
 		return(0);
 	}
 
-	if (it[in2].temp==127 || it[in2].temp==274)     // greater healing potion
+	if (it[in2].temp==IT_GREATERHEAL || it[in2].temp==IT_GREATERHEAL2)     // greater healing potion
 	{
 		if (ch[cn].kindred & KIN_MERCENARY)
 		{
@@ -3952,7 +3952,7 @@ int shrine_of_change(int cn, int in)
 		return(0);
 	}
 
-	if (it[in2].temp==131 || it[in2].temp==273)     // greater mana potion
+	if (it[in2].temp==IT_GREATERMANA || it[in2].temp==IT_GREATERMANA2)     // greater mana potion
 	{
 		if (ch[cn].kindred & KIN_MERCENARY)
 		{
@@ -4475,7 +4475,7 @@ int item_age(int in)
 	// lag scrolls vanish after 60 seconds
 	if (!it[in].max_age[act] &&
 	    (it[in].current_age[act]>TICKS * 60 * 30 ||
-	     (it[in].temp==500 && it[in].current_age[act]>TICKS * 60 * 2)))
+	     (it[in].temp==IT_LAGSCROLL && it[in].current_age[act]>TICKS * 60 * 2)))
 	{
 		it[in].damage_state = 5;
 		return(1);
@@ -4889,7 +4889,7 @@ void spiderweb(int in)
 	{
 		if ((cn = it[in].data[n])==0 || ch[cn].data[0]!=in || ch[cn].used==USE_EMPTY || (ch[cn].flags & CF_BODY))
 		{
-			cn = pop_create_char(390 + RANDOM(3), 0);
+			cn = pop_create_char(CT_SPIDER1ST + RANDOM(3), 0);
 			if (!cn)
 			{
 				continue;
@@ -4931,7 +4931,7 @@ void greenlingball(int in)
 	{
 		if ((cn = it[in].data[n])==0 || ch[cn].data[0]!=in || ch[cn].used==USE_EMPTY || (ch[cn].flags & CF_BODY))
 		{
-			cn = pop_create_char(553 + it[in].data[IDD_GREENBALL_KIND], 0);
+			cn = pop_create_char(CT_GREENLING1ST + it[in].data[IDD_GREENBALL_KIND], 0);
 			if (!cn)
 			{
 				continue;
@@ -5103,7 +5103,7 @@ void item_tick_expire(void)
 
 					if (temp && (ch[co].flags & CF_RESPAWN))
 					{
-						if (temp==189 || temp==561)
+						if (temp==CT_RATLINGKING || temp==CT_GREENLINGKING)
 						{
 							fx_add_effect(FX_RESPAWNTIMER, TICKS * 60 * 20 + RANDOM(TICKS * 60 * 5), ch_temp[temp].x, ch_temp[temp].y, temp);
 						}
@@ -5181,11 +5181,11 @@ void item_tick_gc(void)
 		{
 			struct item tmp;
 
-			tmp = it_temp[683];
+			tmp = it_temp[IT_SEYANSWORD_VOID];
 			tmp.x = it[n].x;
 			tmp.y = it[n].y;
 			tmp.carried = it[n].carried;
-			tmp.temp = 683;
+			tmp.temp = IT_SEYANSWORD_VOID;
 			it[n] = tmp;
 			it[n].flags |= IF_UPDATE;
 
@@ -5467,7 +5467,7 @@ int step_portal2_lab13(int cn, int in)
 			{
 				flag = 1;
 			}
-			if ((in2 = map[x + y * MAPX].it)!=0 && (it[in2].temp==664 || it[in2].temp==170))
+			if ((in2 = map[x + y * MAPX].it)!=0 && (it[in2].temp==IT_GORGE13KEY || it[in2].temp==IT_TOMBSTONE))
 			{
 				flag = 2;
 			}
@@ -5482,7 +5482,7 @@ int step_portal2_lab13(int cn, int in)
 			{
 				flag = 1;
 			}
-			if ((in2 = map[x + y * MAPX].it)!=0 && (it[in2].temp==664 || it[in2].temp==170))
+			if ((in2 = map[x + y * MAPX].it)!=0 && (it[in2].temp==IT_GORGE13KEY || it[in2].temp==IT_TOMBSTONE))
 			{
 				flag = 2;
 			}
@@ -5507,7 +5507,7 @@ int step_portal2_lab13(int cn, int in)
 		{
 			continue;
 		}
-		if (ch[n].temp!=51)
+		if (ch[n].temp!=CT_GATEKEEPER)
 		{
 			continue;
 		}
@@ -5523,7 +5523,7 @@ int step_portal2_lab13(int cn, int in)
 		return(-1);
 	}
 
-	if (!it[15220].data[IDD_DOOR_LOCKED])
+	if (!it[IN_LAB13DOOR].data[IDD_DOOR_LOCKED])
 	{
 		do_char_log(cn, 0, "The doors aren't closed again yet. Please try again in a few minutes.\n");
 		return(-1);
@@ -5540,13 +5540,13 @@ int step_portal2_lab13(int cn, int in)
 
 	for (n = 0; n<40; n++)
 	{
-		if ((in2 = ch[cn].item[n])!=0 && it[in2].temp==664)
+		if ((in2 = ch[cn].item[n])!=0 && it[in2].temp==IT_GORGE13KEY)
 		{
 			ch[cn].item[n] = 0;
 			it[in2].used = USE_EMPTY;
 		}
 	}
-	if ((in2 = ch[cn].citem)!=0 && !(in2 & 0x80000000) && it[in2].temp==664)
+	if ((in2 = ch[cn].citem)!=0 && !(in2 & 0x80000000) && it[in2].temp==IT_GORGE13KEY)
 	{
 		ch[cn].citem = 0;
 		it[in2].used = USE_EMPTY;
@@ -5561,7 +5561,7 @@ int step_portal_arena(int cn, int in)
 	int nr, co, in2, n, flag = 0;
 	int xs, ys, xe, ye, x, y;
 
-	if ((in2 = ch[cn].citem) && !(in2 & 0x80000000) && it[in2].temp==687)
+	if ((in2 = ch[cn].citem) && !(in2 & 0x80000000) && it[in2].temp==IT_ARENANOTE)
 	{
 		ch[cn].citem = 0;
 		it[in2].used = USE_EMPTY;
@@ -5570,7 +5570,7 @@ int step_portal_arena(int cn, int in)
 
 	for (n = 0; n<40; n++)
 	{
-		if ((in2 = ch[cn].item[n])!=0 && it[in2].temp==687)
+		if ((in2 = ch[cn].item[n])!=0 && it[in2].temp==IT_ARENANOTE)
 		{
 			flag = 1;
 			ch[cn].item[n] = 0;
@@ -5587,8 +5587,8 @@ int step_portal_arena(int cn, int in)
 	}
 
 	nr  = ch[cn].data[CHD_ARENAMONSTER];
-	nr += 364;
-	if (nr>381)
+	nr += CT_PENTA1ST;
+	if (nr>CT_ARENALAST)
 	{
 		do_char_log(cn, 1, "Please tell the gods to add more potent monsters to the arena.\n");
 		return(-1);
@@ -5626,7 +5626,7 @@ int step_portal_arena(int cn, int in)
 
 	ch[co].data[NPD_DIEAT] = globs->ticker + TICKS * 60 * 5;
 
-	in = god_create_item(687);
+	in = god_create_item(IT_ARENANOTE);
 	god_give_char(in, co);
 
 	ch[cn].data[23] = 0;    // (sic) see above: shares the CHD_KILLS_BELOW slot
@@ -5713,7 +5713,7 @@ int step_firefloor(int cn, int in)
 
 	do_char_log(cn, 0, "Outch!\n");
 
-	in2 = god_create_item(1);
+	in2 = god_create_item(IT_BLANK);
 
 	strcpy(it[in2].name, "Fire");
 	strcpy(it[in2].reference, "fire");

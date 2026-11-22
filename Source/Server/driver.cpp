@@ -665,7 +665,7 @@ int npc_give(int cn, int co, int in, int money)
 
 	if (in && ch[cn].data[NPD_WANTITEM]==it[in].temp)
 	{
-		if (ch[cn].data[NPD_WANTITEM]==740 && ch[cn].temp==518)   // hack for black candle
+		if (ch[cn].data[NPD_WANTITEM]==740 && ch[cn].temp==CT_CANDLEGUARD)   // hack for black candle
 		{
 			ch[co].data[CHD_CANDLES]++;
 
@@ -1079,7 +1079,7 @@ int npc_see(int cn, int co)
 			else
 			{
 				// here is message filter, if talking NPC is priest and player char is PURPLE we greet him
-				if((ch[cn].temp == 180) && (ch[co].kindred & KIN_PURPLE)) // priest template is 180
+				if((ch[cn].temp == CT_PRIEST) && (ch[co].kindred & KIN_PURPLE)) // priest template is 180
 				{
 					do_sayx(cn, "Greetings, %s!", ch[co].name);
 				}
@@ -1821,7 +1821,7 @@ int npc_driver_high(int cn)
 				}
 				if (ch[cn].data[NPD_GARBAGE] && indoor1==indoor2 && (it[in].flags & IF_TAKE) &&
 				    can_go(ch[cn].x, ch[cn].y, it[in].x, it[in].y) &&
-				    do_char_can_see_item(cn, in) && it[in].temp!=18)
+				    do_char_can_see_item(cn, in) && it[in].temp!=IT_REDFLOWER)
 				{
 					ch[cn].misc_action  = DR_PICKUP;
 					ch[cn].misc_target1 = x;
@@ -1836,7 +1836,7 @@ int npc_driver_high(int cn)
 				{
 					if (plr_check_target(x + y * MAPX + 1) && !map[x + y * MAPX + 1].it)
 					{
-						in2 = god_create_item(18);
+						in2 = god_create_item(IT_REDFLOWER);
 						it[in2].carried = cn;
 						ch[cn].citem = in2;
 
@@ -2091,7 +2091,7 @@ int npc_want_item(int cn, int in)
 		}
 	}
 
-	if (it[in].temp==833 || it[in].temp==267)
+	if (it[in].temp==IT_GREENLINGESSENCE || it[in].temp==IT_RATLINGESSENCE)
 	{
 		ch[cn].citem = in;
 		it[in].carried = cn;
@@ -2238,7 +2238,7 @@ int npc_grave_logic(int cn)
 		{
 			if ((in = map[x + y * MAPX].it)!=0)
 			{
-				if (it[in].temp==170 &&
+				if (it[in].temp==IT_TOMBSTONE &&
 				    can_go(ch[cn].x, ch[cn].y, it[in].x, it[in].y) &&
 				    do_char_can_see_item(cn, in) &&
 				    !npc_already_searched_grave(cn, in))
@@ -2685,7 +2685,7 @@ void npc_driver_low(int cn)
 
 				for (m = 0; m<n; m++)
 				{
-					co = pop_create_char(503 + m, 0);
+					co = pop_create_char(CT_SHIVA1ST + m, 0);
 					if (!co)
 					{
 						do_sayx(cn, "create char (%d)", m);

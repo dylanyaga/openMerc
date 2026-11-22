@@ -1426,7 +1426,7 @@ void plr_newlogin(int nr)
 		return;
 	}
 	temp = player[nr].race;
-	if (temp!=2 && temp!=3 && temp!=4 && temp!=76 && temp!=77 && temp!=78)
+	if (temp!=CT_MERCENARY_M && temp!=CT_TEMPLAR_M && temp!=CT_HARAKIM_M && temp!=CT_MERCENARY_F && temp!=CT_TEMPLAR_F && temp!=CT_HARAKIM_F)
 	{
 		temp = 2;
 	}

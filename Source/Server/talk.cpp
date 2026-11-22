@@ -1144,7 +1144,7 @@ void answer_greeting(int cn, int co)
 /*	simplified by DB 1.5.2000 */
 	if (ch[cn].text[2][0] && ch[cn].text[2][0]!='#')
 	{
-		if((ch[cn].temp == 180) && (ch[co].kindred & KIN_PURPLE))
+		if((ch[cn].temp == CT_PRIEST) && (ch[co].kindred & KIN_PURPLE))
 		{
 			do_sayx(cn, "Greetings, %s!", ch[co].name);
 			return;
@@ -1234,7 +1234,7 @@ void answer_buyhealth(int cn, int co)
 	}
 
 	ch[co].data[CHD_BSPOINTS] += 6;
-	in = god_create_item(101);
+	in = god_create_item(IT_HEALPOTION);
 	god_give_char(in, co);
 
 	do_sayx(cn, "There you are, %s. A healing potion. Thank you for your help!", ch[co].name);
@@ -1253,7 +1253,7 @@ void answer_buymana(int cn, int co)
 	}
 
 	ch[co].data[CHD_BSPOINTS] += 9;
-	in = god_create_item(102);
+	in = god_create_item(IT_MANAPOTION);
 	god_give_char(in, co);
 
 	do_sayx(cn, "There you are, %s. A mana potion. Thank you for your help!", ch[co].name);

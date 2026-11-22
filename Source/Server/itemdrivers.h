@@ -212,7 +212,7 @@ enum
 	IDD_EXPLORE_FLAGS1ST  = 0,  /* 0-3: bits set in CHD_EXPLORE1ST..+3 */
 	IDD_EXPLORE_EXP       = 4,  /* experience (average) */
 	/* IDR_GREENBALL */
-	IDD_GREENBALL_KIND    = 0,  /* greenling spawned: template 553 + this */
+	IDD_GREENBALL_KIND    = 0,  /* greenling spawned: template CT_GREENLING1ST + this */
 	/* IDR_HOLYWATER */
 	IDD_HOLYWATER_DAMAGE  = 0,  /* damage to undead */
 	/* IDR_TRAP */

@@ -73,49 +73,49 @@ int pop_create_item(int temp, int cn)
 		switch(temp)                                            // gorn uniques
 		{
 		case    27:
-			in = god_create_item(542);
+			in = god_create_item(IT_GORN_BRONZE_DAGGER);
 			break;                                          // bronze dagger
 		case    28:
-			in = god_create_item(543);
+			in = god_create_item(IT_GORN_STEEL_DAGGER);
 			break;                                          // steel dagger
 		case    29:
-			in = god_create_item(544);
+			in = god_create_item(IT_GORN_GOLDEN_DAGGER);
 			break;                                          // gold dagger
 		case    30:
-			in = god_create_item(545);
+			in = god_create_item(IT_GORN_CRYSTAL_DAGGER);
 			break;                                          // crystal dagger
 		case    523:
-			in = god_create_item(546);
+			in = god_create_item(IT_GORN_TITANIUM_DAGGER);
 			break;                                          // titan dagger
 		case    31:
-			in = god_create_item(547);
+			in = god_create_item(IT_GORN_BRONZE_SWORD);
 			break;                                          // bronze sword
 		case    32:
-			in = god_create_item(548);
+			in = god_create_item(IT_GORN_STEEL_SWORD);
 			break;                                          // steel sword
 		case    33:
-			in = god_create_item(549);
+			in = god_create_item(IT_GORN_GOLDEN_SWORD);
 			break;                                          // gold sword
 		case    34:
-			in = god_create_item(550);
+			in = god_create_item(IT_GORN_CRYSTAL_SWORD);
 			break;                                          // crystal sword
 		case    524:
-			in = god_create_item(551);
+			in = god_create_item(IT_GORN_TITANIUM_SWORD);
 			break;                                          // titan sword
 		case    35:
-			in = god_create_item(552);
+			in = god_create_item(IT_GORN_BRONZE_TWOHANDER);
 			break;                                          // bronze two
 		case    36:
-			in = god_create_item(553);
+			in = god_create_item(IT_GORN_STEEL_TWOHANDER);
 			break;                                          // steel two
 		case    37:
-			in = god_create_item(554);
+			in = god_create_item(IT_GORN_GOLDEN_TWOHANDER);
 			break;                                          // gold two
 		case    38:
-			in = god_create_item(555);
+			in = god_create_item(IT_GORN_CRYSTAL_TWOHANDER);
 			break;                                          // crystal two
 		case    125:
-			in = god_create_item(556);
+			in = god_create_item(IT_GORN_TITANIUM_TWOHANDER);
 			break;                                          // titan two
 		default:
 			break;
@@ -127,49 +127,49 @@ int pop_create_item(int temp, int cn)
 		switch(temp)                                            // kwai uniques
 		{
 		case    27:
-			in = god_create_item(527);
+			in = god_create_item(IT_KWAI_BRONZE_DAGGER);
 			break;                                          // bronze dagger
 		case    28:
-			in = god_create_item(528);
+			in = god_create_item(IT_KWAI_STEEL_DAGGER);
 			break;                                          // steel dagger
 		case    29:
-			in = god_create_item(529);
+			in = god_create_item(IT_KWAI_GOLDEN_DAGGER);
 			break;                                          // gold dagger
 		case    30:
-			in = god_create_item(530);
+			in = god_create_item(IT_KWAI_CRYSTAL_DAGGER);
 			break;                                          // crystal dagger
 		case    523:
-			in = god_create_item(531);
+			in = god_create_item(IT_KWAI_TITANIUM_DAGGER);
 			break;                                          // titan dagger
 		case    31:
-			in = god_create_item(532);
+			in = god_create_item(IT_KWAI_BRONZE_SWORD);
 			break;                                          // bronze sword
 		case    32:
-			in = god_create_item(533);
+			in = god_create_item(IT_KWAI_STEEL_SWORD);
 			break;                                          // steel sword
 		case    33:
-			in = god_create_item(534);
+			in = god_create_item(IT_KWAI_GOLDEN_SWORD);
 			break;                                          // gold sword
 		case    34:
-			in = god_create_item(535);
+			in = god_create_item(IT_KWAI_CRYSTAL_SWORD);
 			break;                                          // crystal sword
 		case    524:
-			in = god_create_item(536);
+			in = god_create_item(IT_KWAI_TITANIUM_SWORD);
 			break;                                          // titan sword
 		case    35:
-			in = god_create_item(537);
+			in = god_create_item(IT_KWAI_BRONZE_TWOHANDER);
 			break;                                          // bronze two
 		case    36:
-			in = god_create_item(538);
+			in = god_create_item(IT_KWAI_STEEL_TWOHANDER);
 			break;                                          // steel two
 		case    37:
-			in = god_create_item(539);
+			in = god_create_item(IT_KWAI_GOLDEN_TWOHANDER);
 			break;                                          // gold two
 		case    38:
-			in = god_create_item(540);
+			in = god_create_item(IT_KWAI_CRYSTAL_TWOHANDER);
 			break;                                          // crystal two
 		case    125:
-			in = god_create_item(541);
+			in = god_create_item(IT_KWAI_TITANIUM_TWOHANDER);
 			break;                                          // titan two
 		default:
 			break;
@@ -181,49 +181,49 @@ int pop_create_item(int temp, int cn)
 		switch(temp)                                            // purple one uniques
 		{
 		case    27:
-			in = god_create_item(572);
+			in = god_create_item(IT_PURPLE_BRONZE_DAGGER);
 			break;                                          // bronze dagger
 		case    28:
-			in = god_create_item(573);
+			in = god_create_item(IT_PURPLE_STEEL_DAGGER);
 			break;                                          // steel dagger
 		case    29:
-			in = god_create_item(574);
+			in = god_create_item(IT_PURPLE_GOLDEN_DAGGER);
 			break;                                          // gold dagger
 		case    30:
-			in = god_create_item(575);
+			in = god_create_item(IT_PURPLE_CRYSTAL_DAGGER);
 			break;                                          // crystal dagger
 		case    523:
-			in = god_create_item(576);
+			in = god_create_item(IT_PURPLE_TITANIUM_DAGGER);
 			break;                                          // titan dagger
 		case    31:
-			in = god_create_item(577);
+			in = god_create_item(IT_PURPLE_BRONZE_SWORD);
 			break;                                          // bronze sword
 		case    32:
-			in = god_create_item(578);
+			in = god_create_item(IT_PURPLE_STEEL_SWORD);
 			break;                                          // steel sword
 		case    33:
-			in = god_create_item(579);
+			in = god_create_item(IT_PURPLE_GOLDEN_SWORD);
 			break;                                          // gold sword
 		case    34:
-			in = god_create_item(580);
+			in = god_create_item(IT_PURPLE_CRYSTAL_SWORD);
 			break;                                          // crystal sword
 		case    524:
-			in = god_create_item(581);
+			in = god_create_item(IT_PURPLE_TITANIUM_SWORD);
 			break;                                          // titan sword
 		case    35:
-			in = god_create_item(582);
+			in = god_create_item(IT_PURPLE_BRONZE_TWOHANDER);
 			break;                                          // bronze two
 		case    36:
-			in = god_create_item(583);
+			in = god_create_item(IT_PURPLE_STEEL_TWOHANDER);
 			break;                                          // steel two
 		case    37:
-			in = god_create_item(584);
+			in = god_create_item(IT_PURPLE_GOLDEN_TWOHANDER);
 			break;                                          // gold two
 		case    38:
-			in = god_create_item(585);
+			in = god_create_item(IT_PURPLE_CRYSTAL_TWOHANDER);
 			break;                                          // crystal two
 		case    125:
-			in = god_create_item(586);
+			in = god_create_item(IT_PURPLE_TITANIUM_TWOHANDER);
 			break;                                          // titan two
 		default:
 			break;
@@ -236,49 +236,49 @@ int pop_create_item(int temp, int cn)
 		switch(temp)                                            // skua uniques
 		{
 		case    27:
-			in = god_create_item(280);
+			in = god_create_item(IT_SKUA_BRONZE_DAGGER);
 			break;                                          // bronze dagger
 		case    28:
-			in = god_create_item(281);
+			in = god_create_item(IT_SKUA_STEEL_DAGGER);
 			break;                                          // steel dagger
 		case    29:
-			in = god_create_item(282);
+			in = god_create_item(IT_SKUA_GOLDEN_DAGGER);
 			break;                                          // gold dagger
 		case    30:
-			in = god_create_item(283);
+			in = god_create_item(IT_SKUA_CRYSTAL_DAGGER);
 			break;                                          // crystal dagger
 		case    523:
-			in = god_create_item(525);
+			in = god_create_item(IT_SKUA_TITANIUM_DAGGER);
 			break;                                          // titan dagger
 		case    31:
-			in = god_create_item(284);
+			in = god_create_item(IT_SKUA_BRONZE_SWORD);
 			break;                                          // bronze sword
 		case    32:
-			in = god_create_item(285);
+			in = god_create_item(IT_SKUA_STEEL_SWORD);
 			break;                                          // steel sword
 		case    33:
-			in = god_create_item(286);
+			in = god_create_item(IT_SKUA_GOLDEN_SWORD);
 			break;                                          // gold sword
 		case    34:
-			in = god_create_item(287);
+			in = god_create_item(IT_SKUA_CRYSTAL_SWORD);
 			break;                                          // crystal sword
 		case    524:
-			in = god_create_item(526);
+			in = god_create_item(IT_SKUA_TITANIUM_SWORD);
 			break;                                          // titan sword
 		case    35:
-			in = god_create_item(288);
+			in = god_create_item(IT_SKUA_BRONZE_TWOHANDER);
 			break;                                          // bronze two
 		case    36:
-			in = god_create_item(289);
+			in = god_create_item(IT_SKUA_STEEL_TWOHANDER);
 			break;                                          // steel two
 		case    37:
-			in = god_create_item(290);
+			in = god_create_item(IT_SKUA_GOLDEN_TWOHANDER);
 			break;                                          // gold two
 		case    38:
-			in = god_create_item(291);
+			in = god_create_item(IT_SKUA_CRYSTAL_TWOHANDER);
 			break;                                          // crystal two
 		case    125:
-			in = god_create_item(292);
+			in = god_create_item(IT_SKUA_TITANIUM_TWOHANDER);
 			break;                                          // titan two
 		default:
 			break;

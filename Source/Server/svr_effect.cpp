@@ -25,7 +25,7 @@ int is_beam(int in)
 	{
 		return( 0);
 	}
-	if (it[in].temp!=453)
+	if (it[in].temp!=IT_SUPPORTBEAM)
 	{
 		return( 0);
 	}
@@ -265,7 +265,7 @@ void effect_tick(void)
 
 							if (temp && (ch[co].flags & CF_RESPAWN))
 							{
-								if (temp==189 || temp==561)
+								if (temp==CT_RATLINGKING || temp==CT_GREENLINGKING)
 								{
 									fx_add_effect(FX_RESPAWNTIMER, TICKS * 60 * 20 + RANDOM(TICKS * 60 * 5), ch_temp[temp].x, ch_temp[temp].y, temp);
 								}
@@ -299,7 +299,7 @@ void effect_tick(void)
 				map[m].flags &= ~MF_GFX_TOMB;
 				map[m].flags &= ~MF_MOVEBLOCK;
 
-				in = god_create_item(170);
+				in = god_create_item(IT_TOMBSTONE);
 				it[in].data[IDD_TOMB_BODY] = co;
 				if (ch[co].data[CHD_BODY_PLAYER])
 				{

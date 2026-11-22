@@ -1157,34 +1157,34 @@ int use_labtransfer(int cn, int nr, int exp)
 	switch(nr)
 	{
 	case 1:
-		co = pop_create_char(137, 0);
+		co = pop_create_char(CT_GROLMWARRIOR, 0);
 		break;                                          // grolms
 	case 2:
-		co = pop_create_char(156, 0);
+		co = pop_create_char(CT_LIZARDWARRIOR, 0);
 		break;                                          // lizard
 	case 3:
-		co = pop_create_char(278, 0);
+		co = pop_create_char(CT_SPELLCASTER, 0);
 		break;                                          // spellcaster
 	case 4:
-		co = pop_create_char(315, 0);
+		co = pop_create_char(CT_KNIGHT, 0);
 		break;                                          // knight
 	case 5:
-		co = pop_create_char(328, 0);
+		co = pop_create_char(CT_UNDEAD, 0);
 		break;                                          // undead
 	case 6:
-		co = pop_create_char(458, 0);
+		co = pop_create_char(CT_SKELETON, 0);
 		break;                                          // light&dark
 	case 7:
-		co = pop_create_char(462, 0);
+		co = pop_create_char(CT_GOLEM_LAB7, 0);
 		break;                                          // underwater
 	case 8:
-		co = pop_create_char(845, 0);
+		co = pop_create_char(CT_GOLEM_LAB8, 0);
 		break;                                          // forest / golem
 	case 9:
-		co = pop_create_char(919, 0);
+		co = pop_create_char(CT_LIBRARIAN, 0);
 		break;                                          // riddle
 	case 10:
-		co = pop_create_char(1164, 0);
+		co = pop_create_char(CT_ICEGARGOYLE, 0);
 		break;                                          // seasons
 	default:
 		do_char_log(cn, 0, "Sorry, could not determine which enemy to send you.\n");

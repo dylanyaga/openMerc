@@ -3307,7 +3307,7 @@ void god_grolm(int cn)
 {
 	int co;
 
-	co = pop_create_char(386, 1);
+	co = pop_create_char(CT_GROLM, 1);
 	if (co)
 	{
 		chlog(cn, "IMP: is now playing %s (%d)", ch[co].name, co);
@@ -3322,7 +3322,7 @@ void god_grolm_info(int cn)
 
 	for (co = 1; co<MAXCHARS; co++)
 	{
-		if (ch[co].temp==498)
+		if (ch[co].temp==CT_GROLMY)
 		{
 			break;
 		}
@@ -3347,7 +3347,7 @@ void god_grolm_start(int cn)
 
 	for (co = 1; co<MAXCHARS; co++)
 	{
-		if (ch[co].temp==498)
+		if (ch[co].temp==CT_GROLMY)
 		{
 			break;
 		}
@@ -3372,7 +3372,7 @@ void god_gargoyle(int cn)
 {
 	int co;
 
-	co = pop_create_char(495, 1);
+	co = pop_create_char(CT_GARGOYLE, 1);
 	if (co)
 	{
 		chlog(cn, "is now playing %s (%d)", ch[co].name, co);

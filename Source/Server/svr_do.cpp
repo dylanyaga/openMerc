@@ -91,7 +91,7 @@ void do_area_log(int cn, int co, int xs, int ys, int font, const char *format, .
 			{
 				if (cc!=cn && cc!=co)
 				{
-					if (!ch[cc].player && ch[cc].temp!=15)
+					if (!ch[cc].player && ch[cc].temp!=CT_LGUARD)
 					{
 						continue;
 					}
@@ -365,7 +365,7 @@ void do_char_log(int cn, int font, const char *format, ...)
 	va_list args;
 	char buf[1024];
 
-	if (!ch[cn].player && ch[cn].temp!=15)
+	if (!ch[cn].player && ch[cn].temp!=CT_LGUARD)
 	{
 		return;
 	}
@@ -458,7 +458,7 @@ void do_announce(int source, int author, const char *format, ...)
 	for (n = 1; n<MAXCHARS; n++)
 	{
 		/* various tests to exclude listeners (n) */
-		if (!ch[n].player && ch[n].temp!=15)
+		if (!ch[n].player && ch[n].temp!=CT_LGUARD)
 		{
 			continue;                              // not a player
 		}
@@ -507,7 +507,7 @@ void do_caution(int source, int author, const char *format, ...)
 	for (n = 1; n<MAXCHARS; n++)
 	{
 		/* various tests to exclude listeners (n) */
-		if (!ch[n].player && ch[n].temp!=15)
+		if (!ch[n].player && ch[n].temp!=CT_LGUARD)
 		{
 			continue;                              // not a player
 		}
@@ -797,7 +797,7 @@ void do_shout(int cn, char *text)
 
 	for (n = 1; n<MAXCHARS; n++)
 	{
-		if (((ch[n].flags & (CF_PLAYER | CF_USURP)) || ch[n].temp==15) && ch[n].used==USE_ACTIVE && ((!(ch[n].flags & CF_NOSHOUT) && !do_is_ignore(cn, n, 0)) || (ch[cn].flags & CF_GOD)))
+		if (((ch[n].flags & (CF_PLAYER | CF_USURP)) || ch[n].temp==CT_LGUARD) && ch[n].used==USE_ACTIVE && ((!(ch[n].flags & CF_NOSHOUT) && !do_is_ignore(cn, n, 0)) || (ch[cn].flags & CF_GOD)))
 		{
 			do_char_log(n, 3, "%s", buf);
 			if (ch[n].flags & CF_CCP)
@@ -1985,7 +1985,7 @@ void do_make_soulstone(int cn, int cexp)
 {
 	int in, rank;
 
-	in = god_create_item(1146);
+	in = god_create_item(IT_SOULSTONE);
 	if (in)
 	{
 		rank = points2rank(cexp);
@@ -3026,7 +3026,7 @@ void do_say(int cn, char *text)
 	{
 		for (n = 0; n<20; n++)
 		{
-			if ((in = ch[cn].spell[n])!=0 && it[in].temp==648)
+			if ((in = ch[cn].spell[n])!=0 && it[in].temp==IT_GREENPILL)
 			{
 				break;                                          // blue pill
 			}
@@ -5017,19 +5017,19 @@ void really_update_char(int cn)
 				ch[cn].sprite_override = it[m].sprite_override;
 			}
 
-			if (it[m].temp==635)
+			if (it[m].temp==IT_INFRA_GREEN)
 			{
 				infra |= 1;
 			}
-			if (it[m].temp==637)
+			if (it[m].temp==IT_INFRA_RED)
 			{
 				infra |= 2;
 			}
-			if (it[m].temp==639)
+			if (it[m].temp==IT_INFRA_BLUE)
 			{
 				infra |= 4;
 			}
-			if (it[m].temp==641)
+			if (it[m].temp==IT_INFRA_BROWN)
 			{
 				infra |= 8;
 			}
@@ -5374,7 +5374,7 @@ void do_regenerate(int cn)
 		gothp += 650;
 	}
 
-	if ((in = ch[cn].worn[WN_NECK]) && it[in].temp==768) // amulet of ankh
+	if ((in = ch[cn].worn[WN_NECK]) && it[in].temp==IT_ANKHAMULET) // amulet of ankh
 	{
 		if (ch[cn].skill[SK_REGEN][0])
 		{
@@ -5490,7 +5490,7 @@ void do_regenerate(int cn)
 				}
 			}
 
-			if (it[in].temp==649)
+			if (it[in].temp==IT_BLUEPILL)
 			{
 				uwater = 0;
 			}

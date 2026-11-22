@@ -704,7 +704,7 @@ void plr_drop(int cn)
 	if (in & 0x80000000)
 	{
 		tmp = in & 0x7FFFFFFF;
-		in  = god_create_item(1); // blank template
+		in  = god_create_item(IT_BLANK); // blank template
 		if (!in)
 		{
 			ch[cn].cerrno = ERR_FAILED;

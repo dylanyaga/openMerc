@@ -118,7 +118,7 @@ void npc_malte_low(int cn)
 		do_sayx(cn, "I found this part of the coin, and I heard that Damor in Aston has another one. Ask him for the 'Black Stronghold Coin'.");
 		ch[cn].data[MALTE_TIMER] = globs->ticker + TICKS * 5;
 		ch[cn].data[MALTE_STATE]++;
-		in = ch[cn].citem = god_create_item(763);
+		in = ch[cn].citem = god_create_item(IT_BSCOIN_EMPTY);
 		it[in].carried = cn;
 		ch[cn].misc_action  = DR_GIVE;
 		ch[cn].misc_target1 = co;

@@ -18,7 +18,10 @@
  *                 player is saved in one transaction when entering and
  *                 leaving, both sides of a transfer together, and the
  *                 online players in turn while the game runs (one per
- *                 save_player call), all of them at shutdown.
+ *                 save_player call), all of them at shutdown. The
+ *                 globals (the clock, counters) come from world.db too
+ *                 and are saved at every sync and at shutdown; the ban
+ *                 list is in world.db instead of banlist.dat.
  * server.conf `storage` picks one: dat (default) or sqlite.
  *
  * The player hooks take character numbers. A hook may be called for a
@@ -53,6 +56,10 @@ public:
 	/* value moved between cn and co (give, shop, depot; co may be an NPC
 	   or cn itself): what both own now belongs together */
 	virtual void transfer(int cn, int co) = 0;
+
+	/* the ban list (bans.h): read at start-up, written after each change */
+	virtual void load_bans() = 0;
+	virtual void save_bans() = 0;
 };
 
 class DatStorage : public Storage
@@ -66,6 +73,8 @@ public:
 	void player_logout(int) override {}
 	void save_player(int cn) override;
 	void transfer(int, int) override {}
+	void load_bans() override;      /* banlist.dat */
+	void save_bans() override;
 };
 
 class Db;
@@ -83,6 +92,8 @@ public:
 	void player_logout(int cn) override;
 	void save_player(int cn) override;
 	void transfer(int cn, int co) override;
+	void load_bans() override;
+	void save_bans() override;
 
 	/* players saved so far, and saves that failed (logged) */
 	long saves() const { return(saves_); }

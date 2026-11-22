@@ -697,7 +697,7 @@ void init_world(unsigned int seed, int write_pidfile)
 	god_init_freelist();
 	god_init_badnames();
 	init_badwords();
-	god_read_banlist();
+	storage().load_bans();
 	reset_changed_items();
 
 	// remove lab items from all players (leave this here for a while!)

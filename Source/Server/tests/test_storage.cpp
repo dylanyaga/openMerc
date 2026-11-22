@@ -172,7 +172,7 @@ TEST_CASE("storage sqlite: the same session as with dat, and the players end up 
 	std::string log = read_file(b.path / "sim.log");
 	INFO(log.substr(log.size()>3000 ? log.size() - 3000 : 0));
 	CHECK(log.find("Storage sqlite: 4 players loaded")!=std::string::npos);
-	CHECK(log.find("players saved in world.db")!=std::string::npos);
+	CHECK(log.find("players and the globals saved in world.db")!=std::string::npos);
 	CHECK(log.find("ERROR")==std::string::npos);
 
 	Db db;
@@ -180,4 +180,11 @@ TEST_CASE("storage sqlite: the same session as with dat, and the players end up 
 	Stmt st(db, "SELECT count(*) FROM characters");
 	REQUIRE(st.step());
 	CHECK(st.integer(0)==5);    /* the 4 imported and the new one */
+
+	/* the globals came from the database and went back with the clock moved on */
+	CHECK(log.find("Storage sqlite: globals (ticker")!=std::string::npos);
+	Stmt ticker(db, "SELECT ticker FROM globals");
+	REQUIRE(ticker.step());
+	int saved = ticker.integer(0);
+	CHECK(saved>=400);
 }

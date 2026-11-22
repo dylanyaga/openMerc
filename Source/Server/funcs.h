@@ -173,7 +173,6 @@ void god_implist(int cn);
 void god_set_gflag(int cn, int flag);
 void god_init_badnames(void);
 int god_is_badname(char *name);
-int god_read_banlist(void);
 void god_shutup(int cn, int co);
 
 // ---- do ----

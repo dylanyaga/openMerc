@@ -7,6 +7,8 @@
 #include "db.h"
 #include "db_schema.h"
 #include "player_db.h"
+#include "globals_db.h"
+#include "bans.h"
 #include "server.h"
 #include "config.h"
 #include "storage.h"
@@ -31,6 +33,16 @@ void DatStorage::close()
 void DatStorage::save_player(int cn)
 {
 	pop_save_char(cn);
+}
+
+void DatStorage::load_bans()
+{
+	god_read_banlist();
+}
+
+void DatStorage::save_bans()
+{
+	god_write_banlist();
 }
 
 SqliteStorage::SqliteStorage() : db_(new Db)
@@ -80,12 +92,30 @@ bool SqliteStorage::open()
 		return(false);
 	}
 	xlog("Storage sqlite: %s", msg.c_str());
+	if (globals_db_load(*db_))
+	{
+		xlog("Storage sqlite: globals (ticker %d) loaded", world.globals->ticker);
+	}
+	else
+	{
+		xlog("Storage sqlite: no globals in %s yet; keeping global.dat's (saved from now on)", db_file());
+	}
 	return(true);
 }
 
 void SqliteStorage::sync(bool wait)
 {
 	world.sync(wait);
+	if (db_->is_open())
+	{
+		Transaction tx(*db_);
+
+		if (!tx.ok() || !globals_db_save(*db_) || !tx.commit())
+		{
+			failures_++;
+			xlog("ERROR: storage sqlite: could not save the globals: %s", db_->error().c_str());
+		}
+	}
 	if (wait && db_->is_open())
 	{
 		db_->exec("PRAGMA wal_checkpoint(PASSIVE)");
@@ -110,9 +140,9 @@ void SqliteStorage::close()
 				n++;
 			}
 		}
-		if (tx.commit())
+		if (tx.ok() && globals_db_save(*db_) && tx.commit())
 		{
-			xlog("Storage sqlite: %d players saved in %s", n, db_file());
+			xlog("Storage sqlite: %d players and the globals saved in %s", n, db_file());
 		}
 		else
 		{
@@ -177,6 +207,25 @@ void SqliteStorage::save_player(int)
 void SqliteStorage::transfer(int cn, int co)
 {
 	save(cn, co, "transfer");
+}
+
+void SqliteStorage::load_bans()
+{
+	if (!bans_db_load(*db_))
+	{
+		xlog("ERROR: storage sqlite: could not read the ban list: %s", db_->error().c_str());
+	}
+}
+
+void SqliteStorage::save_bans()
+{
+	Transaction tx(*db_);
+
+	if (!tx.ok() || !bans_db_save(*db_) || !tx.commit())
+	{
+		failures_++;
+		xlog("ERROR: storage sqlite: could not save the ban list: %s", db_->error().c_str());
+	}
 }
 
 static DatStorage dat_storage;

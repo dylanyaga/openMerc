@@ -107,7 +107,7 @@ grep -q "AddressSanitizer\|runtime error:" "$RUN/console.log" && fail "sanitizer
 [ "$STATUS" -eq 0 ] || fail "server exited with status $STATUS"
 grep -q "Server down" "$RUN/console.log" || fail "no 'Server down' line in the log"
 if [ "$STORAGE" = sqlite ]; then
-	grep -q "players saved in world.db" "$RUN/console.log" || fail "no 'players saved' line at the shutdown"
+	grep -q "players and the globals saved in world.db" "$RUN/console.log" || fail "no 'players saved' line at the shutdown"
 fi
 
 # GF_DIRTY (bit 5 of globs->flags) must be cleared by unload()

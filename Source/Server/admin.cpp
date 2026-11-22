@@ -22,6 +22,8 @@
 #include "db.h"
 #include "db_schema.h"
 #include "player_db.h"
+#include "globals_db.h"
+#include "bans.h"
 
 /* new login keys for the player <name>, in the character array as mapped
    (the World while serving, or char.dat mapped by the CLI command) */
@@ -266,15 +268,35 @@ int cmd_players_dat(bool import)
 		return(1);
 	}
 	if (!world.chars.map(DATDIR "/char.dat", MAXCHARS, nullptr, MappedRegion::Create::no) ||
-	    !world.items.map(DATDIR "/item.dat", MAXITEM, nullptr, MappedRegion::Create::no))
+	    !world.items.map(DATDIR "/item.dat", MAXITEM, nullptr, MappedRegion::Create::no) ||
+	    !world.globals.map(DATDIR "/global.dat", 1, nullptr, MappedRegion::Create::no))
 	{
 		return(1);
 	}
 	ok = import ? player_db_import(db, msg) : player_db_export(db, msg);
-	if (!import)
+	if (ok && import)
 	{
+		/* the globals and banlist.dat (none = no bans) */
+		Transaction tx(db);
+
+		god_read_banlist();
+		ok = tx.ok() && globals_db_save(db) && bans_db_save(db) && tx.commit();
+		msg += ok ? "; the globals and " + std::to_string(maxban) + " ban list places too" : "; saving the globals/bans failed: " + db.error();
+	}
+	else if (ok)
+	{
+		if (globals_db_load(db))
+		{
+			msg += "; the globals too";
+		}
+		if (bans_db_load(db))
+		{
+			ok = god_write_banlist()!=0;
+			msg += ok ? "; banlist.dat written" : "; writing banlist.dat failed";
+		}
 		world.chars.sync(true);
 		world.items.sync(true);
+		world.globals.sync(true);
 	}
 	fprintf(ok ? stdout : stderr, "%s%s\n", ok ? "" : "merc-server: ", msg.c_str());
 	return(ok ? 0 : 1);

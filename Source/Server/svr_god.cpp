@@ -19,6 +19,8 @@
 #include <unistd.h>
 
 #include "server.h"
+#include "bans.h"
+#include "storage.h"
 #include "config.h"
 #include "driver.h"
 
@@ -3562,16 +3564,6 @@ void do_enemy(int cn, char *npc, char *victim)
 }
 
 
-#define MAXBAN 250
-
-struct ban
-{
-	char creator[80];
-	char victim[80];
-
-	unsigned int addr;
-};
-
 struct ban ban[MAXBAN];
 int maxban = 0;
 
@@ -3680,7 +3672,7 @@ void god_add_ban(int cn, int co)
 
 	chlog(cn, "IMP: banned %s (%d)", world.chars[co].name, co);
 
-	god_write_banlist();
+	storage().save_bans();
 }
 
 void god_del_ban(int cn, int nr)
@@ -3693,7 +3685,7 @@ void god_del_ban(int cn, int nr)
 	ban[nr].addr = 0;
 	do_char_log(cn, 2, "Done.\n");
 
-	god_write_banlist();
+	storage().save_bans();
 }
 
 void god_list_ban(int cn)
@@ -3781,7 +3773,7 @@ int ban_character(const char *creator, int co, std::string &msg)
 	{
 		msg = std::string(world.chars[co].name) + ": no new networks to ban (none known, or all banned already).";
 	}
-	god_write_banlist();
+	storage().save_bans();
 	return(added);
 }
 
@@ -3792,7 +3784,7 @@ int ban_address(const char *creator, unsigned int addr, std::string &msg)
 
 	msg = r>0 ? "Banned " + ban_addr_str(addr) + " (class C)." :
 	      r==0 ? ban_addr_str(addr) + " is already banned." : std::string("The ban list is full.");
-	god_write_banlist();
+	storage().save_bans();
 	return(r>0);
 }
 
@@ -3803,7 +3795,7 @@ bool ban_remove(int nr)
 		return(false);
 	}
 	ban[nr].addr = 0;
-	god_write_banlist();
+	storage().save_bans();
 	return(true);
 }
 

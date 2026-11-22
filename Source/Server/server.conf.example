@@ -29,3 +29,10 @@ god_password_hash =
 checkpoint_minutes = 15
 checkpoint_keep = 4
 checkpoint_dir = .checkpoint
+
+# The log (server.log, or --log-file) rotates by size: when it passes
+# log_max_mb it becomes server.log.1 and older ones shift up to
+# server.log.<log_keep>; the oldest is dropped. log_max_mb = 0: never
+# (SIGHUP still reopens the file, for an external logrotate).
+log_max_mb = 50
+log_keep = 5

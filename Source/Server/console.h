@@ -5,7 +5,7 @@
 #ifndef OPENMERC_CONSOLE_H
 #define OPENMERC_CONSOLE_H
 
-void console_start(void);   /* before the game loop */
+void console_start(int port);   /* before the game loop */
 void console_poll(void);    /* once per game loop pass: runs any complete lines typed */
 
 #endif

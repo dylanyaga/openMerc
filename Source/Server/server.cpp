@@ -6,7 +6,9 @@
 
  **************************************************************************/
 
+#include <mutex>
 #include <string>
+#include <vector>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -31,6 +33,7 @@
 #include "world.h"
 #include "console.h"
 #include "checkpoint.h"
+#include "logfile.h"
 
 volatile int quit = 0;
 
@@ -41,15 +44,71 @@ FILE *logfp;
 static const char *log_path = "server.log";  /* reopened on SIGHUP */
 static bool log_echo = false;                 /* serve: also show the log on the terminal */
 
+static std::mutex log_mutex;                  /* the checkpoint writer logs from its own thread */
+static volatile sig_atomic_t log_reopen = 0;  /* set by SIGHUP */
+static long log_max_bytes = 0;                /* rotate past this size; 0 = never */
+static int log_keep = 5;
+
+void log_configure(void)
+{
+	std::lock_guard<std::mutex> lock(log_mutex);
+
+	log_max_bytes = (long)(atof(config_get("log_max_mb", "50")) * 1024 * 1024);
+	log_keep = atoi(config_get("log_keep", "5"));
+	if (log_keep<1)
+	{
+		log_keep = 1;
+	}
+}
+
+void log_set_echo(bool on)
+{
+	log_echo = on;
+}
+
+const char *log_file_name(void)
+{
+	return(log_path);
+}
+
+void log_reopen_request(void)
+{
+	log_reopen = 1;
+}
+
+/* <log>.<keep-1> -> <log>.<keep>, ..., <log> -> <log>.1, then a new <log>
+   (log_mutex held) */
+static void log_rotate_locked(void)
+{
+	char from[512], to[512];
+	int n;
+
+	fclose(logfp);
+	for (n = log_keep - 1; n>=1; n--)
+	{
+		snprintf(from, sizeof(from), "%s.%d", log_path, n);
+		snprintf(to, sizeof(to), "%s.%d", log_path, n + 1);
+		rename(from, to);
+	}
+	snprintf(to, sizeof(to), "%s.1", log_path);
+	rename(log_path, to);
+	logfp = fopen(log_path, "a");
+	if (!logfp)
+	{
+		logfp = stderr;     /* keep logging somewhere */
+	}
+}
+
 /* one finished log line: stamp it, write it to the log (and the terminal) */
 static void log_line(const char *text)
 {
+	std::lock_guard<std::mutex> lock(log_mutex);
 	struct tm tm;
 	time_t t;
 	char stamp[32];
 
 	time(&t);
-	localtime_r(&t, &tm);   /* the checkpoint writer logs from its own thread */
+	localtime_r(&t, &tm);
 	snprintf(stamp, sizeof(stamp), "%02d.%02d.%02d %02d:%02d:%02d: ",
 	         tm.tm_mday, tm.tm_mon + 1, tm.tm_year - 100,
 	         tm.tm_hour, tm.tm_min, tm.tm_sec);
@@ -59,6 +118,17 @@ static void log_line(const char *text)
 		fprintf(stderr, "%s\n", text);  /* a CLI command before any log is open */
 		return;
 	}
+	if (log_reopen && logfp!=stdout && logfp!=stderr)
+	{
+		log_reopen = 0;
+		fclose(logfp);
+		logfp = fopen(log_path, "a");
+		if (!logfp)
+		{
+			logfp = stderr;
+		}
+		fprintf(logfp, "%sSIGHUP: re-opened the log\n", stamp);
+	}
 	fprintf(logfp, "%s%s\n", stamp, text);
 	fflush(logfp);
 	if (log_echo && logfp!=stdout)
@@ -66,6 +136,68 @@ static void log_line(const char *text)
 		fprintf(stdout, "%s%s\n", stamp, text);
 		fflush(stdout);
 	}
+	if (log_max_bytes>0 && logfp!=stdout && logfp!=stderr && ftell(logfp)>=log_max_bytes)
+	{
+		log_rotate_locked();
+	}
+}
+
+std::vector<std::string> log_tail(int n)
+{
+	std::vector<std::string> lines;
+	std::string chunk, data;
+	FILE *f;
+	long size, pos;
+	int newlines = 0;
+
+	{
+		std::lock_guard<std::mutex> lock(log_mutex);
+		f = fopen(log_path, "r");
+	}
+	if (!f)
+	{
+		return(lines);
+	}
+	fseek(f, 0, SEEK_END);
+	size = pos = ftell(f);
+	/* read backwards in blocks until there are n+1 newlines (or the start) */
+	while (pos>0 && newlines<=n)
+	{
+		long len = pos>=65536 ? 65536 : pos;
+
+		pos -= len;
+		chunk.resize((size_t)len);
+		fseek(f, pos, SEEK_SET);
+		if (fread(&chunk[0], 1, (size_t)len, f)!=(size_t)len)
+		{
+			break;
+		}
+		for (char c : chunk)
+		{
+			newlines += c=='\n';
+		}
+		data = chunk + data;
+	}
+	fclose(f);
+	(void)size;
+
+	size_t start = data.size(), end = data.size();
+	if (end && data[end - 1]=='\n')
+	{
+		end--;
+	}
+	while ((int)lines.size()<n && end>0)
+	{
+		start = data.rfind('\n', end - 1);
+		start = start==std::string::npos ? 0 : start + 1;
+		lines.insert(lines.begin(), data.substr(start, end - start));
+		if (start==0)
+		{
+			break;
+		}
+		end = start - 1;
+	}
+	return(lines);
 }
 
 char  mod[256];
@@ -645,20 +777,7 @@ void game_loop(int sock)
 
 void logrotate(int dummy)
 {
-	xlog("SIGHUP received, closing log...");
-	if (logfp!=stdout)
-	{
-		fclose(logfp);
-	}
-	if (logfp!=stdout)
-	{
-		logfp = fopen(log_path, "a");
-	}
-	if (!logfp)
-	{
-		exit(1);
-	}
-	xlog("Re-opened log...");
+	log_reopen_request();   /* the log code reopens it at the next line */
 }
 
 
@@ -1128,6 +1247,7 @@ int cmd_serve(const ServeOptions &opt)
 	{
 		return(1);
 	}
+	log_configure();
 	if (globs->flags & GF_DIRTY)
 	{
 		xlog("Data files were not cleanly unmounted (starting anyway: --allow-dirty).");
@@ -1163,8 +1283,9 @@ int cmd_serve(const ServeOptions &opt)
 	init_world((unsigned int)time(NULL), 1);
 
 	xlog("Entering game loop...");
-	console_start();
 	checkpoint_start();
+	console_start(opt.port);
+	log_set_echo(false);    /* from here on the terminal is the console; the log is in the file */
 
 	while (!doleave)
 	{
@@ -1183,6 +1304,7 @@ int cmd_serve(const ServeOptions &opt)
 		{
 			if  (ltimer==0)
 			{
+				log_set_echo(true);     /* show the shutdown */
 				// kick all players
 				for (n = 1; n<MAXPLAYER; n++)
 				{

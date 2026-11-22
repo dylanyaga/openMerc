@@ -3,8 +3,9 @@
 * Run `chmod +x setup.sh`
 * Run `./setup.sh`
 * Change directories to `/home/merc/`
-* Run the server with: `./merc-server serve`. It runs in the terminal, shows the log (also written to
-  `server.log`) and takes console commands (type `help`); `shutdown` or `CTRL + C` stops it.
+* Run the server with: `./merc-server serve`. It runs in the terminal as a console (type `help`):
+  the log goes to `server.log` (shown on the terminal only while starting and shutting down;
+  `log [lines]` shows its end); `shutdown` or `CTRL + C` stops it.
   `./start.sh` runs it in a tmux session called `merc` (`tmux attach -t merc`), `./shutdown.sh` stops it.
 * After further changes, run `make` to build and `make install` to deploy (existing world data is kept; `make install-data` replaces it)
 
@@ -15,7 +16,7 @@ or `--data-dir DIR`.
 
 | Command | What it does |
 |---|---|
-| `serve` | run the game server in this terminal with a console; log on the terminal and in `server.log` (`--log-file FILE`). `--port N` (default `$MERC_PORT`, else 5555), `--allow-dirty` to start after a crash |
+| `serve` | run the game server in this terminal with a console; the log goes to `server.log` (`--log-file FILE`). `--port N` (default `$MERC_PORT`, else 5555), `--allow-dirty` to start after a crash |
 | `populate`, `remove`, `wipe`, `lights`, `skills`, `load-chars`, `save-chars` | maintenance jobs (the server must be stopped) |
 | `reset-password <player>` | new login keys for a player (works while the server runs) |
 | `respawn <number\|name>` | reset an NPC template now, or list templates matching a name |
@@ -26,6 +27,7 @@ The server console (while `serve` runs):
 
 | Command | What it does |
 |---|---|
+| `log [lines]` | the last lines of the log (default 20) |
 | `who` | connections: name, character number, position, address |
 | `stats` | uptime, tick, players online, traffic |
 | `say <text>` | announce to everyone online |
@@ -54,6 +56,8 @@ creates `server.conf` from it if there is none. Currently:
   copies of the world. The live files are changed in place, so a crash can leave a half-finished
   tick in them; after one, `serve` refuses to start and offers `merc-server restore` (back to the
   newest checkpoint; the replaced files are kept in `.checkpoint/replaced-*`) or `--allow-dirty`.
+* `log_max_mb` / `log_keep` (50 / 5): the log rotates by size into `server.log.1` ... `.5`
+  (0 = never; SIGHUP still reopens the file for an external logrotate).
 * `god_password_hash`: hash of the creator password (players who say it become a greater
   god). Make it with `openssl passwd -6`. Empty by default: nobody can. Keep `server.conf`
   private (`chmod 600`).

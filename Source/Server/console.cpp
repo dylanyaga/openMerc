@@ -10,7 +10,9 @@
 #include <cerrno>
 #include <cstdarg>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
+#include <vector>
 #include <poll.h>
 #include <string>
 #include <strings.h>
@@ -21,6 +23,7 @@
 #include "console.h"
 #include "checkpoint.h"
 #include "world.h"
+#include "logfile.h"
 
 extern volatile int quit;
 
@@ -56,6 +59,7 @@ static int find_player(const char *name)
 static void cmd_help(const char *)
 {
 	out("Console commands:");
+	out("  log [lines]                the last lines of the log (default 20)");
 	out("  who                        players online");
 	out("  stats                      uptime, players, traffic");
 	out("  say <text>                 announce <text> to everyone online");
@@ -180,6 +184,21 @@ static void cmd_respawn_live(const char *what)
 	out("%s", msg.c_str());
 }
 
+static void cmd_log(const char *args)
+{
+	int n = *args ? atoi(args) : 20;
+
+	if (n<1 || n>5000)
+	{
+		out("Usage: log [lines]   (1-5000, default 20)");
+		return;
+	}
+	for (const std::string &l : log_tail(n))
+	{
+		out("%s", l.c_str());
+	}
+}
+
 static void cmd_save(const char *)
 {
 	world.sync(true);
@@ -205,6 +224,7 @@ static const struct
 	void (*run)(const char *args);
 } commands[] = {
 	{ "help", cmd_help }, { "?", cmd_help },
+	{ "log", cmd_log },
 	{ "who", cmd_who },
 	{ "stats", cmd_stats },
 	{ "say", cmd_say },
@@ -249,13 +269,14 @@ static void run_line(std::string line)
 	out("Unknown command \"%s\" (type help).", cmd.c_str());
 }
 
-void console_start(void)
+void console_start(int port)
 {
 	struct pollfd p = { 0, POLLIN, 0 };
 
 	started = time(NULL);
 	/* no usable stdin (closed or not readable): run without a console */
 	enabled = poll(&p, 1, 0)>=0 && !(p.revents & (POLLNVAL | POLLERR));
+	out("Server running on port %d. The log is in %s (console: log [lines]).", port, log_file_name());
 	if (enabled)
 	{
 		out("Console ready: type help for the commands.");

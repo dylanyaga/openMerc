@@ -23,29 +23,29 @@ static void boost_char(int cn, int divi)
 
 	for (n = 0; n<5; n++)
 	{
-		if (ch[cn].attrib[n][0]>divi)
+		if (world.chars[cn].attrib[n][0]>divi)
 		{
-			ch[cn].attrib[n][0] += RANDOM(ch[cn].attrib[n][0] / divi);
+			world.chars[cn].attrib[n][0] += RANDOM(world.chars[cn].attrib[n][0] / divi);
 		}
 	}
 	for (n = 0; n<MAXSKILL; n++)
 	{
-		if (ch[cn].skill[n][0]>divi)
+		if (world.chars[cn].skill[n][0]>divi)
 		{
-			ch[cn].skill[n][0] += RANDOM(ch[cn].skill[n][0] / divi);
+			world.chars[cn].skill[n][0] += RANDOM(world.chars[cn].skill[n][0] / divi);
 		}
 	}
 
-	sprintf(buf, "Strong %s", ch[cn].name);
-	memset(ch[cn].name, 0, 40);     // = strncpy(name, buf, 39) + name[39] = 0
-	memcpy(ch[cn].name, buf, min(strlen(buf), (size_t)39));
-	strncpy(ch[cn].reference, buf, 39);
-	ch[cn].reference[39] = 0;
+	sprintf(buf, "Strong %s", world.chars[cn].name);
+	memset(world.chars[cn].name, 0, 40);     // = strncpy(name, buf, 39) + name[39] = 0
+	memcpy(world.chars[cn].name, buf, min(strlen(buf), (size_t)39));
+	strncpy(world.chars[cn].reference, buf, 39);
+	world.chars[cn].reference[39] = 0;
 
 	in = god_create_item(IT_SOULSTONE);
 	if (in)
 	{
-		exp  = ch[cn].points_tot / 10 + RANDOM(ch[cn].points_tot / 20 + 1);
+		exp  = world.chars[cn].points_tot / 10 + RANDOM(world.chars[cn].points_tot / 20 + 1);
 		rank = points2rank(exp);
 
 		sprintf(world.items[in].name, "Soulstone");
@@ -130,12 +130,12 @@ static int spawn_penta_enemy(int in)
 	{
 		return( 0);
 	}
-	ch[cn].flags &= ~CF_RESPAWN;
-	ch[cn].data[0]  = in;
-	ch[cn].data[NPD_RESTPOS] = world.items[in].x + world.items[in].y * MAPX;
-	ch[cn].data[NPD_RANDWALK] = TICKS * 60 * 2;
-	ch[cn].data[NPD_RANDWALKDIST] = 8;
-	ch[cn].dir = 1;
+	world.chars[cn].flags &= ~CF_RESPAWN;
+	world.chars[cn].data[0]  = in;
+	world.chars[cn].data[NPD_RESTPOS] = world.items[in].x + world.items[in].y * MAPX;
+	world.chars[cn].data[NPD_RANDWALK] = TICKS * 60 * 2;
+	world.chars[cn].data[NPD_RANDWALKDIST] = 8;
+	world.chars[cn].dir = 1;
 
 	if (!RANDOM(25))
 	{
@@ -145,7 +145,7 @@ static int spawn_penta_enemy(int in)
 	if (!god_drop_char_fuzzy(cn, world.items[in].x, world.items[in].y))
 	{
 		god_destroy_items(cn);
-		ch[cn].used = USE_EMPTY;
+		world.chars[cn].used = USE_EMPTY;
 		return(0);
 	}
 	else
@@ -161,34 +161,34 @@ static void solved_pentagram(int cn, int in)
 	int n, bonus;
 
 	bonus = (world.items[in].data[IDD_PENTA_NUMBER] * world.items[in].data[IDD_PENTA_NUMBER] * 3) / 7 + 1;
-	ch[cn].data[CHD_PENTEXP] += bonus;
+	world.chars[cn].data[CHD_PENTEXP] += bonus;
 
 	do_char_log(cn, 0, "You solved the pentagram quest. Congratulations! You will get %d bonus experience points.\n", bonus);
 	chlog(cn, "Solved pentagram quest");
 
 	for (n = 1; n<MAXCHARS; n++)
 	{
-		if (ch[n].used==USE_EMPTY)
+		if (world.chars[n].used==USE_EMPTY)
 		{
 			continue;
 		}
-		if (!(ch[n].flags & (CF_PLAYER | CF_USURP)))
+		if (!(world.chars[n].flags & (CF_PLAYER | CF_USURP)))
 		{
 			continue;
 		}
 
-		if (ch[n].used==USE_ACTIVE)
+		if (world.chars[n].used==USE_ACTIVE)
 		{
 			if (n!=cn)
 			{
-				do_char_log(n, 0, "%s solved the pentagram quest!\n", ch[cn].name);
+				do_char_log(n, 0, "%s solved the pentagram quest!\n", world.chars[cn].name);
 			}
 		}
 
-		if (ch[n].data[CHD_PENTEXP])
+		if (world.chars[n].data[CHD_PENTEXP])
 		{
-			do_give_exp(n, ch[n].data[CHD_PENTEXP], 0, -1);
-			ch[n].data[CHD_PENTEXP] = 0;
+			do_give_exp(n, world.chars[n].data[CHD_PENTEXP], 0, -1);
+			world.chars[n].data[CHD_PENTEXP] = 0;
 		}
 	}
 
@@ -230,7 +230,7 @@ int use_pentagram(int cn, int in)
 		{
 			for (m = 1; m<4; m++)
 			{
-				if ((co = world.items[in].data[m])==0 || ch[co].data[0]!=in || ch[co].used==USE_EMPTY || (ch[co].flags & CF_BODY))
+				if ((co = world.items[in].data[m])==0 || world.chars[co].data[0]!=in || world.chars[co].used==USE_EMPTY || (world.chars[co].flags & CF_BODY))
 				{
 					world.items[in].data[m] = spawn_penta_enemy(in);
 				}
@@ -239,7 +239,7 @@ int use_pentagram(int cn, int in)
 		return(0);
 	}
 
-	r1 = points2rank(ch[cn].points_tot);
+	r1 = points2rank(world.chars[cn].points_tot);
 	r2 = world.items[in].data[IDD_PENTA_LEVEL];
 	if (r2<5)
 	{
@@ -358,7 +358,7 @@ int use_pentagram(int cn, int in)
 			exp += (bv[n] * bv[n]) / 7 + 1;
 		}
 	}
-	ch[cn].data[CHD_PENTEXP] = exp;
+	world.chars[cn].data[CHD_PENTEXP] = exp;
 	do_char_log(cn, 1, "Your pentagrammas are worth a total of %d experience points. Note that only the highest 5 pentagrammas count towards your experience bonus.\n", exp);
 	do_char_log(cn, 1, "There are %d pentagrammas total, of which %d are active.\n", tot, act);
 
@@ -372,7 +372,7 @@ int use_pentagram(int cn, int in)
 
 	for (m = 1; m<4; m++)
 	{
-		if ((co = world.items[in].data[m])==0 || ch[co].data[0]!=in || ch[co].used==USE_EMPTY || (ch[co].flags & CF_BODY))
+		if ((co = world.items[in].data[m])==0 || world.chars[co].data[0]!=in || world.chars[co].used==USE_EMPTY || (world.chars[co].flags & CF_BODY))
 		{
 			world.items[in].data[m] = spawn_penta_enemy(in);
 		}
@@ -410,7 +410,7 @@ void pentagram(int in)
 
 	for (n = 1; n<4; n++)
 	{
-		if ((cn = world.items[in].data[n])==0 || ch[cn].data[0]!=in || ch[cn].used==USE_EMPTY || (ch[cn].flags & CF_BODY))
+		if ((cn = world.items[in].data[n])==0 || world.chars[cn].data[0]!=in || world.chars[cn].used==USE_EMPTY || (world.chars[cn].flags & CF_BODY))
 		{
 			world.items[in].data[n] = spawn_penta_enemy(in);
 			break;

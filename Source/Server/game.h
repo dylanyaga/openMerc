@@ -8,8 +8,7 @@
  * (Server, netserver.h), the console, checkpoints and the shutdown. The
  * simulation calls step() itself, with scripted players in between.
  *
- * Transitional (until S9): the world is still the global `world` and its
- * arrays; Game uses them.
+ * The world is the global `world` (world.h); Game and the game code use it.
  */
 #ifndef OPENMERC_GAME_H
 #define OPENMERC_GAME_H

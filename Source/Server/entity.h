@@ -9,8 +9,8 @@
  * passed where an item number is expected. Converting from a plain int is
  * explicit; .nr() gives the int back for code that isn't converted yet.
  *
- * Transitional: the handles reach the records through the global arrays
- * (ch, it, ch_temp, it_temp: see world.h); that becomes the World in S9.
+ * The handles reach the records through the World (world.chars,
+ * world.items: world.h).
  */
 #ifndef OPENMERC_ENTITY_H
 #define OPENMERC_ENTITY_H
@@ -58,8 +58,8 @@ public:
 	constexpr explicit operator bool() const { return(id_.value!=0); }   /* someone (not checked: sane()) */
 
 	/* the record (unchecked: test sane() first where the number may be bad) */
-	struct character &rec() const { return(ch[id_.value]); }
-	struct character *operator->() const { return(&ch[id_.value]); }
+	struct character &rec() const { return(world.chars[id_.value]); }
+	struct character *operator->() const { return(&world.chars[id_.value]); }
 
 	/* number and state */
 	constexpr bool sane() const { return(id_.sane()); }

@@ -55,7 +55,7 @@ int use_create_item(int cn, int in)
 		world.items[in2].data[IDD_PERSONAL_OWNER] = cn;
 
 		sprintf(buf, "%s Engraved in it are the letters \"%s\".",
-		        world.items[in2].description, ch[cn].name);
+		        world.items[in2].description, world.chars[cn].name);
 		if (strlen(buf)<200)
 		{
 			strcpy(world.items[in2].description, buf);
@@ -87,7 +87,7 @@ int use_create_gold(int cn, int in)
 
 	do_char_log(cn, 1, "You got a %dG.\n", n);
 	chlog(cn, "Got %dG from %s", n, world.items[in].name);
-	ch[cn].gold += n * 100;
+	world.chars[cn].gold += n * 100;
 
 	return(1);
 }
@@ -105,7 +105,7 @@ int use_create_item2(int cn, int in)
 		return( 0);
 	}
 
-	if ((in3 = ch[cn].citem)==0 || (in3 & 0x80000000))
+	if ((in3 = world.chars[cn].citem)==0 || (in3 & 0x80000000))
 	{
 		return( 0);
 	}
@@ -133,7 +133,7 @@ int use_create_item2(int cn, int in)
 	chlog(cn, "Got %s from %s", world.items[in2].name, world.items[in].name);
 
 	world.items[in3].used = USE_EMPTY;
-	ch[cn].citem = 0;
+	world.chars[cn].citem = 0;
 
 	return(1);
 }
@@ -217,24 +217,24 @@ int use_bag(int cn, int in)
 	int co, owner;
 
 	co = world.items[in].data[IDD_TOMB_BODY];
-	owner = ch[co].data[CHD_CORPSEOWNER];
+	owner = world.chars[co].data[CHD_CORPSEOWNER];
 
 	// prevent graverobbing by the unauthorized
-	if (owner && owner!=cn && !may_attack_msg(cn, owner, 0) && ch[owner].data[CHD_ALLOW]!=cn)
+	if (owner && owner!=cn && !may_attack_msg(cn, owner, 0) && world.chars[owner].data[CHD_ALLOW]!=cn)
 	{
 		do_char_log(cn, 0, "This is %s's grave, not yours. "
 		            "You may only search it with %s permission.\n",
-		            ch[owner].name, HIS_HER(owner));
-		if (IS_ACTIVECHAR(co) && ch[owner].x)
+		            world.chars[owner].name, HIS_HER(owner));
+		if (IS_ACTIVECHAR(co) && world.chars[owner].x)
 		{
 			do_char_log(owner, 0, "%s just tried to search your grave. "
 			            "You must #ALLOW %s if you want %s to.\n",
-			            ch[cn].name, ch[cn].name, HIM_HER(cn));
+			            world.chars[cn].name, world.chars[cn].name, HIM_HER(cn));
 		}
 		return(0);
 	}
 
-	do_char_log(cn, 1, "You search the remains of %s.\n", ch[co].reference);
+	do_char_log(cn, 1, "You search the remains of %s.\n", world.chars[co].reference);
 	do_look_char(cn, co, 0, 0, 1);
 	return(1);
 }
@@ -271,43 +271,43 @@ int use_pile(int cn, int in)
 
 	// decide what the player's gonna find
 	chance = 6;
-	if (ch[cn].luck<0)
+	if (world.chars[cn].luck<0)
 	{
 		chance++;
 	}
-	if (ch[cn].luck<=-100)
+	if (world.chars[cn].luck<=-100)
 	{
 		chance++;
 	}
-	if (ch[cn].luck<=-500)
+	if (world.chars[cn].luck<=-500)
 	{
 		chance++;
 	}
-	if (ch[cn].luck<=-1000)
+	if (world.chars[cn].luck<=-1000)
 	{
 		chance++;
 	}
-	if (ch[cn].luck<=-2000)
+	if (world.chars[cn].luck<=-2000)
 	{
 		chance++;
 	}
-	if (ch[cn].luck<=-3000)
+	if (world.chars[cn].luck<=-3000)
 	{
 		chance++;
 	}
-	if (ch[cn].luck<=-4000)
+	if (world.chars[cn].luck<=-4000)
 	{
 		chance++;
 	}
-	if (ch[cn].luck<=-6000)
+	if (world.chars[cn].luck<=-6000)
 	{
 		chance++;
 	}
-	if (ch[cn].luck<=-8000)
+	if (world.chars[cn].luck<=-8000)
 	{
 		chance++;
 	}
-	if (ch[cn].luck<=-10000)
+	if (world.chars[cn].luck<=-10000)
 	{
 		chance++;
 	}
@@ -343,7 +343,7 @@ int use_garbage(int cn, int in)
 	}
 	/* if no character, do nothing */
 
-	if ((in2 = ch[cn].citem)==0)
+	if ((in2 = world.chars[cn].citem)==0)
 	{
 		do_char_log(cn, 1, "You feel that you could dispose of unwanted items in this digusting garbage can.\n");
 		return(0);
@@ -351,13 +351,13 @@ int use_garbage(int cn, int in)
 	if (in2 & 0x80000000)
 	{
 		val = in2 & 0x7fffffff;
-		ch[cn].citem = 0;
+		world.chars[cn].citem = 0;
 
 		do_char_log(cn, 1, "You disposed of %u gold and %u silver.\n", val / 100, val % 100);
 	}
 	else
 	{
-		ch[cn].citem = 0;
+		world.chars[cn].citem = 0;
 		world.items[in2].used = USE_EMPTY;
 		/* JC, 000615: set item in hand to nothing, effectively destroying it */
 

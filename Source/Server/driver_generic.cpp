@@ -17,18 +17,18 @@ int follow_driver(int cn, int co)
 	{
 		return( 0);
 	}
-	if (ch[co].tox<5 || ch[co].tox>MAPX - 6 || ch[co].toy<5 || ch[co].toy>MAPY - 6)
+	if (world.chars[co].tox<5 || world.chars[co].tox>MAPX - 6 || world.chars[co].toy<5 || world.chars[co].toy>MAPY - 6)
 	{
 		return( 0);
 	}
 
-	if (!(IS_COMPANION(cn) && ch[cn].data[CHD_MASTER]==co) && !do_char_can_see(cn, co))
+	if (!(IS_COMPANION(cn) && world.chars[cn].data[CHD_MASTER]==co) && !do_char_can_see(cn, co))
 	{
 		return( 0);
 	}
 
-	m = ch[co].tox + ch[co].toy * MAPX;
-	dir = ch[co].dir;
+	m = world.chars[co].tox + world.chars[co].toy * MAPX;
+	dir = world.chars[co].dir;
 
 	switch(dir)
 	{
@@ -65,52 +65,52 @@ int follow_driver(int cn, int co)
 	    world.map[m - 1 - MAPX].ch==(unsigned int)cn)
 	{
 
-		if (ch[cn].dir==dir)
+		if (world.chars[cn].dir==dir)
 		{
-			ch[cn].misc_action = DR_IDLE;
+			world.chars[cn].misc_action = DR_IDLE;
 			return( 1);
 		}
 
-		ch[cn].misc_action = DR_TURN;
-		x = ch[cn].x;
-		y = ch[cn].y;
+		world.chars[cn].misc_action = DR_TURN;
+		x = world.chars[cn].x;
+		y = world.chars[cn].y;
 
 		switch(dir)
 		{
 		case DX_UP:
-			ch[cn].misc_target1 = x;
-			ch[cn].misc_target2 = y - 1;
+			world.chars[cn].misc_target1 = x;
+			world.chars[cn].misc_target2 = y - 1;
 			break;
 		case DX_DOWN:
-			ch[cn].misc_target1 = x;
-			ch[cn].misc_target2 = y + 1;
+			world.chars[cn].misc_target1 = x;
+			world.chars[cn].misc_target2 = y + 1;
 			break;
 		case DX_LEFT:
-			ch[cn].misc_target1 = x - 1;
-			ch[cn].misc_target2 = y;
+			world.chars[cn].misc_target1 = x - 1;
+			world.chars[cn].misc_target2 = y;
 			break;
 		case DX_RIGHT:
-			ch[cn].misc_target1 = x + 1;
-			ch[cn].misc_target2 = y;
+			world.chars[cn].misc_target1 = x + 1;
+			world.chars[cn].misc_target2 = y;
 			break;
 		case DX_LEFTUP:
-			ch[cn].misc_target1 = x - 1;
-			ch[cn].misc_target2 = y - 1;
+			world.chars[cn].misc_target1 = x - 1;
+			world.chars[cn].misc_target2 = y - 1;
 			break;
 		case DX_LEFTDOWN:
-			ch[cn].misc_target1 = x - 1;
-			ch[cn].misc_target2 = y + 1;
+			world.chars[cn].misc_target1 = x - 1;
+			world.chars[cn].misc_target2 = y + 1;
 			break;
 		case DX_RIGHTUP:
-			ch[cn].misc_target1 = x + 1;
-			ch[cn].misc_target2 = y - 1;
+			world.chars[cn].misc_target1 = x + 1;
+			world.chars[cn].misc_target2 = y - 1;
 			break;
 		case DX_RIGHTDOWN:
-			ch[cn].misc_target1 = x + 1;
-			ch[cn].misc_target2 = y + 1;
+			world.chars[cn].misc_target1 = x + 1;
+			world.chars[cn].misc_target2 = y + 1;
 			break;
 		default:
-			ch[cn].misc_action = DR_IDLE;
+			world.chars[cn].misc_action = DR_IDLE;
 			break;
 		}
 		return( 1);
@@ -157,8 +157,8 @@ int follow_driver(int cn, int co)
 		return( 0);
 	}
 
-	ch[cn].goto_x = m % MAPX;
-	ch[cn].goto_y = m / MAPX;
+	world.chars[cn].goto_x = m % MAPX;
+	world.chars[cn].goto_y = m / MAPX;
 
 	return(1);
 }
@@ -167,12 +167,12 @@ void player_driver_med(int cn)
 {
 	int co; //,m,dir,x,y;
 
-	if (ch[cn].data[CHD_FOLLOWSUSPEND] + TICKS * 15>world.globals->ticker)
+	if (world.chars[cn].data[CHD_FOLLOWSUSPEND] + TICKS * 15>world.globals->ticker)
 	{
 		return;
 	}
 
-	if ((co = ch[cn].data[CHD_FOLLOWING])!=0)
+	if ((co = world.chars[cn].data[CHD_FOLLOWING])!=0)
 	{
 		follow_driver(cn, co);
 	}
@@ -183,22 +183,22 @@ void drv_moveto(int cn, int x, int y)
 	int ret;
 
 	/* why did i do that? it seems identical.
-	   if (ch[cn].flags&(CF_PLAYER)) ret=char_moveto(cn,x,y,0,0,0);
+	   if (world.chars[cn].flags&(CF_PLAYER)) ret=char_moveto(cn,x,y,0,0,0);
 	   else                          ret=char_moveto(cn,x,y,0,0,0); */
 
 	ret = char_moveto(cn, x, y, 0, 0, 0);
 
 	if (ret)
 	{
-		ch[cn].goto_x = 0;
+		world.chars[cn].goto_x = 0;
 	}
 	if (ret==-1)
 	{
-		ch[cn].last_action = ERR_FAILED;
+		world.chars[cn].last_action = ERR_FAILED;
 	}
 	else if (ret==1)
 	{
-		ch[cn].last_action = ERR_SUCCESS;
+		world.chars[cn].last_action = ERR_SUCCESS;
 	}
 }
 
@@ -206,11 +206,11 @@ void drv_turnto(int cn, int x, int y)
 {
 	int dir;
 
-	dir = drv_dcoor2dir(x - ch[cn].x, y - ch[cn].y);
-	if (dir==ch[cn].dir)
+	dir = drv_dcoor2dir(x - world.chars[cn].x, y - world.chars[cn].y);
+	if (dir==world.chars[cn].dir)
 	{
-		ch[cn].misc_action = DR_IDLE;
-		ch[cn].last_action = ERR_SUCCESS;
+		world.chars[cn].misc_action = DR_IDLE;
+		world.chars[cn].last_action = ERR_SUCCESS;
 	}
 	else
 	{
@@ -220,7 +220,7 @@ void drv_turnto(int cn, int x, int y)
 		}
 		else
 		{
-			ch[cn].last_action = ERR_FAILED;
+			world.chars[cn].last_action = ERR_FAILED;
 		}
 	}
 }
@@ -232,15 +232,15 @@ void drv_dropto(int cn, int x, int y)
 	ret = char_dropto(cn, x, y);
 	if (ret)
 	{
-		ch[cn].misc_action = DR_IDLE;
+		world.chars[cn].misc_action = DR_IDLE;
 	}
 	if (ret==-1)
 	{
-		ch[cn].last_action = ERR_FAILED;
+		world.chars[cn].last_action = ERR_FAILED;
 	}
 	else if (ret==1)
 	{
-		ch[cn].last_action = ERR_SUCCESS;
+		world.chars[cn].last_action = ERR_SUCCESS;
 	}
 
 }
@@ -252,15 +252,15 @@ void drv_pickupto(int cn, int x, int y)
 	ret = char_pickupto(cn, x, y);
 	if (ret)
 	{
-		ch[cn].misc_action = DR_IDLE;
+		world.chars[cn].misc_action = DR_IDLE;
 	}
 	if (ret==-1)
 	{
-		ch[cn].last_action = ERR_FAILED;
+		world.chars[cn].last_action = ERR_FAILED;
 	}
 	else if (ret==1)
 	{
-		ch[cn].last_action = ERR_SUCCESS;
+		world.chars[cn].last_action = ERR_SUCCESS;
 	}
 
 }
@@ -281,15 +281,15 @@ void drv_useto(int cn, int x, int y)
 
 	if (ret && (!in || world.items[in].driver!=IDR_MINEWALL))
 	{
-		ch[cn].misc_action = DR_IDLE;
+		world.chars[cn].misc_action = DR_IDLE;
 	}
 	if (ret==-1)
 	{
-		ch[cn].last_action = ERR_FAILED;
+		world.chars[cn].last_action = ERR_FAILED;
 	}
 	else if (ret==1)
 	{
-		ch[cn].last_action = ERR_SUCCESS;
+		world.chars[cn].last_action = ERR_SUCCESS;
 	}
 
 }
@@ -300,35 +300,35 @@ void drv_use(int cn, int nr)
 
 	if (nr<20)
 	{
-		if (!(in = ch[cn].worn[nr]))
+		if (!(in = world.chars[cn].worn[nr]))
 		{
-			ch[cn].last_action = ERR_FAILED;
-			ch[cn].use_nr = 0;
+			world.chars[cn].last_action = ERR_FAILED;
+			world.chars[cn].use_nr = 0;
 			return;
 		}
 	}
 	else
 	{
-		if (!(in = ch[cn].item[nr - 20]))
+		if (!(in = world.chars[cn].item[nr - 20]))
 		{
-			ch[cn].last_action = ERR_FAILED;
-			ch[cn].use_nr = 0;
+			world.chars[cn].last_action = ERR_FAILED;
+			world.chars[cn].use_nr = 0;
 			return;
 		}
 	}
 
 	use_driver(cn, in, 1);    // HACK! This should go through plr_act as well!
-	if (ch[cn].cerrno==ERR_SUCCESS)
+	if (world.chars[cn].cerrno==ERR_SUCCESS)
 	{
-		ch[cn].last_action = ERR_SUCCESS;
+		world.chars[cn].last_action = ERR_SUCCESS;
 	}
-	if (ch[cn].cerrno==ERR_FAILED)
+	if (world.chars[cn].cerrno==ERR_FAILED)
 	{
-		ch[cn].last_action = ERR_FAILED;
+		world.chars[cn].last_action = ERR_FAILED;
 	}
 
-	ch[cn].cerrno = ERR_NONE;
-	ch[cn].use_nr = 0;
+	world.chars[cn].cerrno = ERR_NONE;
+	world.chars[cn].use_nr = 0;
 }
 
 void drv_attack_char(int cn, int co)
@@ -338,12 +338,12 @@ void drv_attack_char(int cn, int co)
 	ret = char_attack_char(cn, co);
 	if (ret==-1)
 	{
-		ch[cn].attack_cn = 0;
-		ch[cn].last_action = ERR_FAILED;
+		world.chars[cn].attack_cn = 0;
+		world.chars[cn].last_action = ERR_FAILED;
 	}
 	else if (ret==1)
 	{
-		ch[cn].last_action = ERR_SUCCESS;
+		world.chars[cn].last_action = ERR_SUCCESS;
 	}
 }
 
@@ -354,132 +354,132 @@ void drv_give_char(int cn, int co)
 	ret = char_give_char(cn, co);
 	if (ret)
 	{
-		ch[cn].misc_action = DR_IDLE;
+		world.chars[cn].misc_action = DR_IDLE;
 	}
 	if (ret==-1)
 	{
-		ch[cn].last_action = ERR_FAILED;
+		world.chars[cn].last_action = ERR_FAILED;
 	}
 	else if (ret==1)
 	{
-		ch[cn].last_action = ERR_SUCCESS;
+		world.chars[cn].last_action = ERR_SUCCESS;
 	}
 }
 
 void drv_bow(int cn)
 {
-	if (ch[cn].dir==DX_LEFTUP)
+	if (world.chars[cn].dir==DX_LEFTUP)
 	{
 		act_turn_left(cn);
 		return;
 	}
-	if (ch[cn].dir==DX_LEFTDOWN)
+	if (world.chars[cn].dir==DX_LEFTDOWN)
 	{
 		act_turn_down(cn);
 		return;
 	}
-	if (ch[cn].dir==DX_RIGHTUP)
+	if (world.chars[cn].dir==DX_RIGHTUP)
 	{
 		act_turn_up(cn);
 		return;
 	}
-	if (ch[cn].dir==DX_RIGHTDOWN)
+	if (world.chars[cn].dir==DX_RIGHTDOWN)
 	{
 		act_turn_right(cn);
 		return;
 	}
 
 	act_bow(cn);    // HACK!! this should go through driver_etc like moveto!
-	ch[cn].misc_action = DR_IDLE;
-	ch[cn].cerrno = ERR_NONE;
-	ch[cn].last_action = ERR_SUCCESS;
+	world.chars[cn].misc_action = DR_IDLE;
+	world.chars[cn].cerrno = ERR_NONE;
+	world.chars[cn].last_action = ERR_SUCCESS;
 }
 
 void drv_wave(int cn)
 {
-	if (ch[cn].dir==DX_LEFTUP)
+	if (world.chars[cn].dir==DX_LEFTUP)
 	{
 		act_turn_left(cn);
 		return;
 	}
-	if (ch[cn].dir==DX_LEFTDOWN)
+	if (world.chars[cn].dir==DX_LEFTDOWN)
 	{
 		act_turn_down(cn);
 		return;
 	}
-	if (ch[cn].dir==DX_RIGHTUP)
+	if (world.chars[cn].dir==DX_RIGHTUP)
 	{
 		act_turn_up(cn);
 		return;
 	}
-	if (ch[cn].dir==DX_RIGHTDOWN)
+	if (world.chars[cn].dir==DX_RIGHTDOWN)
 	{
 		act_turn_right(cn);
 		return;
 	}
 
 	act_wave(cn); // HACK!! this should go through driver_etc like moveto!
-	ch[cn].misc_action = DR_IDLE;
-	ch[cn].cerrno = ERR_NONE;
-	ch[cn].last_action = ERR_SUCCESS;
+	world.chars[cn].misc_action = DR_IDLE;
+	world.chars[cn].cerrno = ERR_NONE;
+	world.chars[cn].last_action = ERR_SUCCESS;
 }
 
 void drv_skill(int cn)
 {
-	if (ch[cn].dir==DX_LEFTUP)
+	if (world.chars[cn].dir==DX_LEFTUP)
 	{
 		act_turn_left(cn);
 		return;
 	}
-	if (ch[cn].dir==DX_LEFTDOWN)
+	if (world.chars[cn].dir==DX_LEFTDOWN)
 	{
 		act_turn_down(cn);
 		return;
 	}
-	if (ch[cn].dir==DX_RIGHTUP)
+	if (world.chars[cn].dir==DX_RIGHTUP)
 	{
 		act_turn_up(cn);
 		return;
 	}
-	if (ch[cn].dir==DX_RIGHTDOWN)
+	if (world.chars[cn].dir==DX_RIGHTDOWN)
 	{
 		act_turn_right(cn);
 		return;
 	}
 
 	act_skill(cn);          // HACK!! this should go through driver_etc like moveto!
-	ch[cn].skill_target2 = ch[cn].skill_nr;
-	ch[cn].skill_nr = 0;
-	ch[cn].cerrno = ERR_NONE;
-	ch[cn].last_action = ERR_SUCCESS;
+	world.chars[cn].skill_target2 = world.chars[cn].skill_nr;
+	world.chars[cn].skill_nr = 0;
+	world.chars[cn].cerrno = ERR_NONE;
+	world.chars[cn].last_action = ERR_SUCCESS;
 }
 
 void driver(int cn)
 {
 	unsigned long long prof;
 
-	if (!(ch[cn].flags & (CF_PLAYER | CF_USURP)))
+	if (!(world.chars[cn].flags & (CF_PLAYER | CF_USURP)))
 	{
 		prof = prof_start();
 		npc_driver_high(cn);
 		prof_stop(39, prof);
 	}
 
-	if (ch[cn].flags & CF_CCP)
+	if (world.chars[cn].flags & CF_CCP)
 	{
 		prof = prof_start();
 		ccp_driver(cn);
 		prof_stop(41, prof);
 	}
 
-	if (ch[cn].use_nr)
+	if (world.chars[cn].use_nr)
 	{
 		prof = prof_start();
-		drv_use(cn, ch[cn].use_nr);
+		drv_use(cn, world.chars[cn].use_nr);
 		prof_stop(38, prof);
 		return;
 	}
-	if (ch[cn].skill_nr)
+	if (world.chars[cn].skill_nr)
 	{
 		prof = prof_start();
 		drv_skill(cn);
@@ -487,32 +487,32 @@ void driver(int cn)
 		return;
 	}
 
-	if ((ch[cn].flags & (CF_PLAYER | CF_USURP)) && !ch[cn].attack_cn)
+	if ((world.chars[cn].flags & (CF_PLAYER | CF_USURP)) && !world.chars[cn].attack_cn)
 	{
 		prof = prof_start();
 		player_driver_med(cn);
 		prof_stop(40, prof);
 	}
 
-	if (ch[cn].goto_x)
+	if (world.chars[cn].goto_x)
 	{
 		prof = prof_start();
-		drv_moveto(cn, ch[cn].goto_x, ch[cn].goto_y);
+		drv_moveto(cn, world.chars[cn].goto_x, world.chars[cn].goto_y);
 		prof_stop(36, prof);
 		return;
 	}
-	if (ch[cn].attack_cn)
+	if (world.chars[cn].attack_cn)
 	{
 		prof = prof_start();
-		drv_attack_char(cn, ch[cn].attack_cn);
+		drv_attack_char(cn, world.chars[cn].attack_cn);
 		prof_stop(35, prof);
 		return;
 	}
 
-	switch(ch[cn].misc_action)
+	switch(world.chars[cn].misc_action)
 	{
 	case    DR_IDLE:
-		if (ch[cn].flags & (CF_PLAYER | CF_USURP))
+		if (world.chars[cn].flags & (CF_PLAYER | CF_USURP))
 		{
 			;
 		}
@@ -525,22 +525,22 @@ void driver(int cn)
 		break;
 	case    DR_DROP:
 		prof = prof_start();
-		drv_dropto(cn, ch[cn].misc_target1, ch[cn].misc_target2);
+		drv_dropto(cn, world.chars[cn].misc_target1, world.chars[cn].misc_target2);
 		prof_stop(28, prof);
 		break;
 	case    DR_PICKUP:
 		prof = prof_start();
-		drv_pickupto(cn, ch[cn].misc_target1, ch[cn].misc_target2);
+		drv_pickupto(cn, world.chars[cn].misc_target1, world.chars[cn].misc_target2);
 		prof_stop(29, prof);
 		break;
 	case    DR_GIVE:
 		prof = prof_start();
-		drv_give_char(cn, ch[cn].misc_target1);
+		drv_give_char(cn, world.chars[cn].misc_target1);
 		prof_stop(30, prof);
 		break;
 	case    DR_USE:
 		prof = prof_start();
-		drv_useto(cn, ch[cn].misc_target1, ch[cn].misc_target2);
+		drv_useto(cn, world.chars[cn].misc_target1, world.chars[cn].misc_target2);
 		prof_stop(31, prof);
 		break;
 	case    DR_BOW:
@@ -555,7 +555,7 @@ void driver(int cn)
 		break;
 	case    DR_TURN:
 		prof = prof_start();
-		drv_turnto(cn, ch[cn].misc_target1, ch[cn].misc_target2);
+		drv_turnto(cn, world.chars[cn].misc_target1, world.chars[cn].misc_target2);
 		prof_stop(34, prof);
 		break;
 	case    DR_SINGLEBUILD:
@@ -565,8 +565,8 @@ void driver(int cn)
 	case    DR_AREABUILD2:
 		break;
 	default:
-		xlog("player_driver(): unknown misc_action %d", ch[cn].misc_action);
-		ch[cn].misc_action = DR_IDLE;
+		xlog("player_driver(): unknown misc_action %d", world.chars[cn].misc_action);
+		world.chars[cn].misc_action = DR_IDLE;
 	}
 }
 
@@ -576,12 +576,12 @@ void driver_msg(int cn, int type, int dat1, int dat2, int dat3, int dat4)
 	// if it handles the case, we should return.
 	// otherwise we use the following defaults:
 
-	if (ch[cn].stunned)
+	if (world.chars[cn].stunned)
 	{
 		return;                 // stunned players don't get messages...
 
 	}
-	if (!(ch[cn].flags & (CF_PLAYER | CF_USURP)))
+	if (!(world.chars[cn].flags & (CF_PLAYER | CF_USURP)))
 	{
 		if (npc_msg(cn, type, dat1, dat2, dat3, dat4))
 		{
@@ -589,7 +589,7 @@ void driver_msg(int cn, int type, int dat1, int dat2, int dat3, int dat4)
 		}
 	}
 
-	if (ch[cn].flags & CF_CCP)
+	if (world.chars[cn].flags & CF_CCP)
 	{
 		ccp_msg(cn, type, dat1, dat2, dat3, dat4);
 	}
@@ -598,11 +598,11 @@ void driver_msg(int cn, int type, int dat1, int dat2, int dat3, int dat4)
 	{
 	case    NT_GOTHIT:
 	case    NT_GOTMISS:
-		if (!ch[cn].attack_cn &&
-		    !ch[cn].data[CHD_FIGHTBACK] &&                         // fightback
-		    ch[cn].misc_action!=DR_GIVE)
+		if (!world.chars[cn].attack_cn &&
+		    !world.chars[cn].data[CHD_FIGHTBACK] &&                         // fightback
+		    world.chars[cn].misc_action!=DR_GIVE)
 		{
-			ch[cn].attack_cn = dat1;
+			world.chars[cn].attack_cn = dat1;
 		}
 		break;
 	}

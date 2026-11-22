@@ -474,18 +474,18 @@ int lab9_guesser_says(int cn, char *text)
 	}
 
 	// does the riddler exist?
-	riddler = ch[cn].data[CHD_RIDDLER];
+	riddler = world.chars[cn].data[CHD_RIDDLER];
 	if (!IS_SANENPC(riddler))
 	{
-		ch[cn].data[CHD_RIDDLER] = 0;
+		world.chars[cn].data[CHD_RIDDLER] = 0;
 		return(0);
 	}
 
 	// is the riddler a certified riddler?
-	ar = ch[riddler].data[NPD_KNOWAREA]; // area of knowledge
+	ar = world.chars[riddler].data[NPD_KNOWAREA]; // area of knowledge
 	if ((ar < RIDDLE_MIN_AREA) || (ar > RIDDLE_MAX_AREA))
 	{
-		ch[cn].data[CHD_RIDDLER] = 0;
+		world.chars[cn].data[CHD_RIDDLER] = 0;
 		return(0);
 	}
 
@@ -493,7 +493,7 @@ int lab9_guesser_says(int cn, char *text)
 	idx = ar - RIDDLE_MIN_AREA;
 	if (guesser[idx] != cn)
 	{
-		ch[cn].data[CHD_RIDDLER] = 0;
+		world.chars[cn].data[CHD_RIDDLER] = 0;
 		return(0);
 	}
 
@@ -538,11 +538,11 @@ int lab9_guesser_says(int cn, char *text)
 		do_sayx(riddler, "That's absolutely correct, %s! "
 		        "For solving my riddle, I will advance you in your quest. "
 		        "Close your eyes and...\n",
-		        ch[cn].name);
+		        world.chars[cn].name);
 		if (god_transfer_char(cn, destinations[idx].x, destinations[idx].y))
 		{
 			guesser[idx] = 0;
-			ch[cn].data[CHD_RIDDLER] = 0;
+			world.chars[cn].data[CHD_RIDDLER] = 0;
 		}
 		else
 		{
@@ -563,7 +563,7 @@ int lab9_guesser_says(int cn, char *text)
 		{
 			do_sayx(riddler, "Sorry, that's not right. Now you'll have to bring me the book again to start over!\n");
 			guesser[idx] = 0;
-			ch[cn].data[CHD_RIDDLER] = 0;
+			world.chars[cn].data[CHD_RIDDLER] = 0;
 		}
 		return(0);
 	}
@@ -578,7 +578,7 @@ void lab9_pose_riddle(int riddler, int co)
 	const char *question;
 	const char *p, *q;
 
-	idx = ch[riddler].data[NPD_KNOWAREA] - RIDDLE_MIN_AREA;
+	idx = world.chars[riddler].data[NPD_KNOWAREA] - RIDDLE_MIN_AREA;
 	rno = 1 + RANDOM(MAX_RIDDLES);
 	question = riddles[idx][rno - 1].question;
 	guesser[idx]  = co;
@@ -596,7 +596,7 @@ void lab9_pose_riddle(int riddler, int co)
 		}
 		do_sayx(riddler, "%-.*s", (int)(q - p), p);
 	}
-	ch[co].data[CHD_RIDDLER] = riddler;
+	world.chars[co].data[CHD_RIDDLER] = riddler;
 }
 
 int lab9_check_door(int bankno)
@@ -767,7 +767,7 @@ int use_lab9_door(int cn, int in)
 		world.items[in].active = 1; // just so it will close for sure
 	}
 	else if (!world.items[in].active &&
-	         ((ch[cn].x > world.items[in].x) || (ch[cn].y < world.items[in].y)))
+	         ((world.chars[cn].x > world.items[in].x) || (world.chars[cn].y < world.items[in].y)))
 	{
 		do_char_log(cn, 0, "It's locked and no key will open it.\n");
 		return(0);
@@ -792,7 +792,7 @@ int use_lab9_door(int cn, int in)
 	}
 	reset_go(world.items[in].x, world.items[in].y);
 	add_lights(world.items[in].x, world.items[in].y);
-	do_area_notify(cn, 0, ch[cn].x, ch[cn].y, NT_SEE, cn, 0, 0, 0);
+	do_area_notify(cn, 0, world.chars[cn].x, world.chars[cn].y, NT_SEE, cn, 0, 0, 0);
 
 	return(1);
 }

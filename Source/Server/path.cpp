@@ -390,11 +390,11 @@ int pathfinder(int cn, int x1, int y1, int flag, int x2, int y2)
 {
 	int tmp, n;
 
-	if (ch[cn].x<1 || ch[cn].x>=MAPX)
+	if (world.chars[cn].x<1 || world.chars[cn].x>=MAPX)
 	{
 		return( -1);
 	}
-	if (ch[cn].y<1 || ch[cn].y>=MAPY)
+	if (world.chars[cn].y<1 || world.chars[cn].y>=MAPY)
 	{
 		return( -1);
 	}
@@ -421,7 +421,7 @@ int pathfinder(int cn, int x1, int y1, int flag, int x2, int y2)
 	}
 
 	ccn = cn;
-	if ((ch[cn].kindred & KIN_MONSTER) && !(ch[cn].flags & (CF_USURP | CF_THRALL)))
+	if ((world.chars[cn].kindred & KIN_MONSTER) && !(world.chars[cn].flags & (CF_USURP | CF_THRALL)))
 	{
 		mapblock = MF_NOMONST | MF_MOVEBLOCK;
 	}
@@ -429,7 +429,7 @@ int pathfinder(int cn, int x1, int y1, int flag, int x2, int y2)
 	{
 		mapblock = MF_MOVEBLOCK;
 	}
-	if (!(ch[cn].flags & (CF_PLAYER | CF_USURP)))
+	if (!(world.chars[cn].flags & (CF_PLAYER | CF_USURP)))
 	{
 		mapblock |= MF_DEATHTRAP;
 	}
@@ -446,16 +446,16 @@ int pathfinder(int cn, int x1, int y1, int flag, int x2, int y2)
 		return( -1);
 	}
 
-	if (ch[cn].attack_cn || (!(ch[cn].flags & (CF_PLAYER | CF_USURP)) && ch[cn].data[NPD_INVISATTACK]))
+	if (world.chars[cn].attack_cn || (!(world.chars[cn].flags & (CF_PLAYER | CF_USURP)) && world.chars[cn].data[NPD_INVISATTACK]))
 	{
-		maxstep = max(abs(ch[cn].x - x1), abs(ch[cn].y - y1)) * 4 + 50;
+		maxstep = max(abs(world.chars[cn].x - x1), abs(world.chars[cn].y - y1)) * 4 + 50;
 	}
 	else
 	{
-		maxstep = max(abs(ch[cn].x - x1), abs(ch[cn].y - y1)) * 8 + 100;
+		maxstep = max(abs(world.chars[cn].x - x1), abs(world.chars[cn].y - y1)) * 8 + 100;
 	}
 
-	if (ch[cn].temp==CT_GROLMY)
+	if (world.chars[cn].temp==CT_GROLMY)
 	{
 		maxstep += 4000;                // hack for grolmy (stunrun.c)
 
@@ -465,11 +465,11 @@ int pathfinder(int cn, int x1, int y1, int flag, int x2, int y2)
 		maxstep = MAXNODE;
 	}
 
-	tmp = astar(ch[cn].x, ch[cn].y, ch[cn].dir);
+	tmp = astar(world.chars[cn].x, world.chars[cn].y, world.chars[cn].dir);
 
 	//if (cn==20) do_sayx(cn,"astar=%d, steps=%d, nodes=%d (%d)",tmp,step,maxnode,maxstep);
 
-	//if (step>100) do_sayx(20,"%s (%d) astar=%d, steps=%d, nodes=%d (%d)",ch[cn].name,cn,tmp,step,maxnode,maxstep);
+	//if (step>100) do_sayx(20,"%s (%d) astar=%d, steps=%d, nodes=%d (%d)",world.chars[cn].name,cn,tmp,step,maxnode,maxstep);
 
 	for (n = 0; n<maxnode; n++)
 	{

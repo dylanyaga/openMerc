@@ -198,14 +198,14 @@ static void fx_deathmist(int n)
 				int temp;
 
 				co = world.effects[n].data[FXD_CHAR];
-				temp = ch[co].temp;
+				temp = world.chars[co].temp;
 
 				chlog(co, "could not drop grave");
 
 				god_destroy_items(co);
-				ch[co].used = USE_EMPTY;
+				world.chars[co].used = USE_EMPTY;
 
-				if (ch[co].flags & CF_RESPAWN)
+				if (world.chars[co].flags & CF_RESPAWN)
 				{
 					fx_add_effect(FX_RESPAWNTIMER, TICKS * 60 * 5 + RANDOM(TICKS * 60 * 10), world.char_templates[temp].x, world.char_templates[temp].y, temp);
 				}
@@ -219,7 +219,7 @@ static void fx_deathmist(int n)
 				flag = 0;
 				for (z = 0; z<40 && !flag; z++)
 				{
-					if (ch[co].item[z])
+					if (world.chars[co].item[z])
 					{
 						flag = 1;
 						break;
@@ -227,17 +227,17 @@ static void fx_deathmist(int n)
 				}
 				for (z = 0; z<20 && !flag; z++)
 				{
-					if (ch[co].worn[z])
+					if (world.chars[co].worn[z])
 					{
 						flag = 1;
 						break;
 					}
 				}
-				if (ch[co].citem)
+				if (world.chars[co].citem)
 				{
 					flag = 1;
 				}
-				if (ch[co].gold)
+				if (world.chars[co].gold)
 				{
 					flag = 1;
 				}
@@ -252,12 +252,12 @@ static void fx_deathmist(int n)
 				{
 					int temp;
 
-					temp = ch[co].temp;
+					temp = world.chars[co].temp;
 
 					god_destroy_items(co);
-					ch[co].used = USE_EMPTY;
+					world.chars[co].used = USE_EMPTY;
 
-					if (temp && (ch[co].flags & CF_RESPAWN))
+					if (temp && (world.chars[co].flags & CF_RESPAWN))
 					{
 						if (temp==CT_RATLINGKING || temp==CT_GREENLINGKING)
 						{
@@ -267,11 +267,11 @@ static void fx_deathmist(int n)
 						{
 							fx_add_effect(FX_RESPAWNTIMER, TICKS * 60 * 4 + RANDOM(TICKS * 60 * 1), world.char_templates[temp].x, world.char_templates[temp].y, temp);
 						}
-						xlog("respawn %d (%s): YES", co, ch[co].name);
+						xlog("respawn %d (%s): YES", co, world.chars[co].name);
 					}
 					else
 					{
-						xlog("respawn %d (%s): NO", co, ch[co].name);
+						xlog("respawn %d (%s): NO", co, world.chars[co].name);
 					}
 				}
 			}
@@ -298,14 +298,14 @@ static void fx_tomb(int n)
 
 		in = god_create_item(IT_TOMBSTONE);
 		world.items[in].data[IDD_TOMB_BODY] = co;
-		if (ch[co].data[CHD_BODY_PLAYER])
+		if (world.chars[co].data[CHD_BODY_PLAYER])
 		{
 			world.items[in].max_age[0] *= 4;
 		}
 
 		sprintf(world.items[in].description, "Here rests %s, killed by %s on the %d%s%s%s%s day of the Year %d.",
-		        ch[co].reference,
-		        world.effects[n].data[FXD_KILLER] ? ch[world.effects[n].data[FXD_KILLER]].reference : "unknown causes",
+		        world.chars[co].reference,
+		        world.effects[n].data[FXD_KILLER] ? world.chars[world.effects[n].data[FXD_KILLER]].reference : "unknown causes",
 		        world.globals->mdday,
 		        (world.globals->mdday==1 ? "st" : ""),
 		        (world.globals->mdday==2 ? "nd" : ""),
@@ -313,8 +313,8 @@ static void fx_tomb(int n)
 		        (world.globals->mdday>3 ? "th" : ""),
 		        world.globals->mdyear);
 		god_drop_item(in, world.effects[n].data[FXD_X], world.effects[n].data[FXD_Y]);
-		ch[co].x = world.items[in].x;
-		ch[co].y = world.items[in].y;
+		world.chars[co].x = world.items[in].x;
+		world.chars[co].y = world.items[in].y;
 
 		chlog(co, "grave done");
 	}
@@ -435,7 +435,7 @@ static void fx_itemanim(int n)
 		{
 			cn = pop_create_char(world.effects[n].data[FXD_ANIM_MONSTER], 0);
 			god_drop_char(cn, world.items[in].x, world.items[in].y);
-			ch[cn].dir = DX_RIGHTUP;
+			world.chars[cn].dir = DX_RIGHTUP;
 			plr_reset_status(cn);
 		}
 		world.effects[n].used  = USE_EMPTY;
@@ -509,7 +509,7 @@ static void fx_unqueuespell(int n)
 	if (world.effects[n].duration<1)
 	{
 		world.effects[n].used = USE_EMPTY;
-		ch[world.effects[n].data[FXD_SPELL_CHAR]].data[CHD_QUEUEDSPELLS] &= ~world.effects[n].data[FXD_SPELL_BITS];
+		world.chars[world.effects[n].data[FXD_SPELL_CHAR]].data[CHD_QUEUEDSPELLS] &= ~world.effects[n].data[FXD_SPELL_BITS];
 	}
 }
 

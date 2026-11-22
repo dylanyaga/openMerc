@@ -105,7 +105,7 @@ void item_damage_worn(int cn, int n, int dam)
 {
 	int in;
 
-	if ((in = ch[cn].worn[n])!=0 && world.items[in].max_damage)
+	if ((in = world.chars[cn].worn[n])!=0 && world.items[in].max_damage)
 	{
 		world.items[in].current_damage += dam;
 		if (item_age(in))
@@ -132,7 +132,7 @@ void item_damage_worn(int cn, int n, int dam)
 			}
 			else if (world.items[in].damage_state==5)
 			{
-				ch[cn].worn[n] = 0;
+				world.chars[cn].worn[n] = 0;
 				world.items[in].used = USE_EMPTY;
 				do_char_log(cn, 0, "The %s you were using was destroyed.\n",
 				            world.items[in].reference);
@@ -146,7 +146,7 @@ void item_damage_citem(int cn, int dam)
 {
 	int in;
 
-	if ((in = ch[cn].citem)!=0 && !(in & 0x80000000) && world.items[in].max_damage)
+	if ((in = world.chars[cn].citem)!=0 && !(in & 0x80000000) && world.items[in].max_damage)
 	{
 		world.items[in].current_damage += dam;
 		if (item_age(in))
@@ -173,7 +173,7 @@ void item_damage_citem(int cn, int dam)
 			}
 			else if (world.items[in].damage_state==5)
 			{
-				ch[cn].citem = 0;
+				world.chars[cn].citem = 0;
 				world.items[in].used  = USE_EMPTY;
 				do_char_log(cn, 0, "The %s you were using was destroyed.\n",
 				            world.items[in].reference);
@@ -212,7 +212,7 @@ static void lightage(int in, int multi)
 
 	if ((cn = world.items[in].carried)!=0)
 	{
-		m = ch[cn].x + ch[cn].y * MAPX;
+		m = world.chars[cn].x + world.chars[cn].y * MAPX;
 	}
 	else
 	{
@@ -317,7 +317,7 @@ void char_item_expire(int cn)
 	/* age items in backpack */
 	for (n = 0; n<40; n++)
 	{
-		in = ch[cn].item[n];
+		in = world.chars[cn].item[n];
 		if (in)
 		{
 			if (world.items[in].active)
@@ -347,7 +347,7 @@ void char_item_expire(int cn)
 					age_message(cn, in, "in your backpack");
 					if (world.items[in].damage_state==5)
 					{
-						ch[cn].item[n] = 0;
+						world.chars[cn].item[n] = 0;
 						world.items[in].used = USE_EMPTY;
 					}
 				}
@@ -358,7 +358,7 @@ void char_item_expire(int cn)
 	/* age items in inventory */
 	for (n = 0; n<20; n++)
 	{
-		in = ch[cn].worn[n];
+		in = world.chars[cn].worn[n];
 		if (in)
 		{
 			if (world.items[in].active)
@@ -383,7 +383,7 @@ void char_item_expire(int cn)
 					if (world.items[in].damage_state==5)
 					{
 						age_message(cn, in, "you were using");
-						ch[cn].worn[n] = 0;
+						world.chars[cn].worn[n] = 0;
 						world.items[in].used = USE_EMPTY;
 					}
 					else
@@ -396,7 +396,7 @@ void char_item_expire(int cn)
 	}
 
 	/* age item under mouse cursor (held) */
-	in = ch[cn].citem;
+	in = world.chars[cn].citem;
 	if (in && !(in & 0x80000000))
 	{
 		if (world.items[in].active)
@@ -421,7 +421,7 @@ void char_item_expire(int cn)
 				if (world.items[in].damage_state==5)
 				{
 					age_message(cn, in, "you were using");
-					ch[cn].citem = 0;
+					world.chars[cn].citem = 0;
 					world.items[in].used  = USE_EMPTY;
 				}
 				else
@@ -479,23 +479,23 @@ static void spiderweb(int in)
 
 	for (n = 1; n<4; n++)
 	{
-		if ((cn = world.items[in].data[n])==0 || ch[cn].data[0]!=in || ch[cn].used==USE_EMPTY || (ch[cn].flags & CF_BODY))
+		if ((cn = world.items[in].data[n])==0 || world.chars[cn].data[0]!=in || world.chars[cn].used==USE_EMPTY || (world.chars[cn].flags & CF_BODY))
 		{
 			cn = pop_create_char(CT_SPIDER1ST + RANDOM(3), 0);
 			if (!cn)
 			{
 				continue;
 			}
-			ch[cn].flags &= ~CF_RESPAWN;
-			ch[cn].data[0]  = in;
-			ch[cn].data[NPD_RESTPOS] = world.items[in].x + world.items[in].y * MAPX;
-			ch[cn].data[NPD_RANDWALK] = TICKS * 60 * 2;
-			ch[cn].data[NPD_RANDWALKDIST] = 8;
-			ch[cn].dir = 1;
+			world.chars[cn].flags &= ~CF_RESPAWN;
+			world.chars[cn].data[0]  = in;
+			world.chars[cn].data[NPD_RESTPOS] = world.items[in].x + world.items[in].y * MAPX;
+			world.chars[cn].data[NPD_RANDWALK] = TICKS * 60 * 2;
+			world.chars[cn].data[NPD_RANDWALKDIST] = 8;
+			world.chars[cn].dir = 1;
 			if (!god_drop_char_fuzzy(cn, world.items[in].x, world.items[in].y))
 			{
 				god_destroy_items(cn);
-				ch[cn].used = USE_EMPTY;
+				world.chars[cn].used = USE_EMPTY;
 			}
 			else
 			{
@@ -521,23 +521,23 @@ static void greenlingball(int in)
 
 	for (n = 1; n<4; n++)
 	{
-		if ((cn = world.items[in].data[n])==0 || ch[cn].data[0]!=in || ch[cn].used==USE_EMPTY || (ch[cn].flags & CF_BODY))
+		if ((cn = world.items[in].data[n])==0 || world.chars[cn].data[0]!=in || world.chars[cn].used==USE_EMPTY || (world.chars[cn].flags & CF_BODY))
 		{
 			cn = pop_create_char(CT_GREENLING1ST + world.items[in].data[IDD_GREENBALL_KIND], 0);
 			if (!cn)
 			{
 				continue;
 			}
-			ch[cn].flags &= ~CF_RESPAWN;
-			ch[cn].data[0]  = in;
-			ch[cn].data[NPD_RESTPOS] = world.items[in].x + world.items[in].y * MAPX;
-			ch[cn].data[NPD_RANDWALK] = TICKS * 60 * 2;
-			ch[cn].data[NPD_RANDWALKDIST] = 8;
-			ch[cn].dir = 1;
+			world.chars[cn].flags &= ~CF_RESPAWN;
+			world.chars[cn].data[0]  = in;
+			world.chars[cn].data[NPD_RESTPOS] = world.items[in].x + world.items[in].y * MAPX;
+			world.chars[cn].data[NPD_RANDWALK] = TICKS * 60 * 2;
+			world.chars[cn].data[NPD_RANDWALKDIST] = 8;
+			world.chars[cn].dir = 1;
 			if (!god_drop_char_fuzzy(cn, world.items[in].x, world.items[in].y))
 			{
 				god_destroy_items(cn);
-				ch[cn].used = USE_EMPTY;
+				world.chars[cn].used = USE_EMPTY;
 			}
 			else
 			{
@@ -676,12 +676,12 @@ static void item_tick_expire(void)
 					int co, temp;
 
 					co = world.items[in].data[IDD_TOMB_BODY];
-					temp = ch[co].temp;
+					temp = world.chars[co].temp;
 
 					god_destroy_items(co);
-					ch[co].used = USE_EMPTY;
+					world.chars[co].used = USE_EMPTY;
 
-					if (temp && (ch[co].flags & CF_RESPAWN))
+					if (temp && (world.chars[co].flags & CF_RESPAWN))
 					{
 						if (temp==CT_RATLINGKING || temp==CT_GREENLINGKING)
 						{
@@ -691,11 +691,11 @@ static void item_tick_expire(void)
 						{
 							fx_add_effect(FX_RESPAWNTIMER, TICKS * 60 * 1 + RANDOM(TICKS * 60 * 1), world.char_templates[temp].x, world.char_templates[temp].y, temp);
 						}
-						xlog("respawn %d (%s): YES", co, ch[co].name);
+						xlog("respawn %d (%s): YES", co, world.chars[co].name);
 					}
 					else
 					{
-						xlog("respawn %d (%s): NO", co, ch[co].name);
+						xlog("respawn %d (%s): NO", co, world.chars[co].name);
 					}
 				}
 			}
@@ -705,18 +705,18 @@ noexpire:
 		// checker
 		if ((cn = world.map[m].ch)!=0)
 		{
-			if (ch[cn].x!=x || ch[cn].y!=y || ch[cn].used!=USE_ACTIVE)
+			if (world.chars[cn].x!=x || world.chars[cn].y!=y || world.chars[cn].used!=USE_ACTIVE)
 			{
-				xlog("map[%d,%d].ch reset from %d (%s) to 0", x, y, cn, ch[cn].reference);
+				xlog("map[%d,%d].ch reset from %d (%s) to 0", x, y, cn, world.chars[cn].reference);
 				world.map[m].ch = 0;
 				world.globals->lost_cnt++;
 			}
 		}
 		if ((cn = world.map[m].to_ch)!=0)
 		{
-			if (ch[cn].tox!=x || ch[cn].toy!=y || ch[cn].used!=USE_ACTIVE)
+			if (world.chars[cn].tox!=x || world.chars[cn].toy!=y || world.chars[cn].used!=USE_ACTIVE)
 			{
-				xlog("map[%d,%d].to_ch reset from %d (%s) to 0", x, y, cn, ch[cn].reference);
+				xlog("map[%d,%d].to_ch reset from %d (%s) to 0", x, y, cn, world.chars[cn].reference);
 				world.map[m].to_ch = 0;
 				world.globals->lost_cnt++;
 			}
@@ -776,16 +776,16 @@ static void item_tick_gc(void)
 				do_update_char(cn);
 			}
 
-			xlog("reset sword from %s (%d)", ch[cn].name, cn);
+			xlog("reset sword from %s (%d)", world.chars[cn].name, cn);
 		}
 
 		if ((cn = world.items[n].carried)!=0)
 		{
-			if (IS_SANECHAR(cn) && ch[cn].used)
+			if (IS_SANECHAR(cn) && world.chars[cn].used)
 			{
 				for (z = 0; z<40; z++)
 				{
-					if (ch[cn].item[z]==(unsigned int)n)
+					if (world.chars[cn].item[z]==(unsigned int)n)
 					{
 						break;
 					}
@@ -796,11 +796,11 @@ static void item_tick_gc(void)
 				}
 				for (z = 0; z<20; z++)
 				{
-					if (ch[cn].worn[z]==(unsigned int)n)
+					if (world.chars[cn].worn[z]==(unsigned int)n)
 					{
 						break;
 					}
-					if (ch[cn].spell[z]==(unsigned int)n)
+					if (world.chars[cn].spell[z]==(unsigned int)n)
 					{
 						break;
 					}
@@ -809,15 +809,15 @@ static void item_tick_gc(void)
 				{
 					continue;
 				}
-				if (ch[cn].citem==(unsigned int)n)
+				if (world.chars[cn].citem==(unsigned int)n)
 				{
 					continue;
 				}
-				if (ch[cn].flags & CF_PLAYER)
+				if (world.chars[cn].flags & CF_PLAYER)
 				{
 					for (z = 0; z<62; z++)
 					{
-						if (ch[cn].depot[z]==(unsigned int)n)
+						if (world.chars[cn].depot[z]==(unsigned int)n)
 						{
 							break;
 						}

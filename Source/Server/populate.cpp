@@ -68,7 +68,7 @@ int pop_create_item(int temp, int cn)
 {
 	int in = 0;
 
-	if (!in && ch[cn].alignment<0 && !RANDOM(150))
+	if (!in && world.chars[cn].alignment<0 && !RANDOM(150))
 	{
 		switch(temp)                                            // gorn uniques
 		{
@@ -122,7 +122,7 @@ int pop_create_item(int temp, int cn)
 		}
 	}
 
-	if (!in && ch[cn].alignment<0 && !RANDOM(150))
+	if (!in && world.chars[cn].alignment<0 && !RANDOM(150))
 	{
 		switch(temp)                                            // kwai uniques
 		{
@@ -176,7 +176,7 @@ int pop_create_item(int temp, int cn)
 		}
 	}
 
-	if (!in && ch[cn].alignment<0 && !RANDOM(150))
+	if (!in && world.chars[cn].alignment<0 && !RANDOM(150))
 	{
 		switch(temp)                                            // purple one uniques
 		{
@@ -231,7 +231,7 @@ int pop_create_item(int temp, int cn)
 	}
 
 
-	if (!in && ch[cn].alignment<0 && !RANDOM(150))
+	if (!in && world.chars[cn].alignment<0 && !RANDOM(150))
 	{
 		switch(temp)                                            // skua uniques
 		{
@@ -299,7 +299,7 @@ int pop_create_item(int temp, int cn)
 	}
 	else
 	{
-		xlog("%s got unique item %s.", ch[cn].name, world.items[in].name);
+		xlog("%s got unique item %s.", world.chars[cn].name, world.items[in].name);
 	}
 
 	return(in);
@@ -313,7 +313,7 @@ int pop_create_bonus(int cn, int chance)
 	// they are the same as in pop_create_bonus_belt()
 	// if (RANDOM(chance)) return 0;
 
-	if (ch[cn].points_tot>20000000)
+	if (world.chars[cn].points_tot>20000000)
 	{
 		static int gitem[] = {273, 274, 693, 273, 274, 694, 273, 274, 695, 273, 274, 696, 273, 274, 697, 273, 274, 698, 361, 360, 487, 361, 360, 488, 361, 360, 489, 337, 361, 292, 525, 526};
 		static int item[]  = {273, 274};
@@ -329,7 +329,7 @@ int pop_create_bonus(int cn, int chance)
 			n = gitem[n];
 		}
 	}
-	else if (ch[cn].points_tot>1500000)
+	else if (world.chars[cn].points_tot>1500000)
 	{
 		static int gitem[] = {273, 274, 699, 273, 274, 700, 273, 274, 701, 273, 274, 702, 273, 274, 703, 273, 274, 704, 361, 360, 347, 361, 360, 344, 361, 360, 341, 337, 283, 287, 291};
 		static int item[]  = {273, 274};
@@ -345,7 +345,7 @@ int pop_create_bonus(int cn, int chance)
 			n = gitem[n];
 		}
 	}
-	else if (ch[cn].points_tot>125000)
+	else if (world.chars[cn].points_tot>125000)
 	{
 		static int gitem[] = {101, 102, 705, 101, 102, 706, 101, 102, 707, 101, 102, 708, 101, 102, 709, 101, 102, 710, 360, 338, 361, 340, 361, 343, 361, 346, 282, 286, 290};
 		static int item[]  = {101, 102};
@@ -361,7 +361,7 @@ int pop_create_bonus(int cn, int chance)
 			n = gitem[n];
 		}
 	}
-	else if (ch[cn].points_tot>11250)
+	else if (world.chars[cn].points_tot>11250)
 	{
 		static int gitem[] = {18, 46, 711, 18, 46, 712, 18, 46, 713, 18, 46, 714, 18, 46, 715, 18, 46, 716, 360, 338, 361, 339, 361, 342, 361, 345, 281, 285, 289};
 		static int item[]  = {18, 46, 100};
@@ -423,7 +423,7 @@ int pop_create_bonus_belt(int cn)
 
 	// MAX_POWER = rank
 	// MAX_SKILLS = rank
-	rank = points2rank(ch[cn].points_tot);  // private wont get this belt
+	rank = points2rank(world.chars[cn].points_tot);  // private wont get this belt
 	if(!rank)
 	{
 		return( 0);                     //
@@ -827,7 +827,7 @@ int pop_create_char(int n, int drop)
 
 	for (cn = 1; cn<MAXCHARS; cn++)
 	{
-		if (ch[cn].used==USE_EMPTY)
+		if (world.chars[cn].used==USE_EMPTY)
 		{
 			break;
 		}
@@ -838,25 +838,25 @@ int pop_create_char(int n, int drop)
 		return( 0);
 	}
 
-	ch[cn] = world.char_templates[n];
-	ch[cn].pass1 = RANDOM(0x3fffffff);
-	ch[cn].pass2 = RANDOM(0x3fffffff);
-	ch[cn].temp  = n;
+	world.chars[cn] = world.char_templates[n];
+	world.chars[cn].pass1 = RANDOM(0x3fffffff);
+	world.chars[cn].pass2 = RANDOM(0x3fffffff);
+	world.chars[cn].temp  = n;
 
 	for (m = 0; m<40; m++)
 	{
-		if ((tmp = ch[cn].item[m])!=0)
+		if ((tmp = world.chars[cn].item[m])!=0)
 		{
 			tmp = god_create_item(tmp);
 			if (!tmp)
 			{
 				flag = 1;
-				ch[cn].item[m] = 0;
+				world.chars[cn].item[m] = 0;
 			}
 			else
 			{
 				world.items[tmp].carried = cn;
-				ch[cn].item[m]  = tmp;
+				world.chars[cn].item[m]  = tmp;
 				hasitems = 1;
 			}
 		}
@@ -864,18 +864,18 @@ int pop_create_char(int n, int drop)
 
 	for (m = 0; m<20; m++)
 	{
-		if ((tmp = ch[cn].worn[m])!=0)
+		if ((tmp = world.chars[cn].worn[m])!=0)
 		{
 			tmp = pop_create_item(tmp, cn);
 			if (!tmp)
 			{
 				flag = 1;
-				ch[cn].worn[m] = 0;
+				world.chars[cn].worn[m] = 0;
 			}
 			else
 			{
 				world.items[tmp].carried = cn;
-				ch[cn].worn[m]  = tmp;
+				world.chars[cn].worn[m]  = tmp;
 				hasitems = 1;
 			}
 		}
@@ -883,66 +883,66 @@ int pop_create_char(int n, int drop)
 
 	for (m = 0; m<20; m++)
 	{
-		if (ch[cn].spell[m]!=0)
+		if (world.chars[cn].spell[m]!=0)
 		{
-			ch[cn].spell[m] = 0;
+			world.chars[cn].spell[m] = 0;
 		}
 	}
 
-	if ((tmp = ch[cn].citem)!=0)
+	if ((tmp = world.chars[cn].citem)!=0)
 	{
 		tmp = god_create_item(tmp);
 		if (!tmp)
 		{
 			flag = 1;
-			ch[cn].citem = 0;
+			world.chars[cn].citem = 0;
 		}
 		else
 		{
 			world.items[tmp].carried = cn;
-			ch[cn].citem = tmp;
+			world.chars[cn].citem = tmp;
 		}
 	}
 
 	if (flag)
 	{
 		god_destroy_items(cn);
-		ch[cn].used = USE_EMPTY;
+		world.chars[cn].used = USE_EMPTY;
 		return(0);
 	}
 
-	ch[cn].a_end = 1000000;
-	ch[cn].a_hp  = 1000000;
-	if (ch[cn].skill[SK_MEDIT][0])
+	world.chars[cn].a_end = 1000000;
+	world.chars[cn].a_hp  = 1000000;
+	if (world.chars[cn].skill[SK_MEDIT][0])
 	{
-		ch[cn].a_mana = 1000000;
+		world.chars[cn].a_mana = 1000000;
 	}
 	else
 	{
-		ch[cn].a_mana = RANDOM(8) * RANDOM(8) * RANDOM(8) * RANDOM(8) * 100;
+		world.chars[cn].a_mana = RANDOM(8) * RANDOM(8) * RANDOM(8) * RANDOM(8) * 100;
 	}
-	ch[cn].dir = DX_DOWN;
-	ch[cn].data[CHD_AWAKE] = TICKS * 60;
+	world.chars[cn].dir = DX_DOWN;
+	world.chars[cn].data[CHD_AWAKE] = TICKS * 60;
 
 	chance = 25;
-	if (!ch[cn].skill[SK_MEDIT][0] && ch[cn].a_mana>15 * 100)
+	if (!world.chars[cn].skill[SK_MEDIT][0] && world.chars[cn].a_mana>15 * 100)
 	{
 		chance -= 6;
 	}
-	if (!ch[cn].skill[SK_MEDIT][0] && ch[cn].a_mana>30 * 100)
+	if (!world.chars[cn].skill[SK_MEDIT][0] && world.chars[cn].a_mana>30 * 100)
 	{
 		chance -= 6;
 	}
-	if (!ch[cn].skill[SK_MEDIT][0] && ch[cn].a_mana>65 * 100)
+	if (!world.chars[cn].skill[SK_MEDIT][0] && world.chars[cn].a_mana>65 * 100)
 	{
 		chance -= 6;
 	}
 
-	if (ch[cn].alignment<0)
+	if (world.chars[cn].alignment<0)
 	{
 		for (m = 0; m<40; m++)
 		{
-			if (ch[cn].item[m]==0 && hasitems)
+			if (world.chars[cn].item[m]==0 && hasitems)
 			{
 				// this check placed here for speed reasons
 				// they are the same as in pop_create_bonus_belt()
@@ -952,7 +952,7 @@ int pop_create_char(int n, int drop)
 					if (tmp)
 					{
 						world.items[tmp].carried = cn;
-						ch[cn].item[m]  = tmp;
+						world.chars[cn].item[m]  = tmp;
 					}
 				}
 				break;
@@ -963,7 +963,7 @@ int pop_create_char(int n, int drop)
 		// creating rainbow belts
 		for (m = 0; m<40; m++)
 		{
-			if (ch[cn].item[m]==0 && hasitems)
+			if (world.chars[cn].item[m]==0 && hasitems)
 			{
 				//	item will be created with chance 1 from 10000
 				// this check placed here for speed reasons
@@ -973,7 +973,7 @@ int pop_create_char(int n, int drop)
 					if (tmp)
 					{
 						world.items[tmp].carried = cn;
-						ch[cn].item[m]  = tmp;
+						world.chars[cn].item[m]  = tmp;
 					}
 				}
 				break;
@@ -985,11 +985,11 @@ int pop_create_char(int n, int drop)
 
 	if (drop)
 	{
-		if (!god_drop_char(cn, ch[cn].x, ch[cn].y))
+		if (!god_drop_char(cn, world.chars[cn].x, world.chars[cn].y))
 		{
 			printf("Could not drop char %d\n", n);
 			god_destroy_items(cn);
-			ch[cn].used = USE_EMPTY;
+			world.chars[cn].used = USE_EMPTY;
 			return(0);
 		}
 	}
@@ -1057,16 +1057,16 @@ void reset_char(int n)
 
 	for (cn = 1; cn<MAXCHARS; cn++)
 	{
-		if (ch[cn].used!=USE_ACTIVE)
+		if (world.chars[cn].used!=USE_ACTIVE)
 		{
 			continue;
 		}
-		if (ch[cn].temp==n)
+		if (world.chars[cn].temp==n)
 		{
-			xlog(" --> %s (%d) (%d,%d).", ch[cn].name, cn, ch[cn].x, ch[cn].y);
+			xlog(" --> %s (%d) (%d,%d).", world.chars[cn].name, cn, world.chars[cn].x, world.chars[cn].y);
 			god_destroy_items(cn);
 			plr_map_remove(cn);
-			ch[cn].used = USE_EMPTY;
+			world.chars[cn].used = USE_EMPTY;
 			cnt++;
 		}
 	}
@@ -1093,11 +1093,11 @@ void reset_char(int n)
 		}
 		if (world.items[m].driver==IDR_TOMB && (cn = world.items[m].data[IDD_TOMB_BODY])!=0)
 		{
-			if (ch[cn].temp==n)
+			if (world.chars[cn].temp==n)
 			{
 				xlog(" --> grave %d", m);
 				god_destroy_items(cn);
-				ch[cn].used = USE_EMPTY;
+				world.chars[cn].used = USE_EMPTY;
 				world.items[m].data[IDD_TOMB_BODY] = 0;
 				cnt++;
 			}
@@ -1134,35 +1134,35 @@ void pop_skill(void)
 
 	for (cn = 1; cn<MAXCHARS; cn++)
 	{
-		if (!(ch[cn].flags & (CF_PLAYER)))
+		if (!(world.chars[cn].flags & (CF_PLAYER)))
 		{
 			continue;
 		}
-		t = ch[cn].temp;
+		t = world.chars[cn].temp;
 
 		for (n = 0; n<50; n++)
 		{
-			if (ch[cn].skill[n][0]==0 && world.char_templates[t].skill[n][0])
+			if (world.chars[cn].skill[n][0]==0 && world.char_templates[t].skill[n][0])
 			{
-				ch[cn].skill[n][0] = world.char_templates[t].skill[n][0];
-				xlog("added %s to %s", skilltab[n].name, ch[cn].name);
+				world.chars[cn].skill[n][0] = world.char_templates[t].skill[n][0];
+				xlog("added %s to %s", skilltab[n].name, world.chars[cn].name);
 			}
-			if (world.char_templates[t].skill[n][2]<ch[cn].skill[n][0])
+			if (world.char_templates[t].skill[n][2]<world.chars[cn].skill[n][0])
 			{
-				p = skillcost(ch[cn].skill[n][0], ch[cn].skill[n][3], world.char_templates[t].skill[n][2]);
+				p = skillcost(world.chars[cn].skill[n][0], world.chars[cn].skill[n][3], world.char_templates[t].skill[n][2]);
 				xlog("reduced %s on %s from %d to %d, added %d exp",
 				     skilltab[n].name,
-				     ch[cn].name,
-				     ch[cn].skill[n][0],
+				     world.chars[cn].name,
+				     world.chars[cn].skill[n][0],
 				     world.char_templates[t].skill[n][2],
 				     p);
-				ch[cn].skill[n][0] = world.char_templates[t].skill[n][2];
-				ch[cn].points += p;
+				world.chars[cn].skill[n][0] = world.char_templates[t].skill[n][2];
+				world.chars[cn].points += p;
 			}
 
-			ch[cn].skill[n][1] = world.char_templates[t].skill[n][1];
-			ch[cn].skill[n][2] = world.char_templates[t].skill[n][2];
-			ch[cn].skill[n][3] = world.char_templates[t].skill[n][3];
+			world.chars[cn].skill[n][1] = world.char_templates[t].skill[n][1];
+			world.chars[cn].skill[n][2] = world.char_templates[t].skill[n][2];
+			world.chars[cn].skill[n][3] = world.char_templates[t].skill[n][3];
 		}
 	}
 	xlog("Changed Skills.");
@@ -1289,17 +1289,17 @@ void pop_wipe(void)
 
 	for (n = 1; n<MAXCHARS; n++)
 	{
-		if (ch[n].used==USE_EMPTY)
+		if (world.chars[n].used==USE_EMPTY)
 		{
 			continue;
 		}
 		god_destroy_items(n);
-		if (ch[n].used==USE_ACTIVE)
+		if (world.chars[n].used==USE_ACTIVE)
 		{
 			plr_map_remove(n);
 		}
 
-		ch[n].used = USE_EMPTY;
+		world.chars[n].used = USE_EMPTY;
 	}
 
 	for (n = 1; n<MAXITEM; n++)
@@ -1366,22 +1366,22 @@ void pop_remove(void)
 
 	for (n = 1; n<MAXCHARS; n++)
 	{
-		if (ch[n].used==USE_EMPTY)
+		if (world.chars[n].used==USE_EMPTY)
 		{
 			continue;
 		}
-		if (!(ch[n].flags & (CF_PLAYER)))
+		if (!(world.chars[n].flags & (CF_PLAYER)))
 		{
 			continue;
 		}
-		if (ch[n].flags & CF_BODY)
+		if (world.chars[n].flags & CF_BODY)
 		{
 			continue;
 		}
 
 		for (m = 0; m<40; m++)
 		{
-			if ((in = ch[n].item[m])!=0)
+			if ((in = world.chars[n].item[m])!=0)
 			{
 				xwrite(h2, &world.items[in], sizeof(struct item));
 				itc++;
@@ -1390,7 +1390,7 @@ void pop_remove(void)
 
 		for (m = 0; m<20; m++)
 		{
-			if ((in = ch[n].worn[m])!=0)
+			if ((in = world.chars[n].worn[m])!=0)
 			{
 				xwrite(h2, &world.items[in], sizeof(struct item));
 				itc++;
@@ -1399,7 +1399,7 @@ void pop_remove(void)
 
 		for (m = 0; m<20; m++)
 		{
-			if ((in = ch[n].spell[m])!=0)
+			if ((in = world.chars[n].spell[m])!=0)
 			{
 				xwrite(h2, &world.items[in], sizeof(struct item));
 				itc++;
@@ -1408,15 +1408,15 @@ void pop_remove(void)
 
 		for (m = 0; m<62; m++)
 		{
-			if ((in = ch[n].depot[m])!=0)
+			if ((in = world.chars[n].depot[m])!=0)
 			{
 				xwrite(h2, &world.items[in], sizeof(struct item));
 				itc++;
 			}
 		}
 
-		ch[n].data[CHD_SAVEINDEX] = n;
-		xwrite(h1, &ch[n], sizeof(struct character));
+		world.chars[n].data[CHD_SAVEINDEX] = n;
+		xwrite(h1, &world.chars[n], sizeof(struct character));
 		chc++;
 	}
 
@@ -1465,41 +1465,41 @@ void pop_load(void)
 		}
 		n = ctmp.data[CHD_SAVEINDEX];
 
-		if (ch[n].used!=USE_EMPTY)
+		if (world.chars[n].used!=USE_EMPTY)
 		{
 			xlog("Character slot %d to be loaded to not empty!", n);
 			for (m = 0; m<40; m++)
 			{
-				if ((in = ch[n].item[m])!=0)
+				if ((in = world.chars[n].item[m])!=0)
 				{
 					world.items[in].used = USE_EMPTY;
 				}
 			}
 			for (m = 0; m<20; m++)
 			{
-				if ((in = ch[n].spell[m])!=0)
+				if ((in = world.chars[n].spell[m])!=0)
 				{
 					world.items[in].used = USE_EMPTY;
 				}
 			}
 			for (m = 0; m<20; m++)
 			{
-				if ((in = ch[n].worn[m])!=0)
+				if ((in = world.chars[n].worn[m])!=0)
 				{
 					world.items[in].used = USE_EMPTY;
 				}
 			}
-			if ((in = ch[n].citem)!=0)
+			if ((in = world.chars[n].citem)!=0)
 			{
 				world.items[in].used = USE_EMPTY;
 			}
 		}
-		ch[n] = ctmp;
+		world.chars[n] = ctmp;
 		chc++;
 
 		for (m = 0; m<40; m++)
 		{
-			if (ch[n].item[m])
+			if (world.chars[n].item[m])
 			{
 				for (in = 1; in<MAXITEM; in++)
 				{
@@ -1517,13 +1517,13 @@ void pop_load(void)
 				xread(h2, &world.items[in], sizeof(struct item));
 				itc++;
 
-				ch[n].item[m] = in;
+				world.chars[n].item[m] = in;
 			}
 		}
 
 		for (m = 0; m<20; m++)
 		{
-			if (ch[n].worn[m])
+			if (world.chars[n].worn[m])
 			{
 				for (in = 1; in<MAXITEM; in++)
 				{
@@ -1541,13 +1541,13 @@ void pop_load(void)
 				xread(h2, &world.items[in], sizeof(struct item));
 				itc++;
 
-				ch[n].worn[m] = in;
+				world.chars[n].worn[m] = in;
 			}
 		}
 
 		for (m = 0; m<20; m++)
 		{
-			if (ch[n].spell[m])
+			if (world.chars[n].spell[m])
 			{
 				for (in = 1; in<MAXITEM; in++)
 				{
@@ -1565,13 +1565,13 @@ void pop_load(void)
 				xread(h2, &world.items[in], sizeof(struct item));
 				itc++;
 
-				ch[n].spell[m] = in;
+				world.chars[n].spell[m] = in;
 			}
 		}
 
 		for (m = 0; m<62; m++)
 		{
-			if (ch[n].depot[m])
+			if (world.chars[n].depot[m])
 			{
 				for (in = 1; in<MAXITEM; in++)
 				{
@@ -1589,16 +1589,16 @@ void pop_load(void)
 				xread(h2, &world.items[in], sizeof(struct item));
 				itc++;
 
-				ch[n].depot[m] = in;
+				world.chars[n].depot[m] = in;
 			}
 		}
-		if (ch[n].flags & (CF_PLAYER))
+		if (world.chars[n].flags & (CF_PLAYER))
 		{
 			world.globals->players_created++;                      // this is useless now (?)
 		}
 		else
 		{
-			world.map[ch[n].x + ch[n].y * MAPX].ch = n;
+			world.map[world.chars[n].x + world.chars[n].y * MAPX].ch = n;
 		}
 	}
 
@@ -1663,15 +1663,15 @@ void populate(void)
 		{
 			for (m = 1; m<MAXCHARS; m++)
 			{
-				if (ch[m].used!=USE_ACTIVE)
+				if (world.chars[m].used!=USE_ACTIVE)
 				{
 					continue;
 				}
-				if (ch[m].flags & CF_BODY)
+				if (world.chars[m].flags & CF_BODY)
 				{
 					continue;
 				}
-				if (ch[m].temp==n)
+				if (world.chars[m].temp==n)
 				{
 					break;
 				}
@@ -1690,14 +1690,14 @@ void pop_save_char(int nr)
 	char buf[80];
 	unsigned long long prof;
 
-	if (ch[nr].used==USE_EMPTY || !(ch[nr].flags & (CF_PLAYER)) || (ch[nr].flags & CF_BODY) || !(ch[nr].flags & CF_SAVEME))
+	if (world.chars[nr].used==USE_EMPTY || !(world.chars[nr].flags & (CF_PLAYER)) || (world.chars[nr].flags & CF_BODY) || !(world.chars[nr].flags & CF_SAVEME))
 	{
 		return;
 	}
 
 	prof = prof_start();
 
-	ch[nr].flags &= ~CF_SAVEME;
+	world.chars[nr].flags &= ~CF_SAVEME;
 
 	//xlog("Saving player %d",nr);
 
@@ -1713,14 +1713,14 @@ void pop_save_char(int nr)
 	}
 
 	// save player
-	ch[nr].data[CHD_SAVEINDEX] = nr;
-	xwrite(h1, &ch[nr], sizeof(struct character));
+	world.chars[nr].data[CHD_SAVEINDEX] = nr;
+	xwrite(h1, &world.chars[nr], sizeof(struct character));
 	chc++;
 
 	// save inventory
 	for (m = 0; m<40; m++)
 	{
-		if ((in = ch[nr].item[m])!=0)
+		if ((in = world.chars[nr].item[m])!=0)
 		{
 			xwrite(h1, &world.items[in], sizeof(struct item));
 			itc++;
@@ -1730,7 +1730,7 @@ void pop_save_char(int nr)
 	// save worn items
 	for (m = 0; m<20; m++)
 	{
-		if ((in = ch[nr].worn[m])!=0)
+		if ((in = world.chars[nr].worn[m])!=0)
 		{
 			xwrite(h1, &world.items[in], sizeof(struct item));
 			itc++;
@@ -1740,7 +1740,7 @@ void pop_save_char(int nr)
 	// save depot contents
 	for (m = 0; m<62; m++)
 	{
-		if ((in = ch[nr].depot[m])!=0)
+		if ((in = world.chars[nr].depot[m])!=0)
 		{
 			xwrite(h1, &world.items[in], sizeof(struct item));
 			itc++;
@@ -1774,48 +1774,48 @@ void pop_load_char(int nr)
 		return;
 	}
 
-	if (ch[nr].used!=USE_EMPTY)
+	if (world.chars[nr].used!=USE_EMPTY)
 	{
 		xlog("Character slot %d to be loaded to not empty!", nr);
 		for (m = 0; m<40; m++)
 		{
-			if ((in = ch[nr].item[m])!=0)
+			if ((in = world.chars[nr].item[m])!=0)
 			{
 				world.items[in].used = USE_EMPTY;
 			}
 		}
 		for (m = 0; m<20; m++)
 		{
-			if ((in = ch[nr].spell[m])!=0)
+			if ((in = world.chars[nr].spell[m])!=0)
 			{
 				world.items[in].used = USE_EMPTY;
 			}
 		}
 		for (m = 0; m<20; m++)
 		{
-			if ((in = ch[nr].worn[m])!=0)
+			if ((in = world.chars[nr].worn[m])!=0)
 			{
 				world.items[in].used = USE_EMPTY;
 			}
 		}
 		for (m = 0; m<62; m++)
 		{
-			if ((in = ch[nr].depot[m])!=0)
+			if ((in = world.chars[nr].depot[m])!=0)
 			{
 				world.items[in].used = USE_EMPTY;
 			}
 		}
-		if ((in = ch[nr].citem)!=0)
+		if ((in = world.chars[nr].citem)!=0)
 		{
 			world.items[in].used = USE_EMPTY;
 		}
 	}
-	ch[nr] = ctmp;
+	world.chars[nr] = ctmp;
 	chc++;
 
 	for (m = 0; m<40; m++)
 	{
-		if (ch[nr].item[m])
+		if (world.chars[nr].item[m])
 		{
 			for (in = 1; in<MAXITEM; in++)
 			{
@@ -1833,18 +1833,18 @@ void pop_load_char(int nr)
 			xread(h1, &world.items[in], sizeof(struct item));
 			itc++;
 
-			ch[nr].item[m] = in;
+			world.chars[nr].item[m] = in;
 		}
 	}
 
 	for (m = 0; m<20; m++)
 	{
-		ch[nr].spell[m] = 0;
+		world.chars[nr].spell[m] = 0;
 	}
 
 	for (m = 0; m<20; m++)
 	{
-		if (ch[nr].worn[m])
+		if (world.chars[nr].worn[m])
 		{
 			for (in = 1; in<MAXITEM; in++)
 			{
@@ -1862,13 +1862,13 @@ void pop_load_char(int nr)
 			xread(h1, &world.items[in], sizeof(struct item));
 			itc++;
 
-			ch[nr].worn[m] = in;
+			world.chars[nr].worn[m] = in;
 		}
 	}
 
 	for (m = 0; m<62; m++)
 	{
-		if (ch[nr].depot[m])
+		if (world.chars[nr].depot[m])
 		{
 			for (in = 1; in<MAXITEM; in++)
 			{
@@ -1886,16 +1886,16 @@ void pop_load_char(int nr)
 			xread(h1, &world.items[in], sizeof(struct item));
 			itc++;
 
-			ch[nr].depot[m] = in;
+			world.chars[nr].depot[m] = in;
 		}
 	}
-	if (ch[nr].flags & (CF_PLAYER))
+	if (world.chars[nr].flags & (CF_PLAYER))
 	{
 		world.globals->players_created++;                       // this is useless now (?)
 	}
 	else
 	{
-		world.map[ch[nr].x + ch[nr].y * MAPX].ch = nr;
+		world.map[world.chars[nr].x + world.chars[nr].y * MAPX].ch = nr;
 	}
 
 	close(h1);
@@ -1917,7 +1917,7 @@ void pop_save_all_chars(void)
 
 	for (n = 1; n<MAXCHARS; n++)
 	{
-		ch[n].flags |= CF_SAVEME;
+		world.chars[n].flags |= CF_SAVEME;
 		pop_save_char(n);
 	}
 }

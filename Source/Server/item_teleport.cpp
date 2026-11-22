@@ -20,9 +20,9 @@ void finish_laby_teleport(int cn, int nr, int exp)
 {
 	int n, in2;
 
-	if (ch[cn].data[CHD_GORGE]<nr)
+	if (world.chars[cn].data[CHD_GORGE]<nr)
 	{
-		ch[cn].data[CHD_GORGE] = nr;
+		world.chars[cn].data[CHD_GORGE] = nr;
 		do_char_log(cn, 0, "You have solved the %d%s%s%s%s part of the Labyrinth.\n", nr,
 		            nr==1 ? "st" : "",
 		            nr==2 ? "nd" : "",
@@ -32,26 +32,26 @@ void finish_laby_teleport(int cn, int nr, int exp)
 		do_give_exp(cn, exp, 0, -1);
 		chlog(cn, "Solved Labyrinth Part %d", nr);
 	}
-	if ((in2 = ch[cn].citem) && !(in2 & 0x80000000) && (world.items[in2].flags & IF_LABYDESTROY))
+	if ((in2 = world.chars[cn].citem) && !(in2 & 0x80000000) && (world.items[in2].flags & IF_LABYDESTROY))
 	{
-		ch[cn].citem = 0;
+		world.chars[cn].citem = 0;
 		world.items[in2].used = USE_EMPTY;
 		do_char_log(cn, 1, "Your %s vanished.\n", world.items[in2].reference);
 	}
 	for (n = 0; n<40; n++)
 	{
-		if ((in2 = ch[cn].item[n]) && (world.items[in2].flags & IF_LABYDESTROY))
+		if ((in2 = world.chars[cn].item[n]) && (world.items[in2].flags & IF_LABYDESTROY))
 		{
-			ch[cn].item[n] = 0;
+			world.chars[cn].item[n] = 0;
 			world.items[in2].used = USE_EMPTY;
 			do_char_log(cn, 1, "Your %s vanished.\n", world.items[in2].reference);
 		}
 	}
 	for (n = 0; n<20; n++)
 	{
-		if ((in2 = ch[cn].worn[n]) && (world.items[in2].flags & IF_LABYDESTROY))
+		if ((in2 = world.chars[cn].worn[n]) && (world.items[in2].flags & IF_LABYDESTROY))
 		{
-			ch[cn].worn[n] = 0;
+			world.chars[cn].worn[n] = 0;
 			world.items[in2].used = USE_EMPTY;
 			do_char_log(cn, 1, "Your %s vanished.\n", world.items[in2].reference);
 		}
@@ -59,20 +59,20 @@ void finish_laby_teleport(int cn, int nr, int exp)
 
 	for (n = 0; n<20; n++)
 	{
-		if ((in2 = ch[cn].spell[n]))
+		if ((in2 = world.chars[cn].spell[n]))
 		{
-			ch[cn].spell[n] = 0;
+			world.chars[cn].spell[n] = 0;
 			world.items[in2].used = USE_EMPTY;
 			do_char_log(cn, 1, "Your %s vanished.\n", world.items[in2].name);
 		}
 	}
 
-	fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
+	fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
 	god_transfer_char(cn, 512, 512);
-	fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
+	fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
 
-	ch[cn].temple_x = ch[cn].tavern_x = ch[cn].x;
-	ch[cn].temple_y = ch[cn].tavern_y = ch[cn].y;
+	world.chars[cn].temple_x = world.chars[cn].tavern_x = world.chars[cn].x;
+	world.chars[cn].temple_y = world.chars[cn].tavern_y = world.chars[cn].y;
 }
 
 static int is_nolab_item(int in)
@@ -111,18 +111,18 @@ int teleport(int cn, int in)
 		return( 1);
 	}
 
-	if ((in2 = ch[cn].citem) && is_nolab_item(in2))
+	if ((in2 = world.chars[cn].citem) && is_nolab_item(in2))
 	{
-		ch[cn].citem = 0;
+		world.chars[cn].citem = 0;
 		world.items[in2].used = USE_EMPTY;
 		do_char_log(cn, 1, "Your %s vanished.\n", world.items[in2].reference);
 	}
 
 	for (n = 0; n<40; n++)
 	{
-		if ((in2 = ch[cn].item[n]) && is_nolab_item(in2))
+		if ((in2 = world.chars[cn].item[n]) && is_nolab_item(in2))
 		{
-			ch[cn].item[n] = 0;
+			world.chars[cn].item[n] = 0;
 			world.items[in2].used = USE_EMPTY;
 			do_char_log(cn, 1, "Your %s vanished.\n", world.items[in2].reference);
 		}
@@ -130,9 +130,9 @@ int teleport(int cn, int in)
 
 	for (n = 0; n<20; n++)
 	{
-		if ((in2 = ch[cn].spell[n]) && (world.items[in2].temp==SK_RECALL))
+		if ((in2 = world.chars[cn].spell[n]) && (world.items[in2].temp==SK_RECALL))
 		{
-			ch[cn].spell[n] = 0;
+			world.chars[cn].spell[n] = 0;
 			world.items[in2].used = USE_EMPTY;
 		}
 	}
@@ -143,9 +143,9 @@ int teleport(int cn, int in)
 	}
 	else
 	{
-		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
 		god_transfer_char(cn, world.items[in].data[IDD_TELE_X], world.items[in].data[IDD_TELE_Y]);
-		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
 	}
 
 	return(1);
@@ -197,7 +197,7 @@ int teleport2(int cn, int in2)
 		do_char_log(cn, 1, "Magical interference neutralised the %s's effect.\n", world.items[in].name);
 		return(0);
 	}
-	fx_add_effect(FX_CASTERMAGIC, 0, ch[cn].x, ch[cn].y, 0);
+	fx_add_effect(FX_CASTERMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
 
 	return(1);
 }
@@ -206,18 +206,18 @@ int use_labyrinth(int cn, int in)
 {
 	int n, in2, flag = 0;
 
-	if ((in2 = ch[cn].citem) && is_nolab_item(in2))
+	if ((in2 = world.chars[cn].citem) && is_nolab_item(in2))
 	{
-		ch[cn].citem = 0;
+		world.chars[cn].citem = 0;
 		world.items[in2].used = USE_EMPTY;
 		do_char_log(cn, 1, "Your %s vanished.\n", world.items[in2].reference);
 	}
 
 	for (n = 0; n<40; n++)
 	{
-		if ((in2 = ch[cn].item[n]) && is_nolab_item(in2))
+		if ((in2 = world.chars[cn].item[n]) && is_nolab_item(in2))
 		{
-			ch[cn].item[n] = 0;
+			world.chars[cn].item[n] = 0;
 			world.items[in2].used = USE_EMPTY;
 			do_char_log(cn, 1, "Your %s vanished.\n", world.items[in2].reference);
 		}
@@ -225,69 +225,69 @@ int use_labyrinth(int cn, int in)
 
 	for (n = 0; n<20; n++)
 	{
-		if ((in2 = ch[cn].spell[n]) && (world.items[in2].temp==SK_RECALL))
+		if ((in2 = world.chars[cn].spell[n]) && (world.items[in2].temp==SK_RECALL))
 		{
-			ch[cn].spell[n] = 0;
+			world.chars[cn].spell[n] = 0;
 			world.items[in2].used = USE_EMPTY;
 		}
 	}
 
-	switch(ch[cn].data[CHD_GORGE])
+	switch(world.chars[cn].data[CHD_GORGE])
 	{
 	case 0:
-		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
 		flag = god_transfer_char(cn, 64, 56);
-		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
 		break;
 	case 1:
-		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
 		flag = god_transfer_char(cn, 95, 207);
-		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
 		break;
 	case 2:
-		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
 		flag = god_transfer_char(cn, 74, 240);
-		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
 		break;
 	case 3:
-		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
 		flag = god_transfer_char(cn, 37, 370);
-		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
 		break;
 	case 4:
-		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
 		flag = god_transfer_char(cn, 114, 390);
-		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
 		break;
 	case 5:
-		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
 		flag = god_transfer_char(cn, 28, 493);
-		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
 		break;
 	case 6:
-		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
 		flag = god_transfer_char(cn, 24, 534);
-		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
 		break;
 	case 7:
-		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
 		flag = god_transfer_char(cn, 118, 667);
-		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
 		break;
 	case 8:
-		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
 		flag = god_transfer_char(cn, 63, 720);
-		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
 		break;
 	case 9:
-		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
 		flag = god_transfer_char(cn, 53, 838);
-		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
 		break;
 	case 10:
-		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
 		flag = god_transfer_char(cn, 33, 597);
-		fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
+		fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
 		break;
 	default:
 		do_char_log(cn, 0, "You have already solved all existing parts of the labyrinth. Please come back later.\n");
@@ -296,8 +296,8 @@ int use_labyrinth(int cn, int in)
 
 	if (flag)
 	{
-		ch[cn].temple_x = ch[cn].tavern_x = ch[cn].x;
-		ch[cn].temple_y = ch[cn].tavern_y = ch[cn].y;
+		world.chars[cn].temple_x = world.chars[cn].tavern_x = world.chars[cn].x;
+		world.chars[cn].temple_y = world.chars[cn].tavern_y = world.chars[cn].y;
 	}
 
 	return(1);
@@ -323,18 +323,18 @@ int teleport3(int cn, int in)    // out of labyrinth
 		return( 1);
 	}
 
-	if ((in2 = ch[cn].citem) && is_nolab_item(in2))
+	if ((in2 = world.chars[cn].citem) && is_nolab_item(in2))
 	{
-		ch[cn].citem = 0;
+		world.chars[cn].citem = 0;
 		world.items[in2].used = USE_EMPTY;
 		do_char_log(cn, 1, "Your %s vanished.\n", world.items[in2].reference);
 	}
 
 	for (n = 0; n<40; n++)
 	{
-		if ((in2 = ch[cn].item[n]) && is_nolab_item(in2))
+		if ((in2 = world.chars[cn].item[n]) && is_nolab_item(in2))
 		{
-			ch[cn].item[n] = 0;
+			world.chars[cn].item[n] = 0;
 			world.items[in2].used = USE_EMPTY;
 			do_char_log(cn, 1, "Your %s vanished.\n", world.items[in2].reference);
 		}
@@ -342,56 +342,56 @@ int teleport3(int cn, int in)    // out of labyrinth
 
 	for (n = 0; n<20; n++)
 	{
-		if ((in2 = ch[cn].spell[n]) && (world.items[in2].temp==SK_RECALL))
+		if ((in2 = world.chars[cn].spell[n]) && (world.items[in2].temp==SK_RECALL))
 		{
-			ch[cn].spell[n] = 0;
+			world.chars[cn].spell[n] = 0;
 			world.items[in2].used = USE_EMPTY;
 		}
 	}
 
-	fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
+	fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
 	god_transfer_char(cn, world.items[in].data[IDD_TELE_X], world.items[in].data[IDD_TELE_Y]);
-	fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
+	fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
 
-	if ((in2 = ch[cn].citem) && !(in2 & 0x80000000) && (world.items[in2].flags & IF_LABYDESTROY))
+	if ((in2 = world.chars[cn].citem) && !(in2 & 0x80000000) && (world.items[in2].flags & IF_LABYDESTROY))
 	{
-		ch[cn].citem = 0;
+		world.chars[cn].citem = 0;
 		world.items[in2].used = USE_EMPTY;
 		do_char_log(cn, 1, "Your %s vanished.\n", world.items[in2].reference);
 	}
 	for (n = 0; n<40; n++)
 	{
-		if ((in2 = ch[cn].item[n]) && (world.items[in2].flags & IF_LABYDESTROY))
+		if ((in2 = world.chars[cn].item[n]) && (world.items[in2].flags & IF_LABYDESTROY))
 		{
-			ch[cn].item[n] = 0;
+			world.chars[cn].item[n] = 0;
 			world.items[in2].used = USE_EMPTY;
 			do_char_log(cn, 1, "Your %s vanished.\n", world.items[in2].reference);
 		}
 	}
 	for (n = 0; n<20; n++)
 	{
-		if ((in2 = ch[cn].worn[n]) && (world.items[in2].flags & IF_LABYDESTROY))
+		if ((in2 = world.chars[cn].worn[n]) && (world.items[in2].flags & IF_LABYDESTROY))
 		{
-			ch[cn].worn[n] = 0;
+			world.chars[cn].worn[n] = 0;
 			world.items[in2].used = USE_EMPTY;
 			do_char_log(cn, 1, "Your %s vanished.\n", world.items[in2].reference);
 		}
 	}
 
-	if (ch[cn].kindred & KIN_PURPLE)
+	if (world.chars[cn].kindred & KIN_PURPLE)
 	{
-		ch[cn].temple_x = ch[cn].tavern_x = 558;
-		ch[cn].temple_y = ch[cn].tavern_y = 542;
+		world.chars[cn].temple_x = world.chars[cn].tavern_x = 558;
+		world.chars[cn].temple_y = world.chars[cn].tavern_y = 542;
 	}
-	else if (ch[cn].flags & CF_STAFF)
+	else if (world.chars[cn].flags & CF_STAFF)
 	{
-		ch[cn].temple_x = ch[cn].tavern_x = 813;
-		ch[cn].temple_y = ch[cn].tavern_y = 165;
+		world.chars[cn].temple_x = world.chars[cn].tavern_x = 813;
+		world.chars[cn].temple_y = world.chars[cn].tavern_y = 165;
 	}
 	else
 	{
-		ch[cn].temple_x = ch[cn].tavern_x = 512;
-		ch[cn].temple_y = ch[cn].tavern_y = 512;
+		world.chars[cn].temple_x = world.chars[cn].tavern_x = 512;
+		world.chars[cn].temple_y = world.chars[cn].tavern_y = 512;
 	}
 
 	return(1);
@@ -406,14 +406,14 @@ int use_seyan_portal(int cn, int in)
 		return( 0);
 	}
 
-	if (ch[cn].kindred & KIN_SEYAN_DU)
+	if (world.chars[cn].kindred & KIN_SEYAN_DU)
 	{
 		do_char_log(cn, 0, "You're already Seyan'Du, aren't you?\n");
 	}
 	else
 	{
-		do_char_log(cn, 0, "The Seyan'Du welcome you among their ranks, %s!\n", ch[cn].name);
-		if (ch[cn].kindred & KIN_MALE)
+		do_char_log(cn, 0, "The Seyan'Du welcome you among their ranks, %s!\n", world.chars[cn].name);
+		if (world.chars[cn].kindred & KIN_MALE)
 		{
 			god_racechange(cn, CT_SEYANDU_M);
 		}
@@ -427,34 +427,34 @@ int use_seyan_portal(int cn, int in)
 		world.items[in2].data[IDD_SEYANSWORD_OWNER] = cn;
 	}
 
-	if ((in2 = ch[cn].citem) && !(in2 & 0x80000000) && (world.items[in2].flags & IF_LABYDESTROY))
+	if ((in2 = world.chars[cn].citem) && !(in2 & 0x80000000) && (world.items[in2].flags & IF_LABYDESTROY))
 	{
-		ch[cn].citem = 0;
+		world.chars[cn].citem = 0;
 		world.items[in2].used = USE_EMPTY;
 		do_char_log(cn, 1, "Your %s vanished.\n", world.items[in2].reference);
 	}
 	for (n = 0; n<40; n++)
 	{
-		if ((in2 = ch[cn].item[n]) && (world.items[in2].flags & IF_LABYDESTROY))
+		if ((in2 = world.chars[cn].item[n]) && (world.items[in2].flags & IF_LABYDESTROY))
 		{
-			ch[cn].item[n] = 0;
+			world.chars[cn].item[n] = 0;
 			world.items[in2].used = USE_EMPTY;
 			do_char_log(cn, 1, "Your %s vanished.\n", world.items[in2].reference);
 		}
 	}
 	for (n = 0; n<20; n++)
 	{
-		if ((in2 = ch[cn].worn[n]) && (world.items[in2].flags & IF_LABYDESTROY))
+		if ((in2 = world.chars[cn].worn[n]) && (world.items[in2].flags & IF_LABYDESTROY))
 		{
-			ch[cn].worn[n] = 0;
+			world.chars[cn].worn[n] = 0;
 			world.items[in2].used = USE_EMPTY;
 			do_char_log(cn, 1, "Your %s vanished.\n", world.items[in2].reference);
 		}
 	}
 
-	fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
+	fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
 	god_transfer_char(cn, world.items[in].data[IDD_TELE_X], world.items[in].data[IDD_TELE_Y]);
-	fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
+	fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
 
 	return(1);
 }
@@ -463,23 +463,23 @@ int explorer_point(int cn, int in)
 {
 	int exp;
 
-	if (!(ch[cn].data[CHD_EXPLORE1ST + 0] & world.items[in].data[IDD_EXPLORE_FLAGS1ST]) && !(ch[cn].data[CHD_EXPLORE1ST + 1] & world.items[in].data[IDD_EXPLORE_FLAGS1ST + 1]) &&
-	    !(ch[cn].data[CHD_EXPLORE1ST + 2] & world.items[in].data[IDD_EXPLORE_FLAGS1ST + 2]) && !(ch[cn].data[CHD_EXPLORE1ST + 3] & world.items[in].data[IDD_EXPLORE_FLAGS1ST + 3]))
+	if (!(world.chars[cn].data[CHD_EXPLORE1ST + 0] & world.items[in].data[IDD_EXPLORE_FLAGS1ST]) && !(world.chars[cn].data[CHD_EXPLORE1ST + 1] & world.items[in].data[IDD_EXPLORE_FLAGS1ST + 1]) &&
+	    !(world.chars[cn].data[CHD_EXPLORE1ST + 2] & world.items[in].data[IDD_EXPLORE_FLAGS1ST + 2]) && !(world.chars[cn].data[CHD_EXPLORE1ST + 3] & world.items[in].data[IDD_EXPLORE_FLAGS1ST + 3]))
 	{
 
-		ch[cn].data[CHD_EXPLORE1ST + 0] |= world.items[in].data[IDD_EXPLORE_FLAGS1ST];
-		ch[cn].data[CHD_EXPLORE1ST + 1] |= world.items[in].data[IDD_EXPLORE_FLAGS1ST + 1];
-		ch[cn].data[CHD_EXPLORE1ST + 2] |= world.items[in].data[IDD_EXPLORE_FLAGS1ST + 2];
-		ch[cn].data[CHD_EXPLORE1ST + 3] |= world.items[in].data[IDD_EXPLORE_FLAGS1ST + 3];
+		world.chars[cn].data[CHD_EXPLORE1ST + 0] |= world.items[in].data[IDD_EXPLORE_FLAGS1ST];
+		world.chars[cn].data[CHD_EXPLORE1ST + 1] |= world.items[in].data[IDD_EXPLORE_FLAGS1ST + 1];
+		world.chars[cn].data[CHD_EXPLORE1ST + 2] |= world.items[in].data[IDD_EXPLORE_FLAGS1ST + 2];
+		world.chars[cn].data[CHD_EXPLORE1ST + 3] |= world.items[in].data[IDD_EXPLORE_FLAGS1ST + 3];
 
 		do_char_log(cn, 0, "You found a new exploration point!\n");
-		ch[cn].luck += 10;
+		world.chars[cn].luck += 10;
 
 		exp  = world.items[in].data[IDD_EXPLORE_EXP] / 2 + RANDOM(world.items[in].data[IDD_EXPLORE_EXP]); // some randomness
-		exp  = min(ch[cn].points_tot / 10, exp);        // not more than 10% of total experience
+		exp  = min(world.chars[cn].points_tot / 10, exp);        // not more than 10% of total experience
 		exp += RANDOM(exp / 10 + 1);                          // some more randomness (needs +1 to avoid division by zero)
 
-		xlog("exp point giving %d (%d) exp, char has %d exp", exp, world.items[in].data[IDD_EXPLORE_EXP], ch[cn].points_tot);
+		xlog("exp point giving %d (%d) exp, char has %d exp", exp, world.items[in].data[IDD_EXPLORE_EXP], world.chars[cn].points_tot);
 		do_give_exp(cn, exp, 0, -1);
 
 	}

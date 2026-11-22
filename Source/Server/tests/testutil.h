@@ -15,7 +15,7 @@
 namespace fs = std::filesystem;
 
 /* the game records are packed: doctest's CHECK binds a reference to its left
-   side, which a packed field can't give, so checks copy them first: v(ch[n].x) */
+   side, which a packed field can't give, so checks copy them first: v(world.chars[n].x) */
 template<typename T>
 T v(T x)
 {

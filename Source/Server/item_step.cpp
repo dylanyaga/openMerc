@@ -32,14 +32,14 @@ static void trap1(int cn, int in)
 	}
 
 	n  = RANDOM(12);
-	in = ch[cn].worn[n];
+	in = world.chars[cn].worn[n];
 
 	if (in)
 	{
 		do_char_log(cn, 0, "You triggered an acid attack. Your %s desintegrated.\n", world.items[in].name);
 		chlog(cn, "Stepped on Acid Trap, %s (t=%d) vanished", world.items[in].name, world.items[in].temp);
 		world.items[in].used = USE_EMPTY;
-		ch[cn].worn[n] = 0;
+		world.chars[cn].worn[n] = 0;
 		do_update_char(cn);
 	}
 	else
@@ -55,14 +55,14 @@ static void trap2(int cn, int tmp)
 	int cc;
 
 	cc = pop_create_char(tmp, 0);
-	if (!god_drop_char_fuzzy(cc, ch[cn].x, ch[cn].y))
+	if (!god_drop_char_fuzzy(cc, world.chars[cn].x, world.chars[cn].y))
 	{
 		xlog("drop failed");
-		ch[cc].used = USE_EMPTY;
+		world.chars[cc].used = USE_EMPTY;
 		return;
 	}
 	do_update_char(cc);
-	ch[cc].attack_cn = cn;
+	world.chars[cc].attack_cn = cn;
 }
 
 /* traps:
@@ -111,7 +111,7 @@ static void start_trap(int cn, int in)
 
 int step_trap(int cn, int in)
 {
-	if (ch[cn].flags & (CF_PLAYER))
+	if (world.chars[cn].flags & (CF_PLAYER))
 	{
 		start_trap(cn, in);
 	}
@@ -140,21 +140,21 @@ int step_portal1_lab13(int cn, int in)
 	int flag = 0;
 	int n;
 
-	if (!(ch[cn].kindred & KIN_HARAKIM) && !(ch[cn].kindred & KIN_TEMPLAR) && !(ch[cn].kindred & KIN_MERCENARY) &&
-	    !(ch[cn].kindred & KIN_SORCERER) && !(ch[cn].kindred & KIN_WARRIOR))
+	if (!(world.chars[cn].kindred & KIN_HARAKIM) && !(world.chars[cn].kindred & KIN_TEMPLAR) && !(world.chars[cn].kindred & KIN_MERCENARY) &&
+	    !(world.chars[cn].kindred & KIN_SORCERER) && !(world.chars[cn].kindred & KIN_WARRIOR))
 	{
 		do_char_log(cn, 0, "This portal opens only for Harakim, Templars, Mercenaries, Warrior and Sorcerers.\n");
 		return(-1);
 	}
 
-	if (ch[cn].citem)
+	if (world.chars[cn].citem)
 	{
 		flag = 1;
 	}
 
 	for (n = 0; n<40 && !flag; n++)
 	{
-		if (ch[cn].item[n])
+		if (world.chars[cn].item[n])
 		{
 			flag = 1;
 		}
@@ -162,7 +162,7 @@ int step_portal1_lab13(int cn, int in)
 
 	for (n = 0; n<20 && !flag; n++)
 	{
-		if (ch[cn].worn[n])
+		if (world.chars[cn].worn[n])
 		{
 			flag = 1;
 		}
@@ -176,10 +176,10 @@ int step_portal1_lab13(int cn, int in)
 
 	for (n = 0; n<20; n++)
 	{
-		if ((in = ch[cn].spell[n])!=0)
+		if ((in = world.chars[cn].spell[n])!=0)
 		{
 			world.items[in].used = USE_EMPTY;
-			ch[cn].spell[n] = 0;
+			world.chars[cn].spell[n] = 0;
 		}
 	}
 	do_update_char(cn);
@@ -200,7 +200,7 @@ int step_portal2_lab13(int cn, int in)
 	{
 		for (y = 594; y<=608 && !flag; y++)
 		{
-			if ((co = world.map[x + y * MAPX].ch)!=0 && co!=cn && (ch[co].flags & (CF_PLAYER)))
+			if ((co = world.map[x + y * MAPX].ch)!=0 && co!=cn && (world.chars[co].flags & (CF_PLAYER)))
 			{
 				flag = 1;
 			}
@@ -215,7 +215,7 @@ int step_portal2_lab13(int cn, int in)
 	{
 		for (y = 593; y<=602 && !flag; y++)
 		{
-			if ((co = world.map[x + y * MAPX].ch)!=0 && co!=cn && (ch[co].flags & (CF_PLAYER)))
+			if ((co = world.map[x + y * MAPX].ch)!=0 && co!=cn && (world.chars[co].flags & (CF_PLAYER)))
 			{
 				flag = 1;
 			}
@@ -240,15 +240,15 @@ int step_portal2_lab13(int cn, int in)
 
 	for (n = flag = 0; n<MAXCHARS; n++)
 	{
-		if (ch[n].used!=USE_ACTIVE || (ch[n].flags & CF_BODY))
+		if (world.chars[n].used!=USE_ACTIVE || (world.chars[n].flags & CF_BODY))
 		{
 			continue;
 		}
-		if (ch[n].temp!=CT_GATEKEEPER)
+		if (world.chars[n].temp!=CT_GATEKEEPER)
 		{
 			continue;
 		}
-		if (ch[n].a_hp>ch[n].hp[5] * 900 && ch[n].a_mana>ch[n].mana[5] * 900)
+		if (world.chars[n].a_hp>world.chars[n].hp[5] * 900 && world.chars[n].a_mana>world.chars[n].mana[5] * 900)
 		{
 			flag = 1;
 		}
@@ -268,24 +268,24 @@ int step_portal2_lab13(int cn, int in)
 
 	for (n = 0; n<20; n++)
 	{
-		if ((in = ch[cn].spell[n])!=0)
+		if ((in = world.chars[cn].spell[n])!=0)
 		{
 			world.items[in].used = USE_EMPTY;
-			ch[cn].spell[n] = 0;
+			world.chars[cn].spell[n] = 0;
 		}
 	}
 
 	for (n = 0; n<40; n++)
 	{
-		if ((in2 = ch[cn].item[n])!=0 && world.items[in2].temp==IT_GORGE13KEY)
+		if ((in2 = world.chars[cn].item[n])!=0 && world.items[in2].temp==IT_GORGE13KEY)
 		{
-			ch[cn].item[n] = 0;
+			world.chars[cn].item[n] = 0;
 			world.items[in2].used = USE_EMPTY;
 		}
 	}
-	if ((in2 = ch[cn].citem)!=0 && !(in2 & 0x80000000) && world.items[in2].temp==IT_GORGE13KEY)
+	if ((in2 = world.chars[cn].citem)!=0 && !(in2 & 0x80000000) && world.items[in2].temp==IT_GORGE13KEY)
 	{
-		ch[cn].citem = 0;
+		world.chars[cn].citem = 0;
 		world.items[in2].used = USE_EMPTY;
 	}
 	do_update_char(cn);
@@ -298,19 +298,19 @@ int step_portal_arena(int cn, int in)
 	int nr, co, in2, n, flag = 0;
 	int xs, ys, xe, ye, x, y;
 
-	if ((in2 = ch[cn].citem) && !(in2 & 0x80000000) && world.items[in2].temp==IT_ARENANOTE)
+	if ((in2 = world.chars[cn].citem) && !(in2 & 0x80000000) && world.items[in2].temp==IT_ARENANOTE)
 	{
-		ch[cn].citem = 0;
+		world.chars[cn].citem = 0;
 		world.items[in2].used = USE_EMPTY;
 		flag = 1;
 	}
 
 	for (n = 0; n<40; n++)
 	{
-		if ((in2 = ch[cn].item[n])!=0 && world.items[in2].temp==IT_ARENANOTE)
+		if ((in2 = world.chars[cn].item[n])!=0 && world.items[in2].temp==IT_ARENANOTE)
 		{
 			flag = 1;
-			ch[cn].item[n] = 0;
+			world.chars[cn].item[n] = 0;
 			world.items[in2].used = USE_EMPTY;
 		}
 	}
@@ -318,12 +318,12 @@ int step_portal_arena(int cn, int in)
 	if (flag)
 	{
 		do_char_log(cn, 1, "A winner! You gain one arena-rank!\n");
-		ch[cn].data[CHD_ARENAMONSTER]++;
-		ch[cn].data[23] = 1;    // (sic) arena "fight running" flag in the CHD_KILLS_BELOW slot
+		world.chars[cn].data[CHD_ARENAMONSTER]++;
+		world.chars[cn].data[23] = 1;    // (sic) arena "fight running" flag in the CHD_KILLS_BELOW slot
 		return(1);
 	}
 
-	nr  = ch[cn].data[CHD_ARENAMONSTER];
+	nr  = world.chars[cn].data[CHD_ARENAMONSTER];
 	nr += CT_PENTA1ST;
 	if (nr>CT_ARENALAST)
 	{
@@ -336,7 +336,7 @@ int step_portal_arena(int cn, int in)
 	xe = world.items[in].data[IDD_ARENA_TO] % MAPX;
 	ye = world.items[in].data[IDD_ARENA_TO] / MAPX;
 
-	if (ch[cn].frx>=xs && ch[cn].frx<=xe && ch[cn].fry>=ys && ch[cn].fry<=ye)
+	if (world.chars[cn].frx>=xs && world.chars[cn].frx<=xe && world.chars[cn].fry>=ys && world.chars[cn].fry<=ye)
 	{
 		do_char_log(cn, 1, "You forfeit this fight.\n");
 		return(1);
@@ -361,12 +361,12 @@ int step_portal_arena(int cn, int in)
 		return(-1);
 	}
 
-	ch[co].data[NPD_DIEAT] = world.globals->ticker + TICKS * 60 * 5;
+	world.chars[co].data[NPD_DIEAT] = world.globals->ticker + TICKS * 60 * 5;
 
 	in = god_create_item(IT_ARENANOTE);
 	god_give_char(in, co);
 
-	ch[cn].data[23] = 0;    // (sic) see above: shares the CHD_KILLS_BELOW slot
+	world.chars[cn].data[23] = 0;    // (sic) see above: shares the CHD_KILLS_BELOW slot
 
 	return(1);
 }
@@ -423,24 +423,24 @@ int step_teleport(int cn, int in)
 		// target occupied: fail silently
 		return(-1);
 	}
-	fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
+	fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
 	plr_map_remove(cn);
 
 	/* mostly copied from plr_map_set() */
-	ch[cn].status = 0;
-	ch[cn].attack_cn = 0;
-	ch[cn].skill_nr  = 0;
-	ch[cn].goto_x = 0;
+	world.chars[cn].status = 0;
+	world.chars[cn].attack_cn = 0;
+	world.chars[cn].skill_nr  = 0;
+	world.chars[cn].goto_x = 0;
 
 
 	// instead of plr_map_set(cn);
 	world.map[m3].ch = cn;
 	world.map[m3].to_ch = 0;
-	ch[cn].x = m3 % MAPX;
-	ch[cn].y = m3 / MAPX;
-	do_area_notify(cn, 0, ch[cn].x, ch[cn].y, NT_SEE, cn, 0, 0, 0);
+	world.chars[cn].x = m3 % MAPX;
+	world.chars[cn].y = m3 / MAPX;
+	do_area_notify(cn, 0, world.chars[cn].x, world.chars[cn].y, NT_SEE, cn, 0, 0, 0);
 
-	fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
+	fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
 	return(2); // TELEPORT_SUCCESS
 }
 
@@ -473,7 +473,7 @@ void step_firefloor_remove(int cn, int in)
 
 	for (n = 0; n<20; n++)
 	{
-		if ((in2 = ch[cn].spell[n]) && world.items[in2].temp==world.items[in].temp)
+		if ((in2 = world.chars[cn].spell[n]) && world.items[in2].temp==world.items[in].temp)
 		{
 			break;
 		}
@@ -484,7 +484,7 @@ void step_firefloor_remove(int cn, int in)
 	}
 
 	world.items[in2].used = USE_EMPTY;
-	ch[cn].spell[n] = 0;
+	world.chars[cn].spell[n] = 0;
 }
 
 int step_driver(int cn, int in)

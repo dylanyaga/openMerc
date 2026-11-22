@@ -275,11 +275,11 @@ static void cmd_who(const char *)
 		}
 		cn = player[n].usnr;
 		a = player[n].addr;
-		if (cn>0 && cn<MAXCHARS && ch[cn].player==n)
+		if (cn>0 && cn<MAXCHARS && world.chars[cn].player==n)
 		{
-			out("  %-20s cn %-5d at %4d,%-4d from %u.%u.%u.%u%s", ch[cn].name, cn, ch[cn].x, ch[cn].y,
+			out("  %-20s cn %-5d at %4d,%-4d from %u.%u.%u.%u%s", world.chars[cn].name, cn, world.chars[cn].x, world.chars[cn].y,
 			    a & 255, (a >> 8) & 255, (a >> 16) & 255, a >> 24,
-			    (ch[cn].flags & (CF_GOD | CF_IMP)) ? " (staff)" : "");
+			    (world.chars[cn].flags & (CF_GOD | CF_IMP)) ? " (staff)" : "");
 		}
 		else
 		{
@@ -298,7 +298,7 @@ static void cmd_stats(const char *)
 	for (n = 1; n<MAXPLAYER; n++)
 	{
 		cn = player[n].usnr;
-		if (player[n].sock && cn>0 && cn<MAXCHARS && ch[cn].player==n && ch[cn].used==USE_ACTIVE)
+		if (player[n].sock && cn>0 && cn<MAXCHARS && world.chars[cn].player==n && world.chars[cn].used==USE_ACTIVE)
 		{
 			online++;
 		}
@@ -340,15 +340,15 @@ static void cmd_kick(const char *name)
 	{
 		return;
 	}
-	if (ch[co].used!=USE_ACTIVE || !ch[co].player)
+	if (world.chars[co].used!=USE_ACTIVE || !world.chars[co].player)
 	{
-		out("%s is not online.", ch[co].name);
+		out("%s is not online.", world.chars[co].name);
 		return;
 	}
-	plr_logout(co, ch[co].player, LO_IDLE);    /* like the god command #kick */
-	ch[co].flags |= CF_KICKED;
-	xlog("Console: kicked %s (%d)", ch[co].name, co);
-	out("Kicked %s.", ch[co].name);
+	plr_logout(co, world.chars[co].player, LO_IDLE);    /* like the god command #kick */
+	world.chars[co].flags |= CF_KICKED;
+	xlog("Console: kicked %s (%d)", world.chars[co].name, co);
+	out("Kicked %s.", world.chars[co].name);
 }
 
 static void cmd_reset_password_live(const char *name)
@@ -418,7 +418,7 @@ static int find_char(const char *what)
 	if (*what && strspn(what, "0123456789")==strlen(what))     /* all digits: a number */
 	{
 		co = atoi(what);
-		if (!IS_SANECHAR(co) || ch[co].used==USE_EMPTY)
+		if (!IS_SANECHAR(co) || world.chars[co].used==USE_EMPTY)
 		{
 			out("No character %s.", what);
 			return(0);
@@ -447,32 +447,32 @@ static void cmd_info(const char *what)
 	{
 		return;
 	}
-	pts = ch[co].points_tot;
-	state = (ch[co].flags & CF_BODY) ? "a body" : ch[co].used==USE_ACTIVE ? (ch[co].player ? "online" : "active") : "offline";
+	pts = world.chars[co].points_tot;
+	state = (world.chars[co].flags & CF_BODY) ? "a body" : world.chars[co].used==USE_ACTIVE ? (world.chars[co].player ? "online" : "active") : "offline";
 	if (IS_PLAYER(co))
 	{
-		out("%s %s (%d), player, %s. Exp %s, %s to the next rank.", who_rank_name[points2rank(pts)], ch[co].name, co,
+		out("%s %s (%d), player, %s. Exp %s, %s to the next rank.", who_rank_name[points2rank(pts)], world.chars[co].name, co,
 		    state, int2str(pts), int2str(points_tolevel(pts)));
 	}
 	else
 	{
-		out("%s %s (%d), NPC from template %d, %s.", who_rank_name[points2rank(pts)], ch[co].name, co,
-		    ch[co].temp, state);
+		out("%s %s (%d), NPC from template %d, %s.", who_rank_name[points2rank(pts)], world.chars[co].name, co,
+		    world.chars[co].temp, state);
 	}
-	out("  Pos %d,%d. HP %d/%d, End %d/%d, Mana %d/%d.", ch[co].x, ch[co].y,
-	    ch[co].a_hp / 1000, ch[co].hp[5], ch[co].a_end / 1000, ch[co].end[5], ch[co].a_mana / 1000, ch[co].mana[5]);
+	out("  Pos %d,%d. HP %d/%d, End %d/%d, Mana %d/%d.", world.chars[co].x, world.chars[co].y,
+	    world.chars[co].a_hp / 1000, world.chars[co].hp[5], world.chars[co].a_end / 1000, world.chars[co].end[5], world.chars[co].a_mana / 1000, world.chars[co].mana[5]);
 	out("  Gold %d.%02dG, bank %d.%02dG. Armor %d, weapon %d, alignment %d.",
-	    ch[co].gold / 100, ch[co].gold % 100, ch[co].data[CHD_BANK] / 100, ch[co].data[CHD_BANK] % 100,
-	    ch[co].armor, ch[co].weapon, ch[co].alignment);
+	    world.chars[co].gold / 100, world.chars[co].gold % 100, world.chars[co].data[CHD_BANK] / 100, world.chars[co].data[CHD_BANK] % 100,
+	    world.chars[co].armor, world.chars[co].weapon, world.chars[co].alignment);
 	if (IS_PLAYER(co))
 	{
-		t = ch[co].total_online_time;
-		out("  Deaths %d, saved by the gods %d. Online %ud %uh %um in all%s.", ch[co].data[CHD_DEATHS],
-		    ch[co].data[CHD_SAVED], t / (TICKS * 86400), t / (TICKS * 3600) % 24, t / (TICKS * 60) % 60,
-		    (ch[co].flags & CF_GOD) ? "; god" : (ch[co].flags & CF_IMP) ? "; imp" : "");
+		t = world.chars[co].total_online_time;
+		out("  Deaths %d, saved by the gods %d. Online %ud %uh %um in all%s.", world.chars[co].data[CHD_DEATHS],
+		    world.chars[co].data[CHD_SAVED], t / (TICKS * 86400), t / (TICKS * 3600) % 24, t / (TICKS * 60) % 60,
+		    (world.chars[co].flags & CF_GOD) ? "; god" : (world.chars[co].flags & CF_IMP) ? "; imp" : "");
 		out("  Kills: %d below / %d at / %d above own rank; %d players, %d shopkeepers.",
-		    ch[co].data[CHD_KILLS_BELOW], ch[co].data[CHD_KILLS_AT], ch[co].data[CHD_KILLS_ABOVE],
-		    ch[co].data[CHD_PLAYERKILLS], ch[co].data[CHD_SHOPKILLS]);
+		    world.chars[co].data[CHD_KILLS_BELOW], world.chars[co].data[CHD_KILLS_AT], world.chars[co].data[CHD_KILLS_ABOVE],
+		    world.chars[co].data[CHD_PLAYERKILLS], world.chars[co].data[CHD_SHOPKILLS]);
 	}
 }
 
@@ -488,10 +488,10 @@ static void cmd_find(const char *text)
 	}
 	for (n = 1; n<MAXCHARS && found<30; n++)
 	{
-		if (ch[n].used!=USE_EMPTY && !(ch[n].flags & CF_BODY) && strcasestr(ch[n].name, text))
+		if (world.chars[n].used!=USE_EMPTY && !(world.chars[n].flags & CF_BODY) && strcasestr(world.chars[n].name, text))
 		{
-			out("  char %5d  %-20s %s%s at %d,%d", n, ch[n].name, IS_PLAYER(n) ? "player" : "NPC",
-			    ch[n].used==USE_ACTIVE && ch[n].player ? " (online)" : "", ch[n].x, ch[n].y);
+			out("  char %5d  %-20s %s%s at %d,%d", n, world.chars[n].name, IS_PLAYER(n) ? "player" : "NPC",
+			    world.chars[n].used==USE_ACTIVE && world.chars[n].player ? " (online)" : "", world.chars[n].x, world.chars[n].y);
 			found++;
 		}
 	}
@@ -544,17 +544,17 @@ static void cmd_ban(const char *what)
 	}
 	if (!IS_PLAYER(co))
 	{
-		out("%s is not a player.", ch[co].name);
+		out("%s is not a player.", world.chars[co].name);
 		return;
 	}
 	ban_character("Console", co, msg);
-	xlog("Console: ban %s (%d): %s", ch[co].name, co, msg.c_str());
+	xlog("Console: ban %s (%d): %s", world.chars[co].name, co, msg.c_str());
 	out("%s", msg.c_str());
-	if (ch[co].used==USE_ACTIVE && ch[co].player)
+	if (world.chars[co].used==USE_ACTIVE && world.chars[co].player)
 	{
-		plr_logout(co, ch[co].player, LO_IDLE);
-		ch[co].flags |= CF_KICKED;
-		out("Kicked %s.", ch[co].name);
+		plr_logout(co, world.chars[co].player, LO_IDLE);
+		world.chars[co].flags |= CF_KICKED;
+		out("Kicked %s.", world.chars[co].name);
 	}
 }
 
@@ -735,10 +735,10 @@ static std::vector<std::string> complete_line(const std::string &line)
 	}
 	for (n = 1; n<MAXCHARS && out.size()<40; n++)
 	{
-		if ((ch[n].used==USE_ACTIVE || ch[n].used==USE_NONACTIVE) && (ch[n].flags & CF_PLAYER) &&
-		    !(ch[n].flags & CF_BODY) && strncasecmp(ch[n].name, word.c_str(), word.size())==0)
+		if ((world.chars[n].used==USE_ACTIVE || world.chars[n].used==USE_NONACTIVE) && (world.chars[n].flags & CF_PLAYER) &&
+		    !(world.chars[n].flags & CF_BODY) && strncasecmp(world.chars[n].name, word.c_str(), word.size())==0)
 		{
-			out.push_back(ch[n].name);
+			out.push_back(world.chars[n].name);
 		}
 	}
 	return(out);

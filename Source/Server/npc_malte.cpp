@@ -67,7 +67,7 @@ int npc_malte_msg(int cn, int type, int dat1, int dat2, int dat3, int dat4)
 	case NT_HITME:
 		return(0);
 	default:
-		xlog("Unknown NPC message for %d (%s): %d", cn, ch[cn].name, type);
+		xlog("Unknown NPC message for %d (%s): %d", cn, world.chars[cn].name, type);
 		return(0);
 	}
 }

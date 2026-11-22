@@ -893,11 +893,11 @@ struct know know[] = {
 
 int obey(int cn, int co)
 {
-	if (ch[cn].data[CHD_MASTER]==co)
+	if (world.chars[cn].data[CHD_MASTER]==co)
 	{
 		return( 1);
 	}
-	if ((ch[cn].data[26] & ch[co].kindred) && (ch[cn].data[28] & 1))
+	if ((world.chars[cn].data[26] & world.chars[co].kindred) && (world.chars[cn].data[28] & 1))
 	{
 		return( 2);
 	}
@@ -912,7 +912,7 @@ void answer_spellinfo(int cn, int co)
 	{
 		for (n = 0; n<20; n++)
 		{
-			if ((in = ch[cn].spell[n]))
+			if ((in = world.chars[cn].spell[n]))
 			{
 				do_sayx(cn, "%s, for %dm %ds.",
 				        world.items[in].name, world.items[in].active / (18 * 60), (world.items[in].active / 18) % 60);
@@ -930,12 +930,12 @@ void answer_transfer(int cn, int co)
 {
 	if (obey(cn, co)==1)
 	{
-		do_sayx(cn, "I'd prefer to die in battle, %s. But I shall obey my master.", ch[co].name);
-		do_give_exp(co, ch[cn].data[NPD_EXP], 1, -1);
-		fx_add_effect(FX_GOODMAGIC, 0, ch[co].x, ch[co].y, 0);
-		fx_add_effect(FX_CASTERMAGIC, 0, ch[cn].x, ch[cn].y, 0);
+		do_sayx(cn, "I'd prefer to die in battle, %s. But I shall obey my master.", world.chars[co].name);
+		do_give_exp(co, world.chars[cn].data[NPD_EXP], 1, -1);
+		fx_add_effect(FX_GOODMAGIC, 0, world.chars[co].x, world.chars[co].y, 0);
+		fx_add_effect(FX_CASTERMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
 		die_companion(cn);
-		ch[co].luck--;
+		world.chars[co].luck--;
 	}
 }
 
@@ -947,17 +947,17 @@ void answer_follow(int cn, int co)
 	{
 		for (n = 80; n<92; n++)
 		{
-			ch[cn].data[n] = 0;
+			world.chars[cn].data[n] = 0;
 		}
 
-		ch[cn].attack_cn = 0;
-		ch[cn].goto_x = ch[cn].goto_y = 0;
-		ch[cn].misc_action = 0;
+		world.chars[cn].attack_cn = 0;
+		world.chars[cn].goto_x = world.chars[cn].goto_y = 0;
+		world.chars[cn].misc_action = 0;
 
-		ch[cn].data[NPD_FOLLOW] = co;
-		ch[cn].data[NPD_RESTPOS] = 0;
+		world.chars[cn].data[NPD_FOLLOW] = co;
+		world.chars[cn].data[NPD_RESTPOS] = 0;
 
-		do_sayx(cn, "Yes, %s!", ch[co].name);
+		do_sayx(cn, "Yes, %s!", world.chars[co].name);
 	}
 }
 
@@ -969,19 +969,19 @@ void answer_wait(int cn, int co)
 	{
 		for (n = 80; n<92; n++)
 		{
-			ch[cn].data[n] = 0;
+			world.chars[cn].data[n] = 0;
 		}
 
-		ch[cn].attack_cn = 0;
-		ch[cn].goto_x = ch[cn].goto_y = 0;
-		ch[cn].misc_action = 0;
+		world.chars[cn].attack_cn = 0;
+		world.chars[cn].goto_x = world.chars[cn].goto_y = 0;
+		world.chars[cn].misc_action = 0;
 
-		ch[cn].data[NPD_RESTPOS] = ch[cn].x + ch[cn].y * MAPX;
-		ch[cn].data[NPD_RESTDIR] = ch[cn].dir;
+		world.chars[cn].data[NPD_RESTPOS] = world.chars[cn].x + world.chars[cn].y * MAPX;
+		world.chars[cn].data[NPD_RESTDIR] = world.chars[cn].dir;
 
-		ch[cn].data[NPD_FOLLOW] = 0;
+		world.chars[cn].data[NPD_FOLLOW] = 0;
 
-		do_sayx(cn, "Yes, %s!", ch[co].name);
+		do_sayx(cn, "Yes, %s!", world.chars[co].name);
 	}
 }
 
@@ -993,17 +993,17 @@ void answer_stop(int cn, int co)
 	{
 		for (n = 80; n<92; n++)
 		{
-			ch[cn].data[n] = 0;
+			world.chars[cn].data[n] = 0;
 		}
 
-		ch[cn].attack_cn = 0;
-		ch[cn].goto_x = ch[cn].goto_y = 0;
-		ch[cn].misc_action = 0;
+		world.chars[cn].attack_cn = 0;
+		world.chars[cn].goto_x = world.chars[cn].goto_y = 0;
+		world.chars[cn].misc_action = 0;
 
-		ch[cn].data[NPD_INVISATTACK] = 0;
-		ch[cn].data[NPD_STOPTIME] = world.globals->ticker;
+		world.chars[cn].data[NPD_INVISATTACK] = 0;
+		world.chars[cn].data[NPD_STOPTIME] = world.globals->ticker;
 
-		do_sayx(cn, "Yes master %s!", ch[co].name);
+		do_sayx(cn, "Yes master %s!", world.chars[co].name);
 	}
 }
 
@@ -1011,12 +1011,12 @@ void answer_move(int cn, int co)
 {
 	if (obey(cn, co))
 	{
-		ch[cn].attack_cn = 0;
-		ch[cn].goto_x = ch[cn].x + 4 - RANDOM(9);
-		ch[cn].goto_y = ch[cn].y + 4 - RANDOM(9);
-		ch[cn].misc_action = 0;
+		world.chars[cn].attack_cn = 0;
+		world.chars[cn].goto_x = world.chars[cn].x + 4 - RANDOM(9);
+		world.chars[cn].goto_y = world.chars[cn].y + 4 - RANDOM(9);
+		world.chars[cn].misc_action = 0;
 
-		do_sayx(cn, "Yes master %s!", ch[co].name);
+		do_sayx(cn, "Yes master %s!", world.chars[co].name);
 	}
 }
 
@@ -1048,17 +1048,17 @@ void answer_attack(int cn, int co, const char *text)
 
 		for (n = 1; n<MAXCHARS; n++)
 		{
-			if (ch[n].used!=USE_ACTIVE)
+			if (world.chars[n].used!=USE_ACTIVE)
 			{
 				continue;
 			}
-			if (ch[n].flags & CF_BODY)
+			if (world.chars[n].flags & CF_BODY)
 			{
 				continue;
 			}
-			if (!strcasecmp(ch[n].name, name))
+			if (!strcasecmp(world.chars[n].name, name))
 			{
-				dist = abs(ch[cn].x - ch[n].x) + abs(ch[cn].y - ch[n].y);
+				dist = abs(world.chars[cn].x - world.chars[n].x) + abs(world.chars[cn].y - world.chars[n].y);
 				if (dist<best)
 				{
 					best  = dist;
@@ -1072,24 +1072,24 @@ void answer_attack(int cn, int co, const char *text)
 			/* CS, 000209: Prevent attacks on self */
 			if (bestn == co)
 			{
-				do_sayx(cn, "But %s, I would never attack you!", ch[co].name);
+				do_sayx(cn, "But %s, I would never attack you!", world.chars[co].name);
 				return;
 			}
 			if (bestn == cn)
 			{
-				do_sayx(cn, "You want me to attack myself? That's silly, %s!", ch[co].name);
+				do_sayx(cn, "You want me to attack myself? That's silly, %s!", world.chars[co].name);
 				return;
 			}
 			if (!may_attack_msg(co, bestn, 0))
 			{
-				do_sayx(cn, "The Gods would be angry if we did that, you didn't want to anger the Gods, %s did you?.", ch[co].name);
+				do_sayx(cn, "The Gods would be angry if we did that, you didn't want to anger the Gods, %s did you?.", world.chars[co].name);
 				return;
 			}
-			ch[cn].attack_cn = bestn;
+			world.chars[cn].attack_cn = bestn;
 			idx = bestn | (char_id(bestn) << 16);
-			ch[cn].data[CHD_ENEMY1ST] = idx;
-			do_sayx(cn, "Yes %s, I will kill %s!", ch[co].name, ch[bestn].reference);
-//                      do_sayx(cn,ch[cn].text[1],ch[bestn].name);
+			world.chars[cn].data[CHD_ENEMY1ST] = idx;
+			do_sayx(cn, "Yes %s, I will kill %s!", world.chars[co].name, world.chars[bestn].reference);
+//                      do_sayx(cn,world.chars[cn].text[1],world.chars[bestn].name);
 			do_notify_char(bestn, NT_GOTMISS, co, 0, 0, 0);
 		}
 	}
@@ -1097,28 +1097,28 @@ void answer_attack(int cn, int co, const char *text)
 
 void answer_quiet(int cn, int co)
 {
-	if (!ch[cn].data[CHD_TALKATIVE])
+	if (!world.chars[cn].data[CHD_TALKATIVE])
 	{
-		ch[cn].data[CHD_TALKATIVE] = world.char_templates[ch[cn].temp].data[CHD_TALKATIVE];
-		do_sayx(cn, "Thank you, %s, for letting me talk again!", ch[co].name);
+		world.chars[cn].data[CHD_TALKATIVE] = world.char_templates[world.chars[cn].temp].data[CHD_TALKATIVE];
+		do_sayx(cn, "Thank you, %s, for letting me talk again!", world.chars[co].name);
 	}
 	else
 	{
-		do_sayx(cn, "Yes %s, I will shut up now.", ch[co].name);
-		ch[cn].data[CHD_TALKATIVE] = 0;
+		do_sayx(cn, "Yes %s, I will shut up now.", world.chars[co].name);
+		world.chars[cn].data[CHD_TALKATIVE] = 0;
 	}
 }
 
 
 void answer_health(int cn, int co)
 {
-	if (ch[cn].a_hp>ch[cn].hp[5] * 550)
+	if (world.chars[cn].a_hp>world.chars[cn].hp[5] * 550)
 	{
-		do_sayx(cn, "I'm fine, %s.", ch[co].name);
+		do_sayx(cn, "I'm fine, %s.", world.chars[co].name);
 	}
-	else if (ch[cn].a_hp>ch[cn].hp[5] * 250)
+	else if (world.chars[cn].a_hp>world.chars[cn].hp[5] * 250)
 	{
-		do_sayx(cn, "I don't feel so good, %s.", ch[co].name);
+		do_sayx(cn, "I don't feel so good, %s.", world.chars[co].name);
 	}
 	else
 	{
@@ -1128,13 +1128,13 @@ void answer_health(int cn, int co)
 
 void answer_shop(int cn, int co)
 {
-	if (ch[cn].flags & CF_MERCHANT)
+	if (world.chars[cn].flags & CF_MERCHANT)
 	{
-		do_sayx(cn, "Hold down ALT and right click on me to buy or sell, %s.", ch[co].name);
+		do_sayx(cn, "Hold down ALT and right click on me to buy or sell, %s.", world.chars[co].name);
 	}
 	else
 	{
-		do_sayx(cn, "I'm not a merchant, %s.", ch[co].name);
+		do_sayx(cn, "I'm not a merchant, %s.", world.chars[co].name);
 	}
 }
 
@@ -1142,15 +1142,15 @@ void answer_greeting(int cn, int co)
 {
 /*	changed by SoulHunter 25.04.2000	*/
 /*	simplified by DB 1.5.2000 */
-	if (ch[cn].text[2][0] && ch[cn].text[2][0]!='#')
+	if (world.chars[cn].text[2][0] && world.chars[cn].text[2][0]!='#')
 	{
-		if((ch[cn].temp == CT_PRIEST) && (ch[co].kindred & KIN_PURPLE))
+		if((world.chars[cn].temp == CT_PRIEST) && (world.chars[co].kindred & KIN_PURPLE))
 		{
-			do_sayx(cn, "Greetings, %s!", ch[co].name);
+			do_sayx(cn, "Greetings, %s!", world.chars[co].name);
 			return;
 		}
 
-		do_sayx(cn, ch[cn].text[2], ch[co].name);
+		do_sayx(cn, world.chars[cn].text[2], world.chars[co].name);
 		return;
 	}
 /*	--end	*/
@@ -1158,7 +1158,7 @@ void answer_greeting(int cn, int co)
 
 void answer_whoami(int cn, int co)
 {
-	do_sayx(cn, "I am %s.", ch[cn].name);
+	do_sayx(cn, "I am %s.", world.chars[cn].name);
 }
 
 void answer_where(int cn, int co)
@@ -1179,16 +1179,16 @@ void answer_time(int cn, int co)
 
 int stronghold_points(int cn)
 {
-	return(ch[cn].data[CHD_BSKILLS_BELOW] / 25 +     // kills below rank
-	       ch[cn].data[CHD_BSKILLS_AT] +        // kills at rank
-	       ch[cn].data[CHD_BSKILLS_ABOVE] * 2 +    // kills above rank
-	       ch[cn].data[CHD_CANDLES] * 25 -   // candles
-	       ch[cn].data[CHD_BSPOINTS]);
+	return(world.chars[cn].data[CHD_BSKILLS_BELOW] / 25 +     // kills below rank
+	       world.chars[cn].data[CHD_BSKILLS_AT] +        // kills at rank
+	       world.chars[cn].data[CHD_BSKILLS_ABOVE] * 2 +    // kills above rank
+	       world.chars[cn].data[CHD_CANDLES] * 25 -   // candles
+	       world.chars[cn].data[CHD_BSPOINTS]);
 }
 
 int stronghold_exp_per_pt(int cn)
 {
-	return(min(125, max(1, (ch[cn].points_tot / 45123))));
+	return(min(125, max(1, (world.chars[cn].points_tot / 45123))));
 }
 
 
@@ -1211,14 +1211,14 @@ void answer_buygold(int cn, int co)
 
 	if (pts<1)
 	{
-		do_sayx(cn, "But you don't have any points to spend, %s!", ch[co].name);
+		do_sayx(cn, "But you don't have any points to spend, %s!", world.chars[co].name);
 		return;
 	}
 
-	ch[co].data[CHD_BSPOINTS] += pts;
-	ch[co].gold += pts * 100;
+	world.chars[co].data[CHD_BSPOINTS] += pts;
+	world.chars[co].gold += pts * 100;
 
-	do_sayx(cn, "There you are, %s. %d gold coins. Thank you for your help!", ch[co].name, pts);
+	do_sayx(cn, "There you are, %s. %d gold coins. Thank you for your help!", world.chars[co].name, pts);
 	chlog(co, "bought gold from cityguard (%d pts)", pts);
 }
 
@@ -1229,15 +1229,15 @@ void answer_buyhealth(int cn, int co)
 	pts = stronghold_points(co);
 	if (pts<6)
 	{
-		do_sayx(cn, "But you don't have enough points to spend, %s!", ch[co].name);
+		do_sayx(cn, "But you don't have enough points to spend, %s!", world.chars[co].name);
 		return;
 	}
 
-	ch[co].data[CHD_BSPOINTS] += 6;
+	world.chars[co].data[CHD_BSPOINTS] += 6;
 	in = god_create_item(IT_HEALPOTION);
 	god_give_char(in, co);
 
-	do_sayx(cn, "There you are, %s. A healing potion. Thank you for your help!", ch[co].name);
+	do_sayx(cn, "There you are, %s. A healing potion. Thank you for your help!", world.chars[co].name);
 	chlog(co, "bought healing potion from cityguard");
 }
 
@@ -1248,15 +1248,15 @@ void answer_buymana(int cn, int co)
 	pts = stronghold_points(co);
 	if (pts<9)
 	{
-		do_sayx(cn, "But you don't have enough points to spend, %s!", ch[co].name);
+		do_sayx(cn, "But you don't have enough points to spend, %s!", world.chars[co].name);
 		return;
 	}
 
-	ch[co].data[CHD_BSPOINTS] += 9;
+	world.chars[co].data[CHD_BSPOINTS] += 9;
 	in = god_create_item(IT_MANAPOTION);
 	god_give_char(in, co);
 
-	do_sayx(cn, "There you are, %s. A mana potion. Thank you for your help!", ch[co].name);
+	do_sayx(cn, "There you are, %s. A mana potion. Thank you for your help!", world.chars[co].name);
 	chlog(co, "bought mana potion from cityguard");
 }
 
@@ -1269,16 +1269,16 @@ void answer_buyexp(int cn, int co)
 
 	if (pts<1)
 	{
-		do_sayx(cn, "But you don't have any points to spend, %s!", ch[co].name);
+		do_sayx(cn, "But you don't have any points to spend, %s!", world.chars[co].name);
 		return;
 	}
 
-	ch[co].data[CHD_BSPOINTS] += pts;
-	ch[co].points += pts * exp;
-	ch[co].points_tot += pts * exp;
+	world.chars[co].data[CHD_BSPOINTS] += pts;
+	world.chars[co].points += pts * exp;
+	world.chars[co].points_tot += pts * exp;
 	do_check_new_level(co);
 
-	do_sayx(cn, "Now I'll teach you a bit about life, the world and everything, %s. Thank you for your help!", ch[co].name);
+	do_sayx(cn, "Now I'll teach you a bit about life, the world and everything, %s. Thank you for your help!", world.chars[co].name);
 	do_char_log(co, 2, "You get %d experience points.\n", pts * exp);
 	chlog(co, "bought %d exps from cityguard (%d pts)", pts * exp, pts);
 }
@@ -1361,22 +1361,22 @@ void npc_hear(int cn, int co, const char *text)
 	int  hit, miss, bestconf = 0, bestnr = -1, conf, talk;
 
 	// got keyword meaning stop
-	if (!strcasecmp(text, ch[cn].text[6]))
+	if (!strcasecmp(text, world.chars[cn].text[6]))
 	{
 		for (n = 80; n<92; n++)
 		{
-			ch[cn].data[n] = 0;
+			world.chars[cn].data[n] = 0;
 		}
 
-		ch[cn].attack_cn = 0;
-		ch[cn].goto_x = ch[cn].goto_y = 0;
-		ch[cn].misc_action = 0;
+		world.chars[cn].attack_cn = 0;
+		world.chars[cn].goto_x = world.chars[cn].goto_y = 0;
+		world.chars[cn].misc_action = 0;
 
-		ch[cn].data[NPD_INVISATTACK] = 0;
-		ch[cn].data[NPD_STOPTIME] = world.globals->ticker;
-		if (ch[cn].text[7][0])
+		world.chars[cn].data[NPD_INVISATTACK] = 0;
+		world.chars[cn].data[NPD_STOPTIME] = world.globals->ticker;
+		if (world.chars[cn].text[7][0])
 		{
-			do_sayx(cn, "%s", ch[cn].text[7]);
+			do_sayx(cn, "%s", world.chars[cn].text[7]);
 		}
 		return;
 	}
@@ -1386,7 +1386,7 @@ void npc_hear(int cn, int co, const char *text)
 	{
 		for (n = 80; n<92; n++)
 		{
-			if ((ch[cn].data[n] & 0xffff)==co)
+			if ((world.chars[cn].data[n] & 0xffff)==co)
 			{
 				return;
 			}
@@ -1432,7 +1432,7 @@ void npc_hear(int cn, int co, const char *text)
 				{
 					;
 				}
-				else if (!strcasecmp(word[cnt], ch[cn].name))
+				else if (!strcasecmp(word[cnt], world.chars[cn].name))
 				{
 					name = 1;
 				}
@@ -1456,7 +1456,7 @@ void npc_hear(int cn, int co, const char *text)
 		{
 			;
 		}
-		else if (!strcasecmp(word[cnt], ch[cn].name))
+		else if (!strcasecmp(word[cnt], world.chars[cn].name))
 		{
 			name = 1;
 		}
@@ -1480,9 +1480,9 @@ void npc_hear(int cn, int co, const char *text)
 
 	for (n = 0; n<(int)(sizeof(know) / sizeof(know[0])); n++)
 	{
-		if (ch[cn].data[NPD_KNOWLEDGE]>=know[n].value &&
-		    (ch[cn].data[NPD_KNOWAREA]==know[n].area || ch[cn].data[NPD_KNOWAREA]==AR_ALL || know[n].area==AR_GENERAL) &&
-		    (!know[n].temp || know[n].temp==ch[cn].temp))
+		if (world.chars[cn].data[NPD_KNOWLEDGE]>=know[n].value &&
+		    (world.chars[cn].data[NPD_KNOWAREA]==know[n].area || world.chars[cn].data[NPD_KNOWAREA]==AR_ALL || know[n].area==AR_GENERAL) &&
+		    (!know[n].temp || know[n].temp==world.chars[cn].temp))
 		{
 
 			hit = miss = 0;
@@ -1583,7 +1583,7 @@ void npc_hear(int cn, int co, const char *text)
 		}
 	}
 
-	talk = ch[cn].data[CHD_TALKATIVE] + name;
+	talk = world.chars[cn].data[CHD_TALKATIVE] + name;
 	if (obey(cn, co))
 	{
 		talk += 20;
@@ -1595,7 +1595,7 @@ void npc_hear(int cn, int co, const char *text)
 		{
 			if (!know[bestnr].special)
 			{
-				do_sayx(cn, know[bestnr].answer, ch[co].name);
+				do_sayx(cn, know[bestnr].answer, world.chars[co].name);
 				chlog(cn, "answered \"%s\" with \"%s\".", text, know[bestnr].answer);
 			}
 			else

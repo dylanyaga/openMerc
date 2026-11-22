@@ -43,24 +43,24 @@ int npc_stunrun_add_seen(int cn, int co)
 
 	for (n = 0; n<20; n++)
 	{
-		if (ch[cn].data[n]==co)
+		if (world.chars[cn].data[n]==co)
 		{
-			ch[cn].data[n + 50] = world.globals->ticker;
+			world.chars[cn].data[n + 50] = world.globals->ticker;
 			return(1);
 		}
 	}
 
 	for (n = 0; n<20; n++)
 	{
-		if (!ch[cn].data[n])
+		if (!world.chars[cn].data[n])
 		{
 			break;
 		}
 	}
 	if (n<20)
 	{
-		ch[cn].data[n] = co;
-		ch[cn].data[n + 50] = world.globals->ticker;
+		world.chars[cn].data[n] = co;
+		world.chars[cn].data[n + 50] = world.globals->ticker;
 	}
 
 	return(1);
@@ -71,7 +71,7 @@ int npc_stunrun_gotattack(int cn, int co)
 {
 	npc_stunrun_add_seen(cn, co);
 
-	ch[cn].data[SR_ATTACKER] = co;
+	world.chars[cn].data[SR_ATTACKER] = co;
 
 	return(1);
 }
@@ -82,24 +82,24 @@ void npc_stunrun_add_fight(int cn, int co)
 
 	for (n = 30; n<35; n++)
 	{
-		if (ch[cn].data[n]==co)
+		if (world.chars[cn].data[n]==co)
 		{
-			ch[cn].data[n + 5] = world.globals->ticker;
+			world.chars[cn].data[n + 5] = world.globals->ticker;
 			return;
 		}
 	}
 
 	for (n = 30; n<35; n++)
 	{
-		if (!ch[cn].data[n])
+		if (!world.chars[cn].data[n])
 		{
 			break;
 		}
 	}
 	if (n<35)
 	{
-		ch[cn].data[n] = co;
-		ch[cn].data[n + 5] = world.globals->ticker;
+		world.chars[cn].data[n] = co;
+		world.chars[cn].data[n + 5] = world.globals->ticker;
 	}
 }
 
@@ -166,7 +166,7 @@ int npc_stunrun_msg(int cn, int type, int dat1, int dat2, int dat3, int dat4)
 
 	default:
 		xlog("Unknown NPC message for %d (%s): %d",
-		     cn, ch[cn].name, type);
+		     cn, world.chars[cn].name, type);
 		return( 0);
 	}
 }
@@ -201,7 +201,7 @@ int npc_is_stunned(int cn)
 
 	for (n = 0; n<20; n++)
 	{
-		if ((in = ch[cn].spell[n]) && world.items[in].temp==SK_STUN)
+		if ((in = world.chars[cn].spell[n]) && world.items[in].temp==SK_STUN)
 		{
 			break;
 		}
@@ -221,7 +221,7 @@ int npc_is_blessed(int cn)
 
 	for (n = 0; n<20; n++)
 	{
-		if ((in = ch[cn].spell[n]) && world.items[in].temp==SK_BLESS)
+		if ((in = world.chars[cn].spell[n]) && world.items[in].temp==SK_BLESS)
 		{
 			break;
 		}
@@ -253,19 +253,19 @@ int npc_stunrun_high(int cn)
 	int stun = 0;                             // should we stun someone?
 	int up = 0, down = 0, left = 0, right = 0;         // directions to move in
 
-	ch[cn].data[NPD_NOSLEEP] = TICKS * 60;
+	world.chars[cn].data[NPD_NOSLEEP] = TICKS * 60;
 
 	for (n = 0; n<20; n++)
 	{
-		if ((co = ch[cn].data[n]) && IS_SANECHAR(co))
+		if ((co = world.chars[cn].data[n]) && IS_SANECHAR(co))
 		{
-			if (ch[co].data[CHD_GROUP]==ch[cn].data[CHD_GROUP])
+			if (world.chars[co].data[CHD_GROUP]==world.chars[cn].data[CHD_GROUP])
 			{
 				seen[maxseen].co = co;
 				seen[maxseen].dist = npc_dist(cn, co);
 				seen[maxseen].is_friend = 1;
 				seen[maxseen].stun = 0;
-				seen[maxseen].help = (ch[co].a_hp<ch[co].hp[5] * 400);
+				seen[maxseen].help = (world.chars[co].a_hp<world.chars[co].hp[5] * 400);
 				help = max(seen[maxseen].help, help);
 				maxseen++;
 			}
@@ -276,7 +276,7 @@ int npc_stunrun_high(int cn)
 				seen[maxseen].is_friend = 0;
 				if (!npc_is_stunned(co))
 				{
-					seen[maxseen].stun = (ch[cn].skill[SK_STUN][5] * 12>ch[co].skill[SK_RESIST][5] * 10);
+					seen[maxseen].stun = (world.chars[cn].skill[SK_STUN][5] * 12>world.chars[co].skill[SK_RESIST][5] * 10);
 				}
 				else
 				{
@@ -308,13 +308,13 @@ int npc_stunrun_high(int cn)
 
 	for (n = 30; n<35; n++)
 	{
-		if ((co = ch[cn].data[n]) && IS_SANECHAR(co))
+		if ((co = world.chars[cn].data[n]) && IS_SANECHAR(co))
 		{
 			for (m = 0; m<maxseen; m++)
 			{
 				if (seen[m].co==co)
 				{
-					if (ch[co].data[CHD_GROUP]==ch[cn].data[CHD_GROUP])
+					if (world.chars[co].data[CHD_GROUP]==world.chars[cn].data[CHD_GROUP])
 					{
 						seen[m].help++;
 						help = max(seen[m].help, help);
@@ -333,7 +333,7 @@ int npc_stunrun_high(int cn)
 		}
 	}
 
-	if ((co = ch[cn].data[SR_ATTACKER]) && IS_SANECHAR(co))
+	if ((co = world.chars[cn].data[SR_ATTACKER]) && IS_SANECHAR(co))
 	{
 		flee += 5; // we dont like infights, try to flee if attacked
 		for (m = 0; m<maxseen; m++)
@@ -357,7 +357,7 @@ int npc_stunrun_high(int cn)
 			seen[maxseen].co = co;
 			seen[maxseen].dist = npc_dist(cn, co);
 			seen[maxseen].is_friend = 0;
-			seen[maxseen].stun = (ch[cn].skill[SK_STUN][5] * 12>ch[co].skill[SK_RESIST][5] * 10);
+			seen[maxseen].stun = (world.chars[cn].skill[SK_STUN][5] * 12>world.chars[co].skill[SK_RESIST][5] * 10);
 			if (seen[maxseen].stun)
 			{
 				seen[maxseen].stun += 5;
@@ -372,7 +372,7 @@ int npc_stunrun_high(int cn)
 		}
 	}
 
-	if (ch[cn].a_mana<ch[cn].mana[5] * 125)
+	if (world.chars[cn].a_mana<world.chars[cn].mana[5] * 125)
 	{
 		stun -= 3;
 		help -= 3;
@@ -382,7 +382,7 @@ int npc_stunrun_high(int cn)
 //	do_sayx(cn,"-- flee=%d, help=%d, stun=%d ---------",flee,help,stun);
 	/* for (n=0; n<maxseen; n++) {
 	        do_sayx(cn,"%s: dist=%d, friend=%d, stun=%d, help=%d",
-	                ch[seen[n].co].reference,
+	                world.chars[seen[n].co].reference,
 	                seen[n].dist,
 	                seen[n].is_friend,
 	                seen[n].stun,
@@ -390,42 +390,42 @@ int npc_stunrun_high(int cn)
 	   } */
 
 	// reset former orders
-	ch[cn].use_nr = 0;
-	ch[cn].skill_nr  = 0;
-	ch[cn].attack_cn = 0;
-	ch[cn].goto_x = 0;
-	ch[cn].goto_y = 0;
-	ch[cn].misc_action = 0;
-	ch[cn].cerrno = 0;
+	world.chars[cn].use_nr = 0;
+	world.chars[cn].skill_nr  = 0;
+	world.chars[cn].attack_cn = 0;
+	world.chars[cn].goto_x = 0;
+	world.chars[cn].goto_y = 0;
+	world.chars[cn].misc_action = 0;
+	world.chars[cn].cerrno = 0;
 
-	if (ch[cn].a_hp<ch[cn].hp[5] * 666)
+	if (world.chars[cn].a_hp<world.chars[cn].hp[5] * 666)
 	{
 		flee += 5;
 	}
 
-	if (!done && ch[cn].a_hp<ch[cn].hp[5] * 666)
+	if (!done && world.chars[cn].a_hp<world.chars[cn].hp[5] * 666)
 	{
 		done = npc_try_spell(cn, cn, SK_HEAL);
 	}
 
-	if (ch[cn].a_end>15000)
+	if (world.chars[cn].a_end>15000)
 	{
-		ch[cn].mode = 1;
+		world.chars[cn].mode = 1;
 	}
 	else
 	{
-		ch[cn].mode = 0;
+		world.chars[cn].mode = 0;
 	}
 
 	if (!done && flee>1 && flee>=help && flee>=stun)
 	{
-		if (ch[cn].a_end>15000)
+		if (world.chars[cn].a_end>15000)
 		{
-			ch[cn].mode = 2;
+			world.chars[cn].mode = 2;
 		}
 		else
 		{
-			ch[cn].mode = 1;
+			world.chars[cn].mode = 1;
 		}
 
 		for (n = 0; n<maxseen; n++)
@@ -447,34 +447,34 @@ int npc_stunrun_high(int cn)
 			}
 
 			co = seen[n].co;
-			if (ch[co].x>ch[cn].x)
+			if (world.chars[co].x>world.chars[cn].x)
 			{
-				right += tmp / (ch[co].x - ch[cn].x);
+				right += tmp / (world.chars[co].x - world.chars[cn].x);
 			}
-			if (ch[co].x<ch[cn].x)
+			if (world.chars[co].x<world.chars[cn].x)
 			{
-				left += tmp / (ch[cn].x - ch[co].x);
+				left += tmp / (world.chars[cn].x - world.chars[co].x);
 			}
-			if (ch[co].y>ch[cn].y)
+			if (world.chars[co].y>world.chars[cn].y)
 			{
-				down += tmp / (ch[co].y - ch[cn].y);
+				down += tmp / (world.chars[co].y - world.chars[cn].y);
 			}
-			if (ch[co].y<ch[cn].y)
+			if (world.chars[co].y<world.chars[cn].y)
 			{
-				up += tmp / (ch[cn].y - ch[co].y);
+				up += tmp / (world.chars[cn].y - world.chars[co].y);
 			}
 		}
 
 		// check if up is free space
 		for (n = 1; n<5; n++)
 		{
-			if (!npc_check_target(ch[cn].x, ch[cn].y - n))
+			if (!npc_check_target(world.chars[cn].x, world.chars[cn].y - n))
 			{
 				up -= 20;
-				if (!npc_check_target(ch[cn].x + 1, ch[cn].y - n))
+				if (!npc_check_target(world.chars[cn].x + 1, world.chars[cn].y - n))
 				{
 					up -= 20;
-					if (!npc_check_target(ch[cn].x - 1, ch[cn].y - n))
+					if (!npc_check_target(world.chars[cn].x - 1, world.chars[cn].y - n))
 					{
 						up -= 10000;
 						break;
@@ -486,13 +486,13 @@ int npc_stunrun_high(int cn)
 		// check if down is free space
 		for (n = 1; n<5; n++)
 		{
-			if (!npc_check_target(ch[cn].x, ch[cn].y + n))
+			if (!npc_check_target(world.chars[cn].x, world.chars[cn].y + n))
 			{
 				down -= 20;
-				if (!npc_check_target(ch[cn].x + 1, ch[cn].y + n))
+				if (!npc_check_target(world.chars[cn].x + 1, world.chars[cn].y + n))
 				{
 					down -= 20;
-					if (!npc_check_target(ch[cn].x - 1, ch[cn].y + n))
+					if (!npc_check_target(world.chars[cn].x - 1, world.chars[cn].y + n))
 					{
 						down -= 10000;
 						break;
@@ -504,13 +504,13 @@ int npc_stunrun_high(int cn)
 		// check if left is free space
 		for (n = 1; n<5; n++)
 		{
-			if (!npc_check_target(ch[cn].x - n, ch[cn].y))
+			if (!npc_check_target(world.chars[cn].x - n, world.chars[cn].y))
 			{
 				left -= 20;
-				if (!npc_check_target(ch[cn].x - n, ch[cn].y + 1))
+				if (!npc_check_target(world.chars[cn].x - n, world.chars[cn].y + 1))
 				{
 					left -= 20;
-					if (!npc_check_target(ch[cn].x - n, ch[cn].y - n))
+					if (!npc_check_target(world.chars[cn].x - n, world.chars[cn].y - n))
 					{
 						left -= 10000;
 						break;
@@ -522,13 +522,13 @@ int npc_stunrun_high(int cn)
 		// check if right is free space
 		for (n = 1; n<5; n++)
 		{
-			if (!npc_check_target(ch[cn].x + n, ch[cn].y))
+			if (!npc_check_target(world.chars[cn].x + n, world.chars[cn].y))
 			{
 				right -= 20;
-				if (!npc_check_target(ch[cn].x + n, ch[cn].y + 1))
+				if (!npc_check_target(world.chars[cn].x + n, world.chars[cn].y + 1))
 				{
 					right -= 20;
-					if (!npc_check_target(ch[cn].x + n, ch[cn].y - n))
+					if (!npc_check_target(world.chars[cn].x + n, world.chars[cn].y - n))
 					{
 						right -= 10000;
 						break;
@@ -537,19 +537,19 @@ int npc_stunrun_high(int cn)
 			}
 		}
 
-		if (ch[cn].dir==DX_UP)
+		if (world.chars[cn].dir==DX_UP)
 		{
 			up += 20;
 		}
-		if (ch[cn].dir==DX_DOWN)
+		if (world.chars[cn].dir==DX_DOWN)
 		{
 			down += 20;
 		}
-		if (ch[cn].dir==DX_LEFT)
+		if (world.chars[cn].dir==DX_LEFT)
 		{
 			left += 20;
 		}
-		if (ch[cn].dir==DX_RIGHT)
+		if (world.chars[cn].dir==DX_RIGHT)
 		{
 			right += 20;
 		}
@@ -559,22 +559,22 @@ int npc_stunrun_high(int cn)
 		if (!done && up>=down && up>=left && up>=right)
 		{
 			//do_sayx(cn,"Would flee up.");
-			if (npc_check_target(ch[cn].x, ch[cn].y - 1))
+			if (npc_check_target(world.chars[cn].x, world.chars[cn].y - 1))
 			{
-				ch[cn].goto_x = ch[cn].x;
-				ch[cn].goto_y = ch[cn].y - 1;
+				world.chars[cn].goto_x = world.chars[cn].x;
+				world.chars[cn].goto_y = world.chars[cn].y - 1;
 				done = 1;
 			}
-			else if (npc_check_target(ch[cn].x + 1, ch[cn].y - 1))
+			else if (npc_check_target(world.chars[cn].x + 1, world.chars[cn].y - 1))
 			{
-				ch[cn].goto_x = ch[cn].x + 1;
-				ch[cn].goto_y = ch[cn].y - 1;
+				world.chars[cn].goto_x = world.chars[cn].x + 1;
+				world.chars[cn].goto_y = world.chars[cn].y - 1;
 				done = 1;
 			}
-			else if (npc_check_target(ch[cn].x - 1, ch[cn].y - 1))
+			else if (npc_check_target(world.chars[cn].x - 1, world.chars[cn].y - 1))
 			{
-				ch[cn].goto_x = ch[cn].x - 1;
-				ch[cn].goto_y = ch[cn].y - 1;
+				world.chars[cn].goto_x = world.chars[cn].x - 1;
+				world.chars[cn].goto_y = world.chars[cn].y - 1;
 				done = 1;
 			}
 		}
@@ -582,22 +582,22 @@ int npc_stunrun_high(int cn)
 		if (!done && down>=up && down>=left && down>=right)
 		{
 			//do_sayx(cn,"Would flee down.");
-			if (npc_check_target(ch[cn].x, ch[cn].y + 1))
+			if (npc_check_target(world.chars[cn].x, world.chars[cn].y + 1))
 			{
-				ch[cn].goto_x = ch[cn].x;
-				ch[cn].goto_y = ch[cn].y + 1;
+				world.chars[cn].goto_x = world.chars[cn].x;
+				world.chars[cn].goto_y = world.chars[cn].y + 1;
 				done = 1;
 			}
-			else if (npc_check_target(ch[cn].x + 1, ch[cn].y + 1))
+			else if (npc_check_target(world.chars[cn].x + 1, world.chars[cn].y + 1))
 			{
-				ch[cn].goto_x = ch[cn].x + 1;
-				ch[cn].goto_y = ch[cn].y + 1;
+				world.chars[cn].goto_x = world.chars[cn].x + 1;
+				world.chars[cn].goto_y = world.chars[cn].y + 1;
 				done = 1;
 			}
-			else if (npc_check_target(ch[cn].x - 1, ch[cn].y + 1))
+			else if (npc_check_target(world.chars[cn].x - 1, world.chars[cn].y + 1))
 			{
-				ch[cn].goto_x = ch[cn].x - 1;
-				ch[cn].goto_y = ch[cn].y + 1;
+				world.chars[cn].goto_x = world.chars[cn].x - 1;
+				world.chars[cn].goto_y = world.chars[cn].y + 1;
 				done = 1;
 			}
 		}
@@ -605,22 +605,22 @@ int npc_stunrun_high(int cn)
 		if (!done && left>=up && left>=down && left>=right)
 		{
 			//do_sayx(cn,"Would flee left.");
-			if (npc_check_target(ch[cn].x - 1, ch[cn].y))
+			if (npc_check_target(world.chars[cn].x - 1, world.chars[cn].y))
 			{
-				ch[cn].goto_x = ch[cn].x - 1;
-				ch[cn].goto_y = ch[cn].y;
+				world.chars[cn].goto_x = world.chars[cn].x - 1;
+				world.chars[cn].goto_y = world.chars[cn].y;
 				done = 1;
 			}
-			else if (npc_check_target(ch[cn].x - 1, ch[cn].y + 1))
+			else if (npc_check_target(world.chars[cn].x - 1, world.chars[cn].y + 1))
 			{
-				ch[cn].goto_x = ch[cn].x - 1;
-				ch[cn].goto_y = ch[cn].y + 1;
+				world.chars[cn].goto_x = world.chars[cn].x - 1;
+				world.chars[cn].goto_y = world.chars[cn].y + 1;
 				done = 1;
 			}
-			else if (npc_check_target(ch[cn].x - 1, ch[cn].y - 1))
+			else if (npc_check_target(world.chars[cn].x - 1, world.chars[cn].y - 1))
 			{
-				ch[cn].goto_x = ch[cn].x - 1;
-				ch[cn].goto_y = ch[cn].y - 1;
+				world.chars[cn].goto_x = world.chars[cn].x - 1;
+				world.chars[cn].goto_y = world.chars[cn].y - 1;
 				done = 1;
 			}
 		}
@@ -628,22 +628,22 @@ int npc_stunrun_high(int cn)
 		if (!done && right>=up && right>=down && right>=left)
 		{
 			//do_sayx(cn,"Would flee right.");
-			if (npc_check_target(ch[cn].x + 1, ch[cn].y))
+			if (npc_check_target(world.chars[cn].x + 1, world.chars[cn].y))
 			{
-				ch[cn].goto_x = ch[cn].x + 1;
-				ch[cn].goto_y = ch[cn].y;
+				world.chars[cn].goto_x = world.chars[cn].x + 1;
+				world.chars[cn].goto_y = world.chars[cn].y;
 				done = 1;
 			}
-			else if (npc_check_target(ch[cn].x + 1, ch[cn].y + 1))
+			else if (npc_check_target(world.chars[cn].x + 1, world.chars[cn].y + 1))
 			{
-				ch[cn].goto_x = ch[cn].x + 1;
-				ch[cn].goto_y = ch[cn].y + 1;
+				world.chars[cn].goto_x = world.chars[cn].x + 1;
+				world.chars[cn].goto_y = world.chars[cn].y + 1;
 				done = 1;
 			}
-			else if (npc_check_target(ch[cn].x + 1, ch[cn].y - 1))
+			else if (npc_check_target(world.chars[cn].x + 1, world.chars[cn].y - 1))
 			{
-				ch[cn].goto_x = ch[cn].x + 1;
-				ch[cn].goto_y = ch[cn].y - 1;
+				world.chars[cn].goto_x = world.chars[cn].x + 1;
+				world.chars[cn].goto_y = world.chars[cn].y - 1;
 				done = 1;
 			}
 		}
@@ -651,9 +651,9 @@ int npc_stunrun_high(int cn)
 		if (!done)
 		{
 			//do_sayx(cn,"Would Panic!");
-			if ((co = ch[cn].data[SR_ATTACKER]))
+			if ((co = world.chars[cn].data[SR_ATTACKER]))
 			{
-				ch[cn].attack_cn = co;
+				world.chars[cn].attack_cn = co;
 				npc_try_spell(cn, co, SK_STUN);
 				done = 1;
 			}
@@ -695,7 +695,7 @@ int npc_stunrun_high(int cn)
 			{
 				done = npc_try_spell(cn, seen[m].co, SK_CURSE);
 			}
-			ch[cn].data[SR_SLOWTIME] = world.globals->ticker;
+			world.chars[cn].data[SR_SLOWTIME] = world.globals->ticker;
 		}
 	}
 
@@ -705,7 +705,7 @@ int npc_stunrun_high(int cn)
 		{
 			if (seen[n].help>tmp || (seen[n].help && seen[n].help==tmp && seen[n].dist<seen[m].dist))
 			{
-				if (!npc_is_blessed(seen[n].co) || ch[seen[n].co].a_hp<ch[seen[n].co].hp[5] * 400)
+				if (!npc_is_blessed(seen[n].co) || world.chars[seen[n].co].a_hp<world.chars[seen[n].co].hp[5] * 400)
 				{
 					tmp = seen[n].help;
 					m = n;
@@ -714,7 +714,7 @@ int npc_stunrun_high(int cn)
 		}
 		if (tmp>0)
 		{
-			if (ch[seen[m].co].a_hp<ch[seen[m].co].hp[5] * 400)
+			if (world.chars[seen[m].co].a_hp<world.chars[seen[m].co].hp[5] * 400)
 			{
 				done = npc_try_spell(cn, seen[m].co, SK_HEAL);
 			}
@@ -730,7 +730,7 @@ int npc_stunrun_high(int cn)
 			{
 				done = npc_try_spell(cn, seen[m].co, SK_ENHANCE);
 			}
-			ch[cn].data[SR_SLOWTIME] = world.globals->ticker;
+			world.chars[cn].data[SR_SLOWTIME] = world.globals->ticker;
 		}
 	}
 
@@ -740,18 +740,18 @@ int npc_stunrun_high(int cn)
 	{
 
 
-		if (ch[cn].data[SR_STATE]==0)         // staying at home
+		if (world.chars[cn].data[SR_STATE]==0)         // staying at home
 		{
-			if ((in = ch[cn].citem))
+			if ((in = world.chars[cn].citem))
 			{
-				ch[cn].citem = 0;
+				world.chars[cn].citem = 0;
 				world.items[in].used  = USE_EMPTY;
 			}
-			if (ch[cn].data[SR_HOMETIME]==0)
+			if (world.chars[cn].data[SR_HOMETIME]==0)
 			{
-				ch[cn].data[SR_HOMETIME] = world.globals->ticker;                // init
+				world.chars[cn].data[SR_HOMETIME] = world.globals->ticker;                // init
 			}
-			if (ch[cn].data[SR_HOMETIME] + TICKS * 60 * 60<world.globals->ticker)
+			if (world.chars[cn].data[SR_HOMETIME] + TICKS * 60 * 60<world.globals->ticker)
 			{
 				int x, y;
 
@@ -759,7 +759,7 @@ int npc_stunrun_high(int cn)
 				{
 					for (x = 212; x<=232 && !tmp; x++)
 					{
-						if ((co = world.map[x + y * MAPX].ch) && ch[co].data[CHD_GROUP]!=ch[cn].data[CHD_GROUP])
+						if ((co = world.map[x + y * MAPX].ch) && world.chars[co].data[CHD_GROUP]!=world.chars[cn].data[CHD_GROUP])
 						{
 							tmp = 1;
 						}
@@ -767,81 +767,81 @@ int npc_stunrun_high(int cn)
 				}
 				if (!tmp)
 				{
-					ch[cn].data[SR_STATE] = 1; // set state for moving towards entry
+					world.chars[cn].data[SR_STATE] = 1; // set state for moving towards entry
 				}
-				ch[cn].data[SR_HOMETIME] = world.globals->ticker;
+				world.chars[cn].data[SR_HOMETIME] = world.globals->ticker;
 			}
 		}
-		if (ch[cn].data[SR_STATE]==1 && world.globals->ticker>ch[cn].data[SR_SLOWTIME] + TICKS * 10)       // moving towards entry
+		if (world.chars[cn].data[SR_STATE]==1 && world.globals->ticker>world.chars[cn].data[SR_SLOWTIME] + TICKS * 10)       // moving towards entry
 		{
-			if (!ch[cn].citem)
+			if (!world.chars[cn].citem)
 			{
 				in = god_create_item(IT_GROLMLABKEY);
-				ch[cn].citem = in;
+				world.chars[cn].citem = in;
 				world.items[in].carried = cn;
 			}
-			if (abs(ch[cn].x - 264) + abs(ch[cn].y - 317)<20)
+			if (abs(world.chars[cn].x - 264) + abs(world.chars[cn].y - 317)<20)
 			{
-				ch[cn].data[SR_STATE] = 2;
-				ch[cn].data[SR_HOMETIME] = world.globals->ticker;
+				world.chars[cn].data[SR_STATE] = 2;
+				world.chars[cn].data[SR_HOMETIME] = world.globals->ticker;
 			}
 			else
 			{
 				if (npc_check_target(264, 317))
 				{
-					ch[cn].goto_x = 264;
-					ch[cn].goto_y = 317;
+					world.chars[cn].goto_x = 264;
+					world.chars[cn].goto_y = 317;
 				}
 				else if (npc_check_target(265, 318))
 				{
-					ch[cn].goto_x = 265;
-					ch[cn].goto_y = 318;
+					world.chars[cn].goto_x = 265;
+					world.chars[cn].goto_y = 318;
 				}
-				if (ch[cn].x>232)
+				if (world.chars[cn].x>232)
 				{
-					ch[cn].data[SR_SLOWTIME] = world.globals->ticker;
+					world.chars[cn].data[SR_SLOWTIME] = world.globals->ticker;
 				}
 				else
 				{
-					ch[cn].data[SR_SLOWTIME] = 0;
+					world.chars[cn].data[SR_SLOWTIME] = 0;
 				}
 			}
 		}
-		if (ch[cn].data[SR_STATE]==2)         // moving towards home
+		if (world.chars[cn].data[SR_STATE]==2)         // moving towards home
 		{
-			if (abs(ch[cn].x - 217) + abs(ch[cn].y - 349)<3)
+			if (abs(world.chars[cn].x - 217) + abs(world.chars[cn].y - 349)<3)
 			{
-				ch[cn].data[SR_STATE] = 0;
-				ch[cn].data[SR_HOMETIME] = world.globals->ticker;
-				ch[cn].data[SR_RUNS]++;
+				world.chars[cn].data[SR_STATE] = 0;
+				world.chars[cn].data[SR_HOMETIME] = world.globals->ticker;
+				world.chars[cn].data[SR_RUNS]++;
 			}
 			else
 			{
-				ch[cn].goto_x = 217;
-				ch[cn].goto_y = 349;
+				world.chars[cn].goto_x = 217;
+				world.chars[cn].goto_y = 349;
 			}
 		}
 	}
 
-//	do_sayx(cn,"state=%d",ch[cn].data[SR_STATE]);
+//	do_sayx(cn,"state=%d",world.chars[cn].data[SR_STATE]);
 
 	for (n = 0; n<20; n++)
 	{
-		if (ch[cn].data[n + 50] + TICKS * 2<world.globals->ticker)
+		if (world.chars[cn].data[n + 50] + TICKS * 2<world.globals->ticker)
 		{
-			ch[cn].data[n] = 0;                                     // erase all chars we saw
+			world.chars[cn].data[n] = 0;                                     // erase all chars we saw
 		}
 	}
 	for (n = 30; n<35; n++)
 	{
-		if (ch[cn].data[n + 5] + TICKS * 2<world.globals->ticker)
+		if (world.chars[cn].data[n + 5] + TICKS * 2<world.globals->ticker)
 		{
-			ch[cn].data[n] = 0;                                     // erase all fellows that got hit
+			world.chars[cn].data[n] = 0;                                     // erase all fellows that got hit
 		}
 	}
-	if (ch[cn].data[SR_ATTACKTIME] + TICKS * 2<world.globals->ticker)
+	if (world.chars[cn].data[SR_ATTACKTIME] + TICKS * 2<world.globals->ticker)
 	{
-		ch[cn].data[SR_ATTACKER] = 0;                                            // forget who hit us
+		world.chars[cn].data[SR_ATTACKER] = 0;                                            // forget who hit us
 
 	}
 	return(0);

@@ -316,7 +316,7 @@ void chlog(int cn, const char *format, ...)
 	char *  usurp = NULL;
 	unsigned long long unique;
 
-	nr = ch[cn].player;
+	nr = world.chars[cn].player;
 	if (nr<1 || nr>MAXPLAYER)
 	{
 		nr = 0;
@@ -336,11 +336,11 @@ void chlog(int cn, const char *format, ...)
 		unique = 0;
 	}
 
-	name = ch[cn].name;
+	name = world.chars[cn].name;
 
-	if ((co = ch[cn].data[CHD_USURP]) && IS_SANECHAR(co) && IS_PLAYER(co))
+	if ((co = world.chars[cn].data[CHD_USURP]) && IS_SANECHAR(co) && IS_PLAYER(co))
 	{
-		usurp = ch[co].name;
+		usurp = world.chars[co].name;
 	}
 
 	va_start(args, format);
@@ -349,7 +349,7 @@ void chlog(int cn, const char *format, ...)
 
 	snprintf(line, sizeof(line), "%s %s%s%s(%d at %d,%d from %d.%d.%d.%d, ID=%lld): %s",
 	         name, usurp ? "[" : "", usurp ? usurp : "", usurp ? "] " : "",
-	         cn, ch[cn].x, ch[cn].y,
+	         cn, world.chars[cn].x, world.chars[cn].y,
 	         addr & 255, (addr >> 8) & 255, (addr >> 16) & 255, addr >> 24,
 	         unique, buf);
 	/* character lines often hold what players typed: only explicit panics */
@@ -371,15 +371,15 @@ void plog(int nr, const char *format, ...)
 	{
 		cn = 0;
 	}
-	if (ch[cn].player!=nr)
+	if (world.chars[cn].player!=nr)
 	{
 		cn = 0;
 	}
 	if (cn)
 	{
-		name = ch[cn].name;
-		x = ch[cn].x;
-		y = ch[cn].y;
+		name = world.chars[cn].name;
+		x = world.chars[cn].x;
+		y = world.chars[cn].y;
 	}
 	else
 	{
@@ -563,11 +563,11 @@ void god_prof(void)
 	{
 		int font;
 
-		if (ch[cn].used==USE_EMPTY)
+		if (world.chars[cn].used==USE_EMPTY)
 		{
 			continue;
 		}
-		if (!(ch[cn].flags & CF_PROF))
+		if (!(world.chars[cn].flags & CF_PROF))
 		{
 			continue;
 		}
@@ -640,7 +640,7 @@ void tmplabcheck(int in)
 	}
 
 	// player is inside a lab?
-	if (ch[cn].temple_x!=512 && ch[cn].temple_x!=558 && ch[cn].temple_x!=813)
+	if (world.chars[cn].temple_x!=512 && world.chars[cn].temple_x!=558 && world.chars[cn].temple_x!=813)
 	{
 		return;
 	}
@@ -670,7 +670,7 @@ void init_world(unsigned int seed, int write_pidfile)
 
 	for (n = 1; n<MAXCHARS; n++)
 	{
-		if (ch[n].used==USE_ACTIVE)
+		if (world.chars[n].used==USE_ACTIVE)
 		{
 			plr_logout(n, 0, LO_SHUTDOWN);
 		}

@@ -29,7 +29,7 @@ int admin_reset_password(const char *name, std::string &msg)
 
 	for (cn = 1; cn<MAXCHARS; cn++)
 	{
-		if (ch[cn].used && (ch[cn].flags & CF_PLAYER) && strcasecmp(ch[cn].name, name)==0)
+		if (world.chars[cn].used && (world.chars[cn].flags & CF_PLAYER) && strcasecmp(world.chars[cn].name, name)==0)
 		{
 			break;
 		}
@@ -46,10 +46,10 @@ int admin_reset_password(const char *name, std::string &msg)
 		msg = std::string("getentropy: ") + strerror(errno);
 		return(1);
 	}
-	ch[cn].pass1 = keys[0] & 0x7fffffff;    /* same range as random() */
-	ch[cn].pass2 = keys[1] & 0x7fffffff;
+	world.chars[cn].pass1 = keys[0] & 0x7fffffff;    /* same range as random() */
+	world.chars[cn].pass2 = keys[1] & 0x7fffffff;
 
-	snprintf(buf, sizeof(buf), "Changed player %s (%d)'s password.", ch[cn].name, cn);
+	snprintf(buf, sizeof(buf), "Changed player %s (%d)'s password.", world.chars[cn].name, cn);
 	msg = buf;
 	return(0);
 }
@@ -131,7 +131,6 @@ int cmd_reset_password(const char *name)
 	{
 		return(1);
 	}
-	ch = world.chars.data();
 	ret = admin_reset_password(name, msg);
 	fprintf(ret ? stderr : stdout, "%s%s\n", ret ? "merc-server: " : "", msg.c_str());
 	return(ret);

@@ -182,8 +182,8 @@ char *get_area(int cn, int verbose)
 
 	for (n = 0; n<(int)(sizeof(area) / sizeof(area[0])); n++)
 	{
-		if (ch[cn].x>=area[n].x1 && ch[cn].y>=area[n].y1 &&
-		    ch[cn].x<=area[n].x2 && ch[cn].y<=area[n].y2)
+		if (world.chars[cn].x>=area[n].x1 && world.chars[cn].y>=area[n].y1 &&
+		    world.chars[cn].x<=area[n].x2 && world.chars[cn].y<=area[n].y2)
 		{
 			if (verbose)
 			{

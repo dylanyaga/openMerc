@@ -24,7 +24,7 @@ int use_chain(int cn, int in)
 	{
 		return( 0);
 	}
-	if ((in2 = ch[cn].citem)==0 || (in2 & 0x80000000))
+	if ((in2 = world.chars[cn].citem)==0 || (in2 & 0x80000000))
 	{
 		do_char_log(cn, 0, "What do you want to do with it?\n");
 		return(0);
@@ -55,7 +55,7 @@ int use_chain(int cn, int in)
 	world.items[in3].flags |= IF_UPDATE;
 
 	world.items[in2].used = USE_EMPTY;
-	ch[cn].citem = 0;
+	world.chars[cn].citem = 0;
 
 	god_take_from_char(in, cn);
 	world.items[in].used = USE_EMPTY;
@@ -85,7 +85,7 @@ int stone_sword(int cn, int in)
 		return( 0);
 	}
 
-	if (ch[cn].attrib[AT_STREN][5]<100)
+	if (world.chars[cn].attrib[AT_STREN][5]<100)
 	{
 		do_char_log(cn, 0, "You're not strong enough.\n");
 		return(0);
@@ -110,7 +110,7 @@ int rat_eye(int cn, int in)
 		return( 0);
 	}
 
-	if ((in2 = ch[cn].citem)==0 || (in2 & 0x80000000))
+	if ((in2 = world.chars[cn].citem)==0 || (in2 & 0x80000000))
 	{
 		do_char_log(cn, 0, "What do you want to do with it?\n");
 		return(0);
@@ -143,7 +143,7 @@ int rat_eye(int cn, int in)
 	world.items[in].temp   = 0;
 
 	world.items[in2].used = USE_EMPTY;
-	ch[cn].citem = 0;
+	world.chars[cn].citem = 0;
 
 	for (n = 0; n<9; n++)
 	{
@@ -176,7 +176,7 @@ int build_ring(int cn, int in)
 
 	t1 = world.items[in].temp;
 
-	in2 = ch[cn].citem;
+	in2 = world.chars[cn].citem;
 	if (!in2)
 	{
 		t2 = 0;
@@ -287,7 +287,7 @@ int build_ring(int cn, int in)
 
 	if (in2)
 	{
-		ch[cn].citem = 0;
+		world.chars[cn].citem = 0;
 		world.items[in2].used = USE_EMPTY;
 	}
 
@@ -305,7 +305,7 @@ int build_amulet(int cn, int in)
 
 	t1 = world.items[in].temp;
 
-	in2 = ch[cn].citem;
+	in2 = world.chars[cn].citem;
 	if (!in2 || (in2 & 0x80000000))
 	{
 		do_char_log(cn, 1, "Nothing happens.\n");
@@ -373,7 +373,7 @@ int build_amulet(int cn, int in)
 
 	if (in2)
 	{
-		ch[cn].citem = 0;
+		world.chars[cn].citem = 0;
 		world.items[in2].used = USE_EMPTY;
 	}
 
@@ -400,7 +400,7 @@ int use_lab8_key(int cn, int in)
 		return( 0);
 	}
 
-	in2 = ch[cn].citem;
+	in2 = world.chars[cn].citem;
 	if (!in2 || (in2 & 0x80000000))
 	{
 		do_char_log(cn, 1, "Nothing happens.\n");
@@ -433,7 +433,7 @@ int use_lab8_key(int cn, int in)
 	god_take_from_char(in, cn);
 	world.items[in].used = USE_EMPTY;
 
-	ch[cn].citem = 0;
+	world.chars[cn].citem = 0;
 	world.items[in2].used = USE_EMPTY;
 
 	in3 = god_create_item(in3);

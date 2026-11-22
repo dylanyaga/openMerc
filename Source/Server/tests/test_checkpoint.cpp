@@ -45,7 +45,7 @@ TEST_CASE("checkpoint: a copy of every file, GF_DIRTY cleared, written atomicall
 	config_load_quiet();
 	checkpoint_configure();
 	world.globals->flags |= GF_DIRTY;           /* as while the server runs */
-	strcpy(ch[1].name, "Checkpointed");
+	strcpy(world.chars[1].name, "Checkpointed");
 	take();
 
 	auto all = checkpoints();
@@ -54,7 +54,7 @@ TEST_CASE("checkpoint: a copy of every file, GF_DIRTY cleared, written atomicall
 	CHECK(read_file(all[0] / "MANIFEST").find("char.dat")!=std::string::npos);
 	CHECK(fs::file_size(all[0] / "char.dat")==CHARSIZE);
 	CHECK(fs::file_size(all[0] / "map.dat")==MAPSIZE);
-	CHECK(memcmp(read_file(all[0] / "char.dat").data(), ch, CHARSIZE)==0);
+	CHECK(memcmp(read_file(all[0] / "char.dat").data(), world.chars.data(), CHARSIZE)==0);
 	CHECK(memcmp(read_file(all[0] / "item.dat").data(), world.items.data(), ITEMSIZE)==0);
 
 	std::string g = read_file(all[0] / "global.dat");
@@ -85,13 +85,13 @@ TEST_CASE("restore: the newest checkpoint back into .dat, the live files moved a
 	write_file("server.conf", "checkpoint_keep = 4\n");
 	config_load_quiet();
 	checkpoint_configure();
-	strcpy(ch[1].name, "AtCheckpoint");
+	strcpy(world.chars[1].name, "AtCheckpoint");
 	take();
 	REQUIRE(checkpoint_newest(name, sizeof(name), &age));
 	CHECK(age<5);
 	newest = name;
 
-	strcpy(ch[1].name, "AfterCrash");   /* the world goes on, then "crashes" */
+	strcpy(world.chars[1].name, "AfterCrash");   /* the world goes on, then "crashes" */
 	world.close();
 
 	out = capture_stdout([] { CHECK(cmd_restore("list")==0); });
@@ -105,7 +105,7 @@ TEST_CASE("restore: the newest checkpoint back into .dat, the live files moved a
 	CHECK(fs::file_size(".dat/global.dat")==fs::file_size(source_dir() / ".dat/global.dat"));
 	CHECK(fs::file_size(".dat/char.dat")==fs::file_size(source_dir() / ".dat/char.dat"));
 	REQUIRE(world.open());
-	CHECK(std::string(ch[1].name)=="AtCheckpoint");
+	CHECK(std::string(world.chars[1].name)=="AtCheckpoint");
 
 	/* the replaced files are kept */
 	bool kept = false;

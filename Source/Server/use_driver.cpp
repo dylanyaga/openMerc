@@ -29,14 +29,14 @@ void use_driver(int cn, int in, int carried)
 	{
 		return;
 	}
-	if (cn && (ch[cn].flags & CF_BUILDMODE))
+	if (cn && (world.chars[cn].flags & CF_BUILDMODE))
 	{
 		return;
 	}
 
 	if (cn && !carried)
 	{
-		ch[cn].cerrno = ERR_FAILED;             // will be overriden later if another result is desired
+		world.chars[cn].cerrno = ERR_FAILED;             // will be overriden later if another result is desired
 
 	}
 	if ((world.items[in].flags & IF_USE) || !cn)
@@ -72,13 +72,13 @@ void use_driver(int cn, int in, int carried)
 				{
 					if (!carried)
 					{
-						ch[cn].cerrno = ERR_FAILED;
+						world.chars[cn].cerrno = ERR_FAILED;
 					}
 					return;
 				}
 				else if (!carried)
 				{
-					ch[cn].cerrno = ERR_SUCCESS;
+					world.chars[cn].cerrno = ERR_SUCCESS;
 				}
 			}
 			do_update_char(cn);
@@ -104,7 +104,7 @@ void use_driver(int cn, int in, int carried)
 				}
 				if (cn && !carried)
 				{
-					ch[cn].cerrno = ERR_SUCCESS;
+					world.chars[cn].cerrno = ERR_SUCCESS;
 				}
 			}
 		}
@@ -124,13 +124,13 @@ void use_driver(int cn, int in, int carried)
 				}
 				if (cn && !carried)
 				{
-					ch[cn].cerrno = ERR_SUCCESS;
+					world.chars[cn].cerrno = ERR_SUCCESS;
 				}
 			}
 			if (carried && (world.items[in].flags & IF_USEDESTROY))
 			{
 
-				if (world.items[in].min_rank>points2rank(ch[cn].points_tot))
+				if (world.items[in].min_rank>points2rank(world.chars[cn].points_tot))
 				{
 					do_char_log(cn, 0, "You're not experienced enough to use this.\n");
 					return;
@@ -138,20 +138,20 @@ void use_driver(int cn, int in, int carried)
 
 				chlog(cn, "Used %s", world.items[in].name);
 
-				ch[cn].a_hp += world.items[in].hp[0] * 1000;
-				if (ch[cn].a_hp<0)
+				world.chars[cn].a_hp += world.items[in].hp[0] * 1000;
+				if (world.chars[cn].a_hp<0)
 				{
-					ch[cn].a_hp = 0;
+					world.chars[cn].a_hp = 0;
 				}
-				ch[cn].a_end += world.items[in].end[0] * 1000;
-				if (ch[cn].a_end<0)
+				world.chars[cn].a_end += world.items[in].end[0] * 1000;
+				if (world.chars[cn].a_end<0)
 				{
-					ch[cn].a_end = 0;
+					world.chars[cn].a_end = 0;
 				}
-				ch[cn].a_mana += world.items[in].mana[0] * 1000;
-				if (ch[cn].a_mana<0)
+				world.chars[cn].a_mana += world.items[in].mana[0] * 1000;
+				if (world.chars[cn].a_mana<0)
 				{
-					ch[cn].a_mana = 0;
+					world.chars[cn].a_mana = 0;
 				}
 
 				if (world.items[in].duration)
@@ -162,10 +162,10 @@ void use_driver(int cn, int in, int carried)
 				world.items[in].used = USE_EMPTY;
 				god_take_from_char(in, cn);
 
-				if (ch[cn].a_hp<500)
+				if (world.chars[cn].a_hp<500)
 				{
-					do_area_log(cn, 0, ch[cn].x, ch[cn].y, 0, "%s was killed by %s.\n",
-					            ch[cn].name, world.items[in].reference);
+					do_area_log(cn, 0, world.chars[cn].x, world.chars[cn].y, 0, "%s was killed by %s.\n",
+					            world.chars[cn].name, world.items[in].reference);
 
 					do_char_log(cn, 0, "You were killed by %s.\n",
 					            world.items[in].reference);

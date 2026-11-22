@@ -22,35 +22,35 @@ int use_scroll(int cn, int in)
 
 	nr = world.items[in].data[IDD_SCROLL_SKILL];
 
-	if (ch[cn].skill[nr][0])
+	if (world.chars[cn].skill[nr][0])
 	{
 		if (world.items[in].data[IDD_SCROLL_NEWONLY])
 		{
 			do_char_log(cn, 0, "You already know %s.\n", skilltab[nr].name);
 			return(0);
 		}
-		v = ch[cn].skill[nr][0];
-		if (v>=ch[cn].skill[nr][2])
+		v = world.chars[cn].skill[nr][0];
+		if (v>=world.chars[cn].skill[nr][2])
 		{
 			do_char_log(cn, 0, "You cannot raise %s any higher.\n", skilltab[nr].name);
 			return(0);
 		}
 		do_char_log(cn, 1, "Raised %s by one.\n", skilltab[nr].name);
 		chlog(cn, "Used scroll to raise %s by one", skilltab[nr].name);
-		pts = skill_needed(v, ch[cn].skill[nr][3]);
-		ch[cn].points_tot += pts;
-		ch[cn].skill[nr][0]++;
+		pts = skill_needed(v, world.chars[cn].skill[nr][3]);
+		world.chars[cn].points_tot += pts;
+		world.chars[cn].skill[nr][0]++;
 
 		do_check_new_level(cn);
 	}
-	else if (!ch[cn].skill[nr][2])
+	else if (!world.chars[cn].skill[nr][2])
 	{
 		do_char_log(cn, 0, "This scroll teaches %s, which you cannot learn.\n", skilltab[nr].name);
 		return(0);
 	}
 	else
 	{
-		ch[cn].skill[nr][0] = 1;
+		world.chars[cn].skill[nr][0] = 1;
 		do_char_log(cn, 1, "You learned %s!\n", skilltab[nr].name);
 		chlog(cn, "Used scroll to learn %s", skilltab[nr].name);
 	}
@@ -69,8 +69,8 @@ int use_scroll2(int cn, int in)
 
 	nr = world.items[in].data[IDD_SCROLL_ATTRIB];
 
-	v = ch[cn].attrib[nr][0];
-	if (v>=ch[cn].attrib[nr][2])
+	v = world.chars[cn].attrib[nr][0];
+	if (v>=world.chars[cn].attrib[nr][2])
 	{
 		do_char_log(cn, 0, "You cannot raise %s any higher.\n", at_name[nr]);
 		return(0);
@@ -78,9 +78,9 @@ int use_scroll2(int cn, int in)
 	do_char_log(cn, 1, "Raised %s by one.\n", at_name[nr]);
 	chlog(cn, "Used scroll to raise %s by one", at_name[nr]);
 
-	pts = attrib_needed(v, ch[cn].attrib[nr][3]);
-	ch[cn].points_tot += pts;
-	ch[cn].attrib[nr][0]++;
+	pts = attrib_needed(v, world.chars[cn].attrib[nr][3]);
+	world.chars[cn].points_tot += pts;
+	world.chars[cn].attrib[nr][0]++;
 
 	do_check_new_level(cn);
 
@@ -98,8 +98,8 @@ int use_scroll3(int cn, int in)
 
 	am = world.items[in].data[IDD_SCROLL_AMOUNT];
 
-	v = ch[cn].hp[0];
-	if (v>=ch[cn].hp[2])
+	v = world.chars[cn].hp[0];
+	if (v>=world.chars[cn].hp[2])
 	{
 		do_char_log(cn, 0, "You cannot raise Hitpoints any higher.\n");
 		return(0);
@@ -109,10 +109,10 @@ int use_scroll3(int cn, int in)
 
 	for (n = 0; n<am; n++)
 	{
-		pts += hp_needed(n + v, ch[cn].hp[3]);
+		pts += hp_needed(n + v, world.chars[cn].hp[3]);
 	}
-	ch[cn].points_tot += pts;
-	ch[cn].hp[0] += am;
+	world.chars[cn].points_tot += pts;
+	world.chars[cn].hp[0] += am;
 
 	do_check_new_level(cn);
 
@@ -130,8 +130,8 @@ int use_scroll4(int cn, int in)
 
 	am = world.items[in].data[IDD_SCROLL_AMOUNT];
 
-	v = ch[cn].end[0];
-	if (v>=ch[cn].end[2])
+	v = world.chars[cn].end[0];
+	if (v>=world.chars[cn].end[2])
 	{
 		do_char_log(cn, 0, "You cannot raise Endurance any higher.\n");
 		return(0);
@@ -141,10 +141,10 @@ int use_scroll4(int cn, int in)
 
 	for (n = 0; n<am; n++)
 	{
-		pts += end_needed(n + v, ch[cn].end[3]);
+		pts += end_needed(n + v, world.chars[cn].end[3]);
 	}
-	ch[cn].points_tot += pts;
-	ch[cn].end[0] += am;
+	world.chars[cn].points_tot += pts;
+	world.chars[cn].end[0] += am;
 
 	do_check_new_level(cn);
 
@@ -162,8 +162,8 @@ int use_scroll5(int cn, int in)
 
 	am = world.items[in].data[IDD_SCROLL_AMOUNT];
 
-	v = ch[cn].mana[0];
-	if (v>=ch[cn].mana[2])
+	v = world.chars[cn].mana[0];
+	if (v>=world.chars[cn].mana[2])
 	{
 		do_char_log(cn, 0, "You cannot raise Mana any higher.\n");
 		return(0);
@@ -173,10 +173,10 @@ int use_scroll5(int cn, int in)
 
 	for (n = 0; n<am; n++)
 	{
-		pts += mana_needed(n + v, ch[cn].mana[3]);
+		pts += mana_needed(n + v, world.chars[cn].mana[3]);
 	}
-	ch[cn].points_tot += pts;
-	ch[cn].mana[0] += am;
+	world.chars[cn].points_tot += pts;
+	world.chars[cn].mana[0] += am;
 
 	do_check_new_level(cn);
 
@@ -190,17 +190,17 @@ int use_scroll5(int cn, int in)
 
 int skua_protect(int cn, int in)
 {
-	if (ch[cn].worn[WN_RHAND]!=(unsigned int)in)
+	if (world.chars[cn].worn[WN_RHAND]!=(unsigned int)in)
 	{
 		do_char_log(cn, 0, "You cannot use Skua's weapon if you're not wielding it.\n");
 		return(0);
 	}
 
-	if (ch[cn].kindred & KIN_PURPLE)
+	if (world.chars[cn].kindred & KIN_PURPLE)
 	{
 		do_char_log(cn, 0, "How dare you to call on Skua to help you? Slave of the Purple One!\n");
 		do_char_log(cn, 0, "Your weapon vanished.\n");
-		ch[cn].worn[WN_RHAND] = 0;
+		world.chars[cn].worn[WN_RHAND] = 0;
 		world.items[in].used = USE_EMPTY;
 	}
 	else
@@ -211,7 +211,7 @@ int skua_protect(int cn, int in)
 		world.items[in].used = USE_EMPTY;
 		in = god_create_item(world.items[in].data[IDD_WEAPON_REPLACE]);
 		world.items[in].carried = cn;
-		ch[cn].worn[WN_RHAND] = in;
+		world.chars[cn].worn[WN_RHAND] = in;
 		world.items[in].flags |= IF_UPDATE;
 	}
 
@@ -220,17 +220,17 @@ int skua_protect(int cn, int in)
 
 int purple_protect(int cn, int in)
 {
-	if (ch[cn].worn[WN_RHAND]!=(unsigned int)in)
+	if (world.chars[cn].worn[WN_RHAND]!=(unsigned int)in)
 	{
 		do_char_log(cn, 0, "You cannot use the Purple One's weapon if you're not wielding it.\n");
 		return(0);
 	}
 
-	if (!(ch[cn].kindred & KIN_PURPLE))
+	if (!(world.chars[cn].kindred & KIN_PURPLE))
 	{
 		do_char_log(cn, 0, "How dare you to call on the Purple One to help you? Slave of Skua!\n");
 		do_char_log(cn, 0, "Your weapon vanished.\n");
-		ch[cn].worn[WN_RHAND] = 0;
+		world.chars[cn].worn[WN_RHAND] = 0;
 		world.items[in].used = USE_EMPTY;
 	}
 	else
@@ -241,7 +241,7 @@ int purple_protect(int cn, int in)
 		world.items[in].used = USE_EMPTY;
 		in = god_create_item(world.items[in].data[IDD_WEAPON_REPLACE]);
 		world.items[in].carried = cn;
-		ch[cn].worn[WN_RHAND] = in;
+		world.chars[cn].worn[WN_RHAND] = in;
 		world.items[in].flags |= IF_UPDATE;
 	}
 
@@ -262,7 +262,7 @@ int spell_scroll(int cn, int in)
 		return(0);
 	}
 
-	if ((co = ch[cn].skill_target1))
+	if ((co = world.chars[cn].skill_target1))
 	{
 		;
 	}
@@ -281,13 +281,13 @@ int spell_scroll(int cn, int in)
 	{
 		if (!may_attack_msg(cn, co, 1))
 		{
-			chlog(cn, "Prevented from attacking %s (%d)", ch[co].name, co);
+			chlog(cn, "Prevented from attacking %s (%d)", world.chars[co].name, co);
 			return( 0);
 		}
 	}
 	else if (!player_or_ghost(cn, co))
 	{
-		do_char_log(cn, 0, "Changed target of spell from %s to %s.\n", ch[co].name, ch[cn].name);
+		do_char_log(cn, 0, "Changed target of spell from %s to %s.\n", world.chars[co].name, world.chars[cn].name);
 		co = cn;
 	}
 
@@ -309,7 +309,7 @@ int spell_scroll(int cn, int in)
 		ret = spell_mshield(cn, co, power);
 		break;
 	case    SK_CURSE:
-		if (chance_base(cn, power, 10, ch[co].skill[SK_RESIST][5]))
+		if (chance_base(cn, power, 10, world.chars[co].skill[SK_RESIST][5]))
 		{
 			ret = 1;
 		}
@@ -319,7 +319,7 @@ int spell_scroll(int cn, int in)
 		}
 		break;
 	case    SK_STUN:
-		if (chance_base(cn, power, 12, ch[co].skill[SK_RESIST][5]))
+		if (chance_base(cn, power, 12, world.chars[co].skill[SK_RESIST][5]))
 		{
 			ret = 1;
 		}

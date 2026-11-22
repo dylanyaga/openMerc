@@ -24,7 +24,7 @@ int use_mix_potion(int cn, int in)
 	{
 		return( 0);
 	}
-	if ((in2 = ch[cn].citem)==0 || (in2 & 0x80000000))
+	if ((in2 = world.chars[cn].citem)==0 || (in2 & 0x80000000))
 	{
 		do_char_log(cn, 0, "What do you want to do with it?\n");
 		return(0);
@@ -516,7 +516,7 @@ int use_mix_potion(int cn, int in)
 	world.items[in3].flags |= IF_UPDATE;
 
 	world.items[in2].used = USE_EMPTY;
-	ch[cn].citem = 0;
+	world.chars[cn].citem = 0;
 
 	god_take_from_char(in, cn);
 	world.items[in].used = USE_EMPTY;

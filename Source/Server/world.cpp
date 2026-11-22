@@ -14,9 +14,6 @@
 #include "server.h"
 #include "world.h"
 
-/* the transitional globals (data.h); valid while the World is open */
-struct character *ch;
-
 World world;
 
 /* appends copies of <fill> (or zero records) until the file is at least
@@ -174,7 +171,6 @@ bool World::open()
 		return(false);
 	}
 
-	ch      = chars.data();
 	return(true);
 }
 
@@ -203,6 +199,4 @@ void World::close()
 	item_templates.unmap();
 	effects.unmap();
 	globals.unmap();
-
-	ch = nullptr;
 }

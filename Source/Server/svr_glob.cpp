@@ -20,11 +20,11 @@ void pay_rent(void)
 
 	for (cn = 1; cn<MAXCHARS; cn++)
 	{
-		if (ch[cn].used==USE_EMPTY)
+		if (world.chars[cn].used==USE_EMPTY)
 		{
 			continue;
 		}
-		if (!(ch[cn].flags & (CF_PLAYER)))
+		if (!(world.chars[cn].flags & (CF_PLAYER)))
 		{
 			continue;
 		}
@@ -39,35 +39,35 @@ void do_misc(void)
 
 	for (cn = 1; cn<MAXCHARS; cn++)
 	{
-		if (ch[cn].used==USE_EMPTY)
+		if (world.chars[cn].used==USE_EMPTY)
 		{
 			continue;
 		}
-		if (!(ch[cn].flags & (CF_PLAYER)))
+		if (!(world.chars[cn].flags & (CF_PLAYER)))
 		{
 			continue;
 		}
 
 		if (count_uniques(cn)>1)
 		{
-			if (ch[cn].used==USE_ACTIVE)
+			if (world.chars[cn].used==USE_ACTIVE)
 			{
-				ch[cn].luck -= 5;
-				chlog(cn, "reduced luck by 5 to %d for having more than one unique", ch[cn].luck);
+				world.chars[cn].luck -= 5;
+				chlog(cn, "reduced luck by 5 to %d for having more than one unique", world.chars[cn].luck);
 			}
 		}
 		else
 		{
-			if (ch[cn].luck<0)
+			if (world.chars[cn].luck<0)
 			{
-				ch[cn].luck++;
+				world.chars[cn].luck++;
 			}
-			if (ch[cn].luck<0)
+			if (world.chars[cn].luck<0)
 			{
-				ch[cn].luck++;
+				world.chars[cn].luck++;
 			}
 		}
-		ch[cn].flags &= ~(CF_SHUTUP | CF_NODESC | CF_KICKED);
+		world.chars[cn].flags &= ~(CF_SHUTUP | CF_NODESC | CF_KICKED);
 	}
 }
 

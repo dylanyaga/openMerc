@@ -58,7 +58,7 @@ TEST_CASE("console: who / stats / info / find")
 	CHECK(has(out, "Traffic:"));
 
 	out = run("info 1");
-	CHECK(has(out, ch[1].name));
+	CHECK(has(out, world.chars[1].name));
 	CHECK(has(out, "NPC from template"));
 	CHECK(has(run("info"), "Usage: info"));
 	CHECK(has(run("info 999999"), "No character"));

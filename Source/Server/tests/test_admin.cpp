@@ -18,12 +18,12 @@ static int make_player(const char *name)
 {
 	for (int n = 1; n<MAXCHARS; n++)
 	{
-		if (ch[n].used==USE_EMPTY)
+		if (world.chars[n].used==USE_EMPTY)
 		{
-			memset(&ch[n], 0, sizeof(ch[n]));
-			ch[n].used = USE_NONACTIVE;
-			ch[n].flags = CF_PLAYER;
-			snprintf(ch[n].name, sizeof(ch[n].name), "%s", name);
+			memset(&world.chars[n], 0, sizeof(world.chars[n]));
+			world.chars[n].used = USE_NONACTIVE;
+			world.chars[n].flags = CF_PLAYER;
+			snprintf(world.chars[n].name, sizeof(world.chars[n].name), "%s", name);
 			return(n);
 		}
 	}
@@ -45,22 +45,22 @@ TEST_CASE("admin_reset_password: new random 31-bit keys, players only")
 	std::string msg;
 	int cn = make_player("Testplayer");
 
-	ch[cn].pass1 = 1;
-	ch[cn].pass2 = 2;
+	world.chars[cn].pass1 = 1;
+	world.chars[cn].pass2 = 2;
 	REQUIRE(admin_reset_password("testplayer", msg)==0);    /* name ignores case */
 	CHECK(msg.find("Testplayer")!=std::string::npos);
-	CHECK(v(ch[cn].pass1)!=1);
-	CHECK(v(ch[cn].pass2)!=2);
-	CHECK(v(ch[cn].pass1)<=0x7fffffffu);
-	CHECK(v(ch[cn].pass2)<=0x7fffffffu);
+	CHECK(v(world.chars[cn].pass1)!=1);
+	CHECK(v(world.chars[cn].pass2)!=2);
+	CHECK(v(world.chars[cn].pass1)<=0x7fffffffu);
+	CHECK(v(world.chars[cn].pass2)<=0x7fffffffu);
 
-	unsigned int first = ch[cn].pass1;
+	unsigned int first = world.chars[cn].pass1;
 	REQUIRE(admin_reset_password("Testplayer", msg)==0);
-	CHECK(v(ch[cn].pass1)!=first);         /* the old tool gave the same keys every time */
+	CHECK(v(world.chars[cn].pass1)!=first);         /* the old tool gave the same keys every time */
 
 	CHECK(admin_reset_password("Nobody", msg)==1);
 	CHECK(msg.find("no player")!=std::string::npos);
-	CHECK(admin_reset_password(ch[1].name, msg)==1);       /* an NPC */
+	CHECK(admin_reset_password(world.chars[1].name, msg)==1);       /* an NPC */
 }
 
 TEST_CASE("admin_respawn: number, name search, and the refusals")
@@ -103,8 +103,8 @@ TEST_CASE("ban list: add by address and by player, duplicates, remove")
 	REQUIRE(ban_list().size()==1);
 	CHECK(god_is_banned((int)(addr ^ (7u << 24))));
 
-	ch[cn].data[CHD_NET1ST] = (int)(192 | (168 << 8) | (5 << 16));
-	ch[cn].data[CHD_NET1ST + 1] = (int)addr;       /* already banned */
+	world.chars[cn].data[CHD_NET1ST] = (int)(192 | (168 << 8) | (5 << 16));
+	world.chars[cn].data[CHD_NET1ST + 1] = (int)addr;       /* already banned */
 	CHECK(ban_character("Test", cn, msg)==1);
 	CHECK(ban_list().size()==2);
 	CHECK(fs::exists("banlist.dat"));

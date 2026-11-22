@@ -632,13 +632,13 @@ struct see_map
 };
 
 extern struct s_skilltab skilltab[MAXSKILL];
-extern struct character *ch;
 extern struct see_map *  see;
 
 /* the C tools (acct.c, info.c) map the data files themselves; the server
    uses the World (world.h) */
 #ifndef __cplusplus
 extern struct global *globs;
+extern struct character *ch;
 extern struct item *it;
 extern struct map *map;
 extern struct character *ch_temp;

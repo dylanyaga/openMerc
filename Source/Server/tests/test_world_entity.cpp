@@ -135,12 +135,12 @@ TEST_CASE("Character / Item handles agree with the records for the whole world")
 		{
 			continue;
 		}
-		CHECK(c.is_player()==((ch[n].flags & CF_PLAYER)!=0));
-		CHECK(c.is_body()==((ch[n].flags & CF_BODY)!=0));
-		CHECK(c.group()==v(ch[n].data[CHD_GROUP]));
-		CHECK(c.pos()==ch[n].x + ch[n].y * MAPX);
-		CHECK(c.active()==(ch[n].used==USE_ACTIVE));
-		CHECK(c.is_companion()==(ch[n].temp==CT_COMPANION));
+		CHECK(c.is_player()==((world.chars[n].flags & CF_PLAYER)!=0));
+		CHECK(c.is_body()==((world.chars[n].flags & CF_BODY)!=0));
+		CHECK(c.group()==v(world.chars[n].data[CHD_GROUP]));
+		CHECK(c.pos()==world.chars[n].x + world.chars[n].y * MAPX);
+		CHECK(c.active()==(world.chars[n].used==USE_ACTIVE));
+		CHECK(c.is_companion()==(world.chars[n].temp==CT_COMPANION));
 		/* the IS_* macros are the methods now */
 		CHECK(IS_PLAYER(n)==c.is_player());
 		CHECK(IS_SANENPC(n)==!c.is_player());
@@ -164,10 +164,10 @@ TEST_CASE("Character: data()/set_data() and the named slots")
 	int old = c.data(CHD_BANK);
 
 	c.set_data(CHD_BANK, old + 123);
-	CHECK(v(ch[1].data[CHD_BANK])==old + 123);
+	CHECK(v(world.chars[1].data[CHD_BANK])==old + 123);
 	CHECK(c.data(CHD_BANK)==old + 123);
 	c.set_data(CHD_BANK, old);
-	CHECK(v(c->x)==v(ch[1].x));                   /* operator-> reaches the record */
+	CHECK(v(c->x)==v(world.chars[1].x));                   /* operator-> reaches the record */
 	CHECK(std::string(c.he_she())==(c.is_female() ? "she" : "he"));
 	CHECK(std::string(HIS_HER(1))==c.his_her());
 }

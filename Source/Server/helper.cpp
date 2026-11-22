@@ -348,7 +348,7 @@ int can_see(int cn, int _fx, int _fy, int tx, int ty, int maxdist)
 		visi = see[cn].vis;
 		if (_fx!=see[cn].x || _fy!=see[cn].y)
 		{
-			if ((ch[cn].kindred & KIN_MONSTER) && !(ch[cn].flags & (CF_USURP | CF_THRALL)))
+			if ((world.chars[cn].kindred & KIN_MONSTER) && !(world.chars[cn].flags & (CF_USURP | CF_THRALL)))
 			{
 				ismonster = 1;
 			}
@@ -505,7 +505,7 @@ void remove_lights(int x, int y)
 
 			if ((cn = world.map[m].ch)!=0)
 			{
-				if ((v = ch[cn].light)!=0)
+				if ((v = world.chars[cn].light)!=0)
 				{
 					do_add_light(x, y, -v);
 				}
@@ -553,7 +553,7 @@ void add_lights(int x, int y)
 			}
 			if ((cn = world.map[m].ch)!=0)
 			{
-				if ((v = ch[cn].light)!=0)
+				if ((v = world.chars[cn].light)!=0)
 				{
 					do_add_light(x, y, v);
 				}
@@ -574,11 +574,11 @@ int char_id(int cn)
 
 	for (n = 0; n<40; n += sizeof(int))
 	{
-		id ^= *(unsigned int*)(&ch[cn].name[n]);
+		id ^= *(unsigned int*)(&world.chars[cn].name[n]);
 	}
 
-	id ^= ch[cn].pass1;
-	id ^= ch[cn].pass2;
+	id ^= world.chars[cn].pass1;
+	id ^= world.chars[cn].pass2;
 
 	return(id);
 }
@@ -724,7 +724,7 @@ int points_tolevel(int curr_exp)
 
 int rankdiff(int cn, int co)
 {
-	return(points2rank(ch[co].points_tot) - points2rank(ch[cn].points_tot));
+	return(points2rank(world.chars[co].points_tot) - points2rank(world.chars[cn].points_tot));
 }
 
 int absrankdiff(int cn, int co)
@@ -754,7 +754,7 @@ int scale_exps2(int cn, int co_rank, int exp)
 	};
 	int diff;
 
-	diff = co_rank - points2rank(ch[cn].points_tot);
+	diff = co_rank - points2rank(world.chars[cn].points_tot);
 
 	diff += 24;
 	if (diff<0)
@@ -766,7 +766,7 @@ int scale_exps2(int cn, int co_rank, int exp)
 		diff = 48;
 	}
 
-//      xlog("scale %d to %d: diff=%d, scale=%f",points2rank(ch[cn].points_tot),co_rank,diff,scale_tab[diff]);
+//      xlog("scale %d to %d: diff=%d, scale=%f",points2rank(world.chars[cn].points_tot),co_rank,diff,scale_tab[diff]);
 
 	return((int)(exp * scale_tab[diff]));
 
@@ -774,7 +774,7 @@ int scale_exps2(int cn, int co_rank, int exp)
 
 int scale_exps(int cn, int co, int exp)
 {
-	return(scale_exps2(cn, points2rank(ch[co].points_tot), exp));
+	return(scale_exps2(cn, points2rank(world.chars[co].points_tot), exp));
 }
 
 /* CS, 991128: Ranks rearranged for clarity */
@@ -1020,29 +1020,29 @@ int killed_class(int cn, int val)
 	if (val<32)
 	{
 		bit = 1 << (val);
-		tmp = ch[cn].data[CHD_KILLFLAGS1ST] & bit;
-		ch[cn].data[CHD_KILLFLAGS1ST] |= bit;
+		tmp = world.chars[cn].data[CHD_KILLFLAGS1ST] & bit;
+		world.chars[cn].data[CHD_KILLFLAGS1ST] |= bit;
 		return(tmp);
 	}
 	else if (val<64)
 	{
 		bit = 1 << (val - 32);
-		tmp = ch[cn].data[CHD_KILLFLAGS1ST + 1] & bit;
-		ch[cn].data[CHD_KILLFLAGS1ST + 1] |= bit;
+		tmp = world.chars[cn].data[CHD_KILLFLAGS1ST + 1] & bit;
+		world.chars[cn].data[CHD_KILLFLAGS1ST + 1] |= bit;
 		return(tmp);
 	}
 	else if (val<96)
 	{
 		bit = 1 << (val - 64);
-		tmp = ch[cn].data[CHD_KILLFLAGS1ST + 2] & bit;
-		ch[cn].data[CHD_KILLFLAGS1ST + 2] |= bit;
+		tmp = world.chars[cn].data[CHD_KILLFLAGS1ST + 2] & bit;
+		world.chars[cn].data[CHD_KILLFLAGS1ST + 2] |= bit;
 		return(tmp);
 	}
 	else
 	{
 		bit = 1 << (val - 96);
-		tmp = ch[cn].data[CHD_KILLFLAGS1ST + 3] & bit;
-		ch[cn].data[CHD_KILLFLAGS1ST + 3] |= bit;
+		tmp = world.chars[cn].data[CHD_KILLFLAGS1ST + 3] & bit;
+		world.chars[cn].data[CHD_KILLFLAGS1ST + 3] |= bit;
 		return(tmp);
 	}
 }
@@ -1145,10 +1145,10 @@ int use_labtransfer(int cn, int nr, int exp)
 	{
 		for (x = 164; x<=184; x++)
 		{
-			if ((co = world.map[x + y * MAPX].ch) && (ch[co].flags & (CF_PLAYER | CF_LABKEEPER)))
+			if ((co = world.map[x + y * MAPX].ch) && (world.chars[co].flags & (CF_PLAYER | CF_LABKEEPER)))
 			{
-				do_char_log(cn, 0, "Sorry, the area is still busy. %s is there.\n", ch[co].name);
-				chlog(cn, "Sorry, the area is still busy. %s is there", ch[co].name);
+				do_char_log(cn, 0, "Sorry, the area is still busy. %s is there.\n", world.chars[co].name);
+				chlog(cn, "Sorry, the area is still busy. %s is there", world.chars[co].name);
 				return(0);
 			}
 		}
@@ -1205,21 +1205,21 @@ int use_labtransfer(int cn, int nr, int exp)
 		do_char_log(cn, 0, "Sorry, could not place your enemy.\n");
 		chlog(cn, "Sorry, could not place your enemy");
 		god_destroy_items(co);
-		ch[co].used = USE_EMPTY;
+		world.chars[co].used = USE_EMPTY;
 		return(0);
 	}
 
-	ch[co].data[NPD_DIEAT] = world.globals->ticker + 5 * 60 * TICKS; // die in two minutes if not otherwise
-	ch[co].data[NPD_FIGHTMODE] = 0;    // do not interfere in fights
-	ch[co].data[NPD_FRUST] = 0;    // no walking around
-	ch[co].data[NPD_ATTACKGROUP1ST] = 0;    // don't attack anyone
-	ch[co].data[CHD_ENEMY1ST] = 0;    // no enemies
+	world.chars[co].data[NPD_DIEAT] = world.globals->ticker + 5 * 60 * TICKS; // die in two minutes if not otherwise
+	world.chars[co].data[NPD_FIGHTMODE] = 0;    // do not interfere in fights
+	world.chars[co].data[NPD_FRUST] = 0;    // no walking around
+	world.chars[co].data[NPD_ATTACKGROUP1ST] = 0;    // don't attack anyone
+	world.chars[co].data[CHD_ENEMY1ST] = 0;    // no enemies
 
-	ch[co].data[0] = cn;      // person to make solve
-	ch[co].data[1] = nr;      // labnr
-	ch[co].data[2] = exp;     // exp plr is supposed to get
-	ch[co].flags |= CF_LABKEEPER | CF_NOSLEEP;
-	ch[co].flags &= ~CF_RESPAWN;
+	world.chars[co].data[0] = cn;      // person to make solve
+	world.chars[co].data[1] = nr;      // labnr
+	world.chars[co].data[2] = exp;     // exp plr is supposed to get
+	world.chars[co].flags |= CF_LABKEEPER | CF_NOSLEEP;
+	world.chars[co].flags &= ~CF_RESPAWN;
 
 	npc_add_enemy(co, cn, 1); // make him attack the solver
 
@@ -1228,7 +1228,7 @@ int use_labtransfer(int cn, int nr, int exp)
 		do_char_log(cn, 0, "Sorry, could not transfer you to your enemy.\n");
 		chlog(cn, "Sorry, could not transfer you to your enemy");
 		god_destroy_items(co);
-		ch[co].used = USE_EMPTY;
+		world.chars[co].used = USE_EMPTY;
 		return(0);
 	}
 	chlog(cn, "Entered Labkeeper room");
@@ -1240,24 +1240,24 @@ void use_labtransfer2(int cn, int co)
 {
 	int cc;
 
-	if (IS_COMPANION(cn) && (cc = ch[cn].data[CHD_MASTER])==ch[co].data[0])
+	if (IS_COMPANION(cn) && (cc = world.chars[cn].data[CHD_MASTER])==world.chars[co].data[0])
 	{
 		do_char_log(cc, 0, "Your Companion killed your enemy.\n");
-		finish_laby_teleport(cc, ch[co].data[1], ch[co].data[2]);
+		finish_laby_teleport(cc, world.chars[co].data[1], world.chars[co].data[2]);
 		god_transfer_char(cn, 512, 512);
 		chlog(cc, "Labkeeper room solved by GC");
 		return;
 	}
-	if (ch[co].data[0]!=cn)
+	if (world.chars[co].data[0]!=cn)
 	{
 		do_char_log(cn, 0, "Sorry, this killing does not count, as you're not the designated killer.\n");
 		chlog(cn, "Sorry, this killing does not count, as you're not the designated killer");
 		return;
 	}
-	finish_laby_teleport(cn, ch[co].data[1], ch[co].data[2]);
+	finish_laby_teleport(cn, world.chars[co].data[1], world.chars[co].data[2]);
 	chlog(cn, "Solved Labkeeper Room");
 
-	if ((cc = ch[cn].data[CHD_COMPANION]) && IS_SANENPC(cc) && IS_COMPANION(cc))         // transfer GC as well
+	if ((cc = world.chars[cn].data[CHD_COMPANION]) && IS_SANENPC(cc) && IS_COMPANION(cc))         // transfer GC as well
 	{
 		god_transfer_char(cc, 512, 512);
 	}
@@ -1348,24 +1348,24 @@ int is_badword(char *sentence)
 // checks for "bad" words in player talking and mutes them
 void player_analyser(int cn, char *text)
 {
-	if (ch[cn].flags & CF_SHUTUP)
+	if (world.chars[cn].flags & CF_SHUTUP)
 	{
 		return;
 	}
 
 	if (is_badword(text))
 	{
-		ch[cn].data[CHD_BADWORDS] += TICKS * 50;
-		if (ch[cn].data[CHD_BADWORDS]>TICKS * 120)
+		world.chars[cn].data[CHD_BADWORDS] += TICKS * 50;
+		if (world.chars[cn].data[CHD_BADWORDS]>TICKS * 120)
 		{
 			do_char_log(cn, 0, "Don't say I didn't warn you. Now I'll shut your mouth for you!\n");
-			ch[cn].flags |= CF_SHUTUP;
-			chlog(cn, "Auto-Shutup for \"%s\" (%d)", text, ch[cn].data[CHD_BADWORDS] / TICKS);
+			world.chars[cn].flags |= CF_SHUTUP;
+			chlog(cn, "Auto-Shutup for \"%s\" (%d)", text, world.chars[cn].data[CHD_BADWORDS] / TICKS);
 		}
-		else if (ch[cn].data[CHD_BADWORDS]>TICKS * 80)
+		else if (world.chars[cn].data[CHD_BADWORDS]>TICKS * 80)
 		{
 			do_char_log(cn, 0, "My, what a filthy mouth you have. You'd better keep it closed for a while!\n");
-			chlog(cn, "Bad-Mouth warning for \"%s\" (%d)", text, ch[cn].data[CHD_BADWORDS] / TICKS);
+			chlog(cn, "Bad-Mouth warning for \"%s\" (%d)", text, world.chars[cn].data[CHD_BADWORDS] / TICKS);
 		}
 	}
 }
@@ -1499,7 +1499,7 @@ int cap(int cn, int nr)
 		return( 0);                                             // no cap if feature is turned off
 
 	}
-	if (cn && (ch[cn].flags & (CF_GOD)))
+	if (cn && (world.chars[cn].flags & (CF_GOD)))
 	{
 		return( 0);                                             // always allow gods to come in all the time
 
@@ -1508,16 +1508,16 @@ int cap(int cn, int nr)
 	{
 		for (n = 1; n<MAXCHARS; n++)                              // find body for possible grave retrieval
 		{
-			if (!ch[n].used)
+			if (!world.chars[n].used)
 			{
 				continue;
 			}
-			if (!(ch[n].flags & CF_BODY))
+			if (!(world.chars[n].flags & CF_BODY))
 			{
 				continue;
 			}
 
-			if (ch[n].data[CHD_CORPSEOWNER]==cn)
+			if (world.chars[n].data[CHD_CORPSEOWNER]==cn)
 			{
 				return( 0);                             // always allow corpse retrieval
 			}
@@ -1526,24 +1526,24 @@ int cap(int cn, int nr)
 
 	player[nr].prio += 10;
 
-	if (cn && (ch[cn].flags & CF_IMP))
+	if (cn && (world.chars[cn].flags & CF_IMP))
 	{
 		player[nr].prio += 25;
 	}
 	;                                                               // imps are preferred a lot
 
-	if (cn && (ch[cn].flags & CF_STAFF))
+	if (cn && (world.chars[cn].flags & CF_STAFF))
 	{
 		player[nr].prio += 10;
 	}
 	;                                                               // staff is preferred
 
-	if (cn && (ch[cn].flags & CF_GOLDEN))
+	if (cn && (world.chars[cn].flags & CF_GOLDEN))
 	{
 		player[nr].prio += 10;                                  // golden list players are preferred
 
 	}
-	if (cn && (ch[cn].flags & CF_BLACK))
+	if (cn && (world.chars[cn].flags & CF_BLACK))
 	{
 		player[nr].prio -= 5;                                   // not blacklisted player get disadvantage
 
@@ -1766,7 +1766,7 @@ int use_soulstone(int cn, int in)
 		return( 0);
 	}
 
-	if (!(in2 = ch[cn].citem))
+	if (!(in2 = world.chars[cn].citem))
 	{
 		do_char_log(cn, 1, "Try using something with the soulstone. That is, click on the stone with an item under your cursor.\n");
 		return(0);

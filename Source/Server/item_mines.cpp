@@ -74,20 +74,20 @@ int use_mine(int cn, int in)
 {
 	int tmp, in2, str;
 
-	str = ch[cn].attrib[AT_STREN][5];
+	str = world.chars[cn].attrib[AT_STREN][5];
 
 	// substract endurance
-	if (ch[cn].a_end<1500)
+	if (world.chars[cn].a_end<1500)
 	{
 		do_char_log(cn, 0, "You're too exhausted to continue digging.\n");
-		ch[cn].misc_action = DR_IDLE;
+		world.chars[cn].misc_action = DR_IDLE;
 		return(0);
 	}
 
-	ch[cn].a_end -= 1000;
+	world.chars[cn].a_end -= 1000;
 
 	// check for proper tools!
-	if ((in2 = ch[cn].worn[WN_RHAND])!=0)
+	if ((in2 = world.chars[cn].worn[WN_RHAND])!=0)
 	{
 		if (world.items[in2].temp==IT_PICKAXE)
 		{
@@ -100,18 +100,18 @@ int use_mine(int cn, int in)
 			str /= 4;
 		}
 		char_play_sound(cn, 11, -150, 0);
-		do_area_sound(cn, 0, ch[cn].x, ch[cn].y, 11);
+		do_area_sound(cn, 0, world.chars[cn].x, world.chars[cn].y, 11);
 	}
 	else
 	{
 		str /= 10;
-		if (ch[cn].a_hp<10000)
+		if (world.chars[cn].a_hp<10000)
 		{
 			do_char_log(cn, 0, "You don't want to kill yourself beating at this wall with your bare hands, so you stop.\n");
-			ch[cn].misc_action = DR_IDLE;
+			world.chars[cn].misc_action = DR_IDLE;
 			return(0);
 		}
-		ch[cn].a_hp -= 500;
+		world.chars[cn].a_hp -= 500;
 	}
 
 	tmp = world.items[in].data[IDD_MINE_HP] - str;

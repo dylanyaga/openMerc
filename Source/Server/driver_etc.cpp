@@ -20,18 +20,18 @@ int char_moveto(int cn, int x, int y, int flag, int x2, int y2)
 	int dir, in;
 	unsigned long long prof;
 
-	if (ch[cn].x==x && ch[cn].y==y && flag!=1 && flag!=3)
+	if (world.chars[cn].x==x && world.chars[cn].y==y && flag!=1 && flag!=3)
 	{
 		return( 1);
 	}
 
-	if (ch[cn].cerrno==ERR_FAILED)
+	if (world.chars[cn].cerrno==ERR_FAILED)
 	{
-		ch[cn].cerrno = ERR_NONE;
+		world.chars[cn].cerrno = ERR_NONE;
 		return( -1);
 	}
 
-	if (ch[cn].unreach>world.globals->ticker && ch[cn].unreachx==x && ch[cn].unreachy==y)
+	if (world.chars[cn].unreach>world.globals->ticker && world.chars[cn].unreachx==x && world.chars[cn].unreachy==y)
 	{
 		return(-1);
 	}
@@ -42,9 +42,9 @@ int char_moveto(int cn, int x, int y, int flag, int x2, int y2)
 
 	if (dir==-1)
 	{
-		ch[cn].unreach  = world.globals->ticker + TICKS;
-		ch[cn].unreachx = x;
-		ch[cn].unreachy = y;
+		world.chars[cn].unreach  = world.globals->ticker + TICKS;
+		world.chars[cn].unreachx = x;
+		world.chars[cn].unreachy = y;
 		return(-1);
 	}
 	if (dir==0)
@@ -55,7 +55,7 @@ int char_moveto(int cn, int x, int y, int flag, int x2, int y2)
 	switch(dir)
 	{
 	case DX_RIGHTDOWN:
-		if (ch[cn].dir!=DX_RIGHTDOWN)
+		if (world.chars[cn].dir!=DX_RIGHTDOWN)
 		{
 			act_turn_rightdown(cn);
 			return( 0);
@@ -63,7 +63,7 @@ int char_moveto(int cn, int x, int y, int flag, int x2, int y2)
 		act_move_rightdown(cn);
 		return( 0);
 	case DX_RIGHTUP:
-		if (ch[cn].dir!=DX_RIGHTUP)
+		if (world.chars[cn].dir!=DX_RIGHTUP)
 		{
 			act_turn_rightup(cn);
 			return( 0);
@@ -71,7 +71,7 @@ int char_moveto(int cn, int x, int y, int flag, int x2, int y2)
 		act_move_rightup(cn);
 		return( 0);
 	case DX_LEFTDOWN:
-		if (ch[cn].dir!=DX_LEFTDOWN)
+		if (world.chars[cn].dir!=DX_LEFTDOWN)
 		{
 			act_turn_leftdown(cn);
 			return( 0);
@@ -79,7 +79,7 @@ int char_moveto(int cn, int x, int y, int flag, int x2, int y2)
 		act_move_leftdown(cn);
 		return( 0);
 	case DX_LEFTUP:
-		if (ch[cn].dir!=DX_LEFTUP)
+		if (world.chars[cn].dir!=DX_LEFTUP)
 		{
 			act_turn_leftup(cn);
 			return( 0);
@@ -87,12 +87,12 @@ int char_moveto(int cn, int x, int y, int flag, int x2, int y2)
 		act_move_leftup(cn);
 		return( 0);
 	case DX_RIGHT:
-		if (ch[cn].dir!=DX_RIGHT)
+		if (world.chars[cn].dir!=DX_RIGHT)
 		{
 			act_turn_right(cn);
 			return( 0);
 		}
-		if ((in = world.map[(ch[cn].x + 1) + (ch[cn].y) * MAPX].it)!=0 && !world.items[in].active && world.items[in].driver==IDR_DOOR)
+		if ((in = world.map[(world.chars[cn].x + 1) + (world.chars[cn].y) * MAPX].it)!=0 && !world.items[in].active && world.items[in].driver==IDR_DOOR)
 		{
 			act_use(cn);
 			return( 0);
@@ -100,12 +100,12 @@ int char_moveto(int cn, int x, int y, int flag, int x2, int y2)
 		act_move_right(cn);
 		return( 0);
 	case DX_LEFT:
-		if (ch[cn].dir!=DX_LEFT)
+		if (world.chars[cn].dir!=DX_LEFT)
 		{
 			act_turn_left(cn);
 			return( 0);
 		}
-		if ((in = world.map[(ch[cn].x - 1) + (ch[cn].y) * MAPX].it)!=0 && !world.items[in].active && world.items[in].driver==IDR_DOOR)
+		if ((in = world.map[(world.chars[cn].x - 1) + (world.chars[cn].y) * MAPX].it)!=0 && !world.items[in].active && world.items[in].driver==IDR_DOOR)
 		{
 			act_use(cn);
 			return( 0);
@@ -113,12 +113,12 @@ int char_moveto(int cn, int x, int y, int flag, int x2, int y2)
 		act_move_left(cn);
 		return( 0);
 	case DX_DOWN:
-		if (ch[cn].dir!=DX_DOWN)
+		if (world.chars[cn].dir!=DX_DOWN)
 		{
 			act_turn_down(cn);
 			return( 0);
 		}
-		if ((in = world.map[(ch[cn].x) + (ch[cn].y + 1) * MAPX].it)!=0 && !world.items[in].active && world.items[in].driver==IDR_DOOR)
+		if ((in = world.map[(world.chars[cn].x) + (world.chars[cn].y + 1) * MAPX].it)!=0 && !world.items[in].active && world.items[in].driver==IDR_DOOR)
 		{
 			act_use(cn);
 			return( 0);
@@ -126,12 +126,12 @@ int char_moveto(int cn, int x, int y, int flag, int x2, int y2)
 		act_move_down(cn);
 		return( 0);
 	case DX_UP:
-		if (ch[cn].dir!=DX_UP)
+		if (world.chars[cn].dir!=DX_UP)
 		{
 			act_turn_up(cn);
 			return( 0);
 		}
-		if ((in = world.map[(ch[cn].x) + (ch[cn].y - 1) * MAPX].it)!=0 && !world.items[in].active && world.items[in].driver==IDR_DOOR)
+		if ((in = world.map[(world.chars[cn].x) + (world.chars[cn].y - 1) * MAPX].it)!=0 && !world.items[in].active && world.items[in].driver==IDR_DOOR)
 		{
 			act_use(cn);
 			return( 0);
@@ -145,23 +145,23 @@ int char_moveto(int cn, int x, int y, int flag, int x2, int y2)
 int char_dropto(int cn, int x, int y)
 {
 
-	if (ch[cn].cerrno==ERR_FAILED)
+	if (world.chars[cn].cerrno==ERR_FAILED)
 	{
-		ch[cn].cerrno = ERR_NONE;
+		world.chars[cn].cerrno = ERR_NONE;
 		return( -1);
 	}
 
 	// nothing to drop?
-	if (!ch[cn].citem)
+	if (!world.chars[cn].citem)
 	{
 		return( -1);
 	}
 
 
 	// drop if possible
-	if (ch[cn].x==x - 1 && ch[cn].y==y)
+	if (world.chars[cn].x==x - 1 && world.chars[cn].y==y)
 	{
-		if (ch[cn].dir!=DX_RIGHT)
+		if (world.chars[cn].dir!=DX_RIGHT)
 		{
 			act_turn_right(cn);
 			return( 0);
@@ -170,9 +170,9 @@ int char_dropto(int cn, int x, int y)
 		act_drop(cn);
 		return(1);
 	}
-	if (ch[cn].x==x + 1 && ch[cn].y==y)
+	if (world.chars[cn].x==x + 1 && world.chars[cn].y==y)
 	{
-		if (ch[cn].dir!=DX_LEFT)
+		if (world.chars[cn].dir!=DX_LEFT)
 		{
 			act_turn_left(cn);
 			return( 0);
@@ -181,9 +181,9 @@ int char_dropto(int cn, int x, int y)
 		act_drop(cn);
 		return(1);
 	}
-	if (ch[cn].x==x && ch[cn].y==y - 1)
+	if (world.chars[cn].x==x && world.chars[cn].y==y - 1)
 	{
-		if (ch[cn].dir!=DX_DOWN)
+		if (world.chars[cn].dir!=DX_DOWN)
 		{
 			act_turn_down(cn);
 			return( 0);
@@ -192,9 +192,9 @@ int char_dropto(int cn, int x, int y)
 		act_drop(cn);
 		return(1);
 	}
-	if (ch[cn].x==x && ch[cn].y==y + 1)
+	if (world.chars[cn].x==x && world.chars[cn].y==y + 1)
 	{
-		if (ch[cn].dir!=DX_UP)
+		if (world.chars[cn].dir!=DX_UP)
 		{
 			act_turn_up(cn);
 			return( 0);
@@ -215,16 +215,16 @@ int char_dropto(int cn, int x, int y)
 
 int char_pickup(int cn, int x, int y)
 {
-	if (ch[cn].cerrno==ERR_FAILED)
+	if (world.chars[cn].cerrno==ERR_FAILED)
 	{
-		ch[cn].cerrno = ERR_NONE;
+		world.chars[cn].cerrno = ERR_NONE;
 		return( -1);
 	}
 
 	// pickup if possible
-	if (ch[cn].x==x - 1 && ch[cn].y==y)
+	if (world.chars[cn].x==x - 1 && world.chars[cn].y==y)
 	{
-		if (ch[cn].dir!=DX_RIGHT)
+		if (world.chars[cn].dir!=DX_RIGHT)
 		{
 			act_turn_right(cn);
 			return( 0);
@@ -232,9 +232,9 @@ int char_pickup(int cn, int x, int y)
 		act_pickup(cn);
 		return(1);
 	}
-	if (ch[cn].x==x + 1 && ch[cn].y==y)
+	if (world.chars[cn].x==x + 1 && world.chars[cn].y==y)
 	{
-		if (ch[cn].dir!=DX_LEFT)
+		if (world.chars[cn].dir!=DX_LEFT)
 		{
 			act_turn_left(cn);
 			return( 0);
@@ -242,9 +242,9 @@ int char_pickup(int cn, int x, int y)
 		act_pickup(cn);
 		return(1);
 	}
-	if (ch[cn].x==x && ch[cn].y==y - 1)
+	if (world.chars[cn].x==x && world.chars[cn].y==y - 1)
 	{
-		if (ch[cn].dir!=DX_DOWN)
+		if (world.chars[cn].dir!=DX_DOWN)
 		{
 			act_turn_down(cn);
 			return( 0);
@@ -252,9 +252,9 @@ int char_pickup(int cn, int x, int y)
 		act_pickup(cn);
 		return(1);
 	}
-	if (ch[cn].x==x && ch[cn].y==y + 1)
+	if (world.chars[cn].x==x && world.chars[cn].y==y + 1)
 	{
-		if (ch[cn].dir!=DX_UP)
+		if (world.chars[cn].dir!=DX_UP)
 		{
 			act_turn_up(cn);
 			return( 0);
@@ -268,16 +268,16 @@ int char_pickup(int cn, int x, int y)
 
 int char_use(int cn, int x, int y)
 {
-	if (ch[cn].cerrno==ERR_FAILED)
+	if (world.chars[cn].cerrno==ERR_FAILED)
 	{
-		ch[cn].cerrno = ERR_NONE;
+		world.chars[cn].cerrno = ERR_NONE;
 		return( -1);
 	}
 
 	// use if possible
-	if (ch[cn].x==x - 1 && ch[cn].y==y)
+	if (world.chars[cn].x==x - 1 && world.chars[cn].y==y)
 	{
-		if (ch[cn].dir!=DX_RIGHT)
+		if (world.chars[cn].dir!=DX_RIGHT)
 		{
 			act_turn_right(cn);
 			return( 0);
@@ -285,9 +285,9 @@ int char_use(int cn, int x, int y)
 		act_use(cn);
 		return(1);
 	}
-	if (ch[cn].x==x + 1 && ch[cn].y==y)
+	if (world.chars[cn].x==x + 1 && world.chars[cn].y==y)
 	{
-		if (ch[cn].dir!=DX_LEFT)
+		if (world.chars[cn].dir!=DX_LEFT)
 		{
 			act_turn_left(cn);
 			return( 0);
@@ -295,9 +295,9 @@ int char_use(int cn, int x, int y)
 		act_use(cn);
 		return(1);
 	}
-	if (ch[cn].x==x && ch[cn].y==y - 1)
+	if (world.chars[cn].x==x && world.chars[cn].y==y - 1)
 	{
-		if (ch[cn].dir!=DX_DOWN)
+		if (world.chars[cn].dir!=DX_DOWN)
 		{
 			act_turn_down(cn);
 			return( 0);
@@ -305,9 +305,9 @@ int char_use(int cn, int x, int y)
 		act_use(cn);
 		return(1);
 	}
-	if (ch[cn].x==x && ch[cn].y==y + 1)
+	if (world.chars[cn].x==x && world.chars[cn].y==y + 1)
 	{
-		if (ch[cn].dir!=DX_UP)
+		if (world.chars[cn].dir!=DX_UP)
 		{
 			act_turn_up(cn);
 			return( 0);
@@ -323,14 +323,14 @@ int char_pickupto(int cn, int x, int y)
 {
 	int ret;
 
-	if (ch[cn].cerrno==ERR_FAILED)
+	if (world.chars[cn].cerrno==ERR_FAILED)
 	{
-		ch[cn].cerrno = ERR_NONE;
+		world.chars[cn].cerrno = ERR_NONE;
 		return( -1);
 	}
 
 	// already an item in hand?
-	if (ch[cn].citem)
+	if (world.chars[cn].citem)
 	{
 		return( -1);
 	}
@@ -358,9 +358,9 @@ int char_useto(int cn, int x, int y)
 {
 	int ret;
 
-	if (ch[cn].cerrno==ERR_FAILED)
+	if (world.chars[cn].cerrno==ERR_FAILED)
 	{
-		ch[cn].cerrno = ERR_NONE;
+		world.chars[cn].cerrno = ERR_NONE;
 		return( -1);
 	}
 
@@ -388,23 +388,23 @@ int char_attack_char(int cn, int co)
 {
 	int ax, ay, x, y, err, tox, toy, dist1, dist2, diff;
 
-	if (ch[cn].cerrno==ERR_FAILED)
+	if (world.chars[cn].cerrno==ERR_FAILED)
 	{
-		ch[cn].cerrno = ERR_NONE;
+		world.chars[cn].cerrno = ERR_NONE;
 		return( -1);
 	}
 
-	if (ch[co].used!=USE_ACTIVE || do_char_can_see(cn, co)==0 || cn==co || (ch[co].flags & CF_BODY) || (ch[co].flags & CF_STONED))
+	if (world.chars[co].used!=USE_ACTIVE || do_char_can_see(cn, co)==0 || cn==co || (world.chars[co].flags & CF_BODY) || (world.chars[co].flags & CF_STONED))
 	{
 		return( -1);
 	}
 
-	x = ch[co].x;
-	tox = ch[co].tox;
-	y = ch[co].y;
-	toy = ch[co].toy;
-	ax  = ch[cn].x;
-	ay  = ch[cn].y;
+	x = world.chars[co].x;
+	tox = world.chars[co].tox;
+	y = world.chars[co].y;
+	toy = world.chars[co].toy;
+	ax  = world.chars[cn].x;
+	ay  = world.chars[cn].y;
 
 	if ((x==ax + 1 && (y==ay + 1 || y==ay - 1)) || (x==ax - 1 && (y==ay + 1 || y==ay - 1)))
 	{
@@ -422,7 +422,7 @@ int char_attack_char(int cn, int co)
 	// attack if possible
 	if ((ax==x - 1 && ay==y) || (ax==tox - 1 && ay==toy))
 	{
-		if (ch[cn].dir!=DX_RIGHT)
+		if (world.chars[cn].dir!=DX_RIGHT)
 		{
 			act_turn_right(cn);
 			return( 0);
@@ -432,7 +432,7 @@ int char_attack_char(int cn, int co)
 	}
 	if ((ax==x + 1 && ay==y) || (ax==tox + 1 && ay==toy))
 	{
-		if (ch[cn].dir!=DX_LEFT)
+		if (world.chars[cn].dir!=DX_LEFT)
 		{
 			act_turn_left(cn);
 			return( 0);
@@ -442,7 +442,7 @@ int char_attack_char(int cn, int co)
 	}
 	if ((ax==x && ay==y - 1) || (ax==tox && ay==toy - 1))
 	{
-		if (ch[cn].dir!=DX_DOWN)
+		if (world.chars[cn].dir!=DX_DOWN)
 		{
 			act_turn_down(cn);
 			return( 0);
@@ -452,7 +452,7 @@ int char_attack_char(int cn, int co)
 	}
 	if ((ax==x && ay==y + 1) || (ax==tox && ay==toy + 1))
 	{
-		if (ch[cn].dir!=DX_UP)
+		if (world.chars[cn].dir!=DX_UP)
 		{
 			act_turn_up(cn);
 			return( 0);
@@ -507,28 +507,28 @@ int char_give_char(int cn, int co)
 {
 	int ax, ay, x, y, err, tox, toy;
 
-	if (ch[cn].cerrno==ERR_FAILED)
+	if (world.chars[cn].cerrno==ERR_FAILED)
 	{
-		ch[cn].cerrno = ERR_NONE;
+		world.chars[cn].cerrno = ERR_NONE;
 		return( -1);
 	}
 
-	if (ch[co].used!=USE_ACTIVE || do_char_can_see(cn, co)==0 || cn==co)
+	if (world.chars[co].used!=USE_ACTIVE || do_char_can_see(cn, co)==0 || cn==co)
 	{
 		return(-1);
 	}
 
-	if (!ch[cn].citem)
+	if (!world.chars[cn].citem)
 	{
 		return( 1);
 	}
 
-	x = ch[co].x;
-	tox = ch[co].tox;
-	y = ch[co].y;
-	toy = ch[co].toy;
-	ax  = ch[cn].x;
-	ay  = ch[cn].y;
+	x = world.chars[co].x;
+	tox = world.chars[co].tox;
+	y = world.chars[co].y;
+	toy = world.chars[co].toy;
+	ax  = world.chars[cn].x;
+	ay  = world.chars[cn].y;
 
 	if ((x==ax + 1 && (y==ay + 1 || y==ay - 1)) || (x==ax - 1 && (y==ay + 1 || y==ay - 1)))
 	{
@@ -546,7 +546,7 @@ int char_give_char(int cn, int co)
 	// give if possible
 	if ((ax==x - 1 && ay==y) || (ax==tox - 1 && ay==toy))
 	{
-		if (ch[cn].dir!=DX_RIGHT)
+		if (world.chars[cn].dir!=DX_RIGHT)
 		{
 			act_turn_right(cn);
 			return( 0);
@@ -556,7 +556,7 @@ int char_give_char(int cn, int co)
 	}
 	if ((ax==x + 1 && ay==y) || (ax==tox + 1 && ay==toy))
 	{
-		if (ch[cn].dir!=DX_LEFT)
+		if (world.chars[cn].dir!=DX_LEFT)
 		{
 			act_turn_left(cn);
 			return( 0);
@@ -566,7 +566,7 @@ int char_give_char(int cn, int co)
 	}
 	if ((ax==x && ay==y - 1) || (ax==tox && ay==toy - 1))
 	{
-		if (ch[cn].dir!=DX_DOWN)
+		if (world.chars[cn].dir!=DX_DOWN)
 		{
 			act_turn_down(cn);
 			return( 0);
@@ -576,7 +576,7 @@ int char_give_char(int cn, int co)
 	}
 	if ((ax==x && ay==y + 1) || (ax==tox && ay==toy + 1))
 	{
-		if (ch[cn].dir!=DX_UP)
+		if (world.chars[cn].dir!=DX_UP)
 		{
 			act_turn_up(cn);
 			return( 0);

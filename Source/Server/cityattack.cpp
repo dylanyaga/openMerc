@@ -56,12 +56,12 @@ int npc_cityattack_see(int cn, int co)
 		return( 1);                     // processed it: we cannot see him, so ignore him
 
 	}
-	if (ch[cn].data[CHD_GROUP]!=ch[co].data[CHD_GROUP])
+	if (world.chars[cn].data[CHD_GROUP]!=world.chars[co].data[CHD_GROUP])
 	{
-		if (!(cc = ch[cn].attack_cn) || npc_dist(cn, co)<npc_dist(cn, cc))
+		if (!(cc = world.chars[cn].attack_cn) || npc_dist(cn, co)<npc_dist(cn, cc))
 		{
-			ch[cn].attack_cn = co;
-			ch[cn].goto_x = 0;
+			world.chars[cn].attack_cn = co;
+			world.chars[cn].goto_x = 0;
 		}
 	}
 
@@ -103,7 +103,7 @@ int npc_cityattack_msg(int cn, int type, int dat1, int dat2, int dat3, int dat4)
 
 	default:
 		xlog("Unknown NPC message for %d (%s): %d",
-		     cn, ch[cn].name, type);
+		     cn, world.chars[cn].name, type);
 		return( 0);
 	}
 }
@@ -113,7 +113,7 @@ int npc_cityattack_high(int cn)
 	int co;
 
 	// heal if hurt
-	if (ch[cn].a_hp<ch[cn].hp[5] * 600)
+	if (world.chars[cn].a_hp<world.chars[cn].hp[5] * 600)
 	{
 		if (npc_try_spell(cn, cn, SK_HEAL))
 		{
@@ -122,9 +122,9 @@ int npc_cityattack_high(int cn)
 	}
 
 	// generic spell management
-	if (ch[cn].a_mana>ch[cn].mana[5] * 850 && ch[cn].skill[SK_MEDIT][0])
+	if (world.chars[cn].a_mana>world.chars[cn].mana[5] * 850 && world.chars[cn].skill[SK_MEDIT][0])
 	{
-		if (ch[cn].a_mana>75000 && npc_try_spell(cn, cn, SK_BLESS))
+		if (world.chars[cn].a_mana>75000 && npc_try_spell(cn, cn, SK_BLESS))
 		{
 			return( 1);
 		}
@@ -147,32 +147,32 @@ int npc_cityattack_high(int cn)
 	}
 
 	// generic endurance management
-	if (ch[cn].attack_cn && ch[cn].a_end>10000)
+	if (world.chars[cn].attack_cn && world.chars[cn].a_end>10000)
 	{
-		if (ch[cn].mode!=2)
+		if (world.chars[cn].mode!=2)
 		{
-			ch[cn].mode = 2;
+			world.chars[cn].mode = 2;
 			do_update_char(cn);
 		}
 	}
-	else if (ch[cn].a_end>10000)
+	else if (world.chars[cn].a_end>10000)
 	{
-		if (ch[cn].mode!=1)
+		if (world.chars[cn].mode!=1)
 		{
-			ch[cn].mode = 1;
+			world.chars[cn].mode = 1;
 			do_update_char(cn);
 		}
 	}
-	else if (ch[cn].mode!=0)
+	else if (world.chars[cn].mode!=0)
 	{
-		ch[cn].mode = 0;
+		world.chars[cn].mode = 0;
 		do_update_char(cn);
 	}
 
 	// fight management
-	if ((co = ch[cn].attack_cn)) // we're fighting
+	if ((co = world.chars[cn].attack_cn)) // we're fighting
 	{
-		if (co && ch[cn].a_hp<ch[cn].hp[5] * 600) // we're losing
+		if (co && world.chars[cn].a_hp<world.chars[cn].hp[5] * 600) // we're losing
 		{
 			if (npc_try_spell(cn, co, SK_BLAST))
 			{
@@ -180,12 +180,12 @@ int npc_cityattack_high(int cn)
 			}
 		}
 
-		if (co && world.globals->ticker>ch[cn].data[NPD_STUNTIME] && npc_try_spell(cn, co, SK_STUN))
+		if (co && world.globals->ticker>world.chars[cn].data[NPD_STUNTIME] && npc_try_spell(cn, co, SK_STUN))
 		{
-			ch[cn].data[NPD_STUNTIME] = world.globals->ticker + ch[cn].skill[SK_STUN][5] + 18 * 8;
+			world.chars[cn].data[NPD_STUNTIME] = world.globals->ticker + world.chars[cn].skill[SK_STUN][5] + 18 * 8;
 			return(1);
 		}
-		if (ch[cn].a_mana>75000 && npc_try_spell(cn, cn, SK_BLESS))
+		if (world.chars[cn].a_mana>75000 && npc_try_spell(cn, cn, SK_BLESS))
 		{
 			return( 1);
 		}
@@ -209,13 +209,13 @@ int npc_cityattack_high(int cn)
 		{
 			return( 1);
 		}
-		if (co && world.globals->ticker>ch[cn].data[NPD_GHOSTTIME] + TICKS * 10 && npc_try_spell(cn, co, SK_GHOST))
+		if (co && world.globals->ticker>world.chars[cn].data[NPD_GHOSTTIME] + TICKS * 10 && npc_try_spell(cn, co, SK_GHOST))
 		{
-			ch[cn].data[NPD_GHOSTTIME] = world.globals->ticker;
+			world.chars[cn].data[NPD_GHOSTTIME] = world.globals->ticker;
 			return(1);
 		}
 
-		if (co && ch[co].armor + 5>ch[cn].weapon) // blast always if we cannot hurt him otherwise
+		if (co && world.chars[co].armor + 5>world.chars[cn].weapon) // blast always if we cannot hurt him otherwise
 		{
 			if (npc_try_spell(cn, co, SK_BLAST))
 			{
@@ -231,17 +231,17 @@ int npc_moveto(int cn, int x, int y)
 {
 	int dx, dy, tries;
 
-	if (abs(ch[cn].x - x)<3 && abs(ch[cn].y - y)<3)
+	if (abs(world.chars[cn].x - x)<3 && abs(world.chars[cn].y - y)<3)
 	{
-		ch[cn].data[CA_FAILEDMOVES] = 0;
+		world.chars[cn].data[CA_FAILEDMOVES] = 0;
 		return(1);
 	}
 
-	if (ch[cn].data[CA_FAILEDMOVES]==0 && npc_check_target(x, y))
+	if (world.chars[cn].data[CA_FAILEDMOVES]==0 && npc_check_target(x, y))
 	{
-		ch[cn].data[CA_FAILEDMOVES]++;
-		ch[cn].goto_x = x;
-		ch[cn].goto_y = y;
+		world.chars[cn].data[CA_FAILEDMOVES]++;
+		world.chars[cn].goto_x = x;
+		world.chars[cn].goto_y = y;
 		return(0);
 	}
 
@@ -249,39 +249,39 @@ int npc_moveto(int cn, int x, int y)
 	{
 		for (dy = 0; dy<3; dy++, tries++)
 		{
-			if (ch[cn].data[CA_FAILEDMOVES]<tries && npc_check_target(x + dx, y + dy))
+			if (world.chars[cn].data[CA_FAILEDMOVES]<tries && npc_check_target(x + dx, y + dy))
 			{
-				ch[cn].data[CA_FAILEDMOVES]++;
-				ch[cn].goto_x = x + dx;
-				ch[cn].goto_y = y + dy;
+				world.chars[cn].data[CA_FAILEDMOVES]++;
+				world.chars[cn].goto_x = x + dx;
+				world.chars[cn].goto_y = y + dy;
 				return(0);
 			}
-			if (ch[cn].data[CA_FAILEDMOVES]<tries && npc_check_target(x - dx, y + dy))
+			if (world.chars[cn].data[CA_FAILEDMOVES]<tries && npc_check_target(x - dx, y + dy))
 			{
-				ch[cn].data[CA_FAILEDMOVES]++;
-				ch[cn].goto_x = x - dx;
-				ch[cn].goto_y = y + dy;
+				world.chars[cn].data[CA_FAILEDMOVES]++;
+				world.chars[cn].goto_x = x - dx;
+				world.chars[cn].goto_y = y + dy;
 				return(0);
 			}
-			if (ch[cn].data[CA_FAILEDMOVES]<tries && npc_check_target(x + dx, y - dy))
+			if (world.chars[cn].data[CA_FAILEDMOVES]<tries && npc_check_target(x + dx, y - dy))
 			{
-				ch[cn].data[CA_FAILEDMOVES]++;
-				ch[cn].goto_x = x + dx;
-				ch[cn].goto_y = y - dy;
+				world.chars[cn].data[CA_FAILEDMOVES]++;
+				world.chars[cn].goto_x = x + dx;
+				world.chars[cn].goto_y = y - dy;
 				return(0);
 			}
-			if (ch[cn].data[CA_FAILEDMOVES]<tries && npc_check_target(x - dx, y - dy))
+			if (world.chars[cn].data[CA_FAILEDMOVES]<tries && npc_check_target(x - dx, y - dy))
 			{
-				ch[cn].data[CA_FAILEDMOVES]++;
-				ch[cn].goto_x = x - dx;
-				ch[cn].goto_y = y - dy;
+				world.chars[cn].data[CA_FAILEDMOVES]++;
+				world.chars[cn].goto_x = x - dx;
+				world.chars[cn].goto_y = y - dy;
 				return(0);
 			}
 
 		}
 	}
 
-	ch[cn].data[CA_FAILEDMOVES] = 0;
+	world.chars[cn].data[CA_FAILEDMOVES] = 0;
 
 	return(0);
 }
@@ -300,7 +300,7 @@ void npc_cityattack_low(int cn)
 {
 	int ret = 0;
 
-	switch(ch[cn].data[CA_STATE])
+	switch(world.chars[cn].data[CA_STATE])
 	{
 	case    0:
 		ret = npc_moveto(cn, 456, 356);
@@ -335,6 +335,6 @@ void npc_cityattack_low(int cn)
 	}
 	if (ret)
 	{
-		ch[cn].data[CA_STATE]++;
+		world.chars[cn].data[CA_STATE]++;
 	}
 }

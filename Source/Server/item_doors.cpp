@@ -89,12 +89,12 @@ int use_door(int cn, int in)
 		{
 			lock = sub_door_driver(cn, in);
 		}
-		else if ((in2 = ch[cn].citem)!=0 && !(in2 & 0x80000000) && world.items[in2].temp==world.items[in].data[IDD_DOOR_KEY])
+		else if ((in2 = world.chars[cn].citem)!=0 && !(in2 & 0x80000000) && world.items[in2].temp==world.items[in].data[IDD_DOOR_KEY])
 		{
 			lock = 1;
 			if (world.items[in].data[IDD_DOOR_KEYVANISH])
 			{
-				ch[cn].citem = 0;
+				world.chars[cn].citem = 0;
 				world.items[in2].used = USE_EMPTY;
 				do_char_log(cn, 1, "The key vanished.\n");
 			}
@@ -103,7 +103,7 @@ int use_door(int cn, int in)
 		{
 			for (n = 0; n<40; n++)
 			{
-				if ((in2 = ch[cn].item[n])!=0)
+				if ((in2 = world.chars[cn].item[n])!=0)
 				{
 					if (world.items[in2].temp==world.items[in].data[IDD_DOOR_KEY])
 					{
@@ -116,15 +116,15 @@ int use_door(int cn, int in)
 				lock = 1;
 				if (world.items[in].data[IDD_DOOR_KEYVANISH])
 				{
-					ch[cn].item[n] = 0;
+					world.chars[cn].item[n] = 0;
 					world.items[in2].used = USE_EMPTY;
 					do_char_log(cn, 1, "The key vanished.\n");
 				}
 			}
 		}
-		if (!lock && (in2 = ch[cn].citem)!=0 && !(in2 & 0x80000000) && world.items[in2].driver==IDR_LOCKPICK) // try to pick the lock
+		if (!lock && (in2 = world.chars[cn].citem)!=0 && !(in2 & 0x80000000) && world.items[in2].driver==IDR_LOCKPICK) // try to pick the lock
 		{
-			skill = ch[cn].skill[SK_LOCK][5] + world.items[in2].data[IDD_LOCKPICK_BONUS];
+			skill = world.chars[cn].skill[SK_LOCK][5] + world.items[in2].data[IDD_LOCKPICK_BONUS];
 			power = world.items[in].data[IDD_DOOR_PICKDIFF];
 			if (!power || skill<power + RANDOM(20))
 			{
@@ -165,7 +165,7 @@ int use_door(int cn, int in)
 	}
 	reset_go(world.items[in].x, world.items[in].y);
 	add_lights(world.items[in].x, world.items[in].y);
-	do_area_notify(cn, 0, ch[cn].x, ch[cn].y, NT_SEE, cn, 0, 0, 0);
+	do_area_notify(cn, 0, world.chars[cn].x, world.chars[cn].y, NT_SEE, cn, 0, 0, 0);
 
 	return(1);
 }
@@ -198,7 +198,7 @@ int use_lever(int cn, int in)
 
 int use_seyan_door(int cn, int in)
 {
-	if (cn && !(ch[cn].kindred & KIN_SEYAN_DU))
+	if (cn && !(world.chars[cn].kindred & KIN_SEYAN_DU))
 	{
 		return( 0);
 	}

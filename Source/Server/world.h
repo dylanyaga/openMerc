@@ -6,9 +6,11 @@
  * change is in the file as soon as it is made; sync() only asks the kernel
  * to write it out.
  *
- * Transitional: the old global pointers (map, ch, ch_temp, it, it_temp, fx,
- * globs from data.h) still exist and point into the World while it is
- * open, so the game code keeps working unchanged. They go away in S9.
+ * The game code reaches the records through the one global `world`:
+ * world.chars[cn], world.char_templates[n], world.items[in],
+ * world.item_templates[n], world.map[m], world.effects[n] and
+ * world.globals-> (S9 replaced the old pointers ch, ch_temp, it, it_temp,
+ * map, fx and globs; data.h keeps them for the C tools only).
  */
 #ifndef OPENMERC_WORLD_H
 #define OPENMERC_WORLD_H
@@ -77,11 +79,11 @@ public:
 	MappedFile<struct effect>    effects;
 	MappedFile<struct global>    globals;
 
-	/* maps all seven files (creating or extending them if needed) and
-	   points the global arrays at them; false on failure */
+	/* maps all seven files (creating or extending them if needed);
+	   false on failure */
 	bool open();
 	void sync(bool wait);           /* all files; logged */
-	void close();                   /* unmaps; the global arrays become nullptr */
+	void close();                   /* unmaps all seven */
 };
 
 extern World world;

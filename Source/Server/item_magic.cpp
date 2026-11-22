@@ -1,0 +1,347 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+ **************************************************************************/
+
+/* Scrolls, spell scrolls, and calling on Skua or the Purple One through their weapons. */
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "server.h"
+#include "items.h"
+#include "funcs.h"
+
+int use_scroll(int cn, int in)
+{
+	int nr, pts, v;
+
+	nr = it[in].data[IDD_SCROLL_SKILL];
+
+	if (ch[cn].skill[nr][0])
+	{
+		if (it[in].data[IDD_SCROLL_NEWONLY])
+		{
+			do_char_log(cn, 0, "You already know %s.\n", skilltab[nr].name);
+			return(0);
+		}
+		v = ch[cn].skill[nr][0];
+		if (v>=ch[cn].skill[nr][2])
+		{
+			do_char_log(cn, 0, "You cannot raise %s any higher.\n", skilltab[nr].name);
+			return(0);
+		}
+		do_char_log(cn, 1, "Raised %s by one.\n", skilltab[nr].name);
+		chlog(cn, "Used scroll to raise %s by one", skilltab[nr].name);
+		pts = skill_needed(v, ch[cn].skill[nr][3]);
+		ch[cn].points_tot += pts;
+		ch[cn].skill[nr][0]++;
+
+		do_check_new_level(cn);
+	}
+	else if (!ch[cn].skill[nr][2])
+	{
+		do_char_log(cn, 0, "This scroll teaches %s, which you cannot learn.\n", skilltab[nr].name);
+		return(0);
+	}
+	else
+	{
+		ch[cn].skill[nr][0] = 1;
+		do_char_log(cn, 1, "You learned %s!\n", skilltab[nr].name);
+		chlog(cn, "Used scroll to learn %s", skilltab[nr].name);
+	}
+
+	it[in].used = USE_EMPTY;
+	god_take_from_char(in, cn);
+
+	do_update_char(cn);
+
+	return(1);
+}
+
+int use_scroll2(int cn, int in)
+{
+	int nr, pts, v;
+
+	nr = it[in].data[IDD_SCROLL_ATTRIB];
+
+	v = ch[cn].attrib[nr][0];
+	if (v>=ch[cn].attrib[nr][2])
+	{
+		do_char_log(cn, 0, "You cannot raise %s any higher.\n", at_name[nr]);
+		return(0);
+	}
+	do_char_log(cn, 1, "Raised %s by one.\n", at_name[nr]);
+	chlog(cn, "Used scroll to raise %s by one", at_name[nr]);
+
+	pts = attrib_needed(v, ch[cn].attrib[nr][3]);
+	ch[cn].points_tot += pts;
+	ch[cn].attrib[nr][0]++;
+
+	do_check_new_level(cn);
+
+	it[in].used = USE_EMPTY;
+	god_take_from_char(in, cn);
+
+	do_update_char(cn);
+
+	return(1);
+}
+
+int use_scroll3(int cn, int in)
+{
+	int am, pts = 0, v, n;
+
+	am = it[in].data[IDD_SCROLL_AMOUNT];
+
+	v = ch[cn].hp[0];
+	if (v>=ch[cn].hp[2])
+	{
+		do_char_log(cn, 0, "You cannot raise Hitpoints any higher.\n");
+		return(0);
+	}
+	do_char_log(cn, 1, "Raised Hitpoints by %d.\n", am);
+	chlog(cn, "Used scroll to raise Hitpoints by %d", am);
+
+	for (n = 0; n<am; n++)
+	{
+		pts += hp_needed(n + v, ch[cn].hp[3]);
+	}
+	ch[cn].points_tot += pts;
+	ch[cn].hp[0] += am;
+
+	do_check_new_level(cn);
+
+	it[in].used = USE_EMPTY;
+	god_take_from_char(in, cn);
+
+	do_update_char(cn);
+
+	return(1);
+}
+
+int use_scroll4(int cn, int in)
+{
+	int am, pts = 0, v, n;
+
+	am = it[in].data[IDD_SCROLL_AMOUNT];
+
+	v = ch[cn].end[0];
+	if (v>=ch[cn].end[2])
+	{
+		do_char_log(cn, 0, "You cannot raise Endurance any higher.\n");
+		return(0);
+	}
+	do_char_log(cn, 1, "Raised Endurance by %d.\n", am);
+	chlog(cn, "Used scroll to raise Endurance by %d", am);
+
+	for (n = 0; n<am; n++)
+	{
+		pts += end_needed(n + v, ch[cn].end[3]);
+	}
+	ch[cn].points_tot += pts;
+	ch[cn].end[0] += am;
+
+	do_check_new_level(cn);
+
+	it[in].used = USE_EMPTY;
+	god_take_from_char(in, cn);
+
+	do_update_char(cn);
+
+	return(1);
+}
+
+int use_scroll5(int cn, int in)
+{
+	int am, pts = 0, v, n;
+
+	am = it[in].data[IDD_SCROLL_AMOUNT];
+
+	v = ch[cn].mana[0];
+	if (v>=ch[cn].mana[2])
+	{
+		do_char_log(cn, 0, "You cannot raise Mana any higher.\n");
+		return(0);
+	}
+	do_char_log(cn, 1, "Raised Mana by %d.\n", am);
+	chlog(cn, "Used scroll to raise Mana by %d", am);
+
+	for (n = 0; n<am; n++)
+	{
+		pts += mana_needed(n + v, ch[cn].mana[3]);
+	}
+	ch[cn].points_tot += pts;
+	ch[cn].mana[0] += am;
+
+	do_check_new_level(cn);
+
+	it[in].used = USE_EMPTY;
+	god_take_from_char(in, cn);
+
+	do_update_char(cn);
+
+	return(1);
+}
+
+int skua_protect(int cn, int in)
+{
+	if (ch[cn].worn[WN_RHAND]!=(unsigned int)in)
+	{
+		do_char_log(cn, 0, "You cannot use Skua's weapon if you're not wielding it.\n");
+		return(0);
+	}
+
+	if (ch[cn].kindred & KIN_PURPLE)
+	{
+		do_char_log(cn, 0, "How dare you to call on Skua to help you? Slave of the Purple One!\n");
+		do_char_log(cn, 0, "Your weapon vanished.\n");
+		ch[cn].worn[WN_RHAND] = 0;
+		it[in].used = USE_EMPTY;
+	}
+	else
+	{
+		do_char_log(cn, 0, "You feel Skua's presence protect you.\n");
+		do_char_log(cn, 0, "He takes away His weapon and replaces it by a common one.\n");
+		spell_from_item(cn, in);
+		it[in].used = USE_EMPTY;
+		in = god_create_item(it[in].data[IDD_WEAPON_REPLACE]);
+		it[in].carried = cn;
+		ch[cn].worn[WN_RHAND] = in;
+		it[in].flags |= IF_UPDATE;
+	}
+
+	return(1);
+}
+
+int purple_protect(int cn, int in)
+{
+	if (ch[cn].worn[WN_RHAND]!=(unsigned int)in)
+	{
+		do_char_log(cn, 0, "You cannot use the Purple One's weapon if you're not wielding it.\n");
+		return(0);
+	}
+
+	if (!(ch[cn].kindred & KIN_PURPLE))
+	{
+		do_char_log(cn, 0, "How dare you to call on the Purple One to help you? Slave of Skua!\n");
+		do_char_log(cn, 0, "Your weapon vanished.\n");
+		ch[cn].worn[WN_RHAND] = 0;
+		it[in].used = USE_EMPTY;
+	}
+	else
+	{
+		do_char_log(cn, 0, "You feel the Purple One's presence protect you.\n");
+		do_char_log(cn, 0, "He takes away His weapon and replaces it by a common one.\n");
+		spell_from_item(cn, in);
+		it[in].used = USE_EMPTY;
+		in = god_create_item(it[in].data[IDD_WEAPON_REPLACE]);
+		it[in].carried = cn;
+		ch[cn].worn[WN_RHAND] = in;
+		it[in].flags |= IF_UPDATE;
+	}
+
+	return(1);
+}
+
+int spell_scroll(int cn, int in)
+{
+	int spell, power, charges, ret, co;
+
+	spell = it[in].data[IDD_SPELL_SPELL];
+	power = it[in].data[IDD_SPELL_POWER];
+	charges = it[in].data[IDD_SPELL_CHARGES];
+
+	if (!charges)
+	{
+		do_char_log(cn, 0, "Nothing happened!\n");
+		return(0);
+	}
+
+	if ((co = ch[cn].skill_target1))
+	{
+		;
+	}
+	else
+	{
+		co = cn;
+	}
+
+	if (!do_char_can_see(cn, co))
+	{
+		do_char_log(cn, 0, "You cannot see your target.\n");
+		return(0);
+	}
+
+	if (spell==SK_CURSE || spell==SK_STUN)
+	{
+		if (!may_attack_msg(cn, co, 1))
+		{
+			chlog(cn, "Prevented from attacking %s (%d)", ch[co].name, co);
+			return( 0);
+		}
+	}
+	else if (!player_or_ghost(cn, co))
+	{
+		do_char_log(cn, 0, "Changed target of spell from %s to %s.\n", ch[co].name, ch[cn].name);
+		co = cn;
+	}
+
+	switch(spell)
+	{
+	case    SK_LIGHT:
+		ret = spell_light(cn, co, power);
+		break;
+	case    SK_ENHANCE:
+		ret = spell_enhance(cn, co, power);
+		break;
+	case    SK_PROTECT:
+		ret = spell_protect(cn, co, power);
+		break;
+	case    SK_BLESS:
+		ret = spell_bless(cn, co, power);
+		break;
+	case    SK_MSHIELD:
+		ret = spell_mshield(cn, co, power);
+		break;
+	case    SK_CURSE:
+		if (chance_base(cn, power, 10, ch[co].skill[SK_RESIST][5]))
+		{
+			ret = 1;
+		}
+		else
+		{
+			ret = spell_curse(cn, co, power);
+		}
+		break;
+	case    SK_STUN:
+		if (chance_base(cn, power, 12, ch[co].skill[SK_RESIST][5]))
+		{
+			ret = 1;
+		}
+		else
+		{
+			ret = spell_stun(cn, co, power);
+		}
+		break;
+	default:
+		ret = 0;
+	}
+
+	if (ret)
+	{
+		charges--;
+		it[in].data[IDD_SPELL_CHARGES] = charges;
+		it[in].value /= 2;
+		if (charges<1)
+		{
+			return( 1);
+		}
+	}
+
+	return(0);
+}

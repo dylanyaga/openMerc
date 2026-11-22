@@ -1,5 +1,5 @@
 /*
- * The item behaviour handlers (use_driver.cpp, look_driver.cpp, lab9.cpp):
+ * The item behaviour handlers (item_*.cpp by area, look_driver.cpp, lab9.cpp):
  * what item_behaviour.cpp's table points to. cn is the character using
  * the item (0: the world itself, e.g. a lever's door), in the item.
  *
@@ -80,6 +80,9 @@ void step_firefloor_remove(int cn, int in);
 
 /* expire */
 void expire_blood_penta(int in);
+
+/* the pentagram tick (item_pentagram.cpp), run by item_tick_expire() */
+void pentagram(int in);
 
 /* look */
 void look_rat_eye(int cn, int in);

@@ -1,0 +1,432 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+ **************************************************************************/
+
+/* The pentagram quest (enemy spawns, solving, the pentagram tick) and the blood pentagram. */
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "server.h"
+#include "items.h"
+#include "funcs.h"
+
+static void boost_char(int cn, int divi)
+{
+	int n, in, rank, exp;
+	char buf[80];
+
+	for (n = 0; n<5; n++)
+	{
+		if (ch[cn].attrib[n][0]>divi)
+		{
+			ch[cn].attrib[n][0] += RANDOM(ch[cn].attrib[n][0] / divi);
+		}
+	}
+	for (n = 0; n<MAXSKILL; n++)
+	{
+		if (ch[cn].skill[n][0]>divi)
+		{
+			ch[cn].skill[n][0] += RANDOM(ch[cn].skill[n][0] / divi);
+		}
+	}
+
+	sprintf(buf, "Strong %s", ch[cn].name);
+	memset(ch[cn].name, 0, 40);     // = strncpy(name, buf, 39) + name[39] = 0
+	memcpy(ch[cn].name, buf, min(strlen(buf), (size_t)39));
+	strncpy(ch[cn].reference, buf, 39);
+	ch[cn].reference[39] = 0;
+
+	in = god_create_item(IT_SOULSTONE);
+	if (in)
+	{
+		exp  = ch[cn].points_tot / 10 + RANDOM(ch[cn].points_tot / 20 + 1);
+		rank = points2rank(exp);
+
+		sprintf(it[in].name, "Soulstone");
+		sprintf(it[in].reference, "soulstone");
+		sprintf(it[in].description, "Level %d soulstone, holding %d exp.", rank, exp);
+
+		it[in].data[IDD_SOUL_RANK] = rank;
+		it[in].data[IDD_SOUL_EXP] = exp;
+		it[in].temp = 0;
+		it[in].driver = IDR_SOULSTONE;
+
+		god_give_char(in, cn);
+	}
+}
+
+static int spawn_penta_enemy(int in)
+{
+	int cn, tmp;
+
+	if (it[in].data[IDD_PENTA_LEVEL]==10)
+	{
+		tmp = RANDOM(2) + 9;
+	}
+	else if (it[in].data[IDD_PENTA_LEVEL]==11)
+	{
+		tmp = RANDOM(2) + 11;
+	}
+	else if (it[in].data[IDD_PENTA_LEVEL]==17)
+	{
+		tmp = RANDOM(2) + 17;
+	}
+	else if (it[in].data[IDD_PENTA_LEVEL]==18)
+	{
+		tmp = RANDOM(2) + 18;
+	}
+	else if (it[in].data[IDD_PENTA_LEVEL]==21)
+	{
+		tmp = 22;
+	}
+	else if (it[in].data[IDD_PENTA_LEVEL]==22)
+	{
+		tmp = 23;
+	}
+	else if (it[in].data[IDD_PENTA_LEVEL]==23)
+	{
+		tmp = 24;
+	}
+	else
+	{
+		tmp = RANDOM(3) - 1 + it[in].data[IDD_PENTA_LEVEL];
+	}
+
+	if (tmp<0)
+	{
+		tmp = 0;
+	}
+
+	if (tmp>=22)
+	{
+		tmp -= 22;
+		if (tmp>3)
+		{
+			tmp = 3;
+		}
+		cn = pop_create_char(CT_PENTATOP1ST + tmp, 0);
+	}
+	else if (tmp>17)
+	{
+		tmp -= 17;
+		if (tmp>4)
+		{
+			tmp = 4;
+		}
+		cn = pop_create_char(CT_PENTAICE1ST + tmp, 0);
+	}
+	else
+	{
+		cn = pop_create_char(CT_PENTA1ST + tmp, 0);
+	}
+
+	if (!cn)
+	{
+		return( 0);
+	}
+	ch[cn].flags &= ~CF_RESPAWN;
+	ch[cn].data[0]  = in;
+	ch[cn].data[NPD_RESTPOS] = it[in].x + it[in].y * MAPX;
+	ch[cn].data[NPD_RANDWALK] = TICKS * 60 * 2;
+	ch[cn].data[NPD_RANDWALKDIST] = 8;
+	ch[cn].dir = 1;
+
+	if (!RANDOM(25))
+	{
+		boost_char(cn, 5);
+	}
+
+	if (!god_drop_char_fuzzy(cn, it[in].x, it[in].y))
+	{
+		god_destroy_items(cn);
+		ch[cn].used = USE_EMPTY;
+		return(0);
+	}
+	else
+	{
+		return( cn);
+	}
+}
+
+static int penta_needed = 54;
+
+static void solved_pentagram(int cn, int in)
+{
+	int n, bonus;
+
+	bonus = (it[in].data[IDD_PENTA_NUMBER] * it[in].data[IDD_PENTA_NUMBER] * 3) / 7 + 1;
+	ch[cn].data[CHD_PENTEXP] += bonus;
+
+	do_char_log(cn, 0, "You solved the pentagram quest. Congratulations! You will get %d bonus experience points.\n", bonus);
+	chlog(cn, "Solved pentagram quest");
+
+	for (n = 1; n<MAXCHARS; n++)
+	{
+		if (ch[n].used==USE_EMPTY)
+		{
+			continue;
+		}
+		if (!(ch[n].flags & (CF_PLAYER | CF_USURP)))
+		{
+			continue;
+		}
+
+		if (ch[n].used==USE_ACTIVE)
+		{
+			if (n!=cn)
+			{
+				do_char_log(n, 0, "%s solved the pentagram quest!\n", ch[cn].name);
+			}
+		}
+
+		if (ch[n].data[CHD_PENTEXP])
+		{
+			do_give_exp(n, ch[n].data[CHD_PENTEXP], 0, -1);
+			ch[n].data[CHD_PENTEXP] = 0;
+		}
+	}
+
+	for (n = 1; n<MAXITEM; n++)
+	{
+		if (it[n].used==USE_EMPTY)
+		{
+			continue;
+		}
+		if (it[n].driver!=IDR_PENTAGRAM)
+		{
+			continue;
+		}
+		if (it[n].active==0)
+		{
+			if (it[n].light[0]!=it[n].light[1] && it[n].x>0)
+			{
+				do_add_light(it[n].x, it[n].y, it[n].light[1] - it[n].light[0]);
+			}
+		}
+		it[n].duration = it[n].active = TICKS * (10 + RANDOM(20));
+	}
+	penta_needed = globs->players_online + RANDOM(20) + RANDOM(20) + RANDOM(20);
+	xlog("New solve will be at %d (%d online)", penta_needed, globs->players_online);
+}
+
+int use_pentagram(int cn, int in)
+{
+	int n, v, tot = 0, act = 0, b[5] = {0, 0, 0, 0, 0}, bv[5] = {0, 0, 0, 0, 0}, exp = 0, co, m;
+	int r1, r2;
+
+	if (it[in].active)
+	{
+		if (cn)
+		{
+			do_char_log(cn, 0, "This pentagram is already active.\n");
+		}
+		else
+		{
+			for (m = 1; m<4; m++)
+			{
+				if ((co = it[in].data[m])==0 || ch[co].data[0]!=in || ch[co].used==USE_EMPTY || (ch[co].flags & CF_BODY))
+				{
+					it[in].data[m] = spawn_penta_enemy(in);
+				}
+			}
+		}
+		return(0);
+	}
+
+	r1 = points2rank(ch[cn].points_tot);
+	r2 = it[in].data[IDD_PENTA_LEVEL];
+	if (r2<5)
+	{
+		r2 += 5;
+	}
+	else if (r2<7)
+	{
+		r2 += 6;
+	}
+	else if (r2<9)
+	{
+		r2 += 7;
+	}
+	else if (r2<11)
+	{
+		r2 += 8;
+	}
+	else
+	{
+		r2 += 9;
+	}
+
+	if (r1>r2)
+	{
+		do_char_log(cn, 0, "You cannot use this pentagram. It is reserved for rank %s and below.\n",
+		            rank_name[min(23, max(0, r2))]);
+		return(0);
+	}
+
+	v = it[in].data[IDD_PENTA_NUMBER];
+	it[in].data[IDD_PENTA_ACTIVATOR]  = cn;
+	it[in].duration = -1;
+
+	do_char_log(cn, 1, "You activated the pentagram with the value %d. It is worth %d experience point%s.\n", v, (v * v) / 7 + 1, v==1 ? "" : "s");
+
+	for (n = 1; n<MAXITEM; n++)
+	{
+		if (it[n].used==USE_EMPTY)
+		{
+			continue;
+		}
+		if (it[n].driver!=IDR_PENTAGRAM)
+		{
+			continue;
+		}
+		tot++;
+		if (n!=in && it[n].active!=(unsigned int)-1)
+		{
+			continue;
+		}
+		act++;
+		if (it[n].data[IDD_PENTA_ACTIVATOR]!=(unsigned int)cn)
+		{
+			continue;
+		}
+
+		v = it[n].data[IDD_PENTA_NUMBER];
+		if (v>bv[0])
+		{
+			bv[4] = bv[3];
+			bv[3] = bv[2];
+			bv[2] = bv[1];
+			bv[1] = bv[0];
+			bv[0] = v;
+			b[4]  = b[3];
+			b[3]  = b[2];
+			b[2]  = b[1];
+			b[1]  = b[0];
+			b[0]  = n;
+		}
+		else if (v>bv[1])
+		{
+			bv[4] = bv[3];
+			bv[3] = bv[2];
+			bv[2] = bv[1];
+			bv[1] = v;
+			b[4]  = b[3];
+			b[3]  = b[2];
+			b[2]  = b[1];
+			b[1]  = n;
+		}
+		else if (v>bv[2])
+		{
+			bv[4] = bv[3];
+			bv[3] = bv[2];
+			bv[2] = v;
+			b[4]  = b[3];
+			b[3]  = b[2];
+			b[2]  = n;
+		}
+		else if (v>bv[3])
+		{
+			bv[4] = bv[3];
+			bv[3] = v;
+			b[4]  = b[3];
+			b[3]  = n;
+		}
+		else if (v>bv[4])
+		{
+			bv[4] = v;
+			b[4]  = n;
+		}
+	}
+
+	if (b[0])
+	{
+		do_char_log(cn, 1, "You're holding:\n");
+	}
+
+	for (n = 0; n<5; n++)
+	{
+		if (b[n])
+		{
+			do_char_log(cn, 1, "Pentagram %3d, worth %5d point%s.\n",
+			            bv[n], (bv[n] * bv[n]) / 7 + 1, bv[n]==1 ? "" : "s");
+			exp += (bv[n] * bv[n]) / 7 + 1;
+		}
+	}
+	ch[cn].data[CHD_PENTEXP] = exp;
+	do_char_log(cn, 1, "Your pentagrammas are worth a total of %d experience points. Note that only the highest 5 pentagrammas count towards your experience bonus.\n", exp);
+	do_char_log(cn, 1, "There are %d pentagrammas total, of which %d are active.\n", tot, act);
+
+	chlog(cn, "Activated pentagram %d (%d of %d)", it[in].data[IDD_PENTA_NUMBER], act, penta_needed);
+
+	if (act>=penta_needed)
+	{
+		solved_pentagram(cn, in);
+		return( 0);
+	}
+
+	for (m = 1; m<4; m++)
+	{
+		if ((co = it[in].data[m])==0 || ch[co].data[0]!=in || ch[co].used==USE_EMPTY || (ch[co].flags & CF_BODY))
+		{
+			it[in].data[m] = spawn_penta_enemy(in);
+		}
+	}
+
+	return(1);
+}
+
+int use_blook_penta(int cn, int in)
+{
+	if (!cn)
+	{
+		return( 0);
+	}
+
+	do_char_log(cn, 1, "You try to wipe off the blood, but it seems to be coming back slowly.\n");
+	it[in].data[IDD_BLOODPENTA_STATE] = 1;
+	it[in].sprite[0] = it[in].data[IDD_BLOODPENTA_SPRITE] + it[in].data[IDD_BLOODPENTA_STATE];
+
+	return(1);
+}
+
+void pentagram(int in)
+{
+	int n, cn;
+
+	if (it[in].active)
+	{
+		return;
+	}
+	if (RANDOM(18))
+	{
+		return;
+	}
+
+	for (n = 1; n<4; n++)
+	{
+		if ((cn = it[in].data[n])==0 || ch[cn].data[0]!=in || ch[cn].used==USE_EMPTY || (ch[cn].flags & CF_BODY))
+		{
+			it[in].data[n] = spawn_penta_enemy(in);
+			break;
+		}
+	}
+}
+
+void expire_blood_penta(int in)
+{
+	if (it[in].data[IDD_BLOODPENTA_STATE])
+	{
+		it[in].data[IDD_BLOODPENTA_STATE]++;
+		if (it[in].data[IDD_BLOODPENTA_STATE]>7)
+		{
+			it[in].data[IDD_BLOODPENTA_STATE] = 0;
+		}
+		it[in].sprite[0] = it[in].data[IDD_BLOODPENTA_SPRITE] + it[in].data[IDD_BLOODPENTA_STATE];
+	}
+}

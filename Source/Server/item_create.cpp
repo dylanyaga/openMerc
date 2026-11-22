@@ -1,0 +1,368 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+ **************************************************************************/
+
+/* Items that hand out other items or gold: chests, gold, graves (searching a body), piles, garbage cans. */
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "server.h"
+#include "items.h"
+#include "funcs.h"
+
+int use_create_item(int cn, int in)
+{
+	int in2, n;
+
+	if (cn==0)
+	{
+		return( 0);
+	}
+	if (it[in].active)
+	{
+		return( 0);
+	}
+
+	n = it[in].data[IDD_CREATE_TEMPLATE];
+
+	if (n<=0 || n>=MAXTITEM)
+	{
+		return( 0);
+	}
+
+	in2 = god_create_item(n);
+
+	if (!god_give_char(in2, cn))
+	{
+		do_char_log(cn, 0, "Your backpack is full, so you can't take the %s.\n", it[in2].reference);
+		it[in2].used = USE_EMPTY;
+		return(0);
+	}
+	do_char_log(cn, 1, "You got a %s.\n", it[in2].reference);
+	chlog(cn, "Got %s from %s", it[in2].name, it[in].name);
+
+	if (it[in].data[IDD_CREATE_PERSONAL] && it[in].driver==IDR_PERSONALCHEST)
+	{
+		char buf[300];
+
+		do_char_log(cn, 0, "You feel yourself form a magical connection with the %s.\n", it[in2].reference);
+		it[in2].data[IDD_PERSONAL_OWNER] = cn;
+
+		sprintf(buf, "%s Engraved in it are the letters \"%s\".",
+		        it[in2].description, ch[cn].name);
+		if (strlen(buf)<200)
+		{
+			strcpy(it[in2].description, buf);
+		}
+	}
+
+	if (it[in].driver==IDR_ATTACKTRIGGER)
+	{
+		do_area_notify(cn, 0, it[in].x, it[in].y, NT_HITME, cn, 0, 0, 0);
+	}
+
+	return(1);
+}
+
+int use_create_gold(int cn, int in)
+{
+	int n;
+
+	if (cn==0)
+	{
+		return( 0);
+	}
+	if (it[in].active)
+	{
+		return( 0);
+	}
+
+	n = it[in].data[IDD_GOLDCHEST_AMOUNT];
+
+	do_char_log(cn, 1, "You got a %dG.\n", n);
+	chlog(cn, "Got %dG from %s", n, it[in].name);
+	ch[cn].gold += n * 100;
+
+	return(1);
+}
+
+int use_create_item2(int cn, int in)
+{
+	int in2, n, in3;
+
+	if (cn==0)
+	{
+		return( 0);
+	}
+	if (it[in].active)
+	{
+		return( 0);
+	}
+
+	if ((in3 = ch[cn].citem)==0 || (in3 & 0x80000000))
+	{
+		return( 0);
+	}
+	if (it[in3].temp!=it[in].data[IDD_WATERPOT_NEEDS])
+	{
+		return( 0);
+	}
+
+	n = it[in].data[IDD_WATERPOT_TEMPLATE];
+
+	if (n<=0 || n>=MAXTITEM)
+	{
+		return( 0);
+	}
+
+	in2 = god_create_item(n);
+
+	if (!god_give_char(in2, cn))
+	{
+		do_char_log(cn, 0, "Your backpack is full, so you can't take the %s.\n", it[in2].reference);
+		it[in2].used = USE_EMPTY;
+		return(0);
+	}
+	do_char_log(cn, 1, "You got a %s.\n", it[in2].reference);
+	chlog(cn, "Got %s from %s", it[in2].name, it[in].name);
+
+	it[in3].used = USE_EMPTY;
+	ch[cn].citem = 0;
+
+	return(1);
+}
+
+int use_create_item3(int cn, int in)
+{
+	int in2, n;
+
+	if (cn==0)
+	{
+		return( 0);
+	}
+	if (it[in].active)
+	{
+		return( 0);
+	}
+
+	for (n = 0; n<10; n++)
+	{
+		if (!it[in].data[n])
+		{
+			break;
+		}
+	}
+	if (n==0)
+	{
+		return( 0);
+	}
+
+	n = RANDOM(n);
+	n = it[in].data[n];
+
+	if (n<=0 || n>=MAXTITEM)
+	{
+		return( 0);
+	}
+
+	switch(n)
+	{
+	case 57:
+	case 59:
+	case 63:
+	case 65:
+	case 69:
+	case 71:
+	case 75:
+	case 76:
+	case 94:
+	case 95:
+	case 981:
+	case 982:
+		in2 = create_special_item(n);
+		break;
+
+	default:
+		in2 = god_create_item(n);
+		break;
+	}
+
+	if (!in2)
+	{
+		do_char_log(cn, 1, "It's empty...\n");
+		return(1);
+	}
+
+
+	if (!god_give_char(in2, cn))
+	{
+		do_char_log(cn, 0, "Your backpack is full, so you can't take anything.\n");
+		it[in2].used = USE_EMPTY;
+		return(0);
+	}
+	do_char_log(cn, 1, "You got a %s.\n", it[in2].reference);
+	chlog(cn, "Got %s from %s", it[in2].name, it[in].name);
+
+	return(1);
+}
+
+int use_bag(int cn, int in)
+{
+	int co, owner;
+
+	co = it[in].data[IDD_TOMB_BODY];
+	owner = ch[co].data[CHD_CORPSEOWNER];
+
+	// prevent graverobbing by the unauthorized
+	if (owner && owner!=cn && !may_attack_msg(cn, owner, 0) && ch[owner].data[CHD_ALLOW]!=cn)
+	{
+		do_char_log(cn, 0, "This is %s's grave, not yours. "
+		            "You may only search it with %s permission.\n",
+		            ch[owner].name, HIS_HER(owner));
+		if (IS_ACTIVECHAR(co) && ch[owner].x)
+		{
+			do_char_log(owner, 0, "%s just tried to search your grave. "
+			            "You must #ALLOW %s if you want %s to.\n",
+			            ch[cn].name, ch[cn].name, HIM_HER(cn));
+		}
+		return(0);
+	}
+
+	do_char_log(cn, 1, "You search the remains of %s.\n", ch[co].reference);
+	do_look_char(cn, co, 0, 0, 1);
+	return(1);
+}
+
+int use_pile(int cn, int in)
+{
+	int in2, x, y, m, level, tmp, chance;
+	static int find[] = {
+		361, 361, 339, 342, 345, 339, 342, 345, 359, 359,        // silver, small jewels, skeleton
+		361, 361, 339, 342, 345, 339, 342, 345, 359, 359,        // silver, small jewels, skeleton
+		361, 361, 339, 342, 345, 339, 342, 345, 359, 359,        // silver, small jewels, skeleton
+
+		361, 361, 361, 340, 343, 346, 371, 371, 371, 371,        // silver, med jewels, golem
+		361, 361, 361, 340, 343, 346, 371, 371, 371, 371,        // silver, med jewels, golem
+		361, 361, 361, 340, 343, 346, 371, 371, 371, 371,        // silver, med jewels, golem
+
+		360, 341, 344, 347, 372, 372, 372, 487, 372, 372,        // gold, big jewels, gargoyle
+		360, 341, 344, 347, 372, 372, 372, 488, 372, 372,        // gold, big jewels, gargoyle
+		360, 341, 344, 347, 372, 372, 372, 489, 372, 372
+	};                                                      // gold, big jewels, gargoyle
+
+	if (it[in].active)
+	{
+		return( 0);
+	}
+
+	// destroy this object
+	it[in].used = USE_EMPTY;
+	x = it[in].x;
+	y = it[in].y;
+	m = x + y * MAPX;
+	level = it[in].data[IDD_PILE_LEVEL];
+	map[m].it = 0;
+
+	// decide what the player's gonna find
+	chance = 6;
+	if (ch[cn].luck<0)
+	{
+		chance++;
+	}
+	if (ch[cn].luck<=-100)
+	{
+		chance++;
+	}
+	if (ch[cn].luck<=-500)
+	{
+		chance++;
+	}
+	if (ch[cn].luck<=-1000)
+	{
+		chance++;
+	}
+	if (ch[cn].luck<=-2000)
+	{
+		chance++;
+	}
+	if (ch[cn].luck<=-3000)
+	{
+		chance++;
+	}
+	if (ch[cn].luck<=-4000)
+	{
+		chance++;
+	}
+	if (ch[cn].luck<=-6000)
+	{
+		chance++;
+	}
+	if (ch[cn].luck<=-8000)
+	{
+		chance++;
+	}
+	if (ch[cn].luck<=-10000)
+	{
+		chance++;
+	}
+
+	if (!RANDOM(chance))   // something there?
+	{
+		tmp = RANDOM(30) + level * 30;
+		tmp = find[tmp];
+
+		// create it and give it to player (unless it's the monster, then have it attack)
+		in2 = god_create_item(tmp);
+		if (it[in2].flags & IF_TAKE)      // takeable object?
+		{
+			god_give_char(in2, cn);
+			do_char_log(cn, 0, "You've found a %s!\n", it[in2].reference);
+		}
+		else     // no? then it's an object which creates a monster
+		{
+			god_drop_item(in2, x, y);
+			fx_add_effect(FX_ITEMANIM, 16, in2, it[in2].data[0], 0);
+		}
+	}
+	return(1);
+}
+
+int use_garbage(int cn, int in)
+{
+	int in2, val;
+
+	if (!cn)
+	{
+		return( 0);
+	}
+	/* if no character, do nothing */
+
+	if ((in2 = ch[cn].citem)==0)
+	{
+		do_char_log(cn, 1, "You feel that you could dispose of unwanted items in this digusting garbage can.\n");
+		return(0);
+	}
+	if (in2 & 0x80000000)
+	{
+		val = in2 & 0x7fffffff;
+		ch[cn].citem = 0;
+
+		do_char_log(cn, 1, "You disposed of %u gold and %u silver.\n", val / 100, val % 100);
+	}
+	else
+	{
+		ch[cn].citem = 0;
+		it[in2].used = USE_EMPTY;
+		/* JC, 000615: set item in hand to nothing, effectively destroying it */
+
+		do_char_log(cn, 1, "You disposed of the %s.\n", it[in2].reference);
+	}
+
+	return(1);
+}

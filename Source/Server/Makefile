@@ -34,7 +34,9 @@ OBJDIR     = .obj
 SERVER_BIN = merc-server
 
 SERVER_SRCS = server.cpp world.cpp svr_tick.cpp svr_act.cpp driver.cpp svr_god.cpp \
-	svr_do.cpp svr_glob.cpp build.cpp use_driver.cpp look_driver.cpp svr_effect.cpp \
+	svr_do.cpp svr_glob.cpp build.cpp use_driver.cpp item_doors.cpp item_create.cpp item_spawn.cpp item_potions.cpp \
+	item_crafting.cpp item_teleport.cpp item_magic.cpp item_mines.cpp item_pentagram.cpp item_shrines.cpp \
+	item_tick.cpp item_step.cpp look_driver.cpp svr_effect.cpp \
 	driver_etc.cpp driver_generic.cpp populate.cpp helper.cpp skill.cpp skill_driver.cpp \
 	talk.cpp area.cpp path.cpp stunrun.cpp cityattack.cpp npc_malte.cpp lab9.cpp rdtsc.cpp \
 	ccp_driver.cpp sim.cpp config.cpp main.cpp cli.cpp admin.cpp console.cpp checkpoint.cpp attach.cpp lineedit.cpp connection.cpp netserver.cpp game.cpp item_behaviour.cpp npc_special.cpp

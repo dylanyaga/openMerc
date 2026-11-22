@@ -1,0 +1,444 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+ **************************************************************************/
+
+/* Putting items together: chains, the stone sword, rat eyes, rings, amulets, the Lab 8 key. */
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "server.h"
+#include "items.h"
+#include "funcs.h"
+
+int use_chain(int cn, int in)
+{
+	int in2, in3 = 0;
+
+	if (cn==0)
+	{
+		return( 0);
+	}
+	if ((in2 = ch[cn].citem)==0 || (in2 & 0x80000000))
+	{
+		do_char_log(cn, 0, "What do you want to do with it?\n");
+		return(0);
+	}
+
+	if (it[in].carried==0)
+	{
+		do_char_log(cn, 0, "Too difficult to do on the ground.\n");
+		return( 0);
+	}
+	if (it[in2].temp!=IT_LIZARDTOOTH)
+	{
+		do_char_log(cn, 0, "Sorry?\n");
+		return( 0);
+	}
+
+	if (it[in].temp>=it[in].data[IDD_NECKLACE_MAXTEMP])
+	{
+		do_char_log(cn, 0, "It won't fit anymore.\n");
+		return( 0);
+	}
+
+	chlog(cn, "Added %s to %s", it[in2].name, it[in].name);
+
+	in3 = it[in].temp + 1;
+
+	in3 = god_create_item(in3);
+	it[in3].flags |= IF_UPDATE;
+
+	it[in2].used = USE_EMPTY;
+	ch[cn].citem = 0;
+
+	god_take_from_char(in, cn);
+	it[in].used = USE_EMPTY;
+
+	god_give_char(in3, cn);
+
+	return(1);
+}
+
+int stone_sword(int cn, int in)
+{
+	int n, in2;
+
+	if (cn==0)
+	{
+		return( 0);
+	}
+	if (it[in].active)
+	{
+		return( 0);
+	}
+
+	n = it[in].data[IDD_STONESWORD_TEMPLATE];
+
+	if (n<=0 || n>=MAXTITEM)
+	{
+		return( 0);
+	}
+
+	if (ch[cn].attrib[AT_STREN][5]<100)
+	{
+		do_char_log(cn, 0, "You're not strong enough.\n");
+		return(0);
+	}
+
+	in2 = god_create_item(n);
+
+	chlog(cn, "Got %s from %s", it[in2].name, it[in].name);
+
+	god_give_char(in2, cn);
+	do_char_log(cn, 1, "You got a %s.\n", it[in2].reference);
+
+	return(1);
+}
+
+int rat_eye(int cn, int in)
+{
+	int in2, n;
+
+	if (cn==0)
+	{
+		return( 0);
+	}
+
+	if ((in2 = ch[cn].citem)==0 || (in2 & 0x80000000))
+	{
+		do_char_log(cn, 0, "What do you want to do with it?\n");
+		return(0);
+	}
+
+	if (it[in].carried==0)
+	{
+		do_char_log(cn, 0, "Too difficult to do on the ground.\n");
+		return( 0);
+	}
+
+	for (n = 0; n<9; n++)
+	{
+		if (it[in].data[n] && it[in].data[n]==it[in2].temp)
+		{
+			break;
+		}
+	}
+	if (n==9)
+	{
+		do_char_log(cn, 0, "This doesnt fit.\n");
+		return( 0);
+	}
+
+	chlog(cn, "Added %s to %s", it[in2].name, it[in].name);
+
+	it[in].data[n] = 0;
+	it[in].sprite[0]++;
+	it[in].flags |= IF_UPDATE;
+	it[in].temp   = 0;
+
+	it[in2].used = USE_EMPTY;
+	ch[cn].citem = 0;
+
+	for (n = 0; n<9; n++)
+	{
+		if (it[in].data[n])
+		{
+			break;
+		}
+	}
+	if (n==9)
+	{
+		int in3;
+
+		in3 = it[in].data[IDD_EYES_RESULT];
+
+		in3 = god_create_item(in3);
+		it[in3].flags |= IF_UPDATE;
+
+		god_take_from_char(in, cn);
+		it[in].used = USE_EMPTY;
+
+		god_give_char(in3, cn);
+	}
+
+	return(1);
+}
+
+int build_ring(int cn, int in)
+{
+	int t1, t2, in2, r, in3;
+
+	t1 = it[in].temp;
+
+	in2 = ch[cn].citem;
+	if (!in2)
+	{
+		t2 = 0;
+	}
+	else
+	{
+		t2 = it[in2].temp;
+	}
+
+	if (t1==360 && t2==0)
+	{
+		r = 337;
+	}
+	else if (t1==361 && t2==0)
+	{
+		r = 338;
+	}
+	else if (t1==337)   // plain golden ring
+	{
+		switch(t2)
+		{
+		case    339:
+			r = 362;
+			break;                        // small ruby
+		case    340:
+			r = 363;
+			break;                        // med ruby
+		case    341:
+			r = 364;
+			break;                        // big ruby
+		case    342:
+			r = 365;
+			break;                        // small emerald
+		case    343:
+			r = 366;
+			break;                        // med emerald
+		case    344:
+			r = 367;
+			break;                        // big emerald
+		case    345:
+			r = 368;
+			break;                        // small saphire
+		case    346:
+			r = 369;
+			break;                        // med saphire
+		case    347:
+			r = 370;
+			break;                        // big saphire
+		case    487:
+			r = 490;
+			break;                        // huge ruby
+		case    488:
+			r = 491;
+			break;                        // huge emerald
+		case    489:
+			r = 492;
+			break;                        // huge saphire
+		default:
+			return( 0);
+		}
+	}
+	else if (t1==338)     // plain silver ring
+	{
+		switch(t2)
+		{
+		case    339:
+			r = 348;
+			break;                        // small ruby
+		case    340:
+			r = 349;
+			break;                        // med ruby
+		case    341:
+			r = 350;
+			break;                        // big ruby
+		case    342:
+			r = 351;
+			break;                        // small emerald
+		case    343:
+			r = 352;
+			break;                        // med emerald
+		case    344:
+			r = 353;
+			break;                        // big emerald
+		case    345:
+			r = 354;
+			break;                        // small saphire
+		case    346:
+			r = 355;
+			break;                        // med saphire
+		case    347:
+			r = 356;
+			break;                        // big saphire
+		case    487:
+		case    488:
+		case    499:
+			do_char_log(cn, 0, "This stone is too powerful for a silver ring.\n");
+		default:
+			return( 0);
+		}
+	}
+	else
+	{
+		return( 0);
+	}
+
+	in3 = god_create_item(r);
+	it[in3].flags |= IF_UPDATE;
+
+	if (in2)
+	{
+		ch[cn].citem = 0;
+		it[in2].used = USE_EMPTY;
+	}
+
+	god_take_from_char(in, cn);
+	it[in].used = USE_EMPTY;
+
+	god_give_char(in3, cn);
+
+	return(1);
+}
+
+int build_amulet(int cn, int in)
+{
+	int t1, t2, in2, r, in3;
+
+	t1 = it[in].temp;
+
+	in2 = ch[cn].citem;
+	if (!in2 || (in2 & 0x80000000))
+	{
+		do_char_log(cn, 1, "Nothing happens.\n");
+		return(0);
+	}
+
+	t2 = it[in2].temp;
+
+	if (t1==471 && t2==472)
+	{
+		r = 476;
+	}
+	else if (t1==472 && t2==471)
+	{
+		r = 476;
+	}
+	else if (t1==471 && t2==473)
+	{
+		r = 474;
+	}
+	else if (t1==473 && t2==471)
+	{
+		r = 474;
+	}
+	else if (t1==472 && t2==473)
+	{
+		r = 475;
+	}
+	else if (t1==473 && t2==472)
+	{
+		r = 475;
+	}
+	else if (t1==471 && t2==475)
+	{
+		r = 466;
+	}
+	else if (t1==475 && t2==471)
+	{
+		r = 466;
+	}
+	else if (t1==472 && t2==474)
+	{
+		r = 466;
+	}
+	else if (t1==474 && t2==472)
+	{
+		r = 466;
+	}
+	else if (t1==473 && t2==476)
+	{
+		r = 466;
+	}
+	else if (t1==476 && t2==473)
+	{
+		r = 466;
+	}
+	else
+	{
+		do_char_log(cn, 1, "That doesn't fit.\n");
+		return(0);
+	}
+
+	in3 = god_create_item(r);
+	it[in3].flags |= IF_UPDATE;
+
+	if (in2)
+	{
+		ch[cn].citem = 0;
+		it[in2].used = USE_EMPTY;
+	}
+
+	god_take_from_char(in, cn);
+	it[in].used = USE_EMPTY;
+
+	god_give_char(in3, cn);
+
+	return(1);
+}
+
+/* CS, 991127: assemble lab8 key */
+int use_lab8_key(int cn, int in)
+{
+	// data[0] = matching key part
+	// data[1] = resulting key part
+	// data[2] = (optional) other matching key part
+	// data[3] = (optional) other resulting key part
+
+	int in2, in3 = 0;
+
+	if (cn == 0)
+	{
+		return( 0);
+	}
+
+	in2 = ch[cn].citem;
+	if (!in2 || (in2 & 0x80000000))
+	{
+		do_char_log(cn, 1, "Nothing happens.\n");
+		return(0);
+	}
+
+	if (it[in].carried==0)
+	{
+		do_char_log(cn, 0, "Too difficult to do on the ground.\n");
+		return(0);
+	}
+
+	// Check for one of the 1 or 2 matching parts
+	if (it[in].data[IDD_L8KEY_FITS1] == it[in2].temp)
+	{
+		in3 = it[in].data[IDD_L8KEY_RESULT1];
+	}
+	if (it[in].data[IDD_L8KEY_FITS2] == it[in2].temp)
+	{
+		in3 = it[in].data[IDD_L8KEY_RESULT2];
+	}
+	if (in3 == 0)
+	{
+		do_char_log(cn, 0, "Those don't fit together.\n");
+		return(0);
+	}
+
+	chlog(cn, "Added %s to %s", it[in2].name, it[in].name);
+
+	god_take_from_char(in, cn);
+	it[in].used = USE_EMPTY;
+
+	ch[cn].citem = 0;
+	it[in2].used = USE_EMPTY;
+
+	in3 = god_create_item(in3);
+	it[in3].flags |= IF_UPDATE;
+	god_give_char(in3, cn);
+
+	return(1);
+}

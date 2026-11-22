@@ -1,0 +1,515 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+ **************************************************************************/
+
+/* Items that act when stepped on: traps, portals, teleport tiles, fire floors. */
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "server.h"
+#include "items.h"
+#include "item_behaviour.h"
+#include "funcs.h"
+
+static void trap1(int cn, int in)
+{
+	int n;
+
+	if ((n = it[in].data[IDD_TRAP_LINK]))
+	{
+		in = map[n].it;
+		if (!in || it[in].active || it[in].data[0])
+		{
+			do_char_log(cn, 0, "You stepped on a trap, but nothing happened!\n");
+			return;
+		}
+	}
+
+	n  = RANDOM(12);
+	in = ch[cn].worn[n];
+
+	if (in)
+	{
+		do_char_log(cn, 0, "You triggered an acid attack. Your %s desintegrated.\n", it[in].name);
+		chlog(cn, "Stepped on Acid Trap, %s (t=%d) vanished", it[in].name, it[in].temp);
+		it[in].used = USE_EMPTY;
+		ch[cn].worn[n] = 0;
+		do_update_char(cn);
+	}
+	else
+	{
+		do_char_log(cn, 0, "You triggered an acid attack, but it hit only your skin.\n");
+		chlog(cn, "Stepped on Acid Trap");
+		do_hurt(0, cn, 350, 0);
+	}
+}
+
+static void trap2(int cn, int tmp)
+{
+	int cc;
+
+	cc = pop_create_char(tmp, 0);
+	if (!god_drop_char_fuzzy(cc, ch[cn].x, ch[cn].y))
+	{
+		xlog("drop failed");
+		ch[cc].used = USE_EMPTY;
+		return;
+	}
+	do_update_char(cc);
+	ch[cc].attack_cn = cn;
+}
+
+/* traps:
+   data[0] = type
+ */
+
+static void start_trap(int cn, int in)
+{
+	if (it[in].duration)
+	{
+		it[in].active = it[in].duration;
+		if (it[in].light[0]!=it[in].light[1] && it[in].x>0)
+		{
+			do_add_light(it[in].x, it[in].y, it[in].light[1] - it[in].light[0]);
+		}
+	}
+
+	switch(it[in].data[IDD_TRAP_TYPE])
+	{
+	case    0:
+		chlog(cn, "Stepped on Arrow Trap");
+		do_char_log(cn, 0, "You feel a sudden pain!\n");
+		do_hurt(0, cn, 250, 0);
+		break;
+
+	case    1:
+		chlog(cn, "Stepped on Attack Trigger Trap");
+		do_char_log(cn, 0, "You hear a loud croaking noise!\n");
+		do_area_notify(cn, 0, it[in].x, it[in].y, NT_HITME, cn, 0, 0, 0);
+		break;
+
+	case    2:
+		trap1(cn, in);
+		break;
+	case    3:
+		trap2(cn, 323);
+		break;
+	case    4:
+		trap2(cn, 324);
+		break;
+	default:
+		do_char_log(cn, 0, "Phew. Must be your lucky day today.\n");
+		break;
+	}
+}
+
+int step_trap(int cn, int in)
+{
+	if (ch[cn].flags & (CF_PLAYER))
+	{
+		start_trap(cn, in);
+	}
+	else
+	{
+		do_char_log(cn, 0, "You stepped on a trap. Fortunately, nothing happened.\n");
+	}
+
+	return(0);
+}
+
+void step_trap_remove(int cn, int in)
+{
+	if (it[in].active)
+	{
+		it[in].active = 0;
+		if (it[in].light[0]!=it[in].light[1] && it[in].x>0)
+		{
+			do_add_light(it[in].x, it[in].y, it[in].light[0] - it[in].light[1]);
+		}
+	}
+}
+
+int step_portal1_lab13(int cn, int in)
+{
+	int flag = 0;
+	int n;
+
+	if (!(ch[cn].kindred & KIN_HARAKIM) && !(ch[cn].kindred & KIN_TEMPLAR) && !(ch[cn].kindred & KIN_MERCENARY) &&
+	    !(ch[cn].kindred & KIN_SORCERER) && !(ch[cn].kindred & KIN_WARRIOR))
+	{
+		do_char_log(cn, 0, "This portal opens only for Harakim, Templars, Mercenaries, Warrior and Sorcerers.\n");
+		return(-1);
+	}
+
+	if (ch[cn].citem)
+	{
+		flag = 1;
+	}
+
+	for (n = 0; n<40 && !flag; n++)
+	{
+		if (ch[cn].item[n])
+		{
+			flag = 1;
+		}
+	}
+
+	for (n = 0; n<20 && !flag; n++)
+	{
+		if (ch[cn].worn[n])
+		{
+			flag = 1;
+		}
+	}
+
+	if (flag)
+	{
+		do_char_log(cn, 0, "You may not pass unless you leave all your items behind.\n");
+		return(-1);
+	}
+
+	for (n = 0; n<20; n++)
+	{
+		if ((in = ch[cn].spell[n])!=0)
+		{
+			it[in].used = USE_EMPTY;
+			ch[cn].spell[n] = 0;
+		}
+	}
+	do_update_char(cn);
+
+	return(1);
+}
+
+int step_portal2_lab13(int cn, int in)
+{
+	int x, y, co, n, flag = 0, in2;
+
+	if (!IS_PLAYER(cn))
+	{
+		return( -1);
+	}
+
+	for (x = 48; x<=80 && !flag; x++)
+	{
+		for (y = 594; y<=608 && !flag; y++)
+		{
+			if ((co = map[x + y * MAPX].ch)!=0 && co!=cn && (ch[co].flags & (CF_PLAYER)))
+			{
+				flag = 1;
+			}
+			if ((in2 = map[x + y * MAPX].it)!=0 && (it[in2].temp==IT_GORGE13KEY || it[in2].temp==IT_TOMBSTONE))
+			{
+				flag = 2;
+			}
+		}
+	}
+
+	for (x = 38; x<=48 && !flag; x++)
+	{
+		for (y = 593; y<=602 && !flag; y++)
+		{
+			if ((co = map[x + y * MAPX].ch)!=0 && co!=cn && (ch[co].flags & (CF_PLAYER)))
+			{
+				flag = 1;
+			}
+			if ((in2 = map[x + y * MAPX].it)!=0 && (it[in2].temp==IT_GORGE13KEY || it[in2].temp==IT_TOMBSTONE))
+			{
+				flag = 2;
+			}
+		}
+	}
+
+	if (flag==2)
+	{
+		do_char_log(cn, 0, "The Final Test is waiting for a certain item to expire, please try again later.\n");
+		return(-1);
+	}
+
+	if (flag)
+	{
+		do_char_log(cn, 0, "You may not pass while another player is inside.\n");
+		return(-1);
+	}
+
+	for (n = flag = 0; n<MAXCHARS; n++)
+	{
+		if (ch[n].used!=USE_ACTIVE || (ch[n].flags & CF_BODY))
+		{
+			continue;
+		}
+		if (ch[n].temp!=CT_GATEKEEPER)
+		{
+			continue;
+		}
+		if (ch[n].a_hp>ch[n].hp[5] * 900 && ch[n].a_mana>ch[n].mana[5] * 900)
+		{
+			flag = 1;
+		}
+		break;
+	}
+	if (!flag)
+	{
+		do_char_log(cn, 0, "The Gatekeeper is currently busy. Please try again in a few minutes.\n");
+		return(-1);
+	}
+
+	if (!it[IN_LAB13DOOR].data[IDD_DOOR_LOCKED])
+	{
+		do_char_log(cn, 0, "The doors aren't closed again yet. Please try again in a few minutes.\n");
+		return(-1);
+	}
+
+	for (n = 0; n<20; n++)
+	{
+		if ((in = ch[cn].spell[n])!=0)
+		{
+			it[in].used = USE_EMPTY;
+			ch[cn].spell[n] = 0;
+		}
+	}
+
+	for (n = 0; n<40; n++)
+	{
+		if ((in2 = ch[cn].item[n])!=0 && it[in2].temp==IT_GORGE13KEY)
+		{
+			ch[cn].item[n] = 0;
+			it[in2].used = USE_EMPTY;
+		}
+	}
+	if ((in2 = ch[cn].citem)!=0 && !(in2 & 0x80000000) && it[in2].temp==IT_GORGE13KEY)
+	{
+		ch[cn].citem = 0;
+		it[in2].used = USE_EMPTY;
+	}
+	do_update_char(cn);
+
+	return(1);
+}
+
+int step_portal_arena(int cn, int in)
+{
+	int nr, co, in2, n, flag = 0;
+	int xs, ys, xe, ye, x, y;
+
+	if ((in2 = ch[cn].citem) && !(in2 & 0x80000000) && it[in2].temp==IT_ARENANOTE)
+	{
+		ch[cn].citem = 0;
+		it[in2].used = USE_EMPTY;
+		flag = 1;
+	}
+
+	for (n = 0; n<40; n++)
+	{
+		if ((in2 = ch[cn].item[n])!=0 && it[in2].temp==IT_ARENANOTE)
+		{
+			flag = 1;
+			ch[cn].item[n] = 0;
+			it[in2].used = USE_EMPTY;
+		}
+	}
+
+	if (flag)
+	{
+		do_char_log(cn, 1, "A winner! You gain one arena-rank!\n");
+		ch[cn].data[CHD_ARENAMONSTER]++;
+		ch[cn].data[23] = 1;    // (sic) arena "fight running" flag in the CHD_KILLS_BELOW slot
+		return(1);
+	}
+
+	nr  = ch[cn].data[CHD_ARENAMONSTER];
+	nr += CT_PENTA1ST;
+	if (nr>CT_ARENALAST)
+	{
+		do_char_log(cn, 1, "Please tell the gods to add more potent monsters to the arena.\n");
+		return(-1);
+	}
+
+	xs = it[in].data[IDD_ARENA_FROM] % MAPX;
+	ys = it[in].data[IDD_ARENA_FROM] / MAPX;
+	xe = it[in].data[IDD_ARENA_TO] % MAPX;
+	ye = it[in].data[IDD_ARENA_TO] / MAPX;
+
+	if (ch[cn].frx>=xs && ch[cn].frx<=xe && ch[cn].fry>=ys && ch[cn].fry<=ye)
+	{
+		do_char_log(cn, 1, "You forfeit this fight.\n");
+		return(1);
+	}
+
+	for (x = xs; x<=xe; x++)
+	{
+		for (y = ys; y<=ye; y++)
+		{
+			if (map[x + y * MAPX].ch)
+			{
+				do_char_log(cn, 1, "The arena is busy. Please come back later.\n");
+				return(-1);
+			}
+		}
+	}
+
+	co = pop_create_char(nr, 0);
+	if (!god_drop_char_fuzzy(co, it[in].data[IDD_ARENA_SPAWN] % MAPX, it[in].data[IDD_ARENA_SPAWN] / MAPX))
+	{
+		do_char_log(cn, 1, "Please tell the gods that the arena isn't working.\n");
+		return(-1);
+	}
+
+	ch[co].data[NPD_DIEAT] = globs->ticker + TICKS * 60 * 5;
+
+	in = god_create_item(IT_ARENANOTE);
+	god_give_char(in, co);
+
+	ch[cn].data[23] = 0;    // (sic) see above: shares the CHD_KILLS_BELOW slot
+
+	return(1);
+}
+
+/* CS, 991127: Teleport tile */
+int step_teleport(int cn, int in)
+{
+	int m, x, y, j, m2, m3;
+	static int loc_off[] = { 0, -MAPX, MAPX, 1, -1 };
+
+	if (cn <= 0)
+	{
+		xlog("step_teleport(): cn = %d", cn);
+		return(-1);
+	}
+	x = it[in].data[IDD_TELE_X];
+	y = it[in].data[IDD_TELE_Y];
+	if (!SANEXY(x, y))
+	{
+		xlog("step_teleport(): bad coordinates in item %d", in);
+		return(-1);
+	}
+	m  = XY2M(x, y);
+	m3 = 0;
+	/* check for unoccupied landing spot */
+	for (j = 0; j<(int)ARRAYSIZE(loc_off); j++)
+	{
+		m2 = m + loc_off[j];
+		if (map[m2].flags & MF_MOVEBLOCK)
+		{
+			continue;
+		}
+		if (map[m2].ch)
+		{
+			continue;
+		}
+		if (map[m2].to_ch)
+		{
+			continue;
+		}
+		if ((in = map[m2].it)!=0 && (it[in].flags & IF_MOVEBLOCK))
+		{
+			continue;
+		}
+		if (map[m2].flags & (MF_TAVERN | MF_DEATHTRAP))
+		{
+			continue;
+		}
+		m3 = m2;
+		break;
+	}
+	if (m3 == 0)
+	{
+		// target occupied: fail silently
+		return(-1);
+	}
+	fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
+	plr_map_remove(cn);
+
+	/* mostly copied from plr_map_set() */
+	ch[cn].status = 0;
+	ch[cn].attack_cn = 0;
+	ch[cn].skill_nr  = 0;
+	ch[cn].goto_x = 0;
+
+
+	// instead of plr_map_set(cn);
+	map[m3].ch = cn;
+	map[m3].to_ch = 0;
+	ch[cn].x = m3 % MAPX;
+	ch[cn].y = m3 / MAPX;
+	do_area_notify(cn, 0, ch[cn].x, ch[cn].y, NT_SEE, cn, 0, 0, 0);
+
+	fx_add_effect(FX_GOODMAGIC, 0, ch[cn].x, ch[cn].y, 0);
+	return(2); // TELEPORT_SUCCESS
+}
+
+int step_firefloor(int cn, int in)
+{
+	int in2;
+
+	do_char_log(cn, 0, "Outch!\n");
+
+	in2 = god_create_item(IT_BLANK);
+
+	strcpy(it[in2].name, "Fire");
+	strcpy(it[in2].reference, "fire");
+	strcpy(it[in2].description, "Fire.");
+
+	it[in2].hp[0]  = -5000;
+	it[in2].active = it[in2].duration = 1;
+	it[in2].flags  = IF_SPELL | IF_PERMSPELL;
+	it[in2].temp = it[in].temp;
+	it[in2].sprite[1] = it[in].sprite[1];
+
+	add_spell(cn, in2);
+
+	return(0);
+}
+
+void step_firefloor_remove(int cn, int in)
+{
+	int n, in2;
+
+	for (n = 0; n<20; n++)
+	{
+		if ((in2 = ch[cn].spell[n]) && it[in2].temp==it[in].temp)
+		{
+			break;
+		}
+	}
+	if (n==20)
+	{
+		return;
+	}
+
+	it[in2].used = USE_EMPTY;
+	ch[cn].spell[n] = 0;
+}
+
+int step_driver(int cn, int in)
+{
+	const ItemBehaviour &behaviour = item_behaviour(it[in].driver);
+
+	if (!behaviour.step)
+	{
+		xlog("unknown step driver %d for item %s (%d)", it[in].driver, it[in].name, in);
+		return(0);
+	}
+	return(behaviour.step(cn, in));
+}
+
+void step_driver_remove(int cn, int in)
+{
+	const ItemBehaviour &behaviour = item_behaviour(it[in].driver);
+
+	if (!behaviour.step)
+	{
+		xlog("unknown step driver %d for item %s (%d)", it[in].driver, it[in].name, in);
+		return;
+	}
+	if (behaviour.step_off)
+	{
+		behaviour.step_off(cn, in);
+	}
+}

@@ -64,6 +64,37 @@ void api(const httplib::Request &req, httplib::Response &res)
 	json(res, r.status, r.json);
 }
 
+/* the old info.cgi's addresses (bookmarks, links elsewhere) to the new
+   pages: ?cn=N a character, ?who/top/xtop/dtop/gods/staff/hog/effects a
+   list, nothing the status */
+void old_info(const httplib::Request &req, httplib::Response &res)
+{
+	static const std::map<std::string, std::string> pages = {
+		{ "who", "/who.html" }, { "top", "/rankings.html#top" }, { "xtop", "/rankings.html#xtop" },
+		{ "dtop", "/rankings.html#dtop" }, { "gods", "/rankings.html#gods" }, { "staff", "/rankings.html#staff" },
+		{ "hog", "/internals.html" }, { "effects", "/internals.html" },
+	};
+	std::string to = "/status.html";
+
+	if (req.has_param("cn"))
+	{
+		to = "/character.html?cn=" + std::to_string(atoi(req.get_param_value("cn").c_str()));
+	}
+	else
+	{
+		for (const auto &p : req.params)
+		{
+			auto it = pages.find(p.first);
+
+			if (it!=pages.end())
+			{
+				to = it->second;
+			}
+		}
+	}
+	res.set_redirect(to, 301);
+}
+
 } // namespace
 
 bool web_start(void)
@@ -79,6 +110,7 @@ bool web_start(void)
 	}
 	server = std::make_unique<httplib::Server>();
 	server->Get(R"(/api/(.+))", api);
+	server->Get("/cgi-bin/info.cgi", old_info);
 	server->set_default_headers({ { "X-Content-Type-Options", "nosniff" } });
 	/* SO_REUSEADDR only: httplib's default adds SO_REUSEPORT, which would let
 	   a second server share the port and take half the requests */

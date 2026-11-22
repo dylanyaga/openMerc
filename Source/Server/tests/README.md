@@ -5,8 +5,8 @@ the unit tests, the three checks below, the golden run and the login test
 again with the players in world.db (`--sqlite`, `SMOKE_STORAGE=sqlite`), and
 the login test again under AddressSanitizer. It first builds the normal server, the unit tests, the
 golden variant and the ASan server in parallel (`-j$(nproc)`), then runs
-the nine checks side by side (`make check-unit`, `check-golden`,
-`check-golden-sqlite`, `check-layout`, `check-editor`, `check-api`, `check-smoke`, `check-smoke-sqlite`, `check-smoke-asan` run one alone); each
+the ten checks side by side (`make check-unit`, `check-golden`,
+`check-golden-sqlite`, `check-layout`, `check-editor`, `check-api`, `check-site`, `check-smoke`, `check-smoke-sqlite`, `check-smoke-asan` run one alone); each
 check's output appears in one piece when it is done. The smoke tests use
 ports 15555, 15557 (sqlite) and 15556 (ASan).
 
@@ -17,6 +17,7 @@ ports 15555, 15557 (sqlite) and 15556 (ASan).
 | Layout (`layout/`) | `tests/layout/check_layout.sh [--regen]` | every field offset and size of the on-disk structs against `i386.ref`, the layout of the original 32-bit build (tag `v2-legacy`), so existing `.dat` files and clients keep working |
 | Web editor (`web/`) | `tests/web/editor_test.sh [acct.cgi]` | acct.cgi is read-only while no merc-server runs on the world (notice, edit steps refused, nothing written, a stale server.pid doesn't count) and edits with one (a copy of bash named merc-server stands in) |
 | Web API (`web/`) | `tests/web/api_parity.sh [merc-server] [info.cgi]` | `merc-server api` and the old info.cgi on one copy of the world: every list (who, gods, staff, top, xtop/dtop by rank, hog), the effects, every listed player's page and the status numbers must match |
+| Web site (`web/`) | `tests/web/site_test.sh [merc-server]` | builds site/ (broken links fail), serves it from a real merc-server: every page and asset, the old info.cgi addresses redirect; with Chrome installed, the live pages (status, rankings, character, who, internals) render filled from the API |
 | Login (`smoke/`) | `tests/smoke/smoke_test.sh [binary] [seconds]` | starts the server on a copy of the world (port `SMOKE_PORT`, default 15555); `smoke_client.py` creates a character over the real protocol, plays, logs out and back in; then a clean shutdown |
 | Same code (`same_code.sh`) | `tests/same_code.sh ref`, edit, `tests/same_code.sh check` | for pure renames and cleanups: every object file byte-identical to before (debug info aside) |
 

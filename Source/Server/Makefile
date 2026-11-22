@@ -6,7 +6,9 @@
 #   make test-asan       the same under AddressSanitizer
 #   make check           all checks before a commit (tests/README.md)
 #   make run             run the server in the foreground from ./run (a local copy
-#                        of the world, created from .dat on first use)
+#                        of the world, created from .dat on first use); the web
+#                        site at http://127.0.0.1:8080/
+#   make site            build the web site (site/) into .obj/web
 #   make deps            install the packages needed to build, run and test (apt, sudo)
 #   make install         deploy the server, the systemd service, the CGIs (with their
 #                        Apache config) and the website (sudo); never overwrites
@@ -65,7 +67,7 @@ WEB       = /var/www/html/
 USERNAME := $(shell logname 2>/dev/null || id -un)
 
 .PHONY: all clean asan run deps install install-data editor-password test test-asan check \
-	check-unit check-golden check-golden-sqlite check-layout check-editor check-api check-smoke check-smoke-sqlite check-smoke-asan golden-bin
+	check-unit check-golden check-golden-sqlite check-layout check-editor check-api check-site check-smoke check-smoke-sqlite check-smoke-asan golden-bin site
 
 all: $(SERVER_BIN) info.cgi acct.cgi
 
@@ -107,13 +109,13 @@ test: $(TEST_BIN)
 # identical to the original server), the on-disk layout, and a real login
 # over the network, also under AddressSanitizer. Needs gdb and python3.
 # First all four builds in parallel (normal, unit tests, golden, ASan), then
-# the nine checks side by side; each check's output is printed in one piece
+# the ten checks side by side; each check's output is printed in one piece
 # when it finishes. The smoke tests use different ports.
 NPROC := $(shell nproc 2>/dev/null || echo 4)
 check:
 	$(MAKE) $(SQLITE_OBJ)
 	$(MAKE) -j$(NPROC) $(TEST_BIN) $(SERVER_BIN) acct.cgi info.cgi golden-bin asan
-	$(MAKE) -j9 --output-sync=target check-unit check-golden check-golden-sqlite check-layout check-editor check-api check-smoke check-smoke-sqlite check-smoke-asan
+	$(MAKE) -j10 --output-sync=target check-unit check-golden check-golden-sqlite check-layout check-editor check-api check-site check-smoke check-smoke-sqlite check-smoke-asan
 	@echo "check: all passed"
 
 check-unit:
@@ -124,6 +126,8 @@ check-golden-sqlite:
 	tests/golden/golden.sh --sqlite
 check-api:
 	tests/web/api_parity.sh ./$(SERVER_BIN) ./info.cgi
+check-site:
+	tests/web/site_test.sh ./$(SERVER_BIN)
 check-editor:
 	tests/web/editor_test.sh ./acct.cgi
 check-layout:
@@ -160,9 +164,18 @@ asan:
 
 # local dev server: ./run keeps its own world data between runs
 RUNDIR = run
-run: $(SERVER_BIN)
+# the public web site (site/: Markdown pages + static files), served by
+# merc-server from web_root (site/build.py fails on broken links)
+SITE_OUT = $(OBJDIR)/web
+SITE_SRC = $(wildcard site/pages/*.md site/static/* site/static/gfx/*) site/layout.html site/build.py
+site: $(SITE_OUT)/index.html
+$(SITE_OUT)/index.html: $(SITE_SRC)
+	python3 -I site/build.py site $(SITE_OUT)
+
+run: $(SERVER_BIN) site
 	@[ -f $(RUNDIR)/.dat/char.dat ] || ./$(SERVER_BIN) init $(RUNDIR)
 	cp badnames.txt badwords.txt $(RUNDIR)/
+	rm -rf $(RUNDIR)/web && cp -r $(SITE_OUT) $(RUNDIR)/web
 	cd $(RUNDIR) && exec ../$(SERVER_BIN) serve --allow-dirty
 
 clean:
@@ -176,12 +189,13 @@ DEPS = gcc g++ make zlib1g-dev libcrypt-dev apache2 apache2-utils gdb python3
 deps:
 	sudo apt-get install -y $(DEPS)
 
-install: all
+install: site all
 	sudo mkdir -p $(SERVERDIR)/.dat $(SERVERDIR)/.save $(SERVERDIR)/.tmp $(CGIIMP) $(CGIBIN)
 	sudo chmod a+rwx $(SERVERDIR)/.dat $(SERVERDIR)/.save $(SERVERDIR)/.tmp
 	@# install, not cp: it replaces the file, so this works while the server runs
 	sudo install -m 755 $(SERVER_BIN) $(SERVERDIR)/
 	sudo cp badnames.txt badwords.txt $(SERVERDIR)/
+	sudo rm -rf $(SERVERDIR)/web && sudo cp -r $(SITE_OUT) $(SERVERDIR)/web
 	@# merc-server replaces the old server, respawn and password programs and the scripts
 	sudo rm -f $(SERVERDIR)/server $(SERVERDIR)/respawn $(SERVERDIR)/password $(SERVERDIR)/start.sh $(SERVERDIR)/shutdown.sh
 	sudo cp server.conf.example $(SERVERDIR)/

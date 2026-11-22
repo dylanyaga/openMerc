@@ -1,0 +1,29 @@
+# Scripted players for tests/golden/golden.sh (format: see the top of sim.c).
+# Seed 1 is assumed: the re-login below uses the character number and keys
+# the server hands out to the first new character with that seed
+# (Ishgaro, 2430). Re-record the reference if this script changes.
+
+# session 1: create a character, walk, talk, use a few commands, leave
+0    newlogin
+2    challenge
+40   move 520 512
+90   say hello there
+120  move 505 520
+160  say /who
+200  say /help
+260  move 512 512
+400  exit
+
+# session 2: log back in with the keys from SV_NEWPLAYER
+900  login 2430 0x2a487cb0 0x1d4ed43b
+902  challenge
+940  move 512 500
+1000 say back again
+1100 move 515 515
+1400 exit
+
+# session 3 (slot 2) in parallel with nothing: a second new character
+2000 newlogin 2
+2002 challenge 0x020E06 1 2
+2040 move 508 508 2
+2400 exit 2

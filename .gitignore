@@ -12,8 +12,7 @@ Source/Server/acct.cgi
 Source/Server/info.cgi
 Source/Server/run/
 
-# local-only test harness and agent notes (not committed)
-Source/Server/tools/
+# agent notes (not committed)
 __pycache__/
 *.pyc
 CLAUDE.md

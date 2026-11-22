@@ -132,6 +132,11 @@ admin/ban/console commands, the line editor, game helpers, and a deterministic s
 session. They work on temporary copies of the repo's world. `make test-asan` runs them under
 AddressSanitizer. The client has its own `make test` (Source/Client).
 
+`make check` runs everything to do before a commit: the unit tests, the golden run (the game
+still behaves exactly like the original server), the on-disk layout check and a real login
+over the network (also under AddressSanitizer). It needs gdb and python3. See
+[tests/README.md](tests/README.md).
+
 ## Web UI
 * Open a browser and navigate to `localhost/cgi-imp/acct.cgi`
 * Edit items, NPCs and templates

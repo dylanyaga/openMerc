@@ -4,6 +4,7 @@
 #   make asan            AddressSanitizer build of the server (.obj/asan/merc-server-asan)
 #   make test            build and run the unit tests (tests/, doctest)
 #   make test-asan       the same under AddressSanitizer
+#   make check           all checks before a commit (tests/README.md)
 #   make run             run the server in the foreground from ./run (a local copy
 #                        of the world, created from .dat on first use)
 #   make install         deploy binaries, CGIs, scripts and website (sudo);
@@ -49,7 +50,7 @@ CGIBIN    = /usr/lib/cgi-bin
 WEB       = /var/www/html/
 USERNAME := $(shell logname 2>/dev/null || id -un)
 
-.PHONY: all clean asan run install install-data test test-asan
+.PHONY: all clean asan run install install-data test test-asan check
 
 all: $(SERVER_BIN) info.cgi acct.cgi
 
@@ -82,6 +83,16 @@ TEST_BIN  = $(OBJDIR)/tests/run-tests
 
 test: $(TEST_BIN)
 	$(TEST_BIN) </dev/null
+
+# everything to run before a commit: unit tests, the golden run (behaviour
+# identical to the original server), the on-disk layout, and a real login
+# over the network, also under AddressSanitizer. Needs gdb and python3.
+check: test $(SERVER_BIN)
+	tests/golden/golden.sh
+	tests/layout/check_layout.sh
+	tests/smoke/smoke_test.sh ./$(SERVER_BIN)
+	$(MAKE) asan
+	tests/smoke/smoke_test.sh $(OBJDIR)/asan/merc-server-asan
 
 # the unit tests under AddressSanitizer
 test-asan:

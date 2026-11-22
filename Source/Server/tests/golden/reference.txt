@@ -1,0 +1,11 @@
+# golden reference: 10800 ticks, seed 1, recorded 2026-11-21 from cb6d292+changes
+2f99498eac6f6abae342dfe4141b2c5d77bceb9b6cedeed7d93804cc093aaaa1  badnames.txt
+5bf4d692e1fabc95fd34b983b89b794ad8dc7d0a2c7896835cea6a9cb1872b5a  badwords.txt
+d0b2c6264f211383b6d5beaaff1fefff0e9bd706c1d8de9469914b098cb168a8  .dat/char.dat
+4baf2e8ba0fb8c95255a8351ed4684d70858cbca181f8e4ef51bfcff136b391c  .dat/effect.dat
+f8d3fe01971eac0a1cebdd0e9b77b185f948289154935b39184aeb9ee7dfe07e  .dat/global.dat
+af5ce011e4274b58415c234675ecaa3c542958a48a7913ad49fe8d2284f78f09  .dat/item.dat
+7dbb98281a8947b3e7346b8cc82f9c8a4ab1fe4d77dc5db8a4eb31c4cb278ca4  .dat/map.dat
+b059222a66c92e6c7b85aa52e860dc5e8cda7c63b70740ab989c46fa137c62dd  .dat/tchar.dat
+5469ac2d8818064feb7805d1853692f8469ee83079c04731b53a1c59e3da01c7  .dat/titem.dat
+6516e22322d61350661069b8607a67f8dab0e72d4f3d68c15dab2b9c72cd8cd5  <sent-to-players>

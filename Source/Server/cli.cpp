@@ -29,7 +29,7 @@ namespace {
 /* options a command accepts */
 enum : unsigned {
 	O_PORT = 1u << 2, O_ALLOW_DIRTY = 1u << 3,
-	O_LOG = 1u << 4, O_TICKS = 1u << 5, O_SEED = 1u << 6, O_SCRIPT = 1u << 7, O_CAPTURE = 1u << 8,
+	O_LOG = 1u << 4, O_TICKS = 1u << 5, O_SEED = 1u << 6, O_SCRIPT = 1u << 7, O_CAPTURE = 1u << 8, O_YES = 1u << 9,
 };
 
 struct Option
@@ -49,6 +49,7 @@ const Option options[] = {
 	{ "seed",        O_SEED,        true,  "N     random seed" },
 	{ "script",      O_SCRIPT,      true,  "FILE  scripted players (format: top of sim.cpp)" },
 	{ "capture",     O_CAPTURE,     true,  "FILE  write everything sent to the scripted players to FILE" },
+	{ "yes",         O_YES,         false, "      don't ask for confirmation (scripts)" },
 	{ "help",        0,             false, "      show help" },
 	{ "version",     0,             false, "      show the version" },
 };
@@ -65,33 +66,34 @@ struct Command
 	const char *args;
 	const char *summary;
 	bool needs_stopped;     /* refuse while a server runs on this world */
+	const char *confirm;    /* word to type before it changes the world (--yes skips), or nullptr */
 };
 
 const Command commands[] = {
 	{ "serve", Cmd::serve, {}, O_PORT | O_ALLOW_DIRTY | O_LOG, 0, 0, "",
-	  "run the game server in this terminal, with a console (type help)", true },
-	{ "populate", Cmd::maintenance, MaintJob::populate, O_LOG, 0, 0, "",
-	  "create the NPCs (and their items) of all templates", true },
-	{ "remove", Cmd::maintenance, MaintJob::remove, O_LOG, 0, 0, "",
-	  "remove everything except the players and what they carry", true },
-	{ "wipe", Cmd::maintenance, MaintJob::wipe, O_LOG, 0, 0, "",
-	  "empty the world: all characters (players too), items and statistics", true },
+	  "run the game server in this terminal, with a console (type help)", true, nullptr },
+	{ "populate", Cmd::maintenance, MaintJob::populate, O_LOG | O_YES, 0, 0, "",
+	  "create the NPCs (and their items) of all templates", true, "populate" },
+	{ "remove", Cmd::maintenance, MaintJob::remove, O_LOG | O_YES, 0, 0, "",
+	  "remove everything except the players and what they carry", true, "remove" },
+	{ "wipe", Cmd::maintenance, MaintJob::wipe, O_LOG | O_YES, 0, 0, "",
+	  "empty the world: all characters (players too), items and statistics", true, "wipe" },
 	{ "lights", Cmd::maintenance, MaintJob::lights, O_LOG, 0, 0, "",
-	  "recompute the light map", true },
+	  "recompute the light map", true, nullptr },
 	{ "skills", Cmd::maintenance, MaintJob::skills, O_LOG, 0, 0, "",
-	  "bring players' skills in line with their templates", true },
-	{ "load-chars", Cmd::maintenance, MaintJob::load_chars, O_LOG, 0, 0, "",
-	  "load all players back from .tmp/<cn>.chdat (see save-chars)", true },
+	  "bring players' skills in line with their templates", true, nullptr },
+	{ "load-chars", Cmd::maintenance, MaintJob::load_chars, O_LOG | O_YES, 0, 0, "",
+	  "load all players back from .tmp/<cn>.chdat (see save-chars)", true, "load-chars" },
 	{ "save-chars", Cmd::maintenance, MaintJob::save_chars, O_LOG, 0, 0, "",
-	  "save all players to .tmp/<cn>.chdat", true },
+	  "save all players to .tmp/<cn>.chdat", true, nullptr },
 	{ "simulate", Cmd::simulate, {}, O_TICKS | O_SEED | O_SCRIPT | O_CAPTURE | O_LOG, 0, 0, "",
-	  "run the game without network, deterministically (on a copy of the world!)", true },
+	  "run the game without network, deterministically (on a copy of the world!)", true, nullptr },
 	{ "reset-password", Cmd::reset_password, {}, 0, 1, 1, "<player>",
-	  "give a player new login keys (their login file stops working)", false },
+	  "give a player new login keys (their login file stops working)", false, nullptr },
 	{ "respawn", Cmd::respawn, {}, 0, 1, 1, "<template-number|name>",
-	  "reset an NPC template now, or list the templates matching a name", false },
-	{ "restore", Cmd::restore, {}, 0, 0, 1, "[list|<checkpoint>]",
-	  "put the newest (or a named) checkpoint back in .dat/; list shows them", true },
+	  "reset an NPC template now, or list the templates matching a name", false, nullptr },
+	{ "restore", Cmd::restore, {}, O_YES, 0, 1, "[list|<checkpoint>]",
+	  "put the newest (or a named) checkpoint back in .dat/; list shows them", true, "restore" },
 	{ "help", Cmd::help, {}, 0, 0, 1, "[command]", "show help", false },
 };
 
@@ -392,6 +394,31 @@ int main(int argc, char *argv[])
 	}
 
 	const char *log_file = opt("log-file") ? opt("log-file")->c_str() : nullptr;
+
+	/* commands that rewrite the world ask first (restore list only lists) */
+	if (c->confirm && !opt("yes") && !(c->cmd==Cmd::restore && args.size()>1 && args[1]=="list"))
+	{
+		char cwd[PATH_MAX], answer[64] = "";
+
+		if (!isatty(0))
+		{
+			fprintf(stderr, "merc-server: %s changes the world; not on a terminal, so confirm it with --yes\n", c->name);
+			return(2);
+		}
+		printf("%c%s the world in %s? Type \"%s\" to confirm: ", toupper((unsigned char)c->name[0]), c->name + 1,
+		       getcwd(cwd, sizeof(cwd)) ? cwd : ".", c->confirm);
+		fflush(stdout);
+		if (!fgets(answer, sizeof(answer), stdin))
+		{
+			answer[0] = 0;
+		}
+		answer[strcspn(answer, "\r\n")] = 0;
+		if (strcmp(answer, c->confirm))
+		{
+			printf("Not confirmed; nothing changed.\n");
+			return(1);
+		}
+	}
 
 	switch (c->cmd)
 	{

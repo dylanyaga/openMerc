@@ -32,6 +32,71 @@ static std::string pending;         /* typed, not yet a full line */
 static time_t started;
 static bool following = false;     /* log follow: the live log is shown until Enter */
 
+/* a shutdown with a countdown (shutdown <minutes> [reason]) */
+static time_t shutdown_at = 0;      /* 0 = none planned */
+static std::string shutdown_reason;
+static long shutdown_next = 0;      /* next warning at this many seconds left */
+
+/* the warnings players get: every minute, then 30 and 10 seconds before */
+static long next_warning_below(long left)
+{
+	if (left>60)
+	{
+		return(((left - 1) / 60) * 60);
+	}
+	if (left>30)
+	{
+		return(30);
+	}
+	if (left>10)
+	{
+		return(10);
+	}
+	return(0);
+}
+
+static void announce_shutdown(long left)
+{
+	char when[64];
+
+	if (left>=60)
+	{
+		snprintf(when, sizeof(when), "%ld minute%s", left / 60, left>=120 ? "s" : "");
+	}
+	else
+	{
+		snprintf(when, sizeof(when), "%ld seconds", left);
+	}
+	do_announce(0, 0, "The server shuts down in %s%s%s\n", when,
+	            shutdown_reason.empty() ? "." : ": ", shutdown_reason.c_str());
+	xlog("Console: shutdown in %s%s%s", when, shutdown_reason.empty() ? "" : ": ", shutdown_reason.c_str());
+}
+
+/* once per game loop pass: warnings, then the shutdown itself */
+static void shutdown_countdown(void)
+{
+	long left;
+
+	if (!shutdown_at || quit)
+	{
+		return;
+	}
+	left = (long)(shutdown_at - time(NULL));
+	if (left<=0)
+	{
+		shutdown_at = 0;
+		do_announce(0, 0, "The server is shutting down now.\n");
+		xlog("Console: planned shutdown");
+		quit = 1;
+		return;
+	}
+	if (left<=shutdown_next)
+	{
+		announce_shutdown(shutdown_next);
+		shutdown_next = next_warning_below(shutdown_next);
+	}
+}
+
 static void out(const char *format, ...) __attribute__((format(printf, 1, 2)));
 static void out(const char *format, ...)
 {
@@ -69,7 +134,9 @@ static void cmd_help(const char *)
 	out("  reset-password <player>    new login keys (their login file stops working)");
 	out("  respawn <number|name>      reset an NPC template now / list templates");
 	out("  save                       write the data files to disk now and take a checkpoint");
-	out("  shutdown                   shut down cleanly (like Ctrl+C)");
+	out("  shutdown [now]             shut down cleanly now (like Ctrl+C)");
+	out("  shutdown <min> [reason]    shut down in <min> minutes, warning the players");
+	out("  shutdown cancel            cancel a planned shutdown");
 }
 
 static void cmd_who(const char *)
@@ -117,6 +184,13 @@ static void cmd_stats(const char *)
 	    up / 86400, (up / 3600) % 24, (up / 60) % 60, up % 60,
 	    globs->ticker, online, globs->max_online);
 	out("Traffic: %.1f MB sent, %.1f MB received.", globs->send / 1048576.0, globs->recv / 1048576.0);
+	if (shutdown_at)
+	{
+		long left = (long)(shutdown_at - time(NULL));
+
+		out("Shutdown planned in %ldm %02lds%s%s.", left / 60, left % 60,
+		    shutdown_reason.empty() ? "" : ": ", shutdown_reason.c_str());
+	}
 }
 
 static void cmd_say(const char *text)
@@ -223,10 +297,46 @@ static void cmd_save(const char *)
 	}
 }
 
-static void cmd_shutdown(const char *)
+static void cmd_shutdown(const char *args)
 {
-	xlog("Console: shutdown requested");
-	quit = 1;
+	char *end;
+	long minutes;
+
+	if (!*args || strcasecmp(args, "now")==0)
+	{
+		xlog("Console: shutdown requested");
+		quit = 1;
+		return;
+	}
+	if (strcasecmp(args, "cancel")==0)
+	{
+		if (!shutdown_at)
+		{
+			out("No shutdown is planned.");
+			return;
+		}
+		shutdown_at = 0;
+		do_announce(0, 0, "The shutdown has been cancelled.\n");
+		xlog("Console: shutdown cancelled");
+		out("Shutdown cancelled.");
+		return;
+	}
+	minutes = strtol(args, &end, 10);
+	if (end==args || minutes<1 || minutes>1440 || (*end && *end!=' ' && *end!='\t'))
+	{
+		out("Usage: shutdown [now | <minutes 1-1440> [reason] | cancel]");
+		return;
+	}
+	while (*end==' ' || *end=='\t')
+	{
+		end++;
+	}
+	shutdown_reason = end;
+	shutdown_at = time(NULL) + minutes * 60;
+	announce_shutdown(minutes * 60);
+	shutdown_next = next_warning_below(minutes * 60);
+	out("Shutdown in %ld minute(s); players are warned every minute and at 30 and 10 seconds. "
+	    "shutdown cancel stops it.", minutes);
 }
 
 static const struct
@@ -308,6 +418,7 @@ void console_poll(void)
 	ssize_t len;
 	size_t nl;
 
+	shutdown_countdown();
 	if (!enabled || poll(&p, 1, 0)<=0)
 	{
 		return;

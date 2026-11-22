@@ -18,7 +18,7 @@ or `--data-dir DIR`.
 | Command | What it does |
 |---|---|
 | `serve` | run the game server in this terminal with a console; the log goes to `server.log` (`--log-file FILE`). `--port N` (default `$MERC_PORT`, else 5555), `--allow-dirty` to start after a crash |
-| `populate`, `remove`, `wipe`, `lights`, `skills`, `load-chars`, `save-chars` | maintenance jobs (the server must be stopped) |
+| `populate`, `remove`, `wipe`, `lights`, `skills`, `load-chars`, `save-chars` | maintenance jobs (the server must be stopped); `populate`, `remove`, `wipe`, `load-chars` and `restore` ask you to type their name first (`--yes` skips that, e.g. in scripts) |
 | `reset-password <player>` | new login keys for a player (works while the server runs) |
 | `respawn <number\|name>` | reset an NPC template now, or list templates matching a name |
 | `restore [list\|<checkpoint>]` | put the newest (or a named) checkpoint back after a crash (server stopped); `list` shows them |
@@ -37,7 +37,9 @@ The server console (while `serve` runs):
 | `reset-password <player>` | new login keys |
 | `respawn <number\|name>` | reset an NPC template / list templates |
 | `save` | write the data files to disk now and take a checkpoint |
-| `shutdown` | shut down cleanly |
+| `shutdown [now]` | shut down cleanly now |
+| `shutdown <minutes> [reason]` | shut down later, warning the players every minute and at 30 and 10 seconds |
+| `shutdown cancel` | cancel a planned shutdown |
 
 Actions are also written to the log. Without a terminal (stdin closed, e.g. under a service
 manager) the server runs without the console.

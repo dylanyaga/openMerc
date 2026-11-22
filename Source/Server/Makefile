@@ -80,9 +80,7 @@ asan:
 # local dev server: ./run keeps its own world data between runs
 RUNDIR = run
 run: $(SERVER_BIN)
-	@mkdir -p $(RUNDIR)/.dat $(RUNDIR)/.save $(RUNDIR)/.tmp
-	@if [ ! -f $(RUNDIR)/.dat/char.dat ]; then echo "Creating $(RUNDIR)/ from the repo's .dat snapshot"; \
-		cp --reflink=auto .dat/*.dat $(RUNDIR)/.dat/; fi
+	@[ -f $(RUNDIR)/.dat/char.dat ] || ./$(SERVER_BIN) init $(RUNDIR)
 	cp badnames.txt badwords.txt $(RUNDIR)/
 	cd $(RUNDIR) && exec ../$(SERVER_BIN) serve --allow-dirty
 
@@ -100,6 +98,8 @@ install: all
 	sudo cp server.conf.example $(SERVERDIR)/
 	[ -f $(SERVERDIR)/server.conf ] || sudo install -m 600 server.conf.example $(SERVERDIR)/server.conf
 	sudo chmod a+x $(SERVERDIR)/start.sh $(SERVERDIR)/shutdown.sh
+	@# bash completion for merc-server
+	./$(SERVER_BIN) completion bash | sudo tee /usr/share/bash-completion/completions/merc-server >/dev/null
 	sudo touch $(SERVERDIR)/server.log $(SERVERDIR)/server.pid
 	sudo cp acct.cgi $(CGIIMP)/acct.cgi
 	sudo cp info.cgi $(CGIBIN)/info.cgi

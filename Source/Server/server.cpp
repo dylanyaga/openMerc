@@ -52,6 +52,7 @@ static volatile sig_atomic_t log_reopen = 0;  /* set by SIGHUP */
 static long log_max_bytes = 0;                /* rotate past this size; 0 = never */
 static int log_keep = 5;
 static bool log_warnings = true;
+static bool log_iso = false;                 /* log_time_format = iso */
 
 /* a line worth showing on the console while the server runs: the legacy
    code has no log levels, so this goes by the wording of its problem
@@ -103,6 +104,7 @@ void log_configure(void)
 
 	log_max_bytes = (long)(atof(config_get("log_max_mb", "50")) * 1024 * 1024);
 	log_warnings = atoi(config_get("console_warnings", "1"))!=0;
+	log_iso = strcmp(config_get("log_time_format", "classic"), "iso")==0;
 	log_keep = atoi(config_get("log_keep", "5"));
 	if (log_keep<1)
 	{
@@ -164,9 +166,16 @@ static void log_line(const char *text, bool warn)
 
 	time(&t);
 	localtime_r(&t, &tm);
-	snprintf(stamp, sizeof(stamp), "%02d.%02d.%02d %02d:%02d:%02d: ",
-	         tm.tm_mday, tm.tm_mon + 1, tm.tm_year - 100,
-	         tm.tm_hour, tm.tm_min, tm.tm_sec);
+	if (log_iso)
+	{
+		strftime(stamp, sizeof(stamp), "%Y-%m-%d %H:%M:%S: ", &tm);
+	}
+	else
+	{
+		snprintf(stamp, sizeof(stamp), "%02d.%02d.%02d %02d:%02d:%02d: ",
+		         tm.tm_mday, tm.tm_mon + 1, tm.tm_year - 100,
+		         tm.tm_hour, tm.tm_min, tm.tm_sec);
+	}
 
 	if (!logfp)
 	{
@@ -1203,6 +1212,9 @@ static int world_open(void)
 	unsigned long long t1, t2;
 	int n;
 
+	config_load("server.conf");
+	log_configure();        /* log time format, rotation, console warnings: first, for every line */
+
 	errno = 0;
 	if (nice(5)==-1 && errno)
 	{
@@ -1235,7 +1247,6 @@ static int world_open(void)
 		proftab[n] = 0;
 	}
 
-	config_load("server.conf");
 
 	if (!world.open())
 	{
@@ -1329,7 +1340,6 @@ int cmd_serve(const ServeOptions &opt)
 	{
 		return(1);
 	}
-	log_configure();
 	if (globs->flags & GF_DIRTY)
 	{
 		xlog("Data files were not cleanly unmounted (starting anyway: --allow-dirty).");

@@ -27,6 +27,7 @@ int cmd_simulate(long ticks, unsigned int seed, const char *script, const char *
 /* admin.cpp: work on the files directly, also while the server runs */
 int cmd_reset_password(const char *name);
 int cmd_respawn(const char *what);
+int cmd_init(const char *dest, const char *from);
 
 /* admin.cpp: the same jobs on the arrays as mapped (used by the console) */
 int admin_reset_password(const char *name, std::string &msg);

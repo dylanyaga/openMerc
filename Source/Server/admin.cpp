@@ -5,6 +5,7 @@
  * `respawn` programs.
  */
 #include <cctype>
+#include <filesystem>
 #include <cerrno>
 #include <cstdio>
 #include <cstdlib>
@@ -155,4 +156,73 @@ int cmd_respawn(const char *what)
 	ret = admin_respawn(what, running_server_pid()!=0, msg);
 	fprintf(ret ? stderr : stdout, "%s%s\n", ret ? "merc-server: " : "", msg.c_str());
 	return(ret);
+}
+
+/* merc-server init <dir> [--from <dir>]: a new world from a snapshot (the
+   .dat files, badnames/badwords, server.conf.example), by default the one
+   next to the merc-server binary */
+int cmd_init(const char *dest, const char *from)
+{
+	namespace fs = std::filesystem;
+	static const char *const files[] = {
+		"map.dat", "char.dat", "tchar.dat", "item.dat", "titem.dat", "effect.dat", "global.dat",
+	};
+	std::error_code ec;
+	fs::path src, dst = dest;
+
+	if (from)
+	{
+		src = from;
+	}
+	else
+	{
+		src = fs::read_symlink("/proc/self/exe", ec).parent_path();
+	}
+	for (const char *f : files)
+	{
+		if (!fs::is_regular_file(src / DATDIR / f, ec))
+		{
+			fprintf(stderr, "merc-server: no world snapshot in %s (missing %s/%s); use --from <dir>\n",
+			        src.c_str(), DATDIR, f);
+			return(1);
+		}
+	}
+	if (fs::exists(dst / DATDIR / "char.dat", ec))
+	{
+		fprintf(stderr, "merc-server: %s already holds a world; not touching it\n", dst.c_str());
+		return(1);
+	}
+	for (const char *d : { DATDIR, ".save", ".tmp" })
+	{
+		fs::create_directories(dst / d, ec);
+		if (ec)
+		{
+			fprintf(stderr, "merc-server: cannot create %s: %s\n", (dst / d).c_str(), ec.message().c_str());
+			return(1);
+		}
+	}
+	printf("Creating a world in %s from %s\n", dst.c_str(), src.c_str());
+	for (const char *f : files)
+	{
+		if (!fs::copy_file(src / DATDIR / f, dst / DATDIR / f, ec))
+		{
+			fprintf(stderr, "merc-server: copying %s: %s\n", f, ec.message().c_str());
+			return(1);
+		}
+		fs::permissions(dst / DATDIR / f, fs::perms::owner_read | fs::perms::owner_write, ec);
+	}
+	for (const char *f : { "badnames.txt", "badwords.txt", "server.conf.example" })
+	{
+		if (fs::is_regular_file(src / f, ec))
+		{
+			fs::copy_file(src / f, dst / f, fs::copy_options::overwrite_existing, ec);
+		}
+	}
+	if (!fs::exists(dst / "server.conf", ec) && fs::is_regular_file(dst / "server.conf.example", ec))
+	{
+		fs::copy_file(dst / "server.conf.example", dst / "server.conf", ec);
+		fs::permissions(dst / "server.conf", fs::perms::owner_read | fs::perms::owner_write, ec);
+	}
+	printf("Done. Start it with: merc-server --data-dir %s serve\n", dst.c_str());
+	return(0);
 }

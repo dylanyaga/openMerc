@@ -13,7 +13,8 @@
 ## The `merc-server` command
 `merc-server <command> [options]`; `merc-server help [command]` lists everything.
 Every command works on the world in the current directory (the one holding `.dat/`),
-or `--data-dir DIR`.
+or `--data-dir DIR`, or `$MERC_DATA_DIR` (so e.g. `export MERC_DATA_DIR=/home/merc` lets you run
+`merc-server status` from anywhere).
 
 | Command | What it does |
 |---|---|
@@ -24,6 +25,8 @@ or `--data-dir DIR`.
 | `attach` | the console of the running server, from any shell; `detach` (or Ctrl+D) leaves it running |
 | `reset-password <player>` | new login keys for a player (works while the server runs) |
 | `respawn <number\|name>` | reset an NPC template now, or list templates matching a name |
+| `init <dir> [--from DIR]` | create a new world in `<dir>`: the `.dat` snapshot, badnames/badwords and `server.conf` (default source: next to `merc-server`) |
+| `completion bash` | a bash completion script: `source <(merc-server completion bash)` (`make install` installs it) |
 | `restore [list\|<checkpoint>]` | put the newest (or a named) checkpoint back after a crash (server stopped); `list` shows them |
 | `simulate --ticks N --seed S [--script F] [--capture F]` | the game without network, deterministic (see below) |
 
@@ -103,6 +106,7 @@ creates `server.conf` from it if there is none. Currently:
   newest checkpoint; the replaced files are kept in `.checkpoint/replaced-*`) or `--allow-dirty`.
 * `console_warnings` (1): while the server runs, show warnings on the console (lines about
   errors, failures, panics, "Server too slow"; at most 10 a minute). Player chat never counts.
+* `log_time_format` (`classic`): `iso` writes `2026-11-22 00:02:39` instead of `22.11.26 00:02:39`.
 * `log_max_mb` / `log_keep` (50 / 5): the log rotates by size into `server.log.1` ... `.5`
   (0 = never; SIGHUP still reopens the file for an external logrotate).
 * `god_password_hash`: hash of the creator password (players who say it become a greater

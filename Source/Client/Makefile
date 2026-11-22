@@ -145,6 +145,9 @@ package: $(EXE)
 		cp "$$f" "$(PKG)/sfx/$$(basename "$$f" | tr 'A-Z' 'a-z')"; \
 	done
 	cp mouse.cur res/cursor*.cur $(PKG)/cursors/
+	# the setup screen's backdrop, sprite 5 (made from the website's
+	# Source/Server/Web/gfx/back4.gif: blue channel, auto-levelled, x0.36, as red)
+	cp res/setup_back.png $(PKG)/gfx/00005.png
 ifeq ($(PLATFORM),win32)
 	cp -f $(SDL_DIR)/bin/SDL3.dll $(PKG)/
 	cp $(SDL_ROOT)/LICENSE.txt $(PKG)/SDL3-LICENSE.txt

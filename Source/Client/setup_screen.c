@@ -111,6 +111,9 @@ static const char *race_name[9] = {
 	"", "Templar", "Mercenary", "Harakim", "Seyan'Du",
 	"Arch-Templar", "Arch-Harakim", "Warrior", "Sorcerer"
 };
+/* the backdrop tile's sprite number: unused in gx00/pnglib; see draw() */
+#define SPR_SETUP_BACK 5
+
 #define RACE_X 130
 #define RACE_Y 236
 #define RACE_DIV 6     /* gap with a line between the basic races (1..3) and the earned ones */
@@ -329,10 +332,9 @@ static void draw(void)
 	char buf[256], st[256], md[256];
 	int n;
 
-	/* backdrop: the red stone texture of the game UI's panels. In sprite 1
-	   (the UI) it is an exact 90x102-pixel repeating tile; one period is
-	   taken from inside the large top-right panel, so the tiling is seamless */
-	dd_tile_sprite(1, 504, 4, 90, 102, 0);
+	/* backdrop: a 128x128 seamless tile (res/setup_back.png, shipped as
+	   gfx/00005.png: the client loads a sprite from gfx/<nr>.png first) */
+	dd_tile_sprite(SPR_SETUP_BACK, 0, 0, 128, 128, 0);
 	dd_fillrect(100, 40, 600, 520, COL_PANEL);
 	dd_showbox(100, 40, 600, 520, COL_FRAME);
 

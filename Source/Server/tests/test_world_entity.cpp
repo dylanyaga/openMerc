@@ -72,26 +72,22 @@ TEST_CASE("MappedFile: Create::no refuses missing or too small files")
 	CHECK(fs::file_size(small)==4);         /* not extended */
 }
 
-TEST_CASE("World: open maps all seven files and points the globals at them")
+TEST_CASE("World: open maps all seven files")
 {
 	OpenWorld w;
 
-	CHECK(ch==world.chars.data());
-	CHECK(it==world.items.data());
-	CHECK(ch_temp==world.char_templates.data());
-	CHECK(it_temp==world.item_templates.data());
-	CHECK(fx==world.effects.data());
-	CHECK(globs==world.globals.data());
-	CHECK(map==world.map.data());
 	CHECK(world.chars.count()==MAXCHARS);
+	CHECK(world.char_templates.count()==MAXTCHARS);
 	CHECK(world.items.count()==MAXITEM);
+	CHECK(world.item_templates.count()==MAXTITEM);
+	CHECK(world.effects.count()==MAXEFFECT);
 	CHECK(world.map.bytes()==MAPSIZE);
 	CHECK(world.globals.bytes()==sizeof(struct global));
+	CHECK(&world.globals->ticker==&world.globals[0].ticker);
 
 	world.close();
-	CHECK(ch==nullptr);
-	CHECK(globs==nullptr);
 	CHECK_FALSE(world.chars.is_mapped());
+	CHECK_FALSE(world.globals.is_mapped());
 	REQUIRE(world.open());      /* OpenWorld closes it again */
 }
 

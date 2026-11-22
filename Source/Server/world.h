@@ -62,6 +62,8 @@ public:
 	T *data() const { return(static_cast<T *>(base_)); }
 	size_t count() const { return(bytes_ / sizeof(T)); }
 	T &operator[](size_t n) const { return(data()[n]); }
+	/* the first record: for one-record files (global.dat: world.globals->ticker) */
+	T *operator->() const { return(data()); }
 };
 
 class World

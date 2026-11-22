@@ -1419,20 +1419,20 @@ void effectlist(int cn)
 
 	for (n = 1; n<MAXEFFECT; n++)
 	{
-		if (!fx[n].used)
+		if (!world.effects[n].used)
 		{
 			continue;
 		}
 
 		sprintf(buf, "%3d: ", n);
 
-		switch(fx[n].type)
+		switch(world.effects[n].type)
 		{
 		case 1:
 			scprintf(buf, "REMINJ ");
 			break;
 		case 2:
-			scprintf(buf, "RSPAWN (%d,%d t=%d)", fx[n].data[FXD_X], fx[n].data[FXD_Y], fx[n].data[FXD_TEMPLATE]);
+			scprintf(buf, "RSPAWN (%d,%d t=%d)", world.effects[n].data[FXD_X], world.effects[n].data[FXD_Y], world.effects[n].data[FXD_TEMPLATE]);
 			break;
 		case 3:
 			scprintf(buf, "DTMIST ");

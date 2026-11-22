@@ -11,7 +11,7 @@
 struct EffectBehaviour
 {
 	int type;               /* FX_* */
-	void (*tick)(int n);    /* n: the effect's fx[] index */
+	void (*tick)(int n);    /* n: the effect's world.effects[] index */
 };
 
 extern const EffectBehaviour effect_chain[];

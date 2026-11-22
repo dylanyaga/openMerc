@@ -16,6 +16,7 @@
 
 #include "gendefs.h"
 #include "data.h"
+#include "world.h"
 #include "globals.h"
 #include "client.h"
 #include "protocol.h"

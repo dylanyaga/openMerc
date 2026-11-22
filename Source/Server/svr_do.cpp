@@ -3757,7 +3757,7 @@ void do_char_killed(int cn, int co)
 	}
 	// show death and tomb animations and schedule respawn
 	fn = fx_add_effect(FX_DEATHMIST, 0, ch[co].x, ch[co].y, co);
-	fx[fn].data[FXD_KILLER] = cn;
+	world.effects[fn].data[FXD_KILLER] = cn;
 }
 
 int do_char_can_flee(int cn)

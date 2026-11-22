@@ -1073,14 +1073,14 @@ void reset_char(int n)
 
 	for (m = 0; m<MAXEFFECT; m++)
 	{
-		if (fx[m].used!=USE_ACTIVE)
+		if (world.effects[m].used!=USE_ACTIVE)
 		{
 			continue;
 		}
-		if (fx[m].type==FX_RESPAWNTIMER && fx[m].data[FXD_TEMPLATE]==(unsigned int)n)
+		if (world.effects[m].type==FX_RESPAWNTIMER && world.effects[m].data[FXD_TEMPLATE]==(unsigned int)n)
 		{
 			xlog(" --> effect %d", m);
-			fx[m].used = USE_EMPTY;
+			world.effects[m].used = USE_EMPTY;
 			cnt++;
 		}
 	}
@@ -1321,11 +1321,11 @@ void pop_wipe(void)
 
 	for (n = 1; n<MAXEFFECT; n++)
 	{
-		if (fx[n].used==USE_EMPTY)
+		if (world.effects[n].used==USE_EMPTY)
 		{
 			continue;
 		}
-		fx[n].used = USE_EMPTY;
+		world.effects[n].used = USE_EMPTY;
 	}
 
 	globs->players_created = 0;

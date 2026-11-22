@@ -638,8 +638,13 @@ extern struct character *ch;
 extern struct item *it;
 extern struct character *ch_temp;
 extern struct item *it_temp;
-extern struct effect *fx;
 extern struct see_map *  see;
+
+/* the C tools (acct.c, info.c) map the data files themselves; the server
+   uses the World (world.h) */
+#ifndef __cplusplus
+extern struct effect *fx;
+#endif
 
 /* Sizes of the original i386 on-disk format. If one of these fires, the
    .dat files and the client protocol would no longer match. */

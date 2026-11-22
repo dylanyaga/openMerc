@@ -20,7 +20,6 @@ struct character *ch;
 struct item *it;
 struct character *ch_temp;
 struct item *it_temp;
-struct effect *fx;
 struct global *globs;
 
 World world;
@@ -185,7 +184,6 @@ bool World::open()
 	ch_temp = char_templates.data();
 	it      = items.data();
 	it_temp = item_templates.data();
-	fx      = effects.data();
 	globs   = globals.data();
 	return(true);
 }
@@ -219,6 +217,5 @@ void World::close()
 	::map = nullptr;
 	ch = ch_temp = nullptr;
 	it = it_temp = nullptr;
-	fx = nullptr;
 	globs = nullptr;
 }

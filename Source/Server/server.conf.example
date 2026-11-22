@@ -50,3 +50,7 @@ log_time_format = classic
 # Where the game state is kept between runs. dat: the .dat files in .dat/
 # (the original format; the only one so far). Read at start-up.
 storage = dat
+
+# The database (SQLite, Phase 5), relative to the data directory. Created
+# and brought up to date by `merc-server migrate`. Not used by the game yet.
+db_file = world.db

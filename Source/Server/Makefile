@@ -22,7 +22,7 @@ CXX     = g++
 DEBUG   = -g
 # The server is C++20. -fwrapv -fno-strict-aliasing keep the semantics the
 # legacy code was written against (wrapping signed overflow, type punning).
-CXXFLAGS = -std=gnu++20 -Wall -Wshadow -O3 $(DEBUG) -fwrapv -fno-strict-aliasing $(EXTRA_CXXFLAGS)
+CXXFLAGS = -std=gnu++20 -Wall -Wshadow -O3 $(DEBUG) -fwrapv -fno-strict-aliasing -isystem $(SQLITE_DIR) $(EXTRA_CXXFLAGS)
 # The C tools (web CGIs) share data.h with the server.
 # -std=gnu99 -fgnu89-inline -fcommon -fwrapv keep their legacy semantics.
 LEGACY  = -std=gnu99 -fgnu89-inline -fcommon -fwrapv -fno-strict-aliasing
@@ -31,6 +31,15 @@ LDFLAGS = $(DEBUG) $(EXTRA_LDFLAGS)
 LIBS    = -lm -lz -lcrypt -pthread
 
 OBJDIR     = .obj
+
+# SQLite, vendored (../third_party/sqlite/README.md). One object shared by
+# every variant (normal, golden, ASan, tests): its path doesn't follow
+# OBJDIR, and it is third-party code, so no -g, no sanitizer, no warnings.
+SQLITE_DIR   = ../third_party/sqlite
+SQLITE_OBJ   = .obj/sqlite/sqlite3.o
+SQLITE_FLAGS = -DSQLITE_DQS=0 -DSQLITE_THREADSAFE=1 -DSQLITE_DEFAULT_MEMSTATUS=0 \
+	-DSQLITE_OMIT_DEPRECATED -DSQLITE_OMIT_SHARED_CACHE -DSQLITE_OMIT_LOAD_EXTENSION \
+	-DSQLITE_LIKE_DOESNT_MATCH_BLOBS -DSQLITE_DEFAULT_FOREIGN_KEYS=1
 SERVER_BIN = merc-server
 
 SERVER_SRCS = server.cpp world.cpp svr_tick.cpp svr_act.cpp driver.cpp svr_god.cpp \
@@ -39,10 +48,10 @@ SERVER_SRCS = server.cpp world.cpp svr_tick.cpp svr_act.cpp driver.cpp svr_god.c
 	item_tick.cpp item_step.cpp look_driver.cpp svr_effect.cpp \
 	driver_etc.cpp driver_generic.cpp populate.cpp helper.cpp skill.cpp skill_driver.cpp \
 	talk.cpp area.cpp path.cpp stunrun.cpp cityattack.cpp npc_malte.cpp lab9.cpp rdtsc.cpp \
-	ccp_driver.cpp sim.cpp config.cpp main.cpp cli.cpp admin.cpp console.cpp checkpoint.cpp attach.cpp lineedit.cpp connection.cpp netserver.cpp game.cpp item_behaviour.cpp npc_special.cpp storage.cpp
+	ccp_driver.cpp sim.cpp config.cpp main.cpp cli.cpp admin.cpp console.cpp checkpoint.cpp attach.cpp lineedit.cpp connection.cpp netserver.cpp game.cpp item_behaviour.cpp npc_special.cpp storage.cpp db.cpp db_schema.cpp
 SERVER_OBJS = $(SERVER_SRCS:%.cpp=$(OBJDIR)/%.o)
 
-HEADERS = storage.h effect_behaviour.h skills.h npc_special.h items.h item_behaviour.h game.h netserver.h connection.h protocol.h lineedit.h logfile.h checkpoint.h console.h entity.h chardata.h itemdrivers.h effects.h world.h cli.h client.h config.h data.h funcs.h gendefs.h globals.h server.h driver.h \
+HEADERS = db.h db_schema.h storage.h effect_behaviour.h skills.h npc_special.h items.h item_behaviour.h game.h netserver.h connection.h protocol.h lineedit.h logfile.h checkpoint.h console.h entity.h chardata.h itemdrivers.h effects.h world.h cli.h client.h config.h data.h funcs.h gendefs.h globals.h server.h driver.h \
 	lab9.h macros.h numbers.h npc.h
 
 CGILIB_OBJS = $(OBJDIR)/cgilib/cgi-lib.o $(OBJDIR)/cgilib/html-lib.o \
@@ -60,8 +69,12 @@ USERNAME := $(shell logname 2>/dev/null || id -un)
 
 all: $(SERVER_BIN) info.cgi acct.cgi
 
-$(SERVER_BIN): $(SERVER_OBJS)
-	$(CXX) $(LDFLAGS) -o $@ $(SERVER_OBJS) $(LIBS)
+$(SERVER_BIN): $(SERVER_OBJS) $(SQLITE_OBJ)
+	$(CXX) $(LDFLAGS) -o $@ $(SERVER_OBJS) $(SQLITE_OBJ) $(LIBS)
+
+$(SQLITE_OBJ): $(SQLITE_DIR)/sqlite3.c $(SQLITE_DIR)/sqlite3.h
+	@mkdir -p $(dir $@)
+	$(CC) -O2 -w $(SQLITE_FLAGS) -o $@ -c $<
 
 $(OBJDIR)/%.o: %.cpp $(HEADERS)
 	@mkdir -p $(dir $@)
@@ -98,6 +111,7 @@ test: $(TEST_BIN)
 # when it finishes. The two smoke tests use different ports.
 NPROC := $(shell nproc 2>/dev/null || echo 4)
 check:
+	$(MAKE) $(SQLITE_OBJ)
 	$(MAKE) -j$(NPROC) $(TEST_BIN) $(SERVER_BIN) golden-bin asan
 	$(MAKE) -j5 --output-sync=target check-unit check-golden check-layout check-smoke check-smoke-asan
 	@echo "check: all passed"
@@ -124,7 +138,7 @@ test-asan:
 	$(MAKE) test OBJDIR=$(OBJDIR)/asan \
 		EXTRA_CXXFLAGS="-fsanitize=address -fno-omit-frame-pointer" EXTRA_LDFLAGS="-fsanitize=address"
 
-$(TEST_BIN): $(TEST_OBJS) $(filter-out $(OBJDIR)/main.o,$(SERVER_OBJS))
+$(TEST_BIN): $(TEST_OBJS) $(filter-out $(OBJDIR)/main.o,$(SERVER_OBJS)) $(SQLITE_OBJ)
 	$(CXX) $(LDFLAGS) -o $@ $^ $(LIBS)
 
 $(OBJDIR)/tests/%.o: tests/%.cpp tests/testutil.h $(HEADERS)

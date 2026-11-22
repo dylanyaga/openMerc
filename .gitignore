@@ -11,6 +11,7 @@ Source/Server/merc-server
 Source/Server/acct.cgi
 Source/Server/info.cgi
 Source/Server/run/
+Source/Server/world.db*
 
 # agent notes (not committed)
 __pycache__/

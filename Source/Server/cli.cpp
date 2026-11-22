@@ -57,7 +57,7 @@ const Option options[] = {
 	{ "version",     0,             false, "      show the version" },
 };
 
-enum class Cmd { serve, maintenance, simulate, reset_password, respawn, restore, attach, status, stop, init, completion, help };
+enum class Cmd { serve, maintenance, simulate, reset_password, respawn, restore, migrate, attach, status, stop, init, completion, help };
 
 struct Command
 {
@@ -103,6 +103,8 @@ const Command commands[] = {
 	  "shut the server down (now: wait until it is down) or plan a shutdown", false, nullptr },
 	{ "restore", Cmd::restore, {}, O_YES, 0, 1, "[list|<checkpoint>]",
 	  "put the newest (or a named) checkpoint back in .dat/; list shows them", true, "restore" },
+	{ "migrate", Cmd::migrate, {}, 0, 0, 0, "",
+	  "create the database (world.db) or bring its schema up to date", true, nullptr },
 	{ "init", Cmd::init, {}, O_FROM, 1, 1, "<dir>",
 	  "create a new world in <dir> from the .dat snapshot (and server.conf from the example)", false, nullptr },
 	{ "completion", Cmd::completion, {}, 0, 1, 1, "bash",
@@ -590,6 +592,8 @@ int cli_main(int argc, char *argv[])
 	}
 	case Cmd::restore:
 		return(cmd_restore(args.size()>1 ? args[1].c_str() : nullptr));
+	case Cmd::migrate:
+		return(cmd_migrate());
 	case Cmd::init:         /* handled before the world checks */
 	case Cmd::completion:
 	case Cmd::help:

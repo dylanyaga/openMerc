@@ -18,6 +18,9 @@
 #include "server.h"
 #include "cli.h"
 #include "world.h"
+#include "config.h"
+#include "db.h"
+#include "db_schema.h"
 
 /* new login keys for the player <name>, in the character array as mapped
    (the World while serving, or char.dat mapped by the CLI command) */
@@ -218,5 +221,25 @@ int cmd_init(const char *dest, const char *from)
 		fs::permissions(dst / "server.conf", fs::perms::owner_read | fs::perms::owner_write, ec);
 	}
 	printf("Done. Start it with: merc-server --data-dir %s serve\n", dst.c_str());
+	return(0);
+}
+
+/* merc-server migrate */
+int cmd_migrate(void)
+{
+	Db db;
+	std::string msg;
+
+	config_load_quiet();
+	if (!db.open(db_file(), true))
+	{
+		return(1);
+	}
+	if (!db_migrate(db, msg))
+	{
+		fprintf(stderr, "merc-server: %s\n", msg.c_str());
+		return(1);
+	}
+	printf("%s\n", msg.c_str());
 	return(0);
 }

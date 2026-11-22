@@ -30,6 +30,9 @@ int cmd_reset_password(const char *name);
 int cmd_respawn(const char *what);
 int cmd_init(const char *dest, const char *from);
 
+/* merc-server migrate: create world.db or run its missing migrations (admin.cpp) */
+int cmd_migrate(void);
+
 /* admin.cpp: the same jobs on the arrays as mapped (used by the console) */
 int admin_reset_password(const char *name, std::string &msg);
 int admin_respawn(const char *what, bool server_running, std::string &msg);

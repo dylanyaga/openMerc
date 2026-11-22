@@ -31,10 +31,10 @@ SERVER_SRCS = server.cpp world.cpp svr_tick.cpp svr_act.cpp driver.cpp svr_god.c
 	svr_do.cpp svr_glob.cpp build.cpp use_driver.cpp look_driver.cpp svr_effect.cpp \
 	driver_etc.cpp driver_generic.cpp populate.cpp helper.cpp skill.cpp skill_driver.cpp \
 	talk.cpp area.cpp path.cpp stunrun.cpp cityattack.cpp npc_malte.cpp lab9.cpp rdtsc.cpp \
-	ccp_driver.cpp sim.cpp config.cpp cli.cpp admin.cpp
+	ccp_driver.cpp sim.cpp config.cpp cli.cpp admin.cpp console.cpp
 SERVER_OBJS = $(SERVER_SRCS:%.cpp=$(OBJDIR)/%.o)
 
-HEADERS = entity.h chardata.h itemdrivers.h effects.h world.h cli.h client.h config.h data.h funcs.h gendefs.h globals.h server.h driver.h \
+HEADERS = console.h entity.h chardata.h itemdrivers.h effects.h world.h cli.h client.h config.h data.h funcs.h gendefs.h globals.h server.h driver.h \
 	lab9.h macros.h numbers.h npc.h
 
 CGILIB_OBJS = $(OBJDIR)/cgilib/cgi-lib.o $(OBJDIR)/cgilib/html-lib.o \
@@ -84,7 +84,7 @@ run: $(SERVER_BIN)
 	@if [ ! -f $(RUNDIR)/.dat/char.dat ]; then echo "Creating $(RUNDIR)/ from the repo's .dat snapshot"; \
 		cp --reflink=auto .dat/*.dat $(RUNDIR)/.dat/; fi
 	cp badnames.txt badwords.txt $(RUNDIR)/
-	cd $(RUNDIR) && exec ../$(SERVER_BIN) serve --foreground --allow-dirty
+	cd $(RUNDIR) && exec ../$(SERVER_BIN) serve --allow-dirty
 
 clean:
 	rm -rf $(OBJDIR) $(SERVER_BIN) info.cgi acct.cgi

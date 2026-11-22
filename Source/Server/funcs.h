@@ -186,6 +186,7 @@ int do_char_can_see(int cn, int co);
 int do_char_can_see_item(int cn, int in);
 void do_update_char(int cn);
 void do_regenerate(int cn);
+int do_lookup_char(const char *name);
 int do_lookup_char_self(const char *name, int cn);
 void do_admin_log(int source, const char *format, ...);
 void do_imp_log(int font, const char *format, ...);

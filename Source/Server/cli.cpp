@@ -27,7 +27,7 @@ namespace {
 
 /* options a command accepts */
 enum : unsigned {
-	O_DAEMON = 1u << 0, O_FOREGROUND = 1u << 1, O_PORT = 1u << 2, O_ALLOW_DIRTY = 1u << 3,
+	O_PORT = 1u << 2, O_ALLOW_DIRTY = 1u << 3,
 	O_LOG = 1u << 4, O_TICKS = 1u << 5, O_SEED = 1u << 6, O_SCRIPT = 1u << 7, O_CAPTURE = 1u << 8,
 };
 
@@ -41,9 +41,7 @@ struct Option
 
 const Option options[] = {
 	{ "data-dir",    0,             true,  "DIR   the world to use: DIR/.dat (default: current directory)" },
-	{ "log-file",    O_LOG,         true,  "FILE  log to FILE (default: server.log in the background, else the terminal)" },
-	{ "foreground",  O_FOREGROUND,  false, "      stay in the foreground and log to the terminal" },
-	{ "daemon",      O_DAEMON,      false, "      run in the background (the default)" },
+	{ "log-file",    O_LOG,         true,  "FILE  log to FILE (serve: default server.log, also shown on the terminal)" },
 	{ "port",        O_PORT,        true,  "N     TCP port (default: $MERC_PORT, else 5555)" },
 	{ "allow-dirty", O_ALLOW_DIRTY, false, "      start even though the world was not shut down cleanly" },
 	{ "ticks",       O_TICKS,       true,  "N     ticks to simulate (18 per second of game time)" },
@@ -69,8 +67,8 @@ struct Command
 };
 
 const Command commands[] = {
-	{ "serve", Cmd::serve, {}, O_DAEMON | O_FOREGROUND | O_PORT | O_ALLOW_DIRTY | O_LOG, 0, 0, "",
-	  "run the game server", true },
+	{ "serve", Cmd::serve, {}, O_PORT | O_ALLOW_DIRTY | O_LOG, 0, 0, "",
+	  "run the game server in this terminal, with a console (type help)", true },
 	{ "populate", Cmd::maintenance, MaintJob::populate, O_LOG, 0, 0, "",
 	  "create the NPCs (and their items) of all templates", true },
 	{ "remove", Cmd::maintenance, MaintJob::remove, O_LOG, 0, 0, "",
@@ -96,7 +94,7 @@ const Command commands[] = {
 
 /* the old mode words, to point people at the new commands */
 const struct { const char *old_word, *now; } old_words[] = {
-	{ "console", "serve --foreground" },
+	{ "console", "serve" },
 	{ "pop", "populate" }, { "rem", "remove" }, { "light", "lights" }, { "skill", "skills" },
 	{ "load", "load-chars" }, { "save", "save-chars" },
 };
@@ -276,6 +274,11 @@ int main(int argc, char *argv[])
 			name = name.substr(0, name.find('='));
 			has_value = true;
 		}
+		if (name=="foreground" || name=="daemon")
+		{
+			return(usage_error("--%s is gone: serve always runs in the terminal with a console%s "
+			                   "(use tmux/screen or a service manager to keep it running)", name.c_str(), ""));
+		}
 		o = find_option(name);
 		if (!o)
 		{
@@ -366,11 +369,6 @@ int main(int argc, char *argv[])
 	{
 		return(usage_error("usage: merc-server %s %s", c->name, c->args));
 	}
-	if (opt("foreground") && opt("daemon"))
-	{
-		return(usage_error("--foreground and --daemon contradict each other%s", ""));
-	}
-
 	if (opt("data-dir") && chdir(opt("data-dir")->c_str()))
 	{
 		fprintf(stderr, "merc-server: --data-dir %s: %s\n", opt("data-dir")->c_str(), strerror(errno));
@@ -400,7 +398,6 @@ int main(int argc, char *argv[])
 		long port;
 		const char *env = getenv("MERC_PORT");
 
-		so.daemon = !opt("foreground");
 		so.allow_dirty = opt("allow-dirty")!=nullptr;
 		so.log_file = log_file;
 		if (opt("port"))

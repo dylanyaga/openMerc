@@ -3,8 +3,9 @@
 * Run `chmod +x setup.sh`
 * Run `./setup.sh`
 * Change directories to `/home/merc/`
-* Run the server with: `./merc-server serve --foreground`, `CTRL + C` will shutdown
-  (or `./start.sh` to run it in the background, `./shutdown.sh` to stop it)
+* Run the server with: `./merc-server serve`. It runs in the terminal, shows the log (also written to
+  `server.log`) and takes console commands (type `help`); `shutdown` or `CTRL + C` stops it.
+  `./start.sh` runs it in a tmux session called `merc` (`tmux attach -t merc`), `./shutdown.sh` stops it.
 * After further changes, run `make` to build and `make install` to deploy (existing world data is kept; `make install-data` replaces it)
 
 ## The `merc-server` command
@@ -14,14 +15,30 @@ or `--data-dir DIR`.
 
 | Command | What it does |
 |---|---|
-| `serve` | run the game server; in the background (log: `server.log`) unless `--foreground`. `--port N` (default `$MERC_PORT`, else 5555), `--log-file FILE`, `--allow-dirty` to start after a crash |
+| `serve` | run the game server in this terminal with a console; log on the terminal and in `server.log` (`--log-file FILE`). `--port N` (default `$MERC_PORT`, else 5555), `--allow-dirty` to start after a crash |
 | `populate`, `remove`, `wipe`, `lights`, `skills`, `load-chars`, `save-chars` | maintenance jobs (the server must be stopped) |
 | `reset-password <player>` | new login keys for a player (works while the server runs) |
 | `respawn <number\|name>` | reset an NPC template now, or list templates matching a name |
 | `simulate --ticks N --seed S [--script F] [--capture F]` | the game without network, deterministic (see below) |
 
-Old forms: `./server console` → `merc-server serve --foreground --allow-dirty`,
-`./server` → `merc-server serve`, `./server pop|rem|light|skill|load|save` →
+The server console (while `serve` runs):
+
+| Command | What it does |
+|---|---|
+| `who` | connections: name, character number, position, address |
+| `stats` | uptime, tick, players online, traffic |
+| `say <text>` | announce to everyone online |
+| `kick <player>` | log a player out |
+| `reset-password <player>` | new login keys |
+| `respawn <number\|name>` | reset an NPC template / list templates |
+| `save` | write the data files to disk now |
+| `shutdown` | shut down cleanly |
+
+Actions are also written to the log. Without a terminal (stdin closed, e.g. under a service
+manager) the server runs without the console.
+
+Old forms: `./server console` → `merc-server serve --allow-dirty`,
+`./server` → `merc-server serve` (or `./start.sh` for a tmux session), `./server pop|rem|light|skill|load|save` →
 `populate|remove|lights|skills|load-chars|save-chars`, `./password <name>` →
 `reset-password <name>`, `./respawn <n>` → `respawn <n>`.
 

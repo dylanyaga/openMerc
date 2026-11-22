@@ -1,0 +1,286 @@
+/*
+ * Server console (see console.h). stdin is polled without blocking between
+ * ticks; complete lines are run as commands at that safe point, so they see
+ * and change the world like the game code does. If stdin is not readable
+ * (closed, /dev/null, a service manager) the console switches itself off.
+ *
+ * Command output goes to the terminal only; anything that changes the
+ * world or a player is also written to the log.
+ */
+#include <cerrno>
+#include <cstdarg>
+#include <cstdio>
+#include <cstring>
+#include <poll.h>
+#include <string>
+#include <strings.h>
+#include <unistd.h>
+
+#include "server.h"
+#include "cli.h"
+#include "console.h"
+#include "world.h"
+
+extern volatile int quit;
+
+static bool enabled = false;
+static std::string pending;         /* typed, not yet a full line */
+static time_t started;
+
+static void out(const char *format, ...) __attribute__((format(printf, 1, 2)));
+static void out(const char *format, ...)
+{
+	va_list args;
+
+	va_start(args, format);
+	vfprintf(stdout, format, args);
+	va_end(args);
+	fputc('\n', stdout);
+	fflush(stdout);
+}
+
+/* an online player by exact or unique-prefix name (like the god commands) */
+static int find_player(const char *name)
+{
+	int co = do_lookup_char(name);
+
+	if (!co || !IS_SANEPLAYER(co))
+	{
+		out("No player named %s.", name);
+		return(0);
+	}
+	return(co);
+}
+
+static void cmd_help(const char *)
+{
+	out("Console commands:");
+	out("  who                        players online");
+	out("  stats                      uptime, players, traffic");
+	out("  say <text>                 announce <text> to everyone online");
+	out("  kick <player>              log a player out");
+	out("  reset-password <player>    new login keys (their login file stops working)");
+	out("  respawn <number|name>      reset an NPC template now / list templates");
+	out("  save                       write the data files to disk now");
+	out("  shutdown                   shut down cleanly (like Ctrl+C)");
+}
+
+static void cmd_who(const char *)
+{
+	int n, cn, count = 0;
+	unsigned int a;
+
+	for (n = 1; n<MAXPLAYER; n++)
+	{
+		if (!player[n].sock)
+		{
+			continue;
+		}
+		cn = player[n].usnr;
+		a = player[n].addr;
+		if (cn>0 && cn<MAXCHARS && ch[cn].player==n)
+		{
+			out("  %-20s cn %-5d at %4d,%-4d from %u.%u.%u.%u%s", ch[cn].name, cn, ch[cn].x, ch[cn].y,
+			    a & 255, (a >> 8) & 255, (a >> 16) & 255, a >> 24,
+			    (ch[cn].flags & (CF_GOD | CF_IMP)) ? " (staff)" : "");
+		}
+		else
+		{
+			out("  %-20s from %u.%u.%u.%u", "(logging in)", a & 255, (a >> 8) & 255, (a >> 16) & 255, a >> 24);
+		}
+		count++;
+	}
+	out("%d connection(s).", count);
+}
+
+static void cmd_stats(const char *)
+{
+	long up = (long)(time(NULL) - started);
+	int n, cn, online = 0;
+
+	for (n = 1; n<MAXPLAYER; n++)
+	{
+		cn = player[n].usnr;
+		if (player[n].sock && cn>0 && cn<MAXCHARS && ch[cn].player==n && ch[cn].used==USE_ACTIVE)
+		{
+			online++;
+		}
+	}
+	out("Up %ldd %02ld:%02ld:%02ld (this run), tick %d, %d player(s) online (most ever %d).",
+	    up / 86400, (up / 3600) % 24, (up / 60) % 60, up % 60,
+	    globs->ticker, online, globs->max_online);
+	out("Traffic: %.1f MB sent, %.1f MB received.", globs->send / 1048576.0, globs->recv / 1048576.0);
+}
+
+static void cmd_say(const char *text)
+{
+	if (!*text)
+	{
+		out("Usage: say <text>");
+		return;
+	}
+	do_announce(0, 0, "Server: %s\n", text);
+	xlog("Console: announced \"%s\"", text);
+}
+
+static void cmd_kick(const char *name)
+{
+	int co;
+
+	if (!*name)
+	{
+		out("Usage: kick <player>");
+		return;
+	}
+	if (!(co = find_player(name)))
+	{
+		return;
+	}
+	if (ch[co].used!=USE_ACTIVE || !ch[co].player)
+	{
+		out("%s is not online.", ch[co].name);
+		return;
+	}
+	plr_logout(co, ch[co].player, LO_IDLE);    /* like the god command #kick */
+	ch[co].flags |= CF_KICKED;
+	xlog("Console: kicked %s (%d)", ch[co].name, co);
+	out("Kicked %s.", ch[co].name);
+}
+
+static void cmd_reset_password_live(const char *name)
+{
+	std::string msg;
+
+	if (!*name)
+	{
+		out("Usage: reset-password <player>");
+		return;
+	}
+	if (admin_reset_password(name, msg)==0)
+	{
+		xlog("Console: %s", msg.c_str());
+	}
+	out("%s", msg.c_str());
+}
+
+static void cmd_respawn_live(const char *what)
+{
+	std::string msg;
+
+	if (!*what)
+	{
+		out("Usage: respawn <template-number|name>");
+		return;
+	}
+	if (admin_respawn(what, true, msg)==0 && strchr(msg.c_str(), '\n')==nullptr && strstr(msg.c_str(), "will be reset"))
+	{
+		xlog("Console: %s", msg.c_str());
+	}
+	out("%s", msg.c_str());
+}
+
+static void cmd_save(const char *)
+{
+	world.sync(true);
+	out("Data files written to disk.");
+}
+
+static void cmd_shutdown(const char *)
+{
+	xlog("Console: shutdown requested");
+	quit = 1;
+}
+
+static const struct
+{
+	const char *name;
+	void (*run)(const char *args);
+} commands[] = {
+	{ "help", cmd_help }, { "?", cmd_help },
+	{ "who", cmd_who },
+	{ "stats", cmd_stats },
+	{ "say", cmd_say },
+	{ "kick", cmd_kick },
+	{ "reset-password", cmd_reset_password_live },
+	{ "respawn", cmd_respawn_live },
+	{ "save", cmd_save },
+	{ "shutdown", cmd_shutdown }, { "quit", cmd_shutdown }, { "exit", cmd_shutdown },
+};
+
+static void run_line(std::string line)
+{
+	size_t a = line.find_first_not_of(" \t\r");
+	size_t b = line.find_last_not_of(" \t\r");
+	std::string cmd, args;
+	size_t sp;
+
+	if (a==std::string::npos)
+	{
+		return;
+	}
+	line = line.substr(a, b - a + 1);
+	sp = line.find_first_of(" \t");
+	cmd = line.substr(0, sp);
+	if (sp!=std::string::npos)
+	{
+		args = line.substr(line.find_first_not_of(" \t", sp));
+	}
+	if (cmd[0]=='/' || cmd[0]=='#')     /* tolerate in-game habits: /save, #who */
+	{
+		cmd.erase(0, 1);
+	}
+
+	for (const auto &c : commands)
+	{
+		if (strcasecmp(cmd.c_str(), c.name)==0)
+		{
+			c.run(args.c_str());
+			return;
+		}
+	}
+	out("Unknown command \"%s\" (type help).", cmd.c_str());
+}
+
+void console_start(void)
+{
+	struct pollfd p = { 0, POLLIN, 0 };
+
+	started = time(NULL);
+	/* no usable stdin (closed or not readable): run without a console */
+	enabled = poll(&p, 1, 0)>=0 && !(p.revents & (POLLNVAL | POLLERR));
+	if (enabled)
+	{
+		out("Console ready: type help for the commands.");
+	}
+}
+
+void console_poll(void)
+{
+	struct pollfd p = { 0, POLLIN, 0 };
+	char buf[512];
+	ssize_t len;
+	size_t nl;
+
+	if (!enabled || poll(&p, 1, 0)<=0)
+	{
+		return;
+	}
+	len = read(0, buf, sizeof(buf));
+	if (len<=0)
+	{
+		enabled = false;        /* end of input (e.g. /dev/null): keep serving, stop reading */
+		return;
+	}
+	pending.append(buf, (size_t)len);
+	while ((nl = pending.find('\n'))!=std::string::npos)
+	{
+		std::string line = pending.substr(0, nl);
+
+		pending.erase(0, nl + 1);
+		run_line(line);
+	}
+	if (pending.size()>4096)
+	{
+		pending.clear();        /* not a terminal user: drop it */
+	}
+}

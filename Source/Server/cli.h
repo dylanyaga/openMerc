@@ -5,12 +5,13 @@
 #ifndef OPENMERC_CLI_H
 #define OPENMERC_CLI_H
 
+/* needs <string>, included before server.h (gendefs.h defines min/max macros) */
+
 struct ServeOptions
 {
-	bool daemon = true;             /* fork into the background */
 	int port = 5555;
 	bool allow_dirty = false;       /* start even if not shut down cleanly */
-	const char *log_file = nullptr; /* nullptr: server.log (daemon) or stdout */
+	const char *log_file = nullptr; /* nullptr: server.log (always also shown on the terminal) */
 };
 
 enum class MaintJob { populate, remove, wipe, lights, skills, load_chars, save_chars };
@@ -26,6 +27,10 @@ int cmd_simulate(long ticks, unsigned int seed, const char *script, const char *
 /* admin.cpp: work on the files directly, also while the server runs */
 int cmd_reset_password(const char *name);
 int cmd_respawn(const char *what);
+
+/* admin.cpp: the same jobs on the arrays as mapped (used by the console) */
+int admin_reset_password(const char *name, std::string &msg);
+int admin_respawn(const char *what, bool server_running, std::string &msg);
 
 /* cli.cpp: the pid of a running merc-server for this data directory, or 0 */
 int running_server_pid(void);

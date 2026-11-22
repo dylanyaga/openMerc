@@ -6,6 +6,7 @@
 
  **************************************************************************/
 
+#include <string>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -28,6 +29,7 @@
 #include "config.h"
 #include "cli.h"
 #include "world.h"
+#include "console.h"
 
 volatile int quit = 0;
 
@@ -36,6 +38,29 @@ struct see_map *see;
 
 FILE *logfp;
 static const char *log_path = "server.log";  /* reopened on SIGHUP */
+static bool log_echo = false;                 /* serve: also show the log on the terminal */
+
+/* one finished log line: stamp it, write it to the log (and the terminal) */
+static void log_line(const char *text)
+{
+	struct tm *tm;
+	time_t t;
+	char stamp[32];
+
+	time(&t);
+	tm = localtime(&t);
+	snprintf(stamp, sizeof(stamp), "%02d.%02d.%02d %02d:%02d:%02d: ",
+	         tm->tm_mday, tm->tm_mon + 1, tm->tm_year - 100,
+	         tm->tm_hour, tm->tm_min, tm->tm_sec);
+
+	fprintf(logfp, "%s%s\n", stamp, text);
+	fflush(logfp);
+	if (log_echo && logfp!=stdout)
+	{
+		fprintf(stdout, "%s%s\n", stamp, text);
+		fflush(stdout);
+	}
+}
 
 char  mod[256];
 
@@ -44,29 +69,19 @@ void xlog(const char *format, ...)
 {
 	va_list args;
 	char buf[1024];
-	struct tm *tm;
-	time_t  t;
 
 	va_start(args, format);
-	vsprintf(buf, format, args);
+	vsnprintf(buf, sizeof(buf), format, args);
 	va_end(args);
 
-	time(&t);
-	tm = localtime(&t);
-	fprintf(logfp, "%02d.%02d.%02d %02d:%02d:%02d: %s\n",
-	        tm->tm_mday, tm->tm_mon + 1, tm->tm_year - 100,
-	        tm->tm_hour, tm->tm_min, tm->tm_sec,
-	        buf);
-	fflush(logfp);
+	log_line(buf);
 }
 
 /* server log message about a character */
 void chlog(int cn, const char *format, ...)
 {
 	va_list args;
-	char buf[1024];
-	struct tm *tm;
-	time_t  t;
+	char buf[1024], line[1200];
 	int nr, co;
 	unsigned int addr;
 	const char *name;
@@ -101,28 +116,22 @@ void chlog(int cn, const char *format, ...)
 	}
 
 	va_start(args, format);
-	vsprintf(buf, format, args);
+	vsnprintf(buf, sizeof(buf), format, args);
 	va_end(args);
 
-	time(&t);
-	tm = localtime(&t);
-	fprintf(logfp, "%02d.%02d.%02d %02d:%02d:%02d: %s %s%s%s(%d at %d,%d from %d.%d.%d.%d, ID=%lld): %s\n",
-	        tm->tm_mday, tm->tm_mon + 1, tm->tm_year - 100,
-	        tm->tm_hour, tm->tm_min, tm->tm_sec,
-	        name, usurp ? "[" : "", usurp ? usurp : "", usurp ? "] " : "",
-	        cn, ch[cn].x, ch[cn].y,
-	        addr & 255, (addr >> 8) & 255, (addr >> 16) & 255, addr >> 24,
-	        unique, buf);
-	fflush(logfp);
+	snprintf(line, sizeof(line), "%s %s%s%s(%d at %d,%d from %d.%d.%d.%d, ID=%lld): %s",
+	         name, usurp ? "[" : "", usurp ? usurp : "", usurp ? "] " : "",
+	         cn, ch[cn].x, ch[cn].y,
+	         addr & 255, (addr >> 8) & 255, (addr >> 16) & 255, addr >> 24,
+	         unique, buf);
+	log_line(line);
 }
 
 /* server log about a player */
 void plog(int nr, const char *format, ...)
 {
 	va_list args;
-	char buf[1024];
-	struct tm *tm;
-	time_t  t;
+	char buf[1024], line[1200];
 	int cn, x, y;
 	unsigned int addr;
 	const char *name;
@@ -154,18 +163,14 @@ void plog(int nr, const char *format, ...)
 	unique = player[nr].unique;
 
 	va_start(args, format);
-	vsprintf(buf, format, args);
+	vsnprintf(buf, sizeof(buf), format, args);
 	va_end(args);
 
-	time(&t);
-	tm = localtime(&t);
-	fprintf(logfp, "%02d.%02d.%02d %02d:%02d:%02d: %s (%d at %d,%d from %d.%d.%d.%d, ID=%lld): %s\n",
-	        tm->tm_mday, tm->tm_mon + 1, tm->tm_year - 100,
-	        tm->tm_hour, tm->tm_min, tm->tm_sec,
-	        name, cn, x, y,
-	        addr & 255, (addr >> 8) & 255, (addr >> 16) & 255, addr >> 24,
-	        unique, buf);
-	fflush(logfp);
+	snprintf(line, sizeof(line), "%s (%d at %d,%d from %d.%d.%d.%d, ID=%lld): %s",
+	         name, cn, x, y,
+	         addr & 255, (addr >> 8) & 255, (addr >> 16) & 255, addr >> 24,
+	         unique, buf);
+	log_line(line);
 }
 
 /* Process a new connection by finding, initializing and connecting a player entry to a new socket */
@@ -941,10 +946,11 @@ void init_world(unsigned int seed, int write_pidfile)
 
 }
 
-/* opens the log: file (or server.log in daemon mode), else stdout */
-static int open_log(const char *file, bool daemon)
+/* opens the log. tee: write it to <file> (default server.log) and show it on
+   the terminal (serve); else to <file> if given, or the terminal */
+static int open_log(const char *file, bool tee)
 {
-	if (!file && !daemon)
+	if (!file && !tee)
 	{
 		logfp = stdout;
 		return(0);
@@ -959,6 +965,7 @@ static int open_log(const char *file, bool daemon)
 		fprintf(stderr, "merc-server: cannot open log %s: %s\n", log_path, strerror(errno));
 		return(-1);
 	}
+	log_echo = tee;
 	return(0);
 }
 
@@ -1092,27 +1099,7 @@ int cmd_serve(const ServeOptions &opt)
 		}
 	}
 
-	if (opt.daemon)
-	{
-		if (open_log(opt.log_file, true))
-		{
-			return(1);
-		}
-		fflush(logfp);
-		if (fork())
-		{
-			exit(0);
-		}
-		for (n = 0; n<256; n++)
-		{
-			if (n!=fileno(logfp))
-			{
-				close(n);
-			}
-		}
-		setsid();
-	}
-	else if (open_log(opt.log_file, false))
+	if (open_log(opt.log_file, true))
 	{
 		return(1);
 	}
@@ -1156,6 +1143,7 @@ int cmd_serve(const ServeOptions &opt)
 	init_world((unsigned int)time(NULL), 1);
 
 	xlog("Entering game loop...");
+	console_start();
 
 	while (!doleave)
 	{
@@ -1165,6 +1153,7 @@ int cmd_serve(const ServeOptions &opt)
 			world.sync(false);
 		}
 		game_loop(sock);
+		console_poll();
 		if (quit)
 		{
 			if  (ltimer==0)

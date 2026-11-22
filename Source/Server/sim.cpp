@@ -25,6 +25,7 @@
  * acknowledges each tick frame at once (CL_CMD_CTICK), like a lag-free
  * client.
  */
+#include <string>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

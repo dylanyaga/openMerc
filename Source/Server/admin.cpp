@@ -9,6 +9,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <string>
 #include <fcntl.h>
 #include <strings.h>
 #include <unistd.h>
@@ -17,19 +18,13 @@
 #include "cli.h"
 #include "world.h"
 
-/* new login keys for a player: their client's login file stops working
-   (use the god command #save <name> to export a new one) */
-int cmd_reset_password(const char *name)
+/* new login keys for the player <name>, in the character array as mapped
+   (the World while serving, or char.dat mapped by the CLI command) */
+int admin_reset_password(const char *name, std::string &msg)
 {
-	MappedFile<struct character> chars;
 	unsigned int keys[2];
+	char buf[200];
 	int cn;
-
-	if (!chars.map(DATDIR "/char.dat", MAXCHARS, nullptr, MappedRegion::Create::no))
-	{
-		return(1);
-	}
-	ch = chars.data();
 
 	for (cn = 1; cn<MAXCHARS; cn++)
 	{
@@ -40,20 +35,21 @@ int cmd_reset_password(const char *name)
 	}
 	if (cn==MAXCHARS)
 	{
-		fprintf(stderr, "merc-server: no player named %s\n", name);
+		msg = std::string("no player named ") + name;
 		return(1);
 	}
 
 	/* the old tool used random() unseeded, so every reset produced the same keys */
 	if (getentropy(keys, sizeof(keys)))
 	{
-		perror("getentropy");
+		msg = std::string("getentropy: ") + strerror(errno);
 		return(1);
 	}
 	ch[cn].pass1 = keys[0] & 0x7fffffff;    /* same range as random() */
 	ch[cn].pass2 = keys[1] & 0x7fffffff;
 
-	printf("Changed player %s (%d)'s password.\n", ch[cn].name, cn);
+	snprintf(buf, sizeof(buf), "Changed player %s (%d)'s password.", ch[cn].name, cn);
+	msg = buf;
 	return(0);
 }
 
@@ -73,34 +69,31 @@ static bool all_digits(const char *s)
 	return(true);
 }
 
-/* <number>: asks the running server to reset (respawn) that NPC template;
-   <text>: lists the templates whose name contains it */
-int cmd_respawn(const char *what)
+/* <number>: asks the server to reset (respawn) that NPC template;
+   <text>: lists the templates whose name contains it. Works on the
+   template and global arrays as mapped. */
+int admin_respawn(const char *what, bool server_running, std::string &msg)
 {
-	MappedFile<struct character> templates;
-	MappedFile<struct global> globals;
+	char buf[200];
 	int n, found = 0;
 
-	if (!templates.map(DATDIR "/tchar.dat", MAXTCHARS, nullptr, MappedRegion::Create::no))
-	{
-		return(1);
-	}
-	ch_temp = templates.data();
-
+	msg.clear();
 	if (!all_digits(what))
 	{
 		for (n = 0; n<MAXTCHARS; n++)
 		{
 			if (ch_temp[n].used && strstr(ch_temp[n].name, what))
 			{
-				printf("%d: %s (class %d)%s\n", n, ch_temp[n].name, ch_temp[n].monster_class,
-				       (ch_temp[n].flags & CF_RESPAWN) ? "" : " - does not respawn");
+				snprintf(buf, sizeof(buf), "%s%d: %s (class %d)%s", found ? "\n" : "", n,
+				         ch_temp[n].name, ch_temp[n].monster_class,
+				         (ch_temp[n].flags & CF_RESPAWN) ? "" : " - does not respawn");
+				msg += buf;
 				found++;
 			}
 		}
 		if (!found)
 		{
-			fprintf(stderr, "merc-server: no template name contains \"%s\"\n", what);
+			msg = std::string("no template name contains \"") + what + "\"";
 			return(1);
 		}
 		return(0);
@@ -109,22 +102,57 @@ int cmd_respawn(const char *what)
 	n = atoi(what);
 	if (n<1 || n>=MAXTCHARS || !ch_temp[n].used)
 	{
-		fprintf(stderr, "merc-server: there is no template %s\n", what);
+		msg = std::string("there is no template ") + what;
 		return(1);
 	}
-	else if (!(ch_temp[n].flags & CF_RESPAWN))
+	if (!(ch_temp[n].flags & CF_RESPAWN))
 	{
 		/* reset_char() would ignore it */
-		fprintf(stderr, "merc-server: template %d (%s) does not respawn\n", n, ch_temp[n].name);
+		snprintf(buf, sizeof(buf), "template %d (%s) does not respawn", n, ch_temp[n].name);
+		msg = buf;
 		return(1);
 	}
 
-	if (!globals.map(DATDIR "/global.dat", 1, nullptr, MappedRegion::Create::no))
+	globs->reset_char = n;
+	snprintf(buf, sizeof(buf), "Template %d (%s) will be reset%s.", n, ch_temp[n].name,
+	         server_running ? "" : " when the server next runs");
+	msg = buf;
+	return(0);
+}
+
+/* merc-server reset-password: on char.dat directly (also while the server runs) */
+int cmd_reset_password(const char *name)
+{
+	MappedFile<struct character> chars;
+	std::string msg;
+	int ret;
+
+	if (!chars.map(DATDIR "/char.dat", MAXCHARS, nullptr, MappedRegion::Create::no))
 	{
 		return(1);
 	}
-	globals[0].reset_char = n;
-	printf("Template %d will be reset%s.\n", n,
-	       running_server_pid() ? "" : " when the server next runs");
-	return(0);
+	ch = chars.data();
+	ret = admin_reset_password(name, msg);
+	fprintf(ret ? stderr : stdout, "%s%s\n", ret ? "merc-server: " : "", msg.c_str());
+	return(ret);
+}
+
+/* merc-server respawn: on tchar.dat / global.dat directly */
+int cmd_respawn(const char *what)
+{
+	MappedFile<struct character> templates;
+	MappedFile<struct global> globals;
+	std::string msg;
+	int ret;
+
+	if (!templates.map(DATDIR "/tchar.dat", MAXTCHARS, nullptr, MappedRegion::Create::no) ||
+	    !globals.map(DATDIR "/global.dat", 1, nullptr, MappedRegion::Create::no))
+	{
+		return(1);
+	}
+	ch_temp = templates.data();
+	globs = globals.data();
+	ret = admin_respawn(what, running_server_pid()!=0, msg);
+	fprintf(ret ? stderr : stdout, "%s%s\n", ret ? "merc-server: " : "", msg.c_str());
+	return(ret);
 }

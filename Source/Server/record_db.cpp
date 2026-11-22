@@ -11,7 +11,7 @@
 #include "record_db.h"
 #include "server.h"
 
-static size_t elem_size(Elem e)
+size_t elem_size(Elem e)
 {
 	switch (e)
 	{

@@ -120,7 +120,7 @@ TEST_CASE("import-dat / export-dat carry the globals and banlist.dat")
 		REQUIRE(god_write_banlist());
 	}
 	REQUIRE(run_cli({ "--data-dir", d.path.string(), "import-dat", "--yes" }, &out, &err)==0);
-	CHECK(out.find("the globals, 1 ban list places and the templates too")!=std::string::npos);
+	CHECK(out.find("the globals, 1 ban list places, the templates and the map too")!=std::string::npos);
 	{
 		Db db;
 		REQUIRE(db.open((d.path / "world.db").c_str(), false));

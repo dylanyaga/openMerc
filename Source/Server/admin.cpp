@@ -24,6 +24,7 @@
 #include "player_db.h"
 #include "globals_db.h"
 #include "template_db.h"
+#include "map_db.h"
 #include "bans.h"
 
 /* new login keys for the player <name>, in the character array as mapped
@@ -272,7 +273,8 @@ int cmd_players_dat(bool import)
 	    !world.items.map(DATDIR "/item.dat", MAXITEM, nullptr, MappedRegion::Create::no) ||
 	    !world.globals.map(DATDIR "/global.dat", 1, nullptr, MappedRegion::Create::no) ||
 	    !world.char_templates.map(DATDIR "/tchar.dat", MAXTCHARS, nullptr, MappedRegion::Create::no) ||
-	    !world.item_templates.map(DATDIR "/titem.dat", MAXTITEM, nullptr, MappedRegion::Create::no))
+	    !world.item_templates.map(DATDIR "/titem.dat", MAXTITEM, nullptr, MappedRegion::Create::no) ||
+	    !world.map.map(DATDIR "/map.dat", (size_t)MAPX * MAPY, nullptr, MappedRegion::Create::no))
 	{
 		return(1);
 	}
@@ -283,8 +285,8 @@ int cmd_players_dat(bool import)
 		Transaction tx(db);
 
 		god_read_banlist();
-		ok = tx.ok() && globals_db_save(db) && bans_db_save(db) && templates_db_save_all(db) && tx.commit();
-		msg += ok ? "; the globals, " + std::to_string(maxban) + " ban list places and the templates too"
+		ok = tx.ok() && globals_db_save(db) && bans_db_save(db) && templates_db_save_all(db) && map_db_save_all(db) && tx.commit();
+		msg += ok ? "; the globals, " + std::to_string(maxban) + " ban list places, the templates and the map too"
 		          : "; saving the globals/bans/templates failed: " + db.error();
 	}
 	else if (ok)
@@ -299,6 +301,10 @@ int cmd_players_dat(bool import)
 		{
 			msg += "; " + std::to_string(rows) + " templates";
 		}
+		if (map_db_load_all(db, &rows))
+		{
+			msg += "; the map (" + std::to_string(rows) + " chunks)";
+		}
 		if (bans_db_load(db))
 		{
 			ok = god_write_banlist()!=0;
@@ -309,6 +315,7 @@ int cmd_players_dat(bool import)
 		world.globals.sync(true);
 		world.char_templates.sync(true);
 		world.item_templates.sync(true);
+		world.map.sync(true);
 	}
 	fprintf(ok ? stdout : stderr, "%s%s\n", ok ? "" : "merc-server: ", msg.c_str());
 	return(ok ? 0 : 1);

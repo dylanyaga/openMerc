@@ -21,7 +21,7 @@
  *                 save_player call), all of them at shutdown. The
  *                 globals (the clock, counters) come from world.db too
  *                 and are saved at every sync and at shutdown, and so
- *                 are the templates (only the changed ones); the ban
+ *                 are the templates and the map (only what changed); the ban
  *                 list is in world.db instead of banlist.dat.
  * server.conf `storage` picks one: dat (default) or sqlite.
  *
@@ -31,6 +31,8 @@
  */
 #ifndef OPENMERC_STORAGE_H
 #define OPENMERC_STORAGE_H
+
+#include <cstddef>
 
 class Storage
 {
@@ -103,6 +105,8 @@ public:
 private:
 	/* saves those of cn/co that are players, in one transaction */
 	bool save(int cn, int co, const char *why);
+	/* the globals, changed templates and map chunks (caller's transaction) */
+	bool save_world(size_t *templates, size_t *chunks);
 
 	Db *db_;
 	int cursor_ = 0;        /* the rolling save's position */

@@ -377,6 +377,24 @@ static const char *const migrations[] = {
 	"  \"driver\" INTEGER NOT NULL,"
 	"  \"data\" TEXT NOT NULL"
 	") STRICT;",
+
+	/* 5: the map (P5.5): one row per 32x32 chunk of tiles that isn't all
+	   zeros; cx, cy = the chunk (tiles cx*32.., cy*32..). Each field of
+	   struct map is a column with the chunk's 1024 values in row order
+	   (x first), little-endian, as many bytes each as the field has. */
+	"CREATE TABLE map_chunks ("
+	"  cx      INTEGER NOT NULL CHECK (cx>=0),"
+	"  cy      INTEGER NOT NULL CHECK (cy>=0),"
+	"  sprite  BLOB NOT NULL,"
+	"  fsprite BLOB NOT NULL,"
+	"  ch      BLOB NOT NULL,"
+	"  to_ch   BLOB NOT NULL,"
+	"  it      BLOB NOT NULL,"
+	"  dlight  BLOB NOT NULL,"
+	"  light   BLOB NOT NULL,"
+	"  flags   BLOB NOT NULL,"
+	"  PRIMARY KEY (cx, cy)"
+	") STRICT;",
 };
 
 int db_schema_version(void)

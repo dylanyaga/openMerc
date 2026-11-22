@@ -9,6 +9,7 @@
 #include "player_db.h"
 #include "globals_db.h"
 #include "template_db.h"
+#include "map_db.h"
 #include "bans.h"
 #include "server.h"
 #include "config.h"
@@ -121,7 +122,49 @@ bool SqliteStorage::open()
 			xlog("Storage sqlite: no templates in %s yet; stored those of tchar.dat/titem.dat", db_file());
 		}
 	}
+	{
+		size_t chunks = 0;
+
+		if (map_db_load_all(*db_, &chunks))
+		{
+			xlog("Storage sqlite: the map loaded (%zu chunks)", chunks);
+		}
+		else
+		{
+			Transaction tx(*db_);
+
+			if (!tx.ok() || !map_db_save_all(*db_) || !tx.commit())
+			{
+				xlog("ERROR: storage sqlite: could not store the map: %s", db_->error().c_str());
+				close();
+				return(false);
+			}
+			xlog("Storage sqlite: no map in %s yet; stored map.dat's", db_file());
+		}
+	}
 	return(true);
+}
+
+/* the globals, the changed templates and the changed map chunks, in the
+   caller's transaction */
+bool SqliteStorage::save_world(size_t *templates, size_t *chunks)
+{
+	return(globals_db_save(*db_) && templates_db_save_changed(*db_, templates) && map_db_save_changed(*db_, chunks));
+}
+
+/* after save_world: the copies follow what was committed, or not */
+static void world_saved(bool committed)
+{
+	if (committed)
+	{
+		templates_db_committed();
+		map_db_committed();
+	}
+	else
+	{
+		templates_db_rolled_back();
+		map_db_rolled_back();
+	}
 }
 
 void SqliteStorage::sync(bool wait)
@@ -130,21 +173,18 @@ void SqliteStorage::sync(bool wait)
 	if (db_->is_open())
 	{
 		Transaction tx(*db_);
-		size_t changed = 0;
+		size_t templates = 0, chunks = 0;
+		bool ok = tx.ok() && save_world(&templates, &chunks) && tx.commit();
 
-		if (tx.ok() && globals_db_save(*db_) && templates_db_save_changed(*db_, &changed) && tx.commit())
+		world_saved(ok);
+		if (!ok)
 		{
-			templates_db_committed();
-			if (changed)
-			{
-				xlog("Storage sqlite: %zu changed templates saved", changed);
-			}
-		}
-		else
-		{
-			templates_db_rolled_back();
 			failures_++;
-			xlog("ERROR: storage sqlite: could not save the globals and templates: %s", db_->error().c_str());
+			xlog("ERROR: storage sqlite: could not save the world: %s", db_->error().c_str());
+		}
+		else if (templates || chunks)
+		{
+			xlog("Storage sqlite: saved %zu changed templates, %zu changed map chunks", templates, chunks);
 		}
 	}
 	if (wait && db_->is_open())
@@ -158,30 +198,28 @@ void SqliteStorage::close()
 	if (db_->is_open() && world.chars.is_mapped())
 	{
 		Transaction tx(*db_);
+		size_t templates = 0, chunks = 0;
+		bool ok = tx.ok();
 		int n = 0;
 
-		for (int cn = 1; cn<MAXCHARS && tx.ok(); cn++)
+		for (int cn = 1; cn<MAXCHARS && ok; cn++)
 		{
 			if (player_db_wanted(cn))
 			{
-				if (!player_db_save(*db_, cn))
-				{
-					break;
-				}
+				ok = player_db_save(*db_, cn);
 				n++;
 			}
 		}
-		size_t changed = 0;
-
-		if (tx.ok() && globals_db_save(*db_) && templates_db_save_changed(*db_, &changed) && tx.commit())
+		ok = ok && save_world(&templates, &chunks) && tx.commit();
+		world_saved(ok);
+		if (ok)
 		{
-			templates_db_committed();
-			xlog("Storage sqlite: %d players, the globals and %zu changed templates saved in %s", n, changed, db_file());
+			xlog("Storage sqlite: %d players, the globals, %zu changed templates and %zu changed map chunks saved in %s",
+			     n, templates, chunks, db_file());
 		}
 		else
 		{
-			templates_db_rolled_back();
-			xlog("ERROR: storage sqlite: saving the players at shutdown failed: %s", db_->error().c_str());
+			xlog("ERROR: storage sqlite: saving at shutdown failed: %s", db_->error().c_str());
 		}
 	}
 	db_->close();

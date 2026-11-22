@@ -34,6 +34,9 @@ struct Field
 	size_t row_bytes;
 };
 
+/* bytes per element */
+size_t elem_size(Elem e);
+
 /* the number of fields in a table */
 template<size_t N>
 constexpr size_t count(const Field (&)[N])

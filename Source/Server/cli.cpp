@@ -57,7 +57,7 @@ const Option options[] = {
 	{ "version",     0,             false, "      show the version" },
 };
 
-enum class Cmd { serve, maintenance, simulate, reset_password, respawn, restore, migrate, attach, status, stop, init, completion, help };
+enum class Cmd { serve, maintenance, simulate, reset_password, respawn, restore, migrate, import_dat, export_dat, attach, status, stop, init, completion, help };
 
 struct Command
 {
@@ -105,6 +105,10 @@ const Command commands[] = {
 	  "put the newest (or a named) checkpoint back in .dat/; list shows them", true, "restore" },
 	{ "migrate", Cmd::migrate, {}, 0, 0, 0, "",
 	  "create the database (world.db) or bring its schema up to date", true, nullptr },
+	{ "import-dat", Cmd::import_dat, {}, O_YES, 0, 0, "",
+	  "copy the players from .dat into the database, replacing the players there", true, "import" },
+	{ "export-dat", Cmd::export_dat, {}, O_YES, 0, 0, "",
+	  "copy the players from the database back into .dat (their slots are overwritten)", true, "export" },
 	{ "init", Cmd::init, {}, O_FROM, 1, 1, "<dir>",
 	  "create a new world in <dir> from the .dat snapshot (and server.conf from the example)", false, nullptr },
 	{ "completion", Cmd::completion, {}, 0, 1, 1, "bash",
@@ -594,6 +598,10 @@ int cli_main(int argc, char *argv[])
 		return(cmd_restore(args.size()>1 ? args[1].c_str() : nullptr));
 	case Cmd::migrate:
 		return(cmd_migrate());
+	case Cmd::import_dat:
+		return(cmd_players_dat(true));
+	case Cmd::export_dat:
+		return(cmd_players_dat(false));
 	case Cmd::init:         /* handled before the world checks */
 	case Cmd::completion:
 	case Cmd::help:

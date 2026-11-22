@@ -33,6 +33,10 @@ int cmd_init(const char *dest, const char *from);
 /* merc-server migrate: create world.db or run its missing migrations (admin.cpp) */
 int cmd_migrate(void);
 
+/* merc-server import-dat (import true) / export-dat: the players between
+   .dat and world.db (admin.cpp) */
+int cmd_players_dat(bool import);
+
 /* admin.cpp: the same jobs on the arrays as mapped (used by the console) */
 int admin_reset_password(const char *name, std::string &msg);
 int admin_respawn(const char *what, bool server_running, std::string &msg);

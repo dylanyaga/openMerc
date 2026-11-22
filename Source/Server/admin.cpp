@@ -21,6 +21,7 @@
 #include "config.h"
 #include "db.h"
 #include "db_schema.h"
+#include "player_db.h"
 
 /* new login keys for the player <name>, in the character array as mapped
    (the World while serving, or char.dat mapped by the CLI command) */
@@ -224,22 +225,57 @@ int cmd_init(const char *dest, const char *from)
 	return(0);
 }
 
+/* opens world.db (creating it) and brings it up to date */
+static bool open_db(Db &db, std::string &msg)
+{
+	config_load_quiet();
+	if (!db.open(db_file(), true))
+	{
+		msg = db.error();
+		return(false);
+	}
+	return(db_migrate(db, msg));
+}
+
 /* merc-server migrate */
 int cmd_migrate(void)
 {
 	Db db;
 	std::string msg;
 
-	config_load_quiet();
-	if (!db.open(db_file(), true))
-	{
-		return(1);
-	}
-	if (!db_migrate(db, msg))
+	if (!open_db(db, msg))
 	{
 		fprintf(stderr, "merc-server: %s\n", msg.c_str());
 		return(1);
 	}
 	printf("%s\n", msg.c_str());
 	return(0);
+}
+
+/* merc-server import-dat / export-dat: char.dat and item.dat mapped into
+   the World, the players copied one way or the other */
+int cmd_players_dat(bool import)
+{
+	Db db;
+	std::string msg;
+	bool ok;
+
+	if (!open_db(db, msg))
+	{
+		fprintf(stderr, "merc-server: %s\n", msg.c_str());
+		return(1);
+	}
+	if (!world.chars.map(DATDIR "/char.dat", MAXCHARS, nullptr, MappedRegion::Create::no) ||
+	    !world.items.map(DATDIR "/item.dat", MAXITEM, nullptr, MappedRegion::Create::no))
+	{
+		return(1);
+	}
+	ok = import ? player_db_import(db, msg) : player_db_export(db, msg);
+	if (!import)
+	{
+		world.chars.sync(true);
+		world.items.sync(true);
+	}
+	fprintf(ok ? stdout : stderr, "%s%s\n", ok ? "" : "merc-server: ", msg.c_str());
+	return(ok ? 0 : 1);
 }

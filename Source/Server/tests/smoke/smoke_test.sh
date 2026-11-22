@@ -45,9 +45,10 @@ fi
 mkdir -p "$RUN/.dat" "$RUN/.save" "$RUN/.tmp"
 cp --reflink=auto .dat/*.dat "$RUN/.dat/"
 cp badnames.txt badwords.txt "$RUN/"
+echo "web_port = 0" > "$RUN/server.conf"    # several smoke tests run at once
 if [ "$STORAGE" = sqlite ]; then
 	(cd "$RUN" && "$SERVER" import-dat --yes) > "$RUN/import.log" 2>&1 || { cat "$RUN/import.log" >&2; fail "import-dat failed"; }
-	echo "storage = sqlite" > "$RUN/server.conf"
+	echo "storage = sqlite" >> "$RUN/server.conf"
 fi
 
 echo "smoke_test: starting $(basename "$SERVER") ($STORAGE) on port $PORT in $RUN"

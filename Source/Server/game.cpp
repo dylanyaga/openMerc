@@ -11,6 +11,7 @@
 
 #include "server.h"
 #include "storage.h"
+#include "web.h"
 #include "game.h"
 #include "world.h"
 #include "netserver.h"
@@ -151,6 +152,7 @@ void Game::run(Server &net)
 	{
 		pace(net);
 		console_poll();
+		web_poll();
 		if (!quit)
 		{
 			checkpoint_poll();

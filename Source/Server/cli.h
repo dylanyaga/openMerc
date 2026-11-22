@@ -33,6 +33,9 @@ int cmd_init(const char *dest, const char *from);
 /* merc-server migrate: create world.db or run its missing migrations (admin.cpp) */
 int cmd_migrate(void);
 
+/* merc-server api <path>: the web API's answer on this world (admin.cpp) */
+int cmd_api(const char *path);
+
 /* merc-server import-dat (import true) / export-dat: the players between
    .dat and world.db (admin.cpp) */
 int cmd_players_dat(bool import);

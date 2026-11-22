@@ -10,6 +10,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -24,7 +25,9 @@
 #include "db.h"
 #include "db_schema.h"
 #include "world_db.h"
+#include "web_api.h"
 #include "bans.h"
+#include "storage.h"
 
 /* new login keys for the player <name>, in the character array as mapped
    (the World while serving, or char.dat mapped by the CLI command) */
@@ -334,4 +337,43 @@ int cmd_players_dat(bool import)
 	}
 	fprintf(ok ? stdout : stderr, "%s%s\n", ok ? "" : "merc-server: ", msg.c_str());
 	return(ok ? 0 : 1);
+}
+
+/* merc-server api <path>[?key=value&...] */
+int cmd_api(const char *path)
+{
+	std::string p = path, what = p.substr(0, p.find('?'));
+	std::map<std::string, std::string> params;
+
+	if (p.find('?')!=std::string::npos)
+	{
+		std::string q = p.substr(p.find('?') + 1);
+		size_t at = 0;
+
+		while (at<=q.size())
+		{
+			size_t amp = q.find('&', at), eq;
+			std::string kv = q.substr(at, amp==std::string::npos ? std::string::npos : amp - at);
+
+			if ((eq = kv.find('='))!=std::string::npos)
+			{
+				params[kv.substr(0, eq)] = kv.substr(eq + 1);
+			}
+			if (amp==std::string::npos)
+			{
+				break;
+			}
+			at = amp + 1;
+		}
+	}
+	config_load_quiet();
+	if (!storage_select() || !storage().open())
+	{
+		fprintf(stderr, "merc-server: cannot open the world\n");
+		return(1);
+	}
+	ApiReply r = web_api(what, params);
+	storage().close();
+	printf("%s\n", r.json.c_str());
+	return(r.status==200 ? 0 : 1);
 }

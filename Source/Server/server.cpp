@@ -32,6 +32,7 @@
 
 #include "server.h"
 #include "storage.h"
+#include "web.h"
 #include "config.h"
 #include "cli.h"
 #include "world.h"
@@ -974,11 +975,13 @@ int cmd_serve(const ServeOptions &opt)
 
 	xlog("Entering game loop...");
 	checkpoint_start(restored[0]==0);   /* just restored: the newest checkpoint is this world */
+	web_start();            /* the game runs on without it if its port is taken */
 	console_start(opt.port);
 	/* from here on the terminal is the console; the log is in the file */
 	log_set_echo(log_warnings_wanted() ? LogEcho::warnings : LogEcho::none);
 
 	game.run(net);
+	web_stop();
 
 	checkpoint_finish();
 	world.globals->flags &= ~GF_DIRTY;

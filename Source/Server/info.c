@@ -911,7 +911,11 @@ int main(int argc, char *args[])
 		srank = atoi(query + 5);
 	}
 
-	chdir("/home/merc");
+	/* the world: /home/merc, or MERC_DATA_DIR (tests, other installs) */
+	if (chdir(getenv("MERC_DATA_DIR") ? getenv("MERC_DATA_DIR") : "/home/merc"))
+	{
+		query = NULL;
+	}
 
 	printf("Content-Type: text/html\n\n");
 	printf("<html><head><title>Server Info</title></head>\n");

@@ -22,7 +22,7 @@ CXX     = g++
 DEBUG   = -g
 # The server is C++20. -fwrapv -fno-strict-aliasing keep the semantics the
 # legacy code was written against (wrapping signed overflow, type punning).
-CXXFLAGS = -std=gnu++20 -Wall -Wshadow -O3 $(DEBUG) -fwrapv -fno-strict-aliasing -isystem $(SQLITE_DIR) $(EXTRA_CXXFLAGS)
+CXXFLAGS = -std=gnu++20 -Wall -Wshadow -O3 $(DEBUG) -fwrapv -fno-strict-aliasing -isystem $(SQLITE_DIR) -isystem ../third_party/httplib $(EXTRA_CXXFLAGS)
 # The C tools (web CGIs) share data.h with the server.
 # -std=gnu99 -fgnu89-inline -fcommon -fwrapv keep their legacy semantics.
 LEGACY  = -std=gnu99 -fgnu89-inline -fcommon -fwrapv -fno-strict-aliasing
@@ -48,10 +48,10 @@ SERVER_SRCS = server.cpp world.cpp svr_tick.cpp svr_act.cpp driver.cpp svr_god.c
 	item_tick.cpp item_step.cpp look_driver.cpp svr_effect.cpp \
 	driver_etc.cpp driver_generic.cpp populate.cpp helper.cpp skill.cpp skill_driver.cpp \
 	talk.cpp area.cpp path.cpp stunrun.cpp cityattack.cpp npc_malte.cpp lab9.cpp rdtsc.cpp \
-	ccp_driver.cpp sim.cpp config.cpp main.cpp cli.cpp admin.cpp console.cpp checkpoint.cpp attach.cpp lineedit.cpp connection.cpp netserver.cpp game.cpp item_behaviour.cpp npc_special.cpp storage.cpp db.cpp db_schema.cpp  record_db.cpp globals_db.cpp record_fields.cpp map_db.cpp world_db.cpp snapshot.cpp toml.cpp content.cpp
+	ccp_driver.cpp sim.cpp config.cpp main.cpp cli.cpp admin.cpp console.cpp checkpoint.cpp attach.cpp lineedit.cpp connection.cpp netserver.cpp game.cpp item_behaviour.cpp npc_special.cpp storage.cpp db.cpp db_schema.cpp  record_db.cpp globals_db.cpp record_fields.cpp map_db.cpp world_db.cpp snapshot.cpp toml.cpp content.cpp web.cpp web_api.cpp
 SERVER_OBJS = $(SERVER_SRCS:%.cpp=$(OBJDIR)/%.o)
 
-HEADERS = toml.h content.h snapshot.h world_db.h map_db.h record_fields.h bans.h globals_db.h record_db.h db.h db_schema.h storage.h effect_behaviour.h skills.h npc_special.h items.h item_behaviour.h game.h netserver.h connection.h protocol.h lineedit.h logfile.h checkpoint.h console.h entity.h chardata.h itemdrivers.h effects.h world.h cli.h client.h config.h data.h funcs.h gendefs.h globals.h server.h driver.h \
+HEADERS = web.h web_api.h toml.h content.h snapshot.h world_db.h map_db.h record_fields.h bans.h globals_db.h record_db.h db.h db_schema.h storage.h effect_behaviour.h skills.h npc_special.h items.h item_behaviour.h game.h netserver.h connection.h protocol.h lineedit.h logfile.h checkpoint.h console.h entity.h chardata.h itemdrivers.h effects.h world.h cli.h client.h config.h data.h funcs.h gendefs.h globals.h server.h driver.h \
 	lab9.h macros.h numbers.h npc.h
 
 CGILIB_OBJS = $(OBJDIR)/cgilib/cgi-lib.o $(OBJDIR)/cgilib/html-lib.o \
@@ -65,7 +65,7 @@ WEB       = /var/www/html/
 USERNAME := $(shell logname 2>/dev/null || id -un)
 
 .PHONY: all clean asan run deps install install-data editor-password test test-asan check \
-	check-unit check-golden check-golden-sqlite check-layout check-editor check-smoke check-smoke-sqlite check-smoke-asan golden-bin
+	check-unit check-golden check-golden-sqlite check-layout check-editor check-api check-smoke check-smoke-sqlite check-smoke-asan golden-bin
 
 all: $(SERVER_BIN) info.cgi acct.cgi
 
@@ -107,13 +107,13 @@ test: $(TEST_BIN)
 # identical to the original server), the on-disk layout, and a real login
 # over the network, also under AddressSanitizer. Needs gdb and python3.
 # First all four builds in parallel (normal, unit tests, golden, ASan), then
-# the eight checks side by side; each check's output is printed in one piece
+# the nine checks side by side; each check's output is printed in one piece
 # when it finishes. The smoke tests use different ports.
 NPROC := $(shell nproc 2>/dev/null || echo 4)
 check:
 	$(MAKE) $(SQLITE_OBJ)
-	$(MAKE) -j$(NPROC) $(TEST_BIN) $(SERVER_BIN) acct.cgi golden-bin asan
-	$(MAKE) -j8 --output-sync=target check-unit check-golden check-golden-sqlite check-layout check-editor check-smoke check-smoke-sqlite check-smoke-asan
+	$(MAKE) -j$(NPROC) $(TEST_BIN) $(SERVER_BIN) acct.cgi info.cgi golden-bin asan
+	$(MAKE) -j9 --output-sync=target check-unit check-golden check-golden-sqlite check-layout check-editor check-api check-smoke check-smoke-sqlite check-smoke-asan
 	@echo "check: all passed"
 
 check-unit:
@@ -122,6 +122,8 @@ check-golden:
 	tests/golden/golden.sh
 check-golden-sqlite:
 	tests/golden/golden.sh --sqlite
+check-api:
+	tests/web/api_parity.sh ./$(SERVER_BIN) ./info.cgi
 check-editor:
 	tests/web/editor_test.sh ./acct.cgi
 check-layout:

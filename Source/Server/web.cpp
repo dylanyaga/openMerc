@@ -1,0 +1,147 @@
+/*
+ * The web port (web.h).
+ */
+#include "httplib.h"
+
+#include <chrono>
+#include <deque>
+#include <future>
+#include <map>
+#include <memory>
+#include <mutex>
+#include <string>
+#include <thread>
+
+#include "web_api.h"
+#include "server.h"
+#include "config.h"
+#include "web.h"
+
+namespace {
+
+struct Job
+{
+	std::string what;
+	std::map<std::string, std::string> params;
+	std::promise<ApiReply> reply;
+};
+
+std::unique_ptr<httplib::Server> server;
+std::thread thread;
+std::mutex queue_mutex;
+std::deque<std::shared_ptr<Job>> queue;
+int listening = 0;
+int timeout_ms = 3000;
+
+void json(httplib::Response &res, int status, const std::string &body)
+{
+	res.status = status;
+	res.set_header("Cache-Control", "no-store");
+	res.set_content(body, "application/json");
+}
+
+void api(const httplib::Request &req, httplib::Response &res)
+{
+	auto job = std::make_shared<Job>();
+	std::future<ApiReply> answer = job->reply.get_future();
+
+	job->what = req.matches[1];
+	for (const auto &p : req.params)
+	{
+		job->params[p.first] = p.second;
+	}
+	{
+		std::lock_guard<std::mutex> lock(queue_mutex);
+
+		queue.push_back(job);
+	}
+	if (answer.wait_for(std::chrono::milliseconds(timeout_ms))!=std::future_status::ready)
+	{
+		json(res, 503, "{\"error\":\"the game server is busy; try again\"}");
+		return;
+	}
+	ApiReply r = answer.get();
+	json(res, r.status, r.json);
+}
+
+} // namespace
+
+bool web_start(void)
+{
+	int port = atoi(config_get("web_port", "8080"));
+	std::string bind = config_get("web_bind", "127.0.0.1"), root = config_get("web_root", "web");
+
+	timeout_ms = atoi(config_get("web_timeout_ms", "3000"));
+	if (port<=0)
+	{
+		xlog("Web: off (web_port = 0)");
+		return(true);
+	}
+	server = std::make_unique<httplib::Server>();
+	server->Get(R"(/api/(.+))", api);
+	server->set_default_headers({ { "X-Content-Type-Options", "nosniff" } });
+	/* SO_REUSEADDR only: httplib's default adds SO_REUSEPORT, which would let
+	   a second server share the port and take half the requests */
+	server->set_socket_options([](socket_t sock) {
+		int yes = 1;
+
+		setsockopt(sock, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(yes));
+	});
+	bool files = server->set_mount_point("/", root);
+	if (!server->bind_to_port(bind, port))
+	{
+		xlog("WARNING: web: cannot listen on %s:%d (in use?); running without the web port", bind.c_str(), port);
+		server.reset();
+		return(false);
+	}
+	listening = port;
+	thread = std::thread([] { server->listen_after_bind(); });
+	xlog("Web: http://%s:%d/ (API under /api/%s%s)", bind.c_str(), port, files ? ", files from " : "; no ",
+	     files ? root.c_str() : "web_root directory, so no site");
+	return(true);
+}
+
+int web_port(void)
+{
+	return(listening);
+}
+
+void web_poll(void)
+{
+	std::deque<std::shared_ptr<Job>> jobs;
+
+	{
+		std::lock_guard<std::mutex> lock(queue_mutex);
+
+		jobs.swap(queue);
+	}
+	for (auto &job : jobs)
+	{
+		job->reply.set_value(web_api(job->what, job->params));
+	}
+}
+
+void web_stop(void)
+{
+	if (!server)
+	{
+		return;
+	}
+	server->stop();
+	if (thread.joinable())
+	{
+		thread.join();
+	}
+	{
+		std::lock_guard<std::mutex> lock(queue_mutex);
+
+		for (auto &job : queue)
+		{
+			job->reply.set_value({ 503, "{\"error\":\"the game server is shutting down\"}" });
+		}
+		queue.clear();
+	}
+	server.reset();
+	listening = 0;
+	xlog("Web: stopped");
+}

@@ -16,6 +16,12 @@ void log_configure(void);           /* serve: read log_max_mb / log_keep (after 
 enum class LogEcho { none, warnings, all };
 void log_set_echo(LogEcho mode);
 bool log_warnings_wanted(void);     /* server.conf console_warnings (default on) */
+LogEcho log_get_echo(void);
+
+/* gets every log line (stamped) while set, with the log lock held, maybe
+   from another thread; then the log no longer prints to stdout itself */
+typedef void (*LogListener)(const char *line, bool warn, LogEcho mode);
+void log_set_listener(LogListener listener);
 const char *log_file_name(void);    /* the log file being written */
 void log_reopen_request(void);      /* async-signal-safe: reopen at the next line */
 

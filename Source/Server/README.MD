@@ -19,12 +19,16 @@ or `--data-dir DIR`.
 |---|---|
 | `serve` | run the game server in this terminal with a console; the log goes to `server.log` (`--log-file FILE`). `--port N` (default `$MERC_PORT`, else 5555), `--allow-dirty` to start after a crash |
 | `populate`, `remove`, `wipe`, `lights`, `skills`, `load-chars`, `save-chars` | maintenance jobs (the server must be stopped); `populate`, `remove`, `wipe`, `load-chars` and `restore` ask you to type their name first (`--yes` skips that, e.g. in scripts) |
+| `status` | is a server running here; its uptime, players, traffic; the newest checkpoint (exit 3 = not running) |
+| `stop [now \| <minutes> [reason] \| cancel]` | shut the running server down (`now` waits until it is down) or plan/cancel a shutdown |
+| `attach` | the console of the running server, from any shell; `detach` (or Ctrl+D) leaves it running |
 | `reset-password <player>` | new login keys for a player (works while the server runs) |
 | `respawn <number\|name>` | reset an NPC template now, or list templates matching a name |
 | `restore [list\|<checkpoint>]` | put the newest (or a named) checkpoint back after a crash (server stopped); `list` shows them |
 | `simulate --ticks N --seed S [--script F] [--capture F]` | the game without network, deterministic (see below) |
 
-The server console (while `serve` runs):
+The server console (while `serve` runs, in its terminal or through `merc-server attach`;
+in an attached console `exit`/`quit`/`detach` leave, `shutdown` stops the server):
 
 | Command | What it does |
 |---|---|
@@ -48,6 +52,31 @@ The server console (while `serve` runs):
 
 Actions are also written to the log. Without a terminal (stdin closed, e.g. under a service
 manager) the server runs without the console.
+
+### Running it as a service
+
+`serve` stays in the foreground, so a service manager can run it directly; the console is then
+reachable with `merc-server attach` (through `server.sock` next to `.dat/`, owner only). Example
+systemd unit (`/etc/systemd/system/merc.service`):
+
+```
+[Unit]
+Description=Mercenaries of Astonia server
+After=network.target
+
+[Service]
+User=merc
+WorkingDirectory=/home/merc
+ExecStart=/home/merc/merc-server serve
+ExecStop=/home/merc/merc-server stop
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+```
+
+After a crash the server refuses to start until you choose (`merc-server restore` or
+`--allow-dirty`), so `Restart=on-failure` will not run it on a half-finished tick by itself.
 
 Old forms: `./server console` → `merc-server serve --allow-dirty`,
 `./server` → `merc-server serve` (or `./start.sh` for a tmux session), `./server pop|rem|light|skill|load|save` →

@@ -20,6 +20,18 @@ static std::string trim(const std::string &s)
 	return(a==std::string::npos ? std::string() : s.substr(a, b - a + 1));
 }
 
+static bool quiet = false;
+
+int config_load_quiet(void)
+{
+	int r;
+
+	quiet = true;
+	r = config_load("server.conf");
+	quiet = false;
+	return(r);
+}
+
 int config_load(const char *file)
 {
 	FILE *f = fopen(file, "r");
@@ -31,7 +43,10 @@ int config_load(const char *file)
 	{
 		if (errno==ENOENT)
 		{
-			xlog("No %s, using the default settings", file);
+			if (!quiet)
+			{
+				xlog("No %s, using the default settings", file);
+			}
 			return(0);
 		}
 		xlog("Cannot read %s: %s", file, strerror(errno));
@@ -60,7 +75,10 @@ int config_load(const char *file)
 	}
 	fclose(f);
 
-	xlog("Read %d setting(s) from %s", (int)settings.size(), file);
+	if (!quiet)
+	{
+		xlog("Read %d setting(s) from %s", (int)settings.size(), file);
+	}
 	return(bad ? -1 : 0);
 }
 

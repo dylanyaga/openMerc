@@ -14,7 +14,12 @@
 #include <cstdlib>
 #include <cstring>
 #include <vector>
+#include <list>
+#include <mutex>
 #include <poll.h>
+#include <sys/socket.h>
+#include <sys/stat.h>
+#include <sys/un.h>
 #include <string>
 #include <strings.h>
 #include <unistd.h>
@@ -29,10 +34,30 @@
 
 extern volatile int quit;
 
-static bool enabled = false;
-static std::string pending;         /* typed, not yet a full line */
 static time_t started;
-static bool following = false;     /* log follow: the live log is shown until Enter */
+
+/* who is typing: the terminal the server runs in, or a client that
+   attached through the console socket (merc-server attach / status / stop) */
+struct Session
+{
+	int fd = -1;                /* socket; -1 = the terminal (stdin/stdout) */
+	bool input = true;          /* still reading (terminal: stdin usable) */
+	bool once = false;          /* "@once <command>": run it, reply, close (status, stop) */
+	bool closing = false;       /* close once the output is sent */
+	bool following = false;     /* log follow: every log line until Enter */
+	std::string in, outbuf;     /* typed, not yet a line / to send */
+	time_t warn_minute = 0;     /* warnings shown this minute (at most WARNINGS_PER_MINUTE) */
+	int warn_shown = 0;
+};
+
+#define WARNINGS_PER_MINUTE 10
+#define MAX_SESSIONS        8
+#define SOCKET_NAME         "server.sock"
+
+static std::list<Session> sessions;     /* the terminal first */
+static std::mutex sessions_mutex;       /* the log listener runs on other threads too */
+static Session *current = nullptr;      /* the session whose command is running */
+static int listen_fd = -1;
 
 /* a shutdown with a countdown (shutdown <minutes> [reason]) */
 static time_t shutdown_at = 0;      /* 0 = none planned */
@@ -108,7 +133,70 @@ static void out(const char *format, ...)
 	va_start(args, format);
 	vsnprintf(buf, sizeof(buf), format, args);
 	va_end(args);
-	log_terminal_line(buf);
+	if (current && current->fd>=0)
+	{
+		std::lock_guard<std::mutex> lock(sessions_mutex);
+
+		current->outbuf += buf;
+		current->outbuf += '\n';
+	}
+	else
+	{
+		log_terminal_line(buf);
+	}
+}
+
+/* every log line (log lock held; maybe the checkpoint thread): to the
+   sessions that want it - all of them while starting/stopping or
+   following, else only warnings, rate-limited per session */
+static void console_log_line(const char *line, bool warn, LogEcho mode)
+{
+	std::lock_guard<std::mutex> lock(sessions_mutex);
+	time_t now = time(NULL);
+
+	for (Session &s : sessions)
+	{
+		std::string text;
+
+		if (s.once)
+		{
+			continue;
+		}
+		if (mode==LogEcho::all || s.following)
+		{
+			text = std::string(line) + "\n";
+		}
+		else if (mode==LogEcho::warnings && warn)
+		{
+			if (now / 60!=s.warn_minute)
+			{
+				s.warn_minute = now / 60;
+				s.warn_shown = 0;
+			}
+			if (s.warn_shown<WARNINGS_PER_MINUTE)
+			{
+				text = std::string("! ") + line + "\n";
+			}
+			else if (s.warn_shown==WARNINGS_PER_MINUTE)
+			{
+				text = "! (more warnings this minute: see the log)\n";
+			}
+			s.warn_shown++;
+		}
+		if (text.empty())
+		{
+			continue;
+		}
+		if (s.fd<0)
+		{
+			fputs(text.c_str(), stdout);    /* the log lock is held: no mixing */
+			fflush(stdout);
+		}
+		else if (s.outbuf.size()<(1u << 20))
+		{
+			s.outbuf += text;
+		}
+	}
 }
 
 /* an online player by exact or unique-prefix name (like the god commands) */
@@ -274,8 +362,11 @@ static void cmd_log(const char *args)
 	if (strcasecmp(args, "follow")==0 || strcasecmp(args, "f")==0)
 	{
 		out("Following the log; press Enter to stop.");
-		following = true;
-		log_set_echo(LogEcho::all);
+		{
+			std::lock_guard<std::mutex> lock(sessions_mutex);
+
+			current->following = true;
+		}
 		return;
 	}
 	n = *args ? atoi(args) : 20;
@@ -538,6 +629,18 @@ static void cmd_shutdown(const char *args)
 	    "shutdown cancel stops it.", minutes);
 }
 
+/* leave an attached console; on the terminal it only says how to stop */
+static void cmd_detach(const char *)
+{
+	if (current->fd<0)
+	{
+		out("This is the server's own terminal: use shutdown to stop the server.");
+		return;
+	}
+	out("Detached; the server keeps running.");
+	current->closing = true;
+}
+
 static const struct
 {
 	const char *name;
@@ -558,15 +661,19 @@ static const struct
 	{ "bans", cmd_bans },
 	{ "config", cmd_config },
 	{ "save", cmd_save },
-	{ "shutdown", cmd_shutdown }, { "quit", cmd_shutdown }, { "exit", cmd_shutdown },
+	{ "shutdown", cmd_shutdown },
+	{ "detach", cmd_detach }, { "exit", cmd_detach }, { "quit", cmd_detach },
 };
 
 static void run_line(std::string line)
 {
-	if (following)      /* any line ends log follow; a command in it still runs */
+	if (current->following)     /* any line ends log follow; a command in it still runs */
 	{
-		following = false;
-		log_set_echo(log_warnings_wanted() ? LogEcho::warnings : LogEcho::none);
+		{
+			std::lock_guard<std::mutex> lock(sessions_mutex);
+
+			current->following = false;
+		}
 		out("(stopped following the log)");
 	}
 
@@ -602,48 +709,220 @@ static void run_line(std::string line)
 	out("Unknown command \"%s\" (type help).", cmd.c_str());
 }
 
+/* the console socket next to .dat/ (owner only): merc-server attach etc. */
+static void open_socket(void)
+{
+	struct sockaddr_un addr;
+
+	memset(&addr, 0, sizeof(addr));
+	addr.sun_family = AF_UNIX;
+	snprintf(addr.sun_path, sizeof(addr.sun_path), "%s", SOCKET_NAME);
+	unlink(SOCKET_NAME);    /* a stale one: only one server runs per world (checked at start) */
+	listen_fd = socket(AF_UNIX, SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0);
+	if (listen_fd==-1 || bind(listen_fd, (struct sockaddr *)&addr, sizeof(addr)) ||
+	    chmod(SOCKET_NAME, 0600) || listen(listen_fd, 4))
+	{
+		xlog("Console socket %s: %s (merc-server attach/status/stop won't work)", SOCKET_NAME, strerror(errno));
+		if (listen_fd!=-1)
+		{
+			close(listen_fd);
+			listen_fd = -1;
+		}
+	}
+}
+
 void console_start(int port)
 {
 	struct pollfd p = { 0, POLLIN, 0 };
+	Session term;
 
 	started = time(NULL);
-	/* no usable stdin (closed or not readable): run without a console */
-	enabled = poll(&p, 1, 0)>=0 && !(p.revents & (POLLNVAL | POLLERR));
-	out("Server running on port %d. The log is in %s (console: log [lines]).", port, log_file_name());
-	if (enabled)
+	/* no usable stdin (closed, not readable): the terminal still shows
+	   warnings and the shutdown, but takes no commands */
+	term.input = poll(&p, 1, 0)>=0 && !(p.revents & (POLLNVAL | POLLERR));
 	{
-		out("Console ready: type help for the commands.");
+		struct stat st;
+
+		/* /dev/null and the like (a service manager): no one types there */
+		if (term.input && fstat(0, &st)==0 && S_ISCHR(st.st_mode) && !isatty(0))
+		{
+			term.input = false;
+		}
+	}
+	{
+		std::lock_guard<std::mutex> lock(sessions_mutex);
+
+		sessions.push_back(term);
+	}
+	current = &sessions.front();
+	open_socket();
+	log_set_listener(console_log_line);
+	out("Server running on port %d. The log is in %s (console: log [lines]).", port, log_file_name());
+	if (term.input)
+	{
+		out("Console ready: type help for the commands. Other shells: merc-server attach.");
+	}
+}
+
+/* send what a session has queued (main thread) */
+static void flush_session(Session &s)
+{
+	std::lock_guard<std::mutex> lock(sessions_mutex);
+	ssize_t n;
+
+	while (!s.outbuf.empty())
+	{
+		n = send(s.fd, s.outbuf.data(), s.outbuf.size(), MSG_NOSIGNAL | MSG_DONTWAIT);
+		if (n<0 && errno==EINTR)
+		{
+			continue;
+		}
+		if (n<=0)
+		{
+			if (n<0 && errno!=EAGAIN && errno!=EWOULDBLOCK)
+			{
+				s.closing = true;
+				s.outbuf.clear();
+			}
+			break;
+		}
+		s.outbuf.erase(0, (size_t)n);
+	}
+}
+
+/* run the complete lines a session has typed */
+static void run_lines(Session &s)
+{
+	size_t nl;
+
+	while (!s.closing && (nl = s.in.find('\n'))!=std::string::npos)
+	{
+		std::string line = s.in.substr(0, nl);
+
+		s.in.erase(0, nl + 1);
+		current = &s;
+		if (s.fd>=0 && line.compare(0, 6, "@once ")==0)
+		{
+			s.once = true;
+			s.closing = true;
+			line.erase(0, 6);
+		}
+		run_line(line);
+		current = &sessions.front();
+	}
+	if (s.in.size()>4096)
+	{
+		s.in.clear();       /* not someone typing: drop it */
 	}
 }
 
 void console_poll(void)
 {
-	struct pollfd p = { 0, POLLIN, 0 };
 	char buf[512];
 	ssize_t len;
-	size_t nl;
+	int fd;
 
 	shutdown_countdown();
-	if (!enabled || poll(&p, 1, 0)<=0)
-	{
-		return;
-	}
-	len = read(0, buf, sizeof(buf));
-	if (len<=0)
-	{
-		enabled = false;        /* end of input (e.g. /dev/null): keep serving, stop reading */
-		return;
-	}
-	pending.append(buf, (size_t)len);
-	while ((nl = pending.find('\n'))!=std::string::npos)
-	{
-		std::string line = pending.substr(0, nl);
 
-		pending.erase(0, nl + 1);
-		run_line(line);
-	}
-	if (pending.size()>4096)
+	/* new attach / status / stop clients */
+	while (listen_fd!=-1 && (fd = accept4(listen_fd, nullptr, nullptr, SOCK_NONBLOCK | SOCK_CLOEXEC))!=-1)
 	{
-		pending.clear();        /* not a terminal user: drop it */
+		std::lock_guard<std::mutex> lock(sessions_mutex);
+		Session s;
+
+		if (sessions.size()>MAX_SESSIONS)
+		{
+			close(fd);
+			continue;
+		}
+		s.fd = fd;
+		sessions.push_back(s);
+	}
+
+	for (Session &s : sessions)
+	{
+		struct pollfd p = { s.fd<0 ? 0 : s.fd, POLLIN, 0 };
+
+		if (!s.input || s.closing || poll(&p, 1, 0)<=0)
+		{
+			continue;
+		}
+		len = s.fd<0 ? read(0, buf, sizeof(buf)) : recv(s.fd, buf, sizeof(buf), MSG_DONTWAIT);
+		if (len<0 && (errno==EAGAIN || errno==EINTR))
+		{
+			continue;
+		}
+		if (len<=0)
+		{
+			s.input = false;        /* the terminal: keep serving, stop reading; a client: gone */
+			if (s.fd>=0)
+			{
+				s.closing = true;
+			}
+			continue;
+		}
+		s.in.append(buf, (size_t)len);
+		run_lines(s);
+	}
+
+	/* send queued output; drop finished clients */
+	for (auto i = sessions.begin(); i!=sessions.end();)
+	{
+		if (i->fd>=0)
+		{
+			flush_session(*i);
+			if (i->closing && i->outbuf.empty())
+			{
+				std::lock_guard<std::mutex> lock(sessions_mutex);
+
+				close(i->fd);
+				i = sessions.erase(i);
+				continue;
+			}
+		}
+		++i;
+	}
+}
+
+void console_finish(void)
+{
+	time_t until = time(NULL) + 2;
+
+	/* deliver the last lines (the shutdown) to attached clients */
+	for (bool pending = true; pending && time(NULL)<until;)
+	{
+		pending = false;
+		for (Session &s : sessions)
+		{
+			if (s.fd>=0 && !s.outbuf.empty())
+			{
+				flush_session(s);
+				pending = pending || !s.outbuf.empty();
+			}
+		}
+		if (pending)
+		{
+			usleep(20000);
+		}
+	}
+	log_set_listener(nullptr);
+	{
+		std::lock_guard<std::mutex> lock(sessions_mutex);
+
+		for (Session &s : sessions)
+		{
+			if (s.fd>=0)
+			{
+				close(s.fd);
+			}
+		}
+		sessions.clear();
+		current = nullptr;
+	}
+	if (listen_fd!=-1)
+	{
+		close(listen_fd);
+		listen_fd = -1;
+		unlink(SOCKET_NAME);
 	}
 }

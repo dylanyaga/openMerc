@@ -82,8 +82,19 @@ static bool is_warning(const char *text)
 	return(false);
 }
 
-/* at most this many warnings a minute reach the terminal */
-#define WARNINGS_PER_MINUTE 10
+static LogListener log_listener = nullptr;   /* the console, while serving */
+
+void log_set_listener(LogListener l)
+{
+	std::lock_guard<std::mutex> lock(log_mutex);
+
+	log_listener = l;
+}
+
+LogEcho log_get_echo(void)
+{
+	return((LogEcho)log_echo.load());
+}
 
 void log_configure(void)
 {
@@ -174,31 +185,19 @@ static void log_line(const char *text, bool warn)
 	}
 	fprintf(logfp, "%s%s\n", stamp, text);
 	fflush(logfp);
-	if (logfp!=stdout && log_echo==(int)LogEcho::all)
+	if (logfp!=stdout)
 	{
-		fprintf(stdout, "%s%s\n", stamp, text);
-		fflush(stdout);
-	}
-	else if (logfp!=stdout && log_echo==(int)LogEcho::warnings && warn)
-	{
-		static time_t minute = 0;
-		static int shown = 0;
+		std::string line = std::string(stamp) + text;
 
-		if (t / 60!=minute)
+		if (log_listener)
 		{
-			minute = t / 60;
-			shown = 0;
+			log_listener(line.c_str(), warn, (LogEcho)log_echo.load());    /* the console decides */
 		}
-		if (shown<WARNINGS_PER_MINUTE)
+		else if (log_echo==(int)LogEcho::all)
 		{
-			fprintf(stdout, "! %s%s\n", stamp, text);
+			fprintf(stdout, "%s\n", line.c_str());
+			fflush(stdout);
 		}
-		else if (shown==WARNINGS_PER_MINUTE)
-		{
-			fprintf(stdout, "! (more warnings this minute: see the log)\n");
-		}
-		shown++;
-		fflush(stdout);
 	}
 	if (log_max_bytes>0 && logfp!=stdout && logfp!=stderr && ftell(logfp)>=log_max_bytes)
 	{
@@ -1298,7 +1297,7 @@ int cmd_serve(const ServeOptions &opt)
 
 			fprintf(stderr, "merc-server: the data files were not shut down cleanly (crash or kill);\n"
 			        "they may hold a half-finished tick. Either:\n");
-			config_load("server.conf");
+			config_load_quiet();
 			if (checkpoint_newest(name, sizeof(name), &age))
 			{
 				fprintf(stderr, "  merc-server restore          go back to the last checkpoint, %s (%ld min ago)\n",
@@ -1418,6 +1417,7 @@ int cmd_serve(const ServeOptions &opt)
 
 	xlog("Server down (%d,%d)", see_hit, see_miss);
 	unlink("server.pid");
+	console_finish();
 	if (logfp!=stdout)
 	{
 		fclose(logfp);

@@ -11,6 +11,9 @@
 /* read the settings (call once at start-up); 0 = ok or no file, -1 = error */
 int config_load(const char *file);
 
+/* the same without the "Read N settings" line (CLI client commands); errors still show */
+int config_load_quiet(void);
+
 /* the value of key, or def if it isn't set */
 const char *config_get(const char *key, const char *def);
 

@@ -23,6 +23,7 @@
 #include "server.h"
 #include "cli.h"
 #include "checkpoint.h"
+#include "console.h"
 
 namespace {
 
@@ -54,7 +55,7 @@ const Option options[] = {
 	{ "version",     0,             false, "      show the version" },
 };
 
-enum class Cmd { serve, maintenance, simulate, reset_password, respawn, restore, help };
+enum class Cmd { serve, maintenance, simulate, reset_password, respawn, restore, attach, status, stop, help };
 
 struct Command
 {
@@ -92,6 +93,12 @@ const Command commands[] = {
 	  "give a player new login keys (their login file stops working)", false, nullptr },
 	{ "respawn", Cmd::respawn, {}, 0, 1, 1, "<template-number|name>",
 	  "reset an NPC template now, or list the templates matching a name", false, nullptr },
+	{ "attach", Cmd::attach, {}, 0, 0, 0, "",
+	  "the console of the server running here (detach leaves it running)", false, nullptr },
+	{ "status", Cmd::status, {}, 0, 0, 0, "",
+	  "is a server running here: its stats, the last checkpoint (exit 3 = not running)", false, nullptr },
+	{ "stop", Cmd::stop, {}, 0, 0, 20, "[now | <minutes> [reason] | cancel]",
+	  "shut the server down (now: wait until it is down) or plan a shutdown", false, nullptr },
 	{ "restore", Cmd::restore, {}, O_YES, 0, 1, "[list|<checkpoint>]",
 	  "put the newest (or a named) checkpoint back in .dat/; list shows them", true, "restore" },
 	{ "help", Cmd::help, {}, 0, 0, 1, "[command]", "show help", false },
@@ -474,6 +481,20 @@ int main(int argc, char *argv[])
 		return(cmd_reset_password(args[1].c_str()));
 	case Cmd::respawn:
 		return(cmd_respawn(args[1].c_str()));
+	case Cmd::attach:
+		return(cmd_attach());
+	case Cmd::status:
+		return(cmd_status());
+	case Cmd::stop:
+	{
+		std::string rest;
+
+		for (size_t i = 1; i<args.size(); i++)
+		{
+			rest += (i>1 ? " " : "") + args[i];
+		}
+		return(cmd_stop(rest.c_str()));
+	}
 	case Cmd::restore:
 		return(cmd_restore(args.size()>1 ? args[1].c_str() : nullptr));
 	case Cmd::help:

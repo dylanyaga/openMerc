@@ -1,0 +1,245 @@
+/*
+ * merc-server attach / status / stop: clients of a running server's console
+ * socket (server.sock next to .dat/, owner only; see console.cpp).
+ *
+ *   attach         the console, as if typed in the server's own terminal;
+ *                  detach (or Ctrl+D) leaves it running
+ *   status         is a server running here; its stats; the last checkpoint
+ *   stop [args]    shutdown [args] through the console; without args it
+ *                  waits until the server is down
+ */
+#include <cerrno>
+#include <csignal>
+#include <cstdio>
+#include <cstring>
+#include <fcntl.h>
+#include <poll.h>
+#include <string>
+#include <vector>
+#include <sys/socket.h>
+#include <sys/un.h>
+#include <unistd.h>
+
+#include "server.h"
+#include "cli.h"
+#include "console.h"
+#include "checkpoint.h"
+#include "config.h"
+
+#define SOCKET_NAME "server.sock"
+
+/* -1 if no server listens here */
+static int connect_console(void)
+{
+	struct sockaddr_un addr;
+	int fd = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
+
+	if (fd==-1)
+	{
+		return(-1);
+	}
+	memset(&addr, 0, sizeof(addr));
+	addr.sun_family = AF_UNIX;
+	snprintf(addr.sun_path, sizeof(addr.sun_path), "%s", SOCKET_NAME);
+	if (connect(fd, (struct sockaddr *)&addr, sizeof(addr)))
+	{
+		close(fd);
+		return(-1);
+	}
+	return(fd);
+}
+
+static bool send_all(int fd, const std::string &s)
+{
+	size_t off = 0;
+
+	while (off<s.size())
+	{
+		ssize_t n = send(fd, s.data() + off, s.size() - off, MSG_NOSIGNAL);
+
+		if (n<0 && errno==EINTR)
+		{
+			continue;
+		}
+		if (n<=0)
+		{
+			return(false);
+		}
+		off += (size_t)n;
+	}
+	return(true);
+}
+
+/* one command; prints the reply (the server closes when done) */
+static bool once(const std::string &command)
+{
+	char buf[4096];
+	ssize_t n;
+	int fd = connect_console();
+
+	if (fd==-1)
+	{
+		return(false);
+	}
+	if (!send_all(fd, "@once " + command + "\n"))
+	{
+		close(fd);
+		return(false);
+	}
+	while ((n = recv(fd, buf, sizeof(buf), 0))>0 || (n<0 && errno==EINTR))
+	{
+		if (n>0)
+		{
+			fwrite(buf, 1, (size_t)n, stdout);
+		}
+	}
+	close(fd);
+	fflush(stdout);
+	return(true);
+}
+
+static void print_checkpoint(void)
+{
+	char name[128];
+	long age;
+
+	if (checkpoint_newest(name, sizeof(name), &age))
+	{
+		printf("Newest checkpoint: %s (%ld min ago).\n", name, age / 60);
+	}
+	else
+	{
+		printf("No checkpoints.\n");
+	}
+}
+
+int cmd_status(void)
+{
+	struct global g;
+	char cwd[4096];
+	int pid = running_server_pid(), fd;
+
+	config_load_quiet();
+	if (!getcwd(cwd, sizeof(cwd)))
+	{
+		strcpy(cwd, ".");
+	}
+	if (pid)
+	{
+		printf("Server running (pid %d) in %s.\n", pid, cwd);
+		if (!once("stats"))
+		{
+			printf("(its console socket does not answer)\n");
+		}
+		print_checkpoint();
+		return(0);
+	}
+
+	printf("No server is running in %s.\n", cwd);
+	fd = open(DATDIR "/global.dat", O_RDONLY);
+	if (fd!=-1 && read(fd, &g, sizeof(g))==(ssize_t)sizeof(g))
+	{
+		printf((g.flags & GF_DIRTY) ? "It was NOT shut down cleanly: merc-server serve explains the choices.\n"
+		       : "It was shut down cleanly.\n");
+	}
+	if (fd!=-1)
+	{
+		close(fd);
+	}
+	print_checkpoint();
+	return(3);      /* like a service manager's "not running" */
+}
+
+int cmd_stop(const char *args)
+{
+	int pid = running_server_pid(), n;
+	bool now = !args || !*args || strcmp(args, "now")==0;
+
+	if (!pid)
+	{
+		fprintf(stderr, "merc-server: no server is running here\n");
+		return(1);
+	}
+	if (!once(std::string("shutdown") + (args && *args ? std::string(" ") + args : "")))
+	{
+		if (!now)
+		{
+			fprintf(stderr, "merc-server: the server's console socket does not answer\n");
+			return(1);
+		}
+		kill(pid, SIGTERM);     /* an older server without the socket */
+	}
+	if (!now)
+	{
+		return(0);
+	}
+	printf("Waiting for the server (pid %d) to shut down...\n", pid);
+	fflush(stdout);
+	for (n = 0; n<1200 && kill(pid, 0)==0; n++)
+	{
+		usleep(100000);
+	}
+	if (kill(pid, 0)==0)
+	{
+		fprintf(stderr, "merc-server: still running after 2 minutes\n");
+		return(1);
+	}
+	printf("Server stopped.\n");
+	return(0);
+}
+
+int cmd_attach(void)
+{
+	int pid = running_server_pid(), fd = connect_console();
+	char buf[4096];
+
+	if (fd==-1)
+	{
+		fprintf(stderr, pid ? "merc-server: the server (pid %d) has no console socket\n"
+		        : "merc-server: no server is running here\n", pid);
+		return(1);
+	}
+	printf("Attached to the server (pid %d). detach or Ctrl+D leaves it running; shutdown stops it.\n", pid);
+	fflush(stdout);
+
+	for (;;)
+	{
+		struct pollfd p[2] = { { 0, POLLIN, 0 }, { fd, POLLIN, 0 } };
+		ssize_t n;
+
+		if (poll(p, 2, -1)<0)
+		{
+			if (errno==EINTR)
+			{
+				continue;
+			}
+			break;
+		}
+		if (p[1].revents)
+		{
+			n = recv(fd, buf, sizeof(buf), 0);
+			if (n<=0)
+			{
+				printf("The server closed the connection.\n");
+				break;
+			}
+			fwrite(buf, 1, (size_t)n, stdout);
+			fflush(stdout);
+		}
+		if (p[0].revents)
+		{
+			n = read(0, buf, sizeof(buf));
+			if (n<=0)
+			{
+				break;      /* Ctrl+D: detach */
+			}
+			if (!send_all(fd, std::string(buf, (size_t)n)))
+			{
+				printf("The server closed the connection.\n");
+				break;
+			}
+		}
+	}
+	close(fd);
+	return(0);
+}

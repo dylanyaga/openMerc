@@ -338,7 +338,7 @@ int cmd_restore(const char *which)
 	std::string name, src, moved;
 	time_t now = time(NULL);
 
-	config_load("server.conf");
+	config_load_quiet();
 	dir = config_get("checkpoint_dir", ".checkpoint");
 	all = list_checkpoints();
 

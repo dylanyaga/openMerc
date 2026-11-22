@@ -1,0 +1,19 @@
+# item template 135
+used                = 1
+name                = "Strength Potion"
+reference           = "strength potion"
+description         = "A potion of Superior Strength."
+flags               = 2166358548
+value               = 2500
+attrib              = [
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 95, 0],
+]
+duration            = 180
+power               = 50
+sprite              = [1665, 0]
+t_bought            = 17651
+t_sold              = 430

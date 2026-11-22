@@ -1,0 +1,14 @@
+# item 10003 at 456,386
+used                = 1
+name                = "Arrow Trap III"
+reference           = "arrow trap"
+description         = "A tile of the floor is slightly elevated. It seems to trigger a crossbow which is hidden behind one of the walls."
+flags               = 12901679120
+value               = 10000
+temp                = 562
+duration            = 4294967295
+x                   = 456
+y                   = 386
+sprite              = [16528, 16519]
+driver              = 37
+data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 250]

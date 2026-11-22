@@ -1,0 +1,11 @@
+# item template 648
+used                = 1
+name                = "Green Pill"
+reference           = "green pill"
+description         = "A small, light green pill."
+flags               = 3240104468
+value               = 500
+duration            = 1080
+power               = 25
+sprite              = [634, 0]
+data                = [0, 648, 0, 0, 0, 0, 0, 0, 0, 0]

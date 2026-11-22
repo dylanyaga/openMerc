@@ -1,0 +1,10 @@
+# item template 1196
+used                = 1
+name                = "The Outsider's Eye Treasure Chest "
+reference           = "The Outsider's Eye Treasure Chest "
+description         = "A wooden chest with iron bands."
+flags               = 4195857
+duration            = 64800
+sprite              = [222, 223]
+driver              = 53
+data                = [1197, 1, 0, 0, 0, 0, 0, 0, 0, 0]

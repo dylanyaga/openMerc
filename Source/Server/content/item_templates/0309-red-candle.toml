@@ -1,0 +1,12 @@
+# item template 309
+used                = 1
+name                = "Red Candle"
+reference           = "red candle"
+description         = "A huge red candle. It radiates magic."
+flags               = 1644204052
+value               = 15
+placement           = 768
+power               = 25
+sprite              = [589, 0]
+status              = [1, 0]
+t_sold              = 3

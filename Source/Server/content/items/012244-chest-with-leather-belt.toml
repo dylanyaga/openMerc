@@ -1,0 +1,13 @@
+# item 12244 at 459,386
+used                = 1
+name                = "Chest with Leather Belt"
+reference           = "chest"
+description         = "A wooden chest with iron bands."
+flags               = 4195856
+temp                = 792
+duration            = 64800
+x                   = 459
+y                   = 386
+sprite              = [220, 221]
+driver              = 42
+data                = [778, 0, 0, 0, 0, 0, 0, 0, 0, 0]

@@ -1,0 +1,13 @@
+# item 10033 at 428,345
+used                = 1
+name                = "Chest with Stun of Ankh"
+reference           = "chest"
+description         = "A wooden chest with iron bands."
+flags               = 4195856
+temp                = 783
+duration            = 64800
+x                   = 428
+y                   = 345
+sprite              = [220, 221]
+driver              = 42
+data                = [710, 0, 0, 0, 0, 0, 0, 0, 0, 0]

@@ -1,0 +1,10 @@
+# item 3802 at 580,496
+used                = 1
+name                = "Sign (Merchants way)"
+reference           = "sign"
+description         = "Merchant's Way"
+flags               = 17
+temp                = 244
+x                   = 580
+y                   = 496
+sprite              = [1190, 0]

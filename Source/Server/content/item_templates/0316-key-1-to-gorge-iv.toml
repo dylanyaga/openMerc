@@ -1,0 +1,11 @@
+# item template 316
+used                = 1
+name                = "Key 1 to Gorge IV"
+reference           = "key"
+description         = "A small brown key, bearing the number 1."
+flags               = 18287186068
+value               = 15
+max_age             = [129600, 0]
+power               = 35
+sprite              = [1735, 0]
+t_sold              = 1

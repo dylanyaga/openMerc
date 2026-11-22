@@ -1,0 +1,10 @@
+# item template 1086
+used                = 1
+name                = "Book of Wisdom, Volume 5"
+reference           = "Book of Wisdom, Volume 5"
+description         = "This is the Book of Wisdom, Volume 5. Too bad you don't understand one word of its contents."
+flags               = 20401115156
+value               = 15
+power               = 15
+sprite              = [16919, 0]
+status              = [1, 0]

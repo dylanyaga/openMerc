@@ -1,0 +1,13 @@
+# item 2193 at 848,659
+used                = 1
+name                = "Unlocked Door Tower Level 20"
+reference           = "plain wooden door"
+description         = "It's just a plain wooden door."
+flags               = 12584467
+temp                = 1256
+duration            = 540
+x                   = 848
+y                   = 659
+sprite              = [1212, 1213]
+status              = [1, 1]
+driver              = 2

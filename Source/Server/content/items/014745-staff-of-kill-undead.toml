@@ -1,0 +1,13 @@
+# item 14745 at 78,526
+used                = 1
+name                = "Staff of Kill Undead"
+reference           = "Staff of Kill Undead"
+description         = "A large staff made of bone. You notice an inscription: Warning: Do not expose to light. Does not work on skeletons. To use, hold in right hand and activate."
+flags               = 4195856
+temp                = 643
+duration            = 10800
+x                   = 78
+y                   = 526
+sprite              = [794, 0]
+driver              = 1
+data                = [642, 0, 0, 0, 0, 0, 0, 0, 0, 0]

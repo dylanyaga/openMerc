@@ -1,0 +1,12 @@
+# item 15380 at 70,374
+used                = 1
+name                = "Shrine in Knight Gorge"
+reference           = "shrine"
+description         = "A shrine made of pure gold. It is dedicated to the Seyan'Du."
+flags               = 1553
+temp                = 670
+x                   = 70
+y                   = 374
+sprite              = [914, 0]
+driver              = 34
+data                = [512, 0, 0, 0, 0, 0, 0, 0, 0, 0]

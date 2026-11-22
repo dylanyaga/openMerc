@@ -1,0 +1,13 @@
+# item 17493 at 588,562
+used                = 1
+name                = "Red Flower"
+reference           = "red flower"
+description         = "A small red flower."
+flags               = 4195856
+temp                = 16
+duration            = 324000
+x                   = 588
+y                   = 562
+sprite              = [1154, 1184]
+driver              = 1
+data                = [18, 0, 0, 0, 0, 0, 0, 0, 0, 0]

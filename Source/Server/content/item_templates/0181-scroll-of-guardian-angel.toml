@@ -1,0 +1,14 @@
+# item template 181
+used                = 1
+name                = "Scroll of Guardian Angel"
+reference           = "a scroll of guardian angel"
+description         = "A scroll of guardian angel. These ancient scrolls are rumored to destroy themselves after they've been read."
+flags               = 16778900
+value               = 1000
+power               = 90
+sprite              = [1004, 0]
+status              = [1, 0]
+t_bought            = 1798
+t_sold              = 312
+driver              = 8
+data                = [16, 1, 0, 0, 0, 0, 0, 0, 0, 0]

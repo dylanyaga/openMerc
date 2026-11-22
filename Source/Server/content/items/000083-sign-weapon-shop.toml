@@ -1,0 +1,10 @@
+# item 83 at 542,489
+used                = 1
+name                = "Sign (Weapon Shop)"
+reference           = "sign"
+description         = "The Great Weapon Shop"
+flags               = 17
+temp                = 108
+x                   = 542
+y                   = 489
+sprite              = [1186, 0]

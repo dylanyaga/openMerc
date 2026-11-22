@@ -1,0 +1,21 @@
+# item template 368
+used                = 1
+name                = "Golden Small Sapphire Ring"
+reference           = "golden small sapphire ring"
+description         = "A golden ring adorned with a small sapphire."
+flags               = 16777236
+value               = 3800
+placement           = 4096
+attrib              = [
+  [1, 0, 0],
+  [1, 0, 0],
+  [1, 0, 0],
+  [1, 0, 0],
+  [1, 0, 0],
+]
+power               = 20
+sprite              = [183, 0]
+status              = [1, 0]
+min_rank            = 3
+t_bought            = 20
+t_sold              = 48

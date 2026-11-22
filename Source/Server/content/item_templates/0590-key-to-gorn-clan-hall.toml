@@ -1,0 +1,10 @@
+# item template 590
+used                = 1
+name                = "Key to Gorn Clan Hall"
+reference           = "key"
+description         = "A small, blue key, belonging to the Gorn Clan Hall."
+flags               = 33554580
+value               = 15
+max_age             = [20160, 0]
+power               = 10
+sprite              = [1425, 0]

@@ -1,0 +1,14 @@
+# item 12289 at 425,392
+used                = 1
+name                = "Black Stronghold Prison Gate Door"
+reference           = "door"
+description         = "A door made of strong iron bars."
+flags               = 12584465
+temp                = 759
+duration            = 512
+x                   = 425
+y                   = 392
+sprite              = [980, 982]
+status              = [1, 1]
+driver              = 2
+data                = [758, 1, 125, 0, 0, 0, 0, 0, 0, 0]

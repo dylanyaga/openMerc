@@ -1,0 +1,7 @@
+# item template 1238
+used                = 1
+name                = "Tower lvl 12 hint"
+reference           = "Tower lvl 12 hint"
+description         = "Cross the north and south candles with the east and west candles. Only then shall ye pass."
+flags               = 16
+sprite              = [488, 0]

@@ -1,0 +1,12 @@
+# item 21017 at 105,879
+used                = 1
+name                = "Trap (Lab 10 Fall)"
+reference           = "Trap (Lab 10 Fall)"
+description         = "It looks like some sort of a trap."
+flags               = 1553
+temp                = 1281
+x                   = 105
+y                   = 879
+sprite              = [1118, 0]
+driver              = 16
+data                = [4294967251, 4294967217, 0, 0, 0, 0, 0, 0, 0, 0]

@@ -1,0 +1,7 @@
+# item template 114
+used                = 1
+name                = "Sign (Haunted Castle)"
+reference           = "sign"
+description         = "The Haunted Castle. Requires a Lance Corporal or two PFCs - Skua."
+flags               = 17
+sprite              = [1196, 0]

@@ -1,0 +1,7 @@
+# item template 150
+used                = 1
+name                = "Earth Wall"
+reference           = "n/a"
+description         = "n/a"
+flags               = 3
+sprite              = [1260, 0]

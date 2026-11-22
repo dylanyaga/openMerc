@@ -1,0 +1,15 @@
+# item 28684 at 23,788
+used                = 1
+name                = "Switch (group 5)"
+reference           = "switch"
+description         = "It looks like a switch. Attached near the bottom is a note that reads: Cirrus is a fat old man.\u000A"
+description_tail    = " 2766 points.\u000A\u0000es.\u000A"
+flags               = 12584467
+temp                = 1088
+duration            = 4294967295
+x                   = 23
+y                   = 788
+sprite              = [16884, 16885]
+status              = [1, 1]
+driver              = 65
+data                = [5, 1, 0, 0, 0, 0, 0, 0, 0, 0]

@@ -1,0 +1,14 @@
+# item template 361
+used                = 1
+name                = "Piece of Silver"
+reference           = "piece of silver"
+description         = "A piece of silver."
+flags               = 33555988
+value               = 100
+cost                = 5
+power               = 5
+sprite              = [147, 0]
+status              = [1, 0]
+t_bought            = 1341
+t_sold              = 1714
+driver              = 24

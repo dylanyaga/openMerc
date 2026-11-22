@@ -1,0 +1,13 @@
+# item 10772 at 110,856
+used                = 1
+name                = "Campfire"
+reference           = "Campfire"
+description         = "You see a warm campfire, in a relatively safe spot. Perhaps you can take a rest here?"
+flags               = 8589934608
+temp                = 1148
+light               = [240, 0]
+x                   = 110
+y                   = 856
+sprite              = [16986, 17000]
+status              = [21, 0]
+driver              = 69

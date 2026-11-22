@@ -1,0 +1,7 @@
+# item template 1131
+used                = 1
+name                = "Elf Tree"
+reference           = "Elf Tree"
+description         = "A small group of trees which seem to be inhabited by a small band of Elfs."
+flags               = 3
+sprite              = [362, 0]

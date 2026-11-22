@@ -1,0 +1,21 @@
+# item template 641
+used                = 1
+name                = "Brown Potion"
+reference           = "brown potion"
+description         = "A big flask containing some brown liquid. It looks very poisonous."
+flags               = 3240104468
+value               = 500
+attrib              = [
+  [0, -15, 0],
+  [0, -15, 0],
+  [0, -15, 0],
+  [0, -15, 0],
+  [0, -15, 0],
+]
+hp                  = [-100, 0, 0]
+endurance           = [-100, 0, 0]
+mana                = [-100, 0, 0]
+duration            = 64800
+power               = 110
+sprite              = [899, 0]
+data                = [0, 641, 0, 0, 0, 0, 0, 0, 0, 0]

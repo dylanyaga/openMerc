@@ -1,0 +1,13 @@
+# item 14903 at 31,535
+used                = 1
+name                = "Sea Flower"
+reference           = "sea flower"
+description         = "A small dark sea flower."
+flags               = 4195856
+temp                = 652
+duration            = 5400
+x                   = 31
+y                   = 535
+sprite              = [638, 342]
+driver              = 1
+data                = [648, 0, 0, 0, 0, 0, 0, 0, 0, 0]

@@ -1,0 +1,11 @@
+# item template 279
+used                = 1
+name                = "Magic Portal"
+reference           = "magic portal"
+description         = "A magic portal. You feel a strange desire to use it."
+flags               = 1553
+light               = [25, 0]
+sprite              = [906, 0]
+status              = [8, 0]
+driver              = 6
+data                = [37, 370, 3, 58448, 0, 0, 0, 0, 0, 0]

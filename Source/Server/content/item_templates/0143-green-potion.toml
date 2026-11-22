@@ -1,0 +1,11 @@
+# item template 143
+used                = 1
+name                = "Green Potion"
+reference           = "green potion"
+description         = "A green potion. It seems unfinished..."
+flags               = 16782868
+value               = 150
+power               = 30
+sprite              = [1690, 0]
+t_sold              = 10
+driver              = 4

@@ -1,0 +1,14 @@
+# item 13257 at 860,109
+used                = 1
+name                = "Outlaw Hideout Locked Door"
+reference           = "Outlaw Hideout Locked Door"
+description         = "A secured wooden door. You see a sign saying 'Password please!' on it."
+flags               = 12584467
+temp                = 1262
+duration            = 270
+x                   = 860
+y                   = 109
+sprite              = [1212, 1213]
+status              = [1, 1]
+driver              = 2
+data                = [1263, 1, 500, 0, 0, 0, 0, 0, 0, 0]

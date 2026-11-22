@@ -1,0 +1,8 @@
+# item template 816
+used                = 1
+name                = "Shrine of change"
+reference           = "shrine"
+description         = "A shrine made of pure gold. Engraved into it you find: 'Read the notes, my friend!'"
+flags               = 1553
+sprite              = [914, 0]
+driver              = 55

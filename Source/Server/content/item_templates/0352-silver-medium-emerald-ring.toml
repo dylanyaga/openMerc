@@ -1,0 +1,24 @@
+# item template 352
+used                = 1
+name                = "Silver Medium Emerald Ring"
+reference           = "silver medium emerald ring"
+description         = "A silver ring adorned with a medium emerald."
+flags               = 29360788
+value               = 1900
+placement           = 4096
+max_age             = [0, 5400]
+attrib              = [
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 6, 0],
+]
+light               = [0, 20]
+duration            = 4294967295
+power               = 30
+sprite              = [195, 1855]
+status              = [1, 1]
+min_rank            = 6
+t_bought            = 18
+t_sold              = 400

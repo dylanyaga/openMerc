@@ -1,0 +1,24 @@
+# item template 354
+used                = 1
+name                = "Silver Small Sapphire Ring"
+reference           = "silver small sapphire ring"
+description         = "A silver ring adorned with a small sapphire."
+flags               = 29360788
+value               = 1300
+placement           = 4096
+max_age             = [0, 5400]
+attrib              = [
+  [0, 1, 0],
+  [0, 1, 0],
+  [0, 1, 0],
+  [0, 1, 0],
+  [0, 1, 0],
+]
+light               = [0, 10]
+duration            = 4294967295
+power               = 20
+sprite              = [193, 1885]
+status              = [1, 1]
+min_rank            = 3
+t_bought            = 76
+t_sold              = 906

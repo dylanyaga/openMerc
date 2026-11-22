@@ -1,0 +1,13 @@
+# item 14033 at 521,307
+used                = 1
+name                = "Purple Flower"
+reference           = "purple flower"
+description         = "A small purple flower."
+flags               = 4195856
+temp                = 45
+duration            = 324000
+x                   = 521
+y                   = 307
+sprite              = [1234, 1235]
+driver              = 1
+data                = [46, 0, 0, 0, 0, 0, 0, 0, 0, 0]

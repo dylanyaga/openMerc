@@ -1,0 +1,23 @@
+# item template 65
+used                = 1
+name                = "Steel Armor"
+reference           = "steel armor"
+description         = "A armor made of steel."
+flags               = 276
+value               = 80
+placement           = 4
+max_age             = [10800, 0]
+max_damage          = 20000
+attrib              = [
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 24],
+  [0, 0, 24],
+]
+armor               = [4, 0]
+power               = 25
+sprite              = [1305, 0]
+status              = [1, 0]
+t_bought            = 4294
+t_sold              = 3957

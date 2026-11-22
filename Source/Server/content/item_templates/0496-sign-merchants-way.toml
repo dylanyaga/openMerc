@@ -1,0 +1,7 @@
+# item template 496
+used                = 1
+name                = "Sign (Merchants Way)"
+reference           = "sign"
+description         = "Merchant's Way"
+flags               = 17
+sprite              = [1188, 0]

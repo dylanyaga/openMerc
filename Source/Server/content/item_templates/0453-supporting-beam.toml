@@ -1,0 +1,14 @@
+# item template 453
+used                = 1
+name                = "Supporting Beam"
+reference           = "supporting beam"
+description         = "A supporting beam made of wood."
+flags               = 46139924
+value               = 200
+max_age             = [268800, 268800]
+duration            = 4294967295
+power               = 5
+sprite              = [268, 1910]
+status              = [1, 1]
+t_bought            = 6860
+t_sold              = 1863

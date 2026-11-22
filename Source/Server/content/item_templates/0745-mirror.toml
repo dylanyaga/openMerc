@@ -1,0 +1,7 @@
+# item template 745
+used                = 1
+name                = "Mirror"
+reference           = "mirror"
+description         = "It's a glass mirror showing your reflection."
+flags               = 16
+sprite              = [16553, 0]

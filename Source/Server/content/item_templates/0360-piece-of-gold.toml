@@ -1,0 +1,13 @@
+# item template 360
+used                = 1
+name                = "Piece of Gold"
+reference           = "piece of gold"
+description         = "A piece of gold."
+flags               = 33555988
+value               = 2400
+power               = 10
+sprite              = [148, 0]
+status              = [1, 0]
+t_bought            = 112
+t_sold              = 118
+driver              = 24

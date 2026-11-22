@@ -1,0 +1,10 @@
+# item template 1139
+used                = 1
+name                = "Note (To newbies from Argha)"
+reference           = "note"
+description         = "Letter from Argha: To use your spells and scrolls, hold ALT then CLICK on the target. Once selected, click the spell or scroll to cast."
+flags               = 3221245972
+value               = 15
+power               = 15
+sprite              = [1004, 0]
+status              = [1, 0]

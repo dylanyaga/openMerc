@@ -1,0 +1,27 @@
+# item 19334 at 495,513
+used                = 1
+name                = "Emerald Leggings"
+reference           = "pair of emerald leggings"
+description         = "A pair of leggings made of emerald. It looks beautiful."
+flags               = 276
+value               = 1000
+placement           = 64
+temp                = 984
+max_age             = [10800, 0]
+max_damage          = 40000
+current_damage      = 29237
+attrib              = [
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 56],
+  [0, 0, 56],
+]
+armor               = [6, 0]
+power               = 55
+x                   = 495
+y                   = 513
+sprite              = [16790, 0]
+status              = [1, 0]
+t_bought            = 2962
+t_sold              = 609

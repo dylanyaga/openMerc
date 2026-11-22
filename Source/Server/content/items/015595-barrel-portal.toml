@@ -1,0 +1,12 @@
+# item 15595 at 519,550
+used                = 1
+name                = "barrel (portal)"
+reference           = "barrel"
+description         = "A wooden barrel. It is so huge, you might even be able to enter it."
+flags               = 1553
+temp                = 1100
+x                   = 519
+y                   = 550
+sprite              = [16882, 0]
+driver              = 6
+data                = [22, 22, 0, 0, 0, 0, 0, 0, 0, 0]

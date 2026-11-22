@@ -1,0 +1,10 @@
+# item 2020 at 579,497
+used                = 1
+name                = "Sign (Castle Way)"
+reference           = "sign"
+description         = "Castle Way"
+flags               = 17
+temp                = 241
+x                   = 579
+y                   = 497
+sprite              = [1192, 0]

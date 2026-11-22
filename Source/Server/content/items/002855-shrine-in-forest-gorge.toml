@@ -1,0 +1,12 @@
+# item 2855 at 119,712
+used                = 1
+name                = "Shrine in Forest Gorge"
+reference           = "shrine"
+description         = "A shrine made of pure gold. It is dedicated to the Seyan'Du."
+flags               = 1553
+temp                = 1040
+x                   = 119
+y                   = 712
+sprite              = [914, 0]
+driver              = 34
+data                = [262144, 0, 0, 0, 0, 0, 0, 0, 0, 0]

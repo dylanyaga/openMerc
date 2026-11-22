@@ -1,0 +1,13 @@
+# item 6934 at 428,256
+used                = 1
+name                = "Door X"
+reference           = "marble door"
+description         = "A heavy door made of white marble."
+flags               = 12584467
+temp                = 593
+duration            = 4320
+x                   = 428
+y                   = 256
+sprite              = [502, 504]
+status              = [1, 1]
+driver              = 2

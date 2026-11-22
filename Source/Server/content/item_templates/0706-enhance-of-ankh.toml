@@ -1,0 +1,13 @@
+# item template 706
+used                = 1
+name                = "Enhance of Ankh"
+reference           = "Enhance of Ankh"
+description         = "Written on an old parchment, you find one or several uses of the spell enhance. You notice a signature on the bottom of the page: 'Ankh'."
+flags               = 18875956
+value               = 2500
+power               = 50
+sprite              = [16855, 0]
+t_bought            = 140
+t_sold              = 563
+driver              = 48
+data                = [18, 75, 3, 0, 0, 0, 0, 0, 0, 0]

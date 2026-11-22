@@ -1,0 +1,6 @@
+# item template 461
+used                = 1
+name                = "Grave III"
+flags               = 1
+sprite              = [474, 0]
+status              = [1, 0]

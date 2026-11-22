@@ -1,0 +1,24 @@
+# item template 349
+used                = 1
+name                = "Silver Medium Ruby Ring"
+reference           = "silver medium ruby ring"
+description         = "A silver ring adorned with a medium ruby."
+flags               = 29360788
+value               = 1400
+placement           = 4096
+max_age             = [0, 5400]
+attrib              = [
+  [0, 0, 0],
+  [0, 6, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+]
+light               = [0, 20]
+duration            = 4294967295
+power               = 20
+sprite              = [194, 1860]
+status              = [1, 1]
+min_rank            = 6
+t_bought            = 18
+t_sold              = 339

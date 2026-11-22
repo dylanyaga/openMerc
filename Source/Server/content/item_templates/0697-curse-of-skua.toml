@@ -1,0 +1,11 @@
+# item template 697
+used                = 1
+name                = "Curse of Skua"
+reference           = "Curse of Skua"
+description         = "Written on an old parchment, you find one or several uses of the spell curse. You notice a signature on the bottom of the page: 'Skua'."
+flags               = 18875956
+value               = 15000
+power               = 50
+sprite              = [16850, 0]
+driver              = 48
+data                = [20, 300, 3, 0, 0, 0, 0, 0, 0, 0]

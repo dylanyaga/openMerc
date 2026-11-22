@@ -1,0 +1,7 @@
+# item template 161
+used                = 1
+name                = "Sign (1st Astonian Bank)"
+reference           = "sign"
+description         = "First Astonian Bank"
+flags               = 17
+sprite              = [1196, 0]

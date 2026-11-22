@@ -1,0 +1,9 @@
+# item template 1182
+used                = 1
+name                = "Trivia Hall Key"
+reference           = "Trivia Hall Key"
+description         = "Take care Trivia Master. Don't lose this key."
+flags               = 33554580
+value               = 1693
+power               = 10
+sprite              = [1425, 0]

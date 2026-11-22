@@ -1,0 +1,15 @@
+# item 3740 at 446,479
+used                = 1
+name                = "Skull"
+reference           = "skull"
+description         = "A huge skull is standing here."
+flags               = 67110417
+temp                = 443
+duration            = 520
+active              = 8
+x                   = 446
+y                   = 479
+sprite              = [128, 128]
+status              = [1, 1]
+driver              = 27
+data                = [15, 321, 13, 494003, 485797, 485828, 0, 0, 0, 0]

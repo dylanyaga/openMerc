@@ -1,0 +1,11 @@
+# item template 1295
+used                = 1
+name                = "Ghost King's Soul"
+reference           = "ghost king's soul"
+description         = "The essence of the Ghost King's soul lies in this stone. It radiates the power of the once-powerful warrior."
+flags               = 18253615252
+value               = 750
+power               = 15
+sprite              = [16972, 0]
+status              = [1, 0]
+driver              = 68

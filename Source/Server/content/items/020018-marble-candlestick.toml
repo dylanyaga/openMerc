@@ -1,0 +1,13 @@
+# item 20018 at 842,563
+used                = 1
+name                = "Marble Candlestick"
+reference           = "marble candlestick"
+description         = "There is a white candle on a marble candlestick."
+flags               = 17
+temp                = 1055
+light               = [250, 0]
+duration            = 4294967295
+x                   = 842
+y                   = 563
+sprite              = [16900, 0]
+status              = [16, 0]

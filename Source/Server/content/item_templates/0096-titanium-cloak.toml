@@ -1,0 +1,21 @@
+# item template 96
+used                = 1
+name                = "Titanium Cloak"
+reference           = "titanium cloak"
+description         = "A cloak made of titanium, the material of the gods. Indestructible and very strong."
+flags               = 16777620
+value               = 5000
+placement           = 1024
+attrib              = [
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 90],
+  [0, 0, 90],
+]
+armor               = [9, 0]
+power               = 70
+sprite              = [1630, 0]
+status              = [1, 0]
+t_bought            = 193
+t_sold              = 4265

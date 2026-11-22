@@ -1,0 +1,10 @@
+# item template 206
+used                = 1
+name                = "Lizard's Tooth"
+reference           = "Lizards's tooth"
+description         = "A big tooth. Once, it was in a Lizard's mouth."
+flags               = 1107300500
+value               = 15
+power               = 5
+sprite              = [334, 0]
+t_sold              = 68

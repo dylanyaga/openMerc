@@ -1,0 +1,12 @@
+# item 19861 at 908,194
+used                = 1
+name                = "Dark Green Light"
+reference           = "green light"
+description         = "A strange substance is burning here. It smells bad."
+flags               = 17
+temp                = 822
+light               = [90, 0]
+x                   = 908
+y                   = 194
+sprite              = [16720, 0]
+status              = [2, 0]

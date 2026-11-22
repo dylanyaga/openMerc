@@ -1,0 +1,12 @@
+# item 10611 at 463,232
+used                = 1
+name                = "Ladder GN22"
+reference           = "ladder"
+description         = "A wooden ladder."
+flags               = 1553
+temp                = 975
+x                   = 463
+y                   = 232
+sprite              = [824, 0]
+driver              = 6
+data                = [420, 260, 0, 0, 0, 0, 0, 0, 0, 0]

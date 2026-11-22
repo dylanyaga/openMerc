@@ -1,0 +1,23 @@
+# item template 782
+used                = 1
+name                = "Golden Belt"
+reference           = "golden belt"
+description         = "A belt made of gold with a red buckle. It has a magic aura."
+flags               = 16777236
+value               = 600000
+placement           = 32
+attrib              = [
+  [-5, 0, 0],
+  [5, 0, 0],
+  [5, 0, 0],
+  [4, 0, 0],
+  [4, 0, 0],
+]
+hp                  = [5, 0, 0]
+endurance           = [5, 0, 0]
+mana                = [5, 0, 0]
+power               = 90
+sprite              = [16660, 0]
+status              = [1, 0]
+t_bought            = 739
+t_sold              = 16

@@ -1,0 +1,14 @@
+# item 4021 at 100,872
+used                = 1
+name                = "Locked Door (Lab 10 Autumn)"
+reference           = "locked door"
+description         = "A heavy wooden door. It appears to be locked."
+flags               = 12584467
+temp                = 1307
+duration            = 360
+x                   = 100
+y                   = 872
+sprite              = [1212, 1213]
+status              = [1, 1]
+driver              = 2
+data                = [1306, 1, 250, 0, 0, 0, 0, 0, 0, 0]

@@ -1,0 +1,13 @@
+# item template 212
+used                = 1
+name                = "Leather Necklace"
+reference           = "leather necklace"
+description         = "A plain, leather necklace with five teeth as adornment."
+flags               = 1107302036
+value               = 100
+placement           = 2
+endurance           = [5, 0, 0]
+power               = 18
+sprite              = [305, 0]
+driver              = 14
+data                = [216, 0, 0, 0, 0, 0, 0, 0, 0, 0]

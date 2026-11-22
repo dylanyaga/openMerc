@@ -1,0 +1,9 @@
+# item template 1282
+used                = 1
+name                = "Teleport Wall (Lab 10 Fall)"
+reference           = "Teleport Wall (Lab 10 Fall)"
+description         = "It looks like some sort of a trap."
+flags               = 1553
+sprite              = [1260, 0]
+driver              = 16
+data                = [37, 77, 0, 0, 0, 0, 0, 0, 0, 0]

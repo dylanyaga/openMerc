@@ -1,0 +1,13 @@
+# item template 343
+used                = 1
+name                = "Medium Emerald"
+reference           = "medium emerald"
+description         = "A medium emerald."
+flags               = 16777236
+value               = 1500
+placement           = 4096
+power               = 30
+sprite              = [235, 0]
+status              = [1, 0]
+t_bought            = 15
+t_sold              = 760

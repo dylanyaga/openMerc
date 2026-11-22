@@ -1,0 +1,7 @@
+# item template 515
+used                = 1
+name                = "Lava Wall"
+reference           = "n/a"
+description         = "n/a"
+flags               = 3
+sprite              = [661, 0]

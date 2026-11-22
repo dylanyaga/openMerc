@@ -1,0 +1,24 @@
+# item template 353
+used                = 1
+name                = "Silver Big Emerald Ring"
+reference           = "silver big emerald ring"
+description         = "A silver ring adorned with a big emerald."
+flags               = 29360788
+value               = 3900
+placement           = 4096
+max_age             = [0, 5400]
+attrib              = [
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 9, 0],
+]
+light               = [0, 30]
+duration            = 4294967295
+power               = 60
+sprite              = [198, 1880]
+status              = [1, 1]
+min_rank            = 8
+t_bought            = 40
+t_sold              = 153

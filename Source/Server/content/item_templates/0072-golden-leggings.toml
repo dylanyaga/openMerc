@@ -1,0 +1,23 @@
+# item template 72
+used                = 1
+name                = "Golden Leggings"
+reference           = "pair of golden leggings"
+description         = "A pair of leggings made of gold. They look very valuable."
+flags               = 276
+value               = 300
+placement           = 64
+max_age             = [10800, 0]
+max_damage          = 30000
+attrib              = [
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 40],
+  [0, 0, 40],
+]
+armor               = [5, 0]
+power               = 40
+sprite              = [1355, 0]
+status              = [1, 0]
+t_bought            = 2831
+t_sold              = 2828

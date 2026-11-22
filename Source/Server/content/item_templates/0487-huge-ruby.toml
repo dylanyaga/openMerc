@@ -1,0 +1,13 @@
+# item template 487
+used                = 1
+name                = "Huge Ruby"
+reference           = "huge ruby"
+description         = "A huge ruby."
+flags               = 16777364
+value               = 4000
+placement           = 4096
+power               = 50
+sprite              = [631, 0]
+status              = [1, 0]
+t_bought            = 276
+t_sold              = 646

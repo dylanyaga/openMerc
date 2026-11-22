@@ -1,0 +1,7 @@
+# item template 108
+used                = 1
+name                = "Sign (Weapon Shop)"
+reference           = "sign"
+description         = "The Great Weapon Shop"
+flags               = 17
+sprite              = [1186, 0]

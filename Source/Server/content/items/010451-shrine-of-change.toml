@@ -1,0 +1,11 @@
+# item 10451 at 27,597
+used                = 1
+name                = "Shrine of change"
+reference           = "shrine"
+description         = "A shrine made of pure gold. Engraved into it you find: 'Read the notes, my friend!'"
+flags               = 1553
+temp                = 816
+x                   = 27
+y                   = 597
+sprite              = [914, 0]
+driver              = 55

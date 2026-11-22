@@ -1,0 +1,12 @@
+# item 9735 at 54,787
+used                = 1
+name                = "Teleport Wall (Lab 10 Spring)"
+reference           = "Teleport Wall (Lab 10 Spring)"
+description         = "It looks like some sort of a trap."
+flags               = 1553
+temp                = 1278
+x                   = 54
+y                   = 787
+sprite              = [1260, 0]
+driver              = 16
+data                = [23, 32, 0, 0, 0, 0, 0, 0, 0, 0]

@@ -1,0 +1,13 @@
+# item 3340 at 517,422
+used                = 1
+name                = "Door XI"
+reference           = "marble door"
+description         = "A massive door made of white marble."
+flags               = 12584467
+temp                = 594
+duration            = 2080
+x                   = 517
+y                   = 422
+sprite              = [514, 516]
+status              = [1, 1]
+driver              = 2

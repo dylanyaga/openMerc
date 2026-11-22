@@ -1,0 +1,9 @@
+# item template 372
+used                = 1
+name                = "Rising Gargoyle"
+reference           = "rising gargolye"
+description         = "A gargoyle is rising through the ground."
+flags               = 17
+sprite              = [108, 0]
+status              = [8, 0]
+data                = [324, 0, 0, 0, 0, 0, 0, 0, 0, 0]

@@ -1,0 +1,23 @@
+# item template 68
+used                = 1
+name                = "Steel Boots"
+reference           = "pair of steel boots"
+description         = "A pair of boots made of steel."
+flags               = 276
+value               = 80
+placement           = 128
+max_age             = [10800, 0]
+max_damage          = 20000
+attrib              = [
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 24],
+  [0, 0, 24],
+]
+armor               = [4, 0]
+power               = 25
+sprite              = [1320, 0]
+status              = [1, 0]
+t_bought            = 5831
+t_sold              = 3699

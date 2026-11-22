@@ -1,0 +1,13 @@
+# item template 265
+used                = 1
+name                = "Ratling Eye Collector"
+reference           = "collector"
+description         = "A small box, containing nine even smaller departments."
+flags               = 2197817012
+value               = 100
+power               = 15
+sprite              = [420, 0]
+t_bought            = 20723
+t_sold              = 553
+driver              = 17
+data                = [254, 255, 256, 257, 258, 259, 260, 261, 262, 266]

@@ -1,0 +1,10 @@
+# item template 1074
+used                = 1
+name                = "Marble key  3 (lab 9)"
+reference           = "small marble key"
+description         = "A small marble key."
+flags               = 18287186068
+value               = 15
+max_age             = [129600, 0]
+power               = 35
+sprite              = [16890, 0]

@@ -1,0 +1,10 @@
+# item template 1254
+used                = 1
+name                = "Prophets Ring Treasure Chest."
+reference           = "Prophets Ring Treasure Chest."
+description         = "A wooden chest with iron bands."
+flags               = 4195857
+duration            = 64800
+sprite              = [222, 223]
+driver              = 53
+data                = [1201, 1, 0, 0, 0, 0, 0, 0, 0, 0]

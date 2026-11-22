@@ -1,0 +1,23 @@
+# item template 61
+used                = 1
+name                = "Bronze Sleeves"
+reference           = "pair of bronze sleeves"
+description         = "A pair of sleeves made of bronze."
+flags               = 276
+value               = 40
+placement           = 8
+max_age             = [10800, 0]
+max_damage          = 10000
+attrib              = [
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 16],
+  [0, 0, 16],
+]
+armor               = [3, 0]
+power               = 20
+sprite              = [1595, 0]
+status              = [1, 0]
+t_bought            = 2806
+t_sold              = 5482

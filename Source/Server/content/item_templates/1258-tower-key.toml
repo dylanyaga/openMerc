@@ -1,0 +1,8 @@
+# item template 1258
+used                = 1
+name                = "Tower Key"
+reference           = "Tower Key"
+description         = "A small, blue key which opens the door on floor 17 of the Tower"
+flags               = 17213444244
+power               = 10
+sprite              = [1425, 0]

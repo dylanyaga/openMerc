@@ -1,0 +1,10 @@
+# item 578 at 579,501
+used                = 1
+name                = "Sign (Bronze Armor Store)"
+reference           = "sign"
+description         = "The Bronze Armor Store"
+flags               = 17
+temp                = 122
+x                   = 579
+y                   = 501
+sprite              = [1196, 0]

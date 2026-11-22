@@ -1,0 +1,10 @@
+# item template 595
+used                = 1
+name                = "Key to Kwai Clan Hall"
+reference           = "key"
+description         = "A white key, made of marble. "
+flags               = 33554580
+value               = 15
+max_age             = [129600, 0]
+power               = 40
+sprite              = [506, 0]

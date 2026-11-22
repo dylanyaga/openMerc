@@ -1,0 +1,13 @@
+# item template 339
+used                = 1
+name                = "Small Ruby"
+reference           = "small ruby"
+description         = "A small ruby."
+flags               = 16777236
+value               = 500
+placement           = 4096
+power               = 10
+sprite              = [231, 0]
+status              = [1, 0]
+t_bought            = 33
+t_sold              = 3174

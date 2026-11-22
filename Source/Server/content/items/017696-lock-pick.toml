@@ -1,0 +1,19 @@
+# item 17696 at 500,512
+used                = 1
+name                = "Lock pick"
+reference           = "lock-pick"
+description         = "A small, bronze lock-pick. It looks very fragile."
+flags               = 33556116
+value               = 6
+temp                = 93
+damage_state        = 4
+max_damage          = 10
+current_damage      = 10
+power               = 10
+x                   = 500
+y                   = 512
+sprite              = [1455, 0]
+status              = [1, 0]
+t_bought            = 4494
+t_sold              = 318
+driver              = 3

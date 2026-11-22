@@ -1,0 +1,12 @@
+# item 22939 at 75,640
+used                = 1
+name                = "Shrine with emerald"
+reference           = "shrine"
+description         = "A shrine, made of pure gold, dedicated to the Goddess of Strength. Each side is adorned with a giant emerald."
+flags               = 1553
+temp                = 1008
+x                   = 75
+y                   = 640
+sprite              = [16814, 0]
+driver              = 63
+data                = [1012, 1017, 0, 0, 0, 0, 0, 0, 0, 0]

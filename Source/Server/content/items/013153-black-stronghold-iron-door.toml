@@ -1,0 +1,13 @@
+# item 13153 at 413,380
+used                = 1
+name                = "Black Stronghold Iron Door"
+reference           = "door"
+description         = "A strong door made of iron."
+flags               = 12584465
+temp                = 737
+duration            = 512
+x                   = 413
+y                   = 380
+sprite              = [995, 996]
+status              = [1, 1]
+driver              = 2

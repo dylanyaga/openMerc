@@ -1,0 +1,9 @@
+# item template 774
+used                = 1
+name                = "Note (BS Ursel-warning)"
+reference           = "note"
+description         = "Fighting back may seem to be the way of the warrior, but the wise will look at the circumstances first."
+flags               = 16
+power               = 15
+sprite              = [16656, 0]
+status              = [1, 0]

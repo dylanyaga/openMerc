@@ -1,0 +1,12 @@
+# item 9545 at 112,389
+used                = 1
+name                = "Water Pot"
+reference           = "water pot"
+description         = "A golden water pot which is used to create holy water."
+flags               = 1552
+temp                = 462
+x                   = 112
+y                   = 389
+sprite              = [478, 0]
+driver              = 30
+data                = [465, 464, 0, 0, 0, 0, 0, 0, 0, 0]

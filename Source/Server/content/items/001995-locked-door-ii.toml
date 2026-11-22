@@ -1,0 +1,14 @@
+# item 1995 at 862,87
+used                = 1
+name                = "Locked Door II"
+reference           = "plain wooden door"
+description         = "It's just a plain wooden door."
+flags               = 12584467
+temp                = 92
+duration            = 512
+x                   = 862
+y                   = 87
+sprite              = [1216, 1217]
+status              = [1, 1]
+driver              = 2
+data                = [89, 1, 10, 0, 0, 0, 0, 0, 0, 0]

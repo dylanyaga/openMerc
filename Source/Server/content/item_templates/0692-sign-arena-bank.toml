@@ -1,0 +1,7 @@
+# item template 692
+used                = 1
+name                = "Sign (Arena Bank)"
+reference           = "sign"
+description         = "Tiny Branch of the First Astonian Bank"
+flags               = 17
+sprite              = [1196, 0]

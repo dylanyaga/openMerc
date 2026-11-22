@@ -1,0 +1,12 @@
+# item 11451 at 64,130
+used                = 1
+name                = "Hole"
+reference           = "hole"
+description         = "A hole leading to the main part of the tavern."
+flags               = 1553
+temp                = 248
+x                   = 64
+y                   = 130
+sprite              = [364, 0]
+driver              = 16
+data                = [567, 349, 0, 0, 0, 0, 0, 0, 0, 0]

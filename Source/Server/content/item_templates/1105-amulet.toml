@@ -1,0 +1,21 @@
+# item template 1105
+used                = 1
+name                = "Amulet"
+reference           = "green amulet"
+description         = "A small green amulet. It has something magical about it."
+flags               = 16781332
+value               = 230
+placement           = 2
+max_age             = [10080, 0]
+max_damage          = 90000
+attrib              = [
+  [1, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+]
+power               = 20
+sprite              = [16920, 0]
+status              = [1, 0]
+t_sold              = 469

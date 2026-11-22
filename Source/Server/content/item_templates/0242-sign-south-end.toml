@@ -1,0 +1,7 @@
+# item template 242
+used                = 1
+name                = "Sign (South End)"
+reference           = "sign"
+description         = "South End"
+flags               = 17
+sprite              = [1194, 0]

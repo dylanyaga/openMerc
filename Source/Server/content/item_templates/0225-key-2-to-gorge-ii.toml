@@ -1,0 +1,10 @@
+# item template 225
+used                = 1
+name                = "Key 2 to Gorge II"
+reference           = "key"
+description         = "A small green key, made of some kind of wood. The number two is engraved on it."
+flags               = 18287186068
+value               = 15
+max_age             = [129600, 0]
+power               = 35
+sprite              = [1800, 0]

@@ -1,0 +1,23 @@
+# item template 79
+used                = 1
+name                = "Crystal Sleeves"
+reference           = "pair of crystal sleeves"
+description         = "A pair of sleeves made of crystal. It looks very strong and extremely expensive."
+flags               = 276
+value               = 2000
+placement           = 8
+max_age             = [10800, 0]
+max_damage          = 40000
+attrib              = [
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 72],
+  [0, 0, 72],
+]
+armor               = [7, 0]
+power               = 55
+sprite              = [1565, 0]
+status              = [1, 0]
+t_bought            = 1076
+t_sold              = 4546

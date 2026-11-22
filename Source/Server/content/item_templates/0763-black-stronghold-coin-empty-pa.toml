@@ -1,0 +1,12 @@
+# item template 763
+used                = 1
+name                = "Black Stronghold Coin, Empty Part "
+reference           = "part of a coin"
+description         = "A part of a bigger coin showing a star."
+flags               = 17213445780
+value               = 15
+power               = 40
+sprite              = [16607, 0]
+t_sold              = 12
+driver              = 51
+data                = [16607, 0, 0, 0, 0, 0, 0, 0, 0, 0]

@@ -1,0 +1,12 @@
+# item 12072 at 507,401
+used                = 1
+name                = "Hole (to Spider Queen)"
+reference           = "hole to Spider Queen"
+description         = "A hole."
+flags               = 1553
+temp                = 1268
+x                   = 507
+y                   = 401
+sprite              = [364, 0]
+driver              = 16
+data                = [4294967091, 4294966970, 0, 0, 0, 0, 0, 0, 0, 0]

@@ -1,0 +1,11 @@
+# item 15401 at 33,602
+used                = 1
+name                = "Magic Gate II"
+reference           = "magic gate"
+description         = "A magic gate."
+flags               = 8589934610
+temp                = 679
+x                   = 33
+y                   = 602
+sprite              = [902, 0]
+driver              = 36

@@ -1,0 +1,27 @@
+# item 18420 at 495,512
+used                = 1
+name                = "Emerald Boots"
+reference           = "pair of emerald boots"
+description         = "A pair of boots made of emerald. They look beautiful."
+flags               = 276
+value               = 1000
+placement           = 128
+temp                = 986
+max_age             = [10800, 0]
+max_damage          = 40000
+current_damage      = 28630
+attrib              = [
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 56],
+  [0, 0, 56],
+]
+armor               = [6, 0]
+power               = 55
+x                   = 495
+y                   = 512
+sprite              = [16800, 0]
+status              = [1, 0]
+t_bought            = 2755
+t_sold              = 613

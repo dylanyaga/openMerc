@@ -1,0 +1,14 @@
+# item template 338
+used                = 1
+name                = "Silver Ring"
+reference           = "silver ring"
+description         = "A plain silver ring."
+flags               = 16778772
+value               = 200
+placement           = 4096
+power               = 10
+sprite              = [190, 0]
+status              = [1, 0]
+t_bought            = 68
+t_sold              = 2651
+driver              = 24

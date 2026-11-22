@@ -1,0 +1,11 @@
+# item template 266
+used                = 1
+name                = "Ratling Eye Collection"
+reference           = "Ratling Eye collection"
+description         = "A complete collection of ratling's eyes."
+flags               = 33554452
+value               = 2000
+power               = 25
+sprite              = [429, 0]
+t_bought            = 2
+t_sold              = 2

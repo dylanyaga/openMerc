@@ -1,0 +1,13 @@
+# item template 714
+used                = 1
+name                = "Spell of Magic Shield"
+reference           = "Spell of Magic Shield"
+description         = "Written on an old parchment, you find one or several uses of the spell magic shield."
+flags               = 18875956
+value               = 1000
+power               = 50
+sprite              = [16851, 0]
+t_bought            = 57004
+t_sold              = 1467
+driver              = 48
+data                = [11, 40, 3, 0, 0, 0, 0, 0, 0, 0]

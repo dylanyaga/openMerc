@@ -1,0 +1,10 @@
+# item template 636
+used                = 1
+name                = "Red Potion"
+reference           = "red potion"
+description         = "A big flask containing some red liquid. It doesn't look healthy at all."
+flags               = 4195856
+duration            = 10800
+sprite              = [896, 0]
+driver              = 1
+data                = [637, 0, 0, 0, 0, 0, 0, 0, 0, 0]

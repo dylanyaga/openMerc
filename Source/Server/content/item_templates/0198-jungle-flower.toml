@@ -1,0 +1,10 @@
+# item template 198
+used                = 1
+name                = "Jungle Flower"
+reference           = "jungle flower"
+description         = "A jungle flower."
+flags               = 1092620820
+value               = 15
+hp                  = [-10, 0, 0]
+power               = 25
+sprite              = [316, 0]

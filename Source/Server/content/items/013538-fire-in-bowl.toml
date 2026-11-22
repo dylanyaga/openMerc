@@ -1,0 +1,14 @@
+# item 13538 at 440,381
+used                = 1
+name                = "Fire in Bowl"
+reference           = "fire in bowl"
+description         = "A fire is burning in a bowl here."
+flags               = 1553
+temp                = 798
+light               = [175, 0]
+x                   = 440
+y                   = 381
+sprite              = [16510, 0]
+status              = [16, 0]
+driver              = 6
+data                = [438, 378, 0, 0, 0, 0, 0, 0, 0, 0]

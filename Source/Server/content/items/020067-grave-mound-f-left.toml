@@ -1,0 +1,10 @@
+# item 20067 at 470,550
+used                = 1
+name                = "Grave mound f. left"
+reference           = "grave"
+description         = "grave mound"
+flags               = 17
+temp                = 1180
+x                   = 470
+y                   = 550
+sprite              = [17059, 0]

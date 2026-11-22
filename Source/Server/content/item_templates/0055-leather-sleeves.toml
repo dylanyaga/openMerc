@@ -1,0 +1,23 @@
+# item template 55
+used                = 1
+name                = "Leather Sleeves"
+reference           = "pair of leather sleeves"
+description         = "A pair of sleeves made of leather."
+flags               = 536871188
+value               = 20
+placement           = 8
+max_age             = [10800, 0]
+max_damage          = 5000
+attrib              = [
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 12],
+  [0, 0, 12],
+]
+armor               = [2, 0]
+power               = 15
+sprite              = [1410, 0]
+status              = [1, 0]
+t_bought            = 4972
+t_sold              = 3653

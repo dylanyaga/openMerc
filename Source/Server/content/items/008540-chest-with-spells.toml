@@ -1,0 +1,13 @@
+# item 8540 at 494,549
+used                = 1
+name                = "Chest with Spells"
+reference           = "chest"
+description         = "A wooden chest with iron bands."
+flags               = 4195856
+temp                = 1137
+duration            = 16200
+x                   = 494
+y                   = 549
+sprite              = [222, 223]
+driver              = 42
+data                = [711, 712, 713, 714, 715, 716, 0, 0, 0, 0]

@@ -1,0 +1,11 @@
+# item template 785
+used                = 1
+name                = "Black Stronghold Detention Door"
+reference           = "door"
+description         = "A door made of strong iron bars."
+flags               = 12584465
+duration            = 512
+sprite              = [980, 982]
+status              = [1, 1]
+driver              = 2
+data                = [784, 1, 135, 0, 0, 0, 0, 0, 0, 0]

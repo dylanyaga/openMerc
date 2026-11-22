@@ -1,0 +1,8 @@
+# item template 298
+used                = 1
+name                = "Table III"
+reference           = "n/a"
+description         = "n/a"
+flags               = 1
+sprite              = [560, 0]
+status              = [1, 0]

@@ -1,0 +1,12 @@
+# item template 308
+used                = 1
+name                = "Huge Skull"
+reference           = "huge skull"
+description         = "A huge large human skull is standing here. It radiates magic."
+flags               = 4195857
+light               = [0, 210]
+duration            = 2080
+sprite              = [588, 582]
+status              = [1, 16]
+driver              = 21
+data                = [0, 309, 300, 0, 0, 0, 0, 0, 0, 0]

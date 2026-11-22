@@ -1,0 +1,12 @@
+# item template 992
+used                = 1
+name                = "Part 2 of green key "
+reference           = "piece of green metal"
+description         = "A piece of green metal. It seems to be a part of something that broke."
+flags               = 1090524692
+value               = 500
+power               = 25
+sprite              = [16821, 0]
+status              = [1, 0]
+driver              = 61
+data                = [991, 994, 993, 995, 0, 0, 0, 0, 0, 0]

@@ -1,0 +1,10 @@
+# item 12682 at 579,554
+used                = 1
+name                = "Sign (Memory Lane)"
+reference           = "sign"
+description         = "Memory Lane"
+flags               = 17
+temp                = 1129
+x                   = 579
+y                   = 554
+sprite              = [1192, 0]

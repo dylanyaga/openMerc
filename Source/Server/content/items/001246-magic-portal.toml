@@ -1,0 +1,13 @@
+# item 1246 at 607,500
+used                = 1
+name                = "Magic Portal"
+reference           = "magic portal"
+description         = "A magic portal. You feel a strange desire to use it."
+flags               = 1553
+temp                = 162
+light               = [25, 0]
+x                   = 607
+y                   = 500
+sprite              = [906, 0]
+status              = [8, 0]
+driver              = 15

@@ -1,0 +1,11 @@
+# item 2964 at 606,539
+used                = 1
+name                = "Azrael's Bones"
+reference           = "Azreal's Bones"
+description         = "You see a pile of old, rotten bones. It seems Azrael died here."
+flags               = 16
+temp                = 264
+x                   = 606
+y                   = 539
+sprite              = [418, 0]
+status              = [1, 0]

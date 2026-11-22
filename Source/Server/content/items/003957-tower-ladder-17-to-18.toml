@@ -1,0 +1,12 @@
+# item 3957 at 841,588
+used                = 1
+name                = "Tower Ladder 17 to 18"
+reference           = "Tower Ladder from level 17 to 18"
+description         = "A wooden ladder leading to the level above."
+flags               = 1553
+temp                = 1189
+x                   = 841
+y                   = 588
+sprite              = [366, 0]
+driver              = 16
+data                = [14, 7, 0, 0, 0, 0, 0, 0, 0, 0]

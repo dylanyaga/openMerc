@@ -1,0 +1,23 @@
+# item template 77
+used                = 1
+name                = "Crystal Cloak"
+reference           = "crystal cloak"
+description         = "A cloak made of crystal. It looks very strong and extremely expensive."
+flags               = 276
+value               = 2000
+placement           = 1024
+max_age             = [10800, 0]
+max_damage          = 40000
+attrib              = [
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 72],
+  [0, 0, 72],
+]
+armor               = [7, 0]
+power               = 55
+sprite              = [1545, 0]
+status              = [1, 0]
+t_bought            = 1048
+t_sold              = 4634

@@ -1,0 +1,27 @@
+# item 13502 at 495,511
+used                = 1
+name                = "Emerald Sleeves"
+reference           = "pair of emerald sleeves"
+description         = "A pair of sleeves made of emerald. It looks beautiful."
+flags               = 276
+value               = 1000
+placement           = 8
+temp                = 985
+max_age             = [10800, 0]
+max_damage          = 40000
+current_damage      = 30461
+attrib              = [
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 56],
+  [0, 0, 56],
+]
+armor               = [6, 0]
+power               = 55
+x                   = 495
+y                   = 511
+sprite              = [16785, 0]
+status              = [1, 0]
+t_bought            = 3056
+t_sold              = 606

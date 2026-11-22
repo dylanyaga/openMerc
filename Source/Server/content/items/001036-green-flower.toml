@@ -1,0 +1,13 @@
+# item 1036 at 632,550
+used                = 1
+name                = "Green Flower"
+reference           = "green flower"
+description         = "A small green flower."
+flags               = 4195856
+temp                = 139
+duration            = 10800
+x                   = 632
+y                   = 550
+sprite              = [1258, 1184]
+driver              = 1
+data                = [142, 0, 0, 0, 0, 0, 0, 0, 0, 0]

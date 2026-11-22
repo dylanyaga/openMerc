@@ -1,0 +1,14 @@
+# item 19833 at 51,838
+used                = 1
+name                = "Magic Portal (lab 10 spring)"
+reference           = "magic portal"
+description         = "A magic portal. You feel a strange desire to use it."
+flags               = 1553
+temp                = 1261
+light               = [25, 0]
+x                   = 51
+y                   = 838
+sprite              = [906, 0]
+status              = [8, 0]
+driver              = 46
+data                = [512, 512, 0, 0, 0, 0, 0, 0, 0, 0]

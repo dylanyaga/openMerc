@@ -1,0 +1,12 @@
+# item 24964 at 17,811
+used                = 1
+name                = "Explotation Point 0/0/1024"
+reference           = "exploration point"
+description         = "You see an exploration point. Use it to receive a reward for discovering it."
+flags               = 1553
+temp                = 1098
+x                   = 17
+y                   = 811
+sprite              = [1090, 0]
+driver              = 57
+data                = [0, 0, 1024, 0, 40000, 0, 0, 0, 0, 0]

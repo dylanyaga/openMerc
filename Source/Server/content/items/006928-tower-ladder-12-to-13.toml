@@ -1,0 +1,12 @@
+# item 6928 at 860,457
+used                = 1
+name                = "Tower Ladder 12 to 13"
+reference           = "Tower Ladder from level 12 to 13"
+description         = "A wooden ladder leading to the level above."
+flags               = 1553
+temp                = 1213
+x                   = 860
+y                   = 457
+sprite              = [366, 0]
+driver              = 16
+data                = [4294967294, 9, 0, 0, 0, 0, 0, 0, 0, 0]

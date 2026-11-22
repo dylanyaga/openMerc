@@ -1,0 +1,9 @@
+# item template 464
+used                = 1
+name                = "Mug of Water"
+reference           = "mug of water"
+description         = "A small mug filled with water."
+flags               = 1092620820
+value               = 15
+power               = 5
+sprite              = [482, 0]

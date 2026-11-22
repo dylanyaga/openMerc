@@ -1,0 +1,12 @@
+# item 7424 at 215,524
+used                = 1
+name                = "Shrine in Pentagram Quest I"
+reference           = "shrine"
+description         = "A shrine made of pure gold. It is dedicated to the Seyan'Du."
+flags               = 1553
+temp                = 558
+x                   = 215
+y                   = 524
+sprite              = [914, 0]
+driver              = 34
+data                = [4, 0, 0, 0, 0, 0, 0, 0, 0, 0]

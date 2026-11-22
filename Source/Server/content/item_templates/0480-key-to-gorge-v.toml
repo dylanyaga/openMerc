@@ -1,0 +1,10 @@
+# item template 480
+used                = 1
+name                = "Key to Gorge V"
+reference           = "key"
+description         = "A small black key."
+flags               = 18287169684
+value               = 15
+power               = 35
+sprite              = [616, 0]
+t_sold              = 2

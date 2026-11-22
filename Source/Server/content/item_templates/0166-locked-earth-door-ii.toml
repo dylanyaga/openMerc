@@ -1,0 +1,11 @@
+# item template 166
+used                = 1
+name                = "Locked Earth Door II"
+reference           = "door"
+description         = "This door seems to be made of earth. It's solid, though. You notice an oddly shaped keyhole with three holes instead of one."
+flags               = 12584467
+duration            = 512
+sprite              = [1298, 1290]
+status              = [1, 1]
+driver              = 2
+data                = [167, 1, 60, 0, 0, 0, 0, 0, 0, 0]

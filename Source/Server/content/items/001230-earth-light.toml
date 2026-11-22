@@ -1,0 +1,14 @@
+# item 1230 at 52,52
+used                = 1
+name                = "Earth Light"
+reference           = "earth light"
+description         = "The earth forms a small pillar here. A dark, red fire burns on top of it."
+flags               = 12583441
+temp                = 152
+light               = [0, 120]
+duration            = 4294967295
+active              = 4294967295
+x                   = 52
+y                   = 52
+sprite              = [1272, 1264]
+status              = [1, 2]

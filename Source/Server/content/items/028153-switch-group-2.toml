@@ -1,0 +1,15 @@
+# item 28153 at 23,731
+used                = 1
+name                = "Switch (group 2)"
+reference           = "switch"
+description         = "It looks like a switch. Attached near the bottom is a note that reads: Leopold is an old man of about 70 years.\u000A"
+description_tail    = " a First Lieutenant.\u000A"
+flags               = 12584467
+temp                = 1069
+duration            = 4294967295
+x                   = 23
+y                   = 731
+sprite              = [16884, 16885]
+status              = [1, 1]
+driver              = 65
+data                = [2, 1, 0, 0, 0, 0, 0, 0, 0, 0]

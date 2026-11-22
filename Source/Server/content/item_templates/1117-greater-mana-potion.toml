@@ -1,0 +1,10 @@
+# item template 1117
+used                = 1
+name                = "Greater Mana Potion"
+reference           = "greater mana potion"
+description         = "A greater mana potion."
+flags               = 2166362644
+value               = 7500
+mana                = [150, 0, 0]
+power               = 50
+sprite              = [1615, 0]

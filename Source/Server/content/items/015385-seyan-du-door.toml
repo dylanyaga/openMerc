@@ -1,0 +1,13 @@
+# item 15385 at 31,550
+used                = 1
+name                = "Seyan'Du Door"
+reference           = "Seyan'Du door"
+description         = "This door is only accessible to the Seyan'Du."
+flags               = 12584467
+temp                = 559
+duration            = 512
+x                   = 31
+y                   = 550
+sprite              = [915, 916]
+status              = [1, 1]
+driver              = 35

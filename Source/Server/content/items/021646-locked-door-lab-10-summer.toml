@@ -1,0 +1,14 @@
+# item 21646 at 109,833
+used                = 1
+name                = "Locked Door (Lab 10 Summer)"
+reference           = "locked door"
+description         = "A heavy wooden door. It appears to be locked."
+flags               = 12584467
+temp                = 1305
+duration            = 360
+x                   = 109
+y                   = 833
+sprite              = [1216, 1217]
+status              = [1, 1]
+driver              = 2
+data                = [1304, 1, 250, 0, 0, 0, 0, 0, 0, 0]

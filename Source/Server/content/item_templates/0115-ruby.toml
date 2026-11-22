@@ -1,0 +1,25 @@
+# item template 115
+used                = 1
+name                = "Ruby"
+reference           = "ruby"
+description         = "A big, glowing ruby. It has something magical about it."
+flags               = 16781332
+value               = 6
+placement           = 2
+max_age             = [10080, 0]
+max_damage          = 90000
+attrib              = [
+  [0, 0, 0],
+  [2, 0, 15],
+  [2, 0, 15],
+  [0, 0, 0],
+  [0, 0, 0],
+]
+hp                  = [-3, 0, 0]
+endurance           = [-3, 0, 0]
+mana                = [6, 0, 0]
+light               = [25, 0]
+power               = 25
+sprite              = [1450, 0]
+status              = [1, 0]
+t_sold              = 426

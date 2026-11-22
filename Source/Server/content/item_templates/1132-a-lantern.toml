@@ -1,0 +1,9 @@
+# item template 1132
+used                = 1
+name                = "A Lantern"
+reference           = "a lantern"
+description         = "A lantern is burning here to provide light."
+flags               = 17
+light               = [175, 0]
+sprite              = [1146, 0]
+status              = [16, 0]

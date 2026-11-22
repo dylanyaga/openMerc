@@ -1,0 +1,14 @@
+# item 17050 at 23,781
+used                = 1
+name                = "Locked Marble Door 4"
+reference           = "marble door"
+description         = "A heavy door made of white marble."
+flags               = 12584467
+temp                = 1082
+duration            = 512
+x                   = 23
+y                   = 781
+sprite              = [514, 516]
+status              = [1, 1]
+driver              = 2
+data                = [1081, 1, 140, 0, 0, 0, 0, 0, 0, 0]

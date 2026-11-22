@@ -1,0 +1,7 @@
+# item template 21
+used                = 1
+name                = "Red Stone Wall"
+reference           = "n/a"
+description         = "n/a"
+flags               = 3
+sprite              = [1200, 0]

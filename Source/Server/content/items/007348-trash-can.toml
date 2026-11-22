@@ -1,0 +1,12 @@
+# item 7348 at 796,798
+used                = 1
+name                = "Trash Can"
+reference           = "garbage"
+description         = "This is a garbage can.  It is connected through a series of underground conveyer belts to a central trash disposal area."
+flags               = 1553
+temp                = 1115
+x                   = 796
+y                   = 798
+sprite              = [16969, 0]
+t_bought            = 6
+driver              = 67

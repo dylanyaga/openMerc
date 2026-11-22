@@ -1,0 +1,12 @@
+# item 9850 at 631,480
+used                = 1
+name                = "Tavern Ladder"
+reference           = "Tavern Ladder"
+description         = "A wooden ladder leading to the upstairs of the tavern."
+flags               = 1553
+temp                = 1119
+x                   = 631
+y                   = 480
+sprite              = [366, 0]
+driver              = 16
+data                = [4294966728, 4294966946, 0, 0, 0, 0, 0, 0, 0, 0]

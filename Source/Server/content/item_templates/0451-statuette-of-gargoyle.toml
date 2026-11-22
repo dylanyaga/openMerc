@@ -1,0 +1,12 @@
+# item template 451
+used                = 1
+name                = "Statuette of Gargoyle"
+reference           = "Statuette of Gargoyle"
+description         = "It's a statuette of a Gargoyle. Rumor has it these can be used to summon a Gargoyle."
+flags               = 16778772
+value               = 25000
+power               = 190
+sprite              = [227, 0]
+t_bought            = 24
+t_sold              = 25
+driver              = 28

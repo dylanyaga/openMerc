@@ -1,0 +1,11 @@
+# item template 271
+used                = 1
+name                = "Key 1 to Gorge III"
+reference           = "key"
+description         = "A white key, made of marble. The number one is engraved on it."
+flags               = 18287186068
+value               = 15
+max_age             = [129600, 0]
+power               = 40
+sprite              = [506, 0]
+t_sold              = 3

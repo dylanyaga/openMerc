@@ -1,0 +1,14 @@
+# item template 192
+used                = 1
+name                = "Amulet of Mana"
+reference           = "amulet of mana"
+description         = "An amulet of mana. It's made of a strange metal holding a big, glowing ruby. It has something magical about it."
+flags               = 16777236
+value               = 1200
+placement           = 2
+mana                = [20, 0, 0]
+power               = 90
+sprite              = [1755, 0]
+status              = [1, 0]
+t_bought            = 259
+t_sold              = 1713

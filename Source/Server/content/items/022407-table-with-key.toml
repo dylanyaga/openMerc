@@ -1,0 +1,13 @@
+# item 22407 at 27,779
+used                = 1
+name                = "table with key"
+reference           = "marble table"
+description         = "A small round marble table. There might be something lying on it. Or was it already taken?"
+flags               = 4195859
+temp                = 1080
+duration            = 3240
+x                   = 27
+y                   = 779
+sprite              = [16918, 16895]
+driver              = 42
+data                = [1081, 0, 0, 0, 0, 0, 0, 0, 0, 0]

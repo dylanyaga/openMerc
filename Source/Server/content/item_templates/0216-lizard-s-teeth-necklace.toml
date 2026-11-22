@@ -1,0 +1,14 @@
+# item template 216
+used                = 1
+name                = "Lizard's Teeth Necklace"
+reference           = "Lizard's teeth necklace"
+description         = "A Lizards's teeth necklace. It's made of a leather band and nine teeth from Lizards."
+flags               = 1107302036
+value               = 200
+placement           = 2
+hp                  = [25, 0, 0]
+power               = 30
+sprite              = [309, 0]
+t_sold              = 3
+driver              = 14
+data                = [216, 0, 0, 0, 0, 0, 0, 0, 0, 0]

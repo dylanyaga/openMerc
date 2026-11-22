@@ -1,0 +1,10 @@
+# item template 664
+used                = 1
+name                = "Key to Gorge XIII"
+reference           = "key"
+description         = "A white key, made of marble."
+flags               = 18287186068
+value               = 15
+max_age             = [1080, 0]
+power               = 40
+sprite              = [506, 0]

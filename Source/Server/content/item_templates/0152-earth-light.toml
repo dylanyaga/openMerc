@@ -1,0 +1,10 @@
+# item template 152
+used                = 1
+name                = "Earth Light"
+reference           = "earth light"
+description         = "The earth forms a small pillar here. A dark, red fire burns on top of it."
+flags               = 12583441
+light               = [0, 120]
+duration            = 4294967295
+sprite              = [1272, 1264]
+status              = [1, 2]

@@ -1,0 +1,10 @@
+# item template 767
+used                = 1
+name                = "Amulet of Ankh on Table"
+reference           = "table"
+description         = "A wooden table."
+flags               = 4195857
+duration            = 10080
+sprite              = [16644, 16645]
+driver              = 53
+data                = [768, 1, 0, 0, 0, 0, 0, 0, 0, 0]

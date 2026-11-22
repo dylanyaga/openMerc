@@ -1,0 +1,10 @@
+# item 7224 at 849,606
+used                = 1
+name                = "Nothing"
+reference           = "nothing"
+description         = "Marble Floor."
+flags               = 16
+temp                = 1247
+x                   = 849
+y                   = 606
+sprite              = [18000, 0]

@@ -1,0 +1,12 @@
+# item 40 at 122,678
+used                = 1
+name                = "Earth Wall, portal 3"
+reference           = "earth wall"
+description         = "This part of the wall looks climbable."
+flags               = 1555
+temp                = 1027
+x                   = 122
+y                   = 678
+sprite              = [1260, 0]
+driver              = 6
+data                = [72, 623, 0, 0, 0, 0, 0, 0, 0, 0]

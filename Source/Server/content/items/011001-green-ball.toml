@@ -1,0 +1,13 @@
+# item 11001 at 958,190
+used                = 1
+name                = "Green Ball"
+reference           = "green ball"
+description         = "A green ball is standing here in a stand made of some form of living material."
+flags               = 17
+temp                = 838
+light               = [50, 0]
+x                   = 958
+y                   = 190
+sprite              = [16752, 0]
+driver              = 56
+data                = [4, 1756, 2118, 2185, 0, 0, 0, 0, 0, 0]

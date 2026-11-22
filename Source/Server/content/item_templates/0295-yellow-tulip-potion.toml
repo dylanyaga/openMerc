@@ -1,0 +1,10 @@
+# item template 295
+used                = 1
+name                = "Yellow Tulip Potion"
+reference           = "yellow tulip potion"
+description         = "A yellow tulip potion. It seems unfinished..."
+flags               = 16782868
+value               = 150
+power               = 30
+sprite              = [433, 0]
+driver              = 4

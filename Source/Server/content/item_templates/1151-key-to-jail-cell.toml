@@ -1,0 +1,9 @@
+# item template 1151
+used                = 1
+name                = "Key to Jail Cell"
+reference           = "Key to Jail Cell"
+description         = "An iron key used to unlock the jail cells."
+flags               = 17213440148
+value               = 400
+power               = 10
+sprite              = [990, 0]

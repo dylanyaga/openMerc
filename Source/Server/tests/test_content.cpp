@@ -243,3 +243,35 @@ TEST_CASE("content, storage sqlite: an edit lands in world.db")
 	REQUIRE(st.step());
 	CHECK(st.integer(0)==-1300);
 }
+
+TEST_CASE("content: the committed content/ is the dump of the committed .dat world")
+{
+	TempDir d;
+	Cwd cwd(d.path);
+	fs::path committed = source_dir() / "content";
+
+	REQUIRE(fs::is_directory(committed));
+	copy_world(d.path);
+	REQUIRE(dump()==0);
+
+	/* the same files with the same text, both ways */
+	size_t n = 0;
+	for (const auto &e : fs::recursive_directory_iterator("content"))
+	{
+		if (!e.is_regular_file())
+		{
+			continue;
+		}
+		fs::path rel = fs::relative(e.path(), "content");
+		INFO(rel.string() << ": run merc-server dump-content after changing the .dat world");
+		REQUIRE(fs::exists(committed / rel));
+		CHECK(read_file(e.path())==read_file(committed / rel));
+		n++;
+	}
+	size_t m = 0;
+	for (const auto &e : fs::recursive_directory_iterator(committed))
+	{
+		m += e.is_regular_file() && e.path().extension()==".toml";    /* not README.md */
+	}
+	CHECK(m==n);
+}

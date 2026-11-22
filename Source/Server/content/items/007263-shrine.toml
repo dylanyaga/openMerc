@@ -1,0 +1,11 @@
+# item 7263 at 629,576
+used                = 1
+name                = "Shrine"
+reference           = "shrine"
+description         = "A shrine made of pure gold. It radiates magic and power. You deem a large contribution to be adequate."
+flags               = 1553
+temp                = 603
+x                   = 629
+y                   = 576
+sprite              = [792, 0]
+driver              = 41

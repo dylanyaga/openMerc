@@ -1,0 +1,13 @@
+# item template 711
+used                = 1
+name                = "Spell of Bless"
+reference           = "Spell of Bless"
+description         = "Written on an old parchment, you find one or several uses of the spell bless."
+flags               = 18875956
+value               = 1000
+power               = 50
+sprite              = [16849, 0]
+t_bought            = 2384
+t_sold              = 1220
+driver              = 48
+data                = [21, 40, 3, 0, 0, 0, 0, 0, 0, 0]

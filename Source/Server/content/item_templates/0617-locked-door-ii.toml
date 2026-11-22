@@ -1,0 +1,11 @@
+# item template 617
+used                = 1
+name                = "Locked Door II"
+reference           = "plain wooden door"
+description         = "It's just a plain wooden door."
+flags               = 12584467
+duration            = 2080
+sprite              = [1216, 1217]
+status              = [1, 1]
+driver              = 2
+data                = [616, 1, 50, 0, 0, 0, 0, 0, 0, 0]

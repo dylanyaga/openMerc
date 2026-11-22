@@ -1,0 +1,7 @@
+# item template 202
+used                = 1
+name                = "Jungle Flower V"
+reference           = "jungle flower"
+description         = "A jungle flower."
+flags               = 16
+sprite              = [313, 0]

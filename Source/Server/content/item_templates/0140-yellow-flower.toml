@@ -1,0 +1,18 @@
+# item template 140
+used                = 1
+name                = "Yellow Flower"
+reference           = "yellow flower"
+description         = "A small yellow flower."
+flags               = 18878996
+value               = 75
+attrib              = [
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 5, 0],
+]
+duration            = 1080
+power               = 15
+sprite              = [1675, 0]
+t_sold              = 25

@@ -1,0 +1,13 @@
+# item template 1144
+used                = 1
+name                = "Arena Scroll"
+reference           = "arena scroll"
+description         = "A magical scroll of teleport. The destination is set to the arena."
+flags               = 19329451540
+value               = 175
+power               = 15
+sprite              = [16854, 0]
+status              = [1, 0]
+t_bought            = 4290
+driver              = 23
+data                = [506, 473, 0, 0, 0, 0, 0, 0, 0, 0]

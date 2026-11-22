@@ -1,0 +1,11 @@
+# item template 718
+used                = 1
+name                = "Key to Grolm Laboratory"
+reference           = "key"
+description         = "A small brown key, seemingly made of earth. It belongs to the Grolm's Laboratory."
+flags               = 18287186068
+value               = 15
+max_age             = [10800, 0]
+power               = 35
+sprite              = [1735, 0]
+t_sold              = 8

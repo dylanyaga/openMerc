@@ -1,0 +1,11 @@
+# item template 1150
+used                = 1
+name                = "Jail Cell Door"
+reference           = "Jail Cell Door"
+description         = "An iron door with an unpickable lock."
+flags               = 1086326291
+duration            = 512
+sprite              = [980, 982]
+status              = [1, 1]
+driver              = 2
+data                = [1151, 1, 10, 0, 0, 0, 0, 0, 0, 0]

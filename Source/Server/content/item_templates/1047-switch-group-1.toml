@@ -1,0 +1,11 @@
+# item template 1047
+used                = 1
+name                = "Switch (group 1) "
+reference           = "switch"
+description         = "It looks like a switch."
+flags               = 12584467
+duration            = 4294967295
+sprite              = [16884, 16885]
+status              = [1, 1]
+driver              = 65
+data                = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0]

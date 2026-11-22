@@ -1,0 +1,10 @@
+# item template 602
+used                = 1
+name                = "Part of an Amulet"
+reference           = "part of an amulet"
+description         = "A part of a bigger amulet."
+flags               = 4195856
+duration            = 10800
+sprite              = [606, 0]
+driver              = 1
+data                = [473, 0, 0, 0, 0, 0, 0, 0, 0, 0]

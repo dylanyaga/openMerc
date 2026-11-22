@@ -1,0 +1,23 @@
+# item template 66
+used                = 1
+name                = "Steel Leggings"
+reference           = "pair of steel leggings"
+description         = "A pair of leggings made of steel."
+flags               = 276
+value               = 80
+placement           = 64
+max_age             = [10800, 0]
+max_damage          = 20000
+attrib              = [
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 24],
+  [0, 0, 24],
+]
+armor               = [4, 0]
+power               = 25
+sprite              = [1310, 0]
+status              = [1, 0]
+t_bought            = 6229
+t_sold              = 3627

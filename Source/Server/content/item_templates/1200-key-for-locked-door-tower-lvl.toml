@@ -1,0 +1,11 @@
+# item template 1200
+used                = 1
+name                = "Key for locked door (tower lvl 6)"
+reference           = "key"
+description         = "A small, blue key."
+flags               = 17213444244
+value               = 15
+max_age             = [16200, 0]
+power               = 10
+sprite              = [1425, 0]
+t_sold              = 2

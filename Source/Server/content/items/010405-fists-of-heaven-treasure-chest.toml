@@ -1,0 +1,13 @@
+# item 10405 at 856,689
+used                = 1
+name                = "Fists of Heaven Treasure Chest."
+reference           = "Fists of Heaven Treasure Chest."
+description         = "A wooden chest with iron bands."
+flags               = 4195857
+temp                = 1255
+duration            = 64800
+x                   = 856
+y                   = 689
+sprite              = [222, 223]
+driver              = 53
+data                = [1202, 1, 0, 0, 0, 0, 0, 0, 0, 0]

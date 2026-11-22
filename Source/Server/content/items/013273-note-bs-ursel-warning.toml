@@ -1,0 +1,12 @@
+# item 13273 at 423,346
+used                = 1
+name                = "Note (BS Ursel-warning)"
+reference           = "note"
+description         = "Fighting back may seem to be the way of the warrior, but the wise will look at the circumstances first."
+flags               = 16
+temp                = 774
+power               = 15
+x                   = 423
+y                   = 346
+sprite              = [16656, 0]
+status              = [1, 0]

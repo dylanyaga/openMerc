@@ -1,0 +1,13 @@
+# item 8043 at 467,440
+used                = 1
+name                = "Unlocked earth Door I"
+reference           = "plain earth door"
+description         = "It's just a plain earth door."
+flags               = 12584467
+temp                = 520
+duration            = 1080
+x                   = 467
+y                   = 440
+sprite              = [1284, 1286]
+status              = [1, 1]
+driver              = 2

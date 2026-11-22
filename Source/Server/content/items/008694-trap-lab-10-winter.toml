@@ -1,0 +1,12 @@
+# item 8694 at 74,886
+used                = 1
+name                = "Trap (Lab 10 Winter)"
+reference           = "Trap (Lab 10 Winter)"
+description         = "It looks like some sort of a trap."
+flags               = 1553
+temp                = 1283
+x                   = 74
+y                   = 886
+sprite              = [16672, 0]
+driver              = 16
+data                = [4294967280, 4294967210, 0, 0, 0, 0, 0, 0, 0, 0]

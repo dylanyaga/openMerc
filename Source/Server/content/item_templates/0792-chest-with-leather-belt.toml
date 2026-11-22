@@ -1,0 +1,10 @@
+# item template 792
+used                = 1
+name                = "Chest with Leather Belt"
+reference           = "chest"
+description         = "A wooden chest with iron bands."
+flags               = 4195856
+duration            = 64800
+sprite              = [220, 221]
+driver              = 42
+data                = [778, 0, 0, 0, 0, 0, 0, 0, 0, 0]

@@ -1,0 +1,13 @@
+# item 994 at 522,457
+used                = 1
+name                = "Stone"
+reference           = "stone"
+description         = "A huge stone with a sword stuck in it. You wonder if you're strong enough to take the sword. And will you become king if you succeed?"
+flags               = 4195857
+temp                = 134
+duration            = 43200
+x                   = 522
+y                   = 457
+sprite              = [1248, 1252]
+driver              = 5
+data                = [136, 0, 0, 0, 0, 0, 0, 0, 0, 0]

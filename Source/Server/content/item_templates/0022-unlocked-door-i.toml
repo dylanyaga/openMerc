@@ -1,0 +1,10 @@
+# item template 22
+used                = 1
+name                = "Unlocked Door I"
+reference           = "plain wooden door"
+description         = "It's just a plain wooden door."
+flags               = 12584467
+duration            = 180
+sprite              = [1216, 1217]
+status              = [1, 1]
+driver              = 2

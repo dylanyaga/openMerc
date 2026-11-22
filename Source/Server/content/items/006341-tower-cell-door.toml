@@ -1,0 +1,14 @@
+# item 6341 at 856,379
+used                = 1
+name                = "Tower Cell Door"
+reference           = "tower cell door"
+description         = "An iron door with an unpickable lock."
+flags               = 1086326291
+temp                = 1177
+duration            = 270
+x                   = 856
+y                   = 379
+sprite              = [980, 982]
+status              = [1, 1]
+driver              = 2
+data                = [1176, 1, 500, 0, 0, 0, 0, 0, 0, 0]

@@ -1,0 +1,13 @@
+# item template 46
+used                = 1
+name                = "Purple Flower"
+reference           = "purple flower"
+description         = "A small purple flower."
+flags               = 18874900
+value               = 50
+hp                  = [-5, 0, 0]
+mana                = [15, 0, 0]
+power               = 15
+sprite              = [1600, 0]
+t_bought            = 40
+t_sold              = 1876

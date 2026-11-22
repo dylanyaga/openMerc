@@ -1,0 +1,21 @@
+# item template 113
+used                = 1
+name                = "Belt"
+reference           = "belt"
+description         = "A small belt made of gold. It has something magical about it."
+flags               = 16781332
+value               = 500
+placement           = 32
+max_age             = [10080, 0]
+max_damage          = 90000
+attrib              = [
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [4, 0, 18],
+  [0, 0, 0],
+]
+power               = 25
+sprite              = [1375, 0]
+status              = [1, 0]
+t_sold              = 1783

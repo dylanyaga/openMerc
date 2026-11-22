@@ -1,0 +1,25 @@
+# item template 107
+used                = 1
+name                = "Ruby Amulet"
+reference           = "ruby amulet"
+description         = "A small amulet made of gold holding a big, glowing ruby. It has something magical about it."
+flags               = 16781332
+value               = 500
+placement           = 2
+max_age             = [10080, 0]
+max_damage          = 90000
+attrib              = [
+  [0, 0, 0],
+  [3, 0, 20],
+  [3, 0, 20],
+  [0, 0, 0],
+  [0, 0, 0],
+]
+hp                  = [-5, 0, 0]
+endurance           = [-5, 0, 0]
+mana                = [10, 0, 0]
+light               = [40, 0]
+power               = 35
+sprite              = [1440, 0]
+status              = [1, 0]
+t_sold              = 1730

@@ -1,0 +1,11 @@
+# item template 694
+used                = 1
+name                = "Enhance of Skua"
+reference           = "Enhance of Skua"
+description         = "Written on an old parchment, you find one or several uses of the spell enhance. You notice a signature on the bottom of the page: 'Skua'."
+flags               = 18875956
+value               = 15000
+power               = 50
+sprite              = [16855, 0]
+driver              = 48
+data                = [18, 300, 3, 0, 0, 0, 0, 0, 0, 0]

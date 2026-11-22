@@ -1,0 +1,10 @@
+# item template 788
+used                = 1
+name                = "Floor Tile with Key"
+reference           = "floor tile"
+description         = "A floor tile."
+flags               = 4195856
+duration            = 10080
+sprite              = [16667, 0]
+driver              = 1
+data                = [787, 0, 0, 0, 0, 0, 0, 0, 0, 0]

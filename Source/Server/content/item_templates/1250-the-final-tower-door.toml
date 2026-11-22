@@ -1,0 +1,11 @@
+# item template 1250
+used                = 1
+name                = "The Final Tower Door"
+reference           = "The Final Tower Door"
+description         = "You see the last door of the Tower. You wonder what riches lie beyond it."
+flags               = 12584467
+duration            = 270
+sprite              = [1212, 1213]
+status              = [1, 1]
+driver              = 2
+data                = [1251, 1, 500, 1, 0, 0, 0, 0, 0, 0]

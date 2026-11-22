@@ -1,0 +1,10 @@
+# item template 1266
+used                = 1
+name                = "Locked door (Outlaw hideout room 2)"
+reference           = "plain wooden door"
+description         = "It's a strong wooden door. 'Room 2' is engraved into it."
+flags               = 12584467
+duration            = 180
+sprite              = [1216, 1217]
+status              = [1, 1]
+driver              = 2

@@ -1,0 +1,16 @@
+# item 1864 at 131,125
+used                = 1
+name                = "Green Crystal"
+reference           = "green crystal"
+description         = "A glowing green crystal. It seems strangely alive."
+flags               = 67110417
+temp                = 174
+light               = [60, 140]
+duration            = 1080
+active              = 568
+x                   = 131
+y                   = 125
+sprite              = [800, 800]
+status              = [1, 8]
+driver              = 9
+data                = [10, 50, 0, 0, 0, 0, 0, 0, 0, 0]

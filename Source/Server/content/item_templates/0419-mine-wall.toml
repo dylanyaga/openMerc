@@ -1,0 +1,9 @@
+# item template 419
+used                = 1
+name                = "Mine Wall"
+reference           = "mine wall"
+description         = "A wall of the mine which looks fairly soft."
+flags               = 1553
+sprite              = [16404, 0]
+driver              = 25
+data                = [420, 300, 2, 0, 0, 0, 0, 0, 0, 0]

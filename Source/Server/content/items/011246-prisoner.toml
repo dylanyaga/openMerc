@@ -1,0 +1,13 @@
+# item 11246 at 421,394
+used                = 1
+name                = "Prisoner"
+reference           = "prisoner"
+description         = "A prisoner is chained to the wall here."
+flags               = 4195857
+temp                = 750
+duration            = 64800
+x                   = 421
+y                   = 394
+sprite              = [984, 0]
+driver              = 50
+data                = [510, 0, 0, 0, 0, 0, 0, 0, 0, 0]

@@ -1,0 +1,14 @@
+# item 9122 at 29,61
+used                = 1
+name                = "Locked Door"
+reference           = "plain wooden door"
+description         = "It's just a plain wooden door."
+flags               = 12584467
+temp                = 1104
+duration            = 512
+x                   = 29
+y                   = 61
+sprite              = [1216, 1217]
+status              = [1, 1]
+driver              = 2
+data                = [1102, 1, 10, 0, 0, 0, 0, 0, 0, 0]

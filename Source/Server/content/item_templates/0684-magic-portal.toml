@@ -1,0 +1,11 @@
+# item template 684
+used                = 1
+name                = "Magic Portal"
+reference           = "magic portal"
+description         = "A magic portal. Using it will turn you into a Seyan'Du and give you a magic blade. But you will lose all your experience in the process."
+flags               = 1553
+light               = [25, 0]
+sprite              = [906, 0]
+status              = [8, 0]
+driver              = 45
+data                = [512, 512, 0, 0, 0, 0, 0, 0, 0, 0]

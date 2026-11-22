@@ -1,0 +1,7 @@
+# item template 1246
+used                = 1
+name                = "Sign (lvl 13 tower)"
+reference           = "sign"
+description         = "Beware of pitfalls... Watch your step!"
+flags               = 17
+sprite              = [1186, 0]

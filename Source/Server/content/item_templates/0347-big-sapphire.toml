@@ -1,0 +1,13 @@
+# item template 347
+used                = 1
+name                = "Big Sapphire"
+reference           = "big sapphire"
+description         = "A big sapphire."
+flags               = 16777236
+value               = 4000
+placement           = 4096
+power               = 80
+sprite              = [239, 0]
+status              = [1, 0]
+t_bought            = 729
+t_sold              = 4597

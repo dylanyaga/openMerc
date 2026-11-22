@@ -1,0 +1,11 @@
+# item template 132
+used                = 1
+name                = "Parchment"
+reference           = "parchment"
+description         = "A man in red died. Mister Green went on. The grey clothed man couldn't see. Mister Brown couldn't walk."
+flags               = 33558548
+value               = 15
+power               = 10
+sprite              = [1126, 0]
+status              = [1, 0]
+t_sold              = 47

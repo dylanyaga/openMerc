@@ -1,0 +1,23 @@
+# item template 70
+used                = 1
+name                = "Golden Cloak"
+reference           = "golden cloak"
+description         = "A cloak made of gold. It looks very valuable."
+flags               = 276
+value               = 300
+placement           = 1024
+max_age             = [10800, 0]
+max_damage          = 30000
+attrib              = [
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 40],
+  [0, 0, 40],
+]
+armor               = [5, 0]
+power               = 40
+sprite              = [1370, 0]
+status              = [1, 0]
+t_bought            = 2856
+t_sold              = 2875

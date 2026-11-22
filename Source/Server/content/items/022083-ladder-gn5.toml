@@ -1,0 +1,13 @@
+# item 22083 at 380,240
+used                = 1
+name                = "Ladder GN5"
+reference           = "ladder"
+description         = "A wooden ladder."
+flags               = 1553
+temp                = 925
+x                   = 380
+y                   = 240
+sprite              = [366, 0]
+status              = [1, 0]
+driver              = 6
+data                = [451, 305, 0, 0, 0, 0, 0, 0, 0, 0]

@@ -1,0 +1,10 @@
+# item 1245 at 528,436
+used                = 1
+name                = "Sign (1st Astonian Bank)"
+reference           = "sign"
+description         = "First Astonian Bank"
+flags               = 17
+temp                = 161
+x                   = 528
+y                   = 436
+sprite              = [1196, 0]

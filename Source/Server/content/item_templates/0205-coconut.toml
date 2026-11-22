@@ -1,0 +1,10 @@
+# item template 205
+used                = 1
+name                = "Coconut"
+reference           = "coconut"
+description         = "A coconut."
+flags               = 1092620948
+value               = 15
+hp                  = [5, 0, 0]
+power               = 10
+sprite              = [324, 0]

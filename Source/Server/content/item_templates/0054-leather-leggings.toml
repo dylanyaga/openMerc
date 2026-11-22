@@ -1,0 +1,23 @@
+# item template 54
+used                = 1
+name                = "Leather Leggings"
+reference           = "pair of leather leggings"
+description         = "A pair of leggings made of leather."
+flags               = 536871188
+value               = 20
+placement           = 64
+max_age             = [10800, 0]
+max_damage          = 5000
+attrib              = [
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 12],
+  [0, 0, 12],
+]
+armor               = [2, 0]
+power               = 15
+sprite              = [1405, 0]
+status              = [1, 0]
+t_bought            = 5071
+t_sold              = 3596

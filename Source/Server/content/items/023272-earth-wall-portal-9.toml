@@ -1,0 +1,12 @@
+# item 23272 at 119,703
+used                = 1
+name                = "Earth Wall, portal 9"
+reference           = "earth wall"
+description         = "This part of the wall looks climbable."
+flags               = 1555
+temp                = 1039
+x                   = 119
+y                   = 703
+sprite              = [1260, 0]
+driver              = 6
+data                = [38, 667, 0, 0, 0, 0, 0, 0, 0, 0]

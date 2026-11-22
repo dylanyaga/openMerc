@@ -1,0 +1,12 @@
+# item 4283 at 849,126
+used                = 1
+name                = "Ladder (Outlaw Hideout Room 2)"
+reference           = "ladder"
+description         = "A wooden ladder."
+flags               = 1553
+temp                = 1264
+x                   = 849
+y                   = 126
+sprite              = [368, 0]
+driver              = 16
+data                = [4294966936, 440, 0, 0, 0, 0, 0, 0, 0, 0]

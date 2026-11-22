@@ -1,0 +1,13 @@
+# item 23638 at 21,689
+used                = 1
+name                = "Portal: floor trap 6"
+reference           = "trap"
+description         = "It looks like a trap."
+flags               = 8589934608
+temp                = 1032
+x                   = 21
+y                   = 689
+sprite              = [16859, 0]
+status              = [1, 0]
+driver              = 62
+data                = [122, 692, 0, 0, 0, 0, 0, 0, 0, 0]

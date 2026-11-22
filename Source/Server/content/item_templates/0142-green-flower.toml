@@ -1,0 +1,18 @@
+# item template 142
+used                = 1
+name                = "Green Flower"
+reference           = "green flower"
+description         = "A small green flower."
+flags               = 18878996
+value               = 75
+attrib              = [
+  [0, 5, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+]
+duration            = 1080
+power               = 15
+sprite              = [1685, 0]
+t_sold              = 32

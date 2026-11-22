@@ -1,0 +1,10 @@
+# item template 601
+used                = 1
+name                = "Clan Chest"
+reference           = "chest"
+description         = "A wooden chest with iron bands. It bears the insignia of the Gorn Clan."
+flags               = 12584464
+duration            = 2160
+sprite              = [220, 221]
+driver              = 40
+data                = [2048, 0, 0, 0, 0, 0, 0, 0, 0, 0]

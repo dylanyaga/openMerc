@@ -1,0 +1,10 @@
+# item template 137
+used                = 1
+name                = "Yellow Flower"
+reference           = "yellow flower"
+description         = "A small yellow flower."
+flags               = 4195856
+duration            = 10800
+sprite              = [1254, 1184]
+driver              = 1
+data                = [140, 0, 0, 0, 0, 0, 0, 0, 0, 0]

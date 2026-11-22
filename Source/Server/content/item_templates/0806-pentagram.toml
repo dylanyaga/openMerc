@@ -1,0 +1,10 @@
+# item template 806
+used                = 1
+name                = "Pentagram"
+reference           = "pentagram"
+description         = "A glowing pentagram."
+flags               = 4195856
+light               = [5, 200]
+duration            = 4294967295
+sprite              = [16686, 16687]
+driver              = 33

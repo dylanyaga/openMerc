@@ -1,0 +1,12 @@
+# item 13289 at 341,297
+used                = 1
+name                = "Ball of Fire"
+reference           = "ball of fire"
+description         = "A blue ball of cold fire is floating here."
+flags               = 17
+temp                = 812
+light               = [230, 0]
+x                   = 341
+y                   = 297
+sprite              = [16700, 0]
+status              = [8, 0]

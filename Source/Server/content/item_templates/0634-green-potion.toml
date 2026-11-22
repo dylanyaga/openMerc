@@ -1,0 +1,10 @@
+# item template 634
+used                = 1
+name                = "Green Potion"
+reference           = "green potion"
+description         = "A big flask containing some green liquid. It doesn't look too healthy."
+flags               = 4195856
+duration            = 10800
+sprite              = [897, 0]
+driver              = 1
+data                = [635, 0, 0, 0, 0, 0, 0, 0, 0, 0]

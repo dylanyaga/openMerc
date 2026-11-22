@@ -1,0 +1,8 @@
+# item template 1179
+used                = 1
+name                = "Grave f. left (back)"
+reference           = "grave"
+description         = "You cannot make out the name on the tombstone."
+flags               = 529
+duration            = 512
+sprite              = [16935, 0]

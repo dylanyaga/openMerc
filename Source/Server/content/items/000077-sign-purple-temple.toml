@@ -1,0 +1,10 @@
+# item 77 at 537,544
+used                = 1
+name                = "Sign (Purple Temple)"
+reference           = "sign"
+description         = "The Temple of the Purple One, god of Chaos"
+flags               = 17
+temp                = 50
+x                   = 537
+y                   = 544
+sprite              = [1196, 0]

@@ -1,0 +1,9 @@
+# item template 597
+used                = 1
+name                = "Picture of Sunset"
+reference           = "picture of sunset"
+description         = "A large picture showing a dark red sun rising from the ocean."
+flags               = 1552
+sprite              = [580, 0]
+driver              = 19
+data                = [595459, 0, 0, 0, 0, 0, 0, 0, 0, 0]

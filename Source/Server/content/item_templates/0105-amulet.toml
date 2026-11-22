@@ -1,0 +1,21 @@
+# item template 105
+used                = 1
+name                = "Amulet"
+reference           = "amulet"
+description         = "A small amulet made of gold. It has something magical about it."
+flags               = 16781332
+value               = 250
+placement           = 2
+max_age             = [10080, 0]
+max_damage          = 90000
+attrib              = [
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [3, 0, 15],
+]
+power               = 20
+sprite              = [1380, 0]
+status              = [1, 0]
+t_sold              = 3197

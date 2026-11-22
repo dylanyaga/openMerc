@@ -1,0 +1,10 @@
+# item template 452
+used                = 1
+name                = "Pedestal"
+reference           = "pedestal"
+description         = "A small pedestal."
+flags               = 4195856
+duration            = 259200
+sprite              = [228, 229]
+driver              = 1
+data                = [451, 62173, 51942, 72422, 0, 0, 0, 0, 0, 0]

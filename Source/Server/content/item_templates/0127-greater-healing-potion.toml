@@ -1,0 +1,11 @@
+# item template 127
+used                = 1
+name                = "Greater Healing Potion"
+reference           = "greater healing potion"
+description         = "A greater healing potion."
+flags               = 2166362644
+value               = 1500
+hp                  = [150, 0, 0]
+power               = 50
+sprite              = [1610, 0]
+t_sold              = 278

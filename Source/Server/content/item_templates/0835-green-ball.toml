@@ -1,0 +1,10 @@
+# item template 835
+used                = 1
+name                = "Green Ball"
+reference           = "green ball"
+description         = "A green ball is standing here in a stand made of some form of living material."
+flags               = 17
+light               = [50, 0]
+sprite              = [16752, 0]
+driver              = 56
+data                = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0]

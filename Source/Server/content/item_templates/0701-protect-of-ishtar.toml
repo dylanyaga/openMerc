@@ -1,0 +1,13 @@
+# item template 701
+used                = 1
+name                = "Protect of Ishtar"
+reference           = "Protect of Ishtar"
+description         = "Written on an old parchment, you find one or several uses of the spell protect. You notice a signature on the bottom of the page: 'Ishtar'."
+flags               = 18875956
+value               = 5000
+power               = 50
+sprite              = [16852, 0]
+t_bought            = 68
+t_sold              = 117
+driver              = 48
+data                = [17, 150, 3, 0, 0, 0, 0, 0, 0, 0]

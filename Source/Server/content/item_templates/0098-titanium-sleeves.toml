@@ -1,0 +1,21 @@
+# item template 98
+used                = 1
+name                = "Titanium Sleeves"
+reference           = "titanium pair of sleeves"
+description         = "A pair of sleeves made of titanium, the material of the gods. Indestructible and very strong."
+flags               = 16777620
+value               = 5000
+placement           = 8
+attrib              = [
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 90],
+  [0, 0, 90],
+]
+armor               = [9, 0]
+power               = 70
+sprite              = [1645, 0]
+status              = [1, 0]
+t_bought            = 145
+t_sold              = 4152

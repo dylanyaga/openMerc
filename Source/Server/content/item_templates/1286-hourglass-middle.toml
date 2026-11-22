@@ -1,0 +1,12 @@
+# item template 1286
+used                = 1
+name                = "Hourglass Middle"
+reference           = "piece of glass"
+description         = "A piece of glass. It looks like the middle piece of an hourglass. "
+flags               = 1090524692
+value               = 500
+power               = 25
+sprite              = [18123, 0]
+status              = [1, 0]
+driver              = 61
+data                = [1285, 1288, 1287, 1289, 0, 0, 0, 0, 0, 0]

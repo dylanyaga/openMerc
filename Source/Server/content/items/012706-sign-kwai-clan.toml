@@ -1,0 +1,10 @@
+# item 12706 at 530,418
+used                = 1
+name                = "Sign (Kwai Clan)"
+reference           = "sign"
+description         = "Former Kwai Clan. Now inhabited by spiders. Requires a Sergeant - Skua."
+flags               = 17
+temp                = 604
+x                   = 530
+y                   = 418
+sprite              = [1196, 0]

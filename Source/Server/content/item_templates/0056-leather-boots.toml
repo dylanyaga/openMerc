@@ -1,0 +1,23 @@
+# item template 56
+used                = 1
+name                = "Leather Boots"
+reference           = "pair of leather boots"
+description         = "A pair of boots made of leather."
+flags               = 536871188
+value               = 20
+placement           = 128
+max_age             = [10800, 0]
+max_damage          = 5000
+attrib              = [
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 12],
+  [0, 0, 12],
+]
+armor               = [2, 0]
+power               = 15
+sprite              = [1395, 0]
+status              = [1, 0]
+t_bought            = 5176
+t_sold              = 3630

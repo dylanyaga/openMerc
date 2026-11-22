@@ -1,0 +1,24 @@
+# item template 490
+used                = 1
+name                = "Golden Huge Ruby Ring"
+reference           = "golden huge ruby ring"
+description         = "A golden ring adorned with a huge ruby."
+flags               = 96502420
+value               = 6500
+placement           = 4096
+max_age             = [0, 5400]
+attrib              = [
+  [0, 0, 0],
+  [12, 24, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+]
+light               = [0, 30]
+duration            = 4294967295
+power               = 60
+sprite              = [628, 1920]
+status              = [1, 0]
+min_rank            = 8
+t_bought            = 192
+t_sold              = 268

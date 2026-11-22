@@ -1,0 +1,17 @@
+# item template 91
+used                = 1
+name                = "Torch"
+reference           = "torch"
+description         = "It's a torch."
+flags               = 583041684
+value               = 5
+placement           = 768
+max_age             = [10080, 10080]
+weapon              = [2, 5]
+light               = [0, 100]
+duration            = 4294967295
+power               = 10
+sprite              = [1435, 1430]
+status              = [1, 1]
+t_bought            = 12195
+t_sold              = 932

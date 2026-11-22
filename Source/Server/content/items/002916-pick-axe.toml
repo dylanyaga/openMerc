@@ -1,0 +1,27 @@
+# item 2916 at 497,509
+used                = 1
+name                = "Pick-Axe"
+reference           = "pick-axe"
+description         = "A huge pick axe."
+flags               = 2181300244
+value               = 25
+placement           = 2304
+temp                = 458
+max_age             = [10800, 0]
+max_damage          = 10000
+current_damage      = 2506
+attrib              = [
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 8],
+  [0, 0, 8],
+]
+weapon              = [8, 0]
+power               = 10
+x                   = 497
+y                   = 509
+sprite              = [1915, 0]
+status              = [1, 0]
+t_bought            = 12694
+t_sold              = 1100

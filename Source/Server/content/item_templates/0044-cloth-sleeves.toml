@@ -1,0 +1,23 @@
+# item template 44
+used                = 1
+name                = "Cloth Sleeves"
+reference           = "pair of cloth sleeves"
+description         = "A pair of sleeves made of cloth."
+flags               = 536871188
+value               = 10
+placement           = 8
+max_age             = [10800, 0]
+max_damage          = 2500
+attrib              = [
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 1],
+  [0, 0, 1],
+]
+armor               = [1, 0]
+power               = 10
+sprite              = [1535, 0]
+status              = [1, 0]
+t_bought            = 9497
+t_sold              = 5061

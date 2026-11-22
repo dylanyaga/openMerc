@@ -1,0 +1,12 @@
+# item 8774 at 863,109
+used                = 1
+name                = "Torch"
+reference           = "torch"
+description         = "It's a torch in an iron rack."
+flags               = 17
+temp                = 764
+light               = [175, 0]
+x                   = 863
+y                   = 109
+sprite              = [1026, 0]
+status              = [2, 0]

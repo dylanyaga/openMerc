@@ -1,0 +1,23 @@
+# item template 981
+used                = 1
+name                = "Emerald Helmet"
+reference           = "emerald helmet"
+description         = "A helmet made of emerald. It looks beautiful."
+flags               = 276
+value               = 1000
+placement           = 1
+max_age             = [10800, 0]
+max_damage          = 40000
+attrib              = [
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 56],
+  [0, 0, 56],
+]
+armor               = [6, 0]
+power               = 55
+sprite              = [16780, 0]
+status              = [1, 0]
+t_bought            = 1214
+t_sold              = 348

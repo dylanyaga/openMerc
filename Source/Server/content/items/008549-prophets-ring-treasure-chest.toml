@@ -1,0 +1,13 @@
+# item 8549 at 840,689
+used                = 1
+name                = "Prophets Ring Treasure Chest."
+reference           = "Prophets Ring Treasure Chest."
+description         = "A wooden chest with iron bands."
+flags               = 4195857
+temp                = 1254
+duration            = 64800
+x                   = 840
+y                   = 689
+sprite              = [222, 223]
+driver              = 53
+data                = [1201, 1, 0, 0, 0, 0, 0, 0, 0, 0]

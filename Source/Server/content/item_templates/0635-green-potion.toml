@@ -1,0 +1,21 @@
+# item template 635
+used                = 1
+name                = "Green Potion"
+reference           = "green potion"
+description         = "A big flask containing some green liquid. It doesn't look too healthy."
+flags               = 3240104468
+value               = 500
+attrib              = [
+  [0, -20, 0],
+  [0, -20, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+]
+hp                  = [-25, 0, 0]
+endurance           = [-25, 0, 0]
+mana                = [-25, 0, 0]
+duration            = 64800
+power               = 110
+sprite              = [897, 0]
+data                = [0, 635, 0, 0, 0, 0, 0, 0, 0, 0]

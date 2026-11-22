@@ -1,0 +1,12 @@
+# item 10146 at 429,350
+used                = 1
+name                = "Note (BS Flames warning)"
+reference           = "note"
+description         = "Written with blood on the ground is: If surrounded by flames, stay close to the walls!"
+flags               = 16
+temp                = 795
+power               = 15
+x                   = 429
+y                   = 350
+sprite              = [16668, 0]
+status              = [1, 0]

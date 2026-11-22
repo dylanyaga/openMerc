@@ -1,0 +1,21 @@
+# item template 99
+used                = 1
+name                = "Titanium Boots"
+reference           = "titanium pair of boots"
+description         = "A pair of boots made of titanium, the material of the gods. Indestructible and very strong."
+flags               = 16777620
+value               = 5000
+placement           = 128
+attrib              = [
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 90],
+  [0, 0, 90],
+]
+armor               = [9, 0]
+power               = 70
+sprite              = [1620, 0]
+status              = [1, 0]
+t_bought            = 127
+t_sold              = 4089

@@ -1,0 +1,13 @@
+# item 3567 at 102,344
+used                = 1
+name                = "Red Candle"
+reference           = "red candle"
+description         = "A red candle on an black iron stand. It radiates magic."
+flags               = 4195856
+temp                = 311
+duration            = 10800
+x                   = 102
+y                   = 344
+sprite              = [591, 592]
+driver              = 1
+data                = [309, 0, 0, 0, 0, 0, 0, 0, 0, 0]

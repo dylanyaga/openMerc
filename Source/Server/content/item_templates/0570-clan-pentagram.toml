@@ -1,0 +1,10 @@
+# item template 570
+used                = 1
+name                = "Clan Pentagram"
+reference           = "clan pentagram"
+description         = "A clan pentagram. Talk to your Clanmaster to learn more about it."
+flags               = 1552
+light               = [25, 0]
+sprite              = [761, 0]
+driver              = 38
+data                = [0, 0, 107500, 0, 0, 0, 0, 0, 0, 0]

@@ -1,0 +1,10 @@
+# item template 195
+used                = 1
+name                = "Jungle Flower II"
+reference           = "jungle flower"
+description         = "A jungle flower."
+flags               = 4195856
+duration            = 10800
+sprite              = [312, 313]
+driver              = 1
+data                = [198, 0, 0, 0, 0, 0, 0, 0, 0, 0]

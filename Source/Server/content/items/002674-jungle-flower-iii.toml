@@ -1,0 +1,13 @@
+# item 2674 at 83,168
+used                = 1
+name                = "Jungle Flower III"
+reference           = "jungle flower"
+description         = "A jungle flower."
+flags               = 4195856
+temp                = 196
+duration            = 10800
+x                   = 83
+y                   = 168
+sprite              = [314, 315]
+driver              = 1
+data                = [199, 0, 0, 0, 0, 0, 0, 0, 0, 0]

@@ -1,0 +1,14 @@
+# item 16497 at 870,363
+used                = 1
+name                = "invisible"
+reference           = "n/a"
+description         = "n/a"
+flags               = 1027
+temp                = 307
+duration            = 2080
+x                   = 870
+y                   = 363
+sprite              = [556, 0]
+status              = [1, 0]
+driver              = 20
+data                = [1, 1, 80, 0, 0, 0, 0, 0, 0, 0]

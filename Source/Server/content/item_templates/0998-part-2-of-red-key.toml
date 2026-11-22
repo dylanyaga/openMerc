@@ -1,0 +1,12 @@
+# item template 998
+used                = 1
+name                = "Part 2 of red key "
+reference           = "piece of red metal"
+description         = "A piece of red metal. It seems to be a part of something that broke."
+flags               = 1090524692
+value               = 500
+power               = 25
+sprite              = [16831, 0]
+status              = [1, 0]
+driver              = 61
+data                = [997, 1000, 999, 1001, 0, 0, 0, 0, 0, 0]

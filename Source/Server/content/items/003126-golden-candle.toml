@@ -1,0 +1,12 @@
+# item 3126 at 60,243
+used                = 1
+name                = "Golden Candle"
+reference           = "golden candle"
+description         = "The golden candle looks very beautiful - and very expensive."
+flags               = 17
+temp                = 268
+light               = [160, 0]
+x                   = 60
+y                   = 243
+sprite              = [1102, 0]
+status              = [2, 0]

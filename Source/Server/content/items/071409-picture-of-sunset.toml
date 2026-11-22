@@ -1,0 +1,12 @@
+# item 71409 at 665,671
+used                = 1
+name                = "Picture of Sunset"
+reference           = "picture of sunset"
+description         = "A large picture showing a dark red sun rising from the ocean."
+flags               = 1552
+temp                = 302
+x                   = 665
+y                   = 671
+sprite              = [580, 0]
+driver              = 19
+data                = [354342, 0, 0, 0, 0, 0, 0, 0, 0, 0]

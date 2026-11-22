@@ -1,0 +1,10 @@
+# item 3772 at 561,432
+used                = 1
+name                = "Sign (Dungeon of Doors)"
+reference           = "sign"
+description         = "Dungeon of Doors. Requires a Staff Sergeant - Skua."
+flags               = 17
+temp                = 493
+x                   = 561
+y                   = 432
+sprite              = [1186, 0]

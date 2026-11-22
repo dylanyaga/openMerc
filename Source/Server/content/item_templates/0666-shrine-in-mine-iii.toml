@@ -1,0 +1,9 @@
+# item template 666
+used                = 1
+name                = "Shrine in Mine III"
+reference           = "shrine"
+description         = "A shrine made of pure gold. It is dedicated to the Seyan'Du."
+flags               = 1553
+sprite              = [914, 0]
+driver              = 34
+data                = [32, 0, 0, 0, 0, 0, 0, 0, 0, 0]

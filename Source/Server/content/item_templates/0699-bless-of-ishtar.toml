@@ -1,0 +1,13 @@
+# item template 699
+used                = 1
+name                = "Bless of Ishtar"
+reference           = "Bless of Ishtar"
+description         = "Written on an old parchment, you find one or several uses of the spell bless. You notice a signature on the bottom of the page: 'Ishtar'."
+flags               = 18875956
+value               = 5000
+power               = 50
+sprite              = [16849, 0]
+t_bought            = 80
+t_sold              = 141
+driver              = 48
+data                = [21, 150, 3, 0, 0, 0, 0, 0, 0, 0]

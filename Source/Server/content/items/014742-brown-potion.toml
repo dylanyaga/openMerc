@@ -1,0 +1,13 @@
+# item 14742 at 44,505
+used                = 1
+name                = "Brown Potion"
+reference           = "brown potion"
+description         = "A big flask containing some brown liquid. It looks very poisonous."
+flags               = 4195856
+temp                = 640
+duration            = 10800
+x                   = 44
+y                   = 505
+sprite              = [899, 0]
+driver              = 1
+data                = [641, 0, 0, 0, 0, 0, 0, 0, 0, 0]

@@ -1,0 +1,9 @@
+# item template 440
+used                = 1
+name                = "Hole"
+reference           = "hole"
+description         = "A hole."
+flags               = 1553
+sprite              = [825, 0]
+driver              = 16
+data                = [4294967225, 0, 0, 0, 0, 0, 0, 0, 0, 0]

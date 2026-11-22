@@ -1,0 +1,9 @@
+# item template 1279
+used                = 1
+name                = "Trap (Lab 10 Summer)"
+reference           = "Trap (Lab 10 Summer)"
+description         = "It looks like some sort of a trap."
+flags               = 1553
+sprite              = [1003, 0]
+driver              = 16
+data                = [4294967252, 4294967264, 0, 0, 0, 0, 0, 0, 0, 0]

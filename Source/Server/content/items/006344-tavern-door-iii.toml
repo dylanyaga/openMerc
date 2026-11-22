@@ -1,0 +1,14 @@
+# item 6344 at 49,133
+used                = 1
+name                = "Tavern Door III"
+reference           = "Tavern Door III"
+description         = "A beautiful door with a elegant 3 on it."
+flags               = 12584467
+temp                = 1123
+duration            = 2080
+x                   = 49
+y                   = 133
+sprite              = [514, 516]
+status              = [1, 1]
+driver              = 2
+data                = [1126, 1, 80, 0, 0, 0, 0, 0, 0, 0]

@@ -1,0 +1,7 @@
+# item template 1206
+used                = 1
+name                = "Tower Greenling's Eye"
+reference           = "Tower Greenling's Eye"
+description         = "The eye of a Greenling. Surely of no use to a ratling."
+flags               = 17179889684
+sprite              = [16742, 0]

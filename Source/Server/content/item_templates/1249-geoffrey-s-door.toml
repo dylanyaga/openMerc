@@ -1,0 +1,10 @@
+# item template 1249
+used                = 1
+name                = "Geoffrey's door"
+reference           = "plain wooden door"
+description         = "It's just a plain wooden door."
+flags               = 12584467
+duration            = 1000
+sprite              = [1212, 1213]
+status              = [1, 1]
+driver              = 2

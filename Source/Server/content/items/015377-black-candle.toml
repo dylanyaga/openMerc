@@ -1,0 +1,12 @@
+# item 15377 at 68,374
+used                = 1
+name                = "Black Candle"
+reference           = "black candle"
+description         = "A huge candle on a small black stand."
+flags               = 17
+temp                = 296
+light               = [250, 0]
+x                   = 68
+y                   = 374
+sprite              = [460, 0]
+status              = [16, 0]

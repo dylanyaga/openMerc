@@ -1,0 +1,10 @@
+# item 9548 at 117,391
+used                = 1
+name                = "Inscription"
+reference           = "inscription"
+description         = "\"Water, nine east, nineteen north, four east, turn north, search\""
+flags               = 16
+temp                = 468
+x                   = 117
+y                   = 391
+sprite              = [488, 0]

@@ -1,0 +1,11 @@
+# item template 1193
+used                = 1
+name                = "Golden Candle"
+reference           = "golden candle"
+description         = "The golden candle looks very beautiful - and very expensive."
+flags               = 4195857
+light               = [160, 0]
+sprite              = [1102, 0]
+status              = [2, 0]
+driver              = 21
+data                = [0, 0, 1061, 0, 0, 0, 0, 0, 0, 0]

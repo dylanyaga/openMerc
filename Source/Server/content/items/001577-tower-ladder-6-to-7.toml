@@ -1,0 +1,12 @@
+# item 1577 at 867,350
+used                = 1
+name                = "Tower Ladder 6 to 7"
+reference           = "Tower Ladder from level 6 to 7"
+description         = "A wooden ladder leading to the level above."
+flags               = 1553
+temp                = 1203
+x                   = 867
+y                   = 350
+sprite              = [366, 0]
+driver              = 16
+data                = [4294967295, 16, 0, 0, 0, 0, 0, 0, 0, 0]

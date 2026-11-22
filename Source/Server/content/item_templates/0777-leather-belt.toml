@@ -1,0 +1,22 @@
+# item template 777
+used                = 1
+name                = "Leather Belt"
+reference           = "leather belt"
+description         = "A belt made of dark leather with a silver buckle. It has a magic aura."
+flags               = 16777236
+value               = 250
+placement           = 32
+attrib              = [
+  [1, 0, 0],
+  [1, 0, 0],
+  [1, 0, 0],
+  [-1, 0, 0],
+  [0, 0, 0],
+]
+hp                  = [2, 0, 0]
+endurance           = [-3, 0, 0]
+power               = 45
+sprite              = [16665, 0]
+status              = [1, 0]
+t_bought            = 35
+t_sold              = 221

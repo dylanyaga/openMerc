@@ -1,0 +1,10 @@
+# item template 1304
+used                = 1
+name                = "Key to Door (Lab 10 Summer)"
+reference           = "key"
+description         = "A small, blue key, belonging to the door in seasons gorge."
+flags               = 18287186068
+value               = 25
+max_age             = [20160, 0]
+power               = 10
+sprite              = [1425, 0]

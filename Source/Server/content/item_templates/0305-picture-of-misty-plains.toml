@@ -1,0 +1,7 @@
+# item template 305
+used                = 1
+name                = "Picture of Misty Plains"
+reference           = "picture of misty plains"
+description         = "A picture showing mist forming strange creatures."
+flags               = 16
+sprite              = [572, 0]

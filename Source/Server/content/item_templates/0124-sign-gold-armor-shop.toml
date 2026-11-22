@@ -1,0 +1,7 @@
+# item template 124
+used                = 1
+name                = "Sign (Gold Armor Shop)"
+reference           = "sign"
+description         = "The Golden Armor Shop"
+flags               = 17
+sprite              = [1196, 0]

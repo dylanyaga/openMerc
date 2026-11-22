@@ -1,0 +1,10 @@
+# item template 294
+used                = 1
+name                = "Yellow Tulip"
+reference           = "yellow tulip"
+description         = "A yellow tulip."
+flags               = 18874900
+value               = 15
+hp                  = [-10, 0, 0]
+power               = 15
+sprite              = [432, 0]

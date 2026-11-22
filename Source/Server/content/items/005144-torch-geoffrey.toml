@@ -1,0 +1,14 @@
+# item 5144 at 541,503
+used                = 1
+name                = "Torch(Geoffrey)"
+reference           = "torch"
+description         = "It's a torch in an iron rack."
+flags               = 4194833
+temp                = 1248
+light               = [0, 175]
+duration            = 4294967295
+active              = 4294967295
+x                   = 541
+y                   = 503
+sprite              = [1166, 1026]
+status              = [1, 2]

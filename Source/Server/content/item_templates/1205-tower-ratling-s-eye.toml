@@ -1,0 +1,7 @@
+# item template 1205
+used                = 1
+name                = "Tower Ratling's Eye"
+reference           = "Tower Ratling's Eye"
+description         = "The eye of a Ratling. Maybe a Ratling might be looking for it?"
+flags               = 17179889684
+sprite              = [1805, 0]

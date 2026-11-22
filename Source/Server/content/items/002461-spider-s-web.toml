@@ -1,0 +1,12 @@
+# item 2461 at 280,82
+used                = 1
+name                = "Spider's Web"
+reference           = "spider's web"
+description         = "A spider's web."
+flags               = 16
+temp                = 611
+x                   = 280
+y                   = 82
+sprite              = [888, 0]
+driver              = 43
+data                = [0, 1094, 2370, 2784, 0, 0, 0, 0, 0, 0]

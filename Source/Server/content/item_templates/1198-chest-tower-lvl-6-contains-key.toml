@@ -1,0 +1,10 @@
+# item template 1198
+used                = 1
+name                = "Chest (tower lvl 6) contains key"
+reference           = "chest"
+description         = "A wooden chest with iron bands."
+flags               = 4195856
+duration            = 10800
+sprite              = [220, 221]
+driver              = 1
+data                = [1200, 0, 0, 0, 0, 0, 0, 0, 0, 0]

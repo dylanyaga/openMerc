@@ -1,0 +1,7 @@
+# item template 163
+used                = 1
+name                = "Sign (Lab entrance)"
+reference           = "sign"
+description         = "Entrance to the Labyrinth - Do not use the portal unless you're at least Staff Sergeant and know what you're doing - Skua."
+flags               = 17
+sprite              = [1186, 0]

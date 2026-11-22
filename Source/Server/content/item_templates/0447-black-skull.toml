@@ -1,0 +1,11 @@
+# item template 447
+used                = 1
+name                = "Black Skull"
+reference           = "black skull"
+description         = "A huge black skull is standing here."
+flags               = 67110417
+duration            = 520
+sprite              = [129, 129]
+status              = [1, 1]
+driver              = 27
+data                = [16, 323, 9, 74553, 83747, 74542, 0, 0, 0, 0]

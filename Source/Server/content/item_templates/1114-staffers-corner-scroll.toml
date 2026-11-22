@@ -1,0 +1,12 @@
+# item template 1114
+used                = 1
+name                = "Staffers Corner Scroll"
+reference           = "Staffers Corner Scroll"
+description         = "This is a magical scroll of teleportation. Its destination is the Staffers Corner Hallway."
+flags               = 20403197460
+value               = 700
+power               = 15
+sprite              = [16854, 0]
+status              = [1, 0]
+driver              = 23
+data                = [838, 160, 0, 0, 0, 0, 0, 0, 0, 0]

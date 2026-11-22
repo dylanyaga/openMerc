@@ -1,0 +1,14 @@
+# item 308 at 61,337
+used                = 1
+name                = "Carpet"
+reference           = "carpet"
+description         = "A piece of carpet."
+flags               = 12584464
+temp                = 312
+duration            = 2160
+x                   = 61
+y                   = 337
+sprite              = [529, 597]
+status              = [1, 1]
+driver              = 6
+data                = [102, 364, 0, 0, 0, 0, 0, 0, 0, 0]

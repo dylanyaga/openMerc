@@ -1,0 +1,10 @@
+# item 4474 at 859,509
+used                = 1
+name                = "Sign (level 15 tower)"
+reference           = "sign"
+description         = "Not always round, but never square. Bright and shiny when I'm there. When I'm not, they call me new. I am old, older than you..."
+flags               = 17
+temp                = 1225
+x                   = 859
+y                   = 509
+sprite              = [1186, 0]

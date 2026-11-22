@@ -1,0 +1,9 @@
+# item template 371
+used                = 1
+name                = "Rising Golem"
+reference           = "rising golem"
+description         = "A pile of stones is forming a golem here."
+flags               = 17
+sprite              = [64, 0]
+status              = [8, 0]
+data                = [323, 0, 0, 0, 0, 0, 0, 0, 0, 0]

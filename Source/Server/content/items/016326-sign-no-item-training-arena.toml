@@ -1,0 +1,10 @@
+# item 16326 at 512,465
+used                = 1
+name                = "Sign (No item Training Arena)"
+reference           = "sign"
+description         = "Training Arena, No Items (no HP, mana, or luck loss)"
+flags               = 17
+temp                = 691
+x                   = 512
+y                   = 465
+sprite              = [1186, 0]

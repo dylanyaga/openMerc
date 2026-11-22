@@ -1,0 +1,22 @@
+# item template 365
+used                = 1
+name                = "Golden Small Emerald Ring"
+reference           = "golden small emerald ring"
+description         = "A golden ring adorned with a small emerald."
+flags               = 16810004
+value               = 3550
+placement           = 4096
+attrib              = [
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [3, 0, 0],
+]
+duration            = 4294967295
+power               = 15
+sprite              = [182, 0]
+status              = [1, 0]
+min_rank            = 3
+t_bought            = 15
+t_sold              = 43

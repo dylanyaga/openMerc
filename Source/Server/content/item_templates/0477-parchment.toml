@@ -1,0 +1,10 @@
+# item template 477
+used                = 1
+name                = "Parchment"
+reference           = "parchment"
+description         = "The amulet broke. Now they will slay me. Should a living person discover me, please rebuild the amulet and slay the Lord of the Undead. They hid one part in a grave in the southeast..."
+flags               = 1107300372
+value               = 15
+power               = 10
+sprite              = [1126, 0]
+status              = [1, 0]

@@ -1,0 +1,12 @@
+# item 340 at 35,345
+used                = 1
+name                = "Picture of Sunset"
+reference           = "picture of sunset"
+description         = "A large picture showing a dark red sun rising from the ocean."
+flags               = 1552
+temp                = 302
+x                   = 35
+y                   = 345
+sprite              = [580, 0]
+driver              = 19
+data                = [354342, 0, 0, 0, 0, 0, 0, 0, 0, 0]

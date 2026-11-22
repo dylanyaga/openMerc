@@ -1,0 +1,7 @@
+# item template 1155
+used                = 1
+name                = "Prisoner"
+reference           = "prisoner"
+description         = "A prisoner is chained to the wall here. This is clearly a rough punishment."
+flags               = 1073741843
+sprite              = [984, 0]

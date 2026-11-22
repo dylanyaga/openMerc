@@ -1,0 +1,12 @@
+# item 195 at 1004,108
+used                = 1
+name                = "Shrine in Underground I"
+reference           = "shrine"
+description         = "A shrine made of pure gold. It is dedicated to the Seyan'Du."
+flags               = 1553
+temp                = 647
+x                   = 1004
+y                   = 108
+sprite              = [914, 0]
+driver              = 34
+data                = [2, 0, 0, 0, 0, 0, 0, 0, 0, 0]

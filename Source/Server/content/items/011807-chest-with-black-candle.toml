@@ -1,0 +1,13 @@
+# item 11807 at 437,334
+used                = 1
+name                = "Chest with Black Candle"
+reference           = "chest"
+description         = "A wooden chest with iron bands."
+flags               = 4195856
+temp                = 765
+duration            = 259200
+x                   = 437
+y                   = 334
+sprite              = [220, 221]
+driver              = 42
+data                = [740, 0, 0, 0, 0, 0, 0, 0, 0, 0]

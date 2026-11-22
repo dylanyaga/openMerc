@@ -1,0 +1,23 @@
+# item template 779
+used                = 1
+name                = "Silver Belt"
+reference           = "silver belt"
+description         = "A belt made of silver with a golden buckle. It has a magic aura."
+flags               = 16777236
+value               = 150000
+placement           = 32
+attrib              = [
+  [1, 0, 0],
+  [1, 0, 0],
+  [1, 0, 0],
+  [1, 0, 0],
+  [1, 0, 0],
+]
+hp                  = [2, 0, 0]
+endurance           = [2, 0, 0]
+mana                = [2, 0, 0]
+power               = 60
+sprite              = [16663, 0]
+status              = [1, 0]
+t_bought            = 123
+t_sold              = 45

@@ -1,0 +1,8 @@
+# item template 1051
+used                = 1
+name                = "Marble Table II"
+reference           = "n/a"
+description         = "n/a"
+flags               = 1
+sprite              = [16888, 0]
+status              = [1, 0]

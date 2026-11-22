@@ -1,0 +1,7 @@
+# item template 88
+used                = 1
+name                = "Sign (Leather Armor Shop)"
+reference           = "sign"
+description         = "The Finest Leather Clothing in Town!"
+flags               = 17
+sprite              = [1196, 0]

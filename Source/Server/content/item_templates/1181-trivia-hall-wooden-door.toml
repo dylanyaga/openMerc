@@ -1,0 +1,11 @@
+# item template 1181
+used                = 1
+name                = "Trivia Hall Wooden Door"
+reference           = "Trivia Hall Wooden Door"
+description         = "This door can only be opened by the Trivia Master."
+flags               = 12584467
+duration            = 512
+sprite              = [1212, 1213]
+status              = [1, 1]
+driver              = 2
+data                = [1182, 1, 10, 0, 0, 0, 0, 0, 0, 0]

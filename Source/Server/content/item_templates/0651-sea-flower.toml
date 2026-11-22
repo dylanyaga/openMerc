@@ -1,0 +1,10 @@
+# item template 651
+used                = 1
+name                = "Sea Flower"
+reference           = "sea flower"
+description         = "A small dark sea flower."
+flags               = 4195856
+duration            = 5400
+sprite              = [637, 340]
+driver              = 1
+data                = [649, 0, 0, 0, 0, 0, 0, 0, 0, 0]

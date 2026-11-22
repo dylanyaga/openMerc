@@ -1,0 +1,12 @@
+# item 5619 at 78,109
+used                = 1
+name                = "Shrine in Grolm Gorge"
+reference           = "shrine"
+description         = "A shrine made of pure gold. It is dedicated to the Seyan'Du."
+flags               = 1553
+temp                = 557
+x                   = 78
+y                   = 109
+sprite              = [914, 0]
+driver              = 34
+data                = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0]

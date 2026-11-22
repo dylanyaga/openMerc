@@ -1,0 +1,26 @@
+# item 707 at 500,510
+used                = 1
+name                = "Golden Helmet of Magic"
+reference           = "Golden Helmet of Magic"
+description         = "A Golden Helmet of Magic."
+description_tail    = "looks very valuable."
+flags               = 276
+value               = 300
+placement           = 1
+max_age             = [10800, 0]
+attrib              = [
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 40],
+  [0, 0, 40],
+]
+mana                = [10, 0, 0]
+armor               = [5, 0]
+power               = 40
+x                   = 500
+y                   = 510
+sprite              = [870, 0]
+status              = [1, 0]
+t_bought            = 1761
+t_sold              = 2882

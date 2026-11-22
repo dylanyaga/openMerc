@@ -1,0 +1,10 @@
+# item template 996
+used                = 1
+name                = "Red key lab 8"
+reference           = "key"
+description         = "A small red key."
+flags               = 18287186068
+value               = 15
+max_age             = [129600, 0]
+power               = 35
+sprite              = [16825, 0]

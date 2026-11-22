@@ -1,0 +1,14 @@
+# item 35110 at 468,459
+used                = 1
+name                = "Stone Pile"
+reference           = "stone pile"
+description         = "A pile of stones. It looks as if something might be hidden inside."
+flags               = 1552
+temp                = 388
+duration            = 4294967295
+x                   = 468
+y                   = 459
+sprite              = [16373, 0]
+status              = [1, 0]
+driver              = 22
+data                = [0, 0, 1, 0, 0, 0, 0, 0, 0, 0]

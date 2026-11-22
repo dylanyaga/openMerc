@@ -1,0 +1,11 @@
+# item 13183 at 29,600
+used                = 1
+name                = "Note (Lab 13 \"To temps and haras\")"
+reference           = "note"
+description         = "To Templars and Harakim: You can choose never to become Seyan'Du and refine your special abilities beyond the point even Seyan'Du can reach. You won't lose experience or abilites in the change."
+flags               = 16
+temp                = 814
+x                   = 29
+y                   = 600
+sprite              = [1004, 0]
+status              = [1, 0]

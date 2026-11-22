@@ -1,0 +1,13 @@
+# item 165 at 516,546
+used                = 1
+name                = "Unlocked Door II"
+reference           = "plain wooden door"
+description         = "It's just a plain wooden door."
+flags               = 12584467
+temp                = 84
+duration            = 4294967295
+x                   = 516
+y                   = 546
+sprite              = [1212, 1213]
+status              = [1, 1]
+driver              = 2

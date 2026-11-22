@@ -1,0 +1,10 @@
+# item 15212 at 40,603
+used                = 1
+name                = "Skeleton in Chains"
+reference           = "skeleton in chains"
+description         = "A skeleton is chained to the wall here."
+flags               = 16
+temp                = 486
+x                   = 40
+y                   = 603
+sprite              = [626, 0]

@@ -1,0 +1,10 @@
+# item template 662
+used                = 1
+name                = "Note (lab 7 ice garg warning)"
+reference           = "note"
+description         = "The Ice Gargoyles have a short memory. They'll have forgotten that you said the password by now. You'd better recall."
+flags               = 3221245972
+value               = 15
+power               = 15
+sprite              = [1004, 0]
+status              = [1, 0]

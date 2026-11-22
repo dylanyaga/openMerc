@@ -1,0 +1,11 @@
+# item template 1066
+used                = 1
+name                = "Locked Marble Door S2"
+reference           = "marble door"
+description         = "It's a marble door."
+flags               = 12584467
+duration            = 3240
+sprite              = [514, 516]
+status              = [1, 1]
+driver              = 66
+data                = [0, 0, 0, 2, 0, 0, 0, 0, 0, 0]

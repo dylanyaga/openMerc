@@ -1,0 +1,12 @@
+# item 20973 at 50,804
+used                = 1
+name                = "Teleport Wall (Lab 10 Winter)"
+reference           = "Teleport Wall (Lab 10 Winter)"
+description         = "It looks like some sort of a trap."
+flags               = 1553
+temp                = 1284
+x                   = 50
+y                   = 804
+sprite              = [1260, 0]
+driver              = 16
+data                = [24, 82, 0, 0, 0, 0, 0, 0, 0, 0]

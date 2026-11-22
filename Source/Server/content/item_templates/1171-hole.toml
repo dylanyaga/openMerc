@@ -1,0 +1,9 @@
+# item template 1171
+used                = 1
+name                = "Hole"
+reference           = "hole from level 10 to 9"
+description         = "A hole."
+flags               = 1553
+sprite              = [364, 0]
+driver              = 16
+data                = [4294967285, 4294967289, 0, 0, 0, 0, 0, 0, 0, 0]

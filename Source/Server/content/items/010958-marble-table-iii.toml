@@ -1,0 +1,11 @@
+# item 10958 at 841,528
+used                = 1
+name                = "Marble Table III"
+reference           = "marble table"
+description         = "A small round marble table."
+flags               = 17
+temp                = 1052
+x                   = 841
+y                   = 528
+sprite              = [16895, 0]
+status              = [1, 0]

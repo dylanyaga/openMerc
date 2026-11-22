@@ -1,0 +1,16 @@
+# item 19495 at 497,511
+used                = 1
+name                = "Curse of Ishtar"
+reference           = "Curse of Ishtar"
+description         = "Written on an old parchment, you find one or several uses of the spell curse. You notice a signature on the bottom of the page: 'Ishtar'."
+flags               = 18875956
+value               = 2500
+temp                = 703
+power               = 50
+x                   = 497
+y                   = 511
+sprite              = [16850, 0]
+t_bought            = 176
+t_sold              = 271
+driver              = 48
+data                = [20, 150, 2, 0, 0, 0, 0, 0, 0, 0]

@@ -1,0 +1,7 @@
+# item template 130
+used                = 1
+name                = "Sign (Templar Outlaws)"
+reference           = "sign"
+description         = "The Templar Outlaw Stronghold. Requires a Staff Sergeant or a couple of Sergeants. Clever tacticians might succeed as well - Skua."
+flags               = 17
+sprite              = [1196, 0]

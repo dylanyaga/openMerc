@@ -1,0 +1,27 @@
+# item 8670 at 496,514
+used                = 1
+name                = "Golden Huge Sapphire Ring"
+reference           = "golden huge sapphire ring"
+description         = "A golden ring adorned with a huge sapphire."
+flags               = 29393556
+value               = 10500
+placement           = 4096
+temp                = 492
+max_age             = [0, 5400]
+attrib              = [
+  [6, 12, 0],
+  [6, 12, 0],
+  [6, 12, 0],
+  [6, 12, 0],
+  [6, 12, 0],
+]
+light               = [0, 30]
+duration            = 4294967295
+power               = 100
+x                   = 496
+y                   = 514
+sprite              = [630, 1930]
+status              = [1, 1]
+min_rank            = 8
+t_bought            = 4
+t_sold              = 24

@@ -1,0 +1,8 @@
+# item template 679
+used                = 1
+name                = "Magic Gate II"
+reference           = "magic gate"
+description         = "A magic gate."
+flags               = 8589934610
+sprite              = [902, 0]
+driver              = 36

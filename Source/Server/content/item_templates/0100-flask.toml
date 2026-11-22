@@ -1,0 +1,13 @@
+# item template 100
+used                = 1
+name                = "Flask"
+reference           = "flask"
+description         = "It's empty."
+flags               = 2717910676
+value               = 50
+power               = 10
+sprite              = [1605, 0]
+status              = [1, 0]
+t_bought            = 110232
+t_sold              = 2848
+driver              = 4

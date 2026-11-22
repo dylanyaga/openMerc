@@ -1,0 +1,12 @@
+# item template 739
+used                = 1
+name                = "Black Stronghold Silver Candle"
+reference           = "black candle"
+description         = "A huge candle on a small black stand."
+flags               = 4195857
+light               = [250, 0]
+duration            = 4294967295
+sprite              = [16422, 16428]
+status              = [16, 1]
+driver              = 54
+data                = [740, 0, 0, 0, 0, 0, 0, 0, 0, 0]

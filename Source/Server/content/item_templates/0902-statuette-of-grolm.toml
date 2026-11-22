@@ -1,0 +1,11 @@
+# item template 902
+used                = 1
+name                = "Statuette of Grolm"
+reference           = "Statuette of Grolm"
+description         = "It's a statuette of a Grolm. Rumor has it these can be used to summon a Grolm."
+flags               = 16778772
+value               = 10000
+power               = 150
+sprite              = [227, 0]
+t_sold              = 1
+driver              = 58

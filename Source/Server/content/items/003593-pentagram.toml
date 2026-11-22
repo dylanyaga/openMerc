@@ -1,0 +1,13 @@
+# item 3593 at 213,449
+used                = 1
+name                = "Pentagram"
+reference           = "pentagram"
+description         = "A glowing pentagram."
+flags               = 4195856
+light               = [5, 200]
+duration            = 360
+x                   = 213
+y                   = 449
+sprite              = [656, 655]
+driver              = 33
+data                = [101, 2818, 2852, 2853, 0, 0, 0, 0, 2788, 8]

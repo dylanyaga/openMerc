@@ -1,0 +1,9 @@
+# item template 764
+used                = 1
+name                = "Torch"
+reference           = "torch"
+description         = "It's a torch in an iron rack."
+flags               = 17
+light               = [175, 0]
+sprite              = [1026, 0]
+status              = [2, 0]

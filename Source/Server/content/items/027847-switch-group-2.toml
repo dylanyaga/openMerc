@@ -1,0 +1,14 @@
+# item 27847 at 23,729
+used                = 1
+name                = "Switch (group 2)"
+reference           = "switch"
+description         = "It looks like a switch. Attached near the bottom is a note that reads: The barkeeper in the Tavern of the Blue is a First Lieutenant.\u000A"
+flags               = 12584467
+temp                = 1069
+duration            = 4294967295
+x                   = 23
+y                   = 729
+sprite              = [16884, 16885]
+status              = [1, 1]
+driver              = 65
+data                = [2, 1, 0, 0, 0, 0, 0, 0, 0, 0]

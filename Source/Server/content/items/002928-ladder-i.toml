@@ -1,0 +1,12 @@
+# item 2928 at 971,99
+used                = 1
+name                = "Ladder I"
+reference           = "ladder"
+description         = "A wooden ladder."
+flags               = 1553
+temp                = 246
+x                   = 971
+y                   = 99
+sprite              = [366, 0]
+driver              = 16
+data                = [4294966936, 440, 0, 0, 0, 0, 0, 0, 0, 0]

@@ -1,0 +1,21 @@
+# item template 97
+used                = 1
+name                = "Titanium Leggings"
+reference           = "titanium pair of leggings"
+description         = "A pair of leggings made of titanium, the material of the gods. Indestructible and very strong."
+flags               = 16777620
+value               = 5000
+placement           = 64
+attrib              = [
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 90],
+  [0, 0, 90],
+]
+armor               = [9, 0]
+power               = 70
+sprite              = [1640, 0]
+status              = [1, 0]
+t_bought            = 179
+t_sold              = 4100

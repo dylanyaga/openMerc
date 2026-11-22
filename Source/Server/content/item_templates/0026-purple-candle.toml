@@ -1,0 +1,10 @@
+# item template 26
+used                = 1
+name                = "Purple Candle"
+reference           = "purple candle"
+description         = "The purple candle seems to emit an aura of pure hatred."
+flags               = 12583441
+light               = [0, 90]
+duration            = 4294967295
+sprite              = [1198, 1132]
+status              = [1, 2]

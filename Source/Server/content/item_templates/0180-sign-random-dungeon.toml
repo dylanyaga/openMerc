@@ -1,0 +1,7 @@
+# item template 180
+used                = 1
+name                = "Sign (Random Dungeon)"
+reference           = "sign"
+description         = "Entrance to the Random Dungeon - There is no danger as long as you do not attack. Choose your enemy carefully - Skua."
+flags               = 17
+sprite              = [1186, 0]

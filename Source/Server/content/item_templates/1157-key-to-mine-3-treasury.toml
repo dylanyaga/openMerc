@@ -1,0 +1,9 @@
+# item template 1157
+used                = 1
+name                = "Key to Mine 3 Treasury"
+reference           = "key to the mine 3 treasury"
+description         = "An iron key used to unlock the treasury in mine level 3."
+flags               = 17213444244
+value               = 400
+power               = 10
+sprite              = [990, 0]

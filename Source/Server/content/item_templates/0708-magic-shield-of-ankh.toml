@@ -1,0 +1,13 @@
+# item template 708
+used                = 1
+name                = "Magic Shield of Ankh"
+reference           = "Magic Shield of Ankh"
+description         = "Written on an old parchment, you find one or several uses of the spell magic shield. You notice a signature on the bottom of the page: 'Ankh'."
+flags               = 18875956
+value               = 2500
+power               = 50
+sprite              = [16851, 0]
+t_bought            = 56
+t_sold              = 241
+driver              = 48
+data                = [11, 75, 3, 0, 0, 0, 0, 0, 0, 0]

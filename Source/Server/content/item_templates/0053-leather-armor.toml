@@ -1,0 +1,23 @@
+# item template 53
+used                = 1
+name                = "Leather Armor"
+reference           = "leather armor"
+description         = "An armor made of leather."
+flags               = 536871188
+value               = 20
+placement           = 4
+max_age             = [10800, 0]
+max_damage          = 5000
+attrib              = [
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 12],
+  [0, 0, 12],
+]
+armor               = [2, 0]
+power               = 15
+sprite              = [1400, 0]
+status              = [1, 0]
+t_bought            = 5305
+t_sold              = 3773

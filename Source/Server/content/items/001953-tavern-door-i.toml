@@ -1,0 +1,14 @@
+# item 1953 at 49,121
+used                = 1
+name                = "Tavern Door I"
+reference           = "Tavern Door I"
+description         = "A door with a 1 scratched into it."
+flags               = 12584467
+temp                = 1121
+duration            = 512
+x                   = 49
+y                   = 121
+sprite              = [1216, 1217]
+status              = [1, 1]
+driver              = 2
+data                = [1124, 1, 10, 0, 0, 0, 0, 0, 0, 0]

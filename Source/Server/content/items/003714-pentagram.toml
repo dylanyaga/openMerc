@@ -1,0 +1,13 @@
+# item 3714 at 237,550
+used                = 1
+name                = "Pentagram"
+reference           = "pentagram"
+description         = "A glowing pentagram."
+flags               = 4195859
+light               = [5, 200]
+duration            = 450
+x                   = 237
+y                   = 550
+sprite              = [644, 643]
+driver              = 33
+data                = [62, 2924, 2925, 2926, 0, 0, 0, 0, 2788, 5]

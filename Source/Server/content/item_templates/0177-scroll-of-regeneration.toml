@@ -1,0 +1,12 @@
+# item template 177
+used                = 1
+name                = "Scroll of Regeneration"
+reference           = "a scroll of regeneration"
+description         = "A scroll of regeneration. These ancient scrolls are rumored to destroy themselves after they've been read."
+flags               = 16778900
+value               = 5000
+power               = 90
+sprite              = [1004, 0]
+status              = [1, 0]
+driver              = 8
+data                = [28, 0, 0, 0, 0, 0, 0, 0, 0, 0]

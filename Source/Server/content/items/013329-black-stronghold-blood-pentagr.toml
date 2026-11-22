@@ -1,0 +1,12 @@
+# item 13329 at 434,375
+used                = 1
+name                = "Black Stronghold Blood Pentagram"
+reference           = "dark wall"
+description         = "A dark stone wall with a pentagram painted on it. The paint looks like blood, but is much glowing in a dark red color."
+flags               = 68719478291
+temp                = 757
+x                   = 434
+y                   = 375
+sprite              = [16566, 0]
+driver              = 49
+data                = [0, 16566, 0, 0, 0, 0, 0, 0, 0, 0]

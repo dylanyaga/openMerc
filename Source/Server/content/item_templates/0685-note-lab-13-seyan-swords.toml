@@ -1,0 +1,8 @@
+# item template 685
+used                = 1
+name                = "Note (lab 13, Seyan swords)"
+reference           = "note"
+description         = "You will also receive a special blade, surpassing all other weapons. To further increase its power, pray at all shrines of Kwai while wielding the sword."
+flags               = 16
+sprite              = [1004, 0]
+status              = [1, 0]

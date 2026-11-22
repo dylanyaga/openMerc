@@ -1,0 +1,12 @@
+# item template 1006
+used                = 1
+name                = "Part 4 of blue key "
+reference           = "piece of blue metal"
+description         = "A piece of blue metal. It still doesn't seem complete."
+flags               = 1090524692
+value               = 500
+power               = 25
+sprite              = [16843, 0]
+status              = [1, 0]
+driver              = 61
+data                = [1005, 1002, 0, 0, 0, 0, 0, 0, 0, 0]

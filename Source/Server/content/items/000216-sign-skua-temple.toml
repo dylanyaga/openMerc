@@ -1,0 +1,10 @@
+# item 216 at 531,516
+used                = 1
+name                = "Sign (Skua Temple)"
+reference           = "sign"
+description         = "The Temple of Skua, God of Justice"
+flags               = 17
+temp                = 25
+x                   = 531
+y                   = 516
+sprite              = [1196, 0]

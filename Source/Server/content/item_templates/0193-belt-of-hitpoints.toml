@@ -1,0 +1,14 @@
+# item template 193
+used                = 1
+name                = "Belt of Hitpoints"
+reference           = "belt of hitpoints"
+description         = "A belt of hitpoints made of a strange metal. It has something magical about it."
+flags               = 16777236
+value               = 2500
+placement           = 32
+hp                  = [20, 0, 200]
+power               = 90
+sprite              = [1760, 0]
+status              = [1, 0]
+t_bought            = 339
+t_sold              = 2454

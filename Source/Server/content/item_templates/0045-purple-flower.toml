@@ -1,0 +1,10 @@
+# item template 45
+used                = 1
+name                = "Purple Flower"
+reference           = "purple flower"
+description         = "A small purple flower."
+flags               = 4195856
+duration            = 324000
+sprite              = [1234, 1235]
+driver              = 1
+data                = [46, 0, 0, 0, 0, 0, 0, 0, 0, 0]

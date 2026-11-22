@@ -1,0 +1,7 @@
+# item template 841
+used                = 1
+name                = "Sign (Pents Warning)"
+reference           = "sign"
+description         = "Warning: Very strong gargoyles behind this door. DO NOT ENTER! And be careful with all doors in here."
+flags               = 17
+sprite              = [1186, 0]

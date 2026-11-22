@@ -1,0 +1,11 @@
+# item template 466
+used                = 1
+name                = "Amulet of the Sun"
+reference           = "amulet of the Sun"
+description         = "An amulet which looks like one of the old pictures of the sun."
+flags               = 1090523156
+value               = 2500
+placement           = 2
+power               = 70
+sprite              = [486, 0]
+status              = [1, 0]

@@ -1,0 +1,11 @@
+# item 14755 at 23,599
+used                = 1
+name                = "Note (Lab 13 directions to mercs)"
+reference           = "note"
+description         = "To become a Warrior, sacrifice a greater healing potion on the shrine. Future Sorcerer, use a greater mana potion."
+flags               = 16
+temp                = 818
+x                   = 23
+y                   = 599
+sprite              = [1004, 0]
+status              = [1, 0]

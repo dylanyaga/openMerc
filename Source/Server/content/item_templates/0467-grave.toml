@@ -1,0 +1,9 @@
+# item template 467
+used                = 1
+name                = "Grave"
+reference           = "grave"
+description         = "A grave."
+flags               = 1553
+sprite              = [470, 0]
+driver              = 6
+data                = [52, 462, 0, 0, 0, 0, 0, 0, 0, 0]

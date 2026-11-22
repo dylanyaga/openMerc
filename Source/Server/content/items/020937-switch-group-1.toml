@@ -1,0 +1,15 @@
+# item 20937 at 23,712
+used                = 1
+name                = "Switch (group 1) "
+reference           = "switch"
+description         = "It looks like a switch. Attached near the bottom is a note that reads: There are exactly 17 rooms in the Dungeon of Doors.\u000A"
+description_tail    = "e the Magic Shop.\u000A\u0000ng.\u000A"
+flags               = 12584467
+temp                = 1047
+duration            = 4294967295
+x                   = 23
+y                   = 712
+sprite              = [16884, 16885]
+status              = [1, 1]
+driver              = 65
+data                = [1, 1, 0, 0, 0, 0, 0, 0, 0, 0]

@@ -1,0 +1,11 @@
+# item template 450
+used                = 1
+name                = "Dark Fountain"
+reference           = "dark fountain"
+description         = "A small pool of dark, slimy water."
+flags               = 4195856
+duration            = 259200
+sprite              = [813, 812]
+status              = [8, 0]
+driver              = 1
+data                = [449, 74553, 83747, 74542, 0, 0, 0, 0, 0, 0]

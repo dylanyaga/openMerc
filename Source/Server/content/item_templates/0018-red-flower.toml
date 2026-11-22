@@ -1,0 +1,14 @@
+# item template 18
+used                = 1
+name                = "Red Flower"
+reference           = "red flower"
+description         = "A small red flower."
+flags               = 18874900
+value               = 50
+hp                  = [10, 0, 0]
+endurance           = [15, 0, 0]
+mana                = [5, 0, 0]
+power               = 15
+sprite              = [1460, 0]
+t_bought            = 62
+t_sold              = 2618

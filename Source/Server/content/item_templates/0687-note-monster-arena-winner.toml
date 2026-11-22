@@ -1,0 +1,10 @@
+# item template 687
+used                = 1
+name                = "Note (monster arena winner)"
+reference           = "note"
+description         = "Here's the winner! (Use this note to pass the gate)."
+flags               = 3221245972
+value               = 15
+power               = 15
+sprite              = [1004, 0]
+status              = [1, 0]

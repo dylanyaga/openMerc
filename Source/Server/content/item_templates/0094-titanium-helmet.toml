@@ -1,0 +1,21 @@
+# item template 94
+used                = 1
+name                = "Titanium Helmet"
+reference           = "titanium helmet"
+description         = "A helmet made of titanium, the material of the gods. Indestructible and very strong."
+flags               = 16777620
+value               = 5000
+placement           = 1
+attrib              = [
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 90],
+  [0, 0, 90],
+]
+armor               = [9, 0]
+power               = 70
+sprite              = [1625, 0]
+status              = [1, 0]
+t_bought            = 111
+t_sold              = 4303

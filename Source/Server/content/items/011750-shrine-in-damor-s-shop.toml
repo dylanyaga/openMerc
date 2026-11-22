@@ -1,0 +1,12 @@
+# item 11750 at 571,462
+used                = 1
+name                = "Shrine in Damor's Shop"
+reference           = "shrine"
+description         = "A shrine made of pure gold. It is dedicated to the Seyan'Du."
+flags               = 1553
+temp                = 677
+x                   = 571
+y                   = 462
+sprite              = [914, 0]
+driver              = 34
+data                = [32768, 0, 0, 0, 0, 0, 0, 0, 0, 0]

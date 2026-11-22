@@ -1,0 +1,8 @@
+# item template 681
+used                = 1
+name                = "Note (lab 13, \"final test\")"
+reference           = "note"
+description         = "This is the final test. If you pass the test, you will become a Seyan'Du, but you will lose all your experience. Decide now if you want to continue!"
+flags               = 16
+sprite              = [1004, 0]
+status              = [1, 0]

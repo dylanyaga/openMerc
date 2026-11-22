@@ -1,0 +1,9 @@
+# item template 819
+used                = 1
+name                = "Ladder I"
+reference           = "ladder"
+description         = "A wooden ladder."
+flags               = 1553
+sprite              = [16715, 0]
+driver              = 16
+data                = [0, 4294967096, 0, 0, 0, 0, 0, 0, 0, 0]

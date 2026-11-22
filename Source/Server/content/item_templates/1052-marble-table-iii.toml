@@ -1,0 +1,8 @@
+# item template 1052
+used                = 1
+name                = "Marble Table III"
+reference           = "marble table"
+description         = "A small round marble table."
+flags               = 17
+sprite              = [16895, 0]
+status              = [1, 0]

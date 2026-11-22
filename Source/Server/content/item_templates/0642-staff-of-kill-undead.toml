@@ -1,0 +1,21 @@
+# item template 642
+used                = 1
+name                = "Staff of Kill Undead"
+reference           = "Staff of Kill Undead"
+description         = "A large staff made of bone. You notice an inscription: Warning: Do not expose to light. Does not work on skeletons. To use, hold in right hand and activate."
+flags               = 35450279444
+value               = 2000
+placement           = 256
+max_age             = [64800, 0]
+max_damage          = 2500
+attrib              = [
+  [0, 0, 1],
+  [0, 0, 1],
+  [0, 0, 1],
+  [0, 0, 1],
+  [0, 0, 1],
+]
+power               = 100
+sprite              = [794, 0]
+status              = [1, 0]
+driver              = 44

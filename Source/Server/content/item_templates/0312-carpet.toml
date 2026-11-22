@@ -1,0 +1,11 @@
+# item template 312
+used                = 1
+name                = "Carpet"
+reference           = "carpet"
+description         = "A piece of carpet."
+flags               = 12584464
+duration            = 2160
+sprite              = [529, 597]
+status              = [1, 1]
+driver              = 6
+data                = [102, 364, 0, 0, 0, 0, 0, 0, 0, 0]

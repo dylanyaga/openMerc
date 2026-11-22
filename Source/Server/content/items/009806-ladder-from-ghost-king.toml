@@ -1,0 +1,12 @@
+# item 9806 at 267,141
+used                = 1
+name                = "Ladder (from Ghost King)"
+reference           = "Ladder from Ghost King"
+description         = "A wooden ladder leading to the level above."
+flags               = 1553
+temp                = 1297
+x                   = 267
+y                   = 141
+sprite              = [366, 0]
+driver              = 16
+data                = [234, 438, 0, 0, 0, 0, 0, 0, 0, 0]

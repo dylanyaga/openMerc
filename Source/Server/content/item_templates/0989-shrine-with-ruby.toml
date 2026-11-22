@@ -1,0 +1,9 @@
+# item template 989
+used                = 1
+name                = "Shrine with ruby"
+reference           = "shrine"
+description         = "A shrine, made of pure gold, dedicated to the Goddess of Determination. Each side is adorned with a giant ruby."
+flags               = 1553
+sprite              = [16812, 0]
+driver              = 63
+data                = [1013, 1016, 0, 0, 0, 0, 0, 0, 0, 0]

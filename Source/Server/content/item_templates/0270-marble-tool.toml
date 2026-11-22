@@ -1,0 +1,9 @@
+# item template 270
+used                = 1
+name                = "Marble Tool"
+reference           = "tool"
+description         = "A small white thing made of marble."
+flags               = 1090523284
+value               = 15
+power               = 40
+sprite              = [512, 0]

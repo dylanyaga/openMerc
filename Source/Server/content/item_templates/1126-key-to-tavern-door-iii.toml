@@ -1,0 +1,12 @@
+# item template 1126
+used                = 1
+name                = "Key to Tavern Door III"
+reference           = "Key to Tavern Door III"
+description         = "A white key, made of marble. The number 3 is engraved on it."
+flags               = 17213440148
+value               = 3682
+max_age             = [8000, 0]
+power               = 40
+sprite              = [506, 0]
+t_bought            = 2360
+t_sold              = 27

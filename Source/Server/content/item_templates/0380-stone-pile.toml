@@ -1,0 +1,11 @@
+# item template 380
+used                = 1
+name                = "Stone Pile"
+reference           = "stone pile"
+description         = "A pile of stones. It looks as if something might be hidden inside."
+flags               = 1552
+duration            = 4294967295
+sprite              = [16365, 0]
+status              = [1, 0]
+driver              = 22
+data                = [0, 0, 1, 0, 0, 0, 0, 0, 0, 0]

@@ -1,0 +1,23 @@
+# item template 64
+used                = 1
+name                = "Steel Cloak"
+reference           = "steel cloak"
+description         = "A cloak made of steel."
+flags               = 276
+value               = 80
+placement           = 1024
+max_age             = [10800, 0]
+max_damage          = 20000
+attrib              = [
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 24],
+  [0, 0, 24],
+]
+armor               = [4, 0]
+power               = 25
+sprite              = [1325, 0]
+status              = [1, 0]
+t_bought            = 5983
+t_sold              = 3598

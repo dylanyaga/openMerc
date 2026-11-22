@@ -1,0 +1,13 @@
+# item 14677 at 476,285
+used                = 1
+name                = "Portal: floor tile 4"
+reference           = "floor tile"
+description         = "Upon closer inspection, you notice that this floor tile seems not to fit correctly in its place."
+flags               = 1552
+temp                = 914
+x                   = 476
+y                   = 285
+sprite              = [1109, 0]
+status              = [1, 0]
+driver              = 6
+data                = [401, 237, 0, 0, 0, 0, 0, 0, 0, 0]

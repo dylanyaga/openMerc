@@ -1,0 +1,12 @@
+# item template 176
+used                = 1
+name                = "Scroll of Rest"
+reference           = "a scroll of rest"
+description         = "A scroll of rest. These ancient scrolls are rumored to destroy themselves after they've been read."
+flags               = 16778900
+value               = 5000
+power               = 90
+sprite              = [1004, 0]
+status              = [1, 0]
+driver              = 8
+data                = [29, 0, 0, 0, 0, 0, 0, 0, 0, 0]

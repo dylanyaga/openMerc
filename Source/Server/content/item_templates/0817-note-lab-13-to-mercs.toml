@@ -1,0 +1,8 @@
+# item template 817
+used                = 1
+name                = "Note (Lab 13 \"To Mercs\")"
+reference           = "note"
+description         = "To Mercenaries: You can choose to become a Warrior or Sorcerer and refine your skills at fighting or magic. If you do so, you will still be able to become Seyan'Du later."
+flags               = 16
+sprite              = [1004, 0]
+status              = [1, 0]

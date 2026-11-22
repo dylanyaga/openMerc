@@ -1,0 +1,10 @@
+# item template 740
+used                = 1
+name                = "Black Candle"
+reference           = "black candle"
+description         = "A black candle."
+flags               = 17213427860
+value               = 5000
+power               = 90
+sprite              = [16429, 0]
+status              = [1, 0]

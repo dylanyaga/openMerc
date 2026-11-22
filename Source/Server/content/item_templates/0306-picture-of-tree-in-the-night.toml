@@ -1,0 +1,7 @@
+# item template 306
+used                = 1
+name                = "Picture of Tree in the Night"
+reference           = "picture of Tree in the Night"
+description         = "A picture showing a tree before a dark sky."
+flags               = 16
+sprite              = [578, 0]

@@ -1,0 +1,12 @@
+# item 10922 at 840,605
+used                = 1
+name                = "White candle number 3"
+reference           = "black candle"
+description         = "A huge candle on a small black stand. You notice someone engraved number 3 in it."
+flags               = 17
+temp                = 1185
+light               = [250, 0]
+x                   = 840
+y                   = 605
+sprite              = [460, 0]
+status              = [16, 0]

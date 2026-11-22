@@ -1,0 +1,7 @@
+# item template 691
+used                = 1
+name                = "Sign (No item Training Arena)"
+reference           = "sign"
+description         = "Training Arena, No Items (no HP, mana, or luck loss)"
+flags               = 17
+sprite              = [1186, 0]

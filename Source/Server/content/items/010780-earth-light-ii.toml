@@ -1,0 +1,12 @@
+# item 10780 at 225,396
+used                = 1
+name                = "Earth Light II"
+reference           = "earth light"
+description         = "The earth forms a big boulder here. A hot, red fire burns on top of it."
+flags               = 17
+temp                = 171
+light               = [140, 0]
+x                   = 225
+y                   = 396
+sprite              = [200, 0]
+status              = [8, 0]

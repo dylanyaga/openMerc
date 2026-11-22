@@ -1,0 +1,12 @@
+# item template 1287
+used                = 1
+name                = "Bottom of Hourglass"
+reference           = "bottom of hourglass"
+description         = "It looks like part of an hourglass."
+flags               = 1090524692
+value               = 500
+power               = 25
+sprite              = [18122, 0]
+status              = [1, 0]
+driver              = 61
+data                = [1286, 1289, 1288, 1290, 0, 0, 0, 0, 0, 0]

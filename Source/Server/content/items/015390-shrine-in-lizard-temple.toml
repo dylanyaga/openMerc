@@ -1,0 +1,12 @@
+# item 15390 at 533,200
+used                = 1
+name                = "Shrine in Lizard Temple"
+reference           = "shrine"
+description         = "A shrine made of pure gold. It is dedicated to the Seyan'Du."
+flags               = 1553
+temp                = 675
+x                   = 533
+y                   = 200
+sprite              = [914, 0]
+driver              = 34
+data                = [8192, 0, 0, 0, 0, 0, 0, 0, 0, 0]

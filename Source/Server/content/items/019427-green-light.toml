@@ -1,0 +1,12 @@
+# item 19427 at 302,73
+used                = 1
+name                = "Green Light"
+reference           = "green light"
+description         = "A strange substance is burning here. The water does not suffocate it."
+flags               = 17
+temp                = 650
+light               = [90, 0]
+x                   = 302
+y                   = 73
+sprite              = [1068, 0]
+status              = [2, 0]

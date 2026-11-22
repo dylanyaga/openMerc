@@ -1,0 +1,10 @@
+# item 2181 at 612,433
+used                = 1
+name                = "Sign (New Street)"
+reference           = "sign"
+description         = "New Street"
+flags               = 17
+temp                = 243
+x                   = 612
+y                   = 433
+sprite              = [1188, 0]

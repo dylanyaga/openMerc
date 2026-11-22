@@ -1,0 +1,12 @@
+# item 17398 at 26,832
+used                = 1
+name                = "Burning Trashcan"
+reference           = "burning trashcan"
+description         = "A fire is burning in a trashcan here."
+flags               = 17
+temp                = 1147
+light               = [175, 0]
+x                   = 26
+y                   = 832
+sprite              = [16974, 0]
+status              = [16, 0]

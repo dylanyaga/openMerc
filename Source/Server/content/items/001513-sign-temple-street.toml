@@ -1,0 +1,10 @@
+# item 1513 at 531,498
+used                = 1
+name                = "Sign (Temple Street)"
+reference           = "sign"
+description         = "Temple Street"
+flags               = 17
+temp                = 497
+x                   = 531
+y                   = 498
+sprite              = [1192, 0]

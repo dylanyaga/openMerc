@@ -1,0 +1,12 @@
+# item template 475
+used                = 1
+name                = "Part of an Amulet "
+reference           = "part of an amulet"
+description         = "A part of a bigger amulet. "
+flags               = 1090524692
+value               = 500
+placement           = 2
+power               = 25
+sprite              = [610, 0]
+status              = [1, 0]
+driver              = 32

@@ -1,0 +1,10 @@
+# item 2177 at 619,440
+used                = 1
+name                = "Sign (South End)"
+reference           = "sign"
+description         = "South End"
+flags               = 17
+temp                = 495
+x                   = 619
+y                   = 440
+sprite              = [1192, 0]

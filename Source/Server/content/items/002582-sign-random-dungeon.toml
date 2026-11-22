@@ -1,0 +1,10 @@
+# item 2582 at 615,496
+used                = 1
+name                = "Sign (Random Dungeon)"
+reference           = "sign"
+description         = "Entrance to the Random Dungeon - There is no danger as long as you do not attack. Choose your enemy carefully - Skua."
+flags               = 17
+temp                = 180
+x                   = 615
+y                   = 496
+sprite              = [1186, 0]

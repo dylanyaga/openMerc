@@ -1,0 +1,25 @@
+# item template 449
+used                = 1
+name                = "Potion of Golem"
+reference           = "Potion of Golem"
+description         = "It's a potion of Golem. Whoever drinks it will turn into a Golem - for a short time."
+flags               = 18874900
+value               = 7000
+attrib              = [
+  [0, -5, 0],
+  [0, -5, 0],
+  [0, -5, 0],
+  [0, -5, 0],
+  [0, 24, 0],
+]
+hp                  = [120, 120, 0]
+endurance           = [120, 120, 0]
+mana                = [-900, -900, 0]
+armor               = [0, 16]
+duration            = 32400
+power               = 175
+sprite_override     = 17360
+sprite              = [218, 0]
+t_bought            = 4
+t_sold              = 4
+data                = [208, 449, 0, 0, 0, 0, 0, 0, 0, 0]

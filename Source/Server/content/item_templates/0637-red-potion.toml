@@ -1,0 +1,21 @@
+# item template 637
+used                = 1
+name                = "Red Potion"
+reference           = "red potion"
+description         = "A big flask containing some red liquid. It doesn't look healthy at all."
+flags               = 3240104468
+value               = 500
+attrib              = [
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, -20, 0],
+  [0, -20, 0],
+  [0, 0, 0],
+]
+hp                  = [-50, 0, 0]
+endurance           = [-50, 0, 0]
+mana                = [-50, 0, 0]
+duration            = 64800
+power               = 110
+sprite              = [896, 0]
+data                = [0, 637, 0, 0, 0, 0, 0, 0, 0, 0]

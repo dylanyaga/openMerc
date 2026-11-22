@@ -1,0 +1,13 @@
+# item template 331
+used                = 1
+name                = "Tavern Scroll"
+reference           = "tavern scroll"
+description         = "A magical scroll of teleport. The destination is set to the Tavern of the Blue Ogre."
+flags               = 19329451540
+value               = 15
+power               = 15
+sprite              = [16854, 0]
+status              = [1, 0]
+t_bought            = 9131
+driver              = 23
+data                = [508, 486, 0, 0, 0, 0, 0, 0, 0, 0]

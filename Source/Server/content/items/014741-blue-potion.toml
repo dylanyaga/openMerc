@@ -1,0 +1,13 @@
+# item 14741 at 43,505
+used                = 1
+name                = "Blue Potion"
+reference           = "blue potion"
+description         = "A big flask containing some blue liquid. It looks poisonous."
+flags               = 4195856
+temp                = 638
+duration            = 10800
+x                   = 43
+y                   = 505
+sprite              = [898, 0]
+driver              = 1
+data                = [639, 0, 0, 0, 0, 0, 0, 0, 0, 0]

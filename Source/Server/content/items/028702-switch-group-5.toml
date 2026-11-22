@@ -1,0 +1,15 @@
+# item 28702 at 23,790
+used                = 1
+name                = "Switch (group 5)"
+reference           = "switch"
+description         = "It looks like a switch. Attached near the bottom is a note that reads: Antonia runs the leather armor shop.\u000A"
+description_tail    = ".\u000A\u0000es.\u000A"
+flags               = 12584467
+temp                = 1088
+duration            = 4294967295
+x                   = 23
+y                   = 790
+sprite              = [16884, 16885]
+status              = [1, 1]
+driver              = 65
+data                = [5, 1, 0, 0, 0, 0, 0, 0, 0, 0]

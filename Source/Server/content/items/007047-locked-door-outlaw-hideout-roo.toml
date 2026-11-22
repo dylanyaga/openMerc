@@ -1,0 +1,13 @@
+# item 7047 at 854,126
+used                = 1
+name                = "Locked door (Outlaw hideout room 2)"
+reference           = "plain wooden door"
+description         = "It's a strong wooden door. 'Room 2' is engraved into it."
+flags               = 12584467
+temp                = 1266
+duration            = 180
+x                   = 854
+y                   = 126
+sprite              = [1216, 1217]
+status              = [1, 1]
+driver              = 2

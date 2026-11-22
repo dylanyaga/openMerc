@@ -1,0 +1,12 @@
+# item 2963 at 302,75
+used                = 1
+name                = "Ladder (from Spider Queen)"
+reference           = "Ladder from Spider Queen"
+description         = "A wooden ladder leading to the level above."
+flags               = 1553
+temp                = 1269
+x                   = 302
+y                   = 75
+sprite              = [366, 0]
+driver              = 16
+data                = [205, 326, 0, 0, 0, 0, 0, 0, 0, 0]

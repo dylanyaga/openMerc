@@ -1,0 +1,10 @@
+# item 1902 at 45,116
+used                = 1
+name                = "Picture of Misty Plains"
+reference           = "picture of misty plains"
+description         = "A picture showing mist forming strange creatures."
+flags               = 16
+temp                = 305
+x                   = 45
+y                   = 116
+sprite              = [572, 0]

@@ -1,0 +1,23 @@
+# item template 41
+used                = 1
+name                = "Cloth Boots"
+reference           = "pair of cloth boots"
+description         = "A pair of boots made of cloth."
+flags               = 536871188
+value               = 10
+placement           = 128
+max_age             = [10800, 0]
+max_damage          = 2500
+attrib              = [
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 1],
+  [0, 0, 1],
+]
+armor               = [1, 0]
+power               = 10
+sprite              = [1520, 0]
+status              = [1, 0]
+t_bought            = 9835
+t_sold              = 4815

@@ -1,0 +1,7 @@
+# item template 749
+used                = 1
+name                = "Shield"
+reference           = "shield"
+description         = "A shield is mounted on the wall."
+flags               = 16
+sprite              = [16557, 0]

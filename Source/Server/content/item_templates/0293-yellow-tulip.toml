@@ -1,0 +1,10 @@
+# item template 293
+used                = 1
+name                = "Yellow Tulip"
+reference           = "yellow tulip"
+description         = "A yellow tulip."
+flags               = 4195856
+duration            = 10800
+sprite              = [346, 347]
+driver              = 1
+data                = [294, 0, 0, 0, 0, 0, 0, 0, 0, 0]

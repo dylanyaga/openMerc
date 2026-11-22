@@ -1,0 +1,9 @@
+# item template 1176
+used                = 1
+name                = "Key to Tower Cell"
+reference           = "key to the tower cell"
+description         = "An iron key used to unlock the tower cell."
+flags               = 17213440148
+value               = 400
+power               = 10
+sprite              = [990, 0]

@@ -1,0 +1,10 @@
+# item template 147
+used                = 1
+name                = "Orange Potion"
+reference           = "orange potion"
+description         = "An orange potion. It seems unfinished..."
+flags               = 16782868
+value               = 250
+power               = 30
+sprite              = [1710, 0]
+driver              = 4

@@ -1,0 +1,11 @@
+# item template 1177
+used                = 1
+name                = "Tower Cell Door"
+reference           = "tower cell door"
+description         = "An iron door with an unpickable lock."
+flags               = 1086326291
+duration            = 270
+sprite              = [980, 982]
+status              = [1, 1]
+driver              = 2
+data                = [1176, 1, 500, 0, 0, 0, 0, 0, 0, 0]

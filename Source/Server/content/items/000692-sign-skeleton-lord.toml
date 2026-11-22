@@ -1,0 +1,10 @@
+# item 692 at 601,490
+used                = 1
+name                = "Sign (Skeleton Lord)"
+reference           = "sign"
+description         = "The Skeleton Lord. Requires a Sergeant or two Corporals - Skua."
+flags               = 17
+temp                = 128
+x                   = 601
+y                   = 490
+sprite              = [1186, 0]

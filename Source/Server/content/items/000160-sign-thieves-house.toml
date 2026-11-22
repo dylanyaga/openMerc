@@ -1,0 +1,10 @@
+# item 160 at 530,545
+used                = 1
+name                = "Sign (Thieves House)"
+reference           = "sign"
+description         = "The Thieves House. Requires a PFC or two Privates - Skua."
+flags               = 17
+temp                = 106
+x                   = 530
+y                   = 545
+sprite              = [1196, 0]

@@ -1,0 +1,7 @@
+# item template 85
+used                = 1
+name                = "Sign (Crystal Armor Shop)"
+reference           = "sign"
+description         = "Ye Crystal Armor Shoppe"
+flags               = 17
+sprite              = [1186, 0]

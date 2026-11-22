@@ -1,0 +1,9 @@
+# item template 959
+used                = 1
+name                = "Ladder GN16"
+reference           = "ladder"
+description         = "A wooden ladder."
+flags               = 1553
+sprite              = [824, 0]
+driver              = 6
+data                = [412, 253, 0, 0, 0, 0, 0, 0, 0, 0]

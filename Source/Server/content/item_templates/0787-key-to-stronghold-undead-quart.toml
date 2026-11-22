@@ -1,0 +1,11 @@
+# item template 787
+used                = 1
+name                = "Key to Stronghold Undead Quarters"
+reference           = "key"
+description         = "A big silver key. It open the undead area of the Black Stronghold."
+flags               = 17213444244
+value               = 15
+max_age             = [20160, 0]
+power               = 10
+sprite              = [990, 0]
+t_sold              = 20

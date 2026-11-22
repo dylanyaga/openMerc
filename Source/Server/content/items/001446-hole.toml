@@ -1,0 +1,12 @@
+# item 1446 at 548,532
+used                = 1
+name                = "Hole"
+reference           = "hole"
+description         = "A hole."
+flags               = 1553
+temp                = 1120
+x                   = 548
+y                   = 532
+sprite              = [364, 0]
+driver              = 16
+data                = [360, 4294966856, 0, 0, 0, 0, 0, 0, 0, 0]

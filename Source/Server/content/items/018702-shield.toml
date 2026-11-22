@@ -1,0 +1,10 @@
+# item 18702 at 865,383
+used                = 1
+name                = "Shield"
+reference           = "shield"
+description         = "A shield is mounted on the wall."
+flags               = 16
+temp                = 748
+x                   = 865
+y                   = 383
+sprite              = [16556, 0]

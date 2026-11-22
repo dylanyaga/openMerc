@@ -1,0 +1,7 @@
+# item template 1127
+used                = 1
+name                = "Sign (Memorial Park)"
+reference           = "sign"
+description         = "Welcome to Memorial Park!"
+flags               = 17
+sprite              = [1196, 0]

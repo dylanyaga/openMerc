@@ -1,0 +1,10 @@
+# item template 1140
+used                = 1
+name                = "Note (Argha/newbie, interference)"
+reference           = "note"
+description         = "Another letter from Argha: If you sense interference, someone else with more power has already cast this spell. If you lose focus, try again."
+flags               = 3221245972
+value               = 15
+power               = 15
+sprite              = [1004, 0]
+status              = [1, 0]

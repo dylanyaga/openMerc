@@ -1,0 +1,12 @@
+# item 71556 at 745,32
+used                = 1
+name                = "Mine Wall"
+reference           = "mine wall"
+description         = "A wall of the mine which looks fairly hard."
+flags               = 1555
+temp                = 421
+x                   = 745
+y                   = 32
+sprite              = [16406, 0]
+driver              = 25
+data                = [422, 900, 8, 1, 0, 0, 0, 0, 0, 0]

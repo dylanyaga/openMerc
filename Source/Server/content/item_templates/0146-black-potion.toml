@@ -1,0 +1,11 @@
+# item template 146
+used                = 1
+name                = "Black Potion"
+reference           = "black potion"
+description         = "A black potion. It stinks."
+flags               = 33560084
+value               = 15
+power               = 30
+sprite              = [1705, 0]
+t_sold              = 100
+driver              = 4

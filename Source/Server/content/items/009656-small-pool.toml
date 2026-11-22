@@ -1,0 +1,12 @@
+# item 9656 at 71,424
+used                = 1
+name                = "Small Pool"
+reference           = "small pool"
+description         = "A small pool containing muddy water."
+flags               = 4195857
+temp                = 463
+x                   = 71
+y                   = 424
+sprite              = [480, 480]
+driver              = 1
+data                = [464, 0, 0, 0, 0, 0, 0, 0, 0, 0]

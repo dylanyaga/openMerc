@@ -1,0 +1,9 @@
+# item template 793
+used                = 1
+name                = "Note (BS Blood pentagram note)"
+reference           = "note"
+description         = "Written with blood on the ground is: Wipe off the pentagram to disarm the traps in these rooms."
+flags               = 16
+power               = 15
+sprite              = [16668, 0]
+status              = [1, 0]

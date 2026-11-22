@@ -1,0 +1,14 @@
+# item 7795 at 712,85
+used                = 1
+name                = "Mine 3 Treasury Door"
+reference           = "mine 3  treasury door"
+description         = "An iron door with an unpickable lock."
+flags               = 1086326291
+temp                = 1156
+duration            = 512
+x                   = 712
+y                   = 85
+sprite              = [972, 974]
+status              = [1, 1]
+driver              = 2
+data                = [1157, 1, 500, 1, 0, 0, 0, 0, 0, 0]

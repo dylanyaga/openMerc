@@ -1,0 +1,11 @@
+# item template 613
+used                = 1
+name                = "Key to Robber's House"
+reference           = "key"
+description         = "A small, blue key, belonging to the Robber's House."
+flags               = 17213444244
+value               = 15
+max_age             = [20160, 0]
+power               = 10
+sprite              = [1425, 0]
+t_sold              = 122

@@ -1,0 +1,10 @@
+# item template 1312
+used                = 1
+name                = "Black Stronghold Gate Door"
+reference           = "door"
+description         = "A door made of strong iron bars."
+flags               = 12584465
+duration            = 4294967295
+sprite              = [980, 982]
+status              = [1, 1]
+driver              = 2

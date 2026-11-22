@@ -1,0 +1,9 @@
+# item template 1191
+used                = 1
+name                = "Tower Ladder 18 to 19"
+reference           = "Tower Ladder from level 18 to 19"
+description         = "A wooden ladder leading to the level above."
+flags               = 1553
+sprite              = [366, 0]
+driver              = 16
+data                = [0, 8, 0, 0, 0, 0, 0, 0, 0, 0]

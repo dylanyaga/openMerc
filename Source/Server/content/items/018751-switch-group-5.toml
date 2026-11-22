@@ -1,0 +1,15 @@
+# item 18751 at 23,787
+used                = 1
+name                = "Switch (group 5)"
+reference           = "switch"
+description         = "It looks like a switch. Attached near the bottom is a note that reads: Ursel is wearing bronze armor.\u000A"
+description_tail    = "hop.\u000A\u0000.\u000A\u0000es.\u000A"
+flags               = 12584467
+temp                = 1088
+duration            = 4294967295
+x                   = 23
+y                   = 787
+sprite              = [16884, 16885]
+status              = [1, 1]
+driver              = 65
+data                = [5, 1, 0, 0, 0, 0, 0, 0, 0, 0]

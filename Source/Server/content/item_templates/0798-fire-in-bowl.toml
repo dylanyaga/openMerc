@@ -1,0 +1,11 @@
+# item template 798
+used                = 1
+name                = "Fire in Bowl"
+reference           = "fire in bowl"
+description         = "A fire is burning in a bowl here."
+flags               = 1553
+light               = [175, 0]
+sprite              = [16510, 0]
+status              = [16, 0]
+driver              = 6
+data                = [438, 378, 0, 0, 0, 0, 0, 0, 0, 0]

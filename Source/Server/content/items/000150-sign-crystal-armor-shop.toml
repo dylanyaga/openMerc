@@ -1,0 +1,10 @@
+# item 150 at 543,496
+used                = 1
+name                = "Sign (Crystal Armor Shop)"
+reference           = "sign"
+description         = "Ye Crystal Armor Shoppe"
+flags               = 17
+temp                = 85
+x                   = 543
+y                   = 496
+sprite              = [1186, 0]

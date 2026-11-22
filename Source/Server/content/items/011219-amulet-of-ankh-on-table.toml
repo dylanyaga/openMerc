@@ -1,0 +1,13 @@
+# item 11219 at 427,339
+used                = 1
+name                = "Amulet of Ankh on Table"
+reference           = "table"
+description         = "A wooden table."
+flags               = 4195857
+temp                = 767
+duration            = 10080
+x                   = 427
+y                   = 339
+sprite              = [16644, 16645]
+driver              = 53
+data                = [768, 1, 0, 0, 0, 0, 0, 0, 0, 0]

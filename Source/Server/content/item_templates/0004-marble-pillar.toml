@@ -1,0 +1,7 @@
+# item template 4
+used                = 1
+name                = "Marble Pillar"
+reference           = "n/a"
+description         = "n/a"
+flags               = 3
+sprite              = [1160, 0]

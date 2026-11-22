@@ -1,0 +1,11 @@
+# item template 1210
+used                = 1
+name                = "Locked Door  (tower lvl12)"
+reference           = "plain wooden door"
+description         = "It's just a plain wooden door."
+flags               = 12584467
+duration            = 270
+sprite              = [1212, 1213]
+status              = [1, 1]
+driver              = 2
+data                = [1211, 1, 500, 1, 0, 0, 0, 0, 0, 0]

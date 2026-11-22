@@ -1,0 +1,11 @@
+# item template 89
+used                = 1
+name                = "Key to Thieves House"
+reference           = "key"
+description         = "A small, blue key, belonging to the Thieves House."
+flags               = 17213444244
+value               = 25
+max_age             = [20160, 0]
+power               = 10
+sprite              = [1425, 0]
+t_sold              = 548

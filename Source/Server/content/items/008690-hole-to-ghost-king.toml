@@ -1,0 +1,12 @@
+# item 8690 at 501,579
+used                = 1
+name                = "Hole (to Ghost King)"
+reference           = "hole to Ghost King"
+description         = "A hole."
+flags               = 1553
+temp                = 1296
+x                   = 501
+y                   = 579
+sprite              = [364, 0]
+driver              = 16
+data                = [4294967062, 4294966858, 0, 0, 0, 0, 0, 0, 0, 0]

@@ -1,0 +1,23 @@
+# item template 58
+used                = 1
+name                = "Bronze Cloak"
+reference           = "bronze cloak"
+description         = "A cloak made of bronze."
+flags               = 276
+value               = 40
+placement           = 1024
+max_age             = [10800, 0]
+max_damage          = 10000
+attrib              = [
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 16],
+  [0, 0, 16],
+]
+armor               = [3, 0]
+power               = 20
+sprite              = [1575, 0]
+status              = [1, 0]
+t_bought            = 2956
+t_sold              = 5490

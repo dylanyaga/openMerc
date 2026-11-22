@@ -1,0 +1,13 @@
+# item 27975 at 53,721
+used                = 1
+name                = "Marble Door "
+reference           = "marble door"
+description         = "A heavy door made of white marble."
+flags               = 12584467
+temp                = 1062
+duration            = 512
+x                   = 53
+y                   = 721
+sprite              = [514, 516]
+status              = [1, 1]
+driver              = 2

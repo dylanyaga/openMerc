@@ -1,0 +1,12 @@
+# item 23378 at 51,621
+used                = 1
+name                = "Shrine in lab 8 for portal"
+reference           = "shrine"
+description         = "A shrine made of pure gold. It might be a good idea to offer a large amount to the Gods, so they might help you in your task."
+flags               = 1553
+temp                = 1022
+x                   = 51
+y                   = 621
+sprite              = [792, 0]
+driver              = 64
+data                = [100000, 46, 621, 0, 0, 0, 0, 0, 0, 0]

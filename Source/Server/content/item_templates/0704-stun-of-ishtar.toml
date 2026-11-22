@@ -1,0 +1,13 @@
+# item template 704
+used                = 1
+name                = "Stun of Ishtar"
+reference           = "Stun of Ishtar"
+description         = "Written on an old parchment, you find one or several uses of the spell stun. You notice a signature on the bottom of the page: 'Ishtar'."
+flags               = 18875956
+value               = 5000
+power               = 50
+sprite              = [16853, 0]
+t_bought            = 188
+t_sold              = 303
+driver              = 48
+data                = [19, 150, 3, 0, 0, 0, 0, 0, 0, 0]

@@ -1,0 +1,13 @@
+# item 13742 at 535,229
+used                = 1
+name                = "Treasure Chest"
+reference           = "treasure chest"
+description         = "A wooden chest with iron bands."
+flags               = 4195857
+temp                = 622
+duration            = 64800
+x                   = 535
+y                   = 229
+sprite              = [220, 221]
+driver              = 42
+data                = [94, 95, 273, 274, 0, 0, 0, 0, 0, 0]

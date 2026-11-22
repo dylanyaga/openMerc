@@ -1,0 +1,12 @@
+# item template 500
+used                = 1
+name                = "Lag Scroll"
+reference           = "lag scroll"
+description         = "A magical scroll of teleport. The destination is set to the place where you left the game."
+flags               = 2149602836
+value               = 15
+power               = 15
+sprite              = [16854, 0]
+status              = [1, 0]
+driver              = 23
+data                = [508, 486, 0, 0, 0, 0, 0, 0, 0, 0]

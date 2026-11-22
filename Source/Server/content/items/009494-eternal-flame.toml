@@ -1,0 +1,12 @@
+# item 9494 at 67,841
+used                = 1
+name                = "Eternal Flame"
+reference           = "Eternal Flame"
+description         = "A Eternal Flame is burning in the latern here. It is in memory of the lost Astonian Heroes and Heroines."
+flags               = 17
+temp                = 1145
+light               = [225, 0]
+x                   = 67
+y                   = 841
+sprite              = [1146, 0]
+status              = [16, 0]

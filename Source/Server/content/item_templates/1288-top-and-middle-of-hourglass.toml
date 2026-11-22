@@ -1,0 +1,12 @@
+# item template 1288
+used                = 1
+name                = "Top and Middle of Hourglass"
+reference           = "top and middle of hourglass"
+description         = "A broken hourglass. It seems something is missing."
+flags               = 1090524692
+value               = 500
+power               = 25
+sprite              = [18124, 0]
+status              = [1, 0]
+driver              = 61
+data                = [1287, 1290, 0, 0, 0, 0, 0, 0, 0, 0]

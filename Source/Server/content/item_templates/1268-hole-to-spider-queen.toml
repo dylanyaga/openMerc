@@ -1,0 +1,9 @@
+# item template 1268
+used                = 1
+name                = "Hole (to Spider Queen)"
+reference           = "hole to Spider Queen"
+description         = "A hole."
+flags               = 1553
+sprite              = [364, 0]
+driver              = 16
+data                = [4294967091, 4294966970, 0, 0, 0, 0, 0, 0, 0, 0]

@@ -1,0 +1,13 @@
+# item template 710
+used                = 1
+name                = "Stun of Ankh"
+reference           = "Stun of Ankh"
+description         = "Written on an old parchment, you find one or several uses of the spell stun. You notice a signature on the bottom of the page: 'Ankh'."
+flags               = 18875956
+value               = 2500
+power               = 50
+sprite              = [16853, 0]
+t_bought            = 266
+t_sold              = 1644
+driver              = 48
+data                = [19, 75, 3, 0, 0, 0, 0, 0, 0, 0]

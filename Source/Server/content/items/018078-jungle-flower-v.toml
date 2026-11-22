@@ -1,0 +1,10 @@
+# item 18078 at 497,150
+used                = 1
+name                = "Jungle Flower V"
+reference           = "jungle flower"
+description         = "A jungle flower."
+flags               = 16
+temp                = 202
+x                   = 497
+y                   = 150
+sprite              = [313, 0]

@@ -1,0 +1,10 @@
+# item template 645
+used                = 1
+name                = "Note (lab 6 potions)"
+reference           = "note"
+description         = "If you ignore the serious side effects, taking all four potions will give you infravision."
+flags               = 4195856
+duration            = 10800
+sprite              = [1004, 0]
+driver              = 1
+data                = [644, 0, 0, 0, 0, 0, 0, 0, 0, 0]

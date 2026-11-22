@@ -1,0 +1,13 @@
+# item template 709
+used                = 1
+name                = "Curse of Ankh"
+reference           = "Curse of Ankh"
+description         = "Written on an old parchment, you find one or several uses of the spell curse. You notice a signature on the bottom of the page: 'Ankh'."
+flags               = 18875956
+value               = 2500
+power               = 50
+sprite              = [16850, 0]
+t_bought            = 119
+t_sold              = 737
+driver              = 48
+data                = [20, 75, 3, 0, 0, 0, 0, 0, 0, 0]

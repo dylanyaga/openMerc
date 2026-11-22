@@ -1,0 +1,10 @@
+# item 577 at 574,490
+used                = 1
+name                = "Sign (Damor's Magic Shop)"
+reference           = "sign"
+description         = "Damor's Magic Shop"
+flags               = 17
+temp                = 121
+x                   = 574
+y                   = 490
+sprite              = [1186, 0]

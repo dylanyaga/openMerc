@@ -1,0 +1,15 @@
+# item 25568 at 23,770
+used                = 1
+name                = "Switch (group 4)"
+reference           = "switch"
+description         = "It looks like a switch. Attached near the bottom is a note that reads: Clara is wielding a golden dagger.\u000A"
+description_tail    = "\u000A\u0000e Damor when they die.\u000A\u0000\u000A"
+flags               = 12584467
+temp                = 1084
+duration            = 4294967295
+x                   = 23
+y                   = 770
+sprite              = [16884, 16885]
+status              = [1, 1]
+driver              = 65
+data                = [4, 1, 0, 0, 0, 0, 0, 0, 0, 0]

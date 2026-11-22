@@ -1,0 +1,12 @@
+# item 5215 at 30,89
+used                = 1
+name                = "Hole (to Room I in outlaw hideout"
+reference           = "hole to Room I"
+description         = "A hole."
+flags               = 1553
+temp                = 1310
+x                   = 30
+y                   = 89
+sprite              = [364, 0]
+driver              = 6
+data                = [850, 120, 0, 0, 0, 0, 0, 0, 0, 0]

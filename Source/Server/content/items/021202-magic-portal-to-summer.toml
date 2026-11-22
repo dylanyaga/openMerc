@@ -1,0 +1,14 @@
+# item 21202 at 57,826
+used                = 1
+name                = "Magic Portal (To Summer)"
+reference           = "magic portal"
+description         = "A magic portal. You feel a strange desire to use it."
+flags               = 1553
+temp                = 1300
+light               = [25, 0]
+x                   = 57
+y                   = 826
+sprite              = [906, 0]
+status              = [8, 0]
+driver              = 6
+data                = [70, 804, 0, 0, 0, 0, 0, 0, 0, 0]

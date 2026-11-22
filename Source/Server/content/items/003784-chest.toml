@@ -1,0 +1,13 @@
+# item 3784 at 449,479
+used                = 1
+name                = "Chest"
+reference           = "chest"
+description         = "A wooden chest with iron bands."
+flags               = 4195856
+temp                = 455
+duration            = 259200
+x                   = 449
+y                   = 479
+sprite              = [222, 223]
+driver              = 1
+data                = [360, 494003, 485797, 485828, 0, 0, 0, 0, 0, 0]

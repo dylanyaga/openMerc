@@ -1,0 +1,13 @@
+# item 4910 at 577,479
+used                = 1
+name                = "Geoffrey's door"
+reference           = "plain wooden door"
+description         = "It's just a plain wooden door."
+flags               = 12584467
+temp                = 1249
+duration            = 1000
+x                   = 577
+y                   = 479
+sprite              = [1212, 1213]
+status              = [1, 1]
+driver              = 2

@@ -1,0 +1,7 @@
+# item template 1128
+used                = 1
+name                = "Memorial Inscription"
+reference           = "memorial inscription"
+description         = "This park is in memory of all the heroes and heroines who have brought so much to Astonia, but are no longer with us. Rest In Peace."
+flags               = 16
+sprite              = [488, 0]

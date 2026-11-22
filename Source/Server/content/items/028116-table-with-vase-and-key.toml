@@ -1,0 +1,13 @@
+# item 28116 at 30,736
+used                = 1
+name                = "Table with vase and key"
+reference           = "vase"
+description         = "A small, round, marble table with a vase on it. There are no flowers in the vase, though. Maybe something is hidden in it?"
+flags               = 4195857
+temp                = 1056
+duration            = 3240
+x                   = 30
+y                   = 736
+sprite              = [16907, 16907]
+driver              = 42
+data                = [1049, 0, 0, 0, 0, 0, 0, 0, 0, 0]

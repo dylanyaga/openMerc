@@ -1,0 +1,7 @@
+# item template 494
+used                = 1
+name                = "Sign (New Street)"
+reference           = "sign"
+description         = "New Street"
+flags               = 17
+sprite              = [1190, 0]

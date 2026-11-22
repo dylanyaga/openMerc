@@ -1,0 +1,13 @@
+# item 6385 at 375,237
+used                = 1
+name                = "Chest with Greater Mana Potion"
+reference           = "chest"
+description         = "A wooden chest with iron bands."
+flags               = 4195856
+temp                = 775
+duration            = 64800
+x                   = 375
+y                   = 237
+sprite              = [220, 221]
+driver              = 42
+data                = [273, 0, 0, 0, 0, 0, 0, 0, 0, 0]

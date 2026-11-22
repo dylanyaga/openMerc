@@ -1,0 +1,23 @@
+# item template 52
+used                = 1
+name                = "Leather Cloak"
+reference           = "leather cloak"
+description         = "A cloak made of leather."
+flags               = 536871188
+value               = 20
+placement           = 1024
+max_age             = [10800, 0]
+max_damage          = 5000
+attrib              = [
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 12],
+  [0, 0, 12],
+]
+armor               = [2, 0]
+power               = 15
+sprite              = [1390, 0]
+status              = [1, 0]
+t_bought            = 5210
+t_sold              = 3566

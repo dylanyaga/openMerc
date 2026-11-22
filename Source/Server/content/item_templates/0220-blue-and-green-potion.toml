@@ -1,0 +1,10 @@
+# item template 220
+used                = 1
+name                = "Blue and Green Potion"
+reference           = "blue and green potion"
+description         = "A blue and green potion. It seems unfinished..."
+flags               = 1090524692
+value               = 100
+power               = 30
+sprite              = [1775, 0]
+driver              = 4

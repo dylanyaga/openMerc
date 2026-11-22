@@ -1,0 +1,15 @@
+# item 1305 at 76,92
+used                = 1
+name                = "Earth Light III"
+reference           = "earth light"
+description         = "The earth forms a big boulder here. A hot, red fire burns on top of it."
+flags               = 4195857
+temp                = 172
+light               = [140, 140]
+duration            = 8640
+x                   = 76
+y                   = 92
+sprite              = [210, 200]
+status              = [8, 8]
+driver              = 1
+data                = [165, 0, 0, 0, 0, 0, 0, 0, 0, 0]

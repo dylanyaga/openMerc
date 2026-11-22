@@ -1,0 +1,14 @@
+# item 14812 at 47,498
+used                = 1
+name                = "Golden Candle"
+reference           = "golden candle"
+description         = "The golden candle looks very beautiful, and very expensive."
+flags               = 12583441
+temp                = 5
+light               = [0, 180]
+duration            = 4294967295
+active              = 4294967295
+x                   = 47
+y                   = 498
+sprite              = [1162, 1102]
+status              = [1, 2]

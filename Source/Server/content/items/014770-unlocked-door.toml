@@ -1,0 +1,13 @@
+# item 14770 at 78,523
+used                = 1
+name                = "Unlocked Door"
+reference           = "door"
+description         = "A solid wooden door."
+flags               = 12584467
+temp                = 646
+duration            = 2080
+x                   = 78
+y                   = 523
+sprite              = [1212, 1213]
+status              = [1, 1]
+driver              = 2

@@ -1,0 +1,13 @@
+# item template 707
+used                = 1
+name                = "Protect of Ankh"
+reference           = "Protect of Ankh"
+description         = "Written on an old parchment, you find one or several uses of the spell protect. You notice a signature on the bottom of the page: 'Ankh'."
+flags               = 18875956
+value               = 2500
+power               = 50
+sprite              = [16852, 0]
+t_bought            = 121
+t_sold              = 603
+driver              = 48
+data                = [17, 75, 3, 0, 0, 0, 0, 0, 0, 0]

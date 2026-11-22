@@ -1,0 +1,18 @@
+# item template 224
+used                = 1
+name                = "Agility Potion"
+reference           = "agility potion"
+description         = "A potion of Superior Agility."
+flags               = 1092620820
+value               = 1500
+attrib              = [
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 95, 0],
+  [0, 0, 0],
+]
+duration            = 180
+power               = 120
+sprite              = [1795, 0]
+t_sold              = 1

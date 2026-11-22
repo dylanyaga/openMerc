@@ -1,0 +1,13 @@
+# item 17431 at 593,328
+used                = 1
+name                = "Growing Mushroom"
+reference           = "Growing Mushroom"
+description         = "A strange fungus is growing here. You are unsure if its poisonous or not. Maybe you should leave it alone."
+flags               = 4195857
+temp                = 1133
+duration            = 6480
+x                   = 593
+y                   = 328
+sprite              = [336, 0]
+driver              = 42
+data                = [1113, 0, 0, 0, 0, 0, 0, 0, 0, 0]

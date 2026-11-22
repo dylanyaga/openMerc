@@ -1,0 +1,12 @@
+# item 14801 at 48,516
+used                = 1
+name                = "Shrine in Light&Dark Gorge"
+reference           = "shrine"
+description         = "A shrine made of pure gold. It is dedicated to the Seyan'Du."
+flags               = 1553
+temp                = 672
+x                   = 48
+y                   = 516
+sprite              = [914, 0]
+driver              = 34
+data                = [2048, 0, 0, 0, 0, 0, 0, 0, 0, 0]

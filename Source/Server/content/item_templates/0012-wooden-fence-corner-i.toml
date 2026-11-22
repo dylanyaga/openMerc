@@ -1,0 +1,8 @@
+# item template 12
+used                = 1
+name                = "Wooden Fence Corner I"
+reference           = "n/a"
+description         = "n/a"
+flags               = 1
+sprite              = [1176, 0]
+status              = [1, 0]

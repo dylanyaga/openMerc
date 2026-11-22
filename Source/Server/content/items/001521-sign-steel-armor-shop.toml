@@ -1,0 +1,10 @@
+# item 1521 at 579,510
+used                = 1
+name                = "Sign (Steel Armor Shop)"
+reference           = "sign"
+description         = "The Best Steel Armor in Town!"
+flags               = 17
+temp                = 123
+x                   = 579
+y                   = 510
+sprite              = [1196, 0]

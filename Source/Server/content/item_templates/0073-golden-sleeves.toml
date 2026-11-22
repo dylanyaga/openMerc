@@ -1,0 +1,23 @@
+# item template 73
+used                = 1
+name                = "Golden Sleeves"
+reference           = "pair of golden sleeves"
+description         = "A pair of sleeves made of gold. They look very valuable."
+flags               = 276
+value               = 300
+placement           = 8
+max_age             = [10800, 0]
+max_damage          = 30000
+attrib              = [
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 40],
+  [0, 0, 40],
+]
+armor               = [5, 0]
+power               = 40
+sprite              = [1345, 0]
+status              = [1, 0]
+t_bought            = 2783
+t_sold              = 2798

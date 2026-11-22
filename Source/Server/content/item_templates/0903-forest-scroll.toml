@@ -1,0 +1,13 @@
+# item template 903
+used                = 1
+name                = "Forest Scroll"
+reference           = "forest scroll"
+description         = "A magical scroll of teleport. The destination is set to the Forest."
+flags               = 20403193364
+value               = 15
+power               = 15
+sprite              = [16854, 0]
+status              = [1, 0]
+t_bought            = 1
+driver              = 23
+data                = [494, 398, 0, 0, 0, 0, 0, 0, 0, 0]

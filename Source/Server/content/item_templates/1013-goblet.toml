@@ -1,0 +1,9 @@
+# item template 1013
+used                = 1
+name                = "Goblet"
+reference           = "goblet adorned with rubies"
+description         = "The goblet is made from gold and adorned with lots of rubies. It looks like it might be the property of a goddess."
+flags               = 1090523668
+value               = 10000
+power               = 60
+sprite              = [16858, 0]

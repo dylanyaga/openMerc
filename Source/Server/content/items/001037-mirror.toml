@@ -1,0 +1,10 @@
+# item 1037 at 564,448
+used                = 1
+name                = "Mirror"
+reference           = "mirror"
+description         = "It's a glass mirror showing your reflection."
+flags               = 17
+temp                = 103
+x                   = 564
+y                   = 448
+sprite              = [1246, 0]

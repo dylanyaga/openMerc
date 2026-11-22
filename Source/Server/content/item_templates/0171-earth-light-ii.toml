@@ -1,0 +1,9 @@
+# item template 171
+used                = 1
+name                = "Earth Light II"
+reference           = "earth light"
+description         = "The earth forms a big boulder here. A hot, red fire burns on top of it."
+flags               = 17
+light               = [140, 0]
+sprite              = [200, 0]
+status              = [8, 0]

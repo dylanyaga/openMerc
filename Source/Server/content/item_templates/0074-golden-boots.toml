@@ -1,0 +1,23 @@
+# item template 74
+used                = 1
+name                = "Golden Boots"
+reference           = "pair of golden boots"
+description         = "A pair of boots made of gold. They look very valuable."
+flags               = 276
+value               = 300
+placement           = 128
+max_age             = [10800, 0]
+max_damage          = 30000
+attrib              = [
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 40],
+  [0, 0, 40],
+]
+armor               = [5, 0]
+power               = 40
+sprite              = [1360, 0]
+status              = [1, 0]
+t_bought            = 2936
+t_sold              = 2822

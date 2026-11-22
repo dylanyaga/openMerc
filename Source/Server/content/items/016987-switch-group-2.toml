@@ -1,0 +1,15 @@
+# item 16987 at 23,728
+used                = 1
+name                = "Switch (group 2)"
+reference           = "switch"
+description         = "It looks like a switch. Attached near the bottom is a note that reads: Ingrid gives the quest for recall.\u000A"
+description_tail    = " Azrael of Aston.\u000A\u0000tenant.\u000A"
+flags               = 12584467
+temp                = 1069
+duration            = 4294967295
+x                   = 23
+y                   = 728
+sprite              = [16884, 16885]
+status              = [1, 1]
+driver              = 65
+data                = [2, 1, 0, 0, 0, 0, 0, 0, 0, 0]

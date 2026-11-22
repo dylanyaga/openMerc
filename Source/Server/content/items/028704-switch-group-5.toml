@@ -1,0 +1,14 @@
+# item 28704 at 23,792
+used                = 1
+name                = "Switch (group 5)"
+reference           = "switch"
+description         = "It looks like a switch. Attached near the bottom is a note that reads: The Lizard Archmages carry 93 silver pieces.\u000A"
+flags               = 12584467
+temp                = 1088
+duration            = 4294967295
+x                   = 23
+y                   = 792
+sprite              = [16884, 16885]
+status              = [1, 1]
+driver              = 65
+data                = [5, 1, 0, 0, 0, 0, 0, 0, 0, 0]

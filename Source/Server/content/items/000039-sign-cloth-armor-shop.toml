@@ -1,0 +1,10 @@
+# item 39 at 538,509
+used                = 1
+name                = "Sign (Cloth Armor Shop)"
+reference           = "sign"
+description         = "Cloth Armor Shop"
+flags               = 17
+temp                = 81
+x                   = 538
+y                   = 509
+sprite              = [1196, 0]

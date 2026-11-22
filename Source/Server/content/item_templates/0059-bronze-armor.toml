@@ -1,0 +1,23 @@
+# item template 59
+used                = 1
+name                = "Bronze Armor"
+reference           = "bronze armor"
+description         = "An armor made of bronze."
+flags               = 276
+value               = 40
+placement           = 4
+max_age             = [10800, 0]
+max_damage          = 10000
+attrib              = [
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 16],
+  [0, 0, 16],
+]
+armor               = [3, 0]
+power               = 20
+sprite              = [1585, 0]
+status              = [1, 0]
+t_bought            = 2798
+t_sold              = 3495

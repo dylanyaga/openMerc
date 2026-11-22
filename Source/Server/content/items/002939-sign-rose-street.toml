@@ -1,0 +1,10 @@
+# item 2939 at 571,556
+used                = 1
+name                = "Sign (Rose Street)"
+reference           = "sign"
+description         = "Rose Street"
+flags               = 17
+temp                = 245
+x                   = 571
+y                   = 556
+sprite              = [1188, 0]

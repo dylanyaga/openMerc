@@ -1,0 +1,11 @@
+# item 11997 at 529,446
+used                = 1
+name                = "Small green plant"
+reference           = "small green plant"
+description         = "This is just a small green plant, extraordinarily inconspicuous."
+flags               = 16
+temp                = 17
+x                   = 529
+y                   = 446
+sprite              = [1155, 0]
+status              = [1, 0]

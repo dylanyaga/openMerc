@@ -1,0 +1,11 @@
+# item template 696
+used                = 1
+name                = "Magic Shield of Skua"
+reference           = "Magic Shield of Skua"
+description         = "Written on an old parchment, you find one or several uses of the spell magic shield. You notice a signature on the bottom of the page: 'Skua'."
+flags               = 18875956
+value               = 15000
+power               = 50
+sprite              = [16851, 0]
+driver              = 48
+data                = [11, 300, 3, 0, 0, 0, 0, 0, 0, 0]

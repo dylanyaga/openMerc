@@ -1,0 +1,12 @@
+# item 4706 at 833,339
+used                = 1
+name                = "Hole (tower level 2 to 1)"
+reference           = "hole from level 2 to 1"
+description         = "A hole."
+flags               = 1553
+temp                = 1195
+x                   = 833
+y                   = 339
+sprite              = [364, 0]
+driver              = 16
+data                = [4294967108, 4294967205, 0, 0, 0, 0, 0, 0, 0, 0]

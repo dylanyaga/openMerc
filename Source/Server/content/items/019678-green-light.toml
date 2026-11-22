@@ -1,0 +1,14 @@
+# item 19678 at 39,37
+used                = 1
+name                = "Green Light"
+reference           = "green light"
+description         = "A strange substance is burning here. It smells bad."
+flags               = 12583441
+temp                = 126
+light               = [0, 90]
+duration            = 4294967295
+active              = 4294967295
+x                   = 39
+y                   = 37
+sprite              = [1250, 1068]
+status              = [1, 2]

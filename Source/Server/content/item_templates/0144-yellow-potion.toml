@@ -1,0 +1,11 @@
+# item template 144
+used                = 1
+name                = "Yellow Potion"
+reference           = "yellow potion"
+description         = "A yellow potion. It seems unfinished..."
+flags               = 16782868
+value               = 150
+power               = 30
+sprite              = [1700, 0]
+t_sold              = 9
+driver              = 4

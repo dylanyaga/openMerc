@@ -1,0 +1,9 @@
+# item template 1265
+used                = 1
+name                = "Ladder (Outlaw hideout Room 1)"
+reference           = "ladder"
+description         = "A wooden ladder."
+flags               = 1553
+sprite              = [368, 0]
+driver              = 6
+data                = [29, 89, 0, 0, 0, 0, 0, 0, 0, 0]

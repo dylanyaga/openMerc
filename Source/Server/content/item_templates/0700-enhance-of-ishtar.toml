@@ -1,0 +1,13 @@
+# item template 700
+used                = 1
+name                = "Enhance of Ishtar"
+reference           = "Enhance of Ishtar"
+description         = "Written on an old parchment, you find one or several uses of the spell enhance. You notice a signature on the bottom of the page: 'Ishtar'."
+flags               = 18875956
+value               = 5000
+power               = 50
+sprite              = [16855, 0]
+t_bought            = 79
+t_sold              = 117
+driver              = 48
+data                = [18, 150, 3, 0, 0, 0, 0, 0, 0, 0]

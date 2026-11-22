@@ -1,0 +1,21 @@
+# item template 370
+used                = 1
+name                = "Golden Big Sapphire Ring"
+reference           = "golden big sapphire ring"
+description         = "A golden ring adorned with a big sapphire."
+flags               = 16777236
+value               = 7100
+placement           = 4096
+attrib              = [
+  [4, 0, 0],
+  [4, 0, 0],
+  [4, 0, 0],
+  [4, 0, 0],
+  [4, 0, 0],
+]
+power               = 80
+sprite              = [189, 0]
+status              = [1, 0]
+min_rank            = 8
+t_bought            = 302
+t_sold              = 370

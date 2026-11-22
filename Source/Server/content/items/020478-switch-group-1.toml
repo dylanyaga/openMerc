@@ -1,0 +1,15 @@
+# item 20478 at 23,709
+used                = 1
+name                = "Switch (group 1) "
+reference           = "switch"
+description         = "It looks like a switch. Attached near the bottom is a note that reads: Steven asks you to bring him a greater healing potion.\u000A"
+description_tail    = "he Magic Shop.\u000A\u0000ng.\u000A"
+flags               = 12584467
+temp                = 1047
+duration            = 4294967295
+x                   = 23
+y                   = 709
+sprite              = [16884, 16885]
+status              = [1, 1]
+driver              = 65
+data                = [1, 1, 0, 0, 0, 0, 0, 0, 0, 0]

@@ -1,0 +1,13 @@
+# item template 345
+used                = 1
+name                = "Small Sapphire"
+reference           = "small sapphire"
+description         = "A small sapphire."
+flags               = 16777236
+value               = 1000
+placement           = 4096
+power               = 20
+sprite              = [237, 0]
+status              = [1, 0]
+t_bought            = 29
+t_sold              = 3047

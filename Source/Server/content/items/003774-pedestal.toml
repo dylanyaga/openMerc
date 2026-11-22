@@ -1,0 +1,14 @@
+# item 3774 at 744,59
+used                = 1
+name                = "Pedestal"
+reference           = "pedestal"
+description         = "A small pedestal."
+flags               = 4195856
+temp                = 452
+duration            = 259200
+active              = 128
+x                   = 744
+y                   = 59
+sprite              = [228, 229]
+driver              = 1
+data                = [451, 62173, 51942, 72422, 0, 0, 0, 0, 0, 0]

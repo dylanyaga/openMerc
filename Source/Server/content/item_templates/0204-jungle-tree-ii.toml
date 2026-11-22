@@ -1,0 +1,10 @@
+# item template 204
+used                = 1
+name                = "Jungle Tree II"
+reference           = "jungle tree"
+description         = "A jungle tree."
+flags               = 4195859
+duration            = 10800
+sprite              = [322, 320]
+driver              = 1
+data                = [205, 0, 0, 0, 0, 0, 0, 0, 0, 0]

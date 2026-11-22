@@ -1,0 +1,23 @@
+# item template 984
+used                = 1
+name                = "Emerald Leggings"
+reference           = "pair of emerald leggings"
+description         = "A pair of leggings made of emerald. It looks beautiful."
+flags               = 276
+value               = 1000
+placement           = 64
+max_age             = [10800, 0]
+max_damage          = 40000
+attrib              = [
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 56],
+  [0, 0, 56],
+]
+armor               = [6, 0]
+power               = 55
+sprite              = [16790, 0]
+status              = [1, 0]
+t_bought            = 2963
+t_sold              = 609

@@ -1,0 +1,12 @@
+# item 7507 at 850,492
+used                = 1
+name                = "Tower Ladder 14 to 15"
+reference           = "Tower Ladder from level 14 to 15"
+description         = "A wooden ladder leading to the level above."
+flags               = 1553
+temp                = 1217
+x                   = 850
+y                   = 492
+sprite              = [366, 0]
+driver              = 16
+data                = [5, 11, 0, 0, 0, 0, 0, 0, 0, 0]

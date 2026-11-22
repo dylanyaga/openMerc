@@ -1,0 +1,9 @@
+# item template 1188
+used                = 1
+name                = "White candle number 6"
+reference           = "black candle"
+description         = "A huge candle on a small black stand. You notice someone engraved number 6 in it."
+flags               = 17
+light               = [250, 0]
+sprite              = [460, 0]
+status              = [16, 0]

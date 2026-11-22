@@ -1,0 +1,14 @@
+# item 11639 at 429,335
+used                = 1
+name                = "Black Stronghold Iron Star Door"
+reference           = "door"
+description         = "A strong door made of iron. There's one golden star engraved in the door."
+flags               = 12584467
+temp                = 766
+duration            = 512
+x                   = 429
+y                   = 335
+sprite              = [16642, 16643]
+status              = [1, 1]
+driver              = 2
+data                = [65501, 1, 2000, 0, 0, 0, 0, 0, 0, 0]

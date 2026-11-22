@@ -1,0 +1,11 @@
+# item 13178 at 28,600
+used                = 1
+name                = "Note (Lab 13 warning to temp/hara)"
+reference           = "note"
+description         = "But decide carefully! This decision is irrevocable. If you want to change, sacrifice a potion of life on the shrine."
+flags               = 16
+temp                = 815
+x                   = 28
+y                   = 600
+sprite              = [1004, 0]
+status              = [1, 0]

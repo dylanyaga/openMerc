@@ -1,0 +1,23 @@
+# item template 67
+used                = 1
+name                = "Steel Sleeves"
+reference           = "pair of steel sleeves"
+description         = "A pair of sleeves made of steel."
+flags               = 276
+value               = 80
+placement           = 8
+max_age             = [10800, 0]
+max_damage          = 20000
+attrib              = [
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 24],
+  [0, 0, 24],
+]
+armor               = [4, 0]
+power               = 25
+sprite              = [1315, 0]
+status              = [1, 0]
+t_bought            = 6163
+t_sold              = 3611

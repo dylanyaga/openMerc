@@ -1,0 +1,24 @@
+# item template 355
+used                = 1
+name                = "Silver Medium Sapphire Ring"
+reference           = "silver medium sapphire ring"
+description         = "A silver ring adorned with a medium sapphire."
+flags               = 29360788
+value               = 2400
+placement           = 4096
+max_age             = [0, 5400]
+attrib              = [
+  [0, 2, 0],
+  [0, 2, 0],
+  [0, 2, 0],
+  [0, 2, 0],
+  [0, 2, 0],
+]
+light               = [0, 20]
+duration            = 4294967295
+power               = 40
+sprite              = [196, 1890]
+status              = [1, 1]
+min_rank            = 6
+t_bought            = 59
+t_sold              = 408

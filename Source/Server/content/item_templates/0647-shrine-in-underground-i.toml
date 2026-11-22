@@ -1,0 +1,9 @@
+# item template 647
+used                = 1
+name                = "Shrine in Underground I"
+reference           = "shrine"
+description         = "A shrine made of pure gold. It is dedicated to the Seyan'Du."
+flags               = 1553
+sprite              = [914, 0]
+driver              = 34
+data                = [2, 0, 0, 0, 0, 0, 0, 0, 0, 0]

@@ -1,0 +1,11 @@
+# item template 596
+used                = 1
+name                = "Door XI"
+reference           = "marble door"
+description         = "A massive door made of white marble."
+flags               = 12584467
+duration            = 2080
+sprite              = [514, 516]
+status              = [1, 1]
+driver              = 2
+data                = [595, 1, 20, 0, 0, 0, 0, 0, 0, 0]

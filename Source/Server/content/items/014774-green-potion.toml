@@ -1,0 +1,13 @@
+# item 14774 at 41,505
+used                = 1
+name                = "Green Potion"
+reference           = "green potion"
+description         = "A big flask containing some green liquid. It doesn't look too healthy."
+flags               = 4195856
+temp                = 634
+duration            = 10800
+x                   = 41
+y                   = 505
+sprite              = [897, 0]
+driver              = 1
+data                = [635, 0, 0, 0, 0, 0, 0, 0, 0, 0]

@@ -1,0 +1,12 @@
+# item 13491 at 429,362
+used                = 1
+name                = "Note (BS Acid traps warning)"
+reference           = "note"
+description         = "Written with blood on the ground is: Beware! Dangerous traps in here. Keep close to the walls!"
+flags               = 16
+temp                = 791
+power               = 15
+x                   = 429
+y                   = 362
+sprite              = [16668, 0]
+status              = [1, 0]

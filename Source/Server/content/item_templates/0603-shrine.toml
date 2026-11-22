@@ -1,0 +1,8 @@
+# item template 603
+used                = 1
+name                = "Shrine"
+reference           = "shrine"
+description         = "A shrine made of pure gold. It radiates magic and power. You deem a large contribution to be adequate."
+flags               = 1553
+sprite              = [792, 0]
+driver              = 41

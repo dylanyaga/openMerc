@@ -1,0 +1,9 @@
+# item template 857
+used                = 1
+name                = "Explotation Point 32768"
+reference           = "exploration point"
+description         = "You see an exploration point. Use it to receive a reward for discovering it."
+flags               = 1553
+sprite              = [1090, 0]
+driver              = 57
+data                = [32768, 0, 0, 0, 10000, 0, 0, 0, 0, 0]

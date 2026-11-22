@@ -1,0 +1,13 @@
+# item 51 at 537,537
+used                = 1
+name                = "Street Light"
+reference           = "street light"
+description         = "It's a street light."
+flags               = 12583441
+temp                = 6
+light               = [0, 200]
+duration            = 4294967295
+x                   = 537
+y                   = 537
+sprite              = [594, 595]
+status              = [1, 1]

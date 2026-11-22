@@ -1,0 +1,12 @@
+# item template 1146
+used                = 1
+name                = "Generic Soulstone"
+reference           = "generic soulstone"
+description         = "A generic soulstone. If you see one with this description, something went wrong. Please inform the Gods about this bug."
+flags               = 16778900
+value               = 750
+placement           = 4096
+power               = 15
+sprite              = [16972, 0]
+status              = [1, 0]
+driver              = 68

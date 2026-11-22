@@ -1,0 +1,10 @@
+# item 465 at 541,556
+used                = 1
+name                = "Sign (Cursed Tomb)"
+reference           = "sign"
+description         = "The Cursed Tomb. Requires a Corporal or two Lance Corporals - Skua."
+flags               = 17
+temp                = 117
+x                   = 541
+y                   = 556
+sprite              = [1186, 0]

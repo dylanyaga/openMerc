@@ -1,0 +1,14 @@
+# item 1579 at 26,634
+used                = 1
+name                = "Green door"
+reference           = "green door"
+description         = "A green door."
+flags               = 12584467
+temp                = 987
+duration            = 512
+x                   = 26
+y                   = 634
+sprite              = [16810, 16811]
+status              = [1, 1]
+driver              = 2
+data                = [988, 1, 140, 0, 0, 0, 0, 0, 0, 0]

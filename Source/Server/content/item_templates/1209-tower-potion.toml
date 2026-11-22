@@ -1,0 +1,7 @@
+# item template 1209
+used                = 1
+name                = "Tower Potion"
+reference           = "Tower Potion"
+description         = "A tower potion. Giving it away to the right person might reap it's rewards."
+flags               = 2147504148
+sprite              = [1615, 0]

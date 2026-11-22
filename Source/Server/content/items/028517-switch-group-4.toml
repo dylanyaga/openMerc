@@ -1,0 +1,15 @@
+# item 28517 at 23,772
+used                = 1
+name                = "Switch (group 4)"
+reference           = "switch"
+description         = "It looks like a switch. Attached near the bottom is a note that reads: Sirjan gives the quest for identify.\u000A"
+description_tail    = "ound in the Underground.\u000A"
+flags               = 12584467
+temp                = 1084
+duration            = 4294967295
+x                   = 23
+y                   = 772
+sprite              = [16884, 16885]
+status              = [1, 1]
+driver              = 65
+data                = [4, 1, 0, 0, 0, 0, 0, 0, 0, 0]

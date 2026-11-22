@@ -1,0 +1,15 @@
+# item 20335 at 497,513
+used                = 1
+name                = "Healing Potion"
+reference           = "healing potion"
+description         = "A healing potion."
+flags               = 2166358548
+value               = 500
+temp                = 101
+hp                  = [50, 0, 0]
+power               = 20
+x                   = 497
+y                   = 513
+sprite              = [1610, 0]
+t_bought            = 74
+t_sold              = 4859

@@ -1,0 +1,12 @@
+# item 10431 at 429,371
+used                = 1
+name                = "Note (BS Blood pentagram note)"
+reference           = "note"
+description         = "Written with blood on the ground is: Wipe off the pentagram to disarm the traps in these rooms."
+flags               = 16
+temp                = 793
+power               = 15
+x                   = 429
+y                   = 371
+sprite              = [16668, 0]
+status              = [1, 0]

@@ -1,0 +1,13 @@
+# item 11467 at 520,578
+used                = 1
+name                = "Locked Door I"
+reference           = "door"
+description         = "A solid wooden door."
+flags               = 12584467
+temp                = 591
+duration            = 2080
+x                   = 520
+y                   = 578
+sprite              = [564, 566]
+status              = [1, 1]
+driver              = 2

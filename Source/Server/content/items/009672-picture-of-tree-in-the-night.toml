@@ -1,0 +1,10 @@
+# item 9672 at 44,470
+used                = 1
+name                = "Picture of Tree in the Night"
+reference           = "picture of Tree in the Night"
+description         = "A picture showing a tree before a dark sky."
+flags               = 16
+temp                = 306
+x                   = 44
+y                   = 470
+sprite              = [578, 0]

@@ -1,0 +1,7 @@
+# item template 689
+used                = 1
+name                = "Sign (Monster Arena)"
+reference           = "sign"
+description         = "Monster Arena (real deaths - under construction)"
+flags               = 17
+sprite              = [1186, 0]

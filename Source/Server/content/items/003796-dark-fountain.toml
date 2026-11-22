@@ -1,0 +1,14 @@
+# item 3796 at 823,86
+used                = 1
+name                = "Dark Fountain"
+reference           = "dark fountain"
+description         = "A small pool of dark, slimy water."
+flags               = 4195856
+temp                = 450
+duration            = 259200
+x                   = 823
+y                   = 86
+sprite              = [813, 812]
+status              = [8, 0]
+driver              = 1
+data                = [449, 74553, 83747, 74542, 0, 0, 0, 0, 0, 0]

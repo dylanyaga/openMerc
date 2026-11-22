@@ -1,0 +1,12 @@
+# item template 1124
+used                = 1
+name                = "Key to Tavern Door I"
+reference           = "Key to Tavern Door I"
+description         = "A small, blue key, it has a number 1 on its handle."
+flags               = 17213440148
+value               = 400
+max_age             = [5000, 0]
+power               = 10
+sprite              = [1425, 0]
+t_bought            = 351
+t_sold              = 39

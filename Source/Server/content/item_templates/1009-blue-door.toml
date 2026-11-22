@@ -1,0 +1,11 @@
+# item template 1009
+used                = 1
+name                = "Blue door"
+reference           = "blue door"
+description         = "A blue door."
+flags               = 12584467
+duration            = 512
+sprite              = [16845, 16846]
+status              = [1, 1]
+driver              = 2
+data                = [1002, 1, 140, 0, 0, 0, 0, 0, 0, 0]

@@ -1,0 +1,7 @@
+# item template 326
+used                = 1
+name                = "Stone Wall"
+reference           = "n/a"
+description         = "n/a"
+flags               = 3
+sprite              = [156, 0]

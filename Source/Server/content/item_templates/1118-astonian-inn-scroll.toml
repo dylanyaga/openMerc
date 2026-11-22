@@ -1,0 +1,13 @@
+# item template 1118
+used                = 1
+name                = "Astonian Inn Scroll"
+reference           = "Astonian Inn scroll"
+description         = "A magical scroll of teleport. The destination is set to the Astonian Inn."
+flags               = 20403193364
+value               = 700
+power               = 15
+sprite              = [16854, 0]
+status              = [1, 0]
+t_bought            = 547
+driver              = 23
+data                = [623, 475, 0, 0, 0, 0, 0, 0, 0, 0]

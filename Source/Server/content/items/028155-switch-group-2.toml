@@ -1,0 +1,15 @@
+# item 28155 at 23,732
+used                = 1
+name                = "Switch (group 2)"
+reference           = "switch"
+description         = "It looks like a switch. Attached near the bottom is a note that reads: Kira is a Staff Sergeant.\u000A"
+description_tail    = "out 70 years.\u000A\u0000fe.\u000A\u0000 Underground.\u000A\u0000\u000A"
+flags               = 12584467
+temp                = 1069
+duration            = 4294967295
+x                   = 23
+y                   = 732
+sprite              = [16884, 16885]
+status              = [1, 1]
+driver              = 65
+data                = [2, 1, 0, 0, 0, 0, 0, 0, 0, 0]

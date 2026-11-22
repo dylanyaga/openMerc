@@ -1,0 +1,7 @@
+# item template 200
+used                = 1
+name                = "Jungle Tree I"
+reference           = "n/a"
+description         = "n/a"
+flags               = 3
+sprite              = [320, 0]

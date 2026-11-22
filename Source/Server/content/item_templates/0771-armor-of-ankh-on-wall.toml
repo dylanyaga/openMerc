@@ -1,0 +1,10 @@
+# item template 771
+used                = 1
+name                = "Armor of Ankh on Wall"
+reference           = "wall"
+description         = "A wall."
+flags               = 4195856
+duration            = 10080
+sprite              = [16649, 0]
+driver              = 53
+data                = [772, 1, 0, 0, 0, 0, 0, 0, 0, 0]

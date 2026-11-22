@@ -1,0 +1,15 @@
+# item 12818 at 446,347
+used                = 1
+name                = "Black Stronghold Silver Candle"
+reference           = "black candle"
+description         = "A huge candle on a small black stand."
+flags               = 4195857
+temp                = 739
+light               = [250, 0]
+duration            = 4294967295
+x                   = 446
+y                   = 347
+sprite              = [16422, 16428]
+status              = [16, 1]
+driver              = 54
+data                = [740, 0, 0, 0, 0, 0, 0, 0, 0, 0]

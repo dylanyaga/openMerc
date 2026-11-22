@@ -1,0 +1,7 @@
+# item template 479
+used                = 1
+name                = "Skeleton in Chains"
+reference           = "skeleton in chains"
+description         = "A skeleton is chained to the wall here."
+flags               = 16
+sprite              = [620, 0]

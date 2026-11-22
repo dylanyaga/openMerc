@@ -1,0 +1,15 @@
+# item template 465
+used                = 1
+name                = "Mug of Holy Water"
+reference           = "mug of holy water"
+description         = "A small mug filled with holy water."
+flags               = 1092620820
+value               = 150
+hp                  = [5, 0, 0]
+endurance           = [5, 0, 0]
+mana                = [5, 0, 0]
+power               = 50
+sprite              = [484, 0]
+t_sold              = 1
+driver              = 31
+data                = [500, 0, 0, 0, 0, 0, 0, 0, 0, 0]

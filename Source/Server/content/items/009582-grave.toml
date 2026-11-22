@@ -1,0 +1,13 @@
+# item 9582 at 97,437
+used                = 1
+name                = "Grave"
+reference           = "grave"
+description         = "A grave."
+flags               = 1553
+temp                = 459
+x                   = 97
+y                   = 437
+sprite              = [470, 0]
+status              = [1, 0]
+driver              = 29
+data                = [2137, 0, 0, 0, 0, 0, 0, 0, 0, 0]

@@ -1,0 +1,13 @@
+# item template 346
+used                = 1
+name                = "Medium Sapphire"
+reference           = "medium sapphire"
+description         = "A medium sapphire."
+flags               = 16777236
+value               = 2000
+placement           = 4096
+power               = 40
+sprite              = [238, 0]
+status              = [1, 0]
+t_bought            = 11
+t_sold              = 553

@@ -1,0 +1,14 @@
+# item template 93
+used                = 1
+name                = "Lock pick"
+reference           = "lock-pick"
+description         = "A small, bronze lock-pick. It looks very fragile."
+flags               = 33556116
+value               = 100
+max_damage          = 10
+power               = 10
+sprite              = [1455, 0]
+status              = [1, 0]
+t_bought            = 4494
+t_sold              = 319
+driver              = 3

@@ -1,0 +1,13 @@
+# item 1017 at 16,741
+used                = 1
+name                = "bookshelf with book of wisdom 2"
+reference           = "bookshelf"
+description         = "A marble bookshelf. There might be something of interest there. Or was it already taken?"
+flags               = 4195859
+temp                = 1068
+duration            = 3240
+x                   = 16
+y                   = 741
+sprite              = [16910, 16911]
+driver              = 42
+data                = [1067, 0, 0, 0, 0, 0, 0, 0, 0, 0]

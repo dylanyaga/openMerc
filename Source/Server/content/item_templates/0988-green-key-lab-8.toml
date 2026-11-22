@@ -1,0 +1,10 @@
+# item template 988
+used                = 1
+name                = "Green key lab 8"
+reference           = "key"
+description         = "A small green key."
+flags               = 18287186068
+value               = 15
+max_age             = [129600, 0]
+power               = 35
+sprite              = [16815, 0]

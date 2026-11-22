@@ -1,0 +1,7 @@
+# item template 1129
+used                = 1
+name                = "Sign (Memory Lane)"
+reference           = "sign"
+description         = "Memory Lane"
+flags               = 17
+sprite              = [1192, 0]

@@ -1,0 +1,24 @@
+# item template 356
+used                = 1
+name                = "Silver Big Sapphire Ring"
+reference           = "silver big sapphire ring"
+description         = "A silver ring adorned with a big sapphire."
+flags               = 29360788
+value               = 4600
+placement           = 4096
+max_age             = [0, 5400]
+attrib              = [
+  [0, 4, 0],
+  [0, 4, 0],
+  [0, 4, 0],
+  [0, 4, 0],
+  [0, 4, 0],
+]
+light               = [0, 30]
+duration            = 4294967295
+power               = 80
+sprite              = [199, 1895]
+status              = [1, 1]
+min_rank            = 8
+t_bought            = 103
+t_sold              = 164

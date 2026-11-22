@@ -1,0 +1,13 @@
+# item 342 at 572,489
+used                = 1
+name                = "Red Flower"
+reference           = "red flower"
+description         = "A small red flower."
+flags               = 4195856
+temp                = 16
+duration            = 324000
+x                   = 572
+y                   = 489
+sprite              = [1154, 1184]
+driver              = 1
+data                = [18, 0, 0, 0, 0, 0, 0, 0, 0, 0]

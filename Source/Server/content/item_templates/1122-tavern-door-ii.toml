@@ -1,0 +1,11 @@
+# item template 1122
+used                = 1
+name                = "Tavern Door II"
+reference           = "Tavern Door II"
+description         = "A metal door with a metal number 2 nailed onto it."
+flags               = 12584467
+duration            = 512
+sprite              = [1216, 1217]
+status              = [1, 1]
+driver              = 2
+data                = [1125, 1, 10, 0, 0, 0, 0, 0, 0, 0]

@@ -1,0 +1,10 @@
+# item template 750
+used                = 1
+name                = "Prisoner"
+reference           = "prisoner"
+description         = "A prisoner is chained to the wall here."
+flags               = 4195857
+duration            = 64800
+sprite              = [984, 0]
+driver              = 50
+data                = [510, 0, 0, 0, 0, 0, 0, 0, 0, 0]

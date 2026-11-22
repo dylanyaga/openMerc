@@ -1,0 +1,10 @@
+# item 21436 at 42,763
+used                = 1
+name                = "Bookshelf 4"
+reference           = "bookshelf"
+description         = "This marble bookshelf contains lots of books. However, they are written in a strange language that you do not understand."
+flags               = 19
+temp                = 1059
+x                   = 42
+y                   = 763
+sprite              = [16909, 0]

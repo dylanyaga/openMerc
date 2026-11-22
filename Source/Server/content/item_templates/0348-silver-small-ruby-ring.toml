@@ -1,0 +1,24 @@
+# item template 348
+used                = 1
+name                = "Silver Small Ruby Ring"
+reference           = "silver small ruby ring"
+description         = "A silver ring adorned with a small ruby."
+flags               = 29360788
+value               = 800
+placement           = 4096
+max_age             = [0, 5400]
+attrib              = [
+  [0, 0, 0],
+  [0, 3, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+]
+light               = [0, 10]
+duration            = 4294967295
+power               = 10
+sprite              = [191, 1865]
+status              = [1, 1]
+min_rank            = 3
+t_bought            = 34
+t_sold              = 487

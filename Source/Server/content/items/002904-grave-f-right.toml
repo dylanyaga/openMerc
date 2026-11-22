@@ -1,0 +1,11 @@
+# item 2904 at 468,538
+used                = 1
+name                = "Grave f. right"
+reference           = "grave"
+description         = "You cannot make out the name on the tombstone."
+flags               = 529
+temp                = 1178
+duration            = 512
+x                   = 468
+y                   = 538
+sprite              = [16930, 0]

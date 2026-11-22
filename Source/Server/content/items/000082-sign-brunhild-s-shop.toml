@@ -1,0 +1,10 @@
+# item 82 at 563,490
+used                = 1
+name                = "Sign (Brunhild's Shop)"
+reference           = "sign"
+description         = "Brunhild's Shop--Fine emerald armor"
+flags               = 17
+temp                = 120
+x                   = 563
+y                   = 490
+sprite              = [1186, 0]

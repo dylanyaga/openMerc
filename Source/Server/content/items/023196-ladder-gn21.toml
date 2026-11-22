@@ -1,0 +1,12 @@
+# item 23196 at 457,232
+used                = 1
+name                = "Ladder GN21"
+reference           = "ladder"
+description         = "A wooden ladder."
+flags               = 1553
+temp                = 973
+x                   = 457
+y                   = 232
+sprite              = [824, 0]
+driver              = 6
+data                = [418, 251, 0, 0, 0, 0, 0, 0, 0, 0]

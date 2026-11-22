@@ -1,0 +1,18 @@
+# item 304 at 500,515
+used                = 1
+name                = "Soulstone"
+name_tail           = "ulstone"
+reference           = "soulstone"
+reference_tail      = "ulstone"
+description         = "Level 6 soulstone, holding 148638 exp."
+description_tail    = "h this description, something went wrong. Please inform the Gods about this bug."
+flags               = 16778900
+value               = 750
+placement           = 4096
+power               = 15
+x                   = 500
+y                   = 515
+sprite              = [16972, 0]
+status              = [1, 0]
+driver              = 68
+data                = [6, 148638, 0, 0, 0, 0, 0, 0, 0, 0]

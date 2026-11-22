@@ -1,0 +1,15 @@
+# item 5574 at 23,707
+used                = 1
+name                = "Switch (group 1) "
+reference           = "switch"
+description         = "It looks like a switch. Attached near the bottom is a note that reads: There is a purple flower growing under the tree beside the Magic Shop.\u000A"
+description_tail    = "ng.\u000A"
+flags               = 12584467
+temp                = 1047
+duration            = 4294967295
+x                   = 23
+y                   = 707
+sprite              = [16884, 16885]
+status              = [1, 1]
+driver              = 65
+data                = [1, 1, 0, 0, 0, 0, 0, 0, 0, 0]

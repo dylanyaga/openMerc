@@ -1,0 +1,13 @@
+# item template 716
+used                = 1
+name                = "Spell of Stun"
+reference           = "Spell of Stun"
+description         = "Written on an old parchment, you find one or several uses of the spell stun. "
+flags               = 18875956
+value               = 1000
+power               = 50
+sprite              = [16853, 0]
+t_bought            = 33
+t_sold              = 1212
+driver              = 48
+data                = [19, 40, 3, 0, 0, 0, 0, 0, 0, 0]

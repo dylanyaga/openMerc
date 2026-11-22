@@ -1,0 +1,11 @@
+# item template 908
+used                = 1
+name                = "Ice Egg"
+reference           = "gargoyle's ice egg"
+description         = "An egg consisting of ice. It looks really strange."
+flags               = 19327373460
+value               = 15
+max_age             = [20160, 0]
+power               = 15
+sprite              = [16765, 0]
+driver              = 60

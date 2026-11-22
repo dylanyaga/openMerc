@@ -1,0 +1,26 @@
+# item 882 at 500,509
+used                = 1
+name                = "Shining Crystal Helmet of Defence"
+reference           = "Shining Crystal Helmet of Defence"
+description         = "A Shining Crystal Helmet of Defence."
+description_tail    = "ry strong and extremely expensive."
+flags               = 276
+value               = 2000
+placement           = 1
+max_age             = [10800, 0]
+attrib              = [
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 72],
+  [0, 0, 72],
+]
+armor               = [9, 0]
+light               = [10, 0]
+power               = 55
+x                   = 500
+y                   = 509
+sprite              = [850, 0]
+status              = [1, 0]
+t_bought            = 501
+t_sold              = 4572

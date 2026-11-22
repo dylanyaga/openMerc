@@ -1,0 +1,13 @@
+# item 6961 at 858,453
+used                = 1
+name                = "Treasure Chest (tower lvl12)"
+reference           = "treasure chest"
+description         = "A wooden chest with iron bands."
+flags               = 4195857
+temp                = 1212
+duration            = 16200
+x                   = 858
+y                   = 453
+sprite              = [220, 221]
+driver              = 1
+data                = [1205, 0, 0, 0, 0, 0, 0, 0, 0, 0]

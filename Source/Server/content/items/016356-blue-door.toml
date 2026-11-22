@@ -1,0 +1,14 @@
+# item 16356 at 86,670
+used                = 1
+name                = "Blue door"
+reference           = "blue door"
+description         = "A blue door."
+flags               = 12584467
+temp                = 1009
+duration            = 512
+x                   = 86
+y                   = 670
+sprite              = [16845, 16846]
+status              = [1, 1]
+driver              = 2
+data                = [1002, 1, 140, 0, 0, 0, 0, 0, 0, 0]

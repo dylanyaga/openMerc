@@ -1,0 +1,10 @@
+# item template 1270
+used                = 1
+name                = "Spider Queen's Head"
+reference           = "spider queen's head"
+description         = "The Spider Queen's head"
+flags               = 18287169684
+value               = 250
+power               = 15
+sprite              = [886, 0]
+t_sold              = 86

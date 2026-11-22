@@ -1,0 +1,13 @@
+# item 2952 at 137,165
+used                = 1
+name                = "Jungle Flower II"
+reference           = "jungle flower"
+description         = "A jungle flower."
+flags               = 4195856
+temp                = 195
+duration            = 10800
+x                   = 137
+y                   = 165
+sprite              = [312, 313]
+driver              = 1
+data                = [198, 0, 0, 0, 0, 0, 0, 0, 0, 0]

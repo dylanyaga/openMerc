@@ -1,0 +1,9 @@
+# item template 310
+used                = 1
+name                = "Lever"
+reference           = "lever"
+description         = "A lever."
+flags               = 1552
+sprite              = [590, 0]
+driver              = 19
+data                = [354342, 0, 0, 0, 0, 0, 0, 0, 0, 0]

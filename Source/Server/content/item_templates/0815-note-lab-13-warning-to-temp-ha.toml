@@ -1,0 +1,8 @@
+# item template 815
+used                = 1
+name                = "Note (Lab 13 warning to temp/hara)"
+reference           = "note"
+description         = "But decide carefully! This decision is irrevocable. If you want to change, sacrifice a potion of life on the shrine."
+flags               = 16
+sprite              = [1004, 0]
+status              = [1, 0]

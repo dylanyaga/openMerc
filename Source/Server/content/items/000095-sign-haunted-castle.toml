@@ -1,0 +1,10 @@
+# item 95 at 580,539
+used                = 1
+name                = "Sign (Haunted Castle)"
+reference           = "sign"
+description         = "The Haunted Castle. Requires a Lance Corporal or two PFCs - Skua."
+flags               = 17
+temp                = 114
+x                   = 580
+y                   = 539
+sprite              = [1196, 0]

@@ -1,0 +1,10 @@
+# item template 935
+used                = 1
+name                = "Treasure Chest"
+reference           = "treasure chest"
+description         = "A wooden chest with iron bands."
+flags               = 4195857
+duration            = 64800
+sprite              = [220, 221]
+driver              = 59
+data                = [200, 0, 0, 0, 0, 0, 0, 0, 0, 0]

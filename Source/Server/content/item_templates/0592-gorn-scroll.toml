@@ -1,0 +1,13 @@
+# item template 592
+used                = 1
+name                = "Gorn Scroll"
+reference           = "gorn scroll"
+description         = "A very old and weathered scroll from the days of the clans. It a quite rare item and has most likely lost use over time. Possibly it still works?"
+flags               = 20419974676
+value               = 50
+power               = 15
+sprite              = [1004, 0]
+status              = [1, 0]
+t_sold              = 6
+driver              = 23
+data                = [513, 567, 0, 0, 0, 0, 0, 0, 0, 0]

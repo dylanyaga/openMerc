@@ -1,0 +1,11 @@
+# item template 443
+used                = 1
+name                = "Skull"
+reference           = "skull"
+description         = "A huge skull is standing here."
+flags               = 67110417
+duration            = 520
+sprite              = [128, 128]
+status              = [1, 1]
+driver              = 27
+data                = [15, 321, 13, 494003, 485797, 485828, 0, 0, 0, 0]

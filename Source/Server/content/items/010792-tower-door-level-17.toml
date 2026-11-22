@@ -1,0 +1,14 @@
+# item 10792 at 844,588
+used                = 1
+name                = "Tower door level 17"
+reference           = "plain wooden door"
+description         = "It's just a plain wooden door."
+flags               = 12584467
+temp                = 1257
+duration            = 270
+x                   = 844
+y                   = 588
+sprite              = [1216, 1217]
+status              = [1, 1]
+driver              = 2
+data                = [1258, 1, 500, 0, 0, 0, 0, 0, 0, 0]

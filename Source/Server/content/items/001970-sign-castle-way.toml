@@ -1,0 +1,10 @@
+# item 1970 at 573,548
+used                = 1
+name                = "Sign (Castle Way)"
+reference           = "sign"
+description         = "Castle Way"
+flags               = 17
+temp                = 499
+x                   = 573
+y                   = 548
+sprite              = [1194, 0]

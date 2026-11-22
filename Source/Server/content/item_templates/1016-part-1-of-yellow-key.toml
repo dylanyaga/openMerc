@@ -1,0 +1,12 @@
+# item template 1016
+used                = 1
+name                = "Part 1 of yellow key "
+reference           = "piece of yellow metal"
+description         = "A piece of yellow metal. It seems to be a part of something that broke."
+flags               = 1090524692
+value               = 500
+power               = 25
+sprite              = [16875, 0]
+status              = [1, 0]
+driver              = 61
+data                = [1017, 1019, 1020, 1015, 0, 0, 0, 0, 0, 0]

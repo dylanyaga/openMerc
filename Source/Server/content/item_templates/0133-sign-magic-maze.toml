@@ -1,0 +1,7 @@
+# item template 133
+used                = 1
+name                = "Sign (Magic Maze)"
+reference           = "sign"
+description         = "The Magic Maze. Requires a Staff Sergeant - Skua."
+flags               = 17
+sprite              = [1196, 0]

@@ -1,0 +1,12 @@
+# item 3035 at 36,304
+used                = 1
+name                = "Shrine in Spellcaster Gorge"
+reference           = "shrine"
+description         = "A shrine made of pure gold. It is dedicated to the Seyan'Du."
+flags               = 1553
+temp                = 669
+x                   = 36
+y                   = 304
+sprite              = [914, 0]
+driver              = 34
+data                = [256, 0, 0, 0, 0, 0, 0, 0, 0, 0]

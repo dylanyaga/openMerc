@@ -1,0 +1,14 @@
+# item template 208
+used                = 1
+name                = "Leather Necklace"
+reference           = "leather necklace"
+description         = "A plain, leather necklace with a single tooth as adornment."
+flags               = 1107302036
+value               = 30
+placement           = 2
+endurance           = [1, 0, 0]
+power               = 5
+sprite              = [301, 0]
+t_sold              = 2
+driver              = 14
+data                = [216, 0, 0, 0, 0, 0, 0, 0, 0, 0]

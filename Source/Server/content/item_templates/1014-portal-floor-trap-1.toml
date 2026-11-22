@@ -1,0 +1,10 @@
+# item template 1014
+used                = 1
+name                = "Portal: floor trap 1"
+reference           = "trap"
+description         = "It looks like a trap."
+flags               = 8589935632
+sprite              = [16859, 0]
+status              = [1, 0]
+driver              = 62
+data                = [116, 674, 0, 0, 0, 0, 0, 0, 0, 0]

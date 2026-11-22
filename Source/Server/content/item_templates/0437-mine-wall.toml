@@ -1,0 +1,7 @@
+# item template 437
+used                = 1
+name                = "Mine Wall"
+reference           = "mine wall"
+description         = "A wall of the mine which looks indestructible."
+flags               = 3
+sprite              = [122, 0]

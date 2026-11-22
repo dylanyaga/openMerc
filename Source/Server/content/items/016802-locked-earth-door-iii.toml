@@ -1,0 +1,14 @@
+# item 16802 at 60,99
+used                = 1
+name                = "Locked Earth Door III"
+reference           = "door"
+description         = "This door seems to be made of earth. It's solid, though. You notice an oddly shaped keyhole which resembles a big circle."
+flags               = 12584467
+temp                = 168
+duration            = 512
+x                   = 60
+y                   = 99
+sprite              = [1294, 1290]
+status              = [1, 1]
+driver              = 2
+data                = [169, 1, 60, 0, 0, 0, 0, 0, 0, 0]

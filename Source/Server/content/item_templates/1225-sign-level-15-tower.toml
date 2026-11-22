@@ -1,0 +1,7 @@
+# item template 1225
+used                = 1
+name                = "Sign (level 15 tower)"
+reference           = "sign"
+description         = "Not always round, but never square. Bright and shiny when I'm there. When I'm not, they call me new. I am old, older than you..."
+flags               = 17
+sprite              = [1186, 0]

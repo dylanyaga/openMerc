@@ -1,0 +1,10 @@
+# item template 569
+used                = 1
+name                = "Gargoyle Trap"
+reference           = "gargoyle trap"
+description         = "A complex gargoyle trap. It will summon one gargoyle if set off. Disarming it will be hard work."
+flags               = 12901679120
+value               = 400000
+sprite              = [773, 0]
+driver              = 37
+data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 550]

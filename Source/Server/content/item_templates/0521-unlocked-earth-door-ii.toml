@@ -1,0 +1,10 @@
+# item template 521
+used                = 1
+name                = "Unlocked earth Door II"
+reference           = "plain earth door"
+description         = "It's just a plain earth door."
+flags               = 12584467
+duration            = 1080
+sprite              = [1288, 1290]
+status              = [1, 1]
+driver              = 2

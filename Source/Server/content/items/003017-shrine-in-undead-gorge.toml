@@ -1,0 +1,12 @@
+# item 3017 at 115,453
+used                = 1
+name                = "Shrine in Undead Gorge"
+reference           = "shrine"
+description         = "A shrine made of pure gold. It is dedicated to the Seyan'Du."
+flags               = 1553
+temp                = 671
+x                   = 115
+y                   = 453
+sprite              = [914, 0]
+driver              = 34
+data                = [1024, 0, 0, 0, 0, 0, 0, 0, 0, 0]

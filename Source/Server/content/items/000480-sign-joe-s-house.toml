@@ -1,0 +1,10 @@
+# item 480 at 573,514
+used                = 1
+name                = "Sign (Joe's house)"
+reference           = "sign"
+description         = "Joe's House. Requires a Corporal with wits or two Sergeants - Skua."
+flags               = 17
+temp                = 119
+x                   = 573
+y                   = 514
+sprite              = [1196, 0]

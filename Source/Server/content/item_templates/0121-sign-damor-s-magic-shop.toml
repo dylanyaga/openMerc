@@ -1,0 +1,7 @@
+# item template 121
+used                = 1
+name                = "Sign (Damor's Magic Shop)"
+reference           = "sign"
+description         = "Damor's Magic Shop"
+flags               = 17
+sprite              = [1186, 0]

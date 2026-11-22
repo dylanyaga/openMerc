@@ -1,0 +1,7 @@
+# item template 106
+used                = 1
+name                = "Sign (Thieves House)"
+reference           = "sign"
+description         = "The Thieves House. Requires a PFC or two Privates - Skua."
+flags               = 17
+sprite              = [1196, 0]

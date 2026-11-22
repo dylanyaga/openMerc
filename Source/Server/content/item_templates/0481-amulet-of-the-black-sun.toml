@@ -1,0 +1,11 @@
+# item template 481
+used                = 1
+name                = "Amulet of the Black Sun"
+reference           = "Amulet of the Black Sun"
+description         = "An amulet which looks like one of the old pictures of the sun, in black and white."
+flags               = 1090523156
+value               = 2500
+placement           = 2
+power               = 70
+sprite              = [614, 0]
+status              = [1, 0]

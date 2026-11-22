@@ -1,0 +1,9 @@
+# item template 1147
+used                = 1
+name                = "Burning Trashcan"
+reference           = "burning trashcan"
+description         = "A fire is burning in a trashcan here."
+flags               = 17
+light               = [175, 0]
+sprite              = [16974, 0]
+status              = [16, 0]

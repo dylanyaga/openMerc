@@ -1,0 +1,10 @@
+# item template 904
+used                = 1
+name                = "Note (Shiva demand note (lol))"
+reference           = "note"
+description         = "Bring me a blue, a yellow and a green flower, also a Ratling and a Greenling potion.  - Shiva"
+flags               = 20401115156
+value               = 15
+power               = 15
+sprite              = [1004, 0]
+status              = [1, 0]

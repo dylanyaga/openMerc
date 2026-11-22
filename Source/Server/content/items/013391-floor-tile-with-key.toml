@@ -1,0 +1,13 @@
+# item 13391 at 424,379
+used                = 1
+name                = "Floor Tile with Key"
+reference           = "floor tile"
+description         = "A floor tile."
+flags               = 4195856
+temp                = 788
+duration            = 10080
+x                   = 424
+y                   = 379
+sprite              = [16667, 0]
+driver              = 1
+data                = [787, 0, 0, 0, 0, 0, 0, 0, 0, 0]

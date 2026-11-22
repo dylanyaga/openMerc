@@ -1,0 +1,10 @@
+# item 16315 at 513,460
+used                = 1
+name                = "Sign (Arena Bank)"
+reference           = "sign"
+description         = "Tiny Branch of the First Astonian Bank"
+flags               = 17
+temp                = 692
+x                   = 513
+y                   = 460
+sprite              = [1196, 0]

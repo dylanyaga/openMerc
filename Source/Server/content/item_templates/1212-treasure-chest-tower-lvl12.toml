@@ -1,0 +1,10 @@
+# item template 1212
+used                = 1
+name                = "Treasure Chest (tower lvl12)"
+reference           = "treasure chest"
+description         = "A wooden chest with iron bands."
+flags               = 4195857
+duration            = 16200
+sprite              = [220, 221]
+driver              = 1
+data                = [1205, 0, 0, 0, 0, 0, 0, 0, 0, 0]

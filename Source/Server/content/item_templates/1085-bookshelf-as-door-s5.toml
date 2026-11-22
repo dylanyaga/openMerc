@@ -1,0 +1,11 @@
+# item template 1085
+used                = 1
+name                = "Bookshelf as Door S5"
+reference           = "bookshelf"
+description         = "This marble bookshelf contains lots of books. However, they are written in a strange language that you do not understand."
+flags               = 12584467
+duration            = 3240
+sprite              = [16908, 16897]
+status              = [1, 1]
+driver              = 66
+data                = [0, 0, 0, 5, 0, 0, 0, 0, 0, 0]

@@ -1,0 +1,8 @@
+# item template 330
+used                = 1
+name                = "Bar Box"
+reference           = "n/a"
+description         = "n/a"
+flags               = 1
+sprite              = [176, 0]
+status              = [1, 0]

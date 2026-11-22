@@ -1,0 +1,13 @@
+# item 2628 at 137,180
+used                = 1
+name                = "Jungle Tree II"
+reference           = "jungle tree"
+description         = "A jungle tree."
+flags               = 4195859
+temp                = 204
+duration            = 10800
+x                   = 137
+y                   = 180
+sprite              = [322, 320]
+driver              = 1
+data                = [205, 0, 0, 0, 0, 0, 0, 0, 0, 0]

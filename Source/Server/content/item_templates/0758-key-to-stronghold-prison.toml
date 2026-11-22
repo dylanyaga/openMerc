@@ -1,0 +1,11 @@
+# item template 758
+used                = 1
+name                = "Key to Stronghold Prison"
+reference           = "key"
+description         = "A big silver key. It open the prison of the Black Stronghold."
+flags               = 17213444244
+value               = 15
+max_age             = [20160, 0]
+power               = 10
+sprite              = [990, 0]
+t_sold              = 72

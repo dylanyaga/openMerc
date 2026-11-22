@@ -1,0 +1,23 @@
+# item template 491
+used                = 1
+name                = "Golden Huge Emerald Ring"
+reference           = "golden huge emerald ring"
+description         = "A golden ring adorned with a huge emerald."
+flags               = 29393556
+value               = 8500
+placement           = 4096
+max_age             = [0, 5400]
+attrib              = [
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [12, 24, 0],
+]
+light               = [0, 30]
+duration            = 4294967295
+power               = 80
+sprite              = [629, 1925]
+status              = [1, 1]
+t_bought            = 132
+t_sold              = 211

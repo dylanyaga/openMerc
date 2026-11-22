@@ -1,0 +1,10 @@
+# item template 1002
+used                = 1
+name                = "Blue key lab 8"
+reference           = "key"
+description         = "A small blue key."
+flags               = 18287186068
+value               = 15
+max_age             = [129600, 0]
+power               = 35
+sprite              = [16835, 0]

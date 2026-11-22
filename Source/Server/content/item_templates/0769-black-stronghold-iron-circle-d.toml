@@ -1,0 +1,11 @@
+# item template 769
+used                = 1
+name                = "Black Stronghold Iron Circle Door"
+reference           = "door"
+description         = "A strong door made of iron. There's one golden circle engraved in the door."
+flags               = 12584467
+duration            = 512
+sprite              = [16646, 16647]
+status              = [1, 1]
+driver              = 2
+data                = [65502, 1, 2000, 0, 0, 0, 0, 0, 0, 0]

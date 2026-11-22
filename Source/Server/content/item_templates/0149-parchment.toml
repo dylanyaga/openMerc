@@ -1,0 +1,10 @@
+# item template 149
+used                = 1
+name                = "Parchment"
+reference           = "parchment"
+description         = "Welcome to the new version! Please excuse the loss of stats and items. Too many changes... If you want to change your gender or race, contact Ishtar or email joker@astonia.com. Have fun!"
+flags               = 33558548
+value               = 15
+power               = 10
+sprite              = [1126, 0]
+status              = [1, 0]

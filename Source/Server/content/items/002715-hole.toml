@@ -1,0 +1,12 @@
+# item 2715 at 867,383
+used                = 1
+name                = "Hole"
+reference           = "hole from level 8 to 7"
+description         = "A hole."
+flags               = 1553
+temp                = 1167
+x                   = 867
+y                   = 383
+sprite              = [364, 0]
+driver              = 16
+data                = [4294967284, 4294967280, 0, 0, 0, 0, 0, 0, 0, 0]

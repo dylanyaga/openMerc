@@ -32,7 +32,7 @@ int npc_malte_gotattack(int cn, int co)
 {
 	int cc;
 
-	if (ch[cn].data[42]!=ch[co].data[42])
+	if (ch[cn].data[CHD_GROUP]!=ch[co].data[CHD_GROUP])
 	{
 		if (!(cc = ch[cn].attack_cn) || npc_dist(cn, co)<npc_dist(cn, cc))
 		{
@@ -93,31 +93,31 @@ void npc_malte_low(int cn)
 {
 	int co, in;
 
-	if (globs->ticker<ch[cn].data[2])
+	if (globs->ticker<ch[cn].data[MALTE_TIMER])
 	{
 		return;
 	}
 
-	co = ch[cn].data[0];
+	co = ch[cn].data[MALTE_SAVER];
 
-	switch(ch[cn].data[1])
+	switch(ch[cn].data[MALTE_STATE])
 	{
 	case    0:
 		do_sayx(cn, "Thank you so much for saving me, %s!", ch[co].name);
-		ch[cn].data[2] = globs->ticker + TICKS * 8;
-		ch[cn].data[1]++;
+		ch[cn].data[MALTE_TIMER] = globs->ticker + TICKS * 8;
+		ch[cn].data[MALTE_STATE]++;
 		ch[cn].misc_action  = DR_TURN;
 		ch[cn].misc_target1 = DX_DOWN;
 		break;
 	case    1:
 		do_sayx(cn, "Before the monsters caught me, I discovered that you need a coin to open certain doors down here.");
-		ch[cn].data[2] = globs->ticker + TICKS * 8;
-		ch[cn].data[1]++;
+		ch[cn].data[MALTE_TIMER] = globs->ticker + TICKS * 8;
+		ch[cn].data[MALTE_STATE]++;
 		break;
 	case    2:
 		do_sayx(cn, "I found this part of the coin, and I heard that Damor in Aston has another one. Ask him for the 'Black Stronghold Coin'.");
-		ch[cn].data[2] = globs->ticker + TICKS * 5;
-		ch[cn].data[1]++;
+		ch[cn].data[MALTE_TIMER] = globs->ticker + TICKS * 5;
+		ch[cn].data[MALTE_STATE]++;
 		in = ch[cn].citem = god_create_item(763);
 		it[in].carried = cn;
 		ch[cn].misc_action  = DR_GIVE;
@@ -125,18 +125,18 @@ void npc_malte_low(int cn)
 		break;
 	case    3:
 		do_sayx(cn, "Shiva, the mage who creates all the monsters, has the third part of it.");
-		ch[cn].data[2] = globs->ticker + TICKS * 8;
-		ch[cn].data[1]++;
+		ch[cn].data[MALTE_TIMER] = globs->ticker + TICKS * 8;
+		ch[cn].data[MALTE_STATE]++;
 		break;
 	case    4:
 		do_sayx(cn, "I have no idea where the other parts are.");
-		ch[cn].data[2] = globs->ticker + TICKS * 8;
-		ch[cn].data[1]++;
+		ch[cn].data[MALTE_TIMER] = globs->ticker + TICKS * 8;
+		ch[cn].data[MALTE_STATE]++;
 		break;
 	case    5:
 		do_sayx(cn, "I will recall now. I have enough of this prison!");
-		ch[cn].data[2] = globs->ticker + TICKS * 6;
-		ch[cn].data[1]++;
+		ch[cn].data[MALTE_TIMER] = globs->ticker + TICKS * 6;
+		ch[cn].data[MALTE_STATE]++;
 		fx_add_effect(7, 0, ch[cn].x, ch[cn].y, 0);
 		break;
 	case    6:

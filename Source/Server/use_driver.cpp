@@ -962,9 +962,9 @@ void finish_laby_teleport(int cn, int nr, int exp)
 {
 	int n, in2;
 
-	if (ch[cn].data[20]<nr)
+	if (ch[cn].data[CHD_GORGE]<nr)
 	{
-		ch[cn].data[20] = nr;
+		ch[cn].data[CHD_GORGE] = nr;
 		do_char_log(cn, 0, "You have solved the %d%s%s%s%s part of the Labyrinth.\n", nr,
 		            nr==1 ? "st" : "",
 		            nr==2 ? "nd" : "",
@@ -1175,7 +1175,7 @@ int use_labyrinth(int cn, int in)
 		}
 	}
 
-	switch(ch[cn].data[20])
+	switch(ch[cn].data[CHD_GORGE])
 	{
 	case 0:
 		fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
@@ -1462,7 +1462,7 @@ int use_crystal_sub(int cn, int in)
 
 	for (n = 1, cnt = 0; n<MAXCHARS; n++)
 	{
-		if (ch[n].used==USE_ACTIVE && !(ch[n].flags & CF_BODY) && ch[n].data[42]==group)
+		if (ch[n].used==USE_ACTIVE && !(ch[n].flags & CF_BODY) && ch[n].data[CHD_GROUP]==group)
 		{
 			base = ch[n].data[0];
 			if (base>99)
@@ -1501,7 +1501,7 @@ int use_crystal_sub(int cn, int in)
 		return(0);
 	}
 
-	ch[cc].data[42] = group;
+	ch[cc].data[CHD_GROUP] = group;
 
 
 	do
@@ -1512,13 +1512,13 @@ int use_crystal_sub(int cn, int in)
 
 	ch[cc].goto_x = m % MAPX;
 	ch[cc].goto_y = m / MAPX;
-	ch[cc].data[60] = 18 * 20;
-	ch[cc].data[62] = 1;
+	ch[cc].data[NPD_RANDWALK] = 18 * 20;
+	ch[cc].data[NPD_MAKELIGHT] = 1;
 
 	strcpy(ch[cc].text[0], "Yes! Die, %s!");
 	strcpy(ch[cc].text[1], "Yahoo! An enemy! Prepare to die, %s!");
 	strcpy(ch[cc].text[3], "Thank you %s! Everything is better than being here.");
-	ch[cc].data[48] = 33;
+	ch[cc].data[NPD_DEATHTALK] = 33;
 
 	base = sbase * 5 + RANDOM(5);
 	ch[cc].data[0] = base;
@@ -1843,7 +1843,7 @@ int use_mine_respawn(int cn, int in)
 
 	for (n = 1, cnt = 0; n<MAXCHARS; n++)
 	{
-		if (ch[n].used==USE_ACTIVE && !(ch[n].flags & CF_BODY) && ch[n].data[42]==group)
+		if (ch[n].used==USE_ACTIVE && !(ch[n].flags & CF_BODY) && ch[n].data[CHD_GROUP]==group)
 		{
 			cnt++;
 		}
@@ -2554,12 +2554,12 @@ int use_gargoyle(int cn, int in)
 	god_take_from_char(in, cn);
 	it[in].used = USE_EMPTY;
 
-	ch[cc].data[42] = 65536 + cn;                       // set group
-	ch[cc].data[59] = 65536 + cn;                       // protect all other members of this group
+	ch[cc].data[CHD_GROUP] = 65536 + cn;                       // set group
+	ch[cc].data[NPD_HELPGROUP] = 65536 + cn;                       // protect all other members of this group
 
-	ch[cc].data[63] = cn;                             // obey and protect char
-	ch[cc].data[69] = cn;                             // follow char
-	ch[cc].data[64] = globs->ticker + (TICKS * 60 * 15);    // self destruction
+	ch[cc].data[CHD_MASTER] = cn;                             // obey and protect char
+	ch[cc].data[NPD_FOLLOW] = cn;                             // follow char
+	ch[cc].data[NPD_DIEAT] = globs->ticker + (TICKS * 60 * 15);    // self destruction
 
 	return(1);
 }
@@ -2588,12 +2588,12 @@ int use_grolm(int cn, int in)
 	god_take_from_char(in, cn);
 	it[in].used = USE_EMPTY;
 
-	ch[cc].data[42] = 65536 + cn;                       // set group
-	ch[cc].data[59] = 65536 + cn;                       // protect all other members of this group
+	ch[cc].data[CHD_GROUP] = 65536 + cn;                       // set group
+	ch[cc].data[NPD_HELPGROUP] = 65536 + cn;                       // protect all other members of this group
 
-	ch[cc].data[63] = cn;                             // obey and protect char
-	ch[cc].data[69] = cn;                             // follow char
-	ch[cc].data[64] = globs->ticker + (TICKS * 60 * 15);    // self destruction
+	ch[cc].data[CHD_MASTER] = cn;                             // obey and protect char
+	ch[cc].data[NPD_FOLLOW] = cn;                             // follow char
+	ch[cc].data[NPD_DIEAT] = globs->ticker + (TICKS * 60 * 15);    // self destruction
 
 	return(1);
 }
@@ -2714,9 +2714,9 @@ int spawn_penta_enemy(int in)
 	}
 	ch[cn].flags &= ~CF_RESPAWN;
 	ch[cn].data[0]  = in;
-	ch[cn].data[29] = it[in].x + it[in].y * MAPX;
-	ch[cn].data[60] = TICKS * 60 * 2;
-	ch[cn].data[73] = 8;
+	ch[cn].data[NPD_RESTPOS] = it[in].x + it[in].y * MAPX;
+	ch[cn].data[NPD_RANDWALK] = TICKS * 60 * 2;
+	ch[cn].data[NPD_RANDWALKDIST] = 8;
 	ch[cn].dir = 1;
 
 	if (!RANDOM(25))
@@ -2743,7 +2743,7 @@ void solved_pentagram(int cn, int in)
 	int n, bonus;
 
 	bonus = (it[in].data[0] * it[in].data[0] * 3) / 7 + 1;
-	ch[cn].data[18] += bonus;
+	ch[cn].data[CHD_PENTEXP] += bonus;
 
 	do_char_log(cn, 0, "You solved the pentagram quest. Congratulations! You will get %d bonus experience points.\n", bonus);
 	chlog(cn, "Solved pentagram quest");
@@ -2767,10 +2767,10 @@ void solved_pentagram(int cn, int in)
 			}
 		}
 
-		if (ch[n].data[18])
+		if (ch[n].data[CHD_PENTEXP])
 		{
-			do_give_exp(n, ch[n].data[18], 0, -1);
-			ch[n].data[18] = 0;
+			do_give_exp(n, ch[n].data[CHD_PENTEXP], 0, -1);
+			ch[n].data[CHD_PENTEXP] = 0;
 		}
 	}
 
@@ -2940,7 +2940,7 @@ int use_pentagram(int cn, int in)
 			exp += (bv[n] * bv[n]) / 7 + 1;
 		}
 	}
-	ch[cn].data[18] = exp;
+	ch[cn].data[CHD_PENTEXP] = exp;
 	do_char_log(cn, 1, "Your pentagrammas are worth a total of %d experience points. Note that only the highest 5 pentagrammas count towards your experience bonus.\n", exp);
 	do_char_log(cn, 1, "There are %d pentagrammas total, of which %d are active.\n", tot, act);
 
@@ -2984,12 +2984,12 @@ int use_shrine(int cn, int in)
 
 		if (strcmp(it[in2].description, "ONE FIRE POINT")==0)
 		{
-			ch[cn].data[70]++;
-			do_char_log(cn, 1, "One fire point accounted for. You now have %d fire points.\n", ch[cn].data[70]);
+			ch[cn].data[CHD_FIREPOINTS]++;
+			do_char_log(cn, 1, "One fire point accounted for. You now have %d fire points.\n", ch[cn].data[CHD_FIREPOINTS]);
 		}
 		else
 		{
-			do_char_log(cn, 1, "Err, that's a fake point. You have %d fire points.\n", ch[cn].data[70]);
+			do_char_log(cn, 1, "Err, that's a fake point. You have %d fire points.\n", ch[cn].data[CHD_FIREPOINTS]);
 		}
 
 		it[in2].used = USE_EMPTY;
@@ -3005,16 +3005,16 @@ int use_shrine(int cn, int in)
 			{
 				continue;
 			}
-			if (!ch[m].data[70])
+			if (!ch[m].data[CHD_FIREPOINTS])
 			{
 				continue;
 			}
 
-			if (ch[m].data[70]>ch[cn].data[70])
+			if (ch[m].data[CHD_FIREPOINTS]>ch[cn].data[CHD_FIREPOINTS])
 			{
 				better++;
 			}
-			else if (ch[m].data[70]<ch[cn].data[70])
+			else if (ch[m].data[CHD_FIREPOINTS]<ch[cn].data[CHD_FIREPOINTS])
 			{
 				worse++;
 			}
@@ -3022,13 +3022,13 @@ int use_shrine(int cn, int in)
 			{
 				equal++;
 			}
-			if (ch[m].data[70]>bestval)
+			if (ch[m].data[CHD_FIREPOINTS]>bestval)
 			{
-				bestval = ch[m].data[70];
+				bestval = ch[m].data[CHD_FIREPOINTS];
 				bestcn  = m;
 				bestcount = 0;
 			}
-			if (ch[m].data[70]==bestval)
+			if (ch[m].data[CHD_FIREPOINTS]==bestval)
 			{
 				bestcount++;
 			}
@@ -3062,12 +3062,12 @@ int use_shrine(int cn, int in)
 				{
 					continue;
 				}
-				if (!ch[m].data[70])
+				if (!ch[m].data[CHD_FIREPOINTS])
 				{
 					continue;
 				}
 
-				if (ch[m].data[70]==bestval)
+				if (ch[m].data[CHD_FIREPOINTS]==bestval)
 				{
 					do_char_log(cn, 1, "%s\n", ch[m].name);
 				}
@@ -3394,9 +3394,9 @@ int use_seyan_shrine(int cn, int in)
 		ch[cn].luck -= 50;
 	}
 
-	if (!(ch[cn].data[21] & it[in].data[0]))
+	if (!(ch[cn].data[CHD_SEYANSHRINES] & it[in].data[0]))
 	{
-		ch[cn].data[21] |= it[in].data[0];
+		ch[cn].data[CHD_SEYANSHRINES] |= it[in].data[0];
 
 		do_char_log(cn, 0, "You found a new shrine of Kwai!\n");
 		ch[cn].luck += 10;
@@ -3404,7 +3404,7 @@ int use_seyan_shrine(int cn, int in)
 
 	for (bits = 0, bit = 1; bit; bit <<= 1)
 	{
-		if (ch[cn].data[21] & bit)
+		if (ch[cn].data[CHD_SEYANSHRINES] & bit)
 		{
 			bits++;
 		}
@@ -3972,14 +3972,14 @@ int explorer_point(int cn, int in)
 {
 	int exp;
 
-	if (!(ch[cn].data[46] & it[in].data[0]) && !(ch[cn].data[47] & it[in].data[1]) &&
-	    !(ch[cn].data[48] & it[in].data[2]) && !(ch[cn].data[49] & it[in].data[3]))
+	if (!(ch[cn].data[CHD_EXPLORE1ST + 0] & it[in].data[0]) && !(ch[cn].data[CHD_EXPLORE1ST + 1] & it[in].data[1]) &&
+	    !(ch[cn].data[CHD_EXPLORE1ST + 2] & it[in].data[2]) && !(ch[cn].data[CHD_EXPLORE1ST + 3] & it[in].data[3]))
 	{
 
-		ch[cn].data[46] |= it[in].data[0];
-		ch[cn].data[47] |= it[in].data[1];
-		ch[cn].data[48] |= it[in].data[2];
-		ch[cn].data[49] |= it[in].data[3];
+		ch[cn].data[CHD_EXPLORE1ST + 0] |= it[in].data[0];
+		ch[cn].data[CHD_EXPLORE1ST + 1] |= it[in].data[1];
+		ch[cn].data[CHD_EXPLORE1ST + 2] |= it[in].data[2];
+		ch[cn].data[CHD_EXPLORE1ST + 3] |= it[in].data[3];
 
 		do_char_log(cn, 0, "You found a new exploration point!\n");
 		ch[cn].luck += 10;
@@ -4896,9 +4896,9 @@ void spiderweb(int in)
 			}
 			ch[cn].flags &= ~CF_RESPAWN;
 			ch[cn].data[0]  = in;
-			ch[cn].data[29] = it[in].x + it[in].y * MAPX;
-			ch[cn].data[60] = TICKS * 60 * 2;
-			ch[cn].data[73] = 8;
+			ch[cn].data[NPD_RESTPOS] = it[in].x + it[in].y * MAPX;
+			ch[cn].data[NPD_RANDWALK] = TICKS * 60 * 2;
+			ch[cn].data[NPD_RANDWALKDIST] = 8;
 			ch[cn].dir = 1;
 			if (!god_drop_char_fuzzy(cn, it[in].x, it[in].y))
 			{
@@ -4938,9 +4938,9 @@ void greenlingball(int in)
 			}
 			ch[cn].flags &= ~CF_RESPAWN;
 			ch[cn].data[0]  = in;
-			ch[cn].data[29] = it[in].x + it[in].y * MAPX;
-			ch[cn].data[60] = TICKS * 60 * 2;
-			ch[cn].data[73] = 8;
+			ch[cn].data[NPD_RESTPOS] = it[in].x + it[in].y * MAPX;
+			ch[cn].data[NPD_RANDWALK] = TICKS * 60 * 2;
+			ch[cn].data[NPD_RANDWALKDIST] = 8;
 			ch[cn].dir = 1;
 			if (!god_drop_char_fuzzy(cn, it[in].x, it[in].y))
 			{
@@ -5581,12 +5581,12 @@ int step_portal_arena(int cn, int in)
 	if (flag)
 	{
 		do_char_log(cn, 1, "A winner! You gain one arena-rank!\n");
-		ch[cn].data[22]++;
-		ch[cn].data[23] = 1;
+		ch[cn].data[CHD_ARENAMONSTER]++;
+		ch[cn].data[23] = 1;    // (sic) arena "fight running" flag in the CHD_KILLS_BELOW slot
 		return(1);
 	}
 
-	nr  = ch[cn].data[22];
+	nr  = ch[cn].data[CHD_ARENAMONSTER];
 	nr += 364;
 	if (nr>381)
 	{
@@ -5624,12 +5624,12 @@ int step_portal_arena(int cn, int in)
 		return(-1);
 	}
 
-	ch[co].data[64] = globs->ticker + TICKS * 60 * 5;
+	ch[co].data[NPD_DIEAT] = globs->ticker + TICKS * 60 * 5;
 
 	in = god_create_item(687);
 	god_give_char(in, co);
 
-	ch[cn].data[23] = 0;
+	ch[cn].data[23] = 0;    // (sic) see above: shares the CHD_KILLS_BELOW slot
 
 	return(1);
 }

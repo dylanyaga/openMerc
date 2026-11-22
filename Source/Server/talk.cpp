@@ -893,7 +893,7 @@ struct know know[] = {
 
 int obey(int cn, int co)
 {
-	if (ch[cn].data[63]==co)
+	if (ch[cn].data[CHD_MASTER]==co)
 	{
 		return( 1);
 	}
@@ -931,7 +931,7 @@ void answer_transfer(int cn, int co)
 	if (obey(cn, co)==1)
 	{
 		do_sayx(cn, "I'd prefer to die in battle, %s. But I shall obey my master.", ch[co].name);
-		do_give_exp(co, ch[cn].data[28], 1, -1);
+		do_give_exp(co, ch[cn].data[NPD_EXP], 1, -1);
 		fx_add_effect(6, 0, ch[co].x, ch[co].y, 0);
 		fx_add_effect(7, 0, ch[cn].x, ch[cn].y, 0);
 		die_companion(cn);
@@ -954,8 +954,8 @@ void answer_follow(int cn, int co)
 		ch[cn].goto_x = ch[cn].goto_y = 0;
 		ch[cn].misc_action = 0;
 
-		ch[cn].data[69] = co;
-		ch[cn].data[29] = 0;
+		ch[cn].data[NPD_FOLLOW] = co;
+		ch[cn].data[NPD_RESTPOS] = 0;
 
 		do_sayx(cn, "Yes, %s!", ch[co].name);
 	}
@@ -976,10 +976,10 @@ void answer_wait(int cn, int co)
 		ch[cn].goto_x = ch[cn].goto_y = 0;
 		ch[cn].misc_action = 0;
 
-		ch[cn].data[29] = ch[cn].x + ch[cn].y * MAPX;
-		ch[cn].data[30] = ch[cn].dir;
+		ch[cn].data[NPD_RESTPOS] = ch[cn].x + ch[cn].y * MAPX;
+		ch[cn].data[NPD_RESTDIR] = ch[cn].dir;
 
-		ch[cn].data[69] = 0;
+		ch[cn].data[NPD_FOLLOW] = 0;
 
 		do_sayx(cn, "Yes, %s!", ch[co].name);
 	}
@@ -1000,8 +1000,8 @@ void answer_stop(int cn, int co)
 		ch[cn].goto_x = ch[cn].goto_y = 0;
 		ch[cn].misc_action = 0;
 
-		ch[cn].data[78] = 0;
-		ch[cn].data[27] = globs->ticker;
+		ch[cn].data[NPD_INVISATTACK] = 0;
+		ch[cn].data[NPD_STOPTIME] = globs->ticker;
 
 		do_sayx(cn, "Yes master %s!", ch[co].name);
 	}
@@ -1087,7 +1087,7 @@ void answer_attack(int cn, int co, const char *text)
 			}
 			ch[cn].attack_cn = bestn;
 			idx = bestn | (char_id(bestn) << 16);
-			ch[cn].data[80] = idx;
+			ch[cn].data[CHD_ENEMY1ST] = idx;
 			do_sayx(cn, "Yes %s, I will kill %s!", ch[co].name, ch[bestn].reference);
 //                      do_sayx(cn,ch[cn].text[1],ch[bestn].name);
 			do_notify_char(bestn, NT_GOTMISS, co, 0, 0, 0);
@@ -1179,11 +1179,11 @@ void answer_time(int cn, int co)
 
 int stronghold_points(int cn)
 {
-	return(ch[cn].data[26] / 25 +     // kills below rank
-	       ch[cn].data[27] +        // kills at rank
-	       ch[cn].data[28] * 2 +    // kills above rank
-	       ch[cn].data[43] * 25 -   // candles
-	       ch[cn].data[41]);
+	return(ch[cn].data[CHD_BSKILLS_BELOW] / 25 +     // kills below rank
+	       ch[cn].data[CHD_BSKILLS_AT] +        // kills at rank
+	       ch[cn].data[CHD_BSKILLS_ABOVE] * 2 +    // kills above rank
+	       ch[cn].data[CHD_CANDLES] * 25 -   // candles
+	       ch[cn].data[CHD_BSPOINTS]);
 }
 
 int stronghold_exp_per_pt(int cn)
@@ -1215,7 +1215,7 @@ void answer_buygold(int cn, int co)
 		return;
 	}
 
-	ch[co].data[41] += pts;
+	ch[co].data[CHD_BSPOINTS] += pts;
 	ch[co].gold += pts * 100;
 
 	do_sayx(cn, "There you are, %s. %d gold coins. Thank you for your help!", ch[co].name, pts);
@@ -1233,7 +1233,7 @@ void answer_buyhealth(int cn, int co)
 		return;
 	}
 
-	ch[co].data[41] += 6;
+	ch[co].data[CHD_BSPOINTS] += 6;
 	in = god_create_item(101);
 	god_give_char(in, co);
 
@@ -1252,7 +1252,7 @@ void answer_buymana(int cn, int co)
 		return;
 	}
 
-	ch[co].data[41] += 9;
+	ch[co].data[CHD_BSPOINTS] += 9;
 	in = god_create_item(102);
 	god_give_char(in, co);
 
@@ -1273,7 +1273,7 @@ void answer_buyexp(int cn, int co)
 		return;
 	}
 
-	ch[co].data[41] += pts;
+	ch[co].data[CHD_BSPOINTS] += pts;
 	ch[co].points += pts * exp;
 	ch[co].points_tot += pts * exp;
 	do_check_new_level(co);
@@ -1372,8 +1372,8 @@ void npc_hear(int cn, int co, const char *text)
 		ch[cn].goto_x = ch[cn].goto_y = 0;
 		ch[cn].misc_action = 0;
 
-		ch[cn].data[78] = 0;
-		ch[cn].data[27] = globs->ticker;
+		ch[cn].data[NPD_INVISATTACK] = 0;
+		ch[cn].data[NPD_STOPTIME] = globs->ticker;
 		if (ch[cn].text[7][0])
 		{
 			do_sayx(cn, "%s", ch[cn].text[7]);
@@ -1480,8 +1480,8 @@ void npc_hear(int cn, int co, const char *text)
 
 	for (n = 0; n<(int)(sizeof(know) / sizeof(know[0])); n++)
 	{
-		if (ch[cn].data[68]>=know[n].value &&
-		    (ch[cn].data[72]==know[n].area || ch[cn].data[72]==AR_ALL || know[n].area==AR_GENERAL) &&
+		if (ch[cn].data[NPD_KNOWLEDGE]>=know[n].value &&
+		    (ch[cn].data[NPD_KNOWAREA]==know[n].area || ch[cn].data[NPD_KNOWAREA]==AR_ALL || know[n].area==AR_GENERAL) &&
 		    (!know[n].temp || know[n].temp==ch[cn].temp))
 		{
 

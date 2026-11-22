@@ -141,4 +141,29 @@ enum
 	NPD_NOSEEMASTER  = 98,  /* ghost companion: timeout for not seeing the master */
 };
 
+/* slots private to special NPC drivers (documented at the top of each file) */
+enum
+{
+	/* stunrun.cpp (Grolmy, template 498; also read by svr_god.cpp) */
+	SR_SEEN1ST       = 0,   /* 0-19: whom we saw last turn */
+	SR_ATTACKER      = 20,  /* the last one who attacked us */
+	SR_ATTACKTIME    = 21,  /* timer for SR_ATTACKER */
+	SR_STATE         = 22,  /* 0 at home, 1 moving towards the entry, 2 moving home */
+	SR_HOMETIME      = 23,  /* timer for staying at home (state 0) */
+	SR_SLOWTIME      = 24,  /* timer for moving slowly */
+	SR_HURT1ST       = 30,  /* 30-34: group members attacked last turn */
+	SR_HURTTIME1ST   = 35,  /* 35-39: timers for SR_HURT1ST */
+	SR_RUNS          = 40,  /* number of runs survived */
+	SR_SEENTIME1ST   = 50,  /* 50-69: timers for SR_SEEN1ST */
+
+	/* npc_malte.cpp */
+	MALTE_SAVER      = 0,   /* the player who saved us */
+	MALTE_STATE      = 1,
+	MALTE_TIMER      = 2,   /* tick the next state starts */
+
+	/* cityattack.cpp */
+	CA_STATE         = 0,
+	CA_FAILEDMOVES   = 1,   /* failed movetos */
+};
+
 #endif

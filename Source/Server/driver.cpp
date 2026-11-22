@@ -145,13 +145,13 @@ int npc_add_enemy(int cn, int co, int always)
 	int n, idx, d1, d2, cc;
 
 	// don't attack anyone of the same group. Never, never, never.
-	if (ch[cn].data[42]==ch[co].data[42])
+	if (ch[cn].data[CHD_GROUP]==ch[co].data[CHD_GROUP])
 	{
 		return( 0);
 	}
 	// Group 1 mobs shall not attack ghost companions.
 	// Ishtar said 65536 to 65536+4096, I hope this is OK.
-	if (!always && (ch[cn].data[42] == 1) && (ch[co].data[42] & 0x10000))
+	if (!always && (ch[cn].data[CHD_GROUP] == 1) && (ch[co].data[CHD_GROUP] & 0x10000))
 	{
 		return( 0);
 	}
@@ -161,8 +161,8 @@ int npc_add_enemy(int cn, int co, int always)
 		return( 0);
 	}
 
-	ch[cn].data[76] = ch[co].x + ch[co].y * MAPX;
-	ch[cn].data[77] = globs->ticker;
+	ch[cn].data[NPD_ENEMYPOS] = ch[co].x + ch[co].y * MAPX;
+	ch[cn].data[NPD_ENEMYPOSTIME] = globs->ticker;
 
 	cc = ch[cn].attack_cn;
 
@@ -175,7 +175,7 @@ int npc_add_enemy(int cn, int co, int always)
 	{
 		ch[cn].attack_cn = co;
 		ch[cn].goto_x = 0;        // cancel goto (patrol) as well
-		ch[cn].data[58] = 2;
+		ch[cn].data[NPD_JOBPRIO] = 2;
 	}
 
 	idx = co | (char_id(co) << 16);
@@ -193,7 +193,7 @@ int npc_add_enemy(int cn, int co, int always)
 		ch[cn].data[n] = ch[cn].data[n - 1];
 	}
 
-	ch[cn].data[80] = idx;
+	ch[cn].data[CHD_ENEMY1ST] = idx;
 
 	return(1);
 }
@@ -298,27 +298,27 @@ int npc_gotattack(int cn, int co, int dam)
 {
 	int cc;
 
-	ch[cn].data[92] = TICKS * 60;
+	ch[cn].data[NPD_NOSLEEP] = TICKS * 60;
 
-	if (co && (ch[co].flags & CF_PLAYER) && ch[cn].alignment==10000 && (strcmp(ch[cn].name, "Peacekeeper") || ch[cn].a_hp<ch[cn].hp[5] * 500) && ch[cn].data[70]<globs->ticker)
+	if (co && (ch[co].flags & CF_PLAYER) && ch[cn].alignment==10000 && (strcmp(ch[cn].name, "Peacekeeper") || ch[cn].a_hp<ch[cn].hp[5] * 500) && ch[cn].data[NPD_GODCALL]<globs->ticker)
 	{
 		do_sayx(cn, "Skua! Protect the innocent! Send me a Peacekeeper!");
 		fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
-		ch[cn].data[70] = globs->ticker + TICKS * 60 * 1;
+		ch[cn].data[NPD_GODCALL] = globs->ticker + TICKS * 60 * 1;
 
 		cc = god_create_char(80, 1);
 		ch[cc].temp = CT_COMPANION;
-		ch[cc].data[42] = 65536 + cn;                       // set group
-		ch[cc].data[59] = 65536 + cn;                       // protect all other members of this group
+		ch[cc].data[CHD_GROUP] = 65536 + cn;                       // set group
+		ch[cc].data[NPD_HELPGROUP] = 65536 + cn;                       // protect all other members of this group
 
 		/* make thrall harmless */
-		ch[cc].data[24] = 0;    // do not interfere in fights
-		ch[cc].data[36] = 0;    // no walking around
-		ch[cc].data[43] = 0;    // don't attack anyone
-		ch[cc].data[80] = co | (char_id(co) << 16);   // attacker is enemy
-		ch[cc].data[63] = cn;   // obey and protect enthraller
-		ch[cc].data[64] = globs->ticker + 120 * TICKS;        // make her vanish after 2 minutes
-		ch[cc].data[70] = globs->ticker + TICKS * 60 * 1;       // and make sure thralled peacies don't summon more than one more
+		ch[cc].data[NPD_FIGHTMODE] = 0;    // do not interfere in fights
+		ch[cc].data[NPD_FRUST] = 0;    // no walking around
+		ch[cc].data[NPD_ATTACKGROUP1ST] = 0;    // don't attack anyone
+		ch[cc].data[CHD_ENEMY1ST] = co | (char_id(co) << 16);   // attacker is enemy
+		ch[cc].data[CHD_MASTER] = cn;   // obey and protect enthraller
+		ch[cc].data[NPD_DIEAT] = globs->ticker + 120 * TICKS;        // make her vanish after 2 minutes
+		ch[cc].data[NPD_GODCALL] = globs->ticker + TICKS * 60 * 1;       // and make sure thralled peacies don't summon more than one more
 
 		strcpy(ch[cc].name, "Shadow of Peace");
 		strcpy(ch[cc].reference, "Shadow of Peace");
@@ -331,28 +331,28 @@ int npc_gotattack(int cn, int co, int dam)
 		}
 	}
 
-	if (ch[cn].alignment>1000 && ch[cn].data[70]<globs->ticker && ch[cn].a_mana<ch[cn].mana[5] * 333)
+	if (ch[cn].alignment>1000 && ch[cn].data[NPD_GODCALL]<globs->ticker && ch[cn].a_mana<ch[cn].mana[5] * 333)
 	{
 		do_sayx(cn, "Skua! Help me!");
-		ch[cn].data[70] = globs->ticker + TICKS * 60 * 2;
+		ch[cn].data[NPD_GODCALL] = globs->ticker + TICKS * 60 * 2;
 		ch[cn].a_mana = ch[cn].mana[5] * 1000;
 		fx_add_effect(6, 0, ch[cn].x, ch[cn].y, 0);
 	}
 
-	if (ch[cn].data[52] && ch[cn].a_hp<ch[cn].hp[5] * 666)    // we're supposed to shout for help if attacked and HP below 2/3rd
+	if (ch[cn].data[NPD_SHOUTCODE] && ch[cn].a_hp<ch[cn].hp[5] * 666)    // we're supposed to shout for help if attacked and HP below 2/3rd
 	{
-		if (ch[cn].data[55] + TICKS * 60<globs->ticker) // shout every 60 seconds
+		if (ch[cn].data[NPD_SHOUTTIME] + TICKS * 60<globs->ticker) // shout every 60 seconds
 		{
-			ch[cn].data[54] = 0;
-			ch[cn].data[55] = globs->ticker;
+			ch[cn].data[NPD_SHOUTPOS] = 0;
+			ch[cn].data[NPD_SHOUTTIME] = globs->ticker;
 			npc_saytext_n(cn, 4, ch[co].name);
-			do_npc_shout(cn, NT_SHOUT, cn, ch[cn].data[52], ch[cn].x, ch[cn].y);
+			do_npc_shout(cn, NT_SHOUT, cn, ch[cn].data[NPD_SHOUTCODE], ch[cn].x, ch[cn].y);
 		}
 	}
 
 	if (!do_char_can_see(cn, co))    // we have been attacked but cannot see the attacker
 	{
-		ch[cn].data[78] = globs->ticker + TICKS * 30;
+		ch[cn].data[NPD_INVISATTACK] = globs->ticker + TICKS * 30;
 		return(1);
 	}
 
@@ -403,7 +403,7 @@ int npc_killed(int cn, int cc, int co)
 	{
 		ch[cn].attack_cn = 0;
 	}
-	ch[cn].data[76] = ch[cn].data[77] = ch[cn].data[78] = 0;
+	ch[cn].data[NPD_ENEMYPOS] = ch[cn].data[NPD_ENEMYPOSTIME] = ch[cn].data[NPD_INVISATTACK] = 0;
 
 	idx = co | (char_id(co) << 16);
 
@@ -453,7 +453,7 @@ int npc_seeattack(int cn, int cc, int co)
 {
 	int diff, ret, c2, c3;
 
-	ch[cn].data[92] = TICKS * 60;
+	ch[cn].data[NPD_NOSLEEP] = TICKS * 60;
 
 	if (!do_char_can_see(cn, co))
 	{
@@ -464,12 +464,12 @@ int npc_seeattack(int cn, int cc, int co)
 		return( 1);                     // processed it: we cannot see the attacker, so ignore it
 
 	}
-	if (ch[cn].data[24])   // prevent fight mode
+	if (ch[cn].data[NPD_FIGHTMODE])   // prevent fight mode
 	{
 		diff = (ch[cc].alignment - 50) - ch[co].alignment;
 		if (diff<=0)
 		{
-			if (ch[cn].data[24]>0)
+			if (ch[cn].data[NPD_FIGHTMODE]>0)
 			{
 				ret = npc_add_enemy(cn, cc, 1);
 				c2  = cc;
@@ -484,7 +484,7 @@ int npc_seeattack(int cn, int cc, int co)
 		}
 		else
 		{
-			if (ch[cn].data[24]>0)
+			if (ch[cn].data[NPD_FIGHTMODE]>0)
 			{
 				ret = npc_add_enemy(cn, co, 1);
 				c2  = co;
@@ -505,9 +505,9 @@ int npc_seeattack(int cn, int cc, int co)
 		return(1);
 	}
 
-	if (ch[cn].data[31])   // protect char (by temp)
+	if (ch[cn].data[NPD_PROTECTTEMP])   // protect char (by temp)
 	{
-		if (ch[co].temp==ch[cn].data[31])
+		if (ch[co].temp==ch[cn].data[NPD_PROTECTTEMP])
 		{
 			ret = npc_add_enemy(cn, cc, 1);
 			if (ret)
@@ -515,12 +515,12 @@ int npc_seeattack(int cn, int cc, int co)
 				npc_saytext_n(cn, 1, ch[cc].name);
 				chlog(cn, "Added %s to kill list for attacking %s (protect char)", ch[cc].name, ch[co].name);
 			}
-			if (!ch[cn].data[65])
+			if (!ch[cn].data[NPD_FRIENDHURT])
 			{
-				ch[cn].data[65] = co;
+				ch[cn].data[NPD_FRIENDHURT] = co;
 			}
 		}
-		if (ch[cc].temp==ch[cn].data[31])
+		if (ch[cc].temp==ch[cn].data[NPD_PROTECTTEMP])
 		{
 			ret = npc_add_enemy(cn, co, 1);
 			if (ret)
@@ -528,16 +528,16 @@ int npc_seeattack(int cn, int cc, int co)
 				npc_saytext_n(cn, 1, ch[co].name);
 				chlog(cn, "Added %s to kill list for being attacked by %s (protect char)", ch[co].name, ch[cc].name);
 			}
-			if (!ch[cn].data[65])
+			if (!ch[cn].data[NPD_FRIENDHURT])
 			{
-				ch[cn].data[65] = cc;
+				ch[cn].data[NPD_FRIENDHURT] = cc;
 			}
 		}
 	}
 
-	if (ch[cn].data[63])   // protect char (by nr)
+	if (ch[cn].data[CHD_MASTER])   // protect char (by nr)
 	{
-		if (co==ch[cn].data[63])
+		if (co==ch[cn].data[CHD_MASTER])
 		{
 			ret = npc_add_enemy(cn, cc, 1);
 			if (ret)
@@ -545,12 +545,12 @@ int npc_seeattack(int cn, int cc, int co)
 				npc_saytext_n(cn, 1, ch[cc].name);
 				chlog(cn, "Added %s to kill list for attacking %s (protect char)", ch[cc].name, ch[co].name);
 			}
-			if (!ch[cn].data[65])
+			if (!ch[cn].data[NPD_FRIENDHURT])
 			{
-				ch[cn].data[65] = co;
+				ch[cn].data[NPD_FRIENDHURT] = co;
 			}
 		}
-		if (cc==ch[cn].data[63])
+		if (cc==ch[cn].data[CHD_MASTER])
 		{
 			ret = npc_add_enemy(cn, co, 1);
 			if (ret)
@@ -558,16 +558,16 @@ int npc_seeattack(int cn, int cc, int co)
 				npc_saytext_n(cn, 1, ch[co].name);
 				chlog(cn, "Added %s to kill list for being attacked by %s (protect char)", ch[co].name, ch[cc].name);
 			}
-			if (!ch[cn].data[65])
+			if (!ch[cn].data[NPD_FRIENDHURT])
 			{
-				ch[cn].data[65] = cc;
+				ch[cn].data[NPD_FRIENDHURT] = cc;
 			}
 		}
 	}
 
-	if (ch[cn].data[59])   // protect by group
+	if (ch[cn].data[NPD_HELPGROUP])   // protect by group
 	{
-		if (ch[cn].data[59]==ch[co].data[42])
+		if (ch[cn].data[NPD_HELPGROUP]==ch[co].data[CHD_GROUP])
 		{
 			ret = npc_add_enemy(cn, cc, 1);
 			if (ret)
@@ -575,12 +575,12 @@ int npc_seeattack(int cn, int cc, int co)
 				npc_saytext_n(cn, 1, ch[cc].name);
 				chlog(cn, "Added %s to kill list for attacking %s (protect group)", ch[cc].name, ch[co].name);
 			}
-			if (!ch[cn].data[65])
+			if (!ch[cn].data[NPD_FRIENDHURT])
 			{
-				ch[cn].data[65] = co;
+				ch[cn].data[NPD_FRIENDHURT] = co;
 			}
 		}
-		if (ch[cn].data[59]==ch[cc].data[42])
+		if (ch[cn].data[NPD_HELPGROUP]==ch[cc].data[CHD_GROUP])
 		{
 			ret = npc_add_enemy(cn, co, 1);
 			if (ret)
@@ -588,26 +588,26 @@ int npc_seeattack(int cn, int cc, int co)
 				npc_saytext_n(cn, 1, ch[co].name);
 				chlog(cn, "Added %s to kill list for being attacked by %s (protect group)", ch[co].name, ch[cc].name);
 			}
-			if (!ch[cn].data[65])
+			if (!ch[cn].data[NPD_FRIENDHURT])
 			{
-				ch[cn].data[65] = cc;
+				ch[cn].data[NPD_FRIENDHURT] = cc;
 			}
 		}
 	}
 
-	if (ch[co].temp==CT_COMPANION && ch[co].data[63]==cn)   // MY ghost companion
+	if (ch[co].temp==CT_COMPANION && ch[co].data[CHD_MASTER]==cn)   // MY ghost companion
 	{
-		if (!ch[cn].data[65])
+		if (!ch[cn].data[NPD_FRIENDHURT])
 		{
-			ch[cn].data[65] = co;
+			ch[cn].data[NPD_FRIENDHURT] = co;
 		}
 	}
 
-	if (ch[cc].temp==CT_COMPANION && ch[cc].data[63]==cn)   // MY ghost companion
+	if (ch[cc].temp==CT_COMPANION && ch[cc].data[CHD_MASTER]==cn)   // MY ghost companion
 	{
-		if (!ch[cn].data[65])
+		if (!ch[cn].data[NPD_FRIENDHURT])
 		{
-			ch[cn].data[65] = cc;
+			ch[cn].data[NPD_FRIENDHURT] = cc;
 		}
 	}
 
@@ -656,18 +656,18 @@ int npc_give(int cn, int co, int in, int money)
 
 	if (ch[co].flags & (CF_PLAYER | CF_USURP))
 	{
-		ch[cn].data[92] = TICKS * 60;
+		ch[cn].data[NPD_NOSLEEP] = TICKS * 60;
 	}
 	else if (!group_active(cn))
 	{
 		return( 0);
 	}
 
-	if (in && ch[cn].data[49]==it[in].temp)
+	if (in && ch[cn].data[NPD_WANTITEM]==it[in].temp)
 	{
-		if (ch[cn].data[49]==740 && ch[cn].temp==518)   // hack for black candle
+		if (ch[cn].data[NPD_WANTITEM]==740 && ch[cn].temp==518)   // hack for black candle
 		{
-			ch[co].data[43]++;
+			ch[co].data[CHD_CANDLES]++;
 
 			god_take_from_char(in, cn);
 			it[in].used = USE_EMPTY;  // silently destroy the item.
@@ -682,7 +682,7 @@ int npc_give(int cn, int co, int in, int money)
 		}
 
 		/* quest-requested items */
-		if ((nr = ch[cn].data[50])!=0)
+		if ((nr = ch[cn].data[NPD_TEACHSKILL])!=0)
 		{
 			// hack for stun=bash and curse=surround:
 			if (nr==19 && (ch[co].kindred & (KIN_TEMPLAR | KIN_ARCHTEMPLAR)))
@@ -724,7 +724,7 @@ int npc_give(int cn, int co, int in, int money)
 				ch[co].skill[nr][0] = 1;
 				do_char_log(co, 0, "You learned %s!\n", skilltab[nr].name);
 				do_update_char(co);
-				if ((nr = ch[cn].data[51])!=0)
+				if ((nr = ch[cn].data[NPD_TEACHEXP])!=0)
 				{
 					do_sayx(cn, "Now I'll teach you a bit about life, the world and everything, %s.", ch[co].name);
 					do_give_exp(co, nr, 0, -1);
@@ -735,7 +735,7 @@ int npc_give(int cn, int co, int in, int money)
 		}
 
 		/* items with a return gift */
-		if ((nr = ch[cn].data[66])!=0)
+		if ((nr = ch[cn].data[NPD_GIVEITEM])!=0)
 		{
 			do_sayx(cn, "Here is your %s in exchange.", it_temp[nr].reference);
 			god_take_from_char(in, cn);
@@ -745,7 +745,7 @@ int npc_give(int cn, int co, int in, int money)
 		}
 
 		/* special for riddle givers */
-		ar = ch[cn].data[72];
+		ar = ch[cn].data[NPD_KNOWAREA];
 		if (IS_PLAYER(co) && (ar >= RIDDLE_MIN_AREA) && (ar <= RIDDLE_MAX_AREA))
 		{
 			int idx;
@@ -789,14 +789,14 @@ int npc_cityguard_see(int cn, int co, int flag)
 {
 	int n;
 
-	if (ch[co].data[42]==27)   // shout if enemy in sight (!)
+	if (ch[co].data[CHD_GROUP]==27)   // shout if enemy in sight (!)
 	{
-		if (ch[cn].data[55] + TICKS * 180<globs->ticker) // shout every 180 seconds
+		if (ch[cn].data[NPD_SHOUTTIME] + TICKS * 180<globs->ticker) // shout every 180 seconds
 		{
-			ch[cn].data[54] = 0;
-			ch[cn].data[55] = globs->ticker;
+			ch[cn].data[NPD_SHOUTPOS] = 0;
+			ch[cn].data[NPD_SHOUTTIME] = globs->ticker;
 			npc_saytext_n(cn, 4, ch[co].name);
-			do_npc_shout(cn, NT_SHOUT, cn, ch[cn].data[52], ch[cn].x, ch[cn].y);
+			do_npc_shout(cn, NT_SHOUT, cn, ch[cn].data[NPD_SHOUTCODE], ch[cn].x, ch[cn].y);
 
 			// shout for players too
 			for (n = 1; n<MAXCHARS; n++)
@@ -911,7 +911,7 @@ int npc_see(int cn, int co)
 
 	if (ch[co].flags & (CF_PLAYER | CF_USURP))
 	{
-		ch[cn].data[92] = TICKS * 60;
+		ch[cn].data[NPD_NOSLEEP] = TICKS * 60;
 	}
 	else if (!group_active(cn))
 	{
@@ -927,13 +927,13 @@ int npc_see(int cn, int co)
 	if (ch[cn].temp == CT_COMPANION && co == ch[cn].data[CHD_MASTER])
 	{
 		// happy to see master, timeout reset
-		ch[cn].data[98] = globs->ticker + COMPANION_TIMEOUT;
+		ch[cn].data[NPD_NOSEEMASTER] = globs->ticker + COMPANION_TIMEOUT;
 	}
 
 	// special sub driver
-	if (ch[cn].data[26])
+	if (ch[cn].data[NPD_SPECIALSUB])
 	{
-		switch(ch[cn].data[26])
+		switch(ch[cn].data[NPD_SPECIALSUB])
 		{
 		case    1:
 			ret = npc_cityguard_see(cn, co, 0);
@@ -978,18 +978,18 @@ int npc_see(int cn, int co)
 			{
 				ch[cn].attack_cn = co;
 				ch[cn].goto_x = 0; // cancel goto (patrol)
-				ch[cn].data[58] = 2;
+				ch[cn].data[NPD_JOBPRIO] = 2;
 				return(1);
 			}
 		}
 	}
 
 	// check if we need to attack him (by group)
-	if (ch[cn].data[43])
+	if (ch[cn].data[NPD_ATTACKGROUP1ST])
 	{
 		for (n = 43; n<47; n++)
 		{
-			if (ch[cn].data[n] && ch[co].data[42]==ch[cn].data[n])
+			if (ch[cn].data[n] && ch[co].data[CHD_GROUP]==ch[cn].data[n])
 			{
 				break;
 			}
@@ -1000,10 +1000,10 @@ int npc_see(int cn, int co)
 		}
 		if (n==47)
 		{
-			if (ch[cn].data[95]==2 && ch[cn].data[93])   // attack distance
+			if (ch[cn].data[NPD_KEYWORD]==2 && ch[cn].data[NPD_ATTACKDIST])   // attack distance
 			{
-				dist = max(abs((ch[cn].data[29] % MAPX) - ch[co].x), abs((ch[cn].data[29] / MAPX) - ch[co].y));
-				if (dist>ch[cn].data[93])
+				dist = max(abs((ch[cn].data[NPD_RESTPOS] % MAPX) - ch[co].x), abs((ch[cn].data[NPD_RESTPOS] / MAPX) - ch[co].y));
+				if (dist>ch[cn].data[NPD_ATTACKDIST])
 				{
 					co = 0;
 				}
@@ -1018,14 +1018,14 @@ int npc_see(int cn, int co)
 	}
 
 	// attack with warning
-	if (ch[cn].data[95]==1 && (ch[co].flags & (CF_PLAYER)) && globs->ticker>ch[cn].data[27] + TICKS * 120)
+	if (ch[cn].data[NPD_KEYWORD]==1 && (ch[co].flags & (CF_PLAYER)) && globs->ticker>ch[cn].data[NPD_STOPTIME] + TICKS * 120)
 	{
 		x1 = ch[co].x;
-		x2 = ch[cn].data[29] % MAPX;
+		x2 = ch[cn].data[NPD_RESTPOS] % MAPX;
 		y1 = ch[co].y;
-		y2 = ch[cn].data[29] / MAPX;
+		y2 = ch[cn].data[NPD_RESTPOS] / MAPX;
 		dist = abs(x1 - x2) + abs(y1 - y2);
-		if (dist<=ch[cn].data[93])
+		if (dist<=ch[cn].data[NPD_ATTACKDIST])
 		{
 			if (npc_add_enemy(cn, co, 0))
 			{
@@ -1034,16 +1034,16 @@ int npc_see(int cn, int co)
 				return(1);
 			}
 		}
-		else if (dist<=ch[cn].data[93] * 2 && ch[cn].data[94] + TICKS * 15<globs->ticker)
+		else if (dist<=ch[cn].data[NPD_ATTACKDIST] * 2 && ch[cn].data[NPD_WARNTIME] + TICKS * 15<globs->ticker)
 		{
 			npc_saytext_n(cn, 8, NULL);
-			ch[cn].data[94] = globs->ticker;
+			ch[cn].data[NPD_WARNTIME] = globs->ticker;
 			return(1);
 		}
 	}
 
 	// check if we need to talk to him
-	if (!ch[cn].attack_cn && (ch[co].flags & (CF_PLAYER)) && ch[cn].data[37] && indoor1==indoor2 && ch[cn].data[56]<globs->ticker)
+	if (!ch[cn].attack_cn && (ch[co].flags & (CF_PLAYER)) && ch[cn].data[NPD_TALK1ST] && indoor1==indoor2 && ch[cn].data[NPD_GREETTIME2]<globs->ticker)
 	{
 		for (n = 37; n<41; n++)
 		{
@@ -1089,13 +1089,13 @@ int npc_see(int cn, int co)
 				}
 			}
 
-			ch[cn].data[40] = ch[cn].data[39];
-			ch[cn].data[39] = ch[cn].data[38];
-			ch[cn].data[38] = ch[cn].data[37];
-			ch[cn].data[37] = co;
-			ch[cn].data[56] = globs->ticker + TICKS * 30;
+			ch[cn].data[NPD_TALK1ST + 3] = ch[cn].data[NPD_TALK1ST + 2];
+			ch[cn].data[NPD_TALK1ST + 2] = ch[cn].data[NPD_TALK1ST + 1];
+			ch[cn].data[NPD_TALK1ST + 1] = ch[cn].data[NPD_TALK1ST];
+			ch[cn].data[NPD_TALK1ST] = co;
+			ch[cn].data[NPD_GREETTIME2] = globs->ticker + TICKS * 30;
 
-			if (ch[cn].data[26]==5)   // special proc for unique warning
+			if (ch[cn].data[NPD_SPECIALSUB]==5)   // special proc for unique warning
 			{
 				cnt = count_uniques(co);
 
@@ -1115,9 +1115,9 @@ int npc_see(int cn, int co)
 
 int npc_died(int cn, int co)
 {
-	if (ch[cn].data[48] && co)
+	if (ch[cn].data[NPD_DEATHTALK] && co)
 	{
-		if (RANDOM(100)<ch[cn].data[48])
+		if (RANDOM(100)<ch[cn].data[NPD_DEATHTALK])
 		{
 			npc_saytext_n(cn, 3, ch[co].name);
 		}
@@ -1128,11 +1128,11 @@ int npc_died(int cn, int co)
 
 int npc_shout(int cn, int co, int code, int x, int y)
 {
-	if (ch[cn].data[53] && ch[cn].data[53]==code)   // someone called help. If it's our code, we come to the rescue
+	if (ch[cn].data[NPD_HELPCODE] && ch[cn].data[NPD_HELPCODE]==code)   // someone called help. If it's our code, we come to the rescue
 	{
-		ch[cn].data[92] = TICKS * 60;
-		ch[cn].data[54] = x + y * MAPX;
-		ch[cn].data[55] = globs->ticker;
+		ch[cn].data[NPD_NOSLEEP] = TICKS * 60;
+		ch[cn].data[NPD_SHOUTPOS] = x + y * MAPX;
+		ch[cn].data[NPD_SHOUTTIME] = globs->ticker;
 		npc_saytext_n(cn, 5, ch[co].name);
 
 		// cancel current long-term actions:
@@ -1152,7 +1152,7 @@ int npc_hitme(int cn, int co)
 		return( 1);
 	}
 
-	if (ch[cn].data[26]==4 || ch[cn].data[26]==2)   // generic or shiva
+	if (ch[cn].data[NPD_SPECIALSUB]==4 || ch[cn].data[NPD_SPECIALSUB]==2)   // generic or shiva
 	{
 		if (npc_add_enemy(cn, co, 1))
 		{
@@ -1166,9 +1166,9 @@ int npc_hitme(int cn, int co)
 
 int npc_msg(int cn, int type, int dat1, int dat2, int dat3, int dat4)
 {
-	if (ch[cn].data[25])
+	if (ch[cn].data[NPD_SPECIAL])
 	{
-		switch(ch[cn].data[25])
+		switch(ch[cn].data[NPD_SPECIAL])
 		{
 		case    1:
 			return( npc_stunrun_msg(cn, type, dat1, dat2, dat3, dat4));
@@ -1177,7 +1177,7 @@ int npc_msg(int cn, int type, int dat1, int dat2, int dat3, int dat4)
 		case    3:
 			return( npc_malte_msg(cn, type, dat1, dat2, dat3, dat4));
 		default:
-			chlog(cn, "unknown special driver %d", ch[cn].data[25]);
+			chlog(cn, "unknown special driver %d", ch[cn].data[NPD_SPECIAL]);
 			break;
 		}
 		return(0);
@@ -1353,11 +1353,11 @@ int npc_try_spell(int cn, int co, int spell)
 	if (n==20)
 	{
 		tmp = spellflag(spell);
-		if (mana>=get_spellcost(cn, spell) && !(ch[co].data[96] & tmp))
+		if (mana>=get_spellcost(cn, spell) && !(ch[co].data[CHD_QUEUEDSPELLS] & tmp))
 		{
 			ch[cn].skill_nr = spell;
 			ch[cn].skill_target1 = co;
-			ch[co].data[96] |= tmp;
+			ch[co].data[CHD_QUEUEDSPELLS] |= tmp;
 			fx_add_effect(11, 8, co, tmp, 0);
 			return(1);
 		}
@@ -1427,9 +1427,9 @@ int npc_driver_high(int cn)
 {
 	int x, y, in, co, indoor1, indoor2, cc, in2;
 
-	if (ch[cn].data[25])
+	if (ch[cn].data[NPD_SPECIAL])
 	{
-		switch(ch[cn].data[25])
+		switch(ch[cn].data[NPD_SPECIAL])
 		{
 		case    1:
 			return( npc_stunrun_high(cn));
@@ -1438,27 +1438,27 @@ int npc_driver_high(int cn)
 		case    3:
 			return( npc_malte_high(cn));
 		default:
-			chlog(cn, "unknown special driver %d", ch[cn].data[25]);
+			chlog(cn, "unknown special driver %d", ch[cn].data[NPD_SPECIAL]);
 			break;
 		}
 		return(0);
 	}
 
 	// reset panic mode if expired
-	if (ch[cn].data[78]<globs->ticker)
+	if (ch[cn].data[NPD_INVISATTACK]<globs->ticker)
 	{
-		ch[cn].data[78] = 0;
+		ch[cn].data[NPD_INVISATTACK] = 0;
 	}
 
 	// self destruct
-	if (ch[cn].data[64])
+	if (ch[cn].data[NPD_DIEAT])
 	{
-		if (ch[cn].data[64]<TICKS * 60 * 15) // values less than 15 minutes mean it's a value set from the administration
+		if (ch[cn].data[NPD_DIEAT]<TICKS * 60 * 15) // values less than 15 minutes mean it's a value set from the administration
 		{                                // interface and shall wait that long...
-			ch[cn].data[64] += globs->ticker;
+			ch[cn].data[NPD_DIEAT] += globs->ticker;
 		}
 
-		if (ch[cn].data[64]<globs->ticker)
+		if (ch[cn].data[NPD_DIEAT]<globs->ticker)
 		{
 			do_sayx(cn, "Free!");
 			god_destroy_items(cn);
@@ -1470,16 +1470,16 @@ int npc_driver_high(int cn)
 	}
 
 	// Count down master-no-see timer for player ghost companions
-	if (ch[cn].temp==CT_COMPANION && ch[cn].data[64]==0)
+	if (ch[cn].temp==CT_COMPANION && ch[cn].data[NPD_DIEAT]==0)
 	{
 		co = ch[cn].data[CHD_MASTER]; // master
-		if (!IS_SANECHAR(co) || ch[co].data[64] != cn)   // mismatch
+		if (!IS_SANECHAR(co) || ch[co].data[CHD_COMPANION] != cn)   // mismatch
 		{
 			chlog(cn, "killed for bad master(%d)", co);
 			die_companion(cn);
 			return(1);
 		}
-		if (globs->ticker > ch[cn].data[98])
+		if (globs->ticker > ch[cn].data[NPD_NOSEEMASTER])
 		{
 			ch[co].luck--;
 			chlog(cn, "Self-destructed because of neglect by %s", ch[co].name);
@@ -1489,11 +1489,11 @@ int npc_driver_high(int cn)
 	}
 
 	// Count down riddle timeout for riddle givers
-	if ((ch[cn].data[72] >= RIDDLE_MIN_AREA) && (ch[cn].data[72] <= RIDDLE_MAX_AREA))
+	if ((ch[cn].data[NPD_KNOWAREA] >= RIDDLE_MIN_AREA) && (ch[cn].data[NPD_KNOWAREA] <= RIDDLE_MAX_AREA))
 	{
 		int idx;
 
-		idx = ch[cn].data[72] - RIDDLE_MIN_AREA;
+		idx = ch[cn].data[NPD_KNOWAREA] - RIDDLE_MIN_AREA;
 		if (riddletimeout[idx] > 0)
 		{
 			if (--riddletimeout[idx] <= 0)
@@ -1519,7 +1519,7 @@ int npc_driver_high(int cn)
 	}
 
 	// donate/destroy citem if that's our job
-	if ((in = ch[cn].citem)!=0 && ch[cn].data[47])
+	if ((in = ch[cn].citem)!=0 && ch[cn].data[NPD_GARBAGE])
 	{
 		if (it[in].damage_state || (it[in].flags & IF_SHOPDESTROY) || !(it[in].flags & IF_DONATE))
 		{
@@ -1531,12 +1531,12 @@ int npc_driver_high(int cn)
 			it[in].current_age[0] = 0;
 			it[in].current_age[1] = 0;
 			it[in].current_damage = 0;
-			god_donate_item(in, ch[cn].data[47]);
+			god_donate_item(in, ch[cn].data[NPD_GARBAGE]);
 			ch[cn].citem = 0;
 		}
 	}
 
-	if ((in = ch[cn].item[39])!=0 && ch[cn].data[47])
+	if ((in = ch[cn].item[39])!=0 && ch[cn].data[NPD_GARBAGE])
 	{
 		if (it[in].damage_state || (it[in].flags & IF_SHOPDESTROY) || !(it[in].flags & IF_DONATE))
 		{
@@ -1548,7 +1548,7 @@ int npc_driver_high(int cn)
 			it[in].current_age[0] = 0;
 			it[in].current_age[1] = 0;
 			it[in].current_damage = 0;
-			god_donate_item(in, ch[cn].data[47]);
+			god_donate_item(in, ch[cn].data[NPD_GARBAGE]);
 			ch[cn].item[39] = 0;
 		}
 	}
@@ -1579,7 +1579,7 @@ int npc_driver_high(int cn)
 	}
 
 	// generic endurance management
-	if (ch[cn].data[58]>1 && ch[cn].a_end>10000)
+	if (ch[cn].data[NPD_JOBPRIO]>1 && ch[cn].a_end>10000)
 	{
 		if (ch[cn].mode!=2)
 		{
@@ -1587,7 +1587,7 @@ int npc_driver_high(int cn)
 			do_update_char(cn);
 		}
 	}
-	else if (ch[cn].data[58]==1 && ch[cn].a_end>10000)
+	else if (ch[cn].data[NPD_JOBPRIO]==1 && ch[cn].a_end>10000)
 	{
 		if (ch[cn].mode!=1)
 		{
@@ -1602,7 +1602,7 @@ int npc_driver_high(int cn)
 	}
 
 	// create light
-	if (ch[cn].data[62]>ch[cn].data[58] && check_dlight(ch[cn].x, ch[cn].y)<20 && map[ch[cn].x + ch[cn].y * MAPX].light<20)
+	if (ch[cn].data[NPD_MAKELIGHT]>ch[cn].data[NPD_JOBPRIO] && check_dlight(ch[cn].x, ch[cn].y)<20 && map[ch[cn].x + ch[cn].y * MAPX].light<20)
 	{
 		if (npc_try_spell(cn, cn, SK_LIGHT))
 		{
@@ -1611,7 +1611,7 @@ int npc_driver_high(int cn)
 	}
 
 	// make sure protected character survives
-	if ((co = ch[cn].data[63])!=0)
+	if ((co = ch[cn].data[CHD_MASTER])!=0)
 	{
 		if (ch[co].a_hp<ch[co].hp[5] * 600) // he's hurt
 		{
@@ -1623,7 +1623,7 @@ int npc_driver_high(int cn)
 	}
 
 	// help friend
-	if ((co = ch[cn].data[65])!=0)
+	if ((co = ch[cn].data[NPD_FRIENDHURT])!=0)
 	{
 		cc = ch[co].attack_cn;
 
@@ -1665,11 +1665,11 @@ int npc_driver_high(int cn)
 				return( 1);
 			}
 		}
-		ch[cn].data[65] = 0;
+		ch[cn].data[NPD_FRIENDHURT] = 0;
 	}
 
 	// generic fight-magic managemant
-	if ((co = ch[cn].attack_cn)!=0 || ch[cn].data[78]) // we're fighting
+	if ((co = ch[cn].attack_cn)!=0 || ch[cn].data[NPD_INVISATTACK]) // we're fighting
 	{
 		if (npc_quaff_potion(cn, 833, 254))
 		{
@@ -1688,9 +1688,9 @@ int npc_driver_high(int cn)
 			}
 		}
 
-		if (co && globs->ticker>ch[cn].data[75] && npc_try_spell(cn, co, SK_STUN))
+		if (co && globs->ticker>ch[cn].data[NPD_STUNTIME] && npc_try_spell(cn, co, SK_STUN))
 		{
-			ch[cn].data[75] = globs->ticker + ch[cn].skill[SK_STUN][5] + 18 * 8;
+			ch[cn].data[NPD_STUNTIME] = globs->ticker + ch[cn].skill[SK_STUN][5] + 18 * 8;
 			return(1);
 		}
 		if (ch[cn].a_mana>75000 && npc_try_spell(cn, cn, SK_BLESS))
@@ -1717,9 +1717,9 @@ int npc_driver_high(int cn)
 		{
 			return( 1);
 		}
-		if (co && globs->ticker>ch[cn].data[74] + TICKS * 10 && npc_try_spell(cn, co, SK_GHOST))
+		if (co && globs->ticker>ch[cn].data[NPD_GHOSTTIME] + TICKS * 10 && npc_try_spell(cn, co, SK_GHOST))
 		{
-			ch[cn].data[74] = globs->ticker;
+			ch[cn].data[NPD_GHOSTTIME] = globs->ticker;
 			return(1);
 		}
 
@@ -1733,7 +1733,7 @@ int npc_driver_high(int cn)
 	}
 
 	// did we panic?
-	if (ch[cn].data[78] && !ch[cn].attack_cn && !ch[cn].goto_x)
+	if (ch[cn].data[NPD_INVISATTACK] && !ch[cn].attack_cn && !ch[cn].goto_x)
 	{
 		ch[cn].goto_x = ch[cn].x + 5 - RANDOM(10);
 		ch[cn].goto_y = ch[cn].y + 5 - RANDOM(10);
@@ -1741,34 +1741,34 @@ int npc_driver_high(int cn)
 	}
 
 	// are we on protect and want to follow our master?
-	if (!ch[cn].attack_cn && (co = ch[cn].data[69])!=0 && follow_driver(cn, ch[cn].data[69]))
+	if (!ch[cn].attack_cn && (co = ch[cn].data[NPD_FOLLOW])!=0 && follow_driver(cn, ch[cn].data[NPD_FOLLOW]))
 	{
 		if (abs(ch[cn].x - ch[co].y) + abs(ch[cn].y - ch[co].y)>6)
 		{
-			ch[cn].data[58] = 2;
+			ch[cn].data[NPD_JOBPRIO] = 2;
 		}
 		else
 		{
-			ch[cn].data[58] = 1;
+			ch[cn].data[NPD_JOBPRIO] = 1;
 		}
 		return(1);
 	}
 
-	if (!ch[cn].data[41] && !ch[cn].data[47])
+	if (!ch[cn].data[NPD_DAYLIGHT] && !ch[cn].data[NPD_GARBAGE])
 	{
 		return( 0);                                     // don't scan if we don't use the information anyway
 
 	}
 	// save some work. you need to check here if no other work needs to be done!
-	if (ch[cn].data[41] && ch[cn].misc_action==DR_USE)
+	if (ch[cn].data[NPD_DAYLIGHT] && ch[cn].misc_action==DR_USE)
 	{
 		return( 0);
 	}
-	if (ch[cn].data[47] && ch[cn].misc_action==DR_PICKUP)
+	if (ch[cn].data[NPD_GARBAGE] && ch[cn].misc_action==DR_PICKUP)
 	{
 		return( 0);
 	}
-	if (ch[cn].data[47] && ch[cn].misc_action==DR_USE)
+	if (ch[cn].data[NPD_GARBAGE] && ch[cn].misc_action==DR_USE)
 	{
 		return( 0);
 	}
@@ -1797,7 +1797,7 @@ int npc_driver_high(int cn)
 					indoor2 = 0;
 				}
 
-				if (it[in].temp==ch[cn].data[41])
+				if (it[in].temp==ch[cn].data[NPD_DAYLIGHT])
 				{
 					if (!it[in].active && (globs->dlight<200 || indoor2))
 					{
@@ -1805,7 +1805,7 @@ int npc_driver_high(int cn)
 						ch[cn].misc_target1 = x;
 						ch[cn].misc_target2 = y;
 						ch[cn].goto_x = 0;        // cancel goto, which stems probably from patrol
-						ch[cn].data[58] = 1;
+						ch[cn].data[NPD_JOBPRIO] = 1;
 						return(1);
 					}
 
@@ -1815,11 +1815,11 @@ int npc_driver_high(int cn)
 						ch[cn].misc_target1 = x;
 						ch[cn].misc_target2 = y;
 						ch[cn].goto_x = 0;        // cancel goto, which stems probably from patrol
-						ch[cn].data[58] = 1;
+						ch[cn].data[NPD_JOBPRIO] = 1;
 						return(1);
 					}
 				}
-				if (ch[cn].data[47] && indoor1==indoor2 && (it[in].flags & IF_TAKE) &&
+				if (ch[cn].data[NPD_GARBAGE] && indoor1==indoor2 && (it[in].flags & IF_TAKE) &&
 				    can_go(ch[cn].x, ch[cn].y, it[in].x, it[in].y) &&
 				    do_char_can_see_item(cn, in) && it[in].temp!=18)
 				{
@@ -1827,10 +1827,10 @@ int npc_driver_high(int cn)
 					ch[cn].misc_target1 = x;
 					ch[cn].misc_target2 = y;
 					ch[cn].goto_x = 0;
-					ch[cn].data[58] = 1;
+					ch[cn].data[NPD_JOBPRIO] = 1;
 					return(1);
 				}
-				if (ch[cn].data[47] && indoor1==indoor2 && (it[in].driver==7) &&
+				if (ch[cn].data[NPD_GARBAGE] && indoor1==indoor2 && (it[in].driver==7) &&
 				    can_go(ch[cn].x, ch[cn].y, it[in].x, it[in].y) &&
 				    do_char_can_see_item(cn, in))
 				{
@@ -1844,7 +1844,7 @@ int npc_driver_high(int cn)
 						ch[cn].misc_target1 = x + 1;
 						ch[cn].misc_target2 = y;
 						ch[cn].goto_x = 0;
-						ch[cn].data[58] = 1;
+						ch[cn].data[NPD_JOBPRIO] = 1;
 						return(1);
 					}
 				}
@@ -2264,9 +2264,9 @@ void npc_driver_low(int cn)
 {
 	int n, x, y, m, in, panic, co;
 
-	if (ch[cn].data[25])    // check for special driver routine
+	if (ch[cn].data[NPD_SPECIAL])    // check for special driver routine
 	{
-		switch(ch[cn].data[25])
+		switch(ch[cn].data[NPD_SPECIAL])
 		{
 		case    1:
 			npc_stunrun_low(cn);
@@ -2278,7 +2278,7 @@ void npc_driver_low(int cn)
 			npc_malte_low(cn);
 			return;
 		default:
-			chlog(cn, "unknown special driver %d", ch[cn].data[25]);
+			chlog(cn, "unknown special driver %d", ch[cn].data[NPD_SPECIAL]);
 			break;
 		}
 		return;
@@ -2286,11 +2286,11 @@ void npc_driver_low(int cn)
 
 	if (ch[cn].last_action==ERR_SUCCESS)
 	{
-		ch[cn].data[36] = 0;                                    // reset frust with successful action
+		ch[cn].data[NPD_FRUST] = 0;                                    // reset frust with successful action
 	}
 	else if (ch[cn].last_action==ERR_FAILED)
 	{
-		ch[cn].data[36]++;                                      // increase frust with failed action
+		ch[cn].data[NPD_FRUST]++;                                      // increase frust with failed action
 
 	}
 	// are we supposed to loot graves?
@@ -2306,21 +2306,21 @@ void npc_driver_low(int cn)
 	}
 
 	// did someone call help? - high prio
-	if (ch[cn].data[55] && ch[cn].data[55] + TICKS * 120>globs->ticker && ch[cn].data[54])
+	if (ch[cn].data[NPD_SHOUTTIME] && ch[cn].data[NPD_SHOUTTIME] + TICKS * 120>globs->ticker && ch[cn].data[NPD_SHOUTPOS])
 	{
-		m = ch[cn].data[54];
+		m = ch[cn].data[NPD_SHOUTPOS];
 		ch[cn].goto_x = m % MAPX + get_frust_x_off(globs->ticker);
 		ch[cn].goto_y = m / MAPX + get_frust_y_off(globs->ticker);
-		ch[cn].data[58] = 2;
+		ch[cn].data[NPD_JOBPRIO] = 2;
 		return;
 	}
 
 	// go to last known enemy position and stay there for up to 30 seconds
-	if (ch[cn].data[77] && ch[cn].data[77] + TICKS * 30>globs->ticker)
+	if (ch[cn].data[NPD_ENEMYPOSTIME] && ch[cn].data[NPD_ENEMYPOSTIME] + TICKS * 30>globs->ticker)
 	{
-		m = ch[cn].data[76];
-		ch[cn].goto_x = m % MAPX + get_frust_x_off(ch[cn].data[36]);
-		ch[cn].goto_y = m / MAPX + get_frust_y_off(ch[cn].data[36]);
+		m = ch[cn].data[NPD_ENEMYPOS];
+		ch[cn].goto_x = m % MAPX + get_frust_x_off(ch[cn].data[NPD_FRUST]);
+		ch[cn].goto_y = m / MAPX + get_frust_y_off(ch[cn].data[NPD_FRUST]);
 		return;
 	}
 
@@ -2346,7 +2346,7 @@ void npc_driver_low(int cn)
 					ch[cn].misc_action  = DR_USE;
 					ch[cn].misc_target1 = m % MAPX;
 					ch[cn].misc_target2 = m / MAPX;
-					ch[cn].data[58] = 1;
+					ch[cn].data[NPD_JOBPRIO] = 1;
 					return;
 				}
 			}
@@ -2363,35 +2363,35 @@ void npc_driver_low(int cn)
 				ch[cn].misc_action  = DR_USE;
 				ch[cn].misc_target1 = m % MAPX;
 				ch[cn].misc_target2 = m / MAPX;
-				ch[cn].data[58] = 1;
+				ch[cn].data[NPD_JOBPRIO] = 1;
 				return;
 			}
 		}
 	}
 
-	if (ch[cn].data[10])    // patrol, low
+	if (ch[cn].data[NPD_PATROL1ST])    // patrol, low
 	{
-		n = ch[cn].data[19];
+		n = ch[cn].data[NPD_NEXTSTOP];
 		if (n<10 || n>18)
 		{
-			ch[cn].data[19] = n = 10;
+			ch[cn].data[NPD_NEXTSTOP] = n = 10;
 		}
 
-		if (ch[cn].data[57]>globs->ticker)
+		if (ch[cn].data[NPD_RESTTIME]>globs->ticker)
 		{
 			return;
 		}
 
 		m = ch[cn].data[n];
-		x = m % MAPX + get_frust_x_off(ch[cn].data[36]);
-		y = m / MAPX + get_frust_y_off(ch[cn].data[36]);
-		if (ch[cn].data[36]>20 || abs(ch[cn].x - x) + abs(ch[cn].y - y)<4)
+		x = m % MAPX + get_frust_x_off(ch[cn].data[NPD_FRUST]);
+		y = m / MAPX + get_frust_y_off(ch[cn].data[NPD_FRUST]);
+		if (ch[cn].data[NPD_FRUST]>20 || abs(ch[cn].x - x) + abs(ch[cn].y - y)<4)
 		{
-			if (ch[cn].data[36]<=20)
+			if (ch[cn].data[NPD_FRUST]<=20)
 			{
-				if (ch[cn].data[79])
+				if (ch[cn].data[NPD_PATROLREST])
 				{
-					ch[cn].data[57] = globs->ticker + ch[cn].data[79];
+					ch[cn].data[NPD_RESTTIME] = globs->ticker + ch[cn].data[NPD_PATROLREST];
 				}
 			}
 
@@ -2405,23 +2405,23 @@ void npc_driver_low(int cn)
 				n = 10;
 			}
 
-			ch[cn].data[19] = n;
-			ch[cn].data[36] = 0;
+			ch[cn].data[NPD_NEXTSTOP] = n;
+			ch[cn].data[NPD_FRUST] = 0;
 
 
 			return;
 		}
 		ch[cn].goto_x = x;
 		ch[cn].goto_y = y;
-		ch[cn].data[58] = 0;
+		ch[cn].data[NPD_JOBPRIO] = 0;
 		return;
 	}
-	if (ch[cn].data[60])   //random walk, low
+	if (ch[cn].data[NPD_RANDWALK])   //random walk, low
 	{
-		ch[cn].data[58] = 0;
-		if (ch[cn].data[61]<1)
+		ch[cn].data[NPD_JOBPRIO] = 0;
+		if (ch[cn].data[NPD_ELAPSED]<1)
 		{
-			ch[cn].data[61] = ch[cn].data[60];
+			ch[cn].data[NPD_ELAPSED] = ch[cn].data[NPD_RANDWALK];
 
 			for (panic = 0; panic<5; panic++)
 			{
@@ -2433,14 +2433,14 @@ void npc_driver_low(int cn)
 					continue;
 				}
 
-				if (ch[cn].data[73])   // too far away from origin?
+				if (ch[cn].data[NPD_RANDWALKDIST])   // too far away from origin?
 				{
 					int xo, yo;
 
-					xo = ch[cn].data[29] % MAPX;
-					yo = ch[cn].data[29] / MAPX;
+					xo = ch[cn].data[NPD_RESTPOS] % MAPX;
+					yo = ch[cn].data[NPD_RESTPOS] / MAPX;
 
-					if (abs(x - xo) + abs(y - yo)>ch[cn].data[73])
+					if (abs(x - xo) + abs(y - yo)>ch[cn].data[NPD_RANDWALKDIST])
 					{
 						if (plr_check_target(xo + yo * MAPX))
 						{
@@ -2502,19 +2502,19 @@ void npc_driver_low(int cn)
 		}
 		else
 		{
-			ch[cn].data[61]--;
+			ch[cn].data[NPD_ELAPSED]--;
 		}
 
 		return;
 	}
 
-	if (ch[cn].data[29])    // resting position, lowest prio
+	if (ch[cn].data[NPD_RESTPOS])    // resting position, lowest prio
 	{
-		m = ch[cn].data[29];
-		x = m % MAPX + get_frust_x_off(ch[cn].data[36]);
-		y = m / MAPX + get_frust_y_off(ch[cn].data[36]);
+		m = ch[cn].data[NPD_RESTPOS];
+		x = m % MAPX + get_frust_x_off(ch[cn].data[NPD_FRUST]);
+		y = m / MAPX + get_frust_y_off(ch[cn].data[NPD_FRUST]);
 
-		ch[cn].data[58] = 0;
+		ch[cn].data[NPD_JOBPRIO] = 0;
 		if (ch[cn].x!=x || ch[cn].y!=y)
 		{
 			ch[cn].goto_x = x;
@@ -2522,11 +2522,11 @@ void npc_driver_low(int cn)
 			return;
 		}
 
-		if (ch[cn].dir!=ch[cn].data[30])
+		if (ch[cn].dir!=ch[cn].data[NPD_RESTDIR])
 		{
 			ch[cn].misc_action = DR_TURN;
 
-			switch(ch[cn].data[30])
+			switch(ch[cn].data[NPD_RESTDIR])
 			{
 			case DX_UP:
 				ch[cn].misc_target1 = x;
@@ -2569,20 +2569,20 @@ void npc_driver_low(int cn)
 	}
 
 	// reset talked-to list
-	if (ch[cn].data[67] + (TICKS * 60 * 5)<globs->ticker)
+	if (ch[cn].data[NPD_GREETTIME] + (TICKS * 60 * 5)<globs->ticker)
 	{
-		if (ch[cn].data[37])
+		if (ch[cn].data[NPD_TALK1ST])
 		{
 			for (n = 37; n<41; n++)
 			{
-				ch[cn].data[37] = 1;                            // hope we never have a character nr 1!
+				ch[cn].data[NPD_TALK1ST] = 1;                            // hope we never have a character nr 1!
 			}
 		}
-		ch[cn].data[67] = globs->ticker;
+		ch[cn].data[NPD_GREETTIME] = globs->ticker;
 	}
 
 	// special sub-proc for Shiva (black stronghold mage)
-	if (ch[cn].data[26]==2 && ch[cn].a_mana>ch[cn].mana[5] * 900)
+	if (ch[cn].data[NPD_SPECIALSUB]==2 && ch[cn].a_mana>ch[cn].mana[5] * 900)
 	{
 		for (n = 1, m = 0; n<MAXCHARS; n++)
 		{
@@ -2594,7 +2594,7 @@ void npc_driver_low(int cn)
 			{
 				continue;
 			}
-			if (ch[n].data[42]==27)
+			if (ch[n].data[CHD_GROUP]==27)
 			{
 				m++;
 			}

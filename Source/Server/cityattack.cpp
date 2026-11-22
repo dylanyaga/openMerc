@@ -56,7 +56,7 @@ int npc_cityattack_see(int cn, int co)
 		return( 1);                     // processed it: we cannot see him, so ignore him
 
 	}
-	if (ch[cn].data[42]!=ch[co].data[42])
+	if (ch[cn].data[CHD_GROUP]!=ch[co].data[CHD_GROUP])
 	{
 		if (!(cc = ch[cn].attack_cn) || npc_dist(cn, co)<npc_dist(cn, cc))
 		{
@@ -180,9 +180,9 @@ int npc_cityattack_high(int cn)
 			}
 		}
 
-		if (co && globs->ticker>ch[cn].data[75] && npc_try_spell(cn, co, SK_STUN))
+		if (co && globs->ticker>ch[cn].data[NPD_STUNTIME] && npc_try_spell(cn, co, SK_STUN))
 		{
-			ch[cn].data[75] = globs->ticker + ch[cn].skill[SK_STUN][5] + 18 * 8;
+			ch[cn].data[NPD_STUNTIME] = globs->ticker + ch[cn].skill[SK_STUN][5] + 18 * 8;
 			return(1);
 		}
 		if (ch[cn].a_mana>75000 && npc_try_spell(cn, cn, SK_BLESS))
@@ -209,9 +209,9 @@ int npc_cityattack_high(int cn)
 		{
 			return( 1);
 		}
-		if (co && globs->ticker>ch[cn].data[74] + TICKS * 10 && npc_try_spell(cn, co, SK_GHOST))
+		if (co && globs->ticker>ch[cn].data[NPD_GHOSTTIME] + TICKS * 10 && npc_try_spell(cn, co, SK_GHOST))
 		{
-			ch[cn].data[74] = globs->ticker;
+			ch[cn].data[NPD_GHOSTTIME] = globs->ticker;
 			return(1);
 		}
 
@@ -233,13 +233,13 @@ int npc_moveto(int cn, int x, int y)
 
 	if (abs(ch[cn].x - x)<3 && abs(ch[cn].y - y)<3)
 	{
-		ch[cn].data[1] = 0;
+		ch[cn].data[CA_FAILEDMOVES] = 0;
 		return(1);
 	}
 
-	if (ch[cn].data[1]==0 && npc_check_target(x, y))
+	if (ch[cn].data[CA_FAILEDMOVES]==0 && npc_check_target(x, y))
 	{
-		ch[cn].data[1]++;
+		ch[cn].data[CA_FAILEDMOVES]++;
 		ch[cn].goto_x = x;
 		ch[cn].goto_y = y;
 		return(0);
@@ -249,30 +249,30 @@ int npc_moveto(int cn, int x, int y)
 	{
 		for (dy = 0; dy<3; dy++, tries++)
 		{
-			if (ch[cn].data[1]<tries && npc_check_target(x + dx, y + dy))
+			if (ch[cn].data[CA_FAILEDMOVES]<tries && npc_check_target(x + dx, y + dy))
 			{
-				ch[cn].data[1]++;
+				ch[cn].data[CA_FAILEDMOVES]++;
 				ch[cn].goto_x = x + dx;
 				ch[cn].goto_y = y + dy;
 				return(0);
 			}
-			if (ch[cn].data[1]<tries && npc_check_target(x - dx, y + dy))
+			if (ch[cn].data[CA_FAILEDMOVES]<tries && npc_check_target(x - dx, y + dy))
 			{
-				ch[cn].data[1]++;
+				ch[cn].data[CA_FAILEDMOVES]++;
 				ch[cn].goto_x = x - dx;
 				ch[cn].goto_y = y + dy;
 				return(0);
 			}
-			if (ch[cn].data[1]<tries && npc_check_target(x + dx, y - dy))
+			if (ch[cn].data[CA_FAILEDMOVES]<tries && npc_check_target(x + dx, y - dy))
 			{
-				ch[cn].data[1]++;
+				ch[cn].data[CA_FAILEDMOVES]++;
 				ch[cn].goto_x = x + dx;
 				ch[cn].goto_y = y - dy;
 				return(0);
 			}
-			if (ch[cn].data[1]<tries && npc_check_target(x - dx, y - dy))
+			if (ch[cn].data[CA_FAILEDMOVES]<tries && npc_check_target(x - dx, y - dy))
 			{
-				ch[cn].data[1]++;
+				ch[cn].data[CA_FAILEDMOVES]++;
 				ch[cn].goto_x = x - dx;
 				ch[cn].goto_y = y - dy;
 				return(0);
@@ -281,7 +281,7 @@ int npc_moveto(int cn, int x, int y)
 		}
 	}
 
-	ch[cn].data[1] = 0;
+	ch[cn].data[CA_FAILEDMOVES] = 0;
 
 	return(0);
 }
@@ -300,7 +300,7 @@ void npc_cityattack_low(int cn)
 {
 	int ret = 0;
 
-	switch(ch[cn].data[0])
+	switch(ch[cn].data[CA_STATE])
 	{
 	case    0:
 		ret = npc_moveto(cn, 456, 356);
@@ -335,6 +335,6 @@ void npc_cityattack_low(int cn)
 	}
 	if (ret)
 	{
-		ch[cn].data[0]++;
+		ch[cn].data[CA_STATE]++;
 	}
 }

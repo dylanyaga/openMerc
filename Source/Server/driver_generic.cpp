@@ -22,7 +22,7 @@ int follow_driver(int cn, int co)
 		return( 0);
 	}
 
-	if (!(IS_COMPANION(cn) && ch[cn].data[63]==co) && !do_char_can_see(cn, co))
+	if (!(IS_COMPANION(cn) && ch[cn].data[CHD_MASTER]==co) && !do_char_can_see(cn, co))
 	{
 		return( 0);
 	}
@@ -167,12 +167,12 @@ void player_driver_med(int cn)
 {
 	int co; //,m,dir,x,y;
 
-	if (ch[cn].data[12] + TICKS * 15>globs->ticker)
+	if (ch[cn].data[CHD_FOLLOWSUSPEND] + TICKS * 15>globs->ticker)
 	{
 		return;
 	}
 
-	if ((co = ch[cn].data[10])!=0)
+	if ((co = ch[cn].data[CHD_FOLLOWING])!=0)
 	{
 		follow_driver(cn, co);
 	}

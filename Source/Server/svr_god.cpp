@@ -3335,9 +3335,9 @@ void god_grolm_info(int cn)
 	}
 
 	do_char_log(cn, 2, "Current state=%s, runs=%d, timer=%2.2fm, id=%d.\n",
-	            (ch[co].data[22]>=0 || ch[co].data[22]<=2) ? states[ch[co].data[22]] : "unknown",
-	            ch[co].data[40],
-	            (double)(globs->ticker - ch[co].data[23]) / (TICKS * 60.0),
+	            (ch[co].data[SR_STATE]>=0 || ch[co].data[SR_STATE]<=2) ? states[ch[co].data[SR_STATE]] : "unknown",
+	            ch[co].data[SR_RUNS],
+	            (double)(globs->ticker - ch[co].data[SR_HOMETIME]) / (TICKS * 60.0),
 	            co);
 }
 
@@ -3359,13 +3359,13 @@ void god_grolm_start(int cn)
 		return;
 	}
 
-	if (ch[co].data[22]!=0)
+	if (ch[co].data[SR_STATE]!=0)
 	{
 		do_char_log(cn, 1, "Grolmy is already moving.\n");
 		return;
 	}
 
-	ch[co].data[22] = 1;
+	ch[co].data[SR_STATE] = 1;
 }
 
 void god_gargoyle(int cn)

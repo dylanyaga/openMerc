@@ -301,7 +301,7 @@ void effect_tick(void)
 
 				in = god_create_item(170);
 				it[in].data[0] = co;
-				if (ch[co].data[99])
+				if (ch[co].data[CHD_BODY_PLAYER])
 				{
 					it[in].max_age[0] *= 4;
 				}
@@ -490,7 +490,7 @@ void effect_tick(void)
 			if (fx[n].duration<1)
 			{
 				fx[n].used = USE_EMPTY;
-				ch[fx[n].data[0]].data[96] &= ~fx[n].data[1];
+				ch[fx[n].data[0]].data[CHD_QUEUEDSPELLS] &= ~fx[n].data[1];
 			}
 		}
 		if (fx[n].type==12)     // death mist

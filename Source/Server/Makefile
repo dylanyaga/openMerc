@@ -58,6 +58,8 @@ HEADERS = admin_labels.h admin_web.h web_internal.h json.h admin_users.h web.h w
 
 SERVERDIR = /home/merc
 # the web site's address for Caddy (a domain name = HTTPS) and merc-server's web port
+# (Caddy forwards to it and a new server.conf gets it as web_port; 8080 taken
+# on this machine? make install WEB_PORT=8090)
 SITE_ADDRESS ?= :80
 WEB_PORT  ?= 8080
 # what the old make install copied there (cp -R Web/*), removed by make install
@@ -214,7 +216,17 @@ install: site all seed
 	@# merc-server replaces the old server, respawn and password programs and the scripts
 	sudo rm -f $(SERVERDIR)/server $(SERVERDIR)/respawn $(SERVERDIR)/password $(SERVERDIR)/start.sh $(SERVERDIR)/shutdown.sh
 	sudo cp server.conf.example $(SERVERDIR)/
-	[ -f $(SERVERDIR)/server.conf ] || sudo install -m 600 server.conf.example $(SERVERDIR)/server.conf
+	@# a new server.conf gets web_port = WEB_PORT, the port Caddy is pointed at
+	@# below; an existing one is never changed, only checked
+	@if [ ! -f $(SERVERDIR)/server.conf ]; then \
+		sed 's/^web_port *=.*/web_port = $(WEB_PORT)/' server.conf.example \
+			| sudo install -m 600 /dev/stdin $(SERVERDIR)/server.conf; \
+	else \
+		port=$$(sudo sed -n 's/^web_port *= *\([0-9]*\).*/\1/p' $(SERVERDIR)/server.conf | tail -n 1); \
+		if [ "$${port:-8080}" != "$(WEB_PORT)" ]; then \
+			echo "WARNING: $(SERVERDIR)/server.conf has web_port = $${port:-8080}, but Caddy is set up for $(WEB_PORT):"; \
+			echo "         change one (make install WEB_PORT=$${port:-8080}, or web_port in server.conf)"; fi; \
+	fi
 	@# the old example's "storage = dat" would stop the server now
 	sudo sed -i 's/^storage *= *dat *$$/# storage = dat (removed by make install: the world is in world.db now)/' \
 		$(SERVERDIR)/server.conf

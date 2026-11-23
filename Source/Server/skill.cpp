@@ -155,7 +155,7 @@ struct s_skilltab skilltab[MAXSKILL] = {
 		}
 	},
 	{
-		16, 'R', "Guardian Angel", "Spell: Teleport to temple if hp<15%%.",
+		16, 'R', "Guardian Angel", "Spell: No permanent HP/mana loss at death, may keep items. Stops regeneration.",
 		{
 			AT_BRAVE,
 			AT_INT,

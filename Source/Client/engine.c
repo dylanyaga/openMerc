@@ -96,7 +96,7 @@ struct skilltab  _skilltab[50] = {
 	},
 	{15, 'R', "Recall",          "Spell: Teleport to temple (Cost: 15 Mana).",              {AT_BRAVE, AT_INT,   AT_WILL }
 	},
-	{16, 'R', "Guardian Angel",  "Spell: Avoid loss of HPs and items on death.",            {AT_BRAVE, AT_INT,   AT_WILL }
+	{16, 'R', "Guardian Angel",  "Spell: No permanent HP/mana loss at death, may keep items. Stops regeneration.", {AT_BRAVE, AT_INT,   AT_WILL }
 	},
 	{17, 'R', "Protection",      "Spell: Enhance Armor of target (Cost: 15 Mana).",         {AT_BRAVE, AT_INT,   AT_WILL }
 	},

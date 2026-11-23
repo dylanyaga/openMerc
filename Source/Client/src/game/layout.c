@@ -106,13 +106,13 @@ void layout_modern(int w, int h)
     right_x0 = x0;
     /* the spell rows that fit above the compass's title: everything below
        the spells takes 575 lines plus 44 per row of spells */
-    right_spell_cap = max(1, (h - 108 - TITLE_H - 2 - 8 - 575) / SPELL_H);
+    right_spell_cap = max(1, (h - 100 - TITLE_H - 2 - 8 - 575) / SPELL_H);
     place_right(1);
     /* the compass and the buttons end where the chat does (h - 4) */
-    ui[UI_AUTOWALK] = (struct ui_rect){x0 + 2, h - 108, 128, 104};
-    /* the buttons' art (194 x 96, drawn at +2/+3) in a box as tall as the
-       compass's, beside it, under a title of the same width */
-    ui[UI_BUTTONS] = (struct ui_rect){x0 + 132, h - 108 + 4 - 3, 196, 100};
+    ui[UI_AUTOWALK] = (struct ui_rect){x0 + 2, h - 100, 128, 96}; /* as tall as the buttons' art */
+    /* the buttons' art (194 x 96, drawn at +2/+3, its own gold border)
+       beside the compass, under a title of the same width */
+    ui[UI_BUTTONS] = (struct ui_rect){x0 + 132, h - 100 - 3, 196, 100};
 
     /* bottom: the chat between the columns */
     /* level with the minimap's frame and as tall (24 lines) */
@@ -498,7 +498,6 @@ void ui_draw_frame(void)
     ui_title(x0 + 2, ui[UI_SPELLS].y - TITLE_H - 2, RIGHT_W - 4, "ACTIVE SPELLS");
     ui_draw_box(ui[UI_SPELLS].x, ui[UI_SPELLS].y, ui[UI_SPELLS].w, ui[UI_SPELLS].h);
     autowalk_frame();
-    ui_draw_box(ui[UI_BUTTONS].x + 2, ui[UI_AUTOWALK].y, 194, ui[UI_AUTOWALK].h);
     piece(606, 503, 194, 96, ui[UI_BUTTONS].x + 2, ui[UI_BUTTONS].y + 3); /* buttons */
     log_frame();
     /* the chat's and the buttons' titles, level with the map's and the compass's */

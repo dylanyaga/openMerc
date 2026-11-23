@@ -188,6 +188,10 @@ $(LIBPNG): $(PNG_OBJS)
 # files are lower-cased (11.WAV -> 11.wav): the game asks for lower case
 # and Linux file names are case-sensitive. The cursors are the original
 # .cur files, read by platform_sdl.c.
+# res/setup_back.png is the setup screen's backdrop, copied in as sprite 5
+# (made from the website's Source/Server/Web/gfx/back4.gif: blue channel,
+# 3x3 median + 0.6 blur (wrapping) against its dither, auto-levelled,
+# x0.36, as red)
 package: $(EXE)
 	mkdir -p $(PKG)/gfx $(PKG)/sfx $(PKG)/cursors
 	cp -u "$(RES)/Packaged Graphics/"*.dat "$(RES)/Packaged Graphics/"*.idx $(PKG)/
@@ -195,9 +199,6 @@ package: $(EXE)
 		cp -u "$$f" "$(PKG)/sfx/$$(basename "$$f" | tr 'A-Z' 'a-z')"; \
 	done
 	cp -u res/mouse.cur res/cursor*.cur $(PKG)/cursors/
-	# the setup screen's backdrop, sprite 5 (made from the website's
-	# Source/Server/Web/gfx/back4.gif: blue channel, 3x3 median + 0.6 blur
-	# (wrapping) against its dither, auto-levelled, x0.36, as red)
 	cp -u res/setup_back.png $(PKG)/gfx/00005.png
 ifeq ($(PLAT),windows)
 	cp -u $(SDL_DIR)/bin/SDL3.dll $(PKG)/

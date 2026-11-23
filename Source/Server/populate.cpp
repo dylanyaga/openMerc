@@ -13,6 +13,8 @@
 #include <fcntl.h>
 #include <unistd.h>
 
+#include <vector>
+
 #include "server.h"
 #include "driver.h"
 
@@ -1353,301 +1355,186 @@ void pop_wipe(void)
 	}
 }
 
+/* the characters "remove" keeps: players and their corpses */
+static bool remove_keeps(Character c)
+{
+	if (c->used==USE_EMPTY)
+	{
+		return(false);
+	}
+	if (c.is_body())
+	{
+		return(c.data(CHD_BODY_PLAYER)!=0);
+	}
+	return(c.is_player());
+}
+
+/* a character number that no longer leads anywhere becomes 0 */
+static unsigned short remove_unlink(unsigned short cn, const std::vector<bool> &gone)
+{
+	return((cn>0 && cn<MAXCHARS && gone[cn]) ? 0 : cn);
+}
+
+/* remove (the job): everything except the players, their corpses and what
+   they carry, wear or keep in a depot. NPCs, NPC corpses and graves, loose
+   takeable items, respawn timers and the effects that would bring an NPC
+   back go; the built world (doors, chests, signs, torches: items that can't
+   be taken) and short visual effects stay. `populate` brings the NPCs back.
+   (The original saved the players to files in .tmp/ for a pop_load that was
+   never finished; this does the whole job in the world.) */
 void pop_remove(void)
 {
-	int h1, h2, h3, n, m, in, chc = 0, itc = 0;
+	std::vector<bool> char_gone(MAXCHARS), item_keep(MAXITEM);
+	int n, m, in, chars = 0, items = 0, effects = 0;
 
-	xlog("Saving players...");
-
-	h1 = open(".tmp/char.dat", O_RDWR | O_CREAT | O_TRUNC, 0600);
-	h2 = open(".tmp/item.dat", O_RDWR | O_CREAT | O_TRUNC, 0600);
-	h3 = open(".tmp/global.dat", O_RDWR | O_CREAT | O_TRUNC, 0600);
-
-	if (h1==-1 || h2==-1 || h3==-1)
+	for (n = 1; n<MAXCHARS; n++)
 	{
-		xlog("pop remove failed: could not create temporary file.");
-		return;
+		Character c(n);
+		if (c->used==USE_EMPTY)
+		{
+			continue;
+		}
+		if (!remove_keeps(c))
+		{
+			char_gone[n] = true;
+			continue;
+		}
+		for (m = 0; m<40; m++)
+		{
+			if ((in = c->item[m])>0 && in<MAXITEM) item_keep[in] = true;
+		}
+		for (m = 0; m<20; m++)
+		{
+			if ((in = c->worn[m])>0 && in<MAXITEM) item_keep[in] = true;
+			if ((in = c->spell[m])>0 && in<MAXITEM) item_keep[in] = true;
+		}
+		for (m = 0; m<62; m++)
+		{
+			if ((in = c->depot[m])>0 && in<MAXITEM) item_keep[in] = true;
+		}
+		if ((in = c->citem)>0 && in<MAXITEM) item_keep[in] = true;
+	}
+
+	/* the effects first: some still point at characters that go */
+	for (n = 1; n<MAXEFFECT; n++)
+	{
+		struct effect &fx = world.effects[n];
+		bool go = false;
+
+		if (fx.used==USE_EMPTY)
+		{
+			continue;
+		}
+		switch (fx.type)
+		{
+		case FX_RESPAWNTIMER:
+		case FX_RESPAWNMIST:
+			go = true;
+			break;
+		case FX_DEATHMIST:
+		case FX_TOMB:
+			go = fx.data[FXD_CHAR]>=MAXCHARS || char_gone[fx.data[FXD_CHAR]];
+			break;
+		case FX_UNQUEUESPELL:
+			go = fx.data[FXD_SPELL_CHAR]>=MAXCHARS || char_gone[fx.data[FXD_SPELL_CHAR]];
+			break;
+		case FX_ITEMANIM:
+			fx.data[FXD_ANIM_MONSTER] = 0;   // the animation runs out, no monster comes
+			break;
+		}
+		if (!go)
+		{
+			continue;
+		}
+		/* what the effect drew on its tile (or blocked) goes with it */
+		m = fx.data[FXD_X] + fx.data[FXD_Y] * MAPX;
+		if (m>=0 && m<MAPX * MAPY)
+		{
+			if (fx.type==FX_TOMB || (fx.type==FX_RESPAWNMIST && fx.duration<9))
+			{
+				world.map[m].flags &= ~MF_MOVEBLOCK;
+			}
+			world.map[m].flags &= ~(MF_GFX_DEATH | MF_GFX_TOMB);
+		}
+		fx.used = USE_EMPTY;
+		effects++;
 	}
 
 	for (n = 1; n<MAXCHARS; n++)
 	{
-		if (world.chars[n].used==USE_EMPTY)
+		if (!char_gone[n])
 		{
 			continue;
 		}
-		if (!(world.chars[n].flags & (CF_PLAYER)))
+		god_destroy_items(n);
+		if (world.chars[n].used==USE_ACTIVE && !(world.chars[n].flags & CF_BODY))
+		{
+			plr_map_remove(n);
+		}
+		world.chars[n].used = USE_EMPTY;
+		chars++;
+	}
+
+	for (n = 1; n<MAXITEM; n++)
+	{
+		struct item &it = world.items[n];
+
+		if (it.used==USE_EMPTY || item_keep[n])
 		{
 			continue;
 		}
-		if (world.chars[n].flags & CF_BODY)
+		if (it.driver==IDR_TOMB)
+		{
+			unsigned int body = it.data[IDD_TOMB_BODY];
+			if (body>0 && body<MAXCHARS && !char_gone[body] && world.chars[body].used!=USE_EMPTY)
+			{
+				continue;                       // a player's grave
+			}
+		}
+		else if (!(it.flags & IF_TAKE) && !it.carried)
+		{
+			continue;                               // part of the built world
+		}
+		if (it.used==USE_ACTIVE && !it.carried && it.x>0 && it.x<MAPX && it.y>0 && it.y<MAPY)
+		{
+			m = it.x + it.y * MAPX;
+			if (world.map[m].it==(unsigned int)n)
+			{
+				if (it.light[it.active ? 1 : 0])
+				{
+					do_add_light(it.x, it.y, -it.light[it.active ? 1 : 0]);
+				}
+				world.map[m].it = 0;
+			}
+		}
+		it.used = USE_EMPTY;
+		items++;
+	}
+
+	/* the players' links to characters that are gone */
+	for (n = 1; n<MAXCHARS; n++)
+	{
+		struct character &c = world.chars[n];
+
+		if (c.used==USE_EMPTY)
 		{
 			continue;
 		}
-
-		for (m = 0; m<40; m++)
+		c.attack_cn = remove_unlink(c.attack_cn, char_gone);
+		c.skill_target1 = remove_unlink(c.skill_target1, char_gone);
+		c.current_enemy = remove_unlink(c.current_enemy, char_gone);
+		for (m = 0; m<4; m++)
 		{
-			if ((in = world.chars[n].item[m])!=0)
-			{
-				xwrite(h2, &world.items[in], sizeof(struct item));
-				itc++;
-			}
+			c.enemy[m] = remove_unlink(c.enemy[m], char_gone);
 		}
-
-		for (m = 0; m<20; m++)
+		if (c.data[CHD_COMPANION]>0 && c.data[CHD_COMPANION]<MAXCHARS && char_gone[c.data[CHD_COMPANION]])
 		{
-			if ((in = world.chars[n].worn[m])!=0)
-			{
-				xwrite(h2, &world.items[in], sizeof(struct item));
-				itc++;
-			}
-		}
-
-		for (m = 0; m<20; m++)
-		{
-			if ((in = world.chars[n].spell[m])!=0)
-			{
-				xwrite(h2, &world.items[in], sizeof(struct item));
-				itc++;
-			}
-		}
-
-		for (m = 0; m<62; m++)
-		{
-			if ((in = world.chars[n].depot[m])!=0)
-			{
-				xwrite(h2, &world.items[in], sizeof(struct item));
-				itc++;
-			}
-		}
-
-		world.chars[n].data[CHD_SAVEINDEX] = n;
-		xwrite(h1, &world.chars[n], sizeof(struct character));
-		chc++;
-	}
-
-	xwrite(h3, world.globals.data(), sizeof(struct global));
-
-/*	for (m=0; m<MAPX*MAPY; m++) {
-                if ((in=world.map[m].it)!=0) {
-                        if (reason to keep a takeable object) {
-
-                                write(h2,&world.items[in],sizeof(struct item));
-                                itc++;
-                        ]
-                }
-        }*/
-
-	close(h3);
-	close(h2);
-	close(h1);
-
-	xlog("Saved %d chars, %d items.", chc, itc);
-}
-
-void pop_load(void)
-{
-	int h1, h2, h3, n, m, in, chc = 0, itc = 0;
-	struct character ctmp;
-	struct item itmp;
-
-	xlog("Loading players...");
-
-	h1 = open(".tmp/char.dat", O_RDONLY);
-	h2 = open(".tmp/item.dat", O_RDONLY);
-	h3 = open(".tmp/global.dat", O_RDONLY);
-
-	if (h1==-1 || h2==-1 || h3==-1)
-	{
-		xlog("pop load failed: could not open temporary file.");
-		return;
-	}
-
-	while (1)
-	{
-		if (read(h1, &ctmp, sizeof(struct character))<1)
-		{
-			break;
-		}
-		n = ctmp.data[CHD_SAVEINDEX];
-
-		if (world.chars[n].used!=USE_EMPTY)
-		{
-			xlog("Character slot %d to be loaded to not empty!", n);
-			for (m = 0; m<40; m++)
-			{
-				if ((in = world.chars[n].item[m])!=0)
-				{
-					world.items[in].used = USE_EMPTY;
-				}
-			}
-			for (m = 0; m<20; m++)
-			{
-				if ((in = world.chars[n].spell[m])!=0)
-				{
-					world.items[in].used = USE_EMPTY;
-				}
-			}
-			for (m = 0; m<20; m++)
-			{
-				if ((in = world.chars[n].worn[m])!=0)
-				{
-					world.items[in].used = USE_EMPTY;
-				}
-			}
-			if ((in = world.chars[n].citem)!=0)
-			{
-				world.items[in].used = USE_EMPTY;
-			}
-		}
-		world.chars[n] = ctmp;
-		chc++;
-
-		for (m = 0; m<40; m++)
-		{
-			if (world.chars[n].item[m])
-			{
-				for (in = 1; in<MAXITEM; in++)
-				{
-					if (world.items[in].used==USE_EMPTY)
-					{
-						break;
-					}
-				}
-				if (in==MAXITEM)
-				{
-					xlog("MAXITEM reached.");
-					break;
-				}
-
-				xread(h2, &world.items[in], sizeof(struct item));
-				itc++;
-
-				world.chars[n].item[m] = in;
-			}
-		}
-
-		for (m = 0; m<20; m++)
-		{
-			if (world.chars[n].worn[m])
-			{
-				for (in = 1; in<MAXITEM; in++)
-				{
-					if (world.items[in].used==USE_EMPTY)
-					{
-						break;
-					}
-				}
-				if (in==MAXITEM)
-				{
-					xlog("MAXITEM reached.");
-					break;
-				}
-
-				xread(h2, &world.items[in], sizeof(struct item));
-				itc++;
-
-				world.chars[n].worn[m] = in;
-			}
-		}
-
-		for (m = 0; m<20; m++)
-		{
-			if (world.chars[n].spell[m])
-			{
-				for (in = 1; in<MAXITEM; in++)
-				{
-					if (world.items[in].used==USE_EMPTY)
-					{
-						break;
-					}
-				}
-				if (in==MAXITEM)
-				{
-					xlog("MAXITEM reached.");
-					break;
-				}
-
-				xread(h2, &world.items[in], sizeof(struct item));
-				itc++;
-
-				world.chars[n].spell[m] = in;
-			}
-		}
-
-		for (m = 0; m<62; m++)
-		{
-			if (world.chars[n].depot[m])
-			{
-				for (in = 1; in<MAXITEM; in++)
-				{
-					if (world.items[in].used==USE_EMPTY)
-					{
-						break;
-					}
-				}
-				if (in==MAXITEM)
-				{
-					xlog("MAXITEM reached.");
-					break;
-				}
-
-				xread(h2, &world.items[in], sizeof(struct item));
-				itc++;
-
-				world.chars[n].depot[m] = in;
-			}
-		}
-		if (world.chars[n].flags & (CF_PLAYER))
-		{
-			world.globals->players_created++;                      // this is useless now (?)
-		}
-		else
-		{
-			world.map[world.chars[n].x + world.chars[n].y * MAPX].ch = n;
+			c.data[CHD_COMPANION] = 0;
 		}
 	}
 
-	xread(h3, world.globals.data(), sizeof(struct global));
-
-	while (1)
-	{
-		if (read(h2, &itmp, sizeof(struct item))<1)
-		{
-			break;
-		}
-		for (m = 1; m<MAXITEM; m++)
-		{
-			if (world.items[m].used==USE_EMPTY)
-			{
-				break;
-			}
-		}
-		if (m==MAXITEM)
-		{
-			xlog("PANIC: Maxitem reached!");
-			break;
-		}
-		world.items[m] = itmp;
-		in = world.map[world.items[m].x + world.items[m].y * MAPX].it;
-		if (in)
-		{
-			xlog("Destroyed object %s (%d) on %d,%d",
-			     world.items[in].name, in,
-			     world.items[in].x, world.items[in].y);
-			world.items[in].used = USE_EMPTY;
-		}
-		world.map[world.items[m].x + world.items[m].y * MAPX].it = m;
-		xlog("Dropped object %s (%d) on %d,%d",
-		     world.items[m].name, in,
-		     world.items[m].x, world.items[m].y);
-		itc++;
-	}
-
-	close(h3);
-	close(h2);
-	close(h1);
-
-	xlog("Loaded %d chars, %d items.", chc, itc);
+	xlog("Removed %d characters (with what they carried), %d loose items and %d effects; the players, "
+	     "their corpses and their items stay. populate brings the NPCs back.", chars, items, effects);
 }
 
 void populate(void)
@@ -1655,10 +1542,6 @@ void populate(void)
 	int n, m;
 
 	xlog("Started Populate");
-
-	/*xlog("Load");
-
-	   pop_load();*/
 
 	xlog("Creating NPCs from Templates");
 

@@ -1,0 +1,145 @@
+/*
+ * The world jobs in populate.cpp: remove (everything but the players), then
+ * populate (the NPCs come back).
+ */
+#include "testutil.h"
+
+#include <set>
+
+#include "server.h"
+#include "funcs.h"
+#include "itemdrivers.h"
+#include "effects.h"
+#include "chardata.h"
+
+/* every item a character carries, wears, casts or keeps in a depot */
+static std::set<int> items_of(int cn)
+{
+	std::set<int> out;
+	struct character &c = world.chars[cn];
+
+	for (int m = 0; m<40; m++) if (c.item[m]) out.insert(c.item[m]);
+	for (int m = 0; m<20; m++) if (c.worn[m]) out.insert(c.worn[m]);
+	for (int m = 0; m<20; m++) if (c.spell[m]) out.insert(c.spell[m]);
+	for (int m = 0; m<62; m++) if (c.depot[m]) out.insert(c.depot[m]);
+	if (c.citem) out.insert(c.citem);
+	return(out);
+}
+
+static int count_effects(int type)
+{
+	int n, cnt = 0;
+
+	for (n = 1; n<MAXEFFECT; n++)
+	{
+		if (world.effects[n].used!=USE_EMPTY && world.effects[n].type==type) cnt++;
+	}
+	return(cnt);
+}
+
+TEST_CASE("remove: the players and their items stay, the NPCs and loose items go; populate brings the NPCs back")
+{
+	OpenWorld w;
+	std::vector<int> players;
+	std::set<int> player_items, built, npc_templates;
+	int n, npc = first_npc();
+
+	for (n = 1; n<MAXCHARS; n++)
+	{
+		if (world.chars[n].used==USE_EMPTY) continue;
+		if (world.chars[n].flags & CF_PLAYER)
+		{
+			players.push_back(n);
+		}
+		if ((world.chars[n].flags & CF_PLAYER) || world.chars[n].data[CHD_BODY_PLAYER])     // players and their corpses
+		{
+			for (int in : items_of(n)) player_items.insert(in);
+		}
+		else if (world.chars[n].used==USE_ACTIVE && !(world.chars[n].flags & CF_BODY) &&
+		         (world.char_templates[world.chars[n].temp].flags & CF_RESPAWN))
+		{
+			npc_templates.insert(world.chars[n].temp);   // those that respawn by themselves
+		}
+	}
+	for (n = 1; n<MAXITEM; n++)
+	{
+		if (world.items[n].used!=USE_EMPTY && !(world.items[n].flags & IF_TAKE) && !world.items[n].carried &&
+		    world.items[n].driver!=IDR_TOMB)
+		{
+			built.insert(n);
+		}
+	}
+	REQUIRE(players.size()==2);
+	REQUIRE(!player_items.empty());
+	REQUIRE(npc);
+	REQUIRE(!built.empty());
+	world.chars[players[0]].data[CHD_COMPANION] = npc;     // a link that must not survive
+	world.chars[players[0]].attack_cn = npc;
+
+	pop_remove();
+
+	for (n = 1; n<MAXCHARS; n++)
+	{
+		if (world.chars[n].used==USE_EMPTY) continue;
+		INFO("character ", n);
+		CHECK(((world.chars[n].flags & CF_PLAYER) || world.chars[n].data[CHD_BODY_PLAYER]));
+	}
+	for (int cn : players)
+	{
+		CHECK(v(world.chars[cn].used)!=USE_EMPTY);
+	}
+	for (int in : player_items)
+	{
+		INFO("player item ", in);
+		CHECK(v(world.items[in].used)!=USE_EMPTY);
+	}
+	for (int in : built)
+	{
+		INFO("built item ", in);
+		CHECK(v(world.items[in].used)!=USE_EMPTY);
+	}
+	CHECK(v(world.chars[players[0]].data[CHD_COMPANION])==0);
+	CHECK(v(world.chars[players[0]].attack_cn)==0);
+	CHECK(count_effects(FX_RESPAWNTIMER)==0);
+	CHECK(count_effects(FX_RESPAWNMIST)==0);
+
+	/* the map points only at what is left, and every item left belongs somewhere */
+	for (int m = 0; m<MAPX * MAPY; m++)
+	{
+		if (world.map[m].ch)
+		{
+			INFO("tile ", m);
+			CHECK(v(world.chars[world.map[m].ch].used)!=USE_EMPTY);
+		}
+		if (world.map[m].it)
+		{
+			INFO("tile ", m);
+			CHECK(v(world.items[world.map[m].it].used)!=USE_EMPTY);
+		}
+	}
+	for (n = 1; n<MAXITEM; n++)
+	{
+		if (world.items[n].used==USE_EMPTY) continue;
+		INFO("item ", n);
+		CHECK((player_items.count(n) || built.count(n) || world.items[n].driver==IDR_TOMB));
+	}
+
+	/* populate: every kind of NPC that lived before and respawns by itself gets
+	   its respawn timer again (the others, e.g. what spawner items make, come
+	   back the way they came, as in a fresh world) */
+	populate();
+	std::set<int> timers;
+	for (n = 1; n<MAXEFFECT; n++)
+	{
+		if (world.effects[n].used!=USE_EMPTY && world.effects[n].type==FX_RESPAWNTIMER)
+		{
+			timers.insert(world.effects[n].data[FXD_TEMPLATE]);
+		}
+	}
+	REQUIRE(npc_templates.size()>100);
+	for (int t : npc_templates)
+	{
+		INFO("template ", t);
+		CHECK(timers.count(t)==1);
+	}
+}

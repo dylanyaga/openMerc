@@ -82,7 +82,7 @@ const Command commands[] = {
 	{ "populate", Cmd::maintenance, MaintJob::populate, O_LOG | O_YES, 0, 0, "",
 	  "create the NPCs (and their items) of all templates", true, "populate" },
 	{ "remove", Cmd::maintenance, MaintJob::remove, O_LOG | O_YES, 0, 0, "",
-	  "remove everything except the players and what they carry", true, "remove" },
+	  "remove the NPCs and loose items; the players, their corpses and what they carry stay (then: populate)", true, "remove" },
 	{ "wipe", Cmd::maintenance, MaintJob::wipe, O_LOG | O_YES, 0, 0, "",
 	  "empty the world: all characters (players too), items and statistics", true, "wipe" },
 	{ "lights", Cmd::maintenance, MaintJob::lights, O_LOG, 0, 0, "",

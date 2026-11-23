@@ -3,7 +3,7 @@
 #
 # Linux (default): native gcc
 #   make            build the runnable client in build/linux/
-#   make run        build, then run it (server must be on 127.0.0.1:5555)
+#   make run        build, then run it (connects to the built-in server, below)
 #   make install    install for the current user, with a menu launcher
 #                   (~/.local/share/openMerc/; make uninstall removes it again)
 #   Needs: sudo apt install libsdl3-dev
@@ -21,6 +21,13 @@
 #   make clean      removes this platform's build, but keeps merc.dat and
 #                   *.moa in its game folder; deps/ is kept
 #   make test       the unit tests (native, whatever PLATFORM is)
+#
+# The server the client connects to is built in (there is no main server:
+# each operator builds the client for theirs):
+#   make SERVER=play.example.org         (port 5555)
+#   make SERVER=play.example.org:5556
+#   default 127.0.0.1:5555; works with PLATFORM=windows too. Players can still
+#   override it: openmerc -h <host> -p <port>.
 #
 # Layout: build/linux/ and build/windows/ are the games (start the program
 # there); build/obj/<platform>/ holds the compiled pieces, build/obj/test/
@@ -86,7 +93,28 @@ CFLAGS   = -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Wno-pointer-sign \
 # the sources are in src/<folder>/ (README: Source layout); includes are
 # written from src/ ("gfx/render.h"). In link order.
 SRCS     = src/app/main.c src/app/options.c src/gfx/render.c src/game/engine.c src/game/input.c \
-           src/net/protocol.c src/gfx/sprite_files.c src/app/setup_screen.c $(PLAT_SRCS)
+           src/net/protocol.c src/gfx/sprite_files.c src/app/setup_screen.c src/app/cmdline.c $(PLAT_SRCS)
+
+.DEFAULT_GOAL := all
+
+# the built-in server: SERVER=host[:port] (a name or IPv4 address)
+SERVER ?=
+ifneq ($(SERVER),)
+ifneq ($(shell printf '%s' '$(SERVER)' | grep -Ex '[A-Za-z0-9.-]{1,83}(:[0-9]{1,5})?'),$(SERVER))
+$(error SERVER=$(SERVER): expected host or host:port (a name or IPv4 address))
+endif
+SERVER_HOST := $(firstword $(subst :, ,$(SERVER)))
+SERVER_PORT := $(word 2,$(subst :, ,$(SERVER)))
+SERVER_CFLAGS := -DMHOST='"$(SERVER_HOST)"' $(if $(SERVER_PORT),-DMPORT=$(SERVER_PORT))
+endif
+# cmdline.o is rebuilt when SERVER changes (the value is kept in a stamp file)
+SERVER_STAMP = $(BUILD)/server-address
+.PHONY: FORCE
+$(SERVER_STAMP): FORCE
+	@mkdir -p $(dir $@)
+	@echo '$(SERVER)' | cmp -s - $@ || echo '$(SERVER)' > $@
+$(BUILD)/app/cmdline.o: $(SERVER_STAMP)
+$(BUILD)/app/cmdline.o: CFLAGS += $(SERVER_CFLAGS)
 OBJS     = $(SRCS:src/%.c=$(BUILD)/%.o) $(PLAT_OBJS)
 HEADERS  = $(wildcard src/*/*.h)
 
@@ -237,7 +265,11 @@ $(TEST_DIR)/options.o: src/app/options.c $(HEADERS)
 	@mkdir -p $(TEST_DIR)
 	gcc -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Wno-pointer-sign -Isrc -o $@ -c src/app/options.c
 
-$(TEST_DIR)/run-tests: tests/test_client.cpp $(TEST_DIR)/options.o $(HEADERS)
+$(TEST_DIR)/cmdline.o: src/app/cmdline.c $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	g++ -std=gnu++20 -O1 -g -Wall -Isrc -I../third_party/doctest -o $@ tests/test_client.cpp $(TEST_DIR)/options.o
+	gcc -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Wno-pointer-sign -Isrc -o $@ -c src/app/cmdline.c
+
+$(TEST_DIR)/run-tests: tests/test_client.cpp $(TEST_DIR)/options.o $(TEST_DIR)/cmdline.o $(HEADERS)
+	@mkdir -p $(TEST_DIR)
+	g++ -std=gnu++20 -O1 -g -Wall -Isrc -I../third_party/doctest -o $@ tests/test_client.cpp $(TEST_DIR)/options.o $(TEST_DIR)/cmdline.o
 

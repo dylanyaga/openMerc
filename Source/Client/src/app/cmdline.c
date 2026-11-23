@@ -1,0 +1,89 @@
+#include "core/compat.h"
+#include <ctype.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "core/common.h"
+#include "app/cmdline.h"
+
+/* the built-in server (common.h, set by make SERVER=host[:port]) */
+char host_addr[84] = MHOST;
+int host_port = MPORT;
+
+extern char path[];
+extern int tricky_flag;
+
+static const char *skip_space(const char *s)
+{
+    while (isspace((unsigned char)*s)) {
+        s++;
+    }
+    return s;
+}
+
+/* copies the next word of s into out (at most size-1 characters); returns
+   the text after it, or NULL when there is no word */
+static const char *word(const char *s, char *out, size_t size)
+{
+    size_t n = 0;
+
+    s = skip_space(s);
+    if (!*s) {
+        return NULL;
+    }
+    while (*s && !isspace((unsigned char)*s)) {
+        if (n + 1 < size) {
+            out[n++] = *s;
+        }
+        s++;
+    }
+    out[n] = 0;
+    return s;
+}
+
+int parse_cmd(const char *s)
+{
+    char buf[160];
+
+    s = skip_space(s);
+    while (*s) {
+        if (*s != '-') {
+            return -2;
+        }
+        s++;
+        switch (tolower((unsigned char)*s++)) {
+        case 't':
+            tricky_flag = 1;
+            break;
+        case 'd': {
+            /* the graphics folder, with a '/' at the end (path holds 256) */
+            char dir[150];
+
+            if (!(s = word(s, dir, sizeof(dir)))) {
+                return -1;
+            }
+            snprintf(path, sizeof(dir) + 2, "%s%s", dir, dir[strlen(dir) - 1] == '/' ? "" : "/");
+            break;
+        }
+        case 'h':
+            if (!(s = word(s, buf, sizeof(host_addr)))) {
+                return -1;
+            }
+            strcpy(host_addr, buf);
+            break;
+        case 'p':
+            if (!(s = word(s, buf, sizeof(buf)))) {
+                return -1;
+            }
+            host_port = atoi(buf);
+            if (host_port < 1 || host_port > 65535) {
+                return -1;
+            }
+            break;
+        default:
+            return -1;
+        }
+        s = skip_space(s);
+    }
+    return 1;
+}

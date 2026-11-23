@@ -13,6 +13,7 @@
 #include "gfx/render.h"
 #include "core/common.h"
 #include "core/client.h"
+#include "app/cmdline.h"
 //#include "minilzo.h"
 
 extern int RED, GREEN, BLUE, RGBM, MAXXOVER;
@@ -30,11 +31,6 @@ extern int cursor_type;
 void cmd(int cmd, int x, int y);
 
 int quit = 0;
-char host_addr[84] = {MHOST};
-int host_port = 5555;
-
-extern char path[];
-extern int tricky_flag;
 
 void engine(void);
 
@@ -523,54 +519,6 @@ void game_close_request(void)
     cmd_exit();
 }
 
-int parse_cmd(char *s)
-{
-    int n;
-
-    while (isspace(*s)) {
-        s++;
-    }
-    while (*s) {
-        if (*s == '-') {
-            s++;
-            if (tolower(*s) == 't') {
-                s++;
-                tricky_flag = 1;
-            } else if (tolower(*s) == 'd') {
-                s++;
-                while (isspace(*s)) {
-                    s++;
-                }
-                n = 0;
-                while (n < 150 && *s && !isspace(*s)) {
-                    path[n++] = *s++;
-                }
-                if (path[n] != '/') {
-                    path[n++] = '/';
-                }
-                path[n] = 0;
-            } else if (tolower(*s) == 'p') {
-                s++;
-                while (isspace(*s)) {
-                    s++;
-                }
-                host_port = atoi(s);
-                while (*s && !isspace(*s)) {
-                    s++;
-                }
-            } else {
-                return -1;
-            }
-        } else {
-            return -2;
-        }
-        while (isspace(*s)) {
-            s++;
-        }
-    }
-    return 1;
-}
-
 /* program entry, called by the platform backend */
 int game_main(char *cmdline)
 {
@@ -580,7 +528,11 @@ int game_main(char *cmdline)
     /* create_pnglib();
 	   exit(1); */
 
-    parse_cmd(cmdline);
+    if (parse_cmd(cmdline) < 0) {
+        snprintf(buf, sizeof(buf), "Unknown command line: %s\n\n" CMDLINE_USAGE, cmdline);
+        plat_message("Error", buf, 1);
+        return 0;
+    }
 
     /* one client at a time, except when playing on a local server */
     tmp = plat_instance_check();

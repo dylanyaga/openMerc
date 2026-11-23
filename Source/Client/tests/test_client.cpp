@@ -23,6 +23,8 @@ extern "C" {
 #include "net/packet.h"
 #include "core/client.h"
 #include "app/setup_screen.h"
+#include "app/cmdline.h"
+#include "core/common.h"
 
 /* the client's globals options.c reads and writes */
 char history[20][128];
@@ -54,6 +56,10 @@ int plat_thread_start(void (*)(void *), void *, int)
 }
 void setup_screen_run(void)
 {}
+
+/* what the command line sets elsewhere (sprite_files.c, render.c) */
+char path[256];
+int tricky_flag;
 void so_connect(void *)
 {}
 }
@@ -341,4 +347,40 @@ TEST_CASE("setup screen: which races can be chosen")
     CHECK_FALSE(race_choosable(8, 0));
     CHECK_FALSE(race_choosable(0, 0));
     CHECK_FALSE(race_choosable(3, 2515)); /* existing character: none */
+}
+
+TEST_CASE("command line: the built-in server and -h/-p/-d/-t")
+{
+    /* the built-in server (make SERVER=..., default 127.0.0.1:5555) */
+    CHECK(std::string(host_addr) == MHOST);
+    CHECK(host_port == MPORT);
+
+    CHECK(parse_cmd("") == 1);
+    CHECK(parse_cmd("   ") == 1);
+
+    CHECK(parse_cmd("-h play.example.org -p 5556") == 1);
+    CHECK(std::string(host_addr) == "play.example.org");
+    CHECK(host_port == 5556);
+    CHECK(parse_cmd("-h10.0.0.2 -p5555") == 1); /* the value may follow directly */
+    CHECK(std::string(host_addr) == "10.0.0.2");
+    CHECK(host_port == 5555);
+
+    /* a too long host is cut to what fits */
+    CHECK(parse_cmd(("-h " + std::string(200, 'a')).c_str()) == 1);
+    CHECK(strlen(host_addr) == sizeof(host_addr) - 1);
+
+    CHECK(parse_cmd("-d gfx") == 1);
+    CHECK(std::string(path) == "gfx/");
+    CHECK(parse_cmd("-d gfx/") == 1); /* no second '/' */
+    CHECK(std::string(path) == "gfx/");
+
+    tricky_flag = 0;
+    CHECK(parse_cmd("-t") == 1);
+    CHECK(tricky_flag == 1);
+
+    CHECK(parse_cmd("-x") == -1);   /* unknown option */
+    CHECK(parse_cmd("-h") == -1);   /* missing value */
+    CHECK(parse_cmd("-p 0") == -1); /* not a port */
+    CHECK(parse_cmd("-p 70000") == -1);
+    CHECK(parse_cmd("server") == -2); /* not an option */
 }

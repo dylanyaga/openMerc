@@ -80,10 +80,19 @@ networking, threads, message boxes, file dialogs and the machine ID.
 Only the `*_win32.c` files include `<windows.h>`. Packet fields are read and written
 with the helpers in `packet.h` (little-endian, unaligned), never by pointer casts.
 
-## Setting IP
-The IP address for the server must be changed in two places:
-* `src/app/main.c` in the function `game_main` - `strcmp(host_addr,"127.0.0.1")`
-* `src/core/common.h` - `#define MHOST  "127.0.0.1"`
+## The server it connects to
+There is no main server: whoever runs a server builds the client for it. The address is built
+in with `SERVER`:
+* `make SERVER=play.example.org` (port 5555) or `make SERVER=play.example.org:5556`
+* `make PLATFORM=windows SERVER=play.example.org` for the Windows build
+* without `SERVER`: `127.0.0.1:5555`, a server on the same machine (`make run` in `Source/Server`)
+
+A host name or an IPv4 address. Changing `SERVER` rebuilds only what depends on it. Then hand
+out the game folder (`build/linux/` or `build/windows/`, without your own `merc.dat`).
+
+Players can still pick another server when starting the client, without rebuilding:
+`openmerc -h <host> -p <port>` (on Windows: `openMerc.exe -h <host> -p <port>`, e.g. in a
+shortcut). A second client at the same time is allowed only for a server on 127.0.0.1.
 
 
 # Enable Sprite Packer

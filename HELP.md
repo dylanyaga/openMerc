@@ -14,6 +14,13 @@ automatic certificate). The world is `/home/merc/world.db`: an existing one is k
 server's `.dat/` files are brought in once, and a new install gets a fresh world made from
 `content/`. `make install-data` replaces it with a fresh one (the old one is kept).
 
+## Give Your Players a Client
+There is no main server, so the client is built for yours: in `Source/Client`,
+`make SERVER=your.domain` (Linux) and `make PLATFORM=windows SERVER=your.domain` (Windows),
+then share the game folder `build/linux/` or `build/windows/` (leave out your own `merc.dat`).
+Add `:port` if the server doesn't use 5555. Players can also start any client with
+`-h <host> -p <port>`. Details: [Source/Client/README.MD](Source/Client/README.MD).
+
 ## After a Change
 1. `cd Source/Server`
 2. `make`, then `make install` (then `sudo systemctl restart merc` if the service runs)

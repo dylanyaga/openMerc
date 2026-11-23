@@ -3,7 +3,7 @@
  * threads, clipboard (see platform.h). Networking is in net_posix.c, the
  * instance check / machine ID / system info in sys_posix.c.
  *
- * The game draws each 800x600 RGB565 frame in memory (dd.c). plat_present()
+ * The game draws each 800x600 RGB565 frame in memory (render.c). plat_present()
  * uploads it to one streaming texture; SDL's logical presentation scales it
  * to the window with the aspect ratio kept (black bars) and maps the mouse
  * back to game coordinates. Nearest-neighbour scaling, like the old GDI
@@ -15,14 +15,14 @@
  * Key events are translated to Windows VK codes, which the game logic uses
  * on every platform (platform.h, keys.h).
  */
-#include "compat.h"
+#include "core/compat.h"
 #include <stdio.h>
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
-#include "platform.h"
-#include "keys.h"
-#include "common.h"  /* MNAME */
-#include "inter.h"   /* MS_* mouse states, VERSION */
+#include "platform/platform.h"
+#include "platform/keys.h"
+#include "core/common.h"  /* MNAME */
+#include "core/client.h"   /* MS_* mouse states, VERSION */
 
 static SDL_Window   *win = NULL;
 static SDL_Renderer *ren = NULL;

@@ -1,13 +1,13 @@
-#include "compat.h"
+#include "core/compat.h"
 #include <stdarg.h>
 #include <stdlib.h>
 #include <stdio.h>
 #include <math.h>
 #pragma hdrstop
-#include "platform.h"
-#include "dd.h"
-#include "common.h"
-#include "inter.h"
+#include "platform/platform.h"
+#include "gfx/render.h"
+#include "core/common.h"
+#include "core/client.h"
 
 int init_done = 0;
 int frame = 0;
@@ -20,7 +20,7 @@ extern int t_size;
 
 extern int cursor_type;
 
-// from dd.c
+// from render.c
 int copysprite(int nr, int effect, int x, int y, int xoff, int yoff);
 void dd_flip(void);
 void dd_showbar(int xf, int yf, int xs, int ys, unsigned short col);

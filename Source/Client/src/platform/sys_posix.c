@@ -2,13 +2,13 @@
  * System services for POSIX systems (see platform.h): the single-instance
  * check, the machine ID and the system details reported to the server.
  */
-#include "compat.h"
+#include "core/compat.h"
 #include <stdio.h>
 #include <errno.h>
 #include <pwd.h>
 #include <sys/file.h>
 #include <SDL3/SDL.h>
-#include "platform.h"
+#include "platform/platform.h"
 
 /* lock file in the user's runtime directory, held until the program ends
    (the Win32 build uses the named mutex "MOAB") */

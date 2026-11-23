@@ -1,4 +1,4 @@
-#include "compat.h"
+#include "core/compat.h"
 #include <stdio.h>
 #include <fcntl.h>
 #include <stdlib.h>
@@ -6,13 +6,13 @@
 #include <ctype.h>
 #include <signal.h>
 #pragma hdrstop
-#include "platform.h"
-#include "keys.h"
-#include "sound.h"
-#include "setup.h"
-#include "dd.h"
-#include "common.h"
-#include "inter.h"
+#include "platform/platform.h"
+#include "platform/keys.h"
+#include "platform/sound.h"
+#include "app/setup_screen.h"
+#include "gfx/render.h"
+#include "core/common.h"
+#include "core/client.h"
 //#include "minilzo.h"
 
 extern int RED, GREEN, BLUE, RGBM, MAXXOVER;

@@ -46,7 +46,7 @@ CC       = gcc
 AR       = ar
 PLAT     = linux
 EXE_NAME = openmerc
-PLAT_SRCS   = platform_sdl.c sound_sdl.c net_posix.c sys_posix.c
+PLAT_SRCS   = src/platform/platform_sdl.c src/platform/sound_sdl.c src/platform/net_posix.c src/platform/sys_posix.c
 PLAT_OBJS   =
 PLAT_CFLAGS := $(shell pkg-config --cflags sdl3)
 PLAT_DEPS   =
@@ -60,7 +60,7 @@ AR       = $(TARGET)-ar
 WINDRES  = $(TARGET)-windres
 PLAT     = windows
 EXE_NAME = openMerc.exe
-PLAT_SRCS   = platform_sdl.c sound_sdl.c net_win32.c sys_win32.c
+PLAT_SRCS   = src/platform/platform_sdl.c src/platform/sound_sdl.c src/platform/net_win32.c src/platform/sys_win32.c
 PLAT_OBJS   = $(BUILD)/merc.res.o       # icon and version info
 PLAT_CFLAGS = -I$(SDL_DIR)/include
 PLAT_DEPS   = $(SDL_STAMP)
@@ -81,12 +81,14 @@ EXE      = $(PKG)/$(EXE_NAME)
 # semantics the legacy code was written against (same set as the server).
 LEGACY   = -std=gnu99 -fcommon -fgnu89-inline -fwrapv -fno-strict-aliasing
 CFLAGS   = -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Wno-pointer-sign \
-           -Ithird_party/zlib -Ithird_party/libpng $(PLAT_CFLAGS) $(EXTRA_CFLAGS)
+           -Isrc -Ithird_party/zlib -Ithird_party/libpng $(PLAT_CFLAGS) $(EXTRA_CFLAGS)
 
-SRCS     = main.c options.c dd.c engine.c inter.c socket.c conv.c setup_screen.c \
-           $(PLAT_SRCS)
-OBJS     = $(SRCS:%.c=$(BUILD)/%.o) $(PLAT_OBJS)
-HEADERS  = compat.h common.h dd.h inter.h merc.rh platform.h proto.h keys.h sound.h setup.h
+# the sources are in src/<folder>/ (README: Source layout); includes are
+# written from src/ ("gfx/render.h"). In link order.
+SRCS     = src/app/main.c src/app/options.c src/gfx/render.c src/game/engine.c src/game/input.c \
+           src/net/protocol.c src/gfx/sprite_files.c src/app/setup_screen.c $(PLAT_SRCS)
+OBJS     = $(SRCS:src/%.c=$(BUILD)/%.o) $(PLAT_OBJS)
+HEADERS  = $(wildcard src/*/*.h)
 
 ZLIB_SRCS = adler32.c compress.c crc32.c deflate.c gzclose.c gzlib.c gzread.c \
             gzwrite.c infback.c inffast.c inflate.c inftrees.c trees.c uncompr.c zutil.c
@@ -105,7 +107,7 @@ $(EXE): $(OBJS) $(LIBPNG) $(LIBZ)
 	@mkdir -p $(dir $@)
 	$(CC) $(LDFLAGS) -o $@ $(OBJS) $(LIBPNG) $(LIBZ) $(LIBS)
 
-$(BUILD)/%.o: %.c $(HEADERS) | $(PLAT_DEPS)
+$(BUILD)/%.o: src/%.c $(HEADERS) | $(PLAT_DEPS)
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -c -o $@ $<
 
@@ -124,9 +126,9 @@ $(SDL_STAMP): $(SDL_TGZ)
 	    SDL3-$(SDL_VER)/x86_64-w64-mingw32/bin/SDL3.dll SDL3-$(SDL_VER)/LICENSE.txt
 	touch $@
 
-$(BUILD)/merc.res.o: merc.rc merc.rh tlb.ico
+$(BUILD)/merc.res.o: res/merc.rc res/merc.rh res/tlb.ico
 	@mkdir -p $(dir $@)
-	$(WINDRES) -O coff -o $@ merc.rc
+	$(WINDRES) -O coff -I res -o $@ res/merc.rc
 
 # third-party libraries: built as-is, warnings off
 $(BUILD)/zlib/%.o: third_party/zlib/%.c
@@ -154,7 +156,7 @@ package: $(EXE)
 	for f in $(RES)/Sound/sfx/*; do \
 		cp -u "$$f" "$(PKG)/sfx/$$(basename "$$f" | tr 'A-Z' 'a-z')"; \
 	done
-	cp -u mouse.cur res/cursor*.cur $(PKG)/cursors/
+	cp -u res/mouse.cur res/cursor*.cur $(PKG)/cursors/
 	# the setup screen's backdrop, sprite 5 (made from the website's
 	# Source/Server/Web/gfx/back4.gif: blue channel, 3x3 median + 0.6 blur
 	# (wrapping) against its dither, auto-levelled, x0.36, as red)
@@ -185,7 +187,7 @@ install: package
 	mkdir -p $(GAMEDIR) $(APPDIR)
 	cd $(PKG) && cp -f $(GAMEFILES) $(GAMEDIR)/
 	cp -rf $(PKG)/sfx $(PKG)/cursors $(PKG)/gfx $(GAMEDIR)/
-	sed 's|@GAMEDIR@|$(GAMEDIR)|g' openmerc.desktop.in > $(APPDIR)/openmerc.desktop
+	sed 's|@GAMEDIR@|$(GAMEDIR)|g' res/openmerc.desktop.in > $(APPDIR)/openmerc.desktop
 	for s in 32 64 128 256; do \
 		mkdir -p $(ICONDIR)/$${s}x$${s}/apps; \
 		cp res/icons/openmerc-$$s.png $(ICONDIR)/$${s}x$${s}/apps/openmerc.png; \
@@ -220,11 +222,11 @@ TEST_DIR = build/obj/test
 test: $(TEST_DIR)/run-tests
 	$(TEST_DIR)/run-tests
 
-$(TEST_DIR)/options.o: options.c $(HEADERS)
+$(TEST_DIR)/options.o: src/app/options.c $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	gcc -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Wno-pointer-sign -Wno-unused-result -o $@ -c options.c
+	gcc -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Wno-pointer-sign -Isrc -o $@ -c src/app/options.c
 
 $(TEST_DIR)/run-tests: tests/test_client.cpp $(TEST_DIR)/options.o $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	g++ -std=gnu++20 -O1 -g -Wall -I. -I../third_party/doctest -o $@ tests/test_client.cpp $(TEST_DIR)/options.o
+	g++ -std=gnu++20 -O1 -g -Wall -Isrc -I../third_party/doctest -o $@ tests/test_client.cpp $(TEST_DIR)/options.o
 

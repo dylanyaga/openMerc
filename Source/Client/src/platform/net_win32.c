@@ -3,9 +3,9 @@
  * (see platform.h). Moved unchanged from the old Win32 backend
  * (platform_win32.c); net_posix.c is the POSIX counterpart.
  */
-#include "compat.h"
+#include "core/compat.h"
 #include <winsock2.h>
-#include "platform.h"
+#include "platform/platform.h"
 
 static SOCKET net_sock = INVALID_SOCKET;
 static int net_err = 0;

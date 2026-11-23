@@ -3,13 +3,13 @@
  * server (see platform.h). Same behaviour as the Winsock code in
  * net_win32.c.
  */
-#include "compat.h"
+#include "core/compat.h"
 #include <errno.h>
 #include <netdb.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <sys/socket.h>
-#include "platform.h"
+#include "platform/platform.h"
 
 #ifndef MSG_NOSIGNAL
 #define MSG_NOSIGNAL 0

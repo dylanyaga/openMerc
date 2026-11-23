@@ -6,18 +6,18 @@
  * OPTIONS) and keeps its behaviour: the rules below follow the original
  * dialog procedure (OptionsProc).
  */
-#include "compat.h"
+#include "core/compat.h"
 #include <stdio.h>
 #include <string.h>
 #include <ctype.h>
-#include "platform.h"
-#include "keys.h"
-#include "dd.h"
-#include "common.h"
-#include "inter.h"
-#include "setup.h"
+#include "platform/platform.h"
+#include "platform/keys.h"
+#include "gfx/render.h"
+#include "core/common.h"
+#include "core/client.h"
+#include "app/setup_screen.h"
 
-/* game state the screen edits (options.c, socket.c, main.c) */
+/* game state the screen edits (options.c, protocol.c, main.c) */
 extern char passwd[15];
 extern int  quit;
 extern int  do_alpha;
@@ -34,7 +34,7 @@ void save_char(char *name);
 void save_options(void);
 void convert(void);
 int  create_pnglib(void);
-void copyspritex(int nr, int xpos, int ypos, int effect);   /* dd.c */
+void copyspritex(int nr, int xpos, int ypos, int effect);   /* render.c */
 
 #define RGB565(r, g, b) ((unsigned short)((((r) >> 3) << 11) | (((g) >> 2) << 5) | ((b) >> 3)))
 

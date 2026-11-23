@@ -1,7 +1,7 @@
 /*
  * Platform layer: everything the game needs from the OS for its window,
  * display, input and timing. The game draws each frame into an 800x600
- * RGB565 buffer in memory (dd.c) and hands it to plat_present() once.
+ * RGB565 buffer in memory (render.c) and hands it to plat_present() once.
  *
  * Backend: platform_sdl.c (SDL3) on every platform, with sound_sdl.c, and
  * net_win32.c + sys_win32.c on Windows or net_posix.c + sys_posix.c on

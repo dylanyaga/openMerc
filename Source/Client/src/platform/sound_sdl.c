@@ -15,13 +15,13 @@
  * The original streamed raw bytes after the header as 8-bit stereo 22050 Hz,
  * which is what every effect file is.
  */
-#include "compat.h"
+#include "core/compat.h"
 #include <stdio.h>
 #include <SDL3/SDL.h>
-#include "platform.h"
-#include "sound.h"
-#include "common.h"
-#include "inter.h"
+#include "platform/platform.h"
+#include "platform/sound.h"
+#include "core/common.h"
+#include "core/client.h"
 
 int domusic = 0;
 int dosound = 1;

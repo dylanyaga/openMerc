@@ -1,4 +1,4 @@
-#include "compat.h"
+#include "core/compat.h"
 #include <stdio.h>
 #include <fcntl.h>
 #include <stdlib.h>
@@ -7,10 +7,10 @@
 #include <stdarg.h>
 #include <time.h>
 #include <math.h>
-#include "platform.h"
-#include "dd.h"
-#include "common.h"
-#include "inter.h"
+#include "platform/platform.h"
+#include "gfx/render.h"
+#include "core/common.h"
+#include "core/client.h"
 #include <png.h>
 
 /*

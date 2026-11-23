@@ -1,16 +1,15 @@
-#include "compat.h"
+#include "core/compat.h"
 #include <string.h>
-#include "platform.h"
-#include "setup.h"
-#include "proto.h"
+#include "platform/platform.h"
+#include "app/setup_screen.h"
+#include "net/packet.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <fcntl.h>
 #pragma hdrstop
-#include "dd.h"
-#include "common.h"
-#include "inter.h"
-#include "merc.rh"
+#include "gfx/render.h"
+#include "core/common.h"
+#include "core/client.h"
 
 char path[256] = "";
 

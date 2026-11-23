@@ -1,5 +1,5 @@
 /*
- * Client unit tests (make test): packet field helpers (proto.h), the
+ * Client unit tests (make test): packet field helpers (packet.h), the
  * Borland random() (compat.h), merc.dat and .moa files (options.c), and
  * the setup screen's Name rule. options.c is linked as it is; the few
  * globals and functions it uses from the rest of the client are stubbed
@@ -18,11 +18,11 @@
 #include <unistd.h>
 
 extern "C" {
-#include "compat.h"
-#include "platform.h"
-#include "proto.h"
-#include "inter.h"
-#include "setup.h"
+#include "core/compat.h"
+#include "platform/platform.h"
+#include "net/packet.h"
+#include "core/client.h"
+#include "app/setup_screen.h"
 
 /* the client's globals options.c reads and writes */
 char history[20][128];

@@ -1,20 +1,19 @@
-#include "compat.h"
+#include "core/compat.h"
 #include <stdio.h>
 #include <fcntl.h>
 #include <stdlib.h>
 #include <ctype.h>
 #include <zlib.h>
-#include "platform.h"
-#include "setup.h"
+#include "platform/platform.h"
+#include "app/setup_screen.h"
 
 struct z_stream_s zs;
 
 #pragma hdrstop
-#include "common.h"
-#include "proto.h"
-#include "inter.h"
-#include "merc.rh"
-#include "dd.h"
+#include "core/common.h"
+#include "net/packet.h"
+#include "core/client.h"
+#include "gfx/render.h"
 //#include "minilzo.h"
 
 char passwd[15] = {0};

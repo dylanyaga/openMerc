@@ -4,10 +4,10 @@
  * unchanged from the old Win32 backend, so Windows players keep their
  * machine ID and the server log looks as before.
  */
-#include "compat.h"
+#include "core/compat.h"
 #include <stdio.h>
 #include <windows.h>
-#include "platform.h"
+#include "platform/platform.h"
 
 int plat_instance_check(void)
 {

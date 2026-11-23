@@ -1,10 +1,10 @@
-#include "compat.h"
+#include "core/compat.h"
 #pragma hdrstop
-#include "platform.h"
-#include "keys.h"
-#include "common.h"
-#include "proto.h"
-#include "inter.h"
+#include "platform/platform.h"
+#include "platform/keys.h"
+#include "core/common.h"
+#include "net/packet.h"
+#include "core/client.h"
 
 extern int init_done;
 extern unsigned int inv_pos, skill_pos;

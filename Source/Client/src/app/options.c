@@ -1,18 +1,17 @@
-#include "compat.h"
+#include "core/compat.h"
 
 #include <stdio.h>
 #include <fcntl.h>
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
-#include "platform.h"
-#include "setup.h"
+#include "platform/platform.h"
+#include "app/setup_screen.h"
 #include <time.h>
 #pragma hdrstop
-#include "dd.h"
-#include "common.h"
-#include "inter.h"
-#include "merc.rh"
+#include "gfx/render.h"
+#include "core/common.h"
+#include "core/client.h"
 
 
 extern char history[20][128];
@@ -342,7 +341,7 @@ int race_sprite(int r, int s)
 	return(base[r][s==2] + 48);
 }
 
-/* sent with the login (socket.c) */
+/* sent with the login (protocol.c) */
 int login_race = 0;
 
 /* Start pressed on the setup screen (account fields already read into

@@ -42,8 +42,25 @@ players keep it. zlib and libpng are built from `third_party/` for both platform
 
 `compat.h` maps the Borland runtime functions the code uses (`random`, `findfirst`, ...)
 onto standard ones. `struct pdata` is packed because Borland compiled with byte packing
-and `merc.dat` stores it raw; the `_Static_assert`s in `inter.h` keep `merc.dat`
+and `merc.dat` stores it raw; the `_Static_assert`s in `client.h` keep `merc.dat`
 compatible, and the same file works on both platforms.
+
+## Source layout
+The sources are in `src/`, one folder per part of the client; includes are written
+from `src/` (`#include "gfx/render.h"`):
+
+| Folder | What is in it |
+|---|---|
+| `src/core/` | `common.h` (game constants and structs, the server address), `client.h` (the client-wide declarations: `pdata`, `key`, the shared state), `compat.h` (the Borland runtime) |
+| `src/app/` | `main.c` (start-up, input routing), `options.c` (`merc.dat`, `.moa` files), `setup_screen.c` (the setup screen) |
+| `src/game/` | `engine.c` (the game loop and game view, `eng_*`), `input.c` (mouse and commands in the game) |
+| `src/gfx/` | `render.c` (the software renderer, `dd_*`: frames drawn in memory), `sprite_files.c` (loading `gx00`/`pnglib`, the sprite packer) |
+| `src/net/` | `protocol.c` (connecting, logging in, the server's packets `sv_*`), `packet.h` (packet fields) |
+| `src/platform/` | the OS layer (below) and `keys.h` (key codes) |
+
+`res/` holds the files that go into the game folder or the Windows exe: cursors, icons,
+the setup screen background, `merc.rc`/`merc.rh`/`tlb.ico` (the exe's icon and version)
+and the Linux `.desktop` template.
 
 ## Display
 The game draws each frame in memory (800x600, RGB565) and presents it once per frame
@@ -52,7 +69,7 @@ borderless fullscreen after login, scaled to fit with black bars; **Alt+Enter**
 toggles a resizable window.
 
 ## Platform layer
-Everything OS-specific goes through `platform.h`: window, display, input, timing,
+Everything OS-specific goes through `src/platform/platform.h`: window, display, input, timing,
 networking, threads, message boxes, file dialogs and the machine ID.
 * `platform_sdl.c`: window, display, input (translated to Windows VK codes, which the
   game logic uses), cursors (the original `.cur` files), dialogs, clipboard
@@ -61,12 +78,12 @@ networking, threads, message boxes, file dialogs and the machine ID.
   networking, single-instance check, machine ID, system info
 
 Only the `*_win32.c` files include `<windows.h>`. Packet fields are read and written
-with the helpers in `proto.h` (little-endian, unaligned), never by pointer casts.
+with the helpers in `packet.h` (little-endian, unaligned), never by pointer casts.
 
 ## Setting IP
 The IP address for the server must be changed in two places:
-* `main.c` in the function `game_main` - `strcmp(host_addr,"127.0.0.1")`
-* `common.h` - `#define MHOST  "127.0.0.1"`
+* `src/app/main.c` in the function `game_main` - `strcmp(host_addr,"127.0.0.1")`
+* `src/core/common.h` - `#define MHOST  "127.0.0.1"`
 
 
 # Enable Sprite Packer

@@ -18,7 +18,7 @@ void setup_char(int c);
 void setup_mouse(int x, int y, int state);
 void setup_close_request(void);
 
-/* from the connect thread (socket.c) */
+/* from the connect thread (protocol.c) */
 void setup_status(const char *text);
 void setup_motd(const char *text);
 void setup_close(void);         /* login succeeded */

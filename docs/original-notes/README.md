@@ -31,9 +31,9 @@ graphics instead (checked 2026-11-22 against `content/` and the client):
   campfires, traps;
 - 44,198 map tiles use sprites from 16430 to 17061;
 - the client draws a character shadow only for sprites 2000–16335 and above
-  17360 (`Source/Client/dd.c`, `dd_shadow`): exactly set 14's block is left
+  17360 (`Source/Client/src/gfx/render.c`, `dd_shadow`): exactly set 14's block is left
   out;
-- the client's "mine hack" (`Source/Client/engine.c`, the object layer)
+- the client's "mine hack" (`Source/Client/src/game/engine.c`, the object layer)
   swaps the mine wall sprites 16336–16421 for lower ones when walls are
   hidden: the block starts with the mine walls.
 

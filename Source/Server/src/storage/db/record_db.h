@@ -1,5 +1,5 @@
 /*
- * Records <-> database rows (Phase 5): a table of the fields of an on-disk
+ * Records <-> database rows: a table of the fields of an on-disk
  * struct (column name, offset, size, kind, element type) drives binding a
  * record to statement parameters and reading it back from columns. Used
  * by player_db.cpp (characters, items) and globals_db.cpp (global, bans).

@@ -1,5 +1,5 @@
 /*
- * The snapshot writer (Phase 5, P5.6): a thread that writes the changes of
+ * The snapshot writer: a thread that writes the changes of
  * one world snapshot (record_db.h Change, taken between ticks by the
  * SlotTables' diff()) to world.db in one transaction, so a slow disk never
  * stalls a tick and the database always holds one consistent moment.

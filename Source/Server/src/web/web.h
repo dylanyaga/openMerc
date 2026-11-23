@@ -1,5 +1,5 @@
 /*
- * merc-server's web port (Phase 5): HTTP on its own thread (cpp-httplib,
+ * merc-server's web port: HTTP on its own thread (cpp-httplib,
  * vendored in ../third_party/httplib), meant to sit behind a reverse proxy
  * (Caddy) that does HTTPS.
  *

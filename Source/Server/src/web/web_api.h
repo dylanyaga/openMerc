@@ -1,5 +1,5 @@
 /*
- * The public JSON API (Phase 5 web side): what info.cgi showed, as data.
+ * The public JSON API: what info.cgi showed, as data.
  * Each function reads the world and returns a JSON document; they run on
  * the game loop's thread, between ticks (web.h queues the requests).
  *

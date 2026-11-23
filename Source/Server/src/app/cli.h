@@ -13,7 +13,7 @@
 struct ServeOptions {
     int port = 5555;
     /* --allow-dirty, --restore-if-dirty: accepted for old scripts and
-	   service files, no effect since the database (P5.8) */
+	   service files, no effect since the world is in the database */
     bool allow_dirty = false;
     bool restore_if_dirty = false;
     const char *log_file = nullptr; /* nullptr: server.log (always also shown on the terminal) */

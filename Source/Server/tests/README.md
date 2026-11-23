@@ -9,7 +9,7 @@ test worlds, then runs the nine checks side by side (`make check-unit`,
 `check-smoke`, `check-smoke-asan`, `check-format` run one alone); each check's output appears
 in one piece when it is done. The smoke tests use ports 15555 and 15556 (ASan).
 
-There are no `.dat` files any more (P5.8): the tests start from worlds made
+There are no `.dat` files any more: the tests start from worlds made
 from `content/`:
 - `make seed` (`.obj/seed/world.db`): `merc-server init`, i.e. `content/`
   loaded into a new world.db and populated (every NPC template gets its
@@ -38,15 +38,15 @@ from `content/`:
   it: `tests/golden/golden.sh --record`, and say so in the commit (and
   re-record the web references: `api_reference.sh`/`admin_reference.sh
   --record`). Its build uses `-ftrivial-auto-var-init=zero`, a guard from
-  when the server sent uninitialised stack bytes in some packets (fixed in
-  S6a; the normal build now sends the same bytes).
+  when the server sent uninitialised stack bytes in some packets (fixed
+  since; the normal build now sends the same bytes).
 - History: the reference was recorded from the original C server on the old
-  `.dat` world (`49afc16`) and held through S0-S9 and P5.1-P5.7; when the
-  `.dat` files went (P5.8) the in-memory server was shown to give exactly
+  `.dat` world (`c8ba2532`) and held through the whole server redesign and
+  the move to world.db; when the `.dat` files went the in-memory server was shown to give exactly
   those hashes on the old world (brought in with import-dat), and then the
   reference was recorded once more on the fresh world from `content/`. The
   web references were first checked against the old CGIs themselves
-  (`13c20420`, `773a6d52`).
+  (`6c445019`, `368cdc0c`).
 - `golden.sim`'s re-login uses the keys the server hands out to the first new
   character with seed 1 in the fresh world (Dorun, 1); see the top of
   `src/app/sim.cpp` for the script format.

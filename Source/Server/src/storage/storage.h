@@ -1,5 +1,5 @@
 /*
- * Storage: where the game's state lives between runs (Phase 5).
+ * Storage: where the game's state lives between runs.
  *
  * The game always works on the World in memory (world.h); the Storage
  * loads it at start-up, makes it durable while the game runs and at
@@ -15,7 +15,7 @@
  * within a second of a login, logout, transfer or ban change, and written
  * by a thread in one transaction (snapshot.h). A crash loses at most those
  * seconds, and the database is always one consistent moment of the world.
- * (The .dat files and their DatStorage were removed in P5.8.)
+ * (The .dat files and their DatStorage are gone.)
  *
  * The player hooks take character numbers. A hook may be called for a
  * character that isn't a player (e.g. a shopkeeper in transfer()); the

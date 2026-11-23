@@ -15,7 +15,7 @@
 // reads old .dat files in it, the database's field tables use its offsets,
 // and the protocol code copies fields byte-for-byte. Use fixed-width types,
 // never long or time_t, in these structs. The static asserts at the end pin
-// the struct sizes. (Since P5.8 they live in memory and world.db, not in
+// the struct sizes. (They live in memory and world.db now, not in
 // mmapped files.)
 
 // For all .used:

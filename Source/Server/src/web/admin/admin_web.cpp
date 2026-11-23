@@ -1,5 +1,5 @@
 /*
- * The admin app's HTTP side (Phase 5, P5.7): logins, sessions, roles.
+ * The admin app's HTTP side: logins, sessions, roles.
  *
  *   POST /admin/api/login   {"name", "password"} -> {"name", "role", "csrf"}
  *                           and the session cookie; 401 wrong, 429 too many

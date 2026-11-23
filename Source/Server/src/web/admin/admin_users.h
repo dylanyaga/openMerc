@@ -1,5 +1,5 @@
 /*
- * The admin app's accounts and audit log (Phase 5, P5.7; world.db schema
+ * The admin app's accounts and audit log (world.db schema
  * version 7). Passwords are hashed with yescrypt (libcrypt's preferred
  * method, salted from the OS); a hash is checked in constant time.
  *

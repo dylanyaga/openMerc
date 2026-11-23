@@ -1,5 +1,5 @@
 /*
- * The whole world in world.db (Phase 5): the list of SlotTables
+ * The whole world in world.db: the list of SlotTables
  * (record_db.h) that together hold everything the .dat files held, in
  * the order they are loaded and saved:
  *   globals, bans, char_templates, item_templates, map_chunks, characters,

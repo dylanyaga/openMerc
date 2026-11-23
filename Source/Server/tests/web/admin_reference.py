@@ -7,9 +7,9 @@ tests/web/admin_reference.json holds every list the old acct.cgi had (six
 character template lists, item templates, players, items) and the item
 drivers, as the admin API answers them on the test world (.obj/testworld:
 the fresh world after the golden script). The lists were checked against
-acct.cgi itself on the old .dat world (commit 773a6d52,
+acct.cgi itself on the old .dat world (commit 368cdc0c,
 tests/web/admin_parity.py, retired with acct.cgi) and re-recorded once on
-the fresh world when the .dat files went (P5.8). Re-record (--record) only
+the fresh world when the .dat files went. Re-record (--record) only
 after a deliberate change to the lists or the world data.
 
 The rest needs no reference: an edit must reach world.db (saved within a

@@ -2,11 +2,11 @@
  * One client connection: its socket, buffers, compressor and login state,
  * plus the copies of what the client was last sent (to send only changes).
  *
- * Transitional (S6b): the connections are still the global array player[]
- * indexed by an int `nr` (0 unused), and the old free functions xsend(),
- * csend(), rec_player(), send_player() remain as wrappers of the methods,
- * so their callers can move over as files are touched. S6c moves the
- * socket loop into a Server class.
+ * The connections are still the global array player[] indexed by an int
+ * `nr` (0 unused), and the old free functions xsend(), csend(),
+ * rec_player(), send_player() remain as wrappers of the methods, so their
+ * callers can move over as files are touched. The socket loop is the
+ * Server class (netserver.h).
  *
  * Outgoing data takes two steps: during a tick, queue() collects packets
  * in tbuf; at the end of the tick, end_tick() compresses them into one

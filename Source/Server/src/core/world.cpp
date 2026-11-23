@@ -1,6 +1,6 @@
 /*
- * The world in memory (see world.h). Replaced the mmapped .dat files
- * (Phase 5, P5.8), which had replaced svr_disk.c's load()/update()/unload().
+ * The world in memory (see world.h). Replaced the mmapped .dat files,
+ * which had replaced svr_disk.c's load()/update()/unload().
  */
 #include <cerrno>
 #include <cstdio>

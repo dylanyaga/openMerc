@@ -1,6 +1,6 @@
 /*
  * A thin C++ layer over SQLite (vendored, ../third_party/sqlite) for the
- * server's database, world.db (Phase 5).
+ * server's database, world.db.
  *
  * Db: one connection (RAII). open() sets the pragmas every connection
  * needs: WAL journal, synchronous=NORMAL (a commit survives a crash of

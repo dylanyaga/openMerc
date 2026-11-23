@@ -148,7 +148,7 @@ TEST_BIN  = $(OBJDIR)/tests/run-tests
 test: $(TEST_BIN) $(TESTWORLD)
 	$(TEST_BIN) </dev/null
 
-# the worlds the tests start from (there are no .dat files since P5.8):
+# the worlds the tests start from (there are no .dat files any more):
 #   seed       merc-server init: content/ loaded into an empty world.db and
 #              populated (the NPCs come 10 s after the start). The golden run
 #              and the smoke tests start from it; make install-data installs it.

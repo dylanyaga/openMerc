@@ -17,7 +17,7 @@ static const char *const migrations[] = {
         ") STRICT;"
         "INSERT INTO meta (key, value) VALUES ('created', strftime('%Y-%m-%dT%H:%M:%SZ', 'now'));",
 
-        /* 2: players (P5.2): one row per player character, one per item it
+        /* 2: players: one row per player character, one per item it
 	   owns. Columns = the struct fields (player_db.cpp's tables); arrays
 	   as JSON arrays, strings cut at their NUL, text[] raw. slot = the
 	   character / item number in the world when last saved. */
@@ -165,7 +165,7 @@ static const char *const migrations[] = {
         ") STRICT;",
 
         /* 3: the global counters and settings (struct global, one row; the
-	   i386 padding is not stored) and the ban list (P5.3). A ban keeps its
+	   i386 padding is not stored) and the ban list. A ban keeps its
 	   position in the list: the god commands number them. */
         "CREATE TABLE globals ("
         "  id INTEGER PRIMARY KEY CHECK (id=1),"
@@ -217,7 +217,7 @@ static const char *const migrations[] = {
         "  addr    INTEGER NOT NULL"
         ") STRICT;",
 
-        /* 4: the character and item templates (P5.4): every slot of tchar.dat /
+        /* 4: the character and item templates: every slot of tchar.dat /
 	   titem.dat that isn't all zeros, id = the template number, a column per
 	   field (all of them: a template's item[]/worn[] hold template numbers,
 	   and unused slots keep whatever data they had). A string column has a
@@ -378,7 +378,7 @@ static const char *const migrations[] = {
         "  \"data\" TEXT NOT NULL"
         ") STRICT;",
 
-        /* 5: the map (P5.5): one row per 32x32 chunk of tiles that isn't all
+        /* 5: the map: one row per 32x32 chunk of tiles that isn't all
 	   zeros; cx, cy = the chunk (tiles cx*32.., cy*32..). Each field of
 	   struct map is a column with the chunk's 1024 values in row order
 	   (x first), little-endian, as many bytes each as the field has. */
@@ -396,7 +396,7 @@ static const char *const migrations[] = {
         "  PRIMARY KEY (cx, cy)"
         ") STRICT;",
 
-        /* 6: the live world (P5.6): every character (players and NPCs), item and
+        /* 6: the live world: every character (players and NPCs), item and
 	   effect slot that isn't all zeros, id = its number, all fields, like
 	   the templates; saved by the snapshot writer with everything else in
 	   one transaction. Replaces the player-shaped tables of migration 2
@@ -563,7 +563,7 @@ static const char *const migrations[] = {
         "  data     TEXT NOT NULL"
         ") STRICT;",
 
-        /* 7: the admin app (P5.7): staff accounts (name, yescrypt hash, role:
+        /* 7: the admin app: staff accounts (name, yescrypt hash, role:
 	   admin = everything incl. accounts, builder = templates and content,
 	   moderator = players and bans) and the audit log of every change made
 	   through it (who, when, what, the record before and after, as JSON). */

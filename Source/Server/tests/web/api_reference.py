@@ -7,9 +7,9 @@ tests/web/api_reference.json holds what `merc-server api` answered for
 every page (status, who, gods, staff, top, xtop/dtop by rank, hog, effects,
 every listed player's page, a non-player) on .obj/testworld (the fresh
 world after the golden script). The API was checked against the old
-info.cgi page by page on the old .dat world (commit 13c20420,
+info.cgi page by page on the old .dat world (commit 6c445019,
 tests/web/api_parity.py, retired with info.cgi); the answers were
-re-recorded once on the fresh world when the .dat files went (P5.8).
+re-recorded once on the fresh world when the .dat files went.
 Re-record (--record) only after a deliberate change to the API or the
 world data.
 The status's traffic_allowed_gb / traffic_percent depend on the clock and

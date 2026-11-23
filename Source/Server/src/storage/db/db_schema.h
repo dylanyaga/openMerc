@@ -1,5 +1,5 @@
 /*
- * The schema of world.db and its versions (Phase 5).
+ * The schema of world.db and its versions.
  *
  * The database's PRAGMA user_version is the number of migrations applied.
  * db_migrate() runs the missing ones in order, each in its own

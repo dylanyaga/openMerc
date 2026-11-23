@@ -1,5 +1,5 @@
 /*
- * The admin app's editors (Phase 5, P5.7): what acct.cgi did, through the
+ * The admin app's editors: what acct.cgi did, through the
  * server. Every record is edited field by field from the field tables
  * (record_fields.h), so every field is there; the old editor's labels come
  * from admin_labels.h.

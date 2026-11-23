@@ -1,5 +1,5 @@
 /*
- * The world's built content as text files (Phase 5, D1): merc-server
+ * The world's built content as text files: merc-server
  * dump-content / load-content, for review and diffs in git, and what a
  * new world is made from (merc-server init). The database stays what the
  * server runs on; these are a copy that can be edited and loaded back

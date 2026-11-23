@@ -59,7 +59,7 @@ db_file = world.db
 # within a second anyway.
 snapshot_seconds = 10
 
-# The web port (Phase 5): the JSON API under /api/ (what info.cgi showed:
+# The web port: the JSON API under /api/ (what info.cgi showed:
 # status, who, gods, staff, top, xtop, dtop, char/<n>, hog, effects) and the
 # files of web_root, for a reverse proxy (Caddy) in front that does HTTPS.
 # web_port = 0: off. web_bind: keep 127.0.0.1 unless the proxy is elsewhere.

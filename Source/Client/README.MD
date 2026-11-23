@@ -63,10 +63,22 @@ the setup screen background, `merc.rc`/`merc.rh`/`tlb.ico` (the exe's icon and v
 and the Linux `.desktop` template.
 
 ## Display
-The game draws each frame in memory (800x600, RGB565) and presents it once per frame
-through the platform layer. The setup screen starts in a window, the game goes
-borderless fullscreen after login, scaled to fit with black bars; **Alt+Enter**
-toggles a resizable window.
+The game draws each frame in memory (RGB565) and presents it once per frame through the
+platform layer. The setup screen (800x600) starts in a window; the game goes borderless
+fullscreen after login; **Alt+Enter** toggles a resizable window.
+
+Two interfaces (setup screen option **Classic 800x600**, kept in `merc.dat`):
+
+- **Modern** (the default): the frame is as big as the screen, shown at a whole-number scale
+  so the pixel art stays sharp (1x on a 1080p or 1440p screen, 2x on 4K). The world fills
+  the middle and shows everything the server sends; around it the panels of the original
+  interface, cut from its frame picture: all skills on the left, equipment, character,
+  minimap, the whole 40-slot backpack, money and buttons on the right, a wide chat at the
+  bottom. Smaller screens (down to 1024x700) get a scrolling skill list.
+- **Classic**: the original 800x600 interface, stretched to fit with black bars.
+
+`src/game/layout.c` places the panels (`layout_classic`, `layout_modern`); engine.c draws
+and input.c hit-tests everything relative to them.
 
 ## Platform layer
 Everything OS-specific goes through `src/platform/platform.h`: window, display, input, timing,
@@ -120,7 +132,8 @@ It also checks the code style (`Source/.clang-format`, the same as the server's)
 fixes it.
 
 `make test` also runs the screen replay (`make check-screens`, `tests/screens/README.md`): a
-recorded server session plus scripted mouse and keyboard input played through the Linux client,
-with every drawn frame compared to a reference. Renderer and layout changes that must not change
+recorded server session plus scripted mouse and keyboard input played through the Linux client
+in the classic layout and the modern one at 1920x1080 and 1280x720, with every drawn frame
+compared to a reference. Renderer and layout changes that must not change
 the picture are proven with it; `make record-screens` records a deliberate change.
 

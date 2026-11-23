@@ -388,6 +388,47 @@ int plat_video_init(int w, int h)
     return 0;
 }
 
+int plat_video_resize(int w, int h, int integer_scale)
+{
+    SDL_Texture *t;
+
+    if (!ren) {
+        return -1;
+    }
+    if (w != game_w || h != game_h || !tex) {
+        t = SDL_CreateTexture(ren, SDL_PIXELFORMAT_RGB565, SDL_TEXTUREACCESS_STREAMING, w, h);
+        if (!t) {
+            return -1;
+        }
+        SDL_SetTextureScaleMode(t, SDL_SCALEMODE_NEAREST);
+        if (tex) {
+            SDL_DestroyTexture(tex);
+        }
+        tex = t;
+        game_w = w;
+        game_h = h;
+        last_fb = NULL; /* the old frame no longer fits */
+    }
+    SDL_SetRenderLogicalPresentation(
+            ren, w, h, integer_scale ? SDL_LOGICAL_PRESENTATION_INTEGER_SCALE : SDL_LOGICAL_PRESENTATION_LETTERBOX);
+    return 0;
+}
+
+void plat_window_pixels(int *w, int *h)
+{
+    if (!win || !SDL_GetWindowSizeInPixels(win, w, h)) {
+        *w = game_w;
+        *h = game_h;
+    }
+}
+
+void plat_window_min_size(int w, int h)
+{
+    if (win) {
+        SDL_SetWindowMinimumSize(win, w, h);
+    }
+}
+
 void plat_set_fullscreen(int on)
 {
     if (video_ready && on != fullscreen) {
@@ -508,6 +549,12 @@ static void handle_event(SDL_Event *ev)
     case SDL_EVENT_WINDOW_EXPOSED:
         if (video_ready) {
             draw(last_fb);
+        }
+        break;
+
+    case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
+        if (video_ready) {
+            game_window_resized();
         }
         break;
 

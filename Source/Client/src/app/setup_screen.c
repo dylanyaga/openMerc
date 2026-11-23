@@ -24,6 +24,7 @@ extern int do_alpha;
 extern int do_shadow;
 extern int so_status;
 extern int domusic, dosound;
+extern int ui_classic; /* game/layout.h */
 extern struct key okey;
 extern struct pdata pdata;
 extern int race, sex;
@@ -64,7 +65,7 @@ static const int field_max[NFIELDS] = {38, 14, 150};
 
 static int active = 0;
 static int focus = F_NAME;
-static int opsound, opshadow;
+static int opsound, opshadow, opclassic;
 static volatile int close_requested = 0;
 static int mouse_x = -1, mouse_y = -1;
 static int pressed = -1; /* button held down, acts on release */
@@ -359,6 +360,7 @@ static void draw(void)
     text(OPT_X, OPT_Y - 16, FONT_TITLE, "Options");
     draw_option(OPT_X, OPT_Y, 0, opsound, "Sound Effects");
     draw_option(OPT_X, OPT_Y + ROW, 0, opshadow, "Shadows");
+    draw_option(OPT_X, OPT_Y + 2 * ROW, 0, opclassic, "Classic 800x600");
 
     plat_mutex_lock(lock);
     strcpy(st, status);
@@ -385,6 +387,7 @@ static void apply_options(void)
 {
     dosound = opsound;
     do_shadow = opshadow;
+    ui_classic = opclassic;
 }
 
 static void do_quit(void)
@@ -546,6 +549,8 @@ void setup_mouse(int x, int y, int state)
         opsound = 1 - opsound;
     } else if (y >= OPT_Y - 2 + ROW && y < OPT_Y - 2 + 2 * ROW && x >= OPT_X && x < OPT_X + 150) {
         opshadow = 1 - opshadow;
+    } else if (y >= OPT_Y - 2 + 2 * ROW && y < OPT_Y - 2 + 3 * ROW && x >= OPT_X && x < OPT_X + 150) {
+        opclassic = 1 - opclassic;
     }
 }
 
@@ -801,6 +806,7 @@ void setup_screen_run(void)
 
     opsound = dosound;
     opshadow = do_shadow;
+    opclassic = ui_classic;
     translate_okey2race(&race, &sex);
     focus = F_NAME;
     close_requested = 0;

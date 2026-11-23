@@ -6,6 +6,8 @@ extern int MAXX, MAXY; /* the canvas (the frame drawn in memory) */
 extern int view_x, view_y, view_top;
 
 int render_init(int x, int y);
+int render_resize(int w, int h, int integer_scale);
+void render_sprite_rect(int nr, int sx, int sy, int sw, int sh, int dx, int dy, int w, int h);
 void render_savescreen(void);
 void render_init_sprites(void);
 int render_isvisible(void);

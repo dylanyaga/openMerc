@@ -32,6 +32,7 @@ int hist_len[20];
 char words[2048][40];
 int domusic, dosound;
 int do_alpha = 2, do_shadow = 1;
+int ui_classic; /* game/layout.c */
 extern struct key okey;
 extern int race, sex, login_race;
 extern struct pdata pdata;
@@ -156,6 +157,7 @@ TEST_CASE("merc.dat: defaults when there is none")
     CHECK(do_alpha == 2);
     CHECK(do_shadow == 1);
     CHECK(dosound == 1);
+    CHECK(ui_classic == 0);
 }
 
 TEST_CASE("merc.dat: the Borland layout, and a save/load round trip")
@@ -174,10 +176,12 @@ TEST_CASE("merc.dat: the Borland layout, and a save/load round trip")
     hist_len[3] = 4;
     domusic = 1;
     do_shadow = 0;
+    ui_classic = 1;
     save_options();
 
     std::string f = slurp("merc.dat");
-    REQUIRE(f.size() == 85109);
+    REQUIRE(f.size() == 85113);
+    CHECK(get_u32(f.data() + 85109) == 1);               /* ui_classic, added at the end */
     CHECK(memcmp(f.data() + 84568, "Jokester", 8) == 0); /* pdata.cname */
     CHECK(get_u32(f.data() + 85045) == 2515);            /* okey.usnr */
     CHECK(get_u32(f.data() + 85049) == 0x11223344);      /* okey.pass1 */
@@ -188,6 +192,7 @@ TEST_CASE("merc.dat: the Borland layout, and a save/load round trip")
     memset(history, 0, sizeof(history));
     domusic = 0;
     do_shadow = 1;
+    ui_classic = 0;
     load_options();
     CHECK(okey.usnr == 2515);
     CHECK(okey.pass2 == 0x55667788u);
@@ -196,6 +201,25 @@ TEST_CASE("merc.dat: the Borland layout, and a save/load round trip")
     CHECK(std::string(history[3]) == "/who");
     CHECK(domusic == 1);
     CHECK(do_shadow == 0);
+    CHECK(ui_classic == 1);
+}
+
+TEST_CASE("merc.dat: a file from before the layout choice gets the modern layout")
+{
+    InTempDir t;
+
+    load_options();
+    okey.usnr = 78;
+    do_shadow = 0;
+    ui_classic = 1;
+    save_options();
+    fs::resize_file("merc.dat", 85109); /* before ui_classic */
+    okey.usnr = 0;
+    do_shadow = 1;
+    load_options();
+    CHECK(okey.usnr == 78);
+    CHECK(do_shadow == 0);
+    CHECK(ui_classic == 0);
 }
 
 TEST_CASE("merc.dat: an older file without the last two options keeps the rest")

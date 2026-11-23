@@ -511,6 +511,46 @@ void game_mouse(int x, int y, int state)
 }
 
 /* window close button: same as leaving from the game (tavern rules apply) */
+/* set once the game itself runs (after the setup screen) */
+static int game_started;
+
+/* the layout for the window: the modern one follows its size (whole-number
+   scale), the classic one stays 800x600, stretched to fit; the setup
+   screen is always 800x600 */
+static void apply_layout(void)
+{
+    extern unsigned int inv_pos, skill_pos;
+    int ww, wh, cw, ch;
+
+    if (!game_started) {
+        return;
+    }
+    if (ui_classic || setup_active()) {
+        plat_window_min_size(0, 0);
+        if (ui_modern || MAXX != MODEX || MAXY != MODEY) {
+            layout_classic();
+            render_resize(MODEX, MODEY, 0);
+            inv_pos = skill_pos = 0;
+        }
+        return;
+    }
+    plat_window_min_size(UI_MIN_W, UI_MIN_H);
+    plat_window_pixels(&ww, &wh);
+    ui_canvas_for_window(ww, wh, &cw, &ch);
+    if (ui_modern && cw == MAXX && ch == MAXY) {
+        return;
+    }
+    if (render_resize(cw, ch, 1) == 0) {
+        layout_modern(cw, ch);
+        inv_pos = skill_pos = 0;
+    }
+}
+
+void game_window_resized(void)
+{
+    apply_layout();
+}
+
 void game_close_request(void)
 {
     if (setup_active()) {
@@ -576,6 +616,8 @@ int game_main(char *cmdline)
 
     /* setup screen in a window, the game fullscreen (Alt+Enter toggles) */
     plat_set_fullscreen(1);
+    game_started = 1;
+    apply_layout();
 
     init_sound();
 

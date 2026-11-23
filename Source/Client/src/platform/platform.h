@@ -25,6 +25,11 @@ void *plat_window_create(void);
    the frame is scaled to fit with black bars. 0 = ok */
 int plat_video_init(int w, int h);
 void plat_video_deinit(void);
+/* a new frame size: integer_scale = shown at the largest whole-number
+   scale that fits (sharp pixels), else stretched with black bars */
+int plat_video_resize(int w, int h, int integer_scale);
+void plat_window_pixels(int *w, int *h); /* the window's size in pixels */
+void plat_window_min_size(int w, int h); /* the smallest window (0, 0: none) */
 
 /* switch between borderless fullscreen and a window (also Alt+Enter) */
 void plat_set_fullscreen(int on);
@@ -109,5 +114,6 @@ void game_key_down(int vk);               /* VK code */
 void game_char(int c);                    /* typed character */
 void game_mouse(int x, int y, int state); /* game coordinates (0..w-1, 0..h-1), MS_* state */
 void game_close_request(void);            /* window close button */
+void game_window_resized(void);           /* the window changed size (fullscreen, resized) */
 
 #endif

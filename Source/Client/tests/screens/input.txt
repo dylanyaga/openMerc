@@ -1,7 +1,9 @@
 # Input played during the screen replay (replay.c, REPLAY_INPUT), through
 # the client's real mouse/keyboard handlers. It touches each click area of
-# the classic 800x600 interface, so moving those areas must keep every frame.
-# "<frame> mouse <x> <y> <move|ldown|lup|rdown|rup>", "<frame> key <vk>",
+# the interface, in every layout (positions are relative to the panels).
+# "<frame> mouse @<panel> <x> <y> <move|ldown|lup|rdown|rup>" (x/y inside
+# the panel: stats inv money worn char log info buttons minimap shop, or
+# world: from view_x/view_y, i.e. relative to the player), "<frame> key <vk>",
 # "<frame> text <text>", "<frame> packet <hex>" (a 16-byte server packet,
 # handled as if the server had sent it). Changing this file needs
 # make record-screens.
@@ -71,42 +73,42 @@
 10  packet 15881300002823000000000000000000
 
 # inventory: hover a slot, scroll down twice, up once
-20  mouse 235 20 move
-25  mouse 295 155 ldown
-26  mouse 295 155 lup
-30  mouse 295 155 ldown
-31  mouse 295 155 lup
-40  mouse 295 15 ldown
-41  mouse 295 15 lup
+20  mouse @inv 16 20 move
+25  mouse @inv 76 155 ldown
+26  mouse @inv 76 155 lup
+30  mouse @inv 76 155 ldown
+31  mouse @inv 76 155 lup
+40  mouse @inv 76 15 ldown
+41  mouse @inv 76 15 lup
 
 # skills: scroll down three times, up once
-50  mouse 212 235 ldown
-51  mouse 212 235 lup
-55  mouse 212 235 ldown
-56  mouse 212 235 lup
-60  mouse 212 235 ldown
-61  mouse 212 235 lup
-70  mouse 212 130 ldown
-71  mouse 212 130 lup
+50  mouse @stats 212 235 ldown
+51  mouse @stats 212 235 lup
+55  mouse @stats 212 235 ldown
+56  mouse @stats 212 235 lup
+60  mouse @stats 212 235 ldown
+61  mouse @stats 212 235 lup
+70  mouse @stats 212 130 ldown
+71  mouse @stats 212 130 lup
 
 # hover equipment, the attributes, the gold
-80  mouse 320 50 move
-90  mouse 50 30 move
-95  mouse 230 190 move
+80  mouse @worn 18 50 move
+90  mouse @stats 50 30 move
+95  mouse @money 11 14 move
 
 # option buttons: Names, Hide, Health
-100 mouse 720 575 ldown
-101 mouse 720 575 lup
-105 mouse 670 575 ldown
-106 mouse 670 575 lup
-110 mouse 770 560 ldown
-111 mouse 770 560 lup
+100 mouse @buttons 116 75 ldown
+101 mouse @buttons 116 75 lup
+105 mouse @buttons 66 75 ldown
+106 mouse @buttons 66 75 lup
+110 mouse @buttons 166 60 ldown
+111 mouse @buttons 166 60 lup
 
 # the world: hover, look (right click), hover elsewhere
-120 mouse 400 400 move
-130 mouse 400 400 rdown
-131 mouse 400 400 rup
-135 mouse 450 330 move
+120 mouse @world 400 -40 move
+130 mouse @world 400 -40 rdown
+131 mouse @world 400 -40 rup
+135 mouse @world 450 -110 move
 
 # chat: a line sent, then a long one left in the input field
 140 text hello world
@@ -114,18 +116,18 @@
 160 text a longer line that scrolls the input field past its fifty visible characters
 
 # attributes and skills: raise Braveness twice and a skill, lower one, Update
-165 mouse 140 8 ldown
-166 mouse 140 8 lup
-167 mouse 140 8 ldown
-168 mouse 140 8 lup
-170 mouse 140 120 ldown
-171 mouse 140 120 lup
-175 mouse 152 8 rdown
-176 mouse 152 8 rup
-178 mouse 152 8 ldown
-179 mouse 152 8 lup
-185 mouse 130 260 ldown
-186 mouse 130 260 lup
+165 mouse @stats 140 8 ldown
+166 mouse @stats 140 8 lup
+167 mouse @stats 140 8 ldown
+168 mouse @stats 140 8 lup
+170 mouse @stats 140 120 ldown
+171 mouse @stats 140 120 lup
+175 mouse @stats 152 8 rdown
+176 mouse @stats 152 8 rup
+178 mouse @stats 152 8 ldown
+179 mouse @stats 152 8 lup
+185 mouse @stats 130 260 ldown
+186 mouse @stats 130 260 lup
 
 # looking at a character (Karl, look packets as the server sends them)
 190 packet 1d37053c05c805e105b905d205cd0500
@@ -133,7 +135,7 @@
 190 packet 28280032001e000500010014000a0000
 190 packet 297c0686060000000000bd01be01bf01
 190 packet 324b61726c0000000000000000000000
-200 mouse 320 50 move
+200 mouse @worn 18 50 move
 
 # a shop (Gertrud): hover an item, then close it
 220 packet 1d000000000000000000000000000000
@@ -172,50 +174,50 @@
 220 packet 33380000000000000000000000000000
 220 packet 333a0000000000000000000000000000
 220 packet 333c0000000000000000000000000000
-230 mouse 300 300 move
-240 mouse 400 330 move
-250 mouse 505 265 ldown
-251 mouse 505 265 lup
+230 mouse @shop 80 40 move
+240 mouse @shop 180 70 move
+250 mouse @shop 285 5 ldown
+251 mouse @shop 285 5 lup
 
 # hover the option buttons
-260 mouse 620 510 move
+260 mouse @buttons 16 10 move
 
 # toggle Names and Hide back, rest the mouse on the world
-300 mouse 720 575 ldown
-301 mouse 720 575 lup
-305 mouse 670 575 ldown
-306 mouse 670 575 lup
-310 mouse 380 420 move
+300 mouse @buttons 116 75 ldown
+301 mouse @buttons 116 75 lup
+305 mouse @buttons 66 75 ldown
+306 mouse @buttons 66 75 lup
+310 mouse @world 380 -20 move
 
 # right clicks that answer in the log: every coin button, a skill name, a
 # speed button and a user button of each row
-320 mouse 232 190 rdown
-321 mouse 232 190 rup
-324 mouse 260 190 rdown
-325 mouse 260 190 rup
-328 mouse 288 190 rdown
-329 mouse 288 190 rup
-332 mouse 232 218 rdown
-333 mouse 232 218 rup
-336 mouse 260 218 rdown
-337 mouse 260 218 rup
-340 mouse 288 218 rdown
-341 mouse 288 218 rup
-344 mouse 232 245 rdown
-345 mouse 232 245 rup
-348 mouse 50 120 rdown
-349 mouse 50 120 rup
-352 mouse 50 190 rdown
-353 mouse 50 190 rup
-356 mouse 625 558 rdown
-357 mouse 625 558 rup
-360 mouse 675 574 rdown
-361 mouse 675 574 rup
-364 mouse 770 590 rdown
-365 mouse 770 590 rup
-368 mouse 625 510 rdown
-369 mouse 625 510 rup
-372 mouse 675 525 rdown
-373 mouse 675 525 rup
-376 mouse 725 540 rdown
-377 mouse 725 540 rup
+320 mouse @money 13 14 rdown
+321 mouse @money 13 14 rup
+324 mouse @money 41 14 rdown
+325 mouse @money 41 14 rup
+328 mouse @money 69 14 rdown
+329 mouse @money 69 14 rup
+332 mouse @money 13 42 rdown
+333 mouse @money 13 42 rup
+336 mouse @money 41 42 rdown
+337 mouse @money 41 42 rup
+340 mouse @money 69 42 rdown
+341 mouse @money 69 42 rup
+344 mouse @money 13 69 rdown
+345 mouse @money 13 69 rup
+348 mouse @stats 50 120 rdown
+349 mouse @stats 50 120 rup
+352 mouse @stats 50 190 rdown
+353 mouse @stats 50 190 rup
+356 mouse @buttons 21 58 rdown
+357 mouse @buttons 21 58 rup
+360 mouse @buttons 71 74 rdown
+361 mouse @buttons 71 74 rup
+364 mouse @buttons 166 90 rdown
+365 mouse @buttons 166 90 rup
+368 mouse @buttons 21 10 rdown
+369 mouse @buttons 21 10 rup
+372 mouse @buttons 71 25 rdown
+373 mouse @buttons 71 25 rup
+376 mouse @buttons 121 40 rdown
+377 mouse @buttons 121 40 rup

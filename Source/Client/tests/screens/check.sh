@@ -4,9 +4,11 @@
 #   check.sh [--record] [--twice] <replay binary> <game folder>
 #
 # Plays tests/screens/capture.bin through the client (replay.c), with the
-# mouse and keyboard input of tests/screens/input.txt, and compares
-# the hash of every frame with tests/screens/reference.txt; --record writes
-# the reference instead (only for a deliberate change of the picture).
+# mouse and keyboard input of tests/screens/input.txt, in each layout: the
+# classic 800x600 interface (reference.txt) and the modern one at 1920x1080
+# and 1280x720 (reference-<size>.txt), and compares the hash of every frame
+# with the reference; --record writes the references instead (only for a
+# deliberate change of the picture).
 # REPLAY_FRAMES=<dir> also keeps every 50th frame as a picture to look at.
 set -eu
 
@@ -24,37 +26,36 @@ done
 HERE=$(cd "$(dirname "$0")" && pwd)
 BIN=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
 GAME=$(cd "$2" && pwd)
-REF=$HERE/reference.txt
+LAYOUTS="classic 1920x1080 1280x720"
 
-run_once() {   # $1 = output file
+run_once() {   # $1 = output file, $2 = layout
 	dir=$(mktemp -d "${TMPDIR:-/tmp}/screens.XXXXXX")
-	(cd "$dir" && SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy REPLAY_GAME="$GAME" \
+	size=; [ "$2" = classic ] || size=$2
+	(cd "$dir" && SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy REPLAY_GAME="$GAME" REPLAY_SIZE="$size" \
 		REPLAY_CAPTURE="$HERE/capture.bin" REPLAY_INPUT="$HERE/input.txt" REPLAY_OUT="$1" "$BIN" > "$dir/replay.log" 2>&1) || {
 		echo "check-screens: replay failed:" >&2; cat "$dir/replay.log" >&2; rm -rf "$dir"; exit 1; }
-	tail -1 "$dir/replay.log"
 	rm -rf "$dir"
 }
 
-out=$(mktemp "${TMPDIR:-/tmp}/screens-out.XXXXXX")
-trap 'rm -f "$out" "$out.2"' EXIT
-run_once "$out"
-
-if [ $TWICE = 1 ]; then
-	run_once "$out.2"
-	cmp -s "$out" "$out.2" || { echo "check-screens: two runs differ (not deterministic)" >&2; exit 1; }
-	echo "check-screens: two runs identical"
-fi
-
-if [ $MODE = record ]; then
-	cp "$out" "$REF"
-	echo "check-screens: recorded $(wc -l < "$REF") frames in $REF"
-	exit 0
-fi
-
-if cmp -s "$out" "$REF"; then
-	echo "check-screens: OK ($(wc -l < "$REF") frames identical)"
-else
-	echo "check-screens: FAILED, frames differ from the reference:" >&2
-	diff "$REF" "$out" | head -20 >&2
-	exit 1
-fi
+status=0
+for layout in $LAYOUTS; do
+	if [ "$layout" = classic ]; then REF=$HERE/reference.txt; else REF=$HERE/reference-$layout.txt; fi
+	out=$(mktemp "${TMPDIR:-/tmp}/screens-out.XXXXXX")
+	run_once "$out" "$layout"
+	if [ $TWICE = 1 ]; then
+		run_once "$out.2" "$layout"
+		cmp -s "$out" "$out.2" || { echo "check-screens: $layout: two runs differ (not deterministic)" >&2; exit 1; }
+	fi
+	if [ $MODE = record ]; then
+		cp "$out" "$REF"
+		echo "check-screens: $layout: recorded $(wc -l < "$REF") frames"
+	elif cmp -s "$out" "$REF"; then
+		echo "check-screens: $layout: OK ($(wc -l < "$REF") frames identical)"
+	else
+		echo "check-screens: $layout: FAILED, frames differ from $(basename "$REF"):" >&2
+		diff "$REF" "$out" | head -6 >&2
+		status=1
+	fi
+	rm -f "$out" "$out.2"
+done
+exit $status

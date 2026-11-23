@@ -1337,7 +1337,7 @@ void mouse_mapbox(int x, int y, int state)
     my = x - 2 * y + (view_y * 2) - view_x + ((TILEX - 34) / 2 * 32);
     ;
 
-    if (mx < 3 * 32 + 12 || mx > (TILEX - 7) * 32 + 20 || my < 7 * 32 + 12 || my > (TILEY - 3) * 32 + 20) {
+    if (mx < ui_map_x0 * 32 + 12 || mx > ui_map_x1 * 32 + 20 || my < ui_map_y0 * 32 + 12 || my > ui_map_y1 * 32 + 20) {
         if (state == MS_LB_UP) {
             mx /= 32;
             my /= 32;
@@ -1364,10 +1364,10 @@ void mouse_mapbox(int x, int y, int state)
     tile_x = -1;
     tile_y = -1;
     tile_type = -1;
-    if (mx < 3 || mx > TILEX - 7) {
+    if (mx < ui_map_x0 || mx > ui_map_x1) {
         return;
     }
-    if (my < 7 || my > TILEY - 3) {
+    if (my < ui_map_y0 || my > ui_map_y1) {
         return;
     }
 
@@ -1844,7 +1844,7 @@ void mouse(int x, int y, int state)
         ;
     } else if (mouse_statbox2(x, y, state)) {
         ;
-    } else {
+    } else if (!ui_over_panel(x, y)) {
         mouse_mapbox(x, y, state);
     }
 }

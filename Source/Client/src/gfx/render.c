@@ -210,6 +210,33 @@ int render_init(int x, int y)
     return 0;
 }
 
+static unsigned char *shadowmap;
+
+/* a new canvas size (a layout change or a resized window): the frame
+   buffer and the shadow map follow, the platform presents it at a
+   whole-number scale (integer_scale) or stretched to fit */
+int render_resize(int w, int h, int integer_scale)
+{
+    unsigned short *mem;
+
+    if (w == MAXX && h == MAXY) {
+        return plat_video_resize(w, h, integer_scale);
+    }
+    mem = calloc((size_t)w * h, sizeof(unsigned short));
+    if (!mem) {
+        return -1;
+    }
+    free(back_surf.mem);
+    back_surf.mem = mem;
+    back_surf.w = w;
+    back_surf.h = h;
+    MAXX = MAXX1 = w;
+    MAXY = MAXY1 = h;
+    free(shadowmap);
+    shadowmap = NULL;
+    return plat_video_resize(w, h, integer_scale);
+}
+
 void render_deinit(void)
 {
     plat_video_deinit();
@@ -2120,8 +2147,6 @@ void render_invalidate_alpha(void)
     }
 }
 
-static unsigned char *shadowmap;
-
 void render_shadow_clear(void)
 {
     if (!shadowmap) {
@@ -2364,6 +2389,35 @@ void render_tile_sprite(int nr, int sx, int sy, int w, int h, int shade)
                 v = (unsigned short)((v >> 1) & 0x7BEF); /* 50% */
             }
             ptr[y * MAXX + x] = v;
+        }
+    }
+    render_release_ptr(sur2);
+}
+
+/* fills the rectangle dx,dy,w,h with the part sx,sy,sw,sh of sprite nr,
+   repeated as often as needed; the colour key (magenta) is left out */
+void render_sprite_rect(int nr, int sx, int sy, int sw, int sh, int dx, int dy, int w, int h)
+{
+    unsigned short *ptr, *img, v;
+    int x, y, iw;
+
+    if (!sprtab[nr].image) {
+        render_load_sprite(nr);
+    }
+    img = sprtab[nr].image;
+    ptr = render_get_ptr(sur2);
+    if (!img || !ptr || sw < 1 || sh < 1) {
+        return;
+    }
+    iw = sprtab[nr].xs * 32;
+    sprtab[nr].ticker = current_tick;
+
+    for (y = max(0, dy); y < min(MAXY, dy + h); y++) {
+        for (x = max(0, dx); x < min(MAXX, dx + w); x++) {
+            v = img[(sy + (y - dy) % sh) * iw + sx + (x - dx) % sw];
+            if (v != (unsigned short)(RED | BLUE)) {
+                ptr[y * MAXX + x] = v;
+            }
         }
     }
     render_release_ptr(sur2);

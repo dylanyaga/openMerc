@@ -1,8 +1,9 @@
 # Screen replay test
 
 `make check-screens` (part of `make test`) plays a recorded server session
-through the Linux client and compares a hash of every frame it draws with
-`reference.txt`. It proves that a change to the renderer or the interface
+through the Linux client, in three layouts (the classic 800x600 interface, the
+modern one at 1920x1080 and at 1280x720), and compares a hash of every frame it
+draws with `reference.txt` / `reference-<size>.txt`. It proves that a change to the renderer or the interface
 layout leaves the picture exactly as it was.
 
 | File | What it is |
@@ -11,9 +12,9 @@ layout leaves the picture exactly as it was.
 | `capture.bin` | What the server sent to the scripted player: `merc-server simulate --capture`, records `#<slot> <len>` + bytes. |
 | `session.sim` | The scripted session (a new character walks, talks, runs /who and /help, leaves). |
 | `make_capture.sh` | Re-creates `capture.bin` with the server in `../../../Server` from its fresh world. |
-| `input.txt` | Mouse and keyboard input played through the client's real handlers at given frames: it touches every click area of the classic interface (inventory and skill scrolling, equipment, option buttons, the world, the chat line). |
+| `input.txt` | Mouse and keyboard input played through the client's real handlers at given frames: it touches every click area of the interface (inventory and skill scrolling, equipment, money, option and user buttons, stats, the shop, the world, the chat line). Positions are relative to a panel (`@inv 16 20`) or to the player (`@world`), so one script drives every layout. It also injects server packets (a full backpack, equipment, spells, points, a look, a shop). |
 | `check.sh` | Runs the replay in a scratch folder (the login writes merc.dat there, never into the game folder) with SDL's dummy video driver and compares. `--twice` also proves two runs identical. |
-| `reference.txt` | The recorded hashes. |
+| `reference*.txt` | The recorded hashes, one file per layout. |
 
 ## When it fails
 
@@ -29,8 +30,11 @@ make build/obj/screens/replay
 mkdir -p /tmp/frames/run && cd /tmp/frames/run
 SDL_VIDEODRIVER=dummy REPLAY_GAME=$OLDPWD/build/linux \
   REPLAY_CAPTURE=$OLDPWD/tests/screens/capture.bin REPLAY_INPUT=$OLDPWD/tests/screens/input.txt \
-  REPLAY_OUT=/tmp/frames/out.txt REPLAY_FRAMES=/tmp/frames REPLAY_EVERY=10 $OLDPWD/build/obj/screens/replay
+  REPLAY_OUT=/tmp/frames/out.txt REPLAY_FRAMES=/tmp/frames REPLAY_EVERY=50 $OLDPWD/build/obj/screens/replay
 ```
+
+Add `REPLAY_SIZE=1920x1080` for the modern layout. A 1920x1080 frame is 6 MB as
+PPM: keep `REPLAY_EVERY` large.
 
 The capture depends on the server only when it is re-created: a server
 change does not touch this test until `make_capture.sh` runs again.

@@ -1062,6 +1062,10 @@ void eng_display(int init) // optimize me!!!!!
     // * map *
     // *******
 
+    if (ui_modern) { /* no frame hides the world's edges */
+        render_fillrect(ui_world.x, ui_world.y, ui_world.w, ui_world.h, 0);
+    }
+
     if (init) {
         if (do_shadow) {
             render_shadow_clear();
@@ -1333,7 +1337,7 @@ void eng_display(int init) // optimize me!!!!!
         selected_char = 0;
     }
 
-    copyspritex(1, 0, 0, 0);
+    ui_draw_frame();
 
     if (init) {
         xmap[mapy + mapx * 1024] = 0xffff;

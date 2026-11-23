@@ -38,7 +38,22 @@ extern int ui_log_lines, ui_log_cols; /* chat lines shown, characters per line *
 #define UI_INV_SLOTS 40  /* backpack slots (pl.item) */
 #define UI_LOG_WIDTH 256 /* longest stored chat line, with the 0 */
 
+/* the modern layout's world area and whether it is on */
+extern int ui_modern;
+extern int ui_classic;
+extern struct ui_rect ui_world;
+/* the tiles that take clicks (mouse_mapbox) */
+extern int ui_map_x0, ui_map_x1, ui_map_y0, ui_map_y1;
+
+/* the smallest canvas the modern layout is made for */
+#define UI_MIN_W 1024
+#define UI_MIN_H 700
+
 void layout_classic(void);
+void layout_modern(int w, int h);
+void ui_canvas_for_window(int ww, int wh, int *cw, int *ch);
+int ui_over_panel(int x, int y);
+void ui_draw_frame(void); /* the frame or the panels' pictures */
 
 /* is (x,y) inside panel p? */
 int ui_inside(int p, int x, int y);

@@ -56,6 +56,11 @@ SERVERDIR = /home/merc
 # the web site's address for Caddy (a domain name = HTTPS) and merc-server's web port
 SITE_ADDRESS ?= :80
 WEB_PORT  ?= 8080
+# what the old make install copied there (cp -R Web/*), removed by make install
+OLD_WEB   = /var/www/html
+OLD_WEB_FILES = bugs.html changes.html contact.html creators.html download.html favicon.ico index.html \
+	links.html manual.html privacy.html terms.html \
+	gfx/back4.gif gfx/barsmall.gif gfx/bullet.gif gfx/garg3.gif gfx/god.png gfx/logo.gif
 USERNAME := $(shell logname 2>/dev/null || id -un)
 
 .PHONY: all clean asan run deps install install-data test test-asan check \
@@ -207,6 +212,11 @@ install: site all
 	sudo rm -f /usr/lib/cgi-imp/acct.cgi /usr/lib/cgi-bin/info.cgi
 	@if [ -f /etc/apache2/conf-available/merc-cgi.conf ]; then \
 		sudo a2disconf -q merc-cgi 2>/dev/null; sudo rm -f /etc/apache2/conf-available/merc-cgi.conf; fi
+	@# the old static pages (Web/, now site/) Apache served; only those files,
+	@# then the folders if nothing else is left in them
+	@if [ -d $(OLD_WEB) ]; then \
+		cd $(OLD_WEB) && sudo rm -f $(OLD_WEB_FILES) && \
+		{ sudo rmdir gfx 2>/dev/null; sudo rmdir $(OLD_WEB) 2>/dev/null; true; }; fi
 	@if [ ! -f $(SERVERDIR)/.dat/char.dat ]; then $(MAKE) install-data; \
 	else echo "Keeping existing world data in $(SERVERDIR)/.dat (run 'make install-data' to replace it)"; fi
 	sudo chown -R $(USERNAME):$(USERNAME) $(SERVERDIR)

@@ -26,7 +26,8 @@
  *   REPLAY_SIZE     optional WxH: the modern layout on a canvas of that size
  *                   (default: the classic 800x600 interface)
  *   REPLAY_FRAMES   optional folder: every REPLAY_EVERY'th frame (default
- *                   50) is also written there as frame-<n>.ppm, to look at
+ *                   50) is also written there as frame-<n>.ppm, to look at;
+ *   REPLAY_PICK     or just these frames: "265,273,300"
  *
  * Runs in a scratch folder: the login writes merc.dat and the unique file
  * into the current folder.
@@ -163,9 +164,10 @@ int plat_net_last_error(void)
 static int panel_pos(const char *name, int *x, int *y)
 {
     static const char *names[UI_PANELS] = {
-            [UI_STATS] = "stats",     [UI_INV] = "inv",   [UI_MONEY] = "money",  [UI_WORN] = "worn",
-            [UI_CHAR] = "char",       [UI_LOG] = "log",   [UI_INFO] = "info",    [UI_BUTTONS] = "buttons",
-            [UI_MINIMAP] = "minimap", [UI_SHOP] = "shop", [UI_VITALS] = "vitals"};
+            [UI_STATS] = "stats",     [UI_INV] = "inv",   [UI_MONEY] = "money",   [UI_WORN] = "worn",
+            [UI_CHAR] = "char",       [UI_LOG] = "log",   [UI_INFO] = "info",     [UI_BUTTONS] = "buttons",
+            [UI_MINIMAP] = "minimap", [UI_SHOP] = "shop", [UI_VITALS] = "vitals", [UI_PURSE] = "purse",
+            [UI_DIALOG] = "dialog"};
     int p;
 
     if (!strcmp(name, "world")) {
@@ -175,6 +177,9 @@ static int panel_pos(const char *name, int *x, int *y)
     }
     for (p = 0; p < UI_PANELS; p++) {
         if (!strcmp(name, names[p])) {
+            if (!ui[p].w) {
+                return 1; /* not in this layout: the event is left out */
+            }
             *x += ui[p].x;
             *y += ui[p].y;
             return 0;
@@ -217,14 +222,26 @@ static void play_input(int frame)
             return;
         }
         input_pending = 0;
+        if (!strcmp(what, "modern")) { /* only in the modern layout */
+            int m = 0;
+
+            if (!ui_modern || sscanf(input_line + n, "%15s %n", what, &m) != 1) {
+                continue;
+            }
+            n += m;
+        }
         if (!strcmp(what, "mouse")) {
             static const char *states[] = {"move", "ldown", "rdown", "lup", "rup"}; /* MS_* order */
             char panel[16];
             int st;
 
-            if (sscanf(input_line + n, "@%15s %d %d %15s", panel, &x, &y, arg) != 4 || panel_pos(panel, &x, &y)) {
+            if (sscanf(input_line + n, "@%15s %d %d %15s", panel, &x, &y, arg) != 4 ||
+                (st = panel_pos(panel, &x, &y)) < 0) {
                 fprintf(stderr, "replay: bad mouse line: %s", input_line);
                 exit(1);
+            }
+            if (st == 1) { /* a panel this layout doesn't have */
+                continue;
             }
             for (st = 0; st < 5 && strcmp(arg, states[st]); st++) {
             }
@@ -275,6 +292,23 @@ static uint64_t fnv1a(const unsigned char *p, size_t n)
         h = (h ^ *p++) * 0x100000001b3ull;
     }
     return h;
+}
+
+/* is frame nr in the list "a,b,c"? */
+static int picked(const char *list, int nr)
+{
+    while (*list) {
+        if (atoi(list) == nr) {
+            return 1;
+        }
+        while (*list && *list != ',') {
+            list++;
+        }
+        if (*list) {
+            list++;
+        }
+    }
+    return 0;
 }
 
 static void write_ppm(const char *dir, int nr, const unsigned short *pix)
@@ -374,7 +408,7 @@ int game_main(char *cmdline)
         eng_display(init);
         fprintf(fp, "%d %d %016llx\n", nr, ticks,
                 (unsigned long long)fnv1a(render_get_ptr(sur2), (size_t)MAXX * MAXY * 2));
-        if (frames && nr % each == 0) {
+        if (frames && (getenv("REPLAY_PICK") ? picked(getenv("REPLAY_PICK"), nr) : nr % each == 0)) {
             write_ppm(frames, nr, render_get_ptr(sur2));
         }
     }

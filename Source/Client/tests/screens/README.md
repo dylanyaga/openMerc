@@ -34,7 +34,7 @@ SDL_VIDEODRIVER=dummy REPLAY_GAME=$OLDPWD/build/linux \
 ```
 
 Add `REPLAY_SIZE=1920x1080` for the modern layout. A 1920x1080 frame is 6 MB as
-PPM: keep `REPLAY_EVERY` large.
+PPM: keep `REPLAY_EVERY` large, or pick frames with `REPLAY_PICK=265,273,300`.
 
 The capture depends on the server only when it is re-created: a server
 change does not touch this test until `make_capture.sh` runs again.

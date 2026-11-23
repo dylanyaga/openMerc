@@ -101,7 +101,7 @@ CFLAGS   = -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Wno-pointer-sign \
 
 # the sources are in src/<folder>/ (README: Source layout); includes are
 # written from src/ ("gfx/render.h"). In link order.
-SRCS     = src/app/main.c src/app/options.c src/gfx/render.c src/game/engine.c src/game/input.c src/game/layout.c \
+SRCS     = src/app/main.c src/app/options.c src/gfx/render.c src/game/engine.c src/game/input.c src/game/layout.c src/game/purse.c \
            src/net/protocol.c src/gfx/sprite_files.c src/app/setup_screen.c src/app/cmdline.c $(PLAT_SRCS)
 
 .DEFAULT_GOAL := all

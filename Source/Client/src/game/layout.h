@@ -21,6 +21,8 @@ enum ui_panel {
     UI_BUTTONS, /* speed/option buttons and the twelve user buttons */
     UI_MINIMAP, /* the 128x128 map */
     UI_SHOP,    /* a shop or depot, when open */
+    UI_PURSE,   /* modern: gold and silver (classic: none, the coin buttons instead) */
+    UI_DIALOG,  /* a window over the world (the purse's) */
     UI_PANELS
 };
 
@@ -56,8 +58,9 @@ void layout_classic(void);
 void layout_modern(int w, int h);
 void ui_canvas_for_window(int ww, int wh, int *cw, int *ch);
 int ui_over_panel(int x, int y);
-void ui_draw_frame(void);        /* the frame or the panels' pictures */
-void ui_fit_skills(int learned); /* modern: the skill list grows with the learned skills */
+void ui_draw_frame(void);                     /* the frame or the panels' pictures */
+void ui_draw_box(int x, int y, int w, int h); /* stone with a gold border, from the frame */
+void ui_fit_skills(int learned);              /* modern: the skill list grows with the learned skills */
 
 /* is (x,y) inside panel p? */
 int ui_inside(int p, int x, int y);

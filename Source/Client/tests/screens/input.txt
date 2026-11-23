@@ -2,10 +2,13 @@
 # the client's real mouse/keyboard handlers. It touches each click area of
 # the interface, in every layout (positions are relative to the panels).
 # "<frame> mouse @<panel> <x> <y> <move|ldown|lup|rdown|rup>" (x/y inside
-# the panel: stats inv money worn char log info buttons minimap shop, or
+# the panel: stats vitals inv money worn char log info buttons minimap shop
+# purse dialog, or
 # world: from view_x/view_y, i.e. relative to the player), "<frame> key <vk>",
 # "<frame> text <text>", "<frame> packet <hex>" (a 16-byte server packet,
-# handled as if the server had sent it). Changing this file needs
+# handled as if the server had sent it); "<frame> modern <event>" only in the
+# modern layout. Clicks on a panel the layout doesn't have (classic: purse,
+# dialog; modern: money) are left out. Changing this file needs
 # make record-screens.
 
 # injected server packets: a full inventory, all twelve worn slots, eight spells and 5000
@@ -181,6 +184,20 @@
 
 # hover the option buttons
 260 mouse @buttons 16 10 move
+
+# the purse (modern): open it on the gold pile, ask for more gold than there
+# is (2G: it stops at 2), Tab to silver, ask for 75 (nothing left: 0),
+# Backspace, hover Take, Cancel; open it on the silver pile, take 5 silver
+262 modern mouse @purse 60 10 lup
+264 modern text 12
+266 modern key 9
+268 modern text 75
+270 modern key 8
+272 modern mouse @dialog 90 88 move
+274 modern mouse @dialog 190 88 lup
+276 modern mouse @purse 60 45 lup
+278 modern text 5
+280 modern key 13
 
 # toggle Names and Hide back, rest the mouse on the world
 300 mouse @buttons 116 75 ldown

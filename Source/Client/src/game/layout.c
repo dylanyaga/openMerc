@@ -78,7 +78,9 @@ void layout_modern(int w, int h)
        them, the whole backpack, the values, the buttons at the bottom */
     ui[UI_WORN] = (struct ui_rect){x0 + 1, 0, 70, 211};
     ui[UI_CHAR] = (struct ui_rect){x0 + 71, 0, 125, 200};
-    ui[UI_MONEY] = (struct ui_rect){x0 + 201, 1, 83, 84};
+    /* the purse replaces the coin buttons and the money under the character */
+    ui[UI_MONEY] = (struct ui_rect){0, 0, 0, 0};
+    ui[UI_PURSE] = (struct ui_rect){x0 + 200, 2, 130, 62};
     ui_inv_cols = 8;
     ui_inv_rows = 5;
     inv_y = 216;
@@ -105,6 +107,10 @@ void layout_modern(int w, int h)
     ui_map_x1 = TILEX - 2;
     ui_map_y0 = 1;
     ui_map_y1 = TILEY - 2;
+
+    /* a window (the purse's) in the middle of the world */
+    ui[UI_DIALOG] =
+            (struct ui_rect){ui_world.x + (ui_world.w - 280) / 2, ui_world.y + (ui_world.h - 124) / 2, 280, 124};
 
     /* a shop opens over the world, at its lower left */
     ui[UI_SHOP] = (struct ui_rect){ui_world.x + 16, max(0, ui_world.y + ui_world.h - 326), 296, 310};
@@ -208,6 +214,28 @@ static void inventory_frame(void)
     piece(288, 175, 2, 2, gx + ui_inv_cols * 35, gy + ui_inv_rows * 35);
 }
 
+/* a panel of the frame's stone with its gold border */
+void ui_draw_box(int x, int y, int w, int h)
+{
+    render_sprite_rect(FRAME, 505, 5, 285, 215, x, y, w, h);         /* the stone */
+    render_sprite_rect(FRAME, 500, 0, 100, 2, x, y, w, 2);           /* top */
+    render_sprite_rect(FRAME, 500, 239, 100, 2, x, y + h - 2, w, 2); /* bottom */
+    render_sprite_rect(FRAME, 497, 20, 2, 100, x, y, 2, h);          /* left */
+    render_sprite_rect(FRAME, 798, 20, 2, 100, x + w - 2, y, 2, h);  /* right */
+}
+
+/* the purse: a pile of gold and a pile of silver (cut from the coin
+   buttons) with the amounts beside them (purse.c) */
+static void purse_frame(void)
+{
+    int x = ui[UI_PURSE].x, y = ui[UI_PURSE].y, w = ui[UI_PURSE].w;
+
+    ui_draw_box(x, y, w, ui[UI_PURSE].h);
+    render_sprite_rect(FRAME, 500, 0, 100, 2, x, y + 30, w, 2); /* between the rows */
+    piece(274, 203, 29, 30, x, y + 1);                          /* the 1,000 gold pile */
+    piece(246, 175, 30, 30, x, y + 31);                         /* the 10 silver pile */
+}
+
 static void log_frame(void)
 {
     int x = ui[UI_LOG].x, y = ui[UI_LOG].y, w = ui[UI_LOG].w, h = ui[UI_LOG].h;
@@ -236,9 +264,11 @@ void ui_draw_frame(void)
     render_sprite_rect(FRAME, 132, 504, 80, 80, x0, 0, MAXX - x0, MAXY); /* right column */
     stats_frame();
     piece(301, 0, 198, 212, x0, 0); /* equipment and character */
+    /* the money row under the character: the purse shows it */
+    render_sprite_rect(FRAME, 132, 504, 80, 80, x0 + 73, 187, 125, 25);
     minimap_frame();
     inventory_frame();
-    piece(218, 175, 85, 86, ui[UI_MONEY].x - 1, ui[UI_MONEY].y - 1); /* money */
+    purse_frame();
     /* vitals: hitpoints, endurance, mana; their table is 2 narrower than the
        one below in the frame: a slice of a row widens it, then its edge */
     piece(0, 266, 155, 42, ui[UI_VITALS].x, ui[UI_VITALS].y);

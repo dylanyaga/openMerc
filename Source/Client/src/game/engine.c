@@ -9,6 +9,7 @@
 #include "core/common.h"
 #include "core/client.h"
 #include "game/layout.h"
+#include "game/purse.h"
 
 int init_done = 0;
 int frame = 0;
@@ -565,7 +566,9 @@ void eng_display_win(int plr_sprite, int init)
         render_xputtext(PX(UI_VITALS, 5), PY(UI_VITALS, 18), 1, "Endurance         %3d %3d", pl.a_end, pl.end[5]);
         render_xputtext(PX(UI_VITALS, 5), PY(UI_VITALS, 32), 1, "Mana              %3d %3d", pl.a_mana, pl.mana[5]);
 
-        render_xputtext(PX(UI_CHAR, 3), PY(UI_CHAR, 190), 1, "Money  %8dG %2dS", pl.gold / 100, pl.gold % 100);
+        if (!ui_modern) { /* the purse shows it in the modern layout */
+            render_xputtext(PX(UI_CHAR, 3), PY(UI_CHAR, 190), 1, "Money  %8dG %2dS", pl.gold / 100, pl.gold % 100);
+        }
         render_xputtext(PX(UI_STATS, 117), PY(UI_STATS, 116 + ui_skill_rows * 14), 1, "Update");
         render_xputtext(PX(UI_STATS, 162), PY(UI_STATS, 116 + ui_skill_rows * 14), 1, "%7d",
                         pl.points - stat_points_used);
@@ -1370,6 +1373,10 @@ void eng_display(int init) // optimize me!!!!!
     }
 
     eng_display_win(plr_sprite, init);
+    if (init) {
+        purse_draw();
+        purse_draw_dialog();
+    }
 
     // ********************
     // display cursors etc.

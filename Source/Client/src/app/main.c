@@ -14,6 +14,7 @@
 #include "core/common.h"
 #include "core/client.h"
 #include "game/layout.h"
+#include "game/purse.h"
 #include "app/cmdline.h"
 //#include "minilzo.h"
 
@@ -207,6 +208,10 @@ void game_key_down(int vk)
 
     if (setup_active()) {
         setup_key_down(vk);
+        return;
+    }
+    if (purse_active()) {
+        purse_key(vk);
         return;
     }
 
@@ -442,6 +447,10 @@ void game_char(int c)
 {
     if (setup_active()) {
         setup_char(c);
+        return;
+    }
+    if (purse_active()) {
+        purse_char(c);
         return;
     }
 

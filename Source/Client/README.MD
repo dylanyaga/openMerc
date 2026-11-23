@@ -73,8 +73,9 @@ Two interfaces (setup screen option **Classic 800x600**, kept in `merc.dat`):
   so the pixel art stays sharp (1x on a 1080p or 1440p screen, 2x on 4K). The world fills
   the middle and shows everything the server sends; around it the panels of the original
   interface, cut from its frame picture: the learned skills on the left (the list grows as
-  skills are learned) with the minimap at twice the size below; equipment, character, money,
-  the whole 40-slot backpack, the character's vitals (hitpoints, endurance, mana, weapon and
+  skills are learned) with the minimap at twice the size below; equipment, character, the purse
+  (a pile of gold and one of silver with the amounts; clicking one opens a window to take an
+  amount onto the cursor, never more than you have), the whole 40-slot backpack, the character's vitals (hitpoints, endurance, mana, weapon and
   armor value, experience in one table) and the buttons on the right; a wide chat at the
   bottom. The skill list scrolls only when the learned skills don't fit (down to 1024x700).
 - **Classic**: the original 800x600 interface, stretched to fit with black bars.

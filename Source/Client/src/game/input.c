@@ -7,6 +7,7 @@
 #include "core/client.h"
 #include "gfx/render.h"
 #include "game/layout.h"
+#include "game/purse.h"
 
 extern int init_done;
 extern unsigned int inv_pos, skill_pos;
@@ -391,9 +392,12 @@ int mouse_inventory(int x, int y, int mode)
         keys |= 2;
     }
 
-    // money
+    // money (the classic coin buttons; the modern layout has the purse)
     px = x - ui[UI_MONEY].x;
     py = y - ui[UI_MONEY].y;
+    if (!ui[UI_MONEY].w) {
+        py = -1; /* none of the rows below */
+    }
     if (py > 0 && py < 27) {
         if (px > 0 && px < 27) {
             if (mode == MS_LB_UP) {
@@ -1834,7 +1838,13 @@ void mouse(int x, int y, int state)
 
     mouse_x = x;
     mouse_y = y;
-    if (mouse_inventory(x, y, state)) {
+    if (purse_active()) { /* the purse's window takes the mouse until closed */
+        purse_dialog_mouse(x, y, state);
+        return;
+    }
+    if (purse_mouse(x, y, state)) {
+        ;
+    } else if (mouse_inventory(x, y, state)) {
         ;
     } else if (mouse_shop(x, y, state)) {
         ;

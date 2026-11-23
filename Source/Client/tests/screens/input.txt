@@ -186,3 +186,36 @@
 305 mouse 670 575 ldown
 306 mouse 670 575 lup
 310 mouse 380 420 move
+
+# right clicks that answer in the log: every coin button, a skill name, a
+# speed button and a user button of each row
+320 mouse 232 190 rdown
+321 mouse 232 190 rup
+324 mouse 260 190 rdown
+325 mouse 260 190 rup
+328 mouse 288 190 rdown
+329 mouse 288 190 rup
+332 mouse 232 218 rdown
+333 mouse 232 218 rup
+336 mouse 260 218 rdown
+337 mouse 260 218 rup
+340 mouse 288 218 rdown
+341 mouse 288 218 rup
+344 mouse 232 245 rdown
+345 mouse 232 245 rup
+348 mouse 50 120 rdown
+349 mouse 50 120 rup
+352 mouse 50 190 rdown
+353 mouse 50 190 rup
+356 mouse 625 558 rdown
+357 mouse 625 558 rup
+360 mouse 675 574 rdown
+361 mouse 675 574 rup
+364 mouse 770 590 rdown
+365 mouse 770 590 rup
+368 mouse 625 510 rdown
+369 mouse 625 510 rup
+372 mouse 675 525 rdown
+373 mouse 675 525 rup
+376 mouse 725 540 rdown
+377 mouse 725 540 rup

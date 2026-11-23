@@ -8,6 +8,7 @@
 #include "gfx/render.h"
 #include "core/common.h"
 #include "core/client.h"
+#include "game/layout.h"
 
 int init_done = 0;
 int frame = 0;
@@ -463,6 +464,10 @@ void eng_init_player(void)
 
 // ************* DISPLAY ******************
 
+/* a position inside a panel (game/layout.h) */
+#define PX(p, dx) (ui[p].x + (dx))
+#define PY(p, dy) (ui[p].y + (dy))
+
 unsigned int inv_pos = 0, // scrolling position of small inventory
         show_shop = 0;
 
@@ -497,36 +502,36 @@ void eng_display_win(int plr_sprite, int init)
                             0,        0,        0,        0,       0,       0};
 
     if (load) {
-        render_xputtext(670, 300 + MAXTS, 1, "%3d%%", load);
+        render_xputtext(PX(UI_INFO, 28), PY(UI_INFO, 60 + MAXTS), 1, "%3d%%", load);
     }
 
     if (init) {
         reset_block();
 
         if (pl.mode == 2) {
-            render_showbox(608, 554, 45, 12, (unsigned short)(RED));
+            render_showbox(PX(UI_BUTTONS, 4), PY(UI_BUTTONS, 54), 45, 12, (unsigned short)(RED));
         } else if (pl.mode == 1) {
-            render_showbox(656, 554, 45, 12, (unsigned short)(RED));
+            render_showbox(PX(UI_BUTTONS, 52), PY(UI_BUTTONS, 54), 45, 12, (unsigned short)(RED));
         } else if (pl.mode == 0) {
-            render_showbox(704, 554, 45, 12, (unsigned short)(RED));
+            render_showbox(PX(UI_BUTTONS, 100), PY(UI_BUTTONS, 54), 45, 12, (unsigned short)(RED));
         }
         if (pdata.show_proz) {
-            render_showbox(753, 554, 45, 12, (unsigned short)(RED));
+            render_showbox(PX(UI_BUTTONS, 149), PY(UI_BUTTONS, 54), 45, 12, (unsigned short)(RED));
         }
         if (pdata.show_names) {
-            render_showbox(704, 569, 45, 12, (unsigned short)(RED));
+            render_showbox(PX(UI_BUTTONS, 100), PY(UI_BUTTONS, 69), 45, 12, (unsigned short)(RED));
         }
         if (pdata.hide) {
-            render_showbox(656, 569, 45, 12, (unsigned short)(RED));
+            render_showbox(PX(UI_BUTTONS, 52), PY(UI_BUTTONS, 69), 45, 12, (unsigned short)(RED));
         }
 
         // inventory
         for (n = 0; n < 10; n++) {
             if (pl.item[n + inv_pos]) {
                 if (hightlight == HL_BACKPACK && hightlight_sub == n + (signed)inv_pos) {
-                    copyspritex(pl.item[n + inv_pos], 220 + (n % 2) * 35, 2 + (n / 2) * 35, 16);
+                    copyspritex(pl.item[n + inv_pos], PX(UI_INV, 1 + (n % 2) * 35), PY(UI_INV, 2 + (n / 2) * 35), 16);
                 } else {
-                    copyspritex(pl.item[n + inv_pos], 220 + (n % 2) * 35, 2 + (n / 2) * 35, 0);
+                    copyspritex(pl.item[n + inv_pos], PX(UI_INV, 1 + (n % 2) * 35), PY(UI_INV, 2 + (n / 2) * 35), 0);
                 }
             }
         }
@@ -534,93 +539,97 @@ void eng_display_win(int plr_sprite, int init)
         // spells
         for (n = 0; n < 20; n++) {
             if (pl.spell[n]) {
-                copyspritex(pl.spell[n], 374 + (n % 5) * 24, 4 + (n / 5) * 24, 15 - min(15, pl.active[n]));
+                copyspritex(pl.spell[n], PX(UI_CHAR, 2 + (n % 5) * 24), PY(UI_CHAR, 4 + (n / 5) * 24),
+                            15 - min(15, pl.active[n]));
             }
         }
 
-        render_showbar(207, 149 + (skill_pos * 58) / 40, 11, 11, (unsigned short)GREEN);
-        render_showbar(290, 36 + (inv_pos * 94) / 30, 11, 11, (unsigned short)GREEN);
+        render_showbar(PX(UI_STATS, 207), PY(UI_STATS, 149 + (skill_pos * 58) / 40), 11, 11, (unsigned short)GREEN);
+        render_showbar(PX(UI_INV, 71), PY(UI_INV, 36 + (inv_pos * 94) / 30), 11, 11, (unsigned short)GREEN);
 
         // display info-texts
-        render_xputtext(5, 270, 1, "Hitpoints         %3d %3d", pl.a_hp, pl.hp[5]);
-        render_xputtext(5, 284, 1, "Endurance         %3d %3d", pl.a_end, pl.end[5]);
-        render_xputtext(5, 298, 1, "Mana              %3d %3d", pl.a_mana, pl.mana[5]);
+        render_xputtext(PX(UI_STATS, 5), PY(UI_STATS, 270), 1, "Hitpoints         %3d %3d", pl.a_hp, pl.hp[5]);
+        render_xputtext(PX(UI_STATS, 5), PY(UI_STATS, 284), 1, "Endurance         %3d %3d", pl.a_end, pl.end[5]);
+        render_xputtext(PX(UI_STATS, 5), PY(UI_STATS, 298), 1, "Mana              %3d %3d", pl.a_mana, pl.mana[5]);
 
-        render_xputtext(375, 190, 1, "Money  %8dG %2dS", pl.gold / 100, pl.gold % 100);
-        render_xputtext(117, 256, 1, "Update");
-        render_xputtext(162, 256, 1, "%7d", pl.points - stat_points_used);
+        render_xputtext(PX(UI_CHAR, 3), PY(UI_CHAR, 190), 1, "Money  %8dG %2dS", pl.gold / 100, pl.gold % 100);
+        render_xputtext(PX(UI_STATS, 117), PY(UI_STATS, 256), 1, "Update");
+        render_xputtext(PX(UI_STATS, 162), PY(UI_STATS, 256), 1, "%7d", pl.points - stat_points_used);
 
-        render_xputtext(646, 243, 1, "Weapon value   %10d", pl.weapon);
-        render_xputtext(646, 257, 1, "Armor value    %10d", pl.armor);
-        render_xputtext(646, 271, 1, "Experience     %10d", pl.points_tot);
+        render_xputtext(PX(UI_INFO, 4), PY(UI_INFO, 3), 1, "Weapon value   %10d", pl.weapon);
+        render_xputtext(PX(UI_INFO, 4), PY(UI_INFO, 17), 1, "Armor value    %10d", pl.armor);
+        render_xputtext(PX(UI_INFO, 4), PY(UI_INFO, 31), 1, "Experience     %10d", pl.points_tot);
 
         // display buttons
         for (n = 0; n < 12; n++) {
-            render_xputtext(610 + (n % 4) * 49, 508 + (n / 4) * 15, 1, pdata.xbutton[n].name);
+            render_xputtext(PX(UI_BUTTONS, 6 + (n % 4) * 49), PY(UI_BUTTONS, 8 + (n / 4) * 15), 1,
+                            pdata.xbutton[n].name);
         }
 
         for (n = 0; n < 5; n++) {
-            render_xputtext(5, 4 + n * 14, 1, "%-16.16s  %3d", at_name[n], pl.attrib[n][5] + stat_raised[n]);
+            render_xputtext(PX(UI_STATS, 5), PY(UI_STATS, 4 + n * 14), 1, "%-16.16s  %3d", at_name[n],
+                            pl.attrib[n][5] + stat_raised[n]);
             if (attrib_needed(n, pl.attrib[n][0] + stat_raised[n]) <= pl.points - stat_points_used) {
-                render_putc(136, 4 + n * 14, 1, '+');
+                render_putc(PX(UI_STATS, 136), PY(UI_STATS, 4 + n * 14), 1, '+');
             }
             if (stat_raised[n] > 0) {
-                render_putc(150, 4 + n * 14, 1, '-');
+                render_putc(PX(UI_STATS, 150), PY(UI_STATS, 4 + n * 14), 1, '-');
             }
             if (attrib_needed(n, pl.attrib[n][0] + stat_raised[n]) != HIGH_VAL) {
-                render_xputtext(162, 4 + n * 14, 1, "%7d", attrib_needed(n, pl.attrib[n][0] + stat_raised[n]));
+                render_xputtext(PX(UI_STATS, 162), PY(UI_STATS, 4 + n * 14), 1, "%7d",
+                                attrib_needed(n, pl.attrib[n][0] + stat_raised[n]));
             }
         }
 
-        render_xputtext(5, 74, 1, "Hitpoints         %3d", pl.hp[5] + stat_raised[5]);
+        render_xputtext(PX(UI_STATS, 5), PY(UI_STATS, 74), 1, "Hitpoints         %3d", pl.hp[5] + stat_raised[5]);
         if (hp_needed(pl.hp[0] + stat_raised[5]) <= pl.points - stat_points_used) {
-            render_putc(136, 74, 1, '+');
+            render_putc(PX(UI_STATS, 136), PY(UI_STATS, 74), 1, '+');
         }
         if (stat_raised[5] > 0) {
-            render_putc(150, 74, 1, '-');
+            render_putc(PX(UI_STATS, 150), PY(UI_STATS, 74), 1, '-');
         }
         if (hp_needed(pl.hp[0] + stat_raised[5]) != HIGH_VAL) {
-            render_xputtext(162, 74, 1, "%7d", hp_needed(pl.hp[0] + stat_raised[5]));
+            render_xputtext(PX(UI_STATS, 162), PY(UI_STATS, 74), 1, "%7d", hp_needed(pl.hp[0] + stat_raised[5]));
         }
 
-        render_xputtext(5, 88, 1, "Endurance         %3d", pl.end[5] + stat_raised[6]);
+        render_xputtext(PX(UI_STATS, 5), PY(UI_STATS, 88), 1, "Endurance         %3d", pl.end[5] + stat_raised[6]);
         if (end_needed(pl.end[0] + stat_raised[6]) <= pl.points - stat_points_used) {
-            render_putc(136, 88, 1, '+');
+            render_putc(PX(UI_STATS, 136), PY(UI_STATS, 88), 1, '+');
         }
         if (stat_raised[6] > 0) {
-            render_putc(150, 88, 1, '-');
+            render_putc(PX(UI_STATS, 150), PY(UI_STATS, 88), 1, '-');
         }
         if (end_needed(pl.end[0] + stat_raised[6]) != HIGH_VAL) {
-            render_xputtext(162, 88, 1, "%7d", end_needed(pl.end[0] + stat_raised[6]));
+            render_xputtext(PX(UI_STATS, 162), PY(UI_STATS, 88), 1, "%7d", end_needed(pl.end[0] + stat_raised[6]));
         }
 
-        render_xputtext(5, 102, 1, "Mana              %3d", pl.mana[5] + stat_raised[7]);
+        render_xputtext(PX(UI_STATS, 5), PY(UI_STATS, 102), 1, "Mana              %3d", pl.mana[5] + stat_raised[7]);
         if (mana_needed(pl.mana[0] + stat_raised[7]) <= pl.points - stat_points_used) {
-            render_putc(136, 102, 1, '+');
+            render_putc(PX(UI_STATS, 136), PY(UI_STATS, 102), 1, '+');
         }
         if (stat_raised[7] > 0) {
-            render_putc(150, 102, 1, '-');
+            render_putc(PX(UI_STATS, 150), PY(UI_STATS, 102), 1, '-');
         }
         if (mana_needed(pl.mana[0] + stat_raised[7]) != HIGH_VAL) {
-            render_xputtext(162, 102, 1, "%7d", mana_needed(pl.mana[0] + stat_raised[7]));
+            render_xputtext(PX(UI_STATS, 162), PY(UI_STATS, 102), 1, "%7d", mana_needed(pl.mana[0] + stat_raised[7]));
         }
 
         for (n = 0; n < 10; n++) {
             m = skilltab[n + skill_pos].nr;
             if (!pl.skill[m][0]) {
-                render_xputtext(5, 116 + n * 14, 1, "unused");
+                render_xputtext(PX(UI_STATS, 5), PY(UI_STATS, 116 + n * 14), 1, "unused");
                 continue;
             }
-            render_xputtext(5, 116 + n * 14, 1, "%-16.16s  %3d", skilltab[n + skill_pos].name,
-                            pl.skill[m][5] + stat_raised[n + 8 + skill_pos]);
+            render_xputtext(PX(UI_STATS, 5), PY(UI_STATS, 116 + n * 14), 1, "%-16.16s  %3d",
+                            skilltab[n + skill_pos].name, pl.skill[m][5] + stat_raised[n + 8 + skill_pos]);
             if (skill_needed(m, pl.skill[m][0] + stat_raised[n + 8 + skill_pos]) <= pl.points - stat_points_used) {
-                render_putc(136, 116 + n * 14, 1, '+');
+                render_putc(PX(UI_STATS, 136), PY(UI_STATS, 116 + n * 14), 1, '+');
             }
             if (stat_raised[n + 8 + skill_pos] > 0) {
-                render_putc(150, 116 + n * 14, 1, '-');
+                render_putc(PX(UI_STATS, 150), PY(UI_STATS, 116 + n * 14), 1, '-');
             }
             if (skill_needed(m, pl.skill[m][0] + stat_raised[n + 8 + skill_pos]) != HIGH_VAL) {
-                render_xputtext(162, 116 + n * 14, 1, "%7d",
+                render_xputtext(PX(UI_STATS, 162), PY(UI_STATS, 116 + n * 14), 1, "%7d",
                                 skill_needed(m, pl.skill[m][0] + stat_raised[n + 8 + skill_pos]));
             }
         }
@@ -634,7 +643,8 @@ void eng_display_win(int plr_sprite, int init)
     }
 
     for (y = 0; y < LL; y++) {
-        render_puttext(500, 4 + y * 10, logfont[LL - y - 1 + logstart], logtext[LL - y - 1 + logstart]);
+        render_puttext(PX(UI_LOG, 3), PY(UI_LOG, 4 + y * 10), logfont[LL - y - 1 + logstart],
+                       logtext[LL - y - 1 + logstart]);
     }
 
     input[in_len] = 0;
@@ -647,8 +657,8 @@ void eng_display_win(int plr_sprite, int init)
     memcpy(buf, input + view_pos, 48);
     buf[48] = 0;
 
-    render_puttext(500, 9 + 10 * LL, 1, buf);
-    render_putc(500 + 6 * (cur_pos - view_pos), 9 + 10 * LL, 1, 127);
+    render_puttext(PX(UI_LOG, 3), PY(UI_LOG, 9 + 10 * LL), 1, buf);
+    render_putc(PX(UI_LOG, 3 + 6 * (cur_pos - view_pos)), PY(UI_LOG, 9 + 10 * LL), 1, 127);
 
     if (init) {
         if (show_shop) {
@@ -658,13 +668,14 @@ void eng_display_win(int plr_sprite, int init)
             for (n = 0; n < 12; n++) {
                 if (pl.worn[wntab[n]]) {
                     if (hightlight == HL_EQUIPMENT && hightlight_sub == wntab[n]) {
-                        copyspritex(pl.worn[wntab[n]], 303 + (n % 2) * 35, 2 + (n / 2) * 35, 16);
+                        copyspritex(pl.worn[wntab[n]], PX(UI_WORN, 1 + (n % 2) * 35), PY(UI_WORN, 2 + (n / 2) * 35),
+                                    16);
                     } else {
-                        copyspritex(pl.worn[wntab[n]], 303 + (n % 2) * 35, 2 + (n / 2) * 35, 0);
+                        copyspritex(pl.worn[wntab[n]], PX(UI_WORN, 1 + (n % 2) * 35), PY(UI_WORN, 2 + (n / 2) * 35), 0);
                     }
                 }
                 if (inv_block[wntab[n]]) {
-                    copyspritex(4, 303 + (n % 2) * 35, 2 + (n / 2) * 35, 0);
+                    copyspritex(4, PX(UI_WORN, 1 + (n % 2) * 35), PY(UI_WORN, 2 + (n / 2) * 35), 0);
                 }
             }
 
@@ -673,172 +684,174 @@ void eng_display_win(int plr_sprite, int init)
             } else {
                 tmp = pl.name;
             }
-            render_xputtext(374 + (125 - strlen(tmp) * 6) / 2, 28, 1, tmp);
+            render_xputtext(PX(UI_CHAR, 2 + (125 - strlen(tmp) * 6) / 2), PY(UI_CHAR, 28), 1, tmp);
 
             if (pl.hp[5] > 0) {
                 n = min(124, pl.hp[5] * 62 / pl.hp[5]);
             } else {
                 n = 0;
             }
-            render_showbar(373, 127, n, 6, (unsigned short)BLUE);
+            render_showbar(PX(UI_CHAR, 1), PY(UI_CHAR, 127), n, 6, (unsigned short)BLUE);
 
             if (pl.hp[5] > 0) {
                 n = min(124, pl.a_hp * 62 / pl.hp[5]);
             } else {
                 n = 0;
             }
-            render_showbar(373, 127, n, 6, (unsigned short)GREEN);
+            render_showbar(PX(UI_CHAR, 1), PY(UI_CHAR, 127), n, 6, (unsigned short)GREEN);
 
             if (pl.end[5] > 0) {
                 n = min(124, pl.end[5] * 62 / pl.end[5]);
             } else {
                 n = 0;
             }
-            render_showbar(373, 134, n, 6, (unsigned short)BLUE);
+            render_showbar(PX(UI_CHAR, 1), PY(UI_CHAR, 134), n, 6, (unsigned short)BLUE);
             if (pl.end[5] > 0) {
                 n = min(124, pl.a_end * 62 / pl.end[5]);
             } else {
                 n = 0;
             }
-            render_showbar(373, 134, n, 6, (unsigned short)GREEN);
+            render_showbar(PX(UI_CHAR, 1), PY(UI_CHAR, 134), n, 6, (unsigned short)GREEN);
 
             if (pl.mana[5] > 0) {
                 n = min(124, pl.mana[5] * 62 / pl.mana[5]);
             } else {
                 n = 0;
             }
-            render_showbar(373, 141, n, 6, (unsigned short)BLUE);
+            render_showbar(PX(UI_CHAR, 1), PY(UI_CHAR, 141), n, 6, (unsigned short)BLUE);
 
             if (pl.mana[5] > 0) {
                 n = min(124, pl.a_mana * 62 / pl.mana[5]);
             } else {
                 n = 0;
             }
-            render_showbar(373, 141, n, 6, (unsigned short)GREEN);
+            render_showbar(PX(UI_CHAR, 1), PY(UI_CHAR, 141), n, 6, (unsigned short)GREEN);
 
             if (!show_shop) {
-                copyspritex(10 + min(20, points2rank(pl.points_tot)), 463, 54 - 16, 0);
-                copyspritex(plr_sprite, 402, 32, 0);
-                render_xputtext(374 + (125 - strlen(pl.name) * 6) / 2, 152, 1, pl.name);
-                render_xputtext(374 + (125 - strlen(rank[points2rank(pl.points_tot)]) * 6) / 2, 172, 1,
-                                rank[points2rank(pl.points_tot)]);
+                copyspritex(10 + min(20, points2rank(pl.points_tot)), PX(UI_CHAR, 91), PY(UI_CHAR, 54 - 16), 0);
+                copyspritex(plr_sprite, PX(UI_CHAR, 30), PY(UI_CHAR, 32), 0);
+                render_xputtext(PX(UI_CHAR, 2 + (125 - strlen(pl.name) * 6) / 2), PY(UI_CHAR, 152), 1, pl.name);
+                render_xputtext(PX(UI_CHAR, 2 + (125 - strlen(rank[points2rank(pl.points_tot)]) * 6) / 2),
+                                PY(UI_CHAR, 172), 1, rank[points2rank(pl.points_tot)]);
             }
 
         } else {
             if (look.worn[WN_HEAD]) {
-                copyspritex(look.worn[WN_HEAD], 303, 2, 0);
+                copyspritex(look.worn[WN_HEAD], PX(UI_WORN, 1), PY(UI_WORN, 2), 0);
             }
             if (look.worn[WN_CLOAK]) {
-                copyspritex(look.worn[WN_CLOAK], 338, 2, 0);
+                copyspritex(look.worn[WN_CLOAK], PX(UI_WORN, 36), PY(UI_WORN, 2), 0);
             }
             if (look.worn[WN_BODY]) {
-                copyspritex(look.worn[WN_BODY], 303, 37, 0);
+                copyspritex(look.worn[WN_BODY], PX(UI_WORN, 1), PY(UI_WORN, 37), 0);
             }
             if (look.worn[WN_ARMS]) {
-                copyspritex(look.worn[WN_ARMS], 338, 37, 0);
+                copyspritex(look.worn[WN_ARMS], PX(UI_WORN, 36), PY(UI_WORN, 37), 0);
             }
             if (look.worn[WN_BELT]) {
-                copyspritex(look.worn[WN_BELT], 338, 72, 0);
+                copyspritex(look.worn[WN_BELT], PX(UI_WORN, 36), PY(UI_WORN, 72), 0);
             }
             if (look.worn[WN_NECK]) {
-                copyspritex(look.worn[WN_NECK], 303, 72, 0);
+                copyspritex(look.worn[WN_NECK], PX(UI_WORN, 1), PY(UI_WORN, 72), 0);
             }
             if (look.worn[WN_RHAND]) {
-                copyspritex(look.worn[WN_RHAND], 303, 107, 0);
+                copyspritex(look.worn[WN_RHAND], PX(UI_WORN, 1), PY(UI_WORN, 107), 0);
             }
             if (look.worn[WN_LHAND]) {
-                copyspritex(look.worn[WN_LHAND], 338, 107, 0);
+                copyspritex(look.worn[WN_LHAND], PX(UI_WORN, 36), PY(UI_WORN, 107), 0);
             }
             if (look.worn[WN_LEGS]) {
-                copyspritex(look.worn[WN_RRING], 303, 142, 0);
+                copyspritex(look.worn[WN_RRING], PX(UI_WORN, 1), PY(UI_WORN, 142), 0);
             }
             if (look.worn[WN_FEET]) {
-                copyspritex(look.worn[WN_LRING], 338, 142, 0);
+                copyspritex(look.worn[WN_LRING], PX(UI_WORN, 36), PY(UI_WORN, 142), 0);
             }
             if (look.worn[WN_LEGS]) {
-                copyspritex(look.worn[WN_LEGS], 303, 142 + 35, 0);
+                copyspritex(look.worn[WN_LEGS], PX(UI_WORN, 1), PY(UI_WORN, 142 + 35), 0);
             }
             if (look.worn[WN_FEET]) {
-                copyspritex(look.worn[WN_FEET], 338, 142 + 35, 0);
+                copyspritex(look.worn[WN_FEET], PX(UI_WORN, 36), PY(UI_WORN, 142 + 35), 0);
             }
 
             if (look.sprite) {
-                copyspritex(look.sprite, 402, 32, 0);
+                copyspritex(look.sprite, PX(UI_CHAR, 30), PY(UI_CHAR, 32), 0);
             }
 
-            render_xputtext(374 + (125 - strlen(rank[points2rank(look.points)]) * 6) / 2, 172, 1,
-                            rank[points2rank(look.points)]);
-            render_xputtext(374 + (125 - strlen(look.name) * 6) / 2, 152, 1, look.name);
+            render_xputtext(PX(UI_CHAR, 2 + (125 - strlen(rank[points2rank(look.points)]) * 6) / 2), PY(UI_CHAR, 172),
+                            1, rank[points2rank(look.points)]);
+            render_xputtext(PX(UI_CHAR, 2 + (125 - strlen(look.name) * 6) / 2), PY(UI_CHAR, 152), 1, look.name);
 
             if (pl.hp[5]) {
                 n = min(124, look.hp * 62 / pl.hp[5]);
             } else {
                 n = 0;
             }
-            render_showbar(373, 127, n, 6, (unsigned short)BLUE);
+            render_showbar(PX(UI_CHAR, 1), PY(UI_CHAR, 127), n, 6, (unsigned short)BLUE);
 
             if (pl.hp[5]) {
                 n = min(124, look.a_hp * 62 / pl.hp[5]);
             } else {
                 n = 0;
             }
-            render_showbar(373, 127, n, 6, (unsigned short)RED);
+            render_showbar(PX(UI_CHAR, 1), PY(UI_CHAR, 127), n, 6, (unsigned short)RED);
 
             if (pl.end[5]) {
                 n = min(124, look.end * 62 / pl.end[5]);
             } else {
                 n = 0;
             }
-            render_showbar(373, 134, n, 6, (unsigned short)BLUE);
+            render_showbar(PX(UI_CHAR, 1), PY(UI_CHAR, 134), n, 6, (unsigned short)BLUE);
             if (pl.end[5]) {
                 n = min(124, look.a_end * 62 / pl.end[5]);
             } else {
                 n = 0;
             }
-            render_showbar(373, 134, n, 6, (unsigned short)RED);
+            render_showbar(PX(UI_CHAR, 1), PY(UI_CHAR, 134), n, 6, (unsigned short)RED);
 
             if (pl.mana[5]) {
                 n = min(124, look.mana * 62 / pl.mana[5]);
             } else {
                 n = 0;
             }
-            render_showbar(373, 141, n, 6, (unsigned short)BLUE);
+            render_showbar(PX(UI_CHAR, 1), PY(UI_CHAR, 141), n, 6, (unsigned short)BLUE);
             if (pl.mana[5]) {
                 n = min(124, look.a_mana * 62 / pl.mana[5]);
             } else {
                 n = 0;
             }
-            render_showbar(373, 141, n, 6, (unsigned short)RED);
+            render_showbar(PX(UI_CHAR, 1), PY(UI_CHAR, 141), n, 6, (unsigned short)RED);
 
-            copyspritex(10 + min(20, points2rank(look.points)), 463, 54 - 16, 0);
+            copyspritex(10 + min(20, points2rank(look.points)), PX(UI_CHAR, 91), PY(UI_CHAR, 54 - 16), 0);
         }
 
         if (show_shop) {
-            copyspritex(92, 220, 260, 0);
+            copyspritex(92, PX(UI_SHOP, 0), PY(UI_SHOP, 0), 0);
             for (n = 0; n < 62; n++) {
                 if (!shop.item[n]) {
                     continue;
                 }
                 if (hightlight == HL_SHOP && hightlight_sub == n) {
-                    copyspritex(shop.item[n], 222 + (n % 8) * 35, 262 + (n / 8) * 35, 16);
+                    copyspritex(shop.item[n], PX(UI_SHOP, 2 + (n % 8) * 35), PY(UI_SHOP, 2 + (n / 8) * 35), 16);
                     if (shop.price[n]) {
-                        render_xputtext(225, 549, 1, "Sell: %dG %dS", shop.price[n] / 100, shop.price[n] % 100);
+                        render_xputtext(PX(UI_SHOP, 5), PY(UI_SHOP, 289), 1, "Sell: %dG %dS", shop.price[n] / 100,
+                                        shop.price[n] % 100);
                     }
                 } else {
-                    copyspritex(shop.item[n], 222 + (n % 8) * 35, 262 + (n / 8) * 35, 0);
+                    copyspritex(shop.item[n], PX(UI_SHOP, 2 + (n % 8) * 35), PY(UI_SHOP, 2 + (n / 8) * 35), 0);
                 }
             }
             if (pl.citem && shop.pl_price) {
-                render_xputtext(225, 559, 1, "Buy:  %dG %dS", shop.pl_price / 100, shop.pl_price % 100);
+                render_xputtext(PX(UI_SHOP, 5), PY(UI_SHOP, 299), 1, "Buy:  %dG %dS", shop.pl_price / 100,
+                                shop.pl_price % 100);
             }
 
             if (shop.sprite) {
-                copyspritex(shop.sprite, 402, 32, 0);
+                copyspritex(shop.sprite, PX(UI_CHAR, 30), PY(UI_CHAR, 32), 0);
             }
-            copyspritex(10 + min(20, points2rank(shop.points)), 463, 54 - 16, 0);
-            render_xputtext(374 + (125 - strlen(rank[points2rank(shop.points)]) * 6) / 2, 172, 1,
-                            rank[points2rank(shop.points)]);
-            render_xputtext(374 + (125 - strlen(shop.name) * 6) / 2, 152, 1, shop.name);
+            copyspritex(10 + min(20, points2rank(shop.points)), PX(UI_CHAR, 91), PY(UI_CHAR, 54 - 16), 0);
+            render_xputtext(PX(UI_CHAR, 2 + (125 - strlen(rank[points2rank(shop.points)]) * 6) / 2), PY(UI_CHAR, 172),
+                            1, rank[points2rank(shop.points)]);
+            render_xputtext(PX(UI_CHAR, 2 + (125 - strlen(shop.name) * 6) / 2), PY(UI_CHAR, 152), 1, shop.name);
         }
     }
 }
@@ -955,7 +968,7 @@ void set_look_proz(unsigned short nr, unsigned short id, int proz)
 
 int tile_x = -1, tile_y = -1, tile_type = -1;
 
-void render_show_map(unsigned short *src, int xo, int yo);
+void render_show_map(unsigned short *src, int xo, int yo, int sx, int sy);
 
 int autohide(int x, int y)
 {
@@ -1325,7 +1338,7 @@ void eng_display(int init) // optimize me!!!!!
             mapy = 1023 - 128;
         }
 
-        render_show_map(xmap, mapy, mapx);
+        render_show_map(xmap, mapy, mapx, ui[UI_MINIMAP].x, ui[UI_MINIMAP].y);
     }
 
     eng_display_win(plr_sprite, init);
@@ -1403,6 +1416,7 @@ void xlog(char font, char *format, ...)
 
 void init_engine(void)
 {
+    layout_classic();
     eng_init_map();
     eng_init_player();
 }

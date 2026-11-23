@@ -6,6 +6,7 @@
 #include "net/packet.h"
 #include "core/client.h"
 #include "gfx/render.h"
+#include "game/layout.h"
 
 extern int init_done;
 extern unsigned int inv_pos, skill_pos;
@@ -37,24 +38,30 @@ int mouse_x = 0, mouse_y = 0;
 int trans_button(int x, int y)
 {
     int n;
-    int tx, ty;
+    int tx, ty, px, py;
 
-    if (x > 290 && y > 1 && x < 300 && y < 34) {
+    // backpack scroll arrows
+    px = x - ui[UI_INV].x;
+    py = y - ui[UI_INV].y;
+    if (px > 71 && py > 1 && px < 81 && py < 34) {
         return 12;
     }
-    if (x > 290 && y > 141 && x < 300 && y < 174) {
+    if (px > 71 && py > 141 && px < 81 && py < 174) {
         return 13;
     }
 
-    if (x > 206 && y > 113 && x < 218 && y < 148) {
+    // skill scroll arrows
+    px = x - ui[UI_STATS].x;
+    py = y - ui[UI_STATS].y;
+    if (px > 206 && py > 113 && px < 218 && py < 148) {
         return 14;
     }
-    if (x > 206 && y > 218 && x < 218 && y < 252) {
+    if (px > 206 && py > 218 && px < 218 && py < 252) {
         return 15;
     }
 
-    tx = x - 604;
-    ty = y - 552;
+    tx = x - ui[UI_BUTTONS].x;
+    ty = y - ui[UI_BUTTONS].y - 52;
     for (n = 0; n < 4; n++) {
         if (tx >= 0 && tx <= 41 && ty >= 0 && ty <= 14) {
             hightlight = HL_BUTTONBOX;
@@ -65,8 +72,8 @@ int trans_button(int x, int y)
         tx -= 49;
     }
 
-    tx = x - 604;
-    ty = y - 568;
+    tx = x - ui[UI_BUTTONS].x;
+    ty = y - ui[UI_BUTTONS].y - 68;
     for (n = 0; n < 4; n++) {
         if (tx >= 0 && tx <= 41 && ty >= 0 && ty <= 14) {
             hightlight = HL_BUTTONBOX;
@@ -77,8 +84,8 @@ int trans_button(int x, int y)
         tx -= 49;
     }
 
-    tx = x - 604;
-    ty = y - 584;
+    tx = x - ui[UI_BUTTONS].x;
+    ty = y - ui[UI_BUTTONS].y - 84;
     for (n = 0; n < 4; n++) {
         if (tx >= 0 && tx <= 41 && ty >= 0 && ty <= 14) {
             hightlight = HL_BUTTONBOX;
@@ -89,8 +96,8 @@ int trans_button(int x, int y)
         tx -= 49;
     }
 
-    tx = x - 604;
-    ty = y - 504;
+    tx = x - ui[UI_BUTTONS].x;
+    ty = y - ui[UI_BUTTONS].y - 4;
     for (n = 0; n < 4; n++) {
         if (tx >= 0 && tx <= 41 && ty >= 0 && ty <= 14) {
             hightlight = HL_BUTTONBOX;
@@ -101,8 +108,8 @@ int trans_button(int x, int y)
         tx -= 49;
     }
 
-    tx = x - 604;
-    ty = y - 519;
+    tx = x - ui[UI_BUTTONS].x;
+    ty = y - ui[UI_BUTTONS].y - 19;
     for (n = 0; n < 4; n++) {
         if (tx >= 0 && tx <= 41 && ty >= 0 && ty <= 14) {
             hightlight = HL_BUTTONBOX;
@@ -113,8 +120,8 @@ int trans_button(int x, int y)
         tx -= 49;
     }
 
-    tx = x - 604;
-    ty = y - 534;
+    tx = x - ui[UI_BUTTONS].x;
+    ty = y - ui[UI_BUTTONS].y - 34;
     for (n = 0; n < 4; n++) {
         if (tx >= 0 && tx <= 41 && ty >= 0 && ty <= 14) {
             hightlight = HL_BUTTONBOX;
@@ -369,7 +376,7 @@ void reset_block(void)
 int mouse_inventory(int x, int y, int mode)
 {
     int nr, keys;
-    int tx, ty;
+    int tx, ty, px, py;
 
     keys = 0;
     if (plat_key_down(VK_SHIFT)) {
@@ -380,8 +387,10 @@ int mouse_inventory(int x, int y, int mode)
     }
 
     // money
-    if (y > 176 && y < 203) {
-        if (x > 219 && x < 246) {
+    px = x - ui[UI_MONEY].x;
+    py = y - ui[UI_MONEY].y;
+    if (py > 0 && py < 27) {
+        if (px > 0 && px < 27) {
             if (mode == MS_LB_UP) {
                 cmd3(CL_CMD_INV, 2, 1, selected_char);
             }
@@ -393,7 +402,7 @@ int mouse_inventory(int x, int y, int mode)
             cursor_type = CT_TAKE;
             return 1;
         }
-        if (x > 247 && x < 274) {
+        if (px > 28 && px < 55) {
             if (mode == MS_LB_UP) {
                 cmd3(CL_CMD_INV, 2, 10, selected_char);
             }
@@ -405,7 +414,7 @@ int mouse_inventory(int x, int y, int mode)
             cursor_type = CT_TAKE;
             return 1;
         }
-        if (x > 275 && x < 301) {
+        if (px > 56 && px < 82) {
             if (mode == MS_LB_UP) {
                 cmd3(CL_CMD_INV, 2, 100, selected_char);
             }
@@ -418,8 +427,8 @@ int mouse_inventory(int x, int y, int mode)
             return 1;
         }
     }
-    if (y > 205 && y < 231) {
-        if (x > 219 && x < 246) {
+    if (py > 29 && py < 55) {
+        if (px > 0 && px < 27) {
             if (mode == MS_LB_UP) {
                 cmd3(CL_CMD_INV, 2, 1000, selected_char);
             }
@@ -431,7 +440,7 @@ int mouse_inventory(int x, int y, int mode)
             cursor_type = CT_TAKE;
             return 1;
         }
-        if (x > 247 && x < 274) {
+        if (px > 28 && px < 55) {
             if (mode == MS_LB_UP) {
                 cmd3(CL_CMD_INV, 2, 10000, selected_char);
             }
@@ -443,7 +452,7 @@ int mouse_inventory(int x, int y, int mode)
             cursor_type = CT_TAKE;
             return 1;
         }
-        if (x > 275 && x < 301) {
+        if (px > 56 && px < 82) {
             if (mode == MS_LB_UP) {
                 cmd3(CL_CMD_INV, 2, 100000, selected_char);
             }
@@ -456,7 +465,7 @@ int mouse_inventory(int x, int y, int mode)
             return 1;
         }
     }
-    if (y > 232 && y < 259 && x > 219 && x < 246) {
+    if (py > 56 && py < 83 && px > 0 && px < 27) {
         if (mode == MS_LB_UP) {
             cmd3(CL_CMD_INV, 2, 1000000, selected_char);
         }
@@ -470,9 +479,11 @@ int mouse_inventory(int x, int y, int mode)
     }
 
     // backpack
-    if (x > 219 && x < 288 && y > 1 && y < 175) {
-        tx = (x - 219) / 35;
-        ty = (y - 1) / 35;
+    px = x - ui[UI_INV].x;
+    py = y - ui[UI_INV].y;
+    if (px > 0 && px < 69 && py > 1 && py < 175) {
+        tx = px / 35;
+        ty = (py - 1) / 35;
 
         nr = tx + ty * 2;
         if (keys == 1) {
@@ -514,9 +525,11 @@ int mouse_inventory(int x, int y, int mode)
     }
 
     // worn
-    if (x > 302 && x < 371 && y > 1 && y < 175 + 35) {
-        tx = (x - 302) / 35;
-        ty = (y - 1) / 35;
+    px = x - ui[UI_WORN].x;
+    py = y - ui[UI_WORN].y;
+    if (px > 0 && px < 69 && py > 1 && py < 175 + 35) {
+        tx = px / 35;
+        ty = (py - 1) / 35;
 
         if (tx == 0 && ty == 2) // neck
         {
@@ -1014,6 +1027,9 @@ int _mouse_statbox(int x, int y, int state)
 {
     int n, m;
 
+    x -= ui[UI_STATS].x;
+    y -= ui[UI_STATS].y;
+
     // update:
     if (x > 109 && y > 254 && x < 158 && y < 266) {
         hightlight = HL_STATBOX;
@@ -1210,6 +1226,9 @@ int mouse_statbox(int x, int y, int state)
 int mouse_statbox2(int x, int y, int state)
 {
     int n;
+
+    x -= ui[UI_STATS].x;
+    y -= ui[UI_STATS].y;
 
     if (x < 2) {
         return 0;
@@ -1764,7 +1783,10 @@ int mouse_shop(int x, int y, int mode)
         return 0;
     }
 
-    if (x > 499 && x < 516 && y > 260 && y < 274) {
+    x -= ui[UI_SHOP].x;
+    y -= ui[UI_SHOP].y;
+
+    if (x > 279 && x < 296 && y > 0 && y < 14) {
         if (mode == MS_LB_UP) {
             show_shop = 0;
             noshop = QSIZE * 36;
@@ -1772,9 +1794,9 @@ int mouse_shop(int x, int y, int mode)
         return 1;
     }
 
-    if (x > 220 && x < 500 && y > 261 && y < 485 + 32 + 35) {
-        tx = (x - 220) / 35;
-        ty = (y - 261) / 35;
+    if (x > 0 && x < 280 && y > 1 && y < 292) {
+        tx = x / 35;
+        ty = (y - 1) / 35;
 
         nr = tx + ty * 8;
         if (mode == MS_LB_UP) {

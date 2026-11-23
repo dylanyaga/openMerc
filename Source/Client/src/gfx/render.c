@@ -1715,7 +1715,8 @@ int render_isvisible(void)
     return plat_window_visible();
 }
 
-void render_show_map(unsigned short *src, int xo, int yo)
+/* the 128x128 minimap from src (1024x1024, at xo/yo) to sx/sy */
+void render_show_map(unsigned short *src, int xo, int yo, int sx, int sy)
 {
     unsigned short *dst;
     int x, y, d, s;
@@ -1726,7 +1727,7 @@ void render_show_map(unsigned short *src, int xo, int yo)
     }
 
     for (y = 0; y < 128; y++) {
-        d = (y + 471) * MAXX + 3;
+        d = (y + sy) * MAXX + sx;
         s = (y + yo) * 1024 + xo;
         for (x = 0; x < 128; x++) {
             dst[d++] = src[s++];

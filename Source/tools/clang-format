@@ -1,0 +1,18 @@
+#!/bin/sh
+# Runs the pinned clang-format (the style is Source/.clang-format). The first
+# run installs it from PyPI into Source/.tools/ (a Python venv; needs python3
+# with venv, which make deps installs). Pinned because each clang-format
+# version formats a little differently: everyone gets the same result.
+set -e
+VERSION=21.1.8
+here=$(cd "$(dirname "$0")" && pwd)
+venv=$here/../.tools/clang-format-$VERSION
+if [ ! -x "$venv/bin/clang-format" ]; then
+    echo "Installing clang-format $VERSION into $venv (once)" >&2
+    if ! { python3 -m venv "$venv" && "$venv/bin/pip" install -q "clang-format==$VERSION"; } >&2; then
+        rm -rf "$venv"
+        echo "clang-format: could not install it (python3 -m venv + pip; on Debian/Ubuntu: apt install python3-venv)" >&2
+        exit 1
+    fi
+fi
+exec "$venv/bin/clang-format" "$@"

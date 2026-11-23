@@ -1,0 +1,3 @@
+# Vendored code: kept exactly as upstream ships it.
+DisableFormat: true
+SortIncludes: Never

@@ -219,8 +219,19 @@ clean:
 # host compiler into build/obj/test/
 TEST_DIR = build/obj/test
 
-test: $(TEST_DIR)/run-tests
+test: $(TEST_DIR)/run-tests check-format
 	$(TEST_DIR)/run-tests
+
+# the code style (../.clang-format), with the pinned clang-format; make test
+# fails on unformatted code
+CLANG_FORMAT = ../tools/clang-format
+FORMAT_FILES = $(shell find src tests -name '*.c' -o -name '*.cpp' -o -name '*.h' | sort)
+.PHONY: format check-format
+format:
+	$(CLANG_FORMAT) -i $(FORMAT_FILES)
+check-format:
+	@$(CLANG_FORMAT) --dry-run --Werror $(FORMAT_FILES) && echo "check-format: OK" || \
+		{ echo "check-format: run make format"; exit 1; }
 
 $(TEST_DIR)/options.o: src/app/options.c $(HEADERS)
 	@mkdir -p $(TEST_DIR)

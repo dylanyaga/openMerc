@@ -1,0 +1,68 @@
+# Code style for the server and client (C and C++): K&R braces (a function's
+# opening brace on its own line), 4 spaces, 120 columns. Applied with
+# `make format` in Source/Server or Source/Client, which run the pinned
+# clang-format from Source/tools/clang-format; `make check` (server) and
+# `make test` (client) fail on unformatted code. third_party/ is not ours and
+# has DisableFormat. Lines that must keep a hand layout: // clang-format off/on.
+BasedOnStyle: LLVM
+Language: Cpp
+Standard: c++20
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+ColumnLimit: 120
+ContinuationIndentWidth: 8
+
+BreakBeforeBraces: Custom
+BraceWrapping:
+  AfterFunction: true
+  AfterClass: false
+  AfterStruct: false
+  AfterUnion: false
+  AfterEnum: false
+  AfterNamespace: false
+  AfterControlStatement: Never
+  AfterCaseLabel: false
+  AfterExternBlock: false
+  BeforeElse: false
+  BeforeCatch: false
+  BeforeLambdaBody: false
+  BeforeWhile: false
+  SplitEmptyFunction: false
+  SplitEmptyRecord: false
+  SplitEmptyNamespace: false
+
+# every if/for/while body in braces, on its own lines
+InsertBraces: true
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortBlocksOnASingleLine: Never
+AllowShortFunctionsOnASingleLine: None
+AllowShortCaseLabelsOnASingleLine: false
+AllowShortLambdasOnASingleLine: Inline
+AllowShortEnumsOnASingleLine: false
+
+# return(x) -> return x; this also folds ((x)) into (x), so a doctest
+# CHECK((a || b)) needs a named bool instead
+RemoveParentheses: ReturnStatement
+
+IndentCaseLabels: false
+PointerAlignment: Right
+SpaceBeforeParens: ControlStatements
+MaxEmptyLinesToKeep: 1
+KeepEmptyLines:
+  AtStartOfBlock: false
+  AtStartOfFile: false
+  AtEndOfFile: false
+AlignTrailingComments:
+  Kind: Always
+  OverEmptyLines: 0
+AlignConsecutiveMacros: Consecutive
+AlignArrayOfStructures: None
+
+# The include order matters: compat.h first in the client; std headers before
+# server.h on the server (gendefs.h's min/max macros)
+SortIncludes: Never
+IncludeBlocks: Preserve
+# the old comments (boxes, tables) stay as written
+ReflowComments: false

@@ -170,8 +170,13 @@ AddressSanitizer. The client has its own `make test` (Source/Client).
 
 `make check` runs everything to do before a commit: the unit tests, the golden run (the game
 still behaves exactly like the original server), the on-disk layout check and a real login
-over the network (also under AddressSanitizer). It needs gdb and python3. See
+over the network (also under AddressSanitizer) and the code style. It needs gdb and python3. See
 [tests/README.md](tests/README.md).
+
+The code style (K&R braces, 4 spaces, 120 columns) is in `Source/.clang-format`. `make format`
+formats everything; it uses a pinned clang-format that `Source/tools/clang-format` installs into
+`Source/.tools/` the first time (python3-venv, from `make deps`). Editors that format with
+clang-format pick up the same file.
 
 ## Web site and admin app
 merc-server serves both on its web port (`web_port` in `server.conf`, default 8080 on

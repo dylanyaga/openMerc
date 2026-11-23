@@ -10,13 +10,15 @@ label=${1:?usage: same_code.sh ref|check}
 out=.obj/same/$label
 rm -rf "$out"
 make -s -j"$(nproc)" OBJDIR="$out" SERVER_BIN="$out/merc-server" "$out/merc-server" >/dev/null
-for o in "$out"/*.o; do strip -g -o "$o.s" "$o"; done
+find "$out" -name '*.o' | while read -r o; do strip -g -o "$o.s" "$o"; done
 [ "$label" = check ] || { echo "same_code: reference built in $out"; exit 0; }
 diffs=0
-for o in .obj/same/ref/*.o.s; do
-	b=$(basename "$o")
+# objects by their path under the build folder (src/game/do.o.s, ...)
+while read -r b; do
 	if [ ! -f "$out/$b" ]; then echo "only in ref: $b"; diffs=$((diffs+1));
-	elif ! cmp -s "$o" "$out/$b"; then echo "DIFFERS: ${b%.s}"; diffs=$((diffs+1)); fi
-done
-for o in "$out"/*.o.s; do [ -f ".obj/same/ref/$(basename "$o")" ] || { echo "only in check: $(basename "$o")"; diffs=$((diffs+1)); }; done
+	elif ! cmp -s ".obj/same/ref/$b" "$out/$b"; then echo "DIFFERS: ${b%.s}"; diffs=$((diffs+1)); fi
+done < <(cd .obj/same/ref && find . -name '*.o.s' | sort)
+while read -r b; do
+	[ -f ".obj/same/ref/$b" ] || { echo "only in check: $b"; diffs=$((diffs+1)); }
+done < <(cd "$out" && find . -name '*.o.s' | sort)
 [ $diffs -eq 0 ] && echo "same_code: OK - all objects identical (debug info aside)" || { echo "same_code: $diffs object(s) differ"; exit 1; }

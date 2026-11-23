@@ -4,9 +4,9 @@ Run everything before a commit with `make check` (needs gdb and python3):
 the unit tests, the checks below, and the login test again under
 AddressSanitizer. It first builds the normal server, the unit tests, the
 golden variant and the ASan server in parallel (`-j$(nproc)`) and the two
-test worlds, then runs the eight checks side by side (`make check-unit`,
+test worlds, then runs the nine checks side by side (`make check-unit`,
 `check-golden`, `check-layout`, `check-api`, `check-site`, `check-admin`,
-`check-smoke`, `check-smoke-asan` run one alone); each check's output appears
+`check-smoke`, `check-smoke-asan`, `check-format` run one alone); each check's output appears
 in one piece when it is done. The smoke tests use ports 15555 and 15556 (ASan).
 
 There are no `.dat` files any more (P5.8): the tests start from worlds made
@@ -28,6 +28,7 @@ from `content/`:
 | Web site (`web/`) | `tests/web/site_test.sh [merc-server]` | builds site/ (broken links fail), serves it from a real merc-server: every page and asset, the old info.cgi addresses redirect; with Chrome installed, the live pages (status, rankings, character, who, internals) render filled from the API |
 | Admin app (`web/`) | `tests/web/admin_reference.sh [merc-server] [--record]` | on a running merc-server: the lists (six character template lists, item templates, players, items) and item drivers as recorded in `admin_reference.json` ; an edit reaching world.db (within a second) and the audit log, the bytes after a string's NUL kept, bad edits refused, copy, delete, the .moa bytes, roles, CSRF |
 | Login (`smoke/`) | `tests/smoke/smoke_test.sh [binary] [seconds]` | starts the server on a copy of the fresh world (port `SMOKE_PORT`, default 15555); `smoke_client.py` creates a character over the real protocol, plays, logs out and back in; then SIGKILL: world.db must be intact with the character, and the restart goes on from it; then a clean shutdown (GF_DIRTY cleared in world.db) and a `restore` of the newest checkpoint |
+| Code style (`check-format`) | `make check-format`; `make format` fixes it | every file in src/ and tests/ formatted by the pinned clang-format (`../tools/clang-format`, style `../.clang-format`) |
 | Same code (`same_code.sh`) | `tests/same_code.sh ref`, edit, `tests/same_code.sh check` | for pure renames and cleanups: every object file byte-identical to before (debug info aside) |
 
 ## Notes

@@ -8,6 +8,8 @@
 #   make test            build and run the unit tests (tests/, doctest)
 #   make test-asan       the same under AddressSanitizer
 #   make check           all checks before a commit (tests/README.md)
+#   make format          format the code (../.clang-format; make check fails on
+#                        unformatted code: check-format)
 #   make run             run the server in the foreground from ./run (a local
 #                        world, kept between runs: the first time a fresh one
 #                        from content/, or an old run/.dat imported); the web
@@ -105,7 +107,7 @@ OLD_WEB_FILES = bugs.html changes.html contact.html creators.html download.html 
 	gfx/back4.gif gfx/barsmall.gif gfx/bullet.gif gfx/garg3.gif gfx/god.png gfx/logo.gif
 USERNAME := $(shell logname 2>/dev/null || id -un)
 
-.PHONY: all clean distclean asan run deps install install-data test test-asan check seed testworld \
+.PHONY: format check-format all clean distclean asan run deps install install-data test test-asan check seed testworld \
 	check-unit check-golden check-layout check-api check-site check-admin check-smoke check-smoke-asan golden-bin site
 
 all: $(SERVER_BIN)
@@ -178,8 +180,17 @@ check:
 	$(MAKE) $(THIRD_OBJS)
 	$(MAKE) $(TEST_BIN) $(SERVER_BIN) golden-bin asan
 	$(MAKE) $(TESTWORLD)
-	$(MAKE) --output-sync=target check-unit check-golden check-layout check-api check-site check-admin check-smoke check-smoke-asan
+	$(MAKE) --output-sync=target check-unit check-golden check-layout check-api check-site check-admin check-smoke check-smoke-asan check-format
 	@echo "check: all passed"
+
+# the code style (../.clang-format), with the pinned clang-format
+CLANG_FORMAT = ../tools/clang-format
+FORMAT_FILES = $(shell find src tests -name '*.cpp' -o -name '*.h' -o -name '*.c' | sort)
+format:
+	$(CLANG_FORMAT) -i $(FORMAT_FILES)
+check-format:
+	@$(CLANG_FORMAT) --dry-run --Werror $(FORMAT_FILES) && echo "check-format: OK" || \
+		{ echo "check-format: run make format"; exit 1; }
 
 check-unit:
 	$(TEST_BIN) </dev/null
@@ -257,7 +268,7 @@ distclean: clean
 
 # build tools and libraries; python3 builds the web site; caddy serves it (HTTPS
 # in front of merc-server's web port); gdb is only for make check
-DEPS = gcc g++ make zlib1g-dev libcrypt-dev python3 caddy gdb
+DEPS = gcc g++ make zlib1g-dev libcrypt-dev python3 python3-venv caddy gdb
 deps:
 	sudo apt-get install -y $(DEPS)
 

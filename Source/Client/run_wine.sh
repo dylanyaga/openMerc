@@ -1,15 +1,15 @@
 #!/bin/bash
 # Run the Windows client on Linux under Wine (to test the Windows build;
-# Linux players use the native client: make PLATFORM=linux run).
+# Linux players use the native client: make run).
 #
-#   Source/Client/run_wine.sh [client-dir]     (default: Source/Client/build/openMerc)
+#   Source/Client/run_wine.sh [client-dir]     (default: Source/Client/build/windows)
 #
 # Uses its own Wine prefix (~/.local/share/wineprefixes/openmerc) so it does
 # not touch ~/.wine. The client connects to 127.0.0.1:5555 (hard-coded);
 # start the server first, e.g. `make run` in Source/Server.
 
 set -euo pipefail
-DIR=$(realpath "${1:-$(dirname "$0")/build/openMerc}")
+DIR=$(realpath "${1:-$(dirname "$0")/build/windows}")
 export WINEPREFIX=${WINEPREFIX:-$HOME/.local/share/wineprefixes/openmerc}
 export WINEDEBUG=${WINEDEBUG:--all}
 

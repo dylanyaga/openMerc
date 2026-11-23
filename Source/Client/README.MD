@@ -4,29 +4,38 @@ The client runs natively on Linux and Windows. Both builds use the same code
 and an SDL3 backend. It previously built as a 32-bit Windows program with
 Borland C++ 5.5 and DirectDraw (see the `v2-legacy` tag).
 
-## Building on Linux
-* Install the libraries: `sudo apt install libsdl3-dev`
-* `make PLATFORM=linux`: builds `build/linux/openmerc`
-* `make PLATFORM=linux package`: assembles a runnable client in `build/linux/openMerc/`
-* `make PLATFORM=linux run`: packages and starts it (start the server first, e.g. `make run` in `Source/Server`)
+## Build folders
+* `build/linux/` and `build/windows/`: the runnable games. The program is linked
+  straight into them, next to the graphics, sounds and cursors; your `merc.dat` and
+  `.moa` files live there too.
+* `build/obj/linux/`, `build/obj/windows/`, `build/obj/test/`: the compiled pieces
+  and the unit tests. Nothing to start there.
 
-The packaged program can also be started directly (`build/linux/openMerc/openmerc`);
+`make clean` removes the platform's build but keeps `merc.dat` and `*.moa` in its
+game folder.
+
+## Building on Linux (the default)
+* Install the libraries: `sudo apt install libsdl3-dev`
+* `make`: builds the runnable client in `build/linux/`
+* `make run`: builds and starts it (start the server first, e.g. `make run` in `Source/Server`)
+
+The program can also be started directly (`build/linux/openmerc`);
 it switches to its own folder. The machine ID is kept in `~/.local/share/openMerc/machine_id`.
 
-* `make PLATFORM=linux install`: installs the game for the current user in
+* `make install`: installs the game for the current user in
   `~/.local/share/openMerc/` with an application-menu launcher and icon (no sudo).
   Copy your `merc.dat` there to keep your account; install never overwrites it.
-* `make PLATFORM=linux uninstall`: removes the program, launcher and icons, but keeps
+* `make uninstall`: removes the program, launcher and icons, but keeps
   `merc.dat`, `.moa` files and the machine ID.
 
 The icons in `res/icons/` are `tlb.ico` (32x32) scaled up 2x/4x/8x with nearest-neighbour.
 
 ## Building for Windows (MinGW-w64 cross-compile from Linux)
 * Install the compiler: `sudo apt install gcc-mingw-w64-x86-64 curl`
-* `make`: builds `build/openMerc.exe`. On first use it downloads the official SDL3
-  MinGW developer release into `deps/` and checks its SHA-256 (`make deps` does only that).
-* `make package`: assembles a runnable client in `build/openMerc/`, with `SDL3.dll`
-* `make run`: packages and starts it under Wine (`./run_wine.sh [client-dir]`, own Wine prefix)
+* `make PLATFORM=windows`: builds the runnable client in `build/windows/` (`openMerc.exe`
+  with `SDL3.dll`). On first use it downloads the official SDL3 MinGW developer release
+  into `deps/` and checks its SHA-256 (`make PLATFORM=windows deps` does only that).
+* `make PLATFORM=windows run`: builds and starts it under Wine (`./run_wine.sh [client-dir]`, own Wine prefix)
 
 The Windows build keeps the original's machine ID in the registry, so existing
 players keep it. zlib and libpng are built from `third_party/` for both platforms.

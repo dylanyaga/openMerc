@@ -6,7 +6,7 @@ The big modernization: the game plays the same, but client, server and website a
   DirectDraw DLL workarounds are no longer needed (tested under Wine; speed on real Windows
   still to be confirmed). New in-game setup screen; it
   starts in a window and goes fullscreen after login (Alt+Enter switches). On Linux,
-  `make PLATFORM=linux install` adds it to the application menu.
+  `make install` adds it to the application menu.
 * **Server:** rewritten step by step in modern C++, proven against the original by a
   recorded ten-minute play session that has to come out identical after every step. One
   `merc-server` command replaces the old programs and scripts. The server runs with a console

@@ -1,28 +1,34 @@
 # openMerc client build (replaces Borland C++ 5.5). Both platforms use the
 # SDL3 backend (platform_sdl.c, sound_sdl.c).
 #
-# Windows (default): MinGW-w64 gcc cross-compile
-#   make deps       download the official SDL3 MinGW developer release into
-#                   deps/ (pinned version, SHA-256 checked); `make` does this
-#                   by itself when needed
-#   make            build build/openMerc.exe (64-bit, needs SDL3.dll beside it)
-#   make package    assemble a runnable client in build/openMerc/ (with SDL3.dll)
-#   make run        package, then run it under Wine (server must be on 127.0.0.1:5555)
-#   Needs: sudo apt install gcc-mingw-w64-x86-64 curl
-#
-# Linux: native gcc
-#   make PLATFORM=linux          build build/linux/openmerc
-#   make PLATFORM=linux package  assemble a runnable client in build/linux/openMerc/
-#   make PLATFORM=linux run      package, then run it (server must be on 127.0.0.1:5555)
-#   make PLATFORM=linux install  install for the current user, with a menu launcher
-#                                (~/.local/share/openMerc/; uninstall removes it again)
+# Linux (default): native gcc
+#   make            build the runnable client in build/linux/
+#   make run        build, then run it (server must be on 127.0.0.1:5555)
+#   make install    install for the current user, with a menu launcher
+#                   (~/.local/share/openMerc/; make uninstall removes it again)
 #   Needs: sudo apt install libsdl3-dev
 #
-#   make clean      removes build/ (both platforms); deps/ is kept
+# Windows: MinGW-w64 gcc cross-compile (64-bit; there is no 32-bit build)
+#   make PLATFORM=windows        build the runnable client in build/windows/
+#                                (64-bit openMerc.exe, SDL3.dll, graphics,
+#                                sounds, cursors); on first use it downloads
+#                                the official SDL3 MinGW developer release
+#                                into deps/ (pinned version, SHA-256 checked)
+#   make PLATFORM=windows deps   only that download
+#   make PLATFORM=windows run    build, then run it under Wine
+#   Needs: sudo apt install gcc-mingw-w64-x86-64 curl
+#
+#   make clean      removes this platform's build, but keeps merc.dat and
+#                   *.moa in its game folder; deps/ is kept
+#   make test       the unit tests (native, whatever PLATFORM is)
+#
+# Layout: build/linux/ and build/windows/ are the games (start the program
+# there); build/obj/<platform>/ holds the compiled pieces, build/obj/test/
+# the unit tests. `make package` is the same as `make`.
 #
 # zlib and libpng are built from third_party/ (see third_party/README.md).
 
-PLATFORM ?= win32
+PLATFORM ?= linux
 RES      = ../../Resources
 
 # SDL3 for the Windows build: official release asset, digest as published
@@ -38,9 +44,8 @@ SDL_STAMP  = $(SDL_ROOT)/.extracted
 ifeq ($(PLATFORM),linux)
 CC       = gcc
 AR       = ar
-BUILD    = build/linux
-EXE      = $(BUILD)/openmerc
-PKG      = $(BUILD)/openMerc
+PLAT     = linux
+EXE_NAME = openmerc
 PLAT_SRCS   = platform_sdl.c sound_sdl.c net_posix.c sys_posix.c
 PLAT_OBJS   =
 PLAT_CFLAGS := $(shell pkg-config --cflags sdl3)
@@ -48,14 +53,13 @@ PLAT_DEPS   =
 ZLIB_DEFS   = -DHAVE_UNISTD_H
 LDFLAGS  =
 LIBS     := $(shell pkg-config --libs sdl3) -lm
-else ifeq ($(PLATFORM),win32)
+else ifeq ($(PLATFORM),windows)
 TARGET  ?= x86_64-w64-mingw32
 CC       = $(TARGET)-gcc
 AR       = $(TARGET)-ar
 WINDRES  = $(TARGET)-windres
-BUILD    = build
-EXE      = $(BUILD)/openMerc.exe
-PKG      = $(BUILD)/openMerc
+PLAT     = windows
+EXE_NAME = openMerc.exe
 PLAT_SRCS   = platform_sdl.c sound_sdl.c net_win32.c sys_win32.c
 PLAT_OBJS   = $(BUILD)/merc.res.o       # icon and version info
 PLAT_CFLAGS = -I$(SDL_DIR)/include
@@ -65,8 +69,13 @@ ZLIB_DEFS   =
 LDFLAGS  = -mwindows -static-libgcc -Wl,--stack,1048576
 LIBS     = -L$(SDL_DIR)/lib -lSDL3 -lws2_32 -ladvapi32
 else
-$(error PLATFORM must be win32 or linux)
+$(error PLATFORM must be linux (the default) or windows)
 endif
+
+# the compiled pieces, and the runnable game (the program is linked into it)
+BUILD    = build/obj/$(PLAT)
+PKG      = build/$(PLAT)
+EXE      = $(PKG)/$(EXE_NAME)
 
 # -std=gnu99 -fcommon -fgnu89-inline -fwrapv -fno-strict-aliasing keep the
 # semantics the legacy code was written against (same set as the server).
@@ -90,9 +99,10 @@ LIBPNG    = $(BUILD)/libpng.a
 
 .PHONY: all deps package run install uninstall clean test
 
-all: $(EXE)
+all: package
 
 $(EXE): $(OBJS) $(LIBPNG) $(LIBZ)
+	@mkdir -p $(dir $@)
 	$(CC) $(LDFLAGS) -o $@ $(OBJS) $(LIBPNG) $(LIBZ) $(LIBS)
 
 $(BUILD)/%.o: %.c $(HEADERS) | $(PLAT_DEPS)
@@ -133,32 +143,29 @@ $(LIBZ): $(ZLIB_OBJS)
 $(LIBPNG): $(PNG_OBJS)
 	$(AR) rcs $@ $^
 
-# runnable client folder, like the old make.bat produced. Sound files are
-# lower-cased (11.WAV -> 11.wav): the game asks for lower case and Linux
-# file names are case-sensitive. The cursors are the original .cur files,
-# read by platform_sdl.c. cp -f: replaces the program even while it runs.
+# the runnable client folder, like the old make.bat produced: the program
+# is linked into it, the rest copied (cp -u: only what changed). Sound
+# files are lower-cased (11.WAV -> 11.wav): the game asks for lower case
+# and Linux file names are case-sensitive. The cursors are the original
+# .cur files, read by platform_sdl.c.
 package: $(EXE)
 	mkdir -p $(PKG)/gfx $(PKG)/sfx $(PKG)/cursors
-	cp -f $(EXE) $(PKG)/
-	cp "$(RES)/Packaged Graphics/"*.dat "$(RES)/Packaged Graphics/"*.idx $(PKG)/
+	cp -u "$(RES)/Packaged Graphics/"*.dat "$(RES)/Packaged Graphics/"*.idx $(PKG)/
 	for f in $(RES)/Sound/sfx/*; do \
-		cp "$$f" "$(PKG)/sfx/$$(basename "$$f" | tr 'A-Z' 'a-z')"; \
+		cp -u "$$f" "$(PKG)/sfx/$$(basename "$$f" | tr 'A-Z' 'a-z')"; \
 	done
-	cp mouse.cur res/cursor*.cur $(PKG)/cursors/
+	cp -u mouse.cur res/cursor*.cur $(PKG)/cursors/
 	# the setup screen's backdrop, sprite 5 (made from the website's
 	# Source/Server/Web/gfx/back4.gif: blue channel, 3x3 median + 0.6 blur
 	# (wrapping) against its dither, auto-levelled, x0.36, as red)
-	cp res/setup_back.png $(PKG)/gfx/00005.png
-ifeq ($(PLATFORM),win32)
-	cp -f $(SDL_DIR)/bin/SDL3.dll $(PKG)/
-	cp $(SDL_ROOT)/LICENSE.txt $(PKG)/SDL3-LICENSE.txt
-	rm -f $(PKG)/ddraw.dll $(PKG)/wined3d.dll $(PKG)/libwine.dll
-	# no bundled DirectDraw DLLs (left over from older packages): the client
-	# no longer uses DirectDraw
+	cp -u res/setup_back.png $(PKG)/gfx/00005.png
+ifeq ($(PLAT),windows)
+	cp -u $(SDL_DIR)/bin/SDL3.dll $(PKG)/
+	cp -u $(SDL_ROOT)/LICENSE.txt $(PKG)/SDL3-LICENSE.txt
 endif
 
 ifeq ($(PLATFORM),linux)
-	cp res/icons/openmerc-256.png $(PKG)/openmerc.png
+	cp -u res/icons/openmerc-256.png $(PKG)/openmerc.png
 endif
 
 ifeq ($(PLATFORM),linux)
@@ -199,14 +206,16 @@ run: package
 	./run_wine.sh $(PKG)
 endif
 
+# the player's files in the game folder (merc.dat, *.moa) stay
 clean:
 	rm -rf $(BUILD)
+	cd $(PKG) 2>/dev/null && find . -mindepth 1 -maxdepth 1 ! -name merc.dat ! -name '*.moa' -exec rm -rf {} + || true
 
 # ---------------------------------------------------------------- unit tests
 # make test: native, whatever PLATFORM is (the tested code is portable):
 # tests/*.cpp (doctest, ../third_party/doctest) + options.c, built with the
-# host compiler into build/test/
-TEST_DIR = build/test
+# host compiler into build/obj/test/
+TEST_DIR = build/obj/test
 
 test: $(TEST_DIR)/run-tests
 	$(TEST_DIR)/run-tests

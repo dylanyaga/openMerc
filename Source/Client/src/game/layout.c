@@ -110,7 +110,9 @@ void layout_modern(int w, int h)
     place_right(1);
     /* the compass and the buttons end where the chat does (h - 4) */
     ui[UI_AUTOWALK] = (struct ui_rect){x0 + 2, h - 108, 128, 104};
-    ui[UI_BUTTONS] = (struct ui_rect){w - 196, h - 103, 196, 100};
+    /* the buttons' art (194 x 96, drawn at +2/+3) in a box as tall as the
+       compass's, beside it, under a title of the same width */
+    ui[UI_BUTTONS] = (struct ui_rect){x0 + 132, h - 108 + 4 - 3, 196, 100};
 
     /* bottom: the chat between the columns */
     /* level with the minimap's frame and as tall (24 lines) */
@@ -496,9 +498,10 @@ void ui_draw_frame(void)
     ui_title(x0 + 2, ui[UI_SPELLS].y - TITLE_H - 2, RIGHT_W - 4, "ACTIVE SPELLS");
     ui_draw_box(ui[UI_SPELLS].x, ui[UI_SPELLS].y, ui[UI_SPELLS].w, ui[UI_SPELLS].h);
     autowalk_frame();
+    ui_draw_box(ui[UI_BUTTONS].x + 2, ui[UI_AUTOWALK].y, 194, ui[UI_AUTOWALK].h);
     piece(606, 503, 194, 96, ui[UI_BUTTONS].x + 2, ui[UI_BUTTONS].y + 3); /* buttons */
     log_frame();
     /* the chat's and the buttons' titles, level with the map's and the compass's */
     ui_title(ui[UI_LOG].x, ui[UI_LOG].y - TITLE_H - 4, ui[UI_LOG].w, "CHAT");
-    ui_title(ui[UI_BUTTONS].x - 2, ui[UI_AUTOWALK].y - TITLE_H - 2, MAXX - ui[UI_BUTTONS].x, "HOTKEYS");
+    ui_title(ui[UI_BUTTONS].x + 2, ui[UI_AUTOWALK].y - TITLE_H - 2, 194, "HOTKEYS");
 }

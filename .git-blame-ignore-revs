@@ -1,0 +1,6 @@
+# Commits that only reformat code: git blame skips them with
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+# (GitHub does this by itself)
+
+# Reformat the server and client code with clang-format
+6f942650dafe7488f75a7a7c4a71326a52073109

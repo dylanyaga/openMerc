@@ -11,9 +11,9 @@
 #include <future>
 #include <unistd.h>
 
-#include "server.h"
-#include "config.h"
-#include "web.h"
+#include "core/server.h"
+#include "app/config.h"
+#include "web/web.h"
 
 namespace {
 

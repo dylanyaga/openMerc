@@ -50,7 +50,7 @@ make -s -j"$(nproc 2>/dev/null || echo 4)" golden-bin seed >$GOLDEN_OBJ/build.lo
 run_once() {   # $1 = output hash file
 	local dir
 	dir=$(mktemp -d "${TMPDIR:-/tmp}/golden.XXXXXX")
-	cp .obj/seed/world.db badnames.txt badwords.txt "$dir/"
+	cp .obj/seed/world.db data/badnames.txt data/badwords.txt "$dir/"
 	(cd "$dir" && "$OLDPWD/$BIN" simulate --ticks "$TICKS" --seed "$SEED" --script "$OLDPWD/tests/golden/golden.sim" \
 	   --capture "$dir/capture.bin" --world-out "$dir/world" > "$dir/sim.log" 2>&1) || {
 		echo "golden: simulation failed, log: $dir/sim.log" >&2; tail -20 "$dir/sim.log" >&2; exit 1; }

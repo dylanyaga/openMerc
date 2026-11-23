@@ -9,12 +9,12 @@
 
 #include <unistd.h>
 
-#include "db.h"
-#include "db_schema.h"
-#include "admin_users.h"
-#include "server.h"
-#include "config.h"
-#include "web.h"
+#include "storage/db.h"
+#include "storage/db_schema.h"
+#include "web/admin/admin_users.h"
+#include "core/server.h"
+#include "app/config.h"
+#include "web/web.h"
 
 TEST_CASE("admin accounts: hashes, validation, roles")
 {

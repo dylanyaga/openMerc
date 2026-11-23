@@ -3,9 +3,9 @@
  */
 #include "testutil.h"
 
-#include "server.h"
-#include "config.h"
-#include "logfile.h"
+#include "core/server.h"
+#include "app/config.h"
+#include "app/logfile.h"
 
 TEST_CASE("config: key = value lines, comments, defaults")
 {

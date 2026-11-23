@@ -5,8 +5,8 @@
 
 #include <string>
 
-#include "server.h"
-#include "skills.h"
+#include "core/server.h"
+#include "game/skills/skills.h"
 
 void skill_light(int cn);
 void skill_repair(int cn);

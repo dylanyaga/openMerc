@@ -1,0 +1,102 @@
+/*
+ * The world's tables (world_db.h).
+ */
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "storage/db.h"
+#include "storage/globals_db.h"
+#include "storage/map_db.h"
+#include "storage/record_db.h"
+#include "storage/record_fields.h"
+#include "storage/world_db.h"
+#include "core/server.h"
+
+static void *chars_base(void) { return(world.chars.data()); }
+static void *items_base(void) { return(world.items.data()); }
+static void *effects_base(void) { return(world.effects.data()); }
+static void *char_templates_base(void) { return(world.char_templates.data()); }
+static void *item_templates_base(void) { return(world.item_templates.data()); }
+
+WorldTables world_tables(void)
+{
+	WorldTables t;
+
+	t.push_back(std::make_unique<GlobalsTable>());
+	t.push_back(std::make_unique<BansTable>());
+	t.push_back(std::make_unique<RecordTable>("char_templates", character_fields, character_field_count,
+	                                          sizeof(struct character), MAXTCHARS, char_templates_base));
+	t.push_back(std::make_unique<RecordTable>("item_templates", item_record_fields, item_record_field_count,
+	                                          sizeof(struct item), MAXTITEM, item_templates_base));
+	t.push_back(std::make_unique<MapTable>());
+	t.push_back(std::make_unique<RecordTable>("characters", character_fields, character_field_count,
+	                                          sizeof(struct character), MAXCHARS, chars_base));
+	t.push_back(std::make_unique<RecordTable>("items", item_record_fields, item_record_field_count,
+	                                          sizeof(struct item), MAXITEM, items_base));
+	t.push_back(std::make_unique<RecordTable>("effects", effect_record_fields, effect_record_field_count,
+	                                          sizeof(struct effect), MAXEFFECT, effects_base));
+	return(t);
+}
+
+bool world_db_load(Db &db, WorldTables &tables, std::string &msg)
+{
+	std::string loaded, stored;
+
+	for (auto &t : tables)
+	{
+		size_t rows = 0;
+		int r = t->load_all(db, &rows);
+
+		if (r<0)
+		{
+			msg = std::string("cannot load ") + t->name() + ": " + db.error();
+			return(false);
+		}
+		if (r>0)
+		{
+			loaded += (loaded.empty() ? "" : ", ") + std::string(t->name()) + " " + std::to_string(rows);
+			continue;
+		}
+		Transaction tx(db);
+
+		if (!tx.ok() || !t->save_all(db) || !tx.commit())
+		{
+			msg = std::string("cannot store ") + t->name() + ": " + db.error();
+			return(false);
+		}
+		stored += (stored.empty() ? "" : ", ") + std::string(t->name());
+	}
+	msg = "loaded " + (loaded.empty() ? std::string("nothing") : loaded);
+	if (!stored.empty())
+	{
+		msg += "; empty in the database, stored as they are: " + stored;
+	}
+	return(true);
+}
+
+bool world_db_save_all(Db &db, WorldTables &tables, std::string &msg)
+{
+	Transaction tx(db);
+
+	if (!tx.ok())
+	{
+		msg = db.error();
+		return(false);
+	}
+	for (auto &t : tables)
+	{
+		if (!t->save_all(db))
+		{
+			msg = std::string("cannot store ") + t->name() + ": " + db.error();
+			return(false);
+		}
+	}
+	if (!tx.commit())
+	{
+		msg = db.error();
+		return(false);
+	}
+	msg = "the whole world stored";
+	return(true);
+}

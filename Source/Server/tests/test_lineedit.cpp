@@ -3,7 +3,7 @@
  */
 #include "testutil.h"
 
-#include "lineedit.h"
+#include "app/lineedit.h"
 
 /* type <keys>, return the lines it produced (Enter = \r) */
 static std::vector<std::string> type(LineEditor &e, const std::string &keys, bool *more = nullptr)

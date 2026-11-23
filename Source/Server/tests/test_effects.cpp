@@ -5,8 +5,8 @@
 
 #include <set>
 
-#include "server.h"
-#include "effect_behaviour.h"
+#include "core/server.h"
+#include "game/effect_behaviour.h"
 
 static int position(int type)
 {

@@ -7,10 +7,10 @@
 #include <algorithm>
 #include <cstring>
 
-#include "server.h"
-#include "checkpoint.h"
-#include "console.h"
-#include "world.h"
+#include "core/server.h"
+#include "storage/checkpoint.h"
+#include "app/console.h"
+#include "core/world.h"
 
 static std::string run(const char *line)
 {

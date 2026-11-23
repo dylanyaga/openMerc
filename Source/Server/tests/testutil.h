@@ -22,7 +22,7 @@ T v(T x)
 	return(x);
 }
 
-/* the Source/Server directory (content/, badnames.txt, ...) */
+/* the Source/Server directory (content/, data/badnames.txt, ...) */
 fs::path source_dir(void);
 
 /* the world the tests start from (make testworld: the fresh world after the

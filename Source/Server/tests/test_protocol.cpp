@@ -6,7 +6,7 @@
 
 #include <cstring>
 
-#include "server.h"
+#include "core/server.h"
 
 TEST_CASE("protocol: little-endian fields at any offset")
 {

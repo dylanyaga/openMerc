@@ -10,14 +10,14 @@
 #include <random>
 #include <vector>
 
-#include "db.h"
-#include "db_schema.h"
-#include "record_db.h"
-#include "record_fields.h"
-#include "snapshot.h"
-#include "world_db.h"
-#include "bans.h"
-#include "server.h"
+#include "storage/db.h"
+#include "storage/db_schema.h"
+#include "storage/record_db.h"
+#include "storage/record_fields.h"
+#include "storage/snapshot.h"
+#include "storage/world_db.h"
+#include "storage/bans.h"
+#include "core/server.h"
 
 namespace {
 

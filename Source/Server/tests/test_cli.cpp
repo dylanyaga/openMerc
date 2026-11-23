@@ -6,8 +6,8 @@
 #include <cstdlib>
 #include <unistd.h>
 
-#include "db.h"
-#include "server.h"
+#include "storage/db.h"
+#include "core/server.h"
 
 static bool has(const std::string &s, const char *text)
 {

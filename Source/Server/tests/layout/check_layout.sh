@@ -69,7 +69,7 @@ if [ "${1:-}" = "--regen" ]; then
 fi
 
 probe_src > "$WORK/probe.c"
-gcc -g -c -I. "$WORK/probe.c" -o "$WORK/probe.o"
+gcc -g -c -Isrc -Isrc/core "$WORK/probe.c" -o "$WORK/probe.o"
 dump_layout "$WORK/probe.o" > "$WORK/current"
 grep -v '^#' "$REF" > "$WORK/ref"
 

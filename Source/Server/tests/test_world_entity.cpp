@@ -5,9 +5,9 @@
 
 #include <type_traits>
 
-#include "server.h"
-#include "world.h"
-#include "logfile.h"
+#include "core/server.h"
+#include "core/world.h"
+#include "app/logfile.h"
 
 namespace {
 

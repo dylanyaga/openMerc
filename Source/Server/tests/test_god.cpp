@@ -3,8 +3,8 @@
  */
 #include "testutil.h"
 
-#include "server.h"
-#include "funcs.h"
+#include "core/server.h"
+#include "core/funcs.h"
 
 TEST_CASE("#sprite: sets 0-31 except 14 (world graphics, not a character)")
 {

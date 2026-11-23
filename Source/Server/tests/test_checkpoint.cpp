@@ -7,12 +7,12 @@
 #include <cstring>
 #include <unistd.h>
 
-#include "db.h"
-#include "db_schema.h"
-#include "server.h"
-#include "checkpoint.h"
-#include "config.h"
-#include "world.h"
+#include "storage/db.h"
+#include "storage/db_schema.h"
+#include "core/server.h"
+#include "storage/checkpoint.h"
+#include "app/config.h"
+#include "core/world.h"
 
 static std::vector<fs::path> checkpoints(void)
 {

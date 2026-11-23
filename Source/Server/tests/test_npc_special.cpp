@@ -3,9 +3,9 @@
  */
 #include "testutil.h"
 
-#include "server.h"
-#include "npc.h"
-#include "npc_special.h"
+#include "core/server.h"
+#include "game/npc/npc.h"
+#include "game/npc/npc_special.h"
 
 TEST_CASE("npc special: drivers by NPD_SPECIAL number")
 {

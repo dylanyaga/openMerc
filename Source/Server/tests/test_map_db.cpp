@@ -9,10 +9,10 @@
 #include <random>
 #include <vector>
 
-#include "db.h"
-#include "db_schema.h"
-#include "map_db.h"
-#include "server.h"
+#include "storage/db.h"
+#include "storage/db_schema.h"
+#include "storage/map_db.h"
+#include "core/server.h"
 
 namespace {
 

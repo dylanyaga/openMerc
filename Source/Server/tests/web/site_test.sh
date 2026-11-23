@@ -24,7 +24,7 @@ fail() { echo "site_test: FAIL - $*" >&2; tail -20 "$RUN/console.log" >&2 || tru
 
 [ -f .obj/testworld/world.db ] || { echo "no test world: make testworld" >&2; exit 1; }
 cp --reflink=auto .obj/testworld/world.db "$RUN/"
-cp badnames.txt badwords.txt "$RUN/"
+cp data/badnames.txt data/badwords.txt "$RUN/"
 python3 -I site/build.py site "$RUN/web" >/dev/null || fail "the site does not build"
 echo "web_port = $WEB" > "$RUN/server.conf"
 (cd "$RUN" && MERC_PORT=$PORT exec "$SERVER" serve) > "$RUN/console.log" 2>&1 < /dev/null &

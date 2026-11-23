@@ -8,10 +8,10 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "server.h"
-#include "cli.h"
-#include "console.h"
-#include "world.h"
+#include "core/server.h"
+#include "app/cli.h"
+#include "app/console.h"
+#include "core/world.h"
 
 /* the repo's world has no players: make one in a free slot */
 static int make_player(const char *name)

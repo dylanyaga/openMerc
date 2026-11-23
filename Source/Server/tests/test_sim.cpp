@@ -9,8 +9,8 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
-#include "server.h"
-#include "cli.h"
+#include "core/server.h"
+#include "app/cli.h"
 
 static const char *const script =
 	"0    newlogin\n"

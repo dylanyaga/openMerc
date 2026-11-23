@@ -11,8 +11,8 @@
 #include <sys/socket.h>
 #include <unistd.h>
 
-#include "netserver.h"
-#include "server.h"
+#include "net/netserver.h"
+#include "core/server.h"
 
 /* player[] slots need their buffers (init_world allocates them in serve) */
 struct Slots

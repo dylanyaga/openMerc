@@ -5,9 +5,9 @@
 
 #include <set>
 
-#include "server.h"
-#include "items.h"
-#include "item_behaviour.h"
+#include "core/server.h"
+#include "game/items/items.h"
+#include "game/items/item_behaviour.h"
 
 TEST_CASE("item behaviour: handlers per driver")
 {

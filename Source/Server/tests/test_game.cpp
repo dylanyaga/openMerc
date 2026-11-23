@@ -5,8 +5,8 @@
 
 #include <time.h>
 
-#include "server.h"
-#include "game.h"
+#include "core/server.h"
+#include "app/game.h"
 
 /* put the global clock back afterwards (other tests use real time) */
 struct ClockMode

@@ -8,12 +8,12 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
-#include "server.h"
-#include "cli.h"
-#include "logfile.h"
-#include "config.h"
-#include "storage.h"
-#include "db.h"
+#include "core/server.h"
+#include "app/cli.h"
+#include "app/logfile.h"
+#include "app/config.h"
+#include "storage/storage.h"
+#include "storage/db.h"
 
 TEST_CASE("storage: sqlite is the only one; storage = dat explains import-dat")
 {

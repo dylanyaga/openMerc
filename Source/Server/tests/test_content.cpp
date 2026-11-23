@@ -8,13 +8,13 @@
 #include <cstring>
 #include <vector>
 
-#include "db.h"
-#include "toml.h"
-#include "content.h"
-#include "server.h"
-#include "storage.h"
-#include "world.h"
-#include "config.h"
+#include "storage/db.h"
+#include "storage/toml.h"
+#include "storage/content.h"
+#include "core/server.h"
+#include "storage/storage.h"
+#include "core/world.h"
+#include "app/config.h"
 
 TEST_CASE("toml: the subset we write and read")
 {

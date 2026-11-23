@@ -20,7 +20,7 @@ trap cleanup EXIT
 [ -f .obj/testworld/world.db ] || { echo "no test world: make testworld" >&2; exit 1; }
 mkdir -p "$RUN/.save"
 cp --reflink=auto .obj/testworld/world.db "$RUN/"
-cp badnames.txt badwords.txt "$RUN/"
+cp data/badnames.txt data/badwords.txt "$RUN/"
 echo "web_port = $WEB" > "$RUN/server.conf"
 echo "the boss's password" | "$SERVER" --data-dir "$RUN" admin-user add boss admin >/dev/null 2>&1
 echo "the maker's password" | "$SERVER" --data-dir "$RUN" admin-user add maker builder >/dev/null 2>&1

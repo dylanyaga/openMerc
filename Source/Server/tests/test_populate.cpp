@@ -6,11 +6,11 @@
 
 #include <set>
 
-#include "server.h"
-#include "funcs.h"
-#include "itemdrivers.h"
-#include "effects.h"
-#include "chardata.h"
+#include "core/server.h"
+#include "core/funcs.h"
+#include "core/itemdrivers.h"
+#include "core/effects.h"
+#include "core/chardata.h"
 
 /* every item a character carries, wears, casts or keeps in a depot */
 static std::set<int> items_of(int cn)

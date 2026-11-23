@@ -48,6 +48,6 @@ from `content/`:
   (`13c20420`, `773a6d52`).
 - `golden.sim`'s re-login uses the keys the server hands out to the first new
   character with seed 1 in the fresh world (Dorun, 1); see the top of
-  `sim.cpp` for the script format.
+  `src/app/sim.cpp` for the script format.
 - `check_layout.sh --regen` rebuilds `i386.ref` from the `v2-legacy` tag with
   `gcc -m32` and gdb; only needed if the reference itself is wrong.

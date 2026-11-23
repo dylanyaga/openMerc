@@ -3,7 +3,7 @@
   * `make deps` installs the packages needed (apt, sudo): compiler, zlib, libcrypt, python3 (builds
     the website), Caddy (serves it, with HTTPS) and gdb for `make check`
   * `make` builds, `make install` deploys to `/home/merc` (sudo): `merc-server`, the systemd service
-    `merc`, the website and Caddy in front of it (`merc.caddy.in`; `SITE_ADDRESS=merc.example.org`
+    `merc`, the website and Caddy in front of it (`deploy/merc.caddy.in`; `SITE_ADDRESS=merc.example.org`
     for HTTPS with an automatic certificate, default `:80`). The world is `world.db` there: an
     existing one is kept, an old server's `.dat/` files are brought in once (`import-dat`), and
     a new install gets a fresh world made from `content/`; `make install-data` replaces it with a
@@ -76,7 +76,7 @@ manager) the server runs without the console.
 
 ### Running it as a service
 
-`make install` installs the systemd unit `/etc/systemd/system/merc.service` (from `merc.service.in`,
+`make install` installs the systemd unit `/etc/systemd/system/merc.service` (from `deploy/merc.service.in`,
 running as the user who ran `make install`, in `/home/merc`); it does not enable or start it.
 
 | | |
@@ -132,9 +132,29 @@ it is stored in `world.db` (SQLite), and the world's content (templates, map, pl
 is also kept as text in `content/`. The network protocol stays byte-identical to the
 original, so existing clients keep working.
 
+The sources are in `src/`, one folder per part of the program; includes are written from
+`src/` (`#include "storage/db.h"`):
+
+| Folder | What is in it |
+|---|---|
+| `src/core/` | the data model: the records (`data.h`, `gendefs.h`), `world.*`, the slot and number names (`chardata.h`, `itemdrivers.h`, `effects.h`, `numbers.h`), `entity.h`, `server.h`/`funcs.h`, helpers |
+| `src/game/` | the game rules: the tick (`svr_tick`), actions and do-functions (`svr_act`, `svr_do`), effects, populate, paths, building, look texts |
+| `src/game/npc/` | NPC AI: the drivers, the special drivers (Grolmy, Malte, city attack, ...), talk, Lab 9 |
+| `src/game/items/` | item behaviour: the driver table and the `item_*` handlers by area |
+| `src/game/skills/` | skills and spells |
+| `src/game/god/` | the god/admin commands said in the game |
+| `src/net/` | client connections, the listening server, the protocol helpers |
+| `src/storage/` | world.db: SQLite, the record tables, snapshots, checkpoints, `content/` (TOML) |
+| `src/web/` | the web port and the JSON API; `src/web/admin/` the admin app |
+| `src/app/` | the program: `main`, the command line, the console, settings, logging, the main loop (`game.*`), simulate, start-up |
+
+Beside `src/`: `content/` (the world's content), `data/` (badnames/badwords, copied next to
+the server), `deploy/` (`server.conf.example`, the Caddy and systemd templates), `site/` (the
+web site) and `tests/`.
+
 `merc-server simulate --ticks N --seed S [--script F] [--capture F] [--world-out DIR]` runs the
 game without network, with a fixed random seed, a simulated clock and optional scripted
-players (see the top of `sim.cpp`). The same world, seed and script always give the same
+players (see the top of `src/app/sim.cpp`). The same world, seed and script always give the same
 results, which is how each refactoring step is checked against the previous one
 (`--world-out` writes the world at the end as raw files, for hashing). Run it on a copy of
 the world: it saves to `world.db` like the real server.

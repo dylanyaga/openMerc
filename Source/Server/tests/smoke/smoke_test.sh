@@ -43,7 +43,7 @@ fi
 [ -f "$WORLD/world.db" ] || fail "no world in $WORLD (make seed)"
 mkdir -p "$RUN/.save" "$RUN/.tmp"
 cp --reflink=auto "$WORLD/world.db" "$RUN/"
-cp badnames.txt badwords.txt "$RUN/"
+cp data/badnames.txt data/badwords.txt "$RUN/"
 echo "web_port = 0" > "$RUN/server.conf"    # several smoke tests run at once
 
 echo "smoke_test: starting $(basename "$SERVER") on port $PORT in $RUN"

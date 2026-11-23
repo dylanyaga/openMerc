@@ -31,7 +31,7 @@ CXX     = g++
 DEBUG   = -g
 # The server is C++20. -fwrapv -fno-strict-aliasing keep the semantics the
 # legacy code was written against (wrapping signed overflow, type punning).
-CXXFLAGS = -std=gnu++20 -Wall -Wshadow -O3 $(DEBUG) -fwrapv -fno-strict-aliasing -isystem $(SQLITE_DIR) -isystem $(HTTPLIB_GEN) $(EXTRA_CXXFLAGS)
+CXXFLAGS = -std=gnu++20 -Wall -Wshadow -O3 $(DEBUG) -fwrapv -fno-strict-aliasing -Isrc -isystem $(SQLITE_DIR) -isystem $(HTTPLIB_GEN) $(EXTRA_CXXFLAGS)
 LDFLAGS = $(DEBUG) $(EXTRA_LDFLAGS)
 LIBS    = -lm -lz -lcrypt -pthread
 
@@ -66,17 +66,31 @@ SQLITE_FLAGS = -DSQLITE_DQS=0 -DSQLITE_THREADSAFE=1 -DSQLITE_DEFAULT_MEMSTATUS=0
 	-DSQLITE_LIKE_DOESNT_MATCH_BLOBS -DSQLITE_DEFAULT_FOREIGN_KEYS=1
 SERVER_BIN = merc-server
 
-SERVER_SRCS = server.cpp world.cpp svr_tick.cpp svr_act.cpp driver.cpp svr_god.cpp \
-	svr_do.cpp svr_glob.cpp build.cpp use_driver.cpp item_doors.cpp item_create.cpp item_spawn.cpp item_potions.cpp \
-	item_crafting.cpp item_teleport.cpp item_magic.cpp item_mines.cpp item_pentagram.cpp item_shrines.cpp \
-	item_tick.cpp item_step.cpp look_driver.cpp svr_effect.cpp \
-	driver_etc.cpp driver_generic.cpp populate.cpp helper.cpp skill.cpp skill_driver.cpp \
-	talk.cpp area.cpp path.cpp stunrun.cpp cityattack.cpp npc_malte.cpp lab9.cpp rdtsc.cpp \
-	ccp_driver.cpp sim.cpp config.cpp main.cpp cli.cpp admin.cpp console.cpp checkpoint.cpp attach.cpp lineedit.cpp connection.cpp netserver.cpp game.cpp item_behaviour.cpp npc_special.cpp storage.cpp db.cpp db_schema.cpp  record_db.cpp globals_db.cpp record_fields.cpp map_db.cpp world_db.cpp snapshot.cpp toml.cpp content.cpp web.cpp web_api.cpp json.cpp admin_users.cpp admin_web.cpp admin_editor.cpp admin_labels.cpp
+# in link order (kept from the flat layout; the golden run proves the moves)
+SERVER_SRCS = src/app/server.cpp src/core/world.cpp src/game/svr_tick.cpp src/game/svr_act.cpp \
+	src/game/npc/driver.cpp src/game/god/svr_god.cpp src/game/svr_do.cpp src/game/svr_glob.cpp \
+	src/game/build.cpp src/game/items/use_driver.cpp src/game/items/item_doors.cpp \
+	src/game/items/item_create.cpp src/game/items/item_spawn.cpp src/game/items/item_potions.cpp \
+	src/game/items/item_crafting.cpp src/game/items/item_teleport.cpp src/game/items/item_magic.cpp \
+	src/game/items/item_mines.cpp src/game/items/item_pentagram.cpp src/game/items/item_shrines.cpp \
+	src/game/items/item_tick.cpp src/game/items/item_step.cpp src/game/look_driver.cpp \
+	src/game/svr_effect.cpp src/game/npc/driver_etc.cpp src/game/npc/driver_generic.cpp \
+	src/game/populate.cpp src/core/helper.cpp src/game/skills/skill.cpp src/game/skills/skill_driver.cpp \
+	src/game/npc/talk.cpp src/game/area.cpp src/game/path.cpp src/game/npc/stunrun.cpp \
+	src/game/npc/cityattack.cpp src/game/npc/npc_malte.cpp src/game/npc/lab9.cpp src/core/rdtsc.cpp \
+	src/game/npc/ccp_driver.cpp src/app/sim.cpp src/app/config.cpp src/app/main.cpp src/app/cli.cpp \
+	src/app/admin.cpp src/app/console.cpp src/storage/checkpoint.cpp src/app/attach.cpp \
+	src/app/lineedit.cpp src/net/connection.cpp src/net/netserver.cpp src/app/game.cpp \
+	src/game/items/item_behaviour.cpp src/game/npc/npc_special.cpp src/storage/storage.cpp \
+	src/storage/db.cpp src/storage/db_schema.cpp src/storage/record_db.cpp src/storage/globals_db.cpp \
+	src/storage/record_fields.cpp src/storage/map_db.cpp src/storage/world_db.cpp \
+	src/storage/snapshot.cpp src/storage/toml.cpp src/storage/content.cpp src/web/web.cpp \
+	src/web/web_api.cpp src/web/json.cpp src/web/admin/admin_users.cpp src/web/admin/admin_web.cpp \
+	src/web/admin/admin_editor.cpp src/web/admin/admin_labels.cpp
+# objects under .obj/src/ (.obj/web/ is the built site)
 SERVER_OBJS = $(SERVER_SRCS:%.cpp=$(OBJDIR)/%.o)
 
-HEADERS = admin_labels.h admin_web.h web_internal.h json.h admin_users.h web.h web_api.h toml.h content.h snapshot.h world_db.h map_db.h record_fields.h bans.h globals_db.h record_db.h db.h db_schema.h storage.h effect_behaviour.h skills.h npc_special.h items.h item_behaviour.h game.h netserver.h connection.h protocol.h lineedit.h logfile.h checkpoint.h console.h entity.h chardata.h itemdrivers.h effects.h world.h cli.h client.h config.h data.h funcs.h gendefs.h globals.h server.h driver.h \
-	lab9.h macros.h numbers.h npc.h
+HEADERS = $(wildcard src/*/*.h src/*/*/*.h)
 
 SERVERDIR = /home/merc
 # the web site's address for Caddy (a domain name = HTTPS) and merc-server's web port
@@ -119,7 +133,7 @@ $(HTTPLIB_H): $(HTTPLIB_SRC)
 $(HTTPLIB_OBJ): $(HTTPLIB_H)
 	$(CXX) -std=gnu++20 -O2 -w -I$(HTTPLIB_GEN) -o $@ -c $(HTTPLIB_GEN)/httplib.cc
 
-$(OBJDIR)/%.o: %.cpp $(HEADERS) $(HTTPLIB_H)
+$(OBJDIR)/src/%.o: src/%.cpp $(HEADERS) $(HTTPLIB_H)
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) -o $@ -c $<
 
@@ -145,7 +159,7 @@ SEED      = $(SEED_DIR)/world.db
 TESTWORLD = $(TESTWORLD_DIR)/world.db
 seed: $(SEED)
 testworld: $(TESTWORLD)
-$(SEED): $(SERVER_BIN) $(CONTENT_FILES) badnames.txt badwords.txt server.conf.example
+$(SEED): $(SERVER_BIN) $(CONTENT_FILES) data/badnames.txt data/badwords.txt deploy/server.conf.example
 	rm -rf $(SEED_DIR)
 	./$(SERVER_BIN) init $(SEED_DIR) --from . > $(OBJDIR)/seed.log 2>&1 || { cat $(OBJDIR)/seed.log; exit 1; }
 $(TESTWORLD): $(SEED) tests/golden/golden.sim
@@ -195,7 +209,7 @@ test-asan:
 	$(MAKE) test OBJDIR=$(OBJDIR)/asan \
 		EXTRA_CXXFLAGS="-fsanitize=address -fno-omit-frame-pointer" EXTRA_LDFLAGS="-fsanitize=address"
 
-$(TEST_BIN): $(TEST_OBJS) $(filter-out $(OBJDIR)/main.o,$(SERVER_OBJS)) $(THIRD_OBJS)
+$(TEST_BIN): $(TEST_OBJS) $(filter-out $(OBJDIR)/src/app/main.o,$(SERVER_OBJS)) $(THIRD_OBJS)
 	$(CXX) $(LDFLAGS) -o $@ $^ $(LIBS)
 
 $(OBJDIR)/tests/%.o: tests/%.cpp tests/testutil.h $(HEADERS) $(HTTPLIB_H)
@@ -228,7 +242,7 @@ run: $(SERVER_BIN) site
 		else ./$(SERVER_BIN) init $(RUNDIR); fi; fi
 	@[ ! -f $(RUNDIR)/server.conf ] || \
 		sed -i 's/^storage *= *dat *$$/# storage = dat (gone: the world is in world.db)/' $(RUNDIR)/server.conf
-	cp badnames.txt badwords.txt $(RUNDIR)/
+	cp data/badnames.txt data/badwords.txt $(RUNDIR)/
 	rm -rf $(RUNDIR)/web && cp -r $(SITE_OUT) $(RUNDIR)/web
 	cd $(RUNDIR) && exec $(CURDIR)/$(SERVER_BIN) serve
 
@@ -252,15 +266,15 @@ install: site all seed
 	sudo chmod a+rwx $(SERVERDIR)/.save $(SERVERDIR)/.tmp
 	@# install, not cp: it replaces the file, so this works while the server runs
 	sudo install -m 755 $(SERVER_BIN) $(SERVERDIR)/
-	sudo cp badnames.txt badwords.txt $(SERVERDIR)/
+	sudo cp data/badnames.txt data/badwords.txt $(SERVERDIR)/
 	sudo rm -rf $(SERVERDIR)/web && sudo cp -r $(SITE_OUT) $(SERVERDIR)/web
 	@# merc-server replaces the old server, respawn and password programs and the scripts
 	sudo rm -f $(SERVERDIR)/server $(SERVERDIR)/respawn $(SERVERDIR)/password $(SERVERDIR)/start.sh $(SERVERDIR)/shutdown.sh
-	sudo cp server.conf.example $(SERVERDIR)/
+	sudo cp deploy/server.conf.example $(SERVERDIR)/
 	@# a new server.conf gets web_port = WEB_PORT, the port Caddy is pointed at
 	@# below; an existing one is never changed, only checked
 	@if [ ! -f $(SERVERDIR)/server.conf ]; then \
-		sed 's/^web_port *=.*/web_port = $(WEB_PORT)/' server.conf.example \
+		sed 's/^web_port *=.*/web_port = $(WEB_PORT)/' deploy/server.conf.example \
 			| sudo install -m 600 /dev/stdin $(SERVERDIR)/server.conf; \
 	else \
 		port=$$(sudo sed -n 's/^web_port *= *\([0-9]*\).*/\1/p' $(SERVERDIR)/server.conf | tail -n 1); \
@@ -273,7 +287,7 @@ install: site all seed
 		$(SERVERDIR)/server.conf
 	@# the systemd service (not enabled or started here)
 	@if [ -d /run/systemd/system ]; then \
-		sed -e 's|@SERVERDIR@|$(SERVERDIR)|g' -e 's|@USER@|$(USERNAME)|g' merc.service.in \
+		sed -e 's|@SERVERDIR@|$(SERVERDIR)|g' -e 's|@USER@|$(USERNAME)|g' deploy/merc.service.in \
 			| sudo tee /etc/systemd/system/merc.service >/dev/null && sudo systemctl daemon-reload; \
 		echo "Installed merc.service: sudo systemctl enable --now merc (start now and at boot)"; \
 	else echo "No systemd here: run $(SERVERDIR)/merc-server serve yourself"; fi
@@ -283,7 +297,7 @@ install: site all seed
 	@# Caddy in front of merc-server's web port (merc.caddy.in); the stock
 	@# Caddyfile (Debian's placeholder site) is kept as Caddyfile.dist
 	@if command -v caddy >/dev/null 2>&1 && [ -d /etc/caddy ]; then \
-		sed -e 's|@SITE_ADDRESS@|$(SITE_ADDRESS)|g' -e 's|@WEB_PORT@|$(WEB_PORT)|g' merc.caddy.in \
+		sed -e 's|@SITE_ADDRESS@|$(SITE_ADDRESS)|g' -e 's|@WEB_PORT@|$(WEB_PORT)|g' deploy/merc.caddy.in \
 			| sudo tee /etc/caddy/merc.caddy >/dev/null; \
 		if grep -qs 'root \* /usr/share/caddy' /etc/caddy/Caddyfile; then \
 			sudo mv /etc/caddy/Caddyfile /etc/caddy/Caddyfile.dist; fi; \

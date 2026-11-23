@@ -12,12 +12,12 @@
 #include <sstream>
 #include <unistd.h>
 
-#include "db.h"
-#include "world_db.h"
-#include "server.h"
-#include "cli.h"
-#include "logfile.h"
-#include "world.h"
+#include "storage/db.h"
+#include "storage/world_db.h"
+#include "core/server.h"
+#include "app/cli.h"
+#include "app/logfile.h"
+#include "core/world.h"
 
 fs::path source_dir(void)
 {
@@ -80,7 +80,7 @@ void copy_world(const fs::path &dir)
 	fs::copy_file(test_world_db(), dir / "world.db");
 	for (const char *f : { "badnames.txt", "badwords.txt" })
 	{
-		fs::copy_file(src / f, dir / f);
+		fs::copy_file(src / "data" / f, dir / f);
 	}
 }
 

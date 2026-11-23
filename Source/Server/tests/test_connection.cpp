@@ -9,7 +9,7 @@
 #include <fcntl.h>
 #include <unistd.h>
 
-#include "server.h"
+#include "core/server.h"
 
 /* a connected player[] slot on /dev/null; freed afterwards */
 struct TestConnection

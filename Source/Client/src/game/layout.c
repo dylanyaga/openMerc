@@ -173,8 +173,9 @@ static void stats_frame(void)
 
     piece(0, 0, STATS_W, 112, x, y);                                                /* attributes, the values */
     render_sprite_rect(FRAME, 0, 182, STATS_W, 14, x, y + 112, STATS_W, rows * 14); /* a skill row, repeated */
-    piece(0, 252, STATS_W, 16, x, bottom);                                          /* Update and the line under it */
-    if (rows < ui_skill_count) { /* the scroll bar: arrows and the track between */
+    piece(0, 252, STATS_W, 14, x, bottom);                                          /* Update */
+    piece(108, 266, 99, 2, x + 108, bottom + 14); /* the line under it, only under its cells */
+    if (rows < ui_skill_count) {                  /* the scroll bar: arrows and the track between */
         render_sprite_rect(FRAME, 205, 182, 15, 14, x + 205, y + 112, 15, rows * 14);
         piece(205, 112, 15, 42, x + 205, y + 112);
         piece(205, 210, 15, 42, x + 205, y + 70 + rows * 14);

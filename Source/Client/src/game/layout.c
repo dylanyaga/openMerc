@@ -215,18 +215,17 @@ static void piece(int sx, int sy, int sw, int sh, int dx, int dy)
 }
 
 /* frame rows sx..sx+sw, sy..sy+h at dx/dy, widened by WIDE inside the cost
-   column (x 170 of the frame), so the numbers keep their places */
-static void wide_rows(int sx, int sy, int sw, int h, int dx, int dy, int rows)
+   column (x 170 of the frame), so the numbers keep their places. The added
+   part is one piece of row msy of the frame (x 40.., inside the name column,
+   which has no dividers): one stretch of line and stone, not a repeated
+   slice (that made the gold line jagged) */
+static void wide_rows(int sx, int sy, int sw, int h, int msy, int dx, int dy, int rows)
 {
     int r;
 
     for (r = 0; r < rows; r++, dy += h) {
-        if (sx + sw <= 170) {
-            piece(sx, sy, sw, h, dx, dy);
-            continue;
-        }
         piece(sx, sy, 170 - sx, h, dx, dy);
-        render_sprite_rect(FRAME, 170, sy, 5, h, dx + 170 - sx, dy, WIDE, h);
+        piece(40, msy, WIDE, h, dx + 170 - sx, dy);
         piece(170, sy, sx + sw - 170, h, dx + 170 - sx + WIDE, dy);
     }
 }
@@ -244,21 +243,21 @@ static void stats_frame(void)
     int x = ui[UI_STATS].x, y = ui[UI_STATS].y, skills = skill_rows_shown(), spells = ui_skill_rows - skills, t;
 
     title(y - TITLE_H - 2, "ATTRIBUTES");
-    wide_rows(0, 0, STATS_W, 112, x, y, 1); /* attributes, hitpoints, endurance, mana */
-    wide_rows(0, 14, STATS_W, 2, x, y + 112, 1);
+    wide_rows(0, 0, STATS_W, 112, 0, x, y, 1); /* attributes, hitpoints, endurance, mana */
+    wide_rows(0, 14, STATS_W, 2, 14, x, y + 112, 1);
 
     t = ui_row_top(8) - 2; /* the skills' first row line */
     title(y + t - TITLE_H - 2, "SKILLS");
-    wide_rows(0, 182, STATS_W, 14, x, y + t, skills);
+    wide_rows(0, 182, STATS_W, 14, 182, x, y + t, skills);
     if (spells) {
-        wide_rows(0, 14, STATS_W, 2, x, y + t + skills * 14, 1);
+        wide_rows(0, 14, STATS_W, 2, 14, x, y + t + skills * 14, 1);
         t = ui_row_top(8 + skills) - 2;
         title(y + t - TITLE_H - 2, "SPELLS");
-        wide_rows(0, 182, STATS_W, 14, x, y + t, spells);
+        wide_rows(0, 182, STATS_W, 14, 182, x, y + t, spells);
     }
     t = ui_row_top(8 + ui_skill_rows) - 2;
-    wide_rows(0, 252, STATS_W, 14, x, y + t, 1);        /* Update */
-    wide_rows(108, 266, 99, 2, x + 108, y + t + 14, 1); /* the line under its cells */
+    wide_rows(0, 252, STATS_W, 14, 182, x, y + t, 1);       /* Update */
+    wide_rows(108, 266, 99, 2, 14, x + 108, y + t + 14, 1); /* the line under its cells */
 
     if (ui_skill_rows < ui_skill_count) { /* the scroll bar: arrows and the track between */
         t = ui_row_top(8) - 2;

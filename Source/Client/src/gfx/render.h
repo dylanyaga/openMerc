@@ -1,4 +1,9 @@
-extern int MAXX, MAXY;
+extern int MAXX, MAXY; /* the canvas (the frame drawn in memory) */
+
+/* where the world is drawn: view_x/view_y place the isometric map (the old
+   XPOS/YPOS), view_top is the first line of the world (the frame covers the
+   lines above it) */
+extern int view_x, view_y, view_top;
 
 int render_init(int x, int y);
 void render_savescreen(void);

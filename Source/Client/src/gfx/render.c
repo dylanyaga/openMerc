@@ -95,6 +95,7 @@ void five(void);
 
 int MAXX, MAXY;
 int MAXX1, MAXY1;
+int view_x = 0, view_y = 440, view_top = 200; /* the classic interface's */
 int RED, GREEN, BLUE;
 int RGBM = -1;
 
@@ -396,7 +397,7 @@ int render_copytile(int nr, int x, int y, SURFACE sur, int mapcheck)
     int xs = 0, ys = 0, xe = 0, ye = 0;
 
     if (!mapcheck) {
-        if (x < -31 || y < -31 || x >= MODEX || y >= MODEY) {
+        if (x < -31 || y < -31 || x >= MAXX || y >= MAXY) {
             return 0;
         }
 
@@ -409,14 +410,14 @@ int render_copytile(int nr, int x, int y, SURFACE sur, int mapcheck)
             y = 0;
         }
 
-        if (x + 32 >= MODEX) {
-            xe = x - MODEX + 32;
+        if (x + 32 >= MAXX) {
+            xe = x - MAXX + 32;
         }
-        if (y + 32 >= MODEY) {
-            ye = y - MODEY + 32;
+        if (y + 32 >= MAXY) {
+            ye = y - MAXY + 32;
         }
     } else {
-        if (x < -31 || y < 170 || x >= MODEX || y >= MODEY) {
+        if (x < -31 || y < view_top - 30 || x >= MAXX || y >= MAXY) {
             return 0;
         }
 
@@ -424,16 +425,16 @@ int render_copytile(int nr, int x, int y, SURFACE sur, int mapcheck)
             xs = -x;
             x = 0;
         }
-        if (y < 200) {
-            ys = -y + 200;
-            y = 200;
+        if (y < view_top) {
+            ys = -y + view_top;
+            y = view_top;
         }
 
-        if (x + 32 >= MODEX) {
-            xe = x - MODEX + 32;
+        if (x + 32 >= MAXX) {
+            xe = x - MAXX + 32;
         }
-        if (y + 32 >= MODEY) {
-            ye = y - MODEY + 32;
+        if (y + 32 >= MAXY) {
+            ye = y - MAXY + 32;
         }
     }
 
@@ -465,14 +466,14 @@ void render_alphaeffect_magic_1(int nr, int str, int xpos, int ypos, int xoff, i
     int x, y, dstx, dsty, e;
     int r, g, b, r1, g1, b1, e2;
 
-    rx = (xpos / 2) + (ypos / 2) - (2 * 16) + 32 + XPOS;
+    rx = (xpos / 2) + (ypos / 2) - (2 * 16) + 32 + view_x;
     if (xpos < 0 && (xpos & 1)) {
         rx--;
     }
     if (ypos < 0 && (ypos & 1)) {
         rx--;
     }
-    ry = (xpos / 4) - (ypos / 4) + YPOS - 2 * 32;
+    ry = (xpos / 4) - (ypos / 4) + view_y - 2 * 32;
     if (xpos < 0 && (xpos & 3)) {
         ry--;
     }
@@ -489,15 +490,15 @@ void render_alphaeffect_magic_1(int nr, int str, int xpos, int ypos, int xoff, i
     dsty = ry;
 
     for (y = 0; y < 64; y++) {
-        if (dsty + y < 200 || dsty + y >= MODEY) {
+        if (dsty + y < view_top || dsty + y >= MAXY) {
             continue;
         }
         for (x = 0; x < 64; x++) {
-            if (dstx + x < 0 || dstx + x >= MODEX) {
+            if (dstx + x < 0 || dstx + x >= MAXX) {
                 continue;
             }
 
-            d = dst[(dstx + x) + (dsty + y) * MODEX];
+            d = dst[(dstx + x) + (dsty + y) * MAXX];
 
             r1 = (d & 0x7C00) >> 10;
             g1 = (d & 0x03E0) >> 5;
@@ -563,7 +564,7 @@ void render_alphaeffect_magic_1(int nr, int str, int xpos, int ypos, int xoff, i
                     b = 31;
                 }
             }
-            dst[(dstx + x) + (dsty + y) * MODEX] = (unsigned short)((r << 10) + (g << 5) + b);
+            dst[(dstx + x) + (dsty + y) * MAXX] = (unsigned short)((r << 10) + (g << 5) + b);
         }
     }
 
@@ -577,14 +578,14 @@ void render_alphaeffect_magic_0(int nr, int str, int xpos, int ypos, int xoff, i
     int x, y, dstx, dsty, e;
     int r, g, b, r1, g1, b1, e2;
 
-    rx = (xpos / 2) + (ypos / 2) - (2 * 16) + 32 + XPOS;
+    rx = (xpos / 2) + (ypos / 2) - (2 * 16) + 32 + view_x;
     if (xpos < 0 && (xpos & 1)) {
         rx--;
     }
     if (ypos < 0 && (ypos & 1)) {
         rx--;
     }
-    ry = (xpos / 4) - (ypos / 4) + YPOS - 2 * 32;
+    ry = (xpos / 4) - (ypos / 4) + view_y - 2 * 32;
     if (xpos < 0 && (xpos & 3)) {
         ry--;
     }
@@ -601,11 +602,11 @@ void render_alphaeffect_magic_0(int nr, int str, int xpos, int ypos, int xoff, i
     dsty = ry;
 
     for (y = 0; y < 64; y++) {
-        if (dsty + y < 200 || dsty + y >= MODEY) {
+        if (dsty + y < view_top || dsty + y >= MAXY) {
             continue;
         }
         for (x = 0; x < 64; x++) {
-            if (dstx + x < 0 || dstx + x >= MODEX) {
+            if (dstx + x < 0 || dstx + x >= MAXX) {
                 continue;
             }
 
@@ -1475,14 +1476,14 @@ void copysprite(int nr, int effect, int xpos, int ypos, int xoff, int yoff)
     ys = sprtab[nr].ys;
     sprtab[nr].ticker = current_tick;
 
-    rx = (xpos / 2) + (ypos / 2) - (xs * 16) + 32 + XPOS - ((TILEX - 34) / 2 * 32);
+    rx = (xpos / 2) + (ypos / 2) - (xs * 16) + 32 + view_x - ((TILEX - 34) / 2 * 32);
     if (xpos < 0 && (xpos & 1)) {
         rx--;
     }
     if (ypos < 0 && (ypos & 1)) {
         rx--;
     }
-    ry = (xpos / 4) - (ypos / 4) + YPOS - ys * 32;
+    ry = (xpos / 4) - (ypos / 4) + view_y - ys * 32;
     if (xpos < 0 && (xpos & 3)) {
         ry--;
     }
@@ -1552,7 +1553,7 @@ void render_savescreen(void)
 
     lasttime = time(NULL);
 
-    if (plat_copy_screenshot(back_surf.mem, MODEX, MODEY) != 0) {
+    if (plat_copy_screenshot(back_surf.mem, MAXX, MAXY) != 0) {
         return;
     }
 
@@ -1612,14 +1613,14 @@ void render_gputtext(int xpos, int ypos, int font, char *text, int xoff, int yof
 
     len = strlen(text);
 
-    rx = (xpos / 2) + (ypos / 2) + 32 - ((len * 5) / 2) + XPOS;
+    rx = (xpos / 2) + (ypos / 2) + 32 - ((len * 5) / 2) + view_x;
     if (xpos < 0 && (xpos & 1)) {
         rx--;
     }
     if (ypos < 0 && (ypos & 1)) {
         rx--;
     }
-    ry = (xpos / 4) - (ypos / 4) + YPOS - 64;
+    ry = (xpos / 4) - (ypos / 4) + view_y - 64;
     if (xpos < 0 && (xpos & 3)) {
         ry--;
     }
@@ -1631,7 +1632,7 @@ void render_gputtext(int xpos, int ypos, int font, char *text, int xoff, int yof
     ry += yoff;
 
     while (*text) {
-        if (rx < 0 || rx > MODEX - 7 || ry < 0 || ry > MODEY - 10) {
+        if (rx < 0 || rx > MAXX - 7 || ry < 0 || ry > MAXY - 10) {
             return;
         }
         render_gputc(rx, ry, font, *text);
@@ -2163,14 +2164,14 @@ void render_shadow(int nr, int xpos, int ypos, int xoff, int yoff)
     ys = sprtab[nr].ys;
     sprtab[nr].ticker = current_tick;
 
-    rx = (xpos / 2) + (ypos / 2) - (xs * 16) + 32 + XPOS - ((TILEX - 34) / 2 * 32);
+    rx = (xpos / 2) + (ypos / 2) - (xs * 16) + 32 + view_x - ((TILEX - 34) / 2 * 32);
     if (xpos < 0 && (xpos & 1)) {
         rx--;
     }
     if (ypos < 0 && (ypos & 1)) {
         rx--;
     }
-    ry = (xpos / 4) - (ypos / 4) + YPOS - ys * 32;
+    ry = (xpos / 4) - (ypos / 4) + view_y - ys * 32;
     if (xpos < 0 && (xpos & 3)) {
         ry--;
     }

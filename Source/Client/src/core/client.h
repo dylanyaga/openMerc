@@ -2,6 +2,8 @@
 
 #define MAXSPRITE 2000 + (32 * 1024)
 
+/* the classic interface's size (the frame sprite 1 and every position in
+   engine.c/input.c); the canvas is MAXX x MAXY (render.h) */
 #define MODEX 800
 #define MODEY 600
 
@@ -9,9 +11,6 @@
 
 #define MAPX TILEX
 #define MAPY TILEY
-
-#define YPOS 440
-#define XPOS 0
 
 #define MS_MOVE    0
 #define MS_LB_DOWN 1

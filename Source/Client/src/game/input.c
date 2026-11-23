@@ -5,6 +5,7 @@
 #include "core/common.h"
 #include "net/packet.h"
 #include "core/client.h"
+#include "gfx/render.h"
 
 extern int init_done;
 extern unsigned int inv_pos, skill_pos;
@@ -1308,8 +1309,8 @@ void mouse_mapbox(int x, int y, int state)
     x += 176 - 16;
     y += 8;
 
-    mx = 2 * y + x - (YPOS * 2) - XPOS + ((TILEX - 34) / 2 * 32);
-    my = x - 2 * y + (YPOS * 2) - XPOS + ((TILEX - 34) / 2 * 32);
+    mx = 2 * y + x - (view_y * 2) - view_x + ((TILEX - 34) / 2 * 32);
+    my = x - 2 * y + (view_y * 2) - view_x + ((TILEX - 34) / 2 * 32);
     ;
 
     if (mx < 3 * 32 + 12 || mx > (TILEX - 7) * 32 + 20 || my < 7 * 32 + 12 || my > (TILEY - 3) * 32 + 20) {

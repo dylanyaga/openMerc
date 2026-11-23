@@ -547,10 +547,11 @@ void eng_display_win(int plr_sprite, int init)
         }
 
         // scroll bar positions (only where not everything fits)
-        if (ui_skill_rows < UI_SKILLS) {
-            render_showbar(PX(UI_STATS, 207),
-                           PY(UI_STATS, 149 + (skill_pos * (ui_skill_rows * 14 - 82)) / (UI_SKILLS - ui_skill_rows)),
-                           11, 11, (unsigned short)GREEN);
+        if (ui_skill_rows < ui_skill_count) {
+            render_showbar(
+                    PX(UI_STATS, 207),
+                    PY(UI_STATS, 149 + (skill_pos * (ui_skill_rows * 14 - 82)) / (ui_skill_count - ui_skill_rows)), 11,
+                    11, (unsigned short)GREEN);
         }
         if (ui_inv_cols * ui_inv_rows < UI_INV_SLOTS) {
             render_showbar(
@@ -1061,6 +1062,16 @@ void eng_display(int init) // optimize me!!!!!
     // *******
     // * map *
     // *******
+
+    if (ui_modern) {
+        /* the skill list as long as the learned skills (sorted first) */
+        for (m = 0; m < UI_SKILLS && pl.skill[skilltab[m].nr][0]; m++) {
+        }
+        ui_fit_skills(m);
+        if (skill_pos > (unsigned)max(0, ui_skill_count - ui_skill_rows)) {
+            skill_pos = max(0, ui_skill_count - ui_skill_rows);
+        }
+    }
 
     if (ui_modern) { /* no frame hides the world's edges */
         render_fillrect(ui_world.x, ui_world.y, ui_world.w, ui_world.h, 0);

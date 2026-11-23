@@ -7,9 +7,10 @@
 void copyspritex(int nr, int xpos, int ypos, int effect);
 
 struct ui_rect ui[UI_PANELS];
-int ui_skill_rows, ui_inv_cols, ui_inv_rows, ui_log_lines, ui_log_cols;
+int ui_skill_rows, ui_skill_count, ui_inv_cols, ui_inv_rows, ui_log_lines, ui_log_cols;
 int ui_modern;
-int ui_classic; /* the player's choice (merc.dat): the original 800x600 interface */
+static int ui_skill_cap; /* modern: the skill rows that fit */
+int ui_classic;          /* the player's choice (merc.dat): the original 800x600 interface */
 struct ui_rect ui_world;
 int ui_map_x0, ui_map_x1, ui_map_y0, ui_map_y1;
 
@@ -28,6 +29,7 @@ void layout_classic(void)
         ui[n] = classic[n];
     }
     ui_skill_rows = 10;
+    ui_skill_count = UI_SKILLS;
     ui_inv_cols = 2;
     ui_inv_rows = 5;
     ui_log_lines = 22;
@@ -61,9 +63,10 @@ void layout_modern(int w, int h)
 
     ui_modern = 1;
 
-    /* left: every skill if the height allows */
-    ui_skill_rows = min(UI_SKILLS, (h - 170) / 14);
-    ui[UI_STATS] = (struct ui_rect){0, 0, 219, 170 + ui_skill_rows * 14};
+    /* left: the learned skills, as many as the height allows */
+    ui_skill_cap = min(UI_SKILLS, (h - 170) / 14);
+    ui[UI_STATS] = (struct ui_rect){0, 0, 219, 0};
+    ui_fit_skills(ui_skill_cap);
 
     /* right: equipment + character (as in the frame) and the minimap on top,
        the whole backpack, money and values, the buttons at the bottom */
@@ -97,6 +100,18 @@ void layout_modern(int w, int h)
 
     /* a shop opens over the world, at its lower left */
     ui[UI_SHOP] = (struct ui_rect){ui_world.x + 16, max(0, ui_world.y + ui_world.h - 326), 296, 310};
+}
+
+/* the skill list shows the learned skills (skilltab is sorted with them
+   first) and grows with them; it scrolls only when they don't all fit */
+void ui_fit_skills(int learned)
+{
+    if (!ui_modern) {
+        return;
+    }
+    ui_skill_count = learned;
+    ui_skill_rows = min(learned, ui_skill_cap);
+    ui[UI_STATS].h = 170 + ui_skill_rows * 14;
 }
 
 /* the canvas for a window of ww x wh pixels: the scale that keeps it near
@@ -150,7 +165,7 @@ static void stats_frame(void)
     piece(0, 0, 220, 112, x, y);                                            /* attributes and the three values */
     render_sprite_rect(FRAME, 0, 182, 220, 14, x, y + 112, 220, rows * 14); /* one skill row, repeated */
     piece(0, 252, 220, 58, x, y + 112 + rows * 14);                         /* Update, the current values */
-    if (rows < UI_SKILLS) {                                                 /* the scroll arrows */
+    if (rows < ui_skill_count) {                                            /* the scroll arrows */
         piece(205, 112, 15, 42, x + 205, y + 112);
         piece(205, 210, 15, 42, x + 205, y + 70 + rows * 14);
     }

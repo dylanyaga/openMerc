@@ -56,7 +56,7 @@ int trans_button(int x, int y)
     // skill scroll arrows
     px = x - ui[UI_STATS].x;
     py = y - ui[UI_STATS].y;
-    if (ui_skill_rows < UI_SKILLS) {
+    if (ui_skill_rows < ui_skill_count) {
         if (px > 206 && py > 113 && px < 218 && py < 148) {
             return 14;
         }
@@ -191,7 +191,7 @@ void button_command(int nr)
         }
         break;
     case 15:
-        if (skill_pos < (unsigned)(UI_SKILLS - ui_skill_rows)) {
+        if (skill_pos < (unsigned)(ui_skill_count - ui_skill_rows)) {
             skill_pos += 2;
         }
         break;

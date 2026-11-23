@@ -30,7 +30,8 @@ struct ui_rect {
 extern struct ui_rect ui[UI_PANELS];
 
 /* the panels' sizes in rows and columns */
-extern int ui_skill_rows;             /* skills shown at once (of 50) */
+extern int ui_skill_rows;             /* skills shown at once */
+extern int ui_skill_count;            /* skills in the list (classic: all 50, modern: the learned ones) */
 extern int ui_inv_cols, ui_inv_rows;  /* backpack slots shown (of 40) */
 extern int ui_log_lines, ui_log_cols; /* chat lines shown, characters per line */
 
@@ -53,7 +54,8 @@ void layout_classic(void);
 void layout_modern(int w, int h);
 void ui_canvas_for_window(int ww, int wh, int *cw, int *ch);
 int ui_over_panel(int x, int y);
-void ui_draw_frame(void); /* the frame or the panels' pictures */
+void ui_draw_frame(void);        /* the frame or the panels' pictures */
+void ui_fit_skills(int learned); /* modern: the skill list grows with the learned skills */
 
 /* is (x,y) inside panel p? */
 int ui_inside(int p, int x, int y);

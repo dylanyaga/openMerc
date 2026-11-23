@@ -269,6 +269,15 @@ static void play_input(int frame)
                 buf[i] = (unsigned char)b;
             }
             sv_cmd(buf);
+        } else if (!strcmp(what, "expect-tile")) {
+            /* the last mouse position must be over a tile of the world
+               (a click there moves; tile_x/tile_y come from mouse_mapbox) */
+            extern int tile_x, tile_y;
+
+            if (tile_x < 0 || tile_y < 0) {
+                fprintf(stderr, "replay: frame %d: the mouse is over no tile of the world: %s", frame, input_line);
+                exit(1);
+            }
         } else if (!strcmp(what, "text")) {
             char *c;
 

@@ -198,7 +198,9 @@ int ui_over_panel(int x, int y)
         return 0;
     }
     for (p = 0; p < UI_PANELS; p++) {
-        if (p != UI_SHOP && ui_inside(p, x, y)) {
+        /* not the shop (over the world, checked before) nor the purse's
+           window (its place is kept while closed; open, it takes all input) */
+        if (p != UI_SHOP && p != UI_DIALOG && ui_inside(p, x, y)) {
             return 1;
         }
     }

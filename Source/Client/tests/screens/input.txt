@@ -5,6 +5,8 @@
 # the panel: stats vitals inv money worn char log info buttons minimap shop
 # purse dialog, or
 # world: from view_x/view_y, i.e. relative to the player), "<frame> key <vk>",
+# "<frame> expect-tile" (fails the test unless the last mouse position is
+# over a tile of the world: clicks there move the character),
 # "<frame> text <text>", "<frame> packet <hex>" (a 16-byte server packet,
 # handled as if the server had sent it); "<frame> modern <event>" only in the
 # modern layout. Clicks on a panel the layout doesn't have (classic: purse,
@@ -109,9 +111,11 @@
 
 # the world: hover, look (right click), hover elsewhere
 120 mouse @world 400 -40 move
+121 expect-tile
 130 mouse @world 400 -40 rdown
 131 mouse @world 400 -40 rup
 135 mouse @world 450 -110 move
+136 expect-tile
 
 # chat: a line sent, then a long one left in the input field
 140 text hello world
@@ -214,6 +218,7 @@
 305 mouse @buttons 66 75 ldown
 306 mouse @buttons 66 75 lup
 310 mouse @world 380 -20 move
+311 expect-tile
 
 # right clicks that answer in the log: every coin button, a skill name, a
 # speed button and a user button of each row

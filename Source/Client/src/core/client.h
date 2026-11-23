@@ -160,11 +160,11 @@ struct skilltab
 extern struct skilltab *skilltab;
 extern char *at_name[];
 
-void dd_puttext(int x, int y, int font, char *text);
-void dd_gputc(int xpos, int ypos, int font, int c);
-void dd_gputtext(int xpos, int ypos, int font, char *text, int xoff, int yoff);
-void dd_putc(int xpos, int ypos, char font, int c);
-void dd_xputtext(int x, int y, int font, char *format, ...);
+void render_puttext(int x, int y, int font, char *text);
+void render_gputc(int xpos, int ypos, int font, int c);
+void render_gputtext(int xpos, int ypos, int font, char *text, int xoff, int yoff);
+void render_putc(int xpos, int ypos, char font, int c);
+void render_xputtext(int x, int y, int font, char *format, ...);
 void say(char *input);
 void cmd1(int cmd, int x);
 void init_xalloc(void);

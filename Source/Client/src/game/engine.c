@@ -22,11 +22,11 @@ extern int cursor_type;
 
 // from render.c
 int copysprite(int nr, int effect, int x, int y, int xoff, int yoff);
-void dd_flip(void);
-void dd_showbar(int xf, int yf, int xs, int ys, unsigned short col);
+void render_flip(void);
+void render_showbar(int xf, int yf, int xs, int ys, unsigned short col);
 void copyspritex(int nr, int xpos, int ypos, int effect);
-void dd_showbox(int xf, int yf, int xs, int ys, unsigned short col);
-void dd_alphaeffect_magic(int nr, int str, int xpos, int ypos, int xoff, int yoff);
+void render_showbox(int xf, int yf, int xs, int ys, unsigned short col);
+void render_alphaeffect_magic(int nr, int str, int xpos, int ypos, int xoff, int yoff);
 int get_avgcol(int nr);
 
 char *lookup(int nr, unsigned short id);
@@ -481,7 +481,7 @@ void eng_display_win(int plr_sprite, int init)
 
 	if (load)
 	{
-		dd_xputtext(670, 300 + MAXTS, 1, "%3d%%", load);
+		render_xputtext(670, 300 + MAXTS, 1, "%3d%%", load);
 	}
 
 	if (init)
@@ -490,27 +490,27 @@ void eng_display_win(int plr_sprite, int init)
 
 		if (pl.mode==2)
 		{
-			dd_showbox(608, 554, 45, 12, (unsigned short)(RED));
+			render_showbox(608, 554, 45, 12, (unsigned short)(RED));
 		}
 		else if (pl.mode==1)
 		{
-			dd_showbox(656, 554, 45, 12, (unsigned short)(RED));
+			render_showbox(656, 554, 45, 12, (unsigned short)(RED));
 		}
 		else if (pl.mode==0)
 		{
-			dd_showbox(704, 554, 45, 12, (unsigned short)(RED));
+			render_showbox(704, 554, 45, 12, (unsigned short)(RED));
 		}
 		if (pdata.show_proz)
 		{
-			dd_showbox(753, 554, 45, 12, (unsigned short)(RED));
+			render_showbox(753, 554, 45, 12, (unsigned short)(RED));
 		}
 		if (pdata.show_names)
 		{
-			dd_showbox(704, 569, 45, 12, (unsigned short)(RED));
+			render_showbox(704, 569, 45, 12, (unsigned short)(RED));
 		}
 		if (pdata.hide)
 		{
-			dd_showbox(656, 569, 45, 12, (unsigned short)(RED));
+			render_showbox(656, 569, 45, 12, (unsigned short)(RED));
 		}
 
 		// inventory
@@ -538,86 +538,86 @@ void eng_display_win(int plr_sprite, int init)
 			}
 		}
 
-		dd_showbar(207, 149 + (skill_pos * 58) / 40, 11, 11, (unsigned short)GREEN);
-		dd_showbar(290, 36 + (inv_pos * 94) / 30, 11, 11, (unsigned short)GREEN);
+		render_showbar(207, 149 + (skill_pos * 58) / 40, 11, 11, (unsigned short)GREEN);
+		render_showbar(290, 36 + (inv_pos * 94) / 30, 11, 11, (unsigned short)GREEN);
 
 
 		// display info-texts
-		dd_xputtext(5, 270, 1, "Hitpoints         %3d %3d", pl.a_hp, pl.hp[5]);
-		dd_xputtext(5, 284, 1, "Endurance         %3d %3d", pl.a_end, pl.end[5]);
-		dd_xputtext(5, 298, 1, "Mana              %3d %3d", pl.a_mana, pl.mana[5]);
+		render_xputtext(5, 270, 1, "Hitpoints         %3d %3d", pl.a_hp, pl.hp[5]);
+		render_xputtext(5, 284, 1, "Endurance         %3d %3d", pl.a_end, pl.end[5]);
+		render_xputtext(5, 298, 1, "Mana              %3d %3d", pl.a_mana, pl.mana[5]);
 
-		dd_xputtext(375, 190, 1, "Money  %8dG %2dS", pl.gold / 100, pl.gold % 100);
-		dd_xputtext(117, 256, 1, "Update");
-		dd_xputtext(162, 256, 1, "%7d", pl.points - stat_points_used);
+		render_xputtext(375, 190, 1, "Money  %8dG %2dS", pl.gold / 100, pl.gold % 100);
+		render_xputtext(117, 256, 1, "Update");
+		render_xputtext(162, 256, 1, "%7d", pl.points - stat_points_used);
 
-		dd_xputtext(646, 243, 1, "Weapon value   %10d", pl.weapon);
-		dd_xputtext(646, 257, 1, "Armor value    %10d", pl.armor);
-		dd_xputtext(646, 271, 1, "Experience     %10d", pl.points_tot);
+		render_xputtext(646, 243, 1, "Weapon value   %10d", pl.weapon);
+		render_xputtext(646, 257, 1, "Armor value    %10d", pl.armor);
+		render_xputtext(646, 271, 1, "Experience     %10d", pl.points_tot);
 
 		// display buttons
 		for (n = 0; n<12; n++)
 		{
-			dd_xputtext(610 + (n % 4) * 49, 508 + (n / 4) * 15, 1, pdata.xbutton[n].name);
+			render_xputtext(610 + (n % 4) * 49, 508 + (n / 4) * 15, 1, pdata.xbutton[n].name);
 		}
 
 		for (n = 0; n<5; n++)
 		{
-			dd_xputtext(5, 4 + n * 14, 1, "%-16.16s  %3d", at_name[n], pl.attrib[n][5] + stat_raised[n]);
+			render_xputtext(5, 4 + n * 14, 1, "%-16.16s  %3d", at_name[n], pl.attrib[n][5] + stat_raised[n]);
 			if (attrib_needed(n, pl.attrib[n][0] + stat_raised[n])<=pl.points - stat_points_used)
 			{
-				dd_putc(136, 4 + n * 14, 1, '+');
+				render_putc(136, 4 + n * 14, 1, '+');
 			}
 			if (stat_raised[n]>0)
 			{
-				dd_putc(150, 4 + n * 14, 1, '-');
+				render_putc(150, 4 + n * 14, 1, '-');
 			}
 			if (attrib_needed(n, pl.attrib[n][0] + stat_raised[n])!=HIGH_VAL)
 			{
-				dd_xputtext(162, 4 + n * 14, 1, "%7d", attrib_needed(n, pl.attrib[n][0] + stat_raised[n]));
+				render_xputtext(162, 4 + n * 14, 1, "%7d", attrib_needed(n, pl.attrib[n][0] + stat_raised[n]));
 			}
 		}
 
-		dd_xputtext(5, 74, 1, "Hitpoints         %3d", pl.hp[5] + stat_raised[5]);
+		render_xputtext(5, 74, 1, "Hitpoints         %3d", pl.hp[5] + stat_raised[5]);
 		if (hp_needed(pl.hp[0] + stat_raised[5])<=pl.points - stat_points_used)
 		{
-			dd_putc(136, 74, 1, '+');
+			render_putc(136, 74, 1, '+');
 		}
 		if (stat_raised[5]>0)
 		{
-			dd_putc(150, 74, 1, '-');
+			render_putc(150, 74, 1, '-');
 		}
 		if (hp_needed(pl.hp[0] + stat_raised[5])!=HIGH_VAL)
 		{
-			dd_xputtext(162, 74, 1, "%7d", hp_needed(pl.hp[0] + stat_raised[5]));
+			render_xputtext(162, 74, 1, "%7d", hp_needed(pl.hp[0] + stat_raised[5]));
 		}
 
-		dd_xputtext(5, 88, 1, "Endurance         %3d", pl.end[5] + stat_raised[6]);
+		render_xputtext(5, 88, 1, "Endurance         %3d", pl.end[5] + stat_raised[6]);
 		if (end_needed(pl.end[0] + stat_raised[6])<=pl.points - stat_points_used)
 		{
-			dd_putc(136, 88, 1, '+');
+			render_putc(136, 88, 1, '+');
 		}
 		if (stat_raised[6]>0)
 		{
-			dd_putc(150, 88, 1, '-');
+			render_putc(150, 88, 1, '-');
 		}
 		if (end_needed(pl.end[0] + stat_raised[6])!=HIGH_VAL)
 		{
-			dd_xputtext(162, 88, 1, "%7d", end_needed(pl.end[0] + stat_raised[6]));
+			render_xputtext(162, 88, 1, "%7d", end_needed(pl.end[0] + stat_raised[6]));
 		}
 
-		dd_xputtext(5, 102, 1, "Mana              %3d", pl.mana[5] + stat_raised[7]);
+		render_xputtext(5, 102, 1, "Mana              %3d", pl.mana[5] + stat_raised[7]);
 		if (mana_needed(pl.mana[0] + stat_raised[7])<=pl.points - stat_points_used)
 		{
-			dd_putc(136, 102, 1, '+');
+			render_putc(136, 102, 1, '+');
 		}
 		if (stat_raised[7]>0)
 		{
-			dd_putc(150, 102, 1, '-');
+			render_putc(150, 102, 1, '-');
 		}
 		if (mana_needed(pl.mana[0] + stat_raised[7])!=HIGH_VAL)
 		{
-			dd_xputtext(162, 102, 1, "%7d", mana_needed(pl.mana[0] + stat_raised[7]));
+			render_xputtext(162, 102, 1, "%7d", mana_needed(pl.mana[0] + stat_raised[7]));
 		}
 
 		for (n = 0; n<10; n++)
@@ -625,21 +625,21 @@ void eng_display_win(int plr_sprite, int init)
 			m = skilltab[n + skill_pos].nr;
 			if (!pl.skill[m][0])
 			{
-				dd_xputtext(5, 116 + n * 14, 1, "unused");
+				render_xputtext(5, 116 + n * 14, 1, "unused");
 				continue;
 			}
-			dd_xputtext(5, 116 + n * 14, 1, "%-16.16s  %3d", skilltab[n + skill_pos].name, pl.skill[m][5] + stat_raised[n + 8 + skill_pos]);
+			render_xputtext(5, 116 + n * 14, 1, "%-16.16s  %3d", skilltab[n + skill_pos].name, pl.skill[m][5] + stat_raised[n + 8 + skill_pos]);
 			if (skill_needed(m, pl.skill[m][0] + stat_raised[n + 8 + skill_pos])<=pl.points - stat_points_used)
 			{
-				dd_putc(136, 116 + n * 14, 1, '+');
+				render_putc(136, 116 + n * 14, 1, '+');
 			}
 			if (stat_raised[n + 8 + skill_pos]>0)
 			{
-				dd_putc(150, 116 + n * 14, 1, '-');
+				render_putc(150, 116 + n * 14, 1, '-');
 			}
 			if (skill_needed(m, pl.skill[m][0] + stat_raised[n + 8 + skill_pos])!=HIGH_VAL)
 			{
-				dd_xputtext(162, 116 + n * 14, 1, "%7d", skill_needed(m, pl.skill[m][0] + stat_raised[n + 8 + skill_pos]));
+				render_xputtext(162, 116 + n * 14, 1, "%7d", skill_needed(m, pl.skill[m][0] + stat_raised[n + 8 + skill_pos]));
 			}
 		}
 	}
@@ -656,7 +656,7 @@ void eng_display_win(int plr_sprite, int init)
 
 	for (y = 0; y<LL; y++)
 	{
-		dd_puttext(500, 4 + y * 10, logfont[LL - y - 1 + logstart], logtext[LL - y - 1 + logstart]);
+		render_puttext(500, 4 + y * 10, logfont[LL - y - 1 + logstart], logtext[LL - y - 1 + logstart]);
 	}
 
 	input[in_len] = 0;
@@ -671,8 +671,8 @@ void eng_display_win(int plr_sprite, int init)
 	memcpy(buf, input + view_pos, 48);
 	buf[48] = 0;
 
-	dd_puttext(500, 9 + 10 * LL, 1, buf);
-	dd_putc(500 + 6 * (cur_pos - view_pos), 9 + 10 * LL, 1, 127);
+	render_puttext(500, 9 + 10 * LL, 1, buf);
+	render_putc(500 + 6 * (cur_pos - view_pos), 9 + 10 * LL, 1, 127);
 
 	if (init)
 	{
@@ -709,7 +709,7 @@ void eng_display_win(int plr_sprite, int init)
 			{
 				tmp = pl.name;
 			}
-			dd_xputtext(374 + (125 - strlen(tmp) * 6) / 2, 28, 1, tmp);
+			render_xputtext(374 + (125 - strlen(tmp) * 6) / 2, 28, 1, tmp);
 
 			if (pl.hp[5]>0)
 			{
@@ -719,7 +719,7 @@ void eng_display_win(int plr_sprite, int init)
 			{
 				n = 0;
 			}
-			dd_showbar(373, 127, n, 6, (unsigned short)BLUE);
+			render_showbar(373, 127, n, 6, (unsigned short)BLUE);
 
 			if (pl.hp[5]>0)
 			{
@@ -729,7 +729,7 @@ void eng_display_win(int plr_sprite, int init)
 			{
 				n = 0;
 			}
-			dd_showbar(373, 127, n, 6, (unsigned short)GREEN);
+			render_showbar(373, 127, n, 6, (unsigned short)GREEN);
 
 			if (pl.end[5]>0)
 			{
@@ -739,7 +739,7 @@ void eng_display_win(int plr_sprite, int init)
 			{
 				n = 0;
 			}
-			dd_showbar(373, 134, n, 6, (unsigned short)BLUE);
+			render_showbar(373, 134, n, 6, (unsigned short)BLUE);
 			if (pl.end[5]>0)
 			{
 				n = min(124, pl.a_end * 62 / pl.end[5]);
@@ -748,7 +748,7 @@ void eng_display_win(int plr_sprite, int init)
 			{
 				n = 0;
 			}
-			dd_showbar(373, 134, n, 6, (unsigned short)GREEN);
+			render_showbar(373, 134, n, 6, (unsigned short)GREEN);
 
 			if (pl.mana[5]>0)
 			{
@@ -758,7 +758,7 @@ void eng_display_win(int plr_sprite, int init)
 			{
 				n = 0;
 			}
-			dd_showbar(373, 141, n, 6, (unsigned short)BLUE);
+			render_showbar(373, 141, n, 6, (unsigned short)BLUE);
 
 			if (pl.mana[5]>0)
 			{
@@ -768,14 +768,14 @@ void eng_display_win(int plr_sprite, int init)
 			{
 				n = 0;
 			}
-			dd_showbar(373, 141, n, 6, (unsigned short)GREEN);
+			render_showbar(373, 141, n, 6, (unsigned short)GREEN);
 
 			if (!show_shop)
 			{
 				copyspritex(10 + min(20, points2rank(pl.points_tot)), 463, 54 - 16, 0);
 				copyspritex(plr_sprite, 402, 32, 0);
-				dd_xputtext(374 + (125 - strlen(pl.name) * 6) / 2, 152, 1, pl.name);
-				dd_xputtext(374 + (125 - strlen(rank[points2rank(pl.points_tot)]) * 6) / 2, 172, 1, rank[points2rank(pl.points_tot)]);
+				render_xputtext(374 + (125 - strlen(pl.name) * 6) / 2, 152, 1, pl.name);
+				render_xputtext(374 + (125 - strlen(rank[points2rank(pl.points_tot)]) * 6) / 2, 172, 1, rank[points2rank(pl.points_tot)]);
 			}
 
 		}
@@ -835,8 +835,8 @@ void eng_display_win(int plr_sprite, int init)
 				copyspritex(look.sprite, 402, 32, 0);
 			}
 
-			dd_xputtext(374 + (125 - strlen(rank[points2rank(look.points)]) * 6) / 2, 172, 1, rank[points2rank(look.points)]);
-			dd_xputtext(374 + (125 - strlen(look.name) * 6) / 2, 152, 1, look.name);
+			render_xputtext(374 + (125 - strlen(rank[points2rank(look.points)]) * 6) / 2, 172, 1, rank[points2rank(look.points)]);
+			render_xputtext(374 + (125 - strlen(look.name) * 6) / 2, 152, 1, look.name);
 
 			if (pl.hp[5])
 			{
@@ -846,7 +846,7 @@ void eng_display_win(int plr_sprite, int init)
 			{
 				n = 0;
 			}
-			dd_showbar(373, 127, n, 6, (unsigned short)BLUE);
+			render_showbar(373, 127, n, 6, (unsigned short)BLUE);
 
 			if (pl.hp[5])
 			{
@@ -856,7 +856,7 @@ void eng_display_win(int plr_sprite, int init)
 			{
 				n = 0;
 			}
-			dd_showbar(373, 127, n, 6, (unsigned short)RED);
+			render_showbar(373, 127, n, 6, (unsigned short)RED);
 
 			if (pl.end[5])
 			{
@@ -866,7 +866,7 @@ void eng_display_win(int plr_sprite, int init)
 			{
 				n = 0;
 			}
-			dd_showbar(373, 134, n, 6, (unsigned short)BLUE);
+			render_showbar(373, 134, n, 6, (unsigned short)BLUE);
 			if (pl.end[5])
 			{
 				n = min(124, look.a_end * 62 / pl.end[5]);
@@ -875,7 +875,7 @@ void eng_display_win(int plr_sprite, int init)
 			{
 				n = 0;
 			}
-			dd_showbar(373, 134, n, 6, (unsigned short)RED);
+			render_showbar(373, 134, n, 6, (unsigned short)RED);
 
 			if (pl.mana[5])
 			{
@@ -885,7 +885,7 @@ void eng_display_win(int plr_sprite, int init)
 			{
 				n = 0;
 			}
-			dd_showbar(373, 141, n, 6, (unsigned short)BLUE);
+			render_showbar(373, 141, n, 6, (unsigned short)BLUE);
 			if (pl.mana[5])
 			{
 				n = min(124, look.a_mana * 62 / pl.mana[5]);
@@ -894,7 +894,7 @@ void eng_display_win(int plr_sprite, int init)
 			{
 				n = 0;
 			}
-			dd_showbar(373, 141, n, 6, (unsigned short)RED);
+			render_showbar(373, 141, n, 6, (unsigned short)RED);
 
 			copyspritex(10 + min(20, points2rank(look.points)), 463, 54 - 16, 0);
 		}
@@ -913,7 +913,7 @@ void eng_display_win(int plr_sprite, int init)
 					copyspritex(shop.item[n], 222 + (n % 8) * 35, 262 + (n / 8) * 35, 16);
 					if (shop.price[n])
 					{
-						dd_xputtext(225, 549, 1, "Sell: %dG %dS", shop.price[n] / 100, shop.price[n] % 100);
+						render_xputtext(225, 549, 1, "Sell: %dG %dS", shop.price[n] / 100, shop.price[n] % 100);
 					}
 				}
 				else
@@ -923,7 +923,7 @@ void eng_display_win(int plr_sprite, int init)
 			}
 			if (pl.citem && shop.pl_price)
 			{
-				dd_xputtext(225, 559, 1, "Buy:  %dG %dS", shop.pl_price / 100, shop.pl_price % 100);
+				render_xputtext(225, 559, 1, "Buy:  %dG %dS", shop.pl_price / 100, shop.pl_price % 100);
 			}
 
 			if (shop.sprite)
@@ -931,8 +931,8 @@ void eng_display_win(int plr_sprite, int init)
 				copyspritex(shop.sprite, 402, 32, 0);
 			}
 			copyspritex(10 + min(20, points2rank(shop.points)), 463, 54 - 16, 0);
-			dd_xputtext(374 + (125 - strlen(rank[points2rank(shop.points)]) * 6) / 2, 172, 1, rank[points2rank(shop.points)]);
-			dd_xputtext(374 + (125 - strlen(shop.name) * 6) / 2, 152, 1, shop.name);
+			render_xputtext(374 + (125 - strlen(rank[points2rank(shop.points)]) * 6) / 2, 172, 1, rank[points2rank(shop.points)]);
+			render_xputtext(374 + (125 - strlen(shop.name) * 6) / 2, 152, 1, shop.name);
 		}
 	}
 }
@@ -1074,7 +1074,7 @@ void set_look_proz(unsigned short nr, unsigned short id, int proz)
 
 int tile_x = -1, tile_y = -1, tile_type = -1;
 
-void dd_show_map(unsigned short *src, int xo, int yo);
+void render_show_map(unsigned short *src, int xo, int yo);
 
 int autohide(int x, int y)
 {
@@ -1152,7 +1152,7 @@ void eng_display(int init)  // optimize me!!!!!
 	}
 
 	// check if we're visible. If not, just leave.
-	if (!dd_isvisible())
+	if (!render_isvisible())
 	{
 		return;
 	}
@@ -1168,7 +1168,7 @@ void eng_display(int init)  // optimize me!!!!!
 	{
 		if (do_shadow)
 		{
-			dd_shadow_clear();
+			render_shadow_clear();
 		}
 		xoff = -map[(TILEX / 2) + (TILEY / 2) * MAPX].obj_xoff - 176; //-176;
 		yoff = -map[(TILEX / 2) + (TILEY / 2) * MAPX].obj_yoff; //-176;
@@ -1362,7 +1362,7 @@ void eng_display(int init)  // optimize me!!!!!
 
 				if (do_shadow)
 				{
-					dd_shadow(map[m].obj2, x * 32, y * 32, xoff + map[m].obj_xoff, yoff + map[m].obj_yoff + 4);
+					render_shadow(map[m].obj2, x * 32, y * 32, xoff + map[m].obj_xoff, yoff + map[m].obj_yoff + 4);
 				}
 				copysprite(map[m].obj2, map[m].light | tmp, x * 32, y * 32, xoff + map[m].obj_xoff, yoff + map[m].obj_yoff);
 
@@ -1379,7 +1379,7 @@ void eng_display(int init)  // optimize me!!!!!
 				if ((pdata.show_names | pdata.show_proz) && map[m].ch_nr)
 				{
 					set_look_proz(map[m].ch_nr, map[m].ch_id, map[m].ch_proz);
-					dd_gputtext(x * 32, y * 32, 1, lookup(map[m].ch_nr, map[m].ch_id), xoff + map[m].obj_xoff, yoff + map[m].obj_yoff);
+					render_gputtext(x * 32, y * 32, 1, lookup(map[m].ch_nr, map[m].ch_id), xoff + map[m].obj_xoff, yoff + map[m].obj_yoff);
 				}
 
 				if (pl.misc_action==DR_DROP && pl.misc_target1==map[m].x && pl.misc_target2==map[m].y)
@@ -1506,7 +1506,7 @@ void eng_display(int init)  // optimize me!!!!!
 				}
 				if (alpha)
 				{
-					dd_alphaeffect_magic(alpha, alphastr, x * 32, y * 32, xoff + map[m].obj_xoff, yoff + map[m].obj_yoff);
+					render_alphaeffect_magic(alpha, alphastr, x * 32, y * 32, xoff + map[m].obj_xoff, yoff + map[m].obj_yoff);
 				}
 			}
 		}
@@ -1554,7 +1554,7 @@ void eng_display(int init)  // optimize me!!!!!
 			mapy = 1023 - 128;
 		}
 
-		dd_show_map(xmap, mapy, mapx);
+		render_show_map(xmap, mapy, mapx);
 	}
 
 	eng_display_win(plr_sprite, init);
@@ -1674,7 +1674,7 @@ void eng_flip(unsigned int t)
 	}
 	while (t>plat_ticks_ms());
 
-	dd_flip();
+	render_flip();
 
 	frame++;
 }

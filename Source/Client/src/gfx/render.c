@@ -16,10 +16,10 @@
 /*
  * Renderer. Everything is drawn into memory: the back buffer (sur1/sur2,
  * 800x600 RGB565) and the sprite tile cache (suro, 1024x2048 RGB565, i.e.
- * 32x64 tiles of 32x32). dd_flip() hands the finished frame to the platform
+ * 32x64 tiles of 32x32). render_flip() hands the finished frame to the platform
  * layer once. This replaced DirectDraw surfaces, whose per-draw locks and
  * blits ran at ~1 fps under modern Windows' DirectDraw emulation.
- * The sur1/sur2/suro names and dd_get_ptr()/dd_release_ptr() are kept so the
+ * The sur1/sur2/suro names and render_get_ptr()/render_release_ptr() are kept so the
  * drawing code is unchanged.
  */
 
@@ -35,7 +35,7 @@ extern int do_shadow;
 int blockcnt = 0, blocktot = 0, blockgc = 0;
 int alphapix = 0, fullpix = 0;
 
-unsigned short *dd_load_png(FILE *fp, int *xs, int *ys, unsigned char **alpha_ptr, int *alphacnt_ptr);
+unsigned short *render_load_png(FILE *fp, int *xs, int *ys, unsigned char **alpha_ptr, int *alphacnt_ptr);
 void display_alpha(unsigned char *alpha, int alphacnt, int xf, int yf, int effect);
 FILE *load_pnglib(int nr);
 
@@ -113,17 +113,17 @@ typedef struct memsurf *SURFACE;
 static struct memsurf back_surf, cache_surf;
 
 /* sur1 (was the visible surface) and sur2 (the back buffer) are the same
-   memory now: the frame is copied to the screen by dd_flip() */
+   memory now: the frame is copied to the screen by render_flip() */
 SURFACE sur1 = NULL, sur2 = NULL, suro = NULL;
 
 #define CACHE_W 1024   /* largest sprite cache the original tried (vtab[0]) */
 #define CACHE_H 2048
 
 void *load_file(char *file);
-void dd_invalidate_cache(void);
-void *dd_get_ptr(SURFACE sur);
-int dd_release_ptr(SURFACE sur);
-void dd_flip(void);
+void render_invalidate_cache(void);
+void *render_get_ptr(SURFACE sur);
+int render_release_ptr(SURFACE sur);
+void render_flip(void);
 
 int MAXCACHE;
 int MAXXOVER;
@@ -133,12 +133,12 @@ int cachex, cachey;
 unsigned int total, left;
 
 
-void dd_clear(void)
+void render_clear(void)
 {
 	unsigned short *ptr;
 	int n;
 
-	ptr = dd_get_ptr(sur1);
+	ptr = render_get_ptr(sur1);
 	if (!ptr)
 	{
 		return;
@@ -150,9 +150,9 @@ void dd_clear(void)
 			ptr[n] = 0;
 		}
 	}
-	dd_release_ptr(sur1);
+	render_release_ptr(sur1);
 
-	ptr = dd_get_ptr(sur2);
+	ptr = render_get_ptr(sur2);
 	if (!ptr)
 	{
 		return;
@@ -164,9 +164,9 @@ void dd_clear(void)
 			ptr[n] = 0;
 		}
 	}
-	dd_release_ptr(sur2);
+	render_release_ptr(sur2);
 
-	ptr = dd_get_ptr(suro);
+	ptr = render_get_ptr(suro);
 	if (!ptr)
 	{
 		return;
@@ -178,12 +178,12 @@ void dd_clear(void)
 			ptr[n] = 0;
 		}
 	}
-	dd_release_ptr(suro);
+	render_release_ptr(suro);
 }
 
 int usedvidmem = 0;   /* kept for the debug output (F11 statistics) */
 
-int dd_init(int x, int y)
+int render_init(int x, int y)
 {
 	MAXX = MAXX1 = x;
 	MAXY = MAXY1 = y;
@@ -222,12 +222,12 @@ int dd_init(int x, int y)
 		return(-2);
 	}
 
-	dd_clear();
+	render_clear();
 
 	return(0);
 }
 
-void dd_deinit(void)
+void render_deinit(void)
 {
 	plat_video_deinit();
 	sur1 = sur2 = suro = NULL;
@@ -236,24 +236,24 @@ void dd_deinit(void)
 	back_surf.mem  = NULL;
 	cache_surf.mem = NULL;
 }
-void *dd_get_ptr(SURFACE sur)
+void *render_get_ptr(SURFACE sur)
 {
 	return(sur ? sur->mem : NULL);
 }
 
-int dd_release_ptr(SURFACE sur)
+int render_release_ptr(SURFACE sur)
 {
 	(void)sur;
 	return(0);
 }
 
-void dd_showbar(int xf, int yf, int xs, int ys, unsigned short col)
+void render_showbar(int xf, int yf, int xs, int ys, unsigned short col)
 {
 	unsigned short *ptr;
 	int x, y, off;
 	int xt, yt, r, g, b;
 
-	ptr = dd_get_ptr(sur2);
+	ptr = render_get_ptr(sur2);
 	if (ptr==NULL)
 	{
 		return;
@@ -305,13 +305,13 @@ void dd_showbar(int xf, int yf, int xs, int ys, unsigned short col)
 		}
 	}
 
-	dd_release_ptr(sur2);
+	render_release_ptr(sur2);
 }
 
 /* solid rectangle, clipped to the screen (used by the setup screen) */
 /* blend every pixel of a rectangle that isn't bg halfway towards bg: dims
    what was drawn there (e.g. text) without touching the background */
-void dd_dimrect(int xf, int yf, int xs, int ys, unsigned short bg)
+void render_dimrect(int xf, int yf, int xs, int ys, unsigned short bg)
 {
 	unsigned short *ptr, half_bg = (unsigned short)((bg >> 1) & 0x7BEF);
 	int x, y;
@@ -334,7 +334,7 @@ void dd_dimrect(int xf, int yf, int xs, int ys, unsigned short bg)
 	{
 		ys = MAXY - yf;
 	}
-	ptr = dd_get_ptr(sur2);
+	ptr = render_get_ptr(sur2);
 	if (!ptr || xs<=0 || ys<=0)
 	{
 		return;
@@ -351,10 +351,10 @@ void dd_dimrect(int xf, int yf, int xs, int ys, unsigned short bg)
 			}
 		}
 	}
-	dd_release_ptr(sur2);
+	render_release_ptr(sur2);
 }
 
-void dd_fillrect(int xf, int yf, int xs, int ys, unsigned short col)
+void render_fillrect(int xf, int yf, int xs, int ys, unsigned short col)
 {
 	unsigned short *ptr;
 	int x, y;
@@ -377,7 +377,7 @@ void dd_fillrect(int xf, int yf, int xs, int ys, unsigned short col)
 	{
 		ys = MAXY - yf;
 	}
-	ptr = dd_get_ptr(sur2);
+	ptr = render_get_ptr(sur2);
 	if (!ptr || xs<=0 || ys<=0)
 	{
 		return;
@@ -389,16 +389,16 @@ void dd_fillrect(int xf, int yf, int xs, int ys, unsigned short col)
 			ptr[y * MAXX + x] = col;
 		}
 	}
-	dd_release_ptr(sur2);
+	render_release_ptr(sur2);
 }
 
-void dd_showbox(int xf, int yf, int xs, int ys, unsigned short col)
+void render_showbox(int xf, int yf, int xs, int ys, unsigned short col)
 {
 	unsigned short *ptr;
 	int x, y, off;
 	int xt, yt;
 
-	ptr = dd_get_ptr(sur2);
+	ptr = render_get_ptr(sur2);
 	if (ptr==NULL)
 	{
 		return;
@@ -419,19 +419,19 @@ void dd_showbox(int xf, int yf, int xs, int ys, unsigned short col)
 		}
 	}
 
-	dd_release_ptr(sur2);
+	render_release_ptr(sur2);
 }
 
-int dd_set_background(int color)
+int render_set_background(int color)
 {
-	background = (unsigned short)color;   /* transparent colour for dd_copytile */
+	background = (unsigned short)color;   /* transparent colour for render_copytile */
 
 	return(0);
 }
 
 
 // copy tile nr from offscreen to x,y at surface sur
-int dd_copytile(int nr, int x, int y, SURFACE sur, int mapcheck)
+int render_copytile(int nr, int x, int y, SURFACE sur, int mapcheck)
 {
 	unsigned short *from, *to;
 	int left, top, w, h, yy, xx;
@@ -516,7 +516,7 @@ int dd_copytile(int nr, int x, int y, SURFACE sur, int mapcheck)
 	return(0);
 }
 
-void dd_alphaeffect_magic_1(int nr, int str, int xpos, int ypos, int xoff, int yoff)
+void render_alphaeffect_magic_1(int nr, int str, int xpos, int ypos, int xoff, int yoff)
 {
 	int rx, ry;
 	unsigned short *dst, d;
@@ -545,7 +545,7 @@ void dd_alphaeffect_magic_1(int nr, int str, int xpos, int ypos, int xoff, int y
 	rx += xoff;
 	ry += yoff;
 
-	dst = dd_get_ptr(sur2);
+	dst = render_get_ptr(sur2);
 
 	dstx = rx;
 	dsty = ry;
@@ -650,11 +650,11 @@ void dd_alphaeffect_magic_1(int nr, int str, int xpos, int ypos, int xoff, int y
 		}
 	}
 
-	dd_release_ptr(sur2);
+	render_release_ptr(sur2);
 
 }
 
-void dd_alphaeffect_magic_0(int nr, int str, int xpos, int ypos, int xoff, int yoff)
+void render_alphaeffect_magic_0(int nr, int str, int xpos, int ypos, int xoff, int yoff)
 {
 	int rx, ry;
 	unsigned short *dst, d;
@@ -683,7 +683,7 @@ void dd_alphaeffect_magic_0(int nr, int str, int xpos, int ypos, int xoff, int y
 	rx += xoff;
 	ry += yoff;
 
-	dst = dd_get_ptr(sur2);
+	dst = render_get_ptr(sur2);
 
 	dstx = rx;
 	dsty = ry;
@@ -788,24 +788,24 @@ void dd_alphaeffect_magic_0(int nr, int str, int xpos, int ypos, int xoff, int y
 		}
 	}
 
-	dd_release_ptr(sur2);
+	render_release_ptr(sur2);
 }
 
-void dd_alphaeffect_magic(int nr, int str, int xpos, int ypos, int xoff, int yoff)
+void render_alphaeffect_magic(int nr, int str, int xpos, int ypos, int xoff, int yoff)
 {
 	if (RGBM==1)
 	{
-		dd_alphaeffect_magic_1(nr, str, xpos, ypos, xoff, yoff);
+		render_alphaeffect_magic_1(nr, str, xpos, ypos, xoff, yoff);
 	}
 	else
 	{
-		dd_alphaeffect_magic_0(nr, str, xpos, ypos, xoff, yoff);
+		render_alphaeffect_magic_0(nr, str, xpos, ypos, xoff, yoff);
 	}
 }
 
 
 
-void dd_flip(void)
+void render_flip(void)
 {
 	plat_present(back_surf.mem, MAXX, MAXY);
 }
@@ -814,7 +814,7 @@ void dd_flip(void)
 
 
 /* -------------
-   Helper routines for dd_load_bitmap
+   Helper routines for render_load_bitmap
    ------------- */
 
 static void*__mem = NULL;
@@ -874,7 +874,7 @@ static unsigned int le32(const unsigned char *p)
 
 /* Load an uncompressed 8/16/24/32-bit .bmp as RGB565 (replaces the GDI
    CreateDIBitmap/GetBitmapBits conversion to the 16-bit display format) */
-void *dd_load_bitmap(char *name, int *xs, int *ys, SURFACE sur)
+void *render_load_bitmap(char *name, int *xs, int *ys, SURFACE sur)
 {
 	unsigned char *ptr, *bits, *row, *pal;
 	unsigned short *target;
@@ -995,7 +995,7 @@ struct cachetab
 static struct sprtab *sprtab = NULL;
 static struct cachetab *cachetab = NULL;
 
-int dd_cache_hit = 0, dd_cache_miss = 0;
+int render_cache_hit = 0, render_cache_miss = 0;
 
 void free_2nd_cache(void)
 {
@@ -1136,7 +1136,7 @@ void *conv_load(int nr, int *xs, int *ys);
 
 extern char path[];
 
-void dd_load_sprite(int nr)
+void render_load_sprite(int nr)
 {
 	int xs, ys, alphacnt = 0;
 	unsigned short *optr  = NULL;
@@ -1155,7 +1155,7 @@ void dd_load_sprite(int nr)
 		fp = fopen(buf, "rb");
 		if (fp)
 		{
-			optr = dd_load_png(fp, &xs, &ys, &alpha, &alphacnt);
+			optr = render_load_png(fp, &xs, &ys, &alpha, &alphacnt);
 			fclose(fp);
 		}
 	}
@@ -1164,13 +1164,13 @@ void dd_load_sprite(int nr)
 		fp = load_pnglib(nr);
 		if (fp)
 		{
-			optr = dd_load_png(fp, &xs, &ys, &alpha, &alphacnt);
+			optr = render_load_png(fp, &xs, &ys, &alpha, &alphacnt);
 		}
 	}
 	if (!optr)    // try to load from single bmp file
 	{
 		sprintf(buf, "%sgfx/%05d.bmp", path, nr);
-		optr = dd_load_bitmap(buf, &xs, &ys, suro);
+		optr = render_load_bitmap(buf, &xs, &ys, suro);
 	}
 	if (!optr)   // try to load from bmplib
 	{
@@ -1193,7 +1193,7 @@ void dd_load_sprite(int nr)
 	sprtab[nr].cache = xcalloc(MAXEFFECT * sizeof(short), sprtab[nr].xs * sprtab[nr].ys);
 }
 
-void dd_invalidate_cache(void)
+void render_invalidate_cache(void)
 {
 	int n;
 
@@ -1207,7 +1207,7 @@ void dd_invalidate_cache(void)
 	usedvid = 0;
 }
 
-void dd_init_sprites(void)
+void render_init_sprites(void)
 {
 	{
 		// Windows caps this at 2 GB for 32-bit programs, which the original
@@ -1232,7 +1232,7 @@ void dd_init_sprites(void)
 		cachetab = xcalloc(MAXCACHE, sizeof(struct cachetab));
 	}
 
-	dd_set_background(RED + BLUE);
+	render_set_background(RED + BLUE);
 }
 
 #define LEFFECT (gamma_level-4880)     //120
@@ -1591,7 +1591,7 @@ int tile2cache(int tile, int sprite, int xpos, int ypos, int xs, int effect)
 	int cx, cy, sx, sy, x, y, visible = 0;
 	unsigned short *screen, *image;
 
-	screen = dd_get_ptr(suro);
+	screen = render_get_ptr(suro);
 	if (!screen)
 	{
 		return( 0);
@@ -1624,7 +1624,7 @@ int tile2cache(int tile, int sprite, int xpos, int ypos, int xs, int effect)
 	}
 
 
-	dd_release_ptr(suro);
+	render_release_ptr(suro);
 
 	return(visible);
 }
@@ -1640,7 +1640,7 @@ int gettile(unsigned int sprite, unsigned int effect, int x, int y, int xs)
 	if (cachetab[n].sprite==nr && cachetab[n].effect==effect)
 	{
 		cachetab[n].ticker = 0;
-		dd_cache_hit++;
+		render_cache_hit++;
 		if (!cachetab[n].visible)
 		{
 			invisible++;
@@ -1663,7 +1663,7 @@ int gettile(unsigned int sprite, unsigned int effect, int x, int y, int xs)
 		}
 		cachetab[n].ticker++;
 	}
-	dd_cache_miss++;
+	render_cache_miss++;
 
 	if (oldrec==0x7fffffff)
 	{
@@ -1697,7 +1697,7 @@ void copysprite(int nr, int effect, int xpos, int ypos, int xoff, int yoff)
 	// image loaded?
 	if (!sprtab[nr].image)
 	{
-		dd_load_sprite(nr);
+		render_load_sprite(nr);
 	}
 	if (!sprtab[nr].image)
 	{
@@ -1739,7 +1739,7 @@ void copysprite(int nr, int effect, int xpos, int ypos, int xoff, int yoff)
 			{
 				continue;
 			}
-			dd_copytile(n, rx + x * 32, ry + y * 32, sur2, 1);
+			render_copytile(n, rx + x * 32, ry + y * 32, sur2, 1);
 		}
 	}
 	if (sprtab[nr].alpha)
@@ -1760,7 +1760,7 @@ void copyspritex(int nr, int xpos, int ypos, int effect)
 	// image loaded?
 	if (!sprtab[nr].image)
 	{
-		dd_load_sprite(nr);
+		render_load_sprite(nr);
 	}
 	if (!sprtab[nr].image)
 	{
@@ -1780,7 +1780,7 @@ void copyspritex(int nr, int xpos, int ypos, int effect)
 			{
 				continue;
 			}
-			dd_copytile(n, xpos + x * 32, ypos + y * 32, sur2, 0);
+			render_copytile(n, xpos + x * 32, ypos + y * 32, sur2, 0);
 		}
 	}
 	if (sprtab[nr].alpha)
@@ -1789,7 +1789,7 @@ void copyspritex(int nr, int xpos, int ypos, int effect)
 	}
 }
 
-void dd_savescreen(void)
+void render_savescreen(void)
 {
 	static int lasttime = 0;
 
@@ -1809,7 +1809,7 @@ void dd_savescreen(void)
 	xlog(2, "Placed screenshot in clipboard.");
 }
 
-void dd_gputc(int xpos, int ypos, int font, int c)
+void render_gputc(int xpos, int ypos, int font, int c)
 {
 	unsigned short *fptr, *tptr;
 	int x, y, off, nr;
@@ -1829,7 +1829,7 @@ void dd_gputc(int xpos, int ypos, int font, int c)
 	// image loaded?
 	if (!sprtab[nr].image)
 	{
-		dd_load_sprite(nr);
+		render_load_sprite(nr);
 	}
 	if (!sprtab[nr].image)
 	{
@@ -1837,7 +1837,7 @@ void dd_gputc(int xpos, int ypos, int font, int c)
 	}
 
 	off  = c * 6;
-	tptr = dd_get_ptr(sur2);
+	tptr = render_get_ptr(sur2);
 	if (!tptr)
 	{
 		return;
@@ -1859,12 +1859,12 @@ void dd_gputc(int xpos, int ypos, int font, int c)
 		fptr += 576 - 6;
 	}
 
-	dd_release_ptr(sur2);
+	render_release_ptr(sur2);
 
 	return;
 }
 
-void dd_gputtext(int xpos, int ypos, int font, char *text, int xoff, int yoff)
+void render_gputtext(int xpos, int ypos, int font, char *text, int xoff, int yoff)
 {
 	int rx, ry, len;
 
@@ -1898,13 +1898,13 @@ void dd_gputtext(int xpos, int ypos, int font, char *text, int xoff, int yoff)
 		{
 			return;
 		}
-		dd_gputc(rx, ry, font, *text);
+		render_gputc(rx, ry, font, *text);
 		text++;
 		rx += 6;
 	}
 }
 
-void dd_putc(int xpos, int ypos, char font, int c)
+void render_putc(int xpos, int ypos, char font, int c)
 {
 	unsigned short *fptr, *tptr;
 	int x, y, off, nr;
@@ -1925,7 +1925,7 @@ void dd_putc(int xpos, int ypos, char font, int c)
 	// image loaded?
 	if (!sprtab[nr].image)
 	{
-		dd_load_sprite(nr);
+		render_load_sprite(nr);
 	}
 	if (!sprtab[nr].image)
 	{
@@ -1933,7 +1933,7 @@ void dd_putc(int xpos, int ypos, char font, int c)
 	}
 
 	off  = c * 6;
-	tptr = dd_get_ptr(sur2);
+	tptr = render_get_ptr(sur2);
 	if (!tptr)
 	{
 		return;
@@ -1955,44 +1955,44 @@ void dd_putc(int xpos, int ypos, char font, int c)
 		fptr += 576 - 6;
 	}
 
-	dd_release_ptr(sur2);
+	render_release_ptr(sur2);
 
 	return;
 }
 
-void dd_puttext(int x, int y, int font, char *text)
+void render_puttext(int x, int y, int font, char *text)
 {
 	while (*text)
 	{
-		dd_putc(x, y, (char)font, *text);
+		render_putc(x, y, (char)font, *text);
 		text++;
 		x += 6;
 	}
 }
 
-void dd_xputtext(int x, int y, int font, char *format, ...)
+void render_xputtext(int x, int y, int font, char *format, ...)
 {
 	va_list args;
 	char buf[1024];
 
 	va_start(args, format);
 	vsprintf(buf, format, args);
-	dd_puttext(x, y, font, buf);
+	render_puttext(x, y, font, buf);
 	va_end(args);
 }
 
-int dd_isvisible(void)
+int render_isvisible(void)
 {
 	/* memory surfaces can't be lost; only skip drawing while minimised */
 	return(plat_window_visible());
 }
 
-void dd_show_map(unsigned short *src, int xo, int yo)
+void render_show_map(unsigned short *src, int xo, int yo)
 {
 	unsigned short *dst;
 	int x, y, d, s;
 
-	dst = dd_get_ptr(sur2);
+	dst = render_get_ptr(sur2);
 	if (!dst)
 	{
 		return;
@@ -2007,7 +2007,7 @@ void dd_show_map(unsigned short *src, int xo, int yo)
 			dst[d++] = src[s++];
 		}
 	}
-	dd_release_ptr(sur2);
+	render_release_ptr(sur2);
 }
 
 void do_rgb8_effect(int *r1, int *g1, int *b1, int effect)
@@ -2151,7 +2151,7 @@ void display_alpha(unsigned char *alpha, int alphacnt, int xf, int yf, int effec
 	unsigned short *dst, val;
 	int x, y, r1, g1, b1, r2, b2, g2, a1, a2, r, g, b, n, pos;
 
-	dst = dd_get_ptr(sur2);
+	dst = render_get_ptr(sur2);
 	if (!dst)
 	{
 		return;
@@ -2200,7 +2200,7 @@ void display_alpha(unsigned char *alpha, int alphacnt, int xf, int yf, int effec
 
 	}
 
-	dd_release_ptr(sur2);
+	render_release_ptr(sur2);
 }
 
 // displays a png in RGBA 8 bit format (memory blocks, not the silly rows-concept)
@@ -2209,7 +2209,7 @@ void display_png(unsigned char *png, int xf, int yf, int xs, int ys)
 	unsigned short *dst;
 	int x, y, r1, g1, b1, r2, b2, g2, a1, a2, r, g, b;
 
-	dst = dd_get_ptr(sur2);
+	dst = render_get_ptr(sur2);
 	if (!dst)
 	{
 		return;
@@ -2253,7 +2253,7 @@ void display_png(unsigned char *png, int xf, int yf, int xs, int ys)
 		}
 	}
 
-	dd_release_ptr(sur2);
+	render_release_ptr(sur2);
 }
 
 // reads a PNG file and transforms the data into a 16 bit RGB data (returned as ptr to memory block)
@@ -2262,7 +2262,7 @@ void display_png(unsigned char *png, int xf, int yf, int xs, int ys)
 // pixel with alpha!=255 (i.e. partially or fully transparent pixels) are marked as the transparent
 // color in the 16 bit RGB data to allow blitting them with FastBLT.
 // the alpha information may be used, but doesnt need to - it just looks better...
-unsigned short *dd_load_png(FILE *fp, int *xs, int *ys, unsigned char **alpha_ptr, int *alphacnt_ptr)
+unsigned short *render_load_png(FILE *fp, int *xs, int *ys, unsigned char **alpha_ptr, int *alphacnt_ptr)
 {
 	int x, y, n, m, alphacnt = 0, alphamax = 0, noalpha = 0, mul = 4, tmp, r, g, b, a;
 	unsigned char **row, *alpha = NULL;
@@ -2430,7 +2430,7 @@ unsigned short *dd_load_png(FILE *fp, int *xs, int *ys, unsigned char **alpha_pt
 	return(bmp);
 }
 
-void dd_invalidate_alpha(void)
+void render_invalidate_alpha(void)
 {
 	int n, tmp, m;
 
@@ -2473,7 +2473,7 @@ void dd_invalidate_alpha(void)
 
 static unsigned char *shadowmap;
 
-void dd_shadow_clear(void)
+void render_shadow_clear(void)
 {
 	if (!shadowmap)
 	{
@@ -2485,7 +2485,7 @@ void dd_shadow_clear(void)
 	}
 }
 
-void dd_shadow(int nr, int xpos, int ypos, int xoff, int yoff)
+void render_shadow(int nr, int xpos, int ypos, int xoff, int yoff)
 {
 	unsigned int x, y, xs, ys, rx, ry, m, p, v, ok = 0, disp, swap = 0, n;
 	unsigned short *dst, *src;
@@ -2514,7 +2514,7 @@ void dd_shadow(int nr, int xpos, int ypos, int xoff, int yoff)
 	// image loaded?
 	if (!sprtab[nr].image)
 	{
-		dd_load_sprite(nr);
+		render_load_sprite(nr);
 	}
 	if (!sprtab[nr].image)
 	{
@@ -2549,7 +2549,7 @@ void dd_shadow(int nr, int xpos, int ypos, int xoff, int yoff)
 
 	ry += ys * 32 - disp;
 
-	dst = dd_get_ptr(sur2);
+	dst = render_get_ptr(sur2);
 	if (!dst)
 	{
 		return;
@@ -2649,7 +2649,7 @@ void dd_shadow(int nr, int xpos, int ypos, int xoff, int yoff)
 		}
 	}
 
-	dd_release_ptr(sur2);
+	render_release_ptr(sur2);
 }
 
 /*
@@ -2729,17 +2729,17 @@ void dd_shadow(int nr, int xpos, int ypos, int xoff, int yoff)
    in the sprite). For a seamless result the patch must be exactly one
    period of a repeating texture. shade 0..2 darkens by 0%, 25%, 50%
    (used as the setup screen backdrop) */
-void dd_tile_sprite(int nr, int sx, int sy, int w, int h, int shade)
+void render_tile_sprite(int nr, int sx, int sy, int w, int h, int shade)
 {
 	unsigned short *ptr, *img, v;
 	int x, y, tx, ty, iw;
 
 	if (!sprtab[nr].image)
 	{
-		dd_load_sprite(nr);
+		render_load_sprite(nr);
 	}
 	img = sprtab[nr].image;
-	ptr = dd_get_ptr(sur2);
+	ptr = render_get_ptr(sur2);
 	if (!img || !ptr || w<1 || h<1)
 	{
 		return;
@@ -2765,5 +2765,5 @@ void dd_tile_sprite(int nr, int sx, int sy, int w, int h, int shade)
 			ptr[y * MAXX + x] = v;
 		}
 	}
-	dd_release_ptr(sur2);
+	render_release_ptr(sur2);
 }

@@ -17,11 +17,11 @@
 
 extern int RED, GREEN, BLUE, RGBM, MAXXOVER;
 extern char * DDERR;
-extern int dd_cache_hit, dd_cache_miss, MAXCACHE, invisible, cachex, cachey, MAXXOVER;
+extern int render_cache_hit, render_cache_miss, MAXCACHE, invisible, cachex, cachey, MAXXOVER;
 extern int pskip, pidle;
 extern int maxmem, usedmem, maxvid, usedvid;
 extern int noshop;
-void dd_invalidate_cache(void);
+void render_invalidate_cache(void);
 void conv_init(void);
 int init_pnglib(void);
 
@@ -52,7 +52,7 @@ int  logtimer  = 0;
 int  do_alpha  = 2;
 int  do_shadow = 1;
 
-void dd_invalidate_alpha(void);
+void render_invalidate_alpha(void);
 
 char history[20][128];
 int  hist_len[20] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
@@ -304,7 +304,7 @@ void game_key_down(int vk)
 		{
 			do_alpha = 0;
 		}
-		dd_invalidate_alpha();
+		render_invalidate_alpha();
 		break;
 	case    'u':
 		if (keys)
@@ -337,7 +337,7 @@ void game_key_down(int vk)
 		}
 		else
 		{
-			dd_savescreen();
+			render_savescreen();
 		} break;                     //F9
 	case  'y':
 		if (keys)
@@ -352,7 +352,7 @@ void game_key_down(int vk)
 				gamma_level = 5000;
 			}
 			xlog(2, "Set gamma correction to %1.2f", gamma_level / 5000.0);
-			dd_invalidate_cache();
+			render_invalidate_cache();
 		}
 		break; // F10
 	case    'z':
@@ -369,8 +369,8 @@ void game_key_down(int vk)
 			xlog(2, "R=%04X, G=%04X, B=%04X", RED, GREEN, BLUE);
 			xlog(2, "RGBM=%d", RGBM);
 			xlog(2, "MAXCACHE=%d", MAXCACHE);
-			xlog(2, "Hit=%d, Miss=%d, Invis=%d", dd_cache_hit, dd_cache_miss, invisible);
-			xlog(2, "Ratio=%.2f%%", 100.0 / (dd_cache_hit + dd_cache_miss) * dd_cache_hit);
+			xlog(2, "Hit=%d, Miss=%d, Invis=%d", render_cache_hit, render_cache_miss, invisible);
+			xlog(2, "Ratio=%.2f%%", 100.0 / (render_cache_hit + render_cache_miss) * render_cache_hit);
 			xlog(2, "Skip=%d%% Idle=%d%%", pskip, pidle);
 			xlog(2, "MaxMem=%dK, UsedMem=%dK", maxmem >> 10, usedmem >> 10);
 			xlog(2, "MemBlocks=%d (T=%d,GC=%d)", blockcnt, blocktot, blockgc);
@@ -695,7 +695,7 @@ int game_main(char *cmdline)
 
 	/* the window and graphics come first: the setup screen is drawn in the
 	   game window with the game's font (the old Win32 dialog came before) */
-	if ((tmp = dd_init(MODEX, MODEY))!=0)
+	if ((tmp = render_init(MODEX, MODEY))!=0)
 	{
 		sprintf(buf,
 		        "Display init failed with code %d.\n"
@@ -713,7 +713,7 @@ int game_main(char *cmdline)
 	init_xalloc();
 	conv_init();
 	init_pnglib();
-	dd_init_sprites();
+	render_init_sprites();
 
 	options();
 	if (quit)
@@ -740,7 +740,7 @@ int game_main(char *cmdline)
 
 	engine();
 
-	dd_deinit();
+	render_deinit();
 
 	save_options();
 

@@ -18,7 +18,7 @@ extern int stat_points_used;
 extern int noshop;
 extern int do_alpha;
 
-void dd_invalidate_alpha(void);
+void render_invalidate_alpha(void);
 
 int hightlight = 0;
 int hightlight_sub = 0;
@@ -163,7 +163,7 @@ void button_command(int nr)
 		break;
 	case  4:
 		do_alpha = 1 - do_alpha;
-		dd_invalidate_alpha();
+		render_invalidate_alpha();
 		break;
 	case  5:
 		pdata.hide = 1 - pdata.hide;

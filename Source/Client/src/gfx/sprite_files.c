@@ -128,7 +128,7 @@ void conv_init(void)
 	hidx = open(file, O_RDONLY | O_BINARY);
 	if (hidx==-1)
 	{
-		dd_deinit();
+		render_deinit();
 		save_options();
 		plat_message("Error", "Graphics file gx00.idx not found!", 1);
 		exit(1);
@@ -138,21 +138,21 @@ void conv_init(void)
 	gfx = xmalloc(len);
 	if (!gfx)
 	{
-		dd_deinit();
+		render_deinit();
 		save_options();
 		plat_message("Error", "Error allocating menory!", 1);
 		exit(1);
 	}
 	if (len<sizeof(struct gfx) * 40000)
 	{
-		dd_deinit();
+		render_deinit();
 		save_options();
 		plat_message("Error", "Graphics file gx00.idx corrupt!", 1);
 		exit(1);
 	}
 	if (!read_all(hidx, gfx, len))
 	{
-		dd_deinit();
+		render_deinit();
 		save_options();
 		plat_message("Error", "Graphics file gx00.idx could not be read!", 1);
 		exit(1);
@@ -164,7 +164,7 @@ void conv_init(void)
 	hdat = open(file, O_RDONLY | O_BINARY);
 	if (hdat==-1)       /* was hidx: a missing gx00.dat went unnoticed */
 	{
-		dd_deinit();
+		render_deinit();
 		save_options();
 		plat_message("Error", "Graphics file gx00.dat not found!", 1);
 		exit(1);
@@ -184,7 +184,7 @@ void *conv_load(int nr, int *xs, int *ys)
 
 	if (gfx[nr].xs<0 || gfx[nr].xs>1000 || gfx[nr].ys<0 || gfx[nr].ys>1000)
 	{
-		dd_deinit();
+		render_deinit();
 		save_options();
 		plat_message("Error", "Graphics file gx00.idx is corrupt!", 1);
 		exit(1);
@@ -194,7 +194,7 @@ void *conv_load(int nr, int *xs, int *ys)
 	ptr = xmalloc(len);
 	if (!ptr)
 	{
-		dd_deinit();
+		render_deinit();
 		save_options();
 		plat_message("Error", "Error allocating memory!", 1);
 		exit(1);
@@ -203,7 +203,7 @@ void *conv_load(int nr, int *xs, int *ys)
 	lseek(hdat, gfx[nr].off, SEEK_SET);
 	if (!read_all(hdat, ptr, len))
 	{
-		dd_deinit();
+		render_deinit();
 		save_options();
 		plat_message("Error", "Graphics file gx00.dat is corrupt!", 1);
 		exit(1);
@@ -341,7 +341,7 @@ int init_pnglib(void)
 	hidx = open(file, O_RDONLY | O_BINARY);
 	if (hidx==-1)
 	{
-		dd_deinit();
+		render_deinit();
 		save_options();
 		plat_message("Error", "Graphics file pnglib.idx not found!", 1);
 		exit(1);
@@ -355,7 +355,7 @@ int init_pnglib(void)
 		}
 	}
 	/*if (n<MAXSPRITE) {
-	   dd_deinit();
+	   render_deinit();
 	   save_options();
 	   plat_message("Error", "Graphics file pnglib.idx corrupt!", 1);
 	   exit(1);
@@ -364,7 +364,7 @@ int init_pnglib(void)
 	fpng = fopen(file, "rb");
 	if (fpng==NULL)
 	{
-		dd_deinit();
+		render_deinit();
 		save_options();
 		plat_message("Error", "Graphics file pnglib.dat not found!", 1);
 		exit(1);

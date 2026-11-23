@@ -51,8 +51,6 @@ static char *load_msg = {
 	"Your old account will no longer be accessible if you didn't save it yet. You did save it, didn't you?\n"
 };
 
-int dd_change(int x, int y);
-
 /* the setup screen's Name field: a typed name equal to the account's name
    (ignoring case) was accepted by the server and is final (see
    setup_screen.c name_locked) */

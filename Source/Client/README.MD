@@ -54,7 +54,7 @@ from `src/` (`#include "gfx/render.h"`):
 | `src/core/` | `common.h` (game constants and structs, the server address), `client.h` (the client-wide declarations: `pdata`, `key`, the shared state), `compat.h` (the Borland runtime) |
 | `src/app/` | `main.c` (start-up, input routing), `options.c` (`merc.dat`, `.moa` files), `setup_screen.c` (the setup screen) |
 | `src/game/` | `engine.c` (the game loop and game view, `eng_*`), `input.c` (mouse and commands in the game) |
-| `src/gfx/` | `render.c` (the software renderer, `dd_*`: frames drawn in memory), `sprite_files.c` (loading `gx00`/`pnglib`, the sprite packer) |
+| `src/gfx/` | `render.c` (the software renderer, `render_*`: frames drawn in memory), `sprite_files.c` (loading `gx00`/`pnglib`, the sprite packer) |
 | `src/net/` | `protocol.c` (connecting, logging in, the server's packets `sv_*`), `packet.h` (packet fields) |
 | `src/platform/` | the OS layer (below) and `keys.h` (key codes) |
 

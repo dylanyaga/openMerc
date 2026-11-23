@@ -93,7 +93,7 @@ void so_error(char *err)
 {
 	char buf[250];
 
-	dd_deinit();
+	render_deinit();
 
 	save_options();
 

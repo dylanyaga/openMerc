@@ -21,6 +21,14 @@ openMerc runs Mercenaries of Astonia v2, the online role playing game by Daniel 
 ## News
 
 <ul class="news">
+<li><time datetime="2026-11-23">2026-11-23</time>
+<ul>
+<li>Town guards and townspeople calling for help now reach all three nearest helpers.</li>
+<li>Every Grolm and Gargoyle now gives its own death cry.</li>
+<li>"Experience until next rank" is exact.</li>
+<li>Guardian Angel's description now says what the spell does: no permanent HP/mana loss at death, a chance to keep your items, and no regeneration while it lasts.</li>
+<li>The client can no longer lose your login key when saving on a full disk, and it reports failed saves.</li>
+</ul></li>
 <li><time datetime="2026-11-22">2026-11-22</time>
 <p>The big modernization: the game plays the same, but client, server and website are rebuilt.</p>
 <ul>

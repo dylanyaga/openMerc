@@ -1,5 +1,32 @@
 # openMerc Update News
 
+## 2026.11.23
+Fixes and polish after the modernization.
+* **Game:**
+  * Town guards and townspeople calling for help now reach all three nearest helpers (the
+    third was often missed).
+  * Every Grolm and Gargoyle now gives its own death cry; before, only the pentagram and
+    arena ones did.
+  * "Experience until next rank" is exact.
+  * Guardian Angel's description now says what the spell does: no permanent HP/mana loss at
+    death, a chance to keep your items, and no regeneration while it lasts.
+* **For server admins:**
+  * `merc-server remove` works: it clears the NPCs and loose items and keeps the players and
+    everything they carry (then `populate` brings the NPCs back).
+  * The `#sprite` god command refuses set 14, which is world graphics, not a character.
+  * The admin app picks gender and race with radio buttons.
+  * `make install WEB_PORT=8090` sets both Caddy and a new `server.conf` to that port.
+* **Client:**
+  * Saving `merc.dat` can no longer lose your login key on a full disk.
+  * Failed `.moa` saves and unreadable files are reported instead of passing silently, and a
+    missing graphics file is caught.
+  * Builds without warnings; Linux is the default build, and `build/linux/` and
+    `build/windows/` are the runnable games.
+* **For developers:**
+  * A clean server build takes about 20 seconds instead of 3.5 minutes.
+  * The server and client sources are sorted into folders with clearer file names.
+  * One code style everywhere (clang-format), checked by `make check` and `make test`.
+
 ## 2026.11.22
 The big modernization: the game plays the same, but client, server and website are rebuilt.
 * **Client:** builds natively for 64-bit Windows and Linux (SDL3 instead of DirectDraw), so the

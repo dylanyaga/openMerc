@@ -16,10 +16,9 @@ namespace fs = std::filesystem;
 
 /* the game records are packed: doctest's CHECK binds a reference to its left
    side, which a packed field can't give, so checks copy them first: v(world.chars[n].x) */
-template<typename T>
-T v(T x)
+template <typename T> T v(T x)
 {
-	return(x);
+    return x;
 }
 
 /* the Source/Server directory (content/, data/badnames.txt, ...) */
@@ -30,23 +29,21 @@ fs::path source_dir(void);
 fs::path test_world_db(void);
 
 /* a fresh directory under $TMPDIR, removed with everything in it */
-struct TempDir
-{
-	fs::path path;
+struct TempDir {
+    fs::path path;
 
-	TempDir();
-	~TempDir();
-	TempDir(const TempDir &) = delete;
-	TempDir &operator=(const TempDir &) = delete;
+    TempDir();
+    ~TempDir();
+    TempDir(const TempDir &) = delete;
+    TempDir &operator=(const TempDir &) = delete;
 };
 
 /* chdir for the lifetime of the object */
-struct Cwd
-{
-	fs::path old;
+struct Cwd {
+    fs::path old;
 
-	explicit Cwd(const fs::path &p);
-	~Cwd();
+    explicit Cwd(const fs::path &p);
+    ~Cwd();
 };
 
 /* a copy of the test world in <dir> (world.db, .save, .tmp, badnames/words) */
@@ -55,13 +52,12 @@ void copy_world(const fs::path &dir);
 /* a private copy of the test world as the current directory, and the World
    in memory loaded from it (without a Storage: nothing is saved unless a
    test does it); closed and deleted afterwards */
-struct OpenWorld
-{
-	TempDir dir;
-	Cwd cwd;
+struct OpenWorld {
+    TempDir dir;
+    Cwd cwd;
 
-	OpenWorld();
-	~OpenWorld();
+    OpenWorld();
+    ~OpenWorld();
 };
 
 /* the first NPC in the World (the test world has players from 1 on) */

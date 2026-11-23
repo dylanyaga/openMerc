@@ -11,112 +11,108 @@
 #define TILEX 34
 #define TILEY 34
 
-#define INJURED  (1u<<0)
-#define INJURED1 (1u<<1)
-#define INJURED2 (1u<<2)
-#define STONED   (1u<<3)
-#define INFRARED (1u<<4)
-#define UWATER   (1u<<5)
+#define INJURED  (1u << 0)
+#define INJURED1 (1u << 1)
+#define INJURED2 (1u << 2)
+#define STONED   (1u << 3)
+#define INFRARED (1u << 4)
+#define UWATER   (1u << 5)
 
-#define ISUSABLE (1u<<7)
-#define ISITEM   (1u<<8)
-#define ISCHAR   (1u<<9)
-#define INVIS    (1<<10)
-#define STUNNED  (1<<11)
-#define TOMB     ((1u<<12)|(1u<<13)|(1u<<14)|(1u<<15)|(1u<<16))
-#define TOMB1    (1u<<12)
-#define DEATH    ((1u<<17)|(1u<<18)|(1u<<19)|(1u<<20)|(1u<<21))
-#define DEATH1   (1u<<17)
-#define EMAGIC   ((1U<<22)|(1U<<23)|(1U<<24))
-#define EMAGIC1  (1U<<22)
-#define GMAGIC   ((1U<<25)|(1U<<26)|(1U<<27))
-#define GMAGIC1  (1U<<25)
-#define CMAGIC   ((1U<<28)|(1U<<29)|(1U<<30))
+#define ISUSABLE (1u << 7)
+#define ISITEM   (1u << 8)
+#define ISCHAR   (1u << 9)
+#define INVIS    (1 << 10)
+#define STUNNED  (1 << 11)
+#define TOMB     ((1u << 12) | (1u << 13) | (1u << 14) | (1u << 15) | (1u << 16))
+#define TOMB1    (1u << 12)
+#define DEATH    ((1u << 17) | (1u << 18) | (1u << 19) | (1u << 20) | (1u << 21))
+#define DEATH1   (1u << 17)
+#define EMAGIC   ((1U << 22) | (1U << 23) | (1U << 24))
+#define EMAGIC1  (1U << 22)
+#define GMAGIC   ((1U << 25) | (1U << 26) | (1U << 27))
+#define GMAGIC1  (1U << 25)
+#define CMAGIC   ((1U << 28) | (1U << 29) | (1U << 30))
 #define CMAGIC1  (1U<<28
 
-struct cmap
-{
-	// for background
-	short int ba_sprite;            // background image
-	unsigned char light;
-	unsigned int flags;
-	unsigned int flags2;
+struct cmap {
+    // for background
+    short int ba_sprite; // background image
+    unsigned char light;
+    unsigned int flags;
+    unsigned int flags2;
 
-	// for character
-	short int ch_sprite;            // basic sprite of character
-	unsigned char ch_status2;
-	unsigned char ch_status;        // what the character is doing, animation-wise
-	unsigned char ch_speed;         // speed of animation
-	unsigned short ch_nr;
-	unsigned short ch_id;
-	unsigned char ch_proz;          // health in percent
+    // for character
+    short int ch_sprite; // basic sprite of character
+    unsigned char ch_status2;
+    unsigned char ch_status; // what the character is doing, animation-wise
+    unsigned char ch_speed;  // speed of animation
+    unsigned short ch_nr;
+    unsigned short ch_id;
+    unsigned char ch_proz; // health in percent
 
-	// for item
-	short int it_sprite;            // basic sprite of item
-	unsigned char it_status;        // for items with animation (burning torches etc)
-}
-__attribute__ ((packed));
+    // for item
+    short int it_sprite;     // basic sprite of item
+    unsigned char it_status; // for items with animation (burning torches etc)
+} __attribute__((packed));
 
-struct cplayer
-{
-	// informative stuff
-	char name[40];
+struct cplayer {
+    // informative stuff
+    char name[40];
 
-	int mode;               // 0 = slow, 1 = medium, 2 = fast
+    int mode; // 0 = slow, 1 = medium, 2 = fast
 
-	// character stats
-	// [0]=bare value, 0=unknown
-	// [1]=preset modifier, is race/npc dependend
-	// [2]=race specific maximum
-	// [3]=race specific difficulty to raise (0=not raisable, 1=easy ... 10=hard)
-	// [4]=dynamic modifier, depends on equipment and spells
-	// [5]=total value
+    // character stats
+    // [0]=bare value, 0=unknown
+    // [1]=preset modifier, is race/npc dependend
+    // [2]=race specific maximum
+    // [3]=race specific difficulty to raise (0=not raisable, 1=easy ... 10=hard)
+    // [4]=dynamic modifier, depends on equipment and spells
+    // [5]=total value
 
-	unsigned char attrib[5][6];
+    unsigned char attrib[5][6];
 
-	unsigned short hp[6];
-	unsigned short end[6];
-	unsigned short mana[6];
+    unsigned short hp[6];
+    unsigned short end[6];
+    unsigned short mana[6];
 
-	unsigned char skill[100][6];
+    unsigned char skill[100][6];
 
-	// temporary attributes
-	int a_hp;
-	int a_end;
-	int a_mana;
+    // temporary attributes
+    int a_hp;
+    int a_end;
+    int a_mana;
 
-	int points;
-	int points_tot;
-	int kindred;
+    int points;
+    int points_tot;
+    int kindred;
 
-	// posessions
-	int gold;
+    // posessions
+    int gold;
 
-	// items carried
-	int item[40];
-	int item_p[40];
+    // items carried
+    int item[40];
+    int item_p[40];
 
-	// items worn
-	int worn[20];
-	int worn_p[20];
+    // items worn
+    int worn[20];
+    int worn_p[20];
 
-	int spell[20];
-	char active[20];
+    int spell[20];
+    char active[20];
 
-	int weapon;
-	int armor;
+    int weapon;
+    int armor;
 
-	int citem, citem_p;
+    int citem, citem_p;
 
-	int attack_cn;
-	int goto_x, goto_y;
-	int misc_action, misc_target1, misc_target2;
-	int dir;
+    int attack_cn;
+    int goto_x, goto_y;
+    int misc_action, misc_target1, misc_target2;
+    int dir;
 
-	// server only:
-	int x, y;
+    // server only:
+    int x, y;
 };
-
 
 // client message types (unsigned char):
 
@@ -233,7 +229,7 @@ struct cplayer
 #define SV_UNIQUE        72
 #define SV_IGNORE        73
 
-#define SV_SETMAP 128                   // 128-255 are used !!!
+#define SV_SETMAP 128 // 128-255 are used !!!
 
 #define LO_CHALLENGE 1
 #define LO_IDLE      2
@@ -343,8 +339,8 @@ struct cplayer
 #define SPR_STONE_WALL      1210
 
 #define SPR_TEMPLAR   2000
-#define SPR_LIZARD    (SPR_TEMPLAR+1024)
-#define SPR_HARAKIM   (SPR_LIZARD+1024)
-#define SPR_MERCENARY (SPR_HARAKIM+1024)
+#define SPR_LIZARD    (SPR_TEMPLAR + 1024)
+#define SPR_HARAKIM   (SPR_LIZARD + 1024)
+#define SPR_MERCENARY (SPR_HARAKIM + 1024)
 
 /* struct player is now Connection (connection.h) */

@@ -15,7 +15,7 @@
 #define MAX_RIDDLES 11
 
 // How long before the time for the riddle is up (3 minutes)
-#define RIDDLE_TIMEOUT (3*60*TICKS)
+#define RIDDLE_TIMEOUT (3 * 60 * TICKS)
 
 extern int guesser[RIDDLEGIVERS];
 // extern int riddleno[RIDDLEGIVERS];

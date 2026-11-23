@@ -20,14 +20,17 @@
 #include <utility>
 #include <vector>
 
-struct TomlValue
-{
-	enum class Type { integer, string, array };
+struct TomlValue {
+    enum class Type {
+        integer,
+        string,
+        array
+    };
 
-	Type type = Type::integer;
-	int64_t integer = 0;
-	std::string string;
-	std::vector<TomlValue> array;
+    Type type = Type::integer;
+    int64_t integer = 0;
+    std::string string;
+    std::vector<TomlValue> array;
 };
 
 /* key, value in file order */

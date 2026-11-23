@@ -9,7 +9,7 @@
 #ifndef VK_SHIFT
 #define VK_SHIFT   0x10
 #define VK_CONTROL 0x11
-#define VK_MENU    0x12   /* Alt */
+#define VK_MENU    0x12 /* Alt */
 #endif
 
 #endif

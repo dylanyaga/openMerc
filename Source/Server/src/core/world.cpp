@@ -16,124 +16,114 @@ World world;
 
 bool RecordRegion::allocate(size_t bytes, size_t record, const void *fill)
 {
-	release();
-	base_ = calloc(1, bytes);
-	if (!base_)
-	{
-		xlog("ERROR: no memory for %zu bytes of the world", bytes);
-		return(false);
-	}
-	bytes_ = bytes;
-	for (size_t at = 0; fill && at + record<=bytes; at += record)
-	{
-		memcpy((char *)base_ + at, fill, record);
-	}
-	return(true);
+    release();
+    base_ = calloc(1, bytes);
+    if (!base_) {
+        xlog("ERROR: no memory for %zu bytes of the world", bytes);
+        return false;
+    }
+    bytes_ = bytes;
+    for (size_t at = 0; fill && at + record <= bytes; at += record) {
+        memcpy((char *)base_ + at, fill, record);
+    }
+    return true;
 }
 
 void RecordRegion::release()
 {
-	free(base_);
-	base_ = nullptr;
-	bytes_ = 0;
+    free(base_);
+    base_ = nullptr;
+    bytes_ = 0;
 }
 
 bool World::create()
 {
-	struct map ground;
+    struct map ground;
 
-	memset(&ground, 0, sizeof(ground));
-	ground.sprite = SPR_GROUND1;   /* a new map is plain ground */
+    memset(&ground, 0, sizeof(ground));
+    ground.sprite = SPR_GROUND1; /* a new map is plain ground */
 
-	if (!map.allocate((size_t)MAPX * MAPY, &ground) || !chars.allocate(MAXCHARS) ||
-	    !char_templates.allocate(MAXTCHARS) || !items.allocate(MAXITEM) || !item_templates.allocate(MAXTITEM) ||
-	    !effects.allocate(MAXEFFECT) || !globals.allocate(1))
-	{
-		close();
-		return(false);
-	}
-	return(true);
+    if (!map.allocate((size_t)MAPX * MAPY, &ground) || !chars.allocate(MAXCHARS) ||
+        !char_templates.allocate(MAXTCHARS) || !items.allocate(MAXITEM) || !item_templates.allocate(MAXTITEM) ||
+        !effects.allocate(MAXEFFECT) || !globals.allocate(1)) {
+        close();
+        return false;
+    }
+    return true;
 }
 
 void World::close()
 {
-	map.release();
-	chars.release();
-	items.release();
-	char_templates.release();
-	item_templates.release();
-	effects.release();
-	globals.release();
+    map.release();
+    chars.release();
+    items.release();
+    char_templates.release();
+    item_templates.release();
+    effects.release();
+    globals.release();
 }
 
 namespace {
 
-struct ImagePart
-{
-	const char *name;
-	RecordRegion *r;
+struct ImagePart {
+    const char *name;
+    RecordRegion *r;
 };
 
-}
+} // namespace
 
 bool World::write_image(const char *dir) const
 {
-	World &w = const_cast<World &>(*this);
-	const ImagePart parts[] = {
-		{ "map.dat", &w.map }, { "char.dat", &w.chars }, { "tchar.dat", &w.char_templates }, { "item.dat", &w.items },
-		{ "titem.dat", &w.item_templates }, { "effect.dat", &w.effects }, { "global.dat", &w.globals },
-	};
+    World &w = const_cast<World &>(*this);
+    const ImagePart parts[] = {
+            {"map.dat", &w.map},        {"char.dat", &w.chars},           {"tchar.dat", &w.char_templates},
+            {"item.dat", &w.items},     {"titem.dat", &w.item_templates}, {"effect.dat", &w.effects},
+            {"global.dat", &w.globals},
+    };
 
-	if (mkdir(dir, 0755) && errno!=EEXIST)
-	{
-		xlog("ERROR: world image: mkdir %s: %s", dir, strerror(errno));
-		return(false);
-	}
-	for (const auto &p : parts)
-	{
-		std::string path = std::string(dir) + "/" + p.name;
-		FILE *f = fopen(path.c_str(), "wb");
-		bool ok = f && fwrite(p.r->data_ptr(), 1, p.r->bytes(), f)==p.r->bytes();
+    if (mkdir(dir, 0755) && errno != EEXIST) {
+        xlog("ERROR: world image: mkdir %s: %s", dir, strerror(errno));
+        return false;
+    }
+    for (const auto &p : parts) {
+        std::string path = std::string(dir) + "/" + p.name;
+        FILE *f = fopen(path.c_str(), "wb");
+        bool ok = f && fwrite(p.r->data_ptr(), 1, p.r->bytes(), f) == p.r->bytes();
 
-		if (f && fclose(f))
-		{
-			ok = false;
-		}
-		if (!ok)
-		{
-			xlog("ERROR: world image: cannot write %s: %s", path.c_str(), strerror(errno));
-			return(false);
-		}
-	}
-	return(true);
+        if (f && fclose(f)) {
+            ok = false;
+        }
+        if (!ok) {
+            xlog("ERROR: world image: cannot write %s: %s", path.c_str(), strerror(errno));
+            return false;
+        }
+    }
+    return true;
 }
 
 bool World::read_image(const char *dir)
 {
-	const ImagePart parts[] = {
-		{ "map.dat", &map }, { "char.dat", &chars }, { "tchar.dat", &char_templates }, { "item.dat", &items },
-		{ "titem.dat", &item_templates }, { "effect.dat", &effects }, { "global.dat", &globals },
-	};
+    const ImagePart parts[] = {
+            {"map.dat", &map},        {"char.dat", &chars},           {"tchar.dat", &char_templates},
+            {"item.dat", &items},     {"titem.dat", &item_templates}, {"effect.dat", &effects},
+            {"global.dat", &globals},
+    };
 
-	if (!is_open() && !create())
-	{
-		return(false);
-	}
-	for (const auto &p : parts)
-	{
-		std::string path = std::string(dir) + "/" + p.name;
-		FILE *f = fopen(path.c_str(), "rb");
-		size_t got = f ? fread(p.r->data_ptr(), 1, p.r->bytes(), f) : 0;
+    if (!is_open() && !create()) {
+        return false;
+    }
+    for (const auto &p : parts) {
+        std::string path = std::string(dir) + "/" + p.name;
+        FILE *f = fopen(path.c_str(), "rb");
+        size_t got = f ? fread(p.r->data_ptr(), 1, p.r->bytes(), f) : 0;
 
-		if (f)
-		{
-			fclose(f);
-		}
-		if (!f || got!=p.r->bytes())
-		{
-			xlog("ERROR: %s: %s", path.c_str(), !f ? strerror(errno) : "too short (not a world of this server's size)");
-			return(false);
-		}
-	}
-	return(true);
+        if (f) {
+            fclose(f);
+        }
+        if (!f || got != p.r->bytes()) {
+            xlog("ERROR: %s: %s", path.c_str(), !f ? strerror(errno) : "too short (not a world of this server's size)");
+            return false;
+        }
+    }
+    return true;
 }

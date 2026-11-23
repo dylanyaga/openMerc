@@ -13,7 +13,7 @@
 namespace httplib {
 class Server;
 struct Response;
-}
+} // namespace httplib
 
 /* runs <fn> on the game loop's thread between ticks (web_poll) and waits
    for it; false (out = 503) if it isn't answered within web_timeout_ms */
@@ -25,6 +25,6 @@ void web_json(httplib::Response &res, int status, const std::string &body);
 /* the admin app's routes (/admin/api/...), and its end */
 void admin_web_setup(httplib::Server &server);
 void admin_web_stop(void);
-void admin_editor_setup(httplib::Server &server);       /* admin_editor.cpp */
+void admin_editor_setup(httplib::Server &server); /* admin_editor.cpp */
 
 #endif

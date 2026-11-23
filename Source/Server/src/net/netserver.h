@@ -16,30 +16,29 @@
 #include <vector>
 #include <poll.h>
 
-class Server
-{
-public:
-	Server() = default;
-	~Server();
-	Server(const Server &) = delete;
-	Server &operator=(const Server &) = delete;
+class Server {
+  public:
+    Server() = default;
+    ~Server();
+    Server(const Server &) = delete;
+    Server &operator=(const Server &) = delete;
 
-	/* open the listening TCP socket on port (0: any free one); logs and
+    /* open the listening TCP socket on port (0: any free one); logs and
 	   returns false on failure */
-	bool listen(int port);
-	/* the port it listens on */
-	int port(void) const;
-	/* accept one waiting client into a free player[] slot (was new_player) */
-	void accept_new(void);
-	/* receive and send until nothing is ready (at most max_rounds rounds) */
-	void io(int max_rounds = 500);
-	/* close every client socket (the last step of a shutdown) */
-	void close_clients(void);
+    bool listen(int port);
+    /* the port it listens on */
+    int port(void) const;
+    /* accept one waiting client into a free player[] slot (was new_player) */
+    void accept_new(void);
+    /* receive and send until nothing is ready (at most max_rounds rounds) */
+    void io(int max_rounds = 500);
+    /* close every client socket (the last step of a shutdown) */
+    void close_clients(void);
 
-private:
-	int sock = -1;
-	std::vector<struct pollfd> fds;     /* reused by io() */
-	std::vector<int> slot;              /* player[] index of fds[i], 0 = the listening socket */
+  private:
+    int sock = -1;
+    std::vector<struct pollfd> fds; /* reused by io() */
+    std::vector<int> slot;          /* player[] index of fds[i], 0 = the listening socket */
 };
 
 #endif

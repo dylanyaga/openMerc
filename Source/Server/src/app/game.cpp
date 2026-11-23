@@ -23,157 +23,143 @@ Clock game_clock;
 
 time_t Clock::now(void) const
 {
-	if (mode==Mode::simulated)
-	{
-		return((time_t)(SIM_EPOCH + ticks / TICKS));
-	}
-	return(time(NULL));
+    if (mode == Mode::simulated) {
+        return (time_t)(SIM_EPOCH + ticks / TICKS);
+    }
+    return time(NULL);
 }
 
 long Clock::cpu_centis(void) const
 {
-	if (mode==Mode::simulated)
-	{
-		return(0);      /* load statistics stay unchanged */
-	}
-	return((long)(clock() / (CLOCKS_PER_SEC / 100)));
+    if (mode == Mode::simulated) {
+        return 0; /* load statistics stay unchanged */
+    }
+    return (long)(clock() / (CLOCKS_PER_SEC / 100));
 }
 
 time_t merc_time(void)
 {
-	return(game_clock.now());
+    return game_clock.now();
 }
 
 long merc_cpu_centis(void)
 {
-	return(game_clock.cpu_centis());
+    return game_clock.cpu_centis();
 }
 
 /* microseconds, wall clock (pacing) */
 long long timel(void)
 {
-	struct timeval tv;
+    struct timeval tv;
 
-	gettimeofday(&tv, NULL);
+    gettimeofday(&tv, NULL);
 
-	return((long long)tv.tv_sec * (long long)1000000 +
-	       (long long)tv.tv_usec);
+    return (long long)tv.tv_sec * (long long)1000000 + (long long)tv.tv_usec;
 }
 
 void Game::step(void)
 {
-	unsigned long long prof;
+    unsigned long long prof;
 
-	/* every 4096 ticks (~4 minutes): re-read the message of the day, and
+    /* every 4096 ticks (~4 minutes): re-read the message of the day, and
 	   ask the kernel to write the world files back */
-	if ((world.globals->ticker & 4095)==0)
-	{
-		load_mod();
-		storage().sync(false);
-	}
+    if ((world.globals->ticker & 4095) == 0) {
+        load_mod();
+        storage().sync(false);
+    }
 
-	prof = prof_start();
-	tick();
-	prof_stop(25, prof);
-	storage().tick();       /* sqlite: a world snapshot now and then */
-	prof = prof_start();
-	compress_ticks();
-	prof_stop(44, prof);
+    prof = prof_start();
+    tick();
+    prof_stop(25, prof);
+    storage().tick(); /* sqlite: a world snapshot now and then */
+    prof = prof_start();
+    compress_ticks();
+    prof_stop(44, prof);
 
-	game_clock.advance();
+    game_clock.advance();
 }
 
 void Game::log_everyone_out(void)
 {
-	int n;
+    int n;
 
-	for (n = 1; n<MAXPLAYER; n++)
-	{
-		if (player[n].sock)
-		{
-			plr_logout(player[n].usnr, n, LO_SHUTDOWN);
-		}
-	}
+    for (n = 1; n < MAXPLAYER; n++) {
+        if (player[n].sock) {
+            plr_logout(player[n].usnr, n, LO_SHUTDOWN);
+        }
+    }
 }
 
 void Game::pace(Server &net)
 {
-	struct timespec ts;
-	long long now;
-	int tdiff;
-	unsigned long long prof;
+    struct timespec ts;
+    long long now;
+    int tdiff;
+    unsigned long long prof;
 
-	if (next_tick==0)
-	{
-		next_tick = timel();
-	}
+    if (next_tick == 0) {
+        next_tick = timel();
+    }
 
-	now = timel();
-	if (now>next_tick)
-	{
-		next_tick += TICK;
+    now = timel();
+    if (now > next_tick) {
+        next_tick += TICK;
 
-		step();
+        step();
 
-		now = timel();
-		if (now>next_tick + TICK * TICKS * 10)  // serious slowness, do something about that
-		{
-			xlog("Server too slow");
-			next_tick = now;
-		}
-	}
+        now = timel();
+        if (now > next_tick + TICK * TICKS * 10) // serious slowness, do something about that
+        {
+            xlog("Server too slow");
+            next_tick = now;
+        }
+    }
 
-	/* the network on every 8th tick (as the original) */
-	if (world.globals->ticker % 8==0)
-	{
-		net.io();
-	}
+    /* the network on every 8th tick (as the original) */
+    if (world.globals->ticker % 8 == 0) {
+        net.io();
+    }
 
-	now = timel();
-	tdiff = next_tick - now;
-	if (tdiff<1)
-	{
-		return;
-	}
+    now = timel();
+    tdiff = next_tick - now;
+    if (tdiff < 1) {
+        return;
+    }
 
-	/* sleep until the next tick is due (tdiff microseconds) */
-	ts.tv_sec  = tdiff / 1000000;
-	ts.tv_nsec = (tdiff % 1000000) * 1000L;
-	prof = prof_start();
-	nanosleep(&ts, NULL);
-	prof_stop(43, prof);
+    /* sleep until the next tick is due (tdiff microseconds) */
+    ts.tv_sec = tdiff / 1000000;
+    ts.tv_nsec = (tdiff % 1000000) * 1000L;
+    prof = prof_start();
+    nanosleep(&ts, NULL);
+    prof_stop(43, prof);
 }
 
 void Game::run(Server &net)
 {
-	int ltimer = 0;
+    int ltimer = 0;
 
-	while (true)
-	{
-		pace(net);
-		console_poll();
-		web_poll();
-		if (!quit)
-		{
-			checkpoint_poll();
-			continue;
-		}
+    while (true) {
+        pace(net);
+        console_poll();
+        web_poll();
+        if (!quit) {
+            checkpoint_poll();
+            continue;
+        }
 
-		/* shutting down: log everyone out, keep going a little so they get
+        /* shutting down: log everyone out, keep going a little so they get
 		   the message, then leave */
-		if (ltimer==0)
-		{
-			log_set_echo(LogEcho::all);     /* show the shutdown */
-			log_everyone_out();
-			xlog("Sending shutdown message");
-		}
-		ltimer++;
-		if (ltimer>SHUTDOWN_TICKS)
-		{
-			xlog("Leaving main loop");
-			// savety measure only. Players should be out already
-			net.close_clients();
-			return;
-		}
-	}
+        if (ltimer == 0) {
+            log_set_echo(LogEcho::all); /* show the shutdown */
+            log_everyone_out();
+            xlog("Sending shutdown message");
+        }
+        ltimer++;
+        if (ltimer > SHUTDOWN_TICKS) {
+            xlog("Leaving main loop");
+            // savety measure only. Players should be out already
+            net.close_clients();
+            return;
+        }
+    }
 }

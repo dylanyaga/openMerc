@@ -1,6 +1,6 @@
 #define VERSION 0x020E06
 
-#define MAXSPRITE 2000+(32*1024)
+#define MAXSPRITE 2000 + (32 * 1024)
 
 #define MODEX 800
 #define MODEY 600
@@ -19,34 +19,30 @@
 #define MS_LB_UP   3
 #define MS_RB_UP   4
 
-#define TICK (1000/TICKS)
+#define TICK (1000 / TICKS)
 
-#define HIGH_VAL (1<<30)
+#define HIGH_VAL (1 << 30)
 
 #define QSIZE 8
 
-struct xbutton
-{
-	char name[8];
-	int skill_nr;
-//   int skill_strength;
+struct xbutton {
+    char name[8];
+    int skill_nr;
+    //   int skill_strength;
 };
 
+struct pdata {
+    char cname[80];
+    char ref[80];
+    char desc[160];
 
-struct pdata
-{
-	char cname[80];
-	char ref[80];
-	char desc[160];
+    char changed;
 
-	char changed;
-
-	int hide;
-	int show_names;
-	int show_proz;
-	struct xbutton xbutton[12];
-}
-__attribute__ ((packed));   // Borland built with byte packing: merc.dat stores this raw
+    int hide;
+    int show_names;
+    int show_proz;
+    struct xbutton xbutton[12];
+} __attribute__((packed)); // Borland built with byte packing: merc.dat stores this raw
 
 extern struct pdata pdata;
 
@@ -81,42 +77,40 @@ void button_command(int nr);
 void cmd_exit(void);
 void cmds(int cmd, int x, int y);
 
-struct key
-{
-	unsigned int usnr;
-	unsigned int pass1, pass2;
-	char name[40];
-	int race;
+struct key {
+    unsigned int usnr;
+    unsigned int pass1, pass2;
+    char name[40];
+    int race;
 };
 
 // on-disk sizes of the Borland build (merc.dat); must not change
-#ifdef __cplusplus      /* the unit tests include this from C++ */
+#ifdef __cplusplus /* the unit tests include this from C++ */
 #define CLIENT_STATIC_ASSERT static_assert
 #else
 #define CLIENT_STATIC_ASSERT _Static_assert
 #endif
-CLIENT_STATIC_ASSERT(sizeof(struct pdata)==477, "struct pdata must match the Borland merc.dat layout");
-CLIENT_STATIC_ASSERT(sizeof(struct key)==56, "struct key must match the Borland merc.dat layout");
+CLIENT_STATIC_ASSERT(sizeof(struct pdata) == 477, "struct pdata must match the Borland merc.dat layout");
+CLIENT_STATIC_ASSERT(sizeof(struct key) == 56, "struct key must match the Borland merc.dat layout");
 
-struct look
-{
-	unsigned char autoflag;
-	unsigned short worn[20];
-	unsigned short sprite;
-	unsigned int points;
-	char name[40];
-	unsigned int hp;
-	unsigned int end;
-	unsigned int mana;
-	unsigned int a_hp;
-	unsigned int a_end;
-	unsigned int a_mana;
-	unsigned short nr;
-	unsigned short id;
-	unsigned char extended;
-	unsigned short item[62];
-	unsigned int price[62];
-	unsigned int pl_price;
+struct look {
+    unsigned char autoflag;
+    unsigned short worn[20];
+    unsigned short sprite;
+    unsigned int points;
+    char name[40];
+    unsigned int hp;
+    unsigned int end;
+    unsigned int mana;
+    unsigned int a_hp;
+    unsigned int a_end;
+    unsigned int a_mana;
+    unsigned short nr;
+    unsigned short id;
+    unsigned char extended;
+    unsigned short item[62];
+    unsigned int price[62];
+    unsigned int pl_price;
 };
 
 extern struct look look;
@@ -147,14 +141,13 @@ extern int hightlight_sub;
 #define CT_SWAP 8
 #define CT_SEL  9
 
-struct skilltab
-{
-	int nr;
-	char sortkey;
-	char name[40];
-	char desc[200];
+struct skilltab {
+    int nr;
+    char sortkey;
+    char name[40];
+    char desc[200];
 
-	int attrib[3];
+    int attrib[3];
 };
 
 extern struct skilltab *skilltab;

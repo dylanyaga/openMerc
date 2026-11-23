@@ -11,114 +11,114 @@
 
 TEST_CASE("db: open, statements, transactions")
 {
-	TempDir d;
-	std::string path = (d.path / "t.db").string();
-	Db db;
+    TempDir d;
+    std::string path = (d.path / "t.db").string();
+    Db db;
 
-	/* errors are logged (the test runner's log file) and kept in error() */
-	CHECK_FALSE(db.open(path.c_str(), false));
-	CHECK(db.error().find("open")!=std::string::npos);
-	CHECK_FALSE(fs::exists(path));
+    /* errors are logged (the test runner's log file) and kept in error() */
+    CHECK_FALSE(db.open(path.c_str(), false));
+    CHECK(db.error().find("open") != std::string::npos);
+    CHECK_FALSE(fs::exists(path));
 
-	REQUIRE(db.open(path.c_str(), true));
-	{
-		Stmt st(db, "PRAGMA journal_mode");
-		REQUIRE(st.step());
-		CHECK(st.text(0)=="wal");
-	}
-	REQUIRE(db.exec("CREATE TABLE t (id INTEGER PRIMARY KEY, name TEXT, data BLOB) STRICT"));
+    REQUIRE(db.open(path.c_str(), true));
+    {
+        Stmt st(db, "PRAGMA journal_mode");
+        REQUIRE(st.step());
+        CHECK(st.text(0) == "wal");
+    }
+    REQUIRE(db.exec("CREATE TABLE t (id INTEGER PRIMARY KEY, name TEXT, data BLOB) STRICT"));
 
-	Stmt ins(db, "INSERT INTO t (name, data) VALUES (?, ?)");
-	const unsigned char blob[3] = { 0, 0xff, 7 };
-	CHECK(ins.bind(1, "first").bind_blob(2, blob, 3).run());
-	CHECK(db.last_insert_id()==1);
-	ins.reset();
-	CHECK(ins.bind(1, nullptr).bind_null(2).run());
+    Stmt ins(db, "INSERT INTO t (name, data) VALUES (?, ?)");
+    const unsigned char blob[3] = {0, 0xff, 7};
+    CHECK(ins.bind(1, "first").bind_blob(2, blob, 3).run());
+    CHECK(db.last_insert_id() == 1);
+    ins.reset();
+    CHECK(ins.bind(1, nullptr).bind_null(2).run());
 
-	Stmt sel(db, "SELECT id, name, data FROM t ORDER BY id");
-	REQUIRE(sel.step());
-	CHECK(sel.int64(0)==1);
-	CHECK(sel.text(1)=="first");
-	REQUIRE(sel.bytes(2)==3);
-	CHECK(memcmp(sel.blob(2), blob, 3)==0);
-	REQUIRE(sel.step());
-	CHECK(sel.is_null(1));
-	CHECK_FALSE(sel.step());
-	CHECK_FALSE(sel.failed());
+    Stmt sel(db, "SELECT id, name, data FROM t ORDER BY id");
+    REQUIRE(sel.step());
+    CHECK(sel.int64(0) == 1);
+    CHECK(sel.text(1) == "first");
+    REQUIRE(sel.bytes(2) == 3);
+    CHECK(memcmp(sel.blob(2), blob, 3) == 0);
+    REQUIRE(sel.step());
+    CHECK(sel.is_null(1));
+    CHECK_FALSE(sel.step());
+    CHECK_FALSE(sel.failed());
 
-	{
-		Transaction tx(db);
-		REQUIRE(tx.ok());
-		CHECK(db.exec("DELETE FROM t"));
-		/* no commit: rolled back */
-	}
-	{
-		Stmt n(db, "SELECT count(*) FROM t");
-		REQUIRE(n.step());
-		CHECK(n.integer(0)==2);
-	}
-	{
-		Transaction tx(db);
-		CHECK(db.exec("DELETE FROM t WHERE id=1"));
-		CHECK(tx.commit());
-	}
-	{
-		Stmt n(db, "SELECT count(*) FROM t");
-		REQUIRE(n.step());
-		CHECK(n.integer(0)==1);
-	}
+    {
+        Transaction tx(db);
+        REQUIRE(tx.ok());
+        CHECK(db.exec("DELETE FROM t"));
+        /* no commit: rolled back */
+    }
+    {
+        Stmt n(db, "SELECT count(*) FROM t");
+        REQUIRE(n.step());
+        CHECK(n.integer(0) == 2);
+    }
+    {
+        Transaction tx(db);
+        CHECK(db.exec("DELETE FROM t WHERE id=1"));
+        CHECK(tx.commit());
+    }
+    {
+        Stmt n(db, "SELECT count(*) FROM t");
+        REQUIRE(n.step());
+        CHECK(n.integer(0) == 1);
+    }
 
-	{
-		Stmt bad(db, "SELECT nonsense FROM nowhere");
-		CHECK_FALSE(bad.ok());
-		CHECK_FALSE(bad.step());
-		CHECK(bad.failed());
-	}
-	CHECK(db.error().find("no such table")!=std::string::npos);
-	{
-		Stmt dup(db, "INSERT INTO t (id) VALUES (2)");
-		CHECK_FALSE(dup.run());
-	}
-	CHECK(db.error().find("UNIQUE")!=std::string::npos);
+    {
+        Stmt bad(db, "SELECT nonsense FROM nowhere");
+        CHECK_FALSE(bad.ok());
+        CHECK_FALSE(bad.step());
+        CHECK(bad.failed());
+    }
+    CHECK(db.error().find("no such table") != std::string::npos);
+    {
+        Stmt dup(db, "INSERT INTO t (id) VALUES (2)");
+        CHECK_FALSE(dup.run());
+    }
+    CHECK(db.error().find("UNIQUE") != std::string::npos);
 }
 
 TEST_CASE("db: migrations bring a new database to the current version, once")
 {
-	TempDir d;
-	std::string path = (d.path / "world.db").string();
-	std::string msg;
-	Db db;
+    TempDir d;
+    std::string path = (d.path / "world.db").string();
+    std::string msg;
+    Db db;
 
-	REQUIRE(db.open(path.c_str(), true));
-	CHECK(db.user_version()==0);
-	REQUIRE(db_migrate(db, msg));
-	CHECK(msg.find("from schema version 0 to")!=std::string::npos);
-	CHECK(db.user_version()==db_schema_version());
-	{
-		Stmt st(db, "SELECT value FROM meta WHERE key='created'");
-		REQUIRE(st.step());
-		CHECK(st.text(0).size()==20);       /* 2026-11-22T12:00:00Z */
-	}
+    REQUIRE(db.open(path.c_str(), true));
+    CHECK(db.user_version() == 0);
+    REQUIRE(db_migrate(db, msg));
+    CHECK(msg.find("from schema version 0 to") != std::string::npos);
+    CHECK(db.user_version() == db_schema_version());
+    {
+        Stmt st(db, "SELECT value FROM meta WHERE key='created'");
+        REQUIRE(st.step());
+        CHECK(st.text(0).size() == 20); /* 2026-11-22T12:00:00Z */
+    }
 
-	REQUIRE(db_migrate(db, msg));
-	CHECK(msg.find("up to date")!=std::string::npos);
+    REQUIRE(db_migrate(db, msg));
+    CHECK(msg.find("up to date") != std::string::npos);
 
-	/* a database from a newer merc-server is refused, untouched */
-	REQUIRE(db.set_user_version(db_schema_version() + 1));
-	CHECK_FALSE(db_migrate(db, msg));
-	CHECK(msg.find("knows only up to")!=std::string::npos);
-	CHECK(db.user_version()==db_schema_version() + 1);
+    /* a database from a newer merc-server is refused, untouched */
+    REQUIRE(db.set_user_version(db_schema_version() + 1));
+    CHECK_FALSE(db_migrate(db, msg));
+    CHECK(msg.find("knows only up to") != std::string::npos);
+    CHECK(db.user_version() == db_schema_version() + 1);
 }
 
 TEST_CASE("cli: migrate creates world.db in the data directory")
 {
-	TempDir d;
-	std::string out, err;
+    TempDir d;
+    std::string out, err;
 
-	fs::create_directory(d.path / ".dat");     /* a (still empty) world */
-	CHECK(run_cli({ "--data-dir", d.path.string(), "migrate" }, &out, &err)==0);
-	CHECK(out.find("migrated from schema version 0")!=std::string::npos);
-	CHECK(fs::exists(d.path / "world.db"));
-	CHECK(run_cli({ "--data-dir", d.path.string(), "migrate" }, &out, &err)==0);
-	CHECK(out.find("up to date")!=std::string::npos);
+    fs::create_directory(d.path / ".dat"); /* a (still empty) world */
+    CHECK(run_cli({"--data-dir", d.path.string(), "migrate"}, &out, &err) == 0);
+    CHECK(out.find("migrated from schema version 0") != std::string::npos);
+    CHECK(fs::exists(d.path / "world.db"));
+    CHECK(run_cli({"--data-dir", d.path.string(), "migrate"}, &out, &err) == 0);
+    CHECK(out.find("up to date") != std::string::npos);
 }

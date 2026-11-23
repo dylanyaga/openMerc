@@ -6,21 +6,21 @@
 
  **************************************************************************/
 
-#define max(a, b) ((a)>(b) ? (a) : (b))
-#define min(a, b) ((a)<(b) ? (a) : (b))
-#define RANDOM(a) (random()%(a))
-#define DATDIR ".dat"           /* an old world's .dat files (import-dat's default) */
+#define max(a, b) ((a) > (b) ? (a) : (b))
+#define min(a, b) ((a) < (b) ? (a) : (b))
+#define RANDOM(a) (random() % (a))
+#define DATDIR    ".dat" /* an old world's .dat files (import-dat's default) */
 
 #define VERSION    0x020E07
 #define MINVERSION 0x020E06
 
 #define TICKS 18
-#define TICK  (1000000/TICKS)
+#define TICK  (1000000 / TICKS)
 
 #define MAPX       1024
 #define MAPY       1024
 #define MAXCHARS   8192
-#define MAXITEM    (96*1024)
+#define MAXITEM    (96 * 1024)
 #define MAXEFFECT  4096
 #define MAXMISSION 1024
 #define MAXSKILL   50
@@ -35,8 +35,7 @@
 #define HOME_MERCENARY_Y 512
 
 #define CNTSAY (TICKS)
-#define MAXSAY (TICKS*7)
-
+#define MAXSAY (TICKS * 7)
 
 // wear positions
 #define WN_HEAD  0
@@ -46,8 +45,8 @@
 #define WN_BELT  4
 #define WN_LEGS  5
 #define WN_FEET  6
-#define WN_LHAND 7                      // shield
-#define WN_RHAND 8                      // weapon
+#define WN_LHAND 7 // shield
+#define WN_RHAND 8 // weapon
 #define WN_CLOAK 9
 #define WN_LRING 10
 #define WN_RRING 11
@@ -61,7 +60,7 @@
 #define PL_LEGS    64
 #define PL_FEET    128
 #define PL_WEAPON  256
-#define PL_SHIELD  512                          // not usable with two-handed weapons
+#define PL_SHIELD  512 // not usable with two-handed weapons
 #define PL_CLOAK   1024
 #define PL_TWOHAND 2048
 #define PL_RING    4096
@@ -104,13 +103,13 @@
 #define NT_SHOUT   14
 #define NT_HITME   15
 
-#define SP_LIGHT   (1u<<0)
-#define SP_PROTECT (1u<<1)
-#define SP_ENHANCE (1u<<2)
-#define SP_BLESS   (1u<<3)
-#define SP_HEAL    (1u<<4)
-#define SP_CURSE   (1u<<5)
-#define SP_STUN    (1u<<6)
-#define SP_DISPEL  (1u<<7)
+#define SP_LIGHT   (1u << 0)
+#define SP_PROTECT (1u << 1)
+#define SP_ENHANCE (1u << 2)
+#define SP_BLESS   (1u << 3)
+#define SP_HEAL    (1u << 4)
+#define SP_CURSE   (1u << 5)
+#define SP_STUN    (1u << 6)
+#define SP_DISPEL  (1u << 7)
 
 extern const char *at_name[];

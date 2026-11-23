@@ -11,13 +11,12 @@
 #ifndef OPENMERC_ITEM_BEHAVIOUR_H
 #define OPENMERC_ITEM_BEHAVIOUR_H
 
-struct ItemBehaviour
-{
-	int  (*use)(int cn, int in);            /* IF_USESPECIAL items: 1 = worked */
-	int  (*step)(int cn, int in);           /* stepped on */
-	void (*step_off)(int cn, int in);       /* stepped off (may be null) */
-	void (*expire)(int in);                 /* its timer ran out */
-	void (*look)(int cn, int in);           /* extra look text */
+struct ItemBehaviour {
+    int (*use)(int cn, int in);       /* IF_USESPECIAL items: 1 = worked */
+    int (*step)(int cn, int in);      /* stepped on */
+    void (*step_off)(int cn, int in); /* stepped off (may be null) */
+    void (*expire)(int in);           /* its timer ran out */
+    void (*look)(int cn, int in);     /* extra look text */
 };
 
 /* the behaviour of driver nr; all handlers null for an unknown driver */

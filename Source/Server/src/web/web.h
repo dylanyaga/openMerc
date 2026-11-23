@@ -19,8 +19,8 @@
 /* starts listening as server.conf says; false (logged) if the port can't
    be used (the game runs on without it) */
 bool web_start(void);
-int web_port(void);             /* the port listened on; 0 = off */
-void web_poll(void);            /* game loop, between ticks: answer the queued API requests */
-void web_stop(void);            /* stop listening, answer what is still queued with 503 */
+int web_port(void);  /* the port listened on; 0 = off */
+void web_poll(void); /* game loop, between ticks: answer the queued API requests */
+void web_stop(void); /* stop listening, answer what is still queued with 503 */
 
 #endif

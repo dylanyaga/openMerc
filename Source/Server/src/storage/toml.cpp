@@ -10,293 +10,247 @@
 
 std::string toml_quote(const unsigned char *bytes, size_t n)
 {
-	std::string out = "\"";
-	char buf[8];
+    std::string out = "\"";
+    char buf[8];
 
-	for (size_t i = 0; i<n; i++)
-	{
-		unsigned char c = bytes[i];
+    for (size_t i = 0; i < n; i++) {
+        unsigned char c = bytes[i];
 
-		if (c=='"' || c=='\\')
-		{
-			out += '\\';
-			out += (char)c;
-		}
-		else if (c<0x20 || c>=0x7f)
-		{
-			snprintf(buf, sizeof(buf), "\\u%04X", c);
-			out += buf;
-		}
-		else
-		{
-			out += (char)c;
-		}
-	}
-	return(out + "\"");
+        if (c == '"' || c == '\\') {
+            out += '\\';
+            out += (char)c;
+        } else if (c < 0x20 || c >= 0x7f) {
+            snprintf(buf, sizeof(buf), "\\u%04X", c);
+            out += buf;
+        } else {
+            out += (char)c;
+        }
+    }
+    return out + "\"";
 }
 
 namespace {
 
-struct Parser
-{
-	const std::string &s;
-	size_t p = 0;
-	int line = 1;
-	std::string err;
+struct Parser {
+    const std::string &s;
+    size_t p = 0;
+    int line = 1;
+    std::string err;
 
-	explicit Parser(const std::string &text) : s(text) {}
+    explicit Parser(const std::string &text) : s(text)
+    {}
 
-	bool fail(const std::string &what)
-	{
-		if (err.empty())
-		{
-			err = "line " + std::to_string(line) + ": " + what;
-		}
-		return(false);
-	}
+    bool fail(const std::string &what)
+    {
+        if (err.empty()) {
+            err = "line " + std::to_string(line) + ": " + what;
+        }
+        return false;
+    }
 
-	/* spaces, tabs, comments; newlines too if <lines> */
-	void skip(bool lines)
-	{
-		while (p<s.size())
-		{
-			char c = s[p];
+    /* spaces, tabs, comments; newlines too if <lines> */
+    void skip(bool lines)
+    {
+        while (p < s.size()) {
+            char c = s[p];
 
-			if (c==' ' || c=='\t' || c=='\r')
-			{
-				p++;
-			}
-			else if (c=='#')
-			{
-				while (p<s.size() && s[p]!='\n')
-				{
-					p++;
-				}
-			}
-			else if (c=='\n' && lines)
-			{
-				p++;
-				line++;
-			}
-			else
-			{
-				break;
-			}
-		}
-	}
+            if (c == ' ' || c == '\t' || c == '\r') {
+                p++;
+            } else if (c == '#') {
+                while (p < s.size() && s[p] != '\n') {
+                    p++;
+                }
+            } else if (c == '\n' && lines) {
+                p++;
+                line++;
+            } else {
+                break;
+            }
+        }
+    }
 
-	bool string(std::string &out)
-	{
-		p++;    /* the opening quote */
-		while (p<s.size() && s[p]!='"')
-		{
-			char c = s[p++];
+    bool string(std::string &out)
+    {
+        p++; /* the opening quote */
+        while (p < s.size() && s[p] != '"') {
+            char c = s[p++];
 
-			if (c=='\n')
-			{
-				return(fail("a string ends at the end of the line"));
-			}
-			if (c!='\\')
-			{
-				out += c;
-				continue;
-			}
-			if (p>=s.size())
-			{
-				break;
-			}
-			c = s[p++];
-			switch (c)
-			{
-			case '"': out += '"'; break;
-			case '\\': out += '\\'; break;
-			case 'n': out += '\n'; break;
-			case 't': out += '\t'; break;
-			case 'r': out += '\r'; break;
-			case 'u':
-			{
-				if (p + 4>s.size())
-				{
-					return(fail("short \\u escape"));
-				}
-				std::string hex = s.substr(p, 4);
-				char *end;
-				long v = strtol(hex.c_str(), &end, 16);
+            if (c == '\n') {
+                return fail("a string ends at the end of the line");
+            }
+            if (c != '\\') {
+                out += c;
+                continue;
+            }
+            if (p >= s.size()) {
+                break;
+            }
+            c = s[p++];
+            switch (c) {
+            case '"':
+                out += '"';
+                break;
+            case '\\':
+                out += '\\';
+                break;
+            case 'n':
+                out += '\n';
+                break;
+            case 't':
+                out += '\t';
+                break;
+            case 'r':
+                out += '\r';
+                break;
+            case 'u': {
+                if (p + 4 > s.size()) {
+                    return fail("short \\u escape");
+                }
+                std::string hex = s.substr(p, 4);
+                char *end;
+                long v = strtol(hex.c_str(), &end, 16);
 
-				if (*end || v<0)
-				{
-					return(fail("bad \\u escape"));
-				}
-				p += 4;
-				if (v<=0xff)
-				{
-					out += (char)v;         /* a byte */
-				}
-				else if (v<0x800)
-				{
-					out += (char)(0xc0 | (v >> 6));
-					out += (char)(0x80 | (v & 0x3f));
-				}
-				else
-				{
-					out += (char)(0xe0 | (v >> 12));
-					out += (char)(0x80 | ((v >> 6) & 0x3f));
-					out += (char)(0x80 | (v & 0x3f));
-				}
-				break;
-			}
-			default:
-				return(fail(std::string("unknown escape \\") + c));
-			}
-		}
-		if (p>=s.size())
-		{
-			return(fail("a string is not closed"));
-		}
-		p++;    /* the closing quote */
-		return(true);
-	}
+                if (*end || v < 0) {
+                    return fail("bad \\u escape");
+                }
+                p += 4;
+                if (v <= 0xff) {
+                    out += (char)v; /* a byte */
+                } else if (v < 0x800) {
+                    out += (char)(0xc0 | (v >> 6));
+                    out += (char)(0x80 | (v & 0x3f));
+                } else {
+                    out += (char)(0xe0 | (v >> 12));
+                    out += (char)(0x80 | ((v >> 6) & 0x3f));
+                    out += (char)(0x80 | (v & 0x3f));
+                }
+                break;
+            }
+            default:
+                return fail(std::string("unknown escape \\") + c);
+            }
+        }
+        if (p >= s.size()) {
+            return fail("a string is not closed");
+        }
+        p++; /* the closing quote */
+        return true;
+    }
 
-	bool value(TomlValue &v)
-	{
-		skip(false);
-		if (p>=s.size())
-		{
-			return(fail("a value is missing"));
-		}
-		if (s[p]=='"')
-		{
-			v.type = TomlValue::Type::string;
-			return(string(v.string));
-		}
-		if (s[p]=='[')
-		{
-			v.type = TomlValue::Type::array;
-			p++;
-			for (;;)
-			{
-				skip(true);
-				if (p<s.size() && s[p]==']')
-				{
-					p++;
-					return(true);
-				}
-				TomlValue e;
+    bool value(TomlValue &v)
+    {
+        skip(false);
+        if (p >= s.size()) {
+            return fail("a value is missing");
+        }
+        if (s[p] == '"') {
+            v.type = TomlValue::Type::string;
+            return string(v.string);
+        }
+        if (s[p] == '[') {
+            v.type = TomlValue::Type::array;
+            p++;
+            for (;;) {
+                skip(true);
+                if (p < s.size() && s[p] == ']') {
+                    p++;
+                    return true;
+                }
+                TomlValue e;
 
-				if (!value(e))
-				{
-					return(false);
-				}
-				v.array.push_back(std::move(e));
-				skip(true);
-				if (p<s.size() && s[p]==',')
-				{
-					p++;
-				}
-				else if (p<s.size() && s[p]==']')
-				{
-					continue;
-				}
-				else
-				{
-					return(fail("expected , or ] in an array"));
-				}
-			}
-		}
-		if (s[p]=='-' || s[p]=='+' || isdigit((unsigned char)s[p]))
-		{
-			size_t start = p;
+                if (!value(e)) {
+                    return false;
+                }
+                v.array.push_back(std::move(e));
+                skip(true);
+                if (p < s.size() && s[p] == ',') {
+                    p++;
+                } else if (p < s.size() && s[p] == ']') {
+                    continue;
+                } else {
+                    return fail("expected , or ] in an array");
+                }
+            }
+        }
+        if (s[p] == '-' || s[p] == '+' || isdigit((unsigned char)s[p])) {
+            size_t start = p;
 
-			p++;
-			while (p<s.size() && (isdigit((unsigned char)s[p]) || s[p]=='_'))
-			{
-				p++;
-			}
-			std::string num;
-			for (size_t i = start; i<p; i++)
-			{
-				if (s[i]!='_')
-				{
-					num += s[i];
-				}
-			}
-			v.type = TomlValue::Type::integer;
-			v.integer = strtoll(num.c_str(), nullptr, 10);
-			return(true);
-		}
-		return(fail("expected a number, a string or an array"));
-	}
+            p++;
+            while (p < s.size() && (isdigit((unsigned char)s[p]) || s[p] == '_')) {
+                p++;
+            }
+            std::string num;
+            for (size_t i = start; i < p; i++) {
+                if (s[i] != '_') {
+                    num += s[i];
+                }
+            }
+            v.type = TomlValue::Type::integer;
+            v.integer = strtoll(num.c_str(), nullptr, 10);
+            return true;
+        }
+        return fail("expected a number, a string or an array");
+    }
 
-	bool document(TomlTable &out)
-	{
-		for (;;)
-		{
-			skip(true);
-			if (p>=s.size())
-			{
-				return(true);
-			}
-			size_t start = p;
+    bool document(TomlTable &out)
+    {
+        for (;;) {
+            skip(true);
+            if (p >= s.size()) {
+                return true;
+            }
+            size_t start = p;
 
-			while (p<s.size() && (isalnum((unsigned char)s[p]) || s[p]=='_' || s[p]=='-'))
-			{
-				p++;
-			}
-			if (p==start)
-			{
-				return(fail("expected a key"));
-			}
-			std::string key = s.substr(start, p - start);
+            while (p < s.size() && (isalnum((unsigned char)s[p]) || s[p] == '_' || s[p] == '-')) {
+                p++;
+            }
+            if (p == start) {
+                return fail("expected a key");
+            }
+            std::string key = s.substr(start, p - start);
 
-			skip(false);
-			if (p>=s.size() || s[p]!='=')
-			{
-				return(fail("expected = after " + key));
-			}
-			p++;
-			TomlValue v;
+            skip(false);
+            if (p >= s.size() || s[p] != '=') {
+                return fail("expected = after " + key);
+            }
+            p++;
+            TomlValue v;
 
-			if (!value(v))
-			{
-				return(false);
-			}
-			if (toml_find(out, key))
-			{
-				return(fail(key + " is set twice"));
-			}
-			out.push_back({ key, std::move(v) });
-			skip(false);
-			if (p<s.size() && s[p]!='\n')
-			{
-				return(fail("unexpected text after the value of " + key));
-			}
-		}
-	}
+            if (!value(v)) {
+                return false;
+            }
+            if (toml_find(out, key)) {
+                return fail(key + " is set twice");
+            }
+            out.push_back({key, std::move(v)});
+            skip(false);
+            if (p < s.size() && s[p] != '\n') {
+                return fail("unexpected text after the value of " + key);
+            }
+        }
+    }
 };
 
 } // namespace
 
 bool toml_parse(const std::string &text, TomlTable &out, std::string &err)
 {
-	Parser ps(text);
+    Parser ps(text);
 
-	out.clear();
-	if (!ps.document(out))
-	{
-		err = ps.err;
-		return(false);
-	}
-	return(true);
+    out.clear();
+    if (!ps.document(out)) {
+        err = ps.err;
+        return false;
+    }
+    return true;
 }
 
 const TomlValue *toml_find(const TomlTable &t, const std::string &key)
 {
-	for (const auto &kv : t)
-	{
-		if (kv.first==key)
-		{
-			return(&kv.second);
-		}
-	}
-	return(nullptr);
+    for (const auto &kv : t) {
+        if (kv.first == key) {
+            return &kv.second;
+        }
+    }
+    return nullptr;
 }

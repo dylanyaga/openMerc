@@ -6,7 +6,7 @@
 
  **************************************************************************/
 
-#define ARRAYSIZE(a) (sizeof(a)/sizeof(a[0]))
+#define ARRAYSIZE(a) (sizeof(a) / sizeof(a[0]))
 
 // Sanity checks on map locations x and y
 #define SANEX(x)     ((x) >= 0 && (x) < MAPX)
@@ -15,9 +15,6 @@
 
 // Convert (x,y) coordinates to absolute position
 #define XY2M(x, y) ((x) + (y) * MAPX)
-
-
-
 
 /*
  * The IS_* checks below are the entity handles' methods (entity.h); new
@@ -40,7 +37,7 @@
 #define IS_SANECTEMPLATE(tn) ((tn) > 0 && (tn) < MAXTCHARS)
 
 /* *** CHARACTERS *** */
-#define CHPOSM(cn)          (Character((int)(cn)).pos())
+#define CHPOSM(cn) (Character((int)(cn)).pos())
 
 #define IS_SANECHAR(cn)     (CharId((int)(cn)).sane())
 #define IS_LIVINGCHAR(cn)   (Character((int)(cn)).living())
@@ -72,10 +69,10 @@
 #define IS_SANEGOD(cn)    (Character((int)(cn)).sane() && Character((int)(cn)).is_god())
 #define IS_SANEUSURP(cn)  (Character((int)(cn)).sane() && Character((int)(cn)).is_usurp())
 // IS_SANENPC is derived. No IS_NPC because of... logic.
-#define IS_SANENPC(cn)    (Character((int)(cn)).sane() && !Character((int)(cn)).is_player())
-#define IS_SANECCP(cn)    (Character((int)(cn)).sane() && Character((int)(cn)).is_ccp())
+#define IS_SANENPC(cn) (Character((int)(cn)).sane() && !Character((int)(cn)).is_player())
+#define IS_SANECCP(cn) (Character((int)(cn)).sane() && Character((int)(cn)).is_ccp())
 
 /* *** SKILLS *** */
 
 // Sanity check on skill number
-#define SANESKILL(s) ((s)>=0 && (s)<MAXSKILL)
+#define SANESKILL(s) ((s) >= 0 && (s) < MAXSKILL)

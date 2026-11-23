@@ -8,10 +8,9 @@
 #ifndef OPENMERC_EFFECT_BEHAVIOUR_H
 #define OPENMERC_EFFECT_BEHAVIOUR_H
 
-struct EffectBehaviour
-{
-	int type;               /* FX_* */
-	void (*tick)(int n);    /* n: the effect's world.effects[] index */
+struct EffectBehaviour {
+    int type;            /* FX_* */
+    void (*tick)(int n); /* n: the effect's world.effects[] index */
 };
 
 extern const EffectBehaviour effect_chain[];

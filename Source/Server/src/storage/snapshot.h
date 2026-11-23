@@ -20,46 +20,50 @@
 
 #include "storage/db/record_db.h"
 
-class SnapshotWriter
-{
-public:
-	struct Stats
-	{
-		long batches = 0;       /* committed */
-		long records = 0;       /* written in them */
-		long failures = 0;      /* commits that failed (retried) */
-		double last_ms = 0;     /* the last commit's duration */
-		size_t queued = 0;      /* batches waiting */
-		size_t retrying = 0;    /* changes kept from a failed batch */
-	};
+class SnapshotWriter {
+  public:
+    struct Stats {
+        long batches = 0;    /* committed */
+        long records = 0;    /* written in them */
+        long failures = 0;   /* commits that failed (retried) */
+        double last_ms = 0;  /* the last commit's duration */
+        size_t queued = 0;   /* batches waiting */
+        size_t retrying = 0; /* changes kept from a failed batch */
+    };
 
-	SnapshotWriter() = default;
-	~SnapshotWriter() { stop(); }
-	SnapshotWriter(const SnapshotWriter &) = delete;
-	SnapshotWriter &operator=(const SnapshotWriter &) = delete;
+    SnapshotWriter() = default;
+    ~SnapshotWriter()
+    {
+        stop();
+    }
+    SnapshotWriter(const SnapshotWriter &) = delete;
+    SnapshotWriter &operator=(const SnapshotWriter &) = delete;
 
-	void start(Db *db);
-	bool running() const { return(thread_.joinable()); }
-	/* queues one snapshot's changes (nothing to do if empty) */
-	void submit(std::vector<Change> &&batch);
-	/* waits until everything queued has been written (or has failed) */
-	void drain();
-	/* drain, one last try for failed changes, end the thread */
-	void stop();
-	Stats stats();
+    void start(Db *db);
+    bool running() const
+    {
+        return thread_.joinable();
+    }
+    /* queues one snapshot's changes (nothing to do if empty) */
+    void submit(std::vector<Change> &&batch);
+    /* waits until everything queued has been written (or has failed) */
+    void drain();
+    /* drain, one last try for failed changes, end the thread */
+    void stop();
+    Stats stats();
 
-private:
-	void run();
-	bool write(std::vector<Change> &batch);
+  private:
+    void run();
+    bool write(std::vector<Change> &batch);
 
-	Db *db_ = nullptr;
-	std::thread thread_;
-	std::mutex mutex_;
-	std::condition_variable work_, idle_;
-	std::deque<std::vector<Change>> queue_;
-	std::vector<Change> retry_;
-	bool stop_ = false, busy_ = false;
-	Stats stats_;
+    Db *db_ = nullptr;
+    std::thread thread_;
+    std::mutex mutex_;
+    std::condition_variable work_, idle_;
+    std::deque<std::vector<Change>> queue_;
+    std::vector<Change> retry_;
+    bool stop_ = false, busy_ = false;
+    Stats stats_;
 };
 
 #endif

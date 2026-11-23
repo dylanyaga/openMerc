@@ -17,98 +17,119 @@
 
 TEST_CASE("storage: sqlite is the only one; storage = dat explains import-dat")
 {
-	TempDir d;
-	Cwd cwd(d.path);
+    TempDir d;
+    Cwd cwd(d.path);
 
-	write_file("server.conf", "");
-	REQUIRE(config_load("server.conf")==0);
-	CHECK(storage_select());
-	CHECK(std::string(storage().name())=="sqlite");
+    write_file("server.conf", "");
+    REQUIRE(config_load("server.conf") == 0);
+    CHECK(storage_select());
+    CHECK(std::string(storage().name()) == "sqlite");
 
-	write_file("server.conf", "storage = sqlite\n");
-	REQUIRE(config_load("server.conf")==0);
-	CHECK(storage_select());
+    write_file("server.conf", "storage = sqlite\n");
+    REQUIRE(config_load("server.conf") == 0);
+    CHECK(storage_select());
 
-	write_file("server.conf", "storage = dat\n");
-	REQUIRE(config_load("server.conf")==0);
-	log_open(nullptr, false);           /* the log to stdout (another test may have left a file open) */
-	std::string out = capture_stdout([] { CHECK_FALSE(storage_select()); });
-	CHECK(out.find("import-dat")!=std::string::npos);
+    write_file("server.conf", "storage = dat\n");
+    REQUIRE(config_load("server.conf") == 0);
+    log_open(nullptr, false); /* the log to stdout (another test may have left a file open) */
+    std::string out = capture_stdout([] { CHECK_FALSE(storage_select()); });
+    CHECK(out.find("import-dat") != std::string::npos);
 
-	write_file("server.conf", "storage = floppy\n");
-	REQUIRE(config_load("server.conf")==0);
-	CHECK_FALSE(storage_select());
+    write_file("server.conf", "storage = floppy\n");
+    REQUIRE(config_load("server.conf") == 0);
+    CHECK_FALSE(storage_select());
 
-	write_file("server.conf", "");
-	REQUIRE(config_load("server.conf")==0);
+    write_file("server.conf", "");
+    REQUIRE(config_load("server.conf") == 0);
 }
 
 /* SqliteStorage underneath (the game needs a world); writes every call to
    a log file, one line each */
-class RecordingStorage : public SqliteStorage
-{
-public:
-	explicit RecordingStorage(FILE *f) : f_(f) {}
+class RecordingStorage : public SqliteStorage {
+  public:
+    explicit RecordingStorage(FILE *f) : f_(f)
+    {}
 
-	bool open() override { fprintf(f_, "open\n"); return(SqliteStorage::open()); }
-	void sync(bool wait) override { fprintf(f_, "sync %d\n", wait); SqliteStorage::sync(wait); }
-	void close() override { fprintf(f_, "close\n"); SqliteStorage::close(); }
-	void player_login(int cn) override { fprintf(f_, "login %d\n", cn); SqliteStorage::player_login(cn); }
-	void player_logout(int cn) override { fprintf(f_, "logout %d\n", cn); SqliteStorage::player_logout(cn); }
-	void transfer(int cn, int co) override { fprintf(f_, "transfer %d %d\n", cn, co); SqliteStorage::transfer(cn, co); }
+    bool open() override
+    {
+        fprintf(f_, "open\n");
+        return SqliteStorage::open();
+    }
+    void sync(bool wait) override
+    {
+        fprintf(f_, "sync %d\n", wait);
+        SqliteStorage::sync(wait);
+    }
+    void close() override
+    {
+        fprintf(f_, "close\n");
+        SqliteStorage::close();
+    }
+    void player_login(int cn) override
+    {
+        fprintf(f_, "login %d\n", cn);
+        SqliteStorage::player_login(cn);
+    }
+    void player_logout(int cn) override
+    {
+        fprintf(f_, "logout %d\n", cn);
+        SqliteStorage::player_logout(cn);
+    }
+    void transfer(int cn, int co) override
+    {
+        fprintf(f_, "transfer %d %d\n", cn, co);
+        SqliteStorage::transfer(cn, co);
+    }
 
-private:
-	FILE *f_;
+  private:
+    FILE *f_;
 };
 
 TEST_CASE("storage: a session opens, logs in, saves, logs out and closes through it")
 {
-	TempDir d;
-	pid_t pid;
-	int status = -1;
+    TempDir d;
+    pid_t pid;
+    int status = -1;
 
-	copy_world(d.path);
-	write_file(d.path / "test.sim",
-	           "0    newlogin\n"
-	           "2    challenge\n"
-	           "40   move 520 512\n"
-	           "300  exit\n");
-	fflush(nullptr);
-	pid = fork();
-	if (pid==0)
-	{
-		FILE *f;
-		int rc;
+    copy_world(d.path);
+    write_file(d.path / "test.sim", "0    newlogin\n"
+                                    "2    challenge\n"
+                                    "40   move 520 512\n"
+                                    "300  exit\n");
+    fflush(nullptr);
+    pid = fork();
+    if (pid == 0) {
+        FILE *f;
+        int rc;
 
-		if (chdir(d.path.c_str()) || !(f = fopen("calls.txt", "w")))
-		{
-			_exit(99);
-		}
-		RecordingStorage rec(f);
-		storage_override(&rec);
-		rc = cmd_simulate(400, 3, "test.sim", "capture.bin", nullptr, "sim.log");
-		fclose(f);
-		_exit(rc);
-	}
-	REQUIRE(pid>0);
-	waitpid(pid, &status, 0);
-	REQUIRE(WIFEXITED(status));
-	REQUIRE(WEXITSTATUS(status)==0);
+        if (chdir(d.path.c_str()) || !(f = fopen("calls.txt", "w"))) {
+            _exit(99);
+        }
+        RecordingStorage rec(f);
+        storage_override(&rec);
+        rc = cmd_simulate(400, 3, "test.sim", "capture.bin", nullptr, "sim.log");
+        fclose(f);
+        _exit(rc);
+    }
+    REQUIRE(pid > 0);
+    waitpid(pid, &status, 0);
+    REQUIRE(WIFEXITED(status));
+    REQUIRE(WEXITSTATUS(status) == 0);
 
-	std::string calls = read_file(d.path / "calls.txt");
-	INFO(calls);
-	CHECK(calls.rfind("open\n", 0)==0);
-	size_t login = calls.find("login ");
-	size_t logout = calls.find("logout ");
-	size_t close = calls.find("close\n");
-	REQUIRE(login!=std::string::npos);
-	REQUIRE(logout!=std::string::npos);
-	CHECK(login<logout);
-	CHECK(logout<close);
-	/* the same character both times */
-	int cn_in = atoi(calls.c_str() + login + 6), cn_out = atoi(calls.c_str() + logout + 7);
-	CHECK(cn_in>0);
-	CHECK(cn_in==cn_out);
+    std::string calls = read_file(d.path / "calls.txt");
+    INFO(calls);
+    CHECK(calls.rfind("open\n", 0) == 0);
+    size_t login = calls.find("login ");
+    size_t logout = calls.find("logout ");
+    size_t close = calls.find("close\n");
+    REQUIRE(login != std::string::npos);
+    REQUIRE(logout != std::string::npos);
+    CHECK(login < logout);
+    CHECK(logout < close);
+    /* the same character both times */
+    int cn_in = atoi(calls.c_str() + login + 6), cn_out = atoi(calls.c_str() + logout + 7);
+    CHECK(cn_in > 0);
+    CHECK(cn_in == cn_out);
 }
 
 namespace {
@@ -117,82 +138,81 @@ namespace {
    state in globals); returns the exit status */
 int simulate_in(const fs::path &dir, const char *script, long ticks)
 {
-	pid_t pid;
-	int status = -1;
+    pid_t pid;
+    int status = -1;
 
-	write_file(dir / "test.sim", script);
-	fflush(nullptr);
-	pid = fork();
-	if (pid==0)
-	{
-		if (chdir(dir.c_str()))
-		{
-			_exit(99);
-		}
-		_exit(cmd_simulate(ticks, 5, "test.sim", "capture.bin", nullptr, "sim.log"));
-	}
-	REQUIRE(pid>0);
-	waitpid(pid, &status, 0);
-	return(WIFEXITED(status) ? WEXITSTATUS(status) : -1);
+    write_file(dir / "test.sim", script);
+    fflush(nullptr);
+    pid = fork();
+    if (pid == 0) {
+        if (chdir(dir.c_str())) {
+            _exit(99);
+        }
+        _exit(cmd_simulate(ticks, 5, "test.sim", "capture.bin", nullptr, "sim.log"));
+    }
+    REQUIRE(pid > 0);
+    waitpid(pid, &status, 0);
+    return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
 }
 
-const char *const session =
-	"0    newlogin\n"
-	"2    challenge\n"
-	"40   move 520 512\n"
-	"90   say hello there\n"
-	"300  exit\n";
+const char *const session = "0    newlogin\n"
+                            "2    challenge\n"
+                            "40   move 520 512\n"
+                            "90   say hello there\n"
+                            "300  exit\n";
 
 } // namespace
 
 TEST_CASE("storage: refuses a directory without a world")
 {
-	TempDir d;
+    TempDir d;
 
-	write_file(d.path / "server.conf", "");
-	CHECK(simulate_in(d.path, session, 10)!=0);
-	std::string log = read_file(d.path / "sim.log");
-	CHECK(log.find("no world here")!=std::string::npos);
-	CHECK(log.find("merc-server init")!=std::string::npos);
+    write_file(d.path / "server.conf", "");
+    CHECK(simulate_in(d.path, session, 10) != 0);
+    std::string log = read_file(d.path / "sim.log");
+    CHECK(log.find("no world here") != std::string::npos);
+    CHECK(log.find("merc-server init") != std::string::npos);
 }
 
 namespace {
 
 int db_int(const fs::path &path, const char *sql)
 {
-	Db db;
+    Db db;
 
-	REQUIRE(db.open(path.c_str(), false));
-	Stmt st(db, sql);
-	REQUIRE(st.step());
-	return(st.integer(0));
+    REQUIRE(db.open(path.c_str(), false));
+    Stmt st(db, sql);
+    REQUIRE(st.step());
+    return st.integer(0);
 }
 
 const char *const PLAYERS = "SELECT count(*) FROM characters WHERE is_player=1 AND used!=0 AND is_body=0";
 
-}
+} // namespace
 
 TEST_CASE("storage: a session ends up in world.db, saved as snapshots")
 {
-	TempDir a, b;
+    TempDir a, b;
 
-	copy_world(a.path);
-	copy_world(b.path);
-	write_file(a.path / "server.conf", "snapshot_seconds = 2\n");
-	int players = db_int(a.path / "world.db", PLAYERS), ticker = db_int(a.path / "world.db", "SELECT ticker FROM globals");
+    copy_world(a.path);
+    copy_world(b.path);
+    write_file(a.path / "server.conf", "snapshot_seconds = 2\n");
+    int players = db_int(a.path / "world.db", PLAYERS),
+        ticker = db_int(a.path / "world.db", "SELECT ticker FROM globals");
 
-	REQUIRE(simulate_in(a.path, session, 400)==0);
-	REQUIRE(simulate_in(b.path, session, 400)==0);
-	CHECK(read_file(a.path / "capture.bin")==read_file(b.path / "capture.bin"));   /* the snapshot rhythm changes nothing */
+    REQUIRE(simulate_in(a.path, session, 400) == 0);
+    REQUIRE(simulate_in(b.path, session, 400) == 0);
+    CHECK(read_file(a.path / "capture.bin") ==
+          read_file(b.path / "capture.bin")); /* the snapshot rhythm changes nothing */
 
-	std::string log = read_file(a.path / "sim.log");
-	INFO(log.substr(log.size()>3000 ? log.size() - 3000 : 0));
-	CHECK(log.find("Storage sqlite: loaded globals 1")!=std::string::npos);
-	CHECK(log.find("Storage sqlite: the world saved in world.db")!=std::string::npos);
-	CHECK(log.find("failed: 0")!=std::string::npos);
-	CHECK(log.find("ERROR")==std::string::npos);
+    std::string log = read_file(a.path / "sim.log");
+    INFO(log.substr(log.size() > 3000 ? log.size() - 3000 : 0));
+    CHECK(log.find("Storage sqlite: loaded globals 1") != std::string::npos);
+    CHECK(log.find("Storage sqlite: the world saved in world.db") != std::string::npos);
+    CHECK(log.find("failed: 0") != std::string::npos);
+    CHECK(log.find("ERROR") == std::string::npos);
 
-	CHECK(db_int(a.path / "world.db", PLAYERS)==players + 1);      /* the new one */
-	CHECK(db_int(a.path / "world.db", "SELECT ticker FROM globals")>=ticker + 400);
-	CHECK(db_int(a.path / "world.db", "SELECT flags FROM globals") % 64 < 32);     /* GF_DIRTY cleared at the end */
+    CHECK(db_int(a.path / "world.db", PLAYERS) == players + 1); /* the new one */
+    CHECK(db_int(a.path / "world.db", "SELECT ticker FROM globals") >= ticker + 400);
+    CHECK(db_int(a.path / "world.db", "SELECT flags FROM globals") % 64 < 32); /* GF_DIRTY cleared at the end */
 }

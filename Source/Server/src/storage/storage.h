@@ -26,76 +26,99 @@
 
 #include <cstddef>
 
-class Storage
-{
-public:
-	virtual ~Storage() = default;
+class Storage {
+  public:
+    virtual ~Storage() = default;
 
-	virtual const char *name() const = 0;
-	/* one line for the console's stats */
-	virtual void describe(char *buf, size_t size) const = 0;
+    virtual const char *name() const = 0;
+    /* one line for the console's stats */
+    virtual void describe(char *buf, size_t size) const = 0;
 
-	/* the world: load at start-up (false: cannot run), write back (wait:
+    /* the world: load at start-up (false: cannot run), write back (wait:
 	   until it is on disk; periodic calls don't wait), and save and close
 	   at shutdown (the World is freed) */
-	virtual bool open() = 0;
-	virtual void sync(bool wait) = 0;
-	virtual void close() = 0;
+    virtual bool open() = 0;
+    virtual void sync(bool wait) = 0;
+    virtual void close() = 0;
 
-	/* a player entered the game (a new character too: its keys were
+    /* a player entered the game (a new character too: its keys were
 	   just made) / left it (after plr_logout cleared its position) */
-	virtual void player_login(int cn) = 0;
-	virtual void player_logout(int cn) = 0;
+    virtual void player_login(int cn) = 0;
+    virtual void player_logout(int cn) = 0;
 
-	/* value moved between cn and co (give, shop, depot; co may be an NPC
+    /* value moved between cn and co (give, shop, depot; co may be an NPC
 	   or cn itself): what both own now belongs together */
-	virtual void transfer(int cn, int co) = 0;
+    virtual void transfer(int cn, int co) = 0;
 
-	/* something worth saving soon changed (an admin edit) */
-	virtual void save_soon() = 0;
+    /* something worth saving soon changed (an admin edit) */
+    virtual void save_soon() = 0;
 
-	/* between two ticks (Game::step) */
-	virtual void tick() = 0;
+    /* between two ticks (Game::step) */
+    virtual void tick() = 0;
 
-	/* the ban list (bans.h): read at start-up, written after each change */
-	virtual void load_bans() = 0;
-	virtual void save_bans() = 0;
+    /* the ban list (bans.h): read at start-up, written after each change */
+    virtual void load_bans() = 0;
+    virtual void save_bans() = 0;
 };
 
-struct SqliteState;     /* storage.cpp: the database, the writer, the tables */
+struct SqliteState; /* storage.cpp: the database, the writer, the tables */
 
-class SqliteStorage : public Storage
-{
-public:
-	SqliteStorage();
-	~SqliteStorage() override;
-	const char *name() const override { return("sqlite"); }
-	void describe(char *buf, size_t size) const override;
-	bool open() override;
-	void sync(bool wait) override;
-	void close() override;
-	void tick() override;
-	void player_login(int) override { want_ = true; }
-	void player_logout(int) override { want_ = true; }
-	void transfer(int, int) override { want_ = true; }
-	void save_soon() override { want_ = true; }
-	void load_bans() override {}            /* loaded with the world in open() */
-	void save_bans() override { want_ = true; }
+class SqliteStorage : public Storage {
+  public:
+    SqliteStorage();
+    ~SqliteStorage() override;
+    const char *name() const override
+    {
+        return "sqlite";
+    }
+    void describe(char *buf, size_t size) const override;
+    bool open() override;
+    void sync(bool wait) override;
+    void close() override;
+    void tick() override;
+    void player_login(int) override
+    {
+        want_ = true;
+    }
+    void player_logout(int) override
+    {
+        want_ = true;
+    }
+    void transfer(int, int) override
+    {
+        want_ = true;
+    }
+    void save_soon() override
+    {
+        want_ = true;
+    }
+    void load_bans() override
+    {} /* loaded with the world in open() */
+    void save_bans() override
+    {
+        want_ = true;
+    }
 
-	/* snapshots taken, records changed in them, and the writer's numbers */
-	long snapshots() const { return(snapshots_); }
-	long changes() const { return(changes_); }
-	void stats(char *buf, size_t size) const;
+    /* snapshots taken, records changed in them, and the writer's numbers */
+    long snapshots() const
+    {
+        return snapshots_;
+    }
+    long changes() const
+    {
+        return changes_;
+    }
+    void stats(char *buf, size_t size) const;
 
-private:
-	/* diff every table and hand the changes to the writer */
-	void snapshot();
+  private:
+    /* diff every table and hand the changes to the writer */
+    void snapshot();
 
-	SqliteState *s_;
-	int interval_ = 0;          /* ticks between snapshots */
-	int since_ = 0;             /* ticks since the last one */
-	bool want_ = false;         /* a login/logout/transfer/ban/edit: soon (within a second) */
-	long snapshots_ = 0, changes_ = 0;
+    SqliteState *s_;
+    int interval_ = 0;  /* ticks between snapshots */
+    int since_ = 0;     /* ticks since the last one */
+    bool want_ = false; /* a login/logout/transfer/ban/edit: soon (within a second) */
+    long snapshots_ = 0, changes_ = 0;
 };
 
 /* the storage the server uses */

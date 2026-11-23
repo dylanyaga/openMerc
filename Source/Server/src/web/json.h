@@ -10,19 +10,25 @@
 #include <string>
 #include <vector>
 
-struct Json
-{
-	enum class Type { null, boolean, number, string, array, object };
+struct Json {
+    enum class Type {
+        null,
+        boolean,
+        number,
+        string,
+        array,
+        object
+    };
 
-	Type type = Type::null;
-	bool boolean = false;
-	double number = 0;
-	std::string string;
-	std::vector<Json> array;
-	std::map<std::string, Json> object;
+    Type type = Type::null;
+    bool boolean = false;
+    double number = 0;
+    std::string string;
+    std::vector<Json> array;
+    std::map<std::string, Json> object;
 
-	const Json *get(const std::string &key) const;      /* an object's member, or nullptr */
-	std::string str(const std::string &key) const;      /* a string member, or "" */
+    const Json *get(const std::string &key) const; /* an object's member, or nullptr */
+    std::string str(const std::string &key) const; /* a string member, or "" */
 };
 
 /* parses <text>; false with a message on error (trailing garbage too) */

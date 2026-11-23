@@ -25,54 +25,50 @@
 #endif
 
 /* Borland <stdlib.h>: random(n) scales rand() rather than taking a modulo */
-#define random(num)  ((int)(((long long)rand() * (num)) / ((long long)RAND_MAX + 1)))
-#define randomize()  srand((unsigned)time(NULL))
+#define random(num) ((int)(((long long)rand() * (num)) / ((long long)RAND_MAX + 1)))
+#define randomize() srand((unsigned)time(NULL))
 
 /* Borland <fcntl.h> share flag; MSVCRT open() shares by default */
 #define O_DENYNONE 0
 
 /* Borland <stdlib.h> (and <windows.h>) provide max/min as macros */
 #ifndef max
-#define max(a, b) (((a)>(b)) ? (a) : (b))
+#define max(a, b) (((a) > (b)) ? (a) : (b))
 #endif
 #ifndef min
-#define min(a, b) (((a)<(b)) ? (a) : (b))
+#define min(a, b) (((a) < (b)) ? (a) : (b))
 #endif
 
 /* read()/write() the whole length (looping over short transfers): 1 = done,
    0 = error or end of file. The client used to ignore what they returned. */
 static inline int read_all(int fd, void *buf, size_t len)
 {
-	char *p = (char *)buf;
+    char *p = (char *)buf;
 
-	while (len>0)
-	{
-		int n = read(fd, p, (unsigned)min(len, (size_t)1 << 30));
-		if (n<=0)
-		{
-			return(0);
-		}
-		p += n;
-		len -= n;
-	}
-	return(1);
+    while (len > 0) {
+        int n = read(fd, p, (unsigned)min(len, (size_t)1 << 30));
+        if (n <= 0) {
+            return 0;
+        }
+        p += n;
+        len -= n;
+    }
+    return 1;
 }
 
 static inline int write_all(int fd, const void *buf, size_t len)
 {
-	const char *p = (const char *)buf;
+    const char *p = (const char *)buf;
 
-	while (len>0)
-	{
-		int n = write(fd, p, (unsigned)min(len, (size_t)1 << 30));
-		if (n<=0)
-		{
-			return(0);
-		}
-		p += n;
-		len -= n;
-	}
-	return(1);
+    while (len > 0) {
+        int n = write(fd, p, (unsigned)min(len, (size_t)1 << 30));
+        if (n <= 0) {
+            return 0;
+        }
+        p += n;
+        len -= n;
+    }
+    return 1;
 }
 
 /* Win16-era export keyword, meaningless for Win32 */
@@ -82,45 +78,42 @@ static inline int write_all(int fd, const void *buf, size_t len)
 /* Borland <dir.h>: findfirst/findnext (only used by the DOCONVERT sprite packer) */
 #define FA_ARCH 0x20
 
-struct ffblk
-{
-	char ff_name[260];
-	intptr_t ff_handle;
+struct ffblk {
+    char ff_name[260];
+    intptr_t ff_handle;
 };
 
 static inline int findnext(struct ffblk *ff)
 {
-	struct _finddata_t fd;
+    struct _finddata_t fd;
 
-	if (_findnext(ff->ff_handle, &fd)!=0)
-	{
-		_findclose(ff->ff_handle);
-		return(-1);
-	}
-	strncpy(ff->ff_name, fd.name, sizeof(ff->ff_name) - 1);
-	ff->ff_name[sizeof(ff->ff_name) - 1] = 0;
-	return(0);
+    if (_findnext(ff->ff_handle, &fd) != 0) {
+        _findclose(ff->ff_handle);
+        return -1;
+    }
+    strncpy(ff->ff_name, fd.name, sizeof(ff->ff_name) - 1);
+    ff->ff_name[sizeof(ff->ff_name) - 1] = 0;
+    return 0;
 }
 
 static inline int findfirst(const char *pattern, struct ffblk *ff, int attrib)
 {
-	struct _finddata_t fd;
+    struct _finddata_t fd;
 
-	(void)attrib;
-	ff->ff_handle = _findfirst(pattern, &fd);
-	if (ff->ff_handle==-1)
-	{
-		return(-1);
-	}
-	strncpy(ff->ff_name, fd.name, sizeof(ff->ff_name) - 1);
-	ff->ff_name[sizeof(ff->ff_name) - 1] = 0;
-	return(0);
+    (void)attrib;
+    ff->ff_handle = _findfirst(pattern, &fd);
+    if (ff->ff_handle == -1) {
+        return -1;
+    }
+    strncpy(ff->ff_name, fd.name, sizeof(ff->ff_name) - 1);
+    ff->ff_name[sizeof(ff->ff_name) - 1] = 0;
+    return 0;
 }
 
 #else /* POSIX */
 
 /* Borland <dir.h>: findfirst/findnext (only used by the DOCONVERT sprite packer) */
-#define FA_ARCH 0x20
+#define FA_ARCH  0x20
 
 /* MSVCRT/Borland open() flag; POSIX has no text mode */
 #define O_BINARY 0
@@ -128,43 +121,39 @@ static inline int findfirst(const char *pattern, struct ffblk *ff, int attrib)
 /* Borland <io.h>: length of an open file */
 static inline long filelength(int handle)
 {
-	struct stat st;
+    struct stat st;
 
-	if (fstat(handle, &st))
-	{
-		return(-1);
-	}
-	return((long)st.st_size);
+    if (fstat(handle, &st)) {
+        return -1;
+    }
+    return (long)st.st_size;
 }
 
-struct ffblk
-{
-	char ff_name[260];
-	glob_t ff_glob;
-	size_t ff_next;
+struct ffblk {
+    char ff_name[260];
+    glob_t ff_glob;
+    size_t ff_next;
 };
 
 static inline int findnext(struct ffblk *ff)
 {
-	if (ff->ff_next>=ff->ff_glob.gl_pathc)
-	{
-		globfree(&ff->ff_glob);
-		return(-1);
-	}
-	strncpy(ff->ff_name, ff->ff_glob.gl_pathv[ff->ff_next++], sizeof(ff->ff_name) - 1);
-	ff->ff_name[sizeof(ff->ff_name) - 1] = 0;
-	return(0);
+    if (ff->ff_next >= ff->ff_glob.gl_pathc) {
+        globfree(&ff->ff_glob);
+        return -1;
+    }
+    strncpy(ff->ff_name, ff->ff_glob.gl_pathv[ff->ff_next++], sizeof(ff->ff_name) - 1);
+    ff->ff_name[sizeof(ff->ff_name) - 1] = 0;
+    return 0;
 }
 
 static inline int findfirst(const char *pattern, struct ffblk *ff, int attrib)
 {
-	(void)attrib;
-	ff->ff_next = 0;
-	if (glob(pattern, 0, NULL, &ff->ff_glob))
-	{
-		return(-1);
-	}
-	return(findnext(ff));
+    (void)attrib;
+    ff->ff_next = 0;
+    if (glob(pattern, 0, NULL, &ff->ff_glob)) {
+        return -1;
+    }
+    return findnext(ff);
 }
 
 #endif /* _WIN32 */

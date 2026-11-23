@@ -14,34 +14,38 @@
 /* world.globals as the one row of globals (GF_DIRTY too: set while a
    server runs, so a database left by a crash says so); loading keeps the
    i386 padding */
-class GlobalsTable : public SlotTable
-{
-public:
-	GlobalsTable();
-	const char *name() const override { return("globals"); }
-	bool save_all(Db &db) override;
-	int load_all(Db &db, size_t *rows) override;
-	size_t diff(std::vector<Change> &out) override;
-	bool write(Db &db, const Change *begin, const Change *end) const override;
+class GlobalsTable : public SlotTable {
+  public:
+    GlobalsTable();
+    const char *name() const override
+    {
+        return "globals";
+    }
+    bool save_all(Db &db) override;
+    int load_all(Db &db, size_t *rows) override;
+    size_t diff(std::vector<Change> &out) override;
+    bool write(Db &db, const Change *begin, const Change *end) const override;
 
-private:
-	std::vector<unsigned char> copy_;
+  private:
+    std::vector<unsigned char> copy_;
 };
 
 /* the ban list (positions kept; deleted entries not stored); an empty
    table loads as 0 (no bans) */
-class BansTable : public SlotTable
-{
-public:
-	BansTable();
-	const char *name() const override { return("bans"); }
-	bool save_all(Db &db) override;
-	int load_all(Db &db, size_t *rows) override;
-	size_t diff(std::vector<Change> &out) override;
-	bool write(Db &db, const Change *begin, const Change *end) const override;
+class BansTable : public SlotTable {
+  public:
+    BansTable();
+    const char *name() const override
+    {
+        return "bans";
+    }
+    bool save_all(Db &db) override;
+    int load_all(Db &db, size_t *rows) override;
+    size_t diff(std::vector<Change> &out) override;
+    bool write(Db &db, const Change *begin, const Change *end) const override;
 
-private:
-	std::vector<unsigned char> copy_;
+  private:
+    std::vector<unsigned char> copy_;
 };
 
 #endif

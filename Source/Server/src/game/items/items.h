@@ -69,13 +69,13 @@ int use_garbage(int cn, int in);
 int use_soulstone(int cn, int in);
 
 /* step on / off */
-int  step_trap(int cn, int in);
+int step_trap(int cn, int in);
 void step_trap_remove(int cn, int in);
-int  step_portal1_lab13(int cn, int in);
-int  step_portal2_lab13(int cn, int in);
-int  step_portal_arena(int cn, int in);
-int  step_teleport(int cn, int in);
-int  step_firefloor(int cn, int in);
+int step_portal1_lab13(int cn, int in);
+int step_portal2_lab13(int cn, int in);
+int step_portal_arena(int cn, int in);
+int step_teleport(int cn, int in);
+int step_firefloor(int cn, int in);
 void step_firefloor_remove(int cn, int in);
 
 /* expire */

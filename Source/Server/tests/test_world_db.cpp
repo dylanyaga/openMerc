@@ -21,228 +21,237 @@
 
 namespace {
 
-struct TestDb
-{
-	Db db;
+struct TestDb {
+    Db db;
 
-	TestDb()
-	{
-		std::string msg;
+    TestDb()
+    {
+        std::string msg;
 
-		REQUIRE(db.open("test.db", true));     /* not the copied world.db */
-		REQUIRE(db_migrate(db, msg));
-	}
+        REQUIRE(db.open("test.db", true)); /* not the copied world.db */
+        REQUIRE(db_migrate(db, msg));
+    }
 };
 
-template<typename T>
-void randomise(T &rec, std::mt19937 &rng)
+template <typename T> void randomise(T &rec, std::mt19937 &rng)
 {
-	for (size_t i = 0; i<sizeof(T); i++)
-	{
-		((unsigned char *)&rec)[i] = (unsigned char)rng();
-	}
+    for (size_t i = 0; i < sizeof(T); i++) {
+        ((unsigned char *)&rec)[i] = (unsigned char)rng();
+    }
 }
 
 size_t rows(Db &db, const char *table)
 {
-	Stmt st(db, (std::string("SELECT count(*) FROM ") + table).c_str());
+    Stmt st(db, (std::string("SELECT count(*) FROM ") + table).c_str());
 
-	return(st.step() ? (size_t)st.int64(0) : 0);
+    return st.step() ? (size_t)st.int64(0) : 0;
 }
 
 /* small arrays standing in for the world's */
 std::vector<struct character> test_chars(6);
 std::vector<struct item> test_items(5);
 std::vector<struct effect> test_effects(4);
-void *chars_base(void) { return(test_chars.data()); }
-void *items_base(void) { return(test_items.data()); }
-void *effects_base(void) { return(test_effects.data()); }
+void *chars_base(void)
+{
+    return test_chars.data();
+}
+void *items_base(void)
+{
+    return test_items.data();
+}
+void *effects_base(void)
+{
+    return test_effects.data();
+}
 
 /* writes every change of <t>'s diff in one transaction */
 bool write_diff(Db &db, SlotTable &t, size_t *n)
 {
-	std::vector<Change> c;
-	Transaction tx(db);
+    std::vector<Change> c;
+    Transaction tx(db);
 
-	*n = t.diff(c);
-	return(tx.ok() && t.write(db, c.data(), c.data() + c.size()) && tx.commit());
+    *n = t.diff(c);
+    return tx.ok() && t.write(db, c.data(), c.data() + c.size()) && tx.commit();
 }
 
 } // namespace
 
 TEST_CASE("RecordTable: random characters, items and effects survive byte for byte")
 {
-	TempDir d;
-	Cwd cwd(d.path);
-	TestDb t;
-	std::mt19937 rng(7);
-	RecordTable chars("characters", character_fields, character_field_count, sizeof(struct character),
-	                  test_chars.size(), chars_base);
-	RecordTable items("items", item_record_fields, item_record_field_count, sizeof(struct item),
-	                  test_items.size(), items_base);
-	RecordTable effects("effects", effect_record_fields, effect_record_field_count, sizeof(struct effect),
-	                    test_effects.size(), effects_base);
+    TempDir d;
+    Cwd cwd(d.path);
+    TestDb t;
+    std::mt19937 rng(7);
+    RecordTable chars("characters", character_fields, character_field_count, sizeof(struct character),
+                      test_chars.size(), chars_base);
+    RecordTable items("items", item_record_fields, item_record_field_count, sizeof(struct item), test_items.size(),
+                      items_base);
+    RecordTable effects("effects", effect_record_fields, effect_record_field_count, sizeof(struct effect),
+                        test_effects.size(), effects_base);
 
-	for (auto &c : test_chars)
-	{
-		randomise(c, rng);
-	}
-	for (auto &x : test_items)
-	{
-		randomise(x, rng);
-	}
-	for (auto &e : test_effects)
-	{
-		randomise(e, rng);
-	}
-	memset(&test_chars[2], 0, sizeof(struct character));      /* an empty slot: no row */
-	std::vector<struct character> c0 = test_chars;
-	std::vector<struct item> i0 = test_items;
-	std::vector<struct effect> e0 = test_effects;
+    for (auto &c : test_chars) {
+        randomise(c, rng);
+    }
+    for (auto &x : test_items) {
+        randomise(x, rng);
+    }
+    for (auto &e : test_effects) {
+        randomise(e, rng);
+    }
+    memset(&test_chars[2], 0, sizeof(struct character)); /* an empty slot: no row */
+    std::vector<struct character> c0 = test_chars;
+    std::vector<struct item> i0 = test_items;
+    std::vector<struct effect> e0 = test_effects;
 
-	REQUIRE(chars.save_all(t.db));
-	REQUIRE(items.save_all(t.db));
-	REQUIRE(effects.save_all(t.db));
-	CHECK(rows(t.db, "characters")==test_chars.size() - 1);
+    REQUIRE(chars.save_all(t.db));
+    REQUIRE(items.save_all(t.db));
+    REQUIRE(effects.save_all(t.db));
+    CHECK(rows(t.db, "characters") == test_chars.size() - 1);
 
-	memset(test_chars.data(), 0x33, test_chars.size() * sizeof(struct character));
-	memset(test_items.data(), 0x33, test_items.size() * sizeof(struct item));
-	memset(test_effects.data(), 0x33, test_effects.size() * sizeof(struct effect));
-	size_t n = 0;
-	REQUIRE(chars.load_all(t.db, &n)==1);
-	CHECK(n==test_chars.size() - 1);
-	REQUIRE(items.load_all(t.db, nullptr)==1);
-	REQUIRE(effects.load_all(t.db, nullptr)==1);
-	/* every field is in the tables, strings with their leftover bytes */
-	CHECK(memcmp(test_chars.data(), c0.data(), c0.size() * sizeof(struct character))==0);
-	CHECK(memcmp(test_items.data(), i0.data(), i0.size() * sizeof(struct item))==0);
-	CHECK(memcmp(test_effects.data(), e0.data(), e0.size() * sizeof(struct effect))==0);
+    memset(test_chars.data(), 0x33, test_chars.size() * sizeof(struct character));
+    memset(test_items.data(), 0x33, test_items.size() * sizeof(struct item));
+    memset(test_effects.data(), 0x33, test_effects.size() * sizeof(struct effect));
+    size_t n = 0;
+    REQUIRE(chars.load_all(t.db, &n) == 1);
+    CHECK(n == test_chars.size() - 1);
+    REQUIRE(items.load_all(t.db, nullptr) == 1);
+    REQUIRE(effects.load_all(t.db, nullptr) == 1);
+    /* every field is in the tables, strings with their leftover bytes */
+    CHECK(memcmp(test_chars.data(), c0.data(), c0.size() * sizeof(struct character)) == 0);
+    CHECK(memcmp(test_items.data(), i0.data(), i0.size() * sizeof(struct item)) == 0);
+    CHECK(memcmp(test_effects.data(), e0.data(), e0.size() * sizeof(struct effect)) == 0);
 
-	/* is_player is computed from the flags */
-	test_chars[1].flags = CF_PLAYER;
-	REQUIRE(write_diff(t.db, chars, &n));
-	CHECK(n==1);
-	Stmt st(t.db, "SELECT is_player, is_body FROM characters WHERE id=1");
-	REQUIRE(st.step());
-	CHECK(st.integer(0)==1);
-	CHECK(st.integer(1)==0);
+    /* is_player is computed from the flags */
+    test_chars[1].flags = CF_PLAYER;
+    REQUIRE(write_diff(t.db, chars, &n));
+    CHECK(n == 1);
+    Stmt st(t.db, "SELECT is_player, is_body FROM characters WHERE id=1");
+    REQUIRE(st.step());
+    CHECK(st.integer(0) == 1);
+    CHECK(st.integer(1) == 0);
 }
 
 TEST_CASE("RecordTable: diff returns exactly what changed, once; emptied records lose their row")
 {
-	TempDir d;
-	Cwd cwd(d.path);
-	TestDb t;
-	std::mt19937 rng(9);
-	RecordTable items("items", item_record_fields, item_record_field_count, sizeof(struct item),
-	                  test_items.size(), items_base);
-	size_t n = 0;
+    TempDir d;
+    Cwd cwd(d.path);
+    TestDb t;
+    std::mt19937 rng(9);
+    RecordTable items("items", item_record_fields, item_record_field_count, sizeof(struct item), test_items.size(),
+                      items_base);
+    size_t n = 0;
 
-	for (auto &x : test_items)
-	{
-		randomise(x, rng);
-	}
-	REQUIRE(items.save_all(t.db));
-	REQUIRE(write_diff(t.db, items, &n));
-	CHECK(n==0);
+    for (auto &x : test_items) {
+        randomise(x, rng);
+    }
+    REQUIRE(items.save_all(t.db));
+    REQUIRE(write_diff(t.db, items, &n));
+    CHECK(n == 0);
 
-	test_items[0].value = 77;
-	memset(&test_items[3], 0, sizeof(struct item));
-	REQUIRE(write_diff(t.db, items, &n));
-	CHECK(n==2);
-	CHECK(rows(t.db, "items")==test_items.size() - 1);
-	REQUIRE(write_diff(t.db, items, &n));
-	CHECK(n==0);
+    test_items[0].value = 77;
+    memset(&test_items[3], 0, sizeof(struct item));
+    REQUIRE(write_diff(t.db, items, &n));
+    CHECK(n == 2);
+    CHECK(rows(t.db, "items") == test_items.size() - 1);
+    REQUIRE(write_diff(t.db, items, &n));
+    CHECK(n == 0);
 
-	std::vector<struct item> want = test_items;
-	REQUIRE(items.load_all(t.db, nullptr)==1);
-	CHECK(memcmp(test_items.data(), want.data(), want.size() * sizeof(struct item))==0);
+    std::vector<struct item> want = test_items;
+    REQUIRE(items.load_all(t.db, nullptr) == 1);
+    CHECK(memcmp(test_items.data(), want.data(), want.size() * sizeof(struct item)) == 0);
 
-	/* an empty table loads as "empty" and leaves the array alone */
-	REQUIRE(t.db.exec("DELETE FROM items"));
-	CHECK(items.load_all(t.db, nullptr)==0);
-	CHECK(v(test_items[0].value)==77u);
+    /* an empty table loads as "empty" and leaves the array alone */
+    REQUIRE(t.db.exec("DELETE FROM items"));
+    CHECK(items.load_all(t.db, nullptr) == 0);
+    CHECK(v(test_items[0].value) == 77u);
 }
 
 TEST_CASE("world_db: the whole world round-trips byte for byte")
 {
-	OpenWorld w;
-	TestDb t;
-	WorldTables tables = world_tables();
-	std::string msg;
+    OpenWorld w;
+    TestDb t;
+    WorldTables tables = world_tables();
+    std::string msg;
 
-	std::vector<struct character> chars(world.chars.data(), world.chars.data() + MAXCHARS);
-	std::vector<struct item> items(world.items.data(), world.items.data() + MAXITEM);
-	std::vector<struct effect> effects(world.effects.data(), world.effects.data() + MAXEFFECT);
-	std::vector<struct character> tchars(world.char_templates.data(), world.char_templates.data() + MAXTCHARS);
-	std::vector<struct item> titems(world.item_templates.data(), world.item_templates.data() + MAXTITEM);
-	std::vector<struct map> map(world.map.data(), world.map.data() + (size_t)MAPX * MAPY);
-	struct global globs = *world.globals.data();
+    std::vector<struct character> chars(world.chars.data(), world.chars.data() + MAXCHARS);
+    std::vector<struct item> items(world.items.data(), world.items.data() + MAXITEM);
+    std::vector<struct effect> effects(world.effects.data(), world.effects.data() + MAXEFFECT);
+    std::vector<struct character> tchars(world.char_templates.data(), world.char_templates.data() + MAXTCHARS);
+    std::vector<struct item> titems(world.item_templates.data(), world.item_templates.data() + MAXTITEM);
+    std::vector<struct map> map(world.map.data(), world.map.data() + (size_t)MAPX * MAPY);
+    struct global globs = *world.globals.data();
 
-	memset(ban, 0, sizeof(ban));        /* other tests leave bans behind */
-	maxban = 0;
-	REQUIRE(world_db_save_all(t.db, tables, msg));
+    memset(ban, 0, sizeof(ban)); /* other tests leave bans behind */
+    maxban = 0;
+    REQUIRE(world_db_save_all(t.db, tables, msg));
 
-	memset(world.chars.data(), 0x11, sizeof(struct character) * MAXCHARS);
-	memset(world.items.data(), 0x22, sizeof(struct item) * MAXITEM);
-	memset(world.effects.data(), 0x33, sizeof(struct effect) * MAXEFFECT);
-	memset(world.char_templates.data(), 0x44, sizeof(struct character) * MAXTCHARS);
-	memset(world.item_templates.data(), 0x55, sizeof(struct item) * MAXTITEM);
-	memset(world.map.data(), 0x66, MAPSIZE);
-	world.globals->ticker = -1;
+    memset(world.chars.data(), 0x11, sizeof(struct character) * MAXCHARS);
+    memset(world.items.data(), 0x22, sizeof(struct item) * MAXITEM);
+    memset(world.effects.data(), 0x33, sizeof(struct effect) * MAXEFFECT);
+    memset(world.char_templates.data(), 0x44, sizeof(struct character) * MAXTCHARS);
+    memset(world.item_templates.data(), 0x55, sizeof(struct item) * MAXTITEM);
+    memset(world.map.data(), 0x66, MAPSIZE);
+    world.globals->ticker = -1;
 
-	WorldTables again = world_tables();
-	REQUIRE(world_db_load(t.db, again, msg));
-	CHECK(msg.find("loaded globals 1")==0);
-	CHECK(msg.find("stored as they are: bans")!=std::string::npos);     /* no bans in the test world */
-	CHECK(memcmp(world.chars.data(), chars.data(), chars.size() * sizeof(struct character))==0);
-	CHECK(memcmp(world.items.data(), items.data(), items.size() * sizeof(struct item))==0);
-	CHECK(memcmp(world.effects.data(), effects.data(), effects.size() * sizeof(struct effect))==0);
-	CHECK(memcmp(world.char_templates.data(), tchars.data(), tchars.size() * sizeof(struct character))==0);
-	CHECK(memcmp(world.item_templates.data(), titems.data(), titems.size() * sizeof(struct item))==0);
-	CHECK(memcmp(world.map.data(), map.data(), MAPSIZE)==0);
-	CHECK(memcmp(world.globals.data(), &globs, sizeof(globs))==0);
+    WorldTables again = world_tables();
+    REQUIRE(world_db_load(t.db, again, msg));
+    CHECK(msg.find("loaded globals 1") == 0);
+    CHECK(msg.find("stored as they are: bans") != std::string::npos); /* no bans in the test world */
+    CHECK(memcmp(world.chars.data(), chars.data(), chars.size() * sizeof(struct character)) == 0);
+    CHECK(memcmp(world.items.data(), items.data(), items.size() * sizeof(struct item)) == 0);
+    CHECK(memcmp(world.effects.data(), effects.data(), effects.size() * sizeof(struct effect)) == 0);
+    CHECK(memcmp(world.char_templates.data(), tchars.data(), tchars.size() * sizeof(struct character)) == 0);
+    CHECK(memcmp(world.item_templates.data(), titems.data(), titems.size() * sizeof(struct item)) == 0);
+    CHECK(memcmp(world.map.data(), map.data(), MAPSIZE) == 0);
+    CHECK(memcmp(world.globals.data(), &globs, sizeof(globs)) == 0);
 
-	/* nothing changed since the load: an empty snapshot */
-	std::vector<Change> c;
-	for (auto &table : again)
-	{
-		table->diff(c);
-	}
-	CHECK(c.empty());
-	world.chars[5].gold += 1;
-	world.map[3 + 3 * MAPX].it = 1;
-	for (auto &table : again)
-	{
-		table->diff(c);
-	}
-	CHECK(c.size()==2);
+    /* nothing changed since the load: an empty snapshot */
+    std::vector<Change> c;
+    for (auto &table : again) {
+        table->diff(c);
+    }
+    CHECK(c.empty());
+    world.chars[5].gold += 1;
+    world.map[3 + 3 * MAPX].it = 1;
+    for (auto &table : again) {
+        table->diff(c);
+    }
+    CHECK(c.size() == 2);
 }
 
 namespace {
 
 /* a table whose writes fail while <fail> is set, recording what it wrote */
-struct FlakyTable : public SlotTable
-{
-	static bool fail;
-	static std::vector<std::pair<size_t, int>> written;     /* id, value */
+struct FlakyTable : public SlotTable {
+    static bool fail;
+    static std::vector<std::pair<size_t, int>> written; /* id, value */
 
-	const char *name() const override { return("flaky"); }
-	bool save_all(Db &) override { return(true); }
-	int load_all(Db &, size_t *) override { return(0); }
-	size_t diff(std::vector<Change> &) override { return(0); }
-	bool write(Db &, const Change *b, const Change *e) const override
-	{
-		if (fail)
-		{
-			return(false);
-		}
-		for (const Change *c = b; c<e; c++)
-		{
-			written.push_back({ c->id, c->bytes.empty() ? -1 : c->bytes[0] });
-		}
-		return(true);
-	}
+    const char *name() const override
+    {
+        return "flaky";
+    }
+    bool save_all(Db &) override
+    {
+        return true;
+    }
+    int load_all(Db &, size_t *) override
+    {
+        return 0;
+    }
+    size_t diff(std::vector<Change> &) override
+    {
+        return 0;
+    }
+    bool write(Db &, const Change *b, const Change *e) const override
+    {
+        if (fail) {
+            return false;
+        }
+        for (const Change *c = b; c < e; c++) {
+            written.push_back({c->id, c->bytes.empty() ? -1 : c->bytes[0]});
+        }
+        return true;
+    }
 };
 
 bool FlakyTable::fail = false;
@@ -250,43 +259,43 @@ std::vector<std::pair<size_t, int>> FlakyTable::written;
 
 Change change(const SlotTable *t, size_t id, int value)
 {
-	return(Change{ t, id, std::vector<unsigned char>(1, (unsigned char)value) });
+    return Change{t, id, std::vector<unsigned char>(1, (unsigned char)value)};
 }
 
 } // namespace
 
 TEST_CASE("SnapshotWriter: batches commit on its thread; a failed one is retried with the next")
 {
-	TempDir d;
-	Cwd cwd(d.path);
-	TestDb t;
-	FlakyTable flaky;
-	SnapshotWriter w;
+    TempDir d;
+    Cwd cwd(d.path);
+    TestDb t;
+    FlakyTable flaky;
+    SnapshotWriter w;
 
-	FlakyTable::fail = false;
-	FlakyTable::written.clear();
-	w.start(&t.db);
+    FlakyTable::fail = false;
+    FlakyTable::written.clear();
+    w.start(&t.db);
 
-	w.submit({ change(&flaky, 1, 10), change(&flaky, 2, 20) });
-	w.drain();
-	CHECK(FlakyTable::written.size()==2);
-	CHECK(w.stats().batches==1);
+    w.submit({change(&flaky, 1, 10), change(&flaky, 2, 20)});
+    w.drain();
+    CHECK(FlakyTable::written.size() == 2);
+    CHECK(w.stats().batches == 1);
 
-	FlakyTable::fail = true;
-	w.submit({ change(&flaky, 1, 11), change(&flaky, 3, 30) });
-	w.drain();
-	CHECK(w.stats().failures==1);
-	CHECK(w.stats().retrying==2);
+    FlakyTable::fail = true;
+    w.submit({change(&flaky, 1, 11), change(&flaky, 3, 30)});
+    w.drain();
+    CHECK(w.stats().failures == 1);
+    CHECK(w.stats().retrying == 2);
 
-	/* the next batch carries the failed changes; record 1 only in its newest version */
-	FlakyTable::fail = false;
-	FlakyTable::written.clear();
-	w.submit({ change(&flaky, 1, 12), change(&flaky, 4, 40) });
-	w.drain();
-	CHECK(w.stats().retrying==0);
-	std::vector<std::pair<size_t, int>> want = { { 1, 12 }, { 3, 30 }, { 4, 40 } };
-	CHECK(FlakyTable::written==want);
+    /* the next batch carries the failed changes; record 1 only in its newest version */
+    FlakyTable::fail = false;
+    FlakyTable::written.clear();
+    w.submit({change(&flaky, 1, 12), change(&flaky, 4, 40)});
+    w.drain();
+    CHECK(w.stats().retrying == 0);
+    std::vector<std::pair<size_t, int>> want = {{1, 12}, {3, 30}, {4, 40}};
+    CHECK(FlakyTable::written == want);
 
-	w.stop();
-	CHECK_FALSE(w.running());
+    w.stop();
+    CHECK_FALSE(w.running());
 }

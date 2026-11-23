@@ -26,18 +26,17 @@
 int domusic = 0;
 int dosound = 1;
 
-#define NCHAN   10
-#define NCACHE  64
+#define NCHAN  10
+#define NCACHE 64
 
 static SDL_AudioDeviceID dev = 0;
-static SDL_AudioSpec dev_spec;            /* what the channels are converted to */
+static SDL_AudioSpec dev_spec; /* what the channels are converted to */
 static SDL_AudioStream *chan[NCHAN];
 
-static struct
-{
-	char   name[64];
-	float *data;                          /* interleaved stereo */
-	int    frames;
+static struct {
+    char name[64];
+    float *data; /* interleaved stereo */
+    int frames;
 } cache[NCACHE];
 
 static int ncache = 0;
@@ -45,180 +44,157 @@ static int ncache = 0;
 /* cache index of the decoded sound, -1 if it can't be read */
 static int load(const char *file)
 {
-	SDL_AudioSpec spec, dst;
-	Uint8 *raw = NULL, *conv = NULL;
-	Uint32 rawlen;
-	int n, convlen;
+    SDL_AudioSpec spec, dst;
+    Uint8 *raw = NULL, *conv = NULL;
+    Uint32 rawlen;
+    int n, convlen;
 
-	for (n = 0; n<ncache; n++)
-	{
-		if (!strcmp(cache[n].name, file))
-		{
-			return(cache[n].data ? n : -1);
-		}
-	}
-	if (ncache==NCACHE || strlen(file)>=sizeof(cache[0].name))
-	{
-		return(-1);
-	}
+    for (n = 0; n < ncache; n++) {
+        if (!strcmp(cache[n].name, file)) {
+            return cache[n].data ? n : -1;
+        }
+    }
+    if (ncache == NCACHE || strlen(file) >= sizeof(cache[0].name)) {
+        return -1;
+    }
 
-	n = ncache++;
-	strcpy(cache[n].name, file);
-	cache[n].data = NULL;
-	cache[n].frames = 0;
+    n = ncache++;
+    strcpy(cache[n].name, file);
+    cache[n].data = NULL;
+    cache[n].frames = 0;
 
-	if (!SDL_LoadWAV(file, &spec, &raw, &rawlen))
-	{
-		xlog(0, "%s: %s", file, SDL_GetError());
-		return(-1);
-	}
-	dst.format = SDL_AUDIO_F32;
-	dst.channels = 2;
-	dst.freq = dev_spec.freq;
-	if (!SDL_ConvertAudioSamples(&spec, raw, (int)rawlen, &dst, &conv, &convlen))
-	{
-		xlog(0, "%s: %s", file, SDL_GetError());
-		SDL_free(raw);
-		return(-1);
-	}
-	SDL_free(raw);
-	cache[n].data = (float *)conv;
-	cache[n].frames = convlen / (int)(2 * sizeof(float));
-	return(n);
+    if (!SDL_LoadWAV(file, &spec, &raw, &rawlen)) {
+        xlog(0, "%s: %s", file, SDL_GetError());
+        return -1;
+    }
+    dst.format = SDL_AUDIO_F32;
+    dst.channels = 2;
+    dst.freq = dev_spec.freq;
+    if (!SDL_ConvertAudioSamples(&spec, raw, (int)rawlen, &dst, &conv, &convlen)) {
+        xlog(0, "%s: %s", file, SDL_GetError());
+        SDL_free(raw);
+        return -1;
+    }
+    SDL_free(raw);
+    cache[n].data = (float *)conv;
+    cache[n].frames = convlen / (int)(2 * sizeof(float));
+    return n;
 }
 
 /* queue sound s on channel c with DirectSound volume and pan */
 static void queue(int c, int s, int vol, int pan)
 {
-	float gain, gl, gr, *buf;
-	int i, frames = cache[s].frames;
+    float gain, gl, gr, *buf;
+    int i, frames = cache[s].frames;
 
-	if (vol>0)
-	{
-		vol = 0;
-	}
-	if (vol<-10000)
-	{
-		vol = -10000;
-	}
-	if (pan<-10000)
-	{
-		pan = -10000;
-	}
-	if (pan>10000)
-	{
-		pan = 10000;
-	}
-	gain = SDL_powf(10.0f, vol / 2000.0f);
-	gl = gain * (pan>0 ? SDL_powf(10.0f, -pan / 2000.0f) : 1.0f);
-	gr = gain * (pan<0 ? SDL_powf(10.0f, pan / 2000.0f) : 1.0f);
+    if (vol > 0) {
+        vol = 0;
+    }
+    if (vol < -10000) {
+        vol = -10000;
+    }
+    if (pan < -10000) {
+        pan = -10000;
+    }
+    if (pan > 10000) {
+        pan = 10000;
+    }
+    gain = SDL_powf(10.0f, vol / 2000.0f);
+    gl = gain * (pan > 0 ? SDL_powf(10.0f, -pan / 2000.0f) : 1.0f);
+    gr = gain * (pan < 0 ? SDL_powf(10.0f, pan / 2000.0f) : 1.0f);
 
-	buf = SDL_malloc((size_t)frames * 2 * sizeof(float));
-	if (!buf)
-	{
-		return;
-	}
-	for (i = 0; i<frames; i++)
-	{
-		buf[i * 2]     = cache[s].data[i * 2] * gl;
-		buf[i * 2 + 1] = cache[s].data[i * 2 + 1] * gr;
-	}
-	SDL_ClearAudioStream(chan[c]);
-	SDL_PutAudioStreamData(chan[c], buf, frames * 2 * (int)sizeof(float));
-	SDL_FlushAudioStream(chan[c]);
-	SDL_free(buf);
+    buf = SDL_malloc((size_t)frames * 2 * sizeof(float));
+    if (!buf) {
+        return;
+    }
+    for (i = 0; i < frames; i++) {
+        buf[i * 2] = cache[s].data[i * 2] * gl;
+        buf[i * 2 + 1] = cache[s].data[i * 2 + 1] * gr;
+    }
+    SDL_ClearAudioStream(chan[c]);
+    SDL_PutAudioStreamData(chan[c], buf, frames * 2 * (int)sizeof(float));
+    SDL_FlushAudioStream(chan[c]);
+    SDL_free(buf);
 }
 
 /* channel 0: the three songs in turn, as the original sounder() did */
 static void SDLCALL music_more(void *userdata, SDL_AudioStream *stream, int additional, int total)
 {
-	static const char *songs[3] = {"sfx/s2.wav", "sfx/intro.wav", "sfx/mission.wav"};
-	static int song = 0;
-	int s;
+    static const char *songs[3] = {"sfx/s2.wav", "sfx/intro.wav", "sfx/mission.wav"};
+    static int song = 0;
+    int s;
 
-	(void)userdata;
-	(void)stream;
-	(void)additional;
-	(void)total;
-	if (!domusic || SDL_GetAudioStreamQueued(chan[0])>0)
-	{
-		return;
-	}
-	s = load(songs[song]);
-	song = (song + 1) % 3;
-	if (s>=0)
-	{
-		queue(0, s, -300, 0);
-	}
+    (void)userdata;
+    (void)stream;
+    (void)additional;
+    (void)total;
+    if (!domusic || SDL_GetAudioStreamQueued(chan[0]) > 0) {
+        return;
+    }
+    s = load(songs[song]);
+    song = (song + 1) % 3;
+    if (s >= 0) {
+        queue(0, s, -300, 0);
+    }
 }
 
 int init_sound(void)
 {
-	SDL_AudioSpec spec;
-	int n;
+    SDL_AudioSpec spec;
+    int n;
 
-	if (!dosound && !domusic)
-	{
-		return(-1);
-	}
+    if (!dosound && !domusic) {
+        return -1;
+    }
 
-	if (!SDL_InitSubSystem(SDL_INIT_AUDIO))
-	{
-		dosound = domusic = 0;
-		return(-1);
-	}
+    if (!SDL_InitSubSystem(SDL_INIT_AUDIO)) {
+        dosound = domusic = 0;
+        return -1;
+    }
 
-	/* the original's primary buffer format */
-	spec.format = SDL_AUDIO_F32;
-	spec.channels = 2;
-	spec.freq = 22050;
-	dev = SDL_OpenAudioDevice(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec);
-	if (!dev)
-	{
-		dosound = domusic = 0;
-		return(-1);
-	}
-	dev_spec = spec;
+    /* the original's primary buffer format */
+    spec.format = SDL_AUDIO_F32;
+    spec.channels = 2;
+    spec.freq = 22050;
+    dev = SDL_OpenAudioDevice(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec);
+    if (!dev) {
+        dosound = domusic = 0;
+        return -1;
+    }
+    dev_spec = spec;
 
-	for (n = 0; n<NCHAN; n++)
-	{
-		chan[n] = SDL_CreateAudioStream(&dev_spec, NULL);
-		if (!chan[n] || !SDL_BindAudioStream(dev, chan[n]))
-		{
-			dosound = domusic = 0;
-			return(-1);
-		}
-	}
-	SDL_SetAudioStreamGetCallback(chan[0], music_more, NULL);
-	return(0);
+    for (n = 0; n < NCHAN; n++) {
+        chan[n] = SDL_CreateAudioStream(&dev_spec, NULL);
+        if (!chan[n] || !SDL_BindAudioStream(dev, chan[n])) {
+            dosound = domusic = 0;
+            return -1;
+        }
+    }
+    SDL_SetAudioStreamGetCallback(chan[0], music_more, NULL);
+    return 0;
 }
 
 int play_sound(char *file, int vol, int pan)
 {
-	int n, s;
+    int n, s;
 
-	if (!dosound || !dev)
-	{
-		return(0);
-	}
+    if (!dosound || !dev) {
+        return 0;
+    }
 
-	for (n = 1; n<NCHAN; n++)
-	{
-		if (SDL_GetAudioStreamQueued(chan[n])==0)
-		{
-			break;
-		}
-	}
-	if (n==NCHAN)
-	{
-		return(-1);           /* not enough channels, as before */
-	}
+    for (n = 1; n < NCHAN; n++) {
+        if (SDL_GetAudioStreamQueued(chan[n]) == 0) {
+            break;
+        }
+    }
+    if (n == NCHAN) {
+        return -1; /* not enough channels, as before */
+    }
 
-	s = load(file);
-	if (s<0)
-	{
-		return(n);            /* the original also gave the slot and logged the error */
-	}
-	queue(n, s, vol, pan);
-	return(n);
+    s = load(file);
+    if (s < 0) {
+        return n; /* the original also gave the slot and logged the error */
+    }
+    queue(n, s, vol, pan);
+    return n;
 }

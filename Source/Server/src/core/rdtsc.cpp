@@ -13,5 +13,5 @@
 
 unsigned long long rdtsc(void)
 {
-	return(__rdtsc());
+    return __rdtsc();
 }

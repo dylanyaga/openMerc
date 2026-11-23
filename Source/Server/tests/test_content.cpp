@@ -18,260 +18,248 @@
 
 TEST_CASE("toml: the subset we write and read")
 {
-	TomlTable t;
-	std::string err;
+    TomlTable t;
+    std::string err;
 
-	REQUIRE(toml_parse("# a comment\n"
-	                   "a = 12   # trailing comment\n"
-	                   "b = -3\n"
-	                   "s = \"x\\\"y\\\\z\\u0000\\u00E9\\n\"\n"
-	                   "arr = [\n  [1, 2],\n  [3, 4],\n]\n"
-	                   "empty = []\n", t, err));
-	REQUIRE(t.size()==5);
-	CHECK(toml_find(t, "a")->integer==12);
-	CHECK(toml_find(t, "b")->integer==-3);
-	CHECK(toml_find(t, "s")->string==std::string("x\"y\\z\0\xe9\n", 8));     /* \u00XX = one byte */
-	const TomlValue *arr = toml_find(t, "arr");
-	REQUIRE(arr->array.size()==2);
-	CHECK(arr->array[1].array[0].integer==3);
-	CHECK(toml_find(t, "empty")->array.empty());
-	CHECK(toml_find(t, "nothing")==nullptr);
+    REQUIRE(toml_parse("# a comment\n"
+                       "a = 12   # trailing comment\n"
+                       "b = -3\n"
+                       "s = \"x\\\"y\\\\z\\u0000\\u00E9\\n\"\n"
+                       "arr = [\n  [1, 2],\n  [3, 4],\n]\n"
+                       "empty = []\n",
+                       t, err));
+    REQUIRE(t.size() == 5);
+    CHECK(toml_find(t, "a")->integer == 12);
+    CHECK(toml_find(t, "b")->integer == -3);
+    CHECK(toml_find(t, "s")->string == std::string("x\"y\\z\0\xe9\n", 8)); /* \u00XX = one byte */
+    const TomlValue *arr = toml_find(t, "arr");
+    REQUIRE(arr->array.size() == 2);
+    CHECK(arr->array[1].array[0].integer == 3);
+    CHECK(toml_find(t, "empty")->array.empty());
+    CHECK(toml_find(t, "nothing") == nullptr);
 
-	const unsigned char bytes[] = { 'a', '"', 0, 0x7f, 0xff, '\\' };
-	std::string q = toml_quote(bytes, sizeof(bytes));
-	CHECK(q=="\"a\\\"\\u0000\\u007F\\u00FF\\\\\"");
-	REQUIRE(toml_parse("k = " + q + "\n", t, err));
-	CHECK(toml_find(t, "k")->string==std::string((const char *)bytes, sizeof(bytes)));
+    const unsigned char bytes[] = {'a', '"', 0, 0x7f, 0xff, '\\'};
+    std::string q = toml_quote(bytes, sizeof(bytes));
+    CHECK(q == "\"a\\\"\\u0000\\u007F\\u00FF\\\\\"");
+    REQUIRE(toml_parse("k = " + q + "\n", t, err));
+    CHECK(toml_find(t, "k")->string == std::string((const char *)bytes, sizeof(bytes)));
 
-	CHECK_FALSE(toml_parse("a = 1\nb = \"open\n", t, err));
-	CHECK(err.find("line 2")==0);
-	CHECK_FALSE(toml_parse("a = 1\na = 2\n", t, err));
-	CHECK(err.find("set twice")!=std::string::npos);
-	CHECK_FALSE(toml_parse("a = [1, 2\n", t, err));
-	CHECK_FALSE(toml_parse("a = 1 2\n", t, err));
-	CHECK_FALSE(toml_parse("= 1\n", t, err));
+    CHECK_FALSE(toml_parse("a = 1\nb = \"open\n", t, err));
+    CHECK(err.find("line 2") == 0);
+    CHECK_FALSE(toml_parse("a = 1\na = 2\n", t, err));
+    CHECK(err.find("set twice") != std::string::npos);
+    CHECK_FALSE(toml_parse("a = [1, 2\n", t, err));
+    CHECK_FALSE(toml_parse("a = 1 2\n", t, err));
+    CHECK_FALSE(toml_parse("= 1\n", t, err));
 }
 
 namespace {
 
-const char *const FILES[] = { "char.dat", "item.dat", "effect.dat", "tchar.dat", "titem.dat", "global.dat", "map.dat" };
+const char *const FILES[] = {"char.dat", "item.dat", "effect.dat", "tchar.dat", "titem.dat", "global.dat", "map.dat"};
 
 /* the world in world.db, as its seven arrays (World::write_image) */
 std::vector<std::string> dat_files(const fs::path &dir)
 {
-	std::vector<std::string> out;
+    std::vector<std::string> out;
 
-	REQUIRE(storage().open());
-	REQUIRE(world.write_image((dir / "image").c_str()));
-	storage().close();
-	for (const char *f : FILES)
-	{
-		out.push_back(read_file(dir / "image" / f));
-	}
-	return(out);
+    REQUIRE(storage().open());
+    REQUIRE(world.write_image((dir / "image").c_str()));
+    storage().close();
+    for (const char *f : FILES) {
+        out.push_back(read_file(dir / "image" / f));
+    }
+    return out;
 }
 
 /* the one file in <dir> whose name starts with <prefix> */
 fs::path file_for(const fs::path &dir, const std::string &prefix)
 {
-	for (const auto &e : fs::directory_iterator(dir))
-	{
-		if (e.path().filename().string().rfind(prefix, 0)==0)
-		{
-			return(e.path());
-		}
-	}
-	return(fs::path());
+    for (const auto &e : fs::directory_iterator(dir)) {
+        if (e.path().filename().string().rfind(prefix, 0) == 0) {
+            return e.path();
+        }
+    }
+    return fs::path();
 }
 
 int dump(void)
 {
-	int rc = 0;
+    int rc = 0;
 
-	capture_stdout([&] { rc = cmd_dump_content(nullptr); });
-	return(rc);
+    capture_stdout([&] { rc = cmd_dump_content(nullptr); });
+    return rc;
 }
 
 int load(std::string *err = nullptr)
 {
-	int rc = 0;
-	std::string e = capture_stderr([&] { capture_stdout([&] { rc = cmd_load_content(nullptr); }); });
+    int rc = 0;
+    std::string e = capture_stderr([&] { capture_stdout([&] { rc = cmd_load_content(nullptr); }); });
 
-	if (err)
-	{
-		*err = e;
-	}
-	return(rc);
+    if (err) {
+        *err = e;
+    }
+    return rc;
 }
 
 /* with the world open (as the server has it) */
-template<typename F>
-void with_world(F f)
+template <typename F> void with_world(F f)
 {
-	REQUIRE(storage().open());
-	f();
-	storage().close();
+    REQUIRE(storage().open());
+    f();
+    storage().close();
 }
 
 } // namespace
 
 TEST_CASE("content: dump then load changes nothing, byte for byte")
 {
-	TempDir d;
-	Cwd cwd(d.path);
+    TempDir d;
+    Cwd cwd(d.path);
 
-	copy_world(d.path);
-	auto before = dat_files(d.path);
-	REQUIRE(dump()==0);
-	CHECK(fs::exists("content/char_templates"));
-	CHECK(fs::exists(file_for("content/char_templates", "0364-grolm")));
-	CHECK(fs::exists("content/map/00-00.toml"));
-	REQUIRE(load()==0);
-	auto after = dat_files(d.path);
-	for (size_t i = 0; i<before.size(); i++)
-	{
-		INFO(FILES[i]);
-		CHECK(before[i]==after[i]);
-	}
+    copy_world(d.path);
+    auto before = dat_files(d.path);
+    REQUIRE(dump() == 0);
+    CHECK(fs::exists("content/char_templates"));
+    CHECK(fs::exists(file_for("content/char_templates", "0364-grolm")));
+    CHECK(fs::exists("content/map/00-00.toml"));
+    REQUIRE(load() == 0);
+    auto after = dat_files(d.path);
+    for (size_t i = 0; i < before.size(); i++) {
+        INFO(FILES[i]);
+        CHECK(before[i] == after[i]);
+    }
 }
 
 TEST_CASE("content: edits arrive; bad files are refused before anything changes")
 {
-	TempDir d;
-	Cwd cwd(d.path);
-	std::string err;
+    TempDir d;
+    Cwd cwd(d.path);
+    std::string err;
 
-	copy_world(d.path);
-	REQUIRE(dump()==0);
+    copy_world(d.path);
+    REQUIRE(dump() == 0);
 
-	/* a template renamed, another deleted */
-	fs::path grolm = file_for("content/char_templates", "0364-");
-	std::string text = read_file(grolm);
-	size_t at = text.find("name                = \"Grolm\"");
-	REQUIRE(at!=std::string::npos);
-	text.replace(at, strlen("name                = \"Grolm\""), "name                = \"Big Grolm\"");
-	write_file(grolm, text);
-	fs::path gone = file_for("content/char_templates", "0002-");
-	fs::remove(gone);
+    /* a template renamed, another deleted */
+    fs::path grolm = file_for("content/char_templates", "0364-");
+    std::string text = read_file(grolm);
+    size_t at = text.find("name                = \"Grolm\"");
+    REQUIRE(at != std::string::npos);
+    text.replace(at, strlen("name                = \"Grolm\""), "name                = \"Big Grolm\"");
+    write_file(grolm, text);
+    fs::path gone = file_for("content/char_templates", "0002-");
+    fs::remove(gone);
 
-	/* a placed item moved, one removed, a new one added on an empty tile */
-	fs::path door = file_for("content/items", "000008-");
-	text = read_file(door);
-	at = text.find("x                   = 449");
-	REQUIRE(at!=std::string::npos);
-	text.replace(at, strlen("x                   = 449"), "x                   = 450");
-	write_file(door, text);
-	fs::path removed = file_for("content/items", "000003-");
-	fs::remove(removed);
-	int newnr = 0;
-	with_world([&] {
-		for (int n = MAXITEM - 1; n>0 && !newnr; n--)
-		{
-			if (world.items[n].used==USE_EMPTY)
-			{
-				newnr = n;
-			}
-		}
-		CHECK(v(world.map[449 + 369 * MAPX].it)==8u);
-		CHECK(v(world.map[450 + 369 * MAPX].it)==0u);
-		CHECK(v(world.map[10 + 10 * MAPX].it)==0u);
-	});
-	char name[64];
-	snprintf(name, sizeof(name), "content/items/%06d-sign.toml", newnr);
-	write_file(name, "used = 1\nname = \"Sign\"\nx = 10\ny = 10\n");
+    /* a placed item moved, one removed, a new one added on an empty tile */
+    fs::path door = file_for("content/items", "000008-");
+    text = read_file(door);
+    at = text.find("x                   = 449");
+    REQUIRE(at != std::string::npos);
+    text.replace(at, strlen("x                   = 449"), "x                   = 450");
+    write_file(door, text);
+    fs::path removed = file_for("content/items", "000003-");
+    fs::remove(removed);
+    int newnr = 0;
+    with_world([&] {
+        for (int n = MAXITEM - 1; n > 0 && !newnr; n--) {
+            if (world.items[n].used == USE_EMPTY) {
+                newnr = n;
+            }
+        }
+        CHECK(v(world.map[449 + 369 * MAPX].it) == 8u);
+        CHECK(v(world.map[450 + 369 * MAPX].it) == 0u);
+        CHECK(v(world.map[10 + 10 * MAPX].it) == 0u);
+    });
+    char name[64];
+    snprintf(name, sizeof(name), "content/items/%06d-sign.toml", newnr);
+    write_file(name, "used = 1\nname = \"Sign\"\nx = 10\ny = 10\n");
 
-	/* first a bad file: an unknown key; nothing may change */
-	auto before = dat_files(d.path);
-	write_file("content/item_templates/0001-blank-template.toml", "used = 1\nnmae = \"typo\"\n");
-	CHECK(load(&err)==1);
-	CHECK(err.find("unknown key nmae")!=std::string::npos);
-	CHECK(dat_files(d.path)==before);
-	fs::remove("content/item_templates/0001-blank-template.toml");
+    /* first a bad file: an unknown key; nothing may change */
+    auto before = dat_files(d.path);
+    write_file("content/item_templates/0001-blank-template.toml", "used = 1\nnmae = \"typo\"\n");
+    CHECK(load(&err) == 1);
+    CHECK(err.find("unknown key nmae") != std::string::npos);
+    CHECK(dat_files(d.path) == before);
+    fs::remove("content/item_templates/0001-blank-template.toml");
 
-	/* a placed item may not take the number of a carried item */
-	int carried = 0;
-	with_world([&] {
-		for (int n = 1; n<MAXITEM && !carried; n++)
-		{
-			if (world.items[n].used!=USE_EMPTY && world.items[n].carried)
-			{
-				carried = n;
-			}
-		}
-	});
-	REQUIRE(carried>0);
-	snprintf(name, sizeof(name), "content/items/%06d-thief.toml", carried);
-	write_file(name, "used = 1\nname = \"Thief\"\nx = 11\ny = 11\n");
-	CHECK(load(&err)==1);
-	CHECK(err.find("in use elsewhere")!=std::string::npos);
-	CHECK(dat_files(d.path)==before);
-	fs::remove(name);
+    /* a placed item may not take the number of a carried item */
+    int carried = 0;
+    with_world([&] {
+        for (int n = 1; n < MAXITEM && !carried; n++) {
+            if (world.items[n].used != USE_EMPTY && world.items[n].carried) {
+                carried = n;
+            }
+        }
+    });
+    REQUIRE(carried > 0);
+    snprintf(name, sizeof(name), "content/items/%06d-thief.toml", carried);
+    write_file(name, "used = 1\nname = \"Thief\"\nx = 11\ny = 11\n");
+    CHECK(load(&err) == 1);
+    CHECK(err.find("in use elsewhere") != std::string::npos);
+    CHECK(dat_files(d.path) == before);
+    fs::remove(name);
 
-	REQUIRE(load(&err)==0);
-	with_world([&] {
-		CHECK(std::string(world.char_templates[364].name)=="Big Grolm");
-		CHECK(world.char_templates[2].used==USE_EMPTY);
-		CHECK(v(world.item_templates[1].used)==USE_EMPTY);       /* its file was removed too */
-		CHECK(v(world.items[8].x)==450);
-		CHECK(v(world.map[449 + 369 * MAPX].it)==0u);
-		CHECK(v(world.map[450 + 369 * MAPX].it)==8u);
-		CHECK(world.items[3].used==USE_EMPTY);
-		CHECK(std::string(world.items[newnr].name)=="Sign");
-		CHECK(v(world.map[10 + 10 * MAPX].it)==(unsigned int)newnr);
-	});
+    REQUIRE(load(&err) == 0);
+    with_world([&] {
+        CHECK(std::string(world.char_templates[364].name) == "Big Grolm");
+        CHECK(world.char_templates[2].used == USE_EMPTY);
+        CHECK(v(world.item_templates[1].used) == USE_EMPTY); /* its file was removed too */
+        CHECK(v(world.items[8].x) == 450);
+        CHECK(v(world.map[449 + 369 * MAPX].it) == 0u);
+        CHECK(v(world.map[450 + 369 * MAPX].it) == 8u);
+        CHECK(world.items[3].used == USE_EMPTY);
+        CHECK(std::string(world.items[newnr].name) == "Sign");
+        CHECK(v(world.map[10 + 10 * MAPX].it) == (unsigned int)newnr);
+    });
 }
 
 TEST_CASE("content: an edit lands in world.db")
 {
-	TempDir d;
-	Cwd cwd(d.path);
+    TempDir d;
+    Cwd cwd(d.path);
 
-	copy_world(d.path);
-	REQUIRE(dump()==0);
-	fs::path grolm = file_for("content/char_templates", "0364-");
-	std::string text = read_file(grolm);
-	size_t at = text.find("alignment           = -1250");
-	REQUIRE(at!=std::string::npos);
-	text.replace(at, strlen("alignment           = -1250"), "alignment           = -1300");
-	write_file(grolm, text);
-	REQUIRE(load()==0);
+    copy_world(d.path);
+    REQUIRE(dump() == 0);
+    fs::path grolm = file_for("content/char_templates", "0364-");
+    std::string text = read_file(grolm);
+    size_t at = text.find("alignment           = -1250");
+    REQUIRE(at != std::string::npos);
+    text.replace(at, strlen("alignment           = -1250"), "alignment           = -1300");
+    write_file(grolm, text);
+    REQUIRE(load() == 0);
 
-	Db db;
-	REQUIRE(db.open("world.db", false));
-	Stmt st(db, "SELECT alignment FROM char_templates WHERE id=364");
-	REQUIRE(st.step());
-	CHECK(st.integer(0)==-1300);
+    Db db;
+    REQUIRE(db.open("world.db", false));
+    Stmt st(db, "SELECT alignment FROM char_templates WHERE id=364");
+    REQUIRE(st.step());
+    CHECK(st.integer(0) == -1300);
 }
 
 TEST_CASE("content: the fresh world made from content/ dumps back to exactly content/")
 {
-	TempDir d;
-	Cwd cwd(d.path);
-	fs::path committed = source_dir() / "content", seed = source_dir() / ".obj" / "seed" / "world.db";
+    TempDir d;
+    Cwd cwd(d.path);
+    fs::path committed = source_dir() / "content", seed = source_dir() / ".obj" / "seed" / "world.db";
 
-	REQUIRE(fs::is_directory(committed));
-	REQUIRE(fs::exists(seed));          /* make seed (make test does) */
-	fs::copy_file(seed, "world.db");
-	REQUIRE(dump()==0);
+    REQUIRE(fs::is_directory(committed));
+    REQUIRE(fs::exists(seed)); /* make seed (make test does) */
+    fs::copy_file(seed, "world.db");
+    REQUIRE(dump() == 0);
 
-	/* the same files with the same text, both ways */
-	size_t n = 0;
-	for (const auto &e : fs::recursive_directory_iterator("content"))
-	{
-		if (!e.is_regular_file())
-		{
-			continue;
-		}
-		fs::path rel = fs::relative(e.path(), "content");
-		INFO(rel.string() << ": init (load-content, populate) must not change the content");
-		REQUIRE(fs::exists(committed / rel));
-		CHECK(read_file(e.path())==read_file(committed / rel));
-		n++;
-	}
-	size_t m = 0;
-	for (const auto &e : fs::recursive_directory_iterator(committed))
-	{
-		m += e.is_regular_file() && e.path().extension()==".toml";    /* not README.md */
-	}
-	CHECK(m==n);
+    /* the same files with the same text, both ways */
+    size_t n = 0;
+    for (const auto &e : fs::recursive_directory_iterator("content")) {
+        if (!e.is_regular_file()) {
+            continue;
+        }
+        fs::path rel = fs::relative(e.path(), "content");
+        INFO(rel.string() << ": init (load-content, populate) must not change the content");
+        REQUIRE(fs::exists(committed / rel));
+        CHECK(read_file(e.path()) == read_file(committed / rel));
+        n++;
+    }
+    size_t m = 0;
+    for (const auto &e : fs::recursive_directory_iterator(committed)) {
+        m += e.is_regular_file() && e.path().extension() == ".toml"; /* not README.md */
+    }
+    CHECK(m == n);
 }

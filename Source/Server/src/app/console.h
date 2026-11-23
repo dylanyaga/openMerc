@@ -9,9 +9,9 @@
 #include <string>
 #include <vector>
 
-void console_start(int port);   /* before the game loop */
-void console_poll(void);    /* once per game loop pass: runs any complete lines typed */
-void console_finish(void);  /* after the shutdown: last output to clients, close the socket */
+void console_start(int port); /* before the game loop */
+void console_poll(void);      /* once per game loop pass: runs any complete lines typed */
+void console_finish(void);    /* after the shutdown: last output to clients, close the socket */
 
 /* tests: run one line in a capture session, return its output */
 std::string console_test_command(const char *line);

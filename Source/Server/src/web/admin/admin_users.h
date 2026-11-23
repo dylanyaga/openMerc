@@ -15,9 +15,8 @@
 
 class Db;
 
-struct AdminUser
-{
-	std::string name, role, created, last_login;
+struct AdminUser {
+    std::string name, role, created, last_login;
 };
 
 bool admin_role_valid(const std::string &role);
@@ -27,7 +26,8 @@ bool admin_password_hash(const std::string &password, std::string &hash);
 bool admin_password_check(const std::string &password, const std::string &hash);
 
 /* each returns false with a message for people in <err> */
-bool admin_user_add(Db &db, const std::string &name, const std::string &role, const std::string &password, std::string &err);
+bool admin_user_add(Db &db, const std::string &name, const std::string &role, const std::string &password,
+                    std::string &err);
 bool admin_user_password(Db &db, const std::string &name, const std::string &password, std::string &err);
 bool admin_user_role(Db &db, const std::string &name, const std::string &role, std::string &err);
 bool admin_user_remove(Db &db, const std::string &name, std::string &err);

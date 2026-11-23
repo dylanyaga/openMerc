@@ -31,7 +31,6 @@ char *DDERR;
 extern int do_alpha;
 extern int do_shadow;
 
-
 int blockcnt = 0, blocktot = 0, blockgc = 0;
 int alphapix = 0, fullpix = 0;
 
@@ -40,53 +39,49 @@ void display_alpha(unsigned char *alpha, int alphacnt, int xf, int yf, int effec
 FILE *load_pnglib(int nr);
 
 void init_xalloc(void)
-{
-}
+{}
 
 /* blocks carry their size in front, for the usedmem accounting the sprite
    cache uses (was HeapSize() on a Win32 heap) */
 #define XHDR 16
 
-
 void *xmalloc(int size)
 {
-	char *ptr;
+    char *ptr;
 
-	blockcnt++;
-	blocktot++;
+    blockcnt++;
+    blocktot++;
 
-	ptr = malloc(size + XHDR);
-	if (!ptr)
-	{
-		xlog(0, "out of memory (%d bytes)", size);
-		abort();               /* the Win32 heap raised an exception here */
-	}
-	*(int *)ptr = size;
-	usedmem += size + 16;
+    ptr = malloc(size + XHDR);
+    if (!ptr) {
+        xlog(0, "out of memory (%d bytes)", size);
+        abort(); /* the Win32 heap raised an exception here */
+    }
+    *(int *)ptr = size;
+    usedmem += size + 16;
 
-	return(ptr + XHDR);
+    return ptr + XHDR;
 }
 
 void xfree(void *ptr)
 {
-	char *p = (char *)ptr - XHDR;
+    char *p = (char *)ptr - XHDR;
 
-	blockcnt--;
-	usedmem -= *(int *)p + 16;
+    blockcnt--;
+    usedmem -= *(int *)p + 16;
 
-	free(p);
+    free(p);
 }
 
 void *xcalloc(int size1, int size2)
 {
-	char *ptr;
+    char *ptr;
 
-	ptr = xmalloc(size1 * size2);
-	memset(ptr, 0, size1 * size2);
+    ptr = xmalloc(size1 * size2);
+    memset(ptr, 0, size1 * size2);
 
-	return(ptr);
+    return ptr;
 }
-
 
 #define TILE 32
 unsigned short background = 0;
@@ -103,10 +98,9 @@ int MAXX1, MAXY1;
 int RED, GREEN, BLUE;
 int RGBM = -1;
 
-struct memsurf
-{
-	unsigned short *mem;
-	int w, h;               /* pitch == w */
+struct memsurf {
+    unsigned short *mem;
+    int w, h; /* pitch == w */
 };
 typedef struct memsurf *SURFACE;
 
@@ -116,7 +110,7 @@ static struct memsurf back_surf, cache_surf;
    memory now: the frame is copied to the screen by render_flip() */
 SURFACE sur1 = NULL, sur2 = NULL, suro = NULL;
 
-#define CACHE_W 1024   /* largest sprite cache the original tried (vtab[0]) */
+#define CACHE_W 1024 /* largest sprite cache the original tried (vtab[0]) */
 #define CACHE_H 2048
 
 void *load_file(char *file);
@@ -132,180 +126,164 @@ int cachex, cachey;
 
 unsigned int total, left;
 
-
 void render_clear(void)
 {
-	unsigned short *ptr;
-	int n;
+    unsigned short *ptr;
+    int n;
 
-	ptr = render_get_ptr(sur1);
-	if (!ptr)
-	{
-		return;
-	}
-	if (ptr)
-	{
-		for (n = 0; n<MAXX1 * MAXY1; n++)
-		{
-			ptr[n] = 0;
-		}
-	}
-	render_release_ptr(sur1);
+    ptr = render_get_ptr(sur1);
+    if (!ptr) {
+        return;
+    }
+    if (ptr) {
+        for (n = 0; n < MAXX1 * MAXY1; n++) {
+            ptr[n] = 0;
+        }
+    }
+    render_release_ptr(sur1);
 
-	ptr = render_get_ptr(sur2);
-	if (!ptr)
-	{
-		return;
-	}
-	if (ptr)
-	{
-		for (n = 0; n<MAXX1 * MAXY1; n++)
-		{
-			ptr[n] = 0;
-		}
-	}
-	render_release_ptr(sur2);
+    ptr = render_get_ptr(sur2);
+    if (!ptr) {
+        return;
+    }
+    if (ptr) {
+        for (n = 0; n < MAXX1 * MAXY1; n++) {
+            ptr[n] = 0;
+        }
+    }
+    render_release_ptr(sur2);
 
-	ptr = render_get_ptr(suro);
-	if (!ptr)
-	{
-		return;
-	}
-	if (ptr)
-	{
-		for (n = 0; n<MAXCACHE * 1024; n++)
-		{
-			ptr[n] = 0;
-		}
-	}
-	render_release_ptr(suro);
+    ptr = render_get_ptr(suro);
+    if (!ptr) {
+        return;
+    }
+    if (ptr) {
+        for (n = 0; n < MAXCACHE * 1024; n++) {
+            ptr[n] = 0;
+        }
+    }
+    render_release_ptr(suro);
 }
 
-int usedvidmem = 0;   /* kept for the debug output (F11 statistics) */
+int usedvidmem = 0; /* kept for the debug output (F11 statistics) */
 
 int render_init(int x, int y)
 {
-	MAXX = MAXX1 = x;
-	MAXY = MAXY1 = y;
+    MAXX = MAXX1 = x;
+    MAXY = MAXY1 = y;
 
-	/* frames are always RGB565 in memory */
-	RED   = 0xF800;
-	GREEN = 0x07E0;
-	BLUE  = 0x001F;
-	RGBM  = 0;
+    /* frames are always RGB565 in memory */
+    RED = 0xF800;
+    GREEN = 0x07E0;
+    BLUE = 0x001F;
+    RGBM = 0;
 
-	back_surf.w = x;
-	back_surf.h = y;
-	back_surf.mem = calloc((size_t)x * y, sizeof(unsigned short));
+    back_surf.w = x;
+    back_surf.h = y;
+    back_surf.mem = calloc((size_t)x * y, sizeof(unsigned short));
 
-	cache_surf.w = CACHE_W;
-	cache_surf.h = CACHE_H;
-	cache_surf.mem = calloc((size_t)CACHE_W * CACHE_H, sizeof(unsigned short));
+    cache_surf.w = CACHE_W;
+    cache_surf.h = CACHE_H;
+    cache_surf.mem = calloc((size_t)CACHE_W * CACHE_H, sizeof(unsigned short));
 
-	if (!back_surf.mem || !cache_surf.mem)
-	{
-		DDERR = "out of memory";
-		return(-1);
-	}
+    if (!back_surf.mem || !cache_surf.mem) {
+        DDERR = "out of memory";
+        return -1;
+    }
 
-	sur1 = sur2 = &back_surf;
-	suro = &cache_surf;
+    sur1 = sur2 = &back_surf;
+    suro = &cache_surf;
 
-	MAXXOVER = CACHE_W;
-	cachex = CACHE_W / TILE;
-	cachey = CACHE_H / TILE;
-	MAXCACHE = min(65535, cachex * cachey);
+    MAXXOVER = CACHE_W;
+    cachex = CACHE_W / TILE;
+    cachey = CACHE_H / TILE;
+    MAXCACHE = min(65535, cachex * cachey);
 
-	if (plat_video_init(x, y))
-	{
-		DDERR = "could not create the game window";
-		return(-2);
-	}
+    if (plat_video_init(x, y)) {
+        DDERR = "could not create the game window";
+        return -2;
+    }
 
-	render_clear();
+    render_clear();
 
-	return(0);
+    return 0;
 }
 
 void render_deinit(void)
 {
-	plat_video_deinit();
-	sur1 = sur2 = suro = NULL;
-	free(back_surf.mem);
-	free(cache_surf.mem);
-	back_surf.mem  = NULL;
-	cache_surf.mem = NULL;
+    plat_video_deinit();
+    sur1 = sur2 = suro = NULL;
+    free(back_surf.mem);
+    free(cache_surf.mem);
+    back_surf.mem = NULL;
+    cache_surf.mem = NULL;
 }
 void *render_get_ptr(SURFACE sur)
 {
-	return(sur ? sur->mem : NULL);
+    return sur ? sur->mem : NULL;
 }
 
 int render_release_ptr(SURFACE sur)
 {
-	(void)sur;
-	return(0);
+    (void)sur;
+    return 0;
 }
 
 void render_showbar(int xf, int yf, int xs, int ys, unsigned short col)
 {
-	unsigned short *ptr;
-	int x, y, off;
-	int xt, yt, r, g, b;
+    unsigned short *ptr;
+    int x, y, off;
+    int xt, yt, r, g, b;
 
-	ptr = render_get_ptr(sur2);
-	if (ptr==NULL)
-	{
-		return;
-	}
+    ptr = render_get_ptr(sur2);
+    if (ptr == NULL) {
+        return;
+    }
 
-	xt = xf + xs;
-	yt = yf + ys;
+    xt = xf + xs;
+    yt = yf + ys;
 
-	for (y = yf; y<yt; y++)
-	{
-		for (x = xf, off = y * MAXX + xf; x<xt; x++, off++)
-		{
-			switch (RGBM)
-			{
-			case 0: // 565
-				r = ((ptr[off] & 0xF800) >> 11) + ((col & 0xF800) >> 11);
-				g = ((ptr[off] & 0x07E0) >> 5) + ((col & 0x07E0) >> 5);
-				b = ((ptr[off] & 0x001F)) + ((col & 0x001F));
+    for (y = yf; y < yt; y++) {
+        for (x = xf, off = y * MAXX + xf; x < xt; x++, off++) {
+            switch (RGBM) {
+            case 0: // 565
+                r = ((ptr[off] & 0xF800) >> 11) + ((col & 0xF800) >> 11);
+                g = ((ptr[off] & 0x07E0) >> 5) + ((col & 0x07E0) >> 5);
+                b = (ptr[off] & 0x001F) + (col & 0x001F);
 
-				r /= 3;
-				g /= 3;
-				b /= 3;
+                r /= 3;
+                g /= 3;
+                b /= 3;
 
-				ptr[off] = (unsigned short)((r << 11) + (g << 5) + b);
-				break;
-			case 1: // 555
-				r = ((ptr[off] & 0x7C00) >> 10) + ((col & 0x7C00) >> 10);
-				g = ((ptr[off] & 0x03E0) >> 5) + ((col & 0x03E0) >> 5);
-				b = ((ptr[off] & 0x001F)) + ((col & 0x001F));
+                ptr[off] = (unsigned short)((r << 11) + (g << 5) + b);
+                break;
+            case 1: // 555
+                r = ((ptr[off] & 0x7C00) >> 10) + ((col & 0x7C00) >> 10);
+                g = ((ptr[off] & 0x03E0) >> 5) + ((col & 0x03E0) >> 5);
+                b = (ptr[off] & 0x001F) + (col & 0x001F);
 
-				r /= 3;
-				g /= 3;
-				b /= 3;
+                r /= 3;
+                g /= 3;
+                b /= 3;
 
-				ptr[off] = (unsigned short)((r << 10) + (g << 5) + b);
-				break;
-			case 2: // 555
-				b = ((ptr[off] & 0x7C00) >> 10) + ((col & 0x7C00) >> 10);
-				g = ((ptr[off] & 0x03E0) >> 5) + ((col & 0x03E0) >> 5);
-				r = ((ptr[off] & 0x001F)) + ((col & 0x001F));
+                ptr[off] = (unsigned short)((r << 10) + (g << 5) + b);
+                break;
+            case 2: // 555
+                b = ((ptr[off] & 0x7C00) >> 10) + ((col & 0x7C00) >> 10);
+                g = ((ptr[off] & 0x03E0) >> 5) + ((col & 0x03E0) >> 5);
+                r = (ptr[off] & 0x001F) + (col & 0x001F);
 
-				r /= 3;
-				g /= 3;
-				b /= 3;
+                r /= 3;
+                g /= 3;
+                b /= 3;
 
-				ptr[off] = (unsigned short)((b << 10) + (g << 5) + r);
-				break;
-			}
-		}
-	}
+                ptr[off] = (unsigned short)((b << 10) + (g << 5) + r);
+                break;
+            }
+        }
+    }
 
-	render_release_ptr(sur2);
+    render_release_ptr(sur2);
 }
 
 /* solid rectangle, clipped to the screen (used by the setup screen) */
@@ -313,650 +291,543 @@ void render_showbar(int xf, int yf, int xs, int ys, unsigned short col)
    what was drawn there (e.g. text) without touching the background */
 void render_dimrect(int xf, int yf, int xs, int ys, unsigned short bg)
 {
-	unsigned short *ptr, half_bg = (unsigned short)((bg >> 1) & 0x7BEF);
-	int x, y;
+    unsigned short *ptr, half_bg = (unsigned short)((bg >> 1) & 0x7BEF);
+    int x, y;
 
-	if (xf<0)
-	{
-		xs += xf;
-		xf = 0;
-	}
-	if (yf<0)
-	{
-		ys += yf;
-		yf = 0;
-	}
-	if (xf + xs>MAXX)
-	{
-		xs = MAXX - xf;
-	}
-	if (yf + ys>MAXY)
-	{
-		ys = MAXY - yf;
-	}
-	ptr = render_get_ptr(sur2);
-	if (!ptr || xs<=0 || ys<=0)
-	{
-		return;
-	}
-	for (y = yf; y<yf + ys; y++)
-	{
-		for (x = xf; x<xf + xs; x++)
-		{
-			unsigned short *p = &ptr[y * MAXX + x];
+    if (xf < 0) {
+        xs += xf;
+        xf = 0;
+    }
+    if (yf < 0) {
+        ys += yf;
+        yf = 0;
+    }
+    if (xf + xs > MAXX) {
+        xs = MAXX - xf;
+    }
+    if (yf + ys > MAXY) {
+        ys = MAXY - yf;
+    }
+    ptr = render_get_ptr(sur2);
+    if (!ptr || xs <= 0 || ys <= 0) {
+        return;
+    }
+    for (y = yf; y < yf + ys; y++) {
+        for (x = xf; x < xf + xs; x++) {
+            unsigned short *p = &ptr[y * MAXX + x];
 
-			if (*p!=bg)
-			{
-				*p = (unsigned short)(((*p >> 1) & 0x7BEF) + half_bg);
-			}
-		}
-	}
-	render_release_ptr(sur2);
+            if (*p != bg) {
+                *p = (unsigned short)(((*p >> 1) & 0x7BEF) + half_bg);
+            }
+        }
+    }
+    render_release_ptr(sur2);
 }
 
 void render_fillrect(int xf, int yf, int xs, int ys, unsigned short col)
 {
-	unsigned short *ptr;
-	int x, y;
+    unsigned short *ptr;
+    int x, y;
 
-	if (xf<0)
-	{
-		xs += xf;
-		xf = 0;
-	}
-	if (yf<0)
-	{
-		ys += yf;
-		yf = 0;
-	}
-	if (xf + xs>MAXX)
-	{
-		xs = MAXX - xf;
-	}
-	if (yf + ys>MAXY)
-	{
-		ys = MAXY - yf;
-	}
-	ptr = render_get_ptr(sur2);
-	if (!ptr || xs<=0 || ys<=0)
-	{
-		return;
-	}
-	for (y = yf; y<yf + ys; y++)
-	{
-		for (x = xf; x<xf + xs; x++)
-		{
-			ptr[y * MAXX + x] = col;
-		}
-	}
-	render_release_ptr(sur2);
+    if (xf < 0) {
+        xs += xf;
+        xf = 0;
+    }
+    if (yf < 0) {
+        ys += yf;
+        yf = 0;
+    }
+    if (xf + xs > MAXX) {
+        xs = MAXX - xf;
+    }
+    if (yf + ys > MAXY) {
+        ys = MAXY - yf;
+    }
+    ptr = render_get_ptr(sur2);
+    if (!ptr || xs <= 0 || ys <= 0) {
+        return;
+    }
+    for (y = yf; y < yf + ys; y++) {
+        for (x = xf; x < xf + xs; x++) {
+            ptr[y * MAXX + x] = col;
+        }
+    }
+    render_release_ptr(sur2);
 }
 
 void render_showbox(int xf, int yf, int xs, int ys, unsigned short col)
 {
-	unsigned short *ptr;
-	int x, y, off;
-	int xt, yt;
+    unsigned short *ptr;
+    int x, y, off;
+    int xt, yt;
 
-	ptr = render_get_ptr(sur2);
-	if (ptr==NULL)
-	{
-		return;
-	}
+    ptr = render_get_ptr(sur2);
+    if (ptr == NULL) {
+        return;
+    }
 
-	xt = xf + xs;
-	yt = yf + ys;
+    xt = xf + xs;
+    yt = yf + ys;
 
-	for (y = yf; y<=yt; y++)
-	{
-		for (x = xf, off = y * MAXX + xf; x<=xt; x++, off++)
-		{
-			if (x!=xf && x!=xt && y!=yf && y!=yt)
-			{
-				continue;
-			}
-			ptr[off] = col;
-		}
-	}
+    for (y = yf; y <= yt; y++) {
+        for (x = xf, off = y * MAXX + xf; x <= xt; x++, off++) {
+            if (x != xf && x != xt && y != yf && y != yt) {
+                continue;
+            }
+            ptr[off] = col;
+        }
+    }
 
-	render_release_ptr(sur2);
+    render_release_ptr(sur2);
 }
 
 int render_set_background(int color)
 {
-	background = (unsigned short)color;   /* transparent colour for render_copytile */
+    background = (unsigned short)color; /* transparent colour for render_copytile */
 
-	return(0);
+    return 0;
 }
-
 
 // copy tile nr from offscreen to x,y at surface sur
 int render_copytile(int nr, int x, int y, SURFACE sur, int mapcheck)
 {
-	unsigned short *from, *to;
-	int left, top, w, h, yy, xx;
-	int  xs = 0, ys = 0, xe = 0, ye = 0;
+    unsigned short *from, *to;
+    int left, top, w, h, yy, xx;
+    int xs = 0, ys = 0, xe = 0, ye = 0;
 
-	if (!mapcheck)
-	{
-		if (x<-31 || y<-31 || x>=MODEX || y>=MODEY)
-		{
-			return( 0);
-		}
+    if (!mapcheck) {
+        if (x < -31 || y < -31 || x >= MODEX || y >= MODEY) {
+            return 0;
+        }
 
-		if (x<0)
-		{
-			xs = -x;
-			x  = 0;
-		}
-		if (y<0)
-		{
-			ys = -y;
-			y  = 0;
-		}
+        if (x < 0) {
+            xs = -x;
+            x = 0;
+        }
+        if (y < 0) {
+            ys = -y;
+            y = 0;
+        }
 
-		if (x + 32>=MODEX)
-		{
-			xe = x - MODEX + 32;
-		}
-		if (y + 32>=MODEY)
-		{
-			ye = y - MODEY + 32;
-		}
-	}
-	else
-	{
-		if (x<-31 || y<170 || x>=MODEX || y>=MODEY)
-		{
-			return( 0);
-		}
+        if (x + 32 >= MODEX) {
+            xe = x - MODEX + 32;
+        }
+        if (y + 32 >= MODEY) {
+            ye = y - MODEY + 32;
+        }
+    } else {
+        if (x < -31 || y < 170 || x >= MODEX || y >= MODEY) {
+            return 0;
+        }
 
-		if (x<0)
-		{
-			xs = -x;
-			x  = 0;
-		}
-		if (y<200)
-		{
-			ys = -y + 200;
-			y  = 200;
-		}
+        if (x < 0) {
+            xs = -x;
+            x = 0;
+        }
+        if (y < 200) {
+            ys = -y + 200;
+            y = 200;
+        }
 
-		if (x + 32>=MODEX)
-		{
-			xe = x - MODEX + 32;
-		}
-		if (y + 32>=MODEY)
-		{
-			ye = y - MODEY + 32;
-		}
-	}
+        if (x + 32 >= MODEX) {
+            xe = x - MODEX + 32;
+        }
+        if (y + 32 >= MODEY) {
+            ye = y - MODEY + 32;
+        }
+    }
 
-	left = (nr % cachex) * TILE + xs;
-	top  = (nr / cachex) * TILE + ys;
-	w = TILE - xe - xs;
-	h = TILE - ye - ys;
+    left = (nr % cachex) * TILE + xs;
+    top = (nr / cachex) * TILE + ys;
+    w = TILE - xe - xs;
+    h = TILE - ye - ys;
 
-	/* colour-keyed copy from the tile cache (was a DirectDraw BltFast
+    /* colour-keyed copy from the tile cache (was a DirectDraw BltFast
 	   with DDBLTFAST_SRCCOLORKEY; same logic as the old DBBltFast) */
-	from = suro->mem + top * MAXXOVER + left;
-	to   = sur->mem + y * MAXX + x;
-	for (yy = 0; yy<h; yy++)
-	{
-		for (xx = 0; xx<w; xx++)
-		{
-			if (from[xx]!=background)
-			{
-				to[xx] = from[xx];
-			}
-		}
-		from += MAXXOVER;
-		to   += MAXX;
-	}
-	return(0);
+    from = suro->mem + top * MAXXOVER + left;
+    to = sur->mem + y * MAXX + x;
+    for (yy = 0; yy < h; yy++) {
+        for (xx = 0; xx < w; xx++) {
+            if (from[xx] != background) {
+                to[xx] = from[xx];
+            }
+        }
+        from += MAXXOVER;
+        to += MAXX;
+    }
+    return 0;
 }
 
 void render_alphaeffect_magic_1(int nr, int str, int xpos, int ypos, int xoff, int yoff)
 {
-	int rx, ry;
-	unsigned short *dst, d;
-	int x, y, dstx, dsty, e;
-	int r, g, b, r1, g1, b1, e2;
+    int rx, ry;
+    unsigned short *dst, d;
+    int x, y, dstx, dsty, e;
+    int r, g, b, r1, g1, b1, e2;
 
-	rx = (xpos / 2) + (ypos / 2) - (2 * 16) + 32 + XPOS;
-	if (xpos<0 && (xpos & 1))
-	{
-		rx--;
-	}
-	if (ypos<0 && (ypos & 1))
-	{
-		rx--;
-	}
-	ry = (xpos / 4) - (ypos / 4) + YPOS - 2 * 32;
-	if (xpos<0 && (xpos & 3))
-	{
-		ry--;
-	}
-	if (ypos<0 && (ypos & 3))
-	{
-		ry++;
-	}
+    rx = (xpos / 2) + (ypos / 2) - (2 * 16) + 32 + XPOS;
+    if (xpos < 0 && (xpos & 1)) {
+        rx--;
+    }
+    if (ypos < 0 && (ypos & 1)) {
+        rx--;
+    }
+    ry = (xpos / 4) - (ypos / 4) + YPOS - 2 * 32;
+    if (xpos < 0 && (xpos & 3)) {
+        ry--;
+    }
+    if (ypos < 0 && (ypos & 3)) {
+        ry++;
+    }
 
-	rx += xoff;
-	ry += yoff;
+    rx += xoff;
+    ry += yoff;
 
-	dst = render_get_ptr(sur2);
+    dst = render_get_ptr(sur2);
 
-	dstx = rx;
-	dsty = ry;
+    dstx = rx;
+    dsty = ry;
 
-	for (y = 0; y<64; y++)
-	{
-		if (dsty + y<200 || dsty + y>=MODEY)
-		{
-			continue;
-		}
-		for (x = 0; x<64; x++)
-		{
-			if (dstx + x<0 || dstx + x>=MODEX)
-			{
-				continue;
-			}
+    for (y = 0; y < 64; y++) {
+        if (dsty + y < 200 || dsty + y >= MODEY) {
+            continue;
+        }
+        for (x = 0; x < 64; x++) {
+            if (dstx + x < 0 || dstx + x >= MODEX) {
+                continue;
+            }
 
-			d = dst[(dstx + x) + (dsty + y) * MODEX];
+            d = dst[(dstx + x) + (dsty + y) * MODEX];
 
-			r1 = (d & 0x7C00) >> 10;
-			g1 = (d & 0x03E0) >> 5;
-			b1 = (d & 0x001F);
+            r1 = (d & 0x7C00) >> 10;
+            g1 = (d & 0x03E0) >> 5;
+            b1 = (d & 0x001F);
 
-			e = 32;
-			if (x<32)
-			{
-				e -= 32 - x;
-			}
-			if (x>31)
-			{
-				e -= x - 31;
-			}
-			if (y<16)
-			{
-				e -= 16 - y;
-			}
-			if (y>55)
-			{
-				e -= (y - 55) * 2;
-			}
-			if (e<0)
-			{
-				e = 0;
-			}
-			e /= max(1, str);
+            e = 32;
+            if (x < 32) {
+                e -= 32 - x;
+            }
+            if (x > 31) {
+                e -= x - 31;
+            }
+            if (y < 16) {
+                e -= 16 - y;
+            }
+            if (y > 55) {
+                e -= (y - 55) * 2;
+            }
+            if (e < 0) {
+                e = 0;
+            }
+            e /= max(1, str);
 
-			e2 = 0;
-			if (nr & 1)
-			{
-				e2 += e;
-			}
-			if (nr & 2)
-			{
-				e2 += e;
-			}
-			if (nr & 4)
-			{
-				e2 += e;
-			}
+            e2 = 0;
+            if (nr & 1) {
+                e2 += e;
+            }
+            if (nr & 2) {
+                e2 += e;
+            }
+            if (nr & 4) {
+                e2 += e;
+            }
 
-			r = r1 - e2 / 2;
-			if (r<0)
-			{
-				r = 0;
-			}
-			g = g1 - e2 / 2;
-			if (g<0)
-			{
-				g = 0;
-			}
-			b = b1 - e2 / 2;
-			if (b<0)
-			{
-				b = 0;
-			}
+            r = r1 - e2 / 2;
+            if (r < 0) {
+                r = 0;
+            }
+            g = g1 - e2 / 2;
+            if (g < 0) {
+                g = 0;
+            }
+            b = b1 - e2 / 2;
+            if (b < 0) {
+                b = 0;
+            }
 
-			if (nr & 1)
-			{
-				r = r + e;
-				if (r>31)
-				{
-					r = 31;
-				}
-			}
-			if (nr & 2)
-			{
-				g = g + e;
-				if (g>31)
-				{
-					g = 31;
-				}
-			}
-			if (nr & 4)
-			{
-				b = b + e;
-				if (b>31)
-				{
-					b = 31;
-				}
-			}
-			dst[(dstx + x) + (dsty + y) * MODEX] = (unsigned short)((r << 10) + (g << 5) + b);
-		}
-	}
+            if (nr & 1) {
+                r = r + e;
+                if (r > 31) {
+                    r = 31;
+                }
+            }
+            if (nr & 2) {
+                g = g + e;
+                if (g > 31) {
+                    g = 31;
+                }
+            }
+            if (nr & 4) {
+                b = b + e;
+                if (b > 31) {
+                    b = 31;
+                }
+            }
+            dst[(dstx + x) + (dsty + y) * MODEX] = (unsigned short)((r << 10) + (g << 5) + b);
+        }
+    }
 
-	render_release_ptr(sur2);
-
+    render_release_ptr(sur2);
 }
 
 void render_alphaeffect_magic_0(int nr, int str, int xpos, int ypos, int xoff, int yoff)
 {
-	int rx, ry;
-	unsigned short *dst, d;
-	int x, y, dstx, dsty, e;
-	int r, g, b, r1, g1, b1, e2;
+    int rx, ry;
+    unsigned short *dst, d;
+    int x, y, dstx, dsty, e;
+    int r, g, b, r1, g1, b1, e2;
 
-	rx = (xpos / 2) + (ypos / 2) - (2 * 16) + 32 + XPOS;
-	if (xpos<0 && (xpos & 1))
-	{
-		rx--;
-	}
-	if (ypos<0 && (ypos & 1))
-	{
-		rx--;
-	}
-	ry = (xpos / 4) - (ypos / 4) + YPOS - 2 * 32;
-	if (xpos<0 && (xpos & 3))
-	{
-		ry--;
-	}
-	if (ypos<0 && (ypos & 3))
-	{
-		ry++;
-	}
+    rx = (xpos / 2) + (ypos / 2) - (2 * 16) + 32 + XPOS;
+    if (xpos < 0 && (xpos & 1)) {
+        rx--;
+    }
+    if (ypos < 0 && (ypos & 1)) {
+        rx--;
+    }
+    ry = (xpos / 4) - (ypos / 4) + YPOS - 2 * 32;
+    if (xpos < 0 && (xpos & 3)) {
+        ry--;
+    }
+    if (ypos < 0 && (ypos & 3)) {
+        ry++;
+    }
 
-	rx += xoff;
-	ry += yoff;
+    rx += xoff;
+    ry += yoff;
 
-	dst = render_get_ptr(sur2);
+    dst = render_get_ptr(sur2);
 
-	dstx = rx;
-	dsty = ry;
+    dstx = rx;
+    dsty = ry;
 
-	for (y = 0; y<64; y++)
-	{
-		if (dsty + y<200 || dsty + y>=MODEY)
-		{
-			continue;
-		}
-		for (x = 0; x<64; x++)
-		{
-			if (dstx + x<0 || dstx + x>=MODEX)
-			{
-				continue;
-			}
+    for (y = 0; y < 64; y++) {
+        if (dsty + y < 200 || dsty + y >= MODEY) {
+            continue;
+        }
+        for (x = 0; x < 64; x++) {
+            if (dstx + x < 0 || dstx + x >= MODEX) {
+                continue;
+            }
 
-			d = dst[(dstx + x) + (dsty + y) * MAXX];
+            d = dst[(dstx + x) + (dsty + y) * MAXX];
 
-			r1 = (d & 0xF800) >> 11;
-			g1 = (d & 0x07E0) >> 5;
-			b1 = (d & 0x001F);
+            r1 = (d & 0xF800) >> 11;
+            g1 = (d & 0x07E0) >> 5;
+            b1 = (d & 0x001F);
 
-			e = 32;
-			if (x<32)
-			{
-				e -= 32 - x;
-			}
-			if (x>31)
-			{
-				e -= x - 31;
-			}
-			if (y<16)
-			{
-				e -= 16 - y;
-			}
-			if (y>55)
-			{
-				e -= (y - 55) * 2;
-			}
-			if (e<0)
-			{
-				e = 0;
-			}
-			e /= max(1, str);
+            e = 32;
+            if (x < 32) {
+                e -= 32 - x;
+            }
+            if (x > 31) {
+                e -= x - 31;
+            }
+            if (y < 16) {
+                e -= 16 - y;
+            }
+            if (y > 55) {
+                e -= (y - 55) * 2;
+            }
+            if (e < 0) {
+                e = 0;
+            }
+            e /= max(1, str);
 
-			e2 = 0;
-			if (nr & 1)
-			{
-				e2 += e;
-			}
-			if (nr & 2)
-			{
-				e2 += e;
-			}
-			if (nr & 4)
-			{
-				e2 += e;
-			}
+            e2 = 0;
+            if (nr & 1) {
+                e2 += e;
+            }
+            if (nr & 2) {
+                e2 += e;
+            }
+            if (nr & 4) {
+                e2 += e;
+            }
 
-			r = r1 - e2 / 2;
-			if (r<0)
-			{
-				r = 0;
-			}
-			g = g1 - e2;
-			if (g<0)
-			{
-				g = 0;
-			}
-			b = b1 - e2 / 2;
-			if (b<0)
-			{
-				b = 0;
-			}
+            r = r1 - e2 / 2;
+            if (r < 0) {
+                r = 0;
+            }
+            g = g1 - e2;
+            if (g < 0) {
+                g = 0;
+            }
+            b = b1 - e2 / 2;
+            if (b < 0) {
+                b = 0;
+            }
 
-			if (nr & 1)
-			{
-				r = r + e;
-				if (r>31)
-				{
-					r = 31;
-				}
-			}
-			if (nr & 2)
-			{
-				g = g + e * 2;
-				if (g>63)
-				{
-					g = 63;
-				}
-			}
-			if (nr & 4)
-			{
-				b = b + e;
-				if (b>31)
-				{
-					b = 31;
-				}
-			}
-			dst[(dstx + x) + (dsty + y) * MAXX] = (unsigned short)((r << 11) + (g << 5) + b);
-		}
-	}
+            if (nr & 1) {
+                r = r + e;
+                if (r > 31) {
+                    r = 31;
+                }
+            }
+            if (nr & 2) {
+                g = g + e * 2;
+                if (g > 63) {
+                    g = 63;
+                }
+            }
+            if (nr & 4) {
+                b = b + e;
+                if (b > 31) {
+                    b = 31;
+                }
+            }
+            dst[(dstx + x) + (dsty + y) * MAXX] = (unsigned short)((r << 11) + (g << 5) + b);
+        }
+    }
 
-	render_release_ptr(sur2);
+    render_release_ptr(sur2);
 }
 
 void render_alphaeffect_magic(int nr, int str, int xpos, int ypos, int xoff, int yoff)
 {
-	if (RGBM==1)
-	{
-		render_alphaeffect_magic_1(nr, str, xpos, ypos, xoff, yoff);
-	}
-	else
-	{
-		render_alphaeffect_magic_0(nr, str, xpos, ypos, xoff, yoff);
-	}
+    if (RGBM == 1) {
+        render_alphaeffect_magic_1(nr, str, xpos, ypos, xoff, yoff);
+    } else {
+        render_alphaeffect_magic_0(nr, str, xpos, ypos, xoff, yoff);
+    }
 }
-
-
 
 void render_flip(void)
 {
-	plat_present(back_surf.mem, MAXX, MAXY);
+    plat_present(back_surf.mem, MAXX, MAXY);
 }
 
 /* Translate direct draw error code to human readable form. */
-
 
 /* -------------
    Helper routines for render_load_bitmap
    ------------- */
 
-static void*__mem = NULL;
-static int  __msize = 0;
+static void *__mem = NULL;
+static int __msize = 0;
 
 void *load_file(char *file)
 {
-	int handle;
-	int size;
-	unsigned char *ptr;
+    int handle;
+    int size;
+    unsigned char *ptr;
 
-	handle = open(file, O_RDONLY | O_BINARY);
-	if (handle==-1)
-	{
-		return(NULL);
-	} // xlog(0,"File not found: %s",strerror(errno));
-	size = lseek(handle, 0L, SEEK_END);
-	lseek(handle, 0L, SEEK_SET);
-	if (size>__msize)
-	{
-		if (__mem)
-		{
-			xfree(__mem);
-		}
-		__msize = max(2 * 1024 * 2024, size);
-		__mem = xmalloc(__msize);
-	}
-	ptr = __mem;
-	if (!ptr)
-	{
-		xlog(0, "memory low");
-		return( NULL);
-	}
-	if (!read_all(handle, ptr, size))
-	{
-		close(handle);
-		xlog(0, "could not read %s", file);
-		return(NULL);
-	}
-	close(handle);
+    handle = open(file, O_RDONLY | O_BINARY);
+    if (handle == -1) {
+        return NULL;
+    } // xlog(0,"File not found: %s",strerror(errno));
+    size = lseek(handle, 0L, SEEK_END);
+    lseek(handle, 0L, SEEK_SET);
+    if (size > __msize) {
+        if (__mem) {
+            xfree(__mem);
+        }
+        __msize = max(2 * 1024 * 2024, size);
+        __mem = xmalloc(__msize);
+    }
+    ptr = __mem;
+    if (!ptr) {
+        xlog(0, "memory low");
+        return NULL;
+    }
+    if (!read_all(handle, ptr, size)) {
+        close(handle);
+        xlog(0, "could not read %s", file);
+        return NULL;
+    }
+    close(handle);
 
-	return(ptr);
+    return ptr;
 }
-
 
 /* Load a bitmap and return it's contents */
 
 static unsigned int le16(const unsigned char *p)
 {
-	return(p[0] | (p[1] << 8));
+    return p[0] | (p[1] << 8);
 }
 
 static unsigned int le32(const unsigned char *p)
 {
-	return(p[0] | (p[1] << 8) | (p[2] << 16) | ((unsigned int)p[3] << 24));
+    return p[0] | (p[1] << 8) | (p[2] << 16) | ((unsigned int)p[3] << 24);
 }
 
 /* Load an uncompressed 8/16/24/32-bit .bmp as RGB565 (replaces the GDI
    CreateDIBitmap/GetBitmapBits conversion to the 16-bit display format) */
 void *render_load_bitmap(char *name, int *xs, int *ys, SURFACE sur)
 {
-	unsigned char *ptr, *bits, *row, *pal;
-	unsigned short *target;
-	int w, h, bpp, comp, stride, x, y, topdown, ncol;
-	unsigned int r, g, b, v;
+    unsigned char *ptr, *bits, *row, *pal;
+    unsigned short *target;
+    int w, h, bpp, comp, stride, x, y, topdown, ncol;
+    unsigned int r, g, b, v;
 
-	(void)sur;
+    (void)sur;
 
-	ptr = load_file(name);
-	if (ptr==NULL)
-	{
-		return(NULL);
-	}
-	if (ptr[0]!='B' || ptr[1]!='M')
-	{
-		xlog(0, "%s: not a bmp file", name);
-		return(NULL);
-	}
+    ptr = load_file(name);
+    if (ptr == NULL) {
+        return NULL;
+    }
+    if (ptr[0] != 'B' || ptr[1] != 'M') {
+        xlog(0, "%s: not a bmp file", name);
+        return NULL;
+    }
 
-	bits = ptr + le32(ptr + 10);
-	w = (int)le32(ptr + 18);
-	h = (int)le32(ptr + 22);
-	bpp  = le16(ptr + 28);
-	comp = le32(ptr + 30);
-	ncol = le32(ptr + 46);
-	pal  = ptr + 14 + le32(ptr + 14);
-	topdown = h<0;
-	if (topdown)
-	{
-		h = -h;
-	}
-	if (w<1 || h<1 || (comp!=0 && !(comp==3 && bpp==16)) ||
-	    (bpp!=8 && bpp!=16 && bpp!=24 && bpp!=32))
-	{
-		xlog(0, "%s: unsupported bmp format (%d bpp, compression %d)", name, bpp, comp);
-		return(NULL);
-	}
-	if (bpp==8 && ncol==0)
-	{
-		ncol = 256;
-	}
+    bits = ptr + le32(ptr + 10);
+    w = (int)le32(ptr + 18);
+    h = (int)le32(ptr + 22);
+    bpp = le16(ptr + 28);
+    comp = le32(ptr + 30);
+    ncol = le32(ptr + 46);
+    pal = ptr + 14 + le32(ptr + 14);
+    topdown = h < 0;
+    if (topdown) {
+        h = -h;
+    }
+    if (w < 1 || h < 1 || (comp != 0 && !(comp == 3 && bpp == 16)) ||
+        (bpp != 8 && bpp != 16 && bpp != 24 && bpp != 32)) {
+        xlog(0, "%s: unsupported bmp format (%d bpp, compression %d)", name, bpp, comp);
+        return NULL;
+    }
+    if (bpp == 8 && ncol == 0) {
+        ncol = 256;
+    }
 
-	*xs = w;
-	*ys = h;
-	stride = ((w * bpp + 31) / 32) * 4;
-	target = xmalloc(w * h * 2);
+    *xs = w;
+    *ys = h;
+    stride = ((w * bpp + 31) / 32) * 4;
+    target = xmalloc(w * h * 2);
 
-	for (y = 0; y<h; y++)
-	{
-		row = bits + (size_t)(topdown ? y : h - 1 - y) * stride;
-		for (x = 0; x<w; x++)
-		{
-			switch (bpp)
-			{
-			case 8:
-				v = row[x];
-				b = pal[v * 4];
-				g = pal[v * 4 + 1];
-				r = pal[v * 4 + 2];
-				break;
-			case 16:
-				v = le16(row + x * 2);
-				if (comp==3)    /* 565 */
-				{
-					target[y * w + x] = (unsigned short)v;
-					continue;
-				}
-				r = ((v >> 10) & 31) << 3;  /* 555 */
-				g = ((v >> 5) & 31) << 3;
-				b = (v & 31) << 3;
-				break;
-			default:  /* 24, 32 */
-				b = row[x * (bpp / 8)];
-				g = row[x * (bpp / 8) + 1];
-				r = row[x * (bpp / 8) + 2];
-				break;
-			}
-			target[y * w + x] = (unsigned short)(((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3));
-		}
-	}
+    for (y = 0; y < h; y++) {
+        row = bits + (size_t)(topdown ? y : h - 1 - y) * stride;
+        for (x = 0; x < w; x++) {
+            switch (bpp) {
+            case 8:
+                v = row[x];
+                b = pal[v * 4];
+                g = pal[v * 4 + 1];
+                r = pal[v * 4 + 2];
+                break;
+            case 16:
+                v = le16(row + x * 2);
+                if (comp == 3) /* 565 */
+                {
+                    target[y * w + x] = (unsigned short)v;
+                    continue;
+                }
+                r = ((v >> 10) & 31) << 3; /* 555 */
+                g = ((v >> 5) & 31) << 3;
+                b = (v & 31) << 3;
+                break;
+            default: /* 24, 32 */
+                b = row[x * (bpp / 8)];
+                g = row[x * (bpp / 8) + 1];
+                r = row[x * (bpp / 8) + 2];
+                break;
+            }
+            target[y * w + x] = (unsigned short)(((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3));
+        }
+    }
 
-	return(target);
+    return target;
 }
 
 /* ------------------
@@ -971,25 +842,22 @@ void *render_load_bitmap(char *name, int *xs, int *ys, SURFACE sur)
 
 #define current_tick plat_ticks_ms()
 
-
-struct sprtab
-{
-	unsigned short *image; // null means not loaded
-	unsigned char *alpha; // null means no alpha information present
-	unsigned short *cache;
-	unsigned char xs; // in tiles
-	unsigned char ys; // in tiles
-	unsigned short alphacnt;
-	unsigned int ticker;
-	unsigned short avgcol;
+struct sprtab {
+    unsigned short *image; // null means not loaded
+    unsigned char *alpha;  // null means no alpha information present
+    unsigned short *cache;
+    unsigned char xs; // in tiles
+    unsigned char ys; // in tiles
+    unsigned short alphacnt;
+    unsigned int ticker;
+    unsigned short avgcol;
 };
 
-struct cachetab
-{
-	unsigned int sprite;
-	unsigned int ticker;
-	unsigned int effect;
-	unsigned int visible;
+struct cachetab {
+    unsigned int sprite;
+    unsigned int ticker;
+    unsigned int effect;
+    unsigned int visible;
 };
 
 static struct sprtab *sprtab = NULL;
@@ -999,137 +867,117 @@ int render_cache_hit = 0, render_cache_miss = 0;
 
 void free_2nd_cache(void)
 {
-	int n, m, old = 0, tmp, t;
+    int n, m, old = 0, tmp, t;
 
-	t = plat_ticks_ms();
+    t = plat_ticks_ms();
 
-	while (usedmem + 256 * 1024>maxmem)
-	{
-		for (n = 0; n<MAXSPRITE; n++)
-		{
-			if (!sprtab[n].image)
-			{
-				continue;
-			}
-			if (!sprtab[n].ticker)
-			{
-				continue;
-			}
-			tmp = t - sprtab[n].ticker;
-			if (tmp>old)
-			{
-				old = tmp;
-			}
-		}
-		old -= old / 3;
-		for (n = 0; n<MAXSPRITE; n++)
-		{
-			if (!sprtab[n].image)
-			{
-				continue;
-			}
-			if (!sprtab[n].ticker)
-			{
-				continue;
-			}
-			tmp = t - sprtab[n].ticker;
+    while (usedmem + 256 * 1024 > maxmem) {
+        for (n = 0; n < MAXSPRITE; n++) {
+            if (!sprtab[n].image) {
+                continue;
+            }
+            if (!sprtab[n].ticker) {
+                continue;
+            }
+            tmp = t - sprtab[n].ticker;
+            if (tmp > old) {
+                old = tmp;
+            }
+        }
+        old -= old / 3;
+        for (n = 0; n < MAXSPRITE; n++) {
+            if (!sprtab[n].image) {
+                continue;
+            }
+            if (!sprtab[n].ticker) {
+                continue;
+            }
+            tmp = t - sprtab[n].ticker;
 
-			if (tmp>old)
-			{
-				for (m = 0; m<MAXEFFECT * sprtab[n].xs * sprtab[n].ys; m++)
-				{
-					tmp = sprtab[n].cache[m];
-					if (cachetab[tmp].sprite)
-					{
-						usedvid--;
-						cachetab[tmp].sprite  = 0;
-						cachetab[tmp].ticker  = 0;
-						cachetab[tmp].effect  = 0;
-						cachetab[tmp].visible = 0;
-					}
-				}
-				xfree(sprtab[n].cache);
-				blockgc++;
-				xfree(sprtab[n].image);
-				blockgc++;
+            if (tmp > old) {
+                for (m = 0; m < MAXEFFECT * sprtab[n].xs * sprtab[n].ys; m++) {
+                    tmp = sprtab[n].cache[m];
+                    if (cachetab[tmp].sprite) {
+                        usedvid--;
+                        cachetab[tmp].sprite = 0;
+                        cachetab[tmp].ticker = 0;
+                        cachetab[tmp].effect = 0;
+                        cachetab[tmp].visible = 0;
+                    }
+                }
+                xfree(sprtab[n].cache);
+                blockgc++;
+                xfree(sprtab[n].image);
+                blockgc++;
 
-				if (sprtab[n].alpha)
-				{
-					free(sprtab[n].alpha);
-				}
+                if (sprtab[n].alpha) {
+                    free(sprtab[n].alpha);
+                }
 
-				sprtab[n].image = NULL;
-				sprtab[n].alpha = NULL;
-				sprtab[n].alphacnt = 0;
-				sprtab[n].ticker = 0;
-				sprtab[n].avgcol = 0;
-			}
-
-		}
-	}
+                sprtab[n].image = NULL;
+                sprtab[n].alpha = NULL;
+                sprtab[n].alphacnt = 0;
+                sprtab[n].ticker = 0;
+                sprtab[n].avgcol = 0;
+            }
+        }
+    }
 }
 
 unsigned short avgcolor(unsigned short *ptr, int xs, int ys)
 {
-	int size = xs * ys, n;
-	int r = 0, g = 0, b = 0, c = 0;
+    int size = xs * ys, n;
+    int r = 0, g = 0, b = 0, c = 0;
 
-	for (n = 0; n<size; n++)
-	{
-		switch (RGBM)
-		{
-		case 0:
-			if (ptr[n]!=0xf81f)
-			{
-				r += ((ptr[n] & 0xF800) >> 11);
-				g += ((ptr[n] & 0x07E0) >> 5);
-				b += ((ptr[n] & 0x001F));
-				c++;
-			}
-			break;
-		case 1:
-			if (ptr[n]!=0x7c1f)
-			{
-				r += ((ptr[n] & 0x7C00) >> 10);
-				g += ((ptr[n] & 0x03E0) >> 5);
-				b += ((ptr[n] & 0x001F));
-				c++;
-			}
-			break;
-		case 2:
-			if (ptr[n]!=0xf81f)
-			{
-				b += ((ptr[n] & 0x7C00) >> 10);
-				g += ((ptr[n] & 0x03E0) >> 5);
-				r += ((ptr[n] & 0x001F));
-				c++;
-			}
-			break;
-		}
-	}
-	if (c)
-	{
-		r /= c;
-		g /= c;
-		b /= c;
-	}
+    for (n = 0; n < size; n++) {
+        switch (RGBM) {
+        case 0:
+            if (ptr[n] != 0xf81f) {
+                r += ((ptr[n] & 0xF800) >> 11);
+                g += ((ptr[n] & 0x07E0) >> 5);
+                b += (ptr[n] & 0x001F);
+                c++;
+            }
+            break;
+        case 1:
+            if (ptr[n] != 0x7c1f) {
+                r += ((ptr[n] & 0x7C00) >> 10);
+                g += ((ptr[n] & 0x03E0) >> 5);
+                b += (ptr[n] & 0x001F);
+                c++;
+            }
+            break;
+        case 2:
+            if (ptr[n] != 0xf81f) {
+                b += ((ptr[n] & 0x7C00) >> 10);
+                g += ((ptr[n] & 0x03E0) >> 5);
+                r += (ptr[n] & 0x001F);
+                c++;
+            }
+            break;
+        }
+    }
+    if (c) {
+        r /= c;
+        g /= c;
+        b /= c;
+    }
 
-	switch (RGBM)
-	{
-	case 0:
-		return((unsigned short)((r << 11) + (g << 5) + b));
-	case 1:
-		return((unsigned short)((r << 10) + (g << 5) + b));
-	case 2:
-		return((unsigned short)((b << 11) + (g << 5) + r));
-	default:
-		return( 42);
-	}
+    switch (RGBM) {
+    case 0:
+        return (unsigned short)((r << 11) + (g << 5) + b);
+    case 1:
+        return (unsigned short)((r << 10) + (g << 5) + b);
+    case 2:
+        return (unsigned short)((b << 11) + (g << 5) + r);
+    default:
+        return 42;
+    }
 }
 
 int get_avgcol(int nr)
 {
-	return(sprtab[nr].avgcol);
+    return sprtab[nr].avgcol;
 }
 
 void *conv_load(int nr, int *xs, int *ys);
@@ -1138,153 +986,138 @@ extern char path[];
 
 void render_load_sprite(int nr)
 {
-	int xs, ys, alphacnt = 0;
-	unsigned short *optr  = NULL;
-	unsigned char * alpha = NULL;
-	char buf[80];
-	FILE *fp;
+    int xs, ys, alphacnt = 0;
+    unsigned short *optr = NULL;
+    unsigned char *alpha = NULL;
+    char buf[80];
+    FILE *fp;
 
-	if (usedmem>maxmem)
-	{
-		free_2nd_cache();
-	}
+    if (usedmem > maxmem) {
+        free_2nd_cache();
+    }
 
-	if (!optr)   // try to load from single png file
-	{
-		sprintf(buf, "%sgfx/%05d.png", path, nr);
-		fp = fopen(buf, "rb");
-		if (fp)
-		{
-			optr = render_load_png(fp, &xs, &ys, &alpha, &alphacnt);
-			fclose(fp);
-		}
-	}
-	if (!optr)    // try to load from pnglib
-	{
-		fp = load_pnglib(nr);
-		if (fp)
-		{
-			optr = render_load_png(fp, &xs, &ys, &alpha, &alphacnt);
-		}
-	}
-	if (!optr)    // try to load from single bmp file
-	{
-		sprintf(buf, "%sgfx/%05d.bmp", path, nr);
-		optr = render_load_bitmap(buf, &xs, &ys, suro);
-	}
-	if (!optr)   // try to load from bmplib
-	{
-		optr = conv_load(nr, &xs, &ys);
-	}
-	if (!optr)   // not found!
-	{
-		sprintf(buf, "Sprite %d is missing", nr);
-		xlog(0, buf);
-		return;
-	}
+    if (!optr) // try to load from single png file
+    {
+        sprintf(buf, "%sgfx/%05d.png", path, nr);
+        fp = fopen(buf, "rb");
+        if (fp) {
+            optr = render_load_png(fp, &xs, &ys, &alpha, &alphacnt);
+            fclose(fp);
+        }
+    }
+    if (!optr) // try to load from pnglib
+    {
+        fp = load_pnglib(nr);
+        if (fp) {
+            optr = render_load_png(fp, &xs, &ys, &alpha, &alphacnt);
+        }
+    }
+    if (!optr) // try to load from single bmp file
+    {
+        sprintf(buf, "%sgfx/%05d.bmp", path, nr);
+        optr = render_load_bitmap(buf, &xs, &ys, suro);
+    }
+    if (!optr) // try to load from bmplib
+    {
+        optr = conv_load(nr, &xs, &ys);
+    }
+    if (!optr) // not found!
+    {
+        sprintf(buf, "Sprite %d is missing", nr);
+        xlog(0, buf);
+        return;
+    }
 
-	sprtab[nr].image = optr;
-	sprtab[nr].alpha = alpha;
-	sprtab[nr].alphacnt = (unsigned short)alphacnt;
-	sprtab[nr].xs = (unsigned char)(xs / TILE);
-	sprtab[nr].ys = (unsigned char)(ys / TILE);
-	sprtab[nr].avgcol = avgcolor(optr, xs, ys);
+    sprtab[nr].image = optr;
+    sprtab[nr].alpha = alpha;
+    sprtab[nr].alphacnt = (unsigned short)alphacnt;
+    sprtab[nr].xs = (unsigned char)(xs / TILE);
+    sprtab[nr].ys = (unsigned char)(ys / TILE);
+    sprtab[nr].avgcol = avgcolor(optr, xs, ys);
 
-	sprtab[nr].cache = xcalloc(MAXEFFECT * sizeof(short), sprtab[nr].xs * sprtab[nr].ys);
+    sprtab[nr].cache = xcalloc(MAXEFFECT * sizeof(short), sprtab[nr].xs * sprtab[nr].ys);
 }
 
 void render_invalidate_cache(void)
 {
-	int n;
+    int n;
 
-	for (n = 0; n<MAXCACHE; n++)
-	{
-		cachetab[n].ticker  = 0;
-		cachetab[n].sprite  = 0;
-		cachetab[n].effect  = 0;
-		cachetab[n].visible = 0;
-	}
-	usedvid = 0;
+    for (n = 0; n < MAXCACHE; n++) {
+        cachetab[n].ticker = 0;
+        cachetab[n].sprite = 0;
+        cachetab[n].effect = 0;
+        cachetab[n].visible = 0;
+    }
+    usedvid = 0;
 }
 
 void render_init_sprites(void)
 {
-	{
-		// Windows caps this at 2 GB for 32-bit programs, which the original
-		// relied on: maxmem is an int. On 64-bit the full RAM size is reported
-		// and wrapped to a negative maxmem, so free_2nd_cache() never finished.
-		unsigned long long total = plat_total_ram();
+    {
+        // Windows caps this at 2 GB for 32-bit programs, which the original
+        // relied on: maxmem is an int. On 64-bit the full RAM size is reported
+        // and wrapped to a negative maxmem, so free_2nd_cache() never finished.
+        unsigned long long total = plat_total_ram();
 
-		if (total>0x7FFFFFFF)
-		{
-			total = 0x7FFFFFFF;
-		}
-		maxmem = max(8192 * 1024, (int)(total - 8192 * 1024));
-	}
-	maxvid = MAXCACHE;
+        if (total > 0x7FFFFFFF) {
+            total = 0x7FFFFFFF;
+        }
+        maxmem = max(8192 * 1024, (int)(total - 8192 * 1024));
+    }
+    maxvid = MAXCACHE;
 
-	if (!sprtab)
-	{
-		sprtab = xcalloc(MAXSPRITE, sizeof(struct sprtab));
-	}
-	if (!cachetab)
-	{
-		cachetab = xcalloc(MAXCACHE, sizeof(struct cachetab));
-	}
+    if (!sprtab) {
+        sprtab = xcalloc(MAXSPRITE, sizeof(struct sprtab));
+    }
+    if (!cachetab) {
+        cachetab = xcalloc(MAXCACHE, sizeof(struct cachetab));
+    }
 
-	render_set_background(RED + BLUE);
+    render_set_background(RED + BLUE);
 }
 
-#define LEFFECT (gamma_level-4880)     //120
+#define LEFFECT (gamma_level - 4880) //120
 
 int gamma_level = 5000;
 
 #pragma argsused
 unsigned short do_effect(unsigned short val, int effect, int seed1, int seed2, int sprite)
 {
-	int r, g, b, invis = 0, tmp, grey = 0, infra = 0, water = 0, red = 0, green = 0;
+    int r, g, b, invis = 0, tmp, grey = 0, infra = 0, water = 0, red = 0, green = 0;
 
-	if (effect & 16)
-	{
-		effect -= 16;
-		red = 1;
-	}                                    //red border
-	if (effect & 32)
-	{
-		effect -= 32;
-		green   = 1;
-	}                                      //green border
-	if (effect & 64)
-	{
-		effect -= 64;
-		invis   = 1;
-	}                                       //blackened out
-	if (effect & 128)
-	{
-		effect -= 128;
-		grey = 1;
-	}                                        //grey scale
-	if (effect & 256)
-	{
-		effect -= 256;
-		infra   = 1;
-	}                                         //grey scale
-	if (effect & 512)
-	{
-		effect -= 512;
-		water   = 1;
-	}                                         //grey scale
+    if (effect & 16) {
+        effect -= 16;
+        red = 1;
+    } //red border
+    if (effect & 32) {
+        effect -= 32;
+        green = 1;
+    } //green border
+    if (effect & 64) {
+        effect -= 64;
+        invis = 1;
+    } //blackened out
+    if (effect & 128) {
+        effect -= 128;
+        grey = 1;
+    } //grey scale
+    if (effect & 256) {
+        effect -= 256;
+        infra = 1;
+    } //grey scale
+    if (effect & 512) {
+        effect -= 512;
+        water = 1;
+    } //grey scale
 
-	switch (RGBM)
-	{
-	case 0:
-		if (val!=0xf81f)
-		{
-			r = (val & 0xf800) >> 11;
-			g = (val & 0x07e0) >> 5;
-			b = (val & 0x001f);
+    switch (RGBM) {
+    case 0:
+        if (val != 0xf81f) {
+            r = (val & 0xf800) >> 11;
+            g = (val & 0x07e0) >> 5;
+            b = (val & 0x001f);
 
-			/* !!!!!!!!  color channel stuff
+            /* !!!!!!!!  color channel stuff
 			   if (sprite>2000+30*1024) {
 			   int r2=0,g2=0,b2=0;
 
@@ -1310,950 +1143,801 @@ unsigned short do_effect(unsigned short val, int effect, int seed1, int seed2, i
 
 			   } !!!!!! */
 
-			if (effect)
-			{
-				r = (r * LEFFECT) / (effect * effect + LEFFECT);
-				g = (g * LEFFECT) / (effect * effect + LEFFECT);
-				b = (b * LEFFECT) / (effect * effect + LEFFECT);
-			}
+            if (effect) {
+                r = (r * LEFFECT) / (effect * effect + LEFFECT);
+                g = (g * LEFFECT) / (effect * effect + LEFFECT);
+                b = (b * LEFFECT) / (effect * effect + LEFFECT);
+            }
 
-			if (grey)
-			{
-				tmp = (r + (g / 2) + b) / 6;
-				r = tmp;
-				b = tmp;
-				g = tmp * 2;
-			}
+            if (grey) {
+                tmp = (r + (g / 2) + b) / 6;
+                r = tmp;
+                b = tmp;
+                g = tmp * 2;
+            }
 
-			if (infra)
-			{
-				tmp = (r + (g / 2) + b) / 3;
-				r = tmp;
-				b = 0;
-				g = 0;
-			}
+            if (infra) {
+                tmp = (r + (g / 2) + b) / 3;
+                r = tmp;
+                b = 0;
+                g = 0;
+            }
 
-			if (water)
-			{
-				tmp = (r + (g / 2) + b) / 2;
-				if (tmp>31)
-				{
-					tmp = 31;
-				}
-				r = (r + tmp) / 3;
-				b = (b + tmp);
-				if (b>31)
-				{
-					b = 31;
-				}
-				g = ((g + tmp) / 3) * 2;
-			}
+            if (water) {
+                tmp = (r + (g / 2) + b) / 2;
+                if (tmp > 31) {
+                    tmp = 31;
+                }
+                r = (r + tmp) / 3;
+                b = (b + tmp);
+                if (b > 31) {
+                    b = 31;
+                }
+                g = ((g + tmp) / 3) * 2;
+            }
 
-			if (gamma_level!=5000)
-			{
-				r = r * gamma_level / 5000;
-				if (r>31)
-				{
-					r = 31;
-				}
-				g = g * gamma_level / 5000;
-				if (g>63)
-				{
-					g = 63;
-				}
-				b = b * gamma_level / 5000;
-				if (b>31)
-				{
-					b = 31;
-				}
-			}
+            if (gamma_level != 5000) {
+                r = r * gamma_level / 5000;
+                if (r > 31) {
+                    r = 31;
+                }
+                g = g * gamma_level / 5000;
+                if (g > 63) {
+                    g = 63;
+                }
+                b = b * gamma_level / 5000;
+                if (b > 31) {
+                    b = 31;
+                }
+            }
 
-			//if (red) { r+=15; if (r>31) r=31; }
+            //if (red) { r+=15; if (r>31) r=31; }
 
-			if (red)
-			{
-				r *= 2;
-				if (r>31)
-				{
-					r = 31;
-				}
-				g *= 2;
-				if (g>63)
-				{
-					g = 63;
-				}
-				b *= 2;
-				if (b>31)
-				{
-					b = 31;
-				}
-			}
+            if (red) {
+                r *= 2;
+                if (r > 31) {
+                    r = 31;
+                }
+                g *= 2;
+                if (g > 63) {
+                    g = 63;
+                }
+                b *= 2;
+                if (b > 31) {
+                    b = 31;
+                }
+            }
 
-			if (green)
-			{
-				g += 31;
-				if (g>63)
-				{
-					g = 63;
-				}
-			}
+            if (green) {
+                g += 31;
+                if (g > 63) {
+                    g = 63;
+                }
+            }
 
-			if (invis)
-			{
-				r = g = b = 0;
-			}
+            if (invis) {
+                r = g = b = 0;
+            }
 
-			return((unsigned short)((r << 11) + (g << 5) + b));
-		}
-		else
-		{
-			return( val);
-		}
+            return (unsigned short)((r << 11) + (g << 5) + b);
+        } else {
+            return val;
+        }
 
-	case 1:
-		if (val!=0x7C1F)
-		{
-			r = (val & 0x7C00) >> 10;
-			g = (val & 0x03E0) >> 5;
-			b = (val & 0x001F);
+    case 1:
+        if (val != 0x7C1F) {
+            r = (val & 0x7C00) >> 10;
+            g = (val & 0x03E0) >> 5;
+            b = (val & 0x001F);
 
-			if (effect)
-			{
-				r = (r * LEFFECT) / (effect * effect + LEFFECT);
-				g = (g * LEFFECT) / (effect * effect + LEFFECT);
-				b = (b * LEFFECT) / (effect * effect + LEFFECT);
-			}
+            if (effect) {
+                r = (r * LEFFECT) / (effect * effect + LEFFECT);
+                g = (g * LEFFECT) / (effect * effect + LEFFECT);
+                b = (b * LEFFECT) / (effect * effect + LEFFECT);
+            }
 
-			if (grey)
-			{
-				tmp = (r + g + b) / 6;
-				r = tmp;
-				b = tmp;
-				g = tmp;
-			}
+            if (grey) {
+                tmp = (r + g + b) / 6;
+                r = tmp;
+                b = tmp;
+                g = tmp;
+            }
 
-			if (infra)
-			{
-				tmp = (r + g + b) / 3;
-				r = tmp;
-				b = 0;
-				g = 0;
-			}
+            if (infra) {
+                tmp = (r + g + b) / 3;
+                r = tmp;
+                b = 0;
+                g = 0;
+            }
 
-			if (water)
-			{
-				tmp = (r + g + b) / 2;
-				if (tmp>31)
-				{
-					tmp = 31;
-				}
-				r = (r + tmp) / 3;
-				b = (b + tmp);
-				if (b>31)
-				{
-					b = 31;
-				}
-				g = (g + tmp) / 3;
-			}
+            if (water) {
+                tmp = (r + g + b) / 2;
+                if (tmp > 31) {
+                    tmp = 31;
+                }
+                r = (r + tmp) / 3;
+                b = (b + tmp);
+                if (b > 31) {
+                    b = 31;
+                }
+                g = (g + tmp) / 3;
+            }
 
-			if (gamma_level!=5000)
-			{
-				r = r * gamma_level / 5000;
-				if (r>31)
-				{
-					r = 31;
-				}
-				g = g * gamma_level / 5000;
-				if (g>31)
-				{
-					g = 31;
-				}
-				b = b * gamma_level / 5000;
-				if (b>31)
-				{
-					b = 31;
-				}
-			}
+            if (gamma_level != 5000) {
+                r = r * gamma_level / 5000;
+                if (r > 31) {
+                    r = 31;
+                }
+                g = g * gamma_level / 5000;
+                if (g > 31) {
+                    g = 31;
+                }
+                b = b * gamma_level / 5000;
+                if (b > 31) {
+                    b = 31;
+                }
+            }
 
-			if (red)
-			{
-				r += 15;
-				if (r>31)
-				{
-					r = 31;
-				}
-			}
-			if (green)
-			{
-				g += 15;
-				if (g>31)
-				{
-					g = 31;
-				}
-			}
+            if (red) {
+                r += 15;
+                if (r > 31) {
+                    r = 31;
+                }
+            }
+            if (green) {
+                g += 15;
+                if (g > 31) {
+                    g = 31;
+                }
+            }
 
-			if (invis)
-			{
-				r = g = b = 0;
-			}
+            if (invis) {
+                r = g = b = 0;
+            }
 
-			return((unsigned short)((r << 10) + (g << 5) + b));
-		}
-		else
-		{
-			return( val);
-		}
+            return (unsigned short)((r << 10) + (g << 5) + b);
+        } else {
+            return val;
+        }
 
-	case 2:
-		if (val!=0xf81f)
-		{
-			b = (val & 0xf800) >> 11;
-			g = (val & 0x07e0) >> 5;
-			r = (val & 0x001f);
+    case 2:
+        if (val != 0xf81f) {
+            b = (val & 0xf800) >> 11;
+            g = (val & 0x07e0) >> 5;
+            r = (val & 0x001f);
 
-			if (effect)
-			{
-				r = (r * LEFFECT) / (effect * effect + LEFFECT);
-				g = (g * LEFFECT) / (effect * effect + LEFFECT);
-				b = (b * LEFFECT) / (effect * effect + LEFFECT);
-			}
+            if (effect) {
+                r = (r * LEFFECT) / (effect * effect + LEFFECT);
+                g = (g * LEFFECT) / (effect * effect + LEFFECT);
+                b = (b * LEFFECT) / (effect * effect + LEFFECT);
+            }
 
-			if (invis)
-			{
-				r = g = b = 0;
-			}
+            if (invis) {
+                r = g = b = 0;
+            }
 
-			if (grey)
-			{
-				tmp = (r + (g / 2) + b) / 6;
-				r = tmp;
-				b = tmp;
-				g = tmp * 2;
-			}
+            if (grey) {
+                tmp = (r + (g / 2) + b) / 6;
+                r = tmp;
+                b = tmp;
+                g = tmp * 2;
+            }
 
-			if (infra)
-			{
-				tmp = (r + (g / 2) + b) / 3;
-				r = tmp;
-				b = 0;
-				g = 0;
-			}
+            if (infra) {
+                tmp = (r + (g / 2) + b) / 3;
+                r = tmp;
+                b = 0;
+                g = 0;
+            }
 
-			if (water)
-			{
-				tmp = (r + g + b) / 2;
-				if (tmp>31)
-				{
-					tmp = 31;
-				}
-				r = (r + tmp) / 3;
-				b = (b + tmp);
-				if (b>31)
-				{
-					b = 31;
-				}
-				g = (g + tmp) / 3;
-			}
+            if (water) {
+                tmp = (r + g + b) / 2;
+                if (tmp > 31) {
+                    tmp = 31;
+                }
+                r = (r + tmp) / 3;
+                b = (b + tmp);
+                if (b > 31) {
+                    b = 31;
+                }
+                g = (g + tmp) / 3;
+            }
 
-			if (gamma_level!=5000)
-			{
-				r = r * gamma_level / 5000;
-				if (r>31)
-				{
-					r = 31;
-				}
-				g = g * gamma_level / 5000;
-				if (g>63)
-				{
-					g = 63;
-				}
-				b = b * gamma_level / 5000;
-				if (b>31)
-				{
-					b = 31;
-				}
-			}
+            if (gamma_level != 5000) {
+                r = r * gamma_level / 5000;
+                if (r > 31) {
+                    r = 31;
+                }
+                g = g * gamma_level / 5000;
+                if (g > 63) {
+                    g = 63;
+                }
+                b = b * gamma_level / 5000;
+                if (b > 31) {
+                    b = 31;
+                }
+            }
 
-			return((unsigned short)((b << 11) + (g << 5) + r));
-		}
-		else
-		{
-			return( val);
-		}
+            return (unsigned short)((b << 11) + (g << 5) + r);
+        } else {
+            return val;
+        }
 
-	default:
-		return( val);
-	}
+    default:
+        return val;
+    }
 }
 
 int tile2cache(int tile, int sprite, int xpos, int ypos, int xs, int effect)
 {
-	int cx, cy, sx, sy, x, y, visible = 0;
-	unsigned short *screen, *image;
+    int cx, cy, sx, sy, x, y, visible = 0;
+    unsigned short *screen, *image;
 
-	screen = render_get_ptr(suro);
-	if (!screen)
-	{
-		return( 0);
-	}
+    screen = render_get_ptr(suro);
+    if (!screen) {
+        return 0;
+    }
 
-	image = sprtab[sprite].image;
+    image = sprtab[sprite].image;
 
-	cx = (tile % cachex) * TILE;
-	cy = (tile / cachex) * TILE;
+    cx = (tile % cachex) * TILE;
+    cy = (tile / cachex) * TILE;
 
-	sx = xpos * 32;
-	sy = ypos * 32;
+    sx = xpos * 32;
+    sy = ypos * 32;
 
-	screen += cx + cy * MAXXOVER;
-	image  += sx + sy * xs * 32;
+    screen += cx + cy * MAXXOVER;
+    image += sx + sy * xs * 32;
 
-	for (y = 0; y<32; y++)
-	{
-		for (x = 0; x<32; x++)
-		{
-			if ((*screen = do_effect(*image, effect, x, y, sprite))!=background)
-			{
-				visible = 1;
-			}
-			image++;
-			screen++;
-		}
-		screen += MAXXOVER - 32;
-		image  += (xs - 1) * 32;
-	}
+    for (y = 0; y < 32; y++) {
+        for (x = 0; x < 32; x++) {
+            if ((*screen = do_effect(*image, effect, x, y, sprite)) != background) {
+                visible = 1;
+            }
+            image++;
+            screen++;
+        }
+        screen += MAXXOVER - 32;
+        image += (xs - 1) * 32;
+    }
 
+    render_release_ptr(suro);
 
-	render_release_ptr(suro);
-
-	return(visible);
+    return visible;
 }
 
 int gettile(unsigned int sprite, unsigned int effect, int x, int y, int xs)
 {
-	int n, old = 0;
-	unsigned int nr, oldrec = 0;
+    int n, old = 0;
+    unsigned int nr, oldrec = 0;
 
-	nr = (sprite << 16) + x + y * xs;
+    nr = (sprite << 16) + x + y * xs;
 
-	n = sprtab[sprite].cache[(x + y * xs) * MAXEFFECT + effect];
-	if (cachetab[n].sprite==nr && cachetab[n].effect==effect)
-	{
-		cachetab[n].ticker = 0;
-		render_cache_hit++;
-		if (!cachetab[n].visible)
-		{
-			invisible++;
-			return( -1);
-		}
-		return(n);
-	}
+    n = sprtab[sprite].cache[(x + y * xs) * MAXEFFECT + effect];
+    if (cachetab[n].sprite == nr && cachetab[n].effect == effect) {
+        cachetab[n].ticker = 0;
+        render_cache_hit++;
+        if (!cachetab[n].visible) {
+            invisible++;
+            return -1;
+        }
+        return n;
+    }
 
-	for (n = 0; n<MAXCACHE; n++)
-	{
-		if (cachetab[n].sprite==0)
-		{
-			oldrec = 0x7fffffff;
-			old = n;
-		}
-		if (cachetab[n].ticker>oldrec)
-		{
-			oldrec = cachetab[n].ticker;
-			old = n;
-		}
-		cachetab[n].ticker++;
-	}
-	render_cache_miss++;
+    for (n = 0; n < MAXCACHE; n++) {
+        if (cachetab[n].sprite == 0) {
+            oldrec = 0x7fffffff;
+            old = n;
+        }
+        if (cachetab[n].ticker > oldrec) {
+            oldrec = cachetab[n].ticker;
+            old = n;
+        }
+        cachetab[n].ticker++;
+    }
+    render_cache_miss++;
 
-	if (oldrec==0x7fffffff)
-	{
-		usedvid++;
-	}
+    if (oldrec == 0x7fffffff) {
+        usedvid++;
+    }
 
-	cachetab[old].visible = tile2cache(old, sprite, x, y, xs, effect);
-	cachetab[old].sprite  = nr;
-	cachetab[old].ticker  = random(1024) + 24;
-	cachetab[old].effect  = effect;
-	sprtab[sprite].cache[(x + y * xs) * MAXEFFECT + effect] = (short)old;
+    cachetab[old].visible = tile2cache(old, sprite, x, y, xs, effect);
+    cachetab[old].sprite = nr;
+    cachetab[old].ticker = random(1024) + 24;
+    cachetab[old].effect = effect;
+    sprtab[sprite].cache[(x + y * xs) * MAXEFFECT + effect] = (short)old;
 
-	if (!cachetab[old].visible)
-	{
-		invisible++;
-		return( -1);
-	}
+    if (!cachetab[old].visible) {
+        invisible++;
+        return -1;
+    }
 
-	return(old);
+    return old;
 }
 
 void copysprite(int nr, int effect, int xpos, int ypos, int xoff, int yoff)
 {
-	unsigned int x, y, xs, ys, n, rx, ry;
+    unsigned int x, y, xs, ys, n, rx, ry;
 
-	if (nr==0)
-	{
-		return;
-	}
+    if (nr == 0) {
+        return;
+    }
 
-	// image loaded?
-	if (!sprtab[nr].image)
-	{
-		render_load_sprite(nr);
-	}
-	if (!sprtab[nr].image)
-	{
-		return;
-	}
+    // image loaded?
+    if (!sprtab[nr].image) {
+        render_load_sprite(nr);
+    }
+    if (!sprtab[nr].image) {
+        return;
+    }
 
-	xs = sprtab[nr].xs;
-	ys = sprtab[nr].ys;
-	sprtab[nr].ticker = current_tick;
+    xs = sprtab[nr].xs;
+    ys = sprtab[nr].ys;
+    sprtab[nr].ticker = current_tick;
 
-	rx = (xpos / 2) + (ypos / 2) - (xs * 16) + 32 + XPOS - ((TILEX - 34) / 2 * 32);
-	if (xpos<0 && (xpos & 1))
-	{
-		rx--;
-	}
-	if (ypos<0 && (ypos & 1))
-	{
-		rx--;
-	}
-	ry = (xpos / 4) - (ypos / 4) + YPOS - ys * 32;
-	if (xpos<0 && (xpos & 3))
-	{
-		ry--;
-	}
-	if (ypos<0 && (ypos & 3))
-	{
-		ry++;
-	}
+    rx = (xpos / 2) + (ypos / 2) - (xs * 16) + 32 + XPOS - ((TILEX - 34) / 2 * 32);
+    if (xpos < 0 && (xpos & 1)) {
+        rx--;
+    }
+    if (ypos < 0 && (ypos & 1)) {
+        rx--;
+    }
+    ry = (xpos / 4) - (ypos / 4) + YPOS - ys * 32;
+    if (xpos < 0 && (xpos & 3)) {
+        ry--;
+    }
+    if (ypos < 0 && (ypos & 3)) {
+        ry++;
+    }
 
-	rx += xoff;
-	ry += yoff;
+    rx += xoff;
+    ry += yoff;
 
-	for (y = 0; y<ys; y++)
-	{
-		for (x = 0; x<xs; x++)
-		{
-			n = gettile(nr, effect, x, y, xs);
-			if (n==-1)
-			{
-				continue;
-			}
-			render_copytile(n, rx + x * 32, ry + y * 32, sur2, 1);
-		}
-	}
-	if (sprtab[nr].alpha)
-	{
-		display_alpha(sprtab[nr].alpha, sprtab[nr].alphacnt, rx, ry, effect);
-	}
+    for (y = 0; y < ys; y++) {
+        for (x = 0; x < xs; x++) {
+            n = gettile(nr, effect, x, y, xs);
+            if (n == -1) {
+                continue;
+            }
+            render_copytile(n, rx + x * 32, ry + y * 32, sur2, 1);
+        }
+    }
+    if (sprtab[nr].alpha) {
+        display_alpha(sprtab[nr].alpha, sprtab[nr].alphacnt, rx, ry, effect);
+    }
 }
 
 void copyspritex(int nr, int xpos, int ypos, int effect)
 {
-	unsigned int x, y, xs, ys, n;
+    unsigned int x, y, xs, ys, n;
 
-	if (nr==0)
-	{
-		return;
-	}
+    if (nr == 0) {
+        return;
+    }
 
-	// image loaded?
-	if (!sprtab[nr].image)
-	{
-		render_load_sprite(nr);
-	}
-	if (!sprtab[nr].image)
-	{
-		return;
-	}
+    // image loaded?
+    if (!sprtab[nr].image) {
+        render_load_sprite(nr);
+    }
+    if (!sprtab[nr].image) {
+        return;
+    }
 
-	xs = sprtab[nr].xs;
-	ys = sprtab[nr].ys;
-	sprtab[nr].ticker = current_tick;
+    xs = sprtab[nr].xs;
+    ys = sprtab[nr].ys;
+    sprtab[nr].ticker = current_tick;
 
-	for (y = 0; y<ys; y++)
-	{
-		for (x = 0; x<xs; x++)
-		{
-			n = gettile(nr, effect, x, y, xs);
-			if (n==-1)
-			{
-				continue;
-			}
-			render_copytile(n, xpos + x * 32, ypos + y * 32, sur2, 0);
-		}
-	}
-	if (sprtab[nr].alpha)
-	{
-		display_alpha(sprtab[nr].alpha, sprtab[nr].alphacnt, xpos, ypos, effect);
-	}
+    for (y = 0; y < ys; y++) {
+        for (x = 0; x < xs; x++) {
+            n = gettile(nr, effect, x, y, xs);
+            if (n == -1) {
+                continue;
+            }
+            render_copytile(n, xpos + x * 32, ypos + y * 32, sur2, 0);
+        }
+    }
+    if (sprtab[nr].alpha) {
+        display_alpha(sprtab[nr].alpha, sprtab[nr].alphacnt, xpos, ypos, effect);
+    }
 }
 
 void render_savescreen(void)
 {
-	static int lasttime = 0;
+    static int lasttime = 0;
 
-	if (time(NULL) - lasttime<10)
-	{
-		xlog(0, "One moment please, I'm counting my bits!");
-		return;
-	}
+    if (time(NULL) - lasttime < 10) {
+        xlog(0, "One moment please, I'm counting my bits!");
+        return;
+    }
 
-	lasttime = time(NULL);
+    lasttime = time(NULL);
 
-	if (plat_copy_screenshot(back_surf.mem, MODEX, MODEY)!=0)
-	{
-		return;
-	}
+    if (plat_copy_screenshot(back_surf.mem, MODEX, MODEY) != 0) {
+        return;
+    }
 
-	xlog(2, "Placed screenshot in clipboard.");
+    xlog(2, "Placed screenshot in clipboard.");
 }
 
 void render_gputc(int xpos, int ypos, int font, int c)
 {
-	unsigned short *fptr, *tptr;
-	int x, y, off, nr;
+    unsigned short *fptr, *tptr;
+    int x, y, off, nr;
 
-	if (c>127)
-	{
-		return;
-	}
-	c -= 32;
+    if (c > 127) {
+        return;
+    }
+    c -= 32;
 
-	if (font<0 || font>3)
-	{
-		return;
-	}
-	nr = 700 + font;
+    if (font < 0 || font > 3) {
+        return;
+    }
+    nr = 700 + font;
 
-	// image loaded?
-	if (!sprtab[nr].image)
-	{
-		render_load_sprite(nr);
-	}
-	if (!sprtab[nr].image)
-	{
-		return;
-	}
+    // image loaded?
+    if (!sprtab[nr].image) {
+        render_load_sprite(nr);
+    }
+    if (!sprtab[nr].image) {
+        return;
+    }
 
-	off  = c * 6;
-	tptr = render_get_ptr(sur2);
-	if (!tptr)
-	{
-		return;
-	}
-	tptr += xpos + ypos * MAXX;
-	fptr  = sprtab[nr].image + off + 576;
-	sprtab[nr].ticker = current_tick;
+    off = c * 6;
+    tptr = render_get_ptr(sur2);
+    if (!tptr) {
+        return;
+    }
+    tptr += xpos + ypos * MAXX;
+    fptr = sprtab[nr].image + off + 576;
+    sprtab[nr].ticker = current_tick;
 
-	for (y = 0; y<9; y++)
-	{
-		for (x = 0; x<6; x++, tptr++, fptr++)
-		{
-			if (*fptr!=background)
-			{
-				*tptr = *fptr;
-			}
-		}
-		tptr += MAXX - 6;
-		fptr += 576 - 6;
-	}
+    for (y = 0; y < 9; y++) {
+        for (x = 0; x < 6; x++, tptr++, fptr++) {
+            if (*fptr != background) {
+                *tptr = *fptr;
+            }
+        }
+        tptr += MAXX - 6;
+        fptr += 576 - 6;
+    }
 
-	render_release_ptr(sur2);
+    render_release_ptr(sur2);
 
-	return;
+    return;
 }
 
 void render_gputtext(int xpos, int ypos, int font, char *text, int xoff, int yoff)
 {
-	int rx, ry, len;
+    int rx, ry, len;
 
-	len = strlen(text);
+    len = strlen(text);
 
-	rx = (xpos / 2) + (ypos / 2) + 32 - ((len * 5) / 2) + XPOS;
-	if (xpos<0 && (xpos & 1))
-	{
-		rx--;
-	}
-	if (ypos<0 && (ypos & 1))
-	{
-		rx--;
-	}
-	ry = (xpos / 4) - (ypos / 4) + YPOS - 64;
-	if (xpos<0 && (xpos & 3))
-	{
-		ry--;
-	}
-	if (ypos<0 && (ypos & 3))
-	{
-		ry++;
-	}
+    rx = (xpos / 2) + (ypos / 2) + 32 - ((len * 5) / 2) + XPOS;
+    if (xpos < 0 && (xpos & 1)) {
+        rx--;
+    }
+    if (ypos < 0 && (ypos & 1)) {
+        rx--;
+    }
+    ry = (xpos / 4) - (ypos / 4) + YPOS - 64;
+    if (xpos < 0 && (xpos & 3)) {
+        ry--;
+    }
+    if (ypos < 0 && (ypos & 3)) {
+        ry++;
+    }
 
-	rx += xoff;
-	ry += yoff;
+    rx += xoff;
+    ry += yoff;
 
-	while (*text)
-	{
-		if (rx<0 || rx>MODEX - 7 || ry<0 || ry>MODEY - 10)
-		{
-			return;
-		}
-		render_gputc(rx, ry, font, *text);
-		text++;
-		rx += 6;
-	}
+    while (*text) {
+        if (rx < 0 || rx > MODEX - 7 || ry < 0 || ry > MODEY - 10) {
+            return;
+        }
+        render_gputc(rx, ry, font, *text);
+        text++;
+        rx += 6;
+    }
 }
 
 void render_putc(int xpos, int ypos, char font, int c)
 {
-	unsigned short *fptr, *tptr;
-	int x, y, off, nr;
+    unsigned short *fptr, *tptr;
+    int x, y, off, nr;
 
-	if (c>127)
-	{
-		return;
-	}
-	c -= 32;
+    if (c > 127) {
+        return;
+    }
+    c -= 32;
 
-	if (font<0 || font>3)
-	{
-		return;
-	}
+    if (font < 0 || font > 3) {
+        return;
+    }
 
-	nr = 700 + font;
+    nr = 700 + font;
 
-	// image loaded?
-	if (!sprtab[nr].image)
-	{
-		render_load_sprite(nr);
-	}
-	if (!sprtab[nr].image)
-	{
-		return;
-	}
+    // image loaded?
+    if (!sprtab[nr].image) {
+        render_load_sprite(nr);
+    }
+    if (!sprtab[nr].image) {
+        return;
+    }
 
-	off  = c * 6;
-	tptr = render_get_ptr(sur2);
-	if (!tptr)
-	{
-		return;
-	}
-	tptr += xpos + ypos * MAXX;
-	fptr  = sprtab[nr].image + off + 576;
-	sprtab[nr].ticker = current_tick;
+    off = c * 6;
+    tptr = render_get_ptr(sur2);
+    if (!tptr) {
+        return;
+    }
+    tptr += xpos + ypos * MAXX;
+    fptr = sprtab[nr].image + off + 576;
+    sprtab[nr].ticker = current_tick;
 
-	for (y = 0; y<9; y++)
-	{
-		for (x = 0; x<6; x++, tptr++, fptr++)
-		{
-			if (*fptr!=background)
-			{
-				*tptr = *fptr;
-			}
-		}
-		tptr += MAXX - 6;
-		fptr += 576 - 6;
-	}
+    for (y = 0; y < 9; y++) {
+        for (x = 0; x < 6; x++, tptr++, fptr++) {
+            if (*fptr != background) {
+                *tptr = *fptr;
+            }
+        }
+        tptr += MAXX - 6;
+        fptr += 576 - 6;
+    }
 
-	render_release_ptr(sur2);
+    render_release_ptr(sur2);
 
-	return;
+    return;
 }
 
 void render_puttext(int x, int y, int font, char *text)
 {
-	while (*text)
-	{
-		render_putc(x, y, (char)font, *text);
-		text++;
-		x += 6;
-	}
+    while (*text) {
+        render_putc(x, y, (char)font, *text);
+        text++;
+        x += 6;
+    }
 }
 
 void render_xputtext(int x, int y, int font, char *format, ...)
 {
-	va_list args;
-	char buf[1024];
+    va_list args;
+    char buf[1024];
 
-	va_start(args, format);
-	vsprintf(buf, format, args);
-	render_puttext(x, y, font, buf);
-	va_end(args);
+    va_start(args, format);
+    vsprintf(buf, format, args);
+    render_puttext(x, y, font, buf);
+    va_end(args);
 }
 
 int render_isvisible(void)
 {
-	/* memory surfaces can't be lost; only skip drawing while minimised */
-	return(plat_window_visible());
+    /* memory surfaces can't be lost; only skip drawing while minimised */
+    return plat_window_visible();
 }
 
 void render_show_map(unsigned short *src, int xo, int yo)
 {
-	unsigned short *dst;
-	int x, y, d, s;
+    unsigned short *dst;
+    int x, y, d, s;
 
-	dst = render_get_ptr(sur2);
-	if (!dst)
-	{
-		return;
-	}
+    dst = render_get_ptr(sur2);
+    if (!dst) {
+        return;
+    }
 
-	for (y = 0; y<128; y++)
-	{
-		d = (y + 471) * MAXX + 3;
-		s = (y + yo) * 1024 + xo;
-		for (x = 0; x<128; x++)
-		{
-			dst[d++] = src[s++];
-		}
-	}
-	render_release_ptr(sur2);
+    for (y = 0; y < 128; y++) {
+        d = (y + 471) * MAXX + 3;
+        s = (y + yo) * 1024 + xo;
+        for (x = 0; x < 128; x++) {
+            dst[d++] = src[s++];
+        }
+    }
+    render_release_ptr(sur2);
 }
 
 void do_rgb8_effect(int *r1, int *g1, int *b1, int effect)
 {
-	int r, g, b, invis = 0, tmp, grey = 0, infra = 0, water = 0, red = 0, green = 0;
+    int r, g, b, invis = 0, tmp, grey = 0, infra = 0, water = 0, red = 0, green = 0;
 
-	if (effect & 16)
-	{
-		effect -= 16;
-		red = 1;
-	}                                     //red border
-	if (effect & 32)
-	{
-		effect -= 32;
-		green   = 1;
-	}                                       //green border
-	if (effect & 64)
-	{
-		effect -= 64;
-		invis   = 1;
-	}                                       //blackened out
-	if (effect & 128)
-	{
-		effect -= 128;
-		grey = 1;
-	}                                        //grey scale
-	if (effect & 256)
-	{
-		effect -= 256;
-		infra   = 1;
-	}                                         //infrared
-	if (effect & 512)
-	{
-		effect -= 512;
-		water   = 1;
-	}                                         //under water
+    if (effect & 16) {
+        effect -= 16;
+        red = 1;
+    } //red border
+    if (effect & 32) {
+        effect -= 32;
+        green = 1;
+    } //green border
+    if (effect & 64) {
+        effect -= 64;
+        invis = 1;
+    } //blackened out
+    if (effect & 128) {
+        effect -= 128;
+        grey = 1;
+    } //grey scale
+    if (effect & 256) {
+        effect -= 256;
+        infra = 1;
+    } //infrared
+    if (effect & 512) {
+        effect -= 512;
+        water = 1;
+    } //under water
 
-	r = *r1;
-	g = *g1;
-	b = *b1;
+    r = *r1;
+    g = *g1;
+    b = *b1;
 
-	if (effect)
-	{
-		r = (r * LEFFECT) / (effect * effect + LEFFECT);
-		g = (g * LEFFECT) / (effect * effect + LEFFECT);
-		b = (b * LEFFECT) / (effect * effect + LEFFECT);
-	}
+    if (effect) {
+        r = (r * LEFFECT) / (effect * effect + LEFFECT);
+        g = (g * LEFFECT) / (effect * effect + LEFFECT);
+        b = (b * LEFFECT) / (effect * effect + LEFFECT);
+    }
 
-	if (grey)
-	{
-		tmp = (r + g + b) / 6;
-		r = tmp;
-		b = tmp;
-		g = tmp;
-	}
+    if (grey) {
+        tmp = (r + g + b) / 6;
+        r = tmp;
+        b = tmp;
+        g = tmp;
+    }
 
-	if (infra)
-	{
-		tmp = (r + g + b) / 3;
-		r = tmp;
-		b = 0;
-		g = 0;
-	}
+    if (infra) {
+        tmp = (r + g + b) / 3;
+        r = tmp;
+        b = 0;
+        g = 0;
+    }
 
-	if (water)
-	{
-		tmp = (r + g + b) / 2;
-		if (tmp>31)
-		{
-			tmp = 31;
-		}
-		r = (r + tmp) / 3;
-		b = (b + tmp);
-		if (b>31)
-		{
-			b = 31;
-		}
-		g = (g + tmp) / 3;
-	}
+    if (water) {
+        tmp = (r + g + b) / 2;
+        if (tmp > 31) {
+            tmp = 31;
+        }
+        r = (r + tmp) / 3;
+        b = (b + tmp);
+        if (b > 31) {
+            b = 31;
+        }
+        g = (g + tmp) / 3;
+    }
 
-	if (gamma_level!=5000)
-	{
-		r = r * gamma_level / 5000;
-		if (r>255)
-		{
-			r = 255;
-		}
-		g = g * gamma_level / 5000;
-		if (g>255)
-		{
-			g = 255;
-		}
-		b = b * gamma_level / 5000;
-		if (b>255)
-		{
-			b = 255;
-		}
-	}
+    if (gamma_level != 5000) {
+        r = r * gamma_level / 5000;
+        if (r > 255) {
+            r = 255;
+        }
+        g = g * gamma_level / 5000;
+        if (g > 255) {
+            g = 255;
+        }
+        b = b * gamma_level / 5000;
+        if (b > 255) {
+            b = 255;
+        }
+    }
 
-	//if (red) { r+=128; if (r>255) r=255; }
-	if (red)
-	{
-		r *= 2;
-		if (r>255)
-		{
-			r = 255;
-		}
-		g *= 2;
-		if (g>255)
-		{
-			g = 255;
-		}
-		b *= 2;
-		if (b>255)
-		{
-			b = 255;
-		}
-	}
-	if (green)
-	{
-		g += 128;
-		if (g>255)
-		{
-			g = 255;
-		}
-	}
+    //if (red) { r+=128; if (r>255) r=255; }
+    if (red) {
+        r *= 2;
+        if (r > 255) {
+            r = 255;
+        }
+        g *= 2;
+        if (g > 255) {
+            g = 255;
+        }
+        b *= 2;
+        if (b > 255) {
+            b = 255;
+        }
+    }
+    if (green) {
+        g += 128;
+        if (g > 255) {
+            g = 255;
+        }
+    }
 
-	if (invis)
-	{
-		r = g = b = 0;
-	}
+    if (invis) {
+        r = g = b = 0;
+    }
 
-	*r1 = r;
-	*g1 = g;
-	*b1 = b;
+    *r1 = r;
+    *g1 = g;
+    *b1 = b;
 }
-
 
 void display_alpha(unsigned char *alpha, int alphacnt, int xf, int yf, int effect)
 {
-	unsigned short *dst, val;
-	int x, y, r1, g1, b1, r2, b2, g2, a1, a2, r, g, b, n, pos;
+    unsigned short *dst, val;
+    int x, y, r1, g1, b1, r2, b2, g2, a1, a2, r, g, b, n, pos;
 
-	dst = render_get_ptr(sur2);
-	if (!dst)
-	{
-		return;
-	}
+    dst = render_get_ptr(sur2);
+    if (!dst) {
+        return;
+    }
 
-	for (n = 0; n<alphacnt; n += 6)
-	{
-		x  = alpha[n + 0];
-		y  = alpha[n + 1];
-		r1 = alpha[n + 2];
-		g1 = alpha[n + 3];
-		b1 = alpha[n + 4];
-		a1 = alpha[n + 5];
-		a2 = 256 - a1;
+    for (n = 0; n < alphacnt; n += 6) {
+        x = alpha[n + 0];
+        y = alpha[n + 1];
+        r1 = alpha[n + 2];
+        g1 = alpha[n + 3];
+        b1 = alpha[n + 4];
+        a1 = alpha[n + 5];
+        a2 = 256 - a1;
 
-		do_rgb8_effect(&r1, &g1, &b1, effect);
+        do_rgb8_effect(&r1, &g1, &b1, effect);
 
-		pos = x + xf + y * MAXX + yf * MAXX;
-		val = dst[pos];
+        pos = x + xf + y * MAXX + yf * MAXX;
+        val = dst[pos];
 
-		if (RGBM==0)
-		{
-			r2 = (val & RED) >> 8;
-			g2 = (val & GREEN) >> 3;
-			b2 = (val & BLUE) << 3;
-		}
-		else
-		{
-			r2 = (val & RED) >> 7;
-			g2 = (val & GREEN) >> 2;
-			b2 = (val & BLUE) << 3;
-		}
+        if (RGBM == 0) {
+            r2 = (val & RED) >> 8;
+            g2 = (val & GREEN) >> 3;
+            b2 = (val & BLUE) << 3;
+        } else {
+            r2 = (val & RED) >> 7;
+            g2 = (val & GREEN) >> 2;
+            b2 = (val & BLUE) << 3;
+        }
 
-		r = (r1 * a1 + r2 * a2) / 256;
-		g = (g1 * a1 + g2 * a2) / 256;
-		b = (b1 * a1 + b2 * a2) / 256;
+        r = (r1 * a1 + r2 * a2) / 256;
+        g = (g1 * a1 + g2 * a2) / 256;
+        b = (b1 * a1 + b2 * a2) / 256;
 
-		if (RGBM==0)
-		{
-			dst[pos] = (unsigned short)(((r << 8) & RED) + ((g << 3) & GREEN) + ((b >> 3) & BLUE));
-		}
-		else
-		{
-			dst[pos] = (unsigned short)(((r << 7) & RED) + ((g << 2) & GREEN) + ((b >> 3) & BLUE));
-		}
+        if (RGBM == 0) {
+            dst[pos] = (unsigned short)(((r << 8) & RED) + ((g << 3) & GREEN) + ((b >> 3) & BLUE));
+        } else {
+            dst[pos] = (unsigned short)(((r << 7) & RED) + ((g << 2) & GREEN) + ((b >> 3) & BLUE));
+        }
+    }
 
-	}
-
-	render_release_ptr(sur2);
+    render_release_ptr(sur2);
 }
 
 // displays a png in RGBA 8 bit format (memory blocks, not the silly rows-concept)
 void display_png(unsigned char *png, int xf, int yf, int xs, int ys)
 {
-	unsigned short *dst;
-	int x, y, r1, g1, b1, r2, b2, g2, a1, a2, r, g, b;
+    unsigned short *dst;
+    int x, y, r1, g1, b1, r2, b2, g2, a1, a2, r, g, b;
 
-	dst = render_get_ptr(sur2);
-	if (!dst)
-	{
-		return;
-	}
+    dst = render_get_ptr(sur2);
+    if (!dst) {
+        return;
+    }
 
-	for (y = 0; y<ys; y++)
-	{
-		for (x = 0; x<xs; x++)
-		{
-			r1 = png[x * 4 + y * xs * 4 + 0];
-			g1 = png[x * 4 + y * xs * 4 + 1];
-			b1 = png[x * 4 + y * xs * 4 + 2];
-			a1 = png[x * 4 + y * xs * 4 + 3];
-			a2 = 256 - a1;
+    for (y = 0; y < ys; y++) {
+        for (x = 0; x < xs; x++) {
+            r1 = png[x * 4 + y * xs * 4 + 0];
+            g1 = png[x * 4 + y * xs * 4 + 1];
+            b1 = png[x * 4 + y * xs * 4 + 2];
+            a1 = png[x * 4 + y * xs * 4 + 3];
+            a2 = 256 - a1;
 
-			if (RGBM==0)
-			{
-				r2 = (dst[x + xf + y * MAXX + yf * MAXX] & RED) >> 8;
-				g2 = (dst[x + xf + y * MAXX + yf * MAXX] & GREEN) >> 3;
-				b2 = (dst[x + xf + y * MAXX + yf * MAXX] & BLUE) << 3;
-			}
-			else
-			{
-				r2 = (dst[x + xf + y * MAXX + yf * MAXX] & RED) >> 7;
-				g2 = (dst[x + xf + y * MAXX + yf * MAXX] & GREEN) >> 2;
-				b2 = (dst[x + xf + y * MAXX + yf * MAXX] & BLUE) << 3;
-			}
+            if (RGBM == 0) {
+                r2 = (dst[x + xf + y * MAXX + yf * MAXX] & RED) >> 8;
+                g2 = (dst[x + xf + y * MAXX + yf * MAXX] & GREEN) >> 3;
+                b2 = (dst[x + xf + y * MAXX + yf * MAXX] & BLUE) << 3;
+            } else {
+                r2 = (dst[x + xf + y * MAXX + yf * MAXX] & RED) >> 7;
+                g2 = (dst[x + xf + y * MAXX + yf * MAXX] & GREEN) >> 2;
+                b2 = (dst[x + xf + y * MAXX + yf * MAXX] & BLUE) << 3;
+            }
 
-			r = (r1 * a1 + r2 * a2) / 256;
-			g = (g1 * a1 + g2 * a2) / 256;
-			b = (b1 * a1 + b2 * a2) / 256;
+            r = (r1 * a1 + r2 * a2) / 256;
+            g = (g1 * a1 + g2 * a2) / 256;
+            b = (b1 * a1 + b2 * a2) / 256;
 
-			if (RGBM==0)
-			{
-				dst[x + xf + y * MAXX + yf * MAXX] = (unsigned short)(((r << 8) & RED) + ((g << 3) & GREEN) + ((b >> 3) & BLUE));
-			}
-			else
-			{
-				dst[x + xf + y * MAXX + yf * MAXX] = (unsigned short)(((r << 7) & RED) + ((g << 2) & GREEN) + ((b >> 3) & BLUE));
-			}
-		}
-	}
+            if (RGBM == 0) {
+                dst[x + xf + y * MAXX + yf * MAXX] =
+                        (unsigned short)(((r << 8) & RED) + ((g << 3) & GREEN) + ((b >> 3) & BLUE));
+            } else {
+                dst[x + xf + y * MAXX + yf * MAXX] =
+                        (unsigned short)(((r << 7) & RED) + ((g << 2) & GREEN) + ((b >> 3) & BLUE));
+            }
+        }
+    }
 
-	render_release_ptr(sur2);
+    render_release_ptr(sur2);
 }
 
 // reads a PNG file and transforms the data into a 16 bit RGB data (returned as ptr to memory block)
@@ -2264,392 +1948,314 @@ void display_png(unsigned char *png, int xf, int yf, int xs, int ys)
 // the alpha information may be used, but doesnt need to - it just looks better...
 unsigned short *render_load_png(FILE *fp, int *xs, int *ys, unsigned char **alpha_ptr, int *alphacnt_ptr)
 {
-	int x, y, n, m, alphacnt = 0, alphamax = 0, noalpha = 0, mul = 4, tmp, r, g, b, a;
-	unsigned char **row, *alpha = NULL;
-	unsigned short *bmp;
-	png_structp png_ptr;
-	png_infop   info_ptr;
-	png_infop   end_info;
+    int x, y, n, m, alphacnt = 0, alphamax = 0, noalpha = 0, mul = 4, tmp, r, g, b, a;
+    unsigned char **row, *alpha = NULL;
+    unsigned short *bmp;
+    png_structp png_ptr;
+    png_infop info_ptr;
+    png_infop end_info;
 
-	png_ptr = png_create_read_struct(PNG_LIBPNG_VER_STRING, NULL, NULL, NULL);
-	if (!png_ptr)
-	{
-		xlog(0, "create read");
-		return( 0);
-	}
+    png_ptr = png_create_read_struct(PNG_LIBPNG_VER_STRING, NULL, NULL, NULL);
+    if (!png_ptr) {
+        xlog(0, "create read");
+        return 0;
+    }
 
-	info_ptr = png_create_info_struct(png_ptr);
-	if (!info_ptr)
-	{
-		png_destroy_read_struct(&png_ptr, (png_infopp)NULL, (png_infopp)NULL);
-		xlog(0, "create info1");
-		return( 0);
-	}
+    info_ptr = png_create_info_struct(png_ptr);
+    if (!info_ptr) {
+        png_destroy_read_struct(&png_ptr, (png_infopp)NULL, (png_infopp)NULL);
+        xlog(0, "create info1");
+        return 0;
+    }
 
-	end_info = png_create_info_struct(png_ptr);
-	if (!end_info)
-	{
-		png_destroy_read_struct(&png_ptr, &info_ptr, (png_infopp)NULL);
-		xlog(0, "create info2");
-		return( 0);
-	}
+    end_info = png_create_info_struct(png_ptr);
+    if (!end_info) {
+        png_destroy_read_struct(&png_ptr, &info_ptr, (png_infopp)NULL);
+        xlog(0, "create info2");
+        return 0;
+    }
 
-	png_init_io(png_ptr, fp);
+    png_init_io(png_ptr, fp);
 
-	png_read_png(png_ptr, info_ptr, PNG_TRANSFORM_PACKING, NULL);
+    png_read_png(png_ptr, info_ptr, PNG_TRANSFORM_PACKING, NULL);
 
-	row = png_get_rows(png_ptr, info_ptr);
-	if (!row)
-	{
-		png_destroy_read_struct(&png_ptr, &info_ptr, (png_infopp)NULL);
-		xlog(0, "read row");
-		return( 0);
-	}
+    row = png_get_rows(png_ptr, info_ptr);
+    if (!row) {
+        png_destroy_read_struct(&png_ptr, &info_ptr, (png_infopp)NULL);
+        xlog(0, "read row");
+        return 0;
+    }
 
-	x = png_get_image_width(png_ptr, info_ptr);
-	y = png_get_image_height(png_ptr, info_ptr);
+    x = png_get_image_width(png_ptr, info_ptr);
+    y = png_get_image_height(png_ptr, info_ptr);
 
-	tmp = png_get_rowbytes(png_ptr, info_ptr);
-	if (tmp==x * 3)
-	{
-		noalpha = 1;
-		mul = 3;
-	}
-	else if (tmp!=x * 4)
-	{
-		png_destroy_read_struct(&png_ptr, &info_ptr, (png_infopp)NULL);
-		xlog(0, "rowbytes!=x*4 (%d)", tmp);
-		return( 0);
-	}
-	if (png_get_bit_depth(png_ptr, info_ptr)!=8)
-	{
-		png_destroy_read_struct(&png_ptr, &info_ptr, (png_infopp)NULL);
-		xlog(0, "bit depth!=8");
-		return( 0);
-	}
-	if (png_get_channels(png_ptr, info_ptr)!=mul)
-	{
-		png_destroy_read_struct(&png_ptr, &info_ptr, (png_infopp)NULL);
-		xlog(0, "channels!=mul");
-		return( 0);
-	}
+    tmp = png_get_rowbytes(png_ptr, info_ptr);
+    if (tmp == x * 3) {
+        noalpha = 1;
+        mul = 3;
+    } else if (tmp != x * 4) {
+        png_destroy_read_struct(&png_ptr, &info_ptr, (png_infopp)NULL);
+        xlog(0, "rowbytes!=x*4 (%d)", tmp);
+        return 0;
+    }
+    if (png_get_bit_depth(png_ptr, info_ptr) != 8) {
+        png_destroy_read_struct(&png_ptr, &info_ptr, (png_infopp)NULL);
+        xlog(0, "bit depth!=8");
+        return 0;
+    }
+    if (png_get_channels(png_ptr, info_ptr) != mul) {
+        png_destroy_read_struct(&png_ptr, &info_ptr, (png_infopp)NULL);
+        xlog(0, "channels!=mul");
+        return 0;
+    }
 
-	bmp = xmalloc(x * y * 2);
+    bmp = xmalloc(x * y * 2);
 
-	for (n = 0; n<y; n++)
-	{
-		for (m = 0; m<x; m++)
-		{
-			if (noalpha)
-			{
-				if (row[n][m * mul]>250 && row[n][m * mul + 1]<5 && row[n][m * mul + 2]>250)
-				{
-					a = 0;
-				}
-				else
-				{
-					a = 255;
-				}
-			}
-			else
-			{
-				a = row[n][m * mul + 3];
-			}
+    for (n = 0; n < y; n++) {
+        for (m = 0; m < x; m++) {
+            if (noalpha) {
+                if (row[n][m * mul] > 250 && row[n][m * mul + 1] < 5 && row[n][m * mul + 2] > 250) {
+                    a = 0;
+                } else {
+                    a = 255;
+                }
+            } else {
+                a = row[n][m * mul + 3];
+            }
 
-			// this gets the rgb info from the png and scales the colors to their original value. 3dsmax will mix the image
-			// color and the background color AND supply alpha information, which is just plain wrong...
-			if (a)
-			{
-				r = min(255, row[n][m * mul + 0] * 255 / a);
-				g = min(255, row[n][m * mul + 1] * 255 / a);
-				b = min(255, row[n][m * mul + 2] * 255 / a);
-			}
-			else
-			{
-				r = row[n][m * mul + 0];
-				g = row[n][m * mul + 1];
-				b = row[n][m * mul + 2];
-			}
+            // this gets the rgb info from the png and scales the colors to their original value. 3dsmax will mix the image
+            // color and the background color AND supply alpha information, which is just plain wrong...
+            if (a) {
+                r = min(255, row[n][m * mul + 0] * 255 / a);
+                g = min(255, row[n][m * mul + 1] * 255 / a);
+                b = min(255, row[n][m * mul + 2] * 255 / a);
+            } else {
+                r = row[n][m * mul + 0];
+                g = row[n][m * mul + 1];
+                b = row[n][m * mul + 2];
+            }
 
-			if ((do_alpha==0 && a<64) ||
-			    (do_alpha==1 && a<192) ||
-			    (do_alpha==2 && a<255))
-			{
-				bmp[m + n * x] = (unsigned short)(RED | BLUE);
-			}
-			else if (RGBM==0)
-			{
-				bmp[m + n * x] = (unsigned short)(((r << 8) & RED) + ((g << 3) & GREEN) + ((b >> 3) & BLUE));
-			}
-			else
-			{
-				bmp[m + n * x] = (unsigned short)(((r << 7) & RED) + ((g << 2) & GREEN) + ((b >> 3) & BLUE));
-			}
+            if ((do_alpha == 0 && a < 64) || (do_alpha == 1 && a < 192) || (do_alpha == 2 && a < 255)) {
+                bmp[m + n * x] = (unsigned short)(RED | BLUE);
+            } else if (RGBM == 0) {
+                bmp[m + n * x] = (unsigned short)(((r << 8) & RED) + ((g << 3) & GREEN) + ((b >> 3) & BLUE));
+            } else {
+                bmp[m + n * x] = (unsigned short)(((r << 7) & RED) + ((g << 2) & GREEN) + ((b >> 3) & BLUE));
+            }
 
-			if (!noalpha && ((do_alpha==1 && a>63 && a<192) || (do_alpha==2 && a!=0 && a!=255)))
-			{
-				if (alphacnt>=alphamax - 8)
-				{
-					alphamax += 32;
-					alpha = realloc(alpha, alphamax);
-				}
-				*(unsigned char*)(alpha + alphacnt) = (unsigned char)m;
-				alphacnt += 1;
-				*(unsigned char*)(alpha + alphacnt) = (unsigned char)n;
-				alphacnt += 1;
-				*(unsigned char*)(alpha + alphacnt) = r;
-				alphacnt += 1;
-				*(unsigned char*)(alpha + alphacnt) = g;
-				alphacnt += 1;
-				*(unsigned char*)(alpha + alphacnt) = b;
-				alphacnt += 1;
-				*(unsigned char*)(alpha + alphacnt) = a;
-				alphacnt += 1;
+            if (!noalpha && ((do_alpha == 1 && a > 63 && a < 192) || (do_alpha == 2 && a != 0 && a != 255))) {
+                if (alphacnt >= alphamax - 8) {
+                    alphamax += 32;
+                    alpha = realloc(alpha, alphamax);
+                }
+                *(unsigned char *)(alpha + alphacnt) = (unsigned char)m;
+                alphacnt += 1;
+                *(unsigned char *)(alpha + alphacnt) = (unsigned char)n;
+                alphacnt += 1;
+                *(unsigned char *)(alpha + alphacnt) = r;
+                alphacnt += 1;
+                *(unsigned char *)(alpha + alphacnt) = g;
+                alphacnt += 1;
+                *(unsigned char *)(alpha + alphacnt) = b;
+                alphacnt += 1;
+                *(unsigned char *)(alpha + alphacnt) = a;
+                alphacnt += 1;
 
-				alphapix++;
-			}
-			else
-			{
-				fullpix++;
-			}
-		}
-	}
+                alphapix++;
+            } else {
+                fullpix++;
+            }
+        }
+    }
 
-	if (alpha)
-	{
-		alpha = realloc(alpha, alphacnt);
-	}
+    if (alpha) {
+        alpha = realloc(alpha, alphacnt);
+    }
 
-	png_destroy_read_struct(&png_ptr, &info_ptr, (png_infopp)NULL);
+    png_destroy_read_struct(&png_ptr, &info_ptr, (png_infopp)NULL);
 
-	*alpha_ptr = alpha;
-	*alphacnt_ptr = alphacnt;
-	*xs = x;
-	*ys = y;
+    *alpha_ptr = alpha;
+    *alphacnt_ptr = alphacnt;
+    *xs = x;
+    *ys = y;
 
-	return(bmp);
+    return bmp;
 }
 
 void render_invalidate_alpha(void)
 {
-	int n, tmp, m;
+    int n, tmp, m;
 
-	for (n = 0; n<MAXSPRITE; n++)
-	{
-		if (!sprtab[n].image)
-		{
-			continue;
-		}
+    for (n = 0; n < MAXSPRITE; n++) {
+        if (!sprtab[n].image) {
+            continue;
+        }
 
-		for (m = 0; m<MAXEFFECT * sprtab[n].xs * sprtab[n].ys; m++)
-		{
-			tmp = sprtab[n].cache[m];
-			if (cachetab[tmp].sprite)
-			{
-				usedvid--;
-				cachetab[tmp].sprite  = 0;
-				cachetab[tmp].ticker  = 0;
-				cachetab[tmp].effect  = 0;
-				cachetab[tmp].visible = 0;
-			}
-		}
-		xfree(sprtab[n].cache);
-		blockgc++;
-		xfree(sprtab[n].image);
-		blockgc++;
+        for (m = 0; m < MAXEFFECT * sprtab[n].xs * sprtab[n].ys; m++) {
+            tmp = sprtab[n].cache[m];
+            if (cachetab[tmp].sprite) {
+                usedvid--;
+                cachetab[tmp].sprite = 0;
+                cachetab[tmp].ticker = 0;
+                cachetab[tmp].effect = 0;
+                cachetab[tmp].visible = 0;
+            }
+        }
+        xfree(sprtab[n].cache);
+        blockgc++;
+        xfree(sprtab[n].image);
+        blockgc++;
 
-		if (sprtab[n].alpha)
-		{
-			free(sprtab[n].alpha);
-		}
+        if (sprtab[n].alpha) {
+            free(sprtab[n].alpha);
+        }
 
-		sprtab[n].image = NULL;
-		sprtab[n].alpha = NULL;
-		sprtab[n].alphacnt = 0;
-		sprtab[n].ticker = 0;
-		sprtab[n].avgcol = 0;
-	}
+        sprtab[n].image = NULL;
+        sprtab[n].alpha = NULL;
+        sprtab[n].alphacnt = 0;
+        sprtab[n].ticker = 0;
+        sprtab[n].avgcol = 0;
+    }
 }
 
 static unsigned char *shadowmap;
 
 void render_shadow_clear(void)
 {
-	if (!shadowmap)
-	{
-		shadowmap = calloc(MAXX, MAXY);
-	}
-	else
-	{
-		memset(shadowmap, 0, MAXX * MAXY);
-	}
+    if (!shadowmap) {
+        shadowmap = calloc(MAXX, MAXY);
+    } else {
+        memset(shadowmap, 0, MAXX * MAXY);
+    }
 }
 
 void render_shadow(int nr, int xpos, int ypos, int xoff, int yoff)
 {
-	unsigned int x, y, xs, ys, rx, ry, m, p, v, ok = 0, disp, swap = 0, n;
-	unsigned short *dst, *src;
+    unsigned int x, y, xs, ys, rx, ry, m, p, v, ok = 0, disp, swap = 0, n;
+    unsigned short *dst, *src;
 
-	if (nr==0)
-	{
-		return;
-	}
+    if (nr == 0) {
+        return;
+    }
 
-	if (nr>=2000 && nr<16336)
-	{
-		ok = 1;
-		disp = 14;
-	}
-	if (nr>17360)
-	{
-		ok = 1;
-		disp = 14;
-	}
+    if (nr >= 2000 && nr < 16336) {
+        ok = 1;
+        disp = 14;
+    }
+    if (nr > 17360) {
+        ok = 1;
+        disp = 14;
+    }
 
-	if (!ok)
-	{
-		return;
-	}
+    if (!ok) {
+        return;
+    }
 
-	// image loaded?
-	if (!sprtab[nr].image)
-	{
-		render_load_sprite(nr);
-	}
-	if (!sprtab[nr].image)
-	{
-		return;
-	}
+    // image loaded?
+    if (!sprtab[nr].image) {
+        render_load_sprite(nr);
+    }
+    if (!sprtab[nr].image) {
+        return;
+    }
 
-	xs = sprtab[nr].xs;
-	ys = sprtab[nr].ys;
-	sprtab[nr].ticker = current_tick;
+    xs = sprtab[nr].xs;
+    ys = sprtab[nr].ys;
+    sprtab[nr].ticker = current_tick;
 
-	rx = (xpos / 2) + (ypos / 2) - (xs * 16) + 32 + XPOS - ((TILEX - 34) / 2 * 32);
-	if (xpos<0 && (xpos & 1))
-	{
-		rx--;
-	}
-	if (ypos<0 && (ypos & 1))
-	{
-		rx--;
-	}
-	ry = (xpos / 4) - (ypos / 4) + YPOS - ys * 32;
-	if (xpos<0 && (xpos & 3))
-	{
-		ry--;
-	}
-	if (ypos<0 && (ypos & 3))
-	{
-		ry++;
-	}
+    rx = (xpos / 2) + (ypos / 2) - (xs * 16) + 32 + XPOS - ((TILEX - 34) / 2 * 32);
+    if (xpos < 0 && (xpos & 1)) {
+        rx--;
+    }
+    if (ypos < 0 && (ypos & 1)) {
+        rx--;
+    }
+    ry = (xpos / 4) - (ypos / 4) + YPOS - ys * 32;
+    if (xpos < 0 && (xpos & 3)) {
+        ry--;
+    }
+    if (ypos < 0 && (ypos & 3)) {
+        ry++;
+    }
 
-	rx += xoff;
-	ry += yoff;
+    rx += xoff;
+    ry += yoff;
 
-	ry += ys * 32 - disp;
+    ry += ys * 32 - disp;
 
-	dst = render_get_ptr(sur2);
-	if (!dst)
-	{
-		return;
-	}
+    dst = render_get_ptr(sur2);
+    if (!dst) {
+        return;
+    }
 
-	src = sprtab[nr].image;
+    src = sprtab[nr].image;
 
-	for (y = ry + ys * 8, m = 0; y>ry; y--, m += xs * 96)
-	{
-		for (x = rx; x<rx + xs * 32; x++, m++)
-		{
-			if (src[m]!=(RED | BLUE))
-			{
+    for (y = ry + ys * 8, m = 0; y > ry; y--, m += xs * 96) {
+        for (x = rx; x < rx + xs * 32; x++, m++) {
+            if (src[m] != (RED | BLUE)) {
+                if (swap == 1) {
+                    p = x + y * MAXX + (int)((x - rx) * 0.885) * MAXX;
+                } else if (swap == 2) {
+                    p = x + y * MAXX - (int)((x - rx) * 0.885) * MAXX;
+                } else {
+                    p = x + y * MAXX;
+                }
 
-				if (swap==1)
-				{
-					p = x + y * MAXX + (int)((x - rx) * 0.885) * MAXX;
-				}
-				else if (swap==2)
-				{
-					p = x + y * MAXX - (int)((x - rx) * 0.885) * MAXX;
-				}
-				else
-				{
-					p = x + y * MAXX;
-				}
+                if (p >= (unsigned)(MAXX * MAXY)) {
+                    continue;
+                }
+                if (shadowmap[p]) {
+                    continue;
+                }
 
-				if (p>=(unsigned)(MAXX * MAXY))
-				{
-					continue;
-				}
-				if (shadowmap[p])
-				{
-					continue;
-				}
+                v = dst[p];
+                v >>= 1;
+                if (RGBM == 0) {
+                    v &= (0x7800 | 0x03E0 | 0x000F);
+                } else {
+                    v &= (0x3C00 | 0x01E0 | 0x000F);
+                }
+                dst[p] = v;
 
-				v   = dst[p];
-				v >>= 1;
-				if (RGBM==0)
-				{
-					v &= (0x7800 | 0x03E0 | 0x000F);
-				}
-				else
-				{
-					v &= (0x3C00 | 0x01E0 | 0x000F);
-				}
-				dst[p] = v;
+                shadowmap[p] = 1;
+            }
+        }
+    }
 
-				shadowmap[p] = 1;
-			}
-		}
-	}
+    if (sprtab[nr].alpha) {
+        for (n = 0; n < (unsigned)sprtab[nr].alphacnt; n += 6) {
+            x = sprtab[nr].alpha[n + 0] + rx;
+            y = ry + ys * 8 - (sprtab[nr].alpha[n + 1] / 4);
 
-	if (sprtab[nr].alpha)
-	{
-		for (n = 0; n<(unsigned)sprtab[nr].alphacnt; n += 6)
-		{
+            if (swap == 1) {
+                p = x + y * MAXX + (int)((x - rx) * 0.885) * MAXX;
+            } else if (swap == 2) {
+                p = x + y * MAXX - (int)((x - rx) * 0.885) * MAXX;
+            } else {
+                p = x + y * MAXX;
+            }
 
-			x = sprtab[nr].alpha[n + 0] + rx;
-			y = ry + ys * 8 - (sprtab[nr].alpha[n + 1] / 4);
+            if (p >= (unsigned)(MAXX * MAXY)) {
+                continue;
+            }
+            if (shadowmap[p]) {
+                continue;
+            }
 
-			if (swap==1)
-			{
-				p = x + y * MAXX + (int)((x - rx) * 0.885) * MAXX;
-			}
-			else if (swap==2)
-			{
-				p = x + y * MAXX - (int)((x - rx) * 0.885) * MAXX;
-			}
-			else
-			{
-				p = x + y * MAXX;
-			}
+            v = dst[p];
+            v >>= 1;
+            if (RGBM == 0) {
+                v &= (0x7800 | 0x03E0 | 0x000F);
+            } else {
+                v &= (0x3C00 | 0x01E0 | 0x000F);
+            }
+            dst[p] = v;
 
-			if (p>=(unsigned)(MAXX * MAXY))
-			{
-				continue;
-			}
-			if (shadowmap[p])
-			{
-				continue;
-			}
+            shadowmap[p] = 1;
+        }
+    }
 
-			v   = dst[p];
-			v >>= 1;
-			if (RGBM==0)
-			{
-				v &= (0x7800 | 0x03E0 | 0x000F);
-			}
-			else
-			{
-				v &= (0x3C00 | 0x01E0 | 0x000F);
-			}
-			dst[p] = v;
-
-			shadowmap[p] = 1;
-		}
-	}
-
-	render_release_ptr(sur2);
+    render_release_ptr(sur2);
 }
 
 /*
@@ -2731,39 +2337,32 @@ void render_shadow(int nr, int xpos, int ypos, int xoff, int yoff)
    (used as the setup screen backdrop) */
 void render_tile_sprite(int nr, int sx, int sy, int w, int h, int shade)
 {
-	unsigned short *ptr, *img, v;
-	int x, y, tx, ty, iw;
+    unsigned short *ptr, *img, v;
+    int x, y, tx, ty, iw;
 
-	if (!sprtab[nr].image)
-	{
-		render_load_sprite(nr);
-	}
-	img = sprtab[nr].image;
-	ptr = render_get_ptr(sur2);
-	if (!img || !ptr || w<1 || h<1)
-	{
-		return;
-	}
-	iw = sprtab[nr].xs * 32;
-	sprtab[nr].ticker = current_tick;
+    if (!sprtab[nr].image) {
+        render_load_sprite(nr);
+    }
+    img = sprtab[nr].image;
+    ptr = render_get_ptr(sur2);
+    if (!img || !ptr || w < 1 || h < 1) {
+        return;
+    }
+    iw = sprtab[nr].xs * 32;
+    sprtab[nr].ticker = current_tick;
 
-	for (y = 0; y<MAXY; y++)
-	{
-		ty = y % h;
-		for (x = 0; x<MAXX; x++)
-		{
-			tx = x % w;
-			v = img[(sy + ty) * iw + sx + tx];
-			if (shade==1)
-			{
-				v = (unsigned short)(((v >> 1) & 0x7BEF) + ((v >> 2) & 0x39E7));   /* 75% */
-			}
-			else if (shade==2)
-			{
-				v = (unsigned short)((v >> 1) & 0x7BEF);                         /* 50% */
-			}
-			ptr[y * MAXX + x] = v;
-		}
-	}
-	render_release_ptr(sur2);
+    for (y = 0; y < MAXY; y++) {
+        ty = y % h;
+        for (x = 0; x < MAXX; x++) {
+            tx = x % w;
+            v = img[(sy + ty) * iw + sx + tx];
+            if (shade == 1) {
+                v = (unsigned short)(((v >> 1) & 0x7BEF) + ((v >> 2) & 0x39E7)); /* 75% */
+            } else if (shade == 2) {
+                v = (unsigned short)((v >> 1) & 0x7BEF); /* 50% */
+            }
+            ptr[y * MAXX + x] = v;
+        }
+    }
+    render_release_ptr(sur2);
 }

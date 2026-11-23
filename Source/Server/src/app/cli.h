@@ -10,25 +10,30 @@
 
 /* needs <string>, included before server.h (gendefs.h defines min/max macros) */
 
-struct ServeOptions
-{
-	int port = 5555;
-	/* --allow-dirty, --restore-if-dirty: accepted for old scripts and
+struct ServeOptions {
+    int port = 5555;
+    /* --allow-dirty, --restore-if-dirty: accepted for old scripts and
 	   service files, no effect since the database (P5.8) */
-	bool allow_dirty = false;
-	bool restore_if_dirty = false;
-	const char *log_file = nullptr; /* nullptr: server.log (always also shown on the terminal) */
+    bool allow_dirty = false;
+    bool restore_if_dirty = false;
+    const char *log_file = nullptr; /* nullptr: server.log (always also shown on the terminal) */
 };
 
-enum class MaintJob { populate, remove, wipe, lights, skills };
+enum class MaintJob {
+    populate,
+    remove,
+    wipe,
+    lights,
+    skills
+};
 
 /* serve.cpp */
 int cmd_serve(const ServeOptions &opt);
 int cmd_maintenance(MaintJob job, const char *log_file);
 
 /* sim.cpp */
-int cmd_simulate(long ticks, unsigned int seed, const char *script, const char *capture,
-                 const char *world_out, const char *log_file);
+int cmd_simulate(long ticks, unsigned int seed, const char *script, const char *capture, const char *world_out,
+                 const char *log_file);
 
 /* admin_commands.cpp: work on the files directly, also while the server runs */
 int cmd_reset_password(const char *name);

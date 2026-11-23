@@ -10,7 +10,7 @@
 void setup_screen_run(void);
 
 /* 1 while the setup screen has the input */
-int  setup_active(void);
+int setup_active(void);
 
 /* input while active (from main.c's game_* handlers) */
 void setup_key_down(int vk);
@@ -21,24 +21,24 @@ void setup_close_request(void);
 /* from the connect thread (protocol.c) */
 void setup_status(const char *text);
 void setup_motd(const char *text);
-void setup_close(void);         /* login succeeded */
+void setup_close(void); /* login succeeded */
 
 /* options.c: is the Name field's typed name the server-accepted, final one
    (equal to the account's name ignoring case, on an existing account)? */
-int  name_is_final(const char *typed, const char *account, unsigned int usnr);
+int name_is_final(const char *typed, const char *account, unsigned int usnr);
 /* the server template for setup-screen race 1..4 and gender 1/2 (options.c) */
-int  race_template(int race, int sex);
+int race_template(int race, int sex);
 /* Start on the setup screen: connect in the background (options.c) */
 void setup_start(void);
 /* the setup screen race 1..8 (0 = none) and gender of okey.race (options.c) */
 void translate_okey2race(int *race_ptr, int *sex_ptr);
 /* the forward-facing standing sprite of setup-screen race 1..8 and gender, 0 = none (options.c) */
-int  race_sprite(int race, int sex);
+int race_sprite(int race, int sex);
 /* can setup-screen race 1..8 be chosen (new character, not an earned race) (options.c) */
-int  race_choosable(int race, unsigned int usnr);
+int race_choosable(int race, unsigned int usnr);
 /* message and Yes/No dialogs in the setup screen's style (system dialogs
    when the setup screen isn't shown) (setup_screen.c) */
 void setup_message(const char *title, const char *text, int error);
-int  setup_confirm(const char *title, const char *text);
+int setup_confirm(const char *title, const char *text);
 
 #endif

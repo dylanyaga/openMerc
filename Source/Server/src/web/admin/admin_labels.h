@@ -4,10 +4,9 @@
 #ifndef OPENMERC_ADMIN_LABELS_H
 #define OPENMERC_ADMIN_LABELS_H
 
-struct BitName
-{
-	int bit;                /* -1 ends a list */
-	const char *name, *note;
+struct BitName {
+    int bit; /* -1 ends a list */
+    const char *name, *note;
 };
 
 extern const char *const label_attrib[5];

@@ -8,11 +8,10 @@
 #ifndef OPENMERC_SKILLS_H
 #define OPENMERC_SKILLS_H
 
-struct SkillUse
-{
-	void (*use)(int cn);
-	bool magic;
-	const char *note;
+struct SkillUse {
+    void (*use)(int cn);
+    bool magic;
+    const char *note;
 };
 
 /* nullptr: this skill can't be used directly */

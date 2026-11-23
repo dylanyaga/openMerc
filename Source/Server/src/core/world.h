@@ -22,70 +22,96 @@
 #include "core/data.h"
 
 /* untyped core of Records (world.cpp) */
-class RecordRegion
-{
-public:
-	RecordRegion() = default;
-	~RecordRegion() { release(); }
-	RecordRegion(const RecordRegion &) = delete;
-	RecordRegion &operator=(const RecordRegion &) = delete;
+class RecordRegion {
+  public:
+    RecordRegion() = default;
+    ~RecordRegion()
+    {
+        release();
+    }
+    RecordRegion(const RecordRegion &) = delete;
+    RecordRegion &operator=(const RecordRegion &) = delete;
 
-	/* <bytes> of zeros, or copies of <fill> (<record> bytes) if given;
+    /* <bytes> of zeros, or copies of <fill> (<record> bytes) if given;
 	   false (logged) if there is no memory */
-	bool allocate(size_t bytes, size_t record, const void *fill);
-	void release();
+    bool allocate(size_t bytes, size_t record, const void *fill);
+    void release();
 
-	bool is_open() const { return(base_!=nullptr); }
-	const void *data_ptr() const { return(base_); }
-	void *data_ptr() { return(base_); }
-	size_t bytes() const { return(bytes_); }
+    bool is_open() const
+    {
+        return base_ != nullptr;
+    }
+    const void *data_ptr() const
+    {
+        return base_;
+    }
+    void *data_ptr()
+    {
+        return base_;
+    }
+    size_t bytes() const
+    {
+        return bytes_;
+    }
 
-protected:
-	void *base_ = nullptr;
-	size_t bytes_ = 0;
+  protected:
+    void *base_ = nullptr;
+    size_t bytes_ = 0;
 };
 
-template<typename T>
-class Records : public RecordRegion
-{
-public:
-	/* <count> records of T */
-	bool allocate(size_t count, const T *fill = nullptr)
-	{
-		return(RecordRegion::allocate(count * sizeof(T), sizeof(T), fill));
-	}
+template <typename T> class Records : public RecordRegion {
+  public:
+    /* <count> records of T */
+    bool allocate(size_t count, const T *fill = nullptr)
+    {
+        return RecordRegion::allocate(count * sizeof(T), sizeof(T), fill);
+    }
 
-	T *data() const { return(static_cast<T *>(base_)); }
-	size_t count() const { return(bytes_ / sizeof(T)); }
-	T &operator[](size_t n) const { return(data()[n]); }
-	/* the first record: for the one-record table (world.globals->ticker) */
-	T *operator->() const { return(data()); }
+    T *data() const
+    {
+        return static_cast<T *>(base_);
+    }
+    size_t count() const
+    {
+        return bytes_ / sizeof(T);
+    }
+    T &operator[](size_t n) const
+    {
+        return data()[n];
+    }
+    /* the first record: for the one-record table (world.globals->ticker) */
+    T *operator->() const
+    {
+        return data();
+    }
 };
 
-class World
-{
-public:
-	Records<struct map>       map;
-	Records<struct character> chars;
-	Records<struct character> char_templates;
-	Records<struct item>      items;
-	Records<struct item>      item_templates;
-	Records<struct effect>    effects;
-	Records<struct global>    globals;
+class World {
+  public:
+    Records<struct map> map;
+    Records<struct character> chars;
+    Records<struct character> char_templates;
+    Records<struct item> items;
+    Records<struct item> item_templates;
+    Records<struct effect> effects;
+    Records<struct global> globals;
 
-	/* an empty world: everything zero, the map plain ground (as the
+    /* an empty world: everything zero, the map plain ground (as the
 	   original made a new one); false (logged) if there is no memory */
-	bool create();
-	void close();                   /* frees all seven */
-	bool is_open() const { return(globals.is_open()); }
+    bool create();
+    void close(); /* frees all seven */
+    bool is_open() const
+    {
+        return globals.is_open();
+    }
 
-	/* the seven arrays as raw files <dir>/{map,char,tchar,item,titem,
+    /* the seven arrays as raw files <dir>/{map,char,tchar,item,titem,
 	   effect,global}.dat (the original .dat layout): write_image is what
 	   the golden test hashes; read_image reads an old world's .dat files
 	   (import-dat; a longer file is fine, the repo's global.dat was padded
 	   to 4 KB). false (logged) on failure */
-	bool write_image(const char *dir) const;
-	bool read_image(const char *dir);
+    bool write_image(const char *dir) const;
+    bool read_image(const char *dir);
 };
 
 extern World world;

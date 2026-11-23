@@ -10,12 +10,11 @@
 
 #define MAXBAN 250
 
-struct ban
-{
-	char creator[80];
-	char victim[80];
+struct ban {
+    char creator[80];
+    char victim[80];
 
-	unsigned int addr;
+    unsigned int addr;
 };
 
 extern struct ban ban[MAXBAN];

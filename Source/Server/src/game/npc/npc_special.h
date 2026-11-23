@@ -8,19 +8,17 @@
 #define OPENMERC_NPC_SPECIAL_H
 
 /* NPD_SPECIAL: replaces npc_driver_high, npc_driver_low and npc_msg */
-struct NpcSpecial
-{
-	int  (*high)(int cn);
-	void (*low)(int cn);
-	int  (*msg)(int cn, int type, int dat1, int dat2, int dat3, int dat4);
+struct NpcSpecial {
+    int (*high)(int cn);
+    void (*low)(int cn);
+    int (*msg)(int cn, int type, int dat1, int dat2, int dat3, int dat4);
 };
 
 /* NPD_SPECIALSUB: when the NPC sees co; 1 = handled (the generic
    reaction is skipped). Null for sub-drivers that are only checked as a
    property elsewhere (NSS_SHIVA, NSS_FLAME, NSS_UNIQUEWARN). */
-struct NpcSpecialSub
-{
-	int (*see)(int cn, int co);
+struct NpcSpecialSub {
+    int (*see)(int cn, int co);
 };
 
 /* nullptr for an unknown number */

@@ -23,7 +23,7 @@ void *plat_window_create(void);
 
 /* show the w x h game window, starting as a normal window (the setup screen);
    the frame is scaled to fit with black bars. 0 = ok */
-int  plat_video_init(int w, int h);
+int plat_video_init(int w, int h);
 void plat_video_deinit(void);
 
 /* switch between borderless fullscreen and a window (also Alt+Enter) */
@@ -33,13 +33,13 @@ void plat_set_fullscreen(int on);
 void plat_present(const uint16_t *fb, int w, int h);
 
 /* 0 while the window is minimised (nothing needs to be drawn) */
-int  plat_window_visible(void);
+int plat_window_visible(void);
 
 /* handle at most one pending window event; returns 1 if one was handled */
-int  plat_pump_events(void);
+int plat_pump_events(void);
 
 /* 1 while the key (VK code) is held down */
-int  plat_key_down(int vk);
+int plat_key_down(int vk);
 
 unsigned int plat_ticks_ms(void);
 void plat_sleep(int ms);
@@ -51,7 +51,7 @@ void plat_set_cursor(int n);
 unsigned long long plat_total_ram(void);
 
 /* put a w x h RGB565 frame on the clipboard as an image; 0 = ok */
-int  plat_copy_screenshot(const uint16_t *fb, int w, int h);
+int plat_copy_screenshot(const uint16_t *fb, int w, int h);
 
 /* ---- messages, threads, system ---- */
 
@@ -59,13 +59,13 @@ int  plat_copy_screenshot(const uint16_t *fb, int w, int h);
 void plat_message(const char *title, const char *text, int error);
 
 /* yes/no question; returns 1 for yes */
-int  plat_confirm(const char *title, const char *text);
+int plat_confirm(const char *title, const char *text);
 
 /* run fn(arg) on a new thread; 0 = ok */
-int  plat_thread_start(void (*fn)(void *), void *arg, int stack_size);
+int plat_thread_start(void (*fn)(void *), void *arg, int stack_size);
 
 /* 0 = first client instance, 1 = another one is running, -1 = error */
-int  plat_instance_check(void);
+int plat_instance_check(void);
 
 /* report system details to the server, one "|key=value" line per call
    of say_line (the server logs these exactly as the original sent them) */
@@ -85,29 +85,29 @@ void plat_mutex_unlock(void *m);
 
 /* modal file dialog for character files (*.moa); save!=0 for "save as".
    name: in = suggested file name (save), out = chosen path. 1 = chosen */
-int  plat_file_dialog(int save, char *name, int len);
+int plat_file_dialog(int save, char *name, int len);
 
 /* ---- networking: the one TCP connection to the server ---- */
 
-#define PLAT_NET_AGAIN (-1)   /* would block / interrupted: try again later */
-#define PLAT_NET_ERROR (-2)   /* connection is broken */
+#define PLAT_NET_AGAIN (-1) /* would block / interrupted: try again later */
+#define PLAT_NET_ERROR (-2) /* connection is broken */
 
-int  plat_net_init(void);                                  /* 0 = ok */
-int  plat_net_parse_ip(const char *text, uint32_t *addr);  /* dotted IP; 0 = ok */
-int  plat_net_lookup(const char *host, uint32_t *addr);    /* DNS; 0 = ok */
-int  plat_net_connect(uint32_t addr, int port);            /* addr in network order; 0 = ok */
-int  plat_net_send(const void *buf, int len);              /* bytes sent, or PLAT_NET_* */
-int  plat_net_recv(void *buf, int len);                    /* bytes received (0 = closed), or PLAT_NET_* */
+int plat_net_init(void);                                 /* 0 = ok */
+int plat_net_parse_ip(const char *text, uint32_t *addr); /* dotted IP; 0 = ok */
+int plat_net_lookup(const char *host, uint32_t *addr);   /* DNS; 0 = ok */
+int plat_net_connect(uint32_t addr, int port);           /* addr in network order; 0 = ok */
+int plat_net_send(const void *buf, int len);             /* bytes sent, or PLAT_NET_* */
+int plat_net_recv(void *buf, int len);                   /* bytes received (0 = closed), or PLAT_NET_* */
 void plat_net_set_nonblocking(void);
 void plat_net_close(void);
-int  plat_net_last_error(void);                            /* OS error code, for messages */
+int plat_net_last_error(void); /* OS error code, for messages */
 
 /* ---- implemented by the game, called by the backend ---- */
 
-int  game_main(char *cmdline);      /* program entry after platform start-up */
-void game_key_down(int vk);         /* VK code */
-void game_char(int c);              /* typed character */
-void game_mouse(int x, int y, int state);  /* game coordinates (0..w-1, 0..h-1), MS_* state */
-void game_close_request(void);      /* window close button */
+int game_main(char *cmdline);             /* program entry after platform start-up */
+void game_key_down(int vk);               /* VK code */
+void game_char(int c);                    /* typed character */
+void game_mouse(int x, int y, int state); /* game coordinates (0..w-1, 0..h-1), MS_* state */
+void game_close_request(void);            /* window close button */
 
 #endif

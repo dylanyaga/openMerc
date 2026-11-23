@@ -19,162 +19,125 @@
 
 void use_driver(int cn, int in, int carried)
 {
-	int ret, m;
+    int ret, m;
 
-	if (in<=0 || in>=MAXITEM)
-	{
-		return;
-	}
-	if (cn<0 || cn>=MAXCHARS)
-	{
-		return;
-	}
-	if (cn && (world.chars[cn].flags & CF_BUILDMODE))
-	{
-		return;
-	}
+    if (in <= 0 || in >= MAXITEM) {
+        return;
+    }
+    if (cn < 0 || cn >= MAXCHARS) {
+        return;
+    }
+    if (cn && (world.chars[cn].flags & CF_BUILDMODE)) {
+        return;
+    }
 
-	if (cn && !carried)
-	{
-		world.chars[cn].cerrno = ERR_FAILED;             // will be overriden later if another result is desired
+    if (cn && !carried) {
+        world.chars[cn].cerrno = ERR_FAILED; // will be overriden later if another result is desired
+    }
+    if ((world.items[in].flags & IF_USE) || !cn) {
+        // check prerequisites (cost, minium stats etc) !!!
+        // remove cost !!!
 
-	}
-	if ((world.items[in].flags & IF_USE) || !cn)
-	{
-		// check prerequisites (cost, minium stats etc) !!!
-		// remove cost !!!
+        if (!carried) {
+            m = world.items[in].x + world.items[in].y * MAPX;
+            if (world.map[m].ch || world.map[m].to_ch) {
+                return;
+            }
+        }
 
-		if (!carried)
-		{
-			m = world.items[in].x + world.items[in].y * MAPX;
-			if (world.map[m].ch || world.map[m].to_ch)
-			{
-				return;
-			}
-		}
+        if (world.items[in].flags & IF_USESPECIAL) {
+            const ItemBehaviour &behaviour = item_behaviour(world.items[in].driver);
 
-		if (world.items[in].flags & IF_USESPECIAL)
-		{
-			const ItemBehaviour &behaviour = item_behaviour(world.items[in].driver);
+            if (behaviour.use) {
+                ret = behaviour.use(cn, in);
+            } else {
+                xlog("use_driver (use_driver.c): Unknown use_driver %d for item %d", world.items[in].driver, in);
+                ret = 0;
+            }
+            if (cn) {
+                if (!ret) {
+                    if (!carried) {
+                        world.chars[cn].cerrno = ERR_FAILED;
+                    }
+                    return;
+                } else if (!carried) {
+                    world.chars[cn].cerrno = ERR_SUCCESS;
+                }
+            }
+            do_update_char(cn);
+        }
+        if (!cn) {
+            return; // item_tick does activate and deactive as well
+        }
+        if (world.items[in].active) {
+            if (world.items[in].flags & IF_USEDEACTIVATE) {
+                world.items[in].active = 0;
+                if (world.items[in].light[0] != world.items[in].light[1] && world.items[in].x > 0) {
+                    do_add_light(world.items[in].x, world.items[in].y,
+                                 world.items[in].light[0] - world.items[in].light[1]);
+                }
+                if (carried) {
+                    world.items[in].flags |= IF_UPDATE;
+                    do_update_char(cn);
+                }
+                if (cn && !carried) {
+                    world.chars[cn].cerrno = ERR_SUCCESS;
+                }
+            }
+        } else {
+            if (world.items[in].flags & IF_USEACTIVATE) {
+                world.items[in].active = world.items[in].duration;
+                if (world.items[in].light[0] != world.items[in].light[1] && world.items[in].x > 0) {
+                    do_add_light(world.items[in].x, world.items[in].y,
+                                 world.items[in].light[1] - world.items[in].light[0]);
+                }
+                if (carried) {
+                    world.items[in].flags |= IF_UPDATE;
+                    do_update_char(cn);
+                }
+                if (cn && !carried) {
+                    world.chars[cn].cerrno = ERR_SUCCESS;
+                }
+            }
+            if (carried && (world.items[in].flags & IF_USEDESTROY)) {
+                if (world.items[in].min_rank > points2rank(world.chars[cn].points_tot)) {
+                    do_char_log(cn, 0, "You're not experienced enough to use this.\n");
+                    return;
+                }
 
-			if (behaviour.use)
-			{
-				ret = behaviour.use(cn, in);
-			}
-			else
-			{
-				xlog("use_driver (use_driver.c): Unknown use_driver %d for item %d", world.items[in].driver, in);
-				ret = 0;
-			}
-			if (cn)
-			{
-				if (!ret)
-				{
-					if (!carried)
-					{
-						world.chars[cn].cerrno = ERR_FAILED;
-					}
-					return;
-				}
-				else if (!carried)
-				{
-					world.chars[cn].cerrno = ERR_SUCCESS;
-				}
-			}
-			do_update_char(cn);
-		}
-		if (!cn)
-		{
-			return;         // item_tick does activate and deactive as well
+                chlog(cn, "Used %s", world.items[in].name);
 
-		}
-		if (world.items[in].active)
-		{
-			if (world.items[in].flags & IF_USEDEACTIVATE)
-			{
-				world.items[in].active = 0;
-				if (world.items[in].light[0]!=world.items[in].light[1] && world.items[in].x>0)
-				{
-					do_add_light(world.items[in].x, world.items[in].y, world.items[in].light[0] - world.items[in].light[1]);
-				}
-				if (carried)
-				{
-					world.items[in].flags |= IF_UPDATE;
-					do_update_char(cn);
-				}
-				if (cn && !carried)
-				{
-					world.chars[cn].cerrno = ERR_SUCCESS;
-				}
-			}
-		}
-		else
-		{
-			if (world.items[in].flags & IF_USEACTIVATE)
-			{
-				world.items[in].active = world.items[in].duration;
-				if (world.items[in].light[0]!=world.items[in].light[1] && world.items[in].x>0)
-				{
-					do_add_light(world.items[in].x, world.items[in].y, world.items[in].light[1] - world.items[in].light[0]);
-				}
-				if (carried)
-				{
-					world.items[in].flags |= IF_UPDATE;
-					do_update_char(cn);
-				}
-				if (cn && !carried)
-				{
-					world.chars[cn].cerrno = ERR_SUCCESS;
-				}
-			}
-			if (carried && (world.items[in].flags & IF_USEDESTROY))
-			{
+                world.chars[cn].a_hp += world.items[in].hp[0] * 1000;
+                if (world.chars[cn].a_hp < 0) {
+                    world.chars[cn].a_hp = 0;
+                }
+                world.chars[cn].a_end += world.items[in].end[0] * 1000;
+                if (world.chars[cn].a_end < 0) {
+                    world.chars[cn].a_end = 0;
+                }
+                world.chars[cn].a_mana += world.items[in].mana[0] * 1000;
+                if (world.chars[cn].a_mana < 0) {
+                    world.chars[cn].a_mana = 0;
+                }
 
-				if (world.items[in].min_rank>points2rank(world.chars[cn].points_tot))
-				{
-					do_char_log(cn, 0, "You're not experienced enough to use this.\n");
-					return;
-				}
+                if (world.items[in].duration) {
+                    spell_from_item(cn, in);
+                }
 
-				chlog(cn, "Used %s", world.items[in].name);
+                world.items[in].used = USE_EMPTY;
+                god_take_from_char(in, cn);
 
-				world.chars[cn].a_hp += world.items[in].hp[0] * 1000;
-				if (world.chars[cn].a_hp<0)
-				{
-					world.chars[cn].a_hp = 0;
-				}
-				world.chars[cn].a_end += world.items[in].end[0] * 1000;
-				if (world.chars[cn].a_end<0)
-				{
-					world.chars[cn].a_end = 0;
-				}
-				world.chars[cn].a_mana += world.items[in].mana[0] * 1000;
-				if (world.chars[cn].a_mana<0)
-				{
-					world.chars[cn].a_mana = 0;
-				}
+                if (world.chars[cn].a_hp < 500) {
+                    do_area_log(cn, 0, world.chars[cn].x, world.chars[cn].y, 0, "%s was killed by %s.\n",
+                                world.chars[cn].name, world.items[in].reference);
 
-				if (world.items[in].duration)
-				{
-					spell_from_item(cn, in);
-				}
+                    do_char_log(cn, 0, "You were killed by %s.\n", world.items[in].reference);
 
-				world.items[in].used = USE_EMPTY;
-				god_take_from_char(in, cn);
+                    do_char_killed(0, cn);
+                }
 
-				if (world.chars[cn].a_hp<500)
-				{
-					do_area_log(cn, 0, world.chars[cn].x, world.chars[cn].y, 0, "%s was killed by %s.\n",
-					            world.chars[cn].name, world.items[in].reference);
-
-					do_char_log(cn, 0, "You were killed by %s.\n",
-					            world.items[in].reference);
-
-					do_char_killed(0, cn);
-				}
-
-				do_update_char(cn);
-			}
-		}
-	}
+                do_update_char(cn);
+            }
+        }
+    }
 }

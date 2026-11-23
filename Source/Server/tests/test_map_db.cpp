@@ -16,33 +16,32 @@
 
 namespace {
 
-struct TestDb
-{
-	Db db;
+struct TestDb {
+    Db db;
 
-	TestDb()
-	{
-		std::string msg;
+    TestDb()
+    {
+        std::string msg;
 
-		REQUIRE(db.open("test.db", true));     /* not the copied world.db */
-		REQUIRE(db_migrate(db, msg));
-	}
+        REQUIRE(db.open("test.db", true)); /* not the copied world.db */
+        REQUIRE(db_migrate(db, msg));
+    }
 };
 
 size_t chunk_rows(Db &db)
 {
-	Stmt st(db, "SELECT count(*) FROM map_chunks");
+    Stmt st(db, "SELECT count(*) FROM map_chunks");
 
-	return(st.step() ? (size_t)st.int64(0) : 0);
+    return st.step() ? (size_t)st.int64(0) : 0;
 }
 
 bool write_diff(Db &db, SlotTable &t, size_t *n)
 {
-	std::vector<Change> c;
-	Transaction tx(db);
+    std::vector<Change> c;
+    Transaction tx(db);
 
-	*n = t.diff(c);
-	return(tx.ok() && t.write(db, c.data(), c.data() + c.size()) && tx.commit());
+    *n = t.diff(c);
+    return tx.ok() && t.write(db, c.data(), c.data() + c.size()) && tx.commit();
 }
 
 const size_t CHUNKS = (size_t)(MAPX / MAP_CHUNK) * (MAPY / MAP_CHUNK);
@@ -51,74 +50,72 @@ const size_t CHUNKS = (size_t)(MAPX / MAP_CHUNK) * (MAPY / MAP_CHUNK);
 
 TEST_CASE("map_db: a random map survives byte for byte; columns are little-endian per field")
 {
-	OpenWorld w;
-	TestDb t;
-	MapTable table;
-	std::mt19937 rng(3);
-	unsigned char *m = (unsigned char *)world.map.data();
-	size_t chunks = 0;
+    OpenWorld w;
+    TestDb t;
+    MapTable table;
+    std::mt19937 rng(3);
+    unsigned char *m = (unsigned char *)world.map.data();
+    size_t chunks = 0;
 
-	CHECK(table.load_all(t.db, &chunks)==0);       /* none yet */
-	for (size_t i = 0; i<MAPSIZE; i++)
-	{
-		m[i] = (unsigned char)rng();
-	}
-	for (int y = 0; y<MAP_CHUNK; y++)               /* chunk (5, 0) all zeros: no row */
-	{
-		memset(&world.map[(size_t)y * MAPX + 5 * MAP_CHUNK], 0, MAP_CHUNK * sizeof(struct map));
-	}
-	std::vector<unsigned char> want(m, m + MAPSIZE);
+    CHECK(table.load_all(t.db, &chunks) == 0); /* none yet */
+    for (size_t i = 0; i < MAPSIZE; i++) {
+        m[i] = (unsigned char)rng();
+    }
+    for (int y = 0; y < MAP_CHUNK; y++) /* chunk (5, 0) all zeros: no row */
+    {
+        memset(&world.map[(size_t)y * MAPX + 5 * MAP_CHUNK], 0, MAP_CHUNK * sizeof(struct map));
+    }
+    std::vector<unsigned char> want(m, m + MAPSIZE);
 
-	REQUIRE(table.save_all(t.db));
-	CHECK(chunk_rows(t.db)==CHUNKS - 1);
-	{
-		/* chunk (1, 2): its first sprite is tile (32, 64)'s, its 33rd flags tile (32, 65)'s */
-		Stmt st(t.db, "SELECT sprite, flags, length(ch) FROM map_chunks WHERE cx=1 AND cy=2");
-		REQUIRE(st.step());
-		unsigned short s;
-		unsigned long long f;
-		memcpy(&s, st.blob(0), 2);
-		memcpy(&f, (const unsigned char *)st.blob(1) + 32 * 8, 8);
-		CHECK(s==v(world.map[32 + 64 * MAPX].sprite));
-		CHECK(f==v(world.map[32 + 65 * MAPX].flags));
-		CHECK(st.integer(2)==MAP_CHUNK * MAP_CHUNK * 4);
-	}
+    REQUIRE(table.save_all(t.db));
+    CHECK(chunk_rows(t.db) == CHUNKS - 1);
+    {
+        /* chunk (1, 2): its first sprite is tile (32, 64)'s, its 33rd flags tile (32, 65)'s */
+        Stmt st(t.db, "SELECT sprite, flags, length(ch) FROM map_chunks WHERE cx=1 AND cy=2");
+        REQUIRE(st.step());
+        unsigned short s;
+        unsigned long long f;
+        memcpy(&s, st.blob(0), 2);
+        memcpy(&f, (const unsigned char *)st.blob(1) + 32 * 8, 8);
+        CHECK(s == v(world.map[32 + 64 * MAPX].sprite));
+        CHECK(f == v(world.map[32 + 65 * MAPX].flags));
+        CHECK(st.integer(2) == MAP_CHUNK * MAP_CHUNK * 4);
+    }
 
-	memset(m, 0x77, MAPSIZE);
-	REQUIRE(table.load_all(t.db, &chunks)==1);
-	CHECK(chunks==CHUNKS - 1);
-	CHECK(memcmp(m, want.data(), MAPSIZE)==0);
+    memset(m, 0x77, MAPSIZE);
+    REQUIRE(table.load_all(t.db, &chunks) == 1);
+    CHECK(chunks == CHUNKS - 1);
+    CHECK(memcmp(m, want.data(), MAPSIZE) == 0);
 }
 
 TEST_CASE("map_db: diff finds the changed chunks once; an emptied chunk loses its row")
 {
-	OpenWorld w;
-	TestDb t;
-	MapTable table;
-	size_t n = 0;
+    OpenWorld w;
+    TestDb t;
+    MapTable table;
+    size_t n = 0;
 
-	REQUIRE(table.save_all(t.db));
-	size_t rows = chunk_rows(t.db);
-	REQUIRE(write_diff(t.db, table, &n));
-	CHECK(n==0);
+    REQUIRE(table.save_all(t.db));
+    size_t rows = chunk_rows(t.db);
+    REQUIRE(write_diff(t.db, table, &n));
+    CHECK(n == 0);
 
-	world.map[100 + 100 * MAPX].ch = 4242;          /* chunk (3, 3) */
-	world.map[1000 + 1000 * MAPX].light = 9;        /* chunk (31, 31) */
-	REQUIRE(write_diff(t.db, table, &n));
-	CHECK(n==2);
-	REQUIRE(write_diff(t.db, table, &n));
-	CHECK(n==0);
+    world.map[100 + 100 * MAPX].ch = 4242;   /* chunk (3, 3) */
+    world.map[1000 + 1000 * MAPX].light = 9; /* chunk (31, 31) */
+    REQUIRE(write_diff(t.db, table, &n));
+    CHECK(n == 2);
+    REQUIRE(write_diff(t.db, table, &n));
+    CHECK(n == 0);
 
-	for (int y = 0; y<MAP_CHUNK; y++)
-	{
-		memset(&world.map[(size_t)y * MAPX], 0, MAP_CHUNK * sizeof(struct map));
-	}
-	REQUIRE(write_diff(t.db, table, &n));
-	CHECK(n==1);
-	CHECK(chunk_rows(t.db)==rows - 1);
+    for (int y = 0; y < MAP_CHUNK; y++) {
+        memset(&world.map[(size_t)y * MAPX], 0, MAP_CHUNK * sizeof(struct map));
+    }
+    REQUIRE(write_diff(t.db, table, &n));
+    CHECK(n == 1);
+    CHECK(chunk_rows(t.db) == rows - 1);
 
-	std::vector<struct map> want(world.map.data(), world.map.data() + (size_t)MAPX * MAPY);
-	REQUIRE(table.load_all(t.db, nullptr)==1);
-	CHECK(memcmp(world.map.data(), want.data(), MAPSIZE)==0);
-	CHECK(v(world.map[100 + 100 * MAPX].ch)==4242u);
+    std::vector<struct map> want(world.map.data(), world.map.data() + (size_t)MAPX * MAPY);
+    REQUIRE(table.load_all(t.db, nullptr) == 1);
+    CHECK(memcmp(world.map.data(), want.data(), MAPSIZE) == 0);
+    CHECK(v(world.map[100 + 100 * MAPX].ch) == 4242u);
 }

@@ -10,11 +10,10 @@
 namespace httplib {
 struct Request;
 struct Response;
-}
+} // namespace httplib
 
-struct AdminSession
-{
-	std::string name, role, csrf;
+struct AdminSession {
+    std::string name, role, csrf;
 };
 
 /* the signed-in staff member making <req>; otherwise answers 401 (not

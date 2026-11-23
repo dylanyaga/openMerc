@@ -7,10 +7,10 @@
  **************************************************************************/
 
 // -- server --
-void xlog(const char *format, ...) __attribute__ ((format(printf, 1, 2)));
-void seclog(const char *format, ...) __attribute__ ((format(printf, 1, 2)));
-void chlog(int cn, const char *format, ...) __attribute__ ((format(printf, 2, 3)));
-void plog(int nr, const char *format, ...) __attribute__ ((format(printf, 2, 3)));
+void xlog(const char *format, ...) __attribute__((format(printf, 1, 2)));
+void seclog(const char *format, ...) __attribute__((format(printf, 1, 2)));
+void chlog(int cn, const char *format, ...) __attribute__((format(printf, 2, 3)));
+void plog(int nr, const char *format, ...) __attribute__((format(printf, 2, 3)));
 void prof_tick(void);
 unsigned long long prof_start(void);
 void prof_stop(int task, unsigned long long cycle);
@@ -25,8 +25,8 @@ ssize_t xread(int fd, void *buf, size_t len);
 ssize_t xwrite(int fd, const void *buf, size_t len);
 
 // sim.c: deterministic simulation and the clock seams
-time_t merc_time(void);           // game wall clock (simulated in simulation)
-long merc_cpu_centis(void);       // CPU time in 1/100 s (constant in simulation)
+time_t merc_time(void);     // game wall clock (simulated in simulation)
+long merc_cpu_centis(void); // CPU time in 1/100 s (constant in simulation)
 int sim_run(long ticks, unsigned int seed, const char *script_file, const char *capture_file, const char *world_out);
 
 // rdtsc
@@ -92,9 +92,9 @@ void act_turn_leftdown(int cn);
 void act_turn_rightup(int cn);
 void act_turn_rightdown(int cn);
 void act_turn(int cn, int dir);
-void act_attack(int cn);                // attack character in front of the character
-void act_pickup(int cn);                // get the object in front of the character
-void act_drop(int cn);          // drops the current object in front of the character
+void act_attack(int cn); // attack character in front of the character
+void act_pickup(int cn); // get the object in front of the character
+void act_drop(int cn);   // drops the current object in front of the character
 void act_use(int cn);
 void act_give(int cn);
 void act_bow(int cn);
@@ -205,10 +205,10 @@ int do_swap_item(int cn, int n);
 void do_look_char(int cn, int co, int godflag, int autoflag, int lootflag);
 void do_look_item(int cn, int in);
 int do_char_calc_light(int cn, int light);
-void do_char_log(int cn, int font, const char *format, ...) __attribute__ ((format(printf, 3, 4)));
+void do_char_log(int cn, int font, const char *format, ...) __attribute__((format(printf, 3, 4)));
 void do_say(int cn, char *text);
 int do_char_score(int cn);
-void do_area_log(int cn, int co, int x, int y, int font, const char *format, ...) __attribute__ ((format(printf, 6, 7)));
+void do_area_log(int cn, int co, int x, int y, int font, const char *format, ...) __attribute__((format(printf, 6, 7)));
 int do_char_can_flee(int cn);
 void remove_enemy(int cn);
 void do_char_killed(int cn, int co);
@@ -222,7 +222,7 @@ void do_shop_char(int cn, int co, int nr);
 void do_give_exp(int cn, int p, int gflag, int rank);
 int get_fight_skill(int cn);
 int do_hurt(int cn, int co, int dam, int type);
-void do_staff_log(int font, const char *format, ...) __attribute__ ((format(printf, 2, 3)));
+void do_staff_log(int font, const char *format, ...) __attribute__((format(printf, 2, 3)));
 int do_remove_unique(int cn);
 void do_unique_info(int cn);
 void do_look_depot(int cn, int co);

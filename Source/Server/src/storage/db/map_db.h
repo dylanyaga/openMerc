@@ -15,19 +15,21 @@
 
 #define MAP_CHUNK 32
 
-class MapTable : public SlotTable
-{
-public:
-	MapTable();
+class MapTable : public SlotTable {
+  public:
+    MapTable();
 
-	const char *name() const override { return("map_chunks"); }
-	bool save_all(Db &db) override;
-	int load_all(Db &db, size_t *rows) override;
-	size_t diff(std::vector<Change> &out) override;
-	bool write(Db &db, const Change *begin, const Change *end) const override;
+    const char *name() const override
+    {
+        return "map_chunks";
+    }
+    bool save_all(Db &db) override;
+    int load_all(Db &db, size_t *rows) override;
+    size_t diff(std::vector<Change> &out) override;
+    bool write(Db &db, const Change *begin, const Change *end) const override;
 
-private:
-	std::vector<unsigned char> copy_;
+  private:
+    std::vector<unsigned char> copy_;
 };
 
 #endif

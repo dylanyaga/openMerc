@@ -18,75 +18,75 @@
 
 static inline void put_u8(void *p, uint8_t v)
 {
-	*(unsigned char *)p = v;
+    *(unsigned char *)p = v;
 }
 
 static inline void put_u16(void *p, uint16_t v)
 {
-	unsigned char *b = (unsigned char *)p;
+    unsigned char *b = (unsigned char *)p;
 
-	b[0] = (unsigned char)v;
-	b[1] = (unsigned char)(v >> 8);
+    b[0] = (unsigned char)v;
+    b[1] = (unsigned char)(v >> 8);
 }
 
 static inline void put_s16(void *p, int16_t v)
 {
-	put_u16(p, (uint16_t)v);
+    put_u16(p, (uint16_t)v);
 }
 
 static inline void put_u32(void *p, uint32_t v)
 {
-	unsigned char *b = (unsigned char *)p;
+    unsigned char *b = (unsigned char *)p;
 
-	b[0] = (unsigned char)v;
-	b[1] = (unsigned char)(v >> 8);
-	b[2] = (unsigned char)(v >> 16);
-	b[3] = (unsigned char)(v >> 24);
+    b[0] = (unsigned char)v;
+    b[1] = (unsigned char)(v >> 8);
+    b[2] = (unsigned char)(v >> 16);
+    b[3] = (unsigned char)(v >> 24);
 }
 
 static inline void put_s32(void *p, int32_t v)
 {
-	put_u32(p, (uint32_t)v);
+    put_u32(p, (uint32_t)v);
 }
 
 static inline void put_u64(void *p, uint64_t v)
 {
-	put_u32(p, (uint32_t)v);
-	put_u32((unsigned char *)p + 4, (uint32_t)(v >> 32));
+    put_u32(p, (uint32_t)v);
+    put_u32((unsigned char *)p + 4, (uint32_t)(v >> 32));
 }
 
 static inline uint8_t get_u8(const void *p)
 {
-	return(*(const unsigned char *)p);
+    return *(const unsigned char *)p;
 }
 
 static inline uint16_t get_u16(const void *p)
 {
-	const unsigned char *b = (const unsigned char *)p;
+    const unsigned char *b = (const unsigned char *)p;
 
-	return((uint16_t)(b[0] | (b[1] << 8)));
+    return (uint16_t)(b[0] | (b[1] << 8));
 }
 
 static inline int16_t get_s16(const void *p)
 {
-	return((int16_t)get_u16(p));
+    return (int16_t)get_u16(p);
 }
 
 static inline uint32_t get_u32(const void *p)
 {
-	const unsigned char *b = (const unsigned char *)p;
+    const unsigned char *b = (const unsigned char *)p;
 
-	return((uint32_t)b[0] | ((uint32_t)b[1] << 8) | ((uint32_t)b[2] << 16) | ((uint32_t)b[3] << 24));
+    return (uint32_t)b[0] | ((uint32_t)b[1] << 8) | ((uint32_t)b[2] << 16) | ((uint32_t)b[3] << 24);
 }
 
 static inline int32_t get_s32(const void *p)
 {
-	return((int32_t)get_u32(p));
+    return (int32_t)get_u32(p);
 }
 
 static inline uint64_t get_u64(const void *p)
 {
-	return((uint64_t)get_u32(p) | ((uint64_t)get_u32((const unsigned char *)p + 4) << 32));
+    return (uint64_t)get_u32(p) | ((uint64_t)get_u32((const unsigned char *)p + 4) << 32);
 }
 
 #endif

@@ -34,8 +34,7 @@ struct look shop;
 
 extern int show_look, look_timer;
 
-
-int t_size = 0;  // ticks in queue
+int t_size = 0; // ticks in queue
 
 int ser_ver = 0;
 
@@ -54,302 +53,265 @@ unsigned int xcrypt(unsigned int val);
 int so_status = 0;
 
 char *logout_reason[] = {
-	"unknown",                                  //0
-	"Client failed challenge.",                 //1
-	"Client was idle too long.",                //2
-	"No room to drop character.",               //3
-	"Invalid parameters.",                      //4
-	"Character already active or no player character.", //5
-	"Invalid password.",                        //6
-	"Client too slow.",                         //7
-	"Receive failure.",                         //8
-	"Server is being shutdown.",                //9
-	"You entered a Tavern.",                    //10
-	"Client version too old. Update needed.",   //11
-	"Aborting on user request.",                //12
-	"this should never show up",                //13
-	"You have been banned for an hour. Enhance your social behaviour before you come back."         //14
+        "unknown",                                                                              //0
+        "Client failed challenge.",                                                             //1
+        "Client was idle too long.",                                                            //2
+        "No room to drop character.",                                                           //3
+        "Invalid parameters.",                                                                  //4
+        "Character already active or no player character.",                                     //5
+        "Invalid password.",                                                                    //6
+        "Client too slow.",                                                                     //7
+        "Receive failure.",                                                                     //8
+        "Server is being shutdown.",                                                            //9
+        "You entered a Tavern.",                                                                //10
+        "Client version too old. Update needed.",                                               //11
+        "Aborting on user request.",                                                            //12
+        "this should never show up",                                                            //13
+        "You have been banned for an hour. Enhance your social behaviour before you come back." //14
 };
-
 
 int xrecv(unsigned char *buf, int len)
 {
-	int ret, size = 0;
+    int ret, size = 0;
 
-	while (size<len)
-	{
-		ret = plat_net_recv(buf + size, len - size);
-		if (ret<1)
-		{
-			return( size);
-		}
-		size += ret;
-	}
+    while (size < len) {
+        ret = plat_net_recv(buf + size, len - size);
+        if (ret < 1) {
+            return size;
+        }
+        size += ret;
+    }
 
-	return(size);
+    return size;
 }
 
 void so_error(char *err)
 {
-	char buf[250];
+    char buf[250];
 
-	render_deinit();
+    render_deinit();
 
-	save_options();
+    save_options();
 
-	if (!do_exit)
-	{
-		sprintf(buf, "Error: %s (%d)", err, plat_net_last_error());
-		plat_message("Irregular Exit", buf, 1);
-	}
+    if (!do_exit) {
+        sprintf(buf, "Error: %s (%d)", err, plat_net_last_error());
+        plat_message("Irregular Exit", buf, 1);
+    }
 
-	exit(0);
+    exit(0);
 }
 
 int so_login(unsigned char *buf)
 {
-	unsigned int tmp, prio;
-	unsigned char obuf[16];
-	char xbuf[128];
-	extern int   login_race;
-	static int   capcnt;
-	static char  mod[256];
+    unsigned int tmp, prio;
+    unsigned char obuf[16];
+    char xbuf[128];
+    extern int login_race;
+    static int capcnt;
+    static char mod[256];
 
-	if (buf[0]==SV_CHALLENGE)   // answer challenges at once
-	{
-		setup_status("STATUS: Login Part I");
+    if (buf[0] == SV_CHALLENGE) // answer challenges at once
+    {
+        setup_status("STATUS: Login Part I");
 
-		tmp = get_u32(buf + 1);
-		tmp = xcrypt(tmp);
+        tmp = get_u32(buf + 1);
+        tmp = xcrypt(tmp);
 
-		obuf[0] = CL_CHALLENGE;
-		put_u32(obuf + 1, tmp);
-		put_u32(obuf + 5, VERSION);
-		put_u32(obuf + 9, login_race);
-		plat_net_send(obuf, 16);
+        obuf[0] = CL_CHALLENGE;
+        put_u32(obuf + 1, tmp);
+        put_u32(obuf + 5, VERSION);
+        put_u32(obuf + 9, login_race);
+        plat_net_send(obuf, 16);
 
-		load_unique();
+        load_unique();
 
-		obuf[0] = CL_CMD_UNIQUE;
-		put_u32(obuf + 1, unique1);
-		put_u32(obuf + 5, unique2);
-		plat_net_send(obuf, 16);
+        obuf[0] = CL_CMD_UNIQUE;
+        put_u32(obuf + 1, unique1);
+        put_u32(obuf + 5, unique2);
+        plat_net_send(obuf, 16);
 
-		capcnt = 0;
+        capcnt = 0;
 
-		return(0);
-	}
-	if (buf[0]==SV_NEWPLAYER)   // answer newplayer at once
-	{
-		setup_status("STATUS: Login as New Player OK");
-		okey.usnr  = get_u32(buf + 1);
-		okey.pass1 = get_u32(buf + 5);
-		okey.pass2 = get_u32(buf + 9);
-		ser_ver  = *(unsigned char*)(buf + 13);
-		ser_ver += (int)((*(unsigned char*)(buf + 14))) << 8;
-		ser_ver += (int)((*(unsigned char*)(buf + 15))) << 16;
-		save_options();
-		return(1);
-	}
-	if (buf[0]==SV_LOGIN_OK)
-	{
-		ser_ver = get_u32(buf + 1);
-		setup_status("STATUS: Login OK");
-		return(1);
-	}
+        return 0;
+    }
+    if (buf[0] == SV_NEWPLAYER) // answer newplayer at once
+    {
+        setup_status("STATUS: Login as New Player OK");
+        okey.usnr = get_u32(buf + 1);
+        okey.pass1 = get_u32(buf + 5);
+        okey.pass2 = get_u32(buf + 9);
+        ser_ver = *(unsigned char *)(buf + 13);
+        ser_ver += (int)(*(unsigned char *)(buf + 14)) << 8;
+        ser_ver += (int)(*(unsigned char *)(buf + 15)) << 16;
+        save_options();
+        return 1;
+    }
+    if (buf[0] == SV_LOGIN_OK) {
+        ser_ver = get_u32(buf + 1);
+        setup_status("STATUS: Login OK");
+        return 1;
+    }
 
-	if (buf[0]==SV_EXIT)
-	{
-		tmp = get_u32(buf + 1);
-		if (tmp<1 || tmp>14)
-		{
-			sprintf(xbuf, "STATUS: Server demands exit:\nunknown reason");
-		}
-		sprintf(xbuf, "STATUS: Server demands exit:\n%s", logout_reason[tmp]);
-		setup_status(xbuf);
-		return(-1);
-	}
+    if (buf[0] == SV_EXIT) {
+        tmp = get_u32(buf + 1);
+        if (tmp < 1 || tmp > 14) {
+            sprintf(xbuf, "STATUS: Server demands exit:\nunknown reason");
+        }
+        sprintf(xbuf, "STATUS: Server demands exit:\n%s", logout_reason[tmp]);
+        setup_status(xbuf);
+        return -1;
+    }
 
-	if (buf[0]==SV_CAP)
-	{
-		tmp  = get_u32(buf + 1);
-		prio = get_u32(buf + 5);
-		capcnt++;
-		sprintf(xbuf, "STATUS: Player limit reached. Your place in queue: %d. Priority: %d. Try: %d", tmp, prio, capcnt);
-		setup_status(xbuf);
-		return(0);
-	}
+    if (buf[0] == SV_CAP) {
+        tmp = get_u32(buf + 1);
+        prio = get_u32(buf + 5);
+        capcnt++;
+        sprintf(xbuf, "STATUS: Player limit reached. Your place in queue: %d. Priority: %d. Try: %d", tmp, prio,
+                capcnt);
+        setup_status(xbuf);
+        return 0;
+    }
 
-	if (buf[0]==SV_MOD1)
-	{
-		memcpy(mod, buf + 1, 15);
-		return( 0);
-	}
-	if (buf[0]==SV_MOD2)
-	{
-		memcpy(mod + 15, buf + 1, 15);
-		return( 0);
-	}
-	if (buf[0]==SV_MOD3)
-	{
-		memcpy(mod + 30, buf + 1, 15);
-		return( 0);
-	}
-	if (buf[0]==SV_MOD4)
-	{
-		memcpy(mod + 45, buf + 1, 15);
-		return( 0);
-	}
-	if (buf[0]==SV_MOD5)
-	{
-		memcpy(mod + 60, buf + 1, 15);
-		return( 0);
-	}
-	if (buf[0]==SV_MOD6)
-	{
-		memcpy(mod + 75, buf + 1, 15);
-		return( 0);
-	}
-	if (buf[0]==SV_MOD7)
-	{
-		memcpy(mod + 90, buf + 1, 15);
-		return( 0);
-	}
-	if (buf[0]==SV_MOD8)
-	{
-		memcpy(mod + 105, buf + 1, 15);
-		setup_motd(mod);
-		return(0);
-	}
+    if (buf[0] == SV_MOD1) {
+        memcpy(mod, buf + 1, 15);
+        return 0;
+    }
+    if (buf[0] == SV_MOD2) {
+        memcpy(mod + 15, buf + 1, 15);
+        return 0;
+    }
+    if (buf[0] == SV_MOD3) {
+        memcpy(mod + 30, buf + 1, 15);
+        return 0;
+    }
+    if (buf[0] == SV_MOD4) {
+        memcpy(mod + 45, buf + 1, 15);
+        return 0;
+    }
+    if (buf[0] == SV_MOD5) {
+        memcpy(mod + 60, buf + 1, 15);
+        return 0;
+    }
+    if (buf[0] == SV_MOD6) {
+        memcpy(mod + 75, buf + 1, 15);
+        return 0;
+    }
+    if (buf[0] == SV_MOD7) {
+        memcpy(mod + 90, buf + 1, 15);
+        return 0;
+    }
+    if (buf[0] == SV_MOD8) {
+        memcpy(mod + 105, buf + 1, 15);
+        setup_motd(mod);
+        return 0;
+    }
 
-	return(0);
+    return 0;
 }
-
 
 void so_connect(void *unused)
 {
-	unsigned char   buf[16];
-	static int flag = 0;
-	uint32_t        haddr;
-	int tmp;
+    unsigned char buf[16];
+    static int flag = 0;
+    uint32_t haddr;
+    int tmp;
 
-	if (so_status)
-	{
-		return;
-	}
-	so_status = 1;
+    if (so_status) {
+        return;
+    }
+    so_status = 1;
 
-	if (!flag)
-	{
-		setup_status("STATUS: Windows Sockets");
-		if (plat_net_init())
-		{
-			setup_status("STATUS: ERROR: Could not init Windows Sockets");
-			so_status = 0;
-		}
-		flag = 1;
-	}
+    if (!flag) {
+        setup_status("STATUS: Windows Sockets");
+        if (plat_net_init()) {
+            setup_status("STATUS: ERROR: Could not init Windows Sockets");
+            so_status = 0;
+        }
+        flag = 1;
+    }
 
-	setup_status("STATUS: Initialising socket");
+    setup_status("STATUS: Initialising socket");
 
-	if (isdigit(host_addr[0]))
-	{
-		if (plat_net_parse_ip(host_addr, &haddr))
-		{
-			setup_status("STATUS: ERROR: Illegal IP Address");
-			so_status = 0;
-			return;
-		}
-	}
-	else
-	{
-		setup_status("STATUS: Getting server address");
-		if (plat_net_lookup(host_addr, &haddr))
-		{
-			setup_status("STATUS: ERROR: Server unknown");
-			so_status = 0;
-			return;
-		}
-	}
+    if (isdigit(host_addr[0])) {
+        if (plat_net_parse_ip(host_addr, &haddr)) {
+            setup_status("STATUS: ERROR: Illegal IP Address");
+            so_status = 0;
+            return;
+        }
+    } else {
+        setup_status("STATUS: Getting server address");
+        if (plat_net_lookup(host_addr, &haddr)) {
+            setup_status("STATUS: ERROR: Server unknown");
+            so_status = 0;
+            return;
+        }
+    }
 
-	setup_status("STATUS: Connecting to server");
-	if (plat_net_connect(haddr, host_port))
-	{
-		setup_status("STATUS: ERROR: Could not establish connection");
-		so_status = 0;
-		return;
-	}
+    setup_status("STATUS: Connecting to server");
+    if (plat_net_connect(haddr, host_port)) {
+        setup_status("STATUS: ERROR: Could not establish connection");
+        so_status = 0;
+        return;
+    }
 
-	if (passwd[0])
-	{
-		buf[0] = CL_PASSWD;
-		memcpy(buf + 1, passwd, 15);
-		setup_status("STATUS: Sending Password");
-		if (plat_net_send(buf, 16)<16)
-		{
-			setup_status("STATUS: ERROR: Server closed connection (1).");
-			so_status = 0;
-			return;
-		}
-	}
+    if (passwd[0]) {
+        buf[0] = CL_PASSWD;
+        memcpy(buf + 1, passwd, 15);
+        setup_status("STATUS: Sending Password");
+        if (plat_net_send(buf, 16) < 16) {
+            setup_status("STATUS: ERROR: Server closed connection (1).");
+            so_status = 0;
+            return;
+        }
+    }
 
-	if (okey.usnr)
-	{
-		buf[0] = CL_LOGIN;
-		put_u32(buf + 1, okey.usnr);
-		put_u32(buf + 5, okey.pass1);
-		put_u32(buf + 9, okey.pass2);
-	}
-	else
-	{
-		buf[0] = CL_NEWLOGIN;
-	}
+    if (okey.usnr) {
+        buf[0] = CL_LOGIN;
+        put_u32(buf + 1, okey.usnr);
+        put_u32(buf + 5, okey.pass1);
+        put_u32(buf + 9, okey.pass2);
+    } else {
+        buf[0] = CL_NEWLOGIN;
+    }
 
-	setup_status("STATUS: Sending Login Info");
-	if (plat_net_send(buf, 16)<16)
-	{
-		setup_status("STATUS: ERROR: Server closed connection (1).");
-		so_status = 0;
-		return;
-	}
-	setup_status("STATUS: Waiting for reply");
+    setup_status("STATUS: Sending Login Info");
+    if (plat_net_send(buf, 16) < 16) {
+        setup_status("STATUS: ERROR: Server closed connection (1).");
+        so_status = 0;
+        return;
+    }
+    setup_status("STATUS: Waiting for reply");
 
-	do
-	{
-		if (xrecv(buf, 16)<16)
-		{
-			setup_status("STATUS: ERROR: Server closed connection (2).");
-			so_status = 0;
-			return;
-		}
-		tmp = so_login(buf);
-		if (tmp==-1)
-		{
-			so_status = 0;
-			plat_net_close();
-			return;
-		}
-	}
-	while (!tmp);
+    do {
+        if (xrecv(buf, 16) < 16) {
+            setup_status("STATUS: ERROR: Server closed connection (2).");
+            so_status = 0;
+            return;
+        }
+        tmp = so_login(buf);
+        if (tmp == -1) {
+            so_status = 0;
+            plat_net_close();
+            return;
+        }
+    } while (!tmp);
 
-	plat_sleep(500);
+    plat_sleep(500);
 
-	plat_net_set_nonblocking();
+    plat_net_set_nonblocking();
 
-	zs.zalloc = Z_NULL;
-	zs.zfree  = Z_NULL;
-	zs.opaque = Z_NULL;
-	if (inflateInit(&zs))
-	{
-		setup_status("STATUS: ERROR: Compressor failure.");
-		so_status = 0;
-		return;
-	}
+    zs.zalloc = Z_NULL;
+    zs.zfree = Z_NULL;
+    zs.opaque = Z_NULL;
+    if (inflateInit(&zs)) {
+        setup_status("STATUS: ERROR: Compressor failure.");
+        so_status = 0;
+        return;
+    }
 
+    setup_close();
 
-	setup_close();
-
-	return;
+    return;
 }
 
 // ---------------------------------
@@ -362,878 +324,834 @@ Ifhjf64hH8sa,-#39ddj843tvxcv0434dvsdc40G#34Trefc349534Y5#34trecerr943\
 
 unsigned int xcrypt(unsigned int val)
 {
-	unsigned int res = 0;
+    unsigned int res = 0;
 
-	res += (unsigned int)(secret[ val & 255]);
-	res += (unsigned int)(secret[(val >> 8 ) & 255]) << 8;
-	res += (unsigned int)(secret[(val >> 16) & 255]) << 16;
-	res += (unsigned int)(secret[(val >> 24) & 255]) << 24;
+    res += (unsigned int)(secret[val & 255]);
+    res += (unsigned int)(secret[(val >> 8) & 255]) << 8;
+    res += (unsigned int)(secret[(val >> 16) & 255]) << 16;
+    res += (unsigned int)(secret[(val >> 24) & 255]) << 24;
 
-	res ^= 0x5a7ce52e;
+    res ^= 0x5a7ce52e;
 
-	return(res);
+    return res;
 }
 
 void sv_newplayer(unsigned char *buf)
 {
-	DEBUG("SV NEWPLAYER");
+    DEBUG("SV NEWPLAYER");
 
-	okey.usnr  = get_u32(buf + 1);
-	okey.pass1 = get_u32(buf + 5);
-	okey.pass2 = get_u32(buf + 9);
+    okey.usnr = get_u32(buf + 1);
+    okey.pass1 = get_u32(buf + 5);
+    okey.pass2 = get_u32(buf + 9);
 
-	save_options();
+    save_options();
 }
 
 void sv_setchar_name1(unsigned char *buf)
 {
-	DEBUG("SV SETCHAR NAME1");
-	memcpy(pl.name, buf + 1, 15);
+    DEBUG("SV SETCHAR NAME1");
+    memcpy(pl.name, buf + 1, 15);
 }
 
 void sv_setchar_name2(unsigned char *buf)
 {
-	DEBUG("SV SETCHAR NAME2");
-	memcpy(pl.name + 15, buf + 1, 15);
+    DEBUG("SV SETCHAR NAME2");
+    memcpy(pl.name + 15, buf + 1, 15);
 }
 
 void sv_setchar_name3(unsigned char *buf)
 {
-	DEBUG("SV SETCHAR NAME3");
-	memcpy(pl.name + 30, buf + 1, 10);
-	strcpy(okey.name, pl.name);
-	okey.race = get_u32(buf + 11);
-	save_options();
+    DEBUG("SV SETCHAR NAME3");
+    memcpy(pl.name + 30, buf + 1, 10);
+    strcpy(okey.name, pl.name);
+    okey.race = get_u32(buf + 11);
+    save_options();
 }
 
 void sv_setchar_mode(unsigned char *buf)
 {
-	DEBUG("SV SETCHAR MODE");
-	pl.mode = buf[1];
+    DEBUG("SV SETCHAR MODE");
+    pl.mode = buf[1];
 }
 
 void sv_setchar_hp(unsigned char *buf)
 {
-	DEBUG("SV SETCHAR HP");
-	pl.hp[0] = get_u16(buf + 1);
-	pl.hp[1] = get_u16(buf + 3);
-	pl.hp[2] = get_u16(buf + 5);
-	pl.hp[3] = get_u16(buf + 7);
-	pl.hp[4] = get_u16(buf + 9);
-	pl.hp[5] = get_u16(buf + 11);
+    DEBUG("SV SETCHAR HP");
+    pl.hp[0] = get_u16(buf + 1);
+    pl.hp[1] = get_u16(buf + 3);
+    pl.hp[2] = get_u16(buf + 5);
+    pl.hp[3] = get_u16(buf + 7);
+    pl.hp[4] = get_u16(buf + 9);
+    pl.hp[5] = get_u16(buf + 11);
 }
 
 void sv_setchar_endur(unsigned char *buf)
 {
-	DEBUG("SV SETCHAR ENDUR");
-	pl.end[0] = get_s16(buf + 1);
-	pl.end[1] = get_s16(buf + 3);
-	pl.end[2] = get_s16(buf + 5);
-	pl.end[3] = get_s16(buf + 7);
-	pl.end[4] = get_s16(buf + 9);
-	pl.end[5] = get_s16(buf + 11);
+    DEBUG("SV SETCHAR ENDUR");
+    pl.end[0] = get_s16(buf + 1);
+    pl.end[1] = get_s16(buf + 3);
+    pl.end[2] = get_s16(buf + 5);
+    pl.end[3] = get_s16(buf + 7);
+    pl.end[4] = get_s16(buf + 9);
+    pl.end[5] = get_s16(buf + 11);
 }
 
 void sv_setchar_mana(unsigned char *buf)
 {
-	DEBUG("SV SETCHAR MANA");
-	pl.mana[0] = get_s16(buf + 1);
-	pl.mana[1] = get_s16(buf + 3);
-	pl.mana[2] = get_s16(buf + 5);
-	pl.mana[3] = get_s16(buf + 7);
-	pl.mana[4] = get_s16(buf + 9);
-	pl.mana[5] = get_s16(buf + 11);
+    DEBUG("SV SETCHAR MANA");
+    pl.mana[0] = get_s16(buf + 1);
+    pl.mana[1] = get_s16(buf + 3);
+    pl.mana[2] = get_s16(buf + 5);
+    pl.mana[3] = get_s16(buf + 7);
+    pl.mana[4] = get_s16(buf + 9);
+    pl.mana[5] = get_s16(buf + 11);
 }
 
 void sv_setchar_attrib(unsigned char *buf)
 {
-	int n;
-	DEBUG("SV SETCHAR ATTRIB");
+    int n;
+    DEBUG("SV SETCHAR ATTRIB");
 
-	n = buf[1];
-	if (n<0 || n>4)
-	{
-		return;
-	}
+    n = buf[1];
+    if (n < 0 || n > 4) {
+        return;
+    }
 
-	pl.attrib[n][0] = buf[2];
-	pl.attrib[n][1] = buf[3];
-	pl.attrib[n][2] = buf[4];
-	pl.attrib[n][3] = buf[5];
-	pl.attrib[n][4] = buf[6];
-	pl.attrib[n][5] = buf[7];
+    pl.attrib[n][0] = buf[2];
+    pl.attrib[n][1] = buf[3];
+    pl.attrib[n][2] = buf[4];
+    pl.attrib[n][3] = buf[5];
+    pl.attrib[n][4] = buf[6];
+    pl.attrib[n][5] = buf[7];
 }
 
 void sv_setchar_skill(unsigned char *buf)
 {
-	int n;
-	extern int skill_cmp(const void *a, const void *b);
+    int n;
+    extern int skill_cmp(const void *a, const void *b);
 
-	DEBUG("SV SETCHAR SKILL");
+    DEBUG("SV SETCHAR SKILL");
 
-	n = buf[1];
-	if (n<0 || n>49)
-	{
-		return;
-	}
+    n = buf[1];
+    if (n < 0 || n > 49) {
+        return;
+    }
 
-	pl.skill[n][0] = buf[2];
-	pl.skill[n][1] = buf[3];
-	pl.skill[n][2] = buf[4];
-	pl.skill[n][3] = buf[5];
-	pl.skill[n][4] = buf[6];
-	pl.skill[n][5] = buf[7];
+    pl.skill[n][0] = buf[2];
+    pl.skill[n][1] = buf[3];
+    pl.skill[n][2] = buf[4];
+    pl.skill[n][3] = buf[5];
+    pl.skill[n][4] = buf[6];
+    pl.skill[n][5] = buf[7];
 
-	qsort(skilltab, 50, sizeof(struct skilltab), skill_cmp);
+    qsort(skilltab, 50, sizeof(struct skilltab), skill_cmp);
 }
 
 void sv_setchar_ahp(unsigned char *buf)
 {
-	DEBUG("SV SETCHAR AHP");
-	pl.a_hp = get_u16(buf + 1);
+    DEBUG("SV SETCHAR AHP");
+    pl.a_hp = get_u16(buf + 1);
 }
 
 void sv_setchar_aend(unsigned char *buf)
 {
-	DEBUG("SV SETCHAR AEND");
-	pl.a_end = get_u16(buf + 1);
+    DEBUG("SV SETCHAR AEND");
+    pl.a_end = get_u16(buf + 1);
 }
 
 void sv_setchar_amana(unsigned char *buf)
 {
-	DEBUG("SV SETCHAR AMAANA");
-	pl.a_mana = get_u16(buf + 1);
+    DEBUG("SV SETCHAR AMAANA");
+    pl.a_mana = get_u16(buf + 1);
 }
 
 void sv_setchar_dir(unsigned char *buf)
 {
-	DEBUG("SV SETCHAR DIR");
-	pl.dir = *(unsigned char*)(buf + 1);
+    DEBUG("SV SETCHAR DIR");
+    pl.dir = *(unsigned char *)(buf + 1);
 }
 
 void sv_setchar_pts(unsigned char *buf)
 {
-	DEBUG("SV SETCHAR PTS");
-	pl.points = get_u32(buf + 1);
-	pl.points_tot = get_u32(buf + 5);
-	pl.kindred = get_u32(buf + 9);
+    DEBUG("SV SETCHAR PTS");
+    pl.points = get_u32(buf + 1);
+    pl.points_tot = get_u32(buf + 5);
+    pl.kindred = get_u32(buf + 9);
 }
 
 void sv_setchar_gold(unsigned char *buf)
 {
-	DEBUG("SV SETCHAR GOLD");
-	pl.gold   = get_u32(buf + 1);
-	pl.armor  = get_u32(buf + 5);
-	pl.weapon = get_u32(buf + 9);
+    DEBUG("SV SETCHAR GOLD");
+    pl.gold = get_u32(buf + 1);
+    pl.armor = get_u32(buf + 5);
+    pl.weapon = get_u32(buf + 9);
 }
 
 void sv_setchar_item(unsigned char *buf)
 {
-	int n;
-	DEBUG("SV SETCHAR ITEM");
+    int n;
+    DEBUG("SV SETCHAR ITEM");
 
-	n = get_u32(buf + 1);
-	if (n<0 || n>39)
-	{
-		xlog(0, "Invalid setchar item");
-	}
-	pl.item[n] = get_s16(buf + 5);
-	pl.item_p[n] = get_s16(buf + 7);
+    n = get_u32(buf + 1);
+    if (n < 0 || n > 39) {
+        xlog(0, "Invalid setchar item");
+    }
+    pl.item[n] = get_s16(buf + 5);
+    pl.item_p[n] = get_s16(buf + 7);
 
-//  xlog("SV SETCHAR ITEM (%d,%d,%d)",get_u32(buf+1),get_s16(buf+5),get_s16(buf+7));
+    //  xlog("SV SETCHAR ITEM (%d,%d,%d)",get_u32(buf+1),get_s16(buf+5),get_s16(buf+7));
 }
 
 void sv_setchar_worn(unsigned char *buf)
 {
-	int n;
-	DEBUG("SV SETCHAR WORN");
+    int n;
+    DEBUG("SV SETCHAR WORN");
 
-	n = get_u32(buf + 1);
-	if (n<0 || n>19)
-	{
-		xlog(0, "Invalid setchar worn");
-	}
-	pl.worn[n] = get_s16(buf + 5);
-	pl.worn_p[n] = get_s16(buf + 7);
+    n = get_u32(buf + 1);
+    if (n < 0 || n > 19) {
+        xlog(0, "Invalid setchar worn");
+    }
+    pl.worn[n] = get_s16(buf + 5);
+    pl.worn_p[n] = get_s16(buf + 7);
 }
 
 void sv_setchar_spell(unsigned char *buf)
 {
-	int n;
-	DEBUG("SV SETCHAR SPELL");
+    int n;
+    DEBUG("SV SETCHAR SPELL");
 
-	n = get_u32(buf + 1);
-	if (n<0 || n>19)
-	{
-		xlog(0, "Invalid setchar spell");
-	}
-	pl.spell[n]  = get_s16(buf + 5);
-	pl.active[n] = get_s16(buf + 7);
+    n = get_u32(buf + 1);
+    if (n < 0 || n > 19) {
+        xlog(0, "Invalid setchar spell");
+    }
+    pl.spell[n] = get_s16(buf + 5);
+    pl.active[n] = get_s16(buf + 7);
 }
 
 void sv_setchar_obj(unsigned char *buf)
 {
-	DEBUG("SV SETCHAR OBJ");
+    DEBUG("SV SETCHAR OBJ");
 
-	pl.citem = get_s16(buf + 1);
-	pl.citem_p = get_s16(buf + 3);
+    pl.citem = get_s16(buf + 1);
+    pl.citem_p = get_s16(buf + 3);
 
-//  xlog("SV SETCHAR OBJ (%d,%d)",get_s16(buf+1),get_s16(buf+3));
+    //  xlog("SV SETCHAR OBJ (%d,%d)",get_s16(buf+1),get_s16(buf+3));
 }
 
 static int lastn = 0;
 
 int sv_setmap(unsigned char *buf, int off)
 {
-	int n, p;
-	static int cnt[8] = {0, 0, 0, 0, 0, 0, 0, 0};
+    int n, p;
+    static int cnt[8] = {0, 0, 0, 0, 0, 0, 0, 0};
 
-	DEBUG("SV SETMAP");
+    DEBUG("SV SETMAP");
 
-	if (off)
-	{
-		n = lastn + off;
-		p = 2;
-	}
-	else
-	{
-		n = get_u16(buf + 2);
-		p = 4;
-	}
+    if (off) {
+        n = lastn + off;
+        p = 2;
+    } else {
+        n = get_u16(buf + 2);
+        p = 4;
+    }
 
-	if (n<0 || n>=TILEX * TILEY)
-	{
-		xlog(0, "corrupt setmap!");
-		return( -1);
-	}
+    if (n < 0 || n >= TILEX * TILEY) {
+        xlog(0, "corrupt setmap!");
+        return -1;
+    }
 
-	lastn = n;
-	if (!buf[1])
-	{
-		DEBUG("Warning: no flags in setmap!");
-		return( -1);
-	}
+    lastn = n;
+    if (!buf[1]) {
+        DEBUG("Warning: no flags in setmap!");
+        return -1;
+    }
 
-	if (buf[1] & 1)
-	{
-		map[n].ba_sprite = get_u16(buf + p);
-		p += 2;
-		cnt[0]++;
-	}
-	if (buf[1] & 2)
-	{
-		map[n].flags = get_u32(buf + p);
-		p += 4;
-		cnt[1]++;
-	}
-	if (buf[1] & 4)
-	{
-		map[n].flags2 = get_u32(buf + p);
-		p += 4;
-		cnt[2]++;
-	}
-	if (buf[1] & 8)
-	{
-		map[n].it_sprite = get_u16(buf + p);
-		p += 2;
-		cnt[3]++;
-	}
-	if (buf[1] & 16)
-	{
-		map[n].it_status = *(unsigned char*)(buf + p);
-		p += 1;
-		cnt[4]++;
-	}
-	if (buf[1] & 32)
-	{
-		map[n].ch_sprite = get_u16(buf + p);
-		p += 2;
-		map[n].ch_status = *(unsigned char*)(buf + p);
-		p += 1;
-		map[n].ch_stat_off = *(unsigned char*)(buf + p);
-		p += 1;
-		cnt[5]++;
-	}
-	if (buf[1] & 64)
-	{
-		map[n].ch_nr = get_u16(buf + p);
-		p += 2;
-		map[n].ch_id = get_u16(buf + p);
-		p += 2;
-		map[n].ch_speed = *(unsigned char*)(buf + p);
-		p += 1;
-		cnt[6]++;
-	}
-	if (buf[1] & 128)
-	{
-		map[n].ch_proz = *(unsigned char*)(buf + p);
-		p += 1;
-		cnt[7]++;
-	}
-	return(p);
+    if (buf[1] & 1) {
+        map[n].ba_sprite = get_u16(buf + p);
+        p += 2;
+        cnt[0]++;
+    }
+    if (buf[1] & 2) {
+        map[n].flags = get_u32(buf + p);
+        p += 4;
+        cnt[1]++;
+    }
+    if (buf[1] & 4) {
+        map[n].flags2 = get_u32(buf + p);
+        p += 4;
+        cnt[2]++;
+    }
+    if (buf[1] & 8) {
+        map[n].it_sprite = get_u16(buf + p);
+        p += 2;
+        cnt[3]++;
+    }
+    if (buf[1] & 16) {
+        map[n].it_status = *(unsigned char *)(buf + p);
+        p += 1;
+        cnt[4]++;
+    }
+    if (buf[1] & 32) {
+        map[n].ch_sprite = get_u16(buf + p);
+        p += 2;
+        map[n].ch_status = *(unsigned char *)(buf + p);
+        p += 1;
+        map[n].ch_stat_off = *(unsigned char *)(buf + p);
+        p += 1;
+        cnt[5]++;
+    }
+    if (buf[1] & 64) {
+        map[n].ch_nr = get_u16(buf + p);
+        p += 2;
+        map[n].ch_id = get_u16(buf + p);
+        p += 2;
+        map[n].ch_speed = *(unsigned char *)(buf + p);
+        p += 1;
+        cnt[6]++;
+    }
+    if (buf[1] & 128) {
+        map[n].ch_proz = *(unsigned char *)(buf + p);
+        p += 1;
+        cnt[7]++;
+    }
+    return p;
 }
 
 int sv_setmap3(unsigned char *buf, int cnt)
 {
-	int n, m, p;
-	unsigned char tmp;
+    int n, m, p;
+    unsigned char tmp;
 
-	//printf("cnt=%d, ",cnt);
-	DEBUG("SV SETMAP3");
+    //printf("cnt=%d, ",cnt);
+    DEBUG("SV SETMAP3");
 
-	n = (get_u16(buf + 1)) & 2047;
-	tmp = (get_u16(buf + 1)) >> 12;
-	if (n<0 || n>=TILEX * TILEY)
-	{
-		xlog(0, "corrupt setmap3!");
-		return( -1);
-	}
+    n = (get_u16(buf + 1)) & 2047;
+    tmp = (get_u16(buf + 1)) >> 12;
+    if (n < 0 || n >= TILEX * TILEY) {
+        xlog(0, "corrupt setmap3!");
+        return -1;
+    }
 
-	map[n].light = tmp;
+    map[n].light = tmp;
 
-	for (m = n + 2, p = 3; m<n + cnt + 2; m += 2, p++)
-	{
-		if (m<TILEX * TILEY)
-		{
-			tmp = *(unsigned char*)(buf + p);
+    for (m = n + 2, p = 3; m < n + cnt + 2; m += 2, p++) {
+        if (m < TILEX * TILEY) {
+            tmp = *(unsigned char *)(buf + p);
 
-			map[m].light = (unsigned char)(tmp & 15);
-			map[m - 1].light = (unsigned char)(tmp >> 4);
-		}
-	}
+            map[m].light = (unsigned char)(tmp & 15);
+            map[m - 1].light = (unsigned char)(tmp >> 4);
+        }
+    }
 
-	return(p);
+    return p;
 }
 
 void sv_setorigin(unsigned char *buf)
 {
-	int x, y, xp, yp, n;
+    int x, y, xp, yp, n;
 
-	DEBUG("SV SETORIGIN");
+    DEBUG("SV SETORIGIN");
 
-	xp = get_s16(buf + 1);
-	yp = get_s16(buf + 3);
+    xp = get_s16(buf + 1);
+    yp = get_s16(buf + 3);
 
-	for (y = n = 0; y<TILEY; y++)
-	{
-		for (x = 0; x<TILEX; x++, n++)
-		{
-			map[n].x = (unsigned short)(x + xp);
-			map[n].y = (unsigned short)(y + yp);
-		}
-	}
+    for (y = n = 0; y < TILEY; y++) {
+        for (x = 0; x < TILEX; x++, n++) {
+            map[n].x = (unsigned short)(x + xp);
+            map[n].y = (unsigned short)(y + yp);
+        }
+    }
 }
 
 void sv_tick(unsigned char *buf)
 {
-	DEBUG2("SV TICK");
-	ctick = *(unsigned char*)(buf + 1);
+    DEBUG2("SV TICK");
+    ctick = *(unsigned char *)(buf + 1);
 }
 
 void sv_log(unsigned char *buf, int font)
 {
-	static char text[512];
-	static int  cnt = 0;
-	int n;
+    static char text[512];
+    static int cnt = 0;
+    int n;
 
-	DEBUG("SV LOG");
+    DEBUG("SV LOG");
 
-	memcpy(text + cnt, buf + 1, 15);
+    memcpy(text + cnt, buf + 1, 15);
 
-	for (n = cnt; n<cnt + 15; n++)
-	{
-		if (text[n]==10)
-		{
-			text[n] = 0;
-			tlog(text, font);
-			cnt = 0;
-			return;
-		}
-	}
-	cnt += 15;
+    for (n = cnt; n < cnt + 15; n++) {
+        if (text[n] == 10) {
+            text[n] = 0;
+            tlog(text, font);
+            cnt = 0;
+            return;
+        }
+    }
+    cnt += 15;
 
-	if (cnt>500)
-	{
-		xlog(0, "sv_log(): cnt too big!");
+    if (cnt > 500) {
+        xlog(0, "sv_log(): cnt too big!");
 
-		text[cnt] = 0;
-		xlog(1, text);
-		cnt = 0;
-	}
+        text[cnt] = 0;
+        xlog(1, text);
+        cnt = 0;
+    }
 }
 
 #pragma argsused
 void sv_scroll_right(unsigned char *buf)
 {
-	DEBUG("SV SCROLL_RIGHT");
+    DEBUG("SV SCROLL_RIGHT");
 
-	memmove(map, map + 1, sizeof(struct cmap) * (TILEX * TILEY - 1));
+    memmove(map, map + 1, sizeof(struct cmap) * (TILEX * TILEY - 1));
 }
 
 #pragma argsused
 void sv_scroll_left(unsigned char *buf)
 {
-	DEBUG("SV SCROLL_LEFT");
+    DEBUG("SV SCROLL_LEFT");
 
-	memmove(map + 1, map, sizeof(struct cmap) * (TILEX * TILEY - 1));
+    memmove(map + 1, map, sizeof(struct cmap) * (TILEX * TILEY - 1));
 }
 
 #pragma argsused
 void sv_scroll_down(unsigned char *buf)
 {
-	DEBUG("SV SCROLL_DOWN");
+    DEBUG("SV SCROLL_DOWN");
 
-	memmove(map, map + TILEX, sizeof(struct cmap) * (TILEX * TILEY - TILEX));
+    memmove(map, map + TILEX, sizeof(struct cmap) * (TILEX * TILEY - TILEX));
 }
 
 #pragma argsused
 void sv_scroll_up(unsigned char *buf)
 {
-	DEBUG("SV SCROLL_UP");
+    DEBUG("SV SCROLL_UP");
 
-	memmove(map + TILEX, map, sizeof(struct cmap) * (TILEX * TILEY - TILEX));
+    memmove(map + TILEX, map, sizeof(struct cmap) * (TILEX * TILEY - TILEX));
 }
 
 #pragma argsused
 void sv_scroll_leftup(unsigned char *buf)
 {
-	DEBUG("SV SCROLL_LEFTUP");
+    DEBUG("SV SCROLL_LEFTUP");
 
-	memmove(map + TILEX + 1, map, sizeof(struct cmap) * (TILEX * TILEY - TILEX - 1));
+    memmove(map + TILEX + 1, map, sizeof(struct cmap) * (TILEX * TILEY - TILEX - 1));
 }
 
 #pragma argsused
 void sv_scroll_leftdown(unsigned char *buf)
 {
-	DEBUG("SV SCROLL_LEFTDOWN");
+    DEBUG("SV SCROLL_LEFTDOWN");
 
-	memmove(map, map + TILEX - 1, sizeof(struct cmap) * (TILEX * TILEY - TILEX + 1));
+    memmove(map, map + TILEX - 1, sizeof(struct cmap) * (TILEX * TILEY - TILEX + 1));
 }
 
 #pragma argsused
 void sv_scroll_rightup(unsigned char *buf)
 {
-	DEBUG("SV SCROLL_RIGHTUP");
+    DEBUG("SV SCROLL_RIGHTUP");
 
-	memmove(map + TILEX - 1, map, sizeof(struct cmap) * (TILEX * TILEY - TILEX + 1));
+    memmove(map + TILEX - 1, map, sizeof(struct cmap) * (TILEX * TILEY - TILEX + 1));
 }
 
 #pragma argsused
 void sv_scroll_rightdown(unsigned char *buf)
 {
-	DEBUG("SV SCROLL_RIGHTDOWN");
+    DEBUG("SV SCROLL_RIGHTDOWN");
 
-	memmove(map, map + TILEX + 1, sizeof(struct cmap) * (TILEX * TILEY - TILEX - 1));
+    memmove(map, map + TILEX + 1, sizeof(struct cmap) * (TILEX * TILEY - TILEX - 1));
 }
 
 void sv_look1(unsigned char *buf)
 {
-	DEBUG("SV LOOK1");
+    DEBUG("SV LOOK1");
 
-	tmplook.worn[0]  = get_u16(buf + 1);
-	tmplook.worn[2]  = get_u16(buf + 3);
-	tmplook.worn[3]  = get_u16(buf + 5);
-	tmplook.worn[5]  = get_u16(buf + 7);
-	tmplook.worn[6]  = get_u16(buf + 9);
-	tmplook.worn[7]  = get_u16(buf + 11);
-	tmplook.worn[8]  = get_u16(buf + 13);
-	tmplook.autoflag = *(unsigned char*)(buf + 15);
+    tmplook.worn[0] = get_u16(buf + 1);
+    tmplook.worn[2] = get_u16(buf + 3);
+    tmplook.worn[3] = get_u16(buf + 5);
+    tmplook.worn[5] = get_u16(buf + 7);
+    tmplook.worn[6] = get_u16(buf + 9);
+    tmplook.worn[7] = get_u16(buf + 11);
+    tmplook.worn[8] = get_u16(buf + 13);
+    tmplook.autoflag = *(unsigned char *)(buf + 15);
 }
 
 void sv_look2(unsigned char *buf)
 {
-	DEBUG("SV LOOK2");
+    DEBUG("SV LOOK2");
 
-	tmplook.worn[9] = get_u16(buf + 1); // 1 2
-	tmplook.sprite  = get_u16(buf + 3); // 3 4
-	tmplook.points  = get_u32(buf + 5); // 5 6 7 8
-	tmplook.hp = get_u32(buf + 9); //9 10 11 12
-	tmplook.worn[10] = get_u16(buf + 13); // 13 14
+    tmplook.worn[9] = get_u16(buf + 1);   // 1 2
+    tmplook.sprite = get_u16(buf + 3);    // 3 4
+    tmplook.points = get_u32(buf + 5);    // 5 6 7 8
+    tmplook.hp = get_u32(buf + 9);        //9 10 11 12
+    tmplook.worn[10] = get_u16(buf + 13); // 13 14
 }
 
 void sv_look3(unsigned char *buf)
 {
-	DEBUG("SV LOOK3");
+    DEBUG("SV LOOK3");
 
-	tmplook.end   = get_u16(buf + 1);
-	tmplook.a_hp  = get_u16(buf + 3);
-	tmplook.a_end = get_u16(buf + 5);
-	tmplook.nr = get_u16(buf + 7);
-	tmplook.id = get_u16(buf + 9);
-	tmplook.mana = get_u16(buf + 11);
-	tmplook.a_mana = get_u16(buf + 13);
+    tmplook.end = get_u16(buf + 1);
+    tmplook.a_hp = get_u16(buf + 3);
+    tmplook.a_end = get_u16(buf + 5);
+    tmplook.nr = get_u16(buf + 7);
+    tmplook.id = get_u16(buf + 9);
+    tmplook.mana = get_u16(buf + 11);
+    tmplook.a_mana = get_u16(buf + 13);
 }
 
 void sv_look4(unsigned char *buf)
 {
-	DEBUG("SV LOOK4");
+    DEBUG("SV LOOK4");
 
-	tmplook.worn[1]  = get_u16(buf + 1);
-	tmplook.worn[4]  = get_u16(buf + 3);
-	tmplook.extended = buf[5];
-	tmplook.pl_price = get_u32(buf + 6);
-	tmplook.worn[11] = get_u16(buf + 10);
-	tmplook.worn[12] = get_u16(buf + 12);
-	tmplook.worn[13] = get_u16(buf + 14);
+    tmplook.worn[1] = get_u16(buf + 1);
+    tmplook.worn[4] = get_u16(buf + 3);
+    tmplook.extended = buf[5];
+    tmplook.pl_price = get_u32(buf + 6);
+    tmplook.worn[11] = get_u16(buf + 10);
+    tmplook.worn[12] = get_u16(buf + 12);
+    tmplook.worn[13] = get_u16(buf + 14);
 }
 
 void sv_look5(unsigned char *buf)
 {
-	int n;
+    int n;
 
-	DEBUG("SV LOOK5");
+    DEBUG("SV LOOK5");
 
-	for (n = 0; n<15; n++)
-	{
-		tmplook.name[n] = buf[n + 1];
-	}
-	tmplook.name[15] = 0;
+    for (n = 0; n < 15; n++) {
+        tmplook.name[n] = buf[n + 1];
+    }
+    tmplook.name[15] = 0;
 
-	if (!tmplook.extended)
-	{
-		if (!tmplook.autoflag)
-		{
-			show_look = 1;
-			look = tmplook;
-			look_timer = 10 * TICKS;
-		}
-		add_look(tmplook.nr, tmplook.name, tmplook.id);
-	}
+    if (!tmplook.extended) {
+        if (!tmplook.autoflag) {
+            show_look = 1;
+            look = tmplook;
+            look_timer = 10 * TICKS;
+        }
+        add_look(tmplook.nr, tmplook.name, tmplook.id);
+    }
 }
 
 void sv_look6(unsigned char *buf)
 {
-	int n, s;
+    int n, s;
 
-	DEBUG("SV LOOK6");
+    DEBUG("SV LOOK6");
 
-	s = buf[1];
+    s = buf[1];
 
-	for (n = s; n<min(62, s + 2); n++)
-	{
-		tmplook.item[n]  = get_u16(buf + 2 + (n - s) * 6);
-		tmplook.price[n] = get_u32(buf + 4 + (n - s) * 6);
-	}
-	if (n==62)
-	{
-		show_shop = 1;
-		shop = tmplook;
-	}
+    for (n = s; n < min(62, s + 2); n++) {
+        tmplook.item[n] = get_u16(buf + 2 + (n - s) * 6);
+        tmplook.price[n] = get_u32(buf + 4 + (n - s) * 6);
+    }
+    if (n == 62) {
+        show_shop = 1;
+        shop = tmplook;
+    }
 }
 
 void sv_settarget(unsigned char *buf)
 {
-	DEBUG("SV SETTARGET");
+    DEBUG("SV SETTARGET");
 
-	pl.attack_cn = get_u16(buf + 1);
-	pl.goto_x = get_u16(buf + 3);
-	pl.goto_y = get_u16(buf + 5);
-	pl.misc_action  = get_u16(buf + 7);
-	pl.misc_target1 = get_u16(buf + 9);
-	pl.misc_target2 = get_u16(buf + 11);
+    pl.attack_cn = get_u16(buf + 1);
+    pl.goto_x = get_u16(buf + 3);
+    pl.goto_y = get_u16(buf + 5);
+    pl.misc_action = get_u16(buf + 7);
+    pl.misc_target1 = get_u16(buf + 9);
+    pl.misc_target2 = get_u16(buf + 11);
 }
 
 void sv_playsound(unsigned char *buf)
 {
-	int nr, vol, pan;
-	char name[80];
+    int nr, vol, pan;
+    char name[80];
 
-	DEBUG("SV PLAYSOUND");
+    DEBUG("SV PLAYSOUND");
 
-	nr  = get_u32(buf + 1);
-	vol = get_s32(buf + 5);
-	pan = get_s32(buf + 9);
+    nr = get_u32(buf + 1);
+    vol = get_s32(buf + 5);
+    pan = get_s32(buf + 9);
 
-//  xlog(1,"sample=%d, pan=%d, vol=%d",nr,pan,vol);
+    //  xlog(1,"sample=%d, pan=%d, vol=%d",nr,pan,vol);
 
-	sprintf(name, "sfx/%d.wav", nr);
-	play_sound(name, vol, -pan); // add flag to reverse channels!!
+    sprintf(name, "sfx/%d.wav", nr);
+    play_sound(name, vol, -pan); // add flag to reverse channels!!
 }
 
 void sv_exit(unsigned char *buf)
 {
-	int reason;
+    int reason;
 
-	DEBUG("SV EXIT");
+    DEBUG("SV EXIT");
 
-	reason = get_u32(buf + 1);
+    reason = get_u32(buf + 1);
 
-	xlog(1, " ");
-	if (reason<1 || reason>12)
-	{
-		xlog(1, "EXIT: Reason unknown.");
-	}
-	else
-	{
-		xlog(1, "EXIT: %s", logout_reason[reason]);
-	}
+    xlog(1, " ");
+    if (reason < 1 || reason > 12) {
+        xlog(1, "EXIT: Reason unknown.");
+    } else {
+        xlog(1, "EXIT: %s", logout_reason[reason]);
+    }
 
-	do_exit = 1;
+    do_exit = 1;
 }
 
 void sv_load(unsigned char *buf)
 {
-	extern int load;
+    extern int load;
 
-	DEBUG("SV LOAD");
+    DEBUG("SV LOAD");
 
-	load = get_u32(buf + 1);
+    load = get_u32(buf + 1);
 }
 
 void sv_unique(unsigned char *buf)
 {
-	extern int load;
+    extern int load;
 
-	DEBUG("SV UNIQUE");
+    DEBUG("SV UNIQUE");
 
-	unique1 = get_u32(buf + 1);
-	unique2 = get_u32(buf + 5);
-	save_unique();
+    unique1 = get_u32(buf + 1);
+    unique2 = get_u32(buf + 5);
+    save_unique();
 }
 
 int sv_ignore(unsigned char *buf)
 {
-	int size, d;
-	static int cnt = 0, got = 0, start = 0;
+    int size, d;
+    static int cnt = 0, got = 0, start = 0;
 
-	size = get_u32(buf + 1);
-	got += size;
+    size = get_u32(buf + 1);
+    got += size;
 
-	if (!start)
-	{
-		start = time(NULL);
-	}
+    if (!start) {
+        start = time(NULL);
+    }
 
-	if (cnt++>16)
-	{
-		cnt = 0;
-		d = time(NULL) - start;
-		if (d==0)
-		{
-			d = 1;
-		}
+    if (cnt++ > 16) {
+        cnt = 0;
+        d = time(NULL) - start;
+        if (d == 0) {
+            d = 1;
+        }
 
-		xlog(3, "ignore=%d, got=%d, tps=%.2fK/s", size, got, (double)got / d / 1024.0);
-	}
+        xlog(3, "ignore=%d, got=%d, tps=%.2fK/s", size, got, (double)got / d / 1024.0);
+    }
 
-	return(size);
+    return size;
 }
 
 int sv_cmd(unsigned char *buf)
 {
+    if (buf[0] & SV_SETMAP) {
+        return sv_setmap(buf, buf[0] & ~SV_SETMAP);
+    }
 
-	if (buf[0] & SV_SETMAP)
-	{
-		return( sv_setmap(buf, buf[0] & ~SV_SETMAP));
-	}
+    switch (buf[0]) {
+    case SV_SETCHAR_NAME1:
+        sv_setchar_name1(buf);
+        break;
+    case SV_SETCHAR_NAME2:
+        sv_setchar_name2(buf);
+        break;
+    case SV_SETCHAR_NAME3:
+        sv_setchar_name3(buf);
+        break;
+    case SV_SETCHAR_MODE:
+        sv_setchar_mode(buf);
+        return 2;
+    case SV_SETCHAR_ATTRIB:
+        sv_setchar_attrib(buf);
+        return 8;
+    case SV_SETCHAR_SKILL:
+        sv_setchar_skill(buf);
+        return 8;
+    case SV_SETCHAR_HP:
+        sv_setchar_hp(buf);
+        return 13;
+    case SV_SETCHAR_ENDUR:
+        sv_setchar_endur(buf);
+        return 13;
+    case SV_SETCHAR_MANA:
+        sv_setchar_mana(buf);
+        return 13;
+    case SV_SETCHAR_AHP:
+        sv_setchar_ahp(buf);
+        return 3;
+    case SV_SETCHAR_AEND:
+        sv_setchar_aend(buf);
+        return 3;
+    case SV_SETCHAR_AMANA:
+        sv_setchar_amana(buf);
+        return 3;
+    case SV_SETCHAR_DIR:
+        sv_setchar_dir(buf);
+        return 2;
 
-	switch(buf[0])
-	{
-	case  SV_SETCHAR_NAME1:
-		sv_setchar_name1(buf);
-		break;
-	case  SV_SETCHAR_NAME2:
-		sv_setchar_name2(buf);
-		break;
-	case  SV_SETCHAR_NAME3:
-		sv_setchar_name3(buf);
-		break;
-	case  SV_SETCHAR_MODE:
-		sv_setchar_mode(buf);
-		return( 2);
-	case  SV_SETCHAR_ATTRIB:
-		sv_setchar_attrib(buf);
-		return( 8);
-	case  SV_SETCHAR_SKILL:
-		sv_setchar_skill(buf);
-		return( 8);
-	case  SV_SETCHAR_HP:
-		sv_setchar_hp(buf);
-		return( 13);
-	case  SV_SETCHAR_ENDUR:
-		sv_setchar_endur(buf);
-		return( 13);
-	case  SV_SETCHAR_MANA:
-		sv_setchar_mana(buf);
-		return( 13);
-	case  SV_SETCHAR_AHP:
-		sv_setchar_ahp(buf);
-		return( 3);
-	case  SV_SETCHAR_AEND:
-		sv_setchar_aend(buf);
-		return( 3);
-	case  SV_SETCHAR_AMANA:
-		sv_setchar_amana(buf);
-		return( 3);
-	case  SV_SETCHAR_DIR:
-		sv_setchar_dir(buf);
-		return( 2);
+    case SV_SETCHAR_PTS:
+        sv_setchar_pts(buf);
+        return 13;
+    case SV_SETCHAR_GOLD:
+        sv_setchar_gold(buf);
+        return 13;
+    case SV_SETCHAR_ITEM:
+        sv_setchar_item(buf);
+        return 9;
+    case SV_SETCHAR_WORN:
+        sv_setchar_worn(buf);
+        return 9;
+    case SV_SETCHAR_SPELL:
+        sv_setchar_spell(buf);
+        return 9;
+    case SV_SETCHAR_OBJ:
+        sv_setchar_obj(buf);
+        return 5;
 
-	case  SV_SETCHAR_PTS:
-		sv_setchar_pts(buf);
-		return( 13);
-	case  SV_SETCHAR_GOLD:
-		sv_setchar_gold(buf);
-		return( 13);
-	case  SV_SETCHAR_ITEM:
-		sv_setchar_item(buf);
-		return( 9);
-	case  SV_SETCHAR_WORN:
-		sv_setchar_worn(buf);
-		return( 9);
-	case  SV_SETCHAR_SPELL:
-		sv_setchar_spell(buf);
-		return( 9);
-	case  SV_SETCHAR_OBJ:
-		sv_setchar_obj(buf);
-		return( 5);
+    case SV_SETMAP3:
+        return sv_setmap3(buf, 26);
+    case SV_SETMAP4:
+        return sv_setmap3(buf, 0);
+    case SV_SETMAP5:
+        return sv_setmap3(buf, 2);
+    case SV_SETMAP6:
+        return sv_setmap3(buf, 6);
+    case SV_SETORIGIN:
+        sv_setorigin(buf);
+        return 5;
 
-	case  SV_SETMAP3:
-		return( sv_setmap3(buf, 26));
-	case  SV_SETMAP4:
-		return( sv_setmap3(buf, 0));
-	case  SV_SETMAP5:
-		return( sv_setmap3(buf, 2));
-	case  SV_SETMAP6:
-		return( sv_setmap3(buf, 6));
-	case  SV_SETORIGIN:
-		sv_setorigin(buf);
-		return( 5);
+    case SV_TICK:
+        sv_tick(buf);
+        return 2;
 
-	case  SV_TICK:
-		sv_tick(buf);
-		return( 2);
+    case SV_LOG0:
+        sv_log(buf, 0);
+        break;
+    case SV_LOG1:
+        sv_log(buf, 1);
+        break;
+    case SV_LOG2:
+        sv_log(buf, 2);
+        break;
+    case SV_LOG3:
+        sv_log(buf, 3);
+        break;
 
-	case  SV_LOG0:
-		sv_log(buf, 0);
-		break;
-	case  SV_LOG1:
-		sv_log(buf, 1);
-		break;
-	case  SV_LOG2:
-		sv_log(buf, 2);
-		break;
-	case  SV_LOG3:
-		sv_log(buf, 3);
-		break;
+    case SV_SCROLL_RIGHT:
+        sv_scroll_right(buf);
+        return 1;
+    case SV_SCROLL_LEFT:
+        sv_scroll_left(buf);
+        return 1;
+    case SV_SCROLL_DOWN:
+        sv_scroll_down(buf);
+        return 1;
+    case SV_SCROLL_UP:
+        sv_scroll_up(buf);
+        return 1;
 
-	case  SV_SCROLL_RIGHT:
-		sv_scroll_right(buf);
-		return( 1);
-	case  SV_SCROLL_LEFT:
-		sv_scroll_left(buf);
-		return( 1);
-	case  SV_SCROLL_DOWN:
-		sv_scroll_down(buf);
-		return( 1);
-	case  SV_SCROLL_UP:
-		sv_scroll_up(buf);
-		return( 1);
+    case SV_SCROLL_RIGHTDOWN:
+        sv_scroll_rightdown(buf);
+        return 1;
+    case SV_SCROLL_RIGHTUP:
+        sv_scroll_rightup(buf);
+        return 1;
+    case SV_SCROLL_LEFTDOWN:
+        sv_scroll_leftdown(buf);
+        return 1;
+    case SV_SCROLL_LEFTUP:
+        sv_scroll_leftup(buf);
+        return 1;
 
-	case  SV_SCROLL_RIGHTDOWN:
-		sv_scroll_rightdown(buf);
-		return( 1);
-	case  SV_SCROLL_RIGHTUP:
-		sv_scroll_rightup(buf);
-		return( 1);
-	case  SV_SCROLL_LEFTDOWN:
-		sv_scroll_leftdown(buf);
-		return( 1);
-	case  SV_SCROLL_LEFTUP:
-		sv_scroll_leftup(buf);
-		return( 1);
+    case SV_LOOK1:
+        sv_look1(buf);
+        break;
+    case SV_LOOK2:
+        sv_look2(buf);
+        break;
+    case SV_LOOK3:
+        sv_look3(buf);
+        break;
+    case SV_LOOK4:
+        sv_look4(buf);
+        break;
+    case SV_LOOK5:
+        sv_look5(buf);
+        break;
+    case SV_LOOK6:
+        sv_look6(buf);
+        break;
 
-	case  SV_LOOK1:
-		sv_look1(buf);
-		break;
-	case  SV_LOOK2:
-		sv_look2(buf);
-		break;
-	case  SV_LOOK3:
-		sv_look3(buf);
-		break;
-	case  SV_LOOK4:
-		sv_look4(buf);
-		break;
-	case  SV_LOOK5:
-		sv_look5(buf);
-		break;
-	case  SV_LOOK6:
-		sv_look6(buf);
-		break;
+    case SV_SETTARGET:
+        sv_settarget(buf);
+        return 13;
 
-	case  SV_SETTARGET:
-		sv_settarget(buf);
-		return( 13);
+    case SV_PLAYSOUND:
+        sv_playsound(buf);
+        return 13;
 
-	case  SV_PLAYSOUND:
-		sv_playsound(buf);
-		return( 13);
+    case SV_EXIT:
+        sv_exit(buf);
+        break;
 
-	case  SV_EXIT:
-		sv_exit(buf);
-		break;
+    case SV_LOAD:
+        sv_load(buf);
+        return 5;
 
-	case    SV_LOAD:
-		sv_load(buf);
-		return( 5);
+    case SV_UNIQUE:
+        sv_unique(buf);
+        return 9;
+    case SV_IGNORE:
+        return sv_ignore(buf);
 
-	case    SV_UNIQUE:
-		sv_unique(buf);
-		return( 9);
-	case   SV_IGNORE:
-		return( sv_ignore(buf));
+    default:
+        xlog(0, "Unknown SV: %d", buf[0]);
+        return -1;
+    }
 
-	default:
-		xlog(0, "Unknown SV: %d", buf[0]);
-		return( -1);
-	}
-
-	return(16);
+    return 16;
 }
 
 #pragma argused
 void so_perf_report(int ticksize, int skip, int idle)
 {
-	unsigned char buf[16];
+    unsigned char buf[16];
 
-	buf[0] = CL_PERF_REPORT;
-	put_u16(buf + 1, (unsigned short)0);
-	put_u16(buf + 3, (unsigned short)0);
-	put_u16(buf + 5, (unsigned short)0);
-	put_u32(buf + 7, 0);   // was *(float *) = 0: same 4 zero bytes
-	xsend(buf);
+    buf[0] = CL_PERF_REPORT;
+    put_u16(buf + 1, (unsigned short)0);
+    put_u16(buf + 3, (unsigned short)0);
+    put_u16(buf + 5, (unsigned short)0);
+    put_u32(buf + 7, 0); // was *(float *) = 0: same 4 zero bytes
+    xsend(buf);
 }
 
 void xsend(unsigned char *buf)
 {
-	int len = 0, ret;
+    int len = 0, ret;
 
-	while (len<16)
-	{
-		ret = plat_net_send(buf + len, 16 - len);
-		if (ret<0)
-		{
-			if (ret==PLAT_NET_ERROR)
-			{
-				so_error("transmit buffer overflow");
-			}
-			do_msg();
-			continue;
-		}
-		if (ret!=16)
-		{
-			do_msg();
-		}
-		len += ret;
-	}
+    while (len < 16) {
+        ret = plat_net_send(buf + len, 16 - len);
+        if (ret < 0) {
+            if (ret == PLAT_NET_ERROR) {
+                so_error("transmit buffer overflow");
+            }
+            do_msg();
+            continue;
+        }
+        if (ret != 16) {
+            do_msg();
+        }
+        len += ret;
+    }
 }
 
 #define TSIZE (8192 * 16)
 
 unsigned char tickbuf[TSIZE];
-int ticksize = 0;    // amount of data in tickbuf
-int tickstart = 0;  // start index to scan buffer for next tick
+int ticksize = 0;  // amount of data in tickbuf
+int tickstart = 0; // start index to scan buffer for next tick
 
 //#define TRANS 1024
 
@@ -1243,154 +1161,133 @@ int tmptime = 0, tmpsize = 0;
 
 int game_loop(void)
 {
-	int ret, tmp;
+    int ret, tmp;
 
 #ifdef TRANS
-	if (tmptime!=(tmp = time(NULL)))
-	{
-		xlog(2, "tmpsize=%d", tmpsize);
-		tmptime = tmp;
-		tmpsize = 0;
-	}
+    if (tmptime != (tmp = time(NULL))) {
+        xlog(2, "tmpsize=%d", tmpsize);
+        tmptime = tmp;
+        tmpsize = 0;
+    }
 #endif
 
-	while (1)
-	{
+    while (1) {
 #ifdef TRANS
-		ret = plat_net_recv(tickbuf + ticksize, min(TRANS - tmpsize, TSIZE - ticksize));
+        ret = plat_net_recv(tickbuf + ticksize, min(TRANS - tmpsize, TSIZE - ticksize));
 #else
-		ret = plat_net_recv(tickbuf + ticksize, TSIZE - ticksize);
+        ret = plat_net_recv(tickbuf + ticksize, TSIZE - ticksize);
 #endif
-		if (ret<0)
-		{
-			if (ret==PLAT_NET_ERROR)
-			{
-				so_error("receive error");
-			}
-			ret = 0;
-		}
+        if (ret < 0) {
+            if (ret == PLAT_NET_ERROR) {
+                so_error("receive error");
+            }
+            ret = 0;
+        }
 #ifdef TRANS
-		tmpsize += ret;
+        tmpsize += ret;
 #endif
-		ticksize += ret;
+        ticksize += ret;
 
-		if (ticksize>=tickstart + 2)
-		{
-			tmp  = get_u16(tickbuf + tickstart);
-			tmp &= 0x7fff;
-			if (tmp<2)
-			{
-				so_error("transmission corrupt");
-			}
-			tickstart += tmp;
-			t_size++;
-		}
-		else
-		{
-			break;
-		}
-		do_msg();
-	}
+        if (ticksize >= tickstart + 2) {
+            tmp = get_u16(tickbuf + tickstart);
+            tmp &= 0x7fff;
+            if (tmp < 2) {
+                so_error("transmission corrupt");
+            }
+            tickstart += tmp;
+            t_size++;
+        } else {
+            break;
+        }
+        do_msg();
+    }
 
-	return(0); // no more work
+    return 0; // no more work
 }
 
 int tick_do(void)
 {
-	int len, idx = 0, ret, csize, comp;
-	static char buf[65536];
-	static int  ctot = 1, utot = 1, t = 0, td;
+    int len, idx = 0, ret, csize, comp;
+    static char buf[65536];
+    static int ctot = 1, utot = 1, t = 0, td;
 
-	if (!t)
-	{
-		t = time(NULL);
-	}
+    if (!t) {
+        t = time(NULL);
+    }
 
-	len   = get_u16(tickbuf);
-	comp  = len & 0x8000;
-	len  &= 0x7fff;
-	ctot += len;
-	if (len>ticksize)
-	{
-		return( 0);
-	}
+    len = get_u16(tickbuf);
+    comp = len & 0x8000;
+    len &= 0x7fff;
+    ctot += len;
+    if (len > ticksize) {
+        return 0;
+    }
 
-	if (comp)
-	{
-		zs.next_in  = tickbuf + 2;
-		zs.avail_in = len - 2;
+    if (comp) {
+        zs.next_in = tickbuf + 2;
+        zs.avail_in = len - 2;
 
-		zs.next_out  = buf;
-		zs.avail_out = 65536;
+        zs.next_out = buf;
+        zs.avail_out = 65536;
 
-		ret = inflate(&zs, Z_SYNC_FLUSH);
-		if (ret!=Z_OK)
-		{
-			xlog(0, "uncompress error %d!", ret);
-		}
+        ret = inflate(&zs, Z_SYNC_FLUSH);
+        if (ret != Z_OK) {
+            xlog(0, "uncompress error %d!", ret);
+        }
 
-		if (zs.avail_in)
-		{
-			xlog(0, "uncompress: avail is %d!!\n", zs.avail_in);
-		}
+        if (zs.avail_in) {
+            xlog(0, "uncompress: avail is %d!!\n", zs.avail_in);
+        }
 
-		csize = 65536 - zs.avail_out;
-	}
-	else
-	{
-		csize = len - 2;
-		if (csize)
-		{
-			memcpy(buf, tickbuf + 2, csize);
-		}
-	}
+        csize = 65536 - zs.avail_out;
+    } else {
+        csize = len - 2;
+        if (csize) {
+            memcpy(buf, tickbuf + 2, csize);
+        }
+    }
 
-	utot += csize;
+    utot += csize;
 
-	td = time(NULL) - t;
-	if (!td)
-	{
-		td = 1;
-	}
+    td = time(NULL) - t;
+    if (!td) {
+        td = 1;
+    }
 
-	lastn = -1; // reset sv_setmap
-	ctick++;
-	if (ctick>19)
-	{
-		ctick = 0;
-	}
+    lastn = -1; // reset sv_setmap
+    ctick++;
+    if (ctick > 19) {
+        ctick = 0;
+    }
 
-	while (idx<csize)
-	{
-		ret = sv_cmd(buf + idx);
-		if (ret==-1)
-		{
-			xlog(1, "Warning: syntax error in server data");
-			DEBUG("Warning: syntax error in server data");
-			exit(1);
-		}
-		idx += ret;
-	}
+    while (idx < csize) {
+        ret = sv_cmd(buf + idx);
+        if (ret == -1) {
+            xlog(1, "Warning: syntax error in server data");
+            DEBUG("Warning: syntax error in server data");
+            exit(1);
+        }
+        idx += ret;
+    }
 
-	ticksize  -= len;
-	tickstart -= len;
-	t_size--;
-	if (ticksize)
-	{
-		memmove(tickbuf, tickbuf + len, ticksize);
-	}
+    ticksize -= len;
+    tickstart -= len;
+    t_size--;
+    if (ticksize) {
+        memmove(tickbuf, tickbuf + len, ticksize);
+    }
 
-	engine_tick();
+    engine_tick();
 
-	return(1);
+    return 1;
 }
 
 static void save_unique(void)
 {
-	plat_save_unique(unique1, unique2);
+    plat_save_unique(unique1, unique2);
 }
 
 static void load_unique(void)
 {
-	plat_load_unique((unsigned int *)&unique1, (unsigned int *)&unique2);
+    plat_load_unique((unsigned int *)&unique1, (unsigned int *)&unique2);
 }

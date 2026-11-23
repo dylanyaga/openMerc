@@ -22,10 +22,9 @@
 #include <map>
 #include <string>
 
-struct ApiReply
-{
-	int status = 200;
-	std::string json;
+struct ApiReply {
+    int status = 200;
+    std::string json;
 };
 
 /* <what> is the path after /api/ ("who", "char/12", ...) */

@@ -22,18 +22,31 @@
 class Db;
 class Stmt;
 
-enum class Kind { num, arr, str, raw };
-enum class Elem { u8, i8, u16, i16, u32, i32, u64, i64 };
+enum class Kind {
+    num,
+    arr,
+    str,
+    raw
+};
+enum class Elem {
+    u8,
+    i8,
+    u16,
+    i16,
+    u32,
+    i32,
+    u64,
+    i64
+};
 
 /* one record field = one column. row_bytes: for a two-dimensional array,
    the size of one row (it is stored as a JSON array of rows); else 0 */
-struct Field
-{
-	const char *column;
-	size_t offset, size;
-	Kind kind;
-	Elem elem;
-	size_t row_bytes;
+struct Field {
+    const char *column;
+    size_t offset, size;
+    Kind kind;
+    Elem elem;
+    size_t row_bytes;
 };
 
 /* bytes per element; one element at <p> as a number, and back */
@@ -42,10 +55,9 @@ int64_t get_elem(const unsigned char *p, Elem e);
 void put_elem(unsigned char *p, Elem e, int64_t value);
 
 /* the number of fields in a table */
-template<size_t N>
-constexpr size_t count(const Field (&)[N])
+template <size_t N> constexpr size_t count(const Field (&)[N])
 {
-	return(N);
+    return N;
 }
 
 /* for <n> fields: their columns "a", "b", ... (quoted; a string field also
@@ -66,11 +78,10 @@ class SlotTable;
 /* one record (or map chunk) that changed, taken from the world on the main
    thread and written by the snapshot writer (snapshot.h); bytes empty = the
    record became all zeros (its row is deleted) */
-struct Change
-{
-	const SlotTable *table;
-	size_t id;
-	std::vector<unsigned char> bytes;
+struct Change {
+    const SlotTable *table;
+    size_t id;
+    std::vector<unsigned char> bytes;
 };
 
 /* A part of the world kept in a table of world.db (world_db.h lists them):
@@ -80,46 +91,47 @@ struct Change
    (the snapshot writer's thread, inside its transaction) writes a run of
    its changes. Nothing else in a SlotTable changes after construction, so
    write() may run on another thread while diff() runs on the main one. */
-class SlotTable
-{
-public:
-	virtual ~SlotTable() = default;
-	virtual const char *name() const = 0;
+class SlotTable {
+  public:
+    virtual ~SlotTable() = default;
+    virtual const char *name() const = 0;
 
-	/* replaces the table with the world's state, which becomes the copy */
-	virtual bool save_all(Db &db) = 0;
-	/* the table into the world (and the copy): 1 = loaded, 0 = the table is
+    /* replaces the table with the world's state, which becomes the copy */
+    virtual bool save_all(Db &db) = 0;
+    /* the table into the world (and the copy): 1 = loaded, 0 = the table is
 	   empty (nothing changed), -1 = error (logged) */
-	virtual int load_all(Db &db, size_t *rows) = 0;
-	/* appends what changed since the last save/load/diff; returns how many */
-	virtual size_t diff(std::vector<Change> &out) = 0;
-	/* writes changes [begin, end) (all of this table) */
-	virtual bool write(Db &db, const Change *begin, const Change *end) const = 0;
+    virtual int load_all(Db &db, size_t *rows) = 0;
+    /* appends what changed since the last save/load/diff; returns how many */
+    virtual size_t diff(std::vector<Change> &out) = 0;
+    /* writes changes [begin, end) (all of this table) */
+    virtual bool write(Db &db, const Change *begin, const Change *end) const = 0;
 };
 
 /* An array of records (characters, items, effects, templates) as a table:
    one row per record that isn't all zeros, id = its index, a column per
    field (and a _tail per string). <base> returns the array (the world's
    mapping, looked up when used). */
-class RecordTable : public SlotTable
-{
-public:
-	RecordTable(const char *table, const Field *fs, size_t nfields, size_t record_size, size_t count,
-	            void *(*base)(void));
+class RecordTable : public SlotTable {
+  public:
+    RecordTable(const char *table, const Field *fs, size_t nfields, size_t record_size, size_t count,
+                void *(*base)(void));
 
-	const char *name() const override { return(table_.c_str()); }
-	bool save_all(Db &db) override;
-	int load_all(Db &db, size_t *rows) override;
-	size_t diff(std::vector<Change> &out) override;
-	bool write(Db &db, const Change *begin, const Change *end) const override;
+    const char *name() const override
+    {
+        return table_.c_str();
+    }
+    bool save_all(Db &db) override;
+    int load_all(Db &db, size_t *rows) override;
+    size_t diff(std::vector<Change> &out) override;
+    bool write(Db &db, const Change *begin, const Change *end) const override;
 
-private:
-	std::string table_;
-	const Field *fs_;
-	size_t nfields_, size_, count_;
-	void *(*base_)(void);
-	std::string upsert_, delete_, select_;
-	std::vector<unsigned char> copy_;
+  private:
+    std::string table_;
+    const Field *fs_;
+    size_t nfields_, size_, count_;
+    void *(*base_)(void);
+    std::string upsert_, delete_, select_;
+    std::vector<unsigned char> copy_;
 };
 
 #endif

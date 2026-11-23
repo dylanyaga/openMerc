@@ -21,67 +21,63 @@
 
 fs::path source_dir(void)
 {
-	return(MERC_SOURCE_DIR);
+    return MERC_SOURCE_DIR;
 }
 
 TempDir::TempDir()
 {
-	const char *base = getenv("TMPDIR");
-	std::string tmpl = std::string(base && *base ? base : "/tmp") + "/merc-test-XXXXXX";
-	std::vector<char> buf(tmpl.begin(), tmpl.end());
+    const char *base = getenv("TMPDIR");
+    std::string tmpl = std::string(base && *base ? base : "/tmp") + "/merc-test-XXXXXX";
+    std::vector<char> buf(tmpl.begin(), tmpl.end());
 
-	buf.push_back(0);
-	if (!mkdtemp(buf.data()))
-	{
-		perror("mkdtemp");      /* also used outside test cases: no REQUIRE */
-		abort();
-	}
-	path = buf.data();
+    buf.push_back(0);
+    if (!mkdtemp(buf.data())) {
+        perror("mkdtemp"); /* also used outside test cases: no REQUIRE */
+        abort();
+    }
+    path = buf.data();
 }
 
 TempDir::~TempDir()
 {
-	std::error_code ec;
+    std::error_code ec;
 
-	fs::remove_all(path, ec);
+    fs::remove_all(path, ec);
 }
 
 Cwd::Cwd(const fs::path &p)
 {
-	old = fs::current_path();
-	fs::current_path(p);
+    old = fs::current_path();
+    fs::current_path(p);
 }
 
 Cwd::~Cwd()
 {
-	std::error_code ec;
+    std::error_code ec;
 
-	fs::current_path(old, ec);
+    fs::current_path(old, ec);
 }
 
 fs::path test_world_db(void)
 {
-	return(source_dir() / ".obj" / "testworld" / "world.db");
+    return source_dir() / ".obj" / "testworld" / "world.db";
 }
 
 void copy_world(const fs::path &dir)
 {
-	fs::path src = source_dir();
+    fs::path src = source_dir();
 
-	if (!fs::exists(test_world_db()))
-	{
-		fprintf(stderr, "no test world %s: make testworld (make test does)\n", test_world_db().c_str());
-		abort();
-	}
-	for (const char *d : { ".save", ".tmp" })
-	{
-		fs::create_directories(dir / d);
-	}
-	fs::copy_file(test_world_db(), dir / "world.db");
-	for (const char *f : { "badnames.txt", "badwords.txt" })
-	{
-		fs::copy_file(src / "data" / f, dir / f);
-	}
+    if (!fs::exists(test_world_db())) {
+        fprintf(stderr, "no test world %s: make testworld (make test does)\n", test_world_db().c_str());
+        abort();
+    }
+    for (const char *d : {".save", ".tmp"}) {
+        fs::create_directories(dir / d);
+    }
+    fs::copy_file(test_world_db(), dir / "world.db");
+    for (const char *f : {"badnames.txt", "badwords.txt"}) {
+        fs::copy_file(src / "data" / f, dir / f);
+    }
 }
 
 namespace {
@@ -91,149 +87,136 @@ std::vector<std::vector<char>> world_cache;
 
 std::vector<RecordRegion *> world_parts(void)
 {
-	return { &world.map, &world.chars, &world.char_templates, &world.items, &world.item_templates, &world.effects,
-	         &world.globals };
+    return {&world.map,     &world.chars,  &world.char_templates, &world.items, &world.item_templates,
+            &world.effects, &world.globals};
 }
 
-}
+} // namespace
 
 OpenWorld::OpenWorld() : cwd((copy_world(dir.path), dir.path))
 {
-	REQUIRE(world.create());
-	if (world_cache.empty())
-	{
-		Db db;
-		std::string msg;
-		WorldTables tables = world_tables();
+    REQUIRE(world.create());
+    if (world_cache.empty()) {
+        Db db;
+        std::string msg;
+        WorldTables tables = world_tables();
 
-		REQUIRE(db.open("world.db", false));
-		REQUIRE(world_db_load(db, tables, msg));
-		for (RecordRegion *r : world_parts())
-		{
-			const char *p = (const char *)r->data_ptr();
+        REQUIRE(db.open("world.db", false));
+        REQUIRE(world_db_load(db, tables, msg));
+        for (RecordRegion *r : world_parts()) {
+            const char *p = (const char *)r->data_ptr();
 
-			world_cache.emplace_back(p, p + r->bytes());
-		}
-	}
-	else
-	{
-		size_t n = 0;
+            world_cache.emplace_back(p, p + r->bytes());
+        }
+    } else {
+        size_t n = 0;
 
-		for (RecordRegion *r : world_parts())
-		{
-			memcpy(r->data_ptr(), world_cache[n++].data(), r->bytes());
-		}
-	}
+        for (RecordRegion *r : world_parts()) {
+            memcpy(r->data_ptr(), world_cache[n++].data(), r->bytes());
+        }
+    }
 }
 
 int first_npc(void)
 {
-	for (int cn = 1; cn<MAXCHARS; cn++)
-	{
-		if (world.chars[cn].used==USE_ACTIVE && !(world.chars[cn].flags & (CF_PLAYER | CF_BODY)))
-		{
-			return(cn);
-		}
-	}
-	FAIL("no NPC in the test world");
-	return(0);
+    for (int cn = 1; cn < MAXCHARS; cn++) {
+        if (world.chars[cn].used == USE_ACTIVE && !(world.chars[cn].flags & (CF_PLAYER | CF_BODY))) {
+            return cn;
+        }
+    }
+    FAIL("no NPC in the test world");
+    return 0;
 }
 
 OpenWorld::~OpenWorld()
 {
-	world.close();
+    world.close();
 }
 
 static std::string capture_fd(int fd, FILE *stream, const std::function<void()> &f)
 {
-	char name[] = "/tmp/merc-test-out-XXXXXX";
-	int tmp = mkstemp(name), saved;
-	std::string text;
+    char name[] = "/tmp/merc-test-out-XXXXXX";
+    int tmp = mkstemp(name), saved;
+    std::string text;
 
-	if (tmp==-1)
-	{
-		perror("mkstemp");
-		abort();
-	}
-	fflush(stream);
-	saved = dup(fd);
-	dup2(tmp, fd);
-	f();
-	fflush(stream);
-	dup2(saved, fd);
-	close(saved);
-	text = read_file(name);
-	close(tmp);
-	unlink(name);
-	return(text);
+    if (tmp == -1) {
+        perror("mkstemp");
+        abort();
+    }
+    fflush(stream);
+    saved = dup(fd);
+    dup2(tmp, fd);
+    f();
+    fflush(stream);
+    dup2(saved, fd);
+    close(saved);
+    text = read_file(name);
+    close(tmp);
+    unlink(name);
+    return text;
 }
 
 std::string capture_stdout(const std::function<void()> &f)
 {
-	return(capture_fd(1, stdout, f));
+    return capture_fd(1, stdout, f);
 }
 
 std::string capture_stderr(const std::function<void()> &f)
 {
-	return(capture_fd(2, stderr, f));
+    return capture_fd(2, stderr, f);
 }
 
 int run_cli(const std::vector<std::string> &args, std::string *out, std::string *err)
 {
-	std::vector<std::string> argv_s = { "merc-server" };
-	std::vector<char *> argv;
-	int ret = 0;
-	std::string o, e;
+    std::vector<std::string> argv_s = {"merc-server"};
+    std::vector<char *> argv;
+    int ret = 0;
+    std::string o, e;
 
-	argv_s.insert(argv_s.end(), args.begin(), args.end());
-	for (std::string &a : argv_s)
-	{
-		argv.push_back(&a[0]);
-	}
-	argv.push_back(nullptr);
+    argv_s.insert(argv_s.end(), args.begin(), args.end());
+    for (std::string &a : argv_s) {
+        argv.push_back(&a[0]);
+    }
+    argv.push_back(nullptr);
 
-	/* the command line may chdir (--data-dir): put the directory back */
-	Cwd keep(fs::current_path());
-	e = capture_stderr([&] {
-		o = capture_stdout([&] { ret = cli_main((int)argv_s.size(), argv.data()); });
-	});
-	if (out)
-	{
-		*out = o;
-	}
-	if (err)
-	{
-		*err = e;
-	}
-	return(ret);
+    /* the command line may chdir (--data-dir): put the directory back */
+    Cwd keep(fs::current_path());
+    e = capture_stderr([&] { o = capture_stdout([&] { ret = cli_main((int)argv_s.size(), argv.data()); }); });
+    if (out) {
+        *out = o;
+    }
+    if (err) {
+        *err = e;
+    }
+    return ret;
 }
 
 std::string read_file(const fs::path &p)
 {
-	std::ifstream f(p, std::ios::binary);
-	std::stringstream ss;
+    std::ifstream f(p, std::ios::binary);
+    std::stringstream ss;
 
-	ss << f.rdbuf();
-	return(ss.str());
+    ss << f.rdbuf();
+    return ss.str();
 }
 
 void write_file(const fs::path &p, const std::string &text)
 {
-	std::ofstream f(p, std::ios::binary | std::ios::trunc);
+    std::ofstream f(p, std::ios::binary | std::ios::trunc);
 
-	f << text;
+    f << text;
 }
 
 int main(int argc, char **argv)
 {
-	doctest::Context context;
-	static TempDir logdir;
-	static std::string logfile;
+    doctest::Context context;
+    static TempDir logdir;
+    static std::string logfile;
 
-	/* the server's log goes to a file, not into the test output */
-	logfile = (logdir.path / "test.log").string();
-	log_open(logfile.c_str(), false);
+    /* the server's log goes to a file, not into the test output */
+    logfile = (logdir.path / "test.log").string();
+    log_open(logfile.c_str(), false);
 
-	context.applyCommandLine(argc, argv);
-	return(context.run());
+    context.applyCommandLine(argc, argv);
+    return context.run();
 }

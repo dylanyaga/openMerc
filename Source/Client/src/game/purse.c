@@ -47,6 +47,11 @@ void purse_draw(void)
     if (!ui[UI_PURSE].w) {
         return;
     }
+    if (ui[UI_PURSE].w > 2 * ui[UI_PURSE].h) { /* one row: gold, then silver */
+        render_xputtext(x + 34, y + 11, 1, "Gold %7d", pl.gold / 100);
+        render_xputtext(x + ui[UI_PURSE].w / 2 + 34, y + 11, 1, "Silver %3d", pl.gold % 100);
+        return;
+    }
     render_xputtext(x + 36, y + 10, 1, "Gold   %7d", pl.gold / 100);
     render_xputtext(x + 36, y + 40, 1, "Silver %7d", pl.gold % 100);
 }
@@ -60,7 +65,12 @@ int purse_mouse(int x, int y, int state)
     if (state == MS_LB_UP) {
         win_open = 1;
         gold = silver = 0;
-        focus = (y - ui[UI_PURSE].y) < 30 ? F_GOLD : F_SILVER; /* the pile clicked */
+        /* the pile clicked: gold first (left, or the top row) */
+        if (ui[UI_PURSE].w > 2 * ui[UI_PURSE].h) {
+            focus = (x - ui[UI_PURSE].x) < ui[UI_PURSE].w / 2 ? F_GOLD : F_SILVER;
+        } else {
+            focus = (y - ui[UI_PURSE].y) < 30 ? F_GOLD : F_SILVER;
+        }
     }
     return 1;
 }

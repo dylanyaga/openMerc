@@ -8,6 +8,7 @@
 #include "gfx/render.h"
 #include "game/layout.h"
 #include "game/purse.h"
+#include "game/panels.h"
 
 extern int init_done;
 extern unsigned int inv_pos, skill_pos;
@@ -535,13 +536,8 @@ int mouse_inventory(int x, int y, int mode)
         return 1;
     }
 
-    // worn
-    px = x - ui[UI_WORN].x;
-    py = y - ui[UI_WORN].y;
-    if (px > 0 && px < 69 && py > 1 && py < 175 + 35) {
-        tx = px / 35;
-        ty = (py - 1) / 35;
-
+    // worn (the layout knows where its slots are)
+    if (ui_worn_slot(x, y, &tx, &ty)) {
         if (tx == 0 && ty == 2) // neck
         {
             if (keys == 1) {
@@ -1852,6 +1848,8 @@ void mouse(int x, int y, int state)
         return;
     }
     if (purse_mouse(x, y, state)) {
+        ;
+    } else if (autowalk_mouse(x, y, state)) {
         ;
     } else if (mouse_inventory(x, y, state)) {
         ;

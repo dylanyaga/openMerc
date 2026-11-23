@@ -6,7 +6,7 @@
 # Plays tests/screens/capture.bin through the client (replay.c), with the
 # mouse and keyboard input of tests/screens/input.txt, in each layout: the
 # classic 800x600 interface (reference.txt) and the modern one at 1920x1080
-# and 1280x720 (reference-<size>.txt), and compares the hash of every frame
+# and 1366x768 (reference-<size>.txt), and compares the hash of every frame
 # with the reference; --record writes the references instead (only for a
 # deliberate change of the picture).
 # REPLAY_FRAMES=<dir> also keeps every 50th frame as a picture to look at.
@@ -26,7 +26,7 @@ done
 HERE=$(cd "$(dirname "$0")" && pwd)
 BIN=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
 GAME=$(cd "$2" && pwd)
-LAYOUTS="classic 1920x1080 1280x720"
+LAYOUTS="classic 1920x1080 1366x768"
 
 run_once() {   # $1 = output file, $2 = layout
 	dir=$(mktemp -d "${TMPDIR:-/tmp}/screens.XXXXXX")

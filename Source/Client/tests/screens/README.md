@@ -2,7 +2,7 @@
 
 `make check-screens` (part of `make test`) plays a recorded server session
 through the Linux client, in three layouts (the classic 800x600 interface, the
-modern one at 1920x1080 and at 1280x720), and compares a hash of every frame it
+modern one at 1920x1080 and at 1366x768), and compares a hash of every frame it
 draws with `reference.txt` / `reference-<size>.txt`. It proves that a change to the renderer or the interface
 layout leaves the picture exactly as it was.
 

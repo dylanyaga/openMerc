@@ -2426,3 +2426,64 @@ void render_sprite_rect(int nr, int sx, int sy, int sw, int sh, int dx, int dy, 
     }
     render_release_ptr(sur2);
 }
+
+/* copyspritex at a whole-number scale (each pixel scale x scale, colour key
+   left out); for the modern layout's larger portrait. Alpha parts of a
+   sprite are not drawn scaled. */
+void copyspritex_scaled(int nr, int xpos, int ypos, int effect, int scale)
+{
+    unsigned int x, y, xs, ys;
+    int n, tx, ty, dx, dy, left, top;
+    unsigned short *from, v;
+
+    if (scale <= 1) {
+        copyspritex(nr, xpos, ypos, effect);
+        return;
+    }
+    if (nr == 0) {
+        return;
+    }
+    if (!sprtab[nr].image) {
+        render_load_sprite(nr);
+    }
+    if (!sprtab[nr].image) {
+        return;
+    }
+    xs = sprtab[nr].xs;
+    ys = sprtab[nr].ys;
+    sprtab[nr].ticker = current_tick;
+
+    for (y = 0; y < ys; y++) {
+        for (x = 0; x < xs; x++) {
+            n = gettile(nr, effect, x, y, xs);
+            if (n == -1) {
+                continue;
+            }
+            left = (n % cachex) * TILE;
+            top = (n / cachex) * TILE;
+            for (ty = 0; ty < TILE; ty++) {
+                from = suro->mem + (top + ty) * MAXXOVER + left;
+                for (tx = 0; tx < TILE; tx++) {
+                    v = from[tx];
+                    if (v == background) {
+                        continue;
+                    }
+                    for (dy = 0; dy < scale; dy++) {
+                        int py = ypos + (y * TILE + ty) * scale + dy;
+
+                        if (py < 0 || py >= MAXY) {
+                            continue;
+                        }
+                        for (dx = 0; dx < scale; dx++) {
+                            int px = xpos + (x * TILE + tx) * scale + dx;
+
+                            if (px >= 0 && px < MAXX) {
+                                sur2->mem[py * MAXX + px] = v;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

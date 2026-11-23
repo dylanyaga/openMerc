@@ -74,11 +74,14 @@ Two interfaces (setup screen option **Classic 800x600**, kept in `merc.dat`):
   the middle and shows everything the server sends; around it the panels of the original
   interface, cut from its frame picture: on the left titled sections of one width: Attributes,
   Skills and Spells (only the learned ones; the lists grow as they are learned), Update, and
-  the minimap at twice the size at the bottom; equipment, character, the purse
-  (a pile of gold and one of silver with the amounts; clicking one opens a window to take an
-  amount onto the cursor, never more than you have), the whole 40-slot backpack, the character's vitals (hitpoints, endurance, mana, weapon and
-  armor value, experience in one table) and the buttons on the right; a wide chat at the
-  bottom. The skill list scrolls only when the learned skills don't fit (down to 1024x700).
+  the minimap at twice the size at the bottom; on the right a Character panel (the equipment in a
+  column on each side of a larger portrait, red/orange/purple bars, the vitals and values
+  below), the Backpack (all 40 slots, the purse along its bottom: a pile of gold and one of
+  silver with the amounts; clicking one opens a window to take an amount onto the cursor,
+  never more than you have), Active Spells (each with a bar and, once the client has timed
+  a sixteenth of it, the time left), the Autowalk compass (the original's brown squares:
+  click one to walk that way) and the buttons; a wide chat at the
+  bottom. The skill list scrolls only when the learned skills don't fit (down to 1024x768).
 - **Classic**: the original 800x600 interface, stretched to fit with black bars.
 
 `src/game/layout.c` places the panels (`layout_classic`, `layout_modern`); engine.c draws
@@ -137,7 +140,7 @@ fixes it.
 
 `make test` also runs the screen replay (`make check-screens`, `tests/screens/README.md`): a
 recorded server session plus scripted mouse and keyboard input played through the Linux client
-in the classic layout and the modern one at 1920x1080 and 1280x720, with every drawn frame
+in the classic layout and the modern one at 1920x1080 and 1366x768, with every drawn frame
 compared to a reference. Renderer and layout changes that must not change
 the picture are proven with it; `make record-screens` records a deliberate change.
 

@@ -9,11 +9,16 @@ void copyspritex(int nr, int xpos, int ypos, int effect);
 struct ui_rect ui[UI_PANELS];
 int ui_skill_rows, ui_skill_count, ui_inv_cols, ui_inv_rows, ui_log_lines, ui_log_cols, ui_map_zoom;
 int ui_modern;
+struct ui_char_geo ui_cg;
+/* the autowalk squares in UI_AUTOWALK: North (top left), East, West, South,
+   as the compass letters and the classic squares at the world's corners */
+const struct ui_rect ui_walk_square[4] = {{6, 8, 30, 16}, {92, 8, 30, 16}, {6, 80, 30, 16}, {92, 80, 30, 16}};
 int ui_stat_wide;
-static int ui_skills_learned;  /* modern: learned skills that aren't spells (they sort first) */
-extern unsigned int skill_pos; /* engine.c */
-static int ui_skill_cap;       /* modern: the skill rows that fit */
-int ui_classic;                /* the player's choice (merc.dat): the original 800x600 interface */
+static int ui_skills_learned;               /* modern: learned skills that aren't spells (they sort first) */
+extern unsigned int skill_pos;              /* engine.c */
+static int ui_skill_cap;                    /* modern: the skill rows that fit */
+static int ui_spells_top, ui_spells_bottom; /* modern: room for the spell panel */
+int ui_classic;                             /* the player's choice (merc.dat): the original 800x600 interface */
 struct ui_rect ui_world;
 int ui_map_x0, ui_map_x1, ui_map_y0, ui_map_y1;
 
@@ -39,6 +44,7 @@ void layout_classic(void)
     ui_log_cols = 49;
     ui_map_zoom = 1;
     ui_stat_wide = 0;
+    ui_cg = (struct ui_char_geo){{1, 36}, 2, 30, 32, 1, 2, 125, 28, 152, 172, 91, 54 - 16, 1, 127, 7, 6, 62};
 
     ui_modern = 0;
     ui_world = (struct ui_rect){0, 0, MODEX, MODEY}; /* the frame covers all but its hole */
@@ -59,17 +65,20 @@ void layout_classic(void)
  * Every panel's picture comes from the classic frame (ui_draw_frame).
  */
 
-#define RIGHT_W 330 /* the right column */
-#define LEFT_W  276 /* attributes, skills, spells, the minimap below them */
-#define STATS_W 207 /* the frame's stats table, to its gold edge */
-#define WIDE    55  /* modern: the tables as wide as the minimap's frame (262) */
-#define MAP_BOX 262 /* the minimap at 2x (256) in its frame */
-#define TITLE_H 22  /* a section's title bar */
-#define SECTION 34  /* a table's closing line, a gap, a title bar (before skills, spells) */
+#define RIGHT_W 330                    /* the right column */
+#define LEFT_W  276                    /* attributes, skills, spells, the minimap below them */
+#define STATS_W 207                    /* the frame's stats table, to its gold edge */
+#define WIDE    55                     /* modern: the tables as wide as the minimap's frame (262) */
+#define MAP_BOX 262                    /* the minimap at 2x (256) in its frame */
+#define TITLE_H 22                     /* a section's title bar */
+#define SECTION 34                     /* a table's closing line, a gap, a title bar (before skills, spells) */
+#define CHAR_W  (RIGHT_W - 8 - 2 * 37) /* the character between the two equipment columns */
+#define SPELL_W 53                     /* an active spell: icon, bar, time */
+#define SPELL_H 44
 
 void layout_modern(int w, int h)
 {
-    int x0 = w - RIGHT_W, log_h, inv_y;
+    int x0 = w - RIGHT_W, log_h, inv_y, cy;
 
     ui_modern = 1;
 
@@ -82,21 +91,28 @@ void layout_modern(int w, int h)
     ui_map_zoom = 2;
     ui[UI_MINIMAP] = (struct ui_rect){10, h - MAP_BOX - 1, 128 * 2, 128 * 2};
 
-    /* right: equipment + character (as in the frame) and the money beside
-       them, the whole backpack, the values, the buttons at the bottom */
-    ui[UI_WORN] = (struct ui_rect){x0 + 1, 0, 70, 211};
-    ui[UI_CHAR] = (struct ui_rect){x0 + 71, 0, 125, 200};
-    /* the purse replaces the coin buttons and the money under the character */
-    ui[UI_MONEY] = (struct ui_rect){0, 0, 0, 0};
-    ui[UI_PURSE] = (struct ui_rect){x0 + 200, 2, 130, 62};
+    /* right: the character (equipment on both sides of a larger portrait,
+       the bars, then the vitals and values), the backpack with the purse,
+       the active spells, the autowalk compass and the buttons at the bottom */
+    cy = TITLE_H + 6;
+    ui[UI_WORN] = (struct ui_rect){x0 + 4, cy, RIGHT_W - 8, 212};
+    ui_cg = (struct ui_char_geo){{2, RIGHT_W - 8 - 37 + 2}, 2,   60, 16, 2,  0, CHAR_W, 4, 146, 157, CHAR_W - 34, 2,
+                                 (CHAR_W - 200) / 2,        172, 12, 8,  200};
+    ui[UI_CHAR] = (struct ui_rect){x0 + 4 + 37, cy, CHAR_W, 212};
+    ui[UI_VITALS] = (struct ui_rect){x0 + 4, cy + 214, 158, 42};
+    ui[UI_INFO] = (struct ui_rect){x0 + 168, cy + 215, 158, 45};
+    inv_y = cy + 214 + 44 + 8 + TITLE_H + 2;
     ui_inv_cols = 8;
     ui_inv_rows = 5;
-    inv_y = 216;
-    ui[UI_INV] = (struct ui_rect){x0 + 3, inv_y, ui_inv_cols * 35 + 3, ui_inv_rows * 35 + 2};
-    /* the character's vitals: current hitpoints, endurance and mana, then
-       weapon value, armor value and experience, one table */
-    ui[UI_VITALS] = (struct ui_rect){x0 + 3, inv_y + ui_inv_rows * 35 + 4, 158, 42};
-    ui[UI_INFO] = (struct ui_rect){ui[UI_VITALS].x + 1, ui[UI_VITALS].y + 43, 158, 45};
+    ui[UI_INV] = (struct ui_rect){x0 + (RIGHT_W - 282) / 2 + 1, inv_y, ui_inv_cols * 35 + 3, ui_inv_rows * 35 + 2};
+    /* the purse replaces the coin buttons and the money under the character */
+    ui[UI_MONEY] = (struct ui_rect){0, 0, 0, 0};
+    ui[UI_PURSE] = (struct ui_rect){ui[UI_INV].x - 1, inv_y + ui_inv_rows * 35 + 2, 282, 32};
+    ui_spells_top = ui[UI_PURSE].y + ui[UI_PURSE].h + 8 + TITLE_H + 2;
+    ui_spells_bottom = h - 100 - TITLE_H - 2 - 8 - 8;
+    ui[UI_SPELLS] = (struct ui_rect){x0 + 4, ui_spells_top, RIGHT_W - 8, 0};
+    ui_fit_spells(0);
+    ui[UI_AUTOWALK] = (struct ui_rect){x0 + 2, h - 104, 128, 104};
     ui[UI_BUTTONS] = (struct ui_rect){w - 196, h - 100, 196, 100};
 
     /* bottom: the chat between the columns */
@@ -137,6 +153,41 @@ void ui_fit_skills(int learned, int spells)
     ui_skill_rows = min(learned, ui_skill_cap);
     ui[UI_STATS].h = ui_row_top(8 + ui_skill_rows) + 14; /* down to Update (the vitals are on the right) */
     ui[UI_STATS].w = STATS_W + WIDE + (ui_skill_rows < ui_skill_count ? 12 : 0); /* with the scroll bar */
+}
+
+void ui_fit_spells(int active)
+{
+    int per_row = (RIGHT_W - 8) / SPELL_W, rows = max(1, (active + per_row - 1) / per_row);
+
+    if (!ui_modern) {
+        return;
+    }
+    rows = min(rows, max(1, (ui_spells_bottom - ui_spells_top) / SPELL_H));
+    ui[UI_SPELLS].h = rows * SPELL_H + 4;
+}
+
+int ui_worn_slot(int x, int y, int *tx, int *ty)
+{
+    int px = x - ui[UI_WORN].x, py = y - ui[UI_WORN].y, c;
+
+    if (!ui_modern) { /* the frame's two columns */
+        if (px > 0 && px < 69 && py > 1 && py < 175 + 35) {
+            *tx = px / 35;
+            *ty = (py - 1) / 35;
+            return 1;
+        }
+        return 0;
+    }
+    for (c = 0; c < 2; c++) { /* a column on each side of the character */
+        int lx = px - ui_cg.worn_x[c] + 1, ly = py - ui_cg.worn_y0 + 1;
+
+        if (lx >= 0 && lx < 35 && ly >= 0 && ly < 6 * 35) {
+            *tx = c;
+            *ty = ly / 35;
+            return 1;
+        }
+    }
+    return 0;
 }
 
 /* skill rows shown that are skills (the rest are spells) */
@@ -246,11 +297,16 @@ static void varied_rows(int first, int dx, int dy, int rows)
     }
 }
 
-/* a section's title bar */
+void ui_title(int x, int y, int w, const char *text)
+{
+    ui_draw_box(x, y, w, TITLE_H);
+    render_xputtext(x + 8, y + 7, 1, (char *)"%s", text);
+}
+
+/* a title bar over the left column */
 static void title(int y, const char *text)
 {
-    ui_draw_box(6, y, STATS_W + WIDE + 2, TITLE_H);
-    render_xputtext(14, y + 7, 1, (char *)"%s", text);
+    ui_title(6, y, STATS_W + WIDE + 2, text);
 }
 
 /* attributes, skills, spells (titled tables), Update below the last */
@@ -328,9 +384,9 @@ static void purse_frame(void)
     int x = ui[UI_PURSE].x, y = ui[UI_PURSE].y, w = ui[UI_PURSE].w;
 
     ui_draw_box(x, y, w, ui[UI_PURSE].h);
-    render_sprite_rect(FRAME, 500, 0, 100, 2, x, y + 30, w, 2); /* between the rows */
-    piece(274, 203, 29, 30, x, y + 1);                          /* the 1,000 gold pile */
-    piece(246, 175, 30, 30, x, y + 31);                         /* the 10 silver pile */
+    piece(274, 203, 29, 30, x, y + 1);                                               /* the 1,000 gold pile */
+    piece(246, 175, 30, 30, x + w / 2, y + 1);                                       /* the 10 silver pile */
+    render_sprite_rect(FRAME, 497, 20, 2, 100, x + w / 2 - 2, y, 2, ui[UI_PURSE].h); /* between them */
 }
 
 static void log_frame(void)
@@ -345,6 +401,41 @@ static void log_frame(void)
     render_sprite_rect(FRAME, 798, 20, 2, 100, x + w - 2, y, 2, h);   /* right */
 }
 
+/* the character panel: its title, the frame's two equipment columns on
+   either side, stone between them (portrait, names, bars: engine.c), the
+   vitals and the values side by side below */
+static void character_frame(void)
+{
+    int x = ui[UI_WORN].x, y = ui[UI_WORN].y;
+
+    ui_title(x - 2, y - TITLE_H - 2, RIGHT_W - 4, "CHARACTER");
+    piece(301, 0, 37, 212, x, y);                      /* Head, Body, Neck, Right Hand, Right Ring, Legs */
+    piece(336, 0, 37, 212, x + ui[UI_WORN].w - 37, y); /* Back, Arms, Belt, Left Hand, Left Ring, Feet */
+    ui_draw_box(ui[UI_CHAR].x, y, ui[UI_CHAR].w, 212);
+    /* vitals: hitpoints, endurance, mana; their table is 2 narrower than the
+       values' in the frame: a slice of a row widens it, then its edge */
+    piece(0, 266, 155, 42, ui[UI_VITALS].x, ui[UI_VITALS].y);
+    piece(150, 266, 2, 42, ui[UI_VITALS].x + 155, ui[UI_VITALS].y);
+    piece(155, 266, 2, 42, ui[UI_VITALS].x + 157, ui[UI_VITALS].y);
+    piece(641, 239, 159, 44, ui[UI_INFO].x - 1, ui[UI_INFO].y - 1); /* weapon, armor, experience */
+}
+
+/* the autowalk compass: the frame's compass with its four brown squares
+   (the classic ones at the corners of the world) around it; the arrows
+   are drawn by panels.c */
+static void autowalk_frame(void)
+{
+    int x = ui[UI_AUTOWALK].x, y = ui[UI_AUTOWALK].y, n;
+
+    ui_title(x, y - TITLE_H - 2, ui[UI_AUTOWALK].w, "AUTOWALK");
+    ui_draw_box(x, y, ui[UI_AUTOWALK].w, ui[UI_AUTOWALK].h);
+    render_sprite_rect(FRAME, 132, 504, 80, 80, x + 2, y + 2, ui[UI_AUTOWALK].w - 4, ui[UI_AUTOWALK].h - 4); /* blue */
+    piece(268, 562, 64, 38, x + 32, y + 33); /* N x E / W S */
+    for (n = 0; n < 4; n++) {
+        piece(555, 509, 30, 16, x + ui_walk_square[n].x, y + ui_walk_square[n].y);
+    }
+}
+
 /* everything but the world: the classic frame, or the modern panels on the
    dark blue of the frame */
 void ui_draw_frame(void)
@@ -355,23 +446,19 @@ void ui_draw_frame(void)
         copyspritex(FRAME, 0, 0, 0);
         return;
     }
-    x0 = ui[UI_WORN].x - 1;
+    x0 = ui[UI_WORN].x - 4;
 
     render_sprite_rect(FRAME, 132, 504, 80, 80, 0, 0, LEFT_W, MAXY);     /* left column */
     render_sprite_rect(FRAME, 132, 504, 80, 80, x0, 0, MAXX - x0, MAXY); /* right column */
     stats_frame();
-    piece(301, 0, 198, 212, x0, 0); /* equipment and character */
-    /* the money row under the character: the purse shows it */
-    render_sprite_rect(FRAME, 132, 504, 80, 80, x0 + 73, 187, 125, 25);
     minimap_frame();
+    character_frame();
+    ui_title(ui[UI_INV].x - 3, ui[UI_INV].y - TITLE_H - 2, 286, "BACKPACK");
     inventory_frame();
     purse_frame();
-    /* vitals: hitpoints, endurance, mana; their table is 2 narrower than the
-       one below in the frame: a slice of a row widens it, then its edge */
-    piece(0, 266, 155, 42, ui[UI_VITALS].x, ui[UI_VITALS].y);
-    piece(150, 266, 2, 42, ui[UI_VITALS].x + 155, ui[UI_VITALS].y);
-    piece(155, 266, 2, 42, ui[UI_VITALS].x + 157, ui[UI_VITALS].y);
-    piece(641, 239, 159, 44, ui[UI_INFO].x - 1, ui[UI_INFO].y - 1);       /* and weapon, armor, experience below */
+    ui_title(x0 + 2, ui[UI_SPELLS].y - TITLE_H - 2, RIGHT_W - 4, "ACTIVE SPELLS");
+    ui_draw_box(ui[UI_SPELLS].x, ui[UI_SPELLS].y, ui[UI_SPELLS].w, ui[UI_SPELLS].h);
+    autowalk_frame();
     piece(606, 503, 194, 96, ui[UI_BUTTONS].x + 2, ui[UI_BUTTONS].y + 3); /* buttons */
     log_frame();
 }

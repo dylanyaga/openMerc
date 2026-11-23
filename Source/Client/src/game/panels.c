@@ -1,0 +1,179 @@
+#include "core/compat.h"
+#include <stdio.h>
+#include <string.h>
+#include "core/common.h"
+#include "core/client.h"
+#include "gfx/render.h"
+#include "game/layout.h"
+#include "game/panels.h"
+
+void render_xputtext(int x, int y, int font, char *format, ...);
+
+extern int ticker, cursor_type, xmove;
+
+/* ---- active spells ----
+
+   The server sends a spell's time left only as sixteenths of its duration
+   (pl.active, 16 = just cast). The client times the sixteenths: once it has
+   seen one pass from start to end (the spell appearing at 16, or one drop to
+   the next), it knows a sixteenth's length and estimates the rest. */
+
+static struct {
+    int sprite; /* the spell this slot shows (a new one starts over) */
+    int value;  /* pl.active last seen */
+    int since;  /* ticker when it became that value */
+    int edge;   /* since is the start of a sixteenth (cast, or a drop) */
+    int step;   /* ticks per sixteenth, 0 = not known yet */
+} est[20];
+
+static void spells_track(void)
+{
+    int n, v;
+
+    for (n = 0; n < 20; n++) {
+        v = pl.active[n];
+        if (pl.spell[n] != est[n].sprite) {
+            est[n].sprite = pl.spell[n];
+            est[n].value = v;
+            est[n].since = ticker;
+            est[n].edge = v >= 16; /* seen from its start */
+            est[n].step = 0;
+        } else if (v < est[n].value) {
+            if (est[n].edge) {
+                est[n].step = (ticker - est[n].since) / (est[n].value - v);
+            }
+            est[n].value = v;
+            est[n].since = ticker;
+            est[n].edge = 1;
+        } else if (v > est[n].value) { /* cast again: starts over */
+            est[n].value = v;
+            est[n].since = ticker;
+            est[n].edge = v >= 16;
+            est[n].step = 0;
+        }
+    }
+}
+
+int spell_ticks_left(int n)
+{
+    int left;
+
+    if (!pl.spell[n] || !est[n].step) {
+        return -1;
+    }
+    /* just after a drop to v, (v + 1) sixteenths are left; at 16 exactly 16 */
+    left = (est[n].value >= 16 ? 16 : est[n].value + 1) * est[n].step - (ticker - est[n].since);
+    return max(0, left);
+}
+
+void spells_draw(void)
+{
+    int n, k = 0, x, y, per_row, active = 0, left;
+    char buf[16];
+
+    if (!ui[UI_SPELLS].w) {
+        return;
+    }
+    spells_track();
+    for (n = 0; n < 20; n++) {
+        active += pl.spell[n] != 0;
+    }
+    ui_fit_spells(active);
+    per_row = ui[UI_SPELLS].w / 53;
+    if (!active) {
+        render_xputtext(ui[UI_SPELLS].x + 8, ui[UI_SPELLS].y + 16, 3, (char *)"No spells active.");
+        return;
+    }
+    for (n = 0; n < 20; n++) {
+        if (!pl.spell[n]) {
+            continue;
+        }
+        if (k / per_row * 44 + 44 > ui[UI_SPELLS].h) {
+            break; /* no room for more rows */
+        }
+        x = ui[UI_SPELLS].x + 2 + (k % per_row) * 53;
+        y = ui[UI_SPELLS].y + 2 + (k / per_row) * 44;
+        k++;
+        copyspritex(pl.spell[n], x + 14, y + 2, 15 - min(15, pl.active[n]));
+        /* the sixteenths left */
+        render_fillrect(x + 2, y + 28, 49, 4, 0);
+        render_fillrect(x + 2, y + 28, min(16, max(0, pl.active[n])) * 49 / 16, 4,
+                        (unsigned short)((6 << 11) | (40 << 5) | 31));
+        left = spell_ticks_left(n);
+        if (left >= 0) {
+            left = (left + TICKS - 1) / TICKS;
+            snprintf(buf, sizeof(buf), "%d:%02d", left / 60, left % 60);
+            render_xputtext(x + (53 - (int)strlen(buf) * 6) / 2, y + 34, 1, (char *)"%s", buf);
+        }
+    }
+}
+
+/* ---- autowalk ---- */
+
+/* the squares: North, East, West, South; xmove's values for them (the
+   classic squares at the world's corners: input.c mouse_mapbox) */
+static const int walk_dir[4] = {1, 4, 2, 3};
+static int walk_hover = -1;
+
+/* a small arrow in the frame's gold, pointing out of square n along the
+   isometric diagonal (2 across, 1 down) */
+static void arrow(int n, int x, int y, unsigned short col)
+{
+    int k, fx = (n == 0 || n == 2) ? -1 : 1, fy = (n == 2 || n == 3) ? -1 : 1, px, py;
+
+    /* drawn pointing to the top right, mirrored for the others: a shaft
+       from (0,4) to (9,0) and the head along the top and the right */
+    for (k = 0; k < 10; k++) {
+        px = k;
+        py = 4 - k / 2;
+        render_fillrect(x + (fx > 0 ? px : 9 - px), y + (fy > 0 ? py : 4 - py), 1, 1, col);
+    }
+    for (k = 4; k < 10; k++) {
+        render_fillrect(x + (fx > 0 ? k : 9 - k), y + (fy > 0 ? 0 : 4), 1, 1, col);
+    }
+    for (k = 0; k < 3; k++) {
+        render_fillrect(x + (fx > 0 ? 9 : 0), y + (fy > 0 ? k : 4 - k), 1, 1, col);
+    }
+}
+
+void autowalk_draw(void)
+{
+    int n;
+    unsigned short col;
+
+    if (!ui[UI_AUTOWALK].w) {
+        return;
+    }
+    for (n = 0; n < 4; n++) {
+        if (xmove == walk_dir[n]) {
+            col = (unsigned short)((31 << 11) | (63 << 5) | 12); /* walking this way: bright */
+        } else if (walk_hover == n) {
+            col = (unsigned short)((31 << 11) | (56 << 5) | 10);
+        } else {
+            col = (unsigned short)((28 << 11) | (47 << 5) | 11); /* the frame's gold */
+        }
+        arrow(n, ui[UI_AUTOWALK].x + ui_walk_square[n].x + 10, ui[UI_AUTOWALK].y + ui_walk_square[n].y + 5, col);
+    }
+}
+
+int autowalk_mouse(int x, int y, int state)
+{
+    int n;
+
+    walk_hover = -1;
+    if (!ui[UI_AUTOWALK].w || !ui_inside(UI_AUTOWALK, x, y)) {
+        return 0;
+    }
+    x -= ui[UI_AUTOWALK].x;
+    y -= ui[UI_AUTOWALK].y;
+    for (n = 0; n < 4; n++) {
+        if (x >= ui_walk_square[n].x - 2 && x < ui_walk_square[n].x + ui_walk_square[n].w + 2 &&
+            y >= ui_walk_square[n].y - 2 && y < ui_walk_square[n].y + ui_walk_square[n].h + 2) {
+            walk_hover = n;
+            if (state == MS_LB_UP) {
+                xmove = walk_dir[n];
+            }
+        }
+    }
+    return 1;
+}

@@ -3,7 +3,7 @@
 # the interface, in every layout (positions are relative to the panels).
 # "<frame> mouse @<panel> <x> <y> <move|ldown|lup|rdown|rup>" (x/y inside
 # the panel: stats vitals inv money worn char log info buttons minimap shop
-# purse dialog, or
+# purse dialog spells autowalk, or
 # world: from view_x/view_y, i.e. relative to the player), "<frame> key <vk>",
 # "<frame> expect-tile" (fails the test unless the last mouse position is
 # over a tile of the world: clicks there move the character),
@@ -145,6 +145,12 @@
 189 modern mouse @stats 50 285 rup
 189 modern mouse @stats 140 254 lup
 
+# a spell runs down: slot 7 (eight spells injected at frame 10, slot n at
+# n * 2 sixteenths) drops to 13 at frame 200 and to 12 at 236: one
+# sixteenth took 36 ticks, so the panel shows its time left from then on
+200 packet 2e07000000c4010d0000000000000000
+236 packet 2e07000000c4010c0000000000000000
+
 # looking at a character (Karl, look packets as the server sends them)
 190 packet 1d37053c05c805e105b905d205cd0500
 190 packet 27a505d013881300003c000000770600
@@ -211,6 +217,12 @@
 276 modern mouse @purse 60 45 lup
 278 modern text 5
 280 modern key 13
+
+# autowalk (modern): hover the East square, click the North one (its arrow
+# lights up: walking north)
+290 modern mouse @autowalk 105 15 move
+292 modern mouse @autowalk 20 15 ldown
+293 modern mouse @autowalk 20 15 lup
 
 # toggle Names and Hide back, rest the mouse on the world
 300 mouse @buttons 116 75 ldown

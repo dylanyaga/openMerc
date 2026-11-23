@@ -164,10 +164,10 @@ int plat_net_last_error(void)
 static int panel_pos(const char *name, int *x, int *y)
 {
     static const char *names[UI_PANELS] = {
-            [UI_STATS] = "stats",     [UI_INV] = "inv",   [UI_MONEY] = "money",   [UI_WORN] = "worn",
-            [UI_CHAR] = "char",       [UI_LOG] = "log",   [UI_INFO] = "info",     [UI_BUTTONS] = "buttons",
-            [UI_MINIMAP] = "minimap", [UI_SHOP] = "shop", [UI_VITALS] = "vitals", [UI_PURSE] = "purse",
-            [UI_DIALOG] = "dialog"};
+            [UI_STATS] = "stats",     [UI_INV] = "inv",       [UI_MONEY] = "money",      [UI_WORN] = "worn",
+            [UI_CHAR] = "char",       [UI_LOG] = "log",       [UI_INFO] = "info",        [UI_BUTTONS] = "buttons",
+            [UI_MINIMAP] = "minimap", [UI_SHOP] = "shop",     [UI_VITALS] = "vitals",    [UI_PURSE] = "purse",
+            [UI_DIALOG] = "dialog",   [UI_SPELLS] = "spells", [UI_AUTOWALK] = "autowalk"};
     int p;
 
     if (!strcmp(name, "world")) {

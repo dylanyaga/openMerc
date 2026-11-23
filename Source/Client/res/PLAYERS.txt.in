@@ -1,0 +1,25 @@
+openMerc - Mercenaries of Astonia v2
+====================================
+
+This client connects to: @SERVER@
+
+Starting it
+-----------
+@START@
+
+The first start creates a new character on the setup screen. Your login key
+is kept in merc.dat in this folder: back it up (or use Save on the setup
+screen), or you lose access to the character.
+
+Another server
+--------------
+Start the client with the server's address:
+    @EXE@ -h <host> -p <port>
+(the port is 5555 unless the server's operator says otherwise)
+
+More
+----
+Source code, help and news: https://github.com/dylanyaga/openMerc
+
+Mercenaries of Astonia is by Daniel Brockhaus; see LICENSE.txt.
+@LIBS@

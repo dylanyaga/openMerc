@@ -21,6 +21,12 @@
 #   make clean      removes this platform's build, but keeps merc.dat and
 #                   *.moa in its game folder; deps/ is kept
 #   make test       the unit tests (native, whatever PLATFORM is)
+#   make dist       a package for players in dist/: the game folder without
+#                   your merc.dat/.moa files, PLAYERS.txt and the licences;
+#                   Linux: .tar.gz with libSDL3 bundled, Windows: .zip.
+#                   Use it with SERVER=..., e.g.
+#                   make dist SERVER=play.example.org
+#                   make dist PLATFORM=windows SERVER=play.example.org
 #
 # The server the client connects to is built in (there is no main server:
 # each operator builds the client for theirs):
@@ -58,7 +64,9 @@ PLAT_OBJS   =
 PLAT_CFLAGS := $(shell pkg-config --cflags sdl3)
 PLAT_DEPS   =
 ZLIB_DEFS   = -DHAVE_UNISTD_H
-LDFLAGS  =
+# the program looks for libSDL3.so.0 in its own folder first (make dist puts
+# one there), then where the system keeps it
+LDFLAGS  = -Wl,-rpath,'$$ORIGIN'
 LIBS     := $(shell pkg-config --libs sdl3) -lm
 else ifeq ($(PLATFORM),windows)
 TARGET  ?= x86_64-w64-mingw32
@@ -131,7 +139,8 @@ LIBPNG    = $(BUILD)/libpng.a
 
 all: package
 
-$(EXE): $(OBJS) $(LIBPNG) $(LIBZ)
+# relinked when the Makefile (the link flags) changes
+$(EXE): $(OBJS) $(LIBPNG) $(LIBZ) Makefile
 	@mkdir -p $(dir $@)
 	$(CC) $(LDFLAGS) -o $@ $(OBJS) $(LIBPNG) $(LIBZ) $(LIBS)
 
@@ -196,6 +205,47 @@ endif
 
 ifeq ($(PLATFORM),linux)
 	cp -u res/icons/openmerc-256.png $(PKG)/openmerc.png
+endif
+
+# a package for players (dist/openMerc-<platform>-<server>.tar.gz or .zip)
+DIST_LABEL = $(if $(SERVER),$(subst :,-,$(SERVER)),local)
+DIST_NAME  = openMerc-$(PLAT)-$(DIST_LABEL)
+DIST_DIR   = dist/$(DIST_NAME)
+DIST_SHOWN = $(if $(SERVER),$(SERVER_HOST) port $(or $(SERVER_PORT),5555),127.0.0.1 port 5555 (a server on the same computer))
+ifeq ($(PLAT),windows)
+DIST_EXE   = openMerc.exe
+DIST_START = Double-click openMerc.exe (64-bit Windows 10 or 11).
+DIST_LIBS  = SDL3 (SDL3.dll) is by the SDL project, zlib licence: SDL3-LICENSE.txt.
+else
+DIST_EXE   = ./openmerc
+DIST_START = Run ./openmerc in this folder. It needs a 64-bit Linux with glibc @GLIBC@ or newer\n(`ldd --version` shows yours); SDL3 comes with it (libSDL3.so.0).
+DIST_LIBS  = SDL3 (libSDL3.so.0) is by the SDL project, zlib licence: SDL3-LICENSE.txt.
+endif
+.PHONY: dist
+dist: package
+	@[ -n "$(SERVER)" ] || echo "WARNING: no SERVER=host[:port]: this package connects to 127.0.0.1, a server on the player's own computer"
+	rm -rf dist/$(DIST_NAME) dist/$(DIST_NAME).tar.gz dist/$(DIST_NAME).zip
+	mkdir -p $(DIST_DIR)
+	@# the game folder, without the files that belong to you
+	tar -C $(PKG) --exclude=./merc.dat --exclude=./merc.dat.new --exclude='*.moa' -cf - . | tar -C $(DIST_DIR) -xf -
+	cp ../Server/LICENSE.MD $(DIST_DIR)/LICENSE.txt
+	sed -e 's|@SERVER@|$(DIST_SHOWN)|' -e 's|@START@|$(DIST_START)|' -e 's|@EXE@|$(DIST_EXE)|' \
+		-e 's|@LIBS@|$(DIST_LIBS)|' res/PLAYERS.txt.in > $(DIST_DIR)/PLAYERS.txt
+ifeq ($(PLAT),windows)
+	sed -i 's/$$/\r/' $(DIST_DIR)/PLAYERS.txt $(DIST_DIR)/LICENSE.txt
+	cd dist && python3 -m zipfile -c $(DIST_NAME).zip $(DIST_NAME)/
+	@echo "Package for players: $(DIST_DIR).zip ($$(du -h $(DIST_DIR).zip | cut -f1))"
+else
+	@# SDL3 from this system, so players don't need it installed
+	lib=$$(ldd $(EXE) | awk '/libSDL3\.so/ {print $$3}'); [ -n "$$lib" ] && cp -L "$$lib" $(DIST_DIR)/libSDL3.so.0
+	@# the newest glibc the program and the bundled SDL3 ask for (SDL3 from a
+	@# new distro raises it: the package runs on systems as new as this one)
+	glibc=$$(cat $(DIST_DIR)/openmerc $(DIST_DIR)/libSDL3.so.0 | grep -aoE 'GLIBC_2\.[0-9]+' | sed 's/GLIBC_//' | sort -V | tail -n 1); \
+		sed -i "s|@GLIBC@|$$glibc|" $(DIST_DIR)/PLAYERS.txt
+	cp /usr/share/doc/libsdl3-0/copyright $(DIST_DIR)/SDL3-LICENSE.txt 2>/dev/null || \
+		echo "SDL3 is under the zlib licence: https://github.com/libsdl-org/SDL/blob/main/LICENSE.txt" > $(DIST_DIR)/SDL3-LICENSE.txt
+	tar -C dist -czf $(DIST_DIR).tar.gz $(DIST_NAME)
+	@echo "Package for players: $(DIST_DIR).tar.gz ($$(du -h $(DIST_DIR).tar.gz | cut -f1))"
 endif
 
 ifeq ($(PLATFORM),linux)

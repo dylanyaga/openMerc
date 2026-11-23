@@ -16,9 +16,9 @@ server's `.dat/` files are brought in once, and a new install gets a fresh world
 
 ## Give Your Players a Client
 There is no main server, so the client is built for yours: in `Source/Client`,
-`make SERVER=your.domain` (Linux) and `make PLATFORM=windows SERVER=your.domain` (Windows),
-then share the game folder `build/linux/` or `build/windows/` (leave out your own `merc.dat`).
-Add `:port` if the server doesn't use 5555. Players can also start any client with
+`make dist SERVER=your.domain` (Linux) and `make dist PLATFORM=windows SERVER=your.domain`
+(Windows) make ready-to-share packages in `Source/Client/dist/` (`.tar.gz` / `.zip`, with
+instructions for the players). Add `:port` if the server doesn't use 5555. Players can also start any client with
 `-h <host> -p <port>`. Details: [Source/Client/README.MD](Source/Client/README.MD).
 
 ## After a Change

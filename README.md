@@ -87,8 +87,10 @@ sudo apt install libsdl3-dev
 make run       # connects to a server on this machine
 ```
 
-There is no main server: each operator builds the client for their own with
-`make SERVER=your.domain` (players can also start it with `-h <host> -p <port>`).
+There is no main server: each operator builds the client for their own and packs it for
+their players with `make dist SERVER=your.domain` (Linux) or
+`make dist PLATFORM=windows SERVER=your.domain` (Windows). Players can also start any client
+with `-h <host> -p <port>`.
 
 To build for Windows, run `make PLATFORM=windows`; it cross-compiles from Linux with MinGW-w64.
 See [Source/Client/README.MD](Source/Client/README.MD).

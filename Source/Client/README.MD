@@ -87,8 +87,19 @@ in with `SERVER`:
 * `make PLATFORM=windows SERVER=play.example.org` for the Windows build
 * without `SERVER`: `127.0.0.1:5555`, a server on the same machine (`make run` in `Source/Server`)
 
-A host name or an IPv4 address. Changing `SERVER` rebuilds only what depends on it. Then hand
-out the game folder (`build/linux/` or `build/windows/`, without your own `merc.dat`).
+A host name or an IPv4 address. Changing `SERVER` rebuilds only what depends on it.
+
+## Packages for players
+`make dist SERVER=play.example.org` (Linux) and `make dist PLATFORM=windows SERVER=play.example.org`
+build the client for your server and pack it in `dist/`:
+* Linux: `openMerc-linux-<server>.tar.gz`, with SDL3 bundled (`libSDL3.so.0`; the program looks in
+  its own folder first). It runs on systems with a glibc at least as new as the one SDL3 was
+  built for on your machine; PLAYERS.txt states the version (the program alone needs 2.34).
+* Windows: `openMerc-windows-<server>.zip` (with `SDL3.dll`).
+
+Both hold the game files, `PLAYERS.txt` (how to start it, the server, `-h`/`-p`) and the licences
+(Mercenaries of Astonia, SDL3), and never your own `merc.dat` or `.moa` files. Attach them to a
+GitHub Release or share them however you like.
 
 Players can still pick another server when starting the client, without rebuilding:
 `openmerc -h <host> -p <port>` (on Windows: `openMerc.exe -h <host> -p <port>`, e.g. in a

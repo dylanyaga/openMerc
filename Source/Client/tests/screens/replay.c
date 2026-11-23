@@ -56,6 +56,7 @@ void *render_get_ptr(void *sur);
 void game_mouse(int x, int y, int state);
 void game_char(int c);
 void game_key_down(int vk);
+int sv_cmd(unsigned char *buf);
 extern void *sur2;
 
 /* ---- the capture, one slot's bytes in order ---- */
@@ -156,7 +157,9 @@ int plat_net_last_error(void)
 }
 
 /* ---- input script: "<frame> mouse <x> <y> <move|ldown|lup|rdown|rup>",
-   "<frame> key <vk>", "<frame> text <text>" (Enter: "<frame> key 13") ---- */
+   "<frame> key <vk>", "<frame> text <text>" (Enter: "<frame> key 13"),
+   "<frame> packet <32 hex digits>" (a server packet, handled by sv_cmd()
+   as if it had arrived in a tick) ---- */
 
 static FILE *input_fp;
 static char input_line[256];
@@ -204,6 +207,19 @@ static void play_input(int frame)
             } else {
                 game_key_down(vk);
             }
+        } else if (!strcmp(what, "packet")) {
+            unsigned char buf[16];
+            unsigned int b;
+            int i;
+
+            for (i = 0; i < 16; i++) {
+                if (sscanf(input_line + n + i * 2, "%2x", &b) != 1) {
+                    fprintf(stderr, "replay: bad packet: %s", input_line);
+                    exit(1);
+                }
+                buf[i] = (unsigned char)b;
+            }
+            sv_cmd(buf);
         } else if (!strcmp(what, "text")) {
             char *c;
 

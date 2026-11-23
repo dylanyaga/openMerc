@@ -105,8 +105,8 @@ void layout_modern(int w, int h)
     ui[UI_MONEY] = (struct ui_rect){0, 0, 0, 0};
     right_x0 = x0;
     /* the spell rows that fit above the compass's title: everything below
-       the spells takes 573 lines plus 44 per row of spells */
-    right_spell_cap = max(1, (h - 104 - TITLE_H - 2 - 8 - 573) / SPELL_H);
+       the spells takes 575 lines plus 44 per row of spells */
+    right_spell_cap = max(1, (h - 104 - TITLE_H - 2 - 8 - 575) / SPELL_H);
     place_right(1);
     ui[UI_AUTOWALK] = (struct ui_rect){x0 + 2, h - 104, 128, 104};
     ui[UI_BUTTONS] = (struct ui_rect){w - 196, h - 100, 196, 100};
@@ -165,7 +165,7 @@ static void place_right(int rows)
     ui[UI_INFO] = (struct ui_rect){x0 + 168, cy + 215, 158, 45};
     inv_y = cy + 214 + 44 + 8 + TITLE_H + 2;
     ui[UI_INV] = (struct ui_rect){x0 + (RIGHT_W - 282) / 2 + 1, inv_y, ui_inv_cols * 35 + 3, ui_inv_rows * 35 + 2};
-    ui[UI_PURSE] = (struct ui_rect){ui[UI_INV].x - 1, inv_y + ui_inv_rows * 35 + 2, 282, 32};
+    ui[UI_PURSE] = (struct ui_rect){x0 + 4, inv_y + ui_inv_rows * 35 + 4, RIGHT_W - 8, 32};
 }
 
 void ui_fit_spells(int active)
@@ -432,6 +432,10 @@ static void character_frame(void)
     piece(0, 266, 155, 42, ui[UI_VITALS].x, ui[UI_VITALS].y);
     piece(150, 266, 2, 42, ui[UI_VITALS].x + 155, ui[UI_VITALS].y);
     piece(155, 266, 2, 42, ui[UI_VITALS].x + 157, ui[UI_VITALS].y);
+    /* the line under Mana (the frame's own there is faint: a row line) */
+    piece(0, 294, 155, 2, ui[UI_VITALS].x, ui[UI_VITALS].y + 42);
+    piece(150, 294, 2, 2, ui[UI_VITALS].x + 155, ui[UI_VITALS].y + 42);
+    piece(155, 294, 2, 2, ui[UI_VITALS].x + 157, ui[UI_VITALS].y + 42);
     piece(641, 239, 159, 44, ui[UI_INFO].x - 1, ui[UI_INFO].y - 1); /* weapon, armor, experience */
 }
 
@@ -450,10 +454,18 @@ static void autowalk_frame(void)
     static const struct ui_rect letter[4] = {
             {278, 566, 14, 13}, {319, 566, 11, 13}, {276, 582, 17, 13}, {320, 583, 10, 13}};
     static const int letter_x[4] = {14, 102, 13, 102}, letter_y[4] = {24, 24, 68, 68};
+    /* each direction's own brown square, from its corner of the classic world */
+    static const struct ui_rect square[4] = {
+            {149, 307, 30, 16}, {621, 307, 30, 16}, {215, 509, 30, 16}, {555, 509, 30, 16}};
 
     render_sprite_rect(FRAME, 132, 504, 80, 80, x + 2, y + 2, ui[UI_AUTOWALK].w - 4, ui[UI_AUTOWALK].h - 4); /* blue */
     for (n = 0; n < 4; n++) {
-        piece(555, 509, 30, 16, x + ui_walk_square[n].x, y + ui_walk_square[n].y); /* a classic brown square */
+        if (n == 0) { /* North's top left corner in the frame holds a piece of another line */
+            piece(157, 307, 22, 3, x + ui_walk_square[n].x + 8, y + ui_walk_square[n].y);
+            piece(149, 310, 30, 13, x + ui_walk_square[n].x, y + ui_walk_square[n].y + 3);
+        } else {
+            piece(square[n].x, square[n].y, 30, 16, x + ui_walk_square[n].x, y + ui_walk_square[n].y);
+        }
         piece(letter[n].x, letter[n].y, letter[n].w, letter[n].h, x + letter_x[n], y + letter_y[n]);
     }
 }
@@ -475,7 +487,9 @@ void ui_draw_frame(void)
     stats_frame();
     minimap_frame();
     character_frame();
-    ui_title(ui[UI_INV].x - 3, ui[UI_INV].y - TITLE_H - 2, 286, "BACKPACK");
+    ui_title(x0 + 2, ui[UI_INV].y - TITLE_H - 4, RIGHT_W - 4, "BACKPACK");
+    /* stone around the grid, so the backpack is as wide as the column */
+    ui_draw_box(x0 + 4, ui[UI_INV].y - 2, RIGHT_W - 8, ui_inv_rows * 35 + 6);
     inventory_frame();
     purse_frame();
     ui_title(x0 + 2, ui[UI_SPELLS].y - TITLE_H - 2, RIGHT_W - 4, "ACTIVE SPELLS");

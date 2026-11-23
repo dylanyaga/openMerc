@@ -483,10 +483,10 @@ unsigned char inv_block[20] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 extern int inv_object;       // object carried with the mouse cursor
 extern int mouse_x, mouse_y; // current mouse coordinates
 
-#define XS  49
-#define LL  22
-#define XLL (22 * 10)
-static char logtext[XLL][60];
+#define XS  ui_log_cols  /* wrap chat lines here (layout.h) */
+#define LL  ui_log_lines /* lines shown */
+#define XLL (22 * 10)    /* lines kept */
+static char logtext[XLL][UI_LOG_WIDTH];
 static char logfont[XLL];
 
 #define MAXTS 20
@@ -496,7 +496,7 @@ int load = 0;
 void eng_display_win(int plr_sprite, int init)
 {
     int y, n, m;
-    char *tmp, buf[50];
+    char *tmp, buf[UI_LOG_WIDTH];
     static int wntab[20] = {WN_HEAD,  WN_CLOAK, WN_BODY,  WN_ARMS, WN_NECK, WN_BELT, WN_RHAND,
                             WN_LHAND, WN_RRING, WN_LRING, WN_LEGS, WN_FEET, 0,       0,
                             0,        0,        0,        0,       0,       0};
@@ -526,12 +526,14 @@ void eng_display_win(int plr_sprite, int init)
         }
 
         // inventory
-        for (n = 0; n < 10; n++) {
+        for (n = 0; n < ui_inv_cols * ui_inv_rows; n++) {
             if (pl.item[n + inv_pos]) {
                 if (hightlight == HL_BACKPACK && hightlight_sub == n + (signed)inv_pos) {
-                    copyspritex(pl.item[n + inv_pos], PX(UI_INV, 1 + (n % 2) * 35), PY(UI_INV, 2 + (n / 2) * 35), 16);
+                    copyspritex(pl.item[n + inv_pos], PX(UI_INV, 1 + (n % ui_inv_cols) * 35),
+                                PY(UI_INV, 2 + (n / ui_inv_cols) * 35), 16);
                 } else {
-                    copyspritex(pl.item[n + inv_pos], PX(UI_INV, 1 + (n % 2) * 35), PY(UI_INV, 2 + (n / 2) * 35), 0);
+                    copyspritex(pl.item[n + inv_pos], PX(UI_INV, 1 + (n % ui_inv_cols) * 35),
+                                PY(UI_INV, 2 + (n / ui_inv_cols) * 35), 0);
                 }
             }
         }
@@ -544,17 +546,31 @@ void eng_display_win(int plr_sprite, int init)
             }
         }
 
-        render_showbar(PX(UI_STATS, 207), PY(UI_STATS, 149 + (skill_pos * 58) / 40), 11, 11, (unsigned short)GREEN);
-        render_showbar(PX(UI_INV, 71), PY(UI_INV, 36 + (inv_pos * 94) / 30), 11, 11, (unsigned short)GREEN);
+        // scroll bar positions (only where not everything fits)
+        if (ui_skill_rows < UI_SKILLS) {
+            render_showbar(PX(UI_STATS, 207),
+                           PY(UI_STATS, 149 + (skill_pos * (ui_skill_rows * 14 - 82)) / (UI_SKILLS - ui_skill_rows)),
+                           11, 11, (unsigned short)GREEN);
+        }
+        if (ui_inv_cols * ui_inv_rows < UI_INV_SLOTS) {
+            render_showbar(
+                    PX(UI_INV, ui_inv_cols * 35 + 1),
+                    PY(UI_INV, 36 + (inv_pos * (ui_inv_rows * 35 - 81)) / (UI_INV_SLOTS - ui_inv_cols * ui_inv_rows)),
+                    11, 11, (unsigned short)GREEN);
+        }
 
         // display info-texts
-        render_xputtext(PX(UI_STATS, 5), PY(UI_STATS, 270), 1, "Hitpoints         %3d %3d", pl.a_hp, pl.hp[5]);
-        render_xputtext(PX(UI_STATS, 5), PY(UI_STATS, 284), 1, "Endurance         %3d %3d", pl.a_end, pl.end[5]);
-        render_xputtext(PX(UI_STATS, 5), PY(UI_STATS, 298), 1, "Mana              %3d %3d", pl.a_mana, pl.mana[5]);
+        render_xputtext(PX(UI_STATS, 5), PY(UI_STATS, 130 + ui_skill_rows * 14), 1, "Hitpoints         %3d %3d",
+                        pl.a_hp, pl.hp[5]);
+        render_xputtext(PX(UI_STATS, 5), PY(UI_STATS, 144 + ui_skill_rows * 14), 1, "Endurance         %3d %3d",
+                        pl.a_end, pl.end[5]);
+        render_xputtext(PX(UI_STATS, 5), PY(UI_STATS, 158 + ui_skill_rows * 14), 1, "Mana              %3d %3d",
+                        pl.a_mana, pl.mana[5]);
 
         render_xputtext(PX(UI_CHAR, 3), PY(UI_CHAR, 190), 1, "Money  %8dG %2dS", pl.gold / 100, pl.gold % 100);
-        render_xputtext(PX(UI_STATS, 117), PY(UI_STATS, 256), 1, "Update");
-        render_xputtext(PX(UI_STATS, 162), PY(UI_STATS, 256), 1, "%7d", pl.points - stat_points_used);
+        render_xputtext(PX(UI_STATS, 117), PY(UI_STATS, 116 + ui_skill_rows * 14), 1, "Update");
+        render_xputtext(PX(UI_STATS, 162), PY(UI_STATS, 116 + ui_skill_rows * 14), 1, "%7d",
+                        pl.points - stat_points_used);
 
         render_xputtext(PX(UI_INFO, 4), PY(UI_INFO, 3), 1, "Weapon value   %10d", pl.weapon);
         render_xputtext(PX(UI_INFO, 4), PY(UI_INFO, 17), 1, "Armor value    %10d", pl.armor);
@@ -614,7 +630,7 @@ void eng_display_win(int plr_sprite, int init)
             render_xputtext(PX(UI_STATS, 162), PY(UI_STATS, 102), 1, "%7d", mana_needed(pl.mana[0] + stat_raised[7]));
         }
 
-        for (n = 0; n < 10; n++) {
+        for (n = 0; n < ui_skill_rows; n++) {
             m = skilltab[n + skill_pos].nr;
             if (!pl.skill[m][0]) {
                 render_xputtext(PX(UI_STATS, 5), PY(UI_STATS, 116 + n * 14), 1, "unused");
@@ -648,14 +664,14 @@ void eng_display_win(int plr_sprite, int init)
     }
 
     input[in_len] = 0;
-    if (cur_pos - view_pos > 45) {
-        view_pos = cur_pos - 45;
+    if (cur_pos - view_pos > ui_log_cols - 4) {
+        view_pos = cur_pos - (ui_log_cols - 4);
     }
     if (cur_pos - 5 < view_pos) {
         view_pos = max(0, cur_pos - 5);
     }
-    memcpy(buf, input + view_pos, 48);
-    buf[48] = 0;
+    memcpy(buf, input + view_pos, ui_log_cols - 1);
+    buf[ui_log_cols - 1] = 0;
 
     render_puttext(PX(UI_LOG, 3), PY(UI_LOG, 9 + 10 * LL), 1, buf);
     render_putc(PX(UI_LOG, 3 + 6 * (cur_pos - view_pos)), PY(UI_LOG, 9 + 10 * LL), 1, 127);
@@ -1364,7 +1380,7 @@ void tlog(char *text, char font)
     static int flag = 0;
 
     if (!flag) {
-        // was a flattened loop over logtext[0][n] for n < XLL*60 (out of bounds
+        // was a flattened loop over logtext[0][n] for n < XLL*width (out of bounds
         // of row 0 by the letter of C, so gcc may shorten it); same effect:
         memset(logtext, 0, sizeof(logtext));
         for (n = 0; n < XLL; n++) {
@@ -1379,11 +1395,11 @@ void tlog(char *text, char font)
 
     while (panic++ < XLL) {
         do_msg();
-        memmove(logtext[1], logtext[0], XLL * 60 - 60);
+        memmove(logtext[1], logtext[0], XLL * UI_LOG_WIDTH - UI_LOG_WIDTH);
         memmove(&logfont[1], &logfont[0], XLL - 1);
-        memcpy(logtext[0], text, min(60 - 1, strlen(text) + 1));
+        memcpy(logtext[0], text, min(UI_LOG_WIDTH - 1, strlen(text) + 1));
         logfont[0] = font;
-        logtext[0][60 - 1] = 0;
+        logtext[0][UI_LOG_WIDTH - 1] = 0;
         if (strlen(text) < XS - 1) {
             return;
         }

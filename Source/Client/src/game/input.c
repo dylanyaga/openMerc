@@ -43,21 +43,26 @@ int trans_button(int x, int y)
     // backpack scroll arrows
     px = x - ui[UI_INV].x;
     py = y - ui[UI_INV].y;
-    if (px > 71 && py > 1 && px < 81 && py < 34) {
-        return 12;
-    }
-    if (px > 71 && py > 141 && px < 81 && py < 174) {
-        return 13;
+    if (ui_inv_cols * ui_inv_rows < UI_INV_SLOTS) {
+        if (px > ui_inv_cols * 35 + 1 && py > 1 && px < ui_inv_cols * 35 + 11 && py < 34) {
+            return 12;
+        }
+        if (px > ui_inv_cols * 35 + 1 && py > ui_inv_rows * 35 - 34 && px < ui_inv_cols * 35 + 11 &&
+            py < ui_inv_rows * 35 - 1) {
+            return 13;
+        }
     }
 
     // skill scroll arrows
     px = x - ui[UI_STATS].x;
     py = y - ui[UI_STATS].y;
-    if (px > 206 && py > 113 && px < 218 && py < 148) {
-        return 14;
-    }
-    if (px > 206 && py > 218 && px < 218 && py < 252) {
-        return 15;
+    if (ui_skill_rows < UI_SKILLS) {
+        if (px > 206 && py > 113 && px < 218 && py < 148) {
+            return 14;
+        }
+        if (px > 206 && py > 78 + ui_skill_rows * 14 && px < 218 && py < 112 + ui_skill_rows * 14) {
+            return 15;
+        }
     }
 
     tx = x - ui[UI_BUTTONS].x;
@@ -170,13 +175,13 @@ void button_command(int nr)
         break; // exit
 
     case 12:
-        if (inv_pos > 1) {
-            inv_pos -= 2;
+        if (inv_pos > (unsigned)ui_inv_cols - 1) {
+            inv_pos -= ui_inv_cols;
         }
         break;
     case 13:
-        if (inv_pos < 30) {
-            inv_pos += 2;
+        if (inv_pos < (unsigned)(UI_INV_SLOTS - ui_inv_cols * ui_inv_rows)) {
+            inv_pos += ui_inv_cols;
         }
         break;
 
@@ -186,7 +191,7 @@ void button_command(int nr)
         }
         break;
     case 15:
-        if (skill_pos < 40) {
+        if (skill_pos < (unsigned)(UI_SKILLS - ui_skill_rows)) {
             skill_pos += 2;
         }
         break;
@@ -481,11 +486,11 @@ int mouse_inventory(int x, int y, int mode)
     // backpack
     px = x - ui[UI_INV].x;
     py = y - ui[UI_INV].y;
-    if (px > 0 && px < 69 && py > 1 && py < 175) {
+    if (px > 0 && px < ui_inv_cols * 35 - 1 && py > 1 && py < ui_inv_rows * 35) {
         tx = px / 35;
         ty = (py - 1) / 35;
 
-        nr = tx + ty * 2;
+        nr = tx + ty * ui_inv_cols;
         if (keys == 1) {
             if (mode == MS_LB_UP) {
                 cmd3(CL_CMD_INV, 0, nr + inv_pos, selected_char);
@@ -1031,7 +1036,7 @@ int _mouse_statbox(int x, int y, int state)
     y -= ui[UI_STATS].y;
 
     // update:
-    if (x > 109 && y > 254 && x < 158 && y < 266) {
+    if (x > 109 && y > 114 + ui_skill_rows * 14 && x < 158 && y < 126 + ui_skill_rows * 14) {
         hightlight = HL_STATBOX;
         hightlight_sub = 0;
         if (state == MS_RB_UP) {
@@ -1066,7 +1071,7 @@ int _mouse_statbox(int x, int y, int state)
     if (y < 2) {
         return 0;
     }
-    if (y > 251) {
+    if (y > 111 + ui_skill_rows * 14) {
         return 0;
     }
 
@@ -1239,7 +1244,7 @@ int mouse_statbox2(int x, int y, int state)
     if (y < 114) {
         return 0;
     }
-    if (y > 251) {
+    if (y > 111 + ui_skill_rows * 14) {
         return 0;
     }
 

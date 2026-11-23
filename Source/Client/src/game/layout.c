@@ -2,6 +2,7 @@
 #include "game/layout.h"
 
 struct ui_rect ui[UI_PANELS];
+int ui_skill_rows, ui_inv_cols, ui_inv_rows, ui_log_lines, ui_log_cols;
 
 /* the original interface: the panels of the frame picture (sprite 1) */
 void layout_classic(void)
@@ -17,6 +18,11 @@ void layout_classic(void)
     for (n = 0; n < UI_PANELS; n++) {
         ui[n] = classic[n];
     }
+    ui_skill_rows = 10;
+    ui_inv_cols = 2;
+    ui_inv_rows = 5;
+    ui_log_lines = 22;
+    ui_log_cols = 49;
 }
 
 int ui_inside(int p, int x, int y)

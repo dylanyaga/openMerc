@@ -13,6 +13,7 @@
 #include "gfx/render.h"
 #include "core/common.h"
 #include "core/client.h"
+#include "game/layout.h"
 #include "app/cmdline.h"
 //#include "minilzo.h"
 
@@ -370,14 +371,14 @@ void game_key_down(int vk)
         }
         break;
     case 33:
-        if (logstart < 22 * 8) {
-            logstart += 11;
+        if (logstart < 22 * 10 - 2 * ui_log_lines) { /* the log keeps 22 * 10 lines */
+            logstart += ui_log_lines / 2;
             logtimer = TICKS * 30;
         }
         break;
     case 34:
         if (logstart > 0) {
-            logstart -= 11;
+            logstart -= ui_log_lines / 2;
             logtimer = TICKS * 30;
         }
         break;

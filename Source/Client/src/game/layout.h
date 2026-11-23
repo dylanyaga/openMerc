@@ -29,6 +29,15 @@ struct ui_rect {
 
 extern struct ui_rect ui[UI_PANELS];
 
+/* the panels' sizes in rows and columns */
+extern int ui_skill_rows;             /* skills shown at once (of 50) */
+extern int ui_inv_cols, ui_inv_rows;  /* backpack slots shown (of 40) */
+extern int ui_log_lines, ui_log_cols; /* chat lines shown, characters per line */
+
+#define UI_SKILLS    50  /* skilltab entries */
+#define UI_INV_SLOTS 40  /* backpack slots (pl.item) */
+#define UI_LOG_WIDTH 256 /* longest stored chat line, with the 0 */
+
 void layout_classic(void);
 
 /* is (x,y) inside panel p? */

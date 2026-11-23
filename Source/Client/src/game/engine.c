@@ -39,6 +39,7 @@ extern int in_len;
 extern int cur_pos;
 extern int view_pos;
 extern int logstart;
+extern int chat_open;
 extern int logtimer;
 extern int RED, GREEN, BLUE;
 int tput = 0;
@@ -703,8 +704,12 @@ void eng_display_win(int plr_sprite, int init)
     memcpy(buf, input + view_pos, ui_log_cols - 1);
     buf[ui_log_cols - 1] = 0;
 
-    render_puttext(PX(UI_LOG, 3), PY(UI_LOG, 9 + 10 * LL), 1, buf);
-    render_putc(PX(UI_LOG, 3 + 6 * (cur_pos - view_pos)), PY(UI_LOG, 9 + 10 * LL), 1, 127);
+    if (ui_modern && !chat_open) { /* the chat line is closed until Enter */
+        render_puttext(PX(UI_LOG, 3), PY(UI_LOG, 9 + 10 * LL), 3, "Press Enter to chat");
+    } else {
+        render_puttext(PX(UI_LOG, 3), PY(UI_LOG, 9 + 10 * LL), 1, buf);
+        render_putc(PX(UI_LOG, 3 + 6 * (cur_pos - view_pos)), PY(UI_LOG, 9 + 10 * LL), 1, 127);
+    }
 
     if (init) {
         if (show_shop) {

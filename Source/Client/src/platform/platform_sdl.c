@@ -552,6 +552,12 @@ static void handle_event(SDL_Event *ev)
         }
         break;
 
+    case SDL_EVENT_MOUSE_WHEEL:
+        if (video_ready && ev->wheel.y != 0) {
+            game_mouse_wheel(ev->wheel.y > 0 ? 1 : -1);
+        }
+        break;
+
     case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
         if (video_ready) {
             game_window_resized();

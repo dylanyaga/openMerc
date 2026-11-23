@@ -60,6 +60,7 @@ void *render_get_ptr(void *sur);
 void game_mouse(int x, int y, int state);
 void game_char(int c);
 void game_key_down(int vk);
+void game_mouse_wheel(int dir);
 int sv_cmd(unsigned char *buf);
 extern void *sur2;
 
@@ -278,6 +279,8 @@ static void play_input(int frame)
                 fprintf(stderr, "replay: frame %d: the mouse is over no tile of the world: %s", frame, input_line);
                 exit(1);
             }
+        } else if (!strcmp(what, "wheel") && sscanf(input_line + n, "%d", &vk) == 1) {
+            game_mouse_wheel(vk);
         } else if (!strcmp(what, "text")) {
             char *c;
 

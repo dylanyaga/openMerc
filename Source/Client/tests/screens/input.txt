@@ -7,6 +7,7 @@
 # world: from view_x/view_y, i.e. relative to the player), "<frame> key <vk>",
 # "<frame> expect-tile" (fails the test unless the last mouse position is
 # over a tile of the world: clicks there move the character),
+# "<frame> wheel <1|-1>" (the mouse wheel at the last mouse position),
 # "<frame> text <text>", "<frame> packet <hex>" (a 16-byte server packet,
 # handled as if the server had sent it); "<frame> modern <event>" only in the
 # modern layout. Clicks on a panel the layout doesn't have (classic: purse,
@@ -118,9 +119,18 @@
 136 expect-tile
 
 # chat: a line sent, then a long one left in the input field
+139 modern key 13
 140 text hello world
 150 key 13
+159 modern key 13
 160 text a longer line that scrolls the input field past its fifty visible characters
+
+# the mouse wheel over the chat (modern): back three lines twice, forward
+# once (frames must stay in order: a later frame holds back what follows)
+162 modern mouse @log 100 100 move
+163 modern wheel 1
+163 modern wheel 1
+164 modern wheel -1
 
 # attributes and skills: raise Braveness twice and a skill, lower one, Update
 165 mouse @stats 140 8 ldown
@@ -214,7 +224,7 @@
 270 modern key 8
 272 modern mouse @dialog 90 88 move
 274 modern mouse @dialog 190 88 lup
-276 modern mouse @purse 60 45 lup
+276 modern mouse @purse 200 10 lup
 278 modern text 5
 280 modern key 13
 

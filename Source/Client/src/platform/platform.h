@@ -114,6 +114,8 @@ void game_key_down(int vk);               /* VK code */
 void game_char(int c);                    /* typed character */
 void game_mouse(int x, int y, int state); /* game coordinates (0..w-1, 0..h-1), MS_* state */
 void game_close_request(void);            /* window close button */
-void game_window_resized(void);           /* the window changed size (fullscreen, resized) */
+void game_window_resized(void);
+void game_mouse_wheel(int dir);
+/* the wheel turned: 1 away from the player (up), -1 towards */ /* the window changed size (fullscreen, resized) */
 
 #endif

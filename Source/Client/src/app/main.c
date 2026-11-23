@@ -46,6 +46,7 @@ int view_pos = 0;
 int tabmode = 0;
 int tabstart = 0;
 int logstart = 0;
+int chat_open = 0; /* modern layout: the chat line takes typing (Enter opens it) */
 int logtimer = 0;
 int do_alpha = 2;
 int do_shadow = 1;
@@ -453,9 +454,16 @@ void game_char(int c)
         purse_char(c);
         return;
     }
+    if (ui_modern && !chat_open) { /* the modern layout: Enter opens the chat line first */
+        if (c == 13) {
+            chat_open = 1;
+        }
+        return;
+    }
 
     switch (c) {
     case 13:
+        chat_open = 0; /* sent (or nothing to send): the next Enter opens it again */
         if (in_len == 0) {
             break;
         }
@@ -504,6 +512,17 @@ void game_char(int c)
         }
         break;
     }
+}
+
+/* the mouse wheel: over the chat it scrolls the chat's history (as Page
+   Up/Down), dir 1 = back */
+void game_mouse_wheel(int dir)
+{
+    if (setup_active() || !ui_inside(UI_LOG, mx, my)) {
+        return;
+    }
+    logstart = max(0, min(22 * 10 - ui_log_lines, logstart + dir * 3)); /* the log keeps 22 * 10 lines */
+    logtimer = TICKS * 30;
 }
 
 void game_mouse(int x, int y, int state)

@@ -106,10 +106,11 @@ void layout_modern(int w, int h)
     right_x0 = x0;
     /* the spell rows that fit above the compass's title: everything below
        the spells takes 575 lines plus 44 per row of spells */
-    right_spell_cap = max(1, (h - 104 - TITLE_H - 2 - 8 - 575) / SPELL_H);
+    right_spell_cap = max(1, (h - 108 - TITLE_H - 2 - 8 - 575) / SPELL_H);
     place_right(1);
-    ui[UI_AUTOWALK] = (struct ui_rect){x0 + 2, h - 104, 128, 104};
-    ui[UI_BUTTONS] = (struct ui_rect){w - 196, h - 100, 196, 100};
+    /* the compass and the buttons end where the chat does (h - 4) */
+    ui[UI_AUTOWALK] = (struct ui_rect){x0 + 2, h - 108, 128, 104};
+    ui[UI_BUTTONS] = (struct ui_rect){w - 196, h - 103, 196, 100};
 
     /* bottom: the chat between the columns */
     /* level with the minimap's frame and as tall (24 lines) */

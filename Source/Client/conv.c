@@ -29,7 +29,7 @@ _Static_assert(sizeof(struct gfx)==12, "struct gfx must match the gx00.idx layou
 void convert(void)
 {
 	unsigned short *dat;
-	int m, n, handle, hidx, hdat, len, xs, ys, offset = 0, size, c, x, y;
+	int m, n, handle, hidx, hdat, len, xs, ys, offset = 0, size, c, x, y, ok = 1;
 	unsigned int r, g, b;
 	char buf[512];
 	unsigned char * ptr, *bits;
@@ -50,13 +50,20 @@ void convert(void)
 		if (handle==-1)
 		{
 			gfx.xs = gfx.ys = gfx.off = 0;
-			write(hidx, &gfx, sizeof(gfx));
+			ok &= write_all(hidx, &gfx, sizeof(gfx));
 			continue;
 		}
 
 		len = filelength(handle);
-		ptr = malloc(len);
-		read(handle, ptr, len);
+		ptr = len>0 ? malloc(len) : NULL;
+		if (!ptr || !read_all(handle, ptr, len))    /* unreadable: like a missing one */
+		{
+			close(handle);
+			free(ptr);
+			gfx.xs = gfx.ys = gfx.off = 0;
+			ok &= write_all(hidx, &gfx, sizeof(gfx));
+			continue;
+		}
 		close(handle);
 
 		/* BITMAPFILEHEADER / BITMAPINFOHEADER fields at their file offsets */
@@ -65,7 +72,6 @@ void convert(void)
 		xs = get_s32(ptr + 18);            /* biWidth */
 		ys = get_s32(ptr + 22);            /* biHeight */
 		size = xs * ys;
-		dat  = malloc(size * 2);
 
 		if (get_u16(ptr + 26)!=1 ||        /* biPlanes */
 		    get_u16(ptr + 28)!=24 ||       /* biBitCount */
@@ -73,15 +79,16 @@ void convert(void)
 		{
 			free(ptr);
 			gfx.xs = gfx.ys = gfx.off = 0;
-			write(hidx, &gfx, sizeof(gfx));
+			ok &= write_all(hidx, &gfx, sizeof(gfx));
 			continue;
 		}
+		dat = malloc(size * 2);
 
 		lseek(hidx, n * sizeof(struct gfx), SEEK_SET);
 		gfx.xs  = xs;
 		gfx.ys  = ys;
 		gfx.off = offset;
-		write(hidx, &gfx, sizeof(gfx));
+		ok &= write_all(hidx, &gfx, sizeof(gfx));
 
 		for (c = 0, y = ys - 1; y>=0; y--)
 		{
@@ -94,7 +101,7 @@ void convert(void)
 				dat[c] = (unsigned short)((r) + (g << 5) + (b << 11));
 			}
 		}
-		write(hdat, dat, size * 2);
+		ok &= write_all(hdat, dat, size * 2);
 		offset += size * 2;
 
 		free(ptr);
@@ -102,6 +109,10 @@ void convert(void)
 	}
 	close(hidx);
 	close(hdat);
+	if (!ok)
+	{
+		plat_message("Error", "Writing gx00.idx/gx00.dat failed (disk full?).", 1);
+	}
 }
 
 struct gfx *gfx;
@@ -111,7 +122,7 @@ int hdat;
 void conv_init(void)
 {
 	int hidx, len;
-	char file[256];
+	char file[sizeof(path) + 16];
 
 	sprintf(file, "%sgx00.idx", path);
 
@@ -140,13 +151,19 @@ void conv_init(void)
 		plat_message("Error", "Graphics file gx00.idx corrupt!", 1);
 		exit(1);
 	}
-	read(hidx, gfx, len);
+	if (!read_all(hidx, gfx, len))
+	{
+		dd_deinit();
+		save_options();
+		plat_message("Error", "Graphics file gx00.idx could not be read!", 1);
+		exit(1);
+	}
 	close(hidx);
 
 	sprintf(file, "%sgx00.dat", path);
 
 	hdat = open(file, O_RDONLY | O_BINARY);
-	if (hidx==-1)
+	if (hdat==-1)       /* was hidx: a missing gx00.dat went unnoticed */
 	{
 		dd_deinit();
 		save_options();
@@ -185,7 +202,13 @@ void *conv_load(int nr, int *xs, int *ys)
 	}
 
 	lseek(hdat, gfx[nr].off, SEEK_SET);
-	read(hdat, ptr, len);
+	if (!read_all(hdat, ptr, len))
+	{
+		dd_deinit();
+		save_options();
+		plat_message("Error", "Graphics file gx00.dat is corrupt!", 1);
+		exit(1);
+	}
 
 	*xs = gfx[nr].xs;
 	*ys = gfx[nr].ys;
@@ -220,7 +243,7 @@ void *conv_load(int nr, int *xs, int *ys)
 
 int create_pnglib(void)
 {
-	int n, nr, hidx, hpng, hin, off;
+	int n, nr, hidx, hpng, hin, off, ok = 1;
 	char *buf;
 	int * idx;
 	struct ffblk ff;
@@ -237,10 +260,18 @@ int create_pnglib(void)
 	idx = calloc(MAXSPRITE, sizeof(int));
 	buf = malloc(1024 * 256);
 
-	write(hpng, "SCAR", 4);
+	ok &= write_all(hpng, "SCAR", 4);
 	off = 4;
 
-	chdir("gfx");
+	if (chdir("gfx")!=0)
+	{
+		plat_message("oops", "no gfx folder in create_pnglib()", 0);
+		close(hidx);
+		close(hpng);
+		free(idx);
+		free(buf);
+		return(0);
+	}
 	if (!findfirst("*.png", &ff, FA_ARCH))
 	{
 		do
@@ -265,7 +296,7 @@ int create_pnglib(void)
 			{
 				continue;
 			}
-			write(hpng, buf, n);
+			ok &= write_all(hpng, buf, n);
 
 			idx[nr] = off;
 			off += n;
@@ -274,16 +305,26 @@ int create_pnglib(void)
 		}
 		while (!findnext(&ff));
 	}
-	chdir("..");
+	if (chdir("..")!=0)
+	{
+		ok = 0;
+	}
 
 	for (n = 0; n<MAXSPRITE; n++)
 	{
-		write(hidx, idx + n, sizeof(int));
+		ok &= write_all(hidx, idx + n, sizeof(int));
 	}
 
 	close(hidx);
 	close(hpng);
+	free(idx);
+	free(buf);
 
+	if (!ok)
+	{
+		plat_message("oops", "writing pnglib.idx/pnglib.dat failed in create_pnglib()", 0);
+		return(0);
+	}
 	return(1);
 }
 
@@ -293,7 +334,7 @@ static int * idx  = NULL;
 int init_pnglib(void)
 {
 	int hidx, n;
-	char file[80];
+	char file[sizeof(path) + 16];
 
 	idx = calloc(MAXSPRITE, sizeof(int));
 

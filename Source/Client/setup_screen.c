@@ -282,10 +282,10 @@ static void draw_field(int f)
 
 		memset(l1, 0, sizeof(l1));
 		memset(l2, 0, sizeof(l2));
-		strncpy(l1, buf, 90);
+		memcpy(l1, buf, min(n, 90));
 		if (n>90)
 		{
-			strncpy(l2, buf + 90, 90);
+			memcpy(l2, buf + 90, min(n - 90, 90));
 		}
 		text(r->x + 4, r->y + 4, FONT_TEXT, l1);
 		text(r->x + 4, r->y + 15, FONT_TEXT, l2);

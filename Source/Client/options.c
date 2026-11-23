@@ -175,30 +175,46 @@ void load_options(void)
 	}
 }
 
+/* merc.dat holds the login key: write a new copy beside it and put it in place
+   only when every byte was written, so a full disk never loses the old one */
 void save_options(void)
 {
-	int handle;
+	int handle, ok;
 
-	handle = open("merc.dat", O_WRONLY | O_BINARY | O_CREAT | O_TRUNC, 0666);
-	if (handle!=-1)
+	handle = open("merc.dat.new", O_WRONLY | O_BINARY | O_CREAT | O_TRUNC, 0666);
+	if (handle==-1)
 	{
-		write(handle, history, sizeof(history));
-		write(handle, hist_len, sizeof(hist_len));
-		write(handle, words, sizeof(words));
-		write(handle, &domusic, sizeof(domusic));
-		write(handle, &dosound, sizeof(dosound));
-		write(handle, &pdata, sizeof(pdata));
-		write(handle, &okey, sizeof(okey));
-		write(handle, &do_alpha, sizeof(do_alpha));
-		write(handle, &do_shadow, sizeof(do_shadow));
-		close(handle);
+		return;
 	}
+	ok = write_all(handle, history, sizeof(history)) &&
+	     write_all(handle, hist_len, sizeof(hist_len)) &&
+	     write_all(handle, words, sizeof(words)) &&
+	     write_all(handle, &domusic, sizeof(domusic)) &&
+	     write_all(handle, &dosound, sizeof(dosound)) &&
+	     write_all(handle, &pdata, sizeof(pdata)) &&
+	     write_all(handle, &okey, sizeof(okey)) &&
+	     write_all(handle, &do_alpha, sizeof(do_alpha)) &&
+	     write_all(handle, &do_shadow, sizeof(do_shadow));
+	if (close(handle)!=0)
+	{
+		ok = 0;
+	}
+	if (!ok)
+	{
+		remove("merc.dat.new");
+		return;
+	}
+#ifdef _WIN32
+	remove("merc.dat");     /* MSVCRT rename() does not replace a file */
+#endif
+	rename("merc.dat.new", "merc.dat");
 }
 
 void load_char(char *name)
 {
 	int handle, n, flag = 0;
 	char buf[256];
+	struct key k;
 
 	if (!setup_confirm("Are you sure?", load_msg))
 	{
@@ -219,7 +235,14 @@ void load_char(char *name)
 	}
 	lseek(handle, 0, SEEK_SET);
 
-	read(handle, &okey, sizeof(struct key));
+	if (!read_all(handle, &k, sizeof(k)))
+	{
+		close(handle);
+		sprintf(buf, "\"%s\" is not a character file (too short).", name);
+		setup_message("Error", buf, 1);
+		return;
+	}
+	okey = k;
 	if (read(handle, &pdata, sizeof(struct pdata))!=sizeof(struct pdata) || flag)
 	{
 		pdata.hide = 0;
@@ -244,7 +267,7 @@ void load_char(char *name)
 
 void save_char(char *name)
 {
-	int handle;
+	int handle, ok;
 	char buf[256];
 
 	handle = open(name, O_WRONLY | O_BINARY | O_CREAT | O_TRUNC, 0600);
@@ -255,10 +278,14 @@ void save_char(char *name)
 		return;
 	}
 
-	write(handle, &okey, sizeof(struct key));
-	write(handle, &pdata, sizeof(struct pdata));
-
-	close(handle);
+	ok = write_all(handle, &okey, sizeof(struct key)) &&
+	     write_all(handle, &pdata, sizeof(struct pdata));
+	if (close(handle)!=0 || !ok)
+	{
+		sprintf(buf, "Could not write \"%s\" (disk full?).", name);
+		setup_message("Error", buf, 1);
+		return;
+	}
 
 	sprintf(buf, "Saved as \"%s\".", name);
 	setup_message("Done", buf, 0);

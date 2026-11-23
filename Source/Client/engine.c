@@ -1137,8 +1137,8 @@ void display_floortile(int tile, int light, int x, int y, int xoff, int yoff, in
 
 void eng_display(int init)  // optimize me!!!!!
 {
-	int x, y, m, plr_sprite, tmp, mapx, mapy, selected_visible = 0, alpha, alphastr;
-	extern int dd_cache_hit, dd_cache_miss, swap, MAXCACHE;
+	int x, y, m, tmp, selected_visible = 0, alpha, alphastr;
+	int plr_sprite = 0, mapx = 0, mapy = 0;    /* set and used only when init */
 	static unsigned short xmap[1024 * 1024];
 	static int xm_flag = 1;
 
@@ -2993,7 +2993,6 @@ void engine(void)
 {
 	int tmp, tick, init = 0;
 	int step = 0, skip = 0, lookstep = 0, optstep = 0, skipinrow = 0, n, panic, xtimer = 0;
-	extern int cmd_count, tick_count;
 	unsigned int t;
 
 	skilltab = malloc(sizeof(struct skilltab) * 50);

@@ -306,8 +306,10 @@ void button_help(int nr)
 				     sprintf(pdata.xbutton[nr-16].name,"%-.5s %d",skilltab[last_skill].name,skilltab[last_skill].attrib[0]);
 				   } else {*/
 				xlog(1, "Shift-F%d, now %s.", nr - 15, skilltab[last_skill].name);
-				strncpy(pdata.xbutton[nr - 16].name, skilltab[last_skill].name, 7);
-				pdata.xbutton[nr - 16].name[7] = 0;
+				/* the first 7 letters, zero-padded to the end (as strncpy did) */
+				memset(pdata.xbutton[nr - 16].name, 0, sizeof(pdata.xbutton[0].name));
+				memcpy(pdata.xbutton[nr - 16].name, skilltab[last_skill].name,
+				       min(strlen(skilltab[last_skill].name), sizeof(pdata.xbutton[0].name) - 1));
 //                    }
 			}
 		}
@@ -1677,7 +1679,6 @@ int mouse_statbox(int x, int y, int state)
 int mouse_statbox2(int x, int y, int state)
 {
 	int n;
-	extern struct skilltab _skilltab[];
 
 	if (x<2)
 	{

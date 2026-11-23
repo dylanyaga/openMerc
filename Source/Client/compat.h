@@ -39,6 +39,42 @@
 #define min(a, b) (((a)<(b)) ? (a) : (b))
 #endif
 
+/* read()/write() the whole length (looping over short transfers): 1 = done,
+   0 = error or end of file. The client used to ignore what they returned. */
+static inline int read_all(int fd, void *buf, size_t len)
+{
+	char *p = (char *)buf;
+
+	while (len>0)
+	{
+		int n = read(fd, p, (unsigned)min(len, (size_t)1 << 30));
+		if (n<=0)
+		{
+			return(0);
+		}
+		p += n;
+		len -= n;
+	}
+	return(1);
+}
+
+static inline int write_all(int fd, const void *buf, size_t len)
+{
+	const char *p = (const char *)buf;
+
+	while (len>0)
+	{
+		int n = write(fd, p, (unsigned)min(len, (size_t)1 << 30));
+		if (n<=0)
+		{
+			return(0);
+		}
+		p += n;
+		len -= n;
+	}
+	return(1);
+}
+
 /* Win16-era export keyword, meaningless for Win32 */
 #define _export
 

@@ -848,7 +848,12 @@ void *load_file(char *file)
 		xlog(0, "memory low");
 		return( NULL);
 	}
-	read(handle, ptr, size);
+	if (!read_all(handle, ptr, size))
+	{
+		close(handle);
+		xlog(0, "could not read %s", file);
+		return(NULL);
+	}
 	close(handle);
 
 	return(ptr);
@@ -1585,7 +1590,6 @@ int tile2cache(int tile, int sprite, int xpos, int ypos, int xs, int effect)
 {
 	int cx, cy, sx, sy, x, y, visible = 0;
 	unsigned short *screen, *image;
-	extern int ticker;
 
 	screen = dd_get_ptr(suro);
 	if (!screen)

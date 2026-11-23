@@ -18,10 +18,10 @@ int ui_map_x0, ui_map_x1, ui_map_y0, ui_map_y1;
 void layout_classic(void)
 {
     static const struct ui_rect classic[UI_PANELS] = {
-            [UI_STATS] = {0, 0, 219, 310},    [UI_INV] = {219, 0, 83, 176},        [UI_MONEY] = {219, 176, 83, 84},
-            [UI_WORN] = {302, 0, 70, 211},    [UI_CHAR] = {372, 0, 125, 200},      [UI_LOG] = {497, 0, 303, 240},
-            [UI_INFO] = {642, 240, 158, 45},  [UI_BUTTONS] = {604, 500, 196, 100}, [UI_MINIMAP] = {3, 471, 128, 128},
-            [UI_SHOP] = {220, 260, 296, 310},
+            [UI_STATS] = {0, 0, 219, 310},     [UI_VITALS] = {0, 266, 158, 44},  [UI_INV] = {219, 0, 83, 176},
+            [UI_MONEY] = {219, 176, 83, 84},   [UI_WORN] = {302, 0, 70, 211},    [UI_CHAR] = {372, 0, 125, 200},
+            [UI_LOG] = {497, 0, 303, 240},     [UI_INFO] = {642, 240, 158, 45},  [UI_BUTTONS] = {604, 500, 196, 100},
+            [UI_MINIMAP] = {3, 471, 128, 128}, [UI_SHOP] = {220, 260, 296, 310},
     };
     int n;
 
@@ -68,7 +68,7 @@ void layout_modern(int w, int h)
 
     /* left: the learned skills, as many as the height allows above the
        minimap, which sits in the bottom left corner as in the original */
-    ui_skill_cap = min(UI_SKILLS, (h - 170 - MAP_BOX - 4) / 14);
+    ui_skill_cap = min(UI_SKILLS, (h - 128 - MAP_BOX - 4) / 14);
     ui[UI_STATS] = (struct ui_rect){0, 0, STATS_W, 0};
     ui_fit_skills(ui_skill_cap);
     ui_map_zoom = 2;
@@ -83,7 +83,10 @@ void layout_modern(int w, int h)
     ui_inv_rows = 5;
     inv_y = 216;
     ui[UI_INV] = (struct ui_rect){x0 + 3, inv_y, ui_inv_cols * 35 + 3, ui_inv_rows * 35 + 2};
-    ui[UI_INFO] = (struct ui_rect){x0 + 3, inv_y + ui_inv_rows * 35 + 4, 158, 45};
+    /* the character's vitals: current hitpoints, endurance and mana, then
+       weapon value, armor value and experience, one table */
+    ui[UI_VITALS] = (struct ui_rect){x0 + 3, inv_y + ui_inv_rows * 35 + 4, 158, 42};
+    ui[UI_INFO] = (struct ui_rect){ui[UI_VITALS].x + 1, ui[UI_VITALS].y + 43, 158, 45};
     ui[UI_BUTTONS] = (struct ui_rect){w - 196, h - 100, 196, 100};
 
     /* bottom: the chat between the columns */
@@ -116,7 +119,7 @@ void ui_fit_skills(int learned)
     }
     ui_skill_count = learned;
     ui_skill_rows = min(learned, ui_skill_cap);
-    ui[UI_STATS].h = 170 + ui_skill_rows * 14;
+    ui[UI_STATS].h = 128 + ui_skill_rows * 14;                       /* down to Update (the vitals are on the right) */
     ui[UI_STATS].w = ui_skill_rows < ui_skill_count ? 219 : STATS_W; /* with the scroll bar */
 }
 
@@ -170,9 +173,8 @@ static void stats_frame(void)
 
     piece(0, 0, STATS_W, 112, x, y);                                                /* attributes, the values */
     render_sprite_rect(FRAME, 0, 182, STATS_W, 14, x, y + 112, STATS_W, rows * 14); /* a skill row, repeated */
-    piece(0, 252, STATS_W, 56, x, bottom);                                          /* Update, the current values */
-    piece(0, 294, 158, 2, x, bottom + 56); /* their bottom line (the frame's own is faint) */
-    if (rows < ui_skill_count) {           /* the scroll bar: arrows and the track between */
+    piece(0, 252, STATS_W, 16, x, bottom);                                          /* Update and the line under it */
+    if (rows < ui_skill_count) { /* the scroll bar: arrows and the track between */
         render_sprite_rect(FRAME, 205, 182, 15, 14, x + 205, y + 112, 15, rows * 14);
         piece(205, 112, 15, 42, x + 205, y + 112);
         piece(205, 210, 15, 42, x + 205, y + 70 + rows * 14);
@@ -235,8 +237,13 @@ void ui_draw_frame(void)
     piece(301, 0, 198, 212, x0, 0); /* equipment and character */
     minimap_frame();
     inventory_frame();
-    piece(218, 175, 85, 86, ui[UI_MONEY].x - 1, ui[UI_MONEY].y - 1);      /* money */
-    piece(641, 239, 159, 44, ui[UI_INFO].x - 1, ui[UI_INFO].y - 1);       /* values */
+    piece(218, 175, 85, 86, ui[UI_MONEY].x - 1, ui[UI_MONEY].y - 1); /* money */
+    /* vitals: hitpoints, endurance, mana; their table is 2 narrower than the
+       one below in the frame: a slice of a row widens it, then its edge */
+    piece(0, 266, 155, 42, ui[UI_VITALS].x, ui[UI_VITALS].y);
+    piece(150, 266, 2, 42, ui[UI_VITALS].x + 155, ui[UI_VITALS].y);
+    piece(155, 266, 2, 42, ui[UI_VITALS].x + 157, ui[UI_VITALS].y);
+    piece(641, 239, 159, 44, ui[UI_INFO].x - 1, ui[UI_INFO].y - 1);       /* and weapon, armor, experience below */
     piece(606, 503, 194, 96, ui[UI_BUTTONS].x + 2, ui[UI_BUTTONS].y + 3); /* buttons */
     log_frame();
 }

@@ -561,12 +561,9 @@ void eng_display_win(int plr_sprite, int init)
         }
 
         // display info-texts
-        render_xputtext(PX(UI_STATS, 5), PY(UI_STATS, 130 + ui_skill_rows * 14), 1, "Hitpoints         %3d %3d",
-                        pl.a_hp, pl.hp[5]);
-        render_xputtext(PX(UI_STATS, 5), PY(UI_STATS, 144 + ui_skill_rows * 14), 1, "Endurance         %3d %3d",
-                        pl.a_end, pl.end[5]);
-        render_xputtext(PX(UI_STATS, 5), PY(UI_STATS, 158 + ui_skill_rows * 14), 1, "Mana              %3d %3d",
-                        pl.a_mana, pl.mana[5]);
+        render_xputtext(PX(UI_VITALS, 5), PY(UI_VITALS, 4), 1, "Hitpoints         %3d %3d", pl.a_hp, pl.hp[5]);
+        render_xputtext(PX(UI_VITALS, 5), PY(UI_VITALS, 18), 1, "Endurance         %3d %3d", pl.a_end, pl.end[5]);
+        render_xputtext(PX(UI_VITALS, 5), PY(UI_VITALS, 32), 1, "Mana              %3d %3d", pl.a_mana, pl.mana[5]);
 
         render_xputtext(PX(UI_CHAR, 3), PY(UI_CHAR, 190), 1, "Money  %8dG %2dS", pl.gold / 100, pl.gold % 100);
         render_xputtext(PX(UI_STATS, 117), PY(UI_STATS, 116 + ui_skill_rows * 14), 1, "Update");

@@ -11,6 +11,7 @@
 
 enum ui_panel {
     UI_STATS,   /* attributes, hitpoints/endurance/mana, skills (+ scroll), Update */
+    UI_VITALS,  /* current hitpoints, endurance, mana (classic: below Update) */
     UI_INV,     /* the backpack slots and their scroll bar */
     UI_MONEY,   /* the coin buttons below the backpack */
     UI_WORN,    /* equipment (or the equipment of the character looked at) */

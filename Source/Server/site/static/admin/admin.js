@@ -161,18 +161,38 @@ function fieldEditor(f, value, readonly) {
 		if (!f.bits) {
 			return { el: input, get: () => Number(input.value) };
 		}
-		const boxes = f.bits.map(b => {
-			const box = h('input', { type: 'checkbox', disabled: readonly, checked: Math.floor(value / 2 ** b.bit) % 2 === 1 });
-			box.addEventListener('change', () => {
-				const v = Number(input.value), m = 2 ** b.bit, on = Math.floor(v / m) % 2 === 1;
-				input.value = box.checked && !on ? v + m : !box.checked && on ? v - m : v;
+		const on = (v, bit) => Math.floor(v / 2 ** bit) % 2 === 1;
+		const set = (v, bit, want) => on(v, bit) === want ? v : want ? v + 2 ** bit : v - 2 ** bit;
+		const label = b => b.name.replace(/^(CF|IF|KIN)_/, '');
+		const grouped = new Set((f.groups || []).flatMap(g => g.bits));
+		const sync = [];       /* redraws a control from the number */
+
+		/* bits of which only one may be set (gender, race): radio buttons with "none" */
+		const groups = (f.groups || []).map(g => {
+			const name = 'g' + (fieldEditor.n = (fieldEditor.n || 0) + 1);
+			const opts = [{ bit: -1, name: 'none', note: '' }].concat(g.bits.map(bit => f.bits.find(b => b.bit === bit)));
+			const radios = opts.map(b => {
+				const r = h('input', { type: 'radio', name, disabled: readonly });
+				r.addEventListener('change', () => {
+					let v = Number(input.value);
+					g.bits.forEach(bit => { v = set(v, bit, bit === b.bit); });
+					input.value = v;
+				});
+				sync.push(v => { r.checked = b.bit < 0 ? g.bits.every(bit => !on(v, bit)) : on(v, b.bit); });
+				return h('label', { class: 'bit', title: b.note }, r, ' ' + (b.bit < 0 ? 'none' : label(b)));
 			});
-			return h('label', { class: 'bit', title: b.note }, box, ' ' + b.name.replace(/^(CF|IF|KIN)_/, ''));
+			return h('fieldset', { class: 'bits' }, h('legend', {}, g.name), radios);
 		});
-		input.addEventListener('input', () => f.bits.forEach((b, i) => {
-			boxes[i].firstChild.checked = Math.floor(Number(input.value) / 2 ** b.bit) % 2 === 1;
-		}));
-		return { el: h('div', {}, input, h('div', { class: 'bits' }, boxes)), get: () => Number(input.value) };
+		const boxes = f.bits.filter(b => !grouped.has(b.bit)).map(b => {
+			const box = h('input', { type: 'checkbox', disabled: readonly });
+			box.addEventListener('change', () => { input.value = set(Number(input.value), b.bit, box.checked); });
+			sync.push(v => { box.checked = on(v, b.bit); });
+			return h('label', { class: 'bit', title: b.note }, box, ' ' + label(b));
+		});
+		const redraw = () => sync.forEach(s => s(Number(input.value)));
+		input.addEventListener('input', redraw);
+		redraw();
+		return { el: h('div', {}, input, groups, h('div', { class: 'bits' }, boxes)), get: () => Number(input.value) };
 	}
 	if (f.kind === 'str') {
 		const input = h('input', { type: 'text', value, maxlength: f.size - 1, disabled: readonly, class: 'wide' });

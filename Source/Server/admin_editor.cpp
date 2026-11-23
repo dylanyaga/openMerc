@@ -228,6 +228,20 @@ bool put_text(const Json &v, unsigned char *p, size_t size, const std::string &k
 
 /* <fields> onto a copy of the record: checks everything first; before /
    after = the changed fields, as JSON objects */
+/* kindred bits of which a character has at most one (the editor shows
+   each group as radio buttons with "none"; purple, monster etc. are free) */
+struct BitGroup
+{
+	const char *name;
+	unsigned int mask;
+};
+
+const BitGroup kindred_groups[] = {
+	{ "Gender", KIN_MALE | KIN_FEMALE },
+	{ "Race", KIN_MERCENARY | KIN_SEYAN_DU | KIN_TEMPLAR | KIN_ARCHTEMPLAR | KIN_HARAKIM | KIN_ARCHHARAKIM | KIN_WARRIOR |
+	          KIN_SORCERER },
+};
+
 bool apply(const EditKind &k, int id, const Json &fields, std::string &err, std::string &before, std::string &after)
 {
 	unsigned char *live = k.base() + (size_t)id * k.size;
@@ -320,6 +334,19 @@ bool apply(const EditKind &k, int id, const Json &fields, std::string &err, std:
 				return(false);
 			}
 			break;
+		}
+	}
+	if (is_char(k))
+	{
+		unsigned int kin = ((const struct character *)rec.data())->kindred;
+
+		for (const BitGroup &g : kindred_groups)
+		{
+			if (__builtin_popcount(kin & g.mask)>1)
+			{
+				err = std::string("kindred: only one ") + g.name + " at a time";
+				return(false);
+			}
 		}
 	}
 	before = after = "{";
@@ -440,7 +467,21 @@ std::string schema(const EditKind &k)
 		}
 		else if (name=="kindred")
 		{
-			e += ",\"bits\":" + bits(bits_kindred);
+			e += ",\"bits\":" + bits(bits_kindred) + ",\"groups\":[";
+			for (const BitGroup &g : kindred_groups)
+			{
+				std::string list;
+
+				for (int b = 0; b<32; b++)
+				{
+					if (g.mask & (1u << b))
+					{
+						list += (list.empty() ? "" : ",") + std::to_string(b);
+					}
+				}
+				e += std::string(&g==kindred_groups ? "" : ",") + "{\"name\":" + json_quote(g.name) + ",\"bits\":[" + list + "]}";
+			}
+			e += "]";
 		}
 		out += (out.empty() ? "" : ",") + e + "}";
 	}

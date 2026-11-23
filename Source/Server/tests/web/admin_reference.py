@@ -120,7 +120,16 @@ if record:
     sys.exit(0)
 ref = json.load(open(REF))
 for k in sorted(ref["lists"]):
-    check("list " + k, ref["lists"][k], lists.get(k))
+    if k == "items":
+        # every item in use in the live world: while the server runs, NPCs
+        # respawn and cast spells (a "Spell Exhaustion" comes and goes), so a
+        # few may come or go after the start; the selection itself must match
+        got, want = set(lists[k]), set(ref["lists"][k])
+        check("list items (sorted, no doubles)", sorted(got), lists[k])
+        check("list items (at most a few changed since the start)", True,
+              len(got ^ want) <= 50 and len(want - got) <= 25)
+    else:
+        check("list " + k, ref["lists"][k], lists.get(k))
 check("item drivers", ref["drivers"], drivers)
 
 # an edit reaches world.db and the audit log
@@ -140,6 +149,19 @@ check("out of range", 400, builder.call("PUT", "char-templates/364", {"fields": 
 check("too long", 400, builder.call("PUT", "char-templates/364", {"fields": {"name": "x" * 40}})[0])
 check("not Latin-1", 400, builder.call("PUT", "char-templates/364", {"fields": {"name": "\u20ac"}})[0])
 check("unchanged", -1300, tchar(364, "alignment"))
+
+# gender and race are radio groups: the schema says so, and two of one group are refused
+schema = builder.call("GET", "schema/char-templates")[1]
+kin = next(f for f in schema["fields"] if f["name"] == "kindred")
+check("kindred groups", [("Gender", [7, 8]), ("Race", [0, 1, 4, 5, 6, 9, 10, 11])],
+      [(g["name"], g["bits"]) for g in kin.get("groups", [])])
+k364 = builder.call("GET", "char-templates/364")[1]["fields"]["kindred"]
+both_sexes = (k364 | 1 << 7 | 1 << 8)
+two_races = (k364 & ~(1 << 7 | 1 << 8)) | 1 << 4 | 1 << 6        # templar and harakim
+for what, v in (("two genders", both_sexes), ("two races", two_races)):
+    st, j = builder.call("PUT", "char-templates/364", {"fields": {"kindred": v}})
+    check(what + " refused", (400, True), (st, "only one" in j.get("error", "")))
+check("kindred unchanged", k364, tchar(364, "kindred"))
 
 # copy into the first free number; delete clears used
 st, copy = builder.call("POST", "char-templates/364/copy")

@@ -155,19 +155,19 @@
 189 modern mouse @stats 50 285 rup
 189 modern mouse @stats 140 254 lup
 
-# a spell runs down: slot 7 (eight spells injected at frame 10, slot n at
-# n * 2 sixteenths) drops to 13 at frame 200 and to 12 at 236: one
-# sixteenth took 36 ticks, so the panel shows its time left from then on
-200 packet 2e07000000c4010d0000000000000000
-236 packet 2e07000000c4010c0000000000000000
-
 # looking at a character (Karl, look packets as the server sends them)
 190 packet 1d37053c05c805e105b905d205cd0500
 190 packet 27a505d013881300003c000000770600
 190 packet 28280032001e000500010014000a0000
 190 packet 297c0686060000000000bd01be01bf01
 190 packet 324b61726c0000000000000000000000
+
 200 mouse @worn 18 50 move
+
+# a spell runs down: slot 7 (eight spells injected at frame 10, slot n at
+# n * 2 sixteenths) drops to 13 at frame 200 and to 12 at 236: one
+# sixteenth took 36 ticks, so the panel shows its time left from then on
+200 packet 2e07000000c4010d0000000000000000
 
 # a shop (Gertrud): hover an item, then close it
 220 packet 1d000000000000000000000000000000
@@ -207,6 +207,8 @@
 220 packet 333a0000000000000000000000000000
 220 packet 333c0000000000000000000000000000
 230 mouse @shop 80 40 move
+236 packet 2e07000000c4010c0000000000000000
+
 240 mouse @shop 180 70 move
 250 mouse @shop 285 5 ldown
 251 mouse @shop 285 5 lup
@@ -241,6 +243,13 @@
 306 mouse @buttons 66 75 lup
 310 mouse @world 380 -20 move
 311 expect-tile
+
+# the chat's scroll bar (modern, once /help has made the chat long):
+# back with the up arrow, forward with the down arrow, then a click on
+# the track near the top (old lines)
+312 modern mouse @logscroll 7 20 lup
+314 modern mouse @logscroll 7 230 lup
+316 modern mouse @logscroll 7 60 lup
 
 # right clicks that answer in the log: every coin button, a skill name, a
 # speed button and a user button of each row

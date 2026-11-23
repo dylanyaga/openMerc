@@ -10,21 +10,22 @@
 #define OPENMERC_LAYOUT_H
 
 enum ui_panel {
-    UI_STATS,    /* attributes, hitpoints/endurance/mana, skills (+ scroll), Update */
-    UI_VITALS,   /* current hitpoints, endurance, mana (classic: below Update) */
-    UI_INV,      /* the backpack slots and their scroll bar */
-    UI_MONEY,    /* the coin buttons below the backpack */
-    UI_WORN,     /* equipment (or the equipment of the character looked at) */
-    UI_CHAR,     /* portrait, name, rank, bars, spells, money */
-    UI_LOG,      /* the chat/log lines and the input line */
-    UI_INFO,     /* weapon value, armor value, experience */
-    UI_BUTTONS,  /* speed/option buttons and the twelve user buttons */
-    UI_MINIMAP,  /* the 128x128 map */
-    UI_SHOP,     /* a shop or depot, when open */
-    UI_PURSE,    /* modern: gold and silver (classic: none, the coin buttons instead) */
-    UI_DIALOG,   /* a window over the world (the purse's) */
-    UI_SPELLS,   /* modern: the active spells with their time left (classic: in UI_CHAR) */
-    UI_AUTOWALK, /* modern: the compass that starts walking in a direction */
+    UI_STATS,     /* attributes, hitpoints/endurance/mana, skills (+ scroll), Update */
+    UI_VITALS,    /* current hitpoints, endurance, mana (classic: below Update) */
+    UI_INV,       /* the backpack slots and their scroll bar */
+    UI_MONEY,     /* the coin buttons below the backpack */
+    UI_WORN,      /* equipment (or the equipment of the character looked at) */
+    UI_CHAR,      /* portrait, name, rank, bars, spells, money */
+    UI_LOG,       /* the chat/log lines and the input line */
+    UI_INFO,      /* weapon value, armor value, experience */
+    UI_BUTTONS,   /* speed/option buttons and the twelve user buttons */
+    UI_MINIMAP,   /* the 128x128 map */
+    UI_SHOP,      /* a shop or depot, when open */
+    UI_PURSE,     /* modern: gold and silver (classic: none, the coin buttons instead) */
+    UI_DIALOG,    /* a window over the world (the purse's) */
+    UI_SPELLS,    /* modern: the active spells with their time left (classic: in UI_CHAR) */
+    UI_AUTOWALK,  /* modern: the compass that starts walking in a direction */
+    UI_LOGSCROLL, /* modern: the chat's scroll bar, at its right edge */
     UI_PANELS
 };
 

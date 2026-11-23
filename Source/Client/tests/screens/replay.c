@@ -165,10 +165,10 @@ int plat_net_last_error(void)
 static int panel_pos(const char *name, int *x, int *y)
 {
     static const char *names[UI_PANELS] = {
-            [UI_STATS] = "stats",     [UI_INV] = "inv",       [UI_MONEY] = "money",      [UI_WORN] = "worn",
-            [UI_CHAR] = "char",       [UI_LOG] = "log",       [UI_INFO] = "info",        [UI_BUTTONS] = "buttons",
-            [UI_MINIMAP] = "minimap", [UI_SHOP] = "shop",     [UI_VITALS] = "vitals",    [UI_PURSE] = "purse",
-            [UI_DIALOG] = "dialog",   [UI_SPELLS] = "spells", [UI_AUTOWALK] = "autowalk"};
+            [UI_STATS] = "stats",     [UI_INV] = "inv",       [UI_MONEY] = "money",       [UI_WORN] = "worn",
+            [UI_CHAR] = "char",       [UI_LOG] = "log",       [UI_INFO] = "info",         [UI_BUTTONS] = "buttons",
+            [UI_MINIMAP] = "minimap", [UI_SHOP] = "shop",     [UI_VITALS] = "vitals",     [UI_PURSE] = "purse",
+            [UI_DIALOG] = "dialog",   [UI_SPELLS] = "spells", [UI_AUTOWALK] = "autowalk", [UI_LOGSCROLL] = "logscroll"};
     int p;
 
     if (!strcmp(name, "world")) {
@@ -196,7 +196,7 @@ static int panel_pos(const char *name, int *x, int *y)
 
 static FILE *input_fp;
 static char input_line[256];
-static int input_pending;
+static int input_pending, input_last;
 
 static void play_input(int frame)
 {
@@ -219,6 +219,11 @@ static void play_input(int frame)
             fprintf(stderr, "replay: bad input line: %s", input_line);
             exit(1);
         }
+        if (at < input_last) { /* a later frame before it would hold it back */
+            fprintf(stderr, "replay: input out of frame order: %s", input_line);
+            exit(1);
+        }
+        input_last = at;
         if (at > frame) {
             return;
         }

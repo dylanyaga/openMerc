@@ -119,7 +119,8 @@ void layout_modern(int w, int h)
     ui_log_lines = (MAP_BOX - 21) / 10;
     log_h = MAP_BOX;
     ui[UI_LOG] = (struct ui_rect){LEFT_W, ui[UI_MINIMAP].y - 3, x0 - LEFT_W, log_h};
-    ui_log_cols = min(UI_LOG_WIDTH - 1, (ui[UI_LOG].w - 8) / 6);
+    ui_log_cols = min(UI_LOG_WIDTH - 1, (ui[UI_LOG].w - 8 - 17) / 6); /* room for the scroll bar */
+    ui[UI_LOGSCROLL] = (struct ui_rect){ui[UI_LOG].x + ui[UI_LOG].w - 17, ui[UI_LOG].y + 2, 15, ui[UI_LOG].h - 16};
 
     /* the world: the rest, the player in its middle (the classic frame
        shows him 25 lines below the middle of its hole: sprites reach up) */

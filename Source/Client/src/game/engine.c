@@ -1426,6 +1426,7 @@ void eng_display(int init) // optimize me!!!!!
     eng_display_win(plr_sprite, init);
     if (init) {
         purse_draw();
+        log_scroll_draw();
         spells_draw();
         autowalk_draw();
         purse_draw_dialog();
@@ -1442,6 +1443,56 @@ void eng_display(int init) // optimize me!!!!!
             copyspritex(pl.citem, mouse_x - 16, mouse_y - 16, 0);
         }
     }
+}
+
+// the chat's scroll bar (modern layout): the skill list's arrows and track
+// from the frame, a green marker for where the chat is; only when the chat
+// holds more lines than it shows. logstart: lines back from the newest.
+
+extern int logtimer;
+
+static int log_scroll_max(void)
+{
+    int n;
+
+    for (n = 0; n < XLL && logtext[n][0]; n++) {
+    }
+    return max(0, n - LL);
+}
+
+void log_scroll_draw(void)
+{
+    int x = ui[UI_LOGSCROLL].x, y = ui[UI_LOGSCROLL].y, h = ui[UI_LOGSCROLL].h, top = max(0, log_scroll_max());
+
+    if (!ui[UI_LOGSCROLL].w || !top) {
+        return;
+    }
+    render_sprite_rect(1, 205, 182, 15, 14, x, y, 15, h);           /* the track */
+    render_sprite_rect(1, 205, 112, 15, 42, x, y, 15, 42);          /* up: back */
+    render_sprite_rect(1, 205, 210, 15, 42, x, y + h - 42, 15, 42); /* down: forward */
+    render_showbar(x + 2, y + 42 + (h - 84 - 11) * (top - min(logstart, top)) / top, 11, 11, (unsigned short)GREEN);
+}
+
+int log_scroll_mouse(int x, int y, int state)
+{
+    int top = log_scroll_max(), h = ui[UI_LOGSCROLL].h;
+
+    if (!ui[UI_LOGSCROLL].w || !top || !ui_inside(UI_LOGSCROLL, x, y)) {
+        return 0;
+    }
+    if (state == MS_LB_UP) {
+        y -= ui[UI_LOGSCROLL].y;
+        if (y < 42) {
+            logstart = min(top, logstart + 3);
+        } else if (y >= h - 42) {
+            logstart = max(0, logstart - 3);
+        } else { /* the track: jump there (top = the oldest) */
+            logstart = top - min(top, max(0, (y - 42) * top / max(1, h - 84 - 11)));
+        }
+        logtimer = TICKS * 30;
+        play_sound("sfx/click.wav", -1000, 0);
+    }
+    return 1;
 }
 
 // DISPLAY: TEXT OUTPUT

@@ -1851,6 +1851,8 @@ void mouse(int x, int y, int state)
         ;
     } else if (autowalk_mouse(x, y, state)) {
         ;
+    } else if (log_scroll_mouse(x, y, state)) {
+        ;
     } else if (mouse_inventory(x, y, state)) {
         ;
     } else if (mouse_shop(x, y, state)) {

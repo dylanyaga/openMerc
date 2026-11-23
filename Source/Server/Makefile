@@ -50,10 +50,10 @@ SERVER_SRCS = server.cpp world.cpp svr_tick.cpp svr_act.cpp driver.cpp svr_god.c
 	item_tick.cpp item_step.cpp look_driver.cpp svr_effect.cpp \
 	driver_etc.cpp driver_generic.cpp populate.cpp helper.cpp skill.cpp skill_driver.cpp \
 	talk.cpp area.cpp path.cpp stunrun.cpp cityattack.cpp npc_malte.cpp lab9.cpp rdtsc.cpp \
-	ccp_driver.cpp sim.cpp config.cpp main.cpp cli.cpp admin.cpp console.cpp checkpoint.cpp attach.cpp lineedit.cpp connection.cpp netserver.cpp game.cpp item_behaviour.cpp npc_special.cpp storage.cpp db.cpp db_schema.cpp  record_db.cpp globals_db.cpp record_fields.cpp map_db.cpp world_db.cpp snapshot.cpp toml.cpp content.cpp web.cpp web_api.cpp json.cpp admin_users.cpp admin_web.cpp
+	ccp_driver.cpp sim.cpp config.cpp main.cpp cli.cpp admin.cpp console.cpp checkpoint.cpp attach.cpp lineedit.cpp connection.cpp netserver.cpp game.cpp item_behaviour.cpp npc_special.cpp storage.cpp db.cpp db_schema.cpp  record_db.cpp globals_db.cpp record_fields.cpp map_db.cpp world_db.cpp snapshot.cpp toml.cpp content.cpp web.cpp web_api.cpp json.cpp admin_users.cpp admin_web.cpp admin_editor.cpp admin_labels.cpp
 SERVER_OBJS = $(SERVER_SRCS:%.cpp=$(OBJDIR)/%.o)
 
-HEADERS = admin_web.h web_internal.h json.h admin_users.h web.h web_api.h toml.h content.h snapshot.h world_db.h map_db.h record_fields.h bans.h globals_db.h record_db.h db.h db_schema.h storage.h effect_behaviour.h skills.h npc_special.h items.h item_behaviour.h game.h netserver.h connection.h protocol.h lineedit.h logfile.h checkpoint.h console.h entity.h chardata.h itemdrivers.h effects.h world.h cli.h client.h config.h data.h funcs.h gendefs.h globals.h server.h driver.h \
+HEADERS = admin_labels.h admin_web.h web_internal.h json.h admin_users.h web.h web_api.h toml.h content.h snapshot.h world_db.h map_db.h record_fields.h bans.h globals_db.h record_db.h db.h db_schema.h storage.h effect_behaviour.h skills.h npc_special.h items.h item_behaviour.h game.h netserver.h connection.h protocol.h lineedit.h logfile.h checkpoint.h console.h entity.h chardata.h itemdrivers.h effects.h world.h cli.h client.h config.h data.h funcs.h gendefs.h globals.h server.h driver.h \
 	lab9.h macros.h numbers.h npc.h
 
 CGILIB_OBJS = $(OBJDIR)/cgilib/cgi-lib.o $(OBJDIR)/cgilib/html-lib.o \
@@ -67,7 +67,7 @@ WEB       = /var/www/html/
 USERNAME := $(shell logname 2>/dev/null || id -un)
 
 .PHONY: all clean asan run deps install install-data editor-password test test-asan check \
-	check-unit check-golden check-golden-sqlite check-layout check-editor check-api check-site check-smoke check-smoke-sqlite check-smoke-asan golden-bin site
+	check-unit check-golden check-golden-sqlite check-layout check-editor check-api check-site check-admin check-smoke check-smoke-sqlite check-smoke-asan golden-bin site
 
 all: $(SERVER_BIN) info.cgi acct.cgi
 
@@ -109,13 +109,13 @@ test: $(TEST_BIN)
 # identical to the original server), the on-disk layout, and a real login
 # over the network, also under AddressSanitizer. Needs gdb and python3.
 # First all four builds in parallel (normal, unit tests, golden, ASan), then
-# the ten checks side by side; each check's output is printed in one piece
+# the eleven checks side by side; each check's output is printed in one piece
 # when it finishes. The smoke tests use different ports.
 NPROC := $(shell nproc 2>/dev/null || echo 4)
 check:
 	$(MAKE) $(SQLITE_OBJ)
 	$(MAKE) -j$(NPROC) $(TEST_BIN) $(SERVER_BIN) acct.cgi info.cgi golden-bin asan
-	$(MAKE) -j10 --output-sync=target check-unit check-golden check-golden-sqlite check-layout check-editor check-api check-site check-smoke check-smoke-sqlite check-smoke-asan
+	$(MAKE) -j11 --output-sync=target check-unit check-golden check-golden-sqlite check-layout check-editor check-api check-site check-admin check-smoke check-smoke-sqlite check-smoke-asan
 	@echo "check: all passed"
 
 check-unit:
@@ -126,6 +126,8 @@ check-golden-sqlite:
 	tests/golden/golden.sh --sqlite
 check-api:
 	tests/web/api_parity.sh ./$(SERVER_BIN) ./info.cgi
+check-admin:
+	tests/web/admin_parity.sh ./$(SERVER_BIN) ./acct.cgi
 check-site:
 	tests/web/site_test.sh ./$(SERVER_BIN)
 check-editor:

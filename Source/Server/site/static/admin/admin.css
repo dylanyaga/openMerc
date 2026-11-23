@@ -20,3 +20,25 @@ form.login label { display: grid; gap: 0.25rem; }
 .cards a { display: block; padding: 0.8rem 1rem; background: var(--panel-2); border: 1px solid var(--line); border-radius: 4px; text-decoration: none; }
 .cards a b { display: block; color: var(--gold); }
 .cards a span { color: var(--muted); font-size: 0.9rem; }
+.record { display: grid; gap: 0.6rem; margin-top: 1rem; }
+.field { display: grid; grid-template-columns: 11rem 1fr; gap: 0.6rem; align-items: start; }
+.fname, details > summary { color: var(--gold); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.95rem; padding-top: 0.35rem; }
+details { background: var(--panel-2); border: 1px solid var(--line); border-radius: 4px; padding: 0.3rem 0.7rem; }
+details > summary { cursor: pointer; padding: 0.2rem 0; }
+details[open] > summary { margin-bottom: 0.4rem; }
+input.n { width: 7.5rem; }
+input.wide { width: 100%; max-width: 40rem; }
+.bits { display: flex; flex-wrap: wrap; gap: 0.15rem 0.9rem; margin-top: 0.4rem; font-size: 0.88rem; }
+.bit { white-space: nowrap; color: var(--text); }
+table.grid { width: auto; border-collapse: collapse; }
+table.grid th { font-weight: normal; color: var(--muted); text-align: left; padding: 0.15rem 0.5rem 0.15rem 0; white-space: nowrap; }
+table.grid td { padding: 0.1rem 0.25rem; border: 0; }
+table.grid input.n { width: 5.5rem; }
+.row-inputs { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.row-inputs input.n { width: 6rem; }
+.sticky { position: sticky; top: 0; z-index: 2; background: var(--panel); padding: 0.5rem 0; border-bottom: 1px solid var(--line); }
+td.json code { font-size: 0.8rem; white-space: pre-wrap; word-break: break-all; }
+td.json { white-space: normal; max-width: 22rem; }
+@media (max-width: 40rem) {
+	.field { grid-template-columns: 1fr; gap: 0.2rem; }
+}

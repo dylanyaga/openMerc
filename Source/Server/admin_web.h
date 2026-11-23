@@ -24,6 +24,9 @@ struct AdminSession
 bool admin_session(const httplib::Request &req, httplib::Response &res, const std::string &roles, bool changes,
                    AdminSession &who);
 
+/* the audit log, newest first, as {"total", "rows": [...]} */
+std::string admin_audit_list(int offset, int limit);
+
 /* one line of the audit log */
 bool admin_audit(const std::string &user, const std::string &action, const std::string &target,
                  const std::string &before, const std::string &after);

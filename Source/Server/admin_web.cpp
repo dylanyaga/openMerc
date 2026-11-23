@@ -260,11 +260,40 @@ bool admin_audit(const std::string &user, const std::string &action, const std::
 	return(accounts() && audit_write(db, user, action, target, before, after));
 }
 
+std::string admin_audit_list(int offset, int limit)
+{
+	std::lock_guard<std::mutex> lock(mutex);
+	std::string rows;
+	long total = 0;
+
+	if (!accounts())
+	{
+		return("{\"total\":0,\"rows\":[]}");
+	}
+	{
+		Stmt n(db, "SELECT count(*) FROM audit_log");
+
+		total = n.step() ? (long)n.int64(0) : 0;
+	}
+	Stmt st(db, "SELECT id, at, user, action, target, coalesce(before, ''), coalesce(after, '') FROM audit_log "
+	            "ORDER BY id DESC LIMIT ? OFFSET ?");
+	st.bind(1, (int64_t)limit).bind(2, (int64_t)offset);
+	while (st.step())
+	{
+		rows += (rows.empty() ? "" : ",") + std::string("{\"id\":") + std::to_string(st.int64(0)) + ",\"at\":" +
+		        json_quote(st.text(1)) + ",\"user\":" + json_quote(st.text(2)) + ",\"action\":" + json_quote(st.text(3)) +
+		        ",\"target\":" + json_quote(st.text(4)) + ",\"before\":" + (st.text(5).empty() ? "null" : st.text(5)) +
+		        ",\"after\":" + (st.text(6).empty() ? "null" : st.text(6)) + "}";
+	}
+	return("{\"total\":" + std::to_string(total) + ",\"rows\":[" + rows + "]}");
+}
+
 void admin_web_setup(httplib::Server &server)
 {
 	server.Post("/admin/api/login", login);
 	server.Post("/admin/api/logout", logout);
 	server.Get("/admin/api/me", me);
+	admin_editor_setup(server);
 }
 
 void admin_web_stop(void)

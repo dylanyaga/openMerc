@@ -25,5 +25,6 @@ void web_json(httplib::Response &res, int status, const std::string &body);
 /* the admin app's routes (/admin/api/...), and its end */
 void admin_web_setup(httplib::Server &server);
 void admin_web_stop(void);
+void admin_editor_setup(httplib::Server &server);       /* admin_editor.cpp */
 
 #endif

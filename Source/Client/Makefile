@@ -153,7 +153,7 @@ ifeq ($(PLATFORM),win32)
 	cp -f $(SDL_DIR)/bin/SDL3.dll $(PKG)/
 	cp $(SDL_ROOT)/LICENSE.txt $(PKG)/SDL3-LICENSE.txt
 	rm -f $(PKG)/ddraw.dll $(PKG)/wined3d.dll $(PKG)/libwine.dll
-	# no bundled DirectDraw DLLs: Resources/DLLs are 32-bit, and the client
+	# no bundled DirectDraw DLLs (left over from older packages): the client
 	# no longer uses DirectDraw
 endif
 

@@ -8,6 +8,9 @@
   * `merc2gfxsrc.zip`
 * Original Soud Effects Data
   * `merc2sfx.zip`
-* Borland Compiler
-  * freecommandLinetools.exe - Defaultly, it extracts to: `C:\Borland` which is where the make.bat now looks for it in the Client.
+
+The Borland compiler and the DirectDraw DLL workaround that used to be here
+were only needed by the original Borland/DirectDraw client; that build lives
+in the `v2-legacy` tag (and in git history). The current client builds with
+gcc/MinGW and SDL3 (Source/Client/README.MD).
 

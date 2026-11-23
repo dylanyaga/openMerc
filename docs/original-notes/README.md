@@ -12,3 +12,36 @@ Kept as they were, apart from one file name (`svr_act.c` is `svr_act.cpp` now).
 | [npc.txt](npc.txt) | Server AI: how `errno` reports an action's result, group 1 (never attacked), the shout codes, the attack groups (city guards, the houses, labyrinth parts G1-G13, mines, Black Stronghold, ...), the special drivers and sub-drivers | the special drivers: `NSP_*` / `NSS_*` in `Source/Server/chardata.h`; shout codes and attack groups are still numbers (`NPD_SHOUTCODE`, the group data) |
 | [use_info.txt](use_info.txt) | The item use flags (`IF_USE`, `IF_USEACTIVATE`, `IF_USEDEACTIVATE`, `IF_USEDESTROY`) and how some item drivers use `data[]` (create item, door, lock pick, potion mix, stone sword, pentagram) | the drivers and their slots: `IDR_*` / `IDD_*` in `Source/Server/itemdrivers.h` |
 | [Equip.txt](Equip.txt) | The design table for weapons and armour: value, the skill/agility/strength needed, price, max damage, power, per material (bronze to titanium) | no: the real values are the item templates in `Source/Server/content/item_templates/` |
+
+## Sprite sets: how the numbers work, and the missing 14
+
+A character's `sprite` is the first image of its sprite set:
+`sprite = 2000 + set × 1024` (set 0 = 2000, templar m; set 16 = 18384,
+gargoyle). Each set owns a block of 1024 image numbers; the animation frames
+of [anis.txt](anis.txt) are offsets inside the block, per direction.
+
+**Set 14 is not a lost character.** Its block, 16336–17359, holds world
+graphics instead (checked 2026-11-22 against `content/` and the client):
+- no character template uses it; the templates use sets 0–29 except 14
+  (set 30, "minor god m", isn't used by any template either: it is for the
+  gods' own characters, given with `#sprite`);
+- 359 item templates and 6,843 placed items have sprites from 16350 to 17074:
+  Mine Walls (5,277 placed), pentagrams, Black Stronghold iron doors and
+  walls, stone piles, green balls, candlesticks, fire bowls, bookshelves,
+  campfires, traps;
+- 44,198 map tiles use sprites from 16430 to 17061;
+- the client draws a character shadow only for sprites 2000–16335 and above
+  17360 (`Source/Client/dd.c`, `dd_shadow`): exactly set 14's block is left
+  out;
+- the client's "mine hack" (`Source/Client/engine.c`, the object layer)
+  swaps the mine wall sprites 16336–16421 for lower ones when walls are
+  hidden: the block starts with the mine walls.
+
+So the original developers seem to have used slot 14's image range for world
+objects and skipped it in the list.
+
+**A trap:** the god command `#sprite <character> <set>`
+(`Source/Server/svr_god.cpp`, `god_spritechange`) accepts sets 0–31. Set 14
+turns the NPC into mine-wall/furniture images, and 31 is past the end of the
+list (whether its images exist hasn't been checked). Left as the original
+had it; noted as a cleanup in the handoff.

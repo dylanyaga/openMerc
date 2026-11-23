@@ -36,11 +36,14 @@ static void boost_char(int cn, int divi)
 		}
 	}
 
+	// name and reference = "Strong <name>", cut to 39 characters, the rest of
+	// the 40 bytes zeroed (what strncpy(dst, buf, 39) + dst[39] = 0 did,
+	// written so the compiler doesn't warn about the deliberate cut)
 	sprintf(buf, "Strong %s", world.chars[cn].name);
-	memset(world.chars[cn].name, 0, 40);     // = strncpy(name, buf, 39) + name[39] = 0
+	memset(world.chars[cn].name, 0, 40);
 	memcpy(world.chars[cn].name, buf, min(strlen(buf), (size_t)39));
-	strncpy(world.chars[cn].reference, buf, 39);
-	world.chars[cn].reference[39] = 0;
+	memset(world.chars[cn].reference, 0, 40);
+	memcpy(world.chars[cn].reference, buf, min(strlen(buf), (size_t)39));
 
 	in = god_create_item(IT_SOULSTONE);
 	if (in)

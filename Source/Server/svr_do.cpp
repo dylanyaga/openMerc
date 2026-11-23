@@ -289,10 +289,10 @@ void do_npc_shout(int cn, int type, int dat1, int dat2, int dat3, int dat4)
 					best[1]  = dist;
 					bestn[1] = co;
 				}
-				else if (dist<best[3])
+				else if (dist<best[2])
 				{
-					best[3]  = dist;
-					bestn[3] = co;
+					best[2]  = dist;
+					bestn[2] = co;
 				}
 			}
 		}

@@ -257,7 +257,7 @@ static void cmd_help(const char *)
 	out("  ban <player|a.b.c.d>       ban a player's networks (and kick) / an address's class C net");
 	out("  unban <number> / bans      remove a ban / list the bans");
 	out("  config reload              re-read server.conf");
-	out("  save                       write the data files to disk now and take a checkpoint");
+	out("  save                       save the world to world.db now and take a checkpoint");
 	out("  shutdown [now]             shut down cleanly now (like Ctrl+C)");
 	out("  shutdown <min> [reason]    shut down in <min> minutes, warning the players");
 	out("  shutdown cancel            cancel a planned shutdown");
@@ -614,11 +614,11 @@ static void cmd_save(const char *)
 	storage().sync(true);
 	if (checkpoint_now())
 	{
-		out("Data files written to disk; checkpoint being written (see the log).");
+		out("The world is saved in world.db; checkpoint being written (see the log).");
 	}
 	else
 	{
-		out("Data files written to disk; a checkpoint is still being written, none taken.");
+		out("The world is saved in world.db; a checkpoint is still being written, none taken.");
 	}
 }
 
@@ -838,7 +838,7 @@ static void run_line(std::string line)
 	}
 }
 
-/* the console socket next to .dat/ (owner only): merc-server attach etc. */
+/* the console socket next to world.db (owner only): merc-server attach etc. */
 static void open_socket(void)
 {
 	struct sockaddr_un addr;

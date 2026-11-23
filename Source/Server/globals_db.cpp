@@ -144,7 +144,6 @@ int GlobalsTable::load_all(Db &db, size_t *rows)
 	{
 		return(-1);
 	}
-	g.flags = (g.flags & ~GF_DIRTY) | (world.globals->flags & GF_DIRTY);
 	*world.globals.data() = g;
 	memcpy(copy_.data(), &g, sizeof(g));
 	if (rows)

@@ -63,8 +63,8 @@ OLD_WEB_FILES = bugs.html changes.html contact.html creators.html download.html 
 	gfx/back4.gif gfx/barsmall.gif gfx/bullet.gif gfx/garg3.gif gfx/god.png gfx/logo.gif
 USERNAME := $(shell logname 2>/dev/null || id -un)
 
-.PHONY: all clean asan run deps install install-data test test-asan check \
-	check-unit check-golden check-golden-sqlite check-layout check-api check-site check-admin check-smoke check-smoke-sqlite check-smoke-asan golden-bin site
+.PHONY: all clean asan run deps install install-data test test-asan check seed testworld \
+	check-unit check-golden check-layout check-api check-site check-admin check-smoke check-smoke-asan golden-bin site
 
 all: $(SERVER_BIN)
 
@@ -85,28 +85,49 @@ TEST_SRCS = $(wildcard tests/*.cpp)
 TEST_OBJS = $(TEST_SRCS:tests/%.cpp=$(OBJDIR)/tests/%.o)
 TEST_BIN  = $(OBJDIR)/tests/run-tests
 
-test: $(TEST_BIN)
+test: $(TEST_BIN) $(TESTWORLD)
 	$(TEST_BIN) </dev/null
+
+# the worlds the tests start from (there are no .dat files since P5.8):
+#   seed       merc-server init: content/ loaded into an empty world.db and
+#              populated (the NPCs come 10 s after the start). The golden run
+#              and the smoke tests start from it; make install-data installs it.
+#   testworld  the seed after the golden script's ten game minutes (NPCs up,
+#              two players): the unit tests and the web tests
+CONTENT_FILES := $(shell find content -name '*.toml' 2>/dev/null)
+SEED_DIR      = ./$(OBJDIR)/seed
+TESTWORLD_DIR = ./$(OBJDIR)/testworld
+SEED      = $(SEED_DIR)/world.db
+TESTWORLD = $(TESTWORLD_DIR)/world.db
+seed: $(SEED)
+testworld: $(TESTWORLD)
+$(SEED): $(SERVER_BIN) $(CONTENT_FILES) badnames.txt badwords.txt server.conf.example
+	rm -rf $(SEED_DIR)
+	./$(SERVER_BIN) init $(SEED_DIR) --from . > $(OBJDIR)/seed.log 2>&1 || { cat $(OBJDIR)/seed.log; exit 1; }
+$(TESTWORLD): $(SEED) tests/golden/golden.sim
+	rm -rf $(TESTWORLD_DIR)
+	cp -r $(SEED_DIR) $(TESTWORLD_DIR)
+	cd $(TESTWORLD_DIR) && $(CURDIR)/$(SERVER_BIN) simulate --ticks 10800 --seed 1 \
+		--script $(CURDIR)/tests/golden/golden.sim > sim.log 2>&1 || { tail -20 sim.log; exit 1; }
 
 # everything to run before a commit: unit tests, the golden run (behaviour
 # identical to the original server), the on-disk layout, and a real login
 # over the network, also under AddressSanitizer. Needs gdb and python3.
-# First all four builds in parallel (normal, unit tests, golden, ASan), then
-# the eleven checks side by side; each check's output is printed in one piece
-# when it finishes. The smoke tests use different ports.
+# First all four builds in parallel (normal, unit tests, golden, ASan) and the
+# two test worlds, then the eight checks side by side; each check's output is
+# printed in one piece when it finishes. The smoke tests use different ports.
 NPROC := $(shell nproc 2>/dev/null || echo 4)
 check:
 	$(MAKE) $(SQLITE_OBJ)
 	$(MAKE) -j$(NPROC) $(TEST_BIN) $(SERVER_BIN) golden-bin asan
-	$(MAKE) -j10 --output-sync=target check-unit check-golden check-golden-sqlite check-layout check-api check-site check-admin check-smoke check-smoke-sqlite check-smoke-asan
+	$(MAKE) $(TESTWORLD)
+	$(MAKE) -j8 --output-sync=target check-unit check-golden check-layout check-api check-site check-admin check-smoke check-smoke-asan
 	@echo "check: all passed"
 
 check-unit:
 	$(TEST_BIN) </dev/null
 check-golden:
 	tests/golden/golden.sh
-check-golden-sqlite:
-	tests/golden/golden.sh --sqlite
 check-api:
 	tests/web/api_reference.sh ./$(SERVER_BIN)
 check-admin:
@@ -117,8 +138,6 @@ check-layout:
 	tests/layout/check_layout.sh
 check-smoke:
 	SMOKE_PORT=15555 tests/smoke/smoke_test.sh ./$(SERVER_BIN)
-check-smoke-sqlite:
-	SMOKE_PORT=15557 SMOKE_STORAGE=sqlite tests/smoke/smoke_test.sh ./$(SERVER_BIN)
 check-smoke-asan:
 	SMOKE_PORT=15556 tests/smoke/smoke_test.sh $(OBJDIR)/asan/merc-server-asan
 
@@ -155,11 +174,20 @@ site: $(SITE_OUT)/index.html
 $(SITE_OUT)/index.html: $(SITE_SRC)
 	python3 -I site/build.py site $(SITE_OUT)
 
+# The first time: an old world's .dat files are brought in if all seven are
+# there (they stay), else a new world from content/. An old server.conf's
+# "storage = dat" is commented out (it would stop the server).
+OLD_DAT = $(foreach f,map char tchar item titem effect global,$(RUNDIR)/.dat/$(f).dat)
 run: $(SERVER_BIN) site
-	@[ -f $(RUNDIR)/.dat/char.dat ] || ./$(SERVER_BIN) init $(RUNDIR)
+	@if [ ! -f $(RUNDIR)/world.db ]; then \
+		if [ "$$(ls $(OLD_DAT) 2>/dev/null | wc -l)" = 7 ]; then \
+			cd $(RUNDIR) && $(CURDIR)/$(SERVER_BIN) import-dat --yes; \
+		else ./$(SERVER_BIN) init $(RUNDIR); fi; fi
+	@[ ! -f $(RUNDIR)/server.conf ] || \
+		sed -i 's/^storage *= *dat *$$/# storage = dat (gone: the world is in world.db)/' $(RUNDIR)/server.conf
 	cp badnames.txt badwords.txt $(RUNDIR)/
 	rm -rf $(RUNDIR)/web && cp -r $(SITE_OUT) $(RUNDIR)/web
-	cd $(RUNDIR) && exec ../$(SERVER_BIN) serve --allow-dirty
+	cd $(RUNDIR) && exec $(CURDIR)/$(SERVER_BIN) serve
 
 clean:
 	rm -rf $(OBJDIR) $(SERVER_BIN)
@@ -172,9 +200,9 @@ DEPS = gcc g++ make zlib1g-dev libcrypt-dev python3 caddy gdb
 deps:
 	sudo apt-get install -y $(DEPS)
 
-install: site all
-	sudo mkdir -p $(SERVERDIR)/.dat $(SERVERDIR)/.save $(SERVERDIR)/.tmp
-	sudo chmod a+rwx $(SERVERDIR)/.dat $(SERVERDIR)/.save $(SERVERDIR)/.tmp
+install: site all seed
+	sudo mkdir -p $(SERVERDIR)/.save $(SERVERDIR)/.tmp
+	sudo chmod a+rwx $(SERVERDIR)/.save $(SERVERDIR)/.tmp
 	@# install, not cp: it replaces the file, so this works while the server runs
 	sudo install -m 755 $(SERVER_BIN) $(SERVERDIR)/
 	sudo cp badnames.txt badwords.txt $(SERVERDIR)/
@@ -183,6 +211,9 @@ install: site all
 	sudo rm -f $(SERVERDIR)/server $(SERVERDIR)/respawn $(SERVERDIR)/password $(SERVERDIR)/start.sh $(SERVERDIR)/shutdown.sh
 	sudo cp server.conf.example $(SERVERDIR)/
 	[ -f $(SERVERDIR)/server.conf ] || sudo install -m 600 server.conf.example $(SERVERDIR)/server.conf
+	@# the old example's "storage = dat" would stop the server now
+	sudo sed -i 's/^storage *= *dat *$$/# storage = dat (removed by make install: the world is in world.db now)/' \
+		$(SERVERDIR)/server.conf
 	@# the systemd service (not enabled or started here)
 	@if [ -d /run/systemd/system ]; then \
 		sed -e 's|@SERVERDIR@|$(SERVERDIR)|g' -e 's|@USER@|$(USERNAME)|g' merc.service.in \
@@ -217,12 +248,23 @@ install: site all
 	@if [ -d $(OLD_WEB) ]; then \
 		cd $(OLD_WEB) && sudo rm -f $(OLD_WEB_FILES) && \
 		{ sudo rmdir gfx 2>/dev/null; sudo rmdir $(OLD_WEB) 2>/dev/null; true; }; fi
-	@if [ ! -f $(SERVERDIR)/.dat/char.dat ]; then $(MAKE) install-data; \
-	else echo "Keeping existing world data in $(SERVERDIR)/.dat (run 'make install-data' to replace it)"; fi
 	sudo chown -R $(USERNAME):$(USERNAME) $(SERVERDIR)
+	@# the world: world.db stays; an old server's .dat files are brought in
+	@# once (import-dat; .dat/ stays as it was, unused); else the fresh world
+	@if [ -f $(SERVERDIR)/world.db ]; then \
+		echo "Keeping the world in $(SERVERDIR)/world.db (make install-data replaces it)"; \
+	elif [ -f $(SERVERDIR)/.dat/char.dat ]; then \
+		cd $(SERVERDIR) && ./merc-server import-dat --yes && \
+		echo "The old world from $(SERVERDIR)/.dat is in world.db now; .dat/ is no longer used"; \
+	else $(MAKE) install-data; fi
 
-install-data:
-	sudo mkdir -p $(SERVERDIR)/.dat
-	sudo cp .dat/*.dat $(SERVERDIR)/.dat/
-	sudo chmod -R a+rw $(SERVERDIR)/.dat/
-	sudo chown -R $(USERNAME):$(USERNAME) $(SERVERDIR)/.dat
+# the fresh world (content/, populated) as the server's world; a world.db
+# already there is kept as world.db.replaced-<time>. Not while it runs.
+install-data: seed
+	@if [ -x $(SERVERDIR)/merc-server ] && (cd $(SERVERDIR) && ./merc-server status >/dev/null 2>&1); then \
+		echo "ERROR: the server in $(SERVERDIR) is running; stop it first"; exit 1; fi
+	@if [ -f $(SERVERDIR)/world.db ]; then t=$$(date +%Y%m%d-%H%M%S); \
+		for f in world.db world.db-wal world.db-shm; do \
+			[ ! -f $(SERVERDIR)/$$f ] || sudo mv $(SERVERDIR)/$$f $(SERVERDIR)/$$f.replaced-$$t; done; \
+		echo "The old world is in $(SERVERDIR)/world.db.replaced-$$t"; fi
+	sudo install -m 600 -o $(USERNAME) -g $(USERNAME) $(SEED) $(SERVERDIR)/world.db

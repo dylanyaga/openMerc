@@ -7,9 +7,8 @@
 #   sudo systemctl stop merc            shut it down cleanly
 #   journalctl -u merc                  what it printed (the full log is server.log)
 #
-# After a crash it restores the newest checkpoint and starts again
-# (--restore-if-dirty; the replaced files stay in .checkpoint/replaced-*).
-# If it keeps failing (3 times in 10 minutes) systemd gives up and
+# After a crash it starts again from the database's last snapshot (taken
+# every few seconds). If it keeps failing (3 times in 10 minutes) systemd gives up and
 # `systemctl status merc` shows it as failed: look at server.log.
 
 [Unit]
@@ -21,8 +20,8 @@ StartLimitBurst=3
 [Service]
 User=@USER@
 WorkingDirectory=@SERVERDIR@
-ExecStart=@SERVERDIR@/merc-server serve --restore-if-dirty
-# SIGTERM is a clean shutdown; give it time to write the files
+ExecStart=@SERVERDIR@/merc-server serve
+# SIGTERM is a clean shutdown; give it time to save the world
 TimeoutStopSec=120
 Restart=on-failure
 RestartSec=10

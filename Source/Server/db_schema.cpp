@@ -636,3 +636,20 @@ const char *db_file(void)
 {
 	return(config_get("db_file", "world.db"));
 }
+
+int db_world_dirty(void)
+{
+	Db db;
+
+	if (!db.open(db_file(), false))
+	{
+		return(-1);
+	}
+	Stmt st(db, "SELECT \"flags\" FROM globals WHERE id=1");
+
+	if (!st.step())
+	{
+		return(-1);
+	}
+	return((st.int64(0) & GF_DIRTY) ? 1 : 0);
+}

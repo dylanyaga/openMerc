@@ -1,6 +1,6 @@
 #!/bin/bash
 # The public web site end to end: build it (site/build.py fails on broken
-# links), serve it from a real merc-server on a copy of the repo's world,
+# links), serve it from a real merc-server on a copy of the test world (.obj/testworld),
 # fetch every page, follow the old info.cgi addresses, and - if Chrome is
 # installed - render the live pages headless to see them filled from the API.
 #
@@ -22,8 +22,8 @@ cleanup() {
 trap cleanup EXIT
 fail() { echo "site_test: FAIL - $*" >&2; tail -20 "$RUN/console.log" >&2 || true; exit 1; }
 
-mkdir -p "$RUN/.dat"
-cp --reflink=auto .dat/*.dat "$RUN/.dat/"
+[ -f .obj/testworld/world.db ] || { echo "no test world: make testworld" >&2; exit 1; }
+cp --reflink=auto .obj/testworld/world.db "$RUN/"
 cp badnames.txt badwords.txt "$RUN/"
 python3 -I site/build.py site "$RUN/web" >/dev/null || fail "the site does not build"
 echo "web_port = $WEB" > "$RUN/server.conf"

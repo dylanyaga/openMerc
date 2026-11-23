@@ -1,12 +1,12 @@
 /*
  * World checkpoints (see checkpoint.h).
  *
- * Layout: <checkpoint_dir>/ckpt-YYYYMMDD-HHMMSSZ/{map,char,...}.dat plus
- * MANIFEST ("file bytes" per line, then "ticker N"); with storage = sqlite
- * the directory holds world.db instead (an online backup of the database,
- * MANIFEST "world.db bytes", "ticker N", "storage sqlite"). Being written:
- * <checkpoint_dir>/.tmp-<name>/. Files replaced by a restore are moved to
- * <checkpoint_dir>/replaced-<time>/ (never deleted automatically).
+ * Layout: <checkpoint_dir>/ckpt-YYYYMMDD-HHMMSSZ-t<tick>/world.db (an
+ * online backup of the database) plus MANIFEST ("world.db bytes",
+ * "ticker N", "storage sqlite"). Being written: <checkpoint_dir>/.tmp-<name>/.
+ * Files replaced by a restore are moved to <checkpoint_dir>/replaced-<time>/
+ * (never deleted automatically). Checkpoints from before the database hold
+ * the seven .dat files instead: restore points to import-dat for those.
  */
 #include <algorithm>
 #include <atomic>
@@ -31,16 +31,9 @@
 #include "server.h"
 #include "checkpoint.h"
 #include "config.h"
-#include "storage.h"
 #include "world.h"
 
 namespace {
-
-struct Part
-{
-	const char *file;       /* name inside .dat/ and the checkpoint */
-	size_t bytes;
-};
 
 std::string dir = ".checkpoint";
 int minutes = 15;
@@ -48,31 +41,7 @@ int keep = 4;
 time_t next_due = 0;
 
 std::thread writer;
-/* one buffer for every checkpoint: after the first, the copy touches memory
-   that is already there (no page faults), which keeps the pause in the game
-   loop short. Only the writer reads it, and only while `writing` is set. */
-std::unique_ptr<char[]> buffer;
 std::atomic<bool> writing{false};
-
-/* the seven mappings, in a fixed order */
-std::vector<std::pair<const MappedRegion *, const char *>> regions()
-{
-	return {
-		{ &world.map, "map.dat" }, { &world.chars, "char.dat" }, { &world.char_templates, "tchar.dat" },
-		{ &world.items, "item.dat" }, { &world.item_templates, "titem.dat" },
-		{ &world.effects, "effect.dat" }, { &world.globals, "global.dat" },
-	};
-}
-
-/* the sizes every checkpoint must have (the World's mapping sizes) */
-std::vector<Part> expected_parts()
-{
-	return {
-		{ "map.dat", MAPSIZE }, { "char.dat", CHARSIZE }, { "tchar.dat", TCHARSIZE },
-		{ "item.dat", ITEMSIZE }, { "titem.dat", TITEMSIZE },
-		{ "effect.dat", EFFECTSIZE }, { "global.dat", sizeof(struct global) },
-	};
-}
 
 bool write_all(int fd, const char *p, size_t n)
 {
@@ -173,62 +142,14 @@ std::string stamp(time_t t)
 	return(buf);
 }
 
-/* background part: write the copy, fsync, rename into place, prune */
-void write_checkpoint(const char *copy, std::string name, int ticker,
-                      std::chrono::steady_clock::time_point began, double copy_ms)
-{
-	std::string tmp = dir + "/.tmp-" + name, final_dir = dir + "/" + name, manifest;
-	std::vector<Part> parts = expected_parts();
-	size_t off = 0;
-	bool ok;
-
-	remove_tree(tmp);           /* left over from a crash while writing */
-	ok = mkdir(tmp.c_str(), 0700)==0;
-
-	for (const Part &p : parts)
-	{
-		ok = ok && write_file(tmp + "/" + p.file, copy + off, p.bytes);
-		manifest += std::string(p.file) + " " + std::to_string(p.bytes) + "\n";
-		off += p.bytes;
-	}
-	manifest += "ticker " + std::to_string(ticker) + "\n";
-	ok = ok && write_file(tmp + "/MANIFEST", manifest.data(), manifest.size()) && fsync_dir(tmp) &&
-	     rename(tmp.c_str(), final_dir.c_str())==0 && fsync_dir(dir);
-
-	if (!ok)
-	{
-		xlog("Checkpoint %s FAILED: %s", name.c_str(), strerror(errno));
-		remove_tree(tmp);
-	}
-	else
-	{
-		std::vector<std::string> all = list_checkpoints();
-		double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - began).count();
-
-		for (size_t n = 0; keep>0 && all.size()>(size_t)keep && n<all.size() - (size_t)keep; n++)
-		{
-			remove_tree(dir + "/" + all[n]);
-		}
-		xlog("Checkpoint %s written (tick %d; copy %.0f ms in the game loop, %.1f s in all)",
-		     name.c_str(), ticker, copy_ms, secs);
-	}
-	writing = false;
-}
-
 const char *const DB_PART = "world.db";
 
-/* does checkpoint directory <path> hold a database (storage = sqlite)? */
+/* does checkpoint directory <path> hold a database (not old .dat files)? */
 bool is_db_checkpoint(const std::string &path)
 {
 	struct stat st;
 
 	return(stat((path + "/" + DB_PART).c_str(), &st)==0);
-}
-
-/* the current storage keeps the world in the database */
-bool storage_is_db(void)
-{
-	return(strcmp(storage().name(), "sqlite")==0);
 }
 
 /* SQLite's online backup of <src> into <dest>, in one step: one read
@@ -322,13 +243,10 @@ void write_db_checkpoint(std::string db, std::string name, int ticker, std::chro
 	writing = false;
 }
 
-/* copy all mappings now (between ticks: one consistent instant) and start
-   the writer; with storage = sqlite, start a backup of the database instead */
+/* start a backup of the database (the last committed snapshot) */
 bool take(void)
 {
-	size_t total = 0, off = 0;
 	auto began = std::chrono::steady_clock::now();
-	struct global *g;
 	time_t now = time(NULL);
 
 	if (writing)
@@ -339,46 +257,12 @@ bool take(void)
 	{
 		writer.join();
 	}
-	if (storage_is_db())
-	{
-		int ticker = world.globals->ticker;
-
-		mkdir(dir.c_str(), 0700);
-		writing = true;
-		writer = std::thread(write_db_checkpoint, std::string(db_file()),
-		                     "ckpt-" + stamp(now) + "-t" + std::to_string(ticker), ticker, began);
-		next_due = now + minutes * 60;
-		return(true);
-	}
-	for (const Part &p : expected_parts())
-	{
-		total += p.bytes;
-	}
-	if (!buffer)
-	{
-		buffer.reset(new char[total]);
-	}
-	for (const auto &r : regions())
-	{
-		memcpy(buffer.get() + off, r.first->data_ptr(), r.first->bytes());
-		off += r.first->bytes();
-	}
-	if (off!=total)
-	{
-		xlog("Checkpoint skipped: the World's mappings are not the expected size");
-		return(false);
-	}
-	/* the copy is consistent: a restored world starts as cleanly shut down */
-	g = (struct global *)(buffer.get() + total - sizeof(struct global));
-	g->flags &= ~GF_DIRTY;
+	int ticker = world.globals->ticker;     /* packed field: copy before passing it on */
 
 	mkdir(dir.c_str(), 0700);
 	writing = true;
-	int ticker = world.globals->ticker;     /* packed field: copy before passing it on */
-	double copy_ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - began).count();
-
-	writer = std::thread(write_checkpoint, (const char *)buffer.get(), "ckpt-" + stamp(now) + "-t" + std::to_string(ticker),
-	                     ticker, began, copy_ms);
+	writer = std::thread(write_db_checkpoint, std::string(db_file()),
+	                     "ckpt-" + stamp(now) + "-t" + std::to_string(ticker), ticker, began);
 	next_due = now + minutes * 60;
 	return(true);
 }
@@ -529,13 +413,12 @@ bool checkpoint_newest(char *name, int namesize, long *age)
 int cmd_restore(const char *which, char *moved_to, int movedsize)
 {
 	std::vector<std::string> all;
-	std::string name, src, moved;
+	std::string name, src;
 	time_t now = time(NULL);
 
 	config_load_quiet();
 	dir = config_get("checkpoint_dir", ".checkpoint");
 	all = list_checkpoints();
-	storage_select();
 
 	if (which && strcmp(which, "list")==0)
 	{
@@ -549,8 +432,8 @@ int cmd_restore(const char *which, char *moved_to, int movedsize)
 
 			if (stat((dir + "/" + c).c_str(), &st)==0)
 			{
-				printf("%s  (%ld min ago, %s)\n", c.c_str(), (long)(now - st.st_mtime) / 60,
-				       is_db_checkpoint(dir + "/" + c) ? "database" : ".dat files");
+				printf("%s  (%ld min ago%s)\n", c.c_str(), (long)(now - st.st_mtime) / 60,
+				       is_db_checkpoint(dir + "/" + c) ? "" : ", old .dat files: merc-server import-dat <it>");
 			}
 		}
 		return(0);
@@ -566,18 +449,17 @@ int cmd_restore(const char *which, char *moved_to, int movedsize)
 	}
 	else
 	{
-		/* the newest of the kind the configured storage starts from */
+		/* the newest database checkpoint */
 		for (auto it = all.rbegin(); it!=all.rend() && name.empty(); ++it)
 		{
-			if (is_db_checkpoint(dir + "/" + *it)==storage_is_db())
+			if (is_db_checkpoint(dir + "/" + *it))
 			{
 				name = *it;
 			}
 		}
 		if (name.empty())
 		{
-			fprintf(stderr, "merc-server: no checkpoint of the %s in %s (storage = %s)\n",
-			        storage_is_db() ? "database" : ".dat files", dir.c_str(), storage().name());
+			fprintf(stderr, "merc-server: no checkpoint of the database in %s\n", dir.c_str());
 			return(1);
 		}
 	}
@@ -587,80 +469,11 @@ int cmd_restore(const char *which, char *moved_to, int movedsize)
 		return(1);
 	}
 	src = dir + "/" + name;
-	if (is_db_checkpoint(src))
+	if (!is_db_checkpoint(src))
 	{
-		return(restore_db(src, name, now, moved_to, movedsize));
-	}
-	if (storage_is_db())
-	{
-		fprintf(stderr, "merc-server: note: %s holds .dat files, but storage = sqlite starts from %s\n",
-		        name.c_str(), db_file());
-	}
-
-	/* check it first: every file there and of the right size */
-	for (const Part &p : expected_parts())
-	{
-		struct stat st;
-
-		if (stat((src + "/" + p.file).c_str(), &st) || (size_t)st.st_size!=p.bytes)
-		{
-			fprintf(stderr, "merc-server: checkpoint %s is incomplete (%s)\n", name.c_str(), p.file);
-			return(1);
-		}
-	}
-
-	/* copy each file next to the live one, then swap them in; the live
-	   files are moved aside, not deleted */
-	moved = dir + "/replaced-" + stamp(now);
-	if (mkdir(moved.c_str(), 0700))
-	{
-		perror(moved.c_str());
+		fprintf(stderr, "merc-server: %s holds .dat files from before the database; bring it in with "
+		        "merc-server import-dat %s\n", name.c_str(), src.c_str());
 		return(1);
 	}
-	for (const Part &p : expected_parts())
-	{
-		std::string from = src + "/" + p.file, tmp = std::string(DATDIR "/") + p.file + ".restore";
-		std::vector<char> buf(p.bytes);
-		FILE *f = fopen(from.c_str(), "rb");
-		bool ok = f && fread(buf.data(), 1, p.bytes, f)==p.bytes;
-		struct stat live;
-
-		if (f)
-		{
-			fclose(f);
-		}
-		/* a longer live file (the repo's global.dat is padded to 4 KB) keeps
-		   its length: the bytes past the record are zero */
-		if (stat((std::string(DATDIR "/") + p.file).c_str(), &live)==0 && (size_t)live.st_size>p.bytes)
-		{
-			buf.resize((size_t)live.st_size, 0);
-		}
-		if (!ok || !write_file(tmp, buf.data(), buf.size()))
-		{
-			fprintf(stderr, "merc-server: cannot copy %s: %s\n", from.c_str(), strerror(errno));
-			return(1);
-		}
-	}
-	for (const Part &p : expected_parts())
-	{
-		std::string live = std::string(DATDIR "/") + p.file;
-
-		if (rename(live.c_str(), (moved + "/" + p.file).c_str()) && errno!=ENOENT)
-		{
-			perror(live.c_str());
-			return(1);
-		}
-		if (rename((live + ".restore").c_str(), live.c_str()))
-		{
-			perror(live.c_str());
-			return(1);
-		}
-	}
-	fsync_dir(DATDIR);
-	printf("Restored %s. The files it replaced are in %s.\n", name.c_str(), moved.c_str());
-	if (moved_to)
-	{
-		snprintf(moved_to, movedsize, "%s", moved.c_str());
-	}
-	return(0);
+	return(restore_db(src, name, now, moved_to, movedsize));
 }

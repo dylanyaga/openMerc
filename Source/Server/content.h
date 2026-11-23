@@ -1,9 +1,9 @@
 /*
  * The world's built content as text files (Phase 5, D1): merc-server
- * dump-content / load-content, for review and diffs in git. The database
- * (or the .dat files) stays what the server runs on; these are a copy
- * that can be edited and loaded back (server stopped, through the
- * configured storage).
+ * dump-content / load-content, for review and diffs in git, and what a
+ * new world is made from (merc-server init). The database stays what the
+ * server runs on; these are a copy that can be edited and loaded back
+ * (server stopped, through the storage).
  *
  * <dir>/ (default content/):
  *   char_templates/NNNN-<name>.toml   every template in use (used != 0)

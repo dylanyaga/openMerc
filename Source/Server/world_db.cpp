@@ -70,7 +70,7 @@ bool world_db_load(Db &db, WorldTables &tables, std::string &msg)
 	msg = "loaded " + (loaded.empty() ? std::string("nothing") : loaded);
 	if (!stored.empty())
 	{
-		msg += "; empty in the database, stored from .dat: " + stored;
+		msg += "; empty in the database, stored as they are: " + stored;
 	}
 	return(true);
 }

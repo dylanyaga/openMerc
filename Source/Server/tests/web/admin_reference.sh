@@ -1,6 +1,6 @@
 #!/bin/bash
 # The admin app (see admin_reference.py) on a running merc-server with a
-# copy of the repo's world.
+# copy of the test world (.obj/testworld, make testworld).
 #
 #   tests/web/admin_reference.sh [merc-server] [--record]
 #
@@ -17,8 +17,9 @@ cleanup() {
 	rm -rf "$RUN"
 }
 trap cleanup EXIT
-mkdir -p "$RUN/.dat" "$RUN/.save"
-cp --reflink=auto .dat/*.dat "$RUN/.dat/"
+[ -f .obj/testworld/world.db ] || { echo "no test world: make testworld" >&2; exit 1; }
+mkdir -p "$RUN/.save"
+cp --reflink=auto .obj/testworld/world.db "$RUN/"
 cp badnames.txt badwords.txt "$RUN/"
 echo "web_port = $WEB" > "$RUN/server.conf"
 echo "the boss's password" | "$SERVER" --data-dir "$RUN" admin-user add boss admin >/dev/null 2>&1

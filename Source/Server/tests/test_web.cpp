@@ -55,9 +55,12 @@ TEST_CASE("web: the API through the game loop's queue, files, 503 and 404")
 	CHECK(r->get_header_value("Content-Type")=="application/json");
 	CHECK(r->body.find("{\"players\":[")==0);
 
-	r = get_polled(port, "/api/char/1");
+	r = get_polled(port, "/api/char/1");     /* the test world's first player */
 	REQUIRE(r);
-	CHECK(r->status==404);
+	CHECK(r->status==200);
+	r = get_polled(port, ("/api/char/" + std::to_string(first_npc())).c_str());
+	REQUIRE(r);
+	CHECK(r->status==404);                   /* not a player */
 	r = get_polled(port, "/api/nothing");
 	REQUIRE(r);
 	CHECK(r->status==404);

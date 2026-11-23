@@ -3,8 +3,7 @@
  * of addr) with who banned whom. Entries are numbered by position (god
  * commands and the console delete by number); a deleted entry keeps its
  * place with addr 0. maxban = one past the last position in use.
- * Stored by the Storage (storage.h): banlist.dat with DatStorage, the
- * bans table with SqliteStorage.
+ * Stored by the Storage (storage.h) in world.db's bans table.
  */
 #ifndef OPENMERC_BANS_H
 #define OPENMERC_BANS_H
@@ -22,8 +21,8 @@ struct ban
 extern struct ban ban[MAXBAN];
 extern int maxban;
 
-/* banlist.dat in the data directory (DatStorage); 0 = no file / error */
+/* an old world's banlist.dat in the data directory (import-dat: maxban,
+   then the whole array); 0 = no file */
 int god_read_banlist(void);
-int god_write_banlist(void);
 
 #endif

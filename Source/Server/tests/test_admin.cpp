@@ -60,7 +60,7 @@ TEST_CASE("admin_reset_password: new random 31-bit keys, players only")
 
 	CHECK(admin_reset_password("Nobody", msg)==1);
 	CHECK(msg.find("no player")!=std::string::npos);
-	CHECK(admin_reset_password(world.chars[1].name, msg)==1);       /* an NPC */
+	CHECK(admin_reset_password(world.chars[first_npc()].name, msg)==1);
 }
 
 TEST_CASE("admin_respawn: number, name search, and the refusals")
@@ -106,8 +106,7 @@ TEST_CASE("ban list: add by address and by player, duplicates, remove")
 	world.chars[cn].data[CHD_NET1ST] = (int)(192 | (168 << 8) | (5 << 16));
 	world.chars[cn].data[CHD_NET1ST + 1] = (int)addr;       /* already banned */
 	CHECK(ban_character("Test", cn, msg)==1);
-	CHECK(ban_list().size()==2);
-	CHECK(fs::exists("banlist.dat"));
+	CHECK(ban_list().size()==2);     /* (saved by the storage with the next snapshot: test_globals_db) */
 
 	CHECK(ban_remove(0));
 	CHECK_FALSE(ban_remove(0));

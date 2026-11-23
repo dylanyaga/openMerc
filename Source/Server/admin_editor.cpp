@@ -40,6 +40,7 @@
 #include "admin_web.h"
 #include "web_internal.h"
 #include "server.h"
+#include "storage.h"
 
 namespace {
 
@@ -623,7 +624,15 @@ void run(httplib::Response &res, const AdminSession &who, std::function<ApiReply
 	auto change = std::make_shared<Change>();
 	ApiReply r;
 
-	web_in_game([fn, change] { return(fn(*change)); }, r);
+	web_in_game([fn, change] {
+		ApiReply a = fn(*change);
+
+		if (a.status==200 && !change->action.empty())
+		{
+			storage().save_soon();      /* in world.db within a second */
+		}
+		return(a);
+	}, r);
 	if (r.status==200 && !change->action.empty())
 	{
 		admin_audit(who.name, change->action, change->target, change->before, change->after);

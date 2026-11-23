@@ -1,5 +1,5 @@
 # openMerc server settings. Copy to server.conf in the server's directory
-# (next to .dat, e.g. /home/merc/server.conf) and edit. Read at start-up.
+# (next to world.db, e.g. /home/merc/server.conf) and edit. Read at start-up.
 # Format: key = value; '#' starts a comment. Missing keys use the defaults.
 
 # Directory the god command #save <player> exports a player's login file
@@ -19,17 +19,13 @@ export_dir = .save
 # keep the file private (chmod 600).
 god_password_hash =
 
-# Checkpoints: every checkpoint_minutes the server copies all data files at
-# one consistent moment (between two ticks) into checkpoint_dir and keeps the
-# newest checkpoint_keep (each is about 140 MB). After a crash or kill, the
-# server refuses to start and offers `merc-server restore` (go back to the
-# newest checkpoint; `merc-server restore list` shows them) or
-# `merc-server serve --allow-dirty` (keep the live files). The console
-# command save also takes one. checkpoint_minutes = 0 turns them off.
-# With storage = sqlite a checkpoint is a backup of the database instead
-# (taken in the background, no pause), a crash needs no restore (the
-# database is consistent), and `merc-server restore` puts back a database
-# checkpoint (to go back in time on purpose).
+# Checkpoints: every checkpoint_minutes the server backs up the database
+# (in the background, no pause) into checkpoint_dir and keeps the newest
+# checkpoint_keep. A crash needs no checkpoint (the database is always one
+# consistent moment); they are for going back in time on purpose:
+# `merc-server restore` (server stopped) puts the newest back,
+# `merc-server restore list` shows them. The console command save also
+# takes one. checkpoint_minutes = 0 turns them off.
 checkpoint_minutes = 15
 checkpoint_keep = 4
 checkpoint_dir = .checkpoint
@@ -51,20 +47,13 @@ console_warnings = 1
 # (2026-11-22 00:02:39: sorts and reads unambiguously).
 log_time_format = classic
 
-# Where the game state is kept between runs (read at start-up):
-#   dat     the .dat files in .dat/ (the original format; the default)
-#   sqlite  the whole world in db_file, saved as consistent snapshots
-#           (snapshot_seconds below); the .dat files are loaded over from it
-#           at start-up, and a crash needs no checkpoint restore. Copy the
-#           world over once with `merc-server import-dat` (and back with
-#           export-dat).
-storage = dat
-
-# The database (SQLite, Phase 5), relative to the data directory. Created
-# and brought up to date by `merc-server migrate` (import-dat does it too).
+# The world: the database (SQLite), relative to the data directory. Made by
+# `merc-server init <dir>` (a new world from content/) or `merc-server
+# import-dat` (an old world's .dat files); brought up to date by
+# `merc-server migrate` (serve does it too).
 db_file = world.db
 
-# storage = sqlite: seconds between two world snapshots (each one writes
+# Seconds between two world snapshots (each one writes
 # what changed since the last, in one transaction; a crash loses at most
 # this long). A login, logout, give/shop/depot or ban change takes one
 # within a second anyway.

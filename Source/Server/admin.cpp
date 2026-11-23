@@ -1,8 +1,8 @@
 /*
- * merc-server reset-password / respawn: small jobs on the data files that
- * also work while the server runs (the files are shared mmaps, so the
- * server sees the change at once). They replace the old `password` and
- * `respawn` programs.
+ * merc-server reset-password / respawn (they replace the old `password`
+ * and `respawn` programs: while a server runs they are sent to its
+ * console, else done on world.db), init, migrate, import-dat, api,
+ * admin-user.
  */
 #include <cctype>
 #include <filesystem>
@@ -30,9 +30,11 @@
 #include "admin_users.h"
 #include "bans.h"
 #include "storage.h"
+#include "content.h"
+#include "console.h"
 
-/* new login keys for the player <name>, in the character array as mapped
-   (the World while serving, or char.dat mapped by the CLI command) */
+/* new login keys for the player <name>, in the World (the server's, or
+   the one the CLI command loaded) */
 int admin_reset_password(const char *name, std::string &msg)
 {
 	unsigned int keys[2];
@@ -133,48 +135,71 @@ int admin_respawn(const char *what, bool server_running, std::string &msg)
 	return(0);
 }
 
-/* merc-server reset-password: on char.dat directly (also while the server runs) */
+/* the CLI commands below: with a server running on this world, the job
+   goes to its console (it owns the world); else the world is loaded from
+   world.db, changed and saved */
+static bool loaded_world(void)
+{
+	config_load_quiet();
+	if (!storage_select() || !storage().open())
+	{
+		fprintf(stderr, "merc-server: cannot open the world\n");
+		return(false);
+	}
+	return(true);
+}
+
+/* merc-server reset-password */
 int cmd_reset_password(const char *name)
 {
 	std::string msg;
 	int ret;
 
-	if (!world.chars.map(DATDIR "/char.dat", MAXCHARS, nullptr, MappedRegion::Create::no))
+	if (running_server_pid())
+	{
+		return(console_once(std::string("reset-password ") + name) ? 0 : 1);
+	}
+	if (!loaded_world())
 	{
 		return(1);
 	}
 	ret = admin_reset_password(name, msg);
+	storage().close();
 	fprintf(ret ? stderr : stdout, "%s%s\n", ret ? "merc-server: " : "", msg.c_str());
 	return(ret);
 }
 
-/* merc-server respawn: on tchar.dat / global.dat directly */
+/* merc-server respawn */
 int cmd_respawn(const char *what)
 {
 	std::string msg;
 	int ret;
 
-	if (!world.char_templates.map(DATDIR "/tchar.dat", MAXTCHARS, nullptr, MappedRegion::Create::no) ||
-	    !world.globals.map(DATDIR "/global.dat", 1, nullptr, MappedRegion::Create::no))
+	if (running_server_pid())
+	{
+		return(console_once(std::string("respawn ") + what) ? 0 : 1);
+	}
+	if (!loaded_world())
 	{
 		return(1);
 	}
-	ret = admin_respawn(what, running_server_pid()!=0, msg);
+	ret = admin_respawn(what, false, msg);
+	storage().close();
 	fprintf(ret ? stderr : stdout, "%s%s\n", ret ? "merc-server: " : "", msg.c_str());
 	return(ret);
 }
 
-/* merc-server init <dir> [--from <dir>]: a new world from a snapshot (the
-   .dat files, badnames/badwords, server.conf.example), by default the one
-   next to the merc-server binary */
+/* merc-server init <dir> [--from <dir>]: a new world from a source tree
+   (content/, badnames/badwords, server.conf.example), by default the one
+   merc-server is in: the content loaded into an empty world.db, then
+   populated (every NPC template gets its respawn timer: the NPCs appear
+   about ten seconds after the server starts) */
 int cmd_init(const char *dest, const char *from)
 {
 	namespace fs = std::filesystem;
-	static const char *const files[] = {
-		"map.dat", "char.dat", "tchar.dat", "item.dat", "titem.dat", "effect.dat", "global.dat",
-	};
 	std::error_code ec;
-	fs::path src, dst = dest;
+	fs::path src, dst = dest, back = fs::current_path(ec);
+	int ret;
 
 	if (from)
 	{
@@ -184,21 +209,18 @@ int cmd_init(const char *dest, const char *from)
 	{
 		src = fs::read_symlink("/proc/self/exe", ec).parent_path();
 	}
-	for (const char *f : files)
+	src = fs::absolute(src, ec);
+	if (!fs::is_directory(src / "content", ec))
 	{
-		if (!fs::is_regular_file(src / DATDIR / f, ec))
-		{
-			fprintf(stderr, "merc-server: no world snapshot in %s (missing %s/%s); use --from <dir>\n",
-			        src.c_str(), DATDIR, f);
-			return(1);
-		}
+		fprintf(stderr, "merc-server: no content/ in %s; use --from <dir> (a source tree)\n", src.c_str());
+		return(1);
 	}
-	if (fs::exists(dst / DATDIR / "char.dat", ec))
+	if (fs::exists(dst / "world.db", ec))
 	{
 		fprintf(stderr, "merc-server: %s already holds a world; not touching it\n", dst.c_str());
 		return(1);
 	}
-	for (const char *d : { DATDIR, ".save", ".tmp" })
+	for (const char *d : { ".save", ".tmp" })
 	{
 		fs::create_directories(dst / d, ec);
 		if (ec)
@@ -207,16 +229,7 @@ int cmd_init(const char *dest, const char *from)
 			return(1);
 		}
 	}
-	printf("Creating a world in %s from %s\n", dst.c_str(), src.c_str());
-	for (const char *f : files)
-	{
-		if (!fs::copy_file(src / DATDIR / f, dst / DATDIR / f, ec))
-		{
-			fprintf(stderr, "merc-server: copying %s: %s\n", f, ec.message().c_str());
-			return(1);
-		}
-		fs::permissions(dst / DATDIR / f, fs::perms::owner_read | fs::perms::owner_write, ec);
-	}
+	printf("Creating a world in %s from %s/content\n", dst.c_str(), src.c_str());
 	for (const char *f : { "badnames.txt", "badwords.txt", "server.conf.example" })
 	{
 		if (fs::is_regular_file(src / f, ec))
@@ -228,6 +241,33 @@ int cmd_init(const char *dest, const char *from)
 	{
 		fs::copy_file(dst / "server.conf.example", dst / "server.conf", ec);
 		fs::permissions(dst / "server.conf", fs::perms::owner_read | fs::perms::owner_write, ec);
+	}
+
+	fs::current_path(dst, ec);
+	if (ec)
+	{
+		fprintf(stderr, "merc-server: %s: %s\n", dst.c_str(), ec.message().c_str());
+		return(1);
+	}
+	ret = cmd_migrate();
+	if (ret==0)
+	{
+		ret = cmd_load_content((src / "content").c_str());
+	}
+	if (ret==0 && loaded_world())
+	{
+		populate();
+		storage().close();
+	}
+	else if (ret==0)
+	{
+		ret = 1;
+	}
+	fs::current_path(back, ec);
+	if (ret)
+	{
+		fprintf(stderr, "merc-server: the new world in %s is incomplete; remove its world.db and try again\n", dst.c_str());
+		return(ret);
 	}
 	printf("Done. Start it with: merc-server --data-dir %s serve\n", dst.c_str());
 	return(0);
@@ -286,9 +326,10 @@ static std::string world_counts(void)
 	       std::to_string(maxban) + " ban list places");
 }
 
-/* merc-server import-dat / export-dat: the seven .dat files mapped into
-   the World (and banlist.dat), the whole world copied one way or the other */
-int cmd_players_dat(bool import)
+/* merc-server import-dat [dir]: an old world's seven .dat files (and
+   banlist.dat next to the data directory, if any) replace the world in
+   world.db. Also takes an old .dat checkpoint directory. */
+int cmd_import_dat(const char *dir)
 {
 	Db db;
 	std::string msg;
@@ -299,44 +340,20 @@ int cmd_players_dat(bool import)
 		fprintf(stderr, "merc-server: %s\n", msg.c_str());
 		return(1);
 	}
-	if (!world.chars.map(DATDIR "/char.dat", MAXCHARS, nullptr, MappedRegion::Create::no) ||
-	    !world.items.map(DATDIR "/item.dat", MAXITEM, nullptr, MappedRegion::Create::no) ||
-	    !world.effects.map(DATDIR "/effect.dat", MAXEFFECT, nullptr, MappedRegion::Create::no) ||
-	    !world.globals.map(DATDIR "/global.dat", 1, nullptr, MappedRegion::Create::no) ||
-	    !world.char_templates.map(DATDIR "/tchar.dat", MAXTCHARS, nullptr, MappedRegion::Create::no) ||
-	    !world.item_templates.map(DATDIR "/titem.dat", MAXTITEM, nullptr, MappedRegion::Create::no) ||
-	    !world.map.map(DATDIR "/map.dat", (size_t)MAPX * MAPY, nullptr, MappedRegion::Create::no))
+	if (!world.read_image(dir))
 	{
 		return(1);
 	}
+	world.globals->flags &= ~GF_DIRTY;      /* the database starts clean */
 	WorldTables tables = world_tables();
 
-	if (import)
+	god_read_banlist();     /* none = no bans */
+	ok = world_db_save_all(db, tables, msg);
+	if (ok)
 	{
-		god_read_banlist();     /* none = no bans */
-		ok = world_db_save_all(db, tables, msg);
-		if (ok)
-		{
-			msg = "stored in " + db.path() + ": " + world_counts() + ", the templates, the map and the globals";
-		}
+		msg = "stored in " + db.path() + " from " + dir + ": " + world_counts() + ", the templates, the map and the globals";
 	}
-	else
-	{
-		ok = world_db_load(db, tables, msg);
-		if (ok)
-		{
-			ok = god_write_banlist()!=0;
-			msg = ok ? "loaded from " + db.path() + " into .dat: " + world_counts() + " (" + msg + "); banlist.dat written"
-			         : "writing banlist.dat failed";
-		}
-		for (const MappedRegion *f : { (MappedRegion *)&world.chars, (MappedRegion *)&world.items,
-		                               (MappedRegion *)&world.effects, (MappedRegion *)&world.globals,
-		                               (MappedRegion *)&world.char_templates, (MappedRegion *)&world.item_templates,
-		                               (MappedRegion *)&world.map })
-		{
-			f->sync(true);
-		}
-	}
+	world.close();
 	fprintf(ok ? stdout : stderr, "%s%s\n", ok ? "" : "merc-server: ", msg.c_str());
 	return(ok ? 0 : 1);
 }

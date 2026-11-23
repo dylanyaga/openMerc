@@ -11,10 +11,12 @@
 
 #include <stdint.h>
 
-// On-disk layout note: every struct below is mmapped straight from .dat files
-// (and the protocol code copies fields byte-for-byte), so the layout must stay
-// identical to the original i386 build. Use fixed-width types, never long or
-// time_t, in these structs. The static asserts at the end pin the struct sizes.
+// Layout note: the structs below keep the original i386 layout: import-dat
+// reads old .dat files in it, the database's field tables use its offsets,
+// and the protocol code copies fields byte-for-byte. Use fixed-width types,
+// never long or time_t, in these structs. The static asserts at the end pin
+// the struct sizes. (Since P5.8 they live in memory and world.db, not in
+// mmapped files.)
 
 // For all .used:
 #define USE_EMPTY     ((unsigned char)0)
@@ -634,31 +636,14 @@ struct see_map
 extern struct s_skilltab skilltab[MAXSKILL];
 extern struct see_map *  see;
 
-/* the C tools (acct.c, info.c) map the data files themselves; the server
-   uses the World (world.h) */
-#ifndef __cplusplus
-extern struct global *globs;
-extern struct character *ch;
-extern struct item *it;
-extern struct map *map;
-extern struct character *ch_temp;
-extern struct item *it_temp;
-extern struct effect *fx;
-#endif
-
-/* Sizes of the original i386 on-disk format. If one of these fires, the
-   .dat files and the client protocol would no longer match. */
-/* data.h is shared by the C++ server and the C web tools */
-#ifdef __cplusplus
-#define MERC_STATIC_ASSERT(cond, msg) static_assert(cond, msg)
-#else
-#define MERC_STATIC_ASSERT(cond, msg) _Static_assert(cond, msg)
-#endif
-
-MERC_STATIC_ASSERT(sizeof(struct global)    ==  644, "struct global must match i386 layout");
-MERC_STATIC_ASSERT(sizeof(struct map)       ==   28, "struct map must match i386 layout");
-MERC_STATIC_ASSERT(sizeof(struct character) == 3605, "struct character must match i386 layout");
-MERC_STATIC_ASSERT(sizeof(struct item)      ==  634, "struct item must match i386 layout");
-MERC_STATIC_ASSERT(sizeof(struct effect)    ==   47, "struct effect must match i386 layout");
+/* Sizes of the original i386 record layout. The records are no longer
+   files, but import-dat reads old .dat files in it, the database's field
+   tables (record_fields.cpp) and the .moa export use its offsets, and
+   check-layout pins every field. */
+static_assert(sizeof(struct global)    ==  644, "struct global must match i386 layout");
+static_assert(sizeof(struct map)       ==   28, "struct map must match i386 layout");
+static_assert(sizeof(struct character) == 3605, "struct character must match i386 layout");
+static_assert(sizeof(struct item)      ==  634, "struct item must match i386 layout");
+static_assert(sizeof(struct effect)    ==   47, "struct effect must match i386 layout");
 
 #endif

@@ -24,4 +24,8 @@ bool db_migrate(Db &db, std::string &msg);
 /* server.conf `db_file` (default world.db, in the data directory) */
 const char *db_file(void);
 
+/* was the world in db_file() left by a server that did not shut down
+   cleanly (GF_DIRTY)? 1 yes, 0 no, -1 no world (or unreadable) */
+int db_world_dirty(void);
+
 #endif

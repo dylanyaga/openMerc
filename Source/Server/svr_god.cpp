@@ -3585,24 +3585,6 @@ int god_read_banlist(void)
 	return(1);
 }
 
-int god_write_banlist(void)
-{
-	int handle;
-
-	handle = open("banlist.dat", O_WRONLY | O_CREAT | O_TRUNC, 0600);
-	if (handle==-1)
-	{
-		return( 0);
-	}
-
-	xwrite(handle, &maxban, sizeof(maxban));
-	xwrite(handle, ban, sizeof(ban));
-
-	close(handle);
-
-	return(1);
-}
-
 int god_is_banned(int addr)
 {
 	int n;

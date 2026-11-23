@@ -4,12 +4,14 @@
     the website), Caddy (serves it, with HTTPS) and gdb for `make check`
   * `make` builds, `make install` deploys to `/home/merc` (sudo): `merc-server`, the systemd service
     `merc`, the website and Caddy in front of it (`merc.caddy.in`; `SITE_ADDRESS=merc.example.org`
-    for HTTPS with an automatic certificate, default `:80`). Existing world data is kept;
-    `make install-data` replaces it with the repo snapshot.
+    for HTTPS with an automatic certificate, default `:80`). The world is `world.db` there: an
+    existing one is kept, an old server's `.dat/` files are brought in once (`import-dat`), and
+    a new install gets a fresh world made from `content/`; `make install-data` replaces it with a
+    fresh one (the old one is kept as `world.db.replaced-<time>`).
 * Run it as a service: `sudo systemctl enable --now merc` (starts now and at every boot);
   `merc-server attach` (in `/home/merc`, or with `MERC_DATA_DIR=/home/merc`) gives its console,
-  `sudo systemctl stop merc` shuts it down cleanly. After a crash the service restores the newest
-  checkpoint and starts again (see [Running it as a service](#running-it-as-a-service)).
+  `sudo systemctl stop merc` shuts it down cleanly. After a crash the service starts again from
+  the world's last snapshot (see [Running it as a service](#running-it-as-a-service)).
 * Or run it in a terminal: `./merc-server serve` in `/home/merc`. The terminal is then a console (type `help`):
   the log goes to `server.log` (shown on the terminal while starting and shutting down; while
   it runs only warnings appear, marked `!`; `log [lines]` / `log follow` show the log);
@@ -17,23 +19,27 @@
 
 ## The `merc-server` command
 `merc-server <command> [options]`; `merc-server help [command]` lists everything.
-Every command works on the world in the current directory (the one holding `.dat/`),
+Every command works on the world in the current directory (the one holding `world.db`),
 or `--data-dir DIR`, or `$MERC_DATA_DIR` (so e.g. `export MERC_DATA_DIR=/home/merc` lets you run
 `merc-server status` from anywhere).
 
 | Command | What it does |
 |---|---|
-| `serve` | run the game server in this terminal with a console; the log goes to `server.log` (`--log-file FILE`). `--port N` (default `$MERC_PORT`, else 5555), `--allow-dirty` to start after a crash as the files are, `--restore-if-dirty` to restore the newest checkpoint first (what the service uses) |
-| `populate`, `remove`, `wipe`, `lights`, `skills`, `load-chars`, `save-chars` | maintenance jobs (the server must be stopped); `populate`, `remove`, `wipe`, `load-chars` and `restore` ask you to type their name first (`--yes` skips that, e.g. in scripts) |
+| `serve` | run the game server in this terminal with a console; the log goes to `server.log` (`--log-file FILE`). `--port N` (default `$MERC_PORT`, else 5555). After a crash it starts from the database's last snapshot (`--allow-dirty` / `--restore-if-dirty` are still accepted and do nothing) |
+| `populate`, `remove`, `wipe`, `lights`, `skills` | maintenance jobs (the server must be stopped); `populate`, `remove`, `wipe`, `import-dat`, `load-content` and `restore` ask you to type their name first (`--yes` skips that, e.g. in scripts) |
 | `status` | is a server running here; its uptime, players, traffic; the newest checkpoint (exit 3 = not running) |
 | `stop [now \| <minutes> [reason] \| cancel]` | shut the running server down (`now` waits until it is down) or plan/cancel a shutdown |
 | `attach` | the console of the running server, from any shell; `detach` (or Ctrl+D) leaves it running |
-| `reset-password <player>` | new login keys for a player (works while the server runs) |
+| `reset-password <player>` | new login keys for a player (while the server runs, through its console; else in `world.db`) |
 | `respawn <number\|name>` | reset an NPC template now, or list templates matching a name |
-| `init <dir> [--from DIR]` | create a new world in `<dir>`: the `.dat` snapshot, badnames/badwords and `server.conf` (default source: next to `merc-server`) |
+| `init <dir> [--from DIR]` | create a new world in `<dir>`: `content/` loaded into a new `world.db` and populated (the NPCs appear about ten seconds after the server starts), badnames/badwords and `server.conf` (default source: the source tree next to `merc-server`) |
+| `import-dat [dir]` | replace the world in `world.db` by an old world's seven `.dat` files (default `.dat/`; also an old checkpoint from before the database) and its `banlist.dat` |
+| `dump-content [dir]`, `load-content [dir]` | the templates, placed items and map as text files (`content/`, committed), and back |
+| `migrate` | create `world.db` or bring its schema up to date (`serve` does it too) |
+| `admin-user ...` | the web admin accounts (see below) |
 | `completion bash` | a bash completion script: `source <(merc-server completion bash)` (`make install` installs it) |
-| `restore [list\|<checkpoint>]` | put the newest (or a named) checkpoint back after a crash (server stopped); `list` shows them |
-| `simulate --ticks N --seed S [--script F] [--capture F]` | the game without network, deterministic (see below) |
+| `restore [list\|<checkpoint>]` | put the newest (or a named) checkpoint back as `world.db` (server stopped; the replaced one is kept); `list` shows them |
+| `simulate --ticks N --seed S [--script F] [--capture F] [--world-out DIR]` | the game without network, deterministic (see below) |
 
 The server console (while `serve` runs, in its terminal or through `merc-server attach`;
 in an attached console `exit`/`quit`/`detach` leave, `shutdown` stops the server):
@@ -53,7 +59,7 @@ in an attached console `exit`/`quit`/`detach` leave, `shutdown` stops the server
 | `ban <player\|a.b.c.d>` | ban a player's known networks (and kick them) or an address's class C network |
 | `unban <number>`, `bans` | remove a ban / list the bans |
 | `config reload` | re-read `server.conf` without a restart |
-| `save` | write the data files to disk now and take a checkpoint |
+| `save` | save the world to `world.db` now and take a checkpoint |
 | `shutdown [now]` | shut down cleanly now |
 | `shutdown <minutes> [reason]` | shut down later, warning the players every minute and at 30 and 10 seconds |
 | `shutdown cancel` | cancel a planned shutdown |
@@ -77,38 +83,39 @@ running as the user who ran `make install`, in `/home/merc`); it does not enable
 |---|---|
 | `sudo systemctl enable --now merc` | start it now and at every boot |
 | `systemctl status merc` | is it running, and why it stopped |
-| `merc-server attach` | its console (through `server.sock` next to `.dat/`, owner only); `detach` leaves it running |
+| `merc-server attach` | its console (through `server.sock` next to `world.db`, owner only); `detach` leaves it running |
 | `merc-server stop [<minutes> [reason]]` | a planned shutdown with warnings to the players (the service then stays stopped) |
 | `sudo systemctl stop merc` | shut it down now, cleanly |
 | `journalctl -u merc` | what it printed; the full log is `server.log` |
 
 Under the service there is no terminal, so the console is only reachable with `attach`.
 
-**After a crash** systemd starts it again (`Restart=on-failure`) with `serve --restore-if-dirty`: the
-world was not shut down cleanly, so the newest checkpoint is restored first (play since then, up to
-`checkpoint_minutes`, is rolled back), a `WARNING` line in `server.log` says which, and the replaced
-files are kept in `.checkpoint/replaced-<time>/` (never deleted automatically; ~140 MB each). The
-restart takes no new checkpoint, so a crash loop can't push the older ones out. If it fails 3 times
-in 10 minutes systemd gives up: `systemctl status merc` shows it failed; look at `server.log`, and
-choose yourself (`merc-server restore list`, `restore <name>`, or `serve --allow-dirty`). By hand,
-`serve` without the option still refuses an unclean world and explains these choices.
+**After a crash** systemd starts it again (`Restart=on-failure`). The world is saved to `world.db`
+as consistent snapshots (every `snapshot_seconds`, and within a second of a login, logout, trade
+or admin edit), so the restart simply goes on from the last one: at most those seconds are lost,
+for everyone at once, and nothing is half-done. If it fails 3 times in 10 minutes systemd gives
+up: `systemctl status merc` shows it failed; look at `server.log` (and `merc-server restore list` /
+`restore <name>` to go back to a checkpoint on purpose).
 
-Old forms: `./server console` → `merc-server serve --allow-dirty`,
-`./server` → `merc-server serve` (or the `merc` service), `./start.sh`/`./shutdown.sh` → `systemctl start/stop merc` or `merc-server stop`, `./setup.sh` → `make deps && make install`, `./server pop|rem|light|skill|load|save` →
-`populate|remove|lights|skills|load-chars|save-chars`, `./password <name>` →
-`reset-password <name>`, `./respawn <n>` → `respawn <n>`.
+Old forms: `./server console` / `./server` → `merc-server serve` (or the `merc` service),
+`./start.sh`/`./shutdown.sh` → `systemctl start/stop merc` or `merc-server stop`, `./setup.sh` →
+`make deps && make install`, `./server pop|rem|light|skill` → `populate|remove|lights|skills`,
+`./password <name>` → `reset-password <name>`, `./respawn <n>` → `respawn <n>`. Gone with the
+`.dat` files: `load|save` / `load-chars|save-chars` (the per-player backup; the snapshots and
+checkpoints cover it) and `export-dat`.
 
 ## Settings
-The server reads `server.conf` from its directory (next to `.dat`) at start-up; without
+The server reads `server.conf` from its directory (next to `world.db`) at start-up; without
 it, defaults are used. `make install` puts a commented `server.conf.example` there and
 creates `server.conf` from it if there is none. Currently:
 * `export_dir`: where the god command `#save <player>` exports a player's login file
   (`<name>.moa`, the file the client opens with "Load") for account recovery.
   Default `.save`; created if missing.
-* `checkpoint_minutes` / `checkpoint_keep` / `checkpoint_dir` (15 / 4 / `.checkpoint`): consistent
-  copies of the world. The live files are changed in place, so a crash can leave a half-finished
-  tick in them; after one, `serve` refuses to start and offers `merc-server restore` (back to the
-  newest checkpoint; the replaced files are kept in `.checkpoint/replaced-*`) or `--allow-dirty`.
+* `snapshot_seconds` (10): how often the world is saved to `world.db` (only what changed, in one
+  transaction; a login, logout, trade or admin edit saves within a second anyway).
+* `checkpoint_minutes` / `checkpoint_keep` / `checkpoint_dir` (15 / 4 / `.checkpoint`): backups of
+  `world.db` (in the background) to go back to on purpose with `merc-server restore`; a crash
+  needs none.
 * `console_warnings` (1): while the server runs, show warnings on the console (lines about
   errors, failures, panics, "Server too slow"; at most 10 a minute). Player chat never counts.
 * `log_time_format` (`classic`): `iso` writes `2026-11-22 00:02:39` instead of `22.11.26 00:02:39`.
@@ -120,20 +127,24 @@ creates `server.conf` from it if there is none. Currently:
 
 ## Code
 The server is C++20 (`g++`), being moved step by step from the original C to a
-class-based design. Its data files and network protocol stay byte-identical to the
-original, so existing clients and world data keep working.
+class-based design. The game works on the world in memory (the original record layout);
+it is stored in `world.db` (SQLite), and the world's content (templates, map, placed items)
+is also kept as text in `content/`. The network protocol stays byte-identical to the
+original, so existing clients keep working.
 
-`merc-server simulate --ticks N --seed S [--script F] [--capture F]` runs the game without
-network, with a fixed random seed, a simulated clock and optional scripted players
-(see the top of `sim.cpp`). The same data, seed and script always give the same
-results, which is how each refactoring step is checked against the previous one.
-Run it on a copy of the data: it changes the files like the real server.
+`merc-server simulate --ticks N --seed S [--script F] [--capture F] [--world-out DIR]` runs the
+game without network, with a fixed random seed, a simulated clock and optional scripted
+players (see the top of `sim.cpp`). The same world, seed and script always give the same
+results, which is how each refactoring step is checked against the previous one
+(`--world-out` writes the world at the end as raw files, for hashing). Run it on a copy of
+the world: it saves to `world.db` like the real server.
 
 ## Tests
 `make test` builds and runs the unit tests (`tests/`, [doctest](../third_party/doctest/)):
 command line, settings, log, checkpoints and restore, the world files, entity handles,
 admin/ban/console commands, the line editor, game helpers, and a deterministic simulated
-session. They work on temporary copies of the repo's world. `make test-asan` runs them under
+session. They work on temporary copies of the test world (`make testworld`: the fresh world
+from `content/` after ten simulated minutes). `make test-asan` runs them under
 AddressSanitizer. The client has its own `make test` (Source/Client).
 
 `make check` runs everything to do before a commit: the unit tests, the golden run (the game

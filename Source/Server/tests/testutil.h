@@ -22,8 +22,12 @@ T v(T x)
 	return(x);
 }
 
-/* the Source/Server directory (the .dat snapshot, badnames.txt, ...) */
+/* the Source/Server directory (content/, badnames.txt, ...) */
 fs::path source_dir(void);
+
+/* the world the tests start from (make testworld: the fresh world after the
+   golden script, .obj/testworld/world.db) */
+fs::path test_world_db(void);
 
 /* a fresh directory under $TMPDIR, removed with everything in it */
 struct TempDir
@@ -45,11 +49,12 @@ struct Cwd
 	~Cwd();
 };
 
-/* a copy of the repo's world in <dir> (.dat, .save, .tmp, badnames/words) */
+/* a copy of the test world in <dir> (world.db, .save, .tmp, badnames/words) */
 void copy_world(const fs::path &dir);
 
-/* a private copy of the world, current directory, mapped (World::open);
-   closed and deleted afterwards */
+/* a private copy of the test world as the current directory, and the World
+   in memory loaded from it (without a Storage: nothing is saved unless a
+   test does it); closed and deleted afterwards */
 struct OpenWorld
 {
 	TempDir dir;
@@ -58,6 +63,9 @@ struct OpenWorld
 	OpenWorld();
 	~OpenWorld();
 };
+
+/* the first NPC in the World (the test world has players from 1 on) */
+int first_npc(void);
 
 /* what f() wrote to stdout / stderr */
 std::string capture_stdout(const std::function<void()> &f);

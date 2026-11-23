@@ -4,8 +4,7 @@
  * (step_driver), when it expires, and its look text. The meaning of the
  * item's data[] slots depends on the driver.
  *
- * Plain C enum so the C tools can use it too. The values are stored in the
- * data files (titem.dat, item.dat): never renumber. Names follow what the
+ * The values are stored in the world (world.db, content/): never renumber. Names follow what the
  * driver does and the item templates that use it.
  */
 #ifndef OPENMERC_ITEMDRIVERS_H

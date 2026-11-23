@@ -1,16 +1,18 @@
 /*
- * The world: the seven data files in .dat/, memory-mapped.
+ * The world: seven arrays of records in memory.
  *
- * MappedFile<T> owns one shared mapping of an array of T records; World
- * owns all seven. The game state *is* these mappings (MAP_SHARED), so a
- * change is in the file as soon as it is made; sync() only asks the kernel
- * to write it out.
+ * Records<T> owns one array of T; World owns all seven. The storage
+ * (storage.h) fills them at start-up from world.db and saves them back;
+ * the game only ever works on these arrays.
  *
  * The game code reaches the records through the one global `world`:
  * world.chars[cn], world.char_templates[n], world.items[in],
  * world.item_templates[n], world.map[m], world.effects[n] and
- * world.globals-> (S9 replaced the old pointers ch, ch_temp, it, it_temp,
- * map, fx and globs; data.h keeps them for the C tools only).
+ * world.globals->x.
+ *
+ * The records keep the original i386 layout (data.h): the database's
+ * field tables (record_fields.cpp) and import-dat (the old .dat files)
+ * rely on it.
  */
 #ifndef OPENMERC_WORLD_H
 #define OPENMERC_WORLD_H
@@ -19,75 +21,71 @@
 
 #include "data.h"
 
-/* untyped core of MappedFile (world.cpp) */
-class MappedRegion
+/* untyped core of Records (world.cpp) */
+class RecordRegion
 {
 public:
-	enum class Create { yes, no };
+	RecordRegion() = default;
+	~RecordRegion() { release(); }
+	RecordRegion(const RecordRegion &) = delete;
+	RecordRegion &operator=(const RecordRegion &) = delete;
 
-	MappedRegion() = default;
-	~MappedRegion() { unmap(); }
-	MappedRegion(const MappedRegion &) = delete;
-	MappedRegion &operator=(const MappedRegion &) = delete;
+	/* <bytes> of zeros, or copies of <fill> (<record> bytes) if given;
+	   false (logged) if there is no memory */
+	bool allocate(size_t bytes, size_t record, const void *fill);
+	void release();
 
-	/* maps the first <bytes> of <path>, read-write and shared. With
-	   Create::yes a missing file is created and a short one extended by
-	   appending copies of <fill> (<record> bytes; nullptr = zeros), as the
-	   original server did. With Create::no the file must exist and be
-	   big enough. Logs errors (to the server log with Create::yes, else
-	   stderr). */
-	bool map(const char *path, size_t bytes, size_t record, const void *fill, Create create);
-	bool sync(bool wait) const;     /* msync: MS_SYNC if wait, else MS_ASYNC */
-	void unmap();
-
-	bool is_mapped() const { return(base_!=nullptr); }
+	bool is_open() const { return(base_!=nullptr); }
 	const void *data_ptr() const { return(base_); }
+	void *data_ptr() { return(base_); }
 	size_t bytes() const { return(bytes_); }
-	const char *path() const { return(path_); }
 
 protected:
 	void *base_ = nullptr;
 	size_t bytes_ = 0;
-	const char *path_ = "";
 };
 
 template<typename T>
-class MappedFile : public MappedRegion
+class Records : public RecordRegion
 {
 public:
 	/* <count> records of T */
-	bool map(const char *path, size_t count, const T *fill = nullptr, Create create = Create::yes)
+	bool allocate(size_t count, const T *fill = nullptr)
 	{
-		return(MappedRegion::map(path, count * sizeof(T), sizeof(T), fill, create));
+		return(RecordRegion::allocate(count * sizeof(T), sizeof(T), fill));
 	}
 
 	T *data() const { return(static_cast<T *>(base_)); }
 	size_t count() const { return(bytes_ / sizeof(T)); }
 	T &operator[](size_t n) const { return(data()[n]); }
-	/* the first record: for one-record files (global.dat: world.globals->ticker) */
+	/* the first record: for the one-record table (world.globals->ticker) */
 	T *operator->() const { return(data()); }
 };
 
 class World
 {
 public:
-	MappedFile<struct map>       map;
-	MappedFile<struct character> chars;
-	MappedFile<struct character> char_templates;
-	MappedFile<struct item>      items;
-	MappedFile<struct item>      item_templates;
-	MappedFile<struct effect>    effects;
-	MappedFile<struct global>    globals;
+	Records<struct map>       map;
+	Records<struct character> chars;
+	Records<struct character> char_templates;
+	Records<struct item>      items;
+	Records<struct item>      item_templates;
+	Records<struct effect>    effects;
+	Records<struct global>    globals;
 
-	/* maps all seven files (creating or extending them if needed);
-	   false on failure */
-	bool open();
-	void sync(bool wait);           /* all files; logged */
-	void close();                   /* unmaps all seven */
+	/* an empty world: everything zero, the map plain ground (as the
+	   original made a new one); false (logged) if there is no memory */
+	bool create();
+	void close();                   /* frees all seven */
+	bool is_open() const { return(globals.is_open()); }
+
 	/* the seven arrays as raw files <dir>/{map,char,tchar,item,titem,
-	   effect,global}.dat (the on-disk layout): what the golden test
-	   hashes; false (logged) on failure */
+	   effect,global}.dat (the original .dat layout): write_image is what
+	   the golden test hashes; read_image reads an old world's .dat files
+	   (import-dat; a longer file is fine, the repo's global.dat was padded
+	   to 4 KB). false (logged) on failure */
 	bool write_image(const char *dir) const;
+	bool read_image(const char *dir);
 };
 
 extern World world;

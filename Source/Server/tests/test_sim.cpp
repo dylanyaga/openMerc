@@ -37,7 +37,7 @@ static int simulate_in(const fs::path &dir, long ticks, unsigned int seed)
 		{
 			_exit(99);
 		}
-		rc = cmd_simulate(ticks, seed, "test.sim", "capture.bin", nullptr, "sim.log");
+		rc = cmd_simulate(ticks, seed, "test.sim", "capture.bin", "image", "sim.log");
 		_exit(rc);
 	}
 	REQUIRE(pid>0);
@@ -57,7 +57,7 @@ TEST_CASE("simulate: a scripted session is deterministic")
 	for (const char *f : { "map.dat", "char.dat", "tchar.dat", "item.dat", "titem.dat", "effect.dat", "global.dat" })
 	{
 		INFO(f);
-		CHECK(read_file(a.path / ".dat" / f)==read_file(b.path / ".dat" / f));
+		CHECK(read_file(a.path / "image" / f)==read_file(b.path / "image" / f));
 	}
 	/* the player got the game, byte for byte the same both times (packets
 	   no longer carry leftover stack bytes) */
@@ -76,11 +76,12 @@ TEST_CASE("simulate: the world changes, and the shutdown leaves it clean")
 	std::string before;
 
 	copy_world(a.path);
-	before = read_file(a.path / ".dat/char.dat");
+	REQUIRE(simulate_in(a.path, 0, 7)==0);         /* just start and shut down */
+	before = read_file(a.path / "image/char.dat");
 	REQUIRE(simulate_in(a.path, 400, 7)==0);
-	CHECK(read_file(a.path / ".dat/char.dat")!=before);     /* a character was created */
+	CHECK(read_file(a.path / "image/char.dat")!=before);     /* a character was created */
 
-	std::string g = read_file(a.path / ".dat/global.dat");
-	REQUIRE(g.size()>=sizeof(struct global));      /* the repo's file is padded to 4 KB */
+	std::string g = read_file(a.path / "image/global.dat");
+	REQUIRE(g.size()==sizeof(struct global));
 	CHECK((((const struct global *)g.data())->flags & GF_DIRTY)==0);
 }

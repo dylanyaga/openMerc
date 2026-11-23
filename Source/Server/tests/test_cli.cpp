@@ -6,6 +6,7 @@
 #include <cstdlib>
 #include <unistd.h>
 
+#include "db.h"
 #include "server.h"
 
 static bool has(const std::string &s, const char *text)
@@ -32,7 +33,11 @@ TEST_CASE("cli: usage, help, version")
 
 TEST_CASE("cli: bad command lines exit 2 with a reason")
 {
+	TempDir d;
 	std::string err;
+
+	copy_world(d.path);         /* a world, so only the command line is wrong */
+	Cwd here(d.path);
 
 	CHECK(run_cli({ "frobnicate" }, nullptr, &err)==2);
 	CHECK(has(err, "unknown command \"frobnicate\""));
@@ -53,8 +58,10 @@ TEST_CASE("cli: bad command lines exit 2 with a reason")
 	CHECK(has(err, "needs --ticks and --seed"));
 	CHECK(run_cli({ "reset-password" }, nullptr, &err)==2);
 	CHECK(run_cli({ "help", "nosuch" }, nullptr, &err)==2);
-	CHECK(run_cli({ "serve", "--allow-dirty", "--restore-if-dirty" }, nullptr, &err)==2);
-	CHECK(has(err, "exclude each other"));
+	CHECK(run_cli({ "load-chars" }, nullptr, &err)==2);
+	CHECK(has(err, "the per-player backup (.tmp/<cn>.chdat) is gone"));
+	CHECK(run_cli({ "export-dat" }, nullptr, &err)==2);
+	CHECK(has(err, "the .dat files are gone"));
 	CHECK(run_cli({ "--allow-dirty=yes", "serve" }, nullptr, &err)==2);
 	CHECK(has(err, "takes no value"));
 }
@@ -82,7 +89,8 @@ TEST_CASE("cli: init, then status on the new world")
 	std::string out, err;
 
 	REQUIRE(run_cli({ "init", w.string(), "--from", source_dir().string() }, &out, &err)==0);
-	CHECK(fs::file_size(w / ".dat/char.dat")==CHARSIZE);
+	CHECK(fs::exists(w / "world.db"));
+	CHECK_FALSE(fs::exists(w / ".dat"));
 	CHECK(fs::exists(w / ".save"));
 	CHECK(fs::exists(w / "badwords.txt"));
 	CHECK(fs::exists(w / "server.conf"));
@@ -91,7 +99,7 @@ TEST_CASE("cli: init, then status on the new world")
 	CHECK(run_cli({ "init", w.string(), "--from", source_dir().string() }, nullptr, &err)==1);
 	CHECK(has(err, "already holds a world"));
 	CHECK(run_cli({ "init", (d.path / "x").string(), "--from", d.path.string() }, nullptr, &err)==1);
-	CHECK(has(err, "no world snapshot"));
+	CHECK(has(err, "no content/ in"));
 
 	CHECK(run_cli({ "--data-dir", w.string(), "status" }, &out)==3);   /* 3 = not running */
 	CHECK(has(out, "No server is running"));
@@ -119,27 +127,44 @@ TEST_CASE("cli: world-changing commands need a confirmation")
 		return;
 	}
 	copy_world(d.path);
-	std::string before = read_file(d.path / ".dat/char.dat");
-	for (const char *cmd : { "wipe", "remove", "populate", "load-chars", "restore" })
+	std::string before = read_file(d.path / "world.db");
+	for (const char *cmd : { "wipe", "remove", "populate", "import-dat", "load-content", "restore" })
 	{
 		CHECK(run_cli({ "--data-dir", d.path.string(), cmd }, nullptr, &err)==2);
 		CHECK(has(err, "confirm it with --yes"));
 	}
-	CHECK(read_file(d.path / ".dat/char.dat")==before);    /* nothing changed */
+	CHECK(read_file(d.path / "world.db")==before);    /* nothing changed */
 }
 
-TEST_CASE("cli: reset-password and respawn on the files")
+static long long db_value(const fs::path &db_path, const char *sql)
+{
+	Db db;
+
+	REQUIRE(db.open(db_path.c_str(), false));
+	Stmt st(db, sql);
+	REQUIRE(st.step());
+	return(st.int64(0));
+}
+
+TEST_CASE("cli: reset-password and respawn on world.db (no server running)")
 {
 	TempDir d;
 	std::string out, err;
+	fs::path db = d.path / "world.db";
 
 	copy_world(d.path);
 	CHECK(run_cli({ "--data-dir", d.path.string(), "reset-password", "Nosuchnamezz" }, nullptr, &err)==1);
 	CHECK(has(err, "no player named"));
+	long long pass1 = db_value(db, "SELECT pass1 FROM characters WHERE id=1");
+	CHECK(run_cli({ "--data-dir", d.path.string(), "reset-password", "Dorun" }, &out)==0);
+	CHECK(has(out, "Dorun"));
+	CHECK(db_value(db, "SELECT pass1 FROM characters WHERE id=1")!=pass1);     /* saved */
+
 	CHECK(run_cli({ "--data-dir", d.path.string(), "respawn", "Gatekeeper" }, &out)==0);
 	CHECK(has(out, "51: Gatekeeper"));
 	CHECK(run_cli({ "--data-dir", d.path.string(), "respawn", "7" }, &out)==0);
 	CHECK(has(out, "when the server next runs"));
+	CHECK(db_value(db, "SELECT reset_char FROM globals")==7);
 }
 
 TEST_CASE("cli: bash completion script")

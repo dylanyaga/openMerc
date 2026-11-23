@@ -1,6 +1,6 @@
 /*
  * merc-server attach / status / stop: clients of a running server's console
- * socket (server.sock next to .dat/, owner only; see console.cpp).
+ * socket (server.sock next to world.db, owner only; see console.cpp).
  *
  *   attach         the console, as if typed in the server's own terminal;
  *                  detach (or Ctrl+D) leaves it running
@@ -22,6 +22,7 @@
 #include <sys/un.h>
 #include <unistd.h>
 
+#include "db_schema.h"
 #include "server.h"
 #include "cli.h"
 #include "console.h"
@@ -74,7 +75,7 @@ static bool send_all(int fd, const std::string &s)
 }
 
 /* one command; prints the reply (the server closes when done) */
-static bool once(const std::string &command)
+bool console_once(const std::string &command)
 {
 	char buf[4096];
 	ssize_t n;
@@ -118,9 +119,8 @@ static void print_checkpoint(void)
 
 int cmd_status(void)
 {
-	struct global g;
 	char cwd[4096];
-	int pid = running_server_pid(), fd;
+	int pid = running_server_pid();
 
 	config_load_quiet();
 	if (!getcwd(cwd, sizeof(cwd)))
@@ -130,7 +130,7 @@ int cmd_status(void)
 	if (pid)
 	{
 		printf("Server running (pid %d) in %s.\n", pid, cwd);
-		if (!once("stats"))
+		if (!console_once("stats"))
 		{
 			printf("(its console socket does not answer)\n");
 		}
@@ -139,15 +139,17 @@ int cmd_status(void)
 	}
 
 	printf("No server is running in %s.\n", cwd);
-	fd = open(DATDIR "/global.dat", O_RDONLY);
-	if (fd!=-1 && read(fd, &g, sizeof(g))==(ssize_t)sizeof(g))
+	switch (db_world_dirty())
 	{
-		printf((g.flags & GF_DIRTY) ? "It was NOT shut down cleanly: merc-server serve explains the choices.\n"
-		       : "It was shut down cleanly.\n");
-	}
-	if (fd!=-1)
-	{
-		close(fd);
+	case 1:
+		printf("It was NOT shut down cleanly: it starts from the database's last snapshot.\n");
+		break;
+	case 0:
+		printf("It was shut down cleanly.\n");
+		break;
+	default:
+		printf("There is no world here (%s).\n", db_file());
+		break;
 	}
 	print_checkpoint();
 	return(3);      /* like a service manager's "not running" */
@@ -163,7 +165,7 @@ int cmd_stop(const char *args)
 		fprintf(stderr, "merc-server: no server is running here\n");
 		return(1);
 	}
-	if (!once(std::string("shutdown") + (args && *args ? std::string(" ") + args : "")))
+	if (!console_once(std::string("shutdown") + (args && *args ? std::string(" ") + args : "")))
 	{
 		if (!now)
 		{

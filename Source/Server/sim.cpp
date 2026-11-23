@@ -2,13 +2,15 @@
  * Deterministic simulation: runs the game without sockets, with a fixed
  * random seed and a simulated clock, optionally with scripted players, and
  * captures everything the server sends them. Two runs from the same data,
- * seed and script produce byte-identical data files and output, so a run of
+ * seed and script produce byte-identical worlds and output, so a run of
  * one server build can be compared against another (a golden test for the
  * refactoring).
  *
  *   merc-server simulate --ticks N --seed S [--script FILE] [--capture FILE]
+ *                        [--world-out DIR]
  *
- * Works on the data in the current directory (use a copy). The script has
+ * Works on the world in the current directory (use a copy: it is saved to
+ * world.db at the end); --world-out writes it as raw files too. The script has
  * one command per line, "<tick> <command> [args]", executed before that
  * tick (numbered from 0); lines starting with '#' are comments:
  *

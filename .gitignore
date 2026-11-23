@@ -8,10 +8,10 @@ Source/Server/.vscode/*
 Source/Server/\.obj/
 
 Source/Server/merc-server
-Source/Server/acct.cgi
-Source/Server/info.cgi
 Source/Server/run/
 Source/Server/world.db*
+# an old world's files (the world is in world.db since P5.8)
+Source/Server/.dat/
 
 # agent notes (not committed)
 __pycache__/

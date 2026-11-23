@@ -48,9 +48,6 @@ int pop_create_item(int temp, int cn);
 void pop_update(void);
 void pop_skill(void);
 void reset_changed_items(void);
-void pop_save_all_chars(void);
-void pop_save_char(int nr);
-void pop_load_all_chars(void);
 
 // -- tick --
 void tick(void);

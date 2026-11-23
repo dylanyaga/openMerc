@@ -11,8 +11,9 @@
 
 #include "record_db.h"
 
-/* world.globals as the one row of globals; loading keeps the live GF_DIRTY
-   bit (it belongs to the open files) and the i386 padding */
+/* world.globals as the one row of globals (GF_DIRTY too: set while a
+   server runs, so a database left by a crash says so); loading keeps the
+   i386 padding */
 class GlobalsTable : public SlotTable
 {
 public:

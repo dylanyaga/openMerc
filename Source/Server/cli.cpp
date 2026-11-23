@@ -20,8 +20,10 @@
 #include <unistd.h>
 #include <vector>
 
+#include "db_schema.h"
 #include "server.h"
 #include "cli.h"
+#include "config.h"
 #include "content.h"
 #include "checkpoint.h"
 #include "console.h"
@@ -43,23 +45,23 @@ struct Option
 };
 
 const Option options[] = {
-	{ "data-dir",    0,             true,  "DIR   the world to use: DIR/.dat (default: $MERC_DATA_DIR, else the current directory)" },
+	{ "data-dir",    0,             true,  "DIR   the world to use: DIR/world.db (default: $MERC_DATA_DIR, else the current directory)" },
 	{ "log-file",    O_LOG,         true,  "FILE  log to FILE (serve: default server.log, also shown on the terminal)" },
 	{ "port",        O_PORT,        true,  "N     TCP port (default: $MERC_PORT, else 5555)" },
-	{ "allow-dirty", O_ALLOW_DIRTY, false, "      start even though the world was not shut down cleanly" },
-	{ "restore-if-dirty", O_RESTORE_DIRTY, false, "      if not shut down cleanly: restore the newest checkpoint, then start (for services)" },
+	{ "allow-dirty", O_ALLOW_DIRTY, false, "      (no longer needed: after a crash the world is the database's last snapshot)" },
+	{ "restore-if-dirty", O_RESTORE_DIRTY, false, "      (no longer needed: after a crash the world is the database's last snapshot)" },
 	{ "ticks",       O_TICKS,       true,  "N     ticks to simulate (18 per second of game time)" },
 	{ "seed",        O_SEED,        true,  "N     random seed" },
 	{ "script",      O_SCRIPT,      true,  "FILE  scripted players (format: top of sim.cpp)" },
 	{ "capture",     O_CAPTURE,     true,  "FILE  write everything sent to the scripted players to FILE" },
 	{ "world-out",   O_WORLD_OUT,   true,  "DIR   write the world at the end to DIR, one raw file per table (the golden test)" },
 	{ "yes",         O_YES,         false, "      don't ask for confirmation (scripts)" },
-	{ "from",        O_FROM,        true,  "DIR   init: the world snapshot to copy (default: next to merc-server)" },
+	{ "from",        O_FROM,        true,  "DIR   init: the source tree with content/ (default: where merc-server is)" },
 	{ "help",        0,             false, "      show help" },
 	{ "version",     0,             false, "      show the version" },
 };
 
-enum class Cmd { serve, maintenance, simulate, reset_password, respawn, restore, migrate, import_dat, export_dat, dump_content, load_content, api, admin_user, attach, status, stop, init, completion, help };
+enum class Cmd { serve, maintenance, simulate, reset_password, respawn, restore, migrate, import_dat, dump_content, load_content, api, admin_user, attach, status, stop, init, completion, help };
 
 struct Command
 {
@@ -87,10 +89,6 @@ const Command commands[] = {
 	  "recompute the light map", true, nullptr },
 	{ "skills", Cmd::maintenance, MaintJob::skills, O_LOG, 0, 0, "",
 	  "bring players' skills in line with their templates", true, nullptr },
-	{ "load-chars", Cmd::maintenance, MaintJob::load_chars, O_LOG | O_YES, 0, 0, "",
-	  "load all players back from .tmp/<cn>.chdat (see save-chars)", true, "load-chars" },
-	{ "save-chars", Cmd::maintenance, MaintJob::save_chars, O_LOG, 0, 0, "",
-	  "save all players to .tmp/<cn>.chdat", true, nullptr },
 	{ "simulate", Cmd::simulate, {}, O_TICKS | O_SEED | O_SCRIPT | O_CAPTURE | O_WORLD_OUT | O_LOG, 0, 0, "",
 	  "run the game without network, deterministically (on a copy of the world!)", true, nullptr },
 	{ "reset-password", Cmd::reset_password, {}, 0, 1, 1, "<player>",
@@ -104,13 +102,11 @@ const Command commands[] = {
 	{ "stop", Cmd::stop, {}, 0, 0, 20, "[now | <minutes> [reason] | cancel]",
 	  "shut the server down (now: wait until it is down) or plan a shutdown", false, nullptr },
 	{ "restore", Cmd::restore, {}, O_YES, 0, 1, "[list|<checkpoint>]",
-	  "put the newest (or a named) checkpoint back in .dat/; list shows them", true, "restore" },
+	  "put the newest (or a named) checkpoint back as world.db; list shows them", true, "restore" },
 	{ "migrate", Cmd::migrate, {}, 0, 0, 0, "",
 	  "create the database (world.db) or bring its schema up to date", true, nullptr },
-	{ "import-dat", Cmd::import_dat, {}, O_YES, 0, 0, "",
-	  "copy players, globals, bans, templates and the map from .dat into the database", true, "import" },
-	{ "export-dat", Cmd::export_dat, {}, O_YES, 0, 0, "",
-	  "copy players, globals, bans, templates and the map from the database back into .dat", true, "export" },
+	{ "import-dat", Cmd::import_dat, {}, O_YES, 0, 1, "[dir]",
+	  "replace the world in world.db by an old world's .dat files (dir: default .dat; also an old checkpoint)", true, "import" },
 	{ "dump-content", Cmd::dump_content, {}, 0, 0, 1, "[dir]",
 	  "write the templates, placed items and map as text files (default content/)", true, nullptr },
 	{ "load-content", Cmd::load_content, {}, O_YES, 0, 1, "[dir]",
@@ -120,7 +116,7 @@ const Command commands[] = {
 	{ "admin-user", Cmd::admin_user, {}, 0, 1, 3, "list | add <name> <role> | passwd <name> | role <name> <role> | remove <name>",
 	  "manage the web admin accounts (roles: admin, builder, moderator)", false, nullptr },
 	{ "init", Cmd::init, {}, O_FROM, 1, 1, "<dir>",
-	  "create a new world in <dir> from the .dat snapshot (and server.conf from the example)", false, nullptr },
+	  "create a new world in <dir> from content/ (populated; and server.conf from the example)", false, nullptr },
 	{ "completion", Cmd::completion, {}, 0, 1, 1, "bash",
 	  "print a bash completion script (source <(merc-server completion bash))", false, nullptr },
 	{ "help", Cmd::help, {}, 0, 0, 1, "[command]", "show help", false, nullptr },
@@ -130,7 +126,15 @@ const Command commands[] = {
 const struct { const char *old_word, *now; } old_words[] = {
 	{ "console", "serve" },
 	{ "pop", "populate" }, { "rem", "remove" }, { "light", "lights" }, { "skill", "skills" },
-	{ "load", "load-chars" }, { "save", "save-chars" },
+};
+
+/* commands that are gone, and why */
+const char *const GONE_CHARS = "the per-player backup (.tmp/<cn>.chdat) is gone: the world, players too, is saved "
+                               "in world.db every few seconds; checkpoints and merc-server restore go back further";
+const struct { const char *word, *why; } gone_words[] = {
+	{ "load-chars", GONE_CHARS }, { "save-chars", GONE_CHARS }, { "load", GONE_CHARS }, { "save", GONE_CHARS },
+	{ "export-dat", "the .dat files are gone: the world lives in world.db (merc-server dump-content writes its "
+	                "content as text)" },
 };
 
 const Command *find_command(const char *name)
@@ -430,6 +434,13 @@ int cli_main(int argc, char *argv[])
 				return(usage_error("\"%s\" is now \"merc-server %s\"", w.old_word, w.now));
 			}
 		}
+		for (const auto &w : gone_words)
+		{
+			if (args[0]==w.word)
+			{
+				return(usage_error("\"%s\": %s", w.word, w.why));
+			}
+		}
 		return(usage_error("unknown command \"%s\"", args[0].c_str()));
 	}
 	if (opt("help") || c->cmd==Cmd::help)
@@ -490,12 +501,16 @@ int cli_main(int argc, char *argv[])
 		        opt("data-dir") ? "" : " (MERC_DATA_DIR)", strerror(errno));
 		return(1);
 	}
-	if (stat(DATDIR, &st) || !S_ISDIR(st.st_mode))
+	config_load_quiet();        /* db_file */
+	/* import-dat and migrate make one; restore can bring one back */
+	if (c->cmd!=Cmd::import_dat && c->cmd!=Cmd::migrate && c->cmd!=Cmd::restore &&
+	    (stat(db_file(), &st) || !S_ISREG(st.st_mode)))
 	{
 		char cwd[PATH_MAX];
 
-		fprintf(stderr, "merc-server: no world here: %s/" DATDIR " does not exist (use --data-dir)\n",
-		        getcwd(cwd, sizeof(cwd)) ? cwd : ".");
+		fprintf(stderr, "merc-server: no world here: %s/%s does not exist (use --data-dir; merc-server init <dir> "
+		        "makes a new world, import-dat brings in an old one's .dat files)\n",
+		        getcwd(cwd, sizeof(cwd)) ? cwd : ".", db_file());
 		return(1);
 	}
 	if (c->needs_stopped && (pid = running_server_pid()))
@@ -541,10 +556,6 @@ int cli_main(int argc, char *argv[])
 
 		so.allow_dirty = opt("allow-dirty")!=nullptr;
 		so.restore_if_dirty = opt("restore-if-dirty")!=nullptr;
-		if (so.allow_dirty && so.restore_if_dirty)
-		{
-			return(usage_error("--allow-dirty and --restore-if-dirty exclude each other%s", ""));
-		}
 		so.log_file = log_file;
 		if (opt("port"))
 		{
@@ -618,9 +629,7 @@ int cli_main(int argc, char *argv[])
 	case Cmd::api:
 		return(cmd_api(args[1].c_str()));
 	case Cmd::import_dat:
-		return(cmd_players_dat(true));
-	case Cmd::export_dat:
-		return(cmd_players_dat(false));
+		return(cmd_import_dat(args.size()>1 ? args[1].c_str() : DATDIR));
 	case Cmd::init:         /* handled before the world checks */
 	case Cmd::completion:
 	case Cmd::help:

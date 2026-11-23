@@ -1,17 +1,13 @@
 /*
- * World checkpoints: consistent copies of the seven data files.
+ * World checkpoints: copies of world.db to go back to.
  *
- * The live .dat files are shared mmaps that the game changes in place, so
- * after a crash they can hold a half-done tick, and after a power cut the
- * files can even be from different moments. A checkpoint copies all seven
- * mappings between two ticks (one consistent instant), then a background
- * thread writes the copy to a temporary directory, fsyncs it and renames
- * it into place: a checkpoint is either complete or absent.
- *
- * With storage = sqlite a checkpoint is instead an online backup of
- * world.db (SQLite's backup API, on the background thread, no pause in the
- * game loop): the database's last committed snapshot. restore without a
- * name takes the newest checkpoint of the configured storage's kind.
+ * world.db itself is always one consistent moment (every snapshot is one
+ * transaction), so a crash needs no checkpoint; they are for going back
+ * further (a bad edit, a broken world). A checkpoint is an online backup
+ * of world.db (SQLite's backup API, on a background thread, no pause in
+ * the game loop): the database's last committed snapshot, written to a
+ * temporary directory, fsynced and renamed into place, so it is either
+ * complete or absent. restore without a name takes the newest.
  *
  * Settings (server.conf): checkpoint_minutes (default 15, 0 = off),
  * checkpoint_keep (default 4), checkpoint_dir (default .checkpoint).
@@ -20,8 +16,7 @@
 #ifndef OPENMERC_CHECKPOINT_H
 #define OPENMERC_CHECKPOINT_H
 
-/* serve: read the settings and take the first checkpoint (first=false: the
-   world was just restored from the newest one, so don't add a copy of it) */
+/* serve: read the settings and take the first checkpoint */
 void checkpoint_start(bool first = true);
 void checkpoint_configure(void); /* (re)read the settings (config reload) */
 void checkpoint_poll(void);     /* once per game loop pass: take one when due */

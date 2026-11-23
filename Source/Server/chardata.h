@@ -8,8 +8,7 @@
  * corpses. Slots 0-9 of an NPC belong to its exclusive driver (merchant,
  * lab solver, ...) and are not named here.
  *
- * Plain C enum so the C tools can use it too. The values are part of the
- * data files: never renumber.
+ * The values are part of the world (world.db, content/): never renumber.
  */
 #ifndef OPENMERC_CHARDATA_H
 #define OPENMERC_CHARDATA_H

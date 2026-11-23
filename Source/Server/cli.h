@@ -1,6 +1,6 @@
 /*
  * The merc-server commands (cli.cpp parses the command line and calls these).
- * All of them run in the data directory (the one holding .dat/).
+ * All of them run in the data directory (the one holding world.db).
  */
 #ifndef OPENMERC_CLI_H
 #define OPENMERC_CLI_H
@@ -13,12 +13,14 @@
 struct ServeOptions
 {
 	int port = 5555;
-	bool allow_dirty = false;       /* start even if not shut down cleanly */
-	bool restore_if_dirty = false;  /* if not shut down cleanly: restore the newest checkpoint, then start */
+	/* --allow-dirty, --restore-if-dirty: accepted for old scripts and
+	   service files, no effect since the database (P5.8) */
+	bool allow_dirty = false;
+	bool restore_if_dirty = false;
 	const char *log_file = nullptr; /* nullptr: server.log (always also shown on the terminal) */
 };
 
-enum class MaintJob { populate, remove, wipe, lights, skills, load_chars, save_chars };
+enum class MaintJob { populate, remove, wipe, lights, skills };
 
 /* server.cpp */
 int cmd_serve(const ServeOptions &opt);
@@ -42,9 +44,9 @@ int cmd_api(const char *path);
 /* merc-server admin-user list|add|passwd|role|remove (admin.cpp) */
 int cmd_admin_user(const std::vector<std::string> &args);
 
-/* merc-server import-dat (import true) / export-dat: the players between
-   .dat and world.db (admin.cpp) */
-int cmd_players_dat(bool import);
+/* merc-server import-dat [dir]: an old world's .dat files into world.db
+   (admin.cpp) */
+int cmd_import_dat(const char *dir);
 
 /* admin.cpp: the same jobs on the arrays as mapped (used by the console) */
 int admin_reset_password(const char *name, std::string &msg);

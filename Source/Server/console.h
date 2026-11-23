@@ -24,6 +24,9 @@ bool console_colour_wanted(void);
 int cmd_attach(void);
 int cmd_status(void);
 int cmd_stop(const char *args);
+/* one command on the running server's console (@once), its output
+   printed; false if the console socket does not answer */
+bool console_once(const std::string &command);
 
 /* svr_god.cpp: the ban list, for the console */
 int ban_character(const char *creator, int co, std::string &msg);

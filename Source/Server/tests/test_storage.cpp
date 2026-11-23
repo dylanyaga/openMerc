@@ -1,6 +1,6 @@
 /*
- * Storage (storage.h): choosing it from server.conf, and the game calling
- * its hooks (a recording storage around DatStorage, in a simulated session).
+ * Storage (storage.h): server.conf, and the game calling its hooks (a
+ * recording storage around SqliteStorage, in a simulated session).
  */
 #include "testutil.h"
 
@@ -10,11 +10,12 @@
 
 #include "server.h"
 #include "cli.h"
+#include "logfile.h"
 #include "config.h"
 #include "storage.h"
 #include "db.h"
 
-TEST_CASE("storage: server.conf picks it; dat is the default")
+TEST_CASE("storage: sqlite is the only one; storage = dat explains import-dat")
 {
 	TempDir d;
 	Cwd cwd(d.path);
@@ -22,40 +23,42 @@ TEST_CASE("storage: server.conf picks it; dat is the default")
 	write_file("server.conf", "");
 	REQUIRE(config_load("server.conf")==0);
 	CHECK(storage_select());
-	CHECK(std::string(storage().name())=="dat");
+	CHECK(std::string(storage().name())=="sqlite");
+
+	write_file("server.conf", "storage = sqlite\n");
+	REQUIRE(config_load("server.conf")==0);
+	CHECK(storage_select());
 
 	write_file("server.conf", "storage = dat\n");
 	REQUIRE(config_load("server.conf")==0);
-	CHECK(storage_select());
+	log_open(nullptr, false);           /* the log to stdout (another test may have left a file open) */
+	std::string out = capture_stdout([] { CHECK_FALSE(storage_select()); });
+	CHECK(out.find("import-dat")!=std::string::npos);
 
 	write_file("server.conf", "storage = floppy\n");
 	REQUIRE(config_load("server.conf")==0);
 	CHECK_FALSE(storage_select());
-	CHECK(std::string(storage().name())=="dat");    /* unchanged */
 
 	write_file("server.conf", "");
 	REQUIRE(config_load("server.conf")==0);
 }
 
-/* DatStorage underneath (the game needs the files); writes every call to a
-   log file, one line each */
-class RecordingStorage : public DatStorage
+/* SqliteStorage underneath (the game needs a world); writes every call to
+   a log file, one line each */
+class RecordingStorage : public SqliteStorage
 {
 public:
 	explicit RecordingStorage(FILE *f) : f_(f) {}
 
-	bool open() override { fprintf(f_, "open\n"); return(DatStorage::open()); }
-	void sync(bool wait) override { fprintf(f_, "sync %d\n", wait); DatStorage::sync(wait); }
-	void close() override { fprintf(f_, "close\n"); DatStorage::close(); }
-	void player_login(int cn) override { fprintf(f_, "login %d\n", cn); }
-	void player_logout(int cn) override { fprintf(f_, "logout %d\n", cn); }
-	void save_player(int cn) override { saves_++; DatStorage::save_player(cn); }
-	void transfer(int cn, int co) override { fprintf(f_, "transfer %d %d\n", cn, co); }
-	void finish() { fprintf(f_, "saves %d\n", saves_); }
+	bool open() override { fprintf(f_, "open\n"); return(SqliteStorage::open()); }
+	void sync(bool wait) override { fprintf(f_, "sync %d\n", wait); SqliteStorage::sync(wait); }
+	void close() override { fprintf(f_, "close\n"); SqliteStorage::close(); }
+	void player_login(int cn) override { fprintf(f_, "login %d\n", cn); SqliteStorage::player_login(cn); }
+	void player_logout(int cn) override { fprintf(f_, "logout %d\n", cn); SqliteStorage::player_logout(cn); }
+	void transfer(int cn, int co) override { fprintf(f_, "transfer %d %d\n", cn, co); SqliteStorage::transfer(cn, co); }
 
 private:
 	FILE *f_;
-	int saves_ = 0;
 };
 
 TEST_CASE("storage: a session opens, logs in, saves, logs out and closes through it")
@@ -84,7 +87,6 @@ TEST_CASE("storage: a session opens, logs in, saves, logs out and closes through
 		RecordingStorage rec(f);
 		storage_override(&rec);
 		rc = cmd_simulate(400, 3, "test.sim", "capture.bin", nullptr, "sim.log");
-		rec.finish();
 		fclose(f);
 		_exit(rc);
 	}
@@ -107,8 +109,6 @@ TEST_CASE("storage: a session opens, logs in, saves, logs out and closes through
 	int cn_in = atoi(calls.c_str() + login + 6), cn_out = atoi(calls.c_str() + logout + 7);
 	CHECK(cn_in>0);
 	CHECK(cn_in==cn_out);
-	/* 400 ticks (0..399): the clock offers a character every 32 */
-	CHECK(calls.find("saves 13\n")!=std::string::npos);
 }
 
 namespace {
@@ -145,48 +145,54 @@ const char *const session =
 
 } // namespace
 
-TEST_CASE("storage sqlite: refuses a world without a database")
+TEST_CASE("storage: refuses a directory without a world")
 {
 	TempDir d;
 
-	copy_world(d.path);
-	write_file(d.path / "server.conf", "storage = sqlite\n");
+	write_file(d.path / "server.conf", "");
 	CHECK(simulate_in(d.path, session, 10)!=0);
-	CHECK(read_file(d.path / "sim.log").find("import-dat")!=std::string::npos);
+	std::string log = read_file(d.path / "sim.log");
+	CHECK(log.find("no world here")!=std::string::npos);
+	CHECK(log.find("merc-server init")!=std::string::npos);
 }
 
-TEST_CASE("storage sqlite: the same session as with dat; the world ends up in world.db")
+namespace {
+
+int db_int(const fs::path &path, const char *sql)
+{
+	Db db;
+
+	REQUIRE(db.open(path.c_str(), false));
+	Stmt st(db, sql);
+	REQUIRE(st.step());
+	return(st.integer(0));
+}
+
+const char *const PLAYERS = "SELECT count(*) FROM characters WHERE is_player=1 AND used!=0 AND is_body=0";
+
+}
+
+TEST_CASE("storage: a session ends up in world.db, saved as snapshots")
 {
 	TempDir a, b;
-	std::string out, err;
 
 	copy_world(a.path);
 	copy_world(b.path);
-	REQUIRE(run_cli({ "--data-dir", b.path.string(), "import-dat", "--yes" }, &out, &err)==0);
-	write_file(b.path / "server.conf", "storage = sqlite\nsnapshot_seconds = 2\n");
+	write_file(a.path / "server.conf", "snapshot_seconds = 2\n");
+	int players = db_int(a.path / "world.db", PLAYERS), ticker = db_int(a.path / "world.db", "SELECT ticker FROM globals");
 
 	REQUIRE(simulate_in(a.path, session, 400)==0);
 	REQUIRE(simulate_in(b.path, session, 400)==0);
-	CHECK(read_file(a.path / "capture.bin")==read_file(b.path / "capture.bin"));
-	for (const char *f : { "char.dat", "item.dat", "effect.dat", "tchar.dat", "titem.dat", "global.dat", "map.dat" })
-	{
-		INFO(f);
-		CHECK(read_file(a.path / ".dat" / f)==read_file(b.path / ".dat" / f));
-	}
+	CHECK(read_file(a.path / "capture.bin")==read_file(b.path / "capture.bin"));   /* the snapshot rhythm changes nothing */
 
-	std::string log = read_file(b.path / "sim.log");
+	std::string log = read_file(a.path / "sim.log");
 	INFO(log.substr(log.size()>3000 ? log.size() - 3000 : 0));
 	CHECK(log.find("Storage sqlite: loaded globals 1")!=std::string::npos);
 	CHECK(log.find("Storage sqlite: the world saved in world.db")!=std::string::npos);
 	CHECK(log.find("failed: 0")!=std::string::npos);
 	CHECK(log.find("ERROR")==std::string::npos);
 
-	Db db;
-	REQUIRE(db.open((b.path / "world.db").c_str(), false));
-	Stmt st(db, "SELECT count(*) FROM characters WHERE is_player=1 AND used!=0 AND is_body=0");
-	REQUIRE(st.step());
-	CHECK(st.integer(0)==5);    /* the 4 imported and the new one */
-	Stmt ticker(db, "SELECT ticker FROM globals");
-	REQUIRE(ticker.step());
-	CHECK(ticker.integer(0)>=400);
+	CHECK(db_int(a.path / "world.db", PLAYERS)==players + 1);      /* the new one */
+	CHECK(db_int(a.path / "world.db", "SELECT ticker FROM globals")>=ticker + 400);
+	CHECK(db_int(a.path / "world.db", "SELECT flags FROM globals") % 64 < 32);     /* GF_DIRTY cleared at the end */
 }

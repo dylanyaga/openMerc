@@ -3915,13 +3915,6 @@ static void tick_clock(int hour)
 	world.globals->uptime++;
 
 	world.globals->uptime_per_hour[hour]++;
-
-	/* legacy: ticker is a multiple of 32 here, so only characters whose
-	   number is a multiple of 32 are ever offered (kept as it was) */
-	if ((world.globals->ticker & 31)==0)
-	{
-		storage().save_player(world.globals->ticker % MAXCHARS);
-	}
 }
 
 /* send each playing (or leaving) client its tick, count who is online */

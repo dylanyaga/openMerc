@@ -13,6 +13,7 @@
 #include "content.h"
 #include "server.h"
 #include "storage.h"
+#include "world.h"
 #include "config.h"
 
 TEST_CASE("toml: the subset we write and read")
@@ -55,13 +56,17 @@ namespace {
 
 const char *const FILES[] = { "char.dat", "item.dat", "effect.dat", "tchar.dat", "titem.dat", "global.dat", "map.dat" };
 
+/* the world in world.db, as its seven arrays (World::write_image) */
 std::vector<std::string> dat_files(const fs::path &dir)
 {
 	std::vector<std::string> out;
 
+	REQUIRE(storage().open());
+	REQUIRE(world.write_image((dir / "image").c_str()));
+	storage().close();
 	for (const char *f : FILES)
 	{
-		out.push_back(read_file(dir / ".dat" / f));
+		out.push_back(read_file(dir / "image" / f));
 	}
 	return(out);
 }
@@ -216,15 +221,12 @@ TEST_CASE("content: edits arrive; bad files are refused before anything changes"
 	});
 }
 
-TEST_CASE("content, storage sqlite: an edit lands in world.db")
+TEST_CASE("content: an edit lands in world.db")
 {
 	TempDir d;
 	Cwd cwd(d.path);
-	std::string out, err;
 
 	copy_world(d.path);
-	REQUIRE(run_cli({ "--data-dir", d.path.string(), "import-dat", "--yes" }, &out, &err)==0);
-	write_file("server.conf", "storage = sqlite\n");
 	REQUIRE(dump()==0);
 	fs::path grolm = file_for("content/char_templates", "0364-");
 	std::string text = read_file(grolm);
@@ -233,9 +235,6 @@ TEST_CASE("content, storage sqlite: an edit lands in world.db")
 	text.replace(at, strlen("alignment           = -1250"), "alignment           = -1300");
 	write_file(grolm, text);
 	REQUIRE(load()==0);
-	write_file("server.conf", "");
-	config_load_quiet();
-	storage_select();
 
 	Db db;
 	REQUIRE(db.open("world.db", false));
@@ -244,14 +243,15 @@ TEST_CASE("content, storage sqlite: an edit lands in world.db")
 	CHECK(st.integer(0)==-1300);
 }
 
-TEST_CASE("content: the committed content/ is the dump of the committed .dat world")
+TEST_CASE("content: the fresh world made from content/ dumps back to exactly content/")
 {
 	TempDir d;
 	Cwd cwd(d.path);
-	fs::path committed = source_dir() / "content";
+	fs::path committed = source_dir() / "content", seed = source_dir() / ".obj" / "seed" / "world.db";
 
 	REQUIRE(fs::is_directory(committed));
-	copy_world(d.path);
+	REQUIRE(fs::exists(seed));          /* make seed (make test does) */
+	fs::copy_file(seed, "world.db");
 	REQUIRE(dump()==0);
 
 	/* the same files with the same text, both ways */
@@ -263,7 +263,7 @@ TEST_CASE("content: the committed content/ is the dump of the committed .dat wor
 			continue;
 		}
 		fs::path rel = fs::relative(e.path(), "content");
-		INFO(rel.string() << ": run merc-server dump-content after changing the .dat world");
+		INFO(rel.string() << ": init (load-content, populate) must not change the content");
 		REQUIRE(fs::exists(committed / rel));
 		CHECK(read_file(e.path())==read_file(committed / rel));
 		n++;

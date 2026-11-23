@@ -772,28 +772,8 @@ int log_open(const char *file, bool tee)
 	return(0);
 }
 
-/* was the world not shut down cleanly (or is it in use)? read before
-   mapping, so the answer can be given on the terminal before forking */
-static bool world_dirty(void)
-{
-	struct global g;
-	int fd = open(DATDIR "/global.dat", O_RDONLY);
-	bool dirty = false;
-
-	if (fd==-1)
-	{
-		return(false);  /* World::open() builds a new one */
-	}
-	if (read(fd, &g, sizeof(g))==(ssize_t)sizeof(g))
-	{
-		dirty = (g.flags & GF_DIRTY)!=0;
-	}
-	close(fd);
-	return(dirty);
-}
-
 /* everything every game command does before its job: banner, CPU speed
-   (for the profiler), signals, settings, data files */
+   (for the profiler), signals, settings, the world */
 static int world_open(void)
 {
 	unsigned long long t1, t2;
@@ -837,7 +817,7 @@ static int world_open(void)
 
 	if (!storage_select() || !storage().open())
 	{
-		xlog("Cannot open the data files.");
+		xlog("Cannot open the world.");
 		return(-1);
 	}
 
@@ -855,7 +835,7 @@ static int world_open(void)
 	return(0);
 }
 
-/* merc-server populate|remove|wipe|lights|skills|load-chars|save-chars */
+/* merc-server populate|remove|wipe|lights|skills */
 int cmd_maintenance(MaintJob job, const char *log_file)
 {
 	if (log_open(log_file, false) || world_open())
@@ -870,8 +850,6 @@ int cmd_maintenance(MaintJob job, const char *log_file)
 	case MaintJob::wipe:       pop_wipe(); break;
 	case MaintJob::lights:     init_lights(); break;
 	case MaintJob::skills:     pop_skill(); break;
-	case MaintJob::load_chars: pop_load_all_chars(); break;
-	case MaintJob::save_chars: pop_save_all_chars(); break;
 	}
 	storage().close();
 	return(0);
@@ -893,55 +871,11 @@ int cmd_serve(const ServeOptions &opt)
 {
 	Server net;
 	Game game;
-	char restored[128] = "", moved[256] = "";
-	long restored_age = 0;
-	bool from_db;
 
-	/* storage = sqlite: the database holds one consistent moment (each
-	   snapshot is one transaction) and replaces the .dat files at start-up,
-	   so a crash needs no checkpoint restore */
-	config_load_quiet();
-	from_db = storage_select() && strcmp(storage().name(), "sqlite")==0;
-
-	if (!from_db && world_dirty())
-	{
-		if (opt.restore_if_dirty)
-		{
-			/* a service restarting after a crash: go back to the newest
-			   checkpoint (the replaced files are kept) instead of waiting */
-			config_load_quiet();
-			if (!checkpoint_newest(restored, sizeof(restored), &restored_age))
-			{
-				fprintf(stderr, "merc-server: the data files were not shut down cleanly and there is no "
-				        "checkpoint to restore; start it by hand (merc-server serve explains the choices)\n");
-				return(1);
-			}
-			if (cmd_restore(restored, moved, sizeof(moved)))
-			{
-				return(1);
-			}
-		}
-		else if (!opt.allow_dirty)
-		{
-			char name[128];
-			long age;
-
-			fprintf(stderr, "merc-server: the data files were not shut down cleanly (crash or kill);\n"
-			        "they may hold a half-finished tick. Either:\n");
-			config_load_quiet();
-			if (checkpoint_newest(name, sizeof(name), &age))
-			{
-				fprintf(stderr, "  merc-server restore          go back to the last checkpoint, %s (%ld min ago)\n",
-				        name, age / 60);
-			}
-			else
-			{
-				fprintf(stderr, "  (no checkpoint to restore)\n");
-			}
-			fprintf(stderr, "  merc-server serve --allow-dirty   keep the live files as they are\n");
-			return(1);
-		}
-	}
+	/* the database holds one consistent moment (each snapshot is one
+	   transaction), so after a crash the server just starts from the last
+	   snapshot: no checkpoint restore, no refusal (--allow-dirty and
+	   --restore-if-dirty are accepted and do nothing) */
 
 	if (log_open(opt.log_file, true))
 	{
@@ -952,18 +886,9 @@ int cmd_serve(const ServeOptions &opt)
 	{
 		return(1);
 	}
-	if ((world.globals->flags & GF_DIRTY) && from_db)
+	if (world.globals->flags & GF_DIRTY)
 	{
 		xlog("The server was not shut down cleanly; the world is the database's last snapshot.");
-	}
-	else if (world.globals->flags & GF_DIRTY)
-	{
-		xlog("Data files were not cleanly unmounted (starting anyway: --allow-dirty).");
-	}
-	if (restored[0])
-	{
-		xlog("WARNING: the server was not shut down cleanly; restored checkpoint %s (%ld min old, "
-		     "--restore-if-dirty). The files it replaced are in %s.", restored, restored_age / 60, moved);
 	}
 
 	if (!net.listen(opt.port))
@@ -974,7 +899,7 @@ int cmd_serve(const ServeOptions &opt)
 	init_world((unsigned int)time(NULL), 1);
 
 	xlog("Entering game loop...");
-	checkpoint_start(restored[0]==0);   /* just restored: the newest checkpoint is this world */
+	checkpoint_start();
 	web_start();            /* the game runs on without it if its port is taken */
 	console_start(opt.port);
 	/* from here on the terminal is the console; the log is in the file */

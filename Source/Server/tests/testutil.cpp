@@ -12,6 +12,8 @@
 #include <sstream>
 #include <unistd.h>
 
+#include "db.h"
+#include "world_db.h"
 #include "server.h"
 #include "cli.h"
 #include "logfile.h"
@@ -57,30 +59,84 @@ Cwd::~Cwd()
 	fs::current_path(old, ec);
 }
 
+fs::path test_world_db(void)
+{
+	return(source_dir() / ".obj" / "testworld" / "world.db");
+}
+
 void copy_world(const fs::path &dir)
 {
 	fs::path src = source_dir();
 
-	for (const char *d : { ".dat", ".save", ".tmp" })
+	if (!fs::exists(test_world_db()))
+	{
+		fprintf(stderr, "no test world %s: make testworld (make test does)\n", test_world_db().c_str());
+		abort();
+	}
+	for (const char *d : { ".save", ".tmp" })
 	{
 		fs::create_directories(dir / d);
 	}
-	for (const auto &e : fs::directory_iterator(src / ".dat"))
-	{
-		if (e.path().extension()==".dat")
-		{
-			fs::copy_file(e.path(), dir / ".dat" / e.path().filename());
-		}
-	}
+	fs::copy_file(test_world_db(), dir / "world.db");
 	for (const char *f : { "badnames.txt", "badwords.txt" })
 	{
 		fs::copy_file(src / f, dir / f);
 	}
 }
 
+namespace {
+
+/* the test world's seven arrays, loaded from world.db once per run */
+std::vector<std::vector<char>> world_cache;
+
+std::vector<RecordRegion *> world_parts(void)
+{
+	return { &world.map, &world.chars, &world.char_templates, &world.items, &world.item_templates, &world.effects,
+	         &world.globals };
+}
+
+}
+
 OpenWorld::OpenWorld() : cwd((copy_world(dir.path), dir.path))
 {
-	REQUIRE(world.open());
+	REQUIRE(world.create());
+	if (world_cache.empty())
+	{
+		Db db;
+		std::string msg;
+		WorldTables tables = world_tables();
+
+		REQUIRE(db.open("world.db", false));
+		REQUIRE(world_db_load(db, tables, msg));
+		for (RecordRegion *r : world_parts())
+		{
+			const char *p = (const char *)r->data_ptr();
+
+			world_cache.emplace_back(p, p + r->bytes());
+		}
+	}
+	else
+	{
+		size_t n = 0;
+
+		for (RecordRegion *r : world_parts())
+		{
+			memcpy(r->data_ptr(), world_cache[n++].data(), r->bytes());
+		}
+	}
+}
+
+int first_npc(void)
+{
+	for (int cn = 1; cn<MAXCHARS; cn++)
+	{
+		if (world.chars[cn].used==USE_ACTIVE && !(world.chars[cn].flags & (CF_PLAYER | CF_BODY)))
+		{
+			return(cn);
+		}
+	}
+	FAIL("no NPC in the test world");
+	return(0);
 }
 
 OpenWorld::~OpenWorld()

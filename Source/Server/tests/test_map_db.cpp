@@ -24,7 +24,7 @@ struct TestDb
 	{
 		std::string msg;
 
-		REQUIRE(db.open("world.db", true));
+		REQUIRE(db.open("test.db", true));     /* not the copied world.db */
 		REQUIRE(db_migrate(db, msg));
 	}
 };

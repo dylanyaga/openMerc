@@ -1,79 +1,47 @@
 {
  "char/1": {
-  "error": "no such player"
- },
- "char/20": {
-  "cn": 20,
-  "description": "Ishtar is the Creator. You'd better be careful, since Gods are subtle and quick to anger.",
-  "gender": "he",
-  "god": true,
-  "name": "Ishtar",
-  "rank": "Warlord of openMerc"
- },
- "char/2385": {
   "bravery": "cautious",
-  "cn": 2385,
-  "deaths": 0,
-  "description": "Hoture is a Harakim. He looks somewhat nondescript.",
+  "cn": 1,
+  "deaths": 1,
+  "description": "Dorun is a Mercenary. He looks somewhat nondescript.",
   "gender": "he",
   "god": false,
   "labyrinth": 0,
-  "name": "Hoture",
+  "name": "Dorun",
   "rank": "Private",
   "saves": 0,
   "wealth": null
  },
- "char/2727": {
+ "char/1344": {
   "bravery": "cautious",
-  "cn": 2727,
+  "cn": 1344,
   "deaths": 0,
-  "description": "Lolzyep is a Mercenary. He looks somewhat nondescript.",
+  "description": "Litan is a Mercenary. He looks somewhat nondescript.",
   "gender": "he",
   "god": false,
   "labyrinth": 0,
-  "name": "Lolzyep",
+  "name": "Litan",
   "rank": "Private",
   "saves": 0,
   "wealth": null
- },
- "char/2788": {
-  "bravery": "brave",
-  "cn": 2788,
-  "deaths": 2,
-  "description": "Darklord is a Mercenary. He looks somewhat nondescript.",
-  "gender": "he",
-  "god": false,
-  "labyrinth": 0,
-  "name": "Darklord",
-  "rank": "First Sergeant",
-  "saves": 1,
-  "wealth": "fairly rich"
  },
  "dtop?rank=0": {
   "players": [
    {
     "active": false,
-    "cn": 2385,
+    "cn": 1344,
     "deaths_saves": 0,
-    "name": "Hoture",
-    "race": "Harakim",
-    "rank": "Private"
-   },
-   {
-    "active": false,
-    "cn": 2727,
-    "deaths_saves": 0,
-    "name": "Lolzyep",
+    "name": "Litan",
     "race": "Mercenary",
     "rank": "Private"
    },
    {
     "active": false,
-    "cn": 2788,
-    "deaths_saves": 3,
-    "name": "Darklord",
-    "race": "Seyan'Du",
-    "rank": "First Sergeant"
+    "cn": 1,
+    "deaths_saves": 1,
+    "name": "Dorun",
+    "race": "Mercenary",
+    "rank": "Private"
    }
   ]
  },
@@ -81,27 +49,88 @@
   "players": []
  },
  "dtop?rank=7": {
-  "players": [
-   {
-    "active": false,
-    "cn": 2788,
-    "deaths_saves": 3,
-    "name": "Darklord",
-    "race": "Seyan'Du",
-    "rank": "First Sergeant"
-   }
-  ]
+  "players": []
  },
  "effects": {
   "effects": [
+   {
+    "data": [
+     2179,
+     4,
+     0
+    ],
+    "duration": 2,
+    "nr": 1,
+    "type": 11
+   },
+   {
+    "data": [
+     2198,
+     8,
+     0
+    ],
+    "duration": 3,
+    "nr": 2,
+    "type": 11
+   },
+   {
+    "data": [
+     534,
+     547,
+     10
+    ],
+    "duration": 154,
+    "nr": 3,
+    "type": 2
+   },
+   {
+    "data": [
+     2200,
+     8,
+     0
+    ],
+    "duration": 5,
+    "nr": 4,
+    "type": 11
+   },
+   {
+    "data": [
+     2199,
+     8,
+     0
+    ],
+    "duration": 4,
+    "nr": 5,
+    "type": 11
+   },
+   {
+    "data": [
+     2201,
+     8,
+     0
+    ],
+    "duration": 6,
+    "nr": 6,
+    "type": 11
+   },
    {
     "data": [
      606,
      539,
      204
     ],
-    "duration": 2628,
-    "nr": 1,
+    "duration": 171,
+    "nr": 182,
+    "type": 2
+   },
+   {
+    "data": [
+     69,
+     604,
+     576
+    ],
+    "duration": 0,
+    "nr": 489,
     "type": 2
    },
    {
@@ -111,127 +140,104 @@
      1093
     ],
     "duration": 0,
-    "nr": 2,
+    "nr": 997,
     "type": 2
-   },
-   {
-    "data": [
-     69,
-     604,
-     479
-    ],
-    "duration": 0,
-    "nr": 3,
-    "type": 2
-   },
-   {
-    "data": [
-     233,
-     4,
-     0
-    ],
-    "duration": 4,
-    "nr": 4,
-    "type": 11
    }
   ]
  },
  "gods": {
-  "players": [
-   {
-    "active": false,
-    "cn": 20,
-    "name": "Ishtar",
-    "race": "Seyan'Du",
-    "rank": "Warlord of openMerc"
-   }
-  ]
+  "players": []
  },
  "hog": {
   "characters": [
    {
+    "cn": 1264,
+    "name": "Dorun",
+    "time": 9425
+   },
+   {
     "cn": 1,
-    "name": "Froturu",
+    "name": "Dorun",
     "time": 0
    },
    {
     "cn": 2,
-    "name": "Rargur",
+    "name": "Spider",
     "time": 0
    },
    {
     "cn": 3,
-    "name": "Dautan",
+    "name": "Thigur",
     "time": 0
    },
    {
     "cn": 4,
-    "name": "Ashruno",
+    "name": "Yakur",
     "time": 0
    },
    {
     "cn": 5,
-    "name": "Cickar",
+    "name": "Cryturu",
     "time": 0
    },
    {
     "cn": 6,
-    "name": "Greenling Knight",
+    "name": "Ligari",
     "time": 0
    },
    {
     "cn": 7,
-    "name": "Greenling Baron",
+    "name": "Logur",
     "time": 0
    },
    {
     "cn": 8,
-    "name": "Greenling Duke",
+    "name": "Golem",
     "time": 0
    },
    {
     "cn": 9,
-    "name": "Greenling Baron",
-    "time": 0
-   },
-   {
-    "cn": 10,
     "name": "Greenling Knight",
     "time": 0
    },
    {
+    "cn": 10,
+    "name": "Greenling Baron",
+    "time": 0
+   },
+   {
     "cn": 11,
-    "name": "Greenling Count",
+    "name": "Greenling Knight",
     "time": 0
    },
    {
     "cn": 12,
-    "name": "Sea Golem",
+    "name": "Greenling Knight",
     "time": 0
    },
    {
     "cn": 13,
-    "name": "Greenling Warrior",
+    "name": "Greenling Duke",
     "time": 0
    },
    {
     "cn": 14,
-    "name": "Ice Gargoyle",
+    "name": "Greenling Count",
     "time": 0
    },
    {
     "cn": 15,
-    "name": "Ice Gargoyle",
+    "name": "Greenling Warrior",
     "time": 0
    },
    {
     "cn": 16,
-    "name": "Ice Gargoyle",
+    "name": "Sea Golem",
     "time": 0
    },
    {
     "cn": 17,
-    "name": "Ice Gargoyle",
+    "name": "Greenling Fighter",
     "time": 0
    },
    {
@@ -246,7 +252,7 @@
    },
    {
     "cn": 20,
-    "name": "Ishtar",
+    "name": "Greenling Warrior",
     "time": 0
    },
    {
@@ -256,21 +262,16 @@
    },
    {
     "cn": 22,
-    "name": "Ice Gargoyle",
+    "name": "Gargoyle",
     "time": 0
    },
    {
     "cn": 23,
-    "name": "Ice Gargoyle",
+    "name": "Gargoyle",
     "time": 0
    },
    {
     "cn": 24,
-    "name": "Greenling Warrior",
-    "time": 0
-   },
-   {
-    "cn": 25,
     "name": "Greenling",
     "time": 0
    }
@@ -280,48 +281,41 @@
   "players": []
  },
  "status": {
-  "awake": 56,
-  "awake_percent": 1.9257,
-  "characters": 2908,
-  "characters_percent": 35.498,
-  "cpu_average": 6.01,
-  "cpu_current": 7,
-  "day": 57,
-  "effects": 4,
-  "effects_percent": 0.0977,
-  "free_slots": 60,
-  "items": 25105,
-  "items_percent": 25.5381,
-  "moon": "growing",
-  "players_average": 0.0055,
+  "awake": 175,
+  "awake_percent": 7.9509,
+  "characters": 2201,
+  "characters_percent": 26.8677,
+  "cpu_average": 0.0,
+  "cpu_current": 0,
+  "day": 0,
+  "effects": 9,
+  "effects_percent": 0.2197,
+  "free_slots": 0,
+  "items": 22479,
+  "items_percent": 22.8668,
+  "moon": "new",
+  "players_average": 0.1195,
   "players_online": 0,
-  "time": "19:26",
-  "traffic_gb": 232.3392,
+  "time": "3:00",
+  "traffic_gb": 0.0,
   "up": true,
-  "uptime_seconds": 18895404,
+  "uptime_seconds": 601,
   "waiting": 0,
-  "year": 67
+  "year": 0
  },
  "top": {
   "players": [
    {
     "active": false,
-    "cn": 2788,
-    "name": "Darklord",
-    "race": "Seyan'Du",
-    "rank": "First Sergeant"
-   },
-   {
-    "active": false,
-    "cn": 2385,
-    "name": "Hoture",
-    "race": "Harakim",
+    "cn": 1,
+    "name": "Dorun",
+    "race": "Mercenary",
     "rank": "Private"
    },
    {
     "active": false,
-    "cn": 2727,
-    "name": "Lolzyep",
+    "cn": 1344,
+    "name": "Litan",
     "race": "Mercenary",
     "rank": "Private"
    }
@@ -334,26 +328,18 @@
   "players": [
    {
     "active": false,
-    "cn": 2788,
-    "name": "Darklord",
-    "ppm": 7488,
-    "race": "Seyan'Du",
-    "rank": "First Sergeant"
-   },
-   {
-    "active": false,
-    "cn": 2727,
-    "name": "Lolzyep",
+    "cn": 1,
+    "name": "Dorun",
     "ppm": 1,
     "race": "Mercenary",
     "rank": "Private"
    },
    {
     "active": false,
-    "cn": 2385,
-    "name": "Hoture",
-    "ppm": 0,
-    "race": "Harakim",
+    "cn": 1344,
+    "name": "Litan",
+    "ppm": 1,
+    "race": "Mercenary",
     "rank": "Private"
    }
   ]
@@ -362,15 +348,6 @@
   "players": []
  },
  "xtop?rank=7": {
-  "players": [
-   {
-    "active": false,
-    "cn": 2788,
-    "name": "Darklord",
-    "ppm": 7488,
-    "race": "Seyan'Du",
-    "rank": "First Sergeant"
-   }
-  ]
+  "players": []
  }
 }

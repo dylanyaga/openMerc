@@ -16,6 +16,7 @@
 #include "record_fields.h"
 #include "snapshot.h"
 #include "world_db.h"
+#include "bans.h"
 #include "server.h"
 
 namespace {
@@ -28,7 +29,7 @@ struct TestDb
 	{
 		std::string msg;
 
-		REQUIRE(db.open("world.db", true));
+		REQUIRE(db.open("test.db", true));     /* not the copied world.db */
 		REQUIRE(db_migrate(db, msg));
 	}
 };
@@ -178,6 +179,8 @@ TEST_CASE("world_db: the whole world round-trips byte for byte")
 	std::vector<struct map> map(world.map.data(), world.map.data() + (size_t)MAPX * MAPY);
 	struct global globs = *world.globals.data();
 
+	memset(ban, 0, sizeof(ban));        /* other tests leave bans behind */
+	maxban = 0;
 	REQUIRE(world_db_save_all(t.db, tables, msg));
 
 	memset(world.chars.data(), 0x11, sizeof(struct character) * MAXCHARS);
@@ -191,7 +194,7 @@ TEST_CASE("world_db: the whole world round-trips byte for byte")
 	WorldTables again = world_tables();
 	REQUIRE(world_db_load(t.db, again, msg));
 	CHECK(msg.find("loaded globals 1")==0);
-	CHECK(msg.find("stored from .dat: bans")!=std::string::npos);     /* no bans in the test world */
+	CHECK(msg.find("stored as they are: bans")!=std::string::npos);     /* no bans in the test world */
 	CHECK(memcmp(world.chars.data(), chars.data(), chars.size() * sizeof(struct character))==0);
 	CHECK(memcmp(world.items.data(), items.data(), items.size() * sizeof(struct item))==0);
 	CHECK(memcmp(world.effects.data(), effects.data(), effects.size() * sizeof(struct effect))==0);

@@ -5,21 +5,25 @@
 
 tests/web/admin_reference.json holds every list the old acct.cgi had (six
 character template lists, item templates, players, items) and the item
-drivers, as the admin API answered them on the repo's world when they had
-just been checked against acct.cgi itself (commit 773a6d52,
-tests/web/admin_parity.py, retired with acct.cgi). Re-record (--record)
-only after a deliberate change to the lists or the world data.
+drivers, as the admin API answers them on the test world (.obj/testworld:
+the fresh world after the golden script). The lists were checked against
+acct.cgi itself on the old .dat world (commit 773a6d52,
+tests/web/admin_parity.py, retired with acct.cgi) and re-recorded once on
+the fresh world when the .dat files went (P5.8). Re-record (--record) only
+after a deliberate change to the lists or the world data.
 
-The rest needs no reference: an edit must reach the live files (read here
-with the field offsets of tests/layout/i386.ref) and the audit log; bad
-edits must change nothing; copy and delete must do what acct.cgi did; the
-.moa download must be the bytes #save writes; roles and CSRF must hold.
+The rest needs no reference: an edit must reach world.db (saved within a
+second) and the audit log; bad edits must change nothing; copy and delete
+must do what acct.cgi did; the .moa download must be the bytes #save
+writes; roles and CSRF must hold.
 """
 import http.cookiejar
 import json
 import os
+import sqlite3
 import struct
 import sys
+import time
 import urllib.error
 import urllib.request
 
@@ -30,12 +34,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REF = os.path.join(HERE, "admin_reference.json")
 fails = []
 
-layout = {}
-for line in open(os.path.join(HERE, "..", "layout", "i386.ref")):
-    p = line.split()
-    if len(p) == 4 and not line.startswith("#") and p[2].isdigit():
-        layout[(p[0], p[1])] = (int(p[2]), int(p[3]))
-CHAR_SIZE = 3605
 
 
 def check(what, want, got):
@@ -43,11 +41,33 @@ def check(what, want, got):
         fails.append("%s:\n  expected: %r\n  got:      %r" % (what, want, got))
 
 
-def tchar(nr, field, fmt):
-    off, _ = layout[("character", field)]
-    with open(os.path.join(data, ".dat", "tchar.dat"), "rb") as f:
-        f.seek(nr * CHAR_SIZE + off)
-        return struct.unpack("<" + fmt, f.read(struct.calcsize(fmt)))[0]
+def column(table, nr, field, size=0):
+    """a field of record <nr> as saved in world.db: an integer, or for a
+    string (size > 0) its <size> bytes in the record: text, NUL, the tail"""
+    db = sqlite3.connect("file:%s?mode=ro" % os.path.join(data, "world.db"), uri=True)
+    try:
+        cols = '"%s"' % field + (', "%s_tail"' % field if size else "")
+        row = db.execute("SELECT %s FROM %s WHERE id=?" % (cols, table), (nr,)).fetchone()
+    finally:
+        db.close()
+    if not size:
+        return row[0] if row else 0
+    b = (row[0].encode("latin-1") + b"\0" + (row[1] or b"")) if row else b""
+    return (b + b"\0" * size)[:size]
+
+
+def saved(want, table, nr, field, size=0):
+    """the value once the server has saved it (a snapshot within a second)"""
+    for _ in range(30):
+        got = column(table, nr, field, size)
+        if got == want:
+            break
+        time.sleep(0.1)
+    return got
+
+
+def tchar(nr, field, size=0):
+    return column("char_templates", nr, field, size)
 
 
 class Session:
@@ -103,39 +123,41 @@ for k in sorted(ref["lists"]):
     check("list " + k, ref["lists"][k], lists.get(k))
 check("item drivers", ref["drivers"], drivers)
 
-# an edit reaches the live files and the audit log
+# an edit reaches world.db and the audit log
 st, r = builder.call("PUT", "char-templates/364", {"fields": {"alignment": -1300, "name": "Grolm Boss"}})
 check("edit", 200, st)
-check("edit in tchar.dat", (-1300, b"Grolm Boss\0"), (tchar(364, "alignment", "h"), tchar(364, "name", "11s")))
+check("edit in world.db", (-1300, b"Grolm Boss\0"),
+      (saved(-1300, "char_templates", 364, "alignment"), tchar(364, "name", 11)))
 last = admin.call("GET", "audit")[1]["rows"][0]
 check("audit", ("maker", "update", {"alignment": -1250, "name": "Grolm"}, {"alignment": -1300, "name": "Grolm Boss"}),
       (last["user"], last["action"], last["before"], last["after"]))
 # the bytes after a string's NUL stay, as strcpy left them
-check("leftover bytes kept", b"Grolm Boss\0e\0uard", tchar(364, "name", "17s"))
+check("leftover bytes kept", b"Grolm Boss\0e\0uard", tchar(364, "name", 17))
 
 # bad edits change nothing
 check("unknown field", 400, builder.call("PUT", "char-templates/364", {"fields": {"nmae": "x"}})[0])
 check("out of range", 400, builder.call("PUT", "char-templates/364", {"fields": {"alignment": 99999}})[0])
 check("too long", 400, builder.call("PUT", "char-templates/364", {"fields": {"name": "x" * 40}})[0])
 check("not Latin-1", 400, builder.call("PUT", "char-templates/364", {"fields": {"name": "\u20ac"}})[0])
-check("unchanged", -1300, tchar(364, "alignment", "h"))
+check("unchanged", -1300, tchar(364, "alignment"))
 
 # copy into the first free number; delete clears used
 st, copy = builder.call("POST", "char-templates/364/copy")
 check("copy", (200, "Grolm Boss"), (st, copy["fields"]["name"]))
-check("copy in tchar.dat", b"Grolm Boss\0", tchar(copy["id"], "name", "11s"))
+check("copy in world.db", b"Grolm Boss\0", saved(b"Grolm Boss\0", "char_templates", copy["id"], "name", 11))
 check("delete", 200, builder.call("DELETE", "char-templates/%d" % copy["id"])[0])
-check("deleted", (404, 0), (builder.call("GET", "char-templates/%d" % copy["id"])[0], tchar(copy["id"], "used", "B")))
+check("deleted", (404, 0), (builder.call("GET", "char-templates/%d" % copy["id"])[0],
+                            saved(0, "char_templates", copy["id"], "used")))
 
-# the .moa: cn, pass1, pass2, name[40], and 4 bytes from temp on (#save's bytes)
+# the .moa: cn, pass1, pass2, name[40], and 4 bytes from temp on (#save's
+# bytes: temp is 2, then attrib[0][0..1])
 if lists["players"]:
     cn = lists["players"][0]
     st, moa = mod.call("GET", "players/%d/moa" % cn, raw=True)
-    with open(os.path.join(data, ".dat", "char.dat"), "rb") as f:
-        f.seek(cn * CHAR_SIZE)
-        rec = f.read(CHAR_SIZE)
-    at = lambda field, n: rec[layout[("character", field)][0]:layout[("character", field)][0] + n]
-    check("moa bytes", struct.pack("<i", cn) + at("pass1", 4) + at("pass2", 4) + at("name", 40) + at("temp", 4), moa)
+    u32 = lambda field: struct.pack("<I", column("characters", cn, field) & 0xffffffff)
+    attrib = json.loads(column("characters", cn, "attrib"))      # an array column: JSON text
+    check("moa bytes", struct.pack("<i", cn) + u32("pass1") + u32("pass2") + column("characters", cn, "name", 40) +
+          struct.pack("<HBB", column("characters", cn, "temp"), attrib[0][0], attrib[0][1]), moa)
 
 # roles and CSRF
 check("builder may not see players", 403, builder.call("GET", "players")[0])

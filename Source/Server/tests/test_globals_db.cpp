@@ -12,6 +12,8 @@
 #include "globals_db.h"
 #include "server.h"
 #include "bans.h"
+#include "storage.h"
+#include "world.h"
 
 namespace {
 
@@ -23,7 +25,7 @@ struct TestDb
 	{
 		std::string msg;
 
-		REQUIRE(db.open("world.db", true));
+		REQUIRE(db.open("test.db", true));     /* not the copied world.db */
 		REQUIRE(db_migrate(db, msg));
 	}
 };
@@ -45,7 +47,7 @@ bool write_diff(Db &db, SlotTable &t, size_t *n)
 
 } // namespace
 
-TEST_CASE("globals: every field survives; the live dirty bit and the padding stay")
+TEST_CASE("globals: every field survives, the dirty bit too; the padding stays")
 {
 	OpenWorld w;
 	TestDb t;
@@ -63,13 +65,12 @@ TEST_CASE("globals: every field survives; the live dirty bit and the padding sta
 	*world.globals.data() = g;
 	REQUIRE(globals.save_all(t.db));
 
-	memset(world.globals.data(), 0, sizeof(struct global));     /* the live files: clean */
-	world.globals->_pad_i386[0] = g._pad_i386[0];
+	memset(world.globals.data(), 0, sizeof(struct global));     /* a new World */
+	world.globals->_pad_i386[0] = g._pad_i386[0];             /* (not stored: kept) */
 	world.globals->_pad_i386[1] = g._pad_i386[1];
 	REQUIRE(globals.load_all(t.db, &n)==1);
-	struct global want = g;
-	want.flags &= ~GF_DIRTY;
-	CHECK(memcmp(world.globals.data(), &want, sizeof(want))==0);
+	CHECK(memcmp(world.globals.data(), &g, sizeof(g))==0);
+	CHECK((world.globals->flags & GF_DIRTY)!=0);     /* a crash shows */
 
 	world.globals->ticker++;
 	REQUIRE(write_diff(t.db, globals, &n));
@@ -132,30 +133,42 @@ TEST_CASE("bans: positions, holes and maxban come back; changes are one change")
 	clear_bans();
 }
 
-TEST_CASE("import-dat / export-dat: the whole world, banlist.dat included, byte for byte")
+TEST_CASE("import-dat: an old world's .dat files and banlist.dat into world.db, byte for byte")
 {
 	TempDir d;
 	std::string out, err;
-
-	copy_world(d.path);
-	{
-		Cwd cwd(d.path);
-
-		clear_bans();
-		snprintf(ban[0].victim, sizeof(ban[0].victim), "Banned");
-		ban[0].addr = 0x0300000a;
-		maxban = 1;
-		REQUIRE(god_write_banlist());
-		clear_bans();
-	}
 	std::vector<std::string> before;
-	for (const char *f : { "char.dat", "item.dat", "effect.dat", "tchar.dat", "titem.dat", "global.dat", "map.dat" })
+	const char *const files[] = { "char.dat", "item.dat", "effect.dat", "tchar.dat", "titem.dat", "global.dat", "map.dat" };
+
+	/* an old world: the test world as .dat files, global.dat padded to 4 KB
+	   like the old repo's, and a ban list */
 	{
-		before.push_back(read_file(d.path / ".dat" / f));
+		OpenWorld w;
+
+		world.globals->flags |= GF_DIRTY;       /* left by a crash */
+		REQUIRE(world.write_image((d.path / ".dat").c_str()));
+		world.globals->flags &= ~GF_DIRTY;
+		REQUIRE(world.write_image((d.path / "clean").c_str()));
+	}
+	write_file(d.path / ".dat/global.dat", read_file(d.path / ".dat/global.dat") + std::string(4096 - sizeof(struct global), '\0'));
+	for (const char *f : files)
+	{
+		before.push_back(read_file(d.path / "clean" / f));
+	}
+	{
+		std::string list(sizeof(int) + sizeof(ban), '\0');
+		struct ban b = {};
+		int one = 1;
+
+		snprintf(b.victim, sizeof(b.victim), "Banned");
+		b.addr = 0x0300000a;
+		memcpy(&list[0], &one, sizeof(one));
+		memcpy(&list[sizeof(int)], &b, sizeof(b));
+		write_file(d.path / "banlist.dat", list);
 	}
 
-	REQUIRE(run_cli({ "--data-dir", d.path.string(), "import-dat", "--yes" }, &out, &err)==0);
-	CHECK(out.find("stored in world.db: ")==0);
+	CHECK(run_cli({ "--data-dir", d.path.string(), "import-dat", "--yes" }, &out, &err)==0);
+	CHECK(out.find("stored in world.db from .dat: ")==0);
 	CHECK(out.find("1 ban list places")!=std::string::npos);
 	{
 		Db db;
@@ -165,28 +178,30 @@ TEST_CASE("import-dat / export-dat: the whole world, banlist.dat included, byte 
 		CHECK(st.text(0)=="Banned");
 	}
 
-	/* scribble over the .dat files, then export */
-	for (const char *f : { "char.dat", "item.dat", "map.dat" })
-	{
-		std::string junk(read_file(d.path / ".dat" / f).size(), '\x5a');
-		write_file(d.path / ".dat" / f, junk);
-	}
-	fs::remove(d.path / "banlist.dat");
-	REQUIRE(run_cli({ "--data-dir", d.path.string(), "export-dat", "--yes" }, &out, &err)==0);
-	CHECK(out.find("banlist.dat written")!=std::string::npos);
-	size_t i = 0;
-	for (const char *f : { "char.dat", "item.dat", "effect.dat", "tchar.dat", "titem.dat", "global.dat", "map.dat" })
-	{
-		INFO(f);
-		CHECK(read_file(d.path / ".dat" / f)==before[i++]);
-	}
+	/* the world in the database is the old one (it starts clean) */
 	{
 		Cwd cwd(d.path);
 
-		clear_bans();
-		REQUIRE(god_read_banlist());
+		REQUIRE(storage().open());
+		REQUIRE(world.write_image("after"));
 		CHECK(maxban==1);
-		CHECK(std::string(ban[0].victim)=="Banned");
+		storage().close();
 		clear_bans();
 	}
+	size_t i = 0;
+	for (const char *f : files)
+	{
+		INFO(f);
+		CHECK(read_file(d.path / "after" / f)==before[i++]);
+	}
+
+	/* also from another directory (an old .dat checkpoint); short files are refused */
+	fs::create_directories(d.path / "short");
+	for (const char *f : files)
+	{
+		write_file(d.path / "short" / f, "x");
+	}
+	CHECK(run_cli({ "--data-dir", d.path.string(), "import-dat", "--yes", "short" }, &out, &err)==1);
+	CHECK(run_cli({ "--data-dir", d.path.string(), "import-dat", "--yes", "clean" }, &out, &err)==0);
+	CHECK(out.find("from clean: ")!=std::string::npos);
 }

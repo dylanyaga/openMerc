@@ -57,9 +57,12 @@ TEST_CASE("console: who / stats / info / find")
 	CHECK(has(out, "player(s) online"));
 	CHECK(has(out, "Traffic:"));
 
-	out = run("info 1");
-	CHECK(has(out, world.chars[1].name));
+	int npc = first_npc();
+
+	out = run(("info " + std::to_string(npc)).c_str());
+	CHECK(has(out, world.chars[npc].name));
 	CHECK(has(out, "NPC from template"));
+	CHECK(has(run("info 1"), "Dorun"));        /* the test world's first player */
 	CHECK(has(run("info"), "Usage: info"));
 	CHECK(has(run("info 999999"), "No character"));
 	CHECK(has(run("info Nosuchnamezz"), "No character named"));
@@ -102,7 +105,7 @@ TEST_CASE("console: ban / bans / unban")
 	CHECK(has(run("ban 10.20.30.41"), "already banned"));
 	CHECK(has(run("ban 300.1.1.1"), "No character named"));     /* not an address, and not character 300 */
 	CHECK(has(run("info 12abc"), "No character named"));        /* only all digits is a number */
-	CHECK(has(run("ban 1"), "is not a player"));
+	CHECK(has(run(("ban " + std::to_string(first_npc())).c_str()), "is not a player"));
 	out = run("bans");
 	CHECK(has(out, "10.20.30.40"));
 	CHECK(has(out, "1 ban(s)."));
@@ -141,7 +144,7 @@ TEST_CASE("console: detach, log, config reload, save")
 	CHECK(has(run("log 50"), "a line for the console log test"));
 	CHECK(has(run("config"), "Usage: config reload"));
 	CHECK(has(run("config reload"), "Reloaded server.conf"));
-	CHECK(has(run("save"), "Data files written to disk"));
+	CHECK(has(run("save"), "The world is saved in world.db"));
 	checkpoint_finish();
 }
 

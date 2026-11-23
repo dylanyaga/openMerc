@@ -4,8 +4,7 @@
  * svr_effect.cpp; fx_add_effect(type, duration, d1, d2, d3) fills
  * data[0..2] with d1..d3.
  *
- * Plain C enum so the C tools can use it too. The values are stored in
- * effect.dat: never renumber.
+ * The values are stored in the world (world.db's effects): never renumber.
  */
 #ifndef OPENMERC_EFFECTS_H
 #define OPENMERC_EFFECTS_H

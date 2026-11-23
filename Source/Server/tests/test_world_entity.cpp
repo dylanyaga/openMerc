@@ -1,5 +1,5 @@
 /*
- * World / MappedFile (world.cpp) and the entity handles (entity.h).
+ * World / Records (world.cpp) and the entity handles (entity.h).
  */
 #include "testutil.h"
 
@@ -7,6 +7,7 @@
 
 #include "server.h"
 #include "world.h"
+#include "logfile.h"
 
 namespace {
 
@@ -18,64 +19,32 @@ struct Rec
 
 }
 
-TEST_CASE("MappedFile: a missing file is created and filled with the template")
+TEST_CASE("Records: allocated zeroed or filled with a record, released")
 {
-	TempDir d;
-	MappedFile<Rec> f;
+	Records<Rec> f;
 	Rec fill = { 7, "fill" };
-	std::string path = (d.path / "new.dat").string();
 
-	REQUIRE(f.map(path.c_str(), 10, &fill));
+	REQUIRE(f.allocate(10, &fill));
 	CHECK(f.count()==10);
-	CHECK(fs::file_size(path)==10 * sizeof(Rec));
+	CHECK(f.bytes()==10 * sizeof(Rec));
 	CHECK(f[9].a==7);
 	CHECK(std::string(f[9].text)=="fill");
-
-	f[3].a = 42;                /* shared: the file sees it */
-	CHECK(f.sync(true));
-	f.unmap();
-	CHECK_FALSE(f.is_mapped());
-
-	MappedFile<Rec> again;
-	REQUIRE(again.map(path.c_str(), 10, nullptr, MappedRegion::Create::no));
-	CHECK(again[3].a==42);
+	REQUIRE(f.allocate(4));     /* again: a new, zeroed array */
+	CHECK(f.count()==4);
+	CHECK(f[3].a==0);
+	f.release();
+	CHECK_FALSE(f.is_open());
+	CHECK(f.bytes()==0);
 }
 
-TEST_CASE("MappedFile: a short file is extended, zeros by default")
-{
-	TempDir d;
-	std::string path = (d.path / "short.dat").string();
-	Rec one = { 5, "x" };
-
-	write_file(path, std::string((const char *)&one, sizeof(one)));
-	MappedFile<Rec> f;
-	REQUIRE(f.map(path.c_str(), 4));
-	CHECK(f[0].a==5);            /* kept */
-	CHECK(f[3].a==0);            /* appended zeros */
-	CHECK(fs::file_size(path)==4 * sizeof(Rec));
-}
-
-TEST_CASE("MappedFile: Create::no refuses missing or too small files")
-{
-	TempDir d;
-	std::string missing = (d.path / "missing.dat").string(), small = (d.path / "small.dat").string();
-	MappedFile<Rec> f;
-	std::string err;
-
-	err = capture_stderr([&] { CHECK_FALSE(f.map(missing.c_str(), 1, nullptr, MappedRegion::Create::no)); });
-	CHECK(err.find("missing.dat")!=std::string::npos);
-	CHECK_FALSE(fs::exists(missing));       /* not created */
-
-	write_file(small, "tiny");
-	err = capture_stderr([&] { CHECK_FALSE(f.map(small.c_str(), 2, nullptr, MappedRegion::Create::no)); });
-	CHECK(err.find("too small")!=std::string::npos);
-	CHECK(fs::file_size(small)==4);         /* not extended */
-}
-
-TEST_CASE("World: open maps all seven files")
+TEST_CASE("World: create makes all seven arrays, the map plain ground")
 {
 	OpenWorld w;
 
+	world.close();
+	CHECK_FALSE(world.is_open());
+	REQUIRE(world.create());
+	CHECK(world.is_open());
 	CHECK(world.chars.count()==MAXCHARS);
 	CHECK(world.char_templates.count()==MAXTCHARS);
 	CHECK(world.items.count()==MAXITEM);
@@ -84,24 +53,38 @@ TEST_CASE("World: open maps all seven files")
 	CHECK(world.map.bytes()==MAPSIZE);
 	CHECK(world.globals.bytes()==sizeof(struct global));
 	CHECK(&world.globals->ticker==&world.globals[0].ticker);
-
-	world.close();
-	CHECK_FALSE(world.chars.is_mapped());
-	CHECK_FALSE(world.globals.is_mapped());
-	REQUIRE(world.open());      /* OpenWorld closes it again */
+	CHECK(v(world.map[0].sprite)==SPR_GROUND1);      /* the original's fill record */
+	CHECK(v(world.map[MAPX * MAPY - 1].sprite)==SPR_GROUND1);
+	CHECK(v(world.chars[1].used)==USE_EMPTY);
 }
 
-TEST_CASE("World: a new world is built from nothing (like the original load())")
+TEST_CASE("World: write_image and read_image are the .dat files")
 {
+	OpenWorld w;
 	TempDir d;
-	Cwd here(d.path);
+	std::string dir = (d.path / "img").string();
 
-	fs::create_directories(".dat");
-	REQUIRE(world.open());
-	CHECK(fs::file_size(".dat/char.dat")==CHARSIZE);
-	CHECK(fs::file_size(".dat/map.dat")==MAPSIZE);
-	CHECK(v(world.map[0].sprite)==SPR_GROUND1);      /* the fill record */
-	world.close();
+	world.chars[5].gold = 12345;
+	REQUIRE(world.write_image(dir.c_str()));
+	CHECK(fs::file_size(dir + "/char.dat")==CHARSIZE);
+	CHECK(fs::file_size(dir + "/map.dat")==MAPSIZE);
+	CHECK(fs::file_size(dir + "/global.dat")==sizeof(struct global));
+	std::string before = read_file(dir + "/item.dat");
+
+	world.chars[5].gold = 0;
+	world.items[3].value = 99;
+	REQUIRE(world.read_image(dir.c_str()));
+	CHECK(v(world.chars[5].gold)==12345);
+	CHECK(read_file(dir + "/item.dat")==before);
+	CHECK(v(world.items[3].value)!=99u);
+
+	/* longer files are fine (the old repo's global.dat was 4 KB), short ones not */
+	write_file(dir + "/global.dat", read_file(dir + "/global.dat") + std::string(4096, '\0'));
+	CHECK(world.read_image(dir.c_str()));
+	write_file(dir + "/effect.dat", "short");
+	log_open(nullptr, false);           /* the log to stdout (another test may have left a file open) */
+	std::string out = capture_stdout([&] { CHECK_FALSE(world.read_image(dir.c_str())); });
+	CHECK(out.find("effect.dat")!=std::string::npos);
 }
 
 TEST_CASE("CharId / ItemId: range checks and no implicit conversions")

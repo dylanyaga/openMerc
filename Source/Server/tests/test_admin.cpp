@@ -133,41 +133,27 @@ TEST_CASE("ranks: points2rank thresholds and points_tolevel")
 		CHECK(r<RANKS);
 		last = r;
 	}
-	/* legacy (kept for now, see handoff): the binary search stops one short,
-	   so "experience until next rank" is one too low, and from 0 points it
-	   gives up (0). One more point than it says reaches the next rank: */
-	CHECK(points_tolevel(0)==0);
-	CHECK(points_tolevel(50)==799);         /* rank 2 starts at 850: 800 are needed */
-	/* how far off it is: compared with the exact distance to the next rank */
-	int worst = 0;
-	for (int p = 1; p<20000000; p = p * 2 + 13)
+	/* points_tolevel: exactly the points that reach the next rank */
+	CHECK(points_tolevel(0)==50);
+	CHECK(points_tolevel(49)==1);
+	CHECK(points_tolevel(50)==800);         /* rank 2 starts at 850 */
+	CHECK(points_tolevel(849)==1);
+	CHECK(points_tolevel(80977099)==1);
+	CHECK(points_tolevel(80977100)==0);      /* the highest rank */
+	CHECK(points_tolevel(2000000000)==0);
+	for (int p = 0; p<90000000; p = p * 2 + 13)
 	{
-		int r = points2rank(p), need = points_tolevel(p), lo = 1, hi = 20 * p;
+		int r = points2rank(p), need = points_tolevel(p);
 
+		INFO("points ", p);
 		if (r>=RANKS - 1)
 		{
+			CHECK(need==0);
 			continue;
 		}
-		while (lo<hi)       /* exact: the smallest d with a higher rank */
-		{
-			int mid = lo + (hi - lo) / 2;
-
-			if (points2rank(p + mid)>r)
-			{
-				hi = mid;
-			}
-			else
-			{
-				lo = mid + 1;
-			}
-		}
-		if (std::abs(lo - need)>worst)
-		{
-			worst = std::abs(lo - need);    /* (max is a macro in gendefs.h) */
-		}
+		CHECK(points2rank(p + need)==r + 1);
+		CHECK(points2rank(p + need - 1)==r);
 	}
-	MESSAGE("points_tolevel is off by up to ", worst, " point(s)");
-	CHECK(worst<=2);
 	CHECK(who_rank_name[0]!=nullptr);
 	CHECK(rank_name[RANKS - 1]!=nullptr);
 }

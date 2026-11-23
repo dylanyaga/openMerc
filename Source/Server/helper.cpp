@@ -583,143 +583,42 @@ int char_id(int cn)
 	return(id);
 }
 
+/* the points each rank starts at: rank r+1 from rank_start[r] on (rank 0
+   below 50); RANKS-1 (23) is the highest */
+static const int rank_start[RANKS - 1] =
+{
+	      50,      850,     4900,    17700,    48950,   113750,
+	  233800,   438600,   766650,  1266650,  1998700,  3035500,
+	 4463550,  6384350,  8915600, 12192400, 16368450, 21617250,
+	28133300, 36133300, 49014500, 63000600, 80977100
+};
+
 int points2rank(int v)
 {
-	if (v<      50)
-	{
-		return( 0);
-	}
-	if (v<     850)
-	{
-		return( 1);
-	}
-	if (v<    4900)
-	{
-		return( 2);
-	}
-	if (v<   17700)
-	{
-		return( 3);
-	}
-	if (v<   48950)
-	{
-		return( 4);
-	}
-	if (v<  113750)
-	{
-		return( 5);
-	}
-	if (v<  233800)
-	{
-		return( 6);
-	}
-	if (v<  438600)
-	{
-		return( 7);
-	}
-	if (v<  766650)
-	{
-		return( 8);
-	}
-	if (v< 1266650)
-	{
-		return( 9);
-	}
-	if (v< 1998700)
-	{
-		return( 10);
-	}
-	if (v< 3035500)
-	{
-		return( 11);
-	}
-	if (v< 4463550)
-	{
-		return( 12);
-	}
-	if (v< 6384350)
-	{
-		return( 13);
-	}
-	if (v< 8915600)
-	{
-		return( 14);
-	}
-	if (v<12192400)
-	{
-		return( 15);
-	}
-	if (v<16368450)
-	{
-		return( 16);
-	}
-	if (v<21617250)
-	{
-		return( 17);
-	}
-	if (v<28133300)
-	{
-		return( 18);
-	}
-	if (v<36133300)
-	{
-		return( 19);
-	}
+	int r;
 
-	if (v<49014500)
+	for (r = 0; r<RANKS - 1; r++)
 	{
-		return( 20);
+		if (v<rank_start[r])
+		{
+			return(r);
+		}
 	}
-	if (v<63000600)
-	{
-		return( 21);
-	}
-	if (v<80977100)
-	{
-		return( 22);
-	}
-
-	return(23);
+	return(RANKS - 1);
 }
 
-/* Calculates experience to next level from current experience and the
-   points2rank() function. As no inverse function is supplied we use a
-   binary search to determine the experience for the next level.
-   If the given number of points corresponds to the highest level,
-   return 0. */
+/* experience until the next rank (the smallest number of points that
+   reaches it); 0 at the highest rank. (The original searched for it with a
+   binary search that was off by up to 2 and gave 0 at 0 points.) */
 int points_tolevel(int curr_exp)
 {
-	int curr_level, next_level, p0, p5, p9, r, j;
+	int r = points2rank(curr_exp);
 
-	curr_level = points2rank(curr_exp);
-	if (curr_level == 23)
+	if (r>=RANKS - 1)
 	{
-		return( 0);
+		return(0);
 	}
-	next_level = curr_level + 1;
-
-	p0 = 1;
-	p5 = 1;
-	p9 = 20 * curr_exp;
-	for (j = 0; p0<p9 && j<100; j++)
-	{
-		p5 = (p0 + p9) / 2;
-		r  = points2rank(curr_exp + p5);
-		if (r < next_level)
-		{
-			p0 = p5 + 1;
-		}
-		else
-		{
-			p9 = p5 - 1;
-		}
-	}
-	if (p0 > (20 * curr_exp))
-	{
-		return( 0);                     // Can't do it
-	}
-	p5++;
-	return(p5);
+	return(rank_start[r] - curr_exp);
 }
 
 int rankdiff(int cn, int co)

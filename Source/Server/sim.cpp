@@ -318,7 +318,7 @@ static void run_command(char *line)
 
 /* ---- the run ---- */
 
-int sim_run(long ticks, unsigned int seed, const char *script_file, const char *capture_file)
+int sim_run(long ticks, unsigned int seed, const char *script_file, const char *capture_file, const char *world_out)
 {
 	long t;
 	int slot, n, ltimer;
@@ -403,6 +403,11 @@ int sim_run(long ticks, unsigned int seed, const char *script_file, const char *
 	}
 
 	world.globals->flags &= ~GF_DIRTY;
+	if (world_out && !world.write_image(world_out))
+	{
+		storage().close();
+		return(1);
+	}
 	storage().close();
 	if (capture)
 	{

@@ -37,7 +37,7 @@ static int simulate_in(const fs::path &dir, long ticks, unsigned int seed)
 		{
 			_exit(99);
 		}
-		rc = cmd_simulate(ticks, seed, "test.sim", "capture.bin", "sim.log");
+		rc = cmd_simulate(ticks, seed, "test.sim", "capture.bin", nullptr, "sim.log");
 		_exit(rc);
 	}
 	REQUIRE(pid>0);

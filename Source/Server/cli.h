@@ -26,7 +26,7 @@ int cmd_maintenance(MaintJob job, const char *log_file);
 
 /* sim.cpp */
 int cmd_simulate(long ticks, unsigned int seed, const char *script, const char *capture,
-                 const char *log_file);
+                 const char *world_out, const char *log_file);
 
 /* admin.cpp: work on the files directly, also while the server runs */
 int cmd_reset_password(const char *name);

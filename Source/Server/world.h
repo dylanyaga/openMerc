@@ -84,6 +84,10 @@ public:
 	bool open();
 	void sync(bool wait);           /* all files; logged */
 	void close();                   /* unmaps all seven */
+	/* the seven arrays as raw files <dir>/{map,char,tchar,item,titem,
+	   effect,global}.dat (the on-disk layout): what the golden test
+	   hashes; false (logged) on failure */
+	bool write_image(const char *dir) const;
 };
 
 extern World world;

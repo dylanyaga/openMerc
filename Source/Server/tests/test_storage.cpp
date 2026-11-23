@@ -83,7 +83,7 @@ TEST_CASE("storage: a session opens, logs in, saves, logs out and closes through
 		}
 		RecordingStorage rec(f);
 		storage_override(&rec);
-		rc = cmd_simulate(400, 3, "test.sim", "capture.bin", "sim.log");
+		rc = cmd_simulate(400, 3, "test.sim", "capture.bin", nullptr, "sim.log");
 		rec.finish();
 		fclose(f);
 		_exit(rc);
@@ -129,7 +129,7 @@ int simulate_in(const fs::path &dir, const char *script, long ticks)
 		{
 			_exit(99);
 		}
-		_exit(cmd_simulate(ticks, 5, "test.sim", "capture.bin", "sim.log"));
+		_exit(cmd_simulate(ticks, 5, "test.sim", "capture.bin", nullptr, "sim.log"));
 	}
 	REQUIRE(pid>0);
 	waitpid(pid, &status, 0);

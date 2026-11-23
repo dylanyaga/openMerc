@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <string>
 #include <fcntl.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
@@ -199,4 +200,35 @@ void World::close()
 	item_templates.unmap();
 	effects.unmap();
 	globals.unmap();
+}
+
+bool World::write_image(const char *dir) const
+{
+	const struct { const MappedRegion *r; const char *name; } parts[] = {
+		{ &map, "map.dat" }, { &chars, "char.dat" }, { &char_templates, "tchar.dat" }, { &items, "item.dat" },
+		{ &item_templates, "titem.dat" }, { &effects, "effect.dat" }, { &globals, "global.dat" },
+	};
+
+	if (mkdir(dir, 0755) && errno!=EEXIST)
+	{
+		xlog("ERROR: world image: mkdir %s: %s", dir, strerror(errno));
+		return(false);
+	}
+	for (const auto &p : parts)
+	{
+		std::string path = std::string(dir) + "/" + p.name;
+		FILE *f = fopen(path.c_str(), "wb");
+		bool ok = f && fwrite(p.r->data_ptr(), 1, p.r->bytes(), f)==p.r->bytes();
+
+		if (f && fclose(f))
+		{
+			ok = false;
+		}
+		if (!ok)
+		{
+			xlog("ERROR: world image: cannot write %s: %s", path.c_str(), strerror(errno));
+			return(false);
+		}
+	}
+	return(true);
 }

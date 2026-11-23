@@ -230,6 +230,19 @@ static void wide_rows(int sx, int sy, int sw, int h, int msy, int dx, int dy, in
     }
 }
 
+/* table rows at dx/dy, each a different row of the frame's stats table (its
+   18 rows of 14, y 0-251, have the same columns), starting at frame row
+   first: one row repeated showed its pattern over and over */
+static void varied_rows(int first, int dx, int dy, int rows)
+{
+    int r, sy;
+
+    for (r = 0; r < rows; r++) {
+        sy = 14 * ((first + r) % 18);
+        wide_rows(0, sy, STATS_W, 14, sy, dx, dy + r * 14, 1);
+    }
+}
+
 /* a section's title bar */
 static void title(int y, const char *text)
 {
@@ -248,12 +261,12 @@ static void stats_frame(void)
 
     t = ui_row_top(8) - 2; /* the skills' first row line */
     title(y + t - TITLE_H - 2, "SKILLS");
-    wide_rows(0, 182, STATS_W, 14, 182, x, y + t, skills);
+    varied_rows(8, x, y + t, skills);
     if (spells) {
         wide_rows(0, 14, STATS_W, 2, 14, x, y + t + skills * 14, 1);
         t = ui_row_top(8 + skills) - 2;
         title(y + t - TITLE_H - 2, "SPELLS");
-        wide_rows(0, 182, STATS_W, 14, 182, x, y + t, spells);
+        varied_rows(3, x, y + t, spells);
     }
     t = ui_row_top(8 + ui_skill_rows) - 2;
     wide_rows(0, 252, STATS_W, 14, 182, x, y + t, 1);       /* Update */

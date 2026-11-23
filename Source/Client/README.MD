@@ -72,9 +72,10 @@ Two interfaces (setup screen option **Classic 800x600**, kept in `merc.dat`):
 - **Modern** (the default): the frame is as big as the screen, shown at a whole-number scale
   so the pixel art stays sharp (1x on a 1080p or 1440p screen, 2x on 4K). The world fills
   the middle and shows everything the server sends; around it the panels of the original
-  interface, cut from its frame picture: all skills on the left, equipment, character,
-  minimap, the whole 40-slot backpack, money and buttons on the right, a wide chat at the
-  bottom. Smaller screens (down to 1024x700) get a scrolling skill list.
+  interface, cut from its frame picture: the learned skills on the left (the list grows as
+  skills are learned) with the minimap at twice the size below; equipment, character, money,
+  the whole 40-slot backpack, the values and the buttons on the right; a wide chat at the
+  bottom. The skill list scrolls only when the learned skills don't fit (down to 1024x700).
 - **Classic**: the original 800x600 interface, stretched to fit with black bars.
 
 `src/game/layout.c` places the panels (`layout_classic`, `layout_modern`); engine.c draws

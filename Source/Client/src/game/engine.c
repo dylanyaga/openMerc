@@ -985,7 +985,7 @@ void set_look_proz(unsigned short nr, unsigned short id, int proz)
 
 int tile_x = -1, tile_y = -1, tile_type = -1;
 
-void render_show_map(unsigned short *src, int xo, int yo, int sx, int sy);
+void render_show_map(unsigned short *src, int xo, int yo, int sx, int sy, int zoom);
 
 int autohide(int x, int y)
 {
@@ -1369,7 +1369,7 @@ void eng_display(int init) // optimize me!!!!!
             mapy = 1023 - 128;
         }
 
-        render_show_map(xmap, mapy, mapx, ui[UI_MINIMAP].x, ui[UI_MINIMAP].y);
+        render_show_map(xmap, mapy, mapx, ui[UI_MINIMAP].x, ui[UI_MINIMAP].y, ui_map_zoom);
     }
 
     eng_display_win(plr_sprite, init);

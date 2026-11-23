@@ -7,7 +7,7 @@
 void copyspritex(int nr, int xpos, int ypos, int effect);
 
 struct ui_rect ui[UI_PANELS];
-int ui_skill_rows, ui_skill_count, ui_inv_cols, ui_inv_rows, ui_log_lines, ui_log_cols;
+int ui_skill_rows, ui_skill_count, ui_inv_cols, ui_inv_rows, ui_log_lines, ui_log_cols, ui_map_zoom;
 int ui_modern;
 static int ui_skill_cap; /* modern: the skill rows that fit */
 int ui_classic;          /* the player's choice (merc.dat): the original 800x600 interface */
@@ -34,6 +34,7 @@ void layout_classic(void)
     ui_inv_rows = 5;
     ui_log_lines = 22;
     ui_log_cols = 49;
+    ui_map_zoom = 1;
 
     ui_modern = 0;
     ui_world = (struct ui_rect){0, 0, MODEX, MODEY}; /* the frame covers all but its hole */
@@ -55,7 +56,9 @@ void layout_classic(void)
  */
 
 #define RIGHT_W 330 /* the right column */
-#define LEFT_W  220 /* the stats and skills */
+#define LEFT_W  266 /* the stats and skills, the minimap below them */
+#define STATS_W 207 /* the stats panel (the frame's, to its gold edge) */
+#define MAP_BOX 262 /* the minimap at 2x (256) in its frame */
 
 void layout_modern(int w, int h)
 {
@@ -63,22 +66,24 @@ void layout_modern(int w, int h)
 
     ui_modern = 1;
 
-    /* left: the learned skills, as many as the height allows */
-    ui_skill_cap = min(UI_SKILLS, (h - 170) / 14);
-    ui[UI_STATS] = (struct ui_rect){0, 0, 219, 0};
+    /* left: the learned skills, as many as the height allows above the
+       minimap, which sits in the bottom left corner as in the original */
+    ui_skill_cap = min(UI_SKILLS, (h - 170 - MAP_BOX - 4) / 14);
+    ui[UI_STATS] = (struct ui_rect){0, 0, STATS_W, 0};
     ui_fit_skills(ui_skill_cap);
+    ui_map_zoom = 2;
+    ui[UI_MINIMAP] = (struct ui_rect){5, h - MAP_BOX + 1, 128 * 2, 128 * 2};
 
-    /* right: equipment + character (as in the frame) and the minimap on top,
-       the whole backpack, money and values, the buttons at the bottom */
+    /* right: equipment + character (as in the frame) and the money beside
+       them, the whole backpack, the values, the buttons at the bottom */
     ui[UI_WORN] = (struct ui_rect){x0 + 1, 0, 70, 211};
     ui[UI_CHAR] = (struct ui_rect){x0 + 71, 0, 125, 200};
-    ui[UI_MINIMAP] = (struct ui_rect){x0 + 201, 3, 128, 128};
+    ui[UI_MONEY] = (struct ui_rect){x0 + 201, 1, 83, 84};
     ui_inv_cols = 8;
     ui_inv_rows = 5;
     inv_y = 216;
     ui[UI_INV] = (struct ui_rect){x0 + 3, inv_y, ui_inv_cols * 35 + 3, ui_inv_rows * 35 + 2};
-    ui[UI_MONEY] = (struct ui_rect){x0 + 3, inv_y + ui_inv_rows * 35 + 3, 83, 84};
-    ui[UI_INFO] = (struct ui_rect){x0 + 91, inv_y + ui_inv_rows * 35 + 4, 158, 45};
+    ui[UI_INFO] = (struct ui_rect){x0 + 3, inv_y + ui_inv_rows * 35 + 4, 158, 45};
     ui[UI_BUTTONS] = (struct ui_rect){w - 196, h - 100, 196, 100};
 
     /* bottom: the chat between the columns */
@@ -112,6 +117,7 @@ void ui_fit_skills(int learned)
     ui_skill_count = learned;
     ui_skill_rows = min(learned, ui_skill_cap);
     ui[UI_STATS].h = 170 + ui_skill_rows * 14;
+    ui[UI_STATS].w = ui_skill_rows < ui_skill_count ? 219 : STATS_W; /* with the scroll bar */
 }
 
 /* the canvas for a window of ww x wh pixels: the scale that keeps it near
@@ -160,15 +166,29 @@ static void piece(int sx, int sy, int sw, int sh, int dx, int dy)
 
 static void stats_frame(void)
 {
-    int x = ui[UI_STATS].x, y = ui[UI_STATS].y, rows = ui_skill_rows;
+    int x = ui[UI_STATS].x, y = ui[UI_STATS].y, rows = ui_skill_rows, bottom = y + 112 + rows * 14;
 
-    piece(0, 0, 220, 112, x, y);                                            /* attributes and the three values */
-    render_sprite_rect(FRAME, 0, 182, 220, 14, x, y + 112, 220, rows * 14); /* one skill row, repeated */
-    piece(0, 252, 220, 58, x, y + 112 + rows * 14);                         /* Update, the current values */
-    if (rows < ui_skill_count) {                                            /* the scroll arrows */
+    piece(0, 0, STATS_W, 112, x, y);                                                /* attributes, the values */
+    render_sprite_rect(FRAME, 0, 182, STATS_W, 14, x, y + 112, STATS_W, rows * 14); /* a skill row, repeated */
+    piece(0, 252, STATS_W, 56, x, bottom);                                          /* Update, the current values */
+    piece(0, 294, 158, 2, x, bottom + 56); /* their bottom line (the frame's own is faint) */
+    if (rows < ui_skill_count) {           /* the scroll bar: arrows and the track between */
+        render_sprite_rect(FRAME, 205, 182, 15, 14, x + 205, y + 112, 15, rows * 14);
         piece(205, 112, 15, 42, x + 205, y + 112);
         piece(205, 210, 15, 42, x + 205, y + 70 + rows * 14);
     }
+}
+
+/* the minimap's frame: gold lines around it, black inside */
+static void minimap_frame(void)
+{
+    int x = ui[UI_MINIMAP].x - 3, y = ui[UI_MINIMAP].y - 3, s = ui[UI_MINIMAP].w + 6;
+
+    render_fillrect(x, y, s, s, 0);
+    render_sprite_rect(FRAME, 500, 0, 100, 2, x, y, s, 2);           /* top */
+    render_sprite_rect(FRAME, 500, 239, 100, 2, x, y + s - 2, s, 2); /* bottom */
+    render_sprite_rect(FRAME, 497, 20, 2, 100, x, y, 2, s);          /* left */
+    render_sprite_rect(FRAME, 798, 20, 2, 100, x + s - 2, y, 2, s);  /* right */
 }
 
 static void inventory_frame(void)
@@ -212,8 +232,8 @@ void ui_draw_frame(void)
     render_sprite_rect(FRAME, 132, 504, 80, 80, 0, 0, LEFT_W, MAXY);     /* left column */
     render_sprite_rect(FRAME, 132, 504, 80, 80, x0, 0, MAXX - x0, MAXY); /* right column */
     stats_frame();
-    piece(301, 0, 198, 212, x0, 0);                                      /* equipment and character */
-    piece(0, 468, 132, 132, ui[UI_MINIMAP].x - 3, ui[UI_MINIMAP].y - 3); /* minimap */
+    piece(301, 0, 198, 212, x0, 0); /* equipment and character */
+    minimap_frame();
     inventory_frame();
     piece(218, 175, 85, 86, ui[UI_MONEY].x - 1, ui[UI_MONEY].y - 1);      /* money */
     piece(641, 239, 159, 44, ui[UI_INFO].x - 1, ui[UI_INFO].y - 1);       /* values */

@@ -34,6 +34,7 @@ extern int ui_skill_rows;             /* skills shown at once */
 extern int ui_skill_count;            /* skills in the list (classic: all 50, modern: the learned ones) */
 extern int ui_inv_cols, ui_inv_rows;  /* backpack slots shown (of 40) */
 extern int ui_log_lines, ui_log_cols; /* chat lines shown, characters per line */
+extern int ui_map_zoom;               /* minimap: pixels per map point */
 
 #define UI_SKILLS    50  /* skilltab entries */
 #define UI_INV_SLOTS 40  /* backpack slots (pl.item) */

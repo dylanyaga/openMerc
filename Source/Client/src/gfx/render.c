@@ -1742,22 +1742,26 @@ int render_isvisible(void)
     return plat_window_visible();
 }
 
-/* the 128x128 minimap from src (1024x1024, at xo/yo) to sx/sy */
-void render_show_map(unsigned short *src, int xo, int yo, int sx, int sy)
+/* the 128x128 minimap from src (1024x1024, at xo/yo) to sx/sy, each map
+   point zoom x zoom pixels */
+void render_show_map(unsigned short *src, int xo, int yo, int sx, int sy, int zoom)
 {
     unsigned short *dst;
-    int x, y, d, s;
+    int x, y, d, s, z;
 
     dst = render_get_ptr(sur2);
     if (!dst) {
         return;
     }
 
-    for (y = 0; y < 128; y++) {
+    for (y = 0; y < 128 * zoom; y++) {
         d = (y + sy) * MAXX + sx;
-        s = (y + yo) * 1024 + xo;
+        s = (y / zoom + yo) * 1024 + xo;
         for (x = 0; x < 128; x++) {
-            dst[d++] = src[s++];
+            for (z = 0; z < zoom; z++) {
+                dst[d++] = src[s];
+            }
+            s++;
         }
     }
     render_release_ptr(sur2);

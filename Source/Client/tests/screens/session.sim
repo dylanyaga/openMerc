@@ -1,0 +1,14 @@
+# The session tests/screens/make_capture.sh records for the screen replay
+# (session 1 of the server golden script): a new character in the fresh
+# world walks, talks and leaves. Format: the top of Server/src/app/sim.cpp.
+
+# session 1: create a character, walk, talk, use a few commands, leave
+0    newlogin
+2    challenge
+40   move 520 512
+90   say hello there
+120  move 505 520
+160  say /who
+200  say /help
+260  move 512 512
+400  exit

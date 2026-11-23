@@ -20,7 +20,8 @@
 #
 #   make clean      removes this platform's build, but keeps merc.dat and
 #                   *.moa in its game folder; deps/ is kept
-#   make test       the unit tests (native, whatever PLATFORM is)
+#   make test       the unit tests (native, whatever PLATFORM is), the code
+#                   style and the screen replay (tests/screens/)
 #   make dist       a package for players in dist/: the game folder without
 #                   your merc.dat/.moa files, PLAYERS.txt and the licences;
 #                   Linux: .tar.gz with libSDL3 bundled, Windows: .zip.
@@ -297,7 +298,7 @@ clean:
 # host compiler into build/obj/test/
 TEST_DIR = build/obj/test
 
-test: $(TEST_DIR)/run-tests check-format
+test: $(TEST_DIR)/run-tests check-format check-screens
 	$(TEST_DIR)/run-tests
 
 # the code style (../.clang-format), with the pinned clang-format; make test
@@ -318,6 +319,32 @@ $(TEST_DIR)/options.o: src/app/options.c $(HEADERS)
 $(TEST_DIR)/cmdline.o: src/app/cmdline.c $(HEADERS)
 	@mkdir -p $(TEST_DIR)
 	gcc -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Wno-pointer-sign -Isrc -o $@ -c src/app/cmdline.c
+
+# ---------------------------------------------------------------- screen replay
+# make check-screens: plays a recorded server session (tests/screens/) through
+# the Linux client and compares a hash of every drawn frame with the
+# reference: layout and renderer changes that must not change the picture
+# are proven with it. tests/screens/README.md has the details.
+SCREENS_DIR  = build/obj/screens
+SCREENS_OBJS = $(filter-out $(BUILD)/app/main.o $(BUILD)/platform/net_posix.o,$(OBJS))
+.PHONY: check-screens record-screens
+ifeq ($(PLATFORM),linux)
+check-screens: $(SCREENS_DIR)/replay package
+	tests/screens/check.sh $(SCREENS_DIR)/replay $(PKG)
+record-screens: $(SCREENS_DIR)/replay package
+	tests/screens/check.sh --record $(SCREENS_DIR)/replay $(PKG)
+
+# main.c with its game_main renamed: replay.c is the entry point
+$(SCREENS_DIR)/main.o: src/app/main.c $(HEADERS)
+	@mkdir -p $(SCREENS_DIR)
+	$(CC) $(CFLAGS) -Dgame_main=client_game_main -c -o $@ $<
+
+$(SCREENS_DIR)/replay: tests/screens/replay.c $(SCREENS_DIR)/main.o $(SCREENS_OBJS) $(LIBPNG) $(LIBZ)
+	$(CC) $(CFLAGS) -o $@ tests/screens/replay.c $(SCREENS_DIR)/main.o $(SCREENS_OBJS) $(LIBPNG) $(LIBZ) $(LIBS)
+else
+check-screens record-screens:
+	$(MAKE) PLATFORM=linux $@
+endif
 
 $(TEST_DIR)/run-tests: tests/test_client.cpp $(TEST_DIR)/options.o $(TEST_DIR)/cmdline.o $(HEADERS)
 	@mkdir -p $(TEST_DIR)

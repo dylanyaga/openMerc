@@ -1,0 +1,55 @@
+# Input played during the screen replay (replay.c, REPLAY_INPUT), through
+# the client's real mouse/keyboard handlers. It touches each click area of
+# the classic 800x600 interface, so moving those areas must keep every frame.
+# "<frame> mouse <x> <y> <move|ldown|lup|rdown|rup>", "<frame> key <vk>",
+# "<frame> text <text>". Changing this file needs make record-screens.
+
+# inventory: hover a slot, scroll down twice, up once
+20  mouse 235 20 move
+25  mouse 295 155 ldown
+26  mouse 295 155 lup
+30  mouse 295 155 ldown
+31  mouse 295 155 lup
+40  mouse 295 15 ldown
+41  mouse 295 15 lup
+
+# skills: scroll down three times, up once
+50  mouse 212 235 ldown
+51  mouse 212 235 lup
+55  mouse 212 235 ldown
+56  mouse 212 235 lup
+60  mouse 212 235 ldown
+61  mouse 212 235 lup
+70  mouse 212 130 ldown
+71  mouse 212 130 lup
+
+# hover equipment, the attributes, the gold
+80  mouse 320 50 move
+90  mouse 50 30 move
+95  mouse 230 190 move
+
+# option buttons: Names, Hide, Health
+100 mouse 720 575 ldown
+101 mouse 720 575 lup
+105 mouse 670 575 ldown
+106 mouse 670 575 lup
+110 mouse 770 560 ldown
+111 mouse 770 560 lup
+
+# the world: hover, look (right click), hover elsewhere
+120 mouse 400 400 move
+130 mouse 400 400 rdown
+131 mouse 400 400 rup
+135 mouse 450 330 move
+
+# chat: a line sent, then a long one left in the input field
+140 text hello world
+150 key 13
+160 text a longer line that scrolls the input field past its fifty visible characters
+
+# toggle Names and Hide back, rest the mouse on the world
+300 mouse 720 575 ldown
+301 mouse 720 575 lup
+305 mouse 670 575 ldown
+306 mouse 670 575 lup
+310 mouse 380 420 move

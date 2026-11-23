@@ -119,3 +119,8 @@ saving/loading (including the Borland byte layout), and the setup screen's Name 
 It also checks the code style (`Source/.clang-format`, the same as the server's); `make format`
 fixes it.
 
+`make test` also runs the screen replay (`make check-screens`, `tests/screens/README.md`): a
+recorded server session plus scripted mouse and keyboard input played through the Linux client,
+with every drawn frame compared to a reference. Renderer and layout changes that must not change
+the picture are proven with it; `make record-screens` records a deliberate change.
+

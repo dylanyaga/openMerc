@@ -1,0 +1,326 @@
+/*
+ * Screen replay test: plays a recorded server session through the client
+ * and hashes every frame it draws.
+ *
+ * The capture is what the server sent to a scripted player in
+ * `merc-server simulate --capture` (records "#<slot> <len>\n" + bytes; see
+ * tests/screens/make_capture.sh). This program replaces the client's
+ * network layer (plat_net_*: the bytes come from the capture, what the client
+ * sends is dropped) and its game_main() (main.c's is renamed for this build).
+ * It logs in through the normal so_connect(), then repeats what engine()
+ * does each frame: read, process one tick, draw. It never calls
+ * render_flip(), so nothing is shown (SDL's dummy video driver suffices).
+ *
+ * Output: one line per frame, "<frame> <tick> <hash of the back buffer>",
+ * written to REPLAY_OUT. tests/screens/check.sh compares it with the
+ * reference: a layout or renderer change that should not change the picture
+ * must reproduce every frame exactly.
+ *
+ * Environment:
+ *   REPLAY_GAME     the game folder with the graphics (gx00, pnglib, gfx/)
+ *   REPLAY_CAPTURE  the capture file
+ *   REPLAY_SLOT     the player slot in it (default 1)
+ *   REPLAY_OUT      where the hashes go
+ *   REPLAY_INPUT    optional input script, played through the client's
+ *                   real handlers before the frame it names (see input.txt)
+ *   REPLAY_FRAMES   optional folder: every REPLAY_EVERY'th frame (default
+ *                   50) is also written there as frame-<n>.ppm, to look at
+ *
+ * Runs in a scratch folder: the login writes merc.dat and the unique file
+ * into the current folder.
+ */
+#include "core/compat.h"
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "core/common.h"
+#include "core/client.h"
+#include "gfx/render.h"
+#include "platform/platform.h"
+
+extern char path[];
+extern int do_exit, init_done;
+extern int mx, my;
+
+extern struct skilltab *skilltab;
+extern struct skilltab _skilltab[50];
+
+void conv_init(void);
+void init_pnglib(void);
+void so_connect(void *unused);
+int game_loop(void);
+int tick_do(void);
+void eng_display(int init);
+void *render_get_ptr(void *sur);
+void game_mouse(int x, int y, int state);
+void game_char(int c);
+void game_key_down(int vk);
+extern void *sur2;
+
+/* ---- the capture, one slot's bytes in order ---- */
+
+static unsigned char *stream;
+static size_t stream_len, stream_pos;
+
+static int load_capture(const char *file, int slot)
+{
+    FILE *fp = fopen(file, "rb");
+    char line[64];
+
+    if (!fp) {
+        perror(file);
+        return -1;
+    }
+    while (fgets(line, sizeof(line), fp)) {
+        int s, len;
+
+        if (sscanf(line, "#%d %d", &s, &len) != 2 || len < 0) {
+            fprintf(stderr, "replay: bad record in %s\n", file);
+            fclose(fp);
+            return -1;
+        }
+        if (s == slot) {
+            stream = realloc(stream, stream_len + len);
+            if (fread(stream + stream_len, 1, len, fp) != (size_t)len) {
+                break;
+            }
+            stream_len += len;
+        } else {
+            fseek(fp, len, SEEK_CUR);
+        }
+    }
+    fclose(fp);
+    return 0;
+}
+
+/* ---- the network layer (platform.h) ---- */
+
+int plat_net_init(void)
+{
+    return 0;
+}
+
+int plat_net_parse_ip(const char *text, uint32_t *addr)
+{
+    (void)text;
+    *addr = 0;
+    return 0;
+}
+
+int plat_net_lookup(const char *host, uint32_t *addr)
+{
+    (void)host;
+    *addr = 0;
+    return 0;
+}
+
+int plat_net_connect(uint32_t addr, int port)
+{
+    (void)addr;
+    (void)port;
+    return 0;
+}
+
+int plat_net_send(const void *buf, int len)
+{
+    (void)buf;
+    return len;
+}
+
+/* hands out what is left; at the end PLAT_NET_AGAIN, like an idle server */
+int plat_net_recv(void *buf, int len)
+{
+    size_t n = stream_len - stream_pos;
+
+    if (!n) {
+        return PLAT_NET_AGAIN;
+    }
+    if (n > (size_t)len) {
+        n = len;
+    }
+    memcpy(buf, stream + stream_pos, n);
+    stream_pos += n;
+    return (int)n;
+}
+
+void plat_net_set_nonblocking(void)
+{}
+
+void plat_net_close(void)
+{}
+
+int plat_net_last_error(void)
+{
+    return 0;
+}
+
+/* ---- input script: "<frame> mouse <x> <y> <move|ldown|lup|rdown|rup>",
+   "<frame> key <vk>", "<frame> text <text>" (Enter: "<frame> key 13") ---- */
+
+static FILE *input_fp;
+static char input_line[256];
+static int input_pending;
+
+static void play_input(int frame)
+{
+    while (input_fp) {
+        int at, x, y, vk, n = 0;
+        char what[16], arg[16];
+
+        if (!input_pending) {
+            if (!fgets(input_line, sizeof(input_line), input_fp)) {
+                fclose(input_fp);
+                input_fp = NULL;
+                return;
+            }
+            if (input_line[0] == '#' || input_line[0] == '\n') {
+                continue;
+            }
+            input_pending = 1;
+        }
+        if (sscanf(input_line, "%d %15s %n", &at, what, &n) < 2) {
+            fprintf(stderr, "replay: bad input line: %s", input_line);
+            exit(1);
+        }
+        if (at > frame) {
+            return;
+        }
+        input_pending = 0;
+        if (!strcmp(what, "mouse") && sscanf(input_line + n, "%d %d %15s", &x, &y, arg) == 3) {
+            static const char *states[] = {"move", "ldown", "rdown", "lup", "rup"}; /* MS_* order */
+            int st;
+
+            for (st = 0; st < 5 && strcmp(arg, states[st]); st++) {
+            }
+            if (st == 5) {
+                fprintf(stderr, "replay: bad mouse state: %s", input_line);
+                exit(1);
+            }
+            game_mouse(x, y, st);
+        } else if (!strcmp(what, "key") && sscanf(input_line + n, "%d", &vk) == 1) {
+            if (vk == 13) {
+                game_char(13); /* Enter arrives as a character */
+            } else {
+                game_key_down(vk);
+            }
+        } else if (!strcmp(what, "text")) {
+            char *c;
+
+            for (c = input_line + n; *c && *c != '\n'; c++) {
+                game_char((unsigned char)*c);
+            }
+        } else {
+            fprintf(stderr, "replay: bad input line: %s", input_line);
+            exit(1);
+        }
+    }
+}
+
+/* ---- frames ---- */
+
+static uint64_t fnv1a(const unsigned char *p, size_t n)
+{
+    uint64_t h = 0xcbf29ce484222325ull;
+
+    while (n--) {
+        h = (h ^ *p++) * 0x100000001b3ull;
+    }
+    return h;
+}
+
+static void write_ppm(const char *dir, int nr, const unsigned short *pix)
+{
+    char file[512];
+    FILE *fp;
+    int n;
+
+    snprintf(file, sizeof(file), "%s/frame-%04d.ppm", dir, nr);
+    fp = fopen(file, "wb");
+    if (!fp) {
+        perror(file);
+        return;
+    }
+    fprintf(fp, "P6\n%d %d\n255\n", MAXX, MAXY);
+    for (n = 0; n < MAXX * MAXY; n++) {
+        unsigned char rgb[3] = {(unsigned char)((pix[n] >> 11) << 3), (unsigned char)(((pix[n] >> 5) & 63) << 2),
+                                (unsigned char)((pix[n] & 31) << 3)};
+        fwrite(rgb, 1, 3, fp);
+    }
+    fclose(fp);
+}
+
+int game_main(char *cmdline)
+{
+    const char *game = getenv("REPLAY_GAME"), *capture = getenv("REPLAY_CAPTURE"), *out = getenv("REPLAY_OUT");
+    const char *frames = getenv("REPLAY_FRAMES"), *input = getenv("REPLAY_INPUT"), *slot = getenv("REPLAY_SLOT"),
+               *every = getenv("REPLAY_EVERY");
+    int nr, init = 0, ticks = 0, idle = 0, each = every ? atoi(every) : 50;
+    FILE *fp;
+
+    (void)cmdline;
+    if (!game || !capture || !out) {
+        fprintf(stderr, "replay: set REPLAY_GAME, REPLAY_CAPTURE and REPLAY_OUT\n");
+        return 2;
+    }
+    if (load_capture(capture, slot ? atoi(slot) : 1)) {
+        return 1;
+    }
+    snprintf(path, 256, "%s/", game);
+
+    plat_window_create();
+    load_options();
+    init_engine();
+    if (render_init(MODEX, MODEY)) {
+        fprintf(stderr, "replay: render_init failed\n");
+        return 1;
+    }
+    init_xalloc();
+    conv_init();
+    init_pnglib();
+    render_init_sprites();
+
+    /* what engine() sets up before its loop */
+    skilltab = malloc(sizeof(_skilltab));
+    memcpy(skilltab, _skilltab, sizeof(_skilltab));
+    for (nr = 0; nr < 50; nr++) {
+        skilltab[nr].attrib[0] = 1;
+    }
+    init_done = 1;
+    mx = my = 0; /* the mouse rests in the top left corner */
+
+    so_connect(NULL);
+
+    if (input && !(input_fp = fopen(input, "r"))) {
+        perror(input);
+        return 1;
+    }
+
+    fp = fopen(out, "w");
+    if (!fp) {
+        perror(out);
+        return 1;
+    }
+    /* engine()'s frame: read, process a tick, draw; until the session ends
+	   (SV_EXIT) or the capture runs dry */
+    for (nr = 0; !do_exit && idle < 2; nr++) {
+        game_loop();
+        if (tick_do()) {
+            init = 1;
+            ticks++;
+            idle = 0;
+        } else {
+            idle++;
+        }
+        play_input(nr);
+        eng_display(init);
+        fprintf(fp, "%d %d %016llx\n", nr, ticks,
+                (unsigned long long)fnv1a(render_get_ptr(sur2), (size_t)MAXX * MAXY * 2));
+        if (frames && nr % each == 0) {
+            write_ppm(frames, nr, render_get_ptr(sur2));
+        }
+    }
+    fclose(fp);
+    fprintf(stderr, "replay: %d frames, %d ticks, %zu of %zu bytes\n", nr, ticks, stream_pos, stream_len);
+    return 0;
+}

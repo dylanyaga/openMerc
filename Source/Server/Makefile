@@ -10,11 +10,11 @@
 #                        site at http://127.0.0.1:8080/
 #   make site            build the web site (site/) into .obj/web
 #   make deps            install the packages needed to build, run and test (apt, sudo)
-#   make install         deploy the server, the systemd service, the CGIs (with their
-#                        Apache config) and the website (sudo); never overwrites
-#                        existing world data in $(SERVERDIR)/.dat
+#   make install         deploy the server, the systemd service, the website and
+#                        Caddy in front of it (sudo); never overwrites existing world
+#                        data in $(SERVERDIR)/.dat. SITE_ADDRESS=merc.example.org
+#                        for HTTPS (default :80, plain HTTP)
 #   make install-data    copy the repo's .dat world snapshot to $(SERVERDIR) (overwrites!)
-#   make editor-password set the web world editor's password (/cgi-imp/; sudo)
 #
 # The build is native x86_64 but must keep the original i386 data layout and
 # wire protocol: see the note at the top of data.h.
@@ -25,10 +25,6 @@ DEBUG   = -g
 # The server is C++20. -fwrapv -fno-strict-aliasing keep the semantics the
 # legacy code was written against (wrapping signed overflow, type punning).
 CXXFLAGS = -std=gnu++20 -Wall -Wshadow -O3 $(DEBUG) -fwrapv -fno-strict-aliasing -isystem $(SQLITE_DIR) -isystem ../third_party/httplib $(EXTRA_CXXFLAGS)
-# The C tools (web CGIs) share data.h with the server.
-# -std=gnu99 -fgnu89-inline -fcommon -fwrapv keep their legacy semantics.
-LEGACY  = -std=gnu99 -fgnu89-inline -fcommon -fwrapv -fno-strict-aliasing
-CFLAGS  = -Wall -Wshadow -Wno-pointer-sign -O3 $(DEBUG) $(LEGACY) $(EXTRA_CFLAGS)
 LDFLAGS = $(DEBUG) $(EXTRA_LDFLAGS)
 LIBS    = -lm -lz -lcrypt -pthread
 
@@ -56,20 +52,16 @@ SERVER_OBJS = $(SERVER_SRCS:%.cpp=$(OBJDIR)/%.o)
 HEADERS = admin_labels.h admin_web.h web_internal.h json.h admin_users.h web.h web_api.h toml.h content.h snapshot.h world_db.h map_db.h record_fields.h bans.h globals_db.h record_db.h db.h db_schema.h storage.h effect_behaviour.h skills.h npc_special.h items.h item_behaviour.h game.h netserver.h connection.h protocol.h lineedit.h logfile.h checkpoint.h console.h entity.h chardata.h itemdrivers.h effects.h world.h cli.h client.h config.h data.h funcs.h gendefs.h globals.h server.h driver.h \
 	lab9.h macros.h numbers.h npc.h
 
-CGILIB_OBJS = $(OBJDIR)/cgilib/cgi-lib.o $(OBJDIR)/cgilib/html-lib.o \
-	$(OBJDIR)/cgilib/list-lib.o
-CGILIB      = $(OBJDIR)/cgilib/cgi-lib.a
-
 SERVERDIR = /home/merc
-CGIIMP    = /usr/lib/cgi-imp
-CGIBIN    = /usr/lib/cgi-bin
-WEB       = /var/www/html/
+# the web site's address for Caddy (a domain name = HTTPS) and merc-server's web port
+SITE_ADDRESS ?= :80
+WEB_PORT  ?= 8080
 USERNAME := $(shell logname 2>/dev/null || id -un)
 
-.PHONY: all clean asan run deps install install-data editor-password test test-asan check \
-	check-unit check-golden check-golden-sqlite check-layout check-editor check-api check-site check-admin check-smoke check-smoke-sqlite check-smoke-asan golden-bin site
+.PHONY: all clean asan run deps install install-data test test-asan check \
+	check-unit check-golden check-golden-sqlite check-layout check-api check-site check-admin check-smoke check-smoke-sqlite check-smoke-asan golden-bin site
 
-all: $(SERVER_BIN) info.cgi acct.cgi
+all: $(SERVER_BIN)
 
 $(SERVER_BIN): $(SERVER_OBJS) $(SQLITE_OBJ)
 	$(CXX) $(LDFLAGS) -o $@ $(SERVER_OBJS) $(SQLITE_OBJ) $(LIBS)
@@ -81,20 +73,6 @@ $(SQLITE_OBJ): $(SQLITE_DIR)/sqlite3.c $(SQLITE_DIR)/sqlite3.h
 $(OBJDIR)/%.o: %.cpp $(HEADERS)
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) -o $@ -c $<
-
-info.cgi: info.c gendefs.h data.h
-	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ info.c
-
-acct.cgi: acct.c gendefs.h data.h funcs.h $(OBJDIR)/skill.o $(CGILIB)
-	$(CC) $(CFLAGS) $(LDFLAGS) -Icgilib -o $@ acct.c $(OBJDIR)/skill.o $(CGILIB)
-
-# third-party CGI library, built from source (was a prebuilt 32-bit archive)
-$(OBJDIR)/cgilib/%.o: cgilib/%.c cgilib/*.h
-	@mkdir -p $(dir $@)
-	$(CC) -O2 $(DEBUG) -w -std=gnu89 -fcommon $(EXTRA_CFLAGS) -o $@ -c $<
-
-$(CGILIB): $(CGILIB_OBJS)
-	ar rcs $@ $(CGILIB_OBJS)
 
 # unit tests (tests/*.cpp, doctest from ../third_party/doctest): every
 # server object except main.o, linked into one runner; make test runs it
@@ -114,8 +92,8 @@ test: $(TEST_BIN)
 NPROC := $(shell nproc 2>/dev/null || echo 4)
 check:
 	$(MAKE) $(SQLITE_OBJ)
-	$(MAKE) -j$(NPROC) $(TEST_BIN) $(SERVER_BIN) acct.cgi info.cgi golden-bin asan
-	$(MAKE) -j11 --output-sync=target check-unit check-golden check-golden-sqlite check-layout check-editor check-api check-site check-admin check-smoke check-smoke-sqlite check-smoke-asan
+	$(MAKE) -j$(NPROC) $(TEST_BIN) $(SERVER_BIN) golden-bin asan
+	$(MAKE) -j10 --output-sync=target check-unit check-golden check-golden-sqlite check-layout check-api check-site check-admin check-smoke check-smoke-sqlite check-smoke-asan
 	@echo "check: all passed"
 
 check-unit:
@@ -125,13 +103,11 @@ check-golden:
 check-golden-sqlite:
 	tests/golden/golden.sh --sqlite
 check-api:
-	tests/web/api_parity.sh ./$(SERVER_BIN) ./info.cgi
+	tests/web/api_reference.sh ./$(SERVER_BIN)
 check-admin:
-	tests/web/admin_parity.sh ./$(SERVER_BIN) ./acct.cgi
+	tests/web/admin_reference.sh ./$(SERVER_BIN)
 check-site:
 	tests/web/site_test.sh ./$(SERVER_BIN)
-check-editor:
-	tests/web/editor_test.sh ./acct.cgi
 check-layout:
 	tests/layout/check_layout.sh
 check-smoke:
@@ -181,18 +157,18 @@ run: $(SERVER_BIN) site
 	cd $(RUNDIR) && exec ../$(SERVER_BIN) serve --allow-dirty
 
 clean:
-	rm -rf $(OBJDIR) $(SERVER_BIN) info.cgi acct.cgi
+	rm -rf $(OBJDIR) $(SERVER_BIN)
 
 # ---------------------------------------------------------------- deployment
 
-# build tools and libraries; apache2 serves the web world editor; gdb and
-# python3 are only for make check
-DEPS = gcc g++ make zlib1g-dev libcrypt-dev apache2 apache2-utils gdb python3
+# build tools and libraries; python3 builds the web site; caddy serves it (HTTPS
+# in front of merc-server's web port); gdb is only for make check
+DEPS = gcc g++ make zlib1g-dev libcrypt-dev python3 caddy gdb
 deps:
 	sudo apt-get install -y $(DEPS)
 
 install: site all
-	sudo mkdir -p $(SERVERDIR)/.dat $(SERVERDIR)/.save $(SERVERDIR)/.tmp $(CGIIMP) $(CGIBIN)
+	sudo mkdir -p $(SERVERDIR)/.dat $(SERVERDIR)/.save $(SERVERDIR)/.tmp
 	sudo chmod a+rwx $(SERVERDIR)/.dat $(SERVERDIR)/.save $(SERVERDIR)/.tmp
 	@# install, not cp: it replaces the file, so this works while the server runs
 	sudo install -m 755 $(SERVER_BIN) $(SERVERDIR)/
@@ -211,35 +187,29 @@ install: site all
 	@# bash completion for merc-server
 	./$(SERVER_BIN) completion bash | sudo tee /usr/share/bash-completion/completions/merc-server >/dev/null
 	sudo touch $(SERVERDIR)/server.log $(SERVERDIR)/server.pid
-	sudo cp acct.cgi $(CGIIMP)/acct.cgi
-	sudo cp info.cgi $(CGIBIN)/info.cgi
-	sudo chmod a+rx $(CGIIMP)/acct.cgi $(CGIBIN)/info.cgi
-	@# Apache: /cgi-imp/ for acct.cgi, CGI turned on (a2enmod/a2enconf: safe to repeat)
-	@if command -v a2enconf >/dev/null 2>&1; then \
-		sudo cp merc-cgi.conf /etc/apache2/conf-available/merc-cgi.conf && \
-		sudo a2enmod -q cgi auth_basic authn_file authz_user && sudo a2enconf -q merc-cgi || exit 1; \
-		sudo systemctl reload apache2 || echo "Apache is not running: start it to use the web editor"; \
-		if grep -qs cgi-imp /etc/apache2/conf-available/serve-cgi-bin.conf; then \
-			echo "WARNING: the old setup.sh put /cgi-imp/ in /etc/apache2/conf-available/serve-cgi-bin.conf"; \
-			echo "         with 'Require all granted', which overrides the editor's password (Apache reads it"; \
-			echo "         after merc-cgi.conf): remove that block there, then sudo systemctl reload apache2."; fi; \
-		[ -f $(EDITOR_HTPASSWD) ] || echo "The web world editor (/cgi-imp/) is locked until you set its password: make editor-password"; \
-	else echo "No Apache (a2enconf) here: the web world editor is not set up (make deps installs it)"; fi
-	sudo cp -R Web/* $(WEB)
+	@# Caddy in front of merc-server's web port (merc.caddy.in); the stock
+	@# Caddyfile (Debian's placeholder site) is kept as Caddyfile.dist
+	@if command -v caddy >/dev/null 2>&1 && [ -d /etc/caddy ]; then \
+		sed -e 's|@SITE_ADDRESS@|$(SITE_ADDRESS)|g' -e 's|@WEB_PORT@|$(WEB_PORT)|g' merc.caddy.in \
+			| sudo tee /etc/caddy/merc.caddy >/dev/null; \
+		if grep -qs 'root \* /usr/share/caddy' /etc/caddy/Caddyfile; then \
+			sudo mv /etc/caddy/Caddyfile /etc/caddy/Caddyfile.dist; fi; \
+		grep -qs 'import /etc/caddy/merc.caddy' /etc/caddy/Caddyfile || \
+			echo 'import /etc/caddy/merc.caddy' | sudo tee -a /etc/caddy/Caddyfile >/dev/null; \
+		caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null 2>&1 || \
+			{ echo "ERROR: /etc/caddy/Caddyfile does not validate: caddy validate --config /etc/caddy/Caddyfile"; exit 1; }; \
+		if systemctl is-active -q apache2 2>/dev/null; then \
+			sudo systemctl disable --now apache2 && echo "Apache stopped and disabled: Caddy serves the site now"; fi; \
+		sudo systemctl reload caddy 2>/dev/null || sudo systemctl restart caddy; \
+		echo "Caddy serves $(SITE_ADDRESS) from merc-server's web port $(WEB_PORT) (web_port in server.conf)"; \
+	else echo "No Caddy here (make deps installs it): the site is only at http://127.0.0.1:$(WEB_PORT)/"; fi
+	@# the old CGIs (acct.cgi, info.cgi) and their Apache config are retired
+	sudo rm -f /usr/lib/cgi-imp/acct.cgi /usr/lib/cgi-bin/info.cgi
+	@if [ -f /etc/apache2/conf-available/merc-cgi.conf ]; then \
+		sudo a2disconf -q merc-cgi 2>/dev/null; sudo rm -f /etc/apache2/conf-available/merc-cgi.conf; fi
 	@if [ ! -f $(SERVERDIR)/.dat/char.dat ]; then $(MAKE) install-data; \
 	else echo "Keeping existing world data in $(SERVERDIR)/.dat (run 'make install-data' to replace it)"; fi
 	sudo chown -R $(USERNAME):$(USERNAME) $(SERVERDIR)
-
-# the world editor's password (/cgi-imp/, HTTP basic auth; see merc-cgi.conf):
-# make editor-password [EDITOR_USER=name] adds or changes that user
-EDITOR_USER ?= $(USERNAME)
-EDITOR_HTPASSWD = /etc/apache2/merc-editor.htpasswd
-editor-password:
-	@command -v htpasswd >/dev/null || { echo "htpasswd is missing: sudo apt-get install apache2-utils"; exit 1; }
-	@if [ -f $(EDITOR_HTPASSWD) ]; then sudo htpasswd -B $(EDITOR_HTPASSWD) $(EDITOR_USER); \
-	else sudo htpasswd -B -c $(EDITOR_HTPASSWD) $(EDITOR_USER); fi
-	sudo chown root:www-data $(EDITOR_HTPASSWD)
-	sudo chmod 640 $(EDITOR_HTPASSWD)
 
 install-data:
 	sudo mkdir -p $(SERVERDIR)/.dat

@@ -1,0 +1,19 @@
+# openMerc: the web site and the admin app, served by merc-server's web
+# port (server.conf web_port) on this machine. Installed by make install as
+# /etc/caddy/merc.caddy and imported by /etc/caddy/Caddyfile.
+#
+# The address is make install's SITE_ADDRESS: a domain name (e.g.
+# merc.example.org) gets HTTPS with an automatic certificate (ports 80 and
+# 443 must reach this machine); the default :80 serves plain HTTP.
+# Caddy passes the visitor's address (X-Forwarded-For) and the scheme
+# (X-Forwarded-Proto: the admin cookie is Secure over HTTPS) to merc-server.
+@SITE_ADDRESS@ {
+	encode zstd gzip
+	header {
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+	reverse_proxy 127.0.0.1:@WEB_PORT@
+}

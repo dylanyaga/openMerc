@@ -1,10 +1,11 @@
 # openMerc server
 * Get the repo, then in `Source/Server`:
-  * `make deps` installs the packages needed (apt, sudo): compiler, zlib, libcrypt, Apache for the
-    web world editor, and gdb/python3 for `make check`
+  * `make deps` installs the packages needed (apt, sudo): compiler, zlib, libcrypt, python3 (builds
+    the website), Caddy (serves it, with HTTPS) and gdb for `make check`
   * `make` builds, `make install` deploys to `/home/merc` (sudo): `merc-server`, the systemd service
-    `merc`, the web CGIs with their Apache config (`merc-cgi.conf`) and the website. Existing world
-    data is kept; `make install-data` replaces it with the repo snapshot.
+    `merc`, the website and Caddy in front of it (`merc.caddy.in`; `SITE_ADDRESS=merc.example.org`
+    for HTTPS with an automatic certificate, default `:80`). Existing world data is kept;
+    `make install-data` replaces it with the repo snapshot.
 * Run it as a service: `sudo systemctl enable --now merc` (starts now and at every boot);
   `merc-server attach` (in `/home/merc`, or with `MERC_DATA_DIR=/home/merc`) gives its console,
   `sudo systemctl stop merc` shuts it down cleanly. After a crash the service restores the newest
@@ -120,8 +121,7 @@ creates `server.conf` from it if there is none. Currently:
 ## Code
 The server is C++20 (`g++`), being moved step by step from the original C to a
 class-based design. Its data files and network protocol stay byte-identical to the
-original, so existing clients and world data keep working. The web tools (`acct.c`,
-`info.c`) are still C and share `data.h` with the server.
+original, so existing clients and world data keep working.
 
 `merc-server simulate --ticks N --seed S [--script F] [--capture F]` runs the game without
 network, with a fixed random seed, a simulated clock and optional scripted players
@@ -141,16 +141,17 @@ still behaves exactly like the original server), the on-disk layout check and a 
 over the network (also under AddressSanitizer). It needs gdb and python3. See
 [tests/README.md](tests/README.md).
 
-## Web UI
-* Set its password first: `make editor-password` (one user, `EDITOR_USER=name` for another; run it
-  again to change it). `/cgi-imp/` is refused until the password file exists. It is HTTP basic
-  auth, which sends the password unencrypted: use it over HTTPS or on the server itself.
-* Open a browser and navigate to `localhost/cgi-imp/acct.cgi` and log in
-* Edit items, NPCs and templates
-* **REMEMBER** This is editing the **LIVE** Server data, so be cautious, make backups.
-
-## Website
-* The regular website should be hosted at `localhost`
+## Web site and admin app
+merc-server serves both on its web port (`web_port` in `server.conf`, default 8080 on
+127.0.0.1); Caddy, installed by `make install`, puts it on ports 80/443.
+* The public site (`site/`: news, manual, status, who's online, rankings, character pages)
+  reads the game's JSON API under `/api/`.
+* The admin app is at `/admin/` (it replaces the old acct.cgi world editor). Make an account
+  first: `merc-server admin-user add <name> admin` (roles: `admin`, `builder` for templates
+  and content, `moderator` for players and bans; `admin-user list|passwd|role|remove`).
+  It edits character and item templates and players through the running server; every change
+  is in the audit log.
+* Old `/cgi-bin/info.cgi?...` addresses redirect to the new pages.
 
 # Old README Info:
 Please read the LICENSE

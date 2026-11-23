@@ -1,0 +1,376 @@
+{
+ "char/1": {
+  "error": "no such player"
+ },
+ "char/20": {
+  "cn": 20,
+  "description": "Ishtar is the Creator. You'd better be careful, since Gods are subtle and quick to anger.",
+  "gender": "he",
+  "god": true,
+  "name": "Ishtar",
+  "rank": "Warlord of openMerc"
+ },
+ "char/2385": {
+  "bravery": "cautious",
+  "cn": 2385,
+  "deaths": 0,
+  "description": "Hoture is a Harakim. He looks somewhat nondescript.",
+  "gender": "he",
+  "god": false,
+  "labyrinth": 0,
+  "name": "Hoture",
+  "rank": "Private",
+  "saves": 0,
+  "wealth": null
+ },
+ "char/2727": {
+  "bravery": "cautious",
+  "cn": 2727,
+  "deaths": 0,
+  "description": "Lolzyep is a Mercenary. He looks somewhat nondescript.",
+  "gender": "he",
+  "god": false,
+  "labyrinth": 0,
+  "name": "Lolzyep",
+  "rank": "Private",
+  "saves": 0,
+  "wealth": null
+ },
+ "char/2788": {
+  "bravery": "brave",
+  "cn": 2788,
+  "deaths": 2,
+  "description": "Darklord is a Mercenary. He looks somewhat nondescript.",
+  "gender": "he",
+  "god": false,
+  "labyrinth": 0,
+  "name": "Darklord",
+  "rank": "First Sergeant",
+  "saves": 1,
+  "wealth": "fairly rich"
+ },
+ "dtop?rank=0": {
+  "players": [
+   {
+    "active": false,
+    "cn": 2385,
+    "deaths_saves": 0,
+    "name": "Hoture",
+    "race": "Harakim",
+    "rank": "Private"
+   },
+   {
+    "active": false,
+    "cn": 2727,
+    "deaths_saves": 0,
+    "name": "Lolzyep",
+    "race": "Mercenary",
+    "rank": "Private"
+   },
+   {
+    "active": false,
+    "cn": 2788,
+    "deaths_saves": 3,
+    "name": "Darklord",
+    "race": "Seyan'Du",
+    "rank": "First Sergeant"
+   }
+  ]
+ },
+ "dtop?rank=1": {
+  "players": []
+ },
+ "dtop?rank=7": {
+  "players": [
+   {
+    "active": false,
+    "cn": 2788,
+    "deaths_saves": 3,
+    "name": "Darklord",
+    "race": "Seyan'Du",
+    "rank": "First Sergeant"
+   }
+  ]
+ },
+ "effects": {
+  "effects": [
+   {
+    "data": [
+     606,
+     539,
+     204
+    ],
+    "duration": 2628,
+    "nr": 1,
+    "type": 2
+   },
+   {
+    "data": [
+     867,
+     135,
+     1093
+    ],
+    "duration": 0,
+    "nr": 2,
+    "type": 2
+   },
+   {
+    "data": [
+     69,
+     604,
+     479
+    ],
+    "duration": 0,
+    "nr": 3,
+    "type": 2
+   },
+   {
+    "data": [
+     233,
+     4,
+     0
+    ],
+    "duration": 4,
+    "nr": 4,
+    "type": 11
+   }
+  ]
+ },
+ "gods": {
+  "players": [
+   {
+    "active": false,
+    "cn": 20,
+    "name": "Ishtar",
+    "race": "Seyan'Du",
+    "rank": "Warlord of openMerc"
+   }
+  ]
+ },
+ "hog": {
+  "characters": [
+   {
+    "cn": 1,
+    "name": "Froturu",
+    "time": 0
+   },
+   {
+    "cn": 2,
+    "name": "Rargur",
+    "time": 0
+   },
+   {
+    "cn": 3,
+    "name": "Dautan",
+    "time": 0
+   },
+   {
+    "cn": 4,
+    "name": "Ashruno",
+    "time": 0
+   },
+   {
+    "cn": 5,
+    "name": "Cickar",
+    "time": 0
+   },
+   {
+    "cn": 6,
+    "name": "Greenling Knight",
+    "time": 0
+   },
+   {
+    "cn": 7,
+    "name": "Greenling Baron",
+    "time": 0
+   },
+   {
+    "cn": 8,
+    "name": "Greenling Duke",
+    "time": 0
+   },
+   {
+    "cn": 9,
+    "name": "Greenling Baron",
+    "time": 0
+   },
+   {
+    "cn": 10,
+    "name": "Greenling Knight",
+    "time": 0
+   },
+   {
+    "cn": 11,
+    "name": "Greenling Count",
+    "time": 0
+   },
+   {
+    "cn": 12,
+    "name": "Sea Golem",
+    "time": 0
+   },
+   {
+    "cn": 13,
+    "name": "Greenling Warrior",
+    "time": 0
+   },
+   {
+    "cn": 14,
+    "name": "Ice Gargoyle",
+    "time": 0
+   },
+   {
+    "cn": 15,
+    "name": "Ice Gargoyle",
+    "time": 0
+   },
+   {
+    "cn": 16,
+    "name": "Ice Gargoyle",
+    "time": 0
+   },
+   {
+    "cn": 17,
+    "name": "Ice Gargoyle",
+    "time": 0
+   },
+   {
+    "cn": 18,
+    "name": "Greenling Duke",
+    "time": 0
+   },
+   {
+    "cn": 19,
+    "name": "Greenling Duke",
+    "time": 0
+   },
+   {
+    "cn": 20,
+    "name": "Ishtar",
+    "time": 0
+   },
+   {
+    "cn": 21,
+    "name": "Ice Gargoyle",
+    "time": 0
+   },
+   {
+    "cn": 22,
+    "name": "Ice Gargoyle",
+    "time": 0
+   },
+   {
+    "cn": 23,
+    "name": "Ice Gargoyle",
+    "time": 0
+   },
+   {
+    "cn": 24,
+    "name": "Greenling Warrior",
+    "time": 0
+   },
+   {
+    "cn": 25,
+    "name": "Greenling",
+    "time": 0
+   }
+  ]
+ },
+ "staff": {
+  "players": []
+ },
+ "status": {
+  "awake": 56,
+  "awake_percent": 1.9257,
+  "characters": 2908,
+  "characters_percent": 35.498,
+  "cpu_average": 6.01,
+  "cpu_current": 7,
+  "day": 57,
+  "effects": 4,
+  "effects_percent": 0.0977,
+  "free_slots": 60,
+  "items": 25105,
+  "items_percent": 25.5381,
+  "moon": "growing",
+  "players_average": 0.0055,
+  "players_online": 0,
+  "time": "19:26",
+  "traffic_gb": 232.3392,
+  "up": true,
+  "uptime_seconds": 18895404,
+  "waiting": 0,
+  "year": 67
+ },
+ "top": {
+  "players": [
+   {
+    "active": false,
+    "cn": 2788,
+    "name": "Darklord",
+    "race": "Seyan'Du",
+    "rank": "First Sergeant"
+   },
+   {
+    "active": false,
+    "cn": 2385,
+    "name": "Hoture",
+    "race": "Harakim",
+    "rank": "Private"
+   },
+   {
+    "active": false,
+    "cn": 2727,
+    "name": "Lolzyep",
+    "race": "Mercenary",
+    "rank": "Private"
+   }
+  ]
+ },
+ "who": {
+  "players": []
+ },
+ "xtop?rank=0": {
+  "players": [
+   {
+    "active": false,
+    "cn": 2788,
+    "name": "Darklord",
+    "ppm": 7488,
+    "race": "Seyan'Du",
+    "rank": "First Sergeant"
+   },
+   {
+    "active": false,
+    "cn": 2727,
+    "name": "Lolzyep",
+    "ppm": 1,
+    "race": "Mercenary",
+    "rank": "Private"
+   },
+   {
+    "active": false,
+    "cn": 2385,
+    "name": "Hoture",
+    "ppm": 0,
+    "race": "Harakim",
+    "rank": "Private"
+   }
+  ]
+ },
+ "xtop?rank=1": {
+  "players": []
+ },
+ "xtop?rank=7": {
+  "players": [
+   {
+    "active": false,
+    "cn": 2788,
+    "name": "Darklord",
+    "ppm": 7488,
+    "race": "Seyan'Du",
+    "rank": "First Sergeant"
+   }
+  ]
+ }
+}

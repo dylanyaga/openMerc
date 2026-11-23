@@ -159,3 +159,29 @@ TEST_CASE("admin logins: five failures block the account and the address for a w
 	CHECK(r->get_header_value("Retry-After")=="900");
 	CHECK(login(c, "boss", "the boss's password")->status==429);     /* the address too */
 }
+
+TEST_CASE("admin logins: behind the local proxy the forwarded address counts")
+{
+	OpenWorld w;
+	Web web;
+	httplib::Client c("127.0.0.1", web.port);
+	auto as = [&](const char *addr, const char *pw) {
+		return(c.Post("/admin/api/login", httplib::Headers{ { "X-Forwarded-For", addr } },
+		              std::string("{\"name\":\"mod\",\"password\":\"") + pw + "\"}", "application/json"));
+	};
+
+	for (int i = 0; i<5; i++)
+	{
+		CHECK(as("203.0.113.7", "not the password")->status==401);
+	}
+	CHECK(as("203.0.113.7", "the mod's password")->status==429);       /* that visitor is blocked */
+	auto r = c.Post("/admin/api/login", httplib::Headers{ { "X-Forwarded-For", "198.51.100.9, 10.0.0.1" } },
+	                "{\"name\":\"boss\",\"password\":\"the boss's password\"}", "application/json");
+	CHECK(r->status==200);                                               /* another one is not */
+
+	Db db;
+	REQUIRE(db.open("world.db", false));
+	Stmt st(db, "SELECT target FROM audit_log WHERE action='login'");
+	REQUIRE(st.step());
+	CHECK(st.text(0)=="198.51.100.9");
+}

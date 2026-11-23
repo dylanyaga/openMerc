@@ -1,14 +1,13 @@
 #!/bin/bash
-# The admin app against acct.cgi (see admin_parity.py), on a running
-# merc-server with a copy of the repo's world.
+# The admin app (see admin_reference.py) on a running merc-server with a
+# copy of the repo's world.
 #
-#   tests/web/admin_parity.sh [merc-server] [acct.cgi]
+#   tests/web/admin_reference.sh [merc-server] [--record]
 #
 # Environment: ADMIN_PORT (game, default 15559), ADMIN_WEB_PORT (18559).
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 SERVER=$(realpath "${1:-./merc-server}")
-ACCT=$(realpath "${2:-./acct.cgi}")
 PORT=${ADMIN_PORT:-15559}
 WEB=${ADMIN_WEB_PORT:-18559}
 RUN=$(mktemp -d "${TMPDIR:-/tmp}/merc-admin.XXXXXX")
@@ -31,7 +30,7 @@ for _ in $(seq 1 60); do
 	curl -sf "http://127.0.0.1:$WEB/api/status" -o /dev/null && break
 	sleep 0.5
 done
-python3 -I tests/web/admin_parity.py "$ACCT" "$RUN" "$WEB" || { tail -20 "$RUN/console.log"; exit 1; }
+python3 -I tests/web/admin_reference.py "$RUN" "$WEB" "${@:2}" || { tail -20 "$RUN/console.log"; exit 1; }
 kill -INT "$PID"
 wait "$PID"
 PID=

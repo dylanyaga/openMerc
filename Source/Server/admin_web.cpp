@@ -108,6 +108,22 @@ std::string cookie_token(const httplib::Request &req)
 	return("");
 }
 
+/* the client's address: behind the proxy on this machine (Caddy) every
+   request comes from loopback, so then the first X-Forwarded-For address
+   counts (only then: from anywhere else the header could be made up) */
+std::string client_addr(const httplib::Request &req)
+{
+	std::string fwd = req.get_header_value("X-Forwarded-For");
+
+	if ((req.remote_addr=="127.0.0.1" || req.remote_addr=="::1") && !fwd.empty())
+	{
+		fwd = fwd.substr(0, fwd.find(','));
+		fwd.erase(0, fwd.find_first_not_of(' '));
+		return(fwd.substr(0, fwd.find_last_not_of(' ') + 1));
+	}
+	return(req.remote_addr);
+}
+
 std::string me_json(const AdminSession &s)
 {
 	return("{\"name\":" + json_quote(s.name) + ",\"role\":" + json_quote(s.role) + ",\"csrf\":" + json_quote(s.csrf) + "}");
@@ -131,7 +147,7 @@ void login(const httplib::Request &req, httplib::Response &res)
 	std::string err, hash;
 	AdminUser user;
 	auto now = Clock::now();
-	std::string ip = "ip:" + req.remote_addr;
+	std::string addr = client_addr(req), ip = "ip:" + addr;
 
 	if (!json_parse(req.body, body, err) || body.type!=Json::Type::object)
 	{
@@ -168,7 +184,7 @@ void login(const httplib::Request &req, httplib::Response &res)
 	{
 		failures[ip].push_back(now);
 		failures[key].push_back(now);
-		xlog("Admin: failed login for \"%s\" from %s", name.c_str(), req.remote_addr.c_str());
+		xlog("Admin: failed login for \"%s\" from %s", name.c_str(), addr.c_str());
 		web_json(res, 401, "{\"error\":\"wrong name or password\"}");
 		return;
 	}
@@ -184,8 +200,8 @@ void login(const httplib::Request &req, httplib::Response &res)
 	}
 	sessions[token] = s;
 	admin_user_logged_in(db, user.name);
-	audit_write(db, user.name, "login", req.remote_addr, "", "");
-	xlog("Admin: %s (%s) logged in from %s", user.name.c_str(), user.role.c_str(), req.remote_addr.c_str());
+	audit_write(db, user.name, "login", addr, "", "");
+	xlog("Admin: %s (%s) logged in from %s", user.name.c_str(), user.role.c_str(), addr.c_str());
 	res.set_header("Set-Cookie", std::string(COOKIE) + "=" + token + "; Path=/; HttpOnly; SameSite=Strict" +
 	               (req.get_header_value("X-Forwarded-Proto")=="https" ? "; Secure" : ""));
 	web_json(res, 200, me_json(s.who));

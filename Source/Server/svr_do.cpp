@@ -3210,6 +3210,29 @@ void do_ransack_corpse(int cn, int co, const char *msg)
 }
 
 // note: cn may be zero!!
+/* the sound a dying character makes: Grolms and Gargoyles (by what they
+   look like: sprite sets 10 and 16) have their own cries, 17 and 18; the
+   rest use their sound group's death cry (sound + 2). The original gave the
+   species cries only to the pentagram/arena Grolms and Gargoyles (templates
+   364-381); a data fix can't do it, as `sound` is the base of a whole
+   group (spell +1, death +2, miss +3, hit +4, ...). */
+int death_cry(int co)
+{
+	int sprite = world.chars[co].sprite;
+
+	if (sprite>=2000)
+	{
+		switch ((sprite - 2000) / 1024)
+		{
+		case 10:
+			return(17);     // Grolm
+		case 16:
+			return(18);     // Gargoyle
+		}
+	}
+	return(world.chars[co].sound + 2);
+}
+
 void do_char_killed(int cn, int co)
 {
 	int n, in, m, tmp, wimp, cc = 0, fn, r1, r2;
@@ -3232,21 +3255,10 @@ void do_char_killed(int cn, int co)
 		mf &= world.map[world.chars[cn].x + world.chars[cn].y * MAPX].flags;
 	}
 
-	// hack for grolms:
-	if (world.chars[co].temp>=CT_PENTA1ST && world.chars[co].temp<=CT_PENTAGROLMLAST)
 	{
-		do_area_sound(co, 0, world.chars[co].x, world.chars[co].y, 17);
-		char_play_sound(co, 17, -150, 0);
-	}
-	else if (world.chars[co].temp>=CT_PENTAGARG1ST && world.chars[co].temp<=CT_ARENALAST)          // hack for gargoyles
-	{
-		do_area_sound(co, 0, world.chars[co].x, world.chars[co].y, 18);
-		char_play_sound(co, 18, -150, 0);
-	}
-	else
-	{
-		do_area_sound(co, 0, world.chars[co].x, world.chars[co].y, world.chars[co].sound + 2);
-		char_play_sound(co, world.chars[co].sound + 2, -150, 0);
+		int cry = death_cry(co);
+		do_area_sound(co, 0, world.chars[co].x, world.chars[co].y, cry);
+		char_play_sound(co, cry, -150, 0);
 	}
 
 	// cleanup for ghost companions

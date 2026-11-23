@@ -212,6 +212,7 @@ void do_area_log(int cn, int co, int x, int y, int font, const char *format, ...
 int do_char_can_flee(int cn);
 void remove_enemy(int cn);
 void do_char_killed(int cn, int co);
+int death_cry(int co);
 void do_give(int cn, int co);
 void do_area_sound(int cn, int co, int x, int y, int nr);
 void do_notify_char(int cn, int type, int dat1, int dat2, int dat3, int dat4);

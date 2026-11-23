@@ -12,13 +12,13 @@ int ui_modern;
 struct ui_char_geo ui_cg;
 /* the autowalk squares in UI_AUTOWALK: North (top left), East, West, South,
    as the compass letters and the classic squares at the world's corners */
-const struct ui_rect ui_walk_square[4] = {{6, 8, 30, 16}, {92, 8, 30, 16}, {6, 80, 30, 16}, {92, 80, 30, 16}};
+const struct ui_rect ui_walk_square[4] = {{32, 35, 30, 16}, {66, 35, 30, 16}, {32, 53, 30, 16}, {66, 53, 30, 16}};
 int ui_stat_wide;
-static int ui_skills_learned;               /* modern: learned skills that aren't spells (they sort first) */
-extern unsigned int skill_pos;              /* engine.c */
-static int ui_skill_cap;                    /* modern: the skill rows that fit */
-static int ui_spells_top, ui_spells_bottom; /* modern: room for the spell panel */
-int ui_classic;                             /* the player's choice (merc.dat): the original 800x600 interface */
+static int ui_skills_learned;  /* modern: learned skills that aren't spells (they sort first) */
+extern unsigned int skill_pos; /* engine.c */
+static int ui_skill_cap;       /* modern: the skill rows that fit */
+static int right_x0, right_spell_cap, right_spell_rows; /* modern: the right column */
+int ui_classic; /* the player's choice (merc.dat): the original 800x600 interface */
 struct ui_rect ui_world;
 int ui_map_x0, ui_map_x1, ui_map_y0, ui_map_y1;
 
@@ -76,9 +76,11 @@ void layout_classic(void)
 #define SPELL_W 53                     /* an active spell: icon, bar, time */
 #define SPELL_H 44
 
+static void place_right(int rows);
+
 void layout_modern(int w, int h)
 {
-    int x0 = w - RIGHT_W, log_h, inv_y, cy;
+    int x0 = w - RIGHT_W, log_h;
 
     ui_modern = 1;
 
@@ -91,27 +93,21 @@ void layout_modern(int w, int h)
     ui_map_zoom = 2;
     ui[UI_MINIMAP] = (struct ui_rect){10, h - MAP_BOX - 1, 128 * 2, 128 * 2};
 
-    /* right: the character (equipment on both sides of a larger portrait,
-       the bars, then the vitals and values), the backpack with the purse,
-       the active spells, the autowalk compass and the buttons at the bottom */
-    cy = TITLE_H + 6;
-    ui[UI_WORN] = (struct ui_rect){x0 + 4, cy, RIGHT_W - 8, 212};
+    /* right: the active spells on top, the character (equipment on both
+       sides of a larger portrait, the bars, the vitals and values), the
+       backpack with the purse; the autowalk compass and the buttons at the
+       bottom. The spells' rows move the rest down (place_right) */
     ui_cg = (struct ui_char_geo){{2, RIGHT_W - 8 - 37 + 2}, 2,   60, 16, 2,  0, CHAR_W, 4, 146, 157, CHAR_W - 34, 2,
                                  (CHAR_W - 200) / 2,        172, 12, 8,  200};
-    ui[UI_CHAR] = (struct ui_rect){x0 + 4 + 37, cy, CHAR_W, 212};
-    ui[UI_VITALS] = (struct ui_rect){x0 + 4, cy + 214, 158, 42};
-    ui[UI_INFO] = (struct ui_rect){x0 + 168, cy + 215, 158, 45};
-    inv_y = cy + 214 + 44 + 8 + TITLE_H + 2;
     ui_inv_cols = 8;
     ui_inv_rows = 5;
-    ui[UI_INV] = (struct ui_rect){x0 + (RIGHT_W - 282) / 2 + 1, inv_y, ui_inv_cols * 35 + 3, ui_inv_rows * 35 + 2};
     /* the purse replaces the coin buttons and the money under the character */
     ui[UI_MONEY] = (struct ui_rect){0, 0, 0, 0};
-    ui[UI_PURSE] = (struct ui_rect){ui[UI_INV].x - 1, inv_y + ui_inv_rows * 35 + 2, 282, 32};
-    ui_spells_top = ui[UI_PURSE].y + ui[UI_PURSE].h + 8 + TITLE_H + 2;
-    ui_spells_bottom = h - 100 - TITLE_H - 2 - 8 - 8;
-    ui[UI_SPELLS] = (struct ui_rect){x0 + 4, ui_spells_top, RIGHT_W - 8, 0};
-    ui_fit_spells(0);
+    right_x0 = x0;
+    /* the spell rows that fit above the compass's title: everything below
+       the spells takes 573 lines plus 44 per row of spells */
+    right_spell_cap = max(1, (h - 104 - TITLE_H - 2 - 8 - 573) / SPELL_H);
+    place_right(1);
     ui[UI_AUTOWALK] = (struct ui_rect){x0 + 2, h - 104, 128, 104};
     ui[UI_BUTTONS] = (struct ui_rect){w - 196, h - 100, 196, 100};
 
@@ -155,6 +151,23 @@ void ui_fit_skills(int learned, int spells)
     ui[UI_STATS].w = STATS_W + WIDE + (ui_skill_rows < ui_skill_count ? 12 : 0); /* with the scroll bar */
 }
 
+/* the right column below the spells' title, for rows rows of spells */
+static void place_right(int rows)
+{
+    int x0 = right_x0, cy, inv_y;
+
+    right_spell_rows = rows;
+    ui[UI_SPELLS] = (struct ui_rect){x0 + 4, 4 + TITLE_H + 2, RIGHT_W - 8, rows * SPELL_H + 4};
+    cy = ui[UI_SPELLS].y + ui[UI_SPELLS].h + 8 + TITLE_H + 2;
+    ui[UI_WORN] = (struct ui_rect){x0 + 4, cy, RIGHT_W - 8, 212};
+    ui[UI_CHAR] = (struct ui_rect){x0 + 4 + 37, cy, CHAR_W, 212};
+    ui[UI_VITALS] = (struct ui_rect){x0 + 4, cy + 214, 158, 42};
+    ui[UI_INFO] = (struct ui_rect){x0 + 168, cy + 215, 158, 45};
+    inv_y = cy + 214 + 44 + 8 + TITLE_H + 2;
+    ui[UI_INV] = (struct ui_rect){x0 + (RIGHT_W - 282) / 2 + 1, inv_y, ui_inv_cols * 35 + 3, ui_inv_rows * 35 + 2};
+    ui[UI_PURSE] = (struct ui_rect){ui[UI_INV].x - 1, inv_y + ui_inv_rows * 35 + 2, 282, 32};
+}
+
 void ui_fit_spells(int active)
 {
     int per_row = (RIGHT_W - 8) / SPELL_W, rows = max(1, (active + per_row - 1) / per_row);
@@ -162,8 +175,10 @@ void ui_fit_spells(int active)
     if (!ui_modern) {
         return;
     }
-    rows = min(rows, max(1, (ui_spells_bottom - ui_spells_top) / SPELL_H));
-    ui[UI_SPELLS].h = rows * SPELL_H + 4;
+    rows = min(rows, right_spell_cap);
+    if (rows != right_spell_rows) {
+        place_right(rows);
+    }
 }
 
 int ui_worn_slot(int x, int y, int *tx, int *ty)
@@ -420,19 +435,26 @@ static void character_frame(void)
     piece(641, 239, 159, 44, ui[UI_INFO].x - 1, ui[UI_INFO].y - 1); /* weapon, armor, experience */
 }
 
-/* the autowalk compass: the frame's compass with its four brown squares
-   (the classic ones at the corners of the world) around it; the arrows
-   are drawn by panels.c */
+/* the autowalk compass: the four brown squares (the classic ones at the
+   corners of the world) around its centre, each in its direction (the
+   view's diagonals: North top left, East top right, West bottom left,
+   South bottom right) with its letter from the frame's compass outside;
+   the triangles in them are drawn by panels.c */
 static void autowalk_frame(void)
 {
     int x = ui[UI_AUTOWALK].x, y = ui[UI_AUTOWALK].y, n;
 
     ui_title(x, y - TITLE_H - 2, ui[UI_AUTOWALK].w, "AUTOWALK");
     ui_draw_box(x, y, ui[UI_AUTOWALK].w, ui[UI_AUTOWALK].h);
+    /* the frame's compass letters, each outside its square */
+    static const struct ui_rect letter[4] = {
+            {278, 566, 14, 13}, {319, 566, 11, 13}, {276, 582, 17, 13}, {320, 583, 10, 13}};
+    static const int letter_x[4] = {14, 102, 13, 102}, letter_y[4] = {24, 24, 68, 68};
+
     render_sprite_rect(FRAME, 132, 504, 80, 80, x + 2, y + 2, ui[UI_AUTOWALK].w - 4, ui[UI_AUTOWALK].h - 4); /* blue */
-    piece(268, 562, 64, 38, x + 32, y + 33); /* N x E / W S */
     for (n = 0; n < 4; n++) {
-        piece(555, 509, 30, 16, x + ui_walk_square[n].x, y + ui_walk_square[n].y);
+        piece(555, 509, 30, 16, x + ui_walk_square[n].x, y + ui_walk_square[n].y); /* a classic brown square */
+        piece(letter[n].x, letter[n].y, letter[n].w, letter[n].h, x + letter_x[n], y + letter_y[n]);
     }
 }
 

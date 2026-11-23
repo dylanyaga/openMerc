@@ -74,13 +74,14 @@ Two interfaces (setup screen option **Classic 800x600**, kept in `merc.dat`):
   the middle and shows everything the server sends; around it the panels of the original
   interface, cut from its frame picture: on the left titled sections of one width: Attributes,
   Skills and Spells (only the learned ones; the lists grow as they are learned), Update, and
-  the minimap at twice the size at the bottom; on the right a Character panel (the equipment in a
+  the minimap at twice the size at the bottom; on the right Active Spells at the top (each with a bar
+  and, once the client has timed a sixteenth of it, the time left), a Character panel (the equipment in a
   column on each side of a larger portrait, red/orange/purple bars, the vitals and values
   below), the Backpack (all 40 slots, the purse along its bottom: a pile of gold and one of
   silver with the amounts; clicking one opens a window to take an amount onto the cursor,
-  never more than you have), Active Spells (each with a bar and, once the client has timed
-  a sixteenth of it, the time left), the Autowalk compass (the original's brown squares:
-  click one to walk that way) and the buttons; a wide chat at the
+  never more than you have), the Autowalk compass (the original's four brown squares
+  around its centre, each with an arrow point and its letter: click one to walk that way)
+  and the buttons; a wide chat at the
   bottom. The skill list scrolls only when the learned skills don't fit (down to 1024x768).
 - **Classic**: the original 800x600 interface, stretched to fit with black bars.
 

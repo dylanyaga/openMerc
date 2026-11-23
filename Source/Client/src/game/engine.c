@@ -480,8 +480,8 @@ void eng_init_player(void)
    orange, purple, ui_cg.bar_full wide at 100% */
 static void vital_bar(int i, int n, unsigned short col)
 {
-    static const unsigned short modern_col[3] = {(31 << 11) | (6 << 5) | 4, (31 << 11) | (36 << 5) | 0,
-                                                 (19 << 11) | (8 << 5) | 28};
+    static const unsigned short modern_col[3] = {(23 << 11) | (4 << 5) | 3, (23 << 11) | (26 << 5) | 0,
+                                                 (14 << 11) | (6 << 5) | 21}; /* muted red, orange, purple */
 
     if (!ui_modern) {
         render_showbar(PX(UI_CHAR, ui_cg.bar_x), PY(UI_CHAR, ui_cg.bar_y + i * ui_cg.bar_dy), n, ui_cg.bar_h, col);
@@ -1110,6 +1110,10 @@ void eng_display(int init) // optimize me!!!!!
             spells += skilltab[m].sortkey == 'R'; /* spells sort last among the learned */
         }
         ui_fit_skills(m, spells);
+        for (m = spells = 0; m < 20; m++) {
+            spells += pl.spell[m] != 0; /* active spells: their panel's rows move the right column */
+        }
+        ui_fit_spells(spells);
         if (skill_pos > (unsigned)max(0, ui_skill_count - ui_skill_rows)) {
             skill_pos = max(0, ui_skill_count - ui_skill_rows);
         }

@@ -76,9 +76,8 @@ void spells_draw(void)
     }
     spells_track();
     for (n = 0; n < 20; n++) {
-        active += pl.spell[n] != 0;
+        active += pl.spell[n] != 0; /* (the panel's height: engine.c, before the frame) */
     }
-    ui_fit_spells(active);
     per_row = ui[UI_SPELLS].w / 53;
     if (!active) {
         render_xputtext(ui[UI_SPELLS].x + 8, ui[UI_SPELLS].y + 16, 3, (char *)"No spells active.");
@@ -115,24 +114,28 @@ void spells_draw(void)
 static const int walk_dir[4] = {1, 4, 2, 3};
 static int walk_hover = -1;
 
-/* a small arrow in the frame's gold, pointing out of square n along the
-   isometric diagonal (2 across, 1 down) */
-static void arrow(int n, int x, int y, unsigned short col)
+/* the point of an arrow (a filled triangle) in the frame's gold, in the
+   middle of square n, pointing out of it along the view's diagonal (2
+   across, 1 up or down); worked out for top right, mirrored for the rest */
+static void arrow(int n, int cx, int cy, unsigned short col)
 {
-    int k, fx = (n == 0 || n == 2) ? -1 : 1, fy = (n == 2 || n == 3) ? -1 : 1, px, py;
+    int fx = (n == 0 || n == 2) ? -1 : 1, fy = (n == 2 || n == 3) ? -1 : 1, x, y;
+    /* tip, and the two ends of the base, around the centre (times 10); the
+       base runs along the other diagonal of the view (2 across, 1 down) */
+    const int tx = 60, ty = -30, ax = 20, ay = 30, bx = -60, by = -10;
 
-    /* drawn pointing to the top right, mirrored for the others: a shaft
-       from (0,4) to (9,0) and the head along the top and the right */
-    for (k = 0; k < 10; k++) {
-        px = k;
-        py = 4 - k / 2;
-        render_fillrect(x + (fx > 0 ? px : 9 - px), y + (fy > 0 ? py : 4 - py), 1, 1, col);
-    }
-    for (k = 4; k < 10; k++) {
-        render_fillrect(x + (fx > 0 ? k : 9 - k), y + (fy > 0 ? 0 : 4), 1, 1, col);
-    }
-    for (k = 0; k < 3; k++) {
-        render_fillrect(x + (fx > 0 ? 9 : 0), y + (fy > 0 ? k : 4 - k), 1, 1, col);
+    for (y = -5; y <= 5; y++) {
+        for (x = -7; x <= 7; x++) {
+            int px = x * 10, py = y * 10;
+            /* inside the triangle: on the same side of all three edges */
+            long d1 = (long)(px - ax) * (ty - ay) - (long)(tx - ax) * (py - ay);
+            long d2 = (long)(px - tx) * (by - ty) - (long)(bx - tx) * (py - ty);
+            long d3 = (long)(px - bx) * (ay - by) - (long)(ax - bx) * (py - by);
+
+            if ((d1 >= 0 && d2 >= 0 && d3 >= 0) || (d1 <= 0 && d2 <= 0 && d3 <= 0)) {
+                render_fillrect(cx + x * fx, cy + y * fy, 1, 1, col);
+            }
+        }
     }
 }
 
@@ -152,7 +155,7 @@ void autowalk_draw(void)
         } else {
             col = (unsigned short)((28 << 11) | (47 << 5) | 11); /* the frame's gold */
         }
-        arrow(n, ui[UI_AUTOWALK].x + ui_walk_square[n].x + 10, ui[UI_AUTOWALK].y + ui_walk_square[n].y + 5, col);
+        arrow(n, ui[UI_AUTOWALK].x + ui_walk_square[n].x + 15, ui[UI_AUTOWALK].y + ui_walk_square[n].y + 8, col);
     }
 }
 

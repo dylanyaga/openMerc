@@ -10,3 +10,8 @@ the JSON API and the web site, behind a reverse proxy).
 
 Unmodified, built without TLS (Caddy in front does HTTPS). To update,
 replace httplib.h and LICENSE from a release tag and record the new hashes.
+
+The server Makefile splits it at build time the way upstream's split.py does
+(declarations -> .obj/third_party/httplib/httplib.h, the rest -> httplib.cc,
+compiled once): the header-only form cost ~30 s in each file that included
+it. An update must keep the two border lines the split relies on.

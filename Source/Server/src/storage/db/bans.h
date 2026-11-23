@@ -1,5 +1,5 @@
 /*
- * The ban list (svr_god.cpp): banned address ranges (the first three bytes
+ * The ban list (god.cpp): banned address ranges (the first three bytes
  * of addr) with who banned whom. Entries are numbered by position (god
  * commands and the console delete by number); a deleted entry keeps its
  * place with addr 0. maxban = one past the last position in use.

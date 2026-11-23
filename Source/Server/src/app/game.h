@@ -2,7 +2,7 @@
  * The game as a whole: the clock and the 18-per-second tick, for both the
  * real server (serve) and the simulation (simulate).
  *
- * Game::step() is one tick: the periodic maintenance, tick() (svr_tick.cpp,
+ * Game::step() is one tick: the periodic maintenance, tick() (tick.cpp,
  * the game itself), compressing what each player gets, and the clock moving
  * on. Game::run() is serve's real-time loop around it: pacing, the network
  * (Server, netserver.h), the console, checkpoints and the shutdown. The

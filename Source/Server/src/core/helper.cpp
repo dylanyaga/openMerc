@@ -412,7 +412,7 @@ int can_go(int _fx, int _fy, int tx, int ty)
 	return(tmp);
 }
 
-/* moved to svr_tick for speed reasons
+/* moved to tick.cpp for speed reasons
    int check_dlight(int x,int y)
    {
         int m;

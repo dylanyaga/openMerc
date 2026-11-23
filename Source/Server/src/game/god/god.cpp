@@ -150,7 +150,7 @@ int god_create_item(int temp)
 	n = get_free_item();
 	if (!n)
 	{
-		xlog("god_create_item (svr_god.c): MAXITEM reached");
+		xlog("god_create_item (god.cpp): MAXITEM reached");
 		prof_stop(23, prof);
 		return(0);
 	}
@@ -194,7 +194,7 @@ int god_create_char(int temp, int withitems)
 
 	if (n==MAXCHARS)
 	{
-		xlog("god_create_char (svr_god.c): MAXCHARS reached!");
+		xlog("god_create_char (god.cpp): MAXCHARS reached!");
 		return(0);
 	}
 

@@ -1,6 +1,6 @@
 errno:
 
-errno is set by svr_act.cpp only (svr_act.c in the original). it contains the result of the last action. the act_xxx() 
+errno is set by act.cpp only (svr_act.c in the original). it contains the result of the last action. the act_xxx() 
 calls set it to ERR_NONE, while the (internally called) plr_xxx calls (or the functions 
 called by them) set it to ERR_SUCCESS or ERR_FAILED.
 If an action fails at act_xxx() level already, errno is set ERR_FAILED as well.

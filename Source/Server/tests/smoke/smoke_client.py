@@ -14,7 +14,7 @@ CL_NEWLOGIN, CL_LOGIN, CL_CHALLENGE, CL_CMD_EXIT, CL_CMD_CTICK = 1, 2, 3, 31, 25
 SV_CHALLENGE, SV_NEWPLAYER, SV_TICK, SV_LOGIN_OK, SV_MOD1 = 1, 2, 27, 34, 58
 VERSION, MAXCHARS = 0x020E07, 8192
 
-# copied from svr_tick.c (xcrypt key); trailing '\' in the C source are line continuations
+# copied from tick.cpp (svr_tick.c in the original; xcrypt key); trailing '\' in the C source are line continuations
 SECRET = (
     "Ifhjf64hH8sa,-#39ddj843tvxcv0434dvsdc40G#34Trefc349534Y5#34trecerr943"
     "5#erZt#eA534#5erFtw#Trwec,9345mwrxm gerte-534lMIZDN(/dn8sfn8&DBDB/D&s"

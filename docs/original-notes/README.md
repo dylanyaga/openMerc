@@ -3,7 +3,7 @@
 Notes that came with the v2 source (initial upload 2013-03-22; `Equip.txt` last
 touched 2017). They used to sit in `Source/Client/`, but they are mostly about
 the server and the world data. Nothing reads them: they are reference only.
-Kept as they were, apart from one file name (`svr_act.c` is `svr_act.cpp` now).
+Kept as they were, apart from one file name (`svr_act.c` is `act.cpp` now).
 
 | File | What it is | Named in the code since? |
 |---|---|---|
@@ -41,7 +41,7 @@ So the original developers seem to have used slot 14's image range for world
 objects and skipped it in the list.
 
 **A trap:** the god command `#sprite <character> <set>`
-(`Source/Server/src/game/god/svr_god.cpp`, `god_spritechange`) accepted sets 0–31, and
+(`Source/Server/src/game/god/god.cpp`, `god_spritechange`) accepted sets 0–31, and
 set 14 turned the NPC into mine-wall/furniture images. Since 2026-11-22 it
 refuses 14. Sets 30 and 31 are real: they aren't in `gx00`, but `pnglib`
 holds a full 392-image character set for each (30 is the list's "minor god

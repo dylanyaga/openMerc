@@ -1,6 +1,6 @@
 /*
  * Item driver numbers: struct item's driver field (data.h) selects what an
- * item does when used (use_driver.cpp use_driver), stepped on
+ * item does when used (item_use.cpp use_driver), stepped on
  * (step_driver), when it expires, and its look text. The meaning of the
  * item's data[] slots depends on the driver.
  *

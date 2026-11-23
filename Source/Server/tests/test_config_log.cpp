@@ -1,5 +1,5 @@
 /*
- * server.conf parsing (config.cpp) and the log (server.cpp log_*).
+ * server.conf parsing (config.cpp) and the log (serve.cpp log_*).
  */
 #include "testutil.h"
 
@@ -63,7 +63,7 @@ TEST_CASE("log: which server messages count as console warnings")
 	CHECK_FALSE(log_is_warning("Resetting char 7 (Guard)"));
 }
 
-/* the log file is a static of server.cpp: point it at <file> for a test,
+/* the log file is a static of serve.cpp: point it at <file> for a test,
    then back at the test runner's log */
 struct LogTo
 {

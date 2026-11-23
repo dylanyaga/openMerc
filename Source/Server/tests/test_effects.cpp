@@ -1,5 +1,5 @@
 /*
- * The effect chain (svr_effect.cpp).
+ * The effect chain (effect_behaviour.cpp).
  */
 #include "testutil.h"
 

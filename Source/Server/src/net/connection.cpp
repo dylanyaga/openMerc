@@ -14,7 +14,7 @@
 
 Connection player[MAXPLAYER];
 
-/* packet statistics (pkt_list() in server.cpp) */
+/* packet statistics (pkt_list() in serve.cpp) */
 extern int pkt_cnt[256];
 extern int pkt_mapshort;
 extern int pkt_light;

@@ -859,7 +859,7 @@ void route_moa(const httplib::Request &req, httplib::Response &res)
 		const struct character &c = world.chars[id];
 		unsigned char buf[56];
 
-		/* as #save writes it (svr_god.cpp god_save): cn, keys, name, and the
+		/* as #save writes it (god.cpp god_save): cn, keys, name, and the
 		   2-byte temp with the 2 bytes after it */
 		memcpy(buf, &id, 4);
 		memcpy(buf + 4, (const unsigned char *)&c + offsetof(struct character, pass1), 4);

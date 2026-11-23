@@ -389,7 +389,7 @@ void drv_bow(int cn)
 		return;
 	}
 
-	act_bow(cn);    // HACK!! this should go through driver_etc like moveto!
+	act_bow(cn);    // HACK!! this should go through npc_actions.cpp like moveto!
 	world.chars[cn].misc_action = DR_IDLE;
 	world.chars[cn].cerrno = ERR_NONE;
 	world.chars[cn].last_action = ERR_SUCCESS;
@@ -418,7 +418,7 @@ void drv_wave(int cn)
 		return;
 	}
 
-	act_wave(cn); // HACK!! this should go through driver_etc like moveto!
+	act_wave(cn); // HACK!! this should go through npc_actions.cpp like moveto!
 	world.chars[cn].misc_action = DR_IDLE;
 	world.chars[cn].cerrno = ERR_NONE;
 	world.chars[cn].last_action = ERR_SUCCESS;
@@ -447,7 +447,7 @@ void drv_skill(int cn)
 		return;
 	}
 
-	act_skill(cn);          // HACK!! this should go through driver_etc like moveto!
+	act_skill(cn);          // HACK!! this should go through npc_actions.cpp like moveto!
 	world.chars[cn].skill_target2 = world.chars[cn].skill_nr;
 	world.chars[cn].skill_nr = 0;
 	world.chars[cn].cerrno = ERR_NONE;

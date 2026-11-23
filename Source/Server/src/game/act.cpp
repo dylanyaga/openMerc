@@ -365,7 +365,7 @@ void plr_attack(int cn, int surround)
 		x++;
 		break;
 	default:
-		xlog("plr_attack (svr_act.c): unknown dir %d for char %d", world.chars[cn].dir, cn);
+		xlog("plr_attack (act.cpp): unknown dir %d for char %d", world.chars[cn].dir, cn);
 		world.chars[cn].cerrno = ERR_FAILED;
 		return;
 	}
@@ -419,7 +419,7 @@ void plr_give(int cn)
 		x++;
 		break;
 	default:
-		xlog("plr_give (svr_act.c): Unknown dir %d for char %d", world.chars[cn].dir, cn);
+		xlog("plr_give (act.cpp): Unknown dir %d for char %d", world.chars[cn].dir, cn);
 		world.chars[cn].cerrno = ERR_FAILED;
 		return;
 	}
@@ -832,7 +832,7 @@ void plr_misc(int cn)
 		plr_skill(cn);
 		break;
 	default:
-		xlog("plr_misc (svr_act.c): unknown status2 %d for char %d", world.chars[cn].status2, cn);
+		xlog("plr_misc (act.cpp): unknown status2 %d for char %d", world.chars[cn].status2, cn);
 		world.chars[cn].cerrno = ERR_FAILED;
 		break;
 	}
@@ -1510,7 +1510,7 @@ void act_turn(int cn, int dir)
 		act_turn_rightdown(cn);
 		break;
 	default:
-		xlog("act_turn (svr_act.c): unknown dir %d for char %d", dir, cn);
+		xlog("act_turn (act.cpp): unknown dir %d for char %d", dir, cn);
 		world.chars[cn].cerrno = ERR_FAILED;
 		break;
 	}
@@ -2015,7 +2015,7 @@ void plr_reset_status(int cn)
 		world.chars[cn].status = 7;
 		break;
 	default:
-		xlog("plr_doact (svr_act.c): illegal value for dir: %d for char %d", world.chars[cn].dir, cn);
+		xlog("plr_doact (act.cpp): illegal value for dir: %d for char %d", world.chars[cn].dir, cn);
 		world.chars[cn].dir = DX_UP;
 		world.chars[cn].status = 0;
 		break;
@@ -2693,7 +2693,7 @@ void plr_act(int cn)
 		return;
 
 	default:
-		xlog("plr_act (svr_act.c): Unknown character status %d for char %d", world.chars[cn].status, cn);
+		xlog("plr_act (act.cpp): Unknown character status %d for char %d", world.chars[cn].status, cn);
 		world.chars[cn].status = 0;
 		return;
 

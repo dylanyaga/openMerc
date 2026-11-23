@@ -1,11 +1,11 @@
 /*
- * The item behaviour handlers (item_*.cpp by area, look_driver.cpp, lab9.cpp):
+ * The item behaviour handlers (item_*.cpp by area, item_look.cpp, lab9.cpp):
  * what item_behaviour.cpp's table points to. cn is the character using
  * the item (0: the world itself, e.g. a lever's door), in the item.
  *
  * use:  1 = it worked, 0 = it failed (use_driver() sets the character's
  *       error state from it).
- * step: a character steps onto the item (svr_act.cpp); step_off: steps
+ * step: a character steps onto the item (act.cpp); step_off: steps
  *       off again. expire: the item's timer ran out. look: extra text when
  *       the item is looked at.
  */

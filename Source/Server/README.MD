@@ -138,7 +138,7 @@ The sources are in `src/`, one folder per part of the program; includes are writ
 | Folder | What is in it |
 |---|---|
 | `src/core/` | the data model: the records (`data.h`, `gendefs.h`), `world.*`, the slot and number names (`chardata.h`, `itemdrivers.h`, `effects.h`, `numbers.h`), `entity.h`, `server.h`/`funcs.h`, helpers |
-| `src/game/` | the game rules: the tick (`svr_tick`), actions and do-functions (`svr_act`, `svr_do`), effects, populate, paths, building, look texts |
+| `src/game/` | the game rules: the tick (`tick.cpp`), actions and do-functions (`act.cpp`, `do.cpp`), effects, populate, paths, building, look texts |
 | `src/game/npc/` | NPC AI: the drivers, the special drivers (Grolmy, Malte, city attack, ...), talk, Lab 9 |
 | `src/game/items/` | item behaviour: the driver table and the `item_*` handlers by area |
 | `src/game/skills/` | skills and spells |
@@ -194,7 +194,7 @@ lost links!
 Take great care not to call `act_xxx()` twice from a driver!
 
 `MAXCHARS` may not exceed `0x7fff` since `0x8000` is used as a flag for
-`do_look_depot()` in `svr_do` and `svr_tick`
+`do_look_depot()` in `do.cpp` and `tick.cpp`
 
 usage of data for players:
 

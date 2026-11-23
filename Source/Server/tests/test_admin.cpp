@@ -1,6 +1,6 @@
 /*
- * reset-password / respawn (admin.cpp), the ban list (svr_god.cpp), and
- * helper functions used everywhere (helper.cpp, svr_do.cpp).
+ * reset-password / respawn (admin_commands.cpp), the ban list (god.cpp), and
+ * helper functions used everywhere (helper.cpp, do.cpp).
  */
 #include "testutil.h"
 

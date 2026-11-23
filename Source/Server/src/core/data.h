@@ -418,7 +418,7 @@ struct character
 	unsigned short misc_target1;    // item for misc_action
 	unsigned short misc_target2;    // location for misc_action
 
-	unsigned short cerrno;          // error/success indicator for last action (svr_act level)
+	unsigned short cerrno;          // error/success indicator for last action (act.cpp level)
 
 	unsigned short escape_timer;    // can try again to escape in X ticks
 	unsigned short enemy[4];        // currently being fought against by these

@@ -22,7 +22,7 @@ struct ServeOptions
 
 enum class MaintJob { populate, remove, wipe, lights, skills };
 
-/* server.cpp */
+/* serve.cpp */
 int cmd_serve(const ServeOptions &opt);
 int cmd_maintenance(MaintJob job, const char *log_file);
 
@@ -30,25 +30,25 @@ int cmd_maintenance(MaintJob job, const char *log_file);
 int cmd_simulate(long ticks, unsigned int seed, const char *script, const char *capture,
                  const char *world_out, const char *log_file);
 
-/* admin.cpp: work on the files directly, also while the server runs */
+/* admin_commands.cpp: work on the files directly, also while the server runs */
 int cmd_reset_password(const char *name);
 int cmd_respawn(const char *what);
 int cmd_init(const char *dest, const char *from);
 
-/* merc-server migrate: create world.db or run its missing migrations (admin.cpp) */
+/* merc-server migrate: create world.db or run its missing migrations (admin_commands.cpp) */
 int cmd_migrate(void);
 
-/* merc-server api <path>: the web API's answer on this world (admin.cpp) */
+/* merc-server api <path>: the web API's answer on this world (admin_commands.cpp) */
 int cmd_api(const char *path);
 
-/* merc-server admin-user list|add|passwd|role|remove (admin.cpp) */
+/* merc-server admin-user list|add|passwd|role|remove (admin_commands.cpp) */
 int cmd_admin_user(const std::vector<std::string> &args);
 
 /* merc-server import-dat [dir]: an old world's .dat files into world.db
-   (admin.cpp) */
+   (admin_commands.cpp) */
 int cmd_import_dat(const char *dir);
 
-/* admin.cpp: the same jobs on the arrays as mapped (used by the console) */
+/* admin_commands.cpp: the same jobs on the arrays as mapped (used by the console) */
 int admin_reset_password(const char *name, std::string &msg);
 int admin_respawn(const char *what, bool server_running, std::string &msg);
 

@@ -1,6 +1,6 @@
 /*
  * The game loop and clock (game.h): what was cmd_serve's main loop and
- * game_loop() in server.cpp, the simulation's copy of the tick and shutdown
+ * game_loop() in serve.cpp, the simulation's copy of the tick and shutdown
  * steps in sim.cpp, and the clock seams merc_time()/merc_cpu_centis().
  */
 #include <functional>

@@ -1,5 +1,5 @@
 /*
- * The server log (server.cpp): xlog/chlog/plog write stamped lines to it.
+ * The server log (serve.cpp): xlog/chlog/plog write stamped lines to it.
  * While serving, the log is a file (server.log or --log-file) that rotates
  * by size: past log_max_mb (server.conf, default 50, 0 = never) it is
  * renamed to <log>.1, older ones shift up to <log>.<log_keep> (default 5).

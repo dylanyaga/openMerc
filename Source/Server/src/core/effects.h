@@ -1,7 +1,7 @@
 /*
  * Effect types (struct effect's type field, data.h) and their data[]
  * slots. Effects are timed map events run by effect_tick() in
- * svr_effect.cpp; fx_add_effect(type, duration, d1, d2, d3) fills
+ * effect_behaviour.cpp; fx_add_effect(type, duration, d1, d2, d3) fills
  * data[0..2] with d1..d3.
  *
  * The values are stored in the world (world.db's effects): never renumber.

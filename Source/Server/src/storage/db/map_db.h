@@ -11,7 +11,7 @@
 #include <cstddef>
 #include <vector>
 
-#include "storage/record_db.h"
+#include "storage/db/record_db.h"
 
 #define MAP_CHUNK 32
 

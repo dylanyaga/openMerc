@@ -133,7 +133,7 @@ is also kept as text in `content/`. The network protocol stays byte-identical to
 original, so existing clients keep working.
 
 The sources are in `src/`, one folder per part of the program; includes are written from
-`src/` (`#include "storage/db.h"`):
+`src/` (`#include "storage/db/db.h"`):
 
 | Folder | What is in it |
 |---|---|
@@ -144,7 +144,8 @@ The sources are in `src/`, one folder per part of the program; includes are writ
 | `src/game/skills/` | skills and spells |
 | `src/game/god/` | the god/admin commands said in the game |
 | `src/net/` | client connections, the listening server, the protocol helpers |
-| `src/storage/` | world.db: SQLite, the record tables, snapshots, checkpoints, `content/` (TOML) |
+| `src/storage/` | the Storage (load at start-up, save), snapshots, checkpoints, `content/` (TOML) |
+| `src/storage/db/` | world.db itself: SQLite wrapper, schema migrations, the record, map, globals and bans tables |
 | `src/web/` | the web port and the JSON API; `src/web/admin/` the admin app |
 | `src/app/` | the program: `main`, the command line, the console, settings, logging, the main loop (`game.*`), simulate, start-up |
 

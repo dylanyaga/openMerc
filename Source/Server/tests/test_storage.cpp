@@ -13,7 +13,7 @@
 #include "app/logfile.h"
 #include "app/config.h"
 #include "storage/storage.h"
-#include "storage/db.h"
+#include "storage/db/db.h"
 
 TEST_CASE("storage: sqlite is the only one; storage = dat explains import-dat")
 {

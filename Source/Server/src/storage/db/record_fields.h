@@ -9,7 +9,7 @@
 
 #include <cstddef>
 
-#include "storage/record_db.h"
+#include "storage/db/record_db.h"
 
 extern const Field character_fields[];
 extern const size_t character_field_count;

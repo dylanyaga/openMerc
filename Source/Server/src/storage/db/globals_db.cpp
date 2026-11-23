@@ -8,11 +8,11 @@
 #include <string>
 #include <vector>
 
-#include "storage/db.h"
-#include "storage/globals_db.h"
-#include "storage/record_db.h"
+#include "storage/db/db.h"
+#include "storage/db/globals_db.h"
+#include "storage/db/record_db.h"
 #include "core/server.h"
-#include "storage/bans.h"
+#include "storage/db/bans.h"
 
 namespace {
 

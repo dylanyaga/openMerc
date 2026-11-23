@@ -7,8 +7,8 @@
 #include <cstring>
 #include <string>
 
-#include "storage/db.h"
-#include "storage/record_db.h"
+#include "storage/db/db.h"
+#include "storage/db/record_db.h"
 #include "core/server.h"
 
 size_t elem_size(Elem e)

@@ -7,8 +7,8 @@
 #include <cstring>
 #include <unistd.h>
 
-#include "storage/db.h"
-#include "storage/db_schema.h"
+#include "storage/db/db.h"
+#include "storage/db/db_schema.h"
 #include "core/server.h"
 #include "storage/checkpoint.h"
 #include "app/config.h"

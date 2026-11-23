@@ -7,8 +7,8 @@
 #include <string>
 #include <vector>
 
-#include "storage/db.h"
-#include "storage/map_db.h"
+#include "storage/db/db.h"
+#include "storage/db/map_db.h"
 #include "core/server.h"
 
 namespace {

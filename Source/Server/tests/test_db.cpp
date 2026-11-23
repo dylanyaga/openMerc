@@ -5,8 +5,8 @@
 
 #include <cstring>
 
-#include "storage/db.h"
-#include "storage/db_schema.h"
+#include "storage/db/db.h"
+#include "storage/db/db_schema.h"
 #include "core/server.h"
 
 TEST_CASE("db: open, statements, transactions")

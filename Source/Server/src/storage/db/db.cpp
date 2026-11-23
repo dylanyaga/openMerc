@@ -6,7 +6,7 @@
 
 #include "sqlite3.h"
 
-#include "storage/db.h"
+#include "storage/db/db.h"
 #include "core/server.h"
 
 bool Db::open(const char *path, bool create)

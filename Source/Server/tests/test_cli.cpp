@@ -6,7 +6,7 @@
 #include <cstdlib>
 #include <unistd.h>
 
-#include "storage/db.h"
+#include "storage/db/db.h"
 #include "core/server.h"
 
 static bool has(const std::string &s, const char *text)

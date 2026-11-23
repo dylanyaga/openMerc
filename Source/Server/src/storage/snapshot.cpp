@@ -6,7 +6,7 @@
 #include <map>
 #include <utility>
 
-#include "storage/db.h"
+#include "storage/db/db.h"
 #include "storage/snapshot.h"
 #include "core/server.h"
 

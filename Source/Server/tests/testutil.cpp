@@ -12,8 +12,8 @@
 #include <sstream>
 #include <unistd.h>
 
-#include "storage/db.h"
-#include "storage/world_db.h"
+#include "storage/db/db.h"
+#include "storage/db/world_db.h"
 #include "core/server.h"
 #include "app/cli.h"
 #include "app/logfile.h"

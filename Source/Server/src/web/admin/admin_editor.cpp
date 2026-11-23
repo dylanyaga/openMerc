@@ -34,8 +34,8 @@
 #include <vector>
 
 #include "web/json.h"
-#include "storage/record_db.h"
-#include "storage/record_fields.h"
+#include "storage/db/record_db.h"
+#include "storage/db/record_fields.h"
 #include "web/admin/admin_labels.h"
 #include "web/admin/admin_web.h"
 #include "web/web_internal.h"

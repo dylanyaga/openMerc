@@ -9,7 +9,7 @@
 #include <cstddef>
 #include <vector>
 
-#include "storage/record_db.h"
+#include "storage/db/record_db.h"
 
 /* world.globals as the one row of globals (GF_DIRTY too: set while a
    server runs, so a database left by a crash says so); loading keeps the

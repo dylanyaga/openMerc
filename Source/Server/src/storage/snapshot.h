@@ -18,7 +18,7 @@
 #include <thread>
 #include <vector>
 
-#include "storage/record_db.h"
+#include "storage/db/record_db.h"
 
 class SnapshotWriter
 {

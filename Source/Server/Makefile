@@ -82,8 +82,8 @@ SERVER_SRCS = src/app/server.cpp src/core/world.cpp src/game/svr_tick.cpp src/ga
 	src/app/admin.cpp src/app/console.cpp src/storage/checkpoint.cpp src/app/attach.cpp \
 	src/app/lineedit.cpp src/net/connection.cpp src/net/netserver.cpp src/app/game.cpp \
 	src/game/items/item_behaviour.cpp src/game/npc/npc_special.cpp src/storage/storage.cpp \
-	src/storage/db.cpp src/storage/db_schema.cpp src/storage/record_db.cpp src/storage/globals_db.cpp \
-	src/storage/record_fields.cpp src/storage/map_db.cpp src/storage/world_db.cpp \
+	src/storage/db/db.cpp src/storage/db/db_schema.cpp src/storage/db/record_db.cpp src/storage/db/globals_db.cpp \
+	src/storage/db/record_fields.cpp src/storage/db/map_db.cpp src/storage/db/world_db.cpp \
 	src/storage/snapshot.cpp src/storage/toml.cpp src/storage/content.cpp src/web/web.cpp \
 	src/web/web_api.cpp src/web/json.cpp src/web/admin/admin_users.cpp src/web/admin/admin_web.cpp \
 	src/web/admin/admin_editor.cpp src/web/admin/admin_labels.cpp

@@ -5,12 +5,12 @@
 #include <string>
 #include <vector>
 
-#include "storage/db.h"
-#include "storage/globals_db.h"
-#include "storage/map_db.h"
-#include "storage/record_db.h"
-#include "storage/record_fields.h"
-#include "storage/world_db.h"
+#include "storage/db/db.h"
+#include "storage/db/globals_db.h"
+#include "storage/db/map_db.h"
+#include "storage/db/record_db.h"
+#include "storage/db/record_fields.h"
+#include "storage/db/world_db.h"
 #include "core/server.h"
 
 static void *chars_base(void) { return(world.chars.data()); }

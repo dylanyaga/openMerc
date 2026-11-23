@@ -14,7 +14,7 @@
 #include <string>
 #include <vector>
 
-#include "storage/record_db.h"
+#include "storage/db/record_db.h"
 
 using WorldTables = std::vector<std::unique_ptr<SlotTable>>;
 

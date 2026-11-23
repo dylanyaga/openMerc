@@ -3,7 +3,7 @@
  */
 #include <cstddef>
 
-#include "storage/record_fields.h"
+#include "storage/db/record_fields.h"
 #include "core/server.h"
 
 #define CH(f) offsetof(struct character, f), sizeof(((struct character *)0)->f)

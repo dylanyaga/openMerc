@@ -7,11 +7,11 @@
 #include <string>
 #include <sys/stat.h>
 
-#include "storage/db.h"
-#include "storage/db_schema.h"
+#include "storage/db/db.h"
+#include "storage/db/db_schema.h"
 #include "storage/snapshot.h"
-#include "storage/world_db.h"
-#include "storage/bans.h"
+#include "storage/db/world_db.h"
+#include "storage/db/bans.h"
 #include "core/server.h"
 #include "app/config.h"
 #include "storage/storage.h"

@@ -11,8 +11,8 @@
 #include <string>
 #include <vector>
 
-#include "storage/record_db.h"
-#include "storage/record_fields.h"
+#include "storage/db/record_db.h"
+#include "storage/db/record_fields.h"
 #include "storage/toml.h"
 #include "storage/content.h"
 #include "core/server.h"

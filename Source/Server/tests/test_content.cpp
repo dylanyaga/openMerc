@@ -8,7 +8,7 @@
 #include <cstring>
 #include <vector>
 
-#include "storage/db.h"
+#include "storage/db/db.h"
 #include "storage/toml.h"
 #include "storage/content.h"
 #include "core/server.h"

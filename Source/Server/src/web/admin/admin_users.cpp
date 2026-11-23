@@ -7,7 +7,7 @@
 #include <vector>
 #include <crypt.h>
 
-#include "storage/db.h"
+#include "storage/db/db.h"
 #include "web/admin/admin_users.h"
 
 namespace {

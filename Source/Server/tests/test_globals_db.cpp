@@ -7,11 +7,11 @@
 #include <cstring>
 #include <random>
 
-#include "storage/db.h"
-#include "storage/db_schema.h"
-#include "storage/globals_db.h"
+#include "storage/db/db.h"
+#include "storage/db/db_schema.h"
+#include "storage/db/globals_db.h"
 #include "core/server.h"
-#include "storage/bans.h"
+#include "storage/db/bans.h"
 #include "storage/storage.h"
 #include "core/world.h"
 

@@ -22,7 +22,7 @@
 #include <sys/un.h>
 #include <unistd.h>
 
-#include "storage/db_schema.h"
+#include "storage/db/db_schema.h"
 #include "core/server.h"
 #include "app/cli.h"
 #include "app/console.h"

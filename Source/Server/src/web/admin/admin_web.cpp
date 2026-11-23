@@ -27,8 +27,8 @@
 #include <string>
 #include <sys/random.h>
 
-#include "storage/db.h"
-#include "storage/db_schema.h"
+#include "storage/db/db.h"
+#include "storage/db/db_schema.h"
 #include "web/json.h"
 #include "web/admin/admin_users.h"
 #include "web/admin/admin_web.h"

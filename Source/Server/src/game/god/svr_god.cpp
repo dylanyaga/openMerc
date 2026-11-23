@@ -19,7 +19,7 @@
 #include <unistd.h>
 
 #include "core/server.h"
-#include "storage/bans.h"
+#include "storage/db/bans.h"
 #include "storage/storage.h"
 #include "app/config.h"
 #include "game/npc/driver.h"

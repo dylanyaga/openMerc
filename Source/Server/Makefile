@@ -5,16 +5,20 @@
 #   make test            build and run the unit tests (tests/, doctest)
 #   make test-asan       the same under AddressSanitizer
 #   make check           all checks before a commit (tests/README.md)
-#   make run             run the server in the foreground from ./run (a local copy
-#                        of the world, created from .dat on first use); the web
-#                        site at http://127.0.0.1:8080/
+#   make run             run the server in the foreground from ./run (a local
+#                        world, kept between runs: the first time a fresh one
+#                        from content/, or an old run/.dat imported); the web
+#                        site at http://127.0.0.1:8080/ (web_port in server.conf)
 #   make site            build the web site (site/) into .obj/web
 #   make deps            install the packages needed to build, run and test (apt, sudo)
 #   make install         deploy the server, the systemd service, the website and
-#                        Caddy in front of it (sudo); never overwrites existing world
-#                        data in $(SERVERDIR)/.dat. SITE_ADDRESS=merc.example.org
-#                        for HTTPS (default :80, plain HTTP)
-#   make install-data    copy the repo's .dat world snapshot to $(SERVERDIR) (overwrites!)
+#                        Caddy in front of it (sudo). The world: an existing
+#                        $(SERVERDIR)/world.db stays; else an old server's
+#                        $(SERVERDIR)/.dat is imported once; else the fresh world
+#                        (.obj/seed). SITE_ADDRESS=merc.example.org for HTTPS
+#                        (default :80, plain HTTP)
+#   make install-data    replace $(SERVERDIR)/world.db with the fresh world (the old
+#                        one is kept as world.db.replaced-<time>)
 #
 # The build is native x86_64 but must keep the original i386 data layout and
 # wire protocol: see the note at the top of data.h.

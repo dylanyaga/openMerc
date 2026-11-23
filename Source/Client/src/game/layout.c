@@ -100,14 +100,15 @@ void layout_modern(int w, int h)
     ui[UI_BUTTONS] = (struct ui_rect){w - 196, h - 100, 196, 100};
 
     /* bottom: the chat between the columns */
-    ui_log_lines = min(30, max(12, (h / 4 - 12) / 10));
-    log_h = ui_log_lines * 10 + 21;
-    ui[UI_LOG] = (struct ui_rect){LEFT_W, h - log_h, x0 - LEFT_W, log_h};
+    /* level with the minimap's frame and as tall (24 lines) */
+    ui_log_lines = (MAP_BOX - 21) / 10;
+    log_h = MAP_BOX;
+    ui[UI_LOG] = (struct ui_rect){LEFT_W, ui[UI_MINIMAP].y - 3, x0 - LEFT_W, log_h};
     ui_log_cols = min(UI_LOG_WIDTH - 1, (ui[UI_LOG].w - 8) / 6);
 
     /* the world: the rest, the player in its middle (the classic frame
        shows him 25 lines below the middle of its hole: sprites reach up) */
-    ui_world = (struct ui_rect){LEFT_W, 0, x0 - LEFT_W, h - log_h};
+    ui_world = (struct ui_rect){LEFT_W, 0, x0 - LEFT_W, ui[UI_LOG].y};
     view_x = ui_world.x + ui_world.w / 2 - MODEX / 2;
     view_y = ui_world.y + ui_world.h / 2 + 41;
     view_top = 0;

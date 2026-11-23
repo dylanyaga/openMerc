@@ -41,7 +41,9 @@ So the original developers seem to have used slot 14's image range for world
 objects and skipped it in the list.
 
 **A trap:** the god command `#sprite <character> <set>`
-(`Source/Server/svr_god.cpp`, `god_spritechange`) accepts sets 0–31. Set 14
-turns the NPC into mine-wall/furniture images, and 31 is past the end of the
-list (whether its images exist hasn't been checked). Left as the original
-had it; noted as a cleanup in the handoff.
+(`Source/Server/svr_god.cpp`, `god_spritechange`) accepted sets 0–31, and
+set 14 turned the NPC into mine-wall/furniture images. Since 2026-11-22 it
+refuses 14. Sets 30 and 31 are real: they aren't in `gx00`, but `pnglib`
+holds a full 392-image character set for each (30 is the list's "minor god
+m"; 31 isn't listed), and the client's sprite table (34768 entries) ends
+exactly after set 31.

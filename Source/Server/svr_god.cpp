@@ -3127,6 +3127,13 @@ void god_spritechange(int cn, int co, int sprite)
 		do_char_log(cn, 0, "Sprite base out of bounds.\n");
 		return;
 	}
+	else if (sprite==14)
+	{
+		// set 14's image block (16336-17359) is world graphics (mine walls,
+		// doors, furniture), not a character: docs/original-notes/README.md
+		do_char_log(cn, 0, "Sprite base 14 is not a character (world graphics).\n");
+		return;
+	}
 	else if ((world.chars[co].flags & CF_PLAYER) && !(world.chars[cn].flags & CF_GOD))
 	{
 		do_char_log(cn, 0, "Sorry, you cannot change a player's sprite.\n");

@@ -120,7 +120,7 @@ void layout_modern(int w, int h)
 
     /* the world: the rest, the player in its middle (the classic frame
        shows him 25 lines below the middle of its hole: sprites reach up) */
-    ui_world = (struct ui_rect){LEFT_W, 0, x0 - LEFT_W, ui[UI_LOG].y};
+    ui_world = (struct ui_rect){LEFT_W, 0, x0 - LEFT_W, ui[UI_LOG].y - 3 - TITLE_H - 4}; /* above the chat's title */
     view_x = ui_world.x + ui_world.w / 2 - MODEX / 2;
     view_y = ui_world.y + ui_world.h / 2 + 41;
     view_top = 0;
@@ -497,4 +497,7 @@ void ui_draw_frame(void)
     autowalk_frame();
     piece(606, 503, 194, 96, ui[UI_BUTTONS].x + 2, ui[UI_BUTTONS].y + 3); /* buttons */
     log_frame();
+    /* the chat's and the buttons' titles, level with the map's and the compass's */
+    ui_title(ui[UI_LOG].x, ui[UI_LOG].y - TITLE_H - 4, ui[UI_LOG].w, "CHAT");
+    ui_title(ui[UI_BUTTONS].x - 2, ui[UI_AUTOWALK].y - TITLE_H - 2, MAXX - ui[UI_BUTTONS].x, "HOTKEYS");
 }

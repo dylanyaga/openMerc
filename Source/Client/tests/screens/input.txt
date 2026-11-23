@@ -132,6 +132,15 @@
 185 mouse @stats 130 260 ldown
 186 mouse @stats 130 260 lup
 
+# modern: the sections move the rows: raise Meditate (first skill row), right
+# click a spell's name (its description goes to the log), click in the gap
+# above the spells (nothing happens)
+187 modern mouse @stats 140 150 ldown
+188 modern mouse @stats 140 150 lup
+189 modern mouse @stats 50 285 rdown
+189 modern mouse @stats 50 285 rup
+189 modern mouse @stats 140 254 lup
+
 # looking at a character (Karl, look packets as the server sends them)
 190 packet 1d37053c05c805e105b905d205cd0500
 190 packet 27a505d013881300003c000000770600

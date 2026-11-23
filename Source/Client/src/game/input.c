@@ -58,6 +58,8 @@ int trans_button(int x, int y)
     px = x - ui[UI_STATS].x;
     py = y - ui[UI_STATS].y;
     if (ui_skill_rows < ui_skill_count) {
+        py -= ui_row_top(8) - 114; /* where the skill rows start */
+        px -= ui_stat_wide;
         if (px > 206 && py > 113 && px < 218 && py < 148) {
             return 14;
         }
@@ -1040,7 +1042,8 @@ int _mouse_statbox(int x, int y, int state)
     y -= ui[UI_STATS].y;
 
     // update:
-    if (x > 109 && y > 114 + ui_skill_rows * 14 && x < 158 && y < 126 + ui_skill_rows * 14) {
+    if (x > 109 && y > ui_row_top(8 + ui_skill_rows) && x < 158 + ui_stat_wide &&
+        y < ui_row_top(8 + ui_skill_rows) + 12) {
         hightlight = HL_STATBOX;
         hightlight_sub = 0;
         if (state == MS_RB_UP) {
@@ -1075,11 +1078,14 @@ int _mouse_statbox(int x, int y, int state)
     if (y < 2) {
         return 0;
     }
-    if (y > 111 + ui_skill_rows * 14) {
+    if (y > ui_row_top(8 + ui_skill_rows) - 3) {
         return 0;
     }
 
-    n = (y - 2) / 14;
+    n = ui_row_at(y); /* -1 between the sections */
+    if (n < 0) {
+        return 0;
+    }
 
     hightlight = HL_STATBOX;
     hightlight_sub = n;
@@ -1248,11 +1254,14 @@ int mouse_statbox2(int x, int y, int state)
     if (y < 114) {
         return 0;
     }
-    if (y > 111 + ui_skill_rows * 14) {
+    if (y > ui_row_top(8 + ui_skill_rows) - 3) {
         return 0;
     }
 
-    n = (y - 114) / 14;
+    n = ui_row_at(y) - 8;
+    if (n < 0) {
+        return 0;
+    }
 
     hightlight = HL_STATBOX2;
     hightlight_sub = n;

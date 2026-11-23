@@ -9,8 +9,11 @@ void copyspritex(int nr, int xpos, int ypos, int effect);
 struct ui_rect ui[UI_PANELS];
 int ui_skill_rows, ui_skill_count, ui_inv_cols, ui_inv_rows, ui_log_lines, ui_log_cols, ui_map_zoom;
 int ui_modern;
-static int ui_skill_cap; /* modern: the skill rows that fit */
-int ui_classic;          /* the player's choice (merc.dat): the original 800x600 interface */
+int ui_stat_wide;
+static int ui_skills_learned;  /* modern: learned skills that aren't spells (they sort first) */
+extern unsigned int skill_pos; /* engine.c */
+static int ui_skill_cap;       /* modern: the skill rows that fit */
+int ui_classic;                /* the player's choice (merc.dat): the original 800x600 interface */
 struct ui_rect ui_world;
 int ui_map_x0, ui_map_x1, ui_map_y0, ui_map_y1;
 
@@ -35,6 +38,7 @@ void layout_classic(void)
     ui_log_lines = 22;
     ui_log_cols = 49;
     ui_map_zoom = 1;
+    ui_stat_wide = 0;
 
     ui_modern = 0;
     ui_world = (struct ui_rect){0, 0, MODEX, MODEY}; /* the frame covers all but its hole */
@@ -56,9 +60,12 @@ void layout_classic(void)
  */
 
 #define RIGHT_W 330 /* the right column */
-#define LEFT_W  266 /* the stats and skills, the minimap below them */
-#define STATS_W 207 /* the stats panel (the frame's, to its gold edge) */
+#define LEFT_W  276 /* attributes, skills, spells, the minimap below them */
+#define STATS_W 207 /* the frame's stats table, to its gold edge */
+#define WIDE    55  /* modern: the tables as wide as the minimap's frame (262) */
 #define MAP_BOX 262 /* the minimap at 2x (256) in its frame */
+#define TITLE_H 22  /* a section's title bar */
+#define SECTION 34  /* a table's closing line, a gap, a title bar (before skills, spells) */
 
 void layout_modern(int w, int h)
 {
@@ -68,11 +75,12 @@ void layout_modern(int w, int h)
 
     /* left: the learned skills, as many as the height allows above the
        minimap, which sits in the bottom left corner as in the original */
-    ui_skill_cap = min(UI_SKILLS, (h - 128 - MAP_BOX - 4) / 14);
-    ui[UI_STATS] = (struct ui_rect){0, 0, STATS_W, 0};
-    ui_fit_skills(ui_skill_cap);
+    ui_stat_wide = WIDE;
+    ui_skill_cap = min(UI_SKILLS, max(1, (h - MAP_BOX - 266) / 14));
+    ui[UI_STATS] = (struct ui_rect){7, 6 + TITLE_H + 2, STATS_W + WIDE, 0};
+    ui_fit_skills(ui_skill_cap, 0);
     ui_map_zoom = 2;
-    ui[UI_MINIMAP] = (struct ui_rect){5, h - MAP_BOX + 1, 128 * 2, 128 * 2};
+    ui[UI_MINIMAP] = (struct ui_rect){10, h - MAP_BOX - 1, 128 * 2, 128 * 2};
 
     /* right: equipment + character (as in the frame) and the money beside
        them, the whole backpack, the values, the buttons at the bottom */
@@ -118,15 +126,48 @@ void layout_modern(int w, int h)
 
 /* the skill list shows the learned skills (skilltab is sorted with them
    first) and grows with them; it scrolls only when they don't all fit */
-void ui_fit_skills(int learned)
+void ui_fit_skills(int learned, int spells)
 {
     if (!ui_modern) {
         return;
     }
     ui_skill_count = learned;
+    ui_skills_learned = learned - spells;
     ui_skill_rows = min(learned, ui_skill_cap);
-    ui[UI_STATS].h = 128 + ui_skill_rows * 14;                       /* down to Update (the vitals are on the right) */
-    ui[UI_STATS].w = ui_skill_rows < ui_skill_count ? 219 : STATS_W; /* with the scroll bar */
+    ui[UI_STATS].h = ui_row_top(8 + ui_skill_rows) + 14; /* down to Update (the vitals are on the right) */
+    ui[UI_STATS].w = STATS_W + WIDE + (ui_skill_rows < ui_skill_count ? 12 : 0); /* with the scroll bar */
+}
+
+/* skill rows shown that are skills (the rest are spells) */
+static int skill_rows_shown(void)
+{
+    return max(0, min(ui_skill_rows, ui_skills_learned - (int)skill_pos));
+}
+
+int ui_row_top(int row)
+{
+    int top = 2 + row * 14;
+
+    if (!ui_modern || row < 8) {
+        return top;
+    }
+    top += SECTION; /* the skills' title */
+    if (row - 8 >= skill_rows_shown() && skill_rows_shown() < ui_skill_rows) {
+        top += SECTION; /* a spell row, or Update after the spells */
+    }
+    return top;
+}
+
+int ui_row_at(int y)
+{
+    int row;
+
+    for (row = 0; row <= 8 + ui_skill_rows; row++) {
+        if (y >= ui_row_top(row) && y < ui_row_top(row) + 14) {
+            return row;
+        }
+    }
+    return -1;
 }
 
 /* the canvas for a window of ww x wh pixels: the scale that keeps it near
@@ -173,19 +214,60 @@ static void piece(int sx, int sy, int sw, int sh, int dx, int dy)
     render_sprite_rect(FRAME, sx, sy, sw, sh, dx, dy, sw, sh);
 }
 
+/* frame rows sx..sx+sw, sy..sy+h at dx/dy, widened by WIDE inside the cost
+   column (x 170 of the frame), so the numbers keep their places */
+static void wide_rows(int sx, int sy, int sw, int h, int dx, int dy, int rows)
+{
+    int r;
+
+    for (r = 0; r < rows; r++, dy += h) {
+        if (sx + sw <= 170) {
+            piece(sx, sy, sw, h, dx, dy);
+            continue;
+        }
+        piece(sx, sy, 170 - sx, h, dx, dy);
+        render_sprite_rect(FRAME, 170, sy, 5, h, dx + 170 - sx, dy, WIDE, h);
+        piece(170, sy, sx + sw - 170, h, dx + 170 - sx + WIDE, dy);
+    }
+}
+
+/* a section's title bar */
+static void title(int y, const char *text)
+{
+    ui_draw_box(6, y, STATS_W + WIDE + 2, TITLE_H);
+    render_xputtext(14, y + 7, 1, (char *)"%s", text);
+}
+
+/* attributes, skills, spells (titled tables), Update below the last */
 static void stats_frame(void)
 {
-    int x = ui[UI_STATS].x, y = ui[UI_STATS].y, rows = ui_skill_rows, bottom = y + 112 + rows * 14;
+    int x = ui[UI_STATS].x, y = ui[UI_STATS].y, skills = skill_rows_shown(), spells = ui_skill_rows - skills, t;
 
-    piece(0, 0, STATS_W, 112, x, y);                                                /* attributes, the values */
-    render_sprite_rect(FRAME, 0, 182, STATS_W, 14, x, y + 112, STATS_W, rows * 14); /* a skill row, repeated */
-    piece(0, 252, STATS_W, 14, x, bottom);                                          /* Update */
-    piece(108, 266, 99, 2, x + 108, bottom + 14); /* the line under it, only under its cells */
-    if (rows < ui_skill_count) {                  /* the scroll bar: arrows and the track between */
-        render_sprite_rect(FRAME, 205, 182, 15, 14, x + 205, y + 112, 15, rows * 14);
-        piece(205, 112, 15, 42, x + 205, y + 112);
-        piece(205, 210, 15, 42, x + 205, y + 70 + rows * 14);
+    title(y - TITLE_H - 2, "ATTRIBUTES");
+    wide_rows(0, 0, STATS_W, 112, x, y, 1); /* attributes, hitpoints, endurance, mana */
+    wide_rows(0, 14, STATS_W, 2, x, y + 112, 1);
+
+    t = ui_row_top(8) - 2; /* the skills' first row line */
+    title(y + t - TITLE_H - 2, "SKILLS");
+    wide_rows(0, 182, STATS_W, 14, x, y + t, skills);
+    if (spells) {
+        wide_rows(0, 14, STATS_W, 2, x, y + t + skills * 14, 1);
+        t = ui_row_top(8 + skills) - 2;
+        title(y + t - TITLE_H - 2, "SPELLS");
+        wide_rows(0, 182, STATS_W, 14, x, y + t, spells);
     }
+    t = ui_row_top(8 + ui_skill_rows) - 2;
+    wide_rows(0, 252, STATS_W, 14, x, y + t, 1);        /* Update */
+    wide_rows(108, 266, 99, 2, x + 108, y + t + 14, 1); /* the line under its cells */
+
+    if (ui_skill_rows < ui_skill_count) { /* the scroll bar: arrows and the track between */
+        t = ui_row_top(8) - 2;
+        render_sprite_rect(FRAME, 205, 182, 15, 14, x + 205 + WIDE, y + t, 15, ui_skill_rows * 14);
+        piece(205, 112, 15, 42, x + 205 + WIDE, y + t);
+        piece(205, 210, 15, 42, x + 205 + WIDE, y + t + ui_skill_rows * 14 - 42);
+    }
+
+    title(ui[UI_MINIMAP].y - 3 - TITLE_H - 4, "MAP");
 }
 
 /* the minimap's frame: gold lines around it, black inside */

@@ -550,9 +550,10 @@ void eng_display_win(int plr_sprite, int init)
         // scroll bar positions (only where not everything fits)
         if (ui_skill_rows < ui_skill_count) {
             render_showbar(
-                    PX(UI_STATS, 207),
-                    PY(UI_STATS, 149 + (skill_pos * (ui_skill_rows * 14 - 82)) / (ui_skill_count - ui_skill_rows)), 11,
-                    11, (unsigned short)GREEN);
+                    PX(UI_STATS, 207 + ui_stat_wide),
+                    PY(UI_STATS,
+                       ui_row_top(8) + 35 + (skill_pos * (ui_skill_rows * 14 - 82)) / (ui_skill_count - ui_skill_rows)),
+                    11, 11, (unsigned short)GREEN);
         }
         if (ui_inv_cols * ui_inv_rows < UI_INV_SLOTS) {
             render_showbar(
@@ -569,8 +570,8 @@ void eng_display_win(int plr_sprite, int init)
         if (!ui_modern) { /* the purse shows it in the modern layout */
             render_xputtext(PX(UI_CHAR, 3), PY(UI_CHAR, 190), 1, "Money  %8dG %2dS", pl.gold / 100, pl.gold % 100);
         }
-        render_xputtext(PX(UI_STATS, 117), PY(UI_STATS, 116 + ui_skill_rows * 14), 1, "Update");
-        render_xputtext(PX(UI_STATS, 162), PY(UI_STATS, 116 + ui_skill_rows * 14), 1, "%7d",
+        render_xputtext(PX(UI_STATS, 117), PY(UI_STATS, ui_row_top(8 + ui_skill_rows) + 2), 1, "Update");
+        render_xputtext(PX(UI_STATS, 162 + ui_stat_wide), PY(UI_STATS, ui_row_top(8 + ui_skill_rows) + 2), 1, "%7d",
                         pl.points - stat_points_used);
 
         render_xputtext(PX(UI_INFO, 4), PY(UI_INFO, 3), 1, "Weapon value   %10d", pl.weapon);
@@ -593,7 +594,7 @@ void eng_display_win(int plr_sprite, int init)
                 render_putc(PX(UI_STATS, 150), PY(UI_STATS, 4 + n * 14), 1, '-');
             }
             if (attrib_needed(n, pl.attrib[n][0] + stat_raised[n]) != HIGH_VAL) {
-                render_xputtext(PX(UI_STATS, 162), PY(UI_STATS, 4 + n * 14), 1, "%7d",
+                render_xputtext(PX(UI_STATS, 162 + ui_stat_wide), PY(UI_STATS, 4 + n * 14), 1, "%7d",
                                 attrib_needed(n, pl.attrib[n][0] + stat_raised[n]));
             }
         }
@@ -606,7 +607,8 @@ void eng_display_win(int plr_sprite, int init)
             render_putc(PX(UI_STATS, 150), PY(UI_STATS, 74), 1, '-');
         }
         if (hp_needed(pl.hp[0] + stat_raised[5]) != HIGH_VAL) {
-            render_xputtext(PX(UI_STATS, 162), PY(UI_STATS, 74), 1, "%7d", hp_needed(pl.hp[0] + stat_raised[5]));
+            render_xputtext(PX(UI_STATS, 162 + ui_stat_wide), PY(UI_STATS, 74), 1, "%7d",
+                            hp_needed(pl.hp[0] + stat_raised[5]));
         }
 
         render_xputtext(PX(UI_STATS, 5), PY(UI_STATS, 88), 1, "Endurance         %3d", pl.end[5] + stat_raised[6]);
@@ -617,7 +619,8 @@ void eng_display_win(int plr_sprite, int init)
             render_putc(PX(UI_STATS, 150), PY(UI_STATS, 88), 1, '-');
         }
         if (end_needed(pl.end[0] + stat_raised[6]) != HIGH_VAL) {
-            render_xputtext(PX(UI_STATS, 162), PY(UI_STATS, 88), 1, "%7d", end_needed(pl.end[0] + stat_raised[6]));
+            render_xputtext(PX(UI_STATS, 162 + ui_stat_wide), PY(UI_STATS, 88), 1, "%7d",
+                            end_needed(pl.end[0] + stat_raised[6]));
         }
 
         render_xputtext(PX(UI_STATS, 5), PY(UI_STATS, 102), 1, "Mana              %3d", pl.mana[5] + stat_raised[7]);
@@ -628,25 +631,26 @@ void eng_display_win(int plr_sprite, int init)
             render_putc(PX(UI_STATS, 150), PY(UI_STATS, 102), 1, '-');
         }
         if (mana_needed(pl.mana[0] + stat_raised[7]) != HIGH_VAL) {
-            render_xputtext(PX(UI_STATS, 162), PY(UI_STATS, 102), 1, "%7d", mana_needed(pl.mana[0] + stat_raised[7]));
+            render_xputtext(PX(UI_STATS, 162 + ui_stat_wide), PY(UI_STATS, 102), 1, "%7d",
+                            mana_needed(pl.mana[0] + stat_raised[7]));
         }
 
         for (n = 0; n < ui_skill_rows; n++) {
             m = skilltab[n + skill_pos].nr;
             if (!pl.skill[m][0]) {
-                render_xputtext(PX(UI_STATS, 5), PY(UI_STATS, 116 + n * 14), 1, "unused");
+                render_xputtext(PX(UI_STATS, 5), PY(UI_STATS, ui_row_top(8 + n) + 2), 1, "unused");
                 continue;
             }
-            render_xputtext(PX(UI_STATS, 5), PY(UI_STATS, 116 + n * 14), 1, "%-16.16s  %3d",
+            render_xputtext(PX(UI_STATS, 5), PY(UI_STATS, ui_row_top(8 + n) + 2), 1, "%-16.16s  %3d",
                             skilltab[n + skill_pos].name, pl.skill[m][5] + stat_raised[n + 8 + skill_pos]);
             if (skill_needed(m, pl.skill[m][0] + stat_raised[n + 8 + skill_pos]) <= pl.points - stat_points_used) {
-                render_putc(PX(UI_STATS, 136), PY(UI_STATS, 116 + n * 14), 1, '+');
+                render_putc(PX(UI_STATS, 136), PY(UI_STATS, ui_row_top(8 + n) + 2), 1, '+');
             }
             if (stat_raised[n + 8 + skill_pos] > 0) {
-                render_putc(PX(UI_STATS, 150), PY(UI_STATS, 116 + n * 14), 1, '-');
+                render_putc(PX(UI_STATS, 150), PY(UI_STATS, ui_row_top(8 + n) + 2), 1, '-');
             }
             if (skill_needed(m, pl.skill[m][0] + stat_raised[n + 8 + skill_pos]) != HIGH_VAL) {
-                render_xputtext(PX(UI_STATS, 162), PY(UI_STATS, 116 + n * 14), 1, "%7d",
+                render_xputtext(PX(UI_STATS, 162 + ui_stat_wide), PY(UI_STATS, ui_row_top(8 + n) + 2), 1, "%7d",
                                 skill_needed(m, pl.skill[m][0] + stat_raised[n + 8 + skill_pos]));
             }
         }
@@ -1065,9 +1069,12 @@ void eng_display(int init) // optimize me!!!!!
 
     if (ui_modern) {
         /* the skill list as long as the learned skills (sorted first) */
+        int spells = 0;
+
         for (m = 0; m < UI_SKILLS && pl.skill[skilltab[m].nr][0]; m++) {
+            spells += skilltab[m].sortkey == 'R'; /* spells sort last among the learned */
         }
-        ui_fit_skills(m);
+        ui_fit_skills(m, spells);
         if (skill_pos > (unsigned)max(0, ui_skill_count - ui_skill_rows)) {
             skill_pos = max(0, ui_skill_count - ui_skill_rows);
         }

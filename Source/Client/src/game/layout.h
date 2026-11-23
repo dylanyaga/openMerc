@@ -60,7 +60,14 @@ void ui_canvas_for_window(int ww, int wh, int *cw, int *ch);
 int ui_over_panel(int x, int y);
 void ui_draw_frame(void);                     /* the frame or the panels' pictures */
 void ui_draw_box(int x, int y, int w, int h); /* stone with a gold border, from the frame */
-void ui_fit_skills(int learned);              /* modern: the skill list grows with the learned skills */
+void ui_fit_skills(int learned, int spells);  /* modern: the skill list grows with the learned skills */
+
+/* the stats panel's rows: 0-4 attributes, 5-7 hitpoints/endurance/mana,
+   8.. the skill rows shown, then Update. The modern layout puts titled
+   gaps before the skills and the spells. */
+extern int ui_stat_wide; /* modern: the tables are this much wider (in the cost column) */
+int ui_row_top(int row); /* the row's top inside UI_STATS (classic: 2 + row * 14) */
+int ui_row_at(int y);    /* the row at y inside UI_STATS, -1 between the sections */
 
 /* is (x,y) inside panel p? */
 int ui_inside(int p, int x, int y);

@@ -2427,6 +2427,38 @@ void render_sprite_rect(int nr, int sx, int sy, int sw, int sh, int dx, int dy, 
     render_release_ptr(sur2);
 }
 
+/* render_sprite_rect for the frame's red stone, drawn in the frame's navy:
+   the navy around the classic world view is the same stone, darker and
+   blue (its blue level is the stone's red level less 2, at most 5 of 31);
+   the frame has no unbroken piece of the navy as large as the stone's
+   90 x 102 repeat, so it is made from the red */
+void render_sprite_rect_navy(int nr, int sx, int sy, int sw, int sh, int dx, int dy, int w, int h)
+{
+    unsigned short *ptr, *img, v;
+    int x, y, iw;
+
+    if (!sprtab[nr].image) {
+        render_load_sprite(nr);
+    }
+    img = sprtab[nr].image;
+    ptr = render_get_ptr(sur2);
+    if (!img || !ptr || sw < 1 || sh < 1) {
+        return;
+    }
+    iw = sprtab[nr].xs * 32;
+    sprtab[nr].ticker = current_tick;
+
+    for (y = max(0, dy); y < min(MAXY, dy + h); y++) {
+        for (x = max(0, dx); x < min(MAXX, dx + w); x++) {
+            v = img[(sy + (y - dy) % sh) * iw + sx + (x - dx) % sw];
+            if (v != (unsigned short)(RED | BLUE)) {
+                ptr[y * MAXX + x] = (unsigned short)min(5, max(0, (v >> 11) - 2));
+            }
+        }
+    }
+    render_release_ptr(sur2);
+}
+
 /* copyspritex at a whole-number scale (each pixel scale x scale, colour key
    left out); for the modern layout's larger portrait. Alpha parts of a
    sprite are not drawn scaled. */

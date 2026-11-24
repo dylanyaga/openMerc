@@ -324,7 +324,7 @@ static void draw(void)
     /* backdrop: a 128x128 seamless tile (res/setup_back.png, shipped as
 	   gfx/00005.png: the client loads a sprite from gfx/<nr>.png first) */
     render_tile_sprite(SPR_SETUP_BACK, 0, 0, 128, 128, 0);
-    render_fillrect(100, 40, 600, 520, COL_PANEL);
+    render_sprite_rect_navy(1, 505, 5, 270, 204, 100, 40, 600, 520); /* the game's navy stone */
     render_showbox(100, 40, 600, 520, COL_FRAME);
 
     sprintf(buf, MNAME " v%d.%02d.%02d  --  Game Options", VERSION >> 16, (VERSION >> 8) & 255, VERSION & 255);

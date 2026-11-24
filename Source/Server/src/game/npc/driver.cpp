@@ -1752,15 +1752,10 @@ int npc_item_value(int in)
 {
     int score = 0, n;
 
-    // Legacy behaviour kept on purpose: the original loop ran attrib[n][0] for
-    // n<50 although attrib has only 5 rows, so it also sums every 3rd byte of
-    // the fields that follow attrib in the packed item (hp, end, mana, skill).
-    // Done via a byte pointer so the compiler cannot optimise the overread away.
-    {
-        const char *raw = (const char *)world.items[in].attrib;
-        for (n = 0; n < 50; n++) {
-            score += raw[n * 3] * 5;
-        }
+    // the attribute bonuses (the original looped to 50, reading past attrib
+    // into the item's hp/end/mana/skill fields; fixed 2026-11-24)
+    for (n = 0; n < 5; n++) {
+        score += world.items[in].attrib[n][0] * 5;
     }
 
     score += world.items[in].value / 10;

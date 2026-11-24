@@ -85,6 +85,15 @@ int init_node(void)
     // initialising next/prev/visited. The legacy build relied on fresh heap
     // memory being zero for the first search (later searches see stale links
     // from the previous one - legacy pathfinder behaviour, kept as is for now).
+    //
+    // TODO (known bug, kept on purpose until gameplay may differ from the
+    // original): after astar() takes the start node off the go list, the
+    // list's head is the start node's stale next link, so leftover nodes of
+    // the previous search (maybe another character's) are expanded like real
+    // ones; one that lies on or next to the new target ends the search with
+    // its old first-step direction, an odd step now and then. Fix: set the
+    // start node's next, prev and visited in astar(). Changes the golden
+    // reference (every NPC walks), so re-record it with the fix.
     nodes = (struct node *)calloc(MAXNODE, sizeof(struct node));
     if (!nodes) {
         return 0;

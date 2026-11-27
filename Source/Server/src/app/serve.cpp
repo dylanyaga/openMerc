@@ -363,32 +363,6 @@ void plog(int nr, const char *format, ...)
     log_line(line, log_is_warning(buf));
 }
 
-int pkt_cnt[256];
-int pkt_mapshort = 0;
-int pkt_light = 0;
-
-void pkt_list(void)
-{
-    int n, m = 0, tot = 0;
-
-    for (n = 0; n < 256; n++) {
-        tot += pkt_cnt[n];
-        if (pkt_cnt[n] > m) {
-            m = pkt_cnt[n];
-        }
-    }
-
-    for (n = 0; n < 256; n++) {
-        if (pkt_cnt[n] > m / 16) {
-            xlog("pkt type %2d: %5d (%.2f%%)", n, pkt_cnt[n], 100.0 / tot * pkt_cnt[n]);
-        }
-    }
-    xlog("pkt type %2d: %5d (%.2f%%)", n, pkt_mapshort, 100.0 / tot * pkt_mapshort);
-    n++;
-    xlog("pkt type %2d: %5d (%.2f%%)", n, pkt_light, 100.0 / tot * pkt_light);
-    n++;
-}
-
 void compress_ticks(void)
 {
     int n;

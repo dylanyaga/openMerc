@@ -11,13 +11,9 @@
 #include <sys/socket.h>
 
 #include "core/server.h"
+#include "app/game.h"
 
 Connection player[MAXPLAYER];
-
-/* packet statistics (pkt_list() in serve.cpp) */
-extern int pkt_cnt[256];
-extern int pkt_mapshort;
-extern int pkt_light;
 
 int Connection::nr() const
 {
@@ -85,8 +81,6 @@ void Connection::drop(const char *why)
 
 void Connection::queue(const unsigned char *buf, int len)
 {
-    int pnr;
-
     if (tptr + len >= TBUFSIZE) {
         drop("#INTERNAL ERROR# ticksize too large, terminated");
         return;
@@ -95,13 +89,7 @@ void Connection::queue(const unsigned char *buf, int len)
     memcpy(tbuf + tptr, buf, len);
     tptr += len;
 
-    pnr = buf[0];
-    pkt_cnt[pnr] += len;
-    if (pnr > 128) {
-        pkt_mapshort += len;
-    } else if (pnr == SV_SETMAP3 || pnr == SV_SETMAP4 || pnr == SV_SETMAP5 || pnr == SV_SETMAP6) {
-        pkt_light += len;
-    }
+    game().packet_stats.count(buf[0], len);
 }
 
 int Connection::send_raw(const unsigned char *buf, int len)

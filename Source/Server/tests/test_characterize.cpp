@@ -891,3 +891,58 @@ TEST_CASE("rules: the pentagram quest: how many active pentagrams solve it, roun
     }
     CHECK(d.h == 10091335260451422071ULL);
 }
+
+TEST_CASE("rules: the bytes sent per packet type, and the god command that lists them")
+{
+    /* packet types the server never sends (SV_* are 0..73, 128 and up for
+       the short map updates), with counts far above what other tests sent */
+    const struct {
+        int type, bytes;
+    } feed[] = {{120, 1600000}, {121, 100016}, {122, 100000}, {123, 50000}, {124, 200000}};
+    OpenWorld w;
+    Connection &c = player[MAXPLAYER - 1];
+    Digest d;
+    unsigned char buf[16] = {};
+    bool own_buffers = !c.tbuf;
+
+    if (own_buffers) {
+        c.allocate();
+    }
+    for (auto &f : feed) {
+        buf[0] = (unsigned char)f.type;
+        for (int n = 0; n < f.bytes / 16; n++) {
+            c.tptr = 0;
+            c.queue(buf, 16);
+        }
+    }
+    c.tptr = 0;
+    if (own_buffers) {
+        free(c.tbuf);
+        free(c.obuf);
+        c.tbuf = c.obuf = nullptr;
+    }
+    std::string out = logged([] {
+        int god = first_npc();
+        unsigned long long flags = world.chars[god].flags;
+        char text[] = "#pktcnt";
+        world.chars[god].flags |= CF_GOD;
+        do_say(god, text);
+        world.chars[god].flags = flags;
+    });
+    /* the lines for our types, without the share of the total (which
+       counts what other tests sent) */
+    for (auto &f : feed) {
+        char head[32];
+        snprintf(head, sizeof(head), "pkt type %2d: ", f.type);
+        size_t at = out.find(head);
+        d.add(f.type);
+        d.add(at != std::string::npos);
+        if (at != std::string::npos) {
+            d.add(atoi(out.c_str() + at + strlen(head)));
+        }
+    }
+    /* and the two totals after the types, by their place */
+    d.add(out.find("pkt type 256: ") != std::string::npos);
+    d.add(out.find("pkt type 257: ") != std::string::npos);
+    CHECK(d.h == 17319959887256021797ULL);
+}

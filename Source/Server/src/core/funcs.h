@@ -14,7 +14,6 @@ void plog(int nr, const char *format, ...) __attribute__((format(printf, 2, 3)))
 void prof_tick(void);
 unsigned long long prof_start(void);
 void prof_stop(int task, unsigned long long cycle);
-void pkt_list(void);
 void compress_ticks(void);
 void init_world(unsigned int seed, int write_pidfile);
 unsigned int xcrypt(unsigned int val);

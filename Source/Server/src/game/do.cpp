@@ -2198,7 +2198,7 @@ void do_command(int cn, char *ptr)
             return;
         };
         if (prefix(cmd, "pktcnt") && f_g) {
-            pkt_list();
+            game().packet_stats.log();
             return;
         };
         if (prefix(cmd, "pktcl") && f_g) {

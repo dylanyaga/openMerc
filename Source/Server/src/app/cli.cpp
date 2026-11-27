@@ -43,6 +43,7 @@ enum : unsigned {
     O_FROM = 1u << 10,
     O_RESTORE_DIRTY = 1u << 11,
     O_WORLD_OUT = 1u << 12,
+    O_HASHES = 1u << 13,
 };
 
 struct Option {
@@ -67,6 +68,9 @@ const Option options[] = {
         {"capture", O_CAPTURE, true, "FILE  write everything sent to the scripted players to FILE"},
         {"world-out", O_WORLD_OUT, true,
          "DIR   write the world at the end to DIR, one raw file per table (the golden test)"},
+        {"hashes", O_HASHES, true,
+         "FILE  write a line of world and output hashes to FILE every --hash-every ticks (tests/golden/bisect.sh)"},
+        {"hash-every", O_HASHES, true, "N     ticks between two --hashes lines (default 100)"},
         {"yes", O_YES, false, "      don't ask for confirmation (scripts)"},
         {"from", O_FROM, true, "DIR   init: the source tree with content/ (default: where merc-server is)"},
         {"help", 0, false, "      show help"},
@@ -130,7 +134,7 @@ const Command commands[] = {
         {"simulate",
          Cmd::simulate,
          {},
-         O_TICKS | O_SEED | O_SCRIPT | O_CAPTURE | O_WORLD_OUT | O_LOG,
+         O_TICKS | O_SEED | O_SCRIPT | O_CAPTURE | O_WORLD_OUT | O_HASHES | O_LOG,
          0,
          0,
          "",
@@ -417,13 +421,14 @@ void print_bash_completion(void)
            "\tprev=\"${COMP_WORDS[COMP_CWORD-1]}\"\n"
            "\tcase \"$prev\" in\n"
            "\t\t--data-dir|--from) COMPREPLY=($(compgen -d -- \"$cur\")); return;;\n"
-           "\t\t--log-file|--script|--capture|--world-out) COMPREPLY=($(compgen -f -- \"$cur\")); return;;\n"
-           "\t\t--port|--ticks|--seed) return;;\n"
+           "\t\t--log-file|--script|--capture|--world-out|--hashes) COMPREPLY=($(compgen -f -- \"$cur\")); return;;\n"
+           "\t\t--port|--ticks|--seed|--hash-every) return;;\n"
            "\tesac\n"
            "\tcmd=\"\"\n"
            "\tfor ((i = 1; i < COMP_CWORD; i++)); do\n"
            "\t\tcase \"${COMP_WORDS[i]}\" in\n"
-           "\t\t\t--data-dir|--from|--log-file|--script|--capture|--world-out|--port|--ticks|--seed) ((i++));;\n"
+           "\t\t\t--data-dir|--from|--log-file|--script|--capture|--world-out|--hashes|--port|--ticks|--seed|--hash-"
+           "every) ((i++));;\n"
            "\t\t\t-*) ;;\n"
            "\t\t\t*) cmd=\"${COMP_WORDS[i]}\"; break;;\n"
            "\t\tesac\n"
@@ -672,7 +677,8 @@ int cli_main(int argc, char *argv[])
     case Cmd::maintenance:
         return cmd_maintenance(c->job, log_file);
     case Cmd::simulate: {
-        long ticks, seed;
+        long ticks, seed, every = 100;
+        SimOptions so;
 
         if (!opt("ticks") || !opt("seed")) {
             return usage_error("simulate needs --ticks and --seed%s", "");
@@ -683,9 +689,18 @@ int cli_main(int argc, char *argv[])
         if (!parse_number(*opt("seed"), 0, UINT_MAX, &seed)) {
             return usage_error("bad --seed \"%s\"", opt("seed")->c_str());
         }
-        return cmd_simulate(ticks, (unsigned int)seed, opt("script") ? opt("script")->c_str() : nullptr,
-                            opt("capture") ? opt("capture")->c_str() : nullptr,
-                            opt("world-out") ? opt("world-out")->c_str() : nullptr, log_file);
+        if (opt("hash-every") && !parse_number(*opt("hash-every"), 1, LONG_MAX, &every)) {
+            return usage_error("bad --hash-every \"%s\"", opt("hash-every")->c_str());
+        }
+        so.ticks = ticks;
+        so.seed = (unsigned int)seed;
+        so.script = opt("script") ? opt("script")->c_str() : nullptr;
+        so.capture = opt("capture") ? opt("capture")->c_str() : nullptr;
+        so.world_out = opt("world-out") ? opt("world-out")->c_str() : nullptr;
+        so.hashes = opt("hashes") ? opt("hashes")->c_str() : nullptr;
+        so.hash_every = every;
+        so.log_file = log_file;
+        return cmd_simulate(so);
     }
     case Cmd::reset_password:
         return cmd_reset_password(args[1].c_str());

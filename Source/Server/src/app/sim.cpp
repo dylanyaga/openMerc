@@ -20,12 +20,28 @@
  *   unique <u1> <u2> [slot]              CL_CMD_UNIQUE
  *   move <x> <y> [slot]                  CL_CMD_MOVE
  *   say <text...>                        a typed line or /command (slot 1)
+ *   sayto <slot> <text...>               the same on another slot
  *   raw <16 hex bytes> [slot]            any client command
  *   exit [slot]                          CL_CMD_EXIT
+ *
+ * and the other client commands, with the arguments the client sends
+ * (32-bit: attack, give, skill, inv; 16-bit: the rest):
+ *
+ *   attack <cn> [slot]          give <cn> [slot]
+ *   skill <nr> <cn> [slot]      inv <what> <nr> <cn> [slot]
+ *   pickup|use|turn|drop|lookitem <x> <y> [slot]
+ *   stat <nr> <times> [slot]    shop <cn> <nr> [slot] (cn | 0x8000: depot)
+ *   look <cn> [slot]            mode <0..2> [slot]
+ *   invlook <nr> [slot]         reset [slot]
  *
  * slot = simulated connection 1..9 (default 1). Every simulated player
  * acknowledges each tick frame at once (CL_CMD_CTICK), like a lag-free
  * client.
+ *
+ * --hashes FILE writes "tick <t>" and a hash of each world table and of the
+ * output so far every --hash-every ticks (after the tick, and once more at
+ * the end): two builds' files show the first tick where they differ
+ * (tests/golden/bisect.sh).
  */
 #include <string>
 #include <stdio.h>
@@ -37,6 +53,7 @@
 #include <unistd.h>
 #include <zlib.h>
 
+#include "app/cli.h"
 #include "core/server.h"
 #include "storage/storage.h"
 #include "app/game.h"
@@ -49,6 +66,46 @@
 static int slot_nr[SIM_SLOTS]; /* player[] index per slot, 0 = none */
 static long frames[SIM_SLOTS]; /* tick frames delivered per slot */
 static FILE *capture = NULL;
+
+/* ---- hashes (--hashes) ---- */
+
+/* FNV-1a over 64-bit words, then the tail bytes: only to tell two runs
+   apart, quickly */
+static unsigned long long hash_bytes(unsigned long long h, const void *data, size_t len)
+{
+    const unsigned char *p = (const unsigned char *)data;
+    unsigned long long w;
+
+    while (len >= 8) {
+        memcpy(&w, p, 8);
+        h = (h ^ w) * 0x100000001b3ULL;
+        p += 8;
+        len -= 8;
+    }
+    while (len--) {
+        h = (h ^ *p++) * 0x100000001b3ULL;
+    }
+    return h;
+}
+
+static const unsigned long long HASH_START = 0xcbf29ce484222325ULL;
+static unsigned long long output_hash = HASH_START; /* everything sent to the scripted players */
+
+static void write_hashes(FILE *f, long tick)
+{
+    const struct {
+        const char *name;
+        const RecordRegion &r;
+    } tables[] = {{"map", world.map},       {"char", world.chars},           {"tchar", world.char_templates},
+                  {"item", world.items},    {"titem", world.item_templates}, {"effect", world.effects},
+                  {"global", world.globals}};
+
+    fprintf(f, "tick %ld", tick);
+    for (const auto &t : tables) {
+        fprintf(f, " %s=%016llx", t.name, hash_bytes(HASH_START, t.r.data_ptr(), t.r.bytes()));
+    }
+    fprintf(f, " output=%016llx\n", output_hash);
+}
 
 static int find_free_player(void)
 {
@@ -114,6 +171,8 @@ static void sim_drain(int slot)
         unsigned char *data;
 
         len = player[n].pending(&data);
+        output_hash = hash_bytes(output_hash, &slot, sizeof(slot));
+        output_hash = hash_bytes(output_hash, data, len);
         if (capture) {
             fprintf(capture, "#%d %d\n", slot, len);
             fwrite(data, 1, len, capture);
@@ -202,6 +261,35 @@ static void sim_say(int slot, const char *text)
     }
 }
 
+/* the client commands that are just a code and numbers */
+struct PlainCommand {
+    const char *name;
+    unsigned char code;
+    int args;
+    bool wide; /* 32-bit arguments, else 16-bit */
+};
+
+static const PlainCommand plain_commands[] = {
+        {"attack", CL_CMD_ATTACK, 1, true},       {"give", CL_CMD_GIVE, 1, true},
+        {"skill", CL_CMD_SKILL, 2, true},         {"inv", CL_CMD_INV, 3, true},
+        {"pickup", CL_CMD_PICKUP, 2, false},      {"use", CL_CMD_USE, 2, false},
+        {"turn", CL_CMD_TURN, 2, false},          {"drop", CL_CMD_DROP, 2, false},
+        {"lookitem", CL_CMD_LOOK_ITEM, 2, false}, {"stat", CL_CMD_STAT, 2, false},
+        {"shop", CL_CMD_SHOP, 2, false},          {"look", CL_CMD_LOOK, 1, false},
+        {"mode", CL_CMD_MODE, 1, false},          {"invlook", CL_CMD_INV_LOOK, 1, false},
+        {"reset", CL_CMD_RESET, 0, false},
+};
+
+static const PlainCommand *plain_command(const char *name)
+{
+    for (const PlainCommand &c : plain_commands) {
+        if (!strcmp(c.name, name)) {
+            return &c;
+        }
+    }
+    return nullptr;
+}
+
 static void run_command(char *line)
 {
     char *argv[24];
@@ -214,6 +302,20 @@ static void run_command(char *line)
         p = line + 4;
         p[strcspn(p, "\r\n")] = 0;
         sim_say(1, p);
+        return;
+    }
+    /* sayto <slot> <text...> */
+    if (!strncmp(line, "sayto ", 6)) {
+        slot = (int)strtol(line + 6, &p, 10);
+        if (slot < 1 || slot >= SIM_SLOTS) {
+            xlog("simulate: bad slot in '%s'", line);
+            return;
+        }
+        while (*p == ' ' || *p == '\t') {
+            p++;
+        }
+        p[strcspn(p, "\r\n")] = 0;
+        sim_say(slot, p);
         return;
     }
 
@@ -274,6 +376,22 @@ static void run_command(char *line)
     } else if (!strcmp(argv[0], "exit")) {
         pkt[0] = CL_CMD_EXIT;
         sim_input(arg_slot(argv, argc, 1), pkt);
+    } else if (const PlainCommand *pc = plain_command(argv[0])) {
+        if (argc < 1 + pc->args) {
+            xlog("simulate: %s needs %d arguments", pc->name, pc->args);
+            return;
+        }
+        pkt[0] = pc->code;
+        for (n = 0; n < pc->args; n++) {
+            unsigned v = (unsigned)strtoul(argv[1 + n], NULL, 0);
+
+            if (pc->wide) {
+                put_u32(pkt + 1 + 4 * n, v);
+            } else {
+                put_u16(pkt + 1 + 2 * n, (unsigned short)v);
+            }
+        }
+        sim_input(arg_slot(argv, argc, 1 + pc->args), pkt);
     } else {
         xlog("simulate: bad script command '%s'", argv[0]);
     }
@@ -281,20 +399,29 @@ static void run_command(char *line)
 
 /* ---- the run ---- */
 
-int sim_run(long ticks, unsigned int seed, const char *script_file, const char *capture_file, const char *world_out)
+int sim_run(const SimOptions &opt)
 {
-    long t;
+    long t, ticks = opt.ticks;
+    unsigned int seed = opt.seed;
     int slot, n, ltimer;
     unsigned char pkt[16];
     Game game;
+    FILE *hashes = NULL;
 
-    if (script_file && load_script(script_file)) {
+    if (opt.script && load_script(opt.script)) {
         return 1;
     }
-    if (capture_file) {
-        capture = fopen(capture_file, "wb");
+    if (opt.capture) {
+        capture = fopen(opt.capture, "wb");
         if (!capture) {
-            perror(capture_file);
+            perror(opt.capture);
+            return 1;
+        }
+    }
+    if (opt.hashes) {
+        hashes = fopen(opt.hashes, "w");
+        if (!hashes) {
+            perror(opt.hashes);
             return 1;
         }
     }
@@ -333,6 +460,9 @@ int sim_run(long ticks, unsigned int seed, const char *script_file, const char *
                 slot_nr[slot] = 0; /* the server closed it */
             }
         }
+        if (hashes && t % opt.hash_every == 0) {
+            write_hashes(hashes, t);
+        }
     }
 
     /* shut down like the server does on SIGINT: log everyone out, a few
@@ -353,7 +483,11 @@ int sim_run(long ticks, unsigned int seed, const char *script_file, const char *
     }
 
     world.globals->flags &= ~GF_DIRTY;
-    if (world_out && !world.write_image(world_out)) {
+    if (hashes) {
+        write_hashes(hashes, ticks + Game::SHUTDOWN_TICKS); /* the end */
+        fclose(hashes);
+    }
+    if (opt.world_out && !world.write_image(opt.world_out)) {
         storage().close();
         return 1;
     }

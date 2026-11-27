@@ -773,13 +773,12 @@ int cmd_maintenance(MaintJob job, const char *log_file)
 }
 
 /* merc-server simulate: the game without network (sim.cpp) */
-int cmd_simulate(long ticks, unsigned int seed, const char *script, const char *capture, const char *world_out,
-                 const char *log_file)
+int cmd_simulate(const SimOptions &opt)
 {
-    if (log_open(log_file, false) || world_open()) {
+    if (log_open(opt.log_file, false) || world_open()) {
         return 1;
     }
-    return sim_run(ticks, seed, script, capture, world_out);
+    return sim_run(opt);
 }
 
 /* merc-server serve */

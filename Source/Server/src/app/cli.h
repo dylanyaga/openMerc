@@ -31,9 +31,19 @@ enum class MaintJob {
 int cmd_serve(const ServeOptions &opt);
 int cmd_maintenance(MaintJob job, const char *log_file);
 
-/* sim.cpp */
-int cmd_simulate(long ticks, unsigned int seed, const char *script, const char *capture, const char *world_out,
-                 const char *log_file);
+/* sim.cpp: merc-server simulate (the options are documented at the top of sim.cpp) */
+struct SimOptions {
+    long ticks = 0;
+    unsigned int seed = 0;
+    const char *script = nullptr;    /* scripted players */
+    const char *capture = nullptr;   /* everything sent to them */
+    const char *world_out = nullptr; /* the world at the end, raw files */
+    const char *hashes = nullptr;    /* a line of hashes every hash_every ticks */
+    long hash_every = 100;
+    const char *log_file = nullptr;
+};
+int cmd_simulate(const SimOptions &opt);
+int sim_run(const SimOptions &opt);
 
 /* admin_commands.cpp: work on the files directly, also while the server runs */
 int cmd_reset_password(const char *name);

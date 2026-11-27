@@ -2245,3 +2245,214 @@ TEST_CASE("rules: regenerating, tiring and spells running out, tick by tick")
     MESSAGE("digest ", d.h);
     CHECK(d.h == 18404550208903796285ULL);
 }
+
+TEST_CASE("rules: who sees whom and which items: invisibility, stealth, perception, light, hidden items")
+{
+    OpenWorld w;
+    Digest d;
+    Rng r(0x51647);
+
+    ensure_see_map();
+
+    /* invisibility levels, every flag combination */
+    const unsigned long long inv_flags[] = {CF_GREATERINV, CF_GOD, CF_IMP, CF_USURP, CF_STAFF};
+    int probe = first_npc();
+    struct character saved = world.chars[probe];
+    for (int k = 0; k < 32; k++) {
+        world.chars[probe].flags = 0;
+        for (int b = 0; b < 5; b++) {
+            if (k & (1 << b)) {
+                world.chars[probe].flags |= inv_flags[b];
+            }
+        }
+        d.add(invis_level(probe));
+    }
+    /* the light a character makes out */
+    for (int light = 0; light < 300; light += 3) {
+        for (int pc : {0, 1, 5, 9, 10, 11, 100, 150, 151, 255}) {
+            for (int infra = 0; infra < 2; infra++) {
+                world.chars[probe].skill[SK_PERCEPT][5] = pc;
+                world.chars[probe].flags = infra ? CF_INFRARED : 0;
+                d.add(do_char_calc_light(probe, light));
+            }
+        }
+    }
+    world.chars[probe] = saved;
+
+    /* lookers: players (logged out) and NPCs; the ones they look at: everyone near */
+    std::vector<int> lookers;
+    for (int cn = 1; cn < MAXCHARS && lookers.size() < 8; cn++) {
+        if (world.chars[cn].used != USE_EMPTY && (world.chars[cn].flags & CF_PLAYER)) {
+            lookers.push_back(cn);
+        }
+    }
+    std::vector<int> npcs = chars_where(is_npc, 120);
+    REQUIRE(npcs.size() == 120);
+    lookers.insert(lookers.end(), npcs.begin(), npcs.end());
+    std::vector<int> all = chars_where([](int cn) { return !(world.chars[cn].flags & CF_BODY); }, 3000);
+    std::vector<int> loose;
+    for (int in = 1; in < MAXITEM; in++) {
+        if (world.items[in].used == USE_ACTIVE && !world.items[in].carried && world.items[in].x) {
+            loose.push_back(in);
+        }
+    }
+    REQUIRE(loose.size() > 1000);
+
+    const unsigned long long look_flags[] = {CF_GREATERINV, CF_GOD, CF_IMP, CF_USURP, CF_STAFF, CF_INFRARED};
+    unsigned int dl = world.globals->dlight;
+    int seen = 0, unseen = 0, items_seen = 0, items_unseen = 0, near_pairs = 0;
+
+    for (int cn : lookers) {
+        struct character me = world.chars[cn];
+        std::vector<int> near, near_items;
+        near.push_back(cn);
+        for (int co : all) {
+            int dx = world.chars[co].x - me.x, dy = world.chars[co].y - me.y;
+            if (co != cn && dx * dx + dy * dy <= 1100 && near.size() < 25) {
+                near.push_back(co);
+            }
+        }
+        for (int in : loose) {
+            int dx = world.items[in].x - me.x, dy = world.items[in].y - me.y;
+            if (dx * dx + dy * dy <= 1100 && near_items.size() < 15) {
+                near_items.push_back(in);
+            }
+        }
+        near_pairs += (int)near.size();
+        for (int round = 0; round < 4; round++) {
+            world.chars[cn].flags = me.flags & ~(CF_GREATERINV | CF_GOD | CF_IMP | CF_USURP | CF_STAFF | CF_INFRARED);
+            for (unsigned long long f : look_flags) {
+                if (r.next(6) == 0) {
+                    world.chars[cn].flags |= f;
+                }
+            }
+            world.chars[cn].skill[SK_PERCEPT][5] = r.next(3) ? r.range(0, 255) : r.range(0, 12);
+            world.globals->dlight = r.next(3) ? r.range(0, 256) : 0;
+            for (int co : near) {
+                struct character them = world.chars[co];
+                int m = them.x + them.y * MAPX;
+                int tile_light = world.map[m].light;
+                if (co != cn) {
+                    if (r.next(4) == 0) {
+                        world.chars[co].flags |= CF_INVISIBLE;
+                    }
+                    if (r.next(5) == 0) {
+                        world.chars[co].flags |= inv_flags[r.next(5)];
+                    }
+                    if (r.next(20) == 0) {
+                        world.chars[co].flags |= CF_BODY;
+                    }
+                    if (r.next(20) == 0) {
+                        world.chars[co].used = USE_NONACTIVE;
+                    }
+                    world.chars[co].mode = r.next(3);
+                    world.chars[co].skill[SK_STEALTH][5] = r.next(2) ? r.range(0, 255) : 0;
+                    world.map[m].light = r.next(3) ? r.range(0, 100) : 0;
+                }
+                int v = do_char_can_see(cn, co);
+                d.add(v);
+                v ? seen++ : unseen++;
+                world.chars[co] = them;
+                world.map[m].light = tile_light;
+            }
+            for (int in : near_items) {
+                struct item it = world.items[in];
+                int m = it.x + it.y * MAPX;
+                int tile_light = world.map[m].light;
+                if (r.next(3) == 0) {
+                    world.items[in].flags |= IF_HIDDEN;
+                    world.items[in].data[IDD_HIDDEN_DIFFICULTY] = r.range(0, 150);
+                }
+                if (r.next(15) == 0) {
+                    world.items[in].used = USE_EMPTY;
+                }
+                world.map[m].light = r.next(3) ? r.range(0, 100) : 0;
+                int v = do_char_can_see_item(cn, in);
+                d.add(v);
+                v ? items_seen++ : items_unseen++;
+                world.items[in] = it;
+                world.map[m].light = tile_light;
+            }
+        }
+        world.chars[cn] = me;
+    }
+    world.globals->dlight = dl;
+    MESSAGE("pairs ", near_pairs, ", seen/unseen ", seen, "/", unseen, ", items seen/unseen ", items_seen, "/",
+            items_unseen);
+    CHECK(seen > 500);
+    CHECK(unseen > 500);
+    CHECK(items_seen > 300);
+    CHECK(items_unseen > 300);
+    MESSAGE("digest ", d.h);
+    CHECK(d.h == 12551290838974846436ULL);
+}
+
+TEST_CASE("rules: finding a character by name: prefixes, exact names, players before NPCs, \"self\"")
+{
+    OpenWorld w;
+    Digest d;
+
+    /* names of several kinds: players logged in and out, NPCs, bodies */
+    std::vector<int> some;
+    for (int cn = 1; cn < MAXCHARS && some.size() < 400; cn += 3) {
+        if (world.chars[cn].used != USE_EMPTY) {
+            some.push_back(cn);
+        }
+    }
+    REQUIRE(some.size() == 400);
+    /* make three players share a prefix with an NPC, one of them "online" */
+    std::vector<int> pl; /* the two players: out, online; then a usurped NPC after them, out */
+    for (int cn = 1; cn < MAXCHARS && pl.size() < 2; cn++) {
+        if (world.chars[cn].used != USE_EMPTY && (world.chars[cn].flags & CF_PLAYER)) {
+            pl.push_back(cn);
+        }
+    }
+    REQUIRE(pl.size() == 2);
+    int pa = pl[0], pb = pl[1], pc = 0;
+    for (int cn = pb + 1; cn < MAXCHARS && !pc; cn++) {
+        if (world.chars[cn].used == USE_ACTIVE && is_npc(cn) && cn != first_npc()) {
+            pc = cn;
+        }
+    }
+    REQUIRE(pc);
+    world.chars[pc].flags |= CF_USURP;
+    int npc = first_npc();
+    strcpy(world.chars[npc].name, "Qwertzfoo");
+    strcpy(world.chars[pa].name, "Qwertzbar");
+    strcpy(world.chars[pb].name, "Qwertzbaz");
+    strcpy(world.chars[pc].name, "Qwertzbay");
+    world.chars[pa].x = 0;
+    world.chars[pc].x = 0;
+    world.chars[pb].x = world.chars[pb].x ? world.chars[pb].x : 10;
+    some.push_back(npc);
+    some.push_back(pa);
+    some.push_back(pb);
+    some.push_back(pc);
+
+    std::vector<std::string> names = {"",          "q",         "qw",         "Qwertz", "QWERTZB", "qwertzbar",
+                                      "qwertzbaz", "qwertzfoo", "qwertzbarx", "self",   "SELF",    "Se"};
+    for (int cn : some) {
+        std::string n = world.chars[cn].name;
+        for (size_t len = 1; len <= n.size() + 1; len++) {
+            names.push_back(n.substr(0, len));
+        }
+        std::string up = n;
+        for (char &ch : up) {
+            ch = (char)toupper((unsigned char)ch);
+        }
+        names.push_back(up);
+    }
+    for (const std::string &n : names) {
+        d.add(do_lookup_char(n.c_str()));
+        d.add(do_lookup_char_self(n.c_str(), npc));
+    }
+    /* a body by its name is not found; a used-up slot neither */
+    world.chars[pb].flags |= CF_BODY;
+    d.add(do_lookup_char("Qwertzbaz"));
+    d.add(do_lookup_char("Qwertzba"));
+    world.chars[pa].used = USE_EMPTY;
+    d.add(do_lookup_char("Qwertzba"));
+    d.add(do_lookup_char("Qwertz"));
+    MESSAGE("names ", names.size(), ", digest ", d.h);
+    CHECK(d.h == 12640339547519785268ULL);
+}

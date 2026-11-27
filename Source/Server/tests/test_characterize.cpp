@@ -1818,3 +1818,429 @@ TEST_CASE("rules: messages: to one character, around a place, to staff, imps and
     }
     CHECK(d.h == 8942656715118401207ULL);
 }
+
+namespace {
+
+/* setup values for the stats tests, independent of the game's random() */
+struct Rng {
+    unsigned long long s;
+
+    explicit Rng(unsigned long long seed) : s(seed)
+    {}
+    int next(int n) /* 0..n-1 */
+    {
+        s ^= s << 13;
+        s ^= s >> 7;
+        s ^= s << 17;
+        return (int)(s % (unsigned long long)n);
+    }
+    int range(int lo, int hi)
+    {
+        return lo + next(hi - lo + 1);
+    }
+};
+
+void fold_bytes(Digest &d, const void *p, size_t n)
+{
+    const unsigned char *b = (const unsigned char *)p;
+
+    for (size_t i = 0; i < n; i++) {
+        d.h = (d.h ^ b[i]) * 0x100000001b3ULL;
+    }
+}
+
+/* a made-up item in slot in: a worn item or a spell, with random modifiers */
+void craft_item(int in, Rng &r, int temp, unsigned long long flags)
+{
+    struct item &it = world.items[in];
+
+    memset(&it, 0, sizeof(it));
+    it.used = USE_ACTIVE;
+    it.temp = temp;
+    it.flags = flags;
+    snprintf(it.name, sizeof(it.name), "Thing %d", in);
+    for (int z = 0; z < 5; z++) {
+        it.attrib[z][0] = r.range(-20, 20);
+        it.attrib[z][1] = r.range(-20, 20);
+    }
+    for (int k = 0; k < 2; k++) {
+        it.hp[k] = r.range(-150, 150);
+        it.end[k] = r.range(-150, 150);
+        it.mana[k] = r.range(-150, 150);
+        it.armor[k] = r.range(-40, 60);
+        it.weapon[k] = r.range(-40, 60);
+        it.light[k] = r.next(4) ? r.range(-60, 120) : 0;
+        it.gethit_dam[k] = r.range(-20, 30);
+    }
+    for (int z = 0; z < 50; z++) {
+        if (r.next(5) == 0) {
+            it.skill[z][0] = r.range(-30, 30);
+            it.skill[z][1] = r.range(-30, 30);
+        }
+    }
+    it.active = r.next(2) ? r.range(1, 5000) : 0;
+    it.sprite_override = r.next(6) == 0 ? r.range(1, 30000) : 0;
+}
+
+/* item slots far above anything the item pool hands out */
+constexpr int STATS_ITEM1 = MAXITEM - 2000;
+
+} // namespace
+
+TEST_CASE("rules: recomputing a character's values from base, worn items and spells")
+{
+    OpenWorld w;
+    Digest d;
+    Rng r(0x5eed1234);
+    const int nr = MAXPLAYER - 1;
+    Connection &c = player[nr];
+    bool own_buffers = !c.tbuf;
+
+    ensure_see_map();
+    game().item_pool.init();
+    srandom(17);
+    if (own_buffers) {
+        c.allocate();
+    }
+    c.sock = 1000000; /* "connected": nothing here reads or writes it */
+
+    std::vector<int> who; /* the players, logged out in the test world, then active NPCs */
+    for (int cn = 1; cn < MAXCHARS && who.size() < 12; cn++) {
+        if (world.chars[cn].used != USE_EMPTY && (world.chars[cn].flags & CF_PLAYER)) {
+            who.push_back(cn);
+        }
+    }
+    REQUIRE(who.size() >= 2);
+    std::vector<int> npcs = chars_where(is_npc, 160);
+    REQUIRE(npcs.size() >= 100);
+    who.insert(who.end(), npcs.begin(), npcs.end());
+
+    const int spell_temps[] = {SK_STUN,  SK_WARCRY2, IT_INFRA_GREEN, IT_INFRA_RED, IT_INFRA_BLUE, IT_INFRA_BROWN,
+                               SK_BLESS, SK_PROTECT, SK_MSHIELD,     SK_ENHANCE,   IT_BLUEPILL,   SK_RECALL};
+    const int infra[] = {IT_INFRA_GREEN, IT_INFRA_RED, IT_INFRA_BLUE, IT_INFRA_BROWN};
+    int next_item = STATS_ITEM1;
+    int nomagic_fail = 0, nomagic_back = 0, infra_on = 0, infra_off = 0, lights = 0;
+
+    std::string err = capture_stderr([&] {
+        for (int cn : who) {
+            struct character &ch = world.chars[cn];
+            bool player_char = (ch.flags & CF_PLAYER) != 0;
+            int m = ch.x + ch.y * MAPX;
+            int oldplayer = ch.player;
+
+            if (player_char) {
+                ch.player = nr;
+                c.usnr = cn;
+            }
+            for (int round = 0; round < (player_char ? 40 : 6); round++) {
+                c.tptr = 0;
+                next_item = STATS_ITEM1 + (cn % 64) * 26;
+                /* worn: keep, clear or replace each slot */
+                for (int n = 0; n < 20; n++) {
+                    int k = r.next(4);
+                    if (k == 0) {
+                        ch.worn[n] = 0;
+                    } else if (k == 1) {
+                        int in = next_item++;
+                        int t = r.next(12) == 0 ? (r.next(2) ? 466 : 481) : r.range(1, 400);
+                        craft_item(in, r, t, IF_TAKE);
+                        world.items[in].carried = cn;
+                        ch.worn[n] = in;
+                    }
+                }
+                /* spells: none, a few, or all four infrared potions */
+                for (int n = 0; n < 20; n++) {
+                    ch.spell[n] = 0;
+                }
+                int ns = r.next(3) == 0 ? 0 : r.range(1, 5);
+                bool all_infra = r.next(4) == 0;
+                int first_slot = r.next(20);
+                for (int n = 0; n < ns + (all_infra ? 4 : 0); n++) {
+                    int in = next_item++;
+                    int t = n >= ns ? infra[n - ns] : spell_temps[r.next(12)];
+                    craft_item(in, r, t, IF_SPELL);
+                    world.items[in].carried = cn;
+                    ch.spell[(first_slot + n) % 20] = in;
+                }
+                /* flags, mode, bonuses, base values and the tile */
+                unsigned long long keep =
+                        ch.flags & ~(CF_NOMAGIC | CF_GOD | CF_INFRARED | CF_NOHPREG | CF_NOENDREG | CF_NOMANAREG);
+                ch.flags = keep | (r.next(3) == 0 ? CF_NOMAGIC : 0) | (r.next(5) == 0 ? CF_GOD : 0) |
+                           (r.next(2) ? CF_INFRARED : 0) | (r.next(3) == 0 ? CF_NOHPREG : 0);
+                ch.mode = r.next(4);
+                ch.speed_mod = r.range(-8, 8);
+                ch.armor_bonus = r.next(3) ? 0 : r.range(0, 255);
+                ch.weapon_bonus = r.next(3) ? 0 : r.range(0, 255);
+                ch.gethit_bonus = r.next(3) ? 0 : r.range(0, 255);
+                ch.light_bonus = r.next(3) ? 0 : r.range(0, 255);
+                if (r.next(3) == 0) {
+                    for (int z = 0; z < 5; z++) {
+                        ch.attrib[z][0] = r.range(0, 255);
+                        ch.attrib[z][1] = r.range(0, 255);
+                    }
+                    ch.hp[0] = r.range(0, 1200);
+                    ch.end[1] = r.range(0, 600);
+                    ch.mana[0] = r.range(0, 1200);
+                    for (int z = 0; z < 50; z += 3) {
+                        ch.skill[z][0] = r.range(0, 255);
+                    }
+                }
+                ch.a_hp = r.range(0, 1100000);
+                ch.a_end = r.range(0, 1100000);
+                ch.a_mana = r.range(0, 1100000);
+                bool nomagic_tile = r.next(3) == 0;
+                unsigned long long tile_flags = world.map[m].flags;
+                if (nomagic_tile) {
+                    world.map[m].flags |= MF_NOMAGIC;
+                }
+                unsigned long long before = ch.flags;
+                int oldlight = ch.light;
+
+                really_update_char(cn);
+
+                world.map[m].flags = tile_flags;
+                nomagic_fail += !(before & CF_NOMAGIC) && (ch.flags & CF_NOMAGIC);
+                nomagic_back += (before & CF_NOMAGIC) && !(ch.flags & CF_NOMAGIC);
+                infra_on += !(before & CF_INFRARED) && (ch.flags & CF_INFRARED);
+                infra_off += (before & CF_INFRARED) && !(ch.flags & CF_INFRARED);
+                lights += oldlight != ch.light;
+                fold_bytes(d, &ch, sizeof(ch));
+                for (int n = 0; n < 20; n++) {
+                    if (ch.spell[n]) {
+                        d.add(world.items[ch.spell[n]].used);
+                    }
+                }
+                d.add(world.map[m].light);
+                for (int i = 0; i + 16 <= c.tptr; i += 16) {
+                    for (int k = 0; k < 16; k++) {
+                        d.add(c.tbuf[i + k]);
+                    }
+                }
+            }
+            if (player_char) {
+                ch.player = oldplayer;
+            }
+        }
+    });
+    d.add((long long)std::hash<std::string>()(err));
+    for (int in = STATS_ITEM1; in < STATS_ITEM1 + 64 * 26; in++) {
+        world.items[in].used = USE_EMPTY;
+    }
+    c.usnr = 0;
+    c.sock = 0;
+    c.tptr = 0;
+    if (own_buffers) {
+        free(c.tbuf);
+        free(c.obuf);
+        c.tbuf = c.obuf = nullptr;
+    }
+    MESSAGE("nomagic fail/back ", nomagic_fail, "/", nomagic_back, ", infrared on/off ", infra_on, "/", infra_off,
+            ", light changes ", lights);
+    CHECK(nomagic_fail > 10);
+    CHECK(nomagic_back > 10);
+    CHECK(infra_on > 3);
+    CHECK(infra_off > 3);
+    CHECK(lights > 50);
+    MESSAGE("digest ", d.h);
+    CHECK(d.h == 13855715232220323611ULL);
+}
+
+TEST_CASE("rules: regenerating, tiring and spells running out, tick by tick")
+{
+    OpenWorld w;
+    Digest d;
+    Rng r(0xfeed777);
+    const int nr = MAXPLAYER - 1;
+    Connection &c = player[nr];
+    bool own_buffers = !c.tbuf;
+
+    ensure_see_map();
+    game().item_pool.init();
+    srandom(23);
+    if (own_buffers) {
+        c.allocate();
+    }
+    c.sock = 1000000; /* "connected": nothing here reads or writes it */
+
+    /* the players (logged out in the test world: no item ageing, which keeps a
+       static clock), then active NPCs */
+    std::vector<int> who;
+    for (int cn = 1; cn < MAXCHARS && who.size() < 12; cn++) {
+        if (world.chars[cn].used != USE_EMPTY && (world.chars[cn].flags & CF_PLAYER)) {
+            who.push_back(cn);
+        }
+    }
+    REQUIRE(who.size() >= 2);
+    const int master = who[0];
+    std::vector<int> npcs = chars_where(is_npc, 160);
+    REQUIRE(npcs.size() >= 100);
+    who.insert(who.end(), npcs.begin(), npcs.end());
+
+    const int spell_temps[] = {SK_MSHIELD, SK_RECALL, IT_BLUEPILL, SK_BLESS, SK_PROTECT, SK_ENHANCE, SK_STUN, 0};
+    int kills = 0, exhausted = 0, recalls = 0, warnings = 0, permspells_out = 0, rounds = 0;
+
+    std::string err = capture_stderr([&] {
+        for (int cn : who) {
+            struct character &ch = world.chars[cn];
+            bool player_char = (ch.flags & CF_PLAYER) != 0;
+            int oldplayer = ch.player;
+            int oldtemp = ch.temp;
+
+            for (int round = 0; round < (player_char ? 60 : 12); round++) {
+                if (ch.used == USE_EMPTY || (ch.flags & CF_BODY)) {
+                    break; /* killed: the tick leaves bodies alone */
+                }
+                rounds++;
+                int m = ch.x + ch.y * MAPX;
+                /* a companion whose master is a player says its spell runs out:
+                   it hears itself through the test connection */
+                bool companion = !player_char && round % 4 == 1;
+                bool may_die = !player_char && !companion && r.next(3) == 0;
+                if (player_char || companion) {
+                    ch.player = nr;
+                    c.usnr = cn;
+                }
+                if (companion) {
+                    ch.temp = CT_COMPANION;
+                    ch.data[CHD_MASTER] = master;
+                }
+                c.tptr = 0;
+
+                /* the moon */
+                world.globals->newmoon = r.next(4) == 0;
+                world.globals->fullmoon = r.next(4) == 0;
+                world.globals->flags = (world.globals->flags & ~GF_MAYHEM) | (r.next(5) == 0 ? GF_MAYHEM : 0);
+
+                /* what the character is doing, and how */
+                ch.status = r.next(196);
+                ch.status2 = r.next(8);
+                ch.mode = r.next(3);
+                ch.stunned = r.next(6) == 0;
+                unsigned long long keep = ch.flags & ~(CF_NOHPREG | CF_NOENDREG | CF_NOMANAREG | CF_UNDEAD | CF_STONED);
+                ch.flags = keep | (r.next(4) == 0 ? CF_NOHPREG : 0) | (r.next(4) == 0 ? CF_NOENDREG : 0) |
+                           (r.next(4) == 0 ? CF_NOMANAREG : 0) | (r.next(6) == 0 ? CF_UNDEAD : 0) |
+                           (r.next(25) == 0 ? CF_STONED : 0);
+                for (int sk : {SK_REST, SK_REGEN, SK_MEDIT}) {
+                    ch.skill[sk][0] = r.next(3) ? r.range(1, 120) : 0;
+                    ch.skill[sk][5] = r.range(0, 250);
+                }
+                ch.hp[5] = r.range(10, 999);
+                ch.end[5] = r.range(10, 999);
+                ch.mana[5] = r.range(10, 999);
+                ch.a_hp = may_die ? r.range(0, 4000) : r.range(ch.hp[5] * 500 + 2000, ch.hp[5] * 1100);
+                ch.a_end = r.next(3) == 0 ? r.range(0, 3000) : r.range(0, ch.end[5] * 1100);
+                ch.a_mana = r.next(3) == 0 ? r.range(0, 3000) : r.range(0, ch.mana[5] * 1100);
+                if (!may_die && r.next(4) == 0) { /* just below "awake": a_hp < hp[5] * 900 */
+                    ch.a_hp = ch.hp[5] * 900 - r.range(0, ch.hp[5] * 2);
+                }
+                if (r.next(5) == 0) { /* "exhausted" is a_end < 1500 */
+                    ch.a_end = r.range(1498, 1502);
+                }
+                ch.escape_timer = r.next(3);
+                ch.data[CHD_AWAKE] = 0;
+
+                /* an amulet of ankh, or not */
+                int next_item = STATS_ITEM1 + (cn % 64) * 26;
+                if (r.next(3) == 0) {
+                    int in = next_item++;
+                    craft_item(in, r, IT_ANKHAMULET, IF_TAKE);
+                    world.items[in].carried = cn;
+                    ch.worn[WN_NECK] = in;
+                } else if (ch.worn[WN_NECK] >= (unsigned)STATS_ITEM1) {
+                    ch.worn[WN_NECK] = 0;
+                }
+
+                /* spells: permanent ones that cost, timed ones about to run out or gone */
+                for (int n = 0; n < 20; n++) {
+                    ch.spell[n] = 0;
+                }
+                int ns = r.next(4) == 0 ? 0 : r.range(1, 6);
+                int first_slot = r.next(20);
+                for (int n = 0; n < ns; n++) {
+                    int in = next_item++;
+                    bool perm = r.next(3) == 0;
+                    craft_item(in, r, spell_temps[r.next(8)], IF_SPELL | (perm ? IF_PERMSPELL : 0));
+                    struct item &it = world.items[in];
+                    it.carried = cn;
+                    if (perm) {
+                        it.hp[0] = r.next(3) == 0 ? -1 : r.range(may_die ? -3000 : -1, 50);
+                        it.end[0] = r.next(3) == 0 ? -1 : r.range(-3000, 50);
+                        it.mana[0] = r.next(3) == 0 ? -1 : r.range(-3000, 50);
+                        it.active = 1;
+                    } else {
+                        int k = r.next(4);
+                        it.active = k == 0 ? 1 : k == 1 ? TICKS * 30 + 1 : r.range(2, 60000);
+                    }
+                    if (it.temp == SK_RECALL) {
+                        it.data[IDD_RECALL_X] = ch.x + r.range(-4, 4);
+                        it.data[IDD_RECALL_Y] = ch.y + r.range(-4, 4);
+                    }
+                    ch.spell[(first_slot + n) % 20] = in;
+                }
+
+                /* the tile: under water now and then (not for NPCs that mustn't die) */
+                unsigned long long tile_flags = world.map[m].flags;
+                if (r.next(5) == 0 && (player_char || may_die)) {
+                    world.map[m].flags |= MF_UWATER;
+                }
+                int mode = ch.mode;
+                int px = ch.x, py = ch.y;
+                int spells_before = 0;
+                for (int n = 0; n < 20; n++) {
+                    spells_before += ch.spell[n] != 0;
+                }
+
+                do_regenerate(cn);
+
+                world.map[m].flags = tile_flags;
+                kills += ch.used == USE_EMPTY || (ch.flags & CF_BODY) != 0;
+                exhausted += mode != 0 && ch.mode == 0;
+                recalls += px != ch.x || py != ch.y;
+                warnings += c.tptr > 0;
+                for (int n = 0; n < 20; n++) {
+                    spells_before -= ch.spell[n] != 0;
+                }
+                permspells_out += spells_before;
+                fold_bytes(d, &ch, sizeof(ch));
+                for (int in = STATS_ITEM1 + (cn % 64) * 26; in < next_item; in++) {
+                    d.add(world.items[in].used);
+                    d.add(world.items[in].active);
+                    d.add(world.items[in].armor[1]);
+                    d.add(world.items[in].power);
+                }
+                for (int i = 0; i + 16 <= c.tptr; i += 16) {
+                    for (int k = 0; k < 16; k++) {
+                        d.add(c.tbuf[i + k]);
+                    }
+                }
+                if (companion) {
+                    ch.temp = oldtemp;
+                }
+                if (player_char || companion) {
+                    ch.player = oldplayer;
+                }
+            }
+        }
+    });
+    d.add((long long)std::hash<std::string>()(err));
+    for (int in = STATS_ITEM1; in < STATS_ITEM1 + 64 * 26; in++) {
+        world.items[in].used = USE_EMPTY;
+    }
+    c.usnr = 0;
+    c.sock = 0;
+    c.tptr = 0;
+    if (own_buffers) {
+        free(c.tbuf);
+        free(c.obuf);
+        c.tbuf = c.obuf = nullptr;
+    }
+    MESSAGE("rounds ", rounds, ", killed ", kills, ", exhausted ", exhausted, ", moved by recall ", recalls,
+            ", told something ", warnings, ", spells gone ", permspells_out, ", stderr bytes ", err.size());
+    CHECK(kills > 10);
+    CHECK(exhausted > 50);
+    CHECK(recalls > 5);
+    CHECK(warnings > 50);
+    CHECK(err.size() > 100);
+    MESSAGE("digest ", d.h);
+    CHECK(d.h == 18404550208903796285ULL);
+}

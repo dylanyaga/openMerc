@@ -33,8 +33,8 @@
 
 /* *** TEMPLATES *** */
 // Sanity checks on item templates
-#define IS_SANEITEMPLATE(tn) ((tn) > 0 && (tn) < MAXTITEM)
-#define IS_SANECTEMPLATE(tn) ((tn) > 0 && (tn) < MAXTCHARS)
+#define IS_SANEITEMPLATE(tn) (ItemTemplateId((int)(tn)).sane())
+#define IS_SANECTEMPLATE(tn) (CharTemplateId((int)(tn)).sane())
 
 /* *** CHARACTERS *** */
 #define CHPOSM(cn) (Character((int)(cn)).pos())

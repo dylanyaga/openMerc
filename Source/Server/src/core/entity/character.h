@@ -8,6 +8,7 @@
 #include "core/data.h"
 #include "core/numbers.h"
 #include "core/entity/ids.h"
+#include "core/entity/templates.h"
 
 class Item;
 
@@ -127,6 +128,10 @@ class Character {
     {
         return sane() && rec().temp == CT_COMPANION;
     } /* checks the number */
+    CharTemplate tmpl() const
+    {
+        return CharTemplate((int)rec().temp);
+    } /* the template it was made from */
 
     /* data[] slots (chardata.h names); the records are packed, so no references */
     int data(int slot) const

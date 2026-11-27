@@ -170,3 +170,140 @@ TEST_CASE("Item handle: carried(), driver(), data()")
     }
     CHECK(found == 50);
 }
+
+TEST_CASE("handles: the size of an int, trivially copyable, no mix-ups")
+{
+    static_assert(sizeof(Character) == sizeof(int) && sizeof(Item) == sizeof(int));
+    static_assert(sizeof(CharTemplate) == sizeof(int) && sizeof(ItemTemplate) == sizeof(int));
+    static_assert(sizeof(Effect) == sizeof(int) && sizeof(Tile) == sizeof(int));
+    static_assert(std::is_trivially_copyable_v<CharTemplate> && std::is_trivially_copyable_v<ItemTemplate>);
+    static_assert(std::is_trivially_copyable_v<Effect> && std::is_trivially_copyable_v<Tile>);
+    static_assert(!std::is_convertible_v<int, CharTemplateId> && !std::is_convertible_v<int, EffectId>);
+    static_assert(!std::is_convertible_v<CharTemplateId, CharId> && !std::is_convertible_v<ItemTemplateId, ItemId>);
+    static_assert(!std::is_convertible_v<int, Tile>);
+    CHECK(true);
+}
+
+TEST_CASE("template handles: sane() is the IS_SANE*TEMPLATE range, the links from live records")
+{
+    OpenWorld w;
+
+    for (int n : {-1, 0, 1, 2, MAXTCHARS - 1, MAXTCHARS, MAXTCHARS + 1, 70000}) {
+        CHECK(CharTemplate(n).sane() == (n > 0 && n < MAXTCHARS));
+        CHECK(IS_SANECTEMPLATE(n) == (n > 0 && n < MAXTCHARS));
+    }
+    for (int n : {-1, 0, 1, 2, MAXTITEM - 1, MAXTITEM, MAXTITEM + 1, 70000}) {
+        CHECK(ItemTemplate(n).sane() == (n > 0 && n < MAXTITEM));
+        CHECK(IS_SANEITEMPLATE(n) == (n > 0 && n < MAXTITEM));
+    }
+
+    int chars = 0, items = 0, used_ct = 0, used_it = 0;
+    for (int n = 1; n < MAXCHARS; n++) {
+        Character c(n);
+        if (!c.used() || !c->temp) {
+            continue;
+        }
+        CHECK(c.tmpl().nr() == v(world.chars[n].temp));
+        CHECK(&c.tmpl().rec() == &world.char_templates[world.chars[n].temp]);
+        CHECK(c.tmpl().sane());
+        chars++;
+    }
+    for (int n = 1; n < MAXITEM; n++) {
+        Item i(n);
+        if (!i.used() || !i->temp) {
+            continue;
+        }
+        CHECK(i.tmpl().nr() == v(world.items[n].temp));
+        CHECK(i.tmpl().driver() == world.item_templates[world.items[n].temp].driver);
+        items++;
+    }
+    for (int n = 1; n < MAXTCHARS; n++) {
+        CharTemplate t(n);
+        CHECK(t.used() == (world.char_templates[n].used != USE_EMPTY));
+        CHECK(t.has(CF_RESPAWN) == ((world.char_templates[n].flags & CF_RESPAWN) != 0));
+        used_ct += t.sane_used();
+    }
+    for (int n = 1; n < MAXTITEM; n++) {
+        ItemTemplate t(n);
+        CHECK(t.sane_used() == (world.item_templates[n].used != USE_EMPTY));
+        CHECK(t.has(IF_TAKE) == ((world.item_templates[n].flags & IF_TAKE) != 0));
+        used_it += t.used();
+    }
+    CHECK(chars > 1000);
+    CHECK(items > 1000);
+    CHECK(used_ct > 100);
+    CHECK(used_it > 100);
+    CHECK(CharTemplate(5) == CharTemplate(CharTemplateId(5)));
+    CHECK_FALSE(bool(ItemTemplate()));
+}
+
+TEST_CASE("Effect handle: used(), type(), data()/set_data()")
+{
+    OpenWorld w;
+
+    CHECK_FALSE(Effect(0).sane());
+    CHECK(Effect(1).sane());
+    CHECK(Effect(MAXEFFECT - 1).sane());
+    CHECK_FALSE(Effect(MAXEFFECT).sane());
+
+    Effect e(MAXEFFECT - 1);
+    struct effect old = world.effects[e.nr()];
+
+    world.effects[e.nr()].used = USE_ACTIVE;
+    world.effects[e.nr()].type = FX_TELEPORTMIST;
+    e.set_data(FXD_CHAR, 0xfffffff0u); /* unsigned, as the record */
+    CHECK(e.sane_used());
+    CHECK(e.type() == FX_TELEPORTMIST);
+    CHECK(e.data(FXD_CHAR) == 0xfffffff0u);
+    CHECK(v(world.effects[e.nr()].data[FXD_CHAR]) == 0xfffffff0u);
+    CHECK(v(e->duration) == v(world.effects[e.nr()].duration));
+    world.effects[e.nr()] = old;
+
+    int checked = 0;
+    for (int n = 1; n < MAXEFFECT; n++) {
+        Effect f(n);
+        CHECK(f.used() == (world.effects[n].used != USE_EMPTY));
+        CHECK(f.type() == world.effects[n].type);
+        CHECK(f.data(9) == v(world.effects[n].data[9]));
+        checked++;
+    }
+    CHECK(checked == MAXEFFECT - 1);
+}
+
+TEST_CASE("Tile handle: x/y round trip, sane(), flags and what stands on it")
+{
+    OpenWorld w;
+
+    for (auto [x, y] : {std::pair{0, 0}, {1, 0}, {0, 1}, {MAPX - 1, 0}, {17, 513}, {MAPX - 1, MAPY - 1}}) {
+        Tile t = Tile::at(x, y);
+        CHECK(t.nr() == XY2M(x, y));
+        CHECK(t.x() == x);
+        CHECK(t.y() == y);
+        CHECK(t.sane());
+        CHECK(&t.rec() == &world.map[XY2M(x, y)]);
+    }
+    CHECK_FALSE(Tile(-1).sane());
+    CHECK_FALSE(Tile(MAPX * MAPY).sane());
+    CHECK(Tile(5) == Tile::at(5, 0));
+
+    int chars = 0, items = 0, flags = 0;
+    for (int m = 0; m < MAPX * MAPY; m++) {
+        Tile t(m);
+        if (world.map[m].ch) {
+            CHECK(t.character().nr() == v(world.map[m].ch));
+            CHECK(t.character().pos() == m); /* a character stands where the map says */
+            chars++;
+        }
+        if (world.map[m].it) {
+            CHECK(t.item().nr() == v(world.map[m].it));
+            items++;
+        }
+        CHECK(t.to_character().nr() == v(world.map[m].to_ch));
+        if (t.has(MF_MOVEBLOCK) != ((world.map[m].flags & MF_MOVEBLOCK) != 0)) {
+            flags++;
+        }
+    }
+    CHECK(chars > 500);
+    CHECK(items > 1000);
+    CHECK(flags == 0);
+}

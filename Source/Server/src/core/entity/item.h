@@ -8,6 +8,7 @@
 #include "core/data.h"
 #include "core/entity/ids.h"
 #include "core/entity/character.h"
+#include "core/entity/templates.h"
 
 class Item {
   public:
@@ -72,6 +73,10 @@ class Item {
     {
         return Character((int)rec().carried);
     }
+    ItemTemplate tmpl() const
+    {
+        return ItemTemplate((int)rec().temp);
+    } /* the template it was made from */
 
     constexpr bool operator==(const Item &o) const
     {

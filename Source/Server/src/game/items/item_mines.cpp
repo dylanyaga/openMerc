@@ -15,6 +15,7 @@
 #include "core/server.h"
 #include "game/items/items.h"
 #include "core/funcs.h"
+#include "app/game.h"
 
 static int mine_wall(int in, int x, int y)
 {
@@ -104,12 +105,12 @@ int use_mine(int cn, int in)
 
     tmp = world.items[in].data[IDD_MINE_HP] - str;
     if (tmp <= 0) {
-        reset_go(world.items[in].x, world.items[in].y);
+        game().visibility.reset_go(world.items[in].x, world.items[in].y);
         remove_lights(world.items[in].x, world.items[in].y);
 
         tmp = mine_wall(in, 0, 0) + 1;
 
-        reset_go(world.items[in].x, world.items[in].y);
+        game().visibility.reset_go(world.items[in].x, world.items[in].y);
         add_lights(world.items[in].x, world.items[in].y);
     } else {
         world.items[in].data[IDD_MINE_HP] = tmp;
@@ -129,13 +130,13 @@ int use_mine_fast(int cn, int in)
 
     fx_add_effect(FX_RESPAWNITEM, TICKS * 60 * 15, world.items[in].x, world.items[in].y, world.items[in].temp);
 
-    reset_go(world.items[in].x, world.items[in].y);
+    game().visibility.reset_go(world.items[in].x, world.items[in].y);
     remove_lights(world.items[in].x, world.items[in].y);
 
     world.map[world.items[in].x + world.items[in].y * MAPX].it = 0;
     world.items[in].used = USE_EMPTY;
 
-    reset_go(world.items[in].x, world.items[in].y);
+    game().visibility.reset_go(world.items[in].x, world.items[in].y);
     add_lights(world.items[in].x, world.items[in].y);
 
     return 1;

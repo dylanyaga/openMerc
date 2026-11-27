@@ -10,6 +10,7 @@
 #include <stdlib.h>
 #include "core/server.h"
 #include "game/effect_behaviour.h"
+#include "app/game.h"
 
 int can_drop(int m)
 {
@@ -387,7 +388,7 @@ static void fx_respawnitem(int n)
             if (in2) {
                 world.items[in2].used = USE_EMPTY;
             }
-            reset_go(world.effects[n].data[FXD_X], world.effects[n].data[FXD_Y]);
+            game().visibility.reset_go(world.effects[n].data[FXD_X], world.effects[n].data[FXD_Y]);
         }
     }
 }

@@ -44,8 +44,6 @@
 
 volatile int quit = 0;
 
-struct see_map *see;
-
 FILE *logfp;
 static const char *log_path = "server.log";           /* reopened on SIGHUP */
 static std::atomic<int> log_echo{(int)LogEcho::none}; /* serve: which lines the terminal shows */
@@ -584,8 +582,6 @@ void tmplabcheck(int in)
     chlog(cn, "Removed Lab Item %s", world.items[in].name);
 }
 
-int see_hit = 0, see_miss = 0;
-
 /* everything between opening the listen socket and the game loop; shared
    by the server and the simulation (sim.c), in the original order */
 void init_world(unsigned int seed, int write_pidfile)
@@ -732,15 +728,7 @@ static int world_open(void)
         return -1;
     }
 
-    see = (struct see_map *)malloc(sizeof(struct see_map) * MAXCHARS);
-    if (see == NULL) {
-        xlog("Memory low!");
-        return -1;
-    }
-
-    for (n = 1; n < MAXCHARS; n++) {
-        see[n].x = see[n].y = 0;
-    }
+    game().visibility.init();
     return 0;
 }
 
@@ -822,7 +810,7 @@ int cmd_serve(const ServeOptions &opt)
     world.globals->flags &= ~GF_DIRTY;
     storage().close();
 
-    xlog("Server down (%d,%d)", see_hit, see_miss);
+    xlog("Server down (%d,%d)", game().visibility.hits(), game().visibility.misses());
     unlink("server.pid");
     console_finish();
     if (logfp != stdout) {

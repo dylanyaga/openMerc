@@ -621,7 +621,7 @@ bool Riddles::check_door(int bankno)
             world.items[in].active = world.items[in].duration;
             world.items[in].flags &= ~(IF_MOVEBLOCK | IF_SIGHTBLOCK);
             do_area_sound(0, 0, world.items[in].x, world.items[in].y, 10);
-            reset_go(world.items[in].x, world.items[in].y);
+            game().visibility.reset_go(world.items[in].x, world.items[in].y);
             add_lights(world.items[in].x, world.items[in].y);
         }
         return true;
@@ -634,7 +634,7 @@ bool Riddles::check_door(int bankno)
             flags = world.item_templates[temp].flags & IF_SIGHTBLOCK;
             world.items[in].flags |= IF_MOVEBLOCK | flags;
             do_area_sound(0, 0, world.items[in].x, world.items[in].y, 10);
-            reset_go(world.items[in].x, world.items[in].y);
+            game().visibility.reset_go(world.items[in].x, world.items[in].y);
             add_lights(world.items[in].x, world.items[in].y);
         }
         return false;
@@ -730,7 +730,7 @@ int use_lab9_door(int cn, int in)
         do_char_log(cn, 0, "It's locked and no key will open it.\n");
         return 0;
     }
-    reset_go(world.items[in].x, world.items[in].y);
+    game().visibility.reset_go(world.items[in].x, world.items[in].y);
     remove_lights(world.items[in].x, world.items[in].y);
 
     do_area_sound(0, 0, world.items[in].x, world.items[in].y, 10);
@@ -747,7 +747,7 @@ int use_lab9_door(int cn, int in)
         world.items[in].data[IDD_LAB9DOOR_CLOSED] = 1;
         game().riddles.reset_bank(world.items[in].data[IDD_LAB9DOOR_BANK], false);
     }
-    reset_go(world.items[in].x, world.items[in].y);
+    game().visibility.reset_go(world.items[in].x, world.items[in].y);
     add_lights(world.items[in].x, world.items[in].y);
     do_area_notify(cn, 0, world.chars[cn].x, world.chars[cn].y, NT_SEE, cn, 0, 0, 0);
 

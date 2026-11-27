@@ -34,7 +34,7 @@ static char intro_msg3[] = {"\n"};
 static char intro_msg4[] = {"Use #help (or /help) to get a listing of the text commands.\n"};
 //static char intro_msg4[]={"WARNING: Lag scrolls will only work if used not later than four minutes after lagging out!\n"};
 
-static inline unsigned int _mcmp(unsigned char *a, unsigned char *b, unsigned int len)
+static inline unsigned int _mcmp(const unsigned char *a, const unsigned char *b, unsigned int len)
 {
     // align a
     while (len > 0 && ((uintptr_t)(a) & 3)) {
@@ -47,7 +47,7 @@ static inline unsigned int _mcmp(unsigned char *a, unsigned char *b, unsigned in
     }
     // compare as much as possible with 32 bit cmds
     while (len > 3) {
-        if (*(uint32_t *)a != *(uint32_t *)b) {
+        if (*(const uint32_t *)a != *(const uint32_t *)b) {
             return 1;
         }
         a += 4;
@@ -67,9 +67,9 @@ static inline unsigned int _mcmp(unsigned char *a, unsigned char *b, unsigned in
 }
 
 // some magic to avoid a lot of casts
-static inline unsigned int mcmp(void *a, void *b, unsigned int len)
+static inline unsigned int mcmp(const void *a, const void *b, unsigned int len)
 {
-    return _mcmp((unsigned char *)a, (unsigned char *)b, len);
+    return _mcmp((const unsigned char *)a, (const unsigned char *)b, len);
 }
 
 static inline void *_fdiff(unsigned char *a, unsigned char *b, unsigned int len)
@@ -114,7 +114,7 @@ static inline void *fdiff(void *a, void *b, unsigned int len)
     return _fdiff((unsigned char *)a, (unsigned char *)b, len);
 }
 
-static inline unsigned int _mcpy(unsigned char *a, unsigned char *b, unsigned int len)
+static inline unsigned int _mcpy(unsigned char *a, const unsigned char *b, unsigned int len)
 {
     // align a
     while (len > 0 && ((uintptr_t)(a) & 3)) {
@@ -125,7 +125,7 @@ static inline unsigned int _mcpy(unsigned char *a, unsigned char *b, unsigned in
     }
     // compare as much as possible with 32 bit cmds
     while (len > 3) {
-        *(uint32_t *)a = *(uint32_t *)b;
+        *(uint32_t *)a = *(const uint32_t *)b;
         a += 4;
         b += 4;
         len -= 4;
@@ -141,9 +141,9 @@ static inline unsigned int _mcpy(unsigned char *a, unsigned char *b, unsigned in
 }
 
 // some magic to avoid a lot of casts
-static inline unsigned int mcpy(void *a, void *b, unsigned int len)
+static inline unsigned int mcpy(void *a, const void *b, unsigned int len)
 {
-    return _mcpy((unsigned char *)a, (unsigned char *)b, len);
+    return _mcpy((unsigned char *)a, (const unsigned char *)b, len);
 }
 
 static char secret[257] = {"\
@@ -2595,13 +2595,15 @@ void plr_getmap_complete(int nr)
     xe = world.chars[cn].x + (TILEX / 2) - XECUT;
 
     // trigger recomputation of visibility map
-    can_see(cn, world.chars[cn].x, world.chars[cn].y, world.chars[cn].x + 1, world.chars[cn].y + 1, 16);
+    game().visibility.can_see(Character(cn), world.chars[cn].x, world.chars[cn].y, world.chars[cn].x + 1,
+                              world.chars[cn].y + 1, 16);
+    const Visibility::View &view = game().visibility.view(Character(cn));
 
     // check if visibility changed
-    if (player[nr].vx != see[cn].x || player[nr].vy != see[cn].y || mcmp(player[nr].visi, see[cn].vis, 40 * 40)) {
-        mcpy(player[nr].visi, see[cn].vis, 40 * 40);
-        player[nr].vx = see[cn].x;
-        player[nr].vy = see[cn].y;
+    if (player[nr].vx != view.x || player[nr].vy != view.y || mcmp(player[nr].visi, view.vis, 40 * 40)) {
+        mcpy(player[nr].visi, view.vis, 40 * 40);
+        player[nr].vx = view.x;
+        player[nr].vy = view.y;
         do_all = 1;
     }
 
@@ -2698,9 +2700,9 @@ void plr_getmap_complete(int nr)
 
             tmp = (x - world.chars[cn].x + 20) + (y - world.chars[cn].y + 20) * 40;
 
-            if (see[cn].vis[tmp + 0 + 0] || see[cn].vis[tmp + 0 + 40] || see[cn].vis[tmp + 0 - 40] ||
-                see[cn].vis[tmp + 1 + 0] || see[cn].vis[tmp + 1 + 40] || see[cn].vis[tmp + 1 - 40] ||
-                see[cn].vis[tmp - 1 + 0] || see[cn].vis[tmp - 1 + 40] || see[cn].vis[tmp - 1 - 40]) {
+            if (view.vis[tmp + 0 + 0] || view.vis[tmp + 0 + 40] || view.vis[tmp + 0 - 40] || view.vis[tmp + 1 + 0] ||
+                view.vis[tmp + 1 + 40] || view.vis[tmp + 1 - 40] || view.vis[tmp - 1 + 0] || view.vis[tmp - 1 + 40] ||
+                view.vis[tmp - 1 - 40]) {
                 visible = 1;
             } else {
                 visible = 0;
@@ -2815,8 +2817,8 @@ void plr_getmap_complete(int nr)
     }
     //player[nr].changed_field[p++]=-1;
 
-    player[nr].vx = see[cn].x;
-    player[nr].vy = see[cn].y;
+    player[nr].vx = view.x;
+    player[nr].vy = view.y;
 }
 
 #define YSCUTF (YSCUT + 3) //3
@@ -2841,13 +2843,15 @@ void plr_getmap_fast(int nr)
     xe = world.chars[cn].x + (TILEX / 2) - XECUTF;
 
     // trigger recomputation of visibility map
-    can_see(cn, world.chars[cn].x, world.chars[cn].y, world.chars[cn].x + 1, world.chars[cn].y + 1, 16);
+    game().visibility.can_see(Character(cn), world.chars[cn].x, world.chars[cn].y, world.chars[cn].x + 1,
+                              world.chars[cn].y + 1, 16);
+    const Visibility::View &view = game().visibility.view(Character(cn));
 
     // check if visibility changed
-    if (player[nr].vx != see[cn].x || player[nr].vy != see[cn].y || mcmp(player[nr].visi, see[cn].vis, 40 * 40)) {
-        mcpy(player[nr].visi, see[cn].vis, 40 * 40);
-        player[nr].vx = see[cn].x;
-        player[nr].vy = see[cn].y;
+    if (player[nr].vx != view.x || player[nr].vy != view.y || mcmp(player[nr].visi, view.vis, 40 * 40)) {
+        mcpy(player[nr].visi, view.vis, 40 * 40);
+        player[nr].vx = view.x;
+        player[nr].vy = view.y;
         do_all = 1;
     }
 
@@ -2941,9 +2945,9 @@ void plr_getmap_fast(int nr)
 
             tmp = (x - world.chars[cn].x + 20) + (y - world.chars[cn].y + 20) * 40;
 
-            if (see[cn].vis[tmp + 0 + 0] || see[cn].vis[tmp + 0 + 40] || see[cn].vis[tmp + 0 - 40] ||
-                see[cn].vis[tmp + 1 + 0] || see[cn].vis[tmp + 1 + 40] || see[cn].vis[tmp + 1 - 40] ||
-                see[cn].vis[tmp - 1 + 0] || see[cn].vis[tmp - 1 + 40] || see[cn].vis[tmp - 1 - 40]) {
+            if (view.vis[tmp + 0 + 0] || view.vis[tmp + 0 + 40] || view.vis[tmp + 0 - 40] || view.vis[tmp + 1 + 0] ||
+                view.vis[tmp + 1 + 40] || view.vis[tmp + 1 - 40] || view.vis[tmp - 1 + 0] || view.vis[tmp - 1 + 40] ||
+                view.vis[tmp - 1 - 40]) {
                 visible = 1;
             } else {
                 visible = 0;
@@ -3049,8 +3053,8 @@ void plr_getmap_fast(int nr)
             }
         }
     }
-    player[nr].vx = see[cn].x;
-    player[nr].vy = see[cn].y;
+    player[nr].vx = view.x;
+    player[nr].vy = view.y;
 }
 
 void plr_clear_map(void)

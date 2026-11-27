@@ -266,11 +266,8 @@ void build_remove(int x, int y);
 void pop_tick(void);
 
 //-- helper --
-void reset_go(int x, int y);
 void remove_lights(int x, int y);
 void add_lights(int x, int y);
-int can_go(int x, int y, int tx, int ty);
-int can_see(int cn, int x, int y, int tx, int ty, int maxdist);
 int check_dlight(int x, int y);
 void compute_dlight(int x, int y);
 int char_id(int cn);

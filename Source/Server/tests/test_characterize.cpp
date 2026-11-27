@@ -43,13 +43,10 @@ std::vector<int> chars_where(bool (*pred)(int cn), size_t limit)
     return out;
 }
 
-/* can_see()'s per-character cache, which init_world() allocates in the server */
+/* the sight maps, which init_world() sets up in the server */
 void ensure_see_map(void)
 {
-    if (!see) {
-        see = (struct see_map *)calloc(MAXCHARS, sizeof(struct see_map));
-    }
-    memset(see, 0, sizeof(struct see_map) * MAXCHARS);
+    game().visibility.init();
 }
 
 bool is_npc(int cn)
@@ -147,8 +144,8 @@ TEST_CASE("rules: what characters can see, and where they can go")
         int x = world.chars[cn].x, y = world.chars[cn].y;
         for (int dx = -6; dx <= 6; dx += 2) {
             for (int dy = -6; dy <= 6; dy += 2) {
-                d.add(can_see(cn, x, y, x + dx, y + dy, 15));
-                d.add(can_go(x, y, x + dx, y + dy));
+                d.add(game().visibility.can_see(Character(cn), x, y, x + dx, y + dy, 15));
+                d.add(game().visibility.can_go(x, y, x + dx, y + dy));
             }
         }
         d.add(get_fight_skill(cn));
@@ -637,4 +634,100 @@ TEST_CASE("rules: lab 9's riddlers: riddles, answers, attempts and the time limi
     CHECK(solved == 10);
     CHECK(timed_out == 5);
     CHECK(d.h == 0x39d498353c696e90ULL);
+}
+
+TEST_CASE("rules: the sight and movement caches, in mixed sequences")
+{
+    OpenWorld w;
+    std::vector<int> npcs = chars_where(is_npc, 60);
+    Digest d;
+    unsigned int rnd = 12345;
+    auto roll = [&rnd](unsigned int n) {
+        rnd = rnd * 1103515245u + 12345u;
+        return (rnd >> 16) % n;
+    };
+    Visibility &vis = game().visibility;
+
+    ensure_see_map();
+    REQUIRE(npcs.size() == 60);
+
+    /* the origins: where the NPCs stand, and a few tiles next to that */
+    std::vector<std::pair<int, int>> spots;
+    for (int cn : npcs) {
+        int x = world.chars[cn].x, y = world.chars[cn].y;
+        spots.push_back({x, y});
+        spots.push_back({x + 1, y - 2});
+    }
+    /* a tile an NPC may not see across makes the monster flag matter */
+    int nomonst = 0;
+    for (auto [x, y] : spots) {
+        for (int dy = -15; dy <= 15; dy++) {
+            for (int dx = -15; dx <= 15; dx++) {
+                int m = (x + dx) + (y + dy) * MAPX;
+                if (m >= 0 && m < MAPX * MAPY && (world.map[m].flags & MF_NOMONST)) {
+                    nomonst++;
+                }
+            }
+        }
+    }
+    CHECK(nomonst > 0);
+
+    static const int dists[] = {3, 8, 15, 16};
+    int hit0 = vis.hits(), miss0 = vis.misses();
+    for (int step = 0; step < 6000; step++) {
+        int cn = npcs[roll((unsigned)npcs.size())];
+        auto [fx, fy] = spots[roll(8) < 5 ? roll(8) : roll((unsigned)spots.size())];
+        int tx = fx + (int)roll(31) - 15, ty = fy + (int)roll(31) - 15;
+        int maxdist = dists[roll(4)];
+
+        switch (roll(10)) {
+        case 0:
+        case 1:
+        case 2:
+        case 3: {
+            /* sometimes as a monster, sometimes not, sometimes usurped */
+            unsigned int kin = world.chars[cn].kindred;
+            unsigned long long flags = world.chars[cn].flags;
+            switch (roll(3)) {
+            case 0:
+                world.chars[cn].kindred = kin | KIN_MONSTER;
+                break;
+            case 1:
+                world.chars[cn].kindred = kin & ~KIN_MONSTER;
+                break;
+            default:
+                world.chars[cn].kindred = kin | KIN_MONSTER;
+                world.chars[cn].flags = flags | CF_USURP;
+                break;
+            }
+            d.add(vis.can_see(Character(cn), fx, fy, tx, ty, maxdist));
+            world.chars[cn].kindred = kin;
+            world.chars[cn].flags = flags;
+            const Visibility::View &view = vis.view(Character(cn));
+            d.add(view.x);
+            d.add(view.y);
+            Digest v;
+            for (int i = 0; i < 40 * 40; i++) {
+                v.add(view.vis[i]);
+            }
+            d.add((long long)v.h);
+            break;
+        }
+        case 4:
+        case 5:
+            d.add(vis.can_see(Character(), fx, fy, tx, ty, maxdist));
+            break;
+        case 6:
+        case 7:
+        case 8:
+            d.add(vis.can_go(fx, fy, tx, ty));
+            break;
+        default:
+            vis.reset_go(fx + (int)roll(9) - 4, fy + (int)roll(9) - 4);
+            break;
+        }
+    }
+    d.add(vis.hits() - hit0);
+    d.add(vis.misses() - miss0);
+    CHECK(d.h == 0xe53c7d28afbcac28ULL);
 }

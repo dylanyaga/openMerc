@@ -323,78 +323,78 @@ int god_drop_item_fuzzy(int nr, int x, int y)
         return 1;
     }
 
-    if (can_go(x, y, x + 1, y) && god_drop_item(nr, x + 1, y)) {
+    if (game().visibility.can_go(x, y, x + 1, y) && god_drop_item(nr, x + 1, y)) {
         return 1;
     }
-    if (can_go(x, y, x - 1, y) && god_drop_item(nr, x - 1, y)) {
+    if (game().visibility.can_go(x, y, x - 1, y) && god_drop_item(nr, x - 1, y)) {
         return 1;
     }
-    if (can_go(x, y, x, y + 1) && god_drop_item(nr, x, y + 1)) {
+    if (game().visibility.can_go(x, y, x, y + 1) && god_drop_item(nr, x, y + 1)) {
         return 1;
     }
-    if (can_go(x, y, x, y - 1) && god_drop_item(nr, x, y - 1)) {
-        return 1;
-    }
-
-    if (can_go(x, y, x + 1, y + 1) && god_drop_item(nr, x + 1, y + 1)) {
-        return 1;
-    }
-    if (can_go(x, y, x + 1, y - 1) && god_drop_item(nr, x + 1, y - 1)) {
-        return 1;
-    }
-    if (can_go(x, y, x - 1, y + 1) && god_drop_item(nr, x - 1, y + 1)) {
-        return 1;
-    }
-    if (can_go(x, y, x - 1, y - 1) && god_drop_item(nr, x - 1, y - 1)) {
+    if (game().visibility.can_go(x, y, x, y - 1) && god_drop_item(nr, x, y - 1)) {
         return 1;
     }
 
-    if (can_go(x, y, x + 2, y - 2) && god_drop_item(nr, x + 2, y - 2)) {
+    if (game().visibility.can_go(x, y, x + 1, y + 1) && god_drop_item(nr, x + 1, y + 1)) {
         return 1;
     }
-    if (can_go(x, y, x + 2, y - 1) && god_drop_item(nr, x + 2, y - 1)) {
+    if (game().visibility.can_go(x, y, x + 1, y - 1) && god_drop_item(nr, x + 1, y - 1)) {
         return 1;
     }
-    if (can_go(x, y, x + 2, y + 0) && god_drop_item(nr, x + 2, y + 0)) {
+    if (game().visibility.can_go(x, y, x - 1, y + 1) && god_drop_item(nr, x - 1, y + 1)) {
         return 1;
     }
-    if (can_go(x, y, x + 2, y + 1) && god_drop_item(nr, x + 2, y + 1)) {
+    if (game().visibility.can_go(x, y, x - 1, y - 1) && god_drop_item(nr, x - 1, y - 1)) {
         return 1;
     }
-    if (can_go(x, y, x + 2, y + 2) && god_drop_item(nr, x + 2, y + 2)) {
+
+    if (game().visibility.can_go(x, y, x + 2, y - 2) && god_drop_item(nr, x + 2, y - 2)) {
         return 1;
     }
-    if (can_go(x, y, x - 2, y - 2) && god_drop_item(nr, x - 2, y - 2)) {
+    if (game().visibility.can_go(x, y, x + 2, y - 1) && god_drop_item(nr, x + 2, y - 1)) {
         return 1;
     }
-    if (can_go(x, y, x - 2, y - 1) && god_drop_item(nr, x - 2, y - 1)) {
+    if (game().visibility.can_go(x, y, x + 2, y + 0) && god_drop_item(nr, x + 2, y + 0)) {
         return 1;
     }
-    if (can_go(x, y, x - 2, y + 0) && god_drop_item(nr, x - 2, y + 0)) {
+    if (game().visibility.can_go(x, y, x + 2, y + 1) && god_drop_item(nr, x + 2, y + 1)) {
         return 1;
     }
-    if (can_go(x, y, x - 2, y + 1) && god_drop_item(nr, x - 2, y + 1)) {
+    if (game().visibility.can_go(x, y, x + 2, y + 2) && god_drop_item(nr, x + 2, y + 2)) {
         return 1;
     }
-    if (can_go(x, y, x - 2, y + 2) && god_drop_item(nr, x - 2, y + 2)) {
+    if (game().visibility.can_go(x, y, x - 2, y - 2) && god_drop_item(nr, x - 2, y - 2)) {
         return 1;
     }
-    if (can_go(x, y, x - 1, y + 2) && god_drop_item(nr, x - 1, y + 2)) {
+    if (game().visibility.can_go(x, y, x - 2, y - 1) && god_drop_item(nr, x - 2, y - 1)) {
         return 1;
     }
-    if (can_go(x, y, x + 0, y + 2) && god_drop_item(nr, x + 0, y + 2)) {
+    if (game().visibility.can_go(x, y, x - 2, y + 0) && god_drop_item(nr, x - 2, y + 0)) {
         return 1;
     }
-    if (can_go(x, y, x + 1, y + 2) && god_drop_item(nr, x + 1, y + 2)) {
+    if (game().visibility.can_go(x, y, x - 2, y + 1) && god_drop_item(nr, x - 2, y + 1)) {
         return 1;
     }
-    if (can_go(x, y, x - 1, y - 2) && god_drop_item(nr, x - 1, y - 2)) {
+    if (game().visibility.can_go(x, y, x - 2, y + 2) && god_drop_item(nr, x - 2, y + 2)) {
         return 1;
     }
-    if (can_go(x, y, x + 0, y - 2) && god_drop_item(nr, x + 0, y - 2)) {
+    if (game().visibility.can_go(x, y, x - 1, y + 2) && god_drop_item(nr, x - 1, y + 2)) {
         return 1;
     }
-    if (can_go(x, y, x + 1, y - 2) && god_drop_item(nr, x + 1, y - 2)) {
+    if (game().visibility.can_go(x, y, x + 0, y + 2) && god_drop_item(nr, x + 0, y + 2)) {
+        return 1;
+    }
+    if (game().visibility.can_go(x, y, x + 1, y + 2) && god_drop_item(nr, x + 1, y + 2)) {
+        return 1;
+    }
+    if (game().visibility.can_go(x, y, x - 1, y - 2) && god_drop_item(nr, x - 1, y - 2)) {
+        return 1;
+    }
+    if (game().visibility.can_go(x, y, x + 0, y - 2) && god_drop_item(nr, x + 0, y - 2)) {
+        return 1;
+    }
+    if (game().visibility.can_go(x, y, x + 1, y - 2) && god_drop_item(nr, x + 1, y - 2)) {
         return 1;
     }
 
@@ -433,78 +433,78 @@ int god_drop_char_fuzzy(int nr, int x, int y)
         return 1;
     }
 
-    if (can_go(x, y, x + 1, y) && god_drop_char(nr, x + 1, y)) {
+    if (game().visibility.can_go(x, y, x + 1, y) && god_drop_char(nr, x + 1, y)) {
         return 1;
     }
-    if (can_go(x, y, x - 1, y) && god_drop_char(nr, x - 1, y)) {
+    if (game().visibility.can_go(x, y, x - 1, y) && god_drop_char(nr, x - 1, y)) {
         return 1;
     }
-    if (can_go(x, y, x, y + 1) && god_drop_char(nr, x, y + 1)) {
+    if (game().visibility.can_go(x, y, x, y + 1) && god_drop_char(nr, x, y + 1)) {
         return 1;
     }
-    if (can_go(x, y, x, y - 1) && god_drop_char(nr, x, y - 1)) {
-        return 1;
-    }
-
-    if (can_go(x, y, x + 1, y + 1) && god_drop_char(nr, x + 1, y + 1)) {
-        return 1;
-    }
-    if (can_go(x, y, x + 1, y - 1) && god_drop_char(nr, x + 1, y - 1)) {
-        return 1;
-    }
-    if (can_go(x, y, x - 1, y + 1) && god_drop_char(nr, x - 1, y + 1)) {
-        return 1;
-    }
-    if (can_go(x, y, x - 1, y - 1) && god_drop_char(nr, x - 1, y - 1)) {
+    if (game().visibility.can_go(x, y, x, y - 1) && god_drop_char(nr, x, y - 1)) {
         return 1;
     }
 
-    if (can_go(x, y, x + 2, y - 2) && god_drop_char(nr, x + 2, y - 2)) {
+    if (game().visibility.can_go(x, y, x + 1, y + 1) && god_drop_char(nr, x + 1, y + 1)) {
         return 1;
     }
-    if (can_go(x, y, x + 2, y - 1) && god_drop_char(nr, x + 2, y - 1)) {
+    if (game().visibility.can_go(x, y, x + 1, y - 1) && god_drop_char(nr, x + 1, y - 1)) {
         return 1;
     }
-    if (can_go(x, y, x + 2, y + 0) && god_drop_char(nr, x + 2, y + 0)) {
+    if (game().visibility.can_go(x, y, x - 1, y + 1) && god_drop_char(nr, x - 1, y + 1)) {
         return 1;
     }
-    if (can_go(x, y, x + 2, y + 1) && god_drop_char(nr, x + 2, y + 1)) {
+    if (game().visibility.can_go(x, y, x - 1, y - 1) && god_drop_char(nr, x - 1, y - 1)) {
         return 1;
     }
-    if (can_go(x, y, x + 2, y + 2) && god_drop_char(nr, x + 2, y + 2)) {
+
+    if (game().visibility.can_go(x, y, x + 2, y - 2) && god_drop_char(nr, x + 2, y - 2)) {
         return 1;
     }
-    if (can_go(x, y, x - 2, y - 2) && god_drop_char(nr, x - 2, y - 2)) {
+    if (game().visibility.can_go(x, y, x + 2, y - 1) && god_drop_char(nr, x + 2, y - 1)) {
         return 1;
     }
-    if (can_go(x, y, x - 2, y - 1) && god_drop_char(nr, x - 2, y - 1)) {
+    if (game().visibility.can_go(x, y, x + 2, y + 0) && god_drop_char(nr, x + 2, y + 0)) {
         return 1;
     }
-    if (can_go(x, y, x - 2, y + 0) && god_drop_char(nr, x - 2, y + 0)) {
+    if (game().visibility.can_go(x, y, x + 2, y + 1) && god_drop_char(nr, x + 2, y + 1)) {
         return 1;
     }
-    if (can_go(x, y, x - 2, y + 1) && god_drop_char(nr, x - 2, y + 1)) {
+    if (game().visibility.can_go(x, y, x + 2, y + 2) && god_drop_char(nr, x + 2, y + 2)) {
         return 1;
     }
-    if (can_go(x, y, x - 2, y + 2) && god_drop_char(nr, x - 2, y + 2)) {
+    if (game().visibility.can_go(x, y, x - 2, y - 2) && god_drop_char(nr, x - 2, y - 2)) {
         return 1;
     }
-    if (can_go(x, y, x - 1, y + 2) && god_drop_char(nr, x - 1, y + 2)) {
+    if (game().visibility.can_go(x, y, x - 2, y - 1) && god_drop_char(nr, x - 2, y - 1)) {
         return 1;
     }
-    if (can_go(x, y, x + 0, y + 2) && god_drop_char(nr, x + 0, y + 2)) {
+    if (game().visibility.can_go(x, y, x - 2, y + 0) && god_drop_char(nr, x - 2, y + 0)) {
         return 1;
     }
-    if (can_go(x, y, x + 1, y + 2) && god_drop_char(nr, x + 1, y + 2)) {
+    if (game().visibility.can_go(x, y, x - 2, y + 1) && god_drop_char(nr, x - 2, y + 1)) {
         return 1;
     }
-    if (can_go(x, y, x - 1, y - 2) && god_drop_char(nr, x - 1, y - 2)) {
+    if (game().visibility.can_go(x, y, x - 2, y + 2) && god_drop_char(nr, x - 2, y + 2)) {
         return 1;
     }
-    if (can_go(x, y, x + 0, y - 2) && god_drop_char(nr, x + 0, y - 2)) {
+    if (game().visibility.can_go(x, y, x - 1, y + 2) && god_drop_char(nr, x - 1, y + 2)) {
         return 1;
     }
-    if (can_go(x, y, x + 1, y - 2) && god_drop_char(nr, x + 1, y - 2)) {
+    if (game().visibility.can_go(x, y, x + 0, y + 2) && god_drop_char(nr, x + 0, y + 2)) {
+        return 1;
+    }
+    if (game().visibility.can_go(x, y, x + 1, y + 2) && god_drop_char(nr, x + 1, y + 2)) {
+        return 1;
+    }
+    if (game().visibility.can_go(x, y, x - 1, y - 2) && god_drop_char(nr, x - 1, y - 2)) {
+        return 1;
+    }
+    if (game().visibility.can_go(x, y, x + 0, y - 2) && god_drop_char(nr, x + 0, y - 2)) {
+        return 1;
+    }
+    if (game().visibility.can_go(x, y, x + 1, y - 2) && god_drop_char(nr, x + 1, y - 2)) {
         return 1;
     }
 
@@ -513,82 +513,82 @@ int god_drop_char_fuzzy(int nr, int x, int y)
 
 int god_drop_char_fuzzy_large(int nr, int x, int y, int xs, int ys)
 {
-    if (can_go(xs, ys, x, y) && god_drop_char(nr, x, y)) {
+    if (game().visibility.can_go(xs, ys, x, y) && god_drop_char(nr, x, y)) {
         return 1;
     }
 
-    if (can_go(xs, ys, x + 1, y) && god_drop_char(nr, x + 1, y)) {
+    if (game().visibility.can_go(xs, ys, x + 1, y) && god_drop_char(nr, x + 1, y)) {
         return 1;
     }
-    if (can_go(xs, ys, x - 1, y) && god_drop_char(nr, x - 1, y)) {
+    if (game().visibility.can_go(xs, ys, x - 1, y) && god_drop_char(nr, x - 1, y)) {
         return 1;
     }
-    if (can_go(xs, ys, x, y + 1) && god_drop_char(nr, x, y + 1)) {
+    if (game().visibility.can_go(xs, ys, x, y + 1) && god_drop_char(nr, x, y + 1)) {
         return 1;
     }
-    if (can_go(xs, ys, x, y - 1) && god_drop_char(nr, x, y - 1)) {
-        return 1;
-    }
-
-    if (can_go(xs, ys, x + 1, y + 1) && god_drop_char(nr, x + 1, y + 1)) {
-        return 1;
-    }
-    if (can_go(xs, ys, x + 1, y - 1) && god_drop_char(nr, x + 1, y - 1)) {
-        return 1;
-    }
-    if (can_go(xs, ys, x - 1, y + 1) && god_drop_char(nr, x - 1, y + 1)) {
-        return 1;
-    }
-    if (can_go(xs, ys, x - 1, y - 1) && god_drop_char(nr, x - 1, y - 1)) {
+    if (game().visibility.can_go(xs, ys, x, y - 1) && god_drop_char(nr, x, y - 1)) {
         return 1;
     }
 
-    if (can_go(xs, ys, x + 2, y - 2) && god_drop_char(nr, x + 2, y - 2)) {
+    if (game().visibility.can_go(xs, ys, x + 1, y + 1) && god_drop_char(nr, x + 1, y + 1)) {
         return 1;
     }
-    if (can_go(xs, ys, x + 2, y - 1) && god_drop_char(nr, x + 2, y - 1)) {
+    if (game().visibility.can_go(xs, ys, x + 1, y - 1) && god_drop_char(nr, x + 1, y - 1)) {
         return 1;
     }
-    if (can_go(xs, ys, x + 2, y + 0) && god_drop_char(nr, x + 2, y + 0)) {
+    if (game().visibility.can_go(xs, ys, x - 1, y + 1) && god_drop_char(nr, x - 1, y + 1)) {
         return 1;
     }
-    if (can_go(xs, ys, x + 2, y + 1) && god_drop_char(nr, x + 2, y + 1)) {
+    if (game().visibility.can_go(xs, ys, x - 1, y - 1) && god_drop_char(nr, x - 1, y - 1)) {
         return 1;
     }
-    if (can_go(xs, ys, x + 2, y + 2) && god_drop_char(nr, x + 2, y + 2)) {
+
+    if (game().visibility.can_go(xs, ys, x + 2, y - 2) && god_drop_char(nr, x + 2, y - 2)) {
         return 1;
     }
-    if (can_go(xs, ys, x - 2, y - 2) && god_drop_char(nr, x - 2, y - 2)) {
+    if (game().visibility.can_go(xs, ys, x + 2, y - 1) && god_drop_char(nr, x + 2, y - 1)) {
         return 1;
     }
-    if (can_go(xs, ys, x - 2, y - 1) && god_drop_char(nr, x - 2, y - 1)) {
+    if (game().visibility.can_go(xs, ys, x + 2, y + 0) && god_drop_char(nr, x + 2, y + 0)) {
         return 1;
     }
-    if (can_go(xs, ys, x - 2, y + 0) && god_drop_char(nr, x - 2, y + 0)) {
+    if (game().visibility.can_go(xs, ys, x + 2, y + 1) && god_drop_char(nr, x + 2, y + 1)) {
         return 1;
     }
-    if (can_go(xs, ys, x - 2, y + 1) && god_drop_char(nr, x - 2, y + 1)) {
+    if (game().visibility.can_go(xs, ys, x + 2, y + 2) && god_drop_char(nr, x + 2, y + 2)) {
         return 1;
     }
-    if (can_go(xs, ys, x - 2, y + 2) && god_drop_char(nr, x - 2, y + 2)) {
+    if (game().visibility.can_go(xs, ys, x - 2, y - 2) && god_drop_char(nr, x - 2, y - 2)) {
         return 1;
     }
-    if (can_go(xs, ys, x - 1, y + 2) && god_drop_char(nr, x - 1, y + 2)) {
+    if (game().visibility.can_go(xs, ys, x - 2, y - 1) && god_drop_char(nr, x - 2, y - 1)) {
         return 1;
     }
-    if (can_go(xs, ys, x + 0, y + 2) && god_drop_char(nr, x + 0, y + 2)) {
+    if (game().visibility.can_go(xs, ys, x - 2, y + 0) && god_drop_char(nr, x - 2, y + 0)) {
         return 1;
     }
-    if (can_go(xs, ys, x + 1, y + 2) && god_drop_char(nr, x + 1, y + 2)) {
+    if (game().visibility.can_go(xs, ys, x - 2, y + 1) && god_drop_char(nr, x - 2, y + 1)) {
         return 1;
     }
-    if (can_go(xs, ys, x - 1, y - 2) && god_drop_char(nr, x - 1, y - 2)) {
+    if (game().visibility.can_go(xs, ys, x - 2, y + 2) && god_drop_char(nr, x - 2, y + 2)) {
         return 1;
     }
-    if (can_go(xs, ys, x + 0, y - 2) && god_drop_char(nr, x + 0, y - 2)) {
+    if (game().visibility.can_go(xs, ys, x - 1, y + 2) && god_drop_char(nr, x - 1, y + 2)) {
         return 1;
     }
-    if (can_go(xs, ys, x + 1, y - 2) && god_drop_char(nr, x + 1, y - 2)) {
+    if (game().visibility.can_go(xs, ys, x + 0, y + 2) && god_drop_char(nr, x + 0, y + 2)) {
+        return 1;
+    }
+    if (game().visibility.can_go(xs, ys, x + 1, y + 2) && god_drop_char(nr, x + 1, y + 2)) {
+        return 1;
+    }
+    if (game().visibility.can_go(xs, ys, x - 1, y - 2) && god_drop_char(nr, x - 1, y - 2)) {
+        return 1;
+    }
+    if (game().visibility.can_go(xs, ys, x + 0, y - 2) && god_drop_char(nr, x + 0, y - 2)) {
+        return 1;
+    }
+    if (game().visibility.can_go(xs, ys, x + 1, y - 2) && god_drop_char(nr, x + 1, y - 2)) {
         return 1;
     }
 

@@ -12,6 +12,7 @@
 #include <string.h>
 
 #include "core/server.h"
+#include "app/game.h"
 
 #ifdef REAL_CCP
 
@@ -159,7 +160,7 @@ void ccp_seen(int cn, int co)
     if (!do_char_can_see(cn, co)) {
         return;
     }
-    if (!can_go(world.chars[cn].x, world.chars[cn].y, world.chars[co].x, world.chars[co].y)) {
+    if (!game().visibility.can_go(world.chars[cn].x, world.chars[cn].y, world.chars[co].x, world.chars[co].y)) {
         return;
     }
 

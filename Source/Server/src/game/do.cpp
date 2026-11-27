@@ -3775,7 +3775,8 @@ int do_char_can_see(int cn, int co)
         return 0;
     }
 
-    if (!can_see(cn, world.chars[cn].x, world.chars[cn].y, world.chars[co].x, world.chars[co].y, 15)) {
+    if (!game().visibility.can_see(Character(cn), world.chars[cn].x, world.chars[cn].y, world.chars[co].x,
+                                   world.chars[co].y, 15)) {
         prof_stop(21, prof);
         return 0;
     }
@@ -3840,7 +3841,8 @@ int do_char_can_see_item(int cn, int in)
         return 0;
     }
 
-    if (!can_see(cn, world.chars[cn].x, world.chars[cn].y, world.items[in].x, world.items[in].y, 15)) {
+    if (!game().visibility.can_see(Character(cn), world.chars[cn].x, world.chars[cn].y, world.items[in].x,
+                                   world.items[in].y, 15)) {
         prof_stop(22, prof);
         return 0;
     }
@@ -5641,7 +5643,7 @@ void do_add_light(int xc, int yc, int stren)
             if ((xc - x) * (xc - x) + (yc - y) * (yc - y) > (LIGHTDIST * LIGHTDIST + 1)) {
                 continue;
             }
-            if ((v = can_see(0, xc, yc, x, y, LIGHTDIST)) != 0) {
+            if ((v = game().visibility.can_see_from(xc, yc, x, y, LIGHTDIST)) != 0) {
                 d = stren / (v * (abs(xc - x) + abs(yc - y)));
                 if (flag) {
                     map_add_light(x, y, -d);

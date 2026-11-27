@@ -1552,7 +1552,8 @@ int npc_driver_high(int cn)
                     }
                 }
                 if (world.chars[cn].data[NPD_GARBAGE] && indoor1 == indoor2 && (world.items[in].flags & IF_TAKE) &&
-                    can_go(world.chars[cn].x, world.chars[cn].y, world.items[in].x, world.items[in].y) &&
+                    game().visibility.can_go(world.chars[cn].x, world.chars[cn].y, world.items[in].x,
+                                             world.items[in].y) &&
                     do_char_can_see_item(cn, in) && world.items[in].temp != IT_REDFLOWER) {
                     world.chars[cn].misc_action = DR_PICKUP;
                     world.chars[cn].misc_target1 = x;
@@ -1562,7 +1563,8 @@ int npc_driver_high(int cn)
                     return 1;
                 }
                 if (world.chars[cn].data[NPD_GARBAGE] && indoor1 == indoor2 && (world.items[in].driver == IDR_TOMB) &&
-                    can_go(world.chars[cn].x, world.chars[cn].y, world.items[in].x, world.items[in].y) &&
+                    game().visibility.can_go(world.chars[cn].x, world.chars[cn].y, world.items[in].x,
+                                             world.items[in].y) &&
                     do_char_can_see_item(cn, in)) {
                     if (plr_check_target(x + y * MAPX + 1) && !world.map[x + y * MAPX + 1].it) {
                         in2 = god_create_item(IT_REDFLOWER);
@@ -1893,7 +1895,8 @@ int npc_grave_logic(int cn)
         for (x = max(world.chars[cn].x - 8, 1); x < min(world.chars[cn].x + 8, MAPX - 1); x++) {
             if ((in = world.map[x + y * MAPX].it) != 0) {
                 if (world.items[in].temp == IT_TOMBSTONE &&
-                    can_go(world.chars[cn].x, world.chars[cn].y, world.items[in].x, world.items[in].y) &&
+                    game().visibility.can_go(world.chars[cn].x, world.chars[cn].y, world.items[in].x,
+                                             world.items[in].y) &&
                     do_char_can_see_item(cn, in) && !npc_already_searched_grave(cn, in)) {
                     if (!npc_loot_grave(cn, in)) {
                         npc_add_searched_grave(cn, in);
@@ -2087,7 +2090,7 @@ void npc_driver_low(int cn)
                 if (!plr_check_target(x + y * MAPX)) {
                     continue;
                 }
-                if (!can_go(world.chars[cn].x, world.chars[cn].y, x, y)) {
+                if (!game().visibility.can_go(world.chars[cn].x, world.chars[cn].y, x, y)) {
                     continue;
                 }
                 break;

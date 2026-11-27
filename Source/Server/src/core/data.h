@@ -613,13 +613,7 @@ struct s_skilltab {
     int attrib[3];
 };
 
-struct see_map {
-    int x, y;
-    char vis[40 * 40];
-};
-
 extern struct s_skilltab skilltab[MAXSKILL];
-extern struct see_map *see;
 
 /* Sizes of the original i386 record layout. The records are no longer
    files, but import-dat reads old .dat files in it, the database's field

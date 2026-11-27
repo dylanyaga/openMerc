@@ -15,6 +15,7 @@
 #include "core/server.h"
 #include "game/items/items.h"
 #include "core/funcs.h"
+#include "app/game.h"
 
 int sub_door_driver(int cn, int in)
 {
@@ -114,7 +115,7 @@ int use_door(int cn, int in)
             return 0;
         }
     }
-    reset_go(world.items[in].x, world.items[in].y);
+    game().visibility.reset_go(world.items[in].x, world.items[in].y);
     remove_lights(world.items[in].x, world.items[in].y);
 
     do_area_sound(0, 0, world.items[in].x, world.items[in].y, 10);
@@ -131,7 +132,7 @@ int use_door(int cn, int in)
             world.items[in].data[IDD_DOOR_LOCKED] = 1;
         }
     }
-    reset_go(world.items[in].x, world.items[in].y);
+    game().visibility.reset_go(world.items[in].x, world.items[in].y);
     add_lights(world.items[in].x, world.items[in].y);
     do_area_notify(cn, 0, world.chars[cn].x, world.chars[cn].y, NT_SEE, cn, 0, 0, 0);
 

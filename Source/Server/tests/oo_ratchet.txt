@@ -13,7 +13,6 @@ src/app/serve.cpp intcn 1
 src/app/serve.cpp global 1
 src/app/serve.cpp static 1
 src/app/sim.cpp player 21
-src/app/sim.cpp global 5
 src/core/entity.h chars 2
 src/core/entity.h items 2
 src/core/entity.h intcn 1

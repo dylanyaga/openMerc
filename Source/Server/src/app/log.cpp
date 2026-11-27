@@ -230,7 +230,10 @@ int Log::open(const char *file, bool tee)
 
 void Log::close(void)
 {
-    if (fp != stdout) {
+    std::lock_guard<std::mutex> lock(mutex);
+
+    if (fp && fp != stdout && fp != stderr) {
         fclose(fp);
     }
+    fp = nullptr; /* later lines go to stderr, as before any log was opened */
 }

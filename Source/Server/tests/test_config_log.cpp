@@ -299,3 +299,20 @@ TEST_CASE("log: echo all without a listener prints to stdout; terminal lines; th
     app().log.locked([&] { ran = true; });
     CHECK(ran);
 }
+
+TEST_CASE("log: after close, lines go to stderr unstamped; close twice is safe")
+{
+    TempDir d;
+    LogTo log(d.path / "server.log");
+
+    xlog("before close");
+    app().log.close();
+    std::string err = capture_stderr([] { xlog("after close"); });
+    CHECK(err == "after close\n");
+    app().log.close();
+    err = capture_stderr([] { xlog("after the second close"); });
+    CHECK(err == "after the second close\n");
+    std::string file = read_file(d.path / "server.log");
+    CHECK(file.find("before close") != std::string::npos);
+    CHECK(file.find("after close") == std::string::npos);
+}

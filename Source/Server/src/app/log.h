@@ -42,7 +42,8 @@ class Log {
     /* open the log: tee = write <file> (default server.log) and show it on
        the terminal (serve); else <file> if given, or the terminal */
     int open(const char *file, bool tee);
-    /* serve's end: close the file (not the terminal) */
+    /* serve's end: close the file (never stdout/stderr); lines after it go
+       to stderr unstamped; safe to call twice */
     void close(void);
 
     /* one finished line: stamp it, write it to the log (and the terminal).

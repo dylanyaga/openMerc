@@ -140,7 +140,7 @@ void Game::run(Server &net)
 
     while (true) {
         pace(net);
-        console_poll();
+        app().console.poll();
         web_poll();
         if (!quit) {
             app().checkpoints.poll();

@@ -1,11 +1,15 @@
 /*
- * Console commands (console.cpp), run through console_test_command() as if
+ * Console commands (console.cpp), run through app().console.test_command() as if
  * typed in an attached session.
  */
 #include "testutil.h"
 
 #include <algorithm>
 #include <cstring>
+#include <ctime>
+#include <sys/socket.h>
+#include <sys/un.h>
+#include <unistd.h>
 
 #include "core/server.h"
 #include "app/app.h"
@@ -14,7 +18,7 @@
 
 static std::string run(const char *line)
 {
-    return console_test_command(line);
+    return app().console.test_command(line);
 }
 
 static bool has(const std::string &out, const char *text)
@@ -149,9 +153,166 @@ TEST_CASE("console: detach, log, config reload, save")
 
 TEST_CASE("console: the command names for Tab completion")
 {
-    auto names = console_command_names();
+    auto names = Console::command_names();
 
     CHECK(std::find(names.begin(), names.end(), "shutdown") != names.end());
     CHECK(std::find(names.begin(), names.end(), "reset-password") != names.end());
     CHECK(std::find(names.begin(), names.end(), "?") == names.end());
+}
+
+namespace {
+
+int connect_console(void)
+{
+    struct sockaddr_un addr = {};
+    int fd = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
+
+    addr.sun_family = AF_UNIX;
+    snprintf(addr.sun_path, sizeof(addr.sun_path), "server.sock");
+    REQUIRE(connect(fd, (struct sockaddr *)&addr, sizeof(addr)) == 0);
+    return fd;
+}
+
+void send_text(int fd, const std::string &text)
+{
+    REQUIRE(send(fd, text.data(), text.size(), MSG_NOSIGNAL) == (ssize_t)text.size());
+}
+
+/* poll the console and read what fd gets: until <want> arrived, the server
+   closed it, or <rounds> x 10 ms */
+std::string collect(int fd, const char *want, bool *closed = nullptr, int rounds = 200)
+{
+    std::string got;
+
+    for (int i = 0; i < rounds; i++) {
+        char buf[4096];
+        ssize_t n;
+
+        app().console.poll();
+        n = recv(fd, buf, sizeof(buf), MSG_DONTWAIT);
+        if (n > 0) {
+            got.append(buf, (size_t)n);
+        } else if (n == 0) {
+            if (closed) {
+                *closed = true;
+            }
+            break;
+        }
+        if (want && got.find(want) != std::string::npos) {
+            break;
+        }
+        usleep(10000);
+    }
+    return got;
+}
+
+int count(const std::string &s, const std::string &part)
+{
+    int n = 0;
+
+    for (size_t at = s.find(part); at != std::string::npos; at = s.find(part, at + 1)) {
+        n++;
+    }
+    return n;
+}
+
+} // namespace
+
+TEST_CASE("console: sessions on server.sock: @once, follow, warnings, echo, detach, the cap, finish")
+{
+    OpenWorld w;
+    LogEcho before = app().log.echo();
+    std::string out;
+    bool closed = false;
+
+    out = capture_stdout([] { app().console.start(4321); });
+    CHECK(has(out, "Server running on port 4321. The log is in "));
+    CHECK_FALSE(has(out, "Console ready")); /* stdin is /dev/null: no input */
+    CHECK(fs::exists("server.sock"));
+
+    /* @once: the reply, then closed */
+    int once = connect_console();
+    send_text(once, "@once who\n");
+    out = collect(once, nullptr, &closed);
+    CHECK(has(out, "0 connection(s)."));
+    CHECK(closed);
+    close(once);
+
+    /* follow the log until a line is typed */
+    int b = connect_console();
+    send_text(b, "log follow\n");
+    CHECK(has(collect(b, "Following the log"), "Following the log; press Enter to stop."));
+    xlog("a followed line");
+    CHECK(has(collect(b, "a followed line"), "a followed line"));
+    send_text(b, "\n");
+    CHECK(has(collect(b, "(stopped following"), "(stopped following the log)"));
+
+    /* warnings only: at most 10 a minute, then one note; other lines not */
+    if (time(NULL) % 60 >= 57) {
+        sleep(4); /* the count is per minute: don't straddle one */
+    }
+    app().log.set_echo(LogEcho::warnings);
+    xlog("a quiet line");
+    for (int n = 1; n <= 12; n++) {
+        xlog("test step %d failed", n);
+    }
+    out = collect(b, "more warnings this minute");
+    CHECK(count(out, "! ") == 11);
+    CHECK(count(out, "test step") == 10);
+    CHECK(has(out, ": test step 10 failed\n"));
+    CHECK(has(out, "! (more warnings this minute: see the log)\n"));
+    CHECK_FALSE(has(out, "a quiet line"));
+
+    /* echo all: every line, unmarked */
+    app().log.set_echo(LogEcho::all);
+    xlog("an echoed line");
+    out = collect(b, "an echoed line");
+    CHECK(has(out, ": an echoed line\n"));
+    CHECK_FALSE(has(out, "! "));
+    app().log.set_echo(LogEcho::none);
+
+    /* detach: the reply, then closed */
+    send_text(b, "detach\n");
+    closed = false;
+    out = collect(b, nullptr, &closed);
+    CHECK(has(out, "Detached; the server keeps running."));
+    CHECK(closed);
+    close(b);
+
+    /* the terminal plus 8 clients; a 9th is closed at once */
+    int c[9];
+    for (int &fd : c) {
+        fd = connect_console();
+        app().console.poll(); /* accept it: the listen backlog is only 4 */
+    }
+    closed = false;
+    collect(c[8], nullptr, &closed, 50);
+    CHECK(closed);
+    send_text(c[0], "who\n");
+    CHECK(has(collect(c[0], "connection(s)."), "0 connection(s)."));
+    send_text(c[7], "who\n");
+    CHECK(has(collect(c[7], "connection(s)."), "0 connection(s)."));
+
+    /* finish: queued lines still delivered, then closed, the socket gone */
+    app().log.set_echo(LogEcho::all);
+    xlog("the last line");
+    app().log.set_echo(LogEcho::none);
+    app().console.finish();
+    CHECK_FALSE(fs::exists("server.sock"));
+    for (int i = 0; i < 8; i++) {
+        char buf[4096];
+        std::string got;
+        ssize_t n;
+
+        while ((n = recv(c[i], buf, sizeof(buf), 0)) > 0) {
+            got.append(buf, (size_t)n);
+        }
+        CAPTURE(i);
+        CHECK(n == 0);
+        CHECK(has(got, "the last line"));
+    }
+    for (int fd : c) {
+        close(fd);
+    }
+    app().log.set_echo(before);
 }

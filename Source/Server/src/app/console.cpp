@@ -35,56 +35,33 @@
 
 extern volatile int quit;
 
-static time_t started;
-
-/* who is typing: the terminal the server runs in, or a client that
-   attached through the console socket (merc-server attach / status / stop) */
-struct Session {
-    int fd = -1;            /* socket; -1 = the terminal (stdin/stdout) */
-    bool input = true;      /* still reading (terminal: stdin usable) */
-    bool once = false;      /* "@once <command>": run it, reply, close (status, stop) */
-    bool closing = false;   /* close once the output is sent */
-    bool following = false; /* log follow: every log line until Enter */
-    std::string in, outbuf; /* typed, not yet a line / to send */
-    time_t warn_minute = 0; /* warnings shown this minute (at most WARNINGS_PER_MINUTE) */
-    int warn_shown = 0;
-};
-
 #define WARNINGS_PER_MINUTE 10
 #define MAX_SESSIONS        8
 #define SOCKET_NAME         "server.sock"
 
-static std::list<Session> sessions; /* the terminal first */
-static std::mutex sessions_mutex;   /* the log listener runs on other threads too */
-static Session *current = nullptr;  /* the session whose command is running */
-static int listen_fd = -1;
-
-static LineEditor editor;   /* the terminal's input line, if it is a tty */
-static bool colour = false; /* warnings in colour on the terminal */
-
 #define HISTORY_FILE "console_history"
 
+Console::Console() : editor(std::make_unique<LineEditor>())
+{}
+
+Console::~Console() = default;
+
 /* text for the server's own terminal (log lock held) */
-static void terminal_write_locked(const std::string &text)
+void Console::terminal_write_locked(const std::string &text)
 {
     if (colour && text.compare(0, 2, "! ") == 0) {
-        editor.print("\x1b[33m" + text.substr(0, text.size() - 1) + "\x1b[0m\n");
+        editor->print("\x1b[33m" + text.substr(0, text.size() - 1) + "\x1b[0m\n");
     } else {
-        editor.print(text);
+        editor->print(text);
     }
 }
 
-bool console_colour_wanted(void)
+bool Console::colour_wanted(void)
 {
     const char *t = getenv("TERM");
 
     return isatty(1) && !getenv("NO_COLOR") && t && strcmp(t, "dumb");
 }
-
-/* a shutdown with a countdown (shutdown <minutes> [reason]) */
-static time_t shutdown_at = 0; /* 0 = none planned */
-static std::string shutdown_reason;
-static long shutdown_next = 0; /* next warning at this many seconds left */
 
 /* the warnings players get: every minute, then 30 and 10 seconds before */
 static long next_warning_below(long left)
@@ -101,7 +78,7 @@ static long next_warning_below(long left)
     return 0;
 }
 
-static void announce_shutdown(long left)
+void Console::announce_shutdown(long left)
 {
     char when[64];
 
@@ -116,7 +93,7 @@ static void announce_shutdown(long left)
 }
 
 /* once per game loop pass: warnings, then the shutdown itself */
-static void shutdown_countdown(void)
+void Console::shutdown_countdown(void)
 {
     long left;
 
@@ -137,8 +114,7 @@ static void shutdown_countdown(void)
     }
 }
 
-static void out(const char *format, ...) __attribute__((format(printf, 1, 2)));
-static void out(const char *format, ...)
+void Console::out(const char *format, ...)
 {
     va_list args;
     char buf[2048];
@@ -161,7 +137,12 @@ static void out(const char *format, ...)
 /* every log line (log lock held; maybe the checkpoint thread): to the
    sessions that want it - all of them while starting/stopping or
    following, else only warnings, rate-limited per session */
-static void console_log_line(const char *line, bool warn, LogEcho mode)
+void Console::log_listener(const char *line, bool warn, LogEcho mode)
+{
+    app().console.log_line(line, warn, mode);
+}
+
+void Console::log_line(const char *line, bool warn, LogEcho mode)
 {
     std::lock_guard<std::mutex> lock(sessions_mutex);
     time_t now = time(NULL);
@@ -198,7 +179,7 @@ static void console_log_line(const char *line, bool warn, LogEcho mode)
 }
 
 /* an online player by exact or unique-prefix name (like the god commands) */
-static int find_player(const char *name)
+int Console::find_player(const char *name)
 {
     int co = do_lookup_char(name);
 
@@ -209,7 +190,7 @@ static int find_player(const char *name)
     return co;
 }
 
-static void cmd_help(const char *)
+void Console::cmd_help(const char *)
 {
     out("Console commands:");
     out("  log [lines]                the last lines of the log (default 20)");
@@ -231,7 +212,7 @@ static void cmd_help(const char *)
     out("  shutdown cancel            cancel a planned shutdown");
 }
 
-static void cmd_who(const char *)
+void Console::cmd_who(const char *)
 {
     int n, cn, count = 0;
     unsigned int a;
@@ -254,7 +235,7 @@ static void cmd_who(const char *)
     out("%d connection(s).", count);
 }
 
-static void cmd_stats(const char *)
+void Console::cmd_stats(const char *)
 {
     long up = (long)(time(NULL) - started);
     int n, cn, online = 0;
@@ -283,7 +264,7 @@ static void cmd_stats(const char *)
     }
 }
 
-static void cmd_say(const char *text)
+void Console::cmd_say(const char *text)
 {
     if (!*text) {
         out("Usage: say <text>");
@@ -293,7 +274,7 @@ static void cmd_say(const char *text)
     xlog("Console: announced \"%s\"", text);
 }
 
-static void cmd_kick(const char *name)
+void Console::cmd_kick(const char *name)
 {
     int co;
 
@@ -314,7 +295,7 @@ static void cmd_kick(const char *name)
     out("Kicked %s.", world.chars[co].name);
 }
 
-static void cmd_reset_password_live(const char *name)
+void Console::cmd_reset_password_live(const char *name)
 {
     std::string msg;
 
@@ -328,7 +309,7 @@ static void cmd_reset_password_live(const char *name)
     out("%s", msg.c_str());
 }
 
-static void cmd_respawn_live(const char *what)
+void Console::cmd_respawn_live(const char *what)
 {
     std::string msg;
 
@@ -343,7 +324,7 @@ static void cmd_respawn_live(const char *what)
     out("%s", msg.c_str());
 }
 
-static void cmd_log(const char *args)
+void Console::cmd_log(const char *args)
 {
     int n;
 
@@ -368,7 +349,7 @@ static void cmd_log(const char *args)
 }
 
 /* a character by name (players first, like the god commands) or number */
-static int find_char(const char *what)
+int Console::find_char(const char *what)
 {
     int co;
 
@@ -387,7 +368,7 @@ static int find_char(const char *what)
     return co;
 }
 
-static void cmd_info(const char *what)
+void Console::cmd_info(const char *what)
 {
     int co, pts;
     unsigned int t;
@@ -432,7 +413,7 @@ static void cmd_info(const char *what)
 }
 
 /* characters and templates whose name contains <text> */
-static void cmd_find(const char *text)
+void Console::cmd_find(const char *text)
 {
     int n, found = 0;
 
@@ -471,7 +452,7 @@ static bool parse_addr(const char *s, unsigned int *addr)
     return true;
 }
 
-static void cmd_ban(const char *what)
+void Console::cmd_ban(const char *what)
 {
     std::string msg;
     unsigned int addr;
@@ -504,7 +485,7 @@ static void cmd_ban(const char *what)
     }
 }
 
-static void cmd_unban(const char *what)
+void Console::cmd_unban(const char *what)
 {
     if (!*what || !isdigit((unsigned char)*what)) {
         out("Usage: unban <number from bans>");
@@ -518,7 +499,7 @@ static void cmd_unban(const char *what)
     out("Removed ban %s.", what);
 }
 
-static void cmd_bans(const char *)
+void Console::cmd_bans(const char *)
 {
     std::vector<std::string> all = ban_list();
 
@@ -528,7 +509,7 @@ static void cmd_bans(const char *)
     out("%d ban(s).", (int)all.size());
 }
 
-static void cmd_config(const char *args)
+void Console::cmd_config(const char *args)
 {
     if (strcasecmp(args, "reload") != 0) {
         out("Usage: config reload   (re-read server.conf)");
@@ -543,7 +524,7 @@ static void cmd_config(const char *args)
     out("Reloaded server.conf (god password, export_dir, log, checkpoint and console settings).");
 }
 
-static void cmd_save(const char *)
+void Console::cmd_save(const char *)
 {
     storage().sync(true);
     if (app().checkpoints.now()) {
@@ -553,7 +534,7 @@ static void cmd_save(const char *)
     }
 }
 
-static void cmd_shutdown(const char *args)
+void Console::cmd_shutdown(const char *args)
 {
     char *end;
     long minutes;
@@ -592,7 +573,7 @@ static void cmd_shutdown(const char *args)
 }
 
 /* leave an attached console; on the terminal it only says how to stop */
-static void cmd_detach(const char *)
+void Console::cmd_detach(const char *)
 {
     if (current->fd < 0) {
         out("This is the server's own terminal: use shutdown to stop the server.");
@@ -603,76 +584,72 @@ static void cmd_detach(const char *)
 }
 
 /* prefix: may be shortened (only commands that change nothing) */
-static const struct {
-    const char *name;
-    void (*run)(const char *args);
-    bool prefix;
-} commands[] = {
-        {"help", cmd_help, true},
-        {"?", cmd_help, false},
-        {"log", cmd_log, true},
-        {"who", cmd_who, true},
-        {"stats", cmd_stats, true},
-        {"info", cmd_info, true},
-        {"find", cmd_find, true},
-        {"bans", cmd_bans, true},
-        {"say", cmd_say, false},
-        {"kick", cmd_kick, false},
-        {"reset-password", cmd_reset_password_live, false},
-        {"respawn", cmd_respawn_live, false},
-        {"ban", cmd_ban, false},
-        {"unban", cmd_unban, false},
-        {"config", cmd_config, false},
-        {"save", cmd_save, false},
-        {"shutdown", cmd_shutdown, false},
-        {"detach", cmd_detach, true},
-        {"exit", cmd_detach, false},
-        {"quit", cmd_detach, false},
+const Console::Command Console::commands[] = {
+        {"help", &Console::cmd_help, true},
+        {"?", &Console::cmd_help, false},
+        {"log", &Console::cmd_log, true},
+        {"who", &Console::cmd_who, true},
+        {"stats", &Console::cmd_stats, true},
+        {"info", &Console::cmd_info, true},
+        {"find", &Console::cmd_find, true},
+        {"bans", &Console::cmd_bans, true},
+        {"say", &Console::cmd_say, false},
+        {"kick", &Console::cmd_kick, false},
+        {"reset-password", &Console::cmd_reset_password_live, false},
+        {"respawn", &Console::cmd_respawn_live, false},
+        {"ban", &Console::cmd_ban, false},
+        {"unban", &Console::cmd_unban, false},
+        {"config", &Console::cmd_config, false},
+        {"save", &Console::cmd_save, false},
+        {"shutdown", &Console::cmd_shutdown, false},
+        {"detach", &Console::cmd_detach, true},
+        {"exit", &Console::cmd_detach, false},
+        {"quit", &Console::cmd_detach, false},
 };
 
-std::vector<std::string> console_command_names(void)
+std::vector<std::string> Console::command_names(void)
 {
-    std::vector<std::string> out;
+    std::vector<std::string> names;
 
     for (const auto &c : commands) {
         if (strcmp(c.name, "?")) {
-            out.push_back(c.name);
+            names.push_back(c.name);
         }
     }
-    return out;
+    return names;
 }
 
 /* Tab: command names, and player names after the commands that take one */
-static std::vector<std::string> complete_line(const std::string &line)
+std::vector<std::string> Console::complete_line(const std::string &line)
 {
-    std::vector<std::string> out;
+    std::vector<std::string> names;
     size_t sp = line.find(' ');
     std::string word = line.substr(line.rfind(' ') == std::string::npos ? 0 : line.rfind(' ') + 1);
     std::string cmd = line.substr(0, sp);
     int n;
 
     if (sp == std::string::npos) {
-        for (const std::string &c : console_command_names()) {
+        for (const std::string &c : command_names()) {
             if (strncasecmp(c.c_str(), word.c_str(), word.size()) == 0) {
-                out.push_back(c);
+                names.push_back(c);
             }
         }
-        return out;
+        return names;
     }
     if (cmd != "info" && cmd != "kick" && cmd != "ban" && cmd != "reset-password") {
-        return out;
+        return names;
     }
-    for (n = 1; n < MAXCHARS && out.size() < 40; n++) {
+    for (n = 1; n < MAXCHARS && names.size() < 40; n++) {
         if ((world.chars[n].used == USE_ACTIVE || world.chars[n].used == USE_NONACTIVE) &&
             (world.chars[n].flags & CF_PLAYER) && !(world.chars[n].flags & CF_BODY) &&
             strncasecmp(world.chars[n].name, word.c_str(), word.size()) == 0) {
-            out.push_back(world.chars[n].name);
+            names.push_back(world.chars[n].name);
         }
     }
-    return out;
+    return names;
 }
 
-static void run_line(std::string line)
+void Console::run_line(std::string line)
 {
     if (current->following) /* any line ends log follow; a command in it still runs */
     {
@@ -708,7 +685,7 @@ static void run_line(std::string line)
 
     for (const auto &c : commands) {
         if (strcasecmp(cmd.c_str(), c.name) == 0) {
-            c.run(args.c_str());
+            (this->*c.run)(args.c_str());
             return;
         }
     }
@@ -726,7 +703,7 @@ static void run_line(std::string line)
     if (found == 1 && full.empty()) {
         for (const auto &c : commands) {
             if (c.prefix && strncasecmp(cmd.c_str(), c.name, cmd.size()) == 0) {
-                c.run(args.c_str());
+                (this->*c.run)(args.c_str());
                 return;
             }
         }
@@ -742,7 +719,7 @@ static void run_line(std::string line)
 }
 
 /* the console socket next to world.db (owner only): merc-server attach etc. */
-static void open_socket(void)
+void Console::open_socket(void)
 {
     struct sockaddr_un addr;
 
@@ -763,7 +740,7 @@ static void open_socket(void)
 
 /* tests: run one console line as if typed in an attached session and
    return what it printed */
-std::string console_test_command(const char *line)
+std::string Console::test_command(const char *line)
 {
     Session s;
     Session *before = current;
@@ -776,7 +753,7 @@ std::string console_test_command(const char *line)
     return s.outbuf;
 }
 
-void console_start(int port)
+void Console::start(int port)
 {
     struct pollfd p = {0, POLLIN, 0};
     Session term;
@@ -784,7 +761,7 @@ void console_start(int port)
     started = time(NULL);
     /* no usable stdin (closed, not readable): the terminal still shows
 	   warnings and the shutdown, but takes no commands */
-    term.input = poll(&p, 1, 0) >= 0 && !(p.revents & (POLLNVAL | POLLERR));
+    term.input = ::poll(&p, 1, 0) >= 0 && !(p.revents & (POLLNVAL | POLLERR));
     {
         struct stat st;
 
@@ -801,12 +778,12 @@ void console_start(int port)
     current = &sessions.front();
     open_socket();
     if (term.input) {
-        colour = console_colour_wanted();
-        editor.set_completer(complete_line);
-        editor.load_history(HISTORY_FILE);
-        app().log.locked([] { editor.start("merc> ", colour); });
+        colour = colour_wanted();
+        editor->set_completer([this](const std::string &l) { return complete_line(l); });
+        editor->load_history(HISTORY_FILE);
+        app().log.locked([this] { editor->start("merc> ", colour); });
     }
-    app().log.set_listener(console_log_line);
+    app().log.set_listener(log_listener);
     out("Server running on port %d. The log is in %s (console: log [lines]).", port, app().log.file_name());
     if (term.input) {
         out("Console ready: type help for the commands. Other shells: merc-server attach.");
@@ -814,7 +791,7 @@ void console_start(int port)
 }
 
 /* send what a session has queued (main thread) */
-static void flush_session(Session &s)
+void Console::flush_session(Session &s)
 {
     std::lock_guard<std::mutex> lock(sessions_mutex);
     ssize_t n;
@@ -836,7 +813,7 @@ static void flush_session(Session &s)
 }
 
 /* run the complete lines a session has typed */
-static void run_lines(Session &s)
+void Console::run_lines(Session &s)
 {
     size_t nl;
 
@@ -858,7 +835,7 @@ static void run_lines(Session &s)
     }
 }
 
-void console_poll(void)
+void Console::poll(void)
 {
     char buf[512];
     ssize_t len;
@@ -882,18 +859,18 @@ void console_poll(void)
     for (Session &s : sessions) {
         struct pollfd p = {s.fd < 0 ? 0 : s.fd, POLLIN, 0};
 
-        if (!s.input || s.closing || poll(&p, 1, 0) <= 0) {
+        if (!s.input || s.closing || ::poll(&p, 1, 0) <= 0) {
             continue;
         }
         len = s.fd < 0 ? read(0, buf, sizeof(buf)) : recv(s.fd, buf, sizeof(buf), MSG_DONTWAIT);
         if (len < 0 && (errno == EAGAIN || errno == EINTR)) {
             continue;
         }
-        if (s.fd < 0 && len > 0 && editor.active()) {
+        if (s.fd < 0 && len > 0 && editor->active()) {
             std::vector<std::string> lines;
             bool more = true;
 
-            app().log.locked([&] { more = editor.feed(buf, (size_t)len, lines); });
+            app().log.locked([&] { more = editor->feed(buf, (size_t)len, lines); });
             for (const std::string &l : lines) {
                 s.in += l + "\n";
             }
@@ -931,7 +908,7 @@ void console_poll(void)
     }
 }
 
-void console_finish(void)
+void Console::finish(void)
 {
     time_t until = time(NULL) + 2;
 
@@ -949,7 +926,7 @@ void console_finish(void)
         }
     }
     app().log.set_listener(nullptr);
-    app().log.locked([] { editor.stop(); });
+    app().log.locked([this] { editor->stop(); });
     {
         std::lock_guard<std::mutex> lock(sessions_mutex);
 

@@ -3,7 +3,6 @@ src/app/admin_commands.cpp chars 18
 src/app/admin_commands.cpp items 1
 src/app/console.cpp chars 71
 src/app/console.cpp player 5
-src/app/console.cpp global 5
 src/app/console.h intcn 1
 src/app/game.cpp player 2
 src/app/profiler.cpp chars 2

@@ -175,7 +175,7 @@ int cmd_attach(void)
     int pid = running_server_pid(), fd = connect_console();
     LineEditor editor;
     std::string partial;
-    bool colour = console_colour_wanted();
+    bool colour = Console::colour_wanted();
     char buf[4096];
 
     if (fd == -1) {
@@ -191,7 +191,7 @@ int cmd_attach(void)
         std::vector<std::string> out;
 
         if (line.find(' ') == std::string::npos) {
-            for (const std::string &c : console_command_names()) {
+            for (const std::string &c : Console::command_names()) {
                 if (strncasecmp(c.c_str(), line.c_str(), line.size()) == 0) {
                     out.push_back(c);
                 }

@@ -380,7 +380,7 @@ int cmd_serve(const ServeOptions &opt)
     xlog("Entering game loop...");
     app().checkpoints.start();
     web_start(); /* the game runs on without it if its port is taken */
-    console_start(opt.port);
+    app().console.start(opt.port);
     /* from here on the terminal is the console; the log is in the file */
     app().log.set_echo(app().log.warnings_wanted() ? LogEcho::warnings : LogEcho::none);
 
@@ -393,7 +393,7 @@ int cmd_serve(const ServeOptions &opt)
 
     xlog("Server down (%d,%d)", game().visibility.hits(), game().visibility.misses());
     unlink("server.pid");
-    console_finish();
+    app().console.finish();
     app().log.close();
 
     return 0;

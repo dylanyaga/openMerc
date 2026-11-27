@@ -20,6 +20,7 @@
 #define TMIDDLEX (TILEX / 2)
 #define TMIDDLEY (TILEY / 2)
 
+#include "app/game.h"
 #include "core/server.h"
 #include "storage/storage.h"
 
@@ -1231,7 +1232,7 @@ void plr_newlogin(int nr)
         plr_logout(0, nr, LO_VERSION);
         return;
     }
-    if (god_is_banned(player[nr].addr)) {
+    if (game().bans.is_banned(player[nr].addr)) {
         plog(nr, "Banned, sent away");
         plr_logout(0, nr, LO_KICKED);
         return;
@@ -1380,7 +1381,7 @@ void plr_login(int nr)
         return;
     }
 
-    if (!(world.chars[cn].flags & (CF_GOLDEN | CF_GOD)) && god_is_banned(player[nr].addr)) {
+    if (!(world.chars[cn].flags & (CF_GOLDEN | CF_GOD)) && game().bans.is_banned(player[nr].addr)) {
         chlog(cn, "Banned, sent away");
         plr_logout(0, nr, LO_KICKED);
         return;

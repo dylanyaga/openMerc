@@ -1,0 +1,65 @@
+/*
+ * The ban list: banned address ranges (the first three bytes of addr) with
+ * who banned whom. Entries are numbered by position (god commands and the
+ * console delete by number); a deleted entry keeps its place with addr 0.
+ * size() = one past the last position in use.
+ *
+ * One BanList belongs to the Game (game().bans). The Storage keeps it in
+ * world.db's bans table (BansTable, globals_db.h); god.cpp holds the god
+ * commands and the console's ban functions that change it.
+ */
+#ifndef OPENMERC_BAN_LIST_H
+#define OPENMERC_BAN_LIST_H
+
+#include <vector>
+
+#define MAXBAN 250
+
+struct ban {
+    char creator[80];
+    char victim[80];
+
+    unsigned int addr;
+};
+
+class BanList {
+  public:
+    int size(void) const
+    {
+        return max_;
+    }
+    /* entry n (unchecked: 0 <= n < MAXBAN) */
+    const struct ban &at(int n) const
+    {
+        return list_[n];
+    }
+
+    /* addr's class C net is on the list */
+    bool is_banned(int addr) const;
+
+    /* one entry for addr's class C net, in the first free place: 1 = added,
+	   0 = already banned, -1 = list full */
+    int add(const char *creator, const char *victim, unsigned int addr);
+    /* entry n (unchecked, 0 <= n < MAXBAN) set; size() grows to cover it */
+    void set(int n, const char *creator, const char *victim, unsigned int addr);
+    /* entry n deleted (unchecked); its place stays */
+    void unban(int n)
+    {
+        list_[n].addr = 0;
+    }
+    /* no entries */
+    void clear(void);
+
+    /* an old world's banlist.dat in the current directory (import-dat:
+	   size, then the whole array); false = no file */
+    bool read_old_file(void);
+
+    /* the list as bytes: size(), then the whole array (BansTable) */
+    std::vector<unsigned char> bytes(void) const;
+
+  private:
+    int max_ = 0;
+    struct ban list_[MAXBAN] = {};
+};
+
+#endif

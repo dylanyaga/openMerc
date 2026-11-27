@@ -159,7 +159,6 @@ void god_force(int cn, char *whom, char *text);
 void do_enemy(int cn, char *npc, char *victim);
 void god_exit_usurp(int cn);
 void god_spritechange(int cn, int co, int sprite);
-int god_is_banned(int addr);
 void god_add_ban(int cn, int co);
 void god_del_ban(int cn, int nr);
 void god_list_ban(int cn);

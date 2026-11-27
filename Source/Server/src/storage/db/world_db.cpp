@@ -11,6 +11,7 @@
 #include "storage/db/record_db.h"
 #include "storage/db/record_fields.h"
 #include "storage/db/world_db.h"
+#include "app/game.h"
 #include "core/server.h"
 
 static void *chars_base(void)
@@ -39,7 +40,7 @@ WorldTables world_tables(void)
     WorldTables t;
 
     t.push_back(std::make_unique<GlobalsTable>());
-    t.push_back(std::make_unique<BansTable>());
+    t.push_back(std::make_unique<BansTable>(game().bans));
     t.push_back(std::make_unique<RecordTable>("char_templates", character_fields, character_field_count,
                                               sizeof(struct character), MAXTCHARS, char_templates_base));
     t.push_back(std::make_unique<RecordTable>("item_templates", item_record_fields, item_record_field_count,

@@ -56,7 +56,7 @@ class Storage {
     /* between two ticks (Game::step) */
     virtual void tick() = 0;
 
-    /* the ban list (bans.h): read at start-up, written after each change */
+    /* the ban list (game/ban_list.h): read at start-up, written after each change */
     virtual void load_bans() = 0;
     virtual void save_bans() = 0;
 };

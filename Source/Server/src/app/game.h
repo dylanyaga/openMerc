@@ -9,8 +9,8 @@
  * simulation calls step() itself, with scripted players in between.
  *
  * Game is the root object of the server: there is one (game()), and the
- * game's subsystems are its members (the pathfinder and the item pool so
- * far; more of the old file-level state moves in step by step). The world is still the
+ * game's subsystems are its members (the pathfinder, the item pool and
+ * the ban list so far; more of the old file-level state moves in step by step). The world is still the
  * global `world` (world.h).
  */
 #ifndef OPENMERC_GAME_H
@@ -20,6 +20,7 @@
 
 #include "game/path.h"
 #include "game/items/item_pool.h"
+#include "game/ban_list.h"
 
 class Server;
 
@@ -87,6 +88,7 @@ class Game {
     /* the subsystems */
     Pathfinder pathfinder;
     ItemPool item_pool;
+    BanList bans;
 
   private:
     /* run(): when the next tick is due, in microseconds (timel()) */

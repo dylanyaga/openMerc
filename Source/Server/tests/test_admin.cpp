@@ -8,6 +8,7 @@
 #include <cstdlib>
 #include <cstring>
 
+#include "app/game.h"
 #include "core/server.h"
 #include "app/cli.h"
 #include "app/console.h"
@@ -98,7 +99,7 @@ TEST_CASE("ban list: add by address and by player, duplicates, remove")
     CHECK(ban_address("Test", addr ^ (99u << 24), msg) == 0); /* same class C: already banned */
     CHECK(msg.find("already") != std::string::npos);
     REQUIRE(ban_list().size() == 1);
-    CHECK(god_is_banned((int)(addr ^ (7u << 24))));
+    CHECK(game().bans.is_banned((int)(addr ^ (7u << 24))));
 
     world.chars[cn].data[CHD_NET1ST] = (int)(192 | (168 << 8) | (5 << 16));
     world.chars[cn].data[CHD_NET1ST + 1] = (int)addr; /* already banned */
@@ -109,7 +110,7 @@ TEST_CASE("ban list: add by address and by player, duplicates, remove")
     CHECK_FALSE(ban_remove(0));
     CHECK_FALSE(ban_remove(9999));
     CHECK(ban_list().size() == 1);
-    CHECK_FALSE(god_is_banned((int)addr));
+    CHECK_FALSE(game().bans.is_banned((int)addr));
     clear_bans();
 }
 

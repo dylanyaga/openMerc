@@ -1,6 +1,6 @@
 /*
  * The global record (struct global: counters, the clock, flags) and the
- * ban list (bans.h) in world.db (schema version 3), as
+ * ban list (game/ban_list.h) in world.db (schema version 3), as
  * SlotTables (record_db.h).
  */
 #ifndef OPENMERC_GLOBALS_DB_H
@@ -10,6 +10,8 @@
 #include <vector>
 
 #include "storage/db/record_db.h"
+
+class BanList;
 
 /* world.globals as the one row of globals (GF_DIRTY too: set while a
    server runs, so a database left by a crash says so); loading keeps the
@@ -34,7 +36,7 @@ class GlobalsTable : public SlotTable {
    table loads as 0 (no bans) */
 class BansTable : public SlotTable {
   public:
-    BansTable();
+    explicit BansTable(BanList &list);
     const char *name() const override
     {
         return "bans";
@@ -45,6 +47,7 @@ class BansTable : public SlotTable {
     bool write(Db &db, const Change *begin, const Change *end) const override;
 
   private:
+    BanList &list_;
     std::vector<unsigned char> copy_;
 };
 

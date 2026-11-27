@@ -14,6 +14,7 @@
 #include "core/server.h"
 #include "core/funcs.h"
 #include "app/game.h"
+#include "app/console.h"
 
 namespace {
 
@@ -330,4 +331,68 @@ TEST_CASE("rules: which item numbers new items get, as items come and go")
         }
     }
     CHECK(d.h == 0x95602b11d736c664ULL);
+}
+
+TEST_CASE("rules: the ban list, from god commands and the console, and who it keeps out")
+{
+    OpenWorld w;
+    Digest d;
+    int god = 1, co = first_npc();
+    std::string msg;
+
+    game().bans.clear();
+    auto fold = [&]() {
+        std::vector<unsigned char> bytes = game().bans.bytes();
+        for (size_t i = sizeof(int); i < bytes.size(); i++) { /* the array (the size is added below) */
+            d.add(bytes[i]);
+        }
+        for (const std::string &line : ban_list()) {
+            for (char c : line) {
+                d.add(c);
+            }
+        }
+        for (unsigned int a = 0; a < 40; a++) {
+            d.add(game().bans.is_banned((int)(a * 0x01010101u + 0x0a000000u)));
+        }
+        d.add(game().bans.size());
+    };
+
+    for (int round = 0; round < 60; round++) {
+        unsigned int addr = 0x0100000au + (unsigned)(round % 23) * 0x00010000u + (unsigned)round * 0x01000000u;
+
+        for (int n = 80; n < 90; n++) {
+            world.chars[co].data[n] = (n - 80 < round % 4) ? (int)(addr + (unsigned)n * 0x0101u) : 0;
+        }
+        switch (round % 5) {
+        case 0:
+            god_add_ban(god, co);
+            break;
+        case 1:
+            d.add(ban_address("Console", addr, msg));
+            break;
+        case 2:
+            d.add(ban_character("Console", co, msg));
+            break;
+        case 3:
+            god_del_ban(god, (round * 7) % (game().bans.size() + 1));
+            break;
+        case 4:
+            d.add(ban_remove((round * 3) % (game().bans.size() + 2)));
+            break;
+        }
+        fold();
+    }
+    /* full: the god command and the console stop at their limits */
+    for (int round = 0; round < 260; round++) {
+        world.chars[co].data[80] = (int)(0x0b000000u + (unsigned)round * 0x00000100u + 7u);
+        if (round % 2) {
+            god_add_ban(god, co);
+        } else {
+            d.add(ban_address("Console", 0x0c000000u + (unsigned)round * 0x0100u + 9u, msg));
+        }
+    }
+    fold();
+    CHECK(game().bans.size() == 249);
+    CHECK(d.h == 0x87278183c0feb5cbULL);
+    game().bans.clear();
 }

@@ -11,8 +11,8 @@
 #include "storage/db/db.h"
 #include "storage/db/globals_db.h"
 #include "storage/db/record_db.h"
+#include "game/ban_list.h"
 #include "core/server.h"
-#include "storage/db/bans.h"
 
 namespace {
 
@@ -74,16 +74,6 @@ bool write_globals(Db &db, const unsigned char *g)
 
     bind_fields(st, 1, g, global_fields, NG);
     return st.run();
-}
-
-/* the ban list as bytes: maxban, then the array */
-std::vector<unsigned char> bans_bytes(void)
-{
-    std::vector<unsigned char> out(sizeof(int) + sizeof(ban));
-
-    memcpy(out.data(), &maxban, sizeof(int));
-    memcpy(out.data() + sizeof(int), ban, sizeof(ban));
-    return out;
 }
 
 bool write_bans(Db &db, const unsigned char *bytes)
@@ -167,12 +157,12 @@ bool GlobalsTable::write(Db &db, const Change *begin, const Change *end) const
     return true;
 }
 
-BansTable::BansTable() : copy_(sizeof(int) + sizeof(ban))
+BansTable::BansTable(BanList &list) : list_(list), copy_(list.bytes())
 {}
 
 bool BansTable::save_all(Db &db)
 {
-    copy_ = bans_bytes();
+    copy_ = list_.bytes();
     return write_bans(db, copy_.data());
 }
 
@@ -181,8 +171,7 @@ int BansTable::load_all(Db &db, size_t *rows)
     Stmt st(db, "SELECT pos, creator, victim, addr FROM bans ORDER BY pos");
     size_t n = 0;
 
-    memset(ban, 0, sizeof(ban));
-    maxban = 0;
+    list_.clear();
     while (st.step()) {
         int p = st.integer(0);
         std::string creator = st.text(1), victim = st.text(2);
@@ -191,18 +180,13 @@ int BansTable::load_all(Db &db, size_t *rows)
             xlog("bans: ban at position %d skipped (max %d)", p, MAXBAN);
             continue;
         }
-        snprintf(ban[p].creator, sizeof(ban[p].creator), "%s", creator.c_str());
-        snprintf(ban[p].victim, sizeof(ban[p].victim), "%s", victim.c_str());
-        ban[p].addr = (unsigned int)st.int64(3);
-        if (p >= maxban) {
-            maxban = p + 1;
-        }
+        list_.set(p, creator.c_str(), victim.c_str(), (unsigned int)st.int64(3));
         n++;
     }
     if (st.failed()) {
         return -1;
     }
-    copy_ = bans_bytes();
+    copy_ = list_.bytes();
     if (rows) {
         *rows = n;
     }
@@ -211,7 +195,7 @@ int BansTable::load_all(Db &db, size_t *rows)
 
 size_t BansTable::diff(std::vector<Change> &out)
 {
-    std::vector<unsigned char> now = bans_bytes();
+    std::vector<unsigned char> now = list_.bytes();
 
     if (now == copy_) {
         return 0;

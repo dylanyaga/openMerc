@@ -28,7 +28,7 @@
 #include "storage/db/world_db.h"
 #include "web/web_api.h"
 #include "web/admin/admin_users.h"
-#include "storage/db/bans.h"
+#include "app/game.h"
 #include "storage/storage.h"
 #include "storage/content.h"
 #include "app/console.h"
@@ -288,7 +288,8 @@ static std::string world_counts(void)
         effects += world.effects[n].used != USE_EMPTY;
     }
     return std::to_string(chars) + " characters (" + std::to_string(players) + " players), " + std::to_string(items) +
-           " items, " + std::to_string(effects) + " effects, " + std::to_string(maxban) + " ban list places";
+           " items, " + std::to_string(effects) + " effects, " + std::to_string(game().bans.size()) +
+           " ban list places";
 }
 
 /* merc-server import-dat [dir]: an old world's seven .dat files (and
@@ -310,7 +311,7 @@ int cmd_import_dat(const char *dir)
     world.globals->flags &= ~GF_DIRTY; /* the database starts clean */
     WorldTables tables = world_tables();
 
-    god_read_banlist(); /* none = no bans */
+    game().bans.read_old_file(); /* none = no bans */
     ok = world_db_save_all(db, tables, msg);
     if (ok) {
         msg = "stored in " + db.path() + " from " + dir + ": " + world_counts() +

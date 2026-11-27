@@ -11,7 +11,8 @@
 #include "storage/db/db_schema.h"
 #include "storage/db/globals_db.h"
 #include "core/server.h"
-#include "storage/db/bans.h"
+#include "game/ban_list.h"
+#include "app/game.h"
 #include "storage/storage.h"
 #include "core/world.h"
 
@@ -28,12 +29,6 @@ struct TestDb {
         REQUIRE(db_migrate(db, msg));
     }
 };
-
-void clear_bans()
-{
-    memset(ban, 0, sizeof(ban));
-    maxban = 0;
-}
 
 bool write_diff(Db &db, SlotTable &t, size_t *n)
 {
@@ -85,17 +80,13 @@ TEST_CASE("bans: positions, holes and maxban come back; changes are one change")
     TempDir d;
     Cwd cwd(d.path);
     TestDb t;
-    BansTable bans;
+    BanList list;
+    BansTable bans(list);
     size_t n = 0;
 
-    clear_bans();
-    snprintf(ban[0].creator, sizeof(ban[0].creator), "Ishtar");
-    snprintf(ban[0].victim, sizeof(ban[0].victim), "Spammer");
-    ban[0].addr = 0x0100007f;
-    ban[1].addr = 0; /* deleted */
-    snprintf(ban[2].victim, sizeof(ban[2].victim), "Other");
-    ban[2].addr = 0x0200000a;
-    maxban = 3;
+    list.set(0, "Ishtar", "Spammer", 0x0100007f);
+    list.set(2, "", "Other", 0x0200000a); /* 1 stays free, like a deleted entry */
+    REQUIRE(list.size() == 3);
     REQUIRE(bans.save_all(t.db));
     {
         Stmt st(t.db, "SELECT count(*), max(pos) FROM bans");
@@ -103,32 +94,32 @@ TEST_CASE("bans: positions, holes and maxban come back; changes are one change")
         CHECK(st.integer(0) == 2);
         CHECK(st.integer(1) == 2);
     }
-    clear_bans();
+    list.clear();
     REQUIRE(bans.load_all(t.db, &n) == 1);
     CHECK(n == 2);
-    CHECK(maxban == 3);
-    CHECK(std::string(ban[0].creator) == "Ishtar");
-    CHECK(ban[0].addr == 0x0100007fu);
-    CHECK(ban[1].addr == 0u);
-    CHECK(std::string(ban[2].victim) == "Other");
+    CHECK(list.size() == 3);
+    CHECK(std::string(list.at(0).creator) == "Ishtar");
+    CHECK(list.at(0).addr == 0x0100007fu);
+    CHECK(list.at(1).addr == 0u);
+    CHECK(std::string(list.at(2).victim) == "Other");
 
-    ban[0].addr = 0; /* unbanned */
+    list.unban(0);
     REQUIRE(write_diff(t.db, bans, &n));
     CHECK(n == 1);
     REQUIRE(write_diff(t.db, bans, &n));
     CHECK(n == 0);
-    clear_bans();
+    list.clear();
     REQUIRE(bans.load_all(t.db, &n) == 1);
     CHECK(n == 1);
-    CHECK(std::string(ban[2].victim) == "Other");
+    CHECK(std::string(list.at(2).victim) == "Other");
 
     /* no bans: an empty table, which loads as "empty" */
-    clear_bans();
+    list.clear();
     REQUIRE(bans.save_all(t.db));
-    ban[5].addr = 1;
+    list.set(5, "", "", 1);
     CHECK(bans.load_all(t.db, &n) == 0);
-    CHECK(maxban == 0);
-    clear_bans();
+    CHECK(list.size() == 0);
+    CHECK(list.at(5).addr == 0u);
 }
 
 TEST_CASE("import-dat: an old world's .dat files and banlist.dat into world.db, byte for byte")
@@ -155,7 +146,7 @@ TEST_CASE("import-dat: an old world's .dat files and banlist.dat into world.db, 
         before.push_back(read_file(d.path / "clean" / f));
     }
     {
-        std::string list(sizeof(int) + sizeof(ban), '\0');
+        std::string list(sizeof(int) + MAXBAN * sizeof(struct ban), '\0');
         struct ban b = {};
         int one = 1;
 
@@ -183,9 +174,9 @@ TEST_CASE("import-dat: an old world's .dat files and banlist.dat into world.db, 
 
         REQUIRE(storage().open());
         REQUIRE(world.write_image("after"));
-        CHECK(maxban == 1);
+        CHECK(game().bans.size() == 1);
         storage().close();
-        clear_bans();
+        game().bans.clear();
     }
     size_t i = 0;
     for (const char *f : files) {

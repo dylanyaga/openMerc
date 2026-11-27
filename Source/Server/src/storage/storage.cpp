@@ -11,7 +11,6 @@
 #include "storage/db/db_schema.h"
 #include "storage/snapshot.h"
 #include "storage/db/world_db.h"
-#include "storage/db/bans.h"
 #include "core/server.h"
 #include "app/config.h"
 #include "storage/storage.h"

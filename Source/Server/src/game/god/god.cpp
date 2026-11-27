@@ -19,7 +19,6 @@
 #include <unistd.h>
 
 #include "core/server.h"
-#include "storage/db/bans.h"
 #include "storage/storage.h"
 #include "app/config.h"
 #include "game/npc/driver.h"
@@ -2949,51 +2948,19 @@ void do_enemy(int cn, char *npc, char *victim)
     do_char_log(cn, 2, "%s is now an enemy of %s.\n", world.chars[cv].name, world.chars[co].name);
 }
 
-struct ban ban[MAXBAN];
-int maxban = 0;
-
-int god_read_banlist(void)
-{
-    int handle;
-
-    handle = open("banlist.dat", O_RDONLY);
-    if (handle == -1) {
-        return 0;
-    }
-
-    xread(handle, &maxban, sizeof(maxban));
-    xread(handle, ban, sizeof(ban));
-
-    close(handle);
-
-    return 1;
-}
-
-int god_is_banned(int addr)
-{
-    int n;
-
-    for (n = 0; n < maxban; n++) {
-        if ((ban[n].addr & 0x00ffffff) == (addr & 0x00ffffff)) {
-            return 1;
-        }
-    }
-
-    return 0;
-}
-
 int god_add_single_ban(int cn, int co, unsigned int addr)
 {
+    BanList &bans = game().bans;
     int n;
 
-    for (n = 0; n < maxban; n++) {
-        if ((ban[n].addr & 0x00ffffff) == (addr & 0x00ffffff)) {
+    for (n = 0; n < bans.size(); n++) {
+        if ((bans.at(n).addr & 0x00ffffff) == (addr & 0x00ffffff)) {
             do_char_log(cn, 2, "%s is already banned\n", world.chars[co].name);
             return 1;
         }
     }
-    for (n = 0; n < maxban; n++) {
-        if (!ban[n].addr) {
+    for (n = 0; n < bans.size(); n++) {
+        if (!bans.at(n).addr) {
             break;
         }
     }
@@ -3001,12 +2968,7 @@ int god_add_single_ban(int cn, int co, unsigned int addr)
         do_char_log(cn, 2, "Sorry, ban list is full.\n");
         return 1;
     }
-    strcpy(ban[n].creator, world.chars[cn].name);
-    strcpy(ban[n].victim, world.chars[co].name);
-    ban[n].addr = addr;
-    if (n == maxban) {
-        maxban = n + 1;
-    }
+    bans.set(n, world.chars[cn].name, world.chars[co].name, addr);
 
     do_char_log(cn, 2, "Banned %s (%d.%d.%d.%d)\n", world.chars[co].name, addr & 255, (addr >> 8) & 255,
                 (addr >> 16) & 255, addr >> 24);
@@ -3033,11 +2995,13 @@ void god_add_ban(int cn, int co)
 
 void god_del_ban(int cn, int nr)
 {
-    if (nr > maxban || !ban[nr].addr) {
+    BanList &bans = game().bans;
+
+    if (nr > bans.size() || !bans.at(nr).addr) {
         do_char_log(cn, 2, "Number out of bounds.\n");
         return;
     }
-    ban[nr].addr = 0;
+    bans.unban(nr);
     do_char_log(cn, 2, "Done.\n");
 
     storage().save_bans();
@@ -3045,14 +3009,17 @@ void god_del_ban(int cn, int nr)
 
 void god_list_ban(int cn)
 {
+    const BanList &bans = game().bans;
     int n;
 
-    for (n = 0; n < maxban; n++) {
-        if (!ban[n].addr) {
+    for (n = 0; n < bans.size(); n++) {
+        const struct ban &b = bans.at(n);
+
+        if (!b.addr) {
             continue;
         }
-        do_char_log(cn, 2, "%03d: %-10.10s %d.%d.%d.%d (%s)\n", n, ban[n].victim, ban[n].addr & 255,
-                    (ban[n].addr >> 8) & 255, (ban[n].addr >> 16) & 255, ban[n].addr >> 24, ban[n].creator);
+        do_char_log(cn, 2, "%03d: %-10.10s %d.%d.%d.%d (%s)\n", n, b.victim, b.addr & 255, (b.addr >> 8) & 255,
+                    (b.addr >> 16) & 255, b.addr >> 24, b.creator);
     }
 }
 
@@ -3067,30 +3034,6 @@ static std::string ban_addr_str(unsigned int addr)
     return buf;
 }
 
-/* one entry (class C net of addr); 1 = added, 0 = already banned, -1 = list full */
-static int ban_add_entry(const char *creator, const char *victim, unsigned int addr)
-{
-    int n;
-
-    for (n = 0; n < maxban; n++) {
-        if (ban[n].addr && (ban[n].addr & 0x00ffffff) == (addr & 0x00ffffff)) {
-            return 0;
-        }
-    }
-    for (n = 0; n < maxban && ban[n].addr; n++) {
-    }
-    if (n + 1 >= MAXBAN) {
-        return -1;
-    }
-    snprintf(ban[n].creator, sizeof(ban[n].creator), "%s", creator);
-    snprintf(ban[n].victim, sizeof(ban[n].victim), "%s", victim);
-    ban[n].addr = addr;
-    if (n == maxban) {
-        maxban = n + 1;
-    }
-    return 1;
-}
-
 /* ban every class C net character co was seen logging in from */
 int ban_character(const char *creator, int co, std::string &msg)
 {
@@ -3101,7 +3044,7 @@ int ban_character(const char *creator, int co, std::string &msg)
         if (!world.chars[co].data[n]) {
             continue;
         }
-        r = ban_add_entry(creator, world.chars[co].name, (unsigned int)world.chars[co].data[n]);
+        r = game().bans.add(creator, world.chars[co].name, (unsigned int)world.chars[co].data[n]);
         if (r < 0) {
             msg += "The ban list is full. ";
             break;
@@ -3121,7 +3064,7 @@ int ban_character(const char *creator, int co, std::string &msg)
 /* ban the class C net of an address */
 int ban_address(const char *creator, unsigned int addr, std::string &msg)
 {
-    int r = ban_add_entry(creator, "(address)", addr);
+    int r = game().bans.add(creator, "(address)", addr);
 
     msg = r > 0    ? "Banned " + ban_addr_str(addr) + " (class C)."
           : r == 0 ? ban_addr_str(addr) + " is already banned."
@@ -3132,24 +3075,29 @@ int ban_address(const char *creator, unsigned int addr, std::string &msg)
 
 bool ban_remove(int nr)
 {
-    if (nr < 0 || nr >= maxban || !ban[nr].addr) {
+    BanList &bans = game().bans;
+
+    if (nr < 0 || nr >= bans.size() || !bans.at(nr).addr) {
         return false;
     }
-    ban[nr].addr = 0;
+    bans.unban(nr);
     storage().save_bans();
     return true;
 }
 
 std::vector<std::string> ban_list(void)
 {
+    const BanList &bans = game().bans;
     std::vector<std::string> out;
     char buf[300];
     int n;
 
-    for (n = 0; n < maxban; n++) {
-        if (ban[n].addr) {
-            snprintf(buf, sizeof(buf), "%3d: %-20.20s %-15.15s (by %.79s)", n, ban[n].victim,
-                     ban_addr_str(ban[n].addr).c_str(), ban[n].creator);
+    for (n = 0; n < bans.size(); n++) {
+        const struct ban &b = bans.at(n);
+
+        if (b.addr) {
+            snprintf(buf, sizeof(buf), "%3d: %-20.20s %-15.15s (by %.79s)", n, b.victim, ban_addr_str(b.addr).c_str(),
+                     b.creator);
             out.push_back(buf);
         }
     }

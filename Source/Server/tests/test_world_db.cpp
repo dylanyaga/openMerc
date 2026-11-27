@@ -16,7 +16,7 @@
 #include "storage/db/record_fields.h"
 #include "storage/snapshot.h"
 #include "storage/db/world_db.h"
-#include "storage/db/bans.h"
+#include "app/game.h"
 #include "core/server.h"
 
 namespace {
@@ -181,8 +181,7 @@ TEST_CASE("world_db: the whole world round-trips byte for byte")
     std::vector<struct map> map(world.map.data(), world.map.data() + (size_t)MAPX * MAPY);
     struct global globs = *world.globals.data();
 
-    memset(ban, 0, sizeof(ban)); /* other tests leave bans behind */
-    maxban = 0;
+    game().bans.clear(); /* other tests leave bans behind */
     REQUIRE(world_db_save_all(t.db, tables, msg));
 
     memset(world.chars.data(), 0x11, sizeof(struct character) * MAXCHARS);

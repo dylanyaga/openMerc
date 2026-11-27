@@ -2081,9 +2081,9 @@ void plr_change(int nr)
                 put_u32(buf + 1, n);
                 if (in) {
                     put_s16(buf + 5, world.items[in].sprite[1]);
-                    put_s16(buf + 7, world.items[in].active * 16 / max(1, world.items[in].duration));
+                    put_s16(buf + 7, world.items[in].active * 16 / max(1u, world.items[in].duration));
                     cpl->spell[n] = in;
-                    cpl->active[n] = (world.items[in].active * 16 / max(1, world.items[in].duration));
+                    cpl->active[n] = (world.items[in].active * 16 / max(1u, world.items[in].duration));
                     world.items[in].flags &= ~IF_UPDATE;
                 } else {
                     put_s16(buf + 5, 0);

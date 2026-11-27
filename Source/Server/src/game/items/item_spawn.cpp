@@ -16,6 +16,20 @@
 #include "game/items/items.h"
 #include "core/funcs.h"
 
+/* max(50, min(cap, base * 5 + RANDOM(50))) exactly as the old min/max
+   macros computed it. They evaluated their arguments once to compare and
+   again for the result, so RANDOM(50) is rolled up to four times and the
+   value kept is not always the one compared. Legacy behaviour, kept on
+   purpose: a fix (one roll) changes the spawned NPCs, as its own change. */
+static int crystal_points(int cap, int base)
+{
+    auto capped = [&]() {
+        return cap < base * 5 + RANDOM(50) ? cap : base * 5 + RANDOM(50);
+    };
+
+    return 50 > capped() ? 50 : capped();
+}
+
 static int use_crystal_sub(int cn, int in)
 {
     int group, n, cnt, cc, base, pts = 0, m, z, tmp, sbase, miss = 0;
@@ -93,9 +107,9 @@ static int use_crystal_sub(int cn, int in)
         }
     }
 
-    world.chars[cc].hp[0] = max(50, min(world.chars[cc].hp[2], base * 5 + RANDOM(50)));
-    world.chars[cc].end[0] = max(50, min(world.chars[cc].end[2], base * 5 + RANDOM(50)));
-    world.chars[cc].mana[0] = max(50, min(world.chars[cc].mana[2], base * 5 + RANDOM(50)));
+    world.chars[cc].hp[0] = crystal_points(world.chars[cc].hp[2], base);
+    world.chars[cc].end[0] = crystal_points(world.chars[cc].end[2], base);
+    world.chars[cc].mana[0] = crystal_points(world.chars[cc].mana[2], base);
 
     // calculate experience
     for (z = 0; z < 5; z++) {

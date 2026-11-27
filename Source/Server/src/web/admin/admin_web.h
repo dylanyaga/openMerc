@@ -1,6 +1,5 @@
 /*
  * For the admin app's editors (admin_web.cpp has the logins and sessions).
- * std headers: include before server.h.
  */
 #ifndef OPENMERC_ADMIN_WEB_H
 #define OPENMERC_ADMIN_WEB_H

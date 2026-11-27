@@ -1,6 +1,5 @@
 /*
- * Between the web port's parts (web.cpp, admin_web.cpp); not for game code
- * (std headers: include before server.h).
+ * Between the web port's parts (web.cpp, admin_web.cpp); not for game code.
  */
 #ifndef OPENMERC_WEB_INTERNAL_H
 #define OPENMERC_WEB_INTERNAL_H

@@ -8,8 +8,6 @@
  * such limit. The rhythm is unchanged: game_loop calls io() on every 8th
  * tick, and io() keeps going while any socket is ready, up to 500 rounds.
  */
-/* include it before server.h, or after <vector> (gendefs.h defines min/max
-   macros that break the standard headers) */
 #ifndef OPENMERC_NETSERVER_H
 #define OPENMERC_NETSERVER_H
 

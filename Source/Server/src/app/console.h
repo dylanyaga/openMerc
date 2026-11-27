@@ -5,7 +5,6 @@
 #ifndef OPENMERC_CONSOLE_H
 #define OPENMERC_CONSOLE_H
 
-/* include <string> and <vector> before server.h (gendefs.h defines min/max macros) */
 #include <string>
 #include <vector>
 

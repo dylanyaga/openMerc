@@ -4766,7 +4766,7 @@ void do_look_item(int cn, int in)
         if (world.items[in].driver == IDR_EXPLORERPOINT) {
             int percent;
 
-            percent = min(100, 100 * (world.chars[cn].points_tot / 10) / (world.items[in].data[IDD_EXPLORE_EXP] + 1));
+            percent = min(100u, 100 * (world.chars[cn].points_tot / 10) / (world.items[in].data[IDD_EXPLORE_EXP] + 1));
 
             if (percent < 50) {
                 do_char_log(cn, 2, "You sense that it's too early in your career to touch this pole.\n");

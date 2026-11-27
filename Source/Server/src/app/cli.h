@@ -8,8 +8,6 @@
 #include <string>
 #include <vector>
 
-/* needs <string>, included before server.h (gendefs.h defines min/max macros) */
-
 struct ServeOptions {
     int port = 5555;
     /* --allow-dirty, --restore-if-dirty: accepted for old scripts and

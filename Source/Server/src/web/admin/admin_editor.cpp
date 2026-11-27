@@ -587,7 +587,6 @@ struct Change {
     std::string action, target, before, after;
 };
 
-/* (gendefs.h's min/max macros are in the way of std::min/max here) */
 int clamp(int v, int lo, int hi)
 {
     return v < lo ? lo : v > hi ? hi : v;

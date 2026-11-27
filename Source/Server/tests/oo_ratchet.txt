@@ -42,7 +42,6 @@ src/game/do.cpp items 361
 src/game/do.cpp map 38
 src/game/do.cpp player 2
 src/game/do.cpp intcn 129
-src/game/do.cpp global 1
 src/game/effect_behaviour.cpp chars 26
 src/game/effect_behaviour.cpp items 15
 src/game/effect_behaviour.cpp map 62

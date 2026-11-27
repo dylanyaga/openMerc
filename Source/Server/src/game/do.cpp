@@ -21,6 +21,8 @@
 #include <crypt.h>
 #include <math.h>
 
+#include <array>
+
 #include "core/server.h"
 #include "app/config.h"
 #include "app/game.h"
@@ -37,32 +39,48 @@ void do_look_player_equipment(int cn, char *cv);
 void do_steal_player(int cn, char *cv, char *ci);
 
 /* CS, 991113: Support for outwardly spiralling area with a single loop */
-int areaspiral[SPIRALSIZE] = {0, 0};
-
-/* This routine initializes areaspiral[] with a set of offsets from a given location
-   that form a spiral starting from a central point, where the offset is 0. */
-void initspiral()
+/* The offsets from a given location that form a spiral starting from a
+   central point, where the offset is 0: N, then W, S, E and N around each
+   ring out to AREASIZE. */
+static constexpr std::array<int, SPIRALSIZE> make_spiral(void)
 {
+    std::array<int, SPIRALSIZE> spiral{};
     int j, dist;
     int point = 0; // offset in array
 
-    areaspiral[point] = 0;
+    spiral[point] = 0;
     for (dist = 1; dist <= AREASIZE; dist++) {
-        areaspiral[++point] = -MAPX; // N
+        spiral[++point] = -MAPX; // N
         for (j = 2 * dist - 1; j; j--) {
-            areaspiral[++point] = -1; // W
+            spiral[++point] = -1; // W
         }
         for (j = 2 * dist; j; j--) {
-            areaspiral[++point] = MAPX; // S
+            spiral[++point] = MAPX; // S
         }
         for (j = 2 * dist; j; j--) {
-            areaspiral[++point] = 1; // E
+            spiral[++point] = 1; // E
         }
         for (j = 2 * dist; j; j--) {
-            areaspiral[++point] = -MAPX; // N
+            spiral[++point] = -MAPX; // N
         }
     }
+    return spiral;
 }
+
+static constexpr std::array<int, SPIRALSIZE> areaspiral = make_spiral();
+
+/* FNV-1a over the offsets */
+static constexpr unsigned long long spiral_digest(void)
+{
+    unsigned long long h = 0xcbf29ce484222325ULL;
+
+    for (int offset : areaspiral) {
+        h = (h ^ (unsigned long long)(unsigned)offset) * 0x100000001b3ULL;
+    }
+    return h;
+}
+/* the table the old code filled in at its first use */
+static_assert(spiral_digest() == 12285526274453749391ULL);
 
 void do_area_log(int cn, int co, int xs, int ys, int font, const char *format,
                  ...) // cn,co are the only ones NOT to get the message
@@ -109,9 +127,6 @@ void do_area_say1(int cn, int xs, int ys, const char *msg)
     if (IS_INVISIBLE(cn)) {
         invis = 1;
         sprintf(msg_invis, "Somebody says: \"%.300s\"\n", msg);
-    }
-    if (areaspiral[1] == 0) {
-        initspiral();
     }
     m = XY2M(xs, ys); // starting point
     for (j = 0; j < SPIRALSIZE; j++) {

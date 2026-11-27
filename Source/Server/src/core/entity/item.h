@@ -87,4 +87,10 @@ class Item {
     ItemId id_;
 };
 
+inline Item Character::held_item() const
+{
+    unsigned int in = rec().citem;
+    return in & 0x80000000 ? Item() : Item((int)in);
+}
+
 #endif

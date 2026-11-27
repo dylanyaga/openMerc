@@ -401,3 +401,18 @@ TEST_CASE("Corpse: a dead character's body says whether it was a player and how 
     CHECK_FALSE(Character(n).as_corpse());
     world.chars[n] = {};
 }
+
+TEST_CASE("Character::held_item(): the item in the hand, none when empty or money")
+{
+    OpenWorld w;
+    Character c(1);
+    unsigned int old = c->citem;
+
+    c->citem = 0;
+    CHECK_FALSE(c.held_item());
+    c->citem = 1234;
+    CHECK(c.held_item().nr() == 1234);
+    c->citem = 0x80000000u | 500; /* 500 gold in the hand */
+    CHECK_FALSE(c.held_item());
+    c->citem = old;
+}

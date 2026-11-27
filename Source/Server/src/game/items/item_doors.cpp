@@ -17,40 +17,44 @@
 #include "core/funcs.h"
 #include "app/game.h"
 
+/* the Black Stronghold's star and circle doors open when the four coins in
+   front of them show the right part, each turned its own way */
 int sub_door_driver(int cn, int in)
 {
-    if (world.items[in].data[IDD_DOOR_KEY] == 65500) {
+    Item door(in);
+    unsigned int key = door.data(IDD_DOOR_KEY);
+
+    if (key == DOOR_KEY_NEVER) {
         return 0;
     }
-    if (world.items[in].data[IDD_DOOR_KEY] == 65501 ||
-        world.items[in].data[IDD_DOOR_KEY] == 65502) // star door in black stronghold
+    if (key == DOOR_KEY_STAR || key == DOOR_KEY_CIRCLE) // star door in black stronghold
     {
-        int empty = 0, star = 0, circle = 0, in2, n;
-        static int loctab[4] = {344487, 343463, 344488, 343464};
+        int empty = 0, star = 0, circle = 0;
+        static const int loctab[4] = {344487, 343463, 344488, 343464};
 
-        for (n = 0; n < 4; n++) {
-            in2 = world.map[loctab[n]].it;
-            if (!in2) {
+        for (int n = 0; n < 4; n++) {
+            Item coin = Tile(loctab[n]).item();
+            if (!coin) {
                 continue;
             }
-            if (world.items[in2].data[IDD_COIN_ROTATION] != (unsigned int)n) {
+            if (coin.data(IDD_COIN_ROTATION) != (unsigned int)n) {
                 continue;
             }
 
-            if (world.items[in2].temp == IT_BSCOIN_STAR) {
+            if (coin->temp == IT_BSCOIN_STAR) {
                 star++;
             }
-            if (world.items[in2].temp == IT_BSCOIN_CIRCLE) {
+            if (coin->temp == IT_BSCOIN_CIRCLE) {
                 circle++;
             }
-            if (world.items[in2].temp == IT_BSCOIN_EMPTY) {
+            if (coin->temp == IT_BSCOIN_EMPTY) {
                 empty++;
             }
         }
 
-        if (world.items[in].data[IDD_DOOR_KEY] == 65501 && empty == 3 && star == 1) {
+        if (key == DOOR_KEY_STAR && empty == 3 && star == 1) {
             return 1;
-        } else if (world.items[in].data[IDD_DOOR_KEY] == 65502 && empty == 3 && circle == 1) {
+        } else if (key == DOOR_KEY_CIRCLE && empty == 3 && circle == 1) {
             return 1;
         } else {
             return 0;
@@ -60,129 +64,142 @@ int sub_door_driver(int cn, int in)
     return 0;
 }
 
+/* opens or closes a door (cn 0: the game, e.g. a lever); a locked door
+   wants its key in the hand or the backpack, or a lock pick in the hand */
 int use_door(int cn, int in)
 {
-    int in2, lock = 0, n, skill, power, temp, flags;
+    Character c(cn);
+    Item door(in);
+    int lock = 0;
 
-    if (world.map[world.items[in].x + world.items[in].y * MAPX].ch) {
+    if (Tile::at(door->x, door->y).character()) {
         return 0;
     }
 
-    if (world.items[in].data[IDD_DOOR_KEY]) {
-        if (cn == 0) {
+    unsigned int key = door.data(IDD_DOOR_KEY);
+    if (key) {
+        if (!c) {
             lock = 1;
-        } else if (world.items[in].data[IDD_DOOR_KEY] >= 65500) {
+        } else if (key >= DOOR_KEY_SPECIAL) {
             lock = sub_door_driver(cn, in);
-        } else if ((in2 = world.chars[cn].citem) != 0 && !(in2 & 0x80000000) &&
-                   world.items[in2].temp == world.items[in].data[IDD_DOOR_KEY]) {
+        } else if (Item held = c.held_item(); held && held->temp == key) {
             lock = 1;
-            if (world.items[in].data[IDD_DOOR_KEYVANISH]) {
-                world.chars[cn].citem = 0;
-                world.items[in2].used = USE_EMPTY;
+            if (door.data(IDD_DOOR_KEYVANISH)) {
+                c->citem = 0;
+                held->used = USE_EMPTY;
                 do_char_log(cn, 1, "The key vanished.\n");
             }
         } else {
+            int n;
             for (n = 0; n < 40; n++) {
-                if ((in2 = world.chars[cn].item[n]) != 0) {
-                    if (world.items[in2].temp == world.items[in].data[IDD_DOOR_KEY]) {
-                        break;
-                    }
+                Item carried((int)c->item[n]);
+                if (carried && carried->temp == key) {
+                    break;
                 }
             }
             if (n < 40) {
                 lock = 1;
-                if (world.items[in].data[IDD_DOOR_KEYVANISH]) {
-                    world.chars[cn].item[n] = 0;
-                    world.items[in2].used = USE_EMPTY;
+                if (door.data(IDD_DOOR_KEYVANISH)) {
+                    Item used_up((int)c->item[n]);
+                    c->item[n] = 0;
+                    used_up->used = USE_EMPTY;
                     do_char_log(cn, 1, "The key vanished.\n");
                 }
             }
         }
-        if (!lock && (in2 = world.chars[cn].citem) != 0 && !(in2 & 0x80000000) &&
-            world.items[in2].driver == IDR_LOCKPICK) // try to pick the lock
-        {
-            skill = world.chars[cn].skill[SK_LOCK][5] + world.items[in2].data[IDD_LOCKPICK_BONUS];
-            power = world.items[in].data[IDD_DOOR_PICKDIFF];
-            if (!power || skill < power + RANDOM(20)) {
-                do_char_log(cn, 0, "You failed to pick the lock.\n");
-            } else {
-                lock = 1;
+        if (!lock) {
+            Item pick = c.held_item();
+            if (pick && pick.driver() == IDR_LOCKPICK) // try to pick the lock
+            {
+                int skill = c->skill[SK_LOCK][5] + pick.data(IDD_LOCKPICK_BONUS);
+                int power = door.data(IDD_DOOR_PICKDIFF);
+                if (!power || skill < power + RANDOM(20)) {
+                    do_char_log(cn, 0, "You failed to pick the lock.\n");
+                } else {
+                    lock = 1;
+                }
+                item_damage_citem(cn, 1);
             }
-            item_damage_citem(cn, 1);
         }
-        if (world.items[in].data[IDD_DOOR_LOCKED] && !lock) {
+        if (door.data(IDD_DOOR_LOCKED) && !lock) {
             do_char_log(cn, 0, "It's locked and you don't have the right key.\n");
             return 0;
         }
     }
-    game().visibility.reset_go(world.items[in].x, world.items[in].y);
-    remove_lights(world.items[in].x, world.items[in].y);
 
-    do_area_sound(0, 0, world.items[in].x, world.items[in].y, 10);
+    int x = door->x, y = door->y;
 
-    if (!world.items[in].active) {
-        world.items[in].flags &= ~(IF_MOVEBLOCK | IF_SIGHTBLOCK);
-        world.items[in].data[IDD_DOOR_LOCKED] = 0;
+    game().visibility.reset_go(x, y);
+    remove_lights(x, y);
+
+    do_area_sound(0, 0, x, y, 10);
+
+    if (!door->active) {
+        door->flags &= ~(IF_MOVEBLOCK | IF_SIGHTBLOCK);
+        door.set_data(IDD_DOOR_LOCKED, 0);
     } else {
-        temp = world.items[in].temp;
-        flags = world.item_templates[temp].flags & IF_SIGHTBLOCK;
+        unsigned long long sight = door.tmpl()->flags & IF_SIGHTBLOCK;
 
-        world.items[in].flags |= IF_MOVEBLOCK | flags;
+        door->flags |= IF_MOVEBLOCK | sight;
         if (lock) {
-            world.items[in].data[IDD_DOOR_LOCKED] = 1;
+            door.set_data(IDD_DOOR_LOCKED, 1);
         }
     }
-    game().visibility.reset_go(world.items[in].x, world.items[in].y);
-    add_lights(world.items[in].x, world.items[in].y);
-    do_area_notify(cn, 0, world.chars[cn].x, world.chars[cn].y, NT_SEE, cn, 0, 0, 0);
+    game().visibility.reset_go(x, y);
+    add_lights(x, y);
+    do_area_notify(cn, 0, c->x, c->y, NT_SEE, cn, 0, 0, 0);
 
     return 1;
 }
 
+/* switches the door (or other item) on the tile it names */
 int use_lever(int cn, int in)
 {
-    int in2, m;
+    Item target = Tile((int)Item(in).data(IDD_LEVER_TARGET)).item();
 
-    m = world.items[in].data[IDD_LEVER_TARGET];
-    in2 = world.map[m].it;
-
-    if (!in2) {
+    if (!target) {
         return 0;
     }
-    if (world.items[in2].active) {
+    if (target->active) {
         return 0;
     }
 
-    use_driver(0, in2, 0);
-    world.items[in2].active = world.items[in2].duration;
-    if (world.items[in2].light[0] != world.items[in2].light[1]) {
-        do_add_light(world.items[in2].x, world.items[in2].y, world.items[in2].light[1] - world.items[in2].light[0]);
+    use_driver(0, target.nr(), 0);
+    target->active = target->duration;
+    if (target->light[0] != target->light[1]) {
+        do_add_light(target->x, target->y, target->light[1] - target->light[0]);
     }
 
     return 1;
 }
 
+/* only the Seyan'du (and the game) open it */
 int use_seyan_door(int cn, int in)
 {
-    if (cn && !(world.chars[cn].kindred & KIN_SEYAN_DU)) {
+    Character c(cn);
+
+    if (c && !(c->kindred & KIN_SEYAN_DU)) {
         return 0;
     } else {
         return use_door(cn, in);
     }
 }
 
+/* a Black Stronghold coin part turns a quarter */
 int use_rotate(int cn, int in)
 {
+    Item coin(in);
+
     if (!cn) {
         return 0;
     }
 
-    world.items[in].data[IDD_COIN_ROTATION]++;
-    if (world.items[in].data[IDD_COIN_ROTATION] > 3) {
-        world.items[in].data[IDD_COIN_ROTATION] = 0;
+    coin.set_data(IDD_COIN_ROTATION, coin.data(IDD_COIN_ROTATION) + 1);
+    if (coin.data(IDD_COIN_ROTATION) > 3) {
+        coin.set_data(IDD_COIN_ROTATION, 0);
     }
-    world.items[in].sprite[0] = world.items[in].data[IDD_COIN_SPRITE] + world.items[in].data[IDD_COIN_ROTATION];
-    world.items[in].flags |= IF_UPDATE;
+    coin->sprite[0] = coin.data(IDD_COIN_SPRITE) + coin.data(IDD_COIN_ROTATION);
+    coin->flags |= IF_UPDATE;
 
     return 1;
 }

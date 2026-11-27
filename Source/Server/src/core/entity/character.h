@@ -164,6 +164,10 @@ class Character {
         return Character(rec().data[CHD_COMPANION]);
     } /* players */
 
+    /* the item in the hand (citem): none when empty or when it is money
+       (bit 31 set, the amount below it); core/entity/item.h */
+    Item held_item() const;
+
     /* place */
     int x() const
     {

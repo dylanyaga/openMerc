@@ -93,8 +93,7 @@ enum {
  */
 enum {
     /* IDR_DOOR, IDR_INVISDOOR (also hard-coded item 15220, the lab 13 doors) */
-    IDD_DOOR_KEY =
-            0, /* key template; 0 = no lock; 65500 = never opens, 65501/65502 = Black Stronghold star/circle doors */
+    IDD_DOOR_KEY = 0,       /* key template; 0 = no lock; DOOR_KEY_* below: no key opens it */
     IDD_DOOR_LOCKED = 1,    /* locked (set when closed with the key) */
     IDD_DOOR_PICKDIFF = 2,  /* lock-picking difficulty, 0 = can't be picked */
     IDD_DOOR_KEYVANISH = 3, /* the key is used up */
@@ -224,6 +223,14 @@ enum {
     IDD_ARENA_TO = 2,    /* bottom right */
     /* any item with IF_HIDDEN */
     IDD_HIDDEN_DIFFICULTY = 9, /* added to the search difficulty */
+};
+
+/* IDD_DOOR_KEY values above the templates: no key opens these doors */
+enum {
+    DOOR_KEY_SPECIAL = 65500, /* this and above */
+    DOOR_KEY_NEVER = 65500,   /* no key unlocks it (the game still can) */
+    DOOR_KEY_STAR = 65501,    /* Black Stronghold: the coins show one star part, the rest empty */
+    DOOR_KEY_CIRCLE = 65502,  /* Black Stronghold: the coins show one circle part, the rest empty */
 };
 
 #endif

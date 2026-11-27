@@ -162,16 +162,11 @@ void god_shutup(int cn, int co);
 
 // ---- do ----
 void do_attack(int cn, int co, int surround);
-int do_char_can_see(int cn, int co);
-int do_char_can_see_item(int cn, int in);
-int do_lookup_char(const char *name);
-int do_lookup_char_self(const char *name, int cn);
 
 int do_store_item(int cn);
 int do_swap_item(int cn, int n);
 void do_look_char(int cn, int co, int godflag, int autoflag, int lootflag);
 void do_look_item(int cn, int in);
-int do_char_calc_light(int cn, int light);
 void do_say(int cn, char *text);
 int do_char_score(int cn);
 int do_char_can_flee(int cn);
@@ -194,7 +189,6 @@ int may_attack_msg(int cn, int co, int msg);
 int do_maygive(int cn, int co, int in);
 int do_item_value(int in);
 void do_check_new_level(int cn);
-int invis_level(int cn);
 int dbatoi(const char *text);
 int dbatoi_self(int cn, const char *text);
 void do_seen(int cn, char *cco);

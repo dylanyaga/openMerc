@@ -237,6 +237,46 @@ class Character {
 	   (was do_npc_shout; costly: it looks at every character) */
     void call_for_help(int type, int dat1, int dat2, int dat3, int dat4) const;
 
+    /* sight (game/sight.cpp) */
+    /* how far up its invisibility reaches: 15 greater invisible, 10 god, 5
+	   imp or usurping, 2 staff, else 1; an invisible character is seen
+	   only by those whose level is at least its own (was invis_level) */
+    int invis_level() const
+    {
+        if (has(CF_GREATERINV)) {
+            return 15;
+        }
+        if (has(CF_GOD)) {
+            return 10;
+        }
+        if (has(CF_IMP | CF_USURP)) {
+            return 5;
+        }
+        if (has(CF_STAFF)) {
+            return 2;
+        }
+        return 1;
+    }
+    /* whether this character sees co: 0 not, else how hard (1 clearly, up
+	   to 200; stealth, perception, light, line of sight); itself always 1
+	   (was do_char_can_see) */
+    int sees(Character co) const;
+    /* the same for an item on the ground; hidden items are harder (was
+	   do_char_can_see_item) */
+    int sees(Item it) const;
+    /* the light this character makes out of <light> (perception; at least
+	   5 with infrared sight; was do_char_calc_light) */
+    int light_seen(int light) const;
+
+    /* lookup (game/lookup.cpp) */
+    /* the character called <name> (2 letters at least, any case): an exact
+	   name at once, else the first whose name starts with it, a player
+	   online before one logged out before an NPC; none if no one (was
+	   do_lookup_char) */
+    static Character find(const char *name);
+    /* the same, and "self" is this character (was do_lookup_char_self) */
+    Character find_named(const char *name) const;
+
     /* values (game/stats.cpp) */
     /* have the tick recompute its values before it acts next, and save it
 	   with the next snapshot (was do_update_char) */

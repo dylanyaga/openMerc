@@ -467,7 +467,7 @@ bool Riddles::hear(Character speaker, const char *text)
     }
 
     // does the player see the riddler?
-    if (!do_char_can_see(cn, riddler)) {
+    if (!Character(cn).sees(Character(riddler))) {
         return false;
     }
 

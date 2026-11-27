@@ -35,71 +35,6 @@ void do_look_player_inventory(int cn, char *cv);
 void do_look_player_equipment(int cn, char *cv);
 void do_steal_player(int cn, char *cv, char *ci);
 
-/* CS, 991204: Match on partial names */
-int do_lookup_char(const char *name)
-{
-    int n;
-    char matchname[100];
-    int len;
-    int bestmatch = 0;
-    int quality = 0; // 1 = npc 2 = inactive plr 3 = active plr
-
-    len = strlen(name);
-    if (len < 2) {
-        return 0;
-    }
-    sprintf(matchname, "%-.90s", name);
-
-    for (n = 1; n < MAXCHARS; n++) {
-        if (world.chars[n].used != USE_ACTIVE && world.chars[n].used != USE_NONACTIVE) {
-            continue;
-        }
-        if (world.chars[n].flags & CF_BODY) {
-            continue;
-        }
-        if (strncasecmp(world.chars[n].name, matchname, len)) {
-            continue;
-        }
-        if (strlen(world.chars[n].name) == (size_t)len) // perfect match
-        {
-            bestmatch = n;
-            break;
-        }
-        if (world.chars[n].flags & (CF_PLAYER | CF_USURP)) {
-            if (world.chars[n].x != 0) // active plr
-            {
-                if (quality < 3) {
-                    bestmatch = n;
-                    quality = 3;
-                }
-            } else // inactive plr
-            {
-                if (quality < 2) {
-                    bestmatch = n;
-                    quality = 2;
-                }
-            }
-        } else // NPC
-        {
-            if (quality < 1) {
-                bestmatch = n;
-                quality = 1;
-            }
-        }
-    }
-    return bestmatch;
-}
-
-/* look up a character by name.
-   special case "self" returns the looker. */
-int do_lookup_char_self(const char *name, int cn)
-{
-    if (!strcasecmp(name, "self")) {
-        return cn;
-    }
-    return do_lookup_char(name);
-}
-
 int do_is_ignore(int cn, int co, int flag)
 {
     int n;
@@ -131,13 +66,13 @@ void do_tell(int cn, char *con, char *text)
         return;
     }
 
-    co = do_lookup_char(con);
+    co = Character::find(con).nr();
     if (!co) {
         Character(cn).log(0, "Unknown name: %s\n", con);
         return;
     }
     if (!(world.chars[co].flags & (CF_PLAYER)) || world.chars[co].used != USE_ACTIVE ||
-        ((world.chars[co].flags & CF_INVISIBLE) && invis_level(cn) < invis_level(co)) ||
+        ((world.chars[co].flags & CF_INVISIBLE) && Character(cn).invis_level() < Character(co).invis_level()) ||
         (!(world.chars[cn].flags & CF_GOD) && ((world.chars[co].flags & CF_NOTELL) || do_is_ignore(cn, co, 0)))) {
         Character(cn).log(0, "%s is not listening\n", world.chars[co].name);
         return;
@@ -158,7 +93,7 @@ void do_tell(int cn, char *con, char *text)
         return;
     }
 
-    if ((world.chars[cn].flags & CF_INVISIBLE) && invis_level(cn) > invis_level(co)) {
+    if ((world.chars[cn].flags & CF_INVISIBLE) && Character(cn).invis_level() > Character(co).invis_level()) {
         sprintf(buf, "Somebody tells you: \"%.200s\"\n", text);
     } else {
         sprintf(buf, "%s tells you: \"%.200s\"\n", world.chars[cn].name, text);
@@ -550,7 +485,7 @@ void do_group(int cn, char *name)
             }
         }
     } else {
-        co = do_lookup_char(name);
+        co = Character::find(name).nr();
         if (co == 0) {
             Character(cn).log(0, "Sorry, I cannot find \"%s\".\n", name);
             return;
@@ -563,7 +498,8 @@ void do_group(int cn, char *name)
             Character(cn).log(0, "Sorry, %s is not a player.\n", name);
             return;
         }
-        if (world.chars[co].used != USE_ACTIVE || (IS_INVISIBLE(co) && (invis_level(cn) < invis_level(co)))) {
+        if (world.chars[co].used != USE_ACTIVE ||
+            (IS_INVISIBLE(co) && (Character(cn).invis_level() < Character(co).invis_level()))) {
             Character(cn).log(0, "Sorry, %s seems not to be online.\n", name);
             for (n = 1; n < 10; n++) {
                 if (world.chars[cn].data[n] == co) {
@@ -641,7 +577,7 @@ void do_ignore(int cn, char *name, int flag)
             Character(cn).log(1, "%15.15s\n", world.chars[co].name);
         }
     } else {
-        co = do_lookup_char(name);
+        co = Character::find(name).nr();
         if (co == 0) {
             Character(cn).log(0, "Sorry, I cannot find \"%s\".\n", name);
             return;
@@ -684,7 +620,7 @@ void do_follow(int cn, char *name)
         }
         return;
     }
-    co = do_lookup_char_self(name, cn);
+    co = Character(cn).find_named(name).nr();
     if (!co) {
         Character(cn).log(0, "Sorry, I cannot find %s.\n", name);
         return;
@@ -696,7 +632,8 @@ void do_follow(int cn, char *name)
         return;
     }
     /* CS, 991127: No #FOLLOW of invisible Imps */
-    if (world.chars[co].flags & (CF_INVISIBLE | CF_NOWHO) && invis_level(co) > invis_level(cn)) {
+    if (world.chars[co].flags & (CF_INVISIBLE | CF_NOWHO) &&
+        Character(co).invis_level() > Character(cn).invis_level()) {
         Character(cn).log(0, "Sorry, I cannot find %s.\n", name);
         return;
     }
@@ -1080,7 +1017,7 @@ int dbatoi_self(int cn, const char *text)
     if (isdigit(*text)) {
         return atoi(text);
     } else {
-        return do_lookup_char_self(text, cn);
+        return Character(cn).find_named(text).nr();
     }
 }
 
@@ -1092,7 +1029,7 @@ int dbatoi(const char *text)
     if (isdigit(*text)) {
         return atoi(text);
     } else {
-        return do_lookup_char(text);
+        return Character::find(text).nr();
     }
 }
 
@@ -2740,13 +2677,13 @@ void do_give_exp(int cn, int p, int gflag, int rank)
     if (gflag) {
         if (world.chars[cn].flags & (CF_PLAYER)) {
             for (n = 1, c = 1; n < 10; n++) {
-                if ((co = world.chars[cn].data[n]) != 0 && isgroup(co, cn) && do_char_can_see(cn, co)) {
+                if ((co = world.chars[cn].data[n]) != 0 && isgroup(co, cn) && Character(cn).sees(Character(co))) {
                     c++;
                 }
             }
 
             for (n = 1, s = 0; n < 10; n++) {
-                if ((co = world.chars[cn].data[n]) != 0 && isgroup(co, cn) && do_char_can_see(cn, co)) {
+                if ((co = world.chars[cn].data[n]) != 0 && isgroup(co, cn) && Character(cn).sees(Character(co))) {
                     do_give_exp(co, p / c, 0, rank);
                     s += p / c;
                 }
@@ -3271,172 +3208,6 @@ void do_give(int cn, int co)
     Character(co).notify(NT_GIVE, cn, in, 0, 0);
 }
 
-int invis_level(int cn)
-{
-    if (world.chars[cn].flags & CF_GREATERINV) {
-        return 15;
-    }
-    if (world.chars[cn].flags & CF_GOD) {
-        return 10;
-    }
-    if (world.chars[cn].flags & (CF_IMP | CF_USURP)) {
-        return 5;
-    }
-    if (world.chars[cn].flags & CF_STAFF) {
-        return 2;
-    }
-    return 1;
-}
-
-int do_char_can_see(int cn, int co)
-{
-    int d, d1, d2, light, rd;
-    unsigned long long prof;
-
-    if (cn == co) {
-        return 1;
-    }
-
-    if (world.chars[co].used != USE_ACTIVE) {
-        return 0;
-    }
-    if ((world.chars[co].flags & CF_INVISIBLE) && invis_level(cn) < invis_level(co)) {
-        return 0;
-    }
-    if (world.chars[co].flags & CF_BODY) {
-        return 0;
-    }
-
-    prof = game().profiler.start();
-
-    // raw distance:
-    d1 = abs(world.chars[cn].x - world.chars[co].x);
-
-    d2 = abs(world.chars[cn].y - world.chars[co].y);
-
-    rd = d = d1 * d1 + d2 * d2;
-
-    if (d > 1000) {
-        game().profiler.stop(21, prof);
-        return 0;
-    } // save some time...
-
-    // modify by perception and stealth:
-    if (world.chars[co].mode == 0) {
-        d = (d * (world.chars[co].skill[SK_STEALTH][5] + 20)) / 20;
-    } else if (world.chars[co].mode == 1) {
-        d = (d * (world.chars[co].skill[SK_STEALTH][5] + 50)) / 50;
-    } else {
-        d = (d * (world.chars[co].skill[SK_STEALTH][5] + 100)) / 100;
-    }
-
-    d -= world.chars[cn].skill[SK_PERCEPT][5] * 2;
-
-    // modify by light:
-    if (!(world.chars[cn].flags & CF_INFRARED)) {
-        light = max(world.map[world.chars[co].x + world.chars[co].y * MAPX].light,
-                    Tile::at(world.chars[co].x, world.chars[co].y).daylight());
-        light = do_char_calc_light(cn, light);
-
-        if (light == 0) {
-            game().profiler.stop(21, prof);
-            return 0;
-        }
-        if (light > 64) {
-            light = 64;
-        }
-        d += (64 - light) * 2;
-    }
-
-    if (rd < 3 && d > 70) {
-        d = 70;
-    }
-    if (d > 200) {
-        game().profiler.stop(21, prof);
-        return 0;
-    }
-
-    if (!game().visibility.can_see(Character(cn), world.chars[cn].x, world.chars[cn].y, world.chars[co].x,
-                                   world.chars[co].y, 15)) {
-        game().profiler.stop(21, prof);
-        return 0;
-    }
-
-    game().profiler.stop(21, prof);
-
-    if (d < 1) {
-        return 1;
-    }
-
-    return d;
-}
-
-int do_char_can_see_item(int cn, int in)
-{
-    int d, d1, d2, light, rd;
-    unsigned long long prof;
-
-    if (world.items[in].used != USE_ACTIVE) {
-        return 0;
-    }
-
-    // raw distance:
-    d1 = abs(world.chars[cn].x - world.items[in].x);
-
-    d2 = abs(world.chars[cn].y - world.items[in].y);
-
-    rd = d = d1 * d1 + d2 * d2;
-
-    if (d > 1000) {
-        return 0; // save some time...
-    }
-    prof = game().profiler.start();
-
-    // modify by perception
-    d += 50 - world.chars[cn].skill[SK_PERCEPT][5] * 2;
-
-    // modify by light:
-    if (!(world.chars[cn].flags & CF_INFRARED)) {
-        light = max(world.map[world.items[in].x + world.items[in].y * MAPX].light,
-                    Tile::at(world.items[in].x, world.items[in].y).daylight());
-        light = do_char_calc_light(cn, light);
-
-        if (light == 0) {
-            game().profiler.stop(22, prof);
-            return 0;
-        }
-        if (light > 64) {
-            light = 64;
-        }
-        d += (64 - light) * 3;
-    }
-
-    if (world.items[in].flags & IF_HIDDEN) {
-        d += world.items[in].data[IDD_HIDDEN_DIFFICULTY];
-    } else if (rd < 3 && d > 200) {
-        d = 200;
-    }
-
-    if (d > 200) {
-        game().profiler.stop(22, prof);
-        return 0;
-    }
-
-    if (!game().visibility.can_see(Character(cn), world.chars[cn].x, world.chars[cn].y, world.items[in].x,
-                                   world.items[in].y, 15)) {
-        game().profiler.stop(22, prof);
-        return 0;
-    }
-
-    game().profiler.stop(22, prof);
-
-    if (d < 1) {
-        return 1;
-    }
-
-    return d;
-}
-
 int do_item_value(int in)
 {
     if (in < 1 || in >= MAXITEM) {
@@ -3467,7 +3238,7 @@ void do_look_item(int cn, int in)
             break;
         }
     }
-    if (!flag && !do_char_can_see_item(cn, in)) {
+    if (!flag && !Character(cn).sees(Item(in))) {
         return;
     }
 
@@ -3587,7 +3358,7 @@ void do_shop_char(int cn, int co, int nr)
     if (!(world.chars[co].flags & CF_MERCHANT) && !(world.chars[co].flags & CF_BODY)) {
         return;
     }
-    if (!(world.chars[co].flags & CF_BODY) && !do_char_can_see(cn, co)) {
+    if (!(world.chars[co].flags & CF_BODY) && !Character(cn).sees(Character(co))) {
         return;
     }
     if ((world.chars[co].flags & CF_BODY) &&
@@ -3890,7 +3661,7 @@ void do_look_char(int cn, int co, int godflag, int autoflag, int lootflag)
     if (godflag || (world.chars[co].flags & CF_BODY)) {
         p = 1;
     } else {
-        p = do_char_can_see(cn, co);
+        p = Character(cn).sees(Character(co));
     }
     if (!p) {
         return;

@@ -2378,27 +2378,6 @@ void char_play_sound(int cn, int sound, int vol, int pan)
     xsend(nr, buf, 13);
 }
 
-int do_char_calc_light(int cn, int light)
-{
-    int val;
-
-    if (light == 0 && world.chars[cn].skill[SK_PERCEPT][5] > 150) {
-        light = 1;
-    }
-
-    val = light * min(world.chars[cn].skill[SK_PERCEPT][5], 10) / 10;
-
-    if (val > 255) {
-        val = 255;
-    }
-
-    if ((world.chars[cn].flags & CF_INFRARED) && val < 5) {
-        val = 5;
-    }
-
-    return val;
-}
-
 static void inline empty_field(struct cmap *smap, int n)
 {
     smap[n].ba_sprite = SPR_EMPTY;
@@ -2579,7 +2558,7 @@ void plr_getmap_complete(int nr)
             tmp = Tile(m).daylight();
 
             light = max(world.map[m].light, tmp);
-            light = do_char_calc_light(cn, light);
+            light = Character(cn).light_seen(light);
             if (light <= 5 && (world.chars[cn].flags & CF_INFRARED)) {
                 infra = 1;
             } else {
@@ -2700,7 +2679,7 @@ void plr_getmap_complete(int nr)
             // --- End of ba_sprite -----
 
             // --- Begin of Character ----- - also sets flags
-            if (visible && (co = world.map[m].ch) != 0 && (tmp = do_char_can_see(cn, co)) != 0) {
+            if (visible && (co = world.map[m].ch) != 0 && (tmp = Character(cn).sees(Character(co))) != 0) {
                 if (!world.chars[co].sprite_override) {
                     smap[n].ch_sprite = world.chars[co].sprite;
                 } else {
@@ -2739,7 +2718,7 @@ void plr_getmap_complete(int nr)
                 smap[n].it_sprite = world.map[m].fsprite;
                 smap[n].it_status = 0;
             } else if ((co = world.map[m].it) != 0 && (!(world.items[co].flags & (IF_TAKE | IF_HIDDEN)) ||
-                                                       (visible && do_char_can_see_item(cn, co)))) {
+                                                       (visible && Character(cn).sees(Item(co))))) {
                 if (world.items[co].active) {
                     smap[n].it_sprite = world.items[co].sprite[1];
                     smap[n].it_status = world.items[co].status[1];
@@ -2825,7 +2804,7 @@ void plr_getmap_fast(int nr)
             tmp = Tile(m).daylight();
 
             light = max(world.map[m].light, tmp);
-            light = do_char_calc_light(cn, light);
+            light = Character(cn).light_seen(light);
             if (light <= 5 && (world.chars[cn].flags & CF_INFRARED)) {
                 infra = 1;
             } else {
@@ -2940,7 +2919,7 @@ void plr_getmap_fast(int nr)
             smap[n].ba_sprite = world.map[m].sprite;
 
             // character
-            if (visible && (co = world.map[m].ch) != 0 && (tmp = do_char_can_see(cn, co)) != 0) {
+            if (visible && (co = world.map[m].ch) != 0 && (tmp = Character(cn).sees(Character(co))) != 0) {
                 if (!world.chars[co].sprite_override) {
                     smap[n].ch_sprite = world.chars[co].sprite;
                 } else {
@@ -2978,7 +2957,7 @@ void plr_getmap_fast(int nr)
                 smap[n].it_sprite = world.map[m].fsprite;
                 smap[n].it_status = 0;
             } else if ((co = world.map[m].it) != 0 && (!(world.items[co].flags & (IF_TAKE | IF_HIDDEN)) ||
-                                                       (visible && do_char_can_see_item(cn, co)))) {
+                                                       (visible && Character(cn).sees(Item(co))))) {
                 if (world.items[co].active) {
                     smap[n].it_sprite = world.items[co].sprite[1];
                     smap[n].it_status = world.items[co].status[1];

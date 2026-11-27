@@ -336,7 +336,7 @@ int char_attack_char(int cn, int co)
         return -1;
     }
 
-    if (world.chars[co].used != USE_ACTIVE || do_char_can_see(cn, co) == 0 || cn == co ||
+    if (world.chars[co].used != USE_ACTIVE || Character(cn).sees(Character(co)) == 0 || cn == co ||
         (world.chars[co].flags & CF_BODY) || (world.chars[co].flags & CF_STONED)) {
         return -1;
     }
@@ -430,7 +430,7 @@ int char_give_char(int cn, int co)
         return -1;
     }
 
-    if (world.chars[co].used != USE_ACTIVE || do_char_can_see(cn, co) == 0 || cn == co) {
+    if (world.chars[co].used != USE_ACTIVE || Character(cn).sees(Character(co)) == 0 || cn == co) {
         return -1;
     }
 

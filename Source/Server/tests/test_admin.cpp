@@ -162,14 +162,14 @@ TEST_CASE("prefix(): the god-command abbreviation rule")
     CHECK_FALSE(prefix("", "help")); /* empty never matches */
 }
 
-TEST_CASE("do_lookup_char: exact names and unique prefixes")
+TEST_CASE("Character::find: exact names and unique prefixes")
 {
     OpenWorld w;
     int a = make_player("Zyxwvutest");
     int b = make_player("Zyxwvuother");
 
-    CHECK(do_lookup_char("Zyxwvutest") == a);
-    CHECK(do_lookup_char("zyxwvuOTHER") == b);
-    CHECK(do_lookup_char("z") == 0); /* too short */
-    CHECK(do_lookup_char("Nosuchcharacterzz") == 0);
+    CHECK(Character::find("Zyxwvutest").nr() == a);
+    CHECK(Character::find("zyxwvuOTHER").nr() == b);
+    CHECK(Character::find("z").nr() == 0); /* too short */
+    CHECK(Character::find("Nosuchcharacterzz").nr() == 0);
 }

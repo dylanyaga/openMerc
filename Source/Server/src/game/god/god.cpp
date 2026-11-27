@@ -783,7 +783,8 @@ void god_info(int cn, int co)
     pos_x = world.chars[co].x;
     pos_y = world.chars[co].y;
     if (!IS_IMP(cn) && !IS_USURP(cn) &&
-        ((world.chars[co].flags & (CF_INVISIBLE | CF_NOWHO)) && invis_level(co) > invis_level(cn))) {
+        ((world.chars[co].flags & (CF_INVISIBLE | CF_NOWHO)) &&
+         Character(co).invis_level() > Character(cn).invis_level())) {
         pos_x = pos_y = 0;
     }
     if (pos_x != 0 || pos_y != 0) {
@@ -966,7 +967,7 @@ void god_who(int cn)
             }
             font = 3; // Usurped mobs are blue for imps
         } else if (IS_INVISIBLE(n)) {
-            if (invis_level(cn) < invis_level(n)) {
+            if (Character(cn).invis_level() < Character(n).invis_level()) {
                 continue;
             }
             font = 0; // Invisible chars are red for highers
@@ -1171,7 +1172,7 @@ int invis(int looker, int target)
     if (!(world.chars[target].flags & CF_INVISIBLE)) {
         return 0;
     }
-    if (invis_level(looker) >= invis_level(target)) {
+    if (Character(looker).invis_level() >= Character(target).invis_level()) {
         return 0;
     }
 

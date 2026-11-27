@@ -142,7 +142,7 @@ TEST_CASE("rules: what characters can see, and where they can go")
     REQUIRE(npcs.size() == 40);
     for (int cn : npcs) {
         for (int co : npcs) {
-            d.add(do_char_can_see(cn, co));
+            d.add(Character(cn).sees(Character(co)));
         }
         int x = world.chars[cn].x, y = world.chars[cn].y;
         for (int dx = -6; dx <= 6; dx += 2) {
@@ -2265,7 +2265,7 @@ TEST_CASE("rules: who sees whom and which items: invisibility, stealth, percepti
                 world.chars[probe].flags |= inv_flags[b];
             }
         }
-        d.add(invis_level(probe));
+        d.add(Character(probe).invis_level());
     }
     /* the light a character makes out */
     for (int light = 0; light < 300; light += 3) {
@@ -2273,7 +2273,7 @@ TEST_CASE("rules: who sees whom and which items: invisibility, stealth, percepti
             for (int infra = 0; infra < 2; infra++) {
                 world.chars[probe].skill[SK_PERCEPT][5] = pc;
                 world.chars[probe].flags = infra ? CF_INFRARED : 0;
-                d.add(do_char_calc_light(probe, light));
+                d.add(Character(probe).light_seen(light));
             }
         }
     }
@@ -2349,7 +2349,7 @@ TEST_CASE("rules: who sees whom and which items: invisibility, stealth, percepti
                     world.chars[co].skill[SK_STEALTH][5] = r.next(2) ? r.range(0, 255) : 0;
                     world.map[m].light = r.next(3) ? r.range(0, 100) : 0;
                 }
-                int v = do_char_can_see(cn, co);
+                int v = Character(cn).sees(Character(co));
                 d.add(v);
                 v ? seen++ : unseen++;
                 world.chars[co] = them;
@@ -2367,7 +2367,7 @@ TEST_CASE("rules: who sees whom and which items: invisibility, stealth, percepti
                     world.items[in].used = USE_EMPTY;
                 }
                 world.map[m].light = r.next(3) ? r.range(0, 100) : 0;
-                int v = do_char_can_see_item(cn, in);
+                int v = Character(cn).sees(Item(in));
                 d.add(v);
                 v ? items_seen++ : items_unseen++;
                 world.items[in] = it;
@@ -2443,16 +2443,16 @@ TEST_CASE("rules: finding a character by name: prefixes, exact names, players be
         names.push_back(up);
     }
     for (const std::string &n : names) {
-        d.add(do_lookup_char(n.c_str()));
-        d.add(do_lookup_char_self(n.c_str(), npc));
+        d.add(Character::find(n.c_str()).nr());
+        d.add(Character(npc).find_named(n.c_str()).nr());
     }
     /* a body by its name is not found; a used-up slot neither */
     world.chars[pb].flags |= CF_BODY;
-    d.add(do_lookup_char("Qwertzbaz"));
-    d.add(do_lookup_char("Qwertzba"));
+    d.add(Character::find("Qwertzbaz").nr());
+    d.add(Character::find("Qwertzba").nr());
     world.chars[pa].used = USE_EMPTY;
-    d.add(do_lookup_char("Qwertzba"));
-    d.add(do_lookup_char("Qwertz"));
+    d.add(Character::find("Qwertzba").nr());
+    d.add(Character::find("Qwertz").nr());
     MESSAGE("names ", names.size(), ", digest ", d.h);
     CHECK(d.h == 12640339547519785268ULL);
 }

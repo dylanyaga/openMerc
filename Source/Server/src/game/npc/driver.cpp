@@ -331,7 +331,7 @@ int npc_gotattack(int cn, int co, int dam)
         }
     }
 
-    if (!do_char_can_see(cn, co)) // we have been attacked but cannot see the attacker
+    if (!Character(cn).sees(Character(co))) // we have been attacked but cannot see the attacker
     {
         world.chars[cn].data[NPD_INVISATTACK] = world.globals->ticker + TICKS * 30;
         return 1;
@@ -429,10 +429,10 @@ int npc_seeattack(int cn, int cc, int co)
 
     world.chars[cn].data[NPD_NOSLEEP] = TICKS * 60;
 
-    if (!do_char_can_see(cn, co)) {
+    if (!Character(cn).sees(Character(co))) {
         return 1; // processed it: we cannot see the defender, so ignore it
     }
-    if (!do_char_can_see(cn, cc)) {
+    if (!Character(cn).sees(Character(cc))) {
         return 1; // processed it: we cannot see the attacker, so ignore it
     }
     if (world.chars[cn].data[NPD_FIGHTMODE]) // prevent fight mode
@@ -815,7 +815,7 @@ int npc_see(int cn, int co)
         return 0;
     }
 
-    if (!do_char_can_see(cn, co)) {
+    if (!Character(cn).sees(Character(co))) {
         return 1; // processed it: we cannot see him, so ignore him
     }
     /* CS, 000209: Check for Ghost Companion seeing his master */
@@ -1006,7 +1006,7 @@ int npc_shout(int cn, int co, int code, int x, int y)
 
 int npc_hitme(int cn, int co)
 {
-    if (!do_char_can_see(cn, co)) {
+    if (!Character(cn).sees(Character(co))) {
         return 1;
     }
 
@@ -1556,7 +1556,7 @@ int npc_driver_high(int cn)
                 if (world.chars[cn].data[NPD_GARBAGE] && indoor1 == indoor2 && (world.items[in].flags & IF_TAKE) &&
                     game().visibility.can_go(world.chars[cn].x, world.chars[cn].y, world.items[in].x,
                                              world.items[in].y) &&
-                    do_char_can_see_item(cn, in) && world.items[in].temp != IT_REDFLOWER) {
+                    Character(cn).sees(Item(in)) && world.items[in].temp != IT_REDFLOWER) {
                     world.chars[cn].misc_action = DR_PICKUP;
                     world.chars[cn].misc_target1 = x;
                     world.chars[cn].misc_target2 = y;
@@ -1567,7 +1567,7 @@ int npc_driver_high(int cn)
                 if (world.chars[cn].data[NPD_GARBAGE] && indoor1 == indoor2 && (world.items[in].driver == IDR_TOMB) &&
                     game().visibility.can_go(world.chars[cn].x, world.chars[cn].y, world.items[in].x,
                                              world.items[in].y) &&
-                    do_char_can_see_item(cn, in)) {
+                    Character(cn).sees(Item(in))) {
                     if (plr_check_target(x + y * MAPX + 1) && !world.map[x + y * MAPX + 1].it) {
                         in2 = god_create_item(IT_REDFLOWER);
                         world.items[in2].carried = cn;
@@ -1899,7 +1899,7 @@ int npc_grave_logic(int cn)
                 if (world.items[in].temp == IT_TOMBSTONE &&
                     game().visibility.can_go(world.chars[cn].x, world.chars[cn].y, world.items[in].x,
                                              world.items[in].y) &&
-                    do_char_can_see_item(cn, in) && !npc_already_searched_grave(cn, in)) {
+                    Character(cn).sees(Item(in)) && !npc_already_searched_grave(cn, in)) {
                     if (!npc_loot_grave(cn, in)) {
                         npc_add_searched_grave(cn, in);
                         world.chars[cn].flags &= ~CF_ISLOOTING;

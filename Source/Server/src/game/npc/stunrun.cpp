@@ -93,11 +93,11 @@ void npc_stunrun_add_fight(int cn, int co)
 
 int npc_stunrun_seeattack(int cn, int cc, int co)
 {
-    if (do_char_can_see(cn, co)) {
+    if (Character(cn).sees(Character(co))) {
         npc_stunrun_add_seen(cn, co);
         npc_stunrun_add_fight(cn, co);
     }
-    if (do_char_can_see(cn, cc)) {
+    if (Character(cn).sees(Character(cc))) {
         npc_stunrun_add_seen(cn, cc);
         npc_stunrun_add_fight(cn, cc);
     }
@@ -107,7 +107,7 @@ int npc_stunrun_seeattack(int cn, int cc, int co)
 
 int npc_stunrun_see(int cn, int co)
 {
-    if (!do_char_can_see(cn, co)) {
+    if (!Character(cn).sees(Character(co))) {
         return 1; // processed it: we cannot see him, so ignore him
     }
     npc_stunrun_add_seen(cn, co);

@@ -246,7 +246,7 @@ int spell_scroll(int cn, int in)
         co = cn;
     }
 
-    if (!do_char_can_see(cn, co)) {
+    if (!Character(cn).sees(Character(co))) {
         Character(cn).log(0, "You cannot see your target.\n");
         return 0;
     }

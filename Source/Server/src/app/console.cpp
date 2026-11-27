@@ -180,7 +180,7 @@ void Console::log_line(const char *line, bool warn, LogEcho mode)
 /* an online player by exact or unique-prefix name (like the god commands) */
 int Console::find_player(const char *name)
 {
-    int co = do_lookup_char(name);
+    int co = Character::find(name).nr();
 
     if (!co || !IS_SANEPLAYER(co)) {
         out("No player named %s.", name);
@@ -361,7 +361,7 @@ int Console::find_char(const char *what)
         }
         return co;
     }
-    if (!(co = do_lookup_char(what))) {
+    if (!(co = Character::find(what).nr())) {
         out("No character named %s.", what);
     }
     return co;

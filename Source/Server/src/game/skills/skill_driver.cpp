@@ -374,7 +374,7 @@ void skill_light(int cn)
         co = cn;
     }
 
-    if (!do_char_can_see(cn, co)) {
+    if (!Character(cn).sees(Character(co))) {
         Character(cn).log(0, "You cannot see your target.\n");
         return;
     }
@@ -480,7 +480,7 @@ void skill_protect(int cn)
         co = cn;
     }
 
-    if (!do_char_can_see(cn, co)) {
+    if (!Character(cn).sees(Character(co))) {
         Character(cn).log(0, "You cannot see your target.\n");
         return;
     }
@@ -581,7 +581,7 @@ void skill_enhance(int cn)
         co = cn;
     }
 
-    if (!do_char_can_see(cn, co)) {
+    if (!Character(cn).sees(Character(co))) {
         Character(cn).log(0, "You cannot see your target.\n");
         return;
     }
@@ -684,7 +684,7 @@ void skill_bless(int cn)
         co = cn;
     }
 
-    if (!do_char_can_see(cn, co)) {
+    if (!Character(cn).sees(Character(co))) {
         Character(cn).log(0, "You cannot see your target.\n");
         return;
     }
@@ -883,7 +883,7 @@ void skill_heal(int cn)
         co = cn;
     }
 
-    if (!do_char_can_see(cn, co)) {
+    if (!Character(cn).sees(Character(co))) {
         Character(cn).log(0, "You cannot see your target.\n");
         return;
     }
@@ -978,7 +978,7 @@ void skill_curse(int cn)
         return;
     }
 
-    if (!do_char_can_see(cn, co)) {
+    if (!Character(cn).sees(Character(co))) {
         Character(cn).log(0, "You cannot see your target.\n");
         return;
     }
@@ -1329,7 +1329,7 @@ void skill_blast(int cn)
         co = cn;
     }
 
-    if (!do_char_can_see(cn, co)) {
+    if (!Character(cn).sees(Character(co))) {
         Character(cn).log(0, "You cannot see your target.\n");
         return;
     }
@@ -1624,7 +1624,7 @@ void skill_stun(int cn)
         return;
     }
 
-    if (!do_char_can_see(cn, co)) {
+    if (!Character(cn).sees(Character(co))) {
         Character(cn).log(0, "You cannot see your target.\n");
         return;
     }
@@ -1715,7 +1715,7 @@ void skill_dispel(int cn)
         co = cn;
     }
 
-    if (!do_char_can_see(cn, co)) {
+    if (!Character(cn).sees(Character(co))) {
         Character(cn).log(0, "You cannot see your target.\n");
         return;
     }
@@ -1865,7 +1865,7 @@ void skill_ghost(int cn)
         co = 0;
     }
 
-    if (co && !do_char_can_see(cn, co)) {
+    if (co && !Character(cn).sees(Character(co))) {
         Character(cn).log(0, "You cannot see your target.\n");
         return;
     }

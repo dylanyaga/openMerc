@@ -246,7 +246,7 @@ void Map::area_say(Character speaker, int xs, int ys, const char *msg) const
         }
         if (cc.has(CF_PLAYER | CF_USURP)) // listener is a player
         {
-            if (!invis || invis_level(speaker.nr()) <= invis_level(cc.nr())) {
+            if (!invis || speaker.invis_level() <= cc.invis_level()) {
                 cc.log_text(3, msg_named); // talker visible to listener
             } else {
                 cc.log_text(3, msg_invis); // talker invis
@@ -263,7 +263,7 @@ void Map::area_say(Character speaker, int xs, int ys, const char *msg) const
         }
     }
     for (j = 0; j < cnt; j++) {
-        if (do_char_can_see(npcs[j].nr(), speaker.nr())) {
+        if (npcs[j].sees(speaker)) {
             npc_hear(npcs[j].nr(), speaker.nr(), msg);
         }
     }
@@ -387,7 +387,7 @@ void Announcer::admins(Character source, const char *format, ...) const
             continue; // only to staffers and QMs
         }
         if (source.has(CF_INVISIBLE | CF_NOWHO) && // privacy wanted
-            invis_level(source.nr()) > invis_level(n)) {
+            source.invis_level() > Character(n).invis_level()) {
             continue; // and source outranks listener
         }
         c.log_text(2, buf);
@@ -418,10 +418,10 @@ static void to_players(Character source, Character author, int font, const char 
             continue; // not a player
         }
         if (source.has(CF_INVISIBLE | CF_NOWHO) && // privacy wanted
-            invis_level(source.nr()) > invis_level(n)) {
+            source.invis_level() > Character(n).invis_level()) {
             continue; // and source outranks listener
         }
-        if (source && (invis_level(source.nr()) <= invis_level(n))) {
+        if (source && (source.invis_level() <= Character(n).invis_level())) {
             c.log_text(font, buf_named);
         } else {
             c.log_text(font, buf_anon);

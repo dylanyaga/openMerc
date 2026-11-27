@@ -34,10 +34,10 @@ int npc_cityattack_gotattack(int cn, int co)
 
 int npc_cityattack_seeattack(int cn, int cc, int co)
 {
-    if (do_char_can_see(cn, co)) {
+    if (Character(cn).sees(Character(co))) {
         ;
     }
-    if (do_char_can_see(cn, cc)) {
+    if (Character(cn).sees(Character(cc))) {
         ;
     }
 
@@ -48,7 +48,7 @@ int npc_cityattack_see(int cn, int co)
 {
     int cc;
 
-    if (!do_char_can_see(cn, co)) {
+    if (!Character(cn).sees(Character(co))) {
         return 1; // processed it: we cannot see him, so ignore him
     }
     if (world.chars[cn].data[CHD_GROUP] != world.chars[co].data[CHD_GROUP]) {

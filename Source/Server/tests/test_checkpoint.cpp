@@ -11,7 +11,7 @@
 #include "storage/db/db_schema.h"
 #include "core/server.h"
 #include "storage/checkpoint.h"
-#include "app/config.h"
+#include "app/app.h"
 #include "core/world.h"
 
 static std::vector<fs::path> checkpoints(void)
@@ -56,7 +56,7 @@ TEST_CASE("checkpoint: a backup of world.db, written atomically, the oldest prun
     int chars = db_count("world.db", "SELECT count(*) FROM characters");
 
     write_file("server.conf", "checkpoint_keep = 2\n");
-    config_load_quiet();
+    app().config.load_quiet();
     checkpoint_configure();
     take();
 
@@ -84,7 +84,7 @@ TEST_CASE("restore: the newest checkpoint back as world.db, the live one moved a
     long age;
     int chars = db_count("world.db", "SELECT count(*) FROM characters");
 
-    config_load_quiet();
+    app().config.load_quiet();
     checkpoint_configure();
     take();
     REQUIRE(checkpoint_newest(name, sizeof(name), &age));
@@ -125,7 +125,7 @@ TEST_CASE("restore: refuses unknown and damaged checkpoints; old .dat ones go to
     out = capture_stdout([] { CHECK(cmd_restore("list") == 0); });
     CHECK(out.find("old .dat files") != std::string::npos);
 
-    config_load_quiet();
+    app().config.load_quiet();
     checkpoint_configure();
     take();
     err = capture_stderr([] { CHECK(cmd_restore("ckpt-nosuch") == 1); });

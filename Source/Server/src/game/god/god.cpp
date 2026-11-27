@@ -20,7 +20,7 @@
 
 #include "core/server.h"
 #include "storage/storage.h"
-#include "app/config.h"
+#include "app/app.h"
 #include "game/npc/driver.h"
 #include "app/game.h"
 
@@ -2482,7 +2482,7 @@ int god_save(int cn, int co)
 {
     int handle;
     char buf[300];
-    const char *dir = config_get("export_dir", ".save");
+    const char *dir = app().config.get("export_dir", ".save");
 
     if (co == 0) {
         do_char_log(cn, 0, "No such character.\n");

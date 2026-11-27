@@ -24,7 +24,7 @@
 #include <array>
 
 #include "core/server.h"
-#include "app/config.h"
+#include "app/app.h"
 #include "app/game.h"
 
 #define KILLERONLY
@@ -2375,7 +2375,7 @@ void do_command(int cn, char *ptr)
    and salt from the hash). Empty or unset: nobody can. */
 static int is_god_password(const char *text)
 {
-    const char *hash = config_get("god_password_hash", "");
+    const char *hash = app().config.get("god_password_hash", "");
     const char *res;
 
     if (!*hash) {

@@ -1,10 +1,12 @@
 /*
  * server.conf parsing (config.cpp) and the log (serve.cpp log_*).
  */
+#include <unistd.h>
+
 #include "testutil.h"
 
 #include "core/server.h"
-#include "app/config.h"
+#include "app/app.h"
 #include "app/logfile.h"
 
 TEST_CASE("config: key = value lines, comments, defaults")
@@ -17,11 +19,11 @@ TEST_CASE("config: key = value lines, comments, defaults")
                               "export_dir = /tmp/export   # trailing comment\n"
                               "  spaced   =   value with spaces  \n"
                               "empty =\n");
-    CHECK(config_load("server.conf") == 0);
-    CHECK(std::string(config_get("export_dir", "x")) == "/tmp/export");
-    CHECK(std::string(config_get("spaced", "x")) == "value with spaces");
-    CHECK(std::string(config_get("empty", "x")) == "");
-    CHECK(std::string(config_get("missing", "fallback")) == "fallback");
+    CHECK(app().config.load("server.conf") == 0);
+    CHECK(std::string(app().config.get("export_dir", "x")) == "/tmp/export");
+    CHECK(std::string(app().config.get("spaced", "x")) == "value with spaces");
+    CHECK(std::string(app().config.get("empty", "x")) == "");
+    CHECK(std::string(app().config.get("missing", "fallback")) == "fallback");
 }
 
 TEST_CASE("config: bad lines are reported, good ones still read")
@@ -30,9 +32,9 @@ TEST_CASE("config: bad lines are reported, good ones still read")
     Cwd here(d.path);
 
     write_file("server.conf", "good = 1\nthis line has no equals sign\n= no key\nalso_good = 2\n");
-    CHECK(config_load("server.conf") == -1);
-    CHECK(std::string(config_get("good", "")) == "1");
-    CHECK(std::string(config_get("also_good", "")) == "2");
+    CHECK(app().config.load("server.conf") == -1);
+    CHECK(std::string(app().config.get("good", "")) == "1");
+    CHECK(std::string(app().config.get("also_good", "")) == "2");
 }
 
 TEST_CASE("config: no file means defaults; reload replaces old settings")
@@ -41,12 +43,62 @@ TEST_CASE("config: no file means defaults; reload replaces old settings")
     Cwd here(d.path);
 
     write_file("server.conf", "a = 1\n");
-    REQUIRE(config_load("server.conf") == 0);
-    CHECK(std::string(config_get("a", "")) == "1");
+    REQUIRE(app().config.load("server.conf") == 0);
+    CHECK(std::string(app().config.get("a", "")) == "1");
     fs::remove("server.conf");
-    CHECK(config_load("server.conf") == 0);
-    CHECK(std::string(config_get("a", "gone")) == "gone");
-    CHECK(config_load_quiet() == 0);
+    CHECK(app().config.load("server.conf") == 0);
+    CHECK(std::string(app().config.get("a", "gone")) == "gone");
+    CHECK(app().config.load_quiet() == 0);
+}
+
+TEST_CASE("config: duplicate keys, '#' inside a value, what the load logs")
+{
+    TempDir d;
+    Cwd here(d.path);
+
+    write_file("server.conf", "k = first\n"
+                              "k = second\n"
+                              "url = http://x/#frag\n"
+                              "tabbed\t=\tv\t\r\n"
+                              "x=y=z\n"
+                              "no equals\n");
+    std::string out = logged([] { CHECK(app().config.load("server.conf") == -1); });
+    CHECK(std::string(app().config.get("k", "")) == "second");      /* the last one wins */
+    CHECK(std::string(app().config.get("url", "")) == "http://x/"); /* '#' starts a comment anywhere */
+    CHECK(std::string(app().config.get("tabbed", "")) == "v");
+    CHECK(std::string(app().config.get("x", "")) == "y=z"); /* split at the first '=' */
+    CHECK(out.find("server.conf:6: expected \"key = value\"") != std::string::npos);
+    CHECK(out.find("Read 4 setting(s) from server.conf") != std::string::npos);
+
+    /* the quiet load: errors only */
+    out = logged([] { CHECK(app().config.load_quiet() == -1); });
+    CHECK(out.find("server.conf:6:") != std::string::npos);
+    CHECK(out.find("Read ") == std::string::npos);
+    CHECK(std::string(app().config.get("k", "")) == "second");
+
+    fs::remove("server.conf");
+    out = logged([] { CHECK(app().config.load("server.conf") == 0); });
+    CHECK(out.find("No server.conf, using the default settings") != std::string::npos);
+    out = logged([] { CHECK(app().config.load_quiet() == 0); });
+    CHECK(out.find("No server.conf") == std::string::npos);
+
+    /* unreadable: an error, the old settings are gone */
+    write_file("server.conf", "k = 1\n");
+    REQUIRE(app().config.load("server.conf") == 0);
+    write_file("locked.conf", "k = 2\n");
+    fs::permissions("locked.conf", fs::perms::none);
+    if (getuid() != 0) {
+        out = logged([] { CHECK(app().config.load("locked.conf") == -1); });
+        CHECK(out.find("Cannot read locked.conf: Permission denied") != std::string::npos);
+        CHECK(std::string(app().config.get("k", "gone")) == "gone");
+    }
+    /* a directory opens and reads as nothing: no settings, no error */
+    REQUIRE(app().config.load("server.conf") == 0);
+    fs::create_directory("dir.conf");
+    out = logged([] { CHECK(app().config.load("dir.conf") == 0); });
+    CHECK(out.find("Read 0 setting(s) from dir.conf") != std::string::npos);
+    CHECK(std::string(app().config.get("k", "gone")) == "gone");
+    out = logged([] { CHECK(app().config.load("missing/x.conf") == 0); }); /* ENOENT: defaults */
 }
 
 TEST_CASE("log: which server messages count as console warnings")
@@ -122,7 +174,7 @@ TEST_CASE("log: iso timestamps")
     LogTo log(d.path / "server.log");
 
     write_file("server.conf", "log_time_format = iso\n");
-    config_load_quiet();
+    app().config.load_quiet();
     log_configure();
     xlog("iso line");
     auto last = log_tail(1);
@@ -132,7 +184,7 @@ TEST_CASE("log: iso timestamps")
     CHECK(last[0].find("iso line") != std::string::npos);
 
     fs::remove("server.conf");
-    config_load_quiet();
+    app().config.load_quiet();
     log_configure();
 }
 
@@ -143,7 +195,7 @@ TEST_CASE("log: rotation by size keeps log_keep old files")
     LogTo log(d.path / "server.log");
 
     write_file("server.conf", "log_max_mb = 0.002\nlog_keep = 2\n"); /* ~2 KB */
-    config_load_quiet();
+    app().config.load_quiet();
     log_configure();
     for (int n = 1; n <= 200; n++) {
         xlog("rotation line %03d with some padding to fill it", n);
@@ -157,7 +209,7 @@ TEST_CASE("log: rotation by size keeps log_keep old files")
     CHECK(read_file("server.log").find("rotation line 200") != std::string::npos);
 
     fs::remove("server.conf");
-    config_load_quiet();
+    app().config.load_quiet();
     log_configure();
 }
 

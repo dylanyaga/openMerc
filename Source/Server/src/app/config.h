@@ -1,20 +1,31 @@
 /*
  * Server settings from server.conf in the server's directory (next to world.db).
  *
- * Format: one "key = value" per line; '#' starts a comment; blank lines are
- * ignored. A missing file is fine: every setting has a default. See
- * server.conf.example for the known keys.
+ * Format: one "key = value" per line; '#' starts a comment anywhere in a
+ * line (so a value can't hold one); blank lines are ignored; the last of
+ * duplicate keys wins. A missing file is fine: every setting has a default.
+ * See server.conf.example for the known keys.
+ *
+ * One Config belongs to the application (app().config).
  */
 #ifndef OPENMERC_CONFIG_H
 #define OPENMERC_CONFIG_H
 
-/* read the settings (call once at start-up); 0 = ok or no file, -1 = error */
-int config_load(const char *file);
+#include <map>
+#include <string>
 
-/* the same without the "Read N settings" line (CLI client commands); errors still show */
-int config_load_quiet(void);
+class Config {
+  public:
+    /* read the settings (forgets the old ones first); 0 = ok or no file, -1 = error */
+    int load(const char *file);
+    /* server.conf without the "Read N settings" line (CLI client commands); errors still show */
+    int load_quiet(void);
+    /* the value of key, or def if it isn't set; valid until the next load */
+    const char *get(const char *key, const char *def) const;
 
-/* the value of key, or def if it isn't set */
-const char *config_get(const char *key, const char *def);
+  private:
+    std::map<std::string, std::string> settings;
+    bool quiet = false;
+};
 
 #endif

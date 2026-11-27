@@ -12,7 +12,7 @@
 #include <unistd.h>
 
 #include "core/server.h"
-#include "app/config.h"
+#include "app/app.h"
 #include "web/web.h"
 
 namespace {
@@ -43,7 +43,7 @@ TEST_CASE("web: the API through the game loop's queue, files, 503 and 404")
     fs::create_directory("site");
     write_file("site/index.html", "<h1>openMerc</h1>\n");
     write_file("server.conf", "web_port = " + std::to_string(port) + "\nweb_root = site\nweb_timeout_ms = 300\n");
-    config_load_quiet();
+    app().config.load_quiet();
     REQUIRE(web_start());
     REQUIRE(web_port() == port);
 
@@ -78,7 +78,7 @@ TEST_CASE("web: the API through the game loop's queue, files, 503 and 404")
     web_stop();
     CHECK(web_port() == 0);
     write_file("server.conf", "");
-    config_load_quiet();
+    app().config.load_quiet();
 }
 
 TEST_CASE("web: web_port = 0 is off; a taken port is a warning, not a failure to start")
@@ -87,7 +87,7 @@ TEST_CASE("web: web_port = 0 is off; a taken port is a warning, not a failure to
     int port = 20000 + (int)(getpid() % 2000);
 
     write_file("server.conf", "web_port = 0\n");
-    config_load_quiet();
+    app().config.load_quiet();
     CHECK(web_start());
     CHECK(web_port() == 0);
 
@@ -99,10 +99,10 @@ TEST_CASE("web: web_port = 0 is off; a taken port is a warning, not a failure to
     });
     REQUIRE(other.bind_to_port("127.0.0.1", port));
     write_file("server.conf", "web_port = " + std::to_string(port) + "\n");
-    config_load_quiet();
+    app().config.load_quiet();
     CHECK_FALSE(web_start());
     CHECK(web_port() == 0);
     web_stop();
     write_file("server.conf", "");
-    config_load_quiet();
+    app().config.load_quiet();
 }

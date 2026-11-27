@@ -14,7 +14,7 @@
 #include "core/server.h"
 #include "storage/storage.h"
 #include "core/world.h"
-#include "app/config.h"
+#include "app/app.h"
 
 TEST_CASE("toml: the subset we write and read")
 {

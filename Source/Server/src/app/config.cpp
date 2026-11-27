@@ -10,8 +10,6 @@
 #include "app/config.h"
 #include "core/server.h"
 
-static std::map<std::string, std::string> settings;
-
 static std::string trim(const std::string &s)
 {
     size_t a = s.find_first_not_of(" \t\r\n");
@@ -20,19 +18,17 @@ static std::string trim(const std::string &s)
     return a == std::string::npos ? std::string() : s.substr(a, b - a + 1);
 }
 
-static bool quiet = false;
-
-int config_load_quiet(void)
+int Config::load_quiet(void)
 {
     int r;
 
     quiet = true;
-    r = config_load("server.conf");
+    r = load("server.conf");
     quiet = false;
     return r;
 }
 
-int config_load(const char *file)
+int Config::load(const char *file)
 {
     FILE *f = fopen(file, "r");
     char line[1024];
@@ -75,7 +71,7 @@ int config_load(const char *file)
     return bad ? -1 : 0;
 }
 
-const char *config_get(const char *key, const char *def)
+const char *Config::get(const char *key, const char *def) const
 {
     auto i = settings.find(key);
 

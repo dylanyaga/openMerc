@@ -1,7 +1,6 @@
 # tests/oo_ratchet.sh --update: per file, what is left to move into classes (only goes down)
 src/app/admin_commands.cpp chars 18
 src/app/admin_commands.cpp items 1
-src/app/config.cpp global 1
 src/app/console.cpp chars 71
 src/app/console.cpp player 5
 src/app/console.cpp global 5

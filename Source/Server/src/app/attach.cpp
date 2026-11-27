@@ -27,7 +27,7 @@
 #include "app/cli.h"
 #include "app/console.h"
 #include "storage/checkpoint.h"
-#include "app/config.h"
+#include "app/app.h"
 #include "app/lineedit.h"
 
 #define SOCKET_NAME "server.sock"
@@ -110,7 +110,7 @@ int cmd_status(void)
     char cwd[4096];
     int pid = running_server_pid();
 
-    config_load_quiet();
+    app().config.load_quiet();
     if (!getcwd(cwd, sizeof(cwd))) {
         strcpy(cwd, ".");
     }

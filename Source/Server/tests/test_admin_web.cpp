@@ -13,7 +13,7 @@
 #include "storage/db/db_schema.h"
 #include "web/admin/admin_users.h"
 #include "core/server.h"
-#include "app/config.h"
+#include "app/app.h"
 #include "web/web.h"
 
 TEST_CASE("admin accounts: hashes, validation, roles")
@@ -68,14 +68,14 @@ struct Web {
         REQUIRE(admin_user_add(db, "boss", "admin", "the boss's password", err));
         REQUIRE(admin_user_add(db, "mod", "moderator", "the mod's password", err));
         write_file("server.conf", "web_port = " + std::to_string(port) + "\n");
-        config_load_quiet();
+        app().config.load_quiet();
         REQUIRE(web_start());
     }
     ~Web()
     {
         web_stop();
         write_file("server.conf", "");
-        config_load_quiet();
+        app().config.load_quiet();
     }
 };
 

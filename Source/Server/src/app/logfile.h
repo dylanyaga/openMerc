@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-void log_configure(void); /* serve: read log_max_mb / log_keep (after config_load) */
+void log_configure(void); /* serve: read log_max_mb / log_keep (after app().config.load) */
 
 /* open the log: tee = write <file> (default server.log) and show it on the
    terminal (serve); else <file> if given, or the terminal */

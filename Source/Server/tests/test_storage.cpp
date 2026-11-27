@@ -11,7 +11,7 @@
 #include "core/server.h"
 #include "app/cli.h"
 #include "app/logfile.h"
-#include "app/config.h"
+#include "app/app.h"
 #include "storage/storage.h"
 #include "storage/db/db.h"
 
@@ -21,26 +21,26 @@ TEST_CASE("storage: sqlite is the only one; storage = dat explains import-dat")
     Cwd cwd(d.path);
 
     write_file("server.conf", "");
-    REQUIRE(config_load("server.conf") == 0);
+    REQUIRE(app().config.load("server.conf") == 0);
     CHECK(storage_select());
     CHECK(std::string(storage().name()) == "sqlite");
 
     write_file("server.conf", "storage = sqlite\n");
-    REQUIRE(config_load("server.conf") == 0);
+    REQUIRE(app().config.load("server.conf") == 0);
     CHECK(storage_select());
 
     write_file("server.conf", "storage = dat\n");
-    REQUIRE(config_load("server.conf") == 0);
+    REQUIRE(app().config.load("server.conf") == 0);
     log_open(nullptr, false); /* the log to stdout (another test may have left a file open) */
     std::string out = capture_stdout([] { CHECK_FALSE(storage_select()); });
     CHECK(out.find("import-dat") != std::string::npos);
 
     write_file("server.conf", "storage = floppy\n");
-    REQUIRE(config_load("server.conf") == 0);
+    REQUIRE(app().config.load("server.conf") == 0);
     CHECK_FALSE(storage_select());
 
     write_file("server.conf", "");
-    REQUIRE(config_load("server.conf") == 0);
+    REQUIRE(app().config.load("server.conf") == 0);
 }
 
 /* SqliteStorage underneath (the game needs a world); writes every call to

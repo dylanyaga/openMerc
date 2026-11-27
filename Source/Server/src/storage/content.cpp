@@ -16,7 +16,7 @@
 #include "storage/toml.h"
 #include "storage/content.h"
 #include "core/server.h"
-#include "app/config.h"
+#include "app/app.h"
 #include "storage/storage.h"
 
 namespace fs = std::filesystem;
@@ -340,7 +340,7 @@ bool list_chunks(const fs::path &dir, std::map<size_t, fs::path> &out, std::stri
 
 bool open_world(void)
 {
-    config_load_quiet();
+    app().config.load_quiet();
     if (!storage_select() || !storage().open()) {
         fprintf(stderr, "merc-server: cannot open the world\n");
         return false;

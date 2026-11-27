@@ -32,7 +32,7 @@
 #include "storage/checkpoint.h"
 #include "core/world.h"
 #include "app/logfile.h"
-#include "app/config.h"
+#include "app/app.h"
 #include "app/lineedit.h"
 
 extern volatile int quit;
@@ -536,7 +536,7 @@ static void cmd_config(const char *args)
         out("Usage: config reload   (re-read server.conf)");
         return;
     }
-    if (config_load("server.conf")) {
+    if (app().config.load("server.conf")) {
         out("server.conf has errors (see the log); the lines that could be read are in effect.");
     }
     log_configure();

@@ -22,7 +22,7 @@
 #include "core/server.h"
 #include "app/cli.h"
 #include "core/world.h"
-#include "app/config.h"
+#include "app/app.h"
 #include "storage/db/db.h"
 #include "storage/db/db_schema.h"
 #include "storage/db/world_db.h"
@@ -128,7 +128,7 @@ int admin_respawn(const char *what, bool server_running, std::string &msg)
    world.db, changed and saved */
 static bool loaded_world(void)
 {
-    config_load_quiet();
+    app().config.load_quiet();
     if (!storage_select() || !storage().open()) {
         fprintf(stderr, "merc-server: cannot open the world\n");
         return false;
@@ -248,7 +248,7 @@ int cmd_init(const char *dest, const char *from)
 /* opens world.db (creating it) and brings it up to date */
 static bool open_db(Db &db, std::string &msg)
 {
-    config_load_quiet();
+    app().config.load_quiet();
     if (!db.open(db_file(), true)) {
         msg = db.error();
         return false;
@@ -345,7 +345,7 @@ int cmd_api(const char *path)
             at = amp + 1;
         }
     }
-    config_load_quiet();
+    app().config.load_quiet();
     if (!storage_select() || !storage().open()) {
         fprintf(stderr, "merc-server: cannot open the world\n");
         return 1;

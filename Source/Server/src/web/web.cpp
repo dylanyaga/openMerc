@@ -16,7 +16,7 @@
 #include "web/web_api.h"
 #include "web/web_internal.h"
 #include "core/server.h"
-#include "app/config.h"
+#include "app/app.h"
 #include "web/web.h"
 
 namespace {
@@ -112,10 +112,10 @@ void web_json(httplib::Response &res, int status, const std::string &body)
 
 bool web_start(void)
 {
-    int port = atoi(config_get("web_port", "8080"));
-    std::string bind = config_get("web_bind", "127.0.0.1"), root = config_get("web_root", "web");
+    int port = atoi(app().config.get("web_port", "8080"));
+    std::string bind = app().config.get("web_bind", "127.0.0.1"), root = app().config.get("web_root", "web");
 
-    timeout_ms = atoi(config_get("web_timeout_ms", "3000"));
+    timeout_ms = atoi(app().config.get("web_timeout_ms", "3000"));
     if (port <= 0) {
         xlog("Web: off (web_port = 0)");
         return true;

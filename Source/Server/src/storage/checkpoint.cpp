@@ -30,7 +30,7 @@
 #include "storage/db/db_schema.h"
 #include "core/server.h"
 #include "storage/checkpoint.h"
-#include "app/config.h"
+#include "app/app.h"
 #include "core/world.h"
 
 namespace {
@@ -305,9 +305,9 @@ void checkpoint_configure(void)
     if (writing) {
         checkpoint_finish(); /* the writer reads dir and keep */
     }
-    dir = config_get("checkpoint_dir", ".checkpoint");
-    minutes = atoi(config_get("checkpoint_minutes", "15"));
-    keep = atoi(config_get("checkpoint_keep", "4"));
+    dir = app().config.get("checkpoint_dir", ".checkpoint");
+    minutes = atoi(app().config.get("checkpoint_minutes", "15"));
+    keep = atoi(app().config.get("checkpoint_keep", "4"));
     if (keep < 1) {
         keep = 1;
     }
@@ -355,7 +355,7 @@ bool checkpoint_newest(char *name, int namesize, long *age)
     std::vector<std::string> all;
     struct stat st;
 
-    dir = config_get("checkpoint_dir", ".checkpoint");
+    dir = app().config.get("checkpoint_dir", ".checkpoint");
     all = list_checkpoints();
     if (all.empty() || stat((dir + "/" + all.back()).c_str(), &st)) {
         return false;
@@ -372,8 +372,8 @@ int cmd_restore(const char *which, char *moved_to, int movedsize)
     std::string name, src;
     time_t now = time(NULL);
 
-    config_load_quiet();
-    dir = config_get("checkpoint_dir", ".checkpoint");
+    app().config.load_quiet();
+    dir = app().config.get("checkpoint_dir", ".checkpoint");
     all = list_checkpoints();
 
     if (which && strcmp(which, "list") == 0) {

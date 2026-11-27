@@ -6,7 +6,7 @@
 #include "storage/db/db.h"
 #include "storage/db/db_schema.h"
 #include "core/server.h"
-#include "app/config.h"
+#include "app/app.h"
 
 /* migration n+1 is migrations[n] */
 static const char *const migrations[] = {
@@ -627,7 +627,7 @@ bool db_migrate(Db &db, std::string &msg)
 
 const char *db_file(void)
 {
-    return config_get("db_file", "world.db");
+    return app().config.get("db_file", "world.db");
 }
 
 int db_world_dirty(void)

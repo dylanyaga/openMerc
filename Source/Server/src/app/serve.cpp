@@ -33,7 +33,7 @@
 #include "core/server.h"
 #include "storage/storage.h"
 #include "web/web.h"
-#include "app/config.h"
+#include "app/app.h"
 #include "app/cli.h"
 #include "core/world.h"
 #include "app/console.h"
@@ -100,10 +100,10 @@ void log_configure(void)
 {
     std::lock_guard<std::mutex> lock(log_mutex);
 
-    log_max_bytes = (long)(atof(config_get("log_max_mb", "50")) * 1024 * 1024);
-    log_warnings = atoi(config_get("console_warnings", "1")) != 0;
-    log_iso = strcmp(config_get("log_time_format", "classic"), "iso") == 0;
-    log_keep = atoi(config_get("log_keep", "5"));
+    log_max_bytes = (long)(atof(app().config.get("log_max_mb", "50")) * 1024 * 1024);
+    log_warnings = atoi(app().config.get("console_warnings", "1")) != 0;
+    log_iso = strcmp(app().config.get("log_time_format", "classic"), "iso") == 0;
+    log_keep = atoi(app().config.get("log_keep", "5"));
     if (log_keep < 1) {
         log_keep = 1;
     }
@@ -520,7 +520,7 @@ int log_open(const char *file, bool tee)
    (for the profiler), signals, settings, the world */
 static int world_open(void)
 {
-    config_load("server.conf");
+    app().config.load("server.conf");
     log_configure(); /* log time format, rotation, console warnings: first, for every line */
 
     errno = 0;

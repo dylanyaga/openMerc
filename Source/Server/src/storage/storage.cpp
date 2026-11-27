@@ -12,7 +12,7 @@
 #include "storage/snapshot.h"
 #include "storage/db/world_db.h"
 #include "core/server.h"
-#include "app/config.h"
+#include "app/app.h"
 #include "storage/storage.h"
 
 struct SqliteState {
@@ -60,7 +60,7 @@ bool SqliteStorage::open()
         return false;
     }
     xlog("Storage sqlite: %s", msg.c_str());
-    interval_ = atoi(config_get("snapshot_seconds", "10")) * TICKS;
+    interval_ = atoi(app().config.get("snapshot_seconds", "10")) * TICKS;
     if (interval_ < TICKS) {
         interval_ = TICKS;
     }
@@ -146,7 +146,7 @@ Storage &storage()
 
 bool storage_select(void)
 {
-    const char *name = config_get("storage", "sqlite");
+    const char *name = app().config.get("storage", "sqlite");
 
     if (strcmp(name, "sqlite") == 0) {
         return true;

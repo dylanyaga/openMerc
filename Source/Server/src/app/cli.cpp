@@ -23,7 +23,7 @@
 #include "storage/db/db_schema.h"
 #include "core/server.h"
 #include "app/cli.h"
-#include "app/config.h"
+#include "app/app.h"
 #include "storage/content.h"
 #include "storage/checkpoint.h"
 #include "app/console.h"
@@ -611,7 +611,7 @@ int cli_main(int argc, char *argv[])
                 strerror(errno));
         return 1;
     }
-    config_load_quiet(); /* db_file */
+    app().config.load_quiet(); /* db_file */
     /* import-dat and migrate make one; restore can bring one back */
     if (c->cmd != Cmd::import_dat && c->cmd != Cmd::migrate && c->cmd != Cmd::restore &&
         (stat(db_file(), &st) || !S_ISREG(st.st_mode))) {

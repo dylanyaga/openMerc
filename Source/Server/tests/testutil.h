@@ -67,6 +67,9 @@ int first_npc(void);
 std::string capture_stdout(const std::function<void()> &f);
 std::string capture_stderr(const std::function<void()> &f);
 
+/* the log lines f() wrote, wherever an earlier test left the log (test_characterize.cpp) */
+std::string logged(const std::function<void()> &f);
+
 /* run merc-server's command line in-process; returns the exit status */
 int run_cli(const std::vector<std::string> &args, std::string *out = nullptr, std::string *err = nullptr);
 

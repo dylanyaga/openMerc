@@ -3343,21 +3343,21 @@ static void tick_send_changes(void)
             int zz;
 
             for (zz = 0; zz < 80; zz++) {
-                prof = prof_start();
+                prof = game().profiler.start();
                 plr_getmap(n);
-                prof_stop(10, prof);
-                prof = prof_start();
+                game().profiler.stop(10, prof);
+                prof = game().profiler.start();
                 plr_change(n);
-                prof_stop(11, prof);
+                game().profiler.stop(11, prof);
             }
         }
 #else
-        prof = prof_start();
+        prof = game().profiler.start();
         plr_getmap(n);
-        prof_stop(10, prof);
-        prof = prof_start();
+        game().profiler.stop(10, prof);
+        prof = game().profiler.start();
         plr_change(n);
-        prof_stop(11, prof);
+        game().profiler.stop(11, prof);
 #endif
     }
 }
@@ -3429,9 +3429,9 @@ static void tick_characters(int hour)
                     plon++;
                 }
             }
-            prof = prof_start();
+            prof = game().profiler.start();
             plr_act(n);
-            prof_stop(12, prof);
+            game().profiler.stop(12, prof);
         }
         do_regenerate(n);
     }
@@ -3446,20 +3446,20 @@ static void tick_world(void)
 {
     unsigned long long prof;
 
-    prof = prof_start();
+    prof = game().profiler.start();
     pop_tick();
-    prof_stop(13, prof);
-    prof = prof_start();
+    game().profiler.stop(13, prof);
+    prof = game().profiler.start();
     effect_tick();
-    prof_stop(14, prof);
-    prof = prof_start();
+    game().profiler.stop(14, prof);
+    prof = game().profiler.start();
     item_tick();
-    prof_stop(15, prof);
+    game().profiler.stop(15, prof);
 
     // do global updates like time of day, weather etc.
-    prof = prof_start();
+    prof = game().profiler.start();
     global_tick();
-    prof_stop(26, prof);
+    game().profiler.stop(26, prof);
 }
 
 /* one game tick (Game::step() calls it 18 times a second) */
@@ -3469,7 +3469,7 @@ void tick(void)
     time_t t;
     struct tm *tm;
 
-    prof_tick();
+    game().profiler.tick();
 
     t = merc_time();
     tm = localtime(&t);

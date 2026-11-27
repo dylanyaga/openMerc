@@ -35,9 +35,9 @@ int char_moveto(int cn, int x, int y, int flag, int x2, int y2)
         return -1;
     }
 
-    prof = prof_start();
+    prof = game().profiler.start();
     dir = game().pathfinder.find(Character(cn), x, y, flag, x2, y2);
-    prof_stop(1, prof);
+    game().profiler.stop(1, prof);
 
     if (dir == -1) {
         world.chars[cn].unreach = world.globals->ticker + TICKS;

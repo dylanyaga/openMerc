@@ -946,3 +946,91 @@ TEST_CASE("rules: the bytes sent per packet type, and the god command that lists
     d.add(out.find("pkt type 257: ") != std::string::npos);
     CHECK(d.h == 17319959887256021797ULL);
 }
+
+TEST_CASE("rules: the profiler: the ten busiest tasks every two seconds, to the characters who asked")
+{
+    OpenWorld w;
+    Digest d;
+    const int nr = MAXPLAYER - 1;
+    Connection &c = player[nr];
+    int cn = first_npc();
+    bool own_buffers = !c.tbuf;
+
+    if (own_buffers) {
+        c.allocate();
+    }
+    world.chars[cn].player = nr;
+    world.chars[cn].flags |= CF_PROF;
+    c.usnr = cn;
+    c.sock = 1000000; /* "connected": nothing here reads or writes it */
+
+    /* far more than anything the rest of the tests ran up */
+    auto busy = [](int task, unsigned long long amount) {
+        game().profiler.stop(task, game().profiler.start() - amount);
+    };
+    /* what cn was told when the next report came, as "font:text" lines */
+    auto report = [&]() {
+        std::string out;
+        for (int n = 0; n < 2 * TICKS * 2 && out.empty(); n++) {
+            c.tptr = 0;
+            game().profiler.tick();
+            std::string line;
+            for (int i = 0; i + 16 <= c.tptr; i += 16) {
+                int font = c.tbuf[i] - SV_LOG;
+                for (int j = 1; j < 16 && c.tbuf[i + j]; j++) {
+                    line += (char)c.tbuf[i + j];
+                }
+                if (!line.empty() && line.back() == '\n') {
+                    out += std::to_string(font) + ":" + line;
+                    line.clear();
+                }
+            }
+        }
+        return out;
+    };
+    auto fold = [&](const std::string &out) {
+        /* the names and fonts; the shares depend on the speed test */
+        size_t at = 0;
+        while (at < out.size()) {
+            size_t end = out.find('\n', at);
+            std::string line = out.substr(at, end - at);
+            size_t pct = line.find_last_of(' ');
+            for (char ch : line.substr(0, pct == std::string::npos ? line.size() : pct)) {
+                d.add(ch);
+            }
+            at = end + 1;
+        }
+    };
+
+    const int first[] = {3, 43, 12, 0, 25, 45, 1, 44, 7, 16, 30, 8};
+    for (int i = 0; i < 12; i++) {
+        busy(first[i], (unsigned long long)(40 - i) * 100000000000000ULL);
+    }
+    busy(100, 50 * 100000000000000ULL); /* out of range: not counted */
+    busy(-1, 50 * 100000000000000ULL);
+    std::string out = report();
+    fold(out);
+    /* the table starts again after each report */
+    busy(13, 3 * 100000000000000ULL);
+    busy(42, 2 * 100000000000000ULL);
+    busy(13, 2 * 100000000000000ULL);
+    out = report();
+    size_t lines = 0;
+    for (char ch : out) {
+        lines += ch == '\n';
+    }
+    d.add(lines >= 3);
+    fold(out.substr(0, out.find("\n", out.find("\n") + 1) + 1)); /* the first two */
+
+    world.chars[cn].flags &= ~CF_PROF;
+    world.chars[cn].player = 0;
+    c.usnr = 0;
+    c.sock = 0;
+    c.tptr = 0;
+    if (own_buffers) {
+        free(c.tbuf);
+        free(c.obuf);
+        c.tbuf = c.obuf = nullptr;
+    }
+    CHECK(d.h == 12248984457649450393ULL);
+}

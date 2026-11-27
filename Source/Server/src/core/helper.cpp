@@ -40,7 +40,7 @@ void compute_dlight(int xc, int yc)
     int xs, ys, xe, ye, x, y, v, d, best = 0, m;
     unsigned long long prof;
 
-    prof = prof_start();
+    prof = game().profiler.start();
 
     xs = max(0, xc - LIGHTDIST);
     ys = max(0, yc - LIGHTDIST);
@@ -69,7 +69,7 @@ void compute_dlight(int xc, int yc)
     }
     world.map[xc + yc * MAPX].dlight = best;
 
-    prof_stop(18, prof);
+    game().profiler.stop(18, prof);
 }
 
 void remove_lights(int x, int y)
@@ -77,7 +77,7 @@ void remove_lights(int x, int y)
     int xs, ys, xe, ye, in, cn, v, m;
     unsigned long long prof;
 
-    prof = prof_start();
+    prof = game().profiler.start();
 
     xs = max(1, x - LIGHTDIST);
     ys = max(1, y - LIGHTDIST);
@@ -108,7 +108,7 @@ void remove_lights(int x, int y)
         }
     }
 
-    prof_stop(19, prof);
+    game().profiler.stop(19, prof);
 }
 
 void add_lights(int x, int y)
@@ -116,7 +116,7 @@ void add_lights(int x, int y)
     int xs, ys, xe, ye, in, cn, v, m;
     unsigned long long prof;
 
-    prof = prof_start();
+    prof = game().profiler.start();
 
     xs = max(1, x - LIGHTDIST);
     ys = max(1, y - LIGHTDIST);
@@ -148,7 +148,7 @@ void add_lights(int x, int y)
         }
     }
 
-    prof_stop(20, prof);
+    game().profiler.stop(20, prof);
 }
 
 int char_id(int cn)

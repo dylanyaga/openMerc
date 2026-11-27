@@ -298,7 +298,7 @@ int Visibility::can_see(Character c, int _fx, int _fy, int tx, int ty, int maxdi
     unsigned long long prof;
     View &v = views_[c.nr()];
 
-    prof = prof_start();
+    prof = game().profiler.start();
 
     visi_ = v.vis;
     if (_fx != v.x || _fy != v.y) {
@@ -319,7 +319,7 @@ int Visibility::can_see(Character c, int _fx, int _fy, int tx, int ty, int maxdi
 
     tmp = check_vis(tx, ty);
 
-    prof_stop(16, prof);
+    game().profiler.stop(16, prof);
 
     return tmp;
 }
@@ -329,7 +329,7 @@ int Visibility::can_see_from(int _fx, int _fy, int tx, int ty, int maxdist)
     int tmp;
     unsigned long long prof;
 
-    prof = prof_start();
+    prof = game().profiler.start();
 
     use_shared();
     if (ox_ != _fx || oy_ != _fy) {
@@ -339,7 +339,7 @@ int Visibility::can_see_from(int _fx, int _fy, int tx, int ty, int maxdist)
 
     tmp = check_vis(tx, ty);
 
-    prof_stop(16, prof);
+    game().profiler.stop(16, prof);
 
     return tmp;
 }
@@ -349,7 +349,7 @@ int Visibility::can_go(int _fx, int _fy, int tx, int ty)
     int tmp;
     unsigned long long prof;
 
-    prof = prof_start();
+    prof = game().profiler.start();
 
     use_shared();
     if (ox_ != _fx || oy_ != _fy) {
@@ -357,7 +357,7 @@ int Visibility::can_go(int _fx, int _fy, int tx, int ty)
     }
     tmp = check_vis(tx, ty);
 
-    prof_stop(17, prof);
+    game().profiler.stop(17, prof);
 
     return tmp;
 }

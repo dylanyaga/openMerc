@@ -7,6 +7,7 @@
  **************************************************************************/
 
 #include "core/server.h"
+#include "app/game.h"
 #include "game/npc/driver.h"
 
 int follow_driver(int cn, int co)
@@ -381,46 +382,46 @@ void driver(int cn)
     unsigned long long prof;
 
     if (!(world.chars[cn].flags & (CF_PLAYER | CF_USURP))) {
-        prof = prof_start();
+        prof = game().profiler.start();
         npc_driver_high(cn);
-        prof_stop(39, prof);
+        game().profiler.stop(39, prof);
     }
 
     if (world.chars[cn].flags & CF_CCP) {
-        prof = prof_start();
+        prof = game().profiler.start();
         ccp_driver(cn);
-        prof_stop(41, prof);
+        game().profiler.stop(41, prof);
     }
 
     if (world.chars[cn].use_nr) {
-        prof = prof_start();
+        prof = game().profiler.start();
         drv_use(cn, world.chars[cn].use_nr);
-        prof_stop(38, prof);
+        game().profiler.stop(38, prof);
         return;
     }
     if (world.chars[cn].skill_nr) {
-        prof = prof_start();
+        prof = game().profiler.start();
         drv_skill(cn);
-        prof_stop(37, prof);
+        game().profiler.stop(37, prof);
         return;
     }
 
     if ((world.chars[cn].flags & (CF_PLAYER | CF_USURP)) && !world.chars[cn].attack_cn) {
-        prof = prof_start();
+        prof = game().profiler.start();
         player_driver_med(cn);
-        prof_stop(40, prof);
+        game().profiler.stop(40, prof);
     }
 
     if (world.chars[cn].goto_x) {
-        prof = prof_start();
+        prof = game().profiler.start();
         drv_moveto(cn, world.chars[cn].goto_x, world.chars[cn].goto_y);
-        prof_stop(36, prof);
+        game().profiler.stop(36, prof);
         return;
     }
     if (world.chars[cn].attack_cn) {
-        prof = prof_start();
+        prof = game().profiler.start();
         drv_attack_char(cn, world.chars[cn].attack_cn);
-        prof_stop(35, prof);
+        game().profiler.stop(35, prof);
         return;
     }
 
@@ -429,45 +430,45 @@ void driver(int cn)
         if (world.chars[cn].flags & (CF_PLAYER | CF_USURP)) {
             ;
         } else {
-            prof = prof_start();
+            prof = game().profiler.start();
             npc_driver_low(cn);
-            prof_stop(27, prof);
+            game().profiler.stop(27, prof);
         }
         break;
     case DR_DROP:
-        prof = prof_start();
+        prof = game().profiler.start();
         drv_dropto(cn, world.chars[cn].misc_target1, world.chars[cn].misc_target2);
-        prof_stop(28, prof);
+        game().profiler.stop(28, prof);
         break;
     case DR_PICKUP:
-        prof = prof_start();
+        prof = game().profiler.start();
         drv_pickupto(cn, world.chars[cn].misc_target1, world.chars[cn].misc_target2);
-        prof_stop(29, prof);
+        game().profiler.stop(29, prof);
         break;
     case DR_GIVE:
-        prof = prof_start();
+        prof = game().profiler.start();
         drv_give_char(cn, world.chars[cn].misc_target1);
-        prof_stop(30, prof);
+        game().profiler.stop(30, prof);
         break;
     case DR_USE:
-        prof = prof_start();
+        prof = game().profiler.start();
         drv_useto(cn, world.chars[cn].misc_target1, world.chars[cn].misc_target2);
-        prof_stop(31, prof);
+        game().profiler.stop(31, prof);
         break;
     case DR_BOW:
-        prof = prof_start();
+        prof = game().profiler.start();
         drv_bow(cn);
-        prof_stop(32, prof);
+        game().profiler.stop(32, prof);
         break;
     case DR_WAVE:
-        prof = prof_start();
+        prof = game().profiler.start();
         drv_wave(cn);
-        prof_stop(33, prof);
+        game().profiler.stop(33, prof);
         break;
     case DR_TURN:
-        prof = prof_start();
+        prof = game().profiler.start();
         drv_turnto(cn, world.chars[cn].misc_target1, world.chars[cn].misc_target2);
-        prof_stop(34, prof);
+        game().profiler.stop(34, prof);
         break;
     case DR_SINGLEBUILD:
         break;

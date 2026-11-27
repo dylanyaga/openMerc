@@ -90,7 +90,7 @@ void do_area_log(int cn, int co, int xs, int ys, int font, const char *format,
     char buf[1024];
     unsigned long long prof;
 
-    prof = prof_start();
+    prof = game().profiler.start();
 
     va_start(args, format);
     vsprintf(buf, format, args);
@@ -109,7 +109,7 @@ void do_area_log(int cn, int co, int xs, int ys, int font, const char *format,
             }
         }
     }
-    prof_stop(2, prof);
+    game().profiler.stop(2, prof);
 }
 
 /* CS, 991113: Respect invisibility in 'say'. */
@@ -121,7 +121,7 @@ void do_area_say1(int cn, int xs, int ys, const char *msg)
     int j, m, cc;
     unsigned long long prof;
 
-    prof = prof_start();
+    prof = game().profiler.start();
 
     sprintf(msg_named, "%.30s: \"%.300s\"\n", world.chars[cn].name, msg);
     if (IS_INVISIBLE(cn)) {
@@ -161,7 +161,7 @@ void do_area_say1(int cn, int xs, int ys, const char *msg)
             npc_hear(npcs[j], cn, msg);
         }
     }
-    prof_stop(3, prof);
+    game().profiler.stop(3, prof);
 }
 
 void do_area_sound(int cn, int co, int xs, int ys, int nr)
@@ -170,7 +170,7 @@ void do_area_sound(int cn, int co, int xs, int ys, int nr)
     int xvol, xpan;
     unsigned long long prof;
 
-    prof = prof_start();
+    prof = game().profiler.start();
     for (y = max(0, ys - 8); y < min(MAPY, ys + 9); y++) {
         m = y * MAPX;
         for (x = max(0, xs - 8); x < min(MAPX, xs + 9); x++) {
@@ -199,7 +199,7 @@ void do_area_sound(int cn, int co, int xs, int ys, int nr)
             }
         }
     }
-    prof_stop(4, prof);
+    game().profiler.stop(4, prof);
 }
 
 void do_notify_char(int cn, int type, int dat1, int dat2, int dat3, int dat4)
@@ -212,7 +212,7 @@ void do_area_notify(int cn, int co, int xs, int ys, int type, int dat1, int dat2
     int x, y, cc, m;
     unsigned long long prof;
 
-    prof = prof_start();
+    prof = game().profiler.start();
 
     for (y = max(0, ys - AREASIZE); y < min(MAPY, ys + AREASIZE + 1); y++) {
         m = y * MAPX;
@@ -224,7 +224,7 @@ void do_area_notify(int cn, int co, int xs, int ys, int type, int dat1, int dat2
             }
         }
     }
-    prof_stop(5, prof);
+    game().profiler.stop(5, prof);
 }
 
 // use this one sparingly! It uses quite a bit of computation time!
@@ -236,7 +236,7 @@ void do_npc_shout(int cn, int type, int dat1, int dat2, int dat3, int dat4)
     int best[3] = {99, 99, 99}, bestn[3] = {0, 0, 0};
     unsigned long long prof;
 
-    prof = prof_start();
+    prof = game().profiler.start();
     if (world.chars[cn].data[NPD_SHOUTCODE] == 3) {
         for (co = 1; co < MAXCHARS; co++) {
             if (co != cn && world.chars[co].used == USE_ACTIVE && !(world.chars[co].flags & CF_BODY)) {
@@ -288,7 +288,7 @@ void do_npc_shout(int cn, int type, int dat1, int dat2, int dat3, int dat4)
             }
         }
     }
-    prof_stop(6, prof);
+    game().profiler.stop(6, prof);
 }
 
 void do_log(int cn, int font, char *text)
@@ -3740,7 +3740,7 @@ int do_char_can_see(int cn, int co)
         return 0;
     }
 
-    prof = prof_start();
+    prof = game().profiler.start();
 
     // raw distance:
     d1 = abs(world.chars[cn].x - world.chars[co].x);
@@ -3750,7 +3750,7 @@ int do_char_can_see(int cn, int co)
     rd = d = d1 * d1 + d2 * d2;
 
     if (d > 1000) {
-        prof_stop(21, prof);
+        game().profiler.stop(21, prof);
         return 0;
     } // save some time...
 
@@ -3772,7 +3772,7 @@ int do_char_can_see(int cn, int co)
         light = do_char_calc_light(cn, light);
 
         if (light == 0) {
-            prof_stop(21, prof);
+            game().profiler.stop(21, prof);
             return 0;
         }
         if (light > 64) {
@@ -3785,17 +3785,17 @@ int do_char_can_see(int cn, int co)
         d = 70;
     }
     if (d > 200) {
-        prof_stop(21, prof);
+        game().profiler.stop(21, prof);
         return 0;
     }
 
     if (!game().visibility.can_see(Character(cn), world.chars[cn].x, world.chars[cn].y, world.chars[co].x,
                                    world.chars[co].y, 15)) {
-        prof_stop(21, prof);
+        game().profiler.stop(21, prof);
         return 0;
     }
 
-    prof_stop(21, prof);
+    game().profiler.stop(21, prof);
 
     if (d < 1) {
         return 1;
@@ -3823,7 +3823,7 @@ int do_char_can_see_item(int cn, int in)
     if (d > 1000) {
         return 0; // save some time...
     }
-    prof = prof_start();
+    prof = game().profiler.start();
 
     // modify by perception
     d += 50 - world.chars[cn].skill[SK_PERCEPT][5] * 2;
@@ -3835,7 +3835,7 @@ int do_char_can_see_item(int cn, int in)
         light = do_char_calc_light(cn, light);
 
         if (light == 0) {
-            prof_stop(22, prof);
+            game().profiler.stop(22, prof);
             return 0;
         }
         if (light > 64) {
@@ -3851,17 +3851,17 @@ int do_char_can_see_item(int cn, int in)
     }
 
     if (d > 200) {
-        prof_stop(22, prof);
+        game().profiler.stop(22, prof);
         return 0;
     }
 
     if (!game().visibility.can_see(Character(cn), world.chars[cn].x, world.chars[cn].y, world.items[in].x,
                                    world.items[in].y, 15)) {
-        prof_stop(22, prof);
+        game().profiler.stop(22, prof);
         return 0;
     }
 
-    prof_stop(22, prof);
+    game().profiler.stop(22, prof);
 
     if (d < 1) {
         return 1;
@@ -3883,7 +3883,7 @@ void really_update_char(int cn)
     int skill[50];
     unsigned long long prof;
 
-    prof = prof_start();
+    prof = game().profiler.start();
 
     world.chars[cn].flags &= ~(CF_NOHPREG | CF_NOENDREG | CF_NOMANAREG);
     world.chars[cn].sprite_override = 0;
@@ -4205,7 +4205,7 @@ void really_update_char(int cn)
         do_add_light(world.chars[cn].x, world.chars[cn].y, world.chars[cn].light - oldlight);
     }
 
-    prof_stop(7, prof);
+    game().profiler.stop(7, prof);
 }
 
 // note: this calculates ALL normal endurance/hp changes.
@@ -4222,7 +4222,7 @@ void do_regenerate(int cn)
         return;
     }
 
-    prof = prof_start();
+    prof = game().profiler.start();
 
     if (((world.globals->flags & GF_MAYHEM) || world.globals->newmoon) && (world.chars[cn].flags & (CF_PLAYER))) {
         moonmult = 10;
@@ -4495,7 +4495,7 @@ void do_regenerate(int cn)
         char_item_expire(cn);
     }
 
-    prof_stop(8, prof);
+    game().profiler.stop(8, prof);
 }
 
 int attrib_needed(int v, int diff)
@@ -5633,7 +5633,7 @@ void do_add_light(int xc, int yc, int stren)
     int x, y, xs, ys, xe, ye, v, d, flag;
     unsigned long long prof;
 
-    prof = prof_start();
+    prof = game().profiler.start();
 
     map_add_light(xc, yc, stren);
 
@@ -5667,7 +5667,7 @@ void do_add_light(int xc, int yc, int stren)
             }
         }
     }
-    prof_stop(9, prof);
+    game().profiler.stop(9, prof);
 }
 
 // will put citem into item[X], X being the first free slot.

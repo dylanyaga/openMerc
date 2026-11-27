@@ -10,6 +10,7 @@
 #include <sys/socket.h>
 
 #include "core/server.h"
+#include "app/game.h"
 #include "net/netserver.h"
 
 Server::~Server()
@@ -106,7 +107,7 @@ void Server::io(int max_rounds)
     unsigned long long prof;
 
     for (round = 0; round < max_rounds; round++) {
-        prof = prof_start();
+        prof = game().profiler.start();
 
         /* what to watch: the listening socket, every connection that has
 		   room for input, and every one with output waiting */
@@ -132,17 +133,17 @@ void Server::io(int max_rounds)
             }
         }
 
-        prof_stop(42, prof);
+        game().profiler.stop(42, prof);
 
-        prof = prof_start();
+        prof = game().profiler.start();
         n = poll(fds.data(), fds.size(), 0);
-        prof_stop(43, prof);
+        game().profiler.stop(43, prof);
 
         if (n < 1) {
             break;
         }
 
-        prof = prof_start();
+        prof = game().profiler.start();
 
         if (fds[0].revents & POLLIN) {
             accept_new();
@@ -164,7 +165,7 @@ void Server::io(int max_rounds)
                 c.flush();
             }
         }
-        prof_stop(42, prof);
+        game().profiler.stop(42, prof);
     }
 }
 

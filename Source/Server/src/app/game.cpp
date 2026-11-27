@@ -69,13 +69,13 @@ void Game::step(void)
         storage().sync(false);
     }
 
-    prof = prof_start();
+    prof = game().profiler.start();
     tick();
-    prof_stop(25, prof);
+    game().profiler.stop(25, prof);
     storage().tick(); /* sqlite: a world snapshot now and then */
-    prof = prof_start();
+    prof = game().profiler.start();
     compress_ticks();
-    prof_stop(44, prof);
+    game().profiler.stop(44, prof);
 
     game_clock.advance();
 }
@@ -130,9 +130,9 @@ void Game::pace(Server &net)
     /* sleep until the next tick is due (tdiff microseconds) */
     ts.tv_sec = tdiff / 1000000;
     ts.tv_nsec = (tdiff % 1000000) * 1000L;
-    prof = prof_start();
+    prof = game().profiler.start();
     nanosleep(&ts, NULL);
-    prof_stop(43, prof);
+    game().profiler.stop(43, prof);
 }
 
 void Game::run(Server &net)

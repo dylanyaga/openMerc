@@ -7,12 +7,13 @@ src/app/console.cpp player 5
 src/app/console.cpp global 5
 src/app/console.h intcn 1
 src/app/game.cpp player 2
-src/app/serve.cpp chars 27
+src/app/profiler.cpp chars 2
+src/app/serve.cpp chars 25
 src/app/serve.cpp items 10
 src/app/serve.cpp player 13
 src/app/serve.cpp intcn 1
-src/app/serve.cpp global 8
-src/app/serve.cpp static 2
+src/app/serve.cpp global 6
+src/app/serve.cpp static 1
 src/app/sim.cpp player 21
 src/app/sim.cpp global 5
 src/core/entity.h chars 2

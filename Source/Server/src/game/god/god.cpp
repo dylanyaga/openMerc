@@ -69,18 +69,18 @@ int god_create_item(int temp)
         return 0;
     }
 
-    prof = prof_start();
+    prof = game().profiler.start();
 
     if (world.item_templates[temp].used == USE_EMPTY) {
         xlog("god_create_item(): unused template.");
-        prof_stop(23, prof);
+        game().profiler.stop(23, prof);
         return 0;
     }
 
     n = game().item_pool.take().nr();
     if (!n) {
         xlog("god_create_item (god.cpp): MAXITEM reached");
-        prof_stop(23, prof);
+        game().profiler.stop(23, prof);
         return 0;
     }
 
@@ -92,7 +92,7 @@ int god_create_item(int temp)
         }
 
         if (m < MAXITEM) {
-            prof_stop(23, prof);
+            game().profiler.stop(23, prof);
             return 0;
         }
     }
@@ -100,7 +100,7 @@ int god_create_item(int temp)
     world.items[n] = world.item_templates[temp];
     world.items[n].temp = temp;
 
-    prof_stop(23, prof);
+    game().profiler.stop(23, prof);
 
     return n;
 }

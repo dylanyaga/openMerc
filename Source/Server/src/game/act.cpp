@@ -1676,9 +1676,9 @@ void plr_doact(int cn)
     plr_reset_status(cn);
 
     if (group_active(cn)) {
-        prof = prof_start();
+        prof = game().profiler.start();
         driver(cn);
-        prof_stop(24, prof);
+        game().profiler.stop(24, prof);
     }
 }
 

@@ -21,6 +21,7 @@
 #include <netinet/in.h>
 
 #include "core/server.h"
+#include "app/game.h"
 
 //static int ox=0,oy=0;
 //static char visi[40*40];
@@ -1043,75 +1044,6 @@ void use_labtransfer2(int cn, int co)
 
 //----------------------
 
-static char **badword = NULL;
-static int cursize = 0, maxsize = 0;
-
-void init_badwords(void)
-{
-    char buf[80], *dst, *src;
-    FILE *fp;
-
-    if (badword) {
-        free(badword);
-        badword = NULL;
-        cursize = maxsize = 0;
-    }
-
-    fp = fopen("badwords.txt", "r");
-    if (!fp) {
-        return;
-    }
-
-    while (fgets(buf, 79, fp)) {
-        buf[79] = 0; // fgets is silly.
-
-        dst = src = buf;
-
-        while (*src) {
-            if (isspace(*src)) {
-                src++;
-                continue;
-            }
-            if (*src == '\r' || *src == '\n') {
-                break;
-            }
-            *dst++ = *src++;
-        }
-        *dst = 0;
-
-        if (strlen(buf) < 3) {
-            continue;
-        }
-
-        if (cursize >= maxsize) {
-            maxsize += 256;
-            badword = (char **)realloc(badword, maxsize * sizeof(char **));
-        }
-        badword[cursize++] = strdup(buf);
-    }
-
-    fclose(fp);
-}
-
-int is_badword(char *sentence)
-{
-    int n;
-    char temp[255];
-
-    if (strlen(sentence) > 250) {
-        return 0;
-    }
-    strcpy(temp, sentence);
-    strlower(temp);
-
-    for (n = 0; n < cursize; n++) {
-        if (strstr(temp, badword[n])) {
-            return 1;
-        }
-    }
-    return 0;
-}
-
 // checks for "bad" words in player talking and mutes them
 void player_analyser(int cn, char *text)
 {
@@ -1119,7 +1051,7 @@ void player_analyser(int cn, char *text)
         return;
     }
 
-    if (is_badword(text)) {
+    if (game().names.is_bad_word(text)) {
         world.chars[cn].data[CHD_BADWORDS] += TICKS * 50;
         if (world.chars[cn].data[CHD_BADWORDS] > TICKS * 120) {
             do_char_log(cn, 0, "Don't say I didn't warn you. Now I'll shut your mouth for you!\n");

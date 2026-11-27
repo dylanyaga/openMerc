@@ -90,7 +90,7 @@ SERVER_SRCS = src/app/serve.cpp src/core/world.cpp src/game/tick.cpp src/game/ac
 	src/storage/snapshot.cpp src/storage/toml.cpp src/storage/content.cpp src/web/web.cpp \
 	src/web/web_api.cpp src/web/json.cpp src/web/admin/admin_users.cpp src/web/admin/admin_web.cpp \
 	src/web/admin/admin_editor.cpp src/web/admin/admin_labels.cpp src/game/items/item_pool.cpp \
-	src/game/ban_list.cpp
+	src/game/ban_list.cpp src/game/name_filter.cpp
 # objects under .obj/src/ (.obj/web/ is the built site)
 SERVER_OBJS = $(SERVER_SRCS:%.cpp=$(OBJDIR)/%.o)
 

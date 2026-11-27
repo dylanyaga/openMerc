@@ -24,7 +24,7 @@ src/core/helper.cpp items 106
 src/core/helper.cpp map 19
 src/core/helper.cpp player 12
 src/core/helper.cpp intcn 27
-src/core/helper.cpp global 6
+src/core/helper.cpp global 4
 src/core/helper.cpp static 3
 src/core/world.h chars 2
 src/core/world.h items 2
@@ -55,7 +55,6 @@ src/game/god/god.cpp items 66
 src/game/god/god.cpp map 12
 src/game/god/god.cpp player 2
 src/game/god/god.cpp intcn 77
-src/game/god/god.cpp global 2
 src/game/god/god.cpp static 4
 src/game/items/item_behaviour.cpp intcn 1
 src/game/items/item_behaviour.h intcn 5

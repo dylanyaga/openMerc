@@ -165,8 +165,6 @@ void god_list_ban(int cn);
 int god_change_pass(int cn, int co, char *pass);
 void god_implist(int cn);
 void god_set_gflag(int cn, int flag);
-void god_init_badnames(void);
-int god_is_badname(char *name);
 void god_shutup(int cn, int co);
 
 // ---- do ----
@@ -298,8 +296,6 @@ void use_labtransfer2(int cn, int co);
 void player_analyser(int cn, char *text);
 void show_time(int cn);
 void effectlist(int cn);
-void init_badwords(void);
-int is_badword(char *sentence);
 int cap(int cn, int nr);
 int use_soulstone(int cn, int in);
 int load_mod(void);

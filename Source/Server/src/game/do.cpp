@@ -23,6 +23,7 @@
 
 #include "core/server.h"
 #include "app/config.h"
+#include "app/game.h"
 
 #define KILLERONLY
 
@@ -1998,8 +1999,8 @@ void do_command(int cn, char *ptr)
             return;
         }
         if (prefix(cmd, "init") && f_g) {
-            god_init_badnames();
-            init_badwords();
+            game().names.load_names();
+            game().names.load_words();
             do_char_log(cn, 1, "Done.\n");
             return;
         }

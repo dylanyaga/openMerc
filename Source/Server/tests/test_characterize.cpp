@@ -396,3 +396,84 @@ TEST_CASE("rules: the ban list, from god commands and the console, and who it ke
     CHECK(d.h == 0x87278183c0feb5cbULL);
     game().bans.clear();
 }
+
+namespace {
+
+/* the name and word lists from data/, plus a reload of each: with changed
+   files, then with the files gone */
+const char *filter_inputs[] = {"ass",      "Ass",   "bass",       "classic",         "Hello there",
+                               "FUCK you", "fu ck", "pussycat",   "abcdefghijklmno", "abcdefghijklmnop",
+                               "",         "ab",    "Ashole!",    "you asshole",     "nice weather today",
+                               "zzzqq",    "qqzzz", "x\tzzz\tqq", "mixed CaSe Shit", "cunt"};
+
+void fold_filter(Digest &d)
+{
+    char buf[300];
+
+    for (const char *s : filter_inputs) {
+        strcpy(buf, s);
+        d.add(game().names.is_bad_name(buf));
+        strcpy(buf, s);
+        d.add(game().names.is_bad_word(buf));
+        d.add(strcmp(buf, s)); /* the sentence is not changed */
+    }
+    std::string long_one(251, 'a');
+    strcpy(buf, (long_one + "ass").c_str());
+    d.add(game().names.is_bad_word(buf));
+    std::string at_limit(247, 'b');
+    strcpy(buf, (at_limit + "ass").c_str());
+    d.add(game().names.is_bad_word(buf));
+}
+
+} // namespace
+
+TEST_CASE("rules: the bad name and bad word lists, as loaded and reloaded")
+{
+    TempDir dir;
+    Cwd cwd(dir.path);
+    Digest d;
+
+    fs::copy_file(source_dir() / "data/badnames.txt", "badnames.txt");
+    fs::copy_file(source_dir() / "data/badwords.txt", "badwords.txt");
+    game().names.load_names();
+    game().names.load_words();
+    fold_filter(d);
+
+    /* inner spaces go, short entries are skipped, the list is replaced */
+    write_file("badnames.txt", "zz z\nab\n  qq q  \r\n");
+    write_file("badwords.txt", "zz zqq\nq\r\nweath er\n");
+    game().names.load_names();
+    game().names.load_words();
+    fold_filter(d);
+
+    /* files gone: the names stay, the words are cleared */
+    fs::remove("badnames.txt");
+    fs::remove("badwords.txt");
+    game().names.load_names();
+    game().names.load_words();
+    fold_filter(d);
+    CHECK(d.h == 0xf07f4eb3d1dbc0e5ULL);
+
+    fs::copy_file(source_dir() / "data/badnames.txt", "badnames.txt");
+    fs::copy_file(source_dir() / "data/badwords.txt", "badwords.txt");
+    game().names.load_names();
+    game().names.load_words();
+}
+
+TEST_CASE("rules: muting a player who swears")
+{
+    OpenWorld w;
+    Digest d;
+    int cn = first_npc();
+    char good[] = "nice weather today", bad[] = "you asshole";
+
+    game().names.load_words();
+    world.chars[cn].flags &= ~CF_SHUTUP;
+    world.chars[cn].data[CHD_BADWORDS] = 0;
+    for (int n = 0; n < 12; n++) {
+        player_analyser(cn, (n % 3) ? bad : good);
+        d.add(world.chars[cn].data[CHD_BADWORDS]);
+        d.add(!!(world.chars[cn].flags & CF_SHUTUP));
+    }
+    CHECK(d.h == 0xbceaf2531179a370ULL);
+}

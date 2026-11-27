@@ -622,8 +622,8 @@ void init_world(unsigned int seed, int write_pidfile)
     game().pathfinder.init();
     init_lab9();
     game().item_pool.init();
-    god_init_badnames();
-    init_badwords();
+    game().names.load_names();
+    game().names.load_words();
     storage().load_bans();
     reset_changed_items();
 

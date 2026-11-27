@@ -927,7 +927,7 @@ void plr_cmd_setuser(int nr)
             }
 
             // check for bad names here when the string is all lowercase
-            if (god_is_badname(world.chars[cn].text[0])) {
+            if (game().names.is_bad_name(world.chars[cn].text[0])) {
                 flag = 3;
             }
 

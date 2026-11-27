@@ -1,0 +1,1038 @@
+# The second golden scenario (tests/golden/golden.sh golden2), written by
+# tests/golden/make_golden2.py from the fresh world: regenerate rather than edit.
+# Runs with tests/golden/golden2.conf (the god's password).
+# golden-ticks 14400
+# slot 1: the god
+0      newlogin
+2      challenge
+32     say golden-creator
+51     say #nowho
+# slot 2: a normal player
+120    newlogin 2
+122    challenge 0x020E06 1 2
+152    sayto 2 hello
+171    sayto 2 #who
+190    sayto 2 #help
+209    sayto 2 #time
+228    sayto 2 #seen Dorun
+247    sayto 2 #allow Dorun
+266    sayto 2 #ignore Dorun
+285    sayto 2 #ignore Dorun
+304    sayto 2 #iignore Dorun
+323    sayto 2 #iignore Dorun
+342    sayto 2 #follow self
+361    sayto 2 #gold 1
+380    sayto 2 #balance
+399    sayto 2 #tell Dorun hello
+418    sayto 2 #shout hello
+437    sayto 2 #bow
+456    sayto 2 #wave
+475    sayto 2 #afk
+494    sayto 2 #afk
+513    sayto 2 #sort
+532    sayto 2 #spellignore
+551    sayto 2 #spellignore
+570    sayto 2 #fightback
+589    sayto 2 #fightback
+608    sayto 2 #noshout
+627    sayto 2 #noshout
+646    sayto 2 #notell
+665    sayto 2 #notell
+# slot 2: raise attributes and skills with the starting points
+684    stat 0 1 2
+687    stat 1 1 2
+690    stat 2 1 2
+693    stat 3 1 2
+696    stat 4 1 2
+699    stat 5 1 2
+702    stat 6 1 2
+705    stat 7 1 2
+708    stat 8 1 2
+711    stat 9 1 2
+714    stat 10 1 2
+717    stat 11 1 2
+# the god: commands
+720    say #who
+739    say #top
+758    say #time
+777    say #info
+796    say #help
+815    say #npclist
+834    say #npclist Guard
+853    say #listban
+872    say #listimps
+891    say #listgolden
+910    say #listblack
+929    say #effect
+948    say #init
+967    say #diffi
+986    say #iinfo 5
+1005   say #tinfo 17
+1024   say #tinfo 1
+1043   say #seen Guard
+1062   say #info Guard
+1081   say #look Guard
+1100   say #lookinv Guard
+1119   say #lookequip Guard
+1138   say #lookdepot Guard
+1157   say #infrared
+1176   say #infrared
+1195   say #invisible
+1214   say #invisible
+1233   say #safe
+1252   say #safe
+1271   say #immortal
+1290   say #immortal
+1309   say #speedy
+1328   say #speedy
+1347   say #luck Dorun 10
+1366   say #gold 1
+1385   say #ggold Dorun 100
+1404   say #raise Dorun 50000
+1423   say #lower Dorun 1000
+1442   say #mark Dorun tested
+1461   say #noluck Dorun
+1480   say #nodesc Dorun
+1499   say #nodesc Dorun
+1518   say #nolist Dorun
+1537   say #nolist Dorun
+1556   say #nowho
+1575   say #nowho
+1594   say #notell
+1613   say #notell
+1632   say #noshout
+1651   say #noshout
+1670   say #nostaff
+1689   say #nostaff
+1708   say #sprite Dorun 2
+1727   say #sprite Dorun 0
+1746   say #purple
+1765   say #closenemey
+1784   say #closenemey
+1803   say #looting
+1822   say #looting
+1841   say #mayhem
+1860   say #mayhem
+1879   say #cap 100
+1898   say #cap 0
+1917   say #announce golden test
+1936   say #caution be careful
+1955   say #itell hello imps
+1974   say #stell hello staff
+1993   say #shout hello all
+2012   say #emote waves
+2031   say #me grins
+2050   say #bow
+2069   say #wave
+2088   say #afk away
+2107   say #afk
+2126   say #lag 5
+2145   say #lag 0
+2164   say #sort
+2183   say #sort a
+2202   say #spellignore
+2221   say #spellignore
+2240   say #fightback
+2259   say #fightback
+2278   say #write a note
+2297   say #unique
+2316   say #temple
+2335   say #recall
+2354   say #goto 512 512
+2373   say #goto n 3
+2392   say #goto Guard
+2411   say #goto 512 512
+2430   say #ipshow
+2449   say #greaterinv
+2468   say #greaterinv
+2487   say #respawn 17
+2506   say #save Dorun
+2525   say #tell Guard hello
+2544   say #thrall Guard
+2563   say #summon Guard
+2582   say #summon Thief 0 2
+2601   say #slap Guard
+2620   say #force Guard hello
+2639   say #enemy Guard Thief
+2658   say #grolminfo
+2677   say #shutup Guard
+2696   say #seen Dorun
+2715   say #leave
+2734   say #enter
+2753   say #usurp Guard
+2772   say #who
+2791   say #exit
+2810   say #goto 512 512
+# slot 2: merchants, guards, the bank, the tavern (the god sends the player there)
+2829   say #send Sorun 525 532
+2848   look 39 2
+2852   sayto 2 hello
+2871   sayto 2 what's up
+2890   sayto 2 buy
+2909   sayto 2 sell
+2928   sayto 2 list
+2947   sayto 2 help
+2966   say #send Sorun 545 529
+2985   look 52 2
+2989   sayto 2 hello
+3008   sayto 2 buy
+3027   say #send Sorun 548 513
+3046   sayto 2 hello
+3065   sayto 2 buy
+3084   say #send Sorun 549 501
+3103   sayto 2 hello
+3122   sayto 2 who are you
+3141   say #send Sorun 513 512
+3160   sayto 2 hello
+3179   sayto 2 pass
+3198   sayto 2 who are you
+3217   say #send Sorun 508 484
+3236   sayto 2 hello
+3255   sayto 2 beer
+3274   sayto 2 rest
+3293   say #send Sorun 525 532
+3312   inv 0 0 0 2
+3315   shop 39 0 2
+3321   shop 39 1 2
+3327   shop 39 62 2
+3333   shop 39 63 2
+3339   say #ggold Sorun 1000
+3358   shop 39 0 2
+3364   inv 0 0 0 2
+3367   inv 1 8 0 2
+3373   say #send Sorun 502 485
+3392   sayto 2 #depot
+3411   sayto 2 #deposit 1 0
+3430   sayto 2 #balance
+3449   sayto 2 #withdraw 1 0
+3468   shop 32768 0 2
+3474   inv 2 10 0 2
+3478   give 1 2
+3498   say #group Sorun
+3517   sayto 2 #group Dorun
+3536   sayto 2 #gtell hi group
+3555   sayto 2 #group
+3574   sayto 2 #follow Dorun
+3593   sayto 2 #follow self
+# slot 2: thieves attack the player (#enemy) until the player dies; back at the temple
+3612   say #luck Sorun 0
+3631   say #send Sorun 503 526
+3650   attack 50 2
+3654   say #enemy 50 Sorun
+3954   say #enemy 51 Sorun
+4154   say #enemy 49 Sorun
+4354   say #enemy 40 Sorun
+4554   reset 2
+4854   sayto 2 #who
+4873   say #send Sorun 513 487
+4892   move 513 487 2
+# slot 2: log in again with the keys the character got
+4972   login 31 592962932 629201180 2
+4974   challenge 0x020E06 1 2
+5004   sayto 2 hello again
+5023   exit 2
+# the god: one takeable item of every driver: create, look, use, drop
+5063   say #goto 538 492
+5082   inv 0 0 0
+5085   drop 538 493
+5097   inv 0 1 0
+5100   drop 539 493
+5112   say #create 18
+5131   inv 8 0 0
+5134   invlook 0
+5137   inv 6 0 1
+5149   inv 0 0 0
+5152   drop 540 493
+5164   say #create 27
+5183   inv 8 0 0
+5186   invlook 0
+5189   inv 6 0 1
+5201   inv 0 0 0
+5204   drop 541 493
+5216   say #create 28
+5235   inv 8 0 0
+5238   invlook 0
+5241   inv 6 0 1
+5253   inv 0 0 0
+5256   drop 542 493
+5268   say #create 93
+5287   inv 8 0 0
+5290   invlook 0
+5293   inv 6 0 1
+5305   inv 0 0 0
+5308   drop 543 493
+5320   say #create 100
+5339   inv 8 0 0
+5342   invlook 0
+5345   inv 6 0 1
+5357   inv 0 0 0
+5360   drop 544 493
+5372   say #create 143
+5391   inv 8 0 0
+5394   invlook 0
+5397   inv 6 0 1
+5409   inv 0 0 0
+5412   drop 545 493
+5424   say #create 144
+5443   inv 8 0 0
+5446   invlook 0
+5449   inv 6 0 1
+5461   inv 0 0 0
+5464   drop 546 493
+5476   say #create 175
+5495   inv 8 0 0
+5498   invlook 0
+5501   inv 6 0 1
+5513   inv 0 0 0
+5516   drop 547 493
+5528   say #create 176
+5547   inv 8 0 0
+5550   invlook 0
+5553   inv 6 0 1
+5565   inv 0 0 0
+5568   drop 548 493
+5580   say #create 177
+5599   inv 8 0 0
+5602   invlook 0
+5605   inv 6 0 1
+5617   inv 0 0 0
+5620   drop 549 493
+5632   say #create 182
+5651   inv 8 0 0
+5654   invlook 0
+5657   inv 6 0 1
+5669   inv 0 0 0
+5672   drop 550 493
+5684   say #create 183
+5703   inv 8 0 0
+5706   invlook 0
+5709   inv 6 0 1
+5721   inv 0 0 0
+5724   drop 551 493
+5736   say #create 184
+5755   inv 8 0 0
+5758   invlook 0
+5761   inv 6 0 1
+5773   inv 0 0 0
+5776   drop 552 493
+5788   say #create 187
+5807   inv 8 0 0
+5810   invlook 0
+5813   inv 6 0 1
+5825   inv 0 0 0
+5828   drop 553 493
+5840   say #create 188
+5859   inv 8 0 0
+5862   invlook 0
+5865   inv 6 0 1
+5877   inv 0 0 0
+5880   drop 554 493
+5892   say #create 189
+5911   inv 8 0 0
+5914   invlook 0
+5917   inv 6 0 1
+5929   inv 0 0 0
+5932   drop 555 493
+5944   say #create 207
+5963   inv 8 0 0
+5966   invlook 0
+5969   inv 6 0 1
+5981   inv 0 0 0
+5984   drop 556 493
+5996   say #create 208
+6015   inv 8 0 0
+6018   invlook 0
+6021   inv 6 0 1
+6033   inv 0 0 0
+6036   drop 557 493
+6048   say #create 209
+6067   inv 8 0 0
+6070   invlook 0
+6073   inv 6 0 1
+6085   inv 0 0 0
+6088   drop 558 493
+6100   say #create 265
+6119   inv 8 0 0
+6122   invlook 0
+6125   inv 6 0 1
+6137   inv 0 0 0
+6140   drop 559 493
+6152   say #create 280
+6171   inv 8 0 0
+6174   invlook 0
+6177   inv 6 0 1
+6189   inv 0 0 0
+6192   drop 560 493
+6204   say #create 281
+6223   inv 8 0 0
+6226   invlook 0
+6229   inv 6 0 1
+6241   inv 0 0 0
+6244   drop 561 493
+6256   say #create 282
+6275   inv 8 0 0
+6278   invlook 0
+6281   inv 6 0 1
+6293   inv 0 0 0
+6296   drop 562 493
+6308   say #create 331
+6327   inv 8 0 0
+6330   invlook 0
+6333   inv 6 0 1
+6345   inv 0 0 0
+6348   drop 563 493
+6360   say #create 337
+6379   inv 8 0 0
+6382   invlook 0
+6385   inv 6 0 1
+6397   inv 0 0 0
+6400   drop 564 493
+6412   say #create 338
+6431   inv 8 0 0
+6434   invlook 0
+6437   inv 6 0 1
+6449   inv 0 0 0
+6452   drop 565 493
+6464   say #create 360
+6483   inv 8 0 0
+6486   invlook 0
+6489   inv 6 0 1
+6501   inv 0 0 0
+6504   drop 566 493
+6516   say #create 451
+6535   inv 8 0 0
+6538   invlook 0
+6541   inv 6 0 1
+6553   inv 0 0 0
+6556   drop 567 493
+6568   say #create 465
+6587   inv 8 0 0
+6590   invlook 0
+6593   inv 6 0 1
+6605   inv 0 0 0
+6608   drop 568 493
+6620   say #create 471
+6639   inv 8 0 0
+6642   invlook 0
+6645   inv 6 0 1
+6657   inv 0 0 0
+6660   drop 569 493
+6672   say #create 472
+6691   inv 8 0 0
+6694   invlook 0
+6697   inv 6 0 1
+6709   inv 0 0 0
+6712   drop 570 493
+6724   say #create 473
+6743   inv 8 0 0
+6746   invlook 0
+6749   inv 6 0 1
+6761   inv 0 0 0
+6764   drop 571 493
+6776   say #create 500
+6795   inv 8 0 0
+6798   invlook 0
+6801   inv 6 0 1
+6813   inv 0 0 0
+6816   drop 572 493
+6828   say #create 572
+6847   inv 8 0 0
+6850   invlook 0
+6853   inv 6 0 1
+6865   inv 0 0 0
+6868   drop 573 493
+6880   say #create 573
+6899   inv 8 0 0
+6902   invlook 0
+6905   inv 6 0 1
+6917   inv 0 0 0
+6920   drop 574 493
+6932   say #create 574
+6951   inv 8 0 0
+6954   invlook 0
+6957   inv 6 0 1
+6969   inv 0 0 0
+6972   drop 575 493
+6984   say #create 592
+7003   inv 8 0 0
+7006   invlook 0
+7009   inv 6 0 1
+7021   inv 0 0 0
+7024   drop 576 493
+7036   say #create 642
+7055   inv 8 0 0
+7058   invlook 0
+7061   inv 6 0 1
+7073   inv 0 0 0
+7076   drop 577 493
+7088   say #create 682
+7107   inv 8 0 0
+7110   invlook 0
+7113   inv 6 0 1
+7125   inv 0 0 0
+7128   drop 578 493
+7140   say #create 693
+7159   inv 8 0 0
+7162   invlook 0
+7165   inv 6 0 1
+7177   inv 0 0 0
+7180   drop 579 493
+7192   say #create 694
+7211   inv 8 0 0
+7214   invlook 0
+7217   inv 6 0 1
+7229   inv 0 0 0
+7232   drop 580 493
+7244   say #create 695
+7263   inv 8 0 0
+7266   invlook 0
+7269   inv 6 0 1
+7281   inv 0 0 0
+7284   drop 581 493
+7296   say #create 761
+7315   inv 8 0 0
+7318   invlook 0
+7321   inv 6 0 1
+7333   inv 0 0 0
+7336   drop 582 493
+7348   say #create 762
+7367   inv 8 0 0
+7370   invlook 0
+7373   inv 6 0 1
+7385   inv 0 0 0
+7388   drop 583 493
+7400   say #create 763
+7419   inv 8 0 0
+7422   invlook 0
+7425   inv 6 0 1
+7437   inv 0 0 0
+7440   drop 584 493
+7452   say #create 768
+7471   inv 8 0 0
+7474   invlook 0
+7477   inv 6 0 1
+7489   inv 0 0 0
+7492   drop 585 493
+7504   say #create 772
+7523   inv 8 0 0
+7526   invlook 0
+7529   inv 6 0 1
+7541   inv 0 0 0
+7544   drop 586 493
+7556   say #create 823
+7575   inv 8 0 0
+7578   invlook 0
+7581   inv 6 0 1
+7593   inv 0 0 0
+7596   drop 587 493
+7608   say #create 902
+7627   inv 8 0 0
+7630   invlook 0
+7633   inv 6 0 1
+7645   inv 0 0 0
+7648   drop 588 493
+7660   say #create 908
+7679   inv 8 0 0
+7682   invlook 0
+7685   inv 6 0 1
+7697   inv 0 0 0
+7700   drop 589 493
+7712   say #create 909
+7731   inv 8 0 0
+7734   invlook 0
+7737   inv 6 0 1
+7749   inv 0 0 0
+7752   drop 590 493
+7764   say #create 991
+7783   inv 8 0 0
+7786   invlook 0
+7789   inv 6 0 1
+7801   inv 0 0 0
+7804   drop 591 493
+7816   say #create 992
+7835   inv 8 0 0
+7838   invlook 0
+7841   inv 6 0 1
+7853   inv 0 0 0
+7856   drop 592 493
+7868   say #create 993
+7887   inv 8 0 0
+7890   invlook 0
+7893   inv 6 0 1
+7905   inv 0 0 0
+7908   drop 593 493
+7920   say #create 1146
+7939   inv 8 0 0
+7942   invlook 0
+7945   inv 6 0 1
+7957   inv 0 0 0
+7960   drop 594 493
+7972   say #create 1197
+7991   inv 8 0 0
+7994   invlook 0
+7997   inv 6 0 1
+8009   inv 0 0 0
+8012   drop 595 493
+8024   say #create 1295
+8043   inv 8 0 0
+8046   invlook 0
+8049   inv 6 0 1
+8061   inv 0 0 0
+8064   drop 596 493
+# the god: items used with another in the hand (mixing potions, joining parts, keys)
+8076   say #create 100
+8095   say #create 143
+8114   inv 0 1 0
+8117   inv 6 0 1
+8129   drop 597 493
+8141   inv 0 0 0
+8144   drop 598 493
+8156   inv 0 1 0
+8159   drop 599 493
+8171   say #create 175
+8190   say #create 176
+8209   inv 0 1 0
+8212   inv 6 0 1
+8224   drop 600 493
+8236   inv 0 0 0
+8239   drop 601 493
+8251   inv 0 1 0
+8254   drop 602 493
+8266   say #create 182
+8285   say #create 183
+8304   inv 0 1 0
+8307   inv 6 0 1
+8319   drop 603 493
+8331   inv 0 0 0
+8334   drop 604 493
+8346   inv 0 1 0
+8349   drop 605 493
+8361   say #create 207
+8380   say #create 208
+8399   inv 0 1 0
+8402   inv 6 0 1
+8414   drop 606 493
+8426   inv 0 0 0
+8429   drop 607 493
+8441   inv 0 1 0
+8444   drop 608 493
+8456   say #create 265
+8475   say #create 823
+8494   inv 0 1 0
+8497   inv 6 0 1
+8509   drop 609 493
+8521   inv 0 0 0
+8524   drop 610 493
+8536   inv 0 1 0
+8539   drop 611 493
+8551   say #create 280
+8570   say #create 281
+8589   inv 0 1 0
+8592   inv 6 0 1
+8604   drop 612 493
+8616   inv 0 0 0
+8619   drop 613 493
+8631   inv 0 1 0
+8634   drop 614 493
+8646   say #create 331
+8665   say #create 500
+8684   inv 0 1 0
+8687   inv 6 0 1
+8699   drop 615 493
+8711   inv 0 0 0
+8714   drop 616 493
+8726   inv 0 1 0
+8729   drop 617 493
+8741   say #create 337
+8760   say #create 338
+8779   inv 0 1 0
+8782   inv 6 0 1
+8794   drop 538 494
+8806   inv 0 0 0
+8809   drop 539 494
+8821   inv 0 1 0
+8824   drop 540 494
+8836   say #create 471
+8855   say #create 472
+8874   inv 0 1 0
+8877   inv 6 0 1
+8889   drop 541 494
+8901   inv 0 0 0
+8904   drop 542 494
+8916   inv 0 1 0
+8919   drop 543 494
+8931   say #create 572
+8950   say #create 573
+8969   inv 0 1 0
+8972   inv 6 0 1
+8984   drop 544 494
+8996   inv 0 0 0
+8999   drop 545 494
+9011   inv 0 1 0
+9014   drop 546 494
+9026   say #create 693
+9045   say #create 694
+9064   inv 0 1 0
+9067   inv 6 0 1
+9079   drop 547 494
+9091   inv 0 0 0
+9094   drop 548 494
+9106   inv 0 1 0
+9109   drop 549 494
+9121   say #create 761
+9140   say #create 762
+9159   inv 0 1 0
+9162   inv 6 0 1
+9174   drop 550 494
+9186   inv 0 0 0
+9189   drop 551 494
+9201   inv 0 1 0
+9204   drop 552 494
+9216   say #create 768
+9235   say #create 772
+9254   inv 0 1 0
+9257   inv 6 0 1
+9269   drop 553 494
+9281   inv 0 0 0
+9284   drop 554 494
+9296   inv 0 1 0
+9299   drop 555 494
+9311   say #create 908
+9330   say #create 909
+9349   inv 0 1 0
+9352   inv 6 0 1
+9364   drop 556 494
+9376   inv 0 0 0
+9379   drop 557 494
+9391   inv 0 1 0
+9394   drop 558 494
+9406   say #create 991
+9425   say #create 992
+9444   inv 0 1 0
+9447   inv 6 0 1
+9459   drop 559 494
+9471   inv 0 0 0
+9474   drop 560 494
+9486   inv 0 1 0
+9489   drop 561 494
+9501   say #create 1146
+9520   say #create 1295
+9539   inv 0 1 0
+9542   inv 6 0 1
+9554   drop 562 494
+9566   inv 0 0 0
+9569   drop 563 494
+9581   inv 0 1 0
+9584   drop 564 494
+9596   say #goto 512 512
+# the god: wear things
+9615   say #create 39
+9634   inv 0 0 0
+9637   inv 1 0 0
+9643   inv 7 0 0
+9646   inv 5 0 1
+9654   say #create 105
+9673   inv 0 0 0
+9676   inv 1 1 0
+9682   inv 7 1 0
+9685   inv 5 1 1
+9693   say #create 42
+9712   inv 0 0 0
+9715   inv 1 2 0
+9721   inv 7 2 0
+9724   inv 5 2 1
+9732   say #create 44
+9751   inv 0 0 0
+9754   inv 1 3 0
+9760   inv 7 3 0
+9763   inv 5 3 1
+9771   say #create 113
+9790   inv 0 0 0
+9793   inv 1 4 0
+9799   inv 7 4 0
+9802   inv 5 4 1
+9810   say #create 43
+9829   inv 0 0 0
+9832   inv 1 5 0
+9838   inv 7 5 0
+9841   inv 5 5 1
+9849   say #create 41
+9868   inv 0 0 0
+9871   inv 1 6 0
+9877   inv 7 6 0
+9880   inv 5 6 1
+9888   say #create 91
+9907   inv 0 0 0
+9910   inv 1 7 0
+9916   inv 7 7 0
+9919   inv 5 7 1
+9927   say #create 27
+9946   inv 0 0 0
+9949   inv 1 8 0
+9955   inv 7 8 0
+9958   inv 5 8 1
+9966   say #create 40
+9985   inv 0 0 0
+9988   inv 1 9 0
+9994   inv 7 9 0
+9997   inv 5 9 1
+10005  say #create 337
+10024  inv 0 0 0
+10027  inv 1 10 0
+10033  inv 7 10 0
+10036  inv 5 10 1
+10044  mode 2
+10047  mode 0
+10050  mode 1
+# the god: one placed item of every driver: go there, look, use
+10053  say #goto 871 365
+10072  lookitem 870 365
+10075  use 870 365
+10095  turn 870 365
+10099  say #goto 450 369
+10118  lookitem 449 369
+10121  use 449 369
+10141  turn 449 369
+10145  say #goto 416 344
+10164  lookitem 415 344
+10167  use 415 344
+10187  turn 415 344
+10191  say #goto 777 30
+10210  lookitem 776 30
+10213  use 776 30
+10233  turn 776 30
+10237  say #goto 526 508
+10256  lookitem 525 508
+10259  use 525 508
+10279  turn 525 508
+10283  say #goto 390 288
+10302  lookitem 389 288
+10305  use 389 288
+10325  turn 389 288
+10329  say #goto 863 341
+10348  lookitem 862 341
+10351  use 862 341
+10371  turn 862 341
+10375  say #goto 123 678
+10394  lookitem 122 678
+10397  use 122 678
+10417  turn 122 678
+10421  say #goto 1005 108
+10440  lookitem 1004 108
+10443  use 1004 108
+10463  turn 1004 108
+10467  say #goto 501 515
+10486  lookitem 500 515
+10489  use 500 515
+10509  turn 500 515
+10513  say #goto 36 345
+10532  lookitem 35 345
+10535  use 35 345
+10555  turn 35 345
+10559  say #goto 22 822
+10578  lookitem 21 822
+10581  use 21 822
+10601  turn 21 822
+10605  say #goto 21 631
+10624  lookitem 20 631
+10627  use 20 631
+10647  turn 20 631
+10651  say #goto 42 803
+10670  lookitem 41 803
+10673  use 41 803
+10693  turn 41 803
+10697  say #goto 949 247
+10716  lookitem 948 247
+10719  use 948 247
+10739  turn 948 247
+10743  say #goto 248 80
+10762  lookitem 247 80
+10765  use 247 80
+10785  turn 247 80
+10789  say #goto 523 457
+10808  lookitem 522 457
+10811  use 522 457
+10831  turn 522 457
+10835  say #goto 130 61
+10854  lookitem 129 61
+10857  use 129 61
+10877  turn 129 61
+10881  say #goto 92 695
+10900  lookitem 91 695
+10903  use 91 695
+10923  turn 91 695
+10927  say #goto 743 70
+10946  lookitem 742 70
+10949  use 742 70
+10969  turn 742 70
+10973  say #goto 849 689
+10992  lookitem 848 689
+10995  use 848 689
+11015  turn 848 689
+11019  say #goto 94 207
+11038  lookitem 93 207
+11041  use 93 207
+11061  turn 93 207
+11065  say #goto 608 500
+11084  lookitem 607 500
+11087  use 607 500
+11107  turn 607 500
+11111  say #goto 18 671
+11130  lookitem 17 671
+11133  use 17 671
+11153  turn 17 671
+11157  say #goto 501 514
+11176  lookitem 500 514
+11179  use 500 514
+11199  turn 500 514
+11203  say #goto 495 515
+11222  lookitem 494 515
+11225  use 494 515
+11245  turn 494 515
+11249  say #goto 119 669
+11268  lookitem 118 669
+11271  use 118 669
+11291  turn 118 669
+11295  say #goto 234 161
+11314  lookitem 233 161
+11317  use 233 161
+11337  turn 233 161
+11341  say #goto 40 352
+11360  lookitem 39 352
+11363  use 39 352
+11383  turn 39 352
+11387  say #goto 743 60
+11406  lookitem 742 60
+11409  use 742 60
+11429  turn 742 60
+11433  say #goto 31 437
+11452  lookitem 30 437
+11455  use 30 437
+11475  turn 30 437
+11479  say #goto 24 707
+11498  lookitem 23 707
+11501  use 23 707
+11521  turn 23 707
+11525  say #goto 861 397
+11544  lookitem 860 397
+11547  use 860 397
+11567  turn 860 397
+11571  say #goto 483 496
+11590  lookitem 482 496
+11593  use 482 496
+11613  turn 482 496
+11617  say #goto 499 510
+11636  lookitem 498 510
+11639  use 498 510
+11659  turn 498 510
+11663  say #goto 470 523
+11682  lookitem 469 523
+11685  use 469 523
+11705  turn 469 523
+11709  say #goto 802 151
+11728  lookitem 801 151
+11731  use 801 151
+11751  turn 801 151
+11755  say #goto 28 597
+11774  lookitem 27 597
+11777  use 27 597
+11797  turn 27 597
+11801  say #goto 434 375
+11820  lookitem 433 375
+11823  use 433 375
+11843  turn 433 375
+11847  say #goto 422 394
+11866  lookitem 421 394
+11869  use 421 394
+11889  turn 421 394
+11893  say #goto 451 351
+11912  lookitem 450 351
+11915  use 450 351
+11935  turn 450 351
+11939  say #goto 497 465
+11958  lookitem 496 465
+11961  use 496 465
+11981  turn 496 465
+11985  say #goto 24 720
+12004  lookitem 23 720
+12007  use 23 720
+12027  turn 23 720
+12031  say #goto 79 601
+12050  lookitem 78 601
+12053  use 78 601
+12073  turn 78 601
+12077  say #goto 34 602
+12096  lookitem 33 602
+12099  use 33 602
+12119  turn 33 602
+12123  say #goto 501 512
+12142  lookitem 500 512
+12145  use 500 512
+12165  turn 500 512
+12169  say #goto 495 511
+12188  lookitem 494 511
+12191  use 494 511
+12211  turn 494 511
+12215  say #goto 500 514
+12234  lookitem 499 514
+12237  use 499 514
+12257  turn 499 514
+12261  say #goto 52 621
+12280  lookitem 51 621
+12283  use 51 621
+12303  turn 51 621
+12307  say #goto 459 462
+12326  lookitem 458 462
+12329  use 458 462
+12349  turn 458 462
+12353  say #goto 512 512
+# the god: learn and cast every spell
+12372  say #skill Dorun Light 60
+12391  say #skill Dorun Recall 60
+12410  say #skill Dorun Enhance 60
+12429  say #skill Dorun Protection 60
+12448  say #skill Dorun Magic 60
+12467  say #skill Dorun Stun 60
+12486  say #skill Dorun Curse 60
+12505  say #skill Dorun Bless 60
+12524  say #skill Dorun Identify 60
+12543  say #skill Dorun Blast 60
+12562  say #skill Dorun Heal 60
+12581  say #skill Dorun Ghost 60
+12600  say #skill Dorun Warcry 60
+12619  skill 14 1
+12649  skill 15 1
+12679  skill 16 1
+12709  skill 17 1
+12739  skill 11 1
+12769  skill 19 1
+12799  skill 20 1
+12829  skill 21 1
+12859  skill 22 1
+12889  skill 24 1
+12919  skill 26 1
+12949  skill 27 1
+12979  skill 35 1
+# the god: the same spells at a thief
+13009  say #goto 523 548
+13028  skill 14 45
+13058  skill 16 45
+13088  skill 17 45
+13118  skill 11 45
+13148  skill 19 45
+13178  skill 20 45
+13208  skill 21 45
+13238  skill 24 45
+13268  skill 26 45
+13298  skill 27 45
+13328  skill 35 45
+13358  attack 45
+13558  say #goto 512 512
+# the god: build mode
+13577  say #build 1
+13596  drop 514 514
+13602  pickup 514 514
+13608  turn 514 514
+13614  say #build
+13633  say #tavern
+# ends at tick 13692

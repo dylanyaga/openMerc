@@ -8,6 +8,7 @@
 #   make test            build and run the unit tests (tests/, doctest)
 #   make test-asan       the same under AddressSanitizer
 #   make check           all checks before a commit (tests/README.md)
+#   make coverage        what the golden runs and unit tests reach (.obj/coverage/report.txt)
 #   make format          format the code (../.clang-format; make check fails on
 #                        unformatted code: check-format)
 #   make run             run the server in the foreground from ./run (a local
@@ -108,7 +109,8 @@ OLD_WEB_FILES = bugs.html changes.html contact.html creators.html download.html 
 USERNAME := $(shell logname 2>/dev/null || id -un)
 
 .PHONY: format check-format all clean distclean asan run deps install install-data test test-asan check seed testworld \
-	check-unit check-golden check-layout check-api check-site check-admin check-smoke check-smoke-asan golden-bin site
+	check-unit check-golden check-layout check-api check-site check-admin check-smoke check-smoke-asan check-ratchet \
+	golden-bin site coverage
 
 all: $(SERVER_BIN)
 
@@ -174,13 +176,14 @@ $(TESTWORLD): $(SEED) tests/golden/golden.sim
 # identical to the original server), the on-disk layout, and a real login
 # over the network, also under AddressSanitizer. Needs gdb and python3.
 # First all four builds in parallel (normal, unit tests, golden, ASan) and the
-# two test worlds, then the eight checks side by side; each check's output is
+# two test worlds, then the ten checks side by side; each check's output is
 # printed in one piece when it finishes. The smoke tests use different ports.
 check:
 	$(MAKE) $(THIRD_OBJS)
 	$(MAKE) $(TEST_BIN) $(SERVER_BIN) golden-bin asan
 	$(MAKE) $(TESTWORLD)
-	$(MAKE) --output-sync=target check-unit check-golden check-layout check-api check-site check-admin check-smoke check-smoke-asan check-format
+	$(MAKE) --output-sync=target check-unit check-golden check-layout check-api check-site check-admin check-smoke \
+		check-smoke-asan check-format check-ratchet
 	@echo "check: all passed"
 
 # the code style (../.clang-format), with the pinned clang-format
@@ -208,6 +211,12 @@ check-smoke:
 	SMOKE_PORT=15555 tests/smoke/smoke_test.sh ./$(SERVER_BIN)
 check-smoke-asan:
 	SMOKE_PORT=15556 tests/smoke/smoke_test.sh $(OBJDIR)/asan/merc-server-asan
+check-ratchet:
+	tests/oo_ratchet.sh
+
+# what the golden runs and unit tests reach (tests/coverage.sh)
+coverage:
+	tests/coverage.sh
 
 # the deterministic build the golden run uses (tests/golden/golden.sh)
 GOLDEN_OBJ = $(OBJDIR)/golden

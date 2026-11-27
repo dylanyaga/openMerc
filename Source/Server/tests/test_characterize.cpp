@@ -1,0 +1,248 @@
+/*
+ * Characterisation tests: today's results of game rules that the golden
+ * scripts reach rarely or not at all (tests/coverage.sh), pinned before the
+ * code moves into classes. Each test folds the results over many inputs
+ * into one number; a changed number means changed behaviour (to find out
+ * which input, print the individual results). They pin what the code does,
+ * right or wrong: a deliberate change re-records the number.
+ */
+#include "testutil.h"
+
+#include <stdlib.h>
+#include <string.h>
+
+#include "core/server.h"
+#include "core/funcs.h"
+
+namespace {
+
+/* FNV-1a over ints */
+struct Digest {
+    unsigned long long h = 0xcbf29ce484222325ULL;
+
+    void add(long long x)
+    {
+        for (int i = 0; i < 8; i++) {
+            h = (h ^ ((unsigned long long)x >> (8 * i) & 0xff)) * 0x100000001b3ULL;
+        }
+    }
+};
+
+/* the characters of a kind in the test world, in number order */
+std::vector<int> chars_where(bool (*pred)(int cn), size_t limit)
+{
+    std::vector<int> out;
+
+    for (int cn = 1; cn < MAXCHARS && out.size() < limit; cn++) {
+        if (world.chars[cn].used == USE_ACTIVE && pred(cn)) {
+            out.push_back(cn);
+        }
+    }
+    return out;
+}
+
+/* can_see()'s per-character cache, which init_world() allocates in the server */
+void ensure_see_map(void)
+{
+    if (!see) {
+        see = (struct see_map *)calloc(MAXCHARS, sizeof(struct see_map));
+    }
+    memset(see, 0, sizeof(struct see_map) * MAXCHARS);
+}
+
+bool is_npc(int cn)
+{
+    return !(world.chars[cn].flags & (CF_PLAYER | CF_BODY));
+}
+
+std::vector<int> items_in_world(size_t limit)
+{
+    std::vector<int> out;
+
+    for (int in = 1; in < MAXITEM && out.size() < limit; in++) {
+        if (world.items[in].used == USE_ACTIVE) {
+            out.push_back(in);
+        }
+    }
+    return out;
+}
+
+} // namespace
+
+TEST_CASE("rules: ranks and the experience needed for them")
+{
+    Digest d;
+
+    for (int v = 0; v < 20000000; v += 997) {
+        d.add(points2rank(v));
+    }
+    for (int v = 0; v < 2000000; v += 31) {
+        d.add(points_tolevel(v));
+    }
+    CHECK(d.h == 0xec5fed41c408f9c3ULL);
+}
+
+TEST_CASE("rules: the cost of raising attributes, hitpoints, endurance, mana and skills")
+{
+    Digest d;
+
+    for (int v = 0; v < 130; v++) {
+        for (int diff = 1; diff <= 4; diff++) {
+            d.add(attrib_needed(v, diff));
+            d.add(hp_needed(v, diff));
+            d.add(end_needed(v, diff));
+            d.add(mana_needed(v, diff));
+            d.add(skill_needed(v, diff));
+        }
+    }
+    CHECK(d.h == 0xd11850d38de6f914ULL);
+}
+
+TEST_CASE("rules: spell immunity")
+{
+    Digest d;
+
+    for (int power = 0; power < 300; power += 3) {
+        for (int immun = 0; immun < 300; immun += 7) {
+            d.add(spell_immunity(power, immun));
+        }
+    }
+    CHECK(d.h == 0x8eaa48d0cf6fa3b0ULL);
+}
+
+TEST_CASE("rules: rank differences, ranges and experience scaling between characters")
+{
+    OpenWorld w;
+    std::vector<int> npcs = chars_where(is_npc, 60);
+    Digest d;
+
+    REQUIRE(npcs.size() == 60);
+    for (int cn : npcs) {
+        for (int co : npcs) {
+            d.add(rankdiff(cn, co));
+            d.add(absrankdiff(cn, co));
+            d.add(in_attackrange(cn, co));
+            d.add(in_grouprange(cn, co));
+            d.add(scale_exps(cn, co, 1000));
+            d.add(isgroup(cn, co));
+        }
+    }
+    CHECK(d.h == 0x91d5699126d6b037ULL);
+}
+
+TEST_CASE("rules: what characters can see, and where they can go")
+{
+    OpenWorld w;
+    std::vector<int> npcs = chars_where(is_npc, 40);
+    Digest d;
+
+    ensure_see_map();
+    REQUIRE(npcs.size() == 40);
+    for (int cn : npcs) {
+        for (int co : npcs) {
+            d.add(do_char_can_see(cn, co));
+        }
+        int x = world.chars[cn].x, y = world.chars[cn].y;
+        for (int dx = -6; dx <= 6; dx += 2) {
+            for (int dy = -6; dy <= 6; dy += 2) {
+                d.add(can_see(cn, x, y, x + dx, y + dy, 15));
+                d.add(can_go(x, y, x + dx, y + dy));
+            }
+        }
+        d.add(get_fight_skill(cn));
+        d.add(do_char_score(cn));
+    }
+    CHECK(d.h == 0x0523c63aeae2199bULL);
+}
+
+TEST_CASE("rules: item values, depot costs and ageing")
+{
+    OpenWorld w;
+    std::vector<int> items = items_in_world(3000);
+    Digest d;
+
+    REQUIRE(items.size() == 3000);
+    for (int in : items) {
+        d.add(do_item_value(in));
+        d.add(do_depot_cost(in));
+    }
+    for (int in : items) {
+        d.add(item_age(in));
+        d.add(world.items[in].current_age[0]);
+        d.add(world.items[in].current_age[1]);
+        d.add(world.items[in].damage_state);
+    }
+    CHECK(d.h == 0x681bba61390a532aULL);
+}
+
+TEST_CASE("rules: hurting characters, and the experience for it")
+{
+    OpenWorld w;
+    std::vector<int> npcs = chars_where(is_npc, 40);
+    Digest d;
+
+    ensure_see_map();
+    REQUIRE(npcs.size() == 40);
+    srandom(1);
+    capture_stderr([&] {
+        for (size_t i = 0; i + 1 < npcs.size(); i += 2) {
+            int cn = npcs[i], co = npcs[i + 1];
+
+            for (int dam = 1; dam < 400; dam *= 3) {
+                d.add(do_hurt(cn, co, dam, 0));
+                d.add(world.chars[co].a_hp);
+                d.add(world.chars[co].used);
+            }
+            d.add(do_hurt(cn, co, 50, 1)); /* damage of type 1 (magic) */
+            d.add(do_hurt(cn, co, 50, 2));
+            d.add(world.chars[co].a_hp);
+            do_give_exp(cn, 500, 0, -1);
+            d.add(world.chars[cn].points);
+            d.add(world.chars[cn].points_tot);
+        }
+    });
+    d.add(random());
+    CHECK(d.h == 0x6a4b9efdfbcee22bULL);
+}
+
+TEST_CASE("rules: raising and lowering a player's values")
+{
+    OpenWorld w;
+    int cn = 1; /* Dorun, a player in the test world */
+    Digest d;
+
+    ensure_see_map();
+    bool player = (world.chars[cn].flags & CF_PLAYER) != 0;
+    REQUIRE(player);
+    world.chars[cn].points = 5000000;
+    capture_stderr([&] {
+        for (int round = 0; round < 3; round++) {
+            for (int n = 0; n < 5; n++) {
+                d.add(do_raise_attrib(cn, n));
+            }
+            d.add(do_raise_hp(cn));
+            d.add(do_raise_end(cn));
+            d.add(do_raise_mana(cn));
+            for (int n = 0; n < 50; n++) {
+                d.add(do_raise_skill(cn, n));
+            }
+        }
+        d.add(do_lower_hp(cn));
+        d.add(do_lower_mana(cn));
+        do_update_char(cn);
+    });
+    d.add(world.chars[cn].points);
+    d.add(world.chars[cn].hp[0]);
+    d.add(world.chars[cn].hp[5]);
+    d.add(world.chars[cn].mana[0]);
+    d.add(world.chars[cn].mana[5]);
+    for (int n = 0; n < 5; n++) {
+        d.add(world.chars[cn].attrib[n][0]);
+        d.add(world.chars[cn].attrib[n][5]);
+    }
+    for (int n = 0; n < 50; n++) {
+        d.add(world.chars[cn].skill[n][0]);
+        d.add(world.chars[cn].skill[n][5]);
+    }
+    CHECK(d.h == 0x9229f06e4ddb5826ULL);
+}

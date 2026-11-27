@@ -1,0 +1,79 @@
+#!/bin/bash
+# The ratchet for the move to classes: counts, per source file, what the
+# class-based code replaces, and fails if any count went up compared with
+# tests/oo_ratchet.txt. It also fails when a count went down but the file
+# wasn't updated (--update), so the numbers are locked in as they fall.
+#
+#   tests/oo_ratchet.sh            compare (make check)
+#   tests/oo_ratchet.sh --update   write the current counts to tests/oo_ratchet.txt
+#   tests/oo_ratchet.sh --summary  the totals per kind
+#
+# Kinds:
+#   chars, items, map   raw record access: world.chars[ / world.items[ / world.map[
+#                       (also world.char_templates[ / world.item_templates[ under chars/items)
+#   player              the connection array: player[
+#   intcn               functions taking a character number: "(int cn" / ", int co"
+#   global              file-level variables that are not const (a rough match)
+#   static              function-local static variables that are not const
+# Only src/ is counted (not tests/, not third_party).
+
+set -eu   # (no pipefail: grep finding nothing is a count of 0)
+cd "$(dirname "$0")/.."
+REF=tests/oo_ratchet.txt
+
+count() {
+	local f=$1
+	local chars items map player intcn global static
+	chars=$(grep -oE 'world\.(chars|char_templates)\[' "$f" | wc -l)
+	items=$(grep -oE 'world\.(items|item_templates)\[' "$f" | wc -l)
+	map=$(grep -oE 'world\.map\[' "$f" | wc -l)
+	player=$(grep -oE '(^|[^a-zA-Z_.>])player\[' "$f" | wc -l)
+	intcn=$(grep -oE '\(int (cn|co)\b|, int (cn|co)\b' "$f" | wc -l)
+	global=$(grep -E '^(static )?(volatile )?(unsigned |signed )?(int|char|long|short|unsigned|long long|unsigned long long|double|float|time_t|bool|struct [a-zA-Z_]+)[ *]+[a-zA-Z_][a-zA-Z_0-9]*(\[[^]]*\])*( *=[^;(]*)?;' "$f" | grep -vc 'const' || true)
+	static=$(grep -E '^[[:space:]]+static [^(]*;' "$f" | grep -vE 'const|constexpr' | grep -vc '(' || true)
+	for k in chars items map player intcn global static; do
+		local v=${!k}
+		[ "$v" = 0 ] || echo "$f $k $v"
+	done
+}
+
+current() {
+	find src -name '*.cpp' -o -name '*.h' | sort | while read -r f; do count "$f"; done
+}
+
+case "${1:-}" in
+	--update)
+		{ echo "# tests/oo_ratchet.sh --update: per file, what is left to move into classes (only goes down)"; current; } > "$REF"
+		echo "oo_ratchet: $REF updated ($(grep -vc '^#' "$REF") entries)"
+		exit 0 ;;
+	--summary)
+		current | awk '{t[$2] += $3} END {for (k in t) printf "%-7s %6d\n", k, t[k]}' | sort
+		exit 0 ;;
+	"") ;;
+	*) echo "usage: $0 [--update|--summary]" >&2; exit 2 ;;
+esac
+
+[ -f "$REF" ] || { echo "oo_ratchet: no $REF; run $0 --update" >&2; exit 2; }
+CUR=$(mktemp)
+trap 'rm -f "$CUR"' EXIT
+current > "$CUR"
+FAIL=0
+# every current count must be <= the recorded one (missing = 0)
+while read -r f k v; do
+	old=$(awk -v f="$f" -v k="$k" '$1 == f && $2 == k {print $3}' "$REF")
+	old=${old:-0}
+	if [ "$v" -gt "$old" ]; then
+		echo "oo_ratchet: $f: $k went up from $old to $v (use the classes instead)" >&2
+		FAIL=1
+	fi
+done < "$CUR"
+if [ $FAIL = 0 ]; then
+	lower=$(grep -v '^#' "$REF" | sort | diff - <(sort "$CUR") | grep -c '^<' || true)
+	if [ "$lower" -gt 0 ]; then
+		echo "oo_ratchet: $lower counts went down: lock them in with tests/oo_ratchet.sh --update" >&2
+		FAIL=1
+	else
+		echo "oo_ratchet: OK"
+	fi
+fi
+exit $FAIL

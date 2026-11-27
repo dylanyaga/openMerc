@@ -4,9 +4,9 @@ Run everything before a commit with `make check` (needs gdb and python3):
 the unit tests, the checks below, and the login test again under
 AddressSanitizer. It first builds the normal server, the unit tests, the
 golden variant and the ASan server in parallel (`-j$(nproc)`) and the two
-test worlds, then runs the nine checks side by side (`make check-unit`,
+test worlds, then runs the ten checks side by side (`make check-unit`,
 `check-golden`, `check-layout`, `check-api`, `check-site`, `check-admin`,
-`check-smoke`, `check-smoke-asan`, `check-format` run one alone); each check's output appears
+`check-smoke`, `check-smoke-asan`, `check-format`, `check-ratchet` run one alone); each check's output appears
 in one piece when it is done. The smoke tests use ports 15555 and 15556 (ASan).
 
 There are no `.dat` files any more: the tests start from worlds made
@@ -22,7 +22,10 @@ from `content/`:
 | What | Run | Checks |
 |---|---|---|
 | Unit tests (`*.cpp`, doctest) | `make test`, `make test-asan` | the CLI, settings, log, checkpoints, the World and world.db, import-dat, content files, entity handles, console, line editor, game helpers, a simulated session |
-| Golden run (`golden/`) | `tests/golden/golden.sh [--twice] [--record]` | 10 minutes of scripted play (`golden.sim`) on a copy of the fresh world (`.obj/seed`): SHA-256 of the world at the end (`simulate --world-out`: every table in the original record layout) and of everything sent to the players must equal `reference.txt`. So the game behaves exactly as before. |
+| Golden runs (`golden/`) | `tests/golden/golden.sh [--twice] [--record] [--only NAME]` | scripted play on a copy of the fresh world (`.obj/seed`), two scenarios: `golden.sim` (10 minutes: logins, walking, talking) and `golden2.sim` (a god running the god commands, creating, using and combining one item of every kind, visiting one placed item of every kind, casting every spell; a player shopping, using the bank, dying, logging out in the tavern and back in). SHA-256 of the world at the end (`simulate --world-out`: every table in the original record layout) and of everything sent to the players must equal `reference.txt` / `reference2.txt`. So the game behaves exactly as before. Also prints the simulated ticks per second. |
+| Golden bisect | `tests/golden/bisect.sh [--only NAME] OLD [NEW]` | when a golden run differs: runs two builds (binaries or git commits) with `simulate --hashes` and names the first tick and the tables (or the output) that differ |
+| Coverage | `make coverage` (`tests/coverage.sh`) | builds with `--coverage`, runs the golden scenarios, then the unit tests; `.obj/coverage/report.txt` (lines per file, golden alone and with the unit tests) and `unrun.txt` (the game functions nothing runs). The golden runs only prove "no change" for the code they reach: look here before converting code |
+| Ratchet (`oo_ratchet.sh`) | `tests/oo_ratchet.sh [--update\|--summary]` | the move to classes: per file the raw record accesses (`world.chars[` ...), `player[`, `(int cn` parameters and non-const globals must not rise above `oo_ratchet.txt`; when they fall, `--update` locks the new numbers in (the check fails until then) |
 | Layout (`layout/`) | `tests/layout/check_layout.sh [--regen]` | every field offset and size of the records against `i386.ref`, the layout of the original 32-bit build (tag `v2-legacy`): import-dat reads old `.dat` files in it, and the database's field tables and the clients rely on it |
 | Web API (`web/`) | `tests/web/api_reference.sh [merc-server] [--record]` | `merc-server api` on a copy of the test world must answer every page (status, who, gods, staff, top, xtop/dtop by rank, hog, effects, each listed player, a non-player) as recorded in `api_reference.json`. Re-record only on a deliberate API or world-data change |
 | Web site (`web/`) | `tests/web/site_test.sh [merc-server]` | builds site/ (broken links fail), serves it from a real merc-server: every page and asset, the old info.cgi addresses redirect; with Chrome installed, the live pages (status, rankings, character, who, internals) render filled from the API |
@@ -33,9 +36,9 @@ from `content/`:
 
 ## Notes
 
-- **The golden reference belongs to `content/` and to `golden.sim`.** After
+- **The golden references belong to `content/` and to the scripts.** After
   changing the content, or a deliberate change in game behaviour, re-record
-  it: `tests/golden/golden.sh --record`, and say so in the commit (and
+  them: `tests/golden/golden.sh --record`, and say so in the commit (and
   re-record the web references: `api_reference.sh`/`admin_reference.sh
   --record`). Its build uses `-ftrivial-auto-var-init=zero`, a guard from
   when the server sent uninitialised stack bytes in some packets (fixed
@@ -50,5 +53,15 @@ from `content/`:
 - `golden.sim`'s re-login uses the keys the server hands out to the first new
   character with seed 1 in the fresh world (Dorun, 1); see the top of
   `src/app/sim.cpp` for the script format.
+- `golden2.sim` is generated: `tests/golden/make_golden2.sh` (the script is
+  `make_golden2.py`; it takes the item templates, placed items and map from
+  the fresh world and the NPC numbers from a short probe run). Regenerate it
+  rather than editing it, then record its reference. It runs with
+  `golden2.conf` as server.conf (the god's creator password); a scenario
+  file may give its length with a `# golden-ticks N` line.
+- `python3 tests/golden/capture_text.py capture.bin` prints what the scripted
+  players were told (the text lines per slot and frame): to write a script,
+  or to see how two runs' output differs (`KEEP_RUNDIR=1 golden.sh` keeps
+  the capture).
 - `check_layout.sh --regen` rebuilds `i386.ref` from the `v2-legacy` tag with
   `gcc -m32` and gdb; only needed if the reference itself is wrong.

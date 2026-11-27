@@ -1,0 +1,85 @@
+/*
+ * Item: a handle on an item record (world.items, struct item in data.h).
+ * See core/entity.h.
+ */
+#ifndef OPENMERC_ENTITY_ITEM_H
+#define OPENMERC_ENTITY_ITEM_H
+
+#include "core/data.h"
+#include "core/entity/ids.h"
+#include "core/entity/character.h"
+
+class Item {
+  public:
+    constexpr Item() = default;
+    constexpr explicit Item(ItemId id) : id_(id)
+    {}
+    constexpr explicit Item(int in) : id_(in)
+    {}
+
+    constexpr ItemId id() const
+    {
+        return id_;
+    }
+    constexpr int nr() const
+    {
+        return id_.value;
+    }
+    constexpr explicit operator bool() const
+    {
+        return id_.value != 0;
+    }
+
+    struct item &rec() const
+    {
+        return world.items[id_.value];
+    }
+    struct item *operator->() const
+    {
+        return &world.items[id_.value];
+    }
+
+    constexpr bool sane() const
+    {
+        return id_.sane();
+    }
+    bool used() const
+    {
+        return rec().used != USE_EMPTY;
+    }
+    bool sane_used() const
+    {
+        return sane() && used();
+    } /* IS_SANEUSEDITEM */
+
+    bool has(unsigned long long flag) const
+    {
+        return (rec().flags & flag) != 0;
+    }
+    int driver() const
+    {
+        return rec().driver;
+    }
+    unsigned int data(int slot) const
+    {
+        return rec().data[slot];
+    } /* itemdrivers.h IDD_ names */
+    void set_data(int slot, unsigned int v) const
+    {
+        rec().data[slot] = v;
+    }
+    Character carried() const
+    {
+        return Character((int)rec().carried);
+    }
+
+    constexpr bool operator==(const Item &o) const
+    {
+        return id_ == o.id_;
+    }
+
+  private:
+    ItemId id_;
+};
+
+#endif

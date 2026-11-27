@@ -1,0 +1,194 @@
+/*
+ * Character: a handle on a character record (world.chars, struct
+ * character in data.h). See core/entity.h.
+ */
+#ifndef OPENMERC_ENTITY_CHARACTER_H
+#define OPENMERC_ENTITY_CHARACTER_H
+
+#include "core/data.h"
+#include "core/numbers.h"
+#include "core/entity/ids.h"
+
+class Item;
+
+class Character {
+  public:
+    constexpr Character() = default;
+    constexpr explicit Character(CharId id) : id_(id)
+    {}
+    constexpr explicit Character(int cn) : id_(cn)
+    {}
+
+    constexpr CharId id() const
+    {
+        return id_;
+    }
+    constexpr int nr() const
+    {
+        return id_.value;
+    }
+    constexpr explicit operator bool() const
+    {
+        return id_.value != 0;
+    } /* someone (not checked: sane()) */
+
+    /* the record (unchecked: test sane() first where the number may be bad) */
+    struct character &rec() const
+    {
+        return world.chars[id_.value];
+    }
+    struct character *operator->() const
+    {
+        return &world.chars[id_.value];
+    }
+
+    /* number and state */
+    constexpr bool sane() const
+    {
+        return id_.sane();
+    }
+    bool used() const
+    {
+        return rec().used != USE_EMPTY;
+    }
+    bool active() const
+    {
+        return sane() && rec().used == USE_ACTIVE;
+    } /* IS_ACTIVECHAR */
+    bool living() const
+    {
+        return sane() && rec().used != USE_EMPTY;
+    } /* IS_LIVINGCHAR */
+    bool sane_used() const
+    {
+        return sane() && used();
+    }
+
+    /* flags */
+    bool has(unsigned long long flag) const
+    {
+        return (rec().flags & flag) != 0;
+    }
+    bool is_player() const
+    {
+        return has(CF_PLAYER);
+    }
+    bool is_staff() const
+    {
+        return has(CF_STAFF);
+    }
+    bool is_god() const
+    {
+        return has(CF_GOD);
+    }
+    bool is_imp() const
+    {
+        return has(CF_IMP);
+    }
+    bool is_usurp() const
+    {
+        return has(CF_USURP);
+    }
+    bool is_qm() const
+    {
+        return has(CF_IMP | CF_USURP);
+    }
+    bool is_ccp() const
+    {
+        return has(CF_CCP);
+    }
+    bool is_building() const
+    {
+        return has(CF_BUILDMODE);
+    }
+    bool is_invisible() const
+    {
+        return has(CF_INVISIBLE);
+    }
+    bool is_ignoring_spells() const
+    {
+        return has(CF_SPELLIGNORE);
+    }
+    bool is_body() const
+    {
+        return has(CF_BODY);
+    }
+
+    /* kind */
+    bool is_purple() const
+    {
+        return (rec().kindred & KIN_PURPLE) != 0;
+    }
+    bool is_female() const
+    {
+        return (rec().kindred & KIN_FEMALE) != 0;
+    }
+    bool is_companion() const
+    {
+        return sane() && rec().temp == CT_COMPANION;
+    } /* checks the number */
+
+    /* data[] slots (chardata.h names); the records are packed, so no references */
+    int data(int slot) const
+    {
+        return rec().data[slot];
+    }
+    void set_data(int slot, int v) const
+    {
+        rec().data[slot] = v;
+    }
+    int group() const
+    {
+        return rec().data[CHD_GROUP];
+    }
+    Character master() const
+    {
+        return Character(rec().data[CHD_MASTER]);
+    } /* NPCs */
+    Character companion() const
+    {
+        return Character(rec().data[CHD_COMPANION]);
+    } /* players */
+
+    /* place */
+    int x() const
+    {
+        return rec().x;
+    }
+    int y() const
+    {
+        return rec().y;
+    }
+    int pos() const
+    {
+        return rec().x + rec().y * MAPX;
+    } /* CHPOSM */
+
+    /* pronouns */
+    const char *he_she() const
+    {
+        return is_female() ? "she" : "he";
+    }
+    const char *he_she_capital() const
+    {
+        return is_female() ? "She" : "He";
+    }
+    const char *his_her() const
+    {
+        return is_female() ? "her" : "his";
+    }
+    const char *him_her() const
+    {
+        return is_female() ? "her" : "him";
+    }
+
+    constexpr bool operator==(const Character &o) const
+    {
+        return id_ == o.id_;
+    }
+
+  private:
+    CharId id_;
+};
+
+#endif

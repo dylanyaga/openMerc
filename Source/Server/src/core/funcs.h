@@ -259,9 +259,6 @@ int fx_add_effect(int type, int duration, int d1, int d2, int d3);
 // -- look --
 void look_driver(int cn, int in);
 
-//-- build --
-void build_drop(int x, int y, int in);
-void build_remove(int x, int y);
 void pop_tick(void);
 
 //-- helper --

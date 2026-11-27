@@ -1853,8 +1853,7 @@ void do_command(int cn, char *ptr)
             return;
         };
         if (prefix(cmd, "diffi") && f_g) {
-            extern int diffi;
-            diffi = atoi(arg[1]);
+            game().builder.set_level(atoi(arg[1]));
             return;
         }
         break;

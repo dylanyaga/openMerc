@@ -780,3 +780,55 @@ TEST_CASE("rules: the count of client commands, and the god command that lists t
     }
     CHECK(d.h == 0xda107bd5eedb7063ULL);
 }
+
+TEST_CASE("rules: build mode: the level new pentagrams get, as set by #diffi")
+{
+    OpenWorld w;
+    Digest d;
+    int god = first_npc(), plain = 0;
+    unsigned long long flags = world.chars[god].flags;
+    std::vector<int> free_tiles;
+
+    for (int cn = god + 1; cn < MAXCHARS && !plain; cn++) {
+        if (world.chars[cn].used == USE_ACTIVE && is_npc(cn) && !(world.chars[cn].flags & CF_GOD)) {
+            plain = cn;
+        }
+    }
+    REQUIRE(plain);
+    for (int m = MAPX * 10; m < MAPX * MAPY && free_tiles.size() < 12; m++) {
+        if (!world.map[m].it && !world.map[m].fsprite && m % MAPX > 0) {
+            free_tiles.push_back(m);
+        }
+    }
+    REQUIRE(free_tiles.size() == 12);
+
+    world.chars[god].flags |= CF_GOD;
+    const struct {
+        int who; /* 0 = no command, 1 = the god, 2 = a character who isn't one */
+        const char *say;
+        int tmpl;
+    } steps[] = {{0, nullptr, 508},     {1, "#diffi 5", 509},  {1, "#diffi 0", 803},   {2, "#diffi 9", 508},
+                 {1, "#diffi -3", 508}, {1, "#diffi 120", 2},  {1, "#diffi 120", 509}, {1, "#diffi", 803},
+                 {1, "#diffi 77", 1},   {1, "#diffi 21", 508}, {0, nullptr, 509},      {1, "#diffi 7x", 803}};
+    size_t i = 0;
+    for (auto &s : steps) {
+        if (s.who) {
+            char text[32];
+            snprintf(text, sizeof(text), "%s", s.say);
+            do_say(s.who == 1 ? god : plain, text);
+        }
+        int m = free_tiles[i++];
+        game().builder.drop(m % MAPX, m / MAPX, s.tmpl);
+        int in = world.map[m].it;
+        d.add(in != 0);
+        d.add(world.map[m].fsprite);
+        if (in) {
+            d.add(world.items[in].driver);
+            d.add(world.items[in].data[IDD_PENTA_NUMBER]);
+            d.add(world.items[in].data[IDD_PENTA_LEVEL]);
+            d.add(world.items[in].temp);
+        }
+    }
+    world.chars[god].flags = flags;
+    CHECK(d.h == 7011282655845902817ULL);
+}

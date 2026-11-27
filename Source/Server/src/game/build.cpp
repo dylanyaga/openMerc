@@ -12,10 +12,9 @@
 #include <stdlib.h>
 
 #include "core/server.h"
+#include "app/game.h"
 
-int diffi = 21;
-
-int build_item(int nr, int x, int y)
+int Builder::place(int nr, int x, int y)
 {
     int in, n, m;
 
@@ -47,10 +46,10 @@ int build_item(int nr, int x, int y)
             }
 
             m++;
-            do_area_log(0, 0, x, y, 1, "Respawn point %d, Level %d.\n", m, diffi);
+            do_area_log(0, 0, x, y, 1, "Respawn point %d, Level %d.\n", m, level_);
             world.items[in].data[IDD_PENTA_NUMBER] = m;
-            world.items[in].data[IDD_PENTA_LEVEL] = diffi; // difficulty level
-            world.items[in].temp = 0;                      // make sure it isnt reset when doing #reset
+            world.items[in].data[IDD_PENTA_LEVEL] = level_; // difficulty level
+            world.items[in].temp = 0;                       // make sure it isnt reset when doing #reset
         }
 
         world.map[x + y * MAPX].it = in;
@@ -72,7 +71,7 @@ int build_item(int nr, int x, int y)
     return in;
 }
 
-void build_drop(int x, int y, int in)
+void Builder::drop(int x, int y, int in)
 {
     int nr;
 
@@ -114,7 +113,7 @@ void build_drop(int x, int y, int in)
             nr += RANDOM(6);
         }
         if (nr == 704) {
-            static int tab[4] = {704, 659, 660, 688};
+            static const int tab[4] = {704, 659, 660, 688};
             nr = tab[RANDOM(4)];
         }
         if (nr == 950) {
@@ -127,7 +126,7 @@ void build_drop(int x, int y, int in)
             nr += RANDOM(4);
         }
         if (nr == 16933) {
-            static int tab[4] = {16933, 16957, 16958, 16959};
+            static const int tab[4] = {16933, 16957, 16958, 16959};
             nr = tab[RANDOM(4)];
         }
 
@@ -135,7 +134,7 @@ void build_drop(int x, int y, int in)
         return;
     }
 
-    nr = build_item(in, x, y);
+    nr = place(in, x, y);
     if (!nr) {
         return;
     }
@@ -151,7 +150,7 @@ void build_drop(int x, int y, int in)
     }
 }
 
-void build_remove(int x, int y)
+void Builder::remove(int x, int y)
 {
     int nr;
 

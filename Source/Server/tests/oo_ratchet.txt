@@ -37,8 +37,6 @@ src/game/area.cpp intcn 1
 src/game/area.cpp static 2
 src/game/build.cpp items 25
 src/game/build.cpp map 13
-src/game/build.cpp global 1
-src/game/build.cpp static 2
 src/game/do.cpp chars 1343
 src/game/do.cpp items 361
 src/game/do.cpp map 38

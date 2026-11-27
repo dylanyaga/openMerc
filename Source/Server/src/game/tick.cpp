@@ -578,7 +578,7 @@ void plr_cmd_drop(int nr)
 
             for (x = xs; x <= xe; x++) {
                 for (y = ys; y <= ye; y++) {
-                    build_drop(x, y, world.chars[cn].citem);
+                    game().builder.drop(x, y, world.chars[cn].citem);
                 }
             }
 
@@ -589,7 +589,7 @@ void plr_cmd_drop(int nr)
             world.chars[cn].misc_target2 = y;
             do_char_log(cn, 3, "Areastart: %d,%d\n", x, y);
         } else if (world.chars[cn].misc_action == DR_SINGLEBUILD) {
-            build_drop(x, y, world.chars[cn].citem);
+            game().builder.drop(x, y, world.chars[cn].citem);
         }
         return;
     }
@@ -634,7 +634,7 @@ void plr_cmd_pickup(int nr)
     cn = player[nr].usnr;
 
     if (IS_BUILDING(cn)) {
-        build_remove(x, y);
+        game().builder.remove(x, y);
         return;
     }
 

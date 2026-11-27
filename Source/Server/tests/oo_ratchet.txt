@@ -155,7 +155,6 @@ src/game/tick.cpp items 72
 src/game/tick.cpp map 81
 src/game/tick.cpp player 244
 src/game/tick.cpp intcn 8
-src/game/tick.cpp global 2
 src/game/tick.cpp static 1
 src/game/visibility.cpp items 2
 src/game/visibility.cpp map 8

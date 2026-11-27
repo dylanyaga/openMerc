@@ -24,12 +24,12 @@
 #include "core/server.h"
 #include "storage/storage.h"
 
-static char intro_msg1[] = {
+static const char intro_msg1[] = {
         "Welcome to openMerc, based on the Mercenaries of Astonia engine by Daniel Brockhaus, my friend!\n"};
-static char intro_msg2[] = {"May your visit here be... interesting.\n"};
+static const char intro_msg2[] = {"May your visit here be... interesting.\n"};
 
-static char intro_msg3[] = {"\n"};
-static char intro_msg4[] = {"Use #help (or /help) to get a listing of the text commands.\n"};
+static const char intro_msg3[] = {"\n"};
+static const char intro_msg4[] = {"Use #help (or /help) to get a listing of the text commands.\n"};
 //static char intro_msg4[]={"WARNING: Lag scrolls will only work if used not later than four minutes after lagging out!\n"};
 
 static inline unsigned int _mcmp(const unsigned char *a, const unsigned char *b, unsigned int len)

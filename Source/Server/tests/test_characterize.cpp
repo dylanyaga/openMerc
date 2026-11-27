@@ -16,7 +16,7 @@
 #include "game/items/items.h"
 #include "app/game.h"
 #include "app/console.h"
-#include "app/logfile.h"
+#include "app/app.h"
 
 namespace {
 
@@ -742,9 +742,9 @@ std::string logged(const std::function<void()> &f)
     static std::string lines;
 
     lines.clear();
-    log_set_listener([](const char *line, bool, LogEcho) { lines += std::string(line) + "\n"; });
+    app().log.set_listener([](const char *line, bool, LogEcho) { lines += std::string(line) + "\n"; });
     std::string err = capture_stderr(f);
-    log_set_listener(nullptr);
+    app().log.set_listener(nullptr);
     return lines + err;
 }
 

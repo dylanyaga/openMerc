@@ -17,7 +17,7 @@
 #include "net/netserver.h"
 #include "app/console.h"
 #include "storage/checkpoint.h"
-#include "app/logfile.h"
+#include "app/app.h"
 
 Clock game_clock;
 Game the_game;
@@ -151,7 +151,7 @@ void Game::run(Server &net)
         /* shutting down: log everyone out, keep going a little so they get
 		   the message, then leave */
         if (ltimer == 0) {
-            log_set_echo(LogEcho::all); /* show the shutdown */
+            app().log.set_echo(LogEcho::all); /* show the shutdown */
             log_everyone_out();
             xlog("Sending shutdown message");
         }

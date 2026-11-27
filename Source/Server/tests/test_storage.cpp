@@ -10,7 +10,6 @@
 
 #include "core/server.h"
 #include "app/cli.h"
-#include "app/logfile.h"
 #include "app/app.h"
 #include "storage/storage.h"
 #include "storage/db/db.h"
@@ -31,7 +30,7 @@ TEST_CASE("storage: sqlite is the only one; storage = dat explains import-dat")
 
     write_file("server.conf", "storage = dat\n");
     REQUIRE(app().config.load("server.conf") == 0);
-    log_open(nullptr, false); /* the log to stdout (another test may have left a file open) */
+    app().log.open(nullptr, false); /* the log to stdout (another test may have left a file open) */
     std::string out = capture_stdout([] { CHECK_FALSE(storage_select()); });
     CHECK(out.find("import-dat") != std::string::npos);
 

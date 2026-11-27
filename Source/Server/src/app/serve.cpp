@@ -38,231 +38,10 @@
 #include "core/world.h"
 #include "app/console.h"
 #include "storage/checkpoint.h"
-#include "app/logfile.h"
 #include "net/netserver.h"
 #include "app/game.h"
 
 volatile int quit = 0;
-
-FILE *logfp;
-static const char *log_path = "server.log";           /* reopened on SIGHUP */
-static std::atomic<int> log_echo{(int)LogEcho::none}; /* serve: which lines the terminal shows */
-
-static std::mutex log_mutex;                 /* the checkpoint writer logs from its own thread */
-static volatile sig_atomic_t log_reopen = 0; /* set by SIGHUP */
-static long log_max_bytes = 0;               /* rotate past this size; 0 = never */
-static int log_keep = 5;
-static bool log_warnings = true;
-static bool log_iso = false; /* log_time_format = iso */
-
-/* a line worth showing on the console while the server runs: the legacy
-   code has no log levels, so this goes by the wording of its problem
-   messages ("... failed", "PANIC", "Server too slow", "Unknown ...") */
-bool log_is_warning(const char *text)
-{
-    static const char *const words[] = {
-            "error", "fail", "panic", "too slow", "unknown", "illegal", "corrupt", "garbage", "bad coord",
-    };
-    char low[1300];
-    size_t n;
-
-    if (strstr(text, "Challenge failed")) /* a wrong login: routine */
-    {
-        return false;
-    }
-    for (n = 0; text[n] && n < sizeof(low) - 1; n++) {
-        low[n] = (char)tolower((unsigned char)text[n]);
-    }
-    low[n] = 0;
-    for (const char *w : words) {
-        if (strstr(low, w)) {
-            return true;
-        }
-    }
-    return false;
-}
-
-static LogListener log_listener = nullptr; /* the console, while serving */
-
-void log_set_listener(LogListener l)
-{
-    std::lock_guard<std::mutex> lock(log_mutex);
-
-    log_listener = l;
-}
-
-LogEcho log_get_echo(void)
-{
-    return (LogEcho)log_echo.load();
-}
-
-void log_configure(void)
-{
-    std::lock_guard<std::mutex> lock(log_mutex);
-
-    log_max_bytes = (long)(atof(app().config.get("log_max_mb", "50")) * 1024 * 1024);
-    log_warnings = atoi(app().config.get("console_warnings", "1")) != 0;
-    log_iso = strcmp(app().config.get("log_time_format", "classic"), "iso") == 0;
-    log_keep = atoi(app().config.get("log_keep", "5"));
-    if (log_keep < 1) {
-        log_keep = 1;
-    }
-}
-
-void log_set_echo(LogEcho mode)
-{
-    log_echo = (int)mode;
-}
-
-bool log_warnings_wanted(void)
-{
-    return log_warnings;
-}
-
-const char *log_file_name(void)
-{
-    return log_path;
-}
-
-void log_reopen_request(void)
-{
-    log_reopen = 1;
-}
-
-/* <log>.<keep-1> -> <log>.<keep>, ..., <log> -> <log>.1, then a new <log>
-   (log_mutex held) */
-static void log_rotate_locked(void)
-{
-    char from[512], to[512];
-    int n;
-
-    fclose(logfp);
-    for (n = log_keep - 1; n >= 1; n--) {
-        snprintf(from, sizeof(from), "%s.%d", log_path, n);
-        snprintf(to, sizeof(to), "%s.%d", log_path, n + 1);
-        rename(from, to);
-    }
-    snprintf(to, sizeof(to), "%s.1", log_path);
-    rename(log_path, to);
-    logfp = fopen(log_path, "a");
-    if (!logfp) {
-        logfp = stderr; /* keep logging somewhere */
-    }
-}
-
-/* one finished log line: stamp it, write it to the log (and the terminal).
-   warn: the caller judged it a warning (shown even while the console runs) */
-static void log_line(const char *text, bool warn)
-{
-    std::lock_guard<std::mutex> lock(log_mutex);
-    struct tm tm;
-    time_t t;
-    char stamp[32];
-
-    time(&t);
-    localtime_r(&t, &tm);
-    if (log_iso) {
-        strftime(stamp, sizeof(stamp), "%Y-%m-%d %H:%M:%S: ", &tm);
-    } else {
-        snprintf(stamp, sizeof(stamp), "%02d.%02d.%02d %02d:%02d:%02d: ", tm.tm_mday, tm.tm_mon + 1, tm.tm_year - 100,
-                 tm.tm_hour, tm.tm_min, tm.tm_sec);
-    }
-
-    if (!logfp) {
-        fprintf(stderr, "%s\n", text); /* a CLI command before any log is open */
-        return;
-    }
-    if (log_reopen && logfp != stdout && logfp != stderr) {
-        log_reopen = 0;
-        fclose(logfp);
-        logfp = fopen(log_path, "a");
-        if (!logfp) {
-            logfp = stderr;
-        }
-        fprintf(logfp, "%sSIGHUP: re-opened the log\n", stamp);
-    }
-    fprintf(logfp, "%s%s\n", stamp, text);
-    fflush(logfp);
-    if (logfp != stdout) {
-        std::string line = std::string(stamp) + text;
-
-        if (log_listener) {
-            log_listener(line.c_str(), warn, (LogEcho)log_echo.load()); /* the console decides */
-        } else if (log_echo == (int)LogEcho::all) {
-            fprintf(stdout, "%s\n", line.c_str());
-            fflush(stdout);
-        }
-    }
-    if (log_max_bytes > 0 && logfp != stdout && logfp != stderr && ftell(logfp) >= log_max_bytes) {
-        log_rotate_locked();
-    }
-}
-
-void log_locked(const std::function<void()> &f)
-{
-    std::lock_guard<std::mutex> lock(log_mutex);
-
-    f();
-}
-
-void log_terminal_line(const char *text)
-{
-    std::lock_guard<std::mutex> lock(log_mutex);
-
-    fprintf(stdout, "%s\n", text);
-    fflush(stdout);
-}
-
-std::vector<std::string> log_tail(int n)
-{
-    std::vector<std::string> lines;
-    std::string chunk, data;
-    FILE *f;
-    long size, pos;
-    int newlines = 0;
-
-    {
-        std::lock_guard<std::mutex> lock(log_mutex);
-        f = fopen(log_path, "r");
-    }
-    if (!f) {
-        return lines;
-    }
-    fseek(f, 0, SEEK_END);
-    size = pos = ftell(f);
-    /* read backwards in blocks until there are n+1 newlines (or the start) */
-    while (pos > 0 && newlines <= n) {
-        long len = pos >= 65536 ? 65536 : pos;
-
-        pos -= len;
-        chunk.resize((size_t)len);
-        fseek(f, pos, SEEK_SET);
-        if (fread(&chunk[0], 1, (size_t)len, f) != (size_t)len) {
-            break;
-        }
-        for (char c : chunk) {
-            newlines += c == '\n';
-        }
-        data = chunk + data;
-    }
-    fclose(f);
-    (void)size;
-
-    size_t start = data.size(), end = data.size();
-    if (end && data[end - 1] == '\n') {
-        end--;
-    }
-    while ((int)lines.size() < n && end > 0) {
-        start = data.rfind('\n', end - 1);
-        start = start == std::string::npos ? 0 : start + 1;
-        lines.insert(lines.begin(), data.substr(start, end - start));
-        if (start == 0) {
-            break;
-        }
-        end = start - 1;
-    }
-    return lines;
-}
 
 /* disembodied server log */
 void xlog(const char *format, ...)
@@ -275,7 +54,7 @@ void xlog(const char *format, ...)
     va_end(args);
 
     /* server messages; the console's own "Console: ..." lines carry typed text */
-    log_line(buf, log_is_warning(buf) && strncmp(buf, "Console:", 8));
+    app().log.line(buf, Log::is_warning(buf) && strncmp(buf, "Console:", 8));
 }
 
 /* server log message about a character */
@@ -318,7 +97,7 @@ void chlog(int cn, const char *format, ...)
              usurp ? usurp : "", usurp ? "] " : "", cn, world.chars[cn].x, world.chars[cn].y, addr & 255,
              (addr >> 8) & 255, (addr >> 16) & 255, addr >> 24, unique, buf);
     /* character lines often hold what players typed: only explicit panics */
-    log_line(line, strncmp(buf, "PANIC", 5) == 0);
+    app().log.line(line, strncmp(buf, "PANIC", 5) == 0);
 }
 
 /* server log about a player */
@@ -358,7 +137,7 @@ void plog(int nr, const char *format, ...)
     snprintf(line, sizeof(line), "%s (%d at %d,%d from %d.%d.%d.%d, ID=%lld): %s", name, cn, x, y, addr & 255,
              (addr >> 8) & 255, (addr >> 16) & 255, addr >> 24, unique, buf);
     /* judged on the message only (the name part can be "*unknown*") */
-    log_line(line, log_is_warning(buf));
+    app().log.line(line, Log::is_warning(buf));
 }
 
 void compress_ticks(void)
@@ -379,7 +158,7 @@ void compress_ticks(void)
 
 void logrotate(int dummy)
 {
-    log_reopen_request(); /* the log code reopens it at the next line */
+    app().log.request_reopen(); /* the log code reopens it at the next line */
 }
 
 void leave(int dummy)
@@ -496,32 +275,12 @@ void init_world(unsigned int seed, int write_pidfile)
     game().motd.load();
 }
 
-/* opens the log. tee: write it to <file> (default server.log) and show it on
-   the terminal (serve); else to <file> if given, or the terminal */
-int log_open(const char *file, bool tee)
-{
-    if (!file && !tee) {
-        logfp = stdout;
-        return 0;
-    }
-    if (file) {
-        log_path = file;
-    }
-    logfp = fopen(log_path, "a");
-    if (!logfp) {
-        fprintf(stderr, "merc-server: cannot open log %s: %s\n", log_path, strerror(errno));
-        return -1;
-    }
-    log_echo = (int)(tee ? LogEcho::all : LogEcho::none);
-    return 0;
-}
-
 /* everything every game command does before its job: banner, CPU speed
    (for the profiler), signals, settings, the world */
 static int world_open(void)
 {
     app().config.load("server.conf");
-    log_configure(); /* log time format, rotation, console warnings: first, for every line */
+    app().log.configure(); /* log time format, rotation, console warnings: first, for every line */
 
     errno = 0;
     if (nice(5) == -1 && errno) {
@@ -558,7 +317,7 @@ static int world_open(void)
 /* merc-server populate|remove|wipe|lights|skills */
 int cmd_maintenance(MaintJob job, const char *log_file)
 {
-    if (log_open(log_file, false) || world_open()) {
+    if (app().log.open(log_file, false) || world_open()) {
         return 1;
     }
 
@@ -586,7 +345,7 @@ int cmd_maintenance(MaintJob job, const char *log_file)
 /* merc-server simulate: the game without network (sim.cpp) */
 int cmd_simulate(const SimOptions &opt)
 {
-    if (log_open(opt.log_file, false) || world_open()) {
+    if (app().log.open(opt.log_file, false) || world_open()) {
         return 1;
     }
     return sim_run(opt);
@@ -602,7 +361,7 @@ int cmd_serve(const ServeOptions &opt)
 	   snapshot: no checkpoint restore, no refusal (--allow-dirty and
 	   --restore-if-dirty are accepted and do nothing) */
 
-    if (log_open(opt.log_file, true)) {
+    if (app().log.open(opt.log_file, true)) {
         return 1;
     }
 
@@ -624,7 +383,7 @@ int cmd_serve(const ServeOptions &opt)
     web_start(); /* the game runs on without it if its port is taken */
     console_start(opt.port);
     /* from here on the terminal is the console; the log is in the file */
-    log_set_echo(log_warnings_wanted() ? LogEcho::warnings : LogEcho::none);
+    app().log.set_echo(app().log.warnings_wanted() ? LogEcho::warnings : LogEcho::none);
 
     game().run(net);
     web_stop();
@@ -636,9 +395,7 @@ int cmd_serve(const ServeOptions &opt)
     xlog("Server down (%d,%d)", game().visibility.hits(), game().visibility.misses());
     unlink("server.pid");
     console_finish();
-    if (logfp != stdout) {
-        fclose(logfp);
-    }
+    app().log.close();
 
     return 0;
 }

@@ -7,7 +7,7 @@
 
 #include "core/server.h"
 #include "core/world.h"
-#include "app/logfile.h"
+#include "app/app.h"
 
 namespace {
 
@@ -81,7 +81,7 @@ TEST_CASE("World: write_image and read_image are the .dat files")
     write_file(dir + "/global.dat", read_file(dir + "/global.dat") + std::string(4096, '\0'));
     CHECK(world.read_image(dir.c_str()));
     write_file(dir + "/effect.dat", "short");
-    log_open(nullptr, false); /* the log to stdout (another test may have left a file open) */
+    app().log.open(nullptr, false); /* the log to stdout (another test may have left a file open) */
     std::string out = capture_stdout([&] { CHECK_FALSE(world.read_image(dir.c_str())); });
     CHECK(out.find("effect.dat") != std::string::npos);
 }

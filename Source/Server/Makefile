@@ -81,7 +81,7 @@ SERVER_SRCS = src/app/serve.cpp src/core/world.cpp src/game/tick.cpp src/game/ac
 	src/game/populate.cpp src/core/helper.cpp src/game/skills/skill_table.cpp src/game/skills/skill_driver.cpp \
 	src/game/npc/talk.cpp src/game/area.cpp src/game/path.cpp src/game/visibility.cpp src/game/tick_counters.cpp src/game/npc/stunrun.cpp \
 	src/game/npc/cityattack.cpp src/game/npc/npc_malte.cpp src/game/npc/lab9.cpp src/core/rdtsc.cpp \
-	src/app/sim.cpp src/app/config.cpp src/app/app.cpp src/app/main.cpp src/app/cli.cpp \
+	src/app/sim.cpp src/app/config.cpp src/app/app.cpp src/app/log.cpp src/app/main.cpp src/app/cli.cpp \
 	src/app/admin_commands.cpp src/app/console.cpp src/storage/checkpoint.cpp src/app/attach.cpp \
 	src/app/lineedit.cpp src/net/connection.cpp src/net/packet_stats.cpp src/app/profiler.cpp src/game/motd.cpp src/net/netserver.cpp src/app/game.cpp \
 	src/game/items/item_behaviour.cpp src/game/npc/npc_special.cpp src/storage/storage.cpp \

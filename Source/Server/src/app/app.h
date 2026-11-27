@@ -1,18 +1,20 @@
 /*
  * The application: what every merc-server command shares, whether or not
  * it runs a game (the game's own state is Game, game.h). There is one
- * (app()); so far it holds the settings (Config); more of the application's
- * file-level state (the log, the console, checkpoints, the web port) moves
- * in step by step.
+ * (app()); so far it holds the settings (Config) and the log (Log); more of
+ * the application's file-level state (the console, checkpoints, the web
+ * port) moves in step by step.
  */
 #ifndef OPENMERC_APP_H
 #define OPENMERC_APP_H
 
 #include "app/config.h"
+#include "app/log.h"
 
 class App {
   public:
     Config config;
+    Log log;
 };
 
 /* the one App */

@@ -16,7 +16,7 @@
 #include "storage/db/world_db.h"
 #include "core/server.h"
 #include "app/cli.h"
-#include "app/logfile.h"
+#include "app/app.h"
 #include "core/world.h"
 
 fs::path source_dir(void)
@@ -215,7 +215,7 @@ int main(int argc, char **argv)
 
     /* the server's log goes to a file, not into the test output */
     logfile = (logdir.path / "test.log").string();
-    log_open(logfile.c_str(), false);
+    app().log.open(logfile.c_str(), false);
 
     context.applyCommandLine(argc, argv);
     return context.run();

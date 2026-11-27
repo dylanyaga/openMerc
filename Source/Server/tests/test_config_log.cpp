@@ -1,5 +1,5 @@
 /*
- * server.conf parsing (config.cpp) and the log (serve.cpp log_*).
+ * server.conf parsing (config.cpp) and the log (log.cpp, xlog/chlog/plog in serve.cpp).
  */
 #include <unistd.h>
 
@@ -7,7 +7,6 @@
 
 #include "core/server.h"
 #include "app/app.h"
-#include "app/logfile.h"
 
 TEST_CASE("config: key = value lines, comments, defaults")
 {
@@ -103,32 +102,32 @@ TEST_CASE("config: duplicate keys, '#' inside a value, what the load logs")
 
 TEST_CASE("log: which server messages count as console warnings")
 {
-    CHECK(log_is_warning("Server too slow"));
-    CHECK(log_is_warning("PANIC: Maxitem reached!"));
-    CHECK(log_is_warning("god_create_item failed in skill_stun"));
-    CHECK(log_is_warning("Unknown look_driver 12"));
-    CHECK(log_is_warning("ERROR: munmap(x) y"));
-    CHECK(log_is_warning("Checkpoint ckpt-x FAILED: No such file"));
-    CHECK_FALSE(log_is_warning("Challenge failed")); /* a wrong login: routine */
-    CHECK_FALSE(log_is_warning("Created new character"));
-    CHECK_FALSE(log_is_warning("Resetting char 7 (Guard)"));
+    CHECK(Log::is_warning("Server too slow"));
+    CHECK(Log::is_warning("PANIC: Maxitem reached!"));
+    CHECK(Log::is_warning("god_create_item failed in skill_stun"));
+    CHECK(Log::is_warning("Unknown look_driver 12"));
+    CHECK(Log::is_warning("ERROR: munmap(x) y"));
+    CHECK(Log::is_warning("Checkpoint ckpt-x FAILED: No such file"));
+    CHECK_FALSE(Log::is_warning("Challenge failed")); /* a wrong login: routine */
+    CHECK_FALSE(Log::is_warning("Created new character"));
+    CHECK_FALSE(Log::is_warning("Resetting char 7 (Guard)"));
 }
 
-/* the log file is a static of serve.cpp: point it at <file> for a test,
+/* the log is app().log: point it at <file> for a test,
    then back at the test runner's log */
 struct LogTo {
     std::string file;
 
     explicit LogTo(const fs::path &p) : file(p.string())
     {
-        log_open(file.c_str(), false);
+        app().log.open(file.c_str(), false);
     }
     ~LogTo()
     {
         static std::string back;
 
         back = (fs::temp_directory_path() / "merc-test-after.log").string();
-        log_open(back.c_str(), false);
+        app().log.open(back.c_str(), false);
     }
 };
 
@@ -140,11 +139,11 @@ TEST_CASE("log: lines are stamped; log_tail returns the last n")
     for (int n = 1; n <= 30; n++) {
         xlog("line %d", n);
     }
-    auto last = log_tail(3);
+    auto last = app().log.tail(3);
     REQUIRE(last.size() == 3);
     CHECK(last[0].find("line 28") != std::string::npos);
     CHECK(last[2].find("line 30") != std::string::npos);
-    CHECK(log_tail(1000).size() == 30); /* fewer lines than asked: all */
+    CHECK(app().log.tail(1000).size() == 30); /* fewer lines than asked: all */
     /* classic stamp: DD.MM.YY HH:MM:SS: */
     CHECK(last[2].size() > 20);
     CHECK(last[2][2] == '.');
@@ -161,7 +160,7 @@ TEST_CASE("log: log_tail across more than one 64 KB block")
     {
         xlog("%d %s", n, pad.c_str());
     }
-    auto last = log_tail(250);
+    auto last = app().log.tail(250);
     REQUIRE(last.size() == 250);
     CHECK(last.front().compare(19, 4, "151 ") == 0);
     CHECK(last.back().compare(19, 4, "400 ") == 0);
@@ -175,9 +174,9 @@ TEST_CASE("log: iso timestamps")
 
     write_file("server.conf", "log_time_format = iso\n");
     app().config.load_quiet();
-    log_configure();
+    app().log.configure();
     xlog("iso line");
-    auto last = log_tail(1);
+    auto last = app().log.tail(1);
     REQUIRE(last.size() == 1);
     CHECK(last[0][4] == '-');
     CHECK(last[0][7] == '-');
@@ -185,7 +184,7 @@ TEST_CASE("log: iso timestamps")
 
     fs::remove("server.conf");
     app().config.load_quiet();
-    log_configure();
+    app().log.configure();
 }
 
 TEST_CASE("log: rotation by size keeps log_keep old files")
@@ -196,7 +195,7 @@ TEST_CASE("log: rotation by size keeps log_keep old files")
 
     write_file("server.conf", "log_max_mb = 0.002\nlog_keep = 2\n"); /* ~2 KB */
     app().config.load_quiet();
-    log_configure();
+    app().log.configure();
     for (int n = 1; n <= 200; n++) {
         xlog("rotation line %03d with some padding to fill it", n);
     }
@@ -210,7 +209,7 @@ TEST_CASE("log: rotation by size keeps log_keep old files")
 
     fs::remove("server.conf");
     app().config.load_quiet();
-    log_configure();
+    app().log.configure();
 }
 
 TEST_CASE("log: SIGHUP reopens the file at the next line")
@@ -220,9 +219,83 @@ TEST_CASE("log: SIGHUP reopens the file at the next line")
 
     xlog("before");
     fs::rename(d.path / "server.log", d.path / "server.log.old"); /* what logrotate does */
-    log_reopen_request();
+    app().log.request_reopen();
     xlog("after");
     CHECK(read_file(d.path / "server.log.old").find("before") != std::string::npos);
     CHECK(read_file(d.path / "server.log").find("after") != std::string::npos);
     CHECK(read_file(d.path / "server.log").find("re-opened") != std::string::npos);
+}
+
+namespace {
+struct Heard {
+    std::string line;
+    bool warn;
+    LogEcho mode;
+};
+std::vector<Heard> heard;
+} // namespace
+
+TEST_CASE("log: what the listener gets: stamped lines, the warning flag of xlog/chlog/plog, the echo mode")
+{
+    OpenWorld w;
+    LogTo log(w.dir.path / "server.log");
+    LogEcho before = app().log.echo();
+
+    CHECK(std::string(app().log.file_name()) == (w.dir.path / "server.log").string());
+    heard.clear();
+    app().log.set_listener([](const char *line, bool warn, LogEcho mode) { heard.push_back({line, warn, mode}); });
+    app().log.set_echo(LogEcho::warnings);
+    xlog("plain line");
+    xlog("something failed");
+    xlog("Console: say this failed"); /* typed text: never a warning */
+    chlog(1, "PANIC: x");
+    chlog(1, "said: everything failed"); /* players' words: only PANIC counts */
+    plog(MAXPLAYER - 1, "login failed");
+    plog(MAXPLAYER - 1, "fine");
+    app().log.set_echo(LogEcho::all);
+    xlog("echo all");
+    app().log.set_listener(nullptr);
+    app().log.set_echo(before);
+
+    REQUIRE(heard.size() == 8);
+    const bool warns[] = {false, true, false, true, false, true, false, false};
+    for (size_t n = 0; n < heard.size(); n++) {
+        CAPTURE(n);
+        CHECK(heard[n].warn == warns[n]);
+        CHECK(heard[n].line[2] == '.'); /* stamped */
+        CHECK(heard[n].mode == (n == 7 ? LogEcho::all : LogEcho::warnings));
+    }
+    CHECK(heard[0].line.substr(19) == "plain line");
+    std::string name = world.chars[1].name;
+    CHECK(heard[3].line.find(name + " (1 at ") != std::string::npos);
+    CHECK(heard[3].line.find("from 0.0.0.0, ID=0): PANIC: x") != std::string::npos);
+    CHECK(heard[5].line.find("*unknown* (0 at 0,0 from ") != std::string::npos);
+    CHECK(heard[5].line.find("): login failed") != std::string::npos);
+    /* and the file got them all */
+    std::string file = read_file(w.dir.path / "server.log");
+    CHECK(file.find("plain line") != std::string::npos);
+    CHECK(file.find("echo all") != std::string::npos);
+}
+
+TEST_CASE("log: echo all without a listener prints to stdout; terminal lines; the lock")
+{
+    TempDir d;
+    LogTo log(d.path / "server.log");
+    LogEcho before = app().log.echo();
+    bool ran = false;
+
+    std::string out = capture_stdout([] {
+        app().log.set_echo(LogEcho::all);
+        xlog("to the terminal too");
+        app().log.set_echo(LogEcho::none);
+        xlog("only the file");
+        app().log.terminal_line("terminal only");
+    });
+    app().log.set_echo(before);
+    CHECK(out.find("to the terminal too") != std::string::npos);
+    CHECK(out.find("only the file") == std::string::npos);
+    CHECK(out.find("terminal only\n") != std::string::npos);
+    CHECK(read_file(d.path / "server.log").find("terminal only") == std::string::npos);
+    app().log.locked([&] { ran = true; });
+    CHECK(ran);
 }

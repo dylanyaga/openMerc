@@ -31,7 +31,6 @@
 #include "app/console.h"
 #include "storage/checkpoint.h"
 #include "core/world.h"
-#include "app/logfile.h"
 #include "app/app.h"
 #include "app/lineedit.h"
 
@@ -156,7 +155,7 @@ static void out(const char *format, ...)
     } else {
         std::string text = std::string(buf) + "\n";
 
-        log_locked([&] { terminal_write_locked(text); });
+        app().log.locked([&] { terminal_write_locked(text); });
     }
 }
 
@@ -364,7 +363,7 @@ static void cmd_log(const char *args)
         out("Usage: log [lines]   (1-5000, default 20), or: log follow");
         return;
     }
-    for (const std::string &l : log_tail(n)) {
+    for (const std::string &l : app().log.tail(n)) {
         out("%s", l.c_str());
     }
 }
@@ -539,7 +538,7 @@ static void cmd_config(const char *args)
     if (app().config.load("server.conf")) {
         out("server.conf has errors (see the log); the lines that could be read are in effect.");
     }
-    log_configure();
+    app().log.configure();
     checkpoint_configure();
     xlog("Console: reloaded server.conf");
     out("Reloaded server.conf (god password, export_dir, log, checkpoint and console settings).");
@@ -806,10 +805,10 @@ void console_start(int port)
         colour = console_colour_wanted();
         editor.set_completer(complete_line);
         editor.load_history(HISTORY_FILE);
-        log_locked([] { editor.start("merc> ", colour); });
+        app().log.locked([] { editor.start("merc> ", colour); });
     }
-    log_set_listener(console_log_line);
-    out("Server running on port %d. The log is in %s (console: log [lines]).", port, log_file_name());
+    app().log.set_listener(console_log_line);
+    out("Server running on port %d. The log is in %s (console: log [lines]).", port, app().log.file_name());
     if (term.input) {
         out("Console ready: type help for the commands. Other shells: merc-server attach.");
     }
@@ -895,7 +894,7 @@ void console_poll(void)
             std::vector<std::string> lines;
             bool more = true;
 
-            log_locked([&] { more = editor.feed(buf, (size_t)len, lines); });
+            app().log.locked([&] { more = editor.feed(buf, (size_t)len, lines); });
             for (const std::string &l : lines) {
                 s.in += l + "\n";
             }
@@ -950,8 +949,8 @@ void console_finish(void)
             usleep(20000);
         }
     }
-    log_set_listener(nullptr);
-    log_locked([] { editor.stop(); });
+    app().log.set_listener(nullptr);
+    app().log.locked([] { editor.stop(); });
     {
         std::lock_guard<std::mutex> lock(sessions_mutex);
 

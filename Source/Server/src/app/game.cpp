@@ -65,7 +65,7 @@ void Game::step(void)
     /* every 4096 ticks (~4 minutes): re-read the message of the day, and
 	   ask the kernel to write the world files back */
     if ((world.globals->ticker & 4095) == 0) {
-        load_mod();
+        game().motd.load();
         storage().sync(false);
     }
 

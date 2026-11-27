@@ -1034,3 +1034,63 @@ TEST_CASE("rules: the profiler: the ten busiest tasks every two seconds, to the 
     }
     CHECK(d.h == 12248984457649450393ULL);
 }
+
+TEST_CASE("rules: the message of the day: read from mod.txt, sent at login")
+{
+    TempDir dir;
+    Cwd cwd(dir.path);
+    Digest d;
+    const int nr = MAXPLAYER - 1;
+    Connection &c = player[nr];
+    bool own_buffers = !c.obuf;
+
+    if (own_buffers) {
+        c.allocate();
+    }
+    c.sock = 1000000; /* "connected": nothing here reads or writes it */
+    auto sent = [&]() {
+        c.iptr = c.optr = 0;
+        game().motd.send(nr);
+        d.add(c.iptr);
+        for (int i = 0; i < c.iptr; i++) {
+            d.add(c.obuf[i]);
+        }
+    };
+    auto write_mod = [](const std::string &text) {
+        FILE *f = fopen("mod.txt", "wb");
+        REQUIRE(f);
+        fwrite(text.data(), 1, text.size(), f);
+        fclose(f);
+    };
+
+    game().motd.load(); /* no mod.txt */
+    sent();
+    write_mod("Welcome to the test server.\n");
+    game().motd.load();
+    sent();
+    std::string longer;
+    for (int i = 0; i < 200; i++) {
+        longer += (char)('A' + i % 26);
+    }
+    write_mod(longer); /* only 130 bytes are read, 120 sent */
+    game().motd.load();
+    sent();
+    write_mod("short");
+    game().motd.load();
+    sent();
+    write_mod("");
+    game().motd.load();
+    sent();
+    remove("mod.txt");
+    game().motd.load();
+    sent();
+
+    c.sock = 0;
+    c.iptr = c.optr = 0;
+    if (own_buffers) {
+        free(c.tbuf);
+        free(c.obuf);
+        c.tbuf = c.obuf = nullptr;
+    }
+    CHECK(d.h == 2535534311650711545ULL);
+}

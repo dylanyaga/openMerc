@@ -287,7 +287,6 @@ void show_time(int cn);
 void effectlist(int cn);
 int cap(int cn, int nr);
 int use_soulstone(int cn, int in);
-int load_mod(void);
 void set_cap(int cn, int nr);
 
 //-- skill_driver --

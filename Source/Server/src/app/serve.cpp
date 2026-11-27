@@ -264,8 +264,6 @@ std::vector<std::string> log_tail(int n)
     return lines;
 }
 
-char mod[256];
-
 /* disembodied server log */
 void xlog(const char *format, ...)
 {
@@ -495,7 +493,7 @@ void init_world(unsigned int seed, int write_pidfile)
 
     world.globals->flags |= GF_DIRTY;
 
-    load_mod();
+    game().motd.load();
 }
 
 /* opens the log. tee: write it to <file> (default server.log) and show it on

@@ -164,19 +164,6 @@ unsigned int xcrypt(unsigned int val)
     return res;
 }
 
-void send_mod(int nr)
-{
-    int n;
-    unsigned char buf[16] = {};
-    extern char mod[];
-
-    for (n = 0; n < 8; n++) {
-        buf[0] = SV_MOD1 + n;
-        memcpy(buf + 1, mod + n * 15, 15);
-        csend(nr, buf, 16);
-    }
-}
-
 void plr_challenge_newlogin(int nr)
 {
     unsigned char buf[16] = {};
@@ -196,7 +183,7 @@ void plr_challenge_newlogin(int nr)
 
     csend(nr, buf, 16);
 
-    send_mod(nr);
+    game().motd.send(nr);
 }
 
 void plr_challenge_login(int nr)
@@ -230,7 +217,7 @@ void plr_challenge_login(int nr)
     player[nr].pass1 = get_u32(player[nr].inbuf + 5);
     player[nr].pass2 = get_u32(player[nr].inbuf + 9);
 
-    send_mod(nr);
+    game().motd.send(nr);
 }
 
 void plr_challenge(int nr)

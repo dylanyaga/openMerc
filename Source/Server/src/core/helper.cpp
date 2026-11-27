@@ -1223,23 +1223,6 @@ int use_soulstone(int cn, int in)
     }
 }
 
-int load_mod(void)
-{
-    int handle, len;
-    extern char mod[];
-
-    handle = open("mod.txt", O_RDONLY);
-    if (handle != -1) {
-        len = read(handle, mod, 130);
-        mod[len] = 0;
-        close(handle);
-    } else {
-        strcpy(mod, "Live long and prosper!");
-    }
-
-    return 1;
-}
-
 /*
  #define SIZE 50
 

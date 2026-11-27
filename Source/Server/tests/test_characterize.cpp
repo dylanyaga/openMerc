@@ -1094,3 +1094,240 @@ TEST_CASE("rules: the message of the day: read from mod.txt, sent at login")
     }
     CHECK(d.h == 2535534311650711545ULL);
 }
+
+TEST_CASE("rules: doors, keys, lock picks, levers, the Seyan'du door and the Black Stronghold coins")
+{
+    OpenWorld w;
+    Digest d;
+    const int nr = MAXPLAYER - 1;
+    Connection &c = player[nr];
+    const int pl = 1;
+    bool own_buffers = !c.tbuf;
+
+    ensure_see_map();
+    if (own_buffers) {
+        c.allocate();
+    }
+    world.chars[pl].player = nr;
+    c.usnr = pl;
+    c.sock = 1000000; /* "connected": nothing here reads or writes it */
+    c.tptr = 0;
+
+    auto fold_bytes = [&](const void *p, size_t len) {
+        for (size_t i = 0; i < len; i++) {
+            d.add(((const unsigned char *)p)[i]);
+        }
+    };
+    /* what pl was told since the last call */
+    auto fold_told = [&]() {
+        for (int i = 0; i + 16 <= c.tptr; i += 16) {
+            fold_bytes(c.tbuf + i, 16);
+        }
+        c.tptr = 0;
+    };
+    auto fold_item = [&](int in) {
+        fold_bytes(&world.items[in], sizeof(struct item));
+    };
+    auto fold_pl = [&]() {
+        /* whether a slot holds something: the numbers depend on the item pool */
+        d.add(world.chars[pl].citem != 0);
+        for (int n = 0; n < 40; n++) {
+            d.add(world.chars[pl].item[n] != 0);
+        }
+        fold_told();
+    };
+    auto first_template = [](int driver) {
+        for (int t = 1; t < MAXTITEM; t++) {
+            if (world.item_templates[t].used && world.item_templates[t].driver == driver) {
+                return t;
+            }
+        }
+        return 0;
+    };
+    auto clear_hands = [&]() {
+        world.chars[pl].citem = 0;
+        for (int n = 0; n < 40; n++) {
+            world.chars[pl].item[n] = 0;
+        }
+    };
+
+    /* the doors of the world, in item order */
+    std::vector<int> doors, levers, seyan, coins, stars;
+    for (int in = 1; in < MAXITEM; in++) {
+        if (world.items[in].used != USE_ACTIVE || world.items[in].carried) {
+            continue;
+        }
+        int drv = world.items[in].driver;
+        unsigned key = world.items[in].data[IDD_DOOR_KEY];
+        if ((drv == IDR_DOOR || drv == IDR_INVISDOOR) && (key == 65501 || key == 65502)) {
+            stars.push_back(in);
+        } else if (drv == IDR_DOOR || drv == IDR_INVISDOOR) {
+            doors.push_back(in);
+        } else if (drv == IDR_LEVER) {
+            levers.push_back(in);
+        } else if (drv == IDR_SEYANDOOR) {
+            seyan.push_back(in);
+        }
+    }
+    REQUIRE(doors.size() > 20);
+    REQUIRE(levers.size() > 0);
+    REQUIRE(seyan.size() > 0);
+    REQUIRE(stars.size() == 2);
+    int lockpick_t = first_template(IDR_LOCKPICK);
+    REQUIRE(lockpick_t);
+
+    srandom(11);
+    int keyed = 0;
+    for (size_t i = 0; i < doors.size(); i++) {
+        int door = doors[i];
+        int key = (int)world.items[door].data[IDD_DOOR_KEY];
+        /* closed (active) and open, each with: nothing, the key in hand,
+           the key in the backpack, a lock pick at three skills, the game */
+        for (int act = 0; act < 2; act++) {
+            for (int how = 0; how < 7; how++) {
+                clear_hands();
+                world.items[door].active = act ? world.items[door].duration : 0;
+                if (how == 6 && i % 3 == 0) {
+                    world.items[door].data[IDD_DOOR_KEYVANISH] = 1; /* now and then a key that vanishes */
+                }
+                if ((how == 1 || how == 2) && key > 0 && key < MAXTITEM && world.item_templates[key].used) {
+                    int in2 = god_create_item(key);
+                    REQUIRE(in2);
+                    world.items[in2].carried = pl;
+                    if (how == 1) {
+                        world.chars[pl].citem = in2;
+                    } else {
+                        world.chars[pl].item[7] = in2;
+                    }
+                    keyed++;
+                }
+                if (how >= 3 && how <= 5) {
+                    int in2 = god_create_item(lockpick_t);
+                    REQUIRE(in2);
+                    world.items[in2].carried = pl;
+                    world.chars[pl].citem = in2;
+                    world.chars[pl].skill[SK_LOCK][5] = (unsigned char)(how == 3 ? 0 : how == 4 ? 40 : 120);
+                }
+                d.add(use_door(how == 6 && i % 2 ? 0 : pl, door));
+                fold_item(door);
+                fold_pl();
+                if (world.chars[pl].citem && !(world.chars[pl].citem & 0x80000000)) {
+                    fold_item(world.chars[pl].citem);
+                }
+            }
+        }
+    }
+    CHECK(keyed > 5);
+
+    /* someone standing in the doorway */
+    {
+        int door = doors[0];
+        int m = world.items[door].x + world.items[door].y * MAPX;
+        unsigned int old = world.map[m].ch;
+        world.map[m].ch = pl;
+        d.add(use_door(pl, door));
+        world.map[m].ch = old;
+        fold_item(door);
+    }
+
+    /* the Black Stronghold coins (players bring them; placed here): one star
+       or circle part among empty ones, or a tile left empty, every rotation
+       of the four, both star doors */
+    static const int loctab[4] = {344487, 343463, 344488, 343464};
+    int opened = 0;
+    for (int n = 0; n < 4; n++) {
+        REQUIRE(v(world.map[loctab[n]].it) == 0u);
+    }
+    for (int layout = 0; layout < 9; layout++) {
+        for (int n = 0; n < 4; n++) {
+            if (layout == 8 && n == 1) {
+                coins.push_back(0); /* no coin there */
+                continue;
+            }
+            int t = n == layout % 4 && layout < 8 ? (layout < 4 ? IT_BSCOIN_STAR : IT_BSCOIN_CIRCLE) : IT_BSCOIN_EMPTY;
+            int in2 = god_create_item(t);
+            REQUIRE(in2);
+            world.items[in2].x = (unsigned short)(loctab[n] % MAPX);
+            world.items[in2].y = (unsigned short)(loctab[n] / MAPX);
+            world.items[in2].carried = 0;
+            world.map[loctab[n]].it = in2;
+            coins.push_back(in2);
+        }
+        for (int k = 0; k < 256; k++) {
+            for (int n = 0; n < 4; n++) {
+                int in2 = world.map[loctab[n]].it;
+                if (!in2) {
+                    continue;
+                }
+                int want = (k >> (2 * n)) & 3;
+                for (int s = 0; s < 4 && (int)world.items[in2].data[IDD_COIN_ROTATION] != want; s++) {
+                    d.add(use_rotate(pl, in2));
+                }
+                fold_item(in2);
+            }
+            for (int st : stars) {
+                d.add(sub_door_driver(pl, st));
+                world.items[st].active = world.items[st].duration;
+                int r = use_door(pl, st);
+                opened += r;
+                d.add(r);
+                fold_item(st);
+                fold_pl();
+            }
+        }
+        d.add(use_rotate(0, coins.back()));
+        world.items[coins.back()].data[IDD_COIN_ROTATION] = 7; /* out of range wraps to 0 */
+        d.add(use_rotate(pl, coins.back()));
+        fold_item(coins.back());
+        for (int n = 0; n < 4; n++) {
+            if (world.map[loctab[n]].it) {
+                world.items[world.map[loctab[n]].it].used = USE_EMPTY;
+                world.map[loctab[n]].it = 0;
+            }
+        }
+        coins.clear();
+    }
+    CHECK(opened > 0);
+
+    /* the Seyan'du door: Seyan'du, others, the game */
+    for (int sd : seyan) {
+        for (int who = 0; who < 3; who++) {
+            unsigned int kin = world.chars[pl].kindred;
+            world.chars[pl].kindred = who == 0 ? (kin | KIN_SEYAN_DU) : (kin & ~KIN_SEYAN_DU);
+            d.add(use_seyan_door(who == 2 ? 0 : pl, sd));
+            world.chars[pl].kindred = kin;
+            fold_item(sd);
+            fold_pl();
+        }
+    }
+
+    /* levers: what they switch, twice (the second time it is active) */
+    for (int lv : levers) {
+        for (int t = 0; t < 2; t++) {
+            d.add(use_lever(pl, lv));
+            int in2 = world.map[world.items[lv].data[IDD_LEVER_TARGET]].it;
+            d.add(in2);
+            if (in2) {
+                fold_item(in2);
+            }
+        }
+    }
+
+    /* the lock pick used on its own */
+    int pick = god_create_item(lockpick_t);
+    d.add(use_lockpick(pl, pick));
+    fold_pl();
+
+    clear_hands();
+    world.chars[pl].player = 0;
+    c.usnr = 0;
+    c.sock = 0;
+    c.tptr = 0;
+    if (own_buffers) {
+        free(c.tbuf);
+        free(c.obuf);
+        c.tbuf = c.obuf = nullptr;
+    }
+    CHECK(opened == 8);
+    CHECK(d.h == 18175745578396486540ULL);
+}

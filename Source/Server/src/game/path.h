@@ -1,0 +1,63 @@
+/*
+ * The pathfinder: an A* search from a character to a target tile (or next
+ * to one or two), giving the direction of the first step. Targets no path
+ * was found to are remembered for the rest of the tick ("bad targets").
+ *
+ * One Pathfinder belongs to the Game (game().pathfinder). It keeps its node
+ * pool between searches, as the original did: see the note on the stale
+ * links in path.cpp.
+ */
+#ifndef OPENMERC_PATH_H
+#define OPENMERC_PATH_H
+
+#include <vector>
+
+class Character; /* core/entity.h */
+
+class Pathfinder {
+  public:
+    /* the node pool, the node map and the bad-target map, all empty */
+    void init(void);
+
+    /* the direction (DX_) of the first step of <c> towards the target,
+	   or -1 (no path, or a bad target: then remembered as one). mode 0:
+	   onto (x1,y1); 1: next to it; 2: next to (x1,y1) or (x2,y2); 3: next
+	   to (x1,y1), with the cost guessed as for 2 (char_moveto's flag) */
+    int find(Character c, int x1, int y1, int mode, int x2, int y2);
+
+    bool is_bad_target(int x, int y) const;
+    void add_bad_target(int x, int y);
+
+  private:
+    static constexpr int MAXNODE = 4096;
+
+    struct Node {
+        int x, y, dir;   // coordinates of current node and dir we originally came from
+        int tcost, cost; // total (guessed) cost, cost of steps so far
+        int visited;
+        int cdir; // current direction
+
+        Node *prev, *next;
+    };
+
+    std::vector<Node *> nmap_;      /* per tile: its node in this search */
+    std::vector<Node> nodes_;       /* the pool */
+    std::vector<unsigned int> bad_; /* per tile: bad target until this tick */
+    Node *ngo_ = nullptr;           /* the open list, sorted by tcost */
+    int maxnode_ = 0;               /* nodes used in this search */
+
+    /* this search */
+    int step_ = 0;
+    unsigned int mapblock_ = 0;
+    int tx1_ = 0, ty1_ = 0, tx2_ = 0, ty2_ = 0, mode_ = 0, maxstep_ = 0;
+    int failed_ = 0;
+
+    static int xcost(int fx, int fy, int tx, int ty);
+    int cost(int fx, int fy, int cdir) const;
+    int add_node(int x, int y, int dir, int ccost, int cdir);
+    bool check_target(int m) const;
+    void add_successors(Node *node);
+    int astar(int fx, int fy, int cdir);
+};
+
+#endif

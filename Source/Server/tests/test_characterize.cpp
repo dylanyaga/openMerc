@@ -13,6 +13,7 @@
 
 #include "core/server.h"
 #include "core/funcs.h"
+#include "app/game.h"
 
 namespace {
 
@@ -212,8 +213,8 @@ TEST_CASE("rules: raising and lowering a player's values")
     Digest d;
 
     ensure_see_map();
-    bool player = (world.chars[cn].flags & CF_PLAYER) != 0;
-    REQUIRE(player);
+    bool is_player = (world.chars[cn].flags & CF_PLAYER) != 0;
+    REQUIRE(is_player);
     world.chars[cn].points = 5000000;
     capture_stderr([&] {
         for (int round = 0; round < 3; round++) {
@@ -245,4 +246,46 @@ TEST_CASE("rules: raising and lowering a player's values")
         d.add(world.chars[cn].skill[n][5]);
     }
     CHECK(d.h == 0x9229f06e4ddb5826ULL);
+}
+
+TEST_CASE("rules: the pathfinder's first steps, one search after another (stale nodes included)")
+{
+    OpenWorld w;
+    std::vector<int> npcs = chars_where(is_npc, 120);
+    Digest d;
+
+    Pathfinder &pf = game().pathfinder;
+
+    pf.init();
+    REQUIRE(npcs.size() == 120);
+    for (int round = 0; round < 3; round++) {
+        for (size_t i = 0; i < npcs.size(); i++) {
+            int cn = npcs[i], co = npcs[(i * 7 + round) % npcs.size()];
+            int x = world.chars[cn].x, y = world.chars[cn].y;
+
+            d.add(pf.find(Character(cn), x + 5 - round * 3, y + 4, 0, 0, 0));
+            d.add(pf.find(Character(cn), world.chars[co].x, world.chars[co].y, 1, 0, 0));
+            d.add(pf.find(Character(cn), x + 2, y - 7, 2, x - 3, y + 1));
+            world.globals->ticker++; /* bad targets expire */
+        }
+    }
+    CHECK(d.h == 0x25afd1850f7bf8ffULL);
+}
+
+TEST_CASE("pathfinder: a target no path was found to stays bad until the next tick")
+{
+    OpenWorld w;
+    Pathfinder &pf = game().pathfinder;
+    int cn = first_npc();
+
+    pf.init();
+    world.globals->ticker = 1000;
+    CHECK_FALSE(pf.is_bad_target(10, 10));
+    pf.add_bad_target(10, 10);
+    CHECK(pf.is_bad_target(10, 10));
+    CHECK(pf.find(Character(cn), 10, 10, 0, 0, 0) == -1); /* refused at once */
+    world.globals->ticker++;
+    CHECK_FALSE(pf.is_bad_target(10, 10));
+    CHECK(pf.find(Character(cn), 0, 10, 0, 0, 0) == -1); /* off the map: not remembered */
+    CHECK_FALSE(pf.is_bad_target(0, 10));
 }

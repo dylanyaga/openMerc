@@ -8,12 +8,17 @@
  * (Server, netserver.h), the console, checkpoints and the shutdown. The
  * simulation calls step() itself, with scripted players in between.
  *
- * The world is the global `world` (world.h); Game and the game code use it.
+ * Game is the root object of the server: there is one (game()), and the
+ * game's subsystems are its members (the pathfinder so far; more of the
+ * old file-level state moves in step by step). The world is still the
+ * global `world` (world.h).
  */
 #ifndef OPENMERC_GAME_H
 #define OPENMERC_GAME_H
 
 #include <time.h>
+
+#include "game/path.h"
 
 class Server;
 
@@ -78,11 +83,21 @@ class Game {
     /* serve: run in real time until a shutdown has finished */
     void run(Server &net);
 
+    /* the subsystems */
+    Pathfinder pathfinder;
+
   private:
     /* run(): when the next tick is due, in microseconds (timel()) */
     long long next_tick = 0;
     /* run(): one pass of pacing and network (the old game_loop) */
     void pace(Server &net);
 };
+
+/* the one Game */
+extern Game the_game;
+inline Game &game(void)
+{
+    return the_game;
+}
 
 #endif

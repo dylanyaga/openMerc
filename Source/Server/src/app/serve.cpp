@@ -619,7 +619,7 @@ void init_world(unsigned int seed, int write_pidfile)
         }
     }
 
-    init_node();
+    game().pathfinder.init();
     init_lab9();
     god_init_freelist();
     god_init_badnames();
@@ -785,7 +785,6 @@ int cmd_simulate(const SimOptions &opt)
 int cmd_serve(const ServeOptions &opt)
 {
     Server net;
-    Game game;
 
     /* the database holds one consistent moment (each snapshot is one
 	   transaction), so after a crash the server just starts from the last
@@ -816,7 +815,7 @@ int cmd_serve(const ServeOptions &opt)
     /* from here on the terminal is the console; the log is in the file */
     log_set_echo(log_warnings_wanted() ? LogEcho::warnings : LogEcho::none);
 
-    game.run(net);
+    game().run(net);
     web_stop();
 
     checkpoint_finish();

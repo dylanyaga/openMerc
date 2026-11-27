@@ -127,7 +127,7 @@ src/game/npc/driver_generic.cpp chars 126
 src/game/npc/driver_generic.cpp items 1
 src/game/npc/driver_generic.cpp map 10
 src/game/npc/driver_generic.cpp intcn 18
-src/game/npc/driver.h intcn 27
+src/game/npc/driver.h intcn 26
 src/game/npc/lab9.cpp chars 14
 src/game/npc/lab9.cpp items 59
 src/game/npc/lab9.cpp map 5
@@ -137,7 +137,7 @@ src/game/npc/lab9.h intcn 4
 src/game/npc/npc_actions.cpp chars 103
 src/game/npc/npc_actions.cpp items 8
 src/game/npc/npc_actions.cpp map 20
-src/game/npc/npc_actions.cpp intcn 11
+src/game/npc/npc_actions.cpp intcn 10
 src/game/npc/npc.h intcn 13
 src/game/npc/npc_malte.cpp chars 1
 src/game/npc/npc_malte.cpp items 1
@@ -151,11 +151,8 @@ src/game/npc/stunrun.cpp intcn 15
 src/game/npc/talk.cpp chars 127
 src/game/npc/talk.cpp items 3
 src/game/npc/talk.cpp intcn 46
-src/game/path.cpp chars 19
 src/game/path.cpp items 2
 src/game/path.cpp map 4
-src/game/path.cpp intcn 1
-src/game/path.cpp global 7
 src/game/populate.cpp chars 107
 src/game/populate.cpp items 238
 src/game/populate.cpp map 13

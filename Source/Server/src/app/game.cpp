@@ -20,6 +20,7 @@
 #include "app/logfile.h"
 
 Clock game_clock;
+Game the_game;
 
 time_t Clock::now(void) const
 {

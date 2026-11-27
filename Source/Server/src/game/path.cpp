@@ -10,40 +10,11 @@
 #include <string.h>
 #include <time.h>
 
+#include "game/path.h"
 #include "core/server.h"
 #include "game/npc/driver.h"
 
-#define fx _fx
-
-struct node {
-    int x, y, dir;   // coordinates of current node and dir we originally came from
-    int tcost, cost; // total (guessed) cost, cost of steps so far
-    int visited;
-    int cdir; // current direction
-
-    struct node *prev, *next;
-};
-
-struct node **nmap = NULL;
-struct node *ngo = NULL;
-
-struct node *nodes = NULL;
-static int maxnode = 0;
-
-#define MAXNODE 4096
-
-struct badtarget {
-    unsigned int tick;
-};
-
-struct badtarget *bad;
-
-static int ccn, step;
-static unsigned int mapblock;
-static int tx1, ty1, tx2, ty2, mode, maxstep;
-static int failed = 0;
-
-static int xcost(int fx, int fy, int tx, int ty)
+int Pathfinder::xcost(int fx, int fy, int tx, int ty)
 {
     int dx, dy;
 
@@ -57,34 +28,32 @@ static int xcost(int fx, int fy, int tx, int ty)
     }
 }
 
-static int cost(int fx, int fy, int cdir)
+int Pathfinder::cost(int fx, int fy, int cdir) const
 {
-    if (mode == 0 || mode == 1) {
-        return xcost(fx, fy, tx1, ty1);
+    if (mode_ == 0 || mode_ == 1) {
+        return xcost(fx, fy, tx1_, ty1_);
     } else {
         int ndir, dirdiff1, dirdiff2;
 
-        ndir = drv_dcoor2dir(tx1 - fx, ty1 - fy);
+        ndir = drv_dcoor2dir(tx1_ - fx, ty1_ - fy);
         dirdiff1 = drv_turncount(cdir, ndir);
 
-        ndir = drv_dcoor2dir(tx2 - fx, ty2 - fy);
+        ndir = drv_dcoor2dir(tx2_ - fx, ty2_ - fy);
         dirdiff2 = drv_turncount(cdir, ndir);
 
-        return min(xcost(fx, fy, tx1, ty1) + 12 + dirdiff1, xcost(fx, fy, tx2, ty2) + dirdiff2);
+        return min(xcost(fx, fy, tx1_, ty1_) + 12 + dirdiff1, xcost(fx, fy, tx2_, ty2_) + dirdiff2);
     }
 }
 
-int init_node(void)
+void Pathfinder::init(void)
 {
-    nmap = (struct node **)calloc(MAPX * MAPY, sizeof(struct node *));
-    if (!nmap) {
-        return 0;
-    }
+    nmap_.assign(MAPX * MAPY, nullptr);
 
-    // calloc, not malloc: astar() reuses nodes[0] as the start node without
-    // initialising next/prev/visited. The legacy build relied on fresh heap
-    // memory being zero for the first search (later searches see stale links
-    // from the previous one - legacy pathfinder behaviour, kept as is for now).
+    // zeroed, as the original's calloc: astar() reuses nodes[0] as the start
+    // node without initialising next/prev/visited. The legacy build relied on
+    // fresh heap memory being zero for the first search (later searches see
+    // stale links from the previous one - legacy pathfinder behaviour, kept
+    // as is for now).
     //
     // TODO (known bug, kept on purpose until gameplay may differ from the
     // original): after astar() takes the start node off the go list, the
@@ -94,20 +63,19 @@ int init_node(void)
     // its old first-step direction, an odd step now and then. Fix: set the
     // start node's next, prev and visited in astar(). Changes the golden
     // reference (every NPC walks), so re-record it with the fix.
-    nodes = (struct node *)calloc(MAXNODE, sizeof(struct node));
-    if (!nodes) {
-        return 0;
-    }
+    nodes_.assign(MAXNODE, Node{});
 
-    bad = (struct badtarget *)calloc(MAPX * MAPY, sizeof(struct badtarget));
+    bad_.assign(MAPX * MAPY, 0);
 
-    return 1;
+    ngo_ = nullptr;
+    maxnode_ = 0;
+    failed_ = 0;
 }
 
-int add_node(int x, int y, int dir, int ccost, int cdir)
+int Pathfinder::add_node(int x, int y, int dir, int ccost, int cdir)
 {
     int m, tcost, gcost;
-    struct node *node, *tmp, *prev, *next;
+    Node *node, *tmp, *prev, *next;
 
     if (x < 1 || x >= MAPX || y < 1 || y >= MAPY) {
         return 0;
@@ -117,7 +85,7 @@ int add_node(int x, int y, int dir, int ccost, int cdir)
     gcost = cost(x, y, cdir);
     tcost = ccost + gcost;
 
-    if ((tmp = nmap[m]) != NULL) {
+    if ((tmp = nmap_[m]) != NULL) {
         if (tmp->tcost <= tcost) {
             return 0; // other node is better or equal, no need to try this one
         }
@@ -128,7 +96,7 @@ int add_node(int x, int y, int dir, int ccost, int cdir)
             if (prev) {
                 prev->next = next;
             } else {
-                ngo = next;
+                ngo_ = next;
             }
 
             if (next) {
@@ -137,11 +105,11 @@ int add_node(int x, int y, int dir, int ccost, int cdir)
         }
         node = tmp;
     } else {
-        if (maxnode >= maxstep) {
-            failed = 1;
+        if (maxnode_ >= maxstep_) {
+            failed_ = 1;
             return 0;
         }
-        node = &nodes[maxnode++];
+        node = &nodes_[maxnode_++];
         node->x = x;
         node->y = y;
     }
@@ -152,10 +120,10 @@ int add_node(int x, int y, int dir, int ccost, int cdir)
     node->visited = 0;
     node->cdir = cdir;
 
-    nmap[m] = node;
+    nmap_[m] = node;
 
     // find correct position in sorted list
-    for (tmp = ngo, prev = NULL; tmp; tmp = tmp->next) {
+    for (tmp = ngo_, prev = NULL; tmp; tmp = tmp->next) {
         if (tmp->tcost >= node->tcost) {
             break;
         }
@@ -166,7 +134,7 @@ int add_node(int x, int y, int dir, int ccost, int cdir)
     if (prev) {
         prev->next = node;
     } else {
-        ngo = node;
+        ngo_ = node;
     }
 
     // current node -> prev
@@ -183,116 +151,102 @@ int add_node(int x, int y, int dir, int ccost, int cdir)
     return 1;
 }
 
-static inline int dr_check_target(int m)
+bool Pathfinder::check_target(int m) const
 {
     int in;
 
-    if (((unsigned int)world.map[m].flags & mapblock) || world.map[m].ch || world.map[m].to_ch ||
+    if (((unsigned int)world.map[m].flags & mapblock_) || world.map[m].ch || world.map[m].to_ch ||
         ((in = world.map[m].it) && (world.items[in].flags & IF_MOVEBLOCK) && world.items[in].driver != IDR_DOOR)) {
-        return 0;
+        return false;
     }
 
-    return 1;
+    return true;
 }
 
-/*static int rem_node(struct node *node)
-   {
-        struct node *prev,*next;
-
-        prev=node->prev;
-        next=node->next;
-
-        if (prev) prev->next=next;
-        else ngo=next;
-        if (next) next->prev=prev;
-
-        return 1;
-   }*/
-
-static void add_suc(struct node *node)
+void Pathfinder::add_successors(Node *node)
 {
     if (!node->dir) {
-        if (dr_check_target(node->x + node->y * MAPX + 1)) {
+        if (check_target(node->x + node->y * MAPX + 1)) {
             add_node(node->x + 1, node->y, DX_RIGHT, node->cost + 2 + drv_turncount(node->cdir, DX_RIGHT), DX_RIGHT);
         }
-        if (dr_check_target(node->x + node->y * MAPX - 1)) {
+        if (check_target(node->x + node->y * MAPX - 1)) {
             add_node(node->x - 1, node->y, DX_LEFT, node->cost + 2 + drv_turncount(node->cdir, DX_LEFT), DX_LEFT);
         }
-        if (dr_check_target(node->x + node->y * MAPX + MAPX)) {
+        if (check_target(node->x + node->y * MAPX + MAPX)) {
             add_node(node->x, node->y + 1, DX_DOWN, node->cost + 2 + drv_turncount(node->cdir, DX_DOWN), DX_DOWN);
         }
-        if (dr_check_target(node->x + node->y * MAPX - MAPX)) {
+        if (check_target(node->x + node->y * MAPX - MAPX)) {
             add_node(node->x, node->y - 1, DX_UP, node->cost + 2 + drv_turncount(node->cdir, DX_UP), DX_UP);
         }
 
-        if (dr_check_target(node->x + node->y * MAPX + 1 + MAPX) && dr_check_target(node->x + node->y * MAPX + 1) &&
-            dr_check_target(node->x + node->y * MAPX + MAPX)) {
+        if (check_target(node->x + node->y * MAPX + 1 + MAPX) && check_target(node->x + node->y * MAPX + 1) &&
+            check_target(node->x + node->y * MAPX + MAPX)) {
             add_node(node->x + 1, node->y + 1, DX_RIGHTDOWN, node->cost + 3 + drv_turncount(node->cdir, DX_RIGHTDOWN),
                      DX_RIGHTDOWN);
         }
 
-        if (dr_check_target(node->x + node->y * MAPX + 1 - MAPX) && dr_check_target(node->x + node->y * MAPX + 1) &&
-            dr_check_target(node->x + node->y * MAPX - MAPX)) {
+        if (check_target(node->x + node->y * MAPX + 1 - MAPX) && check_target(node->x + node->y * MAPX + 1) &&
+            check_target(node->x + node->y * MAPX - MAPX)) {
             add_node(node->x + 1, node->y - 1, DX_RIGHTUP, node->cost + 3 + drv_turncount(node->cdir, DX_RIGHTUP),
                      DX_RIGHTUP);
         }
 
-        if (dr_check_target(node->x + node->y * MAPX - 1 + MAPX) && dr_check_target(node->x + node->y * MAPX - 1) &&
-            dr_check_target(node->x + node->y * MAPX + MAPX)) {
+        if (check_target(node->x + node->y * MAPX - 1 + MAPX) && check_target(node->x + node->y * MAPX - 1) &&
+            check_target(node->x + node->y * MAPX + MAPX)) {
             add_node(node->x - 1, node->y + 1, DX_LEFTDOWN, node->cost + 3 + drv_turncount(node->cdir, DX_LEFTDOWN),
                      DX_LEFTDOWN);
         }
 
-        if (dr_check_target(node->x + node->y * MAPX - 1 - MAPX) && dr_check_target(node->x + node->y * MAPX - 1) &&
-            dr_check_target(node->x + node->y * MAPX - MAPX)) {
+        if (check_target(node->x + node->y * MAPX - 1 - MAPX) && check_target(node->x + node->y * MAPX - 1) &&
+            check_target(node->x + node->y * MAPX - MAPX)) {
             add_node(node->x - 1, node->y - 1, DX_LEFTUP, node->cost + 3 + drv_turncount(node->cdir, DX_LEFTUP),
                      DX_LEFTUP);
         }
     } else {
-        if (dr_check_target(node->x + node->y * MAPX + 1)) {
+        if (check_target(node->x + node->y * MAPX + 1)) {
             add_node(node->x + 1, node->y, node->dir, node->cost + 2 + drv_turncount(node->cdir, DX_RIGHT), DX_RIGHT);
         }
-        if (dr_check_target(node->x + node->y * MAPX - 1)) {
+        if (check_target(node->x + node->y * MAPX - 1)) {
             add_node(node->x - 1, node->y, node->dir, node->cost + 2 + drv_turncount(node->cdir, DX_LEFT), DX_LEFT);
         }
-        if (dr_check_target(node->x + node->y * MAPX + MAPX)) {
+        if (check_target(node->x + node->y * MAPX + MAPX)) {
             add_node(node->x, node->y + 1, node->dir, node->cost + 2 + drv_turncount(node->cdir, DX_DOWN), DX_DOWN);
         }
-        if (dr_check_target(node->x + node->y * MAPX - MAPX)) {
+        if (check_target(node->x + node->y * MAPX - MAPX)) {
             add_node(node->x, node->y - 1, node->dir, node->cost + 2 + drv_turncount(node->cdir, DX_UP), DX_UP);
         }
 
-        if (dr_check_target(node->x + node->y * MAPX + 1 + MAPX) && dr_check_target(node->x + node->y * MAPX + 1) &&
-            dr_check_target(node->x + node->y * MAPX + MAPX)) {
+        if (check_target(node->x + node->y * MAPX + 1 + MAPX) && check_target(node->x + node->y * MAPX + 1) &&
+            check_target(node->x + node->y * MAPX + MAPX)) {
             add_node(node->x + 1, node->y + 1, node->dir, node->cost + 3 + drv_turncount(node->cdir, DX_RIGHTDOWN),
                      DX_RIGHTDOWN);
         }
 
-        if (dr_check_target(node->x + node->y * MAPX + 1 - MAPX) && dr_check_target(node->x + node->y * MAPX + 1) &&
-            dr_check_target(node->x + node->y * MAPX - MAPX)) {
+        if (check_target(node->x + node->y * MAPX + 1 - MAPX) && check_target(node->x + node->y * MAPX + 1) &&
+            check_target(node->x + node->y * MAPX - MAPX)) {
             add_node(node->x + 1, node->y - 1, node->dir, node->cost + 3 + drv_turncount(node->cdir, DX_RIGHTUP),
                      DX_RIGHTUP);
         }
 
-        if (dr_check_target(node->x + node->y * MAPX - 1 + MAPX) && dr_check_target(node->x + node->y * MAPX - 1) &&
-            dr_check_target(node->x + node->y * MAPX + MAPX)) {
+        if (check_target(node->x + node->y * MAPX - 1 + MAPX) && check_target(node->x + node->y * MAPX - 1) &&
+            check_target(node->x + node->y * MAPX + MAPX)) {
             add_node(node->x - 1, node->y + 1, node->dir, node->cost + 3 + drv_turncount(node->cdir, DX_LEFTDOWN),
                      DX_LEFTDOWN);
         }
 
-        if (dr_check_target(node->x + node->y * MAPX - 1 - MAPX) && dr_check_target(node->x + node->y * MAPX - 1) &&
-            dr_check_target(node->x + node->y * MAPX - MAPX)) {
+        if (check_target(node->x + node->y * MAPX - 1 - MAPX) && check_target(node->x + node->y * MAPX - 1) &&
+            check_target(node->x + node->y * MAPX - MAPX)) {
             add_node(node->x - 1, node->y - 1, node->dir, node->cost + 3 + drv_turncount(node->cdir, DX_LEFTUP),
                      DX_LEFTUP);
         }
     }
 }
 
-int astar(int fx, int fy, int cdir)
+int Pathfinder::astar(int fx, int fy, int cdir)
 {
-    struct node *node;
+    Node *node;
 
-    node = &nodes[maxnode++];
+    node = &nodes_[maxnode_++];
     node->x = fx;
     node->y = fy;
     node->dir = 0;
@@ -300,55 +254,55 @@ int astar(int fx, int fy, int cdir)
     node->tcost = node->cost + cost(fx, fy, cdir);
     node->cdir = cdir;
 
-    ngo = node;
-    nmap[fx + fy * MAPX] = node;
+    ngo_ = node;
+    nmap_[fx + fy * MAPX] = node;
 
-    while (ngo && !failed) {
+    while (ngo_ && !failed_) {
         // get first node in go list
-        node = ngo;
+        node = ngo_;
 
         // remove node from go list
-        ngo = ngo->next;
-        if (ngo) {
-            ngo->prev = NULL;
+        ngo_ = ngo_->next;
+        if (ngo_) {
+            ngo_->prev = NULL;
         }
 
         node->visited = 1;
-        step++;
+        step_++;
 
-        if (mode == 0 && node->x == tx1 && node->y == ty1) {
+        if (mode_ == 0 && node->x == tx1_ && node->y == ty1_) {
             return node->dir;
         }
-        if (mode != 0 && abs(node->x - tx1) + abs(node->y - ty1) == 1) {
+        if (mode_ != 0 && abs(node->x - tx1_) + abs(node->y - ty1_) == 1) {
             return node->dir;
         }
-        if (mode == 2 && abs(node->x - tx2) + abs(node->y - ty2) == 1) {
+        if (mode_ == 2 && abs(node->x - tx2_) + abs(node->y - ty2_) == 1) {
             return node->dir;
         }
-        add_suc(node);
+        add_successors(node);
     }
 
     return -1;
 }
 
-int is_bad_target(int x, int y)
+bool Pathfinder::is_bad_target(int x, int y) const
 {
-    return bad[x + y * MAPX].tick > (unsigned int)world.globals->ticker;
+    return bad_[x + y * MAPX] > (unsigned int)world.globals->ticker;
 }
 
-void add_bad_target(int x, int y)
+void Pathfinder::add_bad_target(int x, int y)
 {
-    bad[x + y * MAPX].tick = world.globals->ticker + 1;
+    bad_[x + y * MAPX] = world.globals->ticker + 1;
 }
 
-int pathfinder(int cn, int x1, int y1, int flag, int x2, int y2)
+int Pathfinder::find(Character c, int x1, int y1, int flag, int x2, int y2)
 {
     int tmp, n;
 
-    if (world.chars[cn].x < 1 || world.chars[cn].x >= MAPX) {
+    if (c->x < 1 || c->x >= MAPX) {
         return -1;
     }
-    if (world.chars[cn].y < 1 || world.chars[cn].y >= MAPY) {
+    if (c->y < 1 || c->y >= MAPY) {
         return -1;
     }
     if (x1 < 1 || x1 >= MAPX) {
@@ -368,54 +322,48 @@ int pathfinder(int cn, int x1, int y1, int flag, int x2, int y2)
         return -1;
     }
 
-    ccn = cn;
-    if ((world.chars[cn].kindred & KIN_MONSTER) && !(world.chars[cn].flags & (CF_USURP | CF_THRALL))) {
-        mapblock = MF_NOMONST | MF_MOVEBLOCK;
+    if ((c->kindred & KIN_MONSTER) && !(c->flags & (CF_USURP | CF_THRALL))) {
+        mapblock_ = MF_NOMONST | MF_MOVEBLOCK;
     } else {
-        mapblock = MF_MOVEBLOCK;
+        mapblock_ = MF_MOVEBLOCK;
     }
-    if (!(world.chars[cn].flags & (CF_PLAYER | CF_USURP))) {
-        mapblock |= MF_DEATHTRAP;
+    if (!(c->flags & (CF_PLAYER | CF_USURP))) {
+        mapblock_ |= MF_DEATHTRAP;
     }
 
-    step = 0;
-    tx1 = x1;
-    tx2 = x2;
-    ty1 = y1;
-    ty2 = y2;
-    mode = flag;
+    step_ = 0;
+    tx1_ = x1;
+    tx2_ = x2;
+    ty1_ = y1;
+    ty2_ = y2;
+    mode_ = flag;
 
-    if (flag == 0 && !dr_check_target(tx1 + ty1 * MAPX)) {
+    if (flag == 0 && !check_target(tx1_ + ty1_ * MAPX)) {
         return -1;
     }
 
-    if (world.chars[cn].attack_cn ||
-        (!(world.chars[cn].flags & (CF_PLAYER | CF_USURP)) && world.chars[cn].data[NPD_INVISATTACK])) {
-        maxstep = max(abs(world.chars[cn].x - x1), abs(world.chars[cn].y - y1)) * 4 + 50;
+    if (c->attack_cn || (!(c->flags & (CF_PLAYER | CF_USURP)) && c->data[NPD_INVISATTACK])) {
+        maxstep_ = max(abs(c->x - x1), abs(c->y - y1)) * 4 + 50;
     } else {
-        maxstep = max(abs(world.chars[cn].x - x1), abs(world.chars[cn].y - y1)) * 8 + 100;
+        maxstep_ = max(abs(c->x - x1), abs(c->y - y1)) * 8 + 100;
     }
 
-    if (world.chars[cn].temp == CT_GROLMY) {
-        maxstep += 4000; // hack for grolmy (stunrun.c)
+    if (c->temp == CT_GROLMY) {
+        maxstep_ += 4000; // hack for grolmy (stunrun.c)
     }
-    if (maxstep > MAXNODE) {
-        maxstep = MAXNODE;
-    }
-
-    tmp = astar(world.chars[cn].x, world.chars[cn].y, world.chars[cn].dir);
-
-    //if (cn==20) do_sayx(cn,"astar=%d, steps=%d, nodes=%d (%d)",tmp,step,maxnode,maxstep);
-
-    //if (step>100) do_sayx(20,"%s (%d) astar=%d, steps=%d, nodes=%d (%d)",world.chars[cn].name,cn,tmp,step,maxnode,maxstep);
-
-    for (n = 0; n < maxnode; n++) {
-        nmap[nodes[n].x + nodes[n].y * MAPX] = NULL;
+    if (maxstep_ > MAXNODE) {
+        maxstep_ = MAXNODE;
     }
 
-    ngo = NULL;
-    maxnode = 0;
-    failed = 0;
+    tmp = astar(c->x, c->y, c->dir);
+
+    for (n = 0; n < maxnode_; n++) {
+        nmap_[nodes_[n].x + nodes_[n].y * MAPX] = NULL;
+    }
+
+    ngo_ = NULL;
+    maxnode_ = 0;
+    failed_ = 0;
 
     if (tmp == -1) {
         add_bad_target(x1, y1);

@@ -405,7 +405,7 @@ int sim_run(const SimOptions &opt)
     unsigned int seed = opt.seed;
     int slot, n, ltimer;
     unsigned char pkt[16];
-    Game game;
+    Game &g = game();
     FILE *hashes = NULL;
 
     if (opt.script && load_script(opt.script)) {
@@ -451,7 +451,7 @@ int sim_run(const SimOptions &opt)
             }
         }
 
-        game.step();
+        g.step();
 
         for (slot = 1; slot < SIM_SLOTS; slot++) {
             sim_drain(slot);
@@ -468,9 +468,9 @@ int sim_run(const SimOptions &opt)
     /* shut down like the server does on SIGINT: log everyone out, a few
 	   more ticks */
     quit = 1;
-    game.log_everyone_out();
+    g.log_everyone_out();
     for (ltimer = 1; ltimer <= Game::SHUTDOWN_TICKS; ltimer++) {
-        game.step();
+        g.step();
         for (slot = 1; slot < SIM_SLOTS; slot++) {
             sim_drain(slot);
         }

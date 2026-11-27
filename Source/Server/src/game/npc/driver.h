@@ -6,7 +6,6 @@
 
  **************************************************************************/
 
-int pathfinder(int cn, int tx, int ty, int flag, int x2, int y2);
 int char_moveto(int cn, int x, int y, int flag, int x2, int y2);
 int char_dropto(int cn, int x, int y);
 int char_pickup(int cn, int x, int y);

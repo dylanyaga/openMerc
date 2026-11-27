@@ -354,9 +354,6 @@ void strlower(char *str);
 char *get_area(int cn, int verbose);
 char *get_area_m(int x, int y, int verbose);
 
-// --- path.c ---
-int init_node(void);
-
 // --- ccp ---
 void ccp_driver(int cn);
 void ccp_msg(int cn, int type, int dat1, int dat2, int dat3, int dat4);

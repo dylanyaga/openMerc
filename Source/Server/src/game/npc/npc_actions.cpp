@@ -10,10 +10,11 @@
 #include <string.h>
 #include <time.h>
 
+#include <vector>
+
 #include "core/server.h"
 #include "game/npc/driver.h"
-
-int pathfinder(int cn, int tx, int ty, int flag, int x2, int y2);
+#include "app/game.h"
 
 int char_moveto(int cn, int x, int y, int flag, int x2, int y2)
 {
@@ -35,7 +36,7 @@ int char_moveto(int cn, int x, int y, int flag, int x2, int y2)
     }
 
     prof = prof_start();
-    dir = pathfinder(cn, x, y, flag, x2, y2);
+    dir = game().pathfinder.find(Character(cn), x, y, flag, x2, y2);
     prof_stop(1, prof);
 
     if (dir == -1) {

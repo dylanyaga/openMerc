@@ -75,10 +75,10 @@ TEST_CASE("rules: ranks and the experience needed for them")
     Digest d;
 
     for (int v = 0; v < 20000000; v += 997) {
-        d.add(points2rank(v));
+        d.add(Ranks::rank_of(v));
     }
     for (int v = 0; v < 2000000; v += 31) {
-        d.add(points_tolevel(v));
+        d.add(Ranks::to_next(v));
     }
     CHECK(d.h == 0xec5fed41c408f9c3ULL);
 }
@@ -120,11 +120,11 @@ TEST_CASE("rules: rank differences, ranges and experience scaling between charac
     REQUIRE(npcs.size() == 60);
     for (int cn : npcs) {
         for (int co : npcs) {
-            d.add(rankdiff(cn, co));
-            d.add(absrankdiff(cn, co));
-            d.add(in_attackrange(cn, co));
-            d.add(in_grouprange(cn, co));
-            d.add(scale_exps(cn, co, 1000));
+            d.add(Character(cn).rank_diff(Character(co)));
+            d.add(Character(cn).abs_rank_diff(Character(co)));
+            d.add(Character(cn).in_attack_range(Character(co)));
+            d.add(Character(cn).in_group_range(Character(co)));
+            d.add(Character(cn).scale_exp(Character(co), 1000));
             d.add(isgroup(cn, co));
         }
     }

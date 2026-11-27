@@ -119,7 +119,7 @@ int use_shrine(int cn, int in)
         world.chars[cn].citem = 0;
     }
 
-    rank = points2rank(world.chars[cn].points_tot) + 1;
+    rank = Character(cn).rank() + 1;
     rank = rank * rank * rank * 4;
     val += RANDOM(val + 1);
 

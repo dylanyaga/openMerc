@@ -45,7 +45,7 @@ static void boost_char(int cn, int divi)
     in = god_create_item(IT_SOULSTONE);
     if (in) {
         exp = world.chars[cn].points_tot / 10 + RANDOM(world.chars[cn].points_tot / 20 + 1);
-        rank = points2rank(exp);
+        rank = Ranks::rank_of(exp);
 
         sprintf(world.items[in].name, "Soulstone");
         sprintf(world.items[in].reference, "soulstone");
@@ -199,7 +199,7 @@ int use_pentagram(int cn, int in)
         return 0;
     }
 
-    r1 = points2rank(world.chars[cn].points_tot);
+    r1 = Character(cn).rank();
     r2 = world.items[in].data[IDD_PENTA_LEVEL];
     if (r2 < 5) {
         r2 += 5;

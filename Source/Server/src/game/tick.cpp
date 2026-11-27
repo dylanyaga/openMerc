@@ -2708,7 +2708,7 @@ void plr_getmap_complete(int nr)
                 smap[n].ch_status2 = world.chars[co].status2;
                 smap[n].ch_speed = world.chars[co].speed;
                 smap[n].ch_nr = co;
-                smap[n].ch_id = (unsigned short)char_id(co);
+                smap[n].ch_id = (unsigned short)Character(co).identity();
                 if (tmp <= 75 && world.chars[co].hp[5] > 0) {
                     smap[n].ch_proz = ((world.chars[co].a_hp + 5) / 10) / world.chars[co].hp[5];
                 } else {
@@ -2948,7 +2948,7 @@ void plr_getmap_fast(int nr)
                 smap[n].ch_status2 = world.chars[co].status2;
                 smap[n].ch_speed = world.chars[co].speed;
                 smap[n].ch_nr = co;
-                smap[n].ch_id = (unsigned short)char_id(co);
+                smap[n].ch_id = (unsigned short)Character(co).identity();
                 if (tmp <= 75 && world.chars[co].hp[5] > 0) {
                     smap[n].ch_proz = ((world.chars[co].a_hp + 5) / 10) / world.chars[co].hp[5];
                 } else {

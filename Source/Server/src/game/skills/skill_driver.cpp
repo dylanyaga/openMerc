@@ -1921,7 +1921,7 @@ void skill_ghost(int cn)
 
     if (co) {
         world.chars[cc].attack_cn = co;
-        idx = co | (char_id(co) << 16);
+        idx = co | (Character(co).identity() << 16);
         world.chars[cc].data[CHD_ENEMY1ST] = idx; // add enemy to kill list
     }
     world.chars[cc].data[CHD_MASTER] = cn;
@@ -2027,7 +2027,7 @@ void skill_ghost(int cn)
     /* CS, 000109: Less chatty GC */
     if (co) {
         do_sayx(cc, world.chars[cc].text[1], world.chars[co].name);
-    } else if (points2rank(world.chars[cc].points_tot) < 6) // GC not yet Master Sergeant
+    } else if (Character(cc).rank() < 6) // GC not yet Master Sergeant
     {
         do_sayx(cc,
                 "I shall defend you and obey your commands, %s. "

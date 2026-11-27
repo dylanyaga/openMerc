@@ -9,6 +9,7 @@
 #include "core/numbers.h"
 #include "core/entity/ids.h"
 #include "core/entity/templates.h"
+#include "core/ranks.h"
 
 class Item;
 class Player;
@@ -182,7 +183,44 @@ class Character {
         return rec().x + rec().y * MAPX;
     } /* CHPOSM */
 
-    /* pronouns */
+    /* rank (core/ranks.h) */
+    int rank() const
+    {
+        return Ranks::rank_of(rec().points_tot);
+    } /* from points_tot */
+    int rank_diff(Character co) const
+    {
+        return co.rank() - rank();
+    } /* how many ranks co is above (negative: below) */
+    int abs_rank_diff(Character co) const
+    {
+        int rd = rank_diff(co);
+        return rd < 0 ? -rd : rd;
+    }
+    bool in_attack_range(Character co) const
+    {
+        return abs_rank_diff(co) <= ATTACK_RANGE;
+    }
+    bool in_group_range(Character co) const
+    {
+        return abs_rank_diff(co) <= GROUP_RANGE;
+    }
+    /* <exp> scaled for this character earning it from someone of rank
+	   <other_rank> / from co (was scale_exps2 / scale_exps) */
+    int scale_exp(int other_rank, int exp) const
+    {
+        return Ranks::scale_exp(rank(), other_rank, exp);
+    }
+    int scale_exp(Character co, int exp) const
+    {
+        return scale_exp(co.rank(), exp);
+    }
+
+    /* a number that tells this character from one that later gets the same
+	   number: its name and passwords folded (the map's ch_id, NPCs' enemy
+	   lists; was char_id; core/helper.cpp) */
+    int identity() const;
+
     const char *he_she() const
     {
         return is_female() ? "she" : "he";

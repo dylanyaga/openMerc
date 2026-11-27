@@ -793,9 +793,9 @@ void god_info(int cn, int co)
     }
     /* CS, 991127: Display exp/exp to next level or template number */
     pts = world.chars[co].points_tot;
-    strcpy(need_str, int2str(points_tolevel(pts)));
+    strcpy(need_str, int2str(Ranks::to_next(pts)));
     if (IS_PLAYER(co)) {
-        do_char_log(cn, 2, "%s %s%s%s Pts/need=%s/%s.\n", who_rank_name[points2rank(pts)], world.chars[co].name,
+        do_char_log(cn, 2, "%s %s%s%s Pts/need=%s/%s.\n", who_rank_name[Ranks::rank_of(pts)], world.chars[co].name,
                     cnum_str, pos_str, int2str(pts), need_str);
     } else {
         if (IS_IMP(cn) || IS_USURP(cn)) {
@@ -803,8 +803,8 @@ void god_info(int cn, int co)
         } else {
             temp_str[0] = '\0';
         }
-        do_char_log(cn, 2, "%s %s%s%s%s.\n", who_rank_name[points2rank(pts)], world.chars[co].name, cnum_str, pos_str,
-                    temp_str);
+        do_char_log(cn, 2, "%s %s%s%s%s.\n", who_rank_name[Ranks::rank_of(pts)], world.chars[co].name, cnum_str,
+                    pos_str, temp_str);
     }
     do_char_log(cn, 2, "HP=%d/%d, End=%d/%d, Mana=%d/%d.\n", world.chars[co].a_hp / 1000, world.chars[co].hp[5],
                 world.chars[co].a_end / 1000, world.chars[co].end[5], world.chars[co].a_mana / 1000,
@@ -1003,8 +1003,8 @@ void god_who(int cn)
         if (world.chars[n].data[CHD_MASTER] != cn) {
             continue;
         }
-        do_char_log(cn, 3, "%.5s %-10.10s%c%c%c %.23s\n", who_rank_name[points2rank(world.chars[n].points_tot)],
-                    world.chars[n].name, IS_PURPLE(n) ? '*' : ' ', (world.chars[n].flags & CF_POH) ? '+' : ' ',
+        do_char_log(cn, 3, "%.5s %-10.10s%c%c%c %.23s\n", who_rank_name[Character(n).rank()], world.chars[n].name,
+                    IS_PURPLE(n) ? '*' : ' ', (world.chars[n].flags & CF_POH) ? '+' : ' ',
                     (world.chars[n].flags & CF_POH_LEADER) ? '+' : ' ', get_area(n, 0));
     }
     do_char_log(cn, 3, "-----------------------------------------------\n");
@@ -1071,8 +1071,8 @@ void user_who(int cn)
             showarea = 0;
         }
 
-        do_char_log(cn, font, "%.5s %-10.10s%c%c%c %.23s\n", who_rank_name[points2rank(world.chars[n].points_tot)],
-                    world.chars[n].name, IS_PURPLE(n) ? '*' : ' ', (world.chars[n].flags & CF_POH) ? '+' : ' ',
+        do_char_log(cn, font, "%.5s %-10.10s%c%c%c %.23s\n", who_rank_name[Character(n).rank()], world.chars[n].name,
+                    IS_PURPLE(n) ? '*' : ' ', (world.chars[n].flags & CF_POH) ? '+' : ' ',
                     (world.chars[n].flags & CF_POH_LEADER) ? '+' : ' ', !showarea ? "--------" : get_area(n, 0));
     }
     if ((gc = world.chars[cn].data[CHD_COMPANION]) && IS_SANECHAR(gc)) {
@@ -1154,7 +1154,7 @@ int find_next_char(int startcn, char *spec1, char *spec2)
                 return n;
             }
         } else {
-            if (points2rank(world.chars[n].points_tot) == rank) {
+            if (Character(n).rank() == rank) {
                 return n;
             }
         }

@@ -386,7 +386,7 @@ int pop_create_bonus_belt(int cn)
 
     // MAX_POWER = rank
     // MAX_SKILLS = rank
-    rank = points2rank(world.chars[cn].points_tot); // private wont get this belt
+    rank = Character(cn).rank(); // private wont get this belt
     if (!rank) {
         return 0; //
     }

@@ -1023,7 +1023,7 @@ void do_group(int cn, char *name)
             }
         }
 
-        switch (max(points2rank(world.chars[cn].points_tot), points2rank(world.chars[co].points_tot))) {
+        switch (max(Character(cn).rank(), Character(co).rank())) {
         case 21:
             allow = 4;
             break;
@@ -1038,7 +1038,7 @@ void do_group(int cn, char *name)
             break;
         }
 
-        if (abs(tmp = rankdiff(cn, co)) > allow) {
+        if (abs(tmp = Character(cn).rank_diff(Character(co))) > allow) {
             do_char_log(cn, 0, "Sorry, you cannot group with %s; he is %d ranks %s you. Maximum distance is %d.\n",
                         world.chars[co].name, abs(tmp), tmp > 0 ? "above" : "below", allow);
             return;
@@ -1681,7 +1681,7 @@ void do_make_soulstone(int cn, int cexp)
 
     in = god_create_item(IT_SOULSTONE);
     if (in) {
-        rank = points2rank(cexp);
+        rank = Ranks::rank_of(cexp);
 
         sprintf(world.items[in].name, "Soulstone");
         sprintf(world.items[in].reference, "soulstone");
@@ -2703,8 +2703,8 @@ void do_char_killed(int cn, int co)
         }
 
         // update statistics
-        r1 = points2rank(world.chars[cn].points_tot);
-        r2 = points2rank(world.chars[co].points_tot);
+        r1 = Character(cn).rank();
+        r2 = Character(co).rank();
 
         if (abs(r1 - r2) < 3) // aprox. own rank
         {
@@ -3193,9 +3193,9 @@ void do_give_exp(int cn, int p, int gflag, int rank)
                 do_give_exp(cn, p, 0, rank);
                 if ((master = world.chars[cn].data[CHD_MASTER]) > 0 && master < MAXCHARS &&
                     world.chars[master].points_tot > world.chars[cn].points_tot) {
-                    world.chars[cn].data[NPD_EXP] += scale_exps2(master, rank, p);
+                    world.chars[cn].data[NPD_EXP] += Character(master).scale_exp(rank, p);
                 } else {
-                    world.chars[cn].data[NPD_EXP] += scale_exps2(cn, rank, p);
+                    world.chars[cn].data[NPD_EXP] += Character(cn).scale_exp(rank, p);
                 }
             }
         }
@@ -3203,9 +3203,9 @@ void do_give_exp(int cn, int p, int gflag, int rank)
         if (rank >= 0 && rank <= 24) {
             if ((master = world.chars[cn].data[CHD_MASTER]) > 0 && master < MAXCHARS &&
                 world.chars[master].points_tot > world.chars[cn].points_tot) {
-                p = scale_exps2(master, rank, p);
+                p = Character(master).scale_exp(rank, p);
             } else {
-                p = scale_exps2(cn, rank, p);
+                p = Character(cn).scale_exp(rank, p);
             }
         }
         if (p) {
@@ -3213,7 +3213,7 @@ void do_give_exp(int cn, int p, int gflag, int rank)
             world.chars[cn].points_tot += p;
             do_char_log(cn, 1, "You get %d experience points.\n", p);
 
-            do_char_log(cn, 1, "Experience until next rank: %d\n", points_tolevel(world.chars[cn].points_tot));
+            do_char_log(cn, 1, "Experience until next rank: %d\n", Ranks::to_next(world.chars[cn].points_tot));
             do_notify_char(cn, NT_GOTEXP, p, 0, 0, 0);
             chlog(cn, "Gets %d EXP", p);
             do_update_char(cn);
@@ -3316,7 +3316,7 @@ int do_hurt(int cn, int co, int dam, int type)
     if (type != 2 && type != 3 && !noexp) {
         tmp = dam / 4000;
         if (tmp > 0 && cn) {
-            tmp = scale_exps(cn, co, tmp);
+            tmp = Character(cn).scale_exp(Character(co), tmp);
             if (tmp > 0) {
                 world.chars[cn].points += tmp;
                 world.chars[cn].points_tot += tmp;
@@ -3382,7 +3382,7 @@ int do_hurt(int cn, int co, int dam, int type)
 
         if (type != 2 && cn && !(mf & MF_ARENA) && !noexp) {
             tmp = do_char_score(co);
-            rank = points2rank(world.chars[co].points_tot);
+            rank = Character(co).rank();
 
             if (!world.chars[co].skill[SK_MEDIT][0]) {
                 for (n = 0; n < 20; n++) {
@@ -5243,7 +5243,7 @@ void do_look_char(int cn, int co, int godflag, int autoflag, int lootflag)
     put_u16(buf + 3, (world.chars[co].a_hp + 500) / 1000 + hp_diff);
     put_u16(buf + 5, (world.chars[co].a_end + 500) / 1000 + end_diff);
     put_u16(buf + 7, co);
-    put_u16(buf + 9, (unsigned short)char_id(co));
+    put_u16(buf + 9, (unsigned short)Character(co).identity());
     put_u16(buf + 11, world.chars[co].mana[5] + mana_diff);
     put_u16(buf + 13, (world.chars[co].a_mana + 500) / 1000 + mana_diff);
 
@@ -5420,7 +5420,7 @@ void do_look_depot(int cn, int co)
     put_u16(buf + 3, (world.chars[co].a_hp + 500) / 1000);
     put_u16(buf + 5, (world.chars[co].a_end + 500) / 1000);
     put_u16(buf + 7, co | 0x8000);
-    put_u16(buf + 9, (unsigned short)char_id(co));
+    put_u16(buf + 9, (unsigned short)Character(co).identity());
     put_u16(buf + 11, world.chars[co].mana[5]);
     put_u16(buf + 13, (world.chars[co].a_mana + 500) / 1000);
 
@@ -5704,7 +5704,7 @@ int do_swap_item(int cn, int n)
             return -1;
         }
 
-        if (world.items[tmp].min_rank > points2rank(world.chars[cn].points_tot)) {
+        if (world.items[tmp].min_rank > Character(cn).rank()) {
             do_char_log(cn, 0, "You're not experienced enough to use that.\n");
             return -1;
         }
@@ -5893,40 +5893,40 @@ int may_attack_msg(int cn, int co, int msg)
     }
 
     // See if the ranks match:
-    /*if (points2rank(world.chars[cn].points_tot)<9 && points2rank(world.chars[co].points_tot)>=9) {
+    /*if (Character(cn).rank()<9 && Character(co).rank()>=9) {
 	        if (msg) do_char_log(cn,0,"You're not allowed to attack %s. %s is an officer, but you are not.\n",
 	                world.chars[co].name,
 	                (world.chars[co].kindred&KIN_MALE) ? "He" : "She");
 	        return 0;
 	   }
-	   if (points2rank(world.chars[cn].points_tot)>=9 && points2rank(world.chars[co].points_tot)<9) {
+	   if (Character(cn).rank()>=9 && Character(co).rank()<9) {
 	        if (msg) do_char_log(cn,0,"You're not allowed to attack %s. You are an officer, but %s is not.\n",
 	                world.chars[co].name,
 	                (world.chars[co].kindred&KIN_MALE) ? "he" : "she");
 	        return 0;
 	   }
-	   if (points2rank(world.chars[cn].points_tot)<20 && points2rank(world.chars[co].points_tot)>=20) {
+	   if (Character(cn).rank()<20 && Character(co).rank()>=20) {
 	        if (msg) do_char_log(cn,0,"You're not allowed to attack %s. %s is of noble birth, but you are not.\n",
 	                world.chars[co].name,
 	                (world.chars[co].kindred&KIN_MALE) ? "He" : "She");
 	        return 0;
 	   }
-	   if (points2rank(world.chars[cn].points_tot)>=20 && points2rank(world.chars[co].points_tot)<20) {
+	   if (Character(cn).rank()>=20 && Character(co).rank()<20) {
 	        if (msg) do_char_log(cn,0,"You're not allowed to attack %s. You are of noble birth, but %s is not.\n",
 	                world.chars[co].name,
 	                (world.chars[co].kindred&KIN_MALE) ? "he" : "she");
 	        return 0;
 	   }
-	   if (points2rank(world.chars[cn].points_tot)<9 && abs(points2rank(world.chars[cn].points_tot)-points2rank(world.chars[co].points_tot))>3) {
+	   if (Character(cn).rank()<9 && abs(Character(cn).rank()-Character(co).rank())>3) {
 	        if (msg) do_char_log(cn,0,"You're not allowed to attack %s. The rank difference is too large.\n",world.chars[co].name);
 	        return 0;
 	   }
-	   if (points2rank(world.chars[cn].points_tot)<20 && abs(points2rank(world.chars[cn].points_tot)-points2rank(world.chars[co].points_tot))>5) {
+	   if (Character(cn).rank()<20 && abs(Character(cn).rank()-Character(co).rank())>5) {
 	        if (msg) do_char_log(cn,0,"You're not allowed to attack %s. The rank difference is too large.\n",world.chars[co].name);
 	        return 0;
 	   }*/
 
-    if (abs(points2rank(world.chars[cn].points_tot) - points2rank(world.chars[co].points_tot)) > 3) {
+    if (abs(Character(cn).rank() - Character(co).rank()) > 3) {
         if (msg) {
             do_char_log(cn, 0, "You're not allowed to attack %s. The rank difference is too large.\n",
                         world.chars[co].name);
@@ -5945,7 +5945,7 @@ void do_check_new_level(int cn)
         return;
     }
 
-    rank = points2rank(world.chars[cn].points_tot);
+    rank = Character(cn).rank();
 
     if (world.chars[cn].data[CHD_RANKBONUS] < rank) {
         if (world.chars[cn].kindred & (KIN_TEMPLAR | KIN_ARCHTEMPLAR)) {

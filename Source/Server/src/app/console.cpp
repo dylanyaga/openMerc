@@ -384,10 +384,10 @@ void Console::cmd_info(const char *what)
             : world.chars[co].used == USE_ACTIVE ? (world.chars[co].player ? "online" : "active")
                                                  : "offline";
     if (IS_PLAYER(co)) {
-        out("%s %s (%d), player, %s. Exp %s, %s to the next rank.", who_rank_name[points2rank(pts)],
-            world.chars[co].name, co, state, int2str(pts), int2str(points_tolevel(pts)));
+        out("%s %s (%d), player, %s. Exp %s, %s to the next rank.", who_rank_name[Ranks::rank_of(pts)],
+            world.chars[co].name, co, state, int2str(pts), int2str(Ranks::to_next(pts)));
     } else {
-        out("%s %s (%d), NPC from template %d, %s.", who_rank_name[points2rank(pts)], world.chars[co].name, co,
+        out("%s %s (%d), NPC from template %d, %s.", who_rank_name[Ranks::rank_of(pts)], world.chars[co].name, co,
             world.chars[co].temp, state);
     }
     out("  Pos %d,%d. HP %d/%d, End %d/%d, Mana %d/%d.", world.chars[co].x, world.chars[co].y,

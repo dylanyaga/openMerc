@@ -96,7 +96,7 @@ std::string entry(int cn, bool active, const std::string &extra = "")
 
     return "{\"cn\":" + std::to_string(cn) + ",\"name\":" + jstr(c.name, sizeof(c.name)) +
            ",\"race\":" + jstr(racename(c.kindred), 40) +
-           ",\"rank\":" + jstr(rank_name[points2rank(c.points_tot)], 40) +
+           ",\"rank\":" + jstr(rank_name[Ranks::rank_of(c.points_tot)], 40) +
            ",\"active\":" + (active ? "true" : "false") + extra + "}";
 }
 
@@ -207,7 +207,7 @@ bool rankable(int n, int srank)
 {
     const struct character &c = world.chars[n];
 
-    return listed_player(n) && !(c.flags & (CF_GOD | CF_NOLIST)) && (!srank || points2rank(c.points_tot) == srank);
+    return listed_player(n) && !(c.flags & (CF_GOD | CF_NOLIST)) && (!srank || Ranks::rank_of(c.points_tot) == srank);
 }
 
 ApiReply top(void)
@@ -270,7 +270,7 @@ ApiReply char_page(int cn)
     }
     const struct character &c = world.chars[cn];
     std::string out = "{\"cn\":" + std::to_string(cn) + ",\"name\":" + jstr(c.name, sizeof(c.name)) +
-                      ",\"rank\":" + jstr(rank_name[points2rank(c.points_tot)], 40) +
+                      ",\"rank\":" + jstr(rank_name[Ranks::rank_of(c.points_tot)], 40) +
                       ",\"description\":" + jstr(c.description, sizeof(c.description)) +
                       ",\"gender\":" + jstr((c.kindred & KIN_MALE) ? "he" : "she", 4) +
                       ",\"god\":" + ((c.flags & CF_GOD) ? "true" : "false");

@@ -114,40 +114,40 @@ TEST_CASE("ban list: add by address and by player, duplicates, remove")
     clear_bans();
 }
 
-TEST_CASE("ranks: points2rank thresholds and points_tolevel")
+TEST_CASE("ranks: where each rank starts, and the points to the next one")
 {
-    CHECK(points2rank(0) == 0);
-    CHECK(points2rank(49) == 0);
-    CHECK(points2rank(50) == 1);
-    CHECK(points2rank(849) == 1);
-    CHECK(points2rank(850) == 2);
-    CHECK(points2rank(4900) == 3);
+    CHECK(Ranks::rank_of(0) == 0);
+    CHECK(Ranks::rank_of(49) == 0);
+    CHECK(Ranks::rank_of(50) == 1);
+    CHECK(Ranks::rank_of(849) == 1);
+    CHECK(Ranks::rank_of(850) == 2);
+    CHECK(Ranks::rank_of(4900) == 3);
     int last = 0;
     for (int p = 0; p < 100000000; p = p * 3 + 7) {
-        int r = points2rank(p);
+        int r = Ranks::rank_of(p);
 
         CHECK(r >= last); /* never goes down */
         CHECK(r < RANKS);
         last = r;
     }
-    /* points_tolevel: exactly the points that reach the next rank */
-    CHECK(points_tolevel(0) == 50);
-    CHECK(points_tolevel(49) == 1);
-    CHECK(points_tolevel(50) == 800); /* rank 2 starts at 850 */
-    CHECK(points_tolevel(849) == 1);
-    CHECK(points_tolevel(80977099) == 1);
-    CHECK(points_tolevel(80977100) == 0); /* the highest rank */
-    CHECK(points_tolevel(2000000000) == 0);
+    /* to_next: exactly the points that reach the next rank */
+    CHECK(Ranks::to_next(0) == 50);
+    CHECK(Ranks::to_next(49) == 1);
+    CHECK(Ranks::to_next(50) == 800); /* rank 2 starts at 850 */
+    CHECK(Ranks::to_next(849) == 1);
+    CHECK(Ranks::to_next(80977099) == 1);
+    CHECK(Ranks::to_next(80977100) == 0); /* the highest rank */
+    CHECK(Ranks::to_next(2000000000) == 0);
     for (int p = 0; p < 90000000; p = p * 2 + 13) {
-        int r = points2rank(p), need = points_tolevel(p);
+        int r = Ranks::rank_of(p), need = Ranks::to_next(p);
 
         INFO("points ", p);
         if (r >= RANKS - 1) {
             CHECK(need == 0);
             continue;
         }
-        CHECK(points2rank(p + need) == r + 1);
-        CHECK(points2rank(p + need - 1) == r);
+        CHECK(Ranks::rank_of(p + need) == r + 1);
+        CHECK(Ranks::rank_of(p + need - 1) == r);
     }
     CHECK(who_rank_name[0] != nullptr);
     CHECK(rank_name[RANKS - 1] != nullptr);

@@ -101,7 +101,7 @@ void use_driver(int cn, int in, int carried)
                 }
             }
             if (carried && (world.items[in].flags & IF_USEDESTROY)) {
-                if (world.items[in].min_rank > points2rank(world.chars[cn].points_tot)) {
+                if (world.items[in].min_rank > Character(cn).rank()) {
                     do_char_log(cn, 0, "You're not experienced enough to use this.\n");
                     return;
                 }

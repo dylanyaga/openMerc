@@ -174,7 +174,7 @@ int npc_add_enemy(int cn, int co, int always)
         world.chars[cn].data[NPD_JOBPRIO] = 2;
     }
 
-    idx = co | (char_id(co) << 16);
+    idx = co | (Character(co).identity() << 16);
 
     for (n = 80; n < 92; n++) {
         if (world.chars[cn].data[n] == idx) {
@@ -195,7 +195,7 @@ int npc_is_enemy(int cn, int co)
 {
     int n, idx;
 
-    idx = co | (char_id(co) << 16);
+    idx = co | (Character(co).identity() << 16);
 
     for (n = 80; n < 92; n++) {
         if (world.chars[cn].data[n] == idx) {
@@ -289,12 +289,12 @@ int npc_gotattack(int cn, int co, int dam)
         world.chars[cc].data[NPD_HELPGROUP] = 65536 + cn; // protect all other members of this group
 
         /* make thrall harmless */
-        world.chars[cc].data[NPD_FIGHTMODE] = 0;                               // do not interfere in fights
-        world.chars[cc].data[NPD_FRUST] = 0;                                   // no walking around
-        world.chars[cc].data[NPD_ATTACKGROUP1ST] = 0;                          // don't attack anyone
-        world.chars[cc].data[CHD_ENEMY1ST] = co | (char_id(co) << 16);         // attacker is enemy
-        world.chars[cc].data[CHD_MASTER] = cn;                                 // obey and protect enthraller
-        world.chars[cc].data[NPD_DIEAT] = world.globals->ticker + 120 * TICKS; // make her vanish after 2 minutes
+        world.chars[cc].data[NPD_FIGHTMODE] = 0;                                    // do not interfere in fights
+        world.chars[cc].data[NPD_FRUST] = 0;                                        // no walking around
+        world.chars[cc].data[NPD_ATTACKGROUP1ST] = 0;                               // don't attack anyone
+        world.chars[cc].data[CHD_ENEMY1ST] = co | (Character(co).identity() << 16); // attacker is enemy
+        world.chars[cc].data[CHD_MASTER] = cn;                                      // obey and protect enthraller
+        world.chars[cc].data[NPD_DIEAT] = world.globals->ticker + 120 * TICKS;      // make her vanish after 2 minutes
         world.chars[cc].data[NPD_GODCALL] =
                 world.globals->ticker +
                 TICKS * 60 * 1; // and make sure thralled peacies don't summon more than one more
@@ -382,7 +382,7 @@ int npc_killed(int cn, int cc, int co)
     world.chars[cn].data[NPD_ENEMYPOS] = world.chars[cn].data[NPD_ENEMYPOSTIME] =
             world.chars[cn].data[NPD_INVISATTACK] = 0;
 
-    idx = co | (char_id(co) << 16);
+    idx = co | (Character(co).identity() << 16);
 
     for (n = 80; n < 92; n++) // remove enemy
     {
@@ -846,7 +846,7 @@ int npc_see(int cn, int co)
     // check if this is an enemy we added to our list earlier
     if (!world.chars[cn].attack_cn) // only attack him if we aren't fighting already
     {
-        idx = co | (char_id(co) << 16);
+        idx = co | (Character(co).identity() << 16);
 
         for (n = 80; n < 92; n++) {
             if (world.chars[cn].data[n] == idx) {

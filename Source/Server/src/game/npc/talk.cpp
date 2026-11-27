@@ -1447,7 +1447,7 @@ void answer_attack(int cn, int co, const char *text)
                 return;
             }
             world.chars[cn].attack_cn = bestn;
-            idx = bestn | (char_id(bestn) << 16);
+            idx = bestn | (Character(bestn).identity() << 16);
             world.chars[cn].data[CHD_ENEMY1ST] = idx;
             do_sayx(cn, "Yes %s, I will kill %s!", world.chars[co].name, world.chars[bestn].reference);
             //                      do_sayx(cn,world.chars[cn].text[1],world.chars[bestn].name);

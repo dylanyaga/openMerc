@@ -23,102 +23,20 @@
 #include "core/server.h"
 #include "app/game.h"
 
-int char_id(int cn)
+int Character::identity() const
 {
     int id = 0, n;
+    unsigned int part;
 
     for (n = 0; n < 40; n += sizeof(int)) {
-        id ^= *(unsigned int *)(&world.chars[cn].name[n]);
+        memcpy(&part, &rec().name[n], sizeof part);
+        id ^= part;
     }
 
-    id ^= world.chars[cn].pass1;
-    id ^= world.chars[cn].pass2;
+    id ^= rec().pass1;
+    id ^= rec().pass2;
 
     return id;
-}
-
-/* the points each rank starts at: rank r+1 from rank_start[r] on (rank 0
-   below 50); RANKS-1 (23) is the highest */
-static const int rank_start[RANKS - 1] = {50,       850,      4900,     17700,    48950,    113750,   233800,  438600,
-                                          766650,   1266650,  1998700,  3035500,  4463550,  6384350,  8915600, 12192400,
-                                          16368450, 21617250, 28133300, 36133300, 49014500, 63000600, 80977100};
-
-int points2rank(int v)
-{
-    int r;
-
-    for (r = 0; r < RANKS - 1; r++) {
-        if (v < rank_start[r]) {
-            return r;
-        }
-    }
-    return RANKS - 1;
-}
-
-/* experience until the next rank (the smallest number of points that
-   reaches it); 0 at the highest rank. (The original searched for it with a
-   binary search that was off by up to 2 and gave 0 at 0 points.) */
-int points_tolevel(int curr_exp)
-{
-    int r = points2rank(curr_exp);
-
-    if (r >= RANKS - 1) {
-        return 0;
-    }
-    return rank_start[r] - curr_exp;
-}
-
-int rankdiff(int cn, int co)
-{
-    return points2rank(world.chars[co].points_tot) - points2rank(world.chars[cn].points_tot);
-}
-
-int absrankdiff(int cn, int co)
-{
-    int rd = rankdiff(cn, co);
-    return rd < 0 ? -rd : rd;
-}
-
-int in_attackrange(int cn, int co)
-{
-    return absrankdiff(cn, co) <= ATTACK_RANGE;
-}
-
-int in_grouprange(int cn, int co)
-{
-    return absrankdiff(cn, co) <= GROUP_RANGE;
-}
-
-int scale_exps2(int cn, int co_rank, int exp)
-{
-    static float scale_tab[49] = {
-            //       -24, -23, -22, -21, -20, -19, -18, -17, -16, -15, -14, -13, -12, -11, -10,  -9,  -8,  -7,  -6,  -5,  -4,  -3,  -2,  -1,   0,
-            0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.10, 0.15, 0.20,
-            0.25, 0.33, 0.50, 0.70, 0.80, 0.90, 1.00,
-
-            //         1,   2,   3,   4,   5,   6,   7,   8,   9 , 10,  11,  12,  13,  14,  15,  16,  17,  18,  19,  20,  21,  22,  23,  24
-            1.02, 1.04, 1.08, 1.16, 1.32, 1.50, 1.75, 2.00, 2.25, 2.50, 2.75, 3.00, 3.25, 3.50, 3.75, 4.00, 4.00, 4.00,
-            4.00, 4.00, 4.00, 4.00, 4.00, 4.00};
-    int diff;
-
-    diff = co_rank - points2rank(world.chars[cn].points_tot);
-
-    diff += 24;
-    if (diff < 0) {
-        diff = 0;
-    }
-    if (diff > 48) {
-        diff = 48;
-    }
-
-    //      xlog("scale %d to %d: diff=%d, scale=%f",points2rank(world.chars[cn].points_tot),co_rank,diff,scale_tab[diff]);
-
-    return (int)(exp * scale_tab[diff]);
-}
-
-int scale_exps(int cn, int co, int exp)
-{
-    return scale_exps2(cn, points2rank(world.chars[co].points_tot), exp);
 }
 
 /* CS, 991128: Ranks rearranged for clarity */
@@ -978,7 +896,7 @@ int use_soulstone(int cn, int in)
 
     if (world.items[in2].driver == IDR_SOULSTONE) {
         world.items[in].data[IDD_SOUL_EXP] += RANDOM(world.items[in2].data[IDD_SOUL_EXP] + 1);
-        rank = points2rank(world.items[in].data[IDD_SOUL_EXP]);
+        rank = Ranks::rank_of(world.items[in].data[IDD_SOUL_EXP]);
         world.items[in].data[IDD_SOUL_RANK] = rank;
         sprintf(world.items[in].description, "Level %d soulstone, holding %d exp.", rank,
                 world.items[in].data[IDD_SOUL_EXP]);

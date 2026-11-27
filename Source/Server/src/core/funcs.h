@@ -255,18 +255,9 @@ void look_driver(int cn, int in);
 void pop_tick(void);
 
 //-- helper --
-int char_id(int cn);
 void char_item_expire(int cn);
 extern const char *rank_name[];
 extern const char *who_rank_name[];
-int rankdiff(int cn, int co);
-int absrankdiff(int cn, int co);
-int in_attackrange(int cn, int co);
-int in_grouprange(int cn, int co);
-int points2rank(int v);
-int points_tolevel(int curr_exp);
-int scale_exps(int cn, int co, int exps);
-int scale_exps2(int cn, int co_rank, int exps);
 int create_special_item(int temp);
 int killed_class(int cn, int val);
 const char *get_class_name(int nr);

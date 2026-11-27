@@ -1557,10 +1557,6 @@ TEST_CASE("rules: the map: lights, daylight, and characters stepping on and off 
     CHECK(d.h == 14179145546788392506ULL);
 }
 
-/* do.cpp, not in a header */
-void do_area_say1(int cn, int xs, int ys, const char *msg);
-void do_caution(int source, int author, const char *format, ...);
-
 TEST_CASE("rules: messages: to one character, around a place, to staff, imps and admins, announcements, notes "
           "to NPCs")
 {
@@ -1715,48 +1711,53 @@ TEST_CASE("rules: messages: to one character, around a place, to staff, imps and
         do_char_log(other, 1, "to someone without a connection\n");
         fold_told();
 
-        do_area_log(speaker, other, xc, yc, font, "area %s %d\n", text, round);
+        game().map.area_log(Character(speaker), Character(other), xc, yc, font, "area %s %d\n", text, round);
         fold_told();
-        do_area_log(0, 0, xc, yc, 2, "%s", text);
+        game().map.area_log(Character(), Character(), xc, yc, 2, "%s", text);
         fold_told();
-        do_area_log(0, 0, world.chars[far[0]].x, world.chars[far[0]].y, 1, "far %d\n", round);
+        game().map.area_log(Character(), Character(), world.chars[far[0]].x, world.chars[far[0]].y, 1, "far %d\n",
+                            round);
         fold_told();
-        do_area_sound(speaker, 0, xc, yc, 1 + round % 20);
+        game().map.area_sound(Character(speaker), Character(), xc, yc, 1 + round % 20);
         fold_told();
-        do_area_sound(0, other, xc + 3, yc - 2, 7);
+        game().map.area_sound(Character(), Character(other), xc + 3, yc - 2, 7);
         fold_told();
 
-        do_staff_log(font, "staff %s %d\n", text, round);
+        game().announcer.staff(font, "staff %s %d\n", text, round);
         fold_told();
-        do_imp_log(font, "imp %s %d\n", text, round);
+        game().announcer.imps(font, "imp %s %d\n", text, round);
         fold_told();
-        do_admin_log(src, "admin %s %d\n", text, round);
+        game().announcer.admins(Character(src), "admin %s %d\n", text, round);
         fold_told();
-        do_announce(src, author, "announce %s %d\n", text, round);
+        game().announcer.announce(Character(src), Character(author), "announce %s %d\n", text, round);
         fold_told();
-        do_announce(src, 0, "");
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wformat-zero-length"
+        game().announcer.announce(Character(src), Character(), ""); /* says nothing */
+#pragma GCC diagnostic pop
         fold_told();
-        do_caution(src, author, "caution %s %d\n", text, round);
+        game().announcer.caution(Character(src), Character(author), "caution %s %d\n", text, round);
         fold_told();
 
         snapshot();
-        do_area_say1(speaker, xc, yc, text);
+        game().map.area_say(Character(speaker), xc, yc, text);
         fold_told();
         fold_changed();
 
         snapshot();
-        do_area_notify(speaker, 0, xc, yc, round % 2 ? NT_SEEHIT : NT_SEE, speaker, other, 0, 0);
+        game().map.area_notify(Character(speaker), Character(), xc, yc, round % 2 ? NT_SEEHIT : NT_SEE, speaker, other,
+                               0, 0);
         fold_told();
         fold_changed();
         if (round % 5 == 0) {
             snapshot();
-            do_area_notify(0, other, xc, yc, NT_GOTMISS, speaker, 0, 0, 0);
+            game().map.area_notify(Character(), Character(other), xc, yc, NT_GOTMISS, speaker, 0, 0, 0);
             fold_told();
             fold_changed();
         }
 
         snapshot();
-        do_notify_char(other, round % 3 ? NT_GOTHIT : NT_GOTMISS, speaker, 5, 0, 0);
+        Character(other).notify(round % 3 ? NT_GOTHIT : NT_GOTMISS, speaker, 5, 0, 0);
         fold_told();
         fold_changed();
 
@@ -1770,7 +1771,7 @@ TEST_CASE("rules: messages: to one character, around a place, to staff, imps and
         }
         world.chars[far[1]].data[NPD_HELPCODE] = code;
         snapshot();
-        do_npc_shout(caller, NT_SHOUT, caller, code, world.chars[caller].x, world.chars[caller].y);
+        Character(caller).call_for_help(NT_SHOUT, caller, code, world.chars[caller].x, world.chars[caller].y);
         fold_told();
         fold_changed();
     }
@@ -1784,9 +1785,9 @@ TEST_CASE("rules: messages: to one character, around a place, to staff, imps and
     const int edges[][2] = {{12, 0},   {-12, 0}, {0, 12}, {0, -12}, {13, 0}, {-13, 0}, {0, 13}, {0, -13}, {12, -12},
                             {-13, 13}, {8, 0},   {-8, 0}, {0, 8},   {0, -8}, {9, 0},   {0, -9}, {-9, 9},  {8, 8}};
     for (const auto &e : edges) {
-        do_area_log(0, 0, lx + e[0], ly + e[1], 1, "edge %d %d\n", e[0], e[1]);
+        game().map.area_log(Character(), Character(), lx + e[0], ly + e[1], 1, "edge %d %d\n", e[0], e[1]);
         fold_told();
-        do_area_sound(0, 0, lx + e[0], ly + e[1], 3);
+        game().map.area_sound(Character(), Character(), lx + e[0], ly + e[1], 3);
         fold_told();
     }
     /* a player told it was missed takes the sender as its attacker (driver_msg) */
@@ -1797,7 +1798,8 @@ TEST_CASE("rules: messages: to one character, around a place, to staff, imps and
         world.chars[target].attack_cn = 0;
         world.chars[target].data[CHD_FIGHTBACK] = 0;
         world.chars[target].misc_action = 0;
-        do_area_notify(0, 0, world.chars[target].x + e[0], world.chars[target].y + e[1], NT_GOTMISS, near[1], 0, 0, 0);
+        game().map.area_notify(Character(), Character(), world.chars[target].x + e[0], world.chars[target].y + e[1],
+                               NT_GOTMISS, near[1], 0, 0, 0);
         d.add(world.chars[target].attack_cn);
         fold_told();
     }

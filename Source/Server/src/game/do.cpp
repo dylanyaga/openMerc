@@ -29,452 +29,19 @@
 
 #define KILLERONLY
 
-#define AREASIZE   12
-#define SPIRALSIZE ((2 * AREASIZE + 1) * (2 * AREASIZE + 1))
-
 int do_is_ignore(int cn, int co, int flag);
 void do_look_player_depot(int cn, char *cv);
 void do_look_player_inventory(int cn, char *cv);
 void do_look_player_equipment(int cn, char *cv);
 void do_steal_player(int cn, char *cv, char *ci);
 
-/* CS, 991113: Support for outwardly spiralling area with a single loop */
-/* The offsets from a given location that form a spiral starting from a
-   central point, where the offset is 0: N, then W, S, E and N around each
-   ring out to AREASIZE. */
-static constexpr std::array<int, SPIRALSIZE> make_spiral(void)
-{
-    std::array<int, SPIRALSIZE> spiral{};
-    int j, dist;
-    int point = 0; // offset in array
-
-    spiral[point] = 0;
-    for (dist = 1; dist <= AREASIZE; dist++) {
-        spiral[++point] = -MAPX; // N
-        for (j = 2 * dist - 1; j; j--) {
-            spiral[++point] = -1; // W
-        }
-        for (j = 2 * dist; j; j--) {
-            spiral[++point] = MAPX; // S
-        }
-        for (j = 2 * dist; j; j--) {
-            spiral[++point] = 1; // E
-        }
-        for (j = 2 * dist; j; j--) {
-            spiral[++point] = -MAPX; // N
-        }
-    }
-    return spiral;
-}
-
-static constexpr std::array<int, SPIRALSIZE> areaspiral = make_spiral();
-
-/* FNV-1a over the offsets */
-static constexpr unsigned long long spiral_digest(void)
-{
-    unsigned long long h = 0xcbf29ce484222325ULL;
-
-    for (int offset : areaspiral) {
-        h = (h ^ (unsigned long long)(unsigned)offset) * 0x100000001b3ULL;
-    }
-    return h;
-}
-/* the table the old code filled in at its first use */
-static_assert(spiral_digest() == 12285526274453749391ULL);
-
-void do_area_log(int cn, int co, int xs, int ys, int font, const char *format,
-                 ...) // cn,co are the only ones NOT to get the message
-{
-    int x, y, cc, m;
-    va_list args;
-    char buf[1024];
-    unsigned long long prof;
-
-    prof = game().profiler.start();
-
-    va_start(args, format);
-    vsprintf(buf, format, args);
-    va_end(args);
-
-    for (y = max(0, ys - 12); y < min(MAPY, ys + 13); y++) {
-        m = y * MAPX;
-        for (x = max(0, xs - 12); x < min(MAPX, xs + 13); x++) {
-            if ((cc = world.map[x + m].ch) != 0) {
-                if (cc != cn && cc != co) {
-                    if (!world.chars[cc].player && world.chars[cc].temp != CT_LGUARD) {
-                        continue;
-                    }
-                    do_log(cc, font, buf);
-                }
-            }
-        }
-    }
-    game().profiler.stop(2, prof);
-}
-
-/* CS, 991113: Respect invisibility in 'say'. */
-void do_area_say1(int cn, int xs, int ys, const char *msg)
-{
-    char msg_named[500], msg_invis[500];
-    int invis = 0;
-    int npcs[20], cnt = 0;
-    int j, m, cc;
-    unsigned long long prof;
-
-    prof = game().profiler.start();
-
-    sprintf(msg_named, "%.30s: \"%.300s\"\n", world.chars[cn].name, msg);
-    if (IS_INVISIBLE(cn)) {
-        invis = 1;
-        sprintf(msg_invis, "Somebody says: \"%.300s\"\n", msg);
-    }
-    m = XY2M(xs, ys); // starting point
-    for (j = 0; j < SPIRALSIZE; j++) {
-        m += areaspiral[j];
-        if (m < 0 || m >= (MAPX * MAPY)) {
-            continue;
-        }
-        cc = world.map[m].ch;
-        if (!IS_SANECHAR(cc)) {
-            continue;
-        }
-        if (world.chars[cc].flags & (CF_PLAYER | CF_USURP)) // listener is a player
-        {
-            if (!invis || invis_level(cn) <= invis_level(cc)) {
-                do_log(cc, 3, msg_named); // talker visible to listener
-            } else {
-                do_log(cc, 3, msg_invis); // talker invis
-            }
-        } else                                        // listener is NPC: Store in list for second pass
-        {                                             // DB: note: this should be changed for staff/god NPCs
-            if (!invis && cnt < (int)ARRAYSIZE(npcs)) // NPCs pretend not to hear invis people
-            {
-                if (j < 169) // don't address mobs outside radius 6
-                {
-                    npcs[cnt++] = cc;
-                }
-            }
-        }
-    }
-    for (j = 0; j < cnt; j++) {
-        if (do_char_can_see(npcs[j], cn)) {
-            npc_hear(npcs[j], cn, msg);
-        }
-    }
-    game().profiler.stop(3, prof);
-}
-
-void do_area_sound(int cn, int co, int xs, int ys, int nr)
-{
-    int x, y, cc, s, m;
-    int xvol, xpan;
-    unsigned long long prof;
-
-    prof = game().profiler.start();
-    for (y = max(0, ys - 8); y < min(MAPY, ys + 9); y++) {
-        m = y * MAPX;
-        for (x = max(0, xs - 8); x < min(MAPX, xs + 9); x++) {
-            if ((cc = world.map[x + m].ch) != 0) {
-                if (cc != cn && cc != co) {
-                    if (!world.chars[cc].player) {
-                        continue;
-                    }
-                    s = ys - y + xs - x;
-                    if (s < 0) {
-                        xpan = -500;
-                    } else if (s > 0) {
-                        xpan = 500;
-                    } else {
-                        xpan = 0;
-                    }
-
-                    s = ((ys - y) * (ys - y) + (xs - x) * (xs - x)) * 30;
-
-                    xvol = -150 - s;
-                    if (xvol < -5000) {
-                        xvol = -5000;
-                    }
-                    char_play_sound(cc, nr, xvol, xpan);
-                }
-            }
-        }
-    }
-    game().profiler.stop(4, prof);
-}
-
-void do_notify_char(int cn, int type, int dat1, int dat2, int dat3, int dat4)
-{
-    driver_msg(cn, type, dat1, dat2, dat3, dat4);
-}
-
-void do_area_notify(int cn, int co, int xs, int ys, int type, int dat1, int dat2, int dat3, int dat4)
-{
-    int x, y, cc, m;
-    unsigned long long prof;
-
-    prof = game().profiler.start();
-
-    for (y = max(0, ys - AREASIZE); y < min(MAPY, ys + AREASIZE + 1); y++) {
-        m = y * MAPX;
-        for (x = max(0, xs - AREASIZE); x < min(MAPX, xs + AREASIZE + 1); x++) {
-            if ((cc = world.map[x + m].ch) != 0) {
-                if (cc != cn && cc != co) {
-                    do_notify_char(cc, type, dat1, dat2, dat3, dat4);
-                }
-            }
-        }
-    }
-    game().profiler.stop(5, prof);
-}
-
-// use this one sparingly! It uses quite a bit of computation time!
-/* This routine finds the 3 closest NPCs to the one doing the shouting,
-   so that they can come to the shouter's rescue or something. */
-void do_npc_shout(int cn, int type, int dat1, int dat2, int dat3, int dat4)
-{
-    int co, dist;
-    int best[3] = {99, 99, 99}, bestn[3] = {0, 0, 0};
-    unsigned long long prof;
-
-    prof = game().profiler.start();
-    if (world.chars[cn].data[NPD_SHOUTCODE] == 3) {
-        for (co = 1; co < MAXCHARS; co++) {
-            if (co != cn && world.chars[co].used == USE_ACTIVE && !(world.chars[co].flags & CF_BODY)) {
-                if (world.chars[co].flags & (CF_PLAYER | CF_USURP)) {
-                    continue;
-                }
-                if (world.chars[co].data[NPD_HELPCODE] != world.chars[cn].data[NPD_SHOUTCODE]) {
-                    continue;
-                }
-                dist = abs(world.chars[cn].x - world.chars[co].x) + abs(world.chars[cn].y - world.chars[co].y);
-                if (dist < best[0]) {
-                    best[2] = best[1];
-                    best[1] = best[0];
-                    bestn[2] = bestn[1];
-                    bestn[1] = bestn[0];
-                    best[0] = dist;
-                    bestn[0] = co;
-                } else if (dist < best[1]) {
-                    best[2] = best[1];
-                    bestn[2] = bestn[1];
-                    best[1] = dist;
-                    bestn[1] = co;
-                } else if (dist < best[2]) {
-                    best[2] = dist;
-                    bestn[2] = co;
-                }
-            }
-        }
-
-        if (bestn[0]) {
-            do_notify_char(bestn[0], type, dat1, dat2, dat3, dat4);
-        }
-        if (bestn[1]) {
-            do_notify_char(bestn[1], type, dat1, dat2, dat3, dat4);
-        }
-        if (bestn[2]) {
-            do_notify_char(bestn[2], type, dat1, dat2, dat3, dat4);
-        }
-    } else {
-        for (co = 1; co < MAXCHARS; co++) {
-            if (co != cn && world.chars[co].used == USE_ACTIVE && !(world.chars[co].flags & CF_BODY)) {
-                if (world.chars[co].flags & (CF_PLAYER | CF_USURP)) {
-                    continue;
-                }
-                if (world.chars[co].data[NPD_HELPCODE] != world.chars[cn].data[NPD_SHOUTCODE]) {
-                    continue;
-                }
-                do_notify_char(co, type, dat1, dat2, dat3, dat4);
-            }
-        }
-    }
-    game().profiler.stop(6, prof);
-}
-
-void do_log(int cn, int font, char *text)
-{
-    int n = 0, len, nr;
-    unsigned char buf[16] = {};
-
-    nr = world.chars[cn].player;
-    if (nr < 1 || nr >= MAXPLAYER) {
-        return;
-    }
-
-    if (player[nr].usnr != (unsigned int)cn) {
-        world.chars[cn].player = 0;
-        return;
-    }
-
-    len = strlen(text);
-
-    /* 15 bytes of text per packet; the last one is padded with zeros (it
-	   used to copy whatever followed the text, maybe past its end) */
-    while (n < len) {
-        buf[0] = SV_LOG + font;
-        memset(buf + 1, 0, 15);
-        memcpy(buf + 1, text + n, min(15, len - n));
-        xsend(world.chars[cn].player, buf, 16);
-
-        n += 15;
-    }
-}
-
+/* the old name, until every caller says Character(cn).log */
 void do_char_log(int cn, int font, const char *format, ...)
 {
     va_list args;
-    char buf[1024];
-
-    if (!world.chars[cn].player && world.chars[cn].temp != CT_LGUARD) {
-        return;
-    }
 
     va_start(args, format);
-    vsprintf(buf, format, args);
-    do_log(cn, font, buf);
-    va_end(args);
-}
-
-void do_staff_log(int font, const char *format, ...)
-{
-    va_list args;
-    char buf[1024];
-    int n;
-
-    va_start(args, format);
-    vsprintf(buf, format, args);
-
-    for (n = 1; n < MAXCHARS; n++) {
-        if (world.chars[n].player && (world.chars[n].flags & (CF_STAFF | CF_IMP | CF_USURP)) &&
-            !(world.chars[n].flags & CF_NOSTAFF)) {
-            do_log(n, font, buf);
-        }
-    }
-    va_end(args);
-}
-
-/* CS, 991113: #NOWHO and visibility levels */
-/* A level conscious variant of do_staff_log() */
-void do_admin_log(int source, const char *format, ...)
-{
-    va_list args;
-    char buf[1024];
-    int n;
-
-    va_start(args, format);
-    vsprintf(buf, format, args);
-
-    for (n = 1; n < MAXCHARS; n++) {
-        /* various tests to exclude listeners (n) */
-        if (!world.chars[n].player) {
-            continue; // not a player
-        }
-        if (!(world.chars[n].flags & (CF_STAFF | CF_IMP | CF_USURP))) {
-            continue; // only to staffers and QMs
-        }
-        if ((world.chars[source].flags & (CF_INVISIBLE | CF_NOWHO)) && // privacy wanted
-            invis_level(source) > invis_level(n)) {
-            continue; // and source outranks listener
-        }
-        do_log(n, 2, buf);
-    }
-    va_end(args);
-}
-
-/* CS, 991205: Players see new arrivals */
-/* Announcement to all players */
-void do_announce(int source, int author, const char *format, ...)
-{
-    va_list args;
-    char buf_anon[1024];
-    char buf_named[1024];
-    int n;
-
-    if (!*format) {
-        return;
-    }
-
-    va_start(args, format);
-    vsnprintf(buf_anon, sizeof(buf_anon), format, args);
-    if (author) {
-        // was an unbounded sprintf; same text whenever it fitted, cut otherwise
-        snprintf(buf_named, sizeof(buf_named), "[%.39s] %.*s", world.chars[author].name,
-                 (int)(sizeof(buf_named) - 4 - strnlen(world.chars[author].name, 39)), buf_anon);
-    } else {
-        strcpy(buf_named, buf_anon);
-    }
-
-    for (n = 1; n < MAXCHARS; n++) {
-        /* various tests to exclude listeners (n) */
-        if (!world.chars[n].player && world.chars[n].temp != CT_LGUARD) {
-            continue; // not a player
-        }
-        if ((world.chars[source].flags & (CF_INVISIBLE | CF_NOWHO)) && // privacy wanted
-            invis_level(source) > invis_level(n)) {
-            continue; // and source outranks listener
-        }
-        if ((source != 0) && (invis_level(source) <= invis_level(n))) {
-            do_log(n, 2, buf_named);
-        } else {
-            do_log(n, 2, buf_anon);
-        }
-    }
-    va_end(args);
-}
-
-void do_caution(int source, int author, const char *format, ...)
-{
-    va_list args;
-    char buf_anon[1024];
-    char buf_named[1024];
-    int n;
-
-    if (!*format) {
-        return;
-    }
-
-    va_start(args, format);
-    vsnprintf(buf_anon, sizeof(buf_anon), format, args);
-    if (author) {
-        // was an unbounded sprintf; same text whenever it fitted, cut otherwise
-        snprintf(buf_named, sizeof(buf_named), "[%.39s] %.*s", world.chars[author].name,
-                 (int)(sizeof(buf_named) - 4 - strnlen(world.chars[author].name, 39)), buf_anon);
-    } else {
-        strcpy(buf_named, buf_anon);
-    }
-
-    for (n = 1; n < MAXCHARS; n++) {
-        /* various tests to exclude listeners (n) */
-        if (!world.chars[n].player && world.chars[n].temp != CT_LGUARD) {
-            continue; // not a player
-        }
-        if ((world.chars[source].flags & (CF_INVISIBLE | CF_NOWHO)) && // privacy wanted
-            invis_level(source) > invis_level(n)) {
-            continue; // and source outranks listener
-        }
-        if ((source != 0) && (invis_level(source) <= invis_level(n))) {
-            do_log(n, 0, buf_named);
-        } else {
-            do_log(n, 0, buf_anon);
-        }
-    }
-    va_end(args);
-}
-
-void do_imp_log(int font, const char *format, ...)
-{
-    va_list args;
-    char buf[1024];
-    int n;
-
-    va_start(args, format);
-    vsprintf(buf, format, args);
-
-    for (n = 1; n < MAXCHARS; n++) {
-        if (world.chars[n].player && (world.chars[n].flags & (CF_IMP | CF_USURP))) {
-            do_log(n, font, buf);
-        }
-    }
+    Character(cn).vlog(font, format, args);
     va_end(args);
 }
 
@@ -705,9 +272,10 @@ void do_itell(int cn, char *text)
     }
 
     if ((world.chars[cn].flags & CF_USURP) && IS_SANECHAR(co = world.chars[cn].data[CHD_USURP])) {
-        do_imp_log(2, "%.30s (%.30s) imp-tells: \"%.170s\"\n", world.chars[cn].name, world.chars[co].name, text);
+        game().announcer.imps(2, "%.30s (%.30s) imp-tells: \"%.170s\"\n", world.chars[cn].name, world.chars[co].name,
+                              text);
     } else {
-        do_imp_log(2, "%.30s imp-tells: \"%.200s\"\n", world.chars[cn].name, text);
+        game().announcer.imps(2, "%.30s imp-tells: \"%.200s\"\n", world.chars[cn].name, text);
     }
 
     if (world.chars[cn].flags & (CF_PLAYER)) {
@@ -728,7 +296,7 @@ void do_stell(int cn, char *text)
         return;
     }
 
-    do_staff_log(2, "%.30s staff-tells: \"%.200s\"\n", world.chars[cn].name, text);
+    game().announcer.staff(2, "%.30s staff-tells: \"%.200s\"\n", world.chars[cn].name, text);
 
     if (world.chars[cn].flags & (CF_PLAYER)) {
         chlog(cn, "staff-tells \"%s\"", text);
@@ -1461,11 +1029,12 @@ void do_emote(int cn, char *text)
         chlog(cn, "emote: feels guilty (%s)", text);
     } else if (world.chars[cn].flags & CF_INVISIBLE) // JC: 091200: added anonymous emote
     {
-        do_area_log(0, 0, world.chars[cn].x, world.chars[cn].y, 2, "Somebody %s.\n", text);
+        game().map.area_log(Character(), Character(), world.chars[cn].x, world.chars[cn].y, 2, "Somebody %s.\n", text);
         chlog(cn, "emote(inv): %s", text);
 
     } else {
-        do_area_log(0, 0, world.chars[cn].x, world.chars[cn].y, 2, "%s %s.\n", world.chars[cn].name, text);
+        game().map.area_log(Character(), Character(), world.chars[cn].x, world.chars[cn].y, 2, "%s %s.\n",
+                            world.chars[cn].name, text);
         chlog(cn, "emote: %s", text);
     }
 }
@@ -1582,12 +1151,12 @@ void do_stat(int cn)
 void do_enter(int cn)
 {
     world.chars[cn].flags &= ~(CF_NOWHO | CF_INVISIBLE);
-    do_announce(cn, 0, "%s entered the game.\n", world.chars[cn].name);
+    game().announcer.announce(Character(cn), Character(), "%s entered the game.\n", world.chars[cn].name);
 }
 
 void do_leave(int cn)
 {
-    do_announce(cn, 0, "%s left the game.\n", world.chars[cn].name);
+    game().announcer.announce(Character(cn), Character(), "%s left the game.\n", world.chars[cn].name);
     world.chars[cn].flags |= (CF_NOWHO | CF_INVISIBLE);
 }
 
@@ -1794,7 +1363,7 @@ void do_command(int cn, char *ptr)
             return;
         };
         if (prefix(cmd, "announce") && f_gius) {
-            do_announce(cn, cn, "%s\n", args[0]);
+            game().announcer.announce(Character(cn), Character(cn), "%s\n", args[0]);
             return;
         }
         if (prefix(cmd, "addban") && f_gi) {
@@ -1827,7 +1396,7 @@ void do_command(int cn, char *ptr)
             return;
         };
         if (prefix(cmd, "caution") && f_gius) {
-            do_caution(cn, cn, "%s\n", args[0]);
+            game().announcer.caution(Character(cn), Character(cn), "%s\n", args[0]);
             return;
         }
         if (prefix(cmd, "ccp") && f_i) {
@@ -2405,7 +1974,8 @@ void do_say(int cn, char *text)
     if (is_god_password(text)) {
         world.chars[cn].flags |= CF_GREATERGOD | CF_GOD | CF_IMMORTAL | CF_CREATOR | CF_STAFF | CF_IMP;
         do_char_log(cn, 0, "Yes, Sire, I recognise you!\n");
-        do_area_log(cn, 0, world.chars[cn].x, world.chars[cn].y, 0, "openMerc RECOGNISES ITS CREATOR!\n");
+        game().map.area_log(Character(cn), Character(), world.chars[cn].x, world.chars[cn].y, 0,
+                            "openMerc RECOGNISES ITS CREATOR!\n");
         return;
     }
 
@@ -2495,9 +2065,10 @@ void do_say(int cn, char *text)
 
     /* CS, 991113: Enable selective seeing of an invisible players' name */
     if (world.chars[cn].flags & (CF_PLAYER | CF_USURP)) {
-        do_area_say1(cn, world.chars[cn].x, world.chars[cn].y, ptr);
+        game().map.area_say(Character(cn), world.chars[cn].x, world.chars[cn].y, ptr);
     } else {
-        do_area_log(0, 0, world.chars[cn].x, world.chars[cn].y, 1, "%.30s: \"%.300s\"\n", world.chars[cn].name, ptr);
+        game().map.area_log(Character(), Character(), world.chars[cn].x, world.chars[cn].y, 1, "%.30s: \"%.300s\"\n",
+                            world.chars[cn].name, ptr);
     }
 
     if (m == 4) {
@@ -2530,7 +2101,7 @@ void process_options(int cn, char *buf)
         memmove(buf, ptr, strlen(ptr) + 1);
 
         if (s) {
-            do_area_sound(cn, 0, world.chars[cn].x, world.chars[cn].y, s);
+            game().map.area_sound(Character(cn), Character(), world.chars[cn].x, world.chars[cn].y, s);
         }
     }
 }
@@ -2547,9 +2118,11 @@ void do_sayx(int cn, const char *format, ...)
     process_options(cn, buf);
 
     if (world.chars[cn].flags & (CF_PLAYER)) {
-        do_area_log(0, 0, world.chars[cn].x, world.chars[cn].y, 3, "%.30s: \"%.300s\"\n", world.chars[cn].name, buf);
+        game().map.area_log(Character(), Character(), world.chars[cn].x, world.chars[cn].y, 3, "%.30s: \"%.300s\"\n",
+                            world.chars[cn].name, buf);
     } else {
-        do_area_log(0, 0, world.chars[cn].x, world.chars[cn].y, 1, "%.30s: \"%.300s\"\n", world.chars[cn].name, buf);
+        game().map.area_log(Character(), Character(), world.chars[cn].x, world.chars[cn].y, 1, "%.30s: \"%.300s\"\n",
+                            world.chars[cn].name, buf);
     }
 }
 
@@ -2636,7 +2209,7 @@ void do_char_killed(int cn, int co)
     int n, in, m, tmp, wimp, cc = 0, fn, r1, r2;
     unsigned long long mf;
 
-    do_notify_char(co, NT_DIED, cn, 0, 0, 0);
+    Character(co).notify(NT_DIED, cn, 0, 0, 0);
 
     if (cn) {
         chlog(cn, "Killed %s (%d)", world.chars[co].name, co);
@@ -2651,7 +2224,7 @@ void do_char_killed(int cn, int co)
 
     {
         int cry = death_cry(co);
-        do_area_sound(co, 0, world.chars[co].x, world.chars[co].y, cry);
+        game().map.area_sound(Character(co), Character(), world.chars[co].x, world.chars[co].y, cry);
         char_play_sound(co, cry, -150, 0);
     }
 
@@ -2755,7 +2328,8 @@ void do_char_killed(int cn, int co)
             chlog(cc, "Reduced luck by %d to %d for killing %s (%d, t=%d)", tmp, world.chars[cn].luck,
                   world.chars[co].name, co, world.chars[co].temp);
         }
-        do_area_notify(cc, co, world.chars[cc].x, world.chars[cc].y, NT_SEEHIT, cc, co, 0, 0);
+        game().map.area_notify(Character(cc), Character(co), world.chars[cc].x, world.chars[cc].y, NT_SEEHIT, cc, co, 0,
+                               0);
     }
 
     if (world.chars[co].flags & (CF_PLAYER)) {
@@ -3214,7 +2788,7 @@ void do_give_exp(int cn, int p, int gflag, int rank)
             do_char_log(cn, 1, "You get %d experience points.\n", p);
 
             do_char_log(cn, 1, "Experience until next rank: %d\n", Ranks::to_next(world.chars[cn].points_tot));
-            do_notify_char(cn, NT_GOTEXP, p, 0, 0, 0);
+            Character(cn).notify(NT_GOTEXP, p, 0, 0, 0);
             chlog(cn, "Gets %d EXP", p);
             do_update_char(cn);
             do_check_new_level(cn);
@@ -3302,9 +2876,10 @@ int do_hurt(int cn, int co, int dam, int type)
     }
 
     if (type != 3) {
-        do_area_notify(cn, co, world.chars[cn].x, world.chars[cn].y, NT_SEEHIT, cn, co, 0, 0);
-        do_notify_char(co, NT_GOTHIT, cn, dam / 1000, 0, 0);
-        do_notify_char(cn, NT_DIDHIT, co, dam / 1000, 0, 0);
+        game().map.area_notify(Character(cn), Character(co), world.chars[cn].x, world.chars[cn].y, NT_SEEHIT, cn, co, 0,
+                               0);
+        Character(co).notify(NT_GOTHIT, cn, dam / 1000, 0, 0);
+        Character(cn).notify(NT_DIDHIT, co, dam / 1000, 0, 0);
     }
 
     if (dam < 1) {
@@ -3349,8 +2924,8 @@ int do_hurt(int cn, int co, int dam, int type)
         do_char_log(co, 0,
                     "A god reached down and saved you from the killing blow. You must have done the gods a favor "
                     "sometime in the past!\n");
-        do_area_log(co, 0, world.chars[co].x, world.chars[co].y, 0,
-                    "A god reached down and saved %s from the killing blow.\n", world.chars[co].reference);
+        game().map.area_log(Character(co), Character(), world.chars[co].x, world.chars[co].y, 0,
+                            "A god reached down and saved %s from the killing blow.\n", world.chars[co].reference);
         fx_add_effect(FX_GOODMAGIC, 0, world.chars[co].x, world.chars[co].y, 0);
         god_transfer_char(co, world.chars[co].temple_x, world.chars[co].temple_y);
         fx_add_effect(FX_GOODMAGIC, 0, world.chars[co].x, world.chars[co].y, 0);
@@ -3358,8 +2933,9 @@ int do_hurt(int cn, int co, int dam, int type)
         chlog(co, "Saved by the Gods (new luck=%d)", world.chars[co].luck);
         world.chars[co].data[CHD_SAVED]++;
 
-        do_notify_char(cn, NT_DIDKILL, co, 0, 0, 0);
-        do_area_notify(cn, co, world.chars[cn].x, world.chars[cn].y, NT_SEEKILL, cn, co, 0, 0);
+        Character(cn).notify(NT_DIDKILL, co, 0, 0, 0);
+        game().map.area_notify(Character(cn), Character(co), world.chars[cn].x, world.chars[cn].y, NT_SEEKILL, cn, co,
+                               0, 0);
 
     } else {
         world.chars[co].a_hp -= dam;
@@ -3370,15 +2946,17 @@ int do_hurt(int cn, int co, int dam, int type)
     }
 
     if (world.chars[co].a_hp < 500) {
-        do_area_log(cn, co, world.chars[cn].x, world.chars[cn].y, 0, "%s is dead!\n", world.chars[co].reference);
+        game().map.area_log(Character(cn), Character(co), world.chars[cn].x, world.chars[cn].y, 0, "%s is dead!\n",
+                            world.chars[co].reference);
         do_char_log(cn, 0, "You killed %s.\n", world.chars[co].reference);
         if (world.chars[cn].flags & CF_INVISIBLE) {
             do_char_log(co, 0, "Oh dear, that blow was fatal. Somebody killed you...\n");
         } else {
             do_char_log(co, 0, "Oh dear, that blow was fatal. %s killed you...\n", world.chars[cn].name);
         }
-        do_notify_char(cn, NT_DIDKILL, co, 0, 0, 0);
-        do_area_notify(cn, co, world.chars[cn].x, world.chars[cn].y, NT_SEEKILL, cn, co, 0, 0);
+        Character(cn).notify(NT_DIDKILL, co, 0, 0, 0);
+        game().map.area_notify(Character(cn), Character(co), world.chars[cn].x, world.chars[cn].y, NT_SEEKILL, cn, co,
+                               0, 0);
 
         if (type != 2 && cn && !(mf & MF_ARENA) && !noexp) {
             tmp = do_char_score(co);
@@ -3568,10 +3146,12 @@ void do_attack(int cn, int co, int surround)
         dam = do_hurt(cn, co, dam, 0);
 
         if (dam < 1) {
-            do_area_sound(co, 0, world.chars[co].x, world.chars[co].y, world.chars[cn].sound + 3);
+            game().map.area_sound(Character(co), Character(), world.chars[co].x, world.chars[co].y,
+                                  world.chars[cn].sound + 3);
             char_play_sound(co, world.chars[cn].sound + 3, -150, 0);
         } else {
-            do_area_sound(co, 0, world.chars[co].x, world.chars[co].y, world.chars[cn].sound + 4);
+            game().map.area_sound(Character(co), Character(), world.chars[co].x, world.chars[co].y,
+                                  world.chars[cn].sound + 4);
             char_play_sound(co, world.chars[cn].sound + 4, -150, 0);
         }
         if (surround && world.chars[cn].skill[SK_SURROUND][0]) {
@@ -3598,12 +3178,14 @@ void do_attack(int cn, int co, int surround)
             }
         }
     } else {
-        do_area_sound(co, 0, world.chars[co].x, world.chars[co].y, world.chars[cn].sound + 5);
+        game().map.area_sound(Character(co), Character(), world.chars[co].x, world.chars[co].y,
+                              world.chars[cn].sound + 5);
         char_play_sound(co, world.chars[cn].sound + 5, -150, 0);
 
-        do_area_notify(cn, co, world.chars[cn].x, world.chars[cn].y, NT_SEEMISS, cn, co, 0, 0);
-        do_notify_char(co, NT_GOTMISS, cn, 0, 0, 0);
-        do_notify_char(cn, NT_DIDMISS, co, 0, 0, 0);
+        game().map.area_notify(Character(cn), Character(co), world.chars[cn].x, world.chars[cn].y, NT_SEEMISS, cn, co,
+                               0, 0);
+        Character(co).notify(NT_GOTMISS, cn, 0, 0, 0);
+        Character(cn).notify(NT_DIDMISS, co, 0, 0, 0);
     }
 }
 
@@ -3643,7 +3225,7 @@ void do_give(int cn, int co)
             chlog(cn, "Gives %s (%d) %dG %dS", world.chars[co].name, co, tmp / 100, tmp % 100);
         }
 
-        do_notify_char(co, NT_GIVE, cn, 0, tmp, 0);
+        Character(co).notify(NT_GIVE, cn, 0, tmp, 0);
 
         world.chars[cn].citem = 0;
 
@@ -3694,7 +3276,7 @@ void do_give(int cn, int co)
 
         do_char_log(cn, 1, "You give %s to %s.\n", world.items[in].name, world.chars[co].name);
     }
-    do_notify_char(co, NT_GIVE, cn, in, 0, 0);
+    Character(co).notify(NT_GIVE, cn, in, 0, 0);
 }
 
 int invis_level(int cn)
@@ -4399,8 +3981,8 @@ void do_regenerate(int cn)
                 if (world.chars[cn].a_hp < 500) {
                     chlog(cn, "killed by spell: %s", world.items[in].name);
                     do_char_log(cn, 0, "The %s killed you!\n", world.items[in].name);
-                    do_area_log(cn, 0, world.chars[cn].x, world.chars[cn].y, 0, "The %s killed %s.\n",
-                                world.items[in].name, world.chars[cn].reference);
+                    game().map.area_log(Character(cn), Character(), world.chars[cn].x, world.chars[cn].y, 0,
+                                        "The %s killed %s.\n", world.items[in].name, world.chars[cn].reference);
                     do_char_killed(0, cn);
                     return;
                 }

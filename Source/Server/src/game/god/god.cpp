@@ -2551,8 +2551,8 @@ void god_slap(int cn, int co)
         do_char_log(cn, 1, "Slapped %s.\n", world.chars[co].reference);
     }
     do_char_log(co, 0, "A god reaches down and slaps you in the face.\n");
-    do_area_log(cn, co, world.chars[co].x, world.chars[co].y, 1, "A god reaches down and slaps %s in the face.\n",
-                world.chars[co].reference);
+    game().map.area_log(Character(cn), Character(co), world.chars[co].x, world.chars[co].y, 1,
+                        "A god reaches down and slaps %s in the face.\n", world.chars[co].reference);
     chlog(cn, "IMP: slapped %s (%d)", world.chars[co].name, co);
 }
 
@@ -3111,6 +3111,6 @@ void god_shutup(int cn, int co)
         return;
     }
 
-    do_imp_log(2, "%s set %s %s shutup (just for info).\n", world.chars[cn].name, world.chars[co].name,
-               (world.chars[co].flags & CF_SHUTUP) ? "on" : "off");
+    game().announcer.imps(2, "%s set %s %s shutup (just for info).\n", world.chars[cn].name, world.chars[co].name,
+                          (world.chars[co].flags & CF_SHUTUP) ? "on" : "off");
 }

@@ -1,7 +1,8 @@
 /*
  * The map: what changes tiles as a whole, as opposed to one tile's record
  * (the Tile handle, core/entity/tile.h): lights, and characters stepping
- * onto a tile and off it again.
+ * onto a tile and off it again; and messages to the characters around a
+ * place.
  *
  * One Map belongs to the Game (game().map). The tiles themselves are still
  * world.map (world.h); sight and movement are game().visibility.
@@ -41,6 +42,23 @@ class Map {
     /* c leaves its x,y: the tile and the one it was moving to forget it, its
 	   light goes, the tile's step-off action (was plr_map_remove) */
     void remove(Character c);
+
+    /* messages around (xs,ys) (game/messages.cpp); skip1/skip2 are not
+	   told (an empty handle skips nobody) */
+    /* to the players within 12 tiles (was do_area_log) */
+    void area_log(Character skip1, Character skip2, int xs, int ys, int font, const char *format, ...) const
+            __attribute__((format(printf, 7, 8)));
+    /* <speaker> says <msg>: players within 12 tiles hear it ("Somebody
+	   says" from an invisible speaker of a higher level), then the first
+	   20 NPCs within 6 tiles who can see the speaker (none for an
+	   invisible one), in spiral order (was do_area_say1) */
+    void area_say(Character speaker, int xs, int ys, const char *msg) const;
+    /* sound <nr> to the players within 8 tiles, quieter with distance and
+	   panned by side (was do_area_sound) */
+    void area_sound(Character skip1, Character skip2, int xs, int ys, int nr) const;
+    /* an NT_ note to every character within 12 tiles (was do_area_notify) */
+    void area_notify(Character skip1, Character skip2, int xs, int ys, int type, int dat1, int dat2, int dat3,
+                     int dat4) const;
 
   private:
     static void add_light_at(int x, int y, int v);

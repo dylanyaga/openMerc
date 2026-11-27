@@ -620,7 +620,7 @@ bool Riddles::check_door(int bankno)
             world.items[in].data[IDD_LAB9DOOR_CLOSED] = 0;
             world.items[in].active = world.items[in].duration;
             world.items[in].flags &= ~(IF_MOVEBLOCK | IF_SIGHTBLOCK);
-            do_area_sound(0, 0, world.items[in].x, world.items[in].y, 10);
+            game().map.area_sound(Character(), Character(), world.items[in].x, world.items[in].y, 10);
             game().visibility.reset_go(world.items[in].x, world.items[in].y);
             game().map.add_lights(world.items[in].x, world.items[in].y);
         }
@@ -633,7 +633,7 @@ bool Riddles::check_door(int bankno)
             temp = world.items[in].temp;
             flags = world.item_templates[temp].flags & IF_SIGHTBLOCK;
             world.items[in].flags |= IF_MOVEBLOCK | flags;
-            do_area_sound(0, 0, world.items[in].x, world.items[in].y, 10);
+            game().map.area_sound(Character(), Character(), world.items[in].x, world.items[in].y, 10);
             game().visibility.reset_go(world.items[in].x, world.items[in].y);
             game().map.add_lights(world.items[in].x, world.items[in].y);
         }
@@ -695,7 +695,7 @@ int use_lab9_switch(int cn, int in)
 {
     chlog(cn, "flipped a switch.");
     world.items[in].data[IDD_LAB9SWITCH_STATE] = !world.items[in].data[IDD_LAB9SWITCH_STATE];
-    do_area_sound(0, 0, world.items[in].x, world.items[in].y, 10);
+    game().map.area_sound(Character(), Character(), world.items[in].x, world.items[in].y, 10);
     if (game().riddles.check_door(world.items[in].data[IDD_LAB9SWITCH_BANK])) {
         do_char_log(cn, 2, "You hear a door open nearby.\n");
     }
@@ -733,7 +733,7 @@ int use_lab9_door(int cn, int in)
     game().visibility.reset_go(world.items[in].x, world.items[in].y);
     game().map.remove_lights(world.items[in].x, world.items[in].y);
 
-    do_area_sound(0, 0, world.items[in].x, world.items[in].y, 10);
+    game().map.area_sound(Character(), Character(), world.items[in].x, world.items[in].y, 10);
 
     if (!world.items[in].active) // open door
     {
@@ -749,7 +749,7 @@ int use_lab9_door(int cn, int in)
     }
     game().visibility.reset_go(world.items[in].x, world.items[in].y);
     game().map.add_lights(world.items[in].x, world.items[in].y);
-    do_area_notify(cn, 0, world.chars[cn].x, world.chars[cn].y, NT_SEE, cn, 0, 0, 0);
+    game().map.area_notify(Character(cn), Character(), world.chars[cn].x, world.chars[cn].y, NT_SEE, cn, 0, 0, 0);
 
     return 1;
 }

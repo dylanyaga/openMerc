@@ -326,7 +326,8 @@ int npc_gotattack(int cn, int co, int dam)
             world.chars[cn].data[NPD_SHOUTPOS] = 0;
             world.chars[cn].data[NPD_SHOUTTIME] = world.globals->ticker;
             npc_saytext_n(cn, 4, world.chars[co].name);
-            do_npc_shout(cn, NT_SHOUT, cn, world.chars[cn].data[NPD_SHOUTCODE], world.chars[cn].x, world.chars[cn].y);
+            Character(cn).call_for_help(NT_SHOUT, cn, world.chars[cn].data[NPD_SHOUTCODE], world.chars[cn].x,
+                                        world.chars[cn].y);
         }
     }
 
@@ -612,8 +613,8 @@ int npc_give(int cn, int co, int in, int money)
 
             do_sayx(cn, "Ah, a black candle! Great work, %s! Now we will have peace for a while...",
                     world.chars[co].name);
-            do_area_log(cn, 0, world.chars[cn].x, world.chars[cn].y, 1, "The Cityguard is impressed by %s's deed.\n",
-                        world.chars[co].name);
+            game().map.area_log(Character(cn), Character(), world.chars[cn].x, world.chars[cn].y, 1,
+                                "The Cityguard is impressed by %s's deed.\n", world.chars[co].name);
 
         } else {
             do_sayx(cn, "Thank you %s. That's the %s I wanted.", world.chars[co].name, world.items[in].reference);
@@ -714,7 +715,8 @@ int npc_cityguard_see(int cn, int co, int flag)
             world.chars[cn].data[NPD_SHOUTPOS] = 0;
             world.chars[cn].data[NPD_SHOUTTIME] = world.globals->ticker;
             npc_saytext_n(cn, 4, world.chars[co].name);
-            do_npc_shout(cn, NT_SHOUT, cn, world.chars[cn].data[NPD_SHOUTCODE], world.chars[cn].x, world.chars[cn].y);
+            Character(cn).call_for_help(NT_SHOUT, cn, world.chars[cn].data[NPD_SHOUTCODE], world.chars[cn].x,
+                                        world.chars[cn].y);
 
             // shout for players too
             for (n = 1; n < MAXCHARS; n++) {
@@ -1232,8 +1234,8 @@ int npc_quaff_potion(int cn, int itemp, int stemp)
     if (n == 40) {
         return 0; // no potion :(
     }
-    do_area_log(cn, 0, world.chars[cn].x, world.chars[cn].y, 1, "The %s uses a %s.\n", world.chars[cn].name,
-                world.items[in].name);
+    game().map.area_log(Character(cn), Character(), world.chars[cn].x, world.chars[cn].y, 1, "The %s uses a %s.\n",
+                        world.chars[cn].name, world.items[in].name);
 
     use_driver(cn, in, 1);
 

@@ -315,5 +315,5 @@ void Map::place(Character c) // set character to map and remove target character
             return;
         }
     }
-    do_area_notify(c.nr(), 0, c->x, c->y, NT_SEE, c.nr(), 0, 0, 0);
+    game().map.area_notify(c, Character(), c->x, c->y, NT_SEE, c.nr(), 0, 0, 0);
 }

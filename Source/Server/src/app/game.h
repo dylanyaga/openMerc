@@ -33,6 +33,7 @@
 #include "net/packet_stats.h"
 #include "app/profiler.h"
 #include "game/motd.h"
+#include "game/announcer.h"
 
 class Server;
 
@@ -108,6 +109,7 @@ class Game {
     MessageOfTheDay motd;
     TickCounters tick_counters;
     Builder builder;
+    Announcer announcer;
     PentagramQuest pentagrams;
 
   private:

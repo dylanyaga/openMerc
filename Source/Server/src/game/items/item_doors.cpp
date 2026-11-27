@@ -132,7 +132,7 @@ int use_door(int cn, int in)
     game().visibility.reset_go(x, y);
     game().map.remove_lights(x, y);
 
-    do_area_sound(0, 0, x, y, 10);
+    game().map.area_sound(Character(), Character(), x, y, 10);
 
     if (!door->active) {
         door->flags &= ~(IF_MOVEBLOCK | IF_SIGHTBLOCK);
@@ -147,7 +147,7 @@ int use_door(int cn, int in)
     }
     game().visibility.reset_go(x, y);
     game().map.add_lights(x, y);
-    do_area_notify(cn, 0, c->x, c->y, NT_SEE, cn, 0, 0, 0);
+    game().map.area_notify(c, Character(), c->x, c->y, NT_SEE, c.nr(), 0, 0, 0);
 
     return 1;
 }

@@ -129,8 +129,8 @@ void use_driver(int cn, int in, int carried)
                 god_take_from_char(in, cn);
 
                 if (world.chars[cn].a_hp < 500) {
-                    do_area_log(cn, 0, world.chars[cn].x, world.chars[cn].y, 0, "%s was killed by %s.\n",
-                                world.chars[cn].name, world.items[in].reference);
+                    game().map.area_log(Character(cn), Character(), world.chars[cn].x, world.chars[cn].y, 0,
+                                        "%s was killed by %s.\n", world.chars[cn].name, world.items[in].reference);
 
                     do_char_log(cn, 0, "You were killed by %s.\n", world.items[in].reference);
 

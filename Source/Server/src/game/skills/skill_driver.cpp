@@ -12,6 +12,7 @@
 
 #include "core/server.h"
 #include "game/skills/skills.h"
+#include "app/game.h"
 
 int friend_is_enemy(int cn, int cc)
 {
@@ -330,7 +331,8 @@ int spell_light(int cn, int co, int power)
         } else {
             do_char_log(co, 1, "You start to emit light.\n");
         }
-        do_area_log(co, 0, world.chars[co].x, world.chars[co].y, 2, "%s starts to emit light.\n", world.chars[co].name);
+        game().map.area_log(Character(co), Character(), world.chars[co].x, world.chars[co].y, 2,
+                            "%s starts to emit light.\n", world.chars[co].name);
         char_play_sound(co, world.chars[cn].sound + 1, -150, 0);
         char_play_sound(cn, world.chars[cn].sound + 1, -150, 0);
         chlog(cn, "Cast Light on %s", world.chars[co].name);
@@ -947,9 +949,9 @@ int spell_curse(int cn, int co, int power)
     }
     do_char_log(cn, 1, "%s was cursed.\n", world.chars[co].name);
     if (!IS_IGNORING_SPELLS(co)) {
-        do_notify_char(co, NT_GOTHIT, cn, 0, 0, 0);
+        Character(co).notify(NT_GOTHIT, cn, 0, 0, 0);
     }
-    do_notify_char(cn, NT_DIDHIT, co, 0, 0, 0);
+    Character(cn).notify(NT_DIDHIT, co, 0, 0, 0);
     char_play_sound(co, world.chars[cn].sound + 7, -150, 0);
     char_play_sound(cn, world.chars[cn].sound + 1, -150, 0);
     chlog(cn, "Cast Curse on %s", world.chars[co].name);
@@ -999,7 +1001,7 @@ void skill_curse(int cn)
         if (cn != co && world.chars[co].skill[SK_SENSE][5] > world.chars[cn].skill[SK_CURSE][5] + 5) {
             do_char_log(co, 0, "%s tried to cast curse on you but failed.\n", world.chars[cn].reference);
             if (!IS_IGNORING_SPELLS(co)) {
-                do_notify_char(co, NT_GOTMISS, cn, 0, 0, 0);
+                Character(co).notify(NT_GOTMISS, cn, 0, 0, 0);
             }
         }
         return;
@@ -1075,7 +1077,7 @@ int warcry(int cn, int co, int power)
     }
 
     if (!IS_IGNORING_SPELLS(co)) {
-        do_notify_char(co, NT_GOTHIT, cn, 0, 0, 0);
+        Character(co).notify(NT_GOTHIT, cn, 0, 0, 0);
     }
 
     in = god_create_item(IT_BLANK);
@@ -1368,13 +1370,13 @@ void skill_blast(int cn)
         if (cn != co && world.chars[co].skill[SK_SENSE][5] > world.chars[cn].skill[SK_BLAST][5] + 5) {
             do_char_log(co, 0, "%s tried to cast blast on you but failed.\n", world.chars[cn].reference);
             if (!IS_IGNORING_SPELLS(co)) {
-                do_notify_char(co, NT_GOTMISS, cn, 0, 0, 0);
+                Character(co).notify(NT_GOTMISS, cn, 0, 0, 0);
             }
         }
         return;
     }
 
-    do_area_sound(co, 0, world.chars[co].x, world.chars[co].y, world.chars[cn].sound + 6);
+    game().map.area_sound(Character(co), Character(), world.chars[co].x, world.chars[co].y, world.chars[cn].sound + 6);
     char_play_sound(co, world.chars[cn].sound + 6, -150, 0);
 
     chlog(cn, "Cast Blast on %s", world.chars[co].name);
@@ -1585,9 +1587,9 @@ int spell_stun(int cn, int co, int power)
     }
     do_char_log(cn, 1, "%s was stunned.\n", world.chars[co].reference);
     if (!IS_IGNORING_SPELLS(co)) {
-        do_notify_char(co, NT_GOTHIT, cn, 0, 0, 0);
+        Character(co).notify(NT_GOTHIT, cn, 0, 0, 0);
     }
-    do_notify_char(cn, NT_DIDHIT, co, 0, 0, 0);
+    Character(cn).notify(NT_DIDHIT, co, 0, 0, 0);
     char_play_sound(co, world.chars[cn].sound + 7, -150, 0);
     char_play_sound(cn, world.chars[cn].sound + 1, -150, 0);
     chlog(cn, "Cast Stun on %s", world.chars[co].name);
@@ -1642,7 +1644,7 @@ void skill_stun(int cn)
         if (cn != co && world.chars[co].skill[SK_SENSE][5] > world.chars[cn].skill[SK_STUN][5] + 5) {
             do_char_log(co, 0, "%s tried to cast stun on you but failed.\n", world.chars[cn].reference);
             if (!IS_IGNORING_SPELLS(co)) {
-                do_notify_char(co, NT_GOTMISS, cn, 0, 0, 0);
+                Character(co).notify(NT_GOTMISS, cn, 0, 0, 0);
             }
         }
         return;
@@ -1802,9 +1804,9 @@ void skill_dispel(int cn)
         do_char_log(cn, 1, "Removed %s from %s.\n", world.items[in].name, world.chars[co].name);
         if (world.items[in].temp != SK_CURSE && !(world.chars[co].flags & (CF_PLAYER))) {
             if (!IS_IGNORING_SPELLS(co)) {
-                do_notify_char(co, NT_GOTHIT, cn, 0, 0, 0);
+                Character(co).notify(NT_GOTHIT, cn, 0, 0, 0);
             }
-            do_notify_char(cn, NT_DIDHIT, co, 0, 0, 0);
+            Character(cn).notify(NT_DIDHIT, co, 0, 0, 0);
         }
         char_play_sound(co, world.chars[cn].sound + 1, -150, 0);
         char_play_sound(cn, world.chars[cn].sound + 1, -150, 0);
@@ -1887,7 +1889,7 @@ void skill_ghost(int cn)
         if (co && cn != co && world.chars[co].skill[SK_SENSE][5] > world.chars[cn].skill[SK_GHOST][5] + 5) {
             do_char_log(co, 0, "%s tried to cast ghost companion on you but failed.\n", world.chars[cn].reference);
             if (!IS_IGNORING_SPELLS(co)) {
-                do_notify_char(co, NT_GOTMISS, cn, 0, 0, 0);
+                Character(co).notify(NT_GOTMISS, cn, 0, 0, 0);
             }
         }
         return;
@@ -1902,9 +1904,9 @@ void skill_ghost(int cn)
 
     if (co) {
         if (!IS_IGNORING_SPELLS(co)) {
-            do_notify_char(co, NT_GOTHIT, cn, 0, 0, 0);
+            Character(co).notify(NT_GOTHIT, cn, 0, 0, 0);
         }
-        do_notify_char(cn, NT_DIDHIT, co, 0, 0, 0);
+        Character(cn).notify(NT_DIDHIT, co, 0, 0, 0);
     }
 
     if (world.chars[cn].flags & CF_PLAYER) {

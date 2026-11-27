@@ -46,7 +46,7 @@ int Builder::place(int nr, int x, int y)
             }
 
             m++;
-            do_area_log(0, 0, x, y, 1, "Respawn point %d, Level %d.\n", m, level_);
+            game().map.area_log(Character(), Character(), x, y, 1, "Respawn point %d, Level %d.\n", m, level_);
             world.items[in].data[IDD_PENTA_NUMBER] = m;
             world.items[in].data[IDD_PENTA_LEVEL] = level_; // difficulty level
             world.items[in].temp = 0;                       // make sure it isnt reset when doing #reset

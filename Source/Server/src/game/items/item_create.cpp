@@ -15,6 +15,7 @@
 #include "core/server.h"
 #include "game/items/items.h"
 #include "core/funcs.h"
+#include "app/game.h"
 
 int use_create_item(int cn, int in)
 {
@@ -56,7 +57,7 @@ int use_create_item(int cn, int in)
     }
 
     if (world.items[in].driver == IDR_ATTACKTRIGGER) {
-        do_area_notify(cn, 0, world.items[in].x, world.items[in].y, NT_HITME, cn, 0, 0, 0);
+        game().map.area_notify(Character(cn), Character(), world.items[in].x, world.items[in].y, NT_HITME, cn, 0, 0, 0);
     }
 
     return 1;

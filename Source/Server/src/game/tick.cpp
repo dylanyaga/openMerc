@@ -1293,7 +1293,7 @@ void plr_newlogin(int nr)
     }
 
     // do_staff_log(2,"New player %s entered the game!\n",world.chars[cn].name);
-    do_announce(cn, 0, "A new player has entered the game.\n", world.chars[cn].name);
+    game().announcer.announce(Character(cn), Character(), "A new player has entered the game.\n");
     storage().player_login(cn);
 }
 
@@ -1441,7 +1441,7 @@ void plr_login(int nr)
         do_char_log(cn, 0, "Remember, you are invisible!\n");
     }
 
-    do_announce(cn, 0, "%s entered the game.\n", world.chars[cn].name);
+    game().announcer.announce(Character(cn), Character(), "%s entered the game.\n", world.chars[cn].name);
     storage().player_login(cn);
 }
 
@@ -1486,9 +1486,9 @@ void plr_logout(int cn, int nr, int reason)
                     world.chars[cn].citem = 0;
                 }
             }
-            do_area_log(cn, 0, world.chars[cn].x, world.chars[cn].y, 2,
-                        "%s left the game without saying goodbye and was punished by the gods.\n",
-                        world.chars[cn].name);
+            game().map.area_log(Character(cn), Character(), world.chars[cn].x, world.chars[cn].y, 2,
+                                "%s left the game without saying goodbye and was punished by the gods.\n",
+                                world.chars[cn].name);
         }
 
         if (world.map[world.chars[cn].x + world.chars[cn].y * MAPX].ch == (unsigned int)cn) {
@@ -1553,7 +1553,7 @@ void plr_logout(int cn, int nr, int reason)
             god_build(cn, 0);
         }
 
-        do_announce(cn, 0, "%s left the game.\n", world.chars[cn].name);
+        game().announcer.announce(Character(cn), Character(), "%s left the game.\n", world.chars[cn].name);
         storage().player_logout(cn);
     }
 
@@ -3017,11 +3017,11 @@ void plr_getmap(int nr)
     if (world.globals->load_avg > 8000 && mode == 0 && (world.globals->flags & GF_SPEEDY)) {
         mode = 1;
         plr_clear_map();
-        do_announce(0, 0, "Entered speed savings mode. Display will be imperfect.\n");
+        game().announcer.announce(Character(), Character(), "Entered speed savings mode. Display will be imperfect.\n");
     }
     if ((!(world.globals->flags & GF_SPEEDY) || world.globals->load_avg < 6500) && mode != 0) {
         mode = 0;
-        do_announce(0, 0, "Left speed savings mode.\n");
+        game().announcer.announce(Character(), Character(), "Left speed savings mode.\n");
     }
 
     if (mode == 0) {

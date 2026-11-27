@@ -91,7 +91,7 @@ int use_mine(int cn, int in)
             str /= 4;
         }
         char_play_sound(cn, 11, -150, 0);
-        do_area_sound(cn, 0, world.chars[cn].x, world.chars[cn].y, 11);
+        game().map.area_sound(Character(cn), Character(), world.chars[cn].x, world.chars[cn].y, 11);
     } else {
         str /= 10;
         if (world.chars[cn].a_hp < 10000) {

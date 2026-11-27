@@ -5,6 +5,8 @@
 #ifndef OPENMERC_ENTITY_CHARACTER_H
 #define OPENMERC_ENTITY_CHARACTER_H
 
+#include <stdarg.h>
+
 #include "core/data.h"
 #include "core/numbers.h"
 #include "core/entity/ids.h"
@@ -220,6 +222,23 @@ class Character {
 	   number: its name and passwords folded (the map's ch_id, NPCs' enemy
 	   lists; was char_id; core/helper.cpp) */
     int identity() const;
+
+    /* messages (game/messages.cpp) */
+    /* tell this character: printf-formatted text in a font (0 red, 1
+	   yellow, 2 green, 3 blue); only players (and lord guards, who have no
+	   connection) are told (was do_char_log) */
+    void log(int font, const char *format, ...) const __attribute__((format(printf, 3, 4)));
+    void vlog(int font, const char *format, va_list args) const;
+    /* send <text> to its connection as SV_LOG packets of 15 bytes, the last
+	   one padded with zeros; a link to a connection that belongs to someone
+	   else is dropped (was do_log) */
+    void log_text(int font, const char *text) const;
+    /* an NT_ note for its driver (was do_notify_char) */
+    void notify(int type, int dat1, int dat2, int dat3, int dat4) const;
+    /* an NPC calls for help with its NPD_SHOUTCODE: to the three nearest
+	   NPCs with that NPD_HELPCODE when the code is 3, else to all of them
+	   (was do_npc_shout; costly: it looks at every character) */
+    void call_for_help(int type, int dat1, int dat2, int dat3, int dat4) const;
 
     const char *he_she() const
     {

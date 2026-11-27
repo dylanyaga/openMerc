@@ -1451,7 +1451,7 @@ void answer_attack(int cn, int co, const char *text)
             world.chars[cn].data[CHD_ENEMY1ST] = idx;
             do_sayx(cn, "Yes %s, I will kill %s!", world.chars[co].name, world.chars[bestn].reference);
             //                      do_sayx(cn,world.chars[cn].text[1],world.chars[bestn].name);
-            do_notify_char(bestn, NT_GOTMISS, co, 0, 0, 0);
+            Character(bestn).notify(NT_GOTMISS, co, 0, 0, 0);
         }
     }
 }

@@ -130,56 +130,56 @@ void plr_move_rightdown(int cn)
 
 void plr_turn_up(int cn)
 {
-    do_area_notify(cn, 0, world.chars[cn].x, world.chars[cn].y, NT_SEE, cn, 0, 0, 0);
+    game().map.area_notify(Character(cn), Character(), world.chars[cn].x, world.chars[cn].y, NT_SEE, cn, 0, 0, 0);
     world.chars[cn].dir = DX_UP;
     world.chars[cn].cerrno = ERR_SUCCESS;
 }
 
 void plr_turn_leftup(int cn)
 {
-    do_area_notify(cn, 0, world.chars[cn].x, world.chars[cn].y, NT_SEE, cn, 0, 0, 0);
+    game().map.area_notify(Character(cn), Character(), world.chars[cn].x, world.chars[cn].y, NT_SEE, cn, 0, 0, 0);
     world.chars[cn].dir = DX_LEFTUP;
     world.chars[cn].cerrno = ERR_SUCCESS;
 }
 
 void plr_turn_leftdown(int cn)
 {
-    do_area_notify(cn, 0, world.chars[cn].x, world.chars[cn].y, NT_SEE, cn, 0, 0, 0);
+    game().map.area_notify(Character(cn), Character(), world.chars[cn].x, world.chars[cn].y, NT_SEE, cn, 0, 0, 0);
     world.chars[cn].dir = DX_LEFTDOWN;
     world.chars[cn].cerrno = ERR_SUCCESS;
 }
 
 void plr_turn_down(int cn)
 {
-    do_area_notify(cn, 0, world.chars[cn].x, world.chars[cn].y, NT_SEE, cn, 0, 0, 0);
+    game().map.area_notify(Character(cn), Character(), world.chars[cn].x, world.chars[cn].y, NT_SEE, cn, 0, 0, 0);
     world.chars[cn].dir = DX_DOWN;
     world.chars[cn].cerrno = ERR_SUCCESS;
 }
 
 void plr_turn_rightdown(int cn)
 {
-    do_area_notify(cn, 0, world.chars[cn].x, world.chars[cn].y, NT_SEE, cn, 0, 0, 0);
+    game().map.area_notify(Character(cn), Character(), world.chars[cn].x, world.chars[cn].y, NT_SEE, cn, 0, 0, 0);
     world.chars[cn].dir = DX_RIGHTDOWN;
     world.chars[cn].cerrno = ERR_SUCCESS;
 }
 
 void plr_turn_rightup(int cn)
 {
-    do_area_notify(cn, 0, world.chars[cn].x, world.chars[cn].y, NT_SEE, cn, 0, 0, 0);
+    game().map.area_notify(Character(cn), Character(), world.chars[cn].x, world.chars[cn].y, NT_SEE, cn, 0, 0, 0);
     world.chars[cn].dir = DX_RIGHTUP;
     world.chars[cn].cerrno = ERR_SUCCESS;
 }
 
 void plr_turn_left(int cn)
 {
-    do_area_notify(cn, 0, world.chars[cn].x, world.chars[cn].y, NT_SEE, cn, 0, 0, 0);
+    game().map.area_notify(Character(cn), Character(), world.chars[cn].x, world.chars[cn].y, NT_SEE, cn, 0, 0, 0);
     world.chars[cn].dir = DX_LEFT;
     world.chars[cn].cerrno = ERR_SUCCESS;
 }
 
 void plr_turn_right(int cn)
 {
-    do_area_notify(cn, 0, world.chars[cn].x, world.chars[cn].y, NT_SEE, cn, 0, 0, 0);
+    game().map.area_notify(Character(cn), Character(), world.chars[cn].x, world.chars[cn].y, NT_SEE, cn, 0, 0, 0);
     world.chars[cn].dir = DX_RIGHT;
     world.chars[cn].cerrno = ERR_SUCCESS;
 }
@@ -188,7 +188,7 @@ void plr_attack(int cn, int surround)
 {
     int co, x, y;
 
-    do_area_notify(cn, 0, world.chars[cn].x, world.chars[cn].y, NT_SEE, cn, 0, 0, 0);
+    game().map.area_notify(Character(cn), Character(), world.chars[cn].x, world.chars[cn].y, NT_SEE, cn, 0, 0, 0);
 
     x = world.chars[cn].x;
     y = world.chars[cn].y;
@@ -236,7 +236,7 @@ void plr_give(int cn)
 {
     int co, x, y;
 
-    do_area_notify(cn, 0, world.chars[cn].x, world.chars[cn].y, NT_SEE, cn, 0, 0, 0);
+    game().map.area_notify(Character(cn), Character(), world.chars[cn].x, world.chars[cn].y, NT_SEE, cn, 0, 0, 0);
 
     x = world.chars[cn].x;
     y = world.chars[cn].y;
@@ -277,7 +277,7 @@ void plr_pickup(int cn)
 {
     int m, in, x, y, n;
 
-    do_area_notify(cn, 0, world.chars[cn].x, world.chars[cn].y, NT_SEE, cn, 0, 0, 0);
+    game().map.area_notify(Character(cn), Character(), world.chars[cn].x, world.chars[cn].y, NT_SEE, cn, 0, 0, 0);
 
     if (world.chars[cn].citem) {
         world.chars[cn].cerrno = ERR_FAILED;
@@ -378,20 +378,22 @@ void plr_pickup(int cn)
 
 void plr_bow(int cn)
 {
-    do_area_notify(cn, 0, world.chars[cn].x, world.chars[cn].y, NT_SEE, cn, 0, 0, 0);
+    game().map.area_notify(Character(cn), Character(), world.chars[cn].x, world.chars[cn].y, NT_SEE, cn, 0, 0, 0);
 
     do_char_log(cn, 2, "You bow deeply.\n");
-    do_area_log(cn, 0, world.chars[cn].x, world.chars[cn].y, 1, "%s bows deeply.\n", world.chars[cn].reference);
+    game().map.area_log(Character(cn), Character(), world.chars[cn].x, world.chars[cn].y, 1, "%s bows deeply.\n",
+                        world.chars[cn].reference);
     chlog(cn, "Bows");
     world.chars[cn].cerrno = ERR_SUCCESS;
 }
 
 void plr_wave(int cn)
 {
-    do_area_notify(cn, 0, world.chars[cn].x, world.chars[cn].y, NT_SEE, cn, 0, 0, 0);
+    game().map.area_notify(Character(cn), Character(), world.chars[cn].x, world.chars[cn].y, NT_SEE, cn, 0, 0, 0);
 
     do_char_log(cn, 2, "You wave happily.\n");
-    do_area_log(cn, 0, world.chars[cn].x, world.chars[cn].y, 1, "%s waves happily.\n", world.chars[cn].reference);
+    game().map.area_log(Character(cn), Character(), world.chars[cn].x, world.chars[cn].y, 1, "%s waves happily.\n",
+                        world.chars[cn].reference);
     chlog(cn, "Waves");
     world.chars[cn].cerrno = ERR_SUCCESS;
 }
@@ -400,7 +402,7 @@ void plr_use(int cn)
 {
     int m, in;
 
-    do_area_notify(cn, 0, world.chars[cn].x, world.chars[cn].y, NT_SEE, cn, 0, 0, 0);
+    game().map.area_notify(Character(cn), Character(), world.chars[cn].x, world.chars[cn].y, NT_SEE, cn, 0, 0, 0);
 
     if (world.chars[cn].dir == DX_UP && world.chars[cn].y > 0) {
         m = world.chars[cn].x + world.chars[cn].y * MAPX - MAPX;
@@ -430,7 +432,7 @@ void plr_use(int cn)
 
 void plr_skill(int cn)
 {
-    do_area_notify(cn, 0, world.chars[cn].x, world.chars[cn].y, NT_SEE, cn, 0, 0, 0);
+    game().map.area_notify(Character(cn), Character(), world.chars[cn].x, world.chars[cn].y, NT_SEE, cn, 0, 0, 0);
 
     skill_driver(cn, world.chars[cn].skill_target2); // skill_driver sets errno
 }
@@ -439,7 +441,7 @@ void plr_drop(int cn)
 {
     int m, in, x, y, tmp, in2;
 
-    do_area_notify(cn, 0, world.chars[cn].x, world.chars[cn].y, NT_SEE, cn, 0, 0, 0);
+    game().map.area_notify(Character(cn), Character(), world.chars[cn].x, world.chars[cn].y, NT_SEE, cn, 0, 0, 0);
 
     in = world.chars[cn].citem;
     if (!in) {
@@ -1496,7 +1498,7 @@ void act_drop(int cn) // drops the current object in front of the character
 void act_idle(int cn)
 {
     if ((world.globals->ticker & 15) == (cn & 15)) {
-        do_area_notify(cn, 0, world.chars[cn].x, world.chars[cn].y, NT_SEE, cn, 0, 0, 0);
+        game().map.area_notify(Character(cn), Character(), world.chars[cn].x, world.chars[cn].y, NT_SEE, cn, 0, 0, 0);
     }
 }
 

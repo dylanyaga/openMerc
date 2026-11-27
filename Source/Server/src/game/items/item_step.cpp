@@ -84,7 +84,7 @@ static void start_trap(int cn, int in)
     case 1:
         chlog(cn, "Stepped on Attack Trigger Trap");
         do_char_log(cn, 0, "You hear a loud croaking noise!\n");
-        do_area_notify(cn, 0, world.items[in].x, world.items[in].y, NT_HITME, cn, 0, 0, 0);
+        game().map.area_notify(Character(cn), Character(), world.items[in].x, world.items[in].y, NT_HITME, cn, 0, 0, 0);
         break;
 
     case 2:
@@ -381,7 +381,7 @@ int step_teleport(int cn, int in)
     world.map[m3].to_ch = 0;
     world.chars[cn].x = m3 % MAPX;
     world.chars[cn].y = m3 / MAPX;
-    do_area_notify(cn, 0, world.chars[cn].x, world.chars[cn].y, NT_SEE, cn, 0, 0, 0);
+    game().map.area_notify(Character(cn), Character(), world.chars[cn].x, world.chars[cn].y, NT_SEE, cn, 0, 0, 0);
 
     fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
     return 2; // TELEPORT_SUCCESS

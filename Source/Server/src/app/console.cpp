@@ -31,6 +31,7 @@
 #include "app/console.h"
 #include "core/world.h"
 #include "app/app.h"
+#include "app/game.h"
 #include "app/lineedit.h"
 
 #define WARNINGS_PER_MINUTE 10
@@ -85,8 +86,8 @@ void Console::announce_shutdown(long left)
     } else {
         snprintf(when, sizeof(when), "%ld seconds", left);
     }
-    do_announce(0, 0, "The server shuts down in %s%s%s\n", when, shutdown_reason.empty() ? "." : ": ",
-                shutdown_reason.c_str());
+    game().announcer.announce(Character(), Character(), "The server shuts down in %s%s%s\n", when,
+                              shutdown_reason.empty() ? "." : ": ", shutdown_reason.c_str());
     xlog("Console: shutdown in %s%s%s", when, shutdown_reason.empty() ? "" : ": ", shutdown_reason.c_str());
 }
 
@@ -101,7 +102,7 @@ void Console::shutdown_countdown(void)
     left = (long)(shutdown_at - time(NULL));
     if (left <= 0) {
         shutdown_at = 0;
-        do_announce(0, 0, "The server is shutting down now.\n");
+        game().announcer.announce(Character(), Character(), "The server is shutting down now.\n");
         xlog("Console: planned shutdown");
         app().request_quit();
         return;
@@ -268,7 +269,7 @@ void Console::cmd_say(const char *text)
         out("Usage: say <text>");
         return;
     }
-    do_announce(0, 0, "Server: %s\n", text);
+    game().announcer.announce(Character(), Character(), "Server: %s\n", text);
     xlog("Console: announced \"%s\"", text);
 }
 
@@ -548,7 +549,7 @@ void Console::cmd_shutdown(const char *args)
             return;
         }
         shutdown_at = 0;
-        do_announce(0, 0, "The shutdown has been cancelled.\n");
+        game().announcer.announce(Character(), Character(), "The shutdown has been cancelled.\n");
         xlog("Console: shutdown cancelled");
         out("Shutdown cancelled.");
         return;

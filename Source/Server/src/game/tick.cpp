@@ -358,16 +358,17 @@ void plr_cmd_turn(int nr)
     cn = player[nr].usnr;
 
     if (IS_BUILDING(cn)) {
-        do_char_log(cn, 3, "x=%d, y=%d, m=%d,light=%d, indoors=%lld, dlight=%d.\n", x, y, x + y * MAPX,
-                    world.map[x + y * MAPX].light, world.map[x + y * MAPX].flags & MF_INDOORS,
-                    world.map[x + y * MAPX].dlight);
+        Character(cn).log(3, "x=%d, y=%d, m=%d,light=%d, indoors=%lld, dlight=%d.\n", x, y, x + y * MAPX,
+                          world.map[x + y * MAPX].light, world.map[x + y * MAPX].flags & MF_INDOORS,
+                          world.map[x + y * MAPX].dlight);
 
-        do_char_log(cn, 3, "ch=%d, to_ch=%d, it=%d.\n", world.map[x + y * MAPX].ch, world.map[x + y * MAPX].to_ch,
-                    world.map[x + y * MAPX].it);
-        do_char_log(cn, 3, "flags=%04X %04X\n", (unsigned int)(world.map[x + y * MAPX].flags >> 32),
-                    (unsigned int)(world.map[x + y * MAPX].flags & 0xFFFF));
+        Character(cn).log(3, "ch=%d, to_ch=%d, it=%d.\n", world.map[x + y * MAPX].ch, world.map[x + y * MAPX].to_ch,
+                          world.map[x + y * MAPX].it);
+        Character(cn).log(3, "flags=%04X %04X\n", (unsigned int)(world.map[x + y * MAPX].flags >> 32),
+                          (unsigned int)(world.map[x + y * MAPX].flags & 0xFFFF));
 
-        do_char_log(cn, 3, "sprite=%d, fsprite=%d\n", world.map[x + y * MAPX].sprite, world.map[x + y * MAPX].fsprite);
+        Character(cn).log(3, "sprite=%d, fsprite=%d\n", world.map[x + y * MAPX].sprite,
+                          world.map[x + y * MAPX].fsprite);
     }
 
     world.chars[cn].attack_cn = 0;
@@ -421,7 +422,7 @@ void plr_cmd_inv(int nr)
                 world.chars[cn].item[n] = world.chars[cn].citem;
             } else {
                 world.chars[cn].misc_action = DR_SINGLEBUILD;
-                do_char_log(cn, 3, "Single mode\n");
+                Character(cn).log(3, "Single mode\n");
             }
         }
         world.chars[cn].citem = tmp;
@@ -506,7 +507,7 @@ void plr_cmd_inv_look(int nr)
     }
     if (IS_BUILDING(cn)) {
         world.chars[cn].citem = world.chars[cn].item[n];
-        do_char_log(cn, 3, "Area mode\n");
+        Character(cn).log(3, "Area mode\n");
         world.chars[cn].misc_action = DR_AREABUILD1;
         return;
     }
@@ -546,7 +547,7 @@ void plr_cmd_drop(int nr)
 
     if (IS_BUILDING(cn)) {
         if (world.chars[cn].misc_action == DR_AREABUILD2) {
-            do_char_log(cn, 3, "Areaend: %d,%d\n", x, y);
+            Character(cn).log(3, "Areaend: %d,%d\n", x, y);
             xs = x;
             ys = y;
             xe = world.chars[cn].misc_target1;
@@ -561,7 +562,7 @@ void plr_cmd_drop(int nr)
                 ye = ys;
                 ys = y;
             }
-            do_char_log(cn, 3, "Area: %d,%d - %d,%d\n", xs, ys, xe, ye);
+            Character(cn).log(3, "Area: %d,%d - %d,%d\n", xs, ys, xe, ye);
 
             for (x = xs; x <= xe; x++) {
                 for (y = ys; y <= ye; y++) {
@@ -574,7 +575,7 @@ void plr_cmd_drop(int nr)
             world.chars[cn].misc_action = DR_AREABUILD2;
             world.chars[cn].misc_target1 = x;
             world.chars[cn].misc_target2 = y;
-            do_char_log(cn, 3, "Areastart: %d,%d\n", x, y);
+            Character(cn).log(3, "Areastart: %d,%d\n", x, y);
         } else if (world.chars[cn].misc_action == DR_SINGLEBUILD) {
             game().builder.drop(x, y, world.chars[cn].citem);
         }
@@ -943,8 +944,8 @@ void plr_cmd_setuser(int nr)
             }
 
             if (flag) {
-                do_char_log(cn, 0, "The name \"%s\" you have chosen for your character %s\n", world.chars[cn].text[0],
-                            reason);
+                Character(cn).log(0, "The name \"%s\" you have chosen for your character %s\n", world.chars[cn].text[0],
+                                  reason);
             } else {
                 strcpy(world.chars[cn].name, world.chars[cn].text[0]);
                 strcpy(world.chars[cn].reference, world.chars[cn].text[0]);
@@ -985,12 +986,13 @@ void plr_cmd_setuser(int nr)
             } else {
                 race_name = "a strange figure";
             }
-            do_char_log(cn, 0, "The description you entered for your character %s, so it has been rejected.\n", reason);
+            Character(cn).log(0, "The description you entered for your character %s, so it has been rejected.\n",
+                              reason);
             sprintf(world.chars[cn].description, "%s is %s. %s looks somewhat nondescript.", world.chars[cn].name,
                     race_name, HE_SHE_CAPITAL(cn));
         }
 
-        do_char_log(cn, 1, "Account data received.\n");
+        Character(cn).log(1, "Account data received.\n");
         plog(nr, "Account data received");
         do_update_char(cn);
         break;
@@ -1108,7 +1110,7 @@ void plr_cmd(int nr)
 
     cn = player[nr].usnr;
     if (world.chars[cn].stunned) {
-        do_char_log(cn, 2, "You have been stunned. You cannot move.\n");
+        Character(cn).log(2, "You have been stunned. You cannot move.\n");
     }
 
     switch (player[nr].inbuf[0]) {
@@ -1279,14 +1281,14 @@ void plr_newlogin(int nr)
 
     plog(nr, "Created new character");
 
-    do_char_log(cn, 1, "%s", intro_msg1);
-    do_char_log(cn, 1, " \n");
-    do_char_log(cn, 1, "%s", intro_msg2);
-    do_char_log(cn, 1, " \n");
-    do_char_log(cn, 1, "%s", intro_msg3);
-    do_char_log(cn, 1, " \n");
-    do_char_log(cn, 1, "%s", intro_msg4);
-    do_char_log(cn, 1, " \n");
+    Character(cn).log(1, "%s", intro_msg1);
+    Character(cn).log(1, " \n");
+    Character(cn).log(1, "%s", intro_msg2);
+    Character(cn).log(1, " \n");
+    Character(cn).log(1, "%s", intro_msg3);
+    Character(cn).log(1, " \n");
+    Character(cn).log(1, "%s", intro_msg4);
+    Character(cn).log(1, " \n");
 
     if (player[nr].passwd[0] && !(world.chars[cn].flags & CF_PASSWD)) {
         god_change_pass(cn, cn, player[nr].passwd);
@@ -1424,21 +1426,21 @@ void plr_login(int nr)
 
     plog(nr, "Login successful");
 
-    do_char_log(cn, 1, "%s", intro_msg1);
-    do_char_log(cn, 1, " \n");
-    do_char_log(cn, 1, "%s", intro_msg2);
-    do_char_log(cn, 1, " \n");
-    do_char_log(cn, 1, "%s", intro_msg3);
-    do_char_log(cn, 1, " \n");
-    do_char_log(cn, 1, "%s", intro_msg4);
-    do_char_log(cn, 1, " \n");
+    Character(cn).log(1, "%s", intro_msg1);
+    Character(cn).log(1, " \n");
+    Character(cn).log(1, "%s", intro_msg2);
+    Character(cn).log(1, " \n");
+    Character(cn).log(1, "%s", intro_msg3);
+    Character(cn).log(1, " \n");
+    Character(cn).log(1, "%s", intro_msg4);
+    Character(cn).log(1, " \n");
 
     if (player[nr].passwd[0] && !(world.chars[cn].flags & CF_PASSWD)) {
         god_change_pass(cn, cn, player[nr].passwd);
     }
 
     if (!(world.chars[cn].flags & CF_CCP) && (world.chars[cn].flags & CF_GOD)) {
-        do_char_log(cn, 0, "Remember, you are invisible!\n");
+        Character(cn).log(0, "Remember, you are invisible!\n");
     }
 
     game().announcer.announce(Character(cn), Character(), "%s entered the game.\n", world.chars[cn].name);
@@ -1465,24 +1467,24 @@ void plr_logout(int cn, int nr, int reason)
         if (reason == LO_EXIT) {
             chlog(cn, "Punished for leaving the game by means of F12");
 
-            do_char_log(cn, 0, " \n");
-            do_char_log(cn, 0, "You are being punished for leaving the game without entering a tavern:\n");
-            do_char_log(cn, 0, " \n");
-            do_char_log(cn, 0, "You have been hit by a demon. You lost %d HP.\n", world.chars[cn].hp[5] * 8 / 10);
+            Character(cn).log(0, " \n");
+            Character(cn).log(0, "You are being punished for leaving the game without entering a tavern:\n");
+            Character(cn).log(0, " \n");
+            Character(cn).log(0, "You have been hit by a demon. You lost %d HP.\n", world.chars[cn].hp[5] * 8 / 10);
             world.chars[cn].a_hp -= world.chars[cn].hp[5] * 800;
             if (world.chars[cn].a_hp < 500) {
-                do_char_log(cn, 0, "The demon killed you.\n");
-                do_char_log(cn, 0, " \n");
+                Character(cn).log(0, "The demon killed you.\n");
+                Character(cn).log(0, " \n");
                 do_char_killed(0, cn);
             } else {
-                do_char_log(cn, 0, " \n");
+                Character(cn).log(0, " \n");
                 if (world.chars[cn].gold / 10 > 0) {
-                    do_char_log(cn, 0, "A demon grabs your purse and removes %dG, %dS.\n",
-                                (world.chars[cn].gold / 10) / 100, (world.chars[cn].gold / 10) % 100);
+                    Character(cn).log(0, "A demon grabs your purse and removes %dG, %dS.\n",
+                                      (world.chars[cn].gold / 10) / 100, (world.chars[cn].gold / 10) % 100);
                 }
                 world.chars[cn].gold -= world.chars[cn].gold / 10;
                 if ((in = world.chars[cn].citem) && (in & 0x80000000)) {
-                    do_char_log(cn, 0, "The demon also takes the money in your hand.\n");
+                    Character(cn).log(0, "The demon also takes the money in your hand.\n");
                     world.chars[cn].citem = 0;
                 }
             }

@@ -574,7 +574,7 @@ void Riddles::count_down(Character riddler)
                 guesser->data[CHD_RIDDLER] = 0;
             }
             guesser_[idx] = 0;
-            do_char_log(riddler.nr(), 1, "%s tells you: Too late! Too late! Try again some time.\n", riddler->name);
+            riddler.log(1, "%s tells you: Too late! Too late! Try again some time.\n", riddler->name);
         }
     }
 }
@@ -697,7 +697,7 @@ int use_lab9_switch(int cn, int in)
     world.items[in].data[IDD_LAB9SWITCH_STATE] = !world.items[in].data[IDD_LAB9SWITCH_STATE];
     game().map.area_sound(Character(), Character(), world.items[in].x, world.items[in].y, 10);
     if (game().riddles.check_door(world.items[in].data[IDD_LAB9SWITCH_BANK])) {
-        do_char_log(cn, 2, "You hear a door open nearby.\n");
+        Character(cn).log(2, "You hear a door open nearby.\n");
     }
     return 1;
 }
@@ -727,7 +727,7 @@ int use_lab9_door(int cn, int in)
         world.items[in].active = 1; // just so it will close for sure
     } else if (!world.items[in].active &&
                ((world.chars[cn].x > world.items[in].x) || (world.chars[cn].y < world.items[in].y))) {
-        do_char_log(cn, 0, "It's locked and no key will open it.\n");
+        Character(cn).log(0, "It's locked and no key will open it.\n");
         return 0;
     }
     game().visibility.reset_go(world.items[in].x, world.items[in].y);

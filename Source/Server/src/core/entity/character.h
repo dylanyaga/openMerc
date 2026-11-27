@@ -5,8 +5,6 @@
 #ifndef OPENMERC_ENTITY_CHARACTER_H
 #define OPENMERC_ENTITY_CHARACTER_H
 
-#include <stdarg.h>
-
 #include "core/data.h"
 #include "core/numbers.h"
 #include "core/entity/ids.h"
@@ -228,7 +226,6 @@ class Character {
 	   yellow, 2 green, 3 blue); only players (and lord guards, who have no
 	   connection) are told (was do_char_log) */
     void log(int font, const char *format, ...) const __attribute__((format(printf, 3, 4)));
-    void vlog(int font, const char *format, va_list args) const;
     /* send <text> to its connection as SV_LOG packets of 15 bytes, the last
 	   one padded with zeros; a link to a connection that belongs to someone
 	   else is dropped (was do_log) */

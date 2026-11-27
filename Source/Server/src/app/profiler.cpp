@@ -112,10 +112,10 @@ void Profiler::report(void) const
                 font = 2;
             }
 
-            do_char_log(cn, font, "%-20.20s %-3.2f%%\n", profname[bestn[n]],
-                        (double)(100.0) / (double)(cycles_per_sec * PROF_FREQ) * (double)(table[bestn[n]]));
+            Character(cn).log(font, "%-20.20s %-3.2f%%\n", profname[bestn[n]],
+                              (double)(100.0) / (double)(cycles_per_sec * PROF_FREQ) * (double)(table[bestn[n]]));
         }
-        do_char_log(cn, 2, " \n");
+        Character(cn).log(2, " \n");
     }
 }
 

@@ -37,17 +37,17 @@ int use_create_item(int cn, int in)
     in2 = god_create_item(n);
 
     if (!god_give_char(in2, cn)) {
-        do_char_log(cn, 0, "Your backpack is full, so you can't take the %s.\n", world.items[in2].reference);
+        Character(cn).log(0, "Your backpack is full, so you can't take the %s.\n", world.items[in2].reference);
         world.items[in2].used = USE_EMPTY;
         return 0;
     }
-    do_char_log(cn, 1, "You got a %s.\n", world.items[in2].reference);
+    Character(cn).log(1, "You got a %s.\n", world.items[in2].reference);
     chlog(cn, "Got %s from %s", world.items[in2].name, world.items[in].name);
 
     if (world.items[in].data[IDD_CREATE_PERSONAL] && world.items[in].driver == IDR_PERSONALCHEST) {
         char buf[300];
 
-        do_char_log(cn, 0, "You feel yourself form a magical connection with the %s.\n", world.items[in2].reference);
+        Character(cn).log(0, "You feel yourself form a magical connection with the %s.\n", world.items[in2].reference);
         world.items[in2].data[IDD_PERSONAL_OWNER] = cn;
 
         sprintf(buf, "%s Engraved in it are the letters \"%s\".", world.items[in2].description, world.chars[cn].name);
@@ -76,7 +76,7 @@ int use_create_gold(int cn, int in)
 
     n = world.items[in].data[IDD_GOLDCHEST_AMOUNT];
 
-    do_char_log(cn, 1, "You got a %dG.\n", n);
+    Character(cn).log(1, "You got a %dG.\n", n);
     chlog(cn, "Got %dG from %s", n, world.items[in].name);
     world.chars[cn].gold += n * 100;
 
@@ -110,11 +110,11 @@ int use_create_item2(int cn, int in)
     in2 = god_create_item(n);
 
     if (!god_give_char(in2, cn)) {
-        do_char_log(cn, 0, "Your backpack is full, so you can't take the %s.\n", world.items[in2].reference);
+        Character(cn).log(0, "Your backpack is full, so you can't take the %s.\n", world.items[in2].reference);
         world.items[in2].used = USE_EMPTY;
         return 0;
     }
-    do_char_log(cn, 1, "You got a %s.\n", world.items[in2].reference);
+    Character(cn).log(1, "You got a %s.\n", world.items[in2].reference);
     chlog(cn, "Got %s from %s", world.items[in2].name, world.items[in].name);
 
     world.items[in3].used = USE_EMPTY;
@@ -172,16 +172,16 @@ int use_create_item3(int cn, int in)
     }
 
     if (!in2) {
-        do_char_log(cn, 1, "It's empty...\n");
+        Character(cn).log(1, "It's empty...\n");
         return 1;
     }
 
     if (!god_give_char(in2, cn)) {
-        do_char_log(cn, 0, "Your backpack is full, so you can't take anything.\n");
+        Character(cn).log(0, "Your backpack is full, so you can't take anything.\n");
         world.items[in2].used = USE_EMPTY;
         return 0;
     }
-    do_char_log(cn, 1, "You got a %s.\n", world.items[in2].reference);
+    Character(cn).log(1, "You got a %s.\n", world.items[in2].reference);
     chlog(cn, "Got %s from %s", world.items[in2].name, world.items[in].name);
 
     return 1;
@@ -196,20 +196,20 @@ int use_bag(int cn, int in)
 
     // prevent graverobbing by the unauthorized
     if (owner && owner != cn && !may_attack_msg(cn, owner, 0) && world.chars[owner].data[CHD_ALLOW] != cn) {
-        do_char_log(cn, 0,
-                    "This is %s's grave, not yours. "
-                    "You may only search it with %s permission.\n",
-                    world.chars[owner].name, HIS_HER(owner));
+        Character(cn).log(0,
+                          "This is %s's grave, not yours. "
+                          "You may only search it with %s permission.\n",
+                          world.chars[owner].name, HIS_HER(owner));
         if (IS_ACTIVECHAR(co) && world.chars[owner].x) {
-            do_char_log(owner, 0,
-                        "%s just tried to search your grave. "
-                        "You must #ALLOW %s if you want %s to.\n",
-                        world.chars[cn].name, world.chars[cn].name, HIM_HER(cn));
+            Character(owner).log(0,
+                                 "%s just tried to search your grave. "
+                                 "You must #ALLOW %s if you want %s to.\n",
+                                 world.chars[cn].name, world.chars[cn].name, HIM_HER(cn));
         }
         return 0;
     }
 
-    do_char_log(cn, 1, "You search the remains of %s.\n", world.chars[co].reference);
+    Character(cn).log(1, "You search the remains of %s.\n", world.chars[co].reference);
     do_look_char(cn, co, 0, 0, 1);
     return 1;
 }
@@ -284,7 +284,7 @@ int use_pile(int cn, int in)
         if (world.items[in2].flags & IF_TAKE) // takeable object?
         {
             god_give_char(in2, cn);
-            do_char_log(cn, 0, "You've found a %s!\n", world.items[in2].reference);
+            Character(cn).log(0, "You've found a %s!\n", world.items[in2].reference);
         } else // no? then it's an object which creates a monster
         {
             god_drop_item(in2, x, y);
@@ -304,20 +304,20 @@ int use_garbage(int cn, int in)
     /* if no character, do nothing */
 
     if ((in2 = world.chars[cn].citem) == 0) {
-        do_char_log(cn, 1, "You feel that you could dispose of unwanted items in this digusting garbage can.\n");
+        Character(cn).log(1, "You feel that you could dispose of unwanted items in this digusting garbage can.\n");
         return 0;
     }
     if (in2 & 0x80000000) {
         val = in2 & 0x7fffffff;
         world.chars[cn].citem = 0;
 
-        do_char_log(cn, 1, "You disposed of %u gold and %u silver.\n", val / 100, val % 100);
+        Character(cn).log(1, "You disposed of %u gold and %u silver.\n", val / 100, val % 100);
     } else {
         world.chars[cn].citem = 0;
         world.items[in2].used = USE_EMPTY;
         /* JC, 000615: set item in hand to nothing, effectively destroying it */
 
-        do_char_log(cn, 1, "You disposed of the %s.\n", world.items[in2].reference);
+        Character(cn).log(1, "You disposed of the %s.\n", world.items[in2].reference);
     }
 
     return 1;

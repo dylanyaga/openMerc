@@ -25,7 +25,7 @@ int use_shrine(int cn, int in)
     }
 
     if ((in2 = world.chars[cn].citem) == 0) {
-        do_char_log(cn, 1, "You get the feeling that it would be apropriate to give the gods a present.\n");
+        Character(cn).log(1, "You get the feeling that it would be apropriate to give the gods a present.\n");
         return 0;
     }
 
@@ -35,11 +35,11 @@ int use_shrine(int cn, int in)
 
         if (strcmp(world.items[in2].description, "ONE FIRE POINT") == 0) {
             world.chars[cn].data[CHD_FIREPOINTS]++;
-            do_char_log(cn, 1, "One fire point accounted for. You now have %d fire points.\n",
-                        world.chars[cn].data[CHD_FIREPOINTS]);
+            Character(cn).log(1, "One fire point accounted for. You now have %d fire points.\n",
+                              world.chars[cn].data[CHD_FIREPOINTS]);
         } else {
-            do_char_log(cn, 1, "Err, that's a fake point. You have %d fire points.\n",
-                        world.chars[cn].data[CHD_FIREPOINTS]);
+            Character(cn).log(1, "Err, that's a fake point. You have %d fire points.\n",
+                              world.chars[cn].data[CHD_FIREPOINTS]);
         }
 
         world.items[in2].used = USE_EMPTY;
@@ -73,19 +73,20 @@ int use_shrine(int cn, int in)
             }
         }
         if (equal > 1) {
-            do_char_log(cn, 1, "Your rank is %d, there are %d participating players of the same rank, %d are worse.\n",
-                        better + 1, equal - 1, worse);
+            Character(cn).log(1,
+                              "Your rank is %d, there are %d participating players of the same rank, %d are worse.\n",
+                              better + 1, equal - 1, worse);
         } else {
-            do_char_log(cn, 1, "Your rank is %d and %d participating players are worse.\n", better + 1, worse);
+            Character(cn).log(1, "Your rank is %d and %d participating players are worse.\n", better + 1, worse);
         }
 
-        do_char_log(cn, 1, " \n");
+        Character(cn).log(1, " \n");
 
         if (bestcount == 1) {
-            do_char_log(cn, 1, "First place holder is %s with %d fire points.\n", world.chars[bestcn].name, bestval);
+            Character(cn).log(1, "First place holder is %s with %d fire points.\n", world.chars[bestcn].name, bestval);
         } else {
-            do_char_log(cn, 1, "First place is shared by %d players, all with %d fire points:\n", bestcount, bestval);
-            do_char_log(cn, 1, " \n");
+            Character(cn).log(1, "First place is shared by %d players, all with %d fire points:\n", bestcount, bestval);
+            Character(cn).log(1, " \n");
             for (m = 1; m < MAXCHARS; m++) {
                 if (!IS_USEDCHAR(m)) {
                     continue;
@@ -98,11 +99,11 @@ int use_shrine(int cn, int in)
                 }
 
                 if (world.chars[m].data[CHD_FIREPOINTS] == bestval) {
-                    do_char_log(cn, 1, "%s\n", world.chars[m].name);
+                    Character(cn).log(1, "%s\n", world.chars[m].name);
                 }
             }
         }
-        do_char_log(cn, 1, " \n");
+        Character(cn).log(1, " \n");
 
         return 0;
     }
@@ -128,30 +129,30 @@ int use_shrine(int cn, int in)
     if (val >= rank) {
         if (world.chars[cn].a_mana < world.chars[cn].mana[5] * 1000) {
             world.chars[cn].a_mana = world.chars[cn].mana[5] * 1000;
-            do_char_log(cn, 0, "You feel the hand of the Goddess of Magic touch your mind.\n");
+            Character(cn).log(0, "You feel the hand of the Goddess of Magic touch your mind.\n");
             fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
         }
 
         if (val >= rank * 64) {
             //                      world.chars[cn].luck+=64;
-            do_char_log(cn, 1, "The gods are madly in love with your offer.\n");
+            Character(cn).log(1, "The gods are madly in love with your offer.\n");
         } else if (val >= rank * 32) {
             //                      world.chars[cn].luck+=32;
-            do_char_log(cn, 1, "The gods love your offer very much.\n");
+            Character(cn).log(1, "The gods love your offer very much.\n");
         } else if (val >= rank * 16) {
             //                      world.chars[cn].luck+=16;
-            do_char_log(cn, 1, "The gods love your offer.\n");
+            Character(cn).log(1, "The gods love your offer.\n");
         } else if (val >= rank * 8) {
             //                      world.chars[cn].luck+=8;
-            do_char_log(cn, 1, "The gods are very pleased with your offer.\n");
+            Character(cn).log(1, "The gods are very pleased with your offer.\n");
         } else if (val >= rank * 4) {
             //                      world.chars[cn].luck+=4;
-            do_char_log(cn, 1, "The gods are pleased with your offer.\n");
+            Character(cn).log(1, "The gods are pleased with your offer.\n");
         } else if (val >= rank * 2) {
             //                      world.chars[cn].luck+=2;
-            do_char_log(cn, 1, "The gods deemed your offer apropriate.\n");
+            Character(cn).log(1, "The gods deemed your offer apropriate.\n");
         } else {
-            do_char_log(cn, 1, "The gods accepted your offer.\n");
+            Character(cn).log(1, "The gods accepted your offer.\n");
         }
         if (val && rank) {
             m = val / rank;
@@ -165,30 +166,30 @@ int use_shrine(int cn, int in)
         }
     } else {
         if (val < rank / 8) {
-            do_char_log(cn, 1, "You have angered the gods with your unworthy gift.\n");
+            Character(cn).log(1, "You have angered the gods with your unworthy gift.\n");
             world.chars[cn].luck -= 2;
         } else if (val < rank / 4) {
-            do_char_log(cn, 1, "The gods sneer at your gift.\n");
+            Character(cn).log(1, "The gods sneer at your gift.\n");
             world.chars[cn].luck--;
         } else if (val < rank / 2) {
-            do_char_log(cn, 1, "The gods think you're cheap.\n");
+            Character(cn).log(1, "The gods think you're cheap.\n");
         } else {
-            do_char_log(cn, 1, "You feel that it takes more than this to please the gods.\n");
+            Character(cn).log(1, "You feel that it takes more than this to please the gods.\n");
         }
     }
 
-    do_char_log(cn, 1, " \n");
+    Character(cn).log(1, " \n");
 
     if (world.chars[cn].luck < -10000) {
-        do_char_log(cn, 1, "You feel that the gods are mad at you.\n");
+        Character(cn).log(1, "You feel that the gods are mad at you.\n");
     } else if (world.chars[cn].luck < 0) {
-        do_char_log(cn, 1, "You feel that the gods are angry at you.\n");
+        Character(cn).log(1, "You feel that the gods are angry at you.\n");
     } else if (world.chars[cn].luck < 100) {
-        do_char_log(cn, 1, "You feel that the gods stance towards you is neutral.\n");
+        Character(cn).log(1, "You feel that the gods stance towards you is neutral.\n");
     } else if (world.chars[cn].luck < 1000) {
-        do_char_log(cn, 1, "You feel that the gods are pleased with you.\n");
+        Character(cn).log(1, "You feel that the gods are pleased with you.\n");
     } else {
-        do_char_log(cn, 1, "You feel that the gods are very fond of you.\n");
+        Character(cn).log(1, "You feel that the gods are very fond of you.\n");
     }
 
     return 1;
@@ -241,7 +242,7 @@ int use_seyan_shrine(int cn, int in)
     }
 
     if (!(world.chars[cn].kindred & KIN_SEYAN_DU)) {
-        do_char_log(cn, 0, "You have the feeling you're in the wrong place here.\n");
+        Character(cn).log(0, "You have the feeling you're in the wrong place here.\n");
         return 0;
     }
 
@@ -269,21 +270,21 @@ int use_seyan_shrine(int cn, int in)
         }
 
         if (world.chars[cn].luck < 50) {
-            do_char_log(cn, 0, "Kwai, the great goddess of war, deemed you unworthy to receive a new blade.\n");
+            Character(cn).log(0, "Kwai, the great goddess of war, deemed you unworthy to receive a new blade.\n");
             return 0;
         }
 
         in2 = god_create_item(IT_SEYANSWORD);
         god_give_char(in2, cn);
         world.items[in2].data[IDD_SEYANSWORD_OWNER] = cn;
-        do_char_log(cn, 0, "Kwai, the great goddess of war, deemed you worthy to receive a new blade.\n");
+        Character(cn).log(0, "Kwai, the great goddess of war, deemed you worthy to receive a new blade.\n");
         world.chars[cn].luck -= 50;
     }
 
     if (!(world.chars[cn].data[CHD_SEYANSHRINES] & world.items[in].data[IDD_SEYANSHRINE_BIT])) {
         world.chars[cn].data[CHD_SEYANSHRINES] |= world.items[in].data[IDD_SEYANSHRINE_BIT];
 
-        do_char_log(cn, 0, "You found a new shrine of Kwai!\n");
+        Character(cn).log(0, "You found a new shrine of Kwai!\n");
         world.chars[cn].luck += 10;
     }
 
@@ -293,7 +294,7 @@ int use_seyan_shrine(int cn, int in)
         }
     }
 
-    do_char_log(cn, 1, "You have visited %d of the 20 shrines of Kwai.\n", bits);
+    Character(cn).log(1, "You have visited %d of the 20 shrines of Kwai.\n", bits);
 
     world.items[in2].weapon[0] = 15 + bits * 4;
     world.items[in2].flags |= IF_UPDATE;
@@ -321,13 +322,13 @@ int use_lab8_shrine(int cn, int in)
     }
 
     if ((offer = world.chars[cn].citem) == 0) {
-        do_char_log(cn, 1, "You get the feeling that it would be apropriate to give the Goddess a present.\n");
+        Character(cn).log(1, "You get the feeling that it would be apropriate to give the Goddess a present.\n");
         return 0;
     }
 
     /* CS, 991130: Forgot to check for money here. <Slap Elrac> */
     if ((offer & 0x80000000) || (world.items[offer].temp != world.items[in].data[IDD_L8SHRINE_OFFER])) {
-        do_char_log(cn, 1, "The Goddess only wants her property back, and rejects your offer.\n");
+        Character(cn).log(1, "The Goddess only wants her property back, and rejects your offer.\n");
         return 0;
     }
 
@@ -341,7 +342,7 @@ int use_lab8_shrine(int cn, int in)
         world.chars[cn].citem = gift;
         world.items[gift].carried = cn;
     }
-    do_char_log(cn, 1, "The Goddess has given you a %s in return!\n", world.items[gift].reference);
+    Character(cn).log(1, "The Goddess has given you a %s in return!\n", world.items[gift].reference);
 
     return 1;
 }
@@ -360,18 +361,18 @@ int use_lab8_moneyshrine(int cn, int in)
     }
 
     if ((offer = world.chars[cn].citem) == 0) {
-        do_char_log(cn, 1, "You get the feeling that it would be apropriate to give the Goddess a present.\n");
+        Character(cn).log(1, "You get the feeling that it would be apropriate to give the Goddess a present.\n");
         return 0;
     }
 
     if ((offer & 0x80000000) == 0) {
-        do_char_log(cn, 1, "Only money is accepted at this shrine.\n");
+        Character(cn).log(1, "Only money is accepted at this shrine.\n");
         return 0;
     }
 
     offer &= 0x7fffffff;
     if ((unsigned int)offer < world.items[in].data[IDD_MONEYSHRINE_PRICE]) {
-        do_char_log(cn, 1, "Your offering is not sufficient, and was rejected.\n");
+        Character(cn).log(1, "Your offering is not sufficient, and was rejected.\n");
         return 0;
     }
 
@@ -381,7 +382,7 @@ int use_lab8_moneyshrine(int cn, int in)
     god_transfer_char(cn, world.items[in].data[IDD_MONEYSHRINE_X], world.items[in].data[IDD_MONEYSHRINE_Y]);
     if (world.chars[cn].a_mana < world.chars[cn].mana[5] * 1000) {
         world.chars[cn].a_mana = world.chars[cn].mana[5] * 1000;
-        do_char_log(cn, 0, "You feel the hand of the Goddess of Magic touch your mind.\n");
+        Character(cn).log(0, "You feel the hand of the Goddess of Magic touch your mind.\n");
         fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
     }
     return 1;
@@ -390,11 +391,11 @@ int use_lab8_moneyshrine(int cn, int in)
 static void change_to_archtemplar(int cn)
 {
     if (world.chars[cn].attrib[AT_AGIL][0] < 90) {
-        do_char_log(cn, 1, "Your agility is too low. There is still room for improvement.\n");
+        Character(cn).log(1, "Your agility is too low. There is still room for improvement.\n");
         return;
     }
     if (world.chars[cn].attrib[AT_STREN][0] < 90) {
-        do_char_log(cn, 1, "Your strength is too low. There is still room for improvement.\n");
+        Character(cn).log(1, "Your strength is too low. There is still room for improvement.\n");
         return;
     }
 
@@ -404,17 +405,17 @@ static void change_to_archtemplar(int cn)
         god_minor_racechange(cn, 549);
     }
 
-    do_char_log(cn, 1, "You are truly worthy to become a Archtemplar. Congratulations, %s.\n", world.chars[cn].name);
+    Character(cn).log(1, "You are truly worthy to become a Archtemplar. Congratulations, %s.\n", world.chars[cn].name);
 }
 
 static void change_to_archharakim(int cn)
 {
     if (world.chars[cn].attrib[AT_WILL][0] < 90) {
-        do_char_log(cn, 1, "Your willpower is too low. There is still room for improvement.\n");
+        Character(cn).log(1, "Your willpower is too low. There is still room for improvement.\n");
         return;
     }
     if (world.chars[cn].attrib[AT_INT][0] < 90) {
-        do_char_log(cn, 1, "Your intuition is too low. There is still room for improvement.\n");
+        Character(cn).log(1, "Your intuition is too low. There is still room for improvement.\n");
         return;
     }
 
@@ -424,17 +425,17 @@ static void change_to_archharakim(int cn)
         god_minor_racechange(cn, 550);
     }
 
-    do_char_log(cn, 1, "You are truly worthy to become a Archharakim. Congratulations, %s.\n", world.chars[cn].name);
+    Character(cn).log(1, "You are truly worthy to become a Archharakim. Congratulations, %s.\n", world.chars[cn].name);
 }
 
 static void change_to_warrior(int cn)
 {
     if (world.chars[cn].attrib[AT_AGIL][0] < 60) {
-        do_char_log(cn, 1, "Your agility is too low. There is still room for improvement.\n");
+        Character(cn).log(1, "Your agility is too low. There is still room for improvement.\n");
         return;
     }
     if (world.chars[cn].attrib[AT_STREN][0] < 60) {
-        do_char_log(cn, 1, "Your strength is too low. There is still room for improvement.\n");
+        Character(cn).log(1, "Your strength is too low. There is still room for improvement.\n");
         return;
     }
 
@@ -444,17 +445,17 @@ static void change_to_warrior(int cn)
         god_minor_racechange(cn, 552);
     }
 
-    do_char_log(cn, 1, "You are truly worthy to become a Warrior. Congratulations, %s.\n", world.chars[cn].name);
+    Character(cn).log(1, "You are truly worthy to become a Warrior. Congratulations, %s.\n", world.chars[cn].name);
 }
 
 static void change_to_sorcerer(int cn)
 {
     if (world.chars[cn].attrib[AT_WILL][0] < 60) {
-        do_char_log(cn, 1, "Your willpower is too low. There is still room for improvement.\n");
+        Character(cn).log(1, "Your willpower is too low. There is still room for improvement.\n");
         return;
     }
     if (world.chars[cn].attrib[AT_INT][0] < 60) {
-        do_char_log(cn, 1, "Your intuition is too low. There is still room for improvement.\n");
+        Character(cn).log(1, "Your intuition is too low. There is still room for improvement.\n");
         return;
     }
 
@@ -464,7 +465,7 @@ static void change_to_sorcerer(int cn)
         god_minor_racechange(cn, 551);
     }
 
-    do_char_log(cn, 1, "You are truly worthy to become a Sorcerer. Congratulations, %s.\n", world.chars[cn].name);
+    Character(cn).log(1, "You are truly worthy to become a Sorcerer. Congratulations, %s.\n", world.chars[cn].name);
 }
 
 int shrine_of_change(int cn, int in)
@@ -476,7 +477,7 @@ int shrine_of_change(int cn, int in)
     }
 
     if (!(in2 = world.chars[cn].citem) || in2 & 0x80000000) {
-        do_char_log(cn, 1, "Read the notes, my friend.\n");
+        Character(cn).log(1, "Read the notes, my friend.\n");
         return 0;
     }
 
@@ -487,7 +488,7 @@ int shrine_of_change(int cn, int in)
         } else if (world.chars[cn].kindred & KIN_HARAKIM) {
             change_to_archharakim(cn);
         } else {
-            do_char_log(cn, 1, "You are neither Templar nor Harakim.\n");
+            Character(cn).log(1, "You are neither Templar nor Harakim.\n");
         }
         return 0;
     }
@@ -497,7 +498,7 @@ int shrine_of_change(int cn, int in)
         if (world.chars[cn].kindred & KIN_MERCENARY) {
             change_to_warrior(cn);
         } else {
-            do_char_log(cn, 1, "You are not a Mercenary.\n");
+            Character(cn).log(1, "You are not a Mercenary.\n");
         }
         return 0;
     }
@@ -507,10 +508,10 @@ int shrine_of_change(int cn, int in)
         if (world.chars[cn].kindred & KIN_MERCENARY) {
             change_to_sorcerer(cn);
         } else {
-            do_char_log(cn, 1, "You are not a Mercenary.\n");
+            Character(cn).log(1, "You are not a Mercenary.\n");
         }
         return 0;
     }
-    do_char_log(cn, 1, "Read the notes, my friend.\n");
+    Character(cn).log(1, "Read the notes, my friend.\n");
     return 0;
 }

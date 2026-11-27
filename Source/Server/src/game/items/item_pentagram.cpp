@@ -138,8 +138,8 @@ static void solved_pentagram(int cn, int in)
     bonus = (world.items[in].data[IDD_PENTA_NUMBER] * world.items[in].data[IDD_PENTA_NUMBER] * 3) / 7 + 1;
     world.chars[cn].data[CHD_PENTEXP] += bonus;
 
-    do_char_log(cn, 0, "You solved the pentagram quest. Congratulations! You will get %d bonus experience points.\n",
-                bonus);
+    Character(cn).log(0, "You solved the pentagram quest. Congratulations! You will get %d bonus experience points.\n",
+                      bonus);
     chlog(cn, "Solved pentagram quest");
 
     for (n = 1; n < MAXCHARS; n++) {
@@ -152,7 +152,7 @@ static void solved_pentagram(int cn, int in)
 
         if (world.chars[n].used == USE_ACTIVE) {
             if (n != cn) {
-                do_char_log(n, 0, "%s solved the pentagram quest!\n", world.chars[cn].name);
+                Character(n).log(0, "%s solved the pentagram quest!\n", world.chars[cn].name);
             }
         }
 
@@ -187,7 +187,7 @@ int use_pentagram(int cn, int in)
 
     if (world.items[in].active) {
         if (cn) {
-            do_char_log(cn, 0, "This pentagram is already active.\n");
+            Character(cn).log(0, "This pentagram is already active.\n");
         } else {
             for (m = 1; m < 4; m++) {
                 if ((co = world.items[in].data[m]) == 0 || world.chars[co].data[0] != in ||
@@ -214,8 +214,8 @@ int use_pentagram(int cn, int in)
     }
 
     if (r1 > r2) {
-        do_char_log(cn, 0, "You cannot use this pentagram. It is reserved for rank %s and below.\n",
-                    rank_name[min(23, max(0, r2))]);
+        Character(cn).log(0, "You cannot use this pentagram. It is reserved for rank %s and below.\n",
+                          rank_name[min(23, max(0, r2))]);
         return 0;
     }
 
@@ -223,8 +223,8 @@ int use_pentagram(int cn, int in)
     world.items[in].data[IDD_PENTA_ACTIVATOR] = cn;
     world.items[in].duration = -1;
 
-    do_char_log(cn, 1, "You activated the pentagram with the value %d. It is worth %d experience point%s.\n", v,
-                (v * v) / 7 + 1, v == 1 ? "" : "s");
+    Character(cn).log(1, "You activated the pentagram with the value %d. It is worth %d experience point%s.\n", v,
+                      (v * v) / 7 + 1, v == 1 ? "" : "s");
 
     for (n = 1; n < MAXITEM; n++) {
         if (world.items[n].used == USE_EMPTY) {
@@ -282,22 +282,22 @@ int use_pentagram(int cn, int in)
     }
 
     if (b[0]) {
-        do_char_log(cn, 1, "You're holding:\n");
+        Character(cn).log(1, "You're holding:\n");
     }
 
     for (n = 0; n < 5; n++) {
         if (b[n]) {
-            do_char_log(cn, 1, "Pentagram %3d, worth %5d point%s.\n", bv[n], (bv[n] * bv[n]) / 7 + 1,
-                        bv[n] == 1 ? "" : "s");
+            Character(cn).log(1, "Pentagram %3d, worth %5d point%s.\n", bv[n], (bv[n] * bv[n]) / 7 + 1,
+                              bv[n] == 1 ? "" : "s");
             exp += (bv[n] * bv[n]) / 7 + 1;
         }
     }
     world.chars[cn].data[CHD_PENTEXP] = exp;
-    do_char_log(cn, 1,
-                "Your pentagrammas are worth a total of %d experience points. Note that only the highest 5 "
-                "pentagrammas count towards your experience bonus.\n",
-                exp);
-    do_char_log(cn, 1, "There are %d pentagrammas total, of which %d are active.\n", tot, act);
+    Character(cn).log(1,
+                      "Your pentagrammas are worth a total of %d experience points. Note that only the highest 5 "
+                      "pentagrammas count towards your experience bonus.\n",
+                      exp);
+    Character(cn).log(1, "There are %d pentagrammas total, of which %d are active.\n", tot, act);
 
     chlog(cn, "Activated pentagram %d (%d of %d)", world.items[in].data[IDD_PENTA_NUMBER], act,
           game().pentagrams.needed());
@@ -323,7 +323,7 @@ int use_blook_penta(int cn, int in)
         return 0;
     }
 
-    do_char_log(cn, 1, "You try to wipe off the blood, but it seems to be coming back slowly.\n");
+    Character(cn).log(1, "You try to wipe off the blood, but it seems to be coming back slowly.\n");
     world.items[in].data[IDD_BLOODPENTA_STATE] = 1;
     world.items[in].sprite[0] =
             world.items[in].data[IDD_BLOODPENTA_SPRITE] + world.items[in].data[IDD_BLOODPENTA_STATE];

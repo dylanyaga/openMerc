@@ -289,13 +289,13 @@ void Map::place(Character c) // set character to map and remove target character
             if (!c.has(CF_NOMAGIC)) {
                 c->flags |= CF_NOMAGIC;
                 remove_spells(c.nr());
-                do_char_log(c.nr(), 0, "You feel your magic fail.\n");
+                c.log(0, "You feel your magic fail.\n");
             }
         } else {
             if (c.has(CF_NOMAGIC)) {
                 c->flags &= ~CF_NOMAGIC;
                 do_update_char(c.nr());
-                do_char_log(c.nr(), 0, "You feel your magic return.\n");
+                c.log(0, "You feel your magic return.\n");
             }
         }
     }
@@ -309,7 +309,7 @@ void Map::place(Character c) // set character to map and remove target character
         }
 
         if (t.has(MF_DEATHTRAP)) {
-            do_char_log(c.nr(), 0, "You entered a Deathtrap. You are dead!\n");
+            c.log(0, "You entered a Deathtrap. You are dead!\n");
             chlog(c.nr(), "entered a Deathtrap");
             do_char_killed(0, c.nr());
             return;

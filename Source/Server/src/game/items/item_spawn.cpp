@@ -455,7 +455,7 @@ int use_gargoyle(int cn, int in)
     cc = god_create_char(325, 1);
     if (!god_drop_char_fuzzy(cc, world.chars[cn].x, world.chars[cn].y)) {
         world.chars[cc].used = USE_EMPTY;
-        do_char_log(cn, 0, "The Gargoyle could not materialize.\n");
+        Character(cn).log(0, "The Gargoyle could not materialize.\n");
         return 0;
     }
 
@@ -486,7 +486,7 @@ int use_grolm(int cn, int in)
     cc = god_create_char(577, 1);
     if (!god_drop_char_fuzzy(cc, world.chars[cn].x, world.chars[cn].y)) {
         world.chars[cc].used = USE_EMPTY;
-        do_char_log(cn, 0, "The Grolm could not materialize.\n");
+        Character(cn).log(0, "The Grolm could not materialize.\n");
         return 0;
     }
 

@@ -25,7 +25,7 @@ static void trap1(int cn, int in)
     if ((n = world.items[in].data[IDD_TRAP_LINK])) {
         in = world.map[n].it;
         if (!in || world.items[in].active || world.items[in].data[0]) {
-            do_char_log(cn, 0, "You stepped on a trap, but nothing happened!\n");
+            Character(cn).log(0, "You stepped on a trap, but nothing happened!\n");
             return;
         }
     }
@@ -34,13 +34,13 @@ static void trap1(int cn, int in)
     in = world.chars[cn].worn[n];
 
     if (in) {
-        do_char_log(cn, 0, "You triggered an acid attack. Your %s desintegrated.\n", world.items[in].name);
+        Character(cn).log(0, "You triggered an acid attack. Your %s desintegrated.\n", world.items[in].name);
         chlog(cn, "Stepped on Acid Trap, %s (t=%d) vanished", world.items[in].name, world.items[in].temp);
         world.items[in].used = USE_EMPTY;
         world.chars[cn].worn[n] = 0;
         do_update_char(cn);
     } else {
-        do_char_log(cn, 0, "You triggered an acid attack, but it hit only your skin.\n");
+        Character(cn).log(0, "You triggered an acid attack, but it hit only your skin.\n");
         chlog(cn, "Stepped on Acid Trap");
         do_hurt(0, cn, 350, 0);
     }
@@ -77,13 +77,13 @@ static void start_trap(int cn, int in)
     switch (world.items[in].data[IDD_TRAP_TYPE]) {
     case 0:
         chlog(cn, "Stepped on Arrow Trap");
-        do_char_log(cn, 0, "You feel a sudden pain!\n");
+        Character(cn).log(0, "You feel a sudden pain!\n");
         do_hurt(0, cn, 250, 0);
         break;
 
     case 1:
         chlog(cn, "Stepped on Attack Trigger Trap");
-        do_char_log(cn, 0, "You hear a loud croaking noise!\n");
+        Character(cn).log(0, "You hear a loud croaking noise!\n");
         game().map.area_notify(Character(cn), Character(), world.items[in].x, world.items[in].y, NT_HITME, cn, 0, 0, 0);
         break;
 
@@ -97,7 +97,7 @@ static void start_trap(int cn, int in)
         trap2(cn, 324);
         break;
     default:
-        do_char_log(cn, 0, "Phew. Must be your lucky day today.\n");
+        Character(cn).log(0, "Phew. Must be your lucky day today.\n");
         break;
     }
 }
@@ -107,7 +107,7 @@ int step_trap(int cn, int in)
     if (world.chars[cn].flags & (CF_PLAYER)) {
         start_trap(cn, in);
     } else {
-        do_char_log(cn, 0, "You stepped on a trap. Fortunately, nothing happened.\n");
+        Character(cn).log(0, "You stepped on a trap. Fortunately, nothing happened.\n");
     }
 
     return 0;
@@ -132,7 +132,7 @@ int step_portal1_lab13(int cn, int in)
     if (!(world.chars[cn].kindred & KIN_HARAKIM) && !(world.chars[cn].kindred & KIN_TEMPLAR) &&
         !(world.chars[cn].kindred & KIN_MERCENARY) && !(world.chars[cn].kindred & KIN_SORCERER) &&
         !(world.chars[cn].kindred & KIN_WARRIOR)) {
-        do_char_log(cn, 0, "This portal opens only for Harakim, Templars, Mercenaries, Warrior and Sorcerers.\n");
+        Character(cn).log(0, "This portal opens only for Harakim, Templars, Mercenaries, Warrior and Sorcerers.\n");
         return -1;
     }
 
@@ -153,7 +153,7 @@ int step_portal1_lab13(int cn, int in)
     }
 
     if (flag) {
-        do_char_log(cn, 0, "You may not pass unless you leave all your items behind.\n");
+        Character(cn).log(0, "You may not pass unless you leave all your items behind.\n");
         return -1;
     }
 
@@ -201,12 +201,12 @@ int step_portal2_lab13(int cn, int in)
     }
 
     if (flag == 2) {
-        do_char_log(cn, 0, "The Final Test is waiting for a certain item to expire, please try again later.\n");
+        Character(cn).log(0, "The Final Test is waiting for a certain item to expire, please try again later.\n");
         return -1;
     }
 
     if (flag) {
-        do_char_log(cn, 0, "You may not pass while another player is inside.\n");
+        Character(cn).log(0, "You may not pass while another player is inside.\n");
         return -1;
     }
 
@@ -223,12 +223,12 @@ int step_portal2_lab13(int cn, int in)
         break;
     }
     if (!flag) {
-        do_char_log(cn, 0, "The Gatekeeper is currently busy. Please try again in a few minutes.\n");
+        Character(cn).log(0, "The Gatekeeper is currently busy. Please try again in a few minutes.\n");
         return -1;
     }
 
     if (!world.items[IN_LAB13DOOR].data[IDD_DOOR_LOCKED]) {
-        do_char_log(cn, 0, "The doors aren't closed again yet. Please try again in a few minutes.\n");
+        Character(cn).log(0, "The doors aren't closed again yet. Please try again in a few minutes.\n");
         return -1;
     }
 
@@ -274,7 +274,7 @@ int step_portal_arena(int cn, int in)
     }
 
     if (flag) {
-        do_char_log(cn, 1, "A winner! You gain one arena-rank!\n");
+        Character(cn).log(1, "A winner! You gain one arena-rank!\n");
         world.chars[cn].data[CHD_ARENAMONSTER]++;
         world.chars[cn].data[23] = 1; // (sic) arena "fight running" flag in the CHD_KILLS_BELOW slot
         return 1;
@@ -283,7 +283,7 @@ int step_portal_arena(int cn, int in)
     nr = world.chars[cn].data[CHD_ARENAMONSTER];
     nr += CT_PENTA1ST;
     if (nr > CT_ARENALAST) {
-        do_char_log(cn, 1, "Please tell the gods to add more potent monsters to the arena.\n");
+        Character(cn).log(1, "Please tell the gods to add more potent monsters to the arena.\n");
         return -1;
     }
 
@@ -294,14 +294,14 @@ int step_portal_arena(int cn, int in)
 
     if (world.chars[cn].frx >= xs && world.chars[cn].frx <= xe && world.chars[cn].fry >= ys &&
         world.chars[cn].fry <= ye) {
-        do_char_log(cn, 1, "You forfeit this fight.\n");
+        Character(cn).log(1, "You forfeit this fight.\n");
         return 1;
     }
 
     for (x = xs; x <= xe; x++) {
         for (y = ys; y <= ye; y++) {
             if (world.map[x + y * MAPX].ch) {
-                do_char_log(cn, 1, "The arena is busy. Please come back later.\n");
+                Character(cn).log(1, "The arena is busy. Please come back later.\n");
                 return -1;
             }
         }
@@ -310,7 +310,7 @@ int step_portal_arena(int cn, int in)
     co = pop_create_char(nr, 0);
     if (!god_drop_char_fuzzy(co, world.items[in].data[IDD_ARENA_SPAWN] % MAPX,
                              world.items[in].data[IDD_ARENA_SPAWN] / MAPX)) {
-        do_char_log(cn, 1, "Please tell the gods that the arena isn't working.\n");
+        Character(cn).log(1, "Please tell the gods that the arena isn't working.\n");
         return -1;
     }
 
@@ -391,7 +391,7 @@ int step_firefloor(int cn, int in)
 {
     int in2;
 
-    do_char_log(cn, 0, "Outch!\n");
+    Character(cn).log(0, "Outch!\n");
 
     in2 = god_create_item(IT_BLANK);
 

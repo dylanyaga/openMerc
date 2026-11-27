@@ -1706,9 +1706,9 @@ TEST_CASE("rules: messages: to one character, around a place, to staff, imps and
         const int xc = xs + (int)(random() % 9) - 4, yc = ys + (int)(random() % 9) - 4;
 
         for (int k = 0; k < nconn; k++) {
-            do_char_log(listener[k], font, "%s %d\n", text, round);
+            Character(listener[k]).log(font, "%s %d\n", text, round);
         }
-        do_char_log(other, 1, "to someone without a connection\n");
+        Character(other).log(1, "to someone without a connection\n");
         fold_told();
 
         game().map.area_log(Character(speaker), Character(other), xc, yc, font, "area %s %d\n", text, round);

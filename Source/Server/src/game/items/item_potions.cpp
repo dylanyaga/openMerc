@@ -24,12 +24,12 @@ int use_mix_potion(int cn, int in)
         return 0;
     }
     if ((in2 = world.chars[cn].citem) == 0 || (in2 & 0x80000000)) {
-        do_char_log(cn, 0, "What do you want to do with it?\n");
+        Character(cn).log(0, "What do you want to do with it?\n");
         return 0;
     }
 
     if (world.items[in].carried == 0) {
-        do_char_log(cn, 0, "Too difficult to do on the ground.\n");
+        Character(cn).log(0, "Too difficult to do on the ground.\n");
         return 0;
     }
 
@@ -66,7 +66,7 @@ int use_mix_potion(int cn, int in)
             in3 = IT_YELLOWTULIPPOTION;
             break;
         default:
-            do_char_log(cn, 0, "Sorry?\n");
+            Character(cn).log(0, "Sorry?\n");
             return 0;
         }
     } else if (world.items[in].temp == IT_GREENPOTION) // green
@@ -100,7 +100,7 @@ int use_mix_potion(int cn, int in)
             in3 = IT_BLACKPOTION;
             break;
         default:
-            do_char_log(cn, 0, "Sorry?\n");
+            Character(cn).log(0, "Sorry?\n");
             return 0;
         }
     } else if (world.items[in].temp == IT_YELLOWPOTION) // yellow
@@ -134,7 +134,7 @@ int use_mix_potion(int cn, int in)
             in3 = IT_BLACKPOTION;
             break;
         default:
-            do_char_log(cn, 0, "Sorry?\n");
+            Character(cn).log(0, "Sorry?\n");
             return 0;
         }
     } else if (world.items[in].temp == IT_BLUEPOTION) // blue
@@ -168,7 +168,7 @@ int use_mix_potion(int cn, int in)
             in3 = IT_BLACKPOTION;
             break;
         default:
-            do_char_log(cn, 0, "Sorry?\n");
+            Character(cn).log(0, "Sorry?\n");
             return 0;
         }
     } else if (world.items[in].temp == IT_BLACKPOTION) // black
@@ -202,7 +202,7 @@ int use_mix_potion(int cn, int in)
             in3 = IT_BLACKPOTION;
             break;
         default:
-            do_char_log(cn, 0, "Sorry?\n");
+            Character(cn).log(0, "Sorry?\n");
             return 0;
         }
     } else if (world.items[in].temp == IT_ORANGEPOTION) // orange
@@ -236,7 +236,7 @@ int use_mix_potion(int cn, int in)
             in3 = IT_BLACKPOTION;
             break;
         default:
-            do_char_log(cn, 0, "Sorry?\n");
+            Character(cn).log(0, "Sorry?\n");
             return 0;
         }
     } else if (world.items[in].temp == IT_YELLOWGREENPOTION) // yellow green OK
@@ -270,7 +270,7 @@ int use_mix_potion(int cn, int in)
             in3 = IT_BLACKPOTION;
             break;
         default:
-            do_char_log(cn, 0, "Sorry?\n");
+            Character(cn).log(0, "Sorry?\n");
             return 0;
         }
     } else if (world.items[in].temp == IT_REDGREENPOTION) // red green OK
@@ -304,7 +304,7 @@ int use_mix_potion(int cn, int in)
             in3 = IT_BLACKPOTION;
             break;
         default:
-            do_char_log(cn, 0, "Sorry?\n");
+            Character(cn).log(0, "Sorry?\n");
             return 0;
         }
     } else if (world.items[in].temp == IT_BLUEGREENPOTION) // blue green OK
@@ -338,7 +338,7 @@ int use_mix_potion(int cn, int in)
             in3 = IT_BLACKPOTION;
             break;
         default:
-            do_char_log(cn, 0, "Sorry?\n");
+            Character(cn).log(0, "Sorry?\n");
             return 0;
         }
     } else if (world.items[in].temp == IT_BLUEYELLOWGREENPOTION) // blue yellow green
@@ -372,7 +372,7 @@ int use_mix_potion(int cn, int in)
             in3 = IT_BLACKPOTION;
             break;
         default:
-            do_char_log(cn, 0, "Sorry?\n");
+            Character(cn).log(0, "Sorry?\n");
             return 0;
         }
     } else if (world.items[in].temp == IT_BLUEREDGREENPOTION) // blue red green
@@ -406,7 +406,7 @@ int use_mix_potion(int cn, int in)
             in3 = IT_BLACKPOTION;
             break;
         default:
-            do_char_log(cn, 0, "Sorry?\n");
+            Character(cn).log(0, "Sorry?\n");
             return 0;
         }
     } else if (world.items[in].temp == IT_REDYELLOWGREENPOTION) // jungle I
@@ -440,7 +440,7 @@ int use_mix_potion(int cn, int in)
             in3 = IT_BLACKPOTION;
             break;
         default:
-            do_char_log(cn, 0, "Sorry?\n");
+            Character(cn).log(0, "Sorry?\n");
             return 0;
         }
     } else if (world.items[in].temp == IT_YELLOWTULIPPOTION) // yellow tulip
@@ -474,11 +474,11 @@ int use_mix_potion(int cn, int in)
             in3 = IT_BLACKPOTION;
             break;
         default:
-            do_char_log(cn, 0, "Sorry?\n");
+            Character(cn).log(0, "Sorry?\n");
             return 0;
         }
     } else {
-        do_char_log(cn, 0, "Sorry?\n");
+        Character(cn).log(0, "Sorry?\n");
         return 0;
     }
 

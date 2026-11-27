@@ -87,7 +87,7 @@ int use_door(int cn, int in)
             if (door.data(IDD_DOOR_KEYVANISH)) {
                 c->citem = 0;
                 held->used = USE_EMPTY;
-                do_char_log(cn, 1, "The key vanished.\n");
+                Character(cn).log(1, "The key vanished.\n");
             }
         } else {
             int n;
@@ -103,7 +103,7 @@ int use_door(int cn, int in)
                     Item used_up((int)c->item[n]);
                     c->item[n] = 0;
                     used_up->used = USE_EMPTY;
-                    do_char_log(cn, 1, "The key vanished.\n");
+                    Character(cn).log(1, "The key vanished.\n");
                 }
             }
         }
@@ -114,7 +114,7 @@ int use_door(int cn, int in)
                 int skill = c->skill[SK_LOCK][5] + pick.data(IDD_LOCKPICK_BONUS);
                 int power = door.data(IDD_DOOR_PICKDIFF);
                 if (!power || skill < power + RANDOM(20)) {
-                    do_char_log(cn, 0, "You failed to pick the lock.\n");
+                    Character(cn).log(0, "You failed to pick the lock.\n");
                 } else {
                     lock = 1;
                 }
@@ -122,7 +122,7 @@ int use_door(int cn, int in)
             }
         }
         if (door.data(IDD_DOOR_LOCKED) && !lock) {
-            do_char_log(cn, 0, "It's locked and you don't have the right key.\n");
+            Character(cn).log(0, "It's locked and you don't have the right key.\n");
             return 0;
         }
     }
@@ -206,7 +206,7 @@ int use_rotate(int cn, int in)
 
 int use_lockpick(int cn, int in)
 {
-    do_char_log(cn, 0,
-                "You use cannot the lock-pick directly. Hold it under your mouse cursor and click on the door...\n");
+    Character(cn).log(
+            0, "You use cannot the lock-pick directly. Hold it under your mouse cursor and click on the door...\n");
     return 0;
 }

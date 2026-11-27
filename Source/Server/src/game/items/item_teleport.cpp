@@ -22,8 +22,8 @@ void finish_laby_teleport(int cn, int nr, int exp)
 
     if (world.chars[cn].data[CHD_GORGE] < nr) {
         world.chars[cn].data[CHD_GORGE] = nr;
-        do_char_log(cn, 0, "You have solved the %d%s%s%s%s part of the Labyrinth.\n", nr, nr == 1 ? "st" : "",
-                    nr == 2 ? "nd" : "", nr == 3 ? "rd" : "", nr >= 4 ? "th" : "");
+        Character(cn).log(0, "You have solved the %d%s%s%s%s part of the Labyrinth.\n", nr, nr == 1 ? "st" : "",
+                          nr == 2 ? "nd" : "", nr == 3 ? "rd" : "", nr >= 4 ? "th" : "");
 
         do_give_exp(cn, exp, 0, -1);
         chlog(cn, "Solved Labyrinth Part %d", nr);
@@ -31,20 +31,20 @@ void finish_laby_teleport(int cn, int nr, int exp)
     if ((in2 = world.chars[cn].citem) && !(in2 & 0x80000000) && (world.items[in2].flags & IF_LABYDESTROY)) {
         world.chars[cn].citem = 0;
         world.items[in2].used = USE_EMPTY;
-        do_char_log(cn, 1, "Your %s vanished.\n", world.items[in2].reference);
+        Character(cn).log(1, "Your %s vanished.\n", world.items[in2].reference);
     }
     for (n = 0; n < 40; n++) {
         if ((in2 = world.chars[cn].item[n]) && (world.items[in2].flags & IF_LABYDESTROY)) {
             world.chars[cn].item[n] = 0;
             world.items[in2].used = USE_EMPTY;
-            do_char_log(cn, 1, "Your %s vanished.\n", world.items[in2].reference);
+            Character(cn).log(1, "Your %s vanished.\n", world.items[in2].reference);
         }
     }
     for (n = 0; n < 20; n++) {
         if ((in2 = world.chars[cn].worn[n]) && (world.items[in2].flags & IF_LABYDESTROY)) {
             world.chars[cn].worn[n] = 0;
             world.items[in2].used = USE_EMPTY;
-            do_char_log(cn, 1, "Your %s vanished.\n", world.items[in2].reference);
+            Character(cn).log(1, "Your %s vanished.\n", world.items[in2].reference);
         }
     }
 
@@ -52,7 +52,7 @@ void finish_laby_teleport(int cn, int nr, int exp)
         if ((in2 = world.chars[cn].spell[n])) {
             world.chars[cn].spell[n] = 0;
             world.items[in2].used = USE_EMPTY;
-            do_char_log(cn, 1, "Your %s vanished.\n", world.items[in2].name);
+            Character(cn).log(1, "Your %s vanished.\n", world.items[in2].name);
         }
     }
 
@@ -98,14 +98,14 @@ int teleport(int cn, int in)
     if ((in2 = world.chars[cn].citem) && is_nolab_item(in2)) {
         world.chars[cn].citem = 0;
         world.items[in2].used = USE_EMPTY;
-        do_char_log(cn, 1, "Your %s vanished.\n", world.items[in2].reference);
+        Character(cn).log(1, "Your %s vanished.\n", world.items[in2].reference);
     }
 
     for (n = 0; n < 40; n++) {
         if ((in2 = world.chars[cn].item[n]) && is_nolab_item(in2)) {
             world.chars[cn].item[n] = 0;
             world.items[in2].used = USE_EMPTY;
-            do_char_log(cn, 1, "Your %s vanished.\n", world.items[in2].reference);
+            Character(cn).log(1, "Your %s vanished.\n", world.items[in2].reference);
         }
     }
 
@@ -146,8 +146,8 @@ int teleport2(int cn, int in2)
               world.globals->ticker - world.items[in2].data[IDD_TSCROLL_LAGTIME],
               (world.globals->ticker - world.items[in2].data[IDD_TSCROLL_LAGTIME]) / (double)TICKS);
 
-        do_char_log(
-                cn, 0,
+        Character(cn).log(
+                0,
                 "Sorry, this lag scroll was too old. You need to use it four minutes after lagging out or earlier!\n");
 
         return 1;
@@ -169,7 +169,7 @@ int teleport2(int cn, int in2)
     world.items[in].data[IDD_RECALL_Y] = world.items[in2].data[IDD_TSCROLL_Y];
 
     if (!add_spell(cn, in)) {
-        do_char_log(cn, 1, "Magical interference neutralised the %s's effect.\n", world.items[in].name);
+        Character(cn).log(1, "Magical interference neutralised the %s's effect.\n", world.items[in].name);
         return 0;
     }
     fx_add_effect(FX_CASTERMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
@@ -184,14 +184,14 @@ int use_labyrinth(int cn, int in)
     if ((in2 = world.chars[cn].citem) && is_nolab_item(in2)) {
         world.chars[cn].citem = 0;
         world.items[in2].used = USE_EMPTY;
-        do_char_log(cn, 1, "Your %s vanished.\n", world.items[in2].reference);
+        Character(cn).log(1, "Your %s vanished.\n", world.items[in2].reference);
     }
 
     for (n = 0; n < 40; n++) {
         if ((in2 = world.chars[cn].item[n]) && is_nolab_item(in2)) {
             world.chars[cn].item[n] = 0;
             world.items[in2].used = USE_EMPTY;
-            do_char_log(cn, 1, "Your %s vanished.\n", world.items[in2].reference);
+            Character(cn).log(1, "Your %s vanished.\n", world.items[in2].reference);
         }
     }
 
@@ -259,7 +259,7 @@ int use_labyrinth(int cn, int in)
         fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
         break;
     default:
-        do_char_log(cn, 0, "You have already solved all existing parts of the labyrinth. Please come back later.\n");
+        Character(cn).log(0, "You have already solved all existing parts of the labyrinth. Please come back later.\n");
         break;
     }
 
@@ -293,14 +293,14 @@ int teleport3(int cn, int in) // out of labyrinth
     if ((in2 = world.chars[cn].citem) && is_nolab_item(in2)) {
         world.chars[cn].citem = 0;
         world.items[in2].used = USE_EMPTY;
-        do_char_log(cn, 1, "Your %s vanished.\n", world.items[in2].reference);
+        Character(cn).log(1, "Your %s vanished.\n", world.items[in2].reference);
     }
 
     for (n = 0; n < 40; n++) {
         if ((in2 = world.chars[cn].item[n]) && is_nolab_item(in2)) {
             world.chars[cn].item[n] = 0;
             world.items[in2].used = USE_EMPTY;
-            do_char_log(cn, 1, "Your %s vanished.\n", world.items[in2].reference);
+            Character(cn).log(1, "Your %s vanished.\n", world.items[in2].reference);
         }
     }
 
@@ -318,20 +318,20 @@ int teleport3(int cn, int in) // out of labyrinth
     if ((in2 = world.chars[cn].citem) && !(in2 & 0x80000000) && (world.items[in2].flags & IF_LABYDESTROY)) {
         world.chars[cn].citem = 0;
         world.items[in2].used = USE_EMPTY;
-        do_char_log(cn, 1, "Your %s vanished.\n", world.items[in2].reference);
+        Character(cn).log(1, "Your %s vanished.\n", world.items[in2].reference);
     }
     for (n = 0; n < 40; n++) {
         if ((in2 = world.chars[cn].item[n]) && (world.items[in2].flags & IF_LABYDESTROY)) {
             world.chars[cn].item[n] = 0;
             world.items[in2].used = USE_EMPTY;
-            do_char_log(cn, 1, "Your %s vanished.\n", world.items[in2].reference);
+            Character(cn).log(1, "Your %s vanished.\n", world.items[in2].reference);
         }
     }
     for (n = 0; n < 20; n++) {
         if ((in2 = world.chars[cn].worn[n]) && (world.items[in2].flags & IF_LABYDESTROY)) {
             world.chars[cn].worn[n] = 0;
             world.items[in2].used = USE_EMPTY;
-            do_char_log(cn, 1, "Your %s vanished.\n", world.items[in2].reference);
+            Character(cn).log(1, "Your %s vanished.\n", world.items[in2].reference);
         }
     }
 
@@ -358,9 +358,9 @@ int use_seyan_portal(int cn, int in)
     }
 
     if (world.chars[cn].kindred & KIN_SEYAN_DU) {
-        do_char_log(cn, 0, "You're already Seyan'Du, aren't you?\n");
+        Character(cn).log(0, "You're already Seyan'Du, aren't you?\n");
     } else {
-        do_char_log(cn, 0, "The Seyan'Du welcome you among their ranks, %s!\n", world.chars[cn].name);
+        Character(cn).log(0, "The Seyan'Du welcome you among their ranks, %s!\n", world.chars[cn].name);
         if (world.chars[cn].kindred & KIN_MALE) {
             god_racechange(cn, CT_SEYANDU_M);
         } else {
@@ -375,20 +375,20 @@ int use_seyan_portal(int cn, int in)
     if ((in2 = world.chars[cn].citem) && !(in2 & 0x80000000) && (world.items[in2].flags & IF_LABYDESTROY)) {
         world.chars[cn].citem = 0;
         world.items[in2].used = USE_EMPTY;
-        do_char_log(cn, 1, "Your %s vanished.\n", world.items[in2].reference);
+        Character(cn).log(1, "Your %s vanished.\n", world.items[in2].reference);
     }
     for (n = 0; n < 40; n++) {
         if ((in2 = world.chars[cn].item[n]) && (world.items[in2].flags & IF_LABYDESTROY)) {
             world.chars[cn].item[n] = 0;
             world.items[in2].used = USE_EMPTY;
-            do_char_log(cn, 1, "Your %s vanished.\n", world.items[in2].reference);
+            Character(cn).log(1, "Your %s vanished.\n", world.items[in2].reference);
         }
     }
     for (n = 0; n < 20; n++) {
         if ((in2 = world.chars[cn].worn[n]) && (world.items[in2].flags & IF_LABYDESTROY)) {
             world.chars[cn].worn[n] = 0;
             world.items[in2].used = USE_EMPTY;
-            do_char_log(cn, 1, "Your %s vanished.\n", world.items[in2].reference);
+            Character(cn).log(1, "Your %s vanished.\n", world.items[in2].reference);
         }
     }
 
@@ -412,7 +412,7 @@ int explorer_point(int cn, int in)
         world.chars[cn].data[CHD_EXPLORE1ST + 2] |= world.items[in].data[IDD_EXPLORE_FLAGS1ST + 2];
         world.chars[cn].data[CHD_EXPLORE1ST + 3] |= world.items[in].data[IDD_EXPLORE_FLAGS1ST + 3];
 
-        do_char_log(cn, 0, "You found a new exploration point!\n");
+        Character(cn).log(0, "You found a new exploration point!\n");
         world.chars[cn].luck += 10;
 
         exp = world.items[in].data[IDD_EXPLORE_EXP] / 2 +
@@ -425,7 +425,7 @@ int explorer_point(int cn, int in)
         do_give_exp(cn, exp, 0, -1);
 
     } else {
-        do_char_log(cn, 1, "Hmm. Seems somewhat familiar. You've been here before...\n");
+        Character(cn).log(1, "Hmm. Seems somewhat familiar. You've been here before...\n");
     }
 
     return 1;

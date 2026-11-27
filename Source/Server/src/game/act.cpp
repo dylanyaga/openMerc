@@ -223,7 +223,7 @@ void plr_attack(int cn, int surround)
         }
     }
     if (!co) {
-        do_char_log(cn, 2, "Your target moved away!\n");
+        Character(cn).log(2, "Your target moved away!\n");
         return;
     }
 
@@ -265,7 +265,7 @@ void plr_give(int cn)
         co = world.map[x + y * MAPX].to_ch;
     }
     if (!co) {
-        do_char_log(cn, 2, "Your target moved away!\n");
+        Character(cn).log(2, "Your target moved away!\n");
         return;
     }
 
@@ -322,7 +322,7 @@ void plr_pickup(int cn)
     if (world.items[in].flags & IF_MONEY) {
         world.chars[cn].gold += world.items[in].value;
 
-        do_char_log(cn, 2, "You got %dG %dS\n", world.items[in].value / 100, world.items[in].value % 100);
+        Character(cn).log(2, "You got %dG %dS\n", world.items[in].value / 100, world.items[in].value % 100);
         chlog(cn, "Took %dG %dS", world.items[in].value / 100, world.items[in].value % 100);
 
         world.map[m].it = 0;
@@ -380,7 +380,7 @@ void plr_bow(int cn)
 {
     game().map.area_notify(Character(cn), Character(), world.chars[cn].x, world.chars[cn].y, NT_SEE, cn, 0, 0, 0);
 
-    do_char_log(cn, 2, "You bow deeply.\n");
+    Character(cn).log(2, "You bow deeply.\n");
     game().map.area_log(Character(cn), Character(), world.chars[cn].x, world.chars[cn].y, 1, "%s bows deeply.\n",
                         world.chars[cn].reference);
     chlog(cn, "Bows");
@@ -391,7 +391,7 @@ void plr_wave(int cn)
 {
     game().map.area_notify(Character(cn), Character(), world.chars[cn].x, world.chars[cn].y, NT_SEE, cn, 0, 0, 0);
 
-    do_char_log(cn, 2, "You wave happily.\n");
+    Character(cn).log(2, "You wave happily.\n");
     game().map.area_log(Character(cn), Character(), world.chars[cn].x, world.chars[cn].y, 1, "%s waves happily.\n",
                         world.chars[cn].reference);
     chlog(cn, "Waves");
@@ -527,7 +527,7 @@ void plr_drop(int cn)
         chlog(cn, "Dropped %dG %dS", tmp / 100, tmp % 100);
     } else {
         if (!do_maygive(cn, 0, in)) {
-            do_char_log(cn, 0, "You are not allowed to do that!\n");
+            Character(cn).log(0, "You are not allowed to do that!\n");
             world.chars[cn].citem = in;
             world.chars[cn].cerrno = ERR_FAILED;
             return;

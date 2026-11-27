@@ -212,15 +212,15 @@ int npc_list_enemies(int npc, int cn)
     int n;
     int cv;
 
-    do_char_log(cn, 2, "Enemies of %s:\n", world.chars[npc].name);
+    Character(cn).log(2, "Enemies of %s:\n", world.chars[npc].name);
     for (n = 80; n < 92; n++) {
         if ((cv = world.chars[npc].data[n] & 0xFFFF)) {
-            do_char_log(cn, 2, "  %s\n", world.chars[cv].name);
+            Character(cn).log(2, "  %s\n", world.chars[cv].name);
             none = 0;
         }
     }
     if (none) {
-        do_char_log(cn, 2, "-none-\n");
+        Character(cn).log(2, "-none-\n");
         return 0;
     }
     return 1;
@@ -648,10 +648,10 @@ int npc_give(int cn, int co, int in, int money)
                 do_sayx(cn, "But you already know %s, %s!", skilltab[nr].name, world.chars[co].name);
                 god_take_from_char(in, cn);
                 god_give_char(in, co);
-                do_char_log(co, 1, "%s did not accept the %s.\n", world.chars[cn].reference, world.items[in].name);
+                Character(co).log(1, "%s did not accept the %s.\n", world.chars[cn].reference, world.items[in].name);
             } else {
                 world.chars[co].skill[nr][0] = 1;
-                do_char_log(co, 0, "You learned %s!\n", skilltab[nr].name);
+                Character(co).log(0, "You learned %s!\n", skilltab[nr].name);
                 do_update_char(co);
                 if ((nr = world.chars[cn].data[NPD_TEACHEXP]) != 0) {
                     do_sayx(cn, "Now I'll teach you a bit about life, the world and everything, %s.",
@@ -698,7 +698,7 @@ int npc_give(int cn, int co, int in, int money)
     } else {
         god_take_from_char(in, cn);
         god_give_char(in, co);
-        do_char_log(co, 1, "%s did not accept the %s.\n", world.chars[cn].reference, world.items[in].name);
+        Character(co).log(1, "%s did not accept the %s.\n", world.chars[cn].reference, world.items[in].name);
     }
 
     return 0;
@@ -723,9 +723,9 @@ int npc_cityguard_see(int cn, int co, int flag)
                 if ((world.chars[n].flags & (CF_PLAYER | CF_USURP)) && world.chars[n].used == USE_ACTIVE &&
                     !(world.chars[n].flags & CF_NOSHOUT)) {
                     if (flag) {
-                        do_char_log(n, 3, "Cityguard: \"The monsters are approaching the city! Alert!\"\n");
+                        Character(n).log(3, "Cityguard: \"The monsters are approaching the city! Alert!\"\n");
                     } else {
-                        do_char_log(n, 3, "Cityguard: \"The monsters are approaching the outpost! Alert!\"\n");
+                        Character(n).log(3, "Cityguard: \"The monsters are approaching the outpost! Alert!\"\n");
                     }
                 }
             }
@@ -779,7 +779,7 @@ int count_uniques(int cn)
     int n, in, cnt = 0;
 
     if (IS_BUILDING(cn)) {
-        do_char_log(cn, 0, "Not in build mode.\n");
+        Character(cn).log(0, "Not in build mode.\n");
         return 0;
     }
 

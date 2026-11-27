@@ -231,14 +231,14 @@ int god_change_pass(int cn, int co, char *pass)
     int hash, n;
 
     if (co < 1 || co >= MAXCHARS) {
-        do_char_log(cn, 0, "Character out of bounds.\n");
+        Character(cn).log(0, "Character out of bounds.\n");
         return 0;
     }
     if (!pass || !*pass) {
         if (cn != co) {
-            do_char_log(cn, 1, "Removed %s's password.\n", world.chars[co].name);
+            Character(cn).log(1, "Removed %s's password.\n", world.chars[co].name);
         } else {
-            do_char_log(cn, 1, "Removed password.\n");
+            Character(cn).log(1, "Removed password.\n");
         }
         chlog(cn, "Removed password");
         world.chars[co].flags &= ~CF_PASSWD;
@@ -249,9 +249,9 @@ int god_change_pass(int cn, int co, char *pass)
     world.chars[co].passwd[15] = 0;
 
     if (cn != co) {
-        do_char_log(cn, 1, "Set %s's password to \"%s\".\n", world.chars[co].name, world.chars[co].passwd);
+        Character(cn).log(1, "Set %s's password to \"%s\".\n", world.chars[co].name, world.chars[co].passwd);
     } else {
-        do_char_log(cn, 1, "Set your password to \"%s\".\n", world.chars[co].passwd);
+        Character(cn).log(1, "Set your password to \"%s\".\n", world.chars[co].passwd);
     }
 
     for (n = hash = 0; n < 15 && world.chars[co].passwd[n]; n++) {
@@ -704,7 +704,7 @@ void god_goto(int cn, int co, const char *cx, const char *cy)
     {
         int who = dbatoi(cx);
         if (!IS_SANECHAR(who) || ((world.chars[who].flags & CF_GOD) && !(world.chars[cn].flags & CF_GOD))) {
-            do_char_log(cn, 0, "Bad character: %s!\n", cx);
+            Character(cn).log(0, "Bad character: %s!\n", cx);
             return;
         } else if (god_transfer_char(co, world.chars[who].x, world.chars[who].y)) {
             chlog(cn, "IMP: transferred %s to %s (%s).", world.chars[co].name, world.chars[who].name,
@@ -734,7 +734,7 @@ void god_goto(int cn, int co, const char *cx, const char *cy)
             y = atoi(cy);
         }
         if (!SANEXY(x, y)) {
-            do_char_log(cn, 0, "Bad coordinates(%d %d)\n", x, y);
+            Character(cn).log(0, "Bad coordinates(%d %d)\n", x, y);
             return;
         }
         if (god_transfer_char(co, x, y)) {
@@ -746,7 +746,7 @@ void god_goto(int cn, int co, const char *cx, const char *cy)
             return;
         }
     }
-    do_char_log(cn, 0, "GOTO failed. Dykstra was right (Elrac will explain this comment if you ask nicely).\n");
+    Character(cn).log(0, "GOTO failed. Dykstra was right (Elrac will explain this comment if you ask nicely).\n");
     return;
 }
 
@@ -759,17 +759,17 @@ void god_info(int cn, int co)
     int pts;
 
     if (!IS_SANECHAR(co)) {
-        do_char_log(cn, 0, "There's no such character.\n");
+        Character(cn).log(0, "There's no such character.\n");
         return;
     }
 
     if (IS_SANENPC(co) && !(IS_GOD(cn) | IS_IMP(cn) | IS_USURP(cn))) {
-        do_char_log(cn, 0, "Access denied.\n");
+        Character(cn).log(0, "Access denied.\n");
         return;
     }
 
     if ((world.chars[co].flags & CF_GOD) && !(world.chars[cn].flags & CF_GOD)) {
-        do_char_log(cn, 0, "Access denied.\n");
+        Character(cn).log(0, "Access denied.\n");
         return;
     }
 
@@ -795,63 +795,64 @@ void god_info(int cn, int co)
     pts = world.chars[co].points_tot;
     strcpy(need_str, int2str(Ranks::to_next(pts)));
     if (IS_PLAYER(co)) {
-        do_char_log(cn, 2, "%s %s%s%s Pts/need=%s/%s.\n", who_rank_name[Ranks::rank_of(pts)], world.chars[co].name,
-                    cnum_str, pos_str, int2str(pts), need_str);
+        Character(cn).log(2, "%s %s%s%s Pts/need=%s/%s.\n", who_rank_name[Ranks::rank_of(pts)], world.chars[co].name,
+                          cnum_str, pos_str, int2str(pts), need_str);
     } else {
         if (IS_IMP(cn) || IS_USURP(cn)) {
             sprintf(temp_str, " Temp=%d", world.chars[co].temp);
         } else {
             temp_str[0] = '\0';
         }
-        do_char_log(cn, 2, "%s %s%s%s%s.\n", who_rank_name[Ranks::rank_of(pts)], world.chars[co].name, cnum_str,
-                    pos_str, temp_str);
+        Character(cn).log(2, "%s %s%s%s%s.\n", who_rank_name[Ranks::rank_of(pts)], world.chars[co].name, cnum_str,
+                          pos_str, temp_str);
     }
-    do_char_log(cn, 2, "HP=%d/%d, End=%d/%d, Mana=%d/%d.\n", world.chars[co].a_hp / 1000, world.chars[co].hp[5],
-                world.chars[co].a_end / 1000, world.chars[co].end[5], world.chars[co].a_mana / 1000,
-                world.chars[co].mana[5]);
-    do_char_log(cn, 2, "Speed=%d. Gold=%d.%02dG (%d.%02dG).\n", world.chars[co].speed, world.chars[co].gold / 100,
-                world.chars[co].gold % 100, world.chars[co].data[CHD_BANK] / 100, world.chars[co].data[CHD_BANK] % 100);
+    Character(cn).log(2, "HP=%d/%d, End=%d/%d, Mana=%d/%d.\n", world.chars[co].a_hp / 1000, world.chars[co].hp[5],
+                      world.chars[co].a_end / 1000, world.chars[co].end[5], world.chars[co].a_mana / 1000,
+                      world.chars[co].mana[5]);
+    Character(cn).log(2, "Speed=%d. Gold=%d.%02dG (%d.%02dG).\n", world.chars[co].speed, world.chars[co].gold / 100,
+                      world.chars[co].gold % 100, world.chars[co].data[CHD_BANK] / 100,
+                      world.chars[co].data[CHD_BANK] % 100);
     if (IS_PLAYER(co) && IS_PURPLE(co) && world.chars[co].data[CHD_ATTACKTIME]) {
         if (IS_IMP(cn) && IS_SANEPLAYER(world.chars[co].data[CHD_ATTACKVICT])) {
-            do_char_log(cn, 0, "Last PvP attack: %s, against %s.\n",
-                        ago_string(world.globals->ticker - world.chars[co].data[CHD_ATTACKTIME]),
-                        world.chars[world.chars[co].data[CHD_ATTACKVICT]].name);
+            Character(cn).log(0, "Last PvP attack: %s, against %s.\n",
+                              ago_string(world.globals->ticker - world.chars[co].data[CHD_ATTACKTIME]),
+                              world.chars[world.chars[co].data[CHD_ATTACKVICT]].name);
         } else {
-            do_char_log(cn, 0, "Last PvP attack: %s.\n",
-                        ago_string(world.globals->ticker - world.chars[co].data[CHD_ATTACKTIME]));
+            Character(cn).log(0, "Last PvP attack: %s.\n",
+                              ago_string(world.globals->ticker - world.chars[co].data[CHD_ATTACKTIME]));
         }
     }
     if (IS_IMP(cn) || IS_USURP(cn)) {
         if (IS_PLAYER(co)) {
-            do_char_log(cn, 3, "Killed %d NPCs below rank, %d NPCs at rank, %d NPCs above rank.\n",
-                        world.chars[co].data[CHD_KILLS_BELOW], world.chars[co].data[CHD_KILLS_AT],
-                        world.chars[co].data[CHD_KILLS_ABOVE]);
-            do_char_log(cn, 3, "Killed %d players outside arena, killed %d shopkeepers.\n",
-                        world.chars[co].data[CHD_PLAYERKILLS], world.chars[co].data[CHD_SHOPKILLS]);
-            do_char_log(cn, 3,
-                        "BS: Killed %d NPCs below rank, %d NPCs at rank, %d NPCs above rank, %d candles returned.\n",
-                        world.chars[co].data[CHD_BSKILLS_BELOW], world.chars[co].data[CHD_BSKILLS_AT],
-                        world.chars[co].data[CHD_BSKILLS_ABOVE], world.chars[co].data[CHD_CANDLES]);
+            Character(cn).log(3, "Killed %d NPCs below rank, %d NPCs at rank, %d NPCs above rank.\n",
+                              world.chars[co].data[CHD_KILLS_BELOW], world.chars[co].data[CHD_KILLS_AT],
+                              world.chars[co].data[CHD_KILLS_ABOVE]);
+            Character(cn).log(3, "Killed %d players outside arena, killed %d shopkeepers.\n",
+                              world.chars[co].data[CHD_PLAYERKILLS], world.chars[co].data[CHD_SHOPKILLS]);
+            Character(cn).log(
+                    3, "BS: Killed %d NPCs below rank, %d NPCs at rank, %d NPCs above rank, %d candles returned.\n",
+                    world.chars[co].data[CHD_BSKILLS_BELOW], world.chars[co].data[CHD_BSKILLS_AT],
+                    world.chars[co].data[CHD_BSKILLS_ABOVE], world.chars[co].data[CHD_CANDLES]);
         }
-        do_char_log(cn, 3, "Armor=%d, Weapon=%d. Alignment=%d.\n", world.chars[co].armor, world.chars[co].weapon,
-                    world.chars[co].alignment);
-        do_char_log(cn, 3, "Group=%d (%d), Single Awake=%d, Spells=%d.\n", world.chars[co].data[CHD_GROUP],
-                    group_active(co), world.chars[co].data[CHD_AWAKE], world.chars[co].data[CHD_QUEUEDSPELLS]);
-        do_char_log(cn, 3, "Luck=%d, Gethit_Dam=%d.\n", world.chars[co].luck, world.chars[co].gethit_dam);
-        do_char_log(cn, 3, "Current Online Time: %dd %dh %dm %ds, Total Online Time: %dd %dh %dm %ds.\n",
-                    world.chars[co].current_online_time / (TICKS * 60 * 60 * 24),
-                    world.chars[co].current_online_time / (TICKS * 60 * 60) % 24,
-                    world.chars[co].current_online_time / (TICKS * 60) % 60,
-                    world.chars[co].current_online_time / (TICKS) % 60,
-                    world.chars[co].total_online_time / (TICKS * 60 * 60 * 24),
-                    world.chars[co].total_online_time / (TICKS * 60 * 60) % 24,
-                    world.chars[co].total_online_time / (TICKS * 60) % 60,
-                    world.chars[co].total_online_time / (TICKS) % 60);
+        Character(cn).log(3, "Armor=%d, Weapon=%d. Alignment=%d.\n", world.chars[co].armor, world.chars[co].weapon,
+                          world.chars[co].alignment);
+        Character(cn).log(3, "Group=%d (%d), Single Awake=%d, Spells=%d.\n", world.chars[co].data[CHD_GROUP],
+                          group_active(co), world.chars[co].data[CHD_AWAKE], world.chars[co].data[CHD_QUEUEDSPELLS]);
+        Character(cn).log(3, "Luck=%d, Gethit_Dam=%d.\n", world.chars[co].luck, world.chars[co].gethit_dam);
+        Character(cn).log(3, "Current Online Time: %dd %dh %dm %ds, Total Online Time: %dd %dh %dm %ds.\n",
+                          world.chars[co].current_online_time / (TICKS * 60 * 60 * 24),
+                          world.chars[co].current_online_time / (TICKS * 60 * 60) % 24,
+                          world.chars[co].current_online_time / (TICKS * 60) % 60,
+                          world.chars[co].current_online_time / (TICKS) % 60,
+                          world.chars[co].total_online_time / (TICKS * 60 * 60 * 24),
+                          world.chars[co].total_online_time / (TICKS * 60 * 60) % 24,
+                          world.chars[co].total_online_time / (TICKS * 60) % 60,
+                          world.chars[co].total_online_time / (TICKS) % 60);
 
         if (IS_SANENPC(co) && world.chars[co].data[NPD_DIEAT]) {
             t = world.chars[co].data[NPD_DIEAT] - world.globals->ticker;
             t /= TICKS;
-            do_char_log(cn, 3, "Will self destruct in %dm %ds.\n", t / 60, t % 60);
+            Character(cn).log(3, "Will self destruct in %dm %ds.\n", t / 60, t % 60);
         }
     }
     return;
@@ -860,17 +861,17 @@ void god_info(int cn, int co)
 void god_iinfo(int cn, int in)
 {
     if (!IS_SANEITEM(in)) {
-        do_char_log(cn, 0, "Argument out of bounds.\n");
+        Character(cn).log(0, "Argument out of bounds.\n");
         return;
     }
     if (!IS_USEDITEM(in)) {
-        do_char_log(cn, 0, "There's no such item.\n");
+        Character(cn).log(0, "There's no such item.\n");
         return;
     }
 
     item_info(cn, in, 0);
-    do_char_log(cn, 1, "Owner: %s (%d), Position %d,%d.\n", world.chars[world.items[in].carried].name,
-                world.items[in].carried, world.items[in].x, world.items[in].y);
+    Character(cn).log(1, "Owner: %s (%d), Position %d,%d.\n", world.chars[world.items[in].carried].name,
+                      world.items[in].carried, world.items[in].x, world.items[in].y);
     return;
 }
 
@@ -879,7 +880,7 @@ void god_tinfo(int cn, int temp)
     int in;
 
     if (!IS_SANEITEMPLATE(temp) || !world.item_templates[temp].used) {
-        do_char_log(cn, 0, "There's no such item.\n");
+        Character(cn).log(0, "There's no such item.\n");
         return;
     }
 
@@ -893,13 +894,13 @@ void god_tinfo(int cn, int temp)
     }
 
     if (in == MAXITEM) {
-        do_char_log(cn, 1, "No %s is in the game.\n", world.item_templates[temp].name);
+        Character(cn).log(1, "No %s is in the game.\n", world.item_templates[temp].name);
         return;
     }
 
     item_info(cn, in, 0);
-    do_char_log(cn, 1, "Owner: %s (%d), Position %d,%d (%d).\n", world.chars[world.items[in].carried].name,
-                world.items[in].carried, world.items[in].x, world.items[in].y, in);
+    Character(cn).log(1, "Owner: %s (%d), Position %d,%d (%d).\n", world.chars[world.items[in].carried].name,
+                      world.items[in].carried, world.items[in].x, world.items[in].y, in);
 }
 
 void god_unique(int cn)
@@ -927,8 +928,8 @@ void god_unique(int cn)
     }
 
     for (n = 0; n < 60; n++) {
-        do_char_log(cn, 2, "%-25.25s: %.10s (%d)\n", world.item_templates[unique[n]].name, world.chars[owner[n]].name,
-                    owner[n]);
+        Character(cn).log(2, "%-25.25s: %.10s (%d)\n", world.item_templates[unique[n]].name, world.chars[owner[n]].name,
+                          owner[n]);
     }
 }
 
@@ -952,7 +953,7 @@ void god_who(int cn)
     int n, players, font, showarea;
 
     players = 0;
-    do_char_log(cn, 3, "-----------------------------------------------\n");
+    Character(cn).log(3, "-----------------------------------------------\n");
     for (n = 1; n < MAXCHARS; n++) {
         if (!IS_ACTIVECHAR(n)) {
             continue;
@@ -991,9 +992,10 @@ void god_who(int cn)
             showarea = 0;
         }
 
-        do_char_log(cn, font, "%4d: %-10.10s%c%c%c %-8.8s %.18s\n", n, world.chars[n].name, IS_PURPLE(n) ? '*' : ' ',
-                    (world.chars[n].flags & CF_POH) ? '+' : ' ', (world.chars[n].flags & CF_POH_LEADER) ? '+' : ' ',
-                    int2str(world.chars[n].points_tot), !showarea ? "--------" : get_area(n, 0));
+        Character(cn).log(font, "%4d: %-10.10s%c%c%c %-8.8s %.18s\n", n, world.chars[n].name, IS_PURPLE(n) ? '*' : ' ',
+                          (world.chars[n].flags & CF_POH) ? '+' : ' ',
+                          (world.chars[n].flags & CF_POH_LEADER) ? '+' : ' ', int2str(world.chars[n].points_tot),
+                          !showarea ? "--------" : get_area(n, 0));
     }
     /* list player's GC and thralls, if any */
     for (n = 1; n < MAXCHARS; n++) {
@@ -1003,12 +1005,12 @@ void god_who(int cn)
         if (world.chars[n].data[CHD_MASTER] != cn) {
             continue;
         }
-        do_char_log(cn, 3, "%.5s %-10.10s%c%c%c %.23s\n", who_rank_name[Character(n).rank()], world.chars[n].name,
-                    IS_PURPLE(n) ? '*' : ' ', (world.chars[n].flags & CF_POH) ? '+' : ' ',
-                    (world.chars[n].flags & CF_POH_LEADER) ? '+' : ' ', get_area(n, 0));
+        Character(cn).log(3, "%.5s %-10.10s%c%c%c %.23s\n", who_rank_name[Character(n).rank()], world.chars[n].name,
+                          IS_PURPLE(n) ? '*' : ' ', (world.chars[n].flags & CF_POH) ? '+' : ' ',
+                          (world.chars[n].flags & CF_POH_LEADER) ? '+' : ' ', get_area(n, 0));
     }
-    do_char_log(cn, 3, "-----------------------------------------------\n");
-    do_char_log(cn, 1, "%3d player%s online.\n", players, (players > 1) ? "s" : "");
+    Character(cn).log(3, "-----------------------------------------------\n");
+    Character(cn).log(1, "%3d player%s online.\n", players, (players > 1) ? "s" : "");
 }
 
 void god_implist(int cn)
@@ -1016,7 +1018,7 @@ void god_implist(int cn)
     int n, players, showarea;
 
     players = 0;
-    do_char_log(cn, 3, "-----------------------------------------------\n");
+    Character(cn).log(3, "-----------------------------------------------\n");
     for (n = 1; n < MAXCHARS; n++) {
         if (!IS_USEDCHAR(n)) {
             continue;
@@ -1037,19 +1039,20 @@ void god_implist(int cn)
             showarea = 0;
         }
 
-        do_char_log(cn, 1, "%4d: %-10.10s%c%c%c %-8.8s %.18s\n", n, world.chars[n].name, IS_PURPLE(n) ? '*' : ' ',
-                    (world.chars[n].flags & CF_POH) ? '+' : ' ', (world.chars[n].flags & CF_POH_LEADER) ? '+' : ' ',
-                    int2str(world.chars[n].points_tot), !showarea ? "--------" : get_area(n, 0));
+        Character(cn).log(1, "%4d: %-10.10s%c%c%c %-8.8s %.18s\n", n, world.chars[n].name, IS_PURPLE(n) ? '*' : ' ',
+                          (world.chars[n].flags & CF_POH) ? '+' : ' ',
+                          (world.chars[n].flags & CF_POH_LEADER) ? '+' : ' ', int2str(world.chars[n].points_tot),
+                          !showarea ? "--------" : get_area(n, 0));
     }
-    do_char_log(cn, 3, "-----------------------------------------------\n");
-    do_char_log(cn, 1, "%3d imp%s.\n", players, (players > 1) ? "s" : "");
+    Character(cn).log(3, "-----------------------------------------------\n");
+    Character(cn).log(1, "%3d imp%s.\n", players, (players > 1) ? "s" : "");
 }
 
 void user_who(int cn)
 {
     int n, players, gc, font, showarea;
 
-    do_char_log(cn, 1, "-----------------------------------------------\n");
+    Character(cn).log(1, "-----------------------------------------------\n");
     players = 0;
     /* list players */
     for (n = 1; n < MAXCHARS; n++) {
@@ -1071,35 +1074,36 @@ void user_who(int cn)
             showarea = 0;
         }
 
-        do_char_log(cn, font, "%.5s %-10.10s%c%c%c %.23s\n", who_rank_name[Character(n).rank()], world.chars[n].name,
-                    IS_PURPLE(n) ? '*' : ' ', (world.chars[n].flags & CF_POH) ? '+' : ' ',
-                    (world.chars[n].flags & CF_POH_LEADER) ? '+' : ' ', !showarea ? "--------" : get_area(n, 0));
+        Character(cn).log(font, "%.5s %-10.10s%c%c%c %.23s\n", who_rank_name[Character(n).rank()], world.chars[n].name,
+                          IS_PURPLE(n) ? '*' : ' ', (world.chars[n].flags & CF_POH) ? '+' : ' ',
+                          (world.chars[n].flags & CF_POH_LEADER) ? '+' : ' ', !showarea ? "--------" : get_area(n, 0));
     }
     if ((gc = world.chars[cn].data[CHD_COMPANION]) && IS_SANECHAR(gc)) {
-        do_char_log(cn, 3, "%4d: %-10.10s@ %-8.8s %.20s\n", gc, world.chars[gc].name,
-                    int2str(world.chars[gc].points_tot), get_area(gc, 0));
+        Character(cn).log(3, "%4d: %-10.10s@ %-8.8s %.20s\n", gc, world.chars[gc].name,
+                          int2str(world.chars[gc].points_tot), get_area(gc, 0));
     }
-    do_char_log(cn, 1, "-----------------------------------------------\n");
-    do_char_log(cn, 1, "%3d player%s online.\n", players, (players > 1) ? "s" : "");
+    Character(cn).log(1, "-----------------------------------------------\n");
+    Character(cn).log(1, "%3d player%s online.\n", players, (players > 1) ? "s" : "");
 }
 
 void god_top(int cn)
 {
-    do_char_log(cn, 1, "Only partially implemented.\n");
+    Character(cn).log(1, "Only partially implemented.\n");
 
-    do_char_log(cn, 1, "Today is the %d%s%s%s%s day of the Year %d. It is %d:%02d Astonian Standard Time.\n",
-                world.globals->mdday, world.globals->mdday == 1 ? "st" : "", world.globals->mdday == 2 ? "nd" : "",
-                world.globals->mdday == 3 ? "rd" : "", world.globals->mdday > 3 ? "th" : "", world.globals->mdyear,
-                world.globals->mdtime / 3600, (world.globals->mdtime / 60) % 60);
+    Character(cn).log(1, "Today is the %d%s%s%s%s day of the Year %d. It is %d:%02d Astonian Standard Time.\n",
+                      world.globals->mdday, world.globals->mdday == 1 ? "st" : "",
+                      world.globals->mdday == 2 ? "nd" : "", world.globals->mdday == 3 ? "rd" : "",
+                      world.globals->mdday > 3 ? "th" : "", world.globals->mdyear, world.globals->mdtime / 3600,
+                      (world.globals->mdtime / 60) % 60);
 
     if ((world.globals->mdday % 28) + 1 == 1) {
-        do_char_log(cn, 1, "New Moon tonight!\n");
+        Character(cn).log(1, "New Moon tonight!\n");
     } else if ((world.globals->mdday % 28) + 1 < 14) {
-        do_char_log(cn, 1, "The Moon is growing.\n");
+        Character(cn).log(1, "The Moon is growing.\n");
     } else if ((world.globals->mdday % 28) + 1 == 15) {
-        do_char_log(cn, 1, "Full Moon tonight!\n");
+        Character(cn).log(1, "Full Moon tonight!\n");
     } else {
-        do_char_log(cn, 1, "The moon is dwindling.\n");
+        Character(cn).log(1, "The moon is dwindling.\n");
     }
 }
 
@@ -1108,26 +1112,26 @@ void god_create(int cn, int x)
     int in;
 
     if (x == 0) {
-        do_char_log(cn, 0, "No such item.\n");
+        Character(cn).log(0, "No such item.\n");
         return;
     } else if (!IS_SANEITEM(x)) {
-        do_char_log(cn, 0, "Bad item number: %d.\n", x);
+        Character(cn).log(0, "Bad item number: %d.\n", x);
         return;
     }
     if (!(world.item_templates[x].flags & IF_TAKE)) {
-        do_char_log(cn, 0, "item is not take-able.\n");
+        Character(cn).log(0, "item is not take-able.\n");
         return;
     }
     in = god_create_item(x);
     if (in == 0) {
-        do_char_log(cn, 0, "god_create_item() failed.\n");
+        Character(cn).log(0, "god_create_item() failed.\n");
         return;
     }
     if (!god_give_char(in, cn)) {
-        do_char_log(cn, 0, "Your inventory is full!\n");
+        Character(cn).log(0, "Your inventory is full!\n");
         return;
     }
-    do_char_log(cn, 1, "created one %s.\n", world.items[in].name);
+    Character(cn).log(1, "created one %s.\n", world.items[in].name);
     chlog(cn, "IMP: created one %s.", world.items[in].name);
     return;
 }
@@ -1182,7 +1186,7 @@ void god_summon(int cn, char *spec1, char *spec2, char *spec3)
 
     if (!*spec1) // no arguments
     {
-        do_char_log(cn, 0, "summon whom?\n");
+        Character(cn).log(0, "summon whom?\n");
         return;
     }
     if (!*spec2) // only one arg
@@ -1190,17 +1194,17 @@ void god_summon(int cn, char *spec1, char *spec2, char *spec3)
         co = dbatoi(spec1);
         if (!IS_SANEUSEDCHAR(co) || invis(cn, co)) // bad character number
         {
-            do_char_log(cn, 0, "No such character.\n");
+            Character(cn).log(0, "No such character.\n");
             return;
         }
         if (world.chars[co].flags & CF_BODY) // dead character
         {
-            do_char_log(cn, 0, "Character recently deceased; try %d.\n", world.chars[co].data[CHD_CORPSEOWNER]);
+            Character(cn).log(0, "Character recently deceased; try %d.\n", world.chars[co].data[CHD_CORPSEOWNER]);
             return;
         }
         if (co == cn) // self
         {
-            do_char_log(cn, 0, "You can't summon yourself!\n");
+            Character(cn).log(0, "You can't summon yourself!\n");
             return;
         }
     } else // at least 2 args
@@ -1208,7 +1212,7 @@ void god_summon(int cn, char *spec1, char *spec2, char *spec3)
         co = 0;
         if (isdigit(*spec2)) {
             if (atoi(spec2) < 0 || atoi(spec2) >= RANKS) {
-                do_char_log(cn, 0, "No such rank: %s\n", spec2);
+                Character(cn).log(0, "No such rank: %s\n", spec2);
                 return;
             }
         } else {
@@ -1241,15 +1245,15 @@ void god_summon(int cn, char *spec1, char *spec2, char *spec3)
         if (co == 0) {
             if (!isdigit(*spec2)) {
                 if (count == 0) {
-                    do_char_log(cn, 0, "Couldn't find a %s %s.\n", spec1, spec2);
+                    Character(cn).log(0, "Couldn't find a %s %s.\n", spec1, spec2);
                 } else {
-                    do_char_log(cn, 0, "Only found %d %s %s.\n", count, spec1, spec2);
+                    Character(cn).log(0, "Only found %d %s %s.\n", count, spec1, spec2);
                 }
             } else {
                 if (count == 0) {
-                    do_char_log(cn, 0, "Couldn't find a %s %s.\n", spec1, rank_name[atoi(spec2)]);
+                    Character(cn).log(0, "Couldn't find a %s %s.\n", spec1, rank_name[atoi(spec2)]);
                 } else {
-                    do_char_log(cn, 0, "Only found %d %s %s.\n", count, spec1, rank_name[atoi(spec2)]);
+                    Character(cn).log(0, "Only found %d %s %s.\n", count, spec1, rank_name[atoi(spec2)]);
                 }
             }
             return;
@@ -1294,14 +1298,14 @@ void god_summon(int cn, char *spec1, char *spec2, char *spec3)
     yo = world.chars[co].y;
 
     if (!god_transfer_char(co, x, y)) {
-        do_char_log(cn, 0, "god_transfer_char() failed.\n");
+        Character(cn).log(0, "god_transfer_char() failed.\n");
 
         fx_add_effect(FX_TELEPORTMIST, 0, xo, yo, 0);
         fx_add_effect(FX_TELEPORTMIST, 0, world.chars[co].x, world.chars[co].y, 0);
 
         return;
     }
-    do_char_log(cn, 1, "%s was summoned.\n", world.chars[co].name);
+    Character(cn).log(1, "%s was summoned.\n", world.chars[co].name);
     chlog(cn, "IMP: summoned %s.", world.chars[co].name);
     return;
 }
@@ -1316,7 +1320,7 @@ void god_mirror(int cn, char *spec1, char *spec2)
     co = dbatoi(spec1);
     if (!*spec1) // no arguments
     {
-        do_char_log(cn, 0, "create mirror-enemy of whom?\n");
+        Character(cn).log(0, "create mirror-enemy of whom?\n");
         return;
     }
     if (!*spec2) // only one arg
@@ -1324,22 +1328,22 @@ void god_mirror(int cn, char *spec1, char *spec2)
         bonus = 0;
         if (!IS_SANEUSEDCHAR(co)) // bad character number
         {
-            do_char_log(cn, 0, "No such character.\n");
+            Character(cn).log(0, "No such character.\n");
             return;
         }
         if (world.chars[co].flags & CF_BODY) // dead character
         {
-            do_char_log(cn, 0, "Character recently deceased. \n");
+            Character(cn).log(0, "Character recently deceased. \n");
             return;
         }
         if (!IS_PLAYER(co)) // only mirror players (should we allow usurps?)
         {
-            do_char_log(cn, 0, "%s is not a player, and you can't mirror monsters!\n", world.chars[co].name);
+            Character(cn).log(0, "%s is not a player, and you can't mirror monsters!\n", world.chars[co].name);
             return;
         }
         if (co == cn) // self
         {
-            do_char_log(cn, 0, "You want an enemy? Here it is...!\n");
+            Character(cn).log(0, "You want an enemy? Here it is...!\n");
         }
     } else if (isdigit(*spec2)) {
         bonus = atoi(spec2);
@@ -1348,7 +1352,7 @@ void god_mirror(int cn, char *spec1, char *spec2)
 
     //	cc=pop_create_char(968,0);
     if (!(cc = god_create_char(968, 0))) {
-        do_char_log(cn, 0, "god_create_char() failed.\n");
+        Character(cn).log(0, "god_create_char() failed.\n");
         return;
     }
 
@@ -1391,7 +1395,7 @@ void god_mirror(int cn, char *spec1, char *spec2)
     //        }
 
     npc_add_enemy(cc, co, 1);
-    do_char_log(cn, 0, "Mirror of %s active (bonus: %s) \n", spec1, spec2);
+    Character(cn).log(0, "Mirror of %s active (bonus: %s) \n", spec1, spec2);
     chlog(cn, "IMP: created mirror against %s.", world.chars[co].name);
     return;
 }
@@ -1402,7 +1406,7 @@ int god_thrall(int cn, char *spec1, char *spec2)
 
     if (!*spec1) // no arguments
     {
-        do_char_log(cn, 0, "enthrall whom?\n");
+        Character(cn).log(0, "enthrall whom?\n");
         return 0;
     }
     if (!*spec2) // only one arg
@@ -1410,17 +1414,17 @@ int god_thrall(int cn, char *spec1, char *spec2)
         co = dbatoi(spec1);
         if (!IS_SANEUSEDCHAR(co)) // bad character number
         {
-            do_char_log(cn, 0, "No such character.\n");
+            Character(cn).log(0, "No such character.\n");
             return 0;
         }
         if (world.chars[co].flags & CF_BODY) // dead character
         {
-            do_char_log(cn, 0, "Character recently deceased; try %d.\n", world.chars[co].data[CHD_CORPSEOWNER]);
+            Character(cn).log(0, "Character recently deceased; try %d.\n", world.chars[co].data[CHD_CORPSEOWNER]);
             return 0;
         }
         if (co == cn) // self
         {
-            do_char_log(cn, 0, "You can't enthrall yourself!\n");
+            Character(cn).log(0, "You can't enthrall yourself!\n");
             return 0;
         }
     } else // at least 2 args
@@ -1428,7 +1432,7 @@ int god_thrall(int cn, char *spec1, char *spec2)
         co = 0;
         if (isdigit(*spec2)) {
             if (atoi(spec2) < 0 || atoi(spec2) >= RANKS) {
-                do_char_log(cn, 0, "No such rank: %s\n", spec2);
+                Character(cn).log(0, "No such rank: %s\n", spec2);
                 return 0;
             }
         } else {
@@ -1450,21 +1454,21 @@ int god_thrall(int cn, char *spec1, char *spec2)
         }
         if (co == 0) {
             if (!isdigit(*spec2)) {
-                do_char_log(cn, 0, "Couldn't find a %s %s.\n", spec1, spec2);
+                Character(cn).log(0, "Couldn't find a %s %s.\n", spec1, spec2);
             } else {
-                do_char_log(cn, 0, "Couldn't find a %s %s.\n", spec1, rank_name[atoi(spec2)]);
+                Character(cn).log(0, "Couldn't find a %s %s.\n", spec1, rank_name[atoi(spec2)]);
             }
             return 0;
         }
     }
 
     if (IS_PLAYER(co)) {
-        do_char_log(cn, 0, "%s is a player, and you can't enthrall players!\n", world.chars[co].name);
+        Character(cn).log(0, "%s is a player, and you can't enthrall players!\n", world.chars[co].name);
         return 0;
     }
 
     if (IS_COMPANION(co)) {
-        do_char_log(cn, 0, "%s is a companion/thrall, and you can't enthrall them!\n", world.chars[co].name);
+        Character(cn).log(0, "%s is a companion/thrall, and you can't enthrall them!\n", world.chars[co].name);
         return 0;
     }
 
@@ -1503,7 +1507,7 @@ int god_thrall(int cn, char *spec1, char *spec2)
     }
 
     if (!(ct = god_create_char(world.chars[co].temp, 1))) {
-        do_char_log(cn, 0, "god_create_char() failed.\n");
+        Character(cn).log(0, "god_create_char() failed.\n");
         return 0;
     }
 
@@ -1546,12 +1550,12 @@ int god_thrall(int cn, char *spec1, char *spec2)
     }
 
     if (!god_drop_char_fuzzy(ct, x, y)) {
-        do_char_log(cn, 0, "god_drop_char_fuzzy() called from god_thrall() failed.\n");
+        Character(cn).log(0, "god_drop_char_fuzzy() called from god_thrall() failed.\n");
         god_destroy_items(ct);
         world.chars[ct].used = USE_EMPTY;
         return 0;
     }
-    do_char_log(cn, 1, "%s was enthralled.\n", world.chars[co].name);
+    Character(cn).log(1, "%s was enthralled.\n", world.chars[co].name);
     chlog(cn, "IMP: enthralled %s.", world.chars[co].name);
     return ct;
 }
@@ -1560,7 +1564,7 @@ void god_tavern(int cn)
 {
     // DB: tavern does nothing to NPCs... But better be safe than sorry ;-)
     if (IS_USURP(cn)) {
-        do_char_log(cn, 0, "Not with NPCs!\n");
+        Character(cn).log(0, "Not with NPCs!\n");
         return;
     }
     if (IS_BUILDING(cn)) {
@@ -1577,13 +1581,13 @@ int god_build_start(int cn)
     int co, n, in;
 
     if ((co = world.chars[cn].data[CHD_COMPANION])) {
-        do_char_log(cn, 0, "Get rid of %s first.\n", world.chars[co].name);
+        Character(cn).log(0, "Get rid of %s first.\n", world.chars[co].name);
         return 0;
     }
     /* Create char to hold inventory */
     co = god_create_char(1, 0);
     if (!co) {
-        do_char_log(cn, 0, "Could not create item holder for you.\n");
+        Character(cn).log(0, "Could not create item holder for you.\n");
         return 0;
     }
     world.chars[cn].data[CHD_COMPANION] = co;
@@ -1630,12 +1634,12 @@ void god_build_stop(int cn)
     /* Reset build mode */
     world.chars[cn].flags &= ~(CF_BUILDMODE);
     world.chars[cn].misc_action = DR_IDLE;
-    do_char_log(cn, 3, "Now out of build mode.\n");
+    Character(cn).log(3, "Now out of build mode.\n");
 
     /* Retrieve inventory from item holder */
     co = world.chars[cn].data[CHD_COMPANION];
     if (!co) {
-        do_char_log(cn, 0, "Could not find your item holder!\n");
+        Character(cn).log(0, "Could not find your item holder!\n");
         return;
     }
 
@@ -1946,7 +1950,7 @@ void god_build_equip(int cn, int x)
     }
 
     chlog(cn, "Now in build mode %d", x);
-    do_char_log(cn, 3, "Build mode %d\n", x);
+    Character(cn).log(3, "Build mode %d\n", x);
 }
 
 void god_build(int cn, int x)
@@ -1968,21 +1972,21 @@ void god_build(int cn, int x)
 void god_raise_char(int cn, int co, int v)
 {
     if (co == 0) {
-        do_char_log(cn, 0, "No such character.\n");
+        Character(cn).log(0, "No such character.\n");
         return;
     } else if (!IS_SANECHAR(co)) {
-        do_char_log(cn, 0, "Bad character number: %d\n", co);
+        Character(cn).log(0, "Bad character number: %d\n", co);
         return;
     } else if (v < 0) {
-        do_char_log(cn, 0, "Raising by a negative amount??\n");
+        Character(cn).log(0, "Raising by a negative amount??\n");
         return;
     }
     world.chars[co].points += v;
     world.chars[co].points_tot += v;
 
-    do_char_log(cn, 1, "Raised %s by %d.\n", world.chars[co].name, v);
+    Character(cn).log(1, "Raised %s by %d.\n", world.chars[co].name, v);
     chlog(cn, "IMP: Raised %s by %d.", world.chars[co].name, v);
-    do_char_log(co, 0, "You have been rewarded by the gods. You received %d experience points.\n", v);
+    Character(co).log(0, "You have been rewarded by the gods. You received %d experience points.\n", v);
 
     do_check_new_level(co);
 }
@@ -1990,36 +1994,36 @@ void god_raise_char(int cn, int co, int v)
 void god_lower_char(int cn, int co, int v)
 {
     if (co == 0) {
-        do_char_log(cn, 0, "No such character.\n");
+        Character(cn).log(0, "No such character.\n");
         return;
     } else if (!IS_SANECHAR(co)) {
-        do_char_log(cn, 0, "Bad character number: %d\n", co);
+        Character(cn).log(0, "Bad character number: %d\n", co);
         return;
     } else if (v < 0) {
-        do_char_log(cn, 0, "Lowering by a negative amount??\n");
+        Character(cn).log(0, "Lowering by a negative amount??\n");
     }
     world.chars[co].points_tot -= v;
     world.chars[co].points -= v;
 
-    do_char_log(cn, 1, "Lowered %s by %d.\n", world.chars[co].name, v);
+    Character(cn).log(1, "Lowered %s by %d.\n", world.chars[co].name, v);
     chlog(cn, "IMP: Lowered %s by %d.", world.chars[co].name, v);
-    do_char_log(co, 0, "You have been punished by the gods. You lost %d experience points.\n", v);
+    Character(co).log(0, "You have been punished by the gods. You lost %d experience points.\n", v);
 }
 
 /* CS, 991127: Now takes either <silver> or <gold> <silver> */
 void god_gold_char(int cn, int co, int v, char *silver)
 {
     if (co == 0) {
-        do_char_log(cn, 0, "No such character.\n");
+        Character(cn).log(0, "No such character.\n");
         return;
     } else if (!IS_SANECHAR(co)) {
-        do_char_log(cn, 0, "Bad character number: %d\n", co);
+        Character(cn).log(0, "Bad character number: %d\n", co);
         return;
     } else if (v < 0) {
-        do_char_log(cn, 0, "Handing out negative gold?\n");
+        Character(cn).log(0, "Handing out negative gold?\n");
         return;
     } else if (*silver && (atoi(silver) < 0)) {
-        do_char_log(cn, 0, "Handing out negative silver?\n");
+        Character(cn).log(0, "Handing out negative silver?\n");
         return;
     }
     if (*silver) {
@@ -2027,9 +2031,9 @@ void god_gold_char(int cn, int co, int v, char *silver)
     }
     world.chars[co].gold += v;
 
-    do_char_log(cn, 1, "Added %dG %dS to %s.\n", v / 100, v % 100, world.chars[co].name);
+    Character(cn).log(1, "Added %dG %dS to %s.\n", v / 100, v % 100, world.chars[co].name);
     chlog(cn, "IMP: Added %dG %dS to %s.", v / 100, v % 100, world.chars[co].name);
-    do_char_log(co, 0, "You have been rewarded by the gods. You received %dG %dS.\n", v / 100, v % 100);
+    Character(co).log(0, "You have been rewarded by the gods. You received %dG %dS.\n", v / 100, v % 100);
 
     do_update_char(co);
 }
@@ -2037,22 +2041,22 @@ void god_gold_char(int cn, int co, int v, char *silver)
 void god_erase(int cn, int co, int erase_player)
 {
     if (co == 0) {
-        do_char_log(cn, 0, "No such character.\n");
+        Character(cn).log(0, "No such character.\n");
         return;
     } else if (!IS_SANECHAR(co)) {
-        do_char_log(cn, 0, "Bad character number: %d\n", co);
+        Character(cn).log(0, "Bad character number: %d\n", co);
         return;
     } else if (!IS_USEDCHAR(co)) {
-        do_char_log(cn, 0, "Character %d is unused anyway.\n", co);
+        Character(cn).log(0, "Character %d is unused anyway.\n", co);
         return;
     }
 
     if ((world.chars[co].flags & (CF_PLAYER | CF_USURP)) && !erase_player) {
-        do_char_log(cn, 0, "%-.20s is a player or QM; use #PERASE if you insist.\n", world.chars[co].name);
+        Character(cn).log(0, "%-.20s is a player or QM; use #PERASE if you insist.\n", world.chars[co].name);
         return;
     }
     if (erase_player && !(world.chars[co].flags & (CF_PLAYER | CF_USURP))) {
-        do_char_log(cn, 0, "%-.20s is not a player; use #ERASE for NPCs.\n", world.chars[co].name);
+        Character(cn).log(0, "%-.20s is not a player; use #ERASE for NPCs.\n", world.chars[co].name);
         return;
     }
     if (erase_player) {
@@ -2061,28 +2065,28 @@ void god_erase(int cn, int co, int erase_player)
         }
         world.chars[co].used = USE_EMPTY;
         chlog(cn, "IMP: Erased player %d (%-.20s).", co, world.chars[co].name);
-        do_char_log(cn, 1, "Player %d (%-.20s) is no more.\n", co, world.chars[co].name);
+        Character(cn).log(1, "Player %d (%-.20s) is no more.\n", co, world.chars[co].name);
     } else {
         do_char_killed(0, co);
         chlog(cn, "IMP: Erased NPC %d (%-.20s).", co, world.chars[co].name);
-        do_char_log(cn, 1, "NPC %d (%-.20s) is no more.\n", co, world.chars[co].name);
+        Character(cn).log(1, "NPC %d (%-.20s) is no more.\n", co, world.chars[co].name);
     }
 }
 
 void god_kick(int cn, int co)
 {
     if (co == 0) {
-        do_char_log(cn, 0, "No such character.\n");
+        Character(cn).log(0, "No such character.\n");
         return;
     } else if (!IS_SANECHAR(co)) {
-        do_char_log(cn, 0, "Bad character number: %d\n", co);
+        Character(cn).log(0, "Bad character number: %d\n", co);
         return;
     } else if (!IS_USEDCHAR(co) || !IS_PLAYER(co)) {
-        do_char_log(cn, 0, "Character %d is not a player!\n", co);
+        Character(cn).log(0, "Character %d is not a player!\n", co);
         return;
     }
     plr_logout(co, world.chars[co].player, LO_IDLE);
-    do_char_log(cn, 1, "Kicked %s.\n", world.chars[co].name);
+    Character(cn).log(1, "Kicked %s.\n", world.chars[co].name);
     chlog(cn, "IMP: kicked %s (%d)", world.chars[co].name, co);
     world.chars[co].flags |= CF_KICKED;
 }
@@ -2093,25 +2097,25 @@ void god_skill(int cn, int co, int n, int val)
     {
         return;
     } else if (co == 0) {
-        do_char_log(cn, 0, "No such character.\n");
+        Character(cn).log(0, "No such character.\n");
         return;
     } else if (!IS_SANECHAR(co)) {
-        do_char_log(cn, 0, "Bad character number: %d\n", co);
+        Character(cn).log(0, "Bad character number: %d\n", co);
         return;
     } else if (!IS_USEDCHAR(co)) {
-        do_char_log(cn, 0, "Character %d is not in the game!\n", co);
+        Character(cn).log(0, "Character %d is not in the game!\n", co);
         return;
     } else if (!SANESKILL(n)) {
-        do_char_log(cn, 0, "Skill number %d out of range.\n", n);
+        Character(cn).log(0, "Skill number %d out of range.\n", n);
         return;
     } else if (val < 0 || val > 199) {
-        do_char_log(cn, 0, "Skill amount %d out of range.\n", val);
+        Character(cn).log(0, "Skill amount %d out of range.\n", val);
         return;
     }
     world.chars[co].skill[n][0] = val;
     do_update_char(co);
 
-    do_char_log(cn, 1, "Set %s of %s to %d.\n", skilltab[n].name, world.chars[co].name, val);
+    Character(cn).log(1, "Set %s of %s to %d.\n", skilltab[n].name, world.chars[co].name, val);
     chlog(cn, "IMP: Set %s of %s to %d.", skilltab[n].name, world.chars[co].name, val);
 }
 
@@ -2142,7 +2146,7 @@ void god_set_flag(int cn, int co, unsigned long long flag)
     const char *ptr = "unknown";
 
     if (!co || !IS_SANECHAR(co)) {
-        do_char_log(cn, 0, "Character %d does not exist, dude!\n", co);
+        Character(cn).log(0, "Character %d does not exist, dude!\n", co);
         return;
     }
 
@@ -2267,8 +2271,8 @@ void god_set_flag(int cn, int co, unsigned long long flag)
 
     chlog(cn, "IMP: set %s (%llX) on %s (%d) to %s", ptr, flag, world.chars[co].name, co,
           (world.chars[co].flags & flag) ? "on" : "off");
-    do_char_log(cn, 3, "Set %s on %s to %s.\n", ptr, world.chars[co].name,
-                (world.chars[co].flags & flag) ? "on" : "off");
+    Character(cn).log(3, "Set %s on %s to %s.\n", ptr, world.chars[co].name,
+                      (world.chars[co].flags & flag) ? "on" : "off");
 
     if (flag == CF_STAFF) {
         if (world.chars[co].kindred & KIN_PURPLE) {
@@ -2310,21 +2314,21 @@ void god_set_gflag(int cn, int flag)
     }
 
     chlog(cn, "IMP: set %s (%X) to %s", ptr, flag, (world.globals->flags & flag) ? "on" : "off");
-    do_char_log(cn, 3, "Set %s to %s.\n", ptr, (world.globals->flags & flag) ? "on" : "off");
+    Character(cn).log(3, "Set %s to %s.\n", ptr, (world.globals->flags & flag) ? "on" : "off");
 }
 
 /* toggle purple (PK) status */
 void god_set_purple(int cn, int co)
 {
     if (co == 0) {
-        do_char_log(cn, 0, "No such character.\n");
+        Character(cn).log(0, "No such character.\n");
         return;
     } else if (!IS_SANECHAR(co)) {
-        do_char_log(cn, 0, "Bad character number: %d\n", co);
+        Character(cn).log(0, "Bad character number: %d\n", co);
         return;
     }
     world.chars[co].kindred ^= KIN_PURPLE;
-    do_char_log(cn, 1, "%s purple: %s.\n", world.chars[co].name, (IS_PURPLE(co)) ? "on" : "off");
+    Character(cn).log(1, "%s purple: %s.\n", world.chars[co].name, (IS_PURPLE(co)) ? "on" : "off");
     chlog(cn, "IMP: Set purple status of %s to %s.", world.chars[co].name, (IS_PURPLE(co)) ? "on" : "off");
     /* CS, 000209: Reset last kill time and victim */
     if (!IS_PURPLE(co)) {
@@ -2485,25 +2489,25 @@ int god_save(int cn, int co)
     const char *dir = app().config.get("export_dir", ".save");
 
     if (co == 0) {
-        do_char_log(cn, 0, "No such character.\n");
+        Character(cn).log(0, "No such character.\n");
         return 0;
     } else if (!IS_SANECHAR(co)) {
-        do_char_log(cn, 0, "Bad character number: %d\n", co);
+        Character(cn).log(0, "Bad character number: %d\n", co);
         return 0;
     } else if (!IS_PLAYER(co)) {
-        do_char_log(cn, 0, "Character %d is not a player.\n", co);
+        Character(cn).log(0, "Character %d is not a player.\n", co);
         return 0;
     }
 
     if (mkdir(dir, 0700) == -1 && errno != EEXIST) {
-        do_char_log(cn, 0, "Could not create the export directory.\n");
+        Character(cn).log(0, "Could not create the export directory.\n");
         xlog("god_save: mkdir(%s): %s", dir, strerror(errno));
         return 0;
     }
     snprintf(buf, sizeof(buf), "%s/%.40s.moa", dir, world.chars[co].name);
     handle = open(buf, O_WRONLY | O_TRUNC | O_CREAT, 0600);
     if (handle == -1) {
-        do_char_log(cn, 0, "Could not open file.\n");
+        Character(cn).log(0, "Could not open file.\n");
         perror(buf);
         return 0;
     }
@@ -2514,7 +2518,7 @@ int god_save(int cn, int co)
     xwrite(handle, (char *)&world.chars[co] + offsetof(struct character, temp),
            4); // 2-byte temp + next 2 bytes, as the file always had
     close(handle);
-    do_char_log(cn, 1, "Saved as %s.\n", buf);
+    Character(cn).log(1, "Saved as %s.\n", buf);
     chlog(cn, "IMP: Saved %s as %s.", world.chars[co].name, buf);
 
     return 1;
@@ -2524,16 +2528,16 @@ void god_slap(int cn, int co)
 {
     // DB: why else ... else .. else ?
     if (co == 0) {
-        do_char_log(cn, 0, "No such character.\n");
+        Character(cn).log(0, "No such character.\n");
         return;
     } else if (!IS_SANECHAR(co)) {
-        do_char_log(cn, 0, "Bad character number: %d\n", co);
+        Character(cn).log(0, "Bad character number: %d\n", co);
         return;
     } else if (!IS_USEDCHAR(co)) {
-        do_char_log(cn, 0, "Character %d is not active.\n", co);
+        Character(cn).log(0, "Character %d is not active.\n", co);
         return;
     } else if (!IS_ACTIVECHAR(co) || IS_GOD(co)) {
-        do_char_log(cn, 0, "%s is not available to feel your punishment.\n", world.chars[co].name);
+        Character(cn).log(0, "%s is not available to feel your punishment.\n", world.chars[co].name);
         return;
     }
 
@@ -2548,9 +2552,9 @@ void god_slap(int cn, int co)
     }
 
     if (cn) {
-        do_char_log(cn, 1, "Slapped %s.\n", world.chars[co].reference);
+        Character(cn).log(1, "Slapped %s.\n", world.chars[co].reference);
     }
-    do_char_log(co, 0, "A god reaches down and slaps you in the face.\n");
+    Character(co).log(0, "A god reaches down and slaps you in the face.\n");
     game().map.area_log(Character(cn), Character(co), world.chars[co].x, world.chars[co].y, 1,
                         "A god reaches down and slaps %s in the face.\n", world.chars[co].reference);
     chlog(cn, "IMP: slapped %s (%d)", world.chars[co].name, co);
@@ -2559,48 +2563,49 @@ void god_slap(int cn, int co)
 void god_spritechange(int cn, int co, int sprite)
 {
     if (co == 0) {
-        do_char_log(cn, 0, "No such character.\n");
+        Character(cn).log(0, "No such character.\n");
         return;
     } else if (!IS_SANECHAR(co)) {
-        do_char_log(cn, 0, "Bad character number: %d\n", co);
+        Character(cn).log(0, "Bad character number: %d\n", co);
         return;
     } else if (!IS_USEDCHAR(co)) {
-        do_char_log(cn, 0, "Character %d is not active.\n", co);
+        Character(cn).log(0, "Character %d is not active.\n", co);
         return;
     } else if (sprite > 31 || sprite < 0) {
-        do_char_log(cn, 0, "Sprite base out of bounds.\n");
+        Character(cn).log(0, "Sprite base out of bounds.\n");
         return;
     } else if (sprite == 14) {
         // set 14's image block (16336-17359) is world graphics (mine walls,
         // doors, furniture), not a character: docs/original-notes/README.md
-        do_char_log(cn, 0, "Sprite base 14 is not a character (world graphics).\n");
+        Character(cn).log(0, "Sprite base 14 is not a character (world graphics).\n");
         return;
     } else if ((world.chars[co].flags & CF_PLAYER) && !(world.chars[cn].flags & CF_GOD)) {
-        do_char_log(cn, 0, "Sorry, you cannot change a player's sprite.\n");
+        Character(cn).log(0, "Sorry, you cannot change a player's sprite.\n");
         return;
     }
 
     chlog(cn, "IMP: changed sprite of %s (%d) from %d to %d", world.chars[co].name, co,
           (world.chars[co].sprite - 2000) / 1024, sprite);
-    do_char_log(cn, 0, "%s former sprite base was %d.\n", world.chars[co].name, (world.chars[co].sprite - 2000) / 1024);
+    Character(cn).log(0, "%s former sprite base was %d.\n", world.chars[co].name,
+                      (world.chars[co].sprite - 2000) / 1024);
     world.chars[co].sprite = sprite * 1024 + 2000;
 }
 
 void god_luck(int cn, int co, int val)
 {
     if (co == 0) {
-        do_char_log(cn, 0, "No such character.\n");
+        Character(cn).log(0, "No such character.\n");
         return;
     } else if (!IS_SANECHAR(co)) {
-        do_char_log(cn, 0, "Bad character number: %d\n", co);
+        Character(cn).log(0, "Bad character number: %d\n", co);
         return;
     } else if (!IS_PLAYER(co)) {
-        do_char_log(cn, 0, "Character %d is not a player.\n", co);
+        Character(cn).log(0, "Character %d is not a player.\n", co);
         return;
     }
     world.chars[co].luck = val;
 
-    do_char_log(cn, 2, "Set %s luck to %d.\n", world.chars[co].name, val);
+    Character(cn).log(2, "Set %s luck to %d.\n", world.chars[co].name, val);
     chlog(cn, "IMP: Set %s luck to %d.", world.chars[co].name, val);
 }
 
@@ -2609,29 +2614,29 @@ void god_reset_description(int cn, int co)
     char old_desc[LENDESC];
 
     if (co == 0) {
-        do_char_log(cn, 0, "No such character.\n");
+        Character(cn).log(0, "No such character.\n");
         return;
     } else if (!IS_SANECHAR(co)) {
-        do_char_log(cn, 0, "Bad character number: %d\n", co);
+        Character(cn).log(0, "Bad character number: %d\n", co);
         return;
     } else if (!IS_PLAYER(co) && !IS_USURP(co)) {
-        do_char_log(cn, 0, "Character %d is not a player.\n", co);
+        Character(cn).log(0, "Character %d is not a player.\n", co);
         return;
     }
 
     if (world.chars[co].flags & CF_NODESC) // is currently hindered from describing self
     {
         world.chars[co].flags &= ~CF_NODESC;
-        do_char_log(cn, 2, "%s is again able to change his/her description.\n", world.chars[co].name);
-        do_char_log(co, 0, "The gods have restored your ability to describe yourself.\n");
+        Character(cn).log(2, "%s is again able to change his/her description.\n", world.chars[co].name);
+        Character(co).log(0, "The gods have restored your ability to describe yourself.\n");
         chlog(cn, "IMP: reset NODESC flag on %s", world.chars[co].name);
     } else {
         strncpy(old_desc, world.chars[co].description, LENDESC);
         sprintf(world.chars[co].description, "%s chose an indecent description and it was removed by the gods.",
                 world.chars[co].name);
         world.chars[co].flags |= CF_NODESC;
-        do_char_log(cn, 2, "Reset description of %s (%d).\n", world.chars[co].name, co);
-        do_char_log(co, 0, "A god has removed your inappropriate description.\n");
+        Character(cn).log(2, "Reset description of %s (%d).\n", world.chars[co].name, co);
+        Character(co).log(0, "A god has removed your inappropriate description.\n");
         chlog(cn, "IMP: reset description of %s (%d)", world.chars[co].name, co);
         chlog(co, "previous description: %-.*s", LENDESC, old_desc);
     }
@@ -2640,18 +2645,18 @@ void god_reset_description(int cn, int co)
 void god_set_name(int cn, int co, char *name)
 {
     if (co == 0) {
-        do_char_log(cn, 0, "No such character.\n");
+        Character(cn).log(0, "No such character.\n");
         return;
     } else if (!IS_SANECHAR(co)) {
-        do_char_log(cn, 0, "Bad character number: %d\n", co);
+        Character(cn).log(0, "Bad character number: %d\n", co);
         return;
     } else if (!IS_GOD(cn) && world.chars[co].data[CHD_MASTER] != cn) {
-        do_char_log(cn, 0, "Character %d isn't one of your thralls.\n", co);
+        Character(cn).log(0, "Character %d isn't one of your thralls.\n", co);
         return;
     }
 
     if (!name || strlen(name) < 3 || strlen(name) > 35) {
-        do_char_log(cn, 0, "Name too short or long.\n");
+        Character(cn).log(0, "Name too short or long.\n");
         return;
     }
     //titlecase_str(name);
@@ -2660,7 +2665,7 @@ void god_set_name(int cn, int co, char *name)
 
     strcpy(world.chars[co].name, name);
     strcpy(world.chars[co].reference, name);
-    do_char_log(cn, 1, "Done.\n");
+    Character(cn).log(1, "Done.\n");
 
     do_update_char(co);
 }
@@ -2670,13 +2675,13 @@ void god_usurp(int cn, int co)
     int nr;
 
     if (co == 0) {
-        do_char_log(cn, 0, "No such character.\n");
+        Character(cn).log(0, "No such character.\n");
         return;
     } else if (!IS_SANECHAR(co)) {
-        do_char_log(cn, 0, "Bad character number: %d\n", co);
+        Character(cn).log(0, "Bad character number: %d\n", co);
         return;
     } else if (!IS_USEDCHAR(co) || !IS_SANENPC(co)) {
-        do_char_log(cn, 0, "Character %d is not an NPC.\n", co);
+        Character(cn).log(0, "Character %d is not an NPC.\n", co);
         return;
     }
 
@@ -2750,16 +2755,16 @@ void god_grolm_info(int cn)
     }
 
     if (co == MAXCHARS || world.chars[co].used != USE_ACTIVE || (world.chars[co].flags & CF_BODY)) {
-        do_char_log(cn, 1, "Grolmy is dead.\n");
+        Character(cn).log(1, "Grolmy is dead.\n");
         return;
     }
 
-    do_char_log(cn, 2, "Current state=%s, runs=%d, timer=%2.2fm, id=%d.\n",
-                (world.chars[co].data[SR_STATE] >= 0 || world.chars[co].data[SR_STATE] <= 2)
-                        ? states[world.chars[co].data[SR_STATE]]
-                        : "unknown",
-                world.chars[co].data[SR_RUNS],
-                (double)(world.globals->ticker - world.chars[co].data[SR_HOMETIME]) / (TICKS * 60.0), co);
+    Character(cn).log(2, "Current state=%s, runs=%d, timer=%2.2fm, id=%d.\n",
+                      (world.chars[co].data[SR_STATE] >= 0 || world.chars[co].data[SR_STATE] <= 2)
+                              ? states[world.chars[co].data[SR_STATE]]
+                              : "unknown",
+                      world.chars[co].data[SR_RUNS],
+                      (double)(world.globals->ticker - world.chars[co].data[SR_HOMETIME]) / (TICKS * 60.0), co);
 }
 
 void god_grolm_start(int cn)
@@ -2773,12 +2778,12 @@ void god_grolm_start(int cn)
     }
 
     if (co == MAXCHARS || world.chars[co].used != USE_ACTIVE || (world.chars[co].flags & CF_BODY)) {
-        do_char_log(cn, 1, "Grolmy is dead.\n");
+        Character(cn).log(1, "Grolmy is dead.\n");
         return;
     }
 
     if (world.chars[co].data[SR_STATE] != 0) {
-        do_char_log(cn, 1, "Grolmy is already moving.\n");
+        Character(cn).log(1, "Grolmy is already moving.\n");
         return;
     }
 
@@ -2862,29 +2867,29 @@ void god_force(int cn, char *whom, char *text)
     }
 
     if (!*whom) {
-        do_char_log(cn, 0, "#FORCE whom?\n");
+        Character(cn).log(0, "#FORCE whom?\n");
         return;
     }
     co = dbatoi_self(cn, whom);
     if (co <= 0) {
-        do_char_log(cn, 0, "No such character.\n");
+        Character(cn).log(0, "No such character.\n");
         return;
     }
     if (!IS_USEDCHAR(co)) {
-        do_char_log(cn, 0, "Character is not active.\n");
+        Character(cn).log(0, "Character is not active.\n");
         return;
     }
     if (IS_PLAYER(co) && !IS_GOD(cn)) {
-        do_char_log(cn, 0, "Not allowed to #FORCE players.\n");
+        Character(cn).log(0, "Not allowed to #FORCE players.\n");
         return;
     }
     if (!text || !*text) {
-        do_char_log(cn, 0, "#FORCE %s to what?\n", world.chars[co].name);
+        Character(cn).log(0, "#FORCE %s to what?\n", world.chars[co].name);
         return;
     }
     chlog(cn, "IMP: Forced %s (%d) to \"%s\"", world.chars[co].name, co, text);
     do_say(co, text);
-    do_char_log(cn, 2, "%s was forced.\n", world.chars[co].name);
+    Character(cn).log(2, "%s was forced.\n", world.chars[co].name);
 }
 
 /* CS, 991205: #ENEMY <NPC> <char> */
@@ -2893,20 +2898,20 @@ void do_enemy(int cn, char *npc, char *victim)
     int co, cv;
 
     if (!*npc) {
-        do_char_log(cn, 0, "Make whom the enemy of whom?\n");
+        Character(cn).log(0, "Make whom the enemy of whom?\n");
         return;
     }
     co = dbatoi(npc);
     if (co == 0) {
-        do_char_log(cn, 0, "No such character: '%s'.\n", npc);
+        Character(cn).log(0, "No such character: '%s'.\n", npc);
         return;
     }
     if (!IS_USEDCHAR(co)) {
-        do_char_log(cn, 0, "That character is currently not in use.\n");
+        Character(cn).log(0, "That character is currently not in use.\n");
         return;
     }
     if (IS_PLAYER(co)) {
-        do_char_log(cn, 0, "#ENEMY only works on NPCs; %s is a player.\n", world.chars[co].name);
+        Character(cn).log(0, "#ENEMY only works on NPCs; %s is a player.\n", world.chars[co].name);
         return;
     }
     if (!*victim) {
@@ -2915,29 +2920,29 @@ void do_enemy(int cn, char *npc, char *victim)
     }
     cv = dbatoi(victim);
     if (cv == 0) {
-        do_char_log(cn, 0, "No such character: '%s'.\n", victim);
+        Character(cn).log(0, "No such character: '%s'.\n", victim);
         return;
     }
     if (!IS_USEDCHAR(cv)) {
-        do_char_log(cn, 0, "That character is currently not in use.\n");
+        Character(cn).log(0, "That character is currently not in use.\n");
         return;
     }
     if (npc_is_enemy(co, cv)) {
         if (!npc_remove_enemy(co, cv)) {
-            do_char_log(cn, 0, "Can't remove %s from %s's enemy list!\n", world.chars[cv].name, world.chars[co].name);
+            Character(cn).log(0, "Can't remove %s from %s's enemy list!\n", world.chars[cv].name, world.chars[co].name);
             xlog("#ENEMY failed to remove %s from %s's enemy list.", world.chars[cv].name, world.chars[co].name);
         } else {
-            do_char_log(cn, 0, "Removed %s from %s's enemy list.\n", world.chars[cv].name, world.chars[co].name);
+            Character(cn).log(0, "Removed %s from %s's enemy list.\n", world.chars[cv].name, world.chars[co].name);
             chlog(cn, "IMP: Removed %s from %s's enemy list.\n", world.chars[cv].name, world.chars[co].name);
         }
         return;
     }
     if (world.chars[co].data[CHD_GROUP] == world.chars[cv].data[CHD_GROUP]) {
-        do_char_log(cn, 0, "%s refuses to fight %s.\n", world.chars[co].name, world.chars[cv].name);
+        Character(cn).log(0, "%s refuses to fight %s.\n", world.chars[co].name, world.chars[cv].name);
         return;
     }
     if (!npc_add_enemy(co, cv, 1)) {
-        do_char_log(cn, 0, "%s can't handle any more enemies.\n", world.chars[co].name);
+        Character(cn).log(0, "%s can't handle any more enemies.\n", world.chars[co].name);
         return;
     }
     if (world.chars[cn].text[1][0]) {
@@ -2945,7 +2950,7 @@ void do_enemy(int cn, char *npc, char *victim)
     }
     chlog(cn, "IMP: Made %s an enemy of %s", world.chars[cv].name, world.chars[co].name);
     chlog(co, "Added %s to kill list (#ENEMY by %s)", world.chars[cv].name, world.chars[cn].name);
-    do_char_log(cn, 2, "%s is now an enemy of %s.\n", world.chars[cv].name, world.chars[co].name);
+    Character(cn).log(2, "%s is now an enemy of %s.\n", world.chars[cv].name, world.chars[co].name);
 }
 
 int god_add_single_ban(int cn, int co, unsigned int addr)
@@ -2955,7 +2960,7 @@ int god_add_single_ban(int cn, int co, unsigned int addr)
 
     for (n = 0; n < bans.size(); n++) {
         if ((bans.at(n).addr & 0x00ffffff) == (addr & 0x00ffffff)) {
-            do_char_log(cn, 2, "%s is already banned\n", world.chars[co].name);
+            Character(cn).log(2, "%s is already banned\n", world.chars[co].name);
             return 1;
         }
     }
@@ -2965,13 +2970,13 @@ int god_add_single_ban(int cn, int co, unsigned int addr)
         }
     }
     if (n + 1 == MAXBAN) {
-        do_char_log(cn, 2, "Sorry, ban list is full.\n");
+        Character(cn).log(2, "Sorry, ban list is full.\n");
         return 1;
     }
     bans.set(n, world.chars[cn].name, world.chars[co].name, addr);
 
-    do_char_log(cn, 2, "Banned %s (%d.%d.%d.%d)\n", world.chars[co].name, addr & 255, (addr >> 8) & 255,
-                (addr >> 16) & 255, addr >> 24);
+    Character(cn).log(2, "Banned %s (%d.%d.%d.%d)\n", world.chars[co].name, addr & 255, (addr >> 8) & 255,
+                      (addr >> 16) & 255, addr >> 24);
 
     return 1;
 }
@@ -2998,11 +3003,11 @@ void god_del_ban(int cn, int nr)
     BanList &bans = game().bans;
 
     if (nr > bans.size() || !bans.at(nr).addr) {
-        do_char_log(cn, 2, "Number out of bounds.\n");
+        Character(cn).log(2, "Number out of bounds.\n");
         return;
     }
     bans.unban(nr);
-    do_char_log(cn, 2, "Done.\n");
+    Character(cn).log(2, "Done.\n");
 
     storage().save_bans();
 }
@@ -3018,8 +3023,8 @@ void god_list_ban(int cn)
         if (!b.addr) {
             continue;
         }
-        do_char_log(cn, 2, "%03d: %-10.10s %d.%d.%d.%d (%s)\n", n, b.victim, b.addr & 255, (b.addr >> 8) & 255,
-                    (b.addr >> 16) & 255, b.addr >> 24, b.creator);
+        Character(cn).log(2, "%03d: %-10.10s %d.%d.%d.%d (%s)\n", n, b.victim, b.addr & 255, (b.addr >> 8) & 255,
+                          (b.addr >> 16) & 255, b.addr >> 24, b.creator);
     }
 }
 

@@ -403,7 +403,7 @@ int use_labtransfer(int cn, int nr, int exp)
     for (y = 159; y < 179; y++) {
         for (x = 164; x <= 184; x++) {
             if ((co = world.map[x + y * MAPX].ch) && (world.chars[co].flags & (CF_PLAYER | CF_LABKEEPER))) {
-                do_char_log(cn, 0, "Sorry, the area is still busy. %s is there.\n", world.chars[co].name);
+                Character(cn).log(0, "Sorry, the area is still busy. %s is there.\n", world.chars[co].name);
                 chlog(cn, "Sorry, the area is still busy. %s is there", world.chars[co].name);
                 return 0;
             }
@@ -442,19 +442,19 @@ int use_labtransfer(int cn, int nr, int exp)
         co = pop_create_char(CT_ICEGARGOYLE, 0);
         break; // seasons
     default:
-        do_char_log(cn, 0, "Sorry, could not determine which enemy to send you.\n");
+        Character(cn).log(0, "Sorry, could not determine which enemy to send you.\n");
         chlog(cn, "Sorry, could not determine which enemy to send you");
         return 0;
     }
 
     if (!co) {
-        do_char_log(cn, 0, "Sorry, could not create your enemy.\n");
+        Character(cn).log(0, "Sorry, could not create your enemy.\n");
         chlog(cn, "Sorry, could not create your enemy");
         return 0;
     }
 
     if (!god_drop_char(co, 174, 172)) {
-        do_char_log(cn, 0, "Sorry, could not place your enemy.\n");
+        Character(cn).log(0, "Sorry, could not place your enemy.\n");
         chlog(cn, "Sorry, could not place your enemy");
         god_destroy_items(co);
         world.chars[co].used = USE_EMPTY;
@@ -476,7 +476,7 @@ int use_labtransfer(int cn, int nr, int exp)
     npc_add_enemy(co, cn, 1); // make him attack the solver
 
     if (!god_transfer_char(cn, 174, 166)) {
-        do_char_log(cn, 0, "Sorry, could not transfer you to your enemy.\n");
+        Character(cn).log(0, "Sorry, could not transfer you to your enemy.\n");
         chlog(cn, "Sorry, could not transfer you to your enemy");
         god_destroy_items(co);
         world.chars[co].used = USE_EMPTY;
@@ -492,14 +492,14 @@ void use_labtransfer2(int cn, int co)
     int cc;
 
     if (IS_COMPANION(cn) && (cc = world.chars[cn].data[CHD_MASTER]) == world.chars[co].data[0]) {
-        do_char_log(cc, 0, "Your Companion killed your enemy.\n");
+        Character(cc).log(0, "Your Companion killed your enemy.\n");
         finish_laby_teleport(cc, world.chars[co].data[1], world.chars[co].data[2]);
         god_transfer_char(cn, 512, 512);
         chlog(cc, "Labkeeper room solved by GC");
         return;
     }
     if (world.chars[co].data[0] != cn) {
-        do_char_log(cn, 0, "Sorry, this killing does not count, as you're not the designated killer.\n");
+        Character(cn).log(0, "Sorry, this killing does not count, as you're not the designated killer.\n");
         chlog(cn, "Sorry, this killing does not count, as you're not the designated killer");
         return;
     }
@@ -524,11 +524,11 @@ void player_analyser(int cn, char *text)
     if (game().names.is_bad_word(text)) {
         world.chars[cn].data[CHD_BADWORDS] += TICKS * 50;
         if (world.chars[cn].data[CHD_BADWORDS] > TICKS * 120) {
-            do_char_log(cn, 0, "Don't say I didn't warn you. Now I'll shut your mouth for you!\n");
+            Character(cn).log(0, "Don't say I didn't warn you. Now I'll shut your mouth for you!\n");
             world.chars[cn].flags |= CF_SHUTUP;
             chlog(cn, "Auto-Shutup for \"%s\" (%d)", text, world.chars[cn].data[CHD_BADWORDS] / TICKS);
         } else if (world.chars[cn].data[CHD_BADWORDS] > TICKS * 80) {
-            do_char_log(cn, 0, "My, what a filthy mouth you have. You'd better keep it closed for a while!\n");
+            Character(cn).log(0, "My, what a filthy mouth you have. You'd better keep it closed for a while!\n");
             chlog(cn, "Bad-Mouth warning for \"%s\" (%d)", text, world.chars[cn].data[CHD_BADWORDS] / TICKS);
         }
     }
@@ -544,10 +544,11 @@ void show_time(int cn)
     month = world.globals->mdday / 28 + 1;
     year = world.globals->mdyear;
 
-    do_char_log(cn, 1, "It's %d:%02d on the %d%s%s%s%s%s%s%s of the %d%s%s%s%s month of the year %d.\n", hour, minute,
-                day, day == 1 ? "st" : "", day == 2 ? "nd" : "", day == 3 ? "rd" : "", day == 21 ? "st" : "",
-                day == 22 ? "nd" : "", day == 23 ? "rd" : "", (day > 3 && day < 21) || day > 23 ? "th" : "", month,
-                month == 1 ? "st" : "", month == 2 ? "nd" : "", month == 3 ? "rd" : "", month > 3 ? "th" : "", year);
+    Character(cn).log(1, "It's %d:%02d on the %d%s%s%s%s%s%s%s of the %d%s%s%s%s month of the year %d.\n", hour, minute,
+                      day, day == 1 ? "st" : "", day == 2 ? "nd" : "", day == 3 ? "rd" : "", day == 21 ? "st" : "",
+                      day == 22 ? "nd" : "", day == 23 ? "rd" : "", (day > 3 && day < 21) || day > 23 ? "th" : "",
+                      month, month == 1 ? "st" : "", month == 2 ? "nd" : "", month == 3 ? "rd" : "",
+                      month > 3 ? "th" : "", year);
 }
 
 void scprintf(char *dst, const char *format, ...)
@@ -618,7 +619,7 @@ void effectlist(int cn)
             break;
         }
         scprintf(buf, "\n");
-        do_char_log(cn, 0, "%s", buf);
+        Character(cn).log(0, "%s", buf);
     }
 }
 
@@ -628,11 +629,11 @@ void set_cap(int cn, int nr)
 {
     if (!nr) {
         world.globals->flags &= ~GF_CAP;
-        do_char_log(cn, 2, "Removed cap, old setting was at %d\n", CAP);
+        Character(cn).log(2, "Removed cap, old setting was at %d\n", CAP);
     } else {
         world.globals->flags |= GF_CAP;
         world.globals->cap = nr;
-        do_char_log(cn, 2, "Enabled cap, setting to %d\n", CAP);
+        Character(cn).log(2, "Enabled cap, setting to %d\n", CAP);
     }
 }
 
@@ -884,9 +885,9 @@ int use_soulstone(int cn, int in)
     }
 
     if (!(in2 = world.chars[cn].citem)) {
-        do_char_log(cn, 1,
-                    "Try using something with the soulstone. That is, click on the stone with an item under your "
-                    "cursor.\n");
+        Character(cn).log(1,
+                          "Try using something with the soulstone. That is, click on the stone with an item under your "
+                          "cursor.\n");
         return 0;
     }
 
@@ -902,7 +903,7 @@ int use_soulstone(int cn, int in)
                 world.items[in].data[IDD_SOUL_EXP]);
 
         if (rank > 20) {
-            do_char_log(cn, 1, "That's as high as they go.\n");
+            Character(cn).log(1, "That's as high as they go.\n");
         }
 
         souldestroy(cn, in2);
@@ -1008,7 +1009,7 @@ int use_soulstone(int cn, int in)
         soultrans_equipment(cn, in, in2);
         return 1;
     default:
-        do_char_log(cn, 1, "Nothing happened.\n");
+        Character(cn).log(1, "Nothing happened.\n");
         return 0;
     }
 }

@@ -1619,7 +1619,7 @@ void answer_buyexp(int cn, int co)
 
     do_sayx(cn, "Now I'll teach you a bit about life, the world and everything, %s. Thank you for your help!",
             world.chars[co].name);
-    do_char_log(co, 2, "You get %d experience points.\n", pts * exp);
+    Character(co).log(2, "You get %d experience points.\n", pts * exp);
     chlog(co, "bought %d exps from cityguard (%d pts)", pts * exp, pts);
 }
 

@@ -74,7 +74,7 @@ int use_mine(int cn, int in)
 
     // substract endurance
     if (world.chars[cn].a_end < 1500) {
-        do_char_log(cn, 0, "You're too exhausted to continue digging.\n");
+        Character(cn).log(0, "You're too exhausted to continue digging.\n");
         world.chars[cn].misc_action = DR_IDLE;
         return 0;
     }
@@ -95,8 +95,8 @@ int use_mine(int cn, int in)
     } else {
         str /= 10;
         if (world.chars[cn].a_hp < 10000) {
-            do_char_log(cn, 0,
-                        "You don't want to kill yourself beating at this wall with your bare hands, so you stop.\n");
+            Character(cn).log(
+                    0, "You don't want to kill yourself beating at this wall with your bare hands, so you stop.\n");
             world.chars[cn].misc_action = DR_IDLE;
             return 0;
         }

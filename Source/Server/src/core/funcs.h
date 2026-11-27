@@ -188,7 +188,6 @@ int do_swap_item(int cn, int n);
 void do_look_char(int cn, int co, int godflag, int autoflag, int lootflag);
 void do_look_item(int cn, int in);
 int do_char_calc_light(int cn, int light);
-void do_char_log(int cn, int font, const char *format, ...) __attribute__((format(printf, 3, 4)));
 void do_say(int cn, char *text);
 int do_char_score(int cn);
 int do_char_can_flee(int cn);

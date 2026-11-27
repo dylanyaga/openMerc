@@ -95,17 +95,17 @@ void item_damage_worn(int cn, int n, int dam)
         world.items[in].current_damage += dam;
         if (item_age(in)) {
             if (world.items[in].damage_state == 1) {
-                do_char_log(cn, 1, "The %s you are using is showing signs of use.\n", world.items[in].reference);
+                Character(cn).log(1, "The %s you are using is showing signs of use.\n", world.items[in].reference);
             } else if (world.items[in].damage_state == 2) {
-                do_char_log(cn, 1, "The %s you are using was slightly damaged.\n", world.items[in].reference);
+                Character(cn).log(1, "The %s you are using was slightly damaged.\n", world.items[in].reference);
             } else if (world.items[in].damage_state == 3) {
-                do_char_log(cn, 1, "The %s you are using was damaged.\n", world.items[in].reference);
+                Character(cn).log(1, "The %s you are using was damaged.\n", world.items[in].reference);
             } else if (world.items[in].damage_state == 4) {
-                do_char_log(cn, 0, "The %s you are using was badly damaged.\n", world.items[in].reference);
+                Character(cn).log(0, "The %s you are using was badly damaged.\n", world.items[in].reference);
             } else if (world.items[in].damage_state == 5) {
                 world.chars[cn].worn[n] = 0;
                 world.items[in].used = USE_EMPTY;
-                do_char_log(cn, 0, "The %s you were using was destroyed.\n", world.items[in].reference);
+                Character(cn).log(0, "The %s you were using was destroyed.\n", world.items[in].reference);
             }
             do_update_char(cn);
         }
@@ -120,17 +120,17 @@ void item_damage_citem(int cn, int dam)
         world.items[in].current_damage += dam;
         if (item_age(in)) {
             if (world.items[in].damage_state == 1) {
-                do_char_log(cn, 1, "The %s you are using is showing signs of use.\n", world.items[in].reference);
+                Character(cn).log(1, "The %s you are using is showing signs of use.\n", world.items[in].reference);
             } else if (world.items[in].damage_state == 2) {
-                do_char_log(cn, 1, "The %s you are using was slightly damaged.\n", world.items[in].reference);
+                Character(cn).log(1, "The %s you are using was slightly damaged.\n", world.items[in].reference);
             } else if (world.items[in].damage_state == 3) {
-                do_char_log(cn, 1, "The %s you are using was damaged.\n", world.items[in].reference);
+                Character(cn).log(1, "The %s you are using was damaged.\n", world.items[in].reference);
             } else if (world.items[in].damage_state == 4) {
-                do_char_log(cn, 0, "The %s you are using was badly damaged.\n", world.items[in].reference);
+                Character(cn).log(0, "The %s you are using was badly damaged.\n", world.items[in].reference);
             } else if (world.items[in].damage_state == 5) {
                 world.chars[cn].citem = 0;
                 world.items[in].used = USE_EMPTY;
-                do_char_log(cn, 0, "The %s you were using was destroyed.\n", world.items[in].reference);
+                Character(cn).log(0, "The %s you were using was destroyed.\n", world.items[in].reference);
             }
         }
     }
@@ -237,7 +237,7 @@ static void age_message(int cn, int in, const char *where)
             msg = "The %s %s was so old and battered that it finally vanished.\n";
         }
     }
-    do_char_log(cn, font, msg, world.items[in].reference, where);
+    Character(cn).log(font, msg, world.items[in].reference, where);
 }
 
 void char_item_expire(int cn)

@@ -24,21 +24,21 @@ int use_chain(int cn, int in)
         return 0;
     }
     if ((in2 = world.chars[cn].citem) == 0 || (in2 & 0x80000000)) {
-        do_char_log(cn, 0, "What do you want to do with it?\n");
+        Character(cn).log(0, "What do you want to do with it?\n");
         return 0;
     }
 
     if (world.items[in].carried == 0) {
-        do_char_log(cn, 0, "Too difficult to do on the ground.\n");
+        Character(cn).log(0, "Too difficult to do on the ground.\n");
         return 0;
     }
     if (world.items[in2].temp != IT_LIZARDTOOTH) {
-        do_char_log(cn, 0, "Sorry?\n");
+        Character(cn).log(0, "Sorry?\n");
         return 0;
     }
 
     if (world.items[in].temp >= world.items[in].data[IDD_NECKLACE_MAXTEMP]) {
-        do_char_log(cn, 0, "It won't fit anymore.\n");
+        Character(cn).log(0, "It won't fit anymore.\n");
         return 0;
     }
 
@@ -78,7 +78,7 @@ int stone_sword(int cn, int in)
     }
 
     if (world.chars[cn].attrib[AT_STREN][5] < 100) {
-        do_char_log(cn, 0, "You're not strong enough.\n");
+        Character(cn).log(0, "You're not strong enough.\n");
         return 0;
     }
 
@@ -87,7 +87,7 @@ int stone_sword(int cn, int in)
     chlog(cn, "Got %s from %s", world.items[in2].name, world.items[in].name);
 
     god_give_char(in2, cn);
-    do_char_log(cn, 1, "You got a %s.\n", world.items[in2].reference);
+    Character(cn).log(1, "You got a %s.\n", world.items[in2].reference);
 
     return 1;
 }
@@ -101,12 +101,12 @@ int rat_eye(int cn, int in)
     }
 
     if ((in2 = world.chars[cn].citem) == 0 || (in2 & 0x80000000)) {
-        do_char_log(cn, 0, "What do you want to do with it?\n");
+        Character(cn).log(0, "What do you want to do with it?\n");
         return 0;
     }
 
     if (world.items[in].carried == 0) {
-        do_char_log(cn, 0, "Too difficult to do on the ground.\n");
+        Character(cn).log(0, "Too difficult to do on the ground.\n");
         return 0;
     }
 
@@ -116,7 +116,7 @@ int rat_eye(int cn, int in)
         }
     }
     if (n == 9) {
-        do_char_log(cn, 0, "This doesnt fit.\n");
+        Character(cn).log(0, "This doesnt fit.\n");
         return 0;
     }
 
@@ -244,7 +244,7 @@ int build_ring(int cn, int in)
         case 487:
         case 488:
         case 499:
-            do_char_log(cn, 0, "This stone is too powerful for a silver ring.\n");
+            Character(cn).log(0, "This stone is too powerful for a silver ring.\n");
         default:
             return 0;
         }
@@ -276,7 +276,7 @@ int build_amulet(int cn, int in)
 
     in2 = world.chars[cn].citem;
     if (!in2 || (in2 & 0x80000000)) {
-        do_char_log(cn, 1, "Nothing happens.\n");
+        Character(cn).log(1, "Nothing happens.\n");
         return 0;
     }
 
@@ -307,7 +307,7 @@ int build_amulet(int cn, int in)
     } else if (t1 == 476 && t2 == 473) {
         r = 466;
     } else {
-        do_char_log(cn, 1, "That doesn't fit.\n");
+        Character(cn).log(1, "That doesn't fit.\n");
         return 0;
     }
 
@@ -343,12 +343,12 @@ int use_lab8_key(int cn, int in)
 
     in2 = world.chars[cn].citem;
     if (!in2 || (in2 & 0x80000000)) {
-        do_char_log(cn, 1, "Nothing happens.\n");
+        Character(cn).log(1, "Nothing happens.\n");
         return 0;
     }
 
     if (world.items[in].carried == 0) {
-        do_char_log(cn, 0, "Too difficult to do on the ground.\n");
+        Character(cn).log(0, "Too difficult to do on the ground.\n");
         return 0;
     }
 
@@ -360,7 +360,7 @@ int use_lab8_key(int cn, int in)
         in3 = world.items[in].data[IDD_L8KEY_RESULT2];
     }
     if (in3 == 0) {
-        do_char_log(cn, 0, "Those don't fit together.\n");
+        Character(cn).log(0, "Those don't fit together.\n");
         return 0;
     }
 

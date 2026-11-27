@@ -98,24 +98,18 @@ void Character::log_text(int font, const char *text) const
     }
 }
 
-void Character::vlog(int font, const char *format, va_list args) const
+void Character::log(int font, const char *format, ...) const
 {
+    va_list args;
     char buf[1024];
 
     if (!rec().player && rec().temp != CT_LGUARD) {
         return;
     }
 
+    va_start(args, format);
     vsprintf(buf, format, args);
     log_text(font, buf);
-}
-
-void Character::log(int font, const char *format, ...) const
-{
-    va_list args;
-
-    va_start(args, format);
-    vlog(font, format, args);
     va_end(args);
 }
 

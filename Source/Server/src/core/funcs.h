@@ -165,23 +165,8 @@ void do_attack(int cn, int co, int surround);
 int do_char_can_see(int cn, int co);
 int do_char_can_see_item(int cn, int in);
 void do_update_char(int cn);
-void do_regenerate(int cn);
 int do_lookup_char(const char *name);
 int do_lookup_char_self(const char *name, int cn);
-
-int do_raise_attrib(int cn, int nr);
-int do_raise_skill(int cn, int nr);
-int do_raise_hp(int cn);
-int do_raise_end(int cn);
-int do_raise_mana(int cn);
-int do_lower_hp(int cn);
-int do_lower_mana(int cn);
-
-int attrib_needed(int v, int diff);
-int hp_needed(int v, int diff);
-int end_needed(int v, int diff);
-int mana_needed(int v, int diff);
-int skill_needed(int v, int diff);
 
 int do_store_item(int cn);
 int do_swap_item(int cn, int n);
@@ -219,7 +204,6 @@ int isgroup(int cn, int co);
 void do_afk(int cn, char *msg);
 void do_ransack_corpse(int cn, int co, const char *msg);
 void remember_pvp(int cn, int co);
-void really_update_char(int cn);
 
 //-- use --
 void use_driver(int cn, int in, int worn);

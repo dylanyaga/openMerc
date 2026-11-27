@@ -19,7 +19,7 @@ src/core/entity/player.h player 2
 src/core/entity/templates.h chars 2
 src/core/entity/templates.h items 2
 src/core/entity/tile.h map 2
-src/core/funcs.h intcn 235
+src/core/funcs.h intcn 226
 src/core/helper.cpp chars 47
 src/core/helper.cpp items 98
 src/core/helper.cpp map 1
@@ -38,11 +38,11 @@ src/game/area.cpp intcn 1
 src/game/area.cpp static 2
 src/game/build.cpp items 25
 src/game/build.cpp map 13
-src/game/do.cpp chars 1275
-src/game/do.cpp items 361
-src/game/do.cpp map 30
+src/game/do.cpp chars 1020
+src/game/do.cpp items 271
+src/game/do.cpp map 27
 src/game/do.cpp player 1
-src/game/do.cpp intcn 118
+src/game/do.cpp intcn 109
 src/game/effect_behaviour.cpp chars 26
 src/game/effect_behaviour.cpp items 15
 src/game/effect_behaviour.cpp map 62

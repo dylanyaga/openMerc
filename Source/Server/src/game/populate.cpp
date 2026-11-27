@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "core/server.h"
+#include "core/raise_cost.h"
 #include "game/npc/driver.h"
 #include "app/game.h"
 
@@ -870,20 +871,20 @@ void reset_char(int n)
 
     for (z = 0; z < 5; z++) {
         for (m = 10; m < world.char_templates[n].attrib[z][0]; m++) {
-            pts += attrib_needed(m, 3);
+            pts += RaiseCost::attrib(m, 3);
         }
     }
 
     for (m = 50; m < world.char_templates[n].hp[0]; m++) {
-        pts += hp_needed(m, 3);
+        pts += RaiseCost::hp(m, 3);
     }
 
     for (m = 50; m < world.char_templates[n].end[0]; m++) {
-        pts += end_needed(m, 2);
+        pts += RaiseCost::end(m, 2);
     }
 
     for (m = 50; m < world.char_templates[n].mana[0]; m++) {
-        pts += mana_needed(m, 3);
+        pts += RaiseCost::mana(m, 3);
     }
 
     for (z = 0; z < 50; z++) {
@@ -891,7 +892,7 @@ void reset_char(int n)
             continue;
         }
         for (m = 1; m < world.char_templates[n].skill[z][0]; m++) {
-            pts += skill_needed(m, 2);
+            pts += RaiseCost::skill(m, 2);
         }
     }
 
@@ -951,7 +952,7 @@ int skillcost(int val, int dif, int start)
     int n, p = 0;
 
     for (n = start; n < val; n++) {
-        p += skill_needed(n, dif);
+        p += RaiseCost::skill(n, dif);
     }
 
     return p;

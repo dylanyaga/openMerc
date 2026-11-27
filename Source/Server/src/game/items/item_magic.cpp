@@ -15,6 +15,7 @@
 #include "core/server.h"
 #include "game/items/items.h"
 #include "core/funcs.h"
+#include "core/raise_cost.h"
 
 int use_scroll(int cn, int in)
 {
@@ -34,7 +35,7 @@ int use_scroll(int cn, int in)
         }
         Character(cn).log(1, "Raised %s by one.\n", skilltab[nr].name);
         chlog(cn, "Used scroll to raise %s by one", skilltab[nr].name);
-        pts = skill_needed(v, world.chars[cn].skill[nr][3]);
+        pts = RaiseCost::skill(v, world.chars[cn].skill[nr][3]);
         world.chars[cn].points_tot += pts;
         world.chars[cn].skill[nr][0]++;
 
@@ -70,7 +71,7 @@ int use_scroll2(int cn, int in)
     Character(cn).log(1, "Raised %s by one.\n", at_name[nr]);
     chlog(cn, "Used scroll to raise %s by one", at_name[nr]);
 
-    pts = attrib_needed(v, world.chars[cn].attrib[nr][3]);
+    pts = RaiseCost::attrib(v, world.chars[cn].attrib[nr][3]);
     world.chars[cn].points_tot += pts;
     world.chars[cn].attrib[nr][0]++;
 
@@ -99,7 +100,7 @@ int use_scroll3(int cn, int in)
     chlog(cn, "Used scroll to raise Hitpoints by %d", am);
 
     for (n = 0; n < am; n++) {
-        pts += hp_needed(n + v, world.chars[cn].hp[3]);
+        pts += RaiseCost::hp(n + v, world.chars[cn].hp[3]);
     }
     world.chars[cn].points_tot += pts;
     world.chars[cn].hp[0] += am;
@@ -129,7 +130,7 @@ int use_scroll4(int cn, int in)
     chlog(cn, "Used scroll to raise Endurance by %d", am);
 
     for (n = 0; n < am; n++) {
-        pts += end_needed(n + v, world.chars[cn].end[3]);
+        pts += RaiseCost::end(n + v, world.chars[cn].end[3]);
     }
     world.chars[cn].points_tot += pts;
     world.chars[cn].end[0] += am;
@@ -159,7 +160,7 @@ int use_scroll5(int cn, int in)
     chlog(cn, "Used scroll to raise Mana by %d", am);
 
     for (n = 0; n < am; n++) {
-        pts += mana_needed(n + v, world.chars[cn].mana[3]);
+        pts += RaiseCost::mana(n + v, world.chars[cn].mana[3]);
     }
     world.chars[cn].points_tot += pts;
     world.chars[cn].mana[0] += am;

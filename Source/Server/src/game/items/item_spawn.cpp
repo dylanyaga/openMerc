@@ -15,6 +15,7 @@
 #include "core/server.h"
 #include "game/items/items.h"
 #include "core/funcs.h"
+#include "core/raise_cost.h"
 
 /* max(50, min(cap, base * 5 + RANDOM(50))) exactly as the old min/max
    macros computed it. They evaluated their arguments once to compare and
@@ -114,25 +115,25 @@ static int use_crystal_sub(int cn, int in)
     // calculate experience
     for (z = 0; z < 5; z++) {
         for (m = 10; m < world.chars[cc].attrib[z][0]; m++) {
-            pts += attrib_needed(m, 3);
+            pts += RaiseCost::attrib(m, 3);
         }
     }
 
     for (m = 50; m < world.chars[cc].hp[0]; m++) {
-        pts += hp_needed(m, 3);
+        pts += RaiseCost::hp(m, 3);
     }
 
     for (m = 50; m < world.chars[cc].end[0]; m++) {
-        pts += end_needed(m, 2);
+        pts += RaiseCost::end(m, 2);
     }
 
     for (m = 50; m < world.chars[cc].mana[0]; m++) {
-        pts += mana_needed(m, 3);
+        pts += RaiseCost::mana(m, 3);
     }
 
     for (z = 0; z < 50; z++) {
         for (m = 1; m < world.chars[cc].skill[z][0]; m++) {
-            pts += skill_needed(m, 2);
+            pts += RaiseCost::skill(m, 2);
         }
     }
 

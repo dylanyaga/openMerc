@@ -13,6 +13,7 @@
 
 #include "core/server.h"
 #include "core/funcs.h"
+#include "core/raise_cost.h"
 #include "game/items/items.h"
 #include "app/game.h"
 #include "app/console.h"
@@ -89,11 +90,11 @@ TEST_CASE("rules: the cost of raising attributes, hitpoints, endurance, mana and
 
     for (int v = 0; v < 130; v++) {
         for (int diff = 1; diff <= 4; diff++) {
-            d.add(attrib_needed(v, diff));
-            d.add(hp_needed(v, diff));
-            d.add(end_needed(v, diff));
-            d.add(mana_needed(v, diff));
-            d.add(skill_needed(v, diff));
+            d.add(RaiseCost::attrib(v, diff));
+            d.add(RaiseCost::hp(v, diff));
+            d.add(RaiseCost::end(v, diff));
+            d.add(RaiseCost::mana(v, diff));
+            d.add(RaiseCost::skill(v, diff));
         }
     }
     CHECK(d.h == 0xd11850d38de6f914ULL);
@@ -219,17 +220,17 @@ TEST_CASE("rules: raising and lowering a player's values")
     capture_stderr([&] {
         for (int round = 0; round < 3; round++) {
             for (int n = 0; n < 5; n++) {
-                d.add(do_raise_attrib(cn, n));
+                d.add(Character(cn).raise_attrib(n));
             }
-            d.add(do_raise_hp(cn));
-            d.add(do_raise_end(cn));
-            d.add(do_raise_mana(cn));
+            d.add(Character(cn).raise_hp());
+            d.add(Character(cn).raise_end());
+            d.add(Character(cn).raise_mana());
             for (int n = 0; n < 50; n++) {
-                d.add(do_raise_skill(cn, n));
+                d.add(Character(cn).raise_skill(n));
             }
         }
-        d.add(do_lower_hp(cn));
-        d.add(do_lower_mana(cn));
+        d.add(Character(cn).lower_hp());
+        d.add(Character(cn).lower_mana());
         do_update_char(cn);
     });
     d.add(world.chars[cn].points);
@@ -1996,7 +1997,7 @@ TEST_CASE("rules: recomputing a character's values from base, worn items and spe
                 unsigned long long before = ch.flags;
                 int oldlight = ch.light;
 
-                really_update_char(cn);
+                Character(cn).recompute();
 
                 world.map[m].flags = tile_flags;
                 nomagic_fail += !(before & CF_NOMAGIC) && (ch.flags & CF_NOMAGIC);
@@ -2190,7 +2191,7 @@ TEST_CASE("rules: regenerating, tiring and spells running out, tick by tick")
                     spells_before += ch.spell[n] != 0;
                 }
 
-                do_regenerate(cn);
+                Character(cn).regenerate();
 
                 world.map[m].flags = tile_flags;
                 kills += ch.used == USE_EMPTY || (ch.flags & CF_BODY) != 0;

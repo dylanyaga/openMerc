@@ -1,0 +1,793 @@
+/*
+ * A character's values: recomputed from its base values, worn items and
+ * spells (recompute), regenerated and used up every tick (regenerate), and
+ * raised with experience points or lowered on death (raise_*, lower_*;
+ * the costs are core/raise_cost.h). Declared in core/entity/character.h.
+ */
+#include <stdio.h>
+
+#include "core/server.h"
+#include "core/funcs.h"
+#include "core/entity.h"
+#include "core/raise_cost.h"
+#include "app/game.h"
+
+void Character::recompute() const
+{
+    Character c = *this;
+    int n, m, oldlight, z, sublight = 0;
+    int hp = 0, end = 0, mana = 0, weapon = 0, armor = 0, light = 0, gethit = 0, infra = 0;
+    int attrib[5];
+    int skill[50];
+    unsigned long long prof;
+
+    prof = game().profiler.start();
+
+    c->flags &= ~(CF_NOHPREG | CF_NOENDREG | CF_NOMANAREG);
+    c->sprite_override = 0;
+
+    m = c->x + c->y * MAPX;
+
+    if (Tile(m).has(MF_NOMAGIC) && !char_wears_item(nr(), IT_SUN_AMULET) &&
+        !char_wears_item(nr(), IT_BLACKSUN_AMULET)) {
+        if (!(c->flags & CF_NOMAGIC)) {
+            c->flags |= CF_NOMAGIC;
+            remove_spells(nr());
+            log(0, "You feel your magic fail.\n");
+        }
+    } else {
+        if (c->flags & CF_NOMAGIC) {
+            c->flags &= ~CF_NOMAGIC;
+            update();
+            log(0, "You feel your magic return.\n");
+        }
+    }
+
+    oldlight = c->light;
+
+    for (n = 0; n < 5; n++) {
+        c->attrib[n][4] = 0;
+        attrib[n] = 0;
+    }
+
+    c->hp[4] = 0;
+    hp = 0;
+    c->end[4] = 0;
+    end = 0;
+    c->mana[4] = 0;
+    mana = 0;
+
+    for (n = 0; n < 50; n++) {
+        c->skill[n][4] = 0;
+        skill[n] = 0;
+    }
+
+    c->armor = 0;
+    armor = 0;
+    c->weapon = 0;
+    weapon = 0;
+    c->gethit_dam = 0;
+    gethit = 0;
+    c->stunned = 0;
+    c->light = 0;
+    light = 0;
+
+    for (n = 0; n < 20; n++) {
+        if (!c->worn[n]) {
+            continue;
+        }
+        m = c->worn[n];
+        Item it(m);
+
+        if (!(c->flags & CF_NOMAGIC)) {
+            for (z = 0; z < 5; z++) {
+                if (it->active) {
+                    attrib[z] += it->attrib[z][1];
+                } else {
+                    attrib[z] += it->attrib[z][0];
+                }
+            }
+
+            if (it->active) {
+                hp += it->hp[1];
+            } else {
+                hp += it->hp[0];
+            }
+
+            if (it->active) {
+                end += it->end[1];
+            } else {
+                end += it->end[0];
+            }
+
+            if (it->active) {
+                mana += it->mana[1];
+            } else {
+                mana += it->mana[0];
+            }
+
+            for (z = 0; z < 50; z++) {
+                if (it->active) {
+                    skill[z] += it->skill[z][1];
+                } else {
+                    skill[z] += it->skill[z][0];
+                }
+            }
+        }
+
+        if (it->active) {
+            armor += it->armor[1];
+            gethit += it->gethit_dam[1];
+            if (it->weapon[1] > weapon) {
+                weapon = it->weapon[1];
+            }
+            if (it->light[1] > light) {
+                light = it->light[1];
+            } else if (it->light[1] < 0) {
+                sublight -= it->light[1];
+            }
+        } else {
+            armor += it->armor[0];
+            gethit += it->gethit_dam[0];
+            if (it->weapon[0] > weapon) {
+                weapon = it->weapon[0];
+            }
+            if (it->light[0] > light) {
+                light = it->light[0];
+            } else if (it->light[0] < 0) {
+                sublight -= it->light[0];
+            }
+        }
+    }
+
+    armor += c->armor_bonus;
+    weapon += c->weapon_bonus;
+    gethit += c->gethit_bonus;
+    light += c->light_bonus;
+
+    if (!(c->flags & CF_NOMAGIC)) {
+        for (n = 0; n < 20; n++) {
+            if (!c->spell[n]) {
+                continue;
+            }
+            m = c->spell[n];
+            Item it(m);
+
+            for (z = 0; z < 5; z++) {
+                attrib[z] += it->attrib[z][1];
+            }
+
+            hp += it->hp[1];
+            end += it->end[1];
+            mana += it->mana[1];
+
+            for (z = 0; z < 50; z++) {
+                skill[z] += it->skill[z][1];
+            }
+
+            armor += it->armor[1];
+            weapon += it->weapon[1];
+            if (it->light[1] > light) {
+                light = it->light[1];
+            } else if (it->light[1] < 0) {
+                sublight -= it->light[1];
+            }
+
+            if (it->temp == SK_STUN || it->temp == SK_WARCRY2) {
+                c->stunned = 1;
+            }
+
+            if (it->hp[0] < 0) {
+                c->flags |= CF_NOHPREG;
+            }
+            if (it->end[0] < 0) {
+                c->flags |= CF_NOENDREG;
+            }
+            if (it->mana[0] < 0) {
+                c->flags |= CF_NOMANAREG;
+            }
+
+            if (it->sprite_override) {
+                c->sprite_override = it->sprite_override;
+            }
+
+            if (it->temp == IT_INFRA_GREEN) {
+                infra |= 1;
+            }
+            if (it->temp == IT_INFRA_RED) {
+                infra |= 2;
+            }
+            if (it->temp == IT_INFRA_BLUE) {
+                infra |= 4;
+            }
+            if (it->temp == IT_INFRA_BROWN) {
+                infra |= 8;
+            }
+        }
+    }
+
+    for (z = 0; z < 5; z++) {
+        attrib[z] = (int)c->attrib[z][0] + (int)c->attrib[z][1] + attrib[z];
+        if (attrib[z] < 1) {
+            attrib[z] = 1;
+        }
+        if (attrib[z] > 250) {
+            attrib[z] = 250;
+        }
+        c->attrib[z][5] = attrib[z];
+    }
+
+    hp = (int)c->hp[0] + (int)c->hp[1] + hp;
+    if (hp < 10) {
+        hp = 10;
+    }
+    if (hp > 999) {
+        hp = 999;
+    }
+    c->hp[5] = hp;
+
+    end = (int)c->end[0] + (int)c->end[1] + end;
+    if (end < 10) {
+        end = 10;
+    }
+    if (end > 999) {
+        end = 999;
+    }
+    c->end[5] = end;
+
+    mana = (int)c->mana[0] + (int)c->mana[1] + mana;
+    if (mana < 10) {
+        mana = 10;
+    }
+    if (mana > 999) {
+        mana = 999;
+    }
+    c->mana[5] = mana;
+
+    if (c->flags & (CF_PLAYER)) {
+        if (infra == 15 && !(c->flags & CF_INFRARED)) {
+            c->flags |= CF_INFRARED;
+            log(0, "You can see in the dark!\n");
+        }
+        if (infra != 15 && (c->flags & CF_INFRARED) && !(c->flags & CF_GOD)) {
+            c->flags &= ~CF_INFRARED;
+            log(0, "You can no longer see in the dark!\n");
+        }
+    }
+
+    for (z = 0; z < 50; z++) {
+        skill[z] = (int)c->skill[z][0] + (int)c->skill[z][1] + skill[z];
+
+        skill[z] += ((int)c->attrib[skilltab[z].attrib[0]][5] + (int)c->attrib[skilltab[z].attrib[1]][5] +
+                     (int)c->attrib[skilltab[z].attrib[2]][5]) /
+                    5;
+
+        if (skill[z] < 1) {
+            skill[z] = 1;
+        }
+        if (skill[z] > 250) {
+            skill[z] = 250;
+        }
+        c->skill[z][5] = skill[z];
+    }
+
+    if (armor < 0) {
+        armor = 0;
+    }
+    if (armor > 250) {
+        armor = 250;
+    }
+    c->armor = armor;
+
+    if (weapon < 0) {
+        weapon = 0;
+    }
+    if (weapon > 250) {
+        weapon = 250;
+    }
+    c->weapon = weapon;
+
+    if (gethit < 0) {
+        gethit = 0;
+    }
+    if (gethit > 250) {
+        gethit = 250;
+    }
+    c->gethit_dam = gethit;
+
+    light -= sublight;
+    if (light < 0) {
+        light = 0;
+    }
+    if (light > 250) {
+        light = 250;
+    }
+    c->light = light;
+
+    n = 10;
+    if (c->mode == 0) {
+        n = (c->attrib[AT_AGIL][5] + c->attrib[AT_STREN][5]) / 50 + c->speed_mod + 12;
+    }
+    if (c->mode == 1) // normal
+    {
+        n = (c->attrib[AT_AGIL][5] + c->attrib[AT_STREN][5]) / 50 + c->speed_mod + 14;
+    }
+    if (c->mode == 2) // fast
+    {
+        n = (c->attrib[AT_AGIL][5] + c->attrib[AT_STREN][5]) / 50 + c->speed_mod + 16;
+    }
+
+    c->speed = 20 - n;
+
+    if (c->speed < 0) {
+        c->speed = 0;
+    }
+    if (c->speed > 19) {
+        c->speed = 19;
+    }
+
+    if (c->a_hp > c->hp[5] * 1000) {
+        c->a_hp = c->hp[5] * 1000;
+    }
+    if (c->a_end > c->end[5] * 1000) {
+        c->a_end = c->end[5] * 1000;
+    }
+    if (c->a_mana > c->mana[5] * 1000) {
+        c->a_mana = c->mana[5] * 1000;
+    }
+
+    if (oldlight != c->light && c->used == USE_ACTIVE && c->x > 0 && c->x < MAPX && c->y > 0 && c->y < MAPY &&
+        Tile::at(c->x, c->y).character() == c) {
+        game().map.add_light(c->x, c->y, c->light - oldlight);
+    }
+
+    game().profiler.stop(7, prof);
+}
+
+// note: this calculates ALL normal endurance/hp changes.
+//       further, it is called ONLY from tick()
+void Character::regenerate() const
+{
+    Character c = *this;
+    int n, in, nohp = 0, noend = 0, nomana = 0, old, hp = 0, mana = 0, uwater = 0, gothp = 0;
+    int moonmult = 20;
+    unsigned long long prof;
+
+    // !!!!!        if ((c->flags&CF_STONED) && !(c->flags&CF_PLAYER)) c->flags&=~CF_STONED;
+
+    if (c->flags & CF_STONED) {
+        return;
+    }
+
+    prof = game().profiler.start();
+
+    if (((world.globals->flags & GF_MAYHEM) || world.globals->newmoon) && (c->flags & (CF_PLAYER))) {
+        moonmult = 10;
+    }
+    if (world.globals->fullmoon && (c->flags & (CF_PLAYER))) {
+        moonmult = 40;
+    }
+
+    if (c->flags & CF_NOHPREG) {
+        nohp = 1;
+    }
+    if (c->flags & CF_NOENDREG) {
+        noend = 1;
+    }
+    if (c->flags & CF_NOMANAREG) {
+        nomana = 1;
+    }
+
+    if (Tile::at(c->x, c->y).has(MF_UWATER)) {
+        uwater = 1;
+    }
+
+    if (!c->stunned) {
+        switch (ch_base_status(c->status)) {
+        case 0:
+        case 1:
+        case 2:
+        case 3:
+        case 4:
+        case 5:
+        case 6:
+        case 7:
+            if (!noend) {
+                c->a_end += moonmult * 4;
+
+                if (!noend && c->skill[SK_REST][0]) {
+                    c->a_end += c->skill[SK_REST][5] * moonmult / 30;
+                }
+            }
+
+            if (!nohp) {
+                hp = 1;
+
+                c->a_hp += moonmult * 2;
+                gothp += moonmult;
+
+                if (c->skill[SK_REGEN][0]) {
+                    c->a_hp += c->skill[SK_REGEN][5] * moonmult / 30;
+                    gothp += c->skill[SK_REGEN][5] * moonmult / 30;
+                }
+            }
+
+            if (!nomana && c->skill[SK_MEDIT][0]) {
+                mana = 1;
+                c->a_mana += moonmult;
+                c->a_mana += c->skill[SK_MEDIT][5] * moonmult / 30;
+            }
+            break;
+
+        case 16:
+        case 24:
+        case 32:
+        case 40:
+        case 48:
+        case 60:
+        case 72:
+        case 84:
+        case 96:
+        case 100:
+        case 104:
+        case 108:
+        case 112:
+        case 116:
+        case 120:
+        case 124:
+        case 128:
+        case 132:
+        case 136:
+        case 140:
+        case 144:
+        case 148:
+        case 152:
+            if (c->mode == 2) {
+                c->a_end -= 25;
+            } else if (c->mode == 0) {
+                if (!noend) {
+                    c->a_end += 25;
+                }
+            }
+            break;
+
+        case 160:
+        case 168:
+        case 176:
+        case 184:
+            if (c->status2 == 0 || c->status2 == 5 || c->status2 == 6) // attack
+            {
+                if (c->mode == 1) {
+                    c->a_end -= 12;
+                } else if (c->mode == 2) {
+                    c->a_end -= 50;
+                }
+            } else // misc
+            {
+                if (c->mode == 2) {
+                    c->a_end -= 25;
+                } else if (c->mode == 0) {
+                    if (!noend) {
+                        c->a_end += 25;
+                    }
+                }
+            }
+            break;
+        default:
+            fprintf(stderr, "do_regenerate(): unknown ch_base_status %d.\n", ch_base_status(c->status));
+            break;
+        }
+    }
+
+    if (c->flags & CF_UNDEAD) {
+        c->a_hp += 650;
+        hp = 1;
+        gothp += 650;
+    }
+
+    if ((in = c->worn[WN_NECK]) && Item(in)->temp == IT_ANKHAMULET) // amulet of ankh
+    {
+        if (c->skill[SK_REGEN][0]) {
+            c->a_hp += c->skill[SK_REGEN][5] * moonmult / 60;
+        }
+        if (c->skill[SK_REST][0]) {
+            c->a_end += c->skill[SK_REST][5] * moonmult / 60;
+        }
+        if (c->skill[SK_MEDIT][0]) {
+            c->a_mana += c->skill[SK_MEDIT][5] * moonmult / 60;
+        }
+    }
+
+    // force to sane values
+    if (c->a_hp > c->hp[5] * 1000) {
+        c->a_hp = c->hp[5] * 1000;
+    }
+    if (c->a_end > c->end[5] * 1000) {
+        c->a_end = c->end[5] * 1000;
+    }
+    if (c->a_mana > c->mana[5] * 1000) {
+        c->a_mana = c->mana[5] * 1000;
+    }
+
+    if (hp && c->a_hp < c->hp[5] * 900) {
+        c->data[CHD_AWAKE] = TICKS * 60;
+    }
+    if (mana && c->a_mana < c->mana[5] * 900) {
+        c->data[CHD_AWAKE] = TICKS * 60;
+    }
+
+    if (c->a_end < 1500 && c->mode != 0) {
+        c->mode = 0;
+        update();
+        log(0, "You're exhausted.\n");
+    }
+
+    if (c->escape_timer > 0) {
+        c->escape_timer--;
+    }
+
+    // spell effects
+    for (n = 0; n < 20; n++) {
+        if ((in = c->spell[n]) != 0) {
+            Item it(in);
+            //                      c->data[CHD_AWAKE]=TICKS*60;
+            if (it->flags & IF_PERMSPELL) {
+                if (it->hp[0] != -1) {
+                    c->a_hp += it->hp[0];
+                }
+                if (it->end[0] != -1) {
+                    c->a_end += it->end[0];
+                }
+                if (it->mana[0] != -1) {
+                    c->a_mana += it->mana[0];
+                }
+                if (c->a_hp < 500) {
+                    chlog(nr(), "killed by spell: %s", it->name);
+                    log(0, "The %s killed you!\n", it->name);
+                    game().map.area_log(c, Character(), c->x, c->y, 0, "The %s killed %s.\n", it->name, c->reference);
+                    do_char_killed(0, nr());
+                    return;
+                }
+                if (c->a_end < 500) {
+                    c->a_end = 500;
+                    it->active = 0;
+                    chlog(nr(), "%s ran out due to lack of endurance", it->name);
+                }
+                if (c->a_mana < 500) {
+                    c->a_mana = 500;
+                    it->active = 0;
+                    chlog(nr(), "%s ran out due to lack of mana", it->name);
+                }
+            } else {
+                it->active--;
+                if (it->active == TICKS * 30) {
+                    if (c->flags & (CF_PLAYER | CF_USURP)) {
+                        log(0, "%s is about to run out.\n", it->name);
+                    } else {
+                        int co;
+
+                        if (c->temp == CT_COMPANION && (co = c->data[CHD_MASTER]) && IS_SANEPLAYER(co) &&
+                            (it->temp == SK_BLESS || it->temp == SK_PROTECT || it->temp == SK_ENHANCE)) {
+                            do_sayx(nr(), "My spell %s is running out, %s.", it->name, Character(co)->name);
+                        }
+                    }
+                }
+            }
+
+            if (it->temp == IT_BLUEPILL) {
+                uwater = 0;
+            }
+
+            if (it->temp == SK_MSHIELD) {
+                old = it->armor[1];
+                it->armor[1] = it->active / 1024 + 1;
+                it->power = it->active / 256;
+                if (old != it->armor[1]) {
+                    update();
+                }
+            }
+
+            if (!it->active) {
+                if (it->temp == SK_RECALL && c->used == USE_ACTIVE) {
+                    int xo, yo;
+
+                    xo = c->x;
+                    yo = c->y;
+
+                    if (god_transfer_char(nr(), it->data[IDD_RECALL_X], it->data[IDD_RECALL_Y])) {
+                        if (!(c->flags & CF_INVISIBLE)) {
+                            fx_add_effect(FX_TELEPORTMIST, 0, xo, yo, 0);
+                            fx_add_effect(FX_TELEPORTMIST, 0, c->x, c->y, 0);
+                        }
+                    }
+                    c->status = 0;
+                    c->attack_cn = 0;
+                    c->skill_nr = 0;
+                    c->goto_x = 0;
+                    c->use_nr = 0;
+                    c->misc_action = 0;
+                    c->dir = DX_DOWN;
+
+                } else {
+                    log(0, "%s ran out.\n", it->name);
+                }
+                it->used = USE_EMPTY;
+                c->spell[n] = 0;
+                update();
+            }
+        }
+    }
+
+    if (uwater && (c->flags & (CF_PLAYER))) {
+        c->a_hp -= 250 + gothp;
+        if (c->a_hp < 500) {
+            do_char_killed(0, nr());
+        }
+    }
+
+    // item tear and wear
+    if (c->used == USE_ACTIVE && (c->flags & (CF_PLAYER))) {
+        char_item_expire(nr());
+    }
+
+    game().profiler.stop(8, prof);
+}
+
+bool Character::raise_attrib(int a) const
+{
+    Character c = *this;
+    int p, v;
+
+    v = c->attrib[a][0];
+
+    if (!v || v >= c->attrib[a][2]) {
+        return false;
+    }
+
+    p = RaiseCost::attrib(v, c->attrib[a][3]);
+
+    if (p > c->points) {
+        return false;
+    }
+
+    c->points -= p;
+    c->attrib[a][0]++;
+
+    update();
+    return true;
+}
+
+bool Character::raise_hp() const
+{
+    Character c = *this;
+    int p, v;
+
+    v = c->hp[0];
+
+    if (!v || v >= c->hp[2]) {
+        return false;
+    }
+
+    p = RaiseCost::hp(v, c->hp[3]);
+    if (p > c->points) {
+        return false;
+    }
+
+    c->points -= p;
+    c->hp[0]++;
+
+    update();
+    return true;
+}
+
+bool Character::lower_hp() const
+{
+    Character c = *this;
+    int p, v;
+
+    if (c->hp[0] < 11) {
+        return false;
+    }
+
+    c->hp[0]--;
+
+    v = c->hp[0];
+
+    p = RaiseCost::hp(v, c->hp[3]);
+
+    c->points_tot -= p;
+
+    update();
+    return true;
+}
+
+bool Character::lower_mana() const
+{
+    Character c = *this;
+    int p, v;
+
+    if (c->mana[0] < 11) {
+        return false;
+    }
+
+    c->mana[0]--;
+
+    v = c->mana[0];
+
+    p = RaiseCost::mana(v, c->mana[3]);
+
+    c->points_tot -= p;
+
+    update();
+    return true;
+}
+
+bool Character::raise_end() const
+{
+    Character c = *this;
+    int p, v;
+
+    v = c->end[0];
+
+    if (!v || v >= c->end[2]) {
+        return false;
+    }
+
+    p = RaiseCost::end(v, c->end[3]);
+    if (p > c->points) {
+        return false;
+    }
+
+    c->points -= p;
+    c->end[0]++;
+
+    update();
+    return true;
+}
+
+bool Character::raise_mana() const
+{
+    Character c = *this;
+    int p, v;
+
+    v = c->mana[0];
+
+    if (!v || v >= c->mana[2]) {
+        return false;
+    }
+
+    p = RaiseCost::mana(v, c->mana[3]);
+    if (p > c->points) {
+        return false;
+    }
+
+    c->points -= p;
+    c->mana[0]++;
+
+    update();
+    return true;
+}
+
+bool Character::raise_skill(int sk) const
+{
+    Character c = *this;
+    int p, v;
+
+    v = c->skill[sk][0];
+
+    if (!v || v >= c->skill[sk][2]) {
+        return false;
+    }
+
+    p = RaiseCost::skill(v, c->skill[sk][3]);
+
+    if (p > c->points) {
+        return false;
+    }
+
+    c->points -= p;
+    c->skill[sk][0]++;
+
+    update();
+    return true;
+}

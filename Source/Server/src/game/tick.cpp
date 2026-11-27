@@ -744,23 +744,23 @@ void plr_cmd_stat(int nr)
     }
     if (n < 5) {
         while (v--) {
-            do_raise_attrib(cn, n);
+            Character(cn).raise_attrib(n);
         }
     } else if (n == 5) {
         while (v--) {
-            do_raise_hp(cn);
+            Character(cn).raise_hp();
         }
     } else if (n == 6) {
         while (v--) {
-            do_raise_end(cn);
+            Character(cn).raise_end();
         }
     } else if (n == 7) {
         while (v--) {
-            do_raise_mana(cn);
+            Character(cn).raise_mana();
         }
     } else {
         while (v--) {
-            do_raise_skill(cn, n - 8);
+            Character(cn).raise_skill(n - 8);
         }
     }
 
@@ -3350,7 +3350,7 @@ static void tick_characters(int hour)
         cnt++;
 
         if (world.chars[n].flags & CF_UPDATE) {
-            really_update_char(n);
+            Character(n).recompute();
             world.chars[n].flags &= ~CF_UPDATE;
         }
 
@@ -3400,7 +3400,7 @@ static void tick_characters(int hour)
             plr_act(n);
             game().profiler.stop(12, prof);
         }
-        do_regenerate(n);
+        Character(n).regenerate();
     }
     world.globals->character_cnt = cnt;
     world.globals->awake = awake;

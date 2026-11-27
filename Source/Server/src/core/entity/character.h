@@ -237,6 +237,35 @@ class Character {
 	   (was do_npc_shout; costly: it looks at every character) */
     void call_for_help(int type, int dat1, int dat2, int dat3, int dat4) const;
 
+    /* values (game/stats.cpp) */
+    /* have the tick recompute its values before it acts next, and save it
+	   with the next snapshot (was do_update_char) */
+    void update() const
+    {
+        rec().flags |= (CF_UPDATE | CF_SAVEME);
+    }
+    /* the values in use ([5], armor, weapon, light, speed, ...) from the
+	   base values, worn items and spells; magic fails on a no-magic tile
+	   (unless an amulet of the (black) sun is worn); called by the tick for
+	   CF_UPDATE (was really_update_char) */
+    void recompute() const;
+    /* one tick of regenerating hitpoints, endurance and mana (or using up
+	   endurance), spells running out, drowning, item ageing for players
+	   (was do_regenerate; may kill the character) */
+    void regenerate() const;
+    /* raise a value by one, paid from the unspent experience points; false
+	   if it is at its maximum or the points don't reach (were do_raise_*;
+	   by the client's stat packet, also for an NPC an imp usurps) */
+    bool raise_attrib(int a) const;
+    bool raise_hp() const;
+    bool raise_end() const;
+    bool raise_mana() const;
+    bool raise_skill(int sk) const;
+    /* lower hitpoints / mana by one (not below 10) and take the cost from
+	   the total experience: a player's loss on death (were do_lower_*) */
+    bool lower_hp() const;
+    bool lower_mana() const;
+
     const char *he_she() const
     {
         return is_female() ? "she" : "he";

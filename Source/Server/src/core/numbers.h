@@ -73,6 +73,8 @@
 #define IT_YELLOWTULIPPOTION         295  /* Yellow Tulip Potion */
 #define IT_SUPPORTBEAM               453  /* Supporting Beam */
 #define IT_PICKAXE                   458  /* Pick-Axe */
+#define IT_SUN_AMULET                466  /* Amulet of the Sun: magic works on no-magic tiles */
+#define IT_BLACKSUN_AMULET           481  /* Amulet of the Black Sun: the same */
 #define IT_LAGSCROLL                 500  /* Lag Scroll */
 #define IT_SKUA_TITANIUM_DAGGER      525  /* Skua's Titanium Dagger */
 #define IT_SKUA_TITANIUM_SWORD       526  /* Skua's Titanium Sword */

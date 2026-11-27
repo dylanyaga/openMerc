@@ -141,11 +141,11 @@ void Builder::drop(int x, int y, int in)
 
     if (world.items[nr].active) {
         if (world.items[nr].light[1]) {
-            do_add_light(x, y, world.items[nr].light[1]);
+            game().map.add_light(x, y, world.items[nr].light[1]);
         }
     } else {
         if (world.items[nr].light[0]) {
-            do_add_light(x, y, world.items[nr].light[0]);
+            game().map.add_light(x, y, world.items[nr].light[0]);
         }
     }
 }
@@ -168,11 +168,11 @@ void Builder::remove(int x, int y)
 
     if (world.items[nr].active) {
         if (world.items[nr].light[1]) {
-            do_add_light(x, y, -world.items[nr].light[1]);
+            game().map.add_light(x, y, -world.items[nr].light[1]);
         }
     } else {
         if (world.items[nr].light[0]) {
-            do_add_light(x, y, -world.items[nr].light[0]);
+            game().map.add_light(x, y, -world.items[nr].light[0]);
         }
     }
 

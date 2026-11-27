@@ -52,8 +52,6 @@ void plr_logout(int cn, int nr, int reason);
 // -- disk --
 
 // -- plr --
-void plr_map_set(int cn);
-void plr_map_remove(int cn);
 void plr_reset_status(int cn);
 
 void player_exit(int nr);
@@ -189,7 +187,6 @@ int end_needed(int v, int diff);
 int mana_needed(int v, int diff);
 int skill_needed(int v, int diff);
 
-void do_add_light(int x, int y, int stren);
 int do_store_item(int cn);
 int do_swap_item(int cn, int n);
 void do_look_char(int cn, int co, int godflag, int autoflag, int lootflag);
@@ -258,10 +255,6 @@ void look_driver(int cn, int in);
 void pop_tick(void);
 
 //-- helper --
-void remove_lights(int x, int y);
-void add_lights(int x, int y);
-int check_dlight(int x, int y);
-void compute_dlight(int x, int y);
 int char_id(int cn);
 void char_item_expire(int cn);
 extern const char *rank_name[];

@@ -30,101 +30,101 @@ int char_wears_item(int cn, int tmp)
 
 void plr_move_up(int cn)
 {
-    plr_map_remove(cn);
+    game().map.remove(Character(cn));
     world.chars[cn].frx = world.chars[cn].x;
     world.chars[cn].fry = world.chars[cn].y;
     world.chars[cn].y--;
     world.chars[cn].tox = world.chars[cn].x;
     world.chars[cn].toy = world.chars[cn].y;
-    plr_map_set(cn);
+    game().map.place(Character(cn));
     world.chars[cn].cerrno = ERR_SUCCESS;
 }
 
 void plr_move_down(int cn)
 {
-    plr_map_remove(cn);
+    game().map.remove(Character(cn));
     world.chars[cn].frx = world.chars[cn].x;
     world.chars[cn].fry = world.chars[cn].y;
     world.chars[cn].y++;
     world.chars[cn].tox = world.chars[cn].x;
     world.chars[cn].toy = world.chars[cn].y;
-    plr_map_set(cn);
+    game().map.place(Character(cn));
     world.chars[cn].cerrno = ERR_SUCCESS;
 }
 
 void plr_move_left(int cn)
 {
-    plr_map_remove(cn);
+    game().map.remove(Character(cn));
     world.chars[cn].frx = world.chars[cn].x;
     world.chars[cn].fry = world.chars[cn].y;
     world.chars[cn].x--;
     world.chars[cn].tox = world.chars[cn].x;
     world.chars[cn].toy = world.chars[cn].y;
-    plr_map_set(cn);
+    game().map.place(Character(cn));
     world.chars[cn].cerrno = ERR_SUCCESS;
 }
 
 void plr_move_right(int cn)
 {
-    plr_map_remove(cn);
+    game().map.remove(Character(cn));
     world.chars[cn].frx = world.chars[cn].x;
     world.chars[cn].fry = world.chars[cn].y;
     world.chars[cn].x++;
     world.chars[cn].tox = world.chars[cn].x;
     world.chars[cn].toy = world.chars[cn].y;
-    plr_map_set(cn);
+    game().map.place(Character(cn));
     world.chars[cn].cerrno = ERR_SUCCESS;
 }
 
 void plr_move_leftup(int cn)
 {
-    plr_map_remove(cn);
+    game().map.remove(Character(cn));
     world.chars[cn].frx = world.chars[cn].x;
     world.chars[cn].fry = world.chars[cn].y;
     world.chars[cn].x--;
     world.chars[cn].y--;
     world.chars[cn].tox = world.chars[cn].x;
     world.chars[cn].toy = world.chars[cn].y;
-    plr_map_set(cn);
+    game().map.place(Character(cn));
     world.chars[cn].cerrno = ERR_SUCCESS;
 }
 
 void plr_move_leftdown(int cn)
 {
-    plr_map_remove(cn);
+    game().map.remove(Character(cn));
     world.chars[cn].frx = world.chars[cn].x;
     world.chars[cn].fry = world.chars[cn].y;
     world.chars[cn].x--;
     world.chars[cn].y++;
     world.chars[cn].tox = world.chars[cn].x;
     world.chars[cn].toy = world.chars[cn].y;
-    plr_map_set(cn);
+    game().map.place(Character(cn));
     world.chars[cn].cerrno = ERR_SUCCESS;
 }
 
 void plr_move_rightup(int cn)
 {
-    plr_map_remove(cn);
+    game().map.remove(Character(cn));
     world.chars[cn].frx = world.chars[cn].x;
     world.chars[cn].fry = world.chars[cn].y;
     world.chars[cn].x++;
     world.chars[cn].y--;
     world.chars[cn].tox = world.chars[cn].x;
     world.chars[cn].toy = world.chars[cn].y;
-    plr_map_set(cn);
+    game().map.place(Character(cn));
     world.chars[cn].cerrno = ERR_SUCCESS;
 }
 
 void plr_move_rightdown(int cn)
 {
-    plr_map_remove(cn);
+    game().map.remove(Character(cn));
     world.chars[cn].frx = world.chars[cn].x;
     world.chars[cn].fry = world.chars[cn].y;
     world.chars[cn].x++;
     world.chars[cn].y++;
     world.chars[cn].tox = world.chars[cn].x;
     world.chars[cn].toy = world.chars[cn].y;
-    plr_map_set(cn);
+    game().map.place(Character(cn));
     world.chars[cn].cerrno = ERR_SUCCESS;
 }
 
@@ -333,11 +333,11 @@ void plr_pickup(int cn)
 
         if (world.items[in].active) {
             if (world.items[in].light[1]) {
-                do_add_light(x, y, -world.items[in].light[1]);
+                game().map.add_light(x, y, -world.items[in].light[1]);
             }
         } else {
             if (world.items[in].light[0]) {
-                do_add_light(x, y, -world.items[in].light[0]);
+                game().map.add_light(x, y, -world.items[in].light[0]);
             }
         }
         return;
@@ -367,11 +367,11 @@ void plr_pickup(int cn)
 
     if (world.items[in].active) {
         if (world.items[in].light[1]) {
-            do_add_light(x, y, -world.items[in].light[1]);
+            game().map.add_light(x, y, -world.items[in].light[1]);
         }
     } else {
         if (world.items[in].light[0]) {
-            do_add_light(x, y, -world.items[in].light[0]);
+            game().map.add_light(x, y, -world.items[in].light[0]);
         }
     }
 }
@@ -541,11 +541,11 @@ void plr_drop(int cn)
 
     if (world.items[in].active) {
         if (world.items[in].light[1]) {
-            do_add_light(x, y, world.items[in].light[1]);
+            game().map.add_light(x, y, world.items[in].light[1]);
         }
     } else {
         if (world.items[in].light[0]) {
-            do_add_light(x, y, world.items[in].light[0]);
+            game().map.add_light(x, y, world.items[in].light[0]);
         }
     }
 }

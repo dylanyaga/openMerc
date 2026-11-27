@@ -16,6 +16,7 @@
 #include "game/items/items.h"
 #include "game/items/item_behaviour.h"
 #include "core/funcs.h"
+#include "app/game.h"
 
 void use_driver(int cn, int in, int carried)
 {
@@ -73,8 +74,8 @@ void use_driver(int cn, int in, int carried)
             if (world.items[in].flags & IF_USEDEACTIVATE) {
                 world.items[in].active = 0;
                 if (world.items[in].light[0] != world.items[in].light[1] && world.items[in].x > 0) {
-                    do_add_light(world.items[in].x, world.items[in].y,
-                                 world.items[in].light[0] - world.items[in].light[1]);
+                    game().map.add_light(world.items[in].x, world.items[in].y,
+                                         world.items[in].light[0] - world.items[in].light[1]);
                 }
                 if (carried) {
                     world.items[in].flags |= IF_UPDATE;
@@ -88,8 +89,8 @@ void use_driver(int cn, int in, int carried)
             if (world.items[in].flags & IF_USEACTIVATE) {
                 world.items[in].active = world.items[in].duration;
                 if (world.items[in].light[0] != world.items[in].light[1] && world.items[in].x > 0) {
-                    do_add_light(world.items[in].x, world.items[in].y,
-                                 world.items[in].light[1] - world.items[in].light[0]);
+                    game().map.add_light(world.items[in].x, world.items[in].y,
+                                         world.items[in].light[1] - world.items[in].light[0]);
                 }
                 if (carried) {
                     world.items[in].flags |= IF_UPDATE;

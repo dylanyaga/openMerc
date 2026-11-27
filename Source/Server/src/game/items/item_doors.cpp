@@ -130,7 +130,7 @@ int use_door(int cn, int in)
     int x = door->x, y = door->y;
 
     game().visibility.reset_go(x, y);
-    remove_lights(x, y);
+    game().map.remove_lights(x, y);
 
     do_area_sound(0, 0, x, y, 10);
 
@@ -146,7 +146,7 @@ int use_door(int cn, int in)
         }
     }
     game().visibility.reset_go(x, y);
-    add_lights(x, y);
+    game().map.add_lights(x, y);
     do_area_notify(cn, 0, c->x, c->y, NT_SEE, cn, 0, 0, 0);
 
     return 1;
@@ -167,7 +167,7 @@ int use_lever(int cn, int in)
     use_driver(0, target.nr(), 0);
     target->active = target->duration;
     if (target->light[0] != target->light[1]) {
-        do_add_light(target->x, target->y, target->light[1] - target->light[0]);
+        game().map.add_light(target->x, target->y, target->light[1] - target->light[0]);
     }
 
     return 1;

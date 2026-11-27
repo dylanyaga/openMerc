@@ -82,7 +82,7 @@ static void fx_deathmist(int n)
         world.map[m].flags |= ((unsigned long long)world.effects[n].duration) << 40;
 
         if (world.effects[n].duration == 9) {
-            plr_map_remove(world.effects[n].data[FXD_CHAR]);
+            game().map.remove(Character(world.effects[n].data[FXD_CHAR]));
 
             if (can_drop(m)) {
                 ;

@@ -622,7 +622,7 @@ bool Riddles::check_door(int bankno)
             world.items[in].flags &= ~(IF_MOVEBLOCK | IF_SIGHTBLOCK);
             do_area_sound(0, 0, world.items[in].x, world.items[in].y, 10);
             game().visibility.reset_go(world.items[in].x, world.items[in].y);
-            add_lights(world.items[in].x, world.items[in].y);
+            game().map.add_lights(world.items[in].x, world.items[in].y);
         }
         return true;
     } else {
@@ -635,7 +635,7 @@ bool Riddles::check_door(int bankno)
             world.items[in].flags |= IF_MOVEBLOCK | flags;
             do_area_sound(0, 0, world.items[in].x, world.items[in].y, 10);
             game().visibility.reset_go(world.items[in].x, world.items[in].y);
-            add_lights(world.items[in].x, world.items[in].y);
+            game().map.add_lights(world.items[in].x, world.items[in].y);
         }
         return false;
     }
@@ -731,7 +731,7 @@ int use_lab9_door(int cn, int in)
         return 0;
     }
     game().visibility.reset_go(world.items[in].x, world.items[in].y);
-    remove_lights(world.items[in].x, world.items[in].y);
+    game().map.remove_lights(world.items[in].x, world.items[in].y);
 
     do_area_sound(0, 0, world.items[in].x, world.items[in].y, 10);
 
@@ -748,7 +748,7 @@ int use_lab9_door(int cn, int in)
         game().riddles.reset_bank(world.items[in].data[IDD_LAB9DOOR_BANK], false);
     }
     game().visibility.reset_go(world.items[in].x, world.items[in].y);
-    add_lights(world.items[in].x, world.items[in].y);
+    game().map.add_lights(world.items[in].x, world.items[in].y);
     do_area_notify(cn, 0, world.chars[cn].x, world.chars[cn].y, NT_SEE, cn, 0, 0, 0);
 
     return 1;

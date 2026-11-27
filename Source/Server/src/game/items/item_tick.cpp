@@ -16,6 +16,7 @@
 #include "game/items/items.h"
 #include "game/items/item_behaviour.h"
 #include "core/funcs.h"
+#include "app/game.h"
 
 int item_age(int in)
 {
@@ -461,7 +462,7 @@ static void item_tick_expire(void)
                 if (!world.map[m].ch && !world.map[m].to_ch) {
                     world.items[in].active = world.items[in].duration;
                     if (world.items[in].light[0] != world.items[in].light[1]) {
-                        do_add_light(x, y, world.items[in].light[1] - world.items[in].light[0]);
+                        game().map.add_light(x, y, world.items[in].light[1] - world.items[in].light[0]);
                     }
                 }
             }
@@ -472,7 +473,7 @@ static void item_tick_expire(void)
                         use_driver(0, in, 0);
                         world.items[in].active = 0;
                         if (world.items[in].light[0] != world.items[in].light[1]) {
-                            do_add_light(x, y, world.items[in].light[0] - world.items[in].light[1]);
+                            game().map.add_light(x, y, world.items[in].light[0] - world.items[in].light[1]);
                         }
                     }
                 } else {
@@ -524,7 +525,7 @@ static void item_tick_expire(void)
 
             if (item_age(in) && world.items[in].damage_state == 5) {
                 if (world.items[in].light[act]) {
-                    do_add_light(x, y, -world.items[in].light[act]);
+                    game().map.add_light(x, y, -world.items[in].light[act]);
                 }
                 world.map[m].it = 0;
                 world.items[in].used = USE_EMPTY;

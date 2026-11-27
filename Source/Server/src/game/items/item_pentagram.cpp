@@ -171,7 +171,8 @@ static void solved_pentagram(int cn, int in)
         }
         if (world.items[n].active == 0) {
             if (world.items[n].light[0] != world.items[n].light[1] && world.items[n].x > 0) {
-                do_add_light(world.items[n].x, world.items[n].y, world.items[n].light[1] - world.items[n].light[0]);
+                game().map.add_light(world.items[n].x, world.items[n].y,
+                                     world.items[n].light[1] - world.items[n].light[0]);
             }
         }
         world.items[n].duration = world.items[n].active = TICKS * (10 + RANDOM(20));

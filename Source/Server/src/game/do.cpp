@@ -2971,7 +2971,7 @@ void do_char_killed(int cn, int co)
         }
         do_update_char(cc);
         co = cc;
-        plr_map_set(co);
+        game().map.place(Character(co));
     } else if (!(world.chars[co].flags & CF_LABKEEPER)) {
         // NPC death
         plr_reset_status(co);
@@ -3040,7 +3040,7 @@ void do_char_killed(int cn, int co)
     {
         int z;
 
-        plr_map_remove(co);
+        game().map.remove(Character(co));
 
         god_destroy_items(co);
         world.chars[co].citem = 0;
@@ -3761,7 +3761,7 @@ int do_char_can_see(int cn, int co)
     // modify by light:
     if (!(world.chars[cn].flags & CF_INFRARED)) {
         light = max(world.map[world.chars[co].x + world.chars[co].y * MAPX].light,
-                    check_dlight(world.chars[co].x, world.chars[co].y));
+                    Tile::at(world.chars[co].x, world.chars[co].y).daylight());
         light = do_char_calc_light(cn, light);
 
         if (light == 0) {
@@ -3824,7 +3824,7 @@ int do_char_can_see_item(int cn, int in)
     // modify by light:
     if (!(world.chars[cn].flags & CF_INFRARED)) {
         light = max(world.map[world.items[in].x + world.items[in].y * MAPX].light,
-                    check_dlight(world.items[in].x, world.items[in].y));
+                    Tile::at(world.items[in].x, world.items[in].y).daylight());
         light = do_char_calc_light(cn, light);
 
         if (light == 0) {
@@ -4195,7 +4195,7 @@ void really_update_char(int cn)
     if (oldlight != world.chars[cn].light && world.chars[cn].used == USE_ACTIVE && world.chars[cn].x > 0 &&
         world.chars[cn].x < MAPX && world.chars[cn].y > 0 && world.chars[cn].y < MAPY &&
         world.map[world.chars[cn].x + world.chars[cn].y * MAPX].ch == (unsigned int)cn) {
-        do_add_light(world.chars[cn].x, world.chars[cn].y, world.chars[cn].light - oldlight);
+        game().map.add_light(world.chars[cn].x, world.chars[cn].y, world.chars[cn].light - oldlight);
     }
 
     game().profiler.stop(7, prof);

@@ -1278,7 +1278,7 @@ int npc_driver_high(int cn)
         if (world.chars[cn].data[NPD_DIEAT] < world.globals->ticker) {
             do_sayx(cn, "Free!");
             god_destroy_items(cn);
-            plr_map_remove(cn);
+            game().map.remove(Character(cn));
             world.chars[cn].used = USE_EMPTY;
             remove_enemy(cn);
             return 1;
@@ -1378,7 +1378,7 @@ int npc_driver_high(int cn)
 
     // create light
     if (world.chars[cn].data[NPD_MAKELIGHT] > world.chars[cn].data[NPD_JOBPRIO] &&
-        check_dlight(world.chars[cn].x, world.chars[cn].y) < 20 &&
+        Tile::at(world.chars[cn].x, world.chars[cn].y).daylight() < 20 &&
         world.map[world.chars[cn].x + world.chars[cn].y * MAPX].light < 20) {
         if (npc_try_spell(cn, cn, SK_LIGHT)) {
             return 1;
@@ -1606,7 +1606,7 @@ int shiva_activate_candle(int cn, int in)
 
     world.items[in].active = 0;
     if (world.items[in].light[0] != world.items[in].light[1] && world.items[in].x > 0) {
-        do_add_light(world.items[in].x, world.items[in].y, world.items[in].light[0] - world.items[in].light[1]);
+        game().map.add_light(world.items[in].x, world.items[in].y, world.items[in].light[0] - world.items[in].light[1]);
     }
 
     fx_add_effect(FX_GOODMAGIC, 0, world.items[in].x, world.items[in].y, 0);

@@ -17,6 +17,7 @@
 
 #include "core/server.h"
 #include "game/npc/driver.h"
+#include "app/game.h"
 
 void init_lights(void)
 {
@@ -39,19 +40,19 @@ void init_lights(void)
         for (x = 0; x < MAPX; x++, m++) {
             if (world.map[m].flags & MF_INDOORS) {
                 cnt2++;
-                compute_dlight(x, y);
+                game().map.compute_daylight(x, y);
             }
             if ((in = world.map[m].it) == 0) {
                 continue;
             }
             if (world.items[in].active) {
                 if (world.items[in].light[1]) {
-                    do_add_light(x, y, world.items[in].light[1]);
+                    game().map.add_light(x, y, world.items[in].light[1]);
                     cnt1++;
                 }
             } else {
                 if (world.items[in].light[0]) {
-                    do_add_light(x, y, world.items[in].light[0]);
+                    game().map.add_light(x, y, world.items[in].light[0]);
                     cnt1++;
                 }
             }
@@ -903,7 +904,7 @@ void reset_char(int n)
         if (world.chars[cn].temp == n) {
             xlog(" --> %s (%d) (%d,%d).", world.chars[cn].name, cn, world.chars[cn].x, world.chars[cn].y);
             god_destroy_items(cn);
-            plr_map_remove(cn);
+            game().map.remove(Character(cn));
             world.chars[cn].used = USE_EMPTY;
             cnt++;
         }
@@ -1098,7 +1099,7 @@ void pop_wipe(void)
         }
         god_destroy_items(n);
         if (world.chars[n].used == USE_ACTIVE) {
-            plr_map_remove(n);
+            game().map.remove(Character(n));
         }
 
         world.chars[n].used = USE_EMPTY;
@@ -1250,7 +1251,7 @@ void pop_remove(void)
         }
         god_destroy_items(n);
         if (world.chars[n].used == USE_ACTIVE && !(world.chars[n].flags & CF_BODY)) {
-            plr_map_remove(n);
+            game().map.remove(Character(n));
         }
         world.chars[n].used = USE_EMPTY;
         chars++;
@@ -1274,7 +1275,7 @@ void pop_remove(void)
             m = it.x + it.y * MAPX;
             if (world.map[m].it == (unsigned int)n) {
                 if (it.light[it.active ? 1 : 0]) {
-                    do_add_light(it.x, it.y, -it.light[it.active ? 1 : 0]);
+                    game().map.add_light(it.x, it.y, -it.light[it.active ? 1 : 0]);
                 }
                 world.map[m].it = 0;
             }

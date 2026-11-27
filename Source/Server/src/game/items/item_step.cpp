@@ -16,6 +16,7 @@
 #include "game/items/items.h"
 #include "game/items/item_behaviour.h"
 #include "core/funcs.h"
+#include "app/game.h"
 
 static void trap1(int cn, int in)
 {
@@ -68,7 +69,8 @@ static void start_trap(int cn, int in)
     if (world.items[in].duration) {
         world.items[in].active = world.items[in].duration;
         if (world.items[in].light[0] != world.items[in].light[1] && world.items[in].x > 0) {
-            do_add_light(world.items[in].x, world.items[in].y, world.items[in].light[1] - world.items[in].light[0]);
+            game().map.add_light(world.items[in].x, world.items[in].y,
+                                 world.items[in].light[1] - world.items[in].light[0]);
         }
     }
 
@@ -116,7 +118,8 @@ void step_trap_remove(int cn, int in)
     if (world.items[in].active) {
         world.items[in].active = 0;
         if (world.items[in].light[0] != world.items[in].light[1] && world.items[in].x > 0) {
-            do_add_light(world.items[in].x, world.items[in].y, world.items[in].light[0] - world.items[in].light[1]);
+            game().map.add_light(world.items[in].x, world.items[in].y,
+                                 world.items[in].light[0] - world.items[in].light[1]);
         }
     }
 }
@@ -365,15 +368,15 @@ int step_teleport(int cn, int in)
         return -1;
     }
     fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
-    plr_map_remove(cn);
+    game().map.remove(Character(cn));
 
-    /* mostly copied from plr_map_set() */
+    /* mostly copied from game().map.place(Character()) */
     world.chars[cn].status = 0;
     world.chars[cn].attack_cn = 0;
     world.chars[cn].skill_nr = 0;
     world.chars[cn].goto_x = 0;
 
-    // instead of plr_map_set(cn);
+    // instead of game().map.place(Character(cn));
     world.map[m3].ch = cn;
     world.map[m3].to_ch = 0;
     world.chars[cn].x = m3 % MAPX;

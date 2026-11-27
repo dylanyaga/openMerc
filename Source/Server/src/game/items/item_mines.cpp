@@ -106,12 +106,12 @@ int use_mine(int cn, int in)
     tmp = world.items[in].data[IDD_MINE_HP] - str;
     if (tmp <= 0) {
         game().visibility.reset_go(world.items[in].x, world.items[in].y);
-        remove_lights(world.items[in].x, world.items[in].y);
+        game().map.remove_lights(world.items[in].x, world.items[in].y);
 
         tmp = mine_wall(in, 0, 0) + 1;
 
         game().visibility.reset_go(world.items[in].x, world.items[in].y);
-        add_lights(world.items[in].x, world.items[in].y);
+        game().map.add_lights(world.items[in].x, world.items[in].y);
     } else {
         world.items[in].data[IDD_MINE_HP] = tmp;
     }
@@ -131,13 +131,13 @@ int use_mine_fast(int cn, int in)
     fx_add_effect(FX_RESPAWNITEM, TICKS * 60 * 15, world.items[in].x, world.items[in].y, world.items[in].temp);
 
     game().visibility.reset_go(world.items[in].x, world.items[in].y);
-    remove_lights(world.items[in].x, world.items[in].y);
+    game().map.remove_lights(world.items[in].x, world.items[in].y);
 
     world.map[world.items[in].x + world.items[in].y * MAPX].it = 0;
     world.items[in].used = USE_EMPTY;
 
     game().visibility.reset_go(world.items[in].x, world.items[in].y);
-    add_lights(world.items[in].x, world.items[in].y);
+    game().map.add_lights(world.items[in].x, world.items[in].y);
 
     return 1;
 }

@@ -286,11 +286,11 @@ int god_drop_item(int nr, int x, int y)
 
     if (world.items[nr].active) {
         if (world.items[nr].light[1]) {
-            do_add_light(x, y, world.items[nr].light[1]);
+            game().map.add_light(x, y, world.items[nr].light[1]);
         }
     } else {
         if (world.items[nr].light[0]) {
-            do_add_light(x, y, world.items[nr].light[0]);
+            game().map.add_light(x, y, world.items[nr].light[0]);
         }
     }
 
@@ -422,7 +422,7 @@ int god_drop_char(int cn, int x, int y)
     world.chars[cn].tox = (unsigned short)x;
     world.chars[cn].toy = (unsigned short)y;
 
-    plr_map_set(cn);
+    game().map.place(Character(cn));
 
     return 1;
 }
@@ -669,7 +669,7 @@ int god_transfer_char(int cn, int x, int y)
     world.chars[cn].skill_nr = 0;
     world.chars[cn].goto_x = 0;
 
-    plr_map_remove(cn);
+    game().map.remove(Character(cn));
 
     if (god_drop_char_fuzzy_large(cn, x, y, x, y)) {
         return 1;
@@ -687,7 +687,7 @@ int god_transfer_char(int cn, int x, int y)
         return 1;
     }
 
-    plr_map_set(cn);
+    game().map.place(Character(cn));
 
     return 0;
 }
@@ -1652,7 +1652,7 @@ void god_build_stop(int cn)
     world.chars[co].citem = 0;
 
     /* Destroy item holder */
-    plr_map_remove(co);
+    game().map.remove(Character(co));
     world.chars[co].used = USE_EMPTY;
     world.chars[cn].data[CHD_COMPANION] = 0;
 

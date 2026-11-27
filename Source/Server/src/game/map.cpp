@@ -317,29 +317,3 @@ void Map::place(Character c) // set character to map and remove target character
     }
     do_area_notify(c.nr(), 0, c->x, c->y, NT_SEE, c.nr(), 0, 0, 0);
 }
-
-/* the old names, until their callers have moved */
-void do_add_light(int xc, int yc, int stren)
-{
-    game().map.add_light(xc, yc, stren);
-}
-void remove_lights(int x, int y)
-{
-    game().map.remove_lights(x, y);
-}
-void add_lights(int x, int y)
-{
-    game().map.add_lights(x, y);
-}
-void compute_dlight(int xc, int yc)
-{
-    game().map.compute_daylight(xc, yc);
-}
-void plr_map_set(int cn)
-{
-    game().map.place(Character(cn));
-}
-void plr_map_remove(int cn)
-{
-    game().map.remove(Character(cn));
-}

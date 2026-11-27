@@ -14,6 +14,7 @@
 #include "core/server.h"
 #include "game/npc/driver.h"
 #include "game/npc/npc.h"
+#include "app/game.h"
 
 // NOTE: Even though we don't use the data[] array, we may only use it as it is used in driver.c, since a lot
 //	 of other functions rely on the data in there being either absent or correct.
@@ -127,7 +128,7 @@ void npc_malte_low(int cn)
         break;
     case 6:
         do_sayx(cn, "Good luck my friend. And thank you for freeing me!");
-        plr_map_remove(cn);
+        game().map.remove(Character(cn));
         god_destroy_items(cn);
         malte->used = USE_EMPTY;
         break;

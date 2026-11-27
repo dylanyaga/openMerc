@@ -18,8 +18,6 @@
 #include "app/console.h"
 #include "app/app.h"
 
-int check_dlightm(int m); /* tick.cpp, not in a header */
-
 namespace {
 
 /* FNV-1a over ints */
@@ -478,8 +476,6 @@ TEST_CASE("rules: muting a player who swears")
     }
     CHECK(d.h == 0xbceaf2531179a370ULL);
 }
-
-int check_dlightm(int m); /* tick.cpp, not in a header */
 
 namespace {
 
@@ -1400,25 +1396,25 @@ TEST_CASE("rules: the map: lights, daylight, and characters stepping on and off 
     unsigned int dl = world.globals->dlight;
     for (int m : spots) {
         int x = m % MAPX, y = m / MAPX;
-        remove_lights(x, y);
+        game().map.remove_lights(x, y);
         fold_area(x, y, LIGHTDIST + 1);
-        add_lights(x, y);
+        game().map.add_lights(x, y);
         fold_area(x, y, LIGHTDIST + 1);
         int s = (int)(random() % 401) - 200;
-        do_add_light(x, y, s);
+        game().map.add_light(x, y, s);
         fold_area(x, y, LIGHTDIST + 1);
-        do_add_light(x, y, -s);
+        game().map.add_light(x, y, -s);
         fold_area(x, y, LIGHTDIST + 1);
-        do_add_light(x, y, -30000); /* below zero: cut off at 0 */
+        game().map.add_light(x, y, -30000); /* below zero: cut off at 0 */
         fold_area(x, y, 2);
         if (world.map[m].flags & MF_INDOORS) { /* the game only asks for indoor tiles (outdoors divides by 0) */
-            compute_dlight(x, y);
+            game().map.compute_daylight(x, y);
             d.add(world.map[m].dlight);
         }
         for (int g : {0, 100, 256, 1000}) {
             world.globals->dlight = g;
-            d.add(check_dlight(x, y));
-            d.add(check_dlightm(m));
+            d.add(Tile::at(x, y).daylight());
+            d.add(Tile(m).daylight());
         }
     }
     world.globals->dlight = dl;
@@ -1483,10 +1479,10 @@ TEST_CASE("rules: the map: lights, daylight, and characters stepping on and off 
         world.map[to].to_ch = cn;
         fold_area(to % MAPX, to / MAPX, 3);
 
-        plr_map_remove(cn);
+        game().map.remove(Character(cn));
         world.chars[cn].x = world.chars[cn].tox;
         world.chars[cn].y = world.chars[cn].toy;
-        plr_map_set(cn);
+        game().map.place(Character(cn));
 
         int at = world.chars[cn].x + world.chars[cn].y * MAPX;
         moved[at == to ? 0 : at == from ? 1 : 2]++;
@@ -1509,7 +1505,7 @@ TEST_CASE("rules: the map: lights, daylight, and characters stepping on and off 
         fold_told();
 
         if (world.chars[cn].used == USE_ACTIVE && world.map[at].ch == (unsigned)cn) {
-            plr_map_remove(cn);
+            game().map.remove(Character(cn));
             spells = 0;
             for (int n = 0; n < 20; n++) {
                 spells += world.chars[cn].spell[n] != 0;

@@ -1494,7 +1494,7 @@ void plr_logout(int cn, int nr, int reason)
         if (world.map[world.chars[cn].x + world.chars[cn].y * MAPX].ch == (unsigned int)cn) {
             world.map[world.chars[cn].x + world.chars[cn].y * MAPX].ch = 0;
             if (world.chars[cn].light) {
-                do_add_light(world.chars[cn].x, world.chars[cn].y, -world.chars[cn].light);
+                game().map.add_light(world.chars[cn].x, world.chars[cn].y, -world.chars[cn].light);
             }
         }
         if (world.map[world.chars[cn].tox + world.chars[cn].toy * MAPX].to_ch == (unsigned int)cn) {
@@ -2397,16 +2397,6 @@ int do_char_calc_light(int cn, int light)
     return val;
 }
 
-int check_dlight(int x, int y)
-{
-    return Tile::at(x, y).daylight();
-}
-
-int check_dlightm(int m)
-{
-    return Tile(m).daylight();
-}
-
 static void inline empty_field(struct cmap *smap, int n)
 {
     smap[n].ba_sprite = SPR_EMPTY;
@@ -2584,7 +2574,7 @@ void plr_getmap_complete(int nr)
             }
 
             // calculate light
-            tmp = check_dlightm(m);
+            tmp = Tile(m).daylight();
 
             light = max(world.map[m].light, tmp);
             light = do_char_calc_light(cn, light);
@@ -2830,7 +2820,7 @@ void plr_getmap_fast(int nr)
             }
 
             // calculate light
-            tmp = check_dlightm(m);
+            tmp = Tile(m).daylight();
 
             light = max(world.map[m].light, tmp);
             light = do_char_calc_light(cn, light);

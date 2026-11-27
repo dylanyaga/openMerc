@@ -52,7 +52,6 @@ void reset_changed_items(void);
 void tick(void);
 void player_exit(int nr);
 void plr_logout(int cn, int nr, int reason);
-void cl_list(void);
 
 // -- disk --
 

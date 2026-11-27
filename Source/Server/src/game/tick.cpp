@@ -24,8 +24,6 @@
 #include "core/server.h"
 #include "storage/storage.h"
 
-int ctick = 0;
-
 static char intro_msg1[] = {
         "Welcome to openMerc, based on the Mercenaries of Astonia engine by Daniel Brockhaus, my friend!\n"};
 static char intro_msg2[] = {"May your visit here be... interesting.\n"};
@@ -1043,32 +1041,12 @@ void plr_cmd_ctick(int nr)
     player[nr].lasttick = world.globals->ticker;
 }
 
-static unsigned int clcmd[256]; // indexed by command byte 0..255 (was [255]: CL_CMD_CTICK=255 overflowed)
-
-void cl_list(void)
-{
-    int n, m = 0, tot = 0;
-
-    for (n = 0; n < 256; n++) {
-        tot += clcmd[n];
-        if (clcmd[n] > (unsigned int)m) {
-            m = clcmd[n];
-        }
-    }
-
-    for (n = 0; n < 256; n++) {
-        if (clcmd[n] > (unsigned int)(m / 16)) {
-            xlog("cl type %2d: %5d (%.2f%%)", n, clcmd[n], 100.0 / tot * clcmd[n]);
-        }
-    }
-}
-
 // dispatch command.
 void plr_cmd(int nr)
 {
     int cn;
 
-    clcmd[player[nr].inbuf[0]]++;
+    game().command_stats.count(player[nr].inbuf[0]);
 
     switch (player[nr].inbuf[0]) {
     case CL_NEWLOGIN:
@@ -1309,7 +1287,7 @@ void plr_newlogin(int nr)
     player[nr].ticker_started = 1;
 
     buf[0] = SV_TICK;
-    put_u8(buf + 1, (unsigned char)ctick);
+    put_u8(buf + 1, (unsigned char)game().tick_counters.cycle());
     xsend(nr, buf, 2);
 
     plog(nr, "Created new character");
@@ -1417,7 +1395,7 @@ void plr_login(int nr)
     csend(nr, buf, 16);
 
     buf[0] = SV_TICK;
-    put_u8(buf + 1, (unsigned char)ctick);
+    put_u8(buf + 1, (unsigned char)game().tick_counters.cycle());
     xsend(nr, buf, 2);
 
     world.chars[cn].used = USE_ACTIVE;
@@ -3270,10 +3248,6 @@ char *strnchr(char *ptr, char c, int len)
     return NULL;
 }
 
-static int cl = 0;
-static int cltick = 0;
-static int wakeup = 1;
-
 /* ---- the tick, in phases (called in this order by tick()) ---- */
 
 /* the game clock: ticker, uptime statistics, a player saved now and then */
@@ -3399,10 +3373,7 @@ static void tick_characters(int hour)
     cnt = awake = body = plon = 0;
 
     if ((world.globals->ticker & 63) == 0) {
-        if (wakeup >= MAXCHARS) {
-            wakeup = 1;
-        }
-        world.chars[wakeup++].data[CHD_AWAKE] = TICKS * 60;
+        world.chars[game().tick_counters.next_to_wake()].data[CHD_AWAKE] = TICKS * 60;
     }
 
     for (n = 1; n < MAXCHARS; n++) {
@@ -3491,28 +3462,6 @@ static void tick_world(void)
     prof_stop(26, prof);
 }
 
-/* client tick counter and the server load statistics */
-static void tick_counters(void)
-{
-    int n;
-
-    ctick++;
-    if (ctick > 19) {
-        ctick = 0;
-    }
-
-    cltick++;
-    if (cltick > 17) {
-        cltick = 0;
-        n = merc_cpu_centis();
-        if (cl && n > cl) {
-            world.globals->load = n - cl;
-            world.globals->load_avg = (int)((world.globals->load_avg * 0.0099 + world.globals->load * 0.01) * 100);
-        }
-        cl = n;
-    }
-}
-
 /* one game tick (Game::step() calls it 18 times a second) */
 void tick(void)
 {
@@ -3533,7 +3482,7 @@ void tick(void)
     tick_send_changes();
     tick_characters(hour);
     tick_world();
-    tick_counters();
+    game().tick_counters.advance(); /* the client tick counter, the server load */
 }
 
 void player_exit(int nr)

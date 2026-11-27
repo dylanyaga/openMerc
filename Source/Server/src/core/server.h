@@ -17,7 +17,6 @@
 #include "core/gendefs.h"
 #include "core/data.h"
 #include "core/world.h"
-#include "core/globals.h"
 #include "net/client.h"
 #include "net/protocol.h"
 #include "net/connection.h"

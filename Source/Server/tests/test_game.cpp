@@ -46,3 +46,22 @@ TEST_CASE("clock: real time is the system clock")
 
 /* Game::step() itself is covered by test_sim.cpp and the golden run: the
    simulation runs every tick through it (it needs the full start-up). */
+
+TEST_CASE("tick counters: the speed table column cycles 0..19, characters are woken in turn")
+{
+    ClockMode sim(Clock::Mode::simulated); /* CPU time stands still: no load measured */
+    TickCounters t;
+
+    for (int n = 0; n < 45; n++) {
+        CHECK(t.cycle() == n % 20);
+        t.advance();
+    }
+
+    CHECK(t.next_to_wake() == 1);
+    CHECK(t.next_to_wake() == 2);
+    for (int n = 3; n < MAXCHARS - 1; n++) {
+        t.next_to_wake();
+    }
+    CHECK(t.next_to_wake() == MAXCHARS - 1);
+    CHECK(t.next_to_wake() == 1); /* and round again */
+}

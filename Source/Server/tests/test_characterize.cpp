@@ -15,6 +15,7 @@
 #include "core/funcs.h"
 #include "app/game.h"
 #include "app/console.h"
+#include "app/logfile.h"
 
 namespace {
 
@@ -730,4 +731,52 @@ TEST_CASE("rules: the sight and movement caches, in mixed sequences")
     d.add(vis.hits() - hit0);
     d.add(vis.misses() - miss0);
     CHECK(d.h == 0xe53c7d28afbcac28ULL);
+}
+
+void plr_cmd(int nr); /* tick.cpp: one client command */
+
+/* the log lines f() wrote, wherever an earlier test left the log */
+std::string logged(const std::function<void()> &f)
+{
+    static std::string lines;
+
+    lines.clear();
+    log_set_listener([](const char *line, bool, LogEcho) { lines += std::string(line) + "\n"; });
+    std::string err = capture_stderr(f);
+    log_set_listener(nullptr);
+    return lines + err;
+}
+
+TEST_CASE("rules: the count of client commands, and the god command that lists them")
+{
+    /* command bytes no client sends (CL_* are 0..33 and 255), so what other
+       tests counted can't reach these lines: counts far above theirs, and
+       the list shows a type only above a sixteenth of the top count */
+    const struct {
+        int cmd, count;
+    } feed[] = {{200, 160000}, {201, 10001}, {202, 10000}, {203, 5000}, {204, 20000}};
+    Connection &c = player[MAXPLAYER - 1];
+    Digest d;
+
+    c.state = LoginState::connect; /* not playing: plr_cmd only counts */
+    for (auto &f : feed) {
+        c.inbuf[0] = (unsigned char)f.cmd;
+        for (int n = 0; n < f.count; n++) {
+            plr_cmd(MAXPLAYER - 1);
+        }
+    }
+    std::string out = logged([] { game().command_stats.log(); });
+    /* the lines for our types, without the share of the total (which
+       counts what other tests sent) */
+    for (auto &f : feed) {
+        char head[32];
+        snprintf(head, sizeof(head), "cl type %d: ", f.cmd);
+        size_t at = out.find(head);
+        d.add(f.cmd);
+        d.add(at != std::string::npos);
+        if (at != std::string::npos) {
+            d.add(atoi(out.c_str() + at + strlen(head)));
+        }
+    }
+    CHECK(d.h == 0xda107bd5eedb7063ULL);
 }

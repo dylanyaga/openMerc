@@ -13,6 +13,7 @@
 #include "core/server.h"
 #include "storage/storage.h"
 #include "game/npc/driver.h"
+#include "app/game.h"
 
 void plr_map_remove(int cn) // remove character from map
 {
@@ -1707,7 +1708,7 @@ unsigned char speedtab[20][20] = {
 
 static inline int speedo(int n)
 {
-    return speedtab[world.chars[n].speed][ctick];
+    return speedtab[world.chars[n].speed][game().tick_counters.cycle()];
 }
 
 void plr_act(int cn)

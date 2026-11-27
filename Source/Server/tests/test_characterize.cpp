@@ -18,6 +18,8 @@
 #include "app/console.h"
 #include "app/app.h"
 
+int check_dlightm(int m); /* tick.cpp, not in a header */
+
 namespace {
 
 /* FNV-1a over ints */
@@ -476,6 +478,8 @@ TEST_CASE("rules: muting a player who swears")
     }
     CHECK(d.h == 0xbceaf2531179a370ULL);
 }
+
+int check_dlightm(int m); /* tick.cpp, not in a header */
 
 namespace {
 
@@ -1330,4 +1334,229 @@ TEST_CASE("rules: doors, keys, lock picks, levers, the Seyan'du door and the Bla
     }
     CHECK(opened == 8);
     CHECK(d.h == 18175745578396486540ULL);
+}
+
+TEST_CASE("rules: the map: lights, daylight, and characters stepping on and off tiles")
+{
+    OpenWorld w;
+    Digest d;
+    const int nr = MAXPLAYER - 1;
+    Connection &c = player[nr];
+    const int pl = 1;
+    bool own_buffers = !c.tbuf;
+
+    ensure_see_map();
+    srandom(5);
+    if (own_buffers) {
+        c.allocate();
+    }
+    c.usnr = pl;
+    c.sock = 1000000; /* "connected": nothing here reads or writes it */
+    c.tptr = 0;
+
+    auto fold_told = [&]() {
+        for (int i = 0; i + 16 <= c.tptr; i += 16) {
+            for (int k = 0; k < 16; k++) {
+                d.add(c.tbuf[i + k]);
+            }
+        }
+        c.tptr = 0;
+    };
+    /* light and daylight share of the tiles around (x,y) */
+    auto fold_area = [&](int x, int y, int r) {
+        for (int yy = max(0, y - r); yy <= min(MAPY - 1, y + r); yy++) {
+            for (int xx = max(0, x - r); xx <= min(MAPX - 1, x + r); xx++) {
+                int m = xx + yy * MAPX;
+                d.add(world.map[m].light);
+                d.add(world.map[m].dlight);
+            }
+        }
+    };
+
+    /* the spots: tiles with a lit item, characters with a light, indoor tiles */
+    std::vector<int> spots;
+    for (int in = 1; in < MAXITEM && spots.size() < 30; in++) {
+        if (world.items[in].used == USE_ACTIVE && !world.items[in].carried &&
+            (world.items[in].light[0] || world.items[in].light[1])) {
+            spots.push_back(world.items[in].x + world.items[in].y * MAPX);
+        }
+    }
+    for (int cn = 1; cn < MAXCHARS && spots.size() < 45; cn++) {
+        if (world.chars[cn].used == USE_ACTIVE && world.chars[cn].light && world.chars[cn].x) {
+            spots.push_back(world.chars[cn].x + world.chars[cn].y * MAPX);
+        }
+    }
+    for (int m = 0, k = 0; m < MAPX * MAPY && k < 15; m += 9973) {
+        if (world.map[m].flags & MF_INDOORS) {
+            spots.push_back(m);
+            k++;
+        }
+    }
+    spots.push_back(0);               /* the corner */
+    spots.push_back(MAPX * MAPY - 1); /* the other corner */
+    spots.push_back(5 + 3 * MAPX);    /* near the edge */
+    REQUIRE(spots.size() > 40);
+
+    unsigned int dl = world.globals->dlight;
+    for (int m : spots) {
+        int x = m % MAPX, y = m / MAPX;
+        remove_lights(x, y);
+        fold_area(x, y, LIGHTDIST + 1);
+        add_lights(x, y);
+        fold_area(x, y, LIGHTDIST + 1);
+        int s = (int)(random() % 401) - 200;
+        do_add_light(x, y, s);
+        fold_area(x, y, LIGHTDIST + 1);
+        do_add_light(x, y, -s);
+        fold_area(x, y, LIGHTDIST + 1);
+        do_add_light(x, y, -30000); /* below zero: cut off at 0 */
+        fold_area(x, y, 2);
+        if (world.map[m].flags & MF_INDOORS) { /* the game only asks for indoor tiles (outdoors divides by 0) */
+            compute_dlight(x, y);
+            d.add(world.map[m].dlight);
+        }
+        for (int g : {0, 100, 256, 1000}) {
+            world.globals->dlight = g;
+            d.add(check_dlight(x, y));
+            d.add(check_dlightm(m));
+        }
+    }
+    world.globals->dlight = dl;
+
+    /* stepping: a player and an NPC (with a light) onto every step-action
+       tile, a tavern, a no-magic and a death-trap tile and plain ground,
+       from a free neighbour; then off again */
+    std::vector<int> tiles;
+    int tavern = 0, nomagic = 0, deathtrap = 0, plain = 0;
+    for (int in = 1; in < MAXITEM; in++) {
+        if (world.items[in].used == USE_ACTIVE && !world.items[in].carried && (world.items[in].flags & IF_STEPACTION)) {
+            tiles.push_back(world.items[in].x + world.items[in].y * MAPX);
+        }
+    }
+    size_t steps = tiles.size();
+    for (int m = MAPX * 10; m < MAPX * (MAPY - 10); m++) {
+        unsigned long long f = world.map[m].flags;
+        if (world.map[m].ch || world.map[m].it || (f & MF_MOVEBLOCK)) {
+            continue;
+        }
+        if (!tavern && (f & MF_TAVERN)) {
+            tavern = m;
+        } else if (!nomagic && (f & MF_NOMAGIC)) {
+            nomagic = m;
+        } else if (!deathtrap && (f & MF_DEATHTRAP)) {
+            deathtrap = m;
+        } else if (!plain && !(f & (MF_TAVERN | MF_NOMAGIC | MF_DEATHTRAP)) && m % MAPX > 10) {
+            plain = m;
+        }
+    }
+    REQUIRE(steps > 10);
+    REQUIRE(tavern);
+    REQUIRE(nomagic);
+    REQUIRE(plain);
+    tiles.push_back(nomagic);
+    tiles.push_back(plain);
+    if (deathtrap) {
+        tiles.push_back(deathtrap);
+    }
+
+    int npc = first_npc();
+    int moved[3] = {}; /* stayed, sent back, sent on or away */
+    static const int dx[8] = {1, -1, 0, 0, 1, -1, 1, -1}, dy[8] = {0, 0, 1, -1, 1, 1, -1, -1};
+    auto step = [&](int cn, int to) {
+        int from = 0;
+        for (int k = 0; k < 8 && !from; k++) {
+            int f = to + dx[k] + dy[k] * MAPX;
+            if (!world.map[f].ch && !(world.map[f].flags & MF_MOVEBLOCK) && !world.map[f].it) {
+                from = f;
+            }
+        }
+        d.add(from != 0);
+        if (!from) {
+            return;
+        }
+        struct character saved = world.chars[cn];
+        world.chars[cn].x = world.chars[cn].frx = (unsigned short)(from % MAPX);
+        world.chars[cn].y = world.chars[cn].fry = (unsigned short)(from / MAPX);
+        world.chars[cn].tox = (unsigned short)(to % MAPX);
+        world.chars[cn].toy = (unsigned short)(to / MAPX);
+        world.map[from].ch = cn;
+        world.map[to].to_ch = cn;
+        fold_area(to % MAPX, to / MAPX, 3);
+
+        plr_map_remove(cn);
+        world.chars[cn].x = world.chars[cn].tox;
+        world.chars[cn].y = world.chars[cn].toy;
+        plr_map_set(cn);
+
+        int at = world.chars[cn].x + world.chars[cn].y * MAPX;
+        moved[at == to ? 0 : at == from ? 1 : 2]++;
+        d.add(at - to);
+        d.add(world.map[at].ch == (unsigned)cn);
+        d.add(world.map[to].ch == (unsigned)cn);
+        d.add(world.map[to].to_ch);
+        d.add(world.map[from].ch);
+        d.add((long long)world.chars[cn].flags);
+        d.add(world.chars[cn].used);
+        d.add(world.chars[cn].a_hp);
+        d.add(world.chars[cn].use_nr + world.chars[cn].skill_nr + world.chars[cn].attack_cn + world.chars[cn].goto_x +
+              world.chars[cn].goto_y + world.chars[cn].misc_action);
+        int spells = 0;
+        for (int n = 0; n < 20; n++) {
+            spells += world.chars[cn].spell[n] != 0;
+        }
+        d.add(spells);
+        fold_area(to % MAPX, to / MAPX, 3);
+        fold_told();
+
+        if (world.chars[cn].used == USE_ACTIVE && world.map[at].ch == (unsigned)cn) {
+            plr_map_remove(cn);
+            spells = 0;
+            for (int n = 0; n < 20; n++) {
+                spells += world.chars[cn].spell[n] != 0;
+            }
+            d.add(spells);
+            d.add(world.map[at].ch);
+            fold_area(to % MAPX, to / MAPX, 3);
+        }
+        fold_told();
+        for (int n = 0; n < 20; n++) {
+            if (world.chars[cn].spell[n] && !saved.spell[n]) {
+                world.items[world.chars[cn].spell[n]].used = USE_EMPTY;
+            }
+        }
+        for (int mm : {at, from, to}) {
+            if (world.map[mm].ch == (unsigned)cn) {
+                world.map[mm].ch = 0;
+            }
+            if (world.map[mm].to_ch == (unsigned)cn) {
+                world.map[mm].to_ch = 0;
+            }
+        }
+        world.chars[cn] = saved;
+    };
+
+    world.chars[npc].light = 40;
+    for (int m : tiles) {
+        world.chars[pl].player = nr;
+        step(pl, m);
+        step(npc, m);
+    }
+    /* the tavern last: it logs the player out */
+    step(npc, tavern);
+    world.chars[pl].player = nr;
+    step(pl, tavern);
+
+    world.chars[pl].player = 0;
+    c.usnr = 0;
+    c.sock = 0;
+    c.tptr = 0;
+    if (own_buffers) {
+        free(c.tbuf);
+        free(c.obuf);
+        c.tbuf = c.obuf = nullptr;
+    }
+    CHECK(deathtrap);
+    CHECK(moved[1] > 0);
+    CHECK(moved[2] > 0);
+    CHECK(d.h == 14179145546788392506ULL);
 }

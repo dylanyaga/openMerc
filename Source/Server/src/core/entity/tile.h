@@ -65,6 +65,16 @@ class Tile {
         return Item((int)rec().it);
     }
 
+    /* the daylight reaching the tile: all of it outdoors, indoors the
+	   tile's share of it (dlight, 0..256; game/map.h) */
+    int daylight() const
+    {
+        if (!has(MF_INDOORS)) {
+            return world.globals->dlight;
+        }
+        return (world.globals->dlight * rec().dlight) / 256;
+    }
+
     constexpr bool operator==(const Tile &o) const
     {
         return m_ == o.m_;

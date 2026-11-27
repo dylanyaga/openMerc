@@ -1,0 +1,49 @@
+/*
+ * The map: what changes tiles as a whole, as opposed to one tile's record
+ * (the Tile handle, core/entity/tile.h): lights, and characters stepping
+ * onto a tile and off it again.
+ *
+ * One Map belongs to the Game (game().map). The tiles themselves are still
+ * world.map (world.h); sight and movement are game().visibility.
+ *
+ * Lights: every tile has a light (short, never below 0) that light
+ * sources add to: a source of strength s at (xc,yc) adds s to its own tile
+ * and s / (d * (|dx| + |dy|)) to each tile within LIGHTDIST that can see
+ * it at sight distance d. Indoor tiles also have a daylight share (dlight,
+ * 0..256, from the outdoor tiles they can see), which Tile::daylight()
+ * turns into the daylight reaching them.
+ */
+#ifndef OPENMERC_MAP_H
+#define OPENMERC_MAP_H
+
+class Character; /* core/entity.h */
+
+class Map {
+  public:
+    /* add a light source of <strength> at (xc,yc); a negative strength
+	   takes one away (was do_add_light) */
+    void add_light(int xc, int yc, int strength);
+    /* take away / put back the lights of every item and character within
+	   LIGHTDIST of (x,y), around a change to the tiles there (a door, a
+	   wall); remove_lights clears the daylight shares, add_lights computes
+	   them again for indoor tiles */
+    void remove_lights(int x, int y);
+    void add_lights(int x, int y);
+    /* the daylight share of the indoor tile (xc,yc) (was compute_dlight;
+	   only for indoor tiles: an outdoor one would divide by 0) */
+    void compute_daylight(int xc, int yc);
+
+    /* c has moved onto its x,y: the tile's step action (which may send c
+	   on, back or elsewhere), a tavern (players log out), no-magic, the
+	   light, a death trap; then the characters around are told (was
+	   plr_map_set). Corpses only take the tile. */
+    void place(Character c);
+    /* c leaves its x,y: the tile and the one it was moving to forget it, its
+	   light goes, the tile's step-off action (was plr_map_remove) */
+    void remove(Character c);
+
+  private:
+    static void add_light_at(int x, int y, int v);
+};
+
+#endif

@@ -2399,24 +2399,12 @@ int do_char_calc_light(int cn, int light)
 
 int check_dlight(int x, int y)
 {
-    int m;
-
-    m = x + y * MAPX;
-
-    if (!(world.map[m].flags & MF_INDOORS)) {
-        return world.globals->dlight;
-    }
-
-    return (world.globals->dlight * world.map[m].dlight) / 256;
+    return Tile::at(x, y).daylight();
 }
 
 int check_dlightm(int m)
 {
-    if (!(world.map[m].flags & MF_INDOORS)) {
-        return world.globals->dlight;
-    }
-
-    return (world.globals->dlight * world.map[m].dlight) / 256;
+    return Tile(m).daylight();
 }
 
 static void inline empty_field(struct cmap *smap, int n)

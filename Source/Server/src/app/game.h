@@ -10,7 +10,7 @@
  *
  * Game is the root object of the server: there is one (game()), and the
  * game's subsystems are its members (the pathfinder, the item pool, the
- * ban list, the name filter, lab 9's riddles, sight and movement, the
+ * ban list, the name filter, lab 9's riddles, sight and movement, the map (lights, stepping on tiles), the
  * command and packet counts, the tick counters, the profiler, the message
  * of the day, build mode and the pentagram quest so far; more of the old file-level state moves in step
  * by step). The world is still the global `world` (world.h).
@@ -26,6 +26,7 @@
 #include "game/name_filter.h"
 #include "game/npc/lab9.h"
 #include "game/visibility.h"
+#include "game/map.h"
 #include "game/tick_counters.h"
 #include "game/build.h"
 #include "game/items/pentagram_quest.h"
@@ -100,6 +101,7 @@ class Game {
     NameFilter names;
     Riddles riddles;
     Visibility visibility;
+    Map map;
     CommandStats command_stats;
     PacketStats packet_stats;
     Profiler profiler;

@@ -5606,63 +5606,6 @@ void do_steal_player(int cn, char *cv, char *ci)
     }
 }
 
-static inline void map_add_light(int x, int y, int v)
-{
-    unsigned int m;
-    // if (x<0 || x>=MAPX || y<0 || y>=MAPY || v==0) return;
-
-    m = x + y * MAPX;
-
-    world.map[m].light += v;
-
-    if (world.map[m].light < 0) {
-        //              xlog("Error in light computations at %d,%d (+%d=%d).",x,y,v,world.map[m].light);
-        world.map[m].light = 0;
-    }
-}
-
-void do_add_light(int xc, int yc, int stren)
-{
-    int x, y, xs, ys, xe, ye, v, d, flag;
-    unsigned long long prof;
-
-    prof = game().profiler.start();
-
-    map_add_light(xc, yc, stren);
-
-    if (stren < 0) {
-        flag = 1;
-        stren = -stren;
-    } else {
-        flag = 0;
-    }
-
-    xs = max(0, xc - LIGHTDIST);
-    ys = max(0, yc - LIGHTDIST);
-    xe = min(MAPX - 1, xc + 1 + LIGHTDIST);
-    ye = min(MAPY - 1, yc + 1 + LIGHTDIST);
-
-    for (y = ys; y < ye; y++) {
-        for (x = xs; x < xe; x++) {
-            if (x == xc && y == yc) {
-                continue;
-            }
-            if ((xc - x) * (xc - x) + (yc - y) * (yc - y) > (LIGHTDIST * LIGHTDIST + 1)) {
-                continue;
-            }
-            if ((v = game().visibility.can_see_from(xc, yc, x, y, LIGHTDIST)) != 0) {
-                d = stren / (v * (abs(xc - x) + abs(yc - y)));
-                if (flag) {
-                    map_add_light(x, y, -d);
-                } else {
-                    map_add_light(x, y, d);
-                }
-            }
-        }
-    }
-    game().profiler.stop(9, prof);
-}
-
 // will put citem into item[X], X being the first free slot.
 // returns the slot number on success, -1 otherwise.
 int do_store_item(int cn)

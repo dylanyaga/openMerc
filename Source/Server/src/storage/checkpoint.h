@@ -12,19 +12,49 @@
  * Settings (server.conf): checkpoint_minutes (default 15, 0 = off),
  * checkpoint_keep (default 4), checkpoint_dir (default .checkpoint).
  * `merc-server restore` copies one back (see cmd_restore).
+ *
+ * One Checkpointer belongs to the application (app().checkpoints).
  */
 #ifndef OPENMERC_CHECKPOINT_H
 #define OPENMERC_CHECKPOINT_H
 
-/* serve: read the settings and take the first checkpoint */
-void checkpoint_start(bool first = true);
-void checkpoint_configure(void); /* (re)read the settings (config reload) */
-void checkpoint_poll(void);      /* once per game loop pass: take one when due */
-bool checkpoint_now(void);       /* take one now (console save); false if one is still being written */
-void checkpoint_finish(void);    /* wait for a checkpoint being written (shutdown) */
+#include <atomic>
+#include <chrono>
+#include <ctime>
+#include <string>
+#include <thread>
 
-/* the newest complete checkpoint's name and age in seconds; false if none */
-bool checkpoint_newest(char *name, int namesize, long *age);
+class Checkpointer {
+  public:
+    /* waits for a checkpoint still being written (exit) */
+    ~Checkpointer()
+    {
+        finish();
+    }
+
+    /* serve: read the settings and take the first checkpoint */
+    void start(bool first = true);
+    void configure(void); /* (re)read the settings (config reload) */
+    void poll(void);      /* once per game loop pass: take one when due */
+    bool now(void);       /* take one now (console save); false if one is still being written */
+    void finish(void);    /* wait for a checkpoint being written (shutdown) */
+
+    /* the newest complete checkpoint in server.conf's checkpoint_dir: its
+       name and age in seconds; false if none */
+    bool newest(char *name, int namesize, long *age) const;
+
+  private:
+    bool take(void);
+    void write(std::string db, std::string name, int ticker, std::chrono::steady_clock::time_point began);
+
+    std::string dir = ".checkpoint"; /* the writer reads dir and keep: configure() waits for it */
+    int minutes = 15;
+    int keep = 4;
+    time_t next_due = 0;
+
+    std::thread writer;
+    std::atomic<bool> writing{false};
+};
 
 /* merc-server restore [list|<name>] (server stopped); the directory the
    replaced files went to is put in moved (if given) */

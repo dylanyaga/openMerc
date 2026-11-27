@@ -167,7 +167,6 @@ src/net/connection.cpp player 7
 src/net/connection.h player 3
 src/net/netserver.cpp player 10
 src/net/netserver.h player 3
-src/storage/checkpoint.cpp global 3
 src/storage/content.cpp chars 2
 src/storage/content.cpp items 7
 src/storage/content.cpp map 7

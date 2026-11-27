@@ -26,7 +26,6 @@
 #include "core/server.h"
 #include "app/cli.h"
 #include "app/console.h"
-#include "storage/checkpoint.h"
 #include "app/app.h"
 #include "app/lineedit.h"
 
@@ -98,7 +97,7 @@ static void print_checkpoint(void)
     char name[128];
     long age;
 
-    if (checkpoint_newest(name, sizeof(name), &age)) {
+    if (app().checkpoints.newest(name, sizeof(name), &age)) {
         printf("Newest checkpoint: %s (%ld min ago).\n", name, age / 60);
     } else {
         printf("No checkpoints.\n");

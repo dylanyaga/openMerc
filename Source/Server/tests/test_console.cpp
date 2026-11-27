@@ -8,7 +8,7 @@
 #include <cstring>
 
 #include "core/server.h"
-#include "storage/checkpoint.h"
+#include "app/app.h"
 #include "app/console.h"
 #include "core/world.h"
 
@@ -144,7 +144,7 @@ TEST_CASE("console: detach, log, config reload, save")
     CHECK(has(run("config"), "Usage: config reload"));
     CHECK(has(run("config reload"), "Reloaded server.conf"));
     CHECK(has(run("save"), "The world is saved in world.db"));
-    checkpoint_finish();
+    app().checkpoints.finish();
 }
 
 TEST_CASE("console: the command names for Tab completion")

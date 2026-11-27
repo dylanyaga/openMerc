@@ -37,7 +37,6 @@
 #include "app/cli.h"
 #include "core/world.h"
 #include "app/console.h"
-#include "storage/checkpoint.h"
 #include "net/netserver.h"
 #include "app/game.h"
 
@@ -379,7 +378,7 @@ int cmd_serve(const ServeOptions &opt)
     init_world((unsigned int)time(NULL), 1);
 
     xlog("Entering game loop...");
-    checkpoint_start();
+    app().checkpoints.start();
     web_start(); /* the game runs on without it if its port is taken */
     console_start(opt.port);
     /* from here on the terminal is the console; the log is in the file */
@@ -388,7 +387,7 @@ int cmd_serve(const ServeOptions &opt)
     game().run(net);
     web_stop();
 
-    checkpoint_finish();
+    app().checkpoints.finish();
     world.globals->flags &= ~GF_DIRTY;
     storage().close();
 

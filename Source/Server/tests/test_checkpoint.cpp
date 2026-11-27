@@ -31,8 +31,8 @@ static std::vector<fs::path> checkpoints(void)
 
 static void take(void)
 {
-    REQUIRE(checkpoint_now());
-    checkpoint_finish();
+    REQUIRE(app().checkpoints.now());
+    app().checkpoints.finish();
     usleep(1100000); /* checkpoint names have one-second times (plus the tick) */
 }
 
@@ -57,7 +57,7 @@ TEST_CASE("checkpoint: a backup of world.db, written atomically, the oldest prun
 
     write_file("server.conf", "checkpoint_keep = 2\n");
     app().config.load_quiet();
-    checkpoint_configure();
+    app().checkpoints.configure();
     take();
 
     auto all = checkpoints();
@@ -85,9 +85,9 @@ TEST_CASE("restore: the newest checkpoint back as world.db, the live one moved a
     int chars = db_count("world.db", "SELECT count(*) FROM characters");
 
     app().config.load_quiet();
-    checkpoint_configure();
+    app().checkpoints.configure();
     take();
-    REQUIRE(checkpoint_newest(name, sizeof(name), &age));
+    REQUIRE(app().checkpoints.newest(name, sizeof(name), &age));
     CHECK(age < 5);
     newest = name;
 
@@ -126,7 +126,7 @@ TEST_CASE("restore: refuses unknown and damaged checkpoints; old .dat ones go to
     CHECK(out.find("old .dat files") != std::string::npos);
 
     app().config.load_quiet();
-    checkpoint_configure();
+    app().checkpoints.configure();
     take();
     err = capture_stderr([] { CHECK(cmd_restore("ckpt-nosuch") == 1); });
     CHECK(err.find("no checkpoint ckpt-nosuch") != std::string::npos);
@@ -138,4 +138,105 @@ TEST_CASE("restore: refuses unknown and damaged checkpoints; old .dat ones go to
     err = capture_stderr([] { CHECK(cmd_restore(nullptr) == 1); });
     CHECK(err.find("damaged") != std::string::npos);
     CHECK(read_file("world.db") == live); /* untouched */
+}
+
+static bool has(const std::string &s, const std::string &part)
+{
+    return s.find(part) != std::string::npos;
+}
+
+static std::vector<fs::path> checkpoints_in(const char *dir)
+{
+    std::vector<fs::path> out;
+
+    if (fs::exists(dir)) {
+        for (const auto &e : fs::directory_iterator(dir)) {
+            if (e.path().filename().string().rfind("ckpt-", 0) == 0) {
+                out.push_back(e.path());
+            }
+        }
+    }
+    return out;
+}
+
+TEST_CASE("checkpoint: the settings, the start-up lines, when poll takes one, the manifest")
+{
+    OpenWorld w;
+    char name[128];
+    long age;
+    std::string out;
+
+    /* off: no lines but this one, none taken, even when polled */
+    write_file("server.conf", "checkpoint_minutes = 0\ncheckpoint_dir = cps\n");
+    app().config.load_quiet();
+    out = logged([] {
+        app().checkpoints.start();
+        app().checkpoints.poll();
+        app().checkpoints.finish();
+    });
+    CHECK(has(out, "Checkpoints are off (checkpoint_minutes = 0)"));
+    CHECK(checkpoints_in("cps").empty());
+    CHECK_FALSE(app().checkpoints.newest(name, sizeof(name), &age));
+
+    /* on, not first: the line, none taken, and poll waits for the interval */
+    write_file("server.conf", "checkpoint_minutes = 1\ncheckpoint_keep = 0\ncheckpoint_dir = cps\n");
+    app().config.load_quiet();
+    out = logged([] {
+        app().checkpoints.start(false);
+        app().checkpoints.poll();
+        app().checkpoints.finish();
+    });
+    CHECK(has(out, "Checkpoints every 1 minute(s) in cps, keeping 1")); /* keep < 1 is 1 */
+    CHECK(checkpoints_in("cps").empty());
+
+    /* first: one taken at once, logged when written; poll then waits */
+    out = logged([] {
+        app().checkpoints.start(true);
+        app().checkpoints.finish();
+        app().checkpoints.poll();
+        app().checkpoints.finish();
+    });
+    auto all = checkpoints_in("cps");
+    REQUIRE(all.size() == 1);
+    int ticker = world.globals->ticker;
+    std::string ckpt = all[0].filename().string();
+    CHECK(ckpt.size() == std::string("ckpt-20261127-120000Z-t").size() + std::to_string(ticker).size());
+    CHECK(ckpt.substr(ckpt.size() - std::to_string(ticker).size() - 2) == "-t" + std::to_string(ticker));
+    CHECK(has(out, "Checkpoint " + ckpt + " written (database backup, tick " + std::to_string(ticker) + ", "));
+    CHECK(read_file(all[0] / "MANIFEST") == "world.db " + std::to_string(fs::file_size(all[0] / "world.db")) +
+                                                    "\nticker " + std::to_string(ticker) + "\nstorage sqlite\n");
+    REQUIRE(app().checkpoints.newest(name, sizeof(name), &age));
+    CHECK(std::string(name) == ckpt);
+
+    /* the same interval again: next_due stays; a new interval: due a minute on */
+    app().checkpoints.configure();
+    app().checkpoints.poll();
+    app().checkpoints.finish();
+    CHECK(checkpoints_in("cps").size() == 1);
+
+    fs::remove("server.conf");
+    app().config.load_quiet();
+    app().checkpoints.configure();
+}
+
+TEST_CASE("checkpoint: destroying the Checkpointer waits for a checkpoint being written")
+{
+    OpenWorld w;
+
+    write_file("server.conf", "checkpoint_dir = gone\n");
+    app().config.load_quiet();
+    {
+        Checkpointer c;
+
+        c.configure();
+        REQUIRE(c.now());
+    } /* a joinable thread destroyed would be std::terminate */
+    auto all = checkpoints_in("gone");
+    REQUIRE(all.size() == 1);
+    CHECK(fs::exists(all[0] / "MANIFEST"));
+    for (const auto &e : fs::directory_iterator("gone")) {
+        CHECK(e.path().filename().string().rfind(".tmp-", 0) != 0);
+    }
+    fs::remove("server.conf");
+    app().config.load_quiet();
 }

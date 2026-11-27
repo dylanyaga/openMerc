@@ -35,14 +35,6 @@
 
 namespace {
 
-std::string dir = ".checkpoint";
-int minutes = 15;
-int keep = 4;
-time_t next_due = 0;
-
-std::thread writer;
-std::atomic<bool> writing{false};
-
 bool write_all(int fd, const char *p, size_t n)
 {
     while (n) {
@@ -102,7 +94,7 @@ void remove_tree(const std::string &path)
 }
 
 /* complete checkpoints, oldest first */
-std::vector<std::string> list_checkpoints()
+std::vector<std::string> list_checkpoints(const std::string &dir)
 {
     std::vector<std::string> out;
     DIR *d = opendir(dir.c_str());
@@ -187,63 +179,10 @@ bool fsync_file(const std::string &path)
     return ok;
 }
 
-/* background part of a database checkpoint */
-void write_db_checkpoint(std::string db, std::string name, int ticker, std::chrono::steady_clock::time_point began)
-{
-    std::string tmp = dir + "/.tmp-" + name, final_dir = dir + "/" + name, err, manifest;
-    struct stat st;
-    bool ok;
-
-    remove_tree(tmp);
-    ok = mkdir(tmp.c_str(), 0700) == 0 && backup_db(db, tmp + "/" + DB_PART, err) && fsync_file(tmp + "/" + DB_PART) &&
-         stat((tmp + "/" + DB_PART).c_str(), &st) == 0;
-    if (ok) {
-        manifest = std::string(DB_PART) + " " + std::to_string((long long)st.st_size) + "\nticker " +
-                   std::to_string(ticker) + "\nstorage sqlite\n";
-        ok = write_file(tmp + "/MANIFEST", manifest.data(), manifest.size()) && fsync_dir(tmp) &&
-             rename(tmp.c_str(), final_dir.c_str()) == 0 && fsync_dir(dir);
-    }
-    if (!ok) {
-        xlog("Checkpoint %s FAILED: %s", name.c_str(), err.empty() ? strerror(errno) : err.c_str());
-        remove_tree(tmp);
-    } else {
-        std::vector<std::string> all = list_checkpoints();
-        double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - began).count();
-
-        for (size_t n = 0; keep > 0 && all.size() > (size_t)keep && n < all.size() - (size_t)keep; n++) {
-            remove_tree(dir + "/" + all[n]);
-        }
-        xlog("Checkpoint %s written (database backup, tick %d, %.1f MB, %.1f s)", name.c_str(), ticker,
-             st.st_size / 1048576.0, secs);
-    }
-    writing = false;
-}
-
-/* start a backup of the database (the last committed snapshot) */
-bool take(void)
-{
-    auto began = std::chrono::steady_clock::now();
-    time_t now = time(NULL);
-
-    if (writing) {
-        return false;
-    }
-    if (writer.joinable()) {
-        writer.join();
-    }
-    int ticker = world.globals->ticker; /* packed field: copy before passing it on */
-
-    mkdir(dir.c_str(), 0700);
-    writing = true;
-    writer = std::thread(write_db_checkpoint, std::string(db_file()),
-                         "ckpt-" + stamp(now) + "-t" + std::to_string(ticker), ticker, began);
-    next_due = now + minutes * 60;
-    return true;
-}
-
 /* restore: a database checkpoint back as the live database; the live one
    (with its -wal and -shm) is moved aside */
-int restore_db(const std::string &src, const std::string &name, time_t now, char *moved_to, int movedsize)
+int restore_db(const std::string &dir, const std::string &src, const std::string &name, time_t now, char *moved_to,
+               int movedsize)
 {
     std::string from = src + "/" + DB_PART, live = db_file(), tmp = live + ".restore", moved, err;
     sqlite3 *db = nullptr;
@@ -298,12 +237,66 @@ int restore_db(const std::string &src, const std::string &name, time_t now, char
 
 } // namespace
 
-void checkpoint_configure(void)
+/* background part of a database checkpoint */
+void Checkpointer::write(std::string db, std::string name, int ticker, std::chrono::steady_clock::time_point began)
+{
+    std::string tmp = dir + "/.tmp-" + name, final_dir = dir + "/" + name, err, manifest;
+    struct stat st;
+    bool ok;
+
+    remove_tree(tmp);
+    ok = mkdir(tmp.c_str(), 0700) == 0 && backup_db(db, tmp + "/" + DB_PART, err) && fsync_file(tmp + "/" + DB_PART) &&
+         stat((tmp + "/" + DB_PART).c_str(), &st) == 0;
+    if (ok) {
+        manifest = std::string(DB_PART) + " " + std::to_string((long long)st.st_size) + "\nticker " +
+                   std::to_string(ticker) + "\nstorage sqlite\n";
+        ok = write_file(tmp + "/MANIFEST", manifest.data(), manifest.size()) && fsync_dir(tmp) &&
+             rename(tmp.c_str(), final_dir.c_str()) == 0 && fsync_dir(dir);
+    }
+    if (!ok) {
+        xlog("Checkpoint %s FAILED: %s", name.c_str(), err.empty() ? strerror(errno) : err.c_str());
+        remove_tree(tmp);
+    } else {
+        std::vector<std::string> all = list_checkpoints(dir);
+        double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - began).count();
+
+        for (size_t n = 0; keep > 0 && all.size() > (size_t)keep && n < all.size() - (size_t)keep; n++) {
+            remove_tree(dir + "/" + all[n]);
+        }
+        xlog("Checkpoint %s written (database backup, tick %d, %.1f MB, %.1f s)", name.c_str(), ticker,
+             st.st_size / 1048576.0, secs);
+    }
+    writing = false;
+}
+
+/* start a backup of the database (the last committed snapshot) */
+bool Checkpointer::take(void)
+{
+    auto began = std::chrono::steady_clock::now();
+    time_t now = time(NULL);
+
+    if (writing) {
+        return false;
+    }
+    if (writer.joinable()) {
+        writer.join();
+    }
+    int ticker = world.globals->ticker; /* packed field: copy before passing it on */
+
+    mkdir(dir.c_str(), 0700);
+    writing = true;
+    writer = std::thread(&Checkpointer::write, this, std::string(db_file()),
+                         "ckpt-" + stamp(now) + "-t" + std::to_string(ticker), ticker, began);
+    next_due = now + minutes * 60;
+    return true;
+}
+
+void Checkpointer::configure(void)
 {
     int old = minutes;
 
     if (writing) {
-        checkpoint_finish(); /* the writer reads dir and keep */
+        finish(); /* the writer reads dir and keep */
     }
     dir = app().config.get("checkpoint_dir", ".checkpoint");
     minutes = atoi(app().config.get("checkpoint_minutes", "15"));
@@ -316,9 +309,9 @@ void checkpoint_configure(void)
     }
 }
 
-void checkpoint_start(bool first)
+void Checkpointer::start(bool first)
 {
-    checkpoint_configure();
+    configure();
     if (minutes <= 0) {
         xlog("Checkpoints are off (checkpoint_minutes = 0)");
         return;
@@ -331,33 +324,34 @@ void checkpoint_start(bool first)
     }
 }
 
-void checkpoint_poll(void)
+void Checkpointer::poll(void)
 {
     if (minutes > 0 && time(NULL) >= next_due) {
         take();
     }
 }
 
-bool checkpoint_now(void)
+bool Checkpointer::now(void)
 {
     return take();
 }
 
-void checkpoint_finish(void)
+void Checkpointer::finish(void)
 {
     if (writer.joinable()) {
         writer.join();
     }
 }
 
-bool checkpoint_newest(char *name, int namesize, long *age)
+bool Checkpointer::newest(char *name, int namesize, long *age) const
 {
     std::vector<std::string> all;
     struct stat st;
+    /* server.conf's, not the serving one's (status runs in its own process) */
+    std::string where = app().config.get("checkpoint_dir", ".checkpoint");
 
-    dir = app().config.get("checkpoint_dir", ".checkpoint");
-    all = list_checkpoints();
-    if (all.empty() || stat((dir + "/" + all.back()).c_str(), &st)) {
+    all = list_checkpoints(where);
+    if (all.empty() || stat((where + "/" + all.back()).c_str(), &st)) {
         return false;
     }
     snprintf(name, namesize, "%s", all.back().c_str());
@@ -369,12 +363,12 @@ bool checkpoint_newest(char *name, int namesize, long *age)
 int cmd_restore(const char *which, char *moved_to, int movedsize)
 {
     std::vector<std::string> all;
-    std::string name, src;
+    std::string name, src, dir;
     time_t now = time(NULL);
 
     app().config.load_quiet();
     dir = app().config.get("checkpoint_dir", ".checkpoint");
-    all = list_checkpoints();
+    all = list_checkpoints(dir);
 
     if (which && strcmp(which, "list") == 0) {
         if (all.empty()) {
@@ -420,5 +414,5 @@ int cmd_restore(const char *which, char *moved_to, int movedsize)
                 name.c_str(), src.c_str());
         return 1;
     }
-    return restore_db(src, name, now, moved_to, movedsize);
+    return restore_db(dir, src, name, now, moved_to, movedsize);
 }

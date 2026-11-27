@@ -29,7 +29,6 @@
 #include "storage/storage.h"
 #include "app/cli.h"
 #include "app/console.h"
-#include "storage/checkpoint.h"
 #include "core/world.h"
 #include "app/app.h"
 #include "app/lineedit.h"
@@ -539,7 +538,7 @@ static void cmd_config(const char *args)
         out("server.conf has errors (see the log); the lines that could be read are in effect.");
     }
     app().log.configure();
-    checkpoint_configure();
+    app().checkpoints.configure();
     xlog("Console: reloaded server.conf");
     out("Reloaded server.conf (god password, export_dir, log, checkpoint and console settings).");
 }
@@ -547,7 +546,7 @@ static void cmd_config(const char *args)
 static void cmd_save(const char *)
 {
     storage().sync(true);
-    if (checkpoint_now()) {
+    if (app().checkpoints.now()) {
         out("The world is saved in world.db; checkpoint being written (see the log).");
     } else {
         out("The world is saved in world.db; a checkpoint is still being written, none taken.");

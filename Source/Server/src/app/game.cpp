@@ -16,7 +16,6 @@
 #include "core/world.h"
 #include "net/netserver.h"
 #include "app/console.h"
-#include "storage/checkpoint.h"
 #include "app/app.h"
 
 Clock game_clock;
@@ -144,7 +143,7 @@ void Game::run(Server &net)
         console_poll();
         web_poll();
         if (!quit) {
-            checkpoint_poll();
+            app().checkpoints.poll();
             continue;
         }
 

@@ -1556,3 +1556,263 @@ TEST_CASE("rules: the map: lights, daylight, and characters stepping on and off 
     CHECK(moved[2] > 0);
     CHECK(d.h == 14179145546788392506ULL);
 }
+
+/* do.cpp, not in a header */
+void do_area_say1(int cn, int xs, int ys, const char *msg);
+void do_caution(int source, int author, const char *format, ...);
+
+TEST_CASE("rules: messages: to one character, around a place, to staff, imps and admins, announcements, notes "
+          "to NPCs")
+{
+    OpenWorld w;
+    Digest d;
+    const int nconn = 6; /* five listeners and one stale link */
+    const int first_nr = MAXPLAYER - nconn;
+    bool own_buffers[nconn];
+
+    ensure_see_map();
+    srandom(11);
+
+    /* the busiest place: the NPC with the most characters within 12 tiles */
+    int centre = 0, most = -1;
+    for (int cn = 1; cn < MAXCHARS; cn++) {
+        if (world.chars[cn].used != USE_ACTIVE || !is_npc(cn) || !world.chars[cn].x) {
+            continue;
+        }
+        int n = 0;
+        for (int co = 1; co < MAXCHARS; co++) {
+            if (world.chars[co].used == USE_ACTIVE && world.chars[co].x &&
+                abs(world.chars[co].x - world.chars[cn].x) <= 12 && abs(world.chars[co].y - world.chars[cn].y) <= 12) {
+                n++;
+            }
+        }
+        if (n > most) {
+            most = n;
+            centre = cn;
+        }
+    }
+    REQUIRE(most >= 8);
+    const int xs = world.chars[centre].x, ys = world.chars[centre].y;
+
+    /* the characters around, nearest first (the map's ch), and a few far away */
+    std::vector<int> near;
+    for (int r = 0; r <= 12; r++) {
+        for (int y = ys - r; y <= ys + r; y++) {
+            for (int x = xs - r; x <= xs + r; x++) {
+                if (max(abs(x - xs), abs(y - ys)) != r || x < 0 || y < 0 || x >= MAPX || y >= MAPY) {
+                    continue;
+                }
+                int cc = world.map[x + y * MAPX].ch;
+                if (cc && world.chars[cc].used == USE_ACTIVE) {
+                    near.push_back(cc);
+                }
+            }
+        }
+    }
+    REQUIRE(near.size() >= 8);
+    std::vector<int> far;
+    for (int cn = 1; cn < MAXCHARS && far.size() < 2; cn++) {
+        if (world.chars[cn].used == USE_ACTIVE && is_npc(cn) && world.chars[cn].x && abs(world.chars[cn].x - xs) > 30) {
+            far.push_back(cn);
+        }
+    }
+    REQUIRE(far.size() == 2);
+
+    /* listeners: four near (one of them the speaker), one far; the sixth
+       character points at a connection that belongs to someone else */
+    const int listener[nconn] = {near[0], near[2], near[4], near[6], far[0], far[1]};
+    std::vector<struct character> saved;
+    for (int k = 0; k < nconn; k++) {
+        saved.push_back(world.chars[listener[k]]);
+        Connection &c = player[first_nr + k];
+        own_buffers[k] = !c.tbuf;
+        if (own_buffers[k]) {
+            c.allocate();
+        }
+        c.usnr = k == nconn - 1 ? 0 : listener[k];
+        c.sock = 1000000 + k; /* "connected": nothing here reads or writes it */
+        c.tptr = 0;
+    }
+    auto link = [&]() {
+        for (int k = 0; k < nconn; k++) {
+            world.chars[listener[k]].player = first_nr + k;
+        }
+    };
+    /* what each connection was sent, and whether the stale link was dropped */
+    auto fold_told = [&]() {
+        for (int k = 0; k < nconn; k++) {
+            Connection &c = player[first_nr + k];
+            d.add(k);
+            d.add(c.tptr);
+            for (int i = 0; i < c.tptr; i++) {
+                d.add(c.tbuf[i]);
+            }
+            c.tptr = 0;
+            d.add(world.chars[listener[k]].player);
+        }
+    };
+    /* what the characters made of a note: every record that changed */
+    std::vector<struct character> before(MAXCHARS);
+    auto snapshot = [&]() {
+        memcpy(before.data(), world.chars.data(), sizeof(struct character) * MAXCHARS);
+    };
+    auto fold_changed = [&]() {
+        for (int cn = 0; cn < MAXCHARS; cn++) {
+            if (memcmp(&before[cn], &world.chars[cn], sizeof(struct character))) {
+                const unsigned char *p = (const unsigned char *)&world.chars[cn];
+                d.add(cn);
+                for (size_t i = 0; i < sizeof(struct character); i++) {
+                    d.add(p[i]);
+                }
+            }
+        }
+    };
+
+    const unsigned long long kinds[] = {0,
+                                        CF_STAFF,
+                                        CF_IMP,
+                                        CF_USURP,
+                                        CF_STAFF | CF_NOSTAFF,
+                                        CF_GOD,
+                                        CF_INVISIBLE,
+                                        CF_NOWHO | CF_STAFF,
+                                        CF_INVISIBLE | CF_IMP,
+                                        CF_GREATERINV | CF_INVISIBLE,
+                                        CF_PLAYER,
+                                        CF_PLAYER | CF_STAFF | CF_NOWHO};
+    const unsigned long long mask =
+            CF_STAFF | CF_IMP | CF_USURP | CF_NOSTAFF | CF_GOD | CF_INVISIBLE | CF_NOWHO | CF_GREATERINV | CF_PLAYER;
+    const char *const texts[] = {"",
+                                 "short",
+                                 "exactly fifteen",
+                                 "a line of thirty characters...",
+                                 "a much longer line of text that takes several packets to send, with a newline\n",
+                                 "hello",
+                                 "Hi there!",
+                                 "what is your name?",
+                                 "where can I buy armor?",
+                                 "help"};
+
+    for (int round = 0; round < 40; round++) {
+        link();
+        for (int k = 0; k < nconn; k++) {
+            world.chars[listener[k]].flags &= ~mask;
+            world.chars[listener[k]].flags |= kinds[random() % ARRAYSIZE(kinds)];
+            world.chars[listener[k]].temp = (random() % 4 == 0) ? CT_LGUARD : saved[k].temp;
+        }
+        const int speaker = listener[random() % 4];
+        const int other = near[1 + random() % (near.size() - 1)];
+        const int font = random() % 4;
+        const char *text = texts[random() % ARRAYSIZE(texts)];
+        const int src = random() % 3 == 0 ? 0 : speaker;
+        const int author = random() % 2 ? 0 : listener[random() % 4];
+        /* a centre near the busy place, so characters come to stand on the edges */
+        const int xc = xs + (int)(random() % 9) - 4, yc = ys + (int)(random() % 9) - 4;
+
+        for (int k = 0; k < nconn; k++) {
+            do_char_log(listener[k], font, "%s %d\n", text, round);
+        }
+        do_char_log(other, 1, "to someone without a connection\n");
+        fold_told();
+
+        do_area_log(speaker, other, xc, yc, font, "area %s %d\n", text, round);
+        fold_told();
+        do_area_log(0, 0, xc, yc, 2, "%s", text);
+        fold_told();
+        do_area_log(0, 0, world.chars[far[0]].x, world.chars[far[0]].y, 1, "far %d\n", round);
+        fold_told();
+        do_area_sound(speaker, 0, xc, yc, 1 + round % 20);
+        fold_told();
+        do_area_sound(0, other, xc + 3, yc - 2, 7);
+        fold_told();
+
+        do_staff_log(font, "staff %s %d\n", text, round);
+        fold_told();
+        do_imp_log(font, "imp %s %d\n", text, round);
+        fold_told();
+        do_admin_log(src, "admin %s %d\n", text, round);
+        fold_told();
+        do_announce(src, author, "announce %s %d\n", text, round);
+        fold_told();
+        do_announce(src, 0, "");
+        fold_told();
+        do_caution(src, author, "caution %s %d\n", text, round);
+        fold_told();
+
+        snapshot();
+        do_area_say1(speaker, xc, yc, text);
+        fold_told();
+        fold_changed();
+
+        snapshot();
+        do_area_notify(speaker, 0, xc, yc, round % 2 ? NT_SEEHIT : NT_SEE, speaker, other, 0, 0);
+        fold_told();
+        fold_changed();
+        if (round % 5 == 0) {
+            snapshot();
+            do_area_notify(0, other, xc, yc, NT_GOTMISS, speaker, 0, 0, 0);
+            fold_told();
+            fold_changed();
+        }
+
+        snapshot();
+        do_notify_char(other, round % 3 ? NT_GOTHIT : NT_GOTMISS, speaker, 5, 0, 0);
+        fold_told();
+        fold_changed();
+
+        /* a call for help: three helpers (code 3) or all of them */
+        snapshot();
+        const int caller = near[1 + random() % (near.size() - 1)];
+        const int code = round % 2 ? 3 : 7;
+        world.chars[caller].data[NPD_SHOUTCODE] = code;
+        for (size_t i = 0; i < near.size(); i += 2) {
+            world.chars[near[i]].data[NPD_HELPCODE] = code;
+        }
+        world.chars[far[1]].data[NPD_HELPCODE] = code;
+        snapshot();
+        do_npc_shout(caller, NT_SHOUT, caller, code, world.chars[caller].x, world.chars[caller].y);
+        fold_told();
+        fold_changed();
+    }
+
+    /* the edges of the areas: centres exactly on and just past them */
+    link();
+    for (int k = 0; k < 4; k++) {
+        world.chars[listener[k]].flags &= ~mask;
+    }
+    const int lx = world.chars[listener[0]].x, ly = world.chars[listener[0]].y;
+    const int edges[][2] = {{12, 0},   {-12, 0}, {0, 12}, {0, -12}, {13, 0}, {-13, 0}, {0, 13}, {0, -13}, {12, -12},
+                            {-13, 13}, {8, 0},   {-8, 0}, {0, 8},   {0, -8}, {9, 0},   {0, -9}, {-9, 9},  {8, 8}};
+    for (const auto &e : edges) {
+        do_area_log(0, 0, lx + e[0], ly + e[1], 1, "edge %d %d\n", e[0], e[1]);
+        fold_told();
+        do_area_sound(0, 0, lx + e[0], ly + e[1], 3);
+        fold_told();
+    }
+    /* a player told it was missed takes the sender as its attacker (driver_msg) */
+    const int target = listener[1];
+    world.chars[target].flags |= CF_PLAYER;
+    world.chars[target].stunned = 0;
+    for (const auto &e : edges) {
+        world.chars[target].attack_cn = 0;
+        world.chars[target].data[CHD_FIGHTBACK] = 0;
+        world.chars[target].misc_action = 0;
+        do_area_notify(0, 0, world.chars[target].x + e[0], world.chars[target].y + e[1], NT_GOTMISS, near[1], 0, 0, 0);
+        d.add(world.chars[target].attack_cn);
+        fold_told();
+    }
+
+    for (int k = 0; k < nconn; k++) {
+        world.chars[listener[k]] = saved[k];
+        Connection &c = player[first_nr + k];
+        c.usnr = 0;
+        c.sock = 0;
+        c.tptr = 0;
+        if (own_buffers[k]) {
+            free(c.tbuf);
+            free(c.obuf);
+            c.tbuf = c.obuf = nullptr;
+        }
+    }
+    CHECK(d.h == 8942656715118401207ULL);
+}

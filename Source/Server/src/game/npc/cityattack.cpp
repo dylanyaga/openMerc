@@ -133,16 +133,16 @@ int npc_cityattack_high(int cn)
     if (world.chars[cn].attack_cn && world.chars[cn].a_end > 10000) {
         if (world.chars[cn].mode != 2) {
             world.chars[cn].mode = 2;
-            do_update_char(cn);
+            Character(cn).update();
         }
     } else if (world.chars[cn].a_end > 10000) {
         if (world.chars[cn].mode != 1) {
             world.chars[cn].mode = 1;
-            do_update_char(cn);
+            Character(cn).update();
         }
     } else if (world.chars[cn].mode != 0) {
         world.chars[cn].mode = 0;
-        do_update_char(cn);
+        Character(cn).update();
     }
 
     // fight management

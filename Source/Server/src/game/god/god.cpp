@@ -221,7 +221,7 @@ int god_create_char(int temp, int withitems)
     world.chars[n].a_hp = 1000000;
     world.chars[n].a_mana = 1000000;
 
-    do_update_char(n);
+    Character(n).update();
 
     return n;
 }
@@ -312,7 +312,7 @@ int god_remove_item(int cn, int nr)
 
     world.chars[cn].worn[nr] = 0;
 
-    do_update_char(cn);
+    Character(cn).update();
 
     return in;
 }
@@ -617,7 +617,7 @@ int god_give_char(int in, int cn)
     world.items[in].y = 0;
     world.items[in].carried = cn;
 
-    do_update_char(cn);
+    Character(cn).update();
 
     return 1;
 }
@@ -653,7 +653,7 @@ int god_take_from_char(int in, int cn)
     world.items[in].y = 0;
     world.items[in].carried = 0;
 
-    do_update_char(cn);
+    Character(cn).update();
 
     return 1;
 }
@@ -1385,7 +1385,7 @@ void god_mirror(int cn, char *spec1, char *spec2)
 
     world.chars[co].weapon = world.chars[cn].weapon;
     world.chars[co].armor = world.chars[cn].armor;
-    do_update_char(cc);
+    Character(cc).update();
 
     god_drop_char_fuzzy(cc, world.chars[cn].x,
                         world.chars[cn].y); // to be replaced later by: _fuzzy(cc,world.chars[co].x,world.chars[co].y);
@@ -1616,7 +1616,7 @@ int god_build_start(int cn)
 
     /* Set build mode flag */
     world.chars[cn].flags |= CF_BUILDMODE;
-    do_update_char(cn);
+    Character(cn).update();
 
     return 1;
 }
@@ -1660,7 +1660,7 @@ void god_build_stop(int cn)
     world.chars[co].used = USE_EMPTY;
     world.chars[cn].data[CHD_COMPANION] = 0;
 
-    do_update_char(cn);
+    Character(cn).update();
 }
 
 void god_build_equip(int cn, int x)
@@ -2035,7 +2035,7 @@ void god_gold_char(int cn, int co, int v, char *silver)
     chlog(cn, "IMP: Added %dG %dS to %s.", v / 100, v % 100, world.chars[co].name);
     Character(co).log(0, "You have been rewarded by the gods. You received %dG %dS.\n", v / 100, v % 100);
 
-    do_update_char(co);
+    Character(co).update();
 }
 
 void god_erase(int cn, int co, int erase_player)
@@ -2113,7 +2113,7 @@ void god_skill(int cn, int co, int n, int val)
         return;
     }
     world.chars[co].skill[n][0] = val;
-    do_update_char(co);
+    Character(co).update();
 
     Character(cn).log(1, "Set %s of %s to %d.\n", skilltab[n].name, world.chars[co].name, val);
     chlog(cn, "IMP: Set %s of %s to %d.", skilltab[n].name, world.chars[co].name, val);
@@ -2384,7 +2384,7 @@ void god_destroy_items(int cn)
             }
         }
     }
-    do_update_char(cn);
+    Character(cn).update();
 }
 
 void god_racechange(int co, int temp)
@@ -2476,7 +2476,7 @@ void god_racechange(int co, int temp)
         world.chars[co].depot[n] = old.depot[n];
     }
 
-    do_update_char(co);
+    Character(co).update();
 }
 
 /* #save <player>: export the player's login file <export_dir>/<name>.moa
@@ -2667,7 +2667,7 @@ void god_set_name(int cn, int co, char *name)
     strcpy(world.chars[co].reference, name);
     Character(cn).log(1, "Done.\n");
 
-    do_update_char(co);
+    Character(co).update();
 }
 
 void god_usurp(int cn, int co)
@@ -2711,7 +2711,7 @@ void god_usurp(int cn, int co)
     }
     plr_logout(cn, nr, LO_USURP);
 
-    do_update_char(co);
+    Character(co).update();
 }
 
 void god_exit_usurp(int cn)
@@ -2729,7 +2729,7 @@ void god_exit_usurp(int cn)
     god_transfer_char(co, 512, 512); // simulate recall
     do_afk(co, NULL);
 
-    do_update_char(cn);
+    Character(cn).update();
 }
 
 void god_grolm(int cn)

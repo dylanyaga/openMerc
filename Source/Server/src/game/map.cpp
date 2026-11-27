@@ -295,7 +295,7 @@ void Map::place(Character c) // set character to map and remove target character
         } else {
             if (c.has(CF_NOMAGIC)) {
                 c->flags &= ~CF_NOMAGIC;
-                do_update_char(c.nr());
+                c.update();
                 c.log(0, "You feel your magic return.\n");
             }
         }

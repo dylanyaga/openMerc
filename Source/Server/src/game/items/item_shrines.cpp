@@ -304,7 +304,7 @@ int use_seyan_shrine(int cn, int in)
             "A huge, two-handed sword, engraved with runes and magic symbols. It bears the name %s.",
             world.chars[cn].name);
 
-    do_update_char(cn);
+    Character(cn).update();
 
     return 0;
 }

@@ -207,7 +207,7 @@ int add_spell(int cn, int in)
     world.chars[cn].spell[n] = in;
     world.items[in].carried = cn;
 
-    do_update_char(cn);
+    Character(cn).update();
 
     return 1;
 }
@@ -723,7 +723,7 @@ void skill_wimp(int cn)
                 Character(cn).log(1, "Guardian Angel no longer active.\n");
                 world.items[in].used = USE_EMPTY;
                 world.chars[cn].spell[n] = 0;
-                do_update_char(cn);
+                Character(cn).update();
                 chlog(cn, "Removed Wimp");
 
                 return;
@@ -1702,7 +1702,7 @@ void remove_spells(int cn)
         world.items[in].used = USE_EMPTY;
         world.chars[cn].spell[n] = 0;
     }
-    do_update_char(cn);
+    Character(cn).update();
 }
 
 void skill_dispel(int cn)
@@ -1794,7 +1794,7 @@ void skill_dispel(int cn)
         in = world.chars[co].spell[nr];
         world.items[in].used = USE_EMPTY;
         world.chars[co].spell[nr] = 0;
-        do_update_char(co);
+        Character(co).update();
         /* CS, 000209: Remember PvP attacks */
         if (world.items[in].temp != SK_CURSE) {
             remember_pvp(cn, co);
@@ -1820,7 +1820,7 @@ void skill_dispel(int cn)
         in = world.chars[cn].spell[nr];
         world.items[in].used = USE_EMPTY;
         world.chars[cn].spell[nr] = 0;
-        do_update_char(co);
+        Character(co).update();
 
         Character(cn).log(1, "%s has been removed.\n", world.items[in].name);
         char_play_sound(cn, world.chars[cn].sound + 1, -150, 0);
@@ -2044,7 +2044,7 @@ void skill_ghost(int cn)
         do_sayx(cc, "Thank you for creating me, %s!", world.chars[cn].name);
     }
 
-    do_update_char(cc);
+    Character(cc).update();
 
     add_exhaust(cn, TICKS * 4);
 

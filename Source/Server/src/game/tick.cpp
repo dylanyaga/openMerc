@@ -409,7 +409,7 @@ void plr_cmd_inv(int nr)
             return;
         }
 
-        do_update_char(cn);
+        Character(cn).update();
         if (world.chars[cn].citem & 0x80000000) {
             tmp = world.chars[cn].citem & 0x7fffffff;
             if (tmp > 0) {
@@ -454,7 +454,7 @@ void plr_cmd_inv(int nr)
         world.chars[cn].citem = 0x80000000 | n;
         world.chars[cn].gold -= n;
 
-        do_update_char(cn);
+        Character(cn).update();
         return;
     }
     if (what == 5) {
@@ -530,7 +530,7 @@ void plr_cmd_mode(int nr) // speed change, done at once
 
     world.chars[cn].mode = (unsigned char)mode;
 
-    do_update_char(cn);
+    Character(cn).update();
 
     plog(nr, "Speed mode: %d (%s)", mode, speedname[mode]);
 }
@@ -764,7 +764,7 @@ void plr_cmd_stat(int nr)
         }
     }
 
-    do_update_char(cn);
+    Character(cn).update();
 }
 
 void plr_cmd_skill(int nr)
@@ -994,7 +994,7 @@ void plr_cmd_setuser(int nr)
 
         Character(cn).log(1, "Account data received.\n");
         plog(nr, "Account data received");
-        do_update_char(cn);
+        Character(cn).update();
         break;
     default:
         plog(nr, "Unknown setuser subtype %d", player[nr].inbuf[1]);
@@ -1255,7 +1255,7 @@ void plr_newlogin(int nr)
     world.chars[cn].addr = player[nr].addr;
     char_add_net(cn, world.chars[cn].addr);
     world.chars[cn].mode = 1;
-    do_update_char(cn);
+    Character(cn).update();
 
     player[nr].usnr = cn;
     player[nr].pass1 = world.chars[cn].pass1;
@@ -1420,7 +1420,7 @@ void plr_login(int nr)
         }
     }
 
-    do_update_char(cn);
+    Character(cn).update();
     world.chars[cn].tavern_x = world.chars[cn].temple_x;
     world.chars[cn].tavern_y = world.chars[cn].temple_y;
 

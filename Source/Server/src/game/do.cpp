@@ -737,7 +737,7 @@ void do_deposit(int cn, int g, int s)
     world.chars[cn].gold -= v;
     world.chars[cn].data[CHD_BANK] += v;
 
-    do_update_char(cn);
+    Character(cn).update();
 
     Character(cn).log(1, "You deposited %dG %dS; your new balance is %dG %dS.\n", v / 100, v % 100,
                       world.chars[cn].data[CHD_BANK] / 100, world.chars[cn].data[CHD_BANK] % 100);
@@ -765,7 +765,7 @@ void do_withdraw(int cn, int g, int s)
     world.chars[cn].gold += v;
     world.chars[cn].data[CHD_BANK] -= v;
 
-    do_update_char(cn);
+    Character(cn).update();
 
     Character(cn).log(1, "You withdraw %dG %dS; your new balance is %dG %dS.\n", v / 100, v % 100,
                       world.chars[cn].data[CHD_BANK] / 100, world.chars[cn].data[CHD_BANK] % 100);
@@ -936,7 +936,7 @@ void do_sort(int cn, const char *arg)
 
     qsort(world.chars[cn].item, 40, sizeof(int), qsort_proc);
 
-    do_update_char(cn);
+    Character(cn).update();
 }
 
 void do_depot(int cn)
@@ -1001,7 +1001,7 @@ void do_gold(int cn, int val)
     world.chars[cn].gold -= val;
     world.chars[cn].citem = 0x80000000 | val;
 
-    do_update_char(cn);
+    Character(cn).update();
 
     Character(cn).log(1, "You take %dG from your purse.\n", val / 100);
 }
@@ -1059,7 +1059,7 @@ void do_create_note(int cn, char *text)
                 world.chars[cn].item[m] = tmp; // item is in inventory
             }
 
-            do_update_char(cn);
+            Character(cn).update();
             return;
         }
     }
@@ -1114,7 +1114,7 @@ void do_become_purple(int cn)
         world.chars[cn].temple_x = 558;
         world.chars[cn].temple_y = 542;
 
-        do_update_char(cn);
+        Character(cn).update();
 
         chlog(cn, "Converted to purple.");
 
@@ -2513,7 +2513,7 @@ void do_char_killed(int cn, int co)
             Character(co).log(1, "Sometimes a Guardian Angel is really helpful...\n");
         }
 
-        do_update_char(co);
+        Character(co).update();
 
         plr_reset_status(cc);
         chlog(cc, "new player body");
@@ -2535,7 +2535,7 @@ void do_char_killed(int cn, int co)
         for (m = 0; m < 4; m++) {
             world.chars[cc].enemy[m] = 0;
         }
-        do_update_char(cc);
+        Character(cc).update();
         co = cc;
         game().map.place(Character(co));
     } else if (!(world.chars[co].flags & CF_LABKEEPER)) {
@@ -2601,7 +2601,7 @@ void do_char_killed(int cn, int co)
         if (IS_SANEPLAYER(cn)) {
             do_ransack_corpse(cn, co, "You notice %s tumble into the grave of your victim.\n");
         }
-        do_update_char(co);
+        Character(co).update();
     } else // CF_LABKEEPER
     {
         int z;
@@ -2782,7 +2782,7 @@ void do_give_exp(int cn, int p, int gflag, int rank)
             Character(cn).log(1, "Experience until next rank: %d\n", Ranks::to_next(world.chars[cn].points_tot));
             Character(cn).notify(NT_GOTEXP, p, 0, 0, 0);
             chlog(cn, "Gets %d EXP", p);
-            do_update_char(cn);
+            Character(cn).update();
             do_check_new_level(cn);
         }
     }
@@ -2833,12 +2833,12 @@ int do_hurt(int cn, int co, int dam, int type)
                     if ((unsigned int)tmp >= world.items[in].active) {
                         world.chars[co].spell[n] = 0;
                         world.items[in].used = 0;
-                        do_update_char(co);
+                        Character(co).update();
                     } else {
                         world.items[in].active -= tmp;
                         world.items[in].armor[1] = world.items[in].active / 1024 + 1;
                         world.items[in].power = world.items[in].active / 256;
-                        do_update_char(co);
+                        Character(co).update();
                     }
                 }
             }
@@ -3205,8 +3205,8 @@ void do_give(int cn, int co)
 
     world.chars[cn].cerrno = ERR_SUCCESS;
 
-    do_update_char(cn);
-    do_update_char(co);
+    Character(cn).update();
+    Character(co).update();
 
     if (in & 0x80000000) {
         tmp = in & 0x7FFFFFFF;
@@ -3221,7 +3221,7 @@ void do_give(int cn, int co)
 
         world.chars[cn].citem = 0;
 
-        do_update_char(cn);
+        Character(cn).update();
 
         return;
     }
@@ -3264,7 +3264,7 @@ void do_give(int cn, int co)
         world.chars[co].citem = in;
         world.items[in].carried = co;
 
-        do_update_char(cn);
+        Character(cn).update();
 
         Character(cn).log(1, "You give %s to %s.\n", world.items[in].name, world.chars[co].name);
     }
@@ -3435,11 +3435,6 @@ int do_char_can_see_item(int cn, int in)
     }
 
     return d;
-}
-
-void do_update_char(int cn)
-{
-    world.chars[cn].flags |= (CF_UPDATE | CF_SAVEME);
 }
 
 int do_item_value(int in)
@@ -3771,7 +3766,7 @@ int do_add_depot(int cn, int in)
     }
 
     world.chars[cn].depot[n] = in;
-    do_update_char(cn);
+    Character(cn).update();
 
     return 1;
 }
@@ -4406,7 +4401,7 @@ int do_store_item(int cn)
     world.chars[cn].item[n] = world.chars[cn].citem;
     world.chars[cn].citem = 0;
 
-    do_update_char(cn);
+    Character(cn).update();
 
     return n;
 }
@@ -4567,7 +4562,7 @@ int do_swap_item(int cn, int n)
     world.chars[cn].citem = world.chars[cn].worn[n];
     world.chars[cn].worn[n] = tmp;
 
-    do_update_char(cn);
+    Character(cn).update();
 
     return n;
 }
@@ -4774,7 +4769,7 @@ void do_check_new_level(int cn)
         world.chars[cn].end[1] = end * rank;
         world.chars[cn].mana[1] = mana * rank;
 
-        do_update_char(cn);
+        Character(cn).update();
     }
 }
 

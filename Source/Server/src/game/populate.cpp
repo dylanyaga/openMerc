@@ -848,7 +848,7 @@ int pop_create_char(int n, int drop)
         }
     }
 
-    do_update_char(cn);
+    Character(cn).update();
     world.globals->npcs_created++;
     return cn;
 }

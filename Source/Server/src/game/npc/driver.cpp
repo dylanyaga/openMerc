@@ -652,7 +652,7 @@ int npc_give(int cn, int co, int in, int money)
             } else {
                 world.chars[co].skill[nr][0] = 1;
                 Character(co).log(0, "You learned %s!\n", skilltab[nr].name);
-                do_update_char(co);
+                Character(co).update();
                 if ((nr = world.chars[cn].data[NPD_TEACHEXP]) != 0) {
                     do_sayx(cn, "Now I'll teach you a bit about life, the world and everything, %s.",
                             world.chars[co].name);
@@ -1366,16 +1366,16 @@ int npc_driver_high(int cn)
     if (world.chars[cn].data[NPD_JOBPRIO] > 1 && world.chars[cn].a_end > 10000) {
         if (world.chars[cn].mode != 2) {
             world.chars[cn].mode = 2;
-            do_update_char(cn);
+            Character(cn).update();
         }
     } else if (world.chars[cn].data[NPD_JOBPRIO] == 1 && world.chars[cn].a_end > 10000) {
         if (world.chars[cn].mode != 1) {
             world.chars[cn].mode = 1;
-            do_update_char(cn);
+            Character(cn).update();
         }
     } else if (world.chars[cn].mode != 0) {
         world.chars[cn].mode = 0;
-        do_update_char(cn);
+        Character(cn).update();
     }
 
     // create light
@@ -1809,7 +1809,7 @@ int npc_equip_item(int cn, int in)
                     world.chars[cn].worn[n] = in;
                     world.items[in].carried = cn;
 
-                    do_update_char(cn);
+                    Character(cn).update();
                     return 1;
                 }
             }

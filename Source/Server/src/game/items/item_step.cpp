@@ -38,7 +38,7 @@ static void trap1(int cn, int in)
         chlog(cn, "Stepped on Acid Trap, %s (t=%d) vanished", world.items[in].name, world.items[in].temp);
         world.items[in].used = USE_EMPTY;
         world.chars[cn].worn[n] = 0;
-        do_update_char(cn);
+        Character(cn).update();
     } else {
         Character(cn).log(0, "You triggered an acid attack, but it hit only your skin.\n");
         chlog(cn, "Stepped on Acid Trap");
@@ -56,7 +56,7 @@ static void trap2(int cn, int tmp)
         world.chars[cc].used = USE_EMPTY;
         return;
     }
-    do_update_char(cc);
+    Character(cc).update();
     world.chars[cc].attack_cn = cn;
 }
 
@@ -163,7 +163,7 @@ int step_portal1_lab13(int cn, int in)
             world.chars[cn].spell[n] = 0;
         }
     }
-    do_update_char(cn);
+    Character(cn).update();
 
     return 1;
 }
@@ -249,7 +249,7 @@ int step_portal2_lab13(int cn, int in)
         world.chars[cn].citem = 0;
         world.items[in2].used = USE_EMPTY;
     }
-    do_update_char(cn);
+    Character(cn).update();
 
     return 1;
 }

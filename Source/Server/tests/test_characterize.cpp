@@ -231,7 +231,7 @@ TEST_CASE("rules: raising and lowering a player's values")
         }
         d.add(Character(cn).lower_hp());
         d.add(Character(cn).lower_mana());
-        do_update_char(cn);
+        Character(cn).update();
     });
     d.add(world.chars[cn].points);
     d.add(world.chars[cn].hp[0]);

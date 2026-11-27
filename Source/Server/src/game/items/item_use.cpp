@@ -65,7 +65,7 @@ void use_driver(int cn, int in, int carried)
                     world.chars[cn].cerrno = ERR_SUCCESS;
                 }
             }
-            do_update_char(cn);
+            Character(cn).update();
         }
         if (!cn) {
             return; // item_tick does activate and deactive as well
@@ -79,7 +79,7 @@ void use_driver(int cn, int in, int carried)
                 }
                 if (carried) {
                     world.items[in].flags |= IF_UPDATE;
-                    do_update_char(cn);
+                    Character(cn).update();
                 }
                 if (cn && !carried) {
                     world.chars[cn].cerrno = ERR_SUCCESS;
@@ -94,7 +94,7 @@ void use_driver(int cn, int in, int carried)
                 }
                 if (carried) {
                     world.items[in].flags |= IF_UPDATE;
-                    do_update_char(cn);
+                    Character(cn).update();
                 }
                 if (cn && !carried) {
                     world.chars[cn].cerrno = ERR_SUCCESS;
@@ -137,7 +137,7 @@ void use_driver(int cn, int in, int carried)
                     do_char_killed(0, cn);
                 }
 
-                do_update_char(cn);
+                Character(cn).update();
             }
         }
     }

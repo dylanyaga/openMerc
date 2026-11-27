@@ -316,7 +316,7 @@ void plr_pickup(int cn)
     }
 
     world.chars[cn].cerrno = ERR_SUCCESS;
-    do_update_char(cn);
+    Character(cn).update();
 
     // support for money:
     if (world.items[in].flags & IF_MONEY) {
@@ -483,7 +483,7 @@ void plr_drop(int cn)
     world.chars[cn].citem = 0;
 
     world.chars[cn].cerrno = ERR_SUCCESS;
-    do_update_char(cn);
+    Character(cn).update();
 
     if (in & 0x80000000) {
         tmp = in & 0x7FFFFFFF;

@@ -52,7 +52,7 @@ int use_scroll(int cn, int in)
     world.items[in].used = USE_EMPTY;
     god_take_from_char(in, cn);
 
-    do_update_char(cn);
+    Character(cn).update();
 
     return 1;
 }
@@ -80,7 +80,7 @@ int use_scroll2(int cn, int in)
     world.items[in].used = USE_EMPTY;
     god_take_from_char(in, cn);
 
-    do_update_char(cn);
+    Character(cn).update();
 
     return 1;
 }
@@ -110,7 +110,7 @@ int use_scroll3(int cn, int in)
     world.items[in].used = USE_EMPTY;
     god_take_from_char(in, cn);
 
-    do_update_char(cn);
+    Character(cn).update();
 
     return 1;
 }
@@ -140,7 +140,7 @@ int use_scroll4(int cn, int in)
     world.items[in].used = USE_EMPTY;
     god_take_from_char(in, cn);
 
-    do_update_char(cn);
+    Character(cn).update();
 
     return 1;
 }
@@ -170,7 +170,7 @@ int use_scroll5(int cn, int in)
     world.items[in].used = USE_EMPTY;
     god_take_from_char(in, cn);
 
-    do_update_char(cn);
+    Character(cn).update();
 
     return 1;
 }

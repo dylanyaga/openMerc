@@ -328,7 +328,7 @@ static int use_crystal_sub(int cn, int in)
         xlog("  got %s", world.items[tmp].name);
     }
 
-    do_update_char(cc);
+    Character(cc).update();
 
     return miss;
 }
@@ -386,7 +386,7 @@ int use_mine_respawn(int cn, int in)
         return 0;
     }
 
-    do_update_char(cc);
+    Character(cc).update();
 
     return 1;
 }

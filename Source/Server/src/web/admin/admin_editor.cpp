@@ -707,7 +707,7 @@ void route_put(const httplib::Request &req, httplib::Response &res)
             c.action = "update";
             c.target = std::string(k->path) + "/" + std::to_string(id) + " (" + name_of(*k, id) + ")";
             if (!k->templates) {
-                do_update_char(id); /* a player online sees the change */
+                Character(id).update(); /* a player online sees the change */
             }
         }
         return ApiReply{200, record_json(*k, id)};

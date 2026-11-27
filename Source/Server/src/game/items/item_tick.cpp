@@ -107,7 +107,7 @@ void item_damage_worn(int cn, int n, int dam)
                 world.items[in].used = USE_EMPTY;
                 Character(cn).log(0, "The %s you were using was destroyed.\n", world.items[in].reference);
             }
-            do_update_char(cn);
+            Character(cn).update();
         }
     }
 }
@@ -342,7 +342,7 @@ void char_item_expire(int cn)
         }
     }
     if (must_update) {
-        do_update_char(cn);
+        Character(cn).update();
     }
 }
 
@@ -618,7 +618,7 @@ static void item_tick_gc(void)
             cn = world.items[n].carried;
 
             if (cn) {
-                do_update_char(cn);
+                Character(cn).update();
             }
 
             xlog("reset sword from %s (%d)", world.chars[cn].name, cn);

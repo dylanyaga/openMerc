@@ -32,7 +32,6 @@
 
 #include "core/server.h"
 #include "storage/storage.h"
-#include "web/web.h"
 #include "app/app.h"
 #include "app/cli.h"
 #include "core/world.h"
@@ -379,13 +378,13 @@ int cmd_serve(const ServeOptions &opt)
 
     xlog("Entering game loop...");
     app().checkpoints.start();
-    web_start(); /* the game runs on without it if its port is taken */
+    app().web.start(); /* the game runs on without it if its port is taken */
     app().console.start(opt.port);
     /* from here on the terminal is the console; the log is in the file */
     app().log.set_echo(app().log.warnings_wanted() ? LogEcho::warnings : LogEcho::none);
 
     game().run(net);
-    web_stop();
+    app().web.stop();
 
     app().checkpoints.finish();
     world.globals->flags &= ~GF_DIRTY;

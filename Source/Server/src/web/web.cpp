@@ -14,44 +14,16 @@
 #include <thread>
 
 #include "web/web_api.h"
-#include "web/web_internal.h"
 #include "core/server.h"
 #include "app/app.h"
 #include "web/web.h"
 
-namespace {
-
-struct Job {
+struct WebServer::Job {
     std::function<ApiReply(void)> fn;
     std::promise<ApiReply> reply;
 };
 
-std::unique_ptr<httplib::Server> server;
-std::thread thread;
-std::mutex queue_mutex;
-std::deque<std::shared_ptr<Job>> queue;
-int listening = 0;
-int timeout_ms = 3000;
-
-void json(httplib::Response &res, int status, const std::string &body)
-{
-    res.status = status;
-    res.set_header("Cache-Control", "no-store");
-    res.set_content(body, "application/json");
-}
-
-void api(const httplib::Request &req, httplib::Response &res)
-{
-    std::string what = req.matches[1];
-    std::map<std::string, std::string> params;
-    ApiReply r;
-
-    for (const auto &p : req.params) {
-        params[p.first] = p.second;
-    }
-    web_in_game([what, params] { return web_api(what, params); }, r);
-    json(res, r.status, r.json);
-}
+namespace {
 
 /* the old info.cgi's addresses (bookmarks, links elsewhere) to the new
    pages: ?cn=N a character, ?who/top/xtop/dtop/gods/staff/hog/effects a
@@ -86,7 +58,27 @@ void old_info(const httplib::Request &req, httplib::Response &res)
 
 } // namespace
 
-bool web_in_game(std::function<ApiReply(void)> fn, ApiReply &out)
+WebServer::WebServer() = default;
+
+WebServer::~WebServer()
+{
+    stop();
+}
+
+void WebServer::api(const httplib::Request &req, httplib::Response &res)
+{
+    std::string what = req.matches[1];
+    std::map<std::string, std::string> params;
+    ApiReply r;
+
+    for (const auto &p : req.params) {
+        params[p.first] = p.second;
+    }
+    in_game([what, params] { return web_api(what, params); }, r);
+    json(res, r.status, r.json);
+}
+
+bool WebServer::in_game(std::function<ApiReply(void)> fn, ApiReply &out)
 {
     auto job = std::make_shared<Job>();
     std::future<ApiReply> answer = job->reply.get_future();
@@ -105,25 +97,27 @@ bool web_in_game(std::function<ApiReply(void)> fn, ApiReply &out)
     return true;
 }
 
-void web_json(httplib::Response &res, int status, const std::string &body)
+void WebServer::json(httplib::Response &res, int status, const std::string &body)
 {
-    json(res, status, body);
+    res.status = status;
+    res.set_header("Cache-Control", "no-store");
+    res.set_content(body, "application/json");
 }
 
-bool web_start(void)
+bool WebServer::start(void)
 {
-    int port = atoi(app().config.get("web_port", "8080"));
+    int want = atoi(app().config.get("web_port", "8080"));
     std::string bind = app().config.get("web_bind", "127.0.0.1"), root = app().config.get("web_root", "web");
 
     timeout_ms = atoi(app().config.get("web_timeout_ms", "3000"));
-    if (port <= 0) {
+    if (want <= 0) {
         xlog("Web: off (web_port = 0)");
         return true;
     }
     server = std::make_unique<httplib::Server>();
-    server->Get(R"(/api/(.+))", api);
+    server->Get(R"(/api/(.+))", [this](const httplib::Request &req, httplib::Response &res) { api(req, res); });
     server->Get("/cgi-bin/info.cgi", old_info);
-    admin_web_setup(*server);
+    admin.setup(*server);
     server->set_default_headers({{"X-Content-Type-Options", "nosniff"}});
     /* SO_REUSEADDR only: httplib's default adds SO_REUSEPORT, which would let
 	   a second server share the port and take half the requests */
@@ -133,24 +127,24 @@ bool web_start(void)
         setsockopt(sock, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(yes));
     });
     bool files = server->set_mount_point("/", root);
-    if (!server->bind_to_port(bind, port)) {
-        xlog("WARNING: web: cannot listen on %s:%d (in use?); running without the web port", bind.c_str(), port);
+    if (!server->bind_to_port(bind, want)) {
+        xlog("WARNING: web: cannot listen on %s:%d (in use?); running without the web port", bind.c_str(), want);
         server.reset();
         return false;
     }
-    listening = port;
-    thread = std::thread([] { server->listen_after_bind(); });
-    xlog("Web: http://%s:%d/ (API under /api/%s%s)", bind.c_str(), port, files ? ", files from " : "; no ",
+    listening = want;
+    thread = std::thread([this] { server->listen_after_bind(); });
+    xlog("Web: http://%s:%d/ (API under /api/%s%s)", bind.c_str(), want, files ? ", files from " : "; no ",
          files ? root.c_str() : "web_root directory, so no site");
     return true;
 }
 
-int web_port(void)
+int WebServer::port(void) const
 {
     return listening;
 }
 
-void web_poll(void)
+void WebServer::poll(void)
 {
     std::deque<std::shared_ptr<Job>> jobs;
 
@@ -164,7 +158,7 @@ void web_poll(void)
     }
 }
 
-void web_stop(void)
+void WebServer::stop(void)
 {
     if (!server) {
         return;
@@ -182,7 +176,7 @@ void web_stop(void)
         queue.clear();
     }
     server.reset();
-    admin_web_stop();
+    admin.stop();
     listening = 0;
     xlog("Web: stopped");
 }

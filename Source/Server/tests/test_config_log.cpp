@@ -113,23 +113,18 @@ TEST_CASE("log: which server messages count as console warnings")
     CHECK_FALSE(Log::is_warning("Resetting char 7 (Guard)"));
 }
 
-/* the log is app().log: point it at <file> for a test,
-   then back at the test runner's log */
-struct LogTo {
-    std::string file;
+LogTo::LogTo(const fs::path &p) : file(p.string())
+{
+    app().log.open(file.c_str(), false);
+}
 
-    explicit LogTo(const fs::path &p) : file(p.string())
-    {
-        app().log.open(file.c_str(), false);
-    }
-    ~LogTo()
-    {
-        static std::string back;
+LogTo::~LogTo()
+{
+    static std::string back;
 
-        back = (fs::temp_directory_path() / "merc-test-after.log").string();
-        app().log.open(back.c_str(), false);
-    }
-};
+    back = (fs::temp_directory_path() / "merc-test-after.log").string();
+    app().log.open(back.c_str(), false);
+}
 
 TEST_CASE("log: lines are stamped; log_tail returns the last n")
 {

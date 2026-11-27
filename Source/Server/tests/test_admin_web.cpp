@@ -69,11 +69,11 @@ struct Web {
         REQUIRE(admin_user_add(db, "mod", "moderator", "the mod's password", err));
         write_file("server.conf", "web_port = " + std::to_string(port) + "\n");
         app().config.load_quiet();
-        REQUIRE(web_start());
+        REQUIRE(app().web.start());
     }
     ~Web()
     {
-        web_stop();
+        app().web.stop();
         write_file("server.conf", "");
         app().config.load_quiet();
     }

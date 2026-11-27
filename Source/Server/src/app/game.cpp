@@ -11,7 +11,6 @@
 
 #include "core/server.h"
 #include "storage/storage.h"
-#include "web/web.h"
 #include "app/game.h"
 #include "core/world.h"
 #include "net/netserver.h"
@@ -141,7 +140,7 @@ void Game::run(Server &net)
     while (true) {
         pace(net);
         app().console.poll();
-        web_poll();
+        app().web.poll();
         if (!quit) {
             app().checkpoints.poll();
             continue;

@@ -70,6 +70,15 @@ std::string capture_stderr(const std::function<void()> &f);
 /* the log lines f() wrote, wherever an earlier test left the log (test_characterize.cpp) */
 std::string logged(const std::function<void()> &f);
 
+/* the log (app().log) on <file> for a test, then back on the test
+   runner's log (test_config_log.cpp) */
+struct LogTo {
+    std::string file;
+
+    explicit LogTo(const fs::path &p);
+    ~LogTo();
+};
+
 /* run merc-server's command line in-process; returns the exit status */
 int run_cli(const std::vector<std::string> &args, std::string *out = nullptr, std::string *err = nullptr);
 

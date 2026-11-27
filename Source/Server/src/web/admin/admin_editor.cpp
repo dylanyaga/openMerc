@@ -18,7 +18,7 @@
  * Kinds and roles: char-templates and item-templates (builder), players
  * (moderator), items (builder or moderator, read only, as in acct.cgi);
  * admin may do everything. The world is only touched on the game thread
- * (web_in_game); every change goes to the audit log with the changed
+ * (app().web.in_game); every change goes to the audit log with the changed
  * fields before and after. Strings are the game's single bytes (Latin-1 in
  * JSON); writing one keeps the bytes after its NUL, as strcpy did.
  */
@@ -39,6 +39,7 @@
 #include "web/admin/admin_labels.h"
 #include "web/admin/admin_web.h"
 #include "web/web_internal.h"
+#include "app/app.h"
 #include "core/server.h"
 #include "storage/storage.h"
 
@@ -611,7 +612,7 @@ void run(httplib::Response &res, const AdminSession &who, std::function<ApiReply
     auto change = std::make_shared<Change>();
     ApiReply r;
 
-    web_in_game(
+    app().web.in_game(
             [fn, change] {
                 ApiReply a = fn(*change);
 
@@ -622,10 +623,10 @@ void run(httplib::Response &res, const AdminSession &who, std::function<ApiReply
             },
             r);
     if (r.status == 200 && !change->action.empty()) {
-        admin_audit(who.name, change->action, change->target, change->before, change->after);
+        app().web.admin.audit(who.name, change->action, change->target, change->before, change->after);
         xlog("Admin: %s: %s %s", who.name.c_str(), change->action.c_str(), change->target.c_str());
     }
-    web_json(res, r.status, r.json);
+    WebServer::json(res, r.status, r.json);
 }
 
 void route_schema(const httplib::Request &req, httplib::Response &res)
@@ -634,14 +635,14 @@ void route_schema(const httplib::Request &req, httplib::Response &res)
     AdminSession who;
 
     if (!k) {
-        web_json(res, 404, "{\"error\":\"no such kind\"}");
+        WebServer::json(res, 404, "{\"error\":\"no such kind\"}");
         return;
     }
-    if (admin_session(req, res, k->roles, false, who)) {
+    if (app().web.admin.check(req, res, k->roles, false, who)) {
         ApiReply r;
 
-        web_in_game([k] { return ApiReply{200, schema(*k)}; }, r); /* skilltab is the game's */
-        web_json(res, r.status, r.json);
+        app().web.in_game([k] { return ApiReply{200, schema(*k)}; }, r); /* skilltab is the game's */
+        WebServer::json(res, r.status, r.json);
     }
 }
 
@@ -650,7 +651,7 @@ void route_list(const httplib::Request &req, httplib::Response &res)
     const EditKind *k = kind_of(req.matches[1]);
     AdminSession who;
 
-    if (!admin_session(req, res, k->roles, false, who)) {
+    if (!app().web.admin.check(req, res, k->roles, false, who)) {
         return;
     }
     std::string filter = req.get_param_value("filter"), q = req.get_param_value("q");
@@ -665,7 +666,7 @@ void route_get(const httplib::Request &req, httplib::Response &res)
     int id = atoi(req.matches[2].str().c_str());
     AdminSession who;
 
-    if (admin_session(req, res, k->roles, false, who)) {
+    if (app().web.admin.check(req, res, k->roles, false, who)) {
         run(res, who, [k, id](Change &) {
             return exists(*k, id) ? ApiReply{200, record_json(*k, id)}
                                   : ApiReply{404, "{\"error\":\"no such record\"}"};
@@ -681,15 +682,15 @@ void route_put(const httplib::Request &req, httplib::Response &res)
     Json body;
     std::string err;
 
-    if (!admin_session(req, res, k->roles, true, who)) {
+    if (!app().web.admin.check(req, res, k->roles, true, who)) {
         return;
     }
     if (!k->writable) {
-        web_json(res, 405, "{\"error\":\"these are read only\"}");
+        WebServer::json(res, 405, "{\"error\":\"these are read only\"}");
         return;
     }
     if (!json_parse(req.body, body, err) || !body.get("fields")) {
-        web_json(res, 400, "{\"error\":" + json_quote(err.empty() ? "expected {\"fields\": {...}}" : err) + "}");
+        WebServer::json(res, 400, "{\"error\":" + json_quote(err.empty() ? "expected {\"fields\": {...}}" : err) + "}");
         return;
     }
     Json fields = *body.get("fields");
@@ -719,7 +720,7 @@ void route_copy(const httplib::Request &req, httplib::Response &res)
     int id = atoi(req.matches[2].str().c_str());
     AdminSession who;
 
-    if (!admin_session(req, res, k->roles, true, who)) {
+    if (!app().web.admin.check(req, res, k->roles, true, who)) {
         return;
     }
     run(res, who, [k, id](Change &c) {
@@ -749,7 +750,7 @@ void route_delete(const httplib::Request &req, httplib::Response &res)
     int id = atoi(req.matches[2].str().c_str());
     AdminSession who;
 
-    if (!admin_session(req, res, k->roles, true, who)) {
+    if (!app().web.admin.check(req, res, k->roles, true, who)) {
         return;
     }
     run(res, who, [k, id](Change &c) {
@@ -774,10 +775,10 @@ void route_moa(const httplib::Request &req, httplib::Response &res)
     auto file = std::make_shared<std::string>();
     ApiReply r;
 
-    if (!admin_session(req, res, "moderator", false, who)) {
+    if (!app().web.admin.check(req, res, "moderator", false, who)) {
         return;
     }
-    web_in_game(
+    app().web.in_game(
             [id, file] {
                 const EditKind &k = kinds[2];
 
@@ -799,14 +800,14 @@ void route_moa(const httplib::Request &req, httplib::Response &res)
             },
             r);
     if (r.status != 200) {
-        web_json(res, r.status, r.json);
+        WebServer::json(res, r.status, r.json);
         return;
     }
     std::string safe;
     for (char ch : r.json) {
         safe += isalnum((unsigned char)ch) ? ch : '_';
     }
-    admin_audit(who.name, "save moa", "players/" + std::to_string(id) + " (" + r.json + ")", "", "");
+    app().web.admin.audit(who.name, "save moa", "players/" + std::to_string(id) + " (" + r.json + ")", "", "");
     res.set_header("Content-Disposition", "attachment; filename=\"" + safe + ".moa\"");
     res.set_header("Cache-Control", "no-store");
     res.set_content(*file, "application/octet-stream");
@@ -816,7 +817,7 @@ void route_drivers(const httplib::Request &req, httplib::Response &res)
 {
     AdminSession who;
 
-    if (admin_session(req, res, "builder", false, who)) {
+    if (app().web.admin.check(req, res, "builder", false, who)) {
         run(res, who, [](Change &) { return item_drivers(); });
     }
 }
@@ -825,10 +826,10 @@ void route_audit(const httplib::Request &req, httplib::Response &res)
 {
     AdminSession who;
 
-    if (admin_session(req, res, "admin", false, who)) {
-        web_json(
-                res, 200,
-                admin_audit_list(clamp(param(req, "offset", 0), 0, 1 << 30), clamp(param(req, "limit", 200), 1, 1000)));
+    if (app().web.admin.check(req, res, "admin", false, who)) {
+        WebServer::json(res, 200,
+                        app().web.admin.audit_list(clamp(param(req, "offset", 0), 0, 1 << 30),
+                                                   clamp(param(req, "limit", 200), 1, 1000)));
     }
 }
 

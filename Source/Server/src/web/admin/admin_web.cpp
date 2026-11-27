@@ -32,27 +32,15 @@
 #include "web/json.h"
 #include "web/admin/admin_users.h"
 #include "web/admin/admin_web.h"
+#include "web/web.h"
 #include "web/web_internal.h"
 #include "core/server.h"
 
 namespace {
 
-using Clock = std::chrono::steady_clock;
-
 const std::chrono::minutes IDLE(120), MAX_AGE(720), WINDOW(15);
 const size_t MAX_FAILURES = 5;
 const char *const COOKIE = "merc_admin";
-
-struct Session {
-    AdminSession who;
-    Clock::time_point started, seen;
-};
-
-std::mutex mutex; /* everything below */
-std::map<std::string, Session> sessions;
-std::map<std::string, std::deque<Clock::time_point>> failures; /* "ip:..." / "name:..." */
-Db db;
-bool db_ready = false;
 
 std::string random_hex(size_t bytes)
 {
@@ -68,22 +56,6 @@ std::string random_hex(size_t bytes)
         out += hex;
     }
     return out;
-}
-
-/* the accounts database (locked by the caller) */
-bool accounts(void)
-{
-    std::string msg;
-
-    if (!db_ready) {
-        db_ready = db.open(db_file(), true) && db_migrate(db, msg);
-        if (!db_ready) {
-            xlog("ERROR: admin: cannot open %s for the accounts: %s", db_file(),
-                 msg.empty() ? db.error().c_str() : msg.c_str());
-            db.close();
-        }
-    }
-    return db_ready;
 }
 
 std::string cookie_token(const httplib::Request &req)
@@ -123,8 +95,26 @@ std::string me_json(const AdminSession &s)
            "}";
 }
 
+} // namespace
+
+/* the accounts database (locked by the caller) */
+bool AdminSessions::accounts(void)
+{
+    std::string msg;
+
+    if (!db_ready) {
+        db_ready = db.open(db_file(), true) && db_migrate(db, msg);
+        if (!db_ready) {
+            xlog("ERROR: admin: cannot open %s for the accounts: %s", db_file(),
+                 msg.empty() ? db.error().c_str() : msg.c_str());
+            db.close();
+        }
+    }
+    return db_ready;
+}
+
 /* too many recent failures for <key>? (locked; old ones forgotten) */
-bool blocked(const std::string &key, Clock::time_point now)
+bool AdminSessions::blocked(const std::string &key, Clock::time_point now)
 {
     auto &q = failures[key];
 
@@ -134,7 +124,7 @@ bool blocked(const std::string &key, Clock::time_point now)
     return q.size() >= MAX_FAILURES;
 }
 
-void login(const httplib::Request &req, httplib::Response &res)
+void AdminSessions::login(const httplib::Request &req, httplib::Response &res)
 {
     Json body;
     std::string err, hash;
@@ -143,16 +133,16 @@ void login(const httplib::Request &req, httplib::Response &res)
     std::string addr = client_addr(req), ip = "ip:" + addr;
 
     if (!json_parse(req.body, body, err) || body.type != Json::Type::object) {
-        web_json(res, 400, "{\"error\":\"expected {\\\"name\\\": ..., \\\"password\\\": ...}\"}");
+        WebServer::json(res, 400, "{\"error\":\"expected {\\\"name\\\": ..., \\\"password\\\": ...}\"}");
         return;
     }
     std::string name = body.str("name"), password = body.str("password"), key = "name:" + name;
     {
-        std::lock_guard<std::mutex> lock(mutex);
+        std::lock_guard<std::mutex> lock(state_mutex);
 
         if (blocked(ip, now) || blocked(key, now)) {
             res.set_header("Retry-After", "900");
-            web_json(res, 429, "{\"error\":\"too many failed logins; wait 15 minutes\"}");
+            WebServer::json(res, 429, "{\"error\":\"too many failed logins; wait 15 minutes\"}");
             return;
         }
         if (!accounts() || !admin_user_find(db, name, user, hash)) {
@@ -169,12 +159,12 @@ void login(const httplib::Request &req, httplib::Response &res)
     }();
     bool ok = admin_password_check(password, hash.empty() ? nobody : hash) && !hash.empty();
 
-    std::lock_guard<std::mutex> lock(mutex);
+    std::lock_guard<std::mutex> lock(state_mutex);
     if (!ok) {
         failures[ip].push_back(now);
         failures[key].push_back(now);
         xlog("Admin: failed login for \"%s\" from %s", name.c_str(), addr.c_str());
-        web_json(res, 401, "{\"error\":\"wrong name or password\"}");
+        WebServer::json(res, 401, "{\"error\":\"wrong name or password\"}");
         return;
     }
     failures.erase(key);
@@ -183,7 +173,7 @@ void login(const httplib::Request &req, httplib::Response &res)
     s.who = {user.name, user.role, random_hex(16)};
     s.started = s.seen = now;
     if (token.empty() || s.who.csrf.empty()) {
-        web_json(res, 500, "{\"error\":\"no randomness\"}");
+        WebServer::json(res, 500, "{\"error\":\"no randomness\"}");
         return;
     }
     sessions[token] = s;
@@ -192,40 +182,38 @@ void login(const httplib::Request &req, httplib::Response &res)
     xlog("Admin: %s (%s) logged in from %s", user.name.c_str(), user.role.c_str(), addr.c_str());
     res.set_header("Set-Cookie", std::string(COOKIE) + "=" + token + "; Path=/; HttpOnly; SameSite=Strict" +
                                          (req.get_header_value("X-Forwarded-Proto") == "https" ? "; Secure" : ""));
-    web_json(res, 200, me_json(s.who));
+    WebServer::json(res, 200, me_json(s.who));
 }
 
-void logout(const httplib::Request &req, httplib::Response &res)
+void AdminSessions::logout(const httplib::Request &req, httplib::Response &res)
 {
     AdminSession who;
 
-    if (!admin_session(req, res, "", true, who)) {
+    if (!check(req, res, "", true, who)) {
         return;
     }
     {
-        std::lock_guard<std::mutex> lock(mutex);
+        std::lock_guard<std::mutex> lock(state_mutex);
 
         sessions.erase(cookie_token(req));
     }
     res.set_header("Set-Cookie", std::string(COOKIE) + "=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0");
-    web_json(res, 200, "{\"ok\":true}");
+    WebServer::json(res, 200, "{\"ok\":true}");
 }
 
-void me(const httplib::Request &req, httplib::Response &res)
+void AdminSessions::me(const httplib::Request &req, httplib::Response &res)
 {
     AdminSession who;
 
-    if (admin_session(req, res, "", false, who)) {
-        web_json(res, 200, me_json(who));
+    if (check(req, res, "", false, who)) {
+        WebServer::json(res, 200, me_json(who));
     }
 }
 
-} // namespace
-
-bool admin_session(const httplib::Request &req, httplib::Response &res, const std::string &roles, bool changes,
-                   AdminSession &who)
+bool AdminSessions::check(const httplib::Request &req, httplib::Response &res, const std::string &roles, bool changes,
+                          AdminSession &who)
 {
-    std::lock_guard<std::mutex> lock(mutex);
+    std::lock_guard<std::mutex> lock(state_mutex);
     auto now = Clock::now();
     auto it = sessions.find(cookie_token(req));
 
@@ -233,17 +221,17 @@ bool admin_session(const httplib::Request &req, httplib::Response &res, const st
         if (it != sessions.end()) {
             sessions.erase(it);
         }
-        web_json(res, 401, "{\"error\":\"please sign in\"}");
+        WebServer::json(res, 401, "{\"error\":\"please sign in\"}");
         return false;
     }
     Session &s = it->second;
     if (changes && req.get_header_value("X-CSRF-Token") != s.who.csrf) {
-        web_json(res, 403, "{\"error\":\"missing or wrong X-CSRF-Token\"}");
+        WebServer::json(res, 403, "{\"error\":\"missing or wrong X-CSRF-Token\"}");
         return false;
     }
     if (!roles.empty() && s.who.role != "admin" &&
         (" " + roles + " ").find(" " + s.who.role + " ") == std::string::npos) {
-        web_json(res, 403, "{\"error\":\"your role (" + s.who.role + ") may not do this\"}");
+        WebServer::json(res, 403, "{\"error\":\"your role (" + s.who.role + ") may not do this\"}");
         return false;
     }
     s.seen = now;
@@ -251,17 +239,17 @@ bool admin_session(const httplib::Request &req, httplib::Response &res, const st
     return true;
 }
 
-bool admin_audit(const std::string &user, const std::string &action, const std::string &target,
-                 const std::string &before, const std::string &after)
+bool AdminSessions::audit(const std::string &user, const std::string &action, const std::string &target,
+                          const std::string &before, const std::string &after)
 {
-    std::lock_guard<std::mutex> lock(mutex);
+    std::lock_guard<std::mutex> lock(state_mutex);
 
     return accounts() && audit_write(db, user, action, target, before, after);
 }
 
-std::string admin_audit_list(int offset, int limit)
+std::string AdminSessions::audit_list(int offset, int limit)
 {
-    std::lock_guard<std::mutex> lock(mutex);
+    std::lock_guard<std::mutex> lock(state_mutex);
     std::string rows;
     long total = 0;
 
@@ -286,17 +274,17 @@ std::string admin_audit_list(int offset, int limit)
     return "{\"total\":" + std::to_string(total) + ",\"rows\":[" + rows + "]}";
 }
 
-void admin_web_setup(httplib::Server &server)
+void AdminSessions::setup(httplib::Server &server)
 {
-    server.Post("/admin/api/login", login);
-    server.Post("/admin/api/logout", logout);
-    server.Get("/admin/api/me", me);
+    server.Post("/admin/api/login", [this](const httplib::Request &req, httplib::Response &res) { login(req, res); });
+    server.Post("/admin/api/logout", [this](const httplib::Request &req, httplib::Response &res) { logout(req, res); });
+    server.Get("/admin/api/me", [this](const httplib::Request &req, httplib::Response &res) { me(req, res); });
     admin_editor_setup(server);
 }
 
-void admin_web_stop(void)
+void AdminSessions::stop(void)
 {
-    std::lock_guard<std::mutex> lock(mutex);
+    std::lock_guard<std::mutex> lock(state_mutex);
 
     sessions.clear();
     failures.clear();

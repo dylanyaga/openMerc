@@ -172,7 +172,5 @@ src/storage/content.cpp map 7
 src/storage/storage.h intcn 4
 src/web/admin/admin_editor.cpp chars 2
 src/web/admin/admin_editor.cpp items 1
-src/web/admin/admin_web.cpp global 1
 src/web/web_api.cpp chars 15
 src/web/web_api.cpp intcn 4
-src/web/web.cpp global 2

@@ -2502,7 +2502,7 @@ void do_say(int cn, char *text)
     }
 
     /* support for riddles (lab 9) */
-    (void)lab9_guesser_says(cn, text);
+    (void)game().riddles.hear(Character(cn), text);
 }
 
 void process_options(int cn, char *buf)

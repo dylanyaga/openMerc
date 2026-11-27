@@ -8,6 +8,20 @@
 
 /* lab9.h -- definitions and data for lab 9 quest */
 
+/*
+ * Lab 9: five riddlers (NPCs with an area of knowledge from RIDDLE_MIN_AREA
+ * to RIDDLE_MAX_AREA, one riddler per area) each ask one player at a time a
+ * riddle, and five banks of true/false switches open one-way doors.
+ * Riddles holds what changes: whom each riddler is asking, which riddle,
+ * the attempts and time left, and the questions each bank shows. The fixed
+ * texts and places are in lab9.cpp. One Riddles belongs to the Game
+ * (game().riddles).
+ */
+#ifndef OPENMERC_LAB9_H
+#define OPENMERC_LAB9_H
+
+class Character; /* core/entity.h */
+
 // How many NPCs are giving out riddles in Lab 9
 #define RIDDLEGIVERS 5
 
@@ -16,11 +30,6 @@
 
 // How long before the time for the riddle is up (3 minutes)
 #define RIDDLE_TIMEOUT (3 * 60 * TICKS)
-
-extern int guesser[RIDDLEGIVERS];
-// extern int riddleno[RIDDLEGIVERS];
-extern int riddletimeout[RIDDLEGIVERS];
-// extern int riddleattempts[RIDDLEGIVERS];
 
 // Areas of knowledge define a riddlegiver
 #define RIDDLE_MIN_AREA 21
@@ -36,10 +45,44 @@ extern int riddletimeout[RIDDLEGIVERS];
 // Number of questions available (PER_BLOCK chosen at random)
 #define BANK_QUESTIONS 8
 
-/* Prototypes */
-int lab9_guesser_says(int cn, char *text);
-void lab9_pose_riddle(int riddler, int co);
-void lab9_reset_bank(int bankno, int closedoor);
+class Riddles {
+  public:
+    /* the riddlers */
+
+    /* a player says something: the answer to the riddle they were asked?
+       (do_say()). True when it was right (the player is sent on). */
+    bool hear(Character speaker, const char *text);
+    /* the riddler asks the player a riddle chosen at random */
+    void pose(Character riddler, Character guesser);
+    /* whom a riddler is asking (none: 0); riddler must be one */
+    Character guesser(Character riddler) const;
+    /* every tick of a riddler (npc_driver_high()): when the time is up, the
+       riddler forgets the guesser; does nothing for other characters */
+    void count_down(Character riddler);
+
+    /* the switch banks (numbered 1 to BANKS) */
+
+    /* start-up: new questions for every bank, doors closed */
+    void init(void);
+    /* switches off, new questions; and the door closed if close_door */
+    void reset_bank(int bankno, bool close_door);
+    /* opens the bank's door if every switch is right, closes it if not;
+       true if open */
+    bool check_door(int bankno);
+
+  private:
+    /* per riddler (area - RIDDLE_MIN_AREA) */
+    int guesser_[RIDDLEGIVERS] = {};   /* whom it is asking (cn), 0 = nobody */
+    int riddle_no_[RIDDLEGIVERS] = {}; /* 1..MAX_RIDDLES */
+    int timeout_[RIDDLEGIVERS] = {};   /* ticks left */
+    int attempts_[RIDDLEGIVERS] = {};  /* answers left */
+
+    /* the BANK_QUESTIONS numbers (1-based) each bank's switches show */
+    int questions_[BANKS][SWITCHES] = {};
+};
+
+/* the item behaviours (item_behaviour.cpp) */
 int use_lab9_switch(int cn, int in);
-void init_lab9();
 int use_lab9_door(int cn, int in);
+
+#endif

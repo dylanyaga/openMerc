@@ -620,7 +620,7 @@ void init_world(unsigned int seed, int write_pidfile)
     }
 
     game().pathfinder.init();
-    init_lab9();
+    game().riddles.init();
     game().item_pool.init();
     game().names.load_names();
     game().names.load_words();

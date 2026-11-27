@@ -13,22 +13,18 @@
 #include <stdlib.h>
 #include <string.h>
 #include "core/server.h"
-
-/* data for each of the 5 riddle givers */
-int guesser[RIDDLEGIVERS] = {0};
-int riddleno[RIDDLEGIVERS] = {0};
-int riddletimeout[RIDDLEGIVERS] = {0};
-int riddleattempts[RIDDLEGIVERS] = {0};
+#include "core/entity.h"
+#include "app/game.h"
 
 // teleport locations for successful solution
-struct destination {
+static const struct destination {
     int x;
     int y;
 } destinations[RIDDLEGIVERS] = {{39, 729}, {40, 749}, {40, 769}, {40, 789}, {34, 806}};
 
 // riddle questions and answers for 5 riddlers, 11 to choose from.
 // There are up to 3 correct answer words.
-struct riddle {
+static const struct riddle {
     const char *question;
     const char *answer1, *answer2, *answer3;
 } riddles[RIDDLEGIVERS][MAX_RIDDLES] = {
@@ -367,7 +363,7 @@ struct riddle {
 #define FALSE 0
 #define TRUE  (!FALSE)
 
-struct switch_question {
+static const struct switch_question {
     int truth;
     const char *question;
 } switch_questions[BANKS][BANK_QUESTIONS] = {
@@ -422,7 +418,7 @@ struct switch_question {
          {FALSE, "Cirrus is a fat old man."}} // end bank 5
 };
 
-struct bank {
+static const struct bank {
     int x1;
     int y1;
     int temp;
@@ -434,50 +430,48 @@ struct bank {
                   {23, 767, 1084, 31, 781},
                   {23, 787, 1088, 19, 803}};
 
-/* The 6 question selected from the 11 available questions per bank. */
-int questions[BANKS][SWITCHES];
-
 /* Called by do_say() to check for a spoken riddle answer.
    This does not fit in very well with npc_hear(). */
-int lab9_guesser_says(int cn, char *text)
+bool Riddles::hear(Character speaker, const char *text)
 {
+    int cn = speaker.nr();
     int m;
-    char word[40];
+    char word[41]; /* was [40]: a word of 40 letters wrote its NUL past the end */
     int riddler, ar, idx, found;
-    struct riddle *riddle;
+    const struct riddle *riddle;
 
     // is the speaker a player?
     if (!IS_PLAYER(cn)) {
-        return 0;
+        return false;
     }
 
     // does the riddler exist?
     riddler = world.chars[cn].data[CHD_RIDDLER];
     if (!IS_SANENPC(riddler)) {
         world.chars[cn].data[CHD_RIDDLER] = 0;
-        return 0;
+        return false;
     }
 
     // is the riddler a certified riddler?
     ar = world.chars[riddler].data[NPD_KNOWAREA]; // area of knowledge
     if ((ar < RIDDLE_MIN_AREA) || (ar > RIDDLE_MAX_AREA)) {
         world.chars[cn].data[CHD_RIDDLER] = 0;
-        return 0;
+        return false;
     }
 
     // does the riddler remember the guesser?
     idx = ar - RIDDLE_MIN_AREA;
-    if (guesser[idx] != cn) {
+    if (guesser_[idx] != cn) {
         world.chars[cn].data[CHD_RIDDLER] = 0;
-        return 0;
+        return false;
     }
 
     // does the player see the riddler?
     if (!do_char_can_see(cn, riddler)) {
-        return 0;
+        return false;
     }
 
-    riddle = &riddles[idx][riddleno[idx] - 1];
+    riddle = &riddles[idx][riddle_no_[idx] - 1];
     found = 0;
 
     // break his saying into words (copied from do_say())
@@ -508,30 +502,31 @@ int lab9_guesser_says(int cn, char *text)
                 "Close your eyes and...\n",
                 world.chars[cn].name);
         if (god_transfer_char(cn, destinations[idx].x, destinations[idx].y)) {
-            guesser[idx] = 0;
+            guesser_[idx] = 0;
             world.chars[cn].data[CHD_RIDDLER] = 0;
         } else {
             do_sayx(riddler, "Oops! Something went wrong. Please try again a bit later.\n");
         }
-        return 1;
+        return true;
     } else {
-        riddleattempts[idx]--;
-        if (riddleattempts[idx] > 0) {
-            do_sayx(riddler, "Sorry, that's not right. You have %d more attempt%s!", riddleattempts[idx],
-                    (riddleattempts[idx] == 1) ? "" : "s");
+        attempts_[idx]--;
+        if (attempts_[idx] > 0) {
+            do_sayx(riddler, "Sorry, that's not right. You have %d more attempt%s!", attempts_[idx],
+                    (attempts_[idx] == 1) ? "" : "s");
         } else {
             do_sayx(riddler, "Sorry, that's not right. Now you'll have to bring me the book again to start over!\n");
-            guesser[idx] = 0;
+            guesser_[idx] = 0;
             world.chars[cn].data[CHD_RIDDLER] = 0;
         }
-        return 0;
+        return false;
     }
 }
 
 /* the riddler asks the player a question chosen at random from his
    area of knowledge. */
-void lab9_pose_riddle(int riddler, int co)
+void Riddles::pose(Character riddler_ch, Character guesser_ch)
 {
+    int riddler = riddler_ch.nr(), co = guesser_ch.nr();
     int idx;
     int rno; // riddle number
     const char *question;
@@ -540,12 +535,12 @@ void lab9_pose_riddle(int riddler, int co)
     idx = world.chars[riddler].data[NPD_KNOWAREA] - RIDDLE_MIN_AREA;
     rno = 1 + RANDOM(MAX_RIDDLES);
     question = riddles[idx][rno - 1].question;
-    guesser[idx] = co;
-    riddleno[idx] = rno;
-    riddletimeout[idx] = RIDDLE_TIMEOUT;
-    riddleattempts[idx] = RIDDLE_ATTEMPTS;
+    guesser_[idx] = co;
+    riddle_no_[idx] = rno;
+    timeout_[idx] = RIDDLE_TIMEOUT;
+    attempts_[idx] = RIDDLE_ATTEMPTS;
     do_sayx(riddler, "Here is a riddle. You have 3 minutes and %d attempts to say the correct answer.\n",
-            riddleattempts[idx]);
+            attempts_[idx]);
     for (p = question; *p; p = q + 1) {
         q = strchr(p, '\n');
         if (!q) {
@@ -556,13 +551,41 @@ void lab9_pose_riddle(int riddler, int co)
     world.chars[co].data[CHD_RIDDLER] = riddler;
 }
 
-int lab9_check_door(int bankno)
+Character Riddles::guesser(Character riddler) const
+{
+    return Character(guesser_[riddler->data[NPD_KNOWAREA] - RIDDLE_MIN_AREA]);
+}
+
+void Riddles::count_down(Character riddler)
+{
+    int area = riddler->data[NPD_KNOWAREA];
+
+    if (area < RIDDLE_MIN_AREA || area > RIDDLE_MAX_AREA) {
+        return;
+    }
+
+    int idx = area - RIDDLE_MIN_AREA;
+
+    if (timeout_[idx] > 0) {
+        if (--timeout_[idx] <= 0) {
+            // Guesser forgets riddler
+            Character guesser(guesser_[idx]);
+            if (guesser.sane() && guesser.is_player()) {
+                guesser->data[CHD_RIDDLER] = 0;
+            }
+            guesser_[idx] = 0;
+            do_char_log(riddler.nr(), 1, "%s tells you: Too late! Too late! Try again some time.\n", riddler->name);
+        }
+    }
+}
+
+bool Riddles::check_door(int bankno)
 {
     int bankidx, n, x, y, t, m, q, in, correct, temp, flags;
 
     if ((bankno < 1) || (bankno > BANKS)) {
         xlog("lab9_check_door(): panic: bad bank number!!");
-        return 0;
+        return false;
     }
     bankidx = bankno - 1;
 
@@ -577,9 +600,9 @@ int lab9_check_door(int bankno)
         in = world.map[m].it;
         if (!in || (world.items[in].temp != t)) {
             xlog("lab9_check_door(): panic: no switch at %d!!", m);
-            return 0;
+            return false;
         }
-        q = questions[bankidx][n];
+        q = questions_[bankidx][n];
         if ((world.items[in].data[IDD_LAB9SWITCH_STATE] == 0) != switch_questions[bankidx][q - 1].truth) {
             correct = 0;
         }
@@ -589,7 +612,7 @@ int lab9_check_door(int bankno)
     in = world.map[m].it;
     if (!in) {
         xlog("lab9_check_door(): panic: no door at %d!!", m);
-        return 0;
+        return false;
     }
     if (correct) {
         if (!world.items[in].active) // open door
@@ -601,7 +624,7 @@ int lab9_check_door(int bankno)
             reset_go(world.items[in].x, world.items[in].y);
             add_lights(world.items[in].x, world.items[in].y);
         }
-        return 1;
+        return true;
     } else {
         if (!correct && world.items[in].active) // close door
         {
@@ -614,12 +637,12 @@ int lab9_check_door(int bankno)
             reset_go(world.items[in].x, world.items[in].y);
             add_lights(world.items[in].x, world.items[in].y);
         }
-        return 0;
+        return false;
     }
 }
 
 /* Reset a given numbered switch bank */
-void lab9_reset_bank(int bankno, int closedoor)
+void Riddles::reset_bank(int bankno, bool closedoor)
 {
     int bankidx, x, y, t, n, q, m, in, unique, j, door;
 
@@ -647,10 +670,10 @@ void lab9_reset_bank(int bankno, int closedoor)
         world.items[in].active = 0;
         do {
             q = 1 + RANDOM(BANK_QUESTIONS);
-            questions[bankidx][n] = q;
+            questions_[bankidx][n] = q;
             unique = 1;
             for (j = 0; j < n; j++) {
-                if (questions[bankidx][j] == q) {
+                if (questions_[bankidx][j] == q) {
                     unique = 0;
                 }
             }
@@ -673,19 +696,19 @@ int use_lab9_switch(int cn, int in)
     chlog(cn, "flipped a switch.");
     world.items[in].data[IDD_LAB9SWITCH_STATE] = !world.items[in].data[IDD_LAB9SWITCH_STATE];
     do_area_sound(0, 0, world.items[in].x, world.items[in].y, 10);
-    if (lab9_check_door(world.items[in].data[IDD_LAB9SWITCH_BANK])) {
+    if (game().riddles.check_door(world.items[in].data[IDD_LAB9SWITCH_BANK])) {
         do_char_log(cn, 2, "You hear a door open nearby.\n");
     }
     return 1;
 }
 
 /* initialize things with a reset of all switch banks */
-void init_lab9()
+void Riddles::init(void)
 {
     int n;
 
     for (n = 1; n <= BANKS; n++) {
-        lab9_reset_bank(n, 1);
+        reset_bank(n, true);
     }
 }
 
@@ -722,7 +745,7 @@ int use_lab9_door(int cn, int in)
         flags = world.item_templates[temp].flags & IF_SIGHTBLOCK;
         world.items[in].flags |= IF_MOVEBLOCK | flags;
         world.items[in].data[IDD_LAB9DOOR_CLOSED] = 1;
-        lab9_reset_bank(world.items[in].data[IDD_LAB9DOOR_BANK], 0);
+        game().riddles.reset_bank(world.items[in].data[IDD_LAB9DOOR_BANK], false);
     }
     reset_go(world.items[in].x, world.items[in].y);
     add_lights(world.items[in].x, world.items[in].y);

@@ -12,6 +12,8 @@
 #include <string.h>
 
 #include "core/server.h"
+#include "core/entity.h"
+#include "app/game.h"
 #include "game/npc/npc_special.h"
 #include "game/npc/driver.h"
 #include "game/npc/npc.h"
@@ -672,13 +674,10 @@ int npc_give(int cn, int co, int in, int money)
         /* special for riddle givers */
         ar = world.chars[cn].data[NPD_KNOWAREA];
         if (IS_PLAYER(co) && (ar >= RIDDLE_MIN_AREA) && (ar <= RIDDLE_MAX_AREA)) {
-            int idx;
-
-            /* determine which of the 5 riddlers are active */
-            idx = ar - RIDDLE_MIN_AREA;
-
-            if ((guesser[idx] != 0) && (guesser[idx] != co)) {
-                do_sayx(cn, "I'm still riddling %s; please come back later!\n", world.chars[guesser[idx]].name);
+            /* is this riddler asking someone else? */
+            Character guesser = game().riddles.guesser(Character(cn));
+            if (guesser && guesser.nr() != co) {
+                do_sayx(cn, "I'm still riddling %s; please come back later!\n", guesser->name);
                 god_take_from_char(in, cn);
                 god_give_char(in, co);
                 return 0;
@@ -688,7 +687,7 @@ int npc_give(int cn, int co, int in, int money)
             god_take_from_char(in, co);
             world.items[in].used = USE_EMPTY;
             /* Select and ask a riddle */
-            lab9_pose_riddle(cn, co);
+            game().riddles.pose(Character(cn), Character(co));
         }
 
     } else if (!in && money) {
@@ -1304,22 +1303,7 @@ int npc_driver_high(int cn)
     }
 
     // Count down riddle timeout for riddle givers
-    if ((world.chars[cn].data[NPD_KNOWAREA] >= RIDDLE_MIN_AREA) &&
-        (world.chars[cn].data[NPD_KNOWAREA] <= RIDDLE_MAX_AREA)) {
-        int idx;
-
-        idx = world.chars[cn].data[NPD_KNOWAREA] - RIDDLE_MIN_AREA;
-        if (riddletimeout[idx] > 0) {
-            if (--riddletimeout[idx] <= 0) {
-                // Guesser forgets riddler
-                if (IS_SANECHAR(guesser[idx]) && IS_PLAYER(guesser[idx])) {
-                    world.chars[guesser[idx]].data[CHD_RIDDLER] = 0;
-                }
-                guesser[idx] = 0;
-                do_char_log(cn, 1, "%s tells you: Too late! Too late! Try again some time.\n", world.chars[cn].name);
-            }
-        }
-    }
+    game().riddles.count_down(Character(cn));
 
     // heal us if we're hurt
     if (world.chars[cn].a_hp < world.chars[cn].hp[5] * 600) {

@@ -10,7 +10,7 @@
  *
  * Game is the root object of the server: there is one (game()), and the
  * game's subsystems are its members (the pathfinder, the item pool, the
- * ban list and the name filter so far; more of the old file-level state
+ * ban list, the name filter and lab 9's riddles so far; more of the old file-level state
  * moves in step by step). The world is still the global `world` (world.h).
  */
 #ifndef OPENMERC_GAME_H
@@ -22,6 +22,7 @@
 #include "game/items/item_pool.h"
 #include "game/ban_list.h"
 #include "game/name_filter.h"
+#include "game/npc/lab9.h"
 
 class Server;
 
@@ -91,6 +92,7 @@ class Game {
     ItemPool item_pool;
     BanList bans;
     NameFilter names;
+    Riddles riddles;
 
   private:
     /* run(): when the next tick is due, in microseconds (timel()) */

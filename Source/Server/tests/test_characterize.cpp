@@ -477,3 +477,164 @@ TEST_CASE("rules: muting a player who swears")
     }
     CHECK(d.h == 0xbceaf2531179a370ULL);
 }
+
+namespace {
+
+/* lab 9's switch banks: first switch (x, y; the others below it), door */
+const struct {
+    int x, y, doorx, doory;
+} lab9_banks[5] = {{23, 707, 23, 720}, {23, 727, 23, 741}, {23, 747, 23, 761}, {23, 767, 31, 781}, {23, 787, 19, 803}};
+
+void fold_text(Digest &d, const char *s)
+{
+    for (; *s; s++) {
+        d.add(*s);
+    }
+}
+
+void fold_lab9_bank(Digest &d, int b)
+{
+    for (int n = 0; n < 6; n++) {
+        int in = world.map[lab9_banks[b].x + (lab9_banks[b].y + n) * MAPX].it;
+        d.add(in);
+        d.add(world.items[in].data[IDD_LAB9SWITCH_STATE]);
+        d.add(world.items[in].active);
+        fold_text(d, world.items[in].description);
+    }
+    int door = world.map[lab9_banks[b].doorx + lab9_banks[b].doory * MAPX].it;
+    d.add(door);
+    d.add(world.items[door].data[IDD_LAB9DOOR_CLOSED]);
+    d.add(world.items[door].active);
+    d.add((long long)world.items[door].flags);
+}
+
+} // namespace
+
+TEST_CASE("rules: lab 9's switch banks: the questions, every setting, the doors")
+{
+    OpenWorld w;
+    Digest d;
+    int pl = 1;
+
+    ensure_see_map();
+    bool is_player = v(world.chars[pl].flags) & CF_PLAYER;
+    REQUIRE(is_player);
+    srandom(9);
+    game().riddles.init();
+    for (int b = 0; b < 5; b++) {
+        fold_lab9_bank(d, b);
+    }
+    /* every setting of each bank, one switch at a time (Gray code): the
+       right one opens the door, the next closes it again */
+    int opened = 0;
+    for (int b = 0; b < 5; b++) {
+        for (int k = 1; k < 64; k++) {
+            int n = __builtin_ctz(k);
+            int in = world.map[lab9_banks[b].x + (lab9_banks[b].y + n) * MAPX].it;
+            d.add(use_lab9_switch(pl, in));
+            int door = world.map[lab9_banks[b].doorx + lab9_banks[b].doory * MAPX].it;
+            opened += world.items[door].active != 0;
+            fold_lab9_bank(d, b);
+        }
+    }
+    CHECK(opened > 0);
+    /* the doors from each side, and closed by the game (cn 0): closing
+       draws new questions */
+    int ox = world.chars[pl].x, oy = world.chars[pl].y;
+    for (int b = 0; b < 5; b++) {
+        int door = world.map[lab9_banks[b].doorx + lab9_banks[b].doory * MAPX].it;
+        const int dx[] = {1, -1, 0, 0}, dy[] = {0, 0, -1, 1};
+        for (int s = 0; s < 4; s++) {
+            world.chars[pl].x = (short)(lab9_banks[b].doorx + dx[s]);
+            world.chars[pl].y = (short)(lab9_banks[b].doory + dy[s]);
+            d.add(use_lab9_door(pl, door));
+            fold_lab9_bank(d, b);
+        }
+        world.chars[pl].x = (short)ox;
+        world.chars[pl].y = (short)oy;
+        d.add(use_lab9_door(0, door));
+        fold_lab9_bank(d, b);
+    }
+    CHECK(d.h == 0x6148493d643cffd8ULL);
+}
+
+TEST_CASE("rules: lab 9's riddlers: riddles, answers, attempts and the time limit")
+{
+    OpenWorld w;
+    Digest d;
+    int pl = 1, other = 1344;
+    std::vector<int> riddlers;
+
+    ensure_see_map();
+    for (int cn = 1; cn < MAXCHARS; cn++) {
+        if (world.chars[cn].used == USE_ACTIVE && !(world.chars[cn].flags & CF_PLAYER) &&
+            world.chars[cn].data[NPD_KNOWAREA] >= RIDDLE_MIN_AREA &&
+            world.chars[cn].data[NPD_KNOWAREA] <= RIDDLE_MAX_AREA) {
+            riddlers.push_back(cn);
+        }
+    }
+    REQUIRE(riddlers.size() == 5);
+    bool other_player = v(world.chars[other].flags) & CF_PLAYER;
+    REQUIRE(other_player);
+    int solved = 0, timed_out = 0;
+
+    char wrong[] = "is it a teapot?", nothing[] = "";
+    char every[] = "ALPHABET BARK BROOM DARKNESS DARK ECHO ICE PROMISE SHADOW SNOWFLAKE SNOW FUTURE TOMORROW DEW "
+                   "ANCHOR BUBBLE COFFIN GRAVE TOMB HOLE MATCH MOON FROST MEMORY MEMORIES SHOES SHOE WRONG PIPE "
+                   "ASHES CANDLE EYES EYE FOOTSTEPS STEPS STEP ICICLE ICICLES NAME NAMES LEAVES LEAF ONION ONIONS "
+                   "TOWEL THORN PRICK SLIVER PLOW COALS COAL GLOVE GLOVES MIRROR OCEAN SEA RING RIVER RUST SILENCE "
+                   "SQUARE WATER SPONGE SPONGES FIRE KEYHOLE KNOWLEDGE WISDOM NOTHING SECRET STAIR STEPS TEMPER "
+                   "THIMBLE TIME ETERNITY WATERFALL FALLS WIND STORM";
+    auto fold_player = [&](int cn) {
+        d.add(world.chars[cn].data[CHD_RIDDLER]);
+        d.add(world.chars[cn].x);
+        d.add(world.chars[cn].y);
+    };
+
+    for (size_t r = 0; r < riddlers.size(); r++) {
+        int riddler = riddlers[r];
+
+        for (int round = 0; round < 4; round++) {
+            srandom((unsigned)(r * 10 + round));
+            god_transfer_char(pl, world.chars[riddler].x, world.chars[riddler].y);
+            game().riddles.pose(Character(riddler), Character(pl));
+            fold_player(pl);
+            /* someone the riddler isn't asking */
+            world.chars[other].data[CHD_RIDDLER] = riddler;
+            d.add(game().riddles.hear(Character(other), every));
+            fold_player(other);
+            switch (round) {
+            case 0: /* three wrong answers: start over */
+                for (int a = 0; a < 4; a++) {
+                    d.add(game().riddles.hear(Character(pl), a % 2 ? nothing : wrong));
+                    fold_player(pl);
+                }
+                break;
+            case 1: /* one wrong, then right: off to the next room */
+            case 3:
+                d.add(game().riddles.hear(Character(pl), wrong));
+                REQUIRE(v(world.chars[pl].data[CHD_RIDDLER]) == riddler);
+                d.add(game().riddles.hear(Character(pl), every));
+                solved += world.chars[pl].data[CHD_RIDDLER] == 0;
+                fold_player(pl);
+                d.add(game().riddles.hear(Character(pl), every));
+                fold_player(pl);
+                break;
+            case 2: /* too slow */
+                for (int t = 0; t < RIDDLE_TIMEOUT + 2; t++) {
+                    npc_driver_high(riddler);
+                    if (t > RIDDLE_TIMEOUT - 3) {
+                        fold_player(pl);
+                    }
+                }
+                timed_out += world.chars[pl].data[CHD_RIDDLER] == 0;
+                d.add(game().riddles.hear(Character(pl), every));
+                fold_player(pl);
+                break;
+            }
+        }
+    }
+    CHECK(solved == 10);
+    CHECK(timed_out == 5);
+    CHECK(d.h == 0x39d498353c696e90ULL);
+}

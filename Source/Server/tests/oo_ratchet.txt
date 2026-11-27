@@ -117,7 +117,7 @@ src/game/npc/ccp_driver.cpp intcn 18
 src/game/npc/ccp_driver.cpp global 1
 src/game/npc/cityattack.cpp chars 58
 src/game/npc/cityattack.cpp intcn 11
-src/game/npc/driver.cpp chars 665
+src/game/npc/driver.cpp chars 659
 src/game/npc/driver.cpp items 115
 src/game/npc/driver.cpp map 25
 src/game/npc/driver.cpp intcn 64
@@ -130,9 +130,8 @@ src/game/npc/driver.h intcn 26
 src/game/npc/lab9.cpp chars 14
 src/game/npc/lab9.cpp items 59
 src/game/npc/lab9.cpp map 5
-src/game/npc/lab9.cpp intcn 4
-src/game/npc/lab9.cpp global 5
-src/game/npc/lab9.h intcn 4
+src/game/npc/lab9.cpp intcn 2
+src/game/npc/lab9.h intcn 2
 src/game/npc/npc_actions.cpp chars 103
 src/game/npc/npc_actions.cpp items 8
 src/game/npc/npc_actions.cpp map 20

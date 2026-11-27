@@ -13,6 +13,7 @@
 
 #include "core/server.h"
 #include "core/funcs.h"
+#include "game/items/items.h"
 #include "app/game.h"
 #include "app/console.h"
 #include "app/logfile.h"
@@ -831,4 +832,62 @@ TEST_CASE("rules: build mode: the level new pentagrams get, as set by #diffi")
     }
     world.chars[god].flags = flags;
     CHECK(d.h == 7011282655845902817ULL);
+}
+
+TEST_CASE("rules: the pentagram quest: how many active pentagrams solve it, round after round")
+{
+    OpenWorld w;
+    Digest d;
+    int cn = 0;
+    std::vector<int> pentas;
+
+    for (int n = 1; n < MAXCHARS && !cn; n++) {
+        if (world.chars[n].used != USE_EMPTY && (world.chars[n].flags & CF_PLAYER)) {
+            cn = n;
+        }
+    }
+    REQUIRE(cn);
+    world.chars[cn].points_tot = 0; /* rank 0: every pentagram may be used */
+    world.globals->players_online = 3;
+    game().pentagrams = PentagramQuest(); /* 54, as at start-up */
+    /* enough pentagrams for any number the quest can ask for */
+    for (int m = MAPX * 10; m < MAPX * MAPY; m++) {
+        int count = 0;
+        for (int in = 1; in < MAXITEM; in++) {
+            if (world.items[in].used != USE_EMPTY && world.items[in].driver == IDR_PENTAGRAM) {
+                count++;
+            }
+        }
+        if (count >= 80) {
+            break;
+        }
+        if (!world.map[m].it && !world.map[m].fsprite && m % MAPX > 0) {
+            game().builder.drop(m % MAPX, m / MAPX, 508);
+        }
+    }
+    for (int in = 1; in < MAXITEM; in++) {
+        if (world.items[in].used != USE_EMPTY && world.items[in].driver == IDR_PENTAGRAM) {
+            pentas.push_back(in);
+        }
+    }
+    REQUIRE(pentas.size() >= 80);
+
+    srandom(7);
+    for (int round = 0; round < 4; round++) {
+        int solved_at = -1;
+        for (size_t k = 0; k + 1 < pentas.size() && solved_at < 0; k++) {
+            /* k pentagrams active (activated by someone else), the last one
+               used by cn */
+            for (size_t i = 0; i < pentas.size(); i++) {
+                world.items[pentas[i]].active = i < k ? (unsigned int)-1 : 0;
+            }
+            int r = use_pentagram(cn, pentas.back());
+            d.add(r);
+            if (r == 0) {
+                solved_at = (int)k + 1;
+            }
+        }
+        d.add(solved_at);
+    }
+    CHECK(d.h == 10091335260451422071ULL);
 }

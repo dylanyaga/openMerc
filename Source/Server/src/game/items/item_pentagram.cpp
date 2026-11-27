@@ -15,6 +15,7 @@
 #include "core/server.h"
 #include "game/items/items.h"
 #include "core/funcs.h"
+#include "app/game.h"
 
 static void boost_char(int cn, int divi)
 {
@@ -124,7 +125,11 @@ static int spawn_penta_enemy(int in)
     }
 }
 
-static int penta_needed = 54;
+void PentagramQuest::new_round(int players_online)
+{
+    needed_ = players_online + RANDOM(20) + RANDOM(20) + RANDOM(20);
+    xlog("New solve will be at %d (%d online)", needed_, players_online);
+}
 
 static void solved_pentagram(int cn, int in)
 {
@@ -171,8 +176,7 @@ static void solved_pentagram(int cn, int in)
         }
         world.items[n].duration = world.items[n].active = TICKS * (10 + RANDOM(20));
     }
-    penta_needed = world.globals->players_online + RANDOM(20) + RANDOM(20) + RANDOM(20);
-    xlog("New solve will be at %d (%d online)", penta_needed, world.globals->players_online);
+    game().pentagrams.new_round(world.globals->players_online);
 }
 
 int use_pentagram(int cn, int in)
@@ -294,9 +298,10 @@ int use_pentagram(int cn, int in)
                 exp);
     do_char_log(cn, 1, "There are %d pentagrammas total, of which %d are active.\n", tot, act);
 
-    chlog(cn, "Activated pentagram %d (%d of %d)", world.items[in].data[IDD_PENTA_NUMBER], act, penta_needed);
+    chlog(cn, "Activated pentagram %d (%d of %d)", world.items[in].data[IDD_PENTA_NUMBER], act,
+          game().pentagrams.needed());
 
-    if (act >= penta_needed) {
+    if (act >= game().pentagrams.needed()) {
         solved_pentagram(cn, in);
         return 0;
     }

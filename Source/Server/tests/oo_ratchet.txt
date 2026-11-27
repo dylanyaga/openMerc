@@ -78,7 +78,6 @@ src/game/items/item_mines.cpp intcn 2
 src/game/items/item_pentagram.cpp chars 39
 src/game/items/item_pentagram.cpp items 62
 src/game/items/item_pentagram.cpp intcn 4
-src/game/items/item_pentagram.cpp global 1
 src/game/items/item_potions.cpp chars 2
 src/game/items/item_potions.cpp items 32
 src/game/items/item_potions.cpp intcn 1

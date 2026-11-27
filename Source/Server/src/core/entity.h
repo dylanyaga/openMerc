@@ -1,7 +1,7 @@
 /*
  * Entity handles: Character, Item, CharTemplate, ItemTemplate and Effect
  * are a typed index into the World's records (data.h); Tile is a map
- * index. They own nothing and are as cheap as the int they wrap; the
+ * index; Player, Npc and Corpse are the kinds of Character. They own nothing and are as cheap as the int they wrap; the
  * records stay byte-identical on disk. Methods replace the IS_* macros and, step by step, the free
  * helper functions that take a cn or in.
  *
@@ -20,6 +20,7 @@
 #include "core/entity/ids.h"
 #include "core/entity/templates.h"
 #include "core/entity/character.h"
+#include "core/entity/player.h"
 #include "core/entity/item.h"
 #include "core/entity/effect.h"
 #include "core/entity/tile.h"

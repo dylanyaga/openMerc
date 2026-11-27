@@ -1,0 +1,118 @@
+/*
+ * Player, Npc, Corpse: the kinds of character, as handles derived from
+ * Character. They add methods only (same size, no virtuals) and split the
+ * characters cleanly: a Player has CF_PLAYER, a Corpse has CF_BODY (a
+ * player's corpse is not a player any more), an Npc is neither. Note the
+ * old IS_SANENPC is wider: every sane non-player, corpses included.
+ *
+ * c.as_player() / as_npc() / as_corpse() give an empty handle when c is
+ * not of that kind (or not a sane number); Player::from(c) etc. assert.
+ *
+ * Needs net/connection.h (player[], via server.h) before it, like the
+ * rest of core/entity.h. See core/entity.h.
+ */
+#ifndef OPENMERC_ENTITY_PLAYER_H
+#define OPENMERC_ENTITY_PLAYER_H
+
+#include <cassert>
+
+#include "core/entity/character.h"
+
+class Player : public Character {
+  public:
+    constexpr Player() = default;
+
+    static bool fits(Character c)
+    {
+        return c.sane() && c.is_player();
+    }
+    static Player from(Character c)
+    {
+        assert(fits(c));
+        return Player(c);
+    }
+
+    /* logged in: the connection's number (0 = none) */
+    bool online() const
+    {
+        return rec().player != 0;
+    }
+    /* the connection, or nullptr when not logged in */
+    Connection *session() const
+    {
+        int nr = rec().player;
+        return nr > 0 && nr < MAXPLAYER ? &player[nr] : nullptr;
+    }
+
+  private:
+    friend class Character;
+    constexpr explicit Player(Character c) : Character(c)
+    {}
+};
+
+class Npc : public Character {
+  public:
+    constexpr Npc() = default;
+
+    static bool fits(Character c)
+    {
+        return c.sane() && !c.is_player() && !c.is_body();
+    }
+    static Npc from(Character c)
+    {
+        assert(fits(c));
+        return Npc(c);
+    }
+
+  private:
+    friend class Character;
+    constexpr explicit Npc(Character c) : Character(c)
+    {}
+};
+
+class Corpse : public Character {
+  public:
+    constexpr Corpse() = default;
+
+    static bool fits(Character c)
+    {
+        return c.sane() && c.is_body();
+    }
+    static Corpse from(Character c)
+    {
+        assert(fits(c));
+        return Corpse(c);
+    }
+
+    bool was_player() const
+    {
+        return rec().data[CHD_BODY_PLAYER] != 0;
+    }
+    int age() const
+    {
+        return rec().data[CHD_BODY_AGE];
+    } /* ticks lying around */
+
+  private:
+    friend class Character;
+    constexpr explicit Corpse(Character c) : Character(c)
+    {}
+};
+
+static_assert(sizeof(Player) == sizeof(int) && sizeof(Npc) == sizeof(int) && sizeof(Corpse) == sizeof(int),
+              "the kinds of character are handles the size of an int");
+
+inline Player Character::as_player() const
+{
+    return Player::fits(*this) ? Player(*this) : Player();
+}
+inline Npc Character::as_npc() const
+{
+    return Npc::fits(*this) ? Npc(*this) : Npc();
+}
+inline Corpse Character::as_corpse() const
+{
+    return Corpse::fits(*this) ? Corpse(*this) : Corpse();
+}
+
+#endif

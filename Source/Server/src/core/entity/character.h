@@ -11,6 +11,10 @@
 #include "core/entity/templates.h"
 
 class Item;
+class Player;
+class Npc;
+class Corpse;
+struct Connection;
 
 class Character {
   public:
@@ -115,7 +119,12 @@ class Character {
         return has(CF_BODY);
     }
 
-    /* kind */
+    /* kind: an empty handle unless it is one (core/entity/player.h) */
+    Player as_player() const;
+    Npc as_npc() const;
+    Corpse as_corpse() const;
+
+    /* kindred */
     bool is_purple() const
     {
         return (rec().kindred & KIN_PURPLE) != 0;

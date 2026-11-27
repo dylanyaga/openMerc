@@ -15,6 +15,7 @@ src/app/sim.cpp player 21
 src/core/entity/character.h chars 2
 src/core/entity/character.h intcn 1
 src/core/entity/item.h items 2
+src/core/entity/player.h player 2
 src/core/entity/templates.h chars 2
 src/core/entity/templates.h items 2
 src/core/entity/tile.h map 2

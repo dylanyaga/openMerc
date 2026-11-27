@@ -307,3 +307,97 @@ TEST_CASE("Tile handle: x/y round trip, sane(), flags and what stands on it")
     CHECK(items > 1000);
     CHECK(flags == 0);
 }
+
+TEST_CASE("Player / Npc / Corpse: every sane character is exactly one kind; the checked conversions")
+{
+    OpenWorld w;
+    static_assert(std::is_trivially_copyable_v<Player> && std::is_trivially_copyable_v<Npc>);
+    static_assert(std::is_trivially_copyable_v<Corpse> && !std::is_polymorphic_v<Player>);
+    static_assert(std::is_base_of_v<Character, Player> && std::is_base_of_v<Character, Corpse>);
+    static_assert(!std::is_constructible_v<Player, Character> && !std::is_constructible_v<Npc, int>);
+
+    int players = 0, npcs = 0, corpses = 0;
+    for (int n = 1; n < MAXCHARS; n++) {
+        Character c(n);
+        if (!c.used()) {
+            continue;
+        }
+        Player p = c.as_player();
+        Npc np = c.as_npc();
+        Corpse b = c.as_corpse();
+
+        CHECK((bool)p + (bool)np + (bool)b == 1);
+        CHECK(bool(p) == c.is_player());
+        CHECK(bool(b) == c.is_body());
+        CHECK(IS_SANENPC(n) == (bool(np) || bool(b))); /* the macro counts corpses as NPCs */
+        if (p) {
+            CHECK(p == c);
+            CHECK(Player::from(c).nr() == n);
+            CHECK(p.online() == (world.chars[n].player != 0));
+            players++;
+        }
+        if (np) {
+            CHECK(Npc::from(c).nr() == n);
+            npcs++;
+        }
+        if (b) {
+            CHECK(Corpse::from(c).was_player() == (world.chars[n].data[CHD_BODY_PLAYER] != 0));
+            CHECK(b.age() == v(world.chars[n].data[CHD_BODY_AGE]));
+            corpses++;
+        }
+    }
+    CHECK(players >= 2);
+    CHECK(npcs > 1000);
+    CHECK_FALSE(Character(0).as_player());
+    CHECK_FALSE(Character(MAXCHARS).as_npc());
+    CHECK_FALSE(Character(-1).as_corpse());
+    INFO("corpses in the test world: " << corpses);
+}
+
+TEST_CASE("Player::session(): the connection while logged in, none otherwise")
+{
+    OpenWorld w;
+    Player p = Character(1).as_player();
+
+    REQUIRE(p);
+    unsigned int old = world.chars[1].player;
+
+    world.chars[1].player = 0;
+    CHECK_FALSE(p.online());
+    CHECK(p.session() == nullptr);
+    world.chars[1].player = MAXPLAYER - 1;
+    CHECK(p.online());
+    CHECK(p.session() == &player[MAXPLAYER - 1]);
+    world.chars[1].player = MAXPLAYER; /* a bad number gives no connection */
+    CHECK(p.session() == nullptr);
+    world.chars[1].player = old;
+}
+
+TEST_CASE("Corpse: a dead character's body says whether it was a player and how long it lies")
+{
+    OpenWorld w;
+    int n = 0;
+
+    for (int i = 1; i < MAXCHARS; i++) {
+        if (world.chars[i].used == USE_EMPTY) {
+            n = i;
+            break;
+        }
+    }
+    REQUIRE(n);
+    world.chars[n].used = USE_ACTIVE;
+    world.chars[n].flags = CF_BODY;
+    world.chars[n].data[CHD_BODY_PLAYER] = 1;
+    world.chars[n].data[CHD_BODY_AGE] = 77;
+
+    Corpse b = Character(n).as_corpse();
+    REQUIRE(b);
+    CHECK(b.was_player());
+    CHECK(b.age() == 77);
+    CHECK_FALSE(Character(n).as_npc());
+    CHECK_FALSE(Character(n).as_player());
+    world.chars[n].flags = 0;
+    CHECK(Character(n).as_npc());
+    CHECK_FALSE(Character(n).as_corpse());
+    world.chars[n] = {};
+}

@@ -137,6 +137,7 @@ const PlainCommand *plain_command(const char *name)
    capture and the hash of everything sent to them */
 class Simulation {
   public:
+    ~Simulation();
     int run(const SimOptions &opt);
 
   private:
@@ -147,6 +148,7 @@ class Simulation {
 
     int slot_nr[SIM_SLOTS] = {}; /* player[] index per slot, 0 = none */
     FILE *capture = nullptr;
+    FILE *hashes = nullptr;                      /* --hashes */
     unsigned long long output_hash = HASH_START; /* everything sent to the scripted players */
     std::vector<ScriptLine> script;
     size_t script_pos = 0;
@@ -159,6 +161,17 @@ class Simulation {
     void say(int slot, const char *text);
     void run_command(char *line);
 };
+
+/* the files are closed on every way out of run(), also the early ones */
+Simulation::~Simulation()
+{
+    if (hashes) {
+        fclose(hashes);
+    }
+    if (capture) {
+        fclose(capture);
+    }
+}
 
 /* ---- hashes (--hashes) ---- */
 
@@ -417,7 +430,6 @@ int Simulation::run(const SimOptions &opt)
     int slot, n, ltimer;
     unsigned char pkt[16];
     Game &g = game();
-    FILE *hashes = NULL;
 
     if (opt.script && load_script(opt.script)) {
         return 1;
@@ -497,6 +509,7 @@ int Simulation::run(const SimOptions &opt)
     if (hashes) {
         write_hashes(hashes, ticks + Game::SHUTDOWN_TICKS); /* the end */
         fclose(hashes);
+        hashes = nullptr;
     }
     if (opt.world_out && !world.write_image(opt.world_out)) {
         storage().close();
@@ -505,6 +518,7 @@ int Simulation::run(const SimOptions &opt)
     storage().close();
     if (capture) {
         fclose(capture);
+        capture = nullptr;
     }
     xlog("Simulation done: %lld ticks", game_clock.elapsed());
     return 0;

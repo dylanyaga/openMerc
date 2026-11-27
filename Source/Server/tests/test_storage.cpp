@@ -164,6 +164,38 @@ const char *const session = "0    newlogin\n"
 
 } // namespace
 
+namespace {
+
+int open_fds()
+{
+    int n = 0;
+
+    for ([[maybe_unused]] const auto &e : fs::directory_iterator("/proc/self/fd")) {
+        n++;
+    }
+    return n;
+}
+
+} // namespace
+
+TEST_CASE("simulate: a failed start closes the files it already opened")
+{
+    TempDir d;
+
+    write_file(d.path / "test.sim", session);
+    std::string script = (d.path / "test.sim").string(), capture = (d.path / "capture.bin").string(),
+                hashes = (d.path / "no-such-dir" / "hashes.txt").string();
+    int before = open_fds();
+
+    /* the hashes file can't be made: sim_run gives up before the world is touched */
+    CHECK(sim_run({.ticks = 10,
+                   .seed = 1,
+                   .script = script.c_str(),
+                   .capture = capture.c_str(),
+                   .hashes = hashes.c_str()}) == 1);
+    CHECK(open_fds() == before);
+}
+
 TEST_CASE("storage: refuses a directory without a world")
 {
     TempDir d;

@@ -224,7 +224,7 @@ extern unsigned int mapmarker;
 #define CF_NOLIST      (1ull << 29) // dont list character in top ten
 #define CF_NOWHO       (1ull << 30) // don't list character in #WHO
 #define CF_SPELLIGNORE (1ull << 31) // ignore spells cast on me
-#define CF_CCP         (1ull << 32) // Computer Controlled Player, does NOT log out and may have some extra logic
+#define CF_CCP         (1ull << 32) // does not log out: an imp's own body while usurping (#usurp), or set by #ccp
 #define CF_SAFE        (1ull << 33) // safety measures for gods
 #define CF_NOSTAFF     (1ull << 34) // #stell will only work if flag off
 #define CF_POH         (1ull << 35) // clan purples of honor

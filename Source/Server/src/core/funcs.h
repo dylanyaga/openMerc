@@ -335,9 +335,3 @@ void strlower(char *str);
 // --- area ---
 char *get_area(int cn, int verbose);
 char *get_area_m(int x, int y, int verbose);
-
-// --- ccp ---
-void ccp_driver(int cn);
-void ccp_msg(int cn, int type, int dat1, int dat2, int dat3, int dat4);
-void ccp_shout(int cn, int co, char *text);
-void ccp_tell(int cn, int co, char *text);

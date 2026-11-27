@@ -271,7 +271,7 @@ const BitName bits_char_flags[] = {
         {29, "CF_NOLIST", "dont list character in top ten"},
         {30, "CF_NOWHO", "don't list character in #WHO"},
         {31, "CF_SPELLIGNORE", "ignore spells cast on me"},
-        {32, "CF_CCP", "Computer Controlled Player, does NOT log out and may have some extra logic"},
+        {32, "CF_CCP", "does not log out: an imp's own body while usurping, or set by #ccp"},
         {33, "CF_SAFE", "safety measures for gods"},
         {34, "CF_NOSTAFF", "#stell will only work if flag off"},
         {35, "CF_POH", "clan purples of honor"},

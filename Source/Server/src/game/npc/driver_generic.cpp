@@ -387,12 +387,6 @@ void driver(int cn)
         game().profiler.stop(39, prof);
     }
 
-    if (world.chars[cn].flags & CF_CCP) {
-        prof = game().profiler.start();
-        ccp_driver(cn);
-        game().profiler.stop(41, prof);
-    }
-
     if (world.chars[cn].use_nr) {
         prof = game().profiler.start();
         drv_use(cn, world.chars[cn].use_nr);
@@ -495,10 +489,6 @@ void driver_msg(int cn, int type, int dat1, int dat2, int dat3, int dat4)
         if (npc_msg(cn, type, dat1, dat2, dat3, dat4)) {
             return;
         }
-    }
-
-    if (world.chars[cn].flags & CF_CCP) {
-        ccp_msg(cn, type, dat1, dat2, dat3, dat4);
     }
 
     switch (type) {

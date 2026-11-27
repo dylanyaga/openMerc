@@ -51,7 +51,7 @@ static const char *const profname[100] = {
         "  drv_use",            //38
         "  npc_high",           //39
         "  plr_driver_med",     //40
-        " ccp_driver",          //41
+        " (unused)",            //41
         "net IO",               //42
         "IDLE",                 //43
         "compress",             //44

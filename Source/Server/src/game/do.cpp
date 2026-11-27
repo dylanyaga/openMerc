@@ -608,10 +608,6 @@ void do_tell(int cn, char *con, char *text)
     }
     do_char_log(co, 3, "%s", buf);
 
-    if (world.chars[co].flags & CF_CCP) {
-        ccp_tell(co, cn, text);
-    }
-
     do_char_log(cn, 1, "Told %s: \"%.200s\"\n", world.chars[co].name, text);
 
     if (cn == co) {
@@ -686,9 +682,6 @@ void do_shout(int cn, char *text)
             world.chars[n].used == USE_ACTIVE &&
             ((!(world.chars[n].flags & CF_NOSHOUT) && !do_is_ignore(cn, n, 0)) || (world.chars[cn].flags & CF_GOD))) {
             do_char_log(n, 3, "%s", buf);
-            if (world.chars[n].flags & CF_CCP) {
-                ccp_shout(n, cn, text);
-            }
         }
     }
 

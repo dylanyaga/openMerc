@@ -19,7 +19,7 @@ src/app/sim.cpp global 5
 src/core/entity.h chars 2
 src/core/entity.h items 2
 src/core/entity.h intcn 1
-src/core/funcs.h intcn 265
+src/core/funcs.h intcn 259
 src/core/helper.cpp chars 57
 src/core/helper.cpp items 104
 src/core/helper.cpp map 11
@@ -38,7 +38,7 @@ src/game/area.cpp intcn 1
 src/game/area.cpp static 2
 src/game/build.cpp items 25
 src/game/build.cpp map 13
-src/game/do.cpp chars 1343
+src/game/do.cpp chars 1341
 src/game/do.cpp items 361
 src/game/do.cpp map 38
 src/game/do.cpp player 2
@@ -108,9 +108,6 @@ src/game/items/item_use.cpp chars 20
 src/game/items/item_use.cpp items 38
 src/game/items/item_use.cpp map 2
 src/game/items/item_use.cpp intcn 1
-src/game/npc/ccp_driver.cpp chars 70
-src/game/npc/ccp_driver.cpp intcn 18
-src/game/npc/ccp_driver.cpp global 1
 src/game/npc/cityattack.cpp chars 58
 src/game/npc/cityattack.cpp intcn 11
 src/game/npc/driver.cpp chars 659
@@ -118,7 +115,7 @@ src/game/npc/driver.cpp items 115
 src/game/npc/driver.cpp map 25
 src/game/npc/driver.cpp intcn 64
 src/game/npc/driver.cpp static 1
-src/game/npc/driver_generic.cpp chars 126
+src/game/npc/driver_generic.cpp chars 124
 src/game/npc/driver_generic.cpp items 1
 src/game/npc/driver_generic.cpp map 10
 src/game/npc/driver_generic.cpp intcn 18

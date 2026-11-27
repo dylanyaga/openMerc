@@ -121,7 +121,6 @@ TEST_CASE("console: ban / bans / unban")
 TEST_CASE("console: planned shutdown, cancel, usage")
 {
     OpenWorld w;
-    extern volatile int quit;
 
     CHECK(has(run("shutdown cancel"), "No shutdown is planned."));
     CHECK(has(run("shutdown 0"), "Usage: shutdown"));
@@ -132,7 +131,7 @@ TEST_CASE("console: planned shutdown, cancel, usage")
     CHECK(has(run("stats"), ": update"));
     CHECK(has(run("shutdown cancel"), "Shutdown cancelled."));
     CHECK_FALSE(has(run("stats"), "Shutdown planned"));
-    CHECK(quit == 0); /* nothing actually shut down */
+    CHECK_FALSE(app().quitting()); /* nothing actually shut down */
 }
 
 TEST_CASE("console: detach, log, config reload, save")

@@ -58,6 +58,7 @@
 #include "core/server.h"
 #include "storage/storage.h"
 #include "app/game.h"
+#include "app/app.h"
 #include "core/world.h"
 
 namespace {
@@ -490,7 +491,7 @@ int Simulation::run(const SimOptions &opt)
 
     /* shut down like the server does on SIGINT: log everyone out, a few
        more ticks */
-    quit = 1;
+    app().request_quit();
     g.log_everyone_out();
     for (ltimer = 1; ltimer <= Game::SHUTDOWN_TICKS; ltimer++) {
         g.step();

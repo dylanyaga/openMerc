@@ -33,8 +33,6 @@
 #include "app/app.h"
 #include "app/lineedit.h"
 
-extern volatile int quit;
-
 #define WARNINGS_PER_MINUTE 10
 #define MAX_SESSIONS        8
 #define SOCKET_NAME         "server.sock"
@@ -97,7 +95,7 @@ void Console::shutdown_countdown(void)
 {
     long left;
 
-    if (!shutdown_at || quit) {
+    if (!shutdown_at || app().quitting()) {
         return;
     }
     left = (long)(shutdown_at - time(NULL));
@@ -105,7 +103,7 @@ void Console::shutdown_countdown(void)
         shutdown_at = 0;
         do_announce(0, 0, "The server is shutting down now.\n");
         xlog("Console: planned shutdown");
-        quit = 1;
+        app().request_quit();
         return;
     }
     if (left <= shutdown_next) {
@@ -541,7 +539,7 @@ void Console::cmd_shutdown(const char *args)
 
     if (!*args || strcasecmp(args, "now") == 0) {
         xlog("Console: shutdown requested");
-        quit = 1;
+        app().request_quit();
         return;
     }
     if (strcasecmp(args, "cancel") == 0) {

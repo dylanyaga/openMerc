@@ -78,9 +78,6 @@ class Clock {
 
 extern Clock game_clock;
 
-/* set by SIGINT/SIGTERM and the console's shutdown: leave the game loop */
-extern volatile int quit;
-
 class Game {
   public:
     /* ticks a shutdown keeps running after logging everyone out, so the

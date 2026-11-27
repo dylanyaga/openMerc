@@ -3,11 +3,13 @@
  * it runs a game (the game's own state is Game, game.h). There is one
  * (app()); so far it holds the settings (Config), the log (Log), the
  * checkpoints (Checkpointer), the console (Console) and the web port
- * (WebServer, with the admin sessions); more of the application's
- * file-level state moves in step by step.
+ * (WebServer, with the admin sessions), and whether the program has been
+ * asked to quit.
  */
 #ifndef OPENMERC_APP_H
 #define OPENMERC_APP_H
+
+#include <csignal>
 
 #include "app/config.h"
 #include "app/log.h"
@@ -22,6 +24,20 @@ class App {
     Checkpointer checkpoints; /* after log: its writer logs while the destructor waits */
     Console console;
     WebServer web; /* after log: stopping it logs */
+
+    /* SIGINT/SIGTERM, the console's shutdown and the end of a simulation
+       ask the game loop to leave; a signal handler may call request_quit() */
+    void request_quit(void)
+    {
+        quit = 1;
+    }
+    bool quitting(void) const
+    {
+        return quit;
+    }
+
+  private:
+    volatile sig_atomic_t quit = 0;
 };
 
 /* the one App */

@@ -39,8 +39,6 @@
 #include "net/netserver.h"
 #include "app/game.h"
 
-volatile int quit = 0;
-
 /* disembodied server log */
 void xlog(const char *format, ...)
 {
@@ -161,13 +159,13 @@ void logrotate(int dummy)
 
 void leave(int dummy)
 {
-    if (!quit) {
+    if (!app().quitting()) {
         xlog("Got signal to terminate. Shutdown initiated...");
     } else {
         xlog("Alright, alright, I'm already terminating!");
     }
 
-    quit = 1;
+    app().request_quit();
 }
 
 void tmplabcheck(int in)

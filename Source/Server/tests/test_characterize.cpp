@@ -289,3 +289,45 @@ TEST_CASE("pathfinder: a target no path was found to stays bad until the next ti
     CHECK(pf.find(Character(cn), 0, 10, 0, 0, 0) == -1); /* off the map: not remembered */
     CHECK_FALSE(pf.is_bad_target(0, 10));
 }
+
+TEST_CASE("rules: which item numbers new items get, as items come and go")
+{
+    OpenWorld w;
+    Digest d;
+    int temp = 0;
+
+    for (int n = 1; n < MAXTITEM && !temp; n++) {
+        if (world.item_templates[n].used != USE_EMPTY && !(world.item_templates[n].flags & IF_UNIQUE)) {
+            temp = n;
+        }
+    }
+    REQUIRE(temp);
+
+    /* free some of the world's items first, so the free list has gaps */
+    std::vector<int> some = items_in_world(400);
+    REQUIRE(some.size() == 400);
+    for (size_t i = 0; i < some.size(); i += 3) {
+        world.items[some[i]].used = USE_EMPTY;
+    }
+    game().item_pool.init();
+
+    std::vector<int> made;
+    for (int round = 0; round < 600; round++) {
+        int in = god_create_item(temp);
+        d.add(in);
+        if (in) {
+            made.push_back(in);
+        }
+        /* now and then an item goes away again: some just made, some old */
+        if (round % 7 == 3 && !made.empty()) {
+            world.items[made[(round * 13) % made.size()]].used = USE_EMPTY;
+        }
+        if (round % 11 == 5) {
+            world.items[some[(round * 5) % some.size()]].used = USE_EMPTY;
+        }
+        if (round == 300) {
+            game().item_pool.init();
+        }
+    }
+    CHECK(d.h == 0x95602b11d736c664ULL);
+}

@@ -51,11 +51,11 @@ src/game/effect_behaviour.cpp items 15
 src/game/effect_behaviour.cpp map 62
 src/game/global_tick.cpp chars 12
 src/game/god/god.cpp chars 813
-src/game/god/god.cpp items 69
+src/game/god/god.cpp items 66
 src/game/god/god.cpp map 12
 src/game/god/god.cpp player 2
 src/game/god/god.cpp intcn 77
-src/game/god/god.cpp global 5
+src/game/god/god.cpp global 4
 src/game/god/god.cpp static 4
 src/game/items/item_behaviour.cpp intcn 1
 src/game/items/item_behaviour.h intcn 5

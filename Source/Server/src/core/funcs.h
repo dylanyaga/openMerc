@@ -103,7 +103,6 @@ void act_skill(int cn);
 int char_wears_item(int cn, int tmp);
 
 // --- god ---
-void god_init_freelist(void);
 int god_create_item(int temp);
 int god_create_char(int temp, int withitems);
 int god_drop_item(int nr, int x, int y);

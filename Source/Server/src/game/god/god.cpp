@@ -23,6 +23,7 @@
 #include "storage/storage.h"
 #include "app/config.h"
 #include "game/npc/driver.h"
+#include "app/game.h"
 
 static char *mkp(void)
 {
@@ -60,51 +61,6 @@ static char *mkp(void)
     return buf;
 }
 
-#define MAXFREEITEM 32
-static int free_item_list[MAXFREEITEM];
-
-void god_init_freelist(void)
-{
-    int n, m;
-
-    bzero(free_item_list, sizeof(free_item_list));
-
-    for (m = 0, n = 1; n < MAXITEM; n++) {
-        if (world.items[n].used == USE_EMPTY) {
-            free_item_list[m++] = n;
-            if (m >= MAXFREEITEM) {
-                break;
-            }
-        }
-    }
-}
-
-int get_free_item(void)
-{
-    int n, in, m;
-
-    for (n = 0; n < MAXFREEITEM; n++) {
-        if ((in = free_item_list[n]) && world.items[in].used == USE_EMPTY) {
-            break;
-        }
-    }
-    if (n < MAXFREEITEM) {
-        free_item_list[n] = 0;
-        return in;
-    }
-
-    for (m = in = 0, n = 1; n < MAXITEM; n++) {
-        if (world.items[n].used == USE_EMPTY) {
-            in = free_item_list[m++] = n;
-            if (m >= MAXFREEITEM) {
-                break;
-            }
-        }
-    }
-
-    return in;
-}
-
 int god_create_item(int temp)
 {
     int n, m;
@@ -122,7 +78,7 @@ int god_create_item(int temp)
         return 0;
     }
 
-    n = get_free_item();
+    n = game().item_pool.take().nr();
     if (!n) {
         xlog("god_create_item (god.cpp): MAXITEM reached");
         prof_stop(23, prof);

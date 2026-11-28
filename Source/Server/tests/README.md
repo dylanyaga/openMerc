@@ -33,6 +33,7 @@ from `content/`:
 | Login (`smoke/`) | `tests/smoke/smoke_test.sh [binary] [seconds]` | starts the server on a copy of the fresh world (port `SMOKE_PORT`, default 15555); `smoke_client.py` creates a character over the real protocol, plays, logs out and back in; then SIGKILL: world.db must be intact with the character, and the restart goes on from it; then a clean shutdown (GF_DIRTY cleared in world.db) and a `restore` of the newest checkpoint |
 | Code style (`check-format`) | `make check-format`; `make format` fixes it | every file in src/ and tests/ formatted by the pinned clang-format (`../tools/clang-format`, style `../.clang-format`) |
 | Same code (`same_code.sh`) | `tests/same_code.sh ref`, edit, `tests/same_code.sh check` | for pure renames and cleanups: every object file byte-identical to before (debug info aside) |
+| Mutation check (`mutate.py`) | `tests/mutate.py --tc 'characterize: x*' [--function F] [--per-function N] [--sample N] [--only ids] [--results f.json] FILE...` | does a characterisation test notice changes? Mutates the code under test one small change at a time (comparisons, `&&`/`\|\|`, `+=`/`-=`, return values, numbers) and runs the tests on each mutant; prints the counts and every MISSED mutant (a gap in the test, or equivalent). Not in `make check`. Fast: -O1, `--abort-after=1` (check each digest as soon as the test has it), 4 git worktrees in parallel under `$TMPDIR` (~0.4 GB each), set up from HEAD plus the uncommitted changes and removed at the end |
 
 ## Notes
 

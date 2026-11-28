@@ -25,7 +25,7 @@ void finish_laby_teleport(int cn, int nr, int exp)
         Character(cn).log(0, "You have solved the %d%s%s%s%s part of the Labyrinth.\n", nr, nr == 1 ? "st" : "",
                           nr == 2 ? "nd" : "", nr == 3 ? "rd" : "", nr >= 4 ? "th" : "");
 
-        do_give_exp(cn, exp, 0, -1);
+        Character(cn).give_exp(exp, 0, -1);
         chlog(cn, "Solved Labyrinth Part %d", nr);
     }
     if ((in2 = world.chars[cn].citem) && !(in2 & 0x80000000) && (world.items[in2].flags & IF_LABYDESTROY)) {
@@ -422,7 +422,7 @@ int explorer_point(int cn, int in)
 
         xlog("exp point giving %d (%d) exp, char has %d exp", exp, world.items[in].data[IDD_EXPLORE_EXP],
              world.chars[cn].points_tot);
-        do_give_exp(cn, exp, 0, -1);
+        Character(cn).give_exp(exp, 0, -1);
 
     } else {
         Character(cn).log(1, "Hmm. Seems somewhat familiar. You've been here before...\n");

@@ -228,7 +228,7 @@ void plr_attack(int cn, int surround)
     }
 
     if (world.chars[cn].attack_cn == co) {
-        do_attack(cn, co, surround);
+        Character(cn).attack(Character(co), surround);
     }
 }
 
@@ -639,7 +639,7 @@ void act_move_up(int cn)
         return;
     }
 
-    if (!do_char_can_flee(cn)) {
+    if (!Character(cn).can_flee()) {
         world.chars[cn].cerrno = ERR_FAILED;
         return;
     }
@@ -668,7 +668,7 @@ void act_move_down(int cn)
         return;
     }
 
-    if (!do_char_can_flee(cn)) {
+    if (!Character(cn).can_flee()) {
         world.chars[cn].cerrno = ERR_FAILED;
         return;
     }
@@ -697,7 +697,7 @@ void act_move_left(int cn)
         return;
     }
 
-    if (!do_char_can_flee(cn)) {
+    if (!Character(cn).can_flee()) {
         world.chars[cn].cerrno = ERR_FAILED;
         return;
     }
@@ -726,7 +726,7 @@ void act_move_right(int cn)
         return;
     }
 
-    if (!do_char_can_flee(cn)) {
+    if (!Character(cn).can_flee()) {
         world.chars[cn].cerrno = ERR_FAILED;
         return;
     }
@@ -759,7 +759,7 @@ void act_move_leftup(int cn)
         return;
     }
 
-    if (!do_char_can_flee(cn)) {
+    if (!Character(cn).can_flee()) {
         world.chars[cn].cerrno = ERR_FAILED;
         return;
     }
@@ -800,7 +800,7 @@ void act_move_leftdown(int cn)
         return;
     }
 
-    if (!do_char_can_flee(cn)) {
+    if (!Character(cn).can_flee()) {
         world.chars[cn].cerrno = ERR_FAILED;
         return;
     }
@@ -841,7 +841,7 @@ void act_move_rightup(int cn)
         return;
     }
 
-    if (!do_char_can_flee(cn)) {
+    if (!Character(cn).can_flee()) {
         world.chars[cn].cerrno = ERR_FAILED;
         return;
     }
@@ -882,7 +882,7 @@ void act_move_rightdown(int cn)
         return;
     }
 
-    if (!do_char_can_flee(cn)) {
+    if (!Character(cn).can_flee()) {
         world.chars[cn].cerrno = ERR_FAILED;
         return;
     }
@@ -1355,7 +1355,7 @@ void act_pickup(int cn) // get the object in front of the character
 
     world.chars[cn].cerrno = ERR_NONE;
 
-    if (!do_char_can_flee(cn) || (world.chars[cn].flags & CF_SIMPLE)) {
+    if (!Character(cn).can_flee() || (world.chars[cn].flags & CF_SIMPLE)) {
         world.chars[cn].cerrno = ERR_FAILED;
         return;
     }
@@ -1403,7 +1403,7 @@ void act_use(int cn) // get the object in front of the character
 {
     world.chars[cn].cerrno = ERR_NONE;
 
-    if (!do_char_can_flee(cn) || (world.chars[cn].flags & CF_SIMPLE)) {
+    if (!Character(cn).can_flee() || (world.chars[cn].flags & CF_SIMPLE)) {
         world.chars[cn].cerrno = ERR_FAILED;
         return;
     }
@@ -1451,7 +1451,7 @@ void act_drop(int cn) // drops the current object in front of the character
 {
     world.chars[cn].cerrno = ERR_NONE;
 
-    if (!do_char_can_flee(cn) || (world.chars[cn].flags & CF_SIMPLE)) {
+    if (!Character(cn).can_flee() || (world.chars[cn].flags & CF_SIMPLE)) {
         world.chars[cn].cerrno = ERR_FAILED;
         return;
     }

@@ -246,7 +246,7 @@ TEST_CASE("rules: attacks: hit chances, damage, bonuses, surround hits and hitti
                 int before = v.a_hp;
                 bool was_dead = v.flags & CF_BODY;
 
-                do_attack(cn, co, r.next(3) != 0);
+                Character(cn).attack(Character(co), r.next(3) != 0);
 
                 hits += v.a_hp < before;
                 misses += v.a_hp == before;
@@ -314,7 +314,7 @@ TEST_CASE("rules: attacks: hit chances, damage, bonuses, surround hits and hitti
                     move_next_to(x, pb);
                 }
                 world.chars[pb].a_hp = r.range(500, 60000);
-                do_attack(x, pb, 1);
+                Character(x).attack(Character(pb), 1);
             } else if (k == 1) { /* pa attacks an NPC, maybe blessed, where fighting is allowed */
                 if (world.map[world.chars[x].x + world.chars[x].y * MAPX].flags & MF_NOFIGHT) {
                     continue;
@@ -327,15 +327,15 @@ TEST_CASE("rules: attacks: hit chances, damage, bonuses, surround hits and hitti
                     world.items[in].carried = x;
                     world.chars[x].spell[17 + n] = r.next(2) ? in : 0;
                 }
-                do_attack(pa, x, 1);
+                Character(pa).attack(Character(x), 1);
                 for (int n = 0; n < 3; n++) {
                     world.chars[x].spell[17 + n] = 0;
                 }
             } else if (k == 2) { /* pa tries to attack pb */
-                do_attack(pa, pb, 0);
+                Character(pa).attack(Character(pb), 0);
             } else { /* a blow, blast, holy water or a hit back on pb */
                 world.chars[pb].a_hp = r.range(500, 60000);
-                do_hurt(r.next(5) ? x : 0, pb, r.range(0, 60), r.next(4));
+                Character(pb).hurt(Character(r.next(5) ? x : 0), r.range(0, 60), r.next(4));
             }
             fold_char(d, pa);
             fold_char(d, pb);
@@ -431,15 +431,15 @@ TEST_CASE("rules: who may attack whom, and who remembers an attack on a player")
                                 }
                             }
                             for (int msg = 0; msg < 2; msg++) {
-                                int ok = may_attack_msg(cn, co, msg);
+                                int ok = Character(cn).may_attack(Character(co), msg);
                                 d.add(ok);
                                 ok ? allowed++ : refused++;
                                 la.fold(d);
                             }
                             world.chars[pa].data[CHD_ATTACKTIME] = 0;
                             world.chars[pa].data[CHD_ATTACKVICT] = 0;
-                            remember_pvp(cn, co);
-                            remember_pvp(co, cn);
+                            Character(cn).remember_pvp(Character(co));
+                            Character(co).remember_pvp(Character(cn));
                             d.add(world.chars[pa].data[CHD_ATTACKTIME]);
                             d.add(world.chars[pa].data[CHD_ATTACKVICT]);
                             d.add(world.chars[pb].data[CHD_ATTACKTIME]);
@@ -562,7 +562,7 @@ TEST_CASE("rules: deaths: NPC bodies, a player's body and what it keeps, kill st
                 v.spell[r.next(20)] = in;
             }
 
-            do_char_killed(cn, co);
+            Character(co).die(Character(cn));
 
             npc_deaths++;
             bodies += (v.flags & CF_BODY) != 0;
@@ -658,7 +658,7 @@ TEST_CASE("rules: deaths: NPC bodies, a player's body and what it keeps, kill st
                 }
             }
 
-            do_char_killed(cn, pb);
+            Character(pb).die(Character(cn));
 
             player_deaths++;
             fold_char(d, pb);
@@ -748,7 +748,7 @@ TEST_CASE("rules: experience: shares in a group, followers, rank scaling, new ra
             int rank = r.range(-1, 25);
             int gflag = r.next(2);
 
-            do_give_exp(cn, p, gflag, rank);
+            Character(cn).give_exp(p, gflag, rank);
 
             fold_char(d, pa);
             fold_char(d, pb);
@@ -779,7 +779,7 @@ TEST_CASE("rules: experience: shares in a group, followers, rank scaling, new ra
             if (c.enemy[0] == cn || c.enemy[1] == cn || c.enemy[2] == cn || c.enemy[3] == cn) {
                 continue; /* fleeing from oneself: not a case the game has */
             }
-            d.add(do_char_can_flee(cn));
+            d.add(Character(cn).can_flee());
             fold_bytes(d, c.enemy, sizeof(c.enemy));
             d.add(c.escape_timer);
         }
@@ -795,8 +795,8 @@ TEST_CASE("rules: experience: shares in a group, followers, rank scaling, new ra
                 world.chars[cn].skill[sk][5] = r.range(0, 120);
             }
             world.chars[cn].worn[WN_RHAND] = round % 7 == 6 ? 0 : in;
-            d.add(get_fight_skill(cn));
-            d.add(do_char_score(cn));
+            d.add(Character(cn).fight_skill());
+            d.add(Character(cn).score());
             world.chars[cn].worn[WN_RHAND] = old;
             world.items[in].used = USE_EMPTY;
         }
@@ -814,7 +814,7 @@ TEST_CASE("rules: experience: shares in a group, followers, rank scaling, new ra
                 world.chars[co].item[n] = in;
             }
             world.chars[pa].skill[SK_SENSE][5] = r.range(0, 200);
-            do_ransack_corpse(pa, co, "You see %s.\n");
+            Character(pa).sense_corpse(Character(co), "You see %s.\n");
             la.fold(d);
             for (int n = 0; n < 3; n++) {
                 world.chars[co].item[n] = old[n];

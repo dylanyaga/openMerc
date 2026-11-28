@@ -545,7 +545,7 @@ void Character::regenerate() const
                     chlog(nr(), "killed by spell: %s", it->name);
                     log(0, "The %s killed you!\n", it->name);
                     game().map.area_log(c, Character(), c->x, c->y, 0, "The %s killed %s.\n", it->name, c->reference);
-                    do_char_killed(0, nr());
+                    die(Character());
                     return;
                 }
                 if (c->a_end < 500) {
@@ -621,7 +621,7 @@ void Character::regenerate() const
     if (uwater && (c->flags & (CF_PLAYER))) {
         c->a_hp -= 250 + gothp;
         if (c->a_hp < 500) {
-            do_char_killed(0, nr());
+            die(Character());
         }
     }
 

@@ -1989,7 +1989,7 @@ void god_raise_char(int cn, int co, int v)
     chlog(cn, "IMP: Raised %s by %d.", world.chars[co].name, v);
     Character(co).log(0, "You have been rewarded by the gods. You received %d experience points.\n", v);
 
-    do_check_new_level(co);
+    Character(co).check_new_level();
 }
 
 void god_lower_char(int cn, int co, int v)
@@ -2068,7 +2068,7 @@ void god_erase(int cn, int co, int erase_player)
         chlog(cn, "IMP: Erased player %d (%-.20s).", co, world.chars[co].name);
         Character(cn).log(1, "Player %d (%-.20s) is no more.\n", co, world.chars[co].name);
     } else {
-        do_char_killed(0, co);
+        Character(co).die(Character());
         chlog(cn, "IMP: Erased NPC %d (%-.20s).", co, world.chars[co].name);
         Character(cn).log(1, "NPC %d (%-.20s) is no more.\n", co, world.chars[co].name);
     }
@@ -2856,7 +2856,7 @@ void god_minor_racechange(int cn, int t) // note: cannot deal with values which 
     }
 
     world.chars[cn].data[CHD_RANKBONUS] = 0; // reset level
-    do_check_new_level(cn);
+    Character(cn).check_new_level();
 }
 
 void god_force(int cn, char *whom, char *text)

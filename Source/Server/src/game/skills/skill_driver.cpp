@@ -22,7 +22,7 @@ int friend_is_enemy(int cn, int cc)
     if (!(co = world.chars[cn].attack_cn)) {
         return 0;
     }
-    if (may_attack_msg(cc, co, 0)) {
+    if (Character(cc).may_attack(Character(co), 0)) {
         return 0;
     }
     return 1;
@@ -984,7 +984,7 @@ void skill_curse(int cn)
     }
 
     /* CS, 000209: Remember PvP attacks */
-    remember_pvp(cn, co);
+    Character(cn).remember_pvp(Character(co));
     if (is_exhausted(cn)) {
         return;
     }
@@ -993,7 +993,7 @@ void skill_curse(int cn)
         return;
     }
 
-    if (!may_attack_msg(cn, co, 1)) {
+    if (!Character(cn).may_attack(Character(co), 1)) {
         chlog(cn, "Prevented from attacking %s (%d)", world.chars[co].name, co);
         return;
     }
@@ -1056,7 +1056,7 @@ int warcry(int cn, int co, int power)
     }
 
     // dont attack those we may not attack anyway
-    if (!may_attack_msg(cn, co, 0)) {
+    if (!Character(cn).may_attack(Character(co), 0)) {
         return 0;
     }
 
@@ -1144,7 +1144,7 @@ void skill_warcry(int cn)
             if ((co = world.map[x + y * MAPX].ch)) {
                 if (warcry(cn, co, power)) {
                     /* CS, 000209: Remember PvP attacks */
-                    remember_pvp(cn, co);
+                    Character(cn).remember_pvp(Character(co));
                     Character(co).log(0, "You hear %s's warcry. You feel frightened and immobilized.\n",
                                       world.chars[cn].name);
                     hit++;
@@ -1344,13 +1344,13 @@ void skill_blast(int cn)
         return;
     }
 
-    if (!may_attack_msg(cn, co, 1)) {
+    if (!Character(cn).may_attack(Character(co), 1)) {
         chlog(cn, "Prevented from attacking %s (%d)", world.chars[co].name, co);
         return;
     }
 
     /* CS, 000209: Remember PvP attacks */
-    remember_pvp(cn, co);
+    Character(cn).remember_pvp(Character(co));
     if (is_exhausted(cn)) {
         return;
     }
@@ -1385,7 +1385,7 @@ void skill_blast(int cn)
 
     chlog(cn, "Cast Blast on %s", world.chars[co].name);
 
-    tmp = do_hurt(cn, co, dam, 1);
+    tmp = Character(co).hurt(Character(cn), dam, 1);
 
     if (tmp < 1) {
         Character(cn).log(0, "You cannot penetrate %s's armor.\n", world.chars[co].reference);
@@ -1403,7 +1403,7 @@ void skill_blast(int cn)
     if ((co = world.map[m + 1].ch) != 0 && world.chars[co].attack_cn == cn && co_orig != co) {
         chlog(cn, "Cast Blast on %s", world.chars[co].name);
 
-        tmp = do_hurt(cn, co, dam, 1);
+        tmp = Character(co).hurt(Character(cn), dam, 1);
 
         if (tmp < 1) {
             Character(cn).log(0, "You cannot penetrate %s's armor.\n", world.chars[co].reference);
@@ -1416,7 +1416,7 @@ void skill_blast(int cn)
     if ((co = world.map[m - 1].ch) != 0 && world.chars[co].attack_cn == cn && co_orig != co) {
         chlog(cn, "Cast Blast on %s", world.chars[co].name);
 
-        tmp = do_hurt(cn, co, dam, 1);
+        tmp = Character(co).hurt(Character(cn), dam, 1);
 
         if (tmp < 1) {
             Character(cn).log(0, "You cannot penetrate %s's armor.\n", world.chars[co].reference);
@@ -1429,7 +1429,7 @@ void skill_blast(int cn)
     if ((co = world.map[m + MAPX].ch) != 0 && world.chars[co].attack_cn == cn && co_orig != co) {
         chlog(cn, "Cast Blast on %s", world.chars[co].name);
 
-        tmp = do_hurt(cn, co, dam, 1);
+        tmp = Character(co).hurt(Character(cn), dam, 1);
 
         if (tmp < 1) {
             Character(cn).log(0, "You cannot penetrate %s's armor.\n", world.chars[co].reference);
@@ -1442,7 +1442,7 @@ void skill_blast(int cn)
     if ((co = world.map[m - MAPX].ch) != 0 && world.chars[co].attack_cn == cn && co_orig != co) {
         chlog(cn, "Cast Blast on %s", world.chars[co].name);
 
-        tmp = do_hurt(cn, co, dam, 1);
+        tmp = Character(co).hurt(Character(cn), dam, 1);
 
         if (tmp < 1) {
             Character(cn).log(0, "You cannot penetrate %s's armor.\n", world.chars[co].reference);
@@ -1630,12 +1630,12 @@ void skill_stun(int cn)
     }
 
     /* CS, 000209: Remember PvP attacks */
-    remember_pvp(cn, co);
+    Character(cn).remember_pvp(Character(co));
     if (is_exhausted(cn)) {
         return;
     }
 
-    if (!may_attack_msg(cn, co, 1)) {
+    if (!Character(cn).may_attack(Character(co), 1)) {
         chlog(cn, "Prevented from attacking %s (%d)", world.chars[co].name, co);
         return;
     }
@@ -1771,7 +1771,7 @@ void skill_dispel(int cn)
             Character(cn).log(0, "%s isn't spelled!\n", world.chars[co].name);
             return;
         }
-        if (!may_attack_msg(cn, co, 1)) {
+        if (!Character(cn).may_attack(Character(co), 1)) {
             chlog(cn, "Prevented from dispelling %s\n", world.chars[co].name);
             return;
         }
@@ -1797,7 +1797,7 @@ void skill_dispel(int cn)
         Character(co).update();
         /* CS, 000209: Remember PvP attacks */
         if (world.items[in].temp != SK_CURSE) {
-            remember_pvp(cn, co);
+            Character(cn).remember_pvp(Character(co));
         }
 
         if (world.chars[co].skill[SK_SENSE][5] + 10 > world.chars[cn].skill[SK_DISPEL][5]) {
@@ -1874,7 +1874,7 @@ void skill_ghost(int cn)
         return;
     }
 
-    if (co && !may_attack_msg(cn, co, 1)) {
+    if (co && !Character(cn).may_attack(Character(co), 1)) {
         chlog(cn, "Prevented from attacking %s (%d)", world.chars[co].name, co);
         return;
     }

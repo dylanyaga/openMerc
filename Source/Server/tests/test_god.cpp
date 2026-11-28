@@ -36,11 +36,11 @@ TEST_CASE("death cries: Grolms and Gargoyles by what they look like, the rest by
 
     world.chars[npc].sound = 0;
     world.chars[npc].sprite = 2000 + 10 * 1024; // a Grolm
-    CHECK(death_cry(npc) == 17);
+    CHECK(Character(npc).death_cry() == 17);
     world.chars[npc].sprite = 2000 + 16 * 1024 + 5; // a Gargoyle (any frame)
-    CHECK(death_cry(npc) == 18);
+    CHECK(Character(npc).death_cry() == 18);
     world.chars[npc].sprite = 2000 + 3 * 1024; // anything else
-    CHECK(death_cry(npc) == 2);
+    CHECK(Character(npc).death_cry() == 2);
     world.chars[npc].sound = 256;
-    CHECK(death_cry(npc) == 258);
+    CHECK(Character(npc).death_cry() == 258);
 }

@@ -656,7 +656,7 @@ int npc_give(int cn, int co, int in, int money)
                 if ((nr = world.chars[cn].data[NPD_TEACHEXP]) != 0) {
                     do_sayx(cn, "Now I'll teach you a bit about life, the world and everything, %s.",
                             world.chars[co].name);
-                    do_give_exp(co, nr, 0, -1);
+                    Character(co).give_exp(nr, 0, -1);
                 }
                 god_take_from_char(in, cn);
                 world.items[in].used = USE_EMPTY; // silently destroy the item.
@@ -1247,7 +1247,7 @@ void die_companion(int cn)
     fx_add_effect(FX_CASTERMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
     god_destroy_items(cn);
     world.chars[cn].gold = 0;
-    do_char_killed(0, cn);
+    Character(cn).die(Character());
 }
 
 int npc_driver_high(int cn)
@@ -1282,7 +1282,7 @@ int npc_driver_high(int cn)
             god_destroy_items(cn);
             game().map.remove(Character(cn));
             world.chars[cn].used = USE_EMPTY;
-            remove_enemy(cn);
+            Character(cn).forget_as_enemy();
             return 1;
         }
     }

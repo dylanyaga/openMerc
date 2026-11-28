@@ -39,7 +39,7 @@ int use_scroll(int cn, int in)
         world.chars[cn].points_tot += pts;
         world.chars[cn].skill[nr][0]++;
 
-        do_check_new_level(cn);
+        Character(cn).check_new_level();
     } else if (!world.chars[cn].skill[nr][2]) {
         Character(cn).log(0, "This scroll teaches %s, which you cannot learn.\n", skilltab[nr].name);
         return 0;
@@ -75,7 +75,7 @@ int use_scroll2(int cn, int in)
     world.chars[cn].points_tot += pts;
     world.chars[cn].attrib[nr][0]++;
 
-    do_check_new_level(cn);
+    Character(cn).check_new_level();
 
     world.items[in].used = USE_EMPTY;
     god_take_from_char(in, cn);
@@ -105,7 +105,7 @@ int use_scroll3(int cn, int in)
     world.chars[cn].points_tot += pts;
     world.chars[cn].hp[0] += am;
 
-    do_check_new_level(cn);
+    Character(cn).check_new_level();
 
     world.items[in].used = USE_EMPTY;
     god_take_from_char(in, cn);
@@ -135,7 +135,7 @@ int use_scroll4(int cn, int in)
     world.chars[cn].points_tot += pts;
     world.chars[cn].end[0] += am;
 
-    do_check_new_level(cn);
+    Character(cn).check_new_level();
 
     world.items[in].used = USE_EMPTY;
     god_take_from_char(in, cn);
@@ -165,7 +165,7 @@ int use_scroll5(int cn, int in)
     world.chars[cn].points_tot += pts;
     world.chars[cn].mana[0] += am;
 
-    do_check_new_level(cn);
+    Character(cn).check_new_level();
 
     world.items[in].used = USE_EMPTY;
     god_take_from_char(in, cn);
@@ -252,7 +252,7 @@ int spell_scroll(int cn, int in)
     }
 
     if (spell == SK_CURSE || spell == SK_STUN) {
-        if (!may_attack_msg(cn, co, 1)) {
+        if (!Character(cn).may_attack(Character(co), 1)) {
             chlog(cn, "Prevented from attacking %s (%d)", world.chars[co].name, co);
             return 0;
         }

@@ -312,7 +312,7 @@ void Map::place(Character c) // set character to map and remove target character
         if (t.has(MF_DEATHTRAP)) {
             c.log(0, "You entered a Deathtrap. You are dead!\n");
             chlog(c.nr(), "entered a Deathtrap");
-            do_char_killed(0, c.nr());
+            c.die(Character());
             return;
         }
     }

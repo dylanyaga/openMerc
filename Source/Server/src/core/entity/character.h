@@ -277,6 +277,47 @@ class Character {
     /* the same, and "self" is this character (was do_lookup_char_self) */
     Character find_named(const char *name) const;
 
+    /* combat (game/combat.cpp) */
+    /* attack co once: hit or miss by fight skills, damage, surround hits on
+	   the neighbours attacking this one (was do_attack) */
+    void attack(Character co, int surround) const;
+    /* this character takes <dam> from attacker (maybe none): type 0 a blow,
+	   1 a blast, 2 holy (no experience), 3 hitting back; armor, magic
+	   shields, the attacker's experience, being saved by the gods, death;
+	   returns the damage done in hitpoints (was do_hurt) */
+    int hurt(Character attacker, int dam, int type) const;
+    /* this character dies, killed by killer (maybe none): statistics, a
+	   player's body with what is lost, an NPC's body, the death mist (was
+	   do_char_killed) */
+    void die(Character killer) const;
+    /* the cry it dies with (was death_cry) */
+    int death_cry() const;
+    /* experience points: with gflag shared with the group (players) or the
+	   follower's master's share; scaled by the rank <rank> of who it came
+	   from when 0..24 (was do_give_exp) */
+    void give_exp(int p, int gflag, int rank) const;
+    /* a player who reached a new rank gets hitpoints, endurance and mana,
+	   and a guard or priest announces it (was do_check_new_level) */
+    void check_new_level() const;
+    /* the skill it fights with: the weapon's, else hand to hand (was
+	   get_fight_skill) */
+    int fight_skill() const;
+    /* what killing it is worth (was do_char_score) */
+    int score() const;
+    /* whether it may attack co; with msg it is told why not (was
+	   may_attack_msg) */
+    bool may_attack(Character co, bool msg) const;
+    /* a purple player remembers attacking another player (was
+	   remember_pvp) */
+    void remember_pvp(Character co) const;
+    /* whether it gets away from its enemies (was do_char_can_flee) */
+    bool can_flee() const;
+    /* no one has it as an enemy any more (was remove_enemy) */
+    void forget_as_enemy() const;
+    /* sense magic: notice rare things on a corpse; msg is a format with one
+	   %s (was do_ransack_corpse) */
+    void sense_corpse(Character corpse, const char *msg) const;
+
     /* values (game/stats.cpp) */
     /* have the tick recompute its values before it acts next, and save it
 	   with the next snapshot (was do_update_char) */

@@ -219,7 +219,7 @@ int use_kill_undead(int cn, int in)
             }
             if ((co = world.map[x + y * MAPX].ch) != 0) {
                 if (world.chars[co].flags & CF_UNDEAD) {
-                    do_hurt(cn, co, 500, 2);
+                    Character(co).hurt(Character(cn), 500, 2);
                     fx_add_effect(FX_EVILMAGIC, 0, world.chars[co].x, world.chars[co].y, 0);
                 }
             }

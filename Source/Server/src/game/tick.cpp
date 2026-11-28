@@ -672,7 +672,7 @@ void plr_cmd_attack(int nr)
     world.chars[cn].data[CHD_FOLLOWSUSPEND] = world.globals->ticker;
 
     plog(nr, "Trying to attack %s (%d)", world.chars[co].name, co);
-    remember_pvp(cn, co);
+    Character(cn).remember_pvp(Character(co));
 }
 
 void plr_cmd_look(int nr, int autoflag)
@@ -1475,7 +1475,7 @@ void plr_logout(int cn, int nr, int reason)
             if (world.chars[cn].a_hp < 500) {
                 Character(cn).log(0, "The demon killed you.\n");
                 Character(cn).log(0, " \n");
-                do_char_killed(0, cn);
+                Character(cn).die(Character());
             } else {
                 Character(cn).log(0, " \n");
                 if (world.chars[cn].gold / 10 > 0) {
@@ -1502,7 +1502,7 @@ void plr_logout(int cn, int nr, int reason)
         if (world.map[world.chars[cn].tox + world.chars[cn].toy * MAPX].to_ch == (unsigned int)cn) {
             world.map[world.chars[cn].tox + world.chars[cn].toy * MAPX].to_ch = 0;
         }
-        remove_enemy(cn);
+        Character(cn).forget_as_enemy();
 
         if (reason == LO_IDLE || reason == LO_SHUTDOWN || reason == 0) // give lag scroll to player
         {
@@ -3067,7 +3067,7 @@ int check_valid(int cn)
     if (world.chars[cn].x < 1 || world.chars[cn].y < 1 || world.chars[cn].x > MAPX - 2 ||
         world.chars[cn].y > MAPY - 2) {
         chlog(cn, "Killed character %s (%d) for invalid data", world.chars[cn].name, cn);
-        do_char_killed(0, cn);
+        Character(cn).die(Character());
         return 0;
     }
 

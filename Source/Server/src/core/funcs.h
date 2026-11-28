@@ -161,23 +161,15 @@ void god_set_gflag(int cn, int flag);
 void god_shutup(int cn, int co);
 
 // ---- do ----
-void do_attack(int cn, int co, int surround);
 
 int do_store_item(int cn);
 int do_swap_item(int cn, int n);
 void do_look_char(int cn, int co, int godflag, int autoflag, int lootflag);
 void do_look_item(int cn, int in);
 void do_say(int cn, char *text);
-int do_char_score(int cn);
-int do_char_can_flee(int cn);
-void remove_enemy(int cn);
-void do_char_killed(int cn, int co);
-int death_cry(int co);
+void do_shout(int cn, char *text);
 void do_give(int cn, int co);
 void do_shop_char(int cn, int co, int nr);
-void do_give_exp(int cn, int p, int gflag, int rank);
-int get_fight_skill(int cn);
-int do_hurt(int cn, int co, int dam, int type);
 int do_remove_unique(int cn);
 void do_unique_info(int cn);
 void do_look_depot(int cn, int co);
@@ -185,18 +177,14 @@ void do_depot_char(int cn, int co, int nr);
 void do_sort(int cn, const char *arg);
 int do_depot_cost(int in);
 void do_pay_depot(int cn);
-int may_attack_msg(int cn, int co, int msg);
 int do_maygive(int cn, int co, int in);
 int do_item_value(int in);
-void do_check_new_level(int cn);
 int dbatoi(const char *text);
 int dbatoi_self(int cn, const char *text);
 void do_seen(int cn, char *cco);
 void do_spellignore(int cn);
 int isgroup(int cn, int co);
 void do_afk(int cn, char *msg);
-void do_ransack_corpse(int cn, int co, const char *msg);
-void remember_pvp(int cn, int co);
 
 //-- use --
 void use_driver(int cn, int in, int worn);

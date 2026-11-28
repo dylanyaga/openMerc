@@ -157,7 +157,7 @@ static void solved_pentagram(int cn, int in)
         }
 
         if (world.chars[n].data[CHD_PENTEXP]) {
-            do_give_exp(n, world.chars[n].data[CHD_PENTEXP], 0, -1);
+            Character(n).give_exp(world.chars[n].data[CHD_PENTEXP], 0, -1);
             world.chars[n].data[CHD_PENTEXP] = 0;
         }
     }

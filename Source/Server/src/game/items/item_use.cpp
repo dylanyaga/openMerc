@@ -134,7 +134,7 @@ void use_driver(int cn, int in, int carried)
 
                     Character(cn).log(0, "You were killed by %s.\n", world.items[in].reference);
 
-                    do_char_killed(0, cn);
+                    Character(cn).die(Character());
                 }
 
                 Character(cn).update();

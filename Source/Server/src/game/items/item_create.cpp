@@ -195,7 +195,8 @@ int use_bag(int cn, int in)
     owner = world.chars[co].data[CHD_CORPSEOWNER];
 
     // prevent graverobbing by the unauthorized
-    if (owner && owner != cn && !may_attack_msg(cn, owner, 0) && world.chars[owner].data[CHD_ALLOW] != cn) {
+    if (owner && owner != cn && !Character(cn).may_attack(Character(owner), 0) &&
+        world.chars[owner].data[CHD_ALLOW] != cn) {
         Character(cn).log(0,
                           "This is %s's grave, not yours. "
                           "You may only search it with %s permission.\n",

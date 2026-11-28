@@ -1312,7 +1312,7 @@ void answer_transfer(int cn, int co)
 {
     if (obey(cn, co) == 1) {
         do_sayx(cn, "I'd prefer to die in battle, %s. But I shall obey my master.", world.chars[co].name);
-        do_give_exp(co, world.chars[cn].data[NPD_EXP], 1, -1);
+        Character(co).give_exp(world.chars[cn].data[NPD_EXP], 1, -1);
         fx_add_effect(FX_GOODMAGIC, 0, world.chars[co].x, world.chars[co].y, 0);
         fx_add_effect(FX_CASTERMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
         die_companion(cn);
@@ -1441,7 +1441,7 @@ void answer_attack(int cn, int co, const char *text)
                 do_sayx(cn, "You want me to attack myself? That's silly, %s!", world.chars[co].name);
                 return;
             }
-            if (!may_attack_msg(co, bestn, 0)) {
+            if (!Character(co).may_attack(Character(bestn), 0)) {
                 do_sayx(cn, "The Gods would be angry if we did that, you didn't want to anger the Gods, %s did you?.",
                         world.chars[co].name);
                 return;
@@ -1615,7 +1615,7 @@ void answer_buyexp(int cn, int co)
     world.chars[co].data[CHD_BSPOINTS] += pts;
     world.chars[co].points += pts * exp;
     world.chars[co].points_tot += pts * exp;
-    do_check_new_level(co);
+    Character(co).check_new_level();
 
     do_sayx(cn, "Now I'll teach you a bit about life, the world and everything, %s. Thank you for your help!",
             world.chars[co].name);

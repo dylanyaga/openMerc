@@ -101,8 +101,8 @@ TEST_CASE("rules: what characters can see, and where they can go")
                 d.add(game().visibility.can_go(x, y, x + dx, y + dy));
             }
         }
-        d.add(get_fight_skill(cn));
-        d.add(do_char_score(cn));
+        d.add(Character(cn).fight_skill());
+        d.add(Character(cn).score());
     }
     CHECK(d.h == 0x0523c63aeae2199bULL);
 }
@@ -141,14 +141,14 @@ TEST_CASE("rules: hurting characters, and the experience for it")
             int cn = npcs[i], co = npcs[i + 1];
 
             for (int dam = 1; dam < 400; dam *= 3) {
-                d.add(do_hurt(cn, co, dam, 0));
+                d.add(Character(co).hurt(Character(cn), dam, 0));
                 d.add(world.chars[co].a_hp);
                 d.add(world.chars[co].used);
             }
-            d.add(do_hurt(cn, co, 50, 1)); /* damage of type 1 (magic) */
-            d.add(do_hurt(cn, co, 50, 2));
+            d.add(Character(co).hurt(Character(cn), 50, 1)); /* damage of type 1 (magic) */
+            d.add(Character(co).hurt(Character(cn), 50, 2));
             d.add(world.chars[co].a_hp);
-            do_give_exp(cn, 500, 0, -1);
+            Character(cn).give_exp(500, 0, -1);
             d.add(world.chars[cn].points);
             d.add(world.chars[cn].points_tot);
         }

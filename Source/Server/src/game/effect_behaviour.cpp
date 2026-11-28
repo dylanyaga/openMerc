@@ -58,7 +58,7 @@ static void fx_respawntimer(int n)
         world.effects[n].duration--;
     }
     if (world.effects[n].duration == 0 &&
-        plr_check_target(world.effects[n].data[FXD_X] + world.effects[n].data[FXD_Y] * MAPX)) {
+        Tile(world.effects[n].data[FXD_X] + world.effects[n].data[FXD_Y] * MAPX).can_enter()) {
         m = world.effects[n].data[FXD_X] + world.effects[n].data[FXD_Y] * MAPX;
         world.map[m].flags |= MF_MOVEBLOCK;
         world.effects[n].type = FX_RESPAWNMIST;
@@ -336,7 +336,7 @@ static void fx_itemanim(int n)
             cn = Npc::spawn(world.effects[n].data[FXD_ANIM_MONSTER], 0).nr();
             Character(cn).place_at(world.items[in].x, world.items[in].y);
             world.chars[cn].dir = DX_RIGHTUP;
-            plr_reset_status(cn);
+            Character(cn).reset_status();
         }
         world.effects[n].used = USE_EMPTY;
         world.items[in].used = USE_EMPTY;

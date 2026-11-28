@@ -75,6 +75,10 @@ class Tile {
         return (world.globals->dlight * rec().dlight) / 256;
     }
 
+    /* whether a character may step onto it: no one there or arriving, no
+       wall, no blocking item (game/act.cpp, was plr_check_target) */
+    bool can_enter() const;
+
     constexpr bool operator==(const Tile &o) const
     {
         return m_ == o.m_;

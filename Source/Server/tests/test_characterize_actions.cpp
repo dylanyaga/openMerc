@@ -19,10 +19,6 @@
 
 #include "characterize.h"
 
-void plr_act(int cn);
-void act_idle(int cn);
-int char_wears_item(int cn, int tmp);
-
 namespace {
 
 /* the tick cycle at 0, and the measured load fixed, for a test that runs the tick's executors */
@@ -109,12 +105,30 @@ TEST_CASE("rules: starting actions: moving, turning, attacking, giving, using, a
     srandom(83);
     std::vector<int> npcs = chars_where(is_npc, 300);
     REQUIRE(npcs.size() == 300);
-    void (*starters[])(int) = {act_move_up,     act_move_down,     act_move_left,    act_move_right,
-                               act_move_leftup, act_move_leftdown, act_move_rightup, act_move_rightdown,
-                               act_turn_up,     act_turn_down,     act_turn_left,    act_turn_right,
-                               act_turn_leftup, act_turn_leftdown, act_turn_rightup, act_turn_rightdown,
-                               act_attack,      act_give,          act_bow,          act_wave,
-                               act_skill,       act_pickup,        act_use,          act_drop};
+    void (*starters[])(int) = {[](int cn) { Character(cn).act_move(DX_UP); },
+                               [](int cn) { Character(cn).act_move(DX_DOWN); },
+                               [](int cn) { Character(cn).act_move(DX_LEFT); },
+                               [](int cn) { Character(cn).act_move(DX_RIGHT); },
+                               [](int cn) { Character(cn).act_move(DX_LEFTUP); },
+                               [](int cn) { Character(cn).act_move(DX_LEFTDOWN); },
+                               [](int cn) { Character(cn).act_move(DX_RIGHTUP); },
+                               [](int cn) { Character(cn).act_move(DX_RIGHTDOWN); },
+                               [](int cn) { Character(cn).act_turn_step(DX_UP); },
+                               [](int cn) { Character(cn).act_turn_step(DX_DOWN); },
+                               [](int cn) { Character(cn).act_turn_step(DX_LEFT); },
+                               [](int cn) { Character(cn).act_turn_step(DX_RIGHT); },
+                               [](int cn) { Character(cn).act_turn_step(DX_LEFTUP); },
+                               [](int cn) { Character(cn).act_turn_step(DX_LEFTDOWN); },
+                               [](int cn) { Character(cn).act_turn_step(DX_RIGHTUP); },
+                               [](int cn) { Character(cn).act_turn_step(DX_RIGHTDOWN); },
+                               [](int cn) { Character(cn).act_attack(); },
+                               [](int cn) { Character(cn).act_give(); },
+                               [](int cn) { Character(cn).act_bow(); },
+                               [](int cn) { Character(cn).act_wave(); },
+                               [](int cn) { Character(cn).act_skill(); },
+                               [](int cn) { Character(cn).act_pickup(); },
+                               [](int cn) { Character(cn).act_use(); },
+                               [](int cn) { Character(cn).act_drop(); }};
     const int nstart = (int)(sizeof(starters) / sizeof(starters[0]));
 
     capture_stderr([&] {
@@ -147,22 +161,22 @@ TEST_CASE("rules: starting actions: moving, turning, attacking, giving, using, a
             if (k < nstart) {
                 starters[k](cn);
             } else if (k == nstart) {
-                act_turn(cn, r.next(10) == 0 ? r.range(-1, 11) : r.range(1, 8));
+                Character(cn).act_turn(r.next(10) == 0 ? r.range(-1, 11) : r.range(1, 8));
             } else if (k == nstart + 1) {
                 world.globals->ticker = r.range(0, 100000);
-                act_idle(cn);
+                Character(cn).act_idle();
             } else {
                 int worn = STATS_ITEM1 + 1900 + r.next(20);
                 craft_item(worn, r, r.range(1, 30), 0);
                 int slot = r.next(20);
                 int keep = c.worn[slot];
                 c.worn[slot] = worn;
-                d.add(char_wears_item(cn, world.items[worn].temp));
-                d.add(char_wears_item(cn, r.range(1, 30)));
+                d.add(Character(cn).wears(world.items[worn].temp));
+                d.add(Character(cn).wears(r.range(1, 30)));
                 c.worn[slot] = keep;
-                d.add(plr_check_target(m));
-                d.add(char_wears_item(cn, r.range(1, 500)));
-                plr_reset_status(cn);
+                d.add(Tile(m).can_enter());
+                d.add(Character(cn).wears(r.range(1, 500)));
+                Character(cn).reset_status();
             }
             d.add(k);
             d.add(c.cerrno);
@@ -352,7 +366,7 @@ TEST_CASE("rules: carrying out actions tick by tick: walking, turning, attacking
             }
             int oldm = c.x + c.y * MAPX;
 
-            plr_act(cn);
+            Character(cn).act();
 
             fold_char(d, cn);
             if (int front = world.map[fm].ch; front && front != cn) {

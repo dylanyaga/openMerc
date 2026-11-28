@@ -318,6 +318,39 @@ class Character {
 	   %s (was do_ransack_corpse) */
     void sense_corpse(Character corpse, const char *msg) const;
 
+    /* actions (game/act.cpp): starting one sets cerrno (ERR_NONE while
+       it runs, ERR_FAILED if it can't) and a status the tick counts up */
+    /* walk one tile in direction dir (DX_), which it must face: not off
+       the map's edge, not while held by enemies, onto a tile it can enter
+       (a diagonal also needs both tiles beside it); was act_move_up ... */
+    void act_move(int dir) const;
+    /* turn one eighth towards dir (DX_ 1..8), from any facing, even dir
+       itself (was act_turn_up ...) */
+    void act_turn_step(int dir) const;
+    /* turn towards dir: done at once if it faces it already, a failure
+       for no direction (was act_turn) */
+    void act_turn(int dir) const;
+    /* the misc actions towards the tile in front (straight facings only) */
+    void act_attack() const;
+    void act_give() const;
+    void act_bow() const;
+    void act_wave() const;
+    void act_skill() const;
+    void act_pickup() const;
+    void act_use() const;
+    void act_drop() const;
+    /* doing nothing: others notice it now and then (was act_idle) */
+    void act_idle() const;
+    /* the status for standing still the way it faces (was
+       plr_reset_status) */
+    void reset_status() const;
+    /* one tick of its current action; at the action's last step the move,
+       turn or misc action happens and it decides what next (was plr_act) */
+    void act() const;
+    /* whether it wears an item made from template temp (was
+       char_wears_item) */
+    bool wears(int temp) const;
+
     /* creating (game/creation.cpp) */
     /* a new character from template temp, with a made-up name; with
        withitems its items are made too (else it has none); none if the

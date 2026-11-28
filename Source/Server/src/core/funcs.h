@@ -51,10 +51,8 @@ void plr_logout(int cn, int nr, int reason);
 // -- disk --
 
 // -- plr --
-void plr_reset_status(int cn);
 
 void player_exit(int nr);
-void plr_act(int nr);
 void driver(int cn);
 void driver_msg(int cn, int type, int dat1, int dat2, int dat3, int dat4);
 int ch_base_status(int n);
@@ -65,34 +63,6 @@ void init_group(void);
 int group_active(int cn);
 
 // ---- act ----
-int plr_check_target(int m);
-void act_move_up(int cn);
-void act_move_down(int cn);
-void act_move_left(int cn);
-void act_move_right(int cn);
-void act_move_leftup(int cn);
-void act_move_leftdown(int cn);
-void act_move_rightup(int cn);
-void act_move_rightdown(int cn);
-void act_turn_up(int cn);
-void act_turn_down(int cn);
-void act_turn_left(int cn);
-void act_turn_right(int cn);
-void act_turn_leftup(int cn);
-void act_turn_leftdown(int cn);
-void act_turn_rightup(int cn);
-void act_turn_rightdown(int cn);
-void act_turn(int cn, int dir);
-void act_attack(int cn); // attack character in front of the character
-void act_pickup(int cn); // get the object in front of the character
-void act_drop(int cn);   // drops the current object in front of the character
-void act_use(int cn);
-void act_give(int cn);
-void act_bow(int cn);
-void act_wave(int cn);
-void act_skill(int cn);
-
-int char_wears_item(int cn, int tmp);
 
 // --- god ---
 class Character;

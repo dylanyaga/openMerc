@@ -79,7 +79,7 @@ static int use_crystal_sub(int cn, int in)
 
     do {
         m = RANDOM(64) + 128 + (RANDOM(64) + 64) * MAPX;
-    } while (!plr_check_target(m));
+    } while (!Tile(m).can_enter());
 
     world.chars[cc].goto_x = m % MAPX;
     world.chars[cc].goto_y = m / MAPX;

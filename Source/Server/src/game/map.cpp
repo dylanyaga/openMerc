@@ -285,8 +285,7 @@ void Map::place(Character c) // set character to map and remove target character
             return;
         }
 
-        if (t.has(MF_NOMAGIC) && !char_wears_item(c.nr(), IT_SUN_AMULET) &&
-            !char_wears_item(c.nr(), IT_BLACKSUN_AMULET)) {
+        if (t.has(MF_NOMAGIC) && !c.wears(IT_SUN_AMULET) && !c.wears(IT_BLACKSUN_AMULET)) {
             if (!c.has(CF_NOMAGIC)) {
                 c->flags |= CF_NOMAGIC;
                 remove_spells(c.nr());

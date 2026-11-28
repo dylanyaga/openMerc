@@ -1568,7 +1568,7 @@ int npc_driver_high(int cn)
                     game().visibility.can_go(world.chars[cn].x, world.chars[cn].y, world.items[in].x,
                                              world.items[in].y) &&
                     Character(cn).sees(Item(in))) {
-                    if (plr_check_target(x + y * MAPX + 1) && !world.map[x + y * MAPX + 1].it) {
+                    if (Tile(x + y * MAPX + 1).can_enter() && !world.map[x + y * MAPX + 1].it) {
                         in2 = Item::create(IT_REDFLOWER).nr();
                         world.items[in2].carried = cn;
                         world.chars[cn].citem = in2;
@@ -2063,23 +2063,23 @@ void npc_driver_low(int cn)
                     yo = world.chars[cn].data[NPD_RESTPOS] / MAPX;
 
                     if (abs(x - xo) + abs(y - yo) > world.chars[cn].data[NPD_RANDWALKDIST]) {
-                        if (plr_check_target(xo + yo * MAPX)) {
+                        if (Tile(xo + yo * MAPX).can_enter()) {
                             world.chars[cn].goto_x = xo;
                             world.chars[cn].goto_y = yo;
                             return;
-                        } else if (plr_check_target(xo + 1 + yo * MAPX)) {
+                        } else if (Tile(xo + 1 + yo * MAPX).can_enter()) {
                             world.chars[cn].goto_x = xo + 1;
                             world.chars[cn].goto_y = yo;
                             return;
-                        } else if (plr_check_target(xo - 1 + yo * MAPX)) {
+                        } else if (Tile(xo - 1 + yo * MAPX).can_enter()) {
                             world.chars[cn].goto_x = xo - 1;
                             world.chars[cn].goto_y = yo;
                             return;
-                        } else if (plr_check_target(xo + yo * MAPX + MAPX)) {
+                        } else if (Tile(xo + yo * MAPX + MAPX).can_enter()) {
                             world.chars[cn].goto_x = xo;
                             world.chars[cn].goto_y = yo + 1;
                             return;
-                        } else if (plr_check_target(xo + yo * MAPX - MAPX)) {
+                        } else if (Tile(xo + yo * MAPX - MAPX).can_enter()) {
                             world.chars[cn].goto_x = xo;
                             world.chars[cn].goto_y = yo - 1;
                             return;
@@ -2089,7 +2089,7 @@ void npc_driver_low(int cn)
                     }
                 }
 
-                if (!plr_check_target(x + y * MAPX)) {
+                if (!Tile(x + y * MAPX).can_enter()) {
                     continue;
                 }
                 if (!game().visibility.can_go(world.chars[cn].x, world.chars[cn].y, x, y)) {

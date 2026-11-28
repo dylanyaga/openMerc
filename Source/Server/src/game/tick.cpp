@@ -3378,7 +3378,7 @@ static void tick_characters(int hour)
                 }
             }
             prof = game().profiler.start();
-            plr_act(n);
+            Character(n).act();
             game().profiler.stop(12, prof);
         }
         Character(n).regenerate();

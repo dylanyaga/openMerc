@@ -28,8 +28,8 @@ void Character::recompute() const
 
     m = c->x + c->y * MAPX;
 
-    if (Tile(m).has(MF_NOMAGIC) && !char_wears_item(nr(), IT_SUN_AMULET) &&
-        !char_wears_item(nr(), IT_BLACKSUN_AMULET)) {
+    if (Tile(m).has(MF_NOMAGIC) && !Character(nr()).wears(IT_SUN_AMULET) &&
+        !Character(nr()).wears(IT_BLACKSUN_AMULET)) {
         if (!(c->flags & CF_NOMAGIC)) {
             c->flags |= CF_NOMAGIC;
             remove_spells(nr());

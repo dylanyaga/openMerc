@@ -376,7 +376,7 @@ void Character::die(Character cn) const
         for (m = 0; m < 4; m++) {
             co->enemy[m] = 0;
         }
-        plr_reset_status(co.nr());
+        co.reset_status();
 
         if (!(co->flags & CF_GOD) && !wimp) {
             tmp = co->hp[0] / 10;
@@ -415,7 +415,7 @@ void Character::die(Character cn) const
 
         co.update();
 
-        plr_reset_status(cc);
+        Character(cc).reset_status();
         chlog(cc, "new player body");
         Character(cc)->player = 0;
         Character(cc)->flags = CF_BODY;
@@ -440,7 +440,7 @@ void Character::die(Character cn) const
         game().map.place(co);
     } else if (!(co->flags & CF_LABKEEPER)) {
         // NPC death
-        plr_reset_status(co.nr());
+        co.reset_status();
         if (co->flags & CF_USURP) {
             int nr, c2;
 

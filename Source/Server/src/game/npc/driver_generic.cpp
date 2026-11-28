@@ -112,23 +112,23 @@ int follow_driver(int cn, int co)
         return 1;
     }
 
-    if (plr_check_target(m)) {
+    if (Tile(m).can_enter()) {
         m = m;
-    } else if (plr_check_target(m + 1)) {
+    } else if (Tile(m + 1).can_enter()) {
         m = m + 1;
-    } else if (plr_check_target(m - 1)) {
+    } else if (Tile(m - 1).can_enter()) {
         m = m - 1;
-    } else if (plr_check_target(m + MAPX)) {
+    } else if (Tile(m + MAPX).can_enter()) {
         m = m + MAPX;
-    } else if (plr_check_target(m - MAPX)) {
+    } else if (Tile(m - MAPX).can_enter()) {
         m = m - MAPX;
-    } else if (plr_check_target(m + 1 + MAPX)) {
+    } else if (Tile(m + 1 + MAPX).can_enter()) {
         m = m + 1 + MAPX;
-    } else if (plr_check_target(m + 1 - MAPX)) {
+    } else if (Tile(m + 1 - MAPX).can_enter()) {
         m = m + 1 - MAPX;
-    } else if (plr_check_target(m - 1 + MAPX)) {
+    } else if (Tile(m - 1 + MAPX).can_enter()) {
         m = m - 1 + MAPX;
-    } else if (plr_check_target(m - 1 - MAPX)) {
+    } else if (Tile(m - 1 - MAPX).can_enter()) {
         m = m - 1 - MAPX;
     } else {
         return 0;
@@ -183,7 +183,7 @@ void drv_turnto(int cn, int x, int y)
         world.chars[cn].last_action = ERR_SUCCESS;
     } else {
         if (dir != -1) {
-            act_turn(cn, dir);
+            Character(cn).act_turn(dir);
         } else {
             world.chars[cn].last_action = ERR_FAILED;
         }
@@ -304,23 +304,23 @@ void drv_give_char(int cn, int co)
 void drv_bow(int cn)
 {
     if (world.chars[cn].dir == DX_LEFTUP) {
-        act_turn_left(cn);
+        Character(cn).act_turn_step(DX_LEFT);
         return;
     }
     if (world.chars[cn].dir == DX_LEFTDOWN) {
-        act_turn_down(cn);
+        Character(cn).act_turn_step(DX_DOWN);
         return;
     }
     if (world.chars[cn].dir == DX_RIGHTUP) {
-        act_turn_up(cn);
+        Character(cn).act_turn_step(DX_UP);
         return;
     }
     if (world.chars[cn].dir == DX_RIGHTDOWN) {
-        act_turn_right(cn);
+        Character(cn).act_turn_step(DX_RIGHT);
         return;
     }
 
-    act_bow(cn); // HACK!! this should go through npc_actions.cpp like moveto!
+    Character(cn).act_bow(); // HACK!! this should go through npc_actions.cpp like moveto!
     world.chars[cn].misc_action = DR_IDLE;
     world.chars[cn].cerrno = ERR_NONE;
     world.chars[cn].last_action = ERR_SUCCESS;
@@ -329,23 +329,23 @@ void drv_bow(int cn)
 void drv_wave(int cn)
 {
     if (world.chars[cn].dir == DX_LEFTUP) {
-        act_turn_left(cn);
+        Character(cn).act_turn_step(DX_LEFT);
         return;
     }
     if (world.chars[cn].dir == DX_LEFTDOWN) {
-        act_turn_down(cn);
+        Character(cn).act_turn_step(DX_DOWN);
         return;
     }
     if (world.chars[cn].dir == DX_RIGHTUP) {
-        act_turn_up(cn);
+        Character(cn).act_turn_step(DX_UP);
         return;
     }
     if (world.chars[cn].dir == DX_RIGHTDOWN) {
-        act_turn_right(cn);
+        Character(cn).act_turn_step(DX_RIGHT);
         return;
     }
 
-    act_wave(cn); // HACK!! this should go through npc_actions.cpp like moveto!
+    Character(cn).act_wave(); // HACK!! this should go through npc_actions.cpp like moveto!
     world.chars[cn].misc_action = DR_IDLE;
     world.chars[cn].cerrno = ERR_NONE;
     world.chars[cn].last_action = ERR_SUCCESS;
@@ -354,23 +354,23 @@ void drv_wave(int cn)
 void drv_skill(int cn)
 {
     if (world.chars[cn].dir == DX_LEFTUP) {
-        act_turn_left(cn);
+        Character(cn).act_turn_step(DX_LEFT);
         return;
     }
     if (world.chars[cn].dir == DX_LEFTDOWN) {
-        act_turn_down(cn);
+        Character(cn).act_turn_step(DX_DOWN);
         return;
     }
     if (world.chars[cn].dir == DX_RIGHTUP) {
-        act_turn_up(cn);
+        Character(cn).act_turn_step(DX_UP);
         return;
     }
     if (world.chars[cn].dir == DX_RIGHTDOWN) {
-        act_turn_right(cn);
+        Character(cn).act_turn_step(DX_RIGHT);
         return;
     }
 
-    act_skill(cn); // HACK!! this should go through npc_actions.cpp like moveto!
+    Character(cn).act_skill(); // HACK!! this should go through npc_actions.cpp like moveto!
     world.chars[cn].skill_target2 = world.chars[cn].skill_nr;
     world.chars[cn].skill_nr = 0;
     world.chars[cn].cerrno = ERR_NONE;

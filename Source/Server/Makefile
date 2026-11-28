@@ -233,7 +233,7 @@ test-asan:
 $(TEST_BIN): $(TEST_OBJS) $(filter-out $(OBJDIR)/src/app/main.o,$(SERVER_OBJS)) $(THIRD_OBJS)
 	$(CXX) $(LDFLAGS) -o $@ $^ $(LIBS)
 
-$(OBJDIR)/tests/%.o: tests/%.cpp tests/testutil.h $(HEADERS) $(HTTPLIB_H)
+$(OBJDIR)/tests/%.o: tests/%.cpp tests/testutil.h tests/characterize.h $(HEADERS) $(HTTPLIB_H)
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) -I. -I../third_party/doctest -DMERC_SOURCE_DIR='"$(CURDIR)"' -o $@ -c $<
 

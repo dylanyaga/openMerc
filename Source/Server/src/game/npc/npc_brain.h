@@ -31,7 +31,11 @@ class NpcBrain {
     ~NpcBrain() = default;
 };
 
-/* NPD_SPECIAL 0: driver.cpp (was npc_driver_high, npc_driver_low, npc_msg) */
+/* NPD_SPECIAL 0: driver.cpp (was npc_driver_high, npc_driver_low, npc_msg).
+   Its state is the NPC's data[] slots named NPD_ in core/chardata.h
+   (patrol stops, doors, lights, talk list, shout and help codes, the
+   kill list CHD_ENEMY1ST..ZZZ, timers); text[9] holds the graves it has
+   searched (ints, newest first). */
 class GenericBrain final : public NpcBrain {
   public:
     int high(Character npc) const override;
@@ -87,6 +91,26 @@ class GenericBrain final : public NpcBrain {
     static int died(Character npc, Character killer);
     static int shout(Character npc, Character shouter, int code, int x, int y);
     static int hitme(Character npc, Character other);
+
+    /* helpers only the generic brain uses (were get_frust_*_off,
+       npc_can_spell, npc_quaff_potion, shiva_activate_candle,
+       npc_check_placement, npc_can_wear_item, npc_item_value,
+       npc_want_item, npc_equip_item, npc_loot_grave,
+       npc_already_searched_grave, npc_add_searched_grave, npc_grave_logic) */
+    static int frust_x_off(int f);
+    static int frust_y_off(int f);
+    static int can_spell(Character caster, Character target, int spell);
+    static int quaff_potion(Character npc, int itemp, int stemp);
+    static int relight_candle(Character npc, int in);
+    static int fits_placement(int in, int n);
+    static int can_wear(Character npc, int in);
+    static int item_value(int in);
+    static int want_item(Character npc, int in);
+    static int equip_item(Character npc, int in);
+    static int loot_grave(Character npc, int in);
+    static int searched_grave(Character npc, int in);
+    static void remember_grave(Character npc, int in);
+    static int find_grave(Character npc);
 };
 
 /* NSP_STUNRUN: Grolmy (stunrun.cpp) */

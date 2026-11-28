@@ -100,7 +100,7 @@
 // *         Helper Routines             *
 // ***************************************
 
-int get_frust_x_off(int f)
+int GenericBrain::frust_x_off(int f)
 {
     switch (f % 5) {
     case 0:
@@ -118,7 +118,7 @@ int get_frust_x_off(int f)
     }
 }
 
-int get_frust_y_off(int f)
+int GenericBrain::frust_y_off(int f)
 {
     switch ((f / 5) % 5) {
     case 0:
@@ -1208,8 +1208,9 @@ int npc_try_spell(int cn, int co, int spell)
     return 0;
 }
 
-int npc_can_spell(int cn, int co, int spell)
+int GenericBrain::can_spell(Character caster, Character target, int spell)
 {
+    int cn = caster.nr(), co = target.nr();
     if (world.chars[cn].a_mana / 1000 < get_spellcost(cn, spell)) {
         return 0;
     }
@@ -1223,8 +1224,9 @@ int npc_can_spell(int cn, int co, int spell)
     return 1;
 }
 
-int npc_quaff_potion(int cn, int itemp, int stemp)
+int GenericBrain::quaff_potion(Character npc, int itemp, int stemp)
 {
+    int cn = npc.nr();
     int n, in;
 
     for (n = 0; n < 20; n++) {
@@ -1480,13 +1482,13 @@ int GenericBrain::help_friend(Character npc)
             }
         }
 
-        if (!npc_can_spell(co, cn, SK_PROTECT) && npc_try_spell(cn, co, SK_PROTECT)) {
+        if (!can_spell(Character(co), Character(cn), SK_PROTECT) && npc_try_spell(cn, co, SK_PROTECT)) {
             return 1;
         }
-        if (!npc_can_spell(co, cn, SK_ENHANCE) && npc_try_spell(cn, co, SK_ENHANCE)) {
+        if (!can_spell(Character(co), Character(cn), SK_ENHANCE) && npc_try_spell(cn, co, SK_ENHANCE)) {
             return 1;
         }
-        if (!npc_can_spell(co, cn, SK_BLESS) && npc_try_spell(cn, co, SK_BLESS)) {
+        if (!can_spell(Character(co), Character(cn), SK_BLESS) && npc_try_spell(cn, co, SK_BLESS)) {
             return 1;
         }
 
@@ -1511,10 +1513,10 @@ int GenericBrain::fight_magic(Character npc)
     // generic fight-magic managemant
     if ((co = world.chars[cn].attack_cn) != 0 || world.chars[cn].data[NPD_INVISATTACK]) // we're fighting
     {
-        if (npc_quaff_potion(cn, IT_GREENLINGESSENCE, IT_RATLINGEYE)) {
+        if (quaff_potion(Character(cn), IT_GREENLINGESSENCE, IT_RATLINGEYE)) {
             return 1; // use greenling pot if available
         }
-        if (npc_quaff_potion(cn, IT_RATLINGESSENCE, IT_RATLINGEYE)) {
+        if (quaff_potion(Character(cn), IT_RATLINGESSENCE, IT_RATLINGEYE)) {
             return 1; // use ratling pot if available
         }
         if (co && (world.chars[cn].a_hp < world.chars[cn].hp[5] * 600 || !RANDOM(10))) // we're losing
@@ -1733,8 +1735,9 @@ int GenericBrain::high(Character npc) const
 // *        Low Prio Driver       *
 // ********************************
 
-int shiva_activate_candle(int cn, int in)
+int GenericBrain::relight_candle(Character npc, int in)
 {
+    int cn = npc.nr();
     if (world.globals->mdtime > 2000) {
         return 0;
     }
@@ -1765,7 +1768,7 @@ int shiva_activate_candle(int cn, int in)
 // grave looting and friends
 
 // does not check correctly for two-handed weapons
-int npc_check_placement(int in, int n)
+int GenericBrain::fits_placement(int in, int n)
 {
     switch (n) {
     case WN_HEAD:
@@ -1842,8 +1845,9 @@ int npc_check_placement(int in, int n)
     return 1;
 }
 
-int npc_can_wear_item(int cn, int in)
+int GenericBrain::can_wear(Character npc, int in)
 {
+    int cn = npc.nr();
     int m;
 
     if (in & 0x80000000) {
@@ -1877,7 +1881,7 @@ int npc_can_wear_item(int cn, int in)
     return 1;
 }
 
-int npc_item_value(int in)
+int GenericBrain::item_value(int in)
 {
     int score = 0, n;
 
@@ -1897,8 +1901,9 @@ int npc_item_value(int in)
     return score;
 }
 
-int npc_want_item(int cn, int in)
+int GenericBrain::want_item(Character npc, int in)
 {
+    int cn = npc.nr();
     if (world.chars[cn].item[38]) {
         return 0; // hack: dont take more stuff if inventory is almost full
     }
@@ -1920,8 +1925,9 @@ int npc_want_item(int cn, int in)
     return 0;
 }
 
-int npc_equip_item(int cn, int in)
+int GenericBrain::equip_item(Character npc, int in)
 {
+    int cn = npc.nr();
     int n;
 
     if (world.chars[cn].citem) {
@@ -1933,9 +1939,9 @@ int npc_equip_item(int cn, int in)
     }
 
     for (n = 0; n < 20; n++) {
-        if (!world.chars[cn].worn[n] || npc_item_value(in) > npc_item_value(world.chars[cn].worn[n])) {
-            if (npc_check_placement(in, n)) {
-                if (npc_can_wear_item(cn, in)) {
+        if (!world.chars[cn].worn[n] || item_value(in) > item_value(world.chars[cn].worn[n])) {
+            if (fits_placement(in, n)) {
+                if (can_wear(Character(cn), in)) {
                     chlog(cn, "now wearing %s", world.items[in].name);
 
                     // remove old item if any
@@ -1960,8 +1966,9 @@ int npc_equip_item(int cn, int in)
     return 0;
 }
 
-int npc_loot_grave(int cn, int in)
+int GenericBrain::loot_grave(Character npc, int in)
 {
+    int cn = npc.nr();
     int co, n;
 
     if (abs(world.chars[cn].x - world.items[in].x) + abs(world.chars[cn].y - world.items[in].y) > 1 ||
@@ -1977,7 +1984,7 @@ int npc_loot_grave(int cn, int in)
 
     for (n = 0; n < 20; n++) {
         if ((in = world.chars[co].worn[n])) {
-            if (npc_equip_item(cn, in)) {
+            if (equip_item(Character(cn), in)) {
                 chlog(cn, "got %s from %s's grave", world.items[in].name, world.chars[co].name);
                 world.chars[co].worn[n] = 0;
                 return 1;
@@ -1986,12 +1993,12 @@ int npc_loot_grave(int cn, int in)
     }
     for (n = 0; n < 40; n++) {
         if ((in = world.chars[co].item[n])) {
-            if (npc_equip_item(cn, in)) {
+            if (equip_item(Character(cn), in)) {
                 chlog(cn, "got %s from %s's grave", world.items[in].name, world.chars[co].name);
                 world.chars[co].item[n] = 0;
                 return 1;
             }
-            if (npc_want_item(cn, in)) {
+            if (want_item(Character(cn), in)) {
                 chlog(cn, "got %s from %s's grave", world.items[in].name, world.chars[co].name);
                 world.chars[co].item[n] = 0;
                 return 1;
@@ -2009,8 +2016,9 @@ int npc_loot_grave(int cn, int in)
     return 0;
 }
 
-int npc_already_searched_grave(int cn, int in)
+int GenericBrain::searched_grave(Character npc, int in)
 {
+    int cn = npc.nr();
     int n;
 
     for (n = 0; n < 160; n += sizeof(int)) {
@@ -2022,16 +2030,18 @@ int npc_already_searched_grave(int cn, int in)
     return 0;
 }
 
-void npc_add_searched_grave(int cn, int in)
+void GenericBrain::remember_grave(Character npc, int in)
 {
+    int cn = npc.nr();
     memmove(world.chars[cn].text[9] + sizeof(int), world.chars[cn].text[9],
             sizeof(world.chars[cn].text[9]) - sizeof(int));
 
     *(int *)(world.chars[cn].text[9]) = in;
 }
 
-int npc_grave_logic(int cn)
+int GenericBrain::find_grave(Character npc)
 {
+    int cn = npc.nr();
     int x, y, in;
 
     for (y = max(world.chars[cn].y - 8, 1); y < min(world.chars[cn].y + 8, MAPY - 1); y++) {
@@ -2040,9 +2050,9 @@ int npc_grave_logic(int cn)
                 if (world.items[in].temp == IT_TOMBSTONE &&
                     game().visibility.can_go(world.chars[cn].x, world.chars[cn].y, world.items[in].x,
                                              world.items[in].y) &&
-                    Character(cn).sees(Item(in)) && !npc_already_searched_grave(cn, in)) {
-                    if (!npc_loot_grave(cn, in)) {
-                        npc_add_searched_grave(cn, in);
+                    Character(cn).sees(Item(in)) && !searched_grave(Character(cn), in)) {
+                    if (!loot_grave(Character(cn), in)) {
+                        remember_grave(Character(cn), in);
                         world.chars[cn].flags &= ~CF_ISLOOTING;
                     } else {
                         world.chars[cn].flags |= CF_ISLOOTING;
@@ -2076,7 +2086,7 @@ int GenericBrain::loot_graves(Character npc)
     if (world.chars[cn].alignment < 0 && (world.globals->flags & GF_LOOTING) &&
         ((cn & 15) == (world.globals->ticker & 15) || (world.chars[cn].flags & CF_ISLOOTING)) &&
         world.chars[cn].temp != CT_COMPANION) {
-        if (npc_grave_logic(cn)) {
+        if (find_grave(Character(cn))) {
             return 1;
         }
     }
@@ -2095,8 +2105,8 @@ int GenericBrain::answer_shout(Character npc)
         world.chars[cn].data[NPD_SHOUTTIME] + TICKS * 120 > world.globals->ticker &&
         world.chars[cn].data[NPD_SHOUTPOS]) {
         m = world.chars[cn].data[NPD_SHOUTPOS];
-        world.chars[cn].goto_x = m % MAPX + get_frust_x_off(world.globals->ticker);
-        world.chars[cn].goto_y = m / MAPX + get_frust_y_off(world.globals->ticker);
+        world.chars[cn].goto_x = m % MAPX + frust_x_off(world.globals->ticker);
+        world.chars[cn].goto_y = m / MAPX + frust_y_off(world.globals->ticker);
         world.chars[cn].data[NPD_JOBPRIO] = 2;
         return 1;
     }
@@ -2114,8 +2124,8 @@ int GenericBrain::seek_enemy(Character npc)
     if (world.chars[cn].data[NPD_ENEMYPOSTIME] &&
         world.chars[cn].data[NPD_ENEMYPOSTIME] + TICKS * 30 > world.globals->ticker) {
         m = world.chars[cn].data[NPD_ENEMYPOS];
-        world.chars[cn].goto_x = m % MAPX + get_frust_x_off(world.chars[cn].data[NPD_FRUST]);
-        world.chars[cn].goto_y = m / MAPX + get_frust_y_off(world.chars[cn].data[NPD_FRUST]);
+        world.chars[cn].goto_x = m % MAPX + frust_x_off(world.chars[cn].data[NPD_FRUST]);
+        world.chars[cn].goto_y = m / MAPX + frust_y_off(world.chars[cn].data[NPD_FRUST]);
         return 1;
     }
 
@@ -2204,8 +2214,8 @@ int GenericBrain::patrol(Character npc)
         }
 
         m = world.chars[cn].data[n];
-        x = m % MAPX + get_frust_x_off(world.chars[cn].data[NPD_FRUST]);
-        y = m / MAPX + get_frust_y_off(world.chars[cn].data[NPD_FRUST]);
+        x = m % MAPX + frust_x_off(world.chars[cn].data[NPD_FRUST]);
+        y = m / MAPX + frust_y_off(world.chars[cn].data[NPD_FRUST]);
         if (world.chars[cn].data[NPD_FRUST] > 20 || abs(world.chars[cn].x - x) + abs(world.chars[cn].y - y) < 4) {
             if (world.chars[cn].data[NPD_FRUST] <= 20) {
                 if (world.chars[cn].data[NPD_PATROLREST]) {
@@ -2325,8 +2335,8 @@ int GenericBrain::go_to_rest(Character npc)
     if (world.chars[cn].data[NPD_RESTPOS]) // resting position, lowest prio
     {
         m = world.chars[cn].data[NPD_RESTPOS];
-        x = m % MAPX + get_frust_x_off(world.chars[cn].data[NPD_FRUST]);
-        y = m / MAPX + get_frust_y_off(world.chars[cn].data[NPD_FRUST]);
+        x = m % MAPX + frust_x_off(world.chars[cn].data[NPD_FRUST]);
+        y = m / MAPX + frust_y_off(world.chars[cn].data[NPD_FRUST]);
 
         world.chars[cn].data[NPD_JOBPRIO] = 0;
         if (world.chars[cn].x != x || world.chars[cn].y != y) {
@@ -2427,7 +2437,7 @@ void GenericBrain::shiva_summons(Character npc)
                 if (!world.items[in].active) {
                     n++;
                 } else {
-                    if (shiva_activate_candle(cn, in)) {
+                    if (relight_candle(Character(cn), in)) {
                         return;
                     }
                 }
@@ -2437,7 +2447,7 @@ void GenericBrain::shiva_summons(Character npc)
                 if (!world.items[in].active) {
                     n++;
                 } else {
-                    if (shiva_activate_candle(cn, in)) {
+                    if (relight_candle(Character(cn), in)) {
                         return;
                     }
                 }
@@ -2447,7 +2457,7 @@ void GenericBrain::shiva_summons(Character npc)
                 if (!world.items[in].active) {
                     n++;
                 } else {
-                    if (shiva_activate_candle(cn, in)) {
+                    if (relight_candle(Character(cn), in)) {
                         return;
                     }
                 }
@@ -2457,7 +2467,7 @@ void GenericBrain::shiva_summons(Character npc)
                 if (!world.items[in].active) {
                     n++;
                 } else {
-                    if (shiva_activate_candle(cn, in)) {
+                    if (relight_candle(Character(cn), in)) {
                         return;
                     }
                 }
@@ -2467,7 +2477,7 @@ void GenericBrain::shiva_summons(Character npc)
                 if (!world.items[in].active) {
                     n++;
                 } else {
-                    if (shiva_activate_candle(cn, in)) {
+                    if (relight_candle(Character(cn), in)) {
                         return;
                     }
                 }

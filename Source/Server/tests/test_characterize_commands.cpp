@@ -25,8 +25,6 @@
 
 #include "characterize.h"
 
-void do_command(int cn, char *ptr); /* do.cpp, no header */
-
 namespace {
 
 void lift_char(int cn)
@@ -214,7 +212,7 @@ unsigned long long run_speaker(int kind)
                     world.chars[litan].used = USE_ACTIVE;
                     char buf[200];
                     snprintf(buf, sizeof(buf), "%s", line.c_str());
-                    do_command(speaker, buf);
+                    Character(speaker).command(buf);
                     d.add((long long)line.size());
                     for (char ch : line) {
                         d.add(ch);

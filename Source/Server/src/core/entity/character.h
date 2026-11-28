@@ -230,6 +230,12 @@ class Character {
 	   one padded with zeros; a link to a connection that belongs to someone
 	   else is dropped (was do_log) */
     void log_text(int font, const char *text) const;
+    /* a # command it typed (the line after the #): looked up in game/commands.cpp's
+       table (was do_command) */
+    void command(char *line) const;
+    /* whether other ignores it (its ignore lists; flag set: only the
+       ignore-everything list) (was do_is_ignore) */
+    int ignored_by(Character other, int flag) const;
     /* an NT_ note: a stunned character hears nothing, an NPC's brain
        reacts, else it fights back when hit or missed (was do_notify_char
        and driver_msg) */

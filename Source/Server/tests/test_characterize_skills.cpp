@@ -1,0 +1,300 @@
+/*
+ * Characterisation test for using skills and spells (skill_driver.cpp):
+ * every skill number used by players and NPCs on themselves, on another
+ * player, on an NPC near or out of sight, with no target, with skill
+ * levels, mana, endurance, luck, kindred, moon, immunity and sense made
+ * up, existing spells and exhaustion on them, an item in the hand to
+ * identify or repair, no magic; and the spells' effects cast directly
+ * with a power, as scrolls do. Recorded on the code before it moved into
+ * classes; see test_characterize.cpp for the idea.
+ */
+#include "testutil.h"
+
+#include <stdlib.h>
+#include <string.h>
+
+#include <vector>
+
+#include "core/server.h"
+#include "core/funcs.h"
+#include "app/game.h"
+#include "app/app.h"
+
+#include "characterize.h"
+
+namespace {
+
+void lift(int cn)
+{
+    for (int m : {world.chars[cn].x + world.chars[cn].y * MAPX, world.chars[cn].tox + world.chars[cn].toy * MAPX}) {
+        if (m >= 0 && m < MAPX * MAPY) {
+            if (world.map[m].ch == (unsigned)cn) {
+                world.map[m].ch = 0;
+            }
+            if (world.map[m].to_ch == (unsigned)cn) {
+                world.map[m].to_ch = 0;
+            }
+        }
+    }
+}
+
+const int spell_temps[] = {SK_LIGHT, SK_PROTECT, SK_ENHANCE, SK_BLESS, SK_CURSE,  SK_STUN,
+                           SK_HEAL,  SK_MSHIELD, SK_BLAST,   SK_WIMPY, SK_RECALL, SK_GHOST};
+
+const int usable[] = {SK_LIGHT,  SK_PROTECT, SK_ENHANCE, SK_BLESS, SK_CURSE, SK_IDENT, SK_BLAST,   SK_REPAIR,
+                      SK_RECALL, SK_STUN,    SK_DISPEL,  SK_WIMPY, SK_HEAL,  SK_GHOST, SK_MSHIELD, SK_WARCRY};
+
+using CastFn = int (*)(int, int, int);
+const CastFn casts[] = {spell_light,   spell_protect, spell_enhance, spell_bless,
+                        spell_mshield, spell_heal,    spell_curse,   spell_stun};
+
+} // namespace
+
+TEST_CASE("characterize: using skills and spells")
+{
+    OpenWorld w;
+    srandom(3);
+    game().item_pool.init();
+    ensure_see_map();
+
+    const int litan = 1344, dorun = 1;
+    std::vector<int> npcs = chars_where(is_npc, 200);
+    REQUIRE(npcs.size() >= 10);
+    const int cast[] = {litan, dorun, npcs[3], npcs[7]};
+    const int far_npc = npcs[9];
+    const int pool[] = {litan, dorun, npcs[3], npcs[7], far_npc};
+
+    int m0 = 0; /* a free tile well inside the map: the area around it is lit */
+    for (int m = 80 * MAPX; m < (MAPY - 80) * MAPX && !m0; m++) {
+        if (m % MAPX >= 80 && m % MAPX < MAPX - 80 && free_tile(m)) {
+            m0 = m;
+        }
+    }
+    REQUIRE(m0);
+    int x0 = m0 % MAPX, y0 = m0 / MAPX;
+    for (int y = y0 - 12; y <= y0 + 12; y++) { /* light enough to see the targets */
+        for (int x = x0 - 12; x <= x0 + 12; x++) {
+            world.map[x + y * MAPX].light = 200;
+        }
+    }
+
+    std::vector<struct character> saved;
+    for (int cn : pool) {
+        saved.push_back(world.chars[cn]);
+    }
+    std::vector<unsigned char> used_before(MAXCHARS);
+    for (int cn = 0; cn < MAXCHARS; cn++) {
+        used_before[cn] = world.chars[cn].used;
+    }
+
+    Listener ear_litan(MAXPLAYER - 1), ear_dorun(MAXPLAYER - 2);
+    ear_litan.attach(litan);
+    ear_dorun.attach(dorun);
+    saved[0].player = world.chars[litan].player;
+    saved[1].player = world.chars[dorun].player;
+
+    Rng r(99);
+    Digest d;
+    int slot = STATS_ITEM1 + 200;
+
+    for (int round = 0; round < 8000; round++) {
+        for (int cn : pool) {
+            lift(cn);
+        }
+        for (size_t k = 0; k < std::size(pool); k++) {
+            world.chars[pool[k]] = saved[k];
+        }
+        for (int n = 1; n < MAXEFFECT; n++) {
+            world.effects[n].used = USE_EMPTY;
+        }
+        world.globals->newmoon = r.next(5) == 0;
+        world.globals->fullmoon = !world.globals->newmoon && r.next(5) == 0;
+
+        int cn = cast[r.next(4)];
+        stand(cn, x0, y0);
+        int co;
+        switch (r.next(6)) {
+        case 0:
+            co = cn;
+            break;
+        case 1:
+            co = cn == litan ? dorun : litan;
+            break;
+        case 2:
+            co = npcs[3] == cn ? npcs[7] : npcs[3];
+            break;
+        case 3:
+            co = far_npc;
+            break;
+        default:
+            co = 0;
+            break;
+        }
+        for (int other : pool) {
+            if (other != cn && other != far_npc) {
+                stand(other, x0 + 1, y0 + 1);
+            }
+        }
+        if (r.next(3) == 0) { /* at the edge of a warcry's reach */
+            static const int edge[] = {-11, -10, -9, 8, 9, 10};
+            lift(far_npc);
+            int fx = x0 + edge[r.next(6)], fy = y0 + edge[r.next(6)];
+            if (!world.map[fx + fy * MAPX].ch && !(world.map[fx + fy * MAPX].flags & MF_MOVEBLOCK)) {
+                world.chars[far_npc].x = world.chars[far_npc].tox = fx;
+                world.chars[far_npc].y = world.chars[far_npc].toy = fy;
+                world.chars[far_npc].used = USE_ACTIVE;
+                world.map[fx + fy * MAPX].ch = far_npc;
+            } else {
+                stand(far_npc, x0 + 40, y0 + 30);
+            }
+        } else {
+            stand(far_npc, x0 + 40, y0 + 30);
+        }
+
+        for (int who : {cn, co}) {
+            if (!who) {
+                continue;
+            }
+            struct character &ch = world.chars[who];
+            for (int z = 0; z < 50; z++) {
+                if (r.next(3) == 0) {
+                    ch.skill[z][0] = r.next(4) ? r.range(1, 100) : 0;
+                    ch.skill[z][5] = r.range(0, 150);
+                }
+            }
+            for (int z = 0; z < 5; z++) {
+                ch.attrib[z][0] = r.range(10, 120);
+            }
+            ch.a_mana = r.range(0, 120) * 1000;
+            ch.a_end = r.range(0, 200) * 1000;
+            ch.a_hp = r.range(1, 300) * 1000;
+            ch.luck = r.next(3) == 0 ? -r.range(0, 12000) : r.range(0, 100);
+            ch.kindred = 1 << r.next(16);
+            if (r.next(4) == 0) {
+                ch.skill[SK_RESIST][5] = r.range(0, 1);
+            } else if (r.next(4) == 0) {
+                ch.skill[SK_RESIST][5] = r.range(150, 255);
+            }
+            if (r.next(5) == 0) {
+                ch.alignment = 10000;
+            }
+            bool full = who != cn && r.next(6) == 0; /* all 20 spell slots taken */
+            if (r.next(12) == 0) {
+                ch.flags |= CF_NOMAGIC;
+            }
+            if (r.next(8) == 0) {
+                ch.data[CHD_MASTER] = cn;
+            }
+            for (int n = 0; n < 20; n++) {
+                if (full || r.next(who == cn ? 10 : 4) == 0) {
+                    int in = slot + (who == cn ? 0 : 20) + n;
+                    craft_item(in, r, spell_temps[r.next((int)std::size(spell_temps))], IF_SPELL);
+                    world.items[in].power = r.range(0, 200);
+                    world.items[in].active = r.range(1, TICKS * 120);
+                    world.items[in].carried = who;
+                    ch.spell[n] = in;
+                } else {
+                    ch.spell[n] = 0;
+                }
+            }
+        }
+        struct character &me = world.chars[cn];
+        me.skill_target1 = co;
+        me.attack_cn = r.next(3) == 0 ? (co ? co : far_npc) : 0;
+        int held = slot + 60;
+        if (r.next(2)) {
+            craft_item(held, r, 1, r.next(4) == 0 ? IF_NOREPAIR : 0);
+            world.items[held].damage_state = r.range(0, 3);
+            world.items[held].power = r.next(4) == 0 ? 0 : r.range(0, 120);
+            world.items[held].carried = cn;
+            me.citem = held;
+        } else {
+            me.citem = 0;
+        }
+
+        static const int rare[] = {SK_WARCRY, SK_REPAIR, SK_GHOST};
+        int pick = r.next(4);
+        int nr = pick == 0 ? r.next(50) : pick == 1 ? rare[r.next(3)] : usable[r.next((int)std::size(usable))];
+        if (nr == SK_WARCRY && r.next(4)) {
+            me.a_end = r.range(150, 300) * 1000;
+        }
+        for (int other : pool) { /* good NPCs and resistance around (warcry) */
+            if (other != cn && is_npc(other)) {
+                world.chars[other].alignment = r.next(3) == 0 ? 10000 : 0;
+                world.chars[other].skill[SK_RESIST][5] = r.next(3) == 0 ? r.range(150, 255) : r.range(0, 40);
+                if (r.next(5) == 0) {
+                    world.chars[other].flags |= CF_IMMORTAL;
+                }
+                if (r.next(5) == 0) { /* grouped with the caster */
+                    me.data[r.range(1, 9)] = other;
+                }
+            }
+        }
+        if (r.next(8)) {
+            me.skill[nr][0] = r.range(1, 100);
+            me.skill[nr][5] = r.next(4) == 0 ? r.range(0, 20) : r.range(20, 250);
+        }
+        if (r.next(3)) {
+            me.a_mana = r.range(20, 200) * 1000;
+        }
+        if (r.next(4) == 0) { /* concentration: cheaper spells, down to 1 */
+            me.skill[SK_CONCEN][0] = 1;
+            me.skill[SK_CONCEN][5] = r.range(100, 600);
+        }
+        if (co && co != cn && r.next(2) == 0) { /* sensing the caster: just at or above the level + 5 */
+            world.chars[co].skill[SK_SENSE][5] = (unsigned char)min(255, me.skill[nr][5] + r.range(5, 6));
+        }
+        if (co && r.next(4) == 0) { /* someone at co's side who fights the caster */
+            int side = co == npcs[7] || cn == npcs[7] ? npcs[3] : npcs[7];
+            static const int offs[] = {1, -1, MAPX, -MAPX};
+            int sm = world.chars[co].x + world.chars[co].y * MAPX + offs[r.next(4)];
+            if (side != cn && side != co && !world.map[sm].ch && !(world.map[sm].flags & MF_MOVEBLOCK)) {
+                lift(side);
+                world.chars[side].x = world.chars[side].tox = sm % MAPX;
+                world.chars[side].y = world.chars[side].toy = sm / MAPX;
+                world.map[sm].ch = side;
+                world.chars[side].attack_cn = cn;
+            }
+        }
+        if (r.next(6) == 0) {
+            me.data[CHD_SAYCOUNT] = MAXSAY - r.range(0, 2 * CNTSAY);
+        }
+        if (r.next(5) == 0 && co) {
+            d.add(casts[r.next(8)](cn, co, r.range(0, 200)));
+        } else {
+            skill_driver(cn, nr);
+        }
+
+        d.add(round);
+        for (int who : pool) {
+            fold_char(d, who);
+            for (int n = 0; n < 20; n++) {
+                if (int in = world.chars[who].spell[n]) {
+                    fold_bytes(d, &world.items[in], sizeof(world.items[in]));
+                }
+            }
+        }
+        if (me.citem) {
+            fold_bytes(d, &world.items[me.citem], sizeof(world.items[me.citem]));
+        }
+        for (int n = 1; n < MAXEFFECT; n++) {
+            if (world.effects[n].used) {
+                fold_bytes(d, &world.effects[n], sizeof(world.effects[n]));
+            }
+        }
+        /* characters the skill made (a ghost companion, a body): fold, then remove */
+        for (int c2 = 1; c2 < MAXCHARS; c2++) {
+            if (world.chars[c2].used != used_before[c2]) {
+                d.add(c2);
+                fold_char(d, c2);
+                lift(c2);
+                world.chars[c2].used = used_before[c2];
+            }
+        }
+        ear_litan.fold(d);
+        ear_dorun.fold(d);
+    }
+
+    MESSAGE("skills digest ", d.h);
+    CHECK(d.h == 3519838368263204546ULL);
+}

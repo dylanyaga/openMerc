@@ -19,6 +19,7 @@
 #include "core/server.h"
 #include "core/entity.h"
 #include "app/game.h"
+#include "game/npc/npc_brain.h"
 
 #define AREASIZE   12
 #define SPIRALSIZE ((2 * AREASIZE + 1) * (2 * AREASIZE + 1))
@@ -115,7 +116,28 @@ void Character::log(int font, const char *format, ...) const
 
 void Character::notify(int type, int dat1, int dat2, int dat3, int dat4) const
 {
-    driver_msg(nr(), type, dat1, dat2, dat3, dat4);
+    // call driver dependend handler here:
+    // if it handles the case, we should return.
+    // otherwise we use the following defaults:
+
+    if (rec().stunned) {
+        return; // stunned players don't get messages...
+    }
+    if (!(rec().flags & (CF_PLAYER | CF_USURP))) {
+        if (npc_brain(*this).msg(*this, type, dat1, dat2, dat3, dat4)) {
+            return;
+        }
+    }
+
+    switch (type) {
+    case NT_GOTHIT:
+    case NT_GOTMISS:
+        if (!rec().attack_cn && !rec().data[CHD_FIGHTBACK] && // fightback
+            rec().misc_action != DR_GIVE) {
+            rec().attack_cn = dat1;
+        }
+        break;
+    }
 }
 
 // use this one sparingly! It uses quite a bit of computation time!

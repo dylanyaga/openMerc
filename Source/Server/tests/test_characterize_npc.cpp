@@ -1369,7 +1369,7 @@ TEST_CASE("characterize: the action drivers after the brain has decided")
                 who.push_back(co);
             }
             int x = c.x, y = c.y;
-            driver(cn);
+            Character(cn).follow_orders();
             fold_probe(d, who, x, y, l);
             run_ticks(who, r.range(1, 6));
             fold_probe(d, who, x, y, l);

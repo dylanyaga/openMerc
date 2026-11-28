@@ -19,7 +19,7 @@ class Character;
 
 class NpcBrain {
   public:
-    /* every tick, before the NPC's actions are carried out (driver()) */
+    /* every tick, before the NPC's actions are carried out (Character::follow_orders) */
     virtual int high(Character npc) const = 0;
     /* when the NPC has nothing to do */
     virtual void low(Character npc) const = 0;

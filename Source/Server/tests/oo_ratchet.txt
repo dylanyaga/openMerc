@@ -19,7 +19,7 @@ src/core/entity/player.h player 2
 src/core/entity/templates.h chars 2
 src/core/entity/templates.h items 2
 src/core/entity/tile.h map 2
-src/core/funcs.h intcn 128
+src/core/funcs.h intcn 126
 src/core/helper.cpp chars 47
 src/core/helper.cpp items 98
 src/core/helper.cpp map 1
@@ -98,10 +98,10 @@ src/game/npc/driver.cpp items 115
 src/game/npc/driver.cpp map 25
 src/game/npc/driver.cpp intcn 24
 src/game/npc/driver.cpp static 1
-src/game/npc/driver_generic.cpp chars 124
+src/game/npc/driver_generic.cpp chars 118
 src/game/npc/driver_generic.cpp items 1
 src/game/npc/driver_generic.cpp map 10
-src/game/npc/driver_generic.cpp intcn 18
+src/game/npc/driver_generic.cpp intcn 4
 src/game/npc/driver.h intcn 26
 src/game/npc/lab9.cpp chars 14
 src/game/npc/lab9.cpp items 59

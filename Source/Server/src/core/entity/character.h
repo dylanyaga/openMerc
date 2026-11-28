@@ -230,7 +230,9 @@ class Character {
 	   one padded with zeros; a link to a connection that belongs to someone
 	   else is dropped (was do_log) */
     void log_text(int font, const char *text) const;
-    /* an NT_ note for its driver (was do_notify_char) */
+    /* an NT_ note: a stunned character hears nothing, an NPC's brain
+       reacts, else it fights back when hit or missed (was do_notify_char
+       and driver_msg) */
     void notify(int type, int dat1, int dat2, int dat3, int dat4) const;
     /* an NPC calls for help with its NPD_SHOUTCODE: to the three nearest
 	   NPCs with that NPD_HELPCODE when the code is 3, else to all of them
@@ -347,6 +349,9 @@ class Character {
     /* one tick of its current action; at the action's last step the move,
        turn or misc action happens and it decides what next (was plr_act) */
     void act() const;
+    /* start the next action from its orders; an NPC's brain adds orders
+       first (game/npc/driver_generic.cpp, was driver) */
+    void follow_orders() const;
     /* whether it wears an item made from template temp (was
        char_wears_item) */
     bool wears(int temp) const;

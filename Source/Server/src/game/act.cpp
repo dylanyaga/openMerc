@@ -916,7 +916,7 @@ static void think(Character cn)
 
     if (group_active(cn.nr())) {
         prof = game().profiler.start();
-        driver(cn.nr());
+        cn.follow_orders();
         game().profiler.stop(24, prof);
     }
 }

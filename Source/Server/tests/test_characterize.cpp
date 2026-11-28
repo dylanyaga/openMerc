@@ -1743,7 +1743,7 @@ TEST_CASE("rules: messages: to one character, around a place, to staff, imps and
         game().map.area_sound(Character(), Character(), lx + e[0], ly + e[1], 3);
         fold_told();
     }
-    /* a player told it was missed takes the sender as its attacker (driver_msg) */
+    /* a player told it was missed takes the sender as its attacker (Character::notify) */
     const int target = listener[1];
     world.chars[target].flags |= CF_PLAYER;
     world.chars[target].stunned = 0;

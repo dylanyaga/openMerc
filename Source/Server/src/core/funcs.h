@@ -53,8 +53,6 @@ void plr_logout(int cn, int nr, int reason);
 // -- plr --
 
 void player_exit(int nr);
-void driver(int cn);
-void driver_msg(int cn, int type, int dat1, int dat2, int dat3, int dat4);
 int ch_base_status(int n);
 
 // -- tick --

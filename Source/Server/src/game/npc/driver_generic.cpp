@@ -141,8 +141,9 @@ int follow_driver(int cn, int co)
     return 1;
 }
 
-void player_driver_med(int cn)
+static void player_driver_med(Character c)
 {
+    int cn = c.nr();
     int co; //,m,dir,x,y;
 
     if (world.chars[cn].data[CHD_FOLLOWSUSPEND] + TICKS * 15 > world.globals->ticker) {
@@ -154,8 +155,9 @@ void player_driver_med(int cn)
     }
 }
 
-void drv_moveto(int cn, int x, int y)
+static void drv_moveto(Character c, int x, int y)
 {
+    int cn = c.nr();
     int ret;
 
     /* why did i do that? it seems identical.
@@ -174,8 +176,9 @@ void drv_moveto(int cn, int x, int y)
     }
 }
 
-void drv_turnto(int cn, int x, int y)
+static void drv_turnto(Character c, int x, int y)
 {
+    int cn = c.nr();
     int dir;
 
     dir = drv_dcoor2dir(x - world.chars[cn].x, y - world.chars[cn].y);
@@ -191,8 +194,9 @@ void drv_turnto(int cn, int x, int y)
     }
 }
 
-void drv_dropto(int cn, int x, int y)
+static void drv_dropto(Character c, int x, int y)
 {
+    int cn = c.nr();
     int ret;
 
     ret = char_dropto(cn, x, y);
@@ -206,8 +210,9 @@ void drv_dropto(int cn, int x, int y)
     }
 }
 
-void drv_pickupto(int cn, int x, int y)
+static void drv_pickupto(Character c, int x, int y)
 {
+    int cn = c.nr();
     int ret;
 
     ret = char_pickupto(cn, x, y);
@@ -221,8 +226,9 @@ void drv_pickupto(int cn, int x, int y)
     }
 }
 
-void drv_useto(int cn, int x, int y)
+static void drv_useto(Character c, int x, int y)
 {
+    int cn = c.nr();
     int ret, m, in;
 
     ret = char_useto(cn, x, y);
@@ -244,8 +250,9 @@ void drv_useto(int cn, int x, int y)
     }
 }
 
-void drv_use(int cn, int nr)
+static void drv_use(Character c, int nr)
 {
+    int cn = c.nr();
     int in;
 
     if (nr < 20) {
@@ -274,8 +281,9 @@ void drv_use(int cn, int nr)
     world.chars[cn].use_nr = 0;
 }
 
-void drv_attack_char(int cn, int co)
+static void drv_attack_char(Character c, int co)
 {
+    int cn = c.nr();
     int ret;
 
     ret = char_attack_char(cn, co);
@@ -287,8 +295,9 @@ void drv_attack_char(int cn, int co)
     }
 }
 
-void drv_give_char(int cn, int co)
+static void drv_give_char(Character c, int co)
 {
+    int cn = c.nr();
     int ret;
 
     ret = char_give_char(cn, co);
@@ -302,8 +311,9 @@ void drv_give_char(int cn, int co)
     }
 }
 
-void drv_bow(int cn)
+static void drv_bow(Character c)
 {
+    int cn = c.nr();
     if (world.chars[cn].dir == DX_LEFTUP) {
         Character(cn).act_turn_step(DX_LEFT);
         return;
@@ -327,8 +337,9 @@ void drv_bow(int cn)
     world.chars[cn].last_action = ERR_SUCCESS;
 }
 
-void drv_wave(int cn)
+static void drv_wave(Character c)
 {
+    int cn = c.nr();
     if (world.chars[cn].dir == DX_LEFTUP) {
         Character(cn).act_turn_step(DX_LEFT);
         return;
@@ -352,8 +363,9 @@ void drv_wave(int cn)
     world.chars[cn].last_action = ERR_SUCCESS;
 }
 
-void drv_skill(int cn)
+static void drv_skill(Character c)
 {
+    int cn = c.nr();
     if (world.chars[cn].dir == DX_LEFTUP) {
         Character(cn).act_turn_step(DX_LEFT);
         return;
@@ -378,8 +390,12 @@ void drv_skill(int cn)
     world.chars[cn].last_action = ERR_SUCCESS;
 }
 
-void driver(int cn)
+/* start the next action from the character's orders (use, skill, follow,
+   goto, attack, misc); an NPC's brain adds orders first and gets low()
+   when there are none (players and usurped characters: no brain) */
+void Character::follow_orders() const
 {
+    int cn = nr();
     unsigned long long prof;
 
     if (!(world.chars[cn].flags & (CF_PLAYER | CF_USURP))) {
@@ -390,32 +406,32 @@ void driver(int cn)
 
     if (world.chars[cn].use_nr) {
         prof = game().profiler.start();
-        drv_use(cn, world.chars[cn].use_nr);
+        drv_use(*this, world.chars[cn].use_nr);
         game().profiler.stop(38, prof);
         return;
     }
     if (world.chars[cn].skill_nr) {
         prof = game().profiler.start();
-        drv_skill(cn);
+        drv_skill(*this);
         game().profiler.stop(37, prof);
         return;
     }
 
     if ((world.chars[cn].flags & (CF_PLAYER | CF_USURP)) && !world.chars[cn].attack_cn) {
         prof = game().profiler.start();
-        player_driver_med(cn);
+        player_driver_med(*this);
         game().profiler.stop(40, prof);
     }
 
     if (world.chars[cn].goto_x) {
         prof = game().profiler.start();
-        drv_moveto(cn, world.chars[cn].goto_x, world.chars[cn].goto_y);
+        drv_moveto(*this, world.chars[cn].goto_x, world.chars[cn].goto_y);
         game().profiler.stop(36, prof);
         return;
     }
     if (world.chars[cn].attack_cn) {
         prof = game().profiler.start();
-        drv_attack_char(cn, world.chars[cn].attack_cn);
+        drv_attack_char(*this, world.chars[cn].attack_cn);
         game().profiler.stop(35, prof);
         return;
     }
@@ -432,37 +448,37 @@ void driver(int cn)
         break;
     case DR_DROP:
         prof = game().profiler.start();
-        drv_dropto(cn, world.chars[cn].misc_target1, world.chars[cn].misc_target2);
+        drv_dropto(*this, world.chars[cn].misc_target1, world.chars[cn].misc_target2);
         game().profiler.stop(28, prof);
         break;
     case DR_PICKUP:
         prof = game().profiler.start();
-        drv_pickupto(cn, world.chars[cn].misc_target1, world.chars[cn].misc_target2);
+        drv_pickupto(*this, world.chars[cn].misc_target1, world.chars[cn].misc_target2);
         game().profiler.stop(29, prof);
         break;
     case DR_GIVE:
         prof = game().profiler.start();
-        drv_give_char(cn, world.chars[cn].misc_target1);
+        drv_give_char(*this, world.chars[cn].misc_target1);
         game().profiler.stop(30, prof);
         break;
     case DR_USE:
         prof = game().profiler.start();
-        drv_useto(cn, world.chars[cn].misc_target1, world.chars[cn].misc_target2);
+        drv_useto(*this, world.chars[cn].misc_target1, world.chars[cn].misc_target2);
         game().profiler.stop(31, prof);
         break;
     case DR_BOW:
         prof = game().profiler.start();
-        drv_bow(cn);
+        drv_bow(*this);
         game().profiler.stop(32, prof);
         break;
     case DR_WAVE:
         prof = game().profiler.start();
-        drv_wave(cn);
+        drv_wave(*this);
         game().profiler.stop(33, prof);
         break;
     case DR_TURN:
         prof = game().profiler.start();
-        drv_turnto(cn, world.chars[cn].misc_target1, world.chars[cn].misc_target2);
+        drv_turnto(*this, world.chars[cn].misc_target1, world.chars[cn].misc_target2);
         game().profiler.stop(34, prof);
         break;
     case DR_SINGLEBUILD:
@@ -474,31 +490,5 @@ void driver(int cn)
     default:
         xlog("player_driver(): unknown misc_action %d", world.chars[cn].misc_action);
         world.chars[cn].misc_action = DR_IDLE;
-    }
-}
-
-void driver_msg(int cn, int type, int dat1, int dat2, int dat3, int dat4)
-{
-    // call driver dependend handler here:
-    // if it handles the case, we should return.
-    // otherwise we use the following defaults:
-
-    if (world.chars[cn].stunned) {
-        return; // stunned players don't get messages...
-    }
-    if (!(world.chars[cn].flags & (CF_PLAYER | CF_USURP))) {
-        if (npc_brain(Character(cn)).msg(Character(cn), type, dat1, dat2, dat3, dat4)) {
-            return;
-        }
-    }
-
-    switch (type) {
-    case NT_GOTHIT:
-    case NT_GOTMISS:
-        if (!world.chars[cn].attack_cn && !world.chars[cn].data[CHD_FIGHTBACK] && // fightback
-            world.chars[cn].misc_action != DR_GIVE) {
-            world.chars[cn].attack_cn = dat1;
-        }
-        break;
     }
 }

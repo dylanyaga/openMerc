@@ -43,7 +43,7 @@ void Character::look_at(Item it) const
     }
 
     if (Item(in)->flags & IF_LOOKSPECIAL) {
-        look_driver(cn.nr(), in);
+        Item(in).look_more(cn);
     } else {
         cn.log(1, "%s\n", Item(in)->description);
         if (Item(in)->max_age[act] || Item(in)->max_damage) {

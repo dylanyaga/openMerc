@@ -93,6 +93,23 @@ class Item {
        (was god_drop_item_fuzzy) */
     bool drop_near(int x, int y) const;
 
+    /* what its driver's kind (game/items/item_kind.h) makes of it:
+       c uses it (game/items/item_use.cpp, was use_driver): the special
+       use, then activating/deactivating and using up; c may be no one
+       (the world: item_tick, a lever). carried: from the hand or the
+       backpack, else on the ground (refused while someone stands on it).
+       Sets c's cerrno. */
+    void use(Character c, bool carried) const;
+    /* c steps onto it, and off again (items/item_step.cpp, were
+       step_driver/step_driver_remove) */
+    int step_on(Character c) const;
+    void step_off(Character c) const;
+    /* its timer ran out (IF_EXPIREPROC; items/item_tick.cpp, was expire_driver) */
+    void expire() const;
+    /* the extra text c gets on looking at it (IF_LOOKSPECIAL; items/item_look.cpp,
+       was look_driver) */
+    void look_more(Character c) const;
+
     /* whether it may be given away or stored (not a lag scroll); true for
        no item (game/inventory.cpp, was do_maygive) */
     bool may_give() const;

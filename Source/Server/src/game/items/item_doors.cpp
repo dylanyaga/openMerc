@@ -162,7 +162,7 @@ int LeverKind::use(Character c, Item lever) const
         return 0;
     }
 
-    use_driver(0, target.nr(), 0);
+    target.use(Character(), false);
     target->active = target->duration;
     if (target->light[0] != target->light[1]) {
         game().map.add_light(target->x, target->y, target->light[1] - target->light[0]);

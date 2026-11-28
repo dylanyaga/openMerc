@@ -1,8 +1,8 @@
 /*
  * Which kind each item driver has (item_kind.h), and what a kind does where
- * it doesn't override a method: log the unknown driver, as the old switches
- * in use_driver(), step_driver(), step_driver_remove(), expire_driver() and
- * look_driver() did.
+ * it doesn't override a method: log the unknown driver (the same lines the
+ * old use_driver, step_driver, expire_driver and look_driver switches
+ * wrote).
  */
 #include <array>
 

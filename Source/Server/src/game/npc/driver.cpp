@@ -1237,7 +1237,7 @@ int npc_quaff_potion(int cn, int itemp, int stemp)
     game().map.area_log(Character(cn), Character(), world.chars[cn].x, world.chars[cn].y, 1, "The %s uses a %s.\n",
                         world.chars[cn].name, world.items[in].name);
 
-    use_driver(cn, in, 1);
+    Item(in).use(Character(cn), true);
 
     return 1;
 }

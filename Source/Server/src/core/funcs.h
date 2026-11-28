@@ -138,7 +138,6 @@ int isgroup(int cn, int co);
 void do_afk(int cn, char *msg);
 
 //-- use --
-void use_driver(int cn, int in, int worn);
 void item_tick(void);
 void map_tick(void);
 void item_damage_armor(int cn, int dam);
@@ -146,7 +145,6 @@ void item_damage_weapon(int cn, int dam);
 void item_damage_citem(int cn, int dam);
 void item_damage_worn(int cn, int n, int dam);
 int item_age(int in);
-void step_driver_remove(int cn, int in);
 int sub_door_driver(int cn, int in);
 void finish_laby_teleport(int cn, int nr, int exp_pts);
 
@@ -155,7 +153,6 @@ void effect_tick(void);
 int fx_add_effect(int type, int duration, int d1, int d2, int d3);
 
 // -- look --
-void look_driver(int cn, int in);
 
 void pop_tick(void);
 
@@ -206,7 +203,6 @@ int npc_driver_high(int cn);
 void npc_driver_low(int cn);
 int npc_msg(int cn, int type, int dat1, int dat2, int dat3, int dat4);
 void update_shop(int cn);
-int step_driver(int cn, int in);
 int count_uniques(int cn);
 int npc_add_enemy(int cn, int co, int allways);
 int npc_is_enemy(int cn, int co);

@@ -6,7 +6,7 @@
 
  **************************************************************************/
 
-/* use_driver(): using an item (what a driver's IF_USESPECIAL items do is its ItemKind: item_kind.h). */
+/* Item::use(): using an item (what a driver's IF_USESPECIAL items do is its ItemKind: item_kind.h). */
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -16,121 +16,120 @@
 #include "game/items/items.h"
 #include "game/items/item_kind.h"
 #include "core/funcs.h"
+#include "core/entity.h"
 #include "app/game.h"
 
-void use_driver(int cn, int in, int carried)
+void Item::use(Character c, bool carried) const
 {
-    int ret, m;
+    Item it = *this;
 
-    if (in <= 0 || in >= MAXITEM) {
+    if (it.nr() <= 0 || it.nr() >= MAXITEM) {
         return;
     }
-    if (cn < 0 || cn >= MAXCHARS) {
+    if (c.nr() < 0 || c.nr() >= MAXCHARS) {
         return;
     }
-    if (cn && (world.chars[cn].flags & CF_BUILDMODE)) {
+    if (c && c.has(CF_BUILDMODE)) {
         return;
     }
 
-    if (cn && !carried) {
-        world.chars[cn].cerrno = ERR_FAILED; // will be overriden later if another result is desired
+    if (c && !carried) {
+        c->cerrno = ERR_FAILED; // will be overriden later if another result is desired
     }
-    if ((world.items[in].flags & IF_USE) || !cn) {
+    if (it.has(IF_USE) || !c) {
         // check prerequisites (cost, minium stats etc) !!!
         // remove cost !!!
 
         if (!carried) {
-            m = world.items[in].x + world.items[in].y * MAPX;
-            if (world.map[m].ch || world.map[m].to_ch) {
+            Tile tile = Tile::at(it->x, it->y);
+            if (tile.character() || tile.to_character()) {
                 return;
             }
         }
 
-        if (world.items[in].flags & IF_USESPECIAL) {
-            ret = item_kind(world.items[in].driver).use(Character(cn), Item(in));
-            if (cn) {
+        if (it.has(IF_USESPECIAL)) {
+            int ret = item_kind(it->driver).use(c, it);
+            if (c) {
                 if (!ret) {
                     if (!carried) {
-                        world.chars[cn].cerrno = ERR_FAILED;
+                        c->cerrno = ERR_FAILED;
                     }
                     return;
                 } else if (!carried) {
-                    world.chars[cn].cerrno = ERR_SUCCESS;
+                    c->cerrno = ERR_SUCCESS;
                 }
             }
-            Character(cn).update();
+            c.update();
         }
-        if (!cn) {
+        if (!c) {
             return; // item_tick does activate and deactive as well
         }
-        if (world.items[in].active) {
-            if (world.items[in].flags & IF_USEDEACTIVATE) {
-                world.items[in].active = 0;
-                if (world.items[in].light[0] != world.items[in].light[1] && world.items[in].x > 0) {
-                    game().map.add_light(world.items[in].x, world.items[in].y,
-                                         world.items[in].light[0] - world.items[in].light[1]);
+        if (it->active) {
+            if (it.has(IF_USEDEACTIVATE)) {
+                it->active = 0;
+                if (it->light[0] != it->light[1] && it->x > 0) {
+                    game().map.add_light(it->x, it->y, it->light[0] - it->light[1]);
                 }
                 if (carried) {
-                    world.items[in].flags |= IF_UPDATE;
-                    Character(cn).update();
+                    it->flags |= IF_UPDATE;
+                    c.update();
                 }
-                if (cn && !carried) {
-                    world.chars[cn].cerrno = ERR_SUCCESS;
+                if (c && !carried) {
+                    c->cerrno = ERR_SUCCESS;
                 }
             }
         } else {
-            if (world.items[in].flags & IF_USEACTIVATE) {
-                world.items[in].active = world.items[in].duration;
-                if (world.items[in].light[0] != world.items[in].light[1] && world.items[in].x > 0) {
-                    game().map.add_light(world.items[in].x, world.items[in].y,
-                                         world.items[in].light[1] - world.items[in].light[0]);
+            if (it.has(IF_USEACTIVATE)) {
+                it->active = it->duration;
+                if (it->light[0] != it->light[1] && it->x > 0) {
+                    game().map.add_light(it->x, it->y, it->light[1] - it->light[0]);
                 }
                 if (carried) {
-                    world.items[in].flags |= IF_UPDATE;
-                    Character(cn).update();
+                    it->flags |= IF_UPDATE;
+                    c.update();
                 }
-                if (cn && !carried) {
-                    world.chars[cn].cerrno = ERR_SUCCESS;
+                if (c && !carried) {
+                    c->cerrno = ERR_SUCCESS;
                 }
             }
-            if (carried && (world.items[in].flags & IF_USEDESTROY)) {
-                if (world.items[in].min_rank > Character(cn).rank()) {
-                    Character(cn).log(0, "You're not experienced enough to use this.\n");
+            if (carried && it.has(IF_USEDESTROY)) {
+                if (it->min_rank > c.rank()) {
+                    c.log(0, "You're not experienced enough to use this.\n");
                     return;
                 }
 
-                chlog(cn, "Used %s", world.items[in].name);
+                chlog(c.nr(), "Used %s", it->name);
 
-                world.chars[cn].a_hp += world.items[in].hp[0] * 1000;
-                if (world.chars[cn].a_hp < 0) {
-                    world.chars[cn].a_hp = 0;
+                c->a_hp += it->hp[0] * 1000;
+                if (c->a_hp < 0) {
+                    c->a_hp = 0;
                 }
-                world.chars[cn].a_end += world.items[in].end[0] * 1000;
-                if (world.chars[cn].a_end < 0) {
-                    world.chars[cn].a_end = 0;
+                c->a_end += it->end[0] * 1000;
+                if (c->a_end < 0) {
+                    c->a_end = 0;
                 }
-                world.chars[cn].a_mana += world.items[in].mana[0] * 1000;
-                if (world.chars[cn].a_mana < 0) {
-                    world.chars[cn].a_mana = 0;
-                }
-
-                if (world.items[in].duration) {
-                    spell_from_item(cn, in);
+                c->a_mana += it->mana[0] * 1000;
+                if (c->a_mana < 0) {
+                    c->a_mana = 0;
                 }
 
-                world.items[in].used = USE_EMPTY;
-                Character(cn).release(Item(in));
-
-                if (world.chars[cn].a_hp < 500) {
-                    game().map.area_log(Character(cn), Character(), world.chars[cn].x, world.chars[cn].y, 0,
-                                        "%s was killed by %s.\n", world.chars[cn].name, world.items[in].reference);
-
-                    Character(cn).log(0, "You were killed by %s.\n", world.items[in].reference);
-
-                    Character(cn).die(Character());
+                if (it->duration) {
+                    spell_from_item(c.nr(), it.nr());
                 }
 
-                Character(cn).update();
+                it->used = USE_EMPTY;
+                c.release(it);
+
+                if (c->a_hp < 500) {
+                    game().map.area_log(c, Character(), c->x, c->y, 0, "%s was killed by %s.\n", c->name,
+                                        it->reference);
+
+                    c.log(0, "You were killed by %s.\n", it->reference);
+
+                    c.die(Character());
+                }
+
+                c.update();
             }
         }
     }

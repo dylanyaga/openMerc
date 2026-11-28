@@ -207,7 +207,7 @@ void Map::remove(Character c) // remove character from map
 
     if (!c.is_body()) {
         if ((it = t.item()) && it.has(IF_STEPACTION)) {
-            step_driver_remove(c.nr(), it.nr());
+            it.step_off(c);
         }
     }
 }
@@ -235,7 +235,7 @@ void Map::place(Character c) // set character to map and remove target character
 
     if (!c.is_body()) {
         if ((it = t.item()) && it.has(IF_STEPACTION)) {
-            ret = step_driver(c.nr(), it.nr());
+            ret = it.step_on(c);
             if (ret == 1) {
                 t->to_ch = 0;
 

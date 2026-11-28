@@ -456,7 +456,7 @@ static void finish_use(Character cn)
         return;
     }
 
-    use_driver(cn.nr(), in, 0); // use_driver sets errno
+    Item(in).use(cn, false); // sets cerrno
 }
 
 static void finish_skill(Character cn)
@@ -499,7 +499,7 @@ static void finish_drop(Character cn)
     }
 
     if ((in2 = world.map[m].it) != 0 && (Item(in2)->flags & IF_STEPACTION)) {
-        step_driver(cn.nr(), in2);
+        Item(in2).step_on(cn);
         cn->cerrno = ERR_FAILED;
         return;
     }

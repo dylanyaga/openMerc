@@ -23,7 +23,7 @@ class Item;
 class ItemKind {
   public:
     /* IF_USESPECIAL items: c uses it (c may be no one: the world itself,
-       e.g. a lever's door); 1 = it worked, 0 = it failed (use_driver() sets
+       e.g. a lever's door); 1 = it worked, 0 = it failed (Item::use() sets
        the character's error state from it) */
     virtual int use(Character c, Item it) const;
     /* c steps onto it (act.cpp), and off again */

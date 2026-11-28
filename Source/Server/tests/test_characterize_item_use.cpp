@@ -172,7 +172,7 @@ TEST_CASE("characterize: using an item")
         if (world_builds) {
             world.chars[0].flags |= CF_BUILDMODE;
         }
-        use_driver(cn, in, carried);
+        Item(in).use(Character(cn), carried);
         world.chars[0].flags &= ~(unsigned long long)CF_BUILDMODE;
 
         d.add(round);
@@ -202,12 +202,12 @@ TEST_CASE("characterize: using an item")
     struct item item0 = world.items[0];
     world.items[0].flags = IF_USE | IF_USEACTIVATE; /* item 0 is never used */
     world.items[0].duration = 33;
-    use_driver(pl, 0, 1);
+    Item(0).use(Character(pl), true);
     d.add(world.items[0].active);
     world.items[0] = item0;
-    use_driver(pl, MAXITEM, 1);
-    use_driver(-1, in, 1);
-    use_driver(MAXCHARS, in, 1);
+    Item(MAXITEM).use(Character(pl), true);
+    Item(in).use(Character(-1), true);
+    Item(in).use(Character(MAXCHARS), true);
     d.add(world.chars[pl].cerrno);
     fold_bytes(d, &world.items[in], sizeof(world.items[in]));
     world.items[in].used = USE_EMPTY;

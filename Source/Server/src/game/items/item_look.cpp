@@ -37,7 +37,7 @@ void SpellScrollKind::look(Character c, Item it) const
     Character(cn).log(1, "There are %d charge%s left.\n", n, n == 1 ? "s" : "");
 }
 
-void look_driver(int cn, int in)
+void Item::look_more(Character c) const
 {
-    item_kind(world.items[in].driver).look(Character(cn), Item(in));
+    item_kind(driver()).look(c, *this);
 }

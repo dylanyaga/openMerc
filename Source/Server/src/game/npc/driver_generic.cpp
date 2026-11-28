@@ -261,7 +261,7 @@ void drv_use(int cn, int nr)
         }
     }
 
-    use_driver(cn, in, 1); // HACK! This should go through plr_act as well!
+    Item(in).use(Character(cn), true); // HACK! This should go through plr_act as well!
     if (world.chars[cn].cerrno == ERR_SUCCESS) {
         world.chars[cn].last_action = ERR_SUCCESS;
     }

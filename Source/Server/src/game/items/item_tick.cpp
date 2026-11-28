@@ -438,9 +438,9 @@ static void greenlingball(int in)
     }
 }
 
-static void expire_driver(int in)
+void Item::expire() const
 {
-    item_kind(world.items[in].driver).expire(Item(in));
+    item_kind(driver()).expire(*this);
 }
 
 #define EXP_TIME (MAPY / 4)
@@ -464,7 +464,7 @@ static void item_tick_expire(void)
             if (world.items[in].active && world.items[in].active != 0xffffffff) {
                 if (world.items[in].active <= EXP_TIME) {
                     if (may_deactivate(in) && !world.map[m].ch && !world.map[m].to_ch) {
-                        use_driver(0, in, 0);
+                        Item(in).use(Character(), false);
                         world.items[in].active = 0;
                         if (world.items[in].light[0] != world.items[in].light[1]) {
                             game().map.add_light(x, y, world.items[in].light[0] - world.items[in].light[1]);
@@ -487,7 +487,7 @@ static void item_tick_expire(void)
             }
 
             if (world.items[in].flags & IF_EXPIREPROC) {
-                expire_driver(in);
+                Item(in).expire();
             }
 
             if (!(world.items[in].flags & IF_TAKE) && world.items[in].driver != IDR_TOMB) {

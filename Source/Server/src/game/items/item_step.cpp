@@ -448,12 +448,12 @@ void CampfireKind::step_off(Character c, Item it) const
     world.chars[cn].spell[n] = 0;
 }
 
-int step_driver(int cn, int in)
+int Item::step_on(Character c) const
 {
-    return item_kind(world.items[in].driver).step(Character(cn), Item(in));
+    return item_kind(driver()).step(c, *this);
 }
 
-void step_driver_remove(int cn, int in)
+void Item::step_off(Character c) const
 {
-    item_kind(world.items[in].driver).step_off(Character(cn), Item(in));
+    item_kind(driver()).step_off(c, *this);
 }

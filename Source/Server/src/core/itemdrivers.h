@@ -1,7 +1,8 @@
 /*
- * Item driver numbers: struct item's driver field (data.h) selects what an
- * item does when used (item_use.cpp use_driver), stepped on
- * (step_driver), when it expires, and its look text. The meaning of the
+ * Item driver numbers: struct item's driver field (data.h) selects the
+ * item's kind (game/items/item_kind.h): what it does when used
+ * (Item::use), stepped on (Item::step_on), when it expires, and its look
+ * text. The meaning of the
  * item's data[] slots depends on the driver.
  *
  * The values are stored in the world (world.db, content/): never renumber. Names follow what the

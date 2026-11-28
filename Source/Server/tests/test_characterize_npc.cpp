@@ -20,6 +20,7 @@
 #include "core/funcs.h"
 #include "app/game.h"
 #include "app/app.h"
+#include "game/npc/npc_brain.h"
 
 #include "characterize.h"
 
@@ -500,4 +501,1393 @@ TEST_CASE("characterize: unknown special drivers, sub-drivers and messages are l
     CHECK(unknown_special == 224);
     CHECK(unknown_msg == 6);
     CHECK(d.h == 4786065563665188533ULL);
+}
+
+/* ---- the brains branch by branch: each probe sets up one branch's state
+   (the earlier branches off, the later ones sometimes on too), calls the
+   brain and folds what changed ---- */
+
+namespace {
+
+const int npc_spells[] = {SK_HEAL,  SK_BLESS, SK_PROTECT, SK_MSHIELD, SK_ENHANCE,
+                          SK_LIGHT, SK_BLAST, SK_STUN,    SK_CURSE,   SK_GHOST};
+const int placements[] = {PL_HEAD,   PL_NECK,   PL_BODY,  PL_ARMS, PL_BELT, PL_LEGS,   PL_FEET,
+                          PL_WEAPON, PL_SHIELD, PL_CLOAK, PL_RING, 0,       PL_TWOHAND};
+
+/* a made-up item in a free slot of the item pool */
+int new_item(Rng &r, int temp, unsigned long long flags)
+{
+    int in = Item::create(IT_REDFLOWER).nr();
+    REQUIRE(in);
+    craft_item(in, r, temp, flags);
+    return in;
+}
+
+/* a free tile within dist of (x, y), or 0 */
+int free_near(Rng &r, int x, int y, int dist)
+{
+    for (int k = 0; k < 40; k++) {
+        int xx = x + r.range(-dist, dist), yy = y + r.range(-dist, dist);
+        if (xx < 2 || yy < 2 || xx >= MAPX - 2 || yy >= MAPY - 2) {
+            continue;
+        }
+        if (free_tile(xx + yy * MAPX)) {
+            return xx + yy * MAPX;
+        }
+    }
+    return 0;
+}
+
+/* item in on tile m (m != 0) */
+void put_item(int in, int m)
+{
+    world.map[m].it = in;
+    world.items[in].x = m % MAPX;
+    world.items[in].y = m / MAPX;
+    world.items[in].carried = 0;
+}
+
+void fold_item(Digest &d, unsigned int in)
+{
+    if (in && in < MAXITEM) {
+        fold_bytes(d, &world.items[in], sizeof(world.items[in]));
+    } else {
+        d.add(in);
+    }
+}
+
+/* the characters, what they hold, the tiles around (x, y), the effects, what the listener heard */
+void fold_probe(Digest &d, const std::vector<int> &who, int x, int y, Listener &l)
+{
+    for (int cn : who) {
+        fold_char(d, cn);
+        fold_item(d, world.chars[cn].citem);
+        for (int n = 0; n < 40; n++) {
+            fold_item(d, world.chars[cn].item[n]);
+        }
+        for (int n = 0; n < 20; n++) {
+            fold_item(d, world.chars[cn].worn[n]);
+            fold_item(d, world.chars[cn].spell[n]);
+        }
+    }
+    for (int yy = max(y - 9, 0); yy <= min(y + 9, MAPY - 1); yy++) {
+        for (int xx = max(x - 9, 0); xx <= min(x + 9, MAPX - 1); xx++) {
+            fold_bytes(d, &world.map[xx + yy * MAPX], sizeof(struct map));
+            fold_item(d, world.map[xx + yy * MAPX].it);
+        }
+    }
+    for (int n = 1; n < MAXEFFECT; n++) {
+        if (world.effects[n].used) {
+            d.add(n);
+            fold_bytes(d, &world.effects[n], sizeof(struct effect));
+        }
+    }
+    l.fold(d);
+}
+
+/* everything the generic brain looks at, switched off */
+void calm(int cn)
+{
+    struct character &c = world.chars[cn];
+    for (int slot : {(int)NPD_INVISATTACK, (int)NPD_DIEAT, (int)NPD_GARBAGE, (int)NPD_JOBPRIO, (int)NPD_MAKELIGHT,
+                     (int)CHD_MASTER, (int)NPD_FRIENDHURT, (int)NPD_FOLLOW, (int)NPD_DAYLIGHT, (int)NPD_SPECIALSUB,
+                     (int)NPD_SHOUTTIME, (int)NPD_SHOUTPOS, (int)NPD_ENEMYPOSTIME, (int)NPD_PATROL1ST,
+                     (int)NPD_RANDWALK, (int)NPD_RESTPOS, (int)CHD_QUEUEDSPELLS, (int)NPD_FRUST}) {
+        c.data[slot] = 0;
+    }
+    for (int n = NPD_DOOR1ST; n <= NPD_DOORLAST; n++) {
+        c.data[n] = 0;
+    }
+    for (int n = NPD_LIGHT1ST; n <= NPD_LIGHTLAST; n++) {
+        c.data[n] = 0;
+    }
+    c.data[NPD_GREETTIME] = world.globals->ticker;
+    c.attack_cn = 0;
+    c.goto_x = c.goto_y = 0;
+    c.misc_action = DR_IDLE;
+    c.use_nr = c.skill_nr = 0;
+    c.citem = 0;
+    c.item[38] = c.item[39] = 0;
+    c.flags &= ~(CF_NOMAGIC | CF_STONED | CF_ISLOOTING | CF_BODY);
+    c.hp[5] = max((int)c.hp[5], 40);
+    c.end[5] = max((int)c.end[5], 40);
+    c.a_hp = c.hp[5] * 1000;
+    c.a_end = c.end[5] * 1000;
+    c.a_mana = 0;
+    c.alignment = 10;
+    c.last_action = 0;
+    c.stunned = 0;
+    for (int sp : npc_spells) {
+        c.skill[sp][0] = 0;
+    }
+    c.skill[SK_MEDIT][0] = 0;
+    for (int n = 0; n < 20; n++) {
+        c.spell[n] = 0;
+    }
+    world.globals->flags &= ~GF_LOOTING;
+}
+
+/* spells known and active, mana */
+void give_magic(Rng &r, int cn, bool strong)
+{
+    struct character &c = world.chars[cn];
+    for (int sp : npc_spells) {
+        c.skill[sp][0] = (strong || r.next(2)) && r.next(5) ? r.range(1, 120) : 0;
+        c.skill[sp][5] = r.range(0, 150);
+    }
+    c.skill[SK_MEDIT][0] = r.next(3) ? r.range(1, 50) : 0;
+    c.mana[5] = r.range(20, 120);
+    switch (r.next(5)) {
+    case 0:
+        c.a_mana = r.next(2) ? 75000 + r.range(0, 1) : 74000 + r.range(0, 2000);
+        break;
+    case 1:
+        c.a_mana = c.mana[5] * r.range(800, 1000);
+        break;
+    case 2:
+        c.a_mana = r.range(0, 30000);
+        break;
+    default:
+        c.a_mana = r.range(0, 200000);
+        break;
+    }
+    c.flags = (c.flags & ~CF_NOMAGIC) | (r.next(10) == 0 ? CF_NOMAGIC : 0);
+}
+
+/* the target's side of a spell: resistance, immunity, armour, spells on it */
+void give_defense(Rng &r, int co)
+{
+    struct character &c = world.chars[co];
+    c.skill[SK_RESIST][5] = r.range(0, 150);
+    c.skill[SK_IMMUN][5] = r.range(0, 150);
+    for (int sp : npc_spells) {
+        c.skill[sp][5] = r.range(0, 150);
+    }
+    c.armor = r.range(0, 80);
+    c.flags = (c.flags & ~CF_STONED) | (r.next(10) == 0 ? CF_STONED : 0);
+    c.data[CHD_QUEUEDSPELLS] = r.next(3) ? 0 : r.next(512);
+    for (int k = r.next(4); k > 0; k--) {
+        int in = new_item(r, r.next(8) ? npc_spells[r.next(10)] : 254, 0);
+        world.items[in].power = r.range(0, 200);
+        world.items[in].duration = r.range(1, 1000);
+        world.items[in].active = r.next(4) ? r.range(0, 1000) : world.items[in].duration / 2 + r.range(0, 1);
+        world.items[in].carried = co;
+        c.spell[r.next(20)] = in;
+    }
+}
+
+/* something to wear: placement, requirements, value */
+int wearable(Rng &r, int carrier)
+{
+    int in = new_item(r, r.range(1, 3000), r.next(2) ? IF_DONATE : 0);
+    struct item &it = world.items[in];
+    it.placement = placements[r.next((int)(sizeof(placements) / sizeof(placements[0])))] |
+                   (r.next(4) == 0 ? placements[r.next(11)] : 0);
+    bool demanding = r.next(3) == 0;
+    for (int m = 0; m < 5; m++) {
+        it.attrib[m][2] = demanding && r.next(3) == 0 ? r.range(1, 60) : 0;
+    }
+    for (int k = demanding ? r.next(3) : 0; k > 0; k--) {
+        it.skill[r.next(50)][2] = r.range(1, 60);
+    }
+    it.hp[2] = demanding && r.next(3) == 0 ? r.range(1, 200) : 0;
+    it.end[2] = demanding && r.next(3) == 0 ? r.range(1, 200) : 0;
+    it.mana[2] = demanding && r.next(3) == 0 ? r.range(1, 200) : 0;
+    it.value = r.range(0, 5000);
+    it.damage_state = r.next(4) ? 0 : r.range(1, 4);
+    it.carried = carrier;
+    return in;
+}
+
+/* a helper character (another NPC) standing at distance dist from cn */
+int helper_near(Rng &r, const std::vector<int> &pool, int cn, int dist)
+{
+    for (int k = 0; k < 20; k++) {
+        int co = pool[r.next((int)pool.size())];
+        if (co != cn && world.chars[co].used == USE_ACTIVE && !(world.chars[co].flags & (CF_BODY | CF_PLAYER))) {
+            lift(co);
+            stand(co, world.chars[cn].x + dist, world.chars[cn].y + r.range(-1, 1));
+            world.chars[co].attack_cn = 0;
+            world.chars[co].goto_x = 0;
+            world.chars[co].misc_action = DR_IDLE;
+            world.chars[co].hp[5] = max((int)world.chars[co].hp[5], 40);
+            world.chars[co].a_hp = world.chars[co].hp[5] * r.range(300, 1000);
+            return co;
+        }
+    }
+    return 0;
+}
+
+void set_high_stage(Rng &r, int stage, int cn, int co, int cc, int daylight_temp)
+{
+    struct character &c = world.chars[cn];
+    int ticker = world.globals->ticker;
+    switch (stage) {
+    case 0: /* panic expiry, self-destruct */
+        c.data[NPD_INVISATTACK] = r.next(3) == 0 ? 0 : r.next(2) ? ticker : ticker + r.range(-5, 5);
+        switch (r.next(4)) {
+        case 0:
+            c.data[NPD_DIEAT] = ticker - r.range(1, 50);
+            break;
+        case 1:
+            c.data[NPD_DIEAT] = r.range(1, TICKS * 60 * 15 - 1);
+            break;
+        case 2:
+            c.data[NPD_DIEAT] = ticker + r.range(1, 50);
+            break;
+        default:
+            break;
+        }
+        break;
+    case 1: /* heal ourselves */
+        give_magic(r, cn, true);
+        c.a_hp = c.hp[5] * (r.next(3) ? r.range(100, 700) : 600);
+        break;
+    case 2: /* garbage in the hand and in the last backpack slot */
+        c.data[NPD_GARBAGE] = r.range(1, 3);
+        for (int k = 0; k < 2; k++) {
+            if (r.next(3)) {
+                int in = new_item(r, r.range(1, 3000),
+                                  (r.next(2) ? IF_SHOPDESTROY : 0) | (r.next(3) ? IF_DONATE : 0) | IF_TAKE);
+                world.items[in].damage_state = r.next(3) ? 0 : r.range(1, 4);
+                world.items[in].current_damage = r.range(0, 1000);
+                world.items[in].current_age[0] = r.range(0, 1000);
+                world.items[in].carried = cn;
+                if (k == 0) {
+                    c.citem = in;
+                } else {
+                    c.item[39] = in;
+                }
+            }
+        }
+        break;
+    case 3: /* spells on ourselves when mana is high */
+        give_magic(r, cn, true);
+        if (r.next(2)) {
+            c.a_mana = max(c.a_mana, c.mana[5] * 851);
+        }
+        break;
+    case 4: /* endurance and mode */
+        c.data[NPD_JOBPRIO] = r.range(0, 3);
+        c.a_end = r.next(2) ? r.range(9000, 11000) : r.range(0, 40000);
+        c.mode = r.range(0, 2);
+        break;
+    case 5: /* make light in the dark */
+        give_magic(r, cn, r.next(2));
+        c.data[NPD_MAKELIGHT] = r.range(0, 3);
+        c.data[NPD_JOBPRIO] = r.range(0, 2);
+        light_around(c.x, c.y, r.next(2) ? r.range(15, 25) : r.range(0, 200));
+        world.globals->dlight = r.next(2) ? r.range(0, 30) : 255;
+        break;
+    case 6: /* our master is hurt */
+        give_magic(r, cn, true);
+        if (co) {
+            c.data[CHD_MASTER] = co;
+            world.chars[co].a_hp = world.chars[co].hp[5] * (r.next(3) ? r.range(100, 800) : 600);
+            give_defense(r, co);
+        }
+        break;
+    case 7: /* a friend is under attack */
+        give_magic(r, cn, true);
+        if (r.next(2)) {
+            c.a_mana = r.range(100000, 300000);
+        }
+        if (co) {
+            c.data[NPD_FRIENDHURT] = co;
+            world.chars[co].attack_cn = r.next(4) ? cc : 0;
+            world.chars[co].a_hp = world.chars[co].hp[5] * (r.next(3) ? r.range(300, 900) : r.next(2) ? 600 : 650);
+            world.chars[co].a_mana = r.range(0, 100000);
+            for (int sp : {SK_PROTECT, SK_ENHANCE, SK_BLESS}) {
+                world.chars[co].skill[sp][0] = r.next(2) ? r.range(1, 100) : 0;
+            }
+            give_defense(r, co);
+            for (int sp : {SK_PROTECT, SK_ENHANCE, SK_BLESS}) { /* the friend's spell as strong as ours */
+                if (r.next(3) == 0) {
+                    world.chars[co].skill[sp][5] = c.skill[sp][5];
+                }
+            }
+            if (cc && r.next(2)) {
+                npc_add_enemy(cn, cc, 1);
+            }
+            if (cc) {
+                give_defense(r, cc);
+            }
+        }
+        break;
+    case 8: /* fighting: potions and fight magic */
+        give_magic(r, cn, true);
+        c.attack_cn = r.next(5) ? cc : 0;
+        if (!c.attack_cn || r.next(4) == 0) {
+            c.data[NPD_INVISATTACK] = ticker + r.range(1, 100);
+        }
+        for (int k = r.next(3); k > 0; k--) {
+            Item pot = Item::create(r.next(2) ? IT_GREENLINGESSENCE : IT_RATLINGESSENCE);
+            if (pot) {
+                pot->carried = cn;
+                c.item[r.next(38)] = pot.nr();
+            }
+        }
+        c.data[NPD_STUNTIME] = ticker + r.range(-50, 50);
+        c.data[NPD_GHOSTTIME] = ticker - r.range(0, TICKS * 20);
+        c.weapon = r.range(0, 80);
+        c.a_hp = c.hp[5] * (r.next(4) ? r.range(300, 1000) : 600);
+        if (cc) {
+            give_defense(r, cc);
+        }
+        break;
+    case 9: /* panic: walk somewhere */
+        c.data[NPD_INVISATTACK] = ticker + r.range(1, 100);
+        c.goto_x = r.next(3) ? 0 : c.x + 1;
+        c.goto_y = c.y;
+        break;
+    case 10: /* follow someone */
+        if (co) {
+            if (r.next(2)) { /* where abs(x - master's y) can be small */
+                lift(cn);
+                stand(cn, 400, 400 + r.range(0, 3));
+                lift(co);
+                stand(co, c.x + r.range(-2, 2), c.y + r.range(-4, 4));
+            }
+            c.data[NPD_FOLLOW] = co;
+            c.attack_cn = r.next(6) ? 0 : cc;
+        }
+        break;
+    case 11: /* lights by daylight */
+    case 12: /* garbage on the ground, graves to put flowers on */
+        if (stage == 11) {
+            c.data[NPD_DAYLIGHT] = daylight_temp;
+        } else {
+            c.data[NPD_GARBAGE] = r.range(1, 2);
+        }
+        if (r.next(4) == 0) {
+            c.misc_action = r.next(2) ? DR_USE : DR_PICKUP;
+        }
+        world.globals->dlight = r.next(3) == 0 ? r.range(195, 205) : r.next(2) ? 255 : r.range(0, 100);
+        light_around(c.x, c.y, r.next(5) ? 200 : 0);
+        if (r.next(4) == 0) {
+            world.map[c.x + c.y * MAPX].flags ^= MF_INDOORS;
+        }
+        for (int k = r.range(1, 4); k > 0; k--) {
+            int m = free_near(r, c.x, c.y, r.next(3) ? 4 : 9);
+            if (!m) {
+                continue;
+            }
+            int kind = r.next(4);
+            int in = new_item(r,
+                              kind == 0   ? daylight_temp
+                              : kind == 1 ? IT_REDFLOWER
+                                          : r.range(1, 3000),
+                              r.next(4) ? IF_TAKE : 0);
+            if (kind == 3 || r.next(5) == 0) {
+                world.items[in].driver = IDR_TOMB;
+            }
+            put_item(in, m);
+            if (r.next(4) == 0) {
+                world.map[m].flags ^= MF_INDOORS;
+            }
+            if (r.next(4) == 0 && free_tile(m + 1) && cc) { /* the tile right of a grave taken */
+                lift(cc);
+                stand_on(cc, m + 1);
+            }
+        }
+        break;
+    }
+}
+
+/* the groups the Shiva probe changed, to put back */
+std::vector<std::pair<int, int>> shiva_saved;
+
+/* low priority: frustration, graves, shouts, the enemy's last position, rest,
+   doors, lights, patrol, random walk, resting position, greetings, Shiva */
+void set_low_stage(Rng &r, int stage, int cn, int co, int body, const std::vector<int> &pool)
+{
+    struct character &c = world.chars[cn];
+    int ticker = world.globals->ticker;
+    switch (stage) {
+    case 0: /* grave looting */
+        c.alignment = -r.range(1, 100);
+        if (r.next(5)) {
+            world.globals->flags |= GF_LOOTING;
+        }
+        if (r.next(3)) {
+            c.flags |= CF_ISLOOTING;
+        } else {
+            world.globals->ticker = (ticker & ~15) | ((cn + (r.next(4) == 0)) & 15); /* our turn, or not */
+        }
+        for (int n = 0; n < 20; n++) {
+            c.worn[n] = r.next(3) ? 0 : wearable(r, cn);
+        }
+        for (int m = 0; m < 5; m++) {
+            c.attrib[m][0] = r.range(0, 80);
+        }
+        for (int s = 0; s < 50; s++) {
+            c.skill[s][0] = r.next(3) ? r.range(0, 80) : c.skill[s][0];
+        }
+        c.hp[0] = r.range(0, 250);
+        c.end[0] = r.range(0, 250);
+        c.mana[0] = r.range(0, 250);
+        if (r.next(4) == 0) { /* a full backpack */
+            for (int n = 0; n < 40; n++) {
+                if (!c.item[n]) {
+                    c.item[n] = new_item(r, r.range(1, 3000), 0);
+                    world.items[c.item[n]].carried = cn;
+                }
+            }
+        }
+        c.item[38] = r.next(5) == 0 ? new_item(r, 1, 0) : (c.item[38] && r.next(2) ? c.item[38] : 0);
+        if (r.next(5) == 0) {
+            c.citem = new_item(r, r.range(1, 3000), 0);
+            world.items[c.citem].carried = cn;
+        }
+        if (body) {
+            struct character &b = world.chars[body];
+            for (int n = 0; n < 20; n++) {
+                b.worn[n] = r.next(2) ? 0 : wearable(r, body);
+            }
+            for (int n = 0; n < 40; n++) {
+                int kind = r.next(8);
+                b.item[n] = kind == 0   ? wearable(r, body)
+                            : kind == 1 ? Item::create(r.next(2) ? IT_GREENLINGESSENCE : IT_RATLINGESSENCE).nr()
+                                        : 0;
+            }
+            b.gold = r.next(2) ? r.range(1, 100000) : 0;
+            int dirs[][3] = {{1, 0, DX_RIGHT}, {-1, 0, DX_LEFT}, {0, -1, DX_UP}, {0, 1, DX_DOWN}};
+            int k = r.next(4);
+            int m = r.next(3) ? c.x + dirs[k][0] + (c.y + dirs[k][1]) * MAPX : free_near(r, c.x, c.y, 6);
+            if (m && !world.map[m].it && !world.map[m].ch && !(world.map[m].flags & MF_MOVEBLOCK)) {
+                int in = new_item(r, IT_TOMBSTONE, 0);
+                world.items[in].driver = IDR_TOMB;
+                world.items[in].data[IDD_TOMB_BODY] = body;
+                put_item(in, m);
+                c.dir = r.next(3) ? dirs[k][2] : r.range(1, 8);
+                if (r.next(5) == 0) {
+                    memmove(c.text[9] + sizeof(int), c.text[9], sizeof(c.text[9]) - sizeof(int));
+                    memcpy(c.text[9], &in, sizeof(int));
+                }
+            }
+            light_around(c.x, c.y, 200);
+        }
+        break;
+    case 1: /* someone shouted for help */
+        c.data[NPD_SHOUTTIME] = r.next(5) ? ticker - (r.next(3) ? r.range(0, TICKS * 130) : TICKS * 120) : 0;
+        c.data[NPD_SHOUTPOS] = r.next(4) ? c.x + r.range(-10, 10) + (c.y + r.range(-10, 10)) * MAPX : 0;
+        break;
+    case 2: /* the enemy's last known position */
+        c.data[NPD_ENEMYPOSTIME] = r.next(5) ? ticker - r.range(0, TICKS * 35) : 0;
+        c.data[NPD_ENEMYPOS] = c.x + r.range(-10, 10) + (c.y + r.range(-10, 10)) * MAPX;
+        c.data[NPD_FRUST] = r.range(0, 25);
+        break;
+    case 3: /* hurt: rest */
+        c.a_hp = c.hp[5] * r.range(500, 1000);
+        break;
+    case 4: /* doors to close */
+    case 5: /* lights to keep burning */
+        for (int n = 0; n < 4; n++) {
+            int m = r.next(3) ? free_near(r, c.x, c.y, 8) : 0;
+            if (stage == 5 && r.next(8) == 0) {
+                m = MAPX * MAPY + r.range(0, 5);
+            }
+            c.data[(stage == 4 ? NPD_DOOR1ST : NPD_LIGHT1ST) + n] = m;
+            if (m && m < MAPX * MAPY && r.next(4)) {
+                int in = new_item(r, r.range(1, 3000), 0);
+                world.items[in].active = r.next(2) ? r.range(1, 100) : 0;
+                put_item(in, m);
+            }
+            if (m && m < MAPX * MAPY && stage == 4 && co && r.next(4) == 0) {
+                static const int around[] = {0, 1, -1, MAPX, -MAPX};
+                int a = m + around[r.next(5)];
+                if (!world.map[a].ch && !(world.map[a].flags & MF_MOVEBLOCK)) {
+                    lift(co);
+                    stand_on(co, a);
+                    if (r.next(2)) {
+                        world.map[a].to_ch = world.map[a].ch;
+                        world.map[a].ch = 0;
+                    }
+                }
+            }
+        }
+        break;
+    case 6: /* patrol */
+        for (int n = NPD_PATROL1ST; n <= NPD_PATROLLAST; n++) {
+            c.data[n] = n == NPD_PATROL1ST || r.next(3) ? c.x + r.range(-8, 8) + (c.y + r.range(-8, 8)) * MAPX : 0;
+        }
+        c.data[NPD_NEXTSTOP] = r.range(8, 20);
+        c.data[NPD_RESTTIME] = ticker + r.range(-20, 20);
+        c.data[NPD_PATROLREST] = r.next(2) ? 0 : r.range(1, 100);
+        c.data[NPD_FRUST] = r.range(0, 25);
+        if (r.next(3) == 0) { /* standing near the next stop */
+            int n = c.data[NPD_NEXTSTOP] >= 10 && c.data[NPD_NEXTSTOP] <= 18 ? c.data[NPD_NEXTSTOP] : 10;
+            c.data[n] = c.x + r.range(-3, 3) + (c.y + r.range(-2, 2)) * MAPX;
+        }
+        break;
+    case 7: /* random walk */
+        c.data[NPD_RANDWALK] = r.range(1, 4);
+        c.data[NPD_ELAPSED] = r.range(-1, 2);
+        c.data[NPD_RANDWALKDIST] = r.next(2) ? 0 : r.range(1, 6);
+        c.data[NPD_RESTPOS] = r.next(3) ? c.x + r.range(-12, 12) + (c.y + r.range(-12, 12)) * MAPX : 0;
+        if (r.next(4) == 0) { /* the way back blocked */
+            int m = c.data[NPD_RESTPOS];
+            for (int o : {0, 1, -1, MAPX, -MAPX}) {
+                if (m + o > 0 && m + o < MAPX * MAPY && r.next(2) && !world.map[m + o].it) {
+                    put_item(new_item(r, r.range(1, 3000), IF_MOVEBLOCK), m + o);
+                }
+            }
+        }
+        break;
+    case 8: /* the resting position and direction */
+        c.data[NPD_RESTPOS] = r.next(4) ? c.x + c.y * MAPX : c.x + r.range(-3, 3) + (c.y + r.range(-3, 3)) * MAPX;
+        c.data[NPD_RESTDIR] = r.range(0, 9);
+        c.dir = r.range(1, 8);
+        break;
+    case 9: /* greetings forgotten after five minutes */
+        c.data[NPD_GREETTIME] = ticker - (r.next(3) ? r.range(0, TICKS * 60 * 6) : TICKS * 60 * 5);
+        c.data[NPD_TALK1ST] = r.next(2) ? 0 : r.range(1, 3000);
+        for (int n = NPD_TALK1ST + 1; n <= NPD_TALKLAST; n++) {
+            c.data[n] = r.range(0, 3000);
+        }
+        break;
+    case 10: { /* Shiva's candles */
+        c.data[NPD_SPECIALSUB] = NSS_SHIVA;
+        c.mana[5] = r.range(20, 120);
+        c.a_mana = c.mana[5] * (r.next(4) ? r.range(901, 1000) : r.range(500, 900));
+        world.globals->mdtime = r.next(2) ? r.range(0, 2000) : r.range(2001, 28800);
+        world.globals->mdday = r.range(1, 40);
+        c.data[0] = world.globals->mdday + r.range(-12, 3);
+        static const int candles[][2] = {{446, 347}, {450, 351}, {457, 348}, {457, 340}, {449, 340}};
+        for (const auto &p : candles) {
+            int m = p[0] + p[1] * MAPX;
+            int in = world.map[m].it;
+            if (!in && r.next(2)) {
+                in = new_item(r, r.range(1, 3000), 0);
+                put_item(in, m);
+            }
+            if (in) {
+                world.items[in].active = r.next(2) ? r.range(1, 1000) : 0;
+                world.items[in].light[0] = r.range(0, 60);
+                world.items[in].light[1] = r.range(0, 60);
+            }
+        }
+        /* how many of its monsters are about (respawning ones don't count): the world's are
+           hidden for the probe, then up to 16 others join */
+        for (int n = 1; n < MAXCHARS; n++) {
+            if (world.chars[n].used == USE_ACTIVE && world.chars[n].data[CHD_GROUP] == 27 &&
+                !(world.chars[n].flags & (CF_BODY | CF_RESPAWN))) {
+                shiva_saved.push_back({n, 27});
+                world.chars[n].data[CHD_GROUP] = 0;
+            }
+        }
+        int want = r.next(3) == 0 ? r.range(15, 16) : r.range(0, 14);
+        for (int tries = 0; want > 0 && tries < 2000; tries++) {
+            int x = pool[r.next((int)pool.size())];
+            if (world.chars[x].used == USE_ACTIVE && x != cn &&
+                !(world.chars[x].flags & (CF_PLAYER | CF_BODY | CF_RESPAWN)) && world.chars[x].data[CHD_GROUP] != 27) {
+                shiva_saved.push_back({x, (int)world.chars[x].data[CHD_GROUP]});
+                world.chars[x].data[CHD_GROUP] = 27;
+                want--;
+            }
+        }
+        break;
+    }
+    }
+}
+
+std::vector<int> generic_npcs(void)
+{
+    std::vector<int> out;
+    for (int cn : chars_where(is_npc, 4000)) {
+        if (!world.chars[cn].data[NPD_SPECIAL] && world.chars[cn].temp != CT_COMPANION && world.chars[cn].x > 20 &&
+            world.chars[cn].y > 20 && world.chars[cn].x < MAPX - 20 && world.chars[cn].y < MAPY - 20) {
+            out.push_back(cn);
+        }
+    }
+    return out;
+}
+
+void npc_test_start(void)
+{
+    game().item_pool.init();
+    game().pathfinder.init();
+    ensure_see_map();
+    cycle_to_zero();
+    world.globals->ticker = 400000;
+}
+
+} // namespace
+
+TEST_CASE("characterize: the generic brain's high driver, branch by branch")
+{
+    OpenWorld w;
+    srandom(31);
+    npc_test_start();
+    Digest d;
+    Rng r(0x61b4);
+
+    const int litan = 1344;
+    std::vector<int> npcs = generic_npcs();
+    REQUIRE(npcs.size() > 300);
+    int daylight_temp = 0;
+    for (int cn = 1; cn < MAXCHARS && !daylight_temp; cn++) {
+        if (world.chars[cn].used == USE_ACTIVE && world.chars[cn].data[NPD_DAYLIGHT]) {
+            daylight_temp = world.chars[cn].data[NPD_DAYLIGHT];
+        }
+    }
+    REQUIRE(daylight_temp);
+
+    capture_stderr([&] {
+        Listener l(MAXPLAYER - 1);
+        l.attach(litan);
+        for (int probe = 0; probe < 700; probe++) {
+            int cn = npcs[r.next((int)npcs.size())];
+            if (world.chars[cn].used != USE_ACTIVE || (world.chars[cn].flags & CF_BODY)) {
+                continue;
+            }
+            calm(cn);
+            world.globals->ticker += r.range(1, 40);
+            world.globals->dlight = 255;
+            light_around(world.chars[cn].x, world.chars[cn].y, 200);
+            lift(litan);
+            stand(litan, world.chars[cn].x + 3, world.chars[cn].y);
+            world.chars[litan].a_hp = world.chars[litan].hp[5] * 1000;
+            int co = r.next(8) ? helper_near(r, npcs, cn, r.range(1, 12)) : litan;
+            int cc = r.next(8) ? helper_near(r, npcs, cn, r.range(1, 4)) : litan;
+            if (cc == co) {
+                cc = 0;
+            }
+            int target = r.next(13);
+            d.add(target);
+            for (int stage = 0; stage < 13; stage++) {
+                if (stage == target || (stage > target && r.next(4) == 0)) {
+                    set_high_stage(r, stage, cn, co, cc, daylight_temp);
+                }
+            }
+            int x = world.chars[cn].x, y = world.chars[cn].y;
+            std::vector<int> who = {cn, litan};
+            for (int k : {co, cc}) {
+                if (k && k != litan) {
+                    who.push_back(k);
+                }
+            }
+            unsigned int held = world.chars[cn].citem, last = world.chars[cn].item[39];
+            for (int round = 0; round < 2; round++) {
+                if (world.chars[cn].used != USE_ACTIVE) {
+                    break;
+                }
+                d.add(npc_brain(0).high(Character(cn)));
+                fold_probe(d, who, x, y, l);
+                fold_item(d, held);
+                fold_item(d, last);
+            }
+        }
+
+        /* ghost companions: a wrong master, a neglectful one, a good one */
+        for (int k = 0; k < 24; k++) {
+            Character gc = Character::create(CT_COMPANION, 0);
+            REQUIRE(gc);
+            lift(litan);
+            stand(litan, 300 + 6 * k, 320);
+            stand(gc.nr(), 302 + 6 * k, 320);
+            gc->data[CHD_MASTER] = k % 6 == 0 ? 0 : litan;
+            world.chars[litan].data[CHD_COMPANION] = k % 3 == 1 ? 0 : gc.nr();
+            gc->data[NPD_NOSEEMASTER] = world.globals->ticker + r.range(-30, 30);
+            gc->data[NPD_DIEAT] = k % 4 == 3 ? world.globals->ticker + 100 : 0;
+            d.add(npc_brain(0).high(gc));
+            fold_probe(d, {gc.nr(), litan}, 302 + 6 * k, 320, l);
+            world.chars[litan].data[CHD_COMPANION] = 0;
+        }
+    });
+    CHECK(d.h == 4928219428715180869ULL);
+}
+
+TEST_CASE("characterize: the generic brain's low driver, branch by branch")
+{
+    OpenWorld w;
+    srandom(37);
+    npc_test_start();
+    Digest d;
+    Rng r(0x10e7);
+
+    const int litan = 1344;
+    std::vector<int> npcs = generic_npcs();
+    REQUIRE(npcs.size() > 300);
+
+    capture_stderr([&] {
+        Listener l(MAXPLAYER - 1);
+        l.attach(litan);
+        for (int probe = 0; probe < 900; probe++) {
+            int cn = npcs[r.next((int)npcs.size())];
+            if (world.chars[cn].used != USE_ACTIVE || (world.chars[cn].flags & CF_BODY)) {
+                continue;
+            }
+            calm(cn);
+            world.globals->ticker += r.range(1, 40);
+            world.globals->dlight = 255;
+            light_around(world.chars[cn].x, world.chars[cn].y, 200);
+            lift(litan);
+            stand(litan, world.chars[cn].x + 4, world.chars[cn].y + 1);
+            int co = helper_near(r, npcs, cn, r.range(2, 6));
+            int body = 0;
+            int target = r.next(3) == 0 ? 0 : r.next(11);
+            if (target == 0) {
+                Character b = Character::create(world.chars[npcs[r.next((int)npcs.size())]].temp, 0);
+                REQUIRE(b);
+                b->flags |= CF_BODY;
+                body = b.nr();
+            }
+            d.add(target);
+            static const int actions[] = {ERR_SUCCESS, ERR_FAILED, 0};
+            world.chars[cn].last_action = actions[r.next(3)];
+            world.chars[cn].data[NPD_FRUST] = r.next(3) ? 0 : r.range(0, 25);
+            for (int stage = 0; stage < 11; stage++) {
+                if (stage == target || (stage > target && r.next(4) == 0)) {
+                    set_low_stage(r, stage, cn, co, body, npcs);
+                }
+            }
+            int x = world.chars[cn].x, y = world.chars[cn].y;
+            std::vector<int> who = {cn, litan};
+            if (co) {
+                who.push_back(co);
+            }
+            if (body) {
+                who.push_back(body);
+            }
+            for (int round = 0; round < (target == 0 ? 12 : 3); round++) {
+                if (world.chars[cn].used != USE_ACTIVE) {
+                    break;
+                }
+                npc_brain(0).low(Character(cn));
+                fold_probe(d, who, x, y, l);
+                if (target == 10) { /* where Shiva's summons appear */
+                    for (int m = 445 + 336 * MAPX; m < 460 + 355 * MAPX; m++) {
+                        if (m % MAPX >= 440 && m % MAPX < 465 && world.map[m].ch) {
+                            d.add(m);
+                            fold_char(d, world.map[m].ch);
+                        }
+                    }
+                }
+                world.chars[cn].misc_action = DR_IDLE;
+                world.chars[cn].goto_x = 0;
+            }
+            for (auto it = shiva_saved.rbegin(); it != shiva_saved.rend(); ++it) {
+                world.chars[it->first].data[CHD_GROUP] = it->second;
+            }
+            shiva_saved.clear();
+        }
+    });
+    CHECK(d.h == 6241308355028656192ULL);
+}
+
+TEST_CASE("characterize: the action drivers after the brain has decided")
+{
+    OpenWorld w;
+    srandom(41);
+    npc_test_start();
+    Digest d;
+    Rng r(0xac71);
+
+    const int litan = 1344, dorun = 1;
+    std::vector<int> npcs = generic_npcs();
+    REQUIRE(npcs.size() > 300);
+
+    capture_stderr([&] {
+        Listener l(MAXPLAYER - 1);
+        l.attach(litan);
+        for (int probe = 0; probe < 500; probe++) {
+            bool as_player = r.next(6) == 0;
+            int cn = as_player ? dorun : npcs[r.next((int)npcs.size())];
+            if (as_player) { /* logged out in the test world: put him on the map first */
+                lift(dorun);
+                stand(dorun, world.chars[npcs[probe % npcs.size()]].x + 1, world.chars[npcs[probe % npcs.size()]].y);
+                world.chars[dorun].data[CHD_FOLLOWSUSPEND] =
+                        world.globals->ticker - (r.next(3) ? r.range(0, TICKS * 20) : TICKS * 15);
+            }
+            if (world.chars[cn].used != USE_ACTIVE || (world.chars[cn].flags & CF_BODY)) {
+                continue;
+            }
+            if (!as_player) {
+                calm(cn);
+            }
+            struct character &c = world.chars[cn];
+            world.globals->ticker += r.range(1, 40);
+            light_around(c.x, c.y, 200);
+            lift(litan);
+            stand(litan, c.x + r.range(1, 2), c.y + r.range(-1, 1));
+            int co = helper_near(r, npcs, cn, as_player ? r.range(2, 8) : r.range(1, 3));
+            if (as_player) {
+                world.chars[dorun].data[CHD_FOLLOWING] = r.next(2) ? co : 0;
+            }
+            static const int actions[] = {DR_IDLE, DR_DROP, DR_PICKUP,      DR_GIVE,       DR_USE,        DR_BOW,
+                                          DR_WAVE, DR_TURN, DR_SINGLEBUILD, DR_AREABUILD1, DR_AREABUILD2, 99};
+            c.misc_action = actions[r.next(12)];
+            c.dir = r.range(1, 8);
+            int m = free_near(r, c.x, c.y, r.next(3) ? 1 : 5);
+            c.misc_target1 = m ? m % MAPX : r.range(0, 5);
+            c.misc_target2 = m ? m / MAPX : r.range(0, 5);
+            if (c.misc_action == DR_GIVE) {
+                c.misc_target1 = r.next(4) ? litan : co;
+            }
+            if (c.misc_action == DR_DROP || c.misc_action == DR_GIVE || r.next(5) == 0) {
+                c.citem = r.next(5) ? new_item(r, r.range(1, 3000), IF_TAKE) : 0;
+                if (c.citem) {
+                    world.items[c.citem].carried = cn;
+                }
+            }
+            if (m && (c.misc_action == DR_PICKUP || c.misc_action == DR_USE) && r.next(4)) {
+                int in = new_item(r, r.range(1, 3000), r.next(2) ? IF_TAKE : IF_USE);
+                world.items[in].driver = r.next(4) ? 0 : IDR_DOOR;
+                put_item(in, m);
+            }
+            switch (r.next(8)) {
+            case 0:
+                c.use_nr = r.range(1, 59);
+                if (r.next(2)) {
+                    int in = new_item(r, r.range(1, 3000), IF_USE);
+                    world.items[in].carried = cn;
+                    if (c.use_nr < 20) {
+                        c.worn[c.use_nr] = in;
+                    } else {
+                        c.item[c.use_nr - 20] = in;
+                    }
+                }
+                break;
+            case 1:
+                give_magic(r, cn, true);
+                c.skill_nr = npc_spells[r.next(10)];
+                c.skill_target1 = r.next(2) ? cn : litan;
+                break;
+            case 2:
+                c.goto_x = c.x + r.range(-4, 4);
+                c.goto_y = c.y + r.range(-4, 4);
+                break;
+            case 3:
+                c.attack_cn = r.next(2) ? litan : co;
+                break;
+            default:
+                break;
+            }
+            std::vector<int> who = {cn, litan};
+            if (co) {
+                who.push_back(co);
+            }
+            int x = c.x, y = c.y;
+            driver(cn);
+            fold_probe(d, who, x, y, l);
+            run_ticks(who, r.range(1, 6));
+            fold_probe(d, who, x, y, l);
+            c.attack_cn = 0;
+            c.goto_x = 0;
+            world.chars[litan].attack_cn = 0;
+            if (co) {
+                world.chars[co].attack_cn = 0;
+            }
+        }
+        world.chars[dorun].data[CHD_FOLLOWING] = 0;
+    });
+    CHECK(d.h == 16533082386924556357ULL);
+}
+
+TEST_CASE("characterize: Grolmy, the city attackers, Malte and the shops, state by state")
+{
+    OpenWorld w;
+    srandom(43);
+    npc_test_start();
+    Digest d;
+    Rng r(0x9a3d);
+
+    const int litan = 1344;
+    std::vector<int> npcs = generic_npcs();
+    REQUIRE(npcs.size() > 300);
+
+    capture_stderr([&] {
+        Listener l(MAXPLAYER - 1);
+        l.attach(litan);
+
+        /* Grolmy: whom it saw, who got hurt, who attacked it, where it is on its run */
+        std::vector<int> grolms;
+        for (int t : templates_with(NPD_SPECIAL, NSP_STUNRUN)) {
+            for (int k = 0; k < 4; k++) {
+                Npc g = Npc::spawn(t, 0);
+                if (g) {
+                    grolms.push_back(g.nr());
+                }
+            }
+        }
+        REQUIRE(grolms.size() >= 4);
+        static const int places[][2] = {{220, 327}, {264, 317}, {217, 349}, {240, 330}, {300, 300}};
+        for (int probe = 0; probe < 300; probe++) {
+            int cn = grolms[r.next((int)grolms.size())];
+            if (world.chars[cn].used != USE_ACTIVE || (world.chars[cn].flags & CF_BODY)) {
+                continue;
+            }
+            struct character &c = world.chars[cn];
+            world.globals->ticker += r.range(1, 40);
+            int ticker = world.globals->ticker;
+            const int *p = places[r.next(5)];
+            lift(cn);
+            stand(cn, p[0] + r.range(-3, 3), p[1] + r.range(-3, 3));
+            light_around(c.x, c.y, 200);
+            for (int n = 0; n < 20; n++) {
+                c.spell[n] = 0;
+            }
+            give_magic(r, cn, true);
+            c.hp[5] = max((int)c.hp[5], 40);
+            c.a_hp = c.hp[5] * (r.next(4) ? r.range(300, 1000) : 666);
+            c.a_end = r.range(0, 30000);
+            c.mana[5] = r.range(20, 120);
+            if (r.next(3) == 0) {
+                c.a_mana = c.mana[5] * r.range(0, 130);
+            }
+            c.dir = r.range(1, 8);
+            std::vector<int> who = {cn, litan};
+            for (int n = 0; n < 20; n++) {
+                c.data[SR_SEEN1ST + n] = 0;
+                c.data[SR_SEENTIME1ST + n] = ticker - r.range(0, TICKS * 3);
+            }
+            for (int k = r.next(6); k > 0; k--) {
+                int co;
+                if (r.next(3) == 0) { /* a fellow Grolmy */
+                    co = grolms[r.next((int)grolms.size())];
+                    if (co == cn || world.chars[co].used != USE_ACTIVE) {
+                        continue;
+                    }
+                    lift(co);
+                    stand(co, c.x + r.range(-6, 6), c.y + r.range(-6, 6));
+                    world.chars[co].a_hp = world.chars[co].hp[5] * r.range(200, 1000);
+                } else {
+                    co = r.next(3) ? helper_near(r, npcs, cn, r.range(1, 8)) : litan;
+                    if (!co) {
+                        continue;
+                    }
+                    if (co == litan) {
+                        lift(litan);
+                        stand(litan, c.x + r.range(-6, 6), c.y + r.range(-6, 6));
+                    }
+                }
+                give_defense(r, co);
+                if (r.next(3) == 0) { /* stunned or blessed already */
+                    int in = new_item(r, r.next(2) ? SK_STUN : SK_BLESS, 0);
+                    world.items[in].carried = co;
+                    world.chars[co].spell[r.next(20)] = in;
+                }
+                c.data[SR_SEEN1ST + r.next(20)] = co;
+                if (r.next(3) == 0) {
+                    int n = r.next(5);
+                    c.data[SR_HURT1ST + n] = co;
+                    c.data[SR_HURTTIME1ST + n] = ticker - r.range(0, TICKS * 3);
+                }
+                if (r.next(4) == 0) {
+                    c.data[SR_ATTACKER] = co;
+                    c.data[SR_ATTACKTIME] = ticker - r.range(0, TICKS * 3);
+                }
+                who.push_back(co);
+            }
+            if (r.next(6) == 0) { /* attacked by someone it hasn't seen */
+                c.data[SR_ATTACKER] = litan;
+            }
+            c.data[SR_STATE] = r.range(0, 2);
+            c.data[SR_HOMETIME] = r.next(4) == 0 ? 0 : ticker - r.range(0, TICKS * 60 * 70);
+            c.data[SR_SLOWTIME] = ticker - r.range(0, TICKS * 20);
+            if (r.next(3) == 0) {
+                c.citem = new_item(r, r.range(1, 3000), 0);
+                world.items[c.citem].carried = cn;
+            } else {
+                c.citem = 0;
+            }
+            int x = c.x, y = c.y;
+            d.add(npc_brain(Character(cn)).high(Character(cn)));
+            npc_brain(Character(cn)).low(Character(cn));
+            fold_probe(d, who, x, y, l);
+        }
+
+        /* the city attackers: on their way, waiting for midnight */
+        std::vector<int> attackers;
+        for (int t : templates_with(NPD_SPECIAL, NSP_CITYATTACK)) {
+            for (int k = 0; k < 3; k++) {
+                Npc a = Npc::spawn(t, 0);
+                if (a) {
+                    attackers.push_back(a.nr());
+                }
+            }
+        }
+        REQUIRE(attackers.size() >= 3);
+        static const int stops[][2] = {{456, 356}, {447, 356}, {447, 362}, {474, 362}, {474, 362},
+                                       {486, 362}, {509, 362}, {526, 362}, {531, 386}, {534, 403}};
+        for (int probe = 0; probe < 200; probe++) {
+            int cn = attackers[r.next((int)attackers.size())];
+            if (world.chars[cn].used != USE_ACTIVE || (world.chars[cn].flags & CF_BODY)) {
+                continue;
+            }
+            struct character &c = world.chars[cn];
+            world.globals->ticker += r.range(1, 40);
+            int state = r.range(0, 10);
+            const int *p = stops[min(state, 9)];
+            lift(cn);
+            stand(cn, p[0] + (r.next(2) ? r.range(-2, 2) : r.range(-10, 10)), p[1] + r.range(-2, 2));
+            light_around(c.x, c.y, 200);
+            c.data[CA_STATE] = state;
+            c.data[CA_FAILEDMOVES] = r.range(0, 12);
+            world.globals->mdtime = r.next(2) ? 28800 * r.range(0, 2) + r.range(0, 25) : r.range(0, 28799);
+            for (int n = 0; n < 20; n++) {
+                c.spell[n] = 0;
+            }
+            give_magic(r, cn, r.next(2));
+            c.hp[5] = max((int)c.hp[5], 40);
+            c.a_hp = c.hp[5] * r.range(300, 1000);
+            c.a_end = r.range(0, 30000);
+            c.mode = r.range(0, 2);
+            int co = r.next(2) ? helper_near(r, npcs, cn, r.range(1, 3)) : 0;
+            c.attack_cn = co;
+            c.goto_x = 0;
+            c.data[NPD_STUNTIME] = world.globals->ticker + r.range(-50, 50);
+            c.data[NPD_GHOSTTIME] = world.globals->ticker - r.range(0, TICKS * 20);
+            c.weapon = r.range(0, 80);
+            std::vector<int> who = {cn, litan};
+            if (co) {
+                give_defense(r, co);
+                who.push_back(co);
+            }
+            int x = c.x, y = c.y;
+            d.add(npc_brain(Character(cn)).high(Character(cn)));
+            fold_probe(d, who, x, y, l);
+            for (int k = 0; k < 3; k++) {
+                c.goto_x = 0;
+                npc_brain(Character(cn)).low(Character(cn));
+                fold_probe(d, who, x, y, l);
+            }
+            c.attack_cn = 0;
+        }
+
+        /* Malte's farewell, line by line */
+        std::vector<int> maltes = templates_with(NPD_SPECIAL, NSP_MALTE);
+        REQUIRE(!maltes.empty());
+        for (int probe = 0; probe < 40; probe++) {
+            Npc m = Npc::spawn(maltes[r.next((int)maltes.size())], 0);
+            REQUIRE(m);
+            lift(m.nr());
+            stand(m.nr(), 400 + r.range(0, 20), 400);
+            lift(litan);
+            stand(litan, m.x() + 1, m.y());
+            world.globals->ticker += r.range(1, 40);
+            m->data[MALTE_SAVER] = litan;
+            m->data[MALTE_STATE] = r.range(0, 7);
+            m->data[MALTE_TIMER] = world.globals->ticker + r.range(-20, 20);
+            int x = m.x(), y = m.y();
+            for (int k = 0; k < 3; k++) {
+                if (m->used != USE_ACTIVE) {
+                    break;
+                }
+                npc_brain(Character(m.nr())).low(Character(m.nr()));
+                fold_probe(d, {m.nr(), litan}, x, y, l);
+                world.globals->ticker += r.range(0, TICKS * 10);
+            }
+            if (m->used == USE_ACTIVE) {
+                game().map.remove(Character(m.nr()));
+                Character(m.nr()).destroy_items();
+                m->used = USE_EMPTY;
+            }
+        }
+
+        /* the shops: restocked, cleaned up, full */
+        std::vector<int> merchants;
+        for (int cn : npcs) {
+            if (world.chars[cn].flags & CF_MERCHANT) {
+                merchants.push_back(cn);
+            }
+        }
+        REQUIRE(merchants.size() >= 5);
+        for (int probe = 0; probe < 120; probe++) {
+            int cn = merchants[r.next((int)merchants.size())];
+            struct character &c = world.chars[cn];
+            bool full = r.next(2);
+            for (int n = 0; n < 40; n++) {
+                int kind = full ? 1 + r.next(5) : r.next(6);
+                if (kind == 0) {
+                    c.item[n] = 0;
+                } else if (kind == 1 && c.data[r.next(10)]) {
+                    int temp = c.data[r.next(10)];
+                    if (temp > 0 && temp < MAXTITEM && world.item_templates[temp].used != USE_EMPTY) {
+                        Item it = Item::create(temp);
+                        if (it) {
+                            it->carried = cn;
+                            c.item[n] = it.nr();
+                        }
+                    }
+                }
+                if (kind == 2 || (!c.item[n] && (full || r.next(2)))) {
+                    int in = new_item(r, r.range(1, 3000),
+                                      (r.next(3) ? 0 : IF_SHOPDESTROY) | (r.next(2) ? IF_DONATE : 0));
+                    world.items[in].damage_state = r.next(4) ? 0 : r.range(1, 4);
+                    world.items[in].current_damage = r.range(0, 500);
+                    world.items[in].current_age[1] = r.range(0, 500);
+                    world.items[in].value = r.range(0, 5000);
+                    world.items[in].carried = cn;
+                    c.item[n] = in;
+                }
+            }
+            unsigned int before[40];
+            memcpy(before, c.item, sizeof(before));
+            update_shop(cn);
+            fold_probe(d, {cn}, c.x, c.y, l);
+            for (unsigned int in : before) { /* donated or thrown away */
+                fold_item(d, in);
+            }
+        }
+    });
+    CHECK(d.h == 11624173186739890892ULL);
+}
+
+TEST_CASE("characterize: the generic brain's message handlers, case by case")
+{
+    OpenWorld w;
+    srandom(47);
+    npc_test_start();
+    game().riddles.init();
+    Digest d;
+    Rng r(0x3e55);
+
+    const int litan = 1344, dorun = 1;
+    std::vector<int> npcs = generic_npcs();
+    REQUIRE(npcs.size() > 300);
+    std::vector<int> uniques = unique_templates();
+    REQUIRE(uniques.size() > 10);
+    const int black_candle = world.char_templates[CT_CANDLEGUARD].data[NPD_WANTITEM];
+    REQUIRE(black_candle);
+    static const int types[] = {NT_GOTHIT, NT_GOTMISS, NT_DIDHIT, NT_DIDMISS, NT_DIDKILL, NT_GOTEXP, NT_SEEKILL,
+                                NT_SEEHIT, NT_SEEMISS, NT_GIVE,   NT_SEE,     NT_DIED,    NT_SHOUT,  NT_HITME};
+
+    capture_stderr([&] {
+        Listener l(MAXPLAYER - 1);
+        l.attach(litan);
+        for (int probe = 0; probe < 1400; probe++) {
+            int cn = npcs[r.next((int)npcs.size())];
+            if (world.chars[cn].used != USE_ACTIVE || (world.chars[cn].flags & CF_BODY)) {
+                continue;
+            }
+            struct character &c = world.chars[cn];
+            calm(cn);
+            int temp = c.temp;
+            char name[sizeof(c.name)];
+            memcpy(name, c.name, sizeof(name));
+            world.globals->ticker += r.range(1, 40);
+            int ticker = world.globals->ticker;
+            light_around(c.x, c.y, r.next(8) ? 200 : 0);
+            c.data[CHD_AWAKE] = r.next(6) ? TICKS * 60 : 0;
+            world.globals->flags = (world.globals->flags & ~GF_CLOSEENEMY) | (r.next(2) ? GF_CLOSEENEMY : 0);
+
+            /* the other side: a player or another NPC, the third party another NPC */
+            bool to_player = r.next(3) != 0;
+            int co = to_player ? (r.next(4) ? litan : dorun) : helper_near(r, npcs, cn, r.range(1, 8));
+            if (!co) {
+                continue;
+            }
+            if (to_player) {
+                lift(co);
+                stand(co, c.x + r.range(1, 8), c.y + r.range(-2, 2));
+                world.chars[co].kindred = (r.next(2) ? KIN_SEYAN_DU : 0) | (r.next(3) ? 0 : KIN_TEMPLAR) |
+                                          (r.next(4) ? 0 : KIN_ARCHTEMPLAR) | (r.next(3) ? 0 : KIN_PURPLE);
+                world.chars[co].skill[SK_STUN][0] = r.next(2) ? 0 : r.range(1, 20);
+                world.chars[co].skill[SK_CURSE][0] = r.next(2) ? 0 : r.range(1, 20);
+            }
+            int cc = helper_near(r, npcs, cn, r.range(1, 6));
+            if (cc == co) {
+                cc = 0;
+            }
+            int co_temp = world.chars[co].temp, cc_temp = cc ? (int)world.chars[cc].temp : 0;
+            if (r.next(8) == 0) { /* someone the NPC can't see */
+                light_around(world.chars[co].x, world.chars[co].y, 0);
+            }
+            world.chars[co].alignment = r.range(-1000, 1000);
+            if (cc) {
+                world.chars[cc].alignment = world.chars[co].alignment + 50 + r.range(-2, 2);
+            }
+            c.data[CHD_GROUP] = r.next(6) == 0   ? (int)world.chars[co].data[CHD_GROUP]
+                                : r.next(4) == 0 ? 1
+                                                 : r.range(2, 40);
+            if (r.next(6) == 0) {
+                world.chars[co].data[CHD_GROUP] = r.next(2) ? 0x10000 + r.range(1, 100) : 27;
+            }
+            c.points_tot = r.range(0, 100000);
+            world.chars[co].points_tot = r.next(2) ? r.range(0, 100000) : (c.points_tot + 500) * 25 + r.range(-2, 2);
+            if (r.next(3) == 0) { /* a kill list, maybe with co on it */
+                for (int k = CHD_ENEMY1ST; k <= CHD_ENEMYZZZ; k++) {
+                    c.data[k] = r.next(2) ? 0 : r.range(1, MAXCHARS - 1);
+                }
+                if (r.next(2)) {
+                    c.data[CHD_ENEMY1ST + r.next(12)] = co | (Character(co).identity() << 16);
+                }
+            }
+            if (r.next(3) == 0) {
+                c.attack_cn = r.next(2) ? cc : co;
+                if (cc && r.next(2)) {
+                    world.chars[cc].attack_cn = cn;
+                }
+                if (r.next(2)) {
+                    world.chars[co].attack_cn = cn;
+                }
+            }
+            if (r.next(4) == 0) {
+                for (int k = 0; k < 10; k++) {
+                    if (!c.text[k][0]) {
+                        snprintf(c.text[k], sizeof(c.text[k]), "Text %d to %%s.", k);
+                    }
+                }
+            }
+
+            int type = types[r.next(14)];
+            int dat1 = co, dat2 = 0, dat3 = 0, dat4 = 0;
+            switch (type) {
+            case NT_GOTHIT:
+            case NT_GOTMISS:
+                c.alignment = r.next(3) == 0 ? 10000 : r.next(2) ? r.range(1001, 5000) : r.range(-100, 1000);
+                if (r.next(3) == 0) {
+                    snprintf(c.name, sizeof(c.name), "Peacekeeper");
+                }
+                c.a_hp = c.hp[5] * r.range(300, 1000);
+                c.mana[5] = r.range(20, 120);
+                c.a_mana = c.mana[5] * r.range(200, 500);
+                c.data[NPD_GODCALL] = ticker + r.range(-5, 5);
+                c.data[NPD_SHOUTCODE] = r.next(2) ? r.range(1, 3) : 0;
+                c.data[NPD_SHOUTTIME] = ticker - r.range(0, TICKS * 70);
+                dat2 = r.range(0, 40);
+                break;
+            case NT_DIDKILL:
+            case NT_SEEKILL:
+                c.data[NPD_ENEMYPOS] = r.range(1, 1000);
+                c.data[NPD_ENEMYPOSTIME] = ticker;
+                if (type == NT_SEEKILL) {
+                    dat1 = r.next(3) ? cc : cn;
+                    dat2 = co;
+                }
+                break;
+            case NT_SEEHIT:
+            case NT_SEEMISS:
+                dat1 = r.next(2) ? cc : co;  /* attacker */
+                dat2 = dat1 == cc ? co : cc; /* defender */
+                if (!dat1 || !dat2) {
+                    continue;
+                }
+                c.data[NPD_FIGHTMODE] = r.next(2) ? 0 : r.next(2) ? 1 : -1;
+                c.data[NPD_PROTECTTEMP] = r.next(4) ? 0 : (int)world.chars[r.next(2) ? dat1 : dat2].temp;
+                c.data[CHD_MASTER] = r.next(4) ? 0 : r.next(2) ? dat1 : dat2;
+                c.data[NPD_HELPGROUP] = r.next(4) ? 0 : (int)world.chars[r.next(2) ? dat1 : dat2].data[CHD_GROUP];
+                c.data[NPD_FRIENDHURT] = r.next(4) ? 0 : r.range(1, 3000);
+                if (r.next(5) == 0) { /* one of them is my ghost companion */
+                    int g = r.next(2) ? dat1 : dat2;
+                    if (!(world.chars[g].flags & CF_PLAYER)) {
+                        world.chars[g].temp = CT_COMPANION;
+                        world.chars[g].data[CHD_MASTER] = cn;
+                    }
+                }
+                break;
+            case NT_GIVE: {
+                if (r.next(2)) {
+                    c.data[NPD_WANTITEM] = r.next(6) == 0 ? black_candle : r.range(1, 3000);
+                    if (r.next(6) == 0) {
+                        c.temp = CT_CANDLEGUARD;
+                    }
+                }
+                c.data[NPD_TEACHSKILL] = r.next(3) ? 0 : r.next(2) ? (r.next(2) ? SK_STUN : SK_CURSE) : r.range(1, 40);
+                c.data[NPD_TEACHEXP] = r.next(2) ? 0 : r.range(1, 5000);
+                c.data[NPD_GIVEITEM] = r.next(3) ? 0 : 1 + r.next(200);
+                if (c.data[NPD_GIVEITEM] && world.item_templates[c.data[NPD_GIVEITEM]].used == USE_EMPTY) {
+                    c.data[NPD_GIVEITEM] = 0;
+                }
+                c.data[NPD_KNOWAREA] = r.next(5) == 0 ? r.range(RIDDLE_MIN_AREA - 1, RIDDLE_MAX_AREA + 1) : 0;
+                if (r.next(5) == 0) {
+                    dat3 = r.range(1, 5000); /* money */
+                    c.gold = dat3;
+                } else {
+                    int in = new_item(r, r.next(2) ? (int)c.data[NPD_WANTITEM] : r.range(1, 3000), IF_TAKE);
+                    world.items[in].carried = cn;
+                    c.citem = in;
+                    dat2 = in;
+                }
+                break;
+            }
+            case NT_SEE:
+                if (r.next(4) == 0) {
+                    c.temp = CT_COMPANION;
+                    c.data[CHD_MASTER] = r.next(2) ? co : 0;
+                } else if (r.next(4) == 0) {
+                    c.temp = CT_PRIEST;
+                }
+                c.data[NPD_SPECIALSUB] = r.next(3) ? 0 : r.range(0, 6);
+                c.data[NPD_SHOUTTIME] = ticker - TICKS * 180 + r.range(-2, 2);
+                c.data[NPD_SHOUTCODE] = r.range(0, 3);
+                if (r.next(3) == 0) {
+                    world.map[c.x + c.y * MAPX].flags ^= MF_INDOORS;
+                }
+                if (r.next(3) == 0) {
+                    c.data[NPD_ATTACKGROUP1ST] = r.next(3) ? r.range(1, 40) : 65536;
+                    for (int n = NPD_ATTACKGROUP1ST + 1; n <= NPD_ATTACKGROUPLAST; n++) {
+                        c.data[n] = r.next(2) ? 0 : r.next(3) ? r.range(1, 40) : 65536;
+                    }
+                    if (r.next(3) == 0) {
+                        c.data[NPD_ATTACKGROUP1ST + r.next(4)] = world.chars[co].data[CHD_GROUP];
+                    }
+                } else {
+                    c.data[NPD_ATTACKGROUP1ST] = 0;
+                }
+                c.data[NPD_KEYWORD] = r.range(0, 2);
+                c.data[NPD_ATTACKDIST] = r.next(3) ? r.range(1, 8) : 0;
+                c.data[NPD_RESTPOS] = c.x + r.range(-3, 3) + (c.y + r.range(-3, 3)) * MAPX;
+                c.data[NPD_STOPTIME] = ticker - TICKS * 120 + r.range(-3, 3);
+                c.data[NPD_WARNTIME] = ticker - TICKS * 15 + r.range(-3, 3);
+                c.data[NPD_TALK1ST] = r.next(4) ? r.range(1, 3000) : 0;
+                for (int n = NPD_TALK1ST + 1; n <= NPD_TALKLAST; n++) {
+                    c.data[n] = r.next(5) == 0 ? co : r.range(0, 3000);
+                }
+                c.data[NPD_GREETTIME2] = ticker + r.range(-3, 3);
+                if (r.next(4) == 0) {
+                    snprintf(c.text[2], sizeof(c.text[2]), "%s", r.next(2) ? "#stunspec" : "#cursespec");
+                }
+                if (r.next(4) == 0) {
+                    c.data[NPD_SPECIALSUB] = NSS_UNIQUEWARN;
+                }
+                if (to_player && r.next(2)) {
+                    carry_uniques(r, co, uniques, r.next(4));
+                }
+                break;
+            case NT_DIED:
+                c.data[NPD_DEATHTALK] = r.next(3) ? r.range(1, 100) : 0;
+                dat1 = r.next(4) ? co : 0;
+                break;
+            case NT_SHOUT:
+                c.data[NPD_HELPCODE] = r.range(0, 3);
+                dat1 = cc ? cc : co;
+                dat2 = r.range(0, 3);
+                dat3 = c.x + r.range(-5, 5);
+                dat4 = c.y + r.range(-5, 5);
+                break;
+            case NT_HITME:
+                c.data[NPD_SPECIALSUB] = r.next(3) ? r.range(0, 5) : NSS_FLAME;
+                break;
+            default:
+                dat2 = r.range(0, 40);
+                break;
+            }
+            d.add(type);
+            std::vector<int> who = {cn, co};
+            if (cc) {
+                who.push_back(cc);
+            }
+            if (co != litan) {
+                who.push_back(litan);
+            }
+            d.add(npc_brain(0).msg(Character(cn), type, dat1, dat2, dat3, dat4));
+            fold_probe(d, who, c.x, c.y, l);
+            if (to_player) {
+                drop_uniques(co);
+            }
+            c.attack_cn = 0;
+            c.temp = temp;
+            memcpy(c.name, name, sizeof(name));
+            world.chars[co].attack_cn = 0;
+            world.chars[co].temp = co_temp;
+            if (cc) {
+                world.chars[cc].attack_cn = 0;
+                world.chars[cc].temp = cc_temp;
+            }
+        }
+    });
+    CHECK(d.h == 16219270495886529966ULL);
 }

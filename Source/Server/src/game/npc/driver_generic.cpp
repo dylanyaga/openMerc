@@ -9,6 +9,7 @@
 #include "core/server.h"
 #include "app/game.h"
 #include "game/npc/driver.h"
+#include "game/npc/npc_brain.h"
 
 int follow_driver(int cn, int co)
 {
@@ -383,7 +384,7 @@ void driver(int cn)
 
     if (!(world.chars[cn].flags & (CF_PLAYER | CF_USURP))) {
         prof = game().profiler.start();
-        npc_driver_high(cn);
+        npc_brain(Character(cn)).high(Character(cn));
         game().profiler.stop(39, prof);
     }
 
@@ -425,7 +426,7 @@ void driver(int cn)
             ;
         } else {
             prof = game().profiler.start();
-            npc_driver_low(cn);
+            npc_brain(Character(cn)).low(Character(cn));
             game().profiler.stop(27, prof);
         }
         break;
@@ -486,7 +487,7 @@ void driver_msg(int cn, int type, int dat1, int dat2, int dat3, int dat4)
         return; // stunned players don't get messages...
     }
     if (!(world.chars[cn].flags & (CF_PLAYER | CF_USURP))) {
-        if (npc_msg(cn, type, dat1, dat2, dat3, dat4)) {
+        if (npc_brain(Character(cn)).msg(Character(cn), type, dat1, dat2, dat3, dat4)) {
             return;
         }
     }

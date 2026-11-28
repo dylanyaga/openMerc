@@ -14,7 +14,7 @@
 #include "core/server.h"
 #include "core/entity.h"
 #include "app/game.h"
-#include "game/npc/npc_special.h"
+#include "game/npc/npc_brain.h"
 #include "game/npc/driver.h"
 #include "game/npc/npc.h"
 
@@ -704,8 +704,9 @@ int npc_give(int cn, int co, int in, int money)
     return 0;
 }
 
-int npc_cityguard_see(int cn, int co, int flag)
+int CityGuardSight::see(Character npc, Character other) const
 {
+    int cn = npc.nr(), co = other.nr(), flag = city;
     int n;
 
     if (world.chars[co].data[CHD_GROUP] == 27) // shout if enemy in sight (!)
@@ -826,9 +827,9 @@ int npc_see(int cn, int co)
 
     // special sub driver
     if (world.chars[cn].data[NPD_SPECIALSUB]) {
-        const NpcSpecialSub *sub = npc_special_sub(world.chars[cn].data[NPD_SPECIALSUB]);
+        const NpcSight *sight = npc_sight(world.chars[cn].data[NPD_SPECIALSUB]);
 
-        ret = sub && sub->see ? sub->see(cn, co) : 0;
+        ret = sight ? sight->see(Character(cn), Character(co)) : 0;
         if (ret) {
             return 1;
         }
@@ -1022,17 +1023,10 @@ int npc_hitme(int cn, int co)
     return 0;
 }
 
-int npc_msg(int cn, int type, int dat1, int dat2, int dat3, int dat4)
+int GenericBrain::msg(Character npc, int type, int dat1, int dat2, int dat3, int dat4) const
 {
-    if (world.chars[cn].data[NPD_SPECIAL]) {
-        const NpcSpecial *special = npc_special(world.chars[cn].data[NPD_SPECIAL]);
+    int cn = npc.nr();
 
-        if (special) {
-            return special->msg(cn, type, dat1, dat2, dat3, dat4);
-        }
-        chlog(cn, "unknown special driver %d", world.chars[cn].data[NPD_SPECIAL]);
-        return 0;
-    }
     switch (type) {
     case NT_GOTHIT:
         return npc_gothit(cn, dat1, dat2);
@@ -1250,19 +1244,10 @@ void die_companion(int cn)
     Character(cn).die(Character());
 }
 
-int npc_driver_high(int cn)
+int GenericBrain::high(Character npc) const
 {
+    int cn = npc.nr();
     int x, y, in, co, indoor1, indoor2, cc, in2;
-
-    if (world.chars[cn].data[NPD_SPECIAL]) {
-        const NpcSpecial *special = npc_special(world.chars[cn].data[NPD_SPECIAL]);
-
-        if (special) {
-            return special->high(cn);
-        }
-        chlog(cn, "unknown special driver %d", world.chars[cn].data[NPD_SPECIAL]);
-        return 0;
-    }
 
     // reset panic mode if expired
     if (world.chars[cn].data[NPD_INVISATTACK] < world.globals->ticker) {
@@ -1914,21 +1899,10 @@ int npc_grave_logic(int cn)
     return 0;
 }
 
-void npc_driver_low(int cn)
+void GenericBrain::low(Character npc) const
 {
+    int cn = npc.nr();
     int n, x, y, m, in, panic, co;
-
-    if (world.chars[cn].data[NPD_SPECIAL]) // check for special driver routine
-    {
-        const NpcSpecial *special = npc_special(world.chars[cn].data[NPD_SPECIAL]);
-
-        if (special) {
-            special->low(cn);
-            return;
-        }
-        chlog(cn, "unknown special driver %d", world.chars[cn].data[NPD_SPECIAL]);
-        return;
-    }
 
     if (world.chars[cn].last_action == ERR_SUCCESS) {
         world.chars[cn].data[NPD_FRUST] = 0; // reset frust with successful action

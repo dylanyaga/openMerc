@@ -1,0 +1,96 @@
+/*
+ * How an NPC thinks: every NPC has one NpcBrain, a stateless object chosen
+ * by its NPD_SPECIAL slot (chardata.h): the generic AI (driver.cpp) for 0,
+ * a special brain (stunrun.cpp, cityattack.cpp, npc_malte.cpp) for an NSP_
+ * number, and for an unknown number one that logs it and does nothing.
+ * npc_brain(c) finds it (npc_brain.cpp's table). The brain's state is the
+ * NPC's data[] slots (the layout at the top of driver.cpp).
+ *
+ * Independently, an NPC whose NPD_SPECIALSUB slot is set may have an
+ * NpcSight that reacts first when the generic brain sees someone.
+ *
+ * Adding a brain: declare it here, define its methods in its own file and
+ * give its NSP_ number a row in npc_brain.cpp.
+ */
+#ifndef OPENMERC_NPC_BRAIN_H
+#define OPENMERC_NPC_BRAIN_H
+
+class Character;
+
+class NpcBrain {
+  public:
+    /* every tick, before the NPC's actions are carried out (driver()) */
+    virtual int high(Character npc) const = 0;
+    /* when the NPC has nothing to do */
+    virtual void low(Character npc) const = 0;
+    /* an NT_ message (messages.cpp: Character::notify); 1 = handled, the
+       default reaction (fighting back) is skipped */
+    virtual int msg(Character npc, int type, int dat1, int dat2, int dat3, int dat4) const = 0;
+
+  protected:
+    ~NpcBrain() = default;
+};
+
+/* NPD_SPECIAL 0: driver.cpp (was npc_driver_high, npc_driver_low, npc_msg) */
+class GenericBrain final : public NpcBrain {
+  public:
+    int high(Character npc) const override;
+    void low(Character npc) const override;
+    int msg(Character npc, int type, int dat1, int dat2, int dat3, int dat4) const override;
+};
+
+/* NSP_STUNRUN: Grolmy (stunrun.cpp) */
+class StunrunBrain final : public NpcBrain {
+  public:
+    int high(Character npc) const override;
+    void low(Character npc) const override;
+    int msg(Character npc, int type, int dat1, int dat2, int dat3, int dat4) const override;
+};
+
+/* NSP_CITYATTACK: the monsters attacking the city (cityattack.cpp) */
+class CityAttackBrain final : public NpcBrain {
+  public:
+    int high(Character npc) const override;
+    void low(Character npc) const override;
+    int msg(Character npc, int type, int dat1, int dat2, int dat3, int dat4) const override;
+};
+
+/* NSP_MALTE: Malte, the prisoner (npc_malte.cpp) */
+class MalteBrain final : public NpcBrain {
+  public:
+    int high(Character npc) const override;
+    void low(Character npc) const override;
+    int msg(Character npc, int type, int dat1, int dat2, int dat3, int dat4) const override;
+};
+
+/* NPD_SPECIALSUB: when the NPC sees co; 1 = handled (the generic reaction
+   is skipped). Sub-drivers that are only checked as a property elsewhere
+   (NSS_SHIVA, NSS_FLAME, NSS_UNIQUEWARN) have none. */
+class NpcSight {
+  public:
+    virtual int see(Character npc, Character co) const = 0;
+
+  protected:
+    ~NpcSight() = default;
+};
+
+/* NSS_OUTPOSTGUARD and NSS_CITYGUARD: shout when monsters approach the
+   outpost or the city (driver.cpp, was npc_cityguard_see) */
+class CityGuardSight final : public NpcSight {
+  public:
+    constexpr explicit CityGuardSight(int in_city) : city(in_city)
+    {}
+    int see(Character npc, Character co) const override;
+
+  private:
+    int city; /* 0 = the outpost, 1 = the city */
+};
+
+/* the brain for npc's NPD_SPECIAL slot */
+const NpcBrain &npc_brain(Character npc);
+/* by number: the generic brain for NSP_NONE, one that logs for an unknown number */
+const NpcBrain &npc_brain(int nr);
+/* nullptr for none, for a property-only sub-driver and an unknown number */
+const NpcSight *npc_sight(int nr);
+
+#endif

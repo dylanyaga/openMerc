@@ -14,6 +14,7 @@
 #include "core/server.h"
 #include "game/npc/driver.h"
 #include "game/npc/npc.h"
+#include "game/npc/npc_brain.h"
 
 // NOTE: Even though we don't use the data[] array, we may only use it as it is used in driver.c, since a lot
 //	 of other functions rely on the data in there being either absent or correct.
@@ -61,8 +62,10 @@ int npc_cityattack_see(int cn, int co)
     return 1;
 }
 
-int npc_cityattack_msg(int cn, int type, int dat1, int dat2, int dat3, int dat4)
+int CityAttackBrain::msg(Character npc, int type, int dat1, int dat2, int dat3, int dat4) const
 {
+    int cn = npc.nr();
+
     switch (type) {
     case NT_GOTHIT:
         return npc_cityattack_gotattack(cn, dat1);
@@ -99,8 +102,9 @@ int npc_cityattack_msg(int cn, int type, int dat1, int dat2, int dat3, int dat4)
     }
 }
 
-int npc_cityattack_high(int cn)
+int CityAttackBrain::high(Character npc) const
 {
+    int cn = npc.nr();
     int co;
 
     // heal if hurt
@@ -253,8 +257,9 @@ int npc_cityattack_wait(int cn)
     return 0;
 }
 
-void npc_cityattack_low(int cn)
+void CityAttackBrain::low(Character npc) const
 {
+    int cn = npc.nr();
     int ret = 0;
 
     switch (world.chars[cn].data[CA_STATE]) {

@@ -14,6 +14,7 @@
 #include "core/server.h"
 #include "game/npc/driver.h"
 #include "game/npc/npc.h"
+#include "game/npc/npc_brain.h"
 
 // NOTE: Even though we don't use the data[] array, we may only use it as it is used in driver.c, since a lot
 //	 of other functions rely on the data in there being either absent or correct.
@@ -115,8 +116,10 @@ int npc_stunrun_see(int cn, int co)
     return 1;
 }
 
-int npc_stunrun_msg(int cn, int type, int dat1, int dat2, int dat3, int dat4)
+int StunrunBrain::msg(Character npc, int type, int dat1, int dat2, int dat3, int dat4) const
 {
+    int cn = npc.nr();
+
     switch (type) {
     case NT_GOTHIT:
         return npc_stunrun_gotattack(cn, dat1);
@@ -216,8 +219,9 @@ struct seen {
     int help;
 };
 
-int npc_stunrun_high(int cn)
+int StunrunBrain::high(Character npc) const
 {
+    int cn = npc.nr();
     int n, co, maxseen = 0, m, tmp, done = 0, in;
     struct seen seen[30];
     int flee = 0;                              // should we flee?
@@ -675,7 +679,7 @@ int npc_stunrun_high(int cn)
     return 0;
 }
 
-void npc_stunrun_low(int cn)
+void StunrunBrain::low(Character) const
 {
     ;
 }

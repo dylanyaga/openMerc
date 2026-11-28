@@ -14,6 +14,7 @@
 #include "core/server.h"
 #include "game/npc/driver.h"
 #include "game/npc/npc.h"
+#include "game/npc/npc_brain.h"
 #include "app/game.h"
 
 // NOTE: Even though we don't use the data[] array, we may only use it as it is used in driver.c, since a lot
@@ -44,8 +45,10 @@ int npc_malte_gotattack(int cn, int co)
     return 1;
 }
 
-int npc_malte_msg(int cn, int type, int dat1, int dat2, int dat3, int dat4)
+int MalteBrain::msg(Character npc, int type, int dat1, int dat2, int dat3, int dat4) const
 {
+    int cn = npc.nr();
+
     switch (type) {
     case NT_GOTHIT:
     case NT_GOTMISS:
@@ -69,7 +72,7 @@ int npc_malte_msg(int cn, int type, int dat1, int dat2, int dat3, int dat4)
     }
 }
 
-int npc_malte_high(int cn)
+int MalteBrain::high(Character) const
 {
     return 0;
 }
@@ -82,8 +85,9 @@ static void malte_next(Character malte, int seconds)
 }
 
 /* after being freed, Malte thanks his saver, hands over a coin part and recalls */
-void npc_malte_low(int cn)
+void MalteBrain::low(Character npc) const
 {
+    int cn = npc.nr();
     Character malte(cn);
     Character saver(malte.data(MALTE_SAVER));
     int in;

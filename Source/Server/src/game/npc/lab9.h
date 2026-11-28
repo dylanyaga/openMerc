@@ -56,7 +56,7 @@ class Riddles {
     void pose(Character riddler, Character guesser);
     /* whom a riddler is asking (none: 0); riddler must be one */
     Character guesser(Character riddler) const;
-    /* every tick of a riddler (npc_driver_high()): when the time is up, the
+    /* every tick of a riddler (the generic NPC brain's high()): when the time is up, the
        riddler forgets the guesser; does nothing for other characters */
     void count_down(Character riddler);
 

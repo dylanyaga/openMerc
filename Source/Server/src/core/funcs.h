@@ -191,9 +191,6 @@ int chance_base(int cn, int skill, int d20, int power);
 int player_or_ghost(int cn, int co);
 
 // -- driver --
-int npc_driver_high(int cn);
-void npc_driver_low(int cn);
-int npc_msg(int cn, int type, int dat1, int dat2, int dat3, int dat4);
 void update_shop(int cn);
 int count_uniques(int cn);
 int npc_add_enemy(int cn, int co, int allways);

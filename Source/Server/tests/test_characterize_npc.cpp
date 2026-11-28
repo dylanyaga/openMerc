@@ -1,7 +1,7 @@
 /*
  * Characterisation test for the NPC brains (driver.cpp's generic AI, the
  * special drivers in stunrun.cpp, cityattack.cpp and npc_malte.cpp, the
- * see-subdrivers of npc_special.cpp): NPCs of many kinds tick next to a
+ * see-subdrivers of npc_brain.cpp): NPCs of many kinds tick next to a
  * player by day and by night, hear every message type, are given what they
  * want and money, are shouted to with their help code, fight the player and
  * each other; the special NPCs are spawned from their templates and tick in

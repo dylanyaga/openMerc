@@ -486,7 +486,7 @@ void god_create(int cn, int x)
     if (x == 0) {
         Character(cn).log(0, "No such item.\n");
         return;
-    } else if (!IS_SANEITEM(x)) {
+    } else if (!IS_SANEITEMPLATE(x)) {
         Character(cn).log(0, "Bad item number: %d.\n", x);
         return;
     }

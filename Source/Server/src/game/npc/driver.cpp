@@ -268,10 +268,9 @@ void npc_saytext_n(int npc, int n, char *name)
 // *         Message Handlers            *
 // ***************************************
 
-int npc_see(int cn, int co);
-
-int npc_gotattack(int cn, int co, int dam)
+int GenericBrain::gotattack(Character npc, Character attacker, int dam)
 {
+    int cn = npc.nr(), co = attacker.nr();
     int cc;
 
     world.chars[cn].data[NPD_NOSLEEP] = TICKS * 60;
@@ -346,35 +345,38 @@ int npc_gotattack(int cn, int co, int dam)
     return 1;
 }
 
-int npc_gothit(int cn, int co, int dam)
+int GenericBrain::gothit(Character npc, Character attacker, int dam)
 {
-    if (npc_gotattack(cn, co, dam)) {
+    int cn = npc.nr(), co = attacker.nr();
+    if (gotattack(Character(cn), Character(co), dam)) {
         return 1;
     }
 
     return 0;
 }
 
-int npc_gotmiss(int cn, int co)
+int GenericBrain::gotmiss(Character npc, Character attacker)
 {
-    if (npc_gotattack(cn, co, 0)) {
+    int cn = npc.nr(), co = attacker.nr();
+    if (gotattack(Character(cn), Character(co), 0)) {
         return 1;
     }
     return 0;
 }
 
-int npc_didhit(int cn, int co, int dam)
+int GenericBrain::didhit(Character npc, Character victim, int dam)
 {
     return 0;
 }
 
-int npc_didmiss(int cn, int co)
+int GenericBrain::didmiss(Character npc, Character victim)
 {
     return 0;
 }
 
-int npc_killed(int cn, int cc, int co)
+int GenericBrain::killed(Character npc, Character killer, Character victim)
 {
+    int cn = npc.nr(), cc = killer.nr(), co = victim.nr();
     int n, idx;
 
     if (world.chars[cn].attack_cn == co) {
@@ -400,31 +402,34 @@ int npc_killed(int cn, int cc, int co)
     return 0;
 }
 
-int npc_didkill(int cn, int co)
+int GenericBrain::didkill(Character npc, Character victim)
 {
-    if (npc_killed(cn, cn, co)) {
+    int cn = npc.nr(), co = victim.nr();
+    if (killed(Character(cn), Character(cn), Character(co))) {
         return 1;
     }
 
     return 0;
 }
 
-int npc_gotexp(int cn, int amount)
+int GenericBrain::gotexp(Character npc, int amount)
 {
     return 0;
 }
 
-int npc_seekill(int cn, int cc, int co)
+int GenericBrain::seekill(Character npc, Character killer, Character victim)
 {
-    if (npc_killed(cn, cc, co)) {
+    int cn = npc.nr(), cc = killer.nr(), co = victim.nr();
+    if (killed(Character(cn), Character(cc), Character(co))) {
         return 1;
     }
 
     return 0;
 }
 
-int npc_seeattack(int cn, int cc, int co)
+int GenericBrain::seeattack(Character npc, Character attacker, Character victim)
 {
+    int cn = npc.nr(), cc = attacker.nr(), co = victim.nr();
     int diff, ret, c2, c3;
 
     world.chars[cn].data[NPD_NOSLEEP] = TICKS * 60;
@@ -562,38 +567,41 @@ int npc_seeattack(int cn, int cc, int co)
     return 0;
 }
 
-int npc_seehit(int cn, int cc, int co)
+int GenericBrain::seehit(Character npc, Character attacker, Character victim)
 {
-    if (npc_seeattack(cn, cc, co)) {
+    int cn = npc.nr(), cc = attacker.nr(), co = victim.nr();
+    if (seeattack(Character(cn), Character(cc), Character(co))) {
         return 1;
     }
-    if (npc_see(cn, cc)) {
+    if (see(Character(cn), Character(cc))) {
         return 1;
     }
-    if (npc_see(cn, co)) {
+    if (see(Character(cn), Character(co))) {
         return 1;
     }
 
     return 0;
 }
 
-int npc_seemiss(int cn, int cc, int co)
+int GenericBrain::seemiss(Character npc, Character attacker, Character victim)
 {
-    if (npc_seeattack(cn, cc, co)) {
+    int cn = npc.nr(), cc = attacker.nr(), co = victim.nr();
+    if (seeattack(Character(cn), Character(cc), Character(co))) {
         return 1;
     }
-    if (npc_see(cn, cc)) {
+    if (see(Character(cn), Character(cc))) {
         return 1;
     }
-    if (npc_see(cn, co)) {
+    if (see(Character(cn), Character(co))) {
         return 1;
     }
 
     return 0;
 }
 
-int npc_give(int cn, int co, int in, int money)
+int GenericBrain::give(Character npc, Character giver, int in, int money)
 {
+    int cn = npc.nr(), co = giver.nr();
     int nr, ar;
 
     if (world.chars[co].flags & (CF_PLAYER | CF_USURP)) {
@@ -805,8 +813,9 @@ int count_uniques(int cn)
     return cnt;
 }
 
-int npc_see(int cn, int co)
+int GenericBrain::see(Character npc, Character other)
 {
+    int cn = npc.nr(), co = other.nr();
     int n, idx, indoor1, indoor2;
     int x1, x2, y1, y2, dist, ret, cnt;
 
@@ -974,8 +983,9 @@ int npc_see(int cn, int co)
     return 0;
 }
 
-int npc_died(int cn, int co)
+int GenericBrain::died(Character npc, Character killer)
 {
+    int cn = npc.nr(), co = killer.nr();
     if (world.chars[cn].data[NPD_DEATHTALK] && co) {
         if (RANDOM(100) < world.chars[cn].data[NPD_DEATHTALK]) {
             npc_saytext_n(cn, 3, world.chars[co].name);
@@ -985,8 +995,9 @@ int npc_died(int cn, int co)
     return 0;
 }
 
-int npc_shout(int cn, int co, int code, int x, int y)
+int GenericBrain::shout(Character npc, Character shouter, int code, int x, int y)
 {
+    int cn = npc.nr(), co = shouter.nr();
     if (world.chars[cn].data[NPD_HELPCODE] &&
         world.chars[cn].data[NPD_HELPCODE] == code) // someone called help. If it's our code, we come to the rescue
     {
@@ -1005,8 +1016,9 @@ int npc_shout(int cn, int co, int code, int x, int y)
     return 0;
 }
 
-int npc_hitme(int cn, int co)
+int GenericBrain::hitme(Character npc, Character other)
 {
+    int cn = npc.nr(), co = other.nr();
     if (!Character(cn).sees(Character(co))) {
         return 1;
     }
@@ -1029,33 +1041,33 @@ int GenericBrain::msg(Character npc, int type, int dat1, int dat2, int dat3, int
 
     switch (type) {
     case NT_GOTHIT:
-        return npc_gothit(cn, dat1, dat2);
+        return gothit(npc, Character(dat1), dat2);
     case NT_GOTMISS:
-        return npc_gotmiss(cn, dat1);
+        return gotmiss(npc, Character(dat1));
     case NT_DIDHIT:
-        return npc_didhit(cn, dat1, dat2);
+        return didhit(npc, Character(dat1), dat2);
     case NT_DIDMISS:
-        return npc_didmiss(cn, dat1);
+        return didmiss(npc, Character(dat1));
     case NT_DIDKILL:
-        return npc_didkill(cn, dat1);
+        return didkill(npc, Character(dat1));
     case NT_GOTEXP:
-        return npc_gotexp(cn, dat1);
+        return gotexp(npc, dat1);
     case NT_SEEKILL:
-        return npc_seekill(cn, dat1, dat2);
+        return seekill(npc, Character(dat1), Character(dat2));
     case NT_SEEHIT:
-        return npc_seehit(cn, dat1, dat2);
+        return seehit(npc, Character(dat1), Character(dat2));
     case NT_SEEMISS:
-        return npc_seemiss(cn, dat1, dat2);
+        return seemiss(npc, Character(dat1), Character(dat2));
     case NT_GIVE:
-        return npc_give(cn, dat1, dat2, dat3);
+        return give(npc, Character(dat1), dat2, dat3);
     case NT_SEE:
-        return npc_see(cn, dat1);
+        return see(npc, Character(dat1));
     case NT_DIED:
-        return npc_died(cn, dat1);
+        return died(npc, Character(dat1));
     case NT_SHOUT:
-        return npc_shout(cn, dat1, dat2, dat3, dat4);
+        return shout(npc, Character(dat1), dat2, dat3, dat4);
     case NT_HITME:
-        return npc_hitme(cn, dat1);
+        return hitme(npc, Character(dat1));
     default:
         xlog("Unknown NPC message for %d (%s): %d", cn, world.chars[cn].name, type);
         return 0;

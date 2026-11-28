@@ -68,6 +68,25 @@ class GenericBrain final : public NpcBrain {
     static int go_to_rest(Character npc);
     static void forget_greetings(Character npc);
     static void shiva_summons(Character npc);
+
+    /* msg()'s handlers, by NT_ message (and the parts they share) */
+    static int gotattack(Character npc, Character attacker, int dam);
+    static int gothit(Character npc, Character attacker, int dam);
+    static int gotmiss(Character npc, Character attacker);
+    static int didhit(Character npc, Character victim, int dam);
+    static int didmiss(Character npc, Character victim);
+    static int killed(Character npc, Character killer, Character victim);
+    static int didkill(Character npc, Character victim);
+    static int gotexp(Character npc, int amount);
+    static int seekill(Character npc, Character killer, Character victim);
+    static int seeattack(Character npc, Character attacker, Character victim);
+    static int seehit(Character npc, Character attacker, Character victim);
+    static int seemiss(Character npc, Character attacker, Character victim);
+    static int give(Character npc, Character giver, int in, int money);
+    static int see(Character npc, Character other);
+    static int died(Character npc, Character killer);
+    static int shout(Character npc, Character shouter, int code, int x, int y);
+    static int hitme(Character npc, Character other);
 };
 
 /* NSP_STUNRUN: Grolmy (stunrun.cpp) */

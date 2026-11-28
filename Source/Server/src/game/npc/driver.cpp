@@ -1244,15 +1244,21 @@ void die_companion(int cn)
     Character(cn).die(Character());
 }
 
-int GenericBrain::high(Character npc) const
+/* a panic (attacked by someone invisible) ends */
+void GenericBrain::end_panic(Character npc)
 {
     int cn = npc.nr();
-    int x, y, in, co, indoor1, indoor2, cc, in2;
 
     // reset panic mode if expired
     if (world.chars[cn].data[NPD_INVISATTACK] < world.globals->ticker) {
         world.chars[cn].data[NPD_INVISATTACK] = 0;
     }
+}
+
+/* a summoned NPC (NPD_DIEAT) vanishes at its time */
+int GenericBrain::self_destruct(Character npc)
+{
+    int cn = npc.nr();
 
     // self destruct
     if (world.chars[cn].data[NPD_DIEAT]) {
@@ -1272,6 +1278,15 @@ int GenericBrain::high(Character npc) const
         }
     }
 
+    return 0;
+}
+
+/* a ghost companion dies with a wrong master, or when its master neglects it */
+int GenericBrain::companion_timeout(Character npc)
+{
+    int cn = npc.nr();
+    int co;
+
     // Count down master-no-see timer for player ghost companions
     if (world.chars[cn].temp == CT_COMPANION && world.chars[cn].data[NPD_DIEAT] == 0) {
         co = world.chars[cn].data[CHD_MASTER];                             // master
@@ -1289,8 +1304,13 @@ int GenericBrain::high(Character npc) const
         }
     }
 
-    // Count down riddle timeout for riddle givers
-    game().riddles.count_down(Character(cn));
+    return 0;
+}
+
+/* heal ourselves when hurt */
+int GenericBrain::heal_self(Character npc)
+{
+    int cn = npc.nr();
 
     // heal us if we're hurt
     if (world.chars[cn].a_hp < world.chars[cn].hp[5] * 600) {
@@ -1298,6 +1318,15 @@ int GenericBrain::high(Character npc) const
             return 1;
         }
     }
+
+    return 0;
+}
+
+/* a garbage collector donates or destroys what it picked up */
+void GenericBrain::dispose_garbage(Character npc)
+{
+    int cn = npc.nr();
+    int in;
 
     // donate/destroy citem if that's our job
     if ((in = world.chars[cn].citem) != 0 && world.chars[cn].data[NPD_GARBAGE]) {
@@ -1327,6 +1356,12 @@ int GenericBrain::high(Character npc) const
             world.chars[cn].item[39] = 0;
         }
     }
+}
+
+/* with mana to spare, keep our own spells up */
+int GenericBrain::spells_on_self(Character npc)
+{
+    int cn = npc.nr();
 
     // generic spell management
     if (world.chars[cn].a_mana > world.chars[cn].mana[5] * 850 && world.chars[cn].skill[SK_MEDIT][0]) {
@@ -1347,6 +1382,14 @@ int GenericBrain::high(Character npc) const
         }
     }
 
+    return 0;
+}
+
+/* walk, run or sprint by how important the job is */
+void GenericBrain::set_pace(Character npc)
+{
+    int cn = npc.nr();
+
     // generic endurance management
     if (world.chars[cn].data[NPD_JOBPRIO] > 1 && world.chars[cn].a_end > 10000) {
         if (world.chars[cn].mode != 2) {
@@ -1362,6 +1405,12 @@ int GenericBrain::high(Character npc) const
         world.chars[cn].mode = 0;
         Character(cn).update();
     }
+}
+
+/* light up the dark */
+int GenericBrain::make_light(Character npc)
+{
+    int cn = npc.nr();
 
     // create light
     if (world.chars[cn].data[NPD_MAKELIGHT] > world.chars[cn].data[NPD_JOBPRIO] &&
@@ -1372,6 +1421,15 @@ int GenericBrain::high(Character npc) const
         }
     }
 
+    return 0;
+}
+
+/* heal our master */
+int GenericBrain::protect_master(Character npc)
+{
+    int cn = npc.nr();
+    int co;
+
     // make sure protected character survives
     if ((co = world.chars[cn].data[CHD_MASTER]) != 0) {
         if (world.chars[co].a_hp < world.chars[co].hp[5] * 600) // he's hurt
@@ -1381,6 +1439,15 @@ int GenericBrain::high(Character npc) const
             }
         }
     }
+
+    return 0;
+}
+
+/* help a friend under attack by magic */
+int GenericBrain::help_friend(Character npc)
+{
+    int cn = npc.nr();
+    int co, cc;
 
     // help friend
     if ((co = world.chars[cn].data[NPD_FRIENDHURT]) != 0) {
@@ -1419,6 +1486,15 @@ int GenericBrain::high(Character npc) const
         }
         world.chars[cn].data[NPD_FRIENDHURT] = 0;
     }
+
+    return 0;
+}
+
+/* potions and spells in a fight */
+int GenericBrain::fight_magic(Character npc)
+{
+    int cn = npc.nr();
+    int co;
 
     // generic fight-magic managemant
     if ((co = world.chars[cn].attack_cn) != 0 || world.chars[cn].data[NPD_INVISATTACK]) // we're fighting
@@ -1472,12 +1548,29 @@ int GenericBrain::high(Character npc) const
         }
     }
 
+    return 0;
+}
+
+/* attacked by someone invisible: walk somewhere */
+int GenericBrain::panic_walk(Character npc)
+{
+    int cn = npc.nr();
+
     // did we panic?
     if (world.chars[cn].data[NPD_INVISATTACK] && !world.chars[cn].attack_cn && !world.chars[cn].goto_x) {
         world.chars[cn].goto_x = world.chars[cn].x + 5 - RANDOM(10);
         world.chars[cn].goto_y = world.chars[cn].y + 5 - RANDOM(10);
         return 1;
     }
+
+    return 0;
+}
+
+/* follow whom we protect */
+int GenericBrain::follow(Character npc)
+{
+    int cn = npc.nr();
+    int co;
 
     // are we on protect and want to follow our master?
     if (!world.chars[cn].attack_cn && (co = world.chars[cn].data[NPD_FOLLOW]) != 0 &&
@@ -1489,6 +1582,15 @@ int GenericBrain::high(Character npc) const
         }
         return 1;
     }
+
+    return 0;
+}
+
+/* lights to turn on or off by daylight, garbage to pick up, graves to put flowers on */
+int GenericBrain::look_around(Character npc)
+{
+    int cn = npc.nr();
+    int x, y, in, indoor1, indoor2, in2;
 
     if (!world.chars[cn].data[NPD_DAYLIGHT] && !world.chars[cn].data[NPD_GARBAGE]) {
         return 0; // don't scan if we don't use the information anyway
@@ -1571,6 +1673,48 @@ int GenericBrain::high(Character npc) const
     }
 
     return 0;
+}
+
+/* every tick: the first step that chooses something to do ends the
+   search (1); otherwise the low driver or the actions take over */
+int GenericBrain::high(Character npc) const
+{
+    end_panic(npc);
+    if (self_destruct(npc)) {
+        return 1;
+    }
+    if (companion_timeout(npc)) {
+        return 1;
+    }
+    game().riddles.count_down(npc); // riddle givers
+
+    if (heal_self(npc)) {
+        return 1;
+    }
+    dispose_garbage(npc);
+    if (spells_on_self(npc)) {
+        return 1;
+    }
+    set_pace(npc);
+    if (make_light(npc)) {
+        return 1;
+    }
+    if (protect_master(npc)) {
+        return 1;
+    }
+    if (help_friend(npc)) {
+        return 1;
+    }
+    if (fight_magic(npc)) {
+        return 1;
+    }
+    if (panic_walk(npc)) {
+        return 1;
+    }
+    if (follow(npc)) {
+        return 1;
+    }
+    return look_around(npc);
 }
 
 // ********************************

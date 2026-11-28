@@ -37,6 +37,23 @@ class GenericBrain final : public NpcBrain {
     int high(Character npc) const override;
     void low(Character npc) const override;
     int msg(Character npc, int type, int dat1, int dat2, int dat3, int dat4) const override;
+
+  private:
+    /* the steps of high(), in order; 1 = something to do was chosen */
+    static void end_panic(Character npc);
+    static int self_destruct(Character npc);
+    static int companion_timeout(Character npc);
+    static int heal_self(Character npc);
+    static void dispose_garbage(Character npc);
+    static int spells_on_self(Character npc);
+    static void set_pace(Character npc);
+    static int make_light(Character npc);
+    static int protect_master(Character npc);
+    static int help_friend(Character npc);
+    static int fight_magic(Character npc);
+    static int panic_walk(Character npc);
+    static int follow(Character npc);
+    static int look_around(Character npc);
 };
 
 /* NSP_STUNRUN: Grolmy (stunrun.cpp) */

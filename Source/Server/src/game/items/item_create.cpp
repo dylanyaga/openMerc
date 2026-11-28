@@ -17,8 +17,10 @@
 #include "core/funcs.h"
 #include "app/game.h"
 
-int use_create_item(int cn, int in)
+int CreateItemKind::use(Character c, Item it) const
 {
+    int cn = c.nr();
+    int in = it.nr();
     int in2, n;
 
     if (cn == 0) {
@@ -63,8 +65,10 @@ int use_create_item(int cn, int in)
     return 1;
 }
 
-int use_create_gold(int cn, int in)
+int GoldChestKind::use(Character c, Item it) const
 {
+    int cn = c.nr();
+    int in = it.nr();
     int n;
 
     if (cn == 0) {
@@ -83,8 +87,10 @@ int use_create_gold(int cn, int in)
     return 1;
 }
 
-int use_create_item2(int cn, int in)
+int WaterPotKind::use(Character c, Item it) const
 {
+    int cn = c.nr();
+    int in = it.nr();
     int in2, n, in3;
 
     if (cn == 0) {
@@ -123,8 +129,10 @@ int use_create_item2(int cn, int in)
     return 1;
 }
 
-int use_create_item3(int cn, int in)
+int TreasureChestKind::use(Character c, Item it) const
 {
+    int cn = c.nr();
+    int in = it.nr();
     int in2, n;
 
     if (cn == 0) {
@@ -187,8 +195,10 @@ int use_create_item3(int cn, int in)
     return 1;
 }
 
-int use_bag(int cn, int in)
+int TombKind::use(Character c, Item it) const
 {
+    int cn = c.nr();
+    int in = it.nr();
     int co, owner;
 
     co = world.items[in].data[IDD_TOMB_BODY];
@@ -215,8 +225,10 @@ int use_bag(int cn, int in)
     return 1;
 }
 
-int use_pile(int cn, int in)
+int StonePileKind::use(Character c, Item it) const
 {
+    int cn = c.nr();
+    int in = it.nr();
     int in2, x, y, m, level, tmp, chance;
     static int find[] = {361, 361, 339, 342, 345, 339, 342, 345, 359, 359, // silver, small jewels, skeleton
                          361, 361, 339, 342, 345, 339, 342, 345, 359, 359, // silver, small jewels, skeleton
@@ -295,8 +307,9 @@ int use_pile(int cn, int in)
     return 1;
 }
 
-int use_garbage(int cn, int in)
+int TrashCanKind::use(Character c, Item it) const
 {
+    int cn = c.nr();
     int in2, val;
 
     if (!cn) {

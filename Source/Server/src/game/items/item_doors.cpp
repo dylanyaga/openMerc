@@ -64,12 +64,10 @@ int sub_door_driver(int cn, int in)
     return 0;
 }
 
-/* opens or closes a door (cn 0: the game, e.g. a lever); a locked door
+/* opens or closes a door (c no one: the game, e.g. a lever); a locked door
    wants its key in the hand or the backpack, or a lock pick in the hand */
-int use_door(int cn, int in)
+int DoorKind::use(Character c, Item door) const
 {
-    Character c(cn);
-    Item door(in);
     int lock = 0;
 
     if (Tile::at(door->x, door->y).character()) {
@@ -81,13 +79,13 @@ int use_door(int cn, int in)
         if (!c) {
             lock = 1;
         } else if (key >= DOOR_KEY_SPECIAL) {
-            lock = sub_door_driver(cn, in);
+            lock = sub_door_driver(c.nr(), door.nr());
         } else if (Item held = c.held_item(); held && held->temp == key) {
             lock = 1;
             if (door.data(IDD_DOOR_KEYVANISH)) {
                 c->citem = 0;
                 held->used = USE_EMPTY;
-                Character(cn).log(1, "The key vanished.\n");
+                c.log(1, "The key vanished.\n");
             }
         } else {
             int n;
@@ -103,7 +101,7 @@ int use_door(int cn, int in)
                     Item used_up((int)c->item[n]);
                     c->item[n] = 0;
                     used_up->used = USE_EMPTY;
-                    Character(cn).log(1, "The key vanished.\n");
+                    c.log(1, "The key vanished.\n");
                 }
             }
         }
@@ -114,15 +112,15 @@ int use_door(int cn, int in)
                 int skill = c->skill[SK_LOCK][5] + pick.data(IDD_LOCKPICK_BONUS);
                 int power = door.data(IDD_DOOR_PICKDIFF);
                 if (!power || skill < power + RANDOM(20)) {
-                    Character(cn).log(0, "You failed to pick the lock.\n");
+                    c.log(0, "You failed to pick the lock.\n");
                 } else {
                     lock = 1;
                 }
-                item_damage_citem(cn, 1);
+                item_damage_citem(c.nr(), 1);
             }
         }
         if (door.data(IDD_DOOR_LOCKED) && !lock) {
-            Character(cn).log(0, "It's locked and you don't have the right key.\n");
+            c.log(0, "It's locked and you don't have the right key.\n");
             return 0;
         }
     }
@@ -153,9 +151,9 @@ int use_door(int cn, int in)
 }
 
 /* switches the door (or other item) on the tile it names */
-int use_lever(int cn, int in)
+int LeverKind::use(Character c, Item lever) const
 {
-    Item target = Tile((int)Item(in).data(IDD_LEVER_TARGET)).item();
+    Item target = Tile((int)lever.data(IDD_LEVER_TARGET)).item();
 
     if (!target) {
         return 0;
@@ -174,23 +172,19 @@ int use_lever(int cn, int in)
 }
 
 /* only the Seyan'du (and the game) open it */
-int use_seyan_door(int cn, int in)
+int SeyanDoorKind::use(Character c, Item door) const
 {
-    Character c(cn);
-
     if (c && !(c->kindred & KIN_SEYAN_DU)) {
         return 0;
     } else {
-        return use_door(cn, in);
+        return DoorKind::use(c, door);
     }
 }
 
 /* a Black Stronghold coin part turns a quarter */
-int use_rotate(int cn, int in)
+int CoinKind::use(Character c, Item coin) const
 {
-    Item coin(in);
-
-    if (!cn) {
+    if (!c) {
         return 0;
     }
 
@@ -204,9 +198,8 @@ int use_rotate(int cn, int in)
     return 1;
 }
 
-int use_lockpick(int cn, int in)
+int LockpickKind::use(Character c, Item it) const
 {
-    Character(cn).log(
-            0, "You use cannot the lock-pick directly. Hold it under your mouse cursor and click on the door...\n");
+    c.log(0, "You use cannot the lock-pick directly. Hold it under your mouse cursor and click on the door...\n");
     return 0;
 }

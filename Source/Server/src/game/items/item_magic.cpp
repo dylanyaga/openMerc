@@ -17,8 +17,10 @@
 #include "core/funcs.h"
 #include "core/raise_cost.h"
 
-int use_scroll(int cn, int in)
+int SkillScrollKind::use(Character c, Item it) const
 {
+    int cn = c.nr();
+    int in = it.nr();
     int nr, pts, v;
 
     nr = world.items[in].data[IDD_SCROLL_SKILL];
@@ -57,8 +59,10 @@ int use_scroll(int cn, int in)
     return 1;
 }
 
-int use_scroll2(int cn, int in)
+int AttribScrollKind::use(Character c, Item it) const
 {
+    int cn = c.nr();
+    int in = it.nr();
     int nr, pts, v;
 
     nr = world.items[in].data[IDD_SCROLL_ATTRIB];
@@ -85,8 +89,10 @@ int use_scroll2(int cn, int in)
     return 1;
 }
 
-int use_scroll3(int cn, int in)
+int HpScrollKind::use(Character c, Item it) const
 {
+    int cn = c.nr();
+    int in = it.nr();
     int am, pts = 0, v, n;
 
     am = world.items[in].data[IDD_SCROLL_AMOUNT];
@@ -115,8 +121,10 @@ int use_scroll3(int cn, int in)
     return 1;
 }
 
-int use_scroll4(int cn, int in)
+int EndScrollKind::use(Character c, Item it) const
 {
+    int cn = c.nr();
+    int in = it.nr();
     int am, pts = 0, v, n;
 
     am = world.items[in].data[IDD_SCROLL_AMOUNT];
@@ -145,8 +153,10 @@ int use_scroll4(int cn, int in)
     return 1;
 }
 
-int use_scroll5(int cn, int in)
+int ManaScrollKind::use(Character c, Item it) const
 {
+    int cn = c.nr();
+    int in = it.nr();
     int am, pts = 0, v, n;
 
     am = world.items[in].data[IDD_SCROLL_AMOUNT];
@@ -175,8 +185,11 @@ int use_scroll5(int cn, int in)
     return 1;
 }
 
-int skua_protect(int cn, int in)
+int SkuaWeaponKind::use(Character c, Item it) const
 {
+    int cn = c.nr();
+    int in = it.nr();
+
     if (world.chars[cn].worn[WN_RHAND] != (unsigned int)in) {
         Character(cn).log(0, "You cannot use Skua's weapon if you're not wielding it.\n");
         return 0;
@@ -201,8 +214,11 @@ int skua_protect(int cn, int in)
     return 1;
 }
 
-int purple_protect(int cn, int in)
+int PurpleWeaponKind::use(Character c, Item it) const
 {
+    int cn = c.nr();
+    int in = it.nr();
+
     if (world.chars[cn].worn[WN_RHAND] != (unsigned int)in) {
         Character(cn).log(0, "You cannot use the Purple One's weapon if you're not wielding it.\n");
         return 0;
@@ -227,8 +243,10 @@ int purple_protect(int cn, int in)
     return 1;
 }
 
-int spell_scroll(int cn, int in)
+int SpellScrollKind::use(Character c, Item it) const
 {
+    int cn = c.nr();
+    int in = it.nr();
     int spell, power, charges, ret, co;
 
     spell = world.items[in].data[IDD_SPELL_SPELL];

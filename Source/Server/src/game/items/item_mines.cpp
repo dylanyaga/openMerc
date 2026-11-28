@@ -66,8 +66,10 @@ static int mine_wall(int in, int x, int y)
     return world.items[in].data[IDD_MINE_STATE];
 }
 
-int use_mine(int cn, int in)
+int MineWallKind::use(Character c, Item it) const
 {
+    int cn = c.nr();
+    int in = it.nr();
     int tmp, in2, str;
 
     str = world.chars[cn].attrib[AT_STREN][5];
@@ -119,8 +121,11 @@ int use_mine(int cn, int in)
     return 0;
 }
 
-int use_mine_fast(int cn, int in)
+int FastMineWallKind::use(Character c, Item it) const
 {
+    int cn = c.nr();
+    int in = it.nr();
+
     if (!cn) {
         return 0;
     }

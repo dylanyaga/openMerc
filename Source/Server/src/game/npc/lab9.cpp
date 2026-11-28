@@ -15,6 +15,7 @@
 #include "core/server.h"
 #include "core/entity.h"
 #include "app/game.h"
+#include "game/items/items.h"
 
 // teleport locations for successful solution
 static const struct destination {
@@ -686,13 +687,16 @@ void Riddles::reset_bank(int bankno, bool closedoor)
     m = XY2M(banks[bankidx].doorx, banks[bankidx].doory);
     door = world.map[m].it;
     if (closedoor) {
-        (void)use_lab9_door(0, door);
+        (void)item_kind(IDR_LAB9DOOR).use(Character(), Item(door));
     }
 }
 
 /* flip a switch in Lab 9 */
-int use_lab9_switch(int cn, int in)
+int Lab9SwitchKind::use(Character c, Item it) const
 {
+    int cn = c.nr();
+    int in = it.nr();
+
     chlog(cn, "flipped a switch.");
     world.items[in].data[IDD_LAB9SWITCH_STATE] = !world.items[in].data[IDD_LAB9SWITCH_STATE];
     game().map.area_sound(Character(), Character(), world.items[in].x, world.items[in].y, 10);
@@ -714,8 +718,10 @@ void Riddles::init(void)
 
 /* one way door in lab 9. mostly copied from use_door() */
 /* data[3] = switch bank number (1..5) */
-int use_lab9_door(int cn, int in)
+int Lab9DoorKind::use(Character c, Item it) const
 {
+    int cn = c.nr();
+    int in = it.nr();
     int temp, flags;
 
     if (world.map[world.items[in].x + world.items[in].y * MAPX].ch) {

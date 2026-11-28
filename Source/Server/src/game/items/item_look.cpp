@@ -7,10 +7,12 @@
  **************************************************************************/
 
 #include "core/server.h"
-#include "game/items/item_behaviour.h"
+#include "game/items/items.h"
 
-void look_rat_eye(int cn, int in)
+void EyeCollectorKind::look(Character c, Item it) const
 {
+    int cn = c.nr();
+    int in = it.nr();
     int n;
 
     Character(cn).log(1, "%s\n", world.items[in].description);
@@ -22,8 +24,10 @@ void look_rat_eye(int cn, int in)
     }
 }
 
-void look_spell_scroll(int cn, int in)
+void SpellScrollKind::look(Character c, Item it) const
 {
+    int cn = c.nr();
+    int in = it.nr();
     int n;
 
     Character(cn).log(1, "%s\n", world.items[in].description);
@@ -35,11 +39,5 @@ void look_spell_scroll(int cn, int in)
 
 void look_driver(int cn, int in)
 {
-    const ItemBehaviour &behaviour = item_behaviour(world.items[in].driver);
-
-    if (behaviour.look) {
-        behaviour.look(cn, in);
-    } else {
-        xlog("Unknown look_driver %d", world.items[in].driver);
-    }
+    item_kind(world.items[in].driver).look(Character(cn), Item(in));
 }

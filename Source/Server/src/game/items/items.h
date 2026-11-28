@@ -1,91 +1,382 @@
 /*
- * The item behaviour handlers (item_*.cpp by area, item_look.cpp, lab9.cpp):
- * what item_behaviour.cpp's table points to. cn is the character using
- * the item (0: the world itself, e.g. a lever's door), in the item.
- *
- * use:  1 = it worked, 0 = it failed (use_driver() sets the character's
- *       error state from it).
- * step: a character steps onto the item (act.cpp); step_off: steps
- *       off again. expire: the item's timer ran out. look: extra text when
- *       the item is looked at.
+ * The item kinds (item_kind.h): one class per item driver, or per group of
+ * drivers that behave the same. Their methods are defined in the
+ * item_<area>.cpp files (the file is named with each kind); item_kind.cpp
+ * maps the drivers to them.
  */
 #ifndef OPENMERC_ITEMS_H
 #define OPENMERC_ITEMS_H
 
-/* use */
-int use_create_item(int cn, int in);
-int use_create_item2(int cn, int in);
-int use_create_item3(int cn, int in);
-int use_create_gold(int cn, int in);
-int use_create_npc(int cn, int in);
-int use_door(int cn, int in);
-int use_lockpick(int cn, int in);
-int use_mix_potion(int cn, int in);
-int stone_sword(int cn, int in);
-int teleport(int cn, int in);
-int teleport2(int cn, int in);
-int teleport3(int cn, int in);
-int use_bag(int cn, int in);
-int use_scroll(int cn, int in);
-int use_scroll2(int cn, int in);
-int use_scroll3(int cn, int in);
-int use_scroll4(int cn, int in);
-int use_scroll5(int cn, int in);
-int use_crystal(int cn, int in);
-int use_chain(int cn, int in);
-int use_labyrinth(int cn, int in);
-int use_ladder(int cn, int in);
-int rat_eye(int cn, int in);
-int skua_protect(int cn, int in);
-int purple_protect(int cn, int in);
-int use_lever(int cn, int in);
-int use_spawn(int cn, int in);
-int use_pile(int cn, int in);
-int build_ring(int cn, int in);
-int build_amulet(int cn, int in);
-int use_mine(int cn, int in);
-int use_mine_fast(int cn, int in);
-int use_mine_respawn(int cn, int in);
-int use_gargoyle(int cn, int in);
-int use_grave(int cn, int in);
-int use_pentagram(int cn, int in);
-int use_seyan_shrine(int cn, int in);
-int use_seyan_door(int cn, int in);
-int use_seyan_portal(int cn, int in);
-int use_shrine(int cn, int in);
-int use_kill_undead(int cn, int in);
-int spell_scroll(int cn, int in);
-int use_blook_penta(int cn, int in);
-int use_rotate(int cn, int in);
-int shrine_of_change(int cn, int in);
-int explorer_point(int cn, int in);
-int use_grolm(int cn, int in);
-int use_lab8_key(int cn, int in);
-int use_lab8_shrine(int cn, int in);
-int use_lab8_moneyshrine(int cn, int in);
-int use_lab9_switch(int cn, int in);
-int use_lab9_door(int cn, int in);
-int use_garbage(int cn, int in);
-int use_soulstone(int cn, int in);
+#include "game/items/item_kind.h"
 
-/* step on / off */
-int step_trap(int cn, int in);
-void step_trap_remove(int cn, int in);
-int step_portal1_lab13(int cn, int in);
-int step_portal2_lab13(int cn, int in);
-int step_portal_arena(int cn, int in);
-int step_teleport(int cn, int in);
-int step_firefloor(int cn, int in);
-void step_firefloor_remove(int cn, int in);
+/* chests, flowers, the personal chest, the silver candle: hand out an item (item_create.cpp) */
+class CreateItemKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const override;
+};
 
-/* expire */
-void expire_blood_penta(int in);
+/* doors, also invisible ones (item_doors.cpp) */
+class DoorKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const override;
+};
+
+/* lock pick (used on a door) (item_doors.cpp) */
+class LockpickKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const override;
+};
+
+/* flasks and potions: mixing (item_potions.cpp) */
+class PotionKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const override;
+};
+
+/* the stone with the sword (item_crafting.cpp) */
+class StoneSwordKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const override;
+};
+
+/* portals, ladders, doors that move you (item_teleport.cpp) */
+class TeleportKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const override;
+};
+
+/* tombstone holding a dead player's items (item_create.cpp) */
+class TombKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const override;
+};
+
+/* raises a skill (item_magic.cpp) */
+class SkillScrollKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const override;
+};
+
+/* green crystal (item_spawn.cpp) */
+class CrystalKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const override;
+};
+
+/* raises an attribute (item_magic.cpp) */
+class AttribScrollKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const override;
+};
+
+/* scroll of hitpoints (item_magic.cpp) */
+class HpScrollKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const override;
+};
+
+/* scroll of endurance (item_magic.cpp) */
+class EndScrollKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const override;
+};
+
+/* scroll of mana (item_magic.cpp) */
+class ManaScrollKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const override;
+};
+
+/* leather necklace + lizard's teeth (item_crafting.cpp) */
+class NecklaceKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const override;
+};
+
+/* portal into the labyrinth (item_teleport.cpp) */
+class LabyrinthKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const override;
+};
+
+/* holes and ladders (item_teleport.cpp) */
+class LadderKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const override;
+};
+
+/* ratling / greenling eye collector (item_crafting.cpp, item_look.cpp) */
+class EyeCollectorKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const override;
+    void look(Character c, Item it) const override;
+};
+
+/* Skua's weapons: not for the purple (item_magic.cpp) */
+class SkuaWeaponKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const override;
+};
+
+/* levers (and a picture) (item_doors.cpp) */
+class LeverKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const override;
+};
+
+/* huge skull, golden candle: spawn NPCs (item_spawn.cpp) */
+class SpawnKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const override;
+};
+
+/* stone pile (item_create.cpp) */
+class StonePileKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const override;
+};
+
+/* tavern scroll etc. (item_teleport.cpp) */
+class TeleportScrollKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const override;
+};
+
+/* gold/silver ring and pieces: build a ring (item_crafting.cpp) */
+class RingPartKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const override;
+};
+
+/* mine wall (item_mines.cpp) */
+class MineWallKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const override;
+};
+
+/* mine wall, fast (item_mines.cpp) */
+class FastMineWallKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const override;
+};
+
+/* skulls (mine respawn) (item_spawn.cpp) */
+class SkullKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const override;
+};
+
+/* statuette of gargoyle (item_spawn.cpp) */
+class GargoyleKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const override;
+};
+
+/* grave (item_spawn.cpp) */
+class GraveKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const override;
+};
+
+/* water pot (item_create.cpp) */
+class WaterPotKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const override;
+};
+
+/* part of an amulet (item_crafting.cpp) */
+class AmuletPartKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const override;
+};
+
+/* pentagram (pentagram quest) (item_pentagram.cpp) */
+class PentagramKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const override;
+};
+
+/* the Seyan'du shrines (item_shrines.cpp) */
+class SeyanShrineKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const override;
+};
+
+/* Seyan'du door (item_doors.cpp) */
+class SeyanDoorKind : public DoorKind {
+  public:
+    int use(Character c, Item it) const override;
+};
+
+/* magic gate 1 in lab 13 (item_step.cpp) */
+class Lab13Gate1Kind : public FloorKind {
+  public:
+    int step(Character c, Item it) const override;
+};
+
+/* traps (item_step.cpp) */
+class TrapKind : public FloorKind {
+  public:
+    int step(Character c, Item it) const override;
+    void step_off(Character c, Item it) const override;
+};
+
+/* magic gate 2 in lab 13, clan pentagram (item_step.cpp) */
+class Lab13Gate2Kind : public FloorKind {
+  public:
+    int step(Character c, Item it) const override;
+};
+
+/* the Purple One's weapons: purple only (item_magic.cpp) */
+class PurpleWeaponKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const override;
+};
+
+/* shrine (item_shrines.cpp) */
+class ShrineKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const override;
+};
+
+/* treasure chests (item_create.cpp) */
+class TreasureChestKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const override;
+};
+
+/* staff of kill undead (item_shrines.cpp) */
+class KillUndeadKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const override;
+};
+
+/* Seyan'du portal (item_teleport.cpp) */
+class SeyanPortalKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const override;
+};
+
+/* magic portals out of the labyrinth (item_teleport.cpp) */
+class MagicPortalKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const override;
+};
+
+/* arena portal (item_step.cpp) */
+class ArenaGateKind : public FloorKind {
+  public:
+    int step(Character c, Item it) const override;
+};
+
+/* bless of Skua etc.: cast a spell (item_look.cpp, item_magic.cpp) */
+class SpellScrollKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const override;
+    void look(Character c, Item it) const override;
+};
+
+/* Black Stronghold blood pentagram (item_pentagram.cpp) */
+class BloodPentaKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const override;
+    void expire(Item it) const override;
+};
+
+/* prisoner: creates an NPC (item_spawn.cpp) */
+class PrisonerKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const override;
+};
+
+/* Black Stronghold coin parts (rotate) (item_doors.cpp) */
+class CoinKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const override;
+};
+
+/* shrine of change (item_shrines.cpp) */
+class ShrineOfChangeKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const override;
+};
+
+/* explorer points (item_teleport.cpp) */
+class ExplorerPointKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const override;
+};
+
+/* statuette of Grolm (item_spawn.cpp) */
+class GrolmKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const override;
+};
+
+/* treasure chest with gold (item_create.cpp) */
+class GoldChestKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const override;
+};
+
+/* lab 8 key parts (item_crafting.cpp) */
+class Lab8KeyKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const override;
+};
+
+/* floor trap portals (item_step.cpp); only stepped on: using one is the
+   unknown driver's use (it logs that) */
+class FloorPortalKind : public FloorKind {
+  public:
+    int use(Character c, Item it) const override;
+    int step(Character c, Item it) const override;
+};
+
+/* lab 8 shrines with gems (item_shrines.cpp) */
+class Lab8ShrineKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const override;
+};
+
+/* lab 8 shrine for the portal (offer money) (item_shrines.cpp) */
+class Lab8MoneyShrineKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const override;
+};
+
+/* lab 9 switches (lab9.cpp) */
+class Lab9SwitchKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const override;
+};
+
+/* lab 9 one-way doors (lab9.cpp) */
+class Lab9DoorKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const override;
+};
+
+/* trash can (item_create.cpp) */
+class TrashCanKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const override;
+};
+
+/* soulstones (helper.cpp) */
+class SoulstoneKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const override;
+};
+
+/* campfire: a fire floor (item_step.cpp) */
+class CampfireKind : public FloorKind {
+  public:
+    int step(Character c, Item it) const override;
+    void step_off(Character c, Item it) const override;
+};
 
 /* the pentagram tick (item_pentagram.cpp), run by item_tick_expire() */
 void pentagram(int in);
-
-/* look */
-void look_rat_eye(int cn, int in);
-void look_spell_scroll(int cn, int in);
 
 #endif

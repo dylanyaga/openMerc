@@ -482,7 +482,7 @@ TEST_CASE("rules: lab 9's switch banks: the questions, every setting, the doors"
         for (int k = 1; k < 64; k++) {
             int n = __builtin_ctz(k);
             int in = world.map[lab9_banks[b].x + (lab9_banks[b].y + n) * MAPX].it;
-            d.add(use_lab9_switch(pl, in));
+            d.add(item_kind(IDR_LAB9SWITCH).use(Character(pl), Item(in)));
             int door = world.map[lab9_banks[b].doorx + lab9_banks[b].doory * MAPX].it;
             opened += world.items[door].active != 0;
             fold_lab9_bank(d, b);
@@ -498,12 +498,12 @@ TEST_CASE("rules: lab 9's switch banks: the questions, every setting, the doors"
         for (int s = 0; s < 4; s++) {
             world.chars[pl].x = (short)(lab9_banks[b].doorx + dx[s]);
             world.chars[pl].y = (short)(lab9_banks[b].doory + dy[s]);
-            d.add(use_lab9_door(pl, door));
+            d.add(item_kind(IDR_LAB9DOOR).use(Character(pl), Item(door)));
             fold_lab9_bank(d, b);
         }
         world.chars[pl].x = (short)ox;
         world.chars[pl].y = (short)oy;
-        d.add(use_lab9_door(0, door));
+        d.add(item_kind(IDR_LAB9DOOR).use(Character(0), Item(door)));
         fold_lab9_bank(d, b);
     }
     CHECK(d.h == 0x6148493d643cffd8ULL);
@@ -833,7 +833,7 @@ TEST_CASE("rules: the pentagram quest: how many active pentagrams solve it, roun
             for (size_t i = 0; i < pentas.size(); i++) {
                 world.items[pentas[i]].active = i < k ? (unsigned int)-1 : 0;
             }
-            int r = use_pentagram(cn, pentas.back());
+            int r = item_kind(IDR_PENTAGRAM).use(Character(cn), Item(pentas.back()));
             d.add(r);
             if (r == 0) {
                 solved_at = (int)k + 1;
@@ -1160,7 +1160,7 @@ TEST_CASE("rules: doors, keys, lock picks, levers, the Seyan'du door and the Bla
                     world.chars[pl].citem = in2;
                     world.chars[pl].skill[SK_LOCK][5] = (unsigned char)(how == 3 ? 0 : how == 4 ? 40 : 120);
                 }
-                d.add(use_door(how == 6 && i % 2 ? 0 : pl, door));
+                d.add(item_kind(IDR_DOOR).use(Character(how == 6 && i % 2 ? 0 : pl), Item(door)));
                 fold_item(door);
                 fold_pl();
                 if (world.chars[pl].citem && !(world.chars[pl].citem & 0x80000000)) {
@@ -1177,7 +1177,7 @@ TEST_CASE("rules: doors, keys, lock picks, levers, the Seyan'du door and the Bla
         int m = world.items[door].x + world.items[door].y * MAPX;
         unsigned int old = world.map[m].ch;
         world.map[m].ch = pl;
-        d.add(use_door(pl, door));
+        d.add(item_kind(IDR_DOOR).use(Character(pl), Item(door)));
         world.map[m].ch = old;
         fold_item(door);
     }
@@ -1213,23 +1213,23 @@ TEST_CASE("rules: doors, keys, lock picks, levers, the Seyan'du door and the Bla
                 }
                 int want = (k >> (2 * n)) & 3;
                 for (int s = 0; s < 4 && (int)world.items[in2].data[IDD_COIN_ROTATION] != want; s++) {
-                    d.add(use_rotate(pl, in2));
+                    d.add(item_kind(IDR_BSCOIN).use(Character(pl), Item(in2)));
                 }
                 fold_item(in2);
             }
             for (int st : stars) {
                 d.add(sub_door_driver(pl, st));
                 world.items[st].active = world.items[st].duration;
-                int r = use_door(pl, st);
+                int r = item_kind(IDR_DOOR).use(Character(pl), Item(st));
                 opened += r;
                 d.add(r);
                 fold_item(st);
                 fold_pl();
             }
         }
-        d.add(use_rotate(0, coins.back()));
+        d.add(item_kind(IDR_BSCOIN).use(Character(0), Item(coins.back())));
         world.items[coins.back()].data[IDD_COIN_ROTATION] = 7; /* out of range wraps to 0 */
-        d.add(use_rotate(pl, coins.back()));
+        d.add(item_kind(IDR_BSCOIN).use(Character(pl), Item(coins.back())));
         fold_item(coins.back());
         for (int n = 0; n < 4; n++) {
             if (world.map[loctab[n]].it) {
@@ -1246,7 +1246,7 @@ TEST_CASE("rules: doors, keys, lock picks, levers, the Seyan'du door and the Bla
         for (int who = 0; who < 3; who++) {
             unsigned int kin = world.chars[pl].kindred;
             world.chars[pl].kindred = who == 0 ? (kin | KIN_SEYAN_DU) : (kin & ~KIN_SEYAN_DU);
-            d.add(use_seyan_door(who == 2 ? 0 : pl, sd));
+            d.add(item_kind(IDR_SEYANDOOR).use(Character(who == 2 ? 0 : pl), Item(sd)));
             world.chars[pl].kindred = kin;
             fold_item(sd);
             fold_pl();
@@ -1256,7 +1256,7 @@ TEST_CASE("rules: doors, keys, lock picks, levers, the Seyan'du door and the Bla
     /* levers: what they switch, twice (the second time it is active) */
     for (int lv : levers) {
         for (int t = 0; t < 2; t++) {
-            d.add(use_lever(pl, lv));
+            d.add(item_kind(IDR_LEVER).use(Character(pl), Item(lv)));
             int in2 = world.map[world.items[lv].data[IDD_LEVER_TARGET]].it;
             d.add(in2);
             if (in2) {
@@ -1267,7 +1267,7 @@ TEST_CASE("rules: doors, keys, lock picks, levers, the Seyan'du door and the Bla
 
     /* the lock pick used on its own */
     int pick = Item::create(lockpick_t).nr();
-    d.add(use_lockpick(pl, pick));
+    d.add(item_kind(IDR_LOCKPICK).use(Character(pl), Item(pick)));
     fold_pl();
 
     clear_hands();

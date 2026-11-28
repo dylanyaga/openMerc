@@ -14,7 +14,7 @@
 
 #include "core/server.h"
 #include "game/items/items.h"
-#include "game/items/item_behaviour.h"
+#include "game/items/item_kind.h"
 #include "core/funcs.h"
 #include "app/game.h"
 
@@ -440,13 +440,7 @@ static void greenlingball(int in)
 
 static void expire_driver(int in)
 {
-    const ItemBehaviour &behaviour = item_behaviour(world.items[in].driver);
-
-    if (behaviour.expire) {
-        behaviour.expire(in);
-    } else {
-        xlog("unknown expire driver %d for item %s (%d)\n", world.items[in].driver, world.items[in].name, in);
-    }
+    item_kind(world.items[in].driver).expire(Item(in));
 }
 
 #define EXP_TIME (MAPY / 4)

@@ -16,8 +16,10 @@
 #include "game/items/items.h"
 #include "core/funcs.h"
 
-int use_chain(int cn, int in)
+int NecklaceKind::use(Character c, Item it) const
 {
+    int cn = c.nr();
+    int in = it.nr();
     int in2, in3 = 0;
 
     if (cn == 0) {
@@ -60,8 +62,10 @@ int use_chain(int cn, int in)
     return 1;
 }
 
-int stone_sword(int cn, int in)
+int StoneSwordKind::use(Character c, Item it) const
 {
+    int cn = c.nr();
+    int in = it.nr();
     int n, in2;
 
     if (cn == 0) {
@@ -92,8 +96,10 @@ int stone_sword(int cn, int in)
     return 1;
 }
 
-int rat_eye(int cn, int in)
+int EyeCollectorKind::use(Character c, Item it) const
 {
+    int cn = c.nr();
+    int in = it.nr();
     int in2, n;
 
     if (cn == 0) {
@@ -152,8 +158,10 @@ int rat_eye(int cn, int in)
     return 1;
 }
 
-int build_ring(int cn, int in)
+int RingPartKind::use(Character c, Item it) const
 {
+    int cn = c.nr();
+    int in = it.nr();
     int t1, t2, in2, r, in3;
 
     t1 = world.items[in].temp;
@@ -268,8 +276,10 @@ int build_ring(int cn, int in)
     return 1;
 }
 
-int build_amulet(int cn, int in)
+int AmuletPartKind::use(Character c, Item it) const
 {
+    int cn = c.nr();
+    int in = it.nr();
     int t1, t2, in2, r, in3;
 
     t1 = world.items[in].temp;
@@ -328,8 +338,11 @@ int build_amulet(int cn, int in)
 }
 
 /* CS, 991127: assemble lab8 key */
-int use_lab8_key(int cn, int in)
+int Lab8KeyKind::use(Character c, Item it) const
 {
+    int cn = c.nr();
+    int in = it.nr();
+
     // data[0] = matching key part
     // data[1] = resulting key part
     // data[2] = (optional) other matching key part

@@ -1,0 +1,132 @@
+/*
+ * The item kinds (item_kind.h, items.h) and the table mapping the drivers
+ * to them (item_kind.cpp).
+ */
+#include "testutil.h"
+
+#include <set>
+
+#include "core/server.h"
+#include "game/items/items.h"
+
+template <typename K> static bool is(int driver)
+{
+    return dynamic_cast<const K *>(&item_kind(driver)) != nullptr;
+}
+
+TEST_CASE("item kind: the kind of each driver")
+{
+    CHECK(is<DoorKind>(IDR_DOOR));
+    CHECK(is<LockpickKind>(IDR_LOCKPICK));
+    CHECK(is<TrapKind>(IDR_TRAP));
+    CHECK(is<FloorKind>(IDR_TRAP));
+    CHECK(is<ArenaGateKind>(IDR_ARENAGATE));
+    CHECK(is<FloorPortalKind>(IDR_FLOORPORTAL));
+    CHECK(is<BloodPentaKind>(IDR_BLOODPENTA));
+    CHECK(is<SpellScrollKind>(IDR_SPELLSCROLL));
+    CHECK(is<EyeCollectorKind>(IDR_EYECOLLECTOR));
+    CHECK(is<Lab9DoorKind>(IDR_LAB9DOOR));
+    CHECK(is<SoulstoneKind>(IDR_SOULSTONE));
+    CHECK(is<CampfireKind>(IDR_CAMPFIRE));
+    /* the Seyan'du door is a door that only the Seyan'du open */
+    CHECK(is<SeyanDoorKind>(IDR_SEYANDOOR));
+    CHECK(is<DoorKind>(IDR_SEYANDOOR));
+    CHECK(!is<SeyanDoorKind>(IDR_DOOR));
+}
+
+TEST_CASE("item kind: drivers that behave the same share one kind")
+{
+    CHECK(&item_kind(IDR_INVISDOOR) == &item_kind(IDR_DOOR));
+    CHECK(&item_kind(IDR_PERSONALCHEST) == &item_kind(IDR_CREATEITEM));
+    CHECK(&item_kind(IDR_ATTACKTRIGGER) == &item_kind(IDR_CREATEITEM));
+    for (int nr : {IDR_HOLYWATER, IDR_SEYANSWORD, IDR_SPIDERWEB, IDR_PERSONAL, IDR_GREENBALL}) {
+        INFO("driver ", nr);
+        CHECK(&item_kind(nr) == &item_kind(IDR_HOLYWATER));
+        CHECK(typeid(item_kind(nr)) == typeid(InertKind));
+    }
+
+    std::set<const ItemKind *> kinds;
+    for (int nr = 0; nr < IDR_COUNT; nr++) {
+        kinds.insert(&item_kind(nr));
+    }
+    /* 71 drivers: 58 kinds of their own, one for the 3 creating drivers,
+       one for the 2 doors, one for the 5 inert ones, the unknown one for 3 */
+    CHECK(kinds.size() == 62);
+}
+
+TEST_CASE("item kind: unknown drivers have the kind that knows nothing")
+{
+    const ItemKind &unknown = item_kind(IDR_NONE);
+
+    for (int nr : {-1, (int)IDR_ICE, (int)IDR_CANDLE, (int)IDR_COUNT, 1000}) {
+        INFO("driver ", nr);
+        CHECK(&item_kind(nr) == &unknown);
+    }
+    CHECK(!is<InertKind>(IDR_NONE));
+}
+
+TEST_CASE("item kind: what a kind doesn't override logs the unknown driver")
+{
+    OpenWorld w;
+    int in = 0;
+
+    for (int n = 1; n < MAXITEM && !in; n++) {
+        if (world.items[n].used != USE_EMPTY && world.items[n].driver == IDR_NONE) {
+            in = n;
+        }
+    }
+    REQUIRE(in);
+    Item it(in);
+    Character none;
+    const ItemKind &unknown = item_kind(IDR_NONE);
+    std::string id = " (" + std::to_string(in) + ")";
+    std::string name = std::string(" for item ") + world.items[in].name + id;
+    {
+        LogTo log("kind.log");
+
+        CHECK(unknown.use(none, it) == 0);
+        CHECK(unknown.step(none, it) == 0);
+        unknown.step_off(none, it);
+        unknown.expire(it);
+        unknown.look(none, it);
+        /* known kinds: only what they lack */
+        CHECK(item_kind(IDR_FLOORPORTAL).use(none, it) == 0); /* only stepped on */
+        item_kind(IDR_FLOORPORTAL).step_off(none, it);        /* silent */
+        CHECK(item_kind(IDR_TRAP).use(none, it) == 0);        /* silent */
+        item_kind(IDR_DOOR).step_off(none, it);               /* never stepped on */
+        item_kind(IDR_DOOR).look(none, it);
+    }
+    std::string text = read_file("kind.log");
+    auto count = [&](const std::string &s) {
+        size_t n = 0;
+        for (size_t p = text.find(s); p != std::string::npos; p = text.find(s, p + 1)) {
+            n++;
+        }
+        return n;
+    };
+    CHECK(count("use_driver (use_driver.c): Unknown use_driver 0 for item " + std::to_string(in)) == 2);
+    CHECK(count("unknown step driver 0" + name) == 3);
+    CHECK(count("unknown expire driver 0" + name) == 1);
+    CHECK(count("Unknown look_driver 0") == 2);
+}
+
+TEST_CASE("item kind: every item template that is used through its driver has one")
+{
+    OpenWorld w;
+    std::set<int> missing;
+
+    for (int n = 1; n < MAXTITEM; n++) {
+        if (world.item_templates[n].used == USE_EMPTY || !(world.item_templates[n].flags & IF_USESPECIAL)) {
+            continue;
+        }
+        int d = world.item_templates[n].driver;
+        if (&item_kind(d) == &item_kind(IDR_NONE) || is<FloorPortalKind>(d)) {
+            missing.insert(d);
+        }
+    }
+    /* the world data's known gaps (legacy, as in the old switch): some
+	   templates are marked IF_USESPECIAL with no driver (0), a floor
+	   portal (62, only stepped on) or a candle (70); using one logs
+	   "Unknown use_driver" and does nothing. A new gap fails here. */
+    CHECK(missing == std::set<int>{IDR_NONE, IDR_FLOORPORTAL, IDR_CANDLE});
+}

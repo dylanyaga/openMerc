@@ -180,8 +180,10 @@ static void solved_pentagram(int cn, int in)
     game().pentagrams.new_round(world.globals->players_online);
 }
 
-int use_pentagram(int cn, int in)
+int PentagramKind::use(Character c, Item it) const
 {
+    int cn = c.nr();
+    int in = it.nr();
     int n, v, tot = 0, act = 0, b[5] = {0, 0, 0, 0, 0}, bv[5] = {0, 0, 0, 0, 0}, exp = 0, co, m;
     int r1, r2;
 
@@ -317,8 +319,11 @@ int use_pentagram(int cn, int in)
     return 1;
 }
 
-int use_blook_penta(int cn, int in)
+int BloodPentaKind::use(Character c, Item it) const
 {
+    int cn = c.nr();
+    int in = it.nr();
+
     if (!cn) {
         return 0;
     }
@@ -351,8 +356,10 @@ void pentagram(int in)
     }
 }
 
-void expire_blood_penta(int in)
+void BloodPentaKind::expire(Item it) const
 {
+    int in = it.nr();
+
     if (world.items[in].data[IDD_BLOODPENTA_STATE]) {
         world.items[in].data[IDD_BLOODPENTA_STATE]++;
         if (world.items[in].data[IDD_BLOODPENTA_STATE] > 7) {

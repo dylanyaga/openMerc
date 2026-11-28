@@ -22,6 +22,7 @@
 
 #include "core/server.h"
 #include "app/game.h"
+#include "game/items/items.h"
 
 int Character::identity() const
 {
@@ -873,8 +874,10 @@ void soultrans_equipment(int cn, int in, int in2)
             world.items[in].data[IDD_SOUL_RANK]);
 }
 
-int use_soulstone(int cn, int in)
+int SoulstoneKind::use(Character c, Item it) const
 {
+    int cn = c.nr();
+    int in = it.nr();
     int in2, rank;
 
     if (!IS_SANECHAR(cn)) {

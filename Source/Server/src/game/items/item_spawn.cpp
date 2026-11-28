@@ -333,8 +333,10 @@ static int use_crystal_sub(int cn, int in)
     return miss;
 }
 
-int use_crystal(int cn, int in)
+int CrystalKind::use(Character c, Item it) const
 {
+    int cn = c.nr();
+    int in = it.nr();
     int cnt = 0;
 
     while (use_crystal_sub(cn, in) > 4 && cnt < 4) {
@@ -348,8 +350,9 @@ int use_crystal(int cn, int in)
     }
 }
 
-int use_mine_respawn(int cn, int in)
+int SkullKind::use(Character c, Item it) const
 {
+    int in = it.nr();
     int group, n, cnt, cc, m, tmp, in2, maxcnt;
 
     group = world.items[in].data[IDD_SKULL_GROUP];
@@ -391,8 +394,10 @@ int use_mine_respawn(int cn, int in)
     return 1;
 }
 
-int use_spawn(int cn, int in)
+int SpawnKind::use(Character c, Item it) const
 {
+    int cn = c.nr();
+    int in = it.nr();
     int in2, temp;
 
     if (world.items[in].active) {
@@ -417,8 +422,9 @@ int use_spawn(int cn, int in)
     return 1;
 }
 
-int use_grave(int cn, int in)
+int GraveKind::use(Character c, Item it) const
 {
+    int in = it.nr();
     int cc;
 
     // get previously spawned character
@@ -442,8 +448,10 @@ int use_grave(int cn, int in)
     return 1;
 }
 
-int use_gargoyle(int cn, int in)
+int GargoyleKind::use(Character c, Item it) const
 {
+    int cn = c.nr();
+    int in = it.nr();
     int cc;
 
     if (!cn) {
@@ -473,8 +481,10 @@ int use_gargoyle(int cn, int in)
     return 1;
 }
 
-int use_grolm(int cn, int in)
+int GrolmKind::use(Character c, Item it) const
 {
+    int cn = c.nr();
+    int in = it.nr();
     int cc;
 
     if (!cn) {
@@ -504,8 +514,10 @@ int use_grolm(int cn, int in)
     return 1;
 }
 
-int use_create_npc(int cn, int in)
+int PrisonerKind::use(Character c, Item it) const
 {
+    int cn = c.nr();
+    int in = it.nr();
     int co;
 
     if (world.items[in].active) {

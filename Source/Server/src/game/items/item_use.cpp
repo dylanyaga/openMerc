@@ -6,7 +6,7 @@
 
  **************************************************************************/
 
-/* use_driver(): using an item (the special use handlers are in item_behaviour.cpp's table and the item_*.cpp files). */
+/* use_driver(): using an item (what a driver's IF_USESPECIAL items do is its ItemKind: item_kind.h). */
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -14,7 +14,7 @@
 
 #include "core/server.h"
 #include "game/items/items.h"
-#include "game/items/item_behaviour.h"
+#include "game/items/item_kind.h"
 #include "core/funcs.h"
 #include "app/game.h"
 
@@ -47,14 +47,7 @@ void use_driver(int cn, int in, int carried)
         }
 
         if (world.items[in].flags & IF_USESPECIAL) {
-            const ItemBehaviour &behaviour = item_behaviour(world.items[in].driver);
-
-            if (behaviour.use) {
-                ret = behaviour.use(cn, in);
-            } else {
-                xlog("use_driver (use_driver.c): Unknown use_driver %d for item %d", world.items[in].driver, in);
-                ret = 0;
-            }
+            ret = item_kind(world.items[in].driver).use(Character(cn), Item(in));
             if (cn) {
                 if (!ret) {
                     if (!carried) {

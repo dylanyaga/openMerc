@@ -16,8 +16,10 @@
 #include "game/items/items.h"
 #include "core/funcs.h"
 
-int use_mix_potion(int cn, int in)
+int PotionKind::use(Character c, Item it) const
 {
+    int cn = c.nr();
+    int in = it.nr();
     int in2, in3 = 0;
 
     if (cn == 0) {

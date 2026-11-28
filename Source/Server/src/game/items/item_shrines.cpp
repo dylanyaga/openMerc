@@ -16,8 +16,9 @@
 #include "game/items/items.h"
 #include "core/funcs.h"
 
-int use_shrine(int cn, int in)
+int ShrineKind::use(Character c, Item it) const
 {
+    int cn = c.nr();
     int in2, val, rank, m;
 
     if (!cn) {
@@ -195,8 +196,10 @@ int use_shrine(int cn, int in)
     return 1;
 }
 
-int use_kill_undead(int cn, int in)
+int KillUndeadKind::use(Character c, Item it) const
 {
+    int cn = c.nr();
+    int in = it.nr();
     int x, y, co;
 
     if (!cn) {
@@ -231,8 +234,10 @@ int use_kill_undead(int cn, int in)
     return 1;
 }
 
-int use_seyan_shrine(int cn, int in)
+int SeyanShrineKind::use(Character c, Item it) const
 {
+    int cn = c.nr();
+    int in = it.nr();
     struct item tmp;
     int in2, n, bits;
     unsigned int bit;
@@ -310,8 +315,11 @@ int use_seyan_shrine(int cn, int in)
 }
 
 /* CS, 991127: Shrines in Lab 8 */
-int use_lab8_shrine(int cn, int in)
+int Lab8ShrineKind::use(Character c, Item it) const
 {
+    int cn = c.nr();
+    int in = it.nr();
+
     // data[0] = item accepted as offering
     // data[1] = item returned as gift
 
@@ -348,8 +356,11 @@ int use_lab8_shrine(int cn, int in)
 }
 
 /* CS, 991127: Shrines in Lab 8 */
-int use_lab8_moneyshrine(int cn, int in)
+int Lab8MoneyShrineKind::use(Character c, Item it) const
 {
+    int cn = c.nr();
+    int in = it.nr();
+
     // data[0] = minimum offering accepted
     // data[1] = teleport coordinate x
     // data[2] = teleport coordinate y
@@ -468,8 +479,9 @@ static void change_to_sorcerer(int cn)
     Character(cn).log(1, "You are truly worthy to become a Sorcerer. Congratulations, %s.\n", world.chars[cn].name);
 }
 
-int shrine_of_change(int cn, int in)
+int ShrineOfChangeKind::use(Character c, Item it) const
 {
+    int cn = c.nr();
     int in2;
 
     if (!cn) {

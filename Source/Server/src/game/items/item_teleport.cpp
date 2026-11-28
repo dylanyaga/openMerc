@@ -84,8 +84,10 @@ static int is_nolab_item(int in)
     }
 }
 
-int teleport(int cn, int in)
+int TeleportKind::use(Character c, Item it) const
 {
+    int cn = c.nr();
+    int in = it.nr();
     int n, in2;
 
     if (!cn) {
@@ -128,8 +130,10 @@ int teleport(int cn, int in)
     return 1;
 }
 
-int teleport2(int cn, int in2)
+int TeleportScrollKind::use(Character c, Item it) const
 {
+    int cn = c.nr();
+    int in2 = it.nr();
     int in;
 
     if (!cn) {
@@ -177,8 +181,9 @@ int teleport2(int cn, int in2)
     return 1;
 }
 
-int use_labyrinth(int cn, int in)
+int LabyrinthKind::use(Character c, Item it) const
 {
+    int cn = c.nr();
     int n, in2, flag = 0;
 
     if ((in2 = world.chars[cn].citem) && is_nolab_item(in2)) {
@@ -271,16 +276,20 @@ int use_labyrinth(int cn, int in)
     return 1;
 }
 
-int use_ladder(int cn, int in)
+int LadderKind::use(Character c, Item it) const
 {
+    int cn = c.nr();
+    int in = it.nr();
     Character(cn).transfer_to(world.items[in].x + world.items[in].data[IDD_LADDER_DX],
                               world.items[in].y + world.items[in].data[IDD_LADDER_DY]);
 
     return 1;
 }
 
-int teleport3(int cn, int in) // out of labyrinth
+int MagicPortalKind::use(Character c, Item it) const // out of labyrinth
 {
+    int cn = c.nr();
+    int in = it.nr();
     int n, in2;
 
     if (!cn) {
@@ -349,8 +358,10 @@ int teleport3(int cn, int in) // out of labyrinth
     return 1;
 }
 
-int use_seyan_portal(int cn, int in)
+int SeyanPortalKind::use(Character c, Item it) const
 {
+    int cn = c.nr();
+    int in = it.nr();
     int in2, n;
 
     if (!cn) {
@@ -399,8 +410,10 @@ int use_seyan_portal(int cn, int in)
     return 1;
 }
 
-int explorer_point(int cn, int in)
+int ExplorerPointKind::use(Character c, Item it) const
 {
+    int cn = c.nr();
+    int in = it.nr();
     int exp;
 
     if (!(world.chars[cn].data[CHD_EXPLORE1ST + 0] & world.items[in].data[IDD_EXPLORE_FLAGS1ST]) &&

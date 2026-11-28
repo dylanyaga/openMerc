@@ -14,7 +14,6 @@
 
 #include "core/server.h"
 #include "game/items/items.h"
-#include "game/items/item_behaviour.h"
 #include "core/funcs.h"
 #include "app/game.h"
 
@@ -102,8 +101,11 @@ static void start_trap(int cn, int in)
     }
 }
 
-int step_trap(int cn, int in)
+int TrapKind::step(Character c, Item it) const
 {
+    int cn = c.nr();
+    int in = it.nr();
+
     if (world.chars[cn].flags & (CF_PLAYER)) {
         start_trap(cn, in);
     } else {
@@ -113,8 +115,10 @@ int step_trap(int cn, int in)
     return 0;
 }
 
-void step_trap_remove(int cn, int in)
+void TrapKind::step_off(Character c, Item it) const
 {
+    int in = it.nr();
+
     if (world.items[in].active) {
         world.items[in].active = 0;
         if (world.items[in].light[0] != world.items[in].light[1] && world.items[in].x > 0) {
@@ -124,8 +128,10 @@ void step_trap_remove(int cn, int in)
     }
 }
 
-int step_portal1_lab13(int cn, int in)
+int Lab13Gate1Kind::step(Character c, Item it) const
 {
+    int cn = c.nr();
+    int in = it.nr();
     int flag = 0;
     int n;
 
@@ -168,8 +174,10 @@ int step_portal1_lab13(int cn, int in)
     return 1;
 }
 
-int step_portal2_lab13(int cn, int in)
+int Lab13Gate2Kind::step(Character c, Item it) const
 {
+    int cn = c.nr();
+    int in = it.nr();
     int x, y, co, n, flag = 0, in2;
 
     if (!IS_PLAYER(cn)) {
@@ -254,8 +262,10 @@ int step_portal2_lab13(int cn, int in)
     return 1;
 }
 
-int step_portal_arena(int cn, int in)
+int ArenaGateKind::step(Character c, Item it) const
 {
+    int cn = c.nr();
+    int in = it.nr();
     int nr, co, in2, n, flag = 0;
     int xs, ys, xe, ye, x, y;
 
@@ -325,8 +335,15 @@ int step_portal_arena(int cn, int in)
 }
 
 /* CS, 991127: Teleport tile */
-int step_teleport(int cn, int in)
+int FloorPortalKind::use(Character c, Item it) const
 {
+    return ItemKind::use(c, it);
+}
+
+int FloorPortalKind::step(Character c, Item it) const
+{
+    int cn = c.nr();
+    int in = it.nr();
     int m, x, y, j, m2, m3;
     static int loc_off[] = {0, -MAPX, MAPX, 1, -1};
 
@@ -387,8 +404,10 @@ int step_teleport(int cn, int in)
     return 2; // TELEPORT_SUCCESS
 }
 
-int step_firefloor(int cn, int in)
+int CampfireKind::step(Character c, Item it) const
 {
+    int cn = c.nr();
+    int in = it.nr();
     int in2;
 
     Character(cn).log(0, "Outch!\n");
@@ -410,8 +429,10 @@ int step_firefloor(int cn, int in)
     return 0;
 }
 
-void step_firefloor_remove(int cn, int in)
+void CampfireKind::step_off(Character c, Item it) const
 {
+    int cn = c.nr();
+    int in = it.nr();
     int n, in2;
 
     for (n = 0; n < 20; n++) {
@@ -429,24 +450,10 @@ void step_firefloor_remove(int cn, int in)
 
 int step_driver(int cn, int in)
 {
-    const ItemBehaviour &behaviour = item_behaviour(world.items[in].driver);
-
-    if (!behaviour.step) {
-        xlog("unknown step driver %d for item %s (%d)", world.items[in].driver, world.items[in].name, in);
-        return 0;
-    }
-    return behaviour.step(cn, in);
+    return item_kind(world.items[in].driver).step(Character(cn), Item(in));
 }
 
 void step_driver_remove(int cn, int in)
 {
-    const ItemBehaviour &behaviour = item_behaviour(world.items[in].driver);
-
-    if (!behaviour.step) {
-        xlog("unknown step driver %d for item %s (%d)", world.items[in].driver, world.items[in].name, in);
-        return;
-    }
-    if (behaviour.step_off) {
-        behaviour.step_off(cn, in);
-    }
+    item_kind(world.items[in].driver).step_off(Character(cn), Item(in));
 }

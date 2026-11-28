@@ -81,8 +81,4 @@ class Riddles {
     int questions_[BANKS][SWITCHES] = {};
 };
 
-/* the item behaviours (item_behaviour.cpp) */
-int use_lab9_switch(int cn, int in);
-int use_lab9_door(int cn, int in);
-
 #endif

@@ -297,7 +297,7 @@ void Character::die(Character cn) const
             if (!(in = co->item[n])) {
                 continue;
             }
-            if (!do_maygive(cn.nr(), 0, in)) {
+            if (!Item(in).may_give()) {
                 Item(in)->used = USE_EMPTY;
                 co->item[n] = 0;
                 Character(cc)->item[n] = 0;
@@ -313,7 +313,7 @@ void Character::die(Character cn) const
         }
 
         if ((in = co->citem) != 0) {
-            if (!do_maygive(cn.nr(), 0, in)) {
+            if (!Item(in).may_give()) {
                 Item(in)->used = USE_EMPTY;
                 co->citem = 0;
                 Character(cc)->citem = 0;
@@ -332,7 +332,7 @@ void Character::die(Character cn) const
             if (!(in = co->worn[n])) {
                 continue;
             }
-            if (!do_maygive(cn.nr(), 0, in)) {
+            if (!Item(in).may_give()) {
                 Item(in)->used = USE_EMPTY;
                 co->worn[n] = 0;
                 Character(cc)->worn[n] = 0;

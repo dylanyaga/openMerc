@@ -1,0 +1,185 @@
+/*
+ * Shop: trading with merchants and looting bodies (game/shop.h).
+ */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "core/server.h"
+#include "core/funcs.h"
+#include "core/entity.h"
+#include "app/game.h"
+#include "game/shop.h"
+
+int Shop::barter(Character cn, int opr, int flag) // flag=1 merchant is selling, flag=0 merchant is buying
+{
+    int pr;
+
+    if (flag) {
+        pr = opr * 4 - (opr * cn->skill[SK_BARTER][5]) / 50;
+        if (pr < opr) {
+            pr = opr;
+        }
+    } else {
+        pr = opr / 4 + (opr * cn->skill[SK_BARTER][5]) / 200;
+        if (pr > opr) {
+            pr = opr;
+        }
+    }
+
+    return pr;
+}
+
+void Shop::trade(Character cn, int nr) const
+{
+    Character co = keeper_;
+    int in, pr, in2, flag = 0, tmp;
+
+    if (!co.sane() || nr < 0 || nr >= 124) {
+        return;
+    }
+    if (!(co->flags & CF_MERCHANT) && !(co->flags & CF_BODY)) {
+        return;
+    }
+    if (!(co->flags & CF_BODY) && !cn.sees(co)) {
+        return;
+    }
+    if ((co->flags & CF_BODY) && abs(cn->x - co->x) + abs(cn->y - co->y) > 1) {
+        return;
+    }
+
+    if ((in = cn->citem) != 0 && (co->flags & CF_MERCHANT)) {
+        if (in & 0x80000000) {
+            cn.log(0, "You want to sell money? Weird!\n");
+            return;
+        }
+
+        in2 = co->data[0];
+        if ((Item(in)->flags & IF_ARMOR) && (ItemTemplate(in2)->flags & IF_ARMOR)) {
+            flag = 1;
+        }
+        if ((Item(in)->flags & IF_WEAPON) && (ItemTemplate(in2)->flags & IF_WEAPON)) {
+            flag = 1;
+        }
+        if ((Item(in)->flags & IF_MAGIC) && (ItemTemplate(in2)->flags & IF_MAGIC)) {
+            flag = 1;
+        }
+        if ((Item(in)->flags & IF_MISC) && (ItemTemplate(in2)->flags & IF_MISC)) {
+            flag = 1;
+        }
+        if (!flag) {
+            cn.log(0, "%s doesn't buy those.\n", co->name);
+            return;
+        }
+        pr = barter(cn, Item(in).value(), 0);
+
+        if (co->gold < pr) {
+            cn.log(0, "%s cannot afford that.\n", co->reference);
+            return;
+        }
+        cn->citem = 0;
+
+        cn->gold += pr;
+
+        god_give_char(in, co.nr());
+        chlog(cn.nr(), "Sold %s", Item(in)->name);
+        cn.log(1, "You sold a %s for %dG %dS.\n", Item(in)->reference, pr / 100, pr % 100);
+
+        tmp = Item(in)->temp;
+        if (tmp > 0 && tmp < MAXTITEM) {
+            ItemTemplate(tmp)->t_sold++;
+        }
+    } else {
+        if (nr < 62) {
+            if (nr < 40) {
+                if ((in = co->item[nr]) != 0) {
+                    if (co->flags & CF_MERCHANT) {
+                        pr = barter(cn, Item(in).value(), 1);
+                        if (cn->gold < pr) {
+                            cn.log(0, "You cannot afford that.\n");
+                            return;
+                        }
+                    } else {
+                        pr = 0;
+                    }
+                    god_take_from_char(in, co.nr());
+                    if (god_give_char(in, cn.nr())) {
+                        if (co->flags & CF_MERCHANT) {
+                            cn->gold -= pr;
+
+                            chlog(cn.nr(), "Bought %s", Item(in)->name);
+                            cn.log(1, "You bought a %s for %dG %dS.\n", Item(in)->reference, pr / 100, pr % 100);
+
+                            tmp = Item(in)->temp;
+                            if (tmp > 0 && tmp < MAXTITEM) {
+                                ItemTemplate(tmp)->t_bought++;
+                            }
+                        } else {
+                            chlog(cn.nr(), "Took %s", Item(in)->name);
+                            cn.log(1, "You took a %s.\n", Item(in)->reference);
+                        }
+                    } else {
+                        god_give_char(in, co.nr());
+                        if (co->flags & CF_MERCHANT) {
+                            cn.log(0, "You cannot buy the %s because your inventory is full.\n", Item(in)->reference);
+                        } else {
+                            cn.log(0, "You cannot take the %s because your inventory is full.\n", Item(in)->reference);
+                        }
+                    }
+                }
+            } else if (nr < 60) {
+                if ((co->flags & CF_BODY) && (in = co->worn[nr - 40]) != 0) {
+                    god_take_from_char(in, co.nr());
+                    if (god_give_char(in, cn.nr())) {
+                        chlog(cn.nr(), "Took %s", Item(in)->name);
+                        cn.log(1, "You took a %s.\n", Item(in)->reference);
+                    } else {
+                        god_give_char(in, co.nr());
+                        cn.log(0, "You cannot take the %s because your inventory is full.\n", Item(in)->reference);
+                    }
+                }
+            } else if (nr == 60) {
+                if ((co->flags & CF_BODY) && (in = co->citem) != 0) {
+                    god_take_from_char(in, co.nr());
+                    if (god_give_char(in, cn.nr())) {
+                        chlog(cn.nr(), "Took %s", Item(in)->name);
+                        cn.log(1, "You took a %s.\n", Item(in)->reference);
+                    } else {
+                        god_give_char(in, co.nr());
+                        cn.log(0, "You cannot take the %s because your inventory is full.\n", Item(in)->reference);
+                    }
+                }
+            } else {
+                if ((co->flags & CF_BODY) && co->gold) {
+                    cn->gold += co->gold;
+                    chlog(cn.nr(), "Took %dG %dS", co->gold / 100, co->gold % 100);
+                    cn.log(1, "You took %dG %dS.\n", co->gold / 100, co->gold % 100);
+                    co->gold = 0;
+                }
+            }
+        } else {
+            nr -= 62;
+
+            if (nr < 40) {
+                if ((in = co->item[nr]) != 0) {
+                    cn.log(1, "%s:\n", Item(in)->name);
+                    cn.log(1, "%s\n", Item(in)->description);
+                }
+            } else if (nr < 61) {
+                if ((co->flags & CF_BODY) && (in = co->worn[nr - 40]) != 0) {
+                    cn.log(1, "%s:\n", Item(in)->name);
+                    cn.log(1, "%s\n", Item(in)->description);
+                }
+            } else {
+                if ((co->flags & CF_BODY) && (in = co->citem) != 0) {
+                    cn.log(1, "%s:\n", Item(in)->name);
+                    cn.log(1, "%s\n", Item(in)->description);
+                }
+            }
+        }
+    }
+    if (co->flags & CF_MERCHANT) {
+        update_shop(co.nr());
+    }
+    cn.look_at(co, 0, 0, 1);
+}

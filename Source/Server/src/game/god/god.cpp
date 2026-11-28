@@ -3120,3 +3120,142 @@ void god_shutup(int cn, int co)
     game().announcer.imps(2, "%s set %s %s shutup (just for info).\n", world.chars[cn].name, world.chars[co].name,
                           (world.chars[co].flags & CF_SHUTUP) ? "on" : "off");
 }
+
+// DEBUG ADDED: JC 07/11/2001
+void god_look_depot(Character cn, const char *cv)
+{
+    int in, m;
+    int count = 0;
+
+    Character co(dbatoi(cv));
+    if (!co.sane()) {
+        cn.log(0, "Bad character: %s!\n", cv);
+        return;
+    }
+    cn.log(1, "Depot contents for : %s\n", co->name);
+    cn.log(1, "-----------------------------------\n");
+
+    for (m = 0; m < 62; m++) {
+        if ((in = co->depot[m]) != 0) {
+            cn.log(1, "%6d: %s\n", in, Item(in)->name);
+            count++;
+        }
+    }
+
+    cn.log(1, " \n");
+    cn.log(1, "Total : %d items.\n", count);
+}
+
+void god_look_inventory(Character cn, const char *cv)
+{
+    int n, in;
+    int count = 0;
+
+    Character co(dbatoi(cv));
+    if (!co.sane()) {
+        cn.log(0, "Bad character: %s!\n", cv);
+        return;
+    }
+    cn.log(1, "Inventory contents for : %s\n", co->name);
+    cn.log(1, "-----------------------------------\n");
+
+    for (n = 0; n < 40; n++) {
+        if ((in = co->item[n]) != 0) {
+            cn.log(1, "%6d: %s\n", in, Item(in)->name);
+            count++;
+        }
+    }
+
+    cn.log(1, " \n");
+    cn.log(1, "Total : %d items.\n", count);
+}
+
+void god_look_equipment(Character cn, const char *cv)
+{
+    int n, in;
+    int count = 0;
+
+    Character co(dbatoi(cv));
+    if (!co.sane()) {
+        cn.log(0, "Bad character: %s!\n", cv);
+        return;
+    }
+    cn.log(1, "Equipment for : %s\n", co->name);
+    cn.log(1, "-----------------------------------\n");
+
+    for (n = 0; n < 20; n++) {
+        if ((in = co->worn[n]) != 0) {
+            cn.log(1, "%6d: %s\n", in, Item(in)->name);
+            count++;
+        }
+    }
+
+    cn.log(1, " \n");
+    cn.log(1, "Total : %d items.\n", count);
+}
+
+void god_steal(Character cn, const char *cv, const char *ci)
+{
+    int n;
+    int i_index = 0;
+    char found_i = 0;
+    char found_d = 0;
+    char found_e = 0;
+
+    Character co(dbatoi(cv));
+    int in = atoi(ci);
+
+    if (!co.sane()) {
+        cn.log(0, "Bad character: %s!\n", cv);
+        return;
+    } else if (in == 0) {
+        return;
+    }
+
+    //look through depot and inventory for this item
+    for (n = 0; n < 40; n++) {
+        if ((unsigned int)in == co->item[n]) {
+            i_index = n;
+            found_i = !(0);
+            break;
+        }
+    }
+
+    if (!found_i) {
+        for (n = 0; n < 62; n++) {
+            if ((unsigned int)in == co->depot[n]) {
+                i_index = n;
+                found_d = !(0);
+                break;
+            }
+        }
+    }
+
+    if (!found_i && !found_d) {
+        for (n = 0; n < 20; n++) {
+            if ((unsigned int)in == co->worn[n]) {
+                i_index = n;
+                found_e = !(0);
+                break;
+            }
+        }
+    }
+
+    if (found_i | found_d | found_e) {
+        if (god_give_char(in, cn.nr())) {
+            if (found_i) {
+                co->item[i_index] = 0;
+            } else if (found_d) {
+                co->depot[i_index] = 0;
+            } else if (found_e) {
+                co->worn[i_index] = 0;
+            }
+
+            cn.log(1, "You stole %s from %s.", Item(in)->reference, co->name);
+        } else {
+            cn.log(0, "You cannot take the %s because your inventory is full.\n", Item(in)->reference);
+        }
+    } else {
+        cn.log(0, "Item not found.\n");
+    }
+}

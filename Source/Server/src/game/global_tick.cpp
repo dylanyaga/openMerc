@@ -9,6 +9,7 @@
 #include <stdio.h>
 
 #include "core/server.h"
+#include "game/depot.h"
 
 #define MD_HOUR 3600
 #define MD_DAY  (MD_HOUR * 24)
@@ -26,7 +27,7 @@ void pay_rent(void)
             continue;
         }
 
-        do_pay_depot(cn);
+        Depot(Character(cn)).pay_rent();
     }
 }
 

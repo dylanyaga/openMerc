@@ -103,6 +103,14 @@ int god_drop_item_fuzzy(int nr, int x, int y);
 int god_drop_item_destroy_target(int nr, int x, int y);
 int god_give_char(int in, int cn);
 int god_take_from_char(int in, int cn);
+class Character;
+
+/* the gods' views of another player's items, and taking one (#lookdepot,
+   #lookinv, #lookequip, #steal; god.cpp) */
+void god_look_depot(Character cn, const char *cv);
+void god_look_inventory(Character cn, const char *cv);
+void god_look_equipment(Character cn, const char *cv);
+void god_steal(Character cn, const char *cv, const char *ci);
 int god_drop_char(int cn, int x, int y);
 int god_drop_char_fuzzy(int nr, int x, int y);
 int god_drop_char_fuzzy_large(int nr, int x, int y, int xs, int ys);
@@ -162,23 +170,10 @@ void god_shutup(int cn, int co);
 
 // ---- do ----
 
-int do_store_item(int cn);
-int do_swap_item(int cn, int n);
-void do_look_char(int cn, int co, int godflag, int autoflag, int lootflag);
-void do_look_item(int cn, int in);
 void do_say(int cn, char *text);
 void do_shout(int cn, char *text);
-void do_give(int cn, int co);
-void do_shop_char(int cn, int co, int nr);
 int do_remove_unique(int cn);
 void do_unique_info(int cn);
-void do_look_depot(int cn, int co);
-void do_depot_char(int cn, int co, int nr);
-void do_sort(int cn, const char *arg);
-int do_depot_cost(int in);
-void do_pay_depot(int cn);
-int do_maygive(int cn, int co, int in);
-int do_item_value(int in);
 int dbatoi(const char *text);
 int dbatoi_self(int cn, const char *text);
 void do_seen(int cn, char *cco);

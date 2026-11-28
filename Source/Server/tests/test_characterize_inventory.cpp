@@ -14,6 +14,8 @@
 #include "core/funcs.h"
 #include "app/game.h"
 #include "app/app.h"
+#include "game/depot.h"
+#include "game/shop.h"
 
 #include "characterize.h"
 
@@ -113,9 +115,6 @@ void say(int cn, const char *text)
 
 } // namespace
 
-int barter(int cn, int opr, int flag);
-int get_depot_cost(int cn);
-
 TEST_CASE("rules: giving gold and items, holy water on the undead, a full hand, the lag scroll")
 {
     OpenWorld w;
@@ -132,7 +131,7 @@ TEST_CASE("rules: giving gold and items, holy water on the undead, a full hand, 
     int pa = pl[0], pb = pl[1];
 
     for (int in : {-5, 0, 1, MAXITEM - 1, MAXITEM, MAXITEM + 3}) {
-        d.add(do_maygive(pa, pb, in));
+        d.add(Item(in).may_give());
     }
 
     capture_stderr([&] {
@@ -185,7 +184,7 @@ TEST_CASE("rules: giving gold and items, holy water on the undead, a full hand, 
             }
             t.gold = r.range(0, 100000);
 
-            do_give(giver, taker);
+            Character(giver).give_held_to(Character(taker));
 
             d.add(g.citem);
             d.add(t.citem);
@@ -294,10 +293,10 @@ TEST_CASE("rules: storing the hand, wearing items: requirements, placement, two-
                 fill_inventory(cn, r, STATS_ITEM1 + 1200, r.next(2) ? 40 : r.range(0, 39));
             }
             if (r.next(4) == 0) {
-                d.add(do_store_item(cn));
+                d.add(Character(cn).store_held());
             } else {
                 int n = r.next(12) == 0 ? r.range(-3, 25) : r.range(0, 19);
-                d.add(do_swap_item(cn, n));
+                d.add(Character(cn).swap_worn(n));
             }
             d.add(c.citem);
             for (int n = 0; n < 20; n++) {
@@ -346,7 +345,7 @@ TEST_CASE("rules: sorting the inventory by every order, and not in build mode")
             it.mana[0] = r.range(-2, 2);
         }
         world.chars[cn].flags = (world.chars[cn].flags & ~CF_BUILDMODE) | (r.next(10) == 0 ? CF_BUILDMODE : 0);
-        do_sort(cn, orders[r.next((int)(sizeof(orders) / sizeof(orders[0])))]);
+        Character(cn).sort_inventory(orders[r.next((int)(sizeof(orders) / sizeof(orders[0])))]);
         for (int n = 0; n < 40; n++) {
             d.add(world.chars[cn].item[n]);
         }
@@ -437,13 +436,13 @@ TEST_CASE("rules: shops: selling, buying, barter prices, merchants' gold, a full
             int who = r.next(30) == 0 ? 0 : co;
             /* money right at the price */
             if (r.next(4) == 0 && p.citem && !(p.citem & 0x80000000)) {
-                world.chars[co].gold = barter(pa, do_item_value(p.citem), 0) - r.next(2);
+                world.chars[co].gold = Shop::barter(Character(pa), Item(p.citem).value(), 0) - r.next(2);
             }
             if (r.next(4) == 0 && nr >= 0 && nr < 40 && world.chars[co].item[nr]) {
-                p.gold = barter(pa, do_item_value(world.chars[co].item[nr]), 1) - r.next(2);
+                p.gold = Shop::barter(Character(pa), Item(world.chars[co].item[nr]).value(), 1) - r.next(2);
             }
 
-            do_shop_char(pa, who, nr);
+            Shop(Character(who)).trade(Character(pa), nr);
 
             d.add(p.gold);
             d.add(p.citem);
@@ -471,8 +470,8 @@ TEST_CASE("rules: shops: selling, buying, barter prices, merchants' gold, a full
     for (int opr = 0; opr < 3000; opr += 7) {
         for (int b = 0; b < 256; b += 3) {
             world.chars[pa].skill[SK_BARTER][5] = b;
-            d.add(barter(pa, opr, 0));
-            d.add(barter(pa, opr, 1));
+            d.add(Shop::barter(Character(pa), opr, 0));
+            d.add(Shop::barter(Character(pa), opr, 1));
         }
     }
     CHECK(d.h == 17352493721765663591ULL);
@@ -546,15 +545,15 @@ TEST_CASE("rules: the depot: depositing, taking, looking, the rent and the bank'
                 static const int edges[] = {-1, 0, 60, 61, 62, 122, 123, 124};
                 int nr = r.next(4) == 0 ? edges[r.next(8)] : r.next(12) == 0 ? r.range(-2, 130) : r.range(0, 123);
                 int co = r.next(15) == 0 ? (r.next(2) ? pb : 0) : pa;
-                do_depot_char(pa, co, nr);
+                Depot(Character(co)).use(Character(pa), nr);
             } else if (what < 8) {
-                do_look_depot(pa, r.next(10) == 0 ? pb : pa);
+                Depot(Character(r.next(10) == 0 ? pb : pa)).show(Character(pa));
             } else {
                 int b = r.next(4);
                 p.data[CHD_BANK] = b == 0   ? r.range(0, 500)
-                                   : b == 1 ? get_depot_cost(pa) - r.next(2)
+                                   : b == 1 ? Depot(Character(pa)).rent() - r.next(2)
                                             : r.range(0, 2000000);
-                do_pay_depot(pa);
+                Depot(Character(pa)).pay_rent();
                 d.add(p.data[CHD_BANK]);
                 d.add(p.depot_cost);
                 d.add(p.depot_sold);
@@ -584,7 +583,7 @@ TEST_CASE("rules: the depot: depositing, taking, looking, the rent and the bank'
             p.depot[n] = 0;
         }
         p.data[CHD_BANK] = 0;
-        do_pay_depot(pa);
+        Depot(Character(pa)).pay_rent();
         d.add(p.data[CHD_BANK]);
         if (world.map[p.x + p.y * MAPX].ch == (unsigned)pa) {
             world.map[p.x + p.y * MAPX].ch = 0;
@@ -683,7 +682,7 @@ TEST_CASE("rules: looking at items: condition, comparing, build mode, gods, tomb
             } else {
                 p.citem = 0;
             }
-            do_look_item(pa, in);
+            Character(pa).look_at(Item(in));
             la.fold(d);
             if (lent >= 0) {
                 p.item[lent] = 0;
@@ -797,7 +796,7 @@ TEST_CASE("rules: looking at characters: descriptions, deaths, away messages, me
             } else {
                 p.citem = 0;
             }
-            do_look_char(pa, co, r.next(5) == 0, r.next(4) == 0, r.next(2));
+            Character(pa).look_at(Character(co), r.next(5) == 0, r.next(4) == 0, r.next(2));
             la.fold(d);
             lb.fold(d);
             if (body) {

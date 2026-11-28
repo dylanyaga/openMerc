@@ -14,6 +14,7 @@
 #include "core/server.h"
 #include "core/funcs.h"
 #include "core/raise_cost.h"
+#include "game/depot.h"
 #include "game/items/items.h"
 #include "app/game.h"
 #include "app/console.h"
@@ -115,8 +116,8 @@ TEST_CASE("rules: item values, depot costs and ageing")
 
     REQUIRE(items.size() == 3000);
     for (int in : items) {
-        d.add(do_item_value(in));
-        d.add(do_depot_cost(in));
+        d.add(Item(in).value());
+        d.add(Depot::cost(Item(in)));
     }
     for (int in : items) {
         d.add(item_age(in));

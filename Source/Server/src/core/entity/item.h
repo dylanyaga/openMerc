@@ -78,6 +78,12 @@ class Item {
         return ItemTemplate((int)rec().temp);
     } /* the template it was made from */
 
+    /* whether it may be given away or stored (not a lag scroll); true for
+       no item (game/inventory.cpp, was do_maygive) */
+    bool may_give() const;
+    /* what it is worth, in silver; 0 for no item (was do_item_value) */
+    int value() const;
+
     constexpr bool operator==(const Item &o) const
     {
         return id_ == o.id_;

@@ -318,6 +318,31 @@ class Character {
 	   %s (was do_ransack_corpse) */
     void sense_corpse(Character corpse, const char *msg) const;
 
+    /* items in hand (game/inventory.cpp) */
+    /* give what it holds (money or an item) to co: holy water hurts the
+       undead, an item goes into a full hand's inventory (was do_give) */
+    void give_held_to(Character co) const;
+    /* put the held item into the first free inventory slot: the slot, or
+       -1 for money or a full inventory (was do_store_item) */
+    int store_held() const;
+    /* swap the held item (maybe none) with worn slot n if it may wear it
+       there (requirements, placement, two-handers, personal items): n, or
+       -1 (was do_swap_item) */
+    int swap_worn(int n) const;
+    /* sort the 40 inventory slots by the letters of order: w weapons, a
+       armor, p usable, h e m hitpoints, endurance, mana, v value; then by
+       value and template (was do_sort) */
+    void sort_inventory(const char *order) const;
+
+    /* looking (game/look.cpp) */
+    /* look at an item it carries, wears or sees: its description, or
+       its own look text (was do_look_item) */
+    void look_at(Item it) const;
+    /* look at co: godflag (#look) sees it anyway, autoflag a look the
+       client asked for by itself, lootflag a body may be looked at; the
+       look packets go to this character's connection (was do_look_char) */
+    void look_at(Character co, int godflag, int autoflag, int lootflag) const;
+
     /* values (game/stats.cpp) */
     /* have the tick recompute its values before it acts next, and save it
 	   with the next snapshot (was do_update_char) */

@@ -269,7 +269,7 @@ void plr_give(int cn)
         return;
     }
 
-    do_give(cn, co);
+    Character(cn).give_held_to(Character(co));
     storage().transfer(cn, co);
 }
 
@@ -526,7 +526,7 @@ void plr_drop(int cn)
 
         chlog(cn, "Dropped %dG %dS", tmp / 100, tmp % 100);
     } else {
-        if (!do_maygive(cn, 0, in)) {
+        if (!Item(in).may_give()) {
             Character(cn).log(0, "You are not allowed to do that!\n");
             world.chars[cn].citem = in;
             world.chars[cn].cerrno = ERR_FAILED;

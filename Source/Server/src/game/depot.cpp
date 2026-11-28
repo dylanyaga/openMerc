@@ -1,0 +1,256 @@
+/*
+ * Depot: a player's bank depot and its rent (game/depot.h).
+ */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "core/server.h"
+#include "core/funcs.h"
+#include "core/entity.h"
+#include "app/game.h"
+#include "game/depot.h"
+
+int Depot::cost(Item it)
+{
+    int in = it.nr();
+    int cost;
+
+    cost = 1;
+    cost += Item(in)->value / 1600;
+    cost += (Item(in)->power * Item(in)->power * Item(in)->power) / 16000;
+
+    if (Item(in)->flags & IF_LABYDESTROY) {
+        cost += 20000;
+    }
+
+    return cost;
+}
+
+int Depot::rent() const
+{
+    Character cn = owner_;
+    int n, in, tmp = 0;
+
+    for (n = 0; n < 62; n++) {
+        if ((in = cn->depot[n]) != 0) {
+            tmp += cost(Item(in));
+        }
+    }
+
+    return tmp;
+}
+
+bool Depot::add(Item it) const
+{
+    Character cn = owner_;
+    int in = it.nr();
+    int n;
+
+    for (n = 0; n < 62; n++) {
+        if (!cn->depot[n]) {
+            break;
+        }
+    }
+
+    if (n == 62) {
+        return 0;
+    }
+
+    cn->depot[n] = in;
+    cn.update();
+
+    return 1;
+}
+
+void Depot::pay_rent() const
+{
+    Character cn = owner_;
+    int c, in, n, lv, ln, tmp;
+
+    while (1) {
+        c = rent();
+
+        if (c > cn->data[CHD_BANK]) {
+            lv = 99999999;
+            ln = -1;
+            for (n = 0; n < 62; n++) {
+                if ((in = cn->depot[n]) != 0) {
+                    tmp = Item(in).value();
+                    if (tmp < lv) {
+                        lv = tmp;
+                        ln = n;
+                    }
+                }
+            }
+            if (ln == -1) {
+                chlog(cn.nr(), "PANIC: depot forced sale failed!");
+                return;
+            }
+            cn->data[CHD_BANK] += lv / 2;
+            in = cn->depot[ln];
+            Item(in)->used = USE_EMPTY;
+            cn->depot[ln] = 0;
+            cn->depot_sold++;
+            chlog(cn.nr(), "Bank sold %s for %dG %dS to pay for depot (slot %d)", Item(in)->name, (lv / 2) / 100,
+                  (lv / 2) % 100, ln);
+        } else {
+            cn->data[CHD_BANK] -= c;
+            cn->depot_cost += c;
+            break;
+        }
+    }
+}
+
+void Depot::use(Character cn, int nr) const
+{
+    Character co = owner_;
+    int in, pr = 0;
+
+    if (!co.sane() || nr < 0 || nr >= 124) {
+        return;
+    }
+    if (cn != co) {
+        return;
+    }
+
+    if (!(Tile::at(cn->x, cn->y).has(MF_BANK)) && !(cn->flags & CF_GOD)) {
+        cn.log(0, "You cannot access your depot outside a bank.\n");
+        return;
+    }
+
+    if ((in = cn->citem) != 0) {
+        if (in & 0x80000000) {
+            cn.log(0, "Use #deposit to put money in the bank!\n");
+            return;
+        }
+
+        if (!Item(in).may_give() || (Item(in)->flags & IF_NODEPOT)) {
+            cn.log(0, "You are not allowed to do that!\n");
+            return;
+        }
+
+        pr = cost(Item(in));
+
+        if (add(Item(in))) {
+            cn->citem = 0;
+            cn.log(1, "You deposited %s. The rent is %dG %dS per Astonian day or %dG %dS per Earth day.\n",
+                   Item(in)->reference, pr / 100, pr % 100, (pr * 18) / 100, (pr * 18) % 100);
+            chlog(cn.nr(), "Deposited %s", Item(in)->name);
+        }
+    } else {
+        if (nr < 62) {
+            if ((in = co->depot[nr]) != 0) {
+                if (god_give_char(in, cn.nr())) {
+                    co->depot[nr] = 0;
+                    cn.log(1, "You took the %s from your depot.\n", Item(in)->reference);
+                    chlog(cn.nr(), "Took %s from depot", Item(in)->name);
+                } else {
+                    cn.log(0, "You cannot take the %s because your inventory is full.\n", Item(in)->reference);
+                }
+            }
+
+        } else {
+            nr -= 62;
+
+            if ((in = co->depot[nr]) != 0) {
+                cn.log(1, "%s:\n", Item(in)->name);
+                cn.log(1, "%s\n", Item(in)->description);
+            }
+        }
+    }
+}
+
+void Depot::show(Character cn) const
+{
+    Character co = owner_;
+    int n, nr, in, pr, spr, m;
+    char buf[16] = {};
+
+    if (!co.sane()) {
+        return;
+    }
+    if (cn != co) {
+        return;
+    }
+
+    if (!(Tile::at(cn->x, cn->y).has(MF_BANK)) && !(cn->flags & CF_GOD)) {
+        cn.log(0, "You cannot access your depot outside a bank.\n");
+        return;
+    }
+
+    nr = cn->player;
+
+    buf[0] = SV_LOOK1;
+    put_u16(buf + 1, 35);
+    put_u16(buf + 3, 35);
+    put_u16(buf + 5, 35);
+    put_u16(buf + 7, 35);
+    put_u16(buf + 9, 35);
+    put_u16(buf + 11, 35);
+    put_u16(buf + 13, 35);
+    put_u8(buf + 15, 0);
+    xsend(nr, (unsigned char *)buf, 16);
+
+    buf[0] = SV_LOOK2;
+
+    put_u16(buf + 1, 35);
+    put_u16(buf + 13, 35);
+
+    put_u16(buf + 3, co->sprite);
+    put_u32(buf + 5, co->points_tot);
+
+    put_u32(buf + 9, co->hp[5]);
+    xsend(nr, (unsigned char *)buf, 16);
+
+    buf[0] = SV_LOOK3;
+    put_u16(buf + 1, co->end[5]);
+    put_u16(buf + 3, (co->a_hp + 500) / 1000);
+    put_u16(buf + 5, (co->a_end + 500) / 1000);
+    put_u16(buf + 7, co.nr() | 0x8000);
+    put_u16(buf + 9, (unsigned short)co.identity());
+    put_u16(buf + 11, co->mana[5]);
+    put_u16(buf + 13, (co->a_mana + 500) / 1000);
+
+    xsend(nr, (unsigned char *)buf, 16);
+
+    buf[0] = SV_LOOK4;
+    put_u16(buf + 1, 35);
+    put_u16(buf + 3, 35);
+    put_u16(buf + 10, 35);
+    put_u16(buf + 12, 35);
+    put_u16(buf + 14, 35);
+    put_u8(buf + 5, 1);
+
+    // CS, 000205: Check for sane item (not money)
+    if (IS_SANEITEM(in = cn->citem)) {
+        pr = TICKS * cost(Item(in));
+    } else {
+        pr = 0;
+    }
+
+    put_u32(buf + 6, pr);
+    xsend(nr, (unsigned char *)buf, 16);
+
+    buf[0] = SV_LOOK5;
+    for (n = 0; n < 15; n++) {
+        buf[n + 1] = co->name[n];
+    }
+    xsend(nr, (unsigned char *)buf, 16);
+
+    for (n = 0; n < 62; n += 2) {
+        buf[0] = SV_LOOK6;
+        buf[1] = n;
+        for (m = n; m < min(62, n + 2); m++) {
+            if ((in = co->depot[m]) != 0) {
+                spr = Item(in)->sprite[0];
+                pr = TICKS * cost(Item(in));
+            } else {
+                spr = pr = 0;
+            }
+            put_u16(buf + 2 + (m - n) * 6, spr);
+            put_u32(buf + 4 + (m - n) * 6, pr);
+        }
+        xsend(nr, (unsigned char *)buf, 16);
+    }
+}

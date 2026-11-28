@@ -1763,7 +1763,7 @@ int npc_want_item(int cn, int in)
     }
     if (world.chars[cn].citem) {
         chlog(cn, "have %s in citem", world.items[in].name);
-        if (do_store_item(cn) == -1) {
+        if (Character(cn).store_held() == -1) {
             world.items[world.chars[cn].citem].used = USE_EMPTY;
             world.chars[cn].citem = 0;
         }
@@ -1772,7 +1772,7 @@ int npc_want_item(int cn, int in)
     if (world.items[in].temp == IT_GREENLINGESSENCE || world.items[in].temp == IT_RATLINGESSENCE) {
         world.chars[cn].citem = in;
         world.items[in].carried = cn;
-        do_store_item(cn);
+        Character(cn).store_held();
         return 1;
     }
 
@@ -1785,7 +1785,7 @@ int npc_equip_item(int cn, int in)
 
     if (world.chars[cn].citem) {
         chlog(cn, "have %s in citem", world.items[in].name);
-        if (do_store_item(cn) == -1) {
+        if (Character(cn).store_held() == -1) {
             world.items[world.chars[cn].citem].used = USE_EMPTY;
             world.chars[cn].citem = 0;
         }
@@ -1801,7 +1801,7 @@ int npc_equip_item(int cn, int in)
                     if (world.chars[cn].worn[n]) {
                         chlog(cn, "storing item");
                         world.chars[cn].citem = world.chars[cn].worn[n];
-                        if (do_store_item(cn) == -1) {
+                        if (Character(cn).store_held() == -1) {
                             return 0; // stop looting if our backpack is full
                         }
                     }
@@ -2283,7 +2283,7 @@ void update_shop(int cn)
     }
 
     // check if we have free space (at least 10)
-    do_sort(cn, "v");
+    Character(cn).sort_inventory("v");
     for (n = m = x = 0; n < 40; n++) {
         if (!(in = world.chars[cn].item[n])) {
             m++;
@@ -2338,5 +2338,5 @@ void update_shop(int cn)
             }
         }
     }
-    do_sort(cn, "v");
+    Character(cn).sort_inventory("v");
 }

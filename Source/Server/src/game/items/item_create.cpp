@@ -211,7 +211,7 @@ int use_bag(int cn, int in)
     }
 
     Character(cn).log(1, "You search the remains of %s.\n", world.chars[co].reference);
-    do_look_char(cn, co, 0, 0, 1);
+    Character(cn).look_at(Character(co), 0, 0, 1);
     return 1;
 }
 

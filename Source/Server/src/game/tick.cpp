@@ -22,6 +22,8 @@
 
 #include "app/game.h"
 #include "core/server.h"
+#include "game/shop.h"
+#include "game/depot.h"
 #include "storage/storage.h"
 
 static const char intro_msg1[] = {
@@ -434,7 +436,7 @@ void plr_cmd_inv(int nr)
             return;
         }
 
-        do_swap_item(cn, n);
+        Character(cn).swap_worn(n);
         return;
     }
     if (what == 2) {
@@ -478,7 +480,7 @@ void plr_cmd_inv(int nr)
             return; // sanity check
         }
         if ((in = world.chars[cn].worn[n]) != 0) {
-            do_look_item(cn, in);
+            Character(cn).look_at(Item(in));
         }
         return;
     }
@@ -487,7 +489,7 @@ void plr_cmd_inv(int nr)
             return; // sanity check
         }
         if ((in = world.chars[cn].item[n]) != 0) {
-            do_look_item(cn, in);
+            Character(cn).look_at(Item(in));
         }
         return;
     }
@@ -512,7 +514,7 @@ void plr_cmd_inv_look(int nr)
         return;
     }
     if ((in = world.chars[cn].item[n]) != 0) {
-        do_look_item(cn, in);
+        Character(cn).look_at(Item(in));
     }
 }
 
@@ -684,9 +686,9 @@ void plr_cmd_look(int nr, int autoflag)
     cn = player[nr].usnr;
 
     if (co & 0x8000) {
-        do_look_depot(cn, co & 0x7fff);
+        Depot(Character(co & 0x7fff)).show(Character(cn));
     } else {
-        do_look_char(cn, co, 0, autoflag, 0);
+        Character(cn).look_at(Character(co), 0, autoflag, 0);
     }
 }
 
@@ -701,10 +703,10 @@ void plr_cmd_shop(int nr)
     cn = player[nr].usnr;
 
     if (co & 0x8000) {
-        do_depot_char(cn, co & 0x7fff, n);
+        Depot(Character(co & 0x7fff)).use(Character(cn), n);
         storage().transfer(cn, co & 0x7fff);
     } else {
-        do_shop_char(cn, co, n);
+        Shop(Character(co)).trade(Character(cn), n);
         storage().transfer(cn, co);
     }
 }
@@ -724,7 +726,7 @@ void plr_cmd_look_item(int nr)
 
     cn = player[nr].usnr;
 
-    do_look_item(cn, in);
+    Character(cn).look_at(Item(in));
 }
 
 void plr_cmd_stat(int nr)

@@ -9,7 +9,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "core/server.h"
-#include "game/effect_behaviour.h"
+#include "game/effect_kind.h"
 #include "app/game.h"
 
 int can_drop(int m)
@@ -38,9 +38,74 @@ int is_beam(int in)
 
 /* ---- what each effect type does every tick ---- */
 
+namespace {
+
+class InjuredKind final : public EffectKind {
+  public:
+    void tick(Effect fx) const override;
+};
+
+class RespawnTimerKind final : public EffectKind {
+  public:
+    void tick(Effect fx) const override;
+};
+
+class DeathMistKind final : public EffectKind {
+  public:
+    void tick(Effect fx) const override;
+};
+
+class TombRiseKind final : public EffectKind {
+  public:
+    void tick(Effect fx) const override;
+};
+
+class EvilMagicKind final : public EffectKind {
+  public:
+    void tick(Effect fx) const override;
+};
+
+class GoodMagicKind final : public EffectKind {
+  public:
+    void tick(Effect fx) const override;
+};
+
+class CasterMagicKind final : public EffectKind {
+  public:
+    void tick(Effect fx) const override;
+};
+
+class RespawnMistKind final : public EffectKind {
+  public:
+    void tick(Effect fx) const override;
+};
+
+class ItemAnimKind final : public EffectKind {
+  public:
+    void tick(Effect fx) const override;
+};
+
+class RespawnItemKind final : public EffectKind {
+  public:
+    void tick(Effect fx) const override;
+};
+
+class UnqueueSpellKind final : public EffectKind {
+  public:
+    void tick(Effect fx) const override;
+};
+
+class TeleportMistKind final : public EffectKind {
+  public:
+    void tick(Effect fx) const override;
+};
+
+} // namespace
+
 /* FX_INJURED: remove injury flag from map */
-static void fx_injured(int n)
+void InjuredKind::tick(Effect fx) const
 {
+    int n = fx.nr();
     world.effects[n].duration--;
     if (world.effects[n].duration == 0) {
         world.effects[n].used = USE_EMPTY;
@@ -50,8 +115,9 @@ static void fx_injured(int n)
 }
 
 /* FX_RESPAWNTIMER: timer for character respawn */
-static void fx_respawntimer(int n)
+void RespawnTimerKind::tick(Effect fx) const
 {
+    int n = fx.nr();
     int m;
 
     if (world.effects[n].duration) {
@@ -66,8 +132,9 @@ static void fx_respawntimer(int n)
 }
 
 /* FX_DEATHMIST: death mist */
-static void fx_deathmist(int n)
+void DeathMistKind::tick(Effect fx) const
 {
+    int n = fx.nr();
     int m, co, fn, flag, z;
 
     world.effects[n].duration++;
@@ -206,8 +273,9 @@ static void fx_deathmist(int n)
 }
 
 /* FX_TOMB: tomb stone */
-static void fx_tomb(int n)
+void TombRiseKind::tick(Effect fx) const
 {
+    int n = fx.nr();
     int in, m, co;
 
     world.effects[n].duration++;
@@ -245,8 +313,9 @@ static void fx_tomb(int n)
 }
 
 /* FX_EVILMAGIC: evil magic */
-static void fx_evilmagic(int n)
+void EvilMagicKind::tick(Effect fx) const
 {
+    int n = fx.nr();
     int m;
 
     world.effects[n].duration++;
@@ -261,8 +330,9 @@ static void fx_evilmagic(int n)
 }
 
 /* FX_GOODMAGIC: good magic */
-static void fx_goodmagic(int n)
+void GoodMagicKind::tick(Effect fx) const
 {
+    int n = fx.nr();
     int m;
 
     world.effects[n].duration++;
@@ -277,8 +347,9 @@ static void fx_goodmagic(int n)
 }
 
 /* FX_CASTERMAGIC: caster magic */
-static void fx_castermagic(int n)
+void CasterMagicKind::tick(Effect fx) const
 {
+    int n = fx.nr();
     int m;
 
     world.effects[n].duration++;
@@ -293,8 +364,9 @@ static void fx_castermagic(int n)
 }
 
 /* FX_RESPAWNMIST: repawn mist */
-static void fx_respawnmist(int n)
+void RespawnMistKind::tick(Effect fx) const
 {
+    int n = fx.nr();
     int m;
 
     world.effects[n].duration++;
@@ -320,8 +392,9 @@ static void fx_respawnmist(int n)
 }
 
 /* FX_ITEMANIM: controlled item animation with optional monster creation */
-static void fx_itemanim(int n)
+void ItemAnimKind::tick(Effect fx) const
 {
+    int n = fx.nr();
     int in, cn;
 
     world.effects[n].duration--;
@@ -344,8 +417,9 @@ static void fx_itemanim(int n)
 }
 
 /* FX_RESPAWNITEM: respawn object */
-static void fx_respawnitem(int n)
+void RespawnItemKind::tick(Effect fx) const
 {
+    int n = fx.nr();
     int in, m, in2;
 
     if (world.effects[n].duration) {
@@ -394,8 +468,9 @@ static void fx_respawnitem(int n)
 }
 
 /* FX_UNQUEUESPELL: remove queued spell flags */
-static void fx_unqueuespell(int n)
+void UnqueueSpellKind::tick(Effect fx) const
 {
+    int n = fx.nr();
     world.effects[n].duration--;
     if (world.effects[n].duration < 1) {
         world.effects[n].used = USE_EMPTY;
@@ -405,8 +480,9 @@ static void fx_unqueuespell(int n)
 }
 
 /* FX_TELEPORTMIST: death mist */
-static void fx_teleportmist(int n)
+void TeleportMistKind::tick(Effect fx) const
 {
+    int n = fx.nr();
     int m;
 
     world.effects[n].duration++;
@@ -423,16 +499,31 @@ static void fx_teleportmist(int n)
 }
 
 /* The effects, in the order effect_tick() checks them. The order matters:
-   a handler may change the effect's type (the respawn timer becomes a
+   a kind may change the effect's type (the respawn timer becomes a
    respawn mist), and a type later in the list then also runs in the same
    tick, as in the original chain of ifs. */
-const EffectBehaviour effect_chain[] = {
-        {FX_INJURED, fx_injured},           {FX_RESPAWNTIMER, fx_respawntimer},
-        {FX_DEATHMIST, fx_deathmist},       {FX_TOMB, fx_tomb},
-        {FX_EVILMAGIC, fx_evilmagic},       {FX_GOODMAGIC, fx_goodmagic},
-        {FX_CASTERMAGIC, fx_castermagic},   {FX_RESPAWNMIST, fx_respawnmist},
-        {FX_ITEMANIM, fx_itemanim},         {FX_RESPAWNITEM, fx_respawnitem},
-        {FX_UNQUEUESPELL, fx_unqueuespell}, {FX_TELEPORTMIST, fx_teleportmist},
+namespace {
+
+const InjuredKind injured{};
+const RespawnTimerKind respawn_timer{};
+const DeathMistKind death_mist{};
+const TombRiseKind tomb_rise{};
+const EvilMagicKind evil_magic{};
+const GoodMagicKind good_magic{};
+const CasterMagicKind caster_magic{};
+const RespawnMistKind respawn_mist{};
+const ItemAnimKind item_anim{};
+const RespawnItemKind respawn_item{};
+const UnqueueSpellKind unqueue_spell{};
+const TeleportMistKind teleport_mist{};
+
+} // namespace
+
+const EffectChainEntry effect_chain[] = {
+        {FX_INJURED, &injured},          {FX_RESPAWNTIMER, &respawn_timer}, {FX_DEATHMIST, &death_mist},
+        {FX_TOMB, &tomb_rise},           {FX_EVILMAGIC, &evil_magic},       {FX_GOODMAGIC, &good_magic},
+        {FX_CASTERMAGIC, &caster_magic}, {FX_RESPAWNMIST, &respawn_mist},   {FX_ITEMANIM, &item_anim},
+        {FX_RESPAWNITEM, &respawn_item}, {FX_UNQUEUESPELL, &unqueue_spell}, {FX_TELEPORTMIST, &teleport_mist},
 };
 const int effect_chain_len = sizeof(effect_chain) / sizeof(effect_chain[0]);
 
@@ -450,7 +541,7 @@ void effect_tick(void)
         }
         for (i = 0; i < effect_chain_len; i++) {
             if (world.effects[n].type == effect_chain[i].type) {
-                effect_chain[i].tick(n);
+                effect_chain[i].kind->tick(Effect(n));
             }
         }
     }

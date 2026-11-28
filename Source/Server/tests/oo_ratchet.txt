@@ -43,9 +43,9 @@ src/game/do.cpp chars 292
 src/game/do.cpp items 14
 src/game/do.cpp map 4
 src/game/do.cpp intcn 53
-src/game/effect_behaviour.cpp chars 26
-src/game/effect_behaviour.cpp items 15
-src/game/effect_behaviour.cpp map 62
+src/game/effect_kind.cpp chars 26
+src/game/effect_kind.cpp items 15
+src/game/effect_kind.cpp map 62
 src/game/global_tick.cpp chars 12
 src/game/god/god.cpp chars 739
 src/game/god/god.cpp items 33

@@ -124,4 +124,146 @@ inline void craft_item(int in, Rng &r, int temp, unsigned long long flags)
 /* item slots far above anything the item pool hands out */
 constexpr int STATS_ITEM1 = MAXITEM - 2000;
 
+/* ---- characters on the map, and what they are told ---- */
+
+/* a fake connection on player[nr] that collects what its character is told */
+struct Listener {
+    int nr;
+    Connection &c;
+    bool own;
+    int cn = 0;
+
+    explicit Listener(int n) : nr(n), c(player[n]), own(!player[n].tbuf)
+    {
+        if (own) {
+            c.allocate();
+        }
+        c.sock = 1000000; /* "connected": nothing here reads or writes it */
+        c.tptr = 0;
+        c.iptr = c.optr = 0;
+    }
+    void attach(int who)
+    {
+        cn = who;
+        c.usnr = who;
+        world.chars[who].player = nr;
+    }
+    void fold(Digest &d)
+    {
+        for (int i = 0; i < c.tptr; i++) {
+            d.add(c.tbuf[i]);
+        }
+        c.tptr = 0;
+        c.iptr = c.optr = 0;
+    }
+    ~Listener()
+    {
+        if (cn) {
+            world.chars[cn].player = 0;
+        }
+        c.usnr = 0;
+        c.sock = 0;
+        c.tptr = 0;
+        c.iptr = c.optr = 0;
+        if (own) {
+            free(c.tbuf);
+            free(c.obuf);
+            c.tbuf = c.obuf = nullptr;
+        }
+    }
+};
+
+inline bool free_tile(int m)
+{
+    return !world.map[m].ch && !world.map[m].to_ch && !world.map[m].it &&
+           !(world.map[m].flags & (MF_MOVEBLOCK | MF_NOFIGHT | MF_ARENA | MF_TAVERN | MF_DEATHTRAP | MF_NOMAGIC));
+}
+
+/* put cn (a logged-out player, say) on a free tile near (x, y), by hand */
+inline void stand(int cn, int x, int y)
+{
+    for (int r = 0; r < 20; r++) {
+        for (int yy = y - r; yy <= y + r; yy++) {
+            for (int xx = x - r; xx <= x + r; xx++) {
+                if (xx < 2 || yy < 2 || xx >= MAPX - 2 || yy >= MAPY - 2) {
+                    continue;
+                }
+                int m = xx + yy * MAPX;
+                if (free_tile(m)) {
+                    world.chars[cn].used = USE_ACTIVE;
+                    world.chars[cn].x = world.chars[cn].tox = xx;
+                    world.chars[cn].y = world.chars[cn].toy = yy;
+                    world.map[m].ch = cn;
+                    return;
+                }
+            }
+        }
+    }
+    FAIL("no free tile near ", x, ",", y);
+}
+
+/* put cn exactly on tile m (whoever stands there steps aside), else near it */
+inline void stand_on(int cn, int m)
+{
+    if (int other = world.map[m].ch; other && other != cn && world.chars[other].x + world.chars[other].y * MAPX == m) {
+        world.map[m].ch = 0;
+        stand(other, m % MAPX + 8, m / MAPX);
+    }
+    if (!world.map[m].ch && !world.map[m].to_ch && !(world.map[m].flags & MF_MOVEBLOCK)) {
+        world.chars[cn].used = USE_ACTIVE;
+        world.chars[cn].x = world.chars[cn].tox = m % MAPX;
+        world.chars[cn].y = world.chars[cn].toy = m / MAPX;
+        world.map[m].ch = cn;
+        return;
+    }
+    stand(cn, m % MAPX, m / MAPX);
+}
+
+/* move cn (standing on the map) next to co if there is room: true if moved */
+inline bool move_next_to(int cn, int co)
+{
+    int m = world.chars[co].x + world.chars[co].y * MAPX;
+    for (int o : {1, -1, MAPX, -MAPX, 2, -2, 2 * MAPX, -2 * MAPX}) {
+        if (!world.map[m + o].ch && !world.map[m + o].to_ch && !(world.map[m + o].flags & MF_MOVEBLOCK)) {
+            int old = world.chars[cn].x + world.chars[cn].y * MAPX;
+            if (world.map[old].ch == (unsigned)cn) {
+                world.map[old].ch = 0;
+            }
+            world.chars[cn].x = world.chars[cn].tox = (m + o) % MAPX;
+            world.chars[cn].y = world.chars[cn].toy = (m + o) / MAPX;
+            world.map[m + o].ch = cn;
+            return true;
+        }
+    }
+    return false;
+}
+
+/* a tile with these flags (and none of the blocking ones) */
+inline int tile_with(unsigned long long flags)
+{
+    for (int m = MAPX * 5; m < MAPX * (MAPY - 5); m++) {
+        if ((world.map[m].flags & flags) == flags && !world.map[m].ch && !world.map[m].it &&
+            !(world.map[m].flags & (MF_MOVEBLOCK | MF_TAVERN | MF_DEATHTRAP))) {
+            return m;
+        }
+    }
+    return 0;
+}
+
+inline std::vector<int> the_players(void)
+{
+    std::vector<int> out;
+    for (int cn = 1; cn < MAXCHARS; cn++) {
+        if (world.chars[cn].used != USE_EMPTY && (world.chars[cn].flags & CF_PLAYER)) {
+            out.push_back(cn);
+        }
+    }
+    return out;
+}
+
+inline void fold_char(Digest &d, int cn)
+{
+    fold_bytes(d, &world.chars[cn], sizeof(world.chars[cn]));
+}
+
 #endif

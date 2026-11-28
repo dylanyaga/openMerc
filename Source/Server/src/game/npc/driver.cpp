@@ -2043,24 +2043,40 @@ int npc_grave_logic(int cn)
     return 0;
 }
 
-void GenericBrain::low(Character npc) const
+/* frustration grows with failed actions, a success resets it */
+void GenericBrain::count_frustration(Character npc)
 {
     int cn = npc.nr();
-    int n, x, y, m, in, panic, co;
 
     if (world.chars[cn].last_action == ERR_SUCCESS) {
         world.chars[cn].data[NPD_FRUST] = 0; // reset frust with successful action
     } else if (world.chars[cn].last_action == ERR_FAILED) {
         world.chars[cn].data[NPD_FRUST]++; // increase frust with failed action
     }
+}
+
+/* evil NPCs loot graves when the gods allow it */
+int GenericBrain::loot_graves(Character npc)
+{
+    int cn = npc.nr();
+
     // are we supposed to loot graves?
     if (world.chars[cn].alignment < 0 && (world.globals->flags & GF_LOOTING) &&
         ((cn & 15) == (world.globals->ticker & 15) || (world.chars[cn].flags & CF_ISLOOTING)) &&
         world.chars[cn].temp != CT_COMPANION) {
         if (npc_grave_logic(cn)) {
-            return;
+            return 1;
         }
     }
+
+    return 0;
+}
+
+/* go where someone shouted for help (our help code) */
+int GenericBrain::answer_shout(Character npc)
+{
+    int cn = npc.nr();
+    int m;
 
     // did someone call help? - high prio
     if (world.chars[cn].data[NPD_SHOUTTIME] &&
@@ -2070,8 +2086,17 @@ void GenericBrain::low(Character npc) const
         world.chars[cn].goto_x = m % MAPX + get_frust_x_off(world.globals->ticker);
         world.chars[cn].goto_y = m / MAPX + get_frust_y_off(world.globals->ticker);
         world.chars[cn].data[NPD_JOBPRIO] = 2;
-        return;
+        return 1;
     }
+
+    return 0;
+}
+
+/* go where we last saw an enemy, for 30 seconds */
+int GenericBrain::seek_enemy(Character npc)
+{
+    int cn = npc.nr();
+    int m;
 
     // go to last known enemy position and stay there for up to 30 seconds
     if (world.chars[cn].data[NPD_ENEMYPOSTIME] &&
@@ -2079,13 +2104,30 @@ void GenericBrain::low(Character npc) const
         m = world.chars[cn].data[NPD_ENEMYPOS];
         world.chars[cn].goto_x = m % MAPX + get_frust_x_off(world.chars[cn].data[NPD_FRUST]);
         world.chars[cn].goto_y = m / MAPX + get_frust_y_off(world.chars[cn].data[NPD_FRUST]);
-        return;
+        return 1;
     }
+
+    return 0;
+}
+
+/* hurt: rest */
+int GenericBrain::rest_when_hurt(Character npc)
+{
+    int cn = npc.nr();
 
     if (world.chars[cn].a_hp < world.chars[cn].hp[5] * 750) // we're hurt: rest
     {
-        return;
+        return 1;
     }
+
+    return 0;
+}
+
+/* close our doors when nobody stands in or next to them */
+int GenericBrain::close_doors(Character npc)
+{
+    int cn = npc.nr();
+    int n, m, in;
 
     for (n = 20; n < 24; n++) // close door, medium prio
     {
@@ -2100,11 +2142,20 @@ void GenericBrain::low(Character npc) const
                     world.chars[cn].misc_target1 = m % MAPX;
                     world.chars[cn].misc_target2 = m / MAPX;
                     world.chars[cn].data[NPD_JOBPRIO] = 1;
-                    return;
+                    return 1;
                 }
             }
         }
     }
+
+    return 0;
+}
+
+/* keep our lights burning */
+int GenericBrain::light_lamps(Character npc)
+{
+    int cn = npc.nr();
+    int n, m, in;
 
     for (n = 32; n < 36; n++) // activate light, medium prio
     {
@@ -2115,10 +2166,19 @@ void GenericBrain::low(Character npc) const
                 world.chars[cn].misc_target1 = m % MAPX;
                 world.chars[cn].misc_target2 = m / MAPX;
                 world.chars[cn].data[NPD_JOBPRIO] = 1;
-                return;
+                return 1;
             }
         }
     }
+
+    return 0;
+}
+
+/* walk from patrol stop to patrol stop, resting at each */
+int GenericBrain::patrol(Character npc)
+{
+    int cn = npc.nr();
+    int n, x, y, m;
 
     if (world.chars[cn].data[NPD_PATROL1ST]) // patrol, low
     {
@@ -2128,7 +2188,7 @@ void GenericBrain::low(Character npc) const
         }
 
         if (world.chars[cn].data[NPD_RESTTIME] > world.globals->ticker) {
-            return;
+            return 1;
         }
 
         m = world.chars[cn].data[n];
@@ -2152,13 +2212,23 @@ void GenericBrain::low(Character npc) const
             world.chars[cn].data[NPD_NEXTSTOP] = n;
             world.chars[cn].data[NPD_FRUST] = 0;
 
-            return;
+            return 1;
         }
         world.chars[cn].goto_x = x;
         world.chars[cn].goto_y = y;
         world.chars[cn].data[NPD_JOBPRIO] = 0;
-        return;
+        return 1;
     }
+
+    return 0;
+}
+
+/* walk about at random, maybe not too far from the resting position */
+int GenericBrain::random_walk(Character npc)
+{
+    int cn = npc.nr();
+    int x, y, panic;
+
     if (world.chars[cn].data[NPD_RANDWALK]) //random walk, low
     {
         world.chars[cn].data[NPD_JOBPRIO] = 0;
@@ -2184,23 +2254,23 @@ void GenericBrain::low(Character npc) const
                         if (Tile(xo + yo * MAPX).can_enter()) {
                             world.chars[cn].goto_x = xo;
                             world.chars[cn].goto_y = yo;
-                            return;
+                            return 1;
                         } else if (Tile(xo + 1 + yo * MAPX).can_enter()) {
                             world.chars[cn].goto_x = xo + 1;
                             world.chars[cn].goto_y = yo;
-                            return;
+                            return 1;
                         } else if (Tile(xo - 1 + yo * MAPX).can_enter()) {
                             world.chars[cn].goto_x = xo - 1;
                             world.chars[cn].goto_y = yo;
-                            return;
+                            return 1;
                         } else if (Tile(xo + yo * MAPX + MAPX).can_enter()) {
                             world.chars[cn].goto_x = xo;
                             world.chars[cn].goto_y = yo + 1;
-                            return;
+                            return 1;
                         } else if (Tile(xo + yo * MAPX - MAPX).can_enter()) {
                             world.chars[cn].goto_x = xo;
                             world.chars[cn].goto_y = yo - 1;
-                            return;
+                            return 1;
                         } else {
                             continue;
                         }
@@ -2217,19 +2287,28 @@ void GenericBrain::low(Character npc) const
             }
 
             if (panic == 5) {
-                return;
+                return 1;
             }
 
             world.chars[cn].goto_x = x;
             world.chars[cn].goto_y = y;
-            return;
+            return 1;
 
         } else {
             world.chars[cn].data[NPD_ELAPSED]--;
         }
 
-        return;
+        return 1;
     }
+
+    return 0;
+}
+
+/* go to our resting position and face its direction */
+int GenericBrain::go_to_rest(Character npc)
+{
+    int cn = npc.nr();
+    int x, y, m;
 
     if (world.chars[cn].data[NPD_RESTPOS]) // resting position, lowest prio
     {
@@ -2241,7 +2320,7 @@ void GenericBrain::low(Character npc) const
         if (world.chars[cn].x != x || world.chars[cn].y != y) {
             world.chars[cn].goto_x = x;
             world.chars[cn].goto_y = y;
-            return;
+            return 1;
         }
 
         if (world.chars[cn].dir != world.chars[cn].data[NPD_RESTDIR]) {
@@ -2284,9 +2363,18 @@ void GenericBrain::low(Character npc) const
                 world.chars[cn].misc_action = DR_IDLE;
                 break;
             }
-            return;
+            return 1;
         }
     }
+
+    return 0;
+}
+
+/* after five minutes, greet everyone again */
+void GenericBrain::forget_greetings(Character npc)
+{
+    int cn = npc.nr();
+    int n;
 
     // reset talked-to list
     if (world.chars[cn].data[NPD_GREETTIME] + (TICKS * 60 * 5) < world.globals->ticker) {
@@ -2297,6 +2385,13 @@ void GenericBrain::low(Character npc) const
         }
         world.chars[cn].data[NPD_GREETTIME] = world.globals->ticker;
     }
+}
+
+/* Shiva (NSS_SHIVA): with mana to spare and few of its monsters about, it relights a candle or summons a monster per unlit one */
+void GenericBrain::shiva_summons(Character npc)
+{
+    int cn = npc.nr();
+    int n, m, in, co;
 
     // special sub-proc for Shiva (black stronghold mage)
     if (world.chars[cn].data[NPD_SPECIALSUB] == NSS_SHIVA && world.chars[cn].a_mana > world.chars[cn].mana[5] * 900) {
@@ -2389,6 +2484,42 @@ void GenericBrain::low(Character npc) const
         }
         world.chars[cn].a_mana -= 100 * 1000;
     }
+}
+
+/* when the NPC has nothing to do: the first step that finds something
+   ends the search */
+void GenericBrain::low(Character npc) const
+{
+    count_frustration(npc);
+    if (loot_graves(npc)) {
+        return;
+    }
+    if (answer_shout(npc)) {
+        return;
+    }
+    if (seek_enemy(npc)) {
+        return;
+    }
+    if (rest_when_hurt(npc)) {
+        return;
+    }
+    if (close_doors(npc)) {
+        return;
+    }
+    if (light_lamps(npc)) {
+        return;
+    }
+    if (patrol(npc)) {
+        return;
+    }
+    if (random_walk(npc)) {
+        return;
+    }
+    if (go_to_rest(npc)) {
+        return;
+    }
+    forget_greetings(npc);
+    shiva_summons(npc);
 }
 
 void update_shop(int cn)

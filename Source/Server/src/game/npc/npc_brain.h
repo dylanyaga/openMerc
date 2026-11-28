@@ -54,6 +54,20 @@ class GenericBrain final : public NpcBrain {
     static int panic_walk(Character npc);
     static int follow(Character npc);
     static int look_around(Character npc);
+
+    /* the steps of low(), in order; 1 = something to do was found */
+    static void count_frustration(Character npc);
+    static int loot_graves(Character npc);
+    static int answer_shout(Character npc);
+    static int seek_enemy(Character npc);
+    static int rest_when_hurt(Character npc);
+    static int close_doors(Character npc);
+    static int light_lamps(Character npc);
+    static int patrol(Character npc);
+    static int random_walk(Character npc);
+    static int go_to_rest(Character npc);
+    static void forget_greetings(Character npc);
+    static void shiva_summons(Character npc);
 };
 
 /* NSP_STUNRUN: Grolmy (stunrun.cpp) */

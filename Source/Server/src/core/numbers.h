@@ -16,6 +16,7 @@
 /* character templates (tchar.dat) used by the code */
 #define CT_LGUARD        15   /* guard */
 #define CT_GATEKEEPER    51   /* lab 13 gatekeeper */
+#define CT_PEACEKEEPER   80   /* Peacekeeper (a god-fearing NPC calls one when a player attacks it) */
 #define CT_GROLMWARRIOR  137  /* lab 1 solver */
 #define CT_LIZARDWARRIOR 156  /* lab 2 solver */
 #define CT_PRIEST        180  /* priest (refuses the purple) */
@@ -54,6 +55,7 @@
 #define IT_BLUEYELLOWGREENPOTION     221  /* Blue, Yellow and Green Potion */
 #define IT_BLUEREDGREENPOTION        222  /* Blue, Red and Green Potion */
 #define IT_REDYELLOWGREENPOTION      223  /* Red, Yellow and Green Potion */
+#define IT_RATLINGEYE                254  /* Ratling's Eye (the spell both eye essences cast) */
 #define IT_RATLINGESSENCE            267  /* Ratling Eye Essence */
 #define IT_GREATERMANA2              273  /* Greater Mana Potion */
 #define IT_GREATERHEAL2              274  /* Greater Healing Potion */
@@ -134,6 +136,7 @@
 #define IT_SEYANSWORD_VOID           683  /* Sword of Seyan'Du */
 #define IT_ARENANOTE                 687  /* Note (monster arena winner) */
 #define IT_GROLMLABKEY               718  /* Key to Grolm Laboratory */
+#define IT_BLACKCANDLE               740  /* Black Candle */
 #define IT_BSCOIN_STAR               761  /* Black Stronghold Coin, Star Part */
 #define IT_BSCOIN_CIRCLE             762  /* Black Stronghold Coin, Circle Part */
 #define IT_BSCOIN_EMPTY              763  /* Black Stronghold Coin, Empty Part */

@@ -176,13 +176,13 @@ int npc_add_enemy(int cn, int co, int always)
 
     idx = co | (Character(co).identity() << 16);
 
-    for (n = 80; n < 92; n++) {
+    for (n = CHD_ENEMY1ST; n <= CHD_ENEMYZZZ; n++) {
         if (world.chars[cn].data[n] == idx) {
             return 0;
         }
     }
 
-    for (n = 91; n > 80; n--) {
+    for (n = CHD_ENEMYZZZ; n > CHD_ENEMY1ST; n--) {
         world.chars[cn].data[n] = world.chars[cn].data[n - 1];
     }
 
@@ -197,7 +197,7 @@ int npc_is_enemy(int cn, int co)
 
     idx = co | (Character(co).identity() << 16);
 
-    for (n = 80; n < 92; n++) {
+    for (n = CHD_ENEMY1ST; n <= CHD_ENEMYZZZ; n++) {
         if (world.chars[cn].data[n] == idx) {
             return 1;
         }
@@ -213,7 +213,7 @@ int npc_list_enemies(int npc, int cn)
     int cv;
 
     Character(cn).log(2, "Enemies of %s:\n", world.chars[npc].name);
-    for (n = 80; n < 92; n++) {
+    for (n = CHD_ENEMY1ST; n <= CHD_ENEMYZZZ; n++) {
         if ((cv = world.chars[npc].data[n] & 0xFFFF)) {
             Character(cn).log(2, "  %s\n", world.chars[cv].name);
             none = 0;
@@ -282,7 +282,7 @@ int GenericBrain::gotattack(Character npc, Character attacker, int dam)
         fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
         world.chars[cn].data[NPD_GODCALL] = world.globals->ticker + TICKS * 60 * 1;
 
-        cc = Character::create(80, 1).nr();
+        cc = Character::create(CT_PEACEKEEPER, 1).nr();
         world.chars[cc].temp = CT_COMPANION;
         world.chars[cc].data[CHD_GROUP] = 65536 + cn;     // set group
         world.chars[cc].data[NPD_HELPGROUP] = 65536 + cn; // protect all other members of this group
@@ -387,7 +387,7 @@ int GenericBrain::killed(Character npc, Character killer, Character victim)
 
     idx = co | (Character(co).identity() << 16);
 
-    for (n = 80; n < 92; n++) // remove enemy
+    for (n = CHD_ENEMY1ST; n <= CHD_ENEMYZZZ; n++) // remove enemy
     {
         if (world.chars[cn].data[n] == idx) {
             // add expansion checks and a handler for texts !!!
@@ -611,7 +611,7 @@ int GenericBrain::give(Character npc, Character giver, int in, int money)
     }
 
     if (in && world.chars[cn].data[NPD_WANTITEM] == world.items[in].temp) {
-        if (world.chars[cn].data[NPD_WANTITEM] == 740 &&
+        if (world.chars[cn].data[NPD_WANTITEM] == IT_BLACKCANDLE &&
             world.chars[cn].temp == CT_CANDLEGUARD) // hack for black candle
         {
             world.chars[co].data[CHD_CANDLES]++;
@@ -860,7 +860,7 @@ int GenericBrain::see(Character npc, Character other)
     {
         idx = co | (Character(co).identity() << 16);
 
-        for (n = 80; n < 92; n++) {
+        for (n = CHD_ENEMY1ST; n <= CHD_ENEMYZZZ; n++) {
             if (world.chars[cn].data[n] == idx) {
                 world.chars[cn].attack_cn = co;
                 world.chars[cn].goto_x = 0; // cancel goto (patrol)
@@ -872,7 +872,7 @@ int GenericBrain::see(Character npc, Character other)
 
     // check if we need to attack him (by group)
     if (world.chars[cn].data[NPD_ATTACKGROUP1ST]) {
-        for (n = 43; n < 47; n++) {
+        for (n = NPD_ATTACKGROUP1ST; n <= NPD_ATTACKGROUPLAST; n++) {
             if (world.chars[cn].data[n] && world.chars[co].data[CHD_GROUP] == world.chars[cn].data[n]) {
                 break;
             }
@@ -880,7 +880,7 @@ int GenericBrain::see(Character npc, Character other)
                 break;
             }
         }
-        if (n == 47) {
+        if (n == NPD_ATTACKGROUPLAST + 1) {
             if (world.chars[cn].data[NPD_KEYWORD] == 2 && world.chars[cn].data[NPD_ATTACKDIST]) // attack distance
             {
                 dist = max(abs((world.chars[cn].data[NPD_RESTPOS] % MAPX) - world.chars[co].x),
@@ -922,12 +922,12 @@ int GenericBrain::see(Character npc, Character other)
     // check if we need to talk to him
     if (!world.chars[cn].attack_cn && (world.chars[co].flags & (CF_PLAYER)) && world.chars[cn].data[NPD_TALK1ST] &&
         indoor1 == indoor2 && world.chars[cn].data[NPD_GREETTIME2] < world.globals->ticker) {
-        for (n = 37; n < 41; n++) {
+        for (n = NPD_TALK1ST; n <= NPD_TALKLAST; n++) {
             if (world.chars[cn].data[n] == co) {
                 break;
             }
         }
-        if (n == 41) {
+        if (n == NPD_TALKLAST + 1) {
             if (strcmp(world.chars[cn].text[2], "#stunspec") == 0) {
                 if ((world.chars[co].kindred & KIN_TEMPLAR) || (world.chars[co].kindred & KIN_ARCHTEMPLAR) ||
                     ((world.chars[co].kindred & KIN_SEYAN_DU) && world.chars[co].skill[SK_STUN][0])) {
@@ -1511,10 +1511,10 @@ int GenericBrain::fight_magic(Character npc)
     // generic fight-magic managemant
     if ((co = world.chars[cn].attack_cn) != 0 || world.chars[cn].data[NPD_INVISATTACK]) // we're fighting
     {
-        if (npc_quaff_potion(cn, 833, 254)) {
+        if (npc_quaff_potion(cn, IT_GREENLINGESSENCE, IT_RATLINGEYE)) {
             return 1; // use greenling pot if available
         }
-        if (npc_quaff_potion(cn, 267, 254)) {
+        if (npc_quaff_potion(cn, IT_RATLINGESSENCE, IT_RATLINGEYE)) {
             return 1; // use ratling pot if available
         }
         if (co && (world.chars[cn].a_hp < world.chars[cn].hp[5] * 600 || !RANDOM(10))) // we're losing
@@ -2141,7 +2141,7 @@ int GenericBrain::close_doors(Character npc)
     int cn = npc.nr();
     int n, m, in;
 
-    for (n = 20; n < 24; n++) // close door, medium prio
+    for (n = NPD_DOOR1ST; n <= NPD_DOORLAST; n++) // close door, medium prio
     {
         if ((m = world.chars[cn].data[n]) != 0) {
             // check if the door is free:
@@ -2169,7 +2169,7 @@ int GenericBrain::light_lamps(Character npc)
     int cn = npc.nr();
     int n, m, in;
 
-    for (n = 32; n < 36; n++) // activate light, medium prio
+    for (n = NPD_LIGHT1ST; n <= NPD_LIGHTLAST; n++) // activate light, medium prio
     {
         if ((m = world.chars[cn].data[n]) != 0 && m < MAPX * MAPY) {
             in = world.map[m].it;
@@ -2391,7 +2391,7 @@ void GenericBrain::forget_greetings(Character npc)
     // reset talked-to list
     if (world.chars[cn].data[NPD_GREETTIME] + (TICKS * 60 * 5) < world.globals->ticker) {
         if (world.chars[cn].data[NPD_TALK1ST]) {
-            for (n = 37; n < 41; n++) {
+            for (n = NPD_TALK1ST; n <= NPD_TALKLAST; n++) {
                 world.chars[cn].data[NPD_TALK1ST] = 1; // hope we never have a character nr 1!
             }
         }

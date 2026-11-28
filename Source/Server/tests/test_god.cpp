@@ -62,3 +62,19 @@ TEST_CASE("#create: a number past the item templates is refused")
     god_create(god, IT_HEALPOTION);
     CHECK(memcmp(&before, &world.chars[god], sizeof(before)) != 0);
 }
+
+TEST_CASE("#shutup: a number past the characters changes nothing and reads no record")
+{
+    OpenWorld w;
+    const int speaker = 1;
+    world.chars[speaker].flags &= ~(CF_IMP | CF_GOD);
+    struct character before = world.chars[speaker];
+
+    god_shutup(speaker, MAXCHARS);
+    god_shutup(speaker, MAXCHARS + 1000);
+    god_shutup(speaker, -5);
+    CHECK(memcmp(&before, &world.chars[speaker], sizeof(before)) == 0);
+
+    god_shutup(speaker, 1344);
+    CHECK((world.chars[1344].flags & CF_SHUTUP) != 0);
+}

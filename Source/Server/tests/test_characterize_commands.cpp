@@ -162,8 +162,8 @@ unsigned long long run_speaker(int kind)
     world.chars[speaker].flags = base;
     world.chars[speaker].data[CHD_SAYCOUNT] = 0;
 
-    /* an unused character slot; numbers past the arrays crash some handlers (legacy: #shutup reads
-       the record after the check, #create checks against MAXITEM but reads the templates) */
+    /* an unused character slot below MAXTITEM (recorded while #shutup and #create still read past
+       their arrays for bigger numbers; tests/test_god.cpp tests those) */
     int free_slot = MAXTITEM - 1;
     while (world.chars[free_slot].used != USE_EMPTY) {
         free_slot--;

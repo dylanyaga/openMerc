@@ -2440,6 +2440,9 @@ std::vector<std::string> ban_list(void)
 void god_shutup(int cn, int co)
 {
     god_set_flag(cn, co, CF_SHUTUP);
+    if (co < 0 || co >= MAXCHARS) { /* refused by god_set_flag; there is no record to name */
+        return;
+    }
     if (world.chars[cn].flags & (CF_IMP | CF_GOD)) {
         return;
     }

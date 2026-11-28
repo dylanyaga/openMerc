@@ -265,7 +265,7 @@ TEST_CASE("rules: which item numbers new items get, as items come and go")
 
     std::vector<int> made;
     for (int round = 0; round < 600; round++) {
-        int in = god_create_item(temp);
+        int in = Item::create(temp).nr();
         d.add(in);
         if (in) {
             made.push_back(in);
@@ -547,7 +547,7 @@ TEST_CASE("rules: lab 9's riddlers: riddles, answers, attempts and the time limi
 
         for (int round = 0; round < 4; round++) {
             srandom((unsigned)(r * 10 + round));
-            god_transfer_char(pl, world.chars[riddler].x, world.chars[riddler].y);
+            Character(pl).transfer_to(world.chars[riddler].x, world.chars[riddler].y);
             game().riddles.pose(Character(riddler), Character(pl));
             fold_player(pl);
             /* someone the riddler isn't asking */
@@ -1143,7 +1143,7 @@ TEST_CASE("rules: doors, keys, lock picks, levers, the Seyan'du door and the Bla
                     world.items[door].data[IDD_DOOR_KEYVANISH] = 1; /* now and then a key that vanishes */
                 }
                 if ((how == 1 || how == 2) && key > 0 && key < MAXTITEM && world.item_templates[key].used) {
-                    int in2 = god_create_item(key);
+                    int in2 = Item::create(key).nr();
                     REQUIRE(in2);
                     world.items[in2].carried = pl;
                     if (how == 1) {
@@ -1154,7 +1154,7 @@ TEST_CASE("rules: doors, keys, lock picks, levers, the Seyan'du door and the Bla
                     keyed++;
                 }
                 if (how >= 3 && how <= 5) {
-                    int in2 = god_create_item(lockpick_t);
+                    int in2 = Item::create(lockpick_t).nr();
                     REQUIRE(in2);
                     world.items[in2].carried = pl;
                     world.chars[pl].citem = in2;
@@ -1197,7 +1197,7 @@ TEST_CASE("rules: doors, keys, lock picks, levers, the Seyan'du door and the Bla
                 continue;
             }
             int t = n == layout % 4 && layout < 8 ? (layout < 4 ? IT_BSCOIN_STAR : IT_BSCOIN_CIRCLE) : IT_BSCOIN_EMPTY;
-            int in2 = god_create_item(t);
+            int in2 = Item::create(t).nr();
             REQUIRE(in2);
             world.items[in2].x = (unsigned short)(loctab[n] % MAPX);
             world.items[in2].y = (unsigned short)(loctab[n] / MAPX);
@@ -1266,7 +1266,7 @@ TEST_CASE("rules: doors, keys, lock picks, levers, the Seyan'du door and the Bla
     }
 
     /* the lock pick used on its own */
-    int pick = god_create_item(lockpick_t);
+    int pick = Item::create(lockpick_t).nr();
     d.add(use_lockpick(pl, pick));
     fold_pl();
 

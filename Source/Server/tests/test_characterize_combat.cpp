@@ -204,7 +204,7 @@ TEST_CASE("rules: attacks: hit chances, damage, bonuses, surround hits and hitti
             lb.fold(d);
             if (body && world.chars[body].used != USE_EMPTY && (world.chars[body].flags & CF_BODY)) {
                 game().map.remove(Character(body));
-                god_destroy_items(body);
+                Character(body).destroy_items();
                 world.chars[body].used = USE_EMPTY;
             }
         }
@@ -474,7 +474,7 @@ TEST_CASE("rules: deaths: NPC bodies, a player's body and what it keeps, kill st
             for (int n = 0; n < 40; n++) {
                 v.item[n] = 0;
                 if (r.next(3) == 0) {
-                    int in = god_create_item(item_temps[r.next(11)]);
+                    int in = Item::create(item_temps[r.next(11)]).nr();
                     if (in) {
                         world.items[in].carried = pb;
                         v.item[n] = in;
@@ -486,7 +486,7 @@ TEST_CASE("rules: deaths: NPC bodies, a player's body and what it keeps, kill st
                 v.worn[n] = 0;
                 v.spell[n] = 0;
                 if (r.next(4) == 0) {
-                    int in = god_create_item(item_temps[r.next(11)]);
+                    int in = Item::create(item_temps[r.next(11)]).nr();
                     if (in) {
                         world.items[in].carried = pb;
                         v.worn[n] = in;
@@ -496,7 +496,7 @@ TEST_CASE("rules: deaths: NPC bodies, a player's body and what it keeps, kill st
             }
             v.citem = 0;
             if (r.next(2)) {
-                int in = god_create_item(item_temps[r.next(11)]);
+                int in = Item::create(item_temps[r.next(11)]).nr();
                 if (in) {
                     world.items[in].carried = pb;
                     v.citem = in;
@@ -535,7 +535,7 @@ TEST_CASE("rules: deaths: NPC bodies, a player's body and what it keeps, kill st
             lb.fold(d);
             /* the body goes, so the slots don't run out */
             game().map.remove(Character(body));
-            god_destroy_items(body);
+            Character(body).destroy_items();
             world.chars[body].used = USE_EMPTY;
         }
     });

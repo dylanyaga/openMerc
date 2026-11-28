@@ -594,7 +594,7 @@ void Character::regenerate() const
                     xo = c->x;
                     yo = c->y;
 
-                    if (god_transfer_char(nr(), it->data[IDD_RECALL_X], it->data[IDD_RECALL_Y])) {
+                    if (Character(nr()).transfer_to(it->data[IDD_RECALL_X], it->data[IDD_RECALL_Y])) {
                         if (!(c->flags & CF_INVISIBLE)) {
                             fx_add_effect(FX_TELEPORTMIST, 0, xo, yo, 0);
                             fx_add_effect(FX_TELEPORTMIST, 0, c->x, c->y, 0);

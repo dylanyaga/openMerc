@@ -357,9 +357,9 @@ void Character::die(Character cn) const
 
         // move evidence (body) away
         if (co->x == co->temple_x && co->y == co->temple_y) {
-            god_transfer_char(co.nr(), co->temple_x + 4, co->temple_y + 4);
+            co.transfer_to(co->temple_x + 4, co->temple_y + 4);
         } else {
-            god_transfer_char(co.nr(), co->temple_x, co->temple_y);
+            co.transfer_to(co->temple_x, co->temple_y);
         }
 
         co->a_hp = 10000; // come alive! (10hp)
@@ -508,7 +508,7 @@ void Character::die(Character cn) const
 
         game().map.remove(co);
 
-        god_destroy_items(co.nr());
+        co.destroy_items();
         co->citem = 0;
         co->gold = 0;
         for (z = 0; z < 40; z++) {
@@ -817,7 +817,7 @@ int Character::hurt(Character cn, int dam, int type) const
         game().map.area_log(co, Character(), co->x, co->y, 0,
                             "A god reached down and saved %s from the killing blow.\n", co->reference);
         fx_add_effect(FX_GOODMAGIC, 0, co->x, co->y, 0);
-        god_transfer_char(co.nr(), co->temple_x, co->temple_y);
+        co.transfer_to(co->temple_x, co->temple_y);
         fx_add_effect(FX_GOODMAGIC, 0, co->x, co->y, 0);
 
         chlog(co.nr(), "Saved by the Gods (new luck=%d)", co->luck);

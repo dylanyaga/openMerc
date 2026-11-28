@@ -1575,8 +1575,8 @@ void answer_buyhealth(int cn, int co)
     }
 
     world.chars[co].data[CHD_BSPOINTS] += 6;
-    in = god_create_item(IT_HEALPOTION);
-    god_give_char(in, co);
+    in = Item::create(IT_HEALPOTION).nr();
+    Character(co).take(Item(in));
 
     do_sayx(cn, "There you are, %s. A healing potion. Thank you for your help!", world.chars[co].name);
     chlog(co, "bought healing potion from cityguard");
@@ -1593,8 +1593,8 @@ void answer_buymana(int cn, int co)
     }
 
     world.chars[co].data[CHD_BSPOINTS] += 9;
-    in = god_create_item(IT_MANAPOTION);
-    god_give_char(in, co);
+    in = Item::create(IT_MANAPOTION).nr();
+    Character(co).take(Item(in));
 
     do_sayx(cn, "There you are, %s. A mana potion. Thank you for your help!", world.chars[co].name);
     chlog(co, "bought mana potion from cityguard");

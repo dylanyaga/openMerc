@@ -34,12 +34,11 @@ void global_tick(void);
 void populate(void);
 void pop_remove(void);
 void init_lights(void);
+int pop_create_bonus(int cn, int chance);
 int pop_create_bonus_belt(int cn);
-int pop_create_char(int n, int drop);
 void pop_wipe(void);
 void pop_reset_all(void);
 void xload(void);
-int pop_create_item(int temp, int cn);
 void pop_update(void);
 void pop_skill(void);
 void reset_changed_items(void);
@@ -96,13 +95,6 @@ void act_skill(int cn);
 int char_wears_item(int cn, int tmp);
 
 // --- god ---
-int god_create_item(int temp);
-int god_create_char(int temp, int withitems);
-int god_drop_item(int nr, int x, int y);
-int god_drop_item_fuzzy(int nr, int x, int y);
-int god_drop_item_destroy_target(int nr, int x, int y);
-int god_give_char(int in, int cn);
-int god_take_from_char(int in, int cn);
 class Character;
 
 /* the gods' views of another player's items, and taking one (#lookdepot,
@@ -111,10 +103,6 @@ void god_look_depot(Character cn, const char *cv);
 void god_look_inventory(Character cn, const char *cv);
 void god_look_equipment(Character cn, const char *cv);
 void god_steal(Character cn, const char *cv, const char *ci);
-int god_drop_char(int cn, int x, int y);
-int god_drop_char_fuzzy(int nr, int x, int y);
-int god_drop_char_fuzzy_large(int nr, int x, int y, int xs, int ys);
-int god_transfer_char(int cn, int x, int y);
 void god_goto(int cn, int co, const char *cx, const char *cy);
 void god_info(int cn, int co);
 void god_who(int cn);
@@ -123,7 +111,6 @@ void god_create(int cn, int in);
 void god_summon(int cn, char *spec1, char *spec2, char *spec3);
 int god_thrall(int cn, char *spec1, char *spec2);
 void god_mirror(int cn, char *spec1, char *spec2); //ML 7.11. ff
-int god_remove_item(int cn, int nr);
 void god_tavern(int cn);
 void god_build(int cn, int x);
 void god_set_flag(int cn, int co, unsigned long long flag);
@@ -131,7 +118,6 @@ void god_erase(int cn, int co, int insist);
 int god_cmp_item2tmp(int in, int tmp);
 int god_getitemtmp(int in);
 void god_drdata(int cn, int co, int n, int val);
-void god_destroy_items(int cn);
 void god_raise_char(int cn, int co, int v);
 void god_lower_char(int cn, int co, int v);
 void god_donate_item(int in, int place);

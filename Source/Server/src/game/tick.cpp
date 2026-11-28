@@ -1225,7 +1225,7 @@ void plr_newlogin(int nr)
         temp = 2;
     }
 
-    cn = god_create_char(temp, 1);
+    cn = Character::create(temp, 1).nr();
     world.chars[cn].player = nr;
 
     world.chars[cn].temple_x = world.chars[cn].tavern_x = HOME_MERCENARY_X;
@@ -1237,12 +1237,12 @@ void plr_newlogin(int nr)
 
     world.globals->players_created++;
 
-    if (!god_drop_char_fuzzy_large(cn, world.chars[cn].temple_x, world.chars[cn].temple_y, world.chars[cn].temple_x,
-                                   world.chars[cn].temple_y)) {
-        if (!god_drop_char_fuzzy_large(cn, world.chars[cn].temple_x + 3, world.chars[cn].temple_y,
-                                       world.chars[cn].temple_x, world.chars[cn].temple_y)) {
-            if (!god_drop_char_fuzzy_large(cn, world.chars[cn].temple_x, world.chars[cn].temple_y + 3,
-                                           world.chars[cn].temple_x, world.chars[cn].temple_y)) {
+    if (!Character(cn).place_near(world.chars[cn].temple_x, world.chars[cn].temple_y, world.chars[cn].temple_x,
+                                  world.chars[cn].temple_y)) {
+        if (!Character(cn).place_near(world.chars[cn].temple_x + 3, world.chars[cn].temple_y, world.chars[cn].temple_x,
+                                      world.chars[cn].temple_y)) {
+            if (!Character(cn).place_near(world.chars[cn].temple_x, world.chars[cn].temple_y + 3,
+                                          world.chars[cn].temple_x, world.chars[cn].temple_y)) {
                 plog(nr, "plr_newlogin(): could not drop new character");
                 plr_logout(cn, nr, LO_NOROOM);
                 world.chars[cn].used = 0;
@@ -1398,12 +1398,12 @@ void plr_login(int nr)
     player[nr].cpl.mode = -1; // "impossible" client default will force change
 
     if (!(world.chars[cn].flags & CF_CCP)) {
-        if (!god_drop_char_fuzzy_large(cn, world.chars[cn].tavern_x, world.chars[cn].tavern_y, world.chars[cn].tavern_x,
-                                       world.chars[cn].tavern_y)) {
-            if (!god_drop_char_fuzzy_large(cn, world.chars[cn].tavern_x + 3, world.chars[cn].tavern_y,
-                                           world.chars[cn].tavern_x, world.chars[cn].tavern_y)) {
-                if (!god_drop_char_fuzzy_large(cn, world.chars[cn].tavern_x, world.chars[cn].tavern_y + 3,
-                                               world.chars[cn].tavern_x, world.chars[cn].tavern_y)) {
+        if (!Character(cn).place_near(world.chars[cn].tavern_x, world.chars[cn].tavern_y, world.chars[cn].tavern_x,
+                                      world.chars[cn].tavern_y)) {
+            if (!Character(cn).place_near(world.chars[cn].tavern_x + 3, world.chars[cn].tavern_y,
+                                          world.chars[cn].tavern_x, world.chars[cn].tavern_y)) {
+                if (!Character(cn).place_near(world.chars[cn].tavern_x, world.chars[cn].tavern_y + 3,
+                                              world.chars[cn].tavern_x, world.chars[cn].tavern_y)) {
                     plog(nr, "plr_login(): could not drop new character");
                     plr_logout(cn, nr, LO_NOROOM);
                     return;
@@ -1511,12 +1511,12 @@ void plr_logout(int cn, int nr, int reason)
             if (abs(world.chars[cn].x - world.chars[cn].temple_x) + abs(world.chars[cn].y - world.chars[cn].temple_y) >
                         10 &&
                 !(world.map[world.chars[cn].x + world.chars[cn].y * MAPX].flags & MF_NOLAG)) {
-                in = god_create_item(IT_LAGSCROLL);
+                in = Item::create(IT_LAGSCROLL).nr();
                 world.items[in].data[IDD_TSCROLL_X] = world.chars[cn].x;
                 world.items[in].data[IDD_TSCROLL_Y] = world.chars[cn].y;
                 world.items[in].data[IDD_TSCROLL_LAGTIME] = world.globals->ticker;
                 if (in) {
-                    god_give_char(in, cn);
+                    Character(cn).take(Item(in));
                 }
             }
         }
@@ -3077,7 +3077,7 @@ int check_valid(int cn)
     if (world.map[n].ch != (unsigned int)cn) {
         chlog(cn, "Not on map (%d)!", world.map[n].ch);
         if (world.map[n].ch) {
-            chlog(cn, "drop=%d", god_drop_char_fuzzy_large(cn, 900, 900, 900, 900));
+            chlog(cn, "drop=%d", Character(cn).place_near(900, 900, 900, 900));
         } else {
             world.map[n].ch = cn;
         }
@@ -3341,7 +3341,7 @@ static void tick_characters(int hour)
         if (world.chars[n].flags & CF_BODY) {
             if (!(world.chars[n].flags & CF_PLAYER) && world.chars[n].data[CHD_BODY_AGE]++ > TICKS * 60 * 30) {
                 chlog(n, "removing lost body");
-                god_destroy_items(n);
+                Character(n).destroy_items();
                 world.chars[n].used = USE_EMPTY;
                 continue;
             }

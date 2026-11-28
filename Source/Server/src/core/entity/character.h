@@ -318,6 +318,40 @@ class Character {
 	   %s (was do_ransack_corpse) */
     void sense_corpse(Character corpse, const char *msg) const;
 
+    /* creating (game/creation.cpp) */
+    /* a new character from template temp, with a made-up name; with
+       withitems its items are made too (else it has none); none if the
+       table or the item pool is full (was god_create_char) */
+    static Character create(int temp, int withitems);
+    /* everything it carries, wears, holds and casts goes (and a player's
+       depot) (was god_destroy_items) */
+    void destroy_items() const;
+
+    /* placing (game/placement.cpp) */
+    /* onto tile x, y if no one is there or arriving, nothing blocks it
+       and it is no tavern or deathtrap; with its step actions (was
+       god_drop_char) */
+    bool place_at(int x, int y) const;
+    /* onto x, y or the first free tile around it it could walk to (was
+       god_drop_char_fuzzy) */
+    bool place_near(int x, int y) const;
+    /* the same, the tiles (x, y included) as reached from xs, ys (was
+       god_drop_char_fuzzy_large) */
+    bool place_near(int x, int y, int xs, int ys) const;
+    /* off the map and onto a free tile near x, y (or 3 tiles off), its
+       action stopped; back where it was if there is none (was
+       god_transfer_char) */
+    bool transfer_to(int x, int y) const;
+    /* the item into the first free inventory slot; false for no item, a
+       free character slot or a full inventory (was god_give_char) */
+    bool take(Item it) const;
+    /* the item out of its hand, inventory or worn slots; false if it has
+       not got it (was god_take_from_char) */
+    bool release(Item it) const;
+    /* worn slot <slot> emptied: the item that was there, or 0 (was
+       god_remove_item) */
+    int take_off(int slot) const;
+
     /* items in hand (game/inventory.cpp) */
     /* give what it holds (money or an item) to co: holy water hurts the
        undead, an item goes into a full hand's inventory (was do_give) */

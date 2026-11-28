@@ -34,9 +34,9 @@ int use_create_item(int cn, int in)
         return 0;
     }
 
-    in2 = god_create_item(n);
+    in2 = Item::create(n).nr();
 
-    if (!god_give_char(in2, cn)) {
+    if (!Character(cn).take(Item(in2))) {
         Character(cn).log(0, "Your backpack is full, so you can't take the %s.\n", world.items[in2].reference);
         world.items[in2].used = USE_EMPTY;
         return 0;
@@ -107,9 +107,9 @@ int use_create_item2(int cn, int in)
         return 0;
     }
 
-    in2 = god_create_item(n);
+    in2 = Item::create(n).nr();
 
-    if (!god_give_char(in2, cn)) {
+    if (!Character(cn).take(Item(in2))) {
         Character(cn).log(0, "Your backpack is full, so you can't take the %s.\n", world.items[in2].reference);
         world.items[in2].used = USE_EMPTY;
         return 0;
@@ -167,7 +167,7 @@ int use_create_item3(int cn, int in)
         break;
 
     default:
-        in2 = god_create_item(n);
+        in2 = Item::create(n).nr();
         break;
     }
 
@@ -176,7 +176,7 @@ int use_create_item3(int cn, int in)
         return 1;
     }
 
-    if (!god_give_char(in2, cn)) {
+    if (!Character(cn).take(Item(in2))) {
         Character(cn).log(0, "Your backpack is full, so you can't take anything.\n");
         world.items[in2].used = USE_EMPTY;
         return 0;
@@ -281,14 +281,14 @@ int use_pile(int cn, int in)
         tmp = find[tmp];
 
         // create it and give it to player (unless it's the monster, then have it attack)
-        in2 = god_create_item(tmp);
+        in2 = Item::create(tmp).nr();
         if (world.items[in2].flags & IF_TAKE) // takeable object?
         {
-            god_give_char(in2, cn);
+            Character(cn).take(Item(in2));
             Character(cn).log(0, "You've found a %s!\n", world.items[in2].reference);
         } else // no? then it's an object which creates a monster
         {
-            god_drop_item(in2, x, y);
+            Item(in2).drop_at(x, y);
             fx_add_effect(FX_ITEMANIM, 16, in2, world.items[in2].data[0], 0);
         }
     }

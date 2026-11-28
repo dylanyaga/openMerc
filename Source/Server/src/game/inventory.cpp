@@ -86,7 +86,7 @@ void Character::give_held_to(Character co) const
     }
 
     if (co->citem) {
-        tmp = god_give_char(in, co.nr());
+        tmp = co.take(Item(in));
 
         if (tmp) {
             cn->citem = 0;

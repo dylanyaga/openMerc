@@ -42,7 +42,7 @@ static void boost_char(int cn, int divi)
     memset(world.chars[cn].reference, 0, 40);
     memcpy(world.chars[cn].reference, buf, min(strlen(buf), (size_t)39));
 
-    in = god_create_item(IT_SOULSTONE);
+    in = Item::create(IT_SOULSTONE).nr();
     if (in) {
         exp = world.chars[cn].points_tot / 10 + RANDOM(world.chars[cn].points_tot / 20 + 1);
         rank = Ranks::rank_of(exp);
@@ -56,7 +56,7 @@ static void boost_char(int cn, int divi)
         world.items[in].temp = 0;
         world.items[in].driver = IDR_SOULSTONE;
 
-        god_give_char(in, cn);
+        Character(cn).take(Item(in));
     }
 }
 
@@ -91,15 +91,15 @@ static int spawn_penta_enemy(int in)
         if (tmp > 3) {
             tmp = 3;
         }
-        cn = pop_create_char(CT_PENTATOP1ST + tmp, 0);
+        cn = Npc::spawn(CT_PENTATOP1ST + tmp, 0).nr();
     } else if (tmp > 17) {
         tmp -= 17;
         if (tmp > 4) {
             tmp = 4;
         }
-        cn = pop_create_char(CT_PENTAICE1ST + tmp, 0);
+        cn = Npc::spawn(CT_PENTAICE1ST + tmp, 0).nr();
     } else {
-        cn = pop_create_char(CT_PENTA1ST + tmp, 0);
+        cn = Npc::spawn(CT_PENTA1ST + tmp, 0).nr();
     }
 
     if (!cn) {
@@ -116,8 +116,8 @@ static int spawn_penta_enemy(int in)
         boost_char(cn, 5);
     }
 
-    if (!god_drop_char_fuzzy(cn, world.items[in].x, world.items[in].y)) {
-        god_destroy_items(cn);
+    if (!Character(cn).place_near(world.items[in].x, world.items[in].y)) {
+        Character(cn).destroy_items();
         world.chars[cn].used = USE_EMPTY;
         return 0;
     } else {

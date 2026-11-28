@@ -283,7 +283,7 @@ int npc_gotattack(int cn, int co, int dam)
         fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
         world.chars[cn].data[NPD_GODCALL] = world.globals->ticker + TICKS * 60 * 1;
 
-        cc = god_create_char(80, 1);
+        cc = Character::create(80, 1).nr();
         world.chars[cc].temp = CT_COMPANION;
         world.chars[cc].data[CHD_GROUP] = 65536 + cn;     // set group
         world.chars[cc].data[NPD_HELPGROUP] = 65536 + cn; // protect all other members of this group
@@ -303,8 +303,8 @@ int npc_gotattack(int cn, int co, int dam)
         strcpy(world.chars[cc].reference, "Shadow of Peace");
         strcpy(world.chars[cc].description, "You see a Shadow of Peace.");
 
-        if (!god_drop_char_fuzzy(cc, world.chars[co].x, world.chars[co].y)) {
-            god_destroy_items(cc);
+        if (!Character(cc).place_near(world.chars[co].x, world.chars[co].y)) {
+            Character(cc).destroy_items();
             world.chars[cc].used = 0;
         }
     }
@@ -608,7 +608,7 @@ int npc_give(int cn, int co, int in, int money)
         {
             world.chars[co].data[CHD_CANDLES]++;
 
-            god_take_from_char(in, cn);
+            Character(cn).release(Item(in));
             world.items[in].used = USE_EMPTY; // silently destroy the item.
 
             do_sayx(cn, "Ah, a black candle! Great work, %s! Now we will have peace for a while...",
@@ -646,8 +646,8 @@ int npc_give(int cn, int co, int in, int money)
             do_sayx(cn, "Now I'll teach you %s.", skilltab[nr].name);
             if (world.chars[co].skill[nr][0]) {
                 do_sayx(cn, "But you already know %s, %s!", skilltab[nr].name, world.chars[co].name);
-                god_take_from_char(in, cn);
-                god_give_char(in, co);
+                Character(cn).release(Item(in));
+                Character(co).take(Item(in));
                 Character(co).log(1, "%s did not accept the %s.\n", world.chars[cn].reference, world.items[in].name);
             } else {
                 world.chars[co].skill[nr][0] = 1;
@@ -658,7 +658,7 @@ int npc_give(int cn, int co, int in, int money)
                             world.chars[co].name);
                     Character(co).give_exp(nr, 0, -1);
                 }
-                god_take_from_char(in, cn);
+                Character(cn).release(Item(in));
                 world.items[in].used = USE_EMPTY; // silently destroy the item.
             }
         }
@@ -666,10 +666,10 @@ int npc_give(int cn, int co, int in, int money)
         /* items with a return gift */
         if ((nr = world.chars[cn].data[NPD_GIVEITEM]) != 0) {
             do_sayx(cn, "Here is your %s in exchange.", world.item_templates[nr].reference);
-            god_take_from_char(in, cn);
+            Character(cn).release(Item(in));
             world.items[in].used = USE_EMPTY;
-            in = god_create_item(nr);
-            god_give_char(in, co);
+            in = Item::create(nr).nr();
+            Character(co).take(Item(in));
         }
 
         /* special for riddle givers */
@@ -679,13 +679,13 @@ int npc_give(int cn, int co, int in, int money)
             Character guesser = game().riddles.guesser(Character(cn));
             if (guesser && guesser.nr() != co) {
                 do_sayx(cn, "I'm still riddling %s; please come back later!\n", guesser->name);
-                god_take_from_char(in, cn);
-                god_give_char(in, co);
+                Character(cn).release(Item(in));
+                Character(co).take(Item(in));
                 return 0;
             }
 
             /* ok to destroy the gift now */
-            god_take_from_char(in, co);
+            Character(co).release(Item(in));
             world.items[in].used = USE_EMPTY;
             /* Select and ask a riddle */
             game().riddles.pose(Character(cn), Character(co));
@@ -696,8 +696,8 @@ int npc_give(int cn, int co, int in, int money)
         world.chars[co].gold += money;
         world.chars[cn].gold -= money;
     } else {
-        god_take_from_char(in, cn);
-        god_give_char(in, co);
+        Character(cn).release(Item(in));
+        Character(co).take(Item(in));
         Character(co).log(1, "%s did not accept the %s.\n", world.chars[cn].reference, world.items[in].name);
     }
 
@@ -1245,7 +1245,7 @@ int npc_quaff_potion(int cn, int itemp, int stemp)
 void die_companion(int cn)
 {
     fx_add_effect(FX_CASTERMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
-    god_destroy_items(cn);
+    Character(cn).destroy_items();
     world.chars[cn].gold = 0;
     Character(cn).die(Character());
 }
@@ -1279,7 +1279,7 @@ int npc_driver_high(int cn)
 
         if (world.chars[cn].data[NPD_DIEAT] < world.globals->ticker) {
             do_sayx(cn, "Free!");
-            god_destroy_items(cn);
+            Character(cn).destroy_items();
             game().map.remove(Character(cn));
             world.chars[cn].used = USE_EMPTY;
             Character(cn).forget_as_enemy();
@@ -1569,7 +1569,7 @@ int npc_driver_high(int cn)
                                              world.items[in].y) &&
                     Character(cn).sees(Item(in))) {
                     if (plr_check_target(x + y * MAPX + 1) && !world.map[x + y * MAPX + 1].it) {
-                        in2 = god_create_item(IT_REDFLOWER);
+                        in2 = Item::create(IT_REDFLOWER).nr();
                         world.items[in2].carried = cn;
                         world.chars[cn].citem = in2;
 
@@ -2250,14 +2250,14 @@ void npc_driver_low(int cn)
 
             if (n) {
                 for (m = 0; m < n; m++) {
-                    co = pop_create_char(CT_SHIVA1ST + m, 0);
+                    co = Npc::spawn(CT_SHIVA1ST + m, 0).nr();
                     if (!co) {
                         do_sayx(cn, "create char (%d)", m);
                         break;
                     }
-                    if (!god_drop_char_fuzzy(co, 452, 345)) {
+                    if (!Character(co).place_near(452, 345)) {
                         do_sayx(cn, "drop char (%d)", m);
-                        god_destroy_items(co);
+                        Character(co).destroy_items();
                         world.chars[co].used = USE_EMPTY;
                         break;
                     }
@@ -2316,9 +2316,9 @@ void update_shop(int cn)
         if (!temp) {
             continue;
         }
-        in = god_create_item(temp);
+        in = Item::create(temp).nr();
         if (in) {
-            if (!god_give_char(in, cn)) {
+            if (!Character(cn).take(Item(in))) {
                 world.items[in].used = USE_EMPTY;
             }
         }

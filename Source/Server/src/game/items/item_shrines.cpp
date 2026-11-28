@@ -274,8 +274,8 @@ int use_seyan_shrine(int cn, int in)
             return 0;
         }
 
-        in2 = god_create_item(IT_SEYANSWORD);
-        god_give_char(in2, cn);
+        in2 = Item::create(IT_SEYANSWORD).nr();
+        Character(cn).take(Item(in2));
         world.items[in2].data[IDD_SEYANSWORD_OWNER] = cn;
         Character(cn).log(0, "Kwai, the great goddess of war, deemed you worthy to receive a new blade.\n");
         world.chars[cn].luck -= 50;
@@ -337,8 +337,8 @@ int use_lab8_shrine(int cn, int in)
 
     chlog(cn, "Offered %s at %s", world.items[offer].reference, world.items[in].reference);
 
-    gift = god_create_item(world.items[in].data[IDD_L8SHRINE_GIFT]);
-    if (!god_give_char(gift, cn)) {
+    gift = Item::create(world.items[in].data[IDD_L8SHRINE_GIFT]).nr();
+    if (!Character(cn).take(Item(gift))) {
         world.chars[cn].citem = gift;
         world.items[gift].carried = cn;
     }
@@ -379,7 +379,7 @@ int use_lab8_moneyshrine(int cn, int in)
     chlog(cn, "offered %dG at %s", offer / 100, world.items[in].reference);
 
     world.chars[cn].citem = 0;
-    god_transfer_char(cn, world.items[in].data[IDD_MONEYSHRINE_X], world.items[in].data[IDD_MONEYSHRINE_Y]);
+    Character(cn).transfer_to(world.items[in].data[IDD_MONEYSHRINE_X], world.items[in].data[IDD_MONEYSHRINE_Y]);
     if (world.chars[cn].a_mana < world.chars[cn].mana[5] * 1000) {
         world.chars[cn].a_mana = world.chars[cn].mana[5] * 1000;
         Character(cn).log(0, "You feel the hand of the Goddess of Magic touch your mind.\n");

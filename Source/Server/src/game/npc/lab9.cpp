@@ -501,7 +501,7 @@ bool Riddles::hear(Character speaker, const char *text)
                 "For solving my riddle, I will advance you in your quest. "
                 "Close your eyes and...\n",
                 world.chars[cn].name);
-        if (god_transfer_char(cn, destinations[idx].x, destinations[idx].y)) {
+        if (Character(cn).transfer_to(destinations[idx].x, destinations[idx].y)) {
             guesser_[idx] = 0;
             world.chars[cn].data[CHD_RIDDLER] = 0;
         } else {

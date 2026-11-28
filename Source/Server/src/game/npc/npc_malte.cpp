@@ -108,7 +108,7 @@ void npc_malte_low(int cn)
         do_sayx(cn, "I found this part of the coin, and I heard that Damor in Aston has another one. Ask him for the "
                     "'Black Stronghold Coin'.");
         malte_next(malte, 5);
-        in = malte->citem = god_create_item(IT_BSCOIN_EMPTY);
+        in = malte->citem = Item::create(IT_BSCOIN_EMPTY).nr();
         world.items[in].carried = cn;
         malte->misc_action = DR_GIVE;
         malte->misc_target1 = saver.nr();
@@ -129,7 +129,7 @@ void npc_malte_low(int cn)
     case 6:
         do_sayx(cn, "Good luck my friend. And thank you for freeing me!");
         game().map.remove(Character(cn));
-        god_destroy_items(cn);
+        Character(cn).destroy_items();
         malte->used = USE_EMPTY;
         break;
     }

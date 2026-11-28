@@ -103,7 +103,7 @@ int create_special_item(int temp)
     const char *pref, *suffix;
     char name[60];
 
-    in = god_create_item(temp);
+    in = Item::create(temp).nr();
     if (!in) {
         return 0;
     }
@@ -412,34 +412,34 @@ int use_labtransfer(int cn, int nr, int exp)
 
     switch (nr) {
     case 1:
-        co = pop_create_char(CT_GROLMWARRIOR, 0);
+        co = Npc::spawn(CT_GROLMWARRIOR, 0).nr();
         break; // grolms
     case 2:
-        co = pop_create_char(CT_LIZARDWARRIOR, 0);
+        co = Npc::spawn(CT_LIZARDWARRIOR, 0).nr();
         break; // lizard
     case 3:
-        co = pop_create_char(CT_SPELLCASTER, 0);
+        co = Npc::spawn(CT_SPELLCASTER, 0).nr();
         break; // spellcaster
     case 4:
-        co = pop_create_char(CT_KNIGHT, 0);
+        co = Npc::spawn(CT_KNIGHT, 0).nr();
         break; // knight
     case 5:
-        co = pop_create_char(CT_UNDEAD, 0);
+        co = Npc::spawn(CT_UNDEAD, 0).nr();
         break; // undead
     case 6:
-        co = pop_create_char(CT_SKELETON, 0);
+        co = Npc::spawn(CT_SKELETON, 0).nr();
         break; // light&dark
     case 7:
-        co = pop_create_char(CT_GOLEM_LAB7, 0);
+        co = Npc::spawn(CT_GOLEM_LAB7, 0).nr();
         break; // underwater
     case 8:
-        co = pop_create_char(CT_GOLEM_LAB8, 0);
+        co = Npc::spawn(CT_GOLEM_LAB8, 0).nr();
         break; // forest / golem
     case 9:
-        co = pop_create_char(CT_LIBRARIAN, 0);
+        co = Npc::spawn(CT_LIBRARIAN, 0).nr();
         break; // riddle
     case 10:
-        co = pop_create_char(CT_ICEGARGOYLE, 0);
+        co = Npc::spawn(CT_ICEGARGOYLE, 0).nr();
         break; // seasons
     default:
         Character(cn).log(0, "Sorry, could not determine which enemy to send you.\n");
@@ -453,10 +453,10 @@ int use_labtransfer(int cn, int nr, int exp)
         return 0;
     }
 
-    if (!god_drop_char(co, 174, 172)) {
+    if (!Character(co).place_at(174, 172)) {
         Character(cn).log(0, "Sorry, could not place your enemy.\n");
         chlog(cn, "Sorry, could not place your enemy");
-        god_destroy_items(co);
+        Character(co).destroy_items();
         world.chars[co].used = USE_EMPTY;
         return 0;
     }
@@ -475,10 +475,10 @@ int use_labtransfer(int cn, int nr, int exp)
 
     npc_add_enemy(co, cn, 1); // make him attack the solver
 
-    if (!god_transfer_char(cn, 174, 166)) {
+    if (!Character(cn).transfer_to(174, 166)) {
         Character(cn).log(0, "Sorry, could not transfer you to your enemy.\n");
         chlog(cn, "Sorry, could not transfer you to your enemy");
-        god_destroy_items(co);
+        Character(co).destroy_items();
         world.chars[co].used = USE_EMPTY;
         return 0;
     }
@@ -494,7 +494,7 @@ void use_labtransfer2(int cn, int co)
     if (IS_COMPANION(cn) && (cc = world.chars[cn].data[CHD_MASTER]) == world.chars[co].data[0]) {
         Character(cc).log(0, "Your Companion killed your enemy.\n");
         finish_laby_teleport(cc, world.chars[co].data[1], world.chars[co].data[2]);
-        god_transfer_char(cn, 512, 512);
+        Character(cn).transfer_to(512, 512);
         chlog(cc, "Labkeeper room solved by GC");
         return;
     }
@@ -508,7 +508,7 @@ void use_labtransfer2(int cn, int co)
 
     if ((cc = world.chars[cn].data[CHD_COMPANION]) && IS_SANENPC(cc) && IS_COMPANION(cc)) // transfer GC as well
     {
-        god_transfer_char(cc, 512, 512);
+        Character(cc).transfer_to(512, 512);
     }
 }
 
@@ -706,21 +706,21 @@ int cap(int cn, int nr)
 
 int soultransform(int cn, int in, int in2, int temp)
 {
-    god_take_from_char(in, cn);
-    god_take_from_char(in2, cn);
+    Character(cn).release(Item(in));
+    Character(cn).release(Item(in2));
 
     world.items[in].used = USE_EMPTY;
     world.items[in2].used = USE_EMPTY;
 
-    in = god_create_item(temp);
-    god_give_char(in, cn);
+    in = Item::create(temp).nr();
+    Character(cn).take(Item(in));
 
     return in;
 }
 
 int soulrepair(int cn, int in, int in2)
 {
-    god_take_from_char(in, cn);
+    Character(cn).release(Item(in));
     world.items[in].used = USE_EMPTY;
 
     world.items[in2] = world.item_templates[world.items[in2].temp];
@@ -733,7 +733,7 @@ int soulrepair(int cn, int in, int in2)
 
 void souldestroy(int cn, int in)
 {
-    god_take_from_char(in, cn);
+    Character(cn).release(Item(in));
     world.items[in].used = USE_EMPTY;
 }
 

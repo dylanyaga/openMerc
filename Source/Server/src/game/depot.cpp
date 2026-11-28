@@ -141,7 +141,7 @@ void Depot::use(Character cn, int nr) const
     } else {
         if (nr < 62) {
             if ((in = co->depot[nr]) != 0) {
-                if (god_give_char(in, cn.nr())) {
+                if (cn.take(Item(in))) {
                     co->depot[nr] = 0;
                     cn.log(1, "You took the %s from your depot.\n", Item(in)->reference);
                     chlog(cn.nr(), "Took %s from depot", Item(in)->name);

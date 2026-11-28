@@ -33,7 +33,7 @@ int Builder::place(int nr, int x, int y)
     }
 
     if (world.item_templates[nr].flags & (IF_TAKE | IF_LOOK | IF_LOOKSPECIAL | IF_USE | IF_USESPECIAL)) {
-        in = god_create_item(nr);
+        in = Item::create(nr).nr();
 
         if (world.items[in].driver == IDR_PENTAGRAM) {
             for (n = 1, m = 0; n < MAXITEM; n++) {

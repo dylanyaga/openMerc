@@ -622,7 +622,7 @@ int npc_stunrun_high(int cn)
             world.globals->ticker > world.chars[cn].data[SR_SLOWTIME] + TICKS * 10) // moving towards entry
         {
             if (!world.chars[cn].citem) {
-                in = god_create_item(IT_GROLMLABKEY);
+                in = Item::create(IT_GROLMLABKEY).nr();
                 world.chars[cn].citem = in;
                 world.items[in].carried = cn;
             }

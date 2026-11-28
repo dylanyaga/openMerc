@@ -50,7 +50,7 @@ int use_scroll(int cn, int in)
     }
 
     world.items[in].used = USE_EMPTY;
-    god_take_from_char(in, cn);
+    Character(cn).release(Item(in));
 
     Character(cn).update();
 
@@ -78,7 +78,7 @@ int use_scroll2(int cn, int in)
     Character(cn).check_new_level();
 
     world.items[in].used = USE_EMPTY;
-    god_take_from_char(in, cn);
+    Character(cn).release(Item(in));
 
     Character(cn).update();
 
@@ -108,7 +108,7 @@ int use_scroll3(int cn, int in)
     Character(cn).check_new_level();
 
     world.items[in].used = USE_EMPTY;
-    god_take_from_char(in, cn);
+    Character(cn).release(Item(in));
 
     Character(cn).update();
 
@@ -138,7 +138,7 @@ int use_scroll4(int cn, int in)
     Character(cn).check_new_level();
 
     world.items[in].used = USE_EMPTY;
-    god_take_from_char(in, cn);
+    Character(cn).release(Item(in));
 
     Character(cn).update();
 
@@ -168,7 +168,7 @@ int use_scroll5(int cn, int in)
     Character(cn).check_new_level();
 
     world.items[in].used = USE_EMPTY;
-    god_take_from_char(in, cn);
+    Character(cn).release(Item(in));
 
     Character(cn).update();
 
@@ -192,7 +192,7 @@ int skua_protect(int cn, int in)
         Character(cn).log(0, "He takes away His weapon and replaces it by a common one.\n");
         spell_from_item(cn, in);
         world.items[in].used = USE_EMPTY;
-        in = god_create_item(world.items[in].data[IDD_WEAPON_REPLACE]);
+        in = Item::create(world.items[in].data[IDD_WEAPON_REPLACE]).nr();
         world.items[in].carried = cn;
         world.chars[cn].worn[WN_RHAND] = in;
         world.items[in].flags |= IF_UPDATE;
@@ -218,7 +218,7 @@ int purple_protect(int cn, int in)
         Character(cn).log(0, "He takes away His weapon and replaces it by a common one.\n");
         spell_from_item(cn, in);
         world.items[in].used = USE_EMPTY;
-        in = god_create_item(world.items[in].data[IDD_WEAPON_REPLACE]);
+        in = Item::create(world.items[in].data[IDD_WEAPON_REPLACE]).nr();
         world.items[in].carried = cn;
         world.chars[cn].worn[WN_RHAND] = in;
         world.items[in].flags |= IF_UPDATE;

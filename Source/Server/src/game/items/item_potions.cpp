@@ -482,16 +482,16 @@ int use_mix_potion(int cn, int in)
         return 0;
     }
 
-    in3 = god_create_item(in3);
+    in3 = Item::create(in3).nr();
     world.items[in3].flags |= IF_UPDATE;
 
     world.items[in2].used = USE_EMPTY;
     world.chars[cn].citem = 0;
 
-    god_take_from_char(in, cn);
+    Character(cn).release(Item(in));
     world.items[in].used = USE_EMPTY;
 
-    god_give_char(in3, cn);
+    Character(cn).take(Item(in3));
 
     return 1;
 }

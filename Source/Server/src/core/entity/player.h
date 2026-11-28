@@ -63,6 +63,10 @@ class Npc : public Character {
         assert(fits(c));
         return Npc(c);
     }
+    /* a new NPC from template temp with its items, maybe a bonus item and
+       a rainbow belt, some mana; with drop placed at the template's spot;
+       none if that fails (game/creation.cpp, was pop_create_char) */
+    static Npc spawn(int temp, int drop);
 
   private:
     friend class Character;

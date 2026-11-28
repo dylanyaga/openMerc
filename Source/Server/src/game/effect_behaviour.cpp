@@ -142,7 +142,7 @@ static void fx_deathmist(int n)
 
                 chlog(co, "could not drop grave");
 
-                god_destroy_items(co);
+                Character(co).destroy_items();
                 world.chars[co].used = USE_EMPTY;
 
                 if (world.chars[co].flags & CF_RESPAWN) {
@@ -184,7 +184,7 @@ static void fx_deathmist(int n)
 
                     temp = world.chars[co].temp;
 
-                    god_destroy_items(co);
+                    Character(co).destroy_items();
                     world.chars[co].used = USE_EMPTY;
 
                     if (temp && (world.chars[co].flags & CF_RESPAWN)) {
@@ -220,7 +220,7 @@ static void fx_tomb(int n)
         world.map[m].flags &= ~MF_GFX_TOMB;
         world.map[m].flags &= ~MF_MOVEBLOCK;
 
-        in = god_create_item(IT_TOMBSTONE);
+        in = Item::create(IT_TOMBSTONE).nr();
         world.items[in].data[IDD_TOMB_BODY] = co;
         if (world.chars[co].data[CHD_BODY_PLAYER]) {
             world.items[in].max_age[0] *= 4;
@@ -232,7 +232,7 @@ static void fx_tomb(int n)
                                                   : "unknown causes",
                 world.globals->mdday, world.globals->mdday == 1 ? "st" : "", world.globals->mdday == 2 ? "nd" : "",
                 world.globals->mdday == 3 ? "rd" : "", world.globals->mdday > 3 ? "th" : "", world.globals->mdyear);
-        god_drop_item(in, world.effects[n].data[FXD_X], world.effects[n].data[FXD_Y]);
+        Item(in).drop_at(world.effects[n].data[FXD_X], world.effects[n].data[FXD_Y]);
         world.chars[co].x = world.items[in].x;
         world.chars[co].y = world.items[in].y;
 
@@ -309,7 +309,7 @@ static void fx_respawnmist(int n)
         if (world.effects[n].duration == 9) {
             m = world.effects[n].data[FXD_X] + world.effects[n].data[FXD_Y] * MAPX;
             world.map[m].flags &= ~MF_MOVEBLOCK;
-            if (!pop_create_char(world.effects[n].data[FXD_TEMPLATE], 1) &&
+            if (!Npc::spawn(world.effects[n].data[FXD_TEMPLATE], 1).nr() &&
                 (world.char_templates[world.effects[n].data[FXD_TEMPLATE]].flags & CF_RESPAWN)) {
                 world.effects[n].type = FX_RESPAWNTIMER;
                 world.effects[n].duration = TICKS * 60 * 5; // try again every 5 minutes
@@ -333,8 +333,8 @@ static void fx_itemanim(int n)
     if (world.effects[n].duration == 0) {
         world.map[world.items[in].x + world.items[in].y * MAPX].it = 0;
         if (world.effects[n].data[FXD_ANIM_MONSTER]) {
-            cn = pop_create_char(world.effects[n].data[FXD_ANIM_MONSTER], 0);
-            god_drop_char(cn, world.items[in].x, world.items[in].y);
+            cn = Npc::spawn(world.effects[n].data[FXD_ANIM_MONSTER], 0).nr();
+            Character(cn).place_at(world.items[in].x, world.items[in].y);
             world.chars[cn].dir = DX_RIGHTUP;
             plr_reset_status(cn);
         }
@@ -377,9 +377,9 @@ static void fx_respawnitem(int n)
         in2 = world.map[m].it;
         world.map[m].it = 0;
 
-        in = god_create_item(world.effects[n].data[FXD_TEMPLATE]);
+        in = Item::create(world.effects[n].data[FXD_TEMPLATE]).nr();
 
-        if (!god_drop_item(in, world.effects[n].data[FXD_X], world.effects[n].data[FXD_Y])) {
+        if (!Item(in).drop_at(world.effects[n].data[FXD_X], world.effects[n].data[FXD_Y])) {
             world.effects[n].duration = TICKS * 60;
             world.items[in].used = USE_EMPTY;
             world.map[m].it = in2;

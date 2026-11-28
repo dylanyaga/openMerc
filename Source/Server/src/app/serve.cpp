@@ -184,7 +184,7 @@ void tmplabcheck(int in)
         return;
     }
 
-    god_take_from_char(in, cn);
+    Character(cn).release(Item(in));
     world.items[in].used = USE_EMPTY;
 
     chlog(cn, "Removed Lab Item %s", world.items[in].name);

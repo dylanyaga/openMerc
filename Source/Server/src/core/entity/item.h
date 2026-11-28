@@ -78,6 +78,21 @@ class Item {
         return ItemTemplate((int)rec().temp);
     } /* the template it was made from */
 
+    /* a new item from template temp (game/creation.cpp); none for an
+       unused template, a unique item that exists already or a full item
+       pool (was god_create_item) */
+    static Item create(int temp);
+    /* the same for an NPC's equipment: an evil owner may get a rare
+       weapon instead, weapons come worn (was pop_create_item) */
+    static Item create_for(int temp, Character owner);
+    /* onto tile x, y if it is free (no one there, no item, no wall,
+       deathtrap or floor sprite), with its light (game/placement.cpp, was
+       god_drop_item) */
+    bool drop_at(int x, int y) const;
+    /* onto x, y or the first free tile around it reachable from there
+       (was god_drop_item_fuzzy) */
+    bool drop_near(int x, int y) const;
+
     /* whether it may be given away or stored (not a lag scroll); true for
        no item (game/inventory.cpp, was do_maygive) */
     bool may_give() const;

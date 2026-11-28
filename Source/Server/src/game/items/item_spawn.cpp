@@ -68,8 +68,8 @@ static int use_crystal_sub(int cn, int in)
 
     tmp = temps[RANDOM(6)];
 
-    cc = god_create_char(tmp, 0);
-    if (!god_drop_char_fuzzy(cc, world.items[in].x, world.items[in].y)) {
+    cc = Character::create(tmp, 0).nr();
+    if (!Character(cc).place_near(world.items[in].x, world.items[in].y)) {
         xlog("use_crystal (%d,%d): drop_char failed", world.items[in].x, world.items[in].y);
         world.chars[cc].used = USE_EMPTY;
         return 0;
@@ -153,178 +153,178 @@ static int use_crystal_sub(int cn, int in)
 
     if (world.chars[cc].attrib[AT_AGIL][0] >= 90 && world.chars[cc].attrib[AT_STREN][0] >= 90) // titanium
     {
-        tmp = world.chars[cc].worn[WN_HEAD] = pop_create_item(94, cc);
+        tmp = world.chars[cc].worn[WN_HEAD] = Item::create_for(94, Character(cc)).nr();
         world.items[tmp].carried = cc;
-        tmp = world.chars[cc].worn[WN_BODY] = pop_create_item(95, cc);
+        tmp = world.chars[cc].worn[WN_BODY] = Item::create_for(95, Character(cc)).nr();
         world.items[tmp].carried = cc;
-        tmp = world.chars[cc].worn[WN_ARMS] = pop_create_item(98, cc);
+        tmp = world.chars[cc].worn[WN_ARMS] = Item::create_for(98, Character(cc)).nr();
         world.items[tmp].carried = cc;
-        tmp = world.chars[cc].worn[WN_LEGS] = pop_create_item(97, cc);
+        tmp = world.chars[cc].worn[WN_LEGS] = Item::create_for(97, Character(cc)).nr();
         world.items[tmp].carried = cc;
-        tmp = world.chars[cc].worn[WN_FEET] = pop_create_item(99, cc);
+        tmp = world.chars[cc].worn[WN_FEET] = Item::create_for(99, Character(cc)).nr();
         world.items[tmp].carried = cc;
-        tmp = world.chars[cc].worn[WN_CLOAK] = pop_create_item(96, cc);
+        tmp = world.chars[cc].worn[WN_CLOAK] = Item::create_for(96, Character(cc)).nr();
         world.items[tmp].carried = cc;
     } else if (world.chars[cc].attrib[AT_AGIL][0] >= 72 && world.chars[cc].attrib[AT_STREN][0] >= 72) //crystal
     {
-        tmp = world.chars[cc].worn[WN_HEAD] = pop_create_item(75, cc);
+        tmp = world.chars[cc].worn[WN_HEAD] = Item::create_for(75, Character(cc)).nr();
         world.items[tmp].carried = cc;
-        tmp = world.chars[cc].worn[WN_BODY] = pop_create_item(76, cc);
+        tmp = world.chars[cc].worn[WN_BODY] = Item::create_for(76, Character(cc)).nr();
         world.items[tmp].carried = cc;
-        tmp = world.chars[cc].worn[WN_ARMS] = pop_create_item(79, cc);
+        tmp = world.chars[cc].worn[WN_ARMS] = Item::create_for(79, Character(cc)).nr();
         world.items[tmp].carried = cc;
-        tmp = world.chars[cc].worn[WN_LEGS] = pop_create_item(78, cc);
+        tmp = world.chars[cc].worn[WN_LEGS] = Item::create_for(78, Character(cc)).nr();
         world.items[tmp].carried = cc;
-        tmp = world.chars[cc].worn[WN_FEET] = pop_create_item(80, cc);
+        tmp = world.chars[cc].worn[WN_FEET] = Item::create_for(80, Character(cc)).nr();
         world.items[tmp].carried = cc;
-        tmp = world.chars[cc].worn[WN_CLOAK] = pop_create_item(77, cc);
+        tmp = world.chars[cc].worn[WN_CLOAK] = Item::create_for(77, Character(cc)).nr();
         world.items[tmp].carried = cc;
     } else if (world.chars[cc].attrib[AT_AGIL][0] >= 40 && world.chars[cc].attrib[AT_STREN][0] >= 40) //gold
     {
-        tmp = world.chars[cc].worn[WN_HEAD] = pop_create_item(69, cc);
+        tmp = world.chars[cc].worn[WN_HEAD] = Item::create_for(69, Character(cc)).nr();
         world.items[tmp].carried = cc;
-        tmp = world.chars[cc].worn[WN_BODY] = pop_create_item(71, cc);
+        tmp = world.chars[cc].worn[WN_BODY] = Item::create_for(71, Character(cc)).nr();
         world.items[tmp].carried = cc;
-        tmp = world.chars[cc].worn[WN_ARMS] = pop_create_item(73, cc);
+        tmp = world.chars[cc].worn[WN_ARMS] = Item::create_for(73, Character(cc)).nr();
         world.items[tmp].carried = cc;
-        tmp = world.chars[cc].worn[WN_LEGS] = pop_create_item(72, cc);
+        tmp = world.chars[cc].worn[WN_LEGS] = Item::create_for(72, Character(cc)).nr();
         world.items[tmp].carried = cc;
-        tmp = world.chars[cc].worn[WN_FEET] = pop_create_item(74, cc);
+        tmp = world.chars[cc].worn[WN_FEET] = Item::create_for(74, Character(cc)).nr();
         world.items[tmp].carried = cc;
-        tmp = world.chars[cc].worn[WN_CLOAK] = pop_create_item(70, cc);
+        tmp = world.chars[cc].worn[WN_CLOAK] = Item::create_for(70, Character(cc)).nr();
         world.items[tmp].carried = cc;
     } else if (world.chars[cc].attrib[AT_AGIL][0] >= 24 && world.chars[cc].attrib[AT_STREN][0] >= 24) //steel
     {
-        tmp = world.chars[cc].worn[WN_HEAD] = pop_create_item(63, cc);
+        tmp = world.chars[cc].worn[WN_HEAD] = Item::create_for(63, Character(cc)).nr();
         world.items[tmp].carried = cc;
-        tmp = world.chars[cc].worn[WN_BODY] = pop_create_item(65, cc);
+        tmp = world.chars[cc].worn[WN_BODY] = Item::create_for(65, Character(cc)).nr();
         world.items[tmp].carried = cc;
-        tmp = world.chars[cc].worn[WN_ARMS] = pop_create_item(67, cc);
+        tmp = world.chars[cc].worn[WN_ARMS] = Item::create_for(67, Character(cc)).nr();
         world.items[tmp].carried = cc;
-        tmp = world.chars[cc].worn[WN_LEGS] = pop_create_item(66, cc);
+        tmp = world.chars[cc].worn[WN_LEGS] = Item::create_for(66, Character(cc)).nr();
         world.items[tmp].carried = cc;
-        tmp = world.chars[cc].worn[WN_FEET] = pop_create_item(68, cc);
+        tmp = world.chars[cc].worn[WN_FEET] = Item::create_for(68, Character(cc)).nr();
         world.items[tmp].carried = cc;
-        tmp = world.chars[cc].worn[WN_CLOAK] = pop_create_item(64, cc);
+        tmp = world.chars[cc].worn[WN_CLOAK] = Item::create_for(64, Character(cc)).nr();
         world.items[tmp].carried = cc;
     } else if (world.chars[cc].attrib[AT_AGIL][0] >= 16 && world.chars[cc].attrib[AT_STREN][0] >= 16) //bronze
     {
-        tmp = world.chars[cc].worn[WN_HEAD] = pop_create_item(57, cc);
+        tmp = world.chars[cc].worn[WN_HEAD] = Item::create_for(57, Character(cc)).nr();
         world.items[tmp].carried = cc;
-        tmp = world.chars[cc].worn[WN_BODY] = pop_create_item(59, cc);
+        tmp = world.chars[cc].worn[WN_BODY] = Item::create_for(59, Character(cc)).nr();
         world.items[tmp].carried = cc;
-        tmp = world.chars[cc].worn[WN_ARMS] = pop_create_item(61, cc);
+        tmp = world.chars[cc].worn[WN_ARMS] = Item::create_for(61, Character(cc)).nr();
         world.items[tmp].carried = cc;
-        tmp = world.chars[cc].worn[WN_LEGS] = pop_create_item(60, cc);
+        tmp = world.chars[cc].worn[WN_LEGS] = Item::create_for(60, Character(cc)).nr();
         world.items[tmp].carried = cc;
-        tmp = world.chars[cc].worn[WN_FEET] = pop_create_item(62, cc);
+        tmp = world.chars[cc].worn[WN_FEET] = Item::create_for(62, Character(cc)).nr();
         world.items[tmp].carried = cc;
-        tmp = world.chars[cc].worn[WN_CLOAK] = pop_create_item(58, cc);
+        tmp = world.chars[cc].worn[WN_CLOAK] = Item::create_for(58, Character(cc)).nr();
         world.items[tmp].carried = cc;
     } else if (world.chars[cc].attrib[AT_AGIL][0] >= 12 && world.chars[cc].attrib[AT_STREN][0] >= 12) //leather
     {
-        tmp = world.chars[cc].worn[WN_HEAD] = pop_create_item(51, cc);
+        tmp = world.chars[cc].worn[WN_HEAD] = Item::create_for(51, Character(cc)).nr();
         world.items[tmp].carried = cc;
-        tmp = world.chars[cc].worn[WN_BODY] = pop_create_item(53, cc);
+        tmp = world.chars[cc].worn[WN_BODY] = Item::create_for(53, Character(cc)).nr();
         world.items[tmp].carried = cc;
-        tmp = world.chars[cc].worn[WN_ARMS] = pop_create_item(55, cc);
+        tmp = world.chars[cc].worn[WN_ARMS] = Item::create_for(55, Character(cc)).nr();
         world.items[tmp].carried = cc;
-        tmp = world.chars[cc].worn[WN_LEGS] = pop_create_item(54, cc);
+        tmp = world.chars[cc].worn[WN_LEGS] = Item::create_for(54, Character(cc)).nr();
         world.items[tmp].carried = cc;
-        tmp = world.chars[cc].worn[WN_FEET] = pop_create_item(56, cc);
+        tmp = world.chars[cc].worn[WN_FEET] = Item::create_for(56, Character(cc)).nr();
         world.items[tmp].carried = cc;
-        tmp = world.chars[cc].worn[WN_CLOAK] = pop_create_item(52, cc);
+        tmp = world.chars[cc].worn[WN_CLOAK] = Item::create_for(52, Character(cc)).nr();
         world.items[tmp].carried = cc;
     } else if (world.chars[cc].attrib[AT_AGIL][0] >= 10 && world.chars[cc].attrib[AT_STREN][0] >= 10) //cloth
     {
-        tmp = world.chars[cc].worn[WN_HEAD] = pop_create_item(39, cc);
+        tmp = world.chars[cc].worn[WN_HEAD] = Item::create_for(39, Character(cc)).nr();
         world.items[tmp].carried = cc;
-        tmp = world.chars[cc].worn[WN_BODY] = pop_create_item(42, cc);
+        tmp = world.chars[cc].worn[WN_BODY] = Item::create_for(42, Character(cc)).nr();
         world.items[tmp].carried = cc;
-        tmp = world.chars[cc].worn[WN_ARMS] = pop_create_item(44, cc);
+        tmp = world.chars[cc].worn[WN_ARMS] = Item::create_for(44, Character(cc)).nr();
         world.items[tmp].carried = cc;
-        tmp = world.chars[cc].worn[WN_LEGS] = pop_create_item(43, cc);
+        tmp = world.chars[cc].worn[WN_LEGS] = Item::create_for(43, Character(cc)).nr();
         world.items[tmp].carried = cc;
-        tmp = world.chars[cc].worn[WN_FEET] = pop_create_item(41, cc);
+        tmp = world.chars[cc].worn[WN_FEET] = Item::create_for(41, Character(cc)).nr();
         world.items[tmp].carried = cc;
-        tmp = world.chars[cc].worn[WN_CLOAK] = pop_create_item(40, cc);
+        tmp = world.chars[cc].worn[WN_CLOAK] = Item::create_for(40, Character(cc)).nr();
         world.items[tmp].carried = cc;
     }
 
     if (world.chars[cc].skill[SK_TWOHAND][0] >= 60 && world.chars[cc].attrib[AT_AGIL][0] >= 50 &&
         world.chars[cc].attrib[AT_STREN][0] >= 75) {
-        tmp = world.chars[cc].worn[WN_RHAND] = pop_create_item(125, cc);
+        tmp = world.chars[cc].worn[WN_RHAND] = Item::create_for(125, Character(cc)).nr();
         world.items[tmp].carried = cc;
     } else if (world.chars[cc].skill[SK_TWOHAND][0] >= 45 && world.chars[cc].attrib[AT_AGIL][0] >= 40 &&
                world.chars[cc].attrib[AT_STREN][0] >= 60) {
-        tmp = world.chars[cc].worn[WN_RHAND] = pop_create_item(38, cc);
+        tmp = world.chars[cc].worn[WN_RHAND] = Item::create_for(38, Character(cc)).nr();
         world.items[tmp].carried = cc;
     } else if (world.chars[cc].skill[SK_TWOHAND][0] >= 30 && world.chars[cc].attrib[AT_AGIL][0] >= 30 &&
                world.chars[cc].attrib[AT_STREN][0] >= 40) {
-        tmp = world.chars[cc].worn[WN_RHAND] = pop_create_item(37, cc);
+        tmp = world.chars[cc].worn[WN_RHAND] = Item::create_for(37, Character(cc)).nr();
         world.items[tmp].carried = cc;
     } else if (world.chars[cc].skill[SK_TWOHAND][0] >= 15 && world.chars[cc].attrib[AT_AGIL][0] >= 20 &&
                world.chars[cc].attrib[AT_STREN][0] >= 24) {
-        tmp = world.chars[cc].worn[WN_RHAND] = pop_create_item(36, cc);
+        tmp = world.chars[cc].worn[WN_RHAND] = Item::create_for(36, Character(cc)).nr();
         world.items[tmp].carried = cc;
     } else if (world.chars[cc].skill[SK_TWOHAND][0] >= 1 && world.chars[cc].attrib[AT_AGIL][0] >= 10 &&
                world.chars[cc].attrib[AT_STREN][0] >= 12) {
-        tmp = world.chars[cc].worn[WN_RHAND] = pop_create_item(35, cc);
+        tmp = world.chars[cc].worn[WN_RHAND] = Item::create_for(35, Character(cc)).nr();
         world.items[tmp].carried = cc;
     } else if (world.chars[cc].skill[SK_SWORD][0] >= 60 && world.chars[cc].attrib[AT_AGIL][0] >= 32 &&
                world.chars[cc].attrib[AT_STREN][0] >= 56) {
-        tmp = world.chars[cc].worn[WN_RHAND] = pop_create_item(524, cc);
+        tmp = world.chars[cc].worn[WN_RHAND] = Item::create_for(524, Character(cc)).nr();
         world.items[tmp].carried = cc;
     } else if (world.chars[cc].skill[SK_SWORD][0] >= 45 && world.chars[cc].attrib[AT_AGIL][0] >= 24 &&
                world.chars[cc].attrib[AT_STREN][0] >= 48) {
-        tmp = world.chars[cc].worn[WN_RHAND] = pop_create_item(34, cc);
+        tmp = world.chars[cc].worn[WN_RHAND] = Item::create_for(34, Character(cc)).nr();
         world.items[tmp].carried = cc;
     } else if (world.chars[cc].skill[SK_SWORD][0] >= 30 && world.chars[cc].attrib[AT_AGIL][0] >= 16 &&
                world.chars[cc].attrib[AT_STREN][0] >= 32) {
-        tmp = world.chars[cc].worn[WN_RHAND] = pop_create_item(33, cc);
+        tmp = world.chars[cc].worn[WN_RHAND] = Item::create_for(33, Character(cc)).nr();
         world.items[tmp].carried = cc;
     } else if (world.chars[cc].skill[SK_SWORD][0] >= 15 && world.chars[cc].attrib[AT_AGIL][0] >= 12 &&
                world.chars[cc].attrib[AT_STREN][0] >= 16) {
-        tmp = world.chars[cc].worn[WN_RHAND] = pop_create_item(32, cc);
+        tmp = world.chars[cc].worn[WN_RHAND] = Item::create_for(32, Character(cc)).nr();
         world.items[tmp].carried = cc;
     } else if (world.chars[cc].skill[SK_SWORD][0] >= 1 && world.chars[cc].attrib[AT_AGIL][0] >= 8 &&
                world.chars[cc].attrib[AT_STREN][0] >= 8) {
-        tmp = world.chars[cc].worn[WN_RHAND] = pop_create_item(31, cc);
+        tmp = world.chars[cc].worn[WN_RHAND] = Item::create_for(31, Character(cc)).nr();
         world.items[tmp].carried = cc;
     } else if (world.chars[cc].skill[SK_DAGGER][0] >= 60 && world.chars[cc].attrib[AT_AGIL][0] >= 30 &&
                world.chars[cc].attrib[AT_STREN][0] >= 18) {
-        tmp = world.chars[cc].worn[WN_RHAND] = pop_create_item(523, cc);
+        tmp = world.chars[cc].worn[WN_RHAND] = Item::create_for(523, Character(cc)).nr();
         world.items[tmp].carried = cc;
     } else if (world.chars[cc].skill[SK_DAGGER][0] >= 45 && world.chars[cc].attrib[AT_AGIL][0] >= 24 &&
                world.chars[cc].attrib[AT_STREN][0] >= 14) {
-        tmp = world.chars[cc].worn[WN_RHAND] = pop_create_item(30, cc);
+        tmp = world.chars[cc].worn[WN_RHAND] = Item::create_for(30, Character(cc)).nr();
         world.items[tmp].carried = cc;
     } else if (world.chars[cc].skill[SK_DAGGER][0] >= 30 && world.chars[cc].attrib[AT_AGIL][0] >= 16 &&
                world.chars[cc].attrib[AT_STREN][0] >= 10) {
-        tmp = world.chars[cc].worn[WN_RHAND] = pop_create_item(29, cc);
+        tmp = world.chars[cc].worn[WN_RHAND] = Item::create_for(29, Character(cc)).nr();
         world.items[tmp].carried = cc;
     } else if (world.chars[cc].skill[SK_DAGGER][0] >= 15 && world.chars[cc].attrib[AT_AGIL][0] >= 12 &&
                world.chars[cc].attrib[AT_STREN][0] >= 8) {
-        tmp = world.chars[cc].worn[WN_RHAND] = pop_create_item(28, cc);
+        tmp = world.chars[cc].worn[WN_RHAND] = Item::create_for(28, Character(cc)).nr();
         world.items[tmp].carried = cc;
     } else if (world.chars[cc].skill[SK_DAGGER][0] >= 1 && world.chars[cc].attrib[AT_AGIL][0] >= 1 &&
                world.chars[cc].attrib[AT_STREN][0] >= 1) {
-        tmp = world.chars[cc].worn[WN_RHAND] = pop_create_item(27, cc);
+        tmp = world.chars[cc].worn[WN_RHAND] = Item::create_for(27, Character(cc)).nr();
         world.items[tmp].carried = cc;
     }
 
     if (RANDOM(30) == 0 && base > 5) {
-        god_give_char(tmp = god_create_item(RANDOM(2) + 273), cc);
+        Character(cc).take(Item(tmp = Item::create(RANDOM(2) + 273).nr()));
         xlog("  got %s", world.items[tmp].name);
     }
 
     if (RANDOM(60) == 0 && base > 15) {
-        god_give_char(tmp = god_create_item(RANDOM(2) + 192), cc);
+        Character(cc).take(Item(tmp = Item::create(RANDOM(2) + 192).nr()));
         xlog("  got %s", world.items[tmp].name);
     }
 
     if (RANDOM(150) == 0 && base > 20) {
-        god_give_char(tmp = god_create_item(RANDOM(9) + 181), cc);
+        Character(cc).take(Item(tmp = Item::create(RANDOM(9) + 181).nr()));
         xlog("  got %s", world.items[tmp].name);
     }
 
@@ -379,8 +379,8 @@ int use_mine_respawn(int cn, int in)
         return 0;
     }
 
-    cc = pop_create_char(tmp, 0);
-    if (!god_drop_char_fuzzy(cc, world.items[in].x, world.items[in].y)) {
+    cc = Npc::spawn(tmp, 0).nr();
+    if (!Character(cc).place_near(world.items[in].x, world.items[in].y)) {
         xlog("mine_respawn (%d,%d): drop_char failed", world.items[in].x, world.items[in].y);
         world.chars[cc].used = USE_EMPTY;
         return 0;
@@ -428,9 +428,9 @@ int use_grave(int cn, int in)
         return 1;
     }
 
-    cc = pop_create_char(CT_UNDEAD, 0);
-    if (!god_drop_char_fuzzy(cc, world.items[in].x, world.items[in].y)) {
-        god_destroy_items(cc);
+    cc = Npc::spawn(CT_UNDEAD, 0).nr();
+    if (!Character(cc).place_near(world.items[in].x, world.items[in].y)) {
+        Character(cc).destroy_items();
         world.chars[cc].used = USE_EMPTY;
         return 1;
     }
@@ -453,14 +453,14 @@ int use_gargoyle(int cn, int in)
         return 0;
     }
 
-    cc = god_create_char(325, 1);
-    if (!god_drop_char_fuzzy(cc, world.chars[cn].x, world.chars[cn].y)) {
+    cc = Character::create(325, 1).nr();
+    if (!Character(cc).place_near(world.chars[cn].x, world.chars[cn].y)) {
         world.chars[cc].used = USE_EMPTY;
         Character(cn).log(0, "The Gargoyle could not materialize.\n");
         return 0;
     }
 
-    god_take_from_char(in, cn);
+    Character(cn).release(Item(in));
     world.items[in].used = USE_EMPTY;
 
     world.chars[cc].data[CHD_GROUP] = 65536 + cn;     // set group
@@ -484,14 +484,14 @@ int use_grolm(int cn, int in)
         return 0;
     }
 
-    cc = god_create_char(577, 1);
-    if (!god_drop_char_fuzzy(cc, world.chars[cn].x, world.chars[cn].y)) {
+    cc = Character::create(577, 1).nr();
+    if (!Character(cc).place_near(world.chars[cn].x, world.chars[cn].y)) {
         world.chars[cc].used = USE_EMPTY;
         Character(cn).log(0, "The Grolm could not materialize.\n");
         return 0;
     }
 
-    god_take_from_char(in, cn);
+    Character(cn).release(Item(in));
     world.items[in].used = USE_EMPTY;
 
     world.chars[cc].data[CHD_GROUP] = 65536 + cn;     // set group
@@ -515,13 +515,13 @@ int use_create_npc(int cn, int in)
         return 0;
     }
 
-    co = pop_create_char(world.items[in].data[IDD_PRISONER_TEMPLATE], 0);
+    co = Npc::spawn(world.items[in].data[IDD_PRISONER_TEMPLATE], 0).nr();
     if (!co) {
         return 0;
     }
 
-    if (!god_drop_char_fuzzy(co, world.items[in].x, world.items[in].y)) {
-        god_destroy_items(co);
+    if (!Character(co).place_near(world.items[in].x, world.items[in].y)) {
+        Character(co).destroy_items();
         world.chars[co].used = USE_EMPTY;
         return 0;
     }

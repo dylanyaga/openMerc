@@ -54,7 +54,7 @@ void fold_char_and_items(Digest &d, int cn)
 void scrap(int cn)
 {
     if (cn > 0 && cn < MAXCHARS) {
-        god_destroy_items(cn);
+        Character(cn).destroy_items();
         world.chars[cn].used = USE_EMPTY;
     }
 }
@@ -87,10 +87,10 @@ TEST_CASE("rules: creating items from templates: unique items, unused templates,
     capture_stderr([&] {
         std::vector<int> made;
         for (int t = -2; t < MAXTITEM + 2; t++) {
-            int in = god_create_item(t);
+            int in = Item::create(t).nr();
             fold_item(d, in);
             if (in && world.item_templates[t].flags & IF_UNIQUE) {
-                fold_item(d, god_create_item(t)); /* a second one: refused */
+                fold_item(d, Item::create(t).nr()); /* a second one: refused */
             }
             if (in) {
                 made.push_back(in);
@@ -102,7 +102,7 @@ TEST_CASE("rules: creating items from templates: unique items, unused templates,
             world.items[made[i]].used = USE_EMPTY;
         }
         for (int k = 0; k < 2000; k++) {
-            fold_item(d, god_create_item(1 + k % 200));
+            fold_item(d, Item::create(1 + k % 200).nr());
         }
         /* a unique item in the very last slot, and no other one */
         for (int t = 1; t < MAXTITEM; t++) {
@@ -117,9 +117,9 @@ TEST_CASE("rules: creating items from templates: unique items, unused templates,
             world.items[MAXITEM - 1] = world.item_templates[t];
             world.items[MAXITEM - 1].temp = t;
             world.items[MAXITEM - 1].used = USE_ACTIVE;
-            fold_item(d, god_create_item(t));
+            fold_item(d, Item::create(t).nr());
             world.items[MAXITEM - 1].used = USE_EMPTY;
-            fold_item(d, god_create_item(t));
+            fold_item(d, Item::create(t).nr());
             break;
         }
         game().item_pool.init();
@@ -132,9 +132,9 @@ TEST_CASE("rules: creating items from templates: unique items, unused templates,
             }
         }
         game().item_pool.init();
-        fold_item(d, god_create_item(1));
+        fold_item(d, Item::create(1).nr());
         world.items[MAXITEM - 7].used = USE_EMPTY;
-        fold_item(d, god_create_item(1));
+        fold_item(d, Item::create(1).nr());
         for (int in : was) {
             world.items[in].used = USE_EMPTY;
         }
@@ -173,7 +173,7 @@ TEST_CASE("rules: creating characters from templates, with and without their ite
                 }
                 tc.citem = r.next(2) ? r.range(1, 300) : 0;
             }
-            int cn = god_create_char(t, (t / 3) % 2);
+            int cn = Character::create(t, (t / 3) % 2).nr();
             fold_char_and_items(d, cn);
             scrap(cn);
             world.char_templates[t] = keep;
@@ -206,7 +206,7 @@ TEST_CASE("rules: creating characters from templates, with and without their ite
         for (int cn = 1; cn < MAXCHARS; cn++) {
             before += world.chars[cn].used != USE_EMPTY;
         }
-        int cn = god_create_char(t, 1);
+        int cn = Character::create(t, 1).nr();
         d.add(cn);
         int after = 0;
         for (int c = 1; c < MAXCHARS; c++) {
@@ -227,8 +227,8 @@ TEST_CASE("rules: creating characters from templates, with and without their ite
                 world.chars[c].used = USE_NONACTIVE;
             }
         }
-        d.add(god_create_char(t, 0));
-        d.add(pop_create_char(t, 0));
+        d.add(Character::create(t, 0).nr());
+        d.add(Npc::spawn(t, 0).nr());
         for (int c : free_chars) {
             world.chars[c].used = USE_EMPTY;
         }
@@ -263,7 +263,7 @@ TEST_CASE("rules: NPCs from templates: rare weapons for the evil, bonus items, b
                         world.char_templates[t].spell[m] = r.next(3) == 0 ? r.range(1, 1000) : 0;
                     }
                 }
-                int cn = pop_create_char(t, drop);
+                int cn = Npc::spawn(t, drop).nr();
                 world.char_templates[t] = keep;
                 fold_char_and_items(d, cn);
                 if (cn && drop) {
@@ -307,7 +307,7 @@ TEST_CASE("rules: NPCs from templates: rare weapons for the evil, bonus items, b
                                3};
         for (int k = 0; k < 30000; k++) {
             int temp = weapons[k % 18];
-            int in = pop_create_item(temp, k % 5 ? evil : good);
+            int in = Item::create_for(temp, Character(k % 5 ? evil : good)).nr();
             d.add(in ? world.items[in].temp : -1);
             if (in) {
                 world.items[in].used = USE_EMPTY;
@@ -366,14 +366,14 @@ TEST_CASE("rules: dropping items and characters: on a tile, near it, near it as 
             }
             int in = STATS_ITEM1 + 1100 + k;
             craft_item(in, r, 1, 0);
-            d.add(god_drop_item(in, MAPX, y));
-            d.add(god_drop_item(in, -1, y + 1));
+            d.add(Item(in).drop_at(MAPX, y));
+            d.add(Item(in).drop_at(-1, y + 1));
             int cn = npcs[k];
             game().map.remove(Character(cn));
-            d.add(god_drop_char(cn, 1, y));
+            d.add(Character(cn).place_at(1, y));
             d.add(world.chars[cn].x);
             game().map.remove(Character(cn));
-            d.add(god_transfer_char(cn, -1, y));
+            d.add(Character(cn).transfer_to(-1, y));
             d.add(world.chars[cn].x);
             d.add(world.chars[cn].y);
         }
@@ -384,7 +384,7 @@ TEST_CASE("rules: dropping items and characters: on a tile, near it, near it as 
             for (int k = 0; k < 28; k++) {
                 int in = STATS_ITEM1 + 1150 + spot * 28 + k; /* up to STATS_ITEM1 + 1989 */
                 craft_item(in, r, 1, 0);
-                d.add(god_drop_item_fuzzy(in, x + 1, y));
+                d.add(Item(in).drop_near(x + 1, y));
                 d.add(world.items[in].x);
                 d.add(world.items[in].y);
             }
@@ -395,11 +395,11 @@ TEST_CASE("rules: dropping items and characters: on a tile, near it, near it as 
                 }
                 int ok;
                 if (k % 3 == 0) {
-                    ok = god_transfer_char(cn, x, y);
+                    ok = Character(cn).transfer_to(x, y);
                 } else {
                     game().map.remove(Character(cn));
                     int ox = world.chars[cn].x, oy = world.chars[cn].y;
-                    ok = k % 3 == 1 ? god_drop_char_fuzzy(cn, x - 1, y) : god_drop_char_fuzzy_large(cn, x, y + 1, x, y);
+                    ok = k % 3 == 1 ? Character(cn).place_near(x - 1, y) : Character(cn).place_near(x, y + 1, x, y);
                     if (!ok) {
                         world.chars[cn].x = world.chars[cn].tox = ox;
                         world.chars[cn].y = world.chars[cn].toy = oy;
@@ -428,7 +428,7 @@ TEST_CASE("rules: dropping items and characters: on a tile, near it, near it as 
                 world.items[in].light[0] = r.next(2) ? r.range(1, 60) : 0;
                 world.items[in].light[1] = r.next(2) ? r.range(1, 60) : 0;
                 world.items[in].carried = r.range(1, 1000);
-                int ok = k == 0 ? god_drop_item(in, x, y) : god_drop_item_fuzzy(in, x, y);
+                int ok = k == 0 ? Item(in).drop_at(x, y) : Item(in).drop_near(x, y);
                 d.add(ok);
                 fold_item(d, in);
                 if (ok) {
@@ -441,17 +441,17 @@ TEST_CASE("rules: dropping items and characters: on a tile, near it, near it as 
                 }
                 int ok;
                 if (k == 5) {
-                    ok = god_transfer_char(r.next(30) == 0 ? (r.next(2) ? 0 : MAXCHARS) : cn, x, y);
+                    ok = Character(r.next(30) == 0 ? (r.next(2) ? 0 : MAXCHARS) : cn).transfer_to(x, y);
                 } else {
                     game().map.remove(Character(cn));
                     int ox = world.chars[cn].x, oy = world.chars[cn].y;
                     if (k == 2) {
-                        ok = god_drop_char(cn, x, y);
+                        ok = Character(cn).place_at(x, y);
                     } else if (k == 3) {
-                        ok = god_drop_char_fuzzy(cn, x, y);
+                        ok = Character(cn).place_near(x, y);
                     } else {
                         int xs = x + r.range(-3, 3), ys = y + r.range(-3, 3);
-                        ok = god_drop_char_fuzzy_large(cn, x, y, r.next(3) ? x : xs, r.next(3) ? y : ys);
+                        ok = Character(cn).place_near(x, y, r.next(3) ? x : xs, r.next(3) ? y : ys);
                     }
                     if (!ok) { /* back where it was */
                         world.chars[cn].x = world.chars[cn].tox = ox;
@@ -513,7 +513,7 @@ TEST_CASE("rules: giving items to characters, taking them back, taking worn item
             }
             if (k == 0) {
                 int item = r.next(20) == 0 ? (r.next(2) ? 0 : MAXITEM + r.next(3)) : in;
-                d.add(god_give_char(item, cn));
+                d.add(Character(cn).take(Item(item)));
             } else if (k == 1 && cn > 0 && cn < MAXCHARS) {
                 struct character &c = world.chars[cn];
                 int where = r.next(4);
@@ -524,13 +524,13 @@ TEST_CASE("rules: giving items to characters, taking them back, taking worn item
                 } else if (where == 2) {
                     c.worn[r.next(20)] = in;
                 }
-                d.add(god_take_from_char(in, cn));
+                d.add(Character(cn).release(Item(in)));
             } else if (k == 2 && cn > 0 && cn < MAXCHARS) {
                 int slot = r.next(20);
                 if (r.next(2)) {
                     world.chars[cn].worn[slot] = in;
                 }
-                d.add(god_remove_item(cn, slot));
+                d.add(Character(cn).take_off(slot));
             } else if (k == 3 && cn > 0 && cn < MAXCHARS && r.next(10) == 0) {
                 struct character &c = world.chars[cn];
                 for (int n = 0; n < 62; n++) {
@@ -546,7 +546,7 @@ TEST_CASE("rules: giving items to characters, taking them back, taking worn item
                     }
                 }
                 c.citem = r.next(3) == 0 ? (0x80000000u | 500) : r.next(2) ? (unsigned)in : 0;
-                god_destroy_items(cn);
+                Character(cn).destroy_items();
                 for (int n = 0; n < 62; n++) {
                     d.add(world.items[STATS_ITEM1 + 1700 + n].used);
                 }

@@ -50,8 +50,8 @@ static void trap2(int cn, int tmp)
 {
     int cc;
 
-    cc = pop_create_char(tmp, 0);
-    if (!god_drop_char_fuzzy(cc, world.chars[cn].x, world.chars[cn].y)) {
+    cc = Npc::spawn(tmp, 0).nr();
+    if (!Character(cc).place_near(world.chars[cn].x, world.chars[cn].y)) {
         xlog("drop failed");
         world.chars[cc].used = USE_EMPTY;
         return;
@@ -307,17 +307,17 @@ int step_portal_arena(int cn, int in)
         }
     }
 
-    co = pop_create_char(nr, 0);
-    if (!god_drop_char_fuzzy(co, world.items[in].data[IDD_ARENA_SPAWN] % MAPX,
-                             world.items[in].data[IDD_ARENA_SPAWN] / MAPX)) {
+    co = Npc::spawn(nr, 0).nr();
+    if (!Character(co).place_near(world.items[in].data[IDD_ARENA_SPAWN] % MAPX,
+                                  world.items[in].data[IDD_ARENA_SPAWN] / MAPX)) {
         Character(cn).log(1, "Please tell the gods that the arena isn't working.\n");
         return -1;
     }
 
     world.chars[co].data[NPD_DIEAT] = world.globals->ticker + TICKS * 60 * 5;
 
-    in = god_create_item(IT_ARENANOTE);
-    god_give_char(in, co);
+    in = Item::create(IT_ARENANOTE).nr();
+    Character(co).take(Item(in));
 
     world.chars[cn].data[23] = 0; // (sic) see above: shares the CHD_KILLS_BELOW slot
 
@@ -393,7 +393,7 @@ int step_firefloor(int cn, int in)
 
     Character(cn).log(0, "Outch!\n");
 
-    in2 = god_create_item(IT_BLANK);
+    in2 = Item::create(IT_BLANK).nr();
 
     strcpy(world.items[in2].name, "Fire");
     strcpy(world.items[in2].reference, "fire");

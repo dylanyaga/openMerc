@@ -4,8 +4,8 @@
  * when the list has run out, the next search refills it from the start of
  * the array.
  *
- * One ItemPool belongs to the Game (game().item_pool). god_create_item()
- * (god.cpp) takes its numbers from it.
+ * One ItemPool belongs to the Game (game().item_pool). Item::create()
+ * (game/creation.cpp) takes its numbers from it.
  */
 #ifndef OPENMERC_ITEM_POOL_H
 #define OPENMERC_ITEM_POOL_H

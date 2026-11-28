@@ -46,16 +46,16 @@ int use_chain(int cn, int in)
 
     in3 = world.items[in].temp + 1;
 
-    in3 = god_create_item(in3);
+    in3 = Item::create(in3).nr();
     world.items[in3].flags |= IF_UPDATE;
 
     world.items[in2].used = USE_EMPTY;
     world.chars[cn].citem = 0;
 
-    god_take_from_char(in, cn);
+    Character(cn).release(Item(in));
     world.items[in].used = USE_EMPTY;
 
-    god_give_char(in3, cn);
+    Character(cn).take(Item(in3));
 
     return 1;
 }
@@ -82,11 +82,11 @@ int stone_sword(int cn, int in)
         return 0;
     }
 
-    in2 = god_create_item(n);
+    in2 = Item::create(n).nr();
 
     chlog(cn, "Got %s from %s", world.items[in2].name, world.items[in].name);
 
-    god_give_char(in2, cn);
+    Character(cn).take(Item(in2));
     Character(cn).log(1, "You got a %s.\n", world.items[in2].reference);
 
     return 1;
@@ -140,13 +140,13 @@ int rat_eye(int cn, int in)
 
         in3 = world.items[in].data[IDD_EYES_RESULT];
 
-        in3 = god_create_item(in3);
+        in3 = Item::create(in3).nr();
         world.items[in3].flags |= IF_UPDATE;
 
-        god_take_from_char(in, cn);
+        Character(cn).release(Item(in));
         world.items[in].used = USE_EMPTY;
 
-        god_give_char(in3, cn);
+        Character(cn).take(Item(in3));
     }
 
     return 1;
@@ -252,7 +252,7 @@ int build_ring(int cn, int in)
         return 0;
     }
 
-    in3 = god_create_item(r);
+    in3 = Item::create(r).nr();
     world.items[in3].flags |= IF_UPDATE;
 
     if (in2) {
@@ -260,10 +260,10 @@ int build_ring(int cn, int in)
         world.items[in2].used = USE_EMPTY;
     }
 
-    god_take_from_char(in, cn);
+    Character(cn).release(Item(in));
     world.items[in].used = USE_EMPTY;
 
-    god_give_char(in3, cn);
+    Character(cn).take(Item(in3));
 
     return 1;
 }
@@ -311,7 +311,7 @@ int build_amulet(int cn, int in)
         return 0;
     }
 
-    in3 = god_create_item(r);
+    in3 = Item::create(r).nr();
     world.items[in3].flags |= IF_UPDATE;
 
     if (in2) {
@@ -319,10 +319,10 @@ int build_amulet(int cn, int in)
         world.items[in2].used = USE_EMPTY;
     }
 
-    god_take_from_char(in, cn);
+    Character(cn).release(Item(in));
     world.items[in].used = USE_EMPTY;
 
-    god_give_char(in3, cn);
+    Character(cn).take(Item(in3));
 
     return 1;
 }
@@ -366,15 +366,15 @@ int use_lab8_key(int cn, int in)
 
     chlog(cn, "Added %s to %s", world.items[in2].name, world.items[in].name);
 
-    god_take_from_char(in, cn);
+    Character(cn).release(Item(in));
     world.items[in].used = USE_EMPTY;
 
     world.chars[cn].citem = 0;
     world.items[in2].used = USE_EMPTY;
 
-    in3 = god_create_item(in3);
+    in3 = Item::create(in3).nr();
     world.items[in3].flags |= IF_UPDATE;
-    god_give_char(in3, cn);
+    Character(cn).take(Item(in3));
 
     return 1;
 }

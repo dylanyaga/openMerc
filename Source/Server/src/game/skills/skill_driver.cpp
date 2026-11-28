@@ -232,7 +232,7 @@ void add_exhaust(int cn, int len)
 {
     int in;
 
-    in = god_create_item(IT_BLANK);
+    in = Item::create(IT_BLANK).nr();
     if (!in) {
         xlog("god_create_item failed in add_exhaust");
         return;
@@ -257,7 +257,7 @@ void spell_from_item(int cn, int in2)
         return;
     }
 
-    in = god_create_item(IT_BLANK);
+    in = Item::create(IT_BLANK).nr();
     if (!in) {
         xlog("god_create_item failed in skill_from_item");
         return;
@@ -307,7 +307,7 @@ int spell_light(int cn, int co, int power)
 {
     int in;
 
-    in = god_create_item(IT_BLANK);
+    in = Item::create(IT_BLANK).nr();
     if (!in) {
         xlog("god_create_item failed in skill_light");
         return 0;
@@ -408,7 +408,7 @@ int spell_protect(int cn, int co, int power)
 {
     int in, tmp;
 
-    in = god_create_item(IT_BLANK);
+    in = Item::create(IT_BLANK).nr();
     if (!in) {
         xlog("god_create_item failed in skill_protect");
         return 0;
@@ -513,7 +513,7 @@ int spell_enhance(int cn, int co, int power)
 {
     int in, tmp;
 
-    in = god_create_item(IT_BLANK);
+    in = Item::create(IT_BLANK).nr();
     if (!in) {
         xlog("god_create_item failed in skill_enhance");
         return 0;
@@ -614,7 +614,7 @@ int spell_bless(int cn, int co, int power)
 {
     int in, n, tmp;
 
-    in = god_create_item(IT_BLANK);
+    in = Item::create(IT_BLANK).nr();
     if (!in) {
         xlog("god_create_item failed in skill_bless");
         return 0;
@@ -738,7 +738,7 @@ void skill_wimp(int cn)
 
     world.chars[cn].a_end -= 20000;
 
-    in = god_create_item(IT_BLANK);
+    in = Item::create(IT_BLANK).nr();
     if (!in) {
         xlog("god_create_item failed in skill_wimp");
         return;
@@ -772,7 +772,7 @@ int spell_mshield(int cn, int co, int power)
 {
     int in;
 
-    in = god_create_item(IT_BLANK);
+    in = Item::create(IT_BLANK).nr();
     if (!in) {
         xlog("god_create_item failed in skill_mshield");
         return 0;
@@ -920,7 +920,7 @@ int spell_curse(int cn, int co, int power)
         return 0;
     }
 
-    in = god_create_item(IT_BLANK);
+    in = Item::create(IT_BLANK).nr();
     if (!in) {
         xlog("god_create_item failed in spell_curse");
         return 0;
@@ -1081,7 +1081,7 @@ int warcry(int cn, int co, int power)
         Character(co).notify(NT_GOTHIT, cn, 0, 0, 0);
     }
 
-    in = god_create_item(IT_BLANK);
+    in = Item::create(IT_BLANK).nr();
     if (!in) {
         xlog("god_create_item failed in skill_warcry");
         return 0;
@@ -1096,7 +1096,7 @@ int warcry(int cn, int co, int power)
 
     add_spell(co, in);
 
-    in = god_create_item(IT_BLANK);
+    in = Item::create(IT_BLANK).nr();
     if (!in) {
         xlog("god_create_item failed in skill_warcry");
         return 0;
@@ -1495,7 +1495,7 @@ void skill_repair(int cn)
     die = RANDOM(20);
 
     if (die <= chan) {
-        in2 = god_create_item(world.items[in].temp);
+        in2 = Item::create(world.items[in].temp).nr();
         if (!in2) {
             Character(cn).log(0, "You failed.\n");
             return;
@@ -1532,7 +1532,7 @@ void skill_recall(int cn)
         return;
     }
 
-    in = god_create_item(IT_BLANK);
+    in = Item::create(IT_BLANK).nr();
     if (!in) {
         xlog("god_create_item failed in skill_recall");
         return;
@@ -1568,7 +1568,7 @@ int spell_stun(int cn, int co, int power)
         return 0;
     }
 
-    in = god_create_item(IT_BLANK);
+    in = Item::create(IT_BLANK).nr();
     if (!in) {
         xlog("god_create_item failed in skill_stun");
         return 0;
@@ -1899,8 +1899,8 @@ void skill_ghost(int cn)
         return;
     }
 
-    cc = god_create_char(CT_COMPANION, 1);
-    if (!god_drop_char_fuzzy(cc, world.chars[cn].x, world.chars[cn].y)) {
+    cc = Character::create(CT_COMPANION, 1).nr();
+    if (!Character(cc).place_near(world.chars[cn].x, world.chars[cn].y)) {
         world.chars[cc].used = USE_EMPTY;
         Character(cn).log(0, "The ghost companion could not materialize.\n");
         return;

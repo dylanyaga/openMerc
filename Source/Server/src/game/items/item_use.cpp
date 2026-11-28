@@ -126,7 +126,7 @@ void use_driver(int cn, int in, int carried)
                 }
 
                 world.items[in].used = USE_EMPTY;
-                god_take_from_char(in, cn);
+                Character(cn).release(Item(in));
 
                 if (world.chars[cn].a_hp < 500) {
                     game().map.area_log(Character(cn), Character(), world.chars[cn].x, world.chars[cn].y, 0,

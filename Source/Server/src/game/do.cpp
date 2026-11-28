@@ -769,7 +769,7 @@ void do_god_give(int cn, int co)
         return;
     }
 
-    if (!god_give_char(in, co)) {
+    if (!Character(co).take(Item(in))) {
         Character(cn).log(1, "god_give_char() returned error.\n");
         return;
     }
@@ -845,8 +845,8 @@ void do_create_note(int cn, char *text)
     for (m = 0; m < 40; m++) // looking for free space in inventory
     {
         if (world.chars[cn].item[m] == 0) {
-            tmp = god_create_item(tmp); // creating from template 132
-            if (tmp)                    // successful
+            tmp = Item::create(tmp).nr(); // creating from template 132
+            if (tmp)                      // successful
             {
                 world.items[tmp].temp = 0;                      // clear template
                 strcpy(&world.items[tmp].description[0], text); // copy new description
@@ -1036,7 +1036,7 @@ void do_make_soulstone(int cn, int cexp)
 {
     int in, rank;
 
-    in = god_create_item(IT_SOULSTONE);
+    in = Item::create(IT_SOULSTONE).nr();
     if (in) {
         rank = Ranks::rank_of(cexp);
 
@@ -1049,7 +1049,7 @@ void do_make_soulstone(int cn, int cexp)
         world.items[in].temp = 0;
         world.items[in].driver = IDR_SOULSTONE;
 
-        god_give_char(in, cn);
+        Character(cn).take(Item(in));
     }
 }
 

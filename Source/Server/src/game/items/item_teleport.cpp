@@ -57,7 +57,7 @@ void finish_laby_teleport(int cn, int nr, int exp)
     }
 
     fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
-    god_transfer_char(cn, 512, 512);
+    Character(cn).transfer_to(512, 512);
     fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
 
     world.chars[cn].temple_x = world.chars[cn].tavern_x = world.chars[cn].x;
@@ -121,7 +121,7 @@ int teleport(int cn, int in)
         return use_labtransfer(cn, world.items[in].data[IDD_TELE_LAB], world.items[in].data[IDD_TELE_LABEXP]);
     } else {
         fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
-        god_transfer_char(cn, world.items[in].data[IDD_TELE_X], world.items[in].data[IDD_TELE_Y]);
+        Character(cn).transfer_to(world.items[in].data[IDD_TELE_X], world.items[in].data[IDD_TELE_Y]);
         fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
     }
 
@@ -153,7 +153,7 @@ int teleport2(int cn, int in2)
         return 1;
     }
 
-    in = god_create_item(IT_BLANK);
+    in = Item::create(IT_BLANK).nr();
     if (!in) {
         xlog("god_create_item failed in teleport2");
         return 0;
@@ -205,57 +205,57 @@ int use_labyrinth(int cn, int in)
     switch (world.chars[cn].data[CHD_GORGE]) {
     case 0:
         fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
-        flag = god_transfer_char(cn, 64, 56);
+        flag = Character(cn).transfer_to(64, 56);
         fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
         break;
     case 1:
         fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
-        flag = god_transfer_char(cn, 95, 207);
+        flag = Character(cn).transfer_to(95, 207);
         fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
         break;
     case 2:
         fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
-        flag = god_transfer_char(cn, 74, 240);
+        flag = Character(cn).transfer_to(74, 240);
         fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
         break;
     case 3:
         fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
-        flag = god_transfer_char(cn, 37, 370);
+        flag = Character(cn).transfer_to(37, 370);
         fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
         break;
     case 4:
         fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
-        flag = god_transfer_char(cn, 114, 390);
+        flag = Character(cn).transfer_to(114, 390);
         fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
         break;
     case 5:
         fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
-        flag = god_transfer_char(cn, 28, 493);
+        flag = Character(cn).transfer_to(28, 493);
         fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
         break;
     case 6:
         fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
-        flag = god_transfer_char(cn, 24, 534);
+        flag = Character(cn).transfer_to(24, 534);
         fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
         break;
     case 7:
         fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
-        flag = god_transfer_char(cn, 118, 667);
+        flag = Character(cn).transfer_to(118, 667);
         fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
         break;
     case 8:
         fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
-        flag = god_transfer_char(cn, 63, 720);
+        flag = Character(cn).transfer_to(63, 720);
         fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
         break;
     case 9:
         fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
-        flag = god_transfer_char(cn, 53, 838);
+        flag = Character(cn).transfer_to(53, 838);
         fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
         break;
     case 10:
         fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
-        flag = god_transfer_char(cn, 33, 597);
+        flag = Character(cn).transfer_to(33, 597);
         fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
         break;
     default:
@@ -273,8 +273,8 @@ int use_labyrinth(int cn, int in)
 
 int use_ladder(int cn, int in)
 {
-    god_transfer_char(cn, world.items[in].x + world.items[in].data[IDD_LADDER_DX],
-                      world.items[in].y + world.items[in].data[IDD_LADDER_DY]);
+    Character(cn).transfer_to(world.items[in].x + world.items[in].data[IDD_LADDER_DX],
+                              world.items[in].y + world.items[in].data[IDD_LADDER_DY]);
 
     return 1;
 }
@@ -312,7 +312,7 @@ int teleport3(int cn, int in) // out of labyrinth
     }
 
     fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
-    god_transfer_char(cn, world.items[in].data[IDD_TELE_X], world.items[in].data[IDD_TELE_Y]);
+    Character(cn).transfer_to(world.items[in].data[IDD_TELE_X], world.items[in].data[IDD_TELE_Y]);
     fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
 
     if ((in2 = world.chars[cn].citem) && !(in2 & 0x80000000) && (world.items[in2].flags & IF_LABYDESTROY)) {
@@ -367,8 +367,8 @@ int use_seyan_portal(int cn, int in)
             god_racechange(cn, CT_SEYANDU_F);
         }
 
-        in2 = god_create_item(IT_SEYANSWORD);
-        god_give_char(in2, cn);
+        in2 = Item::create(IT_SEYANSWORD).nr();
+        Character(cn).take(Item(in2));
         world.items[in2].data[IDD_SEYANSWORD_OWNER] = cn;
     }
 
@@ -393,7 +393,7 @@ int use_seyan_portal(int cn, int in)
     }
 
     fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
-    god_transfer_char(cn, world.items[in].data[IDD_TELE_X], world.items[in].data[IDD_TELE_Y]);
+    Character(cn).transfer_to(world.items[in].data[IDD_TELE_X], world.items[in].data[IDD_TELE_Y]);
     fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
 
     return 1;

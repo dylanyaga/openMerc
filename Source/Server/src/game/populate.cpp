@@ -61,237 +61,6 @@ void init_lights(void)
     }
 }
 
-int pop_create_item(int temp, int cn)
-{
-    int in = 0;
-
-    if (!in && world.chars[cn].alignment < 0 && !RANDOM(150)) {
-        switch (temp) // gorn uniques
-        {
-        case IT_BRONZE_DAGGER:
-            in = god_create_item(IT_GORN_BRONZE_DAGGER);
-            break; // bronze dagger
-        case IT_STEEL_DAGGER:
-            in = god_create_item(IT_GORN_STEEL_DAGGER);
-            break; // steel dagger
-        case IT_GOLDEN_DAGGER:
-            in = god_create_item(IT_GORN_GOLDEN_DAGGER);
-            break; // gold dagger
-        case IT_CRYSTAL_DAGGER:
-            in = god_create_item(IT_GORN_CRYSTAL_DAGGER);
-            break; // crystal dagger
-        case IT_TITANIUM_DAGGER:
-            in = god_create_item(IT_GORN_TITANIUM_DAGGER);
-            break; // titan dagger
-        case IT_BRONZE_SWORD:
-            in = god_create_item(IT_GORN_BRONZE_SWORD);
-            break; // bronze sword
-        case IT_STEEL_SWORD:
-            in = god_create_item(IT_GORN_STEEL_SWORD);
-            break; // steel sword
-        case IT_GOLDEN_SWORD:
-            in = god_create_item(IT_GORN_GOLDEN_SWORD);
-            break; // gold sword
-        case IT_CRYSTAL_SWORD:
-            in = god_create_item(IT_GORN_CRYSTAL_SWORD);
-            break; // crystal sword
-        case IT_TITANIUM_SWORD:
-            in = god_create_item(IT_GORN_TITANIUM_SWORD);
-            break; // titan sword
-        case IT_BRONZE_TWOHANDER:
-            in = god_create_item(IT_GORN_BRONZE_TWOHANDER);
-            break; // bronze two
-        case IT_STEEL_TWOHANDER:
-            in = god_create_item(IT_GORN_STEEL_TWOHANDER);
-            break; // steel two
-        case IT_GOLDEN_TWOHANDER:
-            in = god_create_item(IT_GORN_GOLDEN_TWOHANDER);
-            break; // gold two
-        case IT_CRYSTAL_TWOHANDER:
-            in = god_create_item(IT_GORN_CRYSTAL_TWOHANDER);
-            break; // crystal two
-        case IT_TITANIUM_TWOHANDER:
-            in = god_create_item(IT_GORN_TITANIUM_TWOHANDER);
-            break; // titan two
-        default:
-            break;
-        }
-    }
-
-    if (!in && world.chars[cn].alignment < 0 && !RANDOM(150)) {
-        switch (temp) // kwai uniques
-        {
-        case IT_BRONZE_DAGGER:
-            in = god_create_item(IT_KWAI_BRONZE_DAGGER);
-            break; // bronze dagger
-        case IT_STEEL_DAGGER:
-            in = god_create_item(IT_KWAI_STEEL_DAGGER);
-            break; // steel dagger
-        case IT_GOLDEN_DAGGER:
-            in = god_create_item(IT_KWAI_GOLDEN_DAGGER);
-            break; // gold dagger
-        case IT_CRYSTAL_DAGGER:
-            in = god_create_item(IT_KWAI_CRYSTAL_DAGGER);
-            break; // crystal dagger
-        case IT_TITANIUM_DAGGER:
-            in = god_create_item(IT_KWAI_TITANIUM_DAGGER);
-            break; // titan dagger
-        case IT_BRONZE_SWORD:
-            in = god_create_item(IT_KWAI_BRONZE_SWORD);
-            break; // bronze sword
-        case IT_STEEL_SWORD:
-            in = god_create_item(IT_KWAI_STEEL_SWORD);
-            break; // steel sword
-        case IT_GOLDEN_SWORD:
-            in = god_create_item(IT_KWAI_GOLDEN_SWORD);
-            break; // gold sword
-        case IT_CRYSTAL_SWORD:
-            in = god_create_item(IT_KWAI_CRYSTAL_SWORD);
-            break; // crystal sword
-        case IT_TITANIUM_SWORD:
-            in = god_create_item(IT_KWAI_TITANIUM_SWORD);
-            break; // titan sword
-        case IT_BRONZE_TWOHANDER:
-            in = god_create_item(IT_KWAI_BRONZE_TWOHANDER);
-            break; // bronze two
-        case IT_STEEL_TWOHANDER:
-            in = god_create_item(IT_KWAI_STEEL_TWOHANDER);
-            break; // steel two
-        case IT_GOLDEN_TWOHANDER:
-            in = god_create_item(IT_KWAI_GOLDEN_TWOHANDER);
-            break; // gold two
-        case IT_CRYSTAL_TWOHANDER:
-            in = god_create_item(IT_KWAI_CRYSTAL_TWOHANDER);
-            break; // crystal two
-        case IT_TITANIUM_TWOHANDER:
-            in = god_create_item(IT_KWAI_TITANIUM_TWOHANDER);
-            break; // titan two
-        default:
-            break;
-        }
-    }
-
-    if (!in && world.chars[cn].alignment < 0 && !RANDOM(150)) {
-        switch (temp) // purple one uniques
-        {
-        case IT_BRONZE_DAGGER:
-            in = god_create_item(IT_PURPLE_BRONZE_DAGGER);
-            break; // bronze dagger
-        case IT_STEEL_DAGGER:
-            in = god_create_item(IT_PURPLE_STEEL_DAGGER);
-            break; // steel dagger
-        case IT_GOLDEN_DAGGER:
-            in = god_create_item(IT_PURPLE_GOLDEN_DAGGER);
-            break; // gold dagger
-        case IT_CRYSTAL_DAGGER:
-            in = god_create_item(IT_PURPLE_CRYSTAL_DAGGER);
-            break; // crystal dagger
-        case IT_TITANIUM_DAGGER:
-            in = god_create_item(IT_PURPLE_TITANIUM_DAGGER);
-            break; // titan dagger
-        case IT_BRONZE_SWORD:
-            in = god_create_item(IT_PURPLE_BRONZE_SWORD);
-            break; // bronze sword
-        case IT_STEEL_SWORD:
-            in = god_create_item(IT_PURPLE_STEEL_SWORD);
-            break; // steel sword
-        case IT_GOLDEN_SWORD:
-            in = god_create_item(IT_PURPLE_GOLDEN_SWORD);
-            break; // gold sword
-        case IT_CRYSTAL_SWORD:
-            in = god_create_item(IT_PURPLE_CRYSTAL_SWORD);
-            break; // crystal sword
-        case IT_TITANIUM_SWORD:
-            in = god_create_item(IT_PURPLE_TITANIUM_SWORD);
-            break; // titan sword
-        case IT_BRONZE_TWOHANDER:
-            in = god_create_item(IT_PURPLE_BRONZE_TWOHANDER);
-            break; // bronze two
-        case IT_STEEL_TWOHANDER:
-            in = god_create_item(IT_PURPLE_STEEL_TWOHANDER);
-            break; // steel two
-        case IT_GOLDEN_TWOHANDER:
-            in = god_create_item(IT_PURPLE_GOLDEN_TWOHANDER);
-            break; // gold two
-        case IT_CRYSTAL_TWOHANDER:
-            in = god_create_item(IT_PURPLE_CRYSTAL_TWOHANDER);
-            break; // crystal two
-        case IT_TITANIUM_TWOHANDER:
-            in = god_create_item(IT_PURPLE_TITANIUM_TWOHANDER);
-            break; // titan two
-        default:
-            break;
-        }
-    }
-
-    if (!in && world.chars[cn].alignment < 0 && !RANDOM(150)) {
-        switch (temp) // skua uniques
-        {
-        case IT_BRONZE_DAGGER:
-            in = god_create_item(IT_SKUA_BRONZE_DAGGER);
-            break; // bronze dagger
-        case IT_STEEL_DAGGER:
-            in = god_create_item(IT_SKUA_STEEL_DAGGER);
-            break; // steel dagger
-        case IT_GOLDEN_DAGGER:
-            in = god_create_item(IT_SKUA_GOLDEN_DAGGER);
-            break; // gold dagger
-        case IT_CRYSTAL_DAGGER:
-            in = god_create_item(IT_SKUA_CRYSTAL_DAGGER);
-            break; // crystal dagger
-        case IT_TITANIUM_DAGGER:
-            in = god_create_item(IT_SKUA_TITANIUM_DAGGER);
-            break; // titan dagger
-        case IT_BRONZE_SWORD:
-            in = god_create_item(IT_SKUA_BRONZE_SWORD);
-            break; // bronze sword
-        case IT_STEEL_SWORD:
-            in = god_create_item(IT_SKUA_STEEL_SWORD);
-            break; // steel sword
-        case IT_GOLDEN_SWORD:
-            in = god_create_item(IT_SKUA_GOLDEN_SWORD);
-            break; // gold sword
-        case IT_CRYSTAL_SWORD:
-            in = god_create_item(IT_SKUA_CRYSTAL_SWORD);
-            break; // crystal sword
-        case IT_TITANIUM_SWORD:
-            in = god_create_item(IT_SKUA_TITANIUM_SWORD);
-            break; // titan sword
-        case IT_BRONZE_TWOHANDER:
-            in = god_create_item(IT_SKUA_BRONZE_TWOHANDER);
-            break; // bronze two
-        case IT_STEEL_TWOHANDER:
-            in = god_create_item(IT_SKUA_STEEL_TWOHANDER);
-            break; // steel two
-        case IT_GOLDEN_TWOHANDER:
-            in = god_create_item(IT_SKUA_GOLDEN_TWOHANDER);
-            break; // gold two
-        case IT_CRYSTAL_TWOHANDER:
-            in = god_create_item(IT_SKUA_CRYSTAL_TWOHANDER);
-            break; // crystal two
-        case IT_TITANIUM_TWOHANDER:
-            in = god_create_item(IT_SKUA_TITANIUM_TWOHANDER);
-            break; // titan two
-        default:
-            break;
-        }
-    }
-    if (!in) {
-        in = god_create_item(temp);
-        if (in && world.items[in].max_damage > 0) {
-            if (RANDOM(2)) {
-                world.items[in].current_damage = world.items[in].max_damage + 1;
-                item_age(in);
-            }
-            world.items[in].current_damage = RANDOM(world.items[in].max_damage);
-        }
-    } else {
-        xlog("%s got unique item %s.", world.chars[cn].name, world.items[in].name);
-    }
-
-    return in;
-}
-
 int pop_create_bonus(int cn, int chance)
 {
     int n;
@@ -362,7 +131,7 @@ int pop_create_bonus(int cn, int chance)
     }
 
     if (n) {
-        n = god_create_item(n);
+        n = Item::create(n).nr();
 
         chlog(cn, "got %s (t=%d)", world.items[n].name, world.items[n].temp);
     }
@@ -392,7 +161,7 @@ int pop_create_bonus_belt(int cn)
         return 0; //
     }
     if (n) {
-        n = god_create_item(n); // creating belt from template
+        n = Item::create(n).nr(); // creating belt from template
         if (!n) {
             return 0; // return if failed
         }
@@ -713,146 +482,6 @@ int pop_create_bonus_belt(int cn)
 }
 /*	--end	*/
 
-int pop_create_char(int n, int drop)
-{
-    int cn, tmp, m, flag = 0, hasitems = 0, chance;
-
-    for (cn = 1; cn < MAXCHARS; cn++) {
-        if (world.chars[cn].used == USE_EMPTY) {
-            break;
-        }
-    }
-    if (cn == MAXCHARS) {
-        xlog("MAXCHARS reached!\n");
-        return 0;
-    }
-
-    world.chars[cn] = world.char_templates[n];
-    world.chars[cn].pass1 = RANDOM(0x3fffffff);
-    world.chars[cn].pass2 = RANDOM(0x3fffffff);
-    world.chars[cn].temp = n;
-
-    for (m = 0; m < 40; m++) {
-        if ((tmp = world.chars[cn].item[m]) != 0) {
-            tmp = god_create_item(tmp);
-            if (!tmp) {
-                flag = 1;
-                world.chars[cn].item[m] = 0;
-            } else {
-                world.items[tmp].carried = cn;
-                world.chars[cn].item[m] = tmp;
-                hasitems = 1;
-            }
-        }
-    }
-
-    for (m = 0; m < 20; m++) {
-        if ((tmp = world.chars[cn].worn[m]) != 0) {
-            tmp = pop_create_item(tmp, cn);
-            if (!tmp) {
-                flag = 1;
-                world.chars[cn].worn[m] = 0;
-            } else {
-                world.items[tmp].carried = cn;
-                world.chars[cn].worn[m] = tmp;
-                hasitems = 1;
-            }
-        }
-    }
-
-    for (m = 0; m < 20; m++) {
-        if (world.chars[cn].spell[m] != 0) {
-            world.chars[cn].spell[m] = 0;
-        }
-    }
-
-    if ((tmp = world.chars[cn].citem) != 0) {
-        tmp = god_create_item(tmp);
-        if (!tmp) {
-            flag = 1;
-            world.chars[cn].citem = 0;
-        } else {
-            world.items[tmp].carried = cn;
-            world.chars[cn].citem = tmp;
-        }
-    }
-
-    if (flag) {
-        god_destroy_items(cn);
-        world.chars[cn].used = USE_EMPTY;
-        return 0;
-    }
-
-    world.chars[cn].a_end = 1000000;
-    world.chars[cn].a_hp = 1000000;
-    if (world.chars[cn].skill[SK_MEDIT][0]) {
-        world.chars[cn].a_mana = 1000000;
-    } else {
-        world.chars[cn].a_mana = RANDOM(8) * RANDOM(8) * RANDOM(8) * RANDOM(8) * 100;
-    }
-    world.chars[cn].dir = DX_DOWN;
-    world.chars[cn].data[CHD_AWAKE] = TICKS * 60;
-
-    chance = 25;
-    if (!world.chars[cn].skill[SK_MEDIT][0] && world.chars[cn].a_mana > 15 * 100) {
-        chance -= 6;
-    }
-    if (!world.chars[cn].skill[SK_MEDIT][0] && world.chars[cn].a_mana > 30 * 100) {
-        chance -= 6;
-    }
-    if (!world.chars[cn].skill[SK_MEDIT][0] && world.chars[cn].a_mana > 65 * 100) {
-        chance -= 6;
-    }
-
-    if (world.chars[cn].alignment < 0) {
-        for (m = 0; m < 40; m++) {
-            if (world.chars[cn].item[m] == 0 && hasitems) {
-                // this check placed here for speed reasons
-                // they are the same as in pop_create_bonus_belt()
-                if (RANDOM(chance) == 0) {
-                    tmp = pop_create_bonus(cn, chance);
-                    if (tmp) {
-                        world.items[tmp].carried = cn;
-                        world.chars[cn].item[m] = tmp;
-                    }
-                }
-                break;
-            }
-        }
-
-        /*	Added by SoulHunter  04.04.2000	*/
-        // creating rainbow belts
-        for (m = 0; m < 40; m++) {
-            if (world.chars[cn].item[m] == 0 && hasitems) {
-                //	item will be created with chance 1 from 10000
-                // this check placed here for speed reasons
-                if (RANDOM(10000) == 0) {
-                    tmp = pop_create_bonus_belt(cn);
-                    if (tmp) {
-                        world.items[tmp].carried = cn;
-                        world.chars[cn].item[m] = tmp;
-                    }
-                }
-                break;
-            }
-        }
-        /*	--end	*/
-    }
-
-    if (drop) {
-        if (!god_drop_char(cn, world.chars[cn].x, world.chars[cn].y)) {
-            printf("Could not drop char %d\n", n);
-            god_destroy_items(cn);
-            world.chars[cn].used = USE_EMPTY;
-            return 0;
-        }
-    }
-
-    Character(cn).update();
-    world.globals->npcs_created++;
-    return cn;
-}
-
 void reset_char(int n)
 {
     int cn, m, z, pts = 0, cnt = 0;
@@ -904,7 +533,7 @@ void reset_char(int n)
         }
         if (world.chars[cn].temp == n) {
             xlog(" --> %s (%d) (%d,%d).", world.chars[cn].name, cn, world.chars[cn].x, world.chars[cn].y);
-            god_destroy_items(cn);
+            Character(cn).destroy_items();
             game().map.remove(Character(cn));
             world.chars[cn].used = USE_EMPTY;
             cnt++;
@@ -929,7 +558,7 @@ void reset_char(int n)
         if (world.items[m].driver == IDR_TOMB && (cn = world.items[m].data[IDD_TOMB_BODY]) != 0) {
             if (world.chars[cn].temp == n) {
                 xlog(" --> grave %d", m);
-                god_destroy_items(cn);
+                Character(cn).destroy_items();
                 world.chars[cn].used = USE_EMPTY;
                 world.items[m].data[IDD_TOMB_BODY] = 0;
                 cnt++;
@@ -1098,7 +727,7 @@ void pop_wipe(void)
         if (world.chars[n].used == USE_EMPTY) {
             continue;
         }
-        god_destroy_items(n);
+        Character(n).destroy_items();
         if (world.chars[n].used == USE_ACTIVE) {
             game().map.remove(Character(n));
         }
@@ -1250,7 +879,7 @@ void pop_remove(void)
         if (!char_gone[n]) {
             continue;
         }
-        god_destroy_items(n);
+        Character(n).destroy_items();
         if (world.chars[n].used == USE_ACTIVE && !(world.chars[n].flags & CF_BODY)) {
             game().map.remove(Character(n));
         }

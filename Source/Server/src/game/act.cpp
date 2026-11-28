@@ -487,7 +487,7 @@ void plr_drop(int cn)
 
     if (in & 0x80000000) {
         tmp = in & 0x7FFFFFFF;
-        in = god_create_item(IT_BLANK); // blank template
+        in = Item::create(IT_BLANK).nr(); // blank template
         if (!in) {
             world.chars[cn].cerrno = ERR_FAILED;
             return;

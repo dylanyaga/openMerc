@@ -81,7 +81,7 @@ void Shop::trade(Character cn, int nr) const
 
         cn->gold += pr;
 
-        god_give_char(in, co.nr());
+        co.take(Item(in));
         chlog(cn.nr(), "Sold %s", Item(in)->name);
         cn.log(1, "You sold a %s for %dG %dS.\n", Item(in)->reference, pr / 100, pr % 100);
 
@@ -102,8 +102,8 @@ void Shop::trade(Character cn, int nr) const
                     } else {
                         pr = 0;
                     }
-                    god_take_from_char(in, co.nr());
-                    if (god_give_char(in, cn.nr())) {
+                    co.release(Item(in));
+                    if (cn.take(Item(in))) {
                         if (co->flags & CF_MERCHANT) {
                             cn->gold -= pr;
 
@@ -119,7 +119,7 @@ void Shop::trade(Character cn, int nr) const
                             cn.log(1, "You took a %s.\n", Item(in)->reference);
                         }
                     } else {
-                        god_give_char(in, co.nr());
+                        co.take(Item(in));
                         if (co->flags & CF_MERCHANT) {
                             cn.log(0, "You cannot buy the %s because your inventory is full.\n", Item(in)->reference);
                         } else {
@@ -129,23 +129,23 @@ void Shop::trade(Character cn, int nr) const
                 }
             } else if (nr < 60) {
                 if ((co->flags & CF_BODY) && (in = co->worn[nr - 40]) != 0) {
-                    god_take_from_char(in, co.nr());
-                    if (god_give_char(in, cn.nr())) {
+                    co.release(Item(in));
+                    if (cn.take(Item(in))) {
                         chlog(cn.nr(), "Took %s", Item(in)->name);
                         cn.log(1, "You took a %s.\n", Item(in)->reference);
                     } else {
-                        god_give_char(in, co.nr());
+                        co.take(Item(in));
                         cn.log(0, "You cannot take the %s because your inventory is full.\n", Item(in)->reference);
                     }
                 }
             } else if (nr == 60) {
                 if ((co->flags & CF_BODY) && (in = co->citem) != 0) {
-                    god_take_from_char(in, co.nr());
-                    if (god_give_char(in, cn.nr())) {
+                    co.release(Item(in));
+                    if (cn.take(Item(in))) {
                         chlog(cn.nr(), "Took %s", Item(in)->name);
                         cn.log(1, "You took a %s.\n", Item(in)->reference);
                     } else {
-                        god_give_char(in, co.nr());
+                        co.take(Item(in));
                         cn.log(0, "You cannot take the %s because your inventory is full.\n", Item(in)->reference);
                     }
                 }

@@ -24,208 +24,6 @@
 #include "game/npc/driver.h"
 #include "app/game.h"
 
-static char *mkp(void)
-{
-    static char buf[40];
-    static const char *syl1[] = {"thi",  "ar",  "an",  "un",  "iss", "ish", "urs", "ur",  "ent", "esh", "ash", "jey",
-                                 "jay",  "dur", "lon", "lan", "len", "lun", "so",  "lur", "gar", "cry", "au",  "dau",
-                                 "dei",  "zir", "zil", "sol", "luc", "ni",  "bus", "mid", "err", "doo", "do",  "al",
-                                 "ea",   "jac", "ta",  "bi",  "vae", "rif", "tol", "nim", "ru",  "li",  "fro", "sam",
-                                 "beut", "bil", "ga",  "nee", "ara", "rho", "dan", "va",  "lan", "cec", "cic", "cac",
-                                 "cuc",  "ix",  "vea", "cya", "hie", "bo",  "ni",  "do",  "sar", "phe", "ho",  "cos",
-                                 "sin",  "tan", "mul", "har", "gur", "tar", "a",   "e",   "i",   "o",   "u",   "je",
-                                 "ho",   "if",  "jai", "coy", "ya",  "pa",  "pul", "pil", "rez", "rel", "rar", "dom",
-                                 "rom",  "tom", "ar",  "ur",  "ir",  "er",  "yr",  "li",  "la",  "lu",  "lo"};
-    static const char *syl2[] = {"tar", "tur", "kar", "kur", "kan", "tan", "gar", "gur", "run"};
-    static const char *syl3[] = {"a", "e", "i", "o", "u"};
-
-    int n;
-
-    buf[0] = 0;
-
-    n = random() % (sizeof(syl1) / sizeof(char *));
-    strcat(buf, syl1[n]);
-    buf[0] = toupper(buf[0]);
-
-    n = random() % (sizeof(syl2) / sizeof(char *));
-    strcat(buf, syl2[n]);
-
-    if (random() % 2) {
-        return buf;
-    }
-
-    n = random() % (sizeof(syl3) / sizeof(char *));
-    strcat(buf, syl3[n]);
-
-    return buf;
-}
-
-int god_create_item(int temp)
-{
-    int n, m;
-    unsigned long long prof;
-
-    if (!IS_SANEITEMPLATE(temp)) {
-        return 0;
-    }
-
-    prof = game().profiler.start();
-
-    if (world.item_templates[temp].used == USE_EMPTY) {
-        xlog("god_create_item(): unused template.");
-        game().profiler.stop(23, prof);
-        return 0;
-    }
-
-    n = game().item_pool.take().nr();
-    if (!n) {
-        xlog("god_create_item (god.cpp): MAXITEM reached");
-        game().profiler.stop(23, prof);
-        return 0;
-    }
-
-    if (world.item_templates[temp].flags & IF_UNIQUE) {
-        for (m = 1; m < MAXITEM; m++) {
-            if (world.items[m].used != USE_EMPTY && world.items[m].temp == temp) {
-                break;
-            }
-        }
-
-        if (m < MAXITEM) {
-            game().profiler.stop(23, prof);
-            return 0;
-        }
-    }
-
-    world.items[n] = world.item_templates[temp];
-    world.items[n].temp = temp;
-
-    game().profiler.stop(23, prof);
-
-    return n;
-}
-
-int god_create_char(int temp, int withitems)
-{
-    int n, m, tmp, flag = 0;
-
-    for (n = 1; n < MAXCHARS; n++) {
-        if (world.chars[n].used == USE_EMPTY) {
-            break;
-        }
-    }
-
-    if (n == MAXCHARS) {
-        xlog("god_create_char (god.cpp): MAXCHARS reached!");
-        return 0;
-    }
-
-    world.chars[n] = world.char_templates[temp];
-    world.chars[n].pass1 = RANDOM(0x3fffffff);
-    world.chars[n].pass2 = RANDOM(0x3fffffff);
-    world.chars[n].temp = temp;
-
-    while (1) {
-        strcpy(world.chars[n].name, mkp());
-        for (m = 1; m < MAXCHARS; m++) {
-            if (m == n) {
-                continue;
-            }
-            if (!strcmp(world.chars[n].name, world.chars[m].name)) {
-                break;
-            }
-        }
-        if (m == MAXCHARS) {
-            break;
-        }
-    }
-    strcpy(world.chars[n].reference, world.chars[n].name);
-
-    sprintf(world.chars[n].description, "%s is a %s%s%s%s%s. %s%s%s looks somewhat nondescript.", world.chars[n].name,
-            (world.chars[n].kindred & KIN_TEMPLAR) ? "Templar" : "",
-            (world.chars[n].kindred & KIN_HARAKIM) ? "Harakim" : "",
-            (world.chars[n].kindred & KIN_MERCENARY) ? "Mercenary" : "",
-            (world.chars[n].kindred & KIN_SEYAN_DU) ? "Seyan'Du" : "",
-            !(world.chars[n].kindred & (KIN_TEMPLAR | KIN_HARAKIM | KIN_MERCENARY | KIN_SEYAN_DU)) ? "Monster" : "",
-            (world.chars[n].kindred & KIN_MALE) ? "He" : "", (world.chars[n].kindred & KIN_FEMALE) ? "She" : "",
-            (world.chars[n].kindred & KIN_MONSTER) ? "It" : "");
-
-    for (m = 0; m < 100; m++) {
-        world.chars[n].data[m] = 0;
-    }
-    world.chars[n].attack_cn = 0;
-    world.chars[n].skill_nr = 0;
-    world.chars[n].goto_x = 0;
-    world.chars[n].use_nr = 0;
-    world.chars[n].misc_action = 0;
-    world.chars[n].stunned = 0;
-    world.chars[n].retry = 0;
-    world.chars[n].dir = DX_DOWN;
-
-    for (m = 0; m < 40; m++) {
-        if ((tmp = world.chars[n].item[m]) != 0) {
-            if (withitems) {
-                tmp = god_create_item(tmp);
-                if (!tmp) {
-                    flag = 1;
-                }
-                world.items[tmp].carried = n;
-            } else {
-                tmp = 0;
-            }
-            world.chars[n].item[m] = tmp;
-        }
-    }
-
-    for (m = 0; m < 20; m++) {
-        if ((tmp = world.chars[n].worn[m]) != 0) {
-            if (withitems) {
-                tmp = god_create_item(tmp);
-                if (!tmp) {
-                    flag = 1;
-                }
-                world.items[tmp].carried = n;
-            } else {
-                tmp = 0;
-            }
-            world.chars[n].worn[m] = tmp;
-        }
-    }
-
-    for (m = 0; m < 20; m++) {
-        if (world.chars[n].spell[m] != 0) {
-            world.chars[n].spell[m] = 0;
-        }
-    }
-
-    if ((tmp = world.chars[n].citem) != 0) {
-        if (withitems) {
-            tmp = god_create_item(tmp);
-            if (!tmp) {
-                flag = 1;
-            }
-            world.items[tmp].carried = n;
-        } else {
-            tmp = 0;
-        }
-        world.chars[n].citem = tmp;
-    }
-
-    if (flag) {
-        god_destroy_items(n);
-        world.chars[n].used = USE_EMPTY;
-        return 0;
-    }
-
-    world.chars[n].a_end = 1000000;
-    world.chars[n].a_hp = 1000000;
-    world.chars[n].a_mana = 1000000;
-
-    Character(n).update();
-
-    return n;
-}
-
 int god_change_pass(int cn, int co, char *pass)
 {
     int hash, n;
@@ -265,433 +63,6 @@ int god_change_pass(int cn, int co, char *pass)
     return 1;
 }
 
-int god_drop_item(int nr, int x, int y)
-{
-    int m;
-
-    if (!SANEXY(x, y)) {
-        return 0;
-    }
-    m = XY2M(x, y);
-    if (world.map[m].ch || world.map[m].to_ch || world.map[m].it ||
-        (world.map[m].flags & (MF_MOVEBLOCK | MF_DEATHTRAP)) || world.map[m].fsprite) {
-        return 0;
-    }
-
-    world.map[m].it = nr;
-
-    world.items[nr].x = (short)x;
-    world.items[nr].y = (short)y;
-    world.items[nr].carried = 0;
-
-    if (world.items[nr].active) {
-        if (world.items[nr].light[1]) {
-            game().map.add_light(x, y, world.items[nr].light[1]);
-        }
-    } else {
-        if (world.items[nr].light[0]) {
-            game().map.add_light(x, y, world.items[nr].light[0]);
-        }
-    }
-
-    return 1;
-}
-
-int god_remove_item(int cn, int nr)
-{
-    int in;
-
-    in = world.chars[cn].worn[nr];
-    if (!in) {
-        return 0;
-    }
-
-    world.items[in].x = 0;
-    world.items[in].y = 0;
-    world.items[in].carried = 0;
-
-    world.chars[cn].worn[nr] = 0;
-
-    Character(cn).update();
-
-    return in;
-}
-
-int god_drop_item_fuzzy(int nr, int x, int y)
-{
-    if (god_drop_item(nr, x, y)) {
-        return 1;
-    }
-
-    if (game().visibility.can_go(x, y, x + 1, y) && god_drop_item(nr, x + 1, y)) {
-        return 1;
-    }
-    if (game().visibility.can_go(x, y, x - 1, y) && god_drop_item(nr, x - 1, y)) {
-        return 1;
-    }
-    if (game().visibility.can_go(x, y, x, y + 1) && god_drop_item(nr, x, y + 1)) {
-        return 1;
-    }
-    if (game().visibility.can_go(x, y, x, y - 1) && god_drop_item(nr, x, y - 1)) {
-        return 1;
-    }
-
-    if (game().visibility.can_go(x, y, x + 1, y + 1) && god_drop_item(nr, x + 1, y + 1)) {
-        return 1;
-    }
-    if (game().visibility.can_go(x, y, x + 1, y - 1) && god_drop_item(nr, x + 1, y - 1)) {
-        return 1;
-    }
-    if (game().visibility.can_go(x, y, x - 1, y + 1) && god_drop_item(nr, x - 1, y + 1)) {
-        return 1;
-    }
-    if (game().visibility.can_go(x, y, x - 1, y - 1) && god_drop_item(nr, x - 1, y - 1)) {
-        return 1;
-    }
-
-    if (game().visibility.can_go(x, y, x + 2, y - 2) && god_drop_item(nr, x + 2, y - 2)) {
-        return 1;
-    }
-    if (game().visibility.can_go(x, y, x + 2, y - 1) && god_drop_item(nr, x + 2, y - 1)) {
-        return 1;
-    }
-    if (game().visibility.can_go(x, y, x + 2, y + 0) && god_drop_item(nr, x + 2, y + 0)) {
-        return 1;
-    }
-    if (game().visibility.can_go(x, y, x + 2, y + 1) && god_drop_item(nr, x + 2, y + 1)) {
-        return 1;
-    }
-    if (game().visibility.can_go(x, y, x + 2, y + 2) && god_drop_item(nr, x + 2, y + 2)) {
-        return 1;
-    }
-    if (game().visibility.can_go(x, y, x - 2, y - 2) && god_drop_item(nr, x - 2, y - 2)) {
-        return 1;
-    }
-    if (game().visibility.can_go(x, y, x - 2, y - 1) && god_drop_item(nr, x - 2, y - 1)) {
-        return 1;
-    }
-    if (game().visibility.can_go(x, y, x - 2, y + 0) && god_drop_item(nr, x - 2, y + 0)) {
-        return 1;
-    }
-    if (game().visibility.can_go(x, y, x - 2, y + 1) && god_drop_item(nr, x - 2, y + 1)) {
-        return 1;
-    }
-    if (game().visibility.can_go(x, y, x - 2, y + 2) && god_drop_item(nr, x - 2, y + 2)) {
-        return 1;
-    }
-    if (game().visibility.can_go(x, y, x - 1, y + 2) && god_drop_item(nr, x - 1, y + 2)) {
-        return 1;
-    }
-    if (game().visibility.can_go(x, y, x + 0, y + 2) && god_drop_item(nr, x + 0, y + 2)) {
-        return 1;
-    }
-    if (game().visibility.can_go(x, y, x + 1, y + 2) && god_drop_item(nr, x + 1, y + 2)) {
-        return 1;
-    }
-    if (game().visibility.can_go(x, y, x - 1, y - 2) && god_drop_item(nr, x - 1, y - 2)) {
-        return 1;
-    }
-    if (game().visibility.can_go(x, y, x + 0, y - 2) && god_drop_item(nr, x + 0, y - 2)) {
-        return 1;
-    }
-    if (game().visibility.can_go(x, y, x + 1, y - 2) && god_drop_item(nr, x + 1, y - 2)) {
-        return 1;
-    }
-
-    return 0;
-}
-
-int god_drop_char(int cn, int x, int y)
-{
-    int m, in;
-
-    if (x < 1 || x > MAPX - 2 || y < 1 || y > MAPY - 2) {
-        return 0;
-    }
-
-    m = x + y * MAPX;
-    if (world.map[m].ch || world.map[m].to_ch ||
-        ((in = world.map[m].it) != 0 && (world.items[in].flags & IF_MOVEBLOCK)) ||
-        (world.map[m].flags & MF_MOVEBLOCK) || (world.map[m].flags & MF_TAVERN) ||
-        (world.map[m].flags & MF_DEATHTRAP)) {
-        return 0;
-    }
-
-    world.chars[cn].x = (unsigned short)x;
-    world.chars[cn].y = (unsigned short)y;
-    world.chars[cn].tox = (unsigned short)x;
-    world.chars[cn].toy = (unsigned short)y;
-
-    game().map.place(Character(cn));
-
-    return 1;
-}
-
-int god_drop_char_fuzzy(int nr, int x, int y)
-{
-    if (god_drop_char(nr, x, y)) {
-        return 1;
-    }
-
-    if (game().visibility.can_go(x, y, x + 1, y) && god_drop_char(nr, x + 1, y)) {
-        return 1;
-    }
-    if (game().visibility.can_go(x, y, x - 1, y) && god_drop_char(nr, x - 1, y)) {
-        return 1;
-    }
-    if (game().visibility.can_go(x, y, x, y + 1) && god_drop_char(nr, x, y + 1)) {
-        return 1;
-    }
-    if (game().visibility.can_go(x, y, x, y - 1) && god_drop_char(nr, x, y - 1)) {
-        return 1;
-    }
-
-    if (game().visibility.can_go(x, y, x + 1, y + 1) && god_drop_char(nr, x + 1, y + 1)) {
-        return 1;
-    }
-    if (game().visibility.can_go(x, y, x + 1, y - 1) && god_drop_char(nr, x + 1, y - 1)) {
-        return 1;
-    }
-    if (game().visibility.can_go(x, y, x - 1, y + 1) && god_drop_char(nr, x - 1, y + 1)) {
-        return 1;
-    }
-    if (game().visibility.can_go(x, y, x - 1, y - 1) && god_drop_char(nr, x - 1, y - 1)) {
-        return 1;
-    }
-
-    if (game().visibility.can_go(x, y, x + 2, y - 2) && god_drop_char(nr, x + 2, y - 2)) {
-        return 1;
-    }
-    if (game().visibility.can_go(x, y, x + 2, y - 1) && god_drop_char(nr, x + 2, y - 1)) {
-        return 1;
-    }
-    if (game().visibility.can_go(x, y, x + 2, y + 0) && god_drop_char(nr, x + 2, y + 0)) {
-        return 1;
-    }
-    if (game().visibility.can_go(x, y, x + 2, y + 1) && god_drop_char(nr, x + 2, y + 1)) {
-        return 1;
-    }
-    if (game().visibility.can_go(x, y, x + 2, y + 2) && god_drop_char(nr, x + 2, y + 2)) {
-        return 1;
-    }
-    if (game().visibility.can_go(x, y, x - 2, y - 2) && god_drop_char(nr, x - 2, y - 2)) {
-        return 1;
-    }
-    if (game().visibility.can_go(x, y, x - 2, y - 1) && god_drop_char(nr, x - 2, y - 1)) {
-        return 1;
-    }
-    if (game().visibility.can_go(x, y, x - 2, y + 0) && god_drop_char(nr, x - 2, y + 0)) {
-        return 1;
-    }
-    if (game().visibility.can_go(x, y, x - 2, y + 1) && god_drop_char(nr, x - 2, y + 1)) {
-        return 1;
-    }
-    if (game().visibility.can_go(x, y, x - 2, y + 2) && god_drop_char(nr, x - 2, y + 2)) {
-        return 1;
-    }
-    if (game().visibility.can_go(x, y, x - 1, y + 2) && god_drop_char(nr, x - 1, y + 2)) {
-        return 1;
-    }
-    if (game().visibility.can_go(x, y, x + 0, y + 2) && god_drop_char(nr, x + 0, y + 2)) {
-        return 1;
-    }
-    if (game().visibility.can_go(x, y, x + 1, y + 2) && god_drop_char(nr, x + 1, y + 2)) {
-        return 1;
-    }
-    if (game().visibility.can_go(x, y, x - 1, y - 2) && god_drop_char(nr, x - 1, y - 2)) {
-        return 1;
-    }
-    if (game().visibility.can_go(x, y, x + 0, y - 2) && god_drop_char(nr, x + 0, y - 2)) {
-        return 1;
-    }
-    if (game().visibility.can_go(x, y, x + 1, y - 2) && god_drop_char(nr, x + 1, y - 2)) {
-        return 1;
-    }
-
-    return 0;
-}
-
-int god_drop_char_fuzzy_large(int nr, int x, int y, int xs, int ys)
-{
-    if (game().visibility.can_go(xs, ys, x, y) && god_drop_char(nr, x, y)) {
-        return 1;
-    }
-
-    if (game().visibility.can_go(xs, ys, x + 1, y) && god_drop_char(nr, x + 1, y)) {
-        return 1;
-    }
-    if (game().visibility.can_go(xs, ys, x - 1, y) && god_drop_char(nr, x - 1, y)) {
-        return 1;
-    }
-    if (game().visibility.can_go(xs, ys, x, y + 1) && god_drop_char(nr, x, y + 1)) {
-        return 1;
-    }
-    if (game().visibility.can_go(xs, ys, x, y - 1) && god_drop_char(nr, x, y - 1)) {
-        return 1;
-    }
-
-    if (game().visibility.can_go(xs, ys, x + 1, y + 1) && god_drop_char(nr, x + 1, y + 1)) {
-        return 1;
-    }
-    if (game().visibility.can_go(xs, ys, x + 1, y - 1) && god_drop_char(nr, x + 1, y - 1)) {
-        return 1;
-    }
-    if (game().visibility.can_go(xs, ys, x - 1, y + 1) && god_drop_char(nr, x - 1, y + 1)) {
-        return 1;
-    }
-    if (game().visibility.can_go(xs, ys, x - 1, y - 1) && god_drop_char(nr, x - 1, y - 1)) {
-        return 1;
-    }
-
-    if (game().visibility.can_go(xs, ys, x + 2, y - 2) && god_drop_char(nr, x + 2, y - 2)) {
-        return 1;
-    }
-    if (game().visibility.can_go(xs, ys, x + 2, y - 1) && god_drop_char(nr, x + 2, y - 1)) {
-        return 1;
-    }
-    if (game().visibility.can_go(xs, ys, x + 2, y + 0) && god_drop_char(nr, x + 2, y + 0)) {
-        return 1;
-    }
-    if (game().visibility.can_go(xs, ys, x + 2, y + 1) && god_drop_char(nr, x + 2, y + 1)) {
-        return 1;
-    }
-    if (game().visibility.can_go(xs, ys, x + 2, y + 2) && god_drop_char(nr, x + 2, y + 2)) {
-        return 1;
-    }
-    if (game().visibility.can_go(xs, ys, x - 2, y - 2) && god_drop_char(nr, x - 2, y - 2)) {
-        return 1;
-    }
-    if (game().visibility.can_go(xs, ys, x - 2, y - 1) && god_drop_char(nr, x - 2, y - 1)) {
-        return 1;
-    }
-    if (game().visibility.can_go(xs, ys, x - 2, y + 0) && god_drop_char(nr, x - 2, y + 0)) {
-        return 1;
-    }
-    if (game().visibility.can_go(xs, ys, x - 2, y + 1) && god_drop_char(nr, x - 2, y + 1)) {
-        return 1;
-    }
-    if (game().visibility.can_go(xs, ys, x - 2, y + 2) && god_drop_char(nr, x - 2, y + 2)) {
-        return 1;
-    }
-    if (game().visibility.can_go(xs, ys, x - 1, y + 2) && god_drop_char(nr, x - 1, y + 2)) {
-        return 1;
-    }
-    if (game().visibility.can_go(xs, ys, x + 0, y + 2) && god_drop_char(nr, x + 0, y + 2)) {
-        return 1;
-    }
-    if (game().visibility.can_go(xs, ys, x + 1, y + 2) && god_drop_char(nr, x + 1, y + 2)) {
-        return 1;
-    }
-    if (game().visibility.can_go(xs, ys, x - 1, y - 2) && god_drop_char(nr, x - 1, y - 2)) {
-        return 1;
-    }
-    if (game().visibility.can_go(xs, ys, x + 0, y - 2) && god_drop_char(nr, x + 0, y - 2)) {
-        return 1;
-    }
-    if (game().visibility.can_go(xs, ys, x + 1, y - 2) && god_drop_char(nr, x + 1, y - 2)) {
-        return 1;
-    }
-
-    return 0;
-}
-
-int god_give_char(int in, int cn)
-{
-    int n;
-
-    if (!IS_SANEITEM(in) || !IS_LIVINGCHAR(cn)) {
-        return 0;
-    }
-    for (n = 0; n < 40; n++) {
-        if (!world.chars[cn].item[n]) {
-            break;
-        }
-    }
-    if (n == 40) {
-        return 0;
-    }
-
-    world.chars[cn].item[n] = in;
-
-    world.items[in].x = 0;
-    world.items[in].y = 0;
-    world.items[in].carried = cn;
-
-    Character(cn).update();
-
-    return 1;
-}
-
-int god_take_from_char(int in, int cn)
-{
-    int n;
-
-    if (world.chars[cn].citem == (unsigned int)in) {
-        world.chars[cn].citem = 0;
-    } else {
-        for (n = 0; n < 40; n++) {
-            if (world.chars[cn].item[n] == (unsigned int)in) {
-                break;
-            }
-        }
-        if (n < 40) {
-            world.chars[cn].item[n] = 0;
-        } else {
-            for (n = 0; n < 20; n++) {
-                if (world.chars[cn].worn[n] == (unsigned int)in) {
-                    break;
-                }
-            }
-            if (n == 20) {
-                return 0;
-            }
-            world.chars[cn].worn[n] = 0;
-        }
-    }
-
-    world.items[in].x = 0;
-    world.items[in].y = 0;
-    world.items[in].carried = 0;
-
-    Character(cn).update();
-
-    return 1;
-}
-
-int god_transfer_char(int cn, int x, int y)
-{
-    if (!IS_SANECHAR(cn) || !SANEXY(x, y)) {
-        return 0;
-    }
-
-    world.chars[cn].status = 0;
-    world.chars[cn].attack_cn = 0;
-    world.chars[cn].skill_nr = 0;
-    world.chars[cn].goto_x = 0;
-
-    game().map.remove(Character(cn));
-
-    if (god_drop_char_fuzzy_large(cn, x, y, x, y)) {
-        return 1;
-    }
-    if (god_drop_char_fuzzy_large(cn, x + 3, y, x, y)) {
-        return 1;
-    }
-    if (god_drop_char_fuzzy_large(cn, x - 3, y, x, y)) {
-        return 1;
-    }
-    if (god_drop_char_fuzzy_large(cn, x, y + 3, x, y)) {
-        return 1;
-    }
-    if (god_drop_char_fuzzy_large(cn, x, y - 3, x, y)) {
-        return 1;
-    }
-
-    game().map.place(Character(cn));
-
-    return 0;
-}
-
 /* CS, 991128: GOTO n|e|s|w <nnn> */
 void god_goto(int cn, int co, const char *cx, const char *cy)
 {
@@ -706,7 +77,7 @@ void god_goto(int cn, int co, const char *cx, const char *cy)
         if (!IS_SANECHAR(who) || ((world.chars[who].flags & CF_GOD) && !(world.chars[cn].flags & CF_GOD))) {
             Character(cn).log(0, "Bad character: %s!\n", cx);
             return;
-        } else if (god_transfer_char(co, world.chars[who].x, world.chars[who].y)) {
+        } else if (Character(co).transfer_to(world.chars[who].x, world.chars[who].y)) {
             chlog(cn, "IMP: transferred %s to %s (%s).", world.chars[co].name, world.chars[who].name,
                   get_area_m(world.chars[who].x, world.chars[who].y, 0));
             if (!(world.chars[co].flags & CF_INVISIBLE)) {
@@ -737,7 +108,7 @@ void god_goto(int cn, int co, const char *cx, const char *cy)
             Character(cn).log(0, "Bad coordinates(%d %d)\n", x, y);
             return;
         }
-        if (god_transfer_char(co, x, y)) {
+        if (Character(co).transfer_to(x, y)) {
             chlog(cn, "IMP: transferred %s to %d,%d (%s).", world.chars[co].name, x, y, get_area_m(x, y, 0));
             if (!(world.chars[co].flags & CF_INVISIBLE)) {
                 fx_add_effect(FX_TELEPORTMIST, 0, xo, yo, 0);
@@ -1123,12 +494,12 @@ void god_create(int cn, int x)
         Character(cn).log(0, "item is not take-able.\n");
         return;
     }
-    in = god_create_item(x);
+    in = Item::create(x).nr();
     if (in == 0) {
         Character(cn).log(0, "god_create_item() failed.\n");
         return;
     }
-    if (!god_give_char(in, cn)) {
+    if (!Character(cn).take(Item(in))) {
         Character(cn).log(0, "Your inventory is full!\n");
         return;
     }
@@ -1298,7 +669,7 @@ void god_summon(int cn, char *spec1, char *spec2, char *spec3)
     xo = world.chars[co].x;
     yo = world.chars[co].y;
 
-    if (!god_transfer_char(co, x, y)) {
+    if (!Character(co).transfer_to(x, y)) {
         Character(cn).log(0, "god_transfer_char() failed.\n");
 
         fx_add_effect(FX_TELEPORTMIST, 0, xo, yo, 0);
@@ -1352,7 +723,7 @@ void god_mirror(int cn, char *spec1, char *spec2)
     ; // 2 arguments
 
     //	cc=pop_create_char(968,0);
-    if (!(cc = god_create_char(968, 0))) {
+    if (!(cc = Character::create(968, 0).nr())) {
         Character(cn).log(0, "god_create_char() failed.\n");
         return;
     }
@@ -1388,8 +759,9 @@ void god_mirror(int cn, char *spec1, char *spec2)
     world.chars[co].armor = world.chars[cn].armor;
     Character(cc).update();
 
-    god_drop_char_fuzzy(cc, world.chars[cn].x,
-                        world.chars[cn].y); // to be replaced later by: _fuzzy(cc,world.chars[co].x,world.chars[co].y);
+    Character(cc).place_near(
+            world.chars[cn].x,
+            world.chars[cn].y); // to be replaced later by: _fuzzy(cc,world.chars[co].x,world.chars[co].y);
     //        if (!god_transfer_char(cc, world.chars[cn].x, world.chars[cn].y))  {
     //                do_char_log(cn,0,"god_transfer_char() failed.\n");
     //                return;
@@ -1507,7 +879,7 @@ int god_thrall(int cn, char *spec1, char *spec2)
         break;
     }
 
-    if (!(ct = god_create_char(world.chars[co].temp, 1))) {
+    if (!(ct = Character::create(world.chars[co].temp, 1).nr())) {
         Character(cn).log(0, "god_create_char() failed.\n");
         return 0;
     }
@@ -1550,9 +922,9 @@ int god_thrall(int cn, char *spec1, char *spec2)
         world.chars[ct].citem = 0;
     }
 
-    if (!god_drop_char_fuzzy(ct, x, y)) {
+    if (!Character(ct).place_near(x, y)) {
         Character(cn).log(0, "god_drop_char_fuzzy() called from god_thrall() failed.\n");
-        god_destroy_items(ct);
+        Character(ct).destroy_items();
         world.chars[ct].used = USE_EMPTY;
         return 0;
     }
@@ -1586,7 +958,7 @@ int god_build_start(int cn)
         return 0;
     }
     /* Create char to hold inventory */
-    co = god_create_char(1, 0);
+    co = Character::create(1, 0).nr();
     if (!co) {
         Character(cn).log(0, "Could not create item holder for you.\n");
         return 0;
@@ -1613,7 +985,7 @@ int god_build_start(int cn)
         snprintf(owner, sizeof(owner), "%.*s", (int)sizeof(world.chars[cn].name), world.chars[cn].name);
         snprintf(world.chars[co].name, sizeof(world.chars[co].name), "%.30s's holder", owner);
     }
-    god_drop_char(co, 10, 10);
+    Character(co).place_at(10, 10);
 
     /* Set build mode flag */
     world.chars[cn].flags |= CF_BUILDMODE;
@@ -2137,7 +1509,7 @@ void god_donate_item(int in, int place)
     x = don_x[place - 1];
     y = don_y[place - 1];
 
-    if (!god_drop_item_fuzzy(in, x, y)) {
+    if (!Item(in).drop_near(x, y)) {
         world.items[in].used = USE_EMPTY;
     }
 }
@@ -2343,51 +1715,6 @@ void god_set_purple(int cn, int co)
     }
 }
 
-void god_destroy_items(int cn)
-{
-    int n, in;
-
-    for (n = 0; n < 40; n++) {
-        if ((in = world.chars[cn].item[n]) != 0) {
-            world.chars[cn].item[n] = 0;
-            if (in > 0 && in < MAXITEM) {
-                world.items[in].used = USE_EMPTY;
-            }
-        }
-    }
-    for (n = 0; n < 20; n++) {
-        if ((in = world.chars[cn].worn[n]) != 0) {
-            world.chars[cn].worn[n] = 0;
-            if (in > 0 && in < MAXITEM) {
-                world.items[in].used = USE_EMPTY;
-            }
-        }
-        if ((in = world.chars[cn].spell[n]) != 0) {
-            world.chars[cn].spell[n] = 0;
-            if (in > 0 && in < MAXITEM) {
-                world.items[in].used = USE_EMPTY;
-            }
-        }
-    }
-    if ((in = world.chars[cn].citem) != 0) {
-        world.chars[cn].citem = 0;
-        if (in > 0 && in < MAXITEM) {
-            world.items[in].used = USE_EMPTY;
-        }
-    }
-    if (world.chars[cn].flags & CF_PLAYER) {
-        for (n = 0; n < 62; n++) {
-            if ((in = world.chars[cn].depot[n]) != 0) {
-                world.chars[cn].depot[n] = 0;
-                if (in > 0 && in < MAXITEM) {
-                    world.items[in].used = USE_EMPTY;
-                }
-            }
-        }
-    }
-    Character(cn).update();
-}
-
 void god_racechange(int co, int temp)
 {
     int n;
@@ -2397,7 +1724,7 @@ void god_racechange(int co, int temp)
         return;
     }
 
-    god_destroy_items(co);
+    Character(co).destroy_items();
 
     old = world.chars[co];
 
@@ -2705,7 +2032,7 @@ void god_usurp(int cn, int co)
     if (world.chars[cn].flags & (CF_PLAYER)) {
         world.chars[cn].tavern_x = world.chars[cn].x;
         world.chars[cn].tavern_y = world.chars[cn].y;
-        god_transfer_char(cn, 10, 10);
+        Character(cn).transfer_to(10, 10);
         if (!world.chars[cn].data[CHD_AFK]) {
             do_afk(cn, NULL);
         }
@@ -2727,7 +2054,7 @@ void god_exit_usurp(int cn)
 
     world.chars[co].player = nr;
     player[nr].usnr = co;
-    god_transfer_char(co, 512, 512); // simulate recall
+    Character(co).transfer_to(512, 512); // simulate recall
     do_afk(co, NULL);
 
     Character(cn).update();
@@ -2737,7 +2064,7 @@ void god_grolm(int cn)
 {
     int co;
 
-    co = pop_create_char(CT_GROLM, 1);
+    co = Npc::spawn(CT_GROLM, 1).nr();
     if (co) {
         chlog(cn, "IMP: is now playing %s (%d)", world.chars[co].name, co);
         god_usurp(cn, co);
@@ -2795,7 +2122,7 @@ void god_gargoyle(int cn)
 {
     int co;
 
-    co = pop_create_char(CT_GARGOYLE, 1);
+    co = Npc::spawn(CT_GARGOYLE, 1).nr();
     if (co) {
         chlog(cn, "is now playing %s (%d)", world.chars[co].name, co);
         god_usurp(cn, co);
@@ -3242,7 +2569,7 @@ void god_steal(Character cn, const char *cv, const char *ci)
     }
 
     if (found_i | found_d | found_e) {
-        if (god_give_char(in, cn.nr())) {
+        if (cn.take(Item(in))) {
             if (found_i) {
                 co->item[i_index] = 0;
             } else if (found_d) {

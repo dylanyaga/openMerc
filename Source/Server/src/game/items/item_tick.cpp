@@ -382,7 +382,7 @@ static void spiderweb(int in)
     for (n = 1; n < 4; n++) {
         if ((cn = world.items[in].data[n]) == 0 || world.chars[cn].data[0] != in || world.chars[cn].used == USE_EMPTY ||
             (world.chars[cn].flags & CF_BODY)) {
-            cn = pop_create_char(CT_SPIDER1ST + RANDOM(3), 0);
+            cn = Npc::spawn(CT_SPIDER1ST + RANDOM(3), 0).nr();
             if (!cn) {
                 continue;
             }
@@ -392,8 +392,8 @@ static void spiderweb(int in)
             world.chars[cn].data[NPD_RANDWALK] = TICKS * 60 * 2;
             world.chars[cn].data[NPD_RANDWALKDIST] = 8;
             world.chars[cn].dir = 1;
-            if (!god_drop_char_fuzzy(cn, world.items[in].x, world.items[in].y)) {
-                god_destroy_items(cn);
+            if (!Character(cn).place_near(world.items[in].x, world.items[in].y)) {
+                Character(cn).destroy_items();
                 world.chars[cn].used = USE_EMPTY;
             } else {
                 world.items[in].data[n] = cn;
@@ -417,7 +417,7 @@ static void greenlingball(int in)
     for (n = 1; n < 4; n++) {
         if ((cn = world.items[in].data[n]) == 0 || world.chars[cn].data[0] != in || world.chars[cn].used == USE_EMPTY ||
             (world.chars[cn].flags & CF_BODY)) {
-            cn = pop_create_char(CT_GREENLING1ST + world.items[in].data[IDD_GREENBALL_KIND], 0);
+            cn = Npc::spawn(CT_GREENLING1ST + world.items[in].data[IDD_GREENBALL_KIND], 0).nr();
             if (!cn) {
                 continue;
             }
@@ -427,8 +427,8 @@ static void greenlingball(int in)
             world.chars[cn].data[NPD_RANDWALK] = TICKS * 60 * 2;
             world.chars[cn].data[NPD_RANDWALKDIST] = 8;
             world.chars[cn].dir = 1;
-            if (!god_drop_char_fuzzy(cn, world.items[in].x, world.items[in].y)) {
-                god_destroy_items(cn);
+            if (!Character(cn).place_near(world.items[in].x, world.items[in].y)) {
+                Character(cn).destroy_items();
                 world.chars[cn].used = USE_EMPTY;
             } else {
                 world.items[in].data[n] = cn;
@@ -538,7 +538,7 @@ static void item_tick_expire(void)
                     co = world.items[in].data[IDD_TOMB_BODY];
                     temp = world.chars[co].temp;
 
-                    god_destroy_items(co);
+                    Character(co).destroy_items();
                     world.chars[co].used = USE_EMPTY;
 
                     if (temp && (world.chars[co].flags & CF_RESPAWN)) {

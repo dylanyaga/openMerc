@@ -17,6 +17,7 @@
 
 #include "core/server.h"
 #include "core/funcs.h"
+#include "game/skills/ability.h"
 #include "app/game.h"
 #include "app/app.h"
 
@@ -44,9 +45,7 @@ const int spell_temps[] = {SK_LIGHT, SK_PROTECT, SK_ENHANCE, SK_BLESS, SK_CURSE,
 const int usable[] = {SK_LIGHT,  SK_PROTECT, SK_ENHANCE, SK_BLESS, SK_CURSE, SK_IDENT, SK_BLAST,   SK_REPAIR,
                       SK_RECALL, SK_STUN,    SK_DISPEL,  SK_WIMPY, SK_HEAL,  SK_GHOST, SK_MSHIELD, SK_WARCRY};
 
-using CastFn = int (*)(int, int, int);
-const CastFn casts[] = {spell_light,   spell_protect, spell_enhance, spell_bless,
-                        spell_mshield, spell_heal,    spell_curse,   spell_stun};
+const int casts[] = {SK_LIGHT, SK_PROTECT, SK_ENHANCE, SK_BLESS, SK_MSHIELD, SK_HEAL, SK_CURSE, SK_STUN};
 
 } // namespace
 
@@ -260,7 +259,7 @@ TEST_CASE("characterize: using skills and spells")
             me.data[CHD_SAYCOUNT] = MAXSAY - r.range(0, 2 * CNTSAY);
         }
         if (r.next(5) == 0 && co) {
-            d.add(casts[r.next(8)](cn, co, r.range(0, 200)));
+            d.add(spell(casts[r.next(8)])->cast(Character(cn), Character(co), r.range(0, 200)));
         } else {
             skill_driver(cn, nr);
         }

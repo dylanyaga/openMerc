@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include "core/server.h"
+#include "game/skills/ability.h"
 #include "game/items/items.h"
 #include "core/funcs.h"
 #include "core/raise_cost.h"
@@ -281,32 +282,32 @@ int SpellScrollKind::use(Character c, Item it) const
 
     switch (spell) {
     case SK_LIGHT:
-        ret = spell_light(cn, co, power);
+        ret = ::spell(SK_LIGHT)->cast(Character(cn), Character(co), power);
         break;
     case SK_ENHANCE:
-        ret = spell_enhance(cn, co, power);
+        ret = ::spell(SK_ENHANCE)->cast(Character(cn), Character(co), power);
         break;
     case SK_PROTECT:
-        ret = spell_protect(cn, co, power);
+        ret = ::spell(SK_PROTECT)->cast(Character(cn), Character(co), power);
         break;
     case SK_BLESS:
-        ret = spell_bless(cn, co, power);
+        ret = ::spell(SK_BLESS)->cast(Character(cn), Character(co), power);
         break;
     case SK_MSHIELD:
-        ret = spell_mshield(cn, co, power);
+        ret = ::spell(SK_MSHIELD)->cast(Character(cn), Character(co), power);
         break;
     case SK_CURSE:
         if (chance_base(cn, power, 10, world.chars[co].skill[SK_RESIST][5])) {
             ret = 1;
         } else {
-            ret = spell_curse(cn, co, power);
+            ret = ::spell(SK_CURSE)->cast(Character(cn), Character(co), power);
         }
         break;
     case SK_STUN:
         if (chance_base(cn, power, 12, world.chars[co].skill[SK_RESIST][5])) {
             ret = 1;
         } else {
-            ret = spell_stun(cn, co, power);
+            ret = ::spell(SK_STUN)->cast(Character(cn), Character(co), power);
         }
         break;
     default:

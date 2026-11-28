@@ -1,42 +1,53 @@
 /*
- * The skill use table (skill_driver.cpp).
+ * The abilities (game/skills/ability.h) and the table mapping skill
+ * numbers to them (skill_driver.cpp).
  */
 #include "testutil.h"
 
 #include <string>
 
 #include "core/server.h"
-#include "game/skills/skills.h"
-
-void skill_light(int cn);
-void skill_repair(int cn);
-void skill_warcry(int cn);
+#include "game/skills/ability.h"
 
 TEST_CASE("skills: spells need magic, repair and warcry don't")
 {
-    REQUIRE(skill_use(SK_LIGHT));
-    CHECK(skill_use(SK_LIGHT)->use == skill_light);
-    CHECK(skill_use(SK_LIGHT)->magic);
-    REQUIRE(skill_use(SK_REPAIR));
-    CHECK(skill_use(SK_REPAIR)->use == skill_repair);
-    CHECK_FALSE(skill_use(SK_REPAIR)->magic);
-    REQUIRE(skill_use(SK_WARCRY));
-    CHECK(skill_use(SK_WARCRY)->use == skill_warcry);
-    CHECK_FALSE(skill_use(SK_WARCRY)->magic);
+    for (int nr : {SK_LIGHT, SK_PROTECT, SK_ENHANCE, SK_BLESS, SK_CURSE, SK_IDENT, SK_BLAST, SK_RECALL, SK_STUN,
+                   SK_DISPEL, SK_WIMPY, SK_HEAL, SK_GHOST, SK_MSHIELD}) {
+        INFO("skill ", nr);
+        REQUIRE(ability(nr));
+        CHECK(ability(nr)->magic());
+        CHECK(spell(nr) == ability(nr));
+    }
+    for (int nr : {SK_REPAIR, SK_WARCRY}) {
+        INFO("skill ", nr);
+        REQUIRE(ability(nr));
+        CHECK_FALSE(ability(nr)->magic());
+        CHECK(dynamic_cast<const Skill *>(ability(nr)) != nullptr);
+        CHECK(dynamic_cast<const PassiveSkill *>(ability(nr)) == nullptr);
+        CHECK(spell(nr) == nullptr);
+    }
 }
 
 TEST_CASE("skills: passive skills explain themselves; others can't be used")
 {
+    auto note = [](int nr) {
+        const PassiveSkill *p = dynamic_cast<const PassiveSkill *>(ability(nr));
+        REQUIRE(p);
+        CHECK_FALSE(p->magic());
+        return std::string(p->note());
+    };
     for (int nr : {SK_REGEN, SK_REST, SK_MEDIT}) {
-        REQUIRE(skill_use(nr));
-        CHECK(std::string(skill_use(nr)->note).find("stand still") != std::string::npos);
+        CHECK(note(nr).find("stand still") != std::string::npos);
     }
     for (int nr : {SK_DAGGER, SK_SWORD, SK_AXE, SK_STAFF, SK_TWOHAND, SK_SURROUND}) {
-        REQUIRE(skill_use(nr));
-        CHECK(std::string(skill_use(nr)->note).find("when you fight") != std::string::npos);
+        CHECK(note(nr).find("when you fight") != std::string::npos);
     }
-    CHECK(skill_use(SK_HAND) == nullptr);
-    CHECK(skill_use(SK_BARTER) == nullptr);
-    CHECK(skill_use(SK_WARCRY2) == nullptr);
-    CHECK(skill_use(-1) == nullptr);
+    CHECK(note(SK_LOCK).find("lock-pick") != std::string::npos);
+    CHECK(note(SK_IMMUN).find("evil spells") != std::string::npos);
+    CHECK(note(SK_CONCEN).find("cast spells") != std::string::npos);
+    CHECK(ability(SK_HAND) == nullptr);
+    CHECK(ability(SK_BARTER) == nullptr);
+    CHECK(ability(SK_WARCRY2) == nullptr);
+    CHECK(ability(-1) == nullptr);
+    CHECK(spell(SK_HAND) == nullptr);
 }

@@ -12,8 +12,105 @@
 
 #include "core/server.h"
 #include "core/raise_cost.h"
-#include "game/skills/skills.h"
+#include "game/skills/ability.h"
 #include "app/game.h"
+
+namespace {
+
+/* the abilities that can be used (the table at the end of this file) */
+class LightSpell final : public Spell {
+  public:
+    void use(Character c) const override;
+    int cast(Character c, Character target, int power) const override;
+};
+
+class ProtectSpell final : public Spell {
+  public:
+    void use(Character c) const override;
+    int cast(Character c, Character target, int power) const override;
+};
+
+class EnhanceSpell final : public Spell {
+  public:
+    void use(Character c) const override;
+    int cast(Character c, Character target, int power) const override;
+};
+
+class BlessSpell final : public Spell {
+  public:
+    void use(Character c) const override;
+    int cast(Character c, Character target, int power) const override;
+};
+
+class CurseSpell final : public Spell {
+  public:
+    void use(Character c) const override;
+    int cast(Character c, Character target, int power) const override;
+};
+
+class IdentifySpell final : public Spell {
+  public:
+    void use(Character c) const override;
+};
+
+class BlastSpell final : public Spell {
+  public:
+    void use(Character c) const override;
+};
+
+class RepairSkill final : public Skill {
+  public:
+    void use(Character c) const override;
+};
+
+class RecallSpell final : public Spell {
+  public:
+    void use(Character c) const override;
+};
+
+class StunSpell final : public Spell {
+  public:
+    void use(Character c) const override;
+    int cast(Character c, Character target, int power) const override;
+};
+
+class DispelSpell final : public Spell {
+  public:
+    void use(Character c) const override;
+};
+
+class WimpySpell final : public Spell {
+  public:
+    void use(Character c) const override;
+};
+
+class HealSpell final : public Spell {
+  public:
+    void use(Character c) const override;
+    int cast(Character c, Character target, int power) const override;
+};
+
+class GhostSpell final : public Spell {
+  public:
+    void use(Character c) const override;
+};
+
+class MagicShieldSpell final : public Spell {
+  public:
+    void use(Character c) const override;
+    int cast(Character c, Character target, int power) const override;
+};
+
+class WarcrySkill final : public Skill {
+  public:
+    void use(Character c) const override;
+
+  private:
+    /* the warcry on target: 1 = it was frightened */
+    int frighten(Character c, Character target, int power) const;
+};
+
+} // namespace
 
 int friend_is_enemy(int cn, int cc)
 {
@@ -303,8 +400,10 @@ void spell_from_item(int cn, int in2)
     char_play_sound(cn, world.chars[cn].sound + 1, -150, 0);
 }
 
-int spell_light(int cn, int co, int power)
+int LightSpell::cast(Character c, Character target, int power) const
 {
+    int cn = c.nr();
+    int co = target.nr();
     int in;
 
     in = Item::create(IT_BLANK).nr();
@@ -356,8 +455,9 @@ int spell_light(int cn, int co, int power)
     return 1;
 }
 
-void skill_light(int cn)
+void LightSpell::use(Character c) const
 {
+    int cn = c.nr();
     int co;
 
     if (world.chars[cn].flags & CF_PLAYER) {
@@ -393,7 +493,7 @@ void skill_light(int cn)
         return;
     }
 
-    spell_light(cn, co, world.chars[cn].skill[SK_LIGHT][5]);
+    cast(Character(cn), Character(co), world.chars[cn].skill[SK_LIGHT][5]);
 
     add_exhaust(cn, TICKS / 4);
 }
@@ -404,8 +504,10 @@ int spellpower(int cn)
            world.chars[cn].attrib[AT_INT][0] + world.chars[cn].attrib[AT_WILL][0] + world.chars[cn].attrib[AT_BRAVE][0];
 }
 
-int spell_protect(int cn, int co, int power)
+int ProtectSpell::cast(Character c, Character target, int power) const
 {
+    int cn = c.nr();
+    int co = target.nr();
     int in, tmp;
 
     in = Item::create(IT_BLANK).nr();
@@ -466,8 +568,9 @@ int spell_protect(int cn, int co, int power)
     return 1;
 }
 
-void skill_protect(int cn)
+void ProtectSpell::use(Character c) const
 {
+    int cn = c.nr();
     int co;
 
     if (!world.chars[cn].skill[SK_PROTECT][5]) {
@@ -504,13 +607,15 @@ void skill_protect(int cn)
         return;
     }
 
-    spell_protect(cn, co, world.chars[cn].skill[SK_PROTECT][5]);
+    cast(Character(cn), Character(co), world.chars[cn].skill[SK_PROTECT][5]);
 
     add_exhaust(cn, TICKS / 2);
 }
 
-int spell_enhance(int cn, int co, int power)
+int EnhanceSpell::cast(Character c, Character target, int power) const
 {
+    int cn = c.nr();
+    int co = target.nr();
     int in, tmp;
 
     in = Item::create(IT_BLANK).nr();
@@ -571,8 +676,9 @@ int spell_enhance(int cn, int co, int power)
     return 1;
 }
 
-void skill_enhance(int cn)
+void EnhanceSpell::use(Character c) const
 {
+    int cn = c.nr();
     int co;
 
     if ((co = world.chars[cn].skill_target1)) {
@@ -605,13 +711,15 @@ void skill_enhance(int cn)
         return;
     }
 
-    spell_enhance(cn, co, world.chars[cn].skill[SK_ENHANCE][5]);
+    cast(Character(cn), Character(co), world.chars[cn].skill[SK_ENHANCE][5]);
 
     add_exhaust(cn, TICKS / 2);
 }
 
-int spell_bless(int cn, int co, int power)
+int BlessSpell::cast(Character c, Character target, int power) const
 {
+    int cn = c.nr();
+    int co = target.nr();
     int in, n, tmp;
 
     in = Item::create(IT_BLANK).nr();
@@ -674,8 +782,9 @@ int spell_bless(int cn, int co, int power)
     return 1;
 }
 
-void skill_bless(int cn)
+void BlessSpell::use(Character c) const
 {
+    int cn = c.nr();
     int co;
 
     if ((co = world.chars[cn].skill_target1)) {
@@ -708,13 +817,14 @@ void skill_bless(int cn)
         return;
     }
 
-    spell_bless(cn, co, world.chars[cn].skill[SK_BLESS][5]);
+    cast(Character(cn), Character(co), world.chars[cn].skill[SK_BLESS][5]);
 
     add_exhaust(cn, TICKS);
 }
 
-void skill_wimp(int cn)
+void WimpySpell::use(Character c) const
 {
+    int cn = c.nr();
     int in, n;
 
     for (n = 0; n < 20; n++) {
@@ -768,8 +878,10 @@ void skill_wimp(int cn)
     //      world.chars[cn].errno=ERR_SUCCESS;
 }
 
-int spell_mshield(int cn, int co, int power)
+int MagicShieldSpell::cast(Character c, Character target, int power) const
 {
+    int cn = c.nr();
+    int co = target.nr();
     int in;
 
     in = Item::create(IT_BLANK).nr();
@@ -820,8 +932,9 @@ int spell_mshield(int cn, int co, int power)
     return 1;
 }
 
-void skill_mshield(int cn)
+void MagicShieldSpell::use(Character c) const
 {
+    int cn = c.nr();
     if (is_exhausted(cn)) {
         return;
     }
@@ -833,13 +946,15 @@ void skill_mshield(int cn)
         return;
     }
 
-    spell_mshield(cn, cn, world.chars[cn].skill[SK_MSHIELD][5]);
+    cast(Character(cn), Character(cn), world.chars[cn].skill[SK_MSHIELD][5]);
 
     add_exhaust(cn, TICKS * 3);
 }
 
-int spell_heal(int cn, int co, int power)
+int HealSpell::cast(Character c, Character target, int power) const
 {
+    int cn = c.nr();
+    int co = target.nr();
     if (cn != co) {
         world.chars[co].a_hp += spell_race_mod(power * 2500, world.chars[cn].kindred);
         if (world.chars[co].a_hp > world.chars[co].hp[5] * 1000) {
@@ -873,8 +988,9 @@ int spell_heal(int cn, int co, int power)
     return 1;
 }
 
-void skill_heal(int cn)
+void HealSpell::use(Character c) const
 {
+    int cn = c.nr();
     int co;
 
     if ((co = world.chars[cn].skill_target1)) {
@@ -907,13 +1023,15 @@ void skill_heal(int cn)
         return;
     }
 
-    spell_heal(cn, co, world.chars[cn].skill[SK_HEAL][5]);
+    cast(Character(cn), Character(co), world.chars[cn].skill[SK_HEAL][5]);
 
     add_exhaust(cn, TICKS * 2);
 }
 
-int spell_curse(int cn, int co, int power)
+int CurseSpell::cast(Character c, Character target, int power) const
 {
+    int cn = c.nr();
+    int co = target.nr();
     int in, n;
 
     if (world.chars[co].flags & CF_IMMORTAL) {
@@ -961,8 +1079,9 @@ int spell_curse(int cn, int co, int power)
     return 1;
 }
 
-void skill_curse(int cn)
+void CurseSpell::use(Character c) const
 {
+    int cn = c.nr();
     int co, co_orig, m;
 
     if ((co = world.chars[cn].skill_target1)) {
@@ -1013,29 +1132,29 @@ void skill_curse(int cn)
         return;
     }
 
-    spell_curse(cn, co, world.chars[cn].skill[SK_CURSE][5]);
+    cast(Character(cn), Character(co), world.chars[cn].skill[SK_CURSE][5]);
 
     co_orig = co;
 
     m = world.chars[cn].x + world.chars[cn].y * MAPX;
     if ((co = world.map[m + 1].ch) != 0 && world.chars[co].attack_cn == cn && co_orig != co) {
         if (world.chars[cn].skill[SK_CURSE][5] + RANDOM(20) > world.chars[co].skill[SK_RESIST][5] + RANDOM(20)) {
-            spell_curse(cn, co, world.chars[cn].skill[SK_CURSE][5]);
+            cast(Character(cn), Character(co), world.chars[cn].skill[SK_CURSE][5]);
         }
     }
     if ((co = world.map[m - 1].ch) != 0 && world.chars[co].attack_cn == cn && co_orig != co) {
         if (world.chars[cn].skill[SK_CURSE][5] + RANDOM(20) > world.chars[co].skill[SK_RESIST][5] + RANDOM(20)) {
-            spell_curse(cn, co, world.chars[cn].skill[SK_CURSE][5]);
+            cast(Character(cn), Character(co), world.chars[cn].skill[SK_CURSE][5]);
         }
     }
     if ((co = world.map[m + MAPX].ch) != 0 && world.chars[co].attack_cn == cn && co_orig != co) {
         if (world.chars[cn].skill[SK_CURSE][5] + RANDOM(20) > world.chars[co].skill[SK_RESIST][5] + RANDOM(20)) {
-            spell_curse(cn, co, world.chars[cn].skill[SK_CURSE][5]);
+            cast(Character(cn), Character(co), world.chars[cn].skill[SK_CURSE][5]);
         }
     }
     if ((co = world.map[m - MAPX].ch) != 0 && world.chars[co].attack_cn == cn && co_orig != co) {
         if (world.chars[cn].skill[SK_CURSE][5] + RANDOM(20) > world.chars[co].skill[SK_RESIST][5] + RANDOM(20)) {
-            spell_curse(cn, co, world.chars[cn].skill[SK_CURSE][5]);
+            cast(Character(cn), Character(co), world.chars[cn].skill[SK_CURSE][5]);
         }
     }
 
@@ -1046,8 +1165,10 @@ void skill_curse(int cn)
     //      world.chars[cn].errno=ERR_SUCCESS;
 }
 
-int warcry(int cn, int co, int power)
+int WarcrySkill::frighten(Character c, Character target, int power) const
 {
+    int cn = c.nr();
+    int co = target.nr();
     int n, in;
 
     // dont affect good NPCs unless they're a direct target
@@ -1121,8 +1242,9 @@ int warcry(int cn, int co, int power)
     return 1;
 }
 
-void skill_warcry(int cn)
+void WarcrySkill::use(Character c) const
 {
+    int cn = c.nr();
     int power, xf, yf, xt, yt, x, y, co, hit = 0, miss = 0;
 
     if (world.chars[cn].a_end < 150 * 1000) {
@@ -1142,7 +1264,7 @@ void skill_warcry(int cn)
     for (x = xf; x < xt; x++) {
         for (y = yf; y < yt; y++) {
             if ((co = world.map[x + y * MAPX].ch)) {
-                if (warcry(cn, co, power)) {
+                if (frighten(Character(cn), Character(co), power)) {
                     /* CS, 000209: Remember PvP attacks */
                     Character(cn).remember_pvp(Character(co));
                     Character(co).log(0, "You hear %s's warcry. You feel frightened and immobilized.\n",
@@ -1269,8 +1391,9 @@ void char_info(int cn, int co)
     Character(cn).log(1, " \n");
 }
 
-void skill_identify(int cn)
+void IdentifySpell::use(Character c) const
 {
+    int cn = c.nr();
     int co = 0, in = 0, power;
 
     if (is_exhausted(cn)) {
@@ -1317,8 +1440,9 @@ void skill_identify(int cn)
     //      world.chars[cn].errno=ERR_SUCCESS;
 }
 
-void skill_blast(int cn)
+void BlastSpell::use(Character c) const
 {
+    int cn = c.nr();
     int co, dam, m, co_orig, tmp, power, cost;
 
     if ((co = world.chars[cn].skill_target1)) {
@@ -1458,8 +1582,9 @@ void skill_blast(int cn)
     fx_add_effect(FX_CASTERMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
 }
 
-void skill_repair(int cn)
+void RepairSkill::use(Character c) const
 {
+    int cn = c.nr();
     int in, chan, die, in2;
 
     if ((in = world.chars[cn].citem) == 0) {
@@ -1517,8 +1642,9 @@ void skill_repair(int cn)
     chlog(cn, "Cast Repair");
 }
 
-void skill_recall(int cn)
+void RecallSpell::use(Character c) const
 {
+    int cn = c.nr();
     int in;
 
     if (is_exhausted(cn)) {
@@ -1560,8 +1686,10 @@ void skill_recall(int cn)
     //      world.chars[cn].errno=ERR_SUCCESS;
 }
 
-int spell_stun(int cn, int co, int power)
+int StunSpell::cast(Character c, Character target, int power) const
 {
+    int cn = c.nr();
+    int co = target.nr();
     int in;
 
     if (world.chars[co].flags & CF_IMMORTAL) {
@@ -1607,8 +1735,9 @@ int spell_stun(int cn, int co, int power)
     return 1;
 }
 
-void skill_stun(int cn)
+void StunSpell::use(Character c) const
 {
+    int cn = c.nr();
     int co, m, co_orig;
 
     if ((co = world.chars[cn].skill_target1)) {
@@ -1658,29 +1787,29 @@ void skill_stun(int cn)
         Character(cn).log(0, "You lost your focus.\n");
         return;
     }
-    spell_stun(cn, co, world.chars[cn].skill[SK_STUN][5]);
+    cast(Character(cn), Character(co), world.chars[cn].skill[SK_STUN][5]);
 
     co_orig = co;
 
     m = world.chars[cn].x + world.chars[cn].y * MAPX;
     if ((co = world.map[m + 1].ch) != 0 && world.chars[co].attack_cn == cn && co_orig != co) {
         if (world.chars[cn].skill[SK_STUN][5] + RANDOM(20) > world.chars[co].skill[SK_RESIST][5] + RANDOM(20)) {
-            spell_stun(cn, co, world.chars[cn].skill[SK_STUN][5]);
+            cast(Character(cn), Character(co), world.chars[cn].skill[SK_STUN][5]);
         }
     }
     if ((co = world.map[m - 1].ch) != 0 && world.chars[co].attack_cn == cn && co_orig != co) {
         if (world.chars[cn].skill[SK_STUN][5] + RANDOM(20) > world.chars[co].skill[SK_RESIST][5] + RANDOM(20)) {
-            spell_stun(cn, co, world.chars[cn].skill[SK_STUN][5]);
+            cast(Character(cn), Character(co), world.chars[cn].skill[SK_STUN][5]);
         }
     }
     if ((co = world.map[m + MAPX].ch) != 0 && world.chars[co].attack_cn == cn && co_orig != co) {
         if (world.chars[cn].skill[SK_STUN][5] + RANDOM(20) > world.chars[co].skill[SK_RESIST][5] + RANDOM(20)) {
-            spell_stun(cn, co, world.chars[cn].skill[SK_STUN][5]);
+            cast(Character(cn), Character(co), world.chars[cn].skill[SK_STUN][5]);
         }
     }
     if ((co = world.map[m - MAPX].ch) != 0 && world.chars[co].attack_cn == cn && co_orig != co) {
         if (world.chars[cn].skill[SK_STUN][5] + RANDOM(20) > world.chars[co].skill[SK_RESIST][5] + RANDOM(20)) {
-            spell_stun(cn, co, world.chars[cn].skill[SK_STUN][5]);
+            cast(Character(cn), Character(co), world.chars[cn].skill[SK_STUN][5]);
         }
     }
 
@@ -1705,8 +1834,9 @@ void remove_spells(int cn)
     Character(cn).update();
 }
 
-void skill_dispel(int cn)
+void DispelSpell::use(Character c) const
 {
+    int cn = c.nr();
     int in, co, n, pwr = 0, nr = -1;
 
     if ((co = world.chars[cn].skill_target1)) {
@@ -1835,8 +1965,9 @@ void skill_dispel(int cn)
     //      world.chars[cn].errno=ERR_SUCCESS;
 }
 
-void skill_ghost(int cn)
+void GhostSpell::use(Character c) const
 {
+    int cn = c.nr();
     int co, cc, n, base = 0, tmp, pts = 0, z, m, idx;
 
     if (IS_BUILDING(cn)) {
@@ -2194,65 +2325,98 @@ int skill_lookup(char *name)
     return -1;
 }
 
+int Spell::cast(Character caster, Character target, int power) const
+{
+    return 0;
+}
+
+void PassiveSkill::use(Character c) const
+{
+    c.log(0, "%s", note_);
+}
+
 namespace {
 
-const char *const NOTE_STILL = "You use this skill automatically when you stand still.\n";
-const char *const NOTE_FIGHT = "You use this skill automatically when you fight.\n";
+const LightSpell light_spell{};
+const ProtectSpell protect_spell{};
+const EnhanceSpell enhance_spell{};
+const BlessSpell bless_spell{};
+const CurseSpell curse_spell{};
+const IdentifySpell identify_spell{};
+const BlastSpell blast_spell{};
+const RepairSkill repair_skill{};
+const RecallSpell recall_spell{};
+const StunSpell stun_spell{};
+const DispelSpell dispel_spell{};
+const WimpySpell wimpy_spell{};
+const HealSpell heal_spell{};
+const GhostSpell ghost_spell{};
+const MagicShieldSpell magic_shield_spell{};
+const WarcrySkill warcry_skill{};
 
-struct SkillRow {
+const PassiveSkill lock{
+        "You cannot use this skill directly. Hold a lock-pick under your mouse cursor and click on the door.\n"};
+const PassiveSkill immunity{"You use this skill automatically when someone casts evil spells on you.\n"};
+const PassiveSkill when_still{"You use this skill automatically when you stand still.\n"};
+const PassiveSkill when_fighting{"You use this skill automatically when you fight.\n"};
+const PassiveSkill when_casting{"You use this skill automatically when you cast spells.\n"};
+
+struct AbilityRow {
     int nr;
-    SkillUse u;
+    const Ability *ability;
 };
 
-/* skill        use               magic  note */
-const SkillRow skill_rows[] = {
-        {SK_LIGHT, {skill_light, true, nullptr}},
-        {SK_PROTECT, {skill_protect, true, nullptr}},
-        {SK_ENHANCE, {skill_enhance, true, nullptr}},
-        {SK_BLESS, {skill_bless, true, nullptr}},
-        {SK_CURSE, {skill_curse, true, nullptr}},
-        {SK_IDENT, {skill_identify, true, nullptr}},
-        {SK_BLAST, {skill_blast, true, nullptr}},
-        {SK_REPAIR, {skill_repair, false, nullptr}},
-        {SK_LOCK,
-         {nullptr, false,
-          "You cannot use this skill directly. Hold a lock-pick under your mouse cursor and click on the door.\n"}},
-        {SK_RECALL, {skill_recall, true, nullptr}},
-        {SK_STUN, {skill_stun, true, nullptr}},
-        {SK_DISPEL, {skill_dispel, true, nullptr}},
-        {SK_WIMPY, {skill_wimp, true, nullptr}},
-        {SK_HEAL, {skill_heal, true, nullptr}},
-        {SK_GHOST, {skill_ghost, true, nullptr}},
-        {SK_MSHIELD, {skill_mshield, true, nullptr}},
-        {SK_IMMUN, {nullptr, false, "You use this skill automatically when someone casts evil spells on you.\n"}},
-        {SK_REGEN, {nullptr, false, NOTE_STILL}},
-        {SK_REST, {nullptr, false, NOTE_STILL}},
-        {SK_MEDIT, {nullptr, false, NOTE_STILL}},
-        {SK_DAGGER, {nullptr, false, NOTE_FIGHT}},
-        {SK_SWORD, {nullptr, false, NOTE_FIGHT}},
-        {SK_AXE, {nullptr, false, NOTE_FIGHT}},
-        {SK_STAFF, {nullptr, false, NOTE_FIGHT}},
-        {SK_TWOHAND, {nullptr, false, NOTE_FIGHT}},
-        {SK_SURROUND, {nullptr, false, NOTE_FIGHT}},
-        {SK_CONCEN, {nullptr, false, "You use this skill automatically when you cast spells.\n"}},
-        {SK_WARCRY, {skill_warcry, false, nullptr}},
+const AbilityRow ability_rows[] = {
+        {SK_LIGHT, &light_spell},
+        {SK_PROTECT, &protect_spell},
+        {SK_ENHANCE, &enhance_spell},
+        {SK_BLESS, &bless_spell},
+        {SK_CURSE, &curse_spell},
+        {SK_IDENT, &identify_spell},
+        {SK_BLAST, &blast_spell},
+        {SK_REPAIR, &repair_skill},
+        {SK_LOCK, &lock},
+        {SK_RECALL, &recall_spell},
+        {SK_STUN, &stun_spell},
+        {SK_DISPEL, &dispel_spell},
+        {SK_WIMPY, &wimpy_spell},
+        {SK_HEAL, &heal_spell},
+        {SK_GHOST, &ghost_spell},
+        {SK_MSHIELD, &magic_shield_spell},
+        {SK_IMMUN, &immunity},
+        {SK_REGEN, &when_still},
+        {SK_REST, &when_still},
+        {SK_MEDIT, &when_still},
+        {SK_DAGGER, &when_fighting},
+        {SK_SWORD, &when_fighting},
+        {SK_AXE, &when_fighting},
+        {SK_STAFF, &when_fighting},
+        {SK_TWOHAND, &when_fighting},
+        {SK_SURROUND, &when_fighting},
+        {SK_CONCEN, &when_casting},
+        {SK_WARCRY, &warcry_skill},
 };
 
 } // namespace
 
-const SkillUse *skill_use(int nr)
+const Ability *ability(int nr)
 {
-    for (const SkillRow &r : skill_rows) {
+    for (const AbilityRow &r : ability_rows) {
         if (r.nr == nr) {
-            return &r.u;
+            return r.ability;
         }
     }
     return nullptr;
 }
 
+const Spell *spell(int nr)
+{
+    return dynamic_cast<const Spell *>(ability(nr));
+}
+
 void skill_driver(int cn, int nr)
 {
-    const SkillUse *u;
+    const Ability *a;
 
     //      world.chars[cn].errno=ERR_FAILED;        // will be overriden later if another result is desired
 
@@ -2261,18 +2425,14 @@ void skill_driver(int cn, int nr)
         return;
     }
 
-    u = skill_use(nr);
-    if (!u) {
+    a = ability(nr);
+    if (!a) {
         Character(cn).log(0, "You cannot use this skill/spell.\n");
         return;
     }
-    if (u->note) {
-        Character(cn).log(0, "%s", u->note);
-        return;
-    }
-    if (u->magic && (world.chars[cn].flags & CF_NOMAGIC)) {
+    if (a->magic() && (world.chars[cn].flags & CF_NOMAGIC)) {
         nomagic(cn);
         return;
     }
-    u->use(cn);
+    a->use(Character(cn));
 }

@@ -53,9 +53,6 @@ src/game/god/god.cpp intcn 71
 src/game/god/god.cpp items 33
 src/game/god/god.cpp player 2
 src/game/god/god.cpp static 3
-src/game/items/item_create.cpp chars 24
-src/game/items/item_create.cpp items 47
-src/game/items/item_create.cpp map 1
 src/game/items/item_doors.cpp intcn 1
 src/game/items/item_look.cpp items 6
 src/game/items/item_magic.cpp chars 42

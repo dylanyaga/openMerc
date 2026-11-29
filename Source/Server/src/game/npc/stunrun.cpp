@@ -38,68 +38,68 @@
 // data[50] to data[70] are safe to use:
 // data[50] to data[69]: timer for seen array
 
-int npc_stunrun_add_seen(int cn, int co)
+static int npc_stunrun_add_seen(Character cn, Character co)
 {
     int n;
 
     for (n = 0; n < 20; n++) {
-        if (world.chars[cn].data[n] == co) {
-            world.chars[cn].data[n + 50] = world.globals->ticker;
+        if (cn->data[n] == co.nr()) {
+            cn->data[n + 50] = world.globals->ticker;
             return 1;
         }
     }
 
     for (n = 0; n < 20; n++) {
-        if (!world.chars[cn].data[n]) {
+        if (!cn->data[n]) {
             break;
         }
     }
     if (n < 20) {
-        world.chars[cn].data[n] = co;
-        world.chars[cn].data[n + 50] = world.globals->ticker;
+        cn->data[n] = co.nr();
+        cn->data[n + 50] = world.globals->ticker;
     }
 
     return 1;
 }
 
-int npc_stunrun_gotattack(int cn, int co)
+static int npc_stunrun_gotattack(Character cn, Character co)
 {
     npc_stunrun_add_seen(cn, co);
 
-    world.chars[cn].data[SR_ATTACKER] = co;
+    cn->data[SR_ATTACKER] = co.nr();
 
     return 1;
 }
 
-void npc_stunrun_add_fight(int cn, int co)
+static void npc_stunrun_add_fight(Character cn, Character co)
 {
     int n;
 
     for (n = 30; n < 35; n++) {
-        if (world.chars[cn].data[n] == co) {
-            world.chars[cn].data[n + 5] = world.globals->ticker;
+        if (cn->data[n] == co.nr()) {
+            cn->data[n + 5] = world.globals->ticker;
             return;
         }
     }
 
     for (n = 30; n < 35; n++) {
-        if (!world.chars[cn].data[n]) {
+        if (!cn->data[n]) {
             break;
         }
     }
     if (n < 35) {
-        world.chars[cn].data[n] = co;
-        world.chars[cn].data[n + 5] = world.globals->ticker;
+        cn->data[n] = co.nr();
+        cn->data[n + 5] = world.globals->ticker;
     }
 }
 
-int npc_stunrun_seeattack(int cn, int cc, int co)
+static int npc_stunrun_seeattack(Character cn, Character cc, Character co)
 {
-    if (Character(cn).sees(Character(co))) {
+    if (cn.sees(co)) {
         npc_stunrun_add_seen(cn, co);
         npc_stunrun_add_fight(cn, co);
     }
-    if (Character(cn).sees(Character(cc))) {
+    if (cn.sees(cc)) {
         npc_stunrun_add_seen(cn, cc);
         npc_stunrun_add_fight(cn, cc);
     }
@@ -107,9 +107,9 @@ int npc_stunrun_seeattack(int cn, int cc, int co)
     return 1;
 }
 
-int npc_stunrun_see(int cn, int co)
+static int npc_stunrun_see(Character cn, Character co)
 {
-    if (!Character(cn).sees(Character(co))) {
+    if (!cn.sees(co)) {
         return 1; // processed it: we cannot see him, so ignore him
     }
     npc_stunrun_add_seen(cn, co);
@@ -121,9 +121,9 @@ int StunrunBrain::msg(Character npc, int type, int dat1, int dat2, int dat3, int
 {
     switch (type) {
     case NT_GOTHIT:
-        return npc_stunrun_gotattack(npc.nr(), dat1);
+        return npc_stunrun_gotattack(npc, Character(dat1));
     case NT_GOTMISS:
-        return npc_stunrun_gotattack(npc.nr(), dat1);
+        return npc_stunrun_gotattack(npc, Character(dat1));
     case NT_DIDHIT:
         return 0;
     case NT_DIDMISS:
@@ -135,13 +135,13 @@ int StunrunBrain::msg(Character npc, int type, int dat1, int dat2, int dat3, int
     case NT_SEEKILL:
         return 0;
     case NT_SEEHIT:
-        return npc_stunrun_seeattack(npc.nr(), dat1, dat2);
+        return npc_stunrun_seeattack(npc, Character(dat1), Character(dat2));
     case NT_SEEMISS:
-        return npc_stunrun_seeattack(npc.nr(), dat1, dat2);
+        return npc_stunrun_seeattack(npc, Character(dat1), Character(dat2));
     case NT_GIVE:
         return 0;
     case NT_SEE:
-        return npc_stunrun_see(npc.nr(), dat1);
+        return npc_stunrun_see(npc, Character(dat1));
     case NT_DIED:
         return 0;
     case NT_SHOUT:
@@ -168,20 +168,20 @@ int npc_check_target(int x, int y)
 
     m = x + y * MAPX;
 
-    if (((unsigned int)world.map[m].flags & (MF_MOVEBLOCK | MF_NOMONST)) || world.map[m].ch || world.map[m].to_ch ||
-        ((in = world.map[m].it) && (world.items[in].flags & IF_MOVEBLOCK) && world.items[in].driver != IDR_DOOR)) {
+    if (((unsigned int)Tile(m)->flags & (MF_MOVEBLOCK | MF_NOMONST)) || Tile(m)->ch || Tile(m)->to_ch ||
+        ((in = Tile(m)->it) && (Item(in)->flags & IF_MOVEBLOCK) && Item(in)->driver != IDR_DOOR)) {
         return 0;
     }
 
     return 1;
 }
 
-int npc_is_stunned(int cn)
+static int npc_is_stunned(Character cn)
 {
     int n, in;
 
     for (n = 0; n < 20; n++) {
-        if ((in = world.chars[cn].spell[n]) && world.items[in].temp == SK_STUN) {
+        if ((in = cn->spell[n]) && Item(in)->temp == SK_STUN) {
             break;
         }
     }
@@ -193,12 +193,12 @@ int npc_is_stunned(int cn)
     return 0;
 }
 
-int npc_is_blessed(int cn)
+static int npc_is_blessed(Character cn)
 {
     int n, in;
 
     for (n = 0; n < 20; n++) {
-        if ((in = world.chars[cn].spell[n]) && world.items[in].temp == SK_BLESS) {
+        if ((in = cn->spell[n]) && Item(in)->temp == SK_BLESS) {
             break;
         }
     }
@@ -243,7 +243,7 @@ int StunrunBrain::high(Character npc) const
                 seen[maxseen].co = co;
                 seen[maxseen].dist = npc.distance_to(Character(co));
                 seen[maxseen].is_friend = 0;
-                if (!npc_is_stunned(co)) {
+                if (!npc_is_stunned(Character(co))) {
                     seen[maxseen].stun = (npc->skill[SK_STUN][5] * 12 > Character(co)->skill[SK_RESIST][5] * 10);
                 } else {
                     seen[maxseen].stun = 0;
@@ -324,7 +324,7 @@ int StunrunBrain::high(Character npc) const
 
     //	Character(cn).speak("-- flee=%d, help=%d, stun=%d ---------", flee, help, stun);
     /* for (n=0; n<maxseen; n++) {
-	        Character(cn).speak("%s: dist=%d, friend=%d, stun=%d, help=%d", world.chars[seen[n].co].reference, seen[n].dist, seen[n].is_friend, seen[n].stun, seen[n].help);
+	        Character(cn).speak("%s: dist=%d, friend=%d, stun=%d, help=%d", Character(seen[n].co)->reference, seen[n].dist, seen[n].is_friend, seen[n].stun, seen[n].help);
 	   } */
 
     // reset former orders
@@ -564,7 +564,8 @@ int StunrunBrain::high(Character npc) const
     if (!done && help > 0) {
         for (m = n = tmp = 0; n < maxseen; n++) {
             if (seen[n].help > tmp || (seen[n].help && seen[n].help == tmp && seen[n].dist < seen[m].dist)) {
-                if (!npc_is_blessed(seen[n].co) || Character(seen[n].co)->a_hp < Character(seen[n].co)->hp[5] * 400) {
+                if (!npc_is_blessed(Character(seen[n].co)) ||
+                    Character(seen[n].co)->a_hp < Character(seen[n].co)->hp[5] * 400) {
                     tmp = seen[n].help;
                     m = n;
                 }
@@ -652,7 +653,7 @@ int StunrunBrain::high(Character npc) const
         }
     }
 
-    //	Character(cn).speak("state=%d", world.chars[cn].data[SR_STATE]);
+    //	Character(cn).speak("state=%d", Character(cn)->data[SR_STATE]);
 
     for (n = 0; n < 20; n++) {
         if (npc.data(n + 50) + TICKS * 2 < world.globals->ticker) {

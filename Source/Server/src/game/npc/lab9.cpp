@@ -598,45 +598,45 @@ bool Riddles::check_door(int bankno)
     correct = 1;
     for (n = 0; n < SWITCHES; n++) {
         m = XY2M(x, y);
-        in = world.map[m].it;
-        if (!in || (world.items[in].temp != t)) {
+        in = Tile(m)->it;
+        if (!in || (Item(in)->temp != t)) {
             xlog("lab9_check_door(): panic: no switch at %d!!", m);
             return false;
         }
         q = questions_[bankidx][n];
-        if ((world.items[in].data[IDD_LAB9SWITCH_STATE] == 0) != switch_questions[bankidx][q - 1].truth) {
+        if ((Item(in)->data[IDD_LAB9SWITCH_STATE] == 0) != switch_questions[bankidx][q - 1].truth) {
             correct = 0;
         }
         y++;
     }
     m = XY2M(banks[bankidx].doorx, banks[bankidx].doory);
-    in = world.map[m].it;
+    in = Tile(m)->it;
     if (!in) {
         xlog("lab9_check_door(): panic: no door at %d!!", m);
         return false;
     }
     if (correct) {
-        if (!world.items[in].active) // open door
+        if (!Item(in)->active) // open door
         {
-            world.items[in].data[IDD_LAB9DOOR_CLOSED] = 0;
-            world.items[in].active = world.items[in].duration;
-            world.items[in].flags &= ~(IF_MOVEBLOCK | IF_SIGHTBLOCK);
-            game().map.area_sound(Character(), Character(), world.items[in].x, world.items[in].y, 10);
-            game().visibility.reset_go(world.items[in].x, world.items[in].y);
-            game().map.add_lights(world.items[in].x, world.items[in].y);
+            Item(in)->data[IDD_LAB9DOOR_CLOSED] = 0;
+            Item(in)->active = Item(in)->duration;
+            Item(in)->flags &= ~(IF_MOVEBLOCK | IF_SIGHTBLOCK);
+            game().map.area_sound(Character(), Character(), Item(in)->x, Item(in)->y, 10);
+            game().visibility.reset_go(Item(in)->x, Item(in)->y);
+            game().map.add_lights(Item(in)->x, Item(in)->y);
         }
         return true;
     } else {
-        if (!correct && world.items[in].active) // close door
+        if (!correct && Item(in)->active) // close door
         {
-            world.items[in].data[IDD_LAB9DOOR_CLOSED] = 1;
-            world.items[in].active = 0;
-            temp = world.items[in].temp;
-            flags = world.item_templates[temp].flags & IF_SIGHTBLOCK;
-            world.items[in].flags |= IF_MOVEBLOCK | flags;
-            game().map.area_sound(Character(), Character(), world.items[in].x, world.items[in].y, 10);
-            game().visibility.reset_go(world.items[in].x, world.items[in].y);
-            game().map.add_lights(world.items[in].x, world.items[in].y);
+            Item(in)->data[IDD_LAB9DOOR_CLOSED] = 1;
+            Item(in)->active = 0;
+            temp = Item(in)->temp;
+            flags = ItemTemplate(temp)->flags & IF_SIGHTBLOCK;
+            Item(in)->flags |= IF_MOVEBLOCK | flags;
+            game().map.area_sound(Character(), Character(), Item(in)->x, Item(in)->y, 10);
+            game().visibility.reset_go(Item(in)->x, Item(in)->y);
+            game().map.add_lights(Item(in)->x, Item(in)->y);
         }
         return false;
     }
@@ -661,14 +661,14 @@ void Riddles::reset_bank(int bankno, bool closedoor)
     // Reset switches and build description from random question
     for (n = 0; n < SWITCHES; n++) {
         m = XY2M(x, y);
-        in = world.map[m].it;
-        if (!in || (world.items[in].temp != t)) {
+        in = Tile(m)->it;
+        if (!in || (Item(in)->temp != t)) {
             xlog("reset_bank_at(): panic: no switch at %d!!", m);
             return;
         }
-        bankidx = world.items[in].data[IDD_LAB9SWITCH_BANK] - 1;
-        world.items[in].data[IDD_LAB9SWITCH_STATE] = 1;
-        world.items[in].active = 0;
+        bankidx = Item(in)->data[IDD_LAB9SWITCH_BANK] - 1;
+        Item(in)->data[IDD_LAB9SWITCH_STATE] = 1;
+        Item(in)->active = 0;
         do {
             q = 1 + RANDOM(BANK_QUESTIONS);
             questions_[bankidx][n] = q;
@@ -679,13 +679,12 @@ void Riddles::reset_bank(int bankno, bool closedoor)
                 }
             }
         } while (!unique);
-        sprintf(world.items[in].description,
-                "It looks like a switch. Attached near the bottom is a note that reads: %s\n",
+        sprintf(Item(in)->description, "It looks like a switch. Attached near the bottom is a note that reads: %s\n",
                 switch_questions[bankidx][q - 1].question);
         y++;
     }
     m = XY2M(banks[bankidx].doorx, banks[bankidx].doory);
-    door = world.map[m].it;
+    door = Tile(m)->it;
     if (closedoor) {
         (void)item_kind(IDR_LAB9DOOR).use(Character(), Item(door));
     }

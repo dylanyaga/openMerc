@@ -29,35 +29,34 @@
 
 // data[50] to data[70] are safe to use:
 
-int npc_cityattack_gotattack(int cn, int co)
+static int npc_cityattack_gotattack(Character cn, Character co)
 {
     return 1;
 }
 
-int npc_cityattack_seeattack(int cn, int cc, int co)
+static int npc_cityattack_seeattack(Character cn, Character cc, Character co)
 {
-    if (Character(cn).sees(Character(co))) {
+    if (cn.sees(co)) {
         ;
     }
-    if (Character(cn).sees(Character(cc))) {
+    if (cn.sees(cc)) {
         ;
     }
 
     return 1;
 }
 
-int npc_cityattack_see(int cn, int co)
+static int npc_cityattack_see(Character cn, Character co)
 {
     int cc;
 
-    if (!Character(cn).sees(Character(co))) {
+    if (!cn.sees(co)) {
         return 1; // processed it: we cannot see him, so ignore him
     }
-    if (world.chars[cn].data[CHD_GROUP] != world.chars[co].data[CHD_GROUP]) {
-        if (!(cc = world.chars[cn].attack_cn) ||
-            Character(cn).distance_to(Character(co)) < Character(cn).distance_to(Character(cc))) {
-            world.chars[cn].attack_cn = co;
-            world.chars[cn].goto_x = 0;
+    if (cn->data[CHD_GROUP] != co->data[CHD_GROUP]) {
+        if (!(cc = cn->attack_cn) || cn.distance_to(co) < cn.distance_to(Character(cc))) {
+            cn->attack_cn = co.nr();
+            cn->goto_x = 0;
         }
     }
 
@@ -68,9 +67,9 @@ int CityAttackBrain::msg(Character npc, int type, int dat1, int dat2, int dat3, 
 {
     switch (type) {
     case NT_GOTHIT:
-        return npc_cityattack_gotattack(npc.nr(), dat1);
+        return npc_cityattack_gotattack(npc, Character(dat1));
     case NT_GOTMISS:
-        return npc_cityattack_gotattack(npc.nr(), dat1);
+        return npc_cityattack_gotattack(npc, Character(dat1));
     case NT_DIDHIT:
         return 0;
     case NT_DIDMISS:
@@ -82,13 +81,13 @@ int CityAttackBrain::msg(Character npc, int type, int dat1, int dat2, int dat3, 
     case NT_SEEKILL:
         return 0;
     case NT_SEEHIT:
-        return npc_cityattack_seeattack(npc.nr(), dat1, dat2);
+        return npc_cityattack_seeattack(npc, Character(dat1), Character(dat2));
     case NT_SEEMISS:
-        return npc_cityattack_seeattack(npc.nr(), dat1, dat2);
+        return npc_cityattack_seeattack(npc, Character(dat1), Character(dat2));
     case NT_GIVE:
         return 0;
     case NT_SEE:
-        return npc_cityattack_see(npc.nr(), dat1);
+        return npc_cityattack_see(npc, Character(dat1));
     case NT_DIED:
         return 0;
     case NT_SHOUT:
@@ -197,57 +196,57 @@ int CityAttackBrain::high(Character npc) const
     return 0;
 }
 
-int npc_moveto(int cn, int x, int y)
+static int npc_moveto(Character cn, int x, int y)
 {
     int dx, dy, tries;
 
-    if (abs(world.chars[cn].x - x) < 3 && abs(world.chars[cn].y - y) < 3) {
-        world.chars[cn].data[CA_FAILEDMOVES] = 0;
+    if (abs(cn->x - x) < 3 && abs(cn->y - y) < 3) {
+        cn->data[CA_FAILEDMOVES] = 0;
         return 1;
     }
 
-    if (world.chars[cn].data[CA_FAILEDMOVES] == 0 && npc_check_target(x, y)) {
-        world.chars[cn].data[CA_FAILEDMOVES]++;
-        world.chars[cn].goto_x = x;
-        world.chars[cn].goto_y = y;
+    if (cn->data[CA_FAILEDMOVES] == 0 && npc_check_target(x, y)) {
+        cn->data[CA_FAILEDMOVES]++;
+        cn->goto_x = x;
+        cn->goto_y = y;
         return 0;
     }
 
     for (dx = 0, tries = 1; dx < 3; dx++) {
         for (dy = 0; dy < 3; dy++, tries++) {
-            if (world.chars[cn].data[CA_FAILEDMOVES] < tries && npc_check_target(x + dx, y + dy)) {
-                world.chars[cn].data[CA_FAILEDMOVES]++;
-                world.chars[cn].goto_x = x + dx;
-                world.chars[cn].goto_y = y + dy;
+            if (cn->data[CA_FAILEDMOVES] < tries && npc_check_target(x + dx, y + dy)) {
+                cn->data[CA_FAILEDMOVES]++;
+                cn->goto_x = x + dx;
+                cn->goto_y = y + dy;
                 return 0;
             }
-            if (world.chars[cn].data[CA_FAILEDMOVES] < tries && npc_check_target(x - dx, y + dy)) {
-                world.chars[cn].data[CA_FAILEDMOVES]++;
-                world.chars[cn].goto_x = x - dx;
-                world.chars[cn].goto_y = y + dy;
+            if (cn->data[CA_FAILEDMOVES] < tries && npc_check_target(x - dx, y + dy)) {
+                cn->data[CA_FAILEDMOVES]++;
+                cn->goto_x = x - dx;
+                cn->goto_y = y + dy;
                 return 0;
             }
-            if (world.chars[cn].data[CA_FAILEDMOVES] < tries && npc_check_target(x + dx, y - dy)) {
-                world.chars[cn].data[CA_FAILEDMOVES]++;
-                world.chars[cn].goto_x = x + dx;
-                world.chars[cn].goto_y = y - dy;
+            if (cn->data[CA_FAILEDMOVES] < tries && npc_check_target(x + dx, y - dy)) {
+                cn->data[CA_FAILEDMOVES]++;
+                cn->goto_x = x + dx;
+                cn->goto_y = y - dy;
                 return 0;
             }
-            if (world.chars[cn].data[CA_FAILEDMOVES] < tries && npc_check_target(x - dx, y - dy)) {
-                world.chars[cn].data[CA_FAILEDMOVES]++;
-                world.chars[cn].goto_x = x - dx;
-                world.chars[cn].goto_y = y - dy;
+            if (cn->data[CA_FAILEDMOVES] < tries && npc_check_target(x - dx, y - dy)) {
+                cn->data[CA_FAILEDMOVES]++;
+                cn->goto_x = x - dx;
+                cn->goto_y = y - dy;
                 return 0;
             }
         }
     }
 
-    world.chars[cn].data[CA_FAILEDMOVES] = 0;
+    cn->data[CA_FAILEDMOVES] = 0;
 
     return 0;
 }
 
-int npc_cityattack_wait(int cn)
+static int npc_cityattack_wait(Character cn)
 {
     if ((world.globals->mdtime % 28800) < 20) {
         return 1;
@@ -262,34 +261,34 @@ void CityAttackBrain::low(Character npc) const
 
     switch (npc.data(CA_STATE)) {
     case 0:
-        ret = npc_moveto(npc.nr(), 456, 356);
+        ret = npc_moveto(npc, 456, 356);
         break;
     case 1:
-        ret = npc_moveto(npc.nr(), 447, 356);
+        ret = npc_moveto(npc, 447, 356);
         break;
     case 2:
-        ret = npc_moveto(npc.nr(), 447, 362);
+        ret = npc_moveto(npc, 447, 362);
         break;
     case 3:
-        ret = npc_moveto(npc.nr(), 474, 362);
+        ret = npc_moveto(npc, 474, 362);
         break;
     case 4:
-        ret = npc_cityattack_wait(npc.nr());
+        ret = npc_cityattack_wait(npc);
         break;
     case 5:
-        ret = npc_moveto(npc.nr(), 486, 362);
+        ret = npc_moveto(npc, 486, 362);
         break;
     case 6:
-        ret = npc_moveto(npc.nr(), 509, 362);
+        ret = npc_moveto(npc, 509, 362);
         break;
     case 7:
-        ret = npc_moveto(npc.nr(), 526, 362);
+        ret = npc_moveto(npc, 526, 362);
         break;
     case 8:
-        ret = npc_moveto(npc.nr(), 531, 386);
+        ret = npc_moveto(npc, 531, 386);
         break;
     case 9:
-        ret = npc_moveto(npc.nr(), 534, 403);
+        ret = npc_moveto(npc, 534, 403);
         break;
     }
     if (ret) {

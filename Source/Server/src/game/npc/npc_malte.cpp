@@ -47,12 +47,10 @@ int npc_malte_gotattack(int cn, int co)
 
 int MalteBrain::msg(Character npc, int type, int dat1, int dat2, int dat3, int dat4) const
 {
-    int cn = npc.nr();
-
     switch (type) {
     case NT_GOTHIT:
     case NT_GOTMISS:
-        return npc_malte_gotattack(cn, dat1);
+        return npc_malte_gotattack(npc.nr(), dat1);
     case NT_DIDHIT:
     case NT_DIDMISS:
     case NT_DIDKILL:
@@ -67,7 +65,7 @@ int MalteBrain::msg(Character npc, int type, int dat1, int dat2, int dat3, int d
     case NT_HITME:
         return 0;
     default:
-        xlog("Unknown NPC message for %d (%s): %d", cn, world.chars[cn].name, type);
+        xlog("Unknown NPC message for %d (%s): %d", npc.nr(), npc->name, type);
         return 0;
     }
 }
@@ -87,8 +85,7 @@ static void malte_next(Character malte, int seconds)
 /* after being freed, Malte thanks his saver, hands over a coin part and recalls */
 void MalteBrain::low(Character npc) const
 {
-    int cn = npc.nr();
-    Character malte(cn);
+    Character malte = npc;
     Character saver(malte.data(MALTE_SAVER));
     int in;
 
@@ -98,42 +95,43 @@ void MalteBrain::low(Character npc) const
 
     switch (malte.data(MALTE_STATE)) {
     case 0:
-        do_sayx(cn, "Thank you so much for saving me, %s!", saver->name);
+        do_sayx(npc.nr(), "Thank you so much for saving me, %s!", saver->name);
         malte_next(malte, 8);
         malte->misc_action = DR_TURN;
         malte->misc_target1 = DX_DOWN;
         break;
     case 1:
-        do_sayx(cn,
+        do_sayx(npc.nr(),
                 "Before the monsters caught me, I discovered that you need a coin to open certain doors down here.");
         malte_next(malte, 8);
         break;
     case 2:
-        do_sayx(cn, "I found this part of the coin, and I heard that Damor in Aston has another one. Ask him for the "
-                    "'Black Stronghold Coin'.");
+        do_sayx(npc.nr(),
+                "I found this part of the coin, and I heard that Damor in Aston has another one. Ask him for the "
+                "'Black Stronghold Coin'.");
         malte_next(malte, 5);
         in = malte->citem = Item::create(IT_BSCOIN_EMPTY).nr();
-        world.items[in].carried = cn;
+        Item(in)->carried = npc.nr();
         malte->misc_action = DR_GIVE;
         malte->misc_target1 = saver.nr();
         break;
     case 3:
-        do_sayx(cn, "Shiva, the mage who creates all the monsters, has the third part of it.");
+        do_sayx(npc.nr(), "Shiva, the mage who creates all the monsters, has the third part of it.");
         malte_next(malte, 8);
         break;
     case 4:
-        do_sayx(cn, "I have no idea where the other parts are.");
+        do_sayx(npc.nr(), "I have no idea where the other parts are.");
         malte_next(malte, 8);
         break;
     case 5:
-        do_sayx(cn, "I will recall now. I have enough of this prison!");
+        do_sayx(npc.nr(), "I will recall now. I have enough of this prison!");
         malte_next(malte, 6);
         fx_add_effect(FX_CASTERMAGIC, 0, malte.x(), malte.y(), 0);
         break;
     case 6:
-        do_sayx(cn, "Good luck my friend. And thank you for freeing me!");
-        game().map.remove(Character(cn));
-        Character(cn).destroy_items();
+        do_sayx(npc.nr(), "Good luck my friend. And thank you for freeing me!");
+        game().map.remove(npc);
+        npc.destroy_items();
         malte->used = USE_EMPTY;
         break;
     }

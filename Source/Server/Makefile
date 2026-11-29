@@ -211,8 +211,13 @@ check-format:
 	@$(CLANG_FORMAT) --dry-run --Werror $(FORMAT_FILES) && echo "check-format: OK" || \
 		{ echo "check-format: run make format"; exit 1; }
 
+# then no case may depend on the ones before it: shuffled groups, one
+# process each (after the cases alone, never beside them: each test
+# process holds a world of ~450 MB, and two sets of 12 at once filled the
+# memory)
 check-unit: $(TEST_BIN) $(TESTWORLD)
 	tests/run_unit.py $(TEST_BIN)
+	tests/run_unit.py --groups 12 $(TEST_BIN)
 check-golden: golden-bin $(SEED)
 	tests/golden/golden.sh
 check-api: $(SERVER_BIN) $(TESTWORLD)

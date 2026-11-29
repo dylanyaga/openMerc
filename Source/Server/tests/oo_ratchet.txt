@@ -15,12 +15,7 @@ src/core/world.h chars 2
 src/core/world.h items 2
 src/core/world.h map 1
 src/game/area.cpp static 2
-src/game/commands.cpp chars 193
-src/game/commands.cpp items 13
-src/game/commands.cpp map 3
 src/game/commands.cpp intcn 38
-src/game/god/god.cpp chars 738
-src/game/god/god.cpp items 33
 src/game/god/god.cpp intcn 71
 src/game/god/god.cpp static 3
 src/game/god/god.h intcn 65

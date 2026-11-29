@@ -359,7 +359,7 @@ void plr_cmd_turn(int nr)
 
     cn = player[nr].usnr;
 
-    if (IS_BUILDING(cn)) {
+    if (IS_BUILDING(cn) && x < MAPX && y < MAPY) { // the tile's values, if it is on the map
         Character(cn).log(3, "x=%d, y=%d, m=%d,light=%d, indoors=%lld, dlight=%d.\n", x, y, x + y * MAPX,
                           world.map[x + y * MAPX].light, world.map[x + y * MAPX].flags & MF_INDOORS,
                           world.map[x + y * MAPX].dlight);
@@ -701,6 +701,10 @@ void plr_cmd_shop(int nr)
     n = get_u16(player[nr].inbuf + 3);
 
     cn = player[nr].usnr;
+
+    if (IS_BUILDING(cn)) { // the hand holds a build marker or template, not an item
+        return;
+    }
 
     if (co & 0x8000) {
         Depot(Character(co & 0x7fff)).use(Character(cn), n);

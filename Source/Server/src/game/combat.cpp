@@ -274,6 +274,12 @@ void Character::die(Character cn) const
 
     // drop all items and money in original place (hehehe...)
     if (co->flags & (CF_PLAYER)) {
+        // a god in build mode leaves it first: his build inventory holds markers and
+        // templates, not items (the code below would take them for item numbers)
+        if (co.is_building()) {
+            god_build(co.nr(), 0);
+        }
+
         // money in the hand joins the purse first (the item code below would take it for an item number)
         if (co->citem & 0x80000000) {
             co->gold += co->citem & 0x7fffffff;

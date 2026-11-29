@@ -111,12 +111,12 @@ int create_special_item(int temp)
         return 0;
     }
 
-    world.items[in].temp = 0;
+    Item(in)->temp = 0;
 
     switch (RANDOM(8)) {
     case 0:
         pref = "Shining ";
-        world.items[in].light[0] += 10;
+        Item(in)->light[0] += 10;
         break;
     case 1:
         pref = "Godly ";
@@ -130,36 +130,36 @@ int create_special_item(int temp)
     {                  //        switch(RANDOM(7)) {
     case 0:
         suffix = " of the Lion";
-        world.items[in].attrib[AT_BRAVE][0] += 4 * mul;
+        Item(in)->attrib[AT_BRAVE][0] += 4 * mul;
         break;
     case 1:
         suffix = " of the Snake";
-        world.items[in].attrib[AT_WILL][0] += 4 * mul;
+        Item(in)->attrib[AT_WILL][0] += 4 * mul;
         break;
     case 2:
         suffix = " of the Owl";
-        world.items[in].attrib[AT_INT][0] += 4 * mul;
+        Item(in)->attrib[AT_INT][0] += 4 * mul;
         break;
     case 3:
         suffix = " of the Weasel";
-        world.items[in].attrib[AT_AGIL][0] += 4 * mul;
+        Item(in)->attrib[AT_AGIL][0] += 4 * mul;
         break;
     case 4:
         suffix = " of the Bear";
-        world.items[in].attrib[AT_STREN][0] += 4 * mul;
+        Item(in)->attrib[AT_STREN][0] += 4 * mul;
         break;
     case 5:
         suffix = " of Magic";
-        world.items[in].mana[0] += 10 * mul;
+        Item(in)->mana[0] += 10 * mul;
         break;
     case 6:
         suffix = " of Life";
-        world.items[in].hp[0] += 10 * mul;
+        Item(in)->hp[0] += 10 * mul;
         break;
         /* Added by SoulHunter 04.04.2000 */
     case 7:
         suffix = " of Defence";
-        world.items[in].armor[0] += 2 * mul;
+        Item(in)->armor[0] += 2 * mul;
         break;
         /* --end */
     default:
@@ -205,20 +205,20 @@ int create_special_item(int temp)
         spr = 16865;
         break; // DY - Special Emerald Armor
     default:
-        spr = world.items[in].sprite[0];
+        spr = Item(in)->sprite[0];
         break;
     }
 
-    world.items[in].sprite[0] = spr;
-    world.items[in].max_damage = 0;
+    Item(in)->sprite[0] = spr;
+    Item(in)->max_damage = 0;
 
-    strcpy(name, world.items[in].name);
+    strcpy(name, Item(in)->name);
     /* cut to the fields (a prefix, a long template name and a suffix can be more than 39 characters) */
     Item it(in);
     snprintf(it->name, sizeof(it->name), "%s%s%s", pref, name, suffix);
     snprintf(it->reference, sizeof(it->reference), "%s%s%s", pref, name, suffix);
     snprintf(it->description, sizeof(it->description), "A %s%s%s.", pref, name, suffix);
-    world.items[in].name[0] = toupper(world.items[in].name[0]);
+    Item(in)->name[0] = toupper(Item(in)->name[0]);
 
     return in;
 }
@@ -311,23 +311,23 @@ int killed_class(int cn, int val)
 
     if (val < 32) {
         bit = 1 << (val);
-        tmp = world.chars[cn].data[CHD_KILLFLAGS1ST] & bit;
-        world.chars[cn].data[CHD_KILLFLAGS1ST] |= bit;
+        tmp = Character(cn)->data[CHD_KILLFLAGS1ST] & bit;
+        Character(cn)->data[CHD_KILLFLAGS1ST] |= bit;
         return tmp;
     } else if (val < 64) {
         bit = 1 << (val - 32);
-        tmp = world.chars[cn].data[CHD_KILLFLAGS1ST + 1] & bit;
-        world.chars[cn].data[CHD_KILLFLAGS1ST + 1] |= bit;
+        tmp = Character(cn)->data[CHD_KILLFLAGS1ST + 1] & bit;
+        Character(cn)->data[CHD_KILLFLAGS1ST + 1] |= bit;
         return tmp;
     } else if (val < 96) {
         bit = 1 << (val - 64);
-        tmp = world.chars[cn].data[CHD_KILLFLAGS1ST + 2] & bit;
-        world.chars[cn].data[CHD_KILLFLAGS1ST + 2] |= bit;
+        tmp = Character(cn)->data[CHD_KILLFLAGS1ST + 2] & bit;
+        Character(cn)->data[CHD_KILLFLAGS1ST + 2] |= bit;
         return tmp;
     } else {
         bit = 1 << (val - 96);
-        tmp = world.chars[cn].data[CHD_KILLFLAGS1ST + 3] & bit;
-        world.chars[cn].data[CHD_KILLFLAGS1ST + 3] |= bit;
+        tmp = Character(cn)->data[CHD_KILLFLAGS1ST + 3] & bit;
+        Character(cn)->data[CHD_KILLFLAGS1ST + 3] |= bit;
         return tmp;
     }
 }
@@ -407,9 +407,9 @@ int use_labtransfer(int cn, int nr, int exp)
 
     for (y = 159; y < 179; y++) {
         for (x = 164; x <= 184; x++) {
-            if ((co = world.map[x + y * MAPX].ch) && (world.chars[co].flags & (CF_PLAYER | CF_LABKEEPER))) {
-                Character(cn).log(0, "Sorry, the area is still busy. %s is there.\n", world.chars[co].name);
-                chlog(cn, "Sorry, the area is still busy. %s is there", world.chars[co].name);
+            if ((co = Tile(x + y * MAPX)->ch) && (Character(co)->flags & (CF_PLAYER | CF_LABKEEPER))) {
+                Character(cn).log(0, "Sorry, the area is still busy. %s is there.\n", Character(co)->name);
+                chlog(cn, "Sorry, the area is still busy. %s is there", Character(co)->name);
                 return 0;
             }
         }
@@ -462,21 +462,21 @@ int use_labtransfer(int cn, int nr, int exp)
         Character(cn).log(0, "Sorry, could not place your enemy.\n");
         chlog(cn, "Sorry, could not place your enemy");
         Character(co).destroy_items();
-        world.chars[co].used = USE_EMPTY;
+        Character(co)->used = USE_EMPTY;
         return 0;
     }
 
-    world.chars[co].data[NPD_DIEAT] = world.globals->ticker + 5 * 60 * TICKS; // die in two minutes if not otherwise
-    world.chars[co].data[NPD_FIGHTMODE] = 0;                                  // do not interfere in fights
-    world.chars[co].data[NPD_FRUST] = 0;                                      // no walking around
-    world.chars[co].data[NPD_ATTACKGROUP1ST] = 0;                             // don't attack anyone
-    world.chars[co].data[CHD_ENEMY1ST] = 0;                                   // no enemies
+    Character(co)->data[NPD_DIEAT] = world.globals->ticker + 5 * 60 * TICKS; // die in two minutes if not otherwise
+    Character(co)->data[NPD_FIGHTMODE] = 0;                                  // do not interfere in fights
+    Character(co)->data[NPD_FRUST] = 0;                                      // no walking around
+    Character(co)->data[NPD_ATTACKGROUP1ST] = 0;                             // don't attack anyone
+    Character(co)->data[CHD_ENEMY1ST] = 0;                                   // no enemies
 
-    world.chars[co].data[0] = cn;  // person to make solve
-    world.chars[co].data[1] = nr;  // labnr
-    world.chars[co].data[2] = exp; // exp plr is supposed to get
-    world.chars[co].flags |= CF_LABKEEPER | CF_NOSLEEP;
-    world.chars[co].flags &= ~CF_RESPAWN;
+    Character(co)->data[0] = cn;  // person to make solve
+    Character(co)->data[1] = nr;  // labnr
+    Character(co)->data[2] = exp; // exp plr is supposed to get
+    Character(co)->flags |= CF_LABKEEPER | CF_NOSLEEP;
+    Character(co)->flags &= ~CF_RESPAWN;
 
     Character(co).make_enemy(Character(cn), 1); // make him attack the solver
 
@@ -484,7 +484,7 @@ int use_labtransfer(int cn, int nr, int exp)
         Character(cn).log(0, "Sorry, could not transfer you to your enemy.\n");
         chlog(cn, "Sorry, could not transfer you to your enemy");
         Character(co).destroy_items();
-        world.chars[co].used = USE_EMPTY;
+        Character(co)->used = USE_EMPTY;
         return 0;
     }
     chlog(cn, "Entered Labkeeper room");
@@ -496,22 +496,22 @@ void use_labtransfer2(int cn, int co)
 {
     int cc;
 
-    if (Character(cn).is_companion() && (cc = world.chars[cn].data[CHD_MASTER]) == world.chars[co].data[0]) {
+    if (Character(cn).is_companion() && (cc = Character(cn)->data[CHD_MASTER]) == Character(co)->data[0]) {
         Character(cc).log(0, "Your Companion killed your enemy.\n");
-        Character(cc).finish_labyrinth(world.chars[co].data[1], world.chars[co].data[2]);
+        Character(cc).finish_labyrinth(Character(co)->data[1], Character(co)->data[2]);
         Character(cn).transfer_to(512, 512);
         chlog(cc, "Labkeeper room solved by GC");
         return;
     }
-    if (world.chars[co].data[0] != cn) {
+    if (Character(co)->data[0] != cn) {
         Character(cn).log(0, "Sorry, this killing does not count, as you're not the designated killer.\n");
         chlog(cn, "Sorry, this killing does not count, as you're not the designated killer");
         return;
     }
-    Character(cn).finish_labyrinth(world.chars[co].data[1], world.chars[co].data[2]);
+    Character(cn).finish_labyrinth(Character(co)->data[1], Character(co)->data[2]);
     chlog(cn, "Solved Labkeeper Room");
 
-    if ((cc = world.chars[cn].data[CHD_COMPANION]) && (Character(cc).sane() && !Character(cc).is_player()) &&
+    if ((cc = Character(cn)->data[CHD_COMPANION]) && (Character(cc).sane() && !Character(cc).is_player()) &&
         Character(cc).is_companion()) // transfer GC as well
     {
         Character(cc).transfer_to(512, 512);
@@ -523,19 +523,19 @@ void use_labtransfer2(int cn, int co)
 // checks for "bad" words in player talking and mutes them
 void player_analyser(int cn, char *text)
 {
-    if (world.chars[cn].flags & CF_SHUTUP) {
+    if (Character(cn)->flags & CF_SHUTUP) {
         return;
     }
 
     if (game().names.is_bad_word(text)) {
-        world.chars[cn].data[CHD_BADWORDS] += TICKS * 50;
-        if (world.chars[cn].data[CHD_BADWORDS] > TICKS * 120) {
+        Character(cn)->data[CHD_BADWORDS] += TICKS * 50;
+        if (Character(cn)->data[CHD_BADWORDS] > TICKS * 120) {
             Character(cn).log(0, "Don't say I didn't warn you. Now I'll shut your mouth for you!\n");
-            world.chars[cn].flags |= CF_SHUTUP;
-            chlog(cn, "Auto-Shutup for \"%s\" (%d)", text, world.chars[cn].data[CHD_BADWORDS] / TICKS);
-        } else if (world.chars[cn].data[CHD_BADWORDS] > TICKS * 80) {
+            Character(cn)->flags |= CF_SHUTUP;
+            chlog(cn, "Auto-Shutup for \"%s\" (%d)", text, Character(cn)->data[CHD_BADWORDS] / TICKS);
+        } else if (Character(cn)->data[CHD_BADWORDS] > TICKS * 80) {
             Character(cn).log(0, "My, what a filthy mouth you have. You'd better keep it closed for a while!\n");
-            chlog(cn, "Bad-Mouth warning for \"%s\" (%d)", text, world.chars[cn].data[CHD_BADWORDS] / TICKS);
+            chlog(cn, "Bad-Mouth warning for \"%s\" (%d)", text, Character(cn)->data[CHD_BADWORDS] / TICKS);
         }
     }
 }
@@ -634,8 +634,8 @@ int soultransform(int cn, int in, int in2, int temp)
     Character(cn).release(Item(in));
     Character(cn).release(Item(in2));
 
-    world.items[in].used = USE_EMPTY;
-    world.items[in2].used = USE_EMPTY;
+    Item(in)->used = USE_EMPTY;
+    Item(in2)->used = USE_EMPTY;
 
     in = Item::create(temp).nr();
     Character(cn).take(Item(in));
@@ -646,12 +646,12 @@ int soultransform(int cn, int in, int in2, int temp)
 int soulrepair(int cn, int in, int in2)
 {
     Character(cn).release(Item(in));
-    world.items[in].used = USE_EMPTY;
+    Item(in)->used = USE_EMPTY;
 
-    world.items[in2] = world.item_templates[world.items[in2].temp];
-    world.items[in2].carried = cn;
-    world.items[in2].flags |= IF_UPDATE;
-    world.items[in2].temp = 0;
+    Item(in2).rec() = ItemTemplate(Item(in2)->temp).rec();
+    Item(in2)->carried = cn;
+    Item(in2)->flags |= IF_UPDATE;
+    Item(in2)->temp = 0;
 
     return in2;
 }
@@ -659,7 +659,7 @@ int soulrepair(int cn, int in, int in2)
 void souldestroy(int cn, int in)
 {
     Character(cn).release(Item(in));
-    world.items[in].used = USE_EMPTY;
+    Item(in)->used = USE_EMPTY;
 }
 
 #define over_add(a, b) a = (((int)(a) + (int)(b) > 120) ? (120) : ((a) + (b)))
@@ -668,13 +668,13 @@ void soultrans_equipment(int cn, int in, int in2)
 {
     int stren, rank, ran;
 
-    rank = world.items[in].data[IDD_SOUL_RANK];
+    rank = Item(in)->data[IDD_SOUL_RANK];
 
     while (rank) {
         stren = RANDOM(rank + 1);
         rank -= stren;
 
-        if (world.items[in].flags & IF_WEAPON) {
+        if (Item(in)->flags & IF_WEAPON) {
             ran = RANDOM(27);
         } else {
             ran = RANDOM(26);
@@ -682,12 +682,12 @@ void soultrans_equipment(int cn, int in, int in2)
 
         switch (ran) {
         case 0:
-            world.items[in2].hp[2] += stren * 25;
-            world.items[in2].hp[0] += stren * 5;
+            Item(in2)->hp[2] += stren * 25;
+            Item(in2)->hp[0] += stren * 5;
             break;
         case 1:
-            world.items[in2].mana[2] += stren * 25;
-            world.items[in2].mana[0] += stren * 5;
+            Item(in2)->mana[2] += stren * 25;
+            Item(in2)->mana[0] += stren * 5;
             break;
 
         case 2:
@@ -695,87 +695,87 @@ void soultrans_equipment(int cn, int in, int in2)
         case 4:
         case 5:
         case 6:
-            over_add(world.items[in2].attrib[ran - 2][2], stren * 3);
-            world.items[in2].attrib[ran - 2][0] += stren / 2;
+            over_add(Item(in2)->attrib[ran - 2][2], stren * 3);
+            Item(in2)->attrib[ran - 2][0] += stren / 2;
             break;
 
         case 7:
-            over_add(world.items[in2].skill[SK_DAGGER][2], stren * 5);
-            world.items[in2].skill[SK_DAGGER][0] += stren;
+            over_add(Item(in2)->skill[SK_DAGGER][2], stren * 5);
+            Item(in2)->skill[SK_DAGGER][0] += stren;
             break;
         case 8:
-            over_add(world.items[in2].skill[SK_SWORD][2], stren * 5);
-            world.items[in2].skill[SK_SWORD][0] += stren;
+            over_add(Item(in2)->skill[SK_SWORD][2], stren * 5);
+            Item(in2)->skill[SK_SWORD][0] += stren;
             break;
         case 9:
-            over_add(world.items[in2].skill[SK_TWOHAND][2], stren * 5);
-            world.items[in2].skill[SK_TWOHAND][0] += stren;
+            over_add(Item(in2)->skill[SK_TWOHAND][2], stren * 5);
+            Item(in2)->skill[SK_TWOHAND][0] += stren;
             break;
         case 10:
-            over_add(world.items[in2].skill[SK_STEALTH][2], stren * 5);
-            world.items[in2].skill[SK_STEALTH][0] += stren;
+            over_add(Item(in2)->skill[SK_STEALTH][2], stren * 5);
+            Item(in2)->skill[SK_STEALTH][0] += stren;
             break;
         case 11:
-            over_add(world.items[in2].skill[SK_MSHIELD][2], stren * 5);
-            world.items[in2].skill[SK_MSHIELD][0] += stren;
+            over_add(Item(in2)->skill[SK_MSHIELD][2], stren * 5);
+            Item(in2)->skill[SK_MSHIELD][0] += stren;
             break;
         case 12:
-            over_add(world.items[in2].skill[SK_PROTECT][2], stren * 5);
-            world.items[in2].skill[SK_PROTECT][0] += stren;
+            over_add(Item(in2)->skill[SK_PROTECT][2], stren * 5);
+            Item(in2)->skill[SK_PROTECT][0] += stren;
             break;
         case 13:
-            over_add(world.items[in2].skill[SK_ENHANCE][2], stren * 5);
-            world.items[in2].skill[SK_ENHANCE][0] += stren;
+            over_add(Item(in2)->skill[SK_ENHANCE][2], stren * 5);
+            Item(in2)->skill[SK_ENHANCE][0] += stren;
             break;
         case 14:
-            over_add(world.items[in2].skill[SK_STUN][2], stren * 5);
-            world.items[in2].skill[SK_STUN][0] += stren;
+            over_add(Item(in2)->skill[SK_STUN][2], stren * 5);
+            Item(in2)->skill[SK_STUN][0] += stren;
             break;
         case 15:
-            over_add(world.items[in2].skill[SK_CURSE][2], stren * 5);
-            world.items[in2].skill[SK_CURSE][0] += stren;
+            over_add(Item(in2)->skill[SK_CURSE][2], stren * 5);
+            Item(in2)->skill[SK_CURSE][0] += stren;
             break;
         case 16:
-            over_add(world.items[in2].skill[SK_BLESS][2], stren * 5);
-            world.items[in2].skill[SK_BLESS][0] += stren;
+            over_add(Item(in2)->skill[SK_BLESS][2], stren * 5);
+            Item(in2)->skill[SK_BLESS][0] += stren;
             break;
         case 17:
-            over_add(world.items[in2].skill[SK_RESIST][2], stren * 5);
-            world.items[in2].skill[SK_RESIST][0] += stren;
+            over_add(Item(in2)->skill[SK_RESIST][2], stren * 5);
+            Item(in2)->skill[SK_RESIST][0] += stren;
             break;
         case 18:
-            over_add(world.items[in2].skill[SK_BLAST][2], stren * 5);
-            world.items[in2].skill[SK_BLAST][0] += stren;
+            over_add(Item(in2)->skill[SK_BLAST][2], stren * 5);
+            Item(in2)->skill[SK_BLAST][0] += stren;
             break;
         case 19:
-            over_add(world.items[in2].skill[SK_HEAL][2], stren * 5);
-            world.items[in2].skill[SK_HEAL][0] += stren;
+            over_add(Item(in2)->skill[SK_HEAL][2], stren * 5);
+            Item(in2)->skill[SK_HEAL][0] += stren;
             break;
         case 20:
-            over_add(world.items[in2].skill[SK_GHOST][2], stren * 5);
-            world.items[in2].skill[SK_GHOST][0] += stren;
+            over_add(Item(in2)->skill[SK_GHOST][2], stren * 5);
+            Item(in2)->skill[SK_GHOST][0] += stren;
             break;
         case 21:
-            over_add(world.items[in2].skill[SK_IMMUN][2], stren * 5);
-            world.items[in2].skill[SK_IMMUN][0] += stren;
+            over_add(Item(in2)->skill[SK_IMMUN][2], stren * 5);
+            Item(in2)->skill[SK_IMMUN][0] += stren;
             break;
         case 22:
-            over_add(world.items[in2].skill[SK_SURROUND][2], stren * 5);
-            world.items[in2].skill[SK_SURROUND][0] += stren;
+            over_add(Item(in2)->skill[SK_SURROUND][2], stren * 5);
+            Item(in2)->skill[SK_SURROUND][0] += stren;
             break;
         case 23:
-            over_add(world.items[in2].skill[SK_CONCEN][2], stren * 5);
-            world.items[in2].skill[SK_CONCEN][0] += stren;
+            over_add(Item(in2)->skill[SK_CONCEN][2], stren * 5);
+            Item(in2)->skill[SK_CONCEN][0] += stren;
             break;
         case 24:
-            over_add(world.items[in2].skill[SK_WARCRY][2], stren * 5);
-            world.items[in2].skill[SK_WARCRY][0] += stren;
+            over_add(Item(in2)->skill[SK_WARCRY][2], stren * 5);
+            Item(in2)->skill[SK_WARCRY][0] += stren;
             break;
         case 25:
-            world.items[in2].armor[0] += stren / 2;
+            Item(in2)->armor[0] += stren / 2;
             break;
         case 26:
-            world.items[in2].weapon[0] += stren / 2;
+            Item(in2)->weapon[0] += stren / 2;
             break;
         default:
             xlog("should never happen in soultrans_equipment()");
@@ -783,19 +783,19 @@ void soultrans_equipment(int cn, int in, int in2)
         }
     }
 
-    world.items[in2].temp = 0;
-    world.items[in2].flags |= IF_UPDATE | IF_IDENTIFIED | IF_NOREPAIR | IF_SOULSTONE;
+    Item(in2)->temp = 0;
+    Item(in2)->flags |= IF_UPDATE | IF_IDENTIFIED | IF_NOREPAIR | IF_SOULSTONE;
 
-    world.items[in2].min_rank = max(world.items[in].data[IDD_SOUL_RANK], (unsigned int)world.items[in2].min_rank);
+    Item(in2)->min_rank = max(Item(in)->data[IDD_SOUL_RANK], (unsigned int)Item(in2)->min_rank);
 
-    if (!world.items[in2].max_damage) {
-        world.items[in2].max_damage = 60000;
+    if (!Item(in2)->max_damage) {
+        Item(in2)->max_damage = 60000;
     }
 
     souldestroy(cn, in);
 
-    sprintf(world.items[in2].description, "A %s enhanced by a rank %d soulstone.", world.items[in2].name,
-            world.items[in].data[IDD_SOUL_RANK]);
+    sprintf(Item(in2)->description, "A %s enhanced by a rank %d soulstone.", Item(in2)->name,
+            Item(in)->data[IDD_SOUL_RANK]);
 }
 
 int SoulstoneKind::use(Character c, Item it) const
@@ -811,7 +811,7 @@ int SoulstoneKind::use(Character c, Item it) const
         return 0;
     }
 
-    if (!(in2 = world.chars[cn].citem)) {
+    if (!(in2 = Character(cn)->citem)) {
         Character(cn).log(1,
                           "Try using something with the soulstone. That is, click on the stone with an item under your "
                           "cursor.\n");
@@ -822,12 +822,11 @@ int SoulstoneKind::use(Character c, Item it) const
         return 0;
     }
 
-    if (world.items[in2].driver == IDR_SOULSTONE) {
-        world.items[in].data[IDD_SOUL_EXP] += RANDOM(world.items[in2].data[IDD_SOUL_EXP] + 1);
-        rank = Ranks::rank_of(world.items[in].data[IDD_SOUL_EXP]);
-        world.items[in].data[IDD_SOUL_RANK] = rank;
-        sprintf(world.items[in].description, "Level %d soulstone, holding %d exp.", rank,
-                world.items[in].data[IDD_SOUL_EXP]);
+    if (Item(in2)->driver == IDR_SOULSTONE) {
+        Item(in)->data[IDD_SOUL_EXP] += RANDOM(Item(in2)->data[IDD_SOUL_EXP] + 1);
+        rank = Ranks::rank_of(Item(in)->data[IDD_SOUL_EXP]);
+        Item(in)->data[IDD_SOUL_RANK] = rank;
+        sprintf(Item(in)->description, "Level %d soulstone, holding %d exp.", rank, Item(in)->data[IDD_SOUL_EXP]);
 
         if (rank > 20) {
             Character(cn).log(1, "That's as high as they go.\n");
@@ -838,18 +837,18 @@ int SoulstoneKind::use(Character c, Item it) const
         return 1;
     }
 
-    switch (world.items[in2].temp) {
+    switch (Item(in2)->temp) {
     case 18:
         in = soultransform(cn, in, in2, 101);
-        world.items[in].hp[0] += 10;
+        Item(in)->hp[0] += 10;
         return 1; // red flower
     case 46:
         in = soultransform(cn, in, in2, 102);
-        world.items[in].mana[0] += 10;
+        Item(in)->mana[0] += 10;
         return 1; // purple flower
     case 91:
         in = soulrepair(cn, in, in2);
-        world.items[in].max_age[1] *= 4;
+        Item(in)->max_age[1] *= 4;
         return 1; // torch
     case 100:
         in = soultransform(cn, in, in2, 102);
@@ -857,11 +856,11 @@ int SoulstoneKind::use(Character c, Item it) const
 
     case 101:
         souldestroy(cn, in);
-        world.items[in].hp[0] += 10;
+        Item(in)->hp[0] += 10;
         return 1; // healing potion
     case 102:
         souldestroy(cn, in);
-        world.items[in].mana[0] += 10;
+        Item(in)->mana[0] += 10;
         return 1; // mana potion
 
     case 27:

@@ -87,13 +87,13 @@ const char *racename(int kin)
 /* "active" as the lists show it: online and not hidden */
 bool shown_active(int cn)
 {
-    return world.chars[cn].used == USE_ACTIVE && !(world.chars[cn].flags & (CF_INVISIBLE | CF_NOWHO));
+    return Character(cn)->used == USE_ACTIVE && !(Character(cn)->flags & (CF_INVISIBLE | CF_NOWHO));
 }
 
 /* one entry of a player list; <extra> = more "key": value pairs */
 std::string entry(int cn, bool active, const std::string &extra = "")
 {
-    const struct character &c = world.chars[cn];
+    const struct character &c = Character(cn).rec();
 
     return "{\"cn\":" + std::to_string(cn) + ",\"name\":" + jstr(c.name, sizeof(c.name)) +
            ",\"race\":" + jstr(racename(c.kindred), 40) +
@@ -113,7 +113,7 @@ std::string list(const char *key, const std::vector<std::string> &entries)
 
 bool listed_player(int n)
 {
-    const struct character &c = world.chars[n];
+    const struct character &c = Character(n).rec();
 
     return c.used != USE_EMPTY && (c.flags & CF_PLAYER);
 }
@@ -175,7 +175,7 @@ ApiReply who(void)
     std::vector<std::string> e;
 
     for (int n = 1; n < MAXCHARS && (int)e.size() < MAX_LISTED; n++) {
-        const struct character &c = world.chars[n];
+        const struct character &c = Character(n).rec();
 
         if (c.used != USE_ACTIVE || !(c.flags & CF_PLAYER) || (c.flags & (CF_INVISIBLE | CF_NOLIST | CF_NOWHO))) {
             continue;
@@ -190,7 +190,7 @@ ApiReply gods_or_staff(bool gods)
     std::vector<std::string> e;
 
     for (int n = 1; n < MAXCHARS && (int)e.size() < MAX_LISTED; n++) {
-        const struct character &c = world.chars[n];
+        const struct character &c = Character(n).rec();
 
         if (!listed_player(n)) {
             continue;
@@ -206,7 +206,7 @@ ApiReply gods_or_staff(bool gods)
 /* the players top/xtop/dtop consider */
 bool rankable(int n, int srank)
 {
-    const struct character &c = world.chars[n];
+    const struct character &c = Character(n).rec();
 
     return listed_player(n) && !(c.flags & (CF_GOD | CF_NOLIST)) && (!srank || Ranks::rank_of(c.points_tot) == srank);
 }
@@ -218,7 +218,7 @@ ApiReply top(void)
 
     for (int n = 1; n < MAXCHARS; n++) {
         if (rankable(n, 0)) {
-            insert_top(best, world.chars[n].points_tot, n, false);
+            insert_top(best, Character(n)->points_tot, n, false);
         }
     }
     for (auto &b : best) {
@@ -234,7 +234,7 @@ ApiReply xtop(int srank)
 
     for (int n = 1; n < MAXCHARS; n++) {
         if (rankable(n, srank)) {
-            const struct character &c = world.chars[n];
+            const struct character &c = Character(n).rec();
             int ppm = (c.points_tot + 1) / (int)((c.total_online_time / TICKS / 60) + 1);
 
             insert_top(best, ppm, n, false);
@@ -253,7 +253,7 @@ ApiReply dtop(int srank)
 
     for (int n = 1; n < MAXCHARS; n++) {
         if (rankable(n, srank)) {
-            const struct character &c = world.chars[n];
+            const struct character &c = Character(n).rec();
 
             insert_top(best, (long long)c.data[CHD_DEATHS] + c.data[CHD_SAVED], n, true);
         }
@@ -266,10 +266,10 @@ ApiReply dtop(int srank)
 
 ApiReply char_page(int cn)
 {
-    if (cn <= 0 || cn >= MAXCHARS || !(world.chars[cn].flags & CF_PLAYER)) {
+    if (cn <= 0 || cn >= MAXCHARS || !(Character(cn)->flags & CF_PLAYER)) {
         return ApiReply{404, "{\"error\":\"no such player\"}"};
     }
-    const struct character &c = world.chars[cn];
+    const struct character &c = Character(cn).rec();
     std::string out = "{\"cn\":" + std::to_string(cn) + ",\"name\":" + jstr(c.name, sizeof(c.name)) +
                       ",\"rank\":" + jstr(rank_name[Ranks::rank_of(c.points_tot)], 40) +
                       ",\"description\":" + jstr(c.description, sizeof(c.description)) +
@@ -308,12 +308,12 @@ ApiReply hog(void)
     std::vector<std::string> e;
 
     for (int n = 1; n < MAXCHARS; n++) {
-        if (world.chars[n].used != USE_EMPTY) {
-            insert_top(best, world.chars[n].data[HOG_SLOT], n, false);
+        if (Character(n)->used != USE_EMPTY) {
+            insert_top(best, Character(n)->data[HOG_SLOT], n, false);
         }
     }
     for (auto &b : best) {
-        const struct character &c = world.chars[b.second];
+        const struct character &c = Character(b.second).rec();
 
         e.push_back("{\"cn\":" + std::to_string(b.second) + ",\"name\":" + jstr(c.name, sizeof(c.name)) +
                     ",\"time\":" + std::to_string(b.first) + "}");

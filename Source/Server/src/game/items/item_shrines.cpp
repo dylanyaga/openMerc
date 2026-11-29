@@ -134,22 +134,22 @@ int ShrineKind::use(Character c, Item it) const
         }
 
         if (val >= rank * 64) {
-            //                      world.chars[cn].luck+=64;
+            //                      Character(cn)->luck+=64;
             c.log(1, "The gods are madly in love with your offer.\n");
         } else if (val >= rank * 32) {
-            //                      world.chars[cn].luck+=32;
+            //                      Character(cn)->luck+=32;
             c.log(1, "The gods love your offer very much.\n");
         } else if (val >= rank * 16) {
-            //                      world.chars[cn].luck+=16;
+            //                      Character(cn)->luck+=16;
             c.log(1, "The gods love your offer.\n");
         } else if (val >= rank * 8) {
-            //                      world.chars[cn].luck+=8;
+            //                      Character(cn)->luck+=8;
             c.log(1, "The gods are very pleased with your offer.\n");
         } else if (val >= rank * 4) {
-            //                      world.chars[cn].luck+=4;
+            //                      Character(cn)->luck+=4;
             c.log(1, "The gods are pleased with your offer.\n");
         } else if (val >= rank * 2) {
-            //                      world.chars[cn].luck+=2;
+            //                      Character(cn)->luck+=2;
             c.log(1, "The gods deemed your offer apropriate.\n");
         } else {
             c.log(1, "The gods accepted your offer.\n");
@@ -389,82 +389,82 @@ int Lab8MoneyShrineKind::use(Character c, Item it) const
 
 static void change_to_archtemplar(int cn)
 {
-    if (world.chars[cn].attrib[AT_AGIL][0] < 90) {
+    if (Character(cn)->attrib[AT_AGIL][0] < 90) {
         Character(cn).log(1, "Your agility is too low. There is still room for improvement.\n");
         return;
     }
-    if (world.chars[cn].attrib[AT_STREN][0] < 90) {
+    if (Character(cn)->attrib[AT_STREN][0] < 90) {
         Character(cn).log(1, "Your strength is too low. There is still room for improvement.\n");
         return;
     }
 
-    if (world.chars[cn].kindred & KIN_MALE) {
+    if (Character(cn)->kindred & KIN_MALE) {
         god_minor_racechange(cn, 544);
     } else {
         god_minor_racechange(cn, 549);
     }
 
-    Character(cn).log(1, "You are truly worthy to become a Archtemplar. Congratulations, %s.\n", world.chars[cn].name);
+    Character(cn).log(1, "You are truly worthy to become a Archtemplar. Congratulations, %s.\n", Character(cn)->name);
 }
 
 static void change_to_archharakim(int cn)
 {
-    if (world.chars[cn].attrib[AT_WILL][0] < 90) {
+    if (Character(cn)->attrib[AT_WILL][0] < 90) {
         Character(cn).log(1, "Your willpower is too low. There is still room for improvement.\n");
         return;
     }
-    if (world.chars[cn].attrib[AT_INT][0] < 90) {
+    if (Character(cn)->attrib[AT_INT][0] < 90) {
         Character(cn).log(1, "Your intuition is too low. There is still room for improvement.\n");
         return;
     }
 
-    if (world.chars[cn].kindred & KIN_MALE) {
+    if (Character(cn)->kindred & KIN_MALE) {
         god_minor_racechange(cn, 545);
     } else {
         god_minor_racechange(cn, 550);
     }
 
-    Character(cn).log(1, "You are truly worthy to become a Archharakim. Congratulations, %s.\n", world.chars[cn].name);
+    Character(cn).log(1, "You are truly worthy to become a Archharakim. Congratulations, %s.\n", Character(cn)->name);
 }
 
 static void change_to_warrior(int cn)
 {
-    if (world.chars[cn].attrib[AT_AGIL][0] < 60) {
+    if (Character(cn)->attrib[AT_AGIL][0] < 60) {
         Character(cn).log(1, "Your agility is too low. There is still room for improvement.\n");
         return;
     }
-    if (world.chars[cn].attrib[AT_STREN][0] < 60) {
+    if (Character(cn)->attrib[AT_STREN][0] < 60) {
         Character(cn).log(1, "Your strength is too low. There is still room for improvement.\n");
         return;
     }
 
-    if (world.chars[cn].kindred & KIN_MALE) {
+    if (Character(cn)->kindred & KIN_MALE) {
         god_minor_racechange(cn, 547);
     } else {
         god_minor_racechange(cn, 552);
     }
 
-    Character(cn).log(1, "You are truly worthy to become a Warrior. Congratulations, %s.\n", world.chars[cn].name);
+    Character(cn).log(1, "You are truly worthy to become a Warrior. Congratulations, %s.\n", Character(cn)->name);
 }
 
 static void change_to_sorcerer(int cn)
 {
-    if (world.chars[cn].attrib[AT_WILL][0] < 60) {
+    if (Character(cn)->attrib[AT_WILL][0] < 60) {
         Character(cn).log(1, "Your willpower is too low. There is still room for improvement.\n");
         return;
     }
-    if (world.chars[cn].attrib[AT_INT][0] < 60) {
+    if (Character(cn)->attrib[AT_INT][0] < 60) {
         Character(cn).log(1, "Your intuition is too low. There is still room for improvement.\n");
         return;
     }
 
-    if (world.chars[cn].kindred & KIN_MALE) {
+    if (Character(cn)->kindred & KIN_MALE) {
         god_minor_racechange(cn, 546);
     } else {
         god_minor_racechange(cn, 551);
     }
 
-    Character(cn).log(1, "You are truly worthy to become a Sorcerer. Congratulations, %s.\n", world.chars[cn].name);
+    Character(cn).log(1, "You are truly worthy to become a Sorcerer. Congratulations, %s.\n", Character(cn)->name);
 }
 
 int ShrineOfChangeKind::use(Character c, Item it) const

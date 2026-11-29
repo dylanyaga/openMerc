@@ -24,54 +24,54 @@ int item_age(int in)
 {
     int act, st;
 
-    if (world.items[in].active) {
+    if (Item(in)->active) {
         act = 1;
     } else {
         act = 0;
     }
 
-    if ((world.items[in].max_age[act] && world.items[in].current_age[act] > world.items[in].max_age[act]) ||
-        (world.items[in].max_damage && world.items[in].current_damage > world.items[in].max_damage)) {
-        world.items[in].flags |= IF_UPDATE;
+    if ((Item(in)->max_age[act] && Item(in)->current_age[act] > Item(in)->max_age[act]) ||
+        (Item(in)->max_damage && Item(in)->current_damage > Item(in)->max_damage)) {
+        Item(in)->flags |= IF_UPDATE;
 
-        world.items[in].current_damage = 0;
+        Item(in)->current_damage = 0;
 
-        world.items[in].current_age[0] = 0;
-        world.items[in].current_age[1] = 0;
+        Item(in)->current_age[0] = 0;
+        Item(in)->current_age[1] = 0;
 
-        world.items[in].damage_state++;
+        Item(in)->damage_state++;
 
-        world.items[in].value /= 2;
+        Item(in)->value /= 2;
 
-        if (world.items[in].damage_state > 1) {
-            st = max(0, 4 - world.items[in].damage_state);
+        if (Item(in)->damage_state > 1) {
+            st = max(0, 4 - Item(in)->damage_state);
 
-            if (world.items[in].armor[0] > st) {
-                world.items[in].armor[0]--;
+            if (Item(in)->armor[0] > st) {
+                Item(in)->armor[0]--;
             }
-            if (world.items[in].armor[1] > st) {
-                world.items[in].armor[1]--;
+            if (Item(in)->armor[1] > st) {
+                Item(in)->armor[1]--;
             }
 
-            if (world.items[in].weapon[0] > st * 2) {
-                world.items[in].weapon[0]--;
-                if (world.items[in].weapon[0] > 0) {
-                    world.items[in].weapon[0]--;
+            if (Item(in)->weapon[0] > st * 2) {
+                Item(in)->weapon[0]--;
+                if (Item(in)->weapon[0] > 0) {
+                    Item(in)->weapon[0]--;
                 }
             }
-            if (world.items[in].weapon[1] > st * 2) {
-                world.items[in].weapon[1]--;
-                if (world.items[in].weapon[1] > 0) {
-                    world.items[in].weapon[1]--;
+            if (Item(in)->weapon[1] > st * 2) {
+                Item(in)->weapon[1]--;
+                if (Item(in)->weapon[1] > 0) {
+                    Item(in)->weapon[1]--;
                 }
             }
         }
 
-        if (world.items[in].max_age[0]) {
-            world.items[in].sprite[0]++;
+        if (Item(in)->max_age[0]) {
+            Item(in)->sprite[0]++;
         }
-        if (world.items[in].max_age[1]) {
-            world.items[in].sprite[1]++;
+        if (Item(in)->max_age[1]) {
+            Item(in)->sprite[1]++;
         }
 
         return 1;
@@ -79,10 +79,9 @@ int item_age(int in)
 
     // expire no-age items in one jump after thirty minutes
     // lag scrolls vanish after 60 seconds
-    if (!world.items[in].max_age[act] &&
-        (world.items[in].current_age[act] > TICKS * 60 * 30 ||
-         (world.items[in].temp == IT_LAGSCROLL && world.items[in].current_age[act] > TICKS * 60 * 2))) {
-        world.items[in].damage_state = 5;
+    if (!Item(in)->max_age[act] && (Item(in)->current_age[act] > TICKS * 60 * 30 ||
+                                    (Item(in)->temp == IT_LAGSCROLL && Item(in)->current_age[act] > TICKS * 60 * 2))) {
+        Item(in)->damage_state = 5;
         return 1;
     }
 
@@ -93,21 +92,21 @@ void item_damage_worn(int cn, int n, int dam)
 {
     int in;
 
-    if ((in = world.chars[cn].worn[n]) != 0 && world.items[in].max_damage) {
-        world.items[in].current_damage += dam;
+    if ((in = Character(cn)->worn[n]) != 0 && Item(in)->max_damage) {
+        Item(in)->current_damage += dam;
         if (item_age(in)) {
-            if (world.items[in].damage_state == 1) {
-                Character(cn).log(1, "The %s you are using is showing signs of use.\n", world.items[in].reference);
-            } else if (world.items[in].damage_state == 2) {
-                Character(cn).log(1, "The %s you are using was slightly damaged.\n", world.items[in].reference);
-            } else if (world.items[in].damage_state == 3) {
-                Character(cn).log(1, "The %s you are using was damaged.\n", world.items[in].reference);
-            } else if (world.items[in].damage_state == 4) {
-                Character(cn).log(0, "The %s you are using was badly damaged.\n", world.items[in].reference);
-            } else if (world.items[in].damage_state == 5) {
-                world.chars[cn].worn[n] = 0;
-                world.items[in].used = USE_EMPTY;
-                Character(cn).log(0, "The %s you were using was destroyed.\n", world.items[in].reference);
+            if (Item(in)->damage_state == 1) {
+                Character(cn).log(1, "The %s you are using is showing signs of use.\n", Item(in)->reference);
+            } else if (Item(in)->damage_state == 2) {
+                Character(cn).log(1, "The %s you are using was slightly damaged.\n", Item(in)->reference);
+            } else if (Item(in)->damage_state == 3) {
+                Character(cn).log(1, "The %s you are using was damaged.\n", Item(in)->reference);
+            } else if (Item(in)->damage_state == 4) {
+                Character(cn).log(0, "The %s you are using was badly damaged.\n", Item(in)->reference);
+            } else if (Item(in)->damage_state == 5) {
+                Character(cn)->worn[n] = 0;
+                Item(in)->used = USE_EMPTY;
+                Character(cn).log(0, "The %s you were using was destroyed.\n", Item(in)->reference);
             }
             Character(cn).update();
         }
@@ -118,21 +117,21 @@ void item_damage_citem(int cn, int dam)
 {
     int in;
 
-    if ((in = world.chars[cn].citem) != 0 && !(in & 0x80000000) && world.items[in].max_damage) {
-        world.items[in].current_damage += dam;
+    if ((in = Character(cn)->citem) != 0 && !(in & 0x80000000) && Item(in)->max_damage) {
+        Item(in)->current_damage += dam;
         if (item_age(in)) {
-            if (world.items[in].damage_state == 1) {
-                Character(cn).log(1, "The %s you are using is showing signs of use.\n", world.items[in].reference);
-            } else if (world.items[in].damage_state == 2) {
-                Character(cn).log(1, "The %s you are using was slightly damaged.\n", world.items[in].reference);
-            } else if (world.items[in].damage_state == 3) {
-                Character(cn).log(1, "The %s you are using was damaged.\n", world.items[in].reference);
-            } else if (world.items[in].damage_state == 4) {
-                Character(cn).log(0, "The %s you are using was badly damaged.\n", world.items[in].reference);
-            } else if (world.items[in].damage_state == 5) {
-                world.chars[cn].citem = 0;
-                world.items[in].used = USE_EMPTY;
-                Character(cn).log(0, "The %s you were using was destroyed.\n", world.items[in].reference);
+            if (Item(in)->damage_state == 1) {
+                Character(cn).log(1, "The %s you are using is showing signs of use.\n", Item(in)->reference);
+            } else if (Item(in)->damage_state == 2) {
+                Character(cn).log(1, "The %s you are using was slightly damaged.\n", Item(in)->reference);
+            } else if (Item(in)->damage_state == 3) {
+                Character(cn).log(1, "The %s you are using was damaged.\n", Item(in)->reference);
+            } else if (Item(in)->damage_state == 4) {
+                Character(cn).log(0, "The %s you are using was badly damaged.\n", Item(in)->reference);
+            } else if (Item(in)->damage_state == 5) {
+                Character(cn)->citem = 0;
+                Item(in)->used = USE_EMPTY;
+                Character(cn).log(0, "The %s you were using was destroyed.\n", Item(in)->reference);
             }
         }
     }
@@ -163,17 +162,17 @@ static void lightage(int in, int multi)
 {
     int m, cn, light, act;
 
-    if ((cn = world.items[in].carried) != 0) {
-        m = world.chars[cn].x + world.chars[cn].y * MAPX;
+    if ((cn = Item(in)->carried) != 0) {
+        m = Character(cn)->x + Character(cn)->y * MAPX;
     } else {
-        m = world.items[in].x + world.items[in].y * MAPX;
+        m = Item(in)->x + Item(in)->y * MAPX;
     }
 
     if (m < 1 || m >= MAPX * MAPY) {
         return;
     }
 
-    light = world.map[m].light;
+    light = Tile(m)->light;
     if (light < 1) {
         return;
     }
@@ -183,13 +182,13 @@ static void lightage(int in, int multi)
 
     light *= multi;
 
-    if (world.items[in].active) {
+    if (Item(in)->active) {
         act = 1;
     } else {
         act = 0;
     }
 
-    world.items[in].current_age[act] += light * 2;
+    Item(in)->current_age[act] += light * 2;
 }
 
 /* CS, 991114: age messages for ice stuff and other stuff */
@@ -198,9 +197,9 @@ static void age_message(int cn, int in, const char *where)
     const char *msg = "whatzit";
     int font = 1;
 
-    if (world.items[in].driver == IDR_ICE) // ice egg or cloak
+    if (Item(in)->driver == IDR_ICE) // ice egg or cloak
     {
-        switch (world.items[in].damage_state) {
+        switch (Item(in)->damage_state) {
         case 1:
             msg = "The %s %s is beginning to melt.\n";
             break;
@@ -220,7 +219,7 @@ static void age_message(int cn, int in, const char *where)
         }
     } else // anything else
     {
-        switch (world.items[in].damage_state) {
+        switch (Item(in)->damage_state) {
         case 1:
             msg = "The %s %s is showing signs of age.\n";
             break;
@@ -239,7 +238,7 @@ static void age_message(int cn, int in, const char *where)
             msg = "The %s %s was so old and battered that it finally vanished.\n";
         }
     }
-    Character(cn).log(font, msg, world.items[in].reference, where);
+    Character(cn).log(font, msg, Item(in)->reference, where);
 }
 
 void ItemTicker::age_carried(Character c)
@@ -257,30 +256,29 @@ void ItemTicker::age_carried(Character c)
     clock4++;
     /* age items in backpack */
     for (n = 0; n < 40; n++) {
-        in = world.chars[cn].item[n];
+        in = Character(cn)->item[n];
         if (in) {
-            if (world.items[in].active) {
+            if (Item(in)->active) {
                 act = 1;
             } else {
                 act = 0;
             }
 
-            if ((act == 0 && (world.items[in].flags & IF_ALWAYSEXP1)) ||
-                (act == 1 && (world.items[in].flags & IF_ALWAYSEXP2))) {
+            if ((act == 0 && (Item(in)->flags & IF_ALWAYSEXP1)) || (act == 1 && (Item(in)->flags & IF_ALWAYSEXP2))) {
                 // ice cloak ages more slowly when not worn or held
-                if (world.items[in].driver == IDR_ICE && (clock4 % 4 != 0)) {
+                if (Item(in)->driver == IDR_ICE && (clock4 % 4 != 0)) {
                     continue;
                 }
-                world.items[in].current_age[act]++;
-                if (world.items[in].flags & IF_LIGHTAGE) {
+                Item(in)->current_age[act]++;
+                if (Item(in)->flags & IF_LIGHTAGE) {
                     lightage(in, 1);
                 }
                 if (item_age(in)) {
                     must_update = 1;
                     age_message(cn, in, "in your backpack");
-                    if (world.items[in].damage_state == 5) {
-                        world.chars[cn].item[n] = 0;
-                        world.items[in].used = USE_EMPTY;
+                    if (Item(in)->damage_state == 5) {
+                        Character(cn)->item[n] = 0;
+                        Item(in)->used = USE_EMPTY;
                     }
                 }
             }
@@ -289,26 +287,25 @@ void ItemTicker::age_carried(Character c)
 
     /* age items in inventory */
     for (n = 0; n < 20; n++) {
-        in = world.chars[cn].worn[n];
+        in = Character(cn)->worn[n];
         if (in) {
-            if (world.items[in].active) {
+            if (Item(in)->active) {
                 act = 1;
             } else {
                 act = 0;
             }
 
-            if ((act == 0 && (world.items[in].flags & IF_ALWAYSEXP1)) ||
-                (act == 1 && (world.items[in].flags & IF_ALWAYSEXP2))) {
-                world.items[in].current_age[act]++;
-                if (world.items[in].flags & IF_LIGHTAGE) {
+            if ((act == 0 && (Item(in)->flags & IF_ALWAYSEXP1)) || (act == 1 && (Item(in)->flags & IF_ALWAYSEXP2))) {
+                Item(in)->current_age[act]++;
+                if (Item(in)->flags & IF_LIGHTAGE) {
                     lightage(in, 1);
                 }
                 if (item_age(in)) {
                     must_update = 1;
-                    if (world.items[in].damage_state == 5) {
+                    if (Item(in)->damage_state == 5) {
                         age_message(cn, in, "you were using");
-                        world.chars[cn].worn[n] = 0;
-                        world.items[in].used = USE_EMPTY;
+                        Character(cn)->worn[n] = 0;
+                        Item(in)->used = USE_EMPTY;
                     } else {
                         age_message(cn, in, "you are using");
                     }
@@ -318,26 +315,25 @@ void ItemTicker::age_carried(Character c)
     }
 
     /* age item under mouse cursor (held) */
-    in = world.chars[cn].citem;
+    in = Character(cn)->citem;
     if (in && !(in & 0x80000000)) {
-        if (world.items[in].active) {
+        if (Item(in)->active) {
             act = 1;
         } else {
             act = 0;
         }
 
-        if ((act == 0 && (world.items[in].flags & IF_ALWAYSEXP1)) ||
-            (act == 1 && (world.items[in].flags & IF_ALWAYSEXP2))) {
-            world.items[in].current_age[act]++;
-            if (world.items[in].flags & IF_LIGHTAGE) {
+        if ((act == 0 && (Item(in)->flags & IF_ALWAYSEXP1)) || (act == 1 && (Item(in)->flags & IF_ALWAYSEXP2))) {
+            Item(in)->current_age[act]++;
+            if (Item(in)->flags & IF_LIGHTAGE) {
                 lightage(in, 1);
             }
             if (item_age(in)) {
                 must_update = 1;
-                if (world.items[in].damage_state == 5) {
+                if (Item(in)->damage_state == 5) {
                     age_message(cn, in, "you were using");
-                    world.chars[cn].citem = 0;
-                    world.items[in].used = USE_EMPTY;
+                    Character(cn)->citem = 0;
+                    Item(in)->used = USE_EMPTY;
                 } else {
                     age_message(cn, in, "you are using");
                 }
@@ -353,18 +349,18 @@ static int may_deactivate(int in)
 {
     int n, m, in2;
 
-    if (world.items[in].driver != IDR_CREATEITEM) {
+    if (Item(in)->driver != IDR_CREATEITEM) {
         return 1;
     }
 
     for (n = 1; n < 10; n++) {
-        if ((m = world.items[in].data[n]) == 0) {
+        if ((m = Item(in)->data[n]) == 0) {
             return 1;
         }
-        if ((in2 = world.map[m].it) == 0) {
+        if ((in2 = Tile(m)->it) == 0) {
             return 0;
         }
-        if (world.items[in2].driver != IDR_MINEWALLFAST) {
+        if (Item(in2)->driver != IDR_MINEWALLFAST) {
             return 0;
         }
     }
@@ -375,7 +371,7 @@ static void spiderweb(int in)
 {
     int n, cn;
 
-    if (world.items[in].active) {
+    if (Item(in)->active) {
         return;
     }
     if (RANDOM(60)) {
@@ -383,23 +379,23 @@ static void spiderweb(int in)
     }
 
     for (n = 1; n < 4; n++) {
-        if ((cn = world.items[in].data[n]) == 0 || world.chars[cn].data[0] != in || world.chars[cn].used == USE_EMPTY ||
-            (world.chars[cn].flags & CF_BODY)) {
+        if ((cn = Item(in)->data[n]) == 0 || Character(cn)->data[0] != in || Character(cn)->used == USE_EMPTY ||
+            (Character(cn)->flags & CF_BODY)) {
             cn = Npc::spawn(CT_SPIDER1ST + RANDOM(3), 0).nr();
             if (!cn) {
                 continue;
             }
-            world.chars[cn].flags &= ~CF_RESPAWN;
-            world.chars[cn].data[0] = in;
-            world.chars[cn].data[NPD_RESTPOS] = world.items[in].x + world.items[in].y * MAPX;
-            world.chars[cn].data[NPD_RANDWALK] = TICKS * 60 * 2;
-            world.chars[cn].data[NPD_RANDWALKDIST] = 8;
-            world.chars[cn].dir = 1;
-            if (!Character(cn).place_near(world.items[in].x, world.items[in].y)) {
+            Character(cn)->flags &= ~CF_RESPAWN;
+            Character(cn)->data[0] = in;
+            Character(cn)->data[NPD_RESTPOS] = Item(in)->x + Item(in)->y * MAPX;
+            Character(cn)->data[NPD_RANDWALK] = TICKS * 60 * 2;
+            Character(cn)->data[NPD_RANDWALKDIST] = 8;
+            Character(cn)->dir = 1;
+            if (!Character(cn).place_near(Item(in)->x, Item(in)->y)) {
                 Character(cn).destroy_items();
-                world.chars[cn].used = USE_EMPTY;
+                Character(cn)->used = USE_EMPTY;
             } else {
-                world.items[in].data[n] = cn;
+                Item(in)->data[n] = cn;
             }
             break;
         }
@@ -410,7 +406,7 @@ static void greenlingball(int in)
 {
     int n, cn;
 
-    if (world.items[in].active) {
+    if (Item(in)->active) {
         return;
     }
     if (RANDOM(20)) {
@@ -418,23 +414,23 @@ static void greenlingball(int in)
     }
 
     for (n = 1; n < 4; n++) {
-        if ((cn = world.items[in].data[n]) == 0 || world.chars[cn].data[0] != in || world.chars[cn].used == USE_EMPTY ||
-            (world.chars[cn].flags & CF_BODY)) {
-            cn = Npc::spawn(CT_GREENLING1ST + world.items[in].data[IDD_GREENBALL_KIND], 0).nr();
+        if ((cn = Item(in)->data[n]) == 0 || Character(cn)->data[0] != in || Character(cn)->used == USE_EMPTY ||
+            (Character(cn)->flags & CF_BODY)) {
+            cn = Npc::spawn(CT_GREENLING1ST + Item(in)->data[IDD_GREENBALL_KIND], 0).nr();
             if (!cn) {
                 continue;
             }
-            world.chars[cn].flags &= ~CF_RESPAWN;
-            world.chars[cn].data[0] = in;
-            world.chars[cn].data[NPD_RESTPOS] = world.items[in].x + world.items[in].y * MAPX;
-            world.chars[cn].data[NPD_RANDWALK] = TICKS * 60 * 2;
-            world.chars[cn].data[NPD_RANDWALKDIST] = 8;
-            world.chars[cn].dir = 1;
-            if (!Character(cn).place_near(world.items[in].x, world.items[in].y)) {
+            Character(cn)->flags &= ~CF_RESPAWN;
+            Character(cn)->data[0] = in;
+            Character(cn)->data[NPD_RESTPOS] = Item(in)->x + Item(in)->y * MAPX;
+            Character(cn)->data[NPD_RANDWALK] = TICKS * 60 * 2;
+            Character(cn)->data[NPD_RANDWALKDIST] = 8;
+            Character(cn)->dir = 1;
+            if (!Character(cn).place_near(Item(in)->x, Item(in)->y)) {
                 Character(cn).destroy_items();
-                world.chars[cn].used = USE_EMPTY;
+                Character(cn)->used = USE_EMPTY;
             } else {
-                world.items[in].data[n] = cn;
+                Item(in)->data[n] = cn;
             }
             break;
         }
@@ -454,101 +450,101 @@ void ItemTicker::expire_row(void)
     int x, in, m, act, cn;
 
     for (x = 0, m = y * MAPX; x < MAPX; x++, m++) {
-        if ((in = world.map[m].it) != 0) {
-            if ((world.items[in].flags & IF_REACTIVATE) && !world.items[in].active) {
-                if (!world.map[m].ch && !world.map[m].to_ch) {
-                    world.items[in].active = world.items[in].duration;
-                    if (world.items[in].light[0] != world.items[in].light[1]) {
-                        game().map.add_light(x, y, world.items[in].light[1] - world.items[in].light[0]);
+        if ((in = Tile(m)->it) != 0) {
+            if ((Item(in)->flags & IF_REACTIVATE) && !Item(in)->active) {
+                if (!Tile(m)->ch && !Tile(m)->to_ch) {
+                    Item(in)->active = Item(in)->duration;
+                    if (Item(in)->light[0] != Item(in)->light[1]) {
+                        game().map.add_light(x, y, Item(in)->light[1] - Item(in)->light[0]);
                     }
                 }
             }
             // active and expire
-            if (world.items[in].active && world.items[in].active != 0xffffffff) {
-                if (world.items[in].active <= EXP_TIME) {
-                    if (may_deactivate(in) && !world.map[m].ch && !world.map[m].to_ch) {
+            if (Item(in)->active && Item(in)->active != 0xffffffff) {
+                if (Item(in)->active <= EXP_TIME) {
+                    if (may_deactivate(in) && !Tile(m)->ch && !Tile(m)->to_ch) {
                         Item(in).use(Character(), false);
-                        world.items[in].active = 0;
-                        if (world.items[in].light[0] != world.items[in].light[1]) {
-                            game().map.add_light(x, y, world.items[in].light[0] - world.items[in].light[1]);
+                        Item(in)->active = 0;
+                        if (Item(in)->light[0] != Item(in)->light[1]) {
+                            game().map.add_light(x, y, Item(in)->light[0] - Item(in)->light[1]);
                         }
                     }
                 } else {
-                    world.items[in].active -= EXP_TIME;
+                    Item(in)->active -= EXP_TIME;
                 }
             }
 
             // legacy drivers, replace by IF_EXPIREPROC!
-            if (world.items[in].driver == IDR_PENTAGRAM) {
+            if (Item(in)->driver == IDR_PENTAGRAM) {
                 pentagram(in);
             }
-            if (world.items[in].driver == IDR_SPIDERWEB) {
+            if (Item(in)->driver == IDR_SPIDERWEB) {
                 spiderweb(in);
             }
-            if (world.items[in].driver == IDR_GREENBALL) {
+            if (Item(in)->driver == IDR_GREENBALL) {
                 greenlingball(in);
             }
 
-            if (world.items[in].flags & IF_EXPIREPROC) {
+            if (Item(in)->flags & IF_EXPIREPROC) {
                 Item(in).expire();
             }
 
-            if (!(world.items[in].flags & IF_TAKE) && world.items[in].driver != IDR_TOMB) {
+            if (!(Item(in)->flags & IF_TAKE) && Item(in)->driver != IDR_TOMB) {
                 goto noexpire;
             }
-            if ((world.map[m].flags & MF_NOEXPIRE) && world.items[in].driver != IDR_TOMB) {
+            if ((Tile(m)->flags & MF_NOEXPIRE) && Item(in)->driver != IDR_TOMB) {
                 goto noexpire; // yuck!
             }
-            if (world.items[in].driver == IDR_TRAP) {
+            if (Item(in)->driver == IDR_TRAP) {
                 goto noexpire;
             }
 
-            if (world.items[in].flags & IF_NOEXPIRE) {
+            if (Item(in)->flags & IF_NOEXPIRE) {
                 goto noexpire;
             }
 
-            if (world.items[in].active) {
+            if (Item(in)->active) {
                 act = 1;
             } else {
                 act = 0;
             }
 
-            world.items[in].current_age[act] += EXP_TIME; // each place is only checked every MAPY ticks
-                                                          // so we add MAPY instead of one
+            Item(in)->current_age[act] += EXP_TIME; // each place is only checked every MAPY ticks
+                                                    // so we add MAPY instead of one
 
-            if (world.items[in].flags & IF_LIGHTAGE) {
+            if (Item(in)->flags & IF_LIGHTAGE) {
                 lightage(in, EXP_TIME);
             }
 
-            if (item_age(in) && world.items[in].damage_state == 5) {
-                if (world.items[in].light[act]) {
-                    game().map.add_light(x, y, -world.items[in].light[act]);
+            if (item_age(in) && Item(in)->damage_state == 5) {
+                if (Item(in)->light[act]) {
+                    game().map.add_light(x, y, -Item(in)->light[act]);
                 }
-                world.map[m].it = 0;
-                world.items[in].used = USE_EMPTY;
+                Tile(m)->it = 0;
+                Item(in)->used = USE_EMPTY;
                 world.globals->expire_cnt++;
 
-                if (world.items[in].driver == IDR_TOMB) // tomb
+                if (Item(in)->driver == IDR_TOMB) // tomb
                 {
                     int co, temp;
 
-                    co = world.items[in].data[IDD_TOMB_BODY];
-                    temp = world.chars[co].temp;
+                    co = Item(in)->data[IDD_TOMB_BODY];
+                    temp = Character(co)->temp;
 
                     Character(co).destroy_items();
-                    world.chars[co].used = USE_EMPTY;
+                    Character(co)->used = USE_EMPTY;
 
-                    if (temp && (world.chars[co].flags & CF_RESPAWN)) {
+                    if (temp && (Character(co)->flags & CF_RESPAWN)) {
                         if (temp == CT_RATLINGKING || temp == CT_GREENLINGKING) {
                             fx_add_effect(FX_RESPAWNTIMER, TICKS * 60 * 20 + RANDOM(TICKS * 60 * 5),
-                                          world.char_templates[temp].x, world.char_templates[temp].y, temp);
+                                          CharTemplate(temp)->x, CharTemplate(temp)->y, temp);
                         } else {
                             fx_add_effect(FX_RESPAWNTIMER, TICKS * 60 * 1 + RANDOM(TICKS * 60 * 1),
-                                          world.char_templates[temp].x, world.char_templates[temp].y, temp);
+                                          CharTemplate(temp)->x, CharTemplate(temp)->y, temp);
                         }
-                        xlog("respawn %d (%s): YES", co, world.chars[co].name);
+                        xlog("respawn %d (%s): YES", co, Character(co)->name);
                     } else {
-                        xlog("respawn %d (%s): NO", co, world.chars[co].name);
+                        xlog("respawn %d (%s): NO", co, Character(co)->name);
                     }
                 }
             }
@@ -556,24 +552,24 @@ void ItemTicker::expire_row(void)
 
     noexpire:
         // checker
-        if ((cn = world.map[m].ch) != 0) {
-            if (world.chars[cn].x != x || world.chars[cn].y != y || world.chars[cn].used != USE_ACTIVE) {
-                xlog("map[%d,%d].ch reset from %d (%s) to 0", x, y, cn, world.chars[cn].reference);
-                world.map[m].ch = 0;
+        if ((cn = Tile(m)->ch) != 0) {
+            if (Character(cn)->x != x || Character(cn)->y != y || Character(cn)->used != USE_ACTIVE) {
+                xlog("map[%d,%d].ch reset from %d (%s) to 0", x, y, cn, Character(cn)->reference);
+                Tile(m)->ch = 0;
                 world.globals->lost_cnt++;
             }
         }
-        if ((cn = world.map[m].to_ch) != 0) {
-            if (world.chars[cn].tox != x || world.chars[cn].toy != y || world.chars[cn].used != USE_ACTIVE) {
-                xlog("map[%d,%d].to_ch reset from %d (%s) to 0", x, y, cn, world.chars[cn].reference);
-                world.map[m].to_ch = 0;
+        if ((cn = Tile(m)->to_ch) != 0) {
+            if (Character(cn)->tox != x || Character(cn)->toy != y || Character(cn)->used != USE_ACTIVE) {
+                xlog("map[%d,%d].to_ch reset from %d (%s) to 0", x, y, cn, Character(cn)->reference);
+                Tile(m)->to_ch = 0;
                 world.globals->lost_cnt++;
             }
         }
-        if ((in = world.map[m].it) != 0) {
-            if (world.items[in].x != x || world.items[in].y != y || world.items[in].used != USE_ACTIVE) {
-                xlog("map[%d,%d].it reset from %d (%s) to 0", x, y, in, world.items[in].reference);
-                world.map[m].it = 0;
+        if ((in = Tile(m)->it) != 0) {
+            if (Item(in)->x != x || Item(in)->y != y || Item(in)->used != USE_ACTIVE) {
+                xlog("map[%d,%d].it reset from %d (%s) to 0", x, y, in, Item(in)->reference);
+                Tile(m)->it = 0;
                 world.globals->lost_cnt++;
             }
         }
@@ -595,36 +591,36 @@ void ItemTicker::sweep(void)
     m = min(off + 256, MAXITEM);
 
     for (n = off; n < m; n++) {
-        if (world.items[n].used == USE_EMPTY) {
+        if (Item(n)->used == USE_EMPTY) {
             continue;
         }
         cnt++;
 
         // hack: make reset seyan swords unuable
-        if (world.items[n].driver == IDR_SEYANSWORD && !world.items[n].data[IDD_SEYANSWORD_OWNER]) {
+        if (Item(n)->driver == IDR_SEYANSWORD && !Item(n)->data[IDD_SEYANSWORD_OWNER]) {
             struct item tmp;
 
-            tmp = world.item_templates[IT_SEYANSWORD_VOID];
-            tmp.x = world.items[n].x;
-            tmp.y = world.items[n].y;
-            tmp.carried = world.items[n].carried;
+            tmp = ItemTemplate(IT_SEYANSWORD_VOID).rec();
+            tmp.x = Item(n)->x;
+            tmp.y = Item(n)->y;
+            tmp.carried = Item(n)->carried;
             tmp.temp = IT_SEYANSWORD_VOID;
-            world.items[n] = tmp;
-            world.items[n].flags |= IF_UPDATE;
+            Item(n).rec() = tmp;
+            Item(n)->flags |= IF_UPDATE;
 
-            cn = world.items[n].carried;
+            cn = Item(n)->carried;
 
             if (cn) {
                 Character(cn).update();
             }
 
-            xlog("reset sword from %s (%d)", world.chars[cn].name, cn);
+            xlog("reset sword from %s (%d)", Character(cn)->name, cn);
         }
 
-        if ((cn = world.items[n].carried) != 0) {
-            if (Character(cn).sane() && world.chars[cn].used) {
+        if ((cn = Item(n)->carried) != 0) {
+            if (Character(cn).sane() && Character(cn)->used) {
                 for (z = 0; z < 40; z++) {
-                    if (world.chars[cn].item[z] == (unsigned int)n) {
+                    if (Character(cn)->item[z] == (unsigned int)n) {
                         break;
                     }
                 }
@@ -632,22 +628,22 @@ void ItemTicker::sweep(void)
                     continue;
                 }
                 for (z = 0; z < 20; z++) {
-                    if (world.chars[cn].worn[z] == (unsigned int)n) {
+                    if (Character(cn)->worn[z] == (unsigned int)n) {
                         break;
                     }
-                    if (world.chars[cn].spell[z] == (unsigned int)n) {
+                    if (Character(cn)->spell[z] == (unsigned int)n) {
                         break;
                     }
                 }
                 if (z < 20) {
                     continue;
                 }
-                if (world.chars[cn].citem == (unsigned int)n) {
+                if (Character(cn)->citem == (unsigned int)n) {
                     continue;
                 }
-                if (world.chars[cn].flags & CF_PLAYER) {
+                if (Character(cn)->flags & CF_PLAYER) {
                     for (z = 0; z < 62; z++) {
-                        if (world.chars[cn].depot[z] == (unsigned int)n) {
+                        if (Character(cn)->depot[z] == (unsigned int)n) {
                             break;
                         }
                     }
@@ -657,14 +653,13 @@ void ItemTicker::sweep(void)
                 }
             }
         } else {
-            in2 = world.map[world.items[n].x + world.items[n].y * MAPX].it;
+            in2 = Tile(Item(n)->x + Item(n)->y * MAPX)->it;
             if (in2 == n) {
                 continue;
             }
         }
-        xlog("Garbage: Item %d (%s) (%d, %d,%d)", n, world.items[n].reference, world.items[n].carried, world.items[n].x,
-             world.items[n].y);
-        world.items[n].used = USE_EMPTY;
+        xlog("Garbage: Item %d (%s) (%d, %d,%d)", n, Item(n)->reference, Item(n)->carried, Item(n)->x, Item(n)->y);
+        Item(n)->used = USE_EMPTY;
         world.globals->gc_cnt++;
     }
     off += 256;

@@ -150,8 +150,8 @@ void Connection::end_tick(unsigned char *scratch, int scratchsize)
         }
     }
 
-    world.chars[usnr].comp_volume += olen;
-    world.chars[usnr].raw_volume += ilen;
+    Character(usnr)->comp_volume += olen;
+    Character(usnr)->raw_volume += ilen;
     tptr = 0;
 }
 

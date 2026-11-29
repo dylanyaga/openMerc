@@ -567,7 +567,7 @@ ApiReply item_drivers(void)
     std::map<int, int> items;             /* by driver: how many items in the world */
 
     for (int n = 1; n < MAXTITEM; n++) {
-        const struct item &x = world.item_templates[n];
+        const struct item &x = ItemTemplate(n).rec();
 
         if (x.used != USE_EMPTY && x.driver) {
             std::string &s = templates[x.driver];
@@ -801,7 +801,7 @@ void route_delete(const httplib::Request &req, httplib::Response &res)
         c.target = std::string(k->path) + "/" + std::to_string(id) + " (" + name_of(*k, id) + ")";
         c.before = record_json(*k, id);
         k->base()[(size_t)id * k->size] = USE_EMPTY;
-        if (is_char(*k) && (world.char_templates[id].flags & CF_RESPAWN)) {
+        if (is_char(*k) && (CharTemplate(id)->flags & CF_RESPAWN)) {
             world.globals->reset_char = id; /* as acct.cgi did */
         }
         return ApiReply{200, "{\"ok\":true}"};
@@ -825,7 +825,7 @@ void route_moa(const httplib::Request &req, httplib::Response &res)
                 if (!exists(k, id)) {
                     return ApiReply{404, "{\"error\":\"no such player\"}"};
                 }
-                const struct character &c = world.chars[id];
+                const struct character &c = Character(id).rec();
                 unsigned char buf[56];
 
                 /* as #save writes it (god.cpp god_save): cn, keys, name, and the

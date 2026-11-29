@@ -155,8 +155,8 @@ bool Pathfinder::check_target(int m) const
 {
     int in;
 
-    if (((unsigned int)world.map[m].flags & mapblock_) || world.map[m].ch || world.map[m].to_ch ||
-        ((in = world.map[m].it) && (world.items[in].flags & IF_MOVEBLOCK) && world.items[in].driver != IDR_DOOR)) {
+    if (((unsigned int)Tile(m)->flags & mapblock_) || Tile(m)->ch || Tile(m)->to_ch ||
+        ((in = Tile(m)->it) && (Item(in)->flags & IF_MOVEBLOCK) && Item(in)->driver != IDR_DOOR)) {
         return false;
     }
 

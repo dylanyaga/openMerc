@@ -23,48 +23,48 @@ int Builder::place(int nr, int x, int y)
         return 0;
     }
 
-    if (world.map[x + y * MAPX].it) {
+    if (Tile(x + y * MAPX)->it) {
         return 0;
     }
 
     xlog("build: add item %d at %d,%d", nr, x, y);
 
-    if (world.map[x + y * MAPX].fsprite) {
-        world.map[x + y * MAPX].fsprite = 0;
+    if (Tile(x + y * MAPX)->fsprite) {
+        Tile(x + y * MAPX)->fsprite = 0;
     }
 
-    if (world.item_templates[nr].flags & (IF_TAKE | IF_LOOK | IF_LOOKSPECIAL | IF_USE | IF_USESPECIAL)) {
+    if (ItemTemplate(nr)->flags & (IF_TAKE | IF_LOOK | IF_LOOKSPECIAL | IF_USE | IF_USESPECIAL)) {
         in = Item::create(nr).nr();
 
-        if (world.items[in].driver == IDR_PENTAGRAM) {
+        if (Item(in)->driver == IDR_PENTAGRAM) {
             for (n = 1, m = 0; n < MAXITEM; n++) {
-                if (world.items[n].used == USE_EMPTY) {
+                if (Item(n)->used == USE_EMPTY) {
                     continue;
                 }
-                if (world.items[n].driver == IDR_PENTAGRAM) {
-                    m = max(world.items[n].data[IDD_PENTA_NUMBER], (unsigned int)m);
+                if (Item(n)->driver == IDR_PENTAGRAM) {
+                    m = max(Item(n)->data[IDD_PENTA_NUMBER], (unsigned int)m);
                 }
             }
 
             m++;
             game().map.area_log(Character(), Character(), x, y, 1, "Respawn point %d, Level %d.\n", m, level_);
-            world.items[in].data[IDD_PENTA_NUMBER] = m;
-            world.items[in].data[IDD_PENTA_LEVEL] = level_; // difficulty level
-            world.items[in].temp = 0;                       // make sure it isnt reset when doing #reset
+            Item(in)->data[IDD_PENTA_NUMBER] = m;
+            Item(in)->data[IDD_PENTA_LEVEL] = level_; // difficulty level
+            Item(in)->temp = 0;                       // make sure it isnt reset when doing #reset
         }
 
-        world.map[x + y * MAPX].it = in;
+        Tile(x + y * MAPX)->it = in;
 
-        world.items[in].x = (short)x;
-        world.items[in].y = (short)y;
-        world.items[in].carried = 0;
+        Item(in)->x = (short)x;
+        Item(in)->y = (short)y;
+        Item(in)->carried = 0;
     } else {
-        world.map[x + y * MAPX].fsprite = world.item_templates[nr].sprite[0];
-        if (world.item_templates[nr].flags & IF_MOVEBLOCK) {
-            world.map[x + y * MAPX].flags |= MF_MOVEBLOCK;
+        Tile(x + y * MAPX)->fsprite = ItemTemplate(nr)->sprite[0];
+        if (ItemTemplate(nr)->flags & IF_MOVEBLOCK) {
+            Tile(x + y * MAPX)->flags |= MF_MOVEBLOCK;
         }
-        if (world.item_templates[nr].flags & IF_SIGHTBLOCK) {
-            world.map[x + y * MAPX].flags |= MF_SIGHTBLOCK;
+        if (ItemTemplate(nr)->flags & IF_SIGHTBLOCK) {
+            Tile(x + y * MAPX)->flags |= MF_SIGHTBLOCK;
         }
         return 0;
     }
@@ -81,7 +81,7 @@ void Builder::drop(int x, int y, int in)
     }
 
     if (in & 0x40000000) {
-        world.map[x + y * MAPX].flags ^= in & 0xfffffff;
+        Tile(x + y * MAPX)->flags ^= in & 0xfffffff;
         return;
     }
     if (in & 0x20000000) {
@@ -131,7 +131,7 @@ void Builder::drop(int x, int y, int in)
             nr = tab[RANDOM(4)];
         }
 
-        world.map[x + y * MAPX].sprite = nr;
+        Tile(x + y * MAPX)->sprite = nr;
         return;
     }
 
@@ -140,13 +140,13 @@ void Builder::drop(int x, int y, int in)
         return;
     }
 
-    if (world.items[nr].active) {
-        if (world.items[nr].light[1]) {
-            game().map.add_light(x, y, world.items[nr].light[1]);
+    if (Item(nr)->active) {
+        if (Item(nr)->light[1]) {
+            game().map.add_light(x, y, Item(nr)->light[1]);
         }
     } else {
-        if (world.items[nr].light[0]) {
-            game().map.add_light(x, y, world.items[nr].light[0]);
+        if (Item(nr)->light[0]) {
+            game().map.add_light(x, y, Item(nr)->light[0]);
         }
     }
 }
@@ -159,26 +159,26 @@ void Builder::remove(int x, int y)
         return;
     }
 
-    world.map[x + y * MAPX].fsprite = 0;
-    world.map[x + y * MAPX].flags &= ~(MF_MOVEBLOCK | MF_SIGHTBLOCK);
+    Tile(x + y * MAPX)->fsprite = 0;
+    Tile(x + y * MAPX)->flags &= ~(MF_MOVEBLOCK | MF_SIGHTBLOCK);
 
-    nr = world.map[x + y * MAPX].it;
+    nr = Tile(x + y * MAPX)->it;
     if (!nr) {
         return;
     }
 
-    if (world.items[nr].active) {
-        if (world.items[nr].light[1]) {
-            game().map.add_light(x, y, -world.items[nr].light[1]);
+    if (Item(nr)->active) {
+        if (Item(nr)->light[1]) {
+            game().map.add_light(x, y, -Item(nr)->light[1]);
         }
     } else {
-        if (world.items[nr].light[0]) {
-            game().map.add_light(x, y, -world.items[nr].light[0]);
+        if (Item(nr)->light[0]) {
+            game().map.add_light(x, y, -Item(nr)->light[0]);
         }
     }
 
-    world.items[nr].used = 0;
-    world.map[x + y * MAPX].it = 0;
+    Item(nr)->used = 0;
+    Tile(x + y * MAPX)->it = 0;
 
     xlog("build: remove item from %d,%d", x, y);
 }

@@ -41,7 +41,7 @@ void chlog(int cn, const char *format, ...)
     char *usurp = NULL;
     unsigned long long unique;
 
-    nr = world.chars[cn].player;
+    nr = Character(cn)->player;
     if (nr < 1 || nr > MAXPLAYER) {
         nr = 0;
     }
@@ -56,10 +56,10 @@ void chlog(int cn, const char *format, ...)
         unique = 0;
     }
 
-    name = world.chars[cn].name;
+    name = Character(cn)->name;
 
-    if ((co = world.chars[cn].data[CHD_USURP]) && Character(co).sane() && Character(co).is_player()) {
-        usurp = world.chars[co].name;
+    if ((co = Character(cn)->data[CHD_USURP]) && Character(co).sane() && Character(co).is_player()) {
+        usurp = Character(co)->name;
     }
 
     va_start(args, format);
@@ -67,7 +67,7 @@ void chlog(int cn, const char *format, ...)
     va_end(args);
 
     snprintf(line, sizeof(line), "%s %s%s%s(%d at %d,%d from %d.%d.%d.%d, ID=%lld): %s", name, usurp ? "[" : "",
-             usurp ? usurp : "", usurp ? "] " : "", cn, world.chars[cn].x, world.chars[cn].y, addr & 255,
+             usurp ? usurp : "", usurp ? "] " : "", cn, Character(cn)->x, Character(cn)->y, addr & 255,
              (addr >> 8) & 255, (addr >> 16) & 255, addr >> 24, unique, buf);
     /* character lines often hold what players typed: only explicit panics */
     app().log.line(line, strncmp(buf, "PANIC", 5) == 0);
@@ -87,13 +87,13 @@ void plog(int nr, const char *format, ...)
     if (cn <= 0 || cn >= MAXCHARS) {
         cn = 0;
     }
-    if (world.chars[cn].player != nr) {
+    if (Character(cn)->player != nr) {
         cn = 0;
     }
     if (cn) {
-        name = world.chars[cn].name;
-        x = world.chars[cn].x;
-        y = world.chars[cn].y;
+        name = Character(cn)->name;
+        x = Character(cn)->x;
+        y = Character(cn)->y;
     } else {
         x = 0;
         y = 0;

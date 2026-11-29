@@ -23,22 +23,22 @@ static void trap1(int cn, int in)
 {
     int n;
 
-    if ((n = world.items[in].data[IDD_TRAP_LINK])) {
-        in = world.map[n].it;
-        if (!in || world.items[in].active || world.items[in].data[0]) {
+    if ((n = Item(in)->data[IDD_TRAP_LINK])) {
+        in = Tile(n)->it;
+        if (!in || Item(in)->active || Item(in)->data[0]) {
             Character(cn).log(0, "You stepped on a trap, but nothing happened!\n");
             return;
         }
     }
 
     n = RANDOM(12);
-    in = world.chars[cn].worn[n];
+    in = Character(cn)->worn[n];
 
     if (in) {
-        Character(cn).log(0, "You triggered an acid attack. Your %s desintegrated.\n", world.items[in].name);
-        chlog(cn, "Stepped on Acid Trap, %s (t=%d) vanished", world.items[in].name, world.items[in].temp);
-        world.items[in].used = USE_EMPTY;
-        world.chars[cn].worn[n] = 0;
+        Character(cn).log(0, "You triggered an acid attack. Your %s desintegrated.\n", Item(in)->name);
+        chlog(cn, "Stepped on Acid Trap, %s (t=%d) vanished", Item(in)->name, Item(in)->temp);
+        Item(in)->used = USE_EMPTY;
+        Character(cn)->worn[n] = 0;
         Character(cn).update();
     } else {
         Character(cn).log(0, "You triggered an acid attack, but it hit only your skin.\n");
@@ -52,13 +52,13 @@ static void trap2(int cn, int tmp)
     int cc;
 
     cc = Npc::spawn(tmp, 0).nr();
-    if (!Character(cc).place_near(world.chars[cn].x, world.chars[cn].y)) {
+    if (!Character(cc).place_near(Character(cn)->x, Character(cn)->y)) {
         xlog("drop failed");
-        world.chars[cc].used = USE_EMPTY;
+        Character(cc)->used = USE_EMPTY;
         return;
     }
     Character(cc).update();
-    world.chars[cc].attack_cn = cn;
+    Character(cc)->attack_cn = cn;
 }
 
 /* traps:
@@ -67,15 +67,14 @@ static void trap2(int cn, int tmp)
 
 static void start_trap(int cn, int in)
 {
-    if (world.items[in].duration) {
-        world.items[in].active = world.items[in].duration;
-        if (world.items[in].light[0] != world.items[in].light[1] && world.items[in].x > 0) {
-            game().map.add_light(world.items[in].x, world.items[in].y,
-                                 world.items[in].light[1] - world.items[in].light[0]);
+    if (Item(in)->duration) {
+        Item(in)->active = Item(in)->duration;
+        if (Item(in)->light[0] != Item(in)->light[1] && Item(in)->x > 0) {
+            game().map.add_light(Item(in)->x, Item(in)->y, Item(in)->light[1] - Item(in)->light[0]);
         }
     }
 
-    switch (world.items[in].data[IDD_TRAP_TYPE]) {
+    switch (Item(in)->data[IDD_TRAP_TYPE]) {
     case 0:
         chlog(cn, "Stepped on Arrow Trap");
         Character(cn).log(0, "You feel a sudden pain!\n");
@@ -85,7 +84,7 @@ static void start_trap(int cn, int in)
     case 1:
         chlog(cn, "Stepped on Attack Trigger Trap");
         Character(cn).log(0, "You hear a loud croaking noise!\n");
-        game().map.area_notify(Character(cn), Character(), world.items[in].x, world.items[in].y, NT_HITME, cn, 0, 0, 0);
+        game().map.area_notify(Character(cn), Character(), Item(in)->x, Item(in)->y, NT_HITME, cn, 0, 0, 0);
         break;
 
     case 2:

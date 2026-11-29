@@ -100,10 +100,10 @@ void Profiler::report(void) const
     for (cn = 1; cn < MAXCHARS; cn++) {
         int font;
 
-        if (world.chars[cn].used == USE_EMPTY) {
+        if (Character(cn)->used == USE_EMPTY) {
             continue;
         }
-        if (!(world.chars[cn].flags & CF_PROF)) {
+        if (!(Character(cn)->flags & CF_PROF)) {
             continue;
         }
 

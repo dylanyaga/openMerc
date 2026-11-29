@@ -42,8 +42,7 @@ int admin_reset_password(const char *name, std::string &msg)
     int cn;
 
     for (cn = 1; cn < MAXCHARS; cn++) {
-        if (world.chars[cn].used && (world.chars[cn].flags & CF_PLAYER) &&
-            strcasecmp(world.chars[cn].name, name) == 0) {
+        if (Character(cn)->used && (Character(cn)->flags & CF_PLAYER) && strcasecmp(Character(cn)->name, name) == 0) {
             break;
         }
     }
@@ -57,10 +56,10 @@ int admin_reset_password(const char *name, std::string &msg)
         msg = std::string("getentropy: ") + strerror(errno);
         return 1;
     }
-    world.chars[cn].pass1 = keys[0] & 0x7fffffff; /* same range as random() */
-    world.chars[cn].pass2 = keys[1] & 0x7fffffff;
+    Character(cn)->pass1 = keys[0] & 0x7fffffff; /* same range as random() */
+    Character(cn)->pass2 = keys[1] & 0x7fffffff;
 
-    snprintf(buf, sizeof(buf), "Changed player %s (%d)'s password.", world.chars[cn].name, cn);
+    snprintf(buf, sizeof(buf), "Changed player %s (%d)'s password.", Character(cn)->name, cn);
     msg = buf;
     return 0;
 }
@@ -89,10 +88,10 @@ int admin_respawn(const char *what, bool server_running, std::string &msg)
     msg.clear();
     if (!all_digits(what)) {
         for (n = 0; n < MAXTCHARS; n++) {
-            if (world.char_templates[n].used && strstr(world.char_templates[n].name, what)) {
-                snprintf(buf, sizeof(buf), "%s%d: %s (class %d)%s", found ? "\n" : "", n, world.char_templates[n].name,
-                         world.char_templates[n].monster_class,
-                         (world.char_templates[n].flags & CF_RESPAWN) ? "" : " - does not respawn");
+            if (CharTemplate(n)->used && strstr(CharTemplate(n)->name, what)) {
+                snprintf(buf, sizeof(buf), "%s%d: %s (class %d)%s", found ? "\n" : "", n, CharTemplate(n)->name,
+                         CharTemplate(n)->monster_class,
+                         (CharTemplate(n)->flags & CF_RESPAWN) ? "" : " - does not respawn");
                 msg += buf;
                 found++;
             }
@@ -105,19 +104,19 @@ int admin_respawn(const char *what, bool server_running, std::string &msg)
     }
 
     n = atoi(what);
-    if (n < 1 || n >= MAXTCHARS || !world.char_templates[n].used) {
+    if (n < 1 || n >= MAXTCHARS || !CharTemplate(n)->used) {
         msg = std::string("there is no template ") + what;
         return 1;
     }
-    if (!(world.char_templates[n].flags & CF_RESPAWN)) {
+    if (!(CharTemplate(n)->flags & CF_RESPAWN)) {
         /* reset_char() would ignore it */
-        snprintf(buf, sizeof(buf), "template %d (%s) does not respawn", n, world.char_templates[n].name);
+        snprintf(buf, sizeof(buf), "template %d (%s) does not respawn", n, CharTemplate(n)->name);
         msg = buf;
         return 1;
     }
 
     world.globals->reset_char = n;
-    snprintf(buf, sizeof(buf), "Template %d (%s) will be reset%s.", n, world.char_templates[n].name,
+    snprintf(buf, sizeof(buf), "Template %d (%s) will be reset%s.", n, CharTemplate(n)->name,
              server_running ? "" : " when the server next runs");
     msg = buf;
     return 0;
@@ -276,13 +275,13 @@ static std::string world_counts(void)
     int chars = 0, players = 0, items = 0, effects = 0;
 
     for (int n = 1; n < MAXCHARS; n++) {
-        if (world.chars[n].used != USE_EMPTY) {
+        if (Character(n)->used != USE_EMPTY) {
             chars++;
-            players += (world.chars[n].flags & CF_PLAYER) && !(world.chars[n].flags & CF_BODY);
+            players += (Character(n)->flags & CF_PLAYER) && !(Character(n)->flags & CF_BODY);
         }
     }
     for (int n = 1; n < MAXITEM; n++) {
-        items += world.items[n].used != USE_EMPTY;
+        items += Item(n)->used != USE_EMPTY;
     }
     for (int n = 1; n < MAXEFFECT; n++) {
         effects += world.effects[n].used != USE_EMPTY;

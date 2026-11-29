@@ -80,20 +80,20 @@ void tmplabcheck(int in)
 
     // carried by a player? (was "!(cn = ...) | !(Character(cn).sane() && Character(cn).is_player())", which read
     // cn unsequenced against the assignment; the assignment comes first now)
-    cn = world.items[in].carried;
+    cn = Item(in)->carried;
     if (!cn || !(Character(cn).sane() && Character(cn).is_player())) {
         return;
     }
 
     // player is inside a lab?
-    if (world.chars[cn].temple_x != 512 && world.chars[cn].temple_x != 558 && world.chars[cn].temple_x != 813) {
+    if (Character(cn)->temple_x != 512 && Character(cn)->temple_x != 558 && Character(cn)->temple_x != 813) {
         return;
     }
 
     Character(cn).release(Item(in));
-    world.items[in].used = USE_EMPTY;
+    Item(in)->used = USE_EMPTY;
 
-    chlog(cn, "Removed Lab Item %s", world.items[in].name);
+    chlog(cn, "Removed Lab Item %s", Item(in)->name);
 }
 
 /* everything between opening the listen socket and the game loop; shared
@@ -111,7 +111,7 @@ void init_world(unsigned int seed, int write_pidfile)
     }
 
     for (n = 1; n < MAXCHARS; n++) {
-        if (world.chars[n].used == USE_ACTIVE) {
+        if (Character(n)->used == USE_ACTIVE) {
             game().login.log_out(Character(n), 0, LO_SHUTDOWN);
         }
     }
@@ -139,36 +139,36 @@ void init_world(unsigned int seed, int write_pidfile)
 
     // remove lab items from all players (leave this here for a while!)
     for (n = 1; n < MAXITEM; n++) {
-        if (!world.items[n].used) {
+        if (!Item(n)->used) {
             continue;
         }
-        if (world.items[n].flags & IF_LABYDESTROY) {
+        if (Item(n)->flags & IF_LABYDESTROY) {
             tmplabcheck(n);
         }
-        if ((world.items[n].flags & IF_SOULSTONE) && world.items[n].max_damage == 0) {
-            world.items[n].max_damage = 60000;
-            xlog("Set %s (%d) max_damage to %d", world.items[n].name, n, world.items[n].max_damage);
+        if ((Item(n)->flags & IF_SOULSTONE) && Item(n)->max_damage == 0) {
+            Item(n)->max_damage = 60000;
+            xlog("Set %s (%d) max_damage to %d", Item(n)->name, n, Item(n)->max_damage);
         }
     }
 
     for (n = 1; n < MAXTCHARS; n++) {
         int x, y;
 
-        if (!world.char_templates[n].used) {
+        if (!CharTemplate(n)->used) {
             continue;
         }
 
-        x = world.char_templates[n].data[NPD_RESTPOS] % MAPX;
-        y = world.char_templates[n].data[NPD_RESTPOS] / MAPX;
+        x = CharTemplate(n)->data[NPD_RESTPOS] % MAPX;
+        y = CharTemplate(n)->data[NPD_RESTPOS] / MAPX;
 
         if (!x && !y) {
             continue;
         }
 
-        if (abs(x - world.char_templates[n].x) + abs(y - world.char_templates[n].y) > 200) {
-            xlog("RESET %d (%s): %d %d -> %d %d", n, world.char_templates[n].name, world.char_templates[n].x,
-                 world.char_templates[n].y, x, y);
-            world.char_templates[n].data[NPD_RESTPOS] = world.char_templates[n].x + world.char_templates[n].y * MAPX;
+        if (abs(x - CharTemplate(n)->x) + abs(y - CharTemplate(n)->y) > 200) {
+            xlog("RESET %d (%s): %d %d -> %d %d", n, CharTemplate(n)->name, CharTemplate(n)->x, CharTemplate(n)->y, x,
+                 y);
+            CharTemplate(n)->data[NPD_RESTPOS] = CharTemplate(n)->x + CharTemplate(n)->y * MAPX;
         }
     }
 

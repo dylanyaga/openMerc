@@ -336,7 +336,7 @@ void do_group(int cn, char *name)
             if ((co = world.chars[cn].data[n]) == 0) {
                 continue;
             }
-            if (isgroup(co, cn)) {
+            if (Character(co).has_in_group(Character(cn))) {
                 Character(cn).log(1, "%-15.15s %d/%dH, %d/%dE, %d/%dM\n", world.chars[co].name,
                                   (world.chars[co].a_hp + 500) / 1000, world.chars[co].hp[5],
                                   (world.chars[co].a_end + 500) / 1000, world.chars[co].end[5],
@@ -406,7 +406,7 @@ void do_group(int cn, char *name)
                 Character(cn).log(1, "%s added to your group.\n", world.chars[co].name);
                 Character(co).log(0, "You are now part of %s's group.\n", world.chars[cn].name);
 
-                if (isgroup(co, cn)) {
+                if (Character(co).has_in_group(Character(cn))) {
                     Character(cn).log(1, "Two way group established.\n");
                     Character(co).log(1, "Two way group established.\n");
                 } else {
@@ -436,7 +436,7 @@ void do_gtell(int cn, char *text)
 
     for (n = CHD_MINGROUP; n <= CHD_MAXGROUP; n++) {
         if ((co = world.chars[cn].data[n])) {
-            if (!isgroup(co, cn)) {
+            if (!Character(co).has_in_group(Character(cn))) {
                 world.chars[cn].data[n] = 0; // throw out defunct group member
             } else {
                 Character(co).log(2, "%s group-tells: \"%s\"\n", world.chars[cn].name, text);
@@ -968,7 +968,7 @@ static void cmd_afk(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &args = a.args;
-    do_afk(cn, args[0]);
+    Character(cn).toggle_afk(args[0]);
 }
 
 static void cmd_allow(Character c, CommandArgs &a)
@@ -1036,7 +1036,7 @@ static void cmd_ccp(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_set_flag(cn, dbatoi_self(cn, arg[1]), CF_CCP);
+    god_set_flag(cn, Character(cn).char_from_arg(arg[1]), CF_CCP);
 }
 
 static void cmd_closenemey(Character c, CommandArgs &a)
@@ -1056,7 +1056,7 @@ static void cmd_creator(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_set_flag(cn, dbatoi_self(cn, arg[1]), CF_CREATOR);
+    god_set_flag(cn, Character(cn).char_from_arg(arg[1]), CF_CREATOR);
 }
 
 static void cmd_deposit(Character c, CommandArgs &a)
@@ -1183,7 +1183,7 @@ static void cmd_ggold(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_gold_char(cn, dbatoi_self(cn, arg[1]), atoi(arg[2]), arg[3]);
+    god_gold_char(cn, Character(cn).char_from_arg(arg[1]), atoi(arg[2]), arg[3]);
 }
 
 static void cmd_give(Character c, CommandArgs &a)
@@ -1204,21 +1204,21 @@ static void cmd_god(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_set_flag(cn, dbatoi_self(cn, arg[1]), CF_GOD);
+    god_set_flag(cn, Character(cn).char_from_arg(arg[1]), CF_GOD);
 }
 
 static void cmd_greatergod(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_set_flag(cn, dbatoi_self(cn, arg[1]), CF_GREATERGOD);
+    god_set_flag(cn, Character(cn).char_from_arg(arg[1]), CF_GREATERGOD);
 }
 
 static void cmd_greaterinv(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_set_flag(cn, dbatoi_self(cn, arg[1]), CF_GREATERINV);
+    god_set_flag(cn, Character(cn).char_from_arg(arg[1]), CF_GREATERINV);
 }
 
 static void cmd_grolm(Character c, CommandArgs &a)
@@ -1277,21 +1277,21 @@ static void cmd_immortal2(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_set_flag(cn, dbatoi_self(cn, arg[1]), CF_IMMORTAL);
+    god_set_flag(cn, Character(cn).char_from_arg(arg[1]), CF_IMMORTAL);
 }
 
 static void cmd_imp(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_set_flag(cn, dbatoi_self(cn, arg[1]), CF_IMP);
+    god_set_flag(cn, Character(cn).char_from_arg(arg[1]), CF_IMP);
 }
 
 static void cmd_info(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_info(cn, dbatoi_self(cn, arg[1]));
+    god_info(cn, Character(cn).char_from_arg(arg[1]));
 }
 
 static void cmd_init(Character c, CommandArgs &a)
@@ -1306,14 +1306,14 @@ static void cmd_infrared(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_set_flag(cn, dbatoi_self(cn, arg[1]), CF_INFRARED);
+    god_set_flag(cn, Character(cn).char_from_arg(arg[1]), CF_INFRARED);
 }
 
 static void cmd_invisible(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_set_flag(cn, dbatoi_self(cn, arg[1]), CF_INVISIBLE);
+    god_set_flag(cn, Character(cn).char_from_arg(arg[1]), CF_INVISIBLE);
 }
 
 static void cmd_ipshow(Character c, CommandArgs &a)
@@ -1359,7 +1359,7 @@ static void cmd_look(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    Character(cn).look_at(Character(dbatoi_self(cn, arg[1])), 1, 0, 0);
+    Character(cn).look_at(Character(Character(cn).char_from_arg(arg[1])), 1, 0, 0);
 }
 
 static void cmd_lookdepot(Character c, CommandArgs &a)
@@ -1393,14 +1393,14 @@ static void cmd_lower(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_lower_char(cn, dbatoi_self(cn, arg[1]), atoi(arg[2]));
+    god_lower_char(cn, Character(cn).char_from_arg(arg[1]), atoi(arg[2]));
 }
 
 static void cmd_luck(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_luck(cn, dbatoi_self(cn, arg[1]), atoi(arg[2]));
+    god_luck(cn, Character(cn).char_from_arg(arg[1]), atoi(arg[2]));
 }
 
 static void cmd_listban(Character c, CommandArgs &a)
@@ -1485,7 +1485,7 @@ static void cmd_nodesc(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_reset_description(cn, dbatoi_self(cn, arg[1]));
+    god_reset_description(cn, Character(cn).char_from_arg(arg[1]));
 }
 
 static void cmd_nolist(Character c, CommandArgs &a)
@@ -1499,14 +1499,14 @@ static void cmd_noluck(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_luck(cn, dbatoi_self(cn, arg[1]), -atoi(arg[2]));
+    god_luck(cn, Character(cn).char_from_arg(arg[1]), -atoi(arg[2]));
 }
 
 static void cmd_nowho(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_set_flag(cn, dbatoi_self(cn, arg[1]), CF_NOWHO);
+    god_set_flag(cn, Character(cn).char_from_arg(arg[1]), CF_NOWHO);
 }
 
 static void cmd_npclist(Character c, CommandArgs &a)
@@ -1554,7 +1554,7 @@ static void cmd_purple(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_set_purple(cn, dbatoi_self(cn, arg[1]));
+    god_set_purple(cn, Character(cn).char_from_arg(arg[1]));
 }
 
 static void cmd_purple2(Character c, CommandArgs &a)
@@ -1584,7 +1584,7 @@ static void cmd_raise(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_raise_char(cn, dbatoi_self(cn, arg[1]), atoi(arg[2]));
+    god_raise_char(cn, Character(cn).char_from_arg(arg[1]), atoi(arg[2]));
 }
 
 static void cmd_recall(Character c, CommandArgs &a)
@@ -1604,28 +1604,28 @@ static void cmd_shout(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &args = a.args;
-    do_shout(cn, args[0]);
+    Character(cn).shout(args[0]);
 }
 
 static void cmd_safe(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_set_flag(cn, dbatoi_self(cn, arg[1]), CF_SAFE);
+    god_set_flag(cn, Character(cn).char_from_arg(arg[1]), CF_SAFE);
 }
 
 static void cmd_save(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_save(cn, dbatoi_self(cn, arg[1]));
+    god_save(cn, Character(cn).char_from_arg(arg[1]));
 }
 
 static void cmd_seen(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    do_seen(cn, arg[1]);
+    Character(cn).tell_last_seen(arg[1]);
 }
 
 static void cmd_send(Character c, CommandArgs &a)
@@ -1639,14 +1639,14 @@ static void cmd_shutup(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_shutup(cn, dbatoi_self(cn, arg[1]));
+    god_shutup(cn, Character(cn).char_from_arg(arg[1]));
 }
 
 static void cmd_skill(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_skill(cn, dbatoi_self(cn, arg[1]), skill_lookup(arg[2]), atoi(arg[3]));
+    god_skill(cn, Character(cn).char_from_arg(arg[1]), skill_lookup(arg[2]), atoi(arg[3]));
 }
 
 static void cmd_skua(Character c, CommandArgs &a)
@@ -1659,7 +1659,7 @@ static void cmd_slap(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_slap(cn, dbatoi_self(cn, arg[1]));
+    god_slap(cn, Character(cn).char_from_arg(arg[1]));
 }
 
 static void cmd_sort(Character c, CommandArgs &a)
@@ -1685,7 +1685,7 @@ static void cmd_speedy(Character c, CommandArgs &a)
 static void cmd_spellignore(Character c, CommandArgs &a)
 {
     int cn = c.nr();
-    do_spellignore(cn);
+    Character(cn).toggle_spellignore();
 }
 
 static void cmd_sprite(Character c, CommandArgs &a)
@@ -1712,7 +1712,7 @@ static void cmd_staff(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_set_flag(cn, dbatoi_self(cn, arg[1]), CF_STAFF);
+    god_set_flag(cn, Character(cn).char_from_arg(arg[1]), CF_STAFF);
 }
 
 static void cmd_steal(Character c, CommandArgs &a)

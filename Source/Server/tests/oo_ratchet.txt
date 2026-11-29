@@ -43,11 +43,6 @@ src/game/commands.cpp chars 193
 src/game/commands.cpp items 13
 src/game/commands.cpp map 3
 src/game/commands.cpp intcn 38
-src/game/do.cpp chars 90
-src/game/do.cpp items 1
-src/game/do.cpp map 1
-src/game/do.cpp intcn 10
-src/game/do.h intcn 8
 src/game/global_tick.cpp chars 12
 src/game/god/god.cpp chars 738
 src/game/god/god.cpp items 33
@@ -91,7 +86,7 @@ src/game/npc/driver.cpp static 1
 src/game/npc/driver_generic.cpp chars 57
 src/game/npc/driver_generic.cpp map 9
 src/game/npc/driver_generic.cpp intcn 4
-src/game/npc/driver.h intcn 34
+src/game/npc/driver.h intcn 33
 src/game/npc/lab9.cpp items 30
 src/game/npc/lab9.cpp map 4
 src/game/npc/npc_actions.cpp chars 103

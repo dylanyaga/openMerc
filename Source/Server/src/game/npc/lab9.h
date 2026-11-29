@@ -50,7 +50,7 @@ class Riddles {
     /* the riddlers */
 
     /* a player says something: the answer to the riddle they were asked?
-       (do_say()). True when it was right (the player is sent on). */
+       (Character::say()). True when it was right (the player is sent on). */
     bool hear(Character speaker, const char *text);
     /* the riddler asks the player a riddle chosen at random */
     void pose(Character riddler, Character guesser);

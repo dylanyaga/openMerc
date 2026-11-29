@@ -2044,7 +2044,7 @@ void god_usurp(int cn, int co)
         world.chars[cn].tavern_y = world.chars[cn].y;
         Character(cn).transfer_to(10, 10);
         if (!world.chars[cn].data[CHD_AFK]) {
-            do_afk(cn, NULL);
+            Character(cn).toggle_afk(NULL);
         }
     }
     game().login.log_out(Character(cn), nr, LO_USURP);
@@ -2065,7 +2065,7 @@ void god_exit_usurp(int cn)
     world.chars[co].player = nr;
     game().net.connection(nr).usnr = co;
     Character(co).transfer_to(512, 512); // simulate recall
-    do_afk(co, NULL);
+    Character(co).toggle_afk(NULL);
 
     Character(cn).update();
 }
@@ -2208,7 +2208,7 @@ void god_force(int cn, char *whom, char *text)
         Character(cn).log(0, "#FORCE whom?\n");
         return;
     }
-    co = dbatoi_self(cn, whom);
+    co = Character(cn).char_from_arg(whom);
     if (co <= 0) {
         Character(cn).log(0, "No such character.\n");
         return;
@@ -2226,7 +2226,7 @@ void god_force(int cn, char *whom, char *text)
         return;
     }
     chlog(cn, "IMP: Forced %s (%d) to \"%s\"", world.chars[co].name, co, text);
-    do_say(co, text);
+    Character(co).say(text);
     Character(cn).log(2, "%s was forced.\n", world.chars[co].name);
 }
 
@@ -2284,7 +2284,7 @@ void do_enemy(int cn, char *npc, char *victim)
         return;
     }
     if (world.chars[cn].text[1][0]) {
-        do_sayx(co, world.chars[co].text[1], world.chars[cv].name);
+        Character(co).speak(world.chars[co].text[1], world.chars[cv].name);
     }
     chlog(cn, "IMP: Made %s an enemy of %s", world.chars[cv].name, world.chars[co].name);
     chlog(co, "Added %s to kill list (#ENEMY by %s)", world.chars[cv].name, world.chars[cn].name);

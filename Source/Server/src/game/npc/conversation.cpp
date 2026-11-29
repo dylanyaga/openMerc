@@ -1315,13 +1315,13 @@ void Conversation::answer_spellinfo(Character npc, Character speaker, const char
     if (obey(npc, speaker) == 1) {
         for (n = 0; n < 20; n++) {
             if ((in = npc->spell[n])) {
-                do_sayx(npc.nr(), "%s, for %dm %ds.", Item(in)->name, Item(in)->active / (18 * 60),
-                        (Item(in)->active / 18) % 60);
+                npc.speak("%s, for %dm %ds.", Item(in)->name, Item(in)->active / (18 * 60),
+                          (Item(in)->active / 18) % 60);
                 found = 1;
             }
         }
         if (!found) {
-            do_sayx(npc.nr(), "I have no spells on me at the moment.");
+            npc.speak("I have no spells on me at the moment.");
         }
     }
 }
@@ -1329,7 +1329,7 @@ void Conversation::answer_spellinfo(Character npc, Character speaker, const char
 void Conversation::answer_transfer(Character npc, Character speaker, const char *text, int nr)
 {
     if (obey(npc, speaker) == 1) {
-        do_sayx(npc.nr(), "I'd prefer to die in battle, %s. But I shall obey my master.", speaker->name);
+        npc.speak("I'd prefer to die in battle, %s. But I shall obey my master.", speaker->name);
         speaker.give_exp(npc.data(NPD_EXP), 1, -1);
         fx_add_effect(FX_GOODMAGIC, 0, speaker->x, speaker->y, 0);
         fx_add_effect(FX_CASTERMAGIC, 0, npc->x, npc->y, 0);
@@ -1354,7 +1354,7 @@ void Conversation::answer_follow(Character npc, Character speaker, const char *t
         npc.set_data(NPD_FOLLOW, speaker.nr());
         npc.set_data(NPD_RESTPOS, 0);
 
-        do_sayx(npc.nr(), "Yes, %s!", speaker->name);
+        npc.speak("Yes, %s!", speaker->name);
     }
 }
 
@@ -1376,7 +1376,7 @@ void Conversation::answer_wait(Character npc, Character speaker, const char *tex
 
         npc.set_data(NPD_FOLLOW, 0);
 
-        do_sayx(npc.nr(), "Yes, %s!", speaker->name);
+        npc.speak("Yes, %s!", speaker->name);
     }
 }
 
@@ -1396,7 +1396,7 @@ void Conversation::answer_stop(Character npc, Character speaker, const char *tex
         npc.set_data(NPD_INVISATTACK, 0);
         npc.set_data(NPD_STOPTIME, world.globals->ticker);
 
-        do_sayx(npc.nr(), "Yes master %s!", speaker->name);
+        npc.speak("Yes master %s!", speaker->name);
     }
 }
 
@@ -1408,7 +1408,7 @@ void Conversation::answer_move(Character npc, Character speaker, const char *tex
         npc->goto_y = npc->y + 4 - RANDOM(9);
         npc->misc_action = 0;
 
-        do_sayx(npc.nr(), "Yes master %s!", speaker->name);
+        npc.speak("Yes master %s!", speaker->name);
     }
 }
 
@@ -1452,24 +1452,23 @@ void Conversation::answer_attack(Character npc, Character speaker, const char *t
         if (bestn && best < 40) {
             /* CS, 000209: Prevent attacks on self */
             if (bestn == speaker.nr()) {
-                do_sayx(npc.nr(), "But %s, I would never attack you!", speaker->name);
+                npc.speak("But %s, I would never attack you!", speaker->name);
                 return;
             }
             if (bestn == npc.nr()) {
-                do_sayx(npc.nr(), "You want me to attack myself? That's silly, %s!", speaker->name);
+                npc.speak("You want me to attack myself? That's silly, %s!", speaker->name);
                 return;
             }
             if (!speaker.may_attack(Character(bestn), 0)) {
-                do_sayx(npc.nr(),
-                        "The Gods would be angry if we did that, you didn't want to anger the Gods, %s did you?.",
-                        speaker->name);
+                npc.speak("The Gods would be angry if we did that, you didn't want to anger the Gods, %s did you?.",
+                          speaker->name);
                 return;
             }
             npc->attack_cn = bestn;
             idx = bestn | (Character(bestn).identity() << 16);
             npc.set_data(CHD_ENEMY1ST, idx);
-            do_sayx(npc.nr(), "Yes %s, I will kill %s!", speaker->name, Character(bestn)->reference);
-            //                      do_sayx(cn,world.chars[cn].text[1],world.chars[bestn].name);
+            npc.speak("Yes %s, I will kill %s!", speaker->name, Character(bestn)->reference);
+            //                      Character(cn).speak(world.chars[cn].text[1], world.chars[bestn].name);
             Character(bestn).notify(NT_GOTMISS, speaker.nr(), 0, 0, 0);
         }
     }
@@ -1479,9 +1478,9 @@ void Conversation::answer_quiet(Character npc, Character speaker, const char *te
 {
     if (!npc.data(CHD_TALKATIVE)) {
         npc.set_data(CHD_TALKATIVE, CharTemplate(npc->temp)->data[CHD_TALKATIVE]);
-        do_sayx(npc.nr(), "Thank you, %s, for letting me talk again!", speaker->name);
+        npc.speak("Thank you, %s, for letting me talk again!", speaker->name);
     } else {
-        do_sayx(npc.nr(), "Yes %s, I will shut up now.", speaker->name);
+        npc.speak("Yes %s, I will shut up now.", speaker->name);
         npc.set_data(CHD_TALKATIVE, 0);
     }
 }
@@ -1489,20 +1488,20 @@ void Conversation::answer_quiet(Character npc, Character speaker, const char *te
 void Conversation::answer_health(Character npc, Character speaker, const char *text, int nr)
 {
     if (npc->a_hp > npc->hp[5] * 550) {
-        do_sayx(npc.nr(), "I'm fine, %s.", speaker->name);
+        npc.speak("I'm fine, %s.", speaker->name);
     } else if (npc->a_hp > npc->hp[5] * 250) {
-        do_sayx(npc.nr(), "I don't feel so good, %s.", speaker->name);
+        npc.speak("I don't feel so good, %s.", speaker->name);
     } else {
-        do_sayx(npc.nr(), "I'm dying!!");
+        npc.speak("I'm dying!!");
     }
 }
 
 void Conversation::answer_shop(Character npc, Character speaker, const char *text, int nr)
 {
     if (npc->flags & CF_MERCHANT) {
-        do_sayx(npc.nr(), "Hold down ALT and right click on me to buy or sell, %s.", speaker->name);
+        npc.speak("Hold down ALT and right click on me to buy or sell, %s.", speaker->name);
     } else {
-        do_sayx(npc.nr(), "I'm not a merchant, %s.", speaker->name);
+        npc.speak("I'm not a merchant, %s.", speaker->name);
     }
 }
 
@@ -1512,11 +1511,11 @@ void Conversation::answer_greeting(Character npc, Character speaker, const char 
     /*	simplified by DB 1.5.2000 */
     if (npc->text[2][0] && npc->text[2][0] != '#') {
         if ((npc->temp == CT_PRIEST) && (speaker->kindred & KIN_PURPLE)) {
-            do_sayx(npc.nr(), "Greetings, %s!", speaker->name);
+            npc.speak("Greetings, %s!", speaker->name);
             return;
         }
 
-        do_sayx(npc.nr(), npc->text[2], speaker->name);
+        npc.speak(npc->text[2], speaker->name);
         return;
     }
     /*	--end	*/
@@ -1524,20 +1523,20 @@ void Conversation::answer_greeting(Character npc, Character speaker, const char 
 
 void Conversation::answer_whoami(Character npc, Character speaker, const char *text, int nr)
 {
-    do_sayx(npc.nr(), "I am %s.", npc->name);
+    npc.speak("I am %s.", npc->name);
 }
 
 void Conversation::answer_where(Character npc, Character speaker, const char *text, int nr)
 {
-    do_sayx(npc.nr(), "%s", get_area(npc.nr(), 1));
+    npc.speak("%s", get_area(npc.nr(), 1));
 }
 
 void Conversation::answer_time(Character npc, Character speaker, const char *text, int nr)
 {
-    do_sayx(npc.nr(), "Today is the %d%s%s%s%s day of the Year %d. It is %d:%02d Astonian Standard Time.\n",
-            world.globals->mdday, world.globals->mdday == 1 ? "st" : "", world.globals->mdday == 2 ? "nd" : "",
-            world.globals->mdday == 3 ? "rd" : "", world.globals->mdday > 3 ? "th" : "", world.globals->mdyear,
-            world.globals->mdtime / 3600, (world.globals->mdtime / 60) % 60);
+    npc.speak("Today is the %d%s%s%s%s day of the Year %d. It is %d:%02d Astonian Standard Time.\n",
+              world.globals->mdday, world.globals->mdday == 1 ? "st" : "", world.globals->mdday == 2 ? "nd" : "",
+              world.globals->mdday == 3 ? "rd" : "", world.globals->mdday > 3 ? "th" : "", world.globals->mdyear,
+              world.globals->mdtime / 3600, (world.globals->mdtime / 60) % 60);
 }
 
 int Conversation::stronghold_points(Character c)
@@ -1561,7 +1560,7 @@ void Conversation::answer_points(Character npc, Character speaker, const char *t
     exp = stronghold_exp_per_pt(speaker);
     pts = stronghold_points(speaker);
 
-    do_sayx(npc.nr(), know[nr].answer, pts, exp);
+    npc.speak(know[nr].answer, pts, exp);
 }
 
 void Conversation::answer_buygold(Character npc, Character speaker, const char *text, int nr)
@@ -1572,14 +1571,14 @@ void Conversation::answer_buygold(Character npc, Character speaker, const char *
     pts = min(100, pts);
 
     if (pts < 1) {
-        do_sayx(npc.nr(), "But you don't have any points to spend, %s!", speaker->name);
+        npc.speak("But you don't have any points to spend, %s!", speaker->name);
         return;
     }
 
     speaker->data[CHD_BSPOINTS] += pts;
     speaker->gold += pts * 100;
 
-    do_sayx(npc.nr(), "There you are, %s. %d gold coins. Thank you for your help!", speaker->name, pts);
+    npc.speak("There you are, %s. %d gold coins. Thank you for your help!", speaker->name, pts);
     chlog(speaker.nr(), "bought gold from cityguard (%d pts)", pts);
 }
 
@@ -1589,7 +1588,7 @@ void Conversation::answer_buyhealth(Character npc, Character speaker, const char
 
     pts = stronghold_points(speaker);
     if (pts < 6) {
-        do_sayx(npc.nr(), "But you don't have enough points to spend, %s!", speaker->name);
+        npc.speak("But you don't have enough points to spend, %s!", speaker->name);
         return;
     }
 
@@ -1597,7 +1596,7 @@ void Conversation::answer_buyhealth(Character npc, Character speaker, const char
     in = Item::create(IT_HEALPOTION).nr();
     speaker.take(Item(in));
 
-    do_sayx(npc.nr(), "There you are, %s. A healing potion. Thank you for your help!", speaker->name);
+    npc.speak("There you are, %s. A healing potion. Thank you for your help!", speaker->name);
     chlog(speaker.nr(), "bought healing potion from cityguard");
 }
 
@@ -1607,7 +1606,7 @@ void Conversation::answer_buymana(Character npc, Character speaker, const char *
 
     pts = stronghold_points(speaker);
     if (pts < 9) {
-        do_sayx(npc.nr(), "But you don't have enough points to spend, %s!", speaker->name);
+        npc.speak("But you don't have enough points to spend, %s!", speaker->name);
         return;
     }
 
@@ -1615,7 +1614,7 @@ void Conversation::answer_buymana(Character npc, Character speaker, const char *
     in = Item::create(IT_MANAPOTION).nr();
     speaker.take(Item(in));
 
-    do_sayx(npc.nr(), "There you are, %s. A mana potion. Thank you for your help!", speaker->name);
+    npc.speak("There you are, %s. A mana potion. Thank you for your help!", speaker->name);
     chlog(speaker.nr(), "bought mana potion from cityguard");
 }
 
@@ -1627,7 +1626,7 @@ void Conversation::answer_buyexp(Character npc, Character speaker, const char *t
     exp = stronghold_exp_per_pt(speaker);
 
     if (pts < 1) {
-        do_sayx(npc.nr(), "But you don't have any points to spend, %s!", speaker->name);
+        npc.speak("But you don't have any points to spend, %s!", speaker->name);
         return;
     }
 
@@ -1636,8 +1635,8 @@ void Conversation::answer_buyexp(Character npc, Character speaker, const char *t
     speaker->points_tot += pts * exp;
     speaker.check_new_level();
 
-    do_sayx(npc.nr(), "Now I'll teach you a bit about life, the world and everything, %s. Thank you for your help!",
-            speaker->name);
+    npc.speak("Now I'll teach you a bit about life, the world and everything, %s. Thank you for your help!",
+              speaker->name);
     speaker.log(2, "You get %d experience points.\n", pts * exp);
     chlog(speaker.nr(), "bought %d exps from cityguard (%d pts)", pts * exp, pts);
 }
@@ -1686,7 +1685,7 @@ bool Conversation::stop_keyword(Character npc, const char *text)
         npc.set_data(NPD_INVISATTACK, 0);
         npc.set_data(NPD_STOPTIME, world.globals->ticker);
         if (npc->text[7][0]) {
-            do_sayx(npc.nr(), "%s", npc->text[7]);
+            npc.speak("%s", npc->text[7]);
         }
         return true;
     }
@@ -1775,10 +1774,10 @@ void Conversation::parse(Character npc, const char *text, Sentence &sentence)
     }
 
     /*      for (n=0; n<cnt; n++) {
-                do_sayx(cn,"%d: \"%s\".",cn,word[n]);
+                Character(cn).speak("%d: \"%s\".", cn, word[n]);
         }
 
-        do_sayx(cn,"Question=%d, Exlam=%d, name=%d",question,exclam,name); */
+        Character(cn).speak("Question=%d, Exlam=%d, name=%d", question, exclam, name); */
 }
 
 /* the best row of the table this NPC knows for the sentence: its number (-1 for none), its score in bestconf */
@@ -1858,7 +1857,7 @@ int Conversation::best_row(Character npc, const Sentence &sentence, int &bestcon
                 bestconf = conf;
                 bestnr = n;
             }
-            //                      do_sayx(cn,"%d: %s",conf,know[n].answer);
+            //                      Character(cn).speak("%d: %s", conf, know[n].answer);
         }
     }
     return bestnr;
@@ -1878,7 +1877,7 @@ void Conversation::reply(Character npc, Character speaker, const char *text, int
     {
         if (bestconf > 0) {
             if (!know[bestnr].special) {
-                do_sayx(npc.nr(), know[bestnr].answer, speaker->name);
+                npc.speak(know[bestnr].answer, speaker->name);
                 chlog(npc.nr(), "answered \"%s\" with \"%s\".", text, know[bestnr].answer);
             } else {
                 special_answer(npc, speaker, know[bestnr].special, text, bestnr);
@@ -1886,7 +1885,7 @@ void Conversation::reply(Character npc, Character speaker, const char *text, int
             }
         } else {
             if (name) {
-                do_sayx(npc.nr(), "I don't know about that.");
+                npc.speak("I don't know about that.");
             }
             if (bestconf <= 0) {
                 chlog(npc.nr(), "Could not answer \"%s\".", text);
@@ -1894,7 +1893,7 @@ void Conversation::reply(Character npc, Character speaker, const char *text, int
         }
     }
 
-    //      do_sayx(cn,"talk=%d, bestconf=%d",talk,bestconf);
+    //      Character(cn).speak("talk=%d, bestconf=%d", talk, bestconf);
 }
 
 void Conversation::hear(Character npc, Character speaker, const char *text)

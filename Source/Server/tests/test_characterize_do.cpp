@@ -298,7 +298,7 @@ TEST_CASE("characterize: saying things")
                         }
                         char buf[300];
                         snprintf(buf, sizeof(buf), "%s", t);
-                        do_say(cn, buf);
+                        Character(cn).say(buf);
                         if (moved_from) {
                             lift(cn);
                             world.map[moved_from].ch = cn;
@@ -329,7 +329,7 @@ TEST_CASE("characterize: saying things")
                         world.chars[dorun].a_mana = world.chars[dorun].mana[5] * fill;
                         char buf[20];
                         snprintf(buf, sizeof(buf), "%s", t);
-                        do_say(dorun, buf);
+                        Character(dorun).say(buf);
                         l_dorun.fold(d);
                         l_litan.fold(d);
                         l_npc.fold(d);
@@ -392,7 +392,7 @@ TEST_CASE("characterize: shouting")
             }
             char buf[300];
             snprintf(buf, sizeof(buf), "%s", r.next(2) ? "Hear me, all of you!" : "x");
-            do_shout(cn, r.next(10) ? buf : nullptr);
+            Character(cn).shout(r.next(10) ? buf : nullptr);
             d.add(round);
             l_dorun.fold(d);
             l_litan.fold(d);
@@ -431,13 +431,13 @@ TEST_CASE("characterize: away, group, spell ignoring and numbers or names as arg
             if (m) {
                 snprintf(buf, sizeof(buf), "%s", m);
             }
-            do_afk(dorun, m ? buf : nullptr);
+            Character(dorun).toggle_afk(m ? buf : nullptr);
             l_dorun.fold(d);
             fold_char(d, dorun);
         }
 
         for (int round = 0; round < 7; round++) {
-            do_spellignore(r.next(2) ? dorun : litan);
+            Character(r.next(2) ? dorun : litan).toggle_spellignore();
             l_dorun.fold(d);
             d.add(world.chars[dorun].flags & CF_SPELLIGNORE);
             d.add(world.chars[litan].flags & CF_SPELLIGNORE);
@@ -448,15 +448,15 @@ TEST_CASE("characterize: away, group, spell ignoring and numbers or names as arg
                 world.chars[dorun].data[n] = r.next(3) ? r.range(0, 30) : 0;
             }
             int co = r.range(-1, 30);
-            d.add(isgroup(dorun, co));
+            d.add(Character(dorun).has_in_group(Character(co)));
         }
 
         const char *const args[] = {nullptr, "",    "0",    "1",    "1344",  "17x",    "-5",     "Litan",
                                     "litan", "lit", "self", "SELF", "Dorun", "nobody", "Litan ", "99999"};
         for (const char *a : args) {
             d.add(dbatoi(a));
-            d.add(dbatoi_self(dorun, a));
-            d.add(dbatoi_self(s.npc, a));
+            d.add(Character(dorun).char_from_arg(a));
+            d.add(Character(s.npc).char_from_arg(a));
         }
     });
     CHECK(d.h == 16237110554680628541ULL);
@@ -476,8 +476,8 @@ TEST_CASE("characterize: NPC sayings with sounds")
         for (int cn : {dorun, s.npc, s.other_npc}) {
             for (const char *t : lines) {
                 s.restore();
-                do_sayx(cn, "%s", t);
-                do_sayx(cn, "%s and %d", t, 42);
+                Character(cn).speak("%s", t);
+                Character(cn).speak("%s and %d", t, 42);
                 l_dorun.fold(d);
                 l_litan.fold(d);
                 s.fold_people(d);
@@ -545,7 +545,7 @@ TEST_CASE("characterize: when someone was last seen")
                 snprintf(name, sizeof(name), "%s", world.chars[target].name);
                 break;
             }
-            do_seen(dorun, name);
+            Character(dorun).tell_last_seen(name);
             d.add(round);
             l_dorun.fold(d);
         }

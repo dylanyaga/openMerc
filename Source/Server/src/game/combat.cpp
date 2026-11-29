@@ -659,13 +659,13 @@ void Character::give_exp(int p, int gflag, int rank) const
     if (gflag) {
         if (cn->flags & (CF_PLAYER)) {
             for (n = 1, c = 1; n < 10; n++) {
-                if ((co = cn->data[n]) != 0 && isgroup(co, cn.nr()) && cn.sees(Character(co))) {
+                if ((co = cn->data[n]) != 0 && Character(co).has_in_group(cn) && cn.sees(Character(co))) {
                     c++;
                 }
             }
 
             for (n = 1, s = 0; n < 10; n++) {
-                if ((co = cn->data[n]) != 0 && isgroup(co, cn.nr()) && cn.sees(Character(co))) {
+                if ((co = cn->data[n]) != 0 && Character(co).has_in_group(cn) && cn.sees(Character(co))) {
                     Character(co).give_exp(p / c, 0, rank);
                     s += p / c;
                 }
@@ -1284,7 +1284,7 @@ void Character::check_new_level() const
         if (n < MAXCHARS) {
             char message[100];
             sprintf(message, "Hear ye, hear ye! %s has attained the rank of %s!", cn->name, rank_name[rank]);
-            do_shout(n, message);
+            Character(n).shout(message);
         }
 
         cn->hp[1] = hp * rank;

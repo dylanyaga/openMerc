@@ -261,10 +261,10 @@ void npc_saytext_n(int npc, int n, char *name)
     if (world.chars[npc].text[n][0]) {
         if (world.chars[npc].temp == CT_COMPANION) {
             if (world.chars[npc].data[CHD_TALKATIVE] == -10) {
-                do_sayx(npc, world.chars[npc].text[n], name);
+                Character(npc).speak(world.chars[npc].text[n], name);
             }
         } else {
-            do_sayx(npc, world.chars[npc].text[n], name);
+            Character(npc).speak(world.chars[npc].text[n], name);
         }
     }
 }
@@ -280,7 +280,7 @@ int GenericBrain::gotattack(Character npc, Character attacker, int dam)
     if (attacker.nr() && attacker.has(CF_PLAYER) && npc->alignment == 10000 &&
         (strcmp(npc->name, "Peacekeeper") || npc->a_hp < npc->hp[5] * 500) &&
         npc.data(NPD_GODCALL) < world.globals->ticker) {
-        do_sayx(npc.nr(), "Skua! Protect the innocent! Send me a Peacekeeper!");
+        npc.speak("Skua! Protect the innocent! Send me a Peacekeeper!");
         fx_add_effect(FX_GOODMAGIC, 0, npc->x, npc->y, 0);
         npc.set_data(NPD_GODCALL, world.globals->ticker + TICKS * 60 * 1);
 
@@ -311,7 +311,7 @@ int GenericBrain::gotattack(Character npc, Character attacker, int dam)
     }
 
     if (npc->alignment > 1000 && npc.data(NPD_GODCALL) < world.globals->ticker && npc->a_mana < npc->mana[5] * 333) {
-        do_sayx(npc.nr(), "Skua! Help me!");
+        npc.speak("Skua! Help me!");
         npc.set_data(NPD_GODCALL, world.globals->ticker + TICKS * 60 * 2);
         npc->a_mana = npc->mana[5] * 1000;
         fx_add_effect(FX_GOODMAGIC, 0, npc->x, npc->y, 0);
@@ -604,12 +604,12 @@ int GenericBrain::give(Character npc, Character giver, int in, int money)
             npc.release(Item(in));
             Item(in)->used = USE_EMPTY; // silently destroy the item.
 
-            do_sayx(npc.nr(), "Ah, a black candle! Great work, %s! Now we will have peace for a while...", giver->name);
+            npc.speak("Ah, a black candle! Great work, %s! Now we will have peace for a while...", giver->name);
             game().map.area_log(npc, Character(), npc->x, npc->y, 1, "The Cityguard is impressed by %s's deed.\n",
                                 giver->name);
 
         } else {
-            do_sayx(npc.nr(), "Thank you %s. That's the %s I wanted.", giver->name, Item(in)->reference);
+            npc.speak("Thank you %s. That's the %s I wanted.", giver->name, Item(in)->reference);
         }
 
         /* quest-requested items */
@@ -629,15 +629,15 @@ int GenericBrain::give(Character npc, Character giver, int in, int money)
             }
 
             if (nr == SK_STUN && (giver->kindred & KIN_SEYAN_DU)) {
-                do_sayx(npc.nr(), "Bring me the item again to learn Immunity, %s!", giver->name);
+                npc.speak("Bring me the item again to learn Immunity, %s!", giver->name);
             }
             if (nr == SK_CURSE && (giver->kindred & KIN_SEYAN_DU)) {
-                do_sayx(npc.nr(), "Bring me the item again to learn Surround Hit, %s!", giver->name);
+                npc.speak("Bring me the item again to learn Surround Hit, %s!", giver->name);
             }
             // end hack
-            do_sayx(npc.nr(), "Now I'll teach you %s.", skilltab[nr].name);
+            npc.speak("Now I'll teach you %s.", skilltab[nr].name);
             if (giver->skill[nr][0]) {
-                do_sayx(npc.nr(), "But you already know %s, %s!", skilltab[nr].name, giver->name);
+                npc.speak("But you already know %s, %s!", skilltab[nr].name, giver->name);
                 npc.release(Item(in));
                 giver.take(Item(in));
                 giver.log(1, "%s did not accept the %s.\n", npc->reference, Item(in)->name);
@@ -646,8 +646,7 @@ int GenericBrain::give(Character npc, Character giver, int in, int money)
                 giver.log(0, "You learned %s!\n", skilltab[nr].name);
                 giver.update();
                 if ((nr = npc.data(NPD_TEACHEXP)) != 0) {
-                    do_sayx(npc.nr(), "Now I'll teach you a bit about life, the world and everything, %s.",
-                            giver->name);
+                    npc.speak("Now I'll teach you a bit about life, the world and everything, %s.", giver->name);
                     giver.give_exp(nr, 0, -1);
                 }
                 npc.release(Item(in));
@@ -657,7 +656,7 @@ int GenericBrain::give(Character npc, Character giver, int in, int money)
 
         /* items with a return gift */
         if ((nr = npc.data(NPD_GIVEITEM)) != 0) {
-            do_sayx(npc.nr(), "Here is your %s in exchange.", ItemTemplate(nr)->reference);
+            npc.speak("Here is your %s in exchange.", ItemTemplate(nr)->reference);
             npc.release(Item(in));
             Item(in)->used = USE_EMPTY;
             in = Item::create(nr).nr();
@@ -670,7 +669,7 @@ int GenericBrain::give(Character npc, Character giver, int in, int money)
             /* is this riddler asking someone else? */
             Character guesser = game().riddles.guesser(npc);
             if (guesser && guesser.nr() != giver.nr()) {
-                do_sayx(npc.nr(), "I'm still riddling %s; please come back later!\n", guesser->name);
+                npc.speak("I'm still riddling %s; please come back later!\n", guesser->name);
                 npc.release(Item(in));
                 giver.take(Item(in));
                 return 0;
@@ -684,7 +683,7 @@ int GenericBrain::give(Character npc, Character giver, int in, int money)
         }
 
     } else if (!in && money) {
-        do_sayx(npc.nr(), "I don't take money from you!");
+        npc.speak("I don't take money from you!");
         giver->gold += money;
         npc->gold -= money;
     } else {
@@ -913,27 +912,24 @@ int GenericBrain::see(Character npc, Character other)
             if (strcmp(npc->text[2], "#stunspec") == 0) {
                 if ((other->kindred & KIN_TEMPLAR) || (other->kindred & KIN_ARCHTEMPLAR) ||
                     ((other->kindred & KIN_SEYAN_DU) && other->skill[SK_STUN][0])) {
-                    do_sayx(npc.nr(),
-                            "Hello, %s. I'll teach you Immunity, if you bring me the potion from the Skeleton Lord.",
-                            other->name);
+                    npc.speak("Hello, %s. I'll teach you Immunity, if you bring me the potion from the Skeleton Lord.",
+                              other->name);
                 } else {
-                    do_sayx(npc.nr(),
-                            "Hello, %s. I'll teach you Stun, if you bring me the potion from the Skeleton Lord.",
-                            other->name);
+                    npc.speak("Hello, %s. I'll teach you Stun, if you bring me the potion from the Skeleton Lord.",
+                              other->name);
                 }
             } else if (strcmp(npc->text[2], "#cursespec") == 0) {
                 if ((other->kindred & KIN_TEMPLAR) || (other->kindred & KIN_ARCHTEMPLAR) ||
                     ((other->kindred & KIN_SEYAN_DU) && other->skill[SK_STUN][0])) {
-                    do_sayx(npc.nr(), "Hi, %s. Bring me a Potion of Life and I'll teach you Surround Hit.",
-                            other->name);
+                    npc.speak("Hi, %s. Bring me a Potion of Life and I'll teach you Surround Hit.", other->name);
                 } else {
-                    do_sayx(npc.nr(), "Hi, %s. Bring me a Potion of Life and I'll teach you Curse.", other->name);
+                    npc.speak("Hi, %s. Bring me a Potion of Life and I'll teach you Curse.", other->name);
                 }
             } else {
                 // here is message filter, if talking NPC is priest and player char is PURPLE we greet him
                 if ((npc->temp == CT_PRIEST) && (other->kindred & KIN_PURPLE)) // priest template is 180
                 {
-                    do_sayx(npc.nr(), "Greetings, %s!", other->name);
+                    npc.speak("Greetings, %s!", other->name);
                 } else // if it is not priest or player is not purple we do nothing, NPC will talk as usual
                 {
                     npc_saytext_n(npc.nr(), 2, other->name);
@@ -951,10 +947,9 @@ int GenericBrain::see(Character npc, Character other)
                 cnt = count_uniques(other.nr());
 
                 if (cnt == 1) {
-                    do_sayx(npc.nr(), "I see you have a sword dedicated to the gods. Make good use of it, %s.\n",
-                            other->name);
+                    npc.speak("I see you have a sword dedicated to the gods. Make good use of it, %s.\n", other->name);
                 } else if (cnt > 1) {
-                    do_sayx(npc.nr(),
+                    npc.speak(
                             "I see you have several swords dedicated to the gods. They will get angry if you keep more "
                             "than one, %s.\n",
                             other->name);
@@ -1252,7 +1247,7 @@ int GenericBrain::self_destruct(Character npc)
         }
 
         if (npc.data(NPD_DIEAT) < world.globals->ticker) {
-            do_sayx(npc.nr(), "Free!");
+            npc.speak("Free!");
             npc.destroy_items();
             game().map.remove(npc);
             npc->used = USE_EMPTY;
@@ -1703,7 +1698,7 @@ int GenericBrain::relight_candle(Character npc, int in)
     fx_add_effect(FX_GOODMAGIC, 0, candle->x, candle->y, 0);
     fx_add_effect(FX_CASTERMAGIC, 0, npc->x, npc->y, 0);
 
-    do_sayx(npc.nr(), "Shirak ishagur gorweran dulak!");
+    npc.speak("Shirak ishagur gorweran dulak!");
 
     npc->a_mana -= 800 * 1000;
 
@@ -2405,11 +2400,11 @@ void GenericBrain::shiva_summons(Character npc)
                 for (m = 0; m < n; m++) {
                     co = Npc::spawn(CT_SHIVA1ST + m, 0).nr();
                     if (!co) {
-                        do_sayx(npc.nr(), "create char (%d)", m);
+                        npc.speak("create char (%d)", m);
                         break;
                     }
                     if (!Character(co).place_near(452, 345)) {
-                        do_sayx(npc.nr(), "drop char (%d)", m);
+                        npc.speak("drop char (%d)", m);
                         Character(co).destroy_items();
                         Character(co)->used = USE_EMPTY;
                         break;
@@ -2417,7 +2412,7 @@ void GenericBrain::shiva_summons(Character npc)
                     fx_add_effect(FX_GOODMAGIC, 0, Character(co)->x, Character(co)->y, 0);
                 }
                 fx_add_effect(FX_CASTERMAGIC, 0, npc->x, npc->y, 0);
-                do_sayx(npc.nr(), "Khuzak gurawin duskar!");
+                npc.speak("Khuzak gurawin duskar!");
                 npc->a_mana -= n * 100 * 1000;
                 chlog(npc.nr(), "created %d new monsters", n);
             }

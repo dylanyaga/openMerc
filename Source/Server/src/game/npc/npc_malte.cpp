@@ -97,20 +97,18 @@ void MalteBrain::low(Character npc) const
 
     switch (malte.data(MALTE_STATE)) {
     case 0:
-        do_sayx(npc.nr(), "Thank you so much for saving me, %s!", saver->name);
+        npc.speak("Thank you so much for saving me, %s!", saver->name);
         malte_next(malte, 8);
         malte->misc_action = DR_TURN;
         malte->misc_target1 = DX_DOWN;
         break;
     case 1:
-        do_sayx(npc.nr(),
-                "Before the monsters caught me, I discovered that you need a coin to open certain doors down here.");
+        npc.speak("Before the monsters caught me, I discovered that you need a coin to open certain doors down here.");
         malte_next(malte, 8);
         break;
     case 2:
-        do_sayx(npc.nr(),
-                "I found this part of the coin, and I heard that Damor in Aston has another one. Ask him for the "
-                "'Black Stronghold Coin'.");
+        npc.speak("I found this part of the coin, and I heard that Damor in Aston has another one. Ask him for the "
+                  "'Black Stronghold Coin'.");
         malte_next(malte, 5);
         in = malte->citem = Item::create(IT_BSCOIN_EMPTY).nr();
         Item(in)->carried = npc.nr();
@@ -118,20 +116,20 @@ void MalteBrain::low(Character npc) const
         malte->misc_target1 = saver.nr();
         break;
     case 3:
-        do_sayx(npc.nr(), "Shiva, the mage who creates all the monsters, has the third part of it.");
+        npc.speak("Shiva, the mage who creates all the monsters, has the third part of it.");
         malte_next(malte, 8);
         break;
     case 4:
-        do_sayx(npc.nr(), "I have no idea where the other parts are.");
+        npc.speak("I have no idea where the other parts are.");
         malte_next(malte, 8);
         break;
     case 5:
-        do_sayx(npc.nr(), "I will recall now. I have enough of this prison!");
+        npc.speak("I will recall now. I have enough of this prison!");
         malte_next(malte, 6);
         fx_add_effect(FX_CASTERMAGIC, 0, malte.x(), malte.y(), 0);
         break;
     case 6:
-        do_sayx(npc.nr(), "Good luck my friend. And thank you for freeing me!");
+        npc.speak("Good luck my friend. And thank you for freeing me!");
         game().map.remove(npc);
         npc.destroy_items();
         malte->used = USE_EMPTY;

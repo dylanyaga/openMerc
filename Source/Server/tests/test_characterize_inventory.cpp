@@ -110,7 +110,7 @@ void say(int cn, const char *text)
     char buf[128];
     snprintf(buf, sizeof(buf), "%s", text);
     world.chars[cn].data[CHD_SAYCOUNT] = 0;
-    do_say(cn, buf);
+    Character(cn).say(buf);
 }
 
 } // namespace

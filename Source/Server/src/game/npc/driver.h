@@ -31,8 +31,6 @@ int follow_driver(int cn, int co);
 
 int spell_value(int in);
 
-void do_sayx(int cn, const char *format, ...) __attribute__((format(printf, 2, 3)));
-
 #define ERR_NONE    0
 #define ERR_SUCCESS 1 // operation finished, successfully
 #define ERR_FAILED  2 // failed and will never succedd

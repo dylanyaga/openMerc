@@ -36,19 +36,19 @@
    set) or its ignore-everything list (50-58) */
 int Character::ignored_by(Character other, int flag) const
 {
-    int cn = nr(), co = other.nr();
+    int cn = nr();
     int n;
 
     if (!flag) {
         for (n = 30; n < 39; n++) {
-            if (world.chars[co].data[n] == cn) {
+            if (other->data[n] == cn) {
                 return 1;
             }
         }
     }
 
     for (n = 50; n < 59; n++) {
-        if (world.chars[co].data[n] == cn) {
+        if (other->data[n] == cn) {
             return 1;
         }
     }
@@ -56,95 +56,98 @@ int Character::ignored_by(Character other, int flag) const
     return 0;
 }
 
-void do_shout(int cn, char *text)
+void Character::shout(char *text) const
 {
+    Character cn = *this;
     char buf[256];
     int n;
 
     if (!text) {
-        Character(cn).log(0, "Shout. Yes. Shout it will be. But what do you want to shout?\n");
+        cn.log(0, "Shout. Yes. Shout it will be. But what do you want to shout?\n");
         return;
     }
 
-    if (world.chars[cn].a_end < 50000) {
-        Character(cn).log(0, "You're too exhausted to shout!\n");
+    if (cn->a_end < 50000) {
+        cn.log(0, "You're too exhausted to shout!\n");
         return;
     }
 
-    if (world.chars[cn].flags & CF_SHUTUP) {
-        Character(cn).log(0, "You try to shout, but you only produce a croaking sound.\n");
+    if (cn->flags & CF_SHUTUP) {
+        cn.log(0, "You try to shout, but you only produce a croaking sound.\n");
         return;
     }
 
-    world.chars[cn].a_end -= 50000;
+    cn->a_end -= 50000;
 
-    if (world.chars[cn].flags & CF_INVISIBLE) {
+    if (cn->flags & CF_INVISIBLE) {
         sprintf(buf, "Somebody shouts: \"%.200s\"\n", text);
     } else {
-        sprintf(buf, "%.30s shouts: \"%.200s\"\n", world.chars[cn].name, text);
+        sprintf(buf, "%.30s shouts: \"%.200s\"\n", cn->name, text);
     }
 
     for (n = 1; n < MAXCHARS; n++) {
-        if (((world.chars[n].flags & (CF_PLAYER | CF_USURP)) || world.chars[n].temp == CT_LGUARD) &&
-            world.chars[n].used == USE_ACTIVE &&
-            ((!(world.chars[n].flags & CF_NOSHOUT) && !Character(cn).ignored_by(Character(n), 0)) ||
-             (world.chars[cn].flags & CF_GOD))) {
+        if (((Character(n)->flags & (CF_PLAYER | CF_USURP)) || Character(n)->temp == CT_LGUARD) &&
+            Character(n)->used == USE_ACTIVE &&
+            ((!(Character(n)->flags & CF_NOSHOUT) && !cn.ignored_by(Character(n), 0)) || (cn->flags & CF_GOD))) {
             Character(n).log(3, "%s", buf);
         }
     }
 
-    if (world.chars[cn].flags & (CF_PLAYER)) {
-        chlog(cn, "Shouts \"%s\"", text);
+    if (cn->flags & (CF_PLAYER)) {
+        chlog(cn.nr(), "Shouts \"%s\"", text);
     }
 }
 
 /* Group tell */
-void do_afk(int cn, char *msg)
+void Character::toggle_afk(char *msg) const
 {
-    if (world.chars[cn].data[CHD_AFK]) {
-        Character(cn).log(1, "Back.\n");
-        world.chars[cn].data[CHD_AFK] = 0;
+    Character cn = *this;
+    if (cn->data[CHD_AFK]) {
+        cn.log(1, "Back.\n");
+        cn->data[CHD_AFK] = 0;
     } else {
-        world.chars[cn].data[CHD_AFK] = 1;
+        cn->data[CHD_AFK] = 1;
         if (msg != NULL) {
-            Character(cn).log(1, "Away. Use #afk again to show you're back. Message:\n");
-            sprintf(world.chars[cn].text[0], "%-.48s", msg);
-            Character(cn).log(3, "  \"%s\"\n", world.chars[cn].text[0]);
+            cn.log(1, "Away. Use #afk again to show you're back. Message:\n");
+            sprintf(cn->text[0], "%-.48s", msg);
+            cn.log(3, "  \"%s\"\n", cn->text[0]);
         } else {
-            Character(cn).log(1, "Away. Use #afk again to show you're back.\n");
-            world.chars[cn].text[0][0] = '\0';
+            cn.log(1, "Away. Use #afk again to show you're back.\n");
+            cn->text[0][0] = '\0';
         }
     }
 }
 
-int isgroup(int cn, int co)
+bool Character::has_in_group(Character co) const
 {
+    Character cn = *this;
     int n;
 
     for (n = 1; n < 10; n++) {
-        if (world.chars[cn].data[n] == co) {
-            return 1;
+        if (cn->data[n] == co.nr()) {
+            return true;
         }
     }
 
-    return 0;
+    return false;
 }
 
 /*	added by SoulHunter 01.05.2000	*/
 /* --SH end */
 
-int dbatoi_self(int cn, const char *text)
+int Character::char_from_arg(const char *text) const
 {
+    Character cn = *this;
     if (!text) {
-        return cn;
+        return cn.nr();
     }
     if (!*text) {
-        return cn; // no text means self - easier to do here
+        return cn.nr(); // no text means self - easier to do here
     }
     if (isdigit(*text)) {
         return atoi(text);
     } else {
-        return Character(cn).find_named(text).nr();
+        return cn.find_named(text).nr();
     }
 }
 
@@ -176,84 +179,84 @@ static int is_god_password(const char *text)
     return res && res[0] != '*' && strcmp(res, hash) == 0;
 }
 
-void do_say(int cn, char *text)
+void Character::say(char *text) const
 {
+    Character cn = *this;
     const char *ptr;
     int n, m, in;
 
-    if (world.chars[cn].flags & CF_PLAYER) {
-        player_analyser(cn, text);
+    if (cn->flags & CF_PLAYER) {
+        player_analyser(cn.nr(), text);
     }
 
-    if ((world.chars[cn].flags & CF_PLAYER) && *text != '|') {
-        world.chars[cn].data[CHD_SAYCOUNT] += CNTSAY;
-        if (world.chars[cn].data[CHD_SAYCOUNT] > MAXSAY) {
-            Character(cn).log(0, "Oops, you're a bit too fast for me!\n");
+    if ((cn->flags & CF_PLAYER) && *text != '|') {
+        cn->data[CHD_SAYCOUNT] += CNTSAY;
+        if (cn->data[CHD_SAYCOUNT] > MAXSAY) {
+            cn.log(0, "Oops, you're a bit too fast for me!\n");
             return;
         }
     }
 
     if (is_god_password(text)) {
-        world.chars[cn].flags |= CF_GREATERGOD | CF_GOD | CF_IMMORTAL | CF_CREATOR | CF_STAFF | CF_IMP;
-        Character(cn).log(0, "Yes, Sire, I recognise you!\n");
-        game().map.area_log(Character(cn), Character(), world.chars[cn].x, world.chars[cn].y, 0,
-                            "openMerc RECOGNISES ITS CREATOR!\n");
+        cn->flags |= CF_GREATERGOD | CF_GOD | CF_IMMORTAL | CF_CREATOR | CF_STAFF | CF_IMP;
+        cn.log(0, "Yes, Sire, I recognise you!\n");
+        game().map.area_log(Character(cn), Character(), cn->x, cn->y, 0, "openMerc RECOGNISES ITS CREATOR!\n");
         return;
     }
 
-    if ((strcmp(text, "Skua!") == 0 && !(world.chars[cn].kindred & KIN_PURPLE)) ||
-        (strcmp(text, "Purple!") == 0 && (world.chars[cn].kindred & KIN_PURPLE))) {
-        if (world.chars[cn].luck > 100) {
-            if (world.chars[cn].a_hp < world.chars[cn].hp[5] * 200) {
-                world.chars[cn].a_hp += 50000 + RANDOM(100000);
-                if (world.chars[cn].a_hp > world.chars[cn].hp[5] * 1000) {
-                    world.chars[cn].a_hp = world.chars[cn].hp[5] * 1000;
+    if ((strcmp(text, "Skua!") == 0 && !(cn->kindred & KIN_PURPLE)) ||
+        (strcmp(text, "Purple!") == 0 && (cn->kindred & KIN_PURPLE))) {
+        if (cn->luck > 100) {
+            if (cn->a_hp < cn->hp[5] * 200) {
+                cn->a_hp += 50000 + RANDOM(100000);
+                if (cn->a_hp > cn->hp[5] * 1000) {
+                    cn->a_hp = cn->hp[5] * 1000;
                 }
-                world.chars[cn].luck -= 25;
+                cn->luck -= 25;
             }
-            if (world.chars[cn].a_end < world.chars[cn].end[5] * 200) {
-                world.chars[cn].a_end += 50000 + RANDOM(100000);
-                if (world.chars[cn].a_end > world.chars[cn].end[5] * 1000) {
-                    world.chars[cn].a_end = world.chars[cn].end[5] * 1000;
+            if (cn->a_end < cn->end[5] * 200) {
+                cn->a_end += 50000 + RANDOM(100000);
+                if (cn->a_end > cn->end[5] * 1000) {
+                    cn->a_end = cn->end[5] * 1000;
                 }
-                world.chars[cn].luck -= 10;
+                cn->luck -= 10;
             }
-            if (world.chars[cn].a_mana < world.chars[cn].mana[5] * 200) {
-                world.chars[cn].a_mana += 50000 + RANDOM(100000);
-                if (world.chars[cn].a_mana > world.chars[cn].mana[5] * 1000) {
-                    world.chars[cn].a_mana = world.chars[cn].mana[5] * 1000;
+            if (cn->a_mana < cn->mana[5] * 200) {
+                cn->a_mana += 50000 + RANDOM(100000);
+                if (cn->a_mana > cn->mana[5] * 1000) {
+                    cn->a_mana = cn->mana[5] * 1000;
                 }
-                world.chars[cn].luck -= 50;
+                cn->luck -= 50;
             }
         }
     }
 
     if (strcmp(text, "help") == 0) {
-        Character(cn).log(0, "Use #help instead.\n");
+        cn.log(0, "Use #help instead.\n");
     }
 
     // direct log write from client
     if (*text == '|') {
-        chlog(cn, "%s", text);
+        chlog(cn.nr(), "%s", text);
         return;
     }
 
     if (*text == '#' || *text == '/') {
-        Character(cn).command(text + 1);
+        cn.command(text + 1);
         return;
     }
 
     ptr = text;
 
-    if (world.chars[cn].flags & CF_SHUTUP) {
-        Character(cn).log(0, "You try to say something, but you only produce a croaking sound.\n");
+    if (cn->flags & CF_SHUTUP) {
+        cn.log(0, "You try to say something, but you only produce a croaking sound.\n");
         return;
     }
 
-    m = world.chars[cn].x + world.chars[cn].y * MAPX;
-    if (world.map[m].flags & MF_UWATER) {
+    m = cn->x + cn->y * MAPX;
+    if (Tile(m).has(MF_UWATER)) {
         for (n = 0; n < 20; n++) {
-            if ((in = world.chars[cn].spell[n]) != 0 && world.items[in].temp == IT_GREENPILL) {
+            if ((in = cn->spell[n]) != 0 && Item(in)->temp == IT_GREENPILL) {
                 break; // blue pill
             }
         }
@@ -286,26 +289,25 @@ void do_say(int cn, char *text)
     }
 
     /* CS, 991113: Enable selective seeing of an invisible players' name */
-    if (world.chars[cn].flags & (CF_PLAYER | CF_USURP)) {
-        game().map.area_say(Character(cn), world.chars[cn].x, world.chars[cn].y, ptr);
+    if (cn->flags & (CF_PLAYER | CF_USURP)) {
+        game().map.area_say(Character(cn), cn->x, cn->y, ptr);
     } else {
-        game().map.area_log(Character(), Character(), world.chars[cn].x, world.chars[cn].y, 1, "%.30s: \"%.300s\"\n",
-                            world.chars[cn].name, ptr);
+        game().map.area_log(Character(), Character(), cn->x, cn->y, 1, "%.30s: \"%.300s\"\n", cn->name, ptr);
     }
 
     if (m == 4) {
-        god_slap(0, cn);
-        chlog(cn, "Punished for trying to fake another character");
+        god_slap(0, cn.nr());
+        chlog(cn.nr(), "Punished for trying to fake another character");
     }
-    if (world.chars[cn].flags & (CF_PLAYER | CF_USURP)) {
-        chlog(cn, "Says \"%s\" %s", text, ptr != text ? ptr : "");
+    if (cn->flags & (CF_PLAYER | CF_USURP)) {
+        chlog(cn.nr(), "Says \"%s\" %s", text, ptr != text ? ptr : "");
     }
 
     /* support for riddles (lab 9) */
-    (void)game().riddles.hear(Character(cn), text);
+    (void)game().riddles.hear(cn, text);
 }
 
-void process_options(int cn, char *buf)
+static void process_options(Character cn, char *buf)
 {
     char *ptr = buf;
     int s = 0;
@@ -323,13 +325,14 @@ void process_options(int cn, char *buf)
         memmove(buf, ptr, strlen(ptr) + 1);
 
         if (s) {
-            game().map.area_sound(Character(cn), Character(), world.chars[cn].x, world.chars[cn].y, s);
+            game().map.area_sound(Character(cn), Character(), cn->x, cn->y, s);
         }
     }
 }
 
-void do_sayx(int cn, const char *format, ...)
+void Character::speak(const char *format, ...) const
 {
+    Character cn = *this;
     va_list args;
     char buf[1024];
 
@@ -339,56 +342,55 @@ void do_sayx(int cn, const char *format, ...)
 
     process_options(cn, buf);
 
-    if (world.chars[cn].flags & (CF_PLAYER)) {
-        game().map.area_log(Character(), Character(), world.chars[cn].x, world.chars[cn].y, 3, "%.30s: \"%.300s\"\n",
-                            world.chars[cn].name, buf);
+    if (cn->flags & (CF_PLAYER)) {
+        game().map.area_log(Character(), Character(), cn->x, cn->y, 3, "%.30s: \"%.300s\"\n", cn->name, buf);
     } else {
-        game().map.area_log(Character(), Character(), world.chars[cn].x, world.chars[cn].y, 1, "%.30s: \"%.300s\"\n",
-                            world.chars[cn].name, buf);
+        game().map.area_log(Character(), Character(), cn->x, cn->y, 1, "%.30s: \"%.300s\"\n", cn->name, buf);
     }
 }
 
 /* CS, 991103: Tell when a certain player last logged on. */
-void do_seen(int cn, char *cco)
+void Character::tell_last_seen(char *cco) const
 {
-    int co;
+    Character cn = *this;
+    Character co;
     time_t last_date, current_date;
     int days;
     const char *when;
     char interval[50];
 
     if (!*cco) {
-        Character(cn).log(0, "When was WHO last seen?\n");
+        cn.log(0, "When was WHO last seen?\n");
         return;
     }
 
     // numeric only for deities
-    if (isdigit(*cco) && ((world.chars[cn].flags & (CF_IMP | CF_GOD | CF_USURP)) == 0)) {
-        co = 0;
+    if (isdigit(*cco) && ((cn->flags & (CF_IMP | CF_GOD | CF_USURP)) == 0)) {
+        co = Character();
     } else {
-        co = dbatoi_self(cn, cco);
+        co = Character(cn.char_from_arg(cco));
     }
 
     if (!co) {
-        Character(cn).log(0, "I've never heard of %s.\n", cco);
+        cn.log(0, "I've never heard of %s.\n", cco);
         return;
     }
 
-    if (!Character(co).is_player()) {
-        Character(cn).log(0, "%s is not a player.\n", world.chars[co].name);
+    if (!co.is_player()) {
+        cn.log(0, "%s is not a player.\n", co->name);
         return;
     }
 
-    if (!(world.chars[cn].flags & CF_GOD) && (world.chars[co].flags & CF_GOD)) {
-        Character(cn).log(0, "No one knows when the gods where last seen.\n");
+    if (!(cn->flags & CF_GOD) && (co->flags & CF_GOD)) {
+        cn.log(0, "No one knows when the gods where last seen.\n");
         return;
     }
 
-    if (world.chars[cn].flags & (CF_IMP | CF_GOD)) {
+    if (cn->flags & (CF_IMP | CF_GOD)) {
         time_t last, now;
         struct tm tlast, tnow, *tmp;
 
-        last = max(world.chars[co].login_date, world.chars[co].logout_date);
+        last = max(co->login_date, co->logout_date);
         now = merc_time();
 
         tmp = localtime(&last);
@@ -396,18 +398,17 @@ void do_seen(int cn, char *cco)
         tmp = localtime(&now);
         tnow = *tmp;
 
-        Character(cn).log(
-                2, "%s was last seen on %04d-%02d-%02d %02d:%02d:%02d (time now: %04d-%02d-%02d %02d:%02d:%02d)\n",
-                world.chars[co].name, tlast.tm_year + 1900, tlast.tm_mon + 1, tlast.tm_mday, tlast.tm_hour,
-                tlast.tm_min, tlast.tm_sec, tnow.tm_year + 1900, tnow.tm_mon + 1, tnow.tm_mday, tnow.tm_hour,
-                tnow.tm_min, tnow.tm_sec);
+        cn.log(2, "%s was last seen on %04d-%02d-%02d %02d:%02d:%02d (time now: %04d-%02d-%02d %02d:%02d:%02d)\n",
+               co->name, tlast.tm_year + 1900, tlast.tm_mon + 1, tlast.tm_mday, tlast.tm_hour, tlast.tm_min,
+               tlast.tm_sec, tnow.tm_year + 1900, tnow.tm_mon + 1, tnow.tm_mday, tnow.tm_hour, tnow.tm_min,
+               tnow.tm_sec);
 
-        if (world.chars[co].used == USE_ACTIVE && !(world.chars[co].flags & CF_INVISIBLE)) {
-            Character(cn).log(2, "PS: %s is online right now!\n", world.chars[co].name);
+        if (co->used == USE_ACTIVE && !(co->flags & CF_INVISIBLE)) {
+            cn.log(2, "PS: %s is online right now!\n", co->name);
         }
 
     } else {
-        last_date = max(world.chars[co].login_date, world.chars[co].logout_date) / (24 * 3600);
+        last_date = max(co->login_date, co->logout_date) / (24 * 3600);
         current_date = merc_time() / (24 * 3600);
         days = current_date - last_date;
         switch (days) {
@@ -425,17 +426,18 @@ void do_seen(int cn, char *cco)
             when = interval;
             break;
         }
-        Character(cn).log(1, "%s was last seen %s.\n", world.chars[co].name, when);
+        cn.log(1, "%s was last seen %s.\n", co->name, when);
     }
 }
 
 /* CS, 991204: Do not fight back if spelled */
-void do_spellignore(int cn)
+void Character::toggle_spellignore() const
 {
-    world.chars[cn].flags ^= CF_SPELLIGNORE;
-    if (world.chars[cn].flags & CF_SPELLIGNORE) {
-        Character(cn).log(1, "Now ignoring spell attacks.\n");
+    Character cn = *this;
+    cn->flags ^= CF_SPELLIGNORE;
+    if (cn->flags & CF_SPELLIGNORE) {
+        cn.log(1, "Now ignoring spell attacks.\n");
     } else {
-        Character(cn).log(1, "Now reacting to spell attacks.\n");
+        cn.log(1, "Now reacting to spell attacks.\n");
     }
 }

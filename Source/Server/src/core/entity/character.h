@@ -248,6 +248,30 @@ class Character {
 	   (was do_npc_shout; costly: it looks at every character) */
     void call_for_help(int type, int dat1, int dat2, int dat3, int dat4) const;
 
+    /* saying and other things players do by command (game/do.cpp) */
+    /* say text aloud: the say count, the creator password, Skua!/Purple!,
+       |client log lines, # and / commands, under water "Blub!", faked
+       "Name: \"" lines slapped, lab 9 riddles (was do_say) */
+    void say(char *text) const;
+    /* shout text to every player and lord guard who doesn't ignore it
+       (costs 50 endurance; was do_shout) */
+    void shout(char *text) const;
+    /* an NPC's line: printf-formatted, a leading "#<n>#" plays sound n to
+       those near (was do_sayx) */
+    void speak(const char *format, ...) const __attribute__((format(printf, 2, 3)));
+    /* #afk: away with an optional message, or back (was do_afk) */
+    void toggle_afk(char *msg) const;
+    /* #spellignore: whether it fights back when spelled (was do_spellignore) */
+    void toggle_spellignore() const;
+    /* #seen: when the player named last logged on or off (was do_seen) */
+    void tell_last_seen(char *name) const;
+    /* whether co is in its group list (data 1-9; was isgroup) */
+    bool has_in_group(Character co) const;
+    /* a character number from a command argument: digits are the number,
+       a name the character so named ("self" itself), none itself (was
+       dbatoi_self) */
+    int char_from_arg(const char *text) const;
+
     /* sight (game/sight.cpp) */
     /* how far up its invisibility reaches: 15 greater invisible, 10 god, 5
 	   imp or usurping, 2 staff, else 1; an invisible character is seen

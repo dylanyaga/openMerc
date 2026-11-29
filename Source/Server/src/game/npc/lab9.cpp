@@ -432,7 +432,7 @@ static const struct bank {
                   {23, 767, 1084, 31, 781},
                   {23, 787, 1088, 19, 803}};
 
-/* Called by do_say() to check for a spoken riddle answer.
+/* Called by Character::say() to check for a spoken riddle answer.
    This does not fit in very well with Character::hear() (game/npc/conversation.cpp). */
 bool Riddles::hear(Character speaker, const char *text)
 {
@@ -475,7 +475,7 @@ bool Riddles::hear(Character speaker, const char *text)
     riddle = &riddles[idx][riddle_no_[idx] - 1];
     found = 0;
 
-    // break his saying into words (copied from do_say())
+    // break his saying into words (copied from Character::say())
     while (1) {
         m = 0;
         while (isalnum(*text) && m < 40) {
@@ -497,25 +497,25 @@ bool Riddles::hear(Character speaker, const char *text)
     }
 
     if (found) {
-        do_sayx(riddler,
-                "That's absolutely correct, %s! "
-                "For solving my riddle, I will advance you in your quest. "
-                "Close your eyes and...\n",
-                speaker->name);
+        Character(riddler).speak("That's absolutely correct, %s! "
+                                 "For solving my riddle, I will advance you in your quest. "
+                                 "Close your eyes and...\n",
+                                 speaker->name);
         if (speaker.transfer_to(destinations[idx].x, destinations[idx].y)) {
             guesser_[idx] = 0;
             speaker.set_data(CHD_RIDDLER, 0);
         } else {
-            do_sayx(riddler, "Oops! Something went wrong. Please try again a bit later.\n");
+            Character(riddler).speak("Oops! Something went wrong. Please try again a bit later.\n");
         }
         return true;
     } else {
         attempts_[idx]--;
         if (attempts_[idx] > 0) {
-            do_sayx(riddler, "Sorry, that's not right. You have %d more attempt%s!", attempts_[idx],
-                    (attempts_[idx] == 1) ? "" : "s");
+            Character(riddler).speak("Sorry, that's not right. You have %d more attempt%s!", attempts_[idx],
+                                     (attempts_[idx] == 1) ? "" : "s");
         } else {
-            do_sayx(riddler, "Sorry, that's not right. Now you'll have to bring me the book again to start over!\n");
+            Character(riddler).speak(
+                    "Sorry, that's not right. Now you'll have to bring me the book again to start over!\n");
             guesser_[idx] = 0;
             speaker.set_data(CHD_RIDDLER, 0);
         }
@@ -540,14 +540,14 @@ void Riddles::pose(Character riddler_ch, Character guesser_ch)
     riddle_no_[idx] = rno;
     timeout_[idx] = RIDDLE_TIMEOUT;
     attempts_[idx] = RIDDLE_ATTEMPTS;
-    do_sayx(riddler, "Here is a riddle. You have 3 minutes and %d attempts to say the correct answer.\n",
-            attempts_[idx]);
+    Character(riddler).speak("Here is a riddle. You have 3 minutes and %d attempts to say the correct answer.\n",
+                             attempts_[idx]);
     for (p = question; *p; p = q + 1) {
         q = strchr(p, '\n');
         if (!q) {
             break;
         }
-        do_sayx(riddler, "%-.*s", (int)(q - p), p);
+        Character(riddler).speak("%-.*s", (int)(q - p), p);
     }
     Character(co).set_data(CHD_RIDDLER, riddler);
 }

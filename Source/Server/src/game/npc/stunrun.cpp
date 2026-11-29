@@ -322,14 +322,9 @@ int StunrunBrain::high(Character npc) const
         flee++;
     }
 
-    //	do_sayx(cn,"-- flee=%d, help=%d, stun=%d ---------",flee,help,stun);
+    //	Character(cn).speak("-- flee=%d, help=%d, stun=%d ---------", flee, help, stun);
     /* for (n=0; n<maxseen; n++) {
-	        do_sayx(cn,"%s: dist=%d, friend=%d, stun=%d, help=%d",
-	                world.chars[seen[n].co].reference,
-	                seen[n].dist,
-	                seen[n].is_friend,
-	                seen[n].stun,
-	                seen[n].help);
+	        Character(cn).speak("%s: dist=%d, friend=%d, stun=%d, help=%d", world.chars[seen[n].co].reference, seen[n].dist, seen[n].is_friend, seen[n].stun, seen[n].help);
 	   } */
 
     // reset former orders
@@ -457,10 +452,10 @@ int StunrunBrain::high(Character npc) const
             right += 20;
         }
 
-        //do_sayx(cn,"up=%d, down=%d, left=%d, right=%d",up,down,left,right);
+        //Character(cn).speak("up=%d, down=%d, left=%d, right=%d", up, down, left, right);
 
         if (!done && up >= down && up >= left && up >= right) {
-            //do_sayx(cn,"Would flee up.");
+            //Character(cn).speak("Would flee up.");
             if (npc_check_target(npc->x, npc->y - 1)) {
                 npc->goto_x = npc->x;
                 npc->goto_y = npc->y - 1;
@@ -477,7 +472,7 @@ int StunrunBrain::high(Character npc) const
         }
 
         if (!done && down >= up && down >= left && down >= right) {
-            //do_sayx(cn,"Would flee down.");
+            //Character(cn).speak("Would flee down.");
             if (npc_check_target(npc->x, npc->y + 1)) {
                 npc->goto_x = npc->x;
                 npc->goto_y = npc->y + 1;
@@ -494,7 +489,7 @@ int StunrunBrain::high(Character npc) const
         }
 
         if (!done && left >= up && left >= down && left >= right) {
-            //do_sayx(cn,"Would flee left.");
+            //Character(cn).speak("Would flee left.");
             if (npc_check_target(npc->x - 1, npc->y)) {
                 npc->goto_x = npc->x - 1;
                 npc->goto_y = npc->y;
@@ -511,7 +506,7 @@ int StunrunBrain::high(Character npc) const
         }
 
         if (!done && right >= up && right >= down && right >= left) {
-            //do_sayx(cn,"Would flee right.");
+            //Character(cn).speak("Would flee right.");
             if (npc_check_target(npc->x + 1, npc->y)) {
                 npc->goto_x = npc->x + 1;
                 npc->goto_y = npc->y;
@@ -528,7 +523,7 @@ int StunrunBrain::high(Character npc) const
         }
 
         if (!done) {
-            //do_sayx(cn,"Would Panic!");
+            //Character(cn).speak("Would Panic!");
             if ((co = npc.data(SR_ATTACKER))) {
                 npc->attack_cn = co;
                 npc_try_spell(npc.nr(), co, SK_STUN);
@@ -657,7 +652,7 @@ int StunrunBrain::high(Character npc) const
         }
     }
 
-    //	do_sayx(cn,"state=%d",world.chars[cn].data[SR_STATE]);
+    //	Character(cn).speak("state=%d", world.chars[cn].data[SR_STATE]);
 
     for (n = 0; n < 20; n++) {
         if (npc.data(n + 50) + TICKS * 2 < world.globals->ticker) {

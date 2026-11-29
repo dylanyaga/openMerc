@@ -637,7 +637,7 @@ static void cmd_input8(Connection &c)
 
     c.input[105 + 14] = 0;
 
-    do_say(c.usnr, c.input);
+    Character(c.usnr).say(c.input);
 }
 
 static void cmd_setuser(Connection &c)

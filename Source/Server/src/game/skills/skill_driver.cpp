@@ -2027,16 +2027,15 @@ void GhostSpell::use(Character c) const
 
     /* CS, 000109: Less chatty GC */
     if (target) {
-        do_sayx(ghost.nr(), ghost->text[1], target->name);
+        ghost.speak(ghost->text[1], target->name);
     } else if (ghost.rank() < 6) // GC not yet Master Sergeant
     {
-        do_sayx(ghost.nr(),
-                "I shall defend you and obey your commands, %s. "
-                "I will WAIT, FOLLOW , be QUIET or ATTACK for you and tell you WHAT TIME. "
-                "You may also command me to TRANSFER my experience to you, though I'd rather you didn't.",
-                c->name);
+        ghost.speak("I shall defend you and obey your commands, %s. "
+                    "I will WAIT, FOLLOW , be QUIET or ATTACK for you and tell you WHAT TIME. "
+                    "You may also command me to TRANSFER my experience to you, though I'd rather you didn't.",
+                    c->name);
     } else {
-        do_sayx(ghost.nr(), "Thank you for creating me, %s!", c->name);
+        ghost.speak("Thank you for creating me, %s!", c->name);
     }
 
     ghost.update();

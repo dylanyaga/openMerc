@@ -81,7 +81,7 @@ TEST_CASE("rules: rank differences, ranges and experience scaling between charac
             d.add(Character(cn).in_attack_range(Character(co)));
             d.add(Character(cn).in_group_range(Character(co)));
             d.add(Character(cn).scale_exp(Character(co), 1000));
-            d.add(isgroup(cn, co));
+            d.add(Character(cn).has_in_group(Character(co)));
         }
     }
     CHECK(d.h == 0x91d5699126d6b037ULL);
@@ -770,7 +770,7 @@ TEST_CASE("rules: build mode: the level new pentagrams get, as set by #diffi")
         if (s.who) {
             char text[32];
             snprintf(text, sizeof(text), "%s", s.say);
-            do_say(s.who == 1 ? god : plain, text);
+            Character(s.who == 1 ? god : plain).say(text);
         }
         int m = free_tiles[i++];
         game().builder.drop(m % MAPX, m / MAPX, s.tmpl);
@@ -880,7 +880,7 @@ TEST_CASE("rules: the bytes sent per packet type, and the god command that lists
         unsigned long long flags = world.chars[god].flags;
         char text[] = "#pktcnt";
         world.chars[god].flags |= CF_GOD;
-        do_say(god, text);
+        Character(god).say(text);
         world.chars[god].flags = flags;
     });
     /* the lines for our types, without the share of the total (which

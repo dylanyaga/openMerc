@@ -12,6 +12,8 @@
 
 #include <vector>
 
+#include "app/game.h"
+
 /* FNV-1a over ints */
 struct Digest {
     unsigned long long h = 0xcbf29ce484222325ULL;
@@ -126,14 +128,14 @@ constexpr int STATS_ITEM1 = MAXITEM - 2000;
 
 /* ---- characters on the map, and what they are told ---- */
 
-/* a fake connection on player[nr] that collects what its character is told */
+/* a fake connection on game().net.connection(nr) that collects what its character is told */
 struct Listener {
     int nr;
     Connection &c;
     bool own;
     int cn = 0;
 
-    explicit Listener(int n) : nr(n), c(player[n]), own(!player[n].tbuf)
+    explicit Listener(int n) : nr(n), c(game().net.connection(n)), own(!game().net.connection(n).tbuf)
     {
         if (own) {
             c.allocate();

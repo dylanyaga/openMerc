@@ -434,7 +434,7 @@ TEST_CASE("rules: deaths: NPC bodies, a player's body and what it keeps, kill st
             fold_char(d, pb);
             if (c2) {
                 fold_char(d, c2);
-                d.add(player[lu.nr].usnr);
+                d.add(game().net.connection(lu.nr).usnr);
                 lu.c.usnr = 0;
                 world.chars[c2].player = 0;
                 lu.cn = 0;

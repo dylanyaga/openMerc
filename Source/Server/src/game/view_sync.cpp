@@ -1504,8 +1504,8 @@ void ViewSync::clear_all(void)
     int n;
 
     for (n = 1; n < MAXPLAYER; n++) {
-        bzero(player[n].smap, sizeof(player[n].smap));
-        player[n].vx = 0; // force do_all in update()
+        bzero(game().net.connection(n).smap, sizeof(game().net.connection(n).smap));
+        game().net.connection(n).vx = 0; // force do_all in update()
     }
 }
 

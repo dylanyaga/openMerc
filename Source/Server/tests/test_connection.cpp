@@ -10,6 +10,7 @@
 #include <unistd.h>
 
 #include "core/server.h"
+#include "app/game.h"
 
 /* a connected player[] slot on /dev/null; freed afterwards */
 struct TestConnection {
@@ -17,27 +18,27 @@ struct TestConnection {
 
     explicit TestConnection(int slot = 7) : n(slot)
     {
-        player[n].allocate();
-        REQUIRE(player[n].open(open("/dev/null", O_RDWR), 0x0100007f));
+        game().net.connection(n).allocate();
+        REQUIRE(game().net.connection(n).open(open("/dev/null", O_RDWR), 0x0100007f));
     }
     ~TestConnection()
     {
-        if (player[n].connected()) {
-            close(player[n].sock);
-            deflateEnd(&player[n].zs);
-            player[n].sock = 0;
+        if (game().net.connection(n).connected()) {
+            close(game().net.connection(n).sock);
+            deflateEnd(&game().net.connection(n).zs);
+            game().net.connection(n).sock = 0;
         }
-        free(player[n].tbuf);
-        free(player[n].obuf);
-        player[n].tbuf = player[n].obuf = nullptr;
+        free(game().net.connection(n).tbuf);
+        free(game().net.connection(n).obuf);
+        game().net.connection(n).tbuf = game().net.connection(n).obuf = nullptr;
     }
     Connection &operator*()
     {
-        return player[n];
+        return game().net.connection(n);
     }
     Connection *operator->()
     {
-        return &player[n];
+        return &game().net.connection(n);
     }
 };
 

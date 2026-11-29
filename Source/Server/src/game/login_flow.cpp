@@ -544,7 +544,7 @@ void LoginFlow::log_out(Character who, int nr, int reason) const
     if (nr && reason && reason != LO_USURP) {
         buf[0] = SV_EXIT;
         put_u32(buf + 1, reason);
-        if (player[nr].state == LoginState::normal) {
+        if (game().net.connection(nr).state == LoginState::normal) {
             xsend(nr, buf, 16);
         } else {
             csend(nr, buf, 16);
@@ -658,16 +658,17 @@ int LoginFlow::queue_place(Character who, Connection &c) const
         c.prio -= 5; // not blacklisted player get disadvantage
     }
     for (n = place = 1; n < MAXPLAYER; n++) {
-        if (!player[n].sock) {
+        if (!game().net.connection(n).sock) {
             continue;
         }
         if (n == c.nr()) {
             continue;
         }
-        if (player[n].state == LoginState::normal || player[n].state == LoginState::exit) {
+        if (game().net.connection(n).state == LoginState::normal ||
+            game().net.connection(n).state == LoginState::exit) {
             continue;
         }
-        if (player[n].prio >= c.prio) {
+        if (game().net.connection(n).prio >= c.prio) {
             place++;
         }
         qsize++;
@@ -686,10 +687,10 @@ void LoginFlow::leave(int nr) const
 {
     int cn;
 
-    player[nr].state = LoginState::exit;
-    player[nr].lasttick = world.globals->ticker;
+    game().net.connection(nr).state = LoginState::exit;
+    game().net.connection(nr).lasttick = world.globals->ticker;
 
-    cn = player[nr].usnr;
+    cn = game().net.connection(nr).usnr;
     if (cn && cn > 0 && cn < MAXCHARS && world.chars[cn].player == nr) {
         world.chars[cn].player = 0;
     }

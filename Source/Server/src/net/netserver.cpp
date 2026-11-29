@@ -3,6 +3,7 @@
  */
 #include <vector>
 #include <errno.h>
+#include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 #include <netinet/in.h>
@@ -13,10 +14,29 @@
 #include "app/game.h"
 #include "net/netserver.h"
 
+Server::Server()
+{
+    /* calloc: zero pages that stay untouched until used, as the old global array's did */
+    conns_ = (Connection *)calloc(MAXPLAYER, sizeof(Connection));
+    if (!conns_) {
+        abort();
+    }
+    for (int n = 0; n < MAXPLAYER; n++) {
+        conns_[n].slot_nr = n;
+    }
+}
+
 Server::~Server()
+{
+    close_listener();
+    free(conns_);
+}
+
+void Server::close_listener(void)
 {
     if (sock >= 0) {
         close(sock);
+        sock = -1;
     }
 }
 
@@ -83,7 +103,7 @@ void Server::accept_new(void)
     setsockopt(nsock, SOL_SOCKET, SO_KEEPALIVE, (const char *)&one, sizeof(int));
 
     for (n = 1; n < MAXPLAYER; n++) {
-        if (!player[n].sock) {
+        if (!conns_[n].sock) {
             break;
         }
     }
@@ -93,7 +113,7 @@ void Server::accept_new(void)
         return;
     }
 
-    if (!player[n].open(nsock, addr.sin_addr.s_addr)) {
+    if (!conns_[n].open(nsock, addr.sin_addr.s_addr)) {
         xlog("new_player (server.c): could not init compressor");
         return;
     }
@@ -118,17 +138,17 @@ void Server::io(int max_rounds)
         for (n = 1; n < MAXPLAYER; n++) {
             short events = 0;
 
-            if (!player[n].sock) {
+            if (!conns_[n].sock) {
                 continue;
             }
-            if (player[n].in_len < 256) {
+            if (conns_[n].in_len < 256) {
                 events |= POLLIN;
             }
-            if (player[n].iptr != player[n].optr) {
+            if (conns_[n].iptr != conns_[n].optr) {
                 events |= POLLOUT;
             }
             if (events) {
-                fds.push_back({player[n].sock, events, 0});
+                fds.push_back({conns_[n].sock, events, 0});
                 slot.push_back(n);
             }
         }
@@ -150,7 +170,7 @@ void Server::io(int max_rounds)
         }
 
         for (size_t i = 1; i < fds.size(); i++) {
-            Connection &c = player[slot[i]];
+            Connection &c = conns_[slot[i]];
             short ev = fds[i].revents;
 
             /* like select(): an error or hang-up counts as ready, so the
@@ -174,8 +194,8 @@ void Server::close_clients(void)
     int n;
 
     for (n = 1; n < MAXPLAYER; n++) {
-        if (player[n].sock) {
-            close(player[n].sock);
+        if (conns_[n].sock) {
+            close(conns_[n].sock);
         }
     }
 }

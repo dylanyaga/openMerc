@@ -128,10 +128,10 @@ TEST_CASE("characterize: logging in")
 
     const int conns[] = {MAXPLAYER - 1, MAXPLAYER - 2, MAXPLAYER - 3, MAXPLAYER - 4};
     for (int nr : conns) {
-        if (!player[nr].tbuf) {
-            player[nr].allocate();
+        if (!game().net.connection(nr).tbuf) {
+            game().net.connection(nr).allocate();
         }
-        player[nr].sock = 0;
+        game().net.connection(nr).sock = 0;
     }
     const unsigned long long flags_kept = ~(unsigned long long)(CF_KICKED | CF_GOD | CF_GOLDEN | CF_IMP | CF_STAFF |
                                                                 CF_BLACK | CF_PASSWD | CF_INVISIBLE);
@@ -146,7 +146,7 @@ TEST_CASE("characterize: logging in")
 
     for (int round = 0; round < rounds; round++) {
         int nr = conns[r.next(4)];
-        Connection &c = player[nr];
+        Connection &c = game().net.connection(nr);
 
         /* a new connection in the slot */
         if (c.sock) {
@@ -166,8 +166,9 @@ TEST_CASE("characterize: logging in")
         }
         world.globals->players_online = r.range(0, 4);
         for (int other : conns) { /* the others wait with some priority */
-            if (other != nr && player[other].sock && player[other].state != LoginState::normal) {
-                player[other].prio = r.range(0, 60);
+            if (other != nr && game().net.connection(other).sock &&
+                game().net.connection(other).state != LoginState::normal) {
+                game().net.connection(other).prio = r.range(0, 60);
             }
         }
 
@@ -214,12 +215,12 @@ TEST_CASE("characterize: logging in")
         /* before the login: a unique id, a password */
         if (r.next(4) == 0) {
             packet(c, CL_CMD_UNIQUE, r.next(2) ? 0 : 0x55, 0, 0);
-            game().client_commands.run(player[nr]);
+            game().client_commands.run(game().net.connection(nr));
         }
         if (r.next(3) == 0) {
             packet(c, CL_PASSWD, 0, 0, 0);
             snprintf((char *)c.inbuf + 1, 15, "%s", r.next(2) ? "secret" : "wrong");
-            game().client_commands.run(player[nr]);
+            game().client_commands.run(game().net.connection(nr));
         }
         d.add(round);
         fold_conn(d, c);
@@ -242,7 +243,7 @@ TEST_CASE("characterize: logging in")
             }
             packet(c, CL_LOGIN, (unsigned)who, p1, p2);
         }
-        game().client_commands.run(player[nr]);
+        game().client_commands.run(game().net.connection(nr));
         fold_conn(d, c);
         fold_sent(d, c);
 
@@ -255,7 +256,7 @@ TEST_CASE("characterize: logging in")
                 c.state = LoginState::challenge;
             }
             packet(c, CL_CHALLENGE, answer, r.next(8) == 0 ? MINVERSION - 1 : VERSION, (unsigned)races[r.next(8)]);
-            game().client_commands.run(player[nr]);
+            game().client_commands.run(game().net.connection(nr));
             fold_conn(d, c);
             fold_sent(d, c);
         }
@@ -332,10 +333,10 @@ TEST_CASE("characterize: logging in")
     }
 
     for (int nr : conns) { /* close what is still open */
-        if (player[nr].sock) {
-            close(player[nr].sock);
-            deflateEnd(&player[nr].zs);
-            player[nr].sock = 0;
+        if (game().net.connection(nr).sock) {
+            close(game().net.connection(nr).sock);
+            deflateEnd(&game().net.connection(nr).zs);
+            game().net.connection(nr).sock = 0;
         }
     }
     game().login.set_limit(Character(), 0);

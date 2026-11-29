@@ -6,6 +6,7 @@
 #include <type_traits>
 
 #include "core/server.h"
+#include "app/game.h"
 #include "core/world.h"
 #include "app/app.h"
 
@@ -367,7 +368,7 @@ TEST_CASE("Player::session(): the connection while logged in, none otherwise")
     CHECK(p.session() == nullptr);
     world.chars[1].player = MAXPLAYER - 1;
     CHECK(p.online());
-    CHECK(p.session() == &player[MAXPLAYER - 1]);
+    CHECK(p.session() == &game().net.connection(MAXPLAYER - 1));
     world.chars[1].player = MAXPLAYER; /* a bad number gives no connection */
     CHECK(p.session() == nullptr);
     world.chars[1].player = old;

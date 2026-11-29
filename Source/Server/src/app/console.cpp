@@ -217,11 +217,11 @@ void Console::cmd_who(const char *)
     unsigned int a;
 
     for (n = 1; n < MAXPLAYER; n++) {
-        if (!player[n].sock) {
+        if (!game().net.connection(n).sock) {
             continue;
         }
-        cn = player[n].usnr;
-        a = player[n].addr;
+        cn = game().net.connection(n).usnr;
+        a = game().net.connection(n).addr;
         if (cn > 0 && cn < MAXCHARS && world.chars[cn].player == n) {
             out("  %-20s cn %-5d at %4d,%-4d from %u.%u.%u.%u%s", world.chars[cn].name, cn, world.chars[cn].x,
                 world.chars[cn].y, a & 255, (a >> 8) & 255, (a >> 16) & 255, a >> 24,
@@ -240,8 +240,8 @@ void Console::cmd_stats(const char *)
     int n, cn, online = 0;
 
     for (n = 1; n < MAXPLAYER; n++) {
-        cn = player[n].usnr;
-        if (player[n].sock && cn > 0 && cn < MAXCHARS && world.chars[cn].player == n &&
+        cn = game().net.connection(n).usnr;
+        if (game().net.connection(n).sock && cn > 0 && cn < MAXCHARS && world.chars[cn].player == n &&
             world.chars[cn].used == USE_ACTIVE) {
             online++;
         }

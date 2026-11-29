@@ -1,7 +1,9 @@
 /*
- * The game's network side: the listening socket, accepting clients into
- * player[] slots (Connection, connection.h), and moving bytes between the
- * sockets and the connections' buffers.
+ * The game's network side: the connections (Connection, connection.h;
+ * slots 1..MAXPLAYER-1, 0 unused), the listening socket, accepting clients
+ * into free slots, and moving bytes between the sockets and the
+ * connections' buffers. The game's Server is game().net; serve makes it
+ * listen, simulate and the tests use its connections without a socket.
  *
  * io() is the old select() loop of game_loop, on poll(): select() cannot
  * watch descriptors numbered 1024 or higher (FD_SETSIZE), poll() has no
@@ -14,9 +16,12 @@
 #include <vector>
 #include <poll.h>
 
+struct Connection;
+
 class Server {
   public:
-    Server() = default;
+    /* the connections, zeroed (their buffers come with Connection::allocate) */
+    Server();
     ~Server();
     Server(const Server &) = delete;
     Server &operator=(const Server &) = delete;
@@ -32,11 +37,18 @@ class Server {
     void io(int max_rounds = 500);
     /* close every client socket (the last step of a shutdown) */
     void close_clients(void);
+    /* close the listening socket (serve's end) */
+    void close_listener(void);
+
+    /* connection nr (1..MAXPLAYER-1; defined in connection.h) */
+    Connection &connection(int nr);
+    const Connection &connection(int nr) const;
 
   private:
+    Connection *conns_; /* MAXPLAYER of them */
     int sock = -1;
     std::vector<struct pollfd> fds; /* reused by io() */
-    std::vector<int> slot;          /* player[] index of fds[i], 0 = the listening socket */
+    std::vector<int> slot;          /* connection number of fds[i], 0 = the listening socket */
 };
 
 #endif

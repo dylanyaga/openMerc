@@ -2,11 +2,11 @@
  * One client connection: its socket, buffers, compressor and login state,
  * plus the copies of what the client was last sent (to send only changes).
  *
- * The connections are still the global array player[] indexed by an int
- * `nr` (0 unused), and the old free functions xsend(), csend(),
- * rec_player(), send_player() remain as wrappers of the methods, so their
- * callers can move over as files are touched. The socket loop is the
- * Server class (netserver.h).
+ * The connections belong to the Server (netserver.h; the game's is
+ * game().net), numbered 1..MAXPLAYER-1 (0 unused): server.connection(nr).
+ * The old free functions xsend(), csend(), rec_player(), send_player()
+ * remain as wrappers of the methods for the game's connections, so their
+ * callers can move over as files are touched.
  *
  * Outgoing data takes two steps: during a tick, queue() collects packets
  * in tbuf; at the end of the tick, end_tick() compresses them into one
@@ -17,6 +17,8 @@
 #define OPENMERC_CONNECTION_H
 
 /* needs server.h (data.h, client.h, zlib) before it */
+
+#include "net/netserver.h"
 
 #define MAXPLAYER 250
 
@@ -80,8 +82,12 @@ struct Connection {
 
     int changed_field[TILEX * TILEY]; // IDs of changed fields
 
-    /* this connection's index in player[] */
-    int nr() const;
+    /* this connection's number in its Server (set when the Server is made) */
+    int slot_nr;
+    int nr() const
+    {
+        return slot_nr;
+    }
     bool connected() const
     {
         return sock != 0;
@@ -113,7 +119,14 @@ struct Connection {
     void receive(void);
 };
 
-extern Connection player[MAXPLAYER];
+inline Connection &Server::connection(int nr)
+{
+    return conns_[nr];
+}
+inline const Connection &Server::connection(int nr) const
+{
+    return conns_[nr];
+}
 
 /* the old entry points (callers move to the methods as they are touched) */
 void xsend(int nr, unsigned char *buf, int len);

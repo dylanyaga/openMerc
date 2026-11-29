@@ -68,12 +68,12 @@ void chlog(int cn, const char *format, ...)
     if (nr < 1 || nr > MAXPLAYER) {
         nr = 0;
     }
-    if (player[nr].usnr != (unsigned int)cn) {
+    if (game().net.connection(nr).usnr != (unsigned int)cn) {
         nr = 0;
     }
     if (nr) {
-        addr = player[nr].addr;
-        unique = player[nr].unique;
+        addr = game().net.connection(nr).addr;
+        unique = game().net.connection(nr).unique;
     } else {
         addr = 0;
         unique = 0;
@@ -106,7 +106,7 @@ void plog(int nr, const char *format, ...)
     const char *name;
     unsigned long long unique;
 
-    cn = player[nr].usnr;
+    cn = game().net.connection(nr).usnr;
     if (cn <= 0 || cn >= MAXCHARS) {
         cn = 0;
     }
@@ -123,8 +123,8 @@ void plog(int nr, const char *format, ...)
         name = "*unknown*";
     }
 
-    addr = player[nr].addr;
-    unique = player[nr].unique;
+    addr = game().net.connection(nr).addr;
+    unique = game().net.connection(nr).unique;
 
     va_start(args, format);
     vsnprintf(buf, sizeof(buf), format, args);
@@ -142,13 +142,13 @@ void compress_ticks(void)
     static unsigned char obuf[OBUFSIZE];
 
     for (n = 1; n < MAXPLAYER; n++) {
-        if (!player[n].sock) {
+        if (!game().net.connection(n).sock) {
             continue;
         }
-        if (!player[n].ticker_started) {
+        if (!game().net.connection(n).ticker_started) {
             continue;
         }
-        player[n].end_tick(obuf, OBUFSIZE);
+        game().net.connection(n).end_tick(obuf, OBUFSIZE);
     }
 }
 
@@ -198,10 +198,10 @@ void init_world(unsigned int seed, int write_pidfile)
     char pid_str[10];
 
     for (n = 1; n < MAXPLAYER; n++) {
-        player[n].sock = 0;
-        player[n].allocate();
-        player[n].ltick = 0;
-        player[n].rtick = 0;
+        game().net.connection(n).sock = 0;
+        game().net.connection(n).allocate();
+        game().net.connection(n).ltick = 0;
+        game().net.connection(n).rtick = 0;
     }
 
     for (n = 1; n < MAXCHARS; n++) {
@@ -350,8 +350,6 @@ int cmd_simulate(const SimOptions &opt)
 /* merc-server serve */
 int cmd_serve(const ServeOptions &opt)
 {
-    Server net;
-
     /* the database holds one consistent moment (each snapshot is one
 	   transaction), so after a crash the server just starts from the last
 	   snapshot: no checkpoint restore, no refusal (--allow-dirty and
@@ -368,7 +366,7 @@ int cmd_serve(const ServeOptions &opt)
         xlog("The server was not shut down cleanly; the world is the database's last snapshot.");
     }
 
-    if (!net.listen(opt.port)) {
+    if (!game().net.listen(opt.port)) {
         return 1;
     }
 
@@ -381,7 +379,7 @@ int cmd_serve(const ServeOptions &opt)
     /* from here on the terminal is the console; the log is in the file */
     app().log.set_echo(app().log.warnings_wanted() ? LogEcho::warnings : LogEcho::none);
 
-    game().run(net);
+    game().run();
     app().web.stop();
 
     app().checkpoints.finish();
@@ -392,6 +390,7 @@ int cmd_serve(const ServeOptions &opt)
     unlink("server.pid");
     app().console.finish();
     app().log.close();
+    game().net.close_listener();
 
     return 0;
 }

@@ -83,13 +83,13 @@ void Game::log_everyone_out(void)
     int n;
 
     for (n = 1; n < MAXPLAYER; n++) {
-        if (player[n].sock) {
-            game().login.log_out(Character(player[n].usnr), n, LO_SHUTDOWN);
+        if (game().net.connection(n).sock) {
+            game().login.log_out(Character(game().net.connection(n).usnr), n, LO_SHUTDOWN);
         }
     }
 }
 
-void Game::pace(Server &net)
+void Game::pace(void)
 {
     struct timespec ts;
     long long now;
@@ -133,12 +133,12 @@ void Game::pace(Server &net)
     game().profiler.stop(43, prof);
 }
 
-void Game::run(Server &net)
+void Game::run(void)
 {
     int ltimer = 0;
 
     while (true) {
-        pace(net);
+        pace();
         app().console.poll();
         app().web.poll();
         if (!app().quitting()) {

@@ -951,13 +951,13 @@ int SoulstoneKind::use(Character c, Item it) const
 
         sent+=size/3;
 
-        trans=(SIZE*player[nr].rtick)-sent;
+        trans=(SIZE*game().net.connection(nr).rtick)-sent;
 
         if (trans<5) return;
 
         trans=min(1024,trans);
 
-        plog(nr,"trans=%d, allow=%d, sent=%d",trans,(SIZE*player[nr].rtick),sent);
+        plog(nr,"trans=%d, allow=%d, sent=%d",trans,(SIZE*game().net.connection(nr).rtick),sent);
 
         buf[0]=SV_IGNORE;
  *(unsigned int*)(buf+1)=trans;

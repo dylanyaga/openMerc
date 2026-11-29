@@ -2019,7 +2019,7 @@ void god_usurp(int cn, int co)
     nr = world.chars[cn].player;
 
     world.chars[co].player = nr;
-    player[nr].usnr = co;
+    game().net.connection(nr).usnr = co;
 
     if (world.chars[cn].flags & CF_USURP) {
         world.chars[co].data[CHD_USURP] = world.chars[cn].data[CHD_USURP];
@@ -2053,7 +2053,7 @@ void god_exit_usurp(int cn)
     nr = world.chars[cn].player;
 
     world.chars[co].player = nr;
-    player[nr].usnr = co;
+    game().net.connection(nr).usnr = co;
     Character(co).transfer_to(512, 512); // simulate recall
     do_afk(co, NULL);
 

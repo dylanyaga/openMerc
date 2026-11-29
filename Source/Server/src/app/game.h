@@ -37,8 +37,7 @@
 #include "game/view_sync.h"
 #include "game/command_parser.h"
 #include "game/login_flow.h"
-
-class Server;
+#include "net/netserver.h"
 
 /* the game's time: real, or simulated (starts at SIM_EPOCH, moves 1/TICKS s
    per tick, CPU time stands still) so a simulation gives the same results
@@ -96,7 +95,10 @@ class Game {
     void log_everyone_out(void);
 
     /* serve: run in real time until a shutdown has finished */
-    void run(Server &net);
+    void run(void);
+
+    /* the network: the connections, and in serve the listening socket */
+    Server net;
 
     /* the subsystems */
     Pathfinder pathfinder;
@@ -122,7 +124,7 @@ class Game {
     /* run(): when the next tick is due, in microseconds (timel()) */
     long long next_tick = 0;
     /* run(): one pass of pacing and network (the old game_loop) */
-    void pace(Server &net);
+    void pace(void);
 };
 
 /* the one Game */

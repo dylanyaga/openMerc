@@ -462,7 +462,7 @@ void Character::die(Character cn) const
                 nr = co->player;
 
                 Character(c2)->player = nr;
-                player[nr].usnr = c2;
+                game().net.connection(nr).usnr = c2;
                 Character(c2)->flags &= ~(CF_CCP);
 
             } else {

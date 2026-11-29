@@ -91,7 +91,7 @@ int find_free_player(void)
     int n;
 
     for (n = 1; n < MAXPLAYER; n++) {
-        if (!player[n].sock) {
+        if (!game().net.connection(n).sock) {
             return n;
         }
     }
@@ -205,7 +205,7 @@ int Simulation::connect(int slot)
         return 0;
     }
 
-    if (!player[n].open(open("/dev/null", O_RDWR), 0x0100007f)) /* 127.0.0.1 */
+    if (!game().net.connection(n).open(open("/dev/null", O_RDWR), 0x0100007f)) /* 127.0.0.1 */
     {
         xlog("simulate: could not init compressor");
         return 0;
@@ -221,16 +221,16 @@ void Simulation::input(int slot, const unsigned char *pkt)
 {
     int n = slot_nr[slot];
 
-    if (!n || !player[n].sock) {
+    if (!n || !game().net.connection(n).sock) {
         xlog("simulate: slot %d is not connected", slot);
         return;
     }
-    if (player[n].in_len > 256 - 16) {
+    if (game().net.connection(n).in_len > 256 - 16) {
         xlog("simulate: input buffer of slot %d full", slot);
         return;
     }
-    memcpy(player[n].inbuf + player[n].in_len, pkt, 16);
-    player[n].in_len += 16;
+    memcpy(game().net.connection(n).inbuf + game().net.connection(n).in_len, pkt, 16);
+    game().net.connection(n).in_len += 16;
 }
 
 /* drain what the server sent to a simulated player into the capture file */
@@ -241,17 +241,17 @@ void Simulation::drain(int slot)
     if (!n) {
         return;
     }
-    while (player[n].iptr != player[n].optr) {
+    while (game().net.connection(n).iptr != game().net.connection(n).optr) {
         unsigned char *data;
 
-        len = player[n].pending(&data);
+        len = game().net.connection(n).pending(&data);
         output_hash = hash_bytes(output_hash, &slot, sizeof(slot));
         output_hash = hash_bytes(output_hash, data, len);
         if (capture) {
             fprintf(capture, "#%d %d\n", slot, len);
             fwrite(data, 1, len, capture);
         }
-        player[n].sent(len);
+        game().net.connection(n).sent(len);
     }
 }
 
@@ -375,7 +375,7 @@ void Simulation::run_command(char *line)
         slot = arg_slot(argv, argc, 3);
         n = slot_nr[slot];
         pkt[0] = CL_CHALLENGE;
-        put_u32(pkt + 1, n ? xcrypt(player[n].challenge) : 0);
+        put_u32(pkt + 1, n ? xcrypt(game().net.connection(n).challenge) : 0);
         put_u32(pkt + 5, argc > 1 ? (unsigned)strtoul(argv[1], NULL, 0) : VERSION);
         put_u32(pkt + 9, argc > 2 ? (unsigned)strtoul(argv[2], NULL, 0) : 2);
         input(slot, pkt);
@@ -467,10 +467,11 @@ int Simulation::run(const SimOptions &opt)
         /* lag-free client: acknowledge every tick frame received so far */
         for (slot = 1; slot < SIM_SLOTS; slot++) {
             n = slot_nr[slot];
-            if (n && player[n].sock && player[n].ticker_started && player[n].in_len <= 256 - 16) {
+            if (n && game().net.connection(n).sock && game().net.connection(n).ticker_started &&
+                game().net.connection(n).in_len <= 256 - 16) {
                 memset(pkt, 0, sizeof(pkt));
                 pkt[0] = CL_CMD_CTICK;
-                put_u32(pkt + 1, (unsigned)player[n].ltick);
+                put_u32(pkt + 1, (unsigned)game().net.connection(n).ltick);
                 input(slot, pkt);
             }
         }
@@ -480,7 +481,7 @@ int Simulation::run(const SimOptions &opt)
         for (slot = 1; slot < SIM_SLOTS; slot++) {
             drain(slot);
             n = slot_nr[slot];
-            if (n && !player[n].sock) {
+            if (n && !game().net.connection(n).sock) {
                 slot_nr[slot] = 0; /* the server closed it */
             }
         }
@@ -500,9 +501,9 @@ int Simulation::run(const SimOptions &opt)
         }
     }
     for (n = 1; n < MAXPLAYER; n++) {
-        if (player[n].sock) {
-            close(player[n].sock);
-            player[n].sock = 0;
+        if (game().net.connection(n).sock) {
+            close(game().net.connection(n).sock);
+            game().net.connection(n).sock = 0;
         }
     }
 

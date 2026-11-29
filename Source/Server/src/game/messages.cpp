@@ -80,7 +80,7 @@ void Character::log_text(int font, const char *text) const
         return;
     }
 
-    if (player[pnr].usnr != (unsigned int)nr()) {
+    if (game().net.connection(pnr).usnr != (unsigned int)nr()) {
         rec().player = 0;
         return;
     }

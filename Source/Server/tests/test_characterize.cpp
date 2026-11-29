@@ -707,14 +707,14 @@ TEST_CASE("rules: the count of client commands, and the god command that lists t
     const struct {
         int cmd, count;
     } feed[] = {{200, 160000}, {201, 10001}, {202, 10000}, {203, 5000}, {204, 20000}};
-    Connection &c = player[MAXPLAYER - 1];
+    Connection &c = game().net.connection(MAXPLAYER - 1);
     Digest d;
 
     c.state = LoginState::connect; /* not playing: plr_cmd only counts */
     for (auto &f : feed) {
         c.inbuf[0] = (unsigned char)f.cmd;
         for (int n = 0; n < f.count; n++) {
-            game().client_commands.run(player[MAXPLAYER - 1]);
+            game().client_commands.run(game().net.connection(MAXPLAYER - 1));
         }
     }
     std::string out = logged([] { game().command_stats.log(); });
@@ -851,7 +851,7 @@ TEST_CASE("rules: the bytes sent per packet type, and the god command that lists
         int type, bytes;
     } feed[] = {{120, 1600000}, {121, 100016}, {122, 100000}, {123, 50000}, {124, 200000}};
     OpenWorld w;
-    Connection &c = player[MAXPLAYER - 1];
+    Connection &c = game().net.connection(MAXPLAYER - 1);
     Digest d;
     unsigned char buf[16] = {};
     bool own_buffers = !c.tbuf;
@@ -903,7 +903,7 @@ TEST_CASE("rules: the profiler: the ten busiest tasks every two seconds, to the 
     OpenWorld w;
     Digest d;
     const int nr = MAXPLAYER - 1;
-    Connection &c = player[nr];
+    Connection &c = game().net.connection(nr);
     int cn = first_npc();
     bool own_buffers = !c.tbuf;
 
@@ -992,7 +992,7 @@ TEST_CASE("rules: the message of the day: read from mod.txt, sent at login")
     Cwd cwd(dir.path);
     Digest d;
     const int nr = MAXPLAYER - 1;
-    Connection &c = player[nr];
+    Connection &c = game().net.connection(nr);
     bool own_buffers = !c.obuf;
 
     if (own_buffers) {
@@ -1051,7 +1051,7 @@ TEST_CASE("rules: doors, keys, lock picks, levers, the Seyan'du door and the Bla
     OpenWorld w;
     Digest d;
     const int nr = MAXPLAYER - 1;
-    Connection &c = player[nr];
+    Connection &c = game().net.connection(nr);
     const int pl = 1;
     bool own_buffers = !c.tbuf;
 
@@ -1288,7 +1288,7 @@ TEST_CASE("rules: the map: lights, daylight, and characters stepping on and off 
     OpenWorld w;
     Digest d;
     const int nr = MAXPLAYER - 1;
-    Connection &c = player[nr];
+    Connection &c = game().net.connection(nr);
     const int pl = 1;
     bool own_buffers = !c.tbuf;
 
@@ -1571,7 +1571,7 @@ TEST_CASE("rules: messages: to one character, around a place, to staff, imps and
     std::vector<struct character> saved;
     for (int k = 0; k < nconn; k++) {
         saved.push_back(world.chars[listener[k]]);
-        Connection &c = player[first_nr + k];
+        Connection &c = game().net.connection(first_nr + k);
         own_buffers[k] = !c.tbuf;
         if (own_buffers[k]) {
             c.allocate();
@@ -1588,7 +1588,7 @@ TEST_CASE("rules: messages: to one character, around a place, to staff, imps and
     /* what each connection was sent, and whether the stale link was dropped */
     auto fold_told = [&]() {
         for (int k = 0; k < nconn; k++) {
-            Connection &c = player[first_nr + k];
+            Connection &c = game().net.connection(first_nr + k);
             d.add(k);
             d.add(c.tptr);
             for (int i = 0; i < c.tptr; i++) {
@@ -1757,7 +1757,7 @@ TEST_CASE("rules: messages: to one character, around a place, to staff, imps and
 
     for (int k = 0; k < nconn; k++) {
         world.chars[listener[k]] = saved[k];
-        Connection &c = player[first_nr + k];
+        Connection &c = game().net.connection(first_nr + k);
         c.usnr = 0;
         c.sock = 0;
         c.tptr = 0;
@@ -1776,7 +1776,7 @@ TEST_CASE("rules: recomputing a character's values from base, worn items and spe
     Digest d;
     Rng r(0x5eed1234);
     const int nr = MAXPLAYER - 1;
-    Connection &c = player[nr];
+    Connection &c = game().net.connection(nr);
     bool own_buffers = !c.tbuf;
 
     ensure_see_map();
@@ -1934,7 +1934,7 @@ TEST_CASE("rules: regenerating, tiring and spells running out, tick by tick")
     Digest d;
     Rng r(0xfeed777);
     const int nr = MAXPLAYER - 1;
-    Connection &c = player[nr];
+    Connection &c = game().net.connection(nr);
     bool own_buffers = !c.tbuf;
 
     ensure_see_map();

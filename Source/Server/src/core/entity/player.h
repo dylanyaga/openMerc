@@ -8,7 +8,7 @@
  * c.as_player() / as_npc() / as_corpse() give an empty handle when c is
  * not of that kind (or not a sane number); Player::from(c) etc. assert.
  *
- * Needs net/connection.h (player[], via server.h) before it, like the
+ * Needs net/connection.h (via server.h) before it, like the
  * rest of core/entity.h. See core/entity.h.
  */
 #ifndef OPENMERC_ENTITY_PLAYER_H
@@ -38,11 +38,7 @@ class Player : public Character {
         return rec().player != 0;
     }
     /* the connection, or nullptr when not logged in */
-    Connection *session() const
-    {
-        int nr = rec().player;
-        return nr > 0 && nr < MAXPLAYER ? &player[nr] : nullptr;
-    }
+    Connection *session() const; /* (connection.cpp) */
 
   private:
     friend class Character;

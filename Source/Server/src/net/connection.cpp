@@ -13,13 +13,6 @@
 #include "core/server.h"
 #include "app/game.h"
 
-Connection player[MAXPLAYER];
-
-int Connection::nr() const
-{
-    return (int)(this - player);
-}
-
 void Connection::allocate(void)
 {
     tbuf = (unsigned char *)malloc(16 * TBUFSIZE);
@@ -219,26 +212,32 @@ void Connection::receive(void)
 
 void xsend(int nr, unsigned char *buf, int len)
 {
-    if (nr < 1 || nr >= MAXPLAYER || !player[nr].connected()) {
+    if (nr < 1 || nr >= MAXPLAYER || !game().net.connection(nr).connected()) {
         return;
     }
-    player[nr].queue(buf, len);
+    game().net.connection(nr).queue(buf, len);
 }
 
 int csend(int nr, unsigned char *buf, int len)
 {
-    if (nr < 1 || nr >= MAXPLAYER || !player[nr].connected()) {
+    if (nr < 1 || nr >= MAXPLAYER || !game().net.connection(nr).connected()) {
         return -1;
     }
-    return player[nr].send_raw(buf, len);
+    return game().net.connection(nr).send_raw(buf, len);
 }
 
 void send_player(int nr)
 {
-    player[nr].flush();
+    game().net.connection(nr).flush();
 }
 
 void rec_player(int nr)
 {
-    player[nr].receive();
+    game().net.connection(nr).receive();
+}
+
+Connection *Player::session() const
+{
+    int nr = rec().player;
+    return nr > 0 && nr < MAXPLAYER ? &game().net.connection(nr) : nullptr;
 }

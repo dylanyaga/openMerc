@@ -61,18 +61,20 @@ void plr_tick(int nr)
 {
     int cn;
 
-    player[nr].ltick++;
+    game().net.connection(nr).ltick++;
 
-    if (player[nr].state == LoginState::normal) {
-        cn = player[nr].usnr;
+    if (game().net.connection(nr).state == LoginState::normal) {
+        cn = game().net.connection(nr).usnr;
 
         if (cn && world.chars[cn].data[CHD_LAG] && (world.chars[cn].flags & CF_PLAYER)) {
-            if (player[nr].ltick > player[nr].rtick + world.chars[cn].data[CHD_LAG] &&
+            if (game().net.connection(nr).ltick > game().net.connection(nr).rtick + world.chars[cn].data[CHD_LAG] &&
                 !(world.chars[cn].flags & CF_STONED)) {
-                chlog(cn, "Turned to stone due to lag (%.2fs)", (player[nr].ltick - player[nr].rtick) / 18.0);
+                chlog(cn, "Turned to stone due to lag (%.2fs)",
+                      (game().net.connection(nr).ltick - game().net.connection(nr).rtick) / 18.0);
                 world.chars[cn].flags |= CF_STONED;
                 stone_gc(cn, 1);
-            } else if (player[nr].ltick < player[nr].rtick + world.chars[cn].data[CHD_LAG] - TICKS &&
+            } else if (game().net.connection(nr).ltick <
+                               game().net.connection(nr).rtick + world.chars[cn].data[CHD_LAG] - TICKS &&
                        (world.chars[cn].flags & CF_STONED)) {
                 chlog(cn, "Unstoned, lag is gone");
                 world.chars[cn].flags &= ~CF_STONED;
@@ -234,14 +236,15 @@ static void tick_send_ticks(int hour)
 
     // send tick to players
     for (n = 1; n < MAXPLAYER; n++) {
-        if (!player[n].sock) {
+        if (!game().net.connection(n).sock) {
             continue;
         }
-        if (player[n].state != LoginState::normal && player[n].state != LoginState::exit) {
+        if (game().net.connection(n).state != LoginState::normal &&
+            game().net.connection(n).state != LoginState::exit) {
             continue;
         }
         plr_tick(n);
-        if (player[n].state == LoginState::normal) {
+        if (game().net.connection(n).state == LoginState::normal) {
             online++;
         }
     }
@@ -262,15 +265,15 @@ static void tick_read_commands(void)
 
     // check for player commands and translate to character commands, also does timeout checking
     for (n = 1; n < MAXPLAYER; n++) {
-        if (!player[n].sock) {
+        if (!game().net.connection(n).sock) {
             continue;
         }
-        while (player[n].in_len >= 16) {
-            game().client_commands.run(player[n]);
-            player[n].in_len -= 16;
-            memmove(player[n].inbuf, player[n].inbuf + 16, 240);
+        while (game().net.connection(n).in_len >= 16) {
+            game().client_commands.run(game().net.connection(n));
+            game().net.connection(n).in_len -= 16;
+            memmove(game().net.connection(n).inbuf, game().net.connection(n).inbuf + 16, 240);
         }
-        game().login.check_idle(player[n]);
+        game().login.check_idle(game().net.connection(n));
     }
 }
 
@@ -281,13 +284,13 @@ static void tick_logins(void)
 
     // do login stuff
     for (n = 1; n < MAXPLAYER; n++) {
-        if (!player[n].sock) {
+        if (!game().net.connection(n).sock) {
             continue;
         }
-        if (player[n].state == LoginState::normal) {
+        if (game().net.connection(n).state == LoginState::normal) {
             continue;
         }
-        game().login.step(player[n]);
+        game().login.step(game().net.connection(n));
     }
 }
 
@@ -299,10 +302,10 @@ static void tick_send_changes(void)
 
     // send changes to players
     for (n = 1; n < MAXPLAYER; n++) {
-        if (!player[n].sock) {
+        if (!game().net.connection(n).sock) {
             continue;
         }
-        if (player[n].state != LoginState::normal) {
+        if (game().net.connection(n).state != LoginState::normal) {
             continue;
         }
 //#define SPEEDTEST
@@ -312,19 +315,19 @@ static void tick_send_changes(void)
 
             for (zz = 0; zz < 80; zz++) {
                 prof = game().profiler.start();
-                game().view.update(player[n]);
+                game().view.update(game().net.connection(n));
                 game().profiler.stop(10, prof);
                 prof = game().profiler.start();
-                game().view.send_changes(player[n]);
+                game().view.send_changes(game().net.connection(n));
                 game().profiler.stop(11, prof);
             }
         }
 #else
         prof = game().profiler.start();
-        game().view.update(player[n]);
+        game().view.update(game().net.connection(n));
         game().profiler.stop(10, prof);
         prof = game().profiler.start();
-        game().view.send_changes(player[n]);
+        game().view.send_changes(game().net.connection(n));
         game().profiler.stop(11, prof);
 #endif
     }

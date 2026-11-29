@@ -2,7 +2,8 @@
  * Build mode (#build, god.cpp): in it a god's inventory and hand hold
  * markers (map flags, sprites) and template numbers, not items. Code
  * that would take them for item numbers is kept away from them: a death
- * ends build mode first, the shop and depot commands are ignored, and a
+ * ends build mode first, the shop and depot commands and swapping with a
+ * worn slot are ignored, giving with something in the hand fails, and a
  * turn shows a tile's values only for a tile on the map.
  */
 #include "testutil.h"
@@ -26,6 +27,11 @@ namespace {
 int builder(int item)
 {
     const int litan = 1344;
+    for (int y = 490; y <= 510; y++) { /* light to see by */
+        for (int x = 490; x <= 510; x++) {
+            world.map[x + y * MAPX].light = 200;
+        }
+    }
     stand(litan, 500, 500);
     struct character &me = world.chars[litan];
     me.data[CHD_COMPANION] = 0;
@@ -42,6 +48,14 @@ int builder(int item)
     bool marker = me.citem & 0x40000000;
     REQUIRE(marker);
     return litan;
+}
+
+void lift_builder(int cn)
+{
+    int m = world.chars[cn].x + world.chars[cn].y * MAPX;
+    if (world.map[m].ch == (unsigned)cn) {
+        world.map[m].ch = 0;
+    }
 }
 
 void send(Listener &ear, unsigned char cmd, int a, int b)
@@ -153,4 +167,101 @@ TEST_CASE("build mode: a turn shows the tile's values only for a tile on the map
         CHECK(v(world.chars[cn].misc_action) == DR_TURN); /* he still turns */
         CHECK(v(world.chars[cn].misc_target1) == (unsigned)x);
     }
+}
+
+/* giving would take the marker for an item; using looks at the hand only through held_item(),
+   which refuses a marker (pinned here too) */
+TEST_CASE("build mode: giving or using with a marker in the hand does nothing")
+{
+    for (unsigned char cmd : {CL_CMD_GIVE, CL_CMD_USE}) {
+        OpenWorld w;
+        game().item_pool.init();
+        ensure_see_map();
+        int cn = builder(STATS_ITEM1 + 1);
+        int co = 0;
+        for (int c2 = 1; c2 < MAXCHARS && !co; c2++) {
+            if (world.chars[c2].used == USE_ACTIVE && !(world.chars[c2].flags & (CF_PLAYER | CF_BODY)) &&
+                world.chars[c2].temp != CT_COMPANION) {
+                co = c2;
+            }
+        }
+        REQUIRE(co);
+        move_next_to(co, cn);
+        int m = world.chars[co].x + world.chars[co].y * MAPX;
+        if (cmd == CL_CMD_USE) { /* a locked door to use, the god next to it */
+            int door = 0;
+            for (int in = 1; in < MAXITEM && !door; in++) {
+                unsigned key = world.items[in].data[IDD_DOOR_KEY]; /* a key door: it looks at the hand */
+                if (world.items[in].used == USE_ACTIVE && world.items[in].driver == IDR_DOOR &&
+                    !world.items[in].carried && world.items[in].x > 20 && world.items[in].y > 20 && key &&
+                    key < DOOR_KEY_SPECIAL) {
+                    door = in;
+                }
+            }
+            REQUIRE(door);
+            int dx = world.items[door].x, dy = world.items[door].y;
+            for (int y = dy - 6; y <= dy + 6; y++) {
+                for (int x = dx - 6; x <= dx + 6; x++) {
+                    world.map[x + y * MAPX].light = 200;
+                }
+            }
+            lift_builder(cn);
+            stand(cn, dx, dy + 1);
+            m = dx + dy * MAPX;
+        }
+        Listener ear(MAXPLAYER - 1);
+        ear.attach(cn);
+        ear.c.state = LoginState::normal;
+        unsigned held = world.chars[cn].citem;
+        if (cmd == CL_CMD_GIVE) {
+            memset(ear.c.inbuf, 0, 16);
+            ear.c.inbuf[0] = cmd;
+            put_u32(ear.c.inbuf + 1, (unsigned)co);
+            plr_cmd(ear.nr);
+        } else {
+            send(ear, cmd, m % MAPX, m / MAPX);
+        }
+        for (int t = 0; t < 60; t++) { /* the tick carries the action out */
+            Character(cn).act();
+            Character(cn).regenerate();
+            world.globals->ticker++;
+        }
+        INFO("command ", (int)cmd);
+        CHECK(v(world.chars[cn].citem) == held);
+        ear.c.tptr = 0;
+    }
+}
+
+TEST_CASE("build mode: swapping the hand with a worn slot is ignored")
+{
+    OpenWorld w;
+    game().item_pool.init();
+    ensure_see_map();
+    int cn = builder(STATS_ITEM1 + 1);
+    Rng r(2);
+    craft_item(STATS_ITEM1 + 2, r, 10, IF_TAKE | IF_ARMOR);
+    world.items[STATS_ITEM1 + 2].carried = cn;
+    world.chars[cn].worn[WN_BODY] = STATS_ITEM1 + 2;
+    Listener ear(MAXPLAYER - 1);
+    ear.attach(cn);
+    ear.c.state = LoginState::normal;
+    const struct character me = world.chars[cn];
+    for (int slot : {0, WN_BODY, 19}) {
+        memset(ear.c.inbuf, 0, 16);
+        ear.c.inbuf[0] = CL_CMD_INV;
+        put_u32(ear.c.inbuf + 1, 1);
+        put_u32(ear.c.inbuf + 5, (unsigned)slot);
+        plr_cmd(ear.nr);
+    }
+    world.chars[cn].citem = 0; /* with an empty hand, too: the worn item would be lost in the build hand */
+    const struct character empty = world.chars[cn];
+    memset(ear.c.inbuf, 0, 16);
+    ear.c.inbuf[0] = CL_CMD_INV;
+    put_u32(ear.c.inbuf + 1, 1);
+    put_u32(ear.c.inbuf + 5, WN_BODY);
+    plr_cmd(ear.nr);
+    CHECK(memcmp(&empty, &world.chars[cn], sizeof(empty)) == 0);
+    world.chars[cn].citem = me.citem;
+    CHECK(memcmp(&me, &world.chars[cn], sizeof(me)) == 0);
+    ear.c.tptr = 0;
 }

@@ -269,6 +269,11 @@ static void finish_give(Character cn)
 
     game().map.area_notify(cn, Character(), cn->x, cn->y, NT_SEE, cn.nr(), 0, 0, 0);
 
+    if (cn.is_building() && cn->citem) { // a build marker or template in the hand, not an item
+        cn->cerrno = ERR_FAILED;
+        return;
+    }
+
     x = cn->x;
     y = cn->y;
 

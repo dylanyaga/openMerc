@@ -432,7 +432,7 @@ void plr_cmd_inv(int nr)
     }
     if (what == 1) // big inventory
     {
-        if (world.chars[cn].stunned) {
+        if (world.chars[cn].stunned || IS_BUILDING(cn)) { // build mode: the hand holds no item
             return;
         }
 

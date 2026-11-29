@@ -442,6 +442,9 @@ struct Probe {
             int k = r.next(10);
             it.data[k] = r.next(2) ? 0 : it.data[k] + 1;
         }
+        if (it.driver == IDR_BLOODPENTA && r.next(2)) { /* every state, the wrap after 7 */
+            it.data[IDD_BLOODPENTA_STATE] = r.range(0, 9);
+        }
         if (r.next(3) == 0 && !it.carried && it.x > 2 && it.y > 2) { /* the player next to it */
             shape_player(r, other);
             stand(pl, it.x + 1, it.y);
@@ -625,6 +628,27 @@ struct Probe {
         }
         if (it.driver == IDR_CRYSTAL && r.next(2)) { /* a group short of members */
             it.data[IDD_CRYSTAL_COUNT] += r.range(1, 6);
+        }
+        if (it.driver == IDR_PENTAGRAM && r.next(2)) { /* every level's rank limit */
+            it.data[IDD_PENTA_LEVEL] = r.range(0, 14);
+        }
+        if (it.driver == IDR_SEYANSHRINE) { /* luck around the 50 a new blade costs, the blade worn or not */
+            if (r.next(2)) {
+                world.chars[pl].luck = r.range(45, 55);
+            }
+            if (r.next(2)) {
+                world.chars[pl].kindred |= KIN_SEYAN_DU;
+            }
+            if (r.next(2)) {
+                unsigned int sword = hand_item(IT_SEYANSWORD);
+                if (sword) {
+                    world.items[sword].data[IDD_SEYANSWORD_OWNER] = r.next(4) ? pl : other;
+                    world.chars[pl].worn[WN_RHAND] = sword;
+                }
+            }
+        }
+        if (it.driver == IDR_EXPLORERPOINT && r.next(2)) { /* the cap at a tenth of the experience */
+            world.chars[pl].points_tot = r.range(0, 20000);
         }
         if (it.driver == IDR_TELEPORTSCROLL && r.next(2)) {
             int back = r.range(0, TICKS * 60 * 8);
@@ -828,12 +852,12 @@ TEST_CASE("characterize: item kinds' use: drivers 15-30")
 
 TEST_CASE("characterize: item kinds' use: drivers 31-45")
 {
-    CHECK(uses(31, 45, 8, 12, 10) == 11452765619887966491ULL);
+    CHECK(uses(31, 45, 8, 12, 10) == 11711943692981741975ULL);
 }
 
 TEST_CASE("characterize: item kinds' use: drivers 46-60")
 {
-    CHECK(uses(46, 60, 8, 12, 10) == 16163477638021300010ULL);
+    CHECK(uses(46, 60, 8, 12, 10) == 14270660606793345906ULL);
 }
 
 TEST_CASE("characterize: item kinds' use: drivers 61-120")
@@ -853,7 +877,7 @@ TEST_CASE("characterize: item kinds' step: part 2")
 
 TEST_CASE("characterize: item kinds' expire and look")
 {
-    CHECK(expires_and_looks(12, 12) == 13409865213164149558ULL);
+    CHECK(expires_and_looks(12, 30) == 13522385140997691667ULL);
 }
 
 TEST_CASE("characterize: the items' tick")

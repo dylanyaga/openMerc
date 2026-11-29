@@ -117,9 +117,9 @@ void Character::die(Character cn) const
         chlog(co.nr(), "Died");
     }
 
-    mf = world.map[co->x + co->y * MAPX].flags;
+    mf = Tile(co->x + co->y * MAPX)->flags;
     if (cn) {
-        mf &= world.map[cn->x + cn->y * MAPX].flags;
+        mf &= Tile(cn->x + cn->y * MAPX)->flags;
     }
 
     {
@@ -714,9 +714,9 @@ int Character::hurt(Character cn, int dam, int type) const
     int tmp = 0, n, in, rank = 0, noexp = 0;
     unsigned long long mf;
 
-    mf = world.map[co->x + co->y * MAPX].flags;
+    mf = Tile(co->x + co->y * MAPX)->flags;
     if (cn) {
-        mf |= world.map[cn->x + cn->y * MAPX].flags;
+        mf |= Tile(cn->x + cn->y * MAPX)->flags;
     }
 
     if (co->flags & CF_BODY) {
@@ -812,16 +812,16 @@ int Character::hurt(Character cn, int dam, int type) const
 
     if (type != 1) {
         if (dam < 10000) {
-            world.map[co->x + co->y * MAPX].flags |= MF_GFX_INJURED;
+            Tile(co->x + co->y * MAPX)->flags |= MF_GFX_INJURED;
             fx_add_effect(FX_INJURED, 8, co->x, co->y, 0);
         } else if (dam < 30000) {
-            world.map[co->x + co->y * MAPX].flags |= MF_GFX_INJURED | MF_GFX_INJURED1;
+            Tile(co->x + co->y * MAPX)->flags |= MF_GFX_INJURED | MF_GFX_INJURED1;
             fx_add_effect(FX_INJURED, 8, co->x, co->y, 0);
         } else if (dam < 50000) {
-            world.map[co->x + co->y * MAPX].flags |= MF_GFX_INJURED | MF_GFX_INJURED2;
+            Tile(co->x + co->y * MAPX)->flags |= MF_GFX_INJURED | MF_GFX_INJURED2;
             fx_add_effect(FX_INJURED, 8, co->x, co->y, 0);
         } else {
-            world.map[co->x + co->y * MAPX].flags |= MF_GFX_INJURED | MF_GFX_INJURED1 | MF_GFX_INJURED2;
+            Tile(co->x + co->y * MAPX)->flags |= MF_GFX_INJURED | MF_GFX_INJURED1 | MF_GFX_INJURED2;
             fx_add_effect(FX_INJURED, 8, co->x, co->y, 0);
         }
     }
@@ -1059,22 +1059,22 @@ void Character::attack(Character co, int surround) const
         }
         if (surround && cn->skill[SK_SURROUND][0]) {
             m = cn->x + cn->y * MAPX;
-            if ((co = Character((int)world.map[m + 1].ch)) && co->attack_cn == cn.nr()) {
+            if ((co = Character((int)Tile(m + 1)->ch)) && co->attack_cn == cn.nr()) {
                 if (cn->skill[SK_SURROUND][5] + RANDOM(20) > co.fight_skill()) {
                     co.hurt(cn, odam - odam / 4, 0);
                 }
             }
-            if ((co = Character((int)world.map[m - 1].ch)) && co->attack_cn == cn.nr()) {
+            if ((co = Character((int)Tile(m - 1)->ch)) && co->attack_cn == cn.nr()) {
                 if (cn->skill[SK_SURROUND][5] + RANDOM(20) > co.fight_skill()) {
                     co.hurt(cn, odam - odam / 4, 0);
                 }
             }
-            if ((co = Character((int)world.map[m + MAPX].ch)) && co->attack_cn == cn.nr()) {
+            if ((co = Character((int)Tile(m + MAPX)->ch)) && co->attack_cn == cn.nr()) {
                 if (cn->skill[SK_SURROUND][5] + RANDOM(20) > co.fight_skill()) {
                     co.hurt(cn, odam - odam / 4, 0);
                 }
             }
-            if ((co = Character((int)world.map[m - MAPX].ch)) && co->attack_cn == cn.nr()) {
+            if ((co = Character((int)Tile(m - MAPX)->ch)) && co->attack_cn == cn.nr()) {
                 if (cn->skill[SK_SURROUND][5] + RANDOM(20) > co.fight_skill()) {
                     co.hurt(cn, odam - odam / 4, 0);
                 }
@@ -1089,26 +1089,6 @@ void Character::attack(Character co, int surround) const
         cn.notify(NT_DIDMISS, co.nr(), 0, 0, 0);
     }
 }
-
-/* replaced by may_attack_message()
-   int do_mayattack(int cn,int co)
-   {
-        int m1,m2,f;
-
-        if (!(world.chars[cn].flags&CF_PLAYER)) return 1;
-        if (!(world.chars[co].flags&CF_PLAYER)) return 1;
-
-        m1=world.chars[cn].x+world.chars[cn].y*MAPX;
-        m2=world.chars[co].x+world.chars[co].y*MAPX;
-        f=world.map[m1].flags&world.map[m2].flags;  // make sure we take only flags present on both player's location
-
-        if (f&MF_ARENA) return 1;
-
-        if ((world.chars[cn].kindred&KIN_PURPLE) && (world.chars[co].kindred&KIN_PURPLE)) return 1;
-
-        return 0;
-   }
- */
 
 /* Check if cn may attack co. if (msg), tell cn if not. */
 bool Character::may_attack(Character co, bool msg) const
@@ -1146,7 +1126,7 @@ bool Character::may_attack(Character co, bool msg) const
     // Check for NOFIGHT
     m1 = XY2M(cn->x, cn->y);
     m2 = XY2M(co->x, co->y);
-    if ((world.map[m1].flags | world.map[m2].flags) & MF_NOFIGHT) {
+    if ((Tile(m1)->flags | Tile(m2)->flags) & MF_NOFIGHT) {
         if (msg) {
             cn.log(0, "You can't attack anyone here!\n");
         }
@@ -1167,7 +1147,7 @@ bool Character::may_attack(Character co, bool msg) const
     }
 
     // Both are players. Check for Arena (OK)
-    if (world.map[m1].flags & world.map[m2].flags & MF_ARENA) {
+    if (Tile(m1)->flags & Tile(m2)->flags & MF_ARENA) {
         return 1;
     }
 
@@ -1190,27 +1170,27 @@ bool Character::may_attack(Character co, bool msg) const
 
     // See if the ranks match:
     /*if (Character(cn).rank()<9 && Character(co).rank()>=9) {
-	        if (msg) Character(cn).log(0, "You're not allowed to attack %s. %s is an officer, but you are not.\n", world.chars[co].name, (world.chars[co].kindred&KIN_MALE) ? "He" : "She");
+	        if (msg) Character(cn).log(0, "You're not allowed to attack %s. %s is an officer, but you are not.\n", Character(co)->name, (Character(co)->kindred&KIN_MALE) ? "He" : "She");
 	        return 0;
 	   }
 	   if (Character(cn).rank()>=9 && Character(co).rank()<9) {
-	        if (msg) Character(cn).log(0, "You're not allowed to attack %s. You are an officer, but %s is not.\n", world.chars[co].name, (world.chars[co].kindred&KIN_MALE) ? "he" : "she");
+	        if (msg) Character(cn).log(0, "You're not allowed to attack %s. You are an officer, but %s is not.\n", Character(co)->name, (Character(co)->kindred&KIN_MALE) ? "he" : "she");
 	        return 0;
 	   }
 	   if (Character(cn).rank()<20 && Character(co).rank()>=20) {
-	        if (msg) Character(cn).log(0, "You're not allowed to attack %s. %s is of noble birth, but you are not.\n", world.chars[co].name, (world.chars[co].kindred&KIN_MALE) ? "He" : "She");
+	        if (msg) Character(cn).log(0, "You're not allowed to attack %s. %s is of noble birth, but you are not.\n", Character(co)->name, (Character(co)->kindred&KIN_MALE) ? "He" : "She");
 	        return 0;
 	   }
 	   if (Character(cn).rank()>=20 && Character(co).rank()<20) {
-	        if (msg) Character(cn).log(0, "You're not allowed to attack %s. You are of noble birth, but %s is not.\n", world.chars[co].name, (world.chars[co].kindred&KIN_MALE) ? "he" : "she");
+	        if (msg) Character(cn).log(0, "You're not allowed to attack %s. You are of noble birth, but %s is not.\n", Character(co)->name, (Character(co)->kindred&KIN_MALE) ? "he" : "she");
 	        return 0;
 	   }
 	   if (Character(cn).rank()<9 && abs(Character(cn).rank()-Character(co).rank())>3) {
-	        if (msg) Character(cn).log(0, "You're not allowed to attack %s. The rank difference is too large.\n", world.chars[co].name);
+	        if (msg) Character(cn).log(0, "You're not allowed to attack %s. The rank difference is too large.\n", Character(co)->name);
 	        return 0;
 	   }
 	   if (Character(cn).rank()<20 && abs(Character(cn).rank()-Character(co).rank())>5) {
-	        if (msg) Character(cn).log(0, "You're not allowed to attack %s. The rank difference is too large.\n", world.chars[co].name);
+	        if (msg) Character(cn).log(0, "You're not allowed to attack %s. The rank difference is too large.\n", Character(co)->name);
 	        return 0;
 	   }*/
 
@@ -1299,7 +1279,7 @@ void Character::remember_pvp(Character co) const
 {
     Character cn = *this;
     int mf;
-    mf = world.map[XY2M(cn->x, cn->y)].flags;
+    mf = Tile(XY2M(cn->x, cn->y))->flags;
     if (mf & MF_ARENA) {
         return; // Arena attacks don't count
     }

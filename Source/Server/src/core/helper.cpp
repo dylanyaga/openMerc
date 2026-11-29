@@ -498,7 +498,7 @@ void use_labtransfer2(int cn, int co)
 
     if (Character(cn).is_companion() && (cc = world.chars[cn].data[CHD_MASTER]) == world.chars[co].data[0]) {
         Character(cc).log(0, "Your Companion killed your enemy.\n");
-        finish_laby_teleport(cc, world.chars[co].data[1], world.chars[co].data[2]);
+        Character(cc).finish_labyrinth(world.chars[co].data[1], world.chars[co].data[2]);
         Character(cn).transfer_to(512, 512);
         chlog(cc, "Labkeeper room solved by GC");
         return;
@@ -508,7 +508,7 @@ void use_labtransfer2(int cn, int co)
         chlog(cn, "Sorry, this killing does not count, as you're not the designated killer");
         return;
     }
-    finish_laby_teleport(cn, world.chars[co].data[1], world.chars[co].data[2]);
+    Character(cn).finish_labyrinth(world.chars[co].data[1], world.chars[co].data[2]);
     chlog(cn, "Solved Labkeeper Room");
 
     if ((cc = world.chars[cn].data[CHD_COMPANION]) && (Character(cc).sane() && !Character(cc).is_player()) &&

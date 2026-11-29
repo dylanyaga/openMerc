@@ -21,52 +21,53 @@
 #include "game/god/god.h"
 #include "game/skills/skill_driver.h"
 
-void finish_laby_teleport(int cn, int nr, int exp)
+void Character::finish_labyrinth(int nr, int exp) const
 {
+    Character cn = *this;
     int n, in2;
 
-    if (world.chars[cn].data[CHD_GORGE] < nr) {
-        world.chars[cn].data[CHD_GORGE] = nr;
-        Character(cn).log(0, "You have solved the %d%s%s%s%s part of the Labyrinth.\n", nr, nr == 1 ? "st" : "",
-                          nr == 2 ? "nd" : "", nr == 3 ? "rd" : "", nr >= 4 ? "th" : "");
+    if (cn->data[CHD_GORGE] < nr) {
+        cn->data[CHD_GORGE] = nr;
+        cn.log(0, "You have solved the %d%s%s%s%s part of the Labyrinth.\n", nr, nr == 1 ? "st" : "",
+               nr == 2 ? "nd" : "", nr == 3 ? "rd" : "", nr >= 4 ? "th" : "");
 
-        Character(cn).give_exp(exp, 0, -1);
-        chlog(cn, "Solved Labyrinth Part %d", nr);
+        cn.give_exp(exp, 0, -1);
+        chlog(cn.nr(), "Solved Labyrinth Part %d", nr);
     }
-    if ((in2 = world.chars[cn].citem) && !(in2 & 0x80000000) && (world.items[in2].flags & IF_LABYDESTROY)) {
-        world.chars[cn].citem = 0;
-        world.items[in2].used = USE_EMPTY;
-        Character(cn).log(1, "Your %s vanished.\n", world.items[in2].reference);
+    if ((in2 = cn->citem) && !(in2 & 0x80000000) && (Item(in2)->flags & IF_LABYDESTROY)) {
+        cn->citem = 0;
+        Item(in2)->used = USE_EMPTY;
+        cn.log(1, "Your %s vanished.\n", Item(in2)->reference);
     }
     for (n = 0; n < 40; n++) {
-        if ((in2 = world.chars[cn].item[n]) && (world.items[in2].flags & IF_LABYDESTROY)) {
-            world.chars[cn].item[n] = 0;
-            world.items[in2].used = USE_EMPTY;
-            Character(cn).log(1, "Your %s vanished.\n", world.items[in2].reference);
+        if ((in2 = cn->item[n]) && (Item(in2)->flags & IF_LABYDESTROY)) {
+            cn->item[n] = 0;
+            Item(in2)->used = USE_EMPTY;
+            cn.log(1, "Your %s vanished.\n", Item(in2)->reference);
         }
     }
     for (n = 0; n < 20; n++) {
-        if ((in2 = world.chars[cn].worn[n]) && (world.items[in2].flags & IF_LABYDESTROY)) {
-            world.chars[cn].worn[n] = 0;
-            world.items[in2].used = USE_EMPTY;
-            Character(cn).log(1, "Your %s vanished.\n", world.items[in2].reference);
+        if ((in2 = cn->worn[n]) && (Item(in2)->flags & IF_LABYDESTROY)) {
+            cn->worn[n] = 0;
+            Item(in2)->used = USE_EMPTY;
+            cn.log(1, "Your %s vanished.\n", Item(in2)->reference);
         }
     }
 
     for (n = 0; n < 20; n++) {
-        if ((in2 = world.chars[cn].spell[n])) {
-            world.chars[cn].spell[n] = 0;
-            world.items[in2].used = USE_EMPTY;
-            Character(cn).log(1, "Your %s vanished.\n", world.items[in2].name);
+        if ((in2 = cn->spell[n])) {
+            cn->spell[n] = 0;
+            Item(in2)->used = USE_EMPTY;
+            cn.log(1, "Your %s vanished.\n", Item(in2)->name);
         }
     }
 
-    fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
-    Character(cn).transfer_to(512, 512);
-    fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
+    fx_add_effect(FX_GOODMAGIC, 0, cn->x, cn->y, 0);
+    cn.transfer_to(512, 512);
+    fx_add_effect(FX_GOODMAGIC, 0, cn->x, cn->y, 0);
 
-    world.chars[cn].temple_x = world.chars[cn].tavern_x = world.chars[cn].x;
-    world.chars[cn].temple_y = world.chars[cn].tavern_y = world.chars[cn].y;
+    cn->temple_x = cn->tavern_x = cn->x;
+    cn->temple_y = cn->tavern_y = cn->y;
 }
 
 static int is_nolab_item(int in)
@@ -75,7 +76,7 @@ static int is_nolab_item(int in)
         return 0;
     }
 
-    switch (world.items[in].temp) {
+    switch (Item(in)->temp) {
     case IT_TAVERNSCROLL:   // tavern scroll
     case IT_LAGSCROLL:      // lag scroll
     case IT_GORNSCROLL:     // gorn scroll

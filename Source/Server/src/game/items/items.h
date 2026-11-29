@@ -381,6 +381,5 @@ void pentagram(int in);
 
 /* (from the old funcs.h) */
 int sub_door_driver(int cn, int in);
-void finish_laby_teleport(int cn, int nr, int exp_pts);
 
 #endif

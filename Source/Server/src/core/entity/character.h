@@ -356,6 +356,9 @@ class Character {
     /* a player who reached a new rank gets hitpoints, endurance and mana,
 	   and a guard or priest announces it (was do_check_new_level) */
     void check_new_level() const;
+    /* a part of the Labyrinth solved: experience the first time, its
+       items vanish (game/items/item_teleport.cpp; was finish_laby_teleport) */
+    void finish_labyrinth(int nr, int exp) const;
     /* the skill it fights with: the weapon's, else hand to hand (was
 	   get_fight_skill) */
     int fight_skill() const;

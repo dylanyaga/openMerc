@@ -18,46 +18,46 @@
 #include "app/game_log.h"
 #include "core/helper.h"
 
-static void boost_char(int cn, int divi)
+static void boost_char(Character cn, int divi)
 {
     int n, in, rank, exp;
     char buf[80];
 
     for (n = 0; n < 5; n++) {
-        if (world.chars[cn].attrib[n][0] > divi) {
-            world.chars[cn].attrib[n][0] += RANDOM(world.chars[cn].attrib[n][0] / divi);
+        if (cn->attrib[n][0] > divi) {
+            cn->attrib[n][0] += RANDOM(cn->attrib[n][0] / divi);
         }
     }
     for (n = 0; n < MAXSKILL; n++) {
-        if (world.chars[cn].skill[n][0] > divi) {
-            world.chars[cn].skill[n][0] += RANDOM(world.chars[cn].skill[n][0] / divi);
+        if (cn->skill[n][0] > divi) {
+            cn->skill[n][0] += RANDOM(cn->skill[n][0] / divi);
         }
     }
 
     // name and reference = "Strong <name>", cut to 39 characters, the rest of
     // the 40 bytes zeroed (what strncpy(dst, buf, 39) + dst[39] = 0 did,
     // written so the compiler doesn't warn about the deliberate cut)
-    sprintf(buf, "Strong %s", world.chars[cn].name);
-    memset(world.chars[cn].name, 0, 40);
-    memcpy(world.chars[cn].name, buf, min(strlen(buf), (size_t)39));
-    memset(world.chars[cn].reference, 0, 40);
-    memcpy(world.chars[cn].reference, buf, min(strlen(buf), (size_t)39));
+    sprintf(buf, "Strong %s", cn->name);
+    memset(cn->name, 0, 40);
+    memcpy(cn->name, buf, min(strlen(buf), (size_t)39));
+    memset(cn->reference, 0, 40);
+    memcpy(cn->reference, buf, min(strlen(buf), (size_t)39));
 
     in = Item::create(IT_SOULSTONE).nr();
     if (in) {
-        exp = world.chars[cn].points_tot / 10 + RANDOM(world.chars[cn].points_tot / 20 + 1);
+        exp = cn->points_tot / 10 + RANDOM(cn->points_tot / 20 + 1);
         rank = Ranks::rank_of(exp);
 
-        sprintf(world.items[in].name, "Soulstone");
-        sprintf(world.items[in].reference, "soulstone");
-        sprintf(world.items[in].description, "Level %d soulstone, holding %d exp.", rank, exp);
+        sprintf(Item(in)->name, "Soulstone");
+        sprintf(Item(in)->reference, "soulstone");
+        sprintf(Item(in)->description, "Level %d soulstone, holding %d exp.", rank, exp);
 
-        world.items[in].data[IDD_SOUL_RANK] = rank;
-        world.items[in].data[IDD_SOUL_EXP] = exp;
-        world.items[in].temp = 0;
-        world.items[in].driver = IDR_SOULSTONE;
+        Item(in)->data[IDD_SOUL_RANK] = rank;
+        Item(in)->data[IDD_SOUL_EXP] = exp;
+        Item(in)->temp = 0;
+        Item(in)->driver = IDR_SOULSTONE;
 
-        Character(cn).take(Item(in));
+        cn.take(Item(in));
     }
 }
 
@@ -65,22 +65,22 @@ static int spawn_penta_enemy(int in)
 {
     int cn, tmp;
 
-    if (world.items[in].data[IDD_PENTA_LEVEL] == 10) {
+    if (Item(in)->data[IDD_PENTA_LEVEL] == 10) {
         tmp = RANDOM(2) + 9;
-    } else if (world.items[in].data[IDD_PENTA_LEVEL] == 11) {
+    } else if (Item(in)->data[IDD_PENTA_LEVEL] == 11) {
         tmp = RANDOM(2) + 11;
-    } else if (world.items[in].data[IDD_PENTA_LEVEL] == 17) {
+    } else if (Item(in)->data[IDD_PENTA_LEVEL] == 17) {
         tmp = RANDOM(2) + 17;
-    } else if (world.items[in].data[IDD_PENTA_LEVEL] == 18) {
+    } else if (Item(in)->data[IDD_PENTA_LEVEL] == 18) {
         tmp = RANDOM(2) + 18;
-    } else if (world.items[in].data[IDD_PENTA_LEVEL] == 21) {
+    } else if (Item(in)->data[IDD_PENTA_LEVEL] == 21) {
         tmp = 22;
-    } else if (world.items[in].data[IDD_PENTA_LEVEL] == 22) {
+    } else if (Item(in)->data[IDD_PENTA_LEVEL] == 22) {
         tmp = 23;
-    } else if (world.items[in].data[IDD_PENTA_LEVEL] == 23) {
+    } else if (Item(in)->data[IDD_PENTA_LEVEL] == 23) {
         tmp = 24;
     } else {
-        tmp = RANDOM(3) - 1 + world.items[in].data[IDD_PENTA_LEVEL];
+        tmp = RANDOM(3) - 1 + Item(in)->data[IDD_PENTA_LEVEL];
     }
 
     if (tmp < 0) {
@@ -106,20 +106,20 @@ static int spawn_penta_enemy(int in)
     if (!cn) {
         return 0;
     }
-    world.chars[cn].flags &= ~CF_RESPAWN;
-    world.chars[cn].data[0] = in;
-    world.chars[cn].data[NPD_RESTPOS] = world.items[in].x + world.items[in].y * MAPX;
-    world.chars[cn].data[NPD_RANDWALK] = TICKS * 60 * 2;
-    world.chars[cn].data[NPD_RANDWALKDIST] = 8;
-    world.chars[cn].dir = 1;
+    Character(cn)->flags &= ~CF_RESPAWN;
+    Character(cn)->data[0] = in;
+    Character(cn)->data[NPD_RESTPOS] = Item(in)->x + Item(in)->y * MAPX;
+    Character(cn)->data[NPD_RANDWALK] = TICKS * 60 * 2;
+    Character(cn)->data[NPD_RANDWALKDIST] = 8;
+    Character(cn)->dir = 1;
 
     if (!RANDOM(25)) {
-        boost_char(cn, 5);
+        boost_char(Character(cn), 5);
     }
 
-    if (!Character(cn).place_near(world.items[in].x, world.items[in].y)) {
+    if (!Character(cn).place_near(Item(in)->x, Item(in)->y)) {
         Character(cn).destroy_items();
-        world.chars[cn].used = USE_EMPTY;
+        Character(cn)->used = USE_EMPTY;
         return 0;
     } else {
         return cn;
@@ -132,51 +132,49 @@ void PentagramQuest::new_round(int players_online)
     xlog("New solve will be at %d (%d online)", needed_, players_online);
 }
 
-static void solved_pentagram(int cn, int in)
+static void solved_pentagram(Character cn, int in)
 {
     int n, bonus;
 
-    bonus = (world.items[in].data[IDD_PENTA_NUMBER] * world.items[in].data[IDD_PENTA_NUMBER] * 3) / 7 + 1;
-    world.chars[cn].data[CHD_PENTEXP] += bonus;
+    bonus = (Item(in)->data[IDD_PENTA_NUMBER] * Item(in)->data[IDD_PENTA_NUMBER] * 3) / 7 + 1;
+    cn->data[CHD_PENTEXP] += bonus;
 
-    Character(cn).log(0, "You solved the pentagram quest. Congratulations! You will get %d bonus experience points.\n",
-                      bonus);
-    chlog(cn, "Solved pentagram quest");
+    cn.log(0, "You solved the pentagram quest. Congratulations! You will get %d bonus experience points.\n", bonus);
+    chlog(cn.nr(), "Solved pentagram quest");
 
     for (n = 1; n < MAXCHARS; n++) {
-        if (world.chars[n].used == USE_EMPTY) {
+        if (Character(n)->used == USE_EMPTY) {
             continue;
         }
-        if (!(world.chars[n].flags & (CF_PLAYER | CF_USURP))) {
+        if (!(Character(n)->flags & (CF_PLAYER | CF_USURP))) {
             continue;
         }
 
-        if (world.chars[n].used == USE_ACTIVE) {
-            if (n != cn) {
-                Character(n).log(0, "%s solved the pentagram quest!\n", world.chars[cn].name);
+        if (Character(n)->used == USE_ACTIVE) {
+            if (n != cn.nr()) {
+                Character(n).log(0, "%s solved the pentagram quest!\n", cn->name);
             }
         }
 
-        if (world.chars[n].data[CHD_PENTEXP]) {
-            Character(n).give_exp(world.chars[n].data[CHD_PENTEXP], 0, -1);
-            world.chars[n].data[CHD_PENTEXP] = 0;
+        if (Character(n)->data[CHD_PENTEXP]) {
+            Character(n).give_exp(Character(n)->data[CHD_PENTEXP], 0, -1);
+            Character(n)->data[CHD_PENTEXP] = 0;
         }
     }
 
     for (n = 1; n < MAXITEM; n++) {
-        if (world.items[n].used == USE_EMPTY) {
+        if (Item(n)->used == USE_EMPTY) {
             continue;
         }
-        if (world.items[n].driver != IDR_PENTAGRAM) {
+        if (Item(n)->driver != IDR_PENTAGRAM) {
             continue;
         }
-        if (world.items[n].active == 0) {
-            if (world.items[n].light[0] != world.items[n].light[1] && world.items[n].x > 0) {
-                game().map.add_light(world.items[n].x, world.items[n].y,
-                                     world.items[n].light[1] - world.items[n].light[0]);
+        if (Item(n)->active == 0) {
+            if (Item(n)->light[0] != Item(n)->light[1] && Item(n)->x > 0) {
+                game().map.add_light(Item(n)->x, Item(n)->y, Item(n)->light[1] - Item(n)->light[0]);
             }
         }
-        world.items[n].duration = world.items[n].active = TICKS * (10 + RANDOM(20));
+        Item(n)->duration = Item(n)->active = TICKS * (10 + RANDOM(20));
     }
     game().pentagrams.new_round(world.globals->players_online);
 }
@@ -302,7 +300,7 @@ int PentagramKind::use(Character c, Item it) const
     chlog(c.nr(), "Activated pentagram %d (%d of %d)", it.data(IDD_PENTA_NUMBER), act, game().pentagrams.needed());
 
     if (act >= game().pentagrams.needed()) {
-        solved_pentagram(c.nr(), it.nr());
+        solved_pentagram(c, it.nr());
         return 0;
     }
 
@@ -333,7 +331,7 @@ void pentagram(int in)
 {
     int n, cn;
 
-    if (world.items[in].active) {
+    if (Item(in)->active) {
         return;
     }
     if (RANDOM(18)) {
@@ -341,9 +339,9 @@ void pentagram(int in)
     }
 
     for (n = 1; n < 4; n++) {
-        if ((cn = world.items[in].data[n]) == 0 || world.chars[cn].data[0] != in || world.chars[cn].used == USE_EMPTY ||
-            (world.chars[cn].flags & CF_BODY)) {
-            world.items[in].data[n] = spawn_penta_enemy(in);
+        if ((cn = Item(in)->data[n]) == 0 || Character(cn)->data[0] != in || Character(cn)->used == USE_EMPTY ||
+            (Character(cn)->flags & CF_BODY)) {
+            Item(in)->data[n] = spawn_penta_enemy(in);
             break;
         }
     }

@@ -6,7 +6,13 @@
 #include "core/server.h"
 #include "core/funcs.h"
 
+#include <ctype.h>
+#include <stdio.h>
 #include <string.h>
+
+#include <string>
+
+#include "app/game.h"
 
 TEST_CASE("#sprite: sets 0-31 except 14 (world graphics, not a character)")
 {
@@ -77,4 +83,30 @@ TEST_CASE("#shutup: a number past the characters changes nothing and reads no re
 
     god_shutup(speaker, 1344);
     CHECK((world.chars[1344].flags & CF_SHUTUP) != 0);
+}
+
+TEST_CASE("special items: a long template name is cut to fit, the description keeps it whole")
+{
+    OpenWorld w;
+    srandom(5);
+    game().item_pool.init();
+    /* "Shining " + 37 characters + " of the Weasel" is 59: more than a name holds */
+    snprintf(world.item_templates[IT_TITANIUM_HELMET].name, sizeof(world.item_templates[IT_TITANIUM_HELMET].name), "%s",
+             "Exceedingly Long Titanium Helmet Name");
+    for (int k = 0; k < 40; k++) {
+        int in = create_special_item(IT_TITANIUM_HELMET);
+        REQUIRE(in);
+        const struct item &it = world.items[in];
+        std::string desc(it.description, strnlen(it.description, sizeof(it.description)));
+        REQUIRE(desc.size() > 3);
+        std::string full = desc.substr(2, desc.size() - 3); /* "A <full>." */
+        std::string name(it.name, strnlen(it.name, sizeof(it.name)));
+        std::string ref(it.reference, strnlen(it.reference, sizeof(it.reference)));
+        CHECK(name.size() < sizeof(it.name)); /* NUL-terminated inside the field */
+        CHECK(ref.size() < sizeof(it.reference));
+        std::string want = full.substr(0, sizeof(it.name) - 1);
+        CHECK(ref == want);
+        want[0] = toupper(want[0]);
+        CHECK(name == want);
+    }
 }

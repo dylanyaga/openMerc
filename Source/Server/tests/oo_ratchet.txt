@@ -21,7 +21,7 @@ src/core/entity/templates.h items 2
 src/core/entity/tile.h map 2
 src/core/funcs.h intcn 124
 src/core/helper.cpp chars 47
-src/core/helper.cpp items 98
+src/core/helper.cpp items 95
 src/core/helper.cpp map 1
 src/core/helper.cpp player 12
 src/core/helper.cpp intcn 13

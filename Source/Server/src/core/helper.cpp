@@ -211,9 +211,11 @@ int create_special_item(int temp)
     world.items[in].max_damage = 0;
 
     strcpy(name, world.items[in].name);
-    sprintf(world.items[in].name, "%s%s%s", pref, name, suffix);
-    sprintf(world.items[in].reference, "%s%s%s", pref, name, suffix);
-    sprintf(world.items[in].description, "A %s%s%s.", pref, name, suffix);
+    /* cut to the fields (a prefix, a long template name and a suffix can be more than 39 characters) */
+    Item it(in);
+    snprintf(it->name, sizeof(it->name), "%s%s%s", pref, name, suffix);
+    snprintf(it->reference, sizeof(it->reference), "%s%s%s", pref, name, suffix);
+    snprintf(it->description, sizeof(it->description), "A %s%s%s.", pref, name, suffix);
     world.items[in].name[0] = toupper(world.items[in].name[0]);
 
     return in;

@@ -1,0 +1,509 @@
+/*
+ * Characterisation test for the item kinds (game/items/item_*.cpp): every
+ * driver's use, on the world's own items of that driver and on new items
+ * from its templates, by a player with random values (strength, skills,
+ * luck, rank, kindred, a god or not), with the item on the ground, in the
+ * backpack, in the hand or wielded, and something in the hand (nothing,
+ * money, the templates the item's data names, the parts and keys the kinds
+ * look for), or by no one. Each probe starts from the same world: whatever
+ * it changed in the records (characters, items, map, effects, templates,
+ * globals) is folded and put back. Recorded on the code before the kinds'
+ * bodies moved to the handles; see test_characterize.cpp for the idea.
+ */
+#include "testutil.h"
+
+#include <stdlib.h>
+#include <string.h>
+
+#include <algorithm>
+#include <string>
+#include <vector>
+
+#include "core/server.h"
+#include "core/funcs.h"
+#include "app/game.h"
+#include "app/app.h"
+#include "game/items/item_kind.h"
+
+#include "characterize.h"
+
+namespace {
+
+const int pl = 1344; /* Litan */
+
+/* fold the records of one array that differ from the snapshot, and put them back */
+template <typename T> void fold_restore(Digest &d, int tag, T *live, const std::vector<T> &snap)
+{
+    const size_t n = snap.size(), block = 64;
+    for (size_t i = 0; i < n; i += block) {
+        size_t k = std::min(block, n - i);
+        if (memcmp(live + i, snap.data() + i, k * sizeof(T)) == 0) {
+            continue;
+        }
+        for (size_t j = i; j < i + k; j++) {
+            if (memcmp(live + j, &snap[j], sizeof(T)) != 0) {
+                d.add(tag);
+                d.add((long long)j);
+                fold_bytes(d, live + j, sizeof(T));
+                memcpy((void *)(live + j), &snap[j], sizeof(T));
+            }
+        }
+    }
+}
+
+template <typename T> std::vector<T> copy_of(const Records<T> &r)
+{
+    return std::vector<T>(r.data(), r.data() + r.count());
+}
+
+/* the world as it was before a probe */
+struct Snapshot {
+    std::vector<struct character> chars, char_templates;
+    std::vector<struct item> items, item_templates;
+    std::vector<struct map> map;
+    std::vector<struct effect> effects;
+    std::vector<struct global> globals;
+
+    Snapshot()
+        : chars(copy_of(world.chars)), char_templates(copy_of(world.char_templates)), items(copy_of(world.items)),
+          item_templates(copy_of(world.item_templates)), map(copy_of(world.map)), effects(copy_of(world.effects)),
+          globals(copy_of(world.globals))
+    {}
+
+    void fold_restore_all(Digest &d)
+    {
+        fold_restore(d, 1, world.chars.data(), chars);
+        fold_restore(d, 2, world.char_templates.data(), char_templates);
+        fold_restore(d, 3, world.items.data(), items);
+        fold_restore(d, 4, world.item_templates.data(), item_templates);
+        fold_restore(d, 5, world.map.data(), map);
+        fold_restore(d, 6, world.effects.data(), effects);
+        fold_restore(d, 7, world.globals.data(), globals);
+    }
+};
+
+void fold_log(Digest &d, const std::string &file)
+{
+    std::string text = read_file(file);
+    size_t pos = 0;
+    int lines = 0;
+    while (pos < text.size()) {
+        size_t end = text.find('\n', pos);
+        if (end == std::string::npos) {
+            end = text.size();
+        }
+        std::string line = text.substr(pos, end - pos);
+        size_t cut = line.find(": "); /* after the time */
+        line = cut == std::string::npos ? line : line.substr(cut + 2);
+        for (char ch : line) {
+            d.add(ch);
+        }
+        d.add('\n');
+        lines++;
+        pos = end + 1;
+    }
+    d.add(lines);
+}
+
+/* the templates the kinds compare the hand with (parts, gems, keys, potions, flowers) */
+std::vector<int> wanted_templates(void)
+{
+    std::vector<int> t = {337,
+                          338,
+                          339,
+                          340,
+                          341,
+                          342,
+                          343,
+                          344,
+                          345,
+                          346,
+                          347,
+                          360,
+                          361,
+                          471,
+                          472,
+                          473,
+                          474,
+                          475,
+                          476,
+                          487,
+                          488,
+                          489,
+                          499,
+                          IT_AGILITYPOTION,
+                          IT_ARENANOTE,
+                          IT_ARENASCROLL,
+                          IT_BLACKPOTION,
+                          IT_BLUEFLOWER,
+                          IT_BLUEGREENPOTION,
+                          IT_BLUEPOTION,
+                          IT_BLUEREDGREENPOTION,
+                          IT_BLUEYELLOWGREENPOTION,
+                          IT_BSCOIN_CIRCLE,
+                          IT_BSCOIN_EMPTY,
+                          IT_BSCOIN_STAR,
+                          IT_FLASK,
+                          IT_GORGE13KEY,
+                          IT_GREATERHEAL,
+                          IT_GREATERMANA,
+                          IT_GREENFLOWER,
+                          IT_GREENPOTION,
+                          IT_HEALPOTION,
+                          IT_JUNGLEFLOWER1,
+                          IT_JUNGLEFLOWER2,
+                          IT_JUNGLEFLOWER3,
+                          IT_LAGSCROLL,
+                          IT_LIFEPOTION,
+                          IT_LIZARDTOOTH,
+                          IT_MANAPOTION,
+                          IT_ORANGEPOTION,
+                          IT_PICKAXE,
+                          IT_PURPLEFLOWER,
+                          IT_REDFLOWER,
+                          IT_REDGREENPOTION,
+                          IT_REDYELLOWGREENPOTION,
+                          IT_SEYANSWORD,
+                          IT_SEYANSWORD_VOID,
+                          IT_SOULSTONE,
+                          IT_YELLOWFLOWER,
+                          IT_YELLOWGREENPOTION,
+                          IT_YELLOWPOTION,
+                          IT_YELLOWTULIP,
+                          IT_YELLOWTULIPPOTION};
+    std::vector<int> out;
+    for (int n : t) {
+        if (n > 0 && n < MAXTITEM && world.item_templates[n].used != USE_EMPTY) {
+            out.push_back(n);
+        }
+    }
+    return out;
+}
+
+/* what to use: a world item (in place) or a template (made new each probe) */
+struct Example {
+    int in;   /* the world's item, or 0 */
+    int temp; /* else this template */
+};
+
+/* up to <per> of the world's items with the driver (spread over the numbers) and <tper> of its templates */
+std::vector<Example> examples(int driver, size_t per, size_t tper)
+{
+    std::vector<int> live;
+    for (int in = 1; in < MAXITEM; in++) {
+        if (world.items[in].used == USE_ACTIVE && world.items[in].driver == driver) {
+            live.push_back(in);
+        }
+    }
+    std::vector<Example> out;
+    for (size_t k = 0; k < per && k < live.size(); k++) {
+        out.push_back({live[k * live.size() / std::min(per, live.size())], 0});
+    }
+    size_t t = 0;
+    for (int n = 1; n < MAXTITEM && t < tper; n++) {
+        if (world.item_templates[n].used != USE_EMPTY && world.item_templates[n].driver == driver) {
+            out.push_back({0, n});
+            t++;
+        }
+    }
+    return out;
+}
+
+/* an NPC to be the spell scrolls' other target */
+int some_npc(void)
+{
+    for (int cn = 2; cn < MAXCHARS; cn++) {
+        if (world.chars[cn].used == USE_ACTIVE && is_npc(cn) && world.chars[cn].x > 10) {
+            return cn;
+        }
+    }
+    return 0;
+}
+
+/* take cn off the map wherever it stands now */
+void lift(int cn)
+{
+    for (int m : {world.chars[cn].x + world.chars[cn].y * MAPX, world.chars[cn].tox + world.chars[cn].toy * MAPX}) {
+        if (m >= 0 && m < MAPX * MAPY) {
+            if (world.map[m].ch == (unsigned)cn) {
+                world.map[m].ch = 0;
+            }
+            if (world.map[m].to_ch == (unsigned)cn) {
+                world.map[m].to_ch = 0;
+            }
+        }
+    }
+}
+
+/* a new item from template n in the hand, for the probe */
+unsigned int hand_item(int n)
+{
+    int in = Item::create(n).nr();
+    if (!in) {
+        return 0;
+    }
+    world.items[in].carried = pl;
+    return in;
+}
+
+/* the player for a probe: random values that the kinds look at */
+void shape_player(Rng &r, int other)
+{
+    struct character &ch = world.chars[pl];
+    ch.flags &= ~(unsigned long long)(CF_GOD | CF_IMP | CF_CREATOR | CF_STAFF | CF_BUILDMODE | CF_NOMAGIC);
+    if (r.next(10) == 0) {
+        ch.flags |= CF_GOD;
+    }
+    if (r.next(3) == 0) {
+        ch.kindred ^= KIN_PURPLE;
+    }
+    if (r.next(4) == 0) {
+        ch.kindred ^= KIN_FEMALE;
+    }
+    ch.attrib[AT_STREN][5] = r.next(2) ? r.range(90, 110) : r.range(10, 200);
+    for (int a = 0; a < 5; a++) {
+        if (r.next(3) == 0) {
+            ch.attrib[a][0] = r.range(1, 120);
+            ch.attrib[a][2] = r.range(1, 120);
+        }
+    }
+    for (int s = 0; s < 50; s++) {
+        if (r.next(4) == 0) {
+            ch.skill[s][0] = r.range(0, 3) == 0 ? 0 : r.range(1, 120);
+            ch.skill[s][2] = r.range(0, 3) == 0 ? 0 : r.range(1, 120);
+            ch.skill[s][5] = r.range(0, 150);
+        }
+    }
+    ch.hp[0] = r.range(10, 300);
+    ch.hp[2] = r.range(10, 300);
+    ch.end[0] = r.range(10, 300);
+    ch.end[2] = r.range(10, 300);
+    ch.mana[0] = r.range(10, 300);
+    ch.mana[2] = r.range(10, 300);
+    ch.a_hp = r.range(0, 300) * 1000;
+    ch.a_end = r.range(0, 300) * 1000;
+    ch.a_mana = r.range(0, 300) * 1000;
+    ch.luck = r.next(3) ? r.range(-12000, 200) : 0;
+    ch.gold = r.range(0, 4) == 0 ? 0 : r.range(1, 1000000);
+    ch.points_tot = r.next(3) ? r.range(0, 30000000) : 0;
+    ch.skill_target1 = r.next(3) == 0 ? 0 : (r.next(2) ? pl : other);
+    for (int k = 0; k < 40; k++) {
+        ch.item[k] = 0;
+    }
+    ch.citem = 0;
+    ch.worn[WN_RHAND] = 0;
+}
+
+struct Probe {
+    Digest &d;
+    Rng &r;
+    Listener &ear;
+    std::vector<int> wanted;
+    int other;
+    int x0, y0;
+    int count = 0;
+
+    Snapshot &snap;
+
+    /* one use of the example under random conditions; the player and the
+       world's item start as in the snapshot */
+    void use(const Example &ex, int force_hand = 0)
+    {
+        count++;
+        srandom(1000 + count);
+        lift(pl);
+        world.chars[pl] = snap.chars[pl];
+        if (ex.in) {
+            const struct item &was = snap.items[ex.in];
+            world.items[ex.in] = was;
+            if (!was.carried && was.x > 0 && was.y > 0) {
+                int m = was.x + was.y * MAPX;
+                world.map[m] = snap.map[m];
+            }
+        }
+        shape_player(r, other);
+
+        int in = ex.in;
+        if (!in) {
+            in = Item::create(ex.temp).nr();
+            if (!in) {
+                d.add(-1);
+                return;
+            }
+        }
+        struct item &it = world.items[in];
+        int where = force_hand ? 1 : r.next(ex.in ? 6 : 4); /* 0 ground, 1 backpack, 2 hand, 3 wielded, 4-5 in place */
+        bool on_map = it.carried == 0 && it.x > 0 && it.y > 0 && world.map[it.x + it.y * MAPX].it == (unsigned)in;
+        if (where >= 4 && !on_map) {
+            where = 0;
+        }
+        if (where >= 4 || (where == 0 && on_map)) {
+            stand(pl, it.x + 1, it.y);
+        } else {
+            if (on_map) {
+                world.map[it.x + it.y * MAPX].it = 0;
+            }
+            stand(pl, x0, y0);
+            if (where == 0) {
+                int m = world.chars[pl].x + 1 + world.chars[pl].y * MAPX;
+                if (!world.map[m].it) {
+                    it.carried = 0;
+                    it.x = (short)(m % MAPX);
+                    it.y = (short)(m / MAPX);
+                    world.map[m].it = in;
+                } else {
+                    where = 1;
+                }
+            }
+            if (where == 1) {
+                it.carried = pl;
+                world.chars[pl].item[r.next(40)] = in;
+            } else if (where == 2) {
+                it.carried = pl;
+                world.chars[pl].citem = in;
+            } else if (where == 3) {
+                it.carried = pl;
+                world.chars[pl].worn[WN_RHAND] = in;
+            }
+        }
+        if (r.next(4) == 0) {
+            it.active = r.next(2) ? 0 : r.range(1, 100);
+        }
+
+        /* the hand, unless the item is in it */
+        if (force_hand) {
+            world.chars[pl].citem = hand_item(force_hand);
+        } else if (where != 2) {
+            int h = r.next(10);
+            if (h == 0 && it.driver != IDR_RINGPART) { /* (a ring part reads money in the hand as an item) */
+                world.chars[pl].citem = 0x80000000u | (unsigned)r.range(1, 100000);
+            } else if (h <= 3) {
+                std::vector<int> named;
+                for (int k = 0; k < 10; k++) {
+                    int n = (int)it.data[k];
+                    if (n > 0 && n < MAXTITEM && world.item_templates[n].used != USE_EMPTY) {
+                        named.push_back(n);
+                    }
+                }
+                if (!named.empty()) {
+                    world.chars[pl].citem = hand_item(named[r.next((int)named.size())]);
+                }
+            } else if (h <= 6) {
+                world.chars[pl].citem = hand_item(wanted[r.next((int)wanted.size())]);
+            } else if (h == 7) {
+                world.chars[pl].citem = hand_item(it.temp ? it.temp : 1);
+            }
+        }
+        /* a key or part in the backpack */
+        if (r.next(3) == 0) {
+            int n = (int)it.data[r.next(10)];
+            if (n > 0 && n < MAXTITEM && world.item_templates[n].used != USE_EMPTY) {
+                for (int k = 0; k < 40; k++) {
+                    if (!world.chars[pl].item[k]) {
+                        world.chars[pl].item[k] = hand_item(n);
+                        break;
+                    }
+                }
+            }
+        }
+        world.chars[pl].flags &= ~(unsigned long long)(CF_UPDATE | CF_SAVEME);
+
+        Character user = !force_hand && r.next(10) == 0 ? Character() : Character(pl);
+        int times = r.next(4) == 0 ? 2 : 1;
+        for (int t = 0; t < times; t++) {
+            d.add(item_kind(world.items[in].driver).use(user, Item(in)));
+        }
+        d.add(where);
+        ear.fold(d);
+        fold_char(d, pl);
+        fold_bytes(d, &world.items[in], sizeof(struct item));
+        unsigned int held = world.chars[pl].citem;
+        if (held && !(held & 0x80000000u) && held < MAXITEM) {
+            fold_bytes(d, &world.items[held], sizeof(struct item));
+        }
+    }
+};
+
+/* every driver from first to last, on up to <per> world items and <tper> templates, <rounds> each */
+unsigned long long uses(int first, int last, size_t per, size_t tper, int rounds)
+{
+    OpenWorld w;
+    srandom(5);
+    game().item_pool.init();
+    game().pathfinder.init();
+    ensure_see_map();
+    game().riddles.init(); /* the Lab 9 switches' questions, as at start-up */
+    game_clock.set_mode(Clock::Mode::simulated);
+    for (int n = 0; n < MAXEFFECT; n++) {
+        world.effects[n].used = 0;
+    }
+    REQUIRE(world.chars[pl].used != USE_EMPTY);
+    /* a spot well inside the map */
+    int x0 = 400, y0 = 400;
+    for (int m = 400 + 400 * MAPX; m < MAPX * (MAPY - 100); m++) {
+        if (free_tile(m) && free_tile(m + 1) && free_tile(m + 2) && m % MAPX > 100 && m % MAPX < MAPX - 100) {
+            x0 = m % MAPX;
+            y0 = m / MAPX;
+            break;
+        }
+    }
+    int other = some_npc();
+    REQUIRE(other);
+
+    Digest d;
+    Rng r(0x17e3 + first);
+    LogTo log("kinds.log");
+    capture_stderr([&] {
+        Listener ear(MAXPLAYER - 1);
+        ear.attach(pl);
+        Snapshot snap;
+        Probe p{d, r, ear, wanted_templates(), other, x0, y0, 0, snap};
+        REQUIRE(p.wanted.size() > 30);
+        for (int driver = first; driver <= last; driver++) {
+            std::vector<Example> ex = examples(driver, per, tper);
+            d.add(driver);
+            d.add((long long)ex.size());
+            for (const Example &e : ex) {
+                for (int round = 0; round < rounds; round++) {
+                    p.use(e);
+                }
+                for (int want : p.wanted) { /* each part, key or flower in the hand once */
+                    p.use(e, want);
+                }
+                lift(pl);
+                snap.fold_restore_all(d);
+                game().item_pool.init();
+            }
+        }
+    });
+    game_clock.set_mode(Clock::Mode::real);
+    fold_log(d, log.file);
+    return d.h;
+}
+
+} // namespace
+
+TEST_CASE("characterize: item kinds' use: drivers 1-14")
+{
+    CHECK(uses(1, 14, 8, 12, 10) == 12946075113635356265ULL);
+}
+
+TEST_CASE("characterize: item kinds' use: drivers 15-30")
+{
+    CHECK(uses(15, 30, 8, 12, 10) == 14312489595265847803ULL);
+}
+
+TEST_CASE("characterize: item kinds' use: drivers 31-45")
+{
+    CHECK(uses(31, 45, 8, 12, 10) == 3703988148977423694ULL);
+}
+
+TEST_CASE("characterize: item kinds' use: drivers 46-60")
+{
+    CHECK(uses(46, 60, 8, 12, 10) == 1514900204657153986ULL);
+}
+
+TEST_CASE("characterize: item kinds' use: drivers 61-120")
+{
+    CHECK(uses(61, 120, 8, 12, 10) == 5161960613393580058ULL);
+}

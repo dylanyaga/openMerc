@@ -863,7 +863,7 @@ int GenericBrain::see(Character npc, Character other)
                 dist = max(abs((npc.data(NPD_RESTPOS) % MAPX) - other->x),
                            abs((npc.data(NPD_RESTPOS) / MAPX) - other->y));
                 if (dist > npc.data(NPD_ATTACKDIST)) {
-                    other = Character(); /* (sic) the rest looks at character 0 */
+                    return 0; // beyond the attack distance: ignore him
                 }
             }
             if (other && npc_add_enemy(npc.nr(), other.nr(), 0)) {

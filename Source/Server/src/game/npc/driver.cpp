@@ -1531,7 +1531,7 @@ int GenericBrain::follow(Character npc)
     int co;
 
     // are we on protect and want to follow our master?
-    if (!npc->attack_cn && (co = npc.data(NPD_FOLLOW)) != 0 && follow_driver(npc.nr(), npc.data(NPD_FOLLOW))) {
+    if (!npc->attack_cn && (co = npc.data(NPD_FOLLOW)) != 0 && npc.follow_step(Character(npc.data(NPD_FOLLOW)))) {
         if (abs(npc->x - Character(co)->y) + abs(npc->y - Character(co)->y) > 6) {
             npc.set_data(NPD_JOBPRIO, 2);
         } else {

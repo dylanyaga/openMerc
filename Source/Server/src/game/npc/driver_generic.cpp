@@ -12,25 +12,24 @@
 #include "game/npc/npc_brain.h"
 #include "app/game_log.h"
 
-int follow_driver(int cn, int co)
+int Character::follow_step(Character co) const
 {
+    Character cn = *this;
     int m, dir, x, y;
 
-    if (co <= 0 || co >= MAXCHARS) {
+    if (co.nr() <= 0 || co.nr() >= MAXCHARS) {
         return 0;
     }
-    if (world.chars[co].tox < 5 || world.chars[co].tox > MAPX - 6 || world.chars[co].toy < 5 ||
-        world.chars[co].toy > MAPY - 6) {
-        return 0;
-    }
-
-    if (!(Character(cn).is_companion() && world.chars[cn].data[CHD_MASTER] == co) &&
-        !Character(cn).sees(Character(co))) {
+    if (co->tox < 5 || co->tox > MAPX - 6 || co->toy < 5 || co->toy > MAPY - 6) {
         return 0;
     }
 
-    m = world.chars[co].tox + world.chars[co].toy * MAPX;
-    dir = world.chars[co].dir;
+    if (!(cn.is_companion() && cn->data[CHD_MASTER] == co.nr()) && !cn.sees(co)) {
+        return 0;
+    }
+
+    m = co->tox + co->toy * MAPX;
+    dir = co->dir;
 
     switch (dir) {
     case DX_UP:
@@ -61,55 +60,55 @@ int follow_driver(int cn, int co)
         break;
     }
 
-    if (world.map[m].ch == (unsigned int)cn || world.map[m + 1].ch == (unsigned int)cn ||
-        world.map[m - 1].ch == (unsigned int)cn || world.map[m + MAPX].ch == (unsigned int)cn ||
-        world.map[m - MAPX].ch == (unsigned int)cn || world.map[m + 1 + MAPX].ch == (unsigned int)cn ||
-        world.map[m + 1 - MAPX].ch == (unsigned int)cn || world.map[m - 1 + MAPX].ch == (unsigned int)cn ||
-        world.map[m - 1 - MAPX].ch == (unsigned int)cn) {
-        if (world.chars[cn].dir == dir) {
-            world.chars[cn].misc_action = DR_IDLE;
+    if (Tile(m)->ch == (unsigned int)cn.nr() || Tile(m + 1)->ch == (unsigned int)cn.nr() ||
+        Tile(m - 1)->ch == (unsigned int)cn.nr() || Tile(m + MAPX)->ch == (unsigned int)cn.nr() ||
+        Tile(m - MAPX)->ch == (unsigned int)cn.nr() || Tile(m + 1 + MAPX)->ch == (unsigned int)cn.nr() ||
+        Tile(m + 1 - MAPX)->ch == (unsigned int)cn.nr() || Tile(m - 1 + MAPX)->ch == (unsigned int)cn.nr() ||
+        Tile(m - 1 - MAPX)->ch == (unsigned int)cn.nr()) {
+        if (cn->dir == dir) {
+            cn->misc_action = DR_IDLE;
             return 1;
         }
 
-        world.chars[cn].misc_action = DR_TURN;
-        x = world.chars[cn].x;
-        y = world.chars[cn].y;
+        cn->misc_action = DR_TURN;
+        x = cn->x;
+        y = cn->y;
 
         switch (dir) {
         case DX_UP:
-            world.chars[cn].misc_target1 = x;
-            world.chars[cn].misc_target2 = y - 1;
+            cn->misc_target1 = x;
+            cn->misc_target2 = y - 1;
             break;
         case DX_DOWN:
-            world.chars[cn].misc_target1 = x;
-            world.chars[cn].misc_target2 = y + 1;
+            cn->misc_target1 = x;
+            cn->misc_target2 = y + 1;
             break;
         case DX_LEFT:
-            world.chars[cn].misc_target1 = x - 1;
-            world.chars[cn].misc_target2 = y;
+            cn->misc_target1 = x - 1;
+            cn->misc_target2 = y;
             break;
         case DX_RIGHT:
-            world.chars[cn].misc_target1 = x + 1;
-            world.chars[cn].misc_target2 = y;
+            cn->misc_target1 = x + 1;
+            cn->misc_target2 = y;
             break;
         case DX_LEFTUP:
-            world.chars[cn].misc_target1 = x - 1;
-            world.chars[cn].misc_target2 = y - 1;
+            cn->misc_target1 = x - 1;
+            cn->misc_target2 = y - 1;
             break;
         case DX_LEFTDOWN:
-            world.chars[cn].misc_target1 = x - 1;
-            world.chars[cn].misc_target2 = y + 1;
+            cn->misc_target1 = x - 1;
+            cn->misc_target2 = y + 1;
             break;
         case DX_RIGHTUP:
-            world.chars[cn].misc_target1 = x + 1;
-            world.chars[cn].misc_target2 = y - 1;
+            cn->misc_target1 = x + 1;
+            cn->misc_target2 = y - 1;
             break;
         case DX_RIGHTDOWN:
-            world.chars[cn].misc_target1 = x + 1;
-            world.chars[cn].misc_target2 = y + 1;
+            cn->misc_target1 = x + 1;
+            cn->misc_target2 = y + 1;
             break;
         default:
-            world.chars[cn].misc_action = DR_IDLE;
+            cn->misc_action = DR_IDLE;
             break;
         }
         return 1;
@@ -137,8 +136,8 @@ int follow_driver(int cn, int co)
         return 0;
     }
 
-    world.chars[cn].goto_x = m % MAPX;
-    world.chars[cn].goto_y = m / MAPX;
+    cn->goto_x = m % MAPX;
+    cn->goto_y = m / MAPX;
 
     return 1;
 }
@@ -152,7 +151,7 @@ static void player_driver_med(Character c)
     }
 
     if ((co = c.data(CHD_FOLLOWING)) != 0) {
-        follow_driver(c.nr(), co);
+        c.follow_step(Character(co));
     }
 }
 
@@ -161,7 +160,7 @@ static void drv_moveto(Character c, int x, int y)
     int ret;
 
     /* why did i do that? it seems identical.
-	   if (world.chars[cn].flags&(CF_PLAYER)) ret=Character(cn).go_to(x, y, 0, 0, 0);
+	   if (Character(cn)->flags&(CF_PLAYER)) ret=Character(cn).go_to(x, y, 0, 0, 0);
 	   else                          ret=Character(cn).go_to(x, y, 0, 0, 0); */
 
     ret = c.go_to(x, y, 0, 0, 0);
@@ -388,47 +387,47 @@ void Character::follow_orders() const
     int cn = nr();
     unsigned long long prof;
 
-    if (!(world.chars[cn].flags & (CF_PLAYER | CF_USURP))) {
+    if (!(Character(cn)->flags & (CF_PLAYER | CF_USURP))) {
         prof = game().profiler.start();
         npc_brain(Character(cn)).high(Character(cn));
         game().profiler.stop(39, prof);
     }
 
-    if (world.chars[cn].use_nr) {
+    if (Character(cn)->use_nr) {
         prof = game().profiler.start();
-        drv_use(*this, world.chars[cn].use_nr);
+        drv_use(*this, Character(cn)->use_nr);
         game().profiler.stop(38, prof);
         return;
     }
-    if (world.chars[cn].skill_nr) {
+    if (Character(cn)->skill_nr) {
         prof = game().profiler.start();
         drv_skill(*this);
         game().profiler.stop(37, prof);
         return;
     }
 
-    if ((world.chars[cn].flags & (CF_PLAYER | CF_USURP)) && !world.chars[cn].attack_cn) {
+    if ((Character(cn)->flags & (CF_PLAYER | CF_USURP)) && !Character(cn)->attack_cn) {
         prof = game().profiler.start();
         player_driver_med(*this);
         game().profiler.stop(40, prof);
     }
 
-    if (world.chars[cn].goto_x) {
+    if (Character(cn)->goto_x) {
         prof = game().profiler.start();
-        drv_moveto(*this, world.chars[cn].goto_x, world.chars[cn].goto_y);
+        drv_moveto(*this, Character(cn)->goto_x, Character(cn)->goto_y);
         game().profiler.stop(36, prof);
         return;
     }
-    if (world.chars[cn].attack_cn) {
+    if (Character(cn)->attack_cn) {
         prof = game().profiler.start();
-        drv_attack_char(*this, world.chars[cn].attack_cn);
+        drv_attack_char(*this, Character(cn)->attack_cn);
         game().profiler.stop(35, prof);
         return;
     }
 
-    switch (world.chars[cn].misc_action) {
+    switch (Character(cn)->misc_action) {
     case DR_IDLE:
-        if (world.chars[cn].flags & (CF_PLAYER | CF_USURP)) {
+        if (Character(cn)->flags & (CF_PLAYER | CF_USURP)) {
             ;
         } else {
             prof = game().profiler.start();
@@ -438,22 +437,22 @@ void Character::follow_orders() const
         break;
     case DR_DROP:
         prof = game().profiler.start();
-        drv_dropto(*this, world.chars[cn].misc_target1, world.chars[cn].misc_target2);
+        drv_dropto(*this, Character(cn)->misc_target1, Character(cn)->misc_target2);
         game().profiler.stop(28, prof);
         break;
     case DR_PICKUP:
         prof = game().profiler.start();
-        drv_pickupto(*this, world.chars[cn].misc_target1, world.chars[cn].misc_target2);
+        drv_pickupto(*this, Character(cn)->misc_target1, Character(cn)->misc_target2);
         game().profiler.stop(29, prof);
         break;
     case DR_GIVE:
         prof = game().profiler.start();
-        drv_give_char(*this, world.chars[cn].misc_target1);
+        drv_give_char(*this, Character(cn)->misc_target1);
         game().profiler.stop(30, prof);
         break;
     case DR_USE:
         prof = game().profiler.start();
-        drv_useto(*this, world.chars[cn].misc_target1, world.chars[cn].misc_target2);
+        drv_useto(*this, Character(cn)->misc_target1, Character(cn)->misc_target2);
         game().profiler.stop(31, prof);
         break;
     case DR_BOW:
@@ -468,7 +467,7 @@ void Character::follow_orders() const
         break;
     case DR_TURN:
         prof = game().profiler.start();
-        drv_turnto(*this, world.chars[cn].misc_target1, world.chars[cn].misc_target2);
+        drv_turnto(*this, Character(cn)->misc_target1, Character(cn)->misc_target2);
         game().profiler.stop(34, prof);
         break;
     case DR_SINGLEBUILD:
@@ -478,7 +477,7 @@ void Character::follow_orders() const
     case DR_AREABUILD2:
         break;
     default:
-        xlog("player_driver(): unknown misc_action %d", world.chars[cn].misc_action);
-        world.chars[cn].misc_action = DR_IDLE;
+        xlog("player_driver(): unknown misc_action %d", Character(cn)->misc_action);
+        Character(cn)->misc_action = DR_IDLE;
     }
 }

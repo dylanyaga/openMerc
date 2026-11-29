@@ -407,6 +407,10 @@ class Character {
     /* start the next action from its orders; an NPC's brain adds orders
        first (game/npc/driver_generic.cpp, was driver) */
     void follow_orders() const;
+    /* a step after co (#follow, NPD_FOLLOW): to the tile behind it, or a
+       turn its way when already there; 0 = co can't be followed (was
+       follow_driver; game/npc/driver_generic.cpp) */
+    int follow_step(Character co) const;
 
     /* NPC actions toward a place or someone (game/npc/npc_actions.cpp): each
        starts one step (an act_* or a turn) and returns 1 done, 0 under way,

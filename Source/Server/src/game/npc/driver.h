@@ -9,9 +9,6 @@
 int drv_turncount(int dir1, int dir2);
 int drv_dcoor2dir(int dx, int dy);
 
-int follow_driver(int cn, int co);
-
-
 #define ERR_NONE    0
 #define ERR_SUCCESS 1 // operation finished, successfully
 #define ERR_FAILED  2 // failed and will never succedd

@@ -143,251 +143,239 @@ int follow_driver(int cn, int co)
 
 static void player_driver_med(Character c)
 {
-    int cn = c.nr();
     int co; //,m,dir,x,y;
 
-    if (world.chars[cn].data[CHD_FOLLOWSUSPEND] + TICKS * 15 > world.globals->ticker) {
+    if (c.data(CHD_FOLLOWSUSPEND) + TICKS * 15 > world.globals->ticker) {
         return;
     }
 
-    if ((co = world.chars[cn].data[CHD_FOLLOWING]) != 0) {
-        follow_driver(cn, co);
+    if ((co = c.data(CHD_FOLLOWING)) != 0) {
+        follow_driver(c.nr(), co);
     }
 }
 
 static void drv_moveto(Character c, int x, int y)
 {
-    int cn = c.nr();
     int ret;
 
     /* why did i do that? it seems identical.
 	   if (world.chars[cn].flags&(CF_PLAYER)) ret=char_moveto(cn,x,y,0,0,0);
 	   else                          ret=char_moveto(cn,x,y,0,0,0); */
 
-    ret = char_moveto(cn, x, y, 0, 0, 0);
+    ret = char_moveto(c.nr(), x, y, 0, 0, 0);
 
     if (ret) {
-        world.chars[cn].goto_x = 0;
+        c->goto_x = 0;
     }
     if (ret == -1) {
-        world.chars[cn].last_action = ERR_FAILED;
+        c->last_action = ERR_FAILED;
     } else if (ret == 1) {
-        world.chars[cn].last_action = ERR_SUCCESS;
+        c->last_action = ERR_SUCCESS;
     }
 }
 
 static void drv_turnto(Character c, int x, int y)
 {
-    int cn = c.nr();
     int dir;
 
-    dir = drv_dcoor2dir(x - world.chars[cn].x, y - world.chars[cn].y);
-    if (dir == world.chars[cn].dir) {
-        world.chars[cn].misc_action = DR_IDLE;
-        world.chars[cn].last_action = ERR_SUCCESS;
+    dir = drv_dcoor2dir(x - c->x, y - c->y);
+    if (dir == c->dir) {
+        c->misc_action = DR_IDLE;
+        c->last_action = ERR_SUCCESS;
     } else {
         if (dir != -1) {
-            Character(cn).act_turn(dir);
+            c.act_turn(dir);
         } else {
-            world.chars[cn].last_action = ERR_FAILED;
+            c->last_action = ERR_FAILED;
         }
     }
 }
 
 static void drv_dropto(Character c, int x, int y)
 {
-    int cn = c.nr();
     int ret;
 
-    ret = char_dropto(cn, x, y);
+    ret = char_dropto(c.nr(), x, y);
     if (ret) {
-        world.chars[cn].misc_action = DR_IDLE;
+        c->misc_action = DR_IDLE;
     }
     if (ret == -1) {
-        world.chars[cn].last_action = ERR_FAILED;
+        c->last_action = ERR_FAILED;
     } else if (ret == 1) {
-        world.chars[cn].last_action = ERR_SUCCESS;
+        c->last_action = ERR_SUCCESS;
     }
 }
 
 static void drv_pickupto(Character c, int x, int y)
 {
-    int cn = c.nr();
     int ret;
 
-    ret = char_pickupto(cn, x, y);
+    ret = char_pickupto(c.nr(), x, y);
     if (ret) {
-        world.chars[cn].misc_action = DR_IDLE;
+        c->misc_action = DR_IDLE;
     }
     if (ret == -1) {
-        world.chars[cn].last_action = ERR_FAILED;
+        c->last_action = ERR_FAILED;
     } else if (ret == 1) {
-        world.chars[cn].last_action = ERR_SUCCESS;
+        c->last_action = ERR_SUCCESS;
     }
 }
 
 static void drv_useto(Character c, int x, int y)
 {
-    int cn = c.nr();
     int ret, m, in;
 
-    ret = char_useto(cn, x, y);
+    ret = char_useto(c.nr(), x, y);
 
     if (x < 0 || x >= MAPX || y < 0 || y >= MAPY) {
         x = y = 0;
     }
 
     m = x + y * MAPX;
-    in = world.map[m].it;
+    in = Tile(m)->it;
 
-    if (ret && (!in || world.items[in].driver != IDR_MINEWALL)) {
-        world.chars[cn].misc_action = DR_IDLE;
+    if (ret && (!in || Item(in)->driver != IDR_MINEWALL)) {
+        c->misc_action = DR_IDLE;
     }
     if (ret == -1) {
-        world.chars[cn].last_action = ERR_FAILED;
+        c->last_action = ERR_FAILED;
     } else if (ret == 1) {
-        world.chars[cn].last_action = ERR_SUCCESS;
+        c->last_action = ERR_SUCCESS;
     }
 }
 
 static void drv_use(Character c, int nr)
 {
-    int cn = c.nr();
     int in;
 
     if (nr < 20) {
-        if (!(in = world.chars[cn].worn[nr])) {
-            world.chars[cn].last_action = ERR_FAILED;
-            world.chars[cn].use_nr = 0;
+        if (!(in = c->worn[nr])) {
+            c->last_action = ERR_FAILED;
+            c->use_nr = 0;
             return;
         }
     } else {
-        if (!(in = world.chars[cn].item[nr - 20])) {
-            world.chars[cn].last_action = ERR_FAILED;
-            world.chars[cn].use_nr = 0;
+        if (!(in = c->item[nr - 20])) {
+            c->last_action = ERR_FAILED;
+            c->use_nr = 0;
             return;
         }
     }
 
-    Item(in).use(Character(cn), true); // HACK! This should go through plr_act as well!
-    if (world.chars[cn].cerrno == ERR_SUCCESS) {
-        world.chars[cn].last_action = ERR_SUCCESS;
+    Item(in).use(c, true); // HACK! This should go through plr_act as well!
+    if (c->cerrno == ERR_SUCCESS) {
+        c->last_action = ERR_SUCCESS;
     }
-    if (world.chars[cn].cerrno == ERR_FAILED) {
-        world.chars[cn].last_action = ERR_FAILED;
+    if (c->cerrno == ERR_FAILED) {
+        c->last_action = ERR_FAILED;
     }
 
-    world.chars[cn].cerrno = ERR_NONE;
-    world.chars[cn].use_nr = 0;
+    c->cerrno = ERR_NONE;
+    c->use_nr = 0;
 }
 
 static void drv_attack_char(Character c, int co)
 {
-    int cn = c.nr();
     int ret;
 
-    ret = char_attack_char(cn, co);
+    ret = char_attack_char(c.nr(), co);
     if (ret == -1) {
-        world.chars[cn].attack_cn = 0;
-        world.chars[cn].last_action = ERR_FAILED;
+        c->attack_cn = 0;
+        c->last_action = ERR_FAILED;
     } else if (ret == 1) {
-        world.chars[cn].last_action = ERR_SUCCESS;
+        c->last_action = ERR_SUCCESS;
     }
 }
 
 static void drv_give_char(Character c, int co)
 {
-    int cn = c.nr();
     int ret;
 
-    ret = char_give_char(cn, co);
+    ret = char_give_char(c.nr(), co);
     if (ret) {
-        world.chars[cn].misc_action = DR_IDLE;
+        c->misc_action = DR_IDLE;
     }
     if (ret == -1) {
-        world.chars[cn].last_action = ERR_FAILED;
+        c->last_action = ERR_FAILED;
     } else if (ret == 1) {
-        world.chars[cn].last_action = ERR_SUCCESS;
+        c->last_action = ERR_SUCCESS;
     }
 }
 
 static void drv_bow(Character c)
 {
-    int cn = c.nr();
-    if (world.chars[cn].dir == DX_LEFTUP) {
-        Character(cn).act_turn_step(DX_LEFT);
+    if (c->dir == DX_LEFTUP) {
+        c.act_turn_step(DX_LEFT);
         return;
     }
-    if (world.chars[cn].dir == DX_LEFTDOWN) {
-        Character(cn).act_turn_step(DX_DOWN);
+    if (c->dir == DX_LEFTDOWN) {
+        c.act_turn_step(DX_DOWN);
         return;
     }
-    if (world.chars[cn].dir == DX_RIGHTUP) {
-        Character(cn).act_turn_step(DX_UP);
+    if (c->dir == DX_RIGHTUP) {
+        c.act_turn_step(DX_UP);
         return;
     }
-    if (world.chars[cn].dir == DX_RIGHTDOWN) {
-        Character(cn).act_turn_step(DX_RIGHT);
+    if (c->dir == DX_RIGHTDOWN) {
+        c.act_turn_step(DX_RIGHT);
         return;
     }
 
-    Character(cn).act_bow(); // HACK!! this should go through npc_actions.cpp like moveto!
-    world.chars[cn].misc_action = DR_IDLE;
-    world.chars[cn].cerrno = ERR_NONE;
-    world.chars[cn].last_action = ERR_SUCCESS;
+    c.act_bow(); // HACK!! this should go through npc_actions.cpp like moveto!
+    c->misc_action = DR_IDLE;
+    c->cerrno = ERR_NONE;
+    c->last_action = ERR_SUCCESS;
 }
 
 static void drv_wave(Character c)
 {
-    int cn = c.nr();
-    if (world.chars[cn].dir == DX_LEFTUP) {
-        Character(cn).act_turn_step(DX_LEFT);
+    if (c->dir == DX_LEFTUP) {
+        c.act_turn_step(DX_LEFT);
         return;
     }
-    if (world.chars[cn].dir == DX_LEFTDOWN) {
-        Character(cn).act_turn_step(DX_DOWN);
+    if (c->dir == DX_LEFTDOWN) {
+        c.act_turn_step(DX_DOWN);
         return;
     }
-    if (world.chars[cn].dir == DX_RIGHTUP) {
-        Character(cn).act_turn_step(DX_UP);
+    if (c->dir == DX_RIGHTUP) {
+        c.act_turn_step(DX_UP);
         return;
     }
-    if (world.chars[cn].dir == DX_RIGHTDOWN) {
-        Character(cn).act_turn_step(DX_RIGHT);
+    if (c->dir == DX_RIGHTDOWN) {
+        c.act_turn_step(DX_RIGHT);
         return;
     }
 
-    Character(cn).act_wave(); // HACK!! this should go through npc_actions.cpp like moveto!
-    world.chars[cn].misc_action = DR_IDLE;
-    world.chars[cn].cerrno = ERR_NONE;
-    world.chars[cn].last_action = ERR_SUCCESS;
+    c.act_wave(); // HACK!! this should go through npc_actions.cpp like moveto!
+    c->misc_action = DR_IDLE;
+    c->cerrno = ERR_NONE;
+    c->last_action = ERR_SUCCESS;
 }
 
 static void drv_skill(Character c)
 {
-    int cn = c.nr();
-    if (world.chars[cn].dir == DX_LEFTUP) {
-        Character(cn).act_turn_step(DX_LEFT);
+    if (c->dir == DX_LEFTUP) {
+        c.act_turn_step(DX_LEFT);
         return;
     }
-    if (world.chars[cn].dir == DX_LEFTDOWN) {
-        Character(cn).act_turn_step(DX_DOWN);
+    if (c->dir == DX_LEFTDOWN) {
+        c.act_turn_step(DX_DOWN);
         return;
     }
-    if (world.chars[cn].dir == DX_RIGHTUP) {
-        Character(cn).act_turn_step(DX_UP);
+    if (c->dir == DX_RIGHTUP) {
+        c.act_turn_step(DX_UP);
         return;
     }
-    if (world.chars[cn].dir == DX_RIGHTDOWN) {
-        Character(cn).act_turn_step(DX_RIGHT);
+    if (c->dir == DX_RIGHTDOWN) {
+        c.act_turn_step(DX_RIGHT);
         return;
     }
 
-    Character(cn).act_skill(); // HACK!! this should go through npc_actions.cpp like moveto!
-    world.chars[cn].skill_target2 = world.chars[cn].skill_nr;
-    world.chars[cn].skill_nr = 0;
-    world.chars[cn].cerrno = ERR_NONE;
-    world.chars[cn].last_action = ERR_SUCCESS;
+    c.act_skill(); // HACK!! this should go through npc_actions.cpp like moveto!
+    c->skill_target2 = c->skill_nr;
+    c->skill_nr = 0;
+    c->cerrno = ERR_NONE;
+    c->last_action = ERR_SUCCESS;
 }
 
 /* start the next action from the character's orders (use, skill, follow,

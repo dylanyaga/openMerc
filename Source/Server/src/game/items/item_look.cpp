@@ -11,30 +11,26 @@
 
 void EyeCollectorKind::look(Character c, Item it) const
 {
-    int cn = c.nr();
-    int in = it.nr();
     int n;
 
-    Character(cn).log(1, "%s\n", world.items[in].description);
+    c.log(1, "%s\n", it->description);
 
     for (n = 0; n < 9; n++) {
-        if (world.items[in].data[n]) {
-            Character(cn).log(1, "The slot for a %s is free.\n", world.item_templates[world.items[in].data[n]].name);
+        if (it.data(n)) {
+            c.log(1, "The slot for a %s is free.\n", ItemTemplate(it.data(n))->name);
         }
     }
 }
 
 void SpellScrollKind::look(Character c, Item it) const
 {
-    int cn = c.nr();
-    int in = it.nr();
     int n;
 
-    Character(cn).log(1, "%s\n", world.items[in].description);
+    c.log(1, "%s\n", it->description);
 
-    n = world.items[in].data[IDD_SPELL_CHARGES];
+    n = it.data(IDD_SPELL_CHARGES);
 
-    Character(cn).log(1, "There are %d charge%s left.\n", n, n == 1 ? "s" : "");
+    c.log(1, "There are %d charge%s left.\n", n, n == 1 ? "s" : "");
 }
 
 void Item::look_more(Character c) const

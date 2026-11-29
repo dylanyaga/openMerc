@@ -16,6 +16,12 @@
 #   global              file-level variables that are not const (a rough match)
 #   static              function-local static variables that are not const
 # Only src/ is counted (not tests/, not third_party).
+#
+# The end state (2026-11-29): raw record access is left only where it belongs
+# (core/entity/*, core/world.h, src/storage), and (int cn) only in the int
+# interfaces kept on purpose (chlog, Character(int), storage.h's
+# player_login/logout/transfer, web_api.cpp's helpers, ban_character). Any
+# other file starts at 0, so a new raw access or (int cn) function fails.
 
 set -eu   # (no pipefail: grep finding nothing is a count of 0)
 cd "$(dirname "$0")/.."

@@ -182,27 +182,25 @@ static void solved_pentagram(int cn, int in)
 
 int PentagramKind::use(Character c, Item it) const
 {
-    int cn = c.nr();
-    int in = it.nr();
     int n, v, tot = 0, act = 0, b[5] = {0, 0, 0, 0, 0}, bv[5] = {0, 0, 0, 0, 0}, exp = 0, co, m;
     int r1, r2;
 
-    if (world.items[in].active) {
-        if (cn) {
-            Character(cn).log(0, "This pentagram is already active.\n");
+    if (it->active) {
+        if (c.nr()) {
+            c.log(0, "This pentagram is already active.\n");
         } else {
             for (m = 1; m < 4; m++) {
-                if ((co = world.items[in].data[m]) == 0 || world.chars[co].data[0] != in ||
-                    world.chars[co].used == USE_EMPTY || (world.chars[co].flags & CF_BODY)) {
-                    world.items[in].data[m] = spawn_penta_enemy(in);
+                if ((co = it.data(m)) == 0 || Character(co).data(0) != it.nr() || Character(co)->used == USE_EMPTY ||
+                    (Character(co)->flags & CF_BODY)) {
+                    it.set_data(m, spawn_penta_enemy(it.nr()));
                 }
             }
         }
         return 0;
     }
 
-    r1 = Character(cn).rank();
-    r2 = world.items[in].data[IDD_PENTA_LEVEL];
+    r1 = c.rank();
+    r2 = it.data(IDD_PENTA_LEVEL);
     if (r2 < 5) {
         r2 += 5;
     } else if (r2 < 7) {
@@ -216,35 +214,35 @@ int PentagramKind::use(Character c, Item it) const
     }
 
     if (r1 > r2) {
-        Character(cn).log(0, "You cannot use this pentagram. It is reserved for rank %s and below.\n",
-                          rank_name[min(23, max(0, r2))]);
+        c.log(0, "You cannot use this pentagram. It is reserved for rank %s and below.\n",
+              rank_name[min(23, max(0, r2))]);
         return 0;
     }
 
-    v = world.items[in].data[IDD_PENTA_NUMBER];
-    world.items[in].data[IDD_PENTA_ACTIVATOR] = cn;
-    world.items[in].duration = -1;
+    v = it.data(IDD_PENTA_NUMBER);
+    it.set_data(IDD_PENTA_ACTIVATOR, c.nr());
+    it->duration = -1;
 
-    Character(cn).log(1, "You activated the pentagram with the value %d. It is worth %d experience point%s.\n", v,
-                      (v * v) / 7 + 1, v == 1 ? "" : "s");
+    c.log(1, "You activated the pentagram with the value %d. It is worth %d experience point%s.\n", v, (v * v) / 7 + 1,
+          v == 1 ? "" : "s");
 
     for (n = 1; n < MAXITEM; n++) {
-        if (world.items[n].used == USE_EMPTY) {
+        if (Item(n)->used == USE_EMPTY) {
             continue;
         }
-        if (world.items[n].driver != IDR_PENTAGRAM) {
+        if (Item(n)->driver != IDR_PENTAGRAM) {
             continue;
         }
         tot++;
-        if (n != in && world.items[n].active != (unsigned int)-1) {
+        if (n != it.nr() && Item(n)->active != (unsigned int)-1) {
             continue;
         }
         act++;
-        if (world.items[n].data[IDD_PENTA_ACTIVATOR] != (unsigned int)cn) {
+        if (Item(n).data(IDD_PENTA_ACTIVATOR) != (unsigned int)c.nr()) {
             continue;
         }
 
-        v = world.items[n].data[IDD_PENTA_NUMBER];
+        v = Item(n).data(IDD_PENTA_NUMBER);
         if (v > bv[0]) {
             bv[4] = bv[3];
             bv[3] = bv[2];
@@ -284,35 +282,33 @@ int PentagramKind::use(Character c, Item it) const
     }
 
     if (b[0]) {
-        Character(cn).log(1, "You're holding:\n");
+        c.log(1, "You're holding:\n");
     }
 
     for (n = 0; n < 5; n++) {
         if (b[n]) {
-            Character(cn).log(1, "Pentagram %3d, worth %5d point%s.\n", bv[n], (bv[n] * bv[n]) / 7 + 1,
-                              bv[n] == 1 ? "" : "s");
+            c.log(1, "Pentagram %3d, worth %5d point%s.\n", bv[n], (bv[n] * bv[n]) / 7 + 1, bv[n] == 1 ? "" : "s");
             exp += (bv[n] * bv[n]) / 7 + 1;
         }
     }
-    world.chars[cn].data[CHD_PENTEXP] = exp;
-    Character(cn).log(1,
-                      "Your pentagrammas are worth a total of %d experience points. Note that only the highest 5 "
-                      "pentagrammas count towards your experience bonus.\n",
-                      exp);
-    Character(cn).log(1, "There are %d pentagrammas total, of which %d are active.\n", tot, act);
+    c.set_data(CHD_PENTEXP, exp);
+    c.log(1,
+          "Your pentagrammas are worth a total of %d experience points. Note that only the highest 5 "
+          "pentagrammas count towards your experience bonus.\n",
+          exp);
+    c.log(1, "There are %d pentagrammas total, of which %d are active.\n", tot, act);
 
-    chlog(cn, "Activated pentagram %d (%d of %d)", world.items[in].data[IDD_PENTA_NUMBER], act,
-          game().pentagrams.needed());
+    chlog(c.nr(), "Activated pentagram %d (%d of %d)", it.data(IDD_PENTA_NUMBER), act, game().pentagrams.needed());
 
     if (act >= game().pentagrams.needed()) {
-        solved_pentagram(cn, in);
+        solved_pentagram(c.nr(), it.nr());
         return 0;
     }
 
     for (m = 1; m < 4; m++) {
-        if ((co = world.items[in].data[m]) == 0 || world.chars[co].data[0] != in || world.chars[co].used == USE_EMPTY ||
-            (world.chars[co].flags & CF_BODY)) {
-            world.items[in].data[m] = spawn_penta_enemy(in);
+        if ((co = it.data(m)) == 0 || Character(co).data(0) != it.nr() || Character(co)->used == USE_EMPTY ||
+            (Character(co)->flags & CF_BODY)) {
+            it.set_data(m, spawn_penta_enemy(it.nr()));
         }
     }
 
@@ -321,17 +317,13 @@ int PentagramKind::use(Character c, Item it) const
 
 int BloodPentaKind::use(Character c, Item it) const
 {
-    int cn = c.nr();
-    int in = it.nr();
-
-    if (!cn) {
+    if (!c) {
         return 0;
     }
 
-    Character(cn).log(1, "You try to wipe off the blood, but it seems to be coming back slowly.\n");
-    world.items[in].data[IDD_BLOODPENTA_STATE] = 1;
-    world.items[in].sprite[0] =
-            world.items[in].data[IDD_BLOODPENTA_SPRITE] + world.items[in].data[IDD_BLOODPENTA_STATE];
+    c.log(1, "You try to wipe off the blood, but it seems to be coming back slowly.\n");
+    it.set_data(IDD_BLOODPENTA_STATE, 1);
+    it->sprite[0] = it.data(IDD_BLOODPENTA_SPRITE) + it.data(IDD_BLOODPENTA_STATE);
 
     return 1;
 }
@@ -358,14 +350,11 @@ void pentagram(int in)
 
 void BloodPentaKind::expire(Item it) const
 {
-    int in = it.nr();
-
-    if (world.items[in].data[IDD_BLOODPENTA_STATE]) {
-        world.items[in].data[IDD_BLOODPENTA_STATE]++;
-        if (world.items[in].data[IDD_BLOODPENTA_STATE] > 7) {
-            world.items[in].data[IDD_BLOODPENTA_STATE] = 0;
+    if (it.data(IDD_BLOODPENTA_STATE)) {
+        it->data[IDD_BLOODPENTA_STATE]++;
+        if (it.data(IDD_BLOODPENTA_STATE) > 7) {
+            it.set_data(IDD_BLOODPENTA_STATE, 0);
         }
-        world.items[in].sprite[0] =
-                world.items[in].data[IDD_BLOODPENTA_SPRITE] + world.items[in].data[IDD_BLOODPENTA_STATE];
+        it->sprite[0] = it.data(IDD_BLOODPENTA_SPRITE) + it.data(IDD_BLOODPENTA_STATE);
     }
 }

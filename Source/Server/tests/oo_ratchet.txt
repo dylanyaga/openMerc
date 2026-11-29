@@ -55,8 +55,8 @@ src/game/god/god.cpp intcn 71
 src/game/god/god.cpp static 3
 src/game/items/item_doors.cpp intcn 1
 src/game/items/item_look.cpp items 6
-src/game/items/item_pentagram.cpp chars 38
-src/game/items/item_pentagram.cpp items 62
+src/game/items/item_pentagram.cpp chars 31
+src/game/items/item_pentagram.cpp items 36
 src/game/items/item_pentagram.cpp intcn 2
 src/game/items/item_shrines.cpp chars 22
 src/game/items/item_shrines.cpp intcn 4

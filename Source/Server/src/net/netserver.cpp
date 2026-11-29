@@ -29,6 +29,10 @@ Server::Server()
 Server::~Server()
 {
     close_listener();
+    for (int n = 0; n < MAXPLAYER; n++) {
+        free(conns_[n].tbuf);
+        free(conns_[n].obuf);
+    }
     free(conns_);
 }
 

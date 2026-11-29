@@ -109,9 +109,6 @@ src/game/tick.cpp items 17
 src/game/tick.cpp map 4
 src/game/tick.cpp intcn 5
 src/game/tick.h intcn 2
-src/game/view_sync.cpp chars 128
-src/game/view_sync.cpp items 49
-src/game/view_sync.cpp map 57
 src/game/visibility.cpp items 2
 src/game/visibility.cpp map 8
 src/net/connection.cpp chars 2

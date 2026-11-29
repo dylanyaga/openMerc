@@ -426,51 +426,51 @@ void ViewSync::send_changes(Connection &c)
     unsigned char buf[256] = {};
 
     cn = c.usnr;
+    Character ch(cn);
     cpl = &c.cpl;
     cmap = c.cmap;
     smap = c.smap;
 
-    if ((world.chars[cn].flags & CF_UPDATE) || (cn & 15) == (world.globals->ticker & 15)) {
+    if ((ch->flags & CF_UPDATE) || (cn & 15) == (world.globals->ticker & 15)) {
         // cplayer - stats
-        if (strcmp(cpl->name, world.chars[cn].name)) {
+        if (strcmp(cpl->name, ch->name)) {
             buf[0] = SV_SETCHAR_NAME1;
-            mcpy(buf + 1, world.chars[cn].name, 15);
+            mcpy(buf + 1, ch->name, 15);
             to_client(c, buf, 16);
             buf[0] = SV_SETCHAR_NAME2;
-            mcpy(buf + 1, world.chars[cn].name + 15, 15);
+            mcpy(buf + 1, ch->name + 15, 15);
             to_client(c, buf, 16);
             buf[0] = SV_SETCHAR_NAME3;
-            mcpy(buf + 1, world.chars[cn].name + 30, 10);
-            put_u32(buf + 11, world.chars[cn].temp);
+            mcpy(buf + 1, ch->name + 30, 10);
+            put_u32(buf + 11, ch->temp);
             to_client(c, buf, 16);
-            mcpy(cpl->name, world.chars[cn].name, 40);
+            mcpy(cpl->name, ch->name, 40);
         }
-        if (cpl->mode != world.chars[cn].mode) {
+        if (cpl->mode != ch->mode) {
             buf[0] = SV_SETCHAR_MODE;
-            buf[1] = world.chars[cn].mode;
+            buf[1] = ch->mode;
             to_client(c, buf, 2);
 
-            cpl->mode = world.chars[cn].mode;
+            cpl->mode = ch->mode;
         }
         for (n = 0; n < 5; n++) {
-            change_stat(c, cpl->attrib[n], world.chars[cn].attrib[n], SV_SETCHAR_ATTRIB, n);
+            change_stat(c, cpl->attrib[n], ch->attrib[n], SV_SETCHAR_ATTRIB, n);
         }
 
-        change_power(c, cpl->hp, world.chars[cn].hp, SV_SETCHAR_HP);
-        change_power(c, cpl->end, world.chars[cn].end, SV_SETCHAR_ENDUR);
-        change_power(c, cpl->mana, world.chars[cn].mana, SV_SETCHAR_MANA);
+        change_power(c, cpl->hp, ch->hp, SV_SETCHAR_HP);
+        change_power(c, cpl->end, ch->end, SV_SETCHAR_ENDUR);
+        change_power(c, cpl->mana, ch->mana, SV_SETCHAR_MANA);
 
         for (n = 0; n < 50; n++) {
-            change_stat(c, cpl->skill[n], world.chars[cn].skill[n], SV_SETCHAR_SKILL, n);
+            change_stat(c, cpl->skill[n], ch->skill[n], SV_SETCHAR_SKILL, n);
         }
 
         for (n = 0; n < 40; n++) {
-            if (cpl->item[n] != (in = world.chars[cn].item[n]) ||
-                (!Character(cn).is_building() && world.items[in].flags & IF_UPDATE)) {
+            if (cpl->item[n] != (in = ch->item[n]) || (!ch.is_building() && Item(in)->flags & IF_UPDATE)) {
                 buf[0] = SV_SETCHAR_ITEM;
                 put_u32(buf + 1, n);
                 if (in) {
-                    if (Character(cn).is_building()) {
+                    if (ch.is_building()) {
                         if (in & 0x40000000) {
                             switch (in & 0xfffffff) {
                             case MF_MOVEBLOCK:
@@ -518,18 +518,18 @@ void ViewSync::send_changes(Connection &c)
                             put_s16(buf + 5, in & 0xfffffff);
                             put_s16(buf + 7, 0);
                         } else {
-                            put_s16(buf + 5, world.item_templates[in].sprite[0]);
+                            put_s16(buf + 5, ItemTemplate(in)->sprite[0]);
                             put_s16(buf + 7, 0);
                         }
                     } else {
-                        if (world.items[in].active) {
-                            put_s16(buf + 5, world.items[in].sprite[1]);
+                        if (Item(in)->active) {
+                            put_s16(buf + 5, Item(in)->sprite[1]);
                         } else {
-                            put_s16(buf + 5, world.items[in].sprite[0]);
+                            put_s16(buf + 5, Item(in)->sprite[0]);
                         }
-                        put_s16(buf + 7, world.items[in].placement);
+                        put_s16(buf + 7, Item(in)->placement);
 
-                        world.items[in].flags &= ~IF_UPDATE;
+                        Item(in)->flags &= ~IF_UPDATE;
                     }
                 } else {
                     put_s16(buf + 5, 0);
@@ -542,16 +542,16 @@ void ViewSync::send_changes(Connection &c)
         }
 
         for (n = 0; n < 20; n++) {
-            if (cpl->worn[n] != (in = world.chars[cn].worn[n]) || (world.items[in].flags & IF_UPDATE)) {
+            if (cpl->worn[n] != (in = ch->worn[n]) || (Item(in)->flags & IF_UPDATE)) {
                 buf[0] = SV_SETCHAR_WORN;
                 put_u32(buf + 1, n);
                 if (in) {
-                    if (world.items[in].active) {
-                        put_s16(buf + 5, world.items[in].sprite[1]);
+                    if (Item(in)->active) {
+                        put_s16(buf + 5, Item(in)->sprite[1]);
                     } else {
-                        put_s16(buf + 5, world.items[in].sprite[0]);
+                        put_s16(buf + 5, Item(in)->sprite[0]);
                     }
-                    put_s16(buf + 7, world.items[in].placement);
+                    put_s16(buf + 7, Item(in)->placement);
                 } else {
                     put_s16(buf + 5, 0);
                     put_s16(buf + 7, 0);
@@ -559,22 +559,22 @@ void ViewSync::send_changes(Connection &c)
                 to_client(c, buf, 9);
 
                 cpl->worn[n] = in;
-                world.items[in].flags &= ~IF_UPDATE;
+                Item(in)->flags &= ~IF_UPDATE;
             }
         }
 
         for (n = 0; n < 20; n++) {
-            if (cpl->spell[n] != (in = world.chars[cn].spell[n]) ||
-                ((unsigned int)cpl->active[n] != world.items[in].active * 16 / max(1u, world.items[in].duration)) ||
-                (world.items[in].flags & IF_UPDATE)) {
+            if (cpl->spell[n] != (in = ch->spell[n]) ||
+                ((unsigned int)cpl->active[n] != Item(in)->active * 16 / max(1u, Item(in)->duration)) ||
+                (Item(in)->flags & IF_UPDATE)) {
                 buf[0] = SV_SETCHAR_SPELL;
                 put_u32(buf + 1, n);
                 if (in) {
-                    put_s16(buf + 5, world.items[in].sprite[1]);
-                    put_s16(buf + 7, world.items[in].active * 16 / max(1u, world.items[in].duration));
+                    put_s16(buf + 5, Item(in)->sprite[1]);
+                    put_s16(buf + 7, Item(in)->active * 16 / max(1u, Item(in)->duration));
                     cpl->spell[n] = in;
-                    cpl->active[n] = (world.items[in].active * 16 / max(1u, world.items[in].duration));
-                    world.items[in].flags &= ~IF_UPDATE;
+                    cpl->active[n] = (Item(in)->active * 16 / max(1u, Item(in)->duration));
+                    Item(in)->flags &= ~IF_UPDATE;
                 } else {
                     put_s16(buf + 5, 0);
                     put_s16(buf + 7, 0);
@@ -585,8 +585,8 @@ void ViewSync::send_changes(Connection &c)
             }
         }
 
-        if (cpl->citem != (in = world.chars[cn].citem) ||
-            (!Character(cn).is_building() && !(in & 0x80000000) && world.items[in].flags & IF_UPDATE)) {
+        if (cpl->citem != (in = ch->citem) ||
+            (!ch.is_building() && !(in & 0x80000000) && Item(in)->flags & IF_UPDATE)) {
             buf[0] = SV_SETCHAR_OBJ;
             if (in & 0x80000000) {
                 if ((in & 0x7fffffff) > 999999) {
@@ -606,18 +606,18 @@ void ViewSync::send_changes(Connection &c)
                 }
                 put_s16(buf + 3, 0);
             } else if (in) {
-                if (Character(cn).is_building()) {
+                if (ch.is_building()) {
                     put_s16(buf + 1, 46);
                     put_s16(buf + 3, 0);
                 } else {
-                    if (world.items[in].active) {
-                        put_s16(buf + 1, world.items[in].sprite[1]);
+                    if (Item(in)->active) {
+                        put_s16(buf + 1, Item(in)->sprite[1]);
                     } else {
-                        put_s16(buf + 1, world.items[in].sprite[0]);
+                        put_s16(buf + 1, Item(in)->sprite[0]);
                     }
-                    put_s16(buf + 3, world.items[in].placement);
+                    put_s16(buf + 3, Item(in)->placement);
 
-                    world.items[in].flags &= ~IF_UPDATE;
+                    Item(in)->flags &= ~IF_UPDATE;
                 }
             } else {
                 put_s16(buf + 1, 0);
@@ -629,65 +629,63 @@ void ViewSync::send_changes(Connection &c)
         }
     }
 
-    if (cpl->a_hp != (world.chars[cn].a_hp + 500) / 1000) {
+    if (cpl->a_hp != (ch->a_hp + 500) / 1000) {
         buf[0] = SV_SETCHAR_AHP;
-        put_u16(buf + 1, (unsigned short)((world.chars[cn].a_hp + 500) / 1000));
+        put_u16(buf + 1, (unsigned short)((ch->a_hp + 500) / 1000));
         to_client(c, buf, 3);
 
-        cpl->a_hp = (world.chars[cn].a_hp + 500) / 1000;
+        cpl->a_hp = (ch->a_hp + 500) / 1000;
     }
 
-    if (cpl->a_end != (world.chars[cn].a_end + 500) / 1000) {
+    if (cpl->a_end != (ch->a_end + 500) / 1000) {
         buf[0] = SV_SETCHAR_AEND;
-        put_u16(buf + 1, (unsigned short)((world.chars[cn].a_end + 500) / 1000));
+        put_u16(buf + 1, (unsigned short)((ch->a_end + 500) / 1000));
         to_client(c, buf, 3);
 
-        cpl->a_end = (world.chars[cn].a_end + 500) / 1000;
+        cpl->a_end = (ch->a_end + 500) / 1000;
     }
 
-    if (cpl->a_mana != (world.chars[cn].a_mana + 500) / 1000) {
+    if (cpl->a_mana != (ch->a_mana + 500) / 1000) {
         buf[0] = SV_SETCHAR_AMANA;
-        put_u16(buf + 1, (unsigned short)((world.chars[cn].a_mana + 500) / 1000));
+        put_u16(buf + 1, (unsigned short)((ch->a_mana + 500) / 1000));
         to_client(c, buf, 3);
 
-        cpl->a_mana = (world.chars[cn].a_mana + 500) / 1000;
+        cpl->a_mana = (ch->a_mana + 500) / 1000;
     }
 
-    if (cpl->dir != world.chars[cn].dir) {
+    if (cpl->dir != ch->dir) {
         buf[0] = SV_SETCHAR_DIR;
-        put_u8(buf + 1, world.chars[cn].dir);
+        put_u8(buf + 1, ch->dir);
         to_client(c, buf, 2);
 
-        cpl->dir = world.chars[cn].dir;
+        cpl->dir = ch->dir;
     }
 
-    if (cpl->points != world.chars[cn].points || cpl->points_tot != world.chars[cn].points_tot ||
-        cpl->kindred != world.chars[cn].kindred) {
+    if (cpl->points != ch->points || cpl->points_tot != ch->points_tot || cpl->kindred != ch->kindred) {
         buf[0] = SV_SETCHAR_PTS;
-        put_u32(buf + 1, world.chars[cn].points);
-        put_u32(buf + 5, world.chars[cn].points_tot);
-        put_u32(buf + 9, world.chars[cn].kindred);
+        put_u32(buf + 1, ch->points);
+        put_u32(buf + 5, ch->points_tot);
+        put_u32(buf + 9, ch->kindred);
         to_client(c, buf, 13);
 
-        cpl->points = world.chars[cn].points;
-        cpl->points_tot = world.chars[cn].points_tot;
-        cpl->kindred = world.chars[cn].kindred;
+        cpl->points = ch->points;
+        cpl->points_tot = ch->points_tot;
+        cpl->kindred = ch->kindred;
     }
 
-    if (cpl->gold != world.chars[cn].gold || cpl->armor != world.chars[cn].armor ||
-        cpl->weapon != world.chars[cn].weapon) {
+    if (cpl->gold != ch->gold || cpl->armor != ch->armor || cpl->weapon != ch->weapon) {
         buf[0] = SV_SETCHAR_GOLD;
-        put_u32(buf + 1, world.chars[cn].gold);
-        put_u32(buf + 5, world.chars[cn].armor);
-        put_u32(buf + 9, world.chars[cn].weapon);
+        put_u32(buf + 1, ch->gold);
+        put_u32(buf + 5, ch->armor);
+        put_u32(buf + 9, ch->weapon);
         to_client(c, buf, 13);
 
-        cpl->gold = world.chars[cn].gold;
-        cpl->weapon = world.chars[cn].weapon;
-        cpl->armor = world.chars[cn].armor;
+        cpl->gold = ch->gold;
+        cpl->weapon = ch->weapon;
+        cpl->armor = ch->armor;
     }
 
-    if ((world.chars[cn].flags & CF_GOD) && (world.globals->ticker & 31) == 0) {
+    if ((ch->flags & CF_GOD) && (world.globals->ticker & 31) == 0) {
         buf[0] = SV_LOAD;
         put_u32(buf + 1, world.globals->load);
         to_client(c, buf, 5);
@@ -695,55 +693,55 @@ void ViewSync::send_changes(Connection &c)
 
     // cplayer - map
 
-    if (cpl->x != world.chars[cn].x || cpl->y != world.chars[cn].y) {
-        if (cpl->x == world.chars[cn].x - 1 && cpl->y == world.chars[cn].y) {
+    if (cpl->x != ch->x || cpl->y != ch->y) {
+        if (cpl->x == ch->x - 1 && cpl->y == ch->y) {
             buf[0] = SV_SCROLL_RIGHT;
             to_client(c, buf, 1);
 
             memmove(cmap, cmap + 1, sizeof(struct cmap) * (TILEX * TILEY - 1));
-        } else if (cpl->x == world.chars[cn].x + 1 && cpl->y == world.chars[cn].y) {
+        } else if (cpl->x == ch->x + 1 && cpl->y == ch->y) {
             buf[0] = SV_SCROLL_LEFT;
             to_client(c, buf, 1);
 
             memmove(cmap + 1, cmap, sizeof(struct cmap) * (TILEX * TILEY - 1));
-        } else if (cpl->x == world.chars[cn].x && cpl->y == world.chars[cn].y - 1) {
+        } else if (cpl->x == ch->x && cpl->y == ch->y - 1) {
             buf[0] = SV_SCROLL_DOWN;
             to_client(c, buf, 1);
 
             memmove(cmap, cmap + TILEX, sizeof(struct cmap) * (TILEX * TILEY - TILEX));
-        } else if (cpl->x == world.chars[cn].x && cpl->y == world.chars[cn].y + 1) {
+        } else if (cpl->x == ch->x && cpl->y == ch->y + 1) {
             buf[0] = SV_SCROLL_UP;
             to_client(c, buf, 1);
 
             memmove(cmap + TILEX, cmap, sizeof(struct cmap) * (TILEX * TILEY - TILEX));
-        } else if (cpl->x == world.chars[cn].x + 1 && cpl->y == world.chars[cn].y + 1) {
+        } else if (cpl->x == ch->x + 1 && cpl->y == ch->y + 1) {
             buf[0] = SV_SCROLL_LEFTUP;
             to_client(c, buf, 1);
 
             memmove(cmap + TILEX + 1, cmap, sizeof(struct cmap) * (TILEX * TILEY - TILEX - 1));
-        } else if (cpl->x == world.chars[cn].x + 1 && cpl->y == world.chars[cn].y - 1) {
+        } else if (cpl->x == ch->x + 1 && cpl->y == ch->y - 1) {
             buf[0] = SV_SCROLL_LEFTDOWN;
             to_client(c, buf, 1);
 
             memmove(cmap, cmap + TILEX - 1, sizeof(struct cmap) * (TILEX * TILEY - TILEX + 1));
-        } else if (cpl->x == world.chars[cn].x - 1 && cpl->y == world.chars[cn].y + 1) {
+        } else if (cpl->x == ch->x - 1 && cpl->y == ch->y + 1) {
             buf[0] = SV_SCROLL_RIGHTUP;
             to_client(c, buf, 1);
 
             memmove(cmap + TILEX - 1, cmap, sizeof(struct cmap) * (TILEX * TILEY - TILEX + 1));
-        } else if (cpl->x == world.chars[cn].x - 1 && cpl->y == world.chars[cn].y - 1) {
+        } else if (cpl->x == ch->x - 1 && cpl->y == ch->y - 1) {
             buf[0] = SV_SCROLL_RIGHTDOWN;
             to_client(c, buf, 1);
 
             memmove(cmap, cmap + TILEX + 1, sizeof(struct cmap) * (TILEX * TILEY - TILEX - 1));
         }
 
-        cpl->x = world.chars[cn].x;
-        cpl->y = world.chars[cn].y;
+        cpl->x = ch->x;
+        cpl->y = ch->y;
 
         buf[0] = SV_SETORIGIN;
-        put_s16(buf + 1, world.chars[cn].x - TMIDDLEX); //smap[0].x;
-        put_s16(buf + 3, world.chars[cn].y - TMIDDLEY); //smap[0].y;
+        put_s16(buf + 1, ch->x - TMIDDLEX); //smap[0].x;
+        put_s16(buf + 3, ch->y - TMIDDLEY); //smap[0].y;
         to_client(c, buf, 5);
     }
 
@@ -861,22 +859,22 @@ void ViewSync::send_changes(Connection &c)
         }
     }
 
-    if (world.chars[cn].attack_cn != cpl->attack_cn || world.chars[cn].goto_x != cpl->goto_x ||
-        world.chars[cn].goto_y != cpl->goto_y || world.chars[cn].misc_action != cpl->misc_action ||
-        world.chars[cn].misc_target1 != cpl->misc_target1 || world.chars[cn].misc_target2 != cpl->misc_target2) {
+    if (ch->attack_cn != cpl->attack_cn || ch->goto_x != cpl->goto_x || ch->goto_y != cpl->goto_y ||
+        ch->misc_action != cpl->misc_action || ch->misc_target1 != cpl->misc_target1 ||
+        ch->misc_target2 != cpl->misc_target2) {
         buf[0] = SV_SETTARGET;
         /* cpl keeps the 16-bit values sent (as the old chained casts did) */
-        put_u16(buf + 1, world.chars[cn].attack_cn);
+        put_u16(buf + 1, ch->attack_cn);
         cpl->attack_cn = get_u16(buf + 1);
-        put_u16(buf + 3, world.chars[cn].goto_x);
+        put_u16(buf + 3, ch->goto_x);
         cpl->goto_x = get_u16(buf + 3);
-        put_u16(buf + 5, world.chars[cn].goto_y);
+        put_u16(buf + 5, ch->goto_y);
         cpl->goto_y = get_u16(buf + 5);
-        put_u16(buf + 7, world.chars[cn].misc_action);
+        put_u16(buf + 7, ch->misc_action);
         cpl->misc_action = get_u16(buf + 7);
-        put_u16(buf + 9, world.chars[cn].misc_target1);
+        put_u16(buf + 9, ch->misc_target1);
         cpl->misc_target1 = get_u16(buf + 9);
-        put_u16(buf + 11, world.chars[cn].misc_target2);
+        put_u16(buf + 11, ch->misc_target2);
         cpl->misc_target2 = get_u16(buf + 11);
         to_client(c, buf, 13);
     }
@@ -905,9 +903,9 @@ static void inline empty_field(struct cmap *smap, int n)
    {
         int in;
 
-        if (world.map[x+y*MAPX].flags&MF_SIGHTBLOCK) return 0;
-        if ((in=world.map[x+y*MAPX].it) && (world.items[in].flags&IF_SIGHTBLOCK)) return 0;
-        if (world.map[x+y*MAPX].ch) return 0;
+        if (Tile(x+y*MAPX)->flags&MF_SIGHTBLOCK) return 0;
+        if ((in=Tile(x+y*MAPX)->it) && (Item(in)->flags&IF_SIGHTBLOCK)) return 0;
+        if (Tile(x+y*MAPX)->ch) return 0;
 
         return 1;
    }
@@ -1015,17 +1013,17 @@ void ViewSync::update_complete(Connection &c)
     struct cmap *smap;
 
     cn = c.usnr;
+    Character ch(cn);
     smap = c.smap;
 
-    ys = world.chars[cn].y - (TILEY / 2) + YSCUT;
-    ye = world.chars[cn].y + (TILEY / 2) - YECUT;
-    xs = world.chars[cn].x - (TILEX / 2) + XSCUT;
-    xe = world.chars[cn].x + (TILEX / 2) - XECUT;
+    ys = ch->y - (TILEY / 2) + YSCUT;
+    ye = ch->y + (TILEY / 2) - YECUT;
+    xs = ch->x - (TILEX / 2) + XSCUT;
+    xe = ch->x + (TILEX / 2) - XECUT;
 
     // trigger recomputation of visibility map
-    game().visibility.can_see(Character(cn), world.chars[cn].x, world.chars[cn].y, world.chars[cn].x + 1,
-                              world.chars[cn].y + 1, 16);
-    const Visibility::View &view = game().visibility.view(Character(cn));
+    game().visibility.can_see(ch, ch->x, ch->y, ch->x + 1, ch->y + 1, 16);
+    const Visibility::View &view = game().visibility.view(ch);
 
     // check if visibility changed
     if (c.vx != view.x || c.vy != view.y || mcmp(c.visi, view.vis, 40 * 40)) {
@@ -1035,7 +1033,7 @@ void ViewSync::update_complete(Connection &c)
         do_all = 1;
     }
 
-    if (Character(cn).is_building()) {
+    if (ch.is_building()) {
         do_all = 1;
     }
 
@@ -1049,10 +1047,10 @@ void ViewSync::update_complete(Connection &c)
                 empty_field(smap, n);
                 continue;
             }
-            if (do_all || world.map[m].it || world.map[m].ch ||
-                mcmp(&c.xmap[n], &world.map[m], sizeof(struct map))) // any change on map data?
+            if (do_all || Tile(m)->it || Tile(m)->ch ||
+                mcmp(&c.xmap[n], &Tile(m).rec(), sizeof(struct map))) // any change on map data?
             {
-                mcpy(&c.xmap[n], &world.map[m], sizeof(struct map)); // remember changed values
+                mcpy(&c.xmap[n], &Tile(m).rec(), sizeof(struct map)); // remember changed values
             } else {
                 continue;
             }
@@ -1068,16 +1066,16 @@ void ViewSync::update_complete(Connection &c)
             // calculate light
             tmp = Tile(m).daylight();
 
-            light = max(world.map[m].light, tmp);
-            light = Character(cn).light_seen(light);
-            if (light <= 5 && (world.chars[cn].flags & CF_INFRARED)) {
+            light = max(Tile(m)->light, tmp);
+            light = ch.light_seen(light);
+            if (light <= 5 && (ch->flags & CF_INFRARED)) {
                 infra = 1;
             } else {
                 infra = 0;
             }
 
             // everybody sees himself
-            if (light == 0 && world.map[m].ch == (unsigned int)cn) {
+            if (light == 0 && Tile(m)->ch == (unsigned int)cn) {
                 light = 1;
             }
 
@@ -1090,35 +1088,35 @@ void ViewSync::update_complete(Connection &c)
             // --- Begin of Flags -----
             smap[n].flags = 0;
 
-            if (world.map[m].flags & (MF_GFX_INJURED | MF_GFX_INJURED1 | MF_GFX_INJURED2 | MF_GFX_DEATH | MF_GFX_TOMB |
-                                      MF_GFX_EMAGIC | MF_GFX_GMAGIC | MF_GFX_CMAGIC | MF_UWATER)) {
-                if (world.map[m].flags & MF_GFX_INJURED) {
+            if (Tile(m)->flags & (MF_GFX_INJURED | MF_GFX_INJURED1 | MF_GFX_INJURED2 | MF_GFX_DEATH | MF_GFX_TOMB |
+                                  MF_GFX_EMAGIC | MF_GFX_GMAGIC | MF_GFX_CMAGIC | MF_UWATER)) {
+                if (Tile(m)->flags & MF_GFX_INJURED) {
                     smap[n].flags |= INJURED;
                 }
-                if (world.map[m].flags & MF_GFX_INJURED1) {
+                if (Tile(m)->flags & MF_GFX_INJURED1) {
                     smap[n].flags |= INJURED1;
                 }
-                if (world.map[m].flags & MF_GFX_INJURED2) {
+                if (Tile(m)->flags & MF_GFX_INJURED2) {
                     smap[n].flags |= INJURED2;
                 }
 
-                if (world.map[m].flags & MF_GFX_DEATH) {
-                    smap[n].flags |= (world.map[m].flags & MF_GFX_DEATH) >> 23;
+                if (Tile(m)->flags & MF_GFX_DEATH) {
+                    smap[n].flags |= (Tile(m)->flags & MF_GFX_DEATH) >> 23;
                 }
-                if (world.map[m].flags & MF_GFX_TOMB) {
-                    smap[n].flags |= (world.map[m].flags & MF_GFX_TOMB) >> 23;
+                if (Tile(m)->flags & MF_GFX_TOMB) {
+                    smap[n].flags |= (Tile(m)->flags & MF_GFX_TOMB) >> 23;
                 }
-                if (world.map[m].flags & MF_GFX_EMAGIC) {
-                    smap[n].flags |= (world.map[m].flags & MF_GFX_EMAGIC) >> 23;
+                if (Tile(m)->flags & MF_GFX_EMAGIC) {
+                    smap[n].flags |= (Tile(m)->flags & MF_GFX_EMAGIC) >> 23;
                 }
-                if (world.map[m].flags & MF_GFX_GMAGIC) {
-                    smap[n].flags |= (world.map[m].flags & MF_GFX_GMAGIC) >> 23;
+                if (Tile(m)->flags & MF_GFX_GMAGIC) {
+                    smap[n].flags |= (Tile(m)->flags & MF_GFX_GMAGIC) >> 23;
                 }
-                if (world.map[m].flags & MF_GFX_CMAGIC) {
-                    smap[n].flags |= (world.map[m].flags & MF_GFX_CMAGIC) >> 23;
+                if (Tile(m)->flags & MF_GFX_CMAGIC) {
+                    smap[n].flags |= (Tile(m)->flags & MF_GFX_CMAGIC) >> 23;
                 }
 
-                if (world.map[m].flags & MF_UWATER) {
+                if (Tile(m)->flags & MF_UWATER) {
                     smap[n].flags |= UWATER;
                 }
             }
@@ -1127,13 +1125,13 @@ void ViewSync::update_complete(Connection &c)
                 smap[n].flags |= INFRARED;
             }
 
-            if (Character(cn).is_building()) {
-                smap[n].flags2 = (unsigned int)world.map[m].flags;
+            if (ch.is_building()) {
+                smap[n].flags2 = (unsigned int)Tile(m)->flags;
             } else {
                 smap[n].flags2 = 0;
             }
 
-            tmp = (x - world.chars[cn].x + 20) + (y - world.chars[cn].y + 20) * 40;
+            tmp = (x - ch->x + 20) + (y - ch->y + 20) * 40;
 
             if (view.vis[tmp + 0 + 0] || view.vis[tmp + 0 + 40] || view.vis[tmp + 0 - 40] || view.vis[tmp + 1 + 0] ||
                 view.vis[tmp + 1 + 40] || view.vis[tmp + 1 - 40] || view.vis[tmp - 1 + 0] || view.vis[tmp - 1 + 40] ||
@@ -1186,31 +1184,31 @@ void ViewSync::update_complete(Connection &c)
             // --- End of Flags -----
 
             // --- Begin of ba_sprite  -----
-            smap[n].ba_sprite = world.map[m].sprite;
+            smap[n].ba_sprite = Tile(m)->sprite;
             // --- End of ba_sprite -----
 
             // --- Begin of Character ----- - also sets flags
-            if (visible && (co = world.map[m].ch) != 0 && (tmp = Character(cn).sees(Character(co))) != 0) {
-                if (!world.chars[co].sprite_override) {
-                    smap[n].ch_sprite = world.chars[co].sprite;
+            if (visible && (co = Tile(m)->ch) != 0 && (tmp = ch.sees(Character(co))) != 0) {
+                if (!Character(co)->sprite_override) {
+                    smap[n].ch_sprite = Character(co)->sprite;
                 } else {
-                    smap[n].ch_sprite = world.chars[co].sprite_override;
+                    smap[n].ch_sprite = Character(co)->sprite_override;
                 }
-                smap[n].ch_status = world.chars[co].status;
-                smap[n].ch_status2 = world.chars[co].status2;
-                smap[n].ch_speed = world.chars[co].speed;
+                smap[n].ch_status = Character(co)->status;
+                smap[n].ch_status2 = Character(co)->status2;
+                smap[n].ch_speed = Character(co)->speed;
                 smap[n].ch_nr = co;
                 smap[n].ch_id = (unsigned short)Character(co).identity();
-                if (tmp <= 75 && world.chars[co].hp[5] > 0) {
-                    smap[n].ch_proz = ((world.chars[co].a_hp + 5) / 10) / world.chars[co].hp[5];
+                if (tmp <= 75 && Character(co)->hp[5] > 0) {
+                    smap[n].ch_proz = ((Character(co)->a_hp + 5) / 10) / Character(co)->hp[5];
                 } else {
                     smap[n].ch_proz = 0;
                 }
                 smap[n].flags |= ISCHAR;
-                if (world.chars[co].stunned) {
+                if (Character(co)->stunned) {
                     smap[n].flags |= STUNNED;
                 }
-                if (world.chars[co].flags & CF_STONED) {
+                if (Character(co)->flags & CF_STONED) {
                     smap[n].flags |= STUNNED | STONED;
                 }
             } else {
@@ -1225,22 +1223,22 @@ void ViewSync::update_complete(Connection &c)
             // --- End of Character -----
 
             // --- Begin of Item -----
-            if (world.map[m].fsprite) {
-                smap[n].it_sprite = world.map[m].fsprite;
+            if (Tile(m)->fsprite) {
+                smap[n].it_sprite = Tile(m)->fsprite;
                 smap[n].it_status = 0;
-            } else if ((co = world.map[m].it) != 0 && (!(world.items[co].flags & (IF_TAKE | IF_HIDDEN)) ||
-                                                       (visible && Character(cn).sees(Item(co))))) {
-                if (world.items[co].active) {
-                    smap[n].it_sprite = world.items[co].sprite[1];
-                    smap[n].it_status = world.items[co].status[1];
+            } else if ((co = Tile(m)->it) != 0 &&
+                       (!(Item(co)->flags & (IF_TAKE | IF_HIDDEN)) || (visible && ch.sees(Item(co))))) {
+                if (Item(co)->active) {
+                    smap[n].it_sprite = Item(co)->sprite[1];
+                    smap[n].it_status = Item(co)->status[1];
                 } else {
-                    smap[n].it_sprite = world.items[co].sprite[0];
-                    smap[n].it_status = world.items[co].status[0];
+                    smap[n].it_sprite = Item(co)->sprite[0];
+                    smap[n].it_status = Item(co)->status[0];
                 }
-                if ((world.items[co].flags & IF_LOOK) || (world.items[co].flags & IF_LOOKSPECIAL)) {
+                if ((Item(co)->flags & IF_LOOK) || (Item(co)->flags & IF_LOOKSPECIAL)) {
                     smap[n].flags |= ISITEM;
                 }
-                if (!(world.items[co].flags & IF_TAKE) && world.items[co].flags & (IF_USE | IF_USESPECIAL)) {
+                if (!(Item(co)->flags & IF_TAKE) && Item(co)->flags & (IF_USE | IF_USESPECIAL)) {
                     smap[n].flags |= ISUSABLE;
                 }
             } else {
@@ -1270,17 +1268,17 @@ void ViewSync::update_fast(Connection &c)
     struct cmap *smap;
 
     cn = c.usnr;
+    Character ch(cn);
     smap = c.smap;
 
-    ys = world.chars[cn].y - (TILEY / 2) + YSCUTF;
-    ye = world.chars[cn].y + (TILEY / 2) - YECUTF;
-    xs = world.chars[cn].x - (TILEX / 2) + XSCUTF;
-    xe = world.chars[cn].x + (TILEX / 2) - XECUTF;
+    ys = ch->y - (TILEY / 2) + YSCUTF;
+    ye = ch->y + (TILEY / 2) - YECUTF;
+    xs = ch->x - (TILEX / 2) + XSCUTF;
+    xe = ch->x + (TILEX / 2) - XECUTF;
 
     // trigger recomputation of visibility map
-    game().visibility.can_see(Character(cn), world.chars[cn].x, world.chars[cn].y, world.chars[cn].x + 1,
-                              world.chars[cn].y + 1, 16);
-    const Visibility::View &view = game().visibility.view(Character(cn));
+    game().visibility.can_see(ch, ch->x, ch->y, ch->x + 1, ch->y + 1, 16);
+    const Visibility::View &view = game().visibility.view(ch);
 
     // check if visibility changed
     if (c.vx != view.x || c.vy != view.y || mcmp(c.visi, view.vis, 40 * 40)) {
@@ -1290,7 +1288,7 @@ void ViewSync::update_fast(Connection &c)
         do_all = 1;
     }
 
-    if (Character(cn).is_building()) {
+    if (ch.is_building()) {
         do_all = 1;
     }
 
@@ -1304,10 +1302,10 @@ void ViewSync::update_fast(Connection &c)
                 empty_field(smap, n);
                 continue;
             }
-            if (do_all || world.map[m].it || world.map[m].ch ||
-                mcmp(&c.xmap[n], &world.map[m], sizeof(struct map))) // any change on map data?
+            if (do_all || Tile(m)->it || Tile(m)->ch ||
+                mcmp(&c.xmap[n], &Tile(m).rec(), sizeof(struct map))) // any change on map data?
             {
-                mcpy(&c.xmap[n], &world.map[m], sizeof(struct map)); // remember changed values
+                mcpy(&c.xmap[n], &Tile(m).rec(), sizeof(struct map)); // remember changed values
             } else {
                 continue;
             }
@@ -1321,16 +1319,16 @@ void ViewSync::update_fast(Connection &c)
             // calculate light
             tmp = Tile(m).daylight();
 
-            light = max(world.map[m].light, tmp);
-            light = Character(cn).light_seen(light);
-            if (light <= 5 && (world.chars[cn].flags & CF_INFRARED)) {
+            light = max(Tile(m)->light, tmp);
+            light = ch.light_seen(light);
+            if (light <= 5 && (ch->flags & CF_INFRARED)) {
                 infra = 1;
             } else {
                 infra = 0;
             }
 
             // everybody sees himself
-            if (light == 0 && world.map[m].ch == (unsigned int)cn) {
+            if (light == 0 && Tile(m)->ch == (unsigned int)cn) {
                 light = 1;
             }
 
@@ -1344,36 +1342,36 @@ void ViewSync::update_fast(Connection &c)
             smap[n].flags = 0;
             smap[n].flags2 = 0;
 
-            if (world.map[m].flags & (MF_GFX_INJURED | MF_GFX_INJURED1 | MF_GFX_INJURED2 | MF_GFX_DEATH | MF_GFX_TOMB |
-                                      MF_GFX_EMAGIC | MF_GFX_GMAGIC | MF_GFX_CMAGIC)) {
-                if (world.map[m].flags & MF_GFX_INJURED) {
+            if (Tile(m)->flags & (MF_GFX_INJURED | MF_GFX_INJURED1 | MF_GFX_INJURED2 | MF_GFX_DEATH | MF_GFX_TOMB |
+                                  MF_GFX_EMAGIC | MF_GFX_GMAGIC | MF_GFX_CMAGIC)) {
+                if (Tile(m)->flags & MF_GFX_INJURED) {
                     smap[n].flags |= INJURED;
                 }
-                if (world.map[m].flags & MF_GFX_INJURED1) {
+                if (Tile(m)->flags & MF_GFX_INJURED1) {
                     smap[n].flags |= INJURED1;
                 }
-                if (world.map[m].flags & MF_GFX_INJURED2) {
+                if (Tile(m)->flags & MF_GFX_INJURED2) {
                     smap[n].flags |= INJURED2;
                 }
 
-                if (world.map[m].flags & MF_GFX_DEATH) {
-                    smap[n].flags |= (world.map[m].flags & MF_GFX_DEATH) >> 23;
+                if (Tile(m)->flags & MF_GFX_DEATH) {
+                    smap[n].flags |= (Tile(m)->flags & MF_GFX_DEATH) >> 23;
                 }
-                if (world.map[m].flags & MF_GFX_TOMB) {
-                    smap[n].flags |= (world.map[m].flags & MF_GFX_TOMB) >> 23;
+                if (Tile(m)->flags & MF_GFX_TOMB) {
+                    smap[n].flags |= (Tile(m)->flags & MF_GFX_TOMB) >> 23;
                 }
-                if (world.map[m].flags & MF_GFX_EMAGIC) {
-                    smap[n].flags |= (world.map[m].flags & MF_GFX_EMAGIC) >> 23;
+                if (Tile(m)->flags & MF_GFX_EMAGIC) {
+                    smap[n].flags |= (Tile(m)->flags & MF_GFX_EMAGIC) >> 23;
                 }
-                if (world.map[m].flags & MF_GFX_GMAGIC) {
-                    smap[n].flags |= (world.map[m].flags & MF_GFX_GMAGIC) >> 23;
+                if (Tile(m)->flags & MF_GFX_GMAGIC) {
+                    smap[n].flags |= (Tile(m)->flags & MF_GFX_GMAGIC) >> 23;
                 }
-                if (world.map[m].flags & MF_GFX_CMAGIC) {
-                    smap[n].flags |= (world.map[m].flags & MF_GFX_CMAGIC) >> 23;
+                if (Tile(m)->flags & MF_GFX_CMAGIC) {
+                    smap[n].flags |= (Tile(m)->flags & MF_GFX_CMAGIC) >> 23;
                 }
             }
 
-            if (world.map[m].flags & MF_UWATER) {
+            if (Tile(m)->flags & MF_UWATER) {
                 smap[n].flags |= UWATER;
             }
 
@@ -1381,11 +1379,11 @@ void ViewSync::update_fast(Connection &c)
                 smap[n].flags |= INFRARED;
             }
 
-            if (Character(cn).is_building()) {
-                smap[n].flags2 = (unsigned int)world.map[m].flags;
+            if (ch.is_building()) {
+                smap[n].flags2 = (unsigned int)Tile(m)->flags;
             }
 
-            tmp = (x - world.chars[cn].x + 20) + (y - world.chars[cn].y + 20) * 40;
+            tmp = (x - ch->x + 20) + (y - ch->y + 20) * 40;
 
             if (view.vis[tmp + 0 + 0] || view.vis[tmp + 0 + 40] || view.vis[tmp + 0 - 40] || view.vis[tmp + 1 + 0] ||
                 view.vis[tmp + 1 + 40] || view.vis[tmp + 1 - 40] || view.vis[tmp - 1 + 0] || view.vis[tmp - 1 + 40] ||
@@ -1434,30 +1432,30 @@ void ViewSync::update_fast(Connection &c)
             }
 
             // background
-            smap[n].ba_sprite = world.map[m].sprite;
+            smap[n].ba_sprite = Tile(m)->sprite;
 
             // character
-            if (visible && (co = world.map[m].ch) != 0 && (tmp = Character(cn).sees(Character(co))) != 0) {
-                if (!world.chars[co].sprite_override) {
-                    smap[n].ch_sprite = world.chars[co].sprite;
+            if (visible && (co = Tile(m)->ch) != 0 && (tmp = ch.sees(Character(co))) != 0) {
+                if (!Character(co)->sprite_override) {
+                    smap[n].ch_sprite = Character(co)->sprite;
                 } else {
-                    smap[n].ch_sprite = world.chars[co].sprite_override;
+                    smap[n].ch_sprite = Character(co)->sprite_override;
                 }
-                smap[n].ch_status = world.chars[co].status;
-                smap[n].ch_status2 = world.chars[co].status2;
-                smap[n].ch_speed = world.chars[co].speed;
+                smap[n].ch_status = Character(co)->status;
+                smap[n].ch_status2 = Character(co)->status2;
+                smap[n].ch_speed = Character(co)->speed;
                 smap[n].ch_nr = co;
                 smap[n].ch_id = (unsigned short)Character(co).identity();
-                if (tmp <= 75 && world.chars[co].hp[5] > 0) {
-                    smap[n].ch_proz = ((world.chars[co].a_hp + 5) / 10) / world.chars[co].hp[5];
+                if (tmp <= 75 && Character(co)->hp[5] > 0) {
+                    smap[n].ch_proz = ((Character(co)->a_hp + 5) / 10) / Character(co)->hp[5];
                 } else {
                     smap[n].ch_proz = 0;
                 }
                 smap[n].flags |= ISCHAR;
-                if (world.chars[co].stunned) {
+                if (Character(co)->stunned) {
                     smap[n].flags |= STUNNED;
                 }
-                if (world.chars[co].flags & CF_STONED) {
+                if (Character(co)->flags & CF_STONED) {
                     smap[n].flags |= STUNNED | STONED;
                 }
             } else {
@@ -1471,22 +1469,22 @@ void ViewSync::update_fast(Connection &c)
             }
 
             // item
-            if (world.map[m].fsprite) {
-                smap[n].it_sprite = world.map[m].fsprite;
+            if (Tile(m)->fsprite) {
+                smap[n].it_sprite = Tile(m)->fsprite;
                 smap[n].it_status = 0;
-            } else if ((co = world.map[m].it) != 0 && (!(world.items[co].flags & (IF_TAKE | IF_HIDDEN)) ||
-                                                       (visible && Character(cn).sees(Item(co))))) {
-                if (world.items[co].active) {
-                    smap[n].it_sprite = world.items[co].sprite[1];
-                    smap[n].it_status = world.items[co].status[1];
+            } else if ((co = Tile(m)->it) != 0 &&
+                       (!(Item(co)->flags & (IF_TAKE | IF_HIDDEN)) || (visible && ch.sees(Item(co))))) {
+                if (Item(co)->active) {
+                    smap[n].it_sprite = Item(co)->sprite[1];
+                    smap[n].it_status = Item(co)->status[1];
                 } else {
-                    smap[n].it_sprite = world.items[co].sprite[0];
-                    smap[n].it_status = world.items[co].status[0];
+                    smap[n].it_sprite = Item(co)->sprite[0];
+                    smap[n].it_status = Item(co)->status[0];
                 }
-                if ((world.items[co].flags & IF_LOOK) || (world.items[co].flags & IF_LOOKSPECIAL)) {
+                if ((Item(co)->flags & IF_LOOK) || (Item(co)->flags & IF_LOOKSPECIAL)) {
                     smap[n].flags |= ISITEM;
                 }
-                if (!(world.items[co].flags & IF_TAKE) && world.items[co].flags & (IF_USE | IF_USESPECIAL)) {
+                if (!(Item(co)->flags & IF_TAKE) && Item(co)->flags & (IF_USE | IF_USESPECIAL)) {
                     smap[n].flags |= ISUSABLE;
                 }
             } else {

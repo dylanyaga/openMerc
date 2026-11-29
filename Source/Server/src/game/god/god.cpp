@@ -777,7 +777,7 @@ void god_mirror(int cn, char *spec1, char *spec2)
     //                return;
     //        }
 
-    npc_add_enemy(cc, co, 1);
+    Character(cc).make_enemy(Character(co), 1);
     Character(cn).log(0, "Mirror of %s active (bonus: %s) \n", spec1, spec2);
     chlog(cn, "IMP: created mirror against %s.", world.chars[co].name);
     return;
@@ -2253,7 +2253,7 @@ void do_enemy(int cn, char *npc, char *victim)
         return;
     }
     if (!*victim) {
-        npc_list_enemies(co, cn);
+        Character(co).tell_enemies(Character(cn));
         return;
     }
     cv = dbatoi(victim);
@@ -2265,8 +2265,8 @@ void do_enemy(int cn, char *npc, char *victim)
         Character(cn).log(0, "That character is currently not in use.\n");
         return;
     }
-    if (npc_is_enemy(co, cv)) {
-        if (!npc_remove_enemy(co, cv)) {
+    if (Character(co).has_enemy(Character(cv))) {
+        if (!Character(co).remove_enemy(cv)) {
             Character(cn).log(0, "Can't remove %s from %s's enemy list!\n", world.chars[cv].name, world.chars[co].name);
             xlog("#ENEMY failed to remove %s from %s's enemy list.", world.chars[cv].name, world.chars[co].name);
         } else {
@@ -2279,7 +2279,7 @@ void do_enemy(int cn, char *npc, char *victim)
         Character(cn).log(0, "%s refuses to fight %s.\n", world.chars[co].name, world.chars[cv].name);
         return;
     }
-    if (!npc_add_enemy(co, cv, 1)) {
+    if (!Character(co).make_enemy(Character(cv), 1)) {
         Character(cn).log(0, "%s can't handle any more enemies.\n", world.chars[co].name);
         return;
     }

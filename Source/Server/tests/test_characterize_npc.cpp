@@ -267,11 +267,11 @@ void exercise(Digest &d, Rng &r, int npc, int pa, int other, Listener &l, const 
     }
 
     /* the gods' view of its kill list (#enemy) */
-    d.add(npc_is_enemy(npc, pa));
-    d.add(npc_list_enemies(npc, pa));
+    d.add(Character(npc).has_enemy(Character(pa)));
+    d.add(Character(npc).tell_enemies(Character(pa)));
     if (r.next(2)) {
-        d.add(npc_remove_enemy(npc, pa));
-        d.add(npc_is_enemy(npc, pa));
+        d.add(Character(npc).remove_enemy(pa));
+        d.add(Character(npc).has_enemy(Character(pa)));
     }
     fold_all(d, both, l);
     world.chars[pa].a_hp = world.chars[pa].hp[5] * 1000;
@@ -806,7 +806,7 @@ void set_high_stage(Rng &r, int stage, int cn, int co, int cc, int daylight_temp
                 }
             }
             if (cc && r.next(2)) {
-                npc_add_enemy(cn, cc, 1);
+                Character(cn).make_enemy(Character(cc), 1);
             }
             if (cc) {
                 give_defense(r, cc);
@@ -1624,7 +1624,7 @@ TEST_CASE("characterize: Grolmy, the city attackers, Malte and the shops, state 
             }
             unsigned int before[40];
             memcpy(before, c.item, sizeof(before));
-            update_shop(cn);
+            Character(cn).restock_shop();
             fold_probe(d, {cn}, c.x, c.y, l);
             for (unsigned int in : before) { /* donated or thrown away */
                 fold_item(d, in);

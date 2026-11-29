@@ -233,7 +233,7 @@ int StunrunBrain::high(Character npc) const
         if ((co = npc.data(n)) && Character(co).sane()) {
             if (Character(co).data(CHD_GROUP) == npc.data(CHD_GROUP)) {
                 seen[maxseen].co = co;
-                seen[maxseen].dist = npc_dist(npc.nr(), co);
+                seen[maxseen].dist = npc.distance_to(Character(co));
                 seen[maxseen].is_friend = 1;
                 seen[maxseen].stun = 0;
                 seen[maxseen].help = (Character(co)->a_hp < Character(co)->hp[5] * 400);
@@ -241,7 +241,7 @@ int StunrunBrain::high(Character npc) const
                 maxseen++;
             } else {
                 seen[maxseen].co = co;
-                seen[maxseen].dist = npc_dist(npc.nr(), co);
+                seen[maxseen].dist = npc.distance_to(Character(co));
                 seen[maxseen].is_friend = 0;
                 if (!npc_is_stunned(co)) {
                     seen[maxseen].stun = (npc->skill[SK_STUN][5] * 12 > Character(co)->skill[SK_RESIST][5] * 10);
@@ -302,7 +302,7 @@ int StunrunBrain::high(Character npc) const
         }
         if (m == maxseen) {
             seen[maxseen].co = co;
-            seen[maxseen].dist = npc_dist(npc.nr(), co);
+            seen[maxseen].dist = npc.distance_to(Character(co));
             seen[maxseen].is_friend = 0;
             seen[maxseen].stun = (npc->skill[SK_STUN][5] * 12 > Character(co)->skill[SK_RESIST][5] * 10);
             if (seen[maxseen].stun) {
@@ -341,7 +341,7 @@ int StunrunBrain::high(Character npc) const
     }
 
     if (!done && npc->a_hp < npc->hp[5] * 666) {
-        done = npc_try_spell(npc.nr(), npc.nr(), SK_HEAL);
+        done = npc.try_spell(npc, SK_HEAL);
     }
 
     if (npc->a_end > 15000) {
@@ -526,23 +526,23 @@ int StunrunBrain::high(Character npc) const
             //Character(cn).speak("Would Panic!");
             if ((co = npc.data(SR_ATTACKER))) {
                 npc->attack_cn = co;
-                npc_try_spell(npc.nr(), co, SK_STUN);
+                npc.try_spell(Character(co), SK_STUN);
                 done = 1;
             }
         }
     }
 
     if (!done) {
-        done = npc_try_spell(npc.nr(), npc.nr(), SK_BLESS);
+        done = npc.try_spell(npc, SK_BLESS);
     }
     if (!done) {
-        done = npc_try_spell(npc.nr(), npc.nr(), SK_MSHIELD);
+        done = npc.try_spell(npc, SK_MSHIELD);
     }
     if (!done) {
-        done = npc_try_spell(npc.nr(), npc.nr(), SK_PROTECT);
+        done = npc.try_spell(npc, SK_PROTECT);
     }
     if (!done) {
-        done = npc_try_spell(npc.nr(), npc.nr(), SK_ENHANCE);
+        done = npc.try_spell(npc, SK_ENHANCE);
     }
 
     if (!done && stun > 1 && stun >= help) {
@@ -553,9 +553,9 @@ int StunrunBrain::high(Character npc) const
             }
         }
         if (tmp > 0) {
-            done = npc_try_spell(npc.nr(), seen[m].co, SK_STUN);
+            done = npc.try_spell(Character(seen[m].co), SK_STUN);
             if (!done) {
-                done = npc_try_spell(npc.nr(), seen[m].co, SK_CURSE);
+                done = npc.try_spell(Character(seen[m].co), SK_CURSE);
             }
             npc.set_data(SR_SLOWTIME, world.globals->ticker);
         }
@@ -572,16 +572,16 @@ int StunrunBrain::high(Character npc) const
         }
         if (tmp > 0) {
             if (Character(seen[m].co)->a_hp < Character(seen[m].co)->hp[5] * 400) {
-                done = npc_try_spell(npc.nr(), seen[m].co, SK_HEAL);
+                done = npc.try_spell(Character(seen[m].co), SK_HEAL);
             }
             if (!done) {
-                done = npc_try_spell(npc.nr(), seen[m].co, SK_BLESS);
+                done = npc.try_spell(Character(seen[m].co), SK_BLESS);
             }
             if (!done) {
-                done = npc_try_spell(npc.nr(), seen[m].co, SK_PROTECT);
+                done = npc.try_spell(Character(seen[m].co), SK_PROTECT);
             }
             if (!done) {
-                done = npc_try_spell(npc.nr(), seen[m].co, SK_ENHANCE);
+                done = npc.try_spell(Character(seen[m].co), SK_ENHANCE);
             }
             npc.set_data(SR_SLOWTIME, world.globals->ticker);
         }

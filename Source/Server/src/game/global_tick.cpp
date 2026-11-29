@@ -45,7 +45,7 @@ void GlobalTick::daily_rules(void)
             continue;
         }
 
-        if (count_uniques(cn) > 1) {
+        if (Character(cn).count_uniques() > 1) {
             if (world.chars[cn].used == USE_ACTIVE) {
                 world.chars[cn].luck -= 5;
                 chlog(cn, "reduced luck by 5 to %d for having more than one unique", world.chars[cn].luck);

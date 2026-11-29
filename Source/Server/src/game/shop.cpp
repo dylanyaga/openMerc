@@ -179,7 +179,7 @@ void Shop::trade(Character cn, int nr) const
         }
     }
     if (co->flags & CF_MERCHANT) {
-        update_shop(co.nr());
+        co.restock_shop();
     }
     cn.look_at(co, 0, 0, 1);
 }

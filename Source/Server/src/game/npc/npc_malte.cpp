@@ -38,7 +38,7 @@ int npc_malte_gotattack(int cn, int co)
     Character target(malte->attack_cn);
 
     if (malte.group() != attacker.group()) {
-        if (!target || npc_dist(cn, co) < npc_dist(cn, target.nr())) {
+        if (!target || Character(cn).distance_to(Character(co)) < Character(cn).distance_to(target)) {
             malte->attack_cn = co;
             malte->goto_x = 0;
         }

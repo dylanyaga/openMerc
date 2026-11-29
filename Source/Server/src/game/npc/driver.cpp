@@ -140,69 +140,72 @@ int GenericBrain::frust_y_off(int f)
     }
 }
 
-int npc_dist(int cn, int co)
+int Character::distance_to(Character co) const
 {
-    return max(abs(world.chars[cn].x - world.chars[co].x), abs(world.chars[cn].y - world.chars[co].y));
+    Character cn = *this;
+    return max(abs(cn->x - co->x), abs(cn->y - co->y));
 }
 
-int npc_add_enemy(int cn, int co, int always)
+int Character::make_enemy(Character co, int always) const
 {
+    Character cn = *this;
     int n, idx, d1, d2, cc;
 
     // don't attack anyone of the same group. Never, never, never.
-    if (world.chars[cn].data[CHD_GROUP] == world.chars[co].data[CHD_GROUP]) {
+    if (cn->data[CHD_GROUP] == co->data[CHD_GROUP]) {
         return 0;
     }
     // Group 1 mobs shall not attack ghost companions.
     // Ishtar said 65536 to 65536+4096, I hope this is OK.
-    if (!always && (world.chars[cn].data[CHD_GROUP] == 1) && (world.chars[co].data[CHD_GROUP] & 0x10000)) {
+    if (!always && (cn->data[CHD_GROUP] == 1) && (co->data[CHD_GROUP] & 0x10000)) {
         return 0;
     }
 
-    if (!always && (world.chars[cn].points_tot + 500) * 25 < world.chars[co].points_tot) {
+    if (!always && (cn->points_tot + 500) * 25 < co->points_tot) {
         return 0;
     }
 
-    world.chars[cn].data[NPD_ENEMYPOS] = world.chars[co].x + world.chars[co].y * MAPX;
-    world.chars[cn].data[NPD_ENEMYPOSTIME] = world.globals->ticker;
+    cn->data[NPD_ENEMYPOS] = co->x + co->y * MAPX;
+    cn->data[NPD_ENEMYPOSTIME] = world.globals->ticker;
 
-    cc = world.chars[cn].attack_cn;
+    cc = cn->attack_cn;
 
-    d1 = npc_dist(cn, cc);
-    d2 = npc_dist(cn, co);
+    d1 = Character(cn).distance_to(Character(cc));
+    d2 = Character(cn).distance_to(Character(co));
 
-    if (!world.chars[cn].attack_cn || (d1 > d2 && (world.globals->flags & GF_CLOSEENEMY)) ||
-        (d1 == d2 && (!cc || world.chars[cc].attack_cn != cn) && world.chars[co].attack_cn == cn)) {
-        world.chars[cn].attack_cn = co;
-        world.chars[cn].goto_x = 0; // cancel goto (patrol) as well
-        world.chars[cn].data[NPD_JOBPRIO] = 2;
+    if (!cn->attack_cn || (d1 > d2 && (world.globals->flags & GF_CLOSEENEMY)) ||
+        (d1 == d2 && (!cc || Character(cc)->attack_cn != cn.nr()) && co->attack_cn == cn.nr())) {
+        cn->attack_cn = co.nr();
+        cn->goto_x = 0; // cancel goto (patrol) as well
+        cn->data[NPD_JOBPRIO] = 2;
     }
 
-    idx = co | (Character(co).identity() << 16);
+    idx = co.nr() | (co.identity() << 16);
 
     for (n = CHD_ENEMY1ST; n <= CHD_ENEMYZZZ; n++) {
-        if (world.chars[cn].data[n] == idx) {
+        if (cn->data[n] == idx) {
             return 0;
         }
     }
 
     for (n = CHD_ENEMYZZZ; n > CHD_ENEMY1ST; n--) {
-        world.chars[cn].data[n] = world.chars[cn].data[n - 1];
+        cn->data[n] = cn->data[n - 1];
     }
 
-    world.chars[cn].data[CHD_ENEMY1ST] = idx;
+    cn->data[CHD_ENEMY1ST] = idx;
 
     return 1;
 }
 
-int npc_is_enemy(int cn, int co)
+int Character::has_enemy(Character co) const
 {
+    Character cn = *this;
     int n, idx;
 
-    idx = co | (Character(co).identity() << 16);
+    idx = co.nr() | (co.identity() << 16);
 
     for (n = CHD_ENEMY1ST; n <= CHD_ENEMYZZZ; n++) {
-        if (world.chars[cn].data[n] == idx) {
+        if (cn->data[n] == idx) {
             return 1;
         }
     }
@@ -210,40 +213,42 @@ int npc_is_enemy(int cn, int co)
     return 0;
 }
 
-int npc_list_enemies(int npc, int cn)
+int Character::tell_enemies(Character cn) const
 {
+    Character npc = *this;
     int none = 1;
     int n;
     int cv;
 
-    Character(cn).log(2, "Enemies of %s:\n", world.chars[npc].name);
+    cn.log(2, "Enemies of %s:\n", npc->name);
     for (n = CHD_ENEMY1ST; n <= CHD_ENEMYZZZ; n++) {
-        if ((cv = world.chars[npc].data[n] & 0xFFFF)) {
-            Character(cn).log(2, "  %s\n", world.chars[cv].name);
+        if ((cv = npc->data[n] & 0xFFFF)) {
+            cn.log(2, "  %s\n", Character(cv)->name);
             none = 0;
         }
     }
     if (none) {
-        Character(cn).log(2, "-none-\n");
+        cn.log(2, "-none-\n");
         return 0;
     }
     return 1;
 }
 
-int npc_remove_enemy(int npc, int enemy)
+int Character::remove_enemy(int enemy) const
 {
+    Character npc = *this;
     int found = 0;
     int n;
 
     for (n = CHD_ENEMY1ST; n <= CHD_ENEMYZZZ; n++) {
-        if ((world.chars[npc].data[n] & 0xFFFF) == enemy) {
+        if ((npc->data[n] & 0xFFFF) == enemy) {
             found = 1;
         }
         if (found) {
             if (n < CHD_ENEMYZZZ) {
-                world.chars[npc].data[n] = world.chars[npc].data[n + 1];
+                npc->data[n] = npc->data[n + 1];
             } else {
-                world.chars[npc].data[n] = 0;
+                npc->data[n] = 0;
             }
         }
     }
@@ -251,19 +256,20 @@ int npc_remove_enemy(int npc, int enemy)
 }
 
 /* say one of the NPC's canned response messages, with optional name. */
-void npc_saytext_n(int npc, int n, char *name)
+void Character::say_text(int n, char *name) const
 {
-    if (world.chars[npc].flags & CF_SHUTUP) {
+    Character npc = *this;
+    if (npc->flags & CF_SHUTUP) {
         return;
     }
 
-    if (world.chars[npc].text[n][0]) {
-        if (world.chars[npc].temp == CT_COMPANION) {
-            if (world.chars[npc].data[CHD_TALKATIVE] == -10) {
-                Character(npc).speak(world.chars[npc].text[n], name);
+    if (npc->text[n][0]) {
+        if (npc->temp == CT_COMPANION) {
+            if (npc->data[CHD_TALKATIVE] == -10) {
+                npc.speak(npc->text[n], name);
             }
         } else {
-            Character(npc).speak(world.chars[npc].text[n], name);
+            npc.speak(npc->text[n], name);
         }
     }
 }
@@ -323,7 +329,7 @@ int GenericBrain::gotattack(Character npc, Character attacker, int dam)
         {
             npc.set_data(NPD_SHOUTPOS, 0);
             npc.set_data(NPD_SHOUTTIME, world.globals->ticker);
-            npc_saytext_n(npc.nr(), 4, attacker->name);
+            npc.say_text(4, attacker->name);
             npc.call_for_help(NT_SHOUT, npc.nr(), npc.data(NPD_SHOUTCODE), npc->x, npc->y);
         }
     }
@@ -335,8 +341,8 @@ int GenericBrain::gotattack(Character npc, Character attacker, int dam)
     }
 
     // fight back when attacked - all NPCs do this:
-    if (npc_add_enemy(npc.nr(), attacker.nr(), 1)) {
-        npc_saytext_n(npc.nr(), 1, attacker->name);
+    if (npc.make_enemy(attacker, 1)) {
+        npc.say_text(1, attacker->name);
         chlog(npc.nr(), "Added %s to kill list for attacking me", attacker->name);
     }
 
@@ -386,7 +392,7 @@ int GenericBrain::killed(Character npc, Character killer, Character victim)
         if (npc.data(n) == idx) {
             // add expansion checks and a handler for texts !!!
             if (npc.nr() == killer.nr()) {
-                npc_saytext_n(npc.nr(), 0, victim->name);
+                npc.say_text(0, victim->name);
             }
             npc.set_data(n, 0);
             return 1;
@@ -436,27 +442,27 @@ int GenericBrain::seeattack(Character npc, Character attacker, Character victim)
         diff = (attacker->alignment - 50) - victim->alignment;
         if (diff <= 0) {
             if (npc.data(NPD_FIGHTMODE) > 0) {
-                ret = npc_add_enemy(npc.nr(), attacker.nr(), 1);
+                ret = npc.make_enemy(attacker, 1);
                 c2 = attacker.nr();
                 c3 = victim.nr();
             } else {
-                ret = npc_add_enemy(npc.nr(), victim.nr(), 1);
+                ret = npc.make_enemy(victim, 1);
                 c2 = victim.nr();
                 c3 = attacker.nr();
             }
         } else {
             if (npc.data(NPD_FIGHTMODE) > 0) {
-                ret = npc_add_enemy(npc.nr(), victim.nr(), 1);
+                ret = npc.make_enemy(victim, 1);
                 c2 = victim.nr();
                 c3 = attacker.nr();
             } else {
-                ret = npc_add_enemy(npc.nr(), attacker.nr(), 1);
+                ret = npc.make_enemy(attacker, 1);
                 c2 = attacker.nr();
                 c3 = victim.nr();
             }
         }
         if (ret) {
-            npc_saytext_n(npc.nr(), 1, Character(c2)->name);
+            npc.say_text(1, Character(c2)->name);
             chlog(npc.nr(), "Added %s to kill list for attacking %s (prevent fight)", Character(c2)->name,
                   Character(c3)->name);
         }
@@ -466,9 +472,9 @@ int GenericBrain::seeattack(Character npc, Character attacker, Character victim)
     if (npc.data(NPD_PROTECTTEMP)) // protect char (by temp)
     {
         if (victim->temp == npc.data(NPD_PROTECTTEMP)) {
-            ret = npc_add_enemy(npc.nr(), attacker.nr(), 1);
+            ret = npc.make_enemy(attacker, 1);
             if (ret) {
-                npc_saytext_n(npc.nr(), 1, attacker->name);
+                npc.say_text(1, attacker->name);
                 chlog(npc.nr(), "Added %s to kill list for attacking %s (protect char)", attacker->name, victim->name);
             }
             if (!npc.data(NPD_FRIENDHURT)) {
@@ -476,9 +482,9 @@ int GenericBrain::seeattack(Character npc, Character attacker, Character victim)
             }
         }
         if (attacker->temp == npc.data(NPD_PROTECTTEMP)) {
-            ret = npc_add_enemy(npc.nr(), victim.nr(), 1);
+            ret = npc.make_enemy(victim, 1);
             if (ret) {
-                npc_saytext_n(npc.nr(), 1, victim->name);
+                npc.say_text(1, victim->name);
                 chlog(npc.nr(), "Added %s to kill list for being attacked by %s (protect char)", victim->name,
                       attacker->name);
             }
@@ -491,9 +497,9 @@ int GenericBrain::seeattack(Character npc, Character attacker, Character victim)
     if (npc.data(CHD_MASTER)) // protect char (by nr)
     {
         if (victim.nr() == npc.data(CHD_MASTER)) {
-            ret = npc_add_enemy(npc.nr(), attacker.nr(), 1);
+            ret = npc.make_enemy(attacker, 1);
             if (ret) {
-                npc_saytext_n(npc.nr(), 1, attacker->name);
+                npc.say_text(1, attacker->name);
                 chlog(npc.nr(), "Added %s to kill list for attacking %s (protect char)", attacker->name, victim->name);
             }
             if (!npc.data(NPD_FRIENDHURT)) {
@@ -501,9 +507,9 @@ int GenericBrain::seeattack(Character npc, Character attacker, Character victim)
             }
         }
         if (attacker.nr() == npc.data(CHD_MASTER)) {
-            ret = npc_add_enemy(npc.nr(), victim.nr(), 1);
+            ret = npc.make_enemy(victim, 1);
             if (ret) {
-                npc_saytext_n(npc.nr(), 1, victim->name);
+                npc.say_text(1, victim->name);
                 chlog(npc.nr(), "Added %s to kill list for being attacked by %s (protect char)", victim->name,
                       attacker->name);
             }
@@ -516,9 +522,9 @@ int GenericBrain::seeattack(Character npc, Character attacker, Character victim)
     if (npc.data(NPD_HELPGROUP)) // protect by group
     {
         if (npc.data(NPD_HELPGROUP) == victim.data(CHD_GROUP)) {
-            ret = npc_add_enemy(npc.nr(), attacker.nr(), 1);
+            ret = npc.make_enemy(attacker, 1);
             if (ret) {
-                npc_saytext_n(npc.nr(), 1, attacker->name);
+                npc.say_text(1, attacker->name);
                 chlog(npc.nr(), "Added %s to kill list for attacking %s (protect group)", attacker->name, victim->name);
             }
             if (!npc.data(NPD_FRIENDHURT)) {
@@ -526,9 +532,9 @@ int GenericBrain::seeattack(Character npc, Character attacker, Character victim)
             }
         }
         if (npc.data(NPD_HELPGROUP) == attacker.data(CHD_GROUP)) {
-            ret = npc_add_enemy(npc.nr(), victim.nr(), 1);
+            ret = npc.make_enemy(victim, 1);
             if (ret) {
-                npc_saytext_n(npc.nr(), 1, victim->name);
+                npc.say_text(1, victim->name);
                 chlog(npc.nr(), "Added %s to kill list for being attacked by %s (protect group)", victim->name,
                       attacker->name);
             }
@@ -705,7 +711,7 @@ int CityGuardSight::see(Character npc, Character other) const
         {
             npc.set_data(NPD_SHOUTPOS, 0);
             npc.set_data(NPD_SHOUTTIME, world.globals->ticker);
-            npc_saytext_n(npc.nr(), 4, other->name);
+            npc.say_text(4, other->name);
             npc.call_for_help(NT_SHOUT, npc.nr(), npc.data(NPD_SHOUTCODE), npc->x, npc->y);
 
             // shout for players too
@@ -730,7 +736,7 @@ int is_potion(int in)
     static int potions[] = {101, 102, 127, 131, 135, 148, 224, 273, 274, 449};
     int tn, n;
 
-    tn = world.items[in].temp;
+    tn = Item(in)->temp;
     for (n = 0; n < (int)ARRAYSIZE(potions); n++) {
         if (tn == potions[n]) {
             return 1;
@@ -743,7 +749,7 @@ int is_scroll(int in)
 {
     int tn;
 
-    tn = world.items[in].temp;
+    tn = Item(in)->temp;
     return ((tn >= 699) && (tn <= 716)) || ((tn >= 175) && (tn <= 178)) || ((tn >= 181) && (tn <= 189));
 }
 
@@ -756,7 +762,7 @@ int is_unique(int in)
     int n;
 
     for (n = 0; n < 60; n++) {
-        if (world.items[in].temp == unique[n]) {
+        if (Item(in)->temp == unique[n]) {
             return 1;
         }
     }
@@ -764,30 +770,31 @@ int is_unique(int in)
     return 0;
 }
 
-int count_uniques(int cn)
+int Character::count_uniques() const
 {
+    Character cn = *this;
     int n, in, cnt = 0;
 
-    if (Character(cn).is_building()) {
-        Character(cn).log(0, "Not in build mode.\n");
+    if (cn.is_building()) {
+        cn.log(0, "Not in build mode.\n");
         return 0;
     }
 
-    if ((in = world.chars[cn].citem) && !(in & 0x80000000) && is_unique(in)) {
+    if ((in = cn->citem) && !(in & 0x80000000) && is_unique(in)) {
         cnt++;
     }
     for (n = 0; n < 40; n++) {
-        if ((in = world.chars[cn].item[n]) && is_unique(in)) {
+        if ((in = cn->item[n]) && is_unique(in)) {
             cnt++;
         }
     }
     for (n = 0; n < 20; n++) {
-        if ((in = world.chars[cn].worn[n]) && is_unique(in)) {
+        if ((in = cn->worn[n]) && is_unique(in)) {
             cnt++;
         }
     }
     for (n = 0; n < 62; n++) {
-        if ((in = world.chars[cn].depot[n]) && is_unique(in)) {
+        if ((in = cn->depot[n]) && is_unique(in)) {
             cnt++;
         }
     }
@@ -869,8 +876,8 @@ int GenericBrain::see(Character npc, Character other)
                     return 0; // beyond the attack distance: ignore him
                 }
             }
-            if (other && npc_add_enemy(npc.nr(), other.nr(), 0)) {
-                npc_saytext_n(npc.nr(), 1, other->name);
+            if (other && npc.make_enemy(other, 0)) {
+                npc.say_text(1, other->name);
                 chlog(npc.nr(), "Added %s to kill list because he's not in my group", other->name);
                 return 1;
             }
@@ -886,14 +893,14 @@ int GenericBrain::see(Character npc, Character other)
         y2 = npc.data(NPD_RESTPOS) / MAPX;
         dist = abs(x1 - x2) + abs(y1 - y2);
         if (dist <= npc.data(NPD_ATTACKDIST)) {
-            if (npc_add_enemy(npc.nr(), other.nr(), 0)) {
-                npc_saytext_n(npc.nr(), 1, other->name);
+            if (npc.make_enemy(other, 0)) {
+                npc.say_text(1, other->name);
                 chlog(npc.nr(), "Added %s to kill list because he didn't say the password.", other->name);
                 return 1;
             }
         } else if (dist <= npc.data(NPD_ATTACKDIST) * 2 &&
                    npc.data(NPD_WARNTIME) + TICKS * 15 < world.globals->ticker) {
-            npc_saytext_n(npc.nr(), 8, NULL);
+            npc.say_text(8, NULL);
             npc.set_data(NPD_WARNTIME, world.globals->ticker);
             return 1;
         }
@@ -931,7 +938,7 @@ int GenericBrain::see(Character npc, Character other)
                     npc.speak("Greetings, %s!", other->name);
                 } else // if it is not priest or player is not purple we do nothing, NPC will talk as usual
                 {
-                    npc_saytext_n(npc.nr(), 2, other->name);
+                    npc.say_text(2, other->name);
                 }
             }
 
@@ -943,7 +950,7 @@ int GenericBrain::see(Character npc, Character other)
 
             if (npc.data(NPD_SPECIALSUB) == NSS_UNIQUEWARN) // special proc for unique warning
             {
-                cnt = count_uniques(other.nr());
+                cnt = other.count_uniques();
 
                 if (cnt == 1) {
                     npc.speak("I see you have a sword dedicated to the gods. Make good use of it, %s.\n", other->name);
@@ -963,7 +970,7 @@ int GenericBrain::died(Character npc, Character killer)
 {
     if (npc.data(NPD_DEATHTALK) && killer.nr()) {
         if (RANDOM(100) < npc.data(NPD_DEATHTALK)) {
-            npc_saytext_n(npc.nr(), 3, killer->name);
+            npc.say_text(3, killer->name);
         }
         return 1;
     }
@@ -978,7 +985,7 @@ int GenericBrain::shout(Character npc, Character shouter, int code, int x, int y
         npc.set_data(NPD_NOSLEEP, TICKS * 60);
         npc.set_data(NPD_SHOUTPOS, x + y * MAPX);
         npc.set_data(NPD_SHOUTTIME, world.globals->ticker);
-        npc_saytext_n(npc.nr(), 5, shouter->name);
+        npc.say_text(5, shouter->name);
 
         // cancel current long-term actions:
         npc->goto_x = 0;
@@ -998,8 +1005,8 @@ int GenericBrain::hitme(Character npc, Character other)
 
     if (npc.data(NPD_SPECIALSUB) == NSS_FLAME || npc.data(NPD_SPECIALSUB) == NSS_SHIVA) // generic or shiva
     {
-        if (npc_add_enemy(npc.nr(), other.nr(), 1)) {
-            npc_saytext_n(npc.nr(), 1, other->name);
+        if (npc.make_enemy(other, 1)) {
+            npc.say_text(1, other->name);
             chlog(npc.nr(), "Added %s to kill list for stepping on trap", other->name);
             return 1;
         }
@@ -1048,11 +1055,12 @@ int GenericBrain::msg(Character npc, int type, int dat1, int dat2, int dat3, int
 // *       High Prio Driver       *
 // ********************************
 
-int get_spellcost(int cn, int spell)
+int Character::spell_cost(int spell) const
 {
+    Character cn = *this;
     switch (spell) {
     case SK_BLAST:
-        return world.chars[cn].skill[SK_BLAST][5] / 5;
+        return cn->skill[SK_BLAST][5] / 5;
     case SK_IDENT:
         return 50;
     case SK_CURSE:
@@ -1104,46 +1112,46 @@ int spellflag(int spell)
     }
 }
 
-int npc_try_spell(int cn, int co, int spell)
+int Character::try_spell(Character co, int spell) const
 {
+    Character cn = *this;
     int mana, n, in, tmp;
 
-    if (world.chars[cn].flags & CF_NOMAGIC) {
+    if (cn->flags & CF_NOMAGIC) {
         return 0;
     }
-    if (world.chars[co].used != USE_ACTIVE) {
+    if (co->used != USE_ACTIVE) {
         return 0;
     }
-    if (world.chars[co].flags & CF_BODY) {
+    if (co->flags & CF_BODY) {
         return 0;
     }
 
-    if (!world.chars[cn].skill[spell][0]) // we don't know this spell
+    if (!cn->skill[spell][0]) // we don't know this spell
     {
         return 0;
     }
 
-    if (world.chars[co].flags & CF_STONED) {
+    if (co->flags & CF_STONED) {
         return 0; // he's stoned, dont spell him
     }
     // dont blast if enemies armor is too strong
-    if (spell == SK_BLAST && world.chars[cn].skill[SK_BLAST][5] - world.chars[co].armor < 10) {
+    if (spell == SK_BLAST && cn->skill[SK_BLAST][5] - co->armor < 10) {
         return 0;
     }
 
     // dont curse if chances of success are bad
-    if (spell == SK_CURSE &&
-        10 * world.chars[cn].skill[SK_CURSE][5] / max(1, world.chars[co].skill[SK_RESIST][5]) < 7) {
+    if (spell == SK_CURSE && 10 * cn->skill[SK_CURSE][5] / max(1, co->skill[SK_RESIST][5]) < 7) {
         return 0;
     }
 
     // dont stun if chances of success are bad
-    if (spell == SK_STUN && 10 * world.chars[cn].skill[SK_STUN][5] / max(1, world.chars[co].skill[SK_RESIST][5]) < 5) {
+    if (spell == SK_STUN && 10 * cn->skill[SK_STUN][5] / max(1, co->skill[SK_RESIST][5]) < 5) {
         return 0;
     }
 
     for (n = 0; n < 20; n++) {
-        if ((in = world.chars[cn].spell[n]) && world.items[in].temp == SK_BLAST) {
+        if ((in = cn->spell[n]) && Item(in)->temp == SK_BLAST) {
             break;
         }
     }
@@ -1151,14 +1159,13 @@ int npc_try_spell(int cn, int co, int spell)
         return 0;
     }
 
-    mana = world.chars[cn].a_mana / 1000;
+    mana = cn->a_mana / 1000;
 
     for (n = 0; n < 20; n++) {
-        if ((in = world.chars[co].spell[n]) != 0) {
-            if (world.items[in].temp == spell &&
-                world.items[in].power + 10 >= (unsigned int)spell_immunity(world.chars[cn].skill[spell][5],
-                                                                           world.chars[co].skill[SK_IMMUN][5]) &&
-                world.items[in].active > world.items[in].duration / 2) {
+        if ((in = co->spell[n]) != 0) {
+            if (Item(in)->temp == spell &&
+                Item(in)->power + 10 >= (unsigned int)spell_immunity(cn->skill[spell][5], co->skill[SK_IMMUN][5]) &&
+                Item(in)->active > Item(in)->duration / 2) {
                 break;
             }
         }
@@ -1166,11 +1173,11 @@ int npc_try_spell(int cn, int co, int spell)
 
     if (n == 20) {
         tmp = spellflag(spell);
-        if (mana >= get_spellcost(cn, spell) && !(world.chars[co].data[CHD_QUEUEDSPELLS] & tmp)) {
-            world.chars[cn].skill_nr = spell;
-            world.chars[cn].skill_target1 = co;
-            world.chars[co].data[CHD_QUEUEDSPELLS] |= tmp;
-            fx_add_effect(FX_UNQUEUESPELL, 8, co, tmp, 0);
+        if (mana >= Character(cn).spell_cost(spell) && !(co->data[CHD_QUEUEDSPELLS] & tmp)) {
+            cn->skill_nr = spell;
+            cn->skill_target1 = co.nr();
+            co->data[CHD_QUEUEDSPELLS] |= tmp;
+            fx_add_effect(FX_UNQUEUESPELL, 8, co.nr(), tmp, 0);
             return 1;
         }
     }
@@ -1180,7 +1187,7 @@ int npc_try_spell(int cn, int co, int spell)
 
 int GenericBrain::can_spell(Character caster, Character target, int spell)
 {
-    if (caster->a_mana / 1000 < get_spellcost(caster.nr(), spell)) {
+    if (caster->a_mana / 1000 < caster.spell_cost(spell)) {
         return 0;
     }
     if (caster->skill[spell][0] == 0) {
@@ -1217,12 +1224,13 @@ int GenericBrain::quaff_potion(Character npc, int itemp, int stemp)
     return 1;
 }
 
-void die_companion(int cn)
+void Character::die_as_companion() const
 {
-    fx_add_effect(FX_CASTERMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
-    Character(cn).destroy_items();
-    world.chars[cn].gold = 0;
-    Character(cn).die(Character());
+    Character cn = *this;
+    fx_add_effect(FX_CASTERMAGIC, 0, cn->x, cn->y, 0);
+    cn.destroy_items();
+    cn->gold = 0;
+    cn.die(Character());
 }
 
 /* a panic (attacked by someone invisible) ends */
@@ -1269,13 +1277,13 @@ int GenericBrain::companion_timeout(Character npc)
         if (!Character(co).sane() || Character(co).data(CHD_COMPANION) != npc.nr()) // mismatch
         {
             chlog(npc.nr(), "killed for bad master(%d)", co);
-            die_companion(npc.nr());
+            npc.die_as_companion();
             return 1;
         }
         if (world.globals->ticker > npc.data(NPD_NOSEEMASTER)) {
             Character(co)->luck--;
             chlog(npc.nr(), "Self-destructed because of neglect by %s", Character(co)->name);
-            die_companion(npc.nr());
+            npc.die_as_companion();
             return 1;
         }
     }
@@ -1288,7 +1296,7 @@ int GenericBrain::heal_self(Character npc)
 {
     // heal us if we're hurt
     if (npc->a_hp < npc->hp[5] * 600) {
-        if (npc_try_spell(npc.nr(), npc.nr(), SK_HEAL)) {
+        if (npc.try_spell(npc, SK_HEAL)) {
             return 1;
         }
     }
@@ -1334,19 +1342,19 @@ int GenericBrain::spells_on_self(Character npc)
 {
     // generic spell management
     if (npc->a_mana > npc->mana[5] * 850 && npc->skill[SK_MEDIT][0]) {
-        if (npc->a_mana > 75000 && npc_try_spell(npc.nr(), npc.nr(), SK_BLESS)) {
+        if (npc->a_mana > 75000 && npc.try_spell(npc, SK_BLESS)) {
             return 1;
         }
-        if (npc_try_spell(npc.nr(), npc.nr(), SK_PROTECT)) {
+        if (npc.try_spell(npc, SK_PROTECT)) {
             return 1;
         }
-        if (npc_try_spell(npc.nr(), npc.nr(), SK_MSHIELD)) {
+        if (npc.try_spell(npc, SK_MSHIELD)) {
             return 1;
         }
-        if (npc_try_spell(npc.nr(), npc.nr(), SK_ENHANCE)) {
+        if (npc.try_spell(npc, SK_ENHANCE)) {
             return 1;
         }
-        if (npc_try_spell(npc.nr(), npc.nr(), SK_BLESS)) {
+        if (npc.try_spell(npc, SK_BLESS)) {
             return 1;
         }
     }
@@ -1380,7 +1388,7 @@ int GenericBrain::make_light(Character npc)
     // create light
     if (npc.data(NPD_MAKELIGHT) > npc.data(NPD_JOBPRIO) && Tile::at(npc->x, npc->y).daylight() < 20 &&
         Tile::at(npc->x, npc->y)->light < 20) {
-        if (npc_try_spell(npc.nr(), npc.nr(), SK_LIGHT)) {
+        if (npc.try_spell(npc, SK_LIGHT)) {
             return 1;
         }
     }
@@ -1397,7 +1405,7 @@ int GenericBrain::protect_master(Character npc)
     if ((co = npc.data(CHD_MASTER)) != 0) {
         if (Character(co)->a_hp < Character(co)->hp[5] * 600) // he's hurt
         {
-            if (npc_try_spell(npc.nr(), co, SK_HEAL)) {
+            if (npc.try_spell(Character(co), SK_HEAL)) {
                 return 1;
             }
         }
@@ -1416,33 +1424,32 @@ int GenericBrain::help_friend(Character npc)
         cc = Character(co)->attack_cn;
 
         // bless us first if we have enough mana - makes spells more powerful
-        if (npc->a_mana > get_spellcost(npc.nr(), SK_BLESS) * 2 + get_spellcost(npc.nr(), SK_PROTECT) +
-                                  get_spellcost(npc.nr(), SK_ENHANCE)) {
-            if (npc_try_spell(npc.nr(), npc.nr(), SK_BLESS)) {
+        if (npc->a_mana > npc.spell_cost(SK_BLESS) * 2 + npc.spell_cost(SK_PROTECT) + npc.spell_cost(SK_ENHANCE)) {
+            if (npc.try_spell(npc, SK_BLESS)) {
                 return 1;
             }
         }
 
         if (Character(co)->a_hp < Character(co)->hp[5] * 600) // he's hurt
         {
-            if (npc_try_spell(npc.nr(), co, SK_HEAL)) {
+            if (npc.try_spell(Character(co), SK_HEAL)) {
                 return 1;
             }
         }
 
-        if (!can_spell(Character(co), npc, SK_PROTECT) && npc_try_spell(npc.nr(), co, SK_PROTECT)) {
+        if (!can_spell(Character(co), npc, SK_PROTECT) && npc.try_spell(Character(co), SK_PROTECT)) {
             return 1;
         }
-        if (!can_spell(Character(co), npc, SK_ENHANCE) && npc_try_spell(npc.nr(), co, SK_ENHANCE)) {
+        if (!can_spell(Character(co), npc, SK_ENHANCE) && npc.try_spell(Character(co), SK_ENHANCE)) {
             return 1;
         }
-        if (!can_spell(Character(co), npc, SK_BLESS) && npc_try_spell(npc.nr(), co, SK_BLESS)) {
+        if (!can_spell(Character(co), npc, SK_BLESS) && npc.try_spell(Character(co), SK_BLESS)) {
             return 1;
         }
 
         // blast his enemy if our friend is losing and his enemy is our enemy as well
-        if (cc && Character(co)->a_hp < Character(co)->hp[5] * 650 && npc_is_enemy(npc.nr(), cc)) {
-            if (npc_try_spell(npc.nr(), cc, SK_BLAST)) {
+        if (cc && Character(co)->a_hp < Character(co)->hp[5] * 650 && npc.has_enemy(Character(cc))) {
+            if (npc.try_spell(Character(cc), SK_BLAST)) {
                 return 1;
             }
         }
@@ -1468,42 +1475,42 @@ int GenericBrain::fight_magic(Character npc)
         }
         if (co && (npc->a_hp < npc->hp[5] * 600 || !RANDOM(10))) // we're losing
         {
-            if (npc_try_spell(npc.nr(), co, SK_BLAST)) {
+            if (npc.try_spell(Character(co), SK_BLAST)) {
                 return 1;
             }
         }
 
-        if (co && world.globals->ticker > npc.data(NPD_STUNTIME) && npc_try_spell(npc.nr(), co, SK_STUN)) {
+        if (co && world.globals->ticker > npc.data(NPD_STUNTIME) && npc.try_spell(Character(co), SK_STUN)) {
             npc.set_data(NPD_STUNTIME, world.globals->ticker + npc->skill[SK_STUN][5] + 18 * 8);
             return 1;
         }
-        if (npc->a_mana > 75000 && npc_try_spell(npc.nr(), npc.nr(), SK_BLESS)) {
+        if (npc->a_mana > 75000 && npc.try_spell(npc, SK_BLESS)) {
             return 1;
         }
-        if (npc_try_spell(npc.nr(), npc.nr(), SK_PROTECT)) {
+        if (npc.try_spell(npc, SK_PROTECT)) {
             return 1;
         }
-        if (npc_try_spell(npc.nr(), npc.nr(), SK_MSHIELD)) {
+        if (npc.try_spell(npc, SK_MSHIELD)) {
             return 1;
         }
-        if (npc_try_spell(npc.nr(), npc.nr(), SK_ENHANCE)) {
+        if (npc.try_spell(npc, SK_ENHANCE)) {
             return 1;
         }
-        if (npc_try_spell(npc.nr(), npc.nr(), SK_BLESS)) {
+        if (npc.try_spell(npc, SK_BLESS)) {
             return 1;
         }
-        if (co && npc_try_spell(npc.nr(), co, SK_CURSE)) {
+        if (co && npc.try_spell(Character(co), SK_CURSE)) {
             return 1;
         }
         if (co && world.globals->ticker > npc.data(NPD_GHOSTTIME) + TICKS * 10 &&
-            npc_try_spell(npc.nr(), co, SK_GHOST)) {
+            npc.try_spell(Character(co), SK_GHOST)) {
             npc.set_data(NPD_GHOSTTIME, world.globals->ticker);
             return 1;
         }
 
         if (co && Character(co)->armor + 5 > npc->weapon) // blast always if we cannot hurt him otherwise
         {
-            if (npc_try_spell(npc.nr(), co, SK_BLAST)) {
+            if (npc.try_spell(Character(co), SK_BLAST)) {
                 return 1;
             }
         }
@@ -1711,68 +1718,68 @@ int GenericBrain::fits_placement(int in, int n)
 {
     switch (n) {
     case WN_HEAD:
-        if (!(world.items[in].placement & PL_HEAD)) {
+        if (!(Item(in)->placement & PL_HEAD)) {
             return 0;
         } else {
             break;
         }
     case WN_NECK:
-        if (!(world.items[in].placement & PL_NECK)) {
+        if (!(Item(in)->placement & PL_NECK)) {
             return 0;
         } else {
             break;
         }
     case WN_BODY:
-        if (!(world.items[in].placement & PL_BODY)) {
+        if (!(Item(in)->placement & PL_BODY)) {
             return 0;
         } else {
             break;
         }
     case WN_ARMS:
-        if (!(world.items[in].placement & PL_ARMS)) {
+        if (!(Item(in)->placement & PL_ARMS)) {
             return 0;
         } else {
             break;
         }
     case WN_BELT:
-        if (!(world.items[in].placement & PL_BELT)) {
+        if (!(Item(in)->placement & PL_BELT)) {
             return 0;
         } else {
             break;
         }
     case WN_LEGS:
-        if (!(world.items[in].placement & PL_LEGS)) {
+        if (!(Item(in)->placement & PL_LEGS)) {
             return 0;
         } else {
             break;
         }
     case WN_FEET:
-        if (!(world.items[in].placement & PL_FEET)) {
+        if (!(Item(in)->placement & PL_FEET)) {
             return 0;
         } else {
             break;
         }
     case WN_LHAND:
-        if (!(world.items[in].placement & PL_SHIELD)) {
+        if (!(Item(in)->placement & PL_SHIELD)) {
             return 0;
         } else {
             break;
         }
     case WN_RHAND:
-        if (!(world.items[in].placement & PL_WEAPON)) {
+        if (!(Item(in)->placement & PL_WEAPON)) {
             return 0;
         } else {
             break;
         }
     case WN_CLOAK:
-        if (!(world.items[in].placement & PL_CLOAK)) {
+        if (!(Item(in)->placement & PL_CLOAK)) {
             return 0;
         } else {
             break;
         }
     case WN_RRING:
     case WN_LRING:
-        if (!(world.items[in].placement & PL_RING)) {
+        if (!(Item(in)->placement & PL_RING)) {
             return 0;
         } else {
             break;
@@ -1827,15 +1834,15 @@ int GenericBrain::item_value(int in)
     // the attribute bonuses (the original looped to 50, reading past attrib
     // into the item's hp/end/mana/skill fields; fixed 2026-11-24)
     for (n = 0; n < 5; n++) {
-        score += world.items[in].attrib[n][0] * 5;
+        score += Item(in)->attrib[n][0] * 5;
     }
 
-    score += world.items[in].value / 10;
+    score += Item(in)->value / 10;
 
-    score += world.items[in].weapon[0] * 50;
-    score += world.items[in].armor[0] * 50;
+    score += Item(in)->weapon[0] * 50;
+    score += Item(in)->armor[0] * 50;
 
-    score -= world.items[in].damage_state;
+    score -= Item(in)->damage_state;
 
     return score;
 }
@@ -2456,23 +2463,24 @@ void GenericBrain::low(Character npc) const
     shiva_summons(npc);
 }
 
-void update_shop(int cn)
+void Character::restock_shop() const
 {
+    Character cn = *this;
     int n, m, x, z, in, temp;
     int sale[10];
 
     for (n = 0; n < 10; n++) {
-        sale[n] = world.chars[cn].data[n];
+        sale[n] = cn->data[n];
     }
 
     // check if we have free space (at least 10)
-    Character(cn).sort_inventory("v");
+    cn.sort_inventory("v");
     for (n = m = x = 0; n < 40; n++) {
-        if (!(in = world.chars[cn].item[n])) {
+        if (!(in = cn->item[n])) {
             m++;
         } else {
             for (z = 0; z < 10; z++) {
-                if (world.items[in].temp == sale[z]) {
+                if (Item(in)->temp == sale[z]) {
                     sale[z] = 0;
                     break;
                 }
@@ -2482,15 +2490,15 @@ void update_shop(int cn)
             }
         }
     }
-    if (m < 2 && world.chars[cn].item[x]) {
-        in = world.chars[cn].item[x];
+    if (m < 2 && cn->item[x]) {
+        in = cn->item[x];
 
-        if (RANDOM(2) && (world.items[in].flags & IF_DONATE)) {
+        if (RANDOM(2) && (Item(in)->flags & IF_DONATE)) {
             god_donate_item(in, 0);
         } else {
-            world.items[in].used = USE_EMPTY;
+            Item(in)->used = USE_EMPTY;
         }
-        world.chars[cn].item[x] = 0;
+        cn->item[x] = 0;
     }
 
     // check if our store is complete
@@ -2501,8 +2509,8 @@ void update_shop(int cn)
         }
         in = Item::create(temp).nr();
         if (in) {
-            if (!Character(cn).take(Item(in))) {
-                world.items[in].used = USE_EMPTY;
+            if (!cn.take(Item(in))) {
+                Item(in)->used = USE_EMPTY;
             }
         }
     }
@@ -2510,16 +2518,16 @@ void update_shop(int cn)
     // small-repair all items (set current max_damage and age to zero)
     // junk all items needing serious repair
     for (n = 0; n < 40; n++) {
-        if ((in = world.chars[cn].item[n]) != 0) {
-            if (world.items[in].damage_state || (world.items[in].flags & IF_SHOPDESTROY)) {
-                world.items[in].used = USE_EMPTY;
-                world.chars[cn].item[n] = 0;
+        if ((in = cn->item[n]) != 0) {
+            if (Item(in)->damage_state || (Item(in)->flags & IF_SHOPDESTROY)) {
+                Item(in)->used = USE_EMPTY;
+                cn->item[n] = 0;
             } else {
-                world.items[in].current_damage = 0;
-                world.items[in].current_age[0] = 0;
-                world.items[in].current_age[1] = 0;
+                Item(in)->current_damage = 0;
+                Item(in)->current_age[0] = 0;
+                Item(in)->current_age[1] = 0;
             }
         }
     }
-    Character(cn).sort_inventory("v");
+    cn.sort_inventory("v");
 }

@@ -478,7 +478,7 @@ int use_labtransfer(int cn, int nr, int exp)
     world.chars[co].flags |= CF_LABKEEPER | CF_NOSLEEP;
     world.chars[co].flags &= ~CF_RESPAWN;
 
-    npc_add_enemy(co, cn, 1); // make him attack the solver
+    Character(co).make_enemy(Character(cn), 1); // make him attack the solver
 
     if (!Character(cn).transfer_to(174, 166)) {
         Character(cn).log(0, "Sorry, could not transfer you to your enemy.\n");

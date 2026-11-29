@@ -1333,7 +1333,7 @@ void Conversation::answer_transfer(Character npc, Character speaker, const char 
         speaker.give_exp(npc.data(NPD_EXP), 1, -1);
         fx_add_effect(FX_GOODMAGIC, 0, speaker->x, speaker->y, 0);
         fx_add_effect(FX_CASTERMAGIC, 0, npc->x, npc->y, 0);
-        die_companion(npc.nr());
+        npc.die_as_companion();
         speaker->luck--;
     }
 }

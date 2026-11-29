@@ -412,6 +412,37 @@ class Character {
        follow_driver; game/npc/driver_generic.cpp) */
     int follow_step(Character co) const;
 
+    /* NPC helpers (game/npc/driver.cpp) */
+    /* the larger of the x and y distances to co (was npc_dist) */
+    int distance_to(Character co) const;
+    /* co becomes an enemy (never one of its own group; unless always, not a
+       ghost companion for group 1 nor someone far stronger); the nearest
+       enemy is attacked (was npc_add_enemy); 1 = newly listed */
+    int make_enemy(Character co, int always) const;
+    /* whether co (as it is now: number and identity) is on its enemy list
+       (was npc_is_enemy) */
+    int has_enemy(Character co) const;
+    /* tell cn its enemy list (#enemy; was npc_list_enemies) */
+    int tell_enemies(Character cn) const;
+    /* take character number enemy off its enemy list (was npc_remove_enemy) */
+    int remove_enemy(int enemy) const;
+    /* say its canned text n with an optional name (a companion only when
+       talkative; was npc_saytext_n) */
+    void say_text(int n, char *name) const;
+    /* the unique items it has (in hand, carried, worn, in the depot; was
+       count_uniques) */
+    int count_uniques() const;
+    /* the mana an NPC's spell costs it (was get_spellcost) */
+    int spell_cost(int spell) const;
+    /* an NPC casts spell at co if worth it and affordable: 1 = queued (was
+       npc_try_spell) */
+    int try_spell(Character co, int spell) const;
+    /* a companion vanishes: its items and gold go, it dies (was die_companion) */
+    void die_as_companion() const;
+    /* a merchant's stock: what's missing of its wares made, space cleared,
+       worn goods junked or repaired (was update_shop) */
+    void restock_shop() const;
+
     /* NPC actions toward a place or someone (game/npc/npc_actions.cpp): each
        starts one step (an act_* or a turn) and returns 1 done, 0 under way,
        -1 failed */

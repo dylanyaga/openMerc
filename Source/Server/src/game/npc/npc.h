@@ -6,6 +6,4 @@
 
  **************************************************************************/
 
-int npc_dist(int cn, int co);
-int npc_try_spell(int cn, int co, int spell);
 int npc_check_target(int x, int y);

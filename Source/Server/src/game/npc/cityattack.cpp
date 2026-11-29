@@ -54,7 +54,8 @@ int npc_cityattack_see(int cn, int co)
         return 1; // processed it: we cannot see him, so ignore him
     }
     if (world.chars[cn].data[CHD_GROUP] != world.chars[co].data[CHD_GROUP]) {
-        if (!(cc = world.chars[cn].attack_cn) || npc_dist(cn, co) < npc_dist(cn, cc)) {
+        if (!(cc = world.chars[cn].attack_cn) ||
+            Character(cn).distance_to(Character(co)) < Character(cn).distance_to(Character(cc))) {
             world.chars[cn].attack_cn = co;
             world.chars[cn].goto_x = 0;
         }
@@ -107,26 +108,26 @@ int CityAttackBrain::high(Character npc) const
 
     // heal if hurt
     if (npc->a_hp < npc->hp[5] * 600) {
-        if (npc_try_spell(npc.nr(), npc.nr(), SK_HEAL)) {
+        if (npc.try_spell(npc, SK_HEAL)) {
             return 1;
         }
     }
 
     // generic spell management
     if (npc->a_mana > npc->mana[5] * 850 && npc->skill[SK_MEDIT][0]) {
-        if (npc->a_mana > 75000 && npc_try_spell(npc.nr(), npc.nr(), SK_BLESS)) {
+        if (npc->a_mana > 75000 && npc.try_spell(npc, SK_BLESS)) {
             return 1;
         }
-        if (npc_try_spell(npc.nr(), npc.nr(), SK_PROTECT)) {
+        if (npc.try_spell(npc, SK_PROTECT)) {
             return 1;
         }
-        if (npc_try_spell(npc.nr(), npc.nr(), SK_MSHIELD)) {
+        if (npc.try_spell(npc, SK_MSHIELD)) {
             return 1;
         }
-        if (npc_try_spell(npc.nr(), npc.nr(), SK_ENHANCE)) {
+        if (npc.try_spell(npc, SK_ENHANCE)) {
             return 1;
         }
-        if (npc_try_spell(npc.nr(), npc.nr(), SK_BLESS)) {
+        if (npc.try_spell(npc, SK_BLESS)) {
             return 1;
         }
     }
@@ -152,42 +153,42 @@ int CityAttackBrain::high(Character npc) const
     {
         if (co && npc->a_hp < npc->hp[5] * 600) // we're losing
         {
-            if (npc_try_spell(npc.nr(), co, SK_BLAST)) {
+            if (npc.try_spell(Character(co), SK_BLAST)) {
                 return 1;
             }
         }
 
-        if (co && world.globals->ticker > npc.data(NPD_STUNTIME) && npc_try_spell(npc.nr(), co, SK_STUN)) {
+        if (co && world.globals->ticker > npc.data(NPD_STUNTIME) && npc.try_spell(Character(co), SK_STUN)) {
             npc.set_data(NPD_STUNTIME, world.globals->ticker + npc->skill[SK_STUN][5] + 18 * 8);
             return 1;
         }
-        if (npc->a_mana > 75000 && npc_try_spell(npc.nr(), npc.nr(), SK_BLESS)) {
+        if (npc->a_mana > 75000 && npc.try_spell(npc, SK_BLESS)) {
             return 1;
         }
-        if (npc_try_spell(npc.nr(), npc.nr(), SK_PROTECT)) {
+        if (npc.try_spell(npc, SK_PROTECT)) {
             return 1;
         }
-        if (npc_try_spell(npc.nr(), npc.nr(), SK_MSHIELD)) {
+        if (npc.try_spell(npc, SK_MSHIELD)) {
             return 1;
         }
-        if (npc_try_spell(npc.nr(), npc.nr(), SK_ENHANCE)) {
+        if (npc.try_spell(npc, SK_ENHANCE)) {
             return 1;
         }
-        if (npc_try_spell(npc.nr(), npc.nr(), SK_BLESS)) {
+        if (npc.try_spell(npc, SK_BLESS)) {
             return 1;
         }
-        if (co && npc_try_spell(npc.nr(), co, SK_CURSE)) {
+        if (co && npc.try_spell(Character(co), SK_CURSE)) {
             return 1;
         }
         if (co && world.globals->ticker > npc.data(NPD_GHOSTTIME) + TICKS * 10 &&
-            npc_try_spell(npc.nr(), co, SK_GHOST)) {
+            npc.try_spell(Character(co), SK_GHOST)) {
             npc.set_data(NPD_GHOSTTIME, world.globals->ticker);
             return 1;
         }
 
         if (co && Character(co)->armor + 5 > npc->weapon) // blast always if we cannot hurt him otherwise
         {
-            if (npc_try_spell(npc.nr(), co, SK_BLAST)) {
+            if (npc.try_spell(Character(co), SK_BLAST)) {
                 return 1;
             }
         }

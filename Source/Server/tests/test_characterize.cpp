@@ -687,8 +687,6 @@ TEST_CASE("rules: the sight and movement caches, in mixed sequences")
     CHECK(d.h == 0xe53c7d28afbcac28ULL);
 }
 
-void plr_cmd(int nr); /* tick.cpp: one client command */
-
 /* the log lines f() wrote, wherever an earlier test left the log */
 std::string logged(const std::function<void()> &f)
 {
@@ -716,7 +714,7 @@ TEST_CASE("rules: the count of client commands, and the god command that lists t
     for (auto &f : feed) {
         c.inbuf[0] = (unsigned char)f.cmd;
         for (int n = 0; n < f.count; n++) {
-            plr_cmd(MAXPLAYER - 1);
+            game().client_commands.run(player[MAXPLAYER - 1]);
         }
     }
     std::string out = logged([] { game().command_stats.log(); });

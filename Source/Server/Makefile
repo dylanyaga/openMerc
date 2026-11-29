@@ -70,7 +70,7 @@ SQLITE_FLAGS = -DSQLITE_DQS=0 -DSQLITE_THREADSAFE=1 -DSQLITE_DEFAULT_MEMSTATUS=0
 SERVER_BIN = merc-server
 
 # in link order (kept from the flat layout; the golden run proves the moves)
-SERVER_SRCS = src/app/serve.cpp src/core/world.cpp src/game/tick.cpp src/game/view_sync.cpp src/game/act.cpp \
+SERVER_SRCS = src/app/serve.cpp src/core/world.cpp src/game/tick.cpp src/game/view_sync.cpp src/game/command_parser.cpp src/game/act.cpp \
 	src/game/npc/driver.cpp src/game/god/god.cpp src/game/do.cpp src/game/commands.cpp src/game/global_tick.cpp \
 	src/game/build.cpp src/game/items/item_use.cpp src/game/items/item_doors.cpp \
 	src/game/items/item_create.cpp src/game/items/item_spawn.cpp src/game/items/item_potions.cpp \

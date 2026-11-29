@@ -1,0 +1,937 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+ **************************************************************************/
+
+/* The client's commands (game/command_parser.h): the handlers moved from
+   tick.cpp with their bodies unchanged; plr_cmd's switches are the table
+   at the end. */
+
+#include <ctype.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "app/game.h"
+#include "core/server.h"
+#include "game/command_parser.h"
+#include "game/shop.h"
+#include "game/depot.h"
+#include "storage/storage.h"
+
+static void perf_report(Connection &c)
+{
+    [[maybe_unused]] int ticksize, _idle, skip; // fields of the client's perf report (debug log below is disabled)
+                                                //      float kbps;
+
+    ticksize = get_u16(c.inbuf + 1);
+    skip = get_u16(c.inbuf + 3);
+    _idle = get_u16(c.inbuf + 5);
+    //      kbps=*(float *)(c.inbuf+7);
+
+    c.lasttick = world.globals->ticker; // update timeout
+
+    //      plog(c.nr(),"ticksize=%3d, %2d%% skip, %2d%% idle, %2.2fkBps",
+    //              ticksize,skip,_idle,kbps);
+
+    /*      cn=c.usnr;
+        if (cn) {
+                chlog(cn,"HP=%d/%d End=%d/%d, Mana=%d/%d, Exp=%d/%d, TS=%d, SK=%d%% ID=%d%%",
+                        world.chars[cn].a_hp/1000,world.chars[cn].hp[5],
+                        world.chars[cn].a_end/1000,world.chars[cn].end[5],
+                        world.chars[cn].a_mana/1000,world.chars[cn].mana[5],
+                        world.chars[cn].points,world.chars[cn].points_tot,
+                        ticksize,skip,_idle);
+        }*/
+}
+
+static void unique_id(Connection &c)
+{
+    char buf[16] = {};
+
+    c.unique = get_u64(c.inbuf + 1);
+    plog(c.nr(), "received unique %llX", c.unique);
+
+    if (!c.unique) {
+        world.globals->unique++;
+        c.unique = world.globals->unique;
+
+        buf[0] = SV_UNIQUE;
+        put_u64(buf + 1, c.unique);
+        xsend(c.nr(), (unsigned char *)buf, 9);
+
+        plog(c.nr(), "sent unique %llX", c.unique);
+    }
+}
+
+static void password(Connection &c)
+{
+    int n, hash;
+
+    memcpy(c.passwd, c.inbuf + 1, 15);
+    c.passwd[15] = 0;
+
+    for (n = hash = 0; n < 15 && c.passwd[n]; n++) {
+        hash ^= (c.passwd[n] << (n * 2));
+    }
+
+    plog(c.nr(), "Received passwd hash %u", hash);
+}
+
+static void cmd_move(Connection &c)
+{
+    int x, y;
+    int cn;
+
+    x = get_u16(c.inbuf + 1);
+    y = get_u16(c.inbuf + 3);
+
+    cn = c.usnr;
+
+    world.chars[cn].attack_cn = 0;
+    world.chars[cn].goto_x = x;
+    world.chars[cn].goto_y = y;
+    world.chars[cn].misc_action = 0;
+    world.chars[cn].cerrno = 0;
+    world.chars[cn].data[CHD_FOLLOWSUSPEND] = world.globals->ticker;
+}
+
+static void cmd_reset(Connection &c)
+{
+    int cn;
+
+    cn = c.usnr;
+
+    world.chars[cn].use_nr = 0;
+    world.chars[cn].skill_nr = 0;
+    world.chars[cn].attack_cn = 0;
+    world.chars[cn].goto_x = 0;
+    world.chars[cn].goto_y = 0;
+    world.chars[cn].misc_action = 0;
+    world.chars[cn].cerrno = 0;
+    world.chars[cn].data[CHD_FOLLOWSUSPEND] = world.globals->ticker;
+}
+
+static void cmd_turn(Connection &c)
+{
+    int x, y;
+    int cn;
+
+    x = get_u16(c.inbuf + 1);
+    y = get_u16(c.inbuf + 3);
+
+    cn = c.usnr;
+
+    if (IS_BUILDING(cn) && x < MAPX && y < MAPY) { // the tile's values, if it is on the map
+        Character(cn).log(3, "x=%d, y=%d, m=%d,light=%d, indoors=%lld, dlight=%d.\n", x, y, x + y * MAPX,
+                          world.map[x + y * MAPX].light, world.map[x + y * MAPX].flags & MF_INDOORS,
+                          world.map[x + y * MAPX].dlight);
+
+        Character(cn).log(3, "ch=%d, to_ch=%d, it=%d.\n", world.map[x + y * MAPX].ch, world.map[x + y * MAPX].to_ch,
+                          world.map[x + y * MAPX].it);
+        Character(cn).log(3, "flags=%04X %04X\n", (unsigned int)(world.map[x + y * MAPX].flags >> 32),
+                          (unsigned int)(world.map[x + y * MAPX].flags & 0xFFFF));
+
+        Character(cn).log(3, "sprite=%d, fsprite=%d\n", world.map[x + y * MAPX].sprite,
+                          world.map[x + y * MAPX].fsprite);
+    }
+
+    world.chars[cn].attack_cn = 0;
+    world.chars[cn].goto_x = 0;
+    world.chars[cn].misc_action = DR_TURN;
+    world.chars[cn].misc_target1 = x;
+    world.chars[cn].misc_target2 = y;
+    world.chars[cn].cerrno = 0;
+    world.chars[cn].data[CHD_FOLLOWSUSPEND] = world.globals->ticker;
+}
+
+// inventory manipulation... moves citem from/to item or worn - will be done at once
+static void cmd_inv(Connection &c)
+{
+    int what, n, tmp, cn, in, co;
+
+    cn = c.usnr;
+
+    what = get_u32(c.inbuf + 1);
+    n = get_u32(c.inbuf + 5);
+    co = get_u32(c.inbuf + 9);
+    if (co < 1 || co >= MAXCHARS) {
+        co = 0;
+    }
+
+    if (what == 0) // normal inventory
+    {
+        if (n < 0 || n > 39) {
+            return; // sanity check
+        }
+        if (world.chars[cn].stunned) {
+            return;
+        }
+
+        tmp = world.chars[cn].item[n];
+
+        if (IS_SANEITEM(tmp) && world.items[tmp].temp == IT_LAGSCROLL) {
+            return;
+        }
+
+        Character(cn).update();
+        if (world.chars[cn].citem & 0x80000000) {
+            tmp = world.chars[cn].citem & 0x7fffffff;
+            if (tmp > 0) {
+                world.chars[cn].gold += tmp;
+            }
+            world.chars[cn].citem = 0;
+            return;
+        } else {
+            if (!IS_BUILDING(cn)) {
+                world.chars[cn].item[n] = world.chars[cn].citem;
+            } else {
+                world.chars[cn].misc_action = DR_SINGLEBUILD;
+                Character(cn).log(3, "Single mode\n");
+            }
+        }
+        world.chars[cn].citem = tmp;
+        return;
+    }
+    if (what == 1) // big inventory
+    {
+        if (world.chars[cn].stunned || IS_BUILDING(cn)) { // build mode: the hand holds no item
+            return;
+        }
+
+        Character(cn).swap_worn(n);
+        return;
+    }
+    if (what == 2) {
+        if (world.chars[cn].stunned) {
+            return;
+        }
+
+        if (world.chars[cn].citem) {
+            return;
+        }
+        if (n > world.chars[cn].gold) {
+            return;
+        }
+        if (n <= 0) {
+            return;
+        }
+        world.chars[cn].citem = 0x80000000 | n;
+        world.chars[cn].gold -= n;
+
+        Character(cn).update();
+        return;
+    }
+    if (what == 5) {
+        if (n < 0 || n > 19 || IS_BUILDING(cn)) {
+            return; // sanity check
+        }
+        world.chars[cn].use_nr = n;
+        world.chars[cn].skill_target1 = co;
+        return;
+    }
+    if (what == 6) {
+        if (n < 0 || n > 39 || IS_BUILDING(cn)) {
+            return; // sanity check
+        }
+        world.chars[cn].use_nr = n + 20;
+        world.chars[cn].skill_target1 = co;
+        return;
+    }
+    if (what == 7) {
+        if (n < 0 || n > 19 || IS_BUILDING(cn)) {
+            return; // sanity check
+        }
+        if ((in = world.chars[cn].worn[n]) != 0) {
+            Character(cn).look_at(Item(in));
+        }
+        return;
+    }
+    if (what == 8) {
+        if (n < 0 || n > 39 || IS_BUILDING(cn)) {
+            return; // sanity check
+        }
+        if ((in = world.chars[cn].item[n]) != 0) {
+            Character(cn).look_at(Item(in));
+        }
+        return;
+    }
+    plog(c.nr(), "Unknown CMD-INV-what %d", what);
+}
+
+static void cmd_inv_look(Connection &c)
+{
+    int n, cn, in;
+
+    cn = c.usnr;
+
+    n = get_u16(c.inbuf + 1);
+
+    if (n < 0 || n > 39) {
+        return; // sanity check
+    }
+    if (IS_BUILDING(cn)) {
+        world.chars[cn].citem = world.chars[cn].item[n];
+        Character(cn).log(3, "Area mode\n");
+        world.chars[cn].misc_action = DR_AREABUILD1;
+        return;
+    }
+    if ((in = world.chars[cn].item[n]) != 0) {
+        Character(cn).look_at(Item(in));
+    }
+}
+
+static void cmd_mode(Connection &c) // speed change, done at once
+{
+    int cn, mode;
+    static const char *speedname[3] = {"Slow", "Normal", "Fast"};
+
+    cn = c.usnr;
+
+    mode = get_u16(c.inbuf + 1);
+    if (mode < 0 || mode > 2) {
+        return;
+    }
+
+    world.chars[cn].mode = (unsigned char)mode;
+
+    Character(cn).update();
+
+    plog(c.nr(), "Speed mode: %d (%s)", mode, speedname[mode]);
+}
+
+static void cmd_drop(Connection &c)
+{
+    int x, y, xs, ys, xe, ye;
+    int cn;
+
+    x = get_u16(c.inbuf + 1);
+    y = get_u16(c.inbuf + 3);
+
+    cn = c.usnr;
+
+    if (IS_BUILDING(cn)) {
+        if (world.chars[cn].misc_action == DR_AREABUILD2) {
+            Character(cn).log(3, "Areaend: %d,%d\n", x, y);
+            xs = x;
+            ys = y;
+            xe = world.chars[cn].misc_target1;
+            ye = world.chars[cn].misc_target2;
+            if (xs > xe) {
+                x = xe;
+                xe = xs;
+                xs = x;
+            }
+            if (ys > ye) {
+                y = ye;
+                ye = ys;
+                ys = y;
+            }
+            Character(cn).log(3, "Area: %d,%d - %d,%d\n", xs, ys, xe, ye);
+
+            for (x = xs; x <= xe; x++) {
+                for (y = ys; y <= ye; y++) {
+                    game().builder.drop(x, y, world.chars[cn].citem);
+                }
+            }
+
+            world.chars[cn].misc_action = DR_AREABUILD1;
+        } else if (world.chars[cn].misc_action == DR_AREABUILD1) {
+            world.chars[cn].misc_action = DR_AREABUILD2;
+            world.chars[cn].misc_target1 = x;
+            world.chars[cn].misc_target2 = y;
+            Character(cn).log(3, "Areastart: %d,%d\n", x, y);
+        } else if (world.chars[cn].misc_action == DR_SINGLEBUILD) {
+            game().builder.drop(x, y, world.chars[cn].citem);
+        }
+        return;
+    }
+
+    world.chars[cn].attack_cn = 0;
+    world.chars[cn].goto_x = 0;
+    world.chars[cn].misc_action = DR_DROP;
+    world.chars[cn].misc_target1 = x;
+    world.chars[cn].misc_target2 = y;
+    world.chars[cn].cerrno = 0;
+    world.chars[cn].data[CHD_FOLLOWSUSPEND] = world.globals->ticker;
+}
+
+static void cmd_give(Connection &c)
+{
+    int cn, co;
+
+    co = get_u32(c.inbuf + 1);
+
+    if (co < 0 || co >= MAXCHARS) {
+        return;
+    }
+
+    cn = c.usnr;
+
+    world.chars[cn].attack_cn = 0;
+    world.chars[cn].goto_x = 0;
+    world.chars[cn].misc_action = DR_GIVE;
+    world.chars[cn].misc_target1 = co;
+    world.chars[cn].cerrno = 0;
+    world.chars[cn].data[CHD_FOLLOWSUSPEND] = world.globals->ticker;
+}
+
+static void cmd_pickup(Connection &c)
+{
+    int x, y;
+    int cn;
+
+    x = get_u16(c.inbuf + 1);
+    y = get_u16(c.inbuf + 3);
+
+    cn = c.usnr;
+
+    if (IS_BUILDING(cn)) {
+        game().builder.remove(x, y);
+        return;
+    }
+
+    world.chars[cn].attack_cn = 0;
+    world.chars[cn].goto_x = 0;
+    world.chars[cn].misc_action = DR_PICKUP;
+    world.chars[cn].misc_target1 = x;
+    world.chars[cn].misc_target2 = y;
+    world.chars[cn].cerrno = 0;
+    world.chars[cn].data[CHD_FOLLOWSUSPEND] = world.globals->ticker;
+}
+
+static void cmd_use(Connection &c)
+{
+    int x, y;
+    int cn;
+
+    cn = c.usnr;
+
+    x = get_u16(c.inbuf + 1);
+    y = get_u16(c.inbuf + 3);
+
+    world.chars[cn].attack_cn = 0;
+    world.chars[cn].goto_x = 0;
+    world.chars[cn].misc_action = DR_USE;
+    world.chars[cn].misc_target1 = x;
+    world.chars[cn].misc_target2 = y;
+    world.chars[cn].cerrno = 0;
+    world.chars[cn].data[CHD_FOLLOWSUSPEND] = world.globals->ticker;
+}
+
+static void cmd_attack(Connection &c)
+{
+    int cn, co;
+
+    co = get_u32(c.inbuf + 1);
+    if (co < 0 || co >= MAXCHARS) {
+        return;
+    }
+
+    cn = c.usnr;
+
+    world.chars[cn].attack_cn = co;
+    world.chars[cn].goto_x = 0;
+    world.chars[cn].misc_action = 0;
+    world.chars[cn].cerrno = 0;
+    world.chars[cn].data[CHD_FOLLOWSUSPEND] = world.globals->ticker;
+
+    plog(c.nr(), "Trying to attack %s (%d)", world.chars[co].name, co);
+    Character(cn).remember_pvp(Character(co));
+}
+
+static void cmd_look(Connection &c, int autoflag)
+{
+    int cn, co;
+
+    co = get_u16(c.inbuf + 1);
+
+    cn = c.usnr;
+
+    if (co & 0x8000) {
+        Depot(Character(co & 0x7fff)).show(Character(cn));
+    } else {
+        Character(cn).look_at(Character(co), 0, autoflag, 0);
+    }
+}
+
+static void cmd_shop(Connection &c)
+{
+    int cn, co, n;
+
+    co = get_u16(c.inbuf + 1);
+
+    n = get_u16(c.inbuf + 3);
+
+    cn = c.usnr;
+
+    if (IS_BUILDING(cn)) { // the hand holds a build marker or template, not an item
+        return;
+    }
+
+    if (co & 0x8000) {
+        Depot(Character(co & 0x7fff)).use(Character(cn), n);
+        storage().transfer(cn, co & 0x7fff);
+    } else {
+        Shop(Character(co)).trade(Character(cn), n);
+        storage().transfer(cn, co);
+    }
+}
+
+static void cmd_look_item(Connection &c)
+{
+    int cn, in, x, y;
+
+    x = get_u16(c.inbuf + 1);
+    y = get_u16(c.inbuf + 3);
+
+    if (x < 0 || x >= MAPX || y < 0 || y >= MAPY) {
+        return;
+    }
+
+    in = world.map[x + y * MAPX].it;
+
+    cn = c.usnr;
+
+    Character(cn).look_at(Item(in));
+}
+
+static void cmd_stat(Connection &c)
+{
+    int n, v, cn;
+
+    cn = c.usnr;
+
+    n = get_u16(c.inbuf + 1);
+    v = get_u16(c.inbuf + 3);
+
+    if (n < 0 || n > 107) {
+        return;
+    }
+    if (v < 0 || v > 99) {
+        return; // sanity checks
+    }
+    if (n < 5) {
+        while (v--) {
+            Character(cn).raise_attrib(n);
+        }
+    } else if (n == 5) {
+        while (v--) {
+            Character(cn).raise_hp();
+        }
+    } else if (n == 6) {
+        while (v--) {
+            Character(cn).raise_end();
+        }
+    } else if (n == 7) {
+        while (v--) {
+            Character(cn).raise_mana();
+        }
+    } else {
+        while (v--) {
+            Character(cn).raise_skill(n - 8);
+        }
+    }
+
+    Character(cn).update();
+}
+
+static void cmd_skill(Connection &c)
+{
+    int n, cn, co;
+
+    cn = c.usnr;
+
+    n = get_u32(c.inbuf + 1);
+    co = get_u32(c.inbuf + 5);
+
+    if (n < 0 || n > 99) {
+        return; // sanity checks
+    }
+    if (co < 0 || co >= MAXCHARS) {
+        return;
+    }
+    if (!world.chars[cn].skill[n][0]) {
+        return;
+    }
+
+    world.chars[cn].skill_nr = n;
+    world.chars[cn].skill_target1 = co;
+}
+
+static void cmd_input1(Connection &c)
+{
+    int n;
+
+    for (n = 0; n < 15; n++) {
+        c.input[n] = c.inbuf[n + 1];
+    }
+}
+
+static void cmd_input2(Connection &c)
+{
+    int n;
+
+    for (n = 0; n < 15; n++) {
+        c.input[n + 15] = c.inbuf[n + 1];
+    }
+}
+
+static void cmd_input3(Connection &c)
+{
+    int n;
+
+    for (n = 0; n < 15; n++) {
+        c.input[n + 30] = c.inbuf[n + 1];
+    }
+}
+
+static void cmd_input4(Connection &c)
+{
+    int n;
+
+    for (n = 0; n < 15; n++) {
+        c.input[n + 45] = c.inbuf[n + 1];
+    }
+}
+
+static void cmd_input5(Connection &c)
+{
+    int n;
+
+    for (n = 0; n < 15; n++) {
+        c.input[n + 60] = c.inbuf[n + 1];
+    }
+}
+
+static void cmd_input6(Connection &c)
+{
+    int n;
+
+    for (n = 0; n < 15; n++) {
+        c.input[n + 75] = c.inbuf[n + 1];
+    }
+}
+
+static void cmd_input7(Connection &c)
+{
+    int n;
+
+    for (n = 0; n < 15; n++) {
+        c.input[n + 90] = c.inbuf[n + 1];
+    }
+}
+
+static void cmd_input8(Connection &c)
+{
+    int n;
+
+    for (n = 0; n < 15; n++) {
+        c.input[n + 105] = c.inbuf[n + 1];
+    }
+
+    c.input[105 + 14] = 0;
+
+    do_say(c.usnr, c.input);
+}
+
+static void cmd_setuser(Connection &c)
+{
+    int n, cn, pos, flag;
+    const char *reason = NULL;
+    const char *race_name;
+
+    cn = c.usnr;
+
+    pos = c.inbuf[2];
+    if (pos < 0 || pos > 65) {
+        return;
+    }
+
+    switch (c.inbuf[1]) {
+    case 0:
+        for (n = 0; n < 13; n++) {
+            world.chars[cn].text[0][n + pos] = c.inbuf[n + 3];
+        }
+        break;
+    case 1:
+        for (n = 0; n < 13; n++) {
+            world.chars[cn].text[1][n + pos] = c.inbuf[n + 3];
+        }
+        break;
+    case 2:
+        for (n = 0; n < 13; n++) {
+            world.chars[cn].text[2][n + pos] = c.inbuf[n + 3];
+        }
+        if (pos != 65) {
+            break;
+        }
+        if (strlen(world.chars[cn].text[0]) > 3 && strlen(world.chars[cn].text[0]) < 38 &&
+            (world.chars[cn].flags & CF_NEWUSER)) {
+            flag = 0;
+
+            for (n = 0; world.chars[cn].text[0][n]; n++) {
+                if (!isalpha(world.chars[cn].text[0][n])) {
+                    flag = 1;
+                    break;
+                }
+                world.chars[cn].text[0][n] = tolower(world.chars[cn].text[0][n]);
+            }
+            if (flag == 1) {
+                reason = "contains non-letters. Please choose a more normal-looking name.";
+            }
+
+            // check for bad names here when the string is all lowercase
+            if (game().names.is_bad_name(world.chars[cn].text[0])) {
+                flag = 3;
+            }
+
+            world.chars[cn].text[0][0] = toupper(world.chars[cn].text[0][0]);
+
+            /* CS, 991030: Reserve "Self" for self-reference. */
+            if (!strcmp(world.chars[cn].text[0], "Self")) {
+                flag = 2;
+            }
+            for (n = 1; !flag && n < MAXCHARS; n++) {
+                if (world.chars[n].used != USE_EMPTY && strcmp(world.chars[cn].text[0], world.chars[n].name) == 0) {
+                    flag = 2;
+                    break;
+                }
+            }
+            /* CS, 000301: Check for names of mobs in templates */
+            for (n = 1; !flag && n < MAXTCHARS; n++) {
+                if (!strcmp(world.chars[cn].text[0], world.char_templates[n].name)) {
+                    flag = 2;
+                    break;
+                }
+            }
+            if (flag == 2) {
+                reason = "is already in use. Please try to choose another name.";
+            }
+            if (flag == 3) {
+                reason = "is deemed inapropriate. Please try to choose another name.";
+            }
+
+            if (flag) {
+                Character(cn).log(0, "The name \"%s\" you have chosen for your character %s\n", world.chars[cn].text[0],
+                                  reason);
+            } else {
+                strcpy(world.chars[cn].name, world.chars[cn].text[0]);
+                strcpy(world.chars[cn].reference, world.chars[cn].text[0]);
+                world.chars[cn].flags &= ~CF_NEWUSER;
+            }
+        }
+        strcpy(world.chars[cn].description, world.chars[cn].text[1]);
+        if (strlen(world.chars[cn].description) > 77) {
+            strcat(world.chars[cn].description, world.chars[cn].text[2]);
+        }
+        reason = NULL;
+        if (strlen(world.chars[cn].description) < 10) {
+            reason = "is too short";
+        } else if (strstr(world.chars[cn].description, world.chars[cn].name) == NULL) {
+            reason = "does not contain your name";
+        } else if (strchr(world.chars[cn].description, '\"')) {
+            reason = "contains a double quote";
+        } else if (world.chars[cn].flags & CF_NODESC) {
+            reason = "was blocked because you have been known to enter inappropriate descriptions";
+        }
+        if (reason != NULL) {
+            if (world.chars[cn].kindred & KIN_TEMPLAR) {
+                race_name = "a Templar";
+            } else if (world.chars[cn].kindred & KIN_HARAKIM) {
+                race_name = "a Harakim";
+            } else if (world.chars[cn].kindred & KIN_MERCENARY) {
+                race_name = "a Mercenary";
+            } else if (world.chars[cn].kindred & KIN_SEYAN_DU) {
+                race_name = "a Seyan'Du";
+            } else if (world.chars[cn].kindred & KIN_ARCHHARAKIM) {
+                race_name = "an Arch Harakim";
+            } else if (world.chars[cn].kindred & KIN_ARCHTEMPLAR) {
+                race_name = "an Arch Templar";
+            } else if (world.chars[cn].kindred & KIN_WARRIOR) {
+                race_name = "a Warrior";
+            } else if (world.chars[cn].kindred & KIN_SORCERER) {
+                race_name = "a Sorcerer";
+            } else {
+                race_name = "a strange figure";
+            }
+            Character(cn).log(0, "The description you entered for your character %s, so it has been rejected.\n",
+                              reason);
+            sprintf(world.chars[cn].description, "%s is %s. %s looks somewhat nondescript.", world.chars[cn].name,
+                    race_name, HE_SHE_CAPITAL(cn));
+        }
+
+        Character(cn).log(1, "Account data received.\n");
+        plog(c.nr(), "Account data received");
+        Character(cn).update();
+        break;
+    default:
+        plog(c.nr(), "Unknown setuser subtype %d", c.inbuf[1]);
+        break;
+    }
+}
+
+static void cmd_exit(Connection &c)
+{
+    plog(c.nr(), "Pressed F12");
+    plr_logout(c.usnr, c.nr(), LO_EXIT);
+}
+
+static void cmd_ctick(Connection &c)
+{
+    c.rtick = get_u32(c.inbuf + 1);
+    c.lasttick = world.globals->ticker;
+}
+
+/* the look command, from a click (cmd_look) or the client's own (cmd_autolook) */
+static void cmd_autolook(Connection &c)
+{
+    cmd_look(c, 1);
+}
+
+static void cmd_look_click(Connection &c)
+{
+    cmd_look(c, 0);
+}
+
+/* the login commands still live in tick.cpp (they take a connection number) */
+void plr_challenge_newlogin(int nr);
+void plr_challenge(int nr);
+void plr_challenge_login(int nr);
+
+static void login_new(Connection &c)
+{
+    plr_challenge_newlogin(c.nr());
+}
+
+static void login_challenge(Connection &c)
+{
+    plr_challenge(c.nr());
+}
+
+static void login_existing(Connection &c)
+{
+    plr_challenge_login(c.nr());
+}
+
+namespace {
+
+/* when a command runs (see command_parser.h) */
+enum class Stage {
+    any_state_stop,
+    any_state,
+    playing,
+    acting,
+    not_stunned,
+};
+
+struct Row {
+    unsigned char cmd;
+    Stage stage;
+    bool activity; /* counts for the idle timeout (lasttick2) */
+    void (*handler)(Connection &c);
+};
+
+/* in the order plr_cmd's switches had them */
+const Row rows[] = {
+        {CL_NEWLOGIN, Stage::any_state, true, login_new},
+        {CL_CHALLENGE, Stage::any_state, true, login_challenge},
+        {CL_LOGIN, Stage::any_state, true, login_existing},
+        {CL_CMD_UNIQUE, Stage::any_state_stop, true, unique_id},
+        {CL_PASSWD, Stage::any_state, true, password},
+
+        {CL_PERF_REPORT, Stage::playing, false, perf_report},
+        {CL_CMD_LOOK, Stage::playing, true, cmd_look_click},
+        {CL_CMD_AUTOLOOK, Stage::playing, false, cmd_autolook},
+        {CL_CMD_SETUSER, Stage::playing, true, cmd_setuser},
+        {CL_CMD_STAT, Stage::playing, true, cmd_stat},
+        {CL_CMD_INPUT1, Stage::playing, true, cmd_input1},
+        {CL_CMD_INPUT2, Stage::playing, true, cmd_input2},
+        {CL_CMD_INPUT3, Stage::playing, true, cmd_input3},
+        {CL_CMD_INPUT4, Stage::playing, true, cmd_input4},
+        {CL_CMD_INPUT5, Stage::playing, true, cmd_input5},
+        {CL_CMD_INPUT6, Stage::playing, true, cmd_input6},
+        {CL_CMD_INPUT7, Stage::playing, true, cmd_input7},
+        {CL_CMD_INPUT8, Stage::playing, true, cmd_input8},
+        {CL_CMD_CTICK, Stage::playing, false, cmd_ctick},
+
+        {CL_CMD_LOOK_ITEM, Stage::acting, true, cmd_look_item},
+        {CL_CMD_GIVE, Stage::acting, true, cmd_give},
+        {CL_CMD_TURN, Stage::acting, true, cmd_turn},
+        {CL_CMD_DROP, Stage::acting, true, cmd_drop},
+        {CL_CMD_PICKUP, Stage::acting, true, cmd_pickup},
+        {CL_CMD_ATTACK, Stage::acting, true, cmd_attack},
+        {CL_CMD_MODE, Stage::acting, true, cmd_mode},
+        {CL_CMD_MOVE, Stage::acting, true, cmd_move},
+        {CL_CMD_RESET, Stage::acting, true, cmd_reset},
+        {CL_CMD_SKILL, Stage::acting, true, cmd_skill},
+        {CL_CMD_INV_LOOK, Stage::acting, true, cmd_inv_look},
+        {CL_CMD_USE, Stage::acting, true, cmd_use},
+        {CL_CMD_INV, Stage::acting, true, cmd_inv},
+        {CL_CMD_EXIT, Stage::acting, true, cmd_exit},
+
+        {CL_CMD_SHOP, Stage::not_stunned, true, cmd_shop},
+};
+
+const Row *find_row(unsigned char cmd)
+{
+    for (const Row &row : rows) {
+        if (row.cmd == cmd) {
+            return &row;
+        }
+    }
+    return nullptr;
+}
+
+} // namespace
+
+void CommandParser::run(Connection &c) const
+{
+    int cn;
+    const Row *row = find_row(c.inbuf[0]);
+
+    game().command_stats.count(c.inbuf[0]);
+
+    if (row && (row->stage == Stage::any_state || row->stage == Stage::any_state_stop)) {
+        row->handler(c);
+        if (row->stage == Stage::any_state_stop) {
+            return;
+        }
+    }
+    if (c.state != LoginState::normal) {
+        return;
+    }
+
+    if (!row || row->activity) {
+        c.lasttick2 = world.globals->ticker;
+    }
+
+    if (row && row->stage == Stage::playing) {
+        row->handler(c);
+        return;
+    }
+
+    cn = c.usnr;
+    if (world.chars[cn].stunned) {
+        Character(cn).log(2, "You have been stunned. You cannot move.\n");
+    }
+
+    if (row && row->stage == Stage::acting) {
+        row->handler(c);
+        return;
+    }
+
+    if (world.chars[cn].stunned) {
+        return;
+    }
+
+    if (row && row->stage == Stage::not_stunned) {
+        row->handler(c);
+        return;
+    }
+    // a byte without a row, or a login command from a playing client
+    plog(c.nr(), "Unknown CL: %d", c.inbuf[0]);
+}

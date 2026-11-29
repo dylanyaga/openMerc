@@ -19,8 +19,6 @@
 
 #include "characterize.h"
 
-void plr_cmd(int nr);
-
 namespace {
 
 /* Litan standing on the map in build mode, with one real item put away */
@@ -64,7 +62,7 @@ void send(Listener &ear, unsigned char cmd, int a, int b)
     ear.c.inbuf[0] = cmd;
     put_u16(ear.c.inbuf + 1, (unsigned short)a);
     put_u16(ear.c.inbuf + 3, (unsigned short)b);
-    plr_cmd(ear.nr);
+    game().client_commands.run(ear.c);
 }
 
 std::string told(Listener &ear)
@@ -217,7 +215,7 @@ TEST_CASE("build mode: giving or using with a marker in the hand does nothing")
             memset(ear.c.inbuf, 0, 16);
             ear.c.inbuf[0] = cmd;
             put_u32(ear.c.inbuf + 1, (unsigned)co);
-            plr_cmd(ear.nr);
+            game().client_commands.run(ear.c);
         } else {
             send(ear, cmd, m % MAPX, m / MAPX);
         }
@@ -251,7 +249,7 @@ TEST_CASE("build mode: swapping the hand with a worn slot is ignored")
         ear.c.inbuf[0] = CL_CMD_INV;
         put_u32(ear.c.inbuf + 1, 1);
         put_u32(ear.c.inbuf + 5, (unsigned)slot);
-        plr_cmd(ear.nr);
+        game().client_commands.run(ear.c);
     }
     world.chars[cn].citem = 0; /* with an empty hand, too: the worn item would be lost in the build hand */
     const struct character empty = world.chars[cn];
@@ -259,7 +257,7 @@ TEST_CASE("build mode: swapping the hand with a worn slot is ignored")
     ear.c.inbuf[0] = CL_CMD_INV;
     put_u32(ear.c.inbuf + 1, 1);
     put_u32(ear.c.inbuf + 5, WN_BODY);
-    plr_cmd(ear.nr);
+    game().client_commands.run(ear.c);
     CHECK(memcmp(&empty, &world.chars[cn], sizeof(empty)) == 0);
     world.chars[cn].citem = me.citem;
     CHECK(memcmp(&me, &world.chars[cn], sizeof(me)) == 0);

@@ -39,6 +39,9 @@ src/game/combat.cpp chars 18
 src/game/combat.cpp map 19
 src/game/combat.cpp player 1
 src/game/combat.cpp intcn 1
+src/game/command_parser.cpp chars 150
+src/game/command_parser.cpp items 1
+src/game/command_parser.cpp map 11
 src/game/commands.cpp chars 193
 src/game/commands.cpp items 13
 src/game/commands.cpp map 3
@@ -111,10 +114,10 @@ src/game/skills/skill_driver.cpp chars 110
 src/game/skills/skill_driver.cpp items 108
 src/game/skills/skill_driver.cpp map 1
 src/game/skills/skill_driver.cpp intcn 22
-src/game/tick.cpp chars 378
-src/game/tick.cpp items 23
-src/game/tick.cpp map 20
-src/game/tick.cpp player 214
+src/game/tick.cpp chars 228
+src/game/tick.cpp items 22
+src/game/tick.cpp map 9
+src/game/tick.cpp player 113
 src/game/tick.cpp intcn 7
 src/game/view_sync.cpp chars 128
 src/game/view_sync.cpp items 49

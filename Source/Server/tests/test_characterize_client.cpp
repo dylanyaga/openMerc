@@ -27,7 +27,6 @@
 
 #include "characterize.h"
 
-void plr_cmd(int nr);
 void plr_idle(int nr);
 
 namespace {
@@ -519,7 +518,7 @@ TEST_CASE("characterize: client commands")
             break;
         }
 
-        plr_cmd(ear.nr);
+        game().client_commands.run(ear.c);
         if (r.next(4) == 0) { /* the idle checks after the commands */
             if (r.next(3) == 0) {
                 c.lasttick = world.globals->ticker - r.range(TICKS * 60 - 2, TICKS * 60 + 2);

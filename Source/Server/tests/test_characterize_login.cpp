@@ -30,7 +30,6 @@
 
 #include "characterize.h"
 
-void plr_cmd(int nr);
 void plr_state(int nr);
 void set_cap(int cn, int nr);
 
@@ -218,12 +217,12 @@ TEST_CASE("characterize: logging in")
         /* before the login: a unique id, a password */
         if (r.next(4) == 0) {
             packet(c, CL_CMD_UNIQUE, r.next(2) ? 0 : 0x55, 0, 0);
-            plr_cmd(nr);
+            game().client_commands.run(player[nr]);
         }
         if (r.next(3) == 0) {
             packet(c, CL_PASSWD, 0, 0, 0);
             snprintf((char *)c.inbuf + 1, 15, "%s", r.next(2) ? "secret" : "wrong");
-            plr_cmd(nr);
+            game().client_commands.run(player[nr]);
         }
         d.add(round);
         fold_conn(d, c);
@@ -246,7 +245,7 @@ TEST_CASE("characterize: logging in")
             }
             packet(c, CL_LOGIN, (unsigned)who, p1, p2);
         }
-        plr_cmd(nr);
+        game().client_commands.run(player[nr]);
         fold_conn(d, c);
         fold_sent(d, c);
 
@@ -259,7 +258,7 @@ TEST_CASE("characterize: logging in")
                 c.state = LoginState::challenge;
             }
             packet(c, CL_CHALLENGE, answer, r.next(8) == 0 ? MINVERSION - 1 : VERSION, (unsigned)races[r.next(8)]);
-            plr_cmd(nr);
+            game().client_commands.run(player[nr]);
             fold_conn(d, c);
             fold_sent(d, c);
         }

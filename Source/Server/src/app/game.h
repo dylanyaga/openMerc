@@ -35,6 +35,7 @@
 #include "game/motd.h"
 #include "game/announcer.h"
 #include "game/view_sync.h"
+#include "game/command_parser.h"
 
 class Server;
 
@@ -113,6 +114,7 @@ class Game {
     Announcer announcer;
     PentagramQuest pentagrams;
     ViewSync view;
+    CommandParser client_commands;
 
   private:
     /* run(): when the next tick is due, in microseconds (timel()) */

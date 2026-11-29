@@ -168,6 +168,9 @@ bool Character::take(Item it) const
     if (!it.sane() || !cn.living()) {
         return false;
     }
+    if (cn.is_building()) { // the inventory holds build markers and templates, no items
+        return false;
+    }
     for (n = 0; n < 40; n++) {
         if (!cn->item[n]) {
             break;

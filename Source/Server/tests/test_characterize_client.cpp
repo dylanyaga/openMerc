@@ -213,8 +213,8 @@ TEST_CASE("characterize: client commands")
     Rng r(4242);
     Digest d;
     const int rounds = 6000;
-    static const unsigned long long checkpoints[] = {17335070849917451250ULL, 6275337987935335651ULL,
-                                                     1951231042453379658ULL, 1268250848527982534ULL};
+    static const unsigned long long checkpoints[] = {12540190552707778642ULL, 11335355935106156179ULL,
+                                                     11538794642870436786ULL, 7096614725311346590ULL};
 
     for (int round = 0; round < rounds; round++) {
         for (size_t k = 0; k < std::size(who); k++) {
@@ -567,5 +567,5 @@ TEST_CASE("characterize: client commands")
     }
     fold_log_lines(d, log.file);
     MESSAGE("client commands digest ", d.h);
-    CHECK(d.h == 9373348802315981590ULL);
+    CHECK(d.h == 3187830014007256526ULL);
 }

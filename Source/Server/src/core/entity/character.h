@@ -390,7 +390,8 @@ class Character {
        god_transfer_char) */
     bool transfer_to(int x, int y) const;
     /* the item into the first free inventory slot; false for no item, a
-       free character slot or a full inventory (was god_give_char) */
+       free character slot, a full inventory or a character in build mode
+       (was god_give_char) */
     bool take(Item it) const;
     /* the item out of its hand, inventory or worn slots; false if it has
        not got it (was god_take_from_char) */

@@ -3,8 +3,9 @@
  * markers (map flags, sprites) and template numbers, not items. Code
  * that would take them for item numbers is kept away from them: a death
  * ends build mode first, the shop and depot commands and swapping with a
- * worn slot are ignored, giving with something in the hand fails, and a
- * turn shows a tile's values only for a tile on the map.
+ * worn slot are ignored, giving with something in the hand fails, a
+ * builder takes no items (gold still arrives), and a turn shows a tile's
+ * values only for a tile on the map.
  */
 #include "testutil.h"
 
@@ -262,4 +263,50 @@ TEST_CASE("build mode: swapping the hand with a worn slot is ignored")
     world.chars[cn].citem = me.citem;
     CHECK(memcmp(&me, &world.chars[cn], sizeof(me)) == 0);
     ear.c.tptr = 0;
+}
+
+TEST_CASE("build mode: a builder takes no items: a gift stays with the giver, gold arrives")
+{
+    for (bool empty_hand : {false, true}) {
+        OpenWorld w;
+        game().item_pool.init();
+        ensure_see_map();
+        int cn = builder(STATS_ITEM1 + 1);
+        if (empty_hand) {
+            world.chars[cn].citem = 0;
+        }
+        /* free inventory slots, as #build with a high template number leaves them */
+        for (int n = 30; n < 40; n++) {
+            world.chars[cn].item[n] = 0;
+        }
+        int co = first_npc();
+        struct character &giver = world.chars[co];
+        Rng r(2);
+        int gift = STATS_ITEM1 + 2;
+        craft_item(gift, r, 10, IF_TAKE);
+        world.items[gift].carried = co;
+        giver.citem = gift;
+
+        unsigned held = world.chars[cn].citem;
+        unsigned items[40];
+        memcpy(items, world.chars[cn].item, sizeof(items));
+
+        INFO("empty hand ", empty_hand);
+        Character(co).give_held_to(Character(cn));
+        CHECK(v(giver.citem) == (unsigned)gift);
+        CHECK(v(world.items[gift].carried) == (unsigned)co);
+        CHECK(v(world.chars[cn].citem) == held);
+        CHECK(memcmp(items, world.chars[cn].item, sizeof(items)) == 0);
+
+        /* anything else that hands over an item (NPC rewards) */
+        CHECK_FALSE(Character(cn).take(Item(gift)));
+        CHECK(memcmp(items, world.chars[cn].item, sizeof(items)) == 0);
+
+        /* gold is no item: it arrives */
+        int gold = world.chars[cn].gold;
+        giver.citem = 0x80000000 | 500;
+        Character(co).give_held_to(Character(cn));
+        CHECK(v(world.chars[cn].gold) == gold + 500);
+        CHECK(v(giver.citem) == 0u);
+    }
 }

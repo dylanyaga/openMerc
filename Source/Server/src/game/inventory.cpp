@@ -85,7 +85,7 @@ void Character::give_held_to(Character co) const
         cn.log(0, "Beware! The gods see what you're doing.\n");
     }
 
-    if (co->citem) {
+    if (co->citem || co.is_building()) { // a builder's hand takes no items: take() refuses them
         tmp = co.take(Item(in));
 
         if (tmp) {

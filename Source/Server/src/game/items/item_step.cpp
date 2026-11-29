@@ -103,13 +103,10 @@ static void start_trap(int cn, int in)
 
 int TrapKind::step(Character c, Item it) const
 {
-    int cn = c.nr();
-    int in = it.nr();
-
-    if (world.chars[cn].flags & (CF_PLAYER)) {
-        start_trap(cn, in);
+    if (c->flags & (CF_PLAYER)) {
+        start_trap(c.nr(), it.nr());
     } else {
-        Character(cn).log(0, "You stepped on a trap. Fortunately, nothing happened.\n");
+        c.log(0, "You stepped on a trap. Fortunately, nothing happened.\n");
     }
 
     return 0;
@@ -117,80 +114,72 @@ int TrapKind::step(Character c, Item it) const
 
 void TrapKind::step_off(Character c, Item it) const
 {
-    int in = it.nr();
-
-    if (world.items[in].active) {
-        world.items[in].active = 0;
-        if (world.items[in].light[0] != world.items[in].light[1] && world.items[in].x > 0) {
-            game().map.add_light(world.items[in].x, world.items[in].y,
-                                 world.items[in].light[0] - world.items[in].light[1]);
+    if (it->active) {
+        it->active = 0;
+        if (it->light[0] != it->light[1] && it->x > 0) {
+            game().map.add_light(it->x, it->y, it->light[0] - it->light[1]);
         }
     }
 }
 
 int Lab13Gate1Kind::step(Character c, Item it) const
 {
-    int cn = c.nr();
-    int in = it.nr();
     int flag = 0;
     int n;
 
-    if (!(world.chars[cn].kindred & KIN_HARAKIM) && !(world.chars[cn].kindred & KIN_TEMPLAR) &&
-        !(world.chars[cn].kindred & KIN_MERCENARY) && !(world.chars[cn].kindred & KIN_SORCERER) &&
-        !(world.chars[cn].kindred & KIN_WARRIOR)) {
-        Character(cn).log(0, "This portal opens only for Harakim, Templars, Mercenaries, Warrior and Sorcerers.\n");
+    if (!(c->kindred & KIN_HARAKIM) && !(c->kindred & KIN_TEMPLAR) && !(c->kindred & KIN_MERCENARY) &&
+        !(c->kindred & KIN_SORCERER) && !(c->kindred & KIN_WARRIOR)) {
+        c.log(0, "This portal opens only for Harakim, Templars, Mercenaries, Warrior and Sorcerers.\n");
         return -1;
     }
 
-    if (world.chars[cn].citem) {
+    if (c->citem) {
         flag = 1;
     }
 
     for (n = 0; n < 40 && !flag; n++) {
-        if (world.chars[cn].item[n]) {
+        if (c->item[n]) {
             flag = 1;
         }
     }
 
     for (n = 0; n < 20 && !flag; n++) {
-        if (world.chars[cn].worn[n]) {
+        if (c->worn[n]) {
             flag = 1;
         }
     }
 
     if (flag) {
-        Character(cn).log(0, "You may not pass unless you leave all your items behind.\n");
+        c.log(0, "You may not pass unless you leave all your items behind.\n");
         return -1;
     }
 
     for (n = 0; n < 20; n++) {
-        if ((in = world.chars[cn].spell[n]) != 0) {
-            world.items[in].used = USE_EMPTY;
-            world.chars[cn].spell[n] = 0;
+        if (Item sp = Item((int)c->spell[n])) {
+            sp->used = USE_EMPTY;
+            c->spell[n] = 0;
         }
     }
-    Character(cn).update();
+    c.update();
 
     return 1;
 }
 
 int Lab13Gate2Kind::step(Character c, Item it) const
 {
-    int cn = c.nr();
-    int in = it.nr();
     int x, y, co, n, flag = 0, in2;
 
-    if (!IS_PLAYER(cn)) {
+    if (!IS_PLAYER(c.nr())) {
         return -1;
     }
 
     for (x = 48; x <= 80 && !flag; x++) {
         for (y = 594; y <= 608 && !flag; y++) {
-            if ((co = world.map[x + y * MAPX].ch) != 0 && co != cn && (world.chars[co].flags & (CF_PLAYER))) {
+            if ((co = Tile::at(x, y)->ch) != 0 && co != c.nr() && (Character(co)->flags & (CF_PLAYER))) {
                 flag = 1;
             }
-            if ((in2 = world.map[x + y * MAPX].it) != 0 &&
-                (world.items[in2].temp == IT_GORGE13KEY || world.items[in2].temp == IT_TOMBSTONE)) {
+            if ((in2 = Tile::at(x, y)->it) != 0 &&
+                (Item(in2)->temp == IT_GORGE13KEY || Item(in2)->temp == IT_TOMBSTONE)) {
                 flag = 2;
             }
         }
@@ -198,138 +187,133 @@ int Lab13Gate2Kind::step(Character c, Item it) const
 
     for (x = 38; x <= 48 && !flag; x++) {
         for (y = 593; y <= 602 && !flag; y++) {
-            if ((co = world.map[x + y * MAPX].ch) != 0 && co != cn && (world.chars[co].flags & (CF_PLAYER))) {
+            if ((co = Tile::at(x, y)->ch) != 0 && co != c.nr() && (Character(co)->flags & (CF_PLAYER))) {
                 flag = 1;
             }
-            if ((in2 = world.map[x + y * MAPX].it) != 0 &&
-                (world.items[in2].temp == IT_GORGE13KEY || world.items[in2].temp == IT_TOMBSTONE)) {
+            if ((in2 = Tile::at(x, y)->it) != 0 &&
+                (Item(in2)->temp == IT_GORGE13KEY || Item(in2)->temp == IT_TOMBSTONE)) {
                 flag = 2;
             }
         }
     }
 
     if (flag == 2) {
-        Character(cn).log(0, "The Final Test is waiting for a certain item to expire, please try again later.\n");
+        c.log(0, "The Final Test is waiting for a certain item to expire, please try again later.\n");
         return -1;
     }
 
     if (flag) {
-        Character(cn).log(0, "You may not pass while another player is inside.\n");
+        c.log(0, "You may not pass while another player is inside.\n");
         return -1;
     }
 
     for (n = flag = 0; n < MAXCHARS; n++) {
-        if (world.chars[n].used != USE_ACTIVE || (world.chars[n].flags & CF_BODY)) {
+        if (Character(n)->used != USE_ACTIVE || (Character(n)->flags & CF_BODY)) {
             continue;
         }
-        if (world.chars[n].temp != CT_GATEKEEPER) {
+        if (Character(n)->temp != CT_GATEKEEPER) {
             continue;
         }
-        if (world.chars[n].a_hp > world.chars[n].hp[5] * 900 && world.chars[n].a_mana > world.chars[n].mana[5] * 900) {
+        if (Character(n)->a_hp > Character(n)->hp[5] * 900 && Character(n)->a_mana > Character(n)->mana[5] * 900) {
             flag = 1;
         }
         break;
     }
     if (!flag) {
-        Character(cn).log(0, "The Gatekeeper is currently busy. Please try again in a few minutes.\n");
+        c.log(0, "The Gatekeeper is currently busy. Please try again in a few minutes.\n");
         return -1;
     }
 
-    if (!world.items[IN_LAB13DOOR].data[IDD_DOOR_LOCKED]) {
-        Character(cn).log(0, "The doors aren't closed again yet. Please try again in a few minutes.\n");
+    if (!Item(IN_LAB13DOOR).data(IDD_DOOR_LOCKED)) {
+        c.log(0, "The doors aren't closed again yet. Please try again in a few minutes.\n");
         return -1;
     }
 
     for (n = 0; n < 20; n++) {
-        if ((in = world.chars[cn].spell[n]) != 0) {
-            world.items[in].used = USE_EMPTY;
-            world.chars[cn].spell[n] = 0;
+        if (Item sp = Item((int)c->spell[n])) {
+            sp->used = USE_EMPTY;
+            c->spell[n] = 0;
         }
     }
 
     for (n = 0; n < 40; n++) {
-        if ((in2 = world.chars[cn].item[n]) != 0 && world.items[in2].temp == IT_GORGE13KEY) {
-            world.chars[cn].item[n] = 0;
-            world.items[in2].used = USE_EMPTY;
+        if ((in2 = c->item[n]) != 0 && Item(in2)->temp == IT_GORGE13KEY) {
+            c->item[n] = 0;
+            Item(in2)->used = USE_EMPTY;
         }
     }
-    if ((in2 = world.chars[cn].citem) != 0 && !(in2 & 0x80000000) && world.items[in2].temp == IT_GORGE13KEY) {
-        world.chars[cn].citem = 0;
-        world.items[in2].used = USE_EMPTY;
+    if ((in2 = c->citem) != 0 && !(in2 & 0x80000000) && Item(in2)->temp == IT_GORGE13KEY) {
+        c->citem = 0;
+        Item(in2)->used = USE_EMPTY;
     }
-    Character(cn).update();
+    c.update();
 
     return 1;
 }
 
 int ArenaGateKind::step(Character c, Item it) const
 {
-    int cn = c.nr();
-    int in = it.nr();
-    int nr, co, in2, n, flag = 0;
+    int nr, in2, n, flag = 0;
     int xs, ys, xe, ye, x, y;
 
-    if ((in2 = world.chars[cn].citem) && !(in2 & 0x80000000) && world.items[in2].temp == IT_ARENANOTE) {
-        world.chars[cn].citem = 0;
-        world.items[in2].used = USE_EMPTY;
+    if ((in2 = c->citem) && !(in2 & 0x80000000) && Item(in2)->temp == IT_ARENANOTE) {
+        c->citem = 0;
+        Item(in2)->used = USE_EMPTY;
         flag = 1;
     }
 
     for (n = 0; n < 40; n++) {
-        if ((in2 = world.chars[cn].item[n]) != 0 && world.items[in2].temp == IT_ARENANOTE) {
+        if ((in2 = c->item[n]) != 0 && Item(in2)->temp == IT_ARENANOTE) {
             flag = 1;
-            world.chars[cn].item[n] = 0;
-            world.items[in2].used = USE_EMPTY;
+            c->item[n] = 0;
+            Item(in2)->used = USE_EMPTY;
         }
     }
 
     if (flag) {
-        Character(cn).log(1, "A winner! You gain one arena-rank!\n");
-        world.chars[cn].data[CHD_ARENAMONSTER]++;
-        world.chars[cn].data[23] = 1; // (sic) arena "fight running" flag in the CHD_KILLS_BELOW slot
+        c.log(1, "A winner! You gain one arena-rank!\n");
+        c->data[CHD_ARENAMONSTER]++;
+        c.set_data(23, 1); // (sic) arena "fight running" flag in the CHD_KILLS_BELOW slot
         return 1;
     }
 
-    nr = world.chars[cn].data[CHD_ARENAMONSTER];
+    nr = c.data(CHD_ARENAMONSTER);
     nr += CT_PENTA1ST;
     if (nr > CT_ARENALAST) {
-        Character(cn).log(1, "Please tell the gods to add more potent monsters to the arena.\n");
+        c.log(1, "Please tell the gods to add more potent monsters to the arena.\n");
         return -1;
     }
 
-    xs = world.items[in].data[IDD_ARENA_FROM] % MAPX;
-    ys = world.items[in].data[IDD_ARENA_FROM] / MAPX;
-    xe = world.items[in].data[IDD_ARENA_TO] % MAPX;
-    ye = world.items[in].data[IDD_ARENA_TO] / MAPX;
+    xs = it.data(IDD_ARENA_FROM) % MAPX;
+    ys = it.data(IDD_ARENA_FROM) / MAPX;
+    xe = it.data(IDD_ARENA_TO) % MAPX;
+    ye = it.data(IDD_ARENA_TO) / MAPX;
 
-    if (world.chars[cn].frx >= xs && world.chars[cn].frx <= xe && world.chars[cn].fry >= ys &&
-        world.chars[cn].fry <= ye) {
-        Character(cn).log(1, "You forfeit this fight.\n");
+    if (c->frx >= xs && c->frx <= xe && c->fry >= ys && c->fry <= ye) {
+        c.log(1, "You forfeit this fight.\n");
         return 1;
     }
 
     for (x = xs; x <= xe; x++) {
         for (y = ys; y <= ye; y++) {
-            if (world.map[x + y * MAPX].ch) {
-                Character(cn).log(1, "The arena is busy. Please come back later.\n");
+            if (Tile::at(x, y)->ch) {
+                c.log(1, "The arena is busy. Please come back later.\n");
                 return -1;
             }
         }
     }
 
-    co = Npc::spawn(nr, 0).nr();
-    if (!Character(co).place_near(world.items[in].data[IDD_ARENA_SPAWN] % MAPX,
-                                  world.items[in].data[IDD_ARENA_SPAWN] / MAPX)) {
-        Character(cn).log(1, "Please tell the gods that the arena isn't working.\n");
+    Character monster = Npc::spawn(nr, 0);
+    if (!monster.place_near(it.data(IDD_ARENA_SPAWN) % MAPX, it.data(IDD_ARENA_SPAWN) / MAPX)) {
+        c.log(1, "Please tell the gods that the arena isn't working.\n");
         return -1;
     }
 
-    world.chars[co].data[NPD_DIEAT] = world.globals->ticker + TICKS * 60 * 5;
+    monster.set_data(NPD_DIEAT, world.globals->ticker + TICKS * 60 * 5);
 
-    in = Item::create(IT_ARENANOTE).nr();
-    Character(co).take(Item(in));
+    monster.take(Item::create(IT_ARENANOTE));
 
-    world.chars[cn].data[23] = 0; // (sic) see above: shares the CHD_KILLS_BELOW slot
+    c.set_data(23, 0); // (sic) see above: shares the CHD_KILLS_BELOW slot
 
     return 1;
 }
@@ -342,19 +326,17 @@ int FloorPortalKind::use(Character c, Item it) const
 
 int FloorPortalKind::step(Character c, Item it) const
 {
-    int cn = c.nr();
-    int in = it.nr();
     int m, x, y, j, m2, m3;
     static int loc_off[] = {0, -MAPX, MAPX, 1, -1};
 
-    if (cn <= 0) {
-        xlog("step_teleport(): cn = %d", cn);
+    if (c.nr() <= 0) {
+        xlog("step_teleport(): cn = %d", c.nr());
         return -1;
     }
-    x = world.items[in].data[IDD_TELE_X];
-    y = world.items[in].data[IDD_TELE_Y];
+    x = it.data(IDD_TELE_X);
+    y = it.data(IDD_TELE_Y);
     if (!SANEXY(x, y)) {
-        xlog("step_teleport(): bad coordinates in item %d", in);
+        xlog("step_teleport(): bad coordinates in item %d", it.nr());
         return -1;
     }
     m = XY2M(x, y);
@@ -362,19 +344,20 @@ int FloorPortalKind::step(Character c, Item it) const
     /* check for unoccupied landing spot */
     for (j = 0; j < (int)ARRAYSIZE(loc_off); j++) {
         m2 = m + loc_off[j];
-        if (world.map[m2].flags & MF_MOVEBLOCK) {
+        Tile t(m2);
+        if (t->flags & MF_MOVEBLOCK) {
             continue;
         }
-        if (world.map[m2].ch) {
+        if (t->ch) {
             continue;
         }
-        if (world.map[m2].to_ch) {
+        if (t->to_ch) {
             continue;
         }
-        if ((in = world.map[m2].it) != 0 && (world.items[in].flags & IF_MOVEBLOCK)) {
+        if (t.item() && t.item().has(IF_MOVEBLOCK)) {
             continue;
         }
-        if (world.map[m2].flags & (MF_TAVERN | MF_DEATHTRAP)) {
+        if (t->flags & (MF_TAVERN | MF_DEATHTRAP)) {
             continue;
         }
         m3 = m2;
@@ -384,59 +367,53 @@ int FloorPortalKind::step(Character c, Item it) const
         // target occupied: fail silently
         return -1;
     }
-    fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
-    game().map.remove(Character(cn));
+    fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+    game().map.remove(c);
 
     /* mostly copied from game().map.place(Character()) */
-    world.chars[cn].status = 0;
-    world.chars[cn].attack_cn = 0;
-    world.chars[cn].skill_nr = 0;
-    world.chars[cn].goto_x = 0;
+    c->status = 0;
+    c->attack_cn = 0;
+    c->skill_nr = 0;
+    c->goto_x = 0;
 
     // instead of game().map.place(Character(cn));
-    world.map[m3].ch = cn;
-    world.map[m3].to_ch = 0;
-    world.chars[cn].x = m3 % MAPX;
-    world.chars[cn].y = m3 / MAPX;
-    game().map.area_notify(Character(cn), Character(), world.chars[cn].x, world.chars[cn].y, NT_SEE, cn, 0, 0, 0);
+    Tile(m3)->ch = c.nr();
+    Tile(m3)->to_ch = 0;
+    c->x = m3 % MAPX;
+    c->y = m3 / MAPX;
+    game().map.area_notify(c, Character(), c->x, c->y, NT_SEE, c.nr(), 0, 0, 0);
 
-    fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
+    fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
     return 2; // TELEPORT_SUCCESS
 }
 
 int CampfireKind::step(Character c, Item it) const
 {
-    int cn = c.nr();
-    int in = it.nr();
-    int in2;
+    c.log(0, "Outch!\n");
 
-    Character(cn).log(0, "Outch!\n");
+    Item fire = Item::create(IT_BLANK);
 
-    in2 = Item::create(IT_BLANK).nr();
+    strcpy(fire->name, "Fire");
+    strcpy(fire->reference, "fire");
+    strcpy(fire->description, "Fire.");
 
-    strcpy(world.items[in2].name, "Fire");
-    strcpy(world.items[in2].reference, "fire");
-    strcpy(world.items[in2].description, "Fire.");
+    fire->hp[0] = -5000;
+    fire->active = fire->duration = 1;
+    fire->flags = IF_SPELL | IF_PERMSPELL;
+    fire->temp = it->temp;
+    fire->sprite[1] = it->sprite[1];
 
-    world.items[in2].hp[0] = -5000;
-    world.items[in2].active = world.items[in2].duration = 1;
-    world.items[in2].flags = IF_SPELL | IF_PERMSPELL;
-    world.items[in2].temp = world.items[in].temp;
-    world.items[in2].sprite[1] = world.items[in].sprite[1];
-
-    add_spell(cn, in2);
+    add_spell(c.nr(), fire.nr());
 
     return 0;
 }
 
 void CampfireKind::step_off(Character c, Item it) const
 {
-    int cn = c.nr();
-    int in = it.nr();
     int n, in2;
 
     for (n = 0; n < 20; n++) {
-        if ((in2 = world.chars[cn].spell[n]) && world.items[in2].temp == world.items[in].temp) {
+        if ((in2 = c->spell[n]) && Item(in2)->temp == it->temp) {
             break;
         }
     }
@@ -444,8 +421,8 @@ void CampfireKind::step_off(Character c, Item it) const
         return;
     }
 
-    world.items[in2].used = USE_EMPTY;
-    world.chars[cn].spell[n] = 0;
+    Item(in2)->used = USE_EMPTY;
+    c->spell[n] = 0;
 }
 
 int Item::step_on(Character c) const

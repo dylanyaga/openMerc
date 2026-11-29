@@ -44,7 +44,6 @@ void pop_skill(void);
 void reset_changed_items(void);
 
 // -- tick --
-void tick(void);
 
 // -- disk --
 

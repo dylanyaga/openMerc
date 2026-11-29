@@ -125,6 +125,16 @@ class Game {
     long long next_tick = 0;
     /* run(): one pass of pacing and network (the old game_loop) */
     void pace(void);
+
+    /* step(): the tick (tick.cpp), its phases in this order */
+    void tick(void);
+    void tick_clock(int hour);
+    void tick_send_ticks(int hour); /* each playing client's tick, who is online */
+    void tick_read_commands(void);  /* the clients' commands, idle checks */
+    void tick_logins(void);         /* connections that are logging in */
+    void tick_send_changes(void);   /* each playing client's view and values */
+    void tick_characters(int hour); /* the characters act, regenerate, expire */
+    void tick_world(void);          /* respawns, effects, items, time of day */
 };
 
 /* the one Game */

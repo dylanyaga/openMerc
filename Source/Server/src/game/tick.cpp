@@ -12,6 +12,9 @@
 #include <string.h>
 #include <time.h>
 
+/* The game's tick: Game::tick() and its phases (app/game.h), in order, and a
+   few helpers of the characters' part. */
+
 #include "app/game.h"
 #include "core/server.h"
 
@@ -57,24 +60,22 @@ void stone_gc(int cn, int mode)
     }
 }
 
-void plr_tick(int nr)
+/* a playing (or leaving) connection's tick: its counter, and stone for lag */
+static void connection_tick(Connection &c)
 {
     int cn;
 
-    game().net.connection(nr).ltick++;
+    c.ltick++;
 
-    if (game().net.connection(nr).state == LoginState::normal) {
-        cn = game().net.connection(nr).usnr;
+    if (c.state == LoginState::normal) {
+        cn = c.usnr;
 
         if (cn && world.chars[cn].data[CHD_LAG] && (world.chars[cn].flags & CF_PLAYER)) {
-            if (game().net.connection(nr).ltick > game().net.connection(nr).rtick + world.chars[cn].data[CHD_LAG] &&
-                !(world.chars[cn].flags & CF_STONED)) {
-                chlog(cn, "Turned to stone due to lag (%.2fs)",
-                      (game().net.connection(nr).ltick - game().net.connection(nr).rtick) / 18.0);
+            if (c.ltick > c.rtick + world.chars[cn].data[CHD_LAG] && !(world.chars[cn].flags & CF_STONED)) {
+                chlog(cn, "Turned to stone due to lag (%.2fs)", (c.ltick - c.rtick) / 18.0);
                 world.chars[cn].flags |= CF_STONED;
                 stone_gc(cn, 1);
-            } else if (game().net.connection(nr).ltick <
-                               game().net.connection(nr).rtick + world.chars[cn].data[CHD_LAG] - TICKS &&
+            } else if (c.ltick < c.rtick + world.chars[cn].data[CHD_LAG] - TICKS &&
                        (world.chars[cn].flags & CF_STONED)) {
                 chlog(cn, "Unstoned, lag is gone");
                 world.chars[cn].flags &= ~CF_STONED;
@@ -221,7 +222,7 @@ char *strnchr(char *ptr, char c, int len)
 /* ---- the tick, in phases (called in this order by tick()) ---- */
 
 /* the game clock: ticker, uptime statistics, a player saved now and then */
-static void tick_clock(int hour)
+void Game::tick_clock(int hour)
 {
     world.globals->ticker++;
     world.globals->uptime++;
@@ -230,7 +231,7 @@ static void tick_clock(int hour)
 }
 
 /* send each playing (or leaving) client its tick, count who is online */
-static void tick_send_ticks(int hour)
+void Game::tick_send_ticks(int hour)
 {
     int n, online = 0;
 
@@ -243,7 +244,7 @@ static void tick_send_ticks(int hour)
             game().net.connection(n).state != LoginState::exit) {
             continue;
         }
-        plr_tick(n);
+        connection_tick(game().net.connection(n));
         if (game().net.connection(n).state == LoginState::normal) {
             online++;
         }
@@ -259,7 +260,7 @@ static void tick_send_ticks(int hour)
 
 /* read the clients' commands and translate them to character commands;
    timeouts */
-static void tick_read_commands(void)
+void Game::tick_read_commands(void)
 {
     int n;
 
@@ -278,7 +279,7 @@ static void tick_read_commands(void)
 }
 
 /* advance connections that are still logging in */
-static void tick_logins(void)
+void Game::tick_logins(void)
 {
     int n;
 
@@ -295,7 +296,7 @@ static void tick_logins(void)
 }
 
 /* send each playing client what changed: map and character */
-static void tick_send_changes(void)
+void Game::tick_send_changes(void)
 {
     int n;
     unsigned long long prof;
@@ -335,7 +336,7 @@ static void tick_send_changes(void)
 
 /* let the characters act (players' commands, NPC drivers), regenerate,
    expire, remove old bodies; character statistics */
-static void tick_characters(int hour)
+void Game::tick_characters(int hour)
 {
     int n, cnt, awake, body, plon;
     unsigned long long prof;
@@ -413,7 +414,7 @@ static void tick_characters(int hour)
 }
 
 /* the world: respawns, effects, items, time of day and weather */
-static void tick_world(void)
+void Game::tick_world(void)
 {
     unsigned long long prof;
 
@@ -434,7 +435,7 @@ static void tick_world(void)
 }
 
 /* one game tick (Game::step() calls it 18 times a second) */
-void tick(void)
+void Game::tick(void)
 {
     int hour;
     time_t t;

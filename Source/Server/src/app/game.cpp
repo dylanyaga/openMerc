@@ -20,6 +20,7 @@
 
 Clock game_clock;
 Game the_game;
+World &world = the_game.world;
 
 void Game::reset(void)
 {

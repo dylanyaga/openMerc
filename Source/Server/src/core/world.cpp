@@ -12,8 +12,6 @@
 #include "core/server.h"
 #include "core/world.h"
 
-World world;
-
 bool RecordRegion::allocate(size_t bytes, size_t record, const void *fill)
 {
     release();

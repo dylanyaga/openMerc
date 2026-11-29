@@ -43,6 +43,7 @@
 #include "game/items/item_ticker.h"
 #include "game/effect_ticker.h"
 #include "game/global_tick.h"
+#include "core/world.h"
 
 /* the game's time: real, or simulated (starts at SIM_EPOCH, moves 1/TICKS s
    per tick, CPU time stands still) so a simulation gives the same results
@@ -106,6 +107,10 @@ class Game {
        process: every subsystem's state is gone (the tests start each case
        from it). Nothing may hold a reference into the old one. */
     static void reset(void);
+
+    /* the world's records (the seven arrays world.db holds); `world`
+	   (world.h) names it too, for now */
+    World world;
 
     /* the network: the connections, and in serve the listening socket */
     Server net;

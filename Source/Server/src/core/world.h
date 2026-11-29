@@ -19,6 +19,7 @@
 
 #include <cstddef>
 
+#include "core/gendefs.h" /* data.h needs its sizes */
 #include "core/data.h"
 
 /* untyped core of Records (world.cpp) */
@@ -114,6 +115,9 @@ class World {
     bool read_image(const char *dir);
 };
 
-extern World world;
+/* the world's records: game().world (app/game.h; Game owns the World).
+   This name for it stays while game code still reaches records directly;
+   it goes when only the entity handles, storage and tests do. */
+extern World &world;
 
 #endif

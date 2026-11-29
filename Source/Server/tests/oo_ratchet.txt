@@ -80,7 +80,7 @@ src/game/items/item_tick.cpp map 16
 src/game/items/item_tick.cpp intcn 6
 src/game/items/item_tick.cpp static 3
 src/game/messages.cpp player 1
-src/game/npc/cityattack.cpp chars 58
+src/game/npc/cityattack.cpp chars 29
 src/game/npc/cityattack.cpp intcn 8
 src/game/npc/conversation.cpp chars 127
 src/game/npc/conversation.cpp items 3

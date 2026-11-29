@@ -95,22 +95,27 @@ builder = Session("maker", "the maker's password")
 mod = Session("mod", "the mod's password")
 
 
-def ids(s, path):
+def pages(s, path):
     out, offset = [], 0
     while True:
         st, j = s.call("GET", path + ("&" if "?" in path else "?") + "limit=5000&offset=%d" % offset)
         assert st == 200, (path, st, j)
-        out += [r["id"] for r in j["rows"]]
+        out.append([r["id"] for r in j["rows"]])
         offset += len(j["rows"])
         if offset >= j["total"]:
             return out
+
+
+def ids(s, path):
+    return [i for page in pages(s, path) for i in page]
 
 
 lists = {"char-templates?filter=" + f: ids(builder, "char-templates?filter=" + f)
          for f in ("", "good", "named", "nonmonster", "monsters", "new")}
 lists["item-templates"] = ids(builder, "item-templates")
 lists["players"] = ids(mod, "players")
-lists["items"] = ids(mod, "items")
+item_pages = pages(mod, "items")
+lists["items"] = [i for page in item_pages for i in page]
 drivers = {str(d["driver"]): [t["id"] for t in d["templates"]] for d in builder.call("GET", "item-drivers")[1]["drivers"]}
 if record:
     with open(REF, "w") as f:
@@ -123,9 +128,13 @@ for k in sorted(ref["lists"]):
     if k == "items":
         # every item in use in the live world: while the server runs, NPCs
         # respawn and cast spells (a "Spell Exhaustion" comes and goes), so a
-        # few may come or go after the start; the selection itself must match
+        # few may come or go after the start; the selection itself must match.
+        # The list comes in pages by offset, and an item that comes or goes
+        # between two requests shifts the next page (one id twice at a page
+        # border, or one skipped): so each page is checked on its own
         got, want = set(lists[k]), set(ref["lists"][k])
-        check("list items (sorted, no doubles)", sorted(got), lists[k])
+        check("list items (each page sorted, no doubles)", True,
+              all(page == sorted(set(page)) for page in item_pages))
         check("list items (at most a few changed since the start)", True,
               len(got ^ want) <= 50 and len(want - got) <= 25)
     else:

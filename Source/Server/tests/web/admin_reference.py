@@ -141,6 +141,18 @@ for k in sorted(ref["lists"]):
         check("list " + k, ref["lists"][k], lists.get(k))
 check("item drivers", ref["drivers"], drivers)
 
+# each driver is named from itemdrivers.h, with what its data[] slots mean
+# and how many of its items are in the world
+full = builder.call("GET", "item-drivers")[1]
+by = {d["driver"]: d for d in full["drivers"]}
+check("driver 23's name", "IDR_TELEPORTSCROLL", by[23]["name"])
+check("driver 23's note", "tavern scroll etc.", by[23]["note"])
+check("driver 23's first slot", {"slot": 0, "name": "IDD_TSCROLL_X", "note": "destination"}, by[23]["slots"][0])
+check("every driver 1-70 named", True, all(by.get(n, {}).get("name") for n in range(1, 71)))
+check("doors counted in the world", True, by[2]["items"] > 0)
+check("a slot of no single driver", True,
+      any(g["slot"] == 9 and g["name"] == "IDD_HIDDEN_DIFFICULTY" and "IF_HIDDEN" in g["applies"] for g in full["general"]))
+
 # an edit reaches world.db and the audit log
 st, r = builder.call("PUT", "char-templates/364", {"fields": {"alignment": -1300, "name": "Grolm Boss"}})
 check("edit", 200, st)

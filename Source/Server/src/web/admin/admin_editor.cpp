@@ -563,24 +563,63 @@ ApiReply list(const EditKind &k, const std::string &filter, const std::string &q
 
 ApiReply item_drivers(void)
 {
-    std::map<int, std::string> by;
+    std::map<int, std::string> templates; /* by driver: the templates using it */
+    std::map<int, int> items;             /* by driver: how many items in the world */
 
     for (int n = 1; n < MAXTITEM; n++) {
         const struct item &x = world.item_templates[n];
 
         if (x.used != USE_EMPTY && x.driver) {
-            std::string &s = by[x.driver];
+            std::string &s = templates[x.driver];
 
             s += (s.empty() ? "" : ",") + std::string("{\"id\":") + std::to_string(n) +
                  ",\"name\":" + text_of((const unsigned char *)x.name, sizeof(x.name)) + "}";
         }
     }
-    std::string out;
-    for (auto &kv : by) {
-        out += (out.empty() ? "" : ",") + std::string("{\"driver\":") + std::to_string(kv.first) + ",\"templates\":[" +
-               kv.second + "]}";
+    for (int n = 1; n < MAXITEM; n++) {
+        Item it(n);
+        if (it.used() && it->driver) {
+            items[it->driver]++;
+        }
     }
-    return ApiReply{200, "{\"drivers\":[" + out + "]}"};
+
+    /* every named driver but IDR_NONE, and any other number in use */
+    std::map<int, const DriverInfo *> all;
+    for (int i = 0; i < driver_info_count; i++) {
+        if (driver_info[i].driver) {
+            all[driver_info[i].driver] = &driver_info[i];
+        }
+    }
+    for (auto &kv : templates) {
+        all.emplace(kv.first, nullptr);
+    }
+    for (auto &kv : items) {
+        all.emplace(kv.first, nullptr);
+    }
+
+    std::string out;
+    for (auto &kv : all) {
+        const DriverInfo *d = kv.second;
+        std::string slots;
+
+        for (int i = 0; d && i < d->slot_count; i++) {
+            slots += (i ? "," : "") + std::string("{\"slot\":") + std::to_string(d->slots[i].slot) +
+                     ",\"name\":" + json_quote(d->slots[i].name) + ",\"note\":" + json_quote(d->slots[i].note) + "}";
+        }
+        out += (out.empty() ? "" : ",") + std::string("{\"driver\":") + std::to_string(kv.first) +
+               ",\"name\":" + json_quote(d ? d->name : "") + ",\"note\":" + json_quote(d ? d->note : "") +
+               ",\"slots\":[" + slots + "],\"templates\":[" + templates[kv.first] +
+               "],\"items\":" + std::to_string(items[kv.first]) + "}";
+    }
+    std::string general;
+    for (int i = 0; i < driver_general_slot_count; i++) {
+        const GeneralSlot &g = driver_general_slots[i];
+
+        general += (i ? "," : "") + std::string("{\"slot\":") + std::to_string(g.slot) +
+                   ",\"name\":" + json_quote(g.name) + ",\"note\":" + json_quote(g.note) +
+                   ",\"applies\":" + json_quote(g.applies) + "}";
+    }
+    return ApiReply{200, "{\"drivers\":[" + out + "],\"general\":[" + general + "]}"};
 }
 
 /* ---- HTTP ---- */

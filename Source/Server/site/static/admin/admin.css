@@ -44,3 +44,11 @@ td.json { white-space: normal; max-width: 22rem; }
 @media (max-width: 40rem) {
 	.field { grid-template-columns: 1fr; gap: 0.2rem; }
 }
+table.drivers tr.driver { cursor: pointer; }
+table.drivers tr.driver:hover td { background: var(--panel-2); }
+table.drivers tr.detail td { background: var(--panel-2); padding: 0.4rem 0.8rem 0.8rem; }
+table.drivers tr.detail p { margin: 0.5rem 0 0; }
+tr.dim td { color: var(--muted); }
+.slots { display: grid; gap: 0.25rem; }
+.slot { display: flex; align-items: center; gap: 0.35rem; }
+.slot-note { font-size: 0.88rem; }

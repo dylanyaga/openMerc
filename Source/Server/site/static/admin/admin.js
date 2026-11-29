@@ -16,7 +16,7 @@ function h(tag, attrs, ...kids) {
 			e.setAttribute(k, v === true ? '' : v);
 		}
 	}
-	for (const k of kids.flat()) {
+	for (const k of kids.flat(Infinity)) {
 		if (k !== undefined && k !== null && k !== false) {
 			e.append(k instanceof Node ? k : String(k));
 		}
@@ -133,6 +133,7 @@ async function listView(kind, params) {
 	const p = new URLSearchParams(params);
 	p.set('limit', '500');
 	const j = await call('GET', kind + '?' + p);
+	const dr = isChar ? null : await drivers();
 	const link = r => h('a', { href: '#' + kind + '/' + r.id }, r.name || '(no name)');
 	let table;
 	if (isChar) {
@@ -143,7 +144,7 @@ async function listView(kind, params) {
 	} else {
 		table = h('table', {}, h('thead', {}, h('tr', {}, ['Nr', 'Name', 'Price', 'Driver', 'Data 0-4'].concat(kind === 'items' ? ['Where'] : []).map(t => h('th', {}, t)))),
 			h('tbody', {}, j.rows.map(r => h('tr', {}, h('td', { class: 'num' }, r.id), h('td', {}, link(r)),
-				h('td', { class: 'num' }, Math.floor(r.value / 100) + 'G ' + r.value % 100 + 'S'), h('td', { class: 'num' }, r.driver),
+				h('td', { class: 'num' }, Math.floor(r.value / 100) + 'G ' + r.value % 100 + 'S'), h('td', {}, r.driver ? h('a', { href: '#item-drivers?d=' + r.driver, title: (dr.by.get(r.driver) || {}).note || '' }, r.driver + ' ' + driverName(dr.by.get(r.driver))) : '0'),
 				h('td', {}, r.data.join(', ')),
 				kind === 'items' ? h('td', {}, r.carried ? 'carried by ' + r.carried : r.x + ',' + r.y) : null))));
 	}
@@ -297,13 +298,138 @@ async function recordView(kind, id) {
 		kind === 'players' ? h('a', { href: '/admin/api/players/' + id + '/moa', download: '' }, 'Save MOA') : null,
 		msg);
 	main(back('#' + kind, k.title), h('h1', {}, k.one + ' ' + id + ': ' + (rec.fields.name || '(no name)')), actions, h('div', { class: 'record' }, rows));
+	if (kind === 'item-templates' || kind === 'items') {
+		driverHelp(await drivers(), editors, readonly);
+	}
 }
 
-async function driversView() {
-	const j = await call('GET', 'item-drivers');
+/* the item editors: the driver by name, and what each data[] slot means for it */
+function driverHelp(dr, editors, readonly) {
+	const drv = editors.driver && editors.driver.el;
+	const data = editors.data && editors.data.el;
+	if (!drv || drv.tagName !== 'INPUT') {
+		return;
+	}
+	const select = h('select', { disabled: readonly }, h('option', { value: '' }, 'other number'),
+		dr.list.filter(d => d.name).map(d => h('option', { value: d.driver }, d.driver + ' ' + driverName(d) + (d.note ? ' (' + d.note + ')' : ''))));
+	const about = h('a', {});
+	const inputs = data ? Array.from(data.querySelectorAll('input')) : [];
+	const labels = inputs.map((inp, i) => {
+		const l = h('span', { class: 'slot-note' });
+		const cell = h('div', { class: 'slot' });
+		inp.replaceWith(cell); /* first take its place, then move it in */
+		cell.append(h('span', { class: 'dim' }, '[' + i + '] '), inp, ' ', l);
+		return l;
+	});
+	if (data && inputs.length) {
+		data.classList.add('slots');
+	}
+	const redraw = () => {
+		const nr = Number(drv.value);
+		const d = dr.by.get(nr);
+		select.value = d && d.name ? String(nr) : '';
+		about.href = '#item-drivers?d=' + nr;
+		about.textContent = nr ? 'about driver ' + nr : '';
+		const ls = slotLabels(dr, nr, labels.length);
+		labels.forEach((l, i) => {
+			l.textContent = ls[i] || 'unused';
+			l.className = 'slot-note' + (ls[i] ? '' : ' dim');
+		});
+	};
+	select.addEventListener('change', () => {
+		if (select.value !== '') {
+			drv.value = select.value;
+			redraw();
+		}
+	});
+	drv.addEventListener('input', redraw);
+	drv.after(' ', select, ' ', about);
+	redraw();
+}
+
+/* the item drivers (names, what they do, data slots), fetched once */
+let driverCache = null;
+async function drivers() {
+	if (!driverCache) {
+		const j = await call('GET', 'item-drivers');
+		driverCache = { list: j.drivers, general: j.general, by: new Map(j.drivers.map(d => [d.driver, d])) };
+	}
+	return driverCache;
+}
+const driverName = d => d && d.name ? d.name.replace(/^IDR_/, '').toLowerCase() : 'unnamed';
+
+/* what each data[] slot means for driver nr; a slot the driver doesn't use
+   shows what it means for some items (recall items, hidden items) */
+function slotLabels(dr, nr, count) {
+	const d = dr.by.get(nr);
+	const labels = Array.from({ length: count }, () => '');
+	(d ? d.slots : []).forEach(s => {
+		if (s.slot < count) {
+			labels[s.slot] = s.name.replace(/^IDD_/, '').toLowerCase() + (s.note ? ': ' + s.note : '');
+		}
+	});
+	dr.general.forEach(g => {
+		if (g.slot < count && !labels[g.slot]) {
+			labels[g.slot] = '(' + g.applies + ') ' + g.name.replace(/^IDD_/, '').toLowerCase() + (g.note ? ': ' + g.note : '');
+		}
+	});
+	return labels;
+}
+
+async function driversView(params) {
+	const dr = await drivers();
+	const want = params.get('d');
+	const q = h('input', { type: 'search', placeholder: 'Filter: name, number, what it does, template', value: params.get('q') || '' });
+	const rows = dr.list.map(d => {
+		const detail = h('tr', { class: 'detail', hidden: true }, h('td', { colspan: 5 },
+			d.slots.length
+				? h('table', { class: 'grid' }, h('tr', {}, h('th', {}, 'data[]'), h('th', {}, 'name'), h('th', {}, 'meaning')),
+					d.slots.map(s => h('tr', {}, h('td', { class: 'num' }, s.slot), h('td', {}, h('code', {}, s.name)), h('td', {}, s.note))))
+				: h('p', { class: 'dim' }, 'No data slots named for this driver.'),
+			d.templates.length
+				? h('p', {}, h('b', {}, 'Templates: '), d.templates.map((t, i) => [i ? ', ' : '', h('a', { href: '#item-templates/' + t.id }, t.name + ' (' + t.id + ')')]))
+				: h('p', { class: 'dim' }, 'No template uses it.')));
+		const row = h('tr', { class: 'driver' + (d.templates.length || d.items ? '' : ' dim'), onclick: () => { detail.hidden = !detail.hidden; } },
+			h('td', { class: 'num' }, d.driver), h('td', {}, h('code', {}, d.name || '(unnamed)')), h('td', {}, d.note),
+			h('td', { class: 'num' }, d.templates.length), h('td', { class: 'num' }, d.items));
+		const text = (d.driver + ' ' + d.name + ' ' + d.note + ' ' + d.templates.map(t => t.name + ' ' + t.id).join(' ')).toLowerCase();
+		if (want !== null && Number(want) === d.driver) {
+			detail.hidden = false;
+		}
+		return { d, row, detail, text };
+	});
+	const count = h('span', { class: 'dim' });
+	const apply = () => {
+		const words = q.value.toLowerCase().split(/\s+/).filter(Boolean);
+		let n = 0;
+		rows.forEach(r => {
+			const show = words.every(w => r.text.includes(w));
+			r.row.hidden = !show;
+			if (!show) {
+				r.detail.hidden = true;
+			}
+			n += show;
+		});
+		count.textContent = n + ' of ' + rows.length + ' drivers. Click a row for its data slots and templates.';
+	};
+	q.addEventListener('input', apply);
+	const general = dr.general.length ? h('details', {}, h('summary', {}, 'Data slots of no single driver'),
+		h('table', { class: 'grid' }, dr.general.map(g => h('tr', {}, h('td', { class: 'num' }, g.slot), h('td', {}, h('code', {}, g.name)),
+			h('td', {}, g.note), h('td', { class: 'dim' }, g.applies))))) : null;
 	main(back('#', 'Admin'), h('h1', {}, 'Item drivers'),
-		h('ul', {}, j.drivers.map(d => h('li', {}, h('b', {}, 'Driver ' + d.driver + ': '),
-			d.templates.map((t, i) => [i ? ', ' : '', h('a', { href: '#item-templates/' + t.id }, t.name + ' (' + t.id + ')')])))));
+		h('p', { class: 'dim' }, 'An item template\'s driver decides what its items do (use, step on, expire, look); what its data[] slots mean depends on the driver.'),
+		h('div', { class: 'controls' }, q, ' ', count),
+		h('div', { class: 'table-wrap' }, h('table', { class: 'drivers' },
+			h('thead', {}, h('tr', {}, ['Nr', 'Name', 'What it does', 'Templates', 'In the world'].map(t => h('th', {}, t)))),
+			h('tbody', {}, rows.map(r => [r.row, r.detail])))),
+		general);
+	apply();
+	if (want !== null) {
+		const r = rows.find(x => x.d.driver === Number(want));
+		if (r) {
+			setTimeout(() => r.row.scrollIntoView({ block: 'center' }), 0);
+		}
+	}
 }
 
 async function auditView(params) {
@@ -333,7 +459,7 @@ async function route() {
 		} else if (KINDS[parts[0]]) {
 			await listView(parts[0], params);
 		} else if (parts[0] === 'item-drivers') {
-			await driversView();
+			await driversView(params);
 		} else if (parts[0] === 'audit') {
 			await auditView(params);
 		} else {

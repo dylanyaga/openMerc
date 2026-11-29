@@ -34,7 +34,7 @@ CXX     = g++
 DEBUG   = -g
 # The server is C++20. -fwrapv -fno-strict-aliasing keep the semantics the
 # legacy code was written against (wrapping signed overflow, type punning).
-CXXFLAGS = -std=gnu++20 -Wall -Wshadow -O3 $(DEBUG) -fwrapv -fno-strict-aliasing -Isrc -isystem $(SQLITE_DIR) -isystem $(HTTPLIB_GEN) $(EXTRA_CXXFLAGS)
+CXXFLAGS = -std=gnu++20 -Wall -Wshadow -O3 $(DEBUG) -fwrapv -fno-strict-aliasing -Isrc -I$(OBJDIR)/gen -isystem $(SQLITE_DIR) -isystem $(HTTPLIB_GEN) $(EXTRA_CXXFLAGS)
 LDFLAGS = $(DEBUG) $(EXTRA_LDFLAGS)
 LIBS    = -lm -lz -lcrypt -pthread
 
@@ -141,6 +141,13 @@ $(HTTPLIB_H): $(HTTPLIB_SRC)
 
 $(HTTPLIB_OBJ): $(HTTPLIB_H)
 	$(CXX) -std=gnu++20 -O2 -w -I$(HTTPLIB_GEN) -o $@ -c $(HTTPLIB_GEN)/httplib.cc
+
+# the admin app's item driver table, from itemdrivers.h's names and comments
+DRIVER_INFO = $(OBJDIR)/gen/driver_info.inc
+$(DRIVER_INFO): src/core/itemdrivers.h src/web/admin/driver_info.py
+	@mkdir -p $(dir $@)
+	python3 -I src/web/admin/driver_info.py $< $@
+$(OBJDIR)/src/web/admin/admin_labels.o: $(DRIVER_INFO)
 
 $(OBJDIR)/src/%.o: src/%.cpp $(OBJDIR)/src/%.d $(HTTPLIB_H)
 	@mkdir -p $(dir $@)

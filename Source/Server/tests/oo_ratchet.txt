@@ -55,8 +55,6 @@ src/game/god/god.cpp player 2
 src/game/god/god.cpp static 3
 src/game/items/item_doors.cpp intcn 1
 src/game/items/item_look.cpp items 6
-src/game/items/item_magic.cpp chars 42
-src/game/items/item_magic.cpp items 26
 src/game/items/item_mines.cpp chars 10
 src/game/items/item_mines.cpp items 44
 src/game/items/item_mines.cpp map 3

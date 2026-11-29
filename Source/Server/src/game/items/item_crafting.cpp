@@ -150,13 +150,12 @@ int EyeCollectorKind::use(Character c, Item it) const
 
 int RingPartKind::use(Character c, Item it) const
 {
-    int t1, t2, in2, r;
+    int t1, t2, r;
 
     t1 = it->temp;
 
-    in2 = c->citem;
-    Item gem(in2);
-    if (!in2) {
+    Item gem = c.held_item(); /* none for money in the hand (it was read as an item number: a crash) */
+    if (!gem) {
         t2 = 0;
     } else {
         t2 = gem->temp;
@@ -252,7 +251,7 @@ int RingPartKind::use(Character c, Item it) const
     Item made = Item::create(r);
     made->flags |= IF_UPDATE;
 
-    if (in2) {
+    if (gem) {
         c->citem = 0;
         gem->used = USE_EMPTY;
     }

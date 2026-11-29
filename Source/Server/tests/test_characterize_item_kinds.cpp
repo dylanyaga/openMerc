@@ -570,7 +570,7 @@ struct Probe {
             world.chars[pl].citem = hand_item(force_hand);
         } else if (where != 2) {
             int h = r.next(10);
-            if (h == 0 && it.driver != IDR_RINGPART) { /* (a ring part reads money in the hand as an item) */
+            if (h == 0) {
                 world.chars[pl].citem = 0x80000000u | (unsigned)r.range(1, 100000);
             } else if (h <= 3) {
                 std::vector<int> named;
@@ -847,7 +847,7 @@ TEST_CASE("characterize: item kinds' use: drivers 8-14")
 
 TEST_CASE("characterize: item kinds' use: drivers 15-30")
 {
-    CHECK(uses(15, 30, 8, 12, 10) == 14829324363019834079ULL);
+    CHECK(uses(15, 30, 8, 12, 10) == 3258909985102538267ULL);
 }
 
 TEST_CASE("characterize: item kinds' use: drivers 31-45")

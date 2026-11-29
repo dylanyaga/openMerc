@@ -8,6 +8,7 @@
 
 #include "core/server.h"
 #include "game/items/items.h"
+#include "app/game.h"
 
 template <typename K> static bool is(int driver)
 {
@@ -129,4 +130,38 @@ TEST_CASE("item kind: every item template that is used through its driver has on
 	   portal (62, only stepped on) or a candle (70); using one logs
 	   "Unknown use_driver" and does nothing. A new gap fails here. */
     CHECK(missing == std::set<int>{IDR_NONE, IDR_FLOORPORTAL, IDR_CANDLE});
+}
+
+TEST_CASE("item kind: a ring part with money in the hand works as with an empty hand")
+{
+    OpenWorld w;
+    game().item_pool.init();
+    const int pl = 1344; /* Litan */
+    Character c(pl);
+    const unsigned int money = 0x80000000u | 1234;
+
+    /* a golden ring wants a gem: money is none, so nothing happens and the money stays */
+    Item ring = Item::create(337);
+    REQUIRE(ring);
+    ring->carried = pl;
+    c->citem = money;
+    CHECK(item_kind(IDR_RINGPART).use(c, ring) == 0);
+    CHECK(v(c->citem) == money);
+    CHECK(ring.used());
+
+    /* a piece of gold becomes a golden ring with nothing in the hand: the money stays in it */
+    Item piece = Item::create(360);
+    REQUIRE(piece);
+    piece->carried = pl;
+    c->item[0] = piece.nr();
+    CHECK(item_kind(IDR_RINGPART).use(c, piece) == 1);
+    CHECK(v(c->citem) == money);
+    CHECK_FALSE(piece.used());
+    bool got_ring = false;
+    for (int n = 0; n < 40; n++) {
+        if (c->item[n] && Item((int)c->item[n])->temp == 337) {
+            got_ring = true;
+        }
+    }
+    CHECK(got_ring);
 }

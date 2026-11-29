@@ -10,12 +10,13 @@
 
 #include "core/server.h"
 #include "game/depot.h"
+#include "game/global_tick.h"
 
 #define MD_HOUR 3600
 #define MD_DAY  (MD_HOUR * 24)
 #define MD_YEAR 300
 
-void pay_rent(void)
+void GlobalTick::pay_rent(void)
 {
     int cn;
 
@@ -31,7 +32,7 @@ void pay_rent(void)
     }
 }
 
-void do_misc(void)
+void GlobalTick::daily_rules(void)
 {
     int cn;
 
@@ -60,7 +61,7 @@ void do_misc(void)
     }
 }
 
-void global_tick(void)
+void GlobalTick::tick(void)
 {
     int tmp;
 
@@ -70,7 +71,7 @@ void global_tick(void)
         world.globals->mdtime = 0;
         xlog("day %d of the year %d begins", world.globals->mdday, world.globals->mdyear);
         pay_rent();
-        do_misc();
+        daily_rules();
     }
 
     if (world.globals->mdday >= MD_YEAR) {

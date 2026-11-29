@@ -38,6 +38,7 @@
 #include "game/command_parser.h"
 #include "game/login_flow.h"
 #include "net/netserver.h"
+#include "game/global_tick.h"
 
 /* the game's time: real, or simulated (starts at SIM_EPOCH, moves 1/TICKS s
    per tick, CPU time stands still) so a simulation gives the same results
@@ -124,6 +125,7 @@ class Game {
     ViewSync view;
     CommandParser client_commands;
     LoginFlow login;
+    GlobalTick global_tick;
 
   private:
     /* run(): when the next tick is due, in microseconds (timel()) */

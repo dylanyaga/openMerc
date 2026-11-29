@@ -27,9 +27,6 @@ long merc_cpu_centis(void); // CPU time in 1/100 s (constant in simulation)
 // rdtsc
 unsigned long long rdtsc(void);
 
-// -- global --
-void global_tick(void);
-
 // -- populate --
 void populate(void);
 void pop_remove(void);

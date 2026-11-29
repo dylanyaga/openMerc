@@ -430,7 +430,7 @@ void Game::tick_world(void)
 
     // do global updates like time of day, weather etc.
     prof = game().profiler.start();
-    global_tick();
+    game().global_tick.tick();
     game().profiler.stop(26, prof);
 }
 

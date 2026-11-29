@@ -598,7 +598,7 @@ TEST_CASE("characterize: the time of day and the moon")
             world.globals->dlight = 77;
             world.globals->newmoon = 3;
             world.globals->fullmoon = 3;
-            global_tick();
+            game().global_tick.tick();
             d.add(world.globals->mdtime);
             d.add(world.globals->mdday);
             d.add(world.globals->mdyear);
@@ -687,7 +687,7 @@ TEST_CASE("characterize: the daily jobs")
     for (int day = 0; day < 4; day++) {
         world.globals->mdtime = 24 * 3600 - 1;
         world.globals->mdday = 297 + day;
-        global_tick();
+        game().global_tick.tick();
         for (int cn : players) {
             d.add(world.chars[cn].luck);
             d.add((long long)world.chars[cn].flags);

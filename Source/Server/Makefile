@@ -279,7 +279,7 @@ RUNDIR = run
 # the public web site (site/: Markdown pages + static files), served by
 # merc-server from web_root (site/build.py fails on broken links)
 SITE_OUT = $(OBJDIR)/web
-SITE_SRC = $(wildcard site/pages/*.md site/static/* site/static/gfx/*) site/layout.html site/build.py
+SITE_SRC = $(wildcard site/pages/*.md site/static/* site/static/*/*) site/layout.html site/build.py
 site: $(SITE_OUT)/index.html
 $(SITE_OUT)/index.html: $(SITE_SRC)
 	python3 -I site/build.py site $(SITE_OUT)

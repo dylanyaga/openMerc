@@ -2540,6 +2540,13 @@ void plr_getmap_complete(int nr)
     for (n = YSCUT * TILEX + XSCUT, m = xs + ys * MAPX, y = ys; y < ye;
          y++, m += MAPX - TILEX + XSCUT + XECUT, n += XSCUT + XECUT) {
         for (x = xs; x < xe; x++, n++, m++) {
+            // above the map's first row or below its last there is nothing to compare
+            // with (the old code read past the map there; left and right of it, m is
+            // a tile of the next or previous row, and the legacy compare stays)
+            if (m < 0 || m >= MAPX * MAPY) {
+                empty_field(smap, n);
+                continue;
+            }
             if (do_all || world.map[m].it || world.map[m].ch ||
                 mcmp(&player[nr].xmap[n], &world.map[m], sizeof(struct map))) // any change on map data?
             {
@@ -2788,6 +2795,13 @@ void plr_getmap_fast(int nr)
     for (n = YSCUTF * TILEX + XSCUTF, m = xs + ys * MAPX, y = ys; y < ye;
          y++, m += MAPX - TILEX + XSCUTF + XECUTF, n += XSCUTF + XECUTF) {
         for (x = xs; x < xe; x++, n++, m++) {
+            // above the map's first row or below its last there is nothing to compare
+            // with (the old code read past the map there; left and right of it, m is
+            // a tile of the next or previous row, and the legacy compare stays)
+            if (m < 0 || m >= MAPX * MAPY) {
+                empty_field(smap, n);
+                continue;
+            }
             if (do_all || world.map[m].it || world.map[m].ch ||
                 mcmp(&player[nr].xmap[n], &world.map[m], sizeof(struct map))) // any change on map data?
             {

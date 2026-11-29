@@ -6,22 +6,11 @@
 
  **************************************************************************/
 
-int driver_fightback(int cn);
 int drv_turncount(int dir1, int dir2);
-int drv_gather(int cn, int *ignore, int isize, int ignore_nr);
-int drv_find_prey(int cn, int *ignore, int isize, int looksize);
-int drv_find_long_way(int cn, int x, int y);
-int drv_raise(int cn);
-int drv_shop(int cn, int state);
-int drv_drop(int cn, int state);
-int drv_is_enemy(int cn, int co);
-int drv_is_friend(int cn, int co);
 int drv_dcoor2dir(int dx, int dy);
-int drv_attack(int cn, int co);
 
 int follow_driver(int cn, int co);
 
-int spell_value(int in);
 
 #define ERR_NONE    0
 #define ERR_SUCCESS 1 // operation finished, successfully

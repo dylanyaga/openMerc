@@ -27,19 +27,6 @@ long merc_cpu_centis(void); // CPU time in 1/100 s (constant in simulation)
 // rdtsc
 unsigned long long rdtsc(void);
 
-// -- populate --
-void populate(void);
-void pop_remove(void);
-void init_lights(void);
-int pop_create_bonus(int cn, int chance);
-int pop_create_bonus_belt(int cn);
-void pop_wipe(void);
-void pop_reset_all(void);
-void xload(void);
-void pop_update(void);
-void pop_skill(void);
-void reset_changed_items(void);
-
 // -- tick --
 
 // -- disk --
@@ -141,8 +128,6 @@ void finish_laby_teleport(int cn, int nr, int exp_pts);
 int fx_add_effect(int type, int duration, int d1, int d2, int d3);
 
 // -- look --
-
-void pop_tick(void);
 
 //-- helper --
 extern const char *rank_name[];

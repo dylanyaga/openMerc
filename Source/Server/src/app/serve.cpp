@@ -229,7 +229,7 @@ void init_world(unsigned int seed, int write_pidfile)
     game().names.load_names();
     game().names.load_words();
     storage().load_bans();
-    reset_changed_items();
+    game().populator.reset_changed_items();
 
     // remove lab items from all players (leave this here for a while!)
     for (n = 1; n < MAXITEM; n++) {
@@ -319,19 +319,19 @@ int cmd_maintenance(MaintJob job, const char *log_file)
 
     switch (job) {
     case MaintJob::populate:
-        populate();
+        game().populator.populate();
         break;
     case MaintJob::remove:
-        pop_remove();
+        game().populator.remove();
         break;
     case MaintJob::wipe:
-        pop_wipe();
+        game().populator.wipe();
         break;
     case MaintJob::lights:
-        init_lights();
+        game().populator.init_lights();
         break;
     case MaintJob::skills:
-        pop_skill();
+        game().populator.update_skills();
         break;
     }
     storage().close();

@@ -25,10 +25,6 @@
 
 #include "characterize.h"
 
-/* populate.cpp, not in a header */
-void reset_char(int n);
-void reset_item(int n);
-
 namespace {
 
 void fold_log(Digest &d, const std::string &file)
@@ -214,7 +210,7 @@ TEST_CASE("characterize: populate's bonus items")
     for (int p : points) {
         for (int round = 0; round < 500; round++) {
             world.chars[cn].points_tot = p;
-            int in = pop_create_bonus(cn, 10 + round % 3);
+            int in = game().populator.bonus_item(Character(cn)).nr();
             d.add(in);
             if (in) {
                 fold_bytes(d, &world.items[in], sizeof(world.items[in]));
@@ -232,7 +228,7 @@ TEST_CASE("characterize: populate's bonus items")
     for (int p : belt_points) {
         for (int round = 0; round < (p > 8000000 ? 400 : 25); round++) {
             world.chars[cn].points_tot = p;
-            int in = pop_create_bonus_belt(cn);
+            int in = game().populator.bonus_belt(Character(cn)).nr();
             d.add(in);
             if (in) {
                 fold_bytes(d, &world.items[in], sizeof(world.items[in]));
@@ -300,7 +296,7 @@ TEST_CASE("characterize: populate's character resets")
     order.insert(order.end(), none.begin(), none.end());
     order.insert(order.end(), many.begin(), many.end());
     for (int n : order) {
-        reset_char(n);
+        game().populator.reset_char(n);
         if (n > 0 && n < MAXTCHARS) {
             d.add(world.char_templates[n].points_tot);
         }
@@ -341,9 +337,9 @@ TEST_CASE("characterize: populate's item resets")
     order.insert(order.end(), fixed.begin(), fixed.end());
     order.insert(order.end(), take.begin(), take.end());
     for (int n : order) {
-        reset_item(n);
+        game().populator.reset_item(n);
     }
-    reset_changed_items();
+    game().populator.reset_changed_items();
     fold_world(d);
     fold_log(d, file);
     CHECK(d.h == 3185683196294086729ULL);
@@ -390,7 +386,7 @@ TEST_CASE("characterize: populate's tick")
             world.globals->reset_char = 1;
             world.globals->reset_item = 1;
         }
-        pop_tick();
+        game().populator.tick();
         fold_records(d, world.effects);
         d.add(world.globals->reset_char);
         d.add(world.globals->reset_item);
@@ -418,7 +414,7 @@ TEST_CASE("characterize: populate's reset of everything")
         }
     }
     world.item_templates[gate].driver = IDR_LAB13GATE1;
-    pop_reset_all();
+    game().populator.reset_all();
     fold_world(d);
     fold_log(d, file);
     CHECK(d.h == 17645351108024111812ULL);
@@ -434,7 +430,7 @@ TEST_CASE("characterize: populate's remove and populate")
     Rng r(16);
 
     /* populate on the world as it is: most templates have an instance */
-    populate();
+    game().populator.populate();
     fold_world(d);
     CHECK(d.h != 0);
 
@@ -477,10 +473,10 @@ TEST_CASE("characterize: populate's remove and populate")
     world.items[1].y = 330;
     world.map[320 + 330 * MAPX].it = 1;
 
-    pop_remove();
+    game().populator.remove();
     fold_world(d);
     CHECK(d.h != 0);
-    populate();
+    game().populator.populate();
     fold_world(d);
     fold_log(d, file);
     CHECK(d.h == 17793227917543033875ULL);
@@ -494,7 +490,7 @@ TEST_CASE("characterize: populate's wipe")
 
     world.globals->online_per_hour[23] = 7;
     world.globals->uptime = 99;
-    pop_wipe();
+    game().populator.wipe();
     fold_world(d);
     CHECK(d.h == 14603604245784160470ULL);
 }
@@ -528,7 +524,7 @@ TEST_CASE("characterize: populate's skills and lights")
             }
         }
     }
-    pop_skill();
+    game().populator.update_skills();
     for (int cn : the_players()) {
         fold_char(d, cn);
     }
@@ -558,7 +554,7 @@ TEST_CASE("characterize: populate's skills and lights")
     world.items[1].active = 0;
     world.items[1].light[0] = 40;
     world.map[330 + 340 * MAPX].it = 1;
-    init_lights();
+    game().populator.init_lights();
     fold_records(d, world.map);
     fold_log(d, file);
     CHECK(d.h == 18425399127370687135ULL);

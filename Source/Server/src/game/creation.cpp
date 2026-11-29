@@ -586,9 +586,9 @@ Npc Npc::spawn(int n, int drop)
         for (m = 0; m < 40; m++) {
             if (c->item[m] == 0 && hasitems) {
                 // this check placed here for speed reasons
-                // they are the same as in pop_create_bonus_belt()
+                // they are the same as in Populator::bonus_belt()
                 if (RANDOM(chance) == 0) {
-                    tmp = pop_create_bonus(cn, chance);
+                    tmp = game().populator.bonus_item(c).nr();
                     if (tmp) {
                         Item(tmp)->carried = cn;
                         c->item[m] = tmp;
@@ -605,7 +605,7 @@ Npc Npc::spawn(int n, int drop)
                 //	item will be created with chance 1 from 10000
                 // this check placed here for speed reasons
                 if (RANDOM(10000) == 0) {
-                    tmp = pop_create_bonus_belt(cn);
+                    tmp = game().populator.bonus_belt(c).nr();
                     if (tmp) {
                         Item(tmp)->carried = cn;
                         c->item[m] = tmp;

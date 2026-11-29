@@ -419,7 +419,7 @@ void Game::tick_world(void)
     unsigned long long prof;
 
     prof = game().profiler.start();
-    pop_tick();
+    game().populator.tick();
     game().profiler.stop(13, prof);
     prof = game().profiler.start();
     game().effect_ticker.tick();

@@ -12,8 +12,9 @@
  * game's subsystems are its members (the pathfinder, the item pool, the
  * ban list, the name filter, lab 9's riddles, sight and movement, the map (lights, stepping on tiles), the
  * command and packet counts, the tick counters, the profiler, the message
- * of the day, build mode and the pentagram quest so far; more of the old file-level state moves in step
- * by step). The world is still the global `world` (world.h).
+ * of the day, build mode, the pentagram quest, what clients are shown and send, logging in, the
+ * connections, the world's population (respawns and the world jobs), and the effects', items' and
+ * time-of-day ticks). The world is still the global `world` (world.h).
  */
 #ifndef OPENMERC_GAME_H
 #define OPENMERC_GAME_H
@@ -38,6 +39,7 @@
 #include "game/command_parser.h"
 #include "game/login_flow.h"
 #include "net/netserver.h"
+#include "game/populator.h"
 #include "game/items/item_ticker.h"
 #include "game/effect_ticker.h"
 #include "game/global_tick.h"
@@ -127,6 +129,7 @@ class Game {
     ViewSync view;
     CommandParser client_commands;
     LoginFlow login;
+    Populator populator;
     GlobalTick global_tick;
     EffectTicker effect_ticker;
     ItemTicker item_ticker;

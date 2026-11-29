@@ -17,6 +17,7 @@
 #include "storage/content.h"
 #include "core/server.h"
 #include "app/app.h"
+#include "app/game.h"
 #include "storage/storage.h"
 
 namespace fs = std::filesystem;
@@ -668,7 +669,7 @@ int cmd_load_content(const char *dir_arg)
         i_changed++;
     }
     if (i_changed || i_removed || m_changed) {
-        init_lights(); /* item lights and indoor daylight from the new state */
+        game().populator.init_lights(); /* item lights and indoor daylight from the new state */
         printf("\n");
     }
     storage().close();

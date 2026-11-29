@@ -15,7 +15,7 @@ src/core/entity/item.h items 2
 src/core/entity/templates.h chars 2
 src/core/entity/templates.h items 2
 src/core/entity/tile.h map 2
-src/core/funcs.h intcn 120
+src/core/funcs.h intcn 118
 src/core/helper.cpp chars 39
 src/core/helper.cpp items 95
 src/core/helper.cpp map 1
@@ -103,8 +103,7 @@ src/game/placement.cpp map 12
 src/game/populate.cpp chars 62
 src/game/populate.cpp items 227
 src/game/populate.cpp map 13
-src/game/populate.cpp intcn 2
-src/game/populate.cpp static 8
+src/game/populate.cpp static 7
 src/game/skills/skill_driver.cpp chars 110
 src/game/skills/skill_driver.cpp items 108
 src/game/skills/skill_driver.cpp map 1

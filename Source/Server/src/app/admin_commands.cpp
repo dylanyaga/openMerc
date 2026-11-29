@@ -230,7 +230,7 @@ int cmd_init(const char *dest, const char *from)
         ret = cmd_load_content((src / "content").c_str());
     }
     if (ret == 0 && loaded_world()) {
-        populate();
+        game().populator.populate();
         storage().close();
     } else if (ret == 0) {
         ret = 1;

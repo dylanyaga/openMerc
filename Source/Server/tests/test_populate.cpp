@@ -11,6 +11,7 @@
 #include "core/itemdrivers.h"
 #include "core/effects.h"
 #include "core/chardata.h"
+#include "app/game.h"
 
 /* every item a character carries, wears, casts or keeps in a depot */
 static std::set<int> items_of(int cn)
@@ -93,7 +94,7 @@ TEST_CASE("remove: the players and their items stay, the NPCs and loose items go
     world.chars[players[0]].data[CHD_COMPANION] = npc; // a link that must not survive
     world.chars[players[0]].attack_cn = npc;
 
-    pop_remove();
+    game().populator.remove();
 
     for (n = 1; n < MAXCHARS; n++) {
         if (world.chars[n].used == USE_EMPTY) {
@@ -142,7 +143,7 @@ TEST_CASE("remove: the players and their items stay, the NPCs and loose items go
     /* populate: every kind of NPC that lived before and respawns by itself gets
 	   its respawn timer again (the others, e.g. what spawner items make, come
 	   back the way they came, as in a fresh world) */
-    populate();
+    game().populator.populate();
     std::set<int> timers;
     for (n = 1; n < MAXEFFECT; n++) {
         if (world.effects[n].used != USE_EMPTY && world.effects[n].type == FX_RESPAWNTIMER) {

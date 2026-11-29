@@ -1345,7 +1345,7 @@ static void cmd_leave(Character c, CommandArgs &a)
 
 static void cmd_light(Character c, CommandArgs &a)
 {
-    init_lights();
+    game().populator.init_lights();
 }
 
 static void cmd_look(Character c, CommandArgs &a)

@@ -19,8 +19,9 @@
 #include "core/raise_cost.h"
 #include "game/npc/driver.h"
 #include "app/game.h"
+#include "game/populator.h"
 
-void init_lights(void)
+void Populator::init_lights(void)
 {
     int x, y, in, m, cnt1 = 0, cnt2 = 0;
 
@@ -61,12 +62,13 @@ void init_lights(void)
     }
 }
 
-int pop_create_bonus(int cn, int chance)
+Item Populator::bonus_item(Character c)
 {
+    int cn = c.nr();
     int n;
 
     // this check removed from here for speed reasons
-    // they are the same as in pop_create_bonus_belt()
+    // they are the same as in bonus_belt()
     // if (RANDOM(chance)) return 0;
 
     if (world.chars[cn].points_tot > 20000000) {
@@ -136,12 +138,13 @@ int pop_create_bonus(int cn, int chance)
         chlog(cn, "got %s (t=%d)", world.items[n].name, world.items[n].temp);
     }
 
-    return n;
+    return Item(n);
 }
 
 /*	Added by SoulHunter  04.04.2000	*/
-int pop_create_bonus_belt(int cn)
+Item Populator::bonus_belt(Character c)
 {
+    int cn = c.nr();
     int n = 1106; // value to store id-number of created belt
                   // at start it contains template of 'rainbow_belt'
     int i, j;
@@ -158,12 +161,12 @@ int pop_create_bonus_belt(int cn)
     // MAX_SKILLS = rank
     rank = Character(cn).rank(); // private wont get this belt
     if (!rank) {
-        return 0; //
+        return Item(); //
     }
     if (n) {
         n = Item::create(n).nr(); // creating belt from template
         if (!n) {
-            return 0; // return if failed
+            return Item(); // return if failed
         }
         // problem is if we keep template for newly created and
         // then changed item, it sometimes doesnt keep changes
@@ -478,11 +481,11 @@ int pop_create_bonus_belt(int cn)
         }
     }
 
-    return n;
+    return Item(n);
 }
 /*	--end	*/
 
-void reset_char(int n)
+void Populator::reset_char(int n)
 {
     int cn, m, z, pts = 0, cnt = 0;
 
@@ -576,7 +579,7 @@ void reset_char(int n)
     }
 }
 
-int skillcost(int val, int dif, int start)
+static int skillcost(int val, int dif, int start)
 {
     int n, p = 0;
 
@@ -587,7 +590,7 @@ int skillcost(int val, int dif, int start)
     return p;
 }
 
-void pop_skill(void)
+void Populator::update_skills(void)
 {
     int cn, n, t, p;
 
@@ -619,7 +622,7 @@ void pop_skill(void)
     xlog("Changed Skills.");
 }
 
-void reset_item(int n)
+void Populator::reset_item(int n)
 {
     int in;
     struct item tmp;
@@ -665,7 +668,7 @@ void reset_item(int n)
     }
 }
 
-void reset_changed_items(void)
+void Populator::reset_changed_items(void)
 {
     static int changelist[] = {};
     int n;
@@ -677,9 +680,8 @@ void reset_changed_items(void)
 
 #define RESETTICKER (TICKS * 60)
 
-void pop_tick(void)
+void Populator::tick(void)
 {
-    static int last_reset = 0;
     int nr;
 
     if (world.globals->ticker - last_reset >= RESETTICKER) // reset one character per minute
@@ -702,7 +704,7 @@ void pop_tick(void)
     }
 }
 
-void pop_reset_all(void)
+void Populator::reset_all(void)
 {
     int n;
 
@@ -719,7 +721,7 @@ void pop_reset_all(void)
     }
 }
 
-void pop_wipe(void)
+void Populator::wipe(void)
 {
     int n;
 
@@ -799,7 +801,7 @@ static unsigned short remove_unlink(unsigned short cn, const std::vector<bool> &
    be taken) and short visual effects stay. `populate` brings the NPCs back.
    (The original saved the players to files in .tmp/ for a pop_load that was
    never finished; this does the whole job in the world.) */
-void pop_remove(void)
+void Populator::remove(void)
 {
     std::vector<bool> char_gone(MAXCHARS), item_keep(MAXITEM);
     int n, m, in, chars = 0, items = 0, effects = 0;
@@ -937,7 +939,7 @@ void pop_remove(void)
          chars, items, effects);
 }
 
-void populate(void)
+void Populator::populate(void)
 {
     int n, m;
 

@@ -4,10 +4,16 @@
  */
 #include "testutil.h"
 
+#include <string.h>
+
 #include <string>
 
 #include "core/server.h"
+#include "core/funcs.h"
 #include "game/skills/ability.h"
+#include "app/game.h"
+
+#include "characterize.h"
 
 TEST_CASE("skills: spells need magic, repair and warcry don't")
 {
@@ -50,4 +56,58 @@ TEST_CASE("skills: passive skills explain themselves; others can't be used")
     CHECK(ability(SK_WARCRY2) == nullptr);
     CHECK(ability(-1) == nullptr);
     CHECK(spell(SK_HAND) == nullptr);
+}
+
+TEST_CASE("skills: dispelling one's own spell updates the caster at once")
+{
+    OpenWorld w;
+    srandom(5);
+    game().item_pool.init();
+    ensure_see_map();
+
+    const int litan = 1344, in = STATS_ITEM1 + 300;
+    int m0 = 0; /* a free tile well inside the map, lit */
+    for (int m = 80 * MAPX; m < (MAPY - 80) * MAPX && !m0; m++) {
+        if (m % MAPX >= 80 && m % MAPX < MAPX - 80 && free_tile(m)) {
+            m0 = m;
+        }
+    }
+    REQUIRE(m0);
+    for (int y = m0 / MAPX - 3; y <= m0 / MAPX + 3; y++) {
+        for (int x = m0 % MAPX - 3; x <= m0 % MAPX + 3; x++) {
+            world.map[x + y * MAPX].light = 200;
+        }
+    }
+    stand(litan, m0 % MAPX, m0 / MAPX);
+    Rng r(1);
+    craft_item(in, r, SK_BLESS, IF_SPELL);
+    world.items[in].power = 1;
+    world.items[in].carried = litan;
+    const struct character saved = world.chars[litan];
+
+    bool removed = false;
+    for (int tries = 0; tries < 50 && !removed; tries++) { /* a cast fails one time in 20 */
+        world.chars[litan] = saved;
+        struct character &me = world.chars[litan];
+        memset(me.spell, 0, sizeof(me.spell));
+        me.spell[0] = in;
+        me.skill[SK_DISPEL][0] = 100;
+        me.skill[SK_DISPEL][5] = 250;
+        me.a_mana = 200 * 1000;
+        me.skill_target1 = 0;
+        me.flags &= ~CF_UPDATE;
+        world.chars[0].flags &= ~CF_UPDATE;
+        world.items[in].used = USE_ACTIVE;
+
+        skill_driver(litan, SK_DISPEL);
+        removed = world.items[in].used == USE_EMPTY; /* the exhaustion spell then takes its slot */
+    }
+    REQUIRE(removed);
+    bool caster_updated = world.chars[litan].flags & CF_UPDATE;
+    bool nobody_updated = world.chars[0].flags & CF_UPDATE;
+    CHECK(caster_updated);
+    CHECK_FALSE(nobody_updated);
+    for (int n = 0; n < 20; n++) {
+        CHECK(v(world.chars[litan].spell[n]) != in);
+    }
 }

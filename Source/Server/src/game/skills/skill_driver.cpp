@@ -1820,7 +1820,7 @@ void DispelSpell::use(Character c) const
         Item gone((int)c->spell[nr]);
         gone->used = USE_EMPTY;
         c->spell[nr] = 0;
-        Character().update(); /* (sic: not the caster; as in the original) */
+        c.update();
 
         c.log(1, "%s has been removed.\n", gone->name);
         char_play_sound(c.nr(), c->sound + 1, -150, 0);

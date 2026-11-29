@@ -1,5 +1,6 @@
 /*
- * Characterisation test for NPC chat (talk.cpp npc_hear and its answers):
+ * Characterisation test for NPC chat (game/npc/conversation.cpp, was talk.cpp
+ * npc_hear and its answers):
  * a player says each row of the keyword table to NPCs that know it, in
  * many spellings (only the essential words, extra words, fill words,
  * synonyms, upper case, ! and ?, the NPC's name), and some made-up
@@ -25,7 +26,7 @@
 #include "core/funcs.h"
 #include "app/game.h"
 #include "app/app.h"
-#include "game/npc/talk.h"
+#include "game/npc/conversation.h"
 
 #include "characterize.h"
 
@@ -33,11 +34,11 @@ namespace {
 
 const int dorun = 1, litan = 1344;
 
-std::vector<TalkRow> the_rows(void)
+std::vector<Conversation::Row> the_rows(void)
 {
-    std::vector<TalkRow> rows;
-    TalkRow row;
-    for (int n = 0; talk_row(n, row); n++) {
+    std::vector<Conversation::Row> rows;
+    Conversation::Row row;
+    for (int n = 0; Conversation::row(n, row); n++) {
         rows.push_back(row);
     }
     return rows;
@@ -51,7 +52,7 @@ void lift(int cn)
     }
 }
 
-bool knows(int cn, const TalkRow &row)
+bool knows(int cn, const Conversation::Row &row)
 {
     const struct character &c = world.chars[cn];
     return c.data[NPD_KNOWLEDGE] >= row.value &&
@@ -79,7 +80,7 @@ struct Words {
     bool question = false, exclam = false, name = false;
 };
 
-Words words_of(const TalkRow &row)
+Words words_of(const Conversation::Row &row)
 {
     Words w;
     for (int m = 0; row.words[m]; m++) {
@@ -115,7 +116,7 @@ std::string join(const std::vector<std::string> &v)
 }
 
 /* the spellings of one row said to an NPC called <name> */
-std::vector<std::string> sentences(const TalkRow &row, const std::string &name, Rng &r)
+std::vector<std::string> sentences(const Conversation::Row &row, const std::string &name, Rng &r)
 {
     Words w = words_of(row);
     std::string marks = std::string(w.question ? "?" : "") + (w.exclam ? "!" : "");
@@ -182,7 +183,7 @@ struct Chat {
         Saved a = save(npc), b = save(dorun), c = save(litan);
         char buf[300];
         snprintf(buf, sizeof(buf), "%s", text.c_str());
-        npc_hear(npc, dorun, buf);
+        Character(npc).hear(Character(dorun), buf);
         d.add((long long)text.size());
         for (char ch : text) {
             d.add(ch);
@@ -260,7 +261,7 @@ unsigned long long every_row(void)
     setup(71);
     Digest d;
     Rng r(0x7a1c);
-    std::vector<TalkRow> rows = the_rows();
+    std::vector<Conversation::Row> rows = the_rows();
     REQUIRE(rows.size() > 200);
     std::vector<int> npcs = chars_where(is_npc, 2000);
     REQUIRE(npcs.size() > 100);
@@ -272,7 +273,7 @@ unsigned long long every_row(void)
         ls.attach(dorun);
         Chat chat{d, ls};
         for (size_t n = 0; n < rows.size(); n++) {
-            const TalkRow &row = rows[n];
+            const Conversation::Row &row = rows[n];
             std::vector<int> who;
             for (int cn : npcs) {
                 if (knows(cn, row) && who.size() < 2) {
@@ -330,7 +331,7 @@ unsigned long long every_row(void)
             chat.say(npc, s);
         }
         for (int k = 0; k < 120; k++) {
-            const TalkRow &a = rows[r.next((int)rows.size())], &b = rows[r.next((int)rows.size())];
+            const Conversation::Row &a = rows[r.next((int)rows.size())], &b = rows[r.next((int)rows.size())];
             Words wa = words_of(a), wb = words_of(b);
             std::vector<std::string> mix = wa.all;
             for (auto &x : wb.all) {
@@ -355,7 +356,7 @@ unsigned long long special_rows(void)
     setup(73);
     Digest d;
     Rng r(0x5bec);
-    std::vector<TalkRow> rows = the_rows();
+    std::vector<Conversation::Row> rows = the_rows();
     std::vector<int> npcs = chars_where(is_npc, 2000);
     REQUIRE(npcs.size() > 100);
 
@@ -402,7 +403,7 @@ unsigned long long special_rows(void)
         ls.attach(dorun);
         Chat chat{d, ls};
         for (size_t n = 0; n < rows.size(); n++) {
-            const TalkRow &row = rows[n];
+            const Conversation::Row &row = rows[n];
             if (!row.special) {
                 continue;
             }

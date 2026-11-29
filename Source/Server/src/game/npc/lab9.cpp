@@ -432,7 +432,7 @@ static const struct bank {
                   {23, 787, 1088, 19, 803}};
 
 /* Called by do_say() to check for a spoken riddle answer.
-   This does not fit in very well with npc_hear(). */
+   This does not fit in very well with Character::hear() (game/npc/conversation.cpp). */
 bool Riddles::hear(Character speaker, const char *text)
 {
     int cn = speaker.nr();

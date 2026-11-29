@@ -201,7 +201,6 @@ int is_scroll(int in);
 int is_unique(int in);
 
 // --- talk ---
-void npc_hear(int cn, int co, const char *text);
 void strlower(char *str);
 
 // --- area ---

@@ -240,6 +240,9 @@ class Character {
        reacts, else it fights back when hit or missed (was do_notify_char
        and driver_msg) */
     void notify(int type, int dat1, int dat2, int dat3, int dat4) const;
+    /* an NPC hears speaker say text and may answer (game/npc/conversation.cpp,
+       class Conversation; was npc_hear) */
+    void hear(Character speaker, const char *text) const;
     /* an NPC calls for help with its NPD_SHOUTCODE: to the three nearest
 	   NPCs with that NPD_HELPCODE when the code is 3, else to all of them
 	   (was do_npc_shout; costly: it looks at every character) */

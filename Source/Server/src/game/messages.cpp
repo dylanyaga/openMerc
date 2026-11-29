@@ -286,7 +286,7 @@ void Map::area_say(Character speaker, int xs, int ys, const char *msg) const
     }
     for (j = 0; j < cnt; j++) {
         if (npcs[j].sees(speaker)) {
-            npc_hear(npcs[j].nr(), speaker.nr(), msg);
+            npcs[j].hear(speaker, msg);
         }
     }
     game().profiler.stop(3, prof);

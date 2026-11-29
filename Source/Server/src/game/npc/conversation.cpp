@@ -12,7 +12,7 @@
 #include <string.h>
 
 #include "core/server.h"
-#include "game/npc/talk.h"
+#include "game/npc/conversation.h"
 
 // You HAVE to use DO_SAYX! not DO_SAY!!
 
@@ -25,10 +25,10 @@ void strlower(char *a)
 }
 
 // these words are ignore
-const char *fillword[] = {"the",  "a", "an",   "do",  "'",  "of", "is",    "that", "those", "these",
-                          "they", "-", "does", "can", "oh", "me", "about", "to",   "if",    "for"};
+static const char *const fillword[] = {"the",  "a", "an",   "do",  "'",  "of", "is",    "that", "those", "these",
+                                       "they", "-", "does", "can", "oh", "me", "about", "to",   "if",    "for"};
 
-int is_fillword(char *a)
+int Conversation::is_fillword(char *a)
 {
     int n;
 
@@ -42,7 +42,7 @@ int is_fillword(char *a)
 }
 
 // left word is changed into right word before parsing the text
-const char *syn[] = {
+static const char *const syn[] = {
         "1",         "one",    "2",           "two",        "3",         "three",      "4",        "four",
         "5",         "five",   "6",           "six",        "7",         "seven",      "8",        "eight",
         "9",         "nine",   "whats",       "what",       "which",     "what",       "wheres",   "where",
@@ -57,7 +57,7 @@ const char *syn[] = {
         "quit",      "exit",   "leave",       "exit",       "ratlings",  "ratling",    "eyes",     "eye",
         "helmet",    "helm",   "shadows",     "shadow",     "poems",     "poem"};
 
-void replace_synonym(char *a)
+void Conversation::replace_synonym(char *a)
 {
     int n;
 
@@ -140,7 +140,7 @@ struct know {
 
 #define AR_ALL 12345
 
-struct know know[] = {
+static const struct know know[] = {
         {{"!where", "!tavern", "?", NULL},
          0,
          AR_ASTON,
@@ -1280,7 +1280,7 @@ struct know know[] = {
         {{"!riddle", NULL}, 10, AR_RIDDLE5, 913, RIDDLE_TEXT, 0},
         {{"!riddles", NULL}, 10, AR_RIDDLE5, 913, RIDDLE_TEXT, 0}};
 
-bool talk_row(int n, TalkRow &row)
+bool Conversation::row(int n, Row &row)
 {
     if (n < 0 || n >= (int)(sizeof(know) / sizeof(know[0]))) {
         return false;
@@ -1294,8 +1294,10 @@ bool talk_row(int n, TalkRow &row)
     return true;
 }
 
-int obey(int cn, int co)
+int Conversation::obey(Character npc, Character speaker)
 {
+    int cn = npc.nr(), co = speaker.nr();
+
     if (world.chars[cn].data[CHD_MASTER] == co) {
         return 1;
     }
@@ -1305,11 +1307,13 @@ int obey(int cn, int co)
     return 0;
 }
 
-void answer_spellinfo(int cn, int co)
+void Conversation::answer_spellinfo(Character npc, Character speaker, const char *text, int nr)
 {
+    int cn = npc.nr();
+
     int n, in, found = 0;
 
-    if (obey(cn, co) == 1) {
+    if (obey(npc, speaker) == 1) {
         for (n = 0; n < 20; n++) {
             if ((in = world.chars[cn].spell[n])) {
                 do_sayx(cn, "%s, for %dm %ds.", world.items[in].name, world.items[in].active / (18 * 60),
@@ -1323,9 +1327,11 @@ void answer_spellinfo(int cn, int co)
     }
 }
 
-void answer_transfer(int cn, int co)
+void Conversation::answer_transfer(Character npc, Character speaker, const char *text, int nr)
 {
-    if (obey(cn, co) == 1) {
+    int cn = npc.nr(), co = speaker.nr();
+
+    if (obey(npc, speaker) == 1) {
         do_sayx(cn, "I'd prefer to die in battle, %s. But I shall obey my master.", world.chars[co].name);
         Character(co).give_exp(world.chars[cn].data[NPD_EXP], 1, -1);
         fx_add_effect(FX_GOODMAGIC, 0, world.chars[co].x, world.chars[co].y, 0);
@@ -1335,11 +1341,13 @@ void answer_transfer(int cn, int co)
     }
 }
 
-void answer_follow(int cn, int co)
+void Conversation::answer_follow(Character npc, Character speaker, const char *text, int nr)
 {
+    int cn = npc.nr(), co = speaker.nr();
+
     int n;
 
-    if (obey(cn, co) == 1) {
+    if (obey(npc, speaker) == 1) {
         for (n = 80; n < 92; n++) {
             world.chars[cn].data[n] = 0;
         }
@@ -1355,11 +1363,13 @@ void answer_follow(int cn, int co)
     }
 }
 
-void answer_wait(int cn, int co)
+void Conversation::answer_wait(Character npc, Character speaker, const char *text, int nr)
 {
+    int cn = npc.nr(), co = speaker.nr();
+
     int n;
 
-    if (obey(cn, co) == 1) {
+    if (obey(npc, speaker) == 1) {
         for (n = 80; n < 92; n++) {
             world.chars[cn].data[n] = 0;
         }
@@ -1377,11 +1387,13 @@ void answer_wait(int cn, int co)
     }
 }
 
-void answer_stop(int cn, int co)
+void Conversation::answer_stop(Character npc, Character speaker, const char *text, int nr)
 {
+    int cn = npc.nr(), co = speaker.nr();
+
     int n;
 
-    if (obey(cn, co)) {
+    if (obey(npc, speaker)) {
         for (n = 80; n < 92; n++) {
             world.chars[cn].data[n] = 0;
         }
@@ -1397,9 +1409,11 @@ void answer_stop(int cn, int co)
     }
 }
 
-void answer_move(int cn, int co)
+void Conversation::answer_move(Character npc, Character speaker, const char *text, int nr)
 {
-    if (obey(cn, co)) {
+    int cn = npc.nr(), co = speaker.nr();
+
+    if (obey(npc, speaker)) {
         world.chars[cn].attack_cn = 0;
         world.chars[cn].goto_x = world.chars[cn].x + 4 - RANDOM(9);
         world.chars[cn].goto_y = world.chars[cn].y + 4 - RANDOM(9);
@@ -1409,12 +1423,14 @@ void answer_move(int cn, int co)
     }
 }
 
-void answer_attack(int cn, int co, const char *text)
+void Conversation::answer_attack(Character npc, Character speaker, const char *text, int nr)
 {
+    int cn = npc.nr(), co = speaker.nr();
+
     int n, best = 9999, bestn = 0, dist, idx;
     char name[50];
 
-    if (obey(cn, co)) {
+    if (obey(npc, speaker)) {
         while (isalpha(*text)) {
             text++;
         }
@@ -1471,8 +1487,10 @@ void answer_attack(int cn, int co, const char *text)
     }
 }
 
-void answer_quiet(int cn, int co)
+void Conversation::answer_quiet(Character npc, Character speaker, const char *text, int nr)
 {
+    int cn = npc.nr(), co = speaker.nr();
+
     if (!world.chars[cn].data[CHD_TALKATIVE]) {
         world.chars[cn].data[CHD_TALKATIVE] = world.char_templates[world.chars[cn].temp].data[CHD_TALKATIVE];
         do_sayx(cn, "Thank you, %s, for letting me talk again!", world.chars[co].name);
@@ -1482,8 +1500,10 @@ void answer_quiet(int cn, int co)
     }
 }
 
-void answer_health(int cn, int co)
+void Conversation::answer_health(Character npc, Character speaker, const char *text, int nr)
 {
+    int cn = npc.nr(), co = speaker.nr();
+
     if (world.chars[cn].a_hp > world.chars[cn].hp[5] * 550) {
         do_sayx(cn, "I'm fine, %s.", world.chars[co].name);
     } else if (world.chars[cn].a_hp > world.chars[cn].hp[5] * 250) {
@@ -1493,8 +1513,10 @@ void answer_health(int cn, int co)
     }
 }
 
-void answer_shop(int cn, int co)
+void Conversation::answer_shop(Character npc, Character speaker, const char *text, int nr)
 {
+    int cn = npc.nr(), co = speaker.nr();
+
     if (world.chars[cn].flags & CF_MERCHANT) {
         do_sayx(cn, "Hold down ALT and right click on me to buy or sell, %s.", world.chars[co].name);
     } else {
@@ -1502,8 +1524,10 @@ void answer_shop(int cn, int co)
     }
 }
 
-void answer_greeting(int cn, int co)
+void Conversation::answer_greeting(Character npc, Character speaker, const char *text, int nr)
 {
+    int cn = npc.nr(), co = speaker.nr();
+
     /*	changed by SoulHunter 25.04.2000	*/
     /*	simplified by DB 1.5.2000 */
     if (world.chars[cn].text[2][0] && world.chars[cn].text[2][0] != '#') {
@@ -1518,26 +1542,34 @@ void answer_greeting(int cn, int co)
     /*	--end	*/
 }
 
-void answer_whoami(int cn, int co)
+void Conversation::answer_whoami(Character npc, Character speaker, const char *text, int nr)
 {
+    int cn = npc.nr();
+
     do_sayx(cn, "I am %s.", world.chars[cn].name);
 }
 
-void answer_where(int cn, int co)
+void Conversation::answer_where(Character npc, Character speaker, const char *text, int nr)
 {
+    int cn = npc.nr();
+
     do_sayx(cn, "%s", get_area(cn, 1));
 }
 
-void answer_time(int cn, int co)
+void Conversation::answer_time(Character npc, Character speaker, const char *text, int nr)
 {
+    int cn = npc.nr();
+
     do_sayx(cn, "Today is the %d%s%s%s%s day of the Year %d. It is %d:%02d Astonian Standard Time.\n",
             world.globals->mdday, world.globals->mdday == 1 ? "st" : "", world.globals->mdday == 2 ? "nd" : "",
             world.globals->mdday == 3 ? "rd" : "", world.globals->mdday > 3 ? "th" : "", world.globals->mdyear,
             world.globals->mdtime / 3600, (world.globals->mdtime / 60) % 60);
 }
 
-int stronghold_points(int cn)
+int Conversation::stronghold_points(Character c)
 {
+    int cn = c.nr();
+
     return world.chars[cn].data[CHD_BSKILLS_BELOW] / 25 + // kills below rank
            world.chars[cn].data[CHD_BSKILLS_AT] +         // kills at rank
            world.chars[cn].data[CHD_BSKILLS_ABOVE] * 2 +  // kills above rank
@@ -1545,26 +1577,32 @@ int stronghold_points(int cn)
            world.chars[cn].data[CHD_BSPOINTS];
 }
 
-int stronghold_exp_per_pt(int cn)
+int Conversation::stronghold_exp_per_pt(Character c)
 {
+    int cn = c.nr();
+
     return min(125, max(1, world.chars[cn].points_tot / 45123));
 }
 
-void answer_points(int cn, int co, int nr)
+void Conversation::answer_points(Character npc, Character speaker, const char *text, int nr)
 {
+    int cn = npc.nr();
+
     int exp, pts;
 
-    exp = stronghold_exp_per_pt(co);
-    pts = stronghold_points(co);
+    exp = stronghold_exp_per_pt(speaker);
+    pts = stronghold_points(speaker);
 
     do_sayx(cn, know[nr].answer, pts, exp);
 }
 
-void answer_buygold(int cn, int co)
+void Conversation::answer_buygold(Character npc, Character speaker, const char *text, int nr)
 {
+    int cn = npc.nr(), co = speaker.nr();
+
     int pts;
 
-    pts = stronghold_points(co);
+    pts = stronghold_points(speaker);
     pts = min(100, pts);
 
     if (pts < 1) {
@@ -1579,11 +1617,13 @@ void answer_buygold(int cn, int co)
     chlog(co, "bought gold from cityguard (%d pts)", pts);
 }
 
-void answer_buyhealth(int cn, int co)
+void Conversation::answer_buyhealth(Character npc, Character speaker, const char *text, int nr)
 {
+    int cn = npc.nr(), co = speaker.nr();
+
     int pts, in;
 
-    pts = stronghold_points(co);
+    pts = stronghold_points(speaker);
     if (pts < 6) {
         do_sayx(cn, "But you don't have enough points to spend, %s!", world.chars[co].name);
         return;
@@ -1597,11 +1637,13 @@ void answer_buyhealth(int cn, int co)
     chlog(co, "bought healing potion from cityguard");
 }
 
-void answer_buymana(int cn, int co)
+void Conversation::answer_buymana(Character npc, Character speaker, const char *text, int nr)
 {
+    int cn = npc.nr(), co = speaker.nr();
+
     int pts, in;
 
-    pts = stronghold_points(co);
+    pts = stronghold_points(speaker);
     if (pts < 9) {
         do_sayx(cn, "But you don't have enough points to spend, %s!", world.chars[co].name);
         return;
@@ -1615,12 +1657,14 @@ void answer_buymana(int cn, int co)
     chlog(co, "bought mana potion from cityguard");
 }
 
-void answer_buyexp(int cn, int co)
+void Conversation::answer_buyexp(Character npc, Character speaker, const char *text, int nr)
 {
+    int cn = npc.nr(), co = speaker.nr();
+
     int exp, pts;
 
-    pts = stronghold_points(co);
-    exp = stronghold_exp_per_pt(co);
+    pts = stronghold_points(speaker);
+    exp = stronghold_exp_per_pt(speaker);
 
     if (pts < 1) {
         do_sayx(cn, "But you don't have any points to spend, %s!", world.chars[co].name);
@@ -1638,80 +1682,37 @@ void answer_buyexp(int cn, int co)
     chlog(co, "bought %d exps from cityguard (%d pts)", pts * exp, pts);
 }
 
-void special_answer(int cn, int co, int spec, const char *word, int nr)
+/* the special answers by the know rows' special code (was special_answer's switch, same order) */
+const Conversation::Answer Conversation::answers[] = {
+        {HEALTH, &Conversation::answer_health},     {SHOP, &Conversation::answer_shop},
+        {GREET, &Conversation::answer_greeting},    {WHOAMI, &Conversation::answer_whoami},
+        {WHERE, &Conversation::answer_where},       {STOP, &Conversation::answer_stop},
+        {MOVE, &Conversation::answer_move},         {ATTACK, &Conversation::answer_attack},
+        {WAIT, &Conversation::answer_wait},         {FOLLOW, &Conversation::answer_follow},
+        {TIME, &Conversation::answer_time},         {POINTS, &Conversation::answer_points},
+        {BUYGOLD, &Conversation::answer_buygold},   {BUYHEALTH, &Conversation::answer_buyhealth},
+        {BUYMANA, &Conversation::answer_buymana},   {BUYEXP, &Conversation::answer_buyexp},
+        {TRANSFER, &Conversation::answer_transfer}, {SPELLINFO, &Conversation::answer_spellinfo},
+        {QUIET, &Conversation::answer_quiet},
+};
+
+void Conversation::special_answer(Character npc, Character speaker, int spec, const char *word, int nr)
 {
-    switch (spec) {
-    case HEALTH:
-        answer_health(cn, co);
-        break;
-    case SHOP:
-        answer_shop(cn, co);
-        break;
-    case GREET:
-        answer_greeting(cn, co);
-        break;
-    case WHOAMI:
-        answer_whoami(cn, co);
-        break;
-    case WHERE:
-        answer_where(cn, co);
-        break;
-    case STOP:
-        answer_stop(cn, co);
-        break;
-    case MOVE:
-        answer_move(cn, co);
-        break;
-    case ATTACK:
-        answer_attack(cn, co, word);
-        break;
-    case WAIT:
-        answer_wait(cn, co);
-        break;
-    case FOLLOW:
-        answer_follow(cn, co);
-        break;
-    case TIME:
-        answer_time(cn, co);
-        break;
-    case POINTS:
-        answer_points(cn, co, nr);
-        break;
-    case BUYGOLD:
-        answer_buygold(cn, co);
-        break;
-    case BUYHEALTH:
-        answer_buyhealth(cn, co);
-        break;
-    case BUYMANA:
-        answer_buymana(cn, co);
-        break;
-    case BUYEXP:
-        answer_buyexp(cn, co);
-        break;
-    case TRANSFER:
-        answer_transfer(cn, co);
-        break;
-    case SPELLINFO:
-        answer_spellinfo(cn, co);
-        break;
-    case QUIET:
-        answer_quiet(cn, co);
-        break;
-    default:
-        break;
+    for (const Answer &a : answers) {
+        if (a.code == spec) {
+            a.run(npc, speaker, word, nr);
+            break;
+        }
     }
 }
 
 // no user servicable parts below this line ;-)
 
-void npc_hear(int cn, int co, const char *text)
+/* the NPC's stop keyword (text[6]): it forgets its enemies and orders and says text[7] */
+bool Conversation::stop_keyword(Character npc, const char *text)
 {
-    char buf[512];
-    char word[20][40];
-    int n, cnt, z, flag = 1, m;
-    int exclam = 0, question = 0, name = 0, misscost, found, hitcost, gotword[20];
-    int hit, miss, bestconf = 0, bestnr = -1, conf, talk;
+    int cn = npc.nr();
+    int n;
 
     // got keyword meaning stop
     if (!strcasecmp(text, world.chars[cn].text[6])) {
@@ -1728,17 +1729,36 @@ void npc_hear(int cn, int co, const char *text)
         if (world.chars[cn].text[7][0]) {
             do_sayx(cn, "%s", world.chars[cn].text[7]);
         }
-        return;
+        return true;
     }
+    return false;
+}
+
+/* an NPC that does not obey the speaker does not talk to its enemies */
+bool Conversation::refuses(Character npc, Character speaker)
+{
+    int cn = npc.nr(), co = speaker.nr();
+    int n;
 
     // dont talk to enemies
-    if (!obey(cn, co)) {
+    if (!obey(npc, speaker)) {
         for (n = 80; n < 92; n++) {
             if ((world.chars[cn].data[n] & 0xffff) == co) {
-                return;
+                return true;
             }
         }
     }
+    return false;
+}
+
+/* the text as words: lower case, without fill words, synonyms replaced; ! ? and the NPC's name noted */
+void Conversation::parse(Character npc, const char *text, Sentence &sentence)
+{
+    int cn = npc.nr();
+    char buf[512];
+    char (&word)[20][40] = sentence.word;
+    int &cnt = sentence.cnt, &exclam = sentence.exclam, &question = sentence.question, &name = sentence.name;
+    int n, z, flag = 1;
 
     for (n = 0; n < 20; n++) {
         word[n][0] = 0;
@@ -1802,6 +1822,17 @@ void npc_hear(int cn, int co, const char *text)
         }
 
         do_sayx(cn,"Question=%d, Exlam=%d, name=%d",question,exclam,name); */
+}
+
+/* the best row of the table this NPC knows for the sentence: its number (-1 for none), its score in bestconf */
+int Conversation::best_row(Character npc, const Sentence &sentence, int &bestconf)
+{
+    int cn = npc.nr();
+    const char (&word)[20][40] = sentence.word;
+    const int &cnt = sentence.cnt, &exclam = sentence.exclam, &question = sentence.question, &name = sentence.name;
+    int n, z, m;
+    int misscost, found, hitcost, gotword[20];
+    int hit, miss, bestnr = -1, conf;
 
     for (n = 0; n < (int)(sizeof(know) / sizeof(know[0])); n++) {
         if (world.chars[cn].data[NPD_KNOWLEDGE] >= know[n].value &&
@@ -1874,9 +1905,17 @@ void npc_hear(int cn, int co, const char *text)
             //                      do_sayx(cn,"%d: %s",conf,know[n].answer);
         }
     }
+    return bestnr;
+}
+
+/* the answer, if the NPC talks to the speaker: the row's text or its special answer */
+void Conversation::reply(Character npc, Character speaker, const char *text, int name, int bestnr, int bestconf)
+{
+    int cn = npc.nr(), co = speaker.nr();
+    int talk;
 
     talk = world.chars[cn].data[CHD_TALKATIVE] + name;
-    if (obey(cn, co)) {
+    if (obey(npc, speaker)) {
         talk += 20;
     }
 
@@ -1887,7 +1926,7 @@ void npc_hear(int cn, int co, const char *text)
                 do_sayx(cn, know[bestnr].answer, world.chars[co].name);
                 chlog(cn, "answered \"%s\" with \"%s\".", text, know[bestnr].answer);
             } else {
-                special_answer(cn, co, know[bestnr].special, text, bestnr);
+                special_answer(npc, speaker, know[bestnr].special, text, bestnr);
                 chlog(cn, "answered \"%s\" with special %d", text, know[bestnr].special);
             }
         } else {
@@ -1901,4 +1940,25 @@ void npc_hear(int cn, int co, const char *text)
     }
 
     //      do_sayx(cn,"talk=%d, bestconf=%d",talk,bestconf);
+}
+
+void Conversation::hear(Character npc, Character speaker, const char *text)
+{
+    Sentence sentence;
+    int bestconf = 0, bestnr;
+
+    if (stop_keyword(npc, text)) {
+        return;
+    }
+    if (refuses(npc, speaker)) {
+        return;
+    }
+    parse(npc, text, sentence);
+    bestnr = best_row(npc, sentence, bestconf);
+    reply(npc, speaker, text, sentence.name, bestnr, bestconf);
+}
+
+void Character::hear(Character speaker, const char *text) const
+{
+    Conversation::hear(*this, speaker, text);
 }

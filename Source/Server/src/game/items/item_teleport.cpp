@@ -86,45 +86,43 @@ static int is_nolab_item(int in)
 
 int TeleportKind::use(Character c, Item it) const
 {
-    int cn = c.nr();
-    int in = it.nr();
     int n, in2;
 
-    if (!cn) {
+    if (!c) {
         return 1;
     }
-    if (world.items[in].flags & IF_USEACTIVATE && !(world.items[in].active)) {
+    if (it->flags & IF_USEACTIVATE && !(it->active)) {
         return 1;
     }
 
-    if ((in2 = world.chars[cn].citem) && is_nolab_item(in2)) {
-        world.chars[cn].citem = 0;
-        world.items[in2].used = USE_EMPTY;
-        Character(cn).log(1, "Your %s vanished.\n", world.items[in2].reference);
+    if ((in2 = c->citem) && is_nolab_item(in2)) {
+        c->citem = 0;
+        Item(in2)->used = USE_EMPTY;
+        c.log(1, "Your %s vanished.\n", Item(in2)->reference);
     }
 
     for (n = 0; n < 40; n++) {
-        if ((in2 = world.chars[cn].item[n]) && is_nolab_item(in2)) {
-            world.chars[cn].item[n] = 0;
-            world.items[in2].used = USE_EMPTY;
-            Character(cn).log(1, "Your %s vanished.\n", world.items[in2].reference);
+        if ((in2 = c->item[n]) && is_nolab_item(in2)) {
+            c->item[n] = 0;
+            Item(in2)->used = USE_EMPTY;
+            c.log(1, "Your %s vanished.\n", Item(in2)->reference);
         }
     }
 
     for (n = 0; n < 20; n++) {
-        if ((in2 = world.chars[cn].spell[n]) && (world.items[in2].temp == SK_RECALL)) {
-            world.chars[cn].spell[n] = 0;
-            world.items[in2].used = USE_EMPTY;
+        if ((in2 = c->spell[n]) && (Item(in2)->temp == SK_RECALL)) {
+            c->spell[n] = 0;
+            Item(in2)->used = USE_EMPTY;
         }
     }
 
-    if (world.items[in].data[IDD_TELE_LAB]) // lab-solved teleport
+    if (it.data(IDD_TELE_LAB)) // lab-solved teleport
     {
-        return use_labtransfer(cn, world.items[in].data[IDD_TELE_LAB], world.items[in].data[IDD_TELE_LABEXP]);
+        return use_labtransfer(c.nr(), it.data(IDD_TELE_LAB), it.data(IDD_TELE_LABEXP));
     } else {
-        fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
-        Character(cn).transfer_to(world.items[in].data[IDD_TELE_X], world.items[in].data[IDD_TELE_Y]);
-        fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
+        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+        c.transfer_to(it.data(IDD_TELE_X), it.data(IDD_TELE_Y));
+        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
     }
 
     return 1;
@@ -132,145 +130,137 @@ int TeleportKind::use(Character c, Item it) const
 
 int TeleportScrollKind::use(Character c, Item it) const
 {
-    int cn = c.nr();
-    int in2 = it.nr();
-    int in;
-
-    if (!cn) {
+    if (!c) {
         return 1;
     }
 
-    chlog(cn, "Used teleport scroll to %d,%d (%s)", world.items[in2].data[IDD_TSCROLL_X],
-          world.items[in2].data[IDD_TSCROLL_Y],
-          get_area_m(world.items[in2].data[IDD_TSCROLL_X], world.items[in2].data[IDD_TSCROLL_Y], 0));
+    chlog(c.nr(), "Used teleport scroll to %d,%d (%s)", it.data(IDD_TSCROLL_X), it.data(IDD_TSCROLL_Y),
+          get_area_m(it.data(IDD_TSCROLL_X), it.data(IDD_TSCROLL_Y), 0));
 
-    if (world.items[in2].data[IDD_TSCROLL_LAGTIME] &&
-        world.items[in2].data[IDD_TSCROLL_LAGTIME] + TICKS * 60 * 4 < (unsigned int)world.globals->ticker) {
-        chlog(cn, "Lag Scroll Time Difference: %d ticks (%.2fs)",
-              world.globals->ticker - world.items[in2].data[IDD_TSCROLL_LAGTIME],
-              (world.globals->ticker - world.items[in2].data[IDD_TSCROLL_LAGTIME]) / (double)TICKS);
+    if (it.data(IDD_TSCROLL_LAGTIME) &&
+        it.data(IDD_TSCROLL_LAGTIME) + TICKS * 60 * 4 < (unsigned int)world.globals->ticker) {
+        chlog(c.nr(), "Lag Scroll Time Difference: %d ticks (%.2fs)",
+              world.globals->ticker - it.data(IDD_TSCROLL_LAGTIME),
+              (world.globals->ticker - it.data(IDD_TSCROLL_LAGTIME)) / (double)TICKS);
 
-        Character(cn).log(
-                0,
-                "Sorry, this lag scroll was too old. You need to use it four minutes after lagging out or earlier!\n");
+        c.log(0, "Sorry, this lag scroll was too old. You need to use it four minutes after lagging out or earlier!\n");
 
         return 1;
     }
 
-    in = Item::create(IT_BLANK).nr();
-    if (!in) {
+    Item recall = Item::create(IT_BLANK);
+    if (!recall) {
         xlog("god_create_item failed in teleport2");
         return 0;
     }
 
-    strcpy(world.items[in].name, "Teleport");
-    world.items[in].flags |= IF_SPELL;
-    world.items[in].sprite[1] = 90;
-    world.items[in].duration = world.items[in].active = 180;
-    world.items[in].temp = SK_RECALL;
-    world.items[in].power = world.items[in2].power;
-    world.items[in].data[IDD_RECALL_X] = world.items[in2].data[IDD_TSCROLL_X];
-    world.items[in].data[IDD_RECALL_Y] = world.items[in2].data[IDD_TSCROLL_Y];
+    strcpy(recall->name, "Teleport");
+    recall->flags |= IF_SPELL;
+    recall->sprite[1] = 90;
+    recall->duration = recall->active = 180;
+    recall->temp = SK_RECALL;
+    recall->power = it->power;
+    recall.set_data(IDD_RECALL_X, it.data(IDD_TSCROLL_X));
+    recall.set_data(IDD_RECALL_Y, it.data(IDD_TSCROLL_Y));
 
-    if (!add_spell(cn, in)) {
-        Character(cn).log(1, "Magical interference neutralised the %s's effect.\n", world.items[in].name);
+    if (!add_spell(c.nr(), recall.nr())) {
+        c.log(1, "Magical interference neutralised the %s's effect.\n", recall->name);
         return 0;
     }
-    fx_add_effect(FX_CASTERMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
+    fx_add_effect(FX_CASTERMAGIC, 0, c->x, c->y, 0);
 
     return 1;
 }
 
 int LabyrinthKind::use(Character c, Item it) const
 {
-    int cn = c.nr();
     int n, in2, flag = 0;
 
-    if ((in2 = world.chars[cn].citem) && is_nolab_item(in2)) {
-        world.chars[cn].citem = 0;
-        world.items[in2].used = USE_EMPTY;
-        Character(cn).log(1, "Your %s vanished.\n", world.items[in2].reference);
+    if ((in2 = c->citem) && is_nolab_item(in2)) {
+        c->citem = 0;
+        Item(in2)->used = USE_EMPTY;
+        c.log(1, "Your %s vanished.\n", Item(in2)->reference);
     }
 
     for (n = 0; n < 40; n++) {
-        if ((in2 = world.chars[cn].item[n]) && is_nolab_item(in2)) {
-            world.chars[cn].item[n] = 0;
-            world.items[in2].used = USE_EMPTY;
-            Character(cn).log(1, "Your %s vanished.\n", world.items[in2].reference);
+        if ((in2 = c->item[n]) && is_nolab_item(in2)) {
+            c->item[n] = 0;
+            Item(in2)->used = USE_EMPTY;
+            c.log(1, "Your %s vanished.\n", Item(in2)->reference);
         }
     }
 
     for (n = 0; n < 20; n++) {
-        if ((in2 = world.chars[cn].spell[n]) && (world.items[in2].temp == SK_RECALL)) {
-            world.chars[cn].spell[n] = 0;
-            world.items[in2].used = USE_EMPTY;
+        if ((in2 = c->spell[n]) && (Item(in2)->temp == SK_RECALL)) {
+            c->spell[n] = 0;
+            Item(in2)->used = USE_EMPTY;
         }
     }
 
-    switch (world.chars[cn].data[CHD_GORGE]) {
+    switch (c.data(CHD_GORGE)) {
     case 0:
-        fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
-        flag = Character(cn).transfer_to(64, 56);
-        fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
+        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+        flag = c.transfer_to(64, 56);
+        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
         break;
     case 1:
-        fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
-        flag = Character(cn).transfer_to(95, 207);
-        fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
+        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+        flag = c.transfer_to(95, 207);
+        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
         break;
     case 2:
-        fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
-        flag = Character(cn).transfer_to(74, 240);
-        fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
+        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+        flag = c.transfer_to(74, 240);
+        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
         break;
     case 3:
-        fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
-        flag = Character(cn).transfer_to(37, 370);
-        fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
+        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+        flag = c.transfer_to(37, 370);
+        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
         break;
     case 4:
-        fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
-        flag = Character(cn).transfer_to(114, 390);
-        fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
+        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+        flag = c.transfer_to(114, 390);
+        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
         break;
     case 5:
-        fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
-        flag = Character(cn).transfer_to(28, 493);
-        fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
+        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+        flag = c.transfer_to(28, 493);
+        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
         break;
     case 6:
-        fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
-        flag = Character(cn).transfer_to(24, 534);
-        fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
+        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+        flag = c.transfer_to(24, 534);
+        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
         break;
     case 7:
-        fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
-        flag = Character(cn).transfer_to(118, 667);
-        fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
+        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+        flag = c.transfer_to(118, 667);
+        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
         break;
     case 8:
-        fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
-        flag = Character(cn).transfer_to(63, 720);
-        fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
+        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+        flag = c.transfer_to(63, 720);
+        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
         break;
     case 9:
-        fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
-        flag = Character(cn).transfer_to(53, 838);
-        fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
+        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+        flag = c.transfer_to(53, 838);
+        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
         break;
     case 10:
-        fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
-        flag = Character(cn).transfer_to(33, 597);
-        fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
+        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+        flag = c.transfer_to(33, 597);
+        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
         break;
     default:
-        Character(cn).log(0, "You have already solved all existing parts of the labyrinth. Please come back later.\n");
+        c.log(0, "You have already solved all existing parts of the labyrinth. Please come back later.\n");
         break;
     }
 
     if (flag) {
-        world.chars[cn].temple_x = world.chars[cn].tavern_x = world.chars[cn].x;
-        world.chars[cn].temple_y = world.chars[cn].tavern_y = world.chars[cn].y;
+        c->temple_x = c->tavern_x = c->x;
+        c->temple_y = c->tavern_y = c->y;
     }
 
     return 1;
@@ -278,81 +268,77 @@ int LabyrinthKind::use(Character c, Item it) const
 
 int LadderKind::use(Character c, Item it) const
 {
-    int cn = c.nr();
-    int in = it.nr();
-    Character(cn).transfer_to(world.items[in].x + world.items[in].data[IDD_LADDER_DX],
-                              world.items[in].y + world.items[in].data[IDD_LADDER_DY]);
+    c.transfer_to(it->x + it.data(IDD_LADDER_DX), it->y + it.data(IDD_LADDER_DY));
 
     return 1;
 }
 
-int MagicPortalKind::use(Character c, Item it) const // out of labyrinth
+/* out of the labyrinth */
+int MagicPortalKind::use(Character c, Item it) const
 {
-    int cn = c.nr();
-    int in = it.nr();
     int n, in2;
 
-    if (!cn) {
+    if (!c) {
         return 1;
     }
-    if (world.items[in].flags & IF_USEACTIVATE && !(world.items[in].active)) {
+    if (it->flags & IF_USEACTIVATE && !(it->active)) {
         return 1;
     }
 
-    if ((in2 = world.chars[cn].citem) && is_nolab_item(in2)) {
-        world.chars[cn].citem = 0;
-        world.items[in2].used = USE_EMPTY;
-        Character(cn).log(1, "Your %s vanished.\n", world.items[in2].reference);
+    if ((in2 = c->citem) && is_nolab_item(in2)) {
+        c->citem = 0;
+        Item(in2)->used = USE_EMPTY;
+        c.log(1, "Your %s vanished.\n", Item(in2)->reference);
     }
 
     for (n = 0; n < 40; n++) {
-        if ((in2 = world.chars[cn].item[n]) && is_nolab_item(in2)) {
-            world.chars[cn].item[n] = 0;
-            world.items[in2].used = USE_EMPTY;
-            Character(cn).log(1, "Your %s vanished.\n", world.items[in2].reference);
+        if ((in2 = c->item[n]) && is_nolab_item(in2)) {
+            c->item[n] = 0;
+            Item(in2)->used = USE_EMPTY;
+            c.log(1, "Your %s vanished.\n", Item(in2)->reference);
         }
     }
 
     for (n = 0; n < 20; n++) {
-        if ((in2 = world.chars[cn].spell[n]) && (world.items[in2].temp == SK_RECALL)) {
-            world.chars[cn].spell[n] = 0;
-            world.items[in2].used = USE_EMPTY;
+        if ((in2 = c->spell[n]) && (Item(in2)->temp == SK_RECALL)) {
+            c->spell[n] = 0;
+            Item(in2)->used = USE_EMPTY;
         }
     }
 
-    fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
-    Character(cn).transfer_to(world.items[in].data[IDD_TELE_X], world.items[in].data[IDD_TELE_Y]);
-    fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
+    fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+    c.transfer_to(it.data(IDD_TELE_X), it.data(IDD_TELE_Y));
+    fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
 
-    if ((in2 = world.chars[cn].citem) && !(in2 & 0x80000000) && (world.items[in2].flags & IF_LABYDESTROY)) {
-        world.chars[cn].citem = 0;
-        world.items[in2].used = USE_EMPTY;
-        Character(cn).log(1, "Your %s vanished.\n", world.items[in2].reference);
+    if ((in2 = c->citem) && !(in2 & 0x80000000) && (Item(in2)->flags & IF_LABYDESTROY)) {
+        c->citem = 0;
+        Item(in2)->used = USE_EMPTY;
+        c.log(1, "Your %s vanished.\n", Item(in2)->reference);
     }
     for (n = 0; n < 40; n++) {
-        if ((in2 = world.chars[cn].item[n]) && (world.items[in2].flags & IF_LABYDESTROY)) {
-            world.chars[cn].item[n] = 0;
-            world.items[in2].used = USE_EMPTY;
-            Character(cn).log(1, "Your %s vanished.\n", world.items[in2].reference);
+        if ((in2 = c->item[n]) && (Item(in2)->flags & IF_LABYDESTROY)) {
+            c->item[n] = 0;
+            Item(in2)->used = USE_EMPTY;
+            c.log(1, "Your %s vanished.\n", Item(in2)->reference);
         }
     }
     for (n = 0; n < 20; n++) {
-        if ((in2 = world.chars[cn].worn[n]) && (world.items[in2].flags & IF_LABYDESTROY)) {
-            world.chars[cn].worn[n] = 0;
-            world.items[in2].used = USE_EMPTY;
-            Character(cn).log(1, "Your %s vanished.\n", world.items[in2].reference);
+        if ((in2 = c->worn[n]) && (Item(in2)->flags & IF_LABYDESTROY)) {
+            c->worn[n] = 0;
+            Item(in2)->used = USE_EMPTY;
+            c.log(1, "Your %s vanished.\n", Item(in2)->reference);
         }
     }
 
-    if (world.chars[cn].kindred & KIN_PURPLE) {
-        world.chars[cn].temple_x = world.chars[cn].tavern_x = 558;
-        world.chars[cn].temple_y = world.chars[cn].tavern_y = 542;
-    } else if (world.chars[cn].flags & CF_STAFF) {
-        world.chars[cn].temple_x = world.chars[cn].tavern_x = 813;
-        world.chars[cn].temple_y = world.chars[cn].tavern_y = 165;
+    if (c->kindred & KIN_PURPLE) {
+        c->temple_x = c->tavern_x = 558;
+        c->temple_y = c->tavern_y = 542;
+    } else if (c->flags & CF_STAFF) {
+        c->temple_x = c->tavern_x = 813;
+        c->temple_y = c->tavern_y = 165;
     } else {
-        world.chars[cn].temple_x = world.chars[cn].tavern_x = 512;
-        world.chars[cn].temple_y = world.chars[cn].tavern_y = 512;
+        c->temple_x = c->tavern_x = 512;
+        c->temple_y = c->tavern_y = 512;
     }
 
     return 1;
@@ -360,85 +346,79 @@ int MagicPortalKind::use(Character c, Item it) const // out of labyrinth
 
 int SeyanPortalKind::use(Character c, Item it) const
 {
-    int cn = c.nr();
-    int in = it.nr();
     int in2, n;
 
-    if (!cn) {
+    if (!c) {
         return 0;
     }
 
-    if (world.chars[cn].kindred & KIN_SEYAN_DU) {
-        Character(cn).log(0, "You're already Seyan'Du, aren't you?\n");
+    if (c->kindred & KIN_SEYAN_DU) {
+        c.log(0, "You're already Seyan'Du, aren't you?\n");
     } else {
-        Character(cn).log(0, "The Seyan'Du welcome you among their ranks, %s!\n", world.chars[cn].name);
-        if (world.chars[cn].kindred & KIN_MALE) {
-            god_racechange(cn, CT_SEYANDU_M);
+        c.log(0, "The Seyan'Du welcome you among their ranks, %s!\n", c->name);
+        if (c->kindred & KIN_MALE) {
+            god_racechange(c.nr(), CT_SEYANDU_M);
         } else {
-            god_racechange(cn, CT_SEYANDU_F);
+            god_racechange(c.nr(), CT_SEYANDU_F);
         }
 
         in2 = Item::create(IT_SEYANSWORD).nr();
-        Character(cn).take(Item(in2));
-        world.items[in2].data[IDD_SEYANSWORD_OWNER] = cn;
+        c.take(Item(in2));
+        Item(in2).set_data(IDD_SEYANSWORD_OWNER, c.nr());
     }
 
-    if ((in2 = world.chars[cn].citem) && !(in2 & 0x80000000) && (world.items[in2].flags & IF_LABYDESTROY)) {
-        world.chars[cn].citem = 0;
-        world.items[in2].used = USE_EMPTY;
-        Character(cn).log(1, "Your %s vanished.\n", world.items[in2].reference);
+    if ((in2 = c->citem) && !(in2 & 0x80000000) && (Item(in2)->flags & IF_LABYDESTROY)) {
+        c->citem = 0;
+        Item(in2)->used = USE_EMPTY;
+        c.log(1, "Your %s vanished.\n", Item(in2)->reference);
     }
     for (n = 0; n < 40; n++) {
-        if ((in2 = world.chars[cn].item[n]) && (world.items[in2].flags & IF_LABYDESTROY)) {
-            world.chars[cn].item[n] = 0;
-            world.items[in2].used = USE_EMPTY;
-            Character(cn).log(1, "Your %s vanished.\n", world.items[in2].reference);
+        if ((in2 = c->item[n]) && (Item(in2)->flags & IF_LABYDESTROY)) {
+            c->item[n] = 0;
+            Item(in2)->used = USE_EMPTY;
+            c.log(1, "Your %s vanished.\n", Item(in2)->reference);
         }
     }
     for (n = 0; n < 20; n++) {
-        if ((in2 = world.chars[cn].worn[n]) && (world.items[in2].flags & IF_LABYDESTROY)) {
-            world.chars[cn].worn[n] = 0;
-            world.items[in2].used = USE_EMPTY;
-            Character(cn).log(1, "Your %s vanished.\n", world.items[in2].reference);
+        if ((in2 = c->worn[n]) && (Item(in2)->flags & IF_LABYDESTROY)) {
+            c->worn[n] = 0;
+            Item(in2)->used = USE_EMPTY;
+            c.log(1, "Your %s vanished.\n", Item(in2)->reference);
         }
     }
 
-    fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
-    Character(cn).transfer_to(world.items[in].data[IDD_TELE_X], world.items[in].data[IDD_TELE_Y]);
-    fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
+    fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+    c.transfer_to(it.data(IDD_TELE_X), it.data(IDD_TELE_Y));
+    fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
 
     return 1;
 }
 
 int ExplorerPointKind::use(Character c, Item it) const
 {
-    int cn = c.nr();
-    int in = it.nr();
     int exp;
 
-    if (!(world.chars[cn].data[CHD_EXPLORE1ST + 0] & world.items[in].data[IDD_EXPLORE_FLAGS1ST]) &&
-        !(world.chars[cn].data[CHD_EXPLORE1ST + 1] & world.items[in].data[IDD_EXPLORE_FLAGS1ST + 1]) &&
-        !(world.chars[cn].data[CHD_EXPLORE1ST + 2] & world.items[in].data[IDD_EXPLORE_FLAGS1ST + 2]) &&
-        !(world.chars[cn].data[CHD_EXPLORE1ST + 3] & world.items[in].data[IDD_EXPLORE_FLAGS1ST + 3])) {
-        world.chars[cn].data[CHD_EXPLORE1ST + 0] |= world.items[in].data[IDD_EXPLORE_FLAGS1ST];
-        world.chars[cn].data[CHD_EXPLORE1ST + 1] |= world.items[in].data[IDD_EXPLORE_FLAGS1ST + 1];
-        world.chars[cn].data[CHD_EXPLORE1ST + 2] |= world.items[in].data[IDD_EXPLORE_FLAGS1ST + 2];
-        world.chars[cn].data[CHD_EXPLORE1ST + 3] |= world.items[in].data[IDD_EXPLORE_FLAGS1ST + 3];
+    if (!(c.data(CHD_EXPLORE1ST + 0) & it->data[IDD_EXPLORE_FLAGS1ST]) &&
+        !(c.data(CHD_EXPLORE1ST + 1) & it->data[IDD_EXPLORE_FLAGS1ST + 1]) &&
+        !(c.data(CHD_EXPLORE1ST + 2) & it->data[IDD_EXPLORE_FLAGS1ST + 2]) &&
+        !(c.data(CHD_EXPLORE1ST + 3) & it->data[IDD_EXPLORE_FLAGS1ST + 3])) {
+        c->data[CHD_EXPLORE1ST + 0] |= it.data(IDD_EXPLORE_FLAGS1ST);
+        c->data[CHD_EXPLORE1ST + 1] |= it.data(IDD_EXPLORE_FLAGS1ST + 1);
+        c->data[CHD_EXPLORE1ST + 2] |= it.data(IDD_EXPLORE_FLAGS1ST + 2);
+        c->data[CHD_EXPLORE1ST + 3] |= it.data(IDD_EXPLORE_FLAGS1ST + 3);
 
-        Character(cn).log(0, "You found a new exploration point!\n");
-        world.chars[cn].luck += 10;
+        c.log(0, "You found a new exploration point!\n");
+        c->luck += 10;
 
-        exp = world.items[in].data[IDD_EXPLORE_EXP] / 2 +
-              RANDOM(world.items[in].data[IDD_EXPLORE_EXP]); // some randomness
-        exp = min(world.chars[cn].points_tot / 10, exp);     // not more than 10% of total experience
+        exp = it.data(IDD_EXPLORE_EXP) / 2 + RANDOM(it.data(IDD_EXPLORE_EXP)); // some randomness
+        exp = min(c->points_tot / 10, exp);                                    // not more than 10% of total experience
         exp += RANDOM(exp / 10 + 1); // some more randomness (needs +1 to avoid division by zero)
 
-        xlog("exp point giving %d (%d) exp, char has %d exp", exp, world.items[in].data[IDD_EXPLORE_EXP],
-             world.chars[cn].points_tot);
-        Character(cn).give_exp(exp, 0, -1);
+        xlog("exp point giving %d (%d) exp, char has %d exp", exp, it.data(IDD_EXPLORE_EXP), c->points_tot);
+        c.give_exp(exp, 0, -1);
 
     } else {
-        Character(cn).log(1, "Hmm. Seems somewhat familiar. You've been here before...\n");
+        c.log(1, "Hmm. Seems somewhat familiar. You've been here before...\n");
     }
 
     return 1;

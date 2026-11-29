@@ -71,8 +71,8 @@ src/game/items/item_step.cpp items 67
 src/game/items/item_step.cpp map 13
 src/game/items/item_step.cpp intcn 3
 src/game/items/item_step.cpp static 1
-src/game/items/item_teleport.cpp chars 143
-src/game/items/item_teleport.cpp items 98
+src/game/items/item_teleport.cpp chars 20
+src/game/items/item_teleport.cpp items 12
 src/game/items/item_teleport.cpp intcn 1
 src/game/items/item_tick.cpp chars 57
 src/game/items/item_tick.cpp items 168

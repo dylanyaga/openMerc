@@ -24,12 +24,9 @@ src/game/god/god.cpp items 33
 src/game/god/god.cpp intcn 71
 src/game/god/god.cpp static 3
 src/game/god/god.h intcn 65
-src/game/items/item_doors.cpp intcn 1
-src/game/items/items.h intcn 1
 src/game/items/item_step.cpp static 1
 src/game/npc/driver.cpp static 1
 src/game/populate.cpp static 7
-src/game/skills/skill_driver.cpp intcn 1
 src/net/netserver.h player 1
 src/storage/content.cpp chars 2
 src/storage/content.cpp items 7

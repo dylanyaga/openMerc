@@ -380,6 +380,6 @@ class CampfireKind : public FloorKind {
 void pentagram(int in);
 
 /* (from the old funcs.h) */
-int sub_door_driver(int cn, int in);
+int sub_door_driver(Item door);
 
 #endif

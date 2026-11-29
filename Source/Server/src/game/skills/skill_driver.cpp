@@ -2097,40 +2097,6 @@ int Character::is_back(Character co) const
     return ok;
 }
 
-/*void skill_bash(int cn)
-   {
-        int co,dam;
-
-        if ((co=Character(cn)->attack_cn)==0) {
-                Character(cn).log(0, "But you're not fighting anybody!\n");
-                return;
-        }
-
-        if (!Character(cn).is_facing(Character(co))) {
-                Character(cn).log(0, "You must be facing your enemy!\n");
-                return;
-        }
-
-        dam=Character(cn)->skill[SK_BASH][5]*250;
-
-        if (Character(cn)->a_end<dam) {
-                Character(cn).log(0, "You're too exhausted to do that!\n");
-                return;
-        }
-        Character(cn)->a_end-=dam;
-
-        if (Character(cn)->skill[SK_BASH][5]<Character(co)->attrib[AT_AGIL][5]+RANDOM(20)) {
-                Character(cn).log(0, "%s evades your bash. You lose your balance.\n", Character(co)->reference);
-                Character(cn)->a_end-=dam*5;
-                if (Character(cn)->a_end<1000) Character(cn)->a_end=1000;
-        } else {
-                Character(cn).log(1, "%s falls and loses %d Endurance.\n", Character(co)->reference, dam/100);
-                Character(co).log(0, "%s bashes you. You fall and lose %d Endurance.\n", Character(cn)->reference, dam/100);
-                Character(co)->a_end-=dam*10;
-                if (Character(co)->a_end<1000) Character(co)->a_end=1000;
-        }
-   }*/
-
 static void nomagic(Character cn)
 {
     cn.log(0, "Your magic fails. You seem to be unable to cast spells.\n");

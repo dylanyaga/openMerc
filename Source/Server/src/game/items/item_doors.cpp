@@ -18,9 +18,8 @@
 
 /* the Black Stronghold's star and circle doors open when the four coins in
    front of them show the right part, each turned its own way */
-int sub_door_driver(int cn, int in)
+int sub_door_driver(Item door)
 {
-    Item door(in);
     unsigned int key = door.data(IDD_DOOR_KEY);
 
     if (key == DOOR_KEY_NEVER) {
@@ -78,7 +77,7 @@ int DoorKind::use(Character c, Item door) const
         if (!c) {
             lock = 1;
         } else if (key >= DOOR_KEY_SPECIAL) {
-            lock = sub_door_driver(c.nr(), door.nr());
+            lock = sub_door_driver(door);
         } else if (Item held = c.held_item(); held && held->temp == key) {
             lock = 1;
             if (door.data(IDD_DOOR_KEYVANISH)) {

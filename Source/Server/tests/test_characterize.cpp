@@ -1220,7 +1220,7 @@ TEST_CASE("rules: doors, keys, lock picks, levers, the Seyan'du door and the Bla
                 fold_item(in2);
             }
             for (int st : stars) {
-                d.add(sub_door_driver(pl, st));
+                d.add(sub_door_driver(Item(st)));
                 world.items[st].active = world.items[st].duration;
                 int r = item_kind(IDR_DOOR).use(Character(pl), Item(st));
                 opened += r;

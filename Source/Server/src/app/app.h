@@ -36,6 +36,11 @@ class App {
         return quit;
     }
 
+    /* the one App (app()) replaced by a new one, as at the start of the
+       process: no settings, no log open, no console sessions (the tests
+       start each case from it). Nothing may be running (web, checkpoint). */
+    static void reset(void);
+
   private:
     volatile sig_atomic_t quit = 0;
 };

@@ -14,6 +14,9 @@
 
 #include "storage/db/db.h"
 #include "storage/db/world_db.h"
+#include "storage/storage.h"
+#include "app/game.h"
+#include "app/app.h"
 #include "core/server.h"
 #include "app/cli.h"
 #include "app/app.h"
@@ -207,15 +210,60 @@ void write_file(const fs::path &p, const std::string &text)
     f << text;
 }
 
+/* the server's log goes to a file, not into the test output */
+static std::string test_log;
+
+/* Every test case starts from the state of a fresh process: a new Game and
+   App (the log back on the test log), no world open, the real clock, the
+   storage selected by server.conf and random() as unseeded. So a case
+   passes the same alone (make test), in file order and in any order. */
+struct FreshState : doctest::IReporter {
+    explicit FreshState(const doctest::ContextOptions &)
+    {}
+    void test_case_start(const doctest::TestCaseData &) override
+    {
+        if (world.is_open()) {
+            world.close();
+        }
+        storage_override(nullptr);
+        Game::reset();
+        App::reset();
+        app().log.open(test_log.c_str(), false);
+        game_clock = Clock();
+        srandom(1);
+    }
+    void report_query(const doctest::QueryData &) override
+    {}
+    void test_run_start() override
+    {}
+    void test_run_end(const doctest::TestRunStats &) override
+    {}
+    void test_case_reenter(const doctest::TestCaseData &) override
+    {}
+    void test_case_end(const doctest::CurrentTestCaseStats &) override
+    {}
+    void test_case_exception(const doctest::TestCaseException &) override
+    {}
+    void subcase_start(const doctest::SubcaseSignature &) override
+    {}
+    void subcase_end() override
+    {}
+    void log_assert(const doctest::AssertData &) override
+    {}
+    void log_message(const doctest::MessageData &) override
+    {}
+    void test_case_skipped(const doctest::TestCaseData &) override
+    {}
+};
+REGISTER_LISTENER("fresh-state", 1, FreshState);
+
 int main(int argc, char **argv)
 {
     doctest::Context context;
     static TempDir logdir;
-    static std::string logfile;
 
-    /* the server's log goes to a file, not into the test output */
-    logfile = (logdir.path / "test.log").string();
-    app().log.open(logfile.c_str(), false);
+    test_log = (logdir.path / "test.log").string();
+    app().log.open(test_log.c_str(), false);
 
     context.applyCommandLine(argc, argv);
     return context.run();

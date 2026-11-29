@@ -97,6 +97,11 @@ class Game {
     /* serve: run in real time until a shutdown has finished */
     void run(void);
 
+    /* the one Game (game()) replaced by a new one, as at the start of the
+       process: every subsystem's state is gone (the tests start each case
+       from it). Nothing may hold a reference into the old one. */
+    static void reset(void);
+
     /* the network: the connections, and in serve the listening socket */
     Server net;
 

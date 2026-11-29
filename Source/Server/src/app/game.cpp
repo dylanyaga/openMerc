@@ -4,6 +4,7 @@
  * steps in sim.cpp, and the clock seams merc_time()/merc_cpu_centis().
  */
 #include <functional>
+#include <new>
 #include <string>
 #include <vector>
 #include <time.h>
@@ -19,6 +20,12 @@
 
 Clock game_clock;
 Game the_game;
+
+void Game::reset(void)
+{
+    the_game.~Game();
+    new (&the_game) Game();
+}
 
 time_t Clock::now(void) const
 {

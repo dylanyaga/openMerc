@@ -1512,12 +1512,12 @@ void RepairSkill::use(Character c) const
         c.log(1, "Success!\n");
     } else {
         c.log(0, "You failed.\n");
-        item_damage_citem(c.nr(), 1000000); // make sure it reaches the next state
+        c.damage_held(1000000); // make sure it reaches the next state
         if (die - chan > 3) {
-            item_damage_citem(c.nr(), 1000000);
+            c.damage_held(1000000);
         }
         if (die - chan > 6) {
-            item_damage_citem(c.nr(), 1000000);
+            c.damage_held(1000000);
         }
     }
     chlog(c.nr(), "Cast Repair");

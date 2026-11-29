@@ -275,11 +275,11 @@ static void drv_use(Character c, int nr)
     c->use_nr = 0;
 }
 
-static void drv_attack_char(Character c, int co)
+static void drv_attack_char(Character c, Character co)
 {
     int ret;
 
-    ret = c.go_attack(Character(co));
+    ret = c.go_attack(co);
     if (ret == -1) {
         c->attack_cn = 0;
         c->last_action = ERR_FAILED;
@@ -288,11 +288,11 @@ static void drv_attack_char(Character c, int co)
     }
 }
 
-static void drv_give_char(Character c, int co)
+static void drv_give_char(Character c, Character co)
 {
     int ret;
 
-    ret = c.go_give(Character(co));
+    ret = c.go_give(co);
     if (ret) {
         c->misc_action = DR_IDLE;
     }
@@ -420,7 +420,7 @@ void Character::follow_orders() const
     }
     if (Character(cn)->attack_cn) {
         prof = game().profiler.start();
-        drv_attack_char(*this, Character(cn)->attack_cn);
+        drv_attack_char(*this, Character(Character(cn)->attack_cn));
         game().profiler.stop(35, prof);
         return;
     }
@@ -447,7 +447,7 @@ void Character::follow_orders() const
         break;
     case DR_GIVE:
         prof = game().profiler.start();
-        drv_give_char(*this, Character(cn)->misc_target1);
+        drv_give_char(*this, Character(Character(cn)->misc_target1));
         game().profiler.stop(30, prof);
         break;
     case DR_USE:

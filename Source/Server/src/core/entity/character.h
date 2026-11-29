@@ -220,6 +220,18 @@ class Character {
 	   number: its name and passwords folded (the map's ch_id, NPCs' enemy
 	   lists; was char_id; core/helper.cpp) */
     int identity() const;
+    /* helpers (core/helper.cpp) */
+    /* kills of monster class val, counted (val > 0) or asked (was killed_class) */
+    int killed_class(int val) const;
+    /* a Labyrinth part's gatekeeper is fought: one at a time (was use_labtransfer / use_labtransfer2) */
+    int use_labtransfer(int nr, int exp) const;
+    void use_labtransfer2(Character co) const;
+    /* a player's line checked for bad words: warning, then shut up (was player_analyser) */
+    void player_analyser(char *text) const;
+    /* #time: the game's date and time of day (was show_time) */
+    void show_time() const;
+    /* #effect: the world's effects listed (was effectlist) */
+    void effectlist() const;
     /* where it is: "In the ..., at ..." (verbose) or the area names, from
        game/area.cpp's table; a static buffer (was get_area) */
     char *area_name(int verbose) const;
@@ -584,6 +596,14 @@ class Character {
 	   the total experience: a player's loss on death (were do_lower_*) */
     bool lower_hp() const;
     bool lower_mana() const;
+
+    /* wear from fighting (game/items/item_tick.cpp): the worn item in slot
+       n, the item in hand, a random piece of armour, the weapon take dam
+       (was item_damage_worn / _citem / _armor / _weapon) */
+    void damage_worn(int n, int dam) const;
+    void damage_held(int dam) const;
+    void damage_armor(int dam) const;
+    void damage_weapon(int dam) const;
 
     const char *he_she() const
     {

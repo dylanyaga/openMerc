@@ -1088,7 +1088,7 @@ static void cmd_diffi(Character c, CommandArgs &a)
 static void cmd_effect(Character c, CommandArgs &a)
 {
     int cn = c.nr();
-    effectlist(cn);
+    Character(cn).effectlist();
 }
 
 static void cmd_emote(Character c, CommandArgs &a)
@@ -1759,7 +1759,7 @@ static void cmd_thrall(Character c, CommandArgs &a)
 static void cmd_time(Character c, CommandArgs &a)
 {
     int cn = c.nr();
-    show_time(cn);
+    Character(cn).show_time();
 }
 
 static void cmd_tinfo(Character c, CommandArgs &a)

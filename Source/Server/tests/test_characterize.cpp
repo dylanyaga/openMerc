@@ -426,7 +426,7 @@ TEST_CASE("rules: muting a player who swears")
     world.chars[cn].flags &= ~CF_SHUTUP;
     world.chars[cn].data[CHD_BADWORDS] = 0;
     for (int n = 0; n < 12; n++) {
-        player_analyser(cn, (n % 3) ? bad : good);
+        Character(cn).player_analyser((n % 3) ? bad : good);
         d.add(world.chars[cn].data[CHD_BADWORDS]);
         d.add(!!(world.chars[cn].flags & CF_SHUTUP));
     }

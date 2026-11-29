@@ -305,29 +305,30 @@ struct npc_class npc_class[] = {{""},                         // 0
                                 {"Strong Thief"},             // 75
                                 {"Major Grolm"}};             // 76
 
-int killed_class(int cn, int val)
+int Character::killed_class(int val) const
 {
+    Character cn = *this;
     int bit, tmp;
 
     if (val < 32) {
         bit = 1 << (val);
-        tmp = Character(cn)->data[CHD_KILLFLAGS1ST] & bit;
-        Character(cn)->data[CHD_KILLFLAGS1ST] |= bit;
+        tmp = cn->data[CHD_KILLFLAGS1ST] & bit;
+        cn->data[CHD_KILLFLAGS1ST] |= bit;
         return tmp;
     } else if (val < 64) {
         bit = 1 << (val - 32);
-        tmp = Character(cn)->data[CHD_KILLFLAGS1ST + 1] & bit;
-        Character(cn)->data[CHD_KILLFLAGS1ST + 1] |= bit;
+        tmp = cn->data[CHD_KILLFLAGS1ST + 1] & bit;
+        cn->data[CHD_KILLFLAGS1ST + 1] |= bit;
         return tmp;
     } else if (val < 96) {
         bit = 1 << (val - 64);
-        tmp = Character(cn)->data[CHD_KILLFLAGS1ST + 2] & bit;
-        Character(cn)->data[CHD_KILLFLAGS1ST + 2] |= bit;
+        tmp = cn->data[CHD_KILLFLAGS1ST + 2] & bit;
+        cn->data[CHD_KILLFLAGS1ST + 2] |= bit;
         return tmp;
     } else {
         bit = 1 << (val - 96);
-        tmp = Character(cn)->data[CHD_KILLFLAGS1ST + 3] & bit;
-        Character(cn)->data[CHD_KILLFLAGS1ST + 3] |= bit;
+        tmp = cn->data[CHD_KILLFLAGS1ST + 3] & bit;
+        cn->data[CHD_KILLFLAGS1ST + 3] |= bit;
         return tmp;
     }
 }
@@ -401,15 +402,16 @@ char *ago_string(int dt)
     return when_string;
 }
 
-int use_labtransfer(int cn, int nr, int exp)
+int Character::use_labtransfer(int nr, int exp) const
 {
+    Character cn = *this;
     int x, y, co;
 
     for (y = 159; y < 179; y++) {
         for (x = 164; x <= 184; x++) {
             if ((co = Tile(x + y * MAPX)->ch) && (Character(co)->flags & (CF_PLAYER | CF_LABKEEPER))) {
-                Character(cn).log(0, "Sorry, the area is still busy. %s is there.\n", Character(co)->name);
-                chlog(cn, "Sorry, the area is still busy. %s is there", Character(co)->name);
+                cn.log(0, "Sorry, the area is still busy. %s is there.\n", Character(co)->name);
+                chlog(cn.nr(), "Sorry, the area is still busy. %s is there", Character(co)->name);
                 return 0;
             }
         }
@@ -447,20 +449,20 @@ int use_labtransfer(int cn, int nr, int exp)
         co = Npc::spawn(CT_ICEGARGOYLE, 0).nr();
         break; // seasons
     default:
-        Character(cn).log(0, "Sorry, could not determine which enemy to send you.\n");
-        chlog(cn, "Sorry, could not determine which enemy to send you");
+        cn.log(0, "Sorry, could not determine which enemy to send you.\n");
+        chlog(cn.nr(), "Sorry, could not determine which enemy to send you");
         return 0;
     }
 
     if (!co) {
-        Character(cn).log(0, "Sorry, could not create your enemy.\n");
-        chlog(cn, "Sorry, could not create your enemy");
+        cn.log(0, "Sorry, could not create your enemy.\n");
+        chlog(cn.nr(), "Sorry, could not create your enemy");
         return 0;
     }
 
     if (!Character(co).place_at(174, 172)) {
-        Character(cn).log(0, "Sorry, could not place your enemy.\n");
-        chlog(cn, "Sorry, could not place your enemy");
+        cn.log(0, "Sorry, could not place your enemy.\n");
+        chlog(cn.nr(), "Sorry, could not place your enemy");
         Character(co).destroy_items();
         Character(co)->used = USE_EMPTY;
         return 0;
@@ -472,46 +474,47 @@ int use_labtransfer(int cn, int nr, int exp)
     Character(co)->data[NPD_ATTACKGROUP1ST] = 0;                             // don't attack anyone
     Character(co)->data[CHD_ENEMY1ST] = 0;                                   // no enemies
 
-    Character(co)->data[0] = cn;  // person to make solve
-    Character(co)->data[1] = nr;  // labnr
-    Character(co)->data[2] = exp; // exp plr is supposed to get
+    Character(co)->data[0] = cn.nr(); // person to make solve
+    Character(co)->data[1] = nr;      // labnr
+    Character(co)->data[2] = exp;     // exp plr is supposed to get
     Character(co)->flags |= CF_LABKEEPER | CF_NOSLEEP;
     Character(co)->flags &= ~CF_RESPAWN;
 
-    Character(co).make_enemy(Character(cn), 1); // make him attack the solver
+    Character(co).make_enemy(cn, 1); // make him attack the solver
 
-    if (!Character(cn).transfer_to(174, 166)) {
-        Character(cn).log(0, "Sorry, could not transfer you to your enemy.\n");
-        chlog(cn, "Sorry, could not transfer you to your enemy");
+    if (!cn.transfer_to(174, 166)) {
+        cn.log(0, "Sorry, could not transfer you to your enemy.\n");
+        chlog(cn.nr(), "Sorry, could not transfer you to your enemy");
         Character(co).destroy_items();
         Character(co)->used = USE_EMPTY;
         return 0;
     }
-    chlog(cn, "Entered Labkeeper room");
+    chlog(cn.nr(), "Entered Labkeeper room");
 
     return 1;
 }
 
-void use_labtransfer2(int cn, int co)
+void Character::use_labtransfer2(Character co) const
 {
+    Character cn = *this;
     int cc;
 
-    if (Character(cn).is_companion() && (cc = Character(cn)->data[CHD_MASTER]) == Character(co)->data[0]) {
+    if (cn.is_companion() && (cc = cn->data[CHD_MASTER]) == co->data[0]) {
         Character(cc).log(0, "Your Companion killed your enemy.\n");
-        Character(cc).finish_labyrinth(Character(co)->data[1], Character(co)->data[2]);
-        Character(cn).transfer_to(512, 512);
+        Character(cc).finish_labyrinth(co->data[1], co->data[2]);
+        cn.transfer_to(512, 512);
         chlog(cc, "Labkeeper room solved by GC");
         return;
     }
-    if (Character(co)->data[0] != cn) {
-        Character(cn).log(0, "Sorry, this killing does not count, as you're not the designated killer.\n");
-        chlog(cn, "Sorry, this killing does not count, as you're not the designated killer");
+    if (co->data[0] != cn.nr()) {
+        cn.log(0, "Sorry, this killing does not count, as you're not the designated killer.\n");
+        chlog(cn.nr(), "Sorry, this killing does not count, as you're not the designated killer");
         return;
     }
-    Character(cn).finish_labyrinth(Character(co)->data[1], Character(co)->data[2]);
-    chlog(cn, "Solved Labkeeper Room");
+    cn.finish_labyrinth(co->data[1], co->data[2]);
+    chlog(cn.nr(), "Solved Labkeeper Room");
 
-    if ((cc = Character(cn)->data[CHD_COMPANION]) && (Character(cc).sane() && !Character(cc).is_player()) &&
+    if ((cc = cn->data[CHD_COMPANION]) && (Character(cc).sane() && !Character(cc).is_player()) &&
         Character(cc).is_companion()) // transfer GC as well
     {
         Character(cc).transfer_to(512, 512);
@@ -521,27 +524,29 @@ void use_labtransfer2(int cn, int co)
 //----------------------
 
 // checks for "bad" words in player talking and mutes them
-void player_analyser(int cn, char *text)
+void Character::player_analyser(char *text) const
 {
-    if (Character(cn)->flags & CF_SHUTUP) {
+    Character cn = *this;
+    if (cn->flags & CF_SHUTUP) {
         return;
     }
 
     if (game().names.is_bad_word(text)) {
-        Character(cn)->data[CHD_BADWORDS] += TICKS * 50;
-        if (Character(cn)->data[CHD_BADWORDS] > TICKS * 120) {
-            Character(cn).log(0, "Don't say I didn't warn you. Now I'll shut your mouth for you!\n");
-            Character(cn)->flags |= CF_SHUTUP;
-            chlog(cn, "Auto-Shutup for \"%s\" (%d)", text, Character(cn)->data[CHD_BADWORDS] / TICKS);
-        } else if (Character(cn)->data[CHD_BADWORDS] > TICKS * 80) {
-            Character(cn).log(0, "My, what a filthy mouth you have. You'd better keep it closed for a while!\n");
-            chlog(cn, "Bad-Mouth warning for \"%s\" (%d)", text, Character(cn)->data[CHD_BADWORDS] / TICKS);
+        cn->data[CHD_BADWORDS] += TICKS * 50;
+        if (cn->data[CHD_BADWORDS] > TICKS * 120) {
+            cn.log(0, "Don't say I didn't warn you. Now I'll shut your mouth for you!\n");
+            cn->flags |= CF_SHUTUP;
+            chlog(cn.nr(), "Auto-Shutup for \"%s\" (%d)", text, cn->data[CHD_BADWORDS] / TICKS);
+        } else if (cn->data[CHD_BADWORDS] > TICKS * 80) {
+            cn.log(0, "My, what a filthy mouth you have. You'd better keep it closed for a while!\n");
+            chlog(cn.nr(), "Bad-Mouth warning for \"%s\" (%d)", text, cn->data[CHD_BADWORDS] / TICKS);
         }
     }
 }
 
-void show_time(int cn)
+void Character::show_time() const
 {
+    Character cn = *this;
     int hour, minute, day, month, year;
 
     hour = world.globals->mdtime / (60 * 60);
@@ -550,11 +555,10 @@ void show_time(int cn)
     month = world.globals->mdday / 28 + 1;
     year = world.globals->mdyear;
 
-    Character(cn).log(1, "It's %d:%02d on the %d%s%s%s%s%s%s%s of the %d%s%s%s%s month of the year %d.\n", hour, minute,
-                      day, day == 1 ? "st" : "", day == 2 ? "nd" : "", day == 3 ? "rd" : "", day == 21 ? "st" : "",
-                      day == 22 ? "nd" : "", day == 23 ? "rd" : "", (day > 3 && day < 21) || day > 23 ? "th" : "",
-                      month, month == 1 ? "st" : "", month == 2 ? "nd" : "", month == 3 ? "rd" : "",
-                      month > 3 ? "th" : "", year);
+    cn.log(1, "It's %d:%02d on the %d%s%s%s%s%s%s%s of the %d%s%s%s%s month of the year %d.\n", hour, minute, day,
+           day == 1 ? "st" : "", day == 2 ? "nd" : "", day == 3 ? "rd" : "", day == 21 ? "st" : "",
+           day == 22 ? "nd" : "", day == 23 ? "rd" : "", (day > 3 && day < 21) || day > 23 ? "th" : "", month,
+           month == 1 ? "st" : "", month == 2 ? "nd" : "", month == 3 ? "rd" : "", month > 3 ? "th" : "", year);
 }
 
 void scprintf(char *dst, const char *format, ...)
@@ -570,8 +574,9 @@ void scprintf(char *dst, const char *format, ...)
     va_end(va);
 }
 
-void effectlist(int cn)
+void Character::effectlist() const
 {
+    Character cn = *this;
     int n;
     char buf[256];
 
@@ -625,46 +630,46 @@ void effectlist(int cn)
             break;
         }
         scprintf(buf, "\n");
-        Character(cn).log(0, "%s", buf);
+        cn.log(0, "%s", buf);
     }
 }
 
-int soultransform(int cn, int in, int in2, int temp)
+static int soultransform(Character cn, int in, int in2, int temp)
 {
-    Character(cn).release(Item(in));
-    Character(cn).release(Item(in2));
+    cn.release(Item(in));
+    cn.release(Item(in2));
 
     Item(in)->used = USE_EMPTY;
     Item(in2)->used = USE_EMPTY;
 
     in = Item::create(temp).nr();
-    Character(cn).take(Item(in));
+    cn.take(Item(in));
 
     return in;
 }
 
-int soulrepair(int cn, int in, int in2)
+static int soulrepair(Character cn, int in, int in2)
 {
-    Character(cn).release(Item(in));
+    cn.release(Item(in));
     Item(in)->used = USE_EMPTY;
 
     Item(in2).rec() = ItemTemplate(Item(in2)->temp).rec();
-    Item(in2)->carried = cn;
+    Item(in2)->carried = cn.nr();
     Item(in2)->flags |= IF_UPDATE;
     Item(in2)->temp = 0;
 
     return in2;
 }
 
-void souldestroy(int cn, int in)
+static void souldestroy(Character cn, int in)
 {
-    Character(cn).release(Item(in));
+    cn.release(Item(in));
     Item(in)->used = USE_EMPTY;
 }
 
 #define over_add(a, b) a = (((int)(a) + (int)(b) > 120) ? (120) : ((a) + (b)))
 
-void soultrans_equipment(int cn, int in, int in2)
+static void soultrans_equipment(Character cn, int in, int in2)
 {
     int stren, rank, ran;
 
@@ -832,34 +837,34 @@ int SoulstoneKind::use(Character c, Item it) const
             Character(cn).log(1, "That's as high as they go.\n");
         }
 
-        souldestroy(cn, in2);
+        souldestroy(Character(cn), in2);
 
         return 1;
     }
 
     switch (Item(in2)->temp) {
     case 18:
-        in = soultransform(cn, in, in2, 101);
+        in = soultransform(Character(cn), in, in2, 101);
         Item(in)->hp[0] += 10;
         return 1; // red flower
     case 46:
-        in = soultransform(cn, in, in2, 102);
+        in = soultransform(Character(cn), in, in2, 102);
         Item(in)->mana[0] += 10;
         return 1; // purple flower
     case 91:
-        in = soulrepair(cn, in, in2);
+        in = soulrepair(Character(cn), in, in2);
         Item(in)->max_age[1] *= 4;
         return 1; // torch
     case 100:
-        in = soultransform(cn, in, in2, 102);
+        in = soultransform(Character(cn), in, in2, 102);
         return 1; // flask
 
     case 101:
-        souldestroy(cn, in);
+        souldestroy(Character(cn), in);
         Item(in)->hp[0] += 10;
         return 1; // healing potion
     case 102:
-        souldestroy(cn, in);
+        souldestroy(Character(cn), in);
         Item(in)->mana[0] += 10;
         return 1; // mana potion
 
@@ -932,7 +937,7 @@ int SoulstoneKind::use(Character c, Item it) const
     case 984:
     case 985:
     case 986:
-        soultrans_equipment(cn, in, in2);
+        soultrans_equipment(Character(cn), in, in2);
         return 1;
     default:
         Character(cn).log(1, "Nothing happened.\n");

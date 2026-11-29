@@ -186,7 +186,7 @@ void Character::say(char *text) const
     int n, m, in;
 
     if (cn->flags & CF_PLAYER) {
-        player_analyser(cn.nr(), text);
+        cn.player_analyser(text);
     }
 
     if ((cn->flags & CF_PLAYER) && *text != '|') {

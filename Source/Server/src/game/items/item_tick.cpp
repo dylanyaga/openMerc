@@ -88,57 +88,60 @@ int item_age(int in)
     return 0;
 }
 
-void item_damage_worn(int cn, int n, int dam)
+void Character::damage_worn(int n, int dam) const
 {
+    Character cn = *this;
     int in;
 
-    if ((in = Character(cn)->worn[n]) != 0 && Item(in)->max_damage) {
+    if ((in = cn->worn[n]) != 0 && Item(in)->max_damage) {
         Item(in)->current_damage += dam;
         if (item_age(in)) {
             if (Item(in)->damage_state == 1) {
-                Character(cn).log(1, "The %s you are using is showing signs of use.\n", Item(in)->reference);
+                cn.log(1, "The %s you are using is showing signs of use.\n", Item(in)->reference);
             } else if (Item(in)->damage_state == 2) {
-                Character(cn).log(1, "The %s you are using was slightly damaged.\n", Item(in)->reference);
+                cn.log(1, "The %s you are using was slightly damaged.\n", Item(in)->reference);
             } else if (Item(in)->damage_state == 3) {
-                Character(cn).log(1, "The %s you are using was damaged.\n", Item(in)->reference);
+                cn.log(1, "The %s you are using was damaged.\n", Item(in)->reference);
             } else if (Item(in)->damage_state == 4) {
-                Character(cn).log(0, "The %s you are using was badly damaged.\n", Item(in)->reference);
+                cn.log(0, "The %s you are using was badly damaged.\n", Item(in)->reference);
             } else if (Item(in)->damage_state == 5) {
-                Character(cn)->worn[n] = 0;
+                cn->worn[n] = 0;
                 Item(in)->used = USE_EMPTY;
-                Character(cn).log(0, "The %s you were using was destroyed.\n", Item(in)->reference);
+                cn.log(0, "The %s you were using was destroyed.\n", Item(in)->reference);
             }
-            Character(cn).update();
+            cn.update();
         }
     }
 }
 
-void item_damage_citem(int cn, int dam)
+void Character::damage_held(int dam) const
 {
+    Character cn = *this;
     int in;
 
-    if ((in = Character(cn)->citem) != 0 && !(in & 0x80000000) && Item(in)->max_damage) {
+    if ((in = cn->citem) != 0 && !(in & 0x80000000) && Item(in)->max_damage) {
         Item(in)->current_damage += dam;
         if (item_age(in)) {
             if (Item(in)->damage_state == 1) {
-                Character(cn).log(1, "The %s you are using is showing signs of use.\n", Item(in)->reference);
+                cn.log(1, "The %s you are using is showing signs of use.\n", Item(in)->reference);
             } else if (Item(in)->damage_state == 2) {
-                Character(cn).log(1, "The %s you are using was slightly damaged.\n", Item(in)->reference);
+                cn.log(1, "The %s you are using was slightly damaged.\n", Item(in)->reference);
             } else if (Item(in)->damage_state == 3) {
-                Character(cn).log(1, "The %s you are using was damaged.\n", Item(in)->reference);
+                cn.log(1, "The %s you are using was damaged.\n", Item(in)->reference);
             } else if (Item(in)->damage_state == 4) {
-                Character(cn).log(0, "The %s you are using was badly damaged.\n", Item(in)->reference);
+                cn.log(0, "The %s you are using was badly damaged.\n", Item(in)->reference);
             } else if (Item(in)->damage_state == 5) {
-                Character(cn)->citem = 0;
+                cn->citem = 0;
                 Item(in)->used = USE_EMPTY;
-                Character(cn).log(0, "The %s you were using was destroyed.\n", Item(in)->reference);
+                cn.log(0, "The %s you were using was destroyed.\n", Item(in)->reference);
             }
         }
     }
 }
 
-void item_damage_armor(int cn, int dam)
+void Character::damage_armor(int dam) const
 {
+    Character cn = *this;
     int n;
 
     dam = dam / 4 + 1;
@@ -146,16 +149,17 @@ void item_damage_armor(int cn, int dam)
     for (n = 0; n < 20; n++) {
         if (n != WN_RHAND && n != WN_LHAND) {
             if (RANDOM(3)) {
-                item_damage_worn(cn, n, dam);
+                cn.damage_worn(n, dam);
             }
         }
     }
 }
 
-void item_damage_weapon(int cn, int dam)
+void Character::damage_weapon(int dam) const
 {
+    Character cn = *this;
     dam = dam / 4 + 1;
-    item_damage_worn(cn, WN_RHAND, dam);
+    cn.damage_worn(WN_RHAND, dam);
 }
 
 static void lightage(int in, int multi)
@@ -192,7 +196,7 @@ static void lightage(int in, int multi)
 }
 
 /* CS, 991114: age messages for ice stuff and other stuff */
-static void age_message(int cn, int in, const char *where)
+static void age_message(Character cn, int in, const char *where)
 {
     const char *msg = "whatzit";
     int font = 1;
@@ -238,7 +242,7 @@ static void age_message(int cn, int in, const char *where)
             msg = "The %s %s was so old and battered that it finally vanished.\n";
         }
     }
-    Character(cn).log(font, msg, Item(in)->reference, where);
+    cn.log(font, msg, Item(in)->reference, where);
 }
 
 void ItemTicker::age_carried(Character c)
@@ -275,7 +279,7 @@ void ItemTicker::age_carried(Character c)
                 }
                 if (item_age(in)) {
                     must_update = 1;
-                    age_message(cn, in, "in your backpack");
+                    age_message(Character(cn), in, "in your backpack");
                     if (Item(in)->damage_state == 5) {
                         Character(cn)->item[n] = 0;
                         Item(in)->used = USE_EMPTY;
@@ -303,11 +307,11 @@ void ItemTicker::age_carried(Character c)
                 if (item_age(in)) {
                     must_update = 1;
                     if (Item(in)->damage_state == 5) {
-                        age_message(cn, in, "you were using");
+                        age_message(Character(cn), in, "you were using");
                         Character(cn)->worn[n] = 0;
                         Item(in)->used = USE_EMPTY;
                     } else {
-                        age_message(cn, in, "you are using");
+                        age_message(Character(cn), in, "you are using");
                     }
                 }
             }
@@ -331,11 +335,11 @@ void ItemTicker::age_carried(Character c)
             if (item_age(in)) {
                 must_update = 1;
                 if (Item(in)->damage_state == 5) {
-                    age_message(cn, in, "you were using");
+                    age_message(Character(cn), in, "you were using");
                     Character(cn)->citem = 0;
                     Item(in)->used = USE_EMPTY;
                 } else {
-                    age_message(cn, in, "you are using");
+                    age_message(Character(cn), in, "you are using");
                 }
             }
         }

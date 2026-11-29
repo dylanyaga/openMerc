@@ -10,9 +10,7 @@ src/core/entity/item.h items 2
 src/core/entity/templates.h chars 2
 src/core/entity/templates.h items 2
 src/core/entity/tile.h map 2
-src/core/helper.cpp intcn 11
 src/core/helper.cpp static 3
-src/core/helper.h intcn 7
 src/core/world.h chars 2
 src/core/world.h items 2
 src/core/world.h map 1
@@ -28,14 +26,8 @@ src/game/god/god.cpp static 3
 src/game/god/god.h intcn 65
 src/game/items/item_doors.cpp intcn 1
 src/game/items/items.h intcn 1
-src/game/items/item_shrines.cpp intcn 4
-src/game/items/item_step.cpp intcn 3
 src/game/items/item_step.cpp static 1
-src/game/items/item_tick.cpp intcn 5
-src/game/items/item_ticker.h intcn 4
 src/game/npc/driver.cpp static 1
-src/game/npc/driver_generic.cpp intcn 2
-src/game/npc/npc_malte.cpp intcn 2
 src/game/populate.cpp static 7
 src/game/skills/skill_driver.cpp intcn 1
 src/net/netserver.h player 1

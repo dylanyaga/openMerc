@@ -202,7 +202,7 @@ void Character::die(Character cn) const
         if (co->flags & (CF_PLAYER)) {
             cn->data[CHD_PLAYERKILLS]++;
         } else {
-            if (co->monster_class && !killed_class(cn.nr(), co->monster_class)) {
+            if (co->monster_class && !cn.killed_class(co->monster_class)) {
                 cn.log(0, "You just killed your first %s. Good job.\n", get_class_name(co->monster_class));
                 cn.give_exp(co.score() * 25, 0, -1);
             }
@@ -536,7 +536,7 @@ void Character::die(Character cn) const
         }
 
         co->used = USE_EMPTY;
-        use_labtransfer2(cn.nr(), co.nr());
+        cn.use_labtransfer2(co);
 
         return;
     }
@@ -724,7 +724,7 @@ int Character::hurt(Character cn, int dam, int type) const
     }
 
     if (co->flags & (CF_PLAYER)) {
-        item_damage_armor(co.nr(), dam);
+        co.damage_armor(dam);
     }
 
     if (!(cn->flags & CF_PLAYER) && cn->data[CHD_MASTER] == co.nr()) {
@@ -1045,7 +1045,7 @@ void Character::attack(Character co, int surround) const
         dam += bonus;
 
         if (cn->flags & (CF_PLAYER)) {
-            item_damage_weapon(cn.nr(), dam);
+            cn.damage_weapon(dam);
         }
 
         dam = co.hurt(cn, dam, 0);

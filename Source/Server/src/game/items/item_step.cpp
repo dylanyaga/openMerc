@@ -19,53 +19,53 @@
 #include "game/effect_kind.h"
 #include "game/skills/skill_driver.h"
 
-static void trap1(int cn, int in)
+static void trap1(Character cn, int in)
 {
     int n;
 
     if ((n = Item(in)->data[IDD_TRAP_LINK])) {
         in = Tile(n)->it;
         if (!in || Item(in)->active || Item(in)->data[0]) {
-            Character(cn).log(0, "You stepped on a trap, but nothing happened!\n");
+            cn.log(0, "You stepped on a trap, but nothing happened!\n");
             return;
         }
     }
 
     n = RANDOM(12);
-    in = Character(cn)->worn[n];
+    in = cn->worn[n];
 
     if (in) {
-        Character(cn).log(0, "You triggered an acid attack. Your %s desintegrated.\n", Item(in)->name);
-        chlog(cn, "Stepped on Acid Trap, %s (t=%d) vanished", Item(in)->name, Item(in)->temp);
+        cn.log(0, "You triggered an acid attack. Your %s desintegrated.\n", Item(in)->name);
+        chlog(cn.nr(), "Stepped on Acid Trap, %s (t=%d) vanished", Item(in)->name, Item(in)->temp);
         Item(in)->used = USE_EMPTY;
-        Character(cn)->worn[n] = 0;
-        Character(cn).update();
+        cn->worn[n] = 0;
+        cn.update();
     } else {
-        Character(cn).log(0, "You triggered an acid attack, but it hit only your skin.\n");
-        chlog(cn, "Stepped on Acid Trap");
-        Character(cn).hurt(Character(), 350, 0);
+        cn.log(0, "You triggered an acid attack, but it hit only your skin.\n");
+        chlog(cn.nr(), "Stepped on Acid Trap");
+        cn.hurt(Character(), 350, 0);
     }
 }
 
-static void trap2(int cn, int tmp)
+static void trap2(Character cn, int tmp)
 {
     int cc;
 
     cc = Npc::spawn(tmp, 0).nr();
-    if (!Character(cc).place_near(Character(cn)->x, Character(cn)->y)) {
+    if (!Character(cc).place_near(cn->x, cn->y)) {
         xlog("drop failed");
         Character(cc)->used = USE_EMPTY;
         return;
     }
     Character(cc).update();
-    Character(cc)->attack_cn = cn;
+    Character(cc)->attack_cn = cn.nr();
 }
 
 /* traps:
    data[0] = type
  */
 
-static void start_trap(int cn, int in)
+static void start_trap(Character cn, int in)
 {
     if (Item(in)->duration) {
         Item(in)->active = Item(in)->duration;
@@ -76,15 +76,15 @@ static void start_trap(int cn, int in)
 
     switch (Item(in)->data[IDD_TRAP_TYPE]) {
     case 0:
-        chlog(cn, "Stepped on Arrow Trap");
-        Character(cn).log(0, "You feel a sudden pain!\n");
-        Character(cn).hurt(Character(), 250, 0);
+        chlog(cn.nr(), "Stepped on Arrow Trap");
+        cn.log(0, "You feel a sudden pain!\n");
+        cn.hurt(Character(), 250, 0);
         break;
 
     case 1:
-        chlog(cn, "Stepped on Attack Trigger Trap");
-        Character(cn).log(0, "You hear a loud croaking noise!\n");
-        game().map.area_notify(Character(cn), Character(), Item(in)->x, Item(in)->y, NT_HITME, cn, 0, 0, 0);
+        chlog(cn.nr(), "Stepped on Attack Trigger Trap");
+        cn.log(0, "You hear a loud croaking noise!\n");
+        game().map.area_notify(cn, Character(), Item(in)->x, Item(in)->y, NT_HITME, cn.nr(), 0, 0, 0);
         break;
 
     case 2:
@@ -97,7 +97,7 @@ static void start_trap(int cn, int in)
         trap2(cn, 324);
         break;
     default:
-        Character(cn).log(0, "Phew. Must be your lucky day today.\n");
+        cn.log(0, "Phew. Must be your lucky day today.\n");
         break;
     }
 }
@@ -105,7 +105,7 @@ static void start_trap(int cn, int in)
 int TrapKind::step(Character c, Item it) const
 {
     if (c->flags & (CF_PLAYER)) {
-        start_trap(c.nr(), it.nr());
+        start_trap(c, it.nr());
     } else {
         c.log(0, "You stepped on a trap. Fortunately, nothing happened.\n");
     }

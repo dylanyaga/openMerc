@@ -124,7 +124,7 @@ int TeleportKind::use(Character c, Item it) const
 
     if (it.data(IDD_TELE_LAB)) // lab-solved teleport
     {
-        return use_labtransfer(c.nr(), it.data(IDD_TELE_LAB), it.data(IDD_TELE_LABEXP));
+        return c.use_labtransfer(it.data(IDD_TELE_LAB), it.data(IDD_TELE_LABEXP));
     } else {
         fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
         c.transfer_to(it.data(IDD_TELE_X), it.data(IDD_TELE_Y));

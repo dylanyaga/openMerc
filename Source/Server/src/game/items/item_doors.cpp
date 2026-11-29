@@ -115,7 +115,7 @@ int DoorKind::use(Character c, Item door) const
                 } else {
                     lock = 1;
                 }
-                item_damage_citem(c.nr(), 1);
+                c.damage_held(1);
             }
         }
         if (door.data(IDD_DOOR_LOCKED) && !lock) {

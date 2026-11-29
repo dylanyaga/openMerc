@@ -32,14 +32,14 @@
 
 // data[50] to data[70] are safe to use:
 
-int npc_malte_gotattack(int cn, int co)
+static int npc_malte_gotattack(Character cn, Character co)
 {
     Character malte(cn), attacker(co);
     Character target(malte->attack_cn);
 
     if (malte.group() != attacker.group()) {
-        if (!target || Character(cn).distance_to(Character(co)) < Character(cn).distance_to(target)) {
-            malte->attack_cn = co;
+        if (!target || cn.distance_to(co) < cn.distance_to(target)) {
+            malte->attack_cn = co.nr();
             malte->goto_x = 0;
         }
     }
@@ -52,7 +52,7 @@ int MalteBrain::msg(Character npc, int type, int dat1, int dat2, int dat3, int d
     switch (type) {
     case NT_GOTHIT:
     case NT_GOTMISS:
-        return npc_malte_gotattack(npc.nr(), dat1);
+        return npc_malte_gotattack(npc, Character(dat1));
     case NT_DIDHIT:
     case NT_DIDMISS:
     case NT_DIDKILL:

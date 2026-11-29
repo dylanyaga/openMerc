@@ -86,10 +86,10 @@ int MineWallKind::use(Character c, Item it) const
     // check for proper tools!
     if ((in2 = c->worn[WN_RHAND]) != 0) {
         if (Item(in2)->temp == IT_PICKAXE) {
-            item_damage_weapon(c.nr(), str / 10);
+            c.damage_weapon(str / 10);
             str *= 2;
         } else {
-            item_damage_weapon(c.nr(), str * 10);
+            c.damage_weapon(str * 10);
             str /= 4;
         }
         c.play_sound(11, -150, 0);

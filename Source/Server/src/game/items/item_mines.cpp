@@ -22,32 +22,33 @@ static int mine_wall(int in, int x, int y)
     int temp, carried;
 
     if (!in) {
-        in = world.map[x + y * MAPX].it;
+        in = Tile::at(x, y)->it;
     }
     if (!in) {
         return 0;
     }
+    Item wall(in);
 
-    if (world.items[in].data[IDD_MINE_REBUILD]) // add rebuild wall effect
+    if (wall.data(IDD_MINE_REBUILD)) // add rebuild wall effect
     {
-        fx_add_effect(FX_RESPAWNITEM, TICKS * 60 * 15, world.items[in].x, world.items[in].y, world.items[in].temp);
+        fx_add_effect(FX_RESPAWNITEM, TICKS * 60 * 15, wall->x, wall->y, wall->temp);
     }
 
-    temp = world.items[in].data[IDD_MINE_NEXT];
-    x = world.items[in].x;
-    y = world.items[in].y;
-    carried = world.items[in].carried;
+    temp = wall.data(IDD_MINE_NEXT);
+    x = wall->x;
+    y = wall->y;
+    carried = wall->carried;
 
-    world.items[in] = world.item_templates[temp];
-    world.items[in].x = x;
-    world.items[in].y = y;
-    world.items[in].carried = carried;
-    world.items[in].temp = temp;
+    wall.rec() = ItemTemplate(temp).rec();
+    wall->x = x;
+    wall->y = y;
+    wall->carried = carried;
+    wall->temp = temp;
     if (carried) {
-        world.items[in].flags |= IF_UPDATE;
+        wall->flags |= IF_UPDATE;
     }
 
-    return world.items[in].data[IDD_MINE_STATE];
+    return wall.data(IDD_MINE_STATE);
 }
 
 // never called (as in the original)
@@ -55,67 +56,65 @@ static int mine_wall(int in, int x, int y)
 {
     int in;
 
-    in = world.map[x + y * MAPX].it;
+    in = Tile::at(x, y)->it;
     if (!in) {
         return 0;
     }
-    if (world.items[in].driver != IDR_MINEWALL) {
+    Item wall(in);
+    if (wall->driver != IDR_MINEWALL) {
         return 0;
     }
 
-    return world.items[in].data[IDD_MINE_STATE];
+    return wall.data(IDD_MINE_STATE);
 }
 
 int MineWallKind::use(Character c, Item it) const
 {
-    int cn = c.nr();
-    int in = it.nr();
     int tmp, in2, str;
 
-    str = world.chars[cn].attrib[AT_STREN][5];
+    str = c->attrib[AT_STREN][5];
 
     // substract endurance
-    if (world.chars[cn].a_end < 1500) {
-        Character(cn).log(0, "You're too exhausted to continue digging.\n");
-        world.chars[cn].misc_action = DR_IDLE;
+    if (c->a_end < 1500) {
+        c.log(0, "You're too exhausted to continue digging.\n");
+        c->misc_action = DR_IDLE;
         return 0;
     }
 
-    world.chars[cn].a_end -= 1000;
+    c->a_end -= 1000;
 
     // check for proper tools!
-    if ((in2 = world.chars[cn].worn[WN_RHAND]) != 0) {
-        if (world.items[in2].temp == IT_PICKAXE) {
-            item_damage_weapon(cn, str / 10);
+    if ((in2 = c->worn[WN_RHAND]) != 0) {
+        if (Item(in2)->temp == IT_PICKAXE) {
+            item_damage_weapon(c.nr(), str / 10);
             str *= 2;
         } else {
-            item_damage_weapon(cn, str * 10);
+            item_damage_weapon(c.nr(), str * 10);
             str /= 4;
         }
-        char_play_sound(cn, 11, -150, 0);
-        game().map.area_sound(Character(cn), Character(), world.chars[cn].x, world.chars[cn].y, 11);
+        char_play_sound(c.nr(), 11, -150, 0);
+        game().map.area_sound(c, Character(), c->x, c->y, 11);
     } else {
         str /= 10;
-        if (world.chars[cn].a_hp < 10000) {
-            Character(cn).log(
-                    0, "You don't want to kill yourself beating at this wall with your bare hands, so you stop.\n");
-            world.chars[cn].misc_action = DR_IDLE;
+        if (c->a_hp < 10000) {
+            c.log(0, "You don't want to kill yourself beating at this wall with your bare hands, so you stop.\n");
+            c->misc_action = DR_IDLE;
             return 0;
         }
-        world.chars[cn].a_hp -= 500;
+        c->a_hp -= 500;
     }
 
-    tmp = world.items[in].data[IDD_MINE_HP] - str;
+    tmp = it.data(IDD_MINE_HP) - str;
     if (tmp <= 0) {
-        game().visibility.reset_go(world.items[in].x, world.items[in].y);
-        game().map.remove_lights(world.items[in].x, world.items[in].y);
+        game().visibility.reset_go(it->x, it->y);
+        game().map.remove_lights(it->x, it->y);
 
-        tmp = mine_wall(in, 0, 0) + 1;
+        tmp = mine_wall(it.nr(), 0, 0) + 1;
 
-        game().visibility.reset_go(world.items[in].x, world.items[in].y);
-        game().map.add_lights(world.items[in].x, world.items[in].y);
+        game().visibility.reset_go(it->x, it->y);
+        game().map.add_lights(it->x, it->y);
     } else {
-        world.items[in].data[IDD_MINE_HP] = tmp;
+        it.set_data(IDD_MINE_HP, tmp);
     }
 
     return 0;
@@ -123,26 +122,23 @@ int MineWallKind::use(Character c, Item it) const
 
 int FastMineWallKind::use(Character c, Item it) const
 {
-    int cn = c.nr();
-    int in = it.nr();
-
-    if (!cn) {
+    if (!c) {
         return 0;
     }
-    if (world.items[in].carried) {
+    if (it->carried) {
         return 0;
     }
 
-    fx_add_effect(FX_RESPAWNITEM, TICKS * 60 * 15, world.items[in].x, world.items[in].y, world.items[in].temp);
+    fx_add_effect(FX_RESPAWNITEM, TICKS * 60 * 15, it->x, it->y, it->temp);
 
-    game().visibility.reset_go(world.items[in].x, world.items[in].y);
-    game().map.remove_lights(world.items[in].x, world.items[in].y);
+    game().visibility.reset_go(it->x, it->y);
+    game().map.remove_lights(it->x, it->y);
 
-    world.map[world.items[in].x + world.items[in].y * MAPX].it = 0;
-    world.items[in].used = USE_EMPTY;
+    Tile::at(it->x, it->y)->it = 0;
+    it->used = USE_EMPTY;
 
-    game().visibility.reset_go(world.items[in].x, world.items[in].y);
-    game().map.add_lights(world.items[in].x, world.items[in].y);
+    game().visibility.reset_go(it->x, it->y);
+    game().map.add_lights(it->x, it->y);
 
     return 1;
 }

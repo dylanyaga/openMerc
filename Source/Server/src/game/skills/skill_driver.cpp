@@ -327,72 +327,70 @@ int is_exhausted(int cn)
 
 void add_exhaust(int cn, int len)
 {
-    int in;
-
-    in = Item::create(IT_BLANK).nr();
-    if (!in) {
+    Item spell_item = Item::create(IT_BLANK);
+    if (!spell_item) {
         xlog("god_create_item failed in add_exhaust");
         return;
     }
 
-    strcpy(world.items[in].name, "Spell Exhaustion");
-    world.items[in].flags |= IF_SPELL;
-    world.items[in].sprite[1] = 97;
-    world.items[in].duration = world.items[in].active = len;
-    world.items[in].temp = SK_BLAST;
-    world.items[in].power = 255;
+    strcpy(world.items[spell_item.nr()].name, "Spell Exhaustion");
+    world.items[spell_item.nr()].flags |= IF_SPELL;
+    world.items[spell_item.nr()].sprite[1] = 97;
+    world.items[spell_item.nr()].duration = world.items[spell_item.nr()].active = len;
+    world.items[spell_item.nr()].temp = SK_BLAST;
+    world.items[spell_item.nr()].power = 255;
 
-    add_spell(cn, in);
+    add_spell(cn, spell_item.nr());
 }
 
 void spell_from_item(int cn, int in2)
 {
-    int in, n;
+    int n;
 
     if (world.chars[cn].flags & CF_NOMAGIC) {
         Character(cn).log(0, "The magic didn't work! Must be external influences.\n");
         return;
     }
 
-    in = Item::create(IT_BLANK).nr();
-    if (!in) {
+    Item spell_item = Item::create(IT_BLANK);
+    if (!spell_item) {
         xlog("god_create_item failed in skill_from_item");
         return;
     }
 
-    strcpy(world.items[in].name, world.items[in2].name);
-    world.items[in].flags |= IF_SPELL;
+    strcpy(world.items[spell_item.nr()].name, world.items[in2].name);
+    world.items[spell_item.nr()].flags |= IF_SPELL;
 
-    world.items[in].armor[1] = world.items[in2].armor[1];
-    world.items[in].weapon[1] = world.items[in2].weapon[1];
+    world.items[spell_item.nr()].armor[1] = world.items[in2].armor[1];
+    world.items[spell_item.nr()].weapon[1] = world.items[in2].weapon[1];
 
-    world.items[in].hp[1] = world.items[in2].hp[1];
-    world.items[in].end[1] = world.items[in2].end[1];
-    world.items[in].mana[1] = world.items[in2].mana[1];
-    world.items[in].sprite_override = world.items[in2].sprite_override;
+    world.items[spell_item.nr()].hp[1] = world.items[in2].hp[1];
+    world.items[spell_item.nr()].end[1] = world.items[in2].end[1];
+    world.items[spell_item.nr()].mana[1] = world.items[in2].mana[1];
+    world.items[spell_item.nr()].sprite_override = world.items[in2].sprite_override;
 
     for (n = 0; n < 5; n++) {
-        world.items[in].attrib[n][1] = world.items[in2].attrib[n][1];
+        world.items[spell_item.nr()].attrib[n][1] = world.items[in2].attrib[n][1];
     }
     for (n = 0; n < 50; n++) {
-        world.items[in].skill[n][1] = world.items[in2].skill[n][1];
+        world.items[spell_item.nr()].skill[n][1] = world.items[in2].skill[n][1];
     }
 
     if (world.items[in2].data[IDD_WEAPON_SPELLSPRITE]) {
-        world.items[in].sprite[1] = world.items[in2].data[IDD_WEAPON_SPELLSPRITE];
+        world.items[spell_item.nr()].sprite[1] = world.items[in2].data[IDD_WEAPON_SPELLSPRITE];
     } else {
-        world.items[in].sprite[1] = 93;
+        world.items[spell_item.nr()].sprite[1] = 93;
     }
-    world.items[in].duration = world.items[in].active = world.items[in2].duration;
+    world.items[spell_item.nr()].duration = world.items[spell_item.nr()].active = world.items[in2].duration;
     if (world.items[in2].data[IDD_WEAPON_SPELLTEMP]) {
-        world.items[in].temp = world.items[in2].data[IDD_WEAPON_SPELLTEMP];
+        world.items[spell_item.nr()].temp = world.items[in2].data[IDD_WEAPON_SPELLTEMP];
     } else {
-        world.items[in].temp = 101;
+        world.items[spell_item.nr()].temp = 101;
     }
-    world.items[in].power = world.items[in2].power;
+    world.items[spell_item.nr()].power = world.items[in2].power;
 
-    if (!add_spell(cn, in)) {
-        Character(cn).log(1, "Magical interference neutralised the %s's effect.\n", world.items[in].name);
+    if (!add_spell(cn, spell_item.nr())) {
+        Character(cn).log(1, "Magical interference neutralised the %s's effect.\n", world.items[spell_item.nr()].name);
         return;
     }
     Character(cn).log(1, "You feel changed.\n");
@@ -402,100 +400,91 @@ void spell_from_item(int cn, int in2)
 
 int LightSpell::cast(Character c, Character target, int power) const
 {
-    int cn = c.nr();
-    int co = target.nr();
-    int in;
-
-    in = Item::create(IT_BLANK).nr();
-    if (!in) {
+    Item spell_item = Item::create(IT_BLANK);
+    if (!spell_item) {
         xlog("god_create_item failed in skill_light");
         return 0;
     }
 
-    power = spell_race_mod(power, world.chars[cn].kindred);
-    strcpy(world.items[in].name, "Light");
-    world.items[in].flags |= IF_SPELL;
-    world.items[in].light[1] = min(250, power * 4);
-    world.items[in].sprite[1] = 85;
-    world.items[in].duration = world.items[in].active = 18 * 60 * 30;
-    world.items[in].temp = SK_LIGHT;
-    world.items[in].power = power;
+    power = spell_race_mod(power, c->kindred);
+    strcpy(spell_item->name, "Light");
+    spell_item->flags |= IF_SPELL;
+    spell_item->light[1] = min(250, power * 4);
+    spell_item->sprite[1] = 85;
+    spell_item->duration = spell_item->active = 18 * 60 * 30;
+    spell_item->temp = SK_LIGHT;
+    spell_item->power = power;
 
-    if (cn != co) {
-        if (!add_spell(co, in)) {
-            Character(cn).log(1, "Magical interference neutralised the %s's effect.\n", world.items[in].name);
+    if (c != target) {
+        if (!add_spell(target.nr(), spell_item.nr())) {
+            c.log(1, "Magical interference neutralised the %s's effect.\n", spell_item->name);
             return 0;
         }
-        if (world.chars[co].skill[SK_SENSE][5] + 10 > power) {
-            Character(co).log(1, "%s cast light on you.\n", world.chars[cn].reference);
+        if (target->skill[SK_SENSE][5] + 10 > power) {
+            target.log(1, "%s cast light on you.\n", c->reference);
         } else {
-            Character(co).log(1, "You start to emit light.\n");
+            target.log(1, "You start to emit light.\n");
         }
-        game().map.area_log(Character(co), Character(), world.chars[co].x, world.chars[co].y, 2,
-                            "%s starts to emit light.\n", world.chars[co].name);
-        char_play_sound(co, world.chars[cn].sound + 1, -150, 0);
-        char_play_sound(cn, world.chars[cn].sound + 1, -150, 0);
-        chlog(cn, "Cast Light on %s", world.chars[co].name);
-        fx_add_effect(FX_GOODMAGIC, 0, world.chars[co].x, world.chars[co].y, 0);
+        game().map.area_log(target, Character(), target->x, target->y, 2, "%s starts to emit light.\n", target->name);
+        char_play_sound(target.nr(), c->sound + 1, -150, 0);
+        char_play_sound(c.nr(), c->sound + 1, -150, 0);
+        chlog(c.nr(), "Cast Light on %s", target->name);
+        fx_add_effect(FX_GOODMAGIC, 0, target->x, target->y, 0);
     } else {
-        if (!add_spell(cn, in)) {
-            Character(cn).log(1, "Magical interference neutralised the %s's effect.\n", world.items[in].name);
+        if (!add_spell(c.nr(), spell_item.nr())) {
+            c.log(1, "Magical interference neutralised the %s's effect.\n", spell_item->name);
             return 0;
         }
-        Character(cn).log(1, "You start to emit light.\n");
-        char_play_sound(cn, world.chars[cn].sound + 1, -150, 0);
-        if (world.chars[cn].flags & (CF_PLAYER)) {
-            chlog(cn, "Cast Light");
+        c.log(1, "You start to emit light.\n");
+        char_play_sound(c.nr(), c->sound + 1, -150, 0);
+        if (c->flags & (CF_PLAYER)) {
+            chlog(c.nr(), "Cast Light");
         }
-        fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
+        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
     }
 
-    fx_add_effect(FX_CASTERMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
+    fx_add_effect(FX_CASTERMAGIC, 0, c->x, c->y, 0);
 
     return 1;
 }
 
 void LightSpell::use(Character c) const
 {
-    int cn = c.nr();
-    int co;
-
-    if (world.chars[cn].flags & CF_PLAYER) {
-        world.chars[cn].data[CHD_SAYCOUNT] += CNTSAY;
-        if (world.chars[cn].data[CHD_SAYCOUNT] > MAXSAY) {
-            Character(cn).log(0, "Oops, you're a bit too fast for me!\n");
+    if (c->flags & CF_PLAYER) {
+        c->data[CHD_SAYCOUNT] += CNTSAY;
+        if (c.data(CHD_SAYCOUNT) > MAXSAY) {
+            c.log(0, "Oops, you're a bit too fast for me!\n");
             return;
         }
     }
 
-    if ((co = world.chars[cn].skill_target1)) {
-        ;
-    } else {
-        co = cn;
+    Character target(c->skill_target1);
+    if (!target) {
+        target = c;
     }
 
-    if (!Character(cn).sees(Character(co))) {
-        Character(cn).log(0, "You cannot see your target.\n");
+    if (!c.sees(target)) {
+        c.log(0, "You cannot see your target.\n");
         return;
     }
 
-    if (is_exhausted(cn)) {
+    if (is_exhausted(c.nr())) {
         return;
     }
 
-    if (spellcost(cn, 5)) {
+    if (spellcost(c.nr(), 5)) {
         return;
     }
-    if (chance(cn, 18)) {
-        if (cn != co && world.chars[co].skill[SK_SENSE][5] > world.chars[cn].skill[SK_LIGHT][5] + 5) {
-            Character(co).log(1, "%s tried to cast light on you but failed.\n", world.chars[cn].reference);
+    if (chance(c.nr(), 18)) {
+        if (c != target && target->skill[SK_SENSE][5] > c->skill[SK_LIGHT][5] + 5) {
+            target.log(1, "%s tried to cast light on you but failed.\n", c->reference);
         }
         return;
     }
 
-    cast(Character(cn), Character(co), world.chars[cn].skill[SK_LIGHT][5]);
+    cast(c, target, c->skill[SK_LIGHT][5]);
 
-    add_exhaust(cn, TICKS / 4);
+    add_exhaust(c.nr(), TICKS / 4);
 }
 
 int spellpower(int cn)
@@ -506,778 +495,726 @@ int spellpower(int cn)
 
 int ProtectSpell::cast(Character c, Character target, int power) const
 {
-    int cn = c.nr();
-    int co = target.nr();
-    int in, tmp;
+    int tmp;
 
-    in = Item::create(IT_BLANK).nr();
-    if (!in) {
+    Item spell_item = Item::create(IT_BLANK);
+    if (!spell_item) {
         xlog("god_create_item failed in skill_protect");
         return 0;
     }
 
-    if (power > (tmp = spellpower(co))) {
-        if (cn != co) {
-            Character(cn).log(1, "Seeing that %s is not powerful enough for your spell, you reduced its strength.\n",
-                              world.chars[co].reference);
+    if (power > (tmp = spellpower(target.nr()))) {
+        if (c != target) {
+            c.log(1, "Seeing that %s is not powerful enough for your spell, you reduced its strength.\n",
+                  target->reference);
         } else {
-            Character(cn).log(1, "You are not powerful enough to use the full strength of this spell.\n");
+            c.log(1, "You are not powerful enough to use the full strength of this spell.\n");
         }
         power = tmp;
     }
 
-    power = spell_race_mod(power, world.chars[cn].kindred);
-    strcpy(world.items[in].name, "Protection");
-    world.items[in].flags |= IF_SPELL;
-    world.items[in].armor[1] = power / 4 + 4;
-    world.items[in].sprite[1] = 86;
-    world.items[in].duration = world.items[in].active = 18 * 60 * 10;
-    world.items[in].temp = SK_PROTECT;
-    world.items[in].power = power;
+    power = spell_race_mod(power, c->kindred);
+    strcpy(spell_item->name, "Protection");
+    spell_item->flags |= IF_SPELL;
+    spell_item->armor[1] = power / 4 + 4;
+    spell_item->sprite[1] = 86;
+    spell_item->duration = spell_item->active = 18 * 60 * 10;
+    spell_item->temp = SK_PROTECT;
+    spell_item->power = power;
 
-    if (cn != co) {
-        if (!add_spell(co, in)) {
-            Character(cn).log(1, "Magical interference neutralised the %s's effect.\n", world.items[in].name);
+    if (c != target) {
+        if (!add_spell(target.nr(), spell_item.nr())) {
+            c.log(1, "Magical interference neutralised the %s's effect.\n", spell_item->name);
             return 0;
         }
-        if (world.chars[co].skill[SK_SENSE][5] + 10 > power) {
-            Character(co).log(1, "%s cast protect on you.\n", world.chars[cn].reference);
+        if (target->skill[SK_SENSE][5] + 10 > power) {
+            target.log(1, "%s cast protect on you.\n", c->reference);
         } else {
-            Character(co).log(0, "You feel protected.\n");
+            target.log(0, "You feel protected.\n");
         }
-        Character(cn).log(1, "%s is now protected.\n", world.chars[co].name);
-        char_play_sound(co, world.chars[cn].sound + 1, -150, 0);
-        char_play_sound(cn, world.chars[cn].sound + 1, -150, 0);
-        chlog(cn, "Cast Protect on %s", world.chars[co].name);
-        fx_add_effect(FX_GOODMAGIC, 0, world.chars[co].x, world.chars[co].y, 0);
+        c.log(1, "%s is now protected.\n", target->name);
+        char_play_sound(target.nr(), c->sound + 1, -150, 0);
+        char_play_sound(c.nr(), c->sound + 1, -150, 0);
+        chlog(c.nr(), "Cast Protect on %s", target->name);
+        fx_add_effect(FX_GOODMAGIC, 0, target->x, target->y, 0);
     } else {
-        if (!add_spell(cn, in)) {
-            Character(cn).log(1, "Magical interference neutralised the %s's effect.\n", world.items[in].name);
+        if (!add_spell(c.nr(), spell_item.nr())) {
+            c.log(1, "Magical interference neutralised the %s's effect.\n", spell_item->name);
             return 0;
         }
-        Character(cn).log(1, "You feel protected.\n");
-        char_play_sound(cn, world.chars[cn].sound + 1, -150, 0);
-        if (world.chars[cn].flags & (CF_PLAYER)) {
-            chlog(cn, "Cast Protect");
+        c.log(1, "You feel protected.\n");
+        char_play_sound(c.nr(), c->sound + 1, -150, 0);
+        if (c->flags & (CF_PLAYER)) {
+            chlog(c.nr(), "Cast Protect");
         }
-        fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
+        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
     }
 
-    fx_add_effect(FX_CASTERMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
+    fx_add_effect(FX_CASTERMAGIC, 0, c->x, c->y, 0);
 
     return 1;
 }
 
 void ProtectSpell::use(Character c) const
 {
-    int cn = c.nr();
-    int co;
-
-    if (!world.chars[cn].skill[SK_PROTECT][5]) {
+    if (!c->skill[SK_PROTECT][5]) {
         return;
     }
 
-    if ((co = world.chars[cn].skill_target1)) {
-        ;
-    } else {
-        co = cn;
+    Character target(c->skill_target1);
+    if (!target) {
+        target = c;
     }
 
-    if (!Character(cn).sees(Character(co))) {
-        Character(cn).log(0, "You cannot see your target.\n");
+    if (!c.sees(target)) {
+        c.log(0, "You cannot see your target.\n");
         return;
     }
 
-    if (is_exhausted(cn)) {
+    if (is_exhausted(c.nr())) {
         return;
     }
 
-    if (!player_or_ghost(cn, co)) {
-        Character(cn).log(0, "Changed target of spell from %s to %s.\n", world.chars[co].name, world.chars[cn].name);
-        co = cn;
+    if (!player_or_ghost(c.nr(), target.nr())) {
+        c.log(0, "Changed target of spell from %s to %s.\n", target->name, c->name);
+        target = c;
     }
 
-    if (spellcost(cn, 15)) {
+    if (spellcost(c.nr(), 15)) {
         return;
     }
-    if (chance(cn, 18)) {
-        if (cn != co && world.chars[co].skill[SK_SENSE][5] > world.chars[cn].skill[SK_PROTECT][5] + 5) {
-            Character(co).log(1, "%s tried to cast protect on you but failed.\n", world.chars[cn].reference);
+    if (chance(c.nr(), 18)) {
+        if (c != target && target->skill[SK_SENSE][5] > c->skill[SK_PROTECT][5] + 5) {
+            target.log(1, "%s tried to cast protect on you but failed.\n", c->reference);
         }
         return;
     }
 
-    cast(Character(cn), Character(co), world.chars[cn].skill[SK_PROTECT][5]);
+    cast(c, target, c->skill[SK_PROTECT][5]);
 
-    add_exhaust(cn, TICKS / 2);
+    add_exhaust(c.nr(), TICKS / 2);
 }
 
 int EnhanceSpell::cast(Character c, Character target, int power) const
 {
-    int cn = c.nr();
-    int co = target.nr();
-    int in, tmp;
+    int tmp;
 
-    in = Item::create(IT_BLANK).nr();
-    if (!in) {
+    Item spell_item = Item::create(IT_BLANK);
+    if (!spell_item) {
         xlog("god_create_item failed in skill_enhance");
         return 0;
     }
 
-    if (power > (tmp = spellpower(co))) {
-        if (cn != co) {
-            Character(cn).log(1, "Seeing that %s is not powerful enough for your spell, you reduced its strength.\n",
-                              world.chars[co].reference);
+    if (power > (tmp = spellpower(target.nr()))) {
+        if (c != target) {
+            c.log(1, "Seeing that %s is not powerful enough for your spell, you reduced its strength.\n",
+                  target->reference);
         } else {
-            Character(cn).log(1, "You are not powerful enough to use the full strength of this spell.\n");
+            c.log(1, "You are not powerful enough to use the full strength of this spell.\n");
         }
         power = tmp;
     }
 
-    power = spell_race_mod(power, world.chars[cn].kindred);
-    strcpy(world.items[in].name, "Enhance Weapon");
-    world.items[in].flags |= IF_SPELL;
-    world.items[in].weapon[1] = power / 4 + 4;
-    world.items[in].sprite[1] = 87;
-    world.items[in].duration = world.items[in].active = 18 * 60 * 10;
-    world.items[in].temp = SK_ENHANCE;
-    world.items[in].power = power;
+    power = spell_race_mod(power, c->kindred);
+    strcpy(spell_item->name, "Enhance Weapon");
+    spell_item->flags |= IF_SPELL;
+    spell_item->weapon[1] = power / 4 + 4;
+    spell_item->sprite[1] = 87;
+    spell_item->duration = spell_item->active = 18 * 60 * 10;
+    spell_item->temp = SK_ENHANCE;
+    spell_item->power = power;
 
-    if (cn != co) {
-        if (!add_spell(co, in)) {
-            Character(cn).log(1, "Magical interference neutralised the %s's effect.\n", world.items[in].name);
+    if (c != target) {
+        if (!add_spell(target.nr(), spell_item.nr())) {
+            c.log(1, "Magical interference neutralised the %s's effect.\n", spell_item->name);
             return 0;
         }
-        if (world.chars[co].skill[SK_SENSE][5] + 10 > power) {
-            Character(co).log(1, "%s cast enhance weapon on you.\n", world.chars[cn].reference);
+        if (target->skill[SK_SENSE][5] + 10 > power) {
+            target.log(1, "%s cast enhance weapon on you.\n", c->reference);
         } else {
-            Character(co).log(0, "Your weapon feels stronger.\n");
+            target.log(0, "Your weapon feels stronger.\n");
         }
-        Character(cn).log(1, "%s's weapon is now stronger.\n", world.chars[co].name);
-        char_play_sound(co, world.chars[cn].sound + 1, -150, 0);
-        char_play_sound(cn, world.chars[cn].sound + 1, -150, 0);
-        chlog(cn, "Cast Enhance on %s", world.chars[co].name);
-        fx_add_effect(FX_GOODMAGIC, 0, world.chars[co].x, world.chars[co].y, 0);
+        c.log(1, "%s's weapon is now stronger.\n", target->name);
+        char_play_sound(target.nr(), c->sound + 1, -150, 0);
+        char_play_sound(c.nr(), c->sound + 1, -150, 0);
+        chlog(c.nr(), "Cast Enhance on %s", target->name);
+        fx_add_effect(FX_GOODMAGIC, 0, target->x, target->y, 0);
     } else {
-        if (!add_spell(cn, in)) {
-            Character(cn).log(1, "Magical interference neutralised the %s's effect.\n", world.items[in].name);
+        if (!add_spell(c.nr(), spell_item.nr())) {
+            c.log(1, "Magical interference neutralised the %s's effect.\n", spell_item->name);
             return 0;
         }
-        Character(cn).log(1, "Your weapon feels stronger.\n");
-        char_play_sound(cn, world.chars[cn].sound + 1, -150, 0);
-        if (world.chars[cn].flags & (CF_PLAYER)) {
-            chlog(cn, "Cast Enhance");
+        c.log(1, "Your weapon feels stronger.\n");
+        char_play_sound(c.nr(), c->sound + 1, -150, 0);
+        if (c->flags & (CF_PLAYER)) {
+            chlog(c.nr(), "Cast Enhance");
         }
-        fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
+        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
     }
 
-    fx_add_effect(FX_CASTERMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
+    fx_add_effect(FX_CASTERMAGIC, 0, c->x, c->y, 0);
 
     return 1;
 }
 
 void EnhanceSpell::use(Character c) const
 {
-    int cn = c.nr();
-    int co;
-
-    if ((co = world.chars[cn].skill_target1)) {
-        ;
-    } else {
-        co = cn;
+    Character target(c->skill_target1);
+    if (!target) {
+        target = c;
     }
 
-    if (!Character(cn).sees(Character(co))) {
-        Character(cn).log(0, "You cannot see your target.\n");
+    if (!c.sees(target)) {
+        c.log(0, "You cannot see your target.\n");
         return;
     }
 
-    if (is_exhausted(cn)) {
+    if (is_exhausted(c.nr())) {
         return;
     }
 
-    if (!player_or_ghost(cn, co)) {
-        Character(cn).log(0, "Changed target of spell from %s to %s.\n", world.chars[co].name, world.chars[cn].name);
-        co = cn;
+    if (!player_or_ghost(c.nr(), target.nr())) {
+        c.log(0, "Changed target of spell from %s to %s.\n", target->name, c->name);
+        target = c;
     }
 
-    if (spellcost(cn, 15)) {
+    if (spellcost(c.nr(), 15)) {
         return;
     }
-    if (chance(cn, 18)) {
-        if (cn != co && world.chars[co].skill[SK_SENSE][5] > world.chars[cn].skill[SK_ENHANCE][5] + 5) {
-            Character(co).log(1, "%s tried to cast enhance weapon on you but failed.\n", world.chars[cn].reference);
+    if (chance(c.nr(), 18)) {
+        if (c != target && target->skill[SK_SENSE][5] > c->skill[SK_ENHANCE][5] + 5) {
+            target.log(1, "%s tried to cast enhance weapon on you but failed.\n", c->reference);
         }
         return;
     }
 
-    cast(Character(cn), Character(co), world.chars[cn].skill[SK_ENHANCE][5]);
+    cast(c, target, c->skill[SK_ENHANCE][5]);
 
-    add_exhaust(cn, TICKS / 2);
+    add_exhaust(c.nr(), TICKS / 2);
 }
 
 int BlessSpell::cast(Character c, Character target, int power) const
 {
-    int cn = c.nr();
-    int co = target.nr();
-    int in, n, tmp;
+    int n, tmp;
 
-    in = Item::create(IT_BLANK).nr();
-    if (!in) {
+    Item spell_item = Item::create(IT_BLANK);
+    if (!spell_item) {
         xlog("god_create_item failed in skill_bless");
         return 0;
     }
 
-    if (power > (tmp = spellpower(co))) {
-        if (cn != co) {
-            Character(cn).log(1, "Seeing that %s is not powerful enough for your spell, you reduced its strength.\n",
-                              world.chars[co].reference);
+    if (power > (tmp = spellpower(target.nr()))) {
+        if (c != target) {
+            c.log(1, "Seeing that %s is not powerful enough for your spell, you reduced its strength.\n",
+                  target->reference);
         } else {
-            Character(cn).log(1, "You are not powerful enough to use the full strength of this spell.\n");
+            c.log(1, "You are not powerful enough to use the full strength of this spell.\n");
         }
         power = tmp;
     }
 
-    power = spell_race_mod(power, world.chars[cn].kindred);
-    strcpy(world.items[in].name, "Bless");
-    world.items[in].flags |= IF_SPELL;
+    power = spell_race_mod(power, c->kindred);
+    strcpy(spell_item->name, "Bless");
+    spell_item->flags |= IF_SPELL;
     for (n = 0; n < 5; n++) {
-        world.items[in].attrib[n][1] = power / 5 + 3;
+        spell_item->attrib[n][1] = power / 5 + 3;
     }
-    world.items[in].sprite[1] = 88;
-    world.items[in].duration = world.items[in].active = 18 * 60 * 10;
-    world.items[in].temp = SK_BLESS;
-    world.items[in].power = power;
+    spell_item->sprite[1] = 88;
+    spell_item->duration = spell_item->active = 18 * 60 * 10;
+    spell_item->temp = SK_BLESS;
+    spell_item->power = power;
 
-    if (cn != co) {
-        if (!add_spell(co, in)) {
-            Character(cn).log(1, "Magical interference neutralised the %s's effect.\n", world.items[in].name);
+    if (c != target) {
+        if (!add_spell(target.nr(), spell_item.nr())) {
+            c.log(1, "Magical interference neutralised the %s's effect.\n", spell_item->name);
             return 0;
         }
-        if (world.chars[co].skill[SK_SENSE][5] + 10 > power) {
-            Character(co).log(1, "%s cast bless on you.\n", world.chars[cn].reference);
+        if (target->skill[SK_SENSE][5] + 10 > power) {
+            target.log(1, "%s cast bless on you.\n", c->reference);
         } else {
-            Character(co).log(0, "You have been blessed.\n");
+            target.log(0, "You have been blessed.\n");
         }
-        Character(cn).log(1, "%s was blessed.\n", world.chars[co].name);
-        char_play_sound(co, world.chars[cn].sound + 1, -150, 0);
-        char_play_sound(cn, world.chars[cn].sound + 1, -150, 0);
-        chlog(cn, "Cast Bless on %s", world.chars[co].name);
-        fx_add_effect(FX_GOODMAGIC, 0, world.chars[co].x, world.chars[co].y, 0);
+        c.log(1, "%s was blessed.\n", target->name);
+        char_play_sound(target.nr(), c->sound + 1, -150, 0);
+        char_play_sound(c.nr(), c->sound + 1, -150, 0);
+        chlog(c.nr(), "Cast Bless on %s", target->name);
+        fx_add_effect(FX_GOODMAGIC, 0, target->x, target->y, 0);
     } else {
-        if (!add_spell(cn, in)) {
-            Character(cn).log(1, "Magical interference neutralised the %s's effect.\n", world.items[in].name);
+        if (!add_spell(c.nr(), spell_item.nr())) {
+            c.log(1, "Magical interference neutralised the %s's effect.\n", spell_item->name);
             return 0;
         }
-        Character(cn).log(1, "You have been blessed.\n");
-        char_play_sound(cn, world.chars[cn].sound + 1, -150, 0);
-        if (world.chars[cn].flags & (CF_PLAYER)) {
-            chlog(cn, "Cast Bless");
+        c.log(1, "You have been blessed.\n");
+        char_play_sound(c.nr(), c->sound + 1, -150, 0);
+        if (c->flags & (CF_PLAYER)) {
+            chlog(c.nr(), "Cast Bless");
         }
-        fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
+        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
     }
 
-    fx_add_effect(FX_CASTERMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
+    fx_add_effect(FX_CASTERMAGIC, 0, c->x, c->y, 0);
 
     return 1;
 }
 
 void BlessSpell::use(Character c) const
 {
-    int cn = c.nr();
-    int co;
-
-    if ((co = world.chars[cn].skill_target1)) {
-        ;
-    } else {
-        co = cn;
+    Character target(c->skill_target1);
+    if (!target) {
+        target = c;
     }
 
-    if (!Character(cn).sees(Character(co))) {
-        Character(cn).log(0, "You cannot see your target.\n");
+    if (!c.sees(target)) {
+        c.log(0, "You cannot see your target.\n");
         return;
     }
 
-    if (is_exhausted(cn)) {
+    if (is_exhausted(c.nr())) {
         return;
     }
 
-    if (!player_or_ghost(cn, co)) {
-        Character(cn).log(0, "Changed target of spell from %s to %s.\n", world.chars[co].name, world.chars[cn].name);
-        co = cn;
+    if (!player_or_ghost(c.nr(), target.nr())) {
+        c.log(0, "Changed target of spell from %s to %s.\n", target->name, c->name);
+        target = c;
     }
 
-    if (spellcost(cn, 35)) {
+    if (spellcost(c.nr(), 35)) {
         return;
     }
-    if (chance(cn, 18)) {
-        if (cn != co && world.chars[co].skill[SK_SENSE][5] > world.chars[cn].skill[SK_BLESS][5] + 5) {
-            Character(co).log(1, "%s tried to cast bless on you but failed.\n", world.chars[cn].reference);
+    if (chance(c.nr(), 18)) {
+        if (c != target && target->skill[SK_SENSE][5] > c->skill[SK_BLESS][5] + 5) {
+            target.log(1, "%s tried to cast bless on you but failed.\n", c->reference);
         }
         return;
     }
 
-    cast(Character(cn), Character(co), world.chars[cn].skill[SK_BLESS][5]);
+    cast(c, target, c->skill[SK_BLESS][5]);
 
-    add_exhaust(cn, TICKS);
+    add_exhaust(c.nr(), TICKS);
 }
 
 void WimpySpell::use(Character c) const
 {
-    int cn = c.nr();
-    int in, n;
+    int n;
 
     for (n = 0; n < 20; n++) {
-        if ((in = world.chars[cn].spell[n]) != 0) {
-            if (world.items[in].temp == SK_WIMPY) {
-                Character(cn).log(1, "Guardian Angel no longer active.\n");
-                world.items[in].used = USE_EMPTY;
-                world.chars[cn].spell[n] = 0;
-                Character(cn).update();
-                chlog(cn, "Removed Wimp");
+        if (Item sp = Item((int)c->spell[n])) {
+            if (sp->temp == SK_WIMPY) {
+                c.log(1, "Guardian Angel no longer active.\n");
+                sp->used = USE_EMPTY;
+                c->spell[n] = 0;
+                c.update();
+                chlog(c.nr(), "Removed Wimp");
 
                 return;
             }
         }
     }
 
-    if (world.chars[cn].a_end < 20000) {
-        Character(cn).log(0, "You're too exhausted to call on your Guardian Angel.\n");
+    if (c->a_end < 20000) {
+        c.log(0, "You're too exhausted to call on your Guardian Angel.\n");
         return;
     }
 
-    world.chars[cn].a_end -= 20000;
+    c->a_end -= 20000;
 
-    in = Item::create(IT_BLANK).nr();
-    if (!in) {
+    Item angel = Item::create(IT_BLANK);
+    if (!angel) {
         xlog("god_create_item failed in skill_wimp");
         return;
     }
 
-    strcpy(world.items[in].name, "Guardian Angel");
-    world.items[in].flags |= IF_SPELL | IF_PERMSPELL;
-    world.items[in].hp[0] = -1;
-    world.items[in].end[0] = -1;
-    world.items[in].mana[0] = -1;
-    world.items[in].sprite[1] = 94;
-    world.items[in].duration = world.items[in].active = 18 * 60 * 60 * 2;
-    world.items[in].temp = SK_WIMPY;
-    world.items[in].power = world.chars[cn].skill[SK_WIMPY][5];
+    strcpy(angel->name, "Guardian Angel");
+    angel->flags |= IF_SPELL | IF_PERMSPELL;
+    angel->hp[0] = -1;
+    angel->end[0] = -1;
+    angel->mana[0] = -1;
+    angel->sprite[1] = 94;
+    angel->duration = angel->active = 18 * 60 * 60 * 2;
+    angel->temp = SK_WIMPY;
+    angel->power = c->skill[SK_WIMPY][5];
 
-    if (!add_spell(cn, in)) {
-        Character(cn).log(1, "Magical interference neutralised the %s's effect.\n", world.items[in].name);
+    if (!add_spell(c.nr(), angel.nr())) {
+        c.log(1, "Magical interference neutralised the %s's effect.\n", angel->name);
         return;
     }
-    Character(cn).log(1, "Guardian Angel active!\n");
-    char_play_sound(cn, world.chars[cn].sound + 1, -150, 0);
-    chlog(cn, "Cast Wimp");
+    c.log(1, "Guardian Angel active!\n");
+    char_play_sound(c.nr(), c->sound + 1, -150, 0);
+    chlog(c.nr(), "Cast Wimp");
 
-    fx_add_effect(FX_CASTERMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
-    fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
+    fx_add_effect(FX_CASTERMAGIC, 0, c->x, c->y, 0);
+    fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
 
     //      world.chars[cn].errno=ERR_SUCCESS;
 }
 
 int MagicShieldSpell::cast(Character c, Character target, int power) const
 {
-    int cn = c.nr();
-    int co = target.nr();
-    int in;
-
-    in = Item::create(IT_BLANK).nr();
-    if (!in) {
+    Item spell_item = Item::create(IT_BLANK);
+    if (!spell_item) {
         xlog("god_create_item failed in skill_mshield");
         return 0;
     }
 
-    strcpy(world.items[in].name, "Magic Shield");
-    world.items[in].flags |= IF_SPELL;
-    world.items[in].sprite[1] = 95;
+    strcpy(spell_item->name, "Magic Shield");
+    spell_item->flags |= IF_SPELL;
+    spell_item->sprite[1] = 95;
     //world.items[in].duration=world.items[in].active=spell_race_mod(world.chars[cn].skill[SK_MSHIELD][5]*256,world.chars[cn].kindred);
-    world.items[in].duration = world.items[in].active = spell_race_mod(power * 256, world.chars[cn].kindred);
-    world.items[in].armor[1] = world.items[in].active / 1024 + 1;
-    world.items[in].temp = SK_MSHIELD;
-    world.items[in].power = world.items[in].active / 256;
+    spell_item->duration = spell_item->active = spell_race_mod(power * 256, c->kindred);
+    spell_item->armor[1] = spell_item->active / 1024 + 1;
+    spell_item->temp = SK_MSHIELD;
+    spell_item->power = spell_item->active / 256;
 
-    if (cn != co) {
-        if (!add_spell(co, in)) {
-            Character(cn).log(1, "Magical interference neutralised the %s's effect.\n", world.items[in].name);
+    if (c != target) {
+        if (!add_spell(target.nr(), spell_item.nr())) {
+            c.log(1, "Magical interference neutralised the %s's effect.\n", spell_item->name);
             return 0;
         }
-        if (world.chars[co].skill[SK_SENSE][5] + 10 > power) {
-            Character(co).log(1, "%s cast magic shield on you.\n", world.chars[cn].reference);
+        if (target->skill[SK_SENSE][5] + 10 > power) {
+            target.log(1, "%s cast magic shield on you.\n", c->reference);
         } else {
-            Character(co).log(0, "Magic Shield active!\n");
+            target.log(0, "Magic Shield active!\n");
         }
-        Character(cn).log(1, "%s's Magic Shield activated.\n", world.chars[co].name);
-        char_play_sound(co, world.chars[cn].sound + 1, -150, 0);
-        char_play_sound(cn, world.chars[cn].sound + 1, -150, 0);
-        chlog(cn, "Cast Magic Shield on %s", world.chars[co].name);
-        fx_add_effect(FX_GOODMAGIC, 0, world.chars[co].x, world.chars[co].y, 0);
+        c.log(1, "%s's Magic Shield activated.\n", target->name);
+        char_play_sound(target.nr(), c->sound + 1, -150, 0);
+        char_play_sound(c.nr(), c->sound + 1, -150, 0);
+        chlog(c.nr(), "Cast Magic Shield on %s", target->name);
+        fx_add_effect(FX_GOODMAGIC, 0, target->x, target->y, 0);
     } else {
-        if (!add_spell(cn, in)) {
-            Character(cn).log(1, "Magical interference neutralised the %s's effect.\n", world.items[in].name);
+        if (!add_spell(c.nr(), spell_item.nr())) {
+            c.log(1, "Magical interference neutralised the %s's effect.\n", spell_item->name);
             return 0;
         }
-        Character(cn).log(1, "Magic Shield active!\n");
-        char_play_sound(cn, world.chars[cn].sound + 1, -150, 0);
-        if (world.chars[cn].flags & (CF_PLAYER)) {
-            chlog(cn, "Cast Magic Shield");
+        c.log(1, "Magic Shield active!\n");
+        char_play_sound(c.nr(), c->sound + 1, -150, 0);
+        if (c->flags & (CF_PLAYER)) {
+            chlog(c.nr(), "Cast Magic Shield");
         }
-        fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
+        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
     }
 
-    fx_add_effect(FX_CASTERMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
+    fx_add_effect(FX_CASTERMAGIC, 0, c->x, c->y, 0);
 
     return 1;
 }
 
 void MagicShieldSpell::use(Character c) const
 {
-    int cn = c.nr();
-    if (is_exhausted(cn)) {
+    if (is_exhausted(c.nr())) {
         return;
     }
 
-    if (spellcost(cn, 25)) {
+    if (spellcost(c.nr(), 25)) {
         return;
     }
-    if (chance(cn, 18)) {
+    if (chance(c.nr(), 18)) {
         return;
     }
 
-    cast(Character(cn), Character(cn), world.chars[cn].skill[SK_MSHIELD][5]);
+    cast(c, c, c->skill[SK_MSHIELD][5]);
 
-    add_exhaust(cn, TICKS * 3);
+    add_exhaust(c.nr(), TICKS * 3);
 }
 
 int HealSpell::cast(Character c, Character target, int power) const
 {
-    int cn = c.nr();
-    int co = target.nr();
-    if (cn != co) {
-        world.chars[co].a_hp += spell_race_mod(power * 2500, world.chars[cn].kindred);
-        if (world.chars[co].a_hp > world.chars[co].hp[5] * 1000) {
-            world.chars[co].a_hp = world.chars[co].hp[5] * 1000;
+    if (c != target) {
+        target->a_hp += spell_race_mod(power * 2500, c->kindred);
+        if (target->a_hp > target->hp[5] * 1000) {
+            target->a_hp = target->hp[5] * 1000;
         }
-        if (world.chars[co].skill[SK_SENSE][5] + 10 > power) {
-            Character(co).log(1, "%s cast heal on you.\n", world.chars[cn].reference);
+        if (target->skill[SK_SENSE][5] + 10 > power) {
+            target.log(1, "%s cast heal on you.\n", c->reference);
         } else {
-            Character(co).log(0, "You have been healed.\n");
+            target.log(0, "You have been healed.\n");
         }
-        Character(cn).log(1, "%s was healed.\n", world.chars[co].name);
-        char_play_sound(co, world.chars[cn].sound + 1, -150, 0);
-        char_play_sound(cn, world.chars[cn].sound + 1, -150, 0);
-        chlog(cn, "Cast Heal on %s", world.chars[co].name);
-        fx_add_effect(FX_GOODMAGIC, 0, world.chars[co].x, world.chars[co].y, 0);
+        c.log(1, "%s was healed.\n", target->name);
+        char_play_sound(target.nr(), c->sound + 1, -150, 0);
+        char_play_sound(c.nr(), c->sound + 1, -150, 0);
+        chlog(c.nr(), "Cast Heal on %s", target->name);
+        fx_add_effect(FX_GOODMAGIC, 0, target->x, target->y, 0);
     } else {
-        world.chars[cn].a_hp += power * 2500;
-        if (world.chars[co].a_hp > world.chars[co].hp[5] * 1000) {
-            world.chars[co].a_hp = world.chars[co].hp[5] * 1000;
+        c->a_hp += power * 2500;
+        if (target->a_hp > target->hp[5] * 1000) {
+            target->a_hp = target->hp[5] * 1000;
         }
-        Character(cn).log(1, "You have been healed.\n");
-        char_play_sound(cn, world.chars[cn].sound + 1, -150, 0);
-        if (world.chars[cn].flags & (CF_PLAYER)) {
-            chlog(cn, "Cast Heal");
+        c.log(1, "You have been healed.\n");
+        char_play_sound(c.nr(), c->sound + 1, -150, 0);
+        if (c->flags & (CF_PLAYER)) {
+            chlog(c.nr(), "Cast Heal");
         }
-        fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
+        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
     }
 
-    fx_add_effect(FX_CASTERMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
+    fx_add_effect(FX_CASTERMAGIC, 0, c->x, c->y, 0);
 
     return 1;
 }
 
 void HealSpell::use(Character c) const
 {
-    int cn = c.nr();
-    int co;
-
-    if ((co = world.chars[cn].skill_target1)) {
-        ;
-    } else {
-        co = cn;
+    Character target(c->skill_target1);
+    if (!target) {
+        target = c;
     }
 
-    if (!Character(cn).sees(Character(co))) {
-        Character(cn).log(0, "You cannot see your target.\n");
+    if (!c.sees(target)) {
+        c.log(0, "You cannot see your target.\n");
         return;
     }
 
-    if (is_exhausted(cn)) {
+    if (is_exhausted(c.nr())) {
         return;
     }
 
-    if (!player_or_ghost(cn, co)) {
-        Character(cn).log(0, "Changed target of spell from %s to %s.\n", world.chars[co].name, world.chars[cn].name);
-        co = cn;
+    if (!player_or_ghost(c.nr(), target.nr())) {
+        c.log(0, "Changed target of spell from %s to %s.\n", target->name, c->name);
+        target = c;
     }
 
-    if (spellcost(cn, 25)) {
+    if (spellcost(c.nr(), 25)) {
         return;
     }
-    if (chance(cn, 18)) {
-        if (cn != co && world.chars[co].skill[SK_SENSE][5] > world.chars[cn].skill[SK_HEAL][5] + 5) {
-            Character(co).log(1, "%s tried to cast heal on you but failed.\n", world.chars[cn].reference);
+    if (chance(c.nr(), 18)) {
+        if (c != target && target->skill[SK_SENSE][5] > c->skill[SK_HEAL][5] + 5) {
+            target.log(1, "%s tried to cast heal on you but failed.\n", c->reference);
         }
         return;
     }
 
-    cast(Character(cn), Character(co), world.chars[cn].skill[SK_HEAL][5]);
+    cast(c, target, c->skill[SK_HEAL][5]);
 
-    add_exhaust(cn, TICKS * 2);
+    add_exhaust(c.nr(), TICKS * 2);
 }
 
 int CurseSpell::cast(Character c, Character target, int power) const
 {
-    int cn = c.nr();
-    int co = target.nr();
-    int in, n;
+    int n;
 
-    if (world.chars[co].flags & CF_IMMORTAL) {
+    if (target->flags & CF_IMMORTAL) {
         return 0;
     }
 
-    in = Item::create(IT_BLANK).nr();
-    if (!in) {
+    Item spell_item = Item::create(IT_BLANK);
+    if (!spell_item) {
         xlog("god_create_item failed in spell_curse");
         return 0;
     }
 
-    power = spell_immunity(power, world.chars[co].skill[SK_IMMUN][5]);
+    power = spell_immunity(power, target->skill[SK_IMMUN][5]);
 
-    power = spell_race_mod(power, world.chars[cn].kindred);
-    strcpy(world.items[in].name, "Curse");
-    world.items[in].flags |= IF_SPELL;
+    power = spell_race_mod(power, c->kindred);
+    strcpy(spell_item->name, "Curse");
+    spell_item->flags |= IF_SPELL;
     for (n = 0; n < 5; n++) {
-        world.items[in].attrib[n][1] = -(power / 3); //(power/3+10);
+        spell_item->attrib[n][1] = -(power / 3); //(power/3+10);
     }
-    world.items[in].sprite[1] = 89;
-    world.items[in].duration = world.items[in].active = 18 * 60 * 2;
-    world.items[in].temp = SK_CURSE;
-    world.items[in].power = power;
+    spell_item->sprite[1] = 89;
+    spell_item->duration = spell_item->active = 18 * 60 * 2;
+    spell_item->temp = SK_CURSE;
+    spell_item->power = power;
 
-    if (!add_spell(co, in)) {
-        Character(cn).log(1, "Magical interference neutralised the %s's effect.\n", world.items[in].name);
+    if (!add_spell(target.nr(), spell_item.nr())) {
+        c.log(1, "Magical interference neutralised the %s's effect.\n", spell_item->name);
         return 0;
     }
-    if (world.chars[co].skill[SK_SENSE][5] + 10 > power) {
-        Character(co).log(1, "%s cast curse on you.\n", world.chars[cn].reference);
+    if (target->skill[SK_SENSE][5] + 10 > power) {
+        target.log(1, "%s cast curse on you.\n", c->reference);
     } else {
-        Character(co).log(0, "You have been cursed.\n");
+        target.log(0, "You have been cursed.\n");
     }
-    Character(cn).log(1, "%s was cursed.\n", world.chars[co].name);
-    if (!IS_IGNORING_SPELLS(co)) {
-        Character(co).notify(NT_GOTHIT, cn, 0, 0, 0);
+    c.log(1, "%s was cursed.\n", target->name);
+    if (!IS_IGNORING_SPELLS(target.nr())) {
+        target.notify(NT_GOTHIT, c.nr(), 0, 0, 0);
     }
-    Character(cn).notify(NT_DIDHIT, co, 0, 0, 0);
-    char_play_sound(co, world.chars[cn].sound + 7, -150, 0);
-    char_play_sound(cn, world.chars[cn].sound + 1, -150, 0);
-    chlog(cn, "Cast Curse on %s", world.chars[co].name);
-    fx_add_effect(FX_EVILMAGIC, 0, world.chars[co].x, world.chars[co].y, 0);
+    c.notify(NT_DIDHIT, target.nr(), 0, 0, 0);
+    char_play_sound(target.nr(), c->sound + 7, -150, 0);
+    char_play_sound(c.nr(), c->sound + 1, -150, 0);
+    chlog(c.nr(), "Cast Curse on %s", target->name);
+    fx_add_effect(FX_EVILMAGIC, 0, target->x, target->y, 0);
 
     return 1;
 }
 
 void CurseSpell::use(Character c) const
 {
-    int cn = c.nr();
-    int co, co_orig, m;
-
-    if ((co = world.chars[cn].skill_target1)) {
+    Character target(c->skill_target1);
+    if (target) {
         ;
-    } else if (world.chars[cn].attack_cn != 0) {
-        co = world.chars[cn].attack_cn;
+    } else if (c->attack_cn != 0) {
+        target = Character(c->attack_cn);
     } else {
-        co = cn;
+        target = c;
     }
 
-    if (cn == co) {
-        Character(cn).log(0, "You cannot curse yourself!\n");
+    if (c == target) {
+        c.log(0, "You cannot curse yourself!\n");
         return;
     }
 
-    if (!Character(cn).sees(Character(co))) {
-        Character(cn).log(0, "You cannot see your target.\n");
+    if (!c.sees(target)) {
+        c.log(0, "You cannot see your target.\n");
         return;
     }
 
     /* CS, 000209: Remember PvP attacks */
-    Character(cn).remember_pvp(Character(co));
-    if (is_exhausted(cn)) {
+    c.remember_pvp(target);
+    if (is_exhausted(c.nr())) {
         return;
     }
 
-    if (spellcost(cn, 35)) {
+    if (spellcost(c.nr(), 35)) {
         return;
     }
 
-    if (!Character(cn).may_attack(Character(co), 1)) {
-        chlog(cn, "Prevented from attacking %s (%d)", world.chars[co].name, co);
+    if (!c.may_attack(target, 1)) {
+        chlog(c.nr(), "Prevented from attacking %s (%d)", target->name, target.nr());
         return;
     }
 
-    if (chance_base(cn, world.chars[cn].skill[SK_CURSE][5], 10, world.chars[co].skill[SK_RESIST][5])) {
-        if (cn != co && world.chars[co].skill[SK_SENSE][5] > world.chars[cn].skill[SK_CURSE][5] + 5) {
-            Character(co).log(0, "%s tried to cast curse on you but failed.\n", world.chars[cn].reference);
-            if (!IS_IGNORING_SPELLS(co)) {
-                Character(co).notify(NT_GOTMISS, cn, 0, 0, 0);
+    if (chance_base(c.nr(), c->skill[SK_CURSE][5], 10, target->skill[SK_RESIST][5])) {
+        if (c != target && target->skill[SK_SENSE][5] > c->skill[SK_CURSE][5] + 5) {
+            target.log(0, "%s tried to cast curse on you but failed.\n", c->reference);
+            if (!target.is_ignoring_spells()) {
+                target.notify(NT_GOTMISS, c.nr(), 0, 0, 0);
             }
         }
         return;
     }
 
-    if (world.chars[co].flags & CF_IMMORTAL) {
-        Character(cn).log(0, "You lost your focus.\n");
+    if (target.has(CF_IMMORTAL)) {
+        c.log(0, "You lost your focus.\n");
         return;
     }
 
-    cast(Character(cn), Character(co), world.chars[cn].skill[SK_CURSE][5]);
+    cast(c, target, c->skill[SK_CURSE][5]);
 
-    co_orig = co;
-
-    m = world.chars[cn].x + world.chars[cn].y * MAPX;
-    if ((co = world.map[m + 1].ch) != 0 && world.chars[co].attack_cn == cn && co_orig != co) {
-        if (world.chars[cn].skill[SK_CURSE][5] + RANDOM(20) > world.chars[co].skill[SK_RESIST][5] + RANDOM(20)) {
-            cast(Character(cn), Character(co), world.chars[cn].skill[SK_CURSE][5]);
-        }
-    }
-    if ((co = world.map[m - 1].ch) != 0 && world.chars[co].attack_cn == cn && co_orig != co) {
-        if (world.chars[cn].skill[SK_CURSE][5] + RANDOM(20) > world.chars[co].skill[SK_RESIST][5] + RANDOM(20)) {
-            cast(Character(cn), Character(co), world.chars[cn].skill[SK_CURSE][5]);
-        }
-    }
-    if ((co = world.map[m + MAPX].ch) != 0 && world.chars[co].attack_cn == cn && co_orig != co) {
-        if (world.chars[cn].skill[SK_CURSE][5] + RANDOM(20) > world.chars[co].skill[SK_RESIST][5] + RANDOM(20)) {
-            cast(Character(cn), Character(co), world.chars[cn].skill[SK_CURSE][5]);
-        }
-    }
-    if ((co = world.map[m - MAPX].ch) != 0 && world.chars[co].attack_cn == cn && co_orig != co) {
-        if (world.chars[cn].skill[SK_CURSE][5] + RANDOM(20) > world.chars[co].skill[SK_RESIST][5] + RANDOM(20)) {
-            cast(Character(cn), Character(co), world.chars[cn].skill[SK_CURSE][5]);
+    /* and those next to the caster who attack it */
+    for (int off : {1, -1, MAPX, -MAPX}) {
+        Character co = Tile(c.pos() + off).character();
+        if (co && co->attack_cn == c.nr() && target != co) {
+            if (c->skill[SK_CURSE][5] + RANDOM(20) > co->skill[SK_RESIST][5] + RANDOM(20)) {
+                cast(c, co, c->skill[SK_CURSE][5]);
+            }
         }
     }
 
-    fx_add_effect(FX_CASTERMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
+    fx_add_effect(FX_CASTERMAGIC, 0, c->x, c->y, 0);
 
-    add_exhaust(cn, TICKS * 4);
+    add_exhaust(c.nr(), TICKS * 4);
 
     //      world.chars[cn].errno=ERR_SUCCESS;
 }
 
 int WarcrySkill::frighten(Character c, Character target, int power) const
 {
-    int cn = c.nr();
-    int co = target.nr();
-    int n, in;
+    int n;
 
     // dont affect good NPCs unless they're a direct target
-    if (world.chars[cn].attack_cn != co && world.chars[co].alignment == 10000) {
+    if (c->attack_cn != target.nr() && target->alignment == 10000) {
         return 0;
     }
 
     // dont attack those we may not attack anyway
-    if (!Character(cn).may_attack(Character(co), 0)) {
+    if (!c.may_attack(target, 0)) {
         return 0;
     }
 
     // ignore those whose resistance is greater than our skill
-    if (power < world.chars[co].skill[SK_RESIST][5]) {
+    if (power < target->skill[SK_RESIST][5]) {
         return 0;
     }
 
     // ignore those we grouped with
     for (n = 1; n < 10; n++) {
-        if (world.chars[cn].data[n] == co) {
+        if (c.data(n) == target.nr()) {
             return 0;
         }
     }
 
     // ignore the immortals
-    if (world.chars[co].flags & CF_IMMORTAL) {
+    if (target.has(CF_IMMORTAL)) {
         return 0;
     }
 
-    if (!IS_IGNORING_SPELLS(co)) {
-        Character(co).notify(NT_GOTHIT, cn, 0, 0, 0);
+    if (!target.is_ignoring_spells()) {
+        target.notify(NT_GOTHIT, c.nr(), 0, 0, 0);
     }
 
-    in = Item::create(IT_BLANK).nr();
-    if (!in) {
+    Item stun = Item::create(IT_BLANK);
+    if (!stun) {
         xlog("god_create_item failed in skill_warcry");
         return 0;
     }
 
-    strcpy(world.items[in].name, "War-Stun");
-    world.items[in].flags |= IF_SPELL;
-    world.items[in].sprite[1] = 91;
-    world.items[in].duration = world.items[in].active = TICKS * 3;
-    world.items[in].temp = SK_WARCRY2;
-    world.items[in].power = power;
+    strcpy(stun->name, "War-Stun");
+    stun->flags |= IF_SPELL;
+    stun->sprite[1] = 91;
+    stun->duration = stun->active = TICKS * 3;
+    stun->temp = SK_WARCRY2;
+    stun->power = power;
 
-    add_spell(co, in);
+    add_spell(target.nr(), stun.nr());
 
-    in = Item::create(IT_BLANK).nr();
-    if (!in) {
+    Item cry = Item::create(IT_BLANK);
+    if (!cry) {
         xlog("god_create_item failed in skill_warcry");
         return 0;
     }
 
-    strcpy(world.items[in].name, "Warcry");
-    world.items[in].flags |= IF_SPELL;
+    strcpy(cry->name, "Warcry");
+    cry->flags |= IF_SPELL;
     for (n = 0; n < 5; n++) {
-        world.items[in].attrib[n][1] = -15;
+        cry->attrib[n][1] = -15;
     }
-    world.items[in].sprite[1] = 89;
-    world.items[in].duration = world.items[in].active = 18 * 60;
-    world.items[in].temp = SK_WARCRY;
-    world.items[in].power = power / 2;
+    cry->sprite[1] = 89;
+    cry->duration = cry->active = 18 * 60;
+    cry->temp = SK_WARCRY;
+    cry->power = power / 2;
 
-    add_spell(co, in);
+    add_spell(target.nr(), cry.nr());
 
-    chlog(cn, "Cast Warcry on %s", world.chars[co].name);
+    chlog(c.nr(), "Cast Warcry on %s", target->name);
 
-    fx_add_effect(FX_EVILMAGIC, 0, world.chars[co].x, world.chars[co].y, 0);
+    fx_add_effect(FX_EVILMAGIC, 0, target->x, target->y, 0);
 
     return 1;
 }
 
 void WarcrySkill::use(Character c) const
 {
-    int cn = c.nr();
-    int power, xf, yf, xt, yt, x, y, co, hit = 0, miss = 0;
+    int power, xf, yf, xt, yt, x, y, hit = 0, miss = 0;
 
-    if (world.chars[cn].a_end < 150 * 1000) {
-        Character(cn).log(0, "You're too exhausted!\n");
+    if (c->a_end < 150 * 1000) {
+        c.log(0, "You're too exhausted!\n");
         return;
     }
 
-    world.chars[cn].a_end -= 150 * 1000;
+    c->a_end -= 150 * 1000;
 
-    power = world.chars[cn].skill[SK_WARCRY][5];
+    power = c->skill[SK_WARCRY][5];
 
-    xf = max(1, world.chars[cn].x - 10);
-    yf = max(1, world.chars[cn].y - 10);
-    xt = min(MAPX - 1, world.chars[cn].x + 10);
-    yt = min(MAPY - 1, world.chars[cn].y + 10);
+    xf = max(1, c->x - 10);
+    yf = max(1, c->y - 10);
+    xt = min(MAPX - 1, c->x + 10);
+    yt = min(MAPY - 1, c->y + 10);
 
     for (x = xf; x < xt; x++) {
         for (y = yf; y < yt; y++) {
-            if ((co = world.map[x + y * MAPX].ch)) {
-                if (frighten(Character(cn), Character(co), power)) {
+            if (Character co = Tile::at(x, y).character()) {
+                if (frighten(c, co, power)) {
                     /* CS, 000209: Remember PvP attacks */
-                    Character(cn).remember_pvp(Character(co));
-                    Character(co).log(0, "You hear %s's warcry. You feel frightened and immobilized.\n",
-                                      world.chars[cn].name);
+                    c.remember_pvp(co);
+                    co.log(0, "You hear %s's warcry. You feel frightened and immobilized.\n", c->name);
                     hit++;
                 } else {
-                    Character(co).log(0, "You hear %s's warcry.\n", world.chars[cn].name);
+                    co.log(0, "You hear %s's warcry.\n", c->name);
                     miss++;
                 }
             }
         }
     }
-    Character(cn).log(1, "You cry out loud and clear. You affected %d of %d creatures in range.\n", hit, hit + miss);
+    c.log(1, "You cry out loud and clear. You affected %d of %d creatures in range.\n", hit, hit + miss);
 }
 
 const char *at_name[5] = {"Braveness", "Willpower", "Intuition", "Agility", "Strength"};
@@ -1393,220 +1330,178 @@ void char_info(int cn, int co)
 
 void IdentifySpell::use(Character c) const
 {
-    int cn = c.nr();
-    int co = 0, in = 0, power;
+    int power;
 
-    if (is_exhausted(cn)) {
+    if (is_exhausted(c.nr())) {
         return;
     }
 
-    if (spellcost(cn, 25)) {
+    if (spellcost(c.nr(), 25)) {
         return;
     }
 
-    if ((in = world.chars[cn].citem) != 0 && IS_SANEITEM(in)) {
-        power = world.items[in].power;
+    Item it((int)c->citem);
+    Character target;
+    if (it && it.sane()) {
+        power = it->power;
     } else {
-        if ((co = world.chars[cn].skill_target1) != 0) {
-            power = world.chars[co].skill[SK_RESIST][5];
+        if ((target = Character(c->skill_target1))) {
+            power = target->skill[SK_RESIST][5];
         } else {
-            co = cn;
+            target = c;
             power = 10;
         }
-        in = 0;
+        it = Item();
     }
 
-    if (chance_base(cn, world.chars[cn].skill[SK_IDENT][5], 18, power)) {
+    if (chance_base(c.nr(), c->skill[SK_IDENT][5], 18, power)) {
         return;
     }
 
-    char_play_sound(cn, world.chars[cn].sound + 1, -150, 0);
-    chlog(cn, "Cast Identify");
+    char_play_sound(c.nr(), c->sound + 1, -150, 0);
+    chlog(c.nr(), "Cast Identify");
 
-    if (in) {
-        item_info(cn, in, 0);
-        world.items[in].flags ^= IF_IDENTIFIED;
-        if (!(world.items[in].flags & IF_IDENTIFIED)) {
-            Character(cn).log(1, "Identify data removed from item.\n");
+    if (it) {
+        item_info(c.nr(), it.nr(), 0);
+        it->flags ^= IF_IDENTIFIED;
+        if (!it.has(IF_IDENTIFIED)) {
+            c.log(1, "Identify data removed from item.\n");
         }
     } else {
-        char_info(cn, co);
-        fx_add_effect(FX_GOODMAGIC, 0, world.chars[co].x, world.chars[co].y, 0);
+        char_info(c.nr(), target.nr());
+        fx_add_effect(FX_GOODMAGIC, 0, target->x, target->y, 0);
     }
 
-    add_exhaust(cn, TICKS * 2);
-    fx_add_effect(FX_CASTERMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
+    add_exhaust(c.nr(), TICKS * 2);
+    fx_add_effect(FX_CASTERMAGIC, 0, c->x, c->y, 0);
 
     //      world.chars[cn].errno=ERR_SUCCESS;
 }
 
 void BlastSpell::use(Character c) const
 {
-    int cn = c.nr();
-    int co, dam, m, co_orig, tmp, power, cost;
+    int dam, power, cost;
 
-    if ((co = world.chars[cn].skill_target1)) {
+    Character target(c->skill_target1);
+    if (target) {
         ;
-    } else if (world.chars[cn].attack_cn != 0) {
-        co = world.chars[cn].attack_cn;
+    } else if (c->attack_cn != 0) {
+        target = Character(c->attack_cn);
     } else {
-        co = cn;
+        target = c;
     }
 
-    if (!Character(cn).sees(Character(co))) {
-        Character(cn).log(0, "You cannot see your target.\n");
+    if (!c.sees(target)) {
+        c.log(0, "You cannot see your target.\n");
         return;
     }
 
-    if (cn == co) {
-        Character(cn).log(0, "You cannot blast yourself!\n");
+    if (c == target) {
+        c.log(0, "You cannot blast yourself!\n");
         return;
     }
 
-    if (world.chars[co].flags & CF_STONED) {
-        Character(cn).log(0, "Your target is lagging. Try again later.\n");
+    if (target.has(CF_STONED)) {
+        c.log(0, "Your target is lagging. Try again later.\n");
         return;
     }
 
-    if (!Character(cn).may_attack(Character(co), 1)) {
-        chlog(cn, "Prevented from attacking %s (%d)", world.chars[co].name, co);
+    if (!c.may_attack(target, 1)) {
+        chlog(c.nr(), "Prevented from attacking %s (%d)", target->name, target.nr());
         return;
     }
 
     /* CS, 000209: Remember PvP attacks */
-    Character(cn).remember_pvp(Character(co));
-    if (is_exhausted(cn)) {
+    c.remember_pvp(target);
+    if (is_exhausted(c.nr())) {
         return;
     }
 
-    power = world.chars[cn].skill[SK_BLAST][5];
+    power = c->skill[SK_BLAST][5];
 
-    power = spell_race_mod(spell_immunity(power, world.chars[co].skill[SK_IMMUN][5]), world.chars[cn].kindred);
+    power = spell_race_mod(spell_immunity(power, target->skill[SK_IMMUN][5]), c->kindred);
 
     dam = power * 2;
 
     cost = dam / 8 + 5;
-    if ((world.chars[cn].flags & CF_PLAYER) && (world.chars[cn].kindred & (KIN_HARAKIM | KIN_ARCHHARAKIM))) {
+    if ((c->flags & CF_PLAYER) && (c->kindred & (KIN_HARAKIM | KIN_ARCHHARAKIM))) {
         cost /= 3;
     }
 
-    if (spellcost(cn, cost)) {
+    if (spellcost(c.nr(), cost)) {
         return;
     }
 
-    if (chance(cn, 18)) {
-        if (cn != co && world.chars[co].skill[SK_SENSE][5] > world.chars[cn].skill[SK_BLAST][5] + 5) {
-            Character(co).log(0, "%s tried to cast blast on you but failed.\n", world.chars[cn].reference);
-            if (!IS_IGNORING_SPELLS(co)) {
-                Character(co).notify(NT_GOTMISS, cn, 0, 0, 0);
+    if (chance(c.nr(), 18)) {
+        if (c != target && target->skill[SK_SENSE][5] > c->skill[SK_BLAST][5] + 5) {
+            target.log(0, "%s tried to cast blast on you but failed.\n", c->reference);
+            if (!target.is_ignoring_spells()) {
+                target.notify(NT_GOTMISS, c.nr(), 0, 0, 0);
             }
         }
         return;
     }
 
-    game().map.area_sound(Character(co), Character(), world.chars[co].x, world.chars[co].y, world.chars[cn].sound + 6);
-    char_play_sound(co, world.chars[cn].sound + 6, -150, 0);
+    /* the blast hitting co */
+    auto blast = [&](Character co) {
+        chlog(c.nr(), "Cast Blast on %s", co->name);
 
-    chlog(cn, "Cast Blast on %s", world.chars[co].name);
+        int tmp = co.hurt(c, dam, 1);
 
-    tmp = Character(co).hurt(Character(cn), dam, 1);
+        if (tmp < 1) {
+            c.log(0, "You cannot penetrate %s's armor.\n", co->reference);
+        } else {
+            c.log(1, "You blast %s for %d HP.\n", co->reference, tmp);
+        }
 
-    if (tmp < 1) {
-        Character(cn).log(0, "You cannot penetrate %s's armor.\n", world.chars[co].reference);
-    } else {
-        Character(cn).log(1, "You blast %s for %d HP.\n", world.chars[co].reference, tmp);
-    }
+        fx_add_effect(FX_EVILMAGIC, 0, co->x, co->y, 0);
+    };
 
-    fx_add_effect(FX_EVILMAGIC, 0, world.chars[co].x, world.chars[co].y, 0);
+    game().map.area_sound(target, Character(), target->x, target->y, c->sound + 6);
+    char_play_sound(target.nr(), c->sound + 6, -150, 0);
 
-    co_orig = co;
+    blast(target);
 
     dam = dam / 2 + dam / 4;
 
-    m = world.chars[cn].x + world.chars[cn].y * MAPX;
-    if ((co = world.map[m + 1].ch) != 0 && world.chars[co].attack_cn == cn && co_orig != co) {
-        chlog(cn, "Cast Blast on %s", world.chars[co].name);
-
-        tmp = Character(co).hurt(Character(cn), dam, 1);
-
-        if (tmp < 1) {
-            Character(cn).log(0, "You cannot penetrate %s's armor.\n", world.chars[co].reference);
-        } else {
-            Character(cn).log(1, "You blast %s for %d HP.\n", world.chars[co].reference, tmp);
+    /* and, weaker, those next to the caster who attack it */
+    for (int off : {1, -1, MAPX, -MAPX}) {
+        Character co = Tile(c.pos() + off).character();
+        if (co && co->attack_cn == c.nr() && target != co) {
+            blast(co);
         }
-
-        fx_add_effect(FX_EVILMAGIC, 0, world.chars[co].x, world.chars[co].y, 0);
-    }
-    if ((co = world.map[m - 1].ch) != 0 && world.chars[co].attack_cn == cn && co_orig != co) {
-        chlog(cn, "Cast Blast on %s", world.chars[co].name);
-
-        tmp = Character(co).hurt(Character(cn), dam, 1);
-
-        if (tmp < 1) {
-            Character(cn).log(0, "You cannot penetrate %s's armor.\n", world.chars[co].reference);
-        } else {
-            Character(cn).log(1, "You blast %s for %d HP.\n", world.chars[co].reference, tmp);
-        }
-
-        fx_add_effect(FX_EVILMAGIC, 0, world.chars[co].x, world.chars[co].y, 0);
-    }
-    if ((co = world.map[m + MAPX].ch) != 0 && world.chars[co].attack_cn == cn && co_orig != co) {
-        chlog(cn, "Cast Blast on %s", world.chars[co].name);
-
-        tmp = Character(co).hurt(Character(cn), dam, 1);
-
-        if (tmp < 1) {
-            Character(cn).log(0, "You cannot penetrate %s's armor.\n", world.chars[co].reference);
-        } else {
-            Character(cn).log(1, "You blast %s for %d HP.\n", world.chars[co].reference, tmp);
-        }
-
-        fx_add_effect(FX_EVILMAGIC, 0, world.chars[co].x, world.chars[co].y, 0);
-    }
-    if ((co = world.map[m - MAPX].ch) != 0 && world.chars[co].attack_cn == cn && co_orig != co) {
-        chlog(cn, "Cast Blast on %s", world.chars[co].name);
-
-        tmp = Character(co).hurt(Character(cn), dam, 1);
-
-        if (tmp < 1) {
-            Character(cn).log(0, "You cannot penetrate %s's armor.\n", world.chars[co].reference);
-        } else {
-            Character(cn).log(1, "You blast %s for %d HP.\n", world.chars[co].reference, tmp);
-        }
-
-        fx_add_effect(FX_EVILMAGIC, 0, world.chars[co].x, world.chars[co].y, 0);
     }
 
-    add_exhaust(cn, TICKS * 6);
+    add_exhaust(c.nr(), TICKS * 6);
 
-    fx_add_effect(FX_CASTERMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
+    fx_add_effect(FX_CASTERMAGIC, 0, c->x, c->y, 0);
 }
 
 void RepairSkill::use(Character c) const
 {
-    int cn = c.nr();
-    int in, chan, die, in2;
+    int chan, die;
 
-    if ((in = world.chars[cn].citem) == 0) {
-        Character(cn).log(0, "Repair. Repair what?\n");
+    Item it((int)c->citem);
+    if (!it) {
+        c.log(0, "Repair. Repair what?\n");
         return;
     }
-    if (world.items[in].damage_state == 0) {
-        Character(cn).log(0, "That isn't damaged.\n");
+    if (it->damage_state == 0) {
+        c.log(0, "That isn't damaged.\n");
         return;
     }
-    if (world.items[in].power > world.chars[cn].skill[SK_REPAIR][5] || (world.items[in].flags & IF_NOREPAIR)) {
-        Character(cn).log(0, "That's too difficult for you.\n");
+    if (it->power > c->skill[SK_REPAIR][5] || (it.has(IF_NOREPAIR))) {
+        c.log(0, "That's too difficult for you.\n");
         return;
     }
-    if ((unsigned int)world.chars[cn].a_end < world.items[in].power * 1000) {
-        Character(cn).log(0, "You're too exhausted to repair that.\n");
+    if ((unsigned int)c->a_end < it->power * 1000) {
+        c.log(0, "You're too exhausted to repair that.\n");
         return;
     }
-    world.chars[cn].a_end -= world.items[in].power * 1000;
+    c->a_end -= it->power * 1000;
 
-    if (world.items[in].power) {
-        chan = world.chars[cn].skill[SK_REPAIR][5] * 15 / world.items[in].power;
+    if (it->power) {
+        chan = c->skill[SK_REPAIR][5] * 15 / it->power;
     } else {
         chan = 18;
     }
@@ -1620,202 +1515,179 @@ void RepairSkill::use(Character c) const
     die = RANDOM(20);
 
     if (die <= chan) {
-        in2 = Item::create(world.items[in].temp).nr();
-        if (!in2) {
-            Character(cn).log(0, "You failed.\n");
+        Item fresh = Item::create(it->temp);
+        if (!fresh) {
+            c.log(0, "You failed.\n");
             return;
         }
-        world.items[in].used = USE_EMPTY;
-        world.chars[cn].citem = in2;
-        world.items[in2].carried = cn;
-        Character(cn).log(1, "Success!\n");
+        it->used = USE_EMPTY;
+        c->citem = fresh.nr();
+        fresh->carried = c.nr();
+        c.log(1, "Success!\n");
     } else {
-        Character(cn).log(0, "You failed.\n");
-        item_damage_citem(cn, 1000000); // make sure it reaches the next state
+        c.log(0, "You failed.\n");
+        item_damage_citem(c.nr(), 1000000); // make sure it reaches the next state
         if (die - chan > 3) {
-            item_damage_citem(cn, 1000000);
+            item_damage_citem(c.nr(), 1000000);
         }
         if (die - chan > 6) {
-            item_damage_citem(cn, 1000000);
+            item_damage_citem(c.nr(), 1000000);
         }
     }
-    chlog(cn, "Cast Repair");
+    chlog(c.nr(), "Cast Repair");
 }
 
 void RecallSpell::use(Character c) const
 {
-    int cn = c.nr();
-    int in;
-
-    if (is_exhausted(cn)) {
+    if (is_exhausted(c.nr())) {
         return;
     }
 
-    if (spellcost(cn, 15)) {
+    if (spellcost(c.nr(), 15)) {
         return;
     }
-    if (chance(cn, 18)) {
+    if (chance(c.nr(), 18)) {
         return;
     }
 
-    in = Item::create(IT_BLANK).nr();
-    if (!in) {
+    Item spell_item = Item::create(IT_BLANK);
+    if (!spell_item) {
         xlog("god_create_item failed in skill_recall");
         return;
     }
 
-    strcpy(world.items[in].name, "Recall");
-    world.items[in].flags |= IF_SPELL;
-    world.items[in].sprite[1] = 90;
-    world.items[in].duration = world.items[in].active = max(TICKS / 2, 60 - (world.chars[cn].skill[SK_RECALL][5] / 4));
-    world.items[in].temp = SK_RECALL;
-    world.items[in].power = world.chars[cn].skill[SK_RECALL][5];
-    world.items[in].data[IDD_RECALL_X] = world.chars[cn].temple_x;
-    world.items[in].data[IDD_RECALL_Y] = world.chars[cn].temple_y;
+    strcpy(spell_item->name, "Recall");
+    spell_item->flags |= IF_SPELL;
+    spell_item->sprite[1] = 90;
+    spell_item->duration = spell_item->active = max(TICKS / 2, 60 - (c->skill[SK_RECALL][5] / 4));
+    spell_item->temp = SK_RECALL;
+    spell_item->power = c->skill[SK_RECALL][5];
+    spell_item.set_data(IDD_RECALL_X, c->temple_x);
+    spell_item.set_data(IDD_RECALL_Y, c->temple_y);
 
-    if (!add_spell(cn, in)) {
-        Character(cn).log(1, "Magical interference neutralised the %s's effect.\n", world.items[in].name);
+    if (!add_spell(c.nr(), spell_item.nr())) {
+        c.log(1, "Magical interference neutralised the %s's effect.\n", spell_item->name);
         return;
     }
-    chlog(cn, "Cast Recall");
+    chlog(c.nr(), "Cast Recall");
 
-    add_exhaust(cn, TICKS);
+    add_exhaust(c.nr(), TICKS);
 
-    fx_add_effect(FX_CASTERMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
+    fx_add_effect(FX_CASTERMAGIC, 0, c->x, c->y, 0);
 
     //      world.chars[cn].errno=ERR_SUCCESS;
 }
 
 int StunSpell::cast(Character c, Character target, int power) const
 {
-    int cn = c.nr();
-    int co = target.nr();
-    int in;
-
-    if (world.chars[co].flags & CF_IMMORTAL) {
+    if (target->flags & CF_IMMORTAL) {
         return 0;
     }
 
-    in = Item::create(IT_BLANK).nr();
-    if (!in) {
+    Item spell_item = Item::create(IT_BLANK);
+    if (!spell_item) {
         xlog("god_create_item failed in skill_stun");
         return 0;
     }
 
-    power = spell_immunity(power, world.chars[co].skill[SK_IMMUN][5]);
+    power = spell_immunity(power, target->skill[SK_IMMUN][5]);
 
-    power = spell_race_mod(power, world.chars[cn].kindred);
-    strcpy(world.items[in].name, "Stun");
-    world.items[in].flags |= IF_SPELL;
-    world.items[in].sprite[1] = 91;
-    world.items[in].duration = world.items[in].active = power + TICKS;
-    world.items[in].temp = SK_STUN;
-    world.items[in].power = power;
+    power = spell_race_mod(power, c->kindred);
+    strcpy(spell_item->name, "Stun");
+    spell_item->flags |= IF_SPELL;
+    spell_item->sprite[1] = 91;
+    spell_item->duration = spell_item->active = power + TICKS;
+    spell_item->temp = SK_STUN;
+    spell_item->power = power;
 
-    if (world.chars[co].skill[SK_SENSE][5] + 10 > power) {
-        Character(co).log(1, "%s cast stun on you.\n", world.chars[cn].reference);
+    if (target->skill[SK_SENSE][5] + 10 > power) {
+        target.log(1, "%s cast stun on you.\n", c->reference);
     } else {
-        Character(co).log(0, "You have been stunned.\n");
+        target.log(0, "You have been stunned.\n");
     }
-    Character(cn).log(1, "%s was stunned.\n", world.chars[co].reference);
-    if (!IS_IGNORING_SPELLS(co)) {
-        Character(co).notify(NT_GOTHIT, cn, 0, 0, 0);
+    c.log(1, "%s was stunned.\n", target->reference);
+    if (!IS_IGNORING_SPELLS(target.nr())) {
+        target.notify(NT_GOTHIT, c.nr(), 0, 0, 0);
     }
-    Character(cn).notify(NT_DIDHIT, co, 0, 0, 0);
-    char_play_sound(co, world.chars[cn].sound + 7, -150, 0);
-    char_play_sound(cn, world.chars[cn].sound + 1, -150, 0);
-    chlog(cn, "Cast Stun on %s", world.chars[co].name);
-    if (!add_spell(co, in)) {
-        Character(cn).log(1, "Magical interference neutralised the %s's effect.\n", world.items[in].name);
+    c.notify(NT_DIDHIT, target.nr(), 0, 0, 0);
+    char_play_sound(target.nr(), c->sound + 7, -150, 0);
+    char_play_sound(c.nr(), c->sound + 1, -150, 0);
+    chlog(c.nr(), "Cast Stun on %s", target->name);
+    if (!add_spell(target.nr(), spell_item.nr())) {
+        c.log(1, "Magical interference neutralised the %s's effect.\n", spell_item->name);
         return 0;
     }
 
-    fx_add_effect(FX_EVILMAGIC, 0, world.chars[co].x, world.chars[co].y, 0);
+    fx_add_effect(FX_EVILMAGIC, 0, target->x, target->y, 0);
 
     return 1;
 }
 
 void StunSpell::use(Character c) const
 {
-    int cn = c.nr();
-    int co, m, co_orig;
-
-    if ((co = world.chars[cn].skill_target1)) {
+    Character target(c->skill_target1);
+    if (target) {
         ;
-    } else if (world.chars[cn].attack_cn != 0) {
-        co = world.chars[cn].attack_cn;
+    } else if (c->attack_cn != 0) {
+        target = Character(c->attack_cn);
     } else {
-        co = cn;
+        target = c;
     }
 
-    if (cn == co) {
-        Character(cn).log(0, "You cannot stun yourself!\n");
+    if (c == target) {
+        c.log(0, "You cannot stun yourself!\n");
         return;
     }
 
-    if (!Character(cn).sees(Character(co))) {
-        Character(cn).log(0, "You cannot see your target.\n");
+    if (!c.sees(target)) {
+        c.log(0, "You cannot see your target.\n");
         return;
     }
 
     /* CS, 000209: Remember PvP attacks */
-    Character(cn).remember_pvp(Character(co));
-    if (is_exhausted(cn)) {
+    c.remember_pvp(target);
+    if (is_exhausted(c.nr())) {
         return;
     }
 
-    if (!Character(cn).may_attack(Character(co), 1)) {
-        chlog(cn, "Prevented from attacking %s (%d)", world.chars[co].name, co);
+    if (!c.may_attack(target, 1)) {
+        chlog(c.nr(), "Prevented from attacking %s (%d)", target->name, target.nr());
         return;
     }
 
-    if (spellcost(cn, 20)) {
+    if (spellcost(c.nr(), 20)) {
         return;
     }
 
-    if (chance_base(cn, world.chars[cn].skill[SK_STUN][5], 12, world.chars[co].skill[SK_RESIST][5])) {
-        if (cn != co && world.chars[co].skill[SK_SENSE][5] > world.chars[cn].skill[SK_STUN][5] + 5) {
-            Character(co).log(0, "%s tried to cast stun on you but failed.\n", world.chars[cn].reference);
-            if (!IS_IGNORING_SPELLS(co)) {
-                Character(co).notify(NT_GOTMISS, cn, 0, 0, 0);
+    if (chance_base(c.nr(), c->skill[SK_STUN][5], 12, target->skill[SK_RESIST][5])) {
+        if (c != target && target->skill[SK_SENSE][5] > c->skill[SK_STUN][5] + 5) {
+            target.log(0, "%s tried to cast stun on you but failed.\n", c->reference);
+            if (!target.is_ignoring_spells()) {
+                target.notify(NT_GOTMISS, c.nr(), 0, 0, 0);
             }
         }
         return;
     }
 
-    if (world.chars[co].flags & CF_IMMORTAL) {
-        Character(cn).log(0, "You lost your focus.\n");
+    if (target.has(CF_IMMORTAL)) {
+        c.log(0, "You lost your focus.\n");
         return;
     }
-    cast(Character(cn), Character(co), world.chars[cn].skill[SK_STUN][5]);
+    cast(c, target, c->skill[SK_STUN][5]);
 
-    co_orig = co;
-
-    m = world.chars[cn].x + world.chars[cn].y * MAPX;
-    if ((co = world.map[m + 1].ch) != 0 && world.chars[co].attack_cn == cn && co_orig != co) {
-        if (world.chars[cn].skill[SK_STUN][5] + RANDOM(20) > world.chars[co].skill[SK_RESIST][5] + RANDOM(20)) {
-            cast(Character(cn), Character(co), world.chars[cn].skill[SK_STUN][5]);
-        }
-    }
-    if ((co = world.map[m - 1].ch) != 0 && world.chars[co].attack_cn == cn && co_orig != co) {
-        if (world.chars[cn].skill[SK_STUN][5] + RANDOM(20) > world.chars[co].skill[SK_RESIST][5] + RANDOM(20)) {
-            cast(Character(cn), Character(co), world.chars[cn].skill[SK_STUN][5]);
-        }
-    }
-    if ((co = world.map[m + MAPX].ch) != 0 && world.chars[co].attack_cn == cn && co_orig != co) {
-        if (world.chars[cn].skill[SK_STUN][5] + RANDOM(20) > world.chars[co].skill[SK_RESIST][5] + RANDOM(20)) {
-            cast(Character(cn), Character(co), world.chars[cn].skill[SK_STUN][5]);
-        }
-    }
-    if ((co = world.map[m - MAPX].ch) != 0 && world.chars[co].attack_cn == cn && co_orig != co) {
-        if (world.chars[cn].skill[SK_STUN][5] + RANDOM(20) > world.chars[co].skill[SK_RESIST][5] + RANDOM(20)) {
-            cast(Character(cn), Character(co), world.chars[cn].skill[SK_STUN][5]);
+    /* and those next to the caster who attack it */
+    for (int off : {1, -1, MAPX, -MAPX}) {
+        Character co = Tile(c.pos() + off).character();
+        if (co && co->attack_cn == c.nr() && target != co) {
+            if (c->skill[SK_STUN][5] + RANDOM(20) > co->skill[SK_RESIST][5] + RANDOM(20)) {
+                cast(c, co, c->skill[SK_STUN][5]);
+            }
         }
     }
 
-    fx_add_effect(FX_CASTERMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
+    fx_add_effect(FX_CASTERMAGIC, 0, c->x, c->y, 0);
 
-    add_exhaust(cn, TICKS * 3);
+    add_exhaust(c.nr(), TICKS * 3);
 
     //      world.chars[cn].errno=ERR_SUCCESS;
 }
@@ -1836,50 +1708,48 @@ void remove_spells(int cn)
 
 void DispelSpell::use(Character c) const
 {
-    int cn = c.nr();
-    int in, co, n, pwr = 0, nr = -1;
+    int in, n, pwr = 0, nr = -1;
 
-    if ((co = world.chars[cn].skill_target1)) {
-        ;
-    } else {
-        co = cn;
+    Character target(c->skill_target1);
+    if (!target) {
+        target = c;
     }
 
-    if (!Character(cn).sees(Character(co))) {
-        Character(cn).log(0, "You cannot see your target.\n");
+    if (!c.sees(target)) {
+        c.log(0, "You cannot see your target.\n");
         return;
     }
 
-    if (is_exhausted(cn)) {
+    if (is_exhausted(c.nr())) {
         return;
     }
 
     /* Try removing curse from target */
     for (n = 0; n < 20; n++) {
-        if ((in = world.chars[co].spell[n]) == 0) {
+        if ((in = target->spell[n]) == 0) {
             continue;
         }
-        if (world.items[in].temp == SK_CURSE) {
+        if (Item(in)->temp == SK_CURSE) {
             nr = n;
             break;
         }
     }
 
     /* Try dispelling self */
-    if (nr == -1 && co == cn) {
+    if (nr == -1 && target == c) {
         for (n = 0; n < 20; n++) {
-            in = world.chars[co].spell[n];
+            in = target->spell[n];
             if (in == 0) {
                 continue;
             }
-            if (world.items[in].temp == SK_WIMPY) {
+            if (Item(in)->temp == SK_WIMPY) {
                 continue;
             }
             nr = n;
             break;
         }
         if (n == 20) {
-            Character(cn).log(0, "But you aren't spelled!\n");
+            c.log(0, "But you aren't spelled!\n");
             return;
         }
     }
@@ -1887,300 +1757,290 @@ void DispelSpell::use(Character c) const
     /* Try dispelling someone else (but not curse) */
     if (nr == -1) {
         for (n = 0; n < 20; n++) {
-            in = world.chars[co].spell[n];
+            in = target->spell[n];
             if (in == 0) {
                 continue;
             }
-            if (world.items[in].temp == SK_WIMPY) {
+            if (Item(in)->temp == SK_WIMPY) {
                 continue;
             }
             nr = n;
             break;
         }
         if (n == 20) {
-            Character(cn).log(0, "%s isn't spelled!\n", world.chars[co].name);
+            c.log(0, "%s isn't spelled!\n", target->name);
             return;
         }
-        if (!Character(cn).may_attack(Character(co), 1)) {
-            chlog(cn, "Prevented from dispelling %s\n", world.chars[co].name);
+        if (!c.may_attack(target, 1)) {
+            chlog(c.nr(), "Prevented from dispelling %s\n", target->name);
             return;
         }
     }
 
-    pwr = world.items[in].power;
+    pwr = Item(in)->power;
 
-    if (spellcost(cn, 25)) {
+    if (spellcost(c.nr(), 25)) {
         return;
     }
 
-    if (chance_base(cn, spell_race_mod(world.chars[cn].skill[SK_DISPEL][5], world.chars[cn].kindred), 12, pwr)) {
-        if (cn != co && world.chars[co].skill[SK_SENSE][5] > world.chars[cn].skill[SK_DISPEL][5] + 5) {
-            Character(co).log(0, "%s tried to cast dispel magic on you but failed.\n", world.chars[cn].reference);
+    if (chance_base(c.nr(), spell_race_mod(c->skill[SK_DISPEL][5], c->kindred), 12, pwr)) {
+        if (c != target && target->skill[SK_SENSE][5] > c->skill[SK_DISPEL][5] + 5) {
+            target.log(0, "%s tried to cast dispel magic on you but failed.\n", c->reference);
         }
         return;
     }
 
-    if ((co = world.chars[cn].skill_target1)) {
-        in = world.chars[co].spell[nr];
-        world.items[in].used = USE_EMPTY;
-        world.chars[co].spell[nr] = 0;
-        Character(co).update();
+    if (Character other = Character(c->skill_target1)) {
+        Item gone((int)other->spell[nr]);
+        gone->used = USE_EMPTY;
+        other->spell[nr] = 0;
+        other.update();
         /* CS, 000209: Remember PvP attacks */
-        if (world.items[in].temp != SK_CURSE) {
-            Character(cn).remember_pvp(Character(co));
+        if (gone->temp != SK_CURSE) {
+            c.remember_pvp(other);
         }
 
-        if (world.chars[co].skill[SK_SENSE][5] + 10 > world.chars[cn].skill[SK_DISPEL][5]) {
-            Character(co).log(1, "%s cast dispel magic on you.\n", world.chars[cn].reference);
+        if (other->skill[SK_SENSE][5] + 10 > c->skill[SK_DISPEL][5]) {
+            other.log(1, "%s cast dispel magic on you.\n", c->reference);
         } else {
-            Character(co).log(0, "%s has been removed.\n", world.items[in].name);
+            other.log(0, "%s has been removed.\n", gone->name);
         }
-        Character(cn).log(1, "Removed %s from %s.\n", world.items[in].name, world.chars[co].name);
-        if (world.items[in].temp != SK_CURSE && !(world.chars[co].flags & (CF_PLAYER))) {
-            if (!IS_IGNORING_SPELLS(co)) {
-                Character(co).notify(NT_GOTHIT, cn, 0, 0, 0);
+        c.log(1, "Removed %s from %s.\n", gone->name, other->name);
+        if (gone->temp != SK_CURSE && !other.is_player()) {
+            if (!other.is_ignoring_spells()) {
+                other.notify(NT_GOTHIT, c.nr(), 0, 0, 0);
             }
-            Character(cn).notify(NT_DIDHIT, co, 0, 0, 0);
+            c.notify(NT_DIDHIT, other.nr(), 0, 0, 0);
         }
-        char_play_sound(co, world.chars[cn].sound + 1, -150, 0);
-        char_play_sound(cn, world.chars[cn].sound + 1, -150, 0);
-        chlog(cn, "Cast Dispel on %s", world.chars[co].name);
-        fx_add_effect(FX_GOODMAGIC, 0, world.chars[co].x, world.chars[co].y, 0);
+        char_play_sound(other.nr(), c->sound + 1, -150, 0);
+        char_play_sound(c.nr(), c->sound + 1, -150, 0);
+        chlog(c.nr(), "Cast Dispel on %s", other->name);
+        fx_add_effect(FX_GOODMAGIC, 0, other->x, other->y, 0);
     } else {
-        in = world.chars[cn].spell[nr];
-        world.items[in].used = USE_EMPTY;
-        world.chars[cn].spell[nr] = 0;
-        Character(co).update();
+        Item gone((int)c->spell[nr]);
+        gone->used = USE_EMPTY;
+        c->spell[nr] = 0;
+        Character().update(); /* (sic: not the caster; as in the original) */
 
-        Character(cn).log(1, "%s has been removed.\n", world.items[in].name);
-        char_play_sound(cn, world.chars[cn].sound + 1, -150, 0);
-        chlog(cn, "Cast Dispel");
-        fx_add_effect(FX_GOODMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
+        c.log(1, "%s has been removed.\n", gone->name);
+        char_play_sound(c.nr(), c->sound + 1, -150, 0);
+        chlog(c.nr(), "Cast Dispel");
+        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
     }
 
-    add_exhaust(cn, TICKS * 2);
+    add_exhaust(c.nr(), TICKS * 2);
 
-    fx_add_effect(FX_CASTERMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
+    fx_add_effect(FX_CASTERMAGIC, 0, c->x, c->y, 0);
 
     //      world.chars[cn].errno=ERR_SUCCESS;
 }
 
 void GhostSpell::use(Character c) const
 {
-    int cn = c.nr();
-    int co, cc, n, base = 0, tmp, pts = 0, z, m, idx;
+    int n, base = 0, tmp, pts = 0, z, m, idx;
 
-    if (IS_BUILDING(cn)) {
-        Character(cn).log(0, "Not in build mode.\n");
+    if (IS_BUILDING(c.nr())) {
+        c.log(0, "Not in build mode.\n");
         return;
     }
 
-    if ((world.chars[cn].flags & CF_PLAYER) && (co = world.chars[cn].data[CHD_COMPANION])) {
-        if (!IS_SANECHAR(co) || world.chars[co].data[CHD_MASTER] != cn || (world.chars[co].flags & CF_BODY) ||
-            world.chars[co].used == USE_EMPTY) {
-            co = 0;
-        }
-        if (co) {
-            Character(cn).log(0, "You may not have more than one Ghost Companion (%d).\n", co);
+    if (c.is_player() && c.data(CHD_COMPANION)) {
+        Character old = c.companion();
+        if (old.sane() && old.data(CHD_MASTER) == c.nr() && !old.is_body() && old->used != USE_EMPTY) {
+            c.log(0, "You may not have more than one Ghost Companion (%d).\n", old.nr());
             return;
         }
     }
 
-    if ((co = world.chars[cn].skill_target1)) {
-        ;
-    } else {
-        co = 0;
+    Character target(c->skill_target1);
+    if (c == target) {
+        target = Character();
     }
 
-    if (cn == co) {
-        co = 0;
-    }
-
-    if (co && !Character(cn).sees(Character(co))) {
-        Character(cn).log(0, "You cannot see your target.\n");
+    if (target && !c.sees(target)) {
+        c.log(0, "You cannot see your target.\n");
         return;
     }
 
-    if (is_exhausted(cn)) {
+    if (is_exhausted(c.nr())) {
         return;
     }
 
-    if (co && !Character(cn).may_attack(Character(co), 1)) {
-        chlog(cn, "Prevented from attacking %s (%d)", world.chars[co].name, co);
+    if (target && !c.may_attack(target, 1)) {
+        chlog(c.nr(), "Prevented from attacking %s (%d)", target->name, target.nr());
         return;
     }
 
-    if (spellcost(cn, 45)) {
+    if (spellcost(c.nr(), 45)) {
         return;
     }
 
     /* CS, 000109: No GC in Gatekeeper's room */
-    if (world.chars[cn].x >= 39 && world.chars[cn].x <= 47 && world.chars[cn].y >= 594 && world.chars[cn].y <= 601) {
-        Character(cn).log(0, "You must fight this battle alone.\n");
+    if (c->x >= 39 && c->x <= 47 && c->y >= 594 && c->y <= 601) {
+        c.log(0, "You must fight this battle alone.\n");
         return;
     }
 
-    if (chance(cn, 15)) {
-        if (co && cn != co && world.chars[co].skill[SK_SENSE][5] > world.chars[cn].skill[SK_GHOST][5] + 5) {
-            Character(co).log(0, "%s tried to cast ghost companion on you but failed.\n", world.chars[cn].reference);
-            if (!IS_IGNORING_SPELLS(co)) {
-                Character(co).notify(NT_GOTMISS, cn, 0, 0, 0);
+    if (chance(c.nr(), 15)) {
+        if (target && c != target && target->skill[SK_SENSE][5] > c->skill[SK_GHOST][5] + 5) {
+            target.log(0, "%s tried to cast ghost companion on you but failed.\n", c->reference);
+            if (!target.is_ignoring_spells()) {
+                target.notify(NT_GOTMISS, c.nr(), 0, 0, 0);
             }
         }
         return;
     }
 
-    cc = Character::create(CT_COMPANION, 1).nr();
-    if (!Character(cc).place_near(world.chars[cn].x, world.chars[cn].y)) {
-        world.chars[cc].used = USE_EMPTY;
-        Character(cn).log(0, "The ghost companion could not materialize.\n");
+    Character ghost = Character::create(CT_COMPANION, 1);
+    if (!ghost.place_near(c->x, c->y)) {
+        ghost->used = USE_EMPTY;
+        c.log(0, "The ghost companion could not materialize.\n");
         return;
     }
 
-    if (co) {
-        if (!IS_IGNORING_SPELLS(co)) {
-            Character(co).notify(NT_GOTHIT, cn, 0, 0, 0);
+    if (target) {
+        if (!target.is_ignoring_spells()) {
+            target.notify(NT_GOTHIT, c.nr(), 0, 0, 0);
         }
-        Character(cn).notify(NT_DIDHIT, co, 0, 0, 0);
+        c.notify(NT_DIDHIT, target.nr(), 0, 0, 0);
     }
 
-    if (world.chars[cn].flags & CF_PLAYER) {
-        world.chars[cn].data[CHD_COMPANION] = cc;
+    if (c->flags & CF_PLAYER) {
+        c.set_data(CHD_COMPANION, ghost.nr());
     }
 
-    base = (world.chars[cn].skill[SK_GHOST][5] * 4) / 11;
+    base = (c->skill[SK_GHOST][5] * 4) / 11;
 
-    base = spell_race_mod(base, world.chars[cn].kindred);
+    base = spell_race_mod(base, c->kindred);
 
-    world.chars[cc].data[NPD_RESTPOS] = 0;        // "reset experience earned" (sic: that counter is NPD_EXP)
-    world.chars[cc].data[CHD_GROUP] = 65536 + cn; // set group
-    world.chars[cc].kindred &= ~(KIN_MONSTER);
+    ghost.set_data(NPD_RESTPOS, 0);            // "reset experience earned" (sic: that counter is NPD_EXP)
+    ghost.set_data(CHD_GROUP, 65536 + c.nr()); // set group
+    ghost->kindred &= ~(KIN_MONSTER);
 
-    if (co) {
-        world.chars[cc].attack_cn = co;
-        idx = co | (Character(co).identity() << 16);
-        world.chars[cc].data[CHD_ENEMY1ST] = idx; // add enemy to kill list
+    if (target) {
+        ghost->attack_cn = target.nr();
+        idx = target.nr() | (target.identity() << 16);
+        ghost.set_data(CHD_ENEMY1ST, idx); // add enemy to kill list
     }
-    world.chars[cc].data[CHD_MASTER] = cn;
-    world.chars[cc].data[NPD_FOLLOW] = cn;
-    if (world.chars[cn].flags & CF_PLAYER) {
-        world.chars[cc].data[CHD_COMPANION] = 0; // player GCs stay forever
+    ghost.set_data(CHD_MASTER, c.nr());
+    ghost.set_data(NPD_FOLLOW, c.nr());
+    if (c->flags & CF_PLAYER) {
+        ghost.set_data(CHD_COMPANION, 0); // player GCs stay forever
     } else {
-        world.chars[cc].data[CHD_COMPANION] = world.globals->ticker + TICKS * 60 * 5; // NPC GCs stay only for 5 minutes
+        ghost.set_data(CHD_COMPANION, world.globals->ticker + TICKS * 60 * 5); // NPC GCs stay only for 5 minutes
     }
-    world.chars[cc].data[NPD_NOSEEMASTER] = world.globals->ticker + COMPANION_TIMEOUT;
+    ghost.set_data(NPD_NOSEEMASTER, world.globals->ticker + COMPANION_TIMEOUT);
 
-    strcpy(world.chars[cc].text[0], "#14#Yes! %s buys the farm!");
-    strcpy(world.chars[cc].text[1], "#13#Yahoo! An enemy! Prepare to die, %s!");
-    strcpy(world.chars[cc].text[3], "My successor will avenge me, %s!");
-    world.chars[cc].data[CHD_TALKATIVE] = world.char_templates[CT_COMPANION].data[CHD_TALKATIVE];
+    strcpy(ghost->text[0], "#14#Yes! %s buys the farm!");
+    strcpy(ghost->text[1], "#13#Yahoo! An enemy! Prepare to die, %s!");
+    strcpy(ghost->text[3], "My successor will avenge me, %s!");
+    ghost.set_data(CHD_TALKATIVE, CharTemplate(CT_COMPANION)->data[CHD_TALKATIVE]);
 
-    world.chars[cc].data[NPD_DEATHTALK] = 33;
+    ghost.set_data(NPD_DEATHTALK, 33);
 
     for (n = 0; n < 5; n++) {
         tmp = base;
-        tmp = tmp * 3 / max(1, world.chars[cc].attrib[n][3]);
-        world.chars[cc].attrib[n][0] = max(10, min(world.chars[cc].attrib[n][2], tmp));
+        tmp = tmp * 3 / max(1, ghost->attrib[n][3]);
+        ghost->attrib[n][0] = max(10, min(ghost->attrib[n][2], tmp));
     }
 
     for (n = 0; n < 50; n++) {
         tmp = base;
-        tmp = tmp * 3 / max(1, world.chars[cc].skill[n][3]);
-        if (world.chars[cc].skill[n][2]) {
-            world.chars[cc].skill[n][0] = min(world.chars[cc].skill[n][2], tmp);
+        tmp = tmp * 3 / max(1, ghost->skill[n][3]);
+        if (ghost->skill[n][2]) {
+            ghost->skill[n][0] = min(ghost->skill[n][2], tmp);
         }
     }
 
-    world.chars[cc].hp[0] = max(50, min(world.chars[cc].hp[2], base * 5));
-    world.chars[cc].end[0] = max(50, min(world.chars[cc].end[2], base * 5));
-    world.chars[cc].mana[0] = 0;
+    ghost->hp[0] = max(50, min(ghost->hp[2], base * 5));
+    ghost->end[0] = max(50, min(ghost->end[2], base * 5));
+    ghost->mana[0] = 0;
 
     // calculate experience
     for (z = 0; z < 5; z++) {
-        for (m = 10; m < world.chars[cc].attrib[z][0]; m++) {
+        for (m = 10; m < ghost->attrib[z][0]; m++) {
             pts += RaiseCost::attrib(m, 3);
         }
     }
 
-    for (m = 50; m < world.chars[cc].hp[0]; m++) {
+    for (m = 50; m < ghost->hp[0]; m++) {
         pts += RaiseCost::hp(m, 3);
     }
 
-    for (m = 50; m < world.chars[cc].end[0]; m++) {
+    for (m = 50; m < ghost->end[0]; m++) {
         pts += RaiseCost::end(m, 2);
     }
 
-    for (m = 50; m < world.chars[cc].mana[0]; m++) {
+    for (m = 50; m < ghost->mana[0]; m++) {
         pts += RaiseCost::mana(m, 3);
     }
 
     for (z = 0; z < 50; z++) {
-        for (m = 1; m < world.chars[cc].skill[z][0]; m++) {
+        for (m = 1; m < ghost->skill[z][0]; m++) {
             pts += RaiseCost::skill(m, 2);
         }
     }
 
-    world.chars[cc].points_tot = pts;
-    world.chars[cc].gold = 0;
-    world.chars[cc].a_hp = 999999;
-    world.chars[cc].a_end = 999999;
-    world.chars[cc].a_mana = 999999;
+    ghost->points_tot = pts;
+    ghost->gold = 0;
+    ghost->a_hp = 999999;
+    ghost->a_end = 999999;
+    ghost->a_mana = 999999;
 
-    world.chars[cc].alignment = world.chars[cn].alignment / 2;
+    ghost->alignment = c->alignment / 2;
 
-    if (world.chars[cc].attrib[AT_AGIL][0] >= 90 && world.chars[cc].attrib[AT_STREN][0] >= 90) // titanium
+    if (ghost->attrib[AT_AGIL][0] >= 90 && ghost->attrib[AT_STREN][0] >= 90) // titanium
     {
-        world.chars[cc].armor_bonus = 48 + 32;
-        world.chars[cc].weapon_bonus = 40 + 32;
-    } else if (world.chars[cc].attrib[AT_AGIL][0] >= 72 && world.chars[cc].attrib[AT_STREN][0] >= 72) //crystal
+        ghost->armor_bonus = 48 + 32;
+        ghost->weapon_bonus = 40 + 32;
+    } else if (ghost->attrib[AT_AGIL][0] >= 72 && ghost->attrib[AT_STREN][0] >= 72) //crystal
     {
-        world.chars[cc].armor_bonus = 36 + 28;
-        world.chars[cc].weapon_bonus = 32 + 28;
-    } else if (world.chars[cc].attrib[AT_AGIL][0] >= 40 && world.chars[cc].attrib[AT_STREN][0] >= 40) //gold
+        ghost->armor_bonus = 36 + 28;
+        ghost->weapon_bonus = 32 + 28;
+    } else if (ghost->attrib[AT_AGIL][0] >= 40 && ghost->attrib[AT_STREN][0] >= 40) //gold
     {
-        world.chars[cc].armor_bonus = 30 + 24;
-        world.chars[cc].weapon_bonus = 24 + 24;
-    } else if (world.chars[cc].attrib[AT_AGIL][0] >= 24 && world.chars[cc].attrib[AT_STREN][0] >= 24) //steel
+        ghost->armor_bonus = 30 + 24;
+        ghost->weapon_bonus = 24 + 24;
+    } else if (ghost->attrib[AT_AGIL][0] >= 24 && ghost->attrib[AT_STREN][0] >= 24) //steel
     {
-        world.chars[cc].armor_bonus = 24 + 20;
-        world.chars[cc].weapon_bonus = 16 + 20;
-    } else if (world.chars[cc].attrib[AT_AGIL][0] >= 16 && world.chars[cc].attrib[AT_STREN][0] >= 16) //bronze
+        ghost->armor_bonus = 24 + 20;
+        ghost->weapon_bonus = 16 + 20;
+    } else if (ghost->attrib[AT_AGIL][0] >= 16 && ghost->attrib[AT_STREN][0] >= 16) //bronze
     {
-        world.chars[cc].armor_bonus = 18 + 16;
-        world.chars[cc].weapon_bonus = 8 + 16;
-    } else if (world.chars[cc].attrib[AT_AGIL][0] >= 12 && world.chars[cc].attrib[AT_STREN][0] >= 12) //leather
+        ghost->armor_bonus = 18 + 16;
+        ghost->weapon_bonus = 8 + 16;
+    } else if (ghost->attrib[AT_AGIL][0] >= 12 && ghost->attrib[AT_STREN][0] >= 12) //leather
     {
-        world.chars[cc].armor_bonus = 12 + 12;
-        world.chars[cc].weapon_bonus = 8 + 12;
-    } else if (world.chars[cc].attrib[AT_AGIL][0] >= 10 && world.chars[cc].attrib[AT_STREN][0] >= 10) //cloth
+        ghost->armor_bonus = 12 + 12;
+        ghost->weapon_bonus = 8 + 12;
+    } else if (ghost->attrib[AT_AGIL][0] >= 10 && ghost->attrib[AT_STREN][0] >= 10) //cloth
     {
-        world.chars[cc].armor_bonus = 6 + 8;
-        world.chars[cc].weapon_bonus = 8 + 8;
+        ghost->armor_bonus = 6 + 8;
+        ghost->weapon_bonus = 8 + 8;
     }
 
-    xlog("Created %s (%d) with base %d as Ghost Companion for %s", world.chars[cc].name, cc, base,
-         world.chars[cn].reference);
+    xlog("Created %s (%d) with base %d as Ghost Companion for %s", ghost->name, ghost.nr(), base, c->reference);
 
     /* CS, 000109: Less chatty GC */
-    if (co) {
-        do_sayx(cc, world.chars[cc].text[1], world.chars[co].name);
-    } else if (Character(cc).rank() < 6) // GC not yet Master Sergeant
+    if (target) {
+        do_sayx(ghost.nr(), ghost->text[1], target->name);
+    } else if (ghost.rank() < 6) // GC not yet Master Sergeant
     {
-        do_sayx(cc,
+        do_sayx(ghost.nr(),
                 "I shall defend you and obey your commands, %s. "
                 "I will WAIT, FOLLOW , be QUIET or ATTACK for you and tell you WHAT TIME. "
                 "You may also command me to TRANSFER my experience to you, though I'd rather you didn't.",
-                world.chars[cn].name);
+                c->name);
     } else {
-        do_sayx(cc, "Thank you for creating me, %s!", world.chars[cn].name);
+        do_sayx(ghost.nr(), "Thank you for creating me, %s!", c->name);
     }
 
-    Character(cc).update();
+    ghost.update();
 
-    add_exhaust(cn, TICKS * 4);
+    add_exhaust(c.nr(), TICKS * 4);
 
-    fx_add_effect(FX_GOODMAGIC, 0, world.chars[cc].x, world.chars[cc].y, 0);
-    fx_add_effect(FX_CASTERMAGIC, 0, world.chars[cn].x, world.chars[cn].y, 0);
+    fx_add_effect(FX_GOODMAGIC, 0, ghost->x, ghost->y, 0);
+    fx_add_effect(FX_CASTERMAGIC, 0, c->x, c->y, 0);
 
     return;
 }

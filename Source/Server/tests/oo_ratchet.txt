@@ -117,9 +117,9 @@ src/game/populate.cpp items 227
 src/game/populate.cpp map 13
 src/game/populate.cpp intcn 2
 src/game/populate.cpp static 8
-src/game/skills/skill_driver.cpp chars 566
-src/game/skills/skill_driver.cpp items 239
-src/game/skills/skill_driver.cpp map 14
+src/game/skills/skill_driver.cpp chars 110
+src/game/skills/skill_driver.cpp items 108
+src/game/skills/skill_driver.cpp map 1
 src/game/skills/skill_driver.cpp intcn 22
 src/game/tick.cpp chars 506
 src/game/tick.cpp items 72

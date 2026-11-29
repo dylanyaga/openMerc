@@ -21,7 +21,8 @@ Run from Source/Server:
 Prints one line per finished worker and a summary (counts, then every
 MISSED mutant as file:line:column function | the mutated line); --results
 keeps all results as JSON (rerun the survivors with --only after
-improving the test).
+improving the test; --only picks from all candidates, whatever
+--per-function says).
 """
 import argparse
 import json
@@ -131,7 +132,8 @@ def setup_tree(base, k, changed, deleted, build):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('files', nargs='+', help='source files to mutate, relative to Source/Server')
-    ap.add_argument('--tc', required=True, help="doctest -tc pattern(s) of the tests to run, e.g. 'characterize: x*'")
+    ap.add_argument('--tc', required=True, help="doctest -tc pattern(s) of the tests to run, e.g. 'characterize: x*' (a comma separates patterns: "
+                    "write '*the special answers', not 'chat, the special*')")
     ap.add_argument('--function', action='append', default=[], help='only these functions (repeatable)')
     ap.add_argument('--per-function', type=int, default=3, help='mutants per function (default 3)')
     ap.add_argument('--sample', type=int, default=0, help='at most this many mutants in all (0 = no limit)')
@@ -143,10 +145,14 @@ def main():
     ap.add_argument('--list', action='store_true', help='only list the mutants')
     args = ap.parse_args()
 
-    muts = make_mutants(args.files, set(args.function), args.per_function, args.seed)
+    # --only picks from every candidate, not from the sample --per-function would draw
+    muts = make_mutants(args.files, set(args.function), 10**9 if args.only else args.per_function, args.seed)
     if args.only:
         only = set(args.only.split(','))
         muts = [m for m in muts if m[0] in only]
+        missing = only - {m[0] for m in muts}
+        if missing:
+            sys.exit('mutate: no such mutant: ' + ', '.join(sorted(missing)))
     if args.sample:
         muts = muts[:args.sample]
     if args.list or not muts:

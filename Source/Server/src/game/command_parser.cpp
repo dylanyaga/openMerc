@@ -42,10 +42,10 @@ static void perf_report(Connection &c)
     /*      cn=c.usnr;
         if (cn) {
                 chlog(cn,"HP=%d/%d End=%d/%d, Mana=%d/%d, Exp=%d/%d, TS=%d, SK=%d%% ID=%d%%",
-                        world.chars[cn].a_hp/1000,world.chars[cn].hp[5],
-                        world.chars[cn].a_end/1000,world.chars[cn].end[5],
-                        world.chars[cn].a_mana/1000,world.chars[cn].mana[5],
-                        world.chars[cn].points,world.chars[cn].points_tot,
+                        Character(cn)->a_hp/1000,Character(cn)->hp[5],
+                        Character(cn)->a_end/1000,Character(cn)->end[5],
+                        Character(cn)->a_mana/1000,Character(cn)->mana[5],
+                        Character(cn)->points,Character(cn)->points_tot,
                         ticksize,skip,_idle);
         }*/
 }
@@ -92,13 +92,14 @@ static void cmd_move(Connection &c)
     y = get_u16(c.inbuf + 3);
 
     cn = c.usnr;
+    Character ch(cn);
 
-    world.chars[cn].attack_cn = 0;
-    world.chars[cn].goto_x = x;
-    world.chars[cn].goto_y = y;
-    world.chars[cn].misc_action = 0;
-    world.chars[cn].cerrno = 0;
-    world.chars[cn].data[CHD_FOLLOWSUSPEND] = world.globals->ticker;
+    ch->attack_cn = 0;
+    ch->goto_x = x;
+    ch->goto_y = y;
+    ch->misc_action = 0;
+    ch->cerrno = 0;
+    ch->data[CHD_FOLLOWSUSPEND] = world.globals->ticker;
 }
 
 static void cmd_reset(Connection &c)
@@ -106,15 +107,16 @@ static void cmd_reset(Connection &c)
     int cn;
 
     cn = c.usnr;
+    Character ch(cn);
 
-    world.chars[cn].use_nr = 0;
-    world.chars[cn].skill_nr = 0;
-    world.chars[cn].attack_cn = 0;
-    world.chars[cn].goto_x = 0;
-    world.chars[cn].goto_y = 0;
-    world.chars[cn].misc_action = 0;
-    world.chars[cn].cerrno = 0;
-    world.chars[cn].data[CHD_FOLLOWSUSPEND] = world.globals->ticker;
+    ch->use_nr = 0;
+    ch->skill_nr = 0;
+    ch->attack_cn = 0;
+    ch->goto_x = 0;
+    ch->goto_y = 0;
+    ch->misc_action = 0;
+    ch->cerrno = 0;
+    ch->data[CHD_FOLLOWSUSPEND] = world.globals->ticker;
 }
 
 static void cmd_turn(Connection &c)
@@ -126,28 +128,27 @@ static void cmd_turn(Connection &c)
     y = get_u16(c.inbuf + 3);
 
     cn = c.usnr;
+    Character ch(cn);
 
-    if (Character(cn).is_building() && x < MAPX && y < MAPY) { // the tile's values, if it is on the map
-        Character(cn).log(3, "x=%d, y=%d, m=%d,light=%d, indoors=%lld, dlight=%d.\n", x, y, x + y * MAPX,
-                          world.map[x + y * MAPX].light, world.map[x + y * MAPX].flags & MF_INDOORS,
-                          world.map[x + y * MAPX].dlight);
+    if (ch.is_building() && x < MAPX && y < MAPY) { // the tile's values, if it is on the map
+        ch.log(3, "x=%d, y=%d, m=%d,light=%d, indoors=%lld, dlight=%d.\n", x, y, x + y * MAPX,
+               Tile(x + y * MAPX)->light, Tile(x + y * MAPX)->flags & MF_INDOORS, Tile(x + y * MAPX)->dlight);
 
-        Character(cn).log(3, "ch=%d, to_ch=%d, it=%d.\n", world.map[x + y * MAPX].ch, world.map[x + y * MAPX].to_ch,
-                          world.map[x + y * MAPX].it);
-        Character(cn).log(3, "flags=%04X %04X\n", (unsigned int)(world.map[x + y * MAPX].flags >> 32),
-                          (unsigned int)(world.map[x + y * MAPX].flags & 0xFFFF));
+        ch.log(3, "ch=%d, to_ch=%d, it=%d.\n", Tile(x + y * MAPX)->ch, Tile(x + y * MAPX)->to_ch,
+               Tile(x + y * MAPX)->it);
+        ch.log(3, "flags=%04X %04X\n", (unsigned int)(Tile(x + y * MAPX)->flags >> 32),
+               (unsigned int)(Tile(x + y * MAPX)->flags & 0xFFFF));
 
-        Character(cn).log(3, "sprite=%d, fsprite=%d\n", world.map[x + y * MAPX].sprite,
-                          world.map[x + y * MAPX].fsprite);
+        ch.log(3, "sprite=%d, fsprite=%d\n", Tile(x + y * MAPX)->sprite, Tile(x + y * MAPX)->fsprite);
     }
 
-    world.chars[cn].attack_cn = 0;
-    world.chars[cn].goto_x = 0;
-    world.chars[cn].misc_action = DR_TURN;
-    world.chars[cn].misc_target1 = x;
-    world.chars[cn].misc_target2 = y;
-    world.chars[cn].cerrno = 0;
-    world.chars[cn].data[CHD_FOLLOWSUSPEND] = world.globals->ticker;
+    ch->attack_cn = 0;
+    ch->goto_x = 0;
+    ch->misc_action = DR_TURN;
+    ch->misc_target1 = x;
+    ch->misc_target2 = y;
+    ch->cerrno = 0;
+    ch->data[CHD_FOLLOWSUSPEND] = world.globals->ticker;
 }
 
 // inventory manipulation... moves citem from/to item or worn - will be done at once
@@ -156,6 +157,7 @@ static void cmd_inv(Connection &c)
     int what, n, tmp, cn, in, co;
 
     cn = c.usnr;
+    Character ch(cn);
 
     what = get_u32(c.inbuf + 1);
     n = get_u32(c.inbuf + 5);
@@ -169,95 +171,95 @@ static void cmd_inv(Connection &c)
         if (n < 0 || n > 39) {
             return; // sanity check
         }
-        if (world.chars[cn].stunned) {
+        if (ch->stunned) {
             return;
         }
 
-        tmp = world.chars[cn].item[n];
+        tmp = ch->item[n];
 
-        if (Item(tmp).sane() && world.items[tmp].temp == IT_LAGSCROLL) {
+        if (Item(tmp).sane() && Item(tmp)->temp == IT_LAGSCROLL) {
             return;
         }
 
-        Character(cn).update();
-        if (world.chars[cn].citem & 0x80000000) {
-            tmp = world.chars[cn].citem & 0x7fffffff;
+        ch.update();
+        if (ch->citem & 0x80000000) {
+            tmp = ch->citem & 0x7fffffff;
             if (tmp > 0) {
-                world.chars[cn].gold += tmp;
+                ch->gold += tmp;
             }
-            world.chars[cn].citem = 0;
+            ch->citem = 0;
             return;
         } else {
-            if (!Character(cn).is_building()) {
-                world.chars[cn].item[n] = world.chars[cn].citem;
+            if (!ch.is_building()) {
+                ch->item[n] = ch->citem;
             } else {
-                world.chars[cn].misc_action = DR_SINGLEBUILD;
-                Character(cn).log(3, "Single mode\n");
+                ch->misc_action = DR_SINGLEBUILD;
+                ch.log(3, "Single mode\n");
             }
         }
-        world.chars[cn].citem = tmp;
+        ch->citem = tmp;
         return;
     }
     if (what == 1) // big inventory
     {
-        if (world.chars[cn].stunned || Character(cn).is_building()) { // build mode: the hand holds no item
+        if (ch->stunned || ch.is_building()) { // build mode: the hand holds no item
             return;
         }
 
-        Character(cn).swap_worn(n);
+        ch.swap_worn(n);
         return;
     }
     if (what == 2) {
-        if (world.chars[cn].stunned) {
+        if (ch->stunned) {
             return;
         }
 
-        if (world.chars[cn].citem) {
+        if (ch->citem) {
             return;
         }
-        if (n > world.chars[cn].gold) {
+        if (n > ch->gold) {
             return;
         }
         if (n <= 0) {
             return;
         }
-        world.chars[cn].citem = 0x80000000 | n;
-        world.chars[cn].gold -= n;
+        ch->citem = 0x80000000 | n;
+        ch->gold -= n;
 
-        Character(cn).update();
+        ch.update();
         return;
     }
     if (what == 5) {
-        if (n < 0 || n > 19 || Character(cn).is_building()) {
+        if (n < 0 || n > 19 || ch.is_building()) {
             return; // sanity check
         }
-        world.chars[cn].use_nr = n;
-        world.chars[cn].skill_target1 = co;
+        ch->use_nr = n;
+        ch->skill_target1 = co;
         return;
     }
     if (what == 6) {
-        if (n < 0 || n > 39 || Character(cn).is_building()) {
+        if (n < 0 || n > 39 || ch.is_building()) {
             return; // sanity check
         }
-        world.chars[cn].use_nr = n + 20;
-        world.chars[cn].skill_target1 = co;
+        ch->use_nr = n + 20;
+        ch->skill_target1 = co;
         return;
     }
     if (what == 7) {
-        if (n < 0 || n > 19 || Character(cn).is_building()) {
+        if (n < 0 || n > 19 || ch.is_building()) {
             return; // sanity check
         }
-        if ((in = world.chars[cn].worn[n]) != 0) {
-            Character(cn).look_at(Item(in));
+        if ((in = ch->worn[n]) != 0) {
+            ch.look_at(Item(in));
         }
         return;
     }
     if (what == 8) {
-        if (n < 0 || n > 39 || Character(cn).is_building()) {
+        if (n < 0 || n > 39 || ch.is_building()) {
             return; // sanity check
         }
-        if ((in = world.chars[cn].item[n]) != 0) {
-            Character(cn).look_at(Item(in));
+        if ((in = ch->item[n]) != 0) {
+            ch.look_at(Item(in));
         }
         return;
     }
@@ -269,20 +271,21 @@ static void cmd_inv_look(Connection &c)
     int n, cn, in;
 
     cn = c.usnr;
+    Character ch(cn);
 
     n = get_u16(c.inbuf + 1);
 
     if (n < 0 || n > 39) {
         return; // sanity check
     }
-    if (Character(cn).is_building()) {
-        world.chars[cn].citem = world.chars[cn].item[n];
-        Character(cn).log(3, "Area mode\n");
-        world.chars[cn].misc_action = DR_AREABUILD1;
+    if (ch.is_building()) {
+        ch->citem = ch->item[n];
+        ch.log(3, "Area mode\n");
+        ch->misc_action = DR_AREABUILD1;
         return;
     }
-    if ((in = world.chars[cn].item[n]) != 0) {
-        Character(cn).look_at(Item(in));
+    if ((in = ch->item[n]) != 0) {
+        ch.look_at(Item(in));
     }
 }
 
@@ -292,15 +295,16 @@ static void cmd_mode(Connection &c) // speed change, done at once
     static const char *speedname[3] = {"Slow", "Normal", "Fast"};
 
     cn = c.usnr;
+    Character ch(cn);
 
     mode = get_u16(c.inbuf + 1);
     if (mode < 0 || mode > 2) {
         return;
     }
 
-    world.chars[cn].mode = (unsigned char)mode;
+    ch->mode = (unsigned char)mode;
 
-    Character(cn).update();
+    ch.update();
 
     plog(c.nr(), "Speed mode: %d (%s)", mode, speedname[mode]);
 }
@@ -314,14 +318,15 @@ static void cmd_drop(Connection &c)
     y = get_u16(c.inbuf + 3);
 
     cn = c.usnr;
+    Character ch(cn);
 
-    if (Character(cn).is_building()) {
-        if (world.chars[cn].misc_action == DR_AREABUILD2) {
-            Character(cn).log(3, "Areaend: %d,%d\n", x, y);
+    if (ch.is_building()) {
+        if (ch->misc_action == DR_AREABUILD2) {
+            ch.log(3, "Areaend: %d,%d\n", x, y);
             xs = x;
             ys = y;
-            xe = world.chars[cn].misc_target1;
-            ye = world.chars[cn].misc_target2;
+            xe = ch->misc_target1;
+            ye = ch->misc_target2;
             if (xs > xe) {
                 x = xe;
                 xe = xs;
@@ -332,33 +337,33 @@ static void cmd_drop(Connection &c)
                 ye = ys;
                 ys = y;
             }
-            Character(cn).log(3, "Area: %d,%d - %d,%d\n", xs, ys, xe, ye);
+            ch.log(3, "Area: %d,%d - %d,%d\n", xs, ys, xe, ye);
 
             for (x = xs; x <= xe; x++) {
                 for (y = ys; y <= ye; y++) {
-                    game().builder.drop(x, y, world.chars[cn].citem);
+                    game().builder.drop(x, y, ch->citem);
                 }
             }
 
-            world.chars[cn].misc_action = DR_AREABUILD1;
-        } else if (world.chars[cn].misc_action == DR_AREABUILD1) {
-            world.chars[cn].misc_action = DR_AREABUILD2;
-            world.chars[cn].misc_target1 = x;
-            world.chars[cn].misc_target2 = y;
-            Character(cn).log(3, "Areastart: %d,%d\n", x, y);
-        } else if (world.chars[cn].misc_action == DR_SINGLEBUILD) {
-            game().builder.drop(x, y, world.chars[cn].citem);
+            ch->misc_action = DR_AREABUILD1;
+        } else if (ch->misc_action == DR_AREABUILD1) {
+            ch->misc_action = DR_AREABUILD2;
+            ch->misc_target1 = x;
+            ch->misc_target2 = y;
+            ch.log(3, "Areastart: %d,%d\n", x, y);
+        } else if (ch->misc_action == DR_SINGLEBUILD) {
+            game().builder.drop(x, y, ch->citem);
         }
         return;
     }
 
-    world.chars[cn].attack_cn = 0;
-    world.chars[cn].goto_x = 0;
-    world.chars[cn].misc_action = DR_DROP;
-    world.chars[cn].misc_target1 = x;
-    world.chars[cn].misc_target2 = y;
-    world.chars[cn].cerrno = 0;
-    world.chars[cn].data[CHD_FOLLOWSUSPEND] = world.globals->ticker;
+    ch->attack_cn = 0;
+    ch->goto_x = 0;
+    ch->misc_action = DR_DROP;
+    ch->misc_target1 = x;
+    ch->misc_target2 = y;
+    ch->cerrno = 0;
+    ch->data[CHD_FOLLOWSUSPEND] = world.globals->ticker;
 }
 
 static void cmd_give(Connection &c)
@@ -372,13 +377,14 @@ static void cmd_give(Connection &c)
     }
 
     cn = c.usnr;
+    Character ch(cn);
 
-    world.chars[cn].attack_cn = 0;
-    world.chars[cn].goto_x = 0;
-    world.chars[cn].misc_action = DR_GIVE;
-    world.chars[cn].misc_target1 = co;
-    world.chars[cn].cerrno = 0;
-    world.chars[cn].data[CHD_FOLLOWSUSPEND] = world.globals->ticker;
+    ch->attack_cn = 0;
+    ch->goto_x = 0;
+    ch->misc_action = DR_GIVE;
+    ch->misc_target1 = co;
+    ch->cerrno = 0;
+    ch->data[CHD_FOLLOWSUSPEND] = world.globals->ticker;
 }
 
 static void cmd_pickup(Connection &c)
@@ -390,19 +396,20 @@ static void cmd_pickup(Connection &c)
     y = get_u16(c.inbuf + 3);
 
     cn = c.usnr;
+    Character ch(cn);
 
-    if (Character(cn).is_building()) {
+    if (ch.is_building()) {
         game().builder.remove(x, y);
         return;
     }
 
-    world.chars[cn].attack_cn = 0;
-    world.chars[cn].goto_x = 0;
-    world.chars[cn].misc_action = DR_PICKUP;
-    world.chars[cn].misc_target1 = x;
-    world.chars[cn].misc_target2 = y;
-    world.chars[cn].cerrno = 0;
-    world.chars[cn].data[CHD_FOLLOWSUSPEND] = world.globals->ticker;
+    ch->attack_cn = 0;
+    ch->goto_x = 0;
+    ch->misc_action = DR_PICKUP;
+    ch->misc_target1 = x;
+    ch->misc_target2 = y;
+    ch->cerrno = 0;
+    ch->data[CHD_FOLLOWSUSPEND] = world.globals->ticker;
 }
 
 static void cmd_use(Connection &c)
@@ -411,17 +418,18 @@ static void cmd_use(Connection &c)
     int cn;
 
     cn = c.usnr;
+    Character ch(cn);
 
     x = get_u16(c.inbuf + 1);
     y = get_u16(c.inbuf + 3);
 
-    world.chars[cn].attack_cn = 0;
-    world.chars[cn].goto_x = 0;
-    world.chars[cn].misc_action = DR_USE;
-    world.chars[cn].misc_target1 = x;
-    world.chars[cn].misc_target2 = y;
-    world.chars[cn].cerrno = 0;
-    world.chars[cn].data[CHD_FOLLOWSUSPEND] = world.globals->ticker;
+    ch->attack_cn = 0;
+    ch->goto_x = 0;
+    ch->misc_action = DR_USE;
+    ch->misc_target1 = x;
+    ch->misc_target2 = y;
+    ch->cerrno = 0;
+    ch->data[CHD_FOLLOWSUSPEND] = world.globals->ticker;
 }
 
 static void cmd_attack(Connection &c)
@@ -434,15 +442,16 @@ static void cmd_attack(Connection &c)
     }
 
     cn = c.usnr;
+    Character ch(cn);
 
-    world.chars[cn].attack_cn = co;
-    world.chars[cn].goto_x = 0;
-    world.chars[cn].misc_action = 0;
-    world.chars[cn].cerrno = 0;
-    world.chars[cn].data[CHD_FOLLOWSUSPEND] = world.globals->ticker;
+    ch->attack_cn = co;
+    ch->goto_x = 0;
+    ch->misc_action = 0;
+    ch->cerrno = 0;
+    ch->data[CHD_FOLLOWSUSPEND] = world.globals->ticker;
 
-    plog(c.nr(), "Trying to attack %s (%d)", world.chars[co].name, co);
-    Character(cn).remember_pvp(Character(co));
+    plog(c.nr(), "Trying to attack %s (%d)", Character(co)->name, co);
+    ch.remember_pvp(Character(co));
 }
 
 static void cmd_look(Connection &c, int autoflag)
@@ -452,11 +461,12 @@ static void cmd_look(Connection &c, int autoflag)
     co = get_u16(c.inbuf + 1);
 
     cn = c.usnr;
+    Character ch(cn);
 
     if (co & 0x8000) {
-        Depot(Character(co & 0x7fff)).show(Character(cn));
+        Depot(Character(co & 0x7fff)).show(ch);
     } else {
-        Character(cn).look_at(Character(co), 0, autoflag, 0);
+        ch.look_at(Character(co), 0, autoflag, 0);
     }
 }
 
@@ -469,16 +479,17 @@ static void cmd_shop(Connection &c)
     n = get_u16(c.inbuf + 3);
 
     cn = c.usnr;
+    Character ch(cn);
 
-    if (Character(cn).is_building()) { // the hand holds a build marker or template, not an item
+    if (ch.is_building()) { // the hand holds a build marker or template, not an item
         return;
     }
 
     if (co & 0x8000) {
-        Depot(Character(co & 0x7fff)).use(Character(cn), n);
+        Depot(Character(co & 0x7fff)).use(ch, n);
         storage().transfer(cn, co & 0x7fff);
     } else {
-        Shop(Character(co)).trade(Character(cn), n);
+        Shop(Character(co)).trade(ch, n);
         storage().transfer(cn, co);
     }
 }
@@ -494,11 +505,12 @@ static void cmd_look_item(Connection &c)
         return;
     }
 
-    in = world.map[x + y * MAPX].it;
+    in = Tile(x + y * MAPX)->it;
 
     cn = c.usnr;
+    Character ch(cn);
 
-    Character(cn).look_at(Item(in));
+    ch.look_at(Item(in));
 }
 
 static void cmd_stat(Connection &c)
@@ -506,6 +518,7 @@ static void cmd_stat(Connection &c)
     int n, v, cn;
 
     cn = c.usnr;
+    Character ch(cn);
 
     n = get_u16(c.inbuf + 1);
     v = get_u16(c.inbuf + 3);
@@ -518,27 +531,27 @@ static void cmd_stat(Connection &c)
     }
     if (n < 5) {
         while (v--) {
-            Character(cn).raise_attrib(n);
+            ch.raise_attrib(n);
         }
     } else if (n == 5) {
         while (v--) {
-            Character(cn).raise_hp();
+            ch.raise_hp();
         }
     } else if (n == 6) {
         while (v--) {
-            Character(cn).raise_end();
+            ch.raise_end();
         }
     } else if (n == 7) {
         while (v--) {
-            Character(cn).raise_mana();
+            ch.raise_mana();
         }
     } else {
         while (v--) {
-            Character(cn).raise_skill(n - 8);
+            ch.raise_skill(n - 8);
         }
     }
 
-    Character(cn).update();
+    ch.update();
 }
 
 static void cmd_skill(Connection &c)
@@ -546,6 +559,7 @@ static void cmd_skill(Connection &c)
     int n, cn, co;
 
     cn = c.usnr;
+    Character ch(cn);
 
     n = get_u32(c.inbuf + 1);
     co = get_u32(c.inbuf + 5);
@@ -556,12 +570,12 @@ static void cmd_skill(Connection &c)
     if (co < 0 || co >= MAXCHARS) {
         return;
     }
-    if (!world.chars[cn].skill[n][0]) {
+    if (!ch->skill[n][0]) {
         return;
     }
 
-    world.chars[cn].skill_nr = n;
-    world.chars[cn].skill_target1 = co;
+    ch->skill_nr = n;
+    ch->skill_target1 = co;
 }
 
 static void cmd_input1(Connection &c)
@@ -647,6 +661,7 @@ static void cmd_setuser(Connection &c)
     const char *race_name;
 
     cn = c.usnr;
+    Character ch(cn);
 
     pos = c.inbuf[2];
     if (pos < 0 || pos > 65) {
@@ -656,56 +671,55 @@ static void cmd_setuser(Connection &c)
     switch (c.inbuf[1]) {
     case 0:
         for (n = 0; n < 13; n++) {
-            world.chars[cn].text[0][n + pos] = c.inbuf[n + 3];
+            ch->text[0][n + pos] = c.inbuf[n + 3];
         }
         break;
     case 1:
         for (n = 0; n < 13; n++) {
-            world.chars[cn].text[1][n + pos] = c.inbuf[n + 3];
+            ch->text[1][n + pos] = c.inbuf[n + 3];
         }
         break;
     case 2:
         for (n = 0; n < 13; n++) {
-            world.chars[cn].text[2][n + pos] = c.inbuf[n + 3];
+            ch->text[2][n + pos] = c.inbuf[n + 3];
         }
         if (pos != 65) {
             break;
         }
-        if (strlen(world.chars[cn].text[0]) > 3 && strlen(world.chars[cn].text[0]) < 38 &&
-            (world.chars[cn].flags & CF_NEWUSER)) {
+        if (strlen(ch->text[0]) > 3 && strlen(ch->text[0]) < 38 && (ch->flags & CF_NEWUSER)) {
             flag = 0;
 
-            for (n = 0; world.chars[cn].text[0][n]; n++) {
-                if (!isalpha(world.chars[cn].text[0][n])) {
+            for (n = 0; ch->text[0][n]; n++) {
+                if (!isalpha(ch->text[0][n])) {
                     flag = 1;
                     break;
                 }
-                world.chars[cn].text[0][n] = tolower(world.chars[cn].text[0][n]);
+                ch->text[0][n] = tolower(ch->text[0][n]);
             }
             if (flag == 1) {
                 reason = "contains non-letters. Please choose a more normal-looking name.";
             }
 
             // check for bad names here when the string is all lowercase
-            if (game().names.is_bad_name(world.chars[cn].text[0])) {
+            if (game().names.is_bad_name(ch->text[0])) {
                 flag = 3;
             }
 
-            world.chars[cn].text[0][0] = toupper(world.chars[cn].text[0][0]);
+            ch->text[0][0] = toupper(ch->text[0][0]);
 
             /* CS, 991030: Reserve "Self" for self-reference. */
-            if (!strcmp(world.chars[cn].text[0], "Self")) {
+            if (!strcmp(ch->text[0], "Self")) {
                 flag = 2;
             }
             for (n = 1; !flag && n < MAXCHARS; n++) {
-                if (world.chars[n].used != USE_EMPTY && strcmp(world.chars[cn].text[0], world.chars[n].name) == 0) {
+                if (Character(n)->used != USE_EMPTY && strcmp(ch->text[0], Character(n)->name) == 0) {
                     flag = 2;
                     break;
                 }
             }
             /* CS, 000301: Check for names of mobs in templates */
             for (n = 1; !flag && n < MAXTCHARS; n++) {
-                if (!strcmp(world.chars[cn].text[0], world.char_templates[n].name)) {
+                if (!strcmp(ch->text[0], CharTemplate(n)->name)) {
                     flag = 2;
                     break;
                 }
@@ -718,57 +732,55 @@ static void cmd_setuser(Connection &c)
             }
 
             if (flag) {
-                Character(cn).log(0, "The name \"%s\" you have chosen for your character %s\n", world.chars[cn].text[0],
-                                  reason);
+                ch.log(0, "The name \"%s\" you have chosen for your character %s\n", ch->text[0], reason);
             } else {
-                strcpy(world.chars[cn].name, world.chars[cn].text[0]);
-                strcpy(world.chars[cn].reference, world.chars[cn].text[0]);
-                world.chars[cn].flags &= ~CF_NEWUSER;
+                strcpy(ch->name, ch->text[0]);
+                strcpy(ch->reference, ch->text[0]);
+                ch->flags &= ~CF_NEWUSER;
             }
         }
-        strcpy(world.chars[cn].description, world.chars[cn].text[1]);
-        if (strlen(world.chars[cn].description) > 77) {
-            strcat(world.chars[cn].description, world.chars[cn].text[2]);
+        strcpy(ch->description, ch->text[1]);
+        if (strlen(ch->description) > 77) {
+            strcat(ch->description, ch->text[2]);
         }
         reason = NULL;
-        if (strlen(world.chars[cn].description) < 10) {
+        if (strlen(ch->description) < 10) {
             reason = "is too short";
-        } else if (strstr(world.chars[cn].description, world.chars[cn].name) == NULL) {
+        } else if (strstr(ch->description, ch->name) == NULL) {
             reason = "does not contain your name";
-        } else if (strchr(world.chars[cn].description, '\"')) {
+        } else if (strchr(ch->description, '\"')) {
             reason = "contains a double quote";
-        } else if (world.chars[cn].flags & CF_NODESC) {
+        } else if (ch->flags & CF_NODESC) {
             reason = "was blocked because you have been known to enter inappropriate descriptions";
         }
         if (reason != NULL) {
-            if (world.chars[cn].kindred & KIN_TEMPLAR) {
+            if (ch->kindred & KIN_TEMPLAR) {
                 race_name = "a Templar";
-            } else if (world.chars[cn].kindred & KIN_HARAKIM) {
+            } else if (ch->kindred & KIN_HARAKIM) {
                 race_name = "a Harakim";
-            } else if (world.chars[cn].kindred & KIN_MERCENARY) {
+            } else if (ch->kindred & KIN_MERCENARY) {
                 race_name = "a Mercenary";
-            } else if (world.chars[cn].kindred & KIN_SEYAN_DU) {
+            } else if (ch->kindred & KIN_SEYAN_DU) {
                 race_name = "a Seyan'Du";
-            } else if (world.chars[cn].kindred & KIN_ARCHHARAKIM) {
+            } else if (ch->kindred & KIN_ARCHHARAKIM) {
                 race_name = "an Arch Harakim";
-            } else if (world.chars[cn].kindred & KIN_ARCHTEMPLAR) {
+            } else if (ch->kindred & KIN_ARCHTEMPLAR) {
                 race_name = "an Arch Templar";
-            } else if (world.chars[cn].kindred & KIN_WARRIOR) {
+            } else if (ch->kindred & KIN_WARRIOR) {
                 race_name = "a Warrior";
-            } else if (world.chars[cn].kindred & KIN_SORCERER) {
+            } else if (ch->kindred & KIN_SORCERER) {
                 race_name = "a Sorcerer";
             } else {
                 race_name = "a strange figure";
             }
-            Character(cn).log(0, "The description you entered for your character %s, so it has been rejected.\n",
-                              reason);
-            sprintf(world.chars[cn].description, "%s is %s. %s looks somewhat nondescript.", world.chars[cn].name,
-                    race_name, Character(cn).he_she_capital());
+            ch.log(0, "The description you entered for your character %s, so it has been rejected.\n", reason);
+            sprintf(ch->description, "%s is %s. %s looks somewhat nondescript.", ch->name, race_name,
+                    ch.he_she_capital());
         }
 
-        Character(cn).log(1, "Account data received.\n");
+        ch.log(1, "Account data received.\n");
         plog(c.nr(), "Account data received");
-        Character(cn).update();
+        ch.update();
         break;
     default:
         plog(c.nr(), "Unknown setuser subtype %d", c.inbuf[1]);
@@ -913,8 +925,9 @@ void CommandParser::run(Connection &c) const
     }
 
     cn = c.usnr;
-    if (world.chars[cn].stunned) {
-        Character(cn).log(2, "You have been stunned. You cannot move.\n");
+    Character ch(cn);
+    if (ch->stunned) {
+        ch.log(2, "You have been stunned. You cannot move.\n");
     }
 
     if (row && row->stage == Stage::acting) {
@@ -922,7 +935,7 @@ void CommandParser::run(Connection &c) const
         return;
     }
 
-    if (world.chars[cn].stunned) {
+    if (ch->stunned) {
         return;
     }
 

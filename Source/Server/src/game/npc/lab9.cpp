@@ -435,40 +435,39 @@ static const struct bank {
    This does not fit in very well with Character::hear() (game/npc/conversation.cpp). */
 bool Riddles::hear(Character speaker, const char *text)
 {
-    int cn = speaker.nr();
     int m;
     char word[41]; /* was [40]: a word of 40 letters wrote its NUL past the end */
     int riddler, ar, idx, found;
     const struct riddle *riddle;
 
     // is the speaker a player?
-    if (!IS_PLAYER(cn)) {
+    if (!IS_PLAYER(speaker.nr())) {
         return false;
     }
 
     // does the riddler exist?
-    riddler = world.chars[cn].data[CHD_RIDDLER];
+    riddler = speaker.data(CHD_RIDDLER);
     if (!IS_SANENPC(riddler)) {
-        world.chars[cn].data[CHD_RIDDLER] = 0;
+        speaker.set_data(CHD_RIDDLER, 0);
         return false;
     }
 
     // is the riddler a certified riddler?
-    ar = world.chars[riddler].data[NPD_KNOWAREA]; // area of knowledge
+    ar = Character(riddler).data(NPD_KNOWAREA); // area of knowledge
     if ((ar < RIDDLE_MIN_AREA) || (ar > RIDDLE_MAX_AREA)) {
-        world.chars[cn].data[CHD_RIDDLER] = 0;
+        speaker.set_data(CHD_RIDDLER, 0);
         return false;
     }
 
     // does the riddler remember the guesser?
     idx = ar - RIDDLE_MIN_AREA;
-    if (guesser_[idx] != cn) {
-        world.chars[cn].data[CHD_RIDDLER] = 0;
+    if (guesser_[idx] != speaker.nr()) {
+        speaker.set_data(CHD_RIDDLER, 0);
         return false;
     }
 
     // does the player see the riddler?
-    if (!Character(cn).sees(Character(riddler))) {
+    if (!speaker.sees(Character(riddler))) {
         return false;
     }
 
@@ -501,10 +500,10 @@ bool Riddles::hear(Character speaker, const char *text)
                 "That's absolutely correct, %s! "
                 "For solving my riddle, I will advance you in your quest. "
                 "Close your eyes and...\n",
-                world.chars[cn].name);
-        if (Character(cn).transfer_to(destinations[idx].x, destinations[idx].y)) {
+                speaker->name);
+        if (speaker.transfer_to(destinations[idx].x, destinations[idx].y)) {
             guesser_[idx] = 0;
-            world.chars[cn].data[CHD_RIDDLER] = 0;
+            speaker.set_data(CHD_RIDDLER, 0);
         } else {
             do_sayx(riddler, "Oops! Something went wrong. Please try again a bit later.\n");
         }
@@ -517,7 +516,7 @@ bool Riddles::hear(Character speaker, const char *text)
         } else {
             do_sayx(riddler, "Sorry, that's not right. Now you'll have to bring me the book again to start over!\n");
             guesser_[idx] = 0;
-            world.chars[cn].data[CHD_RIDDLER] = 0;
+            speaker.set_data(CHD_RIDDLER, 0);
         }
         return false;
     }
@@ -533,7 +532,7 @@ void Riddles::pose(Character riddler_ch, Character guesser_ch)
     const char *question;
     const char *p, *q;
 
-    idx = world.chars[riddler].data[NPD_KNOWAREA] - RIDDLE_MIN_AREA;
+    idx = Character(riddler).data(NPD_KNOWAREA) - RIDDLE_MIN_AREA;
     rno = 1 + RANDOM(MAX_RIDDLES);
     question = riddles[idx][rno - 1].question;
     guesser_[idx] = co;
@@ -549,17 +548,17 @@ void Riddles::pose(Character riddler_ch, Character guesser_ch)
         }
         do_sayx(riddler, "%-.*s", (int)(q - p), p);
     }
-    world.chars[co].data[CHD_RIDDLER] = riddler;
+    Character(co).set_data(CHD_RIDDLER, riddler);
 }
 
 Character Riddles::guesser(Character riddler) const
 {
-    return Character(guesser_[riddler->data[NPD_KNOWAREA] - RIDDLE_MIN_AREA]);
+    return Character(guesser_[riddler.data(NPD_KNOWAREA) - RIDDLE_MIN_AREA]);
 }
 
 void Riddles::count_down(Character riddler)
 {
-    int area = riddler->data[NPD_KNOWAREA];
+    int area = riddler.data(NPD_KNOWAREA);
 
     if (area < RIDDLE_MIN_AREA || area > RIDDLE_MAX_AREA) {
         return;
@@ -694,14 +693,11 @@ void Riddles::reset_bank(int bankno, bool closedoor)
 /* flip a switch in Lab 9 */
 int Lab9SwitchKind::use(Character c, Item it) const
 {
-    int cn = c.nr();
-    int in = it.nr();
-
-    chlog(cn, "flipped a switch.");
-    world.items[in].data[IDD_LAB9SWITCH_STATE] = !world.items[in].data[IDD_LAB9SWITCH_STATE];
-    game().map.area_sound(Character(), Character(), world.items[in].x, world.items[in].y, 10);
-    if (game().riddles.check_door(world.items[in].data[IDD_LAB9SWITCH_BANK])) {
-        Character(cn).log(2, "You hear a door open nearby.\n");
+    chlog(c.nr(), "flipped a switch.");
+    it.set_data(IDD_LAB9SWITCH_STATE, !it.data(IDD_LAB9SWITCH_STATE));
+    game().map.area_sound(Character(), Character(), it->x, it->y, 10);
+    if (game().riddles.check_door(it.data(IDD_LAB9SWITCH_BANK))) {
+        c.log(2, "You hear a door open nearby.\n");
     }
     return 1;
 }
@@ -720,42 +716,39 @@ void Riddles::init(void)
 /* data[3] = switch bank number (1..5) */
 int Lab9DoorKind::use(Character c, Item it) const
 {
-    int cn = c.nr();
-    int in = it.nr();
     int temp, flags;
 
-    if (world.map[world.items[in].x + world.items[in].y * MAPX].ch) {
+    if (Tile::at(it->x, it->y)->ch) {
         return 0;
     }
 
     // This statement allows free movement southward.
-    if (cn == 0) {
-        world.items[in].active = 1; // just so it will close for sure
-    } else if (!world.items[in].active &&
-               ((world.chars[cn].x > world.items[in].x) || (world.chars[cn].y < world.items[in].y))) {
-        Character(cn).log(0, "It's locked and no key will open it.\n");
+    if (!c) {
+        it->active = 1; // just so it will close for sure
+    } else if (!it->active && ((c->x > it->x) || (c->y < it->y))) {
+        c.log(0, "It's locked and no key will open it.\n");
         return 0;
     }
-    game().visibility.reset_go(world.items[in].x, world.items[in].y);
-    game().map.remove_lights(world.items[in].x, world.items[in].y);
+    game().visibility.reset_go(it->x, it->y);
+    game().map.remove_lights(it->x, it->y);
 
-    game().map.area_sound(Character(), Character(), world.items[in].x, world.items[in].y, 10);
+    game().map.area_sound(Character(), Character(), it->x, it->y, 10);
 
-    if (!world.items[in].active) // open door
+    if (!it->active) // open door
     {
-        world.items[in].flags &= ~(IF_MOVEBLOCK | IF_SIGHTBLOCK);
-        world.items[in].data[IDD_LAB9DOOR_CLOSED] = 0;
+        it->flags &= ~(IF_MOVEBLOCK | IF_SIGHTBLOCK);
+        it.set_data(IDD_LAB9DOOR_CLOSED, 0);
     } else // close door
     {
-        temp = world.items[in].temp;
-        flags = world.item_templates[temp].flags & IF_SIGHTBLOCK;
-        world.items[in].flags |= IF_MOVEBLOCK | flags;
-        world.items[in].data[IDD_LAB9DOOR_CLOSED] = 1;
-        game().riddles.reset_bank(world.items[in].data[IDD_LAB9DOOR_BANK], false);
+        temp = it->temp;
+        flags = ItemTemplate(temp)->flags & IF_SIGHTBLOCK;
+        it->flags |= IF_MOVEBLOCK | flags;
+        it.set_data(IDD_LAB9DOOR_CLOSED, 1);
+        game().riddles.reset_bank(it.data(IDD_LAB9DOOR_BANK), false);
     }
-    game().visibility.reset_go(world.items[in].x, world.items[in].y);
-    game().map.add_lights(world.items[in].x, world.items[in].y);
-    game().map.area_notify(Character(cn), Character(), world.chars[cn].x, world.chars[cn].y, NT_SEE, cn, 0, 0, 0);
+    game().visibility.reset_go(it->x, it->y);
+    game().map.add_lights(it->x, it->y);
+    game().map.area_notify(c, Character(), c->x, c->y, NT_SEE, c.nr(), 0, 0, 0);
 
     return 1;
 }

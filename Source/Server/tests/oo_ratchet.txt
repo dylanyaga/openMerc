@@ -87,9 +87,8 @@ src/game/npc/driver.h intcn 26
 src/game/npc/driver_generic.cpp chars 57
 src/game/npc/driver_generic.cpp map 9
 src/game/npc/driver_generic.cpp intcn 4
-src/game/npc/lab9.cpp chars 14
-src/game/npc/lab9.cpp items 59
-src/game/npc/lab9.cpp map 5
+src/game/npc/lab9.cpp items 30
+src/game/npc/lab9.cpp map 4
 src/game/npc/npc.h intcn 4
 src/game/npc/npc_actions.cpp chars 103
 src/game/npc/npc_actions.cpp items 8

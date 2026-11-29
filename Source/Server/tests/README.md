@@ -9,6 +9,10 @@ test worlds, then runs the ten checks side by side (`make check-unit`,
 `check-smoke`, `check-smoke-asan`, `check-format`, `check-ratchet` run one alone); each check's output appears
 in one piece when it is done. The smoke tests use ports 15555 and 15556 (ASan).
 
+The build tracks header dependencies (`-MMD -MP`: each object's `.d` file
+lists the headers it includes), so a change to a header rebuilds only the
+objects that include it.
+
 There are no `.dat` files any more: the tests start from worlds made
 from `content/`:
 - `make seed` (`.obj/seed/world.db`): `merc-server init`, i.e. `content/`

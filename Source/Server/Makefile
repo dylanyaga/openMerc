@@ -94,7 +94,11 @@ SERVER_SRCS = src/app/serve.cpp src/core/world.cpp src/game/tick.cpp src/game/ac
 # objects under .obj/src/ (.obj/web/ is the built site)
 SERVER_OBJS = $(SERVER_SRCS:%.cpp=$(OBJDIR)/%.o)
 
-HEADERS = $(wildcard src/*/*.h src/*/*/*.h)
+# header dependencies: each compile writes <object>.d (-MMD -MP: the headers
+# that object includes), read back below. An object without its .d is
+# rebuilt (the empty rule for the .d files), so a build from before this or
+# a lost .d never misses a header change.
+DEPFLAGS = -MMD -MP
 
 SERVERDIR = /home/merc
 # the web site's address for Caddy (a domain name = HTTPS) and merc-server's web port
@@ -138,9 +142,10 @@ $(HTTPLIB_H): $(HTTPLIB_SRC)
 $(HTTPLIB_OBJ): $(HTTPLIB_H)
 	$(CXX) -std=gnu++20 -O2 -w -I$(HTTPLIB_GEN) -o $@ -c $(HTTPLIB_GEN)/httplib.cc
 
-$(OBJDIR)/src/%.o: src/%.cpp $(HEADERS) $(HTTPLIB_H)
+$(OBJDIR)/src/%.o: src/%.cpp $(OBJDIR)/src/%.d $(HTTPLIB_H)
 	@mkdir -p $(dir $@)
-	$(CXX) $(CXXFLAGS) -o $@ -c $<
+	$(CXX) $(CXXFLAGS) $(DEPFLAGS) -o $@ -c $<
+	@touch $@
 
 # unit tests (tests/*.cpp, doctest from ../third_party/doctest): every
 # server object except main.o, linked into one runner; make test runs it
@@ -233,9 +238,14 @@ test-asan:
 $(TEST_BIN): $(TEST_OBJS) $(filter-out $(OBJDIR)/src/app/main.o,$(SERVER_OBJS)) $(THIRD_OBJS)
 	$(CXX) $(LDFLAGS) -o $@ $^ $(LIBS)
 
-$(OBJDIR)/tests/%.o: tests/%.cpp tests/testutil.h tests/characterize.h $(HEADERS) $(HTTPLIB_H)
+$(OBJDIR)/tests/%.o: tests/%.cpp $(OBJDIR)/tests/%.d $(HTTPLIB_H)
 	@mkdir -p $(dir $@)
-	$(CXX) $(CXXFLAGS) -I. -I../third_party/doctest -DMERC_SOURCE_DIR='"$(CURDIR)"' -o $@ -c $<
+	$(CXX) $(CXXFLAGS) $(DEPFLAGS) -I. -I../third_party/doctest -DMERC_SOURCE_DIR='"$(CURDIR)"' -o $@ -c $<
+	@touch $@
+
+DEPFILES = $(SERVER_OBJS:.o=.d) $(TEST_OBJS:.o=.d)
+$(DEPFILES):
+include $(wildcard $(DEPFILES))
 
 # AddressSanitizer build of the server (.obj/asan/merc-server-asan)
 asan:

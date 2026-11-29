@@ -72,10 +72,6 @@ src/game/items/item_tick.cpp items 168
 src/game/items/item_tick.cpp map 16
 src/game/items/item_tick.cpp intcn 5
 src/game/items/item_ticker.h intcn 4
-src/game/login_flow.cpp chars 160
-src/game/login_flow.cpp items 5
-src/game/login_flow.cpp map 5
-src/game/login_flow.cpp intcn 1
 src/game/npc/cityattack.cpp chars 29
 src/game/npc/cityattack.cpp intcn 8
 src/game/npc/conversation.cpp chars 2

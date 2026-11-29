@@ -220,6 +220,11 @@ class Character {
 	   number: its name and passwords folded (the map's ch_id, NPCs' enemy
 	   lists; was char_id; core/helper.cpp) */
     int identity() const;
+    /* remember a login address: its net (the first three bytes) moves to
+       the front of the net list (data 80-88, CHD_NET1ST first; one already
+       there leaves its place, else the last drops off) (game/login_flow.cpp;
+       was char_add_net) */
+    void add_net(unsigned int net) const;
 
     /* messages (game/messages.cpp) */
     /* tell this character: printf-formatted text in a font (0 red, 1

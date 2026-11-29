@@ -155,21 +155,22 @@ void LoginFlow::check_idle(Connection &c) const
     }
 }
 
-void char_add_net(int cn, unsigned int net)
+void Character::add_net(unsigned int net) const
 {
+    Character cn = *this;
     int n, m;
 
     for (n = 80; n < 89; n++) {
-        if ((world.chars[cn].data[n] & 0x00ffffff) == (net & 0x00ffffff)) {
+        if ((cn->data[n] & 0x00ffffff) == (net & 0x00ffffff)) {
             break;
         }
     }
 
     for (m = n; m > 80; m--) {
-        world.chars[cn].data[m] = world.chars[cn].data[m - 1];
+        cn->data[m] = cn->data[m - 1];
     }
 
-    world.chars[cn].data[CHD_NET1ST] = net;
+    cn->data[CHD_NET1ST] = net;
 }
 
 void LoginFlow::create_character(Connection &c) const
@@ -207,47 +208,45 @@ void LoginFlow::create_character(Connection &c) const
     }
 
     cn = Character::create(temp, 1).nr();
-    world.chars[cn].player = c.nr();
+    Character ch(cn);
+    ch->player = c.nr();
 
-    world.chars[cn].temple_x = world.chars[cn].tavern_x = HOME_MERCENARY_X;
-    world.chars[cn].temple_y = world.chars[cn].tavern_y = HOME_MERCENARY_Y;
+    ch->temple_x = ch->tavern_x = HOME_MERCENARY_X;
+    ch->temple_y = ch->tavern_y = HOME_MERCENARY_Y;
 
-    world.chars[cn].points = 0;
-    world.chars[cn].points_tot = 0;
-    world.chars[cn].luck = 205;
+    ch->points = 0;
+    ch->points_tot = 0;
+    ch->luck = 205;
 
     world.globals->players_created++;
 
-    if (!Character(cn).place_near(world.chars[cn].temple_x, world.chars[cn].temple_y, world.chars[cn].temple_x,
-                                  world.chars[cn].temple_y)) {
-        if (!Character(cn).place_near(world.chars[cn].temple_x + 3, world.chars[cn].temple_y, world.chars[cn].temple_x,
-                                      world.chars[cn].temple_y)) {
-            if (!Character(cn).place_near(world.chars[cn].temple_x, world.chars[cn].temple_y + 3,
-                                          world.chars[cn].temple_x, world.chars[cn].temple_y)) {
+    if (!ch.place_near(ch->temple_x, ch->temple_y, ch->temple_x, ch->temple_y)) {
+        if (!ch.place_near(ch->temple_x + 3, ch->temple_y, ch->temple_x, ch->temple_y)) {
+            if (!ch.place_near(ch->temple_x, ch->temple_y + 3, ch->temple_x, ch->temple_y)) {
                 plog(c.nr(), "plr_newlogin(): could not drop new character");
-                log_out(Character(cn), c.nr(), LO_NOROOM);
-                world.chars[cn].used = 0;
+                log_out(ch, c.nr(), LO_NOROOM);
+                ch->used = 0;
                 return;
             }
         }
     }
 
-    world.chars[cn].creation_date = merc_time();
-    world.chars[cn].login_date = merc_time();
-    world.chars[cn].flags |= CF_NEWUSER | CF_PLAYER;
-    world.chars[cn].addr = c.addr;
-    char_add_net(cn, world.chars[cn].addr);
-    world.chars[cn].mode = 1;
-    Character(cn).update();
+    ch->creation_date = merc_time();
+    ch->login_date = merc_time();
+    ch->flags |= CF_NEWUSER | CF_PLAYER;
+    ch->addr = c.addr;
+    ch.add_net(ch->addr);
+    ch->mode = 1;
+    ch.update();
 
     c.usnr = cn;
-    c.pass1 = world.chars[cn].pass1;
-    c.pass2 = world.chars[cn].pass2;
+    c.pass1 = ch->pass1;
+    c.pass2 = ch->pass2;
 
     buf[0] = SV_NEWPLAYER;
     put_u32(buf + 1, cn);
-    put_u32(buf + 5, world.chars[cn].pass1);
-    put_u32(buf + 9, world.chars[cn].pass2);
+    put_u32(buf + 5, ch->pass1);
+    put_u32(buf + 9, ch->pass2);
     put_u8(buf + 13, VERSION & 255);
     put_u8(buf + 14, (VERSION >> 8) & 255);
     put_u8(buf + 15, VERSION >> 16);
@@ -264,21 +263,21 @@ void LoginFlow::create_character(Connection &c) const
 
     plog(c.nr(), "Created new character");
 
-    Character(cn).log(1, "%s", intro_msg1);
-    Character(cn).log(1, " \n");
-    Character(cn).log(1, "%s", intro_msg2);
-    Character(cn).log(1, " \n");
-    Character(cn).log(1, "%s", intro_msg3);
-    Character(cn).log(1, " \n");
-    Character(cn).log(1, "%s", intro_msg4);
-    Character(cn).log(1, " \n");
+    ch.log(1, "%s", intro_msg1);
+    ch.log(1, " \n");
+    ch.log(1, "%s", intro_msg2);
+    ch.log(1, " \n");
+    ch.log(1, "%s", intro_msg3);
+    ch.log(1, " \n");
+    ch.log(1, "%s", intro_msg4);
+    ch.log(1, " \n");
 
-    if (c.passwd[0] && !(world.chars[cn].flags & CF_PASSWD)) {
+    if (c.passwd[0] && !(ch->flags & CF_PASSWD)) {
         god_change_pass(cn, cn, c.passwd);
     }
 
-    // do_staff_log(2,"New player %s entered the game!\n",world.chars[cn].name);
-    game().announcer.announce(Character(cn), Character(), "A new player has entered the game.\n");
+    // do_staff_log(2,"New player %s entered the game!\n",ch->name);
+    game().announcer.announce(ch, Character(), "A new player has entered the game.\n");
     storage().player_login(cn);
 }
 
@@ -300,44 +299,45 @@ void LoginFlow::log_in(Connection &c) const
         log_out(Character(0), c.nr(), LO_PARAMS);
         return;
     }
+    Character ch(cn);
 
     // legacy quirk, kept on purpose: only pass1 is checked. The original
-    // compared world.chars[cn].pass2 with itself (always equal), so pass2 never counted.
-    if (world.chars[cn].pass1 != c.pass1) {
-        plog(c.nr(), "Login as %s denied (pass1/pass2)", world.chars[cn].name);
+    // compared ch->pass2 with itself (always equal), so pass2 never counted.
+    if (ch->pass1 != c.pass1) {
+        plog(c.nr(), "Login as %s denied (pass1/pass2)", ch->name);
         log_out(Character(0), c.nr(), LO_PASSWORD);
         return;
     }
-    if ((world.chars[cn].flags & CF_PASSWD) && strcmp(world.chars[cn].passwd, c.passwd)) {
-        plog(c.nr(), "Login as %s denied (password)", world.chars[cn].name);
-        log_out(Character(0), c.nr(), LO_PASSWORD);
-        return;
-    }
-
-    if (world.chars[cn].used == USE_EMPTY) {
-        plog(c.nr(), "Login as %s denied (deleted)", world.chars[cn].name);
+    if ((ch->flags & CF_PASSWD) && strcmp(ch->passwd, c.passwd)) {
+        plog(c.nr(), "Login as %s denied (password)", ch->name);
         log_out(Character(0), c.nr(), LO_PASSWORD);
         return;
     }
 
-    if (world.chars[cn].used != USE_NONACTIVE && !(world.chars[cn].flags & CF_CCP)) {
-        plog(c.nr(), "Login as %s who is already active", world.chars[cn].name);
-        log_out(Character(cn), world.chars[cn].player, LO_IDLE);
+    if (ch->used == USE_EMPTY) {
+        plog(c.nr(), "Login as %s denied (deleted)", ch->name);
+        log_out(Character(0), c.nr(), LO_PASSWORD);
+        return;
     }
 
-    if (world.chars[cn].flags & CF_KICKED) {
-        plog(c.nr(), "Login as %s denied (kicked)", world.chars[cn].name);
+    if (ch->used != USE_NONACTIVE && !(ch->flags & CF_CCP)) {
+        plog(c.nr(), "Login as %s who is already active", ch->name);
+        log_out(ch, ch->player, LO_IDLE);
+    }
+
+    if (ch->flags & CF_KICKED) {
+        plog(c.nr(), "Login as %s denied (kicked)", ch->name);
         log_out(Character(0), c.nr(), LO_KICKED);
         return;
     }
 
-    if (!(world.chars[cn].flags & (CF_GOLDEN | CF_GOD)) && game().bans.is_banned(c.addr)) {
+    if (!(ch->flags & (CF_GOLDEN | CF_GOD)) && game().bans.is_banned(c.addr)) {
         chlog(cn, "Banned, sent away");
         log_out(Character(0), c.nr(), LO_KICKED);
         return;
     }
 
-    if ((tmp = queue_place(Character(cn), c))) {
+    if ((tmp = queue_place(ch, c))) {
         chlog(cn, "Reached player cap, returned queue place %d, prio=%d", tmp, c.prio);
 
         buf[0] = SV_CAP;
@@ -351,10 +351,10 @@ void LoginFlow::log_in(Connection &c) const
         return;
     }
 
-    world.chars[cn].player = c.nr();
+    ch->player = c.nr();
 
-    if (!(world.chars[cn].flags & CF_CCP) && (world.chars[cn].flags & CF_GOD)) {
-        world.chars[cn].flags |= CF_INVISIBLE;
+    if (!(ch->flags & CF_CCP) && (ch->flags & CF_GOD)) {
+        ch->flags |= CF_INVISIBLE;
     }
 
     c.state = LoginState::normal;
@@ -370,23 +370,20 @@ void LoginFlow::log_in(Connection &c) const
     put_u8(buf + 1, (unsigned char)game().tick_counters.cycle());
     xsend(c.nr(), buf, 2);
 
-    world.chars[cn].used = USE_ACTIVE;
-    world.chars[cn].login_date = merc_time();
-    world.chars[cn].addr = c.addr;
-    char_add_net(cn, world.chars[cn].addr);
-    world.chars[cn].current_online_time = 0;
+    ch->used = USE_ACTIVE;
+    ch->login_date = merc_time();
+    ch->addr = c.addr;
+    ch.add_net(ch->addr);
+    ch->current_online_time = 0;
 
     c.cpl.mode = -1; // "impossible" client default will force change
 
-    if (!(world.chars[cn].flags & CF_CCP)) {
-        if (!Character(cn).place_near(world.chars[cn].tavern_x, world.chars[cn].tavern_y, world.chars[cn].tavern_x,
-                                      world.chars[cn].tavern_y)) {
-            if (!Character(cn).place_near(world.chars[cn].tavern_x + 3, world.chars[cn].tavern_y,
-                                          world.chars[cn].tavern_x, world.chars[cn].tavern_y)) {
-                if (!Character(cn).place_near(world.chars[cn].tavern_x, world.chars[cn].tavern_y + 3,
-                                              world.chars[cn].tavern_x, world.chars[cn].tavern_y)) {
+    if (!(ch->flags & CF_CCP)) {
+        if (!ch.place_near(ch->tavern_x, ch->tavern_y, ch->tavern_x, ch->tavern_y)) {
+            if (!ch.place_near(ch->tavern_x + 3, ch->tavern_y, ch->tavern_x, ch->tavern_y)) {
+                if (!ch.place_near(ch->tavern_x, ch->tavern_y + 3, ch->tavern_x, ch->tavern_y)) {
                     plog(c.nr(), "plr_login(): could not drop new character");
-                    log_out(Character(cn), c.nr(), LO_NOROOM);
+                    log_out(ch, c.nr(), LO_NOROOM);
                     return;
                 }
             }
@@ -394,39 +391,39 @@ void LoginFlow::log_in(Connection &c) const
     }
 
     for (n = 0; n < 20; n++) {
-        if ((in = world.chars[cn].spell[n])) {
-            if (world.items[in].temp == SK_RECALL) {
-                world.items[in].used = 0;
-                world.chars[cn].spell[n] = 0;
+        if ((in = ch->spell[n])) {
+            if (Item(in)->temp == SK_RECALL) {
+                Item(in)->used = 0;
+                ch->spell[n] = 0;
                 chlog(cn, "CHEATER: removed active teleport");
             }
         }
     }
 
-    Character(cn).update();
-    world.chars[cn].tavern_x = world.chars[cn].temple_x;
-    world.chars[cn].tavern_y = world.chars[cn].temple_y;
+    ch.update();
+    ch->tavern_x = ch->temple_x;
+    ch->tavern_y = ch->temple_y;
 
     plog(c.nr(), "Login successful");
 
-    Character(cn).log(1, "%s", intro_msg1);
-    Character(cn).log(1, " \n");
-    Character(cn).log(1, "%s", intro_msg2);
-    Character(cn).log(1, " \n");
-    Character(cn).log(1, "%s", intro_msg3);
-    Character(cn).log(1, " \n");
-    Character(cn).log(1, "%s", intro_msg4);
-    Character(cn).log(1, " \n");
+    ch.log(1, "%s", intro_msg1);
+    ch.log(1, " \n");
+    ch.log(1, "%s", intro_msg2);
+    ch.log(1, " \n");
+    ch.log(1, "%s", intro_msg3);
+    ch.log(1, " \n");
+    ch.log(1, "%s", intro_msg4);
+    ch.log(1, " \n");
 
-    if (c.passwd[0] && !(world.chars[cn].flags & CF_PASSWD)) {
+    if (c.passwd[0] && !(ch->flags & CF_PASSWD)) {
         god_change_pass(cn, cn, c.passwd);
     }
 
-    if (!(world.chars[cn].flags & CF_CCP) && (world.chars[cn].flags & CF_GOD)) {
-        Character(cn).log(0, "Remember, you are invisible!\n");
+    if (!(ch->flags & CF_CCP) && (ch->flags & CF_GOD)) {
+        ch.log(0, "Remember, you are invisible!\n");
     }
 
-    game().announcer.announce(Character(cn), Character(), "%s entered the game.\n", world.chars[cn].name);
+    game().announcer.announce(ch, Character(), "%s entered the game.\n", ch->name);
     storage().player_login(cn);
 }
 
@@ -440,106 +437,103 @@ void LoginFlow::log_out(Character who, int nr, int reason) const
         nr = 0;
     }
 
-    if (cn > 0 && cn < MAXCHARS && (world.chars[cn].player == nr || nr == 0) && (world.chars[cn].flags & CF_USURP)) {
-        world.chars[cn].flags &= ~(CF_CCP | CF_USURP | CF_STAFF | CF_IMMORTAL | CF_GOD | CF_CREATOR);
-        co = world.chars[cn].data[CHD_USURP];
+    if (cn > 0 && cn < MAXCHARS && (who->player == nr || nr == 0) && (who->flags & CF_USURP)) {
+        who->flags &= ~(CF_CCP | CF_USURP | CF_STAFF | CF_IMMORTAL | CF_GOD | CF_CREATOR);
+        co = who->data[CHD_USURP];
         log_out(Character(co), 0, LO_SHUTDOWN);
     }
 
-    if (cn > 0 && cn < MAXCHARS && (world.chars[cn].player == nr || nr == 0) && (world.chars[cn].flags & (CF_PLAYER)) &&
-        !(world.chars[cn].flags & CF_CCP)) {
+    if (cn > 0 && cn < MAXCHARS && (who->player == nr || nr == 0) && (who->flags & (CF_PLAYER)) &&
+        !(who->flags & CF_CCP)) {
         if (reason == LO_EXIT) {
             chlog(cn, "Punished for leaving the game by means of F12");
 
-            Character(cn).log(0, " \n");
-            Character(cn).log(0, "You are being punished for leaving the game without entering a tavern:\n");
-            Character(cn).log(0, " \n");
-            Character(cn).log(0, "You have been hit by a demon. You lost %d HP.\n", world.chars[cn].hp[5] * 8 / 10);
-            world.chars[cn].a_hp -= world.chars[cn].hp[5] * 800;
-            if (world.chars[cn].a_hp < 500) {
-                Character(cn).log(0, "The demon killed you.\n");
-                Character(cn).log(0, " \n");
-                Character(cn).die(Character());
+            who.log(0, " \n");
+            who.log(0, "You are being punished for leaving the game without entering a tavern:\n");
+            who.log(0, " \n");
+            who.log(0, "You have been hit by a demon. You lost %d HP.\n", who->hp[5] * 8 / 10);
+            who->a_hp -= who->hp[5] * 800;
+            if (who->a_hp < 500) {
+                who.log(0, "The demon killed you.\n");
+                who.log(0, " \n");
+                who.die(Character());
             } else {
-                Character(cn).log(0, " \n");
-                if (world.chars[cn].gold / 10 > 0) {
-                    Character(cn).log(0, "A demon grabs your purse and removes %dG, %dS.\n",
-                                      (world.chars[cn].gold / 10) / 100, (world.chars[cn].gold / 10) % 100);
+                who.log(0, " \n");
+                if (who->gold / 10 > 0) {
+                    who.log(0, "A demon grabs your purse and removes %dG, %dS.\n", (who->gold / 10) / 100,
+                            (who->gold / 10) % 100);
                 }
-                world.chars[cn].gold -= world.chars[cn].gold / 10;
-                if ((in = world.chars[cn].citem) && (in & 0x80000000)) {
-                    Character(cn).log(0, "The demon also takes the money in your hand.\n");
-                    world.chars[cn].citem = 0;
+                who->gold -= who->gold / 10;
+                if ((in = who->citem) && (in & 0x80000000)) {
+                    who.log(0, "The demon also takes the money in your hand.\n");
+                    who->citem = 0;
                 }
             }
-            game().map.area_log(Character(cn), Character(), world.chars[cn].x, world.chars[cn].y, 2,
-                                "%s left the game without saying goodbye and was punished by the gods.\n",
-                                world.chars[cn].name);
+            game().map.area_log(who, Character(), who->x, who->y, 2,
+                                "%s left the game without saying goodbye and was punished by the gods.\n", who->name);
         }
 
-        if (world.map[world.chars[cn].x + world.chars[cn].y * MAPX].ch == (unsigned int)cn) {
-            world.map[world.chars[cn].x + world.chars[cn].y * MAPX].ch = 0;
-            if (world.chars[cn].light) {
-                game().map.add_light(world.chars[cn].x, world.chars[cn].y, -world.chars[cn].light);
+        if (Tile(who->x + who->y * MAPX)->ch == (unsigned int)cn) {
+            Tile(who->x + who->y * MAPX)->ch = 0;
+            if (who->light) {
+                game().map.add_light(who->x, who->y, -who->light);
             }
         }
-        if (world.map[world.chars[cn].tox + world.chars[cn].toy * MAPX].to_ch == (unsigned int)cn) {
-            world.map[world.chars[cn].tox + world.chars[cn].toy * MAPX].to_ch = 0;
+        if (Tile(who->tox + who->toy * MAPX)->to_ch == (unsigned int)cn) {
+            Tile(who->tox + who->toy * MAPX)->to_ch = 0;
         }
-        Character(cn).forget_as_enemy();
+        who.forget_as_enemy();
 
         if (reason == LO_IDLE || reason == LO_SHUTDOWN || reason == 0) // give lag scroll to player
         {
-            if (abs(world.chars[cn].x - world.chars[cn].temple_x) + abs(world.chars[cn].y - world.chars[cn].temple_y) >
-                        10 &&
-                !(world.map[world.chars[cn].x + world.chars[cn].y * MAPX].flags & MF_NOLAG)) {
+            if (abs(who->x - who->temple_x) + abs(who->y - who->temple_y) > 10 &&
+                !(Tile(who->x + who->y * MAPX)->flags & MF_NOLAG)) {
                 in = Item::create(IT_LAGSCROLL).nr();
-                world.items[in].data[IDD_TSCROLL_X] = world.chars[cn].x;
-                world.items[in].data[IDD_TSCROLL_Y] = world.chars[cn].y;
-                world.items[in].data[IDD_TSCROLL_LAGTIME] = world.globals->ticker;
+                Item(in)->data[IDD_TSCROLL_X] = who->x;
+                Item(in)->data[IDD_TSCROLL_Y] = who->y;
+                Item(in)->data[IDD_TSCROLL_LAGTIME] = world.globals->ticker;
                 if (in) {
-                    Character(cn).take(Item(in));
+                    who.take(Item(in));
                 }
             }
         }
 
-        world.chars[cn].x = world.chars[cn].y = world.chars[cn].tox = world.chars[cn].toy = world.chars[cn].frx =
-                world.chars[cn].fry = 0;
+        who->x = who->y = who->tox = who->toy = who->frx = who->fry = 0;
 
-        world.chars[cn].player = 0;
-        world.chars[cn].status = 0;
-        world.chars[cn].status2 = 0;
-        world.chars[cn].dir = 1;
-        world.chars[cn].escape_timer = 0;
+        who->player = 0;
+        who->status = 0;
+        who->status2 = 0;
+        who->dir = 1;
+        who->escape_timer = 0;
         for (n = 0; n < 4; n++) {
-            world.chars[cn].enemy[n] = 0;
+            who->enemy[n] = 0;
         }
-        world.chars[cn].attack_cn = 0;
-        world.chars[cn].skill_nr = 0;
-        world.chars[cn].goto_x = 0;
-        world.chars[cn].use_nr = 0;
-        world.chars[cn].misc_action = 0;
-        world.chars[cn].stunned = 0;
-        world.chars[cn].retry = 0;
+        who->attack_cn = 0;
+        who->skill_nr = 0;
+        who->goto_x = 0;
+        who->use_nr = 0;
+        who->misc_action = 0;
+        who->stunned = 0;
+        who->retry = 0;
         for (n = 0; n < 13; n++) // reset afk, group and follow
         {
             if (n == 11) {
                 continue; // leave fightback set
             }
-            world.chars[cn].data[n] = 0;
+            who->data[n] = 0;
         }
-        world.chars[cn].data[CHD_QUEUEDSPELLS] = 0;
+        who->data[CHD_QUEUEDSPELLS] = 0;
 
-        world.chars[cn].used = USE_NONACTIVE;
-        world.chars[cn].logout_date = merc_time();
+        who->used = USE_NONACTIVE;
+        who->logout_date = merc_time();
 
-        world.chars[cn].flags |= CF_SAVEME;
+        who->flags |= CF_SAVEME;
 
-        if (Character(cn).is_building()) {
+        if (who.is_building()) {
             god_build(cn, 0);
         }
 
-        game().announcer.announce(Character(cn), Character(), "%s left the game.\n", world.chars[cn].name);
+        game().announcer.announce(who, Character(), "%s left the game.\n", who->name);
         storage().player_logout(cn);
     }
 
@@ -624,20 +618,20 @@ int LoginFlow::queue_place(Character who, Connection &c) const
     if (!(world.globals->flags & GF_CAP)) {
         return 0; // no cap if feature is turned off
     }
-    if (cn && (world.chars[cn].flags & (CF_GOD))) {
+    if (cn && (who->flags & (CF_GOD))) {
         return 0; // always allow gods to come in all the time
     }
     if (cn) {
         for (n = 1; n < MAXCHARS; n++) // find body for possible grave retrieval
         {
-            if (!world.chars[n].used) {
+            if (!Character(n)->used) {
                 continue;
             }
-            if (!(world.chars[n].flags & CF_BODY)) {
+            if (!(Character(n)->flags & CF_BODY)) {
                 continue;
             }
 
-            if (world.chars[n].data[CHD_CORPSEOWNER] == cn) {
+            if (Character(n)->data[CHD_CORPSEOWNER] == cn) {
                 return 0; // always allow corpse retrieval
             }
         }
@@ -645,18 +639,18 @@ int LoginFlow::queue_place(Character who, Connection &c) const
 
     c.prio += 10;
 
-    if (cn && (world.chars[cn].flags & CF_IMP)) {
+    if (cn && (who->flags & CF_IMP)) {
         c.prio += 25;
     }; // imps are preferred a lot
 
-    if (cn && (world.chars[cn].flags & CF_STAFF)) {
+    if (cn && (who->flags & CF_STAFF)) {
         c.prio += 10;
     }; // staff is preferred
 
-    if (cn && (world.chars[cn].flags & CF_GOLDEN)) {
+    if (cn && (who->flags & CF_GOLDEN)) {
         c.prio += 10; // golden list players are preferred
     }
-    if (cn && (world.chars[cn].flags & CF_BLACK)) {
+    if (cn && (who->flags & CF_BLACK)) {
         c.prio -= 5; // not blacklisted player get disadvantage
     }
     for (n = place = 1; n < MAXPLAYER; n++) {
@@ -693,7 +687,7 @@ void LoginFlow::leave(int nr) const
     game().net.connection(nr).lasttick = world.globals->ticker;
 
     cn = game().net.connection(nr).usnr;
-    if (cn && cn > 0 && cn < MAXCHARS && world.chars[cn].player == nr) {
-        world.chars[cn].player = 0;
+    if (cn && cn > 0 && cn < MAXCHARS && Character(cn)->player == nr) {
+        Character(cn)->player = 0;
     }
 }

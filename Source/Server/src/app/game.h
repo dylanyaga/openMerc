@@ -38,6 +38,7 @@
 #include "game/command_parser.h"
 #include "game/login_flow.h"
 #include "net/netserver.h"
+#include "game/effect_ticker.h"
 #include "game/global_tick.h"
 
 /* the game's time: real, or simulated (starts at SIM_EPOCH, moves 1/TICKS s
@@ -126,6 +127,7 @@ class Game {
     CommandParser client_commands;
     LoginFlow login;
     GlobalTick global_tick;
+    EffectTicker effect_ticker;
 
   private:
     /* run(): when the next tick is due, in microseconds (timel()) */

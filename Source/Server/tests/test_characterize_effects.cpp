@@ -188,7 +188,7 @@ TEST_CASE("characterize: the effects' tick")
 
         for (int tick = 0; tick < 50; tick++) {
             world.globals->mdday = r.range(1, 5); /* the tombs' "1st", "2nd", ... */
-            effect_tick();
+            game().effect_ticker.tick();
             fold_bytes(d, &world.effects[0], sizeof(world.effects[0]) * MAXEFFECT);
             fold_tiles(d, tiles);
             d.add(world.globals->effect_cnt);

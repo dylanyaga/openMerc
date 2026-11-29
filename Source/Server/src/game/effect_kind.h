@@ -1,7 +1,7 @@
 /*
  * What each effect type (FX_* in effects.h) does every tick (effect_kind.cpp):
  * every type has an EffectKind, a stateless object whose tick() runs the
- * effect once. effect_tick() runs, for every active effect, the kind of
+ * effect once. EffectTicker::tick() (game().effect_ticker) runs, for every active effect, the kind of
  * each entry of effect_chain whose type matches, in the chain's order.
  * Adding an effect type: write its kind in effect_kind.cpp and add it to
  * the chain (the position only matters if a kind changes an effect's type).

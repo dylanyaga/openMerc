@@ -140,7 +140,6 @@ int sub_door_driver(int cn, int in);
 void finish_laby_teleport(int cn, int nr, int exp_pts);
 
 //-- effect --
-void effect_tick(void);
 int fx_add_effect(int type, int duration, int d1, int d2, int d3);
 
 // -- look --

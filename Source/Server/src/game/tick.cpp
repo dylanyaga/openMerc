@@ -422,7 +422,7 @@ void Game::tick_world(void)
     pop_tick();
     game().profiler.stop(13, prof);
     prof = game().profiler.start();
-    effect_tick();
+    game().effect_ticker.tick();
     game().profiler.stop(14, prof);
     prof = game().profiler.start();
     item_tick();

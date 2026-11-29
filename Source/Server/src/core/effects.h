@@ -1,6 +1,6 @@
 /*
  * Effect types (struct effect's type field, data.h) and their data[]
- * slots. Effects are timed map events run by effect_tick() in
+ * slots. Effects are timed map events run by EffectTicker::tick() in
  * effect_kind.cpp; fx_add_effect(type, duration, d1, d2, d3) fills
  * data[0..2] with d1..d3.
  *

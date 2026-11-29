@@ -10,6 +10,7 @@
 #include <stdlib.h>
 #include "core/server.h"
 #include "game/effect_kind.h"
+#include "game/effect_ticker.h"
 #include "app/game.h"
 
 int can_drop(int m)
@@ -450,7 +451,7 @@ void TeleportMistKind::tick(Effect fx) const
     }
 }
 
-/* The effects, in the order effect_tick() checks them. The order matters:
+/* The effects, in the order EffectTicker::tick() checks them. The order matters:
    a kind may change the effect's type (the respawn timer becomes a
    respawn mist), and a type later in the list then also runs in the same
    tick, as in the original chain of ifs. */
@@ -479,7 +480,7 @@ const EffectChainEntry effect_chain[] = {
 };
 const int effect_chain_len = sizeof(effect_chain) / sizeof(effect_chain[0]);
 
-void effect_tick(void)
+void EffectTicker::tick(void)
 {
     int n, cnt = 0, i;
 

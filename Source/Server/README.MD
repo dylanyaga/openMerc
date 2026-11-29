@@ -139,7 +139,7 @@ The sources are in `src/`, one folder per part of the program; includes are writ
 |---|---|
 | `src/core/` | the data model: the records (`data.h`, `gendefs.h`), `world.*`, the slot and number names (`chardata.h`, `itemdrivers.h`, `effects.h`, `numbers.h`), `entity.h`, `server.h`/`funcs.h`, helpers |
 | `src/game/` | the game rules: the tick (`tick.cpp`), actions and do-functions (`act.cpp`, `do.cpp`), effects, populate, paths, building, look texts |
-| `src/game/npc/` | NPC AI: the drivers, the special drivers (Grolmy, Malte, city attack, ...), talk, Lab 9 |
+| `src/game/npc/` | NPC AI: the drivers, the special drivers (Grolmy, Malte, city attack, ...), NPC chat (conversation.cpp), Lab 9 |
 | `src/game/items/` | item behaviour: the driver table and the `item_*` handlers by area |
 | `src/game/skills/` | skills and spells |
 | `src/game/god/` | the god/admin commands said in the game |

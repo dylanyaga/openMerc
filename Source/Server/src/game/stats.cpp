@@ -34,7 +34,7 @@ void Character::recompute() const
         !Character(nr()).wears(IT_BLACKSUN_AMULET)) {
         if (!(c->flags & CF_NOMAGIC)) {
             c->flags |= CF_NOMAGIC;
-            remove_spells(nr());
+            Character(nr()).remove_spells();
             log(0, "You feel your magic fail.\n");
         }
     } else {

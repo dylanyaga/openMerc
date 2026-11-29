@@ -261,7 +261,7 @@ TEST_CASE("characterize: using skills and spells")
         if (r.next(5) == 0 && co) {
             d.add(spell(casts[r.next(8)])->cast(Character(cn), Character(co), r.range(0, 200)));
         } else {
-            skill_driver(cn, nr);
+            Character(cn).use_skill(nr);
         }
 
         d.add(round);

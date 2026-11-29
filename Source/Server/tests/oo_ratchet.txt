@@ -65,11 +65,7 @@ src/game/path.cpp items 2
 src/game/path.cpp map 4
 src/game/placement.cpp map 12
 src/game/populate.cpp static 7
-src/game/skills/skill_driver.cpp chars 110
-src/game/skills/skill_driver.cpp items 108
-src/game/skills/skill_driver.cpp map 1
-src/game/skills/skill_driver.cpp intcn 22
-src/game/skills/skill_driver.h intcn 15
+src/game/skills/skill_driver.cpp intcn 1
 src/game/visibility.cpp items 2
 src/game/visibility.cpp map 8
 src/net/connection.cpp chars 2

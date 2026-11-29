@@ -470,7 +470,7 @@ static void finish_skill(Character cn)
 {
     game().map.area_notify(cn, Character(), cn->x, cn->y, NT_SEE, cn.nr(), 0, 0, 0);
 
-    skill_driver(cn.nr(), cn->skill_target2); // skill_driver sets errno
+    cn.use_skill(cn->skill_target2); // skill_driver sets errno
 }
 
 static void finish_drop(Character cn)

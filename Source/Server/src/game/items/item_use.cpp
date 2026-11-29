@@ -115,7 +115,7 @@ void Item::use(Character c, bool carried) const
                 }
 
                 if (it->duration) {
-                    spell_from_item(c.nr(), it.nr());
+                    c.spell_from_item(it);
                 }
 
                 it->used = USE_EMPTY;

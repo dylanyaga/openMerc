@@ -944,10 +944,10 @@ void Character::attack(Character co, int surround) const
         }
     }
 
-    if (!is_facing(co.nr(), cn.nr())) {
+    if (!co.is_facing(cn)) {
         s2 -= 10;
     }
-    if (is_back(co.nr(), cn.nr())) {
+    if (co.is_back(cn)) {
         s2 -= 10;
     }
 

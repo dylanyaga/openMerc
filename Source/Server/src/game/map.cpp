@@ -291,7 +291,7 @@ void Map::place(Character c) // set character to map and remove target character
         if (t.has(MF_NOMAGIC) && !c.wears(IT_SUN_AMULET) && !c.wears(IT_BLACKSUN_AMULET)) {
             if (!c.has(CF_NOMAGIC)) {
                 c->flags |= CF_NOMAGIC;
-                remove_spells(c.nr());
+                c.remove_spells();
                 c.log(0, "You feel your magic fail.\n");
             }
         } else {

@@ -405,7 +405,7 @@ int CampfireKind::step(Character c, Item it) const
     fire->temp = it->temp;
     fire->sprite[1] = it->sprite[1];
 
-    add_spell(c.nr(), fire.nr());
+    c.add_spell(fire);
 
     return 0;
 }

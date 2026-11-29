@@ -169,7 +169,7 @@ int TeleportScrollKind::use(Character c, Item it) const
     recall.set_data(IDD_RECALL_X, it.data(IDD_TSCROLL_X));
     recall.set_data(IDD_RECALL_Y, it.data(IDD_TSCROLL_Y));
 
-    if (!add_spell(c.nr(), recall.nr())) {
+    if (!c.add_spell(recall)) {
         c.log(1, "Magical interference neutralised the %s's effect.\n", recall->name);
         return 0;
     }

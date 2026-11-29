@@ -99,7 +99,7 @@ TEST_CASE("skills: dispelling one's own spell updates the caster at once")
         world.chars[0].flags &= ~CF_UPDATE;
         world.items[in].used = USE_ACTIVE;
 
-        skill_driver(litan, SK_DISPEL);
+        Character(litan).use_skill(SK_DISPEL);
         removed = world.items[in].used == USE_EMPTY; /* the exhaustion spell then takes its slot */
     }
     REQUIRE(removed);

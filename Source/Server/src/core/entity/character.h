@@ -359,6 +359,29 @@ class Character {
     /* a part of the Labyrinth solved: experience the first time, its
        items vanish (game/items/item_teleport.cpp; was finish_laby_teleport) */
     void finish_labyrinth(int nr, int exp) const;
+
+    /* skills and spells (game/skills/skill_driver.cpp) */
+    /* use skill or spell nr on its skill target (ability(nr); was skill_driver) */
+    void use_skill(int nr) const;
+    /* whether its spell may reach co: an NPC's always, a player's only
+       other players and its own followers (was player_or_ghost) */
+    int player_or_ghost(Character co) const;
+    /* a spell's roll: d20 * skill / power against RANDOM(20), luck for a
+       player; -1 = "You lost your focus!" (was chance_base) */
+    int chance_base(int skill, int d20, int power) const;
+    /* the spell item in joins its spells: a stronger one of the same kind
+       stays, else the weakest gives way; 1 = added (was add_spell) */
+    int add_spell(Item in) const;
+    /* cast the spell an item holds on itself (was spell_from_item) */
+    void spell_from_item(Item in2) const;
+    /* tell it about an item / a character (identify; was item_info / char_info) */
+    void item_info(Item in, int look) const;
+    void char_info(Character co) const;
+    /* all its spells end (was remove_spells) */
+    void remove_spells() const;
+    /* whether it faces co / stands behind co (was is_facing / is_back) */
+    int is_facing(Character co) const;
+    int is_back(Character co) const;
     /* the skill it fights with: the weapon's, else hand to hand (was
 	   get_fight_skill) */
     int fight_skill() const;

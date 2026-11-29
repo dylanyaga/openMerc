@@ -192,7 +192,7 @@ int SkuaWeaponKind::use(Character c, Item it) const
     } else {
         c.log(0, "You feel Skua's presence protect you.\n");
         c.log(0, "He takes away His weapon and replaces it by a common one.\n");
-        spell_from_item(c.nr(), it.nr());
+        c.spell_from_item(it);
         it->used = USE_EMPTY;
         Item common = Item::create(it.data(IDD_WEAPON_REPLACE));
         common->carried = c.nr();
@@ -218,7 +218,7 @@ int PurpleWeaponKind::use(Character c, Item it) const
     } else {
         c.log(0, "You feel the Purple One's presence protect you.\n");
         c.log(0, "He takes away His weapon and replaces it by a common one.\n");
-        spell_from_item(c.nr(), it.nr());
+        c.spell_from_item(it);
         it->used = USE_EMPTY;
         Item common = Item::create(it.data(IDD_WEAPON_REPLACE));
         common->carried = c.nr();
@@ -257,7 +257,7 @@ int SpellScrollKind::use(Character c, Item it) const
             chlog(c.nr(), "Prevented from attacking %s (%d)", target->name, target.nr());
             return 0;
         }
-    } else if (!player_or_ghost(c.nr(), target.nr())) {
+    } else if (!c.player_or_ghost(target)) {
         c.log(0, "Changed target of spell from %s to %s.\n", target->name, c->name);
         target = c;
     }
@@ -279,14 +279,14 @@ int SpellScrollKind::use(Character c, Item it) const
         ret = ::spell(SK_MSHIELD)->cast(c, target, power);
         break;
     case SK_CURSE:
-        if (chance_base(c.nr(), power, 10, target->skill[SK_RESIST][5])) {
+        if (c.chance_base(power, 10, target->skill[SK_RESIST][5])) {
             ret = 1;
         } else {
             ret = ::spell(SK_CURSE)->cast(c, target, power);
         }
         break;
     case SK_STUN:
-        if (chance_base(c.nr(), power, 12, target->skill[SK_RESIST][5])) {
+        if (c.chance_base(power, 12, target->skill[SK_RESIST][5])) {
             ret = 1;
         } else {
             ret = ::spell(SK_STUN)->cast(c, target, power);

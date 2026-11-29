@@ -102,7 +102,7 @@ void Character::look_at(Item it) const
             }
         } else {
             if (Item(in)->flags & IF_IDENTIFIED) {
-                item_info(cn.nr(), in, 1);
+                cn.item_info(Item(in), 1);
             }
         }
         // Remote scan of tombstones

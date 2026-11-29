@@ -820,7 +820,7 @@ unsigned long long item_ticks(int ticks)
                 p.carry_some();
             }
             world.globals->ticker++;
-            item_tick();
+            game().item_ticker.tick();
             p.d.add(t);
             if (t % 50 == 49) {
                 lift(pl);

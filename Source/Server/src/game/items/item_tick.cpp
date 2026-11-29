@@ -6,7 +6,7 @@
 
  **************************************************************************/
 
-/* Item ageing, damage to worn items, expiry and the per-tick item sweep (item_tick). */
+/* Item ageing, damage to worn items, expiry and the per-tick item sweep (ItemTicker, item_ticker.h). */
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -17,6 +17,7 @@
 #include "game/items/item_kind.h"
 #include "core/funcs.h"
 #include "app/game.h"
+#include "game/items/item_ticker.h"
 
 int item_age(int in)
 {
@@ -240,11 +241,12 @@ static void age_message(int cn, int in, const char *where)
     Character(cn).log(font, msg, world.items[in].reference, where);
 }
 
-void char_item_expire(int cn)
+void ItemTicker::age_carried(Character c)
 {
+    int cn = c.nr();
     int n, in, act;
     /* CS, 991114: Age ice cloak more slowly if not worn */
-    static int clock4 = 0;
+    int &clock4 = carried_clock;
     int must_update = 0;
 
     if (IS_BUILDING(cn)) {
@@ -445,9 +447,9 @@ void Item::expire() const
 
 #define EXP_TIME (MAPY / 4)
 
-static void item_tick_expire(void)
+void ItemTicker::expire_row(void)
 {
-    static int y = 0;
+    int &y = row;
     int x, in, m, act, cn;
 
     for (x = 0, m = y * MAPX; x < MAPX; x++, m++) {
@@ -584,9 +586,9 @@ static void item_tick_expire(void)
     }
 }
 
-static void item_tick_gc(void)
+void ItemTicker::sweep(void)
 {
-    static int off = 0, cnt = 0;
+    int &off = sweep_from, &cnt = counted;
     int n, m, cn, z, in2;
 
     m = min(off + 256, MAXITEM);
@@ -673,11 +675,11 @@ static void item_tick_gc(void)
     }
 }
 
-void item_tick(void)
+void ItemTicker::tick(void)
 {
-    item_tick_expire();
-    item_tick_expire();
-    item_tick_expire();
-    item_tick_expire();
-    item_tick_gc();
+    expire_row();
+    expire_row();
+    expire_row();
+    expire_row();
+    sweep();
 }

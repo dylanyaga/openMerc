@@ -15,7 +15,7 @@ src/core/entity/item.h items 2
 src/core/entity/templates.h chars 2
 src/core/entity/templates.h items 2
 src/core/entity/tile.h map 2
-src/core/funcs.h intcn 121
+src/core/funcs.h intcn 120
 src/core/helper.cpp chars 39
 src/core/helper.cpp items 95
 src/core/helper.cpp map 1
@@ -69,8 +69,7 @@ src/game/items/item_teleport.cpp intcn 1
 src/game/items/item_tick.cpp chars 57
 src/game/items/item_tick.cpp items 168
 src/game/items/item_tick.cpp map 16
-src/game/items/item_tick.cpp intcn 6
-src/game/items/item_tick.cpp static 3
+src/game/items/item_tick.cpp intcn 5
 src/game/login_flow.cpp chars 160
 src/game/login_flow.cpp items 5
 src/game/login_flow.cpp map 5

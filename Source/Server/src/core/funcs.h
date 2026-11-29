@@ -129,8 +129,6 @@ int isgroup(int cn, int co);
 void do_afk(int cn, char *msg);
 
 //-- use --
-void item_tick(void);
-void map_tick(void);
 void item_damage_armor(int cn, int dam);
 void item_damage_weapon(int cn, int dam);
 void item_damage_citem(int cn, int dam);
@@ -147,7 +145,6 @@ int fx_add_effect(int type, int duration, int d1, int d2, int d3);
 void pop_tick(void);
 
 //-- helper --
-void char_item_expire(int cn);
 extern const char *rank_name[];
 extern const char *who_rank_name[];
 int create_special_item(int temp);

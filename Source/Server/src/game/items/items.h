@@ -376,7 +376,7 @@ class CampfireKind : public FloorKind {
     void step_off(Character c, Item it) const override;
 };
 
-/* the pentagram tick (item_pentagram.cpp), run by item_tick_expire() */
+/* the pentagram tick (item_pentagram.cpp), run by ItemTicker::expire_row() */
 void pentagram(int in);
 
 #endif

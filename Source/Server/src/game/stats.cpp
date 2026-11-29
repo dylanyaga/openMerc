@@ -627,7 +627,7 @@ void Character::regenerate() const
 
     // item tear and wear
     if (c->used == USE_ACTIVE && (c->flags & (CF_PLAYER))) {
-        char_item_expire(nr());
+        game().item_ticker.age_carried(*this);
     }
 
     game().profiler.stop(8, prof);

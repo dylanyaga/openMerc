@@ -38,6 +38,7 @@
 #include "game/command_parser.h"
 #include "game/login_flow.h"
 #include "net/netserver.h"
+#include "game/items/item_ticker.h"
 #include "game/effect_ticker.h"
 #include "game/global_tick.h"
 
@@ -128,6 +129,7 @@ class Game {
     LoginFlow login;
     GlobalTick global_tick;
     EffectTicker effect_ticker;
+    ItemTicker item_ticker;
 
   private:
     /* run(): when the next tick is due, in microseconds (timel()) */

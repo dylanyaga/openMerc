@@ -53,9 +53,6 @@ src/game/items/item_pentagram.cpp intcn 2
 src/game/items/items.h intcn 2
 src/game/items/item_shrines.cpp chars 22
 src/game/items/item_shrines.cpp intcn 4
-src/game/items/item_spawn.cpp chars 158
-src/game/items/item_spawn.cpp items 66
-src/game/items/item_spawn.cpp intcn 1
 src/game/items/item_step.cpp chars 6
 src/game/items/item_step.cpp items 20
 src/game/items/item_step.cpp map 1

@@ -1,8 +1,8 @@
 /*
- * Characterisation test for what a client is shown (tick.cpp): the map
- * view a connection gets (plr_getmap, both the complete and the speed
- * saving variant, plr_clear_map when the mode changes) and the changes
- * sent to it (plr_change: the character's values, inventory, spells, the
+ * Characterisation test for what a client is shown (game/view_sync.cpp,
+ * was tick.cpp): the map view a connection gets (ViewSync::update, both
+ * the complete and the speed saving variant, clear_all when the mode
+ * changes) and the changes sent to it (send_changes: the character's values, inventory, spells, the
  * held item or money, scrolling, light runs and the tile diffs). Two
  * players watch while tiles around them change (light, flags, sprites,
  * items, characters), they walk, jump and stand at the map's edge, and
@@ -23,9 +23,6 @@
 #include "app/app.h"
 
 #include "characterize.h"
-
-void plr_getmap(int nr);
-void plr_change(int nr);
 
 namespace {
 
@@ -401,11 +398,11 @@ TEST_CASE("characterize: what a client is shown")
             world.globals->load_avg = loads[r.next(8)];
         }
 
-        plr_getmap(ear.nr);
+        game().view.update(ear.c);
         fold_bytes(d, ear.c.smap, sizeof(ear.c.smap));
         d.add(ear.c.vx);
         d.add(ear.c.vy);
-        plr_change(ear.nr);
+        game().view.send_changes(ear.c);
         d.add(round);
         ear_litan.fold(d);
         ear_dorun.fold(d);
@@ -424,7 +421,7 @@ TEST_CASE("characterize: what a client is shown")
 
     /* leave the speed-saving mode, for whoever runs next */
     world.globals->load_avg = 0;
-    plr_getmap(ear_litan.nr);
+    game().view.update(ear_litan.c);
     ear_litan.fold(d);
     ear_dorun.fold(d);
     MESSAGE("view digest ", d.h);
@@ -435,7 +432,7 @@ int ch_base_status(int n); /* tick.cpp */
 
 TEST_CASE("characterize: what a client is shown: character animation groups")
 {
-    /* plr_change sends a character's status only when its group changes */
+    /* send_changes sends a character's status only when its group changes */
     Digest d;
     for (int n = -5; n < 300; n++) {
         d.add(n);

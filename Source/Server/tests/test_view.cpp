@@ -1,5 +1,5 @@
 /*
- * What a client is shown at the map's top edge (tick.cpp plr_getmap):
+ * What a client is shown at the map's top edge (ViewSync::update):
  * fields above the map's first row are drawn empty without being
  * compared with the map (the old code read before the map's start
  * there; see test_characterize_view.cpp for everything else).
@@ -15,8 +15,6 @@
 #include "app/game.h"
 
 #include "characterize.h"
-
-void plr_getmap(int nr);
 
 namespace {
 
@@ -72,22 +70,22 @@ TEST_CASE("view: fields above the map are drawn empty, in both variants")
 
     /* the complete variant: once to see everything, then again with nothing
        changed: the fields above the map are redrawn empty anyway */
-    plr_getmap(ear.nr);
+    game().view.update(ear.c);
     REQUIRE(c.vx == x);
     scribble_above(c, y);
-    plr_getmap(ear.nr);
+    game().view.update(ear.c);
     check_above(c, y, 3, 2, 2, "complete");
 
     /* the speed-saving variant (load above 8000 with GF_SPEEDY): it clears
        every view on the way in, so draw once, then again */
     world.globals->flags |= GF_SPEEDY;
     world.globals->load_avg = 9000;
-    plr_getmap(ear.nr);
+    game().view.update(ear.c);
     scribble_above(c, y);
-    plr_getmap(ear.nr);
+    game().view.update(ear.c);
     check_above(c, y, 6, 2, 5, "fast");
 
     world.globals->load_avg = 0; /* leave the speed-saving mode again */
-    plr_getmap(ear.nr);
+    game().view.update(ear.c);
     ear.c.tptr = 0;
 }

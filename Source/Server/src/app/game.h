@@ -34,6 +34,7 @@
 #include "app/profiler.h"
 #include "game/motd.h"
 #include "game/announcer.h"
+#include "game/view_sync.h"
 
 class Server;
 
@@ -111,6 +112,7 @@ class Game {
     Builder builder;
     Announcer announcer;
     PentagramQuest pentagrams;
+    ViewSync view;
 
   private:
     /* run(): when the next tick is due, in microseconds (timel()) */

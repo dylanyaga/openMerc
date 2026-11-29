@@ -218,12 +218,19 @@ def main():
                     if run(build, srv, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
                         res = 'nobuild'
                     else:
+                        # a crashed or hung mutant leaves its test worlds behind: give each run
+                        # its own TMPDIR inside the worktree and empty it afterwards
+                        tmp = os.path.join(srv, '.mutate-tmp')
+                        shutil.rmtree(tmp, ignore_errors=True)
+                        os.makedirs(tmp)
                         try:
                             r = run(test, srv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                                    stderr=subprocess.DEVNULL, timeout=args.timeout)
+                                    stderr=subprocess.DEVNULL, timeout=args.timeout,
+                                    env=dict(os.environ, TMPDIR=tmp))
                             res = 'caught' if r.returncode else 'MISSED'
                         except subprocess.TimeoutExpired:
                             res = 'caught (hang)'
+                        shutil.rmtree(tmp, ignore_errors=True)
                 finally:
                     open(path, 'w').write(originals[f])
                 with lock:

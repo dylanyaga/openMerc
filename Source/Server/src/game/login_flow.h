@@ -15,7 +15,7 @@
  * (LO_*); leave() marks its connection as done.
  *
  * One LoginFlow belongs to the Game (game().login); the queue's limit is
- * in world.globals (cap, GF_CAP), so it has no state of its own. Needs
+ * in game().world.globals (cap, GF_CAP), so it has no state of its own. Needs
  * net/connection.h and core/entity.h (via core/server.h) before it in the
  * files that call it.
  */

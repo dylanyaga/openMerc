@@ -235,10 +235,10 @@ int spell_race_mod(int power, int kindred)
         mod = 1.00;
     }
 
-    if (world.globals->newmoon) {
+    if (globals()->newmoon) {
         mod -= 0.15;
     }
-    if (world.globals->fullmoon) {
+    if (globals()->fullmoon) {
         mod += 0.15;
     }
 
@@ -1914,9 +1914,9 @@ void GhostSpell::use(Character c) const
     if (c->flags & CF_PLAYER) {
         ghost.set_data(CHD_COMPANION, 0); // player GCs stay forever
     } else {
-        ghost.set_data(CHD_COMPANION, world.globals->ticker + TICKS * 60 * 5); // NPC GCs stay only for 5 minutes
+        ghost.set_data(CHD_COMPANION, globals()->ticker + TICKS * 60 * 5); // NPC GCs stay only for 5 minutes
     }
-    ghost.set_data(NPD_NOSEEMASTER, world.globals->ticker + COMPANION_TIMEOUT);
+    ghost.set_data(NPD_NOSEEMASTER, globals()->ticker + COMPANION_TIMEOUT);
 
     strcpy(ghost->text[0], "#14#Yes! %s buys the farm!");
     strcpy(ghost->text[1], "#13#Yahoo! An enemy! Prepare to die, %s!");

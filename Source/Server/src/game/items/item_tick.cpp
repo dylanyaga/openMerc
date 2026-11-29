@@ -526,7 +526,7 @@ void ItemTicker::expire_row(void)
                 }
                 Tile(m)->it = 0;
                 Item(in)->used = USE_EMPTY;
-                world.globals->expire_cnt++;
+                globals()->expire_cnt++;
 
                 if (Item(in)->driver == IDR_TOMB) // tomb
                 {
@@ -560,29 +560,29 @@ void ItemTicker::expire_row(void)
             if (Character(cn)->x != x || Character(cn)->y != y || Character(cn)->used != USE_ACTIVE) {
                 xlog("map[%d,%d].ch reset from %d (%s) to 0", x, y, cn, Character(cn)->reference);
                 Tile(m)->ch = 0;
-                world.globals->lost_cnt++;
+                globals()->lost_cnt++;
             }
         }
         if ((cn = Tile(m)->to_ch) != 0) {
             if (Character(cn)->tox != x || Character(cn)->toy != y || Character(cn)->used != USE_ACTIVE) {
                 xlog("map[%d,%d].to_ch reset from %d (%s) to 0", x, y, cn, Character(cn)->reference);
                 Tile(m)->to_ch = 0;
-                world.globals->lost_cnt++;
+                globals()->lost_cnt++;
             }
         }
         if ((in = Tile(m)->it) != 0) {
             if (Item(in)->x != x || Item(in)->y != y || Item(in)->used != USE_ACTIVE) {
                 xlog("map[%d,%d].it reset from %d (%s) to 0", x, y, in, Item(in)->reference);
                 Tile(m)->it = 0;
-                world.globals->lost_cnt++;
+                globals()->lost_cnt++;
             }
         }
     }
 
     y++;
     if (y >= MAPY) {
-        world.globals->expire_run++;
-        world.globals->lost_run++;
+        globals()->expire_run++;
+        globals()->lost_run++;
         y = 0;
     }
 }
@@ -664,13 +664,13 @@ void ItemTicker::sweep(void)
         }
         xlog("Garbage: Item %d (%s) (%d, %d,%d)", n, Item(n)->reference, Item(n)->carried, Item(n)->x, Item(n)->y);
         Item(n)->used = USE_EMPTY;
-        world.globals->gc_cnt++;
+        globals()->gc_cnt++;
     }
     off += 256;
     if (off >= MAXITEM) {
         off = 0;
-        world.globals->item_cnt = cnt;
-        world.globals->gc_run++;
+        globals()->item_cnt = cnt;
+        globals()->gc_run++;
         cnt = 0;
     }
 }

@@ -44,7 +44,7 @@ static int npc_stunrun_add_seen(Character cn, Character co)
 
     for (n = 0; n < 20; n++) {
         if (cn->data[n] == co.nr()) {
-            cn->data[n + 50] = world.globals->ticker;
+            cn->data[n + 50] = globals()->ticker;
             return 1;
         }
     }
@@ -56,7 +56,7 @@ static int npc_stunrun_add_seen(Character cn, Character co)
     }
     if (n < 20) {
         cn->data[n] = co.nr();
-        cn->data[n + 50] = world.globals->ticker;
+        cn->data[n + 50] = globals()->ticker;
     }
 
     return 1;
@@ -77,7 +77,7 @@ static void npc_stunrun_add_fight(Character cn, Character co)
 
     for (n = 30; n < 35; n++) {
         if (cn->data[n] == co.nr()) {
-            cn->data[n + 5] = world.globals->ticker;
+            cn->data[n + 5] = globals()->ticker;
             return;
         }
     }
@@ -89,7 +89,7 @@ static void npc_stunrun_add_fight(Character cn, Character co)
     }
     if (n < 35) {
         cn->data[n] = co.nr();
-        cn->data[n + 5] = world.globals->ticker;
+        cn->data[n + 5] = globals()->ticker;
     }
 }
 
@@ -557,7 +557,7 @@ int StunrunBrain::high(Character npc) const
             if (!done) {
                 done = npc.try_spell(Character(seen[m].co), SK_CURSE);
             }
-            npc.set_data(SR_SLOWTIME, world.globals->ticker);
+            npc.set_data(SR_SLOWTIME, globals()->ticker);
         }
     }
 
@@ -584,7 +584,7 @@ int StunrunBrain::high(Character npc) const
             if (!done) {
                 done = npc.try_spell(Character(seen[m].co), SK_ENHANCE);
             }
-            npc.set_data(SR_SLOWTIME, world.globals->ticker);
+            npc.set_data(SR_SLOWTIME, globals()->ticker);
         }
     }
 
@@ -596,9 +596,9 @@ int StunrunBrain::high(Character npc) const
                 Item(in)->used = USE_EMPTY;
             }
             if (npc.data(SR_HOMETIME) == 0) {
-                npc.set_data(SR_HOMETIME, world.globals->ticker); // init
+                npc.set_data(SR_HOMETIME, globals()->ticker); // init
             }
-            if (npc.data(SR_HOMETIME) + TICKS * 60 * 60 < world.globals->ticker) {
+            if (npc.data(SR_HOMETIME) + TICKS * 60 * 60 < globals()->ticker) {
                 int x, y;
 
                 for (y = 322, tmp = 0; y <= 332 && !tmp; y++) {
@@ -611,11 +611,10 @@ int StunrunBrain::high(Character npc) const
                 if (!tmp) {
                     npc.set_data(SR_STATE, 1); // set state for moving towards entry
                 }
-                npc.set_data(SR_HOMETIME, world.globals->ticker);
+                npc.set_data(SR_HOMETIME, globals()->ticker);
             }
         }
-        if (npc.data(SR_STATE) == 1 &&
-            world.globals->ticker > npc.data(SR_SLOWTIME) + TICKS * 10) // moving towards entry
+        if (npc.data(SR_STATE) == 1 && globals()->ticker > npc.data(SR_SLOWTIME) + TICKS * 10) // moving towards entry
         {
             if (!npc->citem) {
                 in = Item::create(IT_GROLMLABKEY).nr();
@@ -624,7 +623,7 @@ int StunrunBrain::high(Character npc) const
             }
             if (abs(npc->x - 264) + abs(npc->y - 317) < 20) {
                 npc.set_data(SR_STATE, 2);
-                npc.set_data(SR_HOMETIME, world.globals->ticker);
+                npc.set_data(SR_HOMETIME, globals()->ticker);
             } else {
                 if (npc_check_target(264, 317)) {
                     npc->goto_x = 264;
@@ -634,7 +633,7 @@ int StunrunBrain::high(Character npc) const
                     npc->goto_y = 318;
                 }
                 if (npc->x > 232) {
-                    npc.set_data(SR_SLOWTIME, world.globals->ticker);
+                    npc.set_data(SR_SLOWTIME, globals()->ticker);
                 } else {
                     npc.set_data(SR_SLOWTIME, 0);
                 }
@@ -644,7 +643,7 @@ int StunrunBrain::high(Character npc) const
         {
             if (abs(npc->x - 217) + abs(npc->y - 349) < 3) {
                 npc.set_data(SR_STATE, 0);
-                npc.set_data(SR_HOMETIME, world.globals->ticker);
+                npc.set_data(SR_HOMETIME, globals()->ticker);
                 npc->data[SR_RUNS]++;
             } else {
                 npc->goto_x = 217;
@@ -656,16 +655,16 @@ int StunrunBrain::high(Character npc) const
     //	Character(cn).speak("state=%d", Character(cn)->data[SR_STATE]);
 
     for (n = 0; n < 20; n++) {
-        if (npc.data(n + 50) + TICKS * 2 < world.globals->ticker) {
+        if (npc.data(n + 50) + TICKS * 2 < globals()->ticker) {
             npc.set_data(n, 0); // erase all chars we saw
         }
     }
     for (n = 30; n < 35; n++) {
-        if (npc.data(n + 5) + TICKS * 2 < world.globals->ticker) {
+        if (npc.data(n + 5) + TICKS * 2 < globals()->ticker) {
             npc.set_data(n, 0); // erase all fellows that got hit
         }
     }
-    if (npc.data(SR_ATTACKTIME) + TICKS * 2 < world.globals->ticker) {
+    if (npc.data(SR_ATTACKTIME) + TICKS * 2 < globals()->ticker) {
         npc.set_data(SR_ATTACKER, 0); // forget who hit us
     }
     return 0;

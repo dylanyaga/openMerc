@@ -190,11 +190,10 @@ void god_info(Character cn, Character co)
     if (co.is_player() && co.is_purple() && co->data[CHD_ATTACKTIME]) {
         if (cn.is_imp() &&
             (Character(co.data(CHD_ATTACKVICT)).sane() && Character(co.data(CHD_ATTACKVICT)).is_player())) {
-            cn.log(0, "Last PvP attack: %s, against %s.\n",
-                   ago_string(world.globals->ticker - co->data[CHD_ATTACKTIME]),
+            cn.log(0, "Last PvP attack: %s, against %s.\n", ago_string(globals()->ticker - co->data[CHD_ATTACKTIME]),
                    Character(co->data[CHD_ATTACKVICT])->name);
         } else {
-            cn.log(0, "Last PvP attack: %s.\n", ago_string(world.globals->ticker - co->data[CHD_ATTACKTIME]));
+            cn.log(0, "Last PvP attack: %s.\n", ago_string(globals()->ticker - co->data[CHD_ATTACKTIME]));
         }
     }
     if (cn.is_imp() || cn.is_usurp()) {
@@ -218,7 +217,7 @@ void god_info(Character cn, Character co)
                co->total_online_time / (TICKS * 60) % 60, co->total_online_time / (TICKS) % 60);
 
         if ((co.sane() && !co.is_player()) && co->data[NPD_DIEAT]) {
-            t = co->data[NPD_DIEAT] - world.globals->ticker;
+            t = co->data[NPD_DIEAT] - globals()->ticker;
             t /= TICKS;
             cn.log(3, "Will self destruct in %dm %ds.\n", t / 60, t % 60);
         }
@@ -455,16 +454,16 @@ void god_top(Character cn)
 {
     cn.log(1, "Only partially implemented.\n");
 
-    cn.log(1, "Today is the %d%s%s%s%s day of the Year %d. It is %d:%02d Astonian Standard Time.\n",
-           world.globals->mdday, world.globals->mdday == 1 ? "st" : "", world.globals->mdday == 2 ? "nd" : "",
-           world.globals->mdday == 3 ? "rd" : "", world.globals->mdday > 3 ? "th" : "", world.globals->mdyear,
-           world.globals->mdtime / 3600, (world.globals->mdtime / 60) % 60);
+    cn.log(1, "Today is the %d%s%s%s%s day of the Year %d. It is %d:%02d Astonian Standard Time.\n", globals()->mdday,
+           globals()->mdday == 1 ? "st" : "", globals()->mdday == 2 ? "nd" : "", globals()->mdday == 3 ? "rd" : "",
+           globals()->mdday > 3 ? "th" : "", globals()->mdyear, globals()->mdtime / 3600,
+           (globals()->mdtime / 60) % 60);
 
-    if ((world.globals->mdday % 28) + 1 == 1) {
+    if ((globals()->mdday % 28) + 1 == 1) {
         cn.log(1, "New Moon tonight!\n");
-    } else if ((world.globals->mdday % 28) + 1 < 14) {
+    } else if ((globals()->mdday % 28) + 1 < 14) {
         cn.log(1, "The Moon is growing.\n");
-    } else if ((world.globals->mdday % 28) + 1 == 15) {
+    } else if ((globals()->mdday % 28) + 1 == 15) {
         cn.log(1, "Full Moon tonight!\n");
     } else {
         cn.log(1, "The moon is dwindling.\n");
@@ -880,8 +879,8 @@ int god_thrall(Character cn, char *spec1, char *spec2)
 
     /* tricky: make thrall act like a ghost companion */
     Character(ct)->temp = CT_COMPANION;
-    Character(ct)->data[NPD_DIEAT] = world.globals->ticker + 7 * 24 * 3600 * TICKS; // die in one week if not otherwise
-    Character(ct)->data[CHD_GROUP] = 65536 + cn.nr();                               // set group
+    Character(ct)->data[NPD_DIEAT] = globals()->ticker + 7 * 24 * 3600 * TICKS; // die in one week if not otherwise
+    Character(ct)->data[CHD_GROUP] = 65536 + cn.nr();                           // set group
     Character(ct)->data[NPD_HELPGROUP] = 65536 + cn.nr(); // protect all other members of this group
 
     /* make thrall harmless */
@@ -1654,7 +1653,7 @@ void god_set_gflag(Character cn, int flag)
 {
     const char *ptr = "unknown";
 
-    world.globals->flags ^= flag;
+    globals()->flags ^= flag;
 
     switch (flag) {
     case GF_LOOTING:
@@ -1675,8 +1674,8 @@ void god_set_gflag(Character cn, int flag)
         break;
     }
 
-    chlog(cn.nr(), "IMP: set %s (%X) to %s", ptr, flag, (world.globals->flags & flag) ? "on" : "off");
-    cn.log(3, "Set %s to %s.\n", ptr, (world.globals->flags & flag) ? "on" : "off");
+    chlog(cn.nr(), "IMP: set %s (%X) to %s", ptr, flag, (globals()->flags & flag) ? "on" : "off");
+    cn.log(3, "Set %s to %s.\n", ptr, (globals()->flags & flag) ? "on" : "off");
 }
 
 /* toggle purple (PK) status */
@@ -2078,7 +2077,7 @@ void god_grolm_info(Character cn)
                    ? states[Character(co)->data[SR_STATE]]
                    : "unknown",
            Character(co)->data[SR_RUNS],
-           (double)(world.globals->ticker - Character(co)->data[SR_HOMETIME]) / (TICKS * 60.0), co);
+           (double)(globals()->ticker - Character(co)->data[SR_HOMETIME]) / (TICKS * 60.0), co);
 }
 
 void god_grolm_start(Character cn)

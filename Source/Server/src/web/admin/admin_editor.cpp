@@ -57,19 +57,19 @@ struct EditKind {
 
 unsigned char *chars_base(void)
 {
-    return (unsigned char *)world.chars.data();
+    return (unsigned char *)game().world.chars.data();
 }
 unsigned char *items_base(void)
 {
-    return (unsigned char *)world.items.data();
+    return (unsigned char *)game().world.items.data();
 }
 unsigned char *ctemp_base(void)
 {
-    return (unsigned char *)world.char_templates.data();
+    return (unsigned char *)game().world.char_templates.data();
 }
 unsigned char *itemp_base(void)
 {
-    return (unsigned char *)world.item_templates.data();
+    return (unsigned char *)game().world.item_templates.data();
 }
 
 const EditKind kinds[] = {
@@ -802,7 +802,7 @@ void route_delete(const httplib::Request &req, httplib::Response &res)
         c.before = record_json(*k, id);
         k->base()[(size_t)id * k->size] = USE_EMPTY;
         if (is_char(*k) && (CharTemplate(id)->flags & CF_RESPAWN)) {
-            world.globals->reset_char = id; /* as acct.cgi did */
+            globals()->reset_char = id; /* as acct.cgi did */
         }
         return ApiReply{200, "{\"ok\":true}"};
     });

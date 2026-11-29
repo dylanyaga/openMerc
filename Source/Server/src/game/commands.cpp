@@ -70,7 +70,7 @@ void do_balance(Character cn)
 
 void do_become_purple(Character cn)
 {
-    if (world.globals->ticker - cn->data[CHD_PURPLEASKED] < TICKS * 60 && !(cn->kindred & KIN_PURPLE)) {
+    if (globals()->ticker - cn->data[CHD_PURPLEASKED] < TICKS * 60 && !(cn->kindred & KIN_PURPLE)) {
         cn.log(0, " \n");
         cn.log(0, "You feel a god leave you. You feel alone. Scared. Unprotected.\n");
         cn.log(0, " \n");
@@ -102,7 +102,7 @@ void do_become_skua(Character cn)
         cn.log(0, "Hmm. Nothing happened.\n");
         return;
     } else {
-        days = (world.globals->ticker - cn->data[CHD_ATTACKTIME]) / (60 * TICKS) / 60 / 24;
+        days = (globals()->ticker - cn->data[CHD_ATTACKTIME]) / (60 * TICKS) / 60 / 24;
         if (days < 30) {
             cn.log(0, "You have %u days of penance left.\n", 30 - days);
             return;
@@ -824,22 +824,22 @@ void do_respawn(Character cn, Character co)
         cn.log(0, "That template number is a bit strange, don't you think so, dude?\n");
         return;
     }
-    world.globals->reset_char = co.nr();
+    globals()->reset_char = co.nr();
 }
 
 void do_stat(Character cn)
 {
-    cn.log(2, "items: %d/%d\n", world.globals->item_cnt, MAXITEM);
-    cn.log(2, "chars: %d/%d\n", world.globals->character_cnt, MAXCHARS);
-    cn.log(2, "effes: %d/%d\n", world.globals->effect_cnt, MAXEFFECT);
+    cn.log(2, "items: %d/%d\n", globals()->item_cnt, MAXITEM);
+    cn.log(2, "chars: %d/%d\n", globals()->character_cnt, MAXCHARS);
+    cn.log(2, "effes: %d/%d\n", globals()->effect_cnt, MAXEFFECT);
 
-    cn.log(2, "newmoon=%d\n", world.globals->newmoon);
-    cn.log(2, "fullmoon=%d\n", world.globals->fullmoon);
-    cn.log(2, "mdday=%d (%%28=%d)\n", world.globals->mdday, world.globals->mdday % 28);
+    cn.log(2, "newmoon=%d\n", globals()->newmoon);
+    cn.log(2, "fullmoon=%d\n", globals()->fullmoon);
+    cn.log(2, "mdday=%d (%%28=%d)\n", globals()->mdday, globals()->mdday % 28);
 
-    cn.log(2, "mayhem=%s, looting=%s, close=%s, cap=%s, speedy=%s\n", world.globals->flags & GF_MAYHEM ? "yes" : "no",
-           world.globals->flags & GF_LOOTING ? "yes" : "no", world.globals->flags & GF_CLOSEENEMY ? "yes" : "no",
-           world.globals->flags & GF_CAP ? "yes" : "no", world.globals->flags & GF_SPEEDY ? "yes" : "no");
+    cn.log(2, "mayhem=%s, looting=%s, close=%s, cap=%s, speedy=%s\n", globals()->flags & GF_MAYHEM ? "yes" : "no",
+           globals()->flags & GF_LOOTING ? "yes" : "no", globals()->flags & GF_CLOSEENEMY ? "yes" : "no",
+           globals()->flags & GF_CAP ? "yes" : "no", globals()->flags & GF_SPEEDY ? "yes" : "no");
 }
 
 void do_stell(Character cn, char *text)

@@ -351,7 +351,7 @@ bool open_world(void)
 
 bool is_placed(int in)
 {
-    const struct item &x = world.items[in];
+    const struct item &x = game().world.items[in];
 
     return x.used != USE_EMPTY && x.carried == 0 && (x.x || x.y);
 }
@@ -384,7 +384,7 @@ int cmd_dump_content(const char *dir_arg)
 
     bool ok = true;
     for (int n = 0; n < MAXTCHARS && ok; n++) {
-        const struct character &c = world.char_templates[n];
+        const struct character &c = game().world.char_templates[n];
 
         if (c.used == USE_EMPTY) {
             continue;
@@ -395,7 +395,7 @@ int cmd_dump_content(const char *dir_arg)
         counts[0]++;
     }
     for (int n = 0; n < MAXTITEM && ok; n++) {
-        const struct item &x = world.item_templates[n];
+        const struct item &x = game().world.item_templates[n];
 
         if (x.used == USE_EMPTY) {
             continue;
@@ -406,7 +406,7 @@ int cmd_dump_content(const char *dir_arg)
         counts[1]++;
     }
     for (int n = 1; n < MAXITEM && ok; n++) {
-        const struct item &x = world.items[n];
+        const struct item &x = game().world.items[n];
 
         if (!is_placed(n)) {
             continue;
@@ -428,7 +428,7 @@ int cmd_dump_content(const char *dir_arg)
                 std::string row[3] = {"  [", "  [", "  ["};
 
                 for (int x = 0; x < CHUNK; x++) {
-                    const struct map &m = world.map[(size_t)(cx * CHUNK + x) + (size_t)(cy * CHUNK + y) * MAPX];
+                    const struct map &m = game().world.map[(size_t)(cx * CHUNK + x) + (size_t)(cy * CHUNK + y) * MAPX];
                     unsigned long long v[3] = {m.sprite, m.fsprite, m.flags & BUILT_FLAGS};
 
                     for (int l = 0; l < 3; l++) {
@@ -575,7 +575,7 @@ int cmd_load_content(const char *dir_arg)
         return 1;
     }
     for (auto &kv : placed) {
-        if (world.items[kv.first].used != USE_EMPTY && !is_placed((int)kv.first)) {
+        if (game().world.items[kv.first].used != USE_EMPTY && !is_placed((int)kv.first)) {
             fprintf(stderr, "merc-server: %s: item %zu is in use elsewhere (carried); give the file a free number\n",
                     files[2][kv.first].c_str(), kv.first);
             storage().close();
@@ -586,7 +586,7 @@ int cmd_load_content(const char *dir_arg)
     /* templates: the files are the templates in use */
     int t_changed = 0, t_deleted = 0;
     for (int n = 0; n < MAXTCHARS; n++) {
-        struct character &c = world.char_templates[n];
+        struct character &c = game().world.char_templates[n];
         auto it = ctemps.find((size_t)n);
 
         if (it != ctemps.end()) {
@@ -598,7 +598,7 @@ int cmd_load_content(const char *dir_arg)
         }
     }
     for (int n = 0; n < MAXTITEM; n++) {
-        struct item &x = world.item_templates[n];
+        struct item &x = game().world.item_templates[n];
         auto it = itemps.find((size_t)n);
 
         if (it != itemps.end()) {
@@ -619,7 +619,7 @@ int cmd_load_content(const char *dir_arg)
 
         for (int y = 0; y < CHUNK; y++) {
             for (int x = 0; x < CHUNK; x++) {
-                struct map &m = world.map[(size_t)(cx * CHUNK + x) + (size_t)(cy * CHUNK + y) * MAPX];
+                struct map &m = game().world.map[(size_t)(cx * CHUNK + x) + (size_t)(cy * CHUNK + y) * MAPX];
                 size_t t = (size_t)(y * CHUNK + x);
                 unsigned short sprite = it != chunks.end() ? (unsigned short)it->second.sprite[t] : 0;
                 unsigned short fsprite = it != chunks.end() ? (unsigned short)it->second.fsprite[t] : 0;
@@ -640,18 +640,18 @@ int cmd_load_content(const char *dir_arg)
     int i_changed = 0, i_removed = 0;
     for (int n = 1; n < MAXITEM; n++) {
         if (is_placed(n) && !placed.count((size_t)n)) {
-            struct item &x = world.items[n];
+            struct item &x = game().world.items[n];
             size_t m = (size_t)x.x + (size_t)x.y * MAPX;
 
-            if (world.map[m].it == (unsigned int)n) {
-                world.map[m].it = 0;
+            if (game().world.map[m].it == (unsigned int)n) {
+                game().world.map[m].it = 0;
             }
             x.used = USE_EMPTY;
             i_removed++;
         }
     }
     for (auto &kv : placed) {
-        struct item &x = world.items[kv.first];
+        struct item &x = game().world.items[kv.first];
         size_t to = (size_t)kv.second.x + (size_t)kv.second.y * MAPX;
 
         if (memcmp(&x, &kv.second, sizeof(x)) == 0) {
@@ -660,12 +660,12 @@ int cmd_load_content(const char *dir_arg)
         if (x.used != USE_EMPTY) {
             size_t from = (size_t)x.x + (size_t)x.y * MAPX;
 
-            if (from != to && world.map[from].it == (unsigned int)kv.first) {
-                world.map[from].it = 0; /* moved */
+            if (from != to && game().world.map[from].it == (unsigned int)kv.first) {
+                game().world.map[from].it = 0; /* moved */
             }
         }
         x = kv.second;
-        world.map[to].it = (unsigned int)kv.first;
+        game().world.map[to].it = (unsigned int)kv.first;
         i_changed++;
     }
     if (i_changed || i_removed || m_changed) {

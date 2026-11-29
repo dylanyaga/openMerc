@@ -31,7 +31,7 @@ int Character::go_to(int x, int y, int flag, int x2, int y2) const
         return -1;
     }
 
-    if (cn->unreach > world.globals->ticker && cn->unreachx == x && cn->unreachy == y) {
+    if (cn->unreach > globals()->ticker && cn->unreachx == x && cn->unreachy == y) {
         return -1;
     }
 
@@ -40,7 +40,7 @@ int Character::go_to(int x, int y, int flag, int x2, int y2) const
     game().profiler.stop(1, prof);
 
     if (dir == -1) {
-        cn->unreach = world.globals->ticker + TICKS;
+        cn->unreach = globals()->ticker + TICKS;
         cn->unreachx = x;
         cn->unreachy = y;
         return -1;

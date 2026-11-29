@@ -40,7 +40,7 @@ static_assert(MAPX % MAP_CHUNK == 0 && MAPY % MAP_CHUNK == 0, "the map must be w
 
 unsigned char *map_bytes(void)
 {
-    return (unsigned char *)world.map.data();
+    return (unsigned char *)game().world.map.data();
 }
 
 /* the byte offset of row r (0..31) of chunk (cx, cy) in the map */

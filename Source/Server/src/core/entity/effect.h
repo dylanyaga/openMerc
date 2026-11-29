@@ -1,5 +1,5 @@
 /*
- * Effect: a handle on an effect record (world.effects, struct effect in
+ * Effect: a handle on an effect record (game_world().effects, struct effect in
  * data.h; types FX_*, data slots FXD_* in effects.h). Effect 0 is "none":
  * every loop over the effects runs 1..MAXEFFECT-1. See core/entity.h.
  */
@@ -34,11 +34,11 @@ class Effect {
 
     struct effect &rec() const
     {
-        return world.effects[id_.value];
+        return game_world().effects[id_.value];
     }
     struct effect *operator->() const
     {
-        return &world.effects[id_.value];
+        return &game_world().effects[id_.value];
     }
 
     constexpr bool sane() const

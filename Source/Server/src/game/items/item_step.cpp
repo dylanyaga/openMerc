@@ -310,7 +310,7 @@ int ArenaGateKind::step(Character c, Item it) const
         return -1;
     }
 
-    monster.set_data(NPD_DIEAT, world.globals->ticker + TICKS * 60 * 5);
+    monster.set_data(NPD_DIEAT, globals()->ticker + TICKS * 60 * 5);
 
     monster.take(Item::create(IT_ARENANOTE));
 

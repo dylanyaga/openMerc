@@ -363,10 +363,10 @@ void Character::regenerate() const
 
     prof = game().profiler.start();
 
-    if (((world.globals->flags & GF_MAYHEM) || world.globals->newmoon) && (c->flags & (CF_PLAYER))) {
+    if (((globals()->flags & GF_MAYHEM) || globals()->newmoon) && (c->flags & (CF_PLAYER))) {
         moonmult = 10;
     }
-    if (world.globals->fullmoon && (c->flags & (CF_PLAYER))) {
+    if (globals()->fullmoon && (c->flags & (CF_PLAYER))) {
         moonmult = 40;
     }
 

@@ -153,7 +153,7 @@ void Character::die(Character cn) const
             if (cn->kindred & KIN_PURPLE) {
                 cn.log(1, "Ahh, that felt good!\n");
             } else {
-                cn->data[CHD_PURPLEASKED] = world.globals->ticker;
+                cn->data[CHD_PURPLEASKED] = globals()->ticker;
                 cn.log(0, "So, you want to be a player killer, right?\n");
                 cn.log(0, "To join the purple one and be a killer, type #purple now.\n");
                 fx_add_effect(FX_GOODMAGIC, 0, cn->x, cn->y, 0);
@@ -245,16 +245,16 @@ void Character::die(Character cn) const
         } else {
             co->data[CHD_KILLEDBY] = 0;
         }
-        co->data[CHD_DEATHDATE] = world.globals->mdday + world.globals->mdyear * 300;
+        co->data[CHD_DEATHDATE] = globals()->mdday + globals()->mdyear * 300;
         co->data[CHD_DEATHAREA] = co->x + co->y * MAPX;
     }
 
     co.forget_as_enemy();
 
     if (co->flags & (CF_PLAYER)) {
-        world.globals->players_died++;
+        globals()->players_died++;
     } else {
-        world.globals->npcs_died++;
+        globals()->npcs_died++;
     }
 
     // remember template if we're to respawn this char
@@ -923,7 +923,7 @@ void Character::attack(Character co, int surround) const
     s1 = cn.fight_skill();
     s2 = co.fight_skill();
 
-    if (world.globals->flags & GF_MAYHEM) {
+    if (globals()->flags & GF_MAYHEM) {
         if (!(cn->flags & CF_PLAYER)) {
             s1 += 10;
         }
@@ -1311,6 +1311,6 @@ void Character::remember_pvp(Character co) const
         return;
     }
 
-    cn->data[CHD_ATTACKTIME] = world.globals->ticker;
+    cn->data[CHD_ATTACKTIME] = globals()->ticker;
     cn->data[CHD_ATTACKVICT] = co.nr();
 }

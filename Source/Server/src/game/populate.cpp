@@ -684,23 +684,23 @@ void Populator::tick(void)
 {
     int nr;
 
-    if (world.globals->ticker - last_reset >= RESETTICKER) // reset one character per minute
+    if (globals()->ticker - last_reset >= RESETTICKER) // reset one character per minute
     {
-        nr = (world.globals->ticker / RESETTICKER) % MAXTCHARS;
+        nr = (globals()->ticker / RESETTICKER) % MAXTCHARS;
         if (nr > 0 && nr < MAXTCHARS) // yes, we're paranoid :)
         {
             reset_char(nr);
         }
-        last_reset = world.globals->ticker;
+        last_reset = globals()->ticker;
     }
 
-    if (world.globals->reset_char) {
-        reset_char(world.globals->reset_char);
-        world.globals->reset_char = 0;
+    if (globals()->reset_char) {
+        reset_char(globals()->reset_char);
+        globals()->reset_char = 0;
     }
-    if (world.globals->reset_item) {
-        reset_item(world.globals->reset_item);
-        world.globals->reset_item = 0;
+    if (globals()->reset_item) {
+        reset_item(globals()->reset_item);
+        globals()->reset_item = 0;
     }
 }
 
@@ -757,22 +757,22 @@ void Populator::wipe(void)
         Effect(n)->used = USE_EMPTY;
     }
 
-    world.globals->players_created = 0;
-    world.globals->npcs_created = 0;
-    world.globals->players_died = 0;
-    world.globals->npcs_died = 0;
-    world.globals->expire_cnt = 0;
-    world.globals->expire_run = 0;
-    world.globals->gc_cnt = 0;
-    world.globals->gc_run = 0;
-    world.globals->lost_cnt = 0;
-    world.globals->lost_run = 0;
-    world.globals->reset_char = 0;
-    world.globals->reset_item = 0;
-    world.globals->total_online_time = 0;
-    world.globals->uptime = 0;
+    globals()->players_created = 0;
+    globals()->npcs_created = 0;
+    globals()->players_died = 0;
+    globals()->npcs_died = 0;
+    globals()->expire_cnt = 0;
+    globals()->expire_run = 0;
+    globals()->gc_cnt = 0;
+    globals()->gc_run = 0;
+    globals()->lost_cnt = 0;
+    globals()->lost_run = 0;
+    globals()->reset_char = 0;
+    globals()->reset_item = 0;
+    globals()->total_online_time = 0;
+    globals()->uptime = 0;
     for (n = 0; n < 24; n++) {
-        world.globals->online_per_hour[n] = 0;
+        globals()->online_per_hour[n] = 0;
     }
 }
 

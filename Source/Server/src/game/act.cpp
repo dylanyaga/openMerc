@@ -866,7 +866,7 @@ void Character::act_idle() const
 {
     Character cn = *this;
 
-    if ((world.globals->ticker & 15) == (cn.nr() & 15)) {
+    if ((globals()->ticker & 15) == (cn.nr() & 15)) {
         game().map.area_notify(cn, Character(), cn->x, cn->y, NT_SEE, cn.nr(), 0, 0, 0);
     }
 }

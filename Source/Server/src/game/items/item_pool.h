@@ -1,5 +1,5 @@
 /*
- * The item pool: where new items go in world.items. A short list of item
+ * The item pool: where new items go in game().world.items. A short list of item
  * numbers known to be free is kept, so most new items don't need a search;
  * when the list has run out, the next search refills it from the start of
  * the array.
@@ -18,7 +18,7 @@ class ItemPool {
     void init(void);
 
     /* a free item number, now no longer on the list; none (0) when
-	   world.items is full. The item stays USE_EMPTY: the caller fills it. */
+	   game().world.items is full. The item stays USE_EMPTY: the caller fills it. */
     Item take(void);
 
   private:

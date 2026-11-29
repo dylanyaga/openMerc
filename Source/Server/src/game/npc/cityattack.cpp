@@ -157,8 +157,8 @@ int CityAttackBrain::high(Character npc) const
             }
         }
 
-        if (co && world.globals->ticker > npc.data(NPD_STUNTIME) && npc.try_spell(Character(co), SK_STUN)) {
-            npc.set_data(NPD_STUNTIME, world.globals->ticker + npc->skill[SK_STUN][5] + 18 * 8);
+        if (co && globals()->ticker > npc.data(NPD_STUNTIME) && npc.try_spell(Character(co), SK_STUN)) {
+            npc.set_data(NPD_STUNTIME, globals()->ticker + npc->skill[SK_STUN][5] + 18 * 8);
             return 1;
         }
         if (npc->a_mana > 75000 && npc.try_spell(npc, SK_BLESS)) {
@@ -179,9 +179,8 @@ int CityAttackBrain::high(Character npc) const
         if (co && npc.try_spell(Character(co), SK_CURSE)) {
             return 1;
         }
-        if (co && world.globals->ticker > npc.data(NPD_GHOSTTIME) + TICKS * 10 &&
-            npc.try_spell(Character(co), SK_GHOST)) {
-            npc.set_data(NPD_GHOSTTIME, world.globals->ticker);
+        if (co && globals()->ticker > npc.data(NPD_GHOSTTIME) + TICKS * 10 && npc.try_spell(Character(co), SK_GHOST)) {
+            npc.set_data(NPD_GHOSTTIME, globals()->ticker);
             return 1;
         }
 
@@ -248,7 +247,7 @@ static int npc_moveto(Character cn, int x, int y)
 
 static int npc_cityattack_wait(Character cn)
 {
-    if ((world.globals->mdtime % 28800) < 20) {
+    if ((globals()->mdtime % 28800) < 20) {
         return 1;
     }
 

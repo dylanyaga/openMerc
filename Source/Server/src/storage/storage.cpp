@@ -41,12 +41,12 @@ bool SqliteStorage::open()
              db_file());
         return false;
     }
-    if (!world.create()) {
+    if (!game().world.create()) {
         return false;
     }
     if (!s_->db.open(db_file(), false)) {
         xlog("ERROR: storage: cannot open %s: %s", db_file(), s_->db.error().c_str());
-        world.close();
+        game().world.close();
         return false;
     }
     if (!db_migrate(s_->db, msg)) {
@@ -123,7 +123,7 @@ void SqliteStorage::describe(char *buf, size_t size) const
 
 void SqliteStorage::close()
 {
-    if (s_->writer.running() && world.is_open()) {
+    if (s_->writer.running() && game().world.is_open()) {
         snapshot();
         s_->writer.stop();
         char buf[200];
@@ -134,7 +134,7 @@ void SqliteStorage::close()
     s_->writer.stop();
     s_->tables.clear();
     s_->db.close();
-    world.close();
+    game().world.close();
 }
 
 static SqliteStorage sqlite_storage;

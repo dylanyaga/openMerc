@@ -115,7 +115,7 @@ int admin_respawn(const char *what, bool server_running, std::string &msg)
         return 1;
     }
 
-    world.globals->reset_char = n;
+    globals()->reset_char = n;
     snprintf(buf, sizeof(buf), "Template %d (%s) will be reset%s.", n, CharTemplate(n)->name,
              server_running ? "" : " when the server next runs");
     msg = buf;
@@ -304,10 +304,10 @@ int cmd_import_dat(const char *dir)
         fprintf(stderr, "merc-server: %s\n", msg.c_str());
         return 1;
     }
-    if (!world.read_image(dir)) {
+    if (!game().world.read_image(dir)) {
         return 1;
     }
-    world.globals->flags &= ~GF_DIRTY; /* the database starts clean */
+    globals()->flags &= ~GF_DIRTY; /* the database starts clean */
     WorldTables tables = world_tables();
 
     game().bans.read_old_file(); /* none = no bans */
@@ -316,7 +316,7 @@ int cmd_import_dat(const char *dir)
         msg = "stored in " + db.path() + " from " + dir + ": " + world_counts() +
               ", the templates, the map and the globals";
     }
-    world.close();
+    game().world.close();
     fprintf(ok ? stdout : stderr, "%s%s\n", ok ? "" : "merc-server: ", msg.c_str());
     return ok ? 0 : 1;
 }

@@ -12,6 +12,11 @@
 
 #include "doctest.h"
 
+/* the tests reach records directly as world.chars[cn] etc.: their own name
+   for game().world (game code uses the handles and globals()) */
+class World;
+extern World &world;
+
 namespace fs = std::filesystem;
 
 /* the game records are packed: doctest's CHECK binds a reference to its left

@@ -61,7 +61,7 @@ void LoginFlow::ask_new(Connection &c) const
 
     c.challenge = tmp;
     c.state = LoginState::new_challenge;
-    c.lasttick = world.globals->ticker;
+    c.lasttick = globals()->ticker;
 
     buf[0] = SV_CHALLENGE;
     put_u32(buf + 1, tmp);
@@ -85,7 +85,7 @@ void LoginFlow::ask_existing(Connection &c) const
 
     c.challenge = tmp;
     c.state = LoginState::login_challenge;
-    c.lasttick = world.globals->ticker;
+    c.lasttick = globals()->ticker;
 
     buf[0] = SV_CHALLENGE;
     put_u32(buf + 1, tmp);
@@ -121,15 +121,15 @@ void LoginFlow::answer(Connection &c) const
     switch (c.state) {
     case LoginState::new_challenge:
         c.state = LoginState::newlogin;
-        c.lasttick = world.globals->ticker;
+        c.lasttick = globals()->ticker;
         break;
     case LoginState::login_challenge:
         c.state = LoginState::login;
-        c.lasttick = world.globals->ticker;
+        c.lasttick = globals()->ticker;
         break;
     case LoginState::challenge:
         c.state = LoginState::normal;
-        c.lasttick = world.globals->ticker;
+        c.lasttick = globals()->ticker;
         c.ltick = 0;
         break;
     default:
@@ -141,7 +141,7 @@ void LoginFlow::answer(Connection &c) const
 
 void LoginFlow::check_idle(Connection &c) const
 {
-    if (world.globals->ticker - c.lasttick > TICKS * 60) {
+    if (globals()->ticker - c.lasttick > TICKS * 60) {
         plog(c.nr(), "Idle too long (protocol level)");
         log_out(Character(c.usnr), c.nr(), LO_IDLE);
     }
@@ -149,7 +149,7 @@ void LoginFlow::check_idle(Connection &c) const
         return;
     }
 
-    if (world.globals->ticker - c.lasttick2 > TICKS * 60 * 15) {
+    if (globals()->ticker - c.lasttick2 > TICKS * 60 * 15) {
         plog(c.nr(), "Idle too long (player level)");
         log_out(Character(c.usnr), c.nr(), LO_IDLE);
     }
@@ -197,8 +197,8 @@ void LoginFlow::create_character(Connection &c) const
         csend(c.nr(), buf, 16);
 
         c.state = LoginState::newcap;
-        c.lasttick = world.globals->ticker;
-        c.lasttick2 = world.globals->ticker;
+        c.lasttick = globals()->ticker;
+        c.lasttick2 = globals()->ticker;
         return;
     }
     temp = c.race;
@@ -218,7 +218,7 @@ void LoginFlow::create_character(Connection &c) const
     ch->points_tot = 0;
     ch->luck = 205;
 
-    world.globals->players_created++;
+    globals()->players_created++;
 
     if (!ch.place_near(ch->temple_x, ch->temple_y, ch->temple_x, ch->temple_y)) {
         if (!ch.place_near(ch->temple_x + 3, ch->temple_y, ch->temple_x, ch->temple_y)) {
@@ -253,7 +253,7 @@ void LoginFlow::create_character(Connection &c) const
     csend(c.nr(), buf, 16);
 
     c.state = LoginState::normal;
-    c.lasttick = world.globals->ticker;
+    c.lasttick = globals()->ticker;
     c.ltick = 0;
     c.ticker_started = 1;
 
@@ -346,8 +346,8 @@ void LoginFlow::log_in(Connection &c) const
         csend(c.nr(), buf, 16);
 
         c.state = LoginState::cap;
-        c.lasttick = world.globals->ticker;
-        c.lasttick2 = world.globals->ticker;
+        c.lasttick = globals()->ticker;
+        c.lasttick2 = globals()->ticker;
         return;
     }
 
@@ -358,7 +358,7 @@ void LoginFlow::log_in(Connection &c) const
     }
 
     c.state = LoginState::normal;
-    c.lasttick = world.globals->ticker;
+    c.lasttick = globals()->ticker;
     c.ltick = 0;
     c.ticker_started = 1;
 
@@ -491,7 +491,7 @@ void LoginFlow::log_out(Character who, int nr, int reason) const
                 in = Item::create(IT_LAGSCROLL).nr();
                 Item(in)->data[IDD_TSCROLL_X] = who->x;
                 Item(in)->data[IDD_TSCROLL_Y] = who->y;
-                Item(in)->data[IDD_TSCROLL_LAGTIME] = world.globals->ticker;
+                Item(in)->data[IDD_TSCROLL_LAGTIME] = globals()->ticker;
                 if (in) {
                     who.take(Item(in));
                 }
@@ -552,14 +552,14 @@ void LoginFlow::log_out(Character who, int nr, int reason) const
 
 void LoginFlow::step(Connection &c) const
 {
-    if (world.globals->ticker - c.lasttick > TICKS * 15 && c.state == LoginState::exit) {
+    if (globals()->ticker - c.lasttick > TICKS * 15 && c.state == LoginState::exit) {
         close(c.sock);
         plog(c.nr(), "Connection closed (LoginState::exit)");
         c.sock = 0;
         deflateEnd(&c.zs);
     }
 
-    if (world.globals->ticker - c.lasttick > TICKS * 60) {
+    if (globals()->ticker - c.lasttick > TICKS * 60) {
         plog(c.nr(), "Idle timeout");
         log_out(Character(0), c.nr(), LO_IDLE);
     }
@@ -573,12 +573,12 @@ void LoginFlow::step(Connection &c) const
         break;
 
     case LoginState::newcap:
-        if (world.globals->ticker - c.lasttick > TICKS * 10) {
+        if (globals()->ticker - c.lasttick > TICKS * 10) {
             c.state = LoginState::newlogin;
         }
         break;
     case LoginState::cap:
-        if (world.globals->ticker - c.lasttick > TICKS * 10) {
+        if (globals()->ticker - c.lasttick > TICKS * 10) {
             c.state = LoginState::login;
         }
         break;
@@ -596,16 +596,16 @@ void LoginFlow::step(Connection &c) const
     }
 }
 
-#define CAP (world.globals->cap)
+#define CAP (globals()->cap)
 
 void LoginFlow::set_limit(Character who, int limit) const
 {
     if (!limit) {
-        world.globals->flags &= ~GF_CAP;
+        globals()->flags &= ~GF_CAP;
         who.log(2, "Removed cap, old setting was at %d\n", CAP);
     } else {
-        world.globals->flags |= GF_CAP;
-        world.globals->cap = limit;
+        globals()->flags |= GF_CAP;
+        globals()->cap = limit;
         who.log(2, "Enabled cap, setting to %d\n", CAP);
     }
 }
@@ -615,7 +615,7 @@ int LoginFlow::queue_place(Character who, Connection &c) const
     int cn = who.nr();
     int n, place, qsize = 0;
 
-    if (!(world.globals->flags & GF_CAP)) {
+    if (!(globals()->flags & GF_CAP)) {
         return 0; // no cap if feature is turned off
     }
     if (cn && (who->flags & (CF_GOD))) {
@@ -670,9 +670,9 @@ int LoginFlow::queue_place(Character who, Connection &c) const
         qsize++;
     }
 
-    world.globals->queuesize = qsize + world.globals->players_online - CAP;
+    globals()->queuesize = qsize + globals()->players_online - CAP;
 
-    if (world.globals->players_online + place <= CAP) {
+    if (globals()->players_online + place <= CAP) {
         return 0;
     }
 
@@ -684,7 +684,7 @@ void LoginFlow::leave(int nr) const
     int cn;
 
     game().net.connection(nr).state = LoginState::exit;
-    game().net.connection(nr).lasttick = world.globals->ticker;
+    game().net.connection(nr).lasttick = globals()->ticker;
 
     cn = game().net.connection(nr).usnr;
     if (cn && cn > 0 && cn < MAXCHARS && Character(cn)->player == nr) {

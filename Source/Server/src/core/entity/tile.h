@@ -1,5 +1,5 @@
 /*
- * Tile: a handle on a map tile (world.map, struct map in data.h), the
+ * Tile: a handle on a map tile (game_world().map, struct map in data.h), the
  * index m = x + y * MAPX (XY2M). Unlike the other handles, 0 is a real
  * tile (0,0); sane() checks the index, at(x, y) builds one from
  * coordinates (check SANEXY first where they may be off the map).
@@ -41,11 +41,11 @@ class Tile {
 
     struct map &rec() const
     {
-        return world.map[m_];
+        return game_world().map[m_];
     }
     struct map *operator->() const
     {
-        return &world.map[m_];
+        return &game_world().map[m_];
     }
 
     bool has(unsigned long long flag) const
@@ -70,9 +70,9 @@ class Tile {
     int daylight() const
     {
         if (!has(MF_INDOORS)) {
-            return world.globals->dlight;
+            return globals()->dlight;
         }
-        return (world.globals->dlight * rec().dlight) / 256;
+        return (globals()->dlight * rec().dlight) / 256;
     }
 
     /* whether a character may step onto it: no one there or arriving, no

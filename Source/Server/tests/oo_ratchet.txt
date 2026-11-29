@@ -4,12 +4,7 @@ src/app/game_log.cpp intcn 1
 src/app/game_log.h intcn 1
 src/app/serve.cpp static 1
 src/app/sim.cpp player 1
-src/core/entity/character.h chars 2
 src/core/entity/character.h intcn 1
-src/core/entity/item.h items 2
-src/core/entity/templates.h chars 2
-src/core/entity/templates.h items 2
-src/core/entity/tile.h map 2
 src/core/helper.cpp static 3
 src/core/world.h chars 2
 src/core/world.h items 2

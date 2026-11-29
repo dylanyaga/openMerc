@@ -16,23 +16,23 @@
 
 static void *chars_base(void)
 {
-    return world.chars.data();
+    return game().world.chars.data();
 }
 static void *items_base(void)
 {
-    return world.items.data();
+    return game().world.items.data();
 }
 static void *effects_base(void)
 {
-    return world.effects.data();
+    return game().world.effects.data();
 }
 static void *char_templates_base(void)
 {
-    return world.char_templates.data();
+    return game().world.char_templates.data();
 }
 static void *item_templates_base(void)
 {
-    return world.item_templates.data();
+    return game().world.item_templates.data();
 }
 
 WorldTables world_tables(void)

@@ -183,9 +183,13 @@ void Simulation::write_hashes(FILE *f, long tick) const
     const struct {
         const char *name;
         const RecordRegion &r;
-    } tables[] = {{"map", world.map},       {"char", world.chars},           {"tchar", world.char_templates},
-                  {"item", world.items},    {"titem", world.item_templates}, {"effect", world.effects},
-                  {"global", world.globals}};
+    } tables[] = {{"map", game().world.map},
+                  {"char", game().world.chars},
+                  {"tchar", game().world.char_templates},
+                  {"item", game().world.items},
+                  {"titem", game().world.item_templates},
+                  {"effect", game().world.effects},
+                  {"global", game().world.globals}};
 
     fprintf(f, "tick %ld", tick);
     for (const auto &t : tables) {
@@ -509,13 +513,13 @@ int Simulation::run(const SimOptions &opt)
         }
     }
 
-    world.globals->flags &= ~GF_DIRTY;
+    globals()->flags &= ~GF_DIRTY;
     if (hashes) {
         write_hashes(hashes, ticks + Game::SHUTDOWN_TICKS); /* the end */
         fclose(hashes);
         hashes = nullptr;
     }
-    if (opt.world_out && !world.write_image(opt.world_out)) {
+    if (opt.world_out && !game().world.write_image(opt.world_out)) {
         storage().close();
         return 1;
     }

@@ -1394,7 +1394,7 @@ void Conversation::answer_stop(Character npc, Character speaker, const char *tex
         npc->misc_action = 0;
 
         npc.set_data(NPD_INVISATTACK, 0);
-        npc.set_data(NPD_STOPTIME, world.globals->ticker);
+        npc.set_data(NPD_STOPTIME, globals()->ticker);
 
         npc.speak("Yes master %s!", speaker->name);
     }
@@ -1533,10 +1533,10 @@ void Conversation::answer_where(Character npc, Character speaker, const char *te
 
 void Conversation::answer_time(Character npc, Character speaker, const char *text, int nr)
 {
-    npc.speak("Today is the %d%s%s%s%s day of the Year %d. It is %d:%02d Astonian Standard Time.\n",
-              world.globals->mdday, world.globals->mdday == 1 ? "st" : "", world.globals->mdday == 2 ? "nd" : "",
-              world.globals->mdday == 3 ? "rd" : "", world.globals->mdday > 3 ? "th" : "", world.globals->mdyear,
-              world.globals->mdtime / 3600, (world.globals->mdtime / 60) % 60);
+    npc.speak("Today is the %d%s%s%s%s day of the Year %d. It is %d:%02d Astonian Standard Time.\n", globals()->mdday,
+              globals()->mdday == 1 ? "st" : "", globals()->mdday == 2 ? "nd" : "", globals()->mdday == 3 ? "rd" : "",
+              globals()->mdday > 3 ? "th" : "", globals()->mdyear, globals()->mdtime / 3600,
+              (globals()->mdtime / 60) % 60);
 }
 
 int Conversation::stronghold_points(Character c)
@@ -1683,7 +1683,7 @@ bool Conversation::stop_keyword(Character npc, const char *text)
         npc->misc_action = 0;
 
         npc.set_data(NPD_INVISATTACK, 0);
-        npc.set_data(NPD_STOPTIME, world.globals->ticker);
+        npc.set_data(NPD_STOPTIME, globals()->ticker);
         if (npc->text[7][0]) {
             npc.speak("%s", npc->text[7]);
         }

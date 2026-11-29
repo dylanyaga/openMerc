@@ -4,7 +4,7 @@
  * that reactivate, expire or age where they lie, spider webs and greenling
  * balls that make their monsters; and it sweeps 256 item numbers for
  * lost and broken items (round all items, then counting them into
- * world.globals->item_cnt). age_carried() ages what a player carries and
+ * globals()->item_cnt). age_carried() ages what a player carries and
  * wears (Character::regenerate, once a tick per active player).
  */
 #ifndef OPENMERC_ITEM_TICKER_H

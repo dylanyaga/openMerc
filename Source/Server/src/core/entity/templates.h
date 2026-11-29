@@ -1,6 +1,6 @@
 /*
  * CharTemplate / ItemTemplate: handles on the template records
- * (world.char_templates, world.item_templates: struct character /
+ * (game_world().char_templates, game_world().item_templates: struct character /
  * struct item in data.h). A live record's `temp` names its template
  * (Character::tmpl(), Item::tmpl()). See core/entity.h.
  */
@@ -40,11 +40,11 @@ class CharTemplate {
     /* the record (unchecked: test sane() first where the number may be bad) */
     struct character &rec() const
     {
-        return world.char_templates[id_.value];
+        return game_world().char_templates[id_.value];
     }
     struct character *operator->() const
     {
-        return &world.char_templates[id_.value];
+        return &game_world().char_templates[id_.value];
     }
 
     constexpr bool sane() const
@@ -96,11 +96,11 @@ class ItemTemplate {
 
     struct item &rec() const
     {
-        return world.item_templates[id_.value];
+        return game_world().item_templates[id_.value];
     }
     struct item *operator->() const
     {
-        return &world.item_templates[id_.value];
+        return &game_world().item_templates[id_.value];
     }
 
     constexpr bool sane() const

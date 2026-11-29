@@ -24,3 +24,4 @@
 #include "core/macros.h"
 #include "core/numbers.h"
 #include "game/npc/lab9.h"
+#include "app/game.h" /* game(), game_world(), globals(): what the handles reach */

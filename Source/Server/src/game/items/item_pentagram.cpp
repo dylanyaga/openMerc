@@ -176,7 +176,7 @@ static void solved_pentagram(Character cn, int in)
         }
         Item(n)->duration = Item(n)->active = TICKS * (10 + RANDOM(20));
     }
-    game().pentagrams.new_round(world.globals->players_online);
+    game().pentagrams.new_round(globals()->players_online);
 }
 
 int PentagramKind::use(Character c, Item it) const

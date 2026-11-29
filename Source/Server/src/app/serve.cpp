@@ -172,7 +172,7 @@ void init_world(unsigned int seed, int write_pidfile)
         }
     }
 
-    world.globals->flags |= GF_DIRTY;
+    globals()->flags |= GF_DIRTY;
 
     game().motd.load();
 }
@@ -268,7 +268,7 @@ int cmd_serve(const ServeOptions &opt)
     if (world_open()) {
         return 1;
     }
-    if (world.globals->flags & GF_DIRTY) {
+    if (globals()->flags & GF_DIRTY) {
         xlog("The server was not shut down cleanly; the world is the database's last snapshot.");
     }
 
@@ -289,7 +289,7 @@ int cmd_serve(const ServeOptions &opt)
     app().web.stop();
 
     app().checkpoints.finish();
-    world.globals->flags &= ~GF_DIRTY;
+    globals()->flags &= ~GF_DIRTY;
     storage().close();
 
     xlog("Server down (%d,%d)", game().visibility.hits(), game().visibility.misses());

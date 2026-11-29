@@ -287,12 +287,12 @@ int Pathfinder::astar(int fx, int fy, int cdir)
 
 bool Pathfinder::is_bad_target(int x, int y) const
 {
-    return bad_[x + y * MAPX] > (unsigned int)world.globals->ticker;
+    return bad_[x + y * MAPX] > (unsigned int)globals()->ticker;
 }
 
 void Pathfinder::add_bad_target(int x, int y)
 {
-    bad_[x + y * MAPX] = world.globals->ticker + 1;
+    bad_[x + y * MAPX] = globals()->ticker + 1;
 }
 
 int Pathfinder::find(Character c, int x1, int y1, int flag, int x2, int y2)

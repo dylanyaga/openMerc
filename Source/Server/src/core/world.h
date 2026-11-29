@@ -6,9 +6,9 @@
  * the game only ever works on these arrays.
  *
  * The game code reaches the records through the one global `world`:
- * world.chars[cn], world.char_templates[n], world.items[in],
- * world.item_templates[n], world.map[m], world.effects[n] and
- * world.globals->x.
+ * game().world.chars[cn], game().world.char_templates[n], game().world.items[in],
+ * game().world.item_templates[n], game().world.map[m], game().world.effects[n] and
+ * globals()->x.
  *
  * The records keep the original i386 layout (data.h): the database's
  * field tables (record_fields.cpp) and import-dat (the old .dat files)
@@ -80,7 +80,7 @@ template <typename T> class Records : public RecordRegion {
     {
         return data()[n];
     }
-    /* the first record: for the one-record table (world.globals->ticker) */
+    /* the first record: for the one-record table (globals()->ticker) */
     T *operator->() const
     {
         return data();
@@ -115,9 +115,12 @@ class World {
     bool read_image(const char *dir);
 };
 
-/* the world's records: game().world (app/game.h; Game owns the World).
-   This name for it stays while game code still reaches records directly;
-   it goes when only the entity handles, storage and tests do. */
-extern World &world;
+/* the world's records are game().world (app/game.h; Game owns the World).
+   Game code reaches records through the entity handles (core/entity/) and
+   the globals record as globals()->x; both are defined in app/game.h,
+   which core/server.h includes. game_world() is for the entity headers,
+   which can't see Game (it is the_game.world: no reference to load). */
+inline World &game_world(void);
+inline struct global *globals(void);
 
 #endif

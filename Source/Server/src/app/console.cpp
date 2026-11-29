@@ -250,8 +250,8 @@ void Console::cmd_stats(const char *)
         }
     }
     out("Up %ldd %02ld:%02ld:%02ld (this run), tick %d, %d player(s) online (most ever %d).", up / 86400,
-        (up / 3600) % 24, (up / 60) % 60, up % 60, world.globals->ticker, online, world.globals->max_online);
-    out("Traffic: %.1f MB sent, %.1f MB received.", world.globals->send / 1048576.0, world.globals->recv / 1048576.0);
+        (up / 3600) % 24, (up / 60) % 60, up % 60, globals()->ticker, online, globals()->max_online);
+    out("Traffic: %.1f MB sent, %.1f MB received.", globals()->send / 1048576.0, globals()->recv / 1048576.0);
     {
         char buf[300];
 

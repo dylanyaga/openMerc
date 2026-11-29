@@ -214,10 +214,10 @@ int Character::group_active() const
 /* the game clock: ticker, uptime statistics, a player saved now and then */
 void Game::tick_clock(int hour)
 {
-    world.globals->ticker++;
-    world.globals->uptime++;
+    globals()->ticker++;
+    globals()->uptime++;
 
-    world.globals->uptime_per_hour[hour]++;
+    globals()->uptime_per_hour[hour]++;
 }
 
 /* send each playing (or leaving) client its tick, count who is online */
@@ -240,11 +240,11 @@ void Game::tick_send_ticks(int hour)
         }
     }
 
-    if (online > world.globals->max_online) {
-        world.globals->max_online = online;
+    if (online > globals()->max_online) {
+        globals()->max_online = online;
     }
-    if (online > world.globals->max_online_per_hour[hour]) {
-        world.globals->max_online_per_hour[hour] = online;
+    if (online > globals()->max_online_per_hour[hour]) {
+        globals()->max_online_per_hour[hour] = online;
     }
 }
 
@@ -334,7 +334,7 @@ void Game::tick_characters(int hour)
     // let characters act
     cnt = awake = body = plon = 0;
 
-    if ((world.globals->ticker & 63) == 0) {
+    if ((globals()->ticker & 63) == 0) {
         Character(game().tick_counters.next_to_wake())->data[CHD_AWAKE] = TICKS * 60;
     }
 
@@ -349,7 +349,7 @@ void Game::tick_characters(int hour)
             Character(n)->flags &= ~CF_UPDATE;
         }
 
-        if (Character(n)->used == USE_NONACTIVE && (n & 1023) == (world.globals->ticker & 1023)) {
+        if (Character(n)->used == USE_NONACTIVE && (n & 1023) == (globals()->ticker & 1023)) {
             Character(n).check_expiry();
         }
         if (Character(n)->flags & CF_BODY) {
@@ -373,14 +373,14 @@ void Game::tick_characters(int hour)
         awake++;
 
         if (Character(n)->used == USE_ACTIVE) {
-            if ((n & 1023) == (world.globals->ticker & 1023) && !Character(n).check_sanity()) {
+            if ((n & 1023) == (globals()->ticker & 1023) && !Character(n).check_sanity()) {
                 continue;
             }
             Character(n)->current_online_time++;
             Character(n)->total_online_time++;
             if (Character(n)->flags & (CF_PLAYER | CF_USURP)) {
-                world.globals->total_online_time++;
-                world.globals->online_per_hour[hour]++;
+                globals()->total_online_time++;
+                globals()->online_per_hour[hour]++;
                 if ((Character(n)->flags & CF_PLAYER) && Character(n)->data[CHD_SAYCOUNT] > 0) {
                     Character(n)->data[CHD_SAYCOUNT]--;
                 }
@@ -397,10 +397,10 @@ void Game::tick_characters(int hour)
         }
         Character(n).regenerate();
     }
-    world.globals->character_cnt = cnt;
-    world.globals->awake = awake;
-    world.globals->body = body;
-    world.globals->players_online = plon;
+    globals()->character_cnt = cnt;
+    globals()->awake = awake;
+    globals()->body = body;
+    globals()->players_online = plon;
 }
 
 /* the world: respawns, effects, items, time of day and weather */

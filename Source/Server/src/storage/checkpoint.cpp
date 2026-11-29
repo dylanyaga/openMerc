@@ -282,7 +282,7 @@ bool Checkpointer::take(void)
     if (writer.joinable()) {
         writer.join();
     }
-    int ticker = world.globals->ticker; /* packed field: copy before passing it on */
+    int ticker = globals()->ticker; /* packed field: copy before passing it on */
 
     mkdir(dir.c_str(), 0700);
     writing = true;

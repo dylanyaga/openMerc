@@ -163,6 +163,15 @@ inline Game &game(void)
 {
     return the_game;
 }
+inline World &game_world(void)
+{
+    return the_game.world;
+}
+/* the world's globals record (ticker, time of day, flags, ...) */
+inline struct global *globals(void)
+{
+    return the_game.world.globals.data();
+}
 
 /* (from the old funcs.h) */
 time_t merc_time(void);

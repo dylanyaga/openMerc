@@ -113,13 +113,13 @@ GlobalsTable::GlobalsTable() : copy_(sizeof(struct global))
 
 bool GlobalsTable::save_all(Db &db)
 {
-    memcpy(copy_.data(), world.globals.data(), sizeof(struct global));
+    memcpy(copy_.data(), game().world.globals.data(), sizeof(struct global));
     return write_globals(db, copy_.data());
 }
 
 int GlobalsTable::load_all(Db &db, size_t *rows)
 {
-    struct global g = *world.globals.data(); /* the padding stays as it is */
+    struct global g = *game().world.globals.data(); /* the padding stays as it is */
 
     Stmt st(db, ("SELECT " + column_list(global_fields, NG) + " FROM globals WHERE id=1").c_str());
     if (!st.step()) {
@@ -128,7 +128,7 @@ int GlobalsTable::load_all(Db &db, size_t *rows)
     if (!read_fields(db, st, 0, (unsigned char *)&g, global_fields, NG)) {
         return -1;
     }
-    *world.globals.data() = g;
+    *game().world.globals.data() = g;
     memcpy(copy_.data(), &g, sizeof(g));
     if (rows) {
         *rows = 1;
@@ -138,7 +138,7 @@ int GlobalsTable::load_all(Db &db, size_t *rows)
 
 size_t GlobalsTable::diff(std::vector<Change> &out)
 {
-    const unsigned char *g = (const unsigned char *)world.globals.data();
+    const unsigned char *g = (const unsigned char *)game().world.globals.data();
 
     if (memcmp(g, copy_.data(), sizeof(struct global)) == 0) {
         return 0;

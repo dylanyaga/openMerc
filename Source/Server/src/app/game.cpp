@@ -21,7 +21,6 @@
 #include "app/serve.h"
 
 Game the_game;
-World &world = the_game.world;
 
 void Game::reset(void)
 {
@@ -71,7 +70,7 @@ void Game::step(void)
 
     /* every 4096 ticks (~4 minutes): re-read the message of the day, and
 	   ask the kernel to write the world files back */
-    if ((world.globals->ticker & 4095) == 0) {
+    if ((globals()->ticker & 4095) == 0) {
         game().motd.load();
         storage().sync(false);
     }
@@ -124,7 +123,7 @@ void Game::pace(void)
     }
 
     /* the network on every 8th tick (as the original) */
-    if (world.globals->ticker % 8 == 0) {
+    if (globals()->ticker % 8 == 0) {
         net.io();
     }
 

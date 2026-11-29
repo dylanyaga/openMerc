@@ -45,8 +45,8 @@ bool Connection::open(int fd, unsigned int address)
     pass1 = 0;
     pass2 = 0;
     state = LoginState::connect;
-    lasttick = world.globals->ticker;
-    lasttick2 = world.globals->ticker;
+    lasttick = globals()->ticker;
+    lasttick2 = globals()->ticker;
     prio = 0;
     ticker_started = 0;
 
@@ -186,7 +186,7 @@ void Connection::flush(void)
         drop(why);
         return;
     }
-    world.globals->send += ret;
+    globals()->send += ret;
     sent(ret);
 }
 
@@ -206,7 +206,7 @@ void Connection::receive(void)
         return;
     }
     in_len += len;
-    world.globals->recv += len;
+    globals()->recv += len;
 }
 
 /* ---- the old entry points ---- */

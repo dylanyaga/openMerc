@@ -14,6 +14,9 @@
 
 #include "storage/db/db.h"
 #include "storage/db/world_db.h"
+#include "app/game.h"
+
+World &world = the_game.world;
 #include "storage/storage.h"
 #include "app/game.h"
 #include "app/app.h"

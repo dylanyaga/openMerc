@@ -9,9 +9,9 @@
  * passed where an item number is expected. Converting from a plain int is
  * explicit; .nr() gives the int back for code that isn't converted yet.
  *
- * The handles reach the records through the World (world.chars,
- * world.items, world.char_templates, world.item_templates, world.effects,
- * world.map: world.h).
+ * The handles reach the records through the World (game().world.chars,
+ * game().world.items, game().world.char_templates, game().world.item_templates, game().world.effects,
+ * game().world.map: world.h).
  */
 #ifndef OPENMERC_ENTITY_H
 #define OPENMERC_ENTITY_H

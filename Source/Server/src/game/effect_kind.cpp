@@ -289,9 +289,9 @@ void TombRiseKind::tick(Effect fx) const
 
         Character killer(fx.data(FXD_KILLER));
         sprintf(tomb->description, "Here rests %s, killed by %s on the %d%s%s%s%s day of the Year %d.", dead->reference,
-                killer ? killer->reference : "unknown causes", world.globals->mdday,
-                world.globals->mdday == 1 ? "st" : "", world.globals->mdday == 2 ? "nd" : "",
-                world.globals->mdday == 3 ? "rd" : "", world.globals->mdday > 3 ? "th" : "", world.globals->mdyear);
+                killer ? killer->reference : "unknown causes", globals()->mdday, globals()->mdday == 1 ? "st" : "",
+                globals()->mdday == 2 ? "nd" : "", globals()->mdday == 3 ? "rd" : "", globals()->mdday > 3 ? "th" : "",
+                globals()->mdyear);
         tomb.drop_at(fx.data(FXD_X), fx.data(FXD_Y));
         dead->x = tomb->x;
         dead->y = tomb->y;
@@ -500,7 +500,7 @@ void EffectTicker::tick(void)
             }
         }
     }
-    world.globals->effect_cnt = cnt;
+    globals()->effect_cnt = cnt;
 }
 
 int fx_add_effect(int type, int duration, int d1, int d2, int d3)

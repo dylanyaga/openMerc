@@ -34,7 +34,7 @@ static void perf_report(Connection &c)
     _idle = get_u16(c.inbuf + 5);
     //      kbps=*(float *)(c.inbuf+7);
 
-    c.lasttick = world.globals->ticker; // update timeout
+    c.lasttick = globals()->ticker; // update timeout
 
     //      plog(c.nr(),"ticksize=%3d, %2d%% skip, %2d%% idle, %2.2fkBps",
     //              ticksize,skip,_idle,kbps);
@@ -58,8 +58,8 @@ static void unique_id(Connection &c)
     plog(c.nr(), "received unique %llX", c.unique);
 
     if (!c.unique) {
-        world.globals->unique++;
-        c.unique = world.globals->unique;
+        globals()->unique++;
+        c.unique = globals()->unique;
 
         buf[0] = SV_UNIQUE;
         put_u64(buf + 1, c.unique);
@@ -99,7 +99,7 @@ static void cmd_move(Connection &c)
     ch->goto_y = y;
     ch->misc_action = 0;
     ch->cerrno = 0;
-    ch->data[CHD_FOLLOWSUSPEND] = world.globals->ticker;
+    ch->data[CHD_FOLLOWSUSPEND] = globals()->ticker;
 }
 
 static void cmd_reset(Connection &c)
@@ -116,7 +116,7 @@ static void cmd_reset(Connection &c)
     ch->goto_y = 0;
     ch->misc_action = 0;
     ch->cerrno = 0;
-    ch->data[CHD_FOLLOWSUSPEND] = world.globals->ticker;
+    ch->data[CHD_FOLLOWSUSPEND] = globals()->ticker;
 }
 
 static void cmd_turn(Connection &c)
@@ -148,7 +148,7 @@ static void cmd_turn(Connection &c)
     ch->misc_target1 = x;
     ch->misc_target2 = y;
     ch->cerrno = 0;
-    ch->data[CHD_FOLLOWSUSPEND] = world.globals->ticker;
+    ch->data[CHD_FOLLOWSUSPEND] = globals()->ticker;
 }
 
 // inventory manipulation... moves citem from/to item or worn - will be done at once
@@ -363,7 +363,7 @@ static void cmd_drop(Connection &c)
     ch->misc_target1 = x;
     ch->misc_target2 = y;
     ch->cerrno = 0;
-    ch->data[CHD_FOLLOWSUSPEND] = world.globals->ticker;
+    ch->data[CHD_FOLLOWSUSPEND] = globals()->ticker;
 }
 
 static void cmd_give(Connection &c)
@@ -384,7 +384,7 @@ static void cmd_give(Connection &c)
     ch->misc_action = DR_GIVE;
     ch->misc_target1 = co;
     ch->cerrno = 0;
-    ch->data[CHD_FOLLOWSUSPEND] = world.globals->ticker;
+    ch->data[CHD_FOLLOWSUSPEND] = globals()->ticker;
 }
 
 static void cmd_pickup(Connection &c)
@@ -409,7 +409,7 @@ static void cmd_pickup(Connection &c)
     ch->misc_target1 = x;
     ch->misc_target2 = y;
     ch->cerrno = 0;
-    ch->data[CHD_FOLLOWSUSPEND] = world.globals->ticker;
+    ch->data[CHD_FOLLOWSUSPEND] = globals()->ticker;
 }
 
 static void cmd_use(Connection &c)
@@ -429,7 +429,7 @@ static void cmd_use(Connection &c)
     ch->misc_target1 = x;
     ch->misc_target2 = y;
     ch->cerrno = 0;
-    ch->data[CHD_FOLLOWSUSPEND] = world.globals->ticker;
+    ch->data[CHD_FOLLOWSUSPEND] = globals()->ticker;
 }
 
 static void cmd_attack(Connection &c)
@@ -448,7 +448,7 @@ static void cmd_attack(Connection &c)
     ch->goto_x = 0;
     ch->misc_action = 0;
     ch->cerrno = 0;
-    ch->data[CHD_FOLLOWSUSPEND] = world.globals->ticker;
+    ch->data[CHD_FOLLOWSUSPEND] = globals()->ticker;
 
     plog(c.nr(), "Trying to attack %s (%d)", Character(co)->name, co);
     ch.remember_pvp(Character(co));
@@ -797,7 +797,7 @@ static void cmd_exit(Connection &c)
 static void cmd_ctick(Connection &c)
 {
     c.rtick = get_u32(c.inbuf + 1);
-    c.lasttick = world.globals->ticker;
+    c.lasttick = globals()->ticker;
 }
 
 /* the look command, from a click (cmd_look) or the client's own (cmd_autolook) */
@@ -916,7 +916,7 @@ void CommandParser::run(Connection &c) const
     }
 
     if (!row || row->activity) {
-        c.lasttick2 = world.globals->ticker;
+        c.lasttick2 = globals()->ticker;
     }
 
     if (row && row->stage == Stage::playing) {

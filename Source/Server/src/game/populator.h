@@ -2,7 +2,7 @@
  * Populator (game().populator): the world's population. Its tick
  * (Game::tick_world) resets one character template a minute (in number
  * order) and the template #respawn, `merc-server respawn` or the web admin
- * asked for (world.globals->reset_char / reset_item). The maintenance jobs
+ * asked for (globals()->reset_char / reset_item). The maintenance jobs
  * (merc-server populate|remove|wipe|lights|skills, #lights) and the bonus
  * items a spawned NPC may carry (Character::create) are here too.
  *

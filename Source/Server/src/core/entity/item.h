@@ -1,5 +1,5 @@
 /*
- * Item: a handle on an item record (world.items, struct item in data.h).
+ * Item: a handle on an item record (game_world().items, struct item in data.h).
  * See core/entity.h.
  */
 #ifndef OPENMERC_ENTITY_ITEM_H
@@ -33,11 +33,11 @@ class Item {
 
     struct item &rec() const
     {
-        return world.items[id_.value];
+        return game_world().items[id_.value];
     }
     struct item *operator->() const
     {
-        return &world.items[id_.value];
+        return &game_world().items[id_.value];
     }
 
     constexpr bool sane() const

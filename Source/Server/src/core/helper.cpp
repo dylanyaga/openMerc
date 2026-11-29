@@ -468,11 +468,11 @@ int Character::use_labtransfer(int nr, int exp) const
         return 0;
     }
 
-    Character(co)->data[NPD_DIEAT] = world.globals->ticker + 5 * 60 * TICKS; // die in two minutes if not otherwise
-    Character(co)->data[NPD_FIGHTMODE] = 0;                                  // do not interfere in fights
-    Character(co)->data[NPD_FRUST] = 0;                                      // no walking around
-    Character(co)->data[NPD_ATTACKGROUP1ST] = 0;                             // don't attack anyone
-    Character(co)->data[CHD_ENEMY1ST] = 0;                                   // no enemies
+    Character(co)->data[NPD_DIEAT] = globals()->ticker + 5 * 60 * TICKS; // die in two minutes if not otherwise
+    Character(co)->data[NPD_FIGHTMODE] = 0;                              // do not interfere in fights
+    Character(co)->data[NPD_FRUST] = 0;                                  // no walking around
+    Character(co)->data[NPD_ATTACKGROUP1ST] = 0;                         // don't attack anyone
+    Character(co)->data[CHD_ENEMY1ST] = 0;                               // no enemies
 
     Character(co)->data[0] = cn.nr(); // person to make solve
     Character(co)->data[1] = nr;      // labnr
@@ -549,11 +549,11 @@ void Character::show_time() const
     Character cn = *this;
     int hour, minute, day, month, year;
 
-    hour = world.globals->mdtime / (60 * 60);
-    minute = (world.globals->mdtime / 60) % 60;
-    day = world.globals->mdday % 28 + 1;
-    month = world.globals->mdday / 28 + 1;
-    year = world.globals->mdyear;
+    hour = globals()->mdtime / (60 * 60);
+    minute = (globals()->mdtime / 60) % 60;
+    day = globals()->mdday % 28 + 1;
+    month = globals()->mdday / 28 + 1;
+    year = globals()->mdyear;
 
     cn.log(1, "It's %d:%02d on the %d%s%s%s%s%s%s%s of the %d%s%s%s%s month of the year %d.\n", hour, minute, day,
            day == 1 ? "st" : "", day == 2 ? "nd" : "", day == 3 ? "rd" : "", day == 21 ? "st" : "",

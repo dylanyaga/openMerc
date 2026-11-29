@@ -144,10 +144,9 @@ int TeleportScrollKind::use(Character c, Item it) const
           get_area_m(it.data(IDD_TSCROLL_X), it.data(IDD_TSCROLL_Y), 0));
 
     if (it.data(IDD_TSCROLL_LAGTIME) &&
-        it.data(IDD_TSCROLL_LAGTIME) + TICKS * 60 * 4 < (unsigned int)world.globals->ticker) {
-        chlog(c.nr(), "Lag Scroll Time Difference: %d ticks (%.2fs)",
-              world.globals->ticker - it.data(IDD_TSCROLL_LAGTIME),
-              (world.globals->ticker - it.data(IDD_TSCROLL_LAGTIME)) / (double)TICKS);
+        it.data(IDD_TSCROLL_LAGTIME) + TICKS * 60 * 4 < (unsigned int)globals()->ticker) {
+        chlog(c.nr(), "Lag Scroll Time Difference: %d ticks (%.2fs)", globals()->ticker - it.data(IDD_TSCROLL_LAGTIME),
+              (globals()->ticker - it.data(IDD_TSCROLL_LAGTIME)) / (double)TICKS);
 
         c.log(0, "Sorry, this lag scroll was too old. You need to use it four minutes after lagging out or earlier!\n");
 

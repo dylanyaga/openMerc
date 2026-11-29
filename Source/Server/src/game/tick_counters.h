@@ -13,7 +13,7 @@
  *    in number order 1..MAXCHARS-1 and round again.
  *  - advance(), at the end of every tick: the cycle moves on, and every 18
  *    ticks the CPU time used since the last time becomes the server load
- *    (world.globals->load, load_avg). The simulation's CPU clock stands
+ *    (globals()->load, load_avg). The simulation's CPU clock stands
  *    still, so a simulation never sets them.
  */
 #ifndef OPENMERC_TICK_COUNTERS_H

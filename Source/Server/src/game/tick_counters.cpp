@@ -46,8 +46,8 @@ void TickCounters::advance(void)
         cltick = 0;
         n = merc_cpu_centis();
         if (cl && n > cl) {
-            world.globals->load = n - cl;
-            world.globals->load_avg = (int)((world.globals->load_avg * 0.0099 + world.globals->load * 0.01) * 100);
+            globals()->load = n - cl;
+            globals()->load_avg = (int)((globals()->load_avg * 0.0099 + globals()->load * 0.01) * 100);
         }
         cl = n;
     }

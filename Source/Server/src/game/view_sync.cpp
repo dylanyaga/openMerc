@@ -431,7 +431,7 @@ void ViewSync::send_changes(Connection &c)
     cmap = c.cmap;
     smap = c.smap;
 
-    if ((ch->flags & CF_UPDATE) || (cn & 15) == (world.globals->ticker & 15)) {
+    if ((ch->flags & CF_UPDATE) || (cn & 15) == (globals()->ticker & 15)) {
         // cplayer - stats
         if (strcmp(cpl->name, ch->name)) {
             buf[0] = SV_SETCHAR_NAME1;
@@ -685,9 +685,9 @@ void ViewSync::send_changes(Connection &c)
         cpl->armor = ch->armor;
     }
 
-    if ((ch->flags & CF_GOD) && (world.globals->ticker & 31) == 0) {
+    if ((ch->flags & CF_GOD) && (globals()->ticker & 31) == 0) {
         buf[0] = SV_LOAD;
-        put_u32(buf + 1, world.globals->load);
+        put_u32(buf + 1, globals()->load);
         to_client(c, buf, 5);
     }
 
@@ -1509,12 +1509,12 @@ void ViewSync::clear_all(void)
 
 void ViewSync::update(Connection &c)
 {
-    if (world.globals->load_avg > 8000 && speed_mode_ == 0 && (world.globals->flags & GF_SPEEDY)) {
+    if (globals()->load_avg > 8000 && speed_mode_ == 0 && (globals()->flags & GF_SPEEDY)) {
         speed_mode_ = 1;
         clear_all();
         game().announcer.announce(Character(), Character(), "Entered speed savings mode. Display will be imperfect.\n");
     }
-    if ((!(world.globals->flags & GF_SPEEDY) || world.globals->load_avg < 6500) && speed_mode_ != 0) {
+    if ((!(globals()->flags & GF_SPEEDY) || globals()->load_avg < 6500) && speed_mode_ != 0) {
         speed_mode_ = 0;
         game().announcer.announce(Character(), Character(), "Left speed savings mode.\n");
     }

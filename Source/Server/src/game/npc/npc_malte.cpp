@@ -80,7 +80,7 @@ int MalteBrain::high(Character) const
 /* the next line of Malte's farewell: advance the state, wait <seconds> */
 static void malte_next(Character malte, int seconds)
 {
-    malte.set_data(MALTE_TIMER, world.globals->ticker + TICKS * seconds);
+    malte.set_data(MALTE_TIMER, globals()->ticker + TICKS * seconds);
     malte.set_data(MALTE_STATE, malte.data(MALTE_STATE) + 1);
 }
 
@@ -91,7 +91,7 @@ void MalteBrain::low(Character npc) const
     Character saver(malte.data(MALTE_SAVER));
     int in;
 
-    if (world.globals->ticker < malte.data(MALTE_TIMER)) {
+    if (globals()->ticker < malte.data(MALTE_TIMER)) {
         return;
     }
 

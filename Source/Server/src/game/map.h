@@ -5,7 +5,7 @@
  * place.
  *
  * One Map belongs to the Game (game().map). The tiles themselves are still
- * world.map (world.h); sight and movement are game().visibility.
+ * game().world.map (world.h); sight and movement are game().visibility.
  *
  * Lights: every tile has a light (short, never below 0) that light
  * sources add to: a source of strength s at (xc,yc) adds s to its own tile

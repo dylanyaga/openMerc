@@ -66,49 +66,49 @@ void GlobalTick::tick(void)
 {
     int tmp;
 
-    world.globals->mdtime++;
-    if (world.globals->mdtime >= MD_DAY) {
-        world.globals->mdday++;
-        world.globals->mdtime = 0;
-        xlog("day %d of the year %d begins", world.globals->mdday, world.globals->mdyear);
+    globals()->mdtime++;
+    if (globals()->mdtime >= MD_DAY) {
+        globals()->mdday++;
+        globals()->mdtime = 0;
+        xlog("day %d of the year %d begins", globals()->mdday, globals()->mdyear);
         pay_rent();
         daily_rules();
     }
 
-    if (world.globals->mdday >= MD_YEAR) {
-        world.globals->mdyear++;
-        world.globals->mdday = 1;
+    if (globals()->mdday >= MD_YEAR) {
+        globals()->mdyear++;
+        globals()->mdday = 1;
     }
 
-    if (world.globals->mdtime < MD_HOUR * 6) {
-        world.globals->dlight = 0;
-    } else if (world.globals->mdtime < MD_HOUR * 7) {
-        world.globals->dlight = (world.globals->mdtime - MD_HOUR * 6) * 255 / MD_HOUR;
-    } else if (world.globals->mdtime < MD_HOUR * 22) {
-        world.globals->dlight = 255;
-    } else if (world.globals->mdtime < MD_HOUR * 23) {
-        world.globals->dlight = (MD_HOUR * 23 - world.globals->mdtime) * 255 / MD_HOUR;
+    if (globals()->mdtime < MD_HOUR * 6) {
+        globals()->dlight = 0;
+    } else if (globals()->mdtime < MD_HOUR * 7) {
+        globals()->dlight = (globals()->mdtime - MD_HOUR * 6) * 255 / MD_HOUR;
+    } else if (globals()->mdtime < MD_HOUR * 22) {
+        globals()->dlight = 255;
+    } else if (globals()->mdtime < MD_HOUR * 23) {
+        globals()->dlight = (MD_HOUR * 23 - globals()->mdtime) * 255 / MD_HOUR;
     } else {
-        world.globals->dlight = 0;
+        globals()->dlight = 0;
     }
 
-    tmp = world.globals->mdday % 28 + 1;
+    tmp = globals()->mdday % 28 + 1;
 
-    world.globals->newmoon = 0;
-    world.globals->fullmoon = 0;
+    globals()->newmoon = 0;
+    globals()->fullmoon = 0;
 
     if (tmp == 1) {
-        world.globals->newmoon = 1;
+        globals()->newmoon = 1;
         return;
     }
     if (tmp == 15) {
-        world.globals->fullmoon = 1;
+        globals()->fullmoon = 1;
     }
 
     if (tmp > 14) {
         tmp = 28 - tmp;
     }
-    if (tmp > world.globals->dlight) {
-        world.globals->dlight = tmp;
+    if (tmp > globals()->dlight) {
+        globals()->dlight = tmp;
     }
 }

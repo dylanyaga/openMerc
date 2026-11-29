@@ -1,5 +1,5 @@
 /*
- * Character: a handle on a character record (world.chars, struct
+ * Character: a handle on a character record (game_world().chars, struct
  * character in data.h). See core/entity.h.
  */
 #ifndef OPENMERC_ENTITY_CHARACTER_H
@@ -41,11 +41,11 @@ class Character {
     /* the record (unchecked: test sane() first where the number may be bad) */
     struct character &rec() const
     {
-        return world.chars[id_.value];
+        return game_world().chars[id_.value];
     }
     struct character *operator->() const
     {
-        return &world.chars[id_.value];
+        return &game_world().chars[id_.value];
     }
 
     /* number and state */

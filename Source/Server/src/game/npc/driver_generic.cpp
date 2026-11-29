@@ -146,7 +146,7 @@ static void player_driver_med(Character c)
 {
     int co; //,m,dir,x,y;
 
-    if (c.data(CHD_FOLLOWSUSPEND) + TICKS * 15 > world.globals->ticker) {
+    if (c.data(CHD_FOLLOWSUSPEND) + TICKS * 15 > globals()->ticker) {
         return;
     }
 

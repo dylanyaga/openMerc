@@ -139,7 +139,7 @@ void insert_top(std::vector<std::pair<long long, int>> &top, long long value, in
 
 ApiReply status(void)
 {
-    const struct global &g = *world.globals.data();
+    const struct global &g = *game().world.globals.data();
     time_t t = time(NULL);
     const double allowed_gb = 35.0;
     double allowed = (double)(t - g.transfer_reset_time) * (allowed_gb / 30 / 24 / 60 / 60);

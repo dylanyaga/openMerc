@@ -465,9 +465,9 @@ int GargoyleKind::use(Character c, Item it) const
     monster.set_data(CHD_GROUP, 65536 + c.nr());     // set group
     monster.set_data(NPD_HELPGROUP, 65536 + c.nr()); // protect all other members of this group
 
-    monster.set_data(CHD_MASTER, c.nr());                                   // obey and protect char
-    monster.set_data(NPD_FOLLOW, c.nr());                                   // follow char
-    monster.set_data(NPD_DIEAT, world.globals->ticker + (TICKS * 60 * 15)); // self destruction
+    monster.set_data(CHD_MASTER, c.nr());                               // obey and protect char
+    monster.set_data(NPD_FOLLOW, c.nr());                               // follow char
+    monster.set_data(NPD_DIEAT, globals()->ticker + (TICKS * 60 * 15)); // self destruction
 
     return 1;
 }
@@ -494,9 +494,9 @@ int GrolmKind::use(Character c, Item it) const
     monster.set_data(CHD_GROUP, 65536 + c.nr());     // set group
     monster.set_data(NPD_HELPGROUP, 65536 + c.nr()); // protect all other members of this group
 
-    monster.set_data(CHD_MASTER, c.nr());                                   // obey and protect char
-    monster.set_data(NPD_FOLLOW, c.nr());                                   // follow char
-    monster.set_data(NPD_DIEAT, world.globals->ticker + (TICKS * 60 * 15)); // self destruction
+    monster.set_data(CHD_MASTER, c.nr());                               // obey and protect char
+    monster.set_data(NPD_FOLLOW, c.nr());                               // follow char
+    monster.set_data(NPD_DIEAT, globals()->ticker + (TICKS * 60 * 15)); // self destruction
 
     return 1;
 }

@@ -1,6 +1,6 @@
 /*
  * GlobalTick (game().global_tick): the time of day, once a tick
- * (Game::tick_world). Each tick moves world.globals->mdtime on by one; a
+ * (Game::tick_world). Each tick moves globals()->mdtime on by one; a
  * game day is 24 hours of 3600 ticks (80 minutes), a year 300 days. A
  * new day pays the depots' rent and runs the daily rules (a player with
  * more than one unique item loses luck, others win it back; the day's

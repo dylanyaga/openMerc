@@ -320,7 +320,7 @@ TEST_CASE("rules: the ban list, from god commands and the console, and who it ke
         }
         switch (round % 5) {
         case 0:
-            god_add_ban(god, co);
+            god_add_ban(Character(god), Character(co));
             break;
         case 1:
             d.add(ban_address("Console", addr, msg));
@@ -329,7 +329,7 @@ TEST_CASE("rules: the ban list, from god commands and the console, and who it ke
             d.add(ban_character("Console", co, msg));
             break;
         case 3:
-            god_del_ban(god, (round * 7) % (game().bans.size() + 1));
+            god_del_ban(Character(god), (round * 7) % (game().bans.size() + 1));
             break;
         case 4:
             d.add(ban_remove((round * 3) % (game().bans.size() + 2)));
@@ -341,7 +341,7 @@ TEST_CASE("rules: the ban list, from god commands and the console, and who it ke
     for (int round = 0; round < 260; round++) {
         world.chars[co].data[80] = (int)(0x0b000000u + (unsigned)round * 0x00000100u + 7u);
         if (round % 2) {
-            god_add_ban(god, co);
+            god_add_ban(Character(god), Character(co));
         } else {
             d.add(ban_address("Console", 0x0c000000u + (unsigned)round * 0x0100u + 9u, msg));
         }

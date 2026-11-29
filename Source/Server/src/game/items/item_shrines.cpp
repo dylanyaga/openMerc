@@ -399,9 +399,9 @@ static void change_to_archtemplar(Character cn)
     }
 
     if (cn->kindred & KIN_MALE) {
-        god_minor_racechange(cn.nr(), 544);
+        god_minor_racechange(cn, 544);
     } else {
-        god_minor_racechange(cn.nr(), 549);
+        god_minor_racechange(cn, 549);
     }
 
     cn.log(1, "You are truly worthy to become a Archtemplar. Congratulations, %s.\n", cn->name);
@@ -419,9 +419,9 @@ static void change_to_archharakim(Character cn)
     }
 
     if (cn->kindred & KIN_MALE) {
-        god_minor_racechange(cn.nr(), 545);
+        god_minor_racechange(cn, 545);
     } else {
-        god_minor_racechange(cn.nr(), 550);
+        god_minor_racechange(cn, 550);
     }
 
     cn.log(1, "You are truly worthy to become a Archharakim. Congratulations, %s.\n", cn->name);
@@ -439,9 +439,9 @@ static void change_to_warrior(Character cn)
     }
 
     if (cn->kindred & KIN_MALE) {
-        god_minor_racechange(cn.nr(), 547);
+        god_minor_racechange(cn, 547);
     } else {
-        god_minor_racechange(cn.nr(), 552);
+        god_minor_racechange(cn, 552);
     }
 
     cn.log(1, "You are truly worthy to become a Warrior. Congratulations, %s.\n", cn->name);
@@ -459,9 +459,9 @@ static void change_to_sorcerer(Character cn)
     }
 
     if (cn->kindred & KIN_MALE) {
-        god_minor_racechange(cn.nr(), 546);
+        god_minor_racechange(cn, 546);
     } else {
-        god_minor_racechange(cn.nr(), 551);
+        god_minor_racechange(cn, 551);
     }
 
     cn.log(1, "You are truly worthy to become a Sorcerer. Congratulations, %s.\n", cn->name);

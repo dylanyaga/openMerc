@@ -40,7 +40,7 @@ int builder(int item)
     world.items[item].carried = litan;
     me.item[3] = item;
     me.citem = 0;
-    god_build(litan, 0); /* starts build mode with the map flag markers */
+    god_build(Character(litan), 0); /* starts build mode with the map flag markers */
     REQUIRE(Character(litan).is_building());
     REQUIRE(v(me.item[3]) != (unsigned)item);
     me.citem = me.item[0];

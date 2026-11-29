@@ -282,7 +282,7 @@ void Character::die(Character cn) const
         // a god in build mode leaves it first: his build inventory holds markers and
         // templates, not items (the code below would take them for item numbers)
         if (co.is_building()) {
-            god_build(co.nr(), 0);
+            god_build(co, 0);
         }
 
         // money in the hand joins the purse first (the item code below would take it for an item number)

@@ -279,7 +279,7 @@ void Map::place(Character c) // set character to map and remove target character
 
         if (t.has(MF_TAVERN) && c.is_player()) {
             if (c.is_building()) {
-                god_build(c.nr(), 0);
+                god_build(c, 0);
             }
             c->tavern_x = c->x;
             c->tavern_y = c->y;

@@ -296,7 +296,7 @@ void Character::say(char *text) const
     }
 
     if (m == 4) {
-        god_slap(0, cn.nr());
+        god_slap(Character(0), cn);
         chlog(cn.nr(), "Punished for trying to fake another character");
     }
     if (cn->flags & (CF_PLAYER | CF_USURP)) {

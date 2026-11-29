@@ -308,7 +308,7 @@ TEST_CASE("characterize: logging in")
                     me.citem = 0x80000000 | (unsigned)r.range(1, 900);
                 }
                 if (r.next(10) == 0) {
-                    god_build(u, 0);
+                    god_build(Character(u), 0);
                 }
             }
             game().login.log_out(Character(u), nr, reasons[r.next(6)]);

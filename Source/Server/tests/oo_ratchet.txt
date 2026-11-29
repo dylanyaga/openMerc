@@ -15,10 +15,8 @@ src/core/world.h chars 2
 src/core/world.h items 2
 src/core/world.h map 1
 src/game/area.cpp static 2
-src/game/commands.cpp intcn 38
-src/game/god/god.cpp intcn 71
+src/game/god/god.cpp intcn 1
 src/game/god/god.cpp static 3
-src/game/god/god.h intcn 65
 src/game/items/item_step.cpp static 1
 src/game/npc/driver.cpp static 1
 src/game/populate.cpp static 7

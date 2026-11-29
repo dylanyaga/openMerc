@@ -28,109 +28,105 @@
 
 namespace {
 
-void do_allow(int cn, int co)
+void do_allow(Character cn, Character co)
 {
-    Character(cn)->data[CHD_ALLOW] = co;
+    cn->data[CHD_ALLOW] = co.nr();
     if (co) {
-        Character(cn).log(0, "%s is now allowed to access your grave.\n", Character(co)->name);
+        cn.log(0, "%s is now allowed to access your grave.\n", co->name);
     } else {
-        Character(cn).log(0, "Nobody may now access your grave.\n");
+        cn.log(0, "Nobody may now access your grave.\n");
     }
 }
 
-void do_balance(int cn)
+void do_balance(Character cn)
 {
     int m, tmp;
 
-    m = Character(cn)->x + Character(cn)->y * MAPX;
+    m = cn->x + cn->y * MAPX;
     if (!(Tile(m)->flags & MF_BANK)) {
-        Character(cn).log(0, "Sorry, balance works only in banks.\n");
+        cn.log(0, "Sorry, balance works only in banks.\n");
         return;
     }
-    Character(cn).log(1, "Your balance is %dG %dS.\n", Character(cn)->data[CHD_BANK] / 100,
-                      Character(cn)->data[CHD_BANK] % 100);
+    cn.log(1, "Your balance is %dG %dS.\n", cn->data[CHD_BANK] / 100, cn->data[CHD_BANK] % 100);
 
-    tmp = Depot(Character(cn)).rent();
+    tmp = Depot(cn).rent();
 
     if (tmp) {
-        Character(cn).log(1, "The rent for your depot is %dG %dS per Astonian day or %dG %dS per Earth day.\n",
-                          tmp / 100, tmp % 100, (tmp * 18) / 100, (tmp * 18) % 100);
+        cn.log(1, "The rent for your depot is %dG %dS per Astonian day or %dG %dS per Earth day.\n", tmp / 100,
+               tmp % 100, (tmp * 18) / 100, (tmp * 18) % 100);
     }
 
-    if (Character(cn)->depot_sold) {
-        Character(cn).log(1, "The bank sold %d items from your depot to cover the costs.\n", Character(cn)->depot_sold);
-        Character(cn)->depot_sold = 0;
+    if (cn->depot_sold) {
+        cn.log(1, "The bank sold %d items from your depot to cover the costs.\n", cn->depot_sold);
+        cn->depot_sold = 0;
     }
 
-    if (Character(cn)->depot_cost) {
-        Character(cn).log(1, "%dG %dS were deducted from your bank account as rent for your depot.\n",
-                          Character(cn)->depot_cost / 100, Character(cn)->depot_cost % 100);
-        Character(cn)->depot_cost = 0;
+    if (cn->depot_cost) {
+        cn.log(1, "%dG %dS were deducted from your bank account as rent for your depot.\n", cn->depot_cost / 100,
+               cn->depot_cost % 100);
+        cn->depot_cost = 0;
     }
 }
 
-void do_become_purple(int cn)
+void do_become_purple(Character cn)
 {
-    if (world.globals->ticker - Character(cn)->data[CHD_PURPLEASKED] < TICKS * 60 &&
-        !(Character(cn)->kindred & KIN_PURPLE)) {
-        Character(cn).log(0, " \n");
-        Character(cn).log(0, "You feel a god leave you. You feel alone. Scared. Unprotected.\n");
-        Character(cn).log(0, " \n");
-        Character(cn).log(
-                0, "Another presence enters your mind. You feel hate. Lust. Rage. A Purple Cloud engulfs you.\n");
-        Character(cn).log(0, " \n");
-        Character(cn).log(0, "\"THE GOD OF THE PURPLE WELCOMES YOU, MORTAL! MAY YOU BE A GOOD SLAVE!\"\n");
-        Character(cn).log(0, " \n");
-        Character(cn).log(2, "Player killing flag set. May you enjoy the killing.\n");
-        Character(cn).log(0, " \n");
-        Character(cn)->kindred |= KIN_PURPLE;
-        Character(cn)->temple_x = 558;
-        Character(cn)->temple_y = 542;
+    if (world.globals->ticker - cn->data[CHD_PURPLEASKED] < TICKS * 60 && !(cn->kindred & KIN_PURPLE)) {
+        cn.log(0, " \n");
+        cn.log(0, "You feel a god leave you. You feel alone. Scared. Unprotected.\n");
+        cn.log(0, " \n");
+        cn.log(0, "Another presence enters your mind. You feel hate. Lust. Rage. A Purple Cloud engulfs you.\n");
+        cn.log(0, " \n");
+        cn.log(0, "\"THE GOD OF THE PURPLE WELCOMES YOU, MORTAL! MAY YOU BE A GOOD SLAVE!\"\n");
+        cn.log(0, " \n");
+        cn.log(2, "Player killing flag set. May you enjoy the killing.\n");
+        cn.log(0, " \n");
+        cn->kindred |= KIN_PURPLE;
+        cn->temple_x = 558;
+        cn->temple_y = 542;
 
-        Character(cn).update();
+        cn.update();
 
-        chlog(cn, "Converted to purple.");
+        chlog(cn.nr(), "Converted to purple.");
 
-        fx_add_effect(FX_EVILMAGIC, 0, Character(cn)->x, Character(cn)->y, 0);
+        fx_add_effect(FX_EVILMAGIC, 0, cn->x, cn->y, 0);
     } else {
-        Character(cn).log(0, "Hmm. Nothing happened.\n");
+        cn.log(0, "Hmm. Nothing happened.\n");
     }
 }
 
-void do_become_skua(int cn)
+void do_become_skua(Character cn)
 {
     int days;
 
-    if (!(Character(cn)->kindred & KIN_PURPLE)) {
-        Character(cn).log(0, "Hmm. Nothing happened.\n");
+    if (!(cn->kindred & KIN_PURPLE)) {
+        cn.log(0, "Hmm. Nothing happened.\n");
         return;
     } else {
-        days = (world.globals->ticker - Character(cn)->data[CHD_ATTACKTIME]) / (60 * TICKS) / 60 / 24;
+        days = (world.globals->ticker - cn->data[CHD_ATTACKTIME]) / (60 * TICKS) / 60 / 24;
         if (days < 30) {
-            Character(cn).log(0, "You have %u days of penance left.\n", 30 - days);
+            cn.log(0, "You have %u days of penance left.\n", 30 - days);
             return;
         }
 
-        Character(cn).log(0, " \n");
-        Character(cn).log(0,
-                          "You feel the presence of a god again. You feel protected.  Your desire to kill subsides.\n");
-        Character(cn).log(0, " \n");
-        Character(cn).log(0, "\"THE GOD SKUA WELCOMES YOU, MORTAL! YOUR BONDS OF SLAVERY ARE BROKEN!\"\n");
-        Character(cn).log(0, " \n");
-        Character(cn).log(2, "Player killing flag cleared.\n");
-        Character(cn).log(0, " \n");
+        cn.log(0, " \n");
+        cn.log(0, "You feel the presence of a god again. You feel protected.  Your desire to kill subsides.\n");
+        cn.log(0, " \n");
+        cn.log(0, "\"THE GOD SKUA WELCOMES YOU, MORTAL! YOUR BONDS OF SLAVERY ARE BROKEN!\"\n");
+        cn.log(0, " \n");
+        cn.log(2, "Player killing flag cleared.\n");
+        cn.log(0, " \n");
 
-        Character(cn)->kindred &= ~KIN_PURPLE;
-        Character(cn)->data[CHD_ATTACKTIME] = 0;
-        Character(cn)->data[CHD_ATTACKVICT] = 0;
-        Character(cn)->temple_x = 512;
-        Character(cn)->temple_y = 512;
-        chlog(cn, "Converted to skua. (%u days elapsed)", days);
-        fx_add_effect(FX_EVILMAGIC, 0, Character(cn)->x, Character(cn)->y, 0);
+        cn->kindred &= ~KIN_PURPLE;
+        cn->data[CHD_ATTACKTIME] = 0;
+        cn->data[CHD_ATTACKVICT] = 0;
+        cn->temple_x = 512;
+        cn->temple_y = 512;
+        chlog(cn.nr(), "Converted to skua. (%u days elapsed)", days);
+        fx_add_effect(FX_EVILMAGIC, 0, cn->x, cn->y, 0);
     }
 }
 
-void do_create_note(int cn, char *text)
+void do_create_note(Character cn, char *text)
 {
     int m, tmp = 132; // empty parchment template = 132
 
@@ -142,67 +138,66 @@ void do_create_note(int cn, char *text)
     }
     // than size of description (200)
 
-    chlog(cn, "created note: %s.", text);
+    chlog(cn.nr(), "created note: %s.", text);
 
     for (m = 0; m < 40; m++) // looking for free space in inventory
     {
-        if (Character(cn)->item[m] == 0) {
+        if (cn->item[m] == 0) {
             tmp = Item::create(tmp).nr(); // creating from template 132
             if (tmp)                      // successful
             {
                 Item(tmp)->temp = 0;                      // clear template
                 strcpy(&Item(tmp)->description[0], text); // copy new description
                 Item(tmp)->flags |= IF_NOEXPIRE;
-                Item(tmp)->carried = cn;      // carried by <cn>
-                Character(cn)->item[m] = tmp; // item is in inventory
+                Item(tmp)->carried = cn.nr(); // carried by <cn.nr()>
+                cn->item[m] = tmp;            // item is in inventory
             }
 
-            Character(cn).update();
+            cn.update();
             return;
         }
     }
     // failed to find free space
-    Character(cn).log(0, "You failed to create a note. Inventory is full!\n");
+    cn.log(0, "You failed to create a note. Inventory is full!\n");
     return;
 }
 
-void do_deposit(int cn, int g, int s)
+void do_deposit(Character cn, int g, int s)
 {
     int m, v;
 
-    m = Character(cn)->x + Character(cn)->y * MAPX;
+    m = cn->x + cn->y * MAPX;
     if (!(Tile(m)->flags & MF_BANK)) {
-        Character(cn).log(0, "Sorry, deposit works only in banks.\n");
+        cn.log(0, "Sorry, deposit works only in banks.\n");
         return;
     }
     v = 100 * g + s;
     // DB: very large numbers map to negative signed integers - so this might be confusing as well
     if (v < 0) {
-        Character(cn).log(0, "If you want to withdraw money, then say so!\n");
+        cn.log(0, "If you want to withdraw money, then say so!\n");
         return;
     }
-    if (v > Character(cn)->gold) {
-        Character(cn).log(0, "Sorry, you don't have that much money.\n");
+    if (v > cn->gold) {
+        cn.log(0, "Sorry, you don't have that much money.\n");
         return;
     }
-    Character(cn)->gold -= v;
-    Character(cn)->data[CHD_BANK] += v;
+    cn->gold -= v;
+    cn->data[CHD_BANK] += v;
 
-    Character(cn).update();
+    cn.update();
 
-    Character(cn).log(1, "You deposited %dG %dS; your new balance is %dG %dS.\n", v / 100, v % 100,
-                      Character(cn)->data[CHD_BANK] / 100, Character(cn)->data[CHD_BANK] % 100);
+    cn.log(1, "You deposited %dG %dS; your new balance is %dG %dS.\n", v / 100, v % 100, cn->data[CHD_BANK] / 100,
+           cn->data[CHD_BANK] % 100);
 }
 
-void do_depot(int cn)
+void do_depot(Character cn)
 {
-    Character(cn).log(
-            1,
-            "This is your bank depot. You can store up to 62 items here. But you have to pay a rent for each item.\n");
-    Depot(Character(cn)).show(Character(cn));
+    cn.log(1,
+           "This is your bank depot. You can store up to 62 items here. But you have to pay a rent for each item.\n");
+    Depot(cn).show(cn);
 }
 
-void do_emote(int cn, char *text)
+void do_emote(Character cn, char *text)
 {
     if (!text) {
         return;
@@ -212,171 +207,168 @@ void do_emote(int cn, char *text)
         return;
     }
 
-    if (Character(cn)->flags & CF_SHUTUP) {
-        Character(cn).log(0, "You feel guilty.\n");
-        chlog(cn, "emote: feels guilty (%s)", text);
-    } else if (Character(cn)->flags & CF_INVISIBLE) // JC: 091200: added anonymous emote
+    if (cn->flags & CF_SHUTUP) {
+        cn.log(0, "You feel guilty.\n");
+        chlog(cn.nr(), "emote: feels guilty (%s)", text);
+    } else if (cn->flags & CF_INVISIBLE) // JC: 091200: added anonymous emote
     {
-        game().map.area_log(Character(), Character(), Character(cn)->x, Character(cn)->y, 2, "Somebody %s.\n", text);
-        chlog(cn, "emote(inv): %s", text);
+        game().map.area_log(Character(), Character(), cn->x, cn->y, 2, "Somebody %s.\n", text);
+        chlog(cn.nr(), "emote(inv): %s", text);
 
     } else {
-        game().map.area_log(Character(), Character(), Character(cn)->x, Character(cn)->y, 2, "%s %s.\n",
-                            Character(cn)->name, text);
-        chlog(cn, "emote: %s", text);
+        game().map.area_log(Character(), Character(), cn->x, cn->y, 2, "%s %s.\n", cn->name, text);
+        chlog(cn.nr(), "emote: %s", text);
     }
 }
 
-void do_enter(int cn)
+void do_enter(Character cn)
 {
-    Character(cn)->flags &= ~(CF_NOWHO | CF_INVISIBLE);
-    game().announcer.announce(Character(cn), Character(), "%s entered the game.\n", Character(cn)->name);
+    cn->flags &= ~(CF_NOWHO | CF_INVISIBLE);
+    game().announcer.announce(cn, Character(), "%s entered the game.\n", cn->name);
 }
 
-void do_fightback(int cn)
+void do_fightback(Character cn)
 {
-    if (Character(cn)->data[CHD_FIGHTBACK]) {
-        Character(cn)->data[CHD_FIGHTBACK] = 0;
-        Character(cn).log(1, "Auto-Fightback enabled.\n");
+    if (cn->data[CHD_FIGHTBACK]) {
+        cn->data[CHD_FIGHTBACK] = 0;
+        cn.log(1, "Auto-Fightback enabled.\n");
     } else {
-        Character(cn)->data[CHD_FIGHTBACK] = 1;
-        Character(cn).log(1, "Auto-Fightback disabled.\n");
+        cn->data[CHD_FIGHTBACK] = 1;
+        cn.log(1, "Auto-Fightback disabled.\n");
     }
 }
 
-void do_follow(int cn, char *name)
+void do_follow(Character cn, char *name)
 {
     int co;
 
     if (name[0] == 0) {
-        if ((co = Character(cn)->data[CHD_FOLLOWING]) != 0) {
-            Character(cn).log(1, "You're following %s; type '#follow self' to stop.\n", Character(co)->name);
+        if ((co = cn->data[CHD_FOLLOWING]) != 0) {
+            cn.log(1, "You're following %s; type '#follow self' to stop.\n", Character(co)->name);
         } else {
-            Character(cn).log(1, "You're not following anyone.\n");
+            cn.log(1, "You're not following anyone.\n");
         }
         return;
     }
-    co = Character(cn).find_named(name).nr();
+    co = cn.find_named(name).nr();
     if (!co) {
-        Character(cn).log(0, "Sorry, I cannot find %s.\n", name);
+        cn.log(0, "Sorry, I cannot find %s.\n", name);
         return;
     }
-    if (co == cn) {
-        Character(cn).log(1, "Now following no one.\n");
-        Character(cn)->data[CHD_FOLLOWING] = 0;
-        Character(cn)->goto_x = 0;
+    if (co == cn.nr()) {
+        cn.log(1, "Now following no one.\n");
+        cn->data[CHD_FOLLOWING] = 0;
+        cn->goto_x = 0;
         return;
     }
     /* CS, 991127: No #FOLLOW of invisible Imps */
-    if (Character(co)->flags & (CF_INVISIBLE | CF_NOWHO) && Character(co).invis_level() > Character(cn).invis_level()) {
-        Character(cn).log(0, "Sorry, I cannot find %s.\n", name);
+    if (Character(co)->flags & (CF_INVISIBLE | CF_NOWHO) && Character(co).invis_level() > cn.invis_level()) {
+        cn.log(0, "Sorry, I cannot find %s.\n", name);
         return;
     }
-    Character(cn)->data[CHD_FOLLOWING] = co;
-    Character(cn).log(1, "Now following %s.\n", Character(co)->name);
+    cn->data[CHD_FOLLOWING] = co;
+    cn.log(1, "Now following %s.\n", Character(co)->name);
 }
 
-void do_god_give(int cn, int co)
+void do_god_give(Character cn, Character co)
 {
     int in;
 
-    in = Character(cn)->citem;
+    in = cn->citem;
 
     if (!in) {
-        Character(cn).log(0, "You have nothing under your mouse cursor!\n");
+        cn.log(0, "You have nothing under your mouse cursor!\n");
         return;
     }
 
-    if (!Character(co).take(Item(in))) {
-        Character(cn).log(1, "god_give_char() returned error.\n");
+    if (!co.take(Item(in))) {
+        cn.log(1, "god_give_char() returned error.\n");
         return;
     }
-    Character(cn).log(1, "%s given to %s.\n", Item(in)->name, Character(co)->name);
-    chlog(cn, "IMP: Gave %s (t=%d) to %s (%d)", Item(in)->name, in, Character(co)->name, co);
-    Character(cn)->citem = 0;
+    cn.log(1, "%s given to %s.\n", Item(in)->name, co->name);
+    chlog(cn.nr(), "IMP: Gave %s (t=%d) to %s (%d)", Item(in)->name, in, co->name, co.nr());
+    cn->citem = 0;
 }
 
-void do_gold(int cn, int val)
+void do_gold(Character cn, int val)
 {
-    if (Character(cn)->citem) {
-        Character(cn).log(0, "Please remove the item from your mouse cursor first.\n");
+    if (cn->citem) {
+        cn.log(0, "Please remove the item from your mouse cursor first.\n");
         return;
     }
     if (val < 1) {
-        Character(cn).log(0, "That's not very much, is it?\n");
+        cn.log(0, "That's not very much, is it?\n");
         return;
     }
     val *= 100;
-    if (val > Character(cn)->gold || val < 0) {
-        Character(cn).log(0, "You don't have that much gold!\n");
+    if (val > cn->gold || val < 0) {
+        cn.log(0, "You don't have that much gold!\n");
         return;
     }
 
-    Character(cn)->gold -= val;
-    Character(cn)->citem = 0x80000000 | val;
+    cn->gold -= val;
+    cn->citem = 0x80000000 | val;
 
-    Character(cn).update();
+    cn.update();
 
-    Character(cn).log(1, "You take %dG from your purse.\n", val / 100);
+    cn.log(1, "You take %dG from your purse.\n", val / 100);
 }
 
-void do_group(int cn, char *name)
+void do_group(Character cn, char *name)
 {
     int n, co, tmp, allow;
 
     if (name[0] == 0) {
-        Character(cn).log(1, "Your group consists of:\n");
-        Character(cn).log(1, "%-15.15s %d/%dH, %d/%dE, %d/%dM\n", Character(cn)->name,
-                          (Character(cn)->a_hp + 500) / 1000, Character(cn)->hp[5], (Character(cn)->a_end + 500) / 1000,
-                          Character(cn)->end[5], (Character(cn)->a_mana + 500) / 1000, Character(cn)->mana[5]);
+        cn.log(1, "Your group consists of:\n");
+        cn.log(1, "%-15.15s %d/%dH, %d/%dE, %d/%dM\n", cn->name, (cn->a_hp + 500) / 1000, cn->hp[5],
+               (cn->a_end + 500) / 1000, cn->end[5], (cn->a_mana + 500) / 1000, cn->mana[5]);
         for (n = 1; n < 10; n++) {
-            if ((co = Character(cn)->data[n]) == 0) {
+            if ((co = cn->data[n]) == 0) {
                 continue;
             }
-            if (Character(co).has_in_group(Character(cn))) {
-                Character(cn).log(1, "%-15.15s %d/%dH, %d/%dE, %d/%dM\n", Character(co)->name,
-                                  (Character(co)->a_hp + 500) / 1000, Character(co)->hp[5],
-                                  (Character(co)->a_end + 500) / 1000, Character(co)->end[5],
-                                  (Character(co)->a_mana + 500) / 1000, Character(co)->mana[5]);
+            if (Character(co).has_in_group(cn)) {
+                cn.log(1, "%-15.15s %d/%dH, %d/%dE, %d/%dM\n", Character(co)->name, (Character(co)->a_hp + 500) / 1000,
+                       Character(co)->hp[5], (Character(co)->a_end + 500) / 1000, Character(co)->end[5],
+                       (Character(co)->a_mana + 500) / 1000, Character(co)->mana[5]);
             } else {
-                Character(cn).log(1, "%-15.15s (not acknowledged)\n", Character(co)->name);
+                cn.log(1, "%-15.15s (not acknowledged)\n", Character(co)->name);
             }
         }
     } else {
         co = Character::find(name).nr();
         if (co == 0) {
-            Character(cn).log(0, "Sorry, I cannot find \"%s\".\n", name);
+            cn.log(0, "Sorry, I cannot find \"%s\".\n", name);
             return;
         }
-        if (co == cn) {
-            Character(cn).log(0, "You're automatically part of your own group.\n");
+        if (co == cn.nr()) {
+            cn.log(0, "You're automatically part of your own group.\n");
             return;
         }
         if (!(Character(co)->flags & (CF_PLAYER))) {
-            Character(cn).log(0, "Sorry, %s is not a player.\n", name);
+            cn.log(0, "Sorry, %s is not a player.\n", name);
             return;
         }
         if (Character(co)->used != USE_ACTIVE ||
-            (Character(co).is_invisible() && (Character(cn).invis_level() < Character(co).invis_level()))) {
-            Character(cn).log(0, "Sorry, %s seems not to be online.\n", name);
+            (Character(co).is_invisible() && (cn.invis_level() < Character(co).invis_level()))) {
+            cn.log(0, "Sorry, %s seems not to be online.\n", name);
             for (n = 1; n < 10; n++) {
-                if (Character(cn)->data[n] == co) {
-                    Character(cn).log(0, "Inactive player removed from your group.\n");
-                    Character(cn)->data[n] = 0;
+                if (cn->data[n] == co) {
+                    cn.log(0, "Inactive player removed from your group.\n");
+                    cn->data[n] = 0;
                 }
             }
             return;
         }
         for (n = 1; n < 10; n++) {
-            if (Character(cn)->data[n] == co) {
-                Character(cn)->data[n] = 0;
-                Character(cn).log(1, "%s removed from your group.\n", Character(co)->name);
-                Character(co).log(0, "You are no longer part of %s's group.\n", Character(cn)->name);
+            if (cn->data[n] == co) {
+                cn->data[n] = 0;
+                cn.log(1, "%s removed from your group.\n", Character(co)->name);
+                Character(co).log(0, "You are no longer part of %s's group.\n", cn->name);
                 return;
             }
         }
 
-        switch (max(Character(cn).rank(), Character(co).rank())) {
+        switch (max(cn.rank(), Character(co).rank())) {
         case 21:
             allow = 4;
             break;
@@ -391,189 +383,187 @@ void do_group(int cn, char *name)
             break;
         }
 
-        if (abs(tmp = Character(cn).rank_diff(Character(co))) > allow) {
-            Character(cn).log(0, "Sorry, you cannot group with %s; he is %d ranks %s you. Maximum distance is %d.\n",
-                              Character(co)->name, abs(tmp), tmp > 0 ? "above" : "below", allow);
+        if (abs(tmp = cn.rank_diff(Character(co))) > allow) {
+            cn.log(0, "Sorry, you cannot group with %s; he is %d ranks %s you. Maximum distance is %d.\n",
+                   Character(co)->name, abs(tmp), tmp > 0 ? "above" : "below", allow);
             return;
         }
 
         for (n = 1; n < 10; n++) {
-            if (Character(cn)->data[n] == 0) {
-                Character(cn)->data[n] = co;
-                Character(cn).log(1, "%s added to your group.\n", Character(co)->name);
-                Character(co).log(0, "You are now part of %s's group.\n", Character(cn)->name);
+            if (cn->data[n] == 0) {
+                cn->data[n] = co;
+                cn.log(1, "%s added to your group.\n", Character(co)->name);
+                Character(co).log(0, "You are now part of %s's group.\n", cn->name);
 
-                if (Character(co).has_in_group(Character(cn))) {
-                    Character(cn).log(1, "Two way group established.\n");
+                if (Character(co).has_in_group(cn)) {
+                    cn.log(1, "Two way group established.\n");
                     Character(co).log(1, "Two way group established.\n");
                 } else {
-                    Character(co).log(0, "Use \"#group %s\" to add her/him to your group.\n", Character(cn)->name);
+                    Character(co).log(0, "Use \"#group %s\" to add her/him to your group.\n", cn->name);
                 }
                 return;
             }
         }
-        Character(cn).log(0, "Sorry, I can only handle ten group members.\n");
+        cn.log(0, "Sorry, I can only handle ten group members.\n");
     }
 }
 
-void do_gtell(int cn, char *text)
+void do_gtell(Character cn, char *text)
 {
     int n, co, found = 0;
 
     if (!text) {
-        Character(cn).log(
-                0, "Group-Tell. Yes. group-tell it will be. But what do you want to tell the other group members?\n");
+        cn.log(0, "Group-Tell. Yes. group-tell it will be. But what do you want to tell the other group members?\n");
         return;
     }
 
-    if (Character(cn)->flags & CF_SHUTUP) {
-        Character(cn).log(0, "You try to group-tell, but you only produce a croaking sound.\n");
+    if (cn->flags & CF_SHUTUP) {
+        cn.log(0, "You try to group-tell, but you only produce a croaking sound.\n");
         return;
     }
 
     for (n = CHD_MINGROUP; n <= CHD_MAXGROUP; n++) {
-        if ((co = Character(cn)->data[n])) {
-            if (!Character(co).has_in_group(Character(cn))) {
-                Character(cn)->data[n] = 0; // throw out defunct group member
+        if ((co = cn->data[n])) {
+            if (!Character(co).has_in_group(cn)) {
+                cn->data[n] = 0; // throw out defunct group member
             } else {
-                Character(co).log(2, "%s group-tells: \"%s\"\n", Character(cn)->name, text);
+                Character(co).log(2, "%s group-tells: \"%s\"\n", cn->name, text);
                 found = 1;
             }
         }
     }
     if (found) {
-        Character(cn).log(2, "Told the group: \"%s\"\n", text);
-        if (Character(cn)->flags & (CF_PLAYER)) {
-            chlog(cn, "group-tells \"%s\"", text);
+        cn.log(2, "Told the group: \"%s\"\n", text);
+        if (cn->flags & (CF_PLAYER)) {
+            chlog(cn.nr(), "group-tells \"%s\"", text);
         }
     } else {
-        Character(cn).log(0, "You don't have a group to talk to!\n");
+        cn.log(0, "You don't have a group to talk to!\n");
     }
 }
 
-void do_help(int cn, char *topic)
+void do_help(Character cn, char *topic)
 {
     //             "!        .         .         .         .        !"
-    Character(cn).log(1, "The following commands are available:\n");
-    Character(cn).log(1, " \n");
-    Character(cn).log(1, "#afk <message>         away from keyboard.\n");
-    Character(cn).log(1, "#allow <player>        to access your grave.\n");
-    Character(cn).log(1, "#bow                   you'll bow.\n");
-    Character(cn).log(1, "#fightback             toggle auto-figtback.\n");
-    Character(cn).log(1, "#follow <player>|self  you'll follow player.\n");
-    Character(cn).log(1, "#gold <amount>         get X gold coins.\n");
-    Character(cn).log(1, "#group <player>        group with player.\n");
-    Character(cn).log(1, "#gtell <message        tell to your group.\n");
-    Character(cn).log(1, "#ignore <player>       ignore that player.\n");
-    Character(cn).log(1, "#iignore <player>      ignore normal talk too.\n");
-    Character(cn).log(1, "#lag <seconds>         lag control.\n");
-    Character(cn).log(1, "#noshout               you won't hear shouts.\n");
-    Character(cn).log(1, "#notell                you won't hear tells.\n");
-    Character(cn).log(1, "#seen <player>         when last seen here?.\n");
-    Character(cn).log(1, "#shout <text>          to all players.\n");
-    Character(cn).log(1, "#skua                  leave purple.\n");
-    Character(cn).log(1, "#sort <order>          sort inventory.\n");
-    Character(cn).log(1, "#spellignore           don't attack if spelled.\n");
-    Character(cn).log(1, "#tell <player> <text>  tells player text.\n");
-    Character(cn).log(1, "#wave                  you'll wave.\n");
-    Character(cn).log(1, "#who                   see who's online.\n");
-    Character(cn).log(1, " \n");
+    cn.log(1, "The following commands are available:\n");
+    cn.log(1, " \n");
+    cn.log(1, "#afk <message>         away from keyboard.\n");
+    cn.log(1, "#allow <player>        to access your grave.\n");
+    cn.log(1, "#bow                   you'll bow.\n");
+    cn.log(1, "#fightback             toggle auto-figtback.\n");
+    cn.log(1, "#follow <player>|self  you'll follow player.\n");
+    cn.log(1, "#gold <amount>         get X gold coins.\n");
+    cn.log(1, "#group <player>        group with player.\n");
+    cn.log(1, "#gtell <message        tell to your group.\n");
+    cn.log(1, "#ignore <player>       ignore that player.\n");
+    cn.log(1, "#iignore <player>      ignore normal talk too.\n");
+    cn.log(1, "#lag <seconds>         lag control.\n");
+    cn.log(1, "#noshout               you won't hear shouts.\n");
+    cn.log(1, "#notell                you won't hear tells.\n");
+    cn.log(1, "#seen <player>         when last seen here?.\n");
+    cn.log(1, "#shout <text>          to all players.\n");
+    cn.log(1, "#skua                  leave purple.\n");
+    cn.log(1, "#sort <order>          sort inventory.\n");
+    cn.log(1, "#spellignore           don't attack if spelled.\n");
+    cn.log(1, "#tell <player> <text>  tells player text.\n");
+    cn.log(1, "#wave                  you'll wave.\n");
+    cn.log(1, "#who                   see who's online.\n");
+    cn.log(1, " \n");
 
-    if (Character(cn)->flags & (CF_POH_LEADER)) {
-        Character(cn).log(1, "#poh <player>          add player to POH.\n");
-        Character(cn).log(1, "#pol <player>          make plr POH leader.\n");
+    if (cn->flags & (CF_POH_LEADER)) {
+        cn.log(1, "#poh <player>          add player to POH.\n");
+        cn.log(1, "#pol <player>          make plr POH leader.\n");
     }
 
-    Character(cn).log(
-            1, "Most of the commands are toggles. That is, use the same command again to turn off the effect. You can "
-               "replace the '#' with '/'.\n");
-    Character(cn).log(1, " \n");
+    cn.log(1, "Most of the commands are toggles. That is, use the same command again to turn off the effect. You can "
+              "replace the '#' with '/'.\n");
+    cn.log(1, " \n");
 
-    if (Character(cn)->flags & (CF_STAFF | CF_IMP | CF_USURP)) {
-        Character(cn).log(2, "Staff Commands:\n");
-        Character(cn).log(2, " \n");
-        Character(cn).log(2, "#announce <message>    broadcast IMPORTANT msg.\n");
-        Character(cn).log(2, "#caution <text>        warn the population.\n");
-        Character(cn).log(2, "#info <player>         identify player.\n");
-        Character(cn).log(2, "#look <player>         look at player.\n");
-        Character(cn).log(2, "#stell <text>          tell all staff members.\n");
-        Character(cn).log(2, " \n");
+    if (cn->flags & (CF_STAFF | CF_IMP | CF_USURP)) {
+        cn.log(2, "Staff Commands:\n");
+        cn.log(2, " \n");
+        cn.log(2, "#announce <message>    broadcast IMPORTANT msg.\n");
+        cn.log(2, "#caution <text>        warn the population.\n");
+        cn.log(2, "#info <player>         identify player.\n");
+        cn.log(2, "#look <player>         look at player.\n");
+        cn.log(2, "#stell <text>          tell all staff members.\n");
+        cn.log(2, " \n");
     }
 
-    if (Character(cn)->flags & (CF_IMP | CF_USURP)) {
-        Character(cn).log(3, "Imp Commands:\n");
-        Character(cn).log(3, " \n");
-        Character(cn).log(3, "#addban <player>       add plr to ban list.\n");
-        Character(cn).log(3, "#delban <lineno>       del plr from ban list.\n");
-        Character(cn).log(3, "#enemy <NPC><char>     make NPC fight char.\n");
-        Character(cn).log(3, "#enter                 fake enter the game.\n");
-        Character(cn).log(3, "#exit                  return from #USURP.\n");
-        Character(cn).log(3, "#force <char><text>    make him act.\n");
+    if (cn->flags & (CF_IMP | CF_USURP)) {
+        cn.log(3, "Imp Commands:\n");
+        cn.log(3, " \n");
+        cn.log(3, "#addban <player>       add plr to ban list.\n");
+        cn.log(3, "#delban <lineno>       del plr from ban list.\n");
+        cn.log(3, "#enemy <NPC><char>     make NPC fight char.\n");
+        cn.log(3, "#enter                 fake enter the game.\n");
+        cn.log(3, "#exit                  return from #USURP.\n");
+        cn.log(3, "#force <char><text>    make him act.\n");
         //do_char_log(cn,3,"#gargoyle              turn self into a garg.\n");
-        Character(cn).log(3, "#goto <char>           go to char.\n");
-        Character(cn).log(3, "#goto <x> <y>          goto x,y.\n");
-        Character(cn).log(3, "#goto n|e|s|w <nnn>    goto <nnn> in dir.\n");
+        cn.log(3, "#goto <char>           go to char.\n");
+        cn.log(3, "#goto <x> <y>          goto x,y.\n");
+        cn.log(3, "#goto n|e|s|w <nnn>    goto <nnn> in dir.\n");
         //do_char_log(cn,3,"#grolm                 turn self into a grolm.\n");
-        Character(cn).log(3, "#itell <text>          tell all imps.\n");
-        Character(cn).log(3, "#kick <player>         kick player out.\n");
-        Character(cn).log(3, "#leave                 fake leave the game.\n");
-        Character(cn).log(3, "#listban               show ban list.\n");
-        Character(cn).log(3, "#look <player>         look at player.\n");
-        Character(cn).log(3, "#luck <player> <val>   set players luck.\n");
-        Character(cn).log(3, "#mark <player> <text>  mark a player with notes.\n");
-        Character(cn).log(3, "#name <name> <N.Name>  change chars(npcs) names.\n");
-        Character(cn).log(3, "#nodesc <player>       remove description.\n");
-        Character(cn).log(3, "#nolist <player>       exempt from top 10.\n");
-        Character(cn).log(3, "#nostaff               you won't hear #stell.\n");
-        Character(cn).log(3, "#nowho <player>        not listed in who.\n");
-        Character(cn).log(3, "#npclist <search>      display list of NPCs.\n");
-        Character(cn).log(3, "#raise <player> <exp>  give player exps.\n");
-        Character(cn).log(3, "#respawn <temp-id>     make npcs id respawn.\n");
-        Character(cn).log(3, "#shutup <player>       make unable to talk.\n");
-        Character(cn).log(3, "#slap <player>         slap in face.\n");
-        Character(cn).log(3, "#sprite <player>       change a player's sprite.\n");
+        cn.log(3, "#itell <text>          tell all imps.\n");
+        cn.log(3, "#kick <player>         kick player out.\n");
+        cn.log(3, "#leave                 fake leave the game.\n");
+        cn.log(3, "#listban               show ban list.\n");
+        cn.log(3, "#look <player>         look at player.\n");
+        cn.log(3, "#luck <player> <val>   set players luck.\n");
+        cn.log(3, "#mark <player> <text>  mark a player with notes.\n");
+        cn.log(3, "#name <name> <N.Name>  change chars(npcs) names.\n");
+        cn.log(3, "#nodesc <player>       remove description.\n");
+        cn.log(3, "#nolist <player>       exempt from top 10.\n");
+        cn.log(3, "#nostaff               you won't hear #stell.\n");
+        cn.log(3, "#nowho <player>        not listed in who.\n");
+        cn.log(3, "#npclist <search>      display list of NPCs.\n");
+        cn.log(3, "#raise <player> <exp>  give player exps.\n");
+        cn.log(3, "#respawn <temp-id>     make npcs id respawn.\n");
+        cn.log(3, "#shutup <player>       make unable to talk.\n");
+        cn.log(3, "#slap <player>         slap in face.\n");
+        cn.log(3, "#sprite <player>       change a player's sprite.\n");
         //do_char_log(cn,3,"#summon <name> [<rank> [<which>]]\n");
-        Character(cn).log(3, "#thrall <name> [<rank>] clone slave.\n");
-        Character(cn).log(3, "#usurp <ID>            turn self into ID.\n");
-        Character(cn).log(3, "#write <text>          make scrolls with text.\n");
-        Character(cn).log(3, " \n");
+        cn.log(3, "#thrall <name> [<rank>] clone slave.\n");
+        cn.log(3, "#usurp <ID>            turn self into ID.\n");
+        cn.log(3, "#write <text>          make scrolls with text.\n");
+        cn.log(3, " \n");
     }
-    if (Character(cn)->flags & (CF_GOD)) {
-        Character(cn).log(3, "God Commands:\n");
-        Character(cn).log(3, " \n");
+    if (cn->flags & (CF_GOD)) {
+        cn.log(3, "God Commands:\n");
+        cn.log(3, " \n");
         //do_char_log(cn,3,"#build <template>       build mode.\n");
-        Character(cn).log(3, "#create <item template> creating items.\n");
+        cn.log(3, "#create <item template> creating items.\n");
         //do_char_log(cn,3,"#creator <player>       make player a Creator.\n");
-        Character(cn).log(3, "#ggold <amount>         give money to a player.\n");
-        Character(cn).log(3, "#god <player>           make player a God.\n");
-        Character(cn).log(3, "#imp <player> <amount>  make player an Imp.\n");
-        Character(cn).log(3, "#password <name>        change a plr's passwd.\n");
-        Character(cn).log(3, "#perase <player>        total player erase.\n");
-        Character(cn).log(3, "#pol <player>           make player POH leader.\n");
+        cn.log(3, "#ggold <amount>         give money to a player.\n");
+        cn.log(3, "#god <player>           make player a God.\n");
+        cn.log(3, "#imp <player> <amount>  make player an Imp.\n");
+        cn.log(3, "#password <name>        change a plr's passwd.\n");
+        cn.log(3, "#perase <player>        total player erase.\n");
+        cn.log(3, "#pol <player>           make player POH leader.\n");
         //do_char_log(cn,3,"#race <player> <temp>   new race for a player(avoid).\n");
-        Character(cn).log(3, "#save <player>          export login file (export_dir).\n");
-        Character(cn).log(3, "#send <player> <target> teleport player to target.\n");
-        Character(cn).log(3, "#staff <player>         make a player staffer.\n");
-        Character(cn).log(3, "#summon <name> [<rank> [<which>]]\n");
-        Character(cn).log(3, "#tavern                 log off quickly.\n");
-        Character(cn).log(3, " \n");
+        cn.log(3, "#save <player>          export login file (export_dir).\n");
+        cn.log(3, "#send <player> <target> teleport player to target.\n");
+        cn.log(3, "#staff <player>         make a player staffer.\n");
+        cn.log(3, "#summon <name> [<rank> [<which>]]\n");
+        cn.log(3, "#tavern                 log off quickly.\n");
+        cn.log(3, " \n");
     }
-    if (Character(cn)->flags & (CF_GREATERGOD)) {
-        Character(cn).log(3, "Greater God Commands:\n");
-        Character(cn).log(3, " \n");
-        Character(cn).log(3, "#build <template>       build mode.\n");
-        Character(cn).log(3, "#creator <player>       make player a Creator.\n");
-        Character(cn).log(3, "#greatergod <player>    make player a G-God.\n");
-        Character(cn).log(3, "#lookinv <player>       look for items.\n");
-        Character(cn).log(3, "#lookdepot <player>     look for items.\n");
-        Character(cn).log(3, "#lookequip <player>     look for items.\n");
-        Character(cn).log(3, "#steal <player> <item>  Steal item from player.\n");
+    if (cn->flags & (CF_GREATERGOD)) {
+        cn.log(3, "Greater God Commands:\n");
+        cn.log(3, " \n");
+        cn.log(3, "#build <template>       build mode.\n");
+        cn.log(3, "#creator <player>       make player a Creator.\n");
+        cn.log(3, "#greatergod <player>    make player a G-God.\n");
+        cn.log(3, "#lookinv <player>       look for items.\n");
+        cn.log(3, "#lookdepot <player>     look for items.\n");
+        cn.log(3, "#lookequip <player>     look for items.\n");
+        cn.log(3, "#steal <player> <item>  Steal item from player.\n");
 
-        Character(cn).log(3, " \n");
+        cn.log(3, " \n");
     }
 }
 
-void do_ignore(int cn, char *name, int flag)
+void do_ignore(Character cn, char *name, int flag)
 {
     int n, co, tmp;
 
@@ -584,93 +574,92 @@ void do_ignore(int cn, char *name, int flag)
     }
 
     if (name[0] == 0) {
-        Character(cn).log(1, "Your ignore group consists of:\n");
+        cn.log(1, "Your ignore group consists of:\n");
         for (n = tmp; n < tmp + 10; n++) {
-            if ((co = Character(cn)->data[n]) == 0) {
+            if ((co = cn->data[n]) == 0) {
                 continue;
             }
-            Character(cn).log(1, "%15.15s\n", Character(co)->name);
+            cn.log(1, "%15.15s\n", Character(co)->name);
         }
     } else {
         co = Character::find(name).nr();
         if (co == 0) {
-            Character(cn).log(0, "Sorry, I cannot find \"%s\".\n", name);
+            cn.log(0, "Sorry, I cannot find \"%s\".\n", name);
             return;
         }
-        if (co == cn) {
-            Character(cn).log(0, "Ignoring yourself won't do you much good.\n");
+        if (co == cn.nr()) {
+            cn.log(0, "Ignoring yourself won't do you much good.\n");
             return;
         }
         for (n = tmp; n < tmp + 10; n++) {
-            if (Character(cn)->data[n] == co) {
-                Character(cn)->data[n] = 0;
-                Character(cn).log(1, "%s removed from your ignore group.\n", Character(co)->name);
+            if (cn->data[n] == co) {
+                cn->data[n] = 0;
+                cn.log(1, "%s removed from your ignore group.\n", Character(co)->name);
                 return;
             }
         }
         if (!(Character(co)->flags & (CF_PLAYER))) {
-            Character(cn).log(0, "Sorry, %s is not a player.\n", name);
+            cn.log(0, "Sorry, %s is not a player.\n", name);
             return;
         }
         for (n = tmp; n < tmp + 10; n++) {
-            if (Character(cn)->data[n] == 0) {
-                Character(cn)->data[n] = co;
-                Character(cn).log(1, "%s added to your ignore group.\n", Character(co)->name);
+            if (cn->data[n] == 0) {
+                cn->data[n] = co;
+                cn.log(1, "%s added to your ignore group.\n", Character(co)->name);
                 return;
             }
         }
-        Character(cn).log(0, "Sorry, I can only handle ten ignore group members.\n");
+        cn.log(0, "Sorry, I can only handle ten ignore group members.\n");
     }
 }
 
-void do_itell(int cn, char *text)
+void do_itell(Character cn, char *text)
 {
     int co;
 
     if (!text) {
-        Character(cn).log(0, "Imp-Tell. Yes. imp-tell it will be. But what do you want to tell the other imps?\n");
+        cn.log(0, "Imp-Tell. Yes. imp-tell it will be. But what do you want to tell the other imps?\n");
         return;
     }
 
-    if (Character(cn)->flags & CF_SHUTUP) {
-        Character(cn).log(0, "You try to imp-tell, but you only produce a croaking sound.\n");
+    if (cn->flags & CF_SHUTUP) {
+        cn.log(0, "You try to imp-tell, but you only produce a croaking sound.\n");
         return;
     }
 
-    if ((Character(cn)->flags & CF_USURP) && Character(co = Character(cn)->data[CHD_USURP]).sane()) {
-        game().announcer.imps(2, "%.30s (%.30s) imp-tells: \"%.170s\"\n", Character(cn)->name, Character(co)->name,
-                              text);
+    if ((cn->flags & CF_USURP) && Character(co = cn->data[CHD_USURP]).sane()) {
+        game().announcer.imps(2, "%.30s (%.30s) imp-tells: \"%.170s\"\n", cn->name, Character(co)->name, text);
     } else {
-        game().announcer.imps(2, "%.30s imp-tells: \"%.200s\"\n", Character(cn)->name, text);
+        game().announcer.imps(2, "%.30s imp-tells: \"%.200s\"\n", cn->name, text);
     }
 
-    if (Character(cn)->flags & (CF_PLAYER)) {
-        chlog(cn, "imp-tells \"%s\"", text);
+    if (cn->flags & (CF_PLAYER)) {
+        chlog(cn.nr(), "imp-tells \"%s\"", text);
     }
 }
 
-void do_lag(int cn, int lag)
+void do_lag(Character cn, int lag)
 {
     if (lag == 0) {
-        Character(cn).log(1, "Lag control turned off (was at %d).\n", Character(cn)->data[CHD_LAG] / TICKS);
-        Character(cn)->data[CHD_LAG] = 0;
+        cn.log(1, "Lag control turned off (was at %d).\n", cn->data[CHD_LAG] / TICKS);
+        cn->data[CHD_LAG] = 0;
         return;
     }
     if (lag > 20 || lag < 3) {
-        Character(cn).log(1, "Lag control needs a value between 3 and 20. Use 0 to turn it off.\n");
+        cn.log(1, "Lag control needs a value between 3 and 20. Use 0 to turn it off.\n");
         return;
     }
-    Character(cn)->data[CHD_LAG] = lag * TICKS;
-    Character(cn).log(1, "Lag control will turn you to stone if lag exceeds %d seconds.\n", lag);
+    cn->data[CHD_LAG] = lag * TICKS;
+    cn.log(1, "Lag control will turn you to stone if lag exceeds %d seconds.\n", lag);
 }
 
-void do_leave(int cn)
+void do_leave(Character cn)
 {
-    game().announcer.announce(Character(cn), Character(), "%s left the game.\n", Character(cn)->name);
-    Character(cn)->flags |= (CF_NOWHO | CF_INVISIBLE);
+    game().announcer.announce(cn, Character(), "%s left the game.\n", cn->name);
+    cn->flags |= (CF_NOWHO | CF_INVISIBLE);
 }
 
-void do_list_all_flagged(int cn, unsigned long long flag)
+void do_list_all_flagged(Character cn, unsigned long long flag)
 {
     int n;
 
@@ -678,23 +667,23 @@ void do_list_all_flagged(int cn, unsigned long long flag)
         if (!Character(n)->used || !Character(n).is_player() || !(Character(n)->flags & flag)) {
             continue;
         }
-        Character(cn).log(1, "%04d %s\n", n, Character(n)->name);
+        cn.log(1, "%04d %s\n", n, Character(n)->name);
     }
 }
 
-void do_list_net(int cn, int co)
+void do_list_net(Character cn, Character co)
 {
     int n;
 
-    Character(cn).log(1, "%s is know to log on from the following addresses:\n", Character(co)->name);
+    cn.log(1, "%s is know to log on from the following addresses:\n", co->name);
 
     for (n = 80; n < 90; n++) {
-        Character(cn).log(1, "%d.%d.%d.%d\n", Character(co)->data[n] & 255, (Character(co)->data[n] >> 8) & 255,
-                          (Character(co)->data[n] >> 16) & 255, (Character(co)->data[n] >> 24) & 255);
+        cn.log(1, "%d.%d.%d.%d\n", co->data[n] & 255, (co->data[n] >> 8) & 255, (co->data[n] >> 16) & 255,
+               (co->data[n] >> 24) & 255);
     }
 }
 
-void do_make_soulstone(int cn, int cexp)
+void do_make_soulstone(Character cn, int cexp)
 {
     int in, rank;
 
@@ -711,84 +700,84 @@ void do_make_soulstone(int cn, int cexp)
         Item(in)->temp = 0;
         Item(in)->driver = IDR_SOULSTONE;
 
-        Character(cn).take(Item(in));
+        cn.take(Item(in));
     }
 }
 
-void do_mark(int cn, int co, char *msg)
+void do_mark(Character cn, Character co, char *msg)
 {
-    if (!(Character(co).sane() && Character(co).is_player())) {
-        Character(cn).log(0, "That's not a player\n");
+    if (!(co.sane() && co.is_player())) {
+        cn.log(0, "That's not a player\n");
         return;
     }
 
     if (!msg) {
-        Character(cn).log(1, "Removed mark \"%s\" from %s\n", Character(co)->text[3], Character(co)->name);
-        Character(co)->text[3][0] = 0;
+        cn.log(1, "Removed mark \"%s\" from %s\n", co->text[3], co->name);
+        co->text[3][0] = 0;
         return;
     } else {
-        strncpy(Character(co)->text[3], msg, 159);
-        Character(co)->text[3][159] = 0;
-        Character(cn).log(1, "Marked %s with \"%s\"\n", Character(co)->name, Character(co)->text[3]);
+        strncpy(co->text[3], msg, 159);
+        co->text[3][159] = 0;
+        cn.log(1, "Marked %s with \"%s\"\n", co->name, co->text[3]);
         return;
     }
 }
 
-void do_noshout(int cn)
+void do_noshout(Character cn)
 {
-    Character(cn)->flags ^= CF_NOSHOUT;
+    cn->flags ^= CF_NOSHOUT;
 
-    if (Character(cn)->flags & CF_NOSHOUT) {
-        Character(cn).log(1, "You will no longer hear people #shout.\n");
+    if (cn->flags & CF_NOSHOUT) {
+        cn.log(1, "You will no longer hear people #shout.\n");
     } else {
-        Character(cn).log(1, "You will hear people #shout.\n");
+        cn.log(1, "You will hear people #shout.\n");
     }
 
-    if (Character(cn)->flags & (CF_PLAYER)) {
-        chlog(cn, "Set noshout to %s", (Character(cn)->flags & CF_NOSHOUT) ? "on" : "off");
+    if (cn->flags & (CF_PLAYER)) {
+        chlog(cn.nr(), "Set noshout to %s", (cn->flags & CF_NOSHOUT) ? "on" : "off");
     }
 }
 
-void do_nostaff(int cn)
+void do_nostaff(Character cn)
 {
-    Character(cn)->flags ^= CF_NOSTAFF;
+    cn->flags ^= CF_NOSTAFF;
 
-    if (Character(cn)->flags & CF_NOSTAFF) {
-        Character(cn).log(1, "You will no longer hear people using #stell.\n");
+    if (cn->flags & CF_NOSTAFF) {
+        cn.log(1, "You will no longer hear people using #stell.\n");
     } else {
-        Character(cn).log(1, "You will hear people using #stell.\n");
+        cn.log(1, "You will hear people using #stell.\n");
     }
 
-    if (Character(cn)->flags & (CF_PLAYER)) {
-        chlog(cn, "Set nostaff to %s", (Character(cn)->flags & CF_NOSTAFF) ? "on" : "off");
+    if (cn->flags & (CF_PLAYER)) {
+        chlog(cn.nr(), "Set nostaff to %s", (cn->flags & CF_NOSTAFF) ? "on" : "off");
     }
 }
 
-void do_notell(int cn)
+void do_notell(Character cn)
 {
-    Character(cn)->flags ^= CF_NOTELL;
+    cn->flags ^= CF_NOTELL;
 
-    if (Character(cn)->flags & CF_NOTELL) {
-        Character(cn).log(1, "You will no longer hear people #tell you something.\n");
+    if (cn->flags & CF_NOTELL) {
+        cn.log(1, "You will no longer hear people #tell you something.\n");
     } else {
-        Character(cn).log(1, "You will hear if people #tell you something.\n");
+        cn.log(1, "You will hear if people #tell you something.\n");
     }
 
-    if (Character(cn)->flags & (CF_PLAYER)) {
-        chlog(cn, "Set notell to %s", (Character(cn)->flags & CF_NOTELL) ? "on" : "off");
+    if (cn->flags & (CF_PLAYER)) {
+        chlog(cn.nr(), "Set notell to %s", (cn->flags & CF_NOTELL) ? "on" : "off");
     }
 }
 
-void do_npclist(int cn, char *name)
+void do_npclist(Character cn, char *name)
 {
     int n, foundalive = 0, foundtemp = 0;
 
     if (!name) {
-        Character(cn).log(0, "Gimme a name to work with, dude!\n");
+        cn.log(0, "Gimme a name to work with, dude!\n");
         return;
     }
     if (strlen(name) < 3 || strlen(name) > 35) {
-        Character(cn).log(0, "What kind of name is that, dude?\n");
+        cn.log(0, "What kind of name is that, dude?\n");
         return;
     }
 
@@ -805,7 +794,7 @@ void do_npclist(int cn, char *name)
 
         foundalive++;
 
-        Character(cn).log(1, "C%4d %-20.20s %.20s\n", n, Character(n)->name, Character(n)->description);
+        cn.log(1, "C%4d %-20.20s %.20s\n", n, Character(n)->name, Character(n)->description);
     }
     for (n = 1; n < MAXTCHARS; n++) {
         if (!CharTemplate(n)->used) {
@@ -820,142 +809,139 @@ void do_npclist(int cn, char *name)
 
         foundtemp++;
 
-        Character(cn).log(1, "T%4d %-20.20s %.20s\n", n, CharTemplate(n)->name, CharTemplate(n)->description);
+        cn.log(1, "T%4d %-20.20s %.20s\n", n, CharTemplate(n)->name, CharTemplate(n)->description);
     }
 
     if (foundalive || foundtemp) {
-        Character(cn).log(1, " \n");
+        cn.log(1, " \n");
     }
-    Character(cn).log(1, "%d characters, %d templates by that name\n", foundalive, foundtemp);
+    cn.log(1, "%d characters, %d templates by that name\n", foundalive, foundtemp);
 }
 
-void do_respawn(int cn, int co)
+void do_respawn(Character cn, Character co)
 {
-    if (co < 1 || co >= MAXTCHARS) {
-        Character(cn).log(0, "That template number is a bit strange, don't you think so, dude?\n");
+    if (co.nr() < 1 || co.nr() >= MAXTCHARS) {
+        cn.log(0, "That template number is a bit strange, don't you think so, dude?\n");
         return;
     }
-    world.globals->reset_char = co;
+    world.globals->reset_char = co.nr();
 }
 
-void do_stat(int cn)
+void do_stat(Character cn)
 {
-    Character(cn).log(2, "items: %d/%d\n", world.globals->item_cnt, MAXITEM);
-    Character(cn).log(2, "chars: %d/%d\n", world.globals->character_cnt, MAXCHARS);
-    Character(cn).log(2, "effes: %d/%d\n", world.globals->effect_cnt, MAXEFFECT);
+    cn.log(2, "items: %d/%d\n", world.globals->item_cnt, MAXITEM);
+    cn.log(2, "chars: %d/%d\n", world.globals->character_cnt, MAXCHARS);
+    cn.log(2, "effes: %d/%d\n", world.globals->effect_cnt, MAXEFFECT);
 
-    Character(cn).log(2, "newmoon=%d\n", world.globals->newmoon);
-    Character(cn).log(2, "fullmoon=%d\n", world.globals->fullmoon);
-    Character(cn).log(2, "mdday=%d (%%28=%d)\n", world.globals->mdday, world.globals->mdday % 28);
+    cn.log(2, "newmoon=%d\n", world.globals->newmoon);
+    cn.log(2, "fullmoon=%d\n", world.globals->fullmoon);
+    cn.log(2, "mdday=%d (%%28=%d)\n", world.globals->mdday, world.globals->mdday % 28);
 
-    Character(cn).log(2, "mayhem=%s, looting=%s, close=%s, cap=%s, speedy=%s\n",
-                      world.globals->flags & GF_MAYHEM ? "yes" : "no", world.globals->flags & GF_LOOTING ? "yes" : "no",
-                      world.globals->flags & GF_CLOSEENEMY ? "yes" : "no", world.globals->flags & GF_CAP ? "yes" : "no",
-                      world.globals->flags & GF_SPEEDY ? "yes" : "no");
+    cn.log(2, "mayhem=%s, looting=%s, close=%s, cap=%s, speedy=%s\n", world.globals->flags & GF_MAYHEM ? "yes" : "no",
+           world.globals->flags & GF_LOOTING ? "yes" : "no", world.globals->flags & GF_CLOSEENEMY ? "yes" : "no",
+           world.globals->flags & GF_CAP ? "yes" : "no", world.globals->flags & GF_SPEEDY ? "yes" : "no");
 }
 
-void do_stell(int cn, char *text)
+void do_stell(Character cn, char *text)
 {
     if (!text) {
-        Character(cn).log(
-                0, "Staff-Tell. Yes. staff-tell it will be. But what do you want to tell the other staff members?\n");
+        cn.log(0, "Staff-Tell. Yes. staff-tell it will be. But what do you want to tell the other staff members?\n");
         return;
     }
 
-    if (Character(cn)->flags & CF_SHUTUP) {
-        Character(cn).log(0, "You try to staff-tell, but you only produce a croaking sound.\n");
+    if (cn->flags & CF_SHUTUP) {
+        cn.log(0, "You try to staff-tell, but you only produce a croaking sound.\n");
         return;
     }
 
-    game().announcer.staff(2, "%.30s staff-tells: \"%.200s\"\n", Character(cn)->name, text);
+    game().announcer.staff(2, "%.30s staff-tells: \"%.200s\"\n", cn->name, text);
 
-    if (Character(cn)->flags & (CF_PLAYER)) {
-        chlog(cn, "staff-tells \"%s\"", text);
+    if (cn->flags & (CF_PLAYER)) {
+        chlog(cn.nr(), "staff-tells \"%s\"", text);
     }
 }
 
-void do_tell(int cn, char *con, char *text)
+void do_tell(Character cn, char *con, char *text)
 {
     int co;
     char buf[256];
 
-    if (Character(cn)->flags & CF_SHUTUP) {
-        Character(cn).log(0, "You try to speak, but you only produce a croaking sound.\n");
+    if (cn->flags & CF_SHUTUP) {
+        cn.log(0, "You try to speak, but you only produce a croaking sound.\n");
         return;
     }
 
     co = Character::find(con).nr();
     if (!co) {
-        Character(cn).log(0, "Unknown name: %s\n", con);
+        cn.log(0, "Unknown name: %s\n", con);
         return;
     }
     if (!(Character(co)->flags & (CF_PLAYER)) || Character(co)->used != USE_ACTIVE ||
-        ((Character(co)->flags & CF_INVISIBLE) && Character(cn).invis_level() < Character(co).invis_level()) ||
-        (!(Character(cn)->flags & CF_GOD) &&
-         ((Character(co)->flags & CF_NOTELL) || Character(cn).ignored_by(Character(co), 0)))) {
-        Character(cn).log(0, "%s is not listening\n", Character(co)->name);
+        ((Character(co)->flags & CF_INVISIBLE) && cn.invis_level() < Character(co).invis_level()) ||
+        (!(cn->flags & CF_GOD) && ((Character(co)->flags & CF_NOTELL) || cn.ignored_by(Character(co), 0)))) {
+        cn.log(0, "%s is not listening\n", Character(co)->name);
         return;
     }
 
     /* CS, 991127: Support for AFK <message> */
     if (Character(co)->data[CHD_AFK]) {
         if (Character(co)->text[0][0]) {
-            Character(cn).log(0, "%s is away from keyboard; Message:\n", Character(co)->name);
-            Character(cn).log(3, "  \"%s\"\n", Character(co)->text[0]);
+            cn.log(0, "%s is away from keyboard; Message:\n", Character(co)->name);
+            cn.log(3, "  \"%s\"\n", Character(co)->text[0]);
         } else {
-            Character(cn).log(0, "%s is away from keyboard.\n", Character(co)->name);
+            cn.log(0, "%s is away from keyboard.\n", Character(co)->name);
         }
     }
 
     if (!text) {
-        Character(cn).log(0, "I understand that you want to tell %s something. But what?\n", Character(co)->name);
+        cn.log(0, "I understand that you want to tell %s something. But what?\n", Character(co)->name);
         return;
     }
 
-    if ((Character(cn)->flags & CF_INVISIBLE) && Character(cn).invis_level() > Character(co).invis_level()) {
+    if ((cn->flags & CF_INVISIBLE) && cn.invis_level() > Character(co).invis_level()) {
         sprintf(buf, "Somebody tells you: \"%.200s\"\n", text);
     } else {
-        sprintf(buf, "%s tells you: \"%.200s\"\n", Character(cn)->name, text);
+        sprintf(buf, "%s tells you: \"%.200s\"\n", cn->name, text);
     }
     Character(co).log(3, "%s", buf);
 
-    Character(cn).log(1, "Told %s: \"%.200s\"\n", Character(co)->name, text);
+    cn.log(1, "Told %s: \"%.200s\"\n", Character(co)->name, text);
 
-    if (cn == co) {
-        Character(cn).log(1, "Do you like talking to yourself?\n");
+    if (cn.nr() == co) {
+        cn.log(1, "Do you like talking to yourself?\n");
     }
 
-    if (Character(cn)->flags & (CF_PLAYER)) {
-        chlog(cn, "Told %s: \"%s\"", Character(co)->name, text);
+    if (cn->flags & (CF_PLAYER)) {
+        chlog(cn.nr(), "Told %s: \"%s\"", Character(co)->name, text);
     }
 }
 
-void do_withdraw(int cn, int g, int s)
+void do_withdraw(Character cn, int g, int s)
 {
     int m, v;
 
-    m = Character(cn)->x + Character(cn)->y * MAPX;
+    m = cn->x + cn->y * MAPX;
     if (!(Tile(m)->flags & MF_BANK)) {
-        Character(cn).log(0, "Sorry, withdraw works only in banks.\n");
+        cn.log(0, "Sorry, withdraw works only in banks.\n");
         return;
     }
     v = 100 * g + s;
 
     if (v < 0) {
-        Character(cn).log(0, "If you want to deposit money, then say so!\n");
+        cn.log(0, "If you want to deposit money, then say so!\n");
         return;
     }
-    if (v > Character(cn)->data[CHD_BANK] || v < 0) {
-        Character(cn).log(0, "Sorry, you don't have that much money in the bank.\n");
+    if (v > cn->data[CHD_BANK] || v < 0) {
+        cn.log(0, "Sorry, you don't have that much money in the bank.\n");
         return;
     }
-    Character(cn)->gold += v;
-    Character(cn)->data[CHD_BANK] -= v;
+    cn->gold += v;
+    cn->data[CHD_BANK] -= v;
 
-    Character(cn).update();
+    cn.update();
 
-    Character(cn).log(1, "You withdraw %dG %dS; your new balance is %dG %dS.\n", v / 100, v % 100,
-                      Character(cn)->data[CHD_BANK] / 100, Character(cn)->data[CHD_BANK] % 100);
+    cn.log(1, "You withdraw %dG %dS; your new balance is %dG %dS.\n", v / 100, v % 100, cn->data[CHD_BANK] / 100,
+           cn->data[CHD_BANK] % 100);
 }
 
 /* ---- the handlers, one per table entry ---- */
@@ -971,7 +957,7 @@ static void cmd_allow(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    do_allow(cn, dbatoi(arg[1]));
+    do_allow(Character(cn), Character(dbatoi(arg[1])));
 }
 
 static void cmd_announce(Character c, CommandArgs &a)
@@ -985,7 +971,7 @@ static void cmd_addban(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_add_ban(cn, dbatoi(arg[1]));
+    god_add_ban(Character(cn), Character(dbatoi(arg[1])));
 }
 
 static void cmd_bow(Character c, CommandArgs &a)
@@ -997,21 +983,21 @@ static void cmd_bow(Character c, CommandArgs &a)
 static void cmd_balance(Character c, CommandArgs &a)
 {
     int cn = c.nr();
-    do_balance(cn);
+    do_balance(Character(cn));
 }
 
 static void cmd_black(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_set_flag(cn, dbatoi(arg[1]), CF_BLACK);
+    god_set_flag(Character(cn), Character(dbatoi(arg[1])), CF_BLACK);
 }
 
 static void cmd_build(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_build(cn, atoi(arg[1]));
+    god_build(Character(cn), atoi(arg[1]));
 }
 
 static void cmd_cap(Character c, CommandArgs &a)
@@ -1032,47 +1018,47 @@ static void cmd_ccp(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_set_flag(cn, Character(cn).char_from_arg(arg[1]), CF_CCP);
+    god_set_flag(Character(cn), Character(Character(cn).char_from_arg(arg[1])), CF_CCP);
 }
 
 static void cmd_closenemey(Character c, CommandArgs &a)
 {
     int cn = c.nr();
-    god_set_gflag(cn, GF_CLOSEENEMY);
+    god_set_gflag(Character(cn), GF_CLOSEENEMY);
 }
 
 static void cmd_create(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_create(cn, atoi(arg[1]));
+    god_create(Character(cn), atoi(arg[1]));
 }
 
 static void cmd_creator(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_set_flag(cn, Character(cn).char_from_arg(arg[1]), CF_CREATOR);
+    god_set_flag(Character(cn), Character(Character(cn).char_from_arg(arg[1])), CF_CREATOR);
 }
 
 static void cmd_deposit(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    do_deposit(cn, atoi(arg[1]), atoi(arg[2]));
+    do_deposit(Character(cn), atoi(arg[1]), atoi(arg[2]));
 }
 
 static void cmd_depot(Character c, CommandArgs &a)
 {
     int cn = c.nr();
-    do_depot(cn);
+    do_depot(Character(cn));
 }
 
 static void cmd_delban(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_del_ban(cn, atoi(arg[1]));
+    god_del_ban(Character(cn), atoi(arg[1]));
 }
 
 static void cmd_diffi(Character c, CommandArgs &a)
@@ -1091,46 +1077,46 @@ static void cmd_emote(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &args = a.args;
-    do_emote(cn, args[0]);
+    do_emote(Character(cn), args[0]);
 }
 
 static void cmd_enemy(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    do_enemy(cn, arg[1], arg[2]);
+    do_enemy(Character(cn), arg[1], arg[2]);
 }
 
 static void cmd_enter(Character c, CommandArgs &a)
 {
     int cn = c.nr();
-    do_enter(cn);
+    do_enter(Character(cn));
 }
 
 static void cmd_exit(Character c, CommandArgs &a)
 {
     int cn = c.nr();
-    god_exit_usurp(cn);
+    god_exit_usurp(Character(cn));
 }
 
 static void cmd_erase(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_erase(cn, dbatoi(arg[1]), 0);
+    god_erase(Character(cn), Character(dbatoi(arg[1])), 0);
 }
 
 static void cmd_fightback(Character c, CommandArgs &a)
 {
     int cn = c.nr();
-    do_fightback(cn);
+    do_fightback(Character(cn));
 }
 
 static void cmd_follow(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    do_follow(cn, arg[1]);
+    do_follow(Character(cn), arg[1]);
 }
 
 static void cmd_force(Character c, CommandArgs &a)
@@ -1138,156 +1124,156 @@ static void cmd_force(Character c, CommandArgs &a)
     int cn = c.nr();
     auto &arg = a.arg;
     auto &args = a.args;
-    god_force(cn, arg[1], args[1]);
+    god_force(Character(cn), arg[1], args[1]);
 }
 
 static void cmd_gtell(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &args = a.args;
-    do_gtell(cn, args[0]);
+    do_gtell(Character(cn), args[0]);
 }
 
 static void cmd_gold(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    do_gold(cn, atoi(arg[1]));
+    do_gold(Character(cn), atoi(arg[1]));
 }
 
 static void cmd_golden(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_set_flag(cn, dbatoi(arg[1]), CF_GOLDEN);
+    god_set_flag(Character(cn), Character(dbatoi(arg[1])), CF_GOLDEN);
 }
 
 static void cmd_group(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    do_group(cn, arg[1]);
+    do_group(Character(cn), arg[1]);
 }
 
 static void cmd_gargoyle(Character c, CommandArgs &a)
 {
     int cn = c.nr();
-    god_gargoyle(cn);
+    god_gargoyle(Character(cn));
 }
 
 static void cmd_ggold(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_gold_char(cn, Character(cn).char_from_arg(arg[1]), atoi(arg[2]), arg[3]);
+    god_gold_char(Character(cn), Character(Character(cn).char_from_arg(arg[1])), atoi(arg[2]), arg[3]);
 }
 
 static void cmd_give(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    do_god_give(cn, dbatoi(arg[1]));
+    do_god_give(Character(cn), Character(dbatoi(arg[1])));
 }
 
 static void cmd_goto(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_goto(cn, cn, arg[1], arg[2]);
+    god_goto(Character(cn), Character(cn), arg[1], arg[2]);
 }
 
 static void cmd_god(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_set_flag(cn, Character(cn).char_from_arg(arg[1]), CF_GOD);
+    god_set_flag(Character(cn), Character(Character(cn).char_from_arg(arg[1])), CF_GOD);
 }
 
 static void cmd_greatergod(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_set_flag(cn, Character(cn).char_from_arg(arg[1]), CF_GREATERGOD);
+    god_set_flag(Character(cn), Character(Character(cn).char_from_arg(arg[1])), CF_GREATERGOD);
 }
 
 static void cmd_greaterinv(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_set_flag(cn, Character(cn).char_from_arg(arg[1]), CF_GREATERINV);
+    god_set_flag(Character(cn), Character(Character(cn).char_from_arg(arg[1])), CF_GREATERINV);
 }
 
 static void cmd_grolm(Character c, CommandArgs &a)
 {
     int cn = c.nr();
-    god_grolm(cn);
+    god_grolm(Character(cn));
 }
 
 static void cmd_grolminfo(Character c, CommandArgs &a)
 {
     int cn = c.nr();
-    god_grolm_info(cn);
+    god_grolm_info(Character(cn));
 }
 
 static void cmd_grolmstart(Character c, CommandArgs &a)
 {
     int cn = c.nr();
-    god_grolm_start(cn);
+    god_grolm_start(Character(cn));
 }
 
 static void cmd_help(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    do_help(cn, arg[1]);
+    do_help(Character(cn), arg[1]);
 }
 
 static void cmd_ignore(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    do_ignore(cn, arg[1], 0);
+    do_ignore(Character(cn), arg[1], 0);
 }
 
 static void cmd_iignore(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    do_ignore(cn, arg[1], 1);
+    do_ignore(Character(cn), arg[1], 1);
 }
 
 static void cmd_iinfo(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_iinfo(cn, atoi(arg[1]));
+    god_iinfo(Character(cn), atoi(arg[1]));
 }
 
 static void cmd_immortal(Character c, CommandArgs &a)
 {
     int cn = c.nr();
-    god_set_flag(cn, cn, CF_IMMORTAL);
+    god_set_flag(Character(cn), Character(cn), CF_IMMORTAL);
 }
 
 static void cmd_immortal2(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_set_flag(cn, Character(cn).char_from_arg(arg[1]), CF_IMMORTAL);
+    god_set_flag(Character(cn), Character(Character(cn).char_from_arg(arg[1])), CF_IMMORTAL);
 }
 
 static void cmd_imp(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_set_flag(cn, Character(cn).char_from_arg(arg[1]), CF_IMP);
+    god_set_flag(Character(cn), Character(Character(cn).char_from_arg(arg[1])), CF_IMP);
 }
 
 static void cmd_info(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_info(cn, Character(cn).char_from_arg(arg[1]));
+    god_info(Character(cn), Character(Character(cn).char_from_arg(arg[1])));
 }
 
 static void cmd_init(Character c, CommandArgs &a)
@@ -1302,48 +1288,48 @@ static void cmd_infrared(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_set_flag(cn, Character(cn).char_from_arg(arg[1]), CF_INFRARED);
+    god_set_flag(Character(cn), Character(Character(cn).char_from_arg(arg[1])), CF_INFRARED);
 }
 
 static void cmd_invisible(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_set_flag(cn, Character(cn).char_from_arg(arg[1]), CF_INVISIBLE);
+    god_set_flag(Character(cn), Character(Character(cn).char_from_arg(arg[1])), CF_INVISIBLE);
 }
 
 static void cmd_ipshow(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    do_list_net(cn, dbatoi(arg[1]));
+    do_list_net(Character(cn), Character(dbatoi(arg[1])));
 }
 
 static void cmd_itell(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &args = a.args;
-    do_itell(cn, args[0]);
+    do_itell(Character(cn), args[0]);
 }
 
 static void cmd_kick(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_kick(cn, dbatoi(arg[1]));
+    god_kick(Character(cn), Character(dbatoi(arg[1])));
 }
 
 static void cmd_lag(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    do_lag(cn, atoi(arg[1]));
+    do_lag(Character(cn), atoi(arg[1]));
 }
 
 static void cmd_leave(Character c, CommandArgs &a)
 {
     int cn = c.nr();
-    do_leave(cn);
+    do_leave(Character(cn));
 }
 
 static void cmd_light(Character c, CommandArgs &a)
@@ -1382,51 +1368,51 @@ static void cmd_lookequip(Character c, CommandArgs &a)
 static void cmd_looting(Character c, CommandArgs &a)
 {
     int cn = c.nr();
-    god_set_gflag(cn, GF_LOOTING);
+    god_set_gflag(Character(cn), GF_LOOTING);
 }
 
 static void cmd_lower(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_lower_char(cn, Character(cn).char_from_arg(arg[1]), atoi(arg[2]));
+    god_lower_char(Character(cn), Character(Character(cn).char_from_arg(arg[1])), atoi(arg[2]));
 }
 
 static void cmd_luck(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_luck(cn, Character(cn).char_from_arg(arg[1]), atoi(arg[2]));
+    god_luck(Character(cn), Character(Character(cn).char_from_arg(arg[1])), atoi(arg[2]));
 }
 
 static void cmd_listban(Character c, CommandArgs &a)
 {
     int cn = c.nr();
-    god_list_ban(cn);
+    god_list_ban(Character(cn));
 }
 
 static void cmd_listimps(Character c, CommandArgs &a)
 {
     int cn = c.nr();
-    god_implist(cn);
+    god_implist(Character(cn));
 }
 
 static void cmd_listgolden(Character c, CommandArgs &a)
 {
     int cn = c.nr();
-    do_list_all_flagged(cn, CF_GOLDEN);
+    do_list_all_flagged(Character(cn), CF_GOLDEN);
 }
 
 static void cmd_listblack(Character c, CommandArgs &a)
 {
     int cn = c.nr();
-    do_list_all_flagged(cn, CF_BLACK);
+    do_list_all_flagged(Character(cn), CF_BLACK);
 }
 
 static void cmd_mayhem(Character c, CommandArgs &a)
 {
     int cn = c.nr();
-    god_set_gflag(cn, GF_MAYHEM);
+    god_set_gflag(Character(cn), GF_MAYHEM);
 }
 
 static void cmd_mark(Character c, CommandArgs &a)
@@ -1434,39 +1420,39 @@ static void cmd_mark(Character c, CommandArgs &a)
     int cn = c.nr();
     auto &arg = a.arg;
     auto &args = a.args;
-    do_mark(cn, dbatoi(arg[1]), args[1]);
+    do_mark(Character(cn), Character(dbatoi(arg[1])), args[1]);
 }
 
 static void cmd_me(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &args = a.args;
-    do_emote(cn, args[0]);
+    do_emote(Character(cn), args[0]);
 }
 
 static void cmd_mirror(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_mirror(cn, arg[1], arg[2]);
+    god_mirror(Character(cn), arg[1], arg[2]);
 }
 
 static void cmd_noshout(Character c, CommandArgs &a)
 {
     int cn = c.nr();
-    do_noshout(cn);
+    do_noshout(Character(cn));
 }
 
 static void cmd_nostaff(Character c, CommandArgs &a)
 {
     int cn = c.nr();
-    do_nostaff(cn);
+    do_nostaff(Character(cn));
 }
 
 static void cmd_notell(Character c, CommandArgs &a)
 {
     int cn = c.nr();
-    do_notell(cn);
+    do_notell(Character(cn));
 }
 
 static void cmd_name(Character c, CommandArgs &a)
@@ -1474,96 +1460,96 @@ static void cmd_name(Character c, CommandArgs &a)
     int cn = c.nr();
     auto &arg = a.arg;
     auto &args = a.args;
-    god_set_name(cn, dbatoi(arg[1]), args[1]);
+    god_set_name(Character(cn), Character(dbatoi(arg[1])), args[1]);
 }
 
 static void cmd_nodesc(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_reset_description(cn, Character(cn).char_from_arg(arg[1]));
+    god_reset_description(Character(cn), Character(Character(cn).char_from_arg(arg[1])));
 }
 
 static void cmd_nolist(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_set_flag(cn, dbatoi(arg[1]), CF_NOLIST);
+    god_set_flag(Character(cn), Character(dbatoi(arg[1])), CF_NOLIST);
 }
 
 static void cmd_noluck(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_luck(cn, Character(cn).char_from_arg(arg[1]), -atoi(arg[2]));
+    god_luck(Character(cn), Character(Character(cn).char_from_arg(arg[1])), -atoi(arg[2]));
 }
 
 static void cmd_nowho(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_set_flag(cn, Character(cn).char_from_arg(arg[1]), CF_NOWHO);
+    god_set_flag(Character(cn), Character(Character(cn).char_from_arg(arg[1])), CF_NOWHO);
 }
 
 static void cmd_npclist(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &args = a.args;
-    do_npclist(cn, args[0]);
+    do_npclist(Character(cn), args[0]);
 }
 
 static void cmd_password(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_change_pass(cn, dbatoi(arg[1]), arg[2]);
+    god_change_pass(Character(cn), Character(dbatoi(arg[1])), arg[2]);
 }
 
 static void cmd_password2(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_change_pass(cn, cn, arg[1]);
+    god_change_pass(Character(cn), Character(cn), arg[1]);
 }
 
 static void cmd_poh(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_set_flag(cn, dbatoi(arg[1]), CF_POH);
+    god_set_flag(Character(cn), Character(dbatoi(arg[1])), CF_POH);
 }
 
 static void cmd_pol(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_set_flag(cn, dbatoi(arg[1]), CF_POH_LEADER);
+    god_set_flag(Character(cn), Character(dbatoi(arg[1])), CF_POH_LEADER);
 }
 
 static void cmd_prof(Character c, CommandArgs &a)
 {
     int cn = c.nr();
-    god_set_flag(cn, cn, CF_PROF);
+    god_set_flag(Character(cn), Character(cn), CF_PROF);
 }
 
 static void cmd_purple(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_set_purple(cn, Character(cn).char_from_arg(arg[1]));
+    god_set_purple(Character(cn), Character(Character(cn).char_from_arg(arg[1])));
 }
 
 static void cmd_purple2(Character c, CommandArgs &a)
 {
     int cn = c.nr();
-    do_become_purple(cn);
+    do_become_purple(Character(cn));
 }
 
 static void cmd_perase(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_erase(cn, dbatoi(arg[1]), 1);
+    god_erase(Character(cn), Character(dbatoi(arg[1])), 1);
 }
 
 static void cmd_pktcnt(Character c, CommandArgs &a)
@@ -1580,20 +1566,20 @@ static void cmd_raise(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_raise_char(cn, Character(cn).char_from_arg(arg[1]), atoi(arg[2]));
+    god_raise_char(Character(cn), Character(Character(cn).char_from_arg(arg[1])), atoi(arg[2]));
 }
 
 static void cmd_recall(Character c, CommandArgs &a)
 {
     int cn = c.nr();
-    god_goto(cn, cn, "512", "512");
+    god_goto(Character(cn), Character(cn), "512", "512");
 }
 
 static void cmd_respawn(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    do_respawn(cn, atoi(arg[1]));
+    do_respawn(Character(cn), Character(atoi(arg[1])));
 }
 
 static void cmd_shout(Character c, CommandArgs &a)
@@ -1607,14 +1593,14 @@ static void cmd_safe(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_set_flag(cn, Character(cn).char_from_arg(arg[1]), CF_SAFE);
+    god_set_flag(Character(cn), Character(Character(cn).char_from_arg(arg[1])), CF_SAFE);
 }
 
 static void cmd_save(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_save(cn, Character(cn).char_from_arg(arg[1]));
+    god_save(Character(cn), Character(Character(cn).char_from_arg(arg[1])));
 }
 
 static void cmd_seen(Character c, CommandArgs &a)
@@ -1628,34 +1614,34 @@ static void cmd_send(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_goto(cn, dbatoi(arg[1]), arg[2], arg[3]);
+    god_goto(Character(cn), Character(dbatoi(arg[1])), arg[2], arg[3]);
 }
 
 static void cmd_shutup(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_shutup(cn, Character(cn).char_from_arg(arg[1]));
+    god_shutup(Character(cn), Character(Character(cn).char_from_arg(arg[1])));
 }
 
 static void cmd_skill(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_skill(cn, Character(cn).char_from_arg(arg[1]), skill_lookup(arg[2]), atoi(arg[3]));
+    god_skill(Character(cn), Character(Character(cn).char_from_arg(arg[1])), skill_lookup(arg[2]), atoi(arg[3]));
 }
 
 static void cmd_skua(Character c, CommandArgs &a)
 {
     int cn = c.nr();
-    do_become_skua(cn);
+    do_become_skua(Character(cn));
 }
 
 static void cmd_slap(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_slap(cn, Character(cn).char_from_arg(arg[1]));
+    god_slap(Character(cn), Character(Character(cn).char_from_arg(arg[1])));
 }
 
 static void cmd_sort(Character c, CommandArgs &a)
@@ -1669,13 +1655,13 @@ static void cmd_soulstone(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    do_make_soulstone(cn, atoi(arg[1]));
+    do_make_soulstone(Character(cn), atoi(arg[1]));
 }
 
 static void cmd_speedy(Character c, CommandArgs &a)
 {
     int cn = c.nr();
-    god_set_gflag(cn, GF_SPEEDY);
+    god_set_gflag(Character(cn), GF_SPEEDY);
 }
 
 static void cmd_spellignore(Character c, CommandArgs &a)
@@ -1688,27 +1674,27 @@ static void cmd_sprite(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_spritechange(cn, dbatoi(arg[1]), atoi(arg[2]));
+    god_spritechange(Character(cn), Character(dbatoi(arg[1])), atoi(arg[2]));
 }
 
 static void cmd_stell(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &args = a.args;
-    do_stell(cn, args[0]);
+    do_stell(Character(cn), args[0]);
 }
 
 static void cmd_stat(Character c, CommandArgs &a)
 {
     int cn = c.nr();
-    do_stat(cn);
+    do_stat(Character(cn));
 }
 
 static void cmd_staff(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_set_flag(cn, Character(cn).char_from_arg(arg[1]), CF_STAFF);
+    god_set_flag(Character(cn), Character(Character(cn).char_from_arg(arg[1])), CF_STAFF);
 }
 
 static void cmd_steal(Character c, CommandArgs &a)
@@ -1722,7 +1708,7 @@ static void cmd_summon(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_summon(cn, arg[1], arg[2], arg[3]);
+    god_summon(Character(cn), arg[1], arg[2], arg[3]);
 }
 
 static void cmd_tell(Character c, CommandArgs &a)
@@ -1730,26 +1716,26 @@ static void cmd_tell(Character c, CommandArgs &a)
     int cn = c.nr();
     auto &arg = a.arg;
     auto &args = a.args;
-    do_tell(cn, arg[1], args[1]);
+    do_tell(Character(cn), arg[1], args[1]);
 }
 
 static void cmd_tavern(Character c, CommandArgs &a)
 {
     int cn = c.nr();
-    god_tavern(cn);
+    god_tavern(Character(cn));
 }
 
 static void cmd_temple(Character c, CommandArgs &a)
 {
     int cn = c.nr();
-    god_goto(cn, cn, "800", "800");
+    god_goto(Character(cn), Character(cn), "800", "800");
 }
 
 static void cmd_thrall(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_thrall(cn, arg[1], arg[2]);
+    god_thrall(Character(cn), arg[1], arg[2]);
 }
 
 static void cmd_time(Character c, CommandArgs &a)
@@ -1762,38 +1748,38 @@ static void cmd_tinfo(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_tinfo(cn, atoi(arg[1]));
+    god_tinfo(Character(cn), atoi(arg[1]));
 }
 
 static void cmd_top(Character c, CommandArgs &a)
 {
     int cn = c.nr();
-    god_top(cn);
+    god_top(Character(cn));
 }
 
 static void cmd_unique(Character c, CommandArgs &a)
 {
     int cn = c.nr();
-    god_unique(cn);
+    god_unique(Character(cn));
 }
 
 static void cmd_usurp(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_usurp(cn, dbatoi(arg[1]));
+    god_usurp(Character(cn), Character(dbatoi(arg[1])));
 }
 
 static void cmd_who(Character c, CommandArgs &a)
 {
     int cn = c.nr();
-    god_who(cn);
+    god_who(Character(cn));
 }
 
 static void cmd_who2(Character c, CommandArgs &a)
 {
     int cn = c.nr();
-    user_who(cn);
+    user_who(Character(cn));
 }
 
 static void cmd_wave(Character c, CommandArgs &a)
@@ -1806,14 +1792,14 @@ static void cmd_withdraw(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    do_withdraw(cn, atoi(arg[1]), atoi(arg[2]));
+    do_withdraw(Character(cn), atoi(arg[1]), atoi(arg[2]));
 }
 
 static void cmd_write(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &args = a.args;
-    do_create_note(cn, args[0]);
+    do_create_note(Character(cn), args[0]);
 }
 
 } // namespace

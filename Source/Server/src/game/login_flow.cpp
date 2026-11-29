@@ -273,7 +273,7 @@ void LoginFlow::create_character(Connection &c) const
     ch.log(1, " \n");
 
     if (c.passwd[0] && !(ch->flags & CF_PASSWD)) {
-        god_change_pass(cn, cn, c.passwd);
+        god_change_pass(Character(cn), Character(cn), c.passwd);
     }
 
     // do_staff_log(2,"New player %s entered the game!\n",ch->name);
@@ -416,7 +416,7 @@ void LoginFlow::log_in(Connection &c) const
     ch.log(1, " \n");
 
     if (c.passwd[0] && !(ch->flags & CF_PASSWD)) {
-        god_change_pass(cn, cn, c.passwd);
+        god_change_pass(Character(cn), Character(cn), c.passwd);
     }
 
     if (!(ch->flags & CF_CCP) && (ch->flags & CF_GOD)) {
@@ -530,7 +530,7 @@ void LoginFlow::log_out(Character who, int nr, int reason) const
         who->flags |= CF_SAVEME;
 
         if (who.is_building()) {
-            god_build(cn, 0);
+            god_build(Character(cn), 0);
         }
 
         game().announcer.announce(who, Character(), "%s left the game.\n", who->name);

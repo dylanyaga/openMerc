@@ -22,18 +22,18 @@ TEST_CASE("#sprite: sets 0-31 except 14 (world graphics, not a character)")
     REQUIRE(npc);
     int before = world.chars[npc].sprite;
 
-    god_spritechange(1, npc, 14);
+    god_spritechange(Character(1), Character(npc), 14);
     CHECK(v(world.chars[npc].sprite) == before);
-    god_spritechange(1, npc, 32);
+    god_spritechange(Character(1), Character(npc), 32);
     CHECK(v(world.chars[npc].sprite) == before);
-    god_spritechange(1, npc, -1);
+    god_spritechange(Character(1), Character(npc), -1);
     CHECK(v(world.chars[npc].sprite) == before);
 
-    god_spritechange(1, npc, 13);
+    god_spritechange(Character(1), Character(npc), 13);
     CHECK(v(world.chars[npc].sprite) == 13 * 1024 + 2000);
-    god_spritechange(1, npc, 31);
+    god_spritechange(Character(1), Character(npc), 31);
     CHECK(v(world.chars[npc].sprite) == 31 * 1024 + 2000);
-    god_spritechange(1, npc, 0);
+    god_spritechange(Character(1), Character(npc), 0);
     CHECK(v(world.chars[npc].sprite) == 2000);
 }
 
@@ -62,11 +62,11 @@ TEST_CASE("#create: a number past the item templates is refused")
     struct character before = world.chars[god];
 
     for (int nr : {MAXTITEM, MAXTITEM + 1, MAXITEM - 1}) {
-        god_create(god, nr);
+        god_create(Character(god), nr);
     }
     CHECK(memcmp(&before, &world.chars[god], sizeof(before)) == 0);
 
-    god_create(god, IT_HEALPOTION);
+    god_create(Character(god), IT_HEALPOTION);
     CHECK(memcmp(&before, &world.chars[god], sizeof(before)) != 0);
 }
 
@@ -77,12 +77,12 @@ TEST_CASE("#shutup: a number past the characters changes nothing and reads no re
     world.chars[speaker].flags &= ~(CF_IMP | CF_GOD);
     struct character before = world.chars[speaker];
 
-    god_shutup(speaker, MAXCHARS);
-    god_shutup(speaker, MAXCHARS + 1000);
-    god_shutup(speaker, -5);
+    god_shutup(Character(speaker), Character(MAXCHARS));
+    god_shutup(Character(speaker), Character(MAXCHARS + 1000));
+    god_shutup(Character(speaker), Character(-5));
     CHECK(memcmp(&before, &world.chars[speaker], sizeof(before)) == 0);
 
-    god_shutup(speaker, 1344);
+    god_shutup(Character(speaker), Character(1344));
     CHECK((world.chars[1344].flags & CF_SHUTUP) != 0);
 }
 

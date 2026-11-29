@@ -363,9 +363,9 @@ int SeyanPortalKind::use(Character c, Item it) const
     } else {
         c.log(0, "The Seyan'Du welcome you among their ranks, %s!\n", c->name);
         if (c->kindred & KIN_MALE) {
-            god_racechange(c.nr(), CT_SEYANDU_M);
+            god_racechange(c, CT_SEYANDU_M);
         } else {
-            god_racechange(c.nr(), CT_SEYANDU_F);
+            god_racechange(c, CT_SEYANDU_F);
         }
 
         in2 = Item::create(IT_SEYANSWORD).nr();

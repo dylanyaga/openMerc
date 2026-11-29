@@ -1,0 +1,60 @@
+/*
+ * Logging in and out: what a connection goes through from its first
+ * packet until it plays, and back out.
+ *
+ * A client asks for a new character (CL_NEWLOGIN: ask_new) or to log one
+ * in (CL_LOGIN with its number and passes: ask_existing); either gets a
+ * challenge, and the client's answer (CL_CHALLENGE: answer) moves the
+ * connection on. Each tick, step() (tick_logins) carries a waiting
+ * connection on: it creates the new character or logs the old one in,
+ * unless the server is full (the queue: a place by priority, again after
+ * 10 seconds), closes a connection 15 seconds after it logged out, and
+ * logs out one that said nothing for 60 seconds. check_idle() (after the
+ * tick's commands) logs out a connection or player that has been idle
+ * too long. log_out() takes a character out of the game for any reason
+ * (LO_*); leave() marks its connection as done.
+ *
+ * One LoginFlow belongs to the Game (game().login); the queue's limit is
+ * in world.globals (cap, GF_CAP), so it has no state of its own. Needs
+ * net/connection.h and core/entity.h (via core/server.h) before it in the
+ * files that call it.
+ */
+#ifndef OPENMERC_LOGIN_FLOW_H
+#define OPENMERC_LOGIN_FLOW_H
+
+struct Connection;
+class Character;
+
+class LoginFlow {
+  public:
+    /* the login commands (CommandParser): a new character, an existing
+	   one, the challenge's answer (were plr_challenge_newlogin,
+	   plr_challenge_login, plr_challenge) */
+    void ask_new(Connection &c) const;
+    void ask_existing(Connection &c) const;
+    void answer(Connection &c) const;
+
+    /* the tick's login step for a connection that isn't playing (was plr_state) */
+    void step(Connection &c) const;
+    /* after the tick's commands: idle too long? (was plr_idle) */
+    void check_idle(Connection &c) const;
+
+    /* take who out of the game (nobody: only the connection); nr is the
+	   connection (0: none), reason an LO_ code (was plr_logout) */
+    void log_out(Character who, int nr, int reason) const;
+    /* connection nr is done: closed 15 s later (was player_exit) */
+    void leave(int nr) const;
+
+    /* the full-server queue: at most limit players (0: no limit); who
+	   is told (was set_cap) */
+    void set_limit(Character who, int limit) const;
+
+  private:
+    /* new character (was plr_newlogin), existing one (was plr_login) */
+    void create_character(Connection &c) const;
+    void log_in(Connection &c) const;
+    /* who's place in the queue, 0 = may come in (was cap) */
+    int queue_place(Character who, Connection &c) const;
+};
+
+#endif

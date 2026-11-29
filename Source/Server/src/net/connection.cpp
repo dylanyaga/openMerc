@@ -71,7 +71,7 @@ bool Connection::open(int fd, unsigned int address)
 void Connection::drop(const char *why)
 {
     plog(nr(), "%s", why);
-    plr_logout(usnr, nr(), 0);
+    game().login.log_out(Character(usnr), nr(), 0);
     close(sock);
     sock = 0;
     ltick = 0;

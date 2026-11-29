@@ -288,7 +288,7 @@ void Console::cmd_kick(const char *name)
         out("%s is not online.", world.chars[co].name);
         return;
     }
-    plr_logout(co, world.chars[co].player, LO_IDLE); /* like the god command #kick */
+    game().login.log_out(Character(co), world.chars[co].player, LO_IDLE); /* like the god command #kick */
     world.chars[co].flags |= CF_KICKED;
     xlog("Console: kicked %s (%d)", world.chars[co].name, co);
     out("Kicked %s.", world.chars[co].name);
@@ -478,7 +478,7 @@ void Console::cmd_ban(const char *what)
     xlog("Console: ban %s (%d): %s", world.chars[co].name, co, msg.c_str());
     out("%s", msg.c_str());
     if (world.chars[co].used == USE_ACTIVE && world.chars[co].player) {
-        plr_logout(co, world.chars[co].player, LO_IDLE);
+        game().login.log_out(Character(co), world.chars[co].player, LO_IDLE);
         world.chars[co].flags |= CF_KICKED;
         out("Kicked %s.", world.chars[co].name);
     }

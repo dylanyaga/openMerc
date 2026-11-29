@@ -946,7 +946,7 @@ void god_tavern(int cn)
     world.chars[cn].tavern_x = world.chars[cn].x;
     world.chars[cn].tavern_y = world.chars[cn].y;
     chlog(cn, "Entered tavern");
-    plr_logout(cn, world.chars[cn].player, LO_TAVERN);
+    game().login.log_out(Character(cn), world.chars[cn].player, LO_TAVERN);
 }
 
 int god_build_start(int cn)
@@ -1434,7 +1434,7 @@ void god_erase(int cn, int co, int erase_player)
     }
     if (erase_player) {
         if (world.chars[co].player) {
-            plr_logout(co, world.chars[co].player, LO_SHUTDOWN);
+            game().login.log_out(Character(co), world.chars[co].player, LO_SHUTDOWN);
         }
         world.chars[co].used = USE_EMPTY;
         chlog(cn, "IMP: Erased player %d (%-.20s).", co, world.chars[co].name);
@@ -1458,7 +1458,7 @@ void god_kick(int cn, int co)
         Character(cn).log(0, "Character %d is not a player!\n", co);
         return;
     }
-    plr_logout(co, world.chars[co].player, LO_IDLE);
+    game().login.log_out(Character(co), world.chars[co].player, LO_IDLE);
     Character(cn).log(1, "Kicked %s.\n", world.chars[co].name);
     chlog(cn, "IMP: kicked %s (%d)", world.chars[co].name, co);
     world.chars[co].flags |= CF_KICKED;
@@ -2037,7 +2037,7 @@ void god_usurp(int cn, int co)
             do_afk(cn, NULL);
         }
     }
-    plr_logout(cn, nr, LO_USURP);
+    game().login.log_out(Character(cn), nr, LO_USURP);
 
     Character(co).update();
 }

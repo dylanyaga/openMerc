@@ -45,14 +45,11 @@ void reset_changed_items(void);
 
 // -- tick --
 void tick(void);
-void player_exit(int nr);
-void plr_logout(int cn, int nr, int reason);
 
 // -- disk --
 
 // -- plr --
 
-void player_exit(int nr);
 int ch_base_status(int n);
 
 // -- tick --
@@ -169,9 +166,7 @@ void use_labtransfer2(int cn, int co);
 void player_analyser(int cn, char *text);
 void show_time(int cn);
 void effectlist(int cn);
-int cap(int cn, int nr);
 int use_soulstone(int cn, int in);
-void set_cap(int cn, int nr);
 
 //-- skill_driver --
 int spell_immunity(int power, int immun);

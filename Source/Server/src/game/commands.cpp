@@ -1015,7 +1015,7 @@ static void cmd_cap(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    set_cap(cn, atoi(arg[1]));
+    game().login.set_limit(Character(cn), atoi(arg[1]));
 }
 
 static void cmd_caution(Character c, CommandArgs &a)

@@ -466,7 +466,7 @@ void Character::die(Character cn) const
                 Character(c2)->flags &= ~(CF_CCP);
 
             } else {
-                player_exit(co->player);
+                game().login.leave(co->player);
             }
         }
         chlog(co.nr(), "new npc body");

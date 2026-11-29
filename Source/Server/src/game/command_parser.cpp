@@ -777,7 +777,7 @@ static void cmd_setuser(Connection &c)
 static void cmd_exit(Connection &c)
 {
     plog(c.nr(), "Pressed F12");
-    plr_logout(c.usnr, c.nr(), LO_EXIT);
+    game().login.log_out(Character(c.usnr), c.nr(), LO_EXIT);
 }
 
 static void cmd_ctick(Connection &c)
@@ -797,24 +797,20 @@ static void cmd_look_click(Connection &c)
     cmd_look(c, 0);
 }
 
-/* the login commands still live in tick.cpp (they take a connection number) */
-void plr_challenge_newlogin(int nr);
-void plr_challenge(int nr);
-void plr_challenge_login(int nr);
-
+/* the login commands (LoginFlow) */
 static void login_new(Connection &c)
 {
-    plr_challenge_newlogin(c.nr());
+    game().login.ask_new(c);
 }
 
 static void login_challenge(Connection &c)
 {
-    plr_challenge(c.nr());
+    game().login.answer(c);
 }
 
 static void login_existing(Connection &c)
 {
-    plr_challenge_login(c.nr());
+    game().login.ask_existing(c);
 }
 
 namespace {

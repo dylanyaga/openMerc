@@ -36,6 +36,7 @@
 #include "game/announcer.h"
 #include "game/view_sync.h"
 #include "game/command_parser.h"
+#include "game/login_flow.h"
 
 class Server;
 
@@ -115,6 +116,7 @@ class Game {
     PentagramQuest pentagrams;
     ViewSync view;
     CommandParser client_commands;
+    LoginFlow login;
 
   private:
     /* run(): when the next tick is due, in microseconds (timel()) */

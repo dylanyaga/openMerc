@@ -206,7 +206,7 @@ void init_world(unsigned int seed, int write_pidfile)
 
     for (n = 1; n < MAXCHARS; n++) {
         if (world.chars[n].used == USE_ACTIVE) {
-            plr_logout(n, 0, LO_SHUTDOWN);
+            game().login.log_out(Character(n), 0, LO_SHUTDOWN);
         }
     }
 

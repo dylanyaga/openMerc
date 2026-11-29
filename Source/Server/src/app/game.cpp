@@ -84,7 +84,7 @@ void Game::log_everyone_out(void)
 
     for (n = 1; n < MAXPLAYER; n++) {
         if (player[n].sock) {
-            plr_logout(player[n].usnr, n, LO_SHUTDOWN);
+            game().login.log_out(Character(player[n].usnr), n, LO_SHUTDOWN);
         }
     }
 }

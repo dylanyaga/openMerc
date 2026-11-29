@@ -2,7 +2,7 @@
  * Characterisation test for logging in (tick.cpp: the challenge
  * commands, plr_state's login steps plr_newlogin and plr_login, the
  * full-server queue cap()/set_cap() in helper.cpp, plr_logout and the
- * timeouts). Four connections, opened as simulate opens them, ask for a
+ * timeouts; now LoginFlow, game/login_flow.cpp). Four connections, opened as simulate opens them, ask for a
  * new character or log one in, answer the challenge right or wrong, with
  * an old or a current client, any race, a wrong character number or
  * password, a deleted, kicked, banned or already playing character, a
@@ -29,9 +29,6 @@
 #include "app/app.h"
 
 #include "characterize.h"
-
-void plr_state(int nr);
-void set_cap(int cn, int nr);
 
 namespace {
 
@@ -165,7 +162,7 @@ TEST_CASE("characterize: logging in")
 
         /* the world around: the full-server queue */
         if (r.next(3) == 0) {
-            set_cap(0, r.next(4) == 0 ? 0 : r.range(1, 4));
+            game().login.set_limit(Character(), r.next(4) == 0 ? 0 : r.range(1, 4));
         }
         world.globals->players_online = r.range(0, 4);
         for (int other : conns) { /* the others wait with some priority */
@@ -272,9 +269,9 @@ TEST_CASE("characterize: logging in")
             bool queued = c.state == LoginState::cap || c.state == LoginState::newcap;
             world.globals->ticker += queued && r.next(2) ? TICKS * 10 + r.range(0, 1) : waits[r.next(11)];
             if (r.next(4) == 0) {
-                set_cap(0, 0);
+                game().login.set_limit(Character(), 0);
             }
-            plr_state(nr);
+            game().login.step(c);
             d.add(s);
             fold_conn(d, c);
             fold_sent(d, c);
@@ -313,7 +310,7 @@ TEST_CASE("characterize: logging in")
                     god_build(u, 0);
                 }
             }
-            plr_logout(u, nr, reasons[r.next(6)]);
+            game().login.log_out(Character(u), nr, reasons[r.next(6)]);
             fold_conn(d, c);
             fold_sent(d, c);
             if (u > 0 && u < MAXCHARS) {
@@ -341,7 +338,7 @@ TEST_CASE("characterize: logging in")
             player[nr].sock = 0;
         }
     }
-    set_cap(0, 0);
+    game().login.set_limit(Character(), 0);
     fold_log_lines(d, log.file);
     MESSAGE("login digest ", d.h);
     CHECK(d.h == 17557648226491008175ULL);

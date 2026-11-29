@@ -82,8 +82,7 @@ src/game/items/item_tick.cpp static 3
 src/game/messages.cpp player 1
 src/game/npc/cityattack.cpp chars 29
 src/game/npc/cityattack.cpp intcn 8
-src/game/npc/conversation.cpp chars 127
-src/game/npc/conversation.cpp items 3
+src/game/npc/conversation.cpp chars 2
 src/game/npc/driver.cpp chars 74
 src/game/npc/driver.cpp items 34
 src/game/npc/driver.cpp intcn 13

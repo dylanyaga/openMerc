@@ -22,7 +22,7 @@ class Pathfinder {
     /* the direction (DX_) of the first step of <c> towards the target,
 	   or -1 (no path, or a bad target: then remembered as one). mode 0:
 	   onto (x1,y1); 1: next to it; 2: next to (x1,y1) or (x2,y2); 3: next
-	   to (x1,y1), with the cost guessed as for 2 (char_moveto's flag) */
+	   to (x1,y1), with the cost guessed as for 2 (Character::go_to's flag) */
     int find(Character c, int x1, int y1, int mode, int x2, int y2);
 
     bool is_bad_target(int x, int y) const;

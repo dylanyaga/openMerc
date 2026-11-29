@@ -407,6 +407,27 @@ class Character {
     /* start the next action from its orders; an NPC's brain adds orders
        first (game/npc/driver_generic.cpp, was driver) */
     void follow_orders() const;
+
+    /* NPC actions toward a place or someone (game/npc/npc_actions.cpp): each
+       starts one step (an act_* or a turn) and returns 1 done, 0 under way,
+       -1 failed */
+    /* a step toward (x, y) by the pathfinder (flag: its mode; x2, y2: the
+       place to face for modes 2 and 3) (was char_moveto) */
+    int go_to(int x, int y, int flag, int x2, int y2) const;
+    /* drop what it holds onto (x, y), from next to it, going there first
+       (was char_dropto) */
+    int go_drop(int x, int y) const;
+    /* pick up / use the item on the tile (x, y) next to it (was char_pickup /
+       char_use) */
+    int pick_up_from(int x, int y) const;
+    int use_at(int x, int y) const;
+    /* the same, going there first (was char_pickupto / char_useto) */
+    int go_pick_up(int x, int y) const;
+    int go_use(int x, int y) const;
+    /* go to co and attack it / give it what it holds (was char_attack_char /
+       char_give_char) */
+    int go_attack(Character co) const;
+    int go_give(Character co) const;
     /* whether it wears an item made from template temp (was
        char_wears_item) */
     bool wears(int temp) const;

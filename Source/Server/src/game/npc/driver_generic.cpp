@@ -161,10 +161,10 @@ static void drv_moveto(Character c, int x, int y)
     int ret;
 
     /* why did i do that? it seems identical.
-	   if (world.chars[cn].flags&(CF_PLAYER)) ret=char_moveto(cn,x,y,0,0,0);
-	   else                          ret=char_moveto(cn,x,y,0,0,0); */
+	   if (world.chars[cn].flags&(CF_PLAYER)) ret=Character(cn).go_to(x, y, 0, 0, 0);
+	   else                          ret=Character(cn).go_to(x, y, 0, 0, 0); */
 
-    ret = char_moveto(c.nr(), x, y, 0, 0, 0);
+    ret = c.go_to(x, y, 0, 0, 0);
 
     if (ret) {
         c->goto_x = 0;
@@ -197,7 +197,7 @@ static void drv_dropto(Character c, int x, int y)
 {
     int ret;
 
-    ret = char_dropto(c.nr(), x, y);
+    ret = c.go_drop(x, y);
     if (ret) {
         c->misc_action = DR_IDLE;
     }
@@ -212,7 +212,7 @@ static void drv_pickupto(Character c, int x, int y)
 {
     int ret;
 
-    ret = char_pickupto(c.nr(), x, y);
+    ret = c.go_pick_up(x, y);
     if (ret) {
         c->misc_action = DR_IDLE;
     }
@@ -227,7 +227,7 @@ static void drv_useto(Character c, int x, int y)
 {
     int ret, m, in;
 
-    ret = char_useto(c.nr(), x, y);
+    ret = c.go_use(x, y);
 
     if (x < 0 || x >= MAPX || y < 0 || y >= MAPY) {
         x = y = 0;
@@ -280,7 +280,7 @@ static void drv_attack_char(Character c, int co)
 {
     int ret;
 
-    ret = char_attack_char(c.nr(), co);
+    ret = c.go_attack(Character(co));
     if (ret == -1) {
         c->attack_cn = 0;
         c->last_action = ERR_FAILED;
@@ -293,7 +293,7 @@ static void drv_give_char(Character c, int co)
 {
     int ret;
 
-    ret = char_give_char(c.nr(), co);
+    ret = c.go_give(Character(co));
     if (ret) {
         c->misc_action = DR_IDLE;
     }

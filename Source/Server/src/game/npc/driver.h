@@ -6,14 +6,6 @@
 
  **************************************************************************/
 
-int char_moveto(int cn, int x, int y, int flag, int x2, int y2);
-int char_dropto(int cn, int x, int y);
-int char_pickup(int cn, int x, int y);
-int char_use(int cn, int x, int y);
-int char_pickupto(int cn, int x, int y);
-int char_useto(int cn, int x, int y);
-int char_attack_char(int cn, int co);
-int char_give_char(int cn, int co);
 int driver_fightback(int cn);
 int drv_turncount(int dir1, int dir2);
 int drv_gather(int cn, int *ignore, int isize, int ignore_nr);

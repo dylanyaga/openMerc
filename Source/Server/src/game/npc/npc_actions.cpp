@@ -16,33 +16,33 @@
 #include "game/npc/driver.h"
 #include "app/game.h"
 
-int char_moveto(int cn, int x, int y, int flag, int x2, int y2)
+int Character::go_to(int x, int y, int flag, int x2, int y2) const
 {
+    Character cn = *this;
     int dir, in;
     unsigned long long prof;
 
-    if (world.chars[cn].x == x && world.chars[cn].y == y && flag != 1 && flag != 3) {
+    if (cn->x == x && cn->y == y && flag != 1 && flag != 3) {
         return 1;
     }
 
-    if (world.chars[cn].cerrno == ERR_FAILED) {
-        world.chars[cn].cerrno = ERR_NONE;
+    if (cn->cerrno == ERR_FAILED) {
+        cn->cerrno = ERR_NONE;
         return -1;
     }
 
-    if (world.chars[cn].unreach > world.globals->ticker && world.chars[cn].unreachx == x &&
-        world.chars[cn].unreachy == y) {
+    if (cn->unreach > world.globals->ticker && cn->unreachx == x && cn->unreachy == y) {
         return -1;
     }
 
     prof = game().profiler.start();
-    dir = game().pathfinder.find(Character(cn), x, y, flag, x2, y2);
+    dir = game().pathfinder.find(cn, x, y, flag, x2, y2);
     game().profiler.stop(1, prof);
 
     if (dir == -1) {
-        world.chars[cn].unreach = world.globals->ticker + TICKS;
-        world.chars[cn].unreachx = x;
-        world.chars[cn].unreachy = y;
+        cn->unreach = world.globals->ticker + TICKS;
+        cn->unreachx = x;
+        cn->unreachy = y;
         return -1;
     }
     if (dir == 0) {
@@ -51,248 +51,248 @@ int char_moveto(int cn, int x, int y, int flag, int x2, int y2)
 
     switch (dir) {
     case DX_RIGHTDOWN:
-        if (world.chars[cn].dir != DX_RIGHTDOWN) {
-            Character(cn).act_turn_step(DX_RIGHTDOWN);
+        if (cn->dir != DX_RIGHTDOWN) {
+            cn.act_turn_step(DX_RIGHTDOWN);
             return 0;
         }
-        Character(cn).act_move(DX_RIGHTDOWN);
+        cn.act_move(DX_RIGHTDOWN);
         return 0;
     case DX_RIGHTUP:
-        if (world.chars[cn].dir != DX_RIGHTUP) {
-            Character(cn).act_turn_step(DX_RIGHTUP);
+        if (cn->dir != DX_RIGHTUP) {
+            cn.act_turn_step(DX_RIGHTUP);
             return 0;
         }
-        Character(cn).act_move(DX_RIGHTUP);
+        cn.act_move(DX_RIGHTUP);
         return 0;
     case DX_LEFTDOWN:
-        if (world.chars[cn].dir != DX_LEFTDOWN) {
-            Character(cn).act_turn_step(DX_LEFTDOWN);
+        if (cn->dir != DX_LEFTDOWN) {
+            cn.act_turn_step(DX_LEFTDOWN);
             return 0;
         }
-        Character(cn).act_move(DX_LEFTDOWN);
+        cn.act_move(DX_LEFTDOWN);
         return 0;
     case DX_LEFTUP:
-        if (world.chars[cn].dir != DX_LEFTUP) {
-            Character(cn).act_turn_step(DX_LEFTUP);
+        if (cn->dir != DX_LEFTUP) {
+            cn.act_turn_step(DX_LEFTUP);
             return 0;
         }
-        Character(cn).act_move(DX_LEFTUP);
+        cn.act_move(DX_LEFTUP);
         return 0;
     case DX_RIGHT:
-        if (world.chars[cn].dir != DX_RIGHT) {
-            Character(cn).act_turn_step(DX_RIGHT);
+        if (cn->dir != DX_RIGHT) {
+            cn.act_turn_step(DX_RIGHT);
             return 0;
         }
-        if ((in = world.map[(world.chars[cn].x + 1) + (world.chars[cn].y) * MAPX].it) != 0 && !world.items[in].active &&
-            world.items[in].driver == IDR_DOOR) {
-            Character(cn).act_use();
+        if ((in = Tile((cn->x + 1) + (cn->y) * MAPX)->it) != 0 && !Item(in)->active && Item(in)->driver == IDR_DOOR) {
+            cn.act_use();
             return 0;
         }
-        Character(cn).act_move(DX_RIGHT);
+        cn.act_move(DX_RIGHT);
         return 0;
     case DX_LEFT:
-        if (world.chars[cn].dir != DX_LEFT) {
-            Character(cn).act_turn_step(DX_LEFT);
+        if (cn->dir != DX_LEFT) {
+            cn.act_turn_step(DX_LEFT);
             return 0;
         }
-        if ((in = world.map[(world.chars[cn].x - 1) + (world.chars[cn].y) * MAPX].it) != 0 && !world.items[in].active &&
-            world.items[in].driver == IDR_DOOR) {
-            Character(cn).act_use();
+        if ((in = Tile((cn->x - 1) + (cn->y) * MAPX)->it) != 0 && !Item(in)->active && Item(in)->driver == IDR_DOOR) {
+            cn.act_use();
             return 0;
         }
-        Character(cn).act_move(DX_LEFT);
+        cn.act_move(DX_LEFT);
         return 0;
     case DX_DOWN:
-        if (world.chars[cn].dir != DX_DOWN) {
-            Character(cn).act_turn_step(DX_DOWN);
+        if (cn->dir != DX_DOWN) {
+            cn.act_turn_step(DX_DOWN);
             return 0;
         }
-        if ((in = world.map[(world.chars[cn].x) + (world.chars[cn].y + 1) * MAPX].it) != 0 && !world.items[in].active &&
-            world.items[in].driver == IDR_DOOR) {
-            Character(cn).act_use();
+        if ((in = Tile((cn->x) + (cn->y + 1) * MAPX)->it) != 0 && !Item(in)->active && Item(in)->driver == IDR_DOOR) {
+            cn.act_use();
             return 0;
         }
-        Character(cn).act_move(DX_DOWN);
+        cn.act_move(DX_DOWN);
         return 0;
     case DX_UP:
-        if (world.chars[cn].dir != DX_UP) {
-            Character(cn).act_turn_step(DX_UP);
+        if (cn->dir != DX_UP) {
+            cn.act_turn_step(DX_UP);
             return 0;
         }
-        if ((in = world.map[(world.chars[cn].x) + (world.chars[cn].y - 1) * MAPX].it) != 0 && !world.items[in].active &&
-            world.items[in].driver == IDR_DOOR) {
-            Character(cn).act_use();
+        if ((in = Tile((cn->x) + (cn->y - 1) * MAPX)->it) != 0 && !Item(in)->active && Item(in)->driver == IDR_DOOR) {
+            cn.act_use();
             return 0;
         }
-        Character(cn).act_move(DX_UP);
+        cn.act_move(DX_UP);
         return 0;
     }
     return -1;
 }
 
-int char_dropto(int cn, int x, int y)
+int Character::go_drop(int x, int y) const
 {
-    if (world.chars[cn].cerrno == ERR_FAILED) {
-        world.chars[cn].cerrno = ERR_NONE;
+    Character cn = *this;
+    if (cn->cerrno == ERR_FAILED) {
+        cn->cerrno = ERR_NONE;
         return -1;
     }
 
     // nothing to drop?
-    if (!world.chars[cn].citem) {
+    if (!cn->citem) {
         return -1;
     }
 
     // drop if possible
-    if (world.chars[cn].x == x - 1 && world.chars[cn].y == y) {
-        if (world.chars[cn].dir != DX_RIGHT) {
-            Character(cn).act_turn_step(DX_RIGHT);
+    if (cn->x == x - 1 && cn->y == y) {
+        if (cn->dir != DX_RIGHT) {
+            cn.act_turn_step(DX_RIGHT);
             return 0;
         }
-        //		if (world.map[m].ch || world.map[m].to_ch || world.map[m].it || (world.map[m].flags&MF_MOVEBLOCK)) return-1;
-        Character(cn).act_drop();
+        //		if (Tile(m)->ch || Tile(m)->to_ch || Tile(m)->it || (Tile(m)->flags&MF_MOVEBLOCK)) return-1;
+        cn.act_drop();
         return 1;
     }
-    if (world.chars[cn].x == x + 1 && world.chars[cn].y == y) {
-        if (world.chars[cn].dir != DX_LEFT) {
-            Character(cn).act_turn_step(DX_LEFT);
+    if (cn->x == x + 1 && cn->y == y) {
+        if (cn->dir != DX_LEFT) {
+            cn.act_turn_step(DX_LEFT);
             return 0;
         }
-        //		if (world.map[m].ch || world.map[m].to_ch || world.map[m].it || (world.map[m].flags&MF_MOVEBLOCK)) return-1;
-        Character(cn).act_drop();
+        //		if (Tile(m)->ch || Tile(m)->to_ch || Tile(m)->it || (Tile(m)->flags&MF_MOVEBLOCK)) return-1;
+        cn.act_drop();
         return 1;
     }
-    if (world.chars[cn].x == x && world.chars[cn].y == y - 1) {
-        if (world.chars[cn].dir != DX_DOWN) {
-            Character(cn).act_turn_step(DX_DOWN);
+    if (cn->x == x && cn->y == y - 1) {
+        if (cn->dir != DX_DOWN) {
+            cn.act_turn_step(DX_DOWN);
             return 0;
         }
-        //		if (world.map[m].ch || world.map[m].to_ch || world.map[m].it || (world.map[m].flags&MF_MOVEBLOCK)) return-1;
-        Character(cn).act_drop();
+        //		if (Tile(m)->ch || Tile(m)->to_ch || Tile(m)->it || (Tile(m)->flags&MF_MOVEBLOCK)) return-1;
+        cn.act_drop();
         return 1;
     }
-    if (world.chars[cn].x == x && world.chars[cn].y == y + 1) {
-        if (world.chars[cn].dir != DX_UP) {
-            Character(cn).act_turn_step(DX_UP);
+    if (cn->x == x && cn->y == y + 1) {
+        if (cn->dir != DX_UP) {
+            cn.act_turn_step(DX_UP);
             return 0;
         }
-        //		if (world.map[m].ch || world.map[m].to_ch || world.map[m].it || (world.map[m].flags&MF_MOVEBLOCK)) return-1;
-        Character(cn).act_drop();
+        //		if (Tile(m)->ch || Tile(m)->to_ch || Tile(m)->it || (Tile(m)->flags&MF_MOVEBLOCK)) return-1;
+        cn.act_drop();
         return 1;
     }
 
     // we're too far away... go there:
-    if (char_moveto(cn, x, y, 1, 0, 0) == -1) {
+    if (cn.go_to(x, y, 1, 0, 0) == -1) {
         return -1;
     }
 
     return 0;
 }
 
-int char_pickup(int cn, int x, int y)
+int Character::pick_up_from(int x, int y) const
 {
-    if (world.chars[cn].cerrno == ERR_FAILED) {
-        world.chars[cn].cerrno = ERR_NONE;
+    Character cn = *this;
+    if (cn->cerrno == ERR_FAILED) {
+        cn->cerrno = ERR_NONE;
         return -1;
     }
 
     // pickup if possible
-    if (world.chars[cn].x == x - 1 && world.chars[cn].y == y) {
-        if (world.chars[cn].dir != DX_RIGHT) {
-            Character(cn).act_turn_step(DX_RIGHT);
+    if (cn->x == x - 1 && cn->y == y) {
+        if (cn->dir != DX_RIGHT) {
+            cn.act_turn_step(DX_RIGHT);
             return 0;
         }
-        Character(cn).act_pickup();
+        cn.act_pickup();
         return 1;
     }
-    if (world.chars[cn].x == x + 1 && world.chars[cn].y == y) {
-        if (world.chars[cn].dir != DX_LEFT) {
-            Character(cn).act_turn_step(DX_LEFT);
+    if (cn->x == x + 1 && cn->y == y) {
+        if (cn->dir != DX_LEFT) {
+            cn.act_turn_step(DX_LEFT);
             return 0;
         }
-        Character(cn).act_pickup();
+        cn.act_pickup();
         return 1;
     }
-    if (world.chars[cn].x == x && world.chars[cn].y == y - 1) {
-        if (world.chars[cn].dir != DX_DOWN) {
-            Character(cn).act_turn_step(DX_DOWN);
+    if (cn->x == x && cn->y == y - 1) {
+        if (cn->dir != DX_DOWN) {
+            cn.act_turn_step(DX_DOWN);
             return 0;
         }
-        Character(cn).act_pickup();
+        cn.act_pickup();
         return 1;
     }
-    if (world.chars[cn].x == x && world.chars[cn].y == y + 1) {
-        if (world.chars[cn].dir != DX_UP) {
-            Character(cn).act_turn_step(DX_UP);
+    if (cn->x == x && cn->y == y + 1) {
+        if (cn->dir != DX_UP) {
+            cn.act_turn_step(DX_UP);
             return 0;
         }
-        Character(cn).act_pickup();
+        cn.act_pickup();
         return 1;
     }
 
     return -1;
 }
 
-int char_use(int cn, int x, int y)
+int Character::use_at(int x, int y) const
 {
-    if (world.chars[cn].cerrno == ERR_FAILED) {
-        world.chars[cn].cerrno = ERR_NONE;
+    Character cn = *this;
+    if (cn->cerrno == ERR_FAILED) {
+        cn->cerrno = ERR_NONE;
         return -1;
     }
 
     // use if possible
-    if (world.chars[cn].x == x - 1 && world.chars[cn].y == y) {
-        if (world.chars[cn].dir != DX_RIGHT) {
-            Character(cn).act_turn_step(DX_RIGHT);
+    if (cn->x == x - 1 && cn->y == y) {
+        if (cn->dir != DX_RIGHT) {
+            cn.act_turn_step(DX_RIGHT);
             return 0;
         }
-        Character(cn).act_use();
+        cn.act_use();
         return 1;
     }
-    if (world.chars[cn].x == x + 1 && world.chars[cn].y == y) {
-        if (world.chars[cn].dir != DX_LEFT) {
-            Character(cn).act_turn_step(DX_LEFT);
+    if (cn->x == x + 1 && cn->y == y) {
+        if (cn->dir != DX_LEFT) {
+            cn.act_turn_step(DX_LEFT);
             return 0;
         }
-        Character(cn).act_use();
+        cn.act_use();
         return 1;
     }
-    if (world.chars[cn].x == x && world.chars[cn].y == y - 1) {
-        if (world.chars[cn].dir != DX_DOWN) {
-            Character(cn).act_turn_step(DX_DOWN);
+    if (cn->x == x && cn->y == y - 1) {
+        if (cn->dir != DX_DOWN) {
+            cn.act_turn_step(DX_DOWN);
             return 0;
         }
-        Character(cn).act_use();
+        cn.act_use();
         return 1;
     }
-    if (world.chars[cn].x == x && world.chars[cn].y == y + 1) {
-        if (world.chars[cn].dir != DX_UP) {
-            Character(cn).act_turn_step(DX_UP);
+    if (cn->x == x && cn->y == y + 1) {
+        if (cn->dir != DX_UP) {
+            cn.act_turn_step(DX_UP);
             return 0;
         }
-        Character(cn).act_use();
+        cn.act_use();
         return 1;
     }
 
     return -1;
 }
 
-int char_pickupto(int cn, int x, int y)
+int Character::go_pick_up(int x, int y) const
 {
+    Character cn = *this;
     int ret;
 
-    if (world.chars[cn].cerrno == ERR_FAILED) {
-        world.chars[cn].cerrno = ERR_NONE;
+    if (cn->cerrno == ERR_FAILED) {
+        cn->cerrno = ERR_NONE;
         return -1;
     }
 
     // already an item in hand?
-    if (world.chars[cn].citem) {
+    if (cn->citem) {
         return -1;
     }
 
-    ret = char_pickup(cn, x, y);
+    ret = cn.pick_up_from(x, y);
     if (ret == -1) {
-        if (char_moveto(cn, x, y, 1, 0, 0) == -1) {
+        if (cn.go_to(x, y, 1, 0, 0) == -1) {
             return -1;
         } else {
             return 0;
@@ -304,18 +304,19 @@ int char_pickupto(int cn, int x, int y)
     return 0;
 }
 
-int char_useto(int cn, int x, int y)
+int Character::go_use(int x, int y) const
 {
+    Character cn = *this;
     int ret;
 
-    if (world.chars[cn].cerrno == ERR_FAILED) {
-        world.chars[cn].cerrno = ERR_NONE;
+    if (cn->cerrno == ERR_FAILED) {
+        cn->cerrno = ERR_NONE;
         return -1;
     }
 
-    ret = char_use(cn, x, y);
+    ret = cn.use_at(x, y);
     if (ret == -1) {
-        if (char_moveto(cn, x, y, 1, 0, 0) == -1) {
+        if (cn.go_to(x, y, 1, 0, 0) == -1) {
             return -1;
         } else {
             return 0;
@@ -327,29 +328,29 @@ int char_useto(int cn, int x, int y)
     return 0;
 }
 
-int char_attack_char(int cn, int co)
+int Character::go_attack(Character co) const
 {
+    Character cn = *this;
     int ax, ay, x, y, err, tox, toy, dist1, dist2, diff;
 
-    if (world.chars[cn].cerrno == ERR_FAILED) {
-        world.chars[cn].cerrno = ERR_NONE;
+    if (cn->cerrno == ERR_FAILED) {
+        cn->cerrno = ERR_NONE;
         return -1;
     }
 
-    if (world.chars[co].used != USE_ACTIVE || Character(cn).sees(Character(co)) == 0 || cn == co ||
-        (world.chars[co].flags & CF_BODY) || (world.chars[co].flags & CF_STONED)) {
+    if (co->used != USE_ACTIVE || cn.sees(co) == 0 || cn == co || (co->flags & CF_BODY) || (co->flags & CF_STONED)) {
         return -1;
     }
 
-    x = world.chars[co].x;
-    tox = world.chars[co].tox;
-    y = world.chars[co].y;
-    toy = world.chars[co].toy;
-    ax = world.chars[cn].x;
-    ay = world.chars[cn].y;
+    x = co->x;
+    tox = co->tox;
+    y = co->y;
+    toy = co->toy;
+    ax = cn->x;
+    ay = cn->y;
 
     if ((x == ax + 1 && (y == ay + 1 || y == ay - 1)) || (x == ax - 1 && (y == ay + 1 || y == ay - 1))) {
-        err = char_moveto(cn, x, y, 2, tox, toy);
+        err = cn.go_to(x, y, 2, tox, toy);
         if (err == -1) {
             return -1;
         } else {
@@ -359,35 +360,35 @@ int char_attack_char(int cn, int co)
 
     // attack if possible
     if ((ax == x - 1 && ay == y) || (ax == tox - 1 && ay == toy)) {
-        if (world.chars[cn].dir != DX_RIGHT) {
-            Character(cn).act_turn_step(DX_RIGHT);
+        if (cn->dir != DX_RIGHT) {
+            cn.act_turn_step(DX_RIGHT);
             return 0;
         }
-        Character(cn).act_attack();
+        cn.act_attack();
         return 1;
     }
     if ((ax == x + 1 && ay == y) || (ax == tox + 1 && ay == toy)) {
-        if (world.chars[cn].dir != DX_LEFT) {
-            Character(cn).act_turn_step(DX_LEFT);
+        if (cn->dir != DX_LEFT) {
+            cn.act_turn_step(DX_LEFT);
             return 0;
         }
-        Character(cn).act_attack();
+        cn.act_attack();
         return 1;
     }
     if ((ax == x && ay == y - 1) || (ax == tox && ay == toy - 1)) {
-        if (world.chars[cn].dir != DX_DOWN) {
-            Character(cn).act_turn_step(DX_DOWN);
+        if (cn->dir != DX_DOWN) {
+            cn.act_turn_step(DX_DOWN);
             return 0;
         }
-        Character(cn).act_attack();
+        cn.act_attack();
         return 1;
     }
     if ((ax == x && ay == y + 1) || (ax == tox && ay == toy + 1)) {
-        if (world.chars[cn].dir != DX_UP) {
-            Character(cn).act_turn_step(DX_UP);
+        if (cn->dir != DX_UP) {
+            cn.act_turn_step(DX_UP);
             return 0;
         }
-        Character(cn).act_attack();
+        cn.act_attack();
         return 1;
     }
 
@@ -413,7 +414,7 @@ int char_attack_char(int cn, int co)
         y = toy = toy + (toy - y);
     }
 
-    err = char_moveto(cn, x, y, 2, tox, toy);
+    err = cn.go_to(x, y, 2, tox, toy);
     if (err == -1) {
         return -1;
     } else {
@@ -421,32 +422,33 @@ int char_attack_char(int cn, int co)
     }
 }
 
-int char_give_char(int cn, int co)
+int Character::go_give(Character co) const
 {
+    Character cn = *this;
     int ax, ay, x, y, err, tox, toy;
 
-    if (world.chars[cn].cerrno == ERR_FAILED) {
-        world.chars[cn].cerrno = ERR_NONE;
+    if (cn->cerrno == ERR_FAILED) {
+        cn->cerrno = ERR_NONE;
         return -1;
     }
 
-    if (world.chars[co].used != USE_ACTIVE || Character(cn).sees(Character(co)) == 0 || cn == co) {
+    if (co->used != USE_ACTIVE || cn.sees(co) == 0 || cn == co) {
         return -1;
     }
 
-    if (!world.chars[cn].citem) {
+    if (!cn->citem) {
         return 1;
     }
 
-    x = world.chars[co].x;
-    tox = world.chars[co].tox;
-    y = world.chars[co].y;
-    toy = world.chars[co].toy;
-    ax = world.chars[cn].x;
-    ay = world.chars[cn].y;
+    x = co->x;
+    tox = co->tox;
+    y = co->y;
+    toy = co->toy;
+    ax = cn->x;
+    ay = cn->y;
 
     if ((x == ax + 1 && (y == ay + 1 || y == ay - 1)) || (x == ax - 1 && (y == ay + 1 || y == ay - 1))) {
-        err = char_moveto(cn, x, y, 2, tox, toy);
+        err = cn.go_to(x, y, 2, tox, toy);
         if (err == -1) {
             return -1;
         } else {
@@ -456,39 +458,39 @@ int char_give_char(int cn, int co)
 
     // give if possible
     if ((ax == x - 1 && ay == y) || (ax == tox - 1 && ay == toy)) {
-        if (world.chars[cn].dir != DX_RIGHT) {
-            Character(cn).act_turn_step(DX_RIGHT);
+        if (cn->dir != DX_RIGHT) {
+            cn.act_turn_step(DX_RIGHT);
             return 0;
         }
-        Character(cn).act_give();
+        cn.act_give();
         return 0;
     }
     if ((ax == x + 1 && ay == y) || (ax == tox + 1 && ay == toy)) {
-        if (world.chars[cn].dir != DX_LEFT) {
-            Character(cn).act_turn_step(DX_LEFT);
+        if (cn->dir != DX_LEFT) {
+            cn.act_turn_step(DX_LEFT);
             return 0;
         }
-        Character(cn).act_give();
+        cn.act_give();
         return 0;
     }
     if ((ax == x && ay == y - 1) || (ax == tox && ay == toy - 1)) {
-        if (world.chars[cn].dir != DX_DOWN) {
-            Character(cn).act_turn_step(DX_DOWN);
+        if (cn->dir != DX_DOWN) {
+            cn.act_turn_step(DX_DOWN);
             return 0;
         }
-        Character(cn).act_give();
+        cn.act_give();
         return 0;
     }
     if ((ax == x && ay == y + 1) || (ax == tox && ay == toy + 1)) {
-        if (world.chars[cn].dir != DX_UP) {
-            Character(cn).act_turn_step(DX_UP);
+        if (cn->dir != DX_UP) {
+            cn.act_turn_step(DX_UP);
             return 0;
         }
-        Character(cn).act_give();
+        cn.act_give();
         return 0;
     }
 
-    err = char_moveto(cn, x, y, 2, tox, toy);
+    err = cn.go_to(x, y, 2, tox, toy);
     if (err == -1) {
         return -1;
     } else {

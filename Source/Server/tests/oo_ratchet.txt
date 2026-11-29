@@ -103,9 +103,9 @@ src/game/npc/npc_actions.cpp items 8
 src/game/npc/npc_actions.cpp map 20
 src/game/npc/npc_actions.cpp intcn 10
 src/game/npc/npc_malte.cpp intcn 2
-src/game/npc/stunrun.cpp chars 212
-src/game/npc/stunrun.cpp items 6
-src/game/npc/stunrun.cpp map 5
+src/game/npc/stunrun.cpp chars 15
+src/game/npc/stunrun.cpp items 4
+src/game/npc/stunrun.cpp map 4
 src/game/npc/stunrun.cpp intcn 12
 src/game/path.cpp items 2
 src/game/path.cpp map 4

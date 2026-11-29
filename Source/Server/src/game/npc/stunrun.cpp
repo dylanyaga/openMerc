@@ -118,13 +118,11 @@ int npc_stunrun_see(int cn, int co)
 
 int StunrunBrain::msg(Character npc, int type, int dat1, int dat2, int dat3, int dat4) const
 {
-    int cn = npc.nr();
-
     switch (type) {
     case NT_GOTHIT:
-        return npc_stunrun_gotattack(cn, dat1);
+        return npc_stunrun_gotattack(npc.nr(), dat1);
     case NT_GOTMISS:
-        return npc_stunrun_gotattack(cn, dat1);
+        return npc_stunrun_gotattack(npc.nr(), dat1);
     case NT_DIDHIT:
         return 0;
     case NT_DIDMISS:
@@ -136,13 +134,13 @@ int StunrunBrain::msg(Character npc, int type, int dat1, int dat2, int dat3, int
     case NT_SEEKILL:
         return 0;
     case NT_SEEHIT:
-        return npc_stunrun_seeattack(cn, dat1, dat2);
+        return npc_stunrun_seeattack(npc.nr(), dat1, dat2);
     case NT_SEEMISS:
-        return npc_stunrun_seeattack(cn, dat1, dat2);
+        return npc_stunrun_seeattack(npc.nr(), dat1, dat2);
     case NT_GIVE:
         return 0;
     case NT_SEE:
-        return npc_stunrun_see(cn, dat1);
+        return npc_stunrun_see(npc.nr(), dat1);
     case NT_DIED:
         return 0;
     case NT_SHOUT:
@@ -151,7 +149,7 @@ int StunrunBrain::msg(Character npc, int type, int dat1, int dat2, int dat3, int
         return 0;
 
     default:
-        xlog("Unknown NPC message for %d (%s): %d", cn, world.chars[cn].name, type);
+        xlog("Unknown NPC message for %d (%s): %d", npc.nr(), npc->name, type);
         return 0;
     }
 }
@@ -221,7 +219,6 @@ struct seen {
 
 int StunrunBrain::high(Character npc) const
 {
-    int cn = npc.nr();
     int n, co, maxseen = 0, m, tmp, done = 0, in;
     struct seen seen[30];
     int flee = 0;                              // should we flee?
@@ -229,25 +226,24 @@ int StunrunBrain::high(Character npc) const
     int stun = 0;                              // should we stun someone?
     int up = 0, down = 0, left = 0, right = 0; // directions to move in
 
-    world.chars[cn].data[NPD_NOSLEEP] = TICKS * 60;
+    npc.set_data(NPD_NOSLEEP, TICKS * 60);
 
     for (n = 0; n < 20; n++) {
-        if ((co = world.chars[cn].data[n]) && IS_SANECHAR(co)) {
-            if (world.chars[co].data[CHD_GROUP] == world.chars[cn].data[CHD_GROUP]) {
+        if ((co = npc.data(n)) && IS_SANECHAR(co)) {
+            if (Character(co).data(CHD_GROUP) == npc.data(CHD_GROUP)) {
                 seen[maxseen].co = co;
-                seen[maxseen].dist = npc_dist(cn, co);
+                seen[maxseen].dist = npc_dist(npc.nr(), co);
                 seen[maxseen].is_friend = 1;
                 seen[maxseen].stun = 0;
-                seen[maxseen].help = (world.chars[co].a_hp < world.chars[co].hp[5] * 400);
+                seen[maxseen].help = (Character(co)->a_hp < Character(co)->hp[5] * 400);
                 help = max(seen[maxseen].help, help);
                 maxseen++;
             } else {
                 seen[maxseen].co = co;
-                seen[maxseen].dist = npc_dist(cn, co);
+                seen[maxseen].dist = npc_dist(npc.nr(), co);
                 seen[maxseen].is_friend = 0;
                 if (!npc_is_stunned(co)) {
-                    seen[maxseen].stun =
-                            (world.chars[cn].skill[SK_STUN][5] * 12 > world.chars[co].skill[SK_RESIST][5] * 10);
+                    seen[maxseen].stun = (npc->skill[SK_STUN][5] * 12 > Character(co)->skill[SK_RESIST][5] * 10);
                 } else {
                     seen[maxseen].stun = 0;
                 }
@@ -272,10 +268,10 @@ int StunrunBrain::high(Character npc) const
     }
 
     for (n = 30; n < 35; n++) {
-        if ((co = world.chars[cn].data[n]) && IS_SANECHAR(co)) {
+        if ((co = npc.data(n)) && IS_SANECHAR(co)) {
             for (m = 0; m < maxseen; m++) {
                 if (seen[m].co == co) {
-                    if (world.chars[co].data[CHD_GROUP] == world.chars[cn].data[CHD_GROUP]) {
+                    if (Character(co).data(CHD_GROUP) == npc.data(CHD_GROUP)) {
                         seen[m].help++;
                         help = max(seen[m].help, help);
                     } else {
@@ -290,7 +286,7 @@ int StunrunBrain::high(Character npc) const
         }
     }
 
-    if ((co = world.chars[cn].data[SR_ATTACKER]) && IS_SANECHAR(co)) {
+    if ((co = npc.data(SR_ATTACKER)) && IS_SANECHAR(co)) {
         flee += 5; // we dont like infights, try to flee if attacked
         for (m = 0; m < maxseen; m++) {
             if (seen[m].co == co) {
@@ -305,9 +301,9 @@ int StunrunBrain::high(Character npc) const
         }
         if (m == maxseen) {
             seen[maxseen].co = co;
-            seen[maxseen].dist = npc_dist(cn, co);
+            seen[maxseen].dist = npc_dist(npc.nr(), co);
             seen[maxseen].is_friend = 0;
-            seen[maxseen].stun = (world.chars[cn].skill[SK_STUN][5] * 12 > world.chars[co].skill[SK_RESIST][5] * 10);
+            seen[maxseen].stun = (npc->skill[SK_STUN][5] * 12 > Character(co)->skill[SK_RESIST][5] * 10);
             if (seen[maxseen].stun) {
                 seen[maxseen].stun += 5;
             } else {
@@ -319,7 +315,7 @@ int StunrunBrain::high(Character npc) const
         }
     }
 
-    if (world.chars[cn].a_mana < world.chars[cn].mana[5] * 125) {
+    if (npc->a_mana < npc->mana[5] * 125) {
         stun -= 3;
         help -= 3;
         flee++;
@@ -336,33 +332,33 @@ int StunrunBrain::high(Character npc) const
 	   } */
 
     // reset former orders
-    world.chars[cn].use_nr = 0;
-    world.chars[cn].skill_nr = 0;
-    world.chars[cn].attack_cn = 0;
-    world.chars[cn].goto_x = 0;
-    world.chars[cn].goto_y = 0;
-    world.chars[cn].misc_action = 0;
-    world.chars[cn].cerrno = 0;
+    npc->use_nr = 0;
+    npc->skill_nr = 0;
+    npc->attack_cn = 0;
+    npc->goto_x = 0;
+    npc->goto_y = 0;
+    npc->misc_action = 0;
+    npc->cerrno = 0;
 
-    if (world.chars[cn].a_hp < world.chars[cn].hp[5] * 666) {
+    if (npc->a_hp < npc->hp[5] * 666) {
         flee += 5;
     }
 
-    if (!done && world.chars[cn].a_hp < world.chars[cn].hp[5] * 666) {
-        done = npc_try_spell(cn, cn, SK_HEAL);
+    if (!done && npc->a_hp < npc->hp[5] * 666) {
+        done = npc_try_spell(npc.nr(), npc.nr(), SK_HEAL);
     }
 
-    if (world.chars[cn].a_end > 15000) {
-        world.chars[cn].mode = 1;
+    if (npc->a_end > 15000) {
+        npc->mode = 1;
     } else {
-        world.chars[cn].mode = 0;
+        npc->mode = 0;
     }
 
     if (!done && flee > 1 && flee >= help && flee >= stun) {
-        if (world.chars[cn].a_end > 15000) {
-            world.chars[cn].mode = 2;
+        if (npc->a_end > 15000) {
+            npc->mode = 2;
         } else {
-            world.chars[cn].mode = 1;
+            npc->mode = 1;
         }
 
         for (n = 0; n < maxseen; n++) {
@@ -377,27 +373,27 @@ int StunrunBrain::high(Character npc) const
             }
 
             co = seen[n].co;
-            if (world.chars[co].x > world.chars[cn].x) {
-                right += tmp / (world.chars[co].x - world.chars[cn].x);
+            if (Character(co)->x > npc->x) {
+                right += tmp / (Character(co)->x - npc->x);
             }
-            if (world.chars[co].x < world.chars[cn].x) {
-                left += tmp / (world.chars[cn].x - world.chars[co].x);
+            if (Character(co)->x < npc->x) {
+                left += tmp / (npc->x - Character(co)->x);
             }
-            if (world.chars[co].y > world.chars[cn].y) {
-                down += tmp / (world.chars[co].y - world.chars[cn].y);
+            if (Character(co)->y > npc->y) {
+                down += tmp / (Character(co)->y - npc->y);
             }
-            if (world.chars[co].y < world.chars[cn].y) {
-                up += tmp / (world.chars[cn].y - world.chars[co].y);
+            if (Character(co)->y < npc->y) {
+                up += tmp / (npc->y - Character(co)->y);
             }
         }
 
         // check if up is free space
         for (n = 1; n < 5; n++) {
-            if (!npc_check_target(world.chars[cn].x, world.chars[cn].y - n)) {
+            if (!npc_check_target(npc->x, npc->y - n)) {
                 up -= 20;
-                if (!npc_check_target(world.chars[cn].x + 1, world.chars[cn].y - n)) {
+                if (!npc_check_target(npc->x + 1, npc->y - n)) {
                     up -= 20;
-                    if (!npc_check_target(world.chars[cn].x - 1, world.chars[cn].y - n)) {
+                    if (!npc_check_target(npc->x - 1, npc->y - n)) {
                         up -= 10000;
                         break;
                     }
@@ -407,11 +403,11 @@ int StunrunBrain::high(Character npc) const
 
         // check if down is free space
         for (n = 1; n < 5; n++) {
-            if (!npc_check_target(world.chars[cn].x, world.chars[cn].y + n)) {
+            if (!npc_check_target(npc->x, npc->y + n)) {
                 down -= 20;
-                if (!npc_check_target(world.chars[cn].x + 1, world.chars[cn].y + n)) {
+                if (!npc_check_target(npc->x + 1, npc->y + n)) {
                     down -= 20;
-                    if (!npc_check_target(world.chars[cn].x - 1, world.chars[cn].y + n)) {
+                    if (!npc_check_target(npc->x - 1, npc->y + n)) {
                         down -= 10000;
                         break;
                     }
@@ -421,11 +417,11 @@ int StunrunBrain::high(Character npc) const
 
         // check if left is free space
         for (n = 1; n < 5; n++) {
-            if (!npc_check_target(world.chars[cn].x - n, world.chars[cn].y)) {
+            if (!npc_check_target(npc->x - n, npc->y)) {
                 left -= 20;
-                if (!npc_check_target(world.chars[cn].x - n, world.chars[cn].y + 1)) {
+                if (!npc_check_target(npc->x - n, npc->y + 1)) {
                     left -= 20;
-                    if (!npc_check_target(world.chars[cn].x - n, world.chars[cn].y - n)) {
+                    if (!npc_check_target(npc->x - n, npc->y - n)) {
                         left -= 10000;
                         break;
                     }
@@ -435,11 +431,11 @@ int StunrunBrain::high(Character npc) const
 
         // check if right is free space
         for (n = 1; n < 5; n++) {
-            if (!npc_check_target(world.chars[cn].x + n, world.chars[cn].y)) {
+            if (!npc_check_target(npc->x + n, npc->y)) {
                 right -= 20;
-                if (!npc_check_target(world.chars[cn].x + n, world.chars[cn].y + 1)) {
+                if (!npc_check_target(npc->x + n, npc->y + 1)) {
                     right -= 20;
-                    if (!npc_check_target(world.chars[cn].x + n, world.chars[cn].y - n)) {
+                    if (!npc_check_target(npc->x + n, npc->y - n)) {
                         right -= 10000;
                         break;
                     }
@@ -447,16 +443,16 @@ int StunrunBrain::high(Character npc) const
             }
         }
 
-        if (world.chars[cn].dir == DX_UP) {
+        if (npc->dir == DX_UP) {
             up += 20;
         }
-        if (world.chars[cn].dir == DX_DOWN) {
+        if (npc->dir == DX_DOWN) {
             down += 20;
         }
-        if (world.chars[cn].dir == DX_LEFT) {
+        if (npc->dir == DX_LEFT) {
             left += 20;
         }
-        if (world.chars[cn].dir == DX_RIGHT) {
+        if (npc->dir == DX_RIGHT) {
             right += 20;
         }
 
@@ -464,93 +460,93 @@ int StunrunBrain::high(Character npc) const
 
         if (!done && up >= down && up >= left && up >= right) {
             //do_sayx(cn,"Would flee up.");
-            if (npc_check_target(world.chars[cn].x, world.chars[cn].y - 1)) {
-                world.chars[cn].goto_x = world.chars[cn].x;
-                world.chars[cn].goto_y = world.chars[cn].y - 1;
+            if (npc_check_target(npc->x, npc->y - 1)) {
+                npc->goto_x = npc->x;
+                npc->goto_y = npc->y - 1;
                 done = 1;
-            } else if (npc_check_target(world.chars[cn].x + 1, world.chars[cn].y - 1)) {
-                world.chars[cn].goto_x = world.chars[cn].x + 1;
-                world.chars[cn].goto_y = world.chars[cn].y - 1;
+            } else if (npc_check_target(npc->x + 1, npc->y - 1)) {
+                npc->goto_x = npc->x + 1;
+                npc->goto_y = npc->y - 1;
                 done = 1;
-            } else if (npc_check_target(world.chars[cn].x - 1, world.chars[cn].y - 1)) {
-                world.chars[cn].goto_x = world.chars[cn].x - 1;
-                world.chars[cn].goto_y = world.chars[cn].y - 1;
+            } else if (npc_check_target(npc->x - 1, npc->y - 1)) {
+                npc->goto_x = npc->x - 1;
+                npc->goto_y = npc->y - 1;
                 done = 1;
             }
         }
 
         if (!done && down >= up && down >= left && down >= right) {
             //do_sayx(cn,"Would flee down.");
-            if (npc_check_target(world.chars[cn].x, world.chars[cn].y + 1)) {
-                world.chars[cn].goto_x = world.chars[cn].x;
-                world.chars[cn].goto_y = world.chars[cn].y + 1;
+            if (npc_check_target(npc->x, npc->y + 1)) {
+                npc->goto_x = npc->x;
+                npc->goto_y = npc->y + 1;
                 done = 1;
-            } else if (npc_check_target(world.chars[cn].x + 1, world.chars[cn].y + 1)) {
-                world.chars[cn].goto_x = world.chars[cn].x + 1;
-                world.chars[cn].goto_y = world.chars[cn].y + 1;
+            } else if (npc_check_target(npc->x + 1, npc->y + 1)) {
+                npc->goto_x = npc->x + 1;
+                npc->goto_y = npc->y + 1;
                 done = 1;
-            } else if (npc_check_target(world.chars[cn].x - 1, world.chars[cn].y + 1)) {
-                world.chars[cn].goto_x = world.chars[cn].x - 1;
-                world.chars[cn].goto_y = world.chars[cn].y + 1;
+            } else if (npc_check_target(npc->x - 1, npc->y + 1)) {
+                npc->goto_x = npc->x - 1;
+                npc->goto_y = npc->y + 1;
                 done = 1;
             }
         }
 
         if (!done && left >= up && left >= down && left >= right) {
             //do_sayx(cn,"Would flee left.");
-            if (npc_check_target(world.chars[cn].x - 1, world.chars[cn].y)) {
-                world.chars[cn].goto_x = world.chars[cn].x - 1;
-                world.chars[cn].goto_y = world.chars[cn].y;
+            if (npc_check_target(npc->x - 1, npc->y)) {
+                npc->goto_x = npc->x - 1;
+                npc->goto_y = npc->y;
                 done = 1;
-            } else if (npc_check_target(world.chars[cn].x - 1, world.chars[cn].y + 1)) {
-                world.chars[cn].goto_x = world.chars[cn].x - 1;
-                world.chars[cn].goto_y = world.chars[cn].y + 1;
+            } else if (npc_check_target(npc->x - 1, npc->y + 1)) {
+                npc->goto_x = npc->x - 1;
+                npc->goto_y = npc->y + 1;
                 done = 1;
-            } else if (npc_check_target(world.chars[cn].x - 1, world.chars[cn].y - 1)) {
-                world.chars[cn].goto_x = world.chars[cn].x - 1;
-                world.chars[cn].goto_y = world.chars[cn].y - 1;
+            } else if (npc_check_target(npc->x - 1, npc->y - 1)) {
+                npc->goto_x = npc->x - 1;
+                npc->goto_y = npc->y - 1;
                 done = 1;
             }
         }
 
         if (!done && right >= up && right >= down && right >= left) {
             //do_sayx(cn,"Would flee right.");
-            if (npc_check_target(world.chars[cn].x + 1, world.chars[cn].y)) {
-                world.chars[cn].goto_x = world.chars[cn].x + 1;
-                world.chars[cn].goto_y = world.chars[cn].y;
+            if (npc_check_target(npc->x + 1, npc->y)) {
+                npc->goto_x = npc->x + 1;
+                npc->goto_y = npc->y;
                 done = 1;
-            } else if (npc_check_target(world.chars[cn].x + 1, world.chars[cn].y + 1)) {
-                world.chars[cn].goto_x = world.chars[cn].x + 1;
-                world.chars[cn].goto_y = world.chars[cn].y + 1;
+            } else if (npc_check_target(npc->x + 1, npc->y + 1)) {
+                npc->goto_x = npc->x + 1;
+                npc->goto_y = npc->y + 1;
                 done = 1;
-            } else if (npc_check_target(world.chars[cn].x + 1, world.chars[cn].y - 1)) {
-                world.chars[cn].goto_x = world.chars[cn].x + 1;
-                world.chars[cn].goto_y = world.chars[cn].y - 1;
+            } else if (npc_check_target(npc->x + 1, npc->y - 1)) {
+                npc->goto_x = npc->x + 1;
+                npc->goto_y = npc->y - 1;
                 done = 1;
             }
         }
 
         if (!done) {
             //do_sayx(cn,"Would Panic!");
-            if ((co = world.chars[cn].data[SR_ATTACKER])) {
-                world.chars[cn].attack_cn = co;
-                npc_try_spell(cn, co, SK_STUN);
+            if ((co = npc.data(SR_ATTACKER))) {
+                npc->attack_cn = co;
+                npc_try_spell(npc.nr(), co, SK_STUN);
                 done = 1;
             }
         }
     }
 
     if (!done) {
-        done = npc_try_spell(cn, cn, SK_BLESS);
+        done = npc_try_spell(npc.nr(), npc.nr(), SK_BLESS);
     }
     if (!done) {
-        done = npc_try_spell(cn, cn, SK_MSHIELD);
+        done = npc_try_spell(npc.nr(), npc.nr(), SK_MSHIELD);
     }
     if (!done) {
-        done = npc_try_spell(cn, cn, SK_PROTECT);
+        done = npc_try_spell(npc.nr(), npc.nr(), SK_PROTECT);
     }
     if (!done) {
-        done = npc_try_spell(cn, cn, SK_ENHANCE);
+        done = npc_try_spell(npc.nr(), npc.nr(), SK_ENHANCE);
     }
 
     if (!done && stun > 1 && stun >= help) {
@@ -561,102 +557,101 @@ int StunrunBrain::high(Character npc) const
             }
         }
         if (tmp > 0) {
-            done = npc_try_spell(cn, seen[m].co, SK_STUN);
+            done = npc_try_spell(npc.nr(), seen[m].co, SK_STUN);
             if (!done) {
-                done = npc_try_spell(cn, seen[m].co, SK_CURSE);
+                done = npc_try_spell(npc.nr(), seen[m].co, SK_CURSE);
             }
-            world.chars[cn].data[SR_SLOWTIME] = world.globals->ticker;
+            npc.set_data(SR_SLOWTIME, world.globals->ticker);
         }
     }
 
     if (!done && help > 0) {
         for (m = n = tmp = 0; n < maxseen; n++) {
             if (seen[n].help > tmp || (seen[n].help && seen[n].help == tmp && seen[n].dist < seen[m].dist)) {
-                if (!npc_is_blessed(seen[n].co) || world.chars[seen[n].co].a_hp < world.chars[seen[n].co].hp[5] * 400) {
+                if (!npc_is_blessed(seen[n].co) || Character(seen[n].co)->a_hp < Character(seen[n].co)->hp[5] * 400) {
                     tmp = seen[n].help;
                     m = n;
                 }
             }
         }
         if (tmp > 0) {
-            if (world.chars[seen[m].co].a_hp < world.chars[seen[m].co].hp[5] * 400) {
-                done = npc_try_spell(cn, seen[m].co, SK_HEAL);
+            if (Character(seen[m].co)->a_hp < Character(seen[m].co)->hp[5] * 400) {
+                done = npc_try_spell(npc.nr(), seen[m].co, SK_HEAL);
             }
             if (!done) {
-                done = npc_try_spell(cn, seen[m].co, SK_BLESS);
+                done = npc_try_spell(npc.nr(), seen[m].co, SK_BLESS);
             }
             if (!done) {
-                done = npc_try_spell(cn, seen[m].co, SK_PROTECT);
+                done = npc_try_spell(npc.nr(), seen[m].co, SK_PROTECT);
             }
             if (!done) {
-                done = npc_try_spell(cn, seen[m].co, SK_ENHANCE);
+                done = npc_try_spell(npc.nr(), seen[m].co, SK_ENHANCE);
             }
-            world.chars[cn].data[SR_SLOWTIME] = world.globals->ticker;
+            npc.set_data(SR_SLOWTIME, world.globals->ticker);
         }
     }
 
     if (!done) {
-        if (world.chars[cn].data[SR_STATE] == 0) // staying at home
+        if (npc.data(SR_STATE) == 0) // staying at home
         {
-            if ((in = world.chars[cn].citem)) {
-                world.chars[cn].citem = 0;
-                world.items[in].used = USE_EMPTY;
+            if ((in = npc->citem)) {
+                npc->citem = 0;
+                Item(in)->used = USE_EMPTY;
             }
-            if (world.chars[cn].data[SR_HOMETIME] == 0) {
-                world.chars[cn].data[SR_HOMETIME] = world.globals->ticker; // init
+            if (npc.data(SR_HOMETIME) == 0) {
+                npc.set_data(SR_HOMETIME, world.globals->ticker); // init
             }
-            if (world.chars[cn].data[SR_HOMETIME] + TICKS * 60 * 60 < world.globals->ticker) {
+            if (npc.data(SR_HOMETIME) + TICKS * 60 * 60 < world.globals->ticker) {
                 int x, y;
 
                 for (y = 322, tmp = 0; y <= 332 && !tmp; y++) {
                     for (x = 212; x <= 232 && !tmp; x++) {
-                        if ((co = world.map[x + y * MAPX].ch) &&
-                            world.chars[co].data[CHD_GROUP] != world.chars[cn].data[CHD_GROUP]) {
+                        if ((co = Tile::at(x, y)->ch) && Character(co).data(CHD_GROUP) != npc.data(CHD_GROUP)) {
                             tmp = 1;
                         }
                     }
                 }
                 if (!tmp) {
-                    world.chars[cn].data[SR_STATE] = 1; // set state for moving towards entry
+                    npc.set_data(SR_STATE, 1); // set state for moving towards entry
                 }
-                world.chars[cn].data[SR_HOMETIME] = world.globals->ticker;
+                npc.set_data(SR_HOMETIME, world.globals->ticker);
             }
         }
-        if (world.chars[cn].data[SR_STATE] == 1 &&
-            world.globals->ticker > world.chars[cn].data[SR_SLOWTIME] + TICKS * 10) // moving towards entry
+        if (npc.data(SR_STATE) == 1 &&
+            world.globals->ticker > npc.data(SR_SLOWTIME) + TICKS * 10) // moving towards entry
         {
-            if (!world.chars[cn].citem) {
+            if (!npc->citem) {
                 in = Item::create(IT_GROLMLABKEY).nr();
-                world.chars[cn].citem = in;
-                world.items[in].carried = cn;
+                npc->citem = in;
+                Item(in)->carried = npc.nr();
             }
-            if (abs(world.chars[cn].x - 264) + abs(world.chars[cn].y - 317) < 20) {
-                world.chars[cn].data[SR_STATE] = 2;
-                world.chars[cn].data[SR_HOMETIME] = world.globals->ticker;
+            if (abs(npc->x - 264) + abs(npc->y - 317) < 20) {
+                npc.set_data(SR_STATE, 2);
+                npc.set_data(SR_HOMETIME, world.globals->ticker);
             } else {
                 if (npc_check_target(264, 317)) {
-                    world.chars[cn].goto_x = 264;
-                    world.chars[cn].goto_y = 317;
+                    npc->goto_x = 264;
+                    npc->goto_y = 317;
                 } else if (npc_check_target(265, 318)) {
-                    world.chars[cn].goto_x = 265;
-                    world.chars[cn].goto_y = 318;
+                    npc->goto_x = 265;
+                    npc->goto_y = 318;
                 }
-                if (world.chars[cn].x > 232) {
-                    world.chars[cn].data[SR_SLOWTIME] = world.globals->ticker;
+                if (npc->x > 232) {
+                    npc.set_data(SR_SLOWTIME, world.globals->ticker);
                 } else {
-                    world.chars[cn].data[SR_SLOWTIME] = 0;
+                    npc.set_data(SR_SLOWTIME, 0);
                 }
             }
         }
-        if (world.chars[cn].data[SR_STATE] == 2) // moving towards home
+        if (npc.data(SR_STATE) == 2) // moving towards home
         {
-            if (abs(world.chars[cn].x - 217) + abs(world.chars[cn].y - 349) < 3) {
-                world.chars[cn].data[SR_STATE] = 0;
-                world.chars[cn].data[SR_HOMETIME] = world.globals->ticker;
-                world.chars[cn].data[SR_RUNS]++;
+            if (abs(npc->x - 217) + abs(npc->y - 349) < 3) {
+                npc.set_data(SR_STATE, 0);
+                npc.set_data(SR_HOMETIME, world.globals->ticker);
+                npc->data[SR_RUNS]++;
             } else {
-                world.chars[cn].goto_x = 217;
-                world.chars[cn].goto_y = 349;
+                npc->goto_x = 217;
+                npc->goto_y = 349;
             }
         }
     }
@@ -664,17 +659,17 @@ int StunrunBrain::high(Character npc) const
     //	do_sayx(cn,"state=%d",world.chars[cn].data[SR_STATE]);
 
     for (n = 0; n < 20; n++) {
-        if (world.chars[cn].data[n + 50] + TICKS * 2 < world.globals->ticker) {
-            world.chars[cn].data[n] = 0; // erase all chars we saw
+        if (npc.data(n + 50) + TICKS * 2 < world.globals->ticker) {
+            npc.set_data(n, 0); // erase all chars we saw
         }
     }
     for (n = 30; n < 35; n++) {
-        if (world.chars[cn].data[n + 5] + TICKS * 2 < world.globals->ticker) {
-            world.chars[cn].data[n] = 0; // erase all fellows that got hit
+        if (npc.data(n + 5) + TICKS * 2 < world.globals->ticker) {
+            npc.set_data(n, 0); // erase all fellows that got hit
         }
     }
-    if (world.chars[cn].data[SR_ATTACKTIME] + TICKS * 2 < world.globals->ticker) {
-        world.chars[cn].data[SR_ATTACKER] = 0; // forget who hit us
+    if (npc.data(SR_ATTACKTIME) + TICKS * 2 < world.globals->ticker) {
+        npc.set_data(SR_ATTACKER, 0); // forget who hit us
     }
     return 0;
 }

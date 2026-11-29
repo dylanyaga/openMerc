@@ -18,141 +18,131 @@
 
 int NecklaceKind::use(Character c, Item it) const
 {
-    int cn = c.nr();
-    int in = it.nr();
-    int in2, in3 = 0;
+    int in2;
 
-    if (cn == 0) {
+    if (!c) {
         return 0;
     }
-    if ((in2 = world.chars[cn].citem) == 0 || (in2 & 0x80000000)) {
-        Character(cn).log(0, "What do you want to do with it?\n");
+    if ((in2 = c->citem) == 0 || (in2 & 0x80000000)) {
+        c.log(0, "What do you want to do with it?\n");
         return 0;
     }
+    Item tooth(in2);
 
-    if (world.items[in].carried == 0) {
-        Character(cn).log(0, "Too difficult to do on the ground.\n");
+    if (it->carried == 0) {
+        c.log(0, "Too difficult to do on the ground.\n");
         return 0;
     }
-    if (world.items[in2].temp != IT_LIZARDTOOTH) {
-        Character(cn).log(0, "Sorry?\n");
-        return 0;
-    }
-
-    if (world.items[in].temp >= world.items[in].data[IDD_NECKLACE_MAXTEMP]) {
-        Character(cn).log(0, "It won't fit anymore.\n");
+    if (tooth->temp != IT_LIZARDTOOTH) {
+        c.log(0, "Sorry?\n");
         return 0;
     }
 
-    chlog(cn, "Added %s to %s", world.items[in2].name, world.items[in].name);
+    if (it->temp >= it.data(IDD_NECKLACE_MAXTEMP)) {
+        c.log(0, "It won't fit anymore.\n");
+        return 0;
+    }
 
-    in3 = world.items[in].temp + 1;
+    chlog(c.nr(), "Added %s to %s", tooth->name, it->name);
 
-    in3 = Item::create(in3).nr();
-    world.items[in3].flags |= IF_UPDATE;
+    Item longer = Item::create(it->temp + 1);
+    longer->flags |= IF_UPDATE;
 
-    world.items[in2].used = USE_EMPTY;
-    world.chars[cn].citem = 0;
+    tooth->used = USE_EMPTY;
+    c->citem = 0;
 
-    Character(cn).release(Item(in));
-    world.items[in].used = USE_EMPTY;
+    c.release(it);
+    it->used = USE_EMPTY;
 
-    Character(cn).take(Item(in3));
+    c.take(longer);
 
     return 1;
 }
 
 int StoneSwordKind::use(Character c, Item it) const
 {
-    int cn = c.nr();
-    int in = it.nr();
-    int n, in2;
+    int n;
 
-    if (cn == 0) {
+    if (!c) {
         return 0;
     }
-    if (world.items[in].active) {
+    if (it->active) {
         return 0;
     }
 
-    n = world.items[in].data[IDD_STONESWORD_TEMPLATE];
+    n = it.data(IDD_STONESWORD_TEMPLATE);
 
     if (n <= 0 || n >= MAXTITEM) {
         return 0;
     }
 
-    if (world.chars[cn].attrib[AT_STREN][5] < 100) {
-        Character(cn).log(0, "You're not strong enough.\n");
+    if (c->attrib[AT_STREN][5] < 100) {
+        c.log(0, "You're not strong enough.\n");
         return 0;
     }
 
-    in2 = Item::create(n).nr();
+    Item sword = Item::create(n);
 
-    chlog(cn, "Got %s from %s", world.items[in2].name, world.items[in].name);
+    chlog(c.nr(), "Got %s from %s", sword->name, it->name);
 
-    Character(cn).take(Item(in2));
-    Character(cn).log(1, "You got a %s.\n", world.items[in2].reference);
+    c.take(sword);
+    c.log(1, "You got a %s.\n", sword->reference);
 
     return 1;
 }
 
 int EyeCollectorKind::use(Character c, Item it) const
 {
-    int cn = c.nr();
-    int in = it.nr();
     int in2, n;
 
-    if (cn == 0) {
+    if (!c) {
         return 0;
     }
 
-    if ((in2 = world.chars[cn].citem) == 0 || (in2 & 0x80000000)) {
-        Character(cn).log(0, "What do you want to do with it?\n");
+    if ((in2 = c->citem) == 0 || (in2 & 0x80000000)) {
+        c.log(0, "What do you want to do with it?\n");
         return 0;
     }
+    Item eye(in2);
 
-    if (world.items[in].carried == 0) {
-        Character(cn).log(0, "Too difficult to do on the ground.\n");
+    if (it->carried == 0) {
+        c.log(0, "Too difficult to do on the ground.\n");
         return 0;
     }
 
     for (n = 0; n < 9; n++) {
-        if (world.items[in].data[n] && world.items[in].data[n] == world.items[in2].temp) {
+        if (it.data(n) && it.data(n) == eye->temp) {
             break;
         }
     }
     if (n == 9) {
-        Character(cn).log(0, "This doesnt fit.\n");
+        c.log(0, "This doesnt fit.\n");
         return 0;
     }
 
-    chlog(cn, "Added %s to %s", world.items[in2].name, world.items[in].name);
+    chlog(c.nr(), "Added %s to %s", eye->name, it->name);
 
-    world.items[in].data[n] = 0;
-    world.items[in].sprite[0]++;
-    world.items[in].flags |= IF_UPDATE;
-    world.items[in].temp = 0;
+    it.set_data(n, 0);
+    it->sprite[0]++;
+    it->flags |= IF_UPDATE;
+    it->temp = 0;
 
-    world.items[in2].used = USE_EMPTY;
-    world.chars[cn].citem = 0;
+    eye->used = USE_EMPTY;
+    c->citem = 0;
 
     for (n = 0; n < 9; n++) {
-        if (world.items[in].data[n]) {
+        if (it.data(n)) {
             break;
         }
     }
     if (n == 9) {
-        int in3;
+        Item done = Item::create(it.data(IDD_EYES_RESULT));
+        done->flags |= IF_UPDATE;
 
-        in3 = world.items[in].data[IDD_EYES_RESULT];
+        c.release(it);
+        it->used = USE_EMPTY;
 
-        in3 = Item::create(in3).nr();
-        world.items[in3].flags |= IF_UPDATE;
-
-        Character(cn).release(Item(in));
-        world.items[in].used = USE_EMPTY;
-
-        Character(cn).take(Item(in3));
+        c.take(done);
     }
 
     return 1;
@@ -160,17 +150,16 @@ int EyeCollectorKind::use(Character c, Item it) const
 
 int RingPartKind::use(Character c, Item it) const
 {
-    int cn = c.nr();
-    int in = it.nr();
-    int t1, t2, in2, r, in3;
+    int t1, t2, in2, r;
 
-    t1 = world.items[in].temp;
+    t1 = it->temp;
 
-    in2 = world.chars[cn].citem;
+    in2 = c->citem;
+    Item gem(in2);
     if (!in2) {
         t2 = 0;
     } else {
-        t2 = world.items[in2].temp;
+        t2 = gem->temp;
     }
 
     if (t1 == 360 && t2 == 0) {
@@ -252,7 +241,7 @@ int RingPartKind::use(Character c, Item it) const
         case 487:
         case 488:
         case 499:
-            Character(cn).log(0, "This stone is too powerful for a silver ring.\n");
+            c.log(0, "This stone is too powerful for a silver ring.\n");
         default:
             return 0;
         }
@@ -260,37 +249,36 @@ int RingPartKind::use(Character c, Item it) const
         return 0;
     }
 
-    in3 = Item::create(r).nr();
-    world.items[in3].flags |= IF_UPDATE;
+    Item made = Item::create(r);
+    made->flags |= IF_UPDATE;
 
     if (in2) {
-        world.chars[cn].citem = 0;
-        world.items[in2].used = USE_EMPTY;
+        c->citem = 0;
+        gem->used = USE_EMPTY;
     }
 
-    Character(cn).release(Item(in));
-    world.items[in].used = USE_EMPTY;
+    c.release(it);
+    it->used = USE_EMPTY;
 
-    Character(cn).take(Item(in3));
+    c.take(made);
 
     return 1;
 }
 
 int AmuletPartKind::use(Character c, Item it) const
 {
-    int cn = c.nr();
-    int in = it.nr();
-    int t1, t2, in2, r, in3;
+    int t1, t2, in2, r;
 
-    t1 = world.items[in].temp;
+    t1 = it->temp;
 
-    in2 = world.chars[cn].citem;
+    in2 = c->citem;
+    Item part(in2);
     if (!in2 || (in2 & 0x80000000)) {
-        Character(cn).log(1, "Nothing happens.\n");
+        c.log(1, "Nothing happens.\n");
         return 0;
     }
 
-    t2 = world.items[in2].temp;
+    t2 = part->temp;
 
     if (t1 == 471 && t2 == 472) {
         r = 476;
@@ -317,22 +305,22 @@ int AmuletPartKind::use(Character c, Item it) const
     } else if (t1 == 476 && t2 == 473) {
         r = 466;
     } else {
-        Character(cn).log(1, "That doesn't fit.\n");
+        c.log(1, "That doesn't fit.\n");
         return 0;
     }
 
-    in3 = Item::create(r).nr();
-    world.items[in3].flags |= IF_UPDATE;
+    Item made = Item::create(r);
+    made->flags |= IF_UPDATE;
 
     if (in2) {
-        world.chars[cn].citem = 0;
-        world.items[in2].used = USE_EMPTY;
+        c->citem = 0;
+        part->used = USE_EMPTY;
     }
 
-    Character(cn).release(Item(in));
-    world.items[in].used = USE_EMPTY;
+    c.release(it);
+    it->used = USE_EMPTY;
 
-    Character(cn).take(Item(in3));
+    c.take(made);
 
     return 1;
 }
@@ -340,54 +328,52 @@ int AmuletPartKind::use(Character c, Item it) const
 /* CS, 991127: assemble lab8 key */
 int Lab8KeyKind::use(Character c, Item it) const
 {
-    int cn = c.nr();
-    int in = it.nr();
-
     // data[0] = matching key part
     // data[1] = resulting key part
     // data[2] = (optional) other matching key part
     // data[3] = (optional) other resulting key part
 
-    int in2, in3 = 0;
+    int in2, result = 0;
 
-    if (cn == 0) {
+    if (!c) {
         return 0;
     }
 
-    in2 = world.chars[cn].citem;
+    in2 = c->citem;
     if (!in2 || (in2 & 0x80000000)) {
-        Character(cn).log(1, "Nothing happens.\n");
+        c.log(1, "Nothing happens.\n");
         return 0;
     }
+    Item part(in2);
 
-    if (world.items[in].carried == 0) {
-        Character(cn).log(0, "Too difficult to do on the ground.\n");
+    if (it->carried == 0) {
+        c.log(0, "Too difficult to do on the ground.\n");
         return 0;
     }
 
     // Check for one of the 1 or 2 matching parts
-    if (world.items[in].data[IDD_L8KEY_FITS1] == world.items[in2].temp) {
-        in3 = world.items[in].data[IDD_L8KEY_RESULT1];
+    if (it.data(IDD_L8KEY_FITS1) == part->temp) {
+        result = it.data(IDD_L8KEY_RESULT1);
     }
-    if (world.items[in].data[IDD_L8KEY_FITS2] == world.items[in2].temp) {
-        in3 = world.items[in].data[IDD_L8KEY_RESULT2];
+    if (it.data(IDD_L8KEY_FITS2) == part->temp) {
+        result = it.data(IDD_L8KEY_RESULT2);
     }
-    if (in3 == 0) {
-        Character(cn).log(0, "Those don't fit together.\n");
+    if (result == 0) {
+        c.log(0, "Those don't fit together.\n");
         return 0;
     }
 
-    chlog(cn, "Added %s to %s", world.items[in2].name, world.items[in].name);
+    chlog(c.nr(), "Added %s to %s", part->name, it->name);
 
-    Character(cn).release(Item(in));
-    world.items[in].used = USE_EMPTY;
+    c.release(it);
+    it->used = USE_EMPTY;
 
-    world.chars[cn].citem = 0;
-    world.items[in2].used = USE_EMPTY;
+    c->citem = 0;
+    part->used = USE_EMPTY;
 
-    in3 = Item::create(in3).nr();
-    world.items[in3].flags |= IF_UPDATE;
-    Character(cn).take(Item(in3));
+    Item key = Item::create(result);
+    key->flags |= IF_UPDATE;
+    c.take(key);
 
     return 1;
 }

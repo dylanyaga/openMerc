@@ -103,9 +103,13 @@ def local_changes():
     return changed, deleted
 
 
+WORKTREE_LOCK = threading.Lock()
+
+
 def setup_tree(base, k, changed, deleted, build):
     wt = os.path.join(base, 'wt%d' % k)
-    run(['git', 'worktree', 'add', '-q', '--detach', wt, 'HEAD'], SRV, check=True)
+    with WORKTREE_LOCK:  # git's worktree bookkeeping is not safe for parallel adds
+        run(['git', 'worktree', 'add', '-q', '--detach', wt, 'HEAD'], SRV, check=True)
     srv = os.path.join(wt, os.path.relpath(SRV, run(['git', 'rev-parse', '--show-toplevel'], SRV, capture_output=True,
                                                      text=True, check=True).stdout.strip()))
     for rel in changed:

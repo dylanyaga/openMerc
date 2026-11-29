@@ -274,6 +274,12 @@ void Character::die(Character cn) const
 
     // drop all items and money in original place (hehehe...)
     if (co->flags & (CF_PLAYER)) {
+        // money in the hand joins the purse first (the item code below would take it for an item number)
+        if (co->citem & 0x80000000) {
+            co->gold += co->citem & 0x7fffffff;
+            co->citem = 0;
+        }
+
         // player death: clone char to resurrect him
         for (cc = 1; cc < MAXCHARS; cc++) {
             if (Character(cc)->used == USE_EMPTY) {

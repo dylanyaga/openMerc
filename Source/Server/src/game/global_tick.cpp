@@ -22,10 +22,10 @@ void GlobalTick::pay_rent(void)
     int cn;
 
     for (cn = 1; cn < MAXCHARS; cn++) {
-        if (world.chars[cn].used == USE_EMPTY) {
+        if (Character(cn)->used == USE_EMPTY) {
             continue;
         }
-        if (!(world.chars[cn].flags & (CF_PLAYER))) {
+        if (!(Character(cn)->flags & (CF_PLAYER))) {
             continue;
         }
 
@@ -38,27 +38,27 @@ void GlobalTick::daily_rules(void)
     int cn;
 
     for (cn = 1; cn < MAXCHARS; cn++) {
-        if (world.chars[cn].used == USE_EMPTY) {
+        if (Character(cn)->used == USE_EMPTY) {
             continue;
         }
-        if (!(world.chars[cn].flags & (CF_PLAYER))) {
+        if (!(Character(cn)->flags & (CF_PLAYER))) {
             continue;
         }
 
         if (Character(cn).count_uniques() > 1) {
-            if (world.chars[cn].used == USE_ACTIVE) {
-                world.chars[cn].luck -= 5;
-                chlog(cn, "reduced luck by 5 to %d for having more than one unique", world.chars[cn].luck);
+            if (Character(cn)->used == USE_ACTIVE) {
+                Character(cn)->luck -= 5;
+                chlog(cn, "reduced luck by 5 to %d for having more than one unique", Character(cn)->luck);
             }
         } else {
-            if (world.chars[cn].luck < 0) {
-                world.chars[cn].luck++;
+            if (Character(cn)->luck < 0) {
+                Character(cn)->luck++;
             }
-            if (world.chars[cn].luck < 0) {
-                world.chars[cn].luck++;
+            if (Character(cn)->luck < 0) {
+                Character(cn)->luck++;
             }
         }
-        world.chars[cn].flags &= ~(CF_SHUTUP | CF_NODESC | CF_KICKED);
+        Character(cn)->flags &= ~(CF_SHUTUP | CF_NODESC | CF_KICKED);
     }
 }
 

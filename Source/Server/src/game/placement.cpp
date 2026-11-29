@@ -34,12 +34,12 @@ bool Item::drop_at(int x, int y) const
         return false;
     }
     m = XY2M(x, y);
-    if (world.map[m].ch || world.map[m].to_ch || world.map[m].it ||
-        (world.map[m].flags & (MF_MOVEBLOCK | MF_DEATHTRAP)) || world.map[m].fsprite) {
+    if (Tile(m)->ch || Tile(m)->to_ch || Tile(m)->it || (Tile(m)->flags & (MF_MOVEBLOCK | MF_DEATHTRAP)) ||
+        Tile(m)->fsprite) {
         return false;
     }
 
-    world.map[m].it = nr.nr();
+    Tile(m)->it = nr.nr();
 
     nr->x = (short)x;
     nr->y = (short)y;
@@ -82,9 +82,8 @@ bool Character::place_at(int x, int y) const
     }
 
     m = x + y * MAPX;
-    if (world.map[m].ch || world.map[m].to_ch || ((in = world.map[m].it) != 0 && (Item(in)->flags & IF_MOVEBLOCK)) ||
-        (world.map[m].flags & MF_MOVEBLOCK) || (world.map[m].flags & MF_TAVERN) ||
-        (world.map[m].flags & MF_DEATHTRAP)) {
+    if (Tile(m)->ch || Tile(m)->to_ch || ((in = Tile(m)->it) != 0 && (Item(in)->flags & IF_MOVEBLOCK)) ||
+        (Tile(m)->flags & MF_MOVEBLOCK) || (Tile(m)->flags & MF_TAVERN) || (Tile(m)->flags & MF_DEATHTRAP)) {
         return false;
     }
 

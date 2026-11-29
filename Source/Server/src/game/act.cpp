@@ -245,9 +245,9 @@ static void finish_attack(Character cn, int surround)
         return;
     }
 
-    co = world.map[x + y * MAPX].ch;
+    co = Tile(x + y * MAPX)->ch;
     if (!co) {
-        co = world.map[x + y * MAPX].to_ch;
+        co = Tile(x + y * MAPX)->to_ch;
     }
     if (!co) {
         co = cn->attack_cn;
@@ -298,9 +298,9 @@ static void finish_give(Character cn)
         return;
     }
 
-    co = world.map[x + y * MAPX].ch;
+    co = Tile(x + y * MAPX)->ch;
     if (!co) {
-        co = world.map[x + y * MAPX].to_ch;
+        co = Tile(x + y * MAPX)->to_ch;
     }
     if (!co) {
         cn.log(2, "Your target moved away!\n");
@@ -343,7 +343,7 @@ static void finish_pickup(Character cn)
         return;
     }
 
-    in = world.map[m].it;
+    in = Tile(m)->it;
     if (!in) {
         cn->cerrno = ERR_FAILED;
         return;
@@ -363,7 +363,7 @@ static void finish_pickup(Character cn)
         cn.log(2, "You got %dG %dS\n", Item(in)->value / 100, Item(in)->value % 100);
         chlog(cn.nr(), "Took %dG %dS", Item(in)->value / 100, Item(in)->value % 100);
 
-        world.map[m].it = 0;
+        Tile(m)->it = 0;
 
         Item(in)->used = USE_EMPTY;
         Item(in)->x = 0;
@@ -381,7 +381,7 @@ static void finish_pickup(Character cn)
         return;
     }
 
-    world.map[m].it = 0;
+    Tile(m)->it = 0;
 
     if (cn->flags & (CF_PLAYER)) {
         for (n = 0; n < 40; n++) {
@@ -453,7 +453,7 @@ static void finish_use(Character cn)
         return;
     }
 
-    in = world.map[m].it;
+    in = Tile(m)->it;
     if (!in) {
         cn->cerrno = ERR_FAILED;
         return;
@@ -505,13 +505,13 @@ static void finish_drop(Character cn)
         return;
     }
 
-    if ((in2 = world.map[m].it) != 0 && (Item(in2)->flags & IF_STEPACTION)) {
+    if ((in2 = Tile(m)->it) != 0 && (Item(in2)->flags & IF_STEPACTION)) {
         Item(in2).step_on(cn);
         cn->cerrno = ERR_FAILED;
         return;
     }
 
-    if (world.map[m].ch || world.map[m].to_ch || world.map[m].it || (world.map[m].flags & MF_MOVEBLOCK)) {
+    if (Tile(m)->ch || Tile(m)->to_ch || Tile(m)->it || (Tile(m)->flags & MF_MOVEBLOCK)) {
         cn->cerrno = ERR_FAILED;
         return;
     }
@@ -571,7 +571,7 @@ static void finish_drop(Character cn)
         chlog(cn.nr(), "Dropped %s", Item(in)->name);
     }
 
-    world.map[m].it = in;
+    Tile(m)->it = in;
 
     Item(in)->x = (short)x;
     Item(in)->y = (short)y;

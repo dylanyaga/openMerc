@@ -1528,7 +1528,7 @@ void Conversation::answer_whoami(Character npc, Character speaker, const char *t
 
 void Conversation::answer_where(Character npc, Character speaker, const char *text, int nr)
 {
-    npc.speak("%s", get_area(npc.nr(), 1));
+    npc.speak("%s", npc.area_name(1));
 }
 
 void Conversation::answer_time(Character npc, Character speaker, const char *text, int nr)

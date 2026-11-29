@@ -220,6 +220,9 @@ class Character {
 	   number: its name and passwords folded (the map's ch_id, NPCs' enemy
 	   lists; was char_id; core/helper.cpp) */
     int identity() const;
+    /* where it is: "In the ..., at ..." (verbose) or the area names, from
+       game/area.cpp's table; a static buffer (was get_area) */
+    char *area_name(int verbose) const;
     /* remember a login address: its net (the first three bytes) moves to
        the front of the net list (data 80-88, CHD_NET1ST first; one already
        there leaves its place, else the last drops off) (game/login_flow.cpp;

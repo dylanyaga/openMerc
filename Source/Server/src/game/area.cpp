@@ -167,20 +167,20 @@ struct area area[] = {{481, 407, 633, 596, "Aston", 0},
 };
 
 // return a description of the area character cn is in
-char *get_area(int cn, int verbose)
+char *Character::area_name(int verbose) const
 {
+    Character cn = *this;
     int n, flag = 0;
     static char buf[512];
 
     buf[0] = 0;
 
-    if (cn < 1 || cn >= MAXCHARS) {
+    if (cn.nr() < 1 || cn.nr() >= MAXCHARS) {
         return buf;
     }
 
     for (n = 0; n < (int)(sizeof(area) / sizeof(area[0])); n++) {
-        if (world.chars[cn].x >= area[n].x1 && world.chars[cn].y >= area[n].y1 && world.chars[cn].x <= area[n].x2 &&
-            world.chars[cn].y <= area[n].y2) {
+        if (cn->x >= area[n].x1 && cn->y >= area[n].y1 && cn->x <= area[n].x2 && cn->y <= area[n].y2) {
             if (verbose) {
                 if (!flag) {
                     strcat(buf, "In ");

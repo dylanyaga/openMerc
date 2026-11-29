@@ -58,15 +58,15 @@ inline int Visibility::check_map_see(int x, int y) const
     m = x + y * MAPX;
 
     if (ismonster_) {
-        if (world.map[m].flags & (MF_SIGHTBLOCK | MF_NOMONST)) {
+        if (Tile(m)->flags & (MF_SIGHTBLOCK | MF_NOMONST)) {
             return 0;
         }
     } else {
-        if (world.map[m].flags & MF_SIGHTBLOCK) {
+        if (Tile(m)->flags & MF_SIGHTBLOCK) {
             return 0;
         }
     }
-    if (world.map[m].it && (world.items[world.map[m].it].flags & IF_SIGHTBLOCK)) {
+    if (Tile(m)->it && (Item(Tile(m)->it)->flags & IF_SIGHTBLOCK)) {
         return 0;
     }
 
@@ -83,11 +83,11 @@ inline int Visibility::check_map_go(int x, int y) const
 
     m = x + y * MAPX;
 
-    if (world.map[m].flags & MF_MOVEBLOCK) {
+    if (Tile(m)->flags & MF_MOVEBLOCK) {
         return 0;
     }
 
-    if (world.map[m].it && (world.items[world.map[m].it].flags & IF_MOVEBLOCK)) {
+    if (Tile(m)->it && (Item(Tile(m)->it)->flags & IF_MOVEBLOCK)) {
         return 0;
     }
 
@@ -279,7 +279,7 @@ void Visibility::reset_go(int xc, int yc)
 
     for (y = max(0, yc - 18); y < min(MAPY - 1, yc + 18); y++) {
         for (x = max(0, xc - 18); x < min(MAPX - 1, xc + 18); x++) {
-            if ((cn = world.map[x + y * MAPX].ch) != 0) {
+            if ((cn = Tile(x + y * MAPX)->ch) != 0) {
                 views_[cn].x = views_[cn].y = 0;
             }
         }

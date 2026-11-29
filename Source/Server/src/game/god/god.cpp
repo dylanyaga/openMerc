@@ -377,7 +377,7 @@ void god_who(int cn)
         Character(cn).log(font, "%4d: %-10.10s%c%c%c %-8.8s %.18s\n", n, world.chars[n].name,
                           Character(n).is_purple() ? '*' : ' ', (world.chars[n].flags & CF_POH) ? '+' : ' ',
                           (world.chars[n].flags & CF_POH_LEADER) ? '+' : ' ', int2str(world.chars[n].points_tot),
-                          !showarea ? "--------" : get_area(n, 0));
+                          !showarea ? "--------" : Character(n).area_name(0));
     }
     /* list player's GC and thralls, if any */
     for (n = 1; n < MAXCHARS; n++) {
@@ -389,7 +389,7 @@ void god_who(int cn)
         }
         Character(cn).log(3, "%.5s %-10.10s%c%c%c %.23s\n", who_rank_name[Character(n).rank()], world.chars[n].name,
                           Character(n).is_purple() ? '*' : ' ', (world.chars[n].flags & CF_POH) ? '+' : ' ',
-                          (world.chars[n].flags & CF_POH_LEADER) ? '+' : ' ', get_area(n, 0));
+                          (world.chars[n].flags & CF_POH_LEADER) ? '+' : ' ', Character(n).area_name(0));
     }
     Character(cn).log(3, "-----------------------------------------------\n");
     Character(cn).log(1, "%3d player%s online.\n", players, (players > 1) ? "s" : "");
@@ -424,7 +424,7 @@ void god_implist(int cn)
         Character(cn).log(1, "%4d: %-10.10s%c%c%c %-8.8s %.18s\n", n, world.chars[n].name,
                           Character(n).is_purple() ? '*' : ' ', (world.chars[n].flags & CF_POH) ? '+' : ' ',
                           (world.chars[n].flags & CF_POH_LEADER) ? '+' : ' ', int2str(world.chars[n].points_tot),
-                          !showarea ? "--------" : get_area(n, 0));
+                          !showarea ? "--------" : Character(n).area_name(0));
     }
     Character(cn).log(3, "-----------------------------------------------\n");
     Character(cn).log(1, "%3d imp%s.\n", players, (players > 1) ? "s" : "");
@@ -458,11 +458,12 @@ void user_who(int cn)
 
         Character(cn).log(font, "%.5s %-10.10s%c%c%c %.23s\n", who_rank_name[Character(n).rank()], world.chars[n].name,
                           Character(n).is_purple() ? '*' : ' ', (world.chars[n].flags & CF_POH) ? '+' : ' ',
-                          (world.chars[n].flags & CF_POH_LEADER) ? '+' : ' ', !showarea ? "--------" : get_area(n, 0));
+                          (world.chars[n].flags & CF_POH_LEADER) ? '+' : ' ',
+                          !showarea ? "--------" : Character(n).area_name(0));
     }
     if ((gc = world.chars[cn].data[CHD_COMPANION]) && Character(gc).sane()) {
         Character(cn).log(3, "%4d: %-10.10s@ %-8.8s %.20s\n", gc, world.chars[gc].name,
-                          int2str(world.chars[gc].points_tot), get_area(gc, 0));
+                          int2str(world.chars[gc].points_tot), Character(gc).area_name(0));
     }
     Character(cn).log(1, "-----------------------------------------------\n");
     Character(cn).log(1, "%3d player%s online.\n", players, (players > 1) ? "s" : "");

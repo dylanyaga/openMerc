@@ -113,7 +113,7 @@ OLD_WEB_FILES = bugs.html changes.html contact.html creators.html download.html 
 	gfx/back4.gif gfx/barsmall.gif gfx/bullet.gif gfx/garg3.gif gfx/god.png gfx/logo.gif
 USERNAME := $(shell logname 2>/dev/null || id -un)
 
-.PHONY: format check-format all clean distclean asan run deps install install-data test test-asan check seed testworld \
+.PHONY: format check-format all clean distclean asan run deps install install-data test test-serial test-asan check seed testworld \
 	check-unit check-golden check-layout check-api check-site check-admin check-smoke check-smoke-asan check-ratchet \
 	golden-bin site coverage
 
@@ -148,13 +148,19 @@ $(OBJDIR)/src/%.o: src/%.cpp $(OBJDIR)/src/%.d $(HTTPLIB_H)
 	@touch $@
 
 # unit tests (tests/*.cpp, doctest from ../third_party/doctest): every
-# server object except main.o, linked into one runner; make test runs it
+# server object except main.o, linked into one runner; make test runs each
+# test case in its own process, side by side (tests/run_unit.py)
 TEST_SRCS = $(wildcard tests/*.cpp)
 TEST_OBJS = $(TEST_SRCS:tests/%.cpp=$(OBJDIR)/tests/%.o)
 TEST_BIN  = $(OBJDIR)/tests/run-tests
 
 test: $(TEST_BIN) $(TESTWORLD)
-	$(TEST_BIN) </dev/null
+	tests/run_unit.py $(TEST_BIN)
+
+# the same cases one after another in one process (doctest's own runner;
+# options in ARGS, e.g. ARGS='-tc="characterize: *"')
+test-serial: $(TEST_BIN) $(TESTWORLD)
+	$(TEST_BIN) $(ARGS) </dev/null
 
 # the worlds the tests start from (there are no .dat files any more):
 #   seed       merc-server init: content/ loaded into an empty world.db and
@@ -184,6 +190,10 @@ $(TESTWORLD): $(SEED) tests/golden/golden.sim
 # First all four builds in parallel (normal, unit tests, golden, ASan) and the
 # two test worlds, then the ten checks side by side; each check's output is
 # printed in one piece when it finishes. The smoke tests use different ports.
+# the vendored objects first (shared by the variants' sub-makes), then all the
+# builds, then the checks side by side (each check also names what it runs
+# on, so it works alone; starting the checks while the ASan build still
+# compiles saved nothing: the machine is busy either way)
 check:
 	$(MAKE) $(THIRD_OBJS)
 	$(MAKE) $(TEST_BIN) $(SERVER_BIN) golden-bin asan
@@ -201,21 +211,21 @@ check-format:
 	@$(CLANG_FORMAT) --dry-run --Werror $(FORMAT_FILES) && echo "check-format: OK" || \
 		{ echo "check-format: run make format"; exit 1; }
 
-check-unit:
-	$(TEST_BIN) </dev/null
-check-golden:
+check-unit: $(TEST_BIN) $(TESTWORLD)
+	tests/run_unit.py $(TEST_BIN)
+check-golden: golden-bin $(SEED)
 	tests/golden/golden.sh
-check-api:
+check-api: $(SERVER_BIN) $(TESTWORLD)
 	tests/web/api_reference.sh ./$(SERVER_BIN)
-check-admin:
+check-admin: $(SERVER_BIN) $(TESTWORLD)
 	tests/web/admin_reference.sh ./$(SERVER_BIN)
-check-site:
+check-site: $(SERVER_BIN)
 	tests/web/site_test.sh ./$(SERVER_BIN)
 check-layout:
 	tests/layout/check_layout.sh
-check-smoke:
+check-smoke: $(SERVER_BIN) $(SEED)
 	SMOKE_PORT=15555 tests/smoke/smoke_test.sh ./$(SERVER_BIN)
-check-smoke-asan:
+check-smoke-asan: asan $(SEED)
 	SMOKE_PORT=15556 tests/smoke/smoke_test.sh $(OBJDIR)/asan/merc-server-asan
 check-ratchet:
 	tests/oo_ratchet.sh

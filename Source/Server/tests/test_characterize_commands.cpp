@@ -233,16 +233,60 @@ unsigned long long run_speaker(int kind)
 
 } // namespace
 
-TEST_CASE("characterize: # commands by every kind of speaker")
+/* one case per kind of speaker, so the parallel runner (tests/run_unit.py) runs them side by side */
+static void check_speaker(int kind, unsigned long long want)
 {
-    static const unsigned long long want[SPEAKERS] = {
-            6735271721639682436ULL,  18315434602588157510ULL, 253899166637578064ULL,   8693114300959388208ULL,
-            13018375776536429994ULL, 18067057548653236924ULL, 10367895864787887311ULL, 17761249953680227228ULL,
-            1840530054647293126ULL,  2192968443728238222ULL};
     game_clock.set_mode(Clock::Mode::simulated); /* #kick, #time, #who... read the clock */
-    for (int kind = 0; kind < SPEAKERS; kind++) {
-        /* checked at once, so a run with --abort-after=1 stops at the first difference */
-        CHECK(run_speaker(kind) == want[kind]);
-    }
+    CHECK(run_speaker(kind) == want);
     game_clock.set_mode(Clock::Mode::real);
+}
+
+TEST_CASE("characterize: # commands said by a player")
+{
+    check_speaker(PLAYER, 6735271721639682436ULL);
+}
+
+TEST_CASE("characterize: # commands said by a shut-up player")
+{
+    check_speaker(SHUTUP, 18315434602588157510ULL);
+}
+
+TEST_CASE("characterize: # commands said by staff")
+{
+    check_speaker(STAFF, 253899166637578064ULL);
+}
+
+TEST_CASE("characterize: # commands said by an imp")
+{
+    check_speaker(IMP, 8693114300959388208ULL);
+}
+
+TEST_CASE("characterize: # commands said by a god")
+{
+    check_speaker(GOD, 13018375776536429994ULL);
+}
+
+TEST_CASE("characterize: # commands said by a creator")
+{
+    check_speaker(CREATOR, 18067057548653236924ULL);
+}
+
+TEST_CASE("characterize: # commands said by a greater god")
+{
+    check_speaker(GREATERGOD, 10367895864787887311ULL);
+}
+
+TEST_CASE("characterize: # commands said by the Purple of Honour leader")
+{
+    check_speaker(POH_LEADER, 17761249953680227228ULL);
+}
+
+TEST_CASE("characterize: # commands said by a usurped NPC")
+{
+    check_speaker(USURPED, 1840530054647293126ULL);
+}
+
+TEST_CASE("characterize: # commands said by a plain NPC")
+{
+    check_speaker(MOB, 2192968443728238222ULL);
 }

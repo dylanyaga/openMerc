@@ -8,6 +8,8 @@ test worlds, then runs the ten checks side by side (`make check-unit`,
 `check-golden`, `check-layout`, `check-api`, `check-site`, `check-admin`,
 `check-smoke`, `check-smoke-asan`, `check-format`, `check-ratchet` run one alone); each check's output appears
 in one piece when it is done. The smoke tests use ports 15555 and 15556 (ASan).
+About a minute when nothing needs building; after a change to a core header
+(every object includes it, three builds) about three and a half.
 
 The build tracks header dependencies (`-MMD -MP`: each object's `.d` file
 lists the headers it includes), so a change to a header rebuilds only the
@@ -25,7 +27,7 @@ from `content/`:
 
 | What | Run | Checks |
 |---|---|---|
-| Unit tests (`*.cpp`, doctest) | `make test`, `make test-asan` | the CLI, settings, log, checkpoints, the World and world.db, import-dat, content files, entity handles, console, line editor, game helpers, a simulated session |
+| Unit tests (`*.cpp`, doctest) | `make test` (every test case in its own process, side by side: `tests/run_unit.py`, ~35 s instead of ~2 min; so every case must pass alone), `make test-serial [ARGS=...]` (one process, file order), `make test-asan` | the CLI, settings, log, checkpoints, the World and world.db, import-dat, content files, entity handles, console, line editor, game helpers, a simulated session |
 | Golden runs (`golden/`) | `tests/golden/golden.sh [--twice] [--record] [--only NAME]` | scripted play on a copy of the fresh world (`.obj/seed`), two scenarios: `golden.sim` (10 minutes: logins, walking, talking) and `golden2.sim` (a god running the god commands, creating, using and combining one item of every kind, visiting one placed item of every kind, casting every spell; a player shopping, using the bank, dying, logging out in the tavern and back in). SHA-256 of the world at the end (`simulate --world-out`: every table in the original record layout) and of everything sent to the players must equal `reference.txt` / `reference2.txt`. So the game behaves exactly as before. Also prints the simulated ticks per second. |
 | Golden bisect | `tests/golden/bisect.sh [--only NAME] OLD [NEW]` | when a golden run differs: runs two builds (binaries or git commits) with `simulate --hashes` and names the first tick and the tables (or the output) that differ |
 | Coverage | `make coverage` (`tests/coverage.sh`) | builds with `--coverage`, runs the golden scenarios, then the unit tests; `.obj/coverage/report.txt` (lines per file, golden alone and with the unit tests) and `unrun.txt` (the game functions nothing runs). The golden runs only prove "no change" for the code they reach: look here before converting code |

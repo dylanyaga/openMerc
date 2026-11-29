@@ -62,7 +62,9 @@ done
 snapshot $COV/golden.json
 if [ "${COVERAGE_UNIT:-1}" = 1 ]; then
 	echo "coverage: unit tests"
-	"$TESTS" </dev/null > $COV/unit.log 2>&1 || echo "coverage: (unit tests failed under coverage, see $COV/unit.log)"
+	# each case in its own process, as make test runs them: in one process
+	# some cases depend on the order, and a crash loses every count
+	python3 -I tests/run_unit.py "$TESTS" > $COV/unit.log 2>&1 || echo "coverage: (unit tests failed under coverage, see $COV/unit.log)"
 fi
 snapshot $COV/all.json
 python3 -I tests/coverage_report.py report $COV/golden.json $COV/all.json $COV/report.txt $COV/unrun.txt

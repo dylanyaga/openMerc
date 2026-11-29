@@ -61,8 +61,6 @@ src/game/items/item_mines.cpp map 3
 src/game/items/item_pentagram.cpp chars 38
 src/game/items/item_pentagram.cpp intcn 2
 src/game/items/item_pentagram.cpp items 62
-src/game/items/item_potions.cpp chars 2
-src/game/items/item_potions.cpp items 32
 src/game/items/item_shrines.cpp chars 91
 src/game/items/item_shrines.cpp intcn 4
 src/game/items/item_shrines.cpp items 43

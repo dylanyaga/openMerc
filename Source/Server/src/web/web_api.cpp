@@ -326,7 +326,7 @@ ApiReply effects(void)
     std::vector<std::string> e;
 
     for (int n = 0; n < MAXEFFECT; n++) {
-        const struct effect &f = world.effects[n];
+        const struct effect &f = Effect(n).rec();
 
         if (f.used != USE_ACTIVE) {
             continue;

@@ -581,19 +581,19 @@ void Character::effectlist() const
     char buf[256];
 
     for (n = 1; n < MAXEFFECT; n++) {
-        if (!world.effects[n].used) {
+        if (!Effect(n)->used) {
             continue;
         }
 
         sprintf(buf, "%3d: ", n);
 
-        switch (world.effects[n].type) {
+        switch (Effect(n)->type) {
         case 1:
             scprintf(buf, "REMINJ ");
             break;
         case 2:
-            scprintf(buf, "RSPAWN (%d,%d t=%d)", world.effects[n].data[FXD_X], world.effects[n].data[FXD_Y],
-                     world.effects[n].data[FXD_TEMPLATE]);
+            scprintf(buf, "RSPAWN (%d,%d t=%d)", Effect(n)->data[FXD_X], Effect(n)->data[FXD_Y],
+                     Effect(n)->data[FXD_TEMPLATE]);
             break;
         case 3:
             scprintf(buf, "DTMIST ");

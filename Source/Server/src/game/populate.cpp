@@ -546,12 +546,12 @@ void Populator::reset_char(int n)
     }
 
     for (m = 0; m < MAXEFFECT; m++) {
-        if (world.effects[m].used != USE_ACTIVE) {
+        if (Effect(m)->used != USE_ACTIVE) {
             continue;
         }
-        if (world.effects[m].type == FX_RESPAWNTIMER && world.effects[m].data[FXD_TEMPLATE] == (unsigned int)n) {
+        if (Effect(m)->type == FX_RESPAWNTIMER && Effect(m)->data[FXD_TEMPLATE] == (unsigned int)n) {
             xlog(" --> effect %d", m);
-            world.effects[m].used = USE_EMPTY;
+            Effect(m)->used = USE_EMPTY;
             cnt++;
         }
     }
@@ -751,10 +751,10 @@ void Populator::wipe(void)
     }
 
     for (n = 1; n < MAXEFFECT; n++) {
-        if (world.effects[n].used == USE_EMPTY) {
+        if (Effect(n)->used == USE_EMPTY) {
             continue;
         }
-        world.effects[n].used = USE_EMPTY;
+        Effect(n)->used = USE_EMPTY;
     }
 
     world.globals->players_created = 0;
@@ -840,7 +840,7 @@ void Populator::remove(void)
 
     /* the effects first: some still point at characters that go */
     for (n = 1; n < MAXEFFECT; n++) {
-        struct effect &fx = world.effects[n];
+        struct effect &fx = Effect(n).rec();
         bool go = false;
 
         if (fx.used == USE_EMPTY) {

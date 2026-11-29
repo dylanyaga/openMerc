@@ -284,7 +284,7 @@ static std::string world_counts(void)
         items += Item(n)->used != USE_EMPTY;
     }
     for (int n = 1; n < MAXEFFECT; n++) {
-        effects += world.effects[n].used != USE_EMPTY;
+        effects += Effect(n)->used != USE_EMPTY;
     }
     return std::to_string(chars) + " characters (" + std::to_string(players) + " players), " + std::to_string(items) +
            " items, " + std::to_string(effects) + " effects, " + std::to_string(game().bans.size()) +

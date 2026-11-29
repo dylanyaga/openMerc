@@ -542,7 +542,7 @@ void Character::die(Character cn) const
     }
     // show death and tomb animations and schedule respawn
     fn = fx_add_effect(FX_DEATHMIST, 0, co->x, co->y, co.nr());
-    world.effects[fn].data[FXD_KILLER] = cn.nr();
+    Effect(fn)->data[FXD_KILLER] = cn.nr();
 }
 
 bool Character::can_flee() const

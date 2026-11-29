@@ -9,7 +9,6 @@
 #include <string.h>
 
 #include "core/server.h"
-#include "core/funcs.h"
 #include "core/entity.h"
 #include "app/game.h"
 

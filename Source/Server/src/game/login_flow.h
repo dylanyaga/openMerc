@@ -57,4 +57,7 @@ class LoginFlow {
     int queue_place(Character who, Connection &c) const;
 };
 
+/* (from the old funcs.h) */
+unsigned int xcrypt(unsigned int val);
+
 #endif

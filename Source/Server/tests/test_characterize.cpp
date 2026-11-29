@@ -12,7 +12,6 @@
 #include <string.h>
 
 #include "core/server.h"
-#include "core/funcs.h"
 #include "core/raise_cost.h"
 #include "game/depot.h"
 #include "game/items/items.h"
@@ -22,6 +21,10 @@
 #include "app/app.h"
 
 #include "characterize.h"
+#include "core/helper.h"
+#include "game/do.h"
+#include "game/god/god.h"
+#include "game/skills/skill_driver.h"
 
 TEST_CASE("rules: ranks and the experience needed for them")
 {

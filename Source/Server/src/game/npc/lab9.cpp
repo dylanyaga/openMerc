@@ -16,6 +16,7 @@
 #include "core/entity.h"
 #include "app/game.h"
 #include "game/items/items.h"
+#include "app/game_log.h"
 
 // teleport locations for successful solution
 static const struct destination {

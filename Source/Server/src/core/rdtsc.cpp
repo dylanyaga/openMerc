@@ -10,6 +10,7 @@
 // 64-bit CPU timestamp counter, used for profiling and the startup speed test.
 
 #include <x86intrin.h>
+#include "core/rdtsc.h"
 
 unsigned long long rdtsc(void)
 {

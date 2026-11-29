@@ -35,6 +35,7 @@
 #include "web/web.h"
 #include "web/web_internal.h"
 #include "core/server.h"
+#include "app/game_log.h"
 
 namespace {
 

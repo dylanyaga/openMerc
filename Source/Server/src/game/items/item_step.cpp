@@ -14,8 +14,10 @@
 
 #include "core/server.h"
 #include "game/items/items.h"
-#include "core/funcs.h"
 #include "app/game.h"
+#include "app/game_log.h"
+#include "game/effect_kind.h"
+#include "game/skills/skill_driver.h"
 
 static void trap1(int cn, int in)
 {

@@ -12,6 +12,7 @@
 
 #include "web/web_api.h"
 #include "core/server.h"
+#include "core/helper.h"
 
 namespace {
 

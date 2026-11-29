@@ -9,6 +9,7 @@
 #include "storage/db/db.h"
 #include "storage/snapshot.h"
 #include "core/server.h"
+#include "app/game_log.h"
 
 void SnapshotWriter::start(Db *db)
 {

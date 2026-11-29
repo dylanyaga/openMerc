@@ -26,4 +26,11 @@ class ItemTicker {
     int carried_clock = 0;           /* age_carried(): calls so far (some items age every 4th) */
 };
 
+/* (from the old funcs.h) */
+void item_damage_armor(int cn, int dam);
+void item_damage_weapon(int cn, int dam);
+void item_damage_citem(int cn, int dam);
+void item_damage_worn(int cn, int n, int dam);
+int item_age(int in);
+
 #endif

@@ -14,7 +14,6 @@
 
 #include "core/server.h"
 #include "game/items/items.h"
-#include "core/funcs.h"
 #include "app/game.h"
 
 /* the Black Stronghold's star and circle doors open when the four coins in

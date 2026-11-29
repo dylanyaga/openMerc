@@ -15,9 +15,10 @@
 #include "core/server.h"
 #include "game/items/items.h"
 #include "game/items/item_kind.h"
-#include "core/funcs.h"
 #include "core/entity.h"
 #include "app/game.h"
+#include "app/game_log.h"
+#include "game/skills/skill_driver.h"
 
 void Item::use(Character c, bool carried) const
 {

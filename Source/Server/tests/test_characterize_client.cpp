@@ -20,7 +20,6 @@
 #include <vector>
 
 #include "core/server.h"
-#include "core/funcs.h"
 #include "net/protocol.h"
 #include "app/game.h"
 #include "app/app.h"

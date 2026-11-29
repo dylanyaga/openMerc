@@ -3,6 +3,7 @@
  */
 #include "core/server.h"
 #include "net/packet_stats.h"
+#include "app/game_log.h"
 
 void PacketStats::count(unsigned char type, int len)
 {

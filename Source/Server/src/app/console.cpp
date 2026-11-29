@@ -33,6 +33,9 @@
 #include "app/app.h"
 #include "app/game.h"
 #include "app/lineedit.h"
+#include "app/game_log.h"
+#include "core/helper.h"
+#include "game/god/god.h"
 
 #define WARNINGS_PER_MINUTE 10
 #define MAX_SESSIONS        8

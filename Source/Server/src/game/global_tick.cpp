@@ -11,6 +11,7 @@
 #include "core/server.h"
 #include "game/depot.h"
 #include "game/global_tick.h"
+#include "app/game_log.h"
 
 #define MD_HOUR 3600
 #define MD_DAY  (MD_HOUR * 24)

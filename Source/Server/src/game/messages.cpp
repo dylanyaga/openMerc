@@ -20,6 +20,7 @@
 #include "core/entity.h"
 #include "app/game.h"
 #include "game/npc/npc_brain.h"
+#include "game/tick.h"
 
 #define AREASIZE   12
 #define SPIRALSIZE ((2 * AREASIZE + 1) * (2 * AREASIZE + 1))

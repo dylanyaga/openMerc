@@ -5,6 +5,7 @@
 #include "core/server.h"
 #include "core/entity.h"
 #include "game/npc/npc_brain.h"
+#include "app/game_log.h"
 
 namespace {
 

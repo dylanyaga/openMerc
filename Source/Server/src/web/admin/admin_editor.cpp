@@ -42,6 +42,7 @@
 #include "app/app.h"
 #include "core/server.h"
 #include "storage/storage.h"
+#include "app/game_log.h"
 
 namespace {
 

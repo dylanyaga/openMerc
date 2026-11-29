@@ -14,8 +14,9 @@
 
 #include "core/server.h"
 #include "game/items/items.h"
-#include "core/funcs.h"
 #include "app/game.h"
+#include "app/game_log.h"
+#include "core/helper.h"
 
 static void boost_char(int cn, int divi)
 {

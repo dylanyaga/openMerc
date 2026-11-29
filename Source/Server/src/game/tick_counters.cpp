@@ -3,6 +3,8 @@
  */
 #include "core/server.h"
 #include "game/tick_counters.h"
+#include "app/game.h"
+#include "app/game_log.h"
 
 void CommandStats::log(void) const
 {

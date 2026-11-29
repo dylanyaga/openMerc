@@ -11,6 +11,7 @@
 
 #include "core/server.h"
 #include "core/world.h"
+#include "app/game_log.h"
 
 bool RecordRegion::allocate(size_t bytes, size_t record, const void *fill)
 {

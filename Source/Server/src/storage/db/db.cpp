@@ -8,6 +8,7 @@
 
 #include "storage/db/db.h"
 #include "core/server.h"
+#include "app/game_log.h"
 
 bool Db::open(const char *path, bool create)
 {

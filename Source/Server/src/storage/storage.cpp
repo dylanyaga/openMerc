@@ -14,6 +14,7 @@
 #include "core/server.h"
 #include "app/app.h"
 #include "storage/storage.h"
+#include "app/game_log.h"
 
 struct SqliteState {
     Db db;

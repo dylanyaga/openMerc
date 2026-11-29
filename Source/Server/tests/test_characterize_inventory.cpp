@@ -11,13 +11,13 @@
 #include <string.h>
 
 #include "core/server.h"
-#include "core/funcs.h"
 #include "app/game.h"
 #include "app/app.h"
 #include "game/depot.h"
 #include "game/shop.h"
 
 #include "characterize.h"
+#include "game/do.h"
 
 namespace {
 

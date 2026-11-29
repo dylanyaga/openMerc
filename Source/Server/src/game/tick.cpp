@@ -17,6 +17,8 @@
 
 #include "app/game.h"
 #include "core/server.h"
+#include "app/game_log.h"
+#include "game/tick.h"
 
 void char_play_sound(int cn, int sound, int vol, int pan)
 {

@@ -8,6 +8,7 @@
 
 #include "core/server.h"
 #include "game/items/items.h"
+#include "app/game_log.h"
 
 int ItemKind::use(Character c, Item it) const
 {

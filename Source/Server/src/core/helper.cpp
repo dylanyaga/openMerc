@@ -23,6 +23,8 @@
 #include "core/server.h"
 #include "app/game.h"
 #include "game/items/items.h"
+#include "app/game_log.h"
+#include "core/helper.h"
 
 int Character::identity() const
 {

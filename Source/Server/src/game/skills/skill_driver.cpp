@@ -14,6 +14,10 @@
 #include "core/raise_cost.h"
 #include "game/skills/ability.h"
 #include "app/game.h"
+#include "app/game_log.h"
+#include "game/effect_kind.h"
+#include "game/tick.h"
+#include "game/skills/skill_driver.h"
 
 namespace {
 

@@ -77,4 +77,7 @@ class Conversation {
     static void answer_buyexp(Character npc, Character speaker, const char *text, int nr);
 };
 
+/* (from the old funcs.h) */
+void strlower(char *str);
+
 #endif

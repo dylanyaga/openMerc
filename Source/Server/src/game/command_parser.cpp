@@ -21,6 +21,8 @@
 #include "game/shop.h"
 #include "game/depot.h"
 #include "storage/storage.h"
+#include "app/game_log.h"
+#include "game/do.h"
 
 static void perf_report(Connection &c)
 {

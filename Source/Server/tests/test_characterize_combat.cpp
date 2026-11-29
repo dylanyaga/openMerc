@@ -10,7 +10,6 @@
 #include <string.h>
 
 #include "core/server.h"
-#include "core/funcs.h"
 #include "app/game.h"
 #include "app/app.h"
 

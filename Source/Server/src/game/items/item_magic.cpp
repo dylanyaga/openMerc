@@ -15,8 +15,9 @@
 #include "core/server.h"
 #include "game/skills/ability.h"
 #include "game/items/items.h"
-#include "core/funcs.h"
 #include "core/raise_cost.h"
+#include "app/game_log.h"
+#include "game/skills/skill_driver.h"
 
 int SkillScrollKind::use(Character c, Item it) const
 {

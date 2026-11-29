@@ -17,6 +17,7 @@
 #include "core/server.h"
 #include "app/app.h"
 #include "web/web.h"
+#include "app/game_log.h"
 
 struct WebServer::Job {
     std::function<ApiReply(void)> fn;

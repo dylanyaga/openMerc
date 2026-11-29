@@ -10,9 +10,9 @@
 #include <string.h>
 
 #include "core/server.h"
-#include "core/funcs.h"
 #include "core/entity.h"
 #include "app/game.h"
+#include "app/game_log.h"
 
 /* a made-up name of two or three syllables into buf (40 bytes) */
 static void make_name(char *buf)

@@ -7,6 +7,7 @@
 
 #include "core/server.h"
 #include "app/app.h"
+#include "app/game_log.h"
 
 TEST_CASE("config: key = value lines, comments, defaults")
 {

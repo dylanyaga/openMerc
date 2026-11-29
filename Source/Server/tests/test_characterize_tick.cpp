@@ -17,7 +17,6 @@
 #include <vector>
 
 #include "core/server.h"
-#include "core/funcs.h"
 #include "core/chardata.h"
 #include "app/game.h"
 #include "app/app.h"

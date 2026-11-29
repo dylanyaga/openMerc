@@ -27,6 +27,10 @@
 #include "game/depot.h"
 #include "app/app.h"
 #include "app/game.h"
+#include "app/game_log.h"
+#include "core/helper.h"
+#include "game/god/god.h"
+#include "game/do.h"
 
 /* whether other ignores us: its ignore list (data 30-38, unless flag is
    set) or its ignore-everything list (50-58) */

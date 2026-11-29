@@ -12,6 +12,7 @@
 
 #include "core/server.h"
 #include "app/game.h"
+#include "app/game_log.h"
 
 void Connection::allocate(void)
 {

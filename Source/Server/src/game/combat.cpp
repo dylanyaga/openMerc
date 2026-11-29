@@ -9,9 +9,15 @@
 #include <string.h>
 
 #include "core/server.h"
-#include "core/funcs.h"
 #include "core/entity.h"
 #include "app/game.h"
+#include "app/game_log.h"
+#include "core/helper.h"
+#include "game/do.h"
+#include "game/effect_kind.h"
+#include "game/god/god.h"
+#include "game/skills/skill_driver.h"
+#include "game/tick.h"
 
 /* a dead NPC's body belongs to the player who killed it (or whose follower did) */
 #define KILLERONLY

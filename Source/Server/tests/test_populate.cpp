@@ -7,7 +7,6 @@
 #include <set>
 
 #include "core/server.h"
-#include "core/funcs.h"
 #include "core/itemdrivers.h"
 #include "core/effects.h"
 #include "core/chardata.h"

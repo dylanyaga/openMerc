@@ -20,7 +20,6 @@
 #include "net/client.h"
 #include "net/protocol.h"
 #include "net/connection.h"
-#include "core/funcs.h"
 #include "game/npc/driver.h"
 #include "core/macros.h"
 #include "core/numbers.h"

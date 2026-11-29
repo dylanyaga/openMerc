@@ -6,10 +6,10 @@
 #include <string.h>
 
 #include "core/server.h"
-#include "core/funcs.h"
 #include "core/entity.h"
 #include "app/game.h"
 #include "game/depot.h"
+#include "app/game_log.h"
 
 int Depot::cost(Item it)
 {

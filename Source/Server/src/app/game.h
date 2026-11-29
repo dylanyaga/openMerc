@@ -164,4 +164,8 @@ inline Game &game(void)
     return the_game;
 }
 
+/* (from the old funcs.h) */
+time_t merc_time(void);
+long merc_cpu_centis(void);
+
 #endif

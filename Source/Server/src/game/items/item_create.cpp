@@ -14,8 +14,10 @@
 
 #include "core/server.h"
 #include "game/items/items.h"
-#include "core/funcs.h"
 #include "app/game.h"
+#include "app/game_log.h"
+#include "core/helper.h"
+#include "game/effect_kind.h"
 
 int CreateItemKind::use(Character c, Item it) const
 {

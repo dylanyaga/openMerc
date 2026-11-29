@@ -12,6 +12,7 @@
 #include "game/effect_kind.h"
 #include "game/effect_ticker.h"
 #include "app/game.h"
+#include "app/game_log.h"
 
 int can_drop(int m)
 {

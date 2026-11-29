@@ -14,7 +14,10 @@
 
 #include "core/server.h"
 #include "game/items/items.h"
-#include "core/funcs.h"
+#include "app/game_log.h"
+#include "game/effect_kind.h"
+#include "game/god/god.h"
+#include "game/items/item_ticker.h"
 
 int ShrineKind::use(Character c, Item it) const
 {

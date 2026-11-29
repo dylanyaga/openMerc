@@ -15,11 +15,11 @@
 #include <vector>
 
 #include "core/server.h"
-#include "core/funcs.h"
 #include "app/game.h"
 #include "app/app.h"
 
 #include "characterize.h"
+#include "game/effect_kind.h"
 
 namespace {
 

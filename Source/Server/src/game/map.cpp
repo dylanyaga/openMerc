@@ -13,6 +13,9 @@
 #include "core/server.h"
 #include "core/entity.h"
 #include "app/game.h"
+#include "app/game_log.h"
+#include "game/god/god.h"
+#include "game/skills/skill_driver.h"
 
 inline void Map::add_light_at(int x, int y, int v)
 {

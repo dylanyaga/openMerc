@@ -43,4 +43,7 @@ class ViewSync {
     void update_fast(Connection &c);
 };
 
+/* (from the old funcs.h) */
+int ch_base_status(int n);
+
 #endif

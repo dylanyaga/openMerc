@@ -27,4 +27,7 @@ struct EffectChainEntry {
 extern const EffectChainEntry effect_chain[];
 extern const int effect_chain_len;
 
+/* (from the old funcs.h) */
+int fx_add_effect(int type, int duration, int d1, int d2, int d3);
+
 #endif

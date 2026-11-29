@@ -6,10 +6,10 @@
 #include <string.h>
 
 #include "core/server.h"
-#include "core/funcs.h"
 #include "core/entity.h"
 #include "app/game.h"
 #include "game/shop.h"
+#include "app/game_log.h"
 
 int Shop::barter(Character cn, int opr, int flag) // flag=1 merchant is selling, flag=0 merchant is buying
 {

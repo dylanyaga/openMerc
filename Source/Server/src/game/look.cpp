@@ -9,10 +9,11 @@
 #include <string.h>
 
 #include "core/server.h"
-#include "core/funcs.h"
 #include "core/entity.h"
 #include "app/game.h"
 #include "game/shop.h"
+#include "game/area.h"
+#include "game/skills/skill_driver.h"
 
 void Character::look_at(Item it) const
 {

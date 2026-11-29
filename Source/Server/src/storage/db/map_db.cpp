@@ -10,6 +10,7 @@
 #include "storage/db/db.h"
 #include "storage/db/map_db.h"
 #include "core/server.h"
+#include "app/game_log.h"
 
 namespace {
 

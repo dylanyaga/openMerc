@@ -21,6 +21,9 @@
 #include "storage/storage.h"
 #include "game/npc/driver.h"
 #include "app/game.h"
+#include "app/game_log.h"
+#include "game/skills/skill_driver.h"
+#include "game/tick.h"
 
 namespace {
 

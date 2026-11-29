@@ -11,7 +11,6 @@
 #include <string>
 
 #include "core/server.h"
-#include "core/funcs.h"
 #include "app/game.h"
 
 #include "characterize.h"

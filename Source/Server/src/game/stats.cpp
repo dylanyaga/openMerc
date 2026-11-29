@@ -7,10 +7,12 @@
 #include <stdio.h>
 
 #include "core/server.h"
-#include "core/funcs.h"
 #include "core/entity.h"
 #include "core/raise_cost.h"
 #include "app/game.h"
+#include "app/game_log.h"
+#include "game/effect_kind.h"
+#include "game/skills/skill_driver.h"
 
 void Character::recompute() const
 {

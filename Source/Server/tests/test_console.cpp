@@ -15,6 +15,7 @@
 #include "app/app.h"
 #include "app/console.h"
 #include "core/world.h"
+#include "app/game_log.h"
 
 static std::string run(const char *line)
 {

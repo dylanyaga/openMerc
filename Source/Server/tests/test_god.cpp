@@ -4,7 +4,6 @@
 #include "testutil.h"
 
 #include "core/server.h"
-#include "core/funcs.h"
 
 #include <ctype.h>
 #include <stdio.h>
@@ -13,6 +12,8 @@
 #include <string>
 
 #include "app/game.h"
+#include "core/helper.h"
+#include "game/god/god.h"
 
 TEST_CASE("#sprite: sets 0-31 except 14 (world graphics, not a character)")
 {

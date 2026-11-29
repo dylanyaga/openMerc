@@ -17,6 +17,8 @@
 #include "net/netserver.h"
 #include "app/console.h"
 #include "app/app.h"
+#include "app/game_log.h"
+#include "app/serve.h"
 
 Game the_game;
 World &world = the_game.world;

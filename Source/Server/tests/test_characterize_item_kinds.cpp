@@ -20,7 +20,6 @@
 #include <vector>
 
 #include "core/server.h"
-#include "core/funcs.h"
 #include "app/game.h"
 #include "app/app.h"
 #include "game/items/item_kind.h"

@@ -16,12 +16,12 @@
 #include <vector>
 
 #include "core/server.h"
-#include "core/funcs.h"
 #include "game/skills/ability.h"
 #include "app/game.h"
 #include "app/app.h"
 
 #include "characterize.h"
+#include "game/skills/skill_driver.h"
 
 namespace {
 

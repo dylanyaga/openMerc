@@ -6,6 +6,8 @@
 
 #include "core/server.h"
 #include "app/game.h"
+#include "app/game_log.h"
+#include "core/rdtsc.h"
 
 /* the task numbers' names (the caller's argument to stop()); 46..99 have
    none and must not be used */

@@ -14,8 +14,9 @@
 
 #include "core/server.h"
 #include "game/items/items.h"
-#include "core/funcs.h"
 #include "app/game.h"
+#include "game/effect_kind.h"
+#include "game/tick.h"
 
 static int mine_wall(int in, int x, int y)
 {

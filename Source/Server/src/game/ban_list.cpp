@@ -14,6 +14,7 @@
 
 #include "game/ban_list.h"
 #include "core/server.h"
+#include "core/helper.h"
 
 bool BanList::is_banned(int addr) const
 {

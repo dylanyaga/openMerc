@@ -16,7 +16,6 @@
 #include <vector>
 
 #include "core/server.h"
-#include "core/funcs.h"
 #include "core/effects.h"
 #include "core/itemdrivers.h"
 #include "core/ranks.h"
@@ -24,6 +23,7 @@
 #include "app/app.h"
 
 #include "characterize.h"
+#include "game/effect_kind.h"
 
 namespace {
 

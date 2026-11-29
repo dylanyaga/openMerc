@@ -9,11 +9,11 @@
 #include <string>
 
 #include "core/server.h"
-#include "core/funcs.h"
 #include "game/skills/ability.h"
 #include "app/game.h"
 
 #include "characterize.h"
+#include "game/skills/skill_driver.h"
 
 TEST_CASE("skills: spells need magic, repair and warcry don't")
 {

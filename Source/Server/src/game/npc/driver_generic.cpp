@@ -10,6 +10,7 @@
 #include "app/game.h"
 #include "game/npc/driver.h"
 #include "game/npc/npc_brain.h"
+#include "app/game_log.h"
 
 int follow_driver(int cn, int co)
 {

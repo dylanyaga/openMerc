@@ -23,6 +23,14 @@
 #include "app/app.h"
 #include "game/npc/driver.h"
 #include "app/game.h"
+#include "app/game_log.h"
+#include "core/helper.h"
+#include "game/area.h"
+#include "game/do.h"
+#include "game/effect_kind.h"
+#include "game/skills/skill_driver.h"
+#include "game/tick.h"
+#include "game/god/god.h"
 
 int god_change_pass(int cn, int co, char *pass)
 {

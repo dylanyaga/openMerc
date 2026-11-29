@@ -60,6 +60,8 @@
 #include "app/game.h"
 #include "app/app.h"
 #include "core/world.h"
+#include "app/game_log.h"
+#include "app/serve.h"
 
 namespace {
 

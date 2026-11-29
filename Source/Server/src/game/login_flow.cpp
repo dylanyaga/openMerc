@@ -18,6 +18,8 @@
 #include "core/server.h"
 #include "game/login_flow.h"
 #include "storage/storage.h"
+#include "app/game_log.h"
+#include "game/god/god.h"
 
 static const char intro_msg1[] = {
         "Welcome to openMerc, based on the Mercenaries of Astonia engine by Daniel Brockhaus, my friend!\n"};

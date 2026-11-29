@@ -14,7 +14,12 @@
 
 #include "core/server.h"
 #include "game/items/items.h"
-#include "core/funcs.h"
+#include "app/game_log.h"
+#include "core/helper.h"
+#include "game/area.h"
+#include "game/effect_kind.h"
+#include "game/god/god.h"
+#include "game/skills/skill_driver.h"
 
 void finish_laby_teleport(int cn, int nr, int exp)
 {

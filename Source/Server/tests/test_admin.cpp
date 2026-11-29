@@ -13,6 +13,7 @@
 #include "app/cli.h"
 #include "app/console.h"
 #include "core/world.h"
+#include "core/helper.h"
 
 /* the repo's world has no players: make one in a free slot */
 static int make_player(const char *name)

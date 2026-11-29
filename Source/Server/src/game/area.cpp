@@ -12,6 +12,7 @@
 #include <string.h>
 
 #include "core/server.h"
+#include "game/area.h"
 
 struct area {
     int x1, y1;

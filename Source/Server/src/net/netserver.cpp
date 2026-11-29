@@ -13,6 +13,7 @@
 #include "core/server.h"
 #include "app/game.h"
 #include "net/netserver.h"
+#include "app/game_log.h"
 
 Server::Server()
 {

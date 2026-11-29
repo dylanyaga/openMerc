@@ -7,6 +7,7 @@
 #include "storage/db/db_schema.h"
 #include "core/server.h"
 #include "app/app.h"
+#include "app/game_log.h"
 
 /* migration n+1 is migrations[n] */
 static const char *const migrations[] = {

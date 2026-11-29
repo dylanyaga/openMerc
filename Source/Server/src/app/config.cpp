@@ -9,6 +9,7 @@
 
 #include "app/config.h"
 #include "core/server.h"
+#include "app/game_log.h"
 
 static std::string trim(const std::string &s)
 {

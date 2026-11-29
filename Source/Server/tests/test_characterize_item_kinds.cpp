@@ -697,7 +697,7 @@ template <typename F> unsigned long long with_probe(int seed, F f)
     game().pathfinder.init();
     ensure_see_map();
     game().riddles.init(); /* the Lab 9 switches' questions, as at start-up */
-    game_clock.set_mode(Clock::Mode::simulated);
+    game().clock.set_mode(Clock::Mode::simulated);
     for (int n = 0; n < MAXEFFECT; n++) {
         world.effects[n].used = 0;
     }
@@ -725,7 +725,7 @@ template <typename F> unsigned long long with_probe(int seed, F f)
         REQUIRE(p.wanted.size() > 30);
         f(p, snap);
     });
-    game_clock.set_mode(Clock::Mode::real);
+    game().clock.set_mode(Clock::Mode::real);
     fold_log(d, log.file);
     return d.h;
 }

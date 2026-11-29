@@ -109,11 +109,11 @@ TEST_CASE("characterize: logging in")
     struct SimulatedClock { /* logins and logouts read the clock */
         SimulatedClock()
         {
-            game_clock.set_mode(Clock::Mode::simulated);
+            game().clock.set_mode(Clock::Mode::simulated);
         }
         ~SimulatedClock()
         {
-            game_clock.set_mode(Clock::Mode::real);
+            game().clock.set_mode(Clock::Mode::real);
         }
     } clock;
 

@@ -229,7 +229,6 @@ struct FreshState : doctest::IReporter {
         Game::reset();
         App::reset();
         app().log.open(test_log.c_str(), false);
-        game_clock = Clock();
         srandom(1);
     }
     void report_query(const doctest::QueryData &) override

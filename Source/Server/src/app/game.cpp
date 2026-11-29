@@ -18,7 +18,6 @@
 #include "app/console.h"
 #include "app/app.h"
 
-Clock game_clock;
 Game the_game;
 World &world = the_game.world;
 
@@ -46,12 +45,12 @@ long Clock::cpu_centis(void) const
 
 time_t merc_time(void)
 {
-    return game_clock.now();
+    return game().clock.now();
 }
 
 long merc_cpu_centis(void)
 {
-    return game_clock.cpu_centis();
+    return game().clock.cpu_centis();
 }
 
 /* microseconds, wall clock (pacing) */
@@ -83,7 +82,7 @@ void Game::step(void)
     compress_ticks();
     game().profiler.stop(44, prof);
 
-    game_clock.advance();
+    clock.advance();
 }
 
 void Game::log_everyone_out(void)

@@ -107,11 +107,11 @@ TEST_CASE("characterize: client commands")
     struct SimulatedClock { /* logouts and deaths read the clock */
         SimulatedClock()
         {
-            game_clock.set_mode(Clock::Mode::simulated);
+            game().clock.set_mode(Clock::Mode::simulated);
         }
         ~SimulatedClock()
         {
-            game_clock.set_mode(Clock::Mode::real);
+            game().clock.set_mode(Clock::Mode::real);
         }
     } clock;
 

@@ -86,8 +86,6 @@ class Clock {
     long long ticks = 0;
 };
 
-extern Clock game_clock;
-
 class Game {
   public:
     /* ticks a shutdown keeps running after logging everyone out, so the
@@ -107,6 +105,9 @@ class Game {
        process: every subsystem's state is gone (the tests start each case
        from it). Nothing may hold a reference into the old one. */
     static void reset(void);
+
+    /* the game's time: real, or simulated (merc_time(), merc_cpu_centis()) */
+    Clock clock;
 
     /* the world's records (the seven arrays world.db holds); `world`
 	   (world.h) names it too, for now */

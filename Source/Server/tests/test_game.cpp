@@ -12,11 +12,11 @@
 struct ClockMode {
     explicit ClockMode(Clock::Mode m)
     {
-        game_clock.set_mode(m);
+        game().clock.set_mode(m);
     }
     ~ClockMode()
     {
-        game_clock.set_mode(Clock::Mode::real);
+        game().clock.set_mode(Clock::Mode::real);
     }
 };
 
@@ -24,12 +24,12 @@ TEST_CASE("clock: simulated time starts at the epoch and moves 1/18 s per tick")
 {
     ClockMode sim(Clock::Mode::simulated);
 
-    CHECK(game_clock.simulated());
+    CHECK(game().clock.simulated());
     CHECK(merc_time() == Clock::SIM_EPOCH);
     for (int i = 0; i < TICKS * 3; i++) {
-        game_clock.advance();
+        game().clock.advance();
     }
-    CHECK(game_clock.elapsed() == TICKS * 3);
+    CHECK(game().clock.elapsed() == TICKS * 3);
     CHECK(merc_time() == Clock::SIM_EPOCH + 3);
     CHECK(merc_cpu_centis() == 0); /* CPU time stands still */
 }
@@ -39,7 +39,7 @@ TEST_CASE("clock: real time is the system clock")
     ClockMode real(Clock::Mode::real);
     time_t before = time(NULL);
 
-    CHECK_FALSE(game_clock.simulated());
+    CHECK_FALSE(game().clock.simulated());
     CHECK(merc_time() >= before);
     CHECK(merc_time() <= time(NULL));
 }

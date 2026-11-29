@@ -236,9 +236,9 @@ unsigned long long run_speaker(int kind)
 /* one case per kind of speaker, so the parallel runner (tests/run_unit.py) runs them side by side */
 static void check_speaker(int kind, unsigned long long want)
 {
-    game_clock.set_mode(Clock::Mode::simulated); /* #kick, #time, #who... read the clock */
+    game().clock.set_mode(Clock::Mode::simulated); /* #kick, #time, #who... read the clock */
     CHECK(run_speaker(kind) == want);
-    game_clock.set_mode(Clock::Mode::real);
+    game().clock.set_mode(Clock::Mode::real);
 }
 
 TEST_CASE("characterize: # commands said by a player")

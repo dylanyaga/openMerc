@@ -453,7 +453,7 @@ int Simulation::run(const SimOptions &opt)
     /* same results everywhere: simulated clock in UTC */
     setenv("TZ", "UTC", 1);
     tzset();
-    game_clock.set_mode(Clock::Mode::simulated);
+    game().clock.set_mode(Clock::Mode::simulated);
 
     init_world(seed, 0);
 
@@ -522,7 +522,7 @@ int Simulation::run(const SimOptions &opt)
         fclose(capture);
         capture = nullptr;
     }
-    xlog("Simulation done: %lld ticks", game_clock.elapsed());
+    xlog("Simulation done: %lld ticks", game().clock.elapsed());
     return 0;
 }
 

@@ -91,7 +91,7 @@ TEST_CASE("characterize: the tick's checks of a character")
     srandom(3);
     game().item_pool.init();
     ensure_see_map();
-    game_clock.set_mode(Clock::Mode::simulated);
+    game().clock.set_mode(Clock::Mode::simulated);
     std::string file = (w.dir.path / "checks.log").string();
     LogTo log(file);
     Digest d;
@@ -198,7 +198,7 @@ TEST_CASE("characterize: the tick's upkeep: lag, old bodies, counters")
     game().pathfinder.init();
     game().riddles.init();
     game().item_pool.init();
-    game_clock.set_mode(Clock::Mode::simulated);
+    game().clock.set_mode(Clock::Mode::simulated);
     std::string file = (w.dir.path / "upkeep.log").string();
     LogTo log(file);
     Digest d;

@@ -39,7 +39,7 @@ cd "$(dirname "$0")/../.."
 
 SEED=${GOLDEN_SEED:-1}
 GOLDEN_OBJ=.obj/golden
-BIN=$GOLDEN_OBJ/merc-server
+BIN=${GOLDEN_BIN:-$GOLDEN_OBJ/merc-server} # GOLDEN_BIN: another build (make san-bin, pattern-bin), not rebuilt here
 MODE=compare
 TWICE=0
 ONLY=

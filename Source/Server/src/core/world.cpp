@@ -35,6 +35,25 @@ void RecordRegion::release()
     bytes_ = 0;
 }
 
+#ifdef MERC_CHECKED
+#if defined(__SANITIZE_ADDRESS__)
+#include <sanitizer/common_interface_defs.h>
+#else
+#include <execinfo.h>
+#endif
+void records_out_of_range(size_t n, size_t count, size_t record)
+{
+    fprintf(stderr, "MERC_CHECKED: index %zu outside a Records array of %zu records of %zu bytes\n", n, count, record);
+#if defined(__SANITIZE_ADDRESS__)
+    __sanitizer_print_stack_trace();
+#else
+    void *frames[64];
+    backtrace_symbols_fd(frames, backtrace(frames, 64), 2);
+#endif
+    abort();
+}
+#endif
+
 bool World::create()
 {
     struct map ground;

@@ -6,9 +6,6 @@ src/app/serve.cpp static 1
 src/app/sim.cpp player 1
 src/core/entity/character.h intcn 1
 src/core/helper.cpp static 3
-src/core/world.h chars 2
-src/core/world.h items 2
-src/core/world.h map 1
 src/game/area.cpp static 2
 src/game/god/god.cpp intcn 1
 src/game/god/god.cpp static 3

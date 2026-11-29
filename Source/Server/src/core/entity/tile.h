@@ -19,6 +19,12 @@ class Tile {
     {}
     static constexpr Tile at(int x, int y)
     {
+#ifdef MERC_CHECKED
+        if (x < 0 || x >= MAPX || y < 0 || y >= MAPY) {
+            records_out_of_range((size_t)(unsigned)x + (size_t)(unsigned)y * MAPX, (size_t)MAPX * MAPY,
+                                 sizeof(struct map));
+        }
+#endif
         return Tile(x + y * MAPX);
     }
 

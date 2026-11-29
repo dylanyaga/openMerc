@@ -113,7 +113,7 @@ OLD_WEB_FILES = bugs.html changes.html contact.html creators.html download.html 
 	gfx/back4.gif gfx/barsmall.gif gfx/bullet.gif gfx/garg3.gif gfx/god.png gfx/logo.gif
 USERNAME := $(shell logname 2>/dev/null || id -un)
 
-.PHONY: format check-format all clean distclean asan run deps install install-data test test-serial test-asan check seed testworld \
+.PHONY: format check-format all clean distclean asan san-bin test-san pattern-bin run deps install install-data test test-serial test-asan check seed testworld \
 	check-unit check-golden check-layout check-api check-site check-admin check-smoke check-smoke-asan check-ratchet \
 	golden-bin site coverage
 
@@ -268,6 +268,25 @@ $(OBJDIR)/tests/%.o: tests/%.cpp $(OBJDIR)/tests/%.d $(HTTPLIB_H)
 DEPFILES = $(SERVER_OBJS:.o=.d) $(TEST_OBJS:.o=.d)
 $(DEPFILES):
 include $(wildcard $(DEPFILES))
+
+# the memory-safety builds (tests/README.md): ASan + UBSan (incl. array bounds
+# inside records) + the checked build's index asserts, zero-initialised locals
+# like the golden build, so golden must match its reference under it;
+# san-bin the server (golden.sh: GOLDEN_BIN=.obj/san/merc-server), test-san
+# the unit tests. pattern-bin: locals filled with a pattern instead of zeros:
+# its golden hashes differ from the reference where an uninitialised local
+# reaches the world or a client.
+SAN_CXXFLAGS = -fsanitize=address,undefined -fsanitize=bounds-strict -fno-sanitize=alignment -fsanitize-recover=undefined,bounds-strict \
+	-fno-omit-frame-pointer -DMERC_CHECKED -ftrivial-auto-var-init=zero
+SAN_LDFLAGS = -fsanitize=address,undefined
+san-bin:
+	$(MAKE) $(OBJDIR)/san/merc-server OBJDIR=$(OBJDIR)/san SERVER_BIN=$(OBJDIR)/san/merc-server \
+		EXTRA_CFLAGS=-ftrivial-auto-var-init=zero EXTRA_CXXFLAGS="$(SAN_CXXFLAGS)" EXTRA_LDFLAGS="$(SAN_LDFLAGS)"
+test-san:
+	$(MAKE) test OBJDIR=$(OBJDIR)/san EXTRA_CXXFLAGS="$(SAN_CXXFLAGS)" EXTRA_LDFLAGS="$(SAN_LDFLAGS)"
+pattern-bin:
+	$(MAKE) $(OBJDIR)/pattern/merc-server OBJDIR=$(OBJDIR)/pattern SERVER_BIN=$(OBJDIR)/pattern/merc-server \
+		EXTRA_CFLAGS=-ftrivial-auto-var-init=pattern EXTRA_CXXFLAGS=-ftrivial-auto-var-init=pattern
 
 # AddressSanitizer build of the server (.obj/asan/merc-server-asan)
 asan:

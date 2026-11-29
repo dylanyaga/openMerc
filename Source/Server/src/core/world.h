@@ -5,10 +5,12 @@
  * (storage.h) fills them at start-up from world.db and saves them back;
  * the game only ever works on these arrays.
  *
- * The game code reaches the records through the one global `world`:
- * game().world.chars[cn], game().world.char_templates[n], game().world.items[in],
- * game().world.item_templates[n], game().world.map[m], game().world.effects[n] and
+ * Game() owns the World (game().world); game code reaches the records
+ * through the entity handles (core/entity/) and the globals record as
  * globals()->x.
+ *
+ * The checked build (-DMERC_CHECKED: make san-bin, test-san) stops at any
+ * index outside its array (Records::operator[], which every handle uses).
  *
  * The records keep the original i386 layout (data.h): the database's
  * field tables (record_fields.cpp) and import-dat (the old .dat files)
@@ -21,6 +23,12 @@
 
 #include "core/gendefs.h" /* data.h needs its sizes */
 #include "core/data.h"
+
+#ifdef MERC_CHECKED
+/* the checked build: an index outside a Records array; prints it and a
+   stack trace, then aborts (world.cpp) */
+[[noreturn]] void records_out_of_range(size_t n, size_t count, size_t record);
+#endif
 
 /* untyped core of Records (world.cpp) */
 class RecordRegion {
@@ -78,6 +86,11 @@ template <typename T> class Records : public RecordRegion {
     }
     T &operator[](size_t n) const
     {
+#ifdef MERC_CHECKED
+        if (n >= count()) {
+            records_out_of_range(n, count(), sizeof(T));
+        }
+#endif
         return data()[n];
     }
     /* the first record: for the one-record table (globals()->ticker) */

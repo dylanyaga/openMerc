@@ -14,8 +14,8 @@
 
 int can_drop(int m)
 {
-    if (world.map[m].ch || world.map[m].to_ch || world.map[m].it || (world.map[m].flags & MF_MOVEBLOCK) ||
-        (world.map[m].flags & MF_DEATHTRAP) || world.map[m].fsprite) {
+    Tile t(m);
+    if (t->ch || t->to_ch || t->it || t.has(MF_MOVEBLOCK) || t.has(MF_DEATHTRAP) || t->fsprite) {
         return 0;
     }
     return 1;
@@ -23,17 +23,24 @@ int can_drop(int m)
 
 int is_beam(int in)
 {
-    if (!in) {
+    Item it(in);
+    if (!it) {
         return 0;
     }
-    if (world.items[in].temp != IT_SUPPORTBEAM) {
+    if (it->temp != IT_SUPPORTBEAM) {
         return 0;
     }
-    if (!world.items[in].active) {
+    if (!it->active) {
         return 0;
     }
 
     return 1;
+}
+
+/* the tile a map effect is on (FXD_X, FXD_Y) */
+static Tile fx_tile(Effect fx)
+{
+    return Tile(fx.data(FXD_X) + fx.data(FXD_Y) * MAPX);
 }
 
 /* ---- what each effect type does every tick ---- */
@@ -105,51 +112,42 @@ class TeleportMistKind final : public EffectKind {
 /* FX_INJURED: remove injury flag from map */
 void InjuredKind::tick(Effect fx) const
 {
-    int n = fx.nr();
-    world.effects[n].duration--;
-    if (world.effects[n].duration == 0) {
-        world.effects[n].used = USE_EMPTY;
-        world.map[world.effects[n].data[FXD_X] + world.effects[n].data[FXD_Y] * MAPX].flags &=
-                ~(MF_GFX_INJURED | MF_GFX_INJURED1 | MF_GFX_INJURED2);
+    fx->duration--;
+    if (fx->duration == 0) {
+        fx->used = USE_EMPTY;
+        fx_tile(fx)->flags &= ~(MF_GFX_INJURED | MF_GFX_INJURED1 | MF_GFX_INJURED2);
     }
 }
 
 /* FX_RESPAWNTIMER: timer for character respawn */
 void RespawnTimerKind::tick(Effect fx) const
 {
-    int n = fx.nr();
-    int m;
-
-    if (world.effects[n].duration) {
-        world.effects[n].duration--;
+    if (fx->duration) {
+        fx->duration--;
     }
-    if (world.effects[n].duration == 0 &&
-        Tile(world.effects[n].data[FXD_X] + world.effects[n].data[FXD_Y] * MAPX).can_enter()) {
-        m = world.effects[n].data[FXD_X] + world.effects[n].data[FXD_Y] * MAPX;
-        world.map[m].flags |= MF_MOVEBLOCK;
-        world.effects[n].type = FX_RESPAWNMIST;
+    if (fx->duration == 0 && fx_tile(fx).can_enter()) {
+        fx_tile(fx)->flags |= MF_MOVEBLOCK;
+        fx->type = FX_RESPAWNMIST;
     }
 }
 
 /* FX_DEATHMIST: death mist */
 void DeathMistKind::tick(Effect fx) const
 {
-    int n = fx.nr();
-    int m, co, fn, flag, z;
+    int m, flag, z;
 
-    world.effects[n].duration++;
-    if (world.effects[n].duration == 19) {
-        world.effects[n].used = 0;
+    fx->duration++;
+    if (fx->duration == 19) {
+        fx->used = 0;
 
-        m = world.effects[n].data[FXD_X] + world.effects[n].data[FXD_Y] * MAPX;
-        world.map[m].flags &= ~MF_GFX_DEATH;
+        fx_tile(fx)->flags &= ~MF_GFX_DEATH;
     } else {
-        m = world.effects[n].data[FXD_X] + world.effects[n].data[FXD_Y] * MAPX;
-        world.map[m].flags &= ~MF_GFX_DEATH;
-        world.map[m].flags |= ((unsigned long long)world.effects[n].duration) << 40;
+        m = fx_tile(fx).nr();
+        Tile(m)->flags &= ~MF_GFX_DEATH;
+        Tile(m)->flags |= ((unsigned long long)fx->duration) << 40;
 
-        if (world.effects[n].duration == 9) {
-            game().map.remove(Character(world.effects[n].data[FXD_CHAR]));
+        if (fx->duration == 9) {
+            game().map.remove(Character(fx.data(FXD_CHAR)));
 
             if (can_drop(m)) {
                 ;
@@ -202,69 +200,65 @@ void DeathMistKind::tick(Effect fx) const
             } else if (can_drop(m - 2 - 2 * MAPX)) {
                 m += -2 - 2 * MAPX;
             } else {
-                int temp;
+                Character dead(fx.data(FXD_CHAR));
+                CharTemplate temp = dead.tmpl();
 
-                co = world.effects[n].data[FXD_CHAR];
-                temp = world.chars[co].temp;
+                chlog(dead.nr(), "could not drop grave");
 
-                chlog(co, "could not drop grave");
+                dead.destroy_items();
+                dead->used = USE_EMPTY;
 
-                Character(co).destroy_items();
-                world.chars[co].used = USE_EMPTY;
-
-                if (world.chars[co].flags & CF_RESPAWN) {
-                    fx_add_effect(FX_RESPAWNTIMER, TICKS * 60 * 5 + RANDOM(TICKS * 60 * 10),
-                                  world.char_templates[temp].x, world.char_templates[temp].y, temp);
+                if (dead.has(CF_RESPAWN)) {
+                    fx_add_effect(FX_RESPAWNTIMER, TICKS * 60 * 5 + RANDOM(TICKS * 60 * 10), temp->x, temp->y,
+                                  temp.nr());
                 }
                 m = 0;
             }
 
             if (m) {
-                co = world.effects[n].data[FXD_CHAR];
+                Character dead(fx.data(FXD_CHAR));
 
                 flag = 0;
                 for (z = 0; z < 40 && !flag; z++) {
-                    if (world.chars[co].item[z]) {
+                    if (dead->item[z]) {
                         flag = 1;
                         break;
                     }
                 }
                 for (z = 0; z < 20 && !flag; z++) {
-                    if (world.chars[co].worn[z]) {
+                    if (dead->worn[z]) {
                         flag = 1;
                         break;
                     }
                 }
-                if (world.chars[co].citem) {
+                if (dead->citem) {
                     flag = 1;
                 }
-                if (world.chars[co].gold) {
+                if (dead->gold) {
                     flag = 1;
                 }
 
                 if (flag) {
-                    world.map[m].flags |= MF_MOVEBLOCK;
-                    fn = fx_add_effect(FX_TOMB, 0, m % MAPX, m / MAPX, world.effects[n].data[FXD_CHAR]);
-                    world.effects[fn].data[FXD_KILLER] = world.effects[n].data[FXD_KILLER];
+                    Tile(m)->flags |= MF_MOVEBLOCK;
+                    Effect tomb(fx_add_effect(FX_TOMB, 0, m % MAPX, m / MAPX, fx.data(FXD_CHAR)));
+                    tomb.set_data(FXD_KILLER, fx.data(FXD_KILLER));
                 } else {
-                    int temp;
+                    CharTemplate temp = dead.tmpl();
 
-                    temp = world.chars[co].temp;
+                    dead.destroy_items();
+                    dead->used = USE_EMPTY;
 
-                    Character(co).destroy_items();
-                    world.chars[co].used = USE_EMPTY;
-
-                    if (temp && (world.chars[co].flags & CF_RESPAWN)) {
-                        if (temp == CT_RATLINGKING || temp == CT_GREENLINGKING) {
-                            fx_add_effect(FX_RESPAWNTIMER, TICKS * 60 * 20 + RANDOM(TICKS * 60 * 5),
-                                          world.char_templates[temp].x, world.char_templates[temp].y, temp);
+                    if (temp.nr() && dead.has(CF_RESPAWN)) {
+                        if (temp.nr() == CT_RATLINGKING || temp.nr() == CT_GREENLINGKING) {
+                            fx_add_effect(FX_RESPAWNTIMER, TICKS * 60 * 20 + RANDOM(TICKS * 60 * 5), temp->x, temp->y,
+                                          temp.nr());
                         } else {
-                            fx_add_effect(FX_RESPAWNTIMER, TICKS * 60 * 4 + RANDOM(TICKS * 60 * 1),
-                                          world.char_templates[temp].x, world.char_templates[temp].y, temp);
+                            fx_add_effect(FX_RESPAWNTIMER, TICKS * 60 * 4 + RANDOM(TICKS * 60 * 1), temp->x, temp->y,
+                                          temp.nr());
                         }
-                        xlog("respawn %d (%s): YES", co, world.chars[co].name);
+                        xlog("respawn %d (%s): YES", dead.nr(), dead->name);
                     } else {
-                        xlog("respawn %d (%s): NO", co, world.chars[co].name);
+                        xlog("respawn %d (%s): NO", dead.nr(), dead->name);
                     }
                 }
             }
@@ -275,117 +269,90 @@ void DeathMistKind::tick(Effect fx) const
 /* FX_TOMB: tomb stone */
 void TombRiseKind::tick(Effect fx) const
 {
-    int n = fx.nr();
-    int in, m, co;
+    fx->duration++;
+    if (fx->duration == 29) {
+        fx->used = USE_EMPTY;
 
-    world.effects[n].duration++;
-    if (world.effects[n].duration == 29) {
-        world.effects[n].used = USE_EMPTY;
+        Character dead(fx.data(FXD_CHAR));
 
-        co = world.effects[n].data[FXD_CHAR];
+        Tile t = fx_tile(fx);
+        t->flags &= ~MF_GFX_TOMB;
+        t->flags &= ~MF_MOVEBLOCK;
 
-        m = world.effects[n].data[FXD_X] + world.effects[n].data[FXD_Y] * MAPX;
-        world.map[m].flags &= ~MF_GFX_TOMB;
-        world.map[m].flags &= ~MF_MOVEBLOCK;
-
-        in = Item::create(IT_TOMBSTONE).nr();
-        world.items[in].data[IDD_TOMB_BODY] = co;
-        if (world.chars[co].data[CHD_BODY_PLAYER]) {
-            world.items[in].max_age[0] *= 4;
+        Item tomb = Item::create(IT_TOMBSTONE);
+        tomb.set_data(IDD_TOMB_BODY, dead.nr());
+        if (dead.data(CHD_BODY_PLAYER)) {
+            tomb->max_age[0] *= 4;
         }
 
-        sprintf(world.items[in].description, "Here rests %s, killed by %s on the %d%s%s%s%s day of the Year %d.",
-                world.chars[co].reference,
-                world.effects[n].data[FXD_KILLER] ? world.chars[world.effects[n].data[FXD_KILLER]].reference
-                                                  : "unknown causes",
-                world.globals->mdday, world.globals->mdday == 1 ? "st" : "", world.globals->mdday == 2 ? "nd" : "",
+        Character killer(fx.data(FXD_KILLER));
+        sprintf(tomb->description, "Here rests %s, killed by %s on the %d%s%s%s%s day of the Year %d.", dead->reference,
+                killer ? killer->reference : "unknown causes", world.globals->mdday,
+                world.globals->mdday == 1 ? "st" : "", world.globals->mdday == 2 ? "nd" : "",
                 world.globals->mdday == 3 ? "rd" : "", world.globals->mdday > 3 ? "th" : "", world.globals->mdyear);
-        Item(in).drop_at(world.effects[n].data[FXD_X], world.effects[n].data[FXD_Y]);
-        world.chars[co].x = world.items[in].x;
-        world.chars[co].y = world.items[in].y;
+        tomb.drop_at(fx.data(FXD_X), fx.data(FXD_Y));
+        dead->x = tomb->x;
+        dead->y = tomb->y;
 
-        chlog(co, "grave done");
+        chlog(dead.nr(), "grave done");
     } else {
-        m = world.effects[n].data[FXD_X] + world.effects[n].data[FXD_Y] * MAPX;
-        world.map[m].flags &= ~MF_GFX_TOMB;
-        world.map[m].flags |= ((unsigned long long)world.effects[n].duration) << 35;
+        Tile t = fx_tile(fx);
+        t->flags &= ~MF_GFX_TOMB;
+        t->flags |= ((unsigned long long)fx->duration) << 35;
+    }
+}
+
+/* the magic sparkles (evil, good, the caster's): 8 ticks, the stage in
+   the tile's bits from shift on */
+static void magic_tick(Effect fx, unsigned long long gfx, int shift)
+{
+    fx->duration++;
+    Tile t = fx_tile(fx);
+    if (fx->duration == 8) {
+        fx->used = USE_EMPTY;
+        t->flags &= ~gfx;
+    } else {
+        t->flags &= ~gfx;
+        t->flags |= ((unsigned long long)fx->duration) << shift;
     }
 }
 
 /* FX_EVILMAGIC: evil magic */
 void EvilMagicKind::tick(Effect fx) const
 {
-    int n = fx.nr();
-    int m;
-
-    world.effects[n].duration++;
-    m = world.effects[n].data[FXD_X] + world.effects[n].data[FXD_Y] * MAPX;
-    if (world.effects[n].duration == 8) {
-        world.effects[n].used = USE_EMPTY;
-        world.map[m].flags &= ~MF_GFX_EMAGIC;
-    } else {
-        world.map[m].flags &= ~MF_GFX_EMAGIC;
-        world.map[m].flags |= ((unsigned long long)world.effects[n].duration) << 45;
-    }
+    magic_tick(fx, MF_GFX_EMAGIC, 45);
 }
 
 /* FX_GOODMAGIC: good magic */
 void GoodMagicKind::tick(Effect fx) const
 {
-    int n = fx.nr();
-    int m;
-
-    world.effects[n].duration++;
-    m = world.effects[n].data[FXD_X] + world.effects[n].data[FXD_Y] * MAPX;
-    if (world.effects[n].duration == 8) {
-        world.effects[n].used = USE_EMPTY;
-        world.map[m].flags &= ~MF_GFX_GMAGIC;
-    } else {
-        world.map[m].flags &= ~MF_GFX_GMAGIC;
-        world.map[m].flags |= ((unsigned long long)world.effects[n].duration) << 48;
-    }
+    magic_tick(fx, MF_GFX_GMAGIC, 48);
 }
 
 /* FX_CASTERMAGIC: caster magic */
 void CasterMagicKind::tick(Effect fx) const
 {
-    int n = fx.nr();
-    int m;
-
-    world.effects[n].duration++;
-    m = world.effects[n].data[FXD_X] + world.effects[n].data[FXD_Y] * MAPX;
-    if (world.effects[n].duration == 8) {
-        world.effects[n].used = USE_EMPTY;
-        world.map[m].flags &= ~MF_GFX_CMAGIC;
-    } else {
-        world.map[m].flags &= ~MF_GFX_CMAGIC;
-        world.map[m].flags |= ((unsigned long long)world.effects[n].duration) << 51;
-    }
+    magic_tick(fx, MF_GFX_CMAGIC, 51);
 }
 
 /* FX_RESPAWNMIST: repawn mist */
 void RespawnMistKind::tick(Effect fx) const
 {
-    int n = fx.nr();
-    int m;
-
-    world.effects[n].duration++;
-    if (world.effects[n].duration == 19) {
-        world.effects[n].used = 0;
-        m = world.effects[n].data[FXD_X] + world.effects[n].data[FXD_Y] * MAPX;
-        world.map[m].flags &= ~MF_GFX_DEATH;
+    fx->duration++;
+    Tile t = fx_tile(fx);
+    if (fx->duration == 19) {
+        fx->used = 0;
+        t->flags &= ~MF_GFX_DEATH;
     } else {
-        m = world.effects[n].data[FXD_X] + world.effects[n].data[FXD_Y] * MAPX;
-        world.map[m].flags &= ~MF_GFX_DEATH;
-        world.map[m].flags |= ((unsigned long long)world.effects[n].duration) << 40;
-        if (world.effects[n].duration == 9) {
-            m = world.effects[n].data[FXD_X] + world.effects[n].data[FXD_Y] * MAPX;
-            world.map[m].flags &= ~MF_MOVEBLOCK;
-            if (!Npc::spawn(world.effects[n].data[FXD_TEMPLATE], 1).nr() &&
-                (world.char_templates[world.effects[n].data[FXD_TEMPLATE]].flags & CF_RESPAWN)) {
-                world.effects[n].type = FX_RESPAWNTIMER;
-                world.effects[n].duration = TICKS * 60 * 5; // try again every 5 minutes
-                world.map[m].flags &= ~MF_GFX_DEATH;
+        t->flags &= ~MF_GFX_DEATH;
+        t->flags |= ((unsigned long long)fx->duration) << 40;
+        if (fx->duration == 9) {
+            t->flags &= ~MF_MOVEBLOCK;
+            if (!Npc::spawn(fx.data(FXD_TEMPLATE), 1).nr() &&
+                CharTemplate((int)fx.data(FXD_TEMPLATE)).has(CF_RESPAWN)) {
+                fx->type = FX_RESPAWNTIMER;
+                fx->duration = TICKS * 60 * 5; // try again every 5 minutes
+                t->flags &= ~MF_GFX_DEATH;
             }
         }
     }
@@ -394,75 +361,67 @@ void RespawnMistKind::tick(Effect fx) const
 /* FX_ITEMANIM: controlled item animation with optional monster creation */
 void ItemAnimKind::tick(Effect fx) const
 {
-    int n = fx.nr();
-    int in, cn;
-
-    world.effects[n].duration--;
-    in = world.effects[n].data[FXD_ANIM_ITEM];
-    if (!(world.effects[n].duration & 1)) {
-        world.items[in].status[1]++;
+    fx->duration--;
+    Item it(fx.data(FXD_ANIM_ITEM));
+    if (!(fx->duration & 1)) {
+        it->status[1]++;
     }
 
-    if (world.effects[n].duration == 0) {
-        world.map[world.items[in].x + world.items[in].y * MAPX].it = 0;
-        if (world.effects[n].data[FXD_ANIM_MONSTER]) {
-            cn = Npc::spawn(world.effects[n].data[FXD_ANIM_MONSTER], 0).nr();
-            Character(cn).place_at(world.items[in].x, world.items[in].y);
-            world.chars[cn].dir = DX_RIGHTUP;
-            Character(cn).reset_status();
+    if (fx->duration == 0) {
+        Tile::at(it->x, it->y)->it = 0;
+        if (fx.data(FXD_ANIM_MONSTER)) {
+            Character monster = Npc::spawn(fx.data(FXD_ANIM_MONSTER), 0);
+            monster.place_at(it->x, it->y);
+            monster->dir = DX_RIGHTUP;
+            monster.reset_status();
         }
-        world.effects[n].used = USE_EMPTY;
-        world.items[in].used = USE_EMPTY;
+        fx->used = USE_EMPTY;
+        it->used = USE_EMPTY;
     }
 }
 
 /* FX_RESPAWNITEM: respawn object */
 void RespawnItemKind::tick(Effect fx) const
 {
-    int n = fx.nr();
-    int in, m, in2;
-
-    if (world.effects[n].duration) {
-        world.effects[n].duration--;
+    if (fx->duration) {
+        fx->duration--;
     } else {
-        m = world.effects[n].data[FXD_X] + world.effects[n].data[FXD_Y] * MAPX;
+        int m = fx_tile(fx).nr();
+        auto beam_at = [m](int off) {
+            return is_beam(Tile(m + off)->it);
+        };
 
         // check if object isnt allowed to respawn (supporting beams for mine)
-        if (is_beam(world.map[m].it) || is_beam(world.map[m - 1].it) || is_beam(world.map[m + 1].it) ||
-            is_beam(world.map[m - MAPX].it) || is_beam(world.map[m + MAPX].it) ||
+        if (beam_at(0) || beam_at(-1) || beam_at(1) || beam_at(-MAPX) || beam_at(MAPX) ||
 
-            is_beam(world.map[m - 2].it) || is_beam(world.map[m + 2].it) || is_beam(world.map[m - 2 * MAPX].it) ||
-            is_beam(world.map[m + 2 * MAPX].it) ||
+            beam_at(-2) || beam_at(2) || beam_at(-2 * MAPX) || beam_at(2 * MAPX) ||
 
-            is_beam(world.map[m - 1 + 1 * MAPX].it) || is_beam(world.map[m + 1 + 1 * MAPX].it) ||
-            is_beam(world.map[m - 1 - 1 * MAPX].it) || is_beam(world.map[m + 1 - 1 * MAPX].it) ||
+            beam_at(-1 + 1 * MAPX) || beam_at(1 + 1 * MAPX) || beam_at(-1 - 1 * MAPX) || beam_at(1 - 1 * MAPX) ||
 
-            is_beam(world.map[m - 2 + 1 * MAPX].it) || is_beam(world.map[m + 2 + 1 * MAPX].it) ||
-            is_beam(world.map[m - 2 - 1 * MAPX].it) || is_beam(world.map[m + 2 - 1 * MAPX].it) ||
+            beam_at(-2 + 1 * MAPX) || beam_at(2 + 1 * MAPX) || beam_at(-2 - 1 * MAPX) || beam_at(2 - 1 * MAPX) ||
 
-            is_beam(world.map[m - 1 + 2 * MAPX].it) || is_beam(world.map[m + 1 + 2 * MAPX].it) ||
-            is_beam(world.map[m - 1 - 2 * MAPX].it) || is_beam(world.map[m + 1 - 2 * MAPX].it) ||
+            beam_at(-1 + 2 * MAPX) || beam_at(1 + 2 * MAPX) || beam_at(-1 - 2 * MAPX) || beam_at(1 - 2 * MAPX) ||
 
-            is_beam(world.map[m - 2 + 2 * MAPX].it) || is_beam(world.map[m + 2 + 2 * MAPX].it) ||
-            is_beam(world.map[m - 2 - 2 * MAPX].it) || is_beam(world.map[m + 2 - 2 * MAPX].it)) {
-            world.effects[n].duration = TICKS * 60 * 15;
+            beam_at(-2 + 2 * MAPX) || beam_at(2 + 2 * MAPX) || beam_at(-2 - 2 * MAPX) || beam_at(2 - 2 * MAPX)) {
+            fx->duration = TICKS * 60 * 15;
             return;
         }
-        in2 = world.map[m].it;
-        world.map[m].it = 0;
+        Tile t(m);
+        Item old = t.item();
+        t->it = 0;
 
-        in = Item::create(world.effects[n].data[FXD_TEMPLATE]).nr();
+        Item it = Item::create(fx.data(FXD_TEMPLATE));
 
-        if (!Item(in).drop_at(world.effects[n].data[FXD_X], world.effects[n].data[FXD_Y])) {
-            world.effects[n].duration = TICKS * 60;
-            world.items[in].used = USE_EMPTY;
-            world.map[m].it = in2;
+        if (!it.drop_at(fx.data(FXD_X), fx.data(FXD_Y))) {
+            fx->duration = TICKS * 60;
+            it->used = USE_EMPTY;
+            t->it = old.nr();
         } else {
-            world.effects[n].used = USE_EMPTY;
-            if (in2) {
-                world.items[in2].used = USE_EMPTY;
+            fx->used = USE_EMPTY;
+            if (old) {
+                old->used = USE_EMPTY;
             }
-            game().visibility.reset_go(world.effects[n].data[FXD_X], world.effects[n].data[FXD_Y]);
+            game().visibility.reset_go(fx.data(FXD_X), fx.data(FXD_Y));
         }
     }
 }
@@ -470,31 +429,24 @@ void RespawnItemKind::tick(Effect fx) const
 /* FX_UNQUEUESPELL: remove queued spell flags */
 void UnqueueSpellKind::tick(Effect fx) const
 {
-    int n = fx.nr();
-    world.effects[n].duration--;
-    if (world.effects[n].duration < 1) {
-        world.effects[n].used = USE_EMPTY;
-        world.chars[world.effects[n].data[FXD_SPELL_CHAR]].data[CHD_QUEUEDSPELLS] &=
-                ~world.effects[n].data[FXD_SPELL_BITS];
+    fx->duration--;
+    if (fx->duration < 1) {
+        fx->used = USE_EMPTY;
+        Character(fx.data(FXD_SPELL_CHAR))->data[CHD_QUEUEDSPELLS] &= ~fx.data(FXD_SPELL_BITS);
     }
 }
 
 /* FX_TELEPORTMIST: death mist */
 void TeleportMistKind::tick(Effect fx) const
 {
-    int n = fx.nr();
-    int m;
-
-    world.effects[n].duration++;
-    if (world.effects[n].duration == 19) {
-        world.effects[n].used = 0;
-
-        m = world.effects[n].data[FXD_X] + world.effects[n].data[FXD_Y] * MAPX;
-        world.map[m].flags &= ~MF_GFX_DEATH;
+    fx->duration++;
+    Tile t = fx_tile(fx);
+    if (fx->duration == 19) {
+        fx->used = 0;
+        t->flags &= ~MF_GFX_DEATH;
     } else {
-        m = world.effects[n].data[FXD_X] + world.effects[n].data[FXD_Y] * MAPX;
-        world.map[m].flags &= ~MF_GFX_DEATH;
-        world.map[m].flags |= ((unsigned long long)world.effects[n].duration) << 40;
+        t->flags &= ~MF_GFX_DEATH;
+        t->flags |= ((unsigned long long)fx->duration) << 40;
     }
 }
 
@@ -532,16 +484,17 @@ void effect_tick(void)
     int n, cnt = 0, i;
 
     for (n = 1; n < MAXEFFECT; n++) {
-        if (world.effects[n].used == USE_EMPTY) {
+        Effect fx(n);
+        if (fx->used == USE_EMPTY) {
             continue;
         }
         cnt++;
-        if (world.effects[n].used != USE_ACTIVE) {
+        if (fx->used != USE_ACTIVE) {
             continue;
         }
         for (i = 0; i < effect_chain_len; i++) {
-            if (world.effects[n].type == effect_chain[i].type) {
-                effect_chain[i].kind->tick(Effect(n));
+            if (fx->type == effect_chain[i].type) {
+                effect_chain[i].kind->tick(fx);
             }
         }
     }
@@ -553,7 +506,7 @@ int fx_add_effect(int type, int duration, int d1, int d2, int d3)
     int n;
 
     for (n = 1; n < MAXEFFECT; n++) {
-        if (world.effects[n].used == USE_EMPTY) {
+        if (!Effect(n).used()) {
             break;
         }
     }
@@ -561,16 +514,17 @@ int fx_add_effect(int type, int duration, int d1, int d2, int d3)
         return 0;
     }
 
-    world.effects[n].used = USE_ACTIVE;
+    Effect fx(n);
+    fx->used = USE_ACTIVE;
 
-    world.effects[n].type = type;
-    world.effects[n].duration = duration;
+    fx->type = type;
+    fx->duration = duration;
 
-    world.effects[n].flags = 0;
+    fx->flags = 0;
 
-    world.effects[n].data[0] = d1;
-    world.effects[n].data[1] = d2;
-    world.effects[n].data[2] = d3;
+    fx.set_data(0, d1);
+    fx.set_data(1, d2);
+    fx.set_data(2, d3);
 
     return n;
 }

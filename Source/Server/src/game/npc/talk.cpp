@@ -12,6 +12,7 @@
 #include <string.h>
 
 #include "core/server.h"
+#include "game/npc/talk.h"
 
 // You HAVE to use DO_SAYX! not DO_SAY!!
 
@@ -1278,6 +1279,20 @@ struct know know[] = {
         {{"!riddles", NULL}, 10, AR_RIDDLE4, 912, RIDDLE_TEXT, 0},
         {{"!riddle", NULL}, 10, AR_RIDDLE5, 913, RIDDLE_TEXT, 0},
         {{"!riddles", NULL}, 10, AR_RIDDLE5, 913, RIDDLE_TEXT, 0}};
+
+bool talk_row(int n, TalkRow &row)
+{
+    if (n < 0 || n >= (int)(sizeof(know) / sizeof(know[0]))) {
+        return false;
+    }
+    row.words = know[n].word;
+    row.value = know[n].value;
+    row.area = know[n].area;
+    row.temp = know[n].temp;
+    row.answer = know[n].answer;
+    row.special = know[n].special;
+    return true;
+}
 
 int obey(int cn, int co)
 {

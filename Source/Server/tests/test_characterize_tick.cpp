@@ -23,11 +23,6 @@
 
 #include "characterize.h"
 
-/* tick.cpp, not in a header */
-int check_valid(int cn);
-void check_expire(int cn);
-void stone_gc(int cn, int mode);
-
 namespace {
 
 void fold_log(Digest &d, const std::string &file)
@@ -105,7 +100,7 @@ TEST_CASE("characterize: the tick's checks of a character")
         const int xs[] = {0, MAPX - 1, 300, 300}, ys[] = {300, 300, 0, MAPY - 1};
         world.chars[cn].x = xs[bad];
         world.chars[cn].y = ys[bad];
-        d.add(check_valid(cn));
+        d.add(Character(cn).check_sanity());
         fold_char(d, cn);
     }
     /* not on its tile: put back, or dropped elsewhere when someone else stands there */
@@ -113,7 +108,7 @@ TEST_CASE("characterize: the tick's checks of a character")
         int cn = npc_copy(npc, 420, 400 + 3 * other);
         int m = world.chars[cn].x + world.chars[cn].y * MAPX;
         world.map[m].ch = other ? npc : 0;
-        d.add(check_valid(cn));
+        d.add(Character(cn).check_sanity());
         fold_char(d, cn);
         d.add(world.map[m].ch);
     }
@@ -140,7 +135,7 @@ TEST_CASE("characterize: the tick's checks of a character")
         if (building) {
             c.flags |= CF_BUILDMODE;
         }
-        d.add(check_valid(cn));
+        d.add(Character(cn).check_sanity());
         fold_char(d, cn);
     }
     /* stoned NPCs: without a master, with an inactive one, with an active one */
@@ -148,7 +143,7 @@ TEST_CASE("characterize: the tick's checks of a character")
         int cn = npc_copy(npc, 460, 400 + 3 * k);
         world.chars[cn].flags |= CF_STONED;
         world.chars[cn].data[CHD_MASTER] = k == 0 ? 0 : k == 1 ? free_char_slot() : npc;
-        d.add(check_valid(cn));
+        d.add(Character(cn).check_sanity());
         d.add((long long)world.chars[cn].flags);
     }
 
@@ -165,7 +160,7 @@ TEST_CASE("characterize: the tick's checks of a character")
             int who = k == 1 ? npc : pl;
             world.chars[who].data[CHD_COMPANION] = k == 2 ? 0 : comp;
             for (int mode : {1, 0, 1}) {
-                stone_gc(who, mode);
+                Character(who).stone_companion(mode);
                 d.add((long long)world.chars[comp].flags);
             }
             world.chars[who].data[CHD_COMPANION] = 0;
@@ -181,7 +176,7 @@ TEST_CASE("characterize: the tick's checks of a character")
             world.chars[cn].points_tot = p;
             for (int off = -1; off <= 1; off++) {
                 world.chars[cn].login_date = (int)(merc_time() - day * 24 * 60 * 60 + off);
-                check_expire(cn);
+                Character(cn).check_expiry();
             }
         }
     }

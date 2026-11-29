@@ -18,14 +18,14 @@
 #include "app/game.h"
 #include "core/server.h"
 #include "app/game_log.h"
-#include "game/tick.h"
 
-void char_play_sound(int cn, int sound, int vol, int pan)
+void Character::play_sound(int sound, int vol, int pan) const
 {
+    Character cn = *this;
     unsigned char buf[16] = {};
     int nr;
 
-    nr = world.chars[cn].player;
+    nr = cn->player;
 
     if (!nr) {
         return;
@@ -39,26 +39,27 @@ void char_play_sound(int cn, int sound, int vol, int pan)
     xsend(nr, buf, 13);
 }
 
-void stone_gc(int cn, int mode)
+void Character::stone_companion(int mode) const
 {
+    Character cn = *this;
     int co;
 
-    if (!(world.chars[cn].flags & CF_PLAYER)) {
+    if (!(cn->flags & CF_PLAYER)) {
         return;
     }
-    if (!(co = world.chars[cn].data[CHD_COMPANION])) {
+    if (!(co = cn->data[CHD_COMPANION])) {
         return;
     }
     if (!Character(co).active()) {
         return;
     }
-    if (world.chars[co].data[CHD_MASTER] != cn) {
+    if (Character(co)->data[CHD_MASTER] != cn.nr()) {
         return;
     }
     if (mode) {
-        world.chars[co].flags |= CF_STONED;
+        Character(co)->flags |= CF_STONED;
     } else {
-        world.chars[co].flags &= ~CF_STONED;
+        Character(co)->flags &= ~CF_STONED;
     }
 }
 
@@ -72,153 +73,140 @@ static void connection_tick(Connection &c)
     if (c.state == LoginState::normal) {
         cn = c.usnr;
 
-        if (cn && world.chars[cn].data[CHD_LAG] && (world.chars[cn].flags & CF_PLAYER)) {
-            if (c.ltick > c.rtick + world.chars[cn].data[CHD_LAG] && !(world.chars[cn].flags & CF_STONED)) {
+        if (cn && Character(cn)->data[CHD_LAG] && (Character(cn)->flags & CF_PLAYER)) {
+            if (c.ltick > c.rtick + Character(cn)->data[CHD_LAG] && !(Character(cn)->flags & CF_STONED)) {
                 chlog(cn, "Turned to stone due to lag (%.2fs)", (c.ltick - c.rtick) / 18.0);
-                world.chars[cn].flags |= CF_STONED;
-                stone_gc(cn, 1);
-            } else if (c.ltick < c.rtick + world.chars[cn].data[CHD_LAG] - TICKS &&
-                       (world.chars[cn].flags & CF_STONED)) {
+                Character(cn)->flags |= CF_STONED;
+                Character(cn).stone_companion(1);
+            } else if (c.ltick < c.rtick + Character(cn)->data[CHD_LAG] - TICKS && (Character(cn)->flags & CF_STONED)) {
                 chlog(cn, "Unstoned, lag is gone");
-                world.chars[cn].flags &= ~CF_STONED;
-                stone_gc(cn, 0);
+                Character(cn)->flags &= ~CF_STONED;
+                Character(cn).stone_companion(0);
             }
         }
     }
 }
 
-int check_valid(int cn)
+int Character::check_sanity() const
 {
+    Character cn = *this;
     int n, in;
 
-    if (world.chars[cn].x < 1 || world.chars[cn].y < 1 || world.chars[cn].x > MAPX - 2 ||
-        world.chars[cn].y > MAPY - 2) {
-        chlog(cn, "Killed character %s (%d) for invalid data", world.chars[cn].name, cn);
-        Character(cn).die(Character());
+    if (cn->x < 1 || cn->y < 1 || cn->x > MAPX - 2 || cn->y > MAPY - 2) {
+        chlog(cn.nr(), "Killed character %s (%d) for invalid data", cn->name, cn.nr());
+        cn.die(Character());
         return 0;
     }
 
-    n = world.chars[cn].x + world.chars[cn].y * MAPX;
-    if (world.map[n].ch != (unsigned int)cn) {
-        chlog(cn, "Not on map (%d)!", world.map[n].ch);
-        if (world.map[n].ch) {
-            chlog(cn, "drop=%d", Character(cn).place_near(900, 900, 900, 900));
+    n = cn->x + cn->y * MAPX;
+    if (Tile(n)->ch != (unsigned int)cn.nr()) {
+        chlog(cn.nr(), "Not on map (%d)!", Tile(n)->ch);
+        if (Tile(n)->ch) {
+            chlog(cn.nr(), "drop=%d", cn.place_near(900, 900, 900, 900));
         } else {
-            world.map[n].ch = cn;
+            Tile(n)->ch = cn.nr();
         }
     }
 
-    if (Character(cn).is_building()) {
+    if (cn.is_building()) {
         return 1;
     }
 
     for (n = 0; n < 40; n++) {
-        if ((in = world.chars[cn].item[n]) != 0) {
-            if (world.items[in].carried != cn || world.items[in].used != USE_ACTIVE) {
-                xlog("Reset item %d (%s,%d) from char %d (%s)", in, world.items[in].name, world.items[in].used, cn,
-                     world.chars[cn].name);
-                world.chars[cn].item[n] = 0;
+        if ((in = cn->item[n]) != 0) {
+            if (Item(in)->carried != cn.nr() || Item(in)->used != USE_ACTIVE) {
+                xlog("Reset item %d (%s,%d) from char %d (%s)", in, Item(in)->name, Item(in)->used, cn.nr(), cn->name);
+                cn->item[n] = 0;
             }
         }
     }
 
     for (n = 0; n < 62; n++) {
-        if ((in = world.chars[cn].depot[n]) != 0) {
-            if (world.items[in].carried != cn || world.items[in].used != USE_ACTIVE) {
-                xlog("Reset depot item %d (%s,%d) from char %d (%s)", in, world.items[in].name, world.items[in].used,
-                     cn, world.chars[cn].name);
-                world.chars[cn].depot[n] = 0;
+        if ((in = cn->depot[n]) != 0) {
+            if (Item(in)->carried != cn.nr() || Item(in)->used != USE_ACTIVE) {
+                xlog("Reset depot item %d (%s,%d) from char %d (%s)", in, Item(in)->name, Item(in)->used, cn.nr(),
+                     cn->name);
+                cn->depot[n] = 0;
             }
         }
     }
 
     for (n = 0; n < 20; n++) {
-        if ((in = world.chars[cn].worn[n]) != 0) {
-            if (world.items[in].carried != cn || world.items[in].used != USE_ACTIVE) {
-                xlog("Reset worn item %d (%s,%d) from char %d (%s)", in, world.items[in].name, world.items[in].used, cn,
-                     world.chars[cn].name);
-                world.chars[cn].worn[n] = 0;
+        if ((in = cn->worn[n]) != 0) {
+            if (Item(in)->carried != cn.nr() || Item(in)->used != USE_ACTIVE) {
+                xlog("Reset worn item %d (%s,%d) from char %d (%s)", in, Item(in)->name, Item(in)->used, cn.nr(),
+                     cn->name);
+                cn->worn[n] = 0;
             }
         }
-        if ((in = world.chars[cn].spell[n]) != 0) {
-            if (world.items[in].carried != cn || world.items[in].used != USE_ACTIVE) {
-                xlog("Reset spell item %d (%s,%d,%d) from char %d (%s)", in, world.items[in].name,
-                     world.items[in].carried, world.items[in].used, cn, world.chars[cn].name);
-                world.chars[cn].spell[n] = 0;
+        if ((in = cn->spell[n]) != 0) {
+            if (Item(in)->carried != cn.nr() || Item(in)->used != USE_ACTIVE) {
+                xlog("Reset spell item %d (%s,%d,%d) from char %d (%s)", in, Item(in)->name, Item(in)->carried,
+                     Item(in)->used, cn.nr(), cn->name);
+                cn->spell[n] = 0;
             }
         }
     }
 
-    if ((world.chars[cn].flags & CF_STONED) && !(world.chars[cn].flags & CF_PLAYER)) {
+    if ((cn->flags & CF_STONED) && !(cn->flags & CF_PLAYER)) {
         int co;
 
-        if (!(co = world.chars[cn].data[CHD_MASTER]) || !Character(co).active()) {
-            world.chars[cn].flags &= ~CF_STONED;
-            chlog(cn, "oops, stoned removed");
+        if (!(co = cn->data[CHD_MASTER]) || !Character(co).active()) {
+            cn->flags &= ~CF_STONED;
+            chlog(cn.nr(), "oops, stoned removed");
         }
     }
 
     return 1;
 }
 
-void check_expire(int cn)
+void Character::check_expiry() const
 {
+    Character cn = *this;
     int erase = 0, t, week = 60 * 60 * 24 * 7, day = 60 * 60 * 24;
 
     t = merc_time();
 
-    if (world.chars[cn].points_tot == 0) {
-        if (world.chars[cn].login_date + 3 * day < t) {
+    if (cn->points_tot == 0) {
+        if (cn->login_date + 3 * day < t) {
             erase = 1;
         }
-    } else if (world.chars[cn].points_tot < 10000) {
-        if (world.chars[cn].login_date + 1 * week < t) {
+    } else if (cn->points_tot < 10000) {
+        if (cn->login_date + 1 * week < t) {
             erase = 1;
         }
-    } else if (world.chars[cn].points_tot < 100000) {
-        if (world.chars[cn].login_date + 2 * week < t) {
+    } else if (cn->points_tot < 100000) {
+        if (cn->login_date + 2 * week < t) {
             erase = 1;
         }
-    } else if (world.chars[cn].points_tot < 1000000) {
-        if (world.chars[cn].login_date + 4 * week < t) {
+    } else if (cn->points_tot < 1000000) {
+        if (cn->login_date + 4 * week < t) {
             erase = 1;
         }
     } else {
-        if (world.chars[cn].login_date + 6 * week < t) {
+        if (cn->login_date + 6 * week < t) {
             erase = 1;
         }
     }
     if (erase) {
-        xlog("Should have erased player %s, %d exp; however disabled during development", world.chars[cn].name,
-             world.chars[cn].points_tot);
+        xlog("Should have erased player %s, %d exp; however disabled during development", cn->name, cn->points_tot);
         //god_destroy_items(cn);
-        //world.chars[cn].used=USE_EMPTY;
+        //cn->used=USE_EMPTY;
     }
 }
 
-int group_active(int cn)
+int Character::group_active() const
 {
-    if ((world.chars[cn].flags & (CF_PLAYER | CF_USURP | CF_NOSLEEP)) && world.chars[cn].used == USE_ACTIVE) {
+    Character cn = *this;
+    if ((cn->flags & (CF_PLAYER | CF_USURP | CF_NOSLEEP)) && cn->used == USE_ACTIVE) {
         return 1;
     }
 
-    if (world.chars[cn].data[CHD_AWAKE]) {
+    if (cn->data[CHD_AWAKE]) {
         return 1;
     }
 
     return 0;
-}
-
-char *strnchr(char *ptr, char c, int len)
-{
-    while (len) {
-        if (*ptr == c) {
-            return ptr;
-        }
-        ptr++;
-        len--;
-    }
-    return NULL;
 }
 
 /* ---- the tick, in phases (called in this order by tick()) ---- */
@@ -347,59 +335,59 @@ void Game::tick_characters(int hour)
     cnt = awake = body = plon = 0;
 
     if ((world.globals->ticker & 63) == 0) {
-        world.chars[game().tick_counters.next_to_wake()].data[CHD_AWAKE] = TICKS * 60;
+        Character(game().tick_counters.next_to_wake())->data[CHD_AWAKE] = TICKS * 60;
     }
 
     for (n = 1; n < MAXCHARS; n++) {
-        if (world.chars[n].used == USE_EMPTY) {
+        if (Character(n)->used == USE_EMPTY) {
             continue;
         }
         cnt++;
 
-        if (world.chars[n].flags & CF_UPDATE) {
+        if (Character(n)->flags & CF_UPDATE) {
             Character(n).recompute();
-            world.chars[n].flags &= ~CF_UPDATE;
+            Character(n)->flags &= ~CF_UPDATE;
         }
 
-        if (world.chars[n].used == USE_NONACTIVE && (n & 1023) == (world.globals->ticker & 1023)) {
-            check_expire(n);
+        if (Character(n)->used == USE_NONACTIVE && (n & 1023) == (world.globals->ticker & 1023)) {
+            Character(n).check_expiry();
         }
-        if (world.chars[n].flags & CF_BODY) {
-            if (!(world.chars[n].flags & CF_PLAYER) && world.chars[n].data[CHD_BODY_AGE]++ > TICKS * 60 * 30) {
+        if (Character(n)->flags & CF_BODY) {
+            if (!(Character(n)->flags & CF_PLAYER) && Character(n)->data[CHD_BODY_AGE]++ > TICKS * 60 * 30) {
                 chlog(n, "removing lost body");
                 Character(n).destroy_items();
-                world.chars[n].used = USE_EMPTY;
+                Character(n)->used = USE_EMPTY;
                 continue;
             }
             body++;
             continue;
         }
 
-        if (world.chars[n].data[CHD_AWAKE] > 0) {
-            world.chars[n].data[CHD_AWAKE]--; // reduce single awake
+        if (Character(n)->data[CHD_AWAKE] > 0) {
+            Character(n)->data[CHD_AWAKE]--; // reduce single awake
         }
-        if (world.chars[n].status < 8 && !group_active(n)) {
+        if (Character(n)->status < 8 && !Character(n).group_active()) {
             continue;
         }
 
         awake++;
 
-        if (world.chars[n].used == USE_ACTIVE) {
-            if ((n & 1023) == (world.globals->ticker & 1023) && !check_valid(n)) {
+        if (Character(n)->used == USE_ACTIVE) {
+            if ((n & 1023) == (world.globals->ticker & 1023) && !Character(n).check_sanity()) {
                 continue;
             }
-            world.chars[n].current_online_time++;
-            world.chars[n].total_online_time++;
-            if (world.chars[n].flags & (CF_PLAYER | CF_USURP)) {
+            Character(n)->current_online_time++;
+            Character(n)->total_online_time++;
+            if (Character(n)->flags & (CF_PLAYER | CF_USURP)) {
                 world.globals->total_online_time++;
                 world.globals->online_per_hour[hour]++;
-                if ((world.chars[n].flags & CF_PLAYER) && world.chars[n].data[CHD_SAYCOUNT] > 0) {
-                    world.chars[n].data[CHD_SAYCOUNT]--;
+                if ((Character(n)->flags & CF_PLAYER) && Character(n)->data[CHD_SAYCOUNT] > 0) {
+                    Character(n)->data[CHD_SAYCOUNT]--;
                 }
-                if ((world.chars[n].flags & CF_PLAYER) && world.chars[n].data[CHD_BADWORDS] > 0) {
-                    world.chars[n].data[CHD_BADWORDS]--;
+                if ((Character(n)->flags & CF_PLAYER) && Character(n)->data[CHD_BADWORDS] > 0) {
+                    Character(n)->data[CHD_BADWORDS]--;
                 }
-                if ((world.chars[n].flags & CF_PLAYER) && !(world.chars[n].flags & CF_INVISIBLE)) {
+                if ((Character(n)->flags & CF_PLAYER) && !(Character(n)->flags & CF_INVISIBLE)) {
                     plon++;
                 }
             }

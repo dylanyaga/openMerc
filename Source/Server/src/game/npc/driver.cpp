@@ -21,7 +21,6 @@
 #include "game/effect_kind.h"
 #include "game/god/god.h"
 #include "game/skills/skill_driver.h"
-#include "game/tick.h"
 
 /*
    DATA 0-9 is for exclusive drivers as MERCHANT
@@ -592,7 +591,7 @@ int GenericBrain::give(Character npc, Character giver, int in, int money)
 
     if (giver.has(CF_PLAYER | CF_USURP)) {
         npc.set_data(NPD_NOSLEEP, TICKS * 60);
-    } else if (!group_active(npc.nr())) {
+    } else if (!npc.group_active()) {
         return 0;
     }
 
@@ -802,7 +801,7 @@ int GenericBrain::see(Character npc, Character other)
 
     if (other.has(CF_PLAYER | CF_USURP)) {
         npc.set_data(NPD_NOSLEEP, TICKS * 60);
-    } else if (!group_active(npc.nr())) {
+    } else if (!npc.group_active()) {
         return 0;
     }
 

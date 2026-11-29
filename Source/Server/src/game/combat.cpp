@@ -17,7 +17,6 @@
 #include "game/effect_kind.h"
 #include "game/god/god.h"
 #include "game/skills/skill_driver.h"
-#include "game/tick.h"
 
 /* a dead NPC's body belongs to the player who killed it (or whose follower did) */
 #define KILLERONLY
@@ -126,7 +125,7 @@ void Character::die(Character cn) const
     {
         int cry = co.death_cry();
         game().map.area_sound(co, Character(), co->x, co->y, cry);
-        char_play_sound(co.nr(), cry, -150, 0);
+        co.play_sound(cry, -150, 0);
     }
 
     // cleanup for ghost companions
@@ -1053,10 +1052,10 @@ void Character::attack(Character co, int surround) const
 
         if (dam < 1) {
             game().map.area_sound(co, Character(), co->x, co->y, cn->sound + 3);
-            char_play_sound(co.nr(), cn->sound + 3, -150, 0);
+            co.play_sound(cn->sound + 3, -150, 0);
         } else {
             game().map.area_sound(co, Character(), co->x, co->y, cn->sound + 4);
-            char_play_sound(co.nr(), cn->sound + 4, -150, 0);
+            co.play_sound(cn->sound + 4, -150, 0);
         }
         if (surround && cn->skill[SK_SURROUND][0]) {
             m = cn->x + cn->y * MAPX;
@@ -1083,7 +1082,7 @@ void Character::attack(Character co, int surround) const
         }
     } else {
         game().map.area_sound(co, Character(), co->x, co->y, cn->sound + 5);
-        char_play_sound(co.nr(), cn->sound + 5, -150, 0);
+        co.play_sound(cn->sound + 5, -150, 0);
 
         game().map.area_notify(cn, co, cn->x, cn->y, NT_SEEMISS, cn.nr(), co.nr(), 0, 0);
         co.notify(NT_GOTMISS, cn.nr(), 0, 0, 0);

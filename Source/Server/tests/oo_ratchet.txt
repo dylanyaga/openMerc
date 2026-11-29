@@ -101,11 +101,6 @@ src/game/skills/skill_driver.cpp items 108
 src/game/skills/skill_driver.cpp map 1
 src/game/skills/skill_driver.cpp intcn 22
 src/game/skills/skill_driver.h intcn 15
-src/game/tick.cpp chars 76
-src/game/tick.cpp items 17
-src/game/tick.cpp map 4
-src/game/tick.cpp intcn 5
-src/game/tick.h intcn 2
 src/game/visibility.cpp items 2
 src/game/visibility.cpp map 8
 src/net/connection.cpp chars 2

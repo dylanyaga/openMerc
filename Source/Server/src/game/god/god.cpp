@@ -29,7 +29,6 @@
 #include "game/do.h"
 #include "game/effect_kind.h"
 #include "game/skills/skill_driver.h"
-#include "game/tick.h"
 #include "game/god/god.h"
 
 int god_change_pass(int cn, int co, char *pass)
@@ -219,7 +218,8 @@ void god_info(int cn, int co)
         Character(cn).log(3, "Armor=%d, Weapon=%d. Alignment=%d.\n", world.chars[co].armor, world.chars[co].weapon,
                           world.chars[co].alignment);
         Character(cn).log(3, "Group=%d (%d), Single Awake=%d, Spells=%d.\n", world.chars[co].data[CHD_GROUP],
-                          group_active(co), world.chars[co].data[CHD_AWAKE], world.chars[co].data[CHD_QUEUEDSPELLS]);
+                          Character(co).group_active(), world.chars[co].data[CHD_AWAKE],
+                          world.chars[co].data[CHD_QUEUEDSPELLS]);
         Character(cn).log(3, "Luck=%d, Gethit_Dam=%d.\n", world.chars[co].luck, world.chars[co].gethit_dam);
         Character(cn).log(3, "Current Online Time: %dd %dh %dm %ds, Total Online Time: %dd %dh %dm %ds.\n",
                           world.chars[co].current_online_time / (TICKS * 60 * 60 * 24),

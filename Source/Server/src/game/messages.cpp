@@ -20,7 +20,6 @@
 #include "core/entity.h"
 #include "app/game.h"
 #include "game/npc/npc_brain.h"
-#include "game/tick.h"
 
 #define AREASIZE   12
 #define SPIRALSIZE ((2 * AREASIZE + 1) * (2 * AREASIZE + 1))
@@ -324,7 +323,7 @@ void Map::area_sound(Character skip1, Character skip2, int xs, int ys, int nr) c
                     if (xvol < -5000) {
                         xvol = -5000;
                     }
-                    char_play_sound(cc.nr(), nr, xvol, xpan);
+                    cc.play_sound(nr, xvol, xpan);
                 }
             }
         }

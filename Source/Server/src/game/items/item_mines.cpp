@@ -16,7 +16,6 @@
 #include "game/items/items.h"
 #include "app/game.h"
 #include "game/effect_kind.h"
-#include "game/tick.h"
 
 static int mine_wall(int in, int x, int y)
 {
@@ -93,7 +92,7 @@ int MineWallKind::use(Character c, Item it) const
             item_damage_weapon(c.nr(), str * 10);
             str /= 4;
         }
-        char_play_sound(c.nr(), 11, -150, 0);
+        c.play_sound(11, -150, 0);
         game().map.area_sound(c, Character(), c->x, c->y, 11);
     } else {
         str /= 10;

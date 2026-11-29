@@ -23,7 +23,6 @@
 #include "app/game.h"
 #include "app/game_log.h"
 #include "game/skills/skill_driver.h"
-#include "game/tick.h"
 
 namespace {
 
@@ -922,7 +921,7 @@ static void think(Character cn)
     // put idle value in status in case driver does nothing...
     cn.reset_status();
 
-    if (group_active(cn.nr())) {
+    if (cn.group_active()) {
         prof = game().profiler.start();
         cn.follow_orders();
         game().profiler.stop(24, prof);

@@ -277,6 +277,23 @@ class Character {
        dbatoi_self) */
     int char_from_arg(const char *text) const;
 
+    /* the tick's parts for one character (game/tick.cpp) */
+    /* play sound nr to its connection at a volume and pan (was char_play_sound) */
+    void play_sound(int sound, int vol, int pan) const;
+    /* a player's companion is stoned (mode 1) or freed (0) with it, for lag
+       (was stone_gc) */
+    void stone_companion(int mode) const;
+    /* the tick's sanity checks: off the map = killed (0), the map's link
+       and its items' links repaired, a stoned NPC without an active master
+       freed; 1 = fine (was check_valid) */
+    int check_sanity() const;
+    /* logs a player who would be erased for not logging in (erasing is
+       disabled) (was check_expire) */
+    void check_expiry() const;
+    /* whether it keeps its NPC group awake: an active player, usurper or
+       no-sleeper, or CHD_AWAKE (was group_active) */
+    int group_active() const;
+
     /* sight (game/sight.cpp) */
     /* how far up its invisibility reaches: 15 greater invisible, 10 god, 5
 	   imp or usurping, 2 staff, else 1; an invisible character is seen

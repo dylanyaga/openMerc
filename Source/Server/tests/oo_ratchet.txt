@@ -84,9 +84,8 @@ src/game/npc/cityattack.cpp chars 29
 src/game/npc/cityattack.cpp intcn 8
 src/game/npc/conversation.cpp chars 127
 src/game/npc/conversation.cpp items 3
-src/game/npc/driver.cpp chars 650
-src/game/npc/driver.cpp items 115
-src/game/npc/driver.cpp map 25
+src/game/npc/driver.cpp chars 74
+src/game/npc/driver.cpp items 34
 src/game/npc/driver.cpp intcn 13
 src/game/npc/driver.cpp static 1
 src/game/npc/driver.h intcn 26

@@ -582,11 +582,47 @@ unsigned long long special_rows(void)
 TEST_CASE("characterize: NPC chat, every row of the keyword table")
 {
     unsigned long long got = every_row();
-    CHECK(got == 5296928966106817044ULL);
+    CHECK(got == 15103598709628563546ULL);
 }
 
 TEST_CASE("characterize: NPC chat, the special answers")
 {
     unsigned long long got = special_rows();
     CHECK(got == 6069442561464749174ULL);
+}
+
+/* rows whose keywords once had a stray or missing marker (",?want", "sorceress", "powerful"):
+   the word now counts as written */
+TEST_CASE("NPC chat: the amulet, sorceress and powerful rows need or welcome their word")
+{
+    OpenWorld w;
+    setup(79);
+    std::vector<int> npcs = chars_where(is_npc, 2000);
+    int npc = npcs[40];
+    LogTo log("talk.log");
+    std::string answers;
+    auto ask = [&](int temp, int area, int knowledge, const char *text) {
+        Saved s = save(npc);
+        world.chars[npc].temp = temp;
+        world.chars[npc].data[NPD_KNOWAREA] = area;
+        world.chars[npc].data[NPD_KNOWLEDGE] = knowledge;
+        world.chars[npc].data[CHD_TALKATIVE] = 10;
+        stand_by(dorun, npc, 1);
+        char buf[200];
+        snprintf(buf, sizeof(buf), "%s", text);
+        Character(npc).hear(Character(dorun), buf);
+        restore(s);
+        std::string text_now = read_file(log.file);
+        std::string line = text_now.substr(answers.size());
+        answers = text_now;
+        return line;
+    };
+    capture_stderr([&] {
+        const int under = 13, maze = 11, thief = 1; /* AR_UNDER_I, AR_MMAZE, AR_THIEF */
+        CHECK(ask(246, under, 100, "how powerful?").find("\"Very.\"") != std::string::npos);
+        CHECK(ask(246, under, 100, "how do i get there?").find("\"Very.\"") == std::string::npos);
+        CHECK(ask(108, maze, 50, "tell me about the sorceress?").find("called Jane") != std::string::npos);
+        CHECK(ask(108, maze, 50, "tell me a story?").find("called Jane") == std::string::npos);
+        CHECK(ask(25, thief, 25, "why do you want the amulet?").find("stole my amulet") != std::string::npos);
+    });
 }

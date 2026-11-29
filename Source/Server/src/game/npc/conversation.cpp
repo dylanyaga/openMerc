@@ -346,7 +346,7 @@ static const struct know know[] = {
          25,
          "What would you expect in the Thieves' House? Thieves of course. They're very poor fighters.",
          0},
-        {{"!why", ",?want", "!amulet", "?", NULL}, 25, AR_THIEF, 25, "The thieves stole my amulet. I want it back.", 0},
+        {{"!why", "?want", "!amulet", "?", NULL}, 25, AR_THIEF, 25, "The thieves stole my amulet. I want it back.", 0},
         {{"!what", "!amulet", "?", NULL}, 25, AR_THIEF, 25, "It's just a small, golden amulet.", 0},
         {{"!tell", "!amulet", "?", NULL}, 25, AR_THIEF, 25, "It's just a small, golden amulet.", 0},
 
@@ -714,7 +714,7 @@ static const struct know know[] = {
          "The Magic Maze is full of traps. Be careful and look for all clues you can get. There's also a powerful "
          "sorceress you will have to fight.",
          0},
-        {{"!tell", "sorceress", "?", NULL},
+        {{"!tell", "!sorceress", "?", NULL},
          50,
          AR_MMAZE,
          108,
@@ -953,7 +953,7 @@ static const struct know know[] = {
          246,
          "I can create two potions from a complete set of eyes. I'll give you one of them as payment.",
          0},
-        {{"!how", "powerful", "?", NULL}, 100, AR_UNDER_I, 246, "Very.", 0},
+        {{"!how", "!powerful", "?", NULL}, 100, AR_UNDER_I, 246, "Very.", 0},
         {{"!underground", "?", NULL},
          100,
          AR_UNDER_I,

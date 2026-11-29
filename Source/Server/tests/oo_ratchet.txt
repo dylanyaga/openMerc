@@ -64,9 +64,6 @@ src/game/npc/npc_malte.cpp intcn 2
 src/game/path.cpp items 2
 src/game/path.cpp map 4
 src/game/placement.cpp map 12
-src/game/populate.cpp chars 62
-src/game/populate.cpp items 227
-src/game/populate.cpp map 13
 src/game/populate.cpp static 7
 src/game/skills/skill_driver.cpp chars 110
 src/game/skills/skill_driver.cpp items 108

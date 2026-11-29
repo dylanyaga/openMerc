@@ -29,8 +29,8 @@ void Populator::init_lights(void)
 
     for (y = m = 0; y < MAPY; y++) {
         for (x = 0; x < MAPX; x++, m++) {
-            world.map[m].light = 0;
-            world.map[m].dlight = 0;
+            Tile(m)->light = 0;
+            Tile(m)->dlight = 0;
         }
     }
 
@@ -42,21 +42,21 @@ void Populator::init_lights(void)
             fflush(stdout);
         }
         for (x = 0; x < MAPX; x++, m++) {
-            if (world.map[m].flags & MF_INDOORS) {
+            if (Tile(m)->flags & MF_INDOORS) {
                 cnt2++;
                 game().map.compute_daylight(x, y);
             }
-            if ((in = world.map[m].it) == 0) {
+            if ((in = Tile(m)->it) == 0) {
                 continue;
             }
-            if (world.items[in].active) {
-                if (world.items[in].light[1]) {
-                    game().map.add_light(x, y, world.items[in].light[1]);
+            if (Item(in)->active) {
+                if (Item(in)->light[1]) {
+                    game().map.add_light(x, y, Item(in)->light[1]);
                     cnt1++;
                 }
             } else {
-                if (world.items[in].light[0]) {
-                    game().map.add_light(x, y, world.items[in].light[0]);
+                if (Item(in)->light[0]) {
+                    game().map.add_light(x, y, Item(in)->light[0]);
                     cnt1++;
                 }
             }
@@ -73,7 +73,7 @@ Item Populator::bonus_item(Character c)
     // they are the same as in bonus_belt()
     // if (RANDOM(chance)) return 0;
 
-    if (world.chars[cn].points_tot > 20000000) {
+    if (Character(cn)->points_tot > 20000000) {
         static int gitem[] = {273, 274, 693, 273, 274, 694, 273, 274, 695, 273, 274, 696, 273, 274, 697, 273,
                               274, 698, 361, 360, 487, 361, 360, 488, 361, 360, 489, 337, 361, 292, 525, 526};
         static int item[] = {273, 274};
@@ -85,7 +85,7 @@ Item Populator::bonus_item(Character c)
             n = RANDOM(sizeof(gitem) / sizeof(int));
             n = gitem[n];
         }
-    } else if (world.chars[cn].points_tot > 1500000) {
+    } else if (Character(cn)->points_tot > 1500000) {
         static int gitem[] = {273, 274, 699, 273, 274, 700, 273, 274, 701, 273, 274, 702, 273, 274, 703, 273,
                               274, 704, 361, 360, 347, 361, 360, 344, 361, 360, 341, 337, 283, 287, 291};
         static int item[] = {273, 274};
@@ -97,7 +97,7 @@ Item Populator::bonus_item(Character c)
             n = RANDOM(sizeof(gitem) / sizeof(int));
             n = gitem[n];
         }
-    } else if (world.chars[cn].points_tot > 125000) {
+    } else if (Character(cn)->points_tot > 125000) {
         static int gitem[] = {101, 102, 705, 101, 102, 706, 101, 102, 707, 101, 102, 708, 101, 102, 709,
                               101, 102, 710, 360, 338, 361, 340, 361, 343, 361, 346, 282, 286, 290};
         static int item[] = {101, 102};
@@ -109,7 +109,7 @@ Item Populator::bonus_item(Character c)
             n = RANDOM(sizeof(gitem) / sizeof(int));
             n = gitem[n];
         }
-    } else if (world.chars[cn].points_tot > 11250) {
+    } else if (Character(cn)->points_tot > 11250) {
         static int gitem[] = {18, 46, 711, 18,  46,  712, 18,  46,  713, 18,  46,  714, 18,  46, 715,
                               18, 46, 716, 360, 338, 361, 339, 361, 342, 361, 345, 281, 285, 289};
         static int item[] = {18, 46, 100};
@@ -137,7 +137,7 @@ Item Populator::bonus_item(Character c)
     if (n) {
         n = Item::create(n).nr();
 
-        chlog(cn, "got %s (t=%d)", world.items[n].name, world.items[n].temp);
+        chlog(cn, "got %s (t=%d)", Item(n)->name, Item(n)->temp);
     }
 
     return Item(n);
@@ -175,21 +175,21 @@ Item Populator::bonus_belt(Character c)
         // we need template number for is_belt() function
         // but seems there is some checks by template so we reset it
         // and people wont notice belt :)
-        world.items[n].temp = 0; // clearing template
-        world.items[n].sprite[0] = 16964;
-        strcpy(world.items[n].name, "Rainbow Belt");
-        strcpy(world.items[n].description, "An ancient belt. It seems to be highly magical");
-        strcpy(world.items[n].reference, "rainbow belt");
+        Item(n)->temp = 0; // clearing template
+        Item(n)->sprite[0] = 16964;
+        strcpy(Item(n)->name, "Rainbow Belt");
+        strcpy(Item(n)->description, "An ancient belt. It seems to be highly magical");
+        strcpy(Item(n)->reference, "rainbow belt");
         // putting message about created belt into log-file
-        chlog(cn, ", with rank %d, got %s (t=%d)", rank, world.items[n].name, world.items[n].temp);
+        chlog(cn, ", with rank %d, got %s (t=%d)", rank, Item(n)->name, Item(n)->temp);
     }
 
     j = RANDOM(rank); // how many skills will be in belt?
     if (j == 0) {
         j = 1; //
     }
-    world.items[n].power += 5 * j;     // counting power of item, *remind* power = 10 in template
-    world.items[n].value += 10000 * j; // counting price value, value = 100 in template
+    Item(n)->power += 5 * j;     // counting power of item, *remind* power = 10 in template
+    Item(n)->value += 10000 * j; // counting price value, value = 100 in template
     // here we decide which skills will be in belt, not more than rank
     for (i = 0; i < j; i++) {
         skill_number = RANDOM(39);      // which skill it will be
@@ -205,277 +205,277 @@ Item Populator::bonus_belt(Character c)
         switch (skill_number) {
         case 0:
             // this line is how much it will raise attribute
-            world.items[n].attrib[AT_BRAVE][0] += skill_value;
+            Item(n)->attrib[AT_BRAVE][0] += skill_value;
             // this will check for max level = 12
             // and if it is reached, will down it back to 12
-            if (world.items[n].attrib[AT_BRAVE][0] > 12) {
-                world.items[n].attrib[AT_BRAVE][0] = 12;
+            if (Item(n)->attrib[AT_BRAVE][0] > 12) {
+                Item(n)->attrib[AT_BRAVE][0] = 12;
             }
             // this line will set requirements
-            world.items[n].attrib[AT_BRAVE][2] = 10 + (world.items[n].attrib[AT_BRAVE][0] * RANDOM(7));
+            Item(n)->attrib[AT_BRAVE][2] = 10 + (Item(n)->attrib[AT_BRAVE][0] * RANDOM(7));
             break;
         case 1:
-            world.items[n].attrib[AT_WILL][0] += skill_value;
-            if (world.items[n].attrib[AT_WILL][0] > 12) {
-                world.items[n].attrib[AT_WILL][0] = 12;
+            Item(n)->attrib[AT_WILL][0] += skill_value;
+            if (Item(n)->attrib[AT_WILL][0] > 12) {
+                Item(n)->attrib[AT_WILL][0] = 12;
             }
-            world.items[n].attrib[AT_WILL][2] = 10 + (world.items[n].attrib[AT_WILL][0] * RANDOM(7));
+            Item(n)->attrib[AT_WILL][2] = 10 + (Item(n)->attrib[AT_WILL][0] * RANDOM(7));
             break;
         case 2:
-            world.items[n].attrib[AT_INT][0] += skill_value;
-            if (world.items[n].attrib[AT_INT][0] > 12) {
-                world.items[n].attrib[AT_INT][0] = 12;
+            Item(n)->attrib[AT_INT][0] += skill_value;
+            if (Item(n)->attrib[AT_INT][0] > 12) {
+                Item(n)->attrib[AT_INT][0] = 12;
             }
-            world.items[n].attrib[AT_INT][2] = 10 + (world.items[n].attrib[AT_INT][0] * RANDOM(7));
+            Item(n)->attrib[AT_INT][2] = 10 + (Item(n)->attrib[AT_INT][0] * RANDOM(7));
             break;
         case 3:
-            world.items[n].attrib[AT_AGIL][0] += skill_value;
-            if (world.items[n].attrib[AT_AGIL][0] > 12) {
-                world.items[n].attrib[AT_AGIL][0] = 12;
+            Item(n)->attrib[AT_AGIL][0] += skill_value;
+            if (Item(n)->attrib[AT_AGIL][0] > 12) {
+                Item(n)->attrib[AT_AGIL][0] = 12;
             }
-            world.items[n].attrib[AT_AGIL][2] = 10 + (world.items[n].attrib[AT_AGIL][0] * RANDOM(7));
+            Item(n)->attrib[AT_AGIL][2] = 10 + (Item(n)->attrib[AT_AGIL][0] * RANDOM(7));
             break;
         case 4:
-            world.items[n].attrib[AT_STREN][0] += skill_value;
-            if (world.items[n].attrib[AT_STREN][0] > 12) {
-                world.items[n].attrib[AT_STREN][0] = 12;
+            Item(n)->attrib[AT_STREN][0] += skill_value;
+            if (Item(n)->attrib[AT_STREN][0] > 12) {
+                Item(n)->attrib[AT_STREN][0] = 12;
             }
-            world.items[n].attrib[AT_STREN][2] = 10 + (world.items[n].attrib[AT_STREN][0] * RANDOM(7));
+            Item(n)->attrib[AT_STREN][2] = 10 + (Item(n)->attrib[AT_STREN][0] * RANDOM(7));
             break;
         case 5:
-            world.items[n].hp[0] += (skill_value * 5);
-            if (world.items[n].hp[0] > 60) {
-                world.items[n].hp[0] = 60;
+            Item(n)->hp[0] += (skill_value * 5);
+            if (Item(n)->hp[0] > 60) {
+                Item(n)->hp[0] = 60;
             }
-            world.items[n].hp[2] = 50 + (world.items[n].hp[0] * RANDOM(7));
+            Item(n)->hp[2] = 50 + (Item(n)->hp[0] * RANDOM(7));
             break;
         case 6:
-            world.items[n].end[0] += (skill_value * 5);
-            if (world.items[n].end[0] > 60) {
-                world.items[n].end[0] = 60;
+            Item(n)->end[0] += (skill_value * 5);
+            if (Item(n)->end[0] > 60) {
+                Item(n)->end[0] = 60;
             }
-            world.items[n].end[2] = 50 + (world.items[n].end[0] * RANDOM(7));
+            Item(n)->end[2] = 50 + (Item(n)->end[0] * RANDOM(7));
             break;
         case 7:
-            world.items[n].mana[0] += (skill_value * 5);
-            if (world.items[n].mana[0] > 60) {
-                world.items[n].mana[0] = 60;
+            Item(n)->mana[0] += (skill_value * 5);
+            if (Item(n)->mana[0] > 60) {
+                Item(n)->mana[0] = 60;
             }
-            world.items[n].mana[2] = 50 + (world.items[n].mana[0] * RANDOM(7));
+            Item(n)->mana[2] = 50 + (Item(n)->mana[0] * RANDOM(7));
             break;
         case 8:
-            world.items[n].armor[0] += skill_value;
-            if (world.items[n].armor[0] > 12) {
-                world.items[n].armor[0] = 12;
+            Item(n)->armor[0] += skill_value;
+            if (Item(n)->armor[0] > 12) {
+                Item(n)->armor[0] = 12;
             }
             break;
         case 9:
-            world.items[n].skill[SK_WARCRY][0] += skill_value;
-            if (world.items[n].skill[SK_WARCRY][0] > 12) {
-                world.items[n].skill[SK_WARCRY][0] = 12;
+            Item(n)->skill[SK_WARCRY][0] += skill_value;
+            if (Item(n)->skill[SK_WARCRY][0] > 12) {
+                Item(n)->skill[SK_WARCRY][0] = 12;
             }
             break;
         case 10:
-            world.items[n].skill[SK_HAND][0] += skill_value;
-            if (world.items[n].skill[SK_HAND][0] > 12) {
-                world.items[n].skill[SK_HAND][0] = 12;
+            Item(n)->skill[SK_HAND][0] += skill_value;
+            if (Item(n)->skill[SK_HAND][0] > 12) {
+                Item(n)->skill[SK_HAND][0] = 12;
             }
-            world.items[n].skill[SK_HAND][2] = (world.items[n].skill[SK_HAND][0] * RANDOM(7));
+            Item(n)->skill[SK_HAND][2] = (Item(n)->skill[SK_HAND][0] * RANDOM(7));
             break;
         case 11:
-            world.items[n].skill[SK_SWORD][0] += skill_value;
-            if (world.items[n].skill[SK_SWORD][0] > 12) {
-                world.items[n].skill[SK_SWORD][0] = 12;
+            Item(n)->skill[SK_SWORD][0] += skill_value;
+            if (Item(n)->skill[SK_SWORD][0] > 12) {
+                Item(n)->skill[SK_SWORD][0] = 12;
             }
             break;
         case 12:
-            world.items[n].skill[SK_DAGGER][0] += skill_value;
-            if (world.items[n].skill[SK_DAGGER][0] > 12) {
-                world.items[n].skill[SK_DAGGER][0] = 12;
+            Item(n)->skill[SK_DAGGER][0] += skill_value;
+            if (Item(n)->skill[SK_DAGGER][0] > 12) {
+                Item(n)->skill[SK_DAGGER][0] = 12;
             }
             break;
         case 13:
-            world.items[n].skill[SK_TWOHAND][0] += skill_value;
-            if (world.items[n].skill[SK_TWOHAND][0] > 12) {
-                world.items[n].skill[SK_TWOHAND][0] = 12;
+            Item(n)->skill[SK_TWOHAND][0] += skill_value;
+            if (Item(n)->skill[SK_TWOHAND][0] > 12) {
+                Item(n)->skill[SK_TWOHAND][0] = 12;
             }
             break;
         case 14:
-            world.items[n].skill[SK_LOCK][0] += skill_value;
-            if (world.items[n].skill[SK_LOCK][0] > 12) {
-                world.items[n].skill[SK_LOCK][0] = 12;
+            Item(n)->skill[SK_LOCK][0] += skill_value;
+            if (Item(n)->skill[SK_LOCK][0] > 12) {
+                Item(n)->skill[SK_LOCK][0] = 12;
             }
-            world.items[n].skill[SK_LOCK][2] = (world.items[n].skill[SK_LOCK][0] * RANDOM(7));
+            Item(n)->skill[SK_LOCK][2] = (Item(n)->skill[SK_LOCK][0] * RANDOM(7));
             break;
         case 15:
-            world.items[n].skill[SK_STEALTH][0] += skill_value;
-            if (world.items[n].skill[SK_STEALTH][0] > 12) {
-                world.items[n].skill[SK_STEALTH][0] = 12;
+            Item(n)->skill[SK_STEALTH][0] += skill_value;
+            if (Item(n)->skill[SK_STEALTH][0] > 12) {
+                Item(n)->skill[SK_STEALTH][0] = 12;
             }
             break;
         case 16:
-            world.items[n].skill[SK_PERCEPT][0] += skill_value;
-            if (world.items[n].skill[SK_PERCEPT][0] > 12) {
-                world.items[n].skill[SK_PERCEPT][0] = 12;
+            Item(n)->skill[SK_PERCEPT][0] += skill_value;
+            if (Item(n)->skill[SK_PERCEPT][0] > 12) {
+                Item(n)->skill[SK_PERCEPT][0] = 12;
             }
-            world.items[n].skill[SK_PERCEPT][2] = (world.items[n].skill[SK_PERCEPT][0] * RANDOM(7));
+            Item(n)->skill[SK_PERCEPT][2] = (Item(n)->skill[SK_PERCEPT][0] * RANDOM(7));
             break;
         case 17:
-            world.items[n].skill[SK_MSHIELD][0] += skill_value;
-            if (world.items[n].skill[SK_MSHIELD][0] > 12) {
-                world.items[n].skill[SK_MSHIELD][0] = 12;
+            Item(n)->skill[SK_MSHIELD][0] += skill_value;
+            if (Item(n)->skill[SK_MSHIELD][0] > 12) {
+                Item(n)->skill[SK_MSHIELD][0] = 12;
             }
             break;
         case 18:
-            world.items[n].skill[SK_BARTER][0] += skill_value;
-            if (world.items[n].skill[SK_BARTER][0] > 12) {
-                world.items[n].skill[SK_BARTER][0] = 12;
+            Item(n)->skill[SK_BARTER][0] += skill_value;
+            if (Item(n)->skill[SK_BARTER][0] > 12) {
+                Item(n)->skill[SK_BARTER][0] = 12;
             }
-            world.items[n].skill[SK_BARTER][2] = (world.items[n].skill[SK_BARTER][0] * RANDOM(7));
+            Item(n)->skill[SK_BARTER][2] = (Item(n)->skill[SK_BARTER][0] * RANDOM(7));
             break;
         case 19:
-            world.items[n].skill[SK_REPAIR][0] += skill_value;
-            if (world.items[n].skill[SK_REPAIR][0] > 12) {
-                world.items[n].skill[SK_REPAIR][0] = 12;
+            Item(n)->skill[SK_REPAIR][0] += skill_value;
+            if (Item(n)->skill[SK_REPAIR][0] > 12) {
+                Item(n)->skill[SK_REPAIR][0] = 12;
             }
-            world.items[n].skill[SK_REPAIR][2] = (world.items[n].skill[SK_REPAIR][0] * RANDOM(7));
+            Item(n)->skill[SK_REPAIR][2] = (Item(n)->skill[SK_REPAIR][0] * RANDOM(7));
             break;
         case 20:
-            world.items[n].skill[SK_LIGHT][0] += skill_value;
-            if (world.items[n].skill[SK_LIGHT][0] > 12) {
-                world.items[n].skill[SK_LIGHT][0] = 12;
+            Item(n)->skill[SK_LIGHT][0] += skill_value;
+            if (Item(n)->skill[SK_LIGHT][0] > 12) {
+                Item(n)->skill[SK_LIGHT][0] = 12;
             }
-            world.items[n].skill[SK_LIGHT][2] = (world.items[n].skill[SK_LIGHT][0] * RANDOM(7));
+            Item(n)->skill[SK_LIGHT][2] = (Item(n)->skill[SK_LIGHT][0] * RANDOM(7));
             break;
         case 21:
-            world.items[n].skill[SK_RECALL][0] += skill_value;
-            if (world.items[n].skill[SK_RECALL][0] > 12) {
-                world.items[n].skill[SK_RECALL][0] = 12;
+            Item(n)->skill[SK_RECALL][0] += skill_value;
+            if (Item(n)->skill[SK_RECALL][0] > 12) {
+                Item(n)->skill[SK_RECALL][0] = 12;
             }
-            world.items[n].skill[SK_RECALL][2] = (world.items[n].skill[SK_RECALL][0] * RANDOM(7));
+            Item(n)->skill[SK_RECALL][2] = (Item(n)->skill[SK_RECALL][0] * RANDOM(7));
             break;
         case 22:
-            world.items[n].skill[SK_PROTECT][0] += skill_value;
-            if (world.items[n].skill[SK_PROTECT][0] > 12) {
-                world.items[n].skill[SK_PROTECT][0] = 12;
+            Item(n)->skill[SK_PROTECT][0] += skill_value;
+            if (Item(n)->skill[SK_PROTECT][0] > 12) {
+                Item(n)->skill[SK_PROTECT][0] = 12;
             }
-            world.items[n].skill[SK_PROTECT][2] = (world.items[n].skill[SK_PROTECT][0] * RANDOM(7));
+            Item(n)->skill[SK_PROTECT][2] = (Item(n)->skill[SK_PROTECT][0] * RANDOM(7));
             break;
         case 23:
-            world.items[n].skill[SK_ENHANCE][0] += skill_value;
-            if (world.items[n].skill[SK_ENHANCE][0] > 12) {
-                world.items[n].skill[SK_ENHANCE][0] = 12;
+            Item(n)->skill[SK_ENHANCE][0] += skill_value;
+            if (Item(n)->skill[SK_ENHANCE][0] > 12) {
+                Item(n)->skill[SK_ENHANCE][0] = 12;
             }
-            world.items[n].skill[SK_ENHANCE][2] = (world.items[n].skill[SK_ENHANCE][0] * RANDOM(7));
+            Item(n)->skill[SK_ENHANCE][2] = (Item(n)->skill[SK_ENHANCE][0] * RANDOM(7));
             break;
         case 24:
-            world.items[n].skill[SK_STUN][0] += skill_value;
-            if (world.items[n].skill[SK_STUN][0] > 12) {
-                world.items[n].skill[SK_STUN][0] = 12;
+            Item(n)->skill[SK_STUN][0] += skill_value;
+            if (Item(n)->skill[SK_STUN][0] > 12) {
+                Item(n)->skill[SK_STUN][0] = 12;
             }
             break;
         case 25:
-            world.items[n].skill[SK_CURSE][0] += skill_value;
-            if (world.items[n].skill[SK_CURSE][0] > 12) {
-                world.items[n].skill[SK_CURSE][0] = 12;
+            Item(n)->skill[SK_CURSE][0] += skill_value;
+            if (Item(n)->skill[SK_CURSE][0] > 12) {
+                Item(n)->skill[SK_CURSE][0] = 12;
             }
             break;
         case 26:
-            world.items[n].skill[SK_BLESS][0] += skill_value;
-            if (world.items[n].skill[SK_BLESS][0] > 12) {
-                world.items[n].skill[SK_BLESS][0] = 12;
+            Item(n)->skill[SK_BLESS][0] += skill_value;
+            if (Item(n)->skill[SK_BLESS][0] > 12) {
+                Item(n)->skill[SK_BLESS][0] = 12;
             }
-            world.items[n].skill[SK_BLESS][2] = (world.items[n].skill[SK_BLESS][0] * RANDOM(7));
+            Item(n)->skill[SK_BLESS][2] = (Item(n)->skill[SK_BLESS][0] * RANDOM(7));
             break;
         case 27:
-            world.items[n].skill[SK_IDENT][0] += skill_value;
-            if (world.items[n].skill[SK_IDENT][0] > 12) {
-                world.items[n].skill[SK_IDENT][0] = 12;
+            Item(n)->skill[SK_IDENT][0] += skill_value;
+            if (Item(n)->skill[SK_IDENT][0] > 12) {
+                Item(n)->skill[SK_IDENT][0] = 12;
             }
-            world.items[n].skill[SK_IDENT][2] = (world.items[n].skill[SK_IDENT][0] * RANDOM(7));
+            Item(n)->skill[SK_IDENT][2] = (Item(n)->skill[SK_IDENT][0] * RANDOM(7));
             break;
         case 28:
-            world.items[n].skill[SK_RESIST][0] += skill_value;
-            if (world.items[n].skill[SK_RESIST][0] > 12) {
-                world.items[n].skill[SK_RESIST][0] = 12;
+            Item(n)->skill[SK_RESIST][0] += skill_value;
+            if (Item(n)->skill[SK_RESIST][0] > 12) {
+                Item(n)->skill[SK_RESIST][0] = 12;
             }
-            world.items[n].skill[SK_RESIST][2] = (world.items[n].skill[SK_RESIST][0] * RANDOM(7));
+            Item(n)->skill[SK_RESIST][2] = (Item(n)->skill[SK_RESIST][0] * RANDOM(7));
             break;
         case 29:
-            world.items[n].skill[SK_BLAST][0] += skill_value;
-            if (world.items[n].skill[SK_BLAST][0] > 12) {
-                world.items[n].skill[SK_BLAST][0] = 12;
+            Item(n)->skill[SK_BLAST][0] += skill_value;
+            if (Item(n)->skill[SK_BLAST][0] > 12) {
+                Item(n)->skill[SK_BLAST][0] = 12;
             }
             break;
         case 30:
-            world.items[n].skill[SK_DISPEL][0] += skill_value;
-            if (world.items[n].skill[SK_DISPEL][0] > 12) {
-                world.items[n].skill[SK_DISPEL][0] = 12;
+            Item(n)->skill[SK_DISPEL][0] += skill_value;
+            if (Item(n)->skill[SK_DISPEL][0] > 12) {
+                Item(n)->skill[SK_DISPEL][0] = 12;
             }
             break;
         case 31:
-            world.items[n].skill[SK_HEAL][0] += skill_value;
-            if (world.items[n].skill[SK_HEAL][0] > 12) {
-                world.items[n].skill[SK_HEAL][0] = 12;
+            Item(n)->skill[SK_HEAL][0] += skill_value;
+            if (Item(n)->skill[SK_HEAL][0] > 12) {
+                Item(n)->skill[SK_HEAL][0] = 12;
             }
-            world.items[n].skill[SK_HEAL][2] = (world.items[n].skill[SK_HEAL][0] * RANDOM(7));
+            Item(n)->skill[SK_HEAL][2] = (Item(n)->skill[SK_HEAL][0] * RANDOM(7));
             break;
         case 32:
-            world.items[n].skill[SK_GHOST][0] += skill_value;
-            if (world.items[n].skill[SK_GHOST][0] > 12) {
-                world.items[n].skill[SK_GHOST][0] = 12;
+            Item(n)->skill[SK_GHOST][0] += skill_value;
+            if (Item(n)->skill[SK_GHOST][0] > 12) {
+                Item(n)->skill[SK_GHOST][0] = 12;
             }
             break;
         case 33:
-            world.items[n].skill[SK_REGEN][0] += skill_value;
-            if (world.items[n].skill[SK_REGEN][0] > 12) {
-                world.items[n].skill[SK_REGEN][0] = 12;
+            Item(n)->skill[SK_REGEN][0] += skill_value;
+            if (Item(n)->skill[SK_REGEN][0] > 12) {
+                Item(n)->skill[SK_REGEN][0] = 12;
             }
             break;
         case 34:
-            world.items[n].skill[SK_REST][0] += skill_value;
-            if (world.items[n].skill[SK_REST][0] > 12) {
-                world.items[n].skill[SK_REST][0] = 12;
+            Item(n)->skill[SK_REST][0] += skill_value;
+            if (Item(n)->skill[SK_REST][0] > 12) {
+                Item(n)->skill[SK_REST][0] = 12;
             }
-            world.items[n].skill[SK_REST][2] = (world.items[n].skill[SK_REST][0] * RANDOM(7));
+            Item(n)->skill[SK_REST][2] = (Item(n)->skill[SK_REST][0] * RANDOM(7));
             break;
         case 35:
-            world.items[n].skill[SK_MEDIT][0] += skill_value;
-            if (world.items[n].skill[SK_MEDIT][0] > 12) {
-                world.items[n].skill[SK_MEDIT][0] = 12;
+            Item(n)->skill[SK_MEDIT][0] += skill_value;
+            if (Item(n)->skill[SK_MEDIT][0] > 12) {
+                Item(n)->skill[SK_MEDIT][0] = 12;
             }
             break;
         case 36:
-            world.items[n].skill[SK_SENSE][0] += skill_value;
-            if (world.items[n].skill[SK_SENSE][0] > 12) {
-                world.items[n].skill[SK_SENSE][0] = 12;
+            Item(n)->skill[SK_SENSE][0] += skill_value;
+            if (Item(n)->skill[SK_SENSE][0] > 12) {
+                Item(n)->skill[SK_SENSE][0] = 12;
             }
-            world.items[n].skill[SK_SENSE][2] = (world.items[n].skill[SK_SENSE][0] * RANDOM(7));
+            Item(n)->skill[SK_SENSE][2] = (Item(n)->skill[SK_SENSE][0] * RANDOM(7));
             break;
         case 37:
-            world.items[n].skill[SK_IMMUN][0] += skill_value;
-            if (world.items[n].skill[SK_IMMUN][0] > 12) {
-                world.items[n].skill[SK_IMMUN][0] = 12;
+            Item(n)->skill[SK_IMMUN][0] += skill_value;
+            if (Item(n)->skill[SK_IMMUN][0] > 12) {
+                Item(n)->skill[SK_IMMUN][0] = 12;
             }
             break;
         case 38:
-            world.items[n].skill[SK_SURROUND][0] += skill_value;
-            if (world.items[n].skill[SK_SURROUND][0] > 12) {
-                world.items[n].skill[SK_SURROUND][0] = 12;
+            Item(n)->skill[SK_SURROUND][0] += skill_value;
+            if (Item(n)->skill[SK_SURROUND][0] > 12) {
+                Item(n)->skill[SK_SURROUND][0] = 12;
             }
             break;
         case 39:
-            world.items[n].skill[SK_CONCEN][0] += skill_value;
-            if (world.items[n].skill[SK_CONCEN][0] > 12) {
-                world.items[n].skill[SK_CONCEN][0] = 12;
+            Item(n)->skill[SK_CONCEN][0] += skill_value;
+            if (Item(n)->skill[SK_CONCEN][0] > 12) {
+                Item(n)->skill[SK_CONCEN][0] = 12;
             }
             break;
             // this will be created in future, right now it is not needed
             /*		case 40:
-                        world.items[n].weapon[0] += skill_value;
-                        if(world.items[n].weapon[0] > 12)
+                        Item(n)->weapon[0] += skill_value;
+                        if(Item(n)->weapon[0] > 12)
                         {
-                                world.items[n].weapon[0] = 12;
+                                Item(n)->weapon[0] = 12;
                         }
                         break; */
         default:
@@ -494,30 +494,30 @@ void Populator::reset_char(int n)
     if (n < 1 || n >= MAXTCHARS) {
         return;
     }
-    if (!world.char_templates[n].used) {
+    if (!CharTemplate(n)->used) {
         return;
     }
-    if (!(world.char_templates[n].flags & CF_RESPAWN)) {
+    if (!(CharTemplate(n)->flags & CF_RESPAWN)) {
         return;
     }
 
-    xlog("Resetting char %d (%s)", n, world.char_templates[n].name);
+    xlog("Resetting char %d (%s)", n, CharTemplate(n)->name);
 
     for (z = 0; z < 5; z++) {
-        for (m = 10; m < world.char_templates[n].attrib[z][0]; m++) {
+        for (m = 10; m < CharTemplate(n)->attrib[z][0]; m++) {
             pts += RaiseCost::attrib(m, 3);
         }
     }
 
-    for (m = 50; m < world.char_templates[n].hp[0]; m++) {
+    for (m = 50; m < CharTemplate(n)->hp[0]; m++) {
         pts += RaiseCost::hp(m, 3);
     }
 
-    for (m = 50; m < world.char_templates[n].end[0]; m++) {
+    for (m = 50; m < CharTemplate(n)->end[0]; m++) {
         pts += RaiseCost::end(m, 2);
     }
 
-    for (m = 50; m < world.char_templates[n].mana[0]; m++) {
+    for (m = 50; m < CharTemplate(n)->mana[0]; m++) {
         pts += RaiseCost::mana(m, 3);
     }
 
@@ -525,22 +525,22 @@ void Populator::reset_char(int n)
         if (z == SK_PERCEPT || z == SK_STEALTH || z == SK_LOCK) {
             continue;
         }
-        for (m = 1; m < world.char_templates[n].skill[z][0]; m++) {
+        for (m = 1; m < CharTemplate(n)->skill[z][0]; m++) {
             pts += RaiseCost::skill(m, 2);
         }
     }
 
-    world.char_templates[n].points_tot = pts;
+    CharTemplate(n)->points_tot = pts;
 
     for (cn = 1; cn < MAXCHARS; cn++) {
-        if (world.chars[cn].used != USE_ACTIVE) {
+        if (Character(cn)->used != USE_ACTIVE) {
             continue;
         }
-        if (world.chars[cn].temp == n) {
-            xlog(" --> %s (%d) (%d,%d).", world.chars[cn].name, cn, world.chars[cn].x, world.chars[cn].y);
+        if (Character(cn)->temp == n) {
+            xlog(" --> %s (%d) (%d,%d).", Character(cn)->name, cn, Character(cn)->x, Character(cn)->y);
             Character(cn).destroy_items();
             game().map.remove(Character(cn));
-            world.chars[cn].used = USE_EMPTY;
+            Character(cn)->used = USE_EMPTY;
             cnt++;
         }
     }
@@ -557,27 +557,27 @@ void Populator::reset_char(int n)
     }
 
     for (m = 0; m < MAXITEM; m++) {
-        if (world.items[m].used != USE_ACTIVE) {
+        if (Item(m)->used != USE_ACTIVE) {
             continue;
         }
-        if (world.items[m].driver == IDR_TOMB && (cn = world.items[m].data[IDD_TOMB_BODY]) != 0) {
-            if (world.chars[cn].temp == n) {
+        if (Item(m)->driver == IDR_TOMB && (cn = Item(m)->data[IDD_TOMB_BODY]) != 0) {
+            if (Character(cn)->temp == n) {
                 xlog(" --> grave %d", m);
                 Character(cn).destroy_items();
-                world.chars[cn].used = USE_EMPTY;
-                world.items[m].data[IDD_TOMB_BODY] = 0;
+                Character(cn)->used = USE_EMPTY;
+                Item(m)->data[IDD_TOMB_BODY] = 0;
                 cnt++;
             }
         }
     }
 
     if (cnt != 1) {
-        xlog("AUTO-RESPAWN: Found %d instances of %s (%d)", cnt, world.char_templates[n].name, n);
+        xlog("AUTO-RESPAWN: Found %d instances of %s (%d)", cnt, CharTemplate(n)->name, n);
     }
 
-    if (world.char_templates[n].used == USE_ACTIVE) // schedule respawn
+    if (CharTemplate(n)->used == USE_ACTIVE) // schedule respawn
     {
-        fx_add_effect(FX_RESPAWNTIMER, TICKS * 10, world.char_templates[n].x, world.char_templates[n].y, n);
+        fx_add_effect(FX_RESPAWNTIMER, TICKS * 10, CharTemplate(n)->x, CharTemplate(n)->y, n);
     }
 }
 
@@ -597,28 +597,27 @@ void Populator::update_skills(void)
     int cn, n, t, p;
 
     for (cn = 1; cn < MAXCHARS; cn++) {
-        if (!(world.chars[cn].flags & (CF_PLAYER))) {
+        if (!(Character(cn)->flags & (CF_PLAYER))) {
             continue;
         }
-        t = world.chars[cn].temp;
+        t = Character(cn)->temp;
 
         for (n = 0; n < 50; n++) {
-            if (world.chars[cn].skill[n][0] == 0 && world.char_templates[t].skill[n][0]) {
-                world.chars[cn].skill[n][0] = world.char_templates[t].skill[n][0];
-                xlog("added %s to %s", skilltab[n].name, world.chars[cn].name);
+            if (Character(cn)->skill[n][0] == 0 && CharTemplate(t)->skill[n][0]) {
+                Character(cn)->skill[n][0] = CharTemplate(t)->skill[n][0];
+                xlog("added %s to %s", skilltab[n].name, Character(cn)->name);
             }
-            if (world.char_templates[t].skill[n][2] < world.chars[cn].skill[n][0]) {
-                p = skillcost(world.chars[cn].skill[n][0], world.chars[cn].skill[n][3],
-                              world.char_templates[t].skill[n][2]);
-                xlog("reduced %s on %s from %d to %d, added %d exp", skilltab[n].name, world.chars[cn].name,
-                     world.chars[cn].skill[n][0], world.char_templates[t].skill[n][2], p);
-                world.chars[cn].skill[n][0] = world.char_templates[t].skill[n][2];
-                world.chars[cn].points += p;
+            if (CharTemplate(t)->skill[n][2] < Character(cn)->skill[n][0]) {
+                p = skillcost(Character(cn)->skill[n][0], Character(cn)->skill[n][3], CharTemplate(t)->skill[n][2]);
+                xlog("reduced %s on %s from %d to %d, added %d exp", skilltab[n].name, Character(cn)->name,
+                     Character(cn)->skill[n][0], CharTemplate(t)->skill[n][2], p);
+                Character(cn)->skill[n][0] = CharTemplate(t)->skill[n][2];
+                Character(cn)->points += p;
             }
 
-            world.chars[cn].skill[n][1] = world.char_templates[t].skill[n][1];
-            world.chars[cn].skill[n][2] = world.char_templates[t].skill[n][2];
-            world.chars[cn].skill[n][3] = world.char_templates[t].skill[n][3];
+            Character(cn)->skill[n][1] = CharTemplate(t)->skill[n][1];
+            Character(cn)->skill[n][2] = CharTemplate(t)->skill[n][2];
+            Character(cn)->skill[n][3] = CharTemplate(t)->skill[n][3];
         }
     }
     xlog("Changed Skills.");
@@ -632,38 +631,37 @@ void Populator::reset_item(int n)
     if (n < 2 || n >= MAXTITEM) {
         return; // never reset blank template (1) stuff
     }
-    xlog("Resetting item %d (%s)", n, world.item_templates[n].name);
+    xlog("Resetting item %d (%s)", n, ItemTemplate(n)->name);
 
     for (in = 1; in < MAXITEM; in++) {
-        if (world.items[in].used != USE_ACTIVE) {
+        if (Item(in)->used != USE_ACTIVE) {
             continue;
         }
-        if (world.items[in].flags & IF_SPELL) {
+        if (Item(in)->flags & IF_SPELL) {
             continue;
         }
-        if (world.items[in].temp == n) {
-            xlog(" --> %s (%d) (%d, %d,%d).", world.items[in].name, in, world.items[in].carried, world.items[in].x,
-                 world.items[in].y);
+        if (Item(in)->temp == n) {
+            xlog(" --> %s (%d) (%d, %d,%d).", Item(in)->name, in, Item(in)->carried, Item(in)->x, Item(in)->y);
             // make light calculations and update characters!!!
 
-            if ((world.item_templates[n].flags & (IF_TAKE | IF_LOOK | IF_LOOKSPECIAL | IF_USE | IF_USESPECIAL)) ||
-                world.items[in].carried) {
-                tmp = world.item_templates[n];
-                tmp.x = world.items[in].x;
-                tmp.y = world.items[in].y;
-                tmp.carried = world.items[in].carried;
+            if ((ItemTemplate(n)->flags & (IF_TAKE | IF_LOOK | IF_LOOKSPECIAL | IF_USE | IF_USESPECIAL)) ||
+                Item(in)->carried) {
+                tmp = ItemTemplate(n).rec();
+                tmp.x = Item(in)->x;
+                tmp.y = Item(in)->y;
+                tmp.carried = Item(in)->carried;
                 tmp.temp = n;
                 // do we need to copy more ? !!!
-                world.items[in] = tmp;
+                Item(in).rec() = tmp;
             } else {
-                world.map[world.items[in].x + world.items[in].y * MAPX].it = 0;
-                world.items[in].used = USE_EMPTY;
-                world.map[world.items[in].x + world.items[in].y * MAPX].fsprite = world.item_templates[n].sprite[0];
-                if (world.item_templates[n].flags & IF_MOVEBLOCK) {
-                    world.map[world.items[in].x + world.items[in].y * MAPX].flags |= MF_MOVEBLOCK;
+                Tile(Item(in)->x + Item(in)->y * MAPX)->it = 0;
+                Item(in)->used = USE_EMPTY;
+                Tile(Item(in)->x + Item(in)->y * MAPX)->fsprite = ItemTemplate(n)->sprite[0];
+                if (ItemTemplate(n)->flags & IF_MOVEBLOCK) {
+                    Tile(Item(in)->x + Item(in)->y * MAPX)->flags |= MF_MOVEBLOCK;
                 }
-                if (world.item_templates[n].flags & IF_SIGHTBLOCK) {
-                    world.map[world.items[in].x + world.items[in].y * MAPX].flags |= MF_SIGHTBLOCK;
+                if (ItemTemplate(n)->flags & IF_SIGHTBLOCK) {
+                    Tile(Item(in)->x + Item(in)->y * MAPX)->flags |= MF_SIGHTBLOCK;
                 }
             }
         }
@@ -711,13 +709,13 @@ void Populator::reset_all(void)
     int n;
 
     for (n = 1; n < MAXTCHARS; n++) {
-        if (world.char_templates[n].used != USE_EMPTY) {
+        if (CharTemplate(n)->used != USE_EMPTY) {
             reset_char(n);
         }
     }
     for (n = 1; n < MAXTITEM; n++) {
-        if (world.item_templates[n].used != USE_EMPTY && world.item_templates[n].driver != IDR_LAB13GATE1 &&
-            world.item_templates[n].driver != IDR_LAB13GATE2) {
+        if (ItemTemplate(n)->used != USE_EMPTY && ItemTemplate(n)->driver != IDR_LAB13GATE1 &&
+            ItemTemplate(n)->driver != IDR_LAB13GATE2) {
             reset_item(n);
         }
     }
@@ -728,28 +726,28 @@ void Populator::wipe(void)
     int n;
 
     for (n = 1; n < MAXCHARS; n++) {
-        if (world.chars[n].used == USE_EMPTY) {
+        if (Character(n)->used == USE_EMPTY) {
             continue;
         }
         Character(n).destroy_items();
-        if (world.chars[n].used == USE_ACTIVE) {
+        if (Character(n)->used == USE_ACTIVE) {
             game().map.remove(Character(n));
         }
 
-        world.chars[n].used = USE_EMPTY;
+        Character(n)->used = USE_EMPTY;
     }
 
     for (n = 1; n < MAXITEM; n++) {
-        if (world.items[n].used == USE_EMPTY) {
+        if (Item(n)->used == USE_EMPTY) {
             continue;
         }
-        if (!(world.items[n].flags & IF_TAKE) && world.items[n].driver != IDR_TOMB) {
+        if (!(Item(n)->flags & IF_TAKE) && Item(n)->driver != IDR_TOMB) {
             continue;
         }
-        if (world.items[n].used == USE_ACTIVE) {
-            world.map[world.items[n].x + world.items[n].y * MAPX].it = 0;
+        if (Item(n)->used == USE_ACTIVE) {
+            Tile(Item(n)->x + Item(n)->y * MAPX)->it = 0;
         }
-        world.items[n].used = USE_EMPTY;
+        Item(n)->used = USE_EMPTY;
     }
 
     for (n = 1; n < MAXEFFECT; n++) {
@@ -871,9 +869,9 @@ void Populator::remove(void)
         m = fx.data[FXD_X] + fx.data[FXD_Y] * MAPX;
         if (m >= 0 && m < MAPX * MAPY) {
             if (fx.type == FX_TOMB || (fx.type == FX_RESPAWNMIST && fx.duration < 9)) {
-                world.map[m].flags &= ~MF_MOVEBLOCK;
+                Tile(m)->flags &= ~MF_MOVEBLOCK;
             }
-            world.map[m].flags &= ~(MF_GFX_DEATH | MF_GFX_TOMB);
+            Tile(m)->flags &= ~(MF_GFX_DEATH | MF_GFX_TOMB);
         }
         fx.used = USE_EMPTY;
         effects++;
@@ -884,55 +882,55 @@ void Populator::remove(void)
             continue;
         }
         Character(n).destroy_items();
-        if (world.chars[n].used == USE_ACTIVE && !(world.chars[n].flags & CF_BODY)) {
+        if (Character(n)->used == USE_ACTIVE && !(Character(n)->flags & CF_BODY)) {
             game().map.remove(Character(n));
         }
-        world.chars[n].used = USE_EMPTY;
+        Character(n)->used = USE_EMPTY;
         chars++;
     }
 
     for (n = 1; n < MAXITEM; n++) {
-        struct item &it = world.items[n];
+        Item it(n);
 
-        if (it.used == USE_EMPTY || item_keep[n]) {
+        if (it->used == USE_EMPTY || item_keep[n]) {
             continue;
         }
-        if (it.driver == IDR_TOMB) {
-            unsigned int body = it.data[IDD_TOMB_BODY];
-            if (body > 0 && body < MAXCHARS && !char_gone[body] && world.chars[body].used != USE_EMPTY) {
+        if (it->driver == IDR_TOMB) {
+            unsigned int body = it->data[IDD_TOMB_BODY];
+            if (body > 0 && body < MAXCHARS && !char_gone[body] && Character(body)->used != USE_EMPTY) {
                 continue; // a player's grave
             }
-        } else if (!(it.flags & IF_TAKE) && !it.carried) {
+        } else if (!(it->flags & IF_TAKE) && !it->carried) {
             continue; // part of the built world
         }
-        if (it.used == USE_ACTIVE && !it.carried && it.x > 0 && it.x < MAPX && it.y > 0 && it.y < MAPY) {
-            m = it.x + it.y * MAPX;
-            if (world.map[m].it == (unsigned int)n) {
-                if (it.light[it.active ? 1 : 0]) {
-                    game().map.add_light(it.x, it.y, -it.light[it.active ? 1 : 0]);
+        if (it->used == USE_ACTIVE && !it->carried && it->x > 0 && it->x < MAPX && it->y > 0 && it->y < MAPY) {
+            m = it->x + it->y * MAPX;
+            if (Tile(m)->it == (unsigned int)n) {
+                if (it->light[it->active ? 1 : 0]) {
+                    game().map.add_light(it->x, it->y, -it->light[it->active ? 1 : 0]);
                 }
-                world.map[m].it = 0;
+                Tile(m)->it = 0;
             }
         }
-        it.used = USE_EMPTY;
+        it->used = USE_EMPTY;
         items++;
     }
 
     /* the players' links to characters that are gone */
     for (n = 1; n < MAXCHARS; n++) {
-        struct character &c = world.chars[n];
+        Character c(n);
 
-        if (c.used == USE_EMPTY) {
+        if (c->used == USE_EMPTY) {
             continue;
         }
-        c.attack_cn = remove_unlink(c.attack_cn, char_gone);
-        c.skill_target1 = remove_unlink(c.skill_target1, char_gone);
-        c.current_enemy = remove_unlink(c.current_enemy, char_gone);
+        c->attack_cn = remove_unlink(c->attack_cn, char_gone);
+        c->skill_target1 = remove_unlink(c->skill_target1, char_gone);
+        c->current_enemy = remove_unlink(c->current_enemy, char_gone);
         for (m = 0; m < 4; m++) {
-            c.enemy[m] = remove_unlink(c.enemy[m], char_gone);
+            c->enemy[m] = remove_unlink(c->enemy[m], char_gone);
         }
-        if (c.data[CHD_COMPANION] > 0 && c.data[CHD_COMPANION] < MAXCHARS && char_gone[c.data[CHD_COMPANION]]) {
-            c.data[CHD_COMPANION] = 0;
+        if (c->data[CHD_COMPANION] > 0 && c->data[CHD_COMPANION] < MAXCHARS && char_gone[c->data[CHD_COMPANION]]) {
+            c->data[CHD_COMPANION] = 0;
         }
     }
 
@@ -950,15 +948,15 @@ void Populator::populate(void)
     xlog("Creating NPCs from Templates");
 
     for (n = 1; n < MAXTCHARS; n++) {
-        if (world.char_templates[n].used != USE_EMPTY) {
+        if (CharTemplate(n)->used != USE_EMPTY) {
             for (m = 1; m < MAXCHARS; m++) {
-                if (world.chars[m].used != USE_ACTIVE) {
+                if (Character(m)->used != USE_ACTIVE) {
                     continue;
                 }
-                if (world.chars[m].flags & CF_BODY) {
+                if (Character(m)->flags & CF_BODY) {
                     continue;
                 }
-                if (world.chars[m].temp == n) {
+                if (Character(m)->temp == n) {
                     break;
                 }
             }

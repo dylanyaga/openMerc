@@ -353,7 +353,7 @@ void do_group(int cn, char *name)
             return;
         }
         if (world.chars[co].used != USE_ACTIVE ||
-            (IS_INVISIBLE(co) && (Character(cn).invis_level() < Character(co).invis_level()))) {
+            (Character(co).is_invisible() && (Character(cn).invis_level() < Character(co).invis_level()))) {
             Character(cn).log(0, "Sorry, %s seems not to be online.\n", name);
             for (n = 1; n < 10; n++) {
                 if (world.chars[cn].data[n] == co) {
@@ -633,7 +633,7 @@ void do_itell(int cn, char *text)
         return;
     }
 
-    if ((world.chars[cn].flags & CF_USURP) && IS_SANECHAR(co = world.chars[cn].data[CHD_USURP])) {
+    if ((world.chars[cn].flags & CF_USURP) && Character(co = world.chars[cn].data[CHD_USURP]).sane()) {
         game().announcer.imps(2, "%.30s (%.30s) imp-tells: \"%.170s\"\n", world.chars[cn].name, world.chars[co].name,
                               text);
     } else {
@@ -671,7 +671,7 @@ void do_list_all_flagged(int cn, unsigned long long flag)
     int n;
 
     for (n = 1; n < MAXCHARS; n++) {
-        if (!world.chars[n].used || !IS_PLAYER(n) || !(world.chars[n].flags & flag)) {
+        if (!world.chars[n].used || !Character(n).is_player() || !(world.chars[n].flags & flag)) {
             continue;
         }
         Character(cn).log(1, "%04d %s\n", n, world.chars[n].name);
@@ -713,7 +713,7 @@ void do_make_soulstone(int cn, int cexp)
 
 void do_mark(int cn, int co, char *msg)
 {
-    if (!IS_SANEPLAYER(co)) {
+    if (!(Character(co).sane() && Character(co).is_player())) {
         Character(cn).log(0, "That's not a player\n");
         return;
     }

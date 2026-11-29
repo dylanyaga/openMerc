@@ -494,7 +494,7 @@ void use_labtransfer2(int cn, int co)
 {
     int cc;
 
-    if (IS_COMPANION(cn) && (cc = world.chars[cn].data[CHD_MASTER]) == world.chars[co].data[0]) {
+    if (Character(cn).is_companion() && (cc = world.chars[cn].data[CHD_MASTER]) == world.chars[co].data[0]) {
         Character(cc).log(0, "Your Companion killed your enemy.\n");
         finish_laby_teleport(cc, world.chars[co].data[1], world.chars[co].data[2]);
         Character(cn).transfer_to(512, 512);
@@ -509,7 +509,8 @@ void use_labtransfer2(int cn, int co)
     finish_laby_teleport(cn, world.chars[co].data[1], world.chars[co].data[2]);
     chlog(cn, "Solved Labkeeper Room");
 
-    if ((cc = world.chars[cn].data[CHD_COMPANION]) && IS_SANENPC(cc) && IS_COMPANION(cc)) // transfer GC as well
+    if ((cc = world.chars[cn].data[CHD_COMPANION]) && (Character(cc).sane() && !Character(cc).is_player()) &&
+        Character(cc).is_companion()) // transfer GC as well
     {
         Character(cc).transfer_to(512, 512);
     }
@@ -801,10 +802,10 @@ int SoulstoneKind::use(Character c, Item it) const
     int in = it.nr();
     int in2, rank;
 
-    if (!IS_SANECHAR(cn)) {
+    if (!Character(cn).sane()) {
         return 0;
     }
-    if (!IS_SANEITEM(in)) {
+    if (!Item(in).sane()) {
         return 0;
     }
 
@@ -815,7 +816,7 @@ int SoulstoneKind::use(Character c, Item it) const
         return 0;
     }
 
-    if (!IS_SANEITEM(in2)) {
+    if (!Item(in2).sane()) {
         return 0;
     }
 

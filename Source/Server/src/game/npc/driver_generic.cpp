@@ -23,7 +23,8 @@ int follow_driver(int cn, int co)
         return 0;
     }
 
-    if (!(IS_COMPANION(cn) && world.chars[cn].data[CHD_MASTER] == co) && !Character(cn).sees(Character(co))) {
+    if (!(Character(cn).is_companion() && world.chars[cn].data[CHD_MASTER] == co) &&
+        !Character(cn).sees(Character(co))) {
         return 0;
     }
 

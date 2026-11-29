@@ -199,12 +199,12 @@ int TombKind::use(Character c, Item it) const
         c.log(0,
               "This is %s's grave, not yours. "
               "You may only search it with %s permission.\n",
-              Character(owner)->name, HIS_HER(owner));
+              Character(owner)->name, Character(owner).his_her());
         if (body.active() && Character(owner)->x) {
             Character(owner).log(0,
                                  "%s just tried to search your grave. "
                                  "You must #ALLOW %s if you want %s to.\n",
-                                 c->name, c->name, HIM_HER(c.nr()));
+                                 c->name, c->name, Character(c.nr()).him_her());
         }
         return 0;
     }

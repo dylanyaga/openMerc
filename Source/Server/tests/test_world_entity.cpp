@@ -122,10 +122,6 @@ TEST_CASE("Character / Item handles agree with the records for the whole world")
         CHECK(c.pos() == world.chars[n].x + world.chars[n].y * MAPX);
         CHECK(c.active() == (world.chars[n].used == USE_ACTIVE));
         CHECK(c.is_companion() == (world.chars[n].temp == CT_COMPANION));
-        /* the IS_* macros are the methods now */
-        CHECK(IS_PLAYER(n) == c.is_player());
-        CHECK(IS_SANENPC(n) == !c.is_player());
-        CHECK(CHPOSM(n) == c.pos());
         checked++;
     }
     CHECK(checked > 1000);
@@ -133,9 +129,9 @@ TEST_CASE("Character / Item handles agree with the records for the whole world")
     Character none(0);
     CHECK_FALSE(none.sane());
     CHECK_FALSE(none.active());
-    CHECK_FALSE(IS_SANECHAR(MAXCHARS));
-    CHECK_FALSE(IS_SANEITEM(0));
-    CHECK(IS_SANEITEM(1));
+    CHECK_FALSE(Character(MAXCHARS).sane());
+    CHECK_FALSE(Item(0).sane());
+    CHECK(Item(1).sane());
 }
 
 TEST_CASE("Character: data()/set_data() and the named slots")
@@ -150,7 +146,7 @@ TEST_CASE("Character: data()/set_data() and the named slots")
     c.set_data(CHD_BANK, old);
     CHECK(v(c->x) == v(world.chars[1].x)); /* operator-> reaches the record */
     CHECK(std::string(c.he_she()) == (c.is_female() ? "she" : "he"));
-    CHECK(std::string(HIS_HER(1)) == c.his_her());
+    CHECK(std::string(Character(1).his_her()) == c.his_her());
 }
 
 TEST_CASE("Item handle: carried(), driver(), data()")
@@ -191,11 +187,9 @@ TEST_CASE("template handles: sane() is the IS_SANE*TEMPLATE range, the links fro
 
     for (int n : {-1, 0, 1, 2, MAXTCHARS - 1, MAXTCHARS, MAXTCHARS + 1, 70000}) {
         CHECK(CharTemplate(n).sane() == (n > 0 && n < MAXTCHARS));
-        CHECK(IS_SANECTEMPLATE(n) == (n > 0 && n < MAXTCHARS));
     }
     for (int n : {-1, 0, 1, 2, MAXTITEM - 1, MAXTITEM, MAXTITEM + 1, 70000}) {
         CHECK(ItemTemplate(n).sane() == (n > 0 && n < MAXTITEM));
-        CHECK(IS_SANEITEMPLATE(n) == (n > 0 && n < MAXTITEM));
     }
 
     int chars = 0, items = 0, used_ct = 0, used_it = 0;
@@ -330,7 +324,7 @@ TEST_CASE("Player / Npc / Corpse: every sane character is exactly one kind; the 
         CHECK((bool)p + (bool)np + (bool)b == 1);
         CHECK(bool(p) == c.is_player());
         CHECK(bool(b) == c.is_body());
-        CHECK(IS_SANENPC(n) == (bool(np) || bool(b))); /* the macro counts corpses as NPCs */
+        CHECK((c.sane() && !c.is_player()) == (bool(np) || bool(b))); /* the old IS_SANENPC: corpses count as NPCs */
         if (p) {
             CHECK(p == c);
             CHECK(Player::from(c).nr() == n);

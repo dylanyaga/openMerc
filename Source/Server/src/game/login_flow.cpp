@@ -533,7 +533,7 @@ void LoginFlow::log_out(Character who, int nr, int reason) const
 
         world.chars[cn].flags |= CF_SAVEME;
 
-        if (IS_BUILDING(cn)) {
+        if (Character(cn).is_building()) {
             god_build(cn, 0);
         }
 

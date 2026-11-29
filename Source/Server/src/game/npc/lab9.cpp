@@ -441,13 +441,13 @@ bool Riddles::hear(Character speaker, const char *text)
     const struct riddle *riddle;
 
     // is the speaker a player?
-    if (!IS_PLAYER(speaker.nr())) {
+    if (!Character(speaker.nr()).is_player()) {
         return false;
     }
 
     // does the riddler exist?
     riddler = speaker.data(CHD_RIDDLER);
-    if (!IS_SANENPC(riddler)) {
+    if (!(Character(riddler).sane() && !Character(riddler).is_player())) {
         speaker.set_data(CHD_RIDDLER, 0);
         return false;
     }

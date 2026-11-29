@@ -182,7 +182,7 @@ int Console::find_player(const char *name)
 {
     int co = Character::find(name).nr();
 
-    if (!co || !IS_SANEPLAYER(co)) {
+    if (!co || !(Character(co).sane() && Character(co).is_player())) {
         out("No player named %s.", name);
         return 0;
     }
@@ -355,7 +355,7 @@ int Console::find_char(const char *what)
     if (*what && strspn(what, "0123456789") == strlen(what)) /* all digits: a number */
     {
         co = atoi(what);
-        if (!IS_SANECHAR(co) || world.chars[co].used == USE_EMPTY) {
+        if (!Character(co).sane() || world.chars[co].used == USE_EMPTY) {
             out("No character %s.", what);
             return 0;
         }
@@ -384,7 +384,7 @@ void Console::cmd_info(const char *what)
     state = (world.chars[co].flags & CF_BODY)    ? "a body"
             : world.chars[co].used == USE_ACTIVE ? (world.chars[co].player ? "online" : "active")
                                                  : "offline";
-    if (IS_PLAYER(co)) {
+    if (Character(co).is_player()) {
         out("%s %s (%d), player, %s. Exp %s, %s to the next rank.", who_rank_name[Ranks::rank_of(pts)],
             world.chars[co].name, co, state, int2str(pts), int2str(Ranks::to_next(pts)));
     } else {
@@ -397,7 +397,7 @@ void Console::cmd_info(const char *what)
     out("  Gold %d.%02dG, bank %d.%02dG. Armor %d, weapon %d, alignment %d.", world.chars[co].gold / 100,
         world.chars[co].gold % 100, world.chars[co].data[CHD_BANK] / 100, world.chars[co].data[CHD_BANK] % 100,
         world.chars[co].armor, world.chars[co].weapon, world.chars[co].alignment);
-    if (IS_PLAYER(co)) {
+    if (Character(co).is_player()) {
         t = world.chars[co].total_online_time;
         out("  Deaths %d, saved by the gods %d. Online %ud %uh %um in all%s.", world.chars[co].data[CHD_DEATHS],
             world.chars[co].data[CHD_SAVED], t / (TICKS * 86400), t / (TICKS * 3600) % 24, t / (TICKS * 60) % 60,
@@ -423,7 +423,7 @@ void Console::cmd_find(const char *text)
     for (n = 1; n < MAXCHARS && found < 30; n++) {
         if (world.chars[n].used != USE_EMPTY && !(world.chars[n].flags & CF_BODY) &&
             strcasestr(world.chars[n].name, text)) {
-            out("  char %5d  %-20s %s%s at %d,%d", n, world.chars[n].name, IS_PLAYER(n) ? "player" : "NPC",
+            out("  char %5d  %-20s %s%s at %d,%d", n, world.chars[n].name, Character(n).is_player() ? "player" : "NPC",
                 world.chars[n].used == USE_ACTIVE && world.chars[n].player ? " (online)" : "", world.chars[n].x,
                 world.chars[n].y);
             found++;
@@ -470,7 +470,7 @@ void Console::cmd_ban(const char *what)
     if (!(co = find_char(what))) {
         return;
     }
-    if (!IS_PLAYER(co)) {
+    if (!Character(co).is_player()) {
         out("%s is not a player.", world.chars[co].name);
         return;
     }

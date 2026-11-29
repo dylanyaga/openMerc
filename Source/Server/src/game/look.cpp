@@ -81,7 +81,7 @@ void Character::look_at(Item it) const
 
         in2 = cn->citem;
         /* CS, 000208: Check for sane item */
-        if (IS_SANEITEM(in2)) {
+        if (Item(in2).sane()) {
             cn.log(1, " \n");
             cn.log(1, "You compare it with a %s:\n", Item(in2)->name);
             if (Item(in)->weapon[0] > Item(in2)->weapon[0]) {

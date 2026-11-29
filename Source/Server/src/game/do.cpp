@@ -370,7 +370,7 @@ void do_seen(int cn, char *cco)
         return;
     }
 
-    if (!IS_PLAYER(co)) {
+    if (!Character(co).is_player()) {
         Character(cn).log(0, "%s is not a player.\n", world.chars[co].name);
         return;
     }

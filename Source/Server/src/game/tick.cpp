@@ -47,7 +47,7 @@ void stone_gc(int cn, int mode)
     if (!(co = world.chars[cn].data[CHD_COMPANION])) {
         return;
     }
-    if (!IS_ACTIVECHAR(co)) {
+    if (!Character(co).active()) {
         return;
     }
     if (world.chars[co].data[CHD_MASTER] != cn) {
@@ -106,7 +106,7 @@ int check_valid(int cn)
         }
     }
 
-    if (IS_BUILDING(cn)) {
+    if (Character(cn).is_building()) {
         return 1;
     }
 
@@ -150,7 +150,7 @@ int check_valid(int cn)
     if ((world.chars[cn].flags & CF_STONED) && !(world.chars[cn].flags & CF_PLAYER)) {
         int co;
 
-        if (!(co = world.chars[cn].data[CHD_MASTER]) || !IS_ACTIVECHAR(co)) {
+        if (!(co = world.chars[cn].data[CHD_MASTER]) || !Character(co).active()) {
             world.chars[cn].flags &= ~CF_STONED;
             chlog(cn, "oops, stoned removed");
         }

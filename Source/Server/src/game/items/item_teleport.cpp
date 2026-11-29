@@ -66,7 +66,7 @@ void finish_laby_teleport(int cn, int nr, int exp)
 
 static int is_nolab_item(int in)
 {
-    if (!IS_SANEITEM(in)) {
+    if (!Item(in).sane()) {
         return 0;
     }
 

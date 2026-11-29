@@ -661,7 +661,7 @@ int GenericBrain::give(Character npc, Character giver, int in, int money)
 
         /* special for riddle givers */
         ar = npc.data(NPD_KNOWAREA);
-        if (IS_PLAYER(giver.nr()) && (ar >= RIDDLE_MIN_AREA) && (ar <= RIDDLE_MAX_AREA)) {
+        if (Character(giver.nr()).is_player() && (ar >= RIDDLE_MIN_AREA) && (ar <= RIDDLE_MAX_AREA)) {
             /* is this riddler asking someone else? */
             Character guesser = game().riddles.guesser(npc);
             if (guesser && guesser.nr() != giver.nr()) {
@@ -765,7 +765,7 @@ int count_uniques(int cn)
 {
     int n, in, cnt = 0;
 
-    if (IS_BUILDING(cn)) {
+    if (Character(cn).is_building()) {
         Character(cn).log(0, "Not in build mode.\n");
         return 0;
     }
@@ -853,7 +853,7 @@ int GenericBrain::see(Character npc, Character other)
             if (npc.data(n) && other.data(CHD_GROUP) == npc.data(n)) {
                 break;
             }
-            if (npc.data(n) == 65536 && (IS_PLAYER(other.nr()) || (other->temp == CT_COMPANION))) {
+            if (npc.data(n) == 65536 && (Character(other.nr()).is_player() || (other->temp == CT_COMPANION))) {
                 break;
             }
         }
@@ -1266,8 +1266,8 @@ int GenericBrain::companion_timeout(Character npc)
 
     // Count down master-no-see timer for player ghost companions
     if (npc->temp == CT_COMPANION && npc.data(NPD_DIEAT) == 0) {
-        co = npc.data(CHD_MASTER);                                             // master
-        if (!IS_SANECHAR(co) || Character(co).data(CHD_COMPANION) != npc.nr()) // mismatch
+        co = npc.data(CHD_MASTER);                                                  // master
+        if (!Character(co).sane() || Character(co).data(CHD_COMPANION) != npc.nr()) // mismatch
         {
             chlog(npc.nr(), "killed for bad master(%d)", co);
             die_companion(npc.nr());

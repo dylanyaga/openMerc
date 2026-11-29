@@ -466,11 +466,11 @@ void ViewSync::send_changes(Connection &c)
 
         for (n = 0; n < 40; n++) {
             if (cpl->item[n] != (in = world.chars[cn].item[n]) ||
-                (!IS_BUILDING(cn) && world.items[in].flags & IF_UPDATE)) {
+                (!Character(cn).is_building() && world.items[in].flags & IF_UPDATE)) {
                 buf[0] = SV_SETCHAR_ITEM;
                 put_u32(buf + 1, n);
                 if (in) {
-                    if (IS_BUILDING(cn)) {
+                    if (Character(cn).is_building()) {
                         if (in & 0x40000000) {
                             switch (in & 0xfffffff) {
                             case MF_MOVEBLOCK:
@@ -586,7 +586,7 @@ void ViewSync::send_changes(Connection &c)
         }
 
         if (cpl->citem != (in = world.chars[cn].citem) ||
-            (!IS_BUILDING(cn) && !(in & 0x80000000) && world.items[in].flags & IF_UPDATE)) {
+            (!Character(cn).is_building() && !(in & 0x80000000) && world.items[in].flags & IF_UPDATE)) {
             buf[0] = SV_SETCHAR_OBJ;
             if (in & 0x80000000) {
                 if ((in & 0x7fffffff) > 999999) {
@@ -606,7 +606,7 @@ void ViewSync::send_changes(Connection &c)
                 }
                 put_s16(buf + 3, 0);
             } else if (in) {
-                if (IS_BUILDING(cn)) {
+                if (Character(cn).is_building()) {
                     put_s16(buf + 1, 46);
                     put_s16(buf + 3, 0);
                 } else {
@@ -1035,7 +1035,7 @@ void ViewSync::update_complete(Connection &c)
         do_all = 1;
     }
 
-    if (IS_BUILDING(cn)) {
+    if (Character(cn).is_building()) {
         do_all = 1;
     }
 
@@ -1127,7 +1127,7 @@ void ViewSync::update_complete(Connection &c)
                 smap[n].flags |= INFRARED;
             }
 
-            if (IS_BUILDING(cn)) {
+            if (Character(cn).is_building()) {
                 smap[n].flags2 = (unsigned int)world.map[m].flags;
             } else {
                 smap[n].flags2 = 0;
@@ -1290,7 +1290,7 @@ void ViewSync::update_fast(Connection &c)
         do_all = 1;
     }
 
-    if (IS_BUILDING(cn)) {
+    if (Character(cn).is_building()) {
         do_all = 1;
     }
 
@@ -1381,7 +1381,7 @@ void ViewSync::update_fast(Connection &c)
                 smap[n].flags |= INFRARED;
             }
 
-            if (IS_BUILDING(cn)) {
+            if (Character(cn).is_building()) {
                 smap[n].flags2 = (unsigned int)world.map[m].flags;
             }
 

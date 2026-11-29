@@ -29,7 +29,7 @@ int ShrineKind::use(Character c, Item it) const
         return 0;
     }
 
-    if (IS_SANEITEM(in2) && (strcmp(Item(in2)->description, "ONE FIRE POINT") == 0 ||
+    if (Item(in2).sane() && (strcmp(Item(in2)->description, "ONE FIRE POINT") == 0 ||
                              strcmp(Item(in2)->description, "ONE FAKE POINT") == 0)) {
         int better = 0, worse = 0, equal = 0, bestval = 0, bestcn = 0, bestcount = 0;
 
@@ -44,10 +44,10 @@ int ShrineKind::use(Character c, Item it) const
         c->citem = 0;
 
         for (m = 1; m < MAXCHARS; m++) {
-            if (!IS_USEDCHAR(m)) {
+            if (!Character(m).used()) {
                 continue;
             }
-            if (!IS_SANEPLAYER(m)) {
+            if (!(Character(m).sane() && Character(m).is_player())) {
                 continue;
             }
             if (!Character(m).data(CHD_FIREPOINTS)) {
@@ -85,10 +85,10 @@ int ShrineKind::use(Character c, Item it) const
             c.log(1, "First place is shared by %d players, all with %d fire points:\n", bestcount, bestval);
             c.log(1, " \n");
             for (m = 1; m < MAXCHARS; m++) {
-                if (!IS_USEDCHAR(m)) {
+                if (!Character(m).used()) {
                     continue;
                 }
-                if (!IS_SANEPLAYER(m)) {
+                if (!(Character(m).sane() && Character(m).is_player())) {
                     continue;
                 }
                 if (!Character(m).data(CHD_FIREPOINTS)) {

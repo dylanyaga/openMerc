@@ -45,7 +45,7 @@ src/game/do.cpp items 1
 src/game/do.cpp map 1
 src/game/do.cpp intcn 10
 src/game/global_tick.cpp chars 12
-src/game/god/god.cpp chars 739
+src/game/god/god.cpp chars 738
 src/game/god/god.cpp items 33
 src/game/god/god.cpp intcn 71
 src/game/god/god.cpp static 3

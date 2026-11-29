@@ -16,61 +16,9 @@
 // Convert (x,y) coordinates to absolute position
 #define XY2M(x, y) ((x) + (y) * MAPX)
 
-/*
- * The IS_* checks below are the entity handles' methods (entity.h); new
- * code should use Character / Item directly. Each argument is evaluated
- * once.
- */
+/* (The IS_*, HE_SHE..., CHPOSM wrappers are gone: use the entity handles,
+   core/entity.h: Character(cn).is_player(), Item(in).sane(), ...) */
 #include "core/entity.h"
-
-/* *** ITEMS *** */
-// Use flag check on a STRUCTURE ELEMENT (works for characters too)
-#define IS_USED(x) ((x).used != USE_EMPTY)
-
-#define IS_SANEITEM(in)     (ItemId((int)(in)).sane())
-#define IS_USEDITEM(in)     (Item((int)(in)).used())
-#define IS_SANEUSEDITEM(in) (Item((int)(in)).sane_used())
-
-/* *** TEMPLATES *** */
-// Sanity checks on item templates
-#define IS_SANEITEMPLATE(tn) (ItemTemplateId((int)(tn)).sane())
-#define IS_SANECTEMPLATE(tn) (CharTemplateId((int)(tn)).sane())
-
-/* *** CHARACTERS *** */
-#define CHPOSM(cn) (Character((int)(cn)).pos())
-
-#define IS_SANECHAR(cn)     (CharId((int)(cn)).sane())
-#define IS_LIVINGCHAR(cn)   (Character((int)(cn)).living())
-#define IS_ACTIVECHAR(cn)   (Character((int)(cn)).active())
-#define IS_USEDCHAR(cn)     (Character((int)(cn)).used())
-#define IS_SANEUSEDCHAR(cn) (Character((int)(cn)).sane_used())
-
-#define IS_PLAYER(cn)          (Character((int)(cn)).is_player())
-#define IS_STAFF(cn)           (Character((int)(cn)).is_staff())
-#define IS_GOD(cn)             (Character((int)(cn)).is_god())
-#define IS_USURP(cn)           (Character((int)(cn)).is_usurp())
-#define IS_IMP(cn)             (Character((int)(cn)).is_imp())
-#define IS_QM(cn)              (Character((int)(cn)).is_qm())
-#define IS_IGNORING_SPELLS(cn) (Character((int)(cn)).is_ignoring_spells())
-#define IS_CCP(cn)             (Character((int)(cn)).is_ccp())
-#define IS_BUILDING(cn)        (Character((int)(cn)).is_building())
-#define IS_COMPANION(cn)       (Character((int)(cn)).is_companion())
-#define IS_INVISIBLE(cn)       (Character((int)(cn)).is_invisible())
-#define IS_PURPLE(cn)          (Character((int)(cn)).is_purple())
-#define IS_FEMALE(cn)          (Character((int)(cn)).is_female())
-#define HE_SHE(cn)             (Character((int)(cn)).he_she())
-#define HE_SHE_CAPITAL(cn)     (Character((int)(cn)).he_she_capital())
-#define HIS_HER(cn)            (Character((int)(cn)).his_her())
-#define HIM_HER(cn)            (Character((int)(cn)).him_her())
-
-// with sanity check
-#define IS_SANEPLAYER(cn) (Character((int)(cn)).sane() && Character((int)(cn)).is_player())
-#define IS_SANESTAFF(cn)  (Character((int)(cn)).sane() && Character((int)(cn)).is_staff())
-#define IS_SANEGOD(cn)    (Character((int)(cn)).sane() && Character((int)(cn)).is_god())
-#define IS_SANEUSURP(cn)  (Character((int)(cn)).sane() && Character((int)(cn)).is_usurp())
-// IS_SANENPC is derived. No IS_NPC because of... logic.
-#define IS_SANENPC(cn) (Character((int)(cn)).sane() && !Character((int)(cn)).is_player())
-#define IS_SANECCP(cn) (Character((int)(cn)).sane() && Character((int)(cn)).is_ccp())
 
 /* *** SKILLS *** */
 

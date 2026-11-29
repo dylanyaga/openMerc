@@ -1024,7 +1024,7 @@ int CurseSpell::cast(Character c, Character target, int power) const
         target.log(0, "You have been cursed.\n");
     }
     c.log(1, "%s was cursed.\n", target->name);
-    if (!IS_IGNORING_SPELLS(target.nr())) {
+    if (!Character(target.nr()).is_ignoring_spells()) {
         target.notify(NT_GOTHIT, c.nr(), 0, 0, 0);
     }
     c.notify(NT_DIDHIT, target.nr(), 0, 0, 0);
@@ -1606,7 +1606,7 @@ int StunSpell::cast(Character c, Character target, int power) const
         target.log(0, "You have been stunned.\n");
     }
     c.log(1, "%s was stunned.\n", target->reference);
-    if (!IS_IGNORING_SPELLS(target.nr())) {
+    if (!Character(target.nr()).is_ignoring_spells()) {
         target.notify(NT_GOTHIT, c.nr(), 0, 0, 0);
     }
     c.notify(NT_DIDHIT, target.nr(), 0, 0, 0);
@@ -1839,7 +1839,7 @@ void GhostSpell::use(Character c) const
 {
     int n, base = 0, tmp, pts = 0, z, m, idx;
 
-    if (IS_BUILDING(c.nr())) {
+    if (Character(c.nr()).is_building()) {
         c.log(0, "Not in build mode.\n");
         return;
     }

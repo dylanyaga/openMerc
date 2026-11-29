@@ -566,7 +566,8 @@ void Character::regenerate() const
                     } else {
                         int co;
 
-                        if (c->temp == CT_COMPANION && (co = c->data[CHD_MASTER]) && IS_SANEPLAYER(co) &&
+                        if (c->temp == CT_COMPANION && (co = c->data[CHD_MASTER]) &&
+                            (Character(co).sane() && Character(co).is_player()) &&
                             (it->temp == SK_BLESS || it->temp == SK_PROTECT || it->temp == SK_ENHANCE)) {
                             do_sayx(nr(), "My spell %s is running out, %s.", it->name, Character(co)->name);
                         }

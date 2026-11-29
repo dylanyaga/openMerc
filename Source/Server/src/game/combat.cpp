@@ -126,7 +126,7 @@ void Character::die(Character cn) const
     // cleanup for ghost companions
     if (co->temp == CT_COMPANION) {
         cc = co->data[CHD_MASTER];
-        if (IS_SANECHAR(cc) && (Character(cc)->data[CHD_COMPANION] == co.nr())) {
+        if (Character(cc).sane() && (Character(cc)->data[CHD_COMPANION] == co.nr())) {
             Character(cc)->data[CHD_COMPANION] = 0;
         }
         co->data[CHD_MASTER] = 0;
@@ -458,7 +458,7 @@ void Character::die(Character cn) const
 
             c2 = co->data[CHD_USURP];
 
-            if (IS_SANECHAR(c2)) {
+            if (Character(c2).sane()) {
                 nr = co->player;
 
                 Character(c2)->player = nr;
@@ -510,7 +510,7 @@ void Character::die(Character cn) const
             Item(in)->used = USE_EMPTY; // destroy spells all the time
         }
         // if killer is a player, check for special items in grave
-        if (IS_SANEPLAYER(cn.nr())) {
+        if (Character(cn.nr()).sane() && Character(cn.nr()).is_player()) {
             cn.sense_corpse(co, "You notice %s tumble into the grave of your victim.\n");
         }
         co.update();
@@ -1111,7 +1111,7 @@ bool Character::may_attack(Character co, bool msg) const
     Character cn = *this;
     int m1, m2;
 
-    if (!IS_SANECHAR(cn.nr()) || !IS_SANECHAR(co.nr())) {
+    if (!Character(cn.nr()).sane() || !Character(co.nr()).sane()) {
         return 1;
     }
 
@@ -1126,15 +1126,15 @@ bool Character::may_attack(Character co, bool msg) const
     }
 
     // player GC? act as if he would try to attack the master of the GC instead
-    if (IS_COMPANION(cn.nr()) && cn->data[NPD_DIEAT] == 0) {
+    if (Character(cn.nr()).is_companion() && cn->data[NPD_DIEAT] == 0) {
         cn = Character(cn->data[CHD_MASTER]);
-        if (!IS_SANECHAR(cn.nr())) {
+        if (!Character(cn.nr()).sane()) {
             return 1; // um, lets him try to kill this GC - it's got bad values anway
         }
     }
 
     // NPCs may attack anyone, anywhere
-    if (!IS_PLAYER(cn.nr())) {
+    if (!Character(cn.nr()).is_player()) {
         return 1;
     }
 
@@ -1149,15 +1149,15 @@ bool Character::may_attack(Character co, bool msg) const
     }
 
     // player GC? act as if he would try to attack the master of the GC instead
-    if (IS_COMPANION(co.nr()) && co->data[NPD_DIEAT] == 0) {
+    if (Character(co.nr()).is_companion() && co->data[NPD_DIEAT] == 0) {
         co = Character(co->data[CHD_MASTER]);
-        if (!IS_SANECHAR(co.nr())) {
+        if (!Character(co.nr()).sane()) {
             return 1; // um, lets him try to kill this GC - it's got bad values anway
         }
     }
 
     // Check for plr-npc (OK)
-    if (!IS_PLAYER(cn.nr()) || !IS_PLAYER(co.nr())) {
+    if (!Character(cn.nr()).is_player() || !Character(co.nr()).is_player()) {
         return 1;
     }
 
@@ -1167,7 +1167,7 @@ bool Character::may_attack(Character co, bool msg) const
     }
 
     // Check if aggressor is purple
-    if (!IS_PURPLE(cn.nr())) {
+    if (!Character(cn.nr()).is_purple()) {
         if (msg) {
             cn.log(0, "You can't attack other players! You're not a follower of the Purple One.\n");
         }
@@ -1175,10 +1175,10 @@ bool Character::may_attack(Character co, bool msg) const
     }
 
     // Check if victim is purple
-    if (!IS_PURPLE(co.nr())) {
+    if (!Character(co.nr()).is_purple()) {
         if (msg) {
             cn.log(0, "You can't attack %s! %s's not a follower of the Purple One.\n", co->name,
-                   IS_FEMALE(co.nr()) ? "She" : "He");
+                   Character(co.nr()).is_female() ? "She" : "He");
         }
         return 0;
     }
@@ -1224,7 +1224,7 @@ void Character::check_new_level() const
     Character cn = *this;
     int hp = 0, end = 0, mana = 0, diff, rank, temp, n;
 
-    if (!IS_PLAYER(cn.nr())) {
+    if (!Character(cn.nr()).is_player()) {
         return;
     }
 
@@ -1299,26 +1299,26 @@ void Character::remember_pvp(Character co) const
         return; // Arena attacks don't count
     }
     /* Substitute masters for companions, some sanity checks */
-    if (!IS_SANEUSEDCHAR(cn.nr())) {
+    if (!Character(cn.nr()).sane_used()) {
         return;
     }
-    if (IS_COMPANION(cn.nr())) {
+    if (Character(cn.nr()).is_companion()) {
         cn = Character(cn->data[CHD_MASTER]);
     }
-    if (!IS_SANEPLAYER(cn.nr())) {
+    if (!(Character(cn.nr()).sane() && Character(cn.nr()).is_player())) {
         return;
     }
-    if (!IS_PURPLE(cn.nr())) {
+    if (!Character(cn.nr()).is_purple()) {
         return;
     }
 
-    if (!IS_SANEUSEDCHAR(co.nr())) {
+    if (!Character(co.nr()).sane_used()) {
         return;
     }
-    if (IS_COMPANION(co.nr())) {
+    if (Character(co.nr()).is_companion()) {
         co = Character(co->data[CHD_MASTER]);
     }
-    if (!IS_SANEPLAYER(co.nr())) {
+    if (!(Character(co.nr()).sane() && Character(co.nr()).is_player())) {
         return;
     }
 

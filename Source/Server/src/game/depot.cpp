@@ -223,7 +223,7 @@ void Depot::show(Character cn) const
     put_u8(buf + 5, 1);
 
     // CS, 000205: Check for sane item (not money)
-    if (IS_SANEITEM(in = cn->citem)) {
+    if (Item(in = cn->citem).sane()) {
         pr = TICKS * cost(Item(in));
     } else {
         pr = 0;

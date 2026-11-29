@@ -81,7 +81,7 @@ void chlog(int cn, const char *format, ...)
 
     name = world.chars[cn].name;
 
-    if ((co = world.chars[cn].data[CHD_USURP]) && IS_SANECHAR(co) && IS_PLAYER(co)) {
+    if ((co = world.chars[cn].data[CHD_USURP]) && Character(co).sane() && Character(co).is_player()) {
         usurp = world.chars[co].name;
     }
 
@@ -172,10 +172,10 @@ void tmplabcheck(int in)
 {
     int cn;
 
-    // carried by a player? (was "!(cn = ...) | !IS_SANEPLAYER(cn)", which read
+    // carried by a player? (was "!(cn = ...) | !(Character(cn).sane() && Character(cn).is_player())", which read
     // cn unsequenced against the assignment; the assignment comes first now)
     cn = world.items[in].carried;
-    if (!cn || !IS_SANEPLAYER(cn)) {
+    if (!cn || !(Character(cn).sane() && Character(cn).is_player())) {
         return;
     }
 

@@ -53,7 +53,7 @@ Item Item::create(int temp)
     int n, m;
     unsigned long long prof;
 
-    if (!IS_SANEITEMPLATE(temp)) {
+    if (!ItemTemplate(temp).sane()) {
         return Item();
     }
 

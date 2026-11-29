@@ -249,7 +249,7 @@ void ItemTicker::age_carried(Character c)
     int &clock4 = carried_clock;
     int must_update = 0;
 
-    if (IS_BUILDING(cn)) {
+    if (Character(cn).is_building()) {
         return;
     }
 
@@ -621,7 +621,7 @@ void ItemTicker::sweep(void)
         }
 
         if ((cn = world.items[n].carried) != 0) {
-            if (IS_SANECHAR(cn) && world.chars[cn].used) {
+            if (Character(cn).sane() && world.chars[cn].used) {
                 for (z = 0; z < 40; z++) {
                     if (world.chars[cn].item[z] == (unsigned int)n) {
                         break;

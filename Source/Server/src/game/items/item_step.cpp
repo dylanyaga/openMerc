@@ -169,7 +169,7 @@ int Lab13Gate2Kind::step(Character c, Item it) const
 {
     int x, y, co, n, flag = 0, in2;
 
-    if (!IS_PLAYER(c.nr())) {
+    if (!Character(c.nr()).is_player()) {
         return -1;
     }
 

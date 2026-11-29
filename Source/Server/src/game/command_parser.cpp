@@ -125,7 +125,7 @@ static void cmd_turn(Connection &c)
 
     cn = c.usnr;
 
-    if (IS_BUILDING(cn) && x < MAPX && y < MAPY) { // the tile's values, if it is on the map
+    if (Character(cn).is_building() && x < MAPX && y < MAPY) { // the tile's values, if it is on the map
         Character(cn).log(3, "x=%d, y=%d, m=%d,light=%d, indoors=%lld, dlight=%d.\n", x, y, x + y * MAPX,
                           world.map[x + y * MAPX].light, world.map[x + y * MAPX].flags & MF_INDOORS,
                           world.map[x + y * MAPX].dlight);
@@ -173,7 +173,7 @@ static void cmd_inv(Connection &c)
 
         tmp = world.chars[cn].item[n];
 
-        if (IS_SANEITEM(tmp) && world.items[tmp].temp == IT_LAGSCROLL) {
+        if (Item(tmp).sane() && world.items[tmp].temp == IT_LAGSCROLL) {
             return;
         }
 
@@ -186,7 +186,7 @@ static void cmd_inv(Connection &c)
             world.chars[cn].citem = 0;
             return;
         } else {
-            if (!IS_BUILDING(cn)) {
+            if (!Character(cn).is_building()) {
                 world.chars[cn].item[n] = world.chars[cn].citem;
             } else {
                 world.chars[cn].misc_action = DR_SINGLEBUILD;
@@ -198,7 +198,7 @@ static void cmd_inv(Connection &c)
     }
     if (what == 1) // big inventory
     {
-        if (world.chars[cn].stunned || IS_BUILDING(cn)) { // build mode: the hand holds no item
+        if (world.chars[cn].stunned || Character(cn).is_building()) { // build mode: the hand holds no item
             return;
         }
 
@@ -226,7 +226,7 @@ static void cmd_inv(Connection &c)
         return;
     }
     if (what == 5) {
-        if (n < 0 || n > 19 || IS_BUILDING(cn)) {
+        if (n < 0 || n > 19 || Character(cn).is_building()) {
             return; // sanity check
         }
         world.chars[cn].use_nr = n;
@@ -234,7 +234,7 @@ static void cmd_inv(Connection &c)
         return;
     }
     if (what == 6) {
-        if (n < 0 || n > 39 || IS_BUILDING(cn)) {
+        if (n < 0 || n > 39 || Character(cn).is_building()) {
             return; // sanity check
         }
         world.chars[cn].use_nr = n + 20;
@@ -242,7 +242,7 @@ static void cmd_inv(Connection &c)
         return;
     }
     if (what == 7) {
-        if (n < 0 || n > 19 || IS_BUILDING(cn)) {
+        if (n < 0 || n > 19 || Character(cn).is_building()) {
             return; // sanity check
         }
         if ((in = world.chars[cn].worn[n]) != 0) {
@@ -251,7 +251,7 @@ static void cmd_inv(Connection &c)
         return;
     }
     if (what == 8) {
-        if (n < 0 || n > 39 || IS_BUILDING(cn)) {
+        if (n < 0 || n > 39 || Character(cn).is_building()) {
             return; // sanity check
         }
         if ((in = world.chars[cn].item[n]) != 0) {
@@ -273,7 +273,7 @@ static void cmd_inv_look(Connection &c)
     if (n < 0 || n > 39) {
         return; // sanity check
     }
-    if (IS_BUILDING(cn)) {
+    if (Character(cn).is_building()) {
         world.chars[cn].citem = world.chars[cn].item[n];
         Character(cn).log(3, "Area mode\n");
         world.chars[cn].misc_action = DR_AREABUILD1;
@@ -313,7 +313,7 @@ static void cmd_drop(Connection &c)
 
     cn = c.usnr;
 
-    if (IS_BUILDING(cn)) {
+    if (Character(cn).is_building()) {
         if (world.chars[cn].misc_action == DR_AREABUILD2) {
             Character(cn).log(3, "Areaend: %d,%d\n", x, y);
             xs = x;
@@ -389,7 +389,7 @@ static void cmd_pickup(Connection &c)
 
     cn = c.usnr;
 
-    if (IS_BUILDING(cn)) {
+    if (Character(cn).is_building()) {
         game().builder.remove(x, y);
         return;
     }
@@ -468,7 +468,7 @@ static void cmd_shop(Connection &c)
 
     cn = c.usnr;
 
-    if (IS_BUILDING(cn)) { // the hand holds a build marker or template, not an item
+    if (Character(cn).is_building()) { // the hand holds a build marker or template, not an item
         return;
     }
 
@@ -761,7 +761,7 @@ static void cmd_setuser(Connection &c)
             Character(cn).log(0, "The description you entered for your character %s, so it has been rejected.\n",
                               reason);
             sprintf(world.chars[cn].description, "%s is %s. %s looks somewhat nondescript.", world.chars[cn].name,
-                    race_name, HE_SHE_CAPITAL(cn));
+                    race_name, Character(cn).he_she_capital());
         }
 
         Character(cn).log(1, "Account data received.\n");

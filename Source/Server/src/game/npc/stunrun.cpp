@@ -229,7 +229,7 @@ int StunrunBrain::high(Character npc) const
     npc.set_data(NPD_NOSLEEP, TICKS * 60);
 
     for (n = 0; n < 20; n++) {
-        if ((co = npc.data(n)) && IS_SANECHAR(co)) {
+        if ((co = npc.data(n)) && Character(co).sane()) {
             if (Character(co).data(CHD_GROUP) == npc.data(CHD_GROUP)) {
                 seen[maxseen].co = co;
                 seen[maxseen].dist = npc_dist(npc.nr(), co);
@@ -268,7 +268,7 @@ int StunrunBrain::high(Character npc) const
     }
 
     for (n = 30; n < 35; n++) {
-        if ((co = npc.data(n)) && IS_SANECHAR(co)) {
+        if ((co = npc.data(n)) && Character(co).sane()) {
             for (m = 0; m < maxseen; m++) {
                 if (seen[m].co == co) {
                     if (Character(co).data(CHD_GROUP) == npc.data(CHD_GROUP)) {
@@ -286,7 +286,7 @@ int StunrunBrain::high(Character npc) const
         }
     }
 
-    if ((co = npc.data(SR_ATTACKER)) && IS_SANECHAR(co)) {
+    if ((co = npc.data(SR_ATTACKER)) && Character(co).sane()) {
         flee += 5; // we dont like infights, try to flee if attacked
         for (m = 0; m < maxseen; m++) {
             if (seen[m].co == co) {

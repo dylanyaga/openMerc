@@ -20,6 +20,10 @@ Working folder for the graphics pipeline upgrade.
   be identical byte for byte. `extract_sprites` on its own unpacks a package
   (gx00 as 24-bit BMPs expanded from RGB565, pnglib byte for byte).
 - `tools/convert_png.py` converts `Base/` into 8-bit RGBA PNGs in `Converted/`,
-  keeping each file's name and folder. Magenta becomes transparent, and the
-  premultiplied 3ds Max alpha becomes straight alpha, the same way `render.c`
-  handles them. The docstring has the exact rules.
+  keeping each file's name and folder. Every result has plain (straight)
+  alpha and looks the way the game should draw it: magenta becomes
+  transparent, the premultiplied 3ds Max character renders are divided by
+  alpha as `render.c` does, and the plain-alpha effect sprites are kept as
+  they are (the client's divide gives them a pale halo, a bug the converted
+  files leave out). The docstring has the exact rules. Once the client loads
+  these files, its divide by alpha can go.

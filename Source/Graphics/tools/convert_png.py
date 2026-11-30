@@ -2,8 +2,9 @@
 """Converts the extracted graphics (Base/) into 8-bit RGBA PNGs (Converted/).
 
 Every file keeps its name (only the extension becomes .png) and its folder
-(gx00/, pnglib/, pnglib_drafts/, loose/). Transparency follows the client's renderer
-(Source/Client/src/gfx/render.c), so each PNG shows what the game draws:
+(gx00/, pnglib/, pnglib_drafts/, loose/). Transparency follows the client's
+renderer (Source/Client/src/gfx/render.c), minus its bugs, so each PNG shows
+what the game should draw:
 
   * .bmp and RGB .png: the colour key is magenta as the 16-bit renderer sees
     it (RGB565 0xF81F: R >= 248, G < 4, B >= 248) -> alpha 0. The packer
@@ -12,9 +13,18 @@ Every file keeps its name (only the extension becomes .png) and its folder
     render_load_png itself only takes R > 250, G < 5, B > 250, but seven
     loose PNGs (17063, 17067-17072, 18000; the game doesn't ship them) use
     the RGB565-rounded 248,0,248 as their magenta.
-  * RGBA .png: these came out of 3ds Max premultiplied (colour already mixed
-    with black); render_load_png divides by alpha (min(255, c * 255 / a)).
-    The same is done here, so the result is ordinary straight alpha.
+  * RGBA .png: two kinds, told apart per sprite. The 3ds Max character
+    renders (pnglib 32xxx-34xxx) store colour premultiplied (already mixed
+    with black); for them the colour is divided by alpha, as render_load_png
+    does (min(255, c * 255 / a)). The effect sprites (16986-17049) and the
+    January drafts store plain (straight) alpha and are kept as they are; the
+    client divides those too, which gives them a pale halo in the game (a bug,
+    not part of the art). The test: in a premultiplied image colour can't
+    exceed alpha, and the 95th percentile of max(R,G,B)/alpha over the
+    partly transparent pixels is <= 2.3 for every character render and >= 4.5
+    for every plain one; the threshold is 3.
+    The result is ordinary straight alpha everywhere, so the client's divide
+    can go once it loads these.
 
 Fully transparent pixels get RGB 0 (no magenta fringes when scaled later).
 The PNGs are lossless; nothing is resampled.
@@ -30,14 +40,27 @@ import numpy as np
 from PIL import Image
 
 
+PREMULTIPLIED_MAX = 3.0
+
+
+def premultiplied(rgba):
+    """Is the colour stored premultiplied by alpha? (see the docstring)"""
+    part = (rgba[..., 3] > 0) & (rgba[..., 3] < 255)
+    if not part.any():
+        return False  # no partly transparent pixel: both readings agree
+    ratio = rgba[..., :3].max(axis=2)[part] / rgba[..., 3][part]
+    return np.percentile(ratio, 95) <= PREMULTIPLIED_MAX
+
+
 def convert(src, dst):
     im = Image.open(src)
     im.load()
     if im.format == "PNG" and im.mode in ("RGBA", "LA") or (im.mode == "P" and "transparency" in im.info):
         a = np.asarray(im.convert("RGBA")).astype(np.uint32)
         rgb, alpha = a[..., :3], a[..., 3:4]
-        safe = np.maximum(alpha, 1)
-        rgb = np.where(alpha > 0, np.minimum(255, rgb * 255 // safe), rgb)
+        if premultiplied(a):
+            safe = np.maximum(alpha, 1)
+            rgb = np.where(alpha > 0, np.minimum(255, rgb * 255 // safe), rgb)
         out = np.concatenate([rgb, alpha], axis=2)
     else:
         rgb = np.asarray(im.convert("RGB")).astype(np.uint32)

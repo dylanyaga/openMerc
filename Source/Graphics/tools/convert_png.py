@@ -2,11 +2,13 @@
 """Converts the extracted graphics (Base/) into 8-bit RGBA PNGs (Converted/).
 
 Every file keeps its name (only the extension becomes .png) and its folder
-(gx00/, pnglib/, loose/). Transparency follows the client's renderer
+(gx00/, pnglib/, pnglib_drafts/, loose/). Transparency follows the client's renderer
 (Source/Client/src/gfx/render.c), so each PNG shows what the game draws:
 
   * .bmp and RGB .png: the colour key is magenta as the 16-bit renderer sees
-    it (RGB565 0xF81F: R >= 248, G < 4, B >= 248) -> alpha 0. For RGB .png,
+    it (RGB565 0xF81F: R >= 248, G < 4, B >= 248) -> alpha 0. The packer
+    reduced the 24-bit source BMPs to RGB565 before the game compared, so
+    this is exactly the set of pixels the game left out. For RGB .png,
     render_load_png itself only takes R > 250, G < 5, B > 250, but seven
     loose PNGs (17063, 17067-17072, 18000; the game doesn't ship them) use
     the RGB565-rounded 248,0,248 as their magenta.

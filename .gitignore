@@ -21,3 +21,25 @@ handoff.md
 
 # the pinned clang-format (Source/tools/clang-format installs it)
 Source/.tools/
+
+# md files are local only (user 2026-12-02), except the ones already committed
+*.md
+*.MD
+!Source/Server/site/pages/*.md
+!/HELP.md
+!/NEWS.md
+!/README.md
+!/Resources/Readme.md
+!/Source/Client/README.MD
+!/Source/Client/res/textures/README.md
+!/Source/Client/tests/screens/README.md
+!/Source/Client/third_party/README.md
+!/Source/Graphics/README.md
+!/Source/Server/LICENSE.MD
+!/Source/Server/README.MD
+!/Source/Server/content/README.md
+!/Source/Server/tests/README.md
+!/Source/third_party/doctest/README.md
+!/Source/third_party/httplib/README.md
+!/Source/third_party/sqlite/README.md
+!/docs/original-notes/README.md

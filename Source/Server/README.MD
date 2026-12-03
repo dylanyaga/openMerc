@@ -36,6 +36,7 @@ or `--data-dir DIR`, or `$MERC_DATA_DIR` (so e.g. `export MERC_DATA_DIR=/home/me
 | `import-dat [dir]` | replace the world in `world.db` by an old world's seven `.dat` files (default `.dat/`; also an old checkpoint from before the database) and its `banlist.dat` |
 | `dump-content [dir]`, `load-content [dir]` | the templates, placed items and map as text files (`content/`, committed), and back |
 | `migrate` | create `world.db` or bring its schema up to date (`serve` does it too) |
+| `api <path>` | print what the web API answers for a path (`status`, `who`, `top`, `char/<n>`, ...) on this world, without a running server |
 | `admin-user ...` | the web admin accounts (see below) |
 | `completion bash` | a bash completion script: `source <(merc-server completion bash)` (`make install` installs it) |
 | `restore [list\|<checkpoint>]` | put the newest (or a named) checkpoint back as `world.db` (server stopped; the replaced one is kept); `list` shows them |
@@ -111,6 +112,11 @@ creates `server.conf` from it if there is none. Currently:
 * `export_dir`: where the god command `#save <player>` exports a player's login file
   (`<name>.moa`, the file the client opens with "Load") for account recovery.
   Default `.save`; created if missing.
+* `db_file` (`world.db`): the database, relative to the server's directory.
+* `web_port` / `web_bind` / `web_root` / `web_timeout_ms` (8080 / `127.0.0.1` / `web` / 3000):
+  the web port for the site, the API and the admin app (0 = off; keep `127.0.0.1` unless the
+  proxy is elsewhere), the folder of the built site, and how long an API request may wait for
+  the game loop before it gets a 503.
 * `snapshot_seconds` (10): how often the world is saved to `world.db` (only what changed, in one
   transaction; a login, logout, trade or admin edit saves within a second anyway).
 * `checkpoint_minutes` / `checkpoint_keep` / `checkpoint_dir` (15 / 4 / `.checkpoint`): backups of
@@ -167,9 +173,11 @@ session. They work on temporary copies of the test world (`make testworld`: the 
 from `content/` after ten simulated minutes). `make test-asan` runs them under
 AddressSanitizer. The client has its own `make test` (Source/Client).
 
-`make check` runs everything to do before a commit: the unit tests, the golden run (the game
-still behaves exactly like the original server), the on-disk layout check and a real login
-over the network (also under AddressSanitizer) and the code style. It needs gdb and python3. See
+`make check` runs everything to do before a commit, side by side: the unit tests (each case
+alone, then in shuffled groups), both golden runs (the game still behaves exactly like the
+original server), the on-disk layout check, the web API, site and admin app against recorded
+answers, a real login over the network (also under AddressSanitizer), the code style and the
+ratchet (no new raw record access). It needs gdb and python3. See
 [tests/README.md](tests/README.md).
 
 The code style (K&R braces, 4 spaces, 120 columns) is in `Source/.clang-format`. `make format`

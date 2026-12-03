@@ -6,7 +6,7 @@
   * `merc2gfxdat.zip`
 * Original Graphics Assets
   * `merc2gfxsrc.zip`
-* Original Soud Effects Data
+* Original Sound Effects Data
   * `merc2sfx.zip`
 
 The Borland compiler and the DirectDraw DLL workaround that used to be here

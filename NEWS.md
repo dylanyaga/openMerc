@@ -1,5 +1,31 @@
 # openMerc Update News
 
+## 2026.11.29
+Fixes found while moving the server into classes and testing it more thoroughly.
+* **Game:**
+  * Three NPC conversation keywords work as written: the Magic Maze guide no longer brings up
+    Jane for any "tell ...?" question, a "how powerful?" answer ("Very.") no longer replies to
+    questions like "how do I get there?", and Jamil's question about wanting the amulet counts
+    the word "want" as it should.
+* **Server stability:**
+  * A player dying with money in the hand, or using a ring part with money in the hand, no
+    longer crashes the server.
+  * The map view no longer reads past the top and bottom edge of the map.
+* **For server admins:**
+  * Build mode: dying, giving or swapping worn items while building no longer crashes the
+    server, and build markers are no longer taken for items.
+  * `#create` answers "Bad item number" for numbers that aren't item templates; `#shutup` with
+    a number that names no character stops there.
+  * Special items' names always fit their fields.
+* **For developers:**
+  * The whole server is built from classes now (`game()`/`app()`, entity handles, behaviour
+    classes) with the game's behaviour unchanged, checked by a second golden scenario: a god running
+    the god commands, every item kind and every spell, and a player shopping, banking and dying.
+  * Unit tests run one process per test case, side by side, and in shuffled order.
+  * Memory-safety builds: AddressSanitizer and UndefinedBehaviorSanitizer with array bounds, a
+    checked build and pattern-filled locals (`make san-bin`, `make pattern-bin`).
+  * Tools that extract the original sprites and convert them to RGBA PNGs (`Source/Graphics/`).
+
 ## 2026.11.23
 Fixes and polish after the modernization.
 * **Game:**

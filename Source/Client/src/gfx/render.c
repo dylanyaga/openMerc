@@ -1920,6 +1920,9 @@ void display_alpha(unsigned char *alpha, int alphacnt, int xf, int yf, int effec
         a1 = alpha[n + 5];
         a2 = 256 - a1;
 
+        if (x + xf < 0 || x + xf >= MAXX || y + yf < 0 || y + yf >= MAXY) {
+            continue; /* off the canvas (a sprite placed partly outside it) */
+        }
         do_rgb8_effect(&r1, &g1, &b1, effect);
 
         pos = x + xf + y * MAXX + yf * MAXX;

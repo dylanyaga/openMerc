@@ -337,6 +337,11 @@ static void cmd_drop(Connection &c)
                 ye = ys;
                 ys = y;
             }
+            /* the corners come from the client: only the part on the map
+               (the loop below refused off-map tiles one by one, up to
+               65536 x 65536 of them in a single tick) */
+            xs = max(xs, 0), ys = max(ys, 0);
+            xe = min(xe, MAPX - 1), ye = min(ye, MAPY - 1);
             ch.log(3, "Area: %d,%d - %d,%d\n", xs, ys, xe, ye);
 
             for (x = xs; x <= xe; x++) {

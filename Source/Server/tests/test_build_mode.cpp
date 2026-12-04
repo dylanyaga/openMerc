@@ -310,3 +310,35 @@ TEST_CASE("build mode: a builder takes no items: a gift stays with the giver, go
         CHECK(v(giver.citem) == 0u);
     }
 }
+
+TEST_CASE("build mode: an area reaching past the map builds only its part on the map")
+{
+    /* the area's corners come from the client (0..65535); the drop loop
+       went over all of it, one refused off-map tile at a time: about 4e9
+       calls in one tick for this one */
+    OpenWorld w;
+    game().item_pool.init();
+    ensure_see_map();
+    int cn = builder(STATS_ITEM1 + 1);
+    Listener ear(MAXPLAYER - 1);
+    ear.attach(cn);
+    ear.c.state = LoginState::normal;
+    world.chars[cn].citem = 0x40000000 | MF_NOMONST; /* a map flag marker */
+    for (int y = MAPY - 3; y < MAPY; y++) {
+        for (int x = MAPX - 3; x < MAPX; x++) {
+            world.map[x + y * MAPX].flags &= ~MF_NOMONST;
+        }
+    }
+    world.chars[cn].misc_action = DR_AREABUILD1;
+    send(ear, CL_CMD_DROP, MAPX - 3, MAPY - 3); /* the area's first corner */
+    REQUIRE(v(world.chars[cn].misc_action) == DR_AREABUILD2);
+    send(ear, CL_CMD_DROP, 65535, 65535); /* the other, far off the map */
+    int marked = 0;
+    for (int y = MAPY - 3; y < MAPY; y++) {
+        for (int x = MAPX - 3; x < MAPX; x++) {
+            marked += (world.map[x + y * MAPX].flags & MF_NOMONST) != 0;
+        }
+    }
+    CHECK(marked == 9);
+    CHECK(v(world.chars[cn].misc_action) == DR_AREABUILD1);
+}

@@ -113,12 +113,10 @@ int Character::check_sanity() const
         return 1;
     }
 
-    for (n = 0; n < MAXINV; n++) {
-        if ((in = cn->item[n]) != 0) {
-            if (Item(in)->carried != cn.nr() || Item(in)->used != USE_ACTIVE) {
-                xlog("Reset item %d (%s,%d) from char %d (%s)", in, Item(in)->name, Item(in)->used, cn.nr(), cn->name);
-                cn->item[n] = 0;
-            }
+    for (auto [slot, it] : cn.inventory()) {
+        if (it->carried != cn.nr() || it->used != USE_ACTIVE) {
+            xlog("Reset item %d (%s,%d) from char %d (%s)", it.nr(), it->name, it->used, cn.nr(), cn->name);
+            cn->item[slot] = 0;
         }
     }
 

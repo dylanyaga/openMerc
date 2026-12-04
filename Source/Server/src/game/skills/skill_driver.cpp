@@ -1270,16 +1270,13 @@ void Character::item_info(Item in, int look) const
 void Character::char_info(Character co) const
 {
     Character cn = *this;
-    int n, in, flag = 0, n1 = -1, n2 = -1;
+    int n, flag = 0, n1 = -1, n2 = -1;
 
     cn.log(1, "%s:\n", co->name);
     cn.log(1, " \n");
-    for (n = 0; n < MAXSPELL; n++) {
-        if ((in = co->spell[n]) != 0) {
-            cn.log(1, "%s for %dm %ds power of %d\n", Item(in)->name, Item(in)->active / (18 * 60),
-                   (Item(in)->active / 18) % 60, Item(in)->power);
-            flag = 1;
-        }
+    for (auto [slot, it] : co.spells()) {
+        cn.log(1, "%s for %dm %ds power of %d\n", it->name, it->active / (18 * 60), (it->active / 18) % 60, it->power);
+        flag = 1;
     }
     if (!flag) {
         cn.log(1, "No spells active.\n");
@@ -1681,14 +1678,10 @@ void StunSpell::use(Character c) const
 void Character::remove_spells() const
 {
     Character cn = *this;
-    int in, n;
 
-    for (n = 0; n < MAXSPELL; n++) {
-        if ((in = cn->spell[n]) == 0) {
-            continue;
-        }
-        Item(in)->used = USE_EMPTY;
-        cn->spell[n] = 0;
+    for (auto [slot, it] : cn.spells()) {
+        it->used = USE_EMPTY;
+        cn->spell[slot] = 0;
     }
     cn.update();
 }

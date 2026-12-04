@@ -781,13 +781,13 @@ int Character::count_uniques() const
     if ((in = cn->citem) && !(in & 0x80000000) && is_unique(in)) {
         cnt++;
     }
-    for (n = 0; n < MAXINV; n++) {
-        if ((in = cn->item[n]) && is_unique(in)) {
+    for (auto [slot, it] : cn.inventory()) {
+        if (is_unique(it.nr())) {
             cnt++;
         }
     }
-    for (n = 0; n < MAXWORN; n++) {
-        if ((in = cn->worn[n]) && is_unique(in)) {
+    for (auto [slot, it] : cn.worn()) {
+        if (is_unique(it.nr())) {
             cnt++;
         }
     }
@@ -1201,8 +1201,8 @@ int GenericBrain::quaff_potion(Character npc, int itemp, int stemp)
 {
     int n, in;
 
-    for (n = 0; n < MAXSPELL; n++) {
-        if ((in = npc->spell[n]) && Item(in)->temp == stemp) {
+    for (auto [slot, it] : npc.spells()) {
+        if (it->temp == stemp) {
             return 0; // potion already active
         }
     }
@@ -1908,7 +1908,7 @@ int GenericBrain::equip_item(Character npc, int in)
 
 int GenericBrain::loot_grave(Character npc, int in)
 {
-    int co, n;
+    int co;
 
     if (abs(npc->x - Item(in)->x) + abs(npc->y - Item(in)->y) > 1 ||
         drv_dcoor2dir(Item(in)->x - npc->x, Item(in)->y - npc->y) != npc->dir) {
@@ -1920,27 +1920,23 @@ int GenericBrain::loot_grave(Character npc, int in)
 
     co = Item(in).data(IDD_TOMB_BODY);
 
-    for (n = 0; n < MAXWORN; n++) {
-        if ((in = Character(co)->worn[n])) {
-            if (equip_item(npc, in)) {
-                chlog(npc.nr(), "got %s from %s's grave", Item(in)->name, Character(co)->name);
-                Character(co)->worn[n] = 0;
-                return 1;
-            }
+    for (auto [slot, it] : Character(co).worn()) {
+        if (equip_item(npc, it.nr())) {
+            chlog(npc.nr(), "got %s from %s's grave", it->name, Character(co)->name);
+            Character(co)->worn[slot] = 0;
+            return 1;
         }
     }
-    for (n = 0; n < MAXINV; n++) {
-        if ((in = Character(co)->item[n])) {
-            if (equip_item(npc, in)) {
-                chlog(npc.nr(), "got %s from %s's grave", Item(in)->name, Character(co)->name);
-                Character(co)->item[n] = 0;
-                return 1;
-            }
-            if (want_item(npc, in)) {
-                chlog(npc.nr(), "got %s from %s's grave", Item(in)->name, Character(co)->name);
-                Character(co)->item[n] = 0;
-                return 1;
-            }
+    for (auto [slot, it] : Character(co).inventory()) {
+        if (equip_item(npc, it.nr())) {
+            chlog(npc.nr(), "got %s from %s's grave", it->name, Character(co)->name);
+            Character(co)->item[slot] = 0;
+            return 1;
+        }
+        if (want_item(npc, it.nr())) {
+            chlog(npc.nr(), "got %s from %s's grave", it->name, Character(co)->name);
+            Character(co)->item[slot] = 0;
+            return 1;
         }
     }
 
@@ -2516,16 +2512,14 @@ void Character::restock_shop() const
 
     // small-repair all items (set current max_damage and age to zero)
     // junk all items needing serious repair
-    for (n = 0; n < MAXINV; n++) {
-        if ((in = cn->item[n]) != 0) {
-            if (Item(in)->damage_state || (Item(in)->flags & IF_SHOPDESTROY)) {
-                Item(in)->used = USE_EMPTY;
-                cn->item[n] = 0;
-            } else {
-                Item(in)->current_damage = 0;
-                Item(in)->current_age[0] = 0;
-                Item(in)->current_age[1] = 0;
-            }
+    for (auto [slot, it] : cn.inventory()) {
+        if (it->damage_state || (it->flags & IF_SHOPDESTROY)) {
+            it->used = USE_EMPTY;
+            cn->item[slot] = 0;
+        } else {
+            it->current_damage = 0;
+            it->current_age[0] = 0;
+            it->current_age[1] = 0;
         }
     }
     cn.sort_inventory("v");

@@ -351,7 +351,7 @@ void Character::recompute() const
 void Character::regenerate() const
 {
     Character c = *this;
-    int n, in, nohp = 0, noend = 0, nomana = 0, old, hp = 0, mana = 0, uwater = 0, gothp = 0;
+    int in, nohp = 0, noend = 0, nomana = 0, old, hp = 0, mana = 0, uwater = 0, gothp = 0;
     int moonmult = 20;
     unsigned long long prof;
 
@@ -529,95 +529,92 @@ void Character::regenerate() const
     }
 
     // spell effects
-    for (n = 0; n < MAXSPELL; n++) {
-        if ((in = c->spell[n]) != 0) {
-            Item it(in);
-            //                      c->data[CHD_AWAKE]=TICKS*60;
-            if (it->flags & IF_PERMSPELL) {
-                if (it->hp[0] != -1) {
-                    c->a_hp += it->hp[0];
-                }
-                if (it->end[0] != -1) {
-                    c->a_end += it->end[0];
-                }
-                if (it->mana[0] != -1) {
-                    c->a_mana += it->mana[0];
-                }
-                if (c->a_hp < 500) {
-                    chlog(nr(), "killed by spell: %s", it->name);
-                    log(0, "The %s killed you!\n", it->name);
-                    game().map.area_log(c, Character(), c->x, c->y, 0, "The %s killed %s.\n", it->name, c->reference);
-                    die(Character());
-                    return;
-                }
-                if (c->a_end < 500) {
-                    c->a_end = 500;
-                    it->active = 0;
-                    chlog(nr(), "%s ran out due to lack of endurance", it->name);
-                }
-                if (c->a_mana < 500) {
-                    c->a_mana = 500;
-                    it->active = 0;
-                    chlog(nr(), "%s ran out due to lack of mana", it->name);
-                }
-            } else {
-                it->active--;
-                if (it->active == TICKS * 30) {
-                    if (c.has(CF_PLAYER | CF_USURP)) {
-                        log(0, "%s is about to run out.\n", it->name);
-                    } else {
-                        int co;
-
-                        if (c->temp == CT_COMPANION && (co = c->data[CHD_MASTER]) &&
-                            (Character(co).sane() && Character(co).is_player()) &&
-                            (it->temp == SK_BLESS || it->temp == SK_PROTECT || it->temp == SK_ENHANCE)) {
-                            Character(nr()).speak("My spell %s is running out, %s.", it->name, Character(co)->name);
-                        }
-                    }
-                }
+    for (auto [slot, it] : c.spells()) {
+        //                      c->data[CHD_AWAKE]=TICKS*60;
+        if (it->flags & IF_PERMSPELL) {
+            if (it->hp[0] != -1) {
+                c->a_hp += it->hp[0];
             }
-
-            if (it->temp == IT_BLUEPILL) {
-                uwater = 0;
+            if (it->end[0] != -1) {
+                c->a_end += it->end[0];
             }
-
-            if (it->temp == SK_MSHIELD) {
-                old = it->armor[1];
-                it->armor[1] = it->active / 1024 + 1;
-                it->power = it->active / 256;
-                if (old != it->armor[1]) {
-                    update();
-                }
+            if (it->mana[0] != -1) {
+                c->a_mana += it->mana[0];
             }
-
-            if (!it->active) {
-                if (it->temp == SK_RECALL && c->used == USE_ACTIVE) {
-                    int xo, yo;
-
-                    xo = c->x;
-                    yo = c->y;
-
-                    if (Character(nr()).transfer_to(it->data[IDD_RECALL_X], it->data[IDD_RECALL_Y])) {
-                        if (!c.is_invisible()) {
-                            fx_add_effect(FX_TELEPORTMIST, 0, xo, yo, 0);
-                            fx_add_effect(FX_TELEPORTMIST, 0, c->x, c->y, 0);
-                        }
-                    }
-                    c->status = 0;
-                    c->attack_cn = 0;
-                    c->skill_nr = 0;
-                    c->goto_x = 0;
-                    c->use_nr = 0;
-                    c->misc_action = 0;
-                    c->dir = DX_DOWN;
-
+            if (c->a_hp < 500) {
+                chlog(nr(), "killed by spell: %s", it->name);
+                log(0, "The %s killed you!\n", it->name);
+                game().map.area_log(c, Character(), c->x, c->y, 0, "The %s killed %s.\n", it->name, c->reference);
+                die(Character());
+                return;
+            }
+            if (c->a_end < 500) {
+                c->a_end = 500;
+                it->active = 0;
+                chlog(nr(), "%s ran out due to lack of endurance", it->name);
+            }
+            if (c->a_mana < 500) {
+                c->a_mana = 500;
+                it->active = 0;
+                chlog(nr(), "%s ran out due to lack of mana", it->name);
+            }
+        } else {
+            it->active--;
+            if (it->active == TICKS * 30) {
+                if (c.has(CF_PLAYER | CF_USURP)) {
+                    log(0, "%s is about to run out.\n", it->name);
                 } else {
-                    log(0, "%s ran out.\n", it->name);
+                    int co;
+
+                    if (c->temp == CT_COMPANION && (co = c->data[CHD_MASTER]) &&
+                        (Character(co).sane() && Character(co).is_player()) &&
+                        (it->temp == SK_BLESS || it->temp == SK_PROTECT || it->temp == SK_ENHANCE)) {
+                        Character(nr()).speak("My spell %s is running out, %s.", it->name, Character(co)->name);
+                    }
                 }
-                it->used = USE_EMPTY;
-                c->spell[n] = 0;
+            }
+        }
+
+        if (it->temp == IT_BLUEPILL) {
+            uwater = 0;
+        }
+
+        if (it->temp == SK_MSHIELD) {
+            old = it->armor[1];
+            it->armor[1] = it->active / 1024 + 1;
+            it->power = it->active / 256;
+            if (old != it->armor[1]) {
                 update();
             }
+        }
+
+        if (!it->active) {
+            if (it->temp == SK_RECALL && c->used == USE_ACTIVE) {
+                int xo, yo;
+
+                xo = c->x;
+                yo = c->y;
+
+                if (Character(nr()).transfer_to(it->data[IDD_RECALL_X], it->data[IDD_RECALL_Y])) {
+                    if (!c.is_invisible()) {
+                        fx_add_effect(FX_TELEPORTMIST, 0, xo, yo, 0);
+                        fx_add_effect(FX_TELEPORTMIST, 0, c->x, c->y, 0);
+                    }
+                }
+                c->status = 0;
+                c->attack_cn = 0;
+                c->skill_nr = 0;
+                c->goto_x = 0;
+                c->use_nr = 0;
+                c->misc_action = 0;
+                c->dir = DX_DOWN;
+
+            } else {
+                log(0, "%s ran out.\n", it->name);
+            }
+            it->used = USE_EMPTY;
+            c->spell[slot] = 0;
+            update();
         }
     }
 

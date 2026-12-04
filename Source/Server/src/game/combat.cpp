@@ -47,7 +47,7 @@ void Character::forget_as_enemy() const
 void Character::sense_corpse(Character co, const char *msg) const
 {
     Character cn = *this;
-    int in, n;
+    int in;
 
     // Check for unique weapon in hand
     if ((in = co->worn[WN_RHAND]) && is_unique(in) && cn->skill[SK_SENSE][5] > RANDOM(200)) {
@@ -55,26 +55,23 @@ void Character::sense_corpse(Character co, const char *msg) const
     }
     // Check for items in inventory
     /* SH 30.06.00 */
-    for (n = 0; n < MAXINV; n++) {
-        if (!(in = co->item[n])) {
-            continue;
-        }
-        if (!(Item(in)->flags & IF_MAGIC)) {
+    for (auto [slot, it] : co.inventory()) {
+        if (!(it->flags & IF_MAGIC)) {
             continue; // this item havent 'magic' flag
         }
-        if (is_unique(in) && cn->skill[SK_SENSE][5] > RANDOM(200)) {
+        if (is_unique(it.nr()) && cn->skill[SK_SENSE][5] > RANDOM(200)) {
             cn.log(0, msg, "a rare weapon");
             continue;
         }
-        if (is_scroll(in) && cn->skill[SK_SENSE][5] > RANDOM(200)) {
+        if (is_scroll(it.nr()) && cn->skill[SK_SENSE][5] > RANDOM(200)) {
             cn.log(0, msg, "a magical scroll");
             continue;
         }
-        if (is_potion(in) && cn->skill[SK_SENSE][5] > RANDOM(200)) {
+        if (is_potion(it.nr()) && cn->skill[SK_SENSE][5] > RANDOM(200)) {
             cn.log(0, msg, "a magical potion");
             continue;
         }
-        if ((Item(in)->placement & 0x00) && cn->skill[SK_SENSE][5] > RANDOM(200)) {
+        if ((it->placement & 0x00) && cn->skill[SK_SENSE][5] > RANDOM(200)) {
             cn.log(0, msg, " a magical belt");
             continue;
         }
@@ -457,22 +454,19 @@ void Character::die(Character cn) const
             Character(cc)->gold = 0;
         }
 
-        for (n = 0; n < MAXINV; n++) {
-            if (!(in = co->item[n])) {
-                continue;
-            }
-            if (!Item(in).may_give()) {
-                Item(in)->used = USE_EMPTY;
-                co->item[n] = 0;
-                Character(cc)->item[n] = 0;
+        for (auto [slot, it] : co.inventory()) {
+            if (!it.may_give()) {
+                it->used = USE_EMPTY;
+                co->item[slot] = 0;
+                Character(cc)->item[slot] = 0;
                 continue;
             }
             if (wimp <= RANDOM(100)) {
-                co->item[n] = 0;
-                Item(in)->carried = cc;
-                chlog(co.nr(), "Dropped %s (t=%d) in Grave", Item(in)->name, Item(in)->temp);
+                co->item[slot] = 0;
+                it->carried = cc;
+                chlog(co.nr(), "Dropped %s (t=%d) in Grave", it->name, it->temp);
             } else {
-                Character(cc)->item[n] = 0;
+                Character(cc)->item[slot] = 0;
             }
         }
 
@@ -492,31 +486,25 @@ void Character::die(Character cn) const
             }
         }
 
-        for (n = 0; n < MAXWORN; n++) {
-            if (!(in = co->worn[n])) {
-                continue;
-            }
-            if (!Item(in).may_give()) {
-                Item(in)->used = USE_EMPTY;
-                co->worn[n] = 0;
-                Character(cc)->worn[n] = 0;
+        for (auto [slot, it] : co.worn()) {
+            if (!it.may_give()) {
+                it->used = USE_EMPTY;
+                co->worn[slot] = 0;
+                Character(cc)->worn[slot] = 0;
                 continue;
             }
             if (wimp <= RANDOM(100)) {
-                co->worn[n] = 0;
-                Item(in)->carried = cc;
-                chlog(co.nr(), "Dropped %s (t=%d) in Grave", Item(in)->name, Item(in)->temp);
+                co->worn[slot] = 0;
+                it->carried = cc;
+                chlog(co.nr(), "Dropped %s (t=%d) in Grave", it->name, it->temp);
             } else {
-                Character(cc)->worn[n] = 0;
+                Character(cc)->worn[slot] = 0;
             }
         }
 
-        for (n = 0; n < MAXSPELL; n++) {
-            if (!(in = co->spell[n])) {
-                continue;
-            }
-            co->spell[n] = Character(cc)->spell[n] = 0;
-            Item(in)->used = USE_EMPTY; // destroy spells all the time
+        for (auto [slot, it] : co.spells()) {
+            co->spell[slot] = Character(cc)->spell[slot] = 0;
+            it->used = USE_EMPTY; // destroy spells all the time
         }
 
         // move evidence (body) away
@@ -858,7 +846,7 @@ void Character::give_exp(int p, int gflag, int rank) const
 int Character::hurt(Character cn, int dam, int type) const
 {
     Character co = *this;
-    int tmp = 0, n, in, rank = 0, noexp = 0;
+    int tmp = 0, rank = 0, noexp = 0;
     unsigned long long mf;
 
     mf = Tile::at(co->x, co->y)->flags;
@@ -888,24 +876,22 @@ int Character::hurt(Character cn, int dam, int type) const
         noexp = 1;
     }
 
-    for (n = 0; n < MAXSPELL; n++) {
-        if ((in = co->spell[n]) != 0) {
-            if (Item(in)->temp == SK_MSHIELD) {
-                tmp = Item(in)->active / 1024 + 1;
+    for (auto [slot, it] : co.spells()) {
+        if (it->temp == SK_MSHIELD) {
+            tmp = it->active / 1024 + 1;
 
-                tmp = (dam + tmp - co->armor) * 5;
+            tmp = (dam + tmp - co->armor) * 5;
 
-                if (tmp > 0) {
-                    if ((unsigned int)tmp >= Item(in)->active) {
-                        co->spell[n] = 0;
-                        Item(in)->used = 0;
-                        co.update();
-                    } else {
-                        Item(in)->active -= tmp;
-                        Item(in)->armor[1] = Item(in)->active / 1024 + 1;
-                        Item(in)->power = Item(in)->active / 256;
-                        co.update();
-                    }
+            if (tmp > 0) {
+                if ((unsigned int)tmp >= it->active) {
+                    co->spell[slot] = 0;
+                    it->used = 0;
+                    co.update();
+                } else {
+                    it->active -= tmp;
+                    it->armor[1] = it->active / 1024 + 1;
+                    it->power = it->active / 256;
+                    co.update();
                 }
             }
         }
@@ -1014,12 +1000,9 @@ int Character::hurt(Character cn, int dam, int type) const
             rank = co.rank();
 
             if (!co->skill[SK_MEDIT][0]) {
-                for (n = 0; n < MAXSPELL; n++) {
-                    if ((in = co->spell[n])) {
-                        if (Item(in)->temp == SK_PROTECT || Item(in)->temp == SK_ENHANCE ||
-                            Item(in)->temp == SK_BLESS) {
-                            tmp += tmp / 5;
-                        }
+                for (auto [slot, it] : co.spells()) {
+                    if (it->temp == SK_PROTECT || it->temp == SK_ENHANCE || it->temp == SK_BLESS) {
+                        tmp += tmp / 5;
                     }
                 }
             }

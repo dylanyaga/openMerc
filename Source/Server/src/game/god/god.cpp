@@ -742,7 +742,7 @@ void god_mirror(Character cn, char *spec1, char *spec2)
 
 int god_thrall(Character cn, char *spec1, char *spec2)
 {
-    int co, ct, x, y, n, in;
+    int co, ct, x, y, in;
 
     if (!*spec1) // no arguments
     {
@@ -870,17 +870,17 @@ int god_thrall(Character cn, char *spec1, char *spec2)
 
     Character(ct)->flags |= CF_SHUTUP | CF_THRALL;
 
-    for (n = 0; n < MAXWORN; n++) {
-        if ((in = Character(ct)->worn[n]) && (Item(in)->flags & IF_LABYDESTROY)) {
-            Item(in)->used = 0;
-            Character(ct)->worn[n] = 0;
+    for (auto [slot, it] : Character(ct).worn()) {
+        if (it->flags & IF_LABYDESTROY) {
+            it->used = 0;
+            Character(ct)->worn[slot] = 0;
         }
     }
 
-    for (n = 0; n < MAXINV; n++) {
-        if ((in = Character(ct)->item[n]) && (Item(in)->flags & IF_LABYDESTROY)) {
-            Item(in)->used = 0;
-            Character(ct)->item[n] = 0;
+    for (auto [slot, it] : Character(ct).inventory()) {
+        if (it->flags & IF_LABYDESTROY) {
+            it->used = 0;
+            Character(ct)->item[slot] = 0;
         }
     }
 
@@ -2386,7 +2386,6 @@ void god_look_depot(Character cn, const char *cv)
 
 void god_look_inventory(Character cn, const char *cv)
 {
-    int n, in;
     int count = 0;
 
     Character co(dbatoi(cv));
@@ -2397,11 +2396,9 @@ void god_look_inventory(Character cn, const char *cv)
     cn.log(1, "Inventory contents for : %s\n", co->name);
     cn.log(1, "-----------------------------------\n");
 
-    for (n = 0; n < MAXINV; n++) {
-        if ((in = co->item[n]) != 0) {
-            cn.log(1, "%6d: %s\n", in, Item(in)->name);
-            count++;
-        }
+    for (auto [slot, it] : co.inventory()) {
+        cn.log(1, "%6d: %s\n", it.nr(), it->name);
+        count++;
     }
 
     cn.log(1, " \n");
@@ -2410,7 +2407,6 @@ void god_look_inventory(Character cn, const char *cv)
 
 void god_look_equipment(Character cn, const char *cv)
 {
-    int n, in;
     int count = 0;
 
     Character co(dbatoi(cv));
@@ -2421,11 +2417,9 @@ void god_look_equipment(Character cn, const char *cv)
     cn.log(1, "Equipment for : %s\n", co->name);
     cn.log(1, "-----------------------------------\n");
 
-    for (n = 0; n < MAXWORN; n++) {
-        if ((in = co->worn[n]) != 0) {
-            cn.log(1, "%6d: %s\n", in, Item(in)->name);
-            count++;
-        }
+    for (auto [slot, it] : co.worn()) {
+        cn.log(1, "%6d: %s\n", it.nr(), it->name);
+        count++;
     }
 
     cn.log(1, " \n");

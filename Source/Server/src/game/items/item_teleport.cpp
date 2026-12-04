@@ -24,7 +24,7 @@
 void Character::finish_labyrinth(int nr, int exp) const
 {
     Character cn = *this;
-    int n, in2;
+    int in2;
 
     if (cn->data[CHD_GORGE] < nr) {
         cn->data[CHD_GORGE] = nr;
@@ -39,27 +39,25 @@ void Character::finish_labyrinth(int nr, int exp) const
         Item(in2)->used = USE_EMPTY;
         cn.log(1, "Your %s vanished.\n", Item(in2)->reference);
     }
-    for (n = 0; n < MAXINV; n++) {
-        if ((in2 = cn->item[n]) && (Item(in2)->flags & IF_LABYDESTROY)) {
-            cn->item[n] = 0;
-            Item(in2)->used = USE_EMPTY;
-            cn.log(1, "Your %s vanished.\n", Item(in2)->reference);
+    for (auto [slot, it] : cn.inventory()) {
+        if (it->flags & IF_LABYDESTROY) {
+            cn->item[slot] = 0;
+            it->used = USE_EMPTY;
+            cn.log(1, "Your %s vanished.\n", it->reference);
         }
     }
-    for (n = 0; n < MAXWORN; n++) {
-        if ((in2 = cn->worn[n]) && (Item(in2)->flags & IF_LABYDESTROY)) {
-            cn->worn[n] = 0;
-            Item(in2)->used = USE_EMPTY;
-            cn.log(1, "Your %s vanished.\n", Item(in2)->reference);
+    for (auto [slot, it] : cn.worn()) {
+        if (it->flags & IF_LABYDESTROY) {
+            cn->worn[slot] = 0;
+            it->used = USE_EMPTY;
+            cn.log(1, "Your %s vanished.\n", it->reference);
         }
     }
 
-    for (n = 0; n < MAXSPELL; n++) {
-        if ((in2 = cn->spell[n])) {
-            cn->spell[n] = 0;
-            Item(in2)->used = USE_EMPTY;
-            cn.log(1, "Your %s vanished.\n", Item(in2)->name);
-        }
+    for (auto [slot, it] : cn.spells()) {
+        cn->spell[slot] = 0;
+        it->used = USE_EMPTY;
+        cn.log(1, "Your %s vanished.\n", it->name);
     }
 
     fx_add_effect(FX_GOODMAGIC, 0, cn->x, cn->y, 0);
@@ -211,7 +209,7 @@ static int is_nolab_item(int in)
 
 int TeleportKind::use(Character c, Item it) const
 {
-    int n, in2;
+    int in2;
 
     if (!c) {
         return 1;
@@ -226,18 +224,18 @@ int TeleportKind::use(Character c, Item it) const
         c.log(1, "Your %s vanished.\n", Item(in2)->reference);
     }
 
-    for (n = 0; n < MAXINV; n++) {
-        if ((in2 = c->item[n]) && is_nolab_item(in2)) {
-            c->item[n] = 0;
-            Item(in2)->used = USE_EMPTY;
-            c.log(1, "Your %s vanished.\n", Item(in2)->reference);
+    for (auto [slot, item] : c.inventory()) {
+        if (is_nolab_item(item.nr())) {
+            c->item[slot] = 0;
+            item->used = USE_EMPTY;
+            c.log(1, "Your %s vanished.\n", item->reference);
         }
     }
 
-    for (n = 0; n < MAXSPELL; n++) {
-        if ((in2 = c->spell[n]) && (Item(in2)->temp == SK_RECALL)) {
-            c->spell[n] = 0;
-            Item(in2)->used = USE_EMPTY;
+    for (auto [slot, item] : c.spells()) {
+        if (item->temp == SK_RECALL) {
+            c->spell[slot] = 0;
+            item->used = USE_EMPTY;
         }
     }
 
@@ -298,7 +296,7 @@ int TeleportScrollKind::use(Character c, Item it) const
 
 int LabyrinthKind::use(Character c, Item it) const
 {
-    int n, in2, flag = 0;
+    int in2, flag = 0;
 
     if ((in2 = c->citem) && is_nolab_item(in2)) {
         c->citem = 0;
@@ -306,18 +304,18 @@ int LabyrinthKind::use(Character c, Item it) const
         c.log(1, "Your %s vanished.\n", Item(in2)->reference);
     }
 
-    for (n = 0; n < MAXINV; n++) {
-        if ((in2 = c->item[n]) && is_nolab_item(in2)) {
-            c->item[n] = 0;
-            Item(in2)->used = USE_EMPTY;
-            c.log(1, "Your %s vanished.\n", Item(in2)->reference);
+    for (auto [slot, item] : c.inventory()) {
+        if (is_nolab_item(item.nr())) {
+            c->item[slot] = 0;
+            item->used = USE_EMPTY;
+            c.log(1, "Your %s vanished.\n", item->reference);
         }
     }
 
-    for (n = 0; n < MAXSPELL; n++) {
-        if ((in2 = c->spell[n]) && (Item(in2)->temp == SK_RECALL)) {
-            c->spell[n] = 0;
-            Item(in2)->used = USE_EMPTY;
+    for (auto [slot, item] : c.spells()) {
+        if (item->temp == SK_RECALL) {
+            c->spell[slot] = 0;
+            item->used = USE_EMPTY;
         }
     }
 
@@ -400,7 +398,7 @@ int LadderKind::use(Character c, Item it) const
 /* out of the labyrinth */
 int MagicPortalKind::use(Character c, Item it) const
 {
-    int n, in2;
+    int in2;
 
     if (!c) {
         return 1;
@@ -415,18 +413,18 @@ int MagicPortalKind::use(Character c, Item it) const
         c.log(1, "Your %s vanished.\n", Item(in2)->reference);
     }
 
-    for (n = 0; n < MAXINV; n++) {
-        if ((in2 = c->item[n]) && is_nolab_item(in2)) {
-            c->item[n] = 0;
-            Item(in2)->used = USE_EMPTY;
-            c.log(1, "Your %s vanished.\n", Item(in2)->reference);
+    for (auto [slot, item] : c.inventory()) {
+        if (is_nolab_item(item.nr())) {
+            c->item[slot] = 0;
+            item->used = USE_EMPTY;
+            c.log(1, "Your %s vanished.\n", item->reference);
         }
     }
 
-    for (n = 0; n < MAXSPELL; n++) {
-        if ((in2 = c->spell[n]) && (Item(in2)->temp == SK_RECALL)) {
-            c->spell[n] = 0;
-            Item(in2)->used = USE_EMPTY;
+    for (auto [slot, item] : c.spells()) {
+        if (item->temp == SK_RECALL) {
+            c->spell[slot] = 0;
+            item->used = USE_EMPTY;
         }
     }
 
@@ -439,18 +437,18 @@ int MagicPortalKind::use(Character c, Item it) const
         Item(in2)->used = USE_EMPTY;
         c.log(1, "Your %s vanished.\n", Item(in2)->reference);
     }
-    for (n = 0; n < MAXINV; n++) {
-        if ((in2 = c->item[n]) && (Item(in2)->flags & IF_LABYDESTROY)) {
-            c->item[n] = 0;
-            Item(in2)->used = USE_EMPTY;
-            c.log(1, "Your %s vanished.\n", Item(in2)->reference);
+    for (auto [slot, item] : c.inventory()) {
+        if (item->flags & IF_LABYDESTROY) {
+            c->item[slot] = 0;
+            item->used = USE_EMPTY;
+            c.log(1, "Your %s vanished.\n", item->reference);
         }
     }
-    for (n = 0; n < MAXWORN; n++) {
-        if ((in2 = c->worn[n]) && (Item(in2)->flags & IF_LABYDESTROY)) {
-            c->worn[n] = 0;
-            Item(in2)->used = USE_EMPTY;
-            c.log(1, "Your %s vanished.\n", Item(in2)->reference);
+    for (auto [slot, item] : c.worn()) {
+        if (item->flags & IF_LABYDESTROY) {
+            c->worn[slot] = 0;
+            item->used = USE_EMPTY;
+            c.log(1, "Your %s vanished.\n", item->reference);
         }
     }
 
@@ -470,7 +468,7 @@ int MagicPortalKind::use(Character c, Item it) const
 
 int SeyanPortalKind::use(Character c, Item it) const
 {
-    int in2, n;
+    int in2;
 
     if (!c) {
         return 0;
@@ -496,18 +494,18 @@ int SeyanPortalKind::use(Character c, Item it) const
         Item(in2)->used = USE_EMPTY;
         c.log(1, "Your %s vanished.\n", Item(in2)->reference);
     }
-    for (n = 0; n < MAXINV; n++) {
-        if ((in2 = c->item[n]) && (Item(in2)->flags & IF_LABYDESTROY)) {
-            c->item[n] = 0;
-            Item(in2)->used = USE_EMPTY;
-            c.log(1, "Your %s vanished.\n", Item(in2)->reference);
+    for (auto [slot, item] : c.inventory()) {
+        if (item->flags & IF_LABYDESTROY) {
+            c->item[slot] = 0;
+            item->used = USE_EMPTY;
+            c.log(1, "Your %s vanished.\n", item->reference);
         }
     }
-    for (n = 0; n < MAXWORN; n++) {
-        if ((in2 = c->worn[n]) && (Item(in2)->flags & IF_LABYDESTROY)) {
-            c->worn[n] = 0;
-            Item(in2)->used = USE_EMPTY;
-            c.log(1, "Your %s vanished.\n", Item(in2)->reference);
+    for (auto [slot, item] : c.worn()) {
+        if (item->flags & IF_LABYDESTROY) {
+            c->worn[slot] = 0;
+            item->used = USE_EMPTY;
+            c.log(1, "Your %s vanished.\n", item->reference);
         }
     }
 

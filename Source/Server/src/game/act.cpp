@@ -183,10 +183,9 @@ void start_misc(Character cn, int what)
 bool Character::wears(int tmp) const
 {
     Character cn = *this;
-    int in, n;
 
-    for (n = 0; n < MAXWORN; n++) {
-        if ((in = cn->worn[n]) != 0 && Item(in)->temp == tmp) {
+    for (auto [slot, it] : cn.worn()) {
+        if (it->temp == tmp) {
             return true;
         }
     }

@@ -237,10 +237,10 @@ int Lab13Gate2Kind::step(Character c, Item it) const
         }
     }
 
-    for (n = 0; n < MAXINV; n++) {
-        if ((in2 = c->item[n]) != 0 && Item(in2)->temp == IT_GORGE13KEY) {
-            c->item[n] = 0;
-            Item(in2)->used = USE_EMPTY;
+    for (auto [slot, item] : c.inventory()) {
+        if (item->temp == IT_GORGE13KEY) {
+            c->item[slot] = 0;
+            item->used = USE_EMPTY;
         }
     }
     if ((in2 = c->citem) != 0 && !(in2 & 0x80000000) && Item(in2)->temp == IT_GORGE13KEY) {
@@ -254,7 +254,7 @@ int Lab13Gate2Kind::step(Character c, Item it) const
 
 int ArenaGateKind::step(Character c, Item it) const
 {
-    int nr, in2, n, flag = 0;
+    int nr, in2, flag = 0;
     int xs, ys, xe, ye, x, y;
 
     if ((in2 = c->citem) && !(in2 & 0x80000000) && Item(in2)->temp == IT_ARENANOTE) {
@@ -263,11 +263,11 @@ int ArenaGateKind::step(Character c, Item it) const
         flag = 1;
     }
 
-    for (n = 0; n < MAXINV; n++) {
-        if ((in2 = c->item[n]) != 0 && Item(in2)->temp == IT_ARENANOTE) {
+    for (auto [slot, item] : c.inventory()) {
+        if (item->temp == IT_ARENANOTE) {
             flag = 1;
-            c->item[n] = 0;
-            Item(in2)->used = USE_EMPTY;
+            c->item[slot] = 0;
+            item->used = USE_EMPTY;
         }
     }
 

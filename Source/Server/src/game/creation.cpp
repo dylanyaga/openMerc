@@ -218,12 +218,10 @@ void Character::destroy_items() const
     Character cn = *this;
     int n, in;
 
-    for (n = 0; n < MAXINV; n++) {
-        if ((in = cn->item[n]) != 0) {
-            cn->item[n] = 0;
-            if (in > 0 && in < MAXITEM) {
-                Item(in)->used = USE_EMPTY;
-            }
+    for (auto [slot, it] : cn.inventory()) {
+        cn->item[slot] = 0;
+        if (it.nr() > 0 && it.nr() < MAXITEM) {
+            it->used = USE_EMPTY;
         }
     }
     for (n = 0; n < MAXWORN; n++) {

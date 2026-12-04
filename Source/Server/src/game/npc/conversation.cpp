@@ -1307,15 +1307,12 @@ int Conversation::obey(Character npc, Character speaker)
 
 void Conversation::answer_spellinfo(Character npc, Character speaker, const char *text, int nr)
 {
-    int n, in, found = 0;
+    int found = 0;
 
     if (obey(npc, speaker) == 1) {
-        for (n = 0; n < MAXSPELL; n++) {
-            if ((in = npc->spell[n])) {
-                npc.speak("%s, for %dm %ds.", Item(in)->name, Item(in)->active / (18 * 60),
-                          (Item(in)->active / 18) % 60);
-                found = 1;
-            }
+        for (auto [slot, it] : npc.spells()) {
+            npc.speak("%s, for %dm %ds.", it->name, it->active / (18 * 60), (it->active / 18) % 60);
+            found = 1;
         }
         if (!found) {
             npc.speak("I have no spells on me at the moment.");

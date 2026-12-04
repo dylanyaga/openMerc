@@ -284,7 +284,7 @@ void LoginFlow::create_character(Connection &c) const
 
 void LoginFlow::log_in(Connection &c) const
 {
-    int cn, tmp, in, n;
+    int cn, tmp;
     unsigned char buf[16] = {};
 
     if (c.version < MINVERSION) {
@@ -396,13 +396,11 @@ void LoginFlow::log_in(Connection &c) const
         }
     }
 
-    for (n = 0; n < MAXSPELL; n++) {
-        if ((in = ch->spell[n])) {
-            if (Item(in)->temp == SK_RECALL) {
-                Item(in)->used = 0;
-                ch->spell[n] = 0;
-                chlog(cn, "CHEATER: removed active teleport");
-            }
+    for (auto [slot, it] : ch.spells()) {
+        if (it->temp == SK_RECALL) {
+            it->used = 0;
+            ch->spell[slot] = 0;
+            chlog(cn, "CHEATER: removed active teleport");
         }
     }
 

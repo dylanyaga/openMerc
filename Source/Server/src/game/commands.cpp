@@ -446,127 +446,6 @@ void do_gtell(Character cn, char *text)
     }
 }
 
-void do_help(Character cn, char *topic)
-{
-    //             "!        .         .         .         .        !"
-    cn.log(1, "The following commands are available:\n");
-    cn.log(1, " \n");
-    cn.log(1, "#afk <message>         away from keyboard.\n");
-    cn.log(1, "#allow <player>        to access your grave.\n");
-    cn.log(1, "#bow                   you'll bow.\n");
-    cn.log(1, "#fightback             toggle auto-figtback.\n");
-    cn.log(1, "#follow <player>|self  you'll follow player.\n");
-    cn.log(1, "#gold <amount>         get X gold coins.\n");
-    cn.log(1, "#group <player>        group with player.\n");
-    cn.log(1, "#gtell <message        tell to your group.\n");
-    cn.log(1, "#ignore <player>       ignore that player.\n");
-    cn.log(1, "#iignore <player>      ignore normal talk too.\n");
-    cn.log(1, "#lag <seconds>         lag control.\n");
-    cn.log(1, "#noshout               you won't hear shouts.\n");
-    cn.log(1, "#notell                you won't hear tells.\n");
-    cn.log(1, "#seen <player>         when last seen here?.\n");
-    cn.log(1, "#shout <text>          to all players.\n");
-    cn.log(1, "#skua                  leave purple.\n");
-    cn.log(1, "#sort <order>          sort inventory.\n");
-    cn.log(1, "#spellignore           don't attack if spelled.\n");
-    cn.log(1, "#tell <player> <text>  tells player text.\n");
-    cn.log(1, "#wave                  you'll wave.\n");
-    cn.log(1, "#who                   see who's online.\n");
-    cn.log(1, " \n");
-
-    if (cn->flags & (CF_POH_LEADER)) {
-        cn.log(1, "#poh <player>          add player to POH.\n");
-        cn.log(1, "#pol <player>          make plr POH leader.\n");
-    }
-
-    cn.log(1, "Most of the commands are toggles. That is, use the same command again to turn off the effect. You can "
-              "replace the '#' with '/'.\n");
-    cn.log(1, " \n");
-
-    if (cn->flags & (CF_STAFF | CF_IMP | CF_USURP)) {
-        cn.log(2, "Staff Commands:\n");
-        cn.log(2, " \n");
-        cn.log(2, "#announce <message>    broadcast IMPORTANT msg.\n");
-        cn.log(2, "#caution <text>        warn the population.\n");
-        cn.log(2, "#info <player>         identify player.\n");
-        cn.log(2, "#look <player>         look at player.\n");
-        cn.log(2, "#stell <text>          tell all staff members.\n");
-        cn.log(2, " \n");
-    }
-
-    if (cn->flags & (CF_IMP | CF_USURP)) {
-        cn.log(3, "Imp Commands:\n");
-        cn.log(3, " \n");
-        cn.log(3, "#addban <player>       add plr to ban list.\n");
-        cn.log(3, "#delban <lineno>       del plr from ban list.\n");
-        cn.log(3, "#enemy <NPC><char>     make NPC fight char.\n");
-        cn.log(3, "#enter                 fake enter the game.\n");
-        cn.log(3, "#exit                  return from #USURP.\n");
-        cn.log(3, "#force <char><text>    make him act.\n");
-        //do_char_log(cn,3,"#gargoyle              turn self into a garg.\n");
-        cn.log(3, "#goto <char>           go to char.\n");
-        cn.log(3, "#goto <x> <y>          goto x,y.\n");
-        cn.log(3, "#goto n|e|s|w <nnn>    goto <nnn> in dir.\n");
-        //do_char_log(cn,3,"#grolm                 turn self into a grolm.\n");
-        cn.log(3, "#itell <text>          tell all imps.\n");
-        cn.log(3, "#kick <player>         kick player out.\n");
-        cn.log(3, "#leave                 fake leave the game.\n");
-        cn.log(3, "#listban               show ban list.\n");
-        cn.log(3, "#look <player>         look at player.\n");
-        cn.log(3, "#luck <player> <val>   set players luck.\n");
-        cn.log(3, "#mark <player> <text>  mark a player with notes.\n");
-        cn.log(3, "#name <name> <N.Name>  change chars(npcs) names.\n");
-        cn.log(3, "#nodesc <player>       remove description.\n");
-        cn.log(3, "#nolist <player>       exempt from top 10.\n");
-        cn.log(3, "#nostaff               you won't hear #stell.\n");
-        cn.log(3, "#nowho <player>        not listed in who.\n");
-        cn.log(3, "#npclist <search>      display list of NPCs.\n");
-        cn.log(3, "#raise <player> <exp>  give player exps.\n");
-        cn.log(3, "#respawn <temp-id>     make npcs id respawn.\n");
-        cn.log(3, "#shutup <player>       make unable to talk.\n");
-        cn.log(3, "#slap <player>         slap in face.\n");
-        cn.log(3, "#sprite <player>       change a player's sprite.\n");
-        //do_char_log(cn,3,"#summon <name> [<rank> [<which>]]\n");
-        cn.log(3, "#thrall <name> [<rank>] clone slave.\n");
-        cn.log(3, "#usurp <ID>            turn self into ID.\n");
-        cn.log(3, "#write <text>          make scrolls with text.\n");
-        cn.log(3, " \n");
-    }
-    if (cn->flags & (CF_GOD)) {
-        cn.log(3, "God Commands:\n");
-        cn.log(3, " \n");
-        //do_char_log(cn,3,"#build <template>       build mode.\n");
-        cn.log(3, "#create <item template> creating items.\n");
-        //do_char_log(cn,3,"#creator <player>       make player a Creator.\n");
-        cn.log(3, "#ggold <amount>         give money to a player.\n");
-        cn.log(3, "#god <player>           make player a God.\n");
-        cn.log(3, "#imp <player> <amount>  make player an Imp.\n");
-        cn.log(3, "#password <name>        change a plr's passwd.\n");
-        cn.log(3, "#perase <player>        total player erase.\n");
-        cn.log(3, "#pol <player>           make player POH leader.\n");
-        //do_char_log(cn,3,"#race <player> <temp>   new race for a player(avoid).\n");
-        cn.log(3, "#save <player>          export login file (export_dir).\n");
-        cn.log(3, "#send <player> <target> teleport player to target.\n");
-        cn.log(3, "#staff <player>         make a player staffer.\n");
-        cn.log(3, "#summon <name> [<rank> [<which>]]\n");
-        cn.log(3, "#tavern                 log off quickly.\n");
-        cn.log(3, " \n");
-    }
-    if (cn->flags & (CF_GREATERGOD)) {
-        cn.log(3, "Greater God Commands:\n");
-        cn.log(3, " \n");
-        cn.log(3, "#build <template>       build mode.\n");
-        cn.log(3, "#creator <player>       make player a Creator.\n");
-        cn.log(3, "#greatergod <player>    make player a G-God.\n");
-        cn.log(3, "#lookinv <player>       look for items.\n");
-        cn.log(3, "#lookdepot <player>     look for items.\n");
-        cn.log(3, "#lookequip <player>     look for items.\n");
-        cn.log(3, "#steal <player> <item>  Steal item from player.\n");
-
-        cn.log(3, " \n");
-    }
-}
-
 void do_ignore(Character cn, char *name, int flag)
 {
     int n, co, tmp;
@@ -1228,8 +1107,8 @@ static void cmd_grolmstart(Character c, CommandArgs &a)
 static void cmd_help(Character c, CommandArgs &a)
 {
     int cn = c.nr();
-    auto &arg = a.arg;
-    do_help(Character(cn), arg[1]);
+    auto &args = a.args;
+    show_help(Character(cn), args[0]);
 }
 
 static void cmd_ignore(Character c, CommandArgs &a)

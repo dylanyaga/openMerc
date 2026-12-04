@@ -71,7 +71,7 @@ SERVER_BIN = merc-server
 
 # in link order (kept from the flat layout; the golden run proves the moves)
 SERVER_SRCS = src/app/serve.cpp src/app/game_log.cpp src/core/world.cpp src/game/tick.cpp src/game/view_sync.cpp src/game/command_parser.cpp src/game/login_flow.cpp src/game/act.cpp \
-	src/game/npc/driver.cpp src/game/god/god.cpp src/game/do.cpp src/game/commands.cpp src/game/global_tick.cpp \
+	src/game/npc/driver.cpp src/game/god/god.cpp src/game/do.cpp src/game/commands.cpp src/game/command_help.cpp src/game/global_tick.cpp \
 	src/game/build.cpp src/game/items/item_use.cpp src/game/items/item_doors.cpp \
 	src/game/items/item_create.cpp src/game/items/item_spawn.cpp src/game/items/item_potions.cpp \
 	src/game/items/item_crafting.cpp src/game/items/item_teleport.cpp src/game/items/item_magic.cpp \

@@ -1,6 +1,10 @@
 # openMerc Update News
 
 ## 2026.12.04
+* `#help` is rewritten: it lists every command you can use, with what each really does
+  (`#gold` takes coins out of your purse into your hand, `#sort` takes letters such as `wa`),
+  and now also the bank commands, `#emote`/`#me`, `#time` and `#password`. `#help <command>`
+  explains one command in more detail.
 * Joe's victim now tells you why they want the bronze armor back. A missing comma had kept
   that answer locked away since the beginning.
 * Repairing while holding gold no longer crashes the server.

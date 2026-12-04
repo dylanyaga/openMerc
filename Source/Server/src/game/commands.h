@@ -7,10 +7,13 @@
  *
  * Adding a command: a handler in commands.cpp and a row in the table,
  * placed among the names with the same first letters (the order decides
- * what an abbreviation means).
+ * what an abbreviation means), and its #help row in game/command_help.cpp
+ * (same name and Who; tests/test_command_help.cpp fails without it).
  */
 #ifndef OPENMERC_GAME_COMMANDS_H
 #define OPENMERC_GAME_COMMANDS_H
+
+#include <string>
 
 class Character;
 
@@ -52,5 +55,38 @@ extern const int god_command_count;
 
 /* whether a character with these flags may use a command for who */
 bool command_allowed(Who who, unsigned long long flags);
+
+/* #help (game/command_help.cpp): one row per god_commands[] row with a
+   handler, same name and same who; the section is the #help list heading */
+enum class HelpSection {
+    player,
+    poh_leader,
+    staff,
+    imp,
+    god,
+    god_debug,
+    creator,
+    greater_god
+};
+
+struct CommandHelp {
+    const char *name;
+    Who who;
+    HelpSection section;
+    const char *args;    /* "" or e.g. "<player> <text>" */
+    const char *summary; /* the #help list line, after the name and args */
+    const char *detail;  /* #help <command> */
+};
+
+extern const CommandHelp command_help[];
+extern const int command_help_count;
+
+/* #help (topic empty or null: the list) */
+void show_help(Character cn, const char *topic);
+/* the list line of one row: "#name args", padded, the summary */
+std::string help_line(const CommandHelp &h);
+/* the row the typed word means for cn, found as the command lookup does;
+   nullptr: no such command */
+const CommandHelp *help_for(Character cn, const char *word);
 
 #endif

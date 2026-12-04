@@ -383,9 +383,15 @@ fuzz: fuzz-bin
 # make fuzz-check: every input in tests/fuzz/regressions/ (one per bug the
 # fuzzer found, named after it) once through the fuzz build: none may crash
 # or hang
+# (twice: the second time the graphics come through a symlink with a long
+# name, as from a deep install folder: the sprite file names must fit)
+FUZZ_LONG_GAME = $(FUZZ_DIR)/a-game-folder-with-a-long-name-as-players-unpack-it-into-their-downloads
 fuzz-check: fuzz-bin
 	cd $(FUZZ_DIR) && UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 ASAN_OPTIONS=detect_leaks=0 \
 		./fuzz_packets -timeout=30 $(CURDIR)/tests/fuzz/regressions/*
+	ln -sfn $(CURDIR)/$(PKG) $(FUZZ_LONG_GAME)
+	cd $(FUZZ_DIR) && FUZZ_GAME=$(CURDIR)/$(FUZZ_LONG_GAME) UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
+		ASAN_OPTIONS=detect_leaks=0 ./fuzz_packets -timeout=30 $(CURDIR)/tests/fuzz/regressions/*
 else
 fuzz fuzz-bin fuzz-check:
 	$(MAKE) PLATFORM=linux $@

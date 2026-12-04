@@ -1031,7 +1031,8 @@ void render_load_sprite(int nr)
     int xs, ys, alphacnt = 0;
     unsigned short *optr = NULL;
     unsigned char *alpha = NULL;
-    char buf[80];
+    char buf[256 + 32]; /* path (256) + "gfx/" + the number + the extension; was 80, overrun from a
+                          folder path longer than ~66 characters */
     FILE *fp;
 
     if (usedmem > maxmem) {
@@ -1040,7 +1041,7 @@ void render_load_sprite(int nr)
 
     if (!optr) // try to load from single png file
     {
-        sprintf(buf, "%sgfx/%05d.png", path, nr);
+        snprintf(buf, sizeof(buf), "%sgfx/%05d.png", path, nr);
         fp = fopen(buf, "rb");
         if (fp) {
             optr = render_load_png(fp, &xs, &ys, &alpha, &alphacnt);
@@ -1056,7 +1057,7 @@ void render_load_sprite(int nr)
     }
     if (!optr) // try to load from single bmp file
     {
-        sprintf(buf, "%sgfx/%05d.bmp", path, nr);
+        snprintf(buf, sizeof(buf), "%sgfx/%05d.bmp", path, nr);
         optr = render_load_bitmap(buf, &xs, &ys, suro);
     }
     if (!optr) // try to load from bmplib

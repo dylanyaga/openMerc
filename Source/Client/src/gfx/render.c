@@ -1612,7 +1612,8 @@ void render_gputc(int xpos, int ypos, int font, int c)
     unsigned short *fptr, *tptr;
     int x, y, off, nr;
 
-    if (c > 127) {
+    if (c < 32 || c > 127) { /* the font holds 32..127; text is plain (signed) char, so bytes
+                                above 127 arrive negative and read before the font image */
         return;
     }
     c -= 32;
@@ -1693,7 +1694,8 @@ void render_putc(int xpos, int ypos, char font, int c)
     unsigned short *fptr, *tptr;
     int x, y, off, nr;
 
-    if (c > 127) {
+    if (c < 32 || c > 127) { /* the font holds 32..127; text is plain (signed) char, so bytes
+                                above 127 arrive negative and read before the font image */
         return;
     }
     c -= 32;

@@ -69,13 +69,13 @@ struct cplayer {
     // [4]=dynamic modifier, depends on equipment and spells
     // [5]=total value
 
-    unsigned char attrib[5][6];
+    unsigned char attrib[MAXATTRIB][6];
 
     unsigned short hp[6];
     unsigned short end[6];
     unsigned short mana[6];
 
-    unsigned char skill[100][6];
+    unsigned char skill[100][6]; // room for 100 on the wire; MAXSKILL (50) are sent
 
     // temporary attributes
     int a_hp;
@@ -90,15 +90,15 @@ struct cplayer {
     int gold;
 
     // items carried
-    int item[40];
-    int item_p[40];
+    int item[MAXINV];
+    int item_p[MAXINV];
 
     // items worn
-    int worn[20];
-    int worn_p[20];
+    int worn[MAXWORN];
+    int worn_p[MAXWORN];
 
-    int spell[20];
-    char active[20];
+    int spell[MAXSPELL];
+    char active[MAXSPELL];
 
     int weapon;
     int armor;

@@ -1313,7 +1313,7 @@ void Conversation::answer_spellinfo(Character npc, Character speaker, const char
     int n, in, found = 0;
 
     if (obey(npc, speaker) == 1) {
-        for (n = 0; n < 20; n++) {
+        for (n = 0; n < MAXSPELL; n++) {
             if ((in = npc->spell[n])) {
                 npc.speak("%s, for %dm %ds.", Item(in)->name, Item(in)->active / (18 * 60),
                           (Item(in)->active / 18) % 60);

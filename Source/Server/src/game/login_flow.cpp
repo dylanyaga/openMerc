@@ -390,7 +390,7 @@ void LoginFlow::log_in(Connection &c) const
         }
     }
 
-    for (n = 0; n < 20; n++) {
+    for (n = 0; n < MAXSPELL; n++) {
         if ((in = ch->spell[n])) {
             if (Item(in)->temp == SK_RECALL) {
                 Item(in)->used = 0;

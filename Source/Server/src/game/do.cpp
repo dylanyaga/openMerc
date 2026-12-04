@@ -263,7 +263,7 @@ void Character::say(char *text) const
 
     m = cn->x + cn->y * MAPX;
     if (Tile(m).has(MF_UWATER)) {
-        for (n = 0; n < 20; n++) {
+        for (n = 0; n < MAXSPELL; n++) {
             if ((in = cn->spell[n]) != 0 && Item(in)->temp == IT_GREENPILL) {
                 break; // blue pill
             }

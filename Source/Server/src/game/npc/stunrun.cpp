@@ -180,7 +180,7 @@ static int npc_is_stunned(Character cn)
 {
     int n, in;
 
-    for (n = 0; n < 20; n++) {
+    for (n = 0; n < MAXSPELL; n++) {
         if ((in = cn->spell[n]) && Item(in)->temp == SK_STUN) {
             break;
         }
@@ -197,7 +197,7 @@ static int npc_is_blessed(Character cn)
 {
     int n, in;
 
-    for (n = 0; n < 20; n++) {
+    for (n = 0; n < MAXSPELL; n++) {
         if ((in = cn->spell[n]) && Item(in)->temp == SK_BLESS) {
             break;
         }

@@ -503,7 +503,7 @@ void Populator::reset_char(int n)
 
     xlog("Resetting char %d (%s)", n, CharTemplate(n)->name);
 
-    for (z = 0; z < 5; z++) {
+    for (z = 0; z < MAXATTRIB; z++) {
         for (m = 10; m < CharTemplate(n)->attrib[z][0]; m++) {
             pts += RaiseCost::attrib(m, 3);
         }
@@ -521,7 +521,7 @@ void Populator::reset_char(int n)
         pts += RaiseCost::mana(m, 3);
     }
 
-    for (z = 0; z < 50; z++) {
+    for (z = 0; z < MAXSKILL; z++) {
         if (z == SK_PERCEPT || z == SK_STEALTH || z == SK_LOCK) {
             continue;
         }
@@ -602,7 +602,7 @@ void Populator::update_skills(void)
         }
         t = Character(cn)->temp;
 
-        for (n = 0; n < 50; n++) {
+        for (n = 0; n < MAXSKILL; n++) {
             if (Character(cn)->skill[n][0] == 0 && CharTemplate(t)->skill[n][0]) {
                 Character(cn)->skill[n][0] = CharTemplate(t)->skill[n][0];
                 xlog("added %s to %s", skilltab[n].name, Character(cn)->name);
@@ -815,12 +815,12 @@ void Populator::remove(void)
             char_gone[n] = true;
             continue;
         }
-        for (m = 0; m < 40; m++) {
+        for (m = 0; m < MAXINV; m++) {
             if ((in = c->item[m]) > 0 && in < MAXITEM) {
                 item_keep[in] = true;
             }
         }
-        for (m = 0; m < 20; m++) {
+        for (m = 0; m < MAXWORN; m++) {
             if ((in = c->worn[m]) > 0 && in < MAXITEM) {
                 item_keep[in] = true;
             }
@@ -828,7 +828,7 @@ void Populator::remove(void)
                 item_keep[in] = true;
             }
         }
-        for (m = 0; m < 62; m++) {
+        for (m = 0; m < MAXDEPOT; m++) {
             if ((in = c->depot[m]) > 0 && in < MAXITEM) {
                 item_keep[in] = true;
             }

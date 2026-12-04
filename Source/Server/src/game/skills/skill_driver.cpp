@@ -257,7 +257,7 @@ int Character::add_spell(Item in) const
     }
 
     // overwrite spells if same spell is cast twice and the new spell is more powerfull
-    for (n = 0; n < 20; n++) {
+    for (n = 0; n < MAXSPELL; n++) {
         if ((in2 = cn->spell[n]) != 0) {
             if (Item(in2)->temp == in->temp) {
                 if (in->power < Item(in2)->power && Item(in2)->active > TICKS * 60) {
@@ -271,7 +271,7 @@ int Character::add_spell(Item in) const
     }
 
     if (n == 20) {
-        for (n = 0; n < 20; n++) {
+        for (n = 0; n < MAXSPELL; n++) {
             if (!(in2 = cn->spell[n])) {
                 break;
             }
@@ -306,12 +306,12 @@ static int is_exhausted(Character cn)
 {
     int n, in;
 
-    for (n = 0; n < 20; n++) {
+    for (n = 0; n < MAXSPELL; n++) {
         if ((in = cn->spell[n]) != 0 && Item(in)->temp == SK_BLAST) {
             break;
         }
     }
-    if (n < 20) {
+    if (n < MAXSPELL) {
         cn.log(0, "You are still exhausted from your last spell!\n");
         return 1;
     }
@@ -363,10 +363,10 @@ void Character::spell_from_item(Item in2) const
     Item(spell_item.nr())->mana[1] = in2->mana[1];
     Item(spell_item.nr())->sprite_override = in2->sprite_override;
 
-    for (n = 0; n < 5; n++) {
+    for (n = 0; n < MAXATTRIB; n++) {
         Item(spell_item.nr())->attrib[n][1] = in2->attrib[n][1];
     }
-    for (n = 0; n < 50; n++) {
+    for (n = 0; n < MAXSKILL; n++) {
         Item(spell_item.nr())->skill[n][1] = in2->skill[n][1];
     }
 
@@ -710,7 +710,7 @@ int BlessSpell::cast(Character c, Character target, int power) const
     power = spell_race_mod(power, c->kindred);
     strcpy(spell_item->name, "Bless");
     spell_item->flags |= IF_SPELL;
-    for (n = 0; n < 5; n++) {
+    for (n = 0; n < MAXATTRIB; n++) {
         spell_item->attrib[n][1] = power / 5 + 3;
     }
     spell_item->sprite[1] = 88;
@@ -791,7 +791,7 @@ void WimpySpell::use(Character c) const
 {
     int n;
 
-    for (n = 0; n < 20; n++) {
+    for (n = 0; n < MAXSPELL; n++) {
         if (Item sp = Item((int)c->spell[n])) {
             if (sp->temp == SK_WIMPY) {
                 c.log(1, "Guardian Angel no longer active.\n");
@@ -1000,7 +1000,7 @@ int CurseSpell::cast(Character c, Character target, int power) const
     power = spell_race_mod(power, c->kindred);
     strcpy(spell_item->name, "Curse");
     spell_item->flags |= IF_SPELL;
-    for (n = 0; n < 5; n++) {
+    for (n = 0; n < MAXATTRIB; n++) {
         spell_item->attrib[n][1] = -(power / 3); //(power/3+10);
     }
     spell_item->sprite[1] = 89;
@@ -1158,7 +1158,7 @@ int WarcrySkill::frighten(Character c, Character target, int power) const
 
     strcpy(cry->name, "Warcry");
     cry->flags |= IF_SPELL;
-    for (n = 0; n < 5; n++) {
+    for (n = 0; n < MAXATTRIB; n++) {
         cry->attrib[n][1] = -15;
     }
     cry->sprite[1] = 89;
@@ -1222,7 +1222,7 @@ void Character::item_info(Item in, int look) const
     cn.log(1, "%s:\n", in->name);
     // }
     cn.log(1, "Stat         Mod0 Mod1 Min\n");
-    for (n = 0; n < 5; n++) {
+    for (n = 0; n < MAXATTRIB; n++) {
         if (!in->attrib[n][0] && !in->attrib[n][1] && !in->attrib[n][2]) {
             continue;
         }
@@ -1241,7 +1241,7 @@ void Character::item_info(Item in, int look) const
         cn.log(1, "%-12.12s %+4d %+4d %3d\n", "Mana", in->mana[0], in->mana[1], in->mana[2]);
     }
 
-    for (n = 0; n < 50; n++) {
+    for (n = 0; n < MAXSKILL; n++) {
         if (!in->skill[n][0] && !in->skill[n][1] && !in->skill[n][2]) {
             continue;
         }
@@ -1274,7 +1274,7 @@ void Character::char_info(Character co) const
 
     cn.log(1, "%s:\n", co->name);
     cn.log(1, " \n");
-    for (n = 0; n < 20; n++) {
+    for (n = 0; n < MAXSPELL; n++) {
         if ((in = co->spell[n]) != 0) {
             cn.log(1, "%s for %dm %ds power of %d\n", Item(in)->name, Item(in)->active / (18 * 60),
                    (Item(in)->active / 18) % 60, Item(in)->power);
@@ -1286,7 +1286,7 @@ void Character::char_info(Character co) const
     }
     cn.log(1, " \n");
 
-    for (n = 0; n < 50; n++) {
+    for (n = 0; n < MAXSKILL; n++) {
         if (co->skill[n][0] && n1 == -1) {
             n1 = n;
         } else if (co->skill[n][0] && n2 == -1) {
@@ -1683,7 +1683,7 @@ void Character::remove_spells() const
     Character cn = *this;
     int in, n;
 
-    for (n = 0; n < 20; n++) {
+    for (n = 0; n < MAXSPELL; n++) {
         if ((in = cn->spell[n]) == 0) {
             continue;
         }
@@ -1712,7 +1712,7 @@ void DispelSpell::use(Character c) const
     }
 
     /* Try removing curse from target */
-    for (n = 0; n < 20; n++) {
+    for (n = 0; n < MAXSPELL; n++) {
         if ((in = target->spell[n]) == 0) {
             continue;
         }
@@ -1724,7 +1724,7 @@ void DispelSpell::use(Character c) const
 
     /* Try dispelling self */
     if (nr == -1 && target == c) {
-        for (n = 0; n < 20; n++) {
+        for (n = 0; n < MAXSPELL; n++) {
             in = target->spell[n];
             if (in == 0) {
                 continue;
@@ -1743,7 +1743,7 @@ void DispelSpell::use(Character c) const
 
     /* Try dispelling someone else (but not curse) */
     if (nr == -1) {
-        for (n = 0; n < 20; n++) {
+        for (n = 0; n < MAXSPELL; n++) {
             in = target->spell[n];
             if (in == 0) {
                 continue;
@@ -1925,13 +1925,13 @@ void GhostSpell::use(Character c) const
 
     ghost.set_data(NPD_DEATHTALK, 33);
 
-    for (n = 0; n < 5; n++) {
+    for (n = 0; n < MAXATTRIB; n++) {
         tmp = base;
         tmp = tmp * 3 / max(1, ghost->attrib[n][3]);
         ghost->attrib[n][0] = max(10, min(ghost->attrib[n][2], tmp));
     }
 
-    for (n = 0; n < 50; n++) {
+    for (n = 0; n < MAXSKILL; n++) {
         tmp = base;
         tmp = tmp * 3 / max(1, ghost->skill[n][3]);
         if (ghost->skill[n][2]) {
@@ -1944,7 +1944,7 @@ void GhostSpell::use(Character c) const
     ghost->mana[0] = 0;
 
     // calculate experience
-    for (z = 0; z < 5; z++) {
+    for (z = 0; z < MAXATTRIB; z++) {
         for (m = 10; m < ghost->attrib[z][0]; m++) {
             pts += RaiseCost::attrib(m, 3);
         }
@@ -1962,7 +1962,7 @@ void GhostSpell::use(Character c) const
         pts += RaiseCost::mana(m, 3);
     }
 
-    for (z = 0; z < 50; z++) {
+    for (z = 0; z < MAXSKILL; z++) {
         for (m = 1; m < ghost->skill[z][0]; m++) {
             pts += RaiseCost::skill(m, 2);
         }

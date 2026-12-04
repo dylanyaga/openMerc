@@ -168,7 +168,7 @@ static void cmd_inv(Connection &c)
 
     if (what == 0) // normal inventory
     {
-        if (n < 0 || n > 39) {
+        if (n < 0 || n >= MAXINV) {
             return; // sanity check
         }
         if (ch->stunned) {
@@ -230,7 +230,7 @@ static void cmd_inv(Connection &c)
         return;
     }
     if (what == 5) {
-        if (n < 0 || n > 19 || ch.is_building()) {
+        if (n < 0 || n >= MAXWORN || ch.is_building()) {
             return; // sanity check
         }
         ch->use_nr = n;
@@ -238,15 +238,15 @@ static void cmd_inv(Connection &c)
         return;
     }
     if (what == 6) {
-        if (n < 0 || n > 39 || ch.is_building()) {
+        if (n < 0 || n >= MAXINV || ch.is_building()) {
             return; // sanity check
         }
-        ch->use_nr = n + 20;
+        ch->use_nr = n + MAXWORN;
         ch->skill_target1 = co;
         return;
     }
     if (what == 7) {
-        if (n < 0 || n > 19 || ch.is_building()) {
+        if (n < 0 || n >= MAXWORN || ch.is_building()) {
             return; // sanity check
         }
         if ((in = ch->worn[n]) != 0) {
@@ -255,7 +255,7 @@ static void cmd_inv(Connection &c)
         return;
     }
     if (what == 8) {
-        if (n < 0 || n > 39 || ch.is_building()) {
+        if (n < 0 || n >= MAXINV || ch.is_building()) {
             return; // sanity check
         }
         if ((in = ch->item[n]) != 0) {
@@ -275,7 +275,7 @@ static void cmd_inv_look(Connection &c)
 
     n = get_u16(c.inbuf + 1);
 
-    if (n < 0 || n > 39) {
+    if (n < 0 || n >= MAXINV) {
         return; // sanity check
     }
     if (ch.is_building()) {

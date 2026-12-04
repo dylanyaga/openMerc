@@ -23,7 +23,7 @@ static void boost_char(Character cn, int divi)
     int n, in, rank, exp;
     char buf[80];
 
-    for (n = 0; n < 5; n++) {
+    for (n = 0; n < MAXATTRIB; n++) {
         if (cn->attrib[n][0] > divi) {
             cn->attrib[n][0] += RANDOM(cn->attrib[n][0] / divi);
         }

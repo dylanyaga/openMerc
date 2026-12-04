@@ -783,17 +783,17 @@ int Character::count_uniques() const
     if ((in = cn->citem) && !(in & 0x80000000) && is_unique(in)) {
         cnt++;
     }
-    for (n = 0; n < 40; n++) {
+    for (n = 0; n < MAXINV; n++) {
         if ((in = cn->item[n]) && is_unique(in)) {
             cnt++;
         }
     }
-    for (n = 0; n < 20; n++) {
+    for (n = 0; n < MAXWORN; n++) {
         if ((in = cn->worn[n]) && is_unique(in)) {
             cnt++;
         }
     }
-    for (n = 0; n < 62; n++) {
+    for (n = 0; n < MAXDEPOT; n++) {
         if ((in = cn->depot[n]) && is_unique(in)) {
             cnt++;
         }
@@ -1149,18 +1149,18 @@ int Character::try_spell(Character co, int spell) const
         return 0;
     }
 
-    for (n = 0; n < 20; n++) {
+    for (n = 0; n < MAXSPELL; n++) {
         if ((in = cn->spell[n]) && Item(in)->temp == SK_BLAST) {
             break;
         }
     }
-    if (n < 20) {
+    if (n < MAXSPELL) {
         return 0;
     }
 
     mana = cn->a_mana / 1000;
 
-    for (n = 0; n < 20; n++) {
+    for (n = 0; n < MAXSPELL; n++) {
         if ((in = co->spell[n]) != 0) {
             if (Item(in)->temp == spell &&
                 Item(in)->power + 10 >= (unsigned int)spell_immunity(cn->skill[spell][5], co->skill[SK_IMMUN][5]) &&
@@ -1203,12 +1203,12 @@ int GenericBrain::quaff_potion(Character npc, int itemp, int stemp)
 {
     int n, in;
 
-    for (n = 0; n < 20; n++) {
+    for (n = 0; n < MAXSPELL; n++) {
         if ((in = npc->spell[n]) && Item(in)->temp == stemp) {
             return 0; // potion already active
         }
     }
-    for (n = 0; n < 40; n++) {
+    for (n = 0; n < MAXINV; n++) {
         if ((in = npc->item[n]) && Item(in)->temp == itemp) {
             break; // find potion
         }
@@ -1798,13 +1798,13 @@ int GenericBrain::can_wear(Character npc, int in)
         return 0;
     }
 
-    for (m = 0; m < 5; m++) {
+    for (m = 0; m < MAXATTRIB; m++) {
         if (item->attrib[m][2] > npc->attrib[m][0]) {
             return 0;
         }
     }
 
-    for (m = 0; m < 50; m++) {
+    for (m = 0; m < MAXSKILL; m++) {
         if (item->skill[m][2] > npc->skill[m][0]) {
             return 0;
         }
@@ -1831,7 +1831,7 @@ int GenericBrain::item_value(int in)
 
     // the attribute bonuses (the original looped to 50, reading past attrib
     // into the item's hp/end/mana/skill fields; fixed 2026-11-24)
-    for (n = 0; n < 5; n++) {
+    for (n = 0; n < MAXATTRIB; n++) {
         score += Item(in)->attrib[n][0] * 5;
     }
 
@@ -1880,7 +1880,7 @@ int GenericBrain::equip_item(Character npc, int in)
         }
     }
 
-    for (n = 0; n < 20; n++) {
+    for (n = 0; n < MAXWORN; n++) {
         if (!npc->worn[n] || item_value(in) > item_value(npc->worn[n])) {
             if (fits_placement(in, n)) {
                 if (can_wear(npc, in)) {
@@ -1922,7 +1922,7 @@ int GenericBrain::loot_grave(Character npc, int in)
 
     co = Item(in).data(IDD_TOMB_BODY);
 
-    for (n = 0; n < 20; n++) {
+    for (n = 0; n < MAXWORN; n++) {
         if ((in = Character(co)->worn[n])) {
             if (equip_item(npc, in)) {
                 chlog(npc.nr(), "got %s from %s's grave", Item(in)->name, Character(co)->name);
@@ -1931,7 +1931,7 @@ int GenericBrain::loot_grave(Character npc, int in)
             }
         }
     }
-    for (n = 0; n < 40; n++) {
+    for (n = 0; n < MAXINV; n++) {
         if ((in = Character(co)->item[n])) {
             if (equip_item(npc, in)) {
                 chlog(npc.nr(), "got %s from %s's grave", Item(in)->name, Character(co)->name);
@@ -2473,7 +2473,7 @@ void Character::restock_shop() const
 
     // check if we have free space (at least 10)
     cn.sort_inventory("v");
-    for (n = m = x = 0; n < 40; n++) {
+    for (n = m = x = 0; n < MAXINV; n++) {
         if (!(in = cn->item[n])) {
             m++;
         } else {
@@ -2515,7 +2515,7 @@ void Character::restock_shop() const
 
     // small-repair all items (set current max_damage and age to zero)
     // junk all items needing serious repair
-    for (n = 0; n < 40; n++) {
+    for (n = 0; n < MAXINV; n++) {
         if ((in = cn->item[n]) != 0) {
             if (Item(in)->damage_state || (Item(in)->flags & IF_SHOPDESTROY)) {
                 Item(in)->used = USE_EMPTY;

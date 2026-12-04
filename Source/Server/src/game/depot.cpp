@@ -32,7 +32,7 @@ int Depot::rent() const
     Character cn = owner_;
     int n, in, tmp = 0;
 
-    for (n = 0; n < 62; n++) {
+    for (n = 0; n < MAXDEPOT; n++) {
         if ((in = cn->depot[n]) != 0) {
             tmp += cost(Item(in));
         }
@@ -47,13 +47,13 @@ bool Depot::add(Item it) const
     int in = it.nr();
     int n;
 
-    for (n = 0; n < 62; n++) {
+    for (n = 0; n < MAXDEPOT; n++) {
         if (!cn->depot[n]) {
             break;
         }
     }
 
-    if (n == 62) {
+    if (n == MAXDEPOT) {
         return 0;
     }
 
@@ -74,7 +74,7 @@ void Depot::pay_rent() const
         if (c > cn->data[CHD_BANK]) {
             lv = 99999999;
             ln = -1;
-            for (n = 0; n < 62; n++) {
+            for (n = 0; n < MAXDEPOT; n++) {
                 if ((in = cn->depot[n]) != 0) {
                     tmp = Item(in).value();
                     if (tmp < lv) {
@@ -107,7 +107,7 @@ void Depot::use(Character cn, int nr) const
     Character co = owner_;
     int in, pr = 0;
 
-    if (!co.sane() || nr < 0 || nr >= 124) {
+    if (!co.sane() || nr < 0 || nr >= 2 * MAXDEPOT) { /* take slot n, or look at it (MAXDEPOT + n) */
         return;
     }
     if (cn != co) {
@@ -139,7 +139,7 @@ void Depot::use(Character cn, int nr) const
             chlog(cn.nr(), "Deposited %s", Item(in)->name);
         }
     } else {
-        if (nr < 62) {
+        if (nr < MAXDEPOT) {
             if ((in = co->depot[nr]) != 0) {
                 if (cn.take(Item(in))) {
                     co->depot[nr] = 0;
@@ -151,7 +151,7 @@ void Depot::use(Character cn, int nr) const
             }
 
         } else {
-            nr -= 62;
+            nr -= MAXDEPOT;
 
             if ((in = co->depot[nr]) != 0) {
                 cn.log(1, "%s:\n", Item(in)->name);
@@ -238,10 +238,10 @@ void Depot::show(Character cn) const
     }
     xsend(nr, (unsigned char *)buf, 16);
 
-    for (n = 0; n < 62; n += 2) {
+    for (n = 0; n < MAXDEPOT; n += 2) {
         buf[0] = SV_LOOK6;
         buf[1] = n;
-        for (m = n; m < min(62, n + 2); m++) {
+        for (m = n; m < min(MAXDEPOT, n + 2); m++) {
             if ((in = co->depot[m]) != 0) {
                 spr = Item(in)->sprite[0];
                 pr = TICKS * cost(Item(in));

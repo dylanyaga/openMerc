@@ -39,14 +39,14 @@ void Character::finish_labyrinth(int nr, int exp) const
         Item(in2)->used = USE_EMPTY;
         cn.log(1, "Your %s vanished.\n", Item(in2)->reference);
     }
-    for (n = 0; n < 40; n++) {
+    for (n = 0; n < MAXINV; n++) {
         if ((in2 = cn->item[n]) && (Item(in2)->flags & IF_LABYDESTROY)) {
             cn->item[n] = 0;
             Item(in2)->used = USE_EMPTY;
             cn.log(1, "Your %s vanished.\n", Item(in2)->reference);
         }
     }
-    for (n = 0; n < 20; n++) {
+    for (n = 0; n < MAXWORN; n++) {
         if ((in2 = cn->worn[n]) && (Item(in2)->flags & IF_LABYDESTROY)) {
             cn->worn[n] = 0;
             Item(in2)->used = USE_EMPTY;
@@ -54,7 +54,7 @@ void Character::finish_labyrinth(int nr, int exp) const
         }
     }
 
-    for (n = 0; n < 20; n++) {
+    for (n = 0; n < MAXSPELL; n++) {
         if ((in2 = cn->spell[n])) {
             cn->spell[n] = 0;
             Item(in2)->used = USE_EMPTY;
@@ -107,7 +107,7 @@ int TeleportKind::use(Character c, Item it) const
         c.log(1, "Your %s vanished.\n", Item(in2)->reference);
     }
 
-    for (n = 0; n < 40; n++) {
+    for (n = 0; n < MAXINV; n++) {
         if ((in2 = c->item[n]) && is_nolab_item(in2)) {
             c->item[n] = 0;
             Item(in2)->used = USE_EMPTY;
@@ -115,7 +115,7 @@ int TeleportKind::use(Character c, Item it) const
         }
     }
 
-    for (n = 0; n < 20; n++) {
+    for (n = 0; n < MAXSPELL; n++) {
         if ((in2 = c->spell[n]) && (Item(in2)->temp == SK_RECALL)) {
             c->spell[n] = 0;
             Item(in2)->used = USE_EMPTY;
@@ -187,7 +187,7 @@ int LabyrinthKind::use(Character c, Item it) const
         c.log(1, "Your %s vanished.\n", Item(in2)->reference);
     }
 
-    for (n = 0; n < 40; n++) {
+    for (n = 0; n < MAXINV; n++) {
         if ((in2 = c->item[n]) && is_nolab_item(in2)) {
             c->item[n] = 0;
             Item(in2)->used = USE_EMPTY;
@@ -195,7 +195,7 @@ int LabyrinthKind::use(Character c, Item it) const
         }
     }
 
-    for (n = 0; n < 20; n++) {
+    for (n = 0; n < MAXSPELL; n++) {
         if ((in2 = c->spell[n]) && (Item(in2)->temp == SK_RECALL)) {
             c->spell[n] = 0;
             Item(in2)->used = USE_EMPTY;
@@ -296,7 +296,7 @@ int MagicPortalKind::use(Character c, Item it) const
         c.log(1, "Your %s vanished.\n", Item(in2)->reference);
     }
 
-    for (n = 0; n < 40; n++) {
+    for (n = 0; n < MAXINV; n++) {
         if ((in2 = c->item[n]) && is_nolab_item(in2)) {
             c->item[n] = 0;
             Item(in2)->used = USE_EMPTY;
@@ -304,7 +304,7 @@ int MagicPortalKind::use(Character c, Item it) const
         }
     }
 
-    for (n = 0; n < 20; n++) {
+    for (n = 0; n < MAXSPELL; n++) {
         if ((in2 = c->spell[n]) && (Item(in2)->temp == SK_RECALL)) {
             c->spell[n] = 0;
             Item(in2)->used = USE_EMPTY;
@@ -320,14 +320,14 @@ int MagicPortalKind::use(Character c, Item it) const
         Item(in2)->used = USE_EMPTY;
         c.log(1, "Your %s vanished.\n", Item(in2)->reference);
     }
-    for (n = 0; n < 40; n++) {
+    for (n = 0; n < MAXINV; n++) {
         if ((in2 = c->item[n]) && (Item(in2)->flags & IF_LABYDESTROY)) {
             c->item[n] = 0;
             Item(in2)->used = USE_EMPTY;
             c.log(1, "Your %s vanished.\n", Item(in2)->reference);
         }
     }
-    for (n = 0; n < 20; n++) {
+    for (n = 0; n < MAXWORN; n++) {
         if ((in2 = c->worn[n]) && (Item(in2)->flags & IF_LABYDESTROY)) {
             c->worn[n] = 0;
             Item(in2)->used = USE_EMPTY;
@@ -377,14 +377,14 @@ int SeyanPortalKind::use(Character c, Item it) const
         Item(in2)->used = USE_EMPTY;
         c.log(1, "Your %s vanished.\n", Item(in2)->reference);
     }
-    for (n = 0; n < 40; n++) {
+    for (n = 0; n < MAXINV; n++) {
         if ((in2 = c->item[n]) && (Item(in2)->flags & IF_LABYDESTROY)) {
             c->item[n] = 0;
             Item(in2)->used = USE_EMPTY;
             c.log(1, "Your %s vanished.\n", Item(in2)->reference);
         }
     }
-    for (n = 0; n < 20; n++) {
+    for (n = 0; n < MAXWORN; n++) {
         if ((in2 = c->worn[n]) && (Item(in2)->flags & IF_LABYDESTROY)) {
             c->worn[n] = 0;
             Item(in2)->used = USE_EMPTY;

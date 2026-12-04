@@ -54,7 +54,7 @@ void Character::sense_corpse(Character co, const char *msg) const
     }
     // Check for items in inventory
     /* SH 30.06.00 */
-    for (n = 0; n < 40; n++) {
+    for (n = 0; n < MAXINV; n++) {
         if (!(in = co->item[n])) {
             continue;
         }
@@ -264,7 +264,7 @@ void Character::die(Character cn) const
     // really kill co:
 
     // check for Guardian Angel
-    for (n = wimp = 0; n < 20; n++) {
+    for (n = wimp = 0; n < MAXSPELL; n++) {
         if ((in = co->spell[n]) != 0) {
             chlog(co.nr(), "spell active: %s, power of %d", Item(in)->name, Item(in)->power);
             if (Item(in)->temp == SK_WIMPY) {
@@ -310,7 +310,7 @@ void Character::die(Character cn) const
             Character(cc)->gold = 0;
         }
 
-        for (n = 0; n < 40; n++) {
+        for (n = 0; n < MAXINV; n++) {
             if (!(in = co->item[n])) {
                 continue;
             }
@@ -345,7 +345,7 @@ void Character::die(Character cn) const
             }
         }
 
-        for (n = 0; n < 20; n++) {
+        for (n = 0; n < MAXWORN; n++) {
             if (!(in = co->worn[n])) {
                 continue;
             }
@@ -364,7 +364,7 @@ void Character::die(Character cn) const
             }
         }
 
-        for (n = 0; n < 20; n++) {
+        for (n = 0; n < MAXSPELL; n++) {
             if (!(in = co->spell[n])) {
                 continue;
             }
@@ -507,7 +507,7 @@ void Character::die(Character cn) const
             co->enemy[m] = 0;
         }
 
-        for (n = 0; n < 20; n++) {
+        for (n = 0; n < MAXSPELL; n++) {
             if (!(in = co->spell[n])) {
                 continue;
             }
@@ -528,10 +528,10 @@ void Character::die(Character cn) const
         co.destroy_items();
         co->citem = 0;
         co->gold = 0;
-        for (z = 0; z < 40; z++) {
+        for (z = 0; z < MAXINV; z++) {
             co->item[z] = 0;
         }
-        for (z = 0; z < 20; z++) {
+        for (z = 0; z < MAXWORN; z++) {
             co->worn[z] = 0;
         }
 
@@ -741,7 +741,7 @@ int Character::hurt(Character cn, int dam, int type) const
         noexp = 1;
     }
 
-    for (n = 0; n < 20; n++) {
+    for (n = 0; n < MAXSPELL; n++) {
         if ((in = co->spell[n]) != 0) {
             if (Item(in)->temp == SK_MSHIELD) {
                 tmp = Item(in)->active / 1024 + 1;
@@ -867,7 +867,7 @@ int Character::hurt(Character cn, int dam, int type) const
             rank = co.rank();
 
             if (!co->skill[SK_MEDIT][0]) {
-                for (n = 0; n < 20; n++) {
+                for (n = 0; n < MAXSPELL; n++) {
                     if ((in = co->spell[n])) {
                         if (Item(in)->temp == SK_PROTECT || Item(in)->temp == SK_ENHANCE ||
                             Item(in)->temp == SK_BLESS) {

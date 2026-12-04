@@ -249,14 +249,14 @@ static void drv_use(Character c, int nr)
 {
     int in;
 
-    if (nr < 20) {
+    if (nr < MAXWORN) {
         if (!(in = c->worn[nr])) {
             c->last_action = ERR_FAILED;
             c->use_nr = 0;
             return;
         }
     } else {
-        if (!(in = c->item[nr - 20])) {
+        if (!(in = c->item[nr - MAXWORN])) {
             c->last_action = ERR_FAILED;
             c->use_nr = 0;
             return;

@@ -335,13 +335,13 @@ struct character {
     // [4]=dynamic modifier, depends on equipment and spells (this one is currently not used)
     // [5]=total value
 
-    unsigned char attrib[5][6]; // 351
+    unsigned char attrib[MAXATTRIB][6]; // 351
 
     unsigned short hp[6];   // 363
     unsigned short end[6];  // 375
     unsigned short mana[6]; // 387
 
-    unsigned char skill[50][6]; // 687
+    unsigned char skill[MAXSKILL][6]; // 687
 
     unsigned char weapon_bonus;
     unsigned char armor_bonus;
@@ -374,13 +374,13 @@ struct character {
     int gold;
 
     // items carried
-    unsigned int item[40];
+    unsigned int item[MAXINV];
 
     // items worn
-    unsigned int worn[20];
+    unsigned int worn[MAXWORN];
 
     // spells active on character
-    unsigned int spell[20];
+    unsigned int spell[MAXSPELL];
 
     // item currently in hand (mouse cursor)
     unsigned int citem;
@@ -440,7 +440,7 @@ struct character {
 
     short future2[49];
 
-    unsigned int depot[62];
+    unsigned int depot[MAXDEPOT];
 
     int depot_cost;
 
@@ -455,8 +455,8 @@ struct character {
     int32_t logout_date; // 32-bit time_t of the i386 layout
 
     // driver data
-    int data[100];
-    char text[10][160];
+    int data[MAXCHDATA];
+    char text[MAXCHTEXT][160];
 
 } __attribute__((packed));
 
@@ -543,13 +543,13 @@ struct item {
     // modifier [2] is not a modifier but the minimum value that attibute/skill must have to wear or use
     // the item
 
-    char attrib[5][3]; // 337
+    char attrib[MAXATTRIB][3]; // 337
 
     short hp[3];   // 343
     short end[3];  // 349
     short mana[3]; // 355
 
-    char skill[50][3]; // 505
+    char skill[MAXSKILL][3]; // 505
 
     char armor[2];  // 506
     char weapon[2]; // 507
@@ -622,6 +622,7 @@ extern struct s_skilltab skilltab[MAXSKILL];
 static_assert(sizeof(struct global) == 644, "struct global must match i386 layout");
 static_assert(sizeof(struct map) == 28, "struct map must match i386 layout");
 static_assert(sizeof(struct character) == 3605, "struct character must match i386 layout");
+static_assert(MAXWORN == MAXSPELL, "some loops walk worn[] and spell[] together with one bound");
 static_assert(sizeof(struct item) == 634, "struct item must match i386 layout");
 static_assert(sizeof(struct effect) == 47, "struct effect must match i386 layout");
 

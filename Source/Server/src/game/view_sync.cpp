@@ -453,7 +453,7 @@ void ViewSync::send_changes(Connection &c)
 
             cpl->mode = ch->mode;
         }
-        for (n = 0; n < 5; n++) {
+        for (n = 0; n < MAXATTRIB; n++) {
             change_stat(c, cpl->attrib[n], ch->attrib[n], SV_SETCHAR_ATTRIB, n);
         }
 
@@ -461,11 +461,11 @@ void ViewSync::send_changes(Connection &c)
         change_power(c, cpl->end, ch->end, SV_SETCHAR_ENDUR);
         change_power(c, cpl->mana, ch->mana, SV_SETCHAR_MANA);
 
-        for (n = 0; n < 50; n++) {
+        for (n = 0; n < MAXSKILL; n++) {
             change_stat(c, cpl->skill[n], ch->skill[n], SV_SETCHAR_SKILL, n);
         }
 
-        for (n = 0; n < 40; n++) {
+        for (n = 0; n < MAXINV; n++) {
             if (cpl->item[n] != (in = ch->item[n]) || (!ch.is_building() && Item(in)->flags & IF_UPDATE)) {
                 buf[0] = SV_SETCHAR_ITEM;
                 put_u32(buf + 1, n);
@@ -541,7 +541,7 @@ void ViewSync::send_changes(Connection &c)
             }
         }
 
-        for (n = 0; n < 20; n++) {
+        for (n = 0; n < MAXWORN; n++) {
             if (cpl->worn[n] != (in = ch->worn[n]) || (Item(in)->flags & IF_UPDATE)) {
                 buf[0] = SV_SETCHAR_WORN;
                 put_u32(buf + 1, n);
@@ -563,7 +563,7 @@ void ViewSync::send_changes(Connection &c)
             }
         }
 
-        for (n = 0; n < 20; n++) {
+        for (n = 0; n < MAXSPELL; n++) {
             if (cpl->spell[n] != (in = ch->spell[n]) ||
                 ((unsigned int)cpl->active[n] != Item(in)->active * 16 / max(1u, Item(in)->duration)) ||
                 (Item(in)->flags & IF_UPDATE)) {

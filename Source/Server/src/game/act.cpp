@@ -185,7 +185,7 @@ bool Character::wears(int tmp) const
     Character cn = *this;
     int in, n;
 
-    for (n = 0; n < 20; n++) {
+    for (n = 0; n < MAXWORN; n++) {
         if ((in = cn->worn[n]) != 0 && Item(in)->temp == tmp) {
             return true;
         }
@@ -384,12 +384,12 @@ static void finish_pickup(Character cn)
     Tile(m)->it = 0;
 
     if (cn->flags & (CF_PLAYER)) {
-        for (n = 0; n < 40; n++) {
+        for (n = 0; n < MAXINV; n++) {
             if (!cn->item[n]) {
                 break;
             }
         }
-        if (n < 40) {
+        if (n < MAXINV) {
             cn->item[n] = in;
         } else {
             cn->citem = in;

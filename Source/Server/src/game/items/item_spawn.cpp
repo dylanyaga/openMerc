@@ -95,13 +95,13 @@ static int use_crystal_sub(Item it)
     base = sbase * 5 + RANDOM(5);
     monster->data[0] = base;
 
-    for (n = 0; n < 5; n++) {
+    for (n = 0; n < MAXATTRIB; n++) {
         tmp = base + RANDOM(15);
         tmp = tmp * 3 / max(1, monster->attrib[n][3]);
         monster->attrib[n][0] = max(10, min(monster->attrib[n][2], tmp));
     }
 
-    for (n = 0; n < 50; n++) {
+    for (n = 0; n < MAXSKILL; n++) {
         tmp = base + RANDOM(15);
         tmp = tmp * 3 / max(1, monster->skill[n][3]);
         if (monster->skill[n][2]) {
@@ -114,7 +114,7 @@ static int use_crystal_sub(Item it)
     monster->mana[0] = crystal_points(monster->mana[2], base);
 
     // calculate experience
-    for (z = 0; z < 5; z++) {
+    for (z = 0; z < MAXATTRIB; z++) {
         for (m = 10; m < monster->attrib[z][0]; m++) {
             pts += RaiseCost::attrib(m, 3);
         }
@@ -132,7 +132,7 @@ static int use_crystal_sub(Item it)
         pts += RaiseCost::mana(m, 3);
     }
 
-    for (z = 0; z < 50; z++) {
+    for (z = 0; z < MAXSKILL; z++) {
         for (m = 1; m < monster->skill[z][0]; m++) {
             pts += RaiseCost::skill(m, 2);
         }

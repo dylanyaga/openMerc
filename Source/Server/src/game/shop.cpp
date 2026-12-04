@@ -30,12 +30,19 @@ int Shop::barter(Character cn, int opr, int flag) // flag=1 merchant is selling,
     return pr;
 }
 
+/* the slots a trade names (the client's shop and loot windows): the
+   backpack, the worn slots, the hand, the gold; then the same again from
+   SLOT_LOOK on, to look at the thing instead of taking it */
+constexpr int SLOT_HAND = MAXINV + MAXWORN; /* 60 */
+constexpr int SLOT_GOLD = SLOT_HAND + 1;
+constexpr int SLOT_LOOK = SLOT_GOLD + 1; /* 62 */
+
 void Shop::trade(Character cn, int nr) const
 {
     Character co = keeper_;
     int in, pr, in2, flag = 0, tmp;
 
-    if (!co.sane() || nr < 0 || nr >= 124) {
+    if (!co.sane() || nr < 0 || nr >= 2 * SLOT_LOOK) {
         return;
     }
     if (!(co->flags & CF_MERCHANT) && !(co->flags & CF_BODY)) {
@@ -90,8 +97,8 @@ void Shop::trade(Character cn, int nr) const
             ItemTemplate(tmp)->t_sold++;
         }
     } else {
-        if (nr < 62) {
-            if (nr < 40) {
+        if (nr < SLOT_LOOK) {
+            if (nr < MAXINV) {
                 if ((in = co->item[nr]) != 0) {
                     if (co->flags & CF_MERCHANT) {
                         pr = barter(cn, Item(in).value(), 1);
@@ -127,8 +134,8 @@ void Shop::trade(Character cn, int nr) const
                         }
                     }
                 }
-            } else if (nr < 60) {
-                if ((co->flags & CF_BODY) && (in = co->worn[nr - 40]) != 0) {
+            } else if (nr < SLOT_HAND) {
+                if ((co->flags & CF_BODY) && (in = co->worn[nr - MAXINV]) != 0) {
                     co.release(Item(in));
                     if (cn.take(Item(in))) {
                         chlog(cn.nr(), "Took %s", Item(in)->name);
@@ -138,7 +145,7 @@ void Shop::trade(Character cn, int nr) const
                         cn.log(0, "You cannot take the %s because your inventory is full.\n", Item(in)->reference);
                     }
                 }
-            } else if (nr == 60) {
+            } else if (nr == SLOT_HAND) {
                 if ((co->flags & CF_BODY) && (in = co->citem) != 0) {
                     co.release(Item(in));
                     if (cn.take(Item(in))) {
@@ -158,15 +165,15 @@ void Shop::trade(Character cn, int nr) const
                 }
             }
         } else {
-            nr -= 62;
+            nr -= SLOT_LOOK;
 
-            if (nr < 40) {
+            if (nr < MAXINV) {
                 if ((in = co->item[nr]) != 0) {
                     cn.log(1, "%s:\n", Item(in)->name);
                     cn.log(1, "%s\n", Item(in)->description);
                 }
-            } else if (nr < 61) {
-                if ((co->flags & CF_BODY) && (in = co->worn[nr - 40]) != 0) {
+            } else if (nr < SLOT_GOLD) { /* legacy quirk: so the hand's slot reads worn[MAXWORN] */
+                if ((co->flags & CF_BODY) && (in = co->worn[nr - MAXINV]) != 0) {
                     cn.log(1, "%s:\n", Item(in)->name);
                     cn.log(1, "%s\n", Item(in)->description);
                 }

@@ -140,7 +140,7 @@ void do_create_note(Character cn, char *text)
 
     chlog(cn.nr(), "created note: %s.", text);
 
-    for (m = 0; m < 40; m++) // looking for free space in inventory
+    for (m = 0; m < MAXINV; m++) // looking for free space in inventory
     {
         if (cn->item[m] == 0) {
             tmp = Item::create(tmp).nr(); // creating from template 132

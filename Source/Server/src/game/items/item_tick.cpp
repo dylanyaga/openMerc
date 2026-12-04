@@ -146,7 +146,7 @@ void Character::damage_armor(int dam) const
 
     dam = dam / 4 + 1;
 
-    for (n = 0; n < 20; n++) {
+    for (n = 0; n < MAXWORN; n++) {
         if (n != WN_RHAND && n != WN_LHAND) {
             if (RANDOM(3)) {
                 cn.damage_worn(n, dam);
@@ -259,7 +259,7 @@ void ItemTicker::age_carried(Character c)
 
     clock4++;
     /* age items in backpack */
-    for (n = 0; n < 40; n++) {
+    for (n = 0; n < MAXINV; n++) {
         in = Character(cn)->item[n];
         if (in) {
             if (Item(in)->active) {
@@ -290,7 +290,7 @@ void ItemTicker::age_carried(Character c)
     }
 
     /* age items in inventory */
-    for (n = 0; n < 20; n++) {
+    for (n = 0; n < MAXWORN; n++) {
         in = Character(cn)->worn[n];
         if (in) {
             if (Item(in)->active) {
@@ -623,15 +623,15 @@ void ItemTicker::sweep(void)
 
         if ((cn = Item(n)->carried) != 0) {
             if (Character(cn).sane() && Character(cn)->used) {
-                for (z = 0; z < 40; z++) {
+                for (z = 0; z < MAXINV; z++) {
                     if (Character(cn)->item[z] == (unsigned int)n) {
                         break;
                     }
                 }
-                if (z < 40) {
+                if (z < MAXINV) {
                     continue;
                 }
-                for (z = 0; z < 20; z++) {
+                for (z = 0; z < MAXWORN; z++) {
                     if (Character(cn)->worn[z] == (unsigned int)n) {
                         break;
                     }
@@ -639,19 +639,19 @@ void ItemTicker::sweep(void)
                         break;
                     }
                 }
-                if (z < 20) {
+                if (z < MAXWORN) {
                     continue;
                 }
                 if (Character(cn)->citem == (unsigned int)n) {
                     continue;
                 }
                 if (Character(cn)->flags & CF_PLAYER) {
-                    for (z = 0; z < 62; z++) {
+                    for (z = 0; z < MAXDEPOT; z++) {
                         if (Character(cn)->depot[z] == (unsigned int)n) {
                             break;
                         }
                     }
-                    if (z < 62) {
+                    if (z < MAXDEPOT) {
                         continue;
                     }
                 }

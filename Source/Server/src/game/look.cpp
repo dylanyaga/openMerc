@@ -27,7 +27,7 @@ void Character::look_at(Item it) const
         act = 0;
     }
 
-    for (n = 0; n < 40; n++) {
+    for (n = 0; n < MAXINV; n++) {
         if (cn->item[n] == (unsigned int)in) {
             flag = 1;
             break;
@@ -311,10 +311,10 @@ void Character::look_at(Character co, int godflag, int autoflag, int lootflag) c
     xsend(nr, (unsigned char *)buf, 16);
 
     if ((co->flags & (CF_MERCHANT | CF_BODY)) && !autoflag) {
-        for (n = 0; n < 40; n += 2) {
+        for (n = 0; n < MAXINV; n += 2) {
             buf[0] = SV_LOOK6;
             buf[1] = n;
-            for (m = n; m < min(40, n + 2); m++) {
+            for (m = n; m < min(MAXINV, n + 2); m++) {
                 if ((in = co->item[m]) != 0) {
                     spr = Item(in)->sprite[0];
                     if (co->flags & CF_MERCHANT) {
@@ -331,10 +331,10 @@ void Character::look_at(Character co, int godflag, int autoflag, int lootflag) c
             xsend(nr, (unsigned char *)buf, 16);
         }
 
-        for (n = 0; n < 20; n += 2) {
+        for (n = 0; n < MAXWORN; n += 2) {
             buf[0] = SV_LOOK6;
-            buf[1] = n + 40;
-            for (m = n; m < min(20, n + 2); m++) {
+            buf[1] = n + MAXINV; /* the look's slots: the backpack, then the worn ones */
+            for (m = n; m < min(MAXWORN, n + 2); m++) {
                 if ((in = co->worn[m]) != 0 && (co->flags & CF_BODY)) {
                     spr = Item(in)->sprite[0];
                     pr = 0;

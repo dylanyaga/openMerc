@@ -721,7 +721,7 @@ void god_mirror(Character cn, char *spec1, char *spec2)
 
     strcpy(Character(cc)->name, Character(co)->name);
     Character(cc)->sprite = Character(co)->sprite;
-    for (i = 0; i < 5; i++) {
+    for (i = 0; i < MAXATTRIB; i++) {
         Character(cc)->attrib[i][0] = Character(co)->attrib[i][0];
     }
     Character(cc)->hp[0] = Character(co)->hp[0];
@@ -892,14 +892,14 @@ int god_thrall(Character cn, char *spec1, char *spec2)
 
     Character(ct)->flags |= CF_SHUTUP | CF_THRALL;
 
-    for (n = 0; n < 20; n++) {
+    for (n = 0; n < MAXWORN; n++) {
         if ((in = Character(ct)->worn[n]) && (Item(in)->flags & IF_LABYDESTROY)) {
             Item(in)->used = 0;
             Character(ct)->worn[n] = 0;
         }
     }
 
-    for (n = 0; n < 40; n++) {
+    for (n = 0; n < MAXINV; n++) {
         if ((in = Character(ct)->item[n]) && (Item(in)->flags & IF_LABYDESTROY)) {
             Item(in)->used = 0;
             Character(ct)->item[n] = 0;
@@ -955,7 +955,7 @@ int god_build_start(Character cn)
     cn->data[CHD_COMPANION] = co;
 
     /* Transfer inventory */
-    for (n = 0; n < 40; n++) {
+    for (n = 0; n < MAXINV; n++) {
         in = cn->item[n];
         if (in) {
             Character(co)->item[n] = in;
@@ -988,7 +988,7 @@ void god_build_stop(Character cn)
     int co, n, in;
 
     /* Empty builder's inventory */
-    for (n = 0; n < 40; n++) {
+    for (n = 0; n < MAXINV; n++) {
         cn->item[n] = 0;
     }
     cn->citem = 0;
@@ -1006,7 +1006,7 @@ void god_build_stop(Character cn)
     }
 
     /* Transfer inventory */
-    for (n = 0; n < 40; n++) {
+    for (n = 0; n < MAXINV; n++) {
         in = Character(co)->item[n];
         if (in) {
             cn->item[n] = in;
@@ -1177,7 +1177,7 @@ void god_build_equip(Character cn, int x)
         cn->item[m++] = 0x20000000 | 16655;
         break;
     case 701:
-        for (n = 0; n < 40; n++) {
+        for (n = 0; n < MAXINV; n++) {
             cn->item[m++] = 0x20000000 | (n + 16430);
         }
         break;
@@ -1766,19 +1766,19 @@ void god_racechange(Character co, int temp)
     co->status = old.status;
     co->status2 = old.status2;
 
-    for (n = 0; n < 40; n++) {
+    for (n = 0; n < MAXINV; n++) {
         co->item[n] = 0;
     }
 
-    for (n = 0; n < 20; n++) {
+    for (n = 0; n < MAXWORN; n++) {
         co->worn[n] = 0;
     }
 
-    for (n = 0; n < 20; n++) {
+    for (n = 0; n < MAXSPELL; n++) {
         co->spell[n] = 0;
     }
 
-    for (n = 0; n < 100; n++) {
+    for (n = 0; n < MAXCHDATA; n++) {
         co->data[n] = old.data[n];
     }
 
@@ -1788,7 +1788,7 @@ void god_racechange(Character co, int temp)
     co->data[CHD_ARENAMONSTER] = 0; // arena monster reset
     co->data[CHD_RANKBONUS] = 0;    // current rank
 
-    for (n = 0; n < 62; n++) {
+    for (n = 0; n < MAXDEPOT; n++) {
         co->depot[n] = old.depot[n];
     }
 
@@ -2152,13 +2152,13 @@ void god_minor_racechange(Character cn,
 
     // character flags??
 
-    for (n = 0; n < 5; n++) {
+    for (n = 0; n < MAXATTRIB; n++) {
         cn->attrib[n][1] = CharTemplate(t)->attrib[n][1];
         cn->attrib[n][2] = CharTemplate(t)->attrib[n][2];
         cn->attrib[n][3] = CharTemplate(t)->attrib[n][3];
     }
 
-    for (n = 0; n < 50; n++) {
+    for (n = 0; n < MAXSKILL; n++) {
         if (cn->skill[n][0] == 0 && CharTemplate(t)->skill[n][0]) {
             cn->skill[n][0] = CharTemplate(t)->skill[n][0];
             xlog("added %s to %s", skilltab[n].name, cn->name);
@@ -2450,7 +2450,7 @@ void god_look_depot(Character cn, const char *cv)
     cn.log(1, "Depot contents for : %s\n", co->name);
     cn.log(1, "-----------------------------------\n");
 
-    for (m = 0; m < 62; m++) {
+    for (m = 0; m < MAXDEPOT; m++) {
         if ((in = co->depot[m]) != 0) {
             cn.log(1, "%6d: %s\n", in, Item(in)->name);
             count++;
@@ -2474,7 +2474,7 @@ void god_look_inventory(Character cn, const char *cv)
     cn.log(1, "Inventory contents for : %s\n", co->name);
     cn.log(1, "-----------------------------------\n");
 
-    for (n = 0; n < 40; n++) {
+    for (n = 0; n < MAXINV; n++) {
         if ((in = co->item[n]) != 0) {
             cn.log(1, "%6d: %s\n", in, Item(in)->name);
             count++;
@@ -2498,7 +2498,7 @@ void god_look_equipment(Character cn, const char *cv)
     cn.log(1, "Equipment for : %s\n", co->name);
     cn.log(1, "-----------------------------------\n");
 
-    for (n = 0; n < 20; n++) {
+    for (n = 0; n < MAXWORN; n++) {
         if ((in = co->worn[n]) != 0) {
             cn.log(1, "%6d: %s\n", in, Item(in)->name);
             count++;
@@ -2528,7 +2528,7 @@ void god_steal(Character cn, const char *cv, const char *ci)
     }
 
     //look through depot and inventory for this item
-    for (n = 0; n < 40; n++) {
+    for (n = 0; n < MAXINV; n++) {
         if ((unsigned int)in == co->item[n]) {
             i_index = n;
             found_i = !(0);
@@ -2537,7 +2537,7 @@ void god_steal(Character cn, const char *cv, const char *ci)
     }
 
     if (!found_i) {
-        for (n = 0; n < 62; n++) {
+        for (n = 0; n < MAXDEPOT; n++) {
             if ((unsigned int)in == co->depot[n]) {
                 i_index = n;
                 found_d = !(0);
@@ -2547,7 +2547,7 @@ void god_steal(Character cn, const char *cv, const char *ci)
     }
 
     if (!found_i && !found_d) {
-        for (n = 0; n < 20; n++) {
+        for (n = 0; n < MAXWORN; n++) {
             if ((unsigned int)in == co->worn[n]) {
                 i_index = n;
                 found_e = !(0);

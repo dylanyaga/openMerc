@@ -155,7 +155,7 @@ int Lab13Gate1Kind::step(Character c, Item it) const
         return -1;
     }
 
-    for (n = 0; n < 20; n++) {
+    for (n = 0; n < MAXSPELL; n++) {
         if (Item sp = Item((int)c->spell[n])) {
             sp->used = USE_EMPTY;
             c->spell[n] = 0;
@@ -230,14 +230,14 @@ int Lab13Gate2Kind::step(Character c, Item it) const
         return -1;
     }
 
-    for (n = 0; n < 20; n++) {
+    for (n = 0; n < MAXSPELL; n++) {
         if (Item sp = Item((int)c->spell[n])) {
             sp->used = USE_EMPTY;
             c->spell[n] = 0;
         }
     }
 
-    for (n = 0; n < 40; n++) {
+    for (n = 0; n < MAXINV; n++) {
         if ((in2 = c->item[n]) != 0 && Item(in2)->temp == IT_GORGE13KEY) {
             c->item[n] = 0;
             Item(in2)->used = USE_EMPTY;
@@ -263,7 +263,7 @@ int ArenaGateKind::step(Character c, Item it) const
         flag = 1;
     }
 
-    for (n = 0; n < 40; n++) {
+    for (n = 0; n < MAXINV; n++) {
         if ((in2 = c->item[n]) != 0 && Item(in2)->temp == IT_ARENANOTE) {
             flag = 1;
             c->item[n] = 0;
@@ -413,7 +413,7 @@ void CampfireKind::step_off(Character c, Item it) const
 {
     int n, in2;
 
-    for (n = 0; n < 20; n++) {
+    for (n = 0; n < MAXSPELL; n++) {
         if ((in2 = c->spell[n]) && Item(in2)->temp == it->temp) {
             break;
         }

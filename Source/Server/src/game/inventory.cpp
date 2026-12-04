@@ -125,7 +125,7 @@ int Character::store_held() const
         return -1;
     }
 
-    for (n = 0; n < 40; n++) {
+    for (n = 0; n < MAXINV; n++) {
         if (!cn->item[n]) {
             break;
         }
@@ -154,7 +154,7 @@ int Character::swap_worn(int n) const
         return -1;
     }
 
-    if (n < 0 || n > 19) {
+    if (n < 0 || n >= MAXWORN) {
         return -1; // sanity check
     }
     tmp = cn->citem;
@@ -176,13 +176,13 @@ int Character::swap_worn(int n) const
                 return -1;
             }
         }
-        for (m = 0; m < 5; m++) {
+        for (m = 0; m < MAXATTRIB; m++) {
             if (Item(tmp)->attrib[m][2] > cn->attrib[m][0]) {
                 cn.log(0, "You're %s to use that.\n", at_text[m]);
                 return -1;
             }
         }
-        for (m = 0; m < 50; m++) {
+        for (m = 0; m < MAXSKILL; m++) {
             if (Item(tmp)->skill[m][2] > cn->skill[m][0]) {
                 cn.log(0, "You don't know how to use that.\n");
                 return -1;
@@ -422,7 +422,7 @@ void Character::sort_inventory(const char *arg) const
         return;
     }
 
-    qsort_r(cn->item, 40, sizeof(int), compare_slots, (void *)arg);
+    qsort_r(cn->item, MAXINV, sizeof(int), compare_slots, (void *)arg);
 
     cn.update();
 }

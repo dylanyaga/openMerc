@@ -39,6 +39,16 @@ template <typename A, typename B> constexpr auto min(A a, B b)
 #define MAXMISSION 1024
 #define MAXSKILL   50
 
+/* the fixed arrays in a character (data.h), the same in every program
+   and on the wire: loops and slot checks use these names */
+#define MAXATTRIB 5   /* attrib[]: AT_BRAVE..AT_STREN */
+#define MAXINV    40  /* item[]: the backpack */
+#define MAXWORN   20  /* worn[]: the equipment slots (WN_*) */
+#define MAXSPELL  20  /* spell[]: active spells */
+#define MAXDEPOT  62  /* depot[]: the bank depot */
+#define MAXCHDATA 100 /* data[]: the CHD_* slots (chardata.h) */
+#define MAXCHTEXT 10  /* text[]: phrase slots (NPC texts, a player's AFK message) */
+
 #define MAXTCHARS 4548
 #define MAXTITEM  4548
 

@@ -87,13 +87,13 @@ int DoorKind::use(Character c, Item door) const
             }
         } else {
             int n;
-            for (n = 0; n < 40; n++) {
+            for (n = 0; n < MAXINV; n++) {
                 Item carried((int)c->item[n]);
                 if (carried && carried->temp == key) {
                     break;
                 }
             }
-            if (n < 40) {
+            if (n < MAXINV) {
                 lock = 1;
                 if (door.data(IDD_DOOR_KEYVANISH)) {
                     Item used_up((int)c->item[n]);

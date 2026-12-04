@@ -112,7 +112,7 @@ int Character::check_sanity() const
         return 1;
     }
 
-    for (n = 0; n < 40; n++) {
+    for (n = 0; n < MAXINV; n++) {
         if ((in = cn->item[n]) != 0) {
             if (Item(in)->carried != cn.nr() || Item(in)->used != USE_ACTIVE) {
                 xlog("Reset item %d (%s,%d) from char %d (%s)", in, Item(in)->name, Item(in)->used, cn.nr(), cn->name);
@@ -121,7 +121,7 @@ int Character::check_sanity() const
         }
     }
 
-    for (n = 0; n < 62; n++) {
+    for (n = 0; n < MAXDEPOT; n++) {
         if ((in = cn->depot[n]) != 0) {
             if (Item(in)->carried != cn.nr() || Item(in)->used != USE_ACTIVE) {
                 xlog("Reset depot item %d (%s,%d) from char %d (%s)", in, Item(in)->name, Item(in)->used, cn.nr(),
@@ -131,7 +131,7 @@ int Character::check_sanity() const
         }
     }
 
-    for (n = 0; n < 20; n++) {
+    for (n = 0; n < MAXWORN; n++) {
         if ((in = cn->worn[n]) != 0) {
             if (Item(in)->carried != cn.nr() || Item(in)->used != USE_ACTIVE) {
                 xlog("Reset worn item %d (%s,%d) from char %d (%s)", in, Item(in)->name, Item(in)->used, cn.nr(),

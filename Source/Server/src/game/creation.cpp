@@ -137,7 +137,7 @@ Character Character::create(int temp, int withitems)
             (c->kindred & KIN_MALE) ? "He" : "", (c->kindred & KIN_FEMALE) ? "She" : "",
             (c->kindred & KIN_MONSTER) ? "It" : "");
 
-    for (m = 0; m < 100; m++) {
+    for (m = 0; m < MAXCHDATA; m++) {
         c->data[m] = 0;
     }
     c->attack_cn = 0;
@@ -149,7 +149,7 @@ Character Character::create(int temp, int withitems)
     c->retry = 0;
     c->dir = DX_DOWN;
 
-    for (m = 0; m < 40; m++) {
+    for (m = 0; m < MAXINV; m++) {
         if ((tmp = c->item[m]) != 0) {
             if (withitems) {
                 tmp = Item::create(tmp).nr();
@@ -164,7 +164,7 @@ Character Character::create(int temp, int withitems)
         }
     }
 
-    for (m = 0; m < 20; m++) {
+    for (m = 0; m < MAXWORN; m++) {
         if ((tmp = c->worn[m]) != 0) {
             if (withitems) {
                 tmp = Item::create(tmp).nr();
@@ -179,7 +179,7 @@ Character Character::create(int temp, int withitems)
         }
     }
 
-    for (m = 0; m < 20; m++) {
+    for (m = 0; m < MAXSPELL; m++) {
         if (c->spell[m] != 0) {
             c->spell[m] = 0;
         }
@@ -218,7 +218,7 @@ void Character::destroy_items() const
     Character cn = *this;
     int n, in;
 
-    for (n = 0; n < 40; n++) {
+    for (n = 0; n < MAXINV; n++) {
         if ((in = cn->item[n]) != 0) {
             cn->item[n] = 0;
             if (in > 0 && in < MAXITEM) {
@@ -226,7 +226,7 @@ void Character::destroy_items() const
             }
         }
     }
-    for (n = 0; n < 20; n++) {
+    for (n = 0; n < MAXWORN; n++) {
         if ((in = cn->worn[n]) != 0) {
             cn->worn[n] = 0;
             if (in > 0 && in < MAXITEM) {
@@ -247,7 +247,7 @@ void Character::destroy_items() const
         }
     }
     if (cn->flags & CF_PLAYER) {
-        for (n = 0; n < 62; n++) {
+        for (n = 0; n < MAXDEPOT; n++) {
             if ((in = cn->depot[n]) != 0) {
                 cn->depot[n] = 0;
                 if (in > 0 && in < MAXITEM) {
@@ -510,7 +510,7 @@ Npc Npc::spawn(int n, int drop)
     c->pass2 = RANDOM(0x3fffffff);
     c->temp = n;
 
-    for (m = 0; m < 40; m++) {
+    for (m = 0; m < MAXINV; m++) {
         if ((tmp = c->item[m]) != 0) {
             tmp = Item::create(tmp).nr();
             if (!tmp) {
@@ -524,7 +524,7 @@ Npc Npc::spawn(int n, int drop)
         }
     }
 
-    for (m = 0; m < 20; m++) {
+    for (m = 0; m < MAXWORN; m++) {
         if ((tmp = c->worn[m]) != 0) {
             tmp = Item::create_for(tmp, c).nr();
             if (!tmp) {
@@ -538,7 +538,7 @@ Npc Npc::spawn(int n, int drop)
         }
     }
 
-    for (m = 0; m < 20; m++) {
+    for (m = 0; m < MAXSPELL; m++) {
         if (c->spell[m] != 0) {
             c->spell[m] = 0;
         }
@@ -583,7 +583,7 @@ Npc Npc::spawn(int n, int drop)
     }
 
     if (c->alignment < 0) {
-        for (m = 0; m < 40; m++) {
+        for (m = 0; m < MAXINV; m++) {
             if (c->item[m] == 0 && hasitems) {
                 // this check placed here for speed reasons
                 // they are the same as in Populator::bonus_belt()
@@ -600,7 +600,7 @@ Npc Npc::spawn(int n, int drop)
 
         /*	Added by SoulHunter  04.04.2000	*/
         // creating rainbow belts
-        for (m = 0; m < 40; m++) {
+        for (m = 0; m < MAXINV; m++) {
             if (c->item[m] == 0 && hasitems) {
                 //	item will be created with chance 1 from 10000
                 // this check placed here for speed reasons

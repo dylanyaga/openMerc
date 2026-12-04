@@ -169,7 +169,7 @@ bool Character::take(Item it) const
     if (cn.is_building()) { // the inventory holds build markers and templates, no items
         return false;
     }
-    for (n = 0; n < 40; n++) {
+    for (n = 0; n < MAXINV; n++) {
         if (!cn->item[n]) {
             break;
         }
@@ -198,15 +198,15 @@ bool Character::release(Item it) const
     if (cn->citem == (unsigned int)in) {
         cn->citem = 0;
     } else {
-        for (n = 0; n < 40; n++) {
+        for (n = 0; n < MAXINV; n++) {
             if (cn->item[n] == (unsigned int)in) {
                 break;
             }
         }
-        if (n < 40) {
+        if (n < MAXINV) {
             cn->item[n] = 0;
         } else {
-            for (n = 0; n < 20; n++) {
+            for (n = 0; n < MAXWORN; n++) {
                 if (cn->worn[n] == (unsigned int)in) {
                     break;
                 }

@@ -19,8 +19,8 @@ void Character::recompute() const
     Character c = *this;
     int n, m, oldlight, z, sublight = 0;
     int hp = 0, end = 0, mana = 0, weapon = 0, armor = 0, light = 0, gethit = 0, infra = 0;
-    int attrib[5];
-    int skill[50];
+    int attrib[MAXATTRIB];
+    int skill[MAXSKILL];
     unsigned long long prof;
 
     prof = game().profiler.start();
@@ -47,7 +47,7 @@ void Character::recompute() const
 
     oldlight = c->light;
 
-    for (n = 0; n < 5; n++) {
+    for (n = 0; n < MAXATTRIB; n++) {
         c->attrib[n][4] = 0;
         attrib[n] = 0;
     }
@@ -59,7 +59,7 @@ void Character::recompute() const
     c->mana[4] = 0;
     mana = 0;
 
-    for (n = 0; n < 50; n++) {
+    for (n = 0; n < MAXSKILL; n++) {
         c->skill[n][4] = 0;
         skill[n] = 0;
     }
@@ -74,7 +74,7 @@ void Character::recompute() const
     c->light = 0;
     light = 0;
 
-    for (n = 0; n < 20; n++) {
+    for (n = 0; n < MAXWORN; n++) {
         if (!c->worn[n]) {
             continue;
         }
@@ -82,7 +82,7 @@ void Character::recompute() const
         Item it(m);
 
         if (!(c->flags & CF_NOMAGIC)) {
-            for (z = 0; z < 5; z++) {
+            for (z = 0; z < MAXATTRIB; z++) {
                 if (it->active) {
                     attrib[z] += it->attrib[z][1];
                 } else {
@@ -108,7 +108,7 @@ void Character::recompute() const
                 mana += it->mana[0];
             }
 
-            for (z = 0; z < 50; z++) {
+            for (z = 0; z < MAXSKILL; z++) {
                 if (it->active) {
                     skill[z] += it->skill[z][1];
                 } else {
@@ -148,14 +148,14 @@ void Character::recompute() const
     light += c->light_bonus;
 
     if (!(c->flags & CF_NOMAGIC)) {
-        for (n = 0; n < 20; n++) {
+        for (n = 0; n < MAXSPELL; n++) {
             if (!c->spell[n]) {
                 continue;
             }
             m = c->spell[n];
             Item it(m);
 
-            for (z = 0; z < 5; z++) {
+            for (z = 0; z < MAXATTRIB; z++) {
                 attrib[z] += it->attrib[z][1];
             }
 
@@ -163,7 +163,7 @@ void Character::recompute() const
             end += it->end[1];
             mana += it->mana[1];
 
-            for (z = 0; z < 50; z++) {
+            for (z = 0; z < MAXSKILL; z++) {
                 skill[z] += it->skill[z][1];
             }
 
@@ -208,7 +208,7 @@ void Character::recompute() const
         }
     }
 
-    for (z = 0; z < 5; z++) {
+    for (z = 0; z < MAXATTRIB; z++) {
         attrib[z] = (int)c->attrib[z][0] + (int)c->attrib[z][1] + attrib[z];
         if (attrib[z] < 1) {
             attrib[z] = 1;
@@ -257,7 +257,7 @@ void Character::recompute() const
         }
     }
 
-    for (z = 0; z < 50; z++) {
+    for (z = 0; z < MAXSKILL; z++) {
         skill[z] = (int)c->skill[z][0] + (int)c->skill[z][1] + skill[z];
 
         skill[z] += ((int)c->attrib[skilltab[z].attrib[0]][5] + (int)c->attrib[skilltab[z].attrib[1]][5] +
@@ -529,7 +529,7 @@ void Character::regenerate() const
     }
 
     // spell effects
-    for (n = 0; n < 20; n++) {
+    for (n = 0; n < MAXSPELL; n++) {
         if ((in = c->spell[n]) != 0) {
             Item it(in);
             //                      c->data[CHD_AWAKE]=TICKS*60;

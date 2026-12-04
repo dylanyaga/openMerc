@@ -263,3 +263,49 @@ TEST_CASE("content: the fresh world made from content/ dumps back to exactly con
     }
     CHECK(m == n);
 }
+
+TEST_CASE("content: a moved lamp's light moves with it")
+{
+    TempDir d;
+    Cwd cwd(d.path);
+    int lamp = 0, from = 0, to = 10 + 10 * MAPX;
+    int from_light = 0, to_light = 0;
+
+    copy_world(d.path);
+    with_world([&] {
+        for (int n = 1; n < MAXITEM && !lamp; n++) {
+            const struct item &x = world.items[n];
+            if (x.used != USE_EMPTY && !x.carried && (x.x || x.y) && x.light[x.active ? 1 : 0] > 0) {
+                lamp = n;
+                from = x.x + x.y * MAPX;
+            }
+        }
+        REQUIRE(lamp > 0);
+        from_light = world.map[from].light;
+        to_light = world.map[to].light;
+        CHECK(v(world.map[to].it) == 0u);
+    });
+    REQUIRE(dump() == 0);
+
+    char prefix[16];
+    snprintf(prefix, sizeof(prefix), "%06d-", lamp);
+    fs::path f = file_for("content/items", prefix);
+    std::string text = read_file(f);
+    char was[64];
+    for (const char *key : {"x", "y"}) {
+        int value = std::string(key) == "x" ? from % MAPX : from / MAPX;
+        snprintf(was, sizeof(was), "%-19s = %d\n", key, value);
+        size_t at = text.find(was);
+        REQUIRE(at != std::string::npos);
+        text.replace(at, strlen(was), std::string(key) + " = 10\n");
+    }
+    write_file(f, text);
+    REQUIRE(load() == 0);
+
+    with_world([&] {
+        CHECK(v(world.map[to].it) == (unsigned int)lamp);
+        /* item lights and daylight are recomputed from the new state */
+        CHECK(v(world.map[to].light) > to_light);
+        CHECK(v(world.map[from].light) < from_light);
+    });
+}

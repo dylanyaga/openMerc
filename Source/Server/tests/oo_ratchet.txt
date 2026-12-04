@@ -10,7 +10,10 @@ src/core/data.h stat 2
 src/core/entity/character.h intcn 1
 src/core/entity/character.h xy 1
 src/core/entity/character.h sound 1
+src/core/gendefs.h ticks 3
 src/core/helper.cpp static 3
+src/core/helper.cpp ticks 1
+src/core/numbers.h ticks 1
 src/game/act.cpp loops 1
 src/game/area.cpp static 2
 src/game/build.cpp loops 2
@@ -23,6 +26,7 @@ src/game/do.cpp loops 1
 src/game/god/god.cpp intcn 1
 src/game/god/god.cpp static 3
 src/game/god/god.cpp loops 12
+src/game/god/god.cpp ticks 1
 src/game/inventory.cpp loops 1
 src/game/items/item_doors.cpp loops 1
 src/game/items/item_step.cpp static 1
@@ -32,11 +36,13 @@ src/game/look.cpp loops 3
 src/game/npc/driver.cpp static 1
 src/game/npc/driver.cpp loops 4
 src/game/npc/driver.cpp fx 1
+src/game/npc/lab9.h ticks 1
 src/game/npc/stunrun.cpp loops 2
 src/game/placement.cpp loops 3
 src/game/populate.cpp static 7
 src/game/populate.cpp flags 1
 src/game/populate.cpp loops 5
+src/game/populate.cpp ticks 1
 src/game/skills/skill_driver.cpp flags 1
 src/game/skills/skill_driver.cpp loops 7
 src/game/skills/skill_driver.cpp stat 1

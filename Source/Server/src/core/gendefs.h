@@ -31,6 +31,20 @@ template <typename A, typename B> constexpr auto min(A a, B b)
 #define TICKS 18
 #define TICK  (1000000 / TICKS)
 
+/* durations in ticks */
+constexpr int seconds(int n)
+{
+    return n * TICKS;
+}
+constexpr int minutes(int n)
+{
+    return n * 60 * TICKS;
+}
+constexpr int hours(int n)
+{
+    return n * 60 * 60 * TICKS;
+}
+
 #define MAPX       1024
 #define MAPY       1024
 #define MAXCHARS   8192

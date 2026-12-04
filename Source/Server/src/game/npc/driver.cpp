@@ -280,14 +280,14 @@ void Character::say_text(int n, char *name) const
 
 int GenericBrain::gotattack(Character npc, Character attacker, int dam)
 {
-    npc.set_data(NPD_NOSLEEP, TICKS * 60);
+    npc.set_data(NPD_NOSLEEP, minutes(1));
 
     if (attacker.nr() && attacker.has(CF_PLAYER) && npc->alignment == 10000 &&
         (strcmp(npc->name, "Peacekeeper") || npc->a_hp < npc->hp[ST_TOTAL] * 500) &&
         npc.data(NPD_GODCALL) < globals()->ticker) {
         npc.speak("Skua! Protect the innocent! Send me a Peacekeeper!");
         npc.show_effect(FX_GOODMAGIC);
-        npc.set_data(NPD_GODCALL, globals()->ticker + TICKS * 60 * 1);
+        npc.set_data(NPD_GODCALL, globals()->ticker + minutes(1));
 
         Character keeper = Character::create(CT_PEACEKEEPER, 1);
         keeper->temp = CT_COMPANION;
@@ -300,10 +300,10 @@ int GenericBrain::gotattack(Character npc, Character attacker, int dam)
         keeper.set_data(NPD_ATTACKGROUP1ST, 0);                                     // don't attack anyone
         keeper.set_data(CHD_ENEMY1ST, attacker.nr() | (attacker.identity() << 16)); // attacker is enemy
         keeper.set_data(CHD_MASTER, npc.nr());                                      // obey and protect enthraller
-        keeper.set_data(NPD_DIEAT, globals()->ticker + 120 * TICKS);                // make her vanish after 2 minutes
+        keeper.set_data(NPD_DIEAT, globals()->ticker + minutes(2));                 // make her vanish after 2 minutes
         keeper.set_data(NPD_GODCALL,
                         globals()->ticker +
-                                TICKS * 60 * 1); // and make sure thralled peacies don't summon more than one more
+                                minutes(1)); // and make sure thralled peacies don't summon more than one more
 
         strcpy(keeper->name, "Shadow of Peace");
         strcpy(keeper->reference, "Shadow of Peace");
@@ -317,7 +317,7 @@ int GenericBrain::gotattack(Character npc, Character attacker, int dam)
 
     if (npc->alignment > 1000 && npc.data(NPD_GODCALL) < globals()->ticker && npc->a_mana < npc->mana[ST_TOTAL] * 333) {
         npc.speak("Skua! Help me!");
-        npc.set_data(NPD_GODCALL, globals()->ticker + TICKS * 60 * 2);
+        npc.set_data(NPD_GODCALL, globals()->ticker + minutes(2));
         npc->a_mana = npc->mana[ST_TOTAL] * 1000;
         npc.show_effect(FX_GOODMAGIC);
     }
@@ -325,7 +325,7 @@ int GenericBrain::gotattack(Character npc, Character attacker, int dam)
     if (npc.data(NPD_SHOUTCODE) &&
         npc->a_hp < npc->hp[ST_TOTAL] * 666) // we're supposed to shout for help if attacked and HP below 2/3rd
     {
-        if (npc.data(NPD_SHOUTTIME) + TICKS * 60 < globals()->ticker) // shout every 60 seconds
+        if (npc.data(NPD_SHOUTTIME) + minutes(1) < globals()->ticker) // shout every 60 seconds
         {
             npc.set_data(NPD_SHOUTPOS, 0);
             npc.set_data(NPD_SHOUTTIME, globals()->ticker);
@@ -336,7 +336,7 @@ int GenericBrain::gotattack(Character npc, Character attacker, int dam)
 
     if (!npc.sees(attacker)) // we have been attacked but cannot see the attacker
     {
-        npc.set_data(NPD_INVISATTACK, globals()->ticker + TICKS * 30);
+        npc.set_data(NPD_INVISATTACK, globals()->ticker + seconds(30));
         return 1;
     }
 
@@ -429,7 +429,7 @@ int GenericBrain::seeattack(Character npc, Character attacker, Character victim)
 {
     int diff, ret, c2, c3;
 
-    npc.set_data(NPD_NOSLEEP, TICKS * 60);
+    npc.set_data(NPD_NOSLEEP, minutes(1));
 
     if (!npc.sees(victim)) {
         return 1; // processed it: we cannot see the defender, so ignore it
@@ -596,7 +596,7 @@ int GenericBrain::give(Character npc, Character giver, int in, int money)
     int nr, ar;
 
     if (giver.has(CF_PLAYER | CF_USURP)) {
-        npc.set_data(NPD_NOSLEEP, TICKS * 60);
+        npc.set_data(NPD_NOSLEEP, minutes(1));
     } else if (!npc.group_active()) {
         return 0;
     }
@@ -706,7 +706,7 @@ int CityGuardSight::see(Character npc, Character other) const
 
     if (other.data(CHD_GROUP) == 27) // shout if enemy in sight (!)
     {
-        if (npc.data(NPD_SHOUTTIME) + TICKS * 180 < globals()->ticker) // shout every 180 seconds
+        if (npc.data(NPD_SHOUTTIME) + minutes(3) < globals()->ticker) // shout every 180 seconds
         {
             npc.set_data(NPD_SHOUTPOS, 0);
             npc.set_data(NPD_SHOUTTIME, globals()->ticker);
@@ -805,7 +805,7 @@ int GenericBrain::see(Character npc, Character other)
     int x1, x2, y1, y2, dist, ret, cnt;
 
     if (other.has(CF_PLAYER | CF_USURP)) {
-        npc.set_data(NPD_NOSLEEP, TICKS * 60);
+        npc.set_data(NPD_NOSLEEP, minutes(1));
     } else if (!npc.group_active()) {
         return 0;
     }
@@ -883,8 +883,7 @@ int GenericBrain::see(Character npc, Character other)
     }
 
     // attack with warning
-    if (npc.data(NPD_KEYWORD) == 1 && other.has(CF_PLAYER) &&
-        globals()->ticker > npc.data(NPD_STOPTIME) + TICKS * 120) {
+    if (npc.data(NPD_KEYWORD) == 1 && other.has(CF_PLAYER) && globals()->ticker > npc.data(NPD_STOPTIME) + minutes(2)) {
         x1 = other->x;
         x2 = npc.data(NPD_RESTPOS) % MAPX;
         y1 = other->y;
@@ -896,7 +895,7 @@ int GenericBrain::see(Character npc, Character other)
                 chlog(npc.nr(), "Added %s to kill list because he didn't say the password.", other->name);
                 return 1;
             }
-        } else if (dist <= npc.data(NPD_ATTACKDIST) * 2 && npc.data(NPD_WARNTIME) + TICKS * 15 < globals()->ticker) {
+        } else if (dist <= npc.data(NPD_ATTACKDIST) * 2 && npc.data(NPD_WARNTIME) + seconds(15) < globals()->ticker) {
             npc.say_text(8, NULL);
             npc.set_data(NPD_WARNTIME, globals()->ticker);
             return 1;
@@ -943,7 +942,7 @@ int GenericBrain::see(Character npc, Character other)
             npc.set_data(NPD_TALK1ST + 2, npc.data(NPD_TALK1ST + 1));
             npc.set_data(NPD_TALK1ST + 1, npc.data(NPD_TALK1ST));
             npc.set_data(NPD_TALK1ST, other.nr());
-            npc.set_data(NPD_GREETTIME2, globals()->ticker + TICKS * 30);
+            npc.set_data(NPD_GREETTIME2, globals()->ticker + seconds(30));
 
             if (npc.data(NPD_SPECIALSUB) == NSS_UNIQUEWARN) // special proc for unique warning
             {
@@ -979,7 +978,7 @@ int GenericBrain::shout(Character npc, Character shouter, int code, int x, int y
     if (npc.data(NPD_HELPCODE) &&
         npc.data(NPD_HELPCODE) == code) // someone called help. If it's our code, we come to the rescue
     {
-        npc.set_data(NPD_NOSLEEP, TICKS * 60);
+        npc.set_data(NPD_NOSLEEP, minutes(1));
         npc.set_data(NPD_SHOUTPOS, XY2M(x, y));
         npc.set_data(NPD_SHOUTTIME, globals()->ticker);
         npc.say_text(5, shouter->name);
@@ -1246,8 +1245,8 @@ int GenericBrain::self_destruct(Character npc)
     // self destruct
     if (npc.data(NPD_DIEAT)) {
         if (npc.data(NPD_DIEAT) <
-            TICKS * 60 * 15) // values less than 15 minutes mean it's a value set from the administration
-        {                    // interface and shall wait that long...
+            minutes(15)) // values less than 15 minutes mean it's a value set from the administration
+        {                // interface and shall wait that long...
             npc->data[NPD_DIEAT] += globals()->ticker;
         }
 
@@ -1500,7 +1499,7 @@ int GenericBrain::fight_magic(Character npc)
         if (co && npc.try_spell(Character(co), SK_CURSE)) {
             return 1;
         }
-        if (co && globals()->ticker > npc.data(NPD_GHOSTTIME) + TICKS * 10 && npc.try_spell(Character(co), SK_GHOST)) {
+        if (co && globals()->ticker > npc.data(NPD_GHOSTTIME) + seconds(10) && npc.try_spell(Character(co), SK_GHOST)) {
             npc.set_data(NPD_GHOSTTIME, globals()->ticker);
             return 1;
         }
@@ -2028,8 +2027,7 @@ int GenericBrain::answer_shout(Character npc)
     int m;
 
     // did someone call help? - high prio
-    if (npc.data(NPD_SHOUTTIME) && npc.data(NPD_SHOUTTIME) + TICKS * 120 > globals()->ticker &&
-        npc.data(NPD_SHOUTPOS)) {
+    if (npc.data(NPD_SHOUTTIME) && npc.data(NPD_SHOUTTIME) + minutes(2) > globals()->ticker && npc.data(NPD_SHOUTPOS)) {
         m = npc.data(NPD_SHOUTPOS);
         npc->goto_x = m % MAPX + frust_x_off(globals()->ticker);
         npc->goto_y = m / MAPX + frust_y_off(globals()->ticker);
@@ -2046,7 +2044,7 @@ int GenericBrain::seek_enemy(Character npc)
     int m;
 
     // go to last known enemy position and stay there for up to 30 seconds
-    if (npc.data(NPD_ENEMYPOSTIME) && npc.data(NPD_ENEMYPOSTIME) + TICKS * 30 > globals()->ticker) {
+    if (npc.data(NPD_ENEMYPOSTIME) && npc.data(NPD_ENEMYPOSTIME) + seconds(30) > globals()->ticker) {
         m = npc.data(NPD_ENEMYPOS);
         npc->goto_x = m % MAPX + frust_x_off(npc.data(NPD_FRUST));
         npc->goto_y = m / MAPX + frust_y_off(npc.data(NPD_FRUST));
@@ -2315,7 +2313,7 @@ void GenericBrain::forget_greetings(Character npc)
     int n;
 
     // reset talked-to list
-    if (npc.data(NPD_GREETTIME) + (TICKS * 60 * 5) < globals()->ticker) {
+    if (npc.data(NPD_GREETTIME) + minutes(5) < globals()->ticker) {
         if (npc.data(NPD_TALK1ST)) {
             for (n = NPD_TALK1ST; n <= NPD_TALKLAST; n++) {
                 npc.set_data(NPD_TALK1ST, 1); // hope we never have a character nr 1!

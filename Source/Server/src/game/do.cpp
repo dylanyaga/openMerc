@@ -194,12 +194,12 @@ void Character::player_analyser(char *text) const
     }
 
     if (game().names.is_bad_word(text)) {
-        cn->data[CHD_BADWORDS] += TICKS * 50;
-        if (cn->data[CHD_BADWORDS] > TICKS * 120) {
+        cn->data[CHD_BADWORDS] += seconds(50);
+        if (cn->data[CHD_BADWORDS] > minutes(2)) {
             cn.log(0, "Don't say I didn't warn you. Now I'll shut your mouth for you!\n");
             cn->flags |= CF_SHUTUP;
             chlog(cn.nr(), "Auto-Shutup for \"%s\" (%d)", text, cn->data[CHD_BADWORDS] / TICKS);
-        } else if (cn->data[CHD_BADWORDS] > TICKS * 80) {
+        } else if (cn->data[CHD_BADWORDS] > seconds(80)) {
             cn.log(0, "My, what a filthy mouth you have. You'd better keep it closed for a while!\n");
             chlog(cn.nr(), "Bad-Mouth warning for \"%s\" (%d)", text, cn->data[CHD_BADWORDS] / TICKS);
         }

@@ -227,7 +227,7 @@ int StunrunBrain::high(Character npc) const
     int stun = 0;                              // should we stun someone?
     int up = 0, down = 0, left = 0, right = 0; // directions to move in
 
-    npc.set_data(NPD_NOSLEEP, TICKS * 60);
+    npc.set_data(NPD_NOSLEEP, minutes(1));
 
     for (n = 0; n < 20; n++) {
         if ((co = npc.data(n)) && Character(co).sane()) {
@@ -599,7 +599,7 @@ int StunrunBrain::high(Character npc) const
             if (npc.data(SR_HOMETIME) == 0) {
                 npc.set_data(SR_HOMETIME, globals()->ticker); // init
             }
-            if (npc.data(SR_HOMETIME) + TICKS * 60 * 60 < globals()->ticker) {
+            if (npc.data(SR_HOMETIME) + hours(1) < globals()->ticker) {
                 int x, y;
 
                 for (y = 322, tmp = 0; y <= 332 && !tmp; y++) {
@@ -615,7 +615,7 @@ int StunrunBrain::high(Character npc) const
                 npc.set_data(SR_HOMETIME, globals()->ticker);
             }
         }
-        if (npc.data(SR_STATE) == 1 && globals()->ticker > npc.data(SR_SLOWTIME) + TICKS * 10) // moving towards entry
+        if (npc.data(SR_STATE) == 1 && globals()->ticker > npc.data(SR_SLOWTIME) + seconds(10)) // moving towards entry
         {
             if (!npc->citem) {
                 in = Item::create(IT_GROLMLABKEY).nr();
@@ -656,16 +656,16 @@ int StunrunBrain::high(Character npc) const
     //	Character(cn).speak("state=%d", Character(cn)->data[SR_STATE]);
 
     for (n = 0; n < 20; n++) {
-        if (npc.data(n + 50) + TICKS * 2 < globals()->ticker) {
+        if (npc.data(n + 50) + seconds(2) < globals()->ticker) {
             npc.set_data(n, 0); // erase all chars we saw
         }
     }
     for (n = 30; n < 35; n++) {
-        if (npc.data(n + 5) + TICKS * 2 < globals()->ticker) {
+        if (npc.data(n + 5) + seconds(2) < globals()->ticker) {
             npc.set_data(n, 0); // erase all fellows that got hit
         }
     }
-    if (npc.data(SR_ATTACKTIME) + TICKS * 2 < globals()->ticker) {
+    if (npc.data(SR_ATTACKTIME) + seconds(2) < globals()->ticker) {
         npc.set_data(SR_ATTACKER, 0); // forget who hit us
     }
     return 0;

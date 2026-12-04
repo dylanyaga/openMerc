@@ -134,11 +134,11 @@ int Character::use_labtransfer(int nr, int exp) const
         return 0;
     }
 
-    Character(co)->data[NPD_DIEAT] = globals()->ticker + 5 * 60 * TICKS; // die in two minutes if not otherwise
-    Character(co)->data[NPD_FIGHTMODE] = 0;                              // do not interfere in fights
-    Character(co)->data[NPD_FRUST] = 0;                                  // no walking around
-    Character(co)->data[NPD_ATTACKGROUP1ST] = 0;                         // don't attack anyone
-    Character(co)->data[CHD_ENEMY1ST] = 0;                               // no enemies
+    Character(co)->data[NPD_DIEAT] = globals()->ticker + minutes(5); // die in two minutes if not otherwise
+    Character(co)->data[NPD_FIGHTMODE] = 0;                          // do not interfere in fights
+    Character(co)->data[NPD_FRUST] = 0;                              // no walking around
+    Character(co)->data[NPD_ATTACKGROUP1ST] = 0;                     // don't attack anyone
+    Character(co)->data[CHD_ENEMY1ST] = 0;                           // no enemies
 
     Character(co)->data[0] = cn.nr(); // person to make solve
     Character(co)->data[1] = nr;      // labnr
@@ -260,8 +260,7 @@ int TeleportScrollKind::use(Character c, Item it) const
     chlog(c.nr(), "Used teleport scroll to %d,%d (%s)", it.data(IDD_TSCROLL_X), it.data(IDD_TSCROLL_Y),
           get_area_m(it.data(IDD_TSCROLL_X), it.data(IDD_TSCROLL_Y), 0));
 
-    if (it.data(IDD_TSCROLL_LAGTIME) &&
-        it.data(IDD_TSCROLL_LAGTIME) + TICKS * 60 * 4 < (unsigned int)globals()->ticker) {
+    if (it.data(IDD_TSCROLL_LAGTIME) && it.data(IDD_TSCROLL_LAGTIME) + minutes(4) < (unsigned int)globals()->ticker) {
         chlog(c.nr(), "Lag Scroll Time Difference: %d ticks (%.2fs)", globals()->ticker - it.data(IDD_TSCROLL_LAGTIME),
               (globals()->ticker - it.data(IDD_TSCROLL_LAGTIME)) / (double)TICKS);
 

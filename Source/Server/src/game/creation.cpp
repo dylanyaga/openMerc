@@ -567,7 +567,7 @@ Npc Npc::spawn(int n, int drop)
         c->a_mana = RANDOM(8) * RANDOM(8) * RANDOM(8) * RANDOM(8) * 100;
     }
     c->dir = DX_DOWN;
-    c->data[CHD_AWAKE] = TICKS * 60;
+    c->data[CHD_AWAKE] = minutes(1);
 
     chance = 25;
     if (!c->skill[SK_MEDIT][ST_BARE] && c->a_mana > 15 * 100) {

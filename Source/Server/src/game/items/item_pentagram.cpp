@@ -109,7 +109,7 @@ static int spawn_penta_enemy(int in)
     Character(cn)->flags &= ~CF_RESPAWN;
     Character(cn)->data[0] = in;
     Character(cn)->data[NPD_RESTPOS] = XY2M(Item(in)->x, Item(in)->y);
-    Character(cn)->data[NPD_RANDWALK] = TICKS * 60 * 2;
+    Character(cn)->data[NPD_RANDWALK] = minutes(2);
     Character(cn)->data[NPD_RANDWALKDIST] = 8;
     Character(cn)->dir = 1;
 

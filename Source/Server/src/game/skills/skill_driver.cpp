@@ -260,7 +260,7 @@ int Character::add_spell(Item in) const
     for (n = 0; n < MAXSPELL; n++) {
         if ((in2 = cn->spell[n]) != 0) {
             if (Item(in2)->temp == in->temp) {
-                if (in->power < Item(in2)->power && Item(in2)->active > TICKS * 60) {
+                if (in->power < Item(in2)->power && Item(in2)->active > minutes(1)) {
                     in->used = USE_EMPTY;
                     return 0;
                 }
@@ -405,7 +405,7 @@ int LightSpell::cast(Character c, Character target, int power) const
     spell_item->flags |= IF_SPELL;
     spell_item->light[1] = min(250, power * 4);
     spell_item->sprite[1] = 85;
-    spell_item->duration = spell_item->active = 18 * 60 * 30;
+    spell_item->duration = spell_item->active = minutes(30);
     spell_item->temp = SK_LIGHT;
     spell_item->power = power;
 
@@ -512,7 +512,7 @@ int ProtectSpell::cast(Character c, Character target, int power) const
     spell_item->flags |= IF_SPELL;
     spell_item->armor[1] = power / 4 + 4;
     spell_item->sprite[1] = 86;
-    spell_item->duration = spell_item->active = 18 * 60 * 10;
+    spell_item->duration = spell_item->active = minutes(10);
     spell_item->temp = SK_PROTECT;
     spell_item->power = power;
 
@@ -614,7 +614,7 @@ int EnhanceSpell::cast(Character c, Character target, int power) const
     spell_item->flags |= IF_SPELL;
     spell_item->weapon[1] = power / 4 + 4;
     spell_item->sprite[1] = 87;
-    spell_item->duration = spell_item->active = 18 * 60 * 10;
+    spell_item->duration = spell_item->active = minutes(10);
     spell_item->temp = SK_ENHANCE;
     spell_item->power = power;
 
@@ -714,7 +714,7 @@ int BlessSpell::cast(Character c, Character target, int power) const
         spell_item->attrib[n][IB_ACTIVE] = power / 5 + 3;
     }
     spell_item->sprite[1] = 88;
-    spell_item->duration = spell_item->active = 18 * 60 * 10;
+    spell_item->duration = spell_item->active = minutes(10);
     spell_item->temp = SK_BLESS;
     spell_item->power = power;
 
@@ -824,7 +824,7 @@ void WimpySpell::use(Character c) const
     angel->end[IB_WORN] = -1;
     angel->mana[IB_WORN] = -1;
     angel->sprite[1] = 94;
-    angel->duration = angel->active = 18 * 60 * 60 * 2;
+    angel->duration = angel->active = hours(2);
     angel->temp = SK_WIMPY;
     angel->power = c->skill[SK_WIMPY][ST_TOTAL];
 
@@ -907,7 +907,7 @@ void MagicShieldSpell::use(Character c) const
 
     cast(c, c, c->skill[SK_MSHIELD][ST_TOTAL]);
 
-    add_exhaust(c, TICKS * 3);
+    add_exhaust(c, seconds(3));
 }
 
 int HealSpell::cast(Character c, Character target, int power) const
@@ -978,7 +978,7 @@ void HealSpell::use(Character c) const
 
     cast(c, target, c->skill[SK_HEAL][ST_TOTAL]);
 
-    add_exhaust(c, TICKS * 2);
+    add_exhaust(c, seconds(2));
 }
 
 int CurseSpell::cast(Character c, Character target, int power) const
@@ -1004,7 +1004,7 @@ int CurseSpell::cast(Character c, Character target, int power) const
         spell_item->attrib[n][IB_ACTIVE] = -(power / 3); //(power/3+10);
     }
     spell_item->sprite[1] = 89;
-    spell_item->duration = spell_item->active = 18 * 60 * 2;
+    spell_item->duration = spell_item->active = minutes(2);
     spell_item->temp = SK_CURSE;
     spell_item->power = power;
 
@@ -1095,7 +1095,7 @@ void CurseSpell::use(Character c) const
 
     c.show_effect(FX_CASTERMAGIC);
 
-    add_exhaust(c, TICKS * 4);
+    add_exhaust(c, seconds(4));
 
     //      Character(cn)->errno=ERR_SUCCESS;
 }
@@ -1144,7 +1144,7 @@ int WarcrySkill::frighten(Character c, Character target, int power) const
     strcpy(stun->name, "War-Stun");
     stun->flags |= IF_SPELL;
     stun->sprite[1] = 91;
-    stun->duration = stun->active = TICKS * 3;
+    stun->duration = stun->active = seconds(3);
     stun->temp = SK_WARCRY2;
     stun->power = power;
 
@@ -1162,7 +1162,7 @@ int WarcrySkill::frighten(Character c, Character target, int power) const
         cry->attrib[n][IB_ACTIVE] = -15;
     }
     cry->sprite[1] = 89;
-    cry->duration = cry->active = 18 * 60;
+    cry->duration = cry->active = minutes(1);
     cry->temp = SK_WARCRY;
     cry->power = power / 2;
 
@@ -1277,7 +1277,7 @@ void Character::char_info(Character co) const
     cn.log(1, "%s:\n", co->name);
     cn.log(1, " \n");
     for (auto [slot, it] : co.spells()) {
-        cn.log(1, "%s for %dm %ds power of %d\n", it->name, it->active / (18 * 60), (it->active / 18) % 60, it->power);
+        cn.log(1, "%s for %dm %ds power of %d\n", it->name, it->active / minutes(1), (it->active / 18) % 60, it->power);
         flag = 1;
     }
     if (!flag) {
@@ -1357,7 +1357,7 @@ void IdentifySpell::use(Character c) const
         target.show_effect(FX_GOODMAGIC);
     }
 
-    add_exhaust(c, TICKS * 2);
+    add_exhaust(c, seconds(2));
     c.show_effect(FX_CASTERMAGIC);
 
     //      Character(cn)->errno=ERR_SUCCESS;
@@ -1457,7 +1457,7 @@ void BlastSpell::use(Character c) const
         }
     }
 
-    add_exhaust(c, TICKS * 6);
+    add_exhaust(c, seconds(6));
 
     c.show_effect(FX_CASTERMAGIC);
 }
@@ -1672,7 +1672,7 @@ void StunSpell::use(Character c) const
 
     c.show_effect(FX_CASTERMAGIC);
 
-    add_exhaust(c, TICKS * 3);
+    add_exhaust(c, seconds(3));
 
     //      Character(cn)->errno=ERR_SUCCESS;
 }
@@ -1810,7 +1810,7 @@ void DispelSpell::use(Character c) const
         c.show_effect(FX_GOODMAGIC);
     }
 
-    add_exhaust(c, TICKS * 2);
+    add_exhaust(c, seconds(2));
 
     c.show_effect(FX_CASTERMAGIC);
 
@@ -1909,7 +1909,7 @@ void GhostSpell::use(Character c) const
     if (c.is_player()) {
         ghost.set_data(CHD_COMPANION, 0); // player GCs stay forever
     } else {
-        ghost.set_data(CHD_COMPANION, globals()->ticker + TICKS * 60 * 5); // NPC GCs stay only for 5 minutes
+        ghost.set_data(CHD_COMPANION, globals()->ticker + minutes(5)); // NPC GCs stay only for 5 minutes
     }
     ghost.set_data(NPD_NOSEEMASTER, globals()->ticker + COMPANION_TIMEOUT);
 
@@ -2018,7 +2018,7 @@ void GhostSpell::use(Character c) const
 
     ghost.update();
 
-    add_exhaust(c, TICKS * 4);
+    add_exhaust(c, seconds(4));
 
     ghost.show_effect(FX_GOODMAGIC);
     c.show_effect(FX_CASTERMAGIC);

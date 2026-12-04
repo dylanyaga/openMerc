@@ -1311,7 +1311,7 @@ void Conversation::answer_spellinfo(Character npc, Character speaker, const char
 
     if (obey(npc, speaker) == 1) {
         for (auto [slot, it] : npc.spells()) {
-            npc.speak("%s, for %dm %ds.", it->name, it->active / (18 * 60), (it->active / 18) % 60);
+            npc.speak("%s, for %dm %ds.", it->name, it->active / minutes(1), (it->active / 18) % 60);
             found = 1;
         }
         if (!found) {

@@ -142,7 +142,7 @@ void LoginFlow::answer(Connection &c) const
 
 void LoginFlow::check_idle(Connection &c) const
 {
-    if (globals()->ticker - c.lasttick > TICKS * 60) {
+    if (globals()->ticker - c.lasttick > minutes(1)) {
         plog(c.nr(), "Idle too long (protocol level)");
         log_out(Character(c.usnr), c.nr(), LO_IDLE);
     }
@@ -150,7 +150,7 @@ void LoginFlow::check_idle(Connection &c) const
         return;
     }
 
-    if (globals()->ticker - c.lasttick2 > TICKS * 60 * 15) {
+    if (globals()->ticker - c.lasttick2 > minutes(15)) {
         plog(c.nr(), "Idle too long (player level)");
         log_out(Character(c.usnr), c.nr(), LO_IDLE);
     }
@@ -553,14 +553,14 @@ void LoginFlow::log_out(Character who, int nr, int reason) const
 
 void LoginFlow::step(Connection &c) const
 {
-    if (globals()->ticker - c.lasttick > TICKS * 15 && c.state == LoginState::exit) {
+    if (globals()->ticker - c.lasttick > seconds(15) && c.state == LoginState::exit) {
         close(c.sock);
         plog(c.nr(), "Connection closed (LoginState::exit)");
         c.sock = 0;
         deflateEnd(&c.zs);
     }
 
-    if (globals()->ticker - c.lasttick > TICKS * 60) {
+    if (globals()->ticker - c.lasttick > minutes(1)) {
         plog(c.nr(), "Idle timeout");
         log_out(Character(0), c.nr(), LO_IDLE);
     }
@@ -574,12 +574,12 @@ void LoginFlow::step(Connection &c) const
         break;
 
     case LoginState::newcap:
-        if (globals()->ticker - c.lasttick > TICKS * 10) {
+        if (globals()->ticker - c.lasttick > seconds(10)) {
             c.state = LoginState::newlogin;
         }
         break;
     case LoginState::cap:
-        if (globals()->ticker - c.lasttick > TICKS * 10) {
+        if (globals()->ticker - c.lasttick > seconds(10)) {
             c.state = LoginState::login;
         }
         break;

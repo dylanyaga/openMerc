@@ -577,7 +577,7 @@ void Populator::reset_char(int n)
 
     if (CharTemplate(n)->used == USE_ACTIVE) // schedule respawn
     {
-        fx_add_effect(FX_RESPAWNTIMER, TICKS * 10, CharTemplate(n)->x, CharTemplate(n)->y, n);
+        fx_add_effect(FX_RESPAWNTIMER, seconds(10), CharTemplate(n)->x, CharTemplate(n)->y, n);
     }
 }
 

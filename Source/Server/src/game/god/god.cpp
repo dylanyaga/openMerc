@@ -211,10 +211,10 @@ void god_info(Character cn, Character co)
                co->data[CHD_AWAKE], co->data[CHD_QUEUEDSPELLS]);
         cn.log(3, "Luck=%d, Gethit_Dam=%d.\n", co->luck, co->gethit_dam);
         cn.log(3, "Current Online Time: %dd %dh %dm %ds, Total Online Time: %dd %dh %dm %ds.\n",
-               co->current_online_time / (TICKS * 60 * 60 * 24), co->current_online_time / (TICKS * 60 * 60) % 24,
-               co->current_online_time / (TICKS * 60) % 60, co->current_online_time / (TICKS) % 60,
-               co->total_online_time / (TICKS * 60 * 60 * 24), co->total_online_time / (TICKS * 60 * 60) % 24,
-               co->total_online_time / (TICKS * 60) % 60, co->total_online_time / (TICKS) % 60);
+               co->current_online_time / hours(24), co->current_online_time / hours(1) % 24,
+               co->current_online_time / minutes(1) % 60, co->current_online_time / (TICKS) % 60,
+               co->total_online_time / hours(24), co->total_online_time / hours(1) % 24,
+               co->total_online_time / minutes(1) % 60, co->total_online_time / (TICKS) % 60);
 
         if ((co.sane() && !co.is_player()) && co->data[NPD_DIEAT]) {
             t = co->data[NPD_DIEAT] - globals()->ticker;
@@ -857,9 +857,9 @@ int god_thrall(Character cn, char *spec1, char *spec2)
 
     /* tricky: make thrall act like a ghost companion */
     Character(ct)->temp = CT_COMPANION;
-    Character(ct)->data[NPD_DIEAT] = globals()->ticker + 7 * 24 * 3600 * TICKS; // die in one week if not otherwise
-    Character(ct)->data[CHD_GROUP] = 65536 + cn.nr();                           // set group
-    Character(ct)->data[NPD_HELPGROUP] = 65536 + cn.nr(); // protect all other members of this group
+    Character(ct)->data[NPD_DIEAT] = globals()->ticker + hours(168); // die in one week if not otherwise
+    Character(ct)->data[CHD_GROUP] = 65536 + cn.nr();                // set group
+    Character(ct)->data[NPD_HELPGROUP] = 65536 + cn.nr();            // protect all other members of this group
 
     /* make thrall harmless */
     Character(ct)->data[NPD_FIGHTMODE] = 0;      // do not interfere in fights

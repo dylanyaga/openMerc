@@ -512,10 +512,10 @@ void Character::regenerate() const
     }
 
     if (hp && c->a_hp < c->hp[ST_TOTAL] * 900) {
-        c->data[CHD_AWAKE] = TICKS * 60;
+        c->data[CHD_AWAKE] = minutes(1);
     }
     if (mana && c->a_mana < c->mana[ST_TOTAL] * 900) {
-        c->data[CHD_AWAKE] = TICKS * 60;
+        c->data[CHD_AWAKE] = minutes(1);
     }
 
     if (c->a_end < 1500 && c->mode != 0) {
@@ -560,7 +560,7 @@ void Character::regenerate() const
             }
         } else {
             it->active--;
-            if (it->active == TICKS * 30) {
+            if (it->active == seconds(30)) {
                 if (c.has(CF_PLAYER | CF_USURP)) {
                     log(0, "%s is about to run out.\n", it->name);
                 } else {

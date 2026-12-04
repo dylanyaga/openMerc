@@ -31,7 +31,7 @@ static int mine_wall(int in, int x, int y)
 
     if (wall.data(IDD_MINE_REBUILD)) // add rebuild wall effect
     {
-        fx_add_effect(FX_RESPAWNITEM, TICKS * 60 * 15, wall->x, wall->y, wall->temp);
+        fx_add_effect(FX_RESPAWNITEM, minutes(15), wall->x, wall->y, wall->temp);
     }
 
     temp = wall.data(IDD_MINE_NEXT);
@@ -129,7 +129,7 @@ int FastMineWallKind::use(Character c, Item it) const
         return 0;
     }
 
-    fx_add_effect(FX_RESPAWNITEM, TICKS * 60 * 15, it->x, it->y, it->temp);
+    fx_add_effect(FX_RESPAWNITEM, minutes(15), it->x, it->y, it->temp);
 
     game().visibility.reset_go(it->x, it->y);
     game().map.remove_lights(it->x, it->y);

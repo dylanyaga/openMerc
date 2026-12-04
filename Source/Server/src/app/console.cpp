@@ -404,7 +404,7 @@ void Console::cmd_info(const char *what)
     if (Character(co).is_player()) {
         t = Character(co)->total_online_time;
         out("  Deaths %d, saved by the gods %d. Online %ud %uh %um in all%s.", Character(co)->data[CHD_DEATHS],
-            Character(co)->data[CHD_SAVED], t / (TICKS * 86400), t / (TICKS * 3600) % 24, t / (TICKS * 60) % 60,
+            Character(co)->data[CHD_SAVED], t / hours(24), t / hours(1) % 24, t / minutes(1) % 60,
             Character(co).is_god()   ? "; god"
             : Character(co).is_imp() ? "; imp"
                                      : "");

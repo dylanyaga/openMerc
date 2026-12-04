@@ -211,8 +211,7 @@ void DeathMistKind::tick(Effect fx) const
                 dead->used = USE_EMPTY;
 
                 if (dead.has(CF_RESPAWN)) {
-                    fx_add_effect(FX_RESPAWNTIMER, TICKS * 60 * 5 + RANDOM(TICKS * 60 * 10), temp->x, temp->y,
-                                  temp.nr());
+                    fx_add_effect(FX_RESPAWNTIMER, minutes(5) + RANDOM(minutes(10)), temp->x, temp->y, temp.nr());
                 }
                 m = 0;
             }
@@ -252,10 +251,10 @@ void DeathMistKind::tick(Effect fx) const
 
                     if (temp.nr() && dead.has(CF_RESPAWN)) {
                         if (temp.nr() == CT_RATLINGKING || temp.nr() == CT_GREENLINGKING) {
-                            fx_add_effect(FX_RESPAWNTIMER, TICKS * 60 * 20 + RANDOM(TICKS * 60 * 5), temp->x, temp->y,
+                            fx_add_effect(FX_RESPAWNTIMER, minutes(20) + RANDOM(minutes(5)), temp->x, temp->y,
                                           temp.nr());
                         } else {
-                            fx_add_effect(FX_RESPAWNTIMER, TICKS * 60 * 4 + RANDOM(TICKS * 60 * 1), temp->x, temp->y,
+                            fx_add_effect(FX_RESPAWNTIMER, minutes(4) + RANDOM(minutes(1)), temp->x, temp->y,
                                           temp.nr());
                         }
                         xlog("respawn %d (%s): YES", dead.nr(), dead->name);
@@ -353,7 +352,7 @@ void RespawnMistKind::tick(Effect fx) const
             if (!Npc::spawn(fx.data(FXD_TEMPLATE), 1).nr() &&
                 CharTemplate((int)fx.data(FXD_TEMPLATE)).has(CF_RESPAWN)) {
                 fx->type = FX_RESPAWNTIMER;
-                fx->duration = TICKS * 60 * 5; // try again every 5 minutes
+                fx->duration = minutes(5); // try again every 5 minutes
                 t->flags &= ~MF_GFX_DEATH;
             }
         }
@@ -405,7 +404,7 @@ void RespawnItemKind::tick(Effect fx) const
             beam_at(-1 + 2 * MAPX) || beam_at(1 + 2 * MAPX) || beam_at(-1 - 2 * MAPX) || beam_at(1 - 2 * MAPX) ||
 
             beam_at(-2 + 2 * MAPX) || beam_at(2 + 2 * MAPX) || beam_at(-2 - 2 * MAPX) || beam_at(2 - 2 * MAPX)) {
-            fx->duration = TICKS * 60 * 15;
+            fx->duration = minutes(15);
             return;
         }
         Tile t(m);
@@ -415,7 +414,7 @@ void RespawnItemKind::tick(Effect fx) const
         Item it = Item::create(fx.data(FXD_TEMPLATE));
 
         if (!it.drop_at(fx.data(FXD_X), fx.data(FXD_Y))) {
-            fx->duration = TICKS * 60;
+            fx->duration = minutes(1);
             it->used = USE_EMPTY;
             t->it = old.nr();
         } else {

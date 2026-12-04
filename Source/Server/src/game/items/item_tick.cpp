@@ -79,8 +79,8 @@ int item_age(int in)
 
     // expire no-age items in one jump after thirty minutes
     // lag scrolls vanish after 60 seconds
-    if (!Item(in)->max_age[act] && (Item(in)->current_age[act] > TICKS * 60 * 30 ||
-                                    (Item(in)->temp == IT_LAGSCROLL && Item(in)->current_age[act] > TICKS * 60 * 2))) {
+    if (!Item(in)->max_age[act] && (Item(in)->current_age[act] > minutes(30) ||
+                                    (Item(in)->temp == IT_LAGSCROLL && Item(in)->current_age[act] > minutes(2)))) {
         Item(in)->damage_state = 5;
         return 1;
     }
@@ -392,7 +392,7 @@ static void spiderweb(int in)
             Character(cn)->flags &= ~CF_RESPAWN;
             Character(cn)->data[0] = in;
             Character(cn)->data[NPD_RESTPOS] = XY2M(Item(in)->x, Item(in)->y);
-            Character(cn)->data[NPD_RANDWALK] = TICKS * 60 * 2;
+            Character(cn)->data[NPD_RANDWALK] = minutes(2);
             Character(cn)->data[NPD_RANDWALKDIST] = 8;
             Character(cn)->dir = 1;
             if (!Character(cn).place_near(Item(in)->x, Item(in)->y)) {
@@ -427,7 +427,7 @@ static void greenlingball(int in)
             Character(cn)->flags &= ~CF_RESPAWN;
             Character(cn)->data[0] = in;
             Character(cn)->data[NPD_RESTPOS] = XY2M(Item(in)->x, Item(in)->y);
-            Character(cn)->data[NPD_RANDWALK] = TICKS * 60 * 2;
+            Character(cn)->data[NPD_RANDWALK] = minutes(2);
             Character(cn)->data[NPD_RANDWALKDIST] = 8;
             Character(cn)->dir = 1;
             if (!Character(cn).place_near(Item(in)->x, Item(in)->y)) {
@@ -540,11 +540,11 @@ void ItemTicker::expire_row(void)
 
                     if (temp && Character(co).has(CF_RESPAWN)) {
                         if (temp == CT_RATLINGKING || temp == CT_GREENLINGKING) {
-                            fx_add_effect(FX_RESPAWNTIMER, TICKS * 60 * 20 + RANDOM(TICKS * 60 * 5),
-                                          CharTemplate(temp)->x, CharTemplate(temp)->y, temp);
+                            fx_add_effect(FX_RESPAWNTIMER, minutes(20) + RANDOM(minutes(5)), CharTemplate(temp)->x,
+                                          CharTemplate(temp)->y, temp);
                         } else {
-                            fx_add_effect(FX_RESPAWNTIMER, TICKS * 60 * 1 + RANDOM(TICKS * 60 * 1),
-                                          CharTemplate(temp)->x, CharTemplate(temp)->y, temp);
+                            fx_add_effect(FX_RESPAWNTIMER, minutes(1) + RANDOM(minutes(1)), CharTemplate(temp)->x,
+                                          CharTemplate(temp)->y, temp);
                         }
                         xlog("respawn %d (%s): YES", co, Character(co)->name);
                     } else {

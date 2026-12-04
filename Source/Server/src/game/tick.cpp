@@ -334,7 +334,7 @@ void Game::tick_characters(int hour)
     cnt = awake = body = plon = 0;
 
     if ((globals()->ticker & 63) == 0) {
-        Character(game().tick_counters.next_to_wake())->data[CHD_AWAKE] = TICKS * 60;
+        Character(game().tick_counters.next_to_wake())->data[CHD_AWAKE] = minutes(1);
     }
 
     for (Character co : Character::all()) {
@@ -349,7 +349,7 @@ void Game::tick_characters(int hour)
             co.check_expiry();
         }
         if (co.is_body()) {
-            if (!co.is_player() && co->data[CHD_BODY_AGE]++ > TICKS * 60 * 30) {
+            if (!co.is_player() && co->data[CHD_BODY_AGE]++ > minutes(30)) {
                 chlog(co.nr(), "removing lost body");
                 co.destroy_items();
                 co->used = USE_EMPTY;

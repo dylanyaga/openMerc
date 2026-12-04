@@ -160,7 +160,7 @@ void do_balance(Character cn)
 
 void do_become_purple(Character cn)
 {
-    if (globals()->ticker - cn->data[CHD_PURPLEASKED] < TICKS * 60 && !(cn->kindred & KIN_PURPLE)) {
+    if (globals()->ticker - cn->data[CHD_PURPLEASKED] < minutes(1) && !(cn->kindred & KIN_PURPLE)) {
         cn.log(0, " \n");
         cn.log(0, "You feel a god leave you. You feel alone. Scared. Unprotected.\n");
         cn.log(0, " \n");
@@ -192,7 +192,7 @@ void do_become_skua(Character cn)
         cn.log(0, "Hmm. Nothing happened.\n");
         return;
     } else {
-        days = (globals()->ticker - cn->data[CHD_ATTACKTIME]) / (60 * TICKS) / 60 / 24;
+        days = (globals()->ticker - cn->data[CHD_ATTACKTIME]) / minutes(1) / 60 / 24;
         if (days < 30) {
             cn.log(0, "You have %u days of penance left.\n", 30 - days);
             return;

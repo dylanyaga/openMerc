@@ -179,7 +179,7 @@ int CityAttackBrain::high(Character npc) const
         if (co && npc.try_spell(Character(co), SK_CURSE)) {
             return 1;
         }
-        if (co && globals()->ticker > npc.data(NPD_GHOSTTIME) + TICKS * 10 && npc.try_spell(Character(co), SK_GHOST)) {
+        if (co && globals()->ticker > npc.data(NPD_GHOSTTIME) + seconds(10) && npc.try_spell(Character(co), SK_GHOST)) {
             npc.set_data(NPD_GHOSTTIME, globals()->ticker);
             return 1;
         }

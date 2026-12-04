@@ -32,6 +32,8 @@
 #                       "fx_add_effect(FX_X, 0, c->x, c->y, 0)" (use c.show_effect(FX_X))
 #   sound               a character's sound by hand: "c->sound + 4",
 #                       "play_sound(s, -150, 0)" (use c.sound_of(SND_HIT), co.hear(s))
+#   ticks               a duration by hand: "TICKS * 60", "18 * 60" (use
+#                       seconds(n), minutes(n), hours(n): core/gendefs.h)
 # Only src/ is counted (not tests/, not third_party).
 #
 # The end state (2026-11-29): raw record access is left only where it belongs
@@ -46,7 +48,7 @@ REF=tests/oo_ratchet.txt
 
 count() {
 	local f=$1
-	local chars items map player intcn global static flags xy loops stat fx sound
+	local chars items map player intcn global static flags xy loops stat fx sound ticks
 	chars=$(grep -oE 'world\.(chars|char_templates)\[' "$f" | wc -l)
 	items=$(grep -oE 'world\.(items|item_templates)\[' "$f" | wc -l)
 	map=$(grep -oE 'world\.map\[' "$f" | wc -l)
@@ -60,7 +62,8 @@ count() {
 	stat=$(grep -oE '(skill|attrib)\[[^]]+\]\[[0-5]\]|(->|\.)(hp|end|mana)\[[0-5]\]' "$f" | wc -l)
 	fx=$(grep -oE 'fx_add_effect\(FX_\w+, 0, \w+->x, \w+->y, 0\)' "$f" | wc -l)
 	sound=$(grep -oE -- '->sound \+|play_sound\([^;]*, -150, 0\)' "$f" | wc -l)
-	for k in chars items map player intcn global static flags xy loops stat fx sound; do
+	ticks=$(grep -oE 'TICKS \* [0-9]|[0-9] \* TICKS|\b18 \* 60\b' "$f" | wc -l)
+	for k in chars items map player intcn global static flags xy loops stat fx sound ticks; do
 		local v=${!k}
 		[ "$v" = 0 ] || echo "$f $k $v"
 	done

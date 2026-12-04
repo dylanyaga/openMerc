@@ -116,7 +116,7 @@ void Game::pace(void)
         step();
 
         now = timel();
-        if (now > next_tick + TICK * TICKS * 10) // serious slowness, do something about that
+        if (now > next_tick + TICK * seconds(10)) // serious slowness, do something about that
         {
             xlog("Server too slow");
             next_tick = now;

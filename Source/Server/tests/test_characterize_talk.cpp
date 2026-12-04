@@ -581,7 +581,7 @@ unsigned long long special_rows(void)
 TEST_CASE("characterize: NPC chat, every row of the keyword table")
 {
     unsigned long long got = every_row();
-    CHECK(got == 15103598709628563546ULL);
+    CHECK(got == 13239563348646058149ULL);
 }
 
 TEST_CASE("characterize: NPC chat, the special answers")
@@ -592,7 +592,7 @@ TEST_CASE("characterize: NPC chat, the special answers")
 
 /* rows whose keywords once had a stray or missing marker (",?want", "sorceress", "powerful"):
    the word now counts as written */
-TEST_CASE("NPC chat: the amulet, sorceress and powerful rows need or welcome their word")
+TEST_CASE("NPC chat: the amulet, sorceress, powerful and bronze armor rows need or welcome their word")
 {
     OpenWorld w;
     setup(79);
@@ -623,5 +623,9 @@ TEST_CASE("NPC chat: the amulet, sorceress and powerful rows need or welcome the
         CHECK(ask(108, maze, 50, "tell me about the sorceress?").find("called Jane") != std::string::npos);
         CHECK(ask(108, maze, 50, "tell me a story?").find("called Jane") == std::string::npos);
         CHECK(ask(25, thief, 25, "why do you want the amulet?").find("stole my amulet") != std::string::npos);
+        /* a missing comma made "!armor" "?" one required keyword, "!armor?",
+           which no sentence has (the question mark is a word of its own) */
+        const int joe = 7; /* AR_JOE; the row is template 64's */
+        CHECK(ask(64, joe, 25, "why do you want the bronze armor?").find("a gift from my father") != std::string::npos);
     });
 }

@@ -464,10 +464,7 @@ static const struct know know[] = {
          64,
          "It might be wise to assure that Joe will not get any help when you attack him.",
          0},
-        {{"!why", "?want", "?bronze",
-          "!armor"
-          "?",
-          NULL},
+        {{"!why", "?want", "?bronze", "!armor", "?", NULL},
          25,
          AR_JOE,
          64,

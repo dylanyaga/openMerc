@@ -1,5 +1,12 @@
 # openMerc Update News
 
+## 2026.12.04
+* Joe's victim now tells you why they want the bronze armor back. A missing comma had kept
+  that answer locked away since the beginning.
+* Repairing while holding gold no longer crashes the server.
+* Looking at the item a fallen character holds in their hand shows that item, not whatever
+  spell they had active.
+
 ## 2026.11.29
 Bug fixes.
 * Three NPC conversation keywords work as written: the Magic Maze guide no longer brings up

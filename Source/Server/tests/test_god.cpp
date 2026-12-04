@@ -353,3 +353,17 @@ TEST_CASE("#steal and #sort in build mode end their answer with a line break")
     t = said();
     CHECK(t == "Not in build-mode, dude.\n");
 }
+
+TEST_CASE("#lower: a negative amount changes nothing")
+{
+    /* it warned "Lowering by a negative amount??" and then raised the
+       character by that much */
+    OpenWorld w;
+    const int god = 1, litan = 1344;
+    struct character before = world.chars[litan];
+    capture_stderr([&] { god_lower_char(Character(god), Character(litan), -50); });
+    CHECK(memcmp(&before, &world.chars[litan], sizeof(before)) == 0);
+    capture_stderr([&] { god_lower_char(Character(god), Character(litan), 50); });
+    CHECK(v(world.chars[litan].points_tot) == v(before.points_tot) - 50);
+    CHECK(v(world.chars[litan].points) == v(before.points) - 50);
+}

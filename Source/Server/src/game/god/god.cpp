@@ -1367,6 +1367,7 @@ void god_lower_char(Character cn, Character co, int v)
         return;
     } else if (v < 0) {
         cn.log(0, "Lowering by a negative amount??\n");
+        return; // went on and raised the character, unlike #raise
     }
     co->points_tot -= v;
     co->points -= v;

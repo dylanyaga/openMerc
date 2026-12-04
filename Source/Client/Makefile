@@ -299,8 +299,14 @@ clean:
 # host compiler into build/obj/test/
 TEST_DIR = build/obj/test
 
-test: $(TEST_DIR)/run-tests check-format check-screens
+# with clang installed, make test also replays the fuzz regressions (make
+# fuzz-check: the server-packet bugs found so far, under ASan + UBSan)
+HAVE_CLANG := $(shell command -v clang 2>/dev/null)
+test: $(TEST_DIR)/run-tests check-format check-screens $(if $(HAVE_CLANG),fuzz-check,fuzz-check-skipped)
 	$(TEST_DIR)/run-tests
+.PHONY: fuzz-check-skipped
+fuzz-check-skipped:
+	@echo "make test: no clang, so the fuzz regressions (make fuzz-check) were skipped"
 
 # the code style (../.clang-format), with the pinned clang-format; make test
 # fails on unformatted code

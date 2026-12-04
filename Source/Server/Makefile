@@ -113,7 +113,7 @@ OLD_WEB_FILES = bugs.html changes.html contact.html creators.html download.html 
 	gfx/back4.gif gfx/barsmall.gif gfx/bullet.gif gfx/garg3.gif gfx/god.png gfx/logo.gif
 USERNAME := $(shell logname 2>/dev/null || id -un)
 
-.PHONY: format check-format all clean distclean asan san-bin test-san pattern-bin run deps install install-data test test-serial test-asan check seed testworld \
+.PHONY: format check-format all clean distclean asan san-bin test-san pattern-bin fuzz-bin fuzz run deps install install-data test test-serial test-asan check seed testworld \
 	check-unit check-golden check-layout check-api check-site check-admin check-smoke check-smoke-asan check-ratchet \
 	golden-bin site coverage
 
@@ -287,6 +287,33 @@ test-san:
 pattern-bin:
 	$(MAKE) $(OBJDIR)/pattern/merc-server OBJDIR=$(OBJDIR)/pattern SERVER_BIN=$(OBJDIR)/pattern/merc-server \
 		EXTRA_CFLAGS=-ftrivial-auto-var-init=pattern EXTRA_CXXFLAGS=-ftrivial-auto-var-init=pattern
+
+# libFuzzer over the client command packets (tests/fuzz/fuzz_client.cpp,
+# tests/README.md): the server's objects built with clang, ASan + UBSan and
+# the checked build into .obj/fuzz. make fuzz runs it FUZZ_TIME seconds on
+# FUZZ_JOBS processes; the corpus grows in .obj/fuzz/corpus, crashes land in
+# .obj/fuzz/crash/ (reproduce one: .obj/fuzz/fuzz_client FILE).
+FUZZ_OBJ     = $(OBJDIR)/fuzz
+FUZZ_SAN     = -fsanitize=address,undefined -fno-sanitize=alignment -fno-omit-frame-pointer
+FUZZ_CXXFLAGS = -fsanitize=fuzzer-no-link $(FUZZ_SAN) -DMERC_CHECKED
+FUZZ_TIME   ?= 600
+FUZZ_JOBS   ?= 8
+fuzz-bin: $(TESTWORLD)
+	$(MAKE) $(FUZZ_OBJ)/merc-server $(FUZZ_OBJ)/fuzz_client OBJDIR=$(FUZZ_OBJ) SERVER_BIN=$(FUZZ_OBJ)/merc-server \
+		CXX=clang++ CC=clang EXTRA_CXXFLAGS="$(FUZZ_CXXFLAGS)" EXTRA_LDFLAGS="$(FUZZ_SAN)"
+# (inside that make: OBJDIR is the fuzz folder)
+$(OBJDIR)/fuzz_client: tests/fuzz/fuzz_client.cpp $(filter-out $(OBJDIR)/src/app/main.o,$(SERVER_OBJS)) $(THIRD_OBJS)
+	clang++ -std=gnu++20 -O1 -g -fwrapv -fno-strict-aliasing $(FUZZ_SAN) -fsanitize=fuzzer -DMERC_CHECKED \
+		-Isrc -I$(OBJDIR)/gen -isystem $(SQLITE_DIR) -isystem $(HTTPLIB_GEN) -DMERC_SOURCE_DIR='"$(CURDIR)"' \
+		-o $@ $^ $(LIBS)
+# seeds: one packet of each command byte for each of the six roles
+# (the first byte of an input picks the role, the rest is 16-byte packets)
+fuzz: fuzz-bin
+	@mkdir -p $(FUZZ_OBJ)/seeds $(FUZZ_OBJ)/corpus $(FUZZ_OBJ)/crash
+	python3 -c 'import sys; d = sys.argv[1]; [open(f"{d}/r{r}c{c}", "wb").write(bytes([r, c]) + bytes(15)) for r in range(6) for c in list(range(34)) + [255]]' $(FUZZ_OBJ)/seeds
+	cd $(FUZZ_OBJ) && UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 ASAN_OPTIONS=detect_leaks=0 \
+		./fuzz_client -fork=$(FUZZ_JOBS) -ignore_crashes=1 -max_len=1024 -rss_limit_mb=4096 \
+		-max_total_time=$(FUZZ_TIME) -artifact_prefix=crash/ corpus seeds
 
 # AddressSanitizer build of the server (.obj/asan/merc-server-asan)
 asan:

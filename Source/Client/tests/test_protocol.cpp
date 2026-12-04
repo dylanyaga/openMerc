@@ -129,3 +129,54 @@ TEST_CASE("protocol: SV_IGNORE skips its length, but never less than its own 5 b
         CHECK(sv_cmd(p.b) == len);
     }
 }
+
+TEST_CASE("protocol: SV_SETCHAR_ITEM, _WORN and _SPELL write only their own slots")
+{
+    /* a slot number outside the array was logged as invalid, then written
+       anyway: anywhere relative to pl */
+    struct Kind {
+        int sv, slots;
+    };
+    const Kind kinds[] = {{SV_SETCHAR_ITEM, 40}, {SV_SETCHAR_WORN, 20}, {SV_SETCHAR_SPELL, 20}};
+    const int bad[] = {-1, -100000, (int)0x80000000, 0x7fffffff};
+    for (const Kind &k : kinds) {
+        for (int slot : bad) {
+            memset(&pl, 0x5a, sizeof(pl));
+            static unsigned char before[sizeof(pl)];
+            memcpy(before, &pl, sizeof(pl));
+            Packet p(k.sv);
+            put_u32(p.b + 1, (unsigned)slot);
+            put_u16(p.b + 5, 1234);
+            put_u16(p.b + 7, 77);
+            CHECK(sv_cmd(p.b) == 9);
+            CHECK(memcmp(before, &pl, sizeof(pl)) == 0);
+        }
+        /* the slot right after the last one, then the first and last ones */
+        memset(&pl, 0, sizeof(pl));
+        Packet past(k.sv);
+        put_u32(past.b + 1, (unsigned)k.slots);
+        put_u16(past.b + 5, 1234);
+        sv_cmd(past.b);
+        static const unsigned char zero[sizeof(pl)] = {};
+        CHECK(memcmp(zero, &pl, sizeof(pl)) == 0);
+        const int ends[] = {0, k.slots - 1};
+        for (int slot : ends) {
+            Packet p(k.sv);
+            put_u32(p.b + 1, (unsigned)slot);
+            put_u16(p.b + 5, 1234);
+            put_u16(p.b + 7, 77);
+            sv_cmd(p.b);
+        }
+        int *nr = k.sv == SV_SETCHAR_ITEM ? pl.item : k.sv == SV_SETCHAR_WORN ? pl.worn : pl.spell;
+        int *second = k.sv == SV_SETCHAR_ITEM ? pl.item_p : k.sv == SV_SETCHAR_WORN ? pl.worn_p : nullptr;
+        CHECK(nr[0] == 1234);
+        CHECK(nr[k.slots - 1] == 1234);
+        if (second) {
+            CHECK(second[0] == 77);
+            CHECK(second[k.slots - 1] == 77);
+        } else {
+            CHECK(pl.active[0] == 77);
+            CHECK(pl.active[19] == 77);
+        }
+    }
+}

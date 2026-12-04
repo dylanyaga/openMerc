@@ -495,6 +495,7 @@ void sv_setchar_item(unsigned char *buf)
     n = get_u32(buf + 1);
     if (n < 0 || n > 39) {
         xlog(0, "Invalid setchar item");
+        return; /* the slot named a place outside pl.item[] */
     }
     pl.item[n] = get_s16(buf + 5);
     pl.item_p[n] = get_s16(buf + 7);
@@ -510,6 +511,7 @@ void sv_setchar_worn(unsigned char *buf)
     n = get_u32(buf + 1);
     if (n < 0 || n > 19) {
         xlog(0, "Invalid setchar worn");
+        return; /* the slot named a place outside pl.worn[] */
     }
     pl.worn[n] = get_s16(buf + 5);
     pl.worn_p[n] = get_s16(buf + 7);
@@ -523,6 +525,7 @@ void sv_setchar_spell(unsigned char *buf)
     n = get_u32(buf + 1);
     if (n < 0 || n > 19) {
         xlog(0, "Invalid setchar spell");
+        return; /* the slot named a place outside pl.spell[] */
     }
     pl.spell[n] = get_s16(buf + 5);
     pl.active[n] = get_s16(buf + 7);

@@ -9,7 +9,7 @@
  * put_u32; they say that the field is signed). get_*: the unsigned reads
  * return the field zero-extended, the signed ones sign-extended.
  *
- * The client has the same helpers in Source/Client/proto.h.
+ * The client has the same helpers in Source/Client/src/net/packet.h.
  */
 #ifndef OPENMERC_PROTOCOL_H
 #define OPENMERC_PROTOCOL_H

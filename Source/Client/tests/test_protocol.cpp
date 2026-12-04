@@ -7,7 +7,9 @@
 #include "doctest.h"
 
 #include <cstdarg>
+#include <cstdio>
 #include <cstring>
+#include <string>
 
 extern "C" {
 #include "core/compat.h"
@@ -16,6 +18,7 @@ extern "C" {
 #include "net/packet.h"
 
 int sv_cmd(unsigned char *buf);
+int so_login(unsigned char *buf);
 
 /* the client's state protocol.c reads and writes (engine.c, input.c, main.c) */
 struct cplayer pl;
@@ -46,8 +49,11 @@ void setup_close(void)
 {}
 void setup_motd(const char *)
 {}
-void setup_status(const char *)
-{}
+static char last_status[256];
+void setup_status(const char *text)
+{
+    snprintf(last_status, sizeof(last_status), "%s", text);
+}
 int skill_cmp(const void *, const void *)
 {
     return 0;
@@ -210,4 +216,22 @@ TEST_CASE("protocol: SV_SETMAP keeps a character's speed and animation row insid
     CHECK(map[102].ch_speed == 0);
     CHECK(map[102].ch_sprite == 1000);
     map = nullptr;
+}
+
+TEST_CASE("protocol: an SV_EXIT at login with an unknown reason says so")
+{
+    /* the unknown-reason text was overwritten by logout_reason[reason],
+       read with any number the packet held */
+    const unsigned bad[] = {15, 100, 0x7fffffff, 0xffffffff};
+    for (unsigned reason : bad) {
+        Packet p(SV_EXIT);
+        put_u32(p.b + 1, reason);
+        last_status[0] = 0;
+        CHECK(so_login(p.b) == -1);
+        CHECK(std::string(last_status) == "STATUS: Server demands exit:\nunknown reason");
+    }
+    Packet p(SV_EXIT);
+    put_u32(p.b + 1, 9);
+    CHECK(so_login(p.b) == -1);
+    CHECK(std::string(last_status) == "STATUS: Server demands exit:\nServer is being shutdown.");
 }

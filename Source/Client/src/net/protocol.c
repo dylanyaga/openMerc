@@ -154,10 +154,11 @@ int so_login(unsigned char *buf)
 
     if (buf[0] == SV_EXIT) {
         tmp = get_u32(buf + 1);
-        if (tmp < 1 || tmp > 14) {
+        if (tmp < 1 || tmp > 14) { /* logout_reason[] has 15 */
             sprintf(xbuf, "STATUS: Server demands exit:\nunknown reason");
+        } else {
+            sprintf(xbuf, "STATUS: Server demands exit:\n%s", logout_reason[tmp]);
         }
-        sprintf(xbuf, "STATUS: Server demands exit:\n%s", logout_reason[tmp]);
         setup_status(xbuf);
         return -1;
     }

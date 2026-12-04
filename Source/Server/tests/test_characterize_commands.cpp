@@ -19,6 +19,7 @@
 #include <vector>
 
 #include "core/server.h"
+#include "net/connection.h"
 #include "app/game.h"
 #include "app/app.h"
 

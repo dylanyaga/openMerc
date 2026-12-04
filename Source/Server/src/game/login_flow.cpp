@@ -16,6 +16,7 @@
 
 #include "app/game.h"
 #include "core/server.h"
+#include "net/connection.h"
 #include "game/login_flow.h"
 #include "storage/storage.h"
 #include "app/game_log.h"

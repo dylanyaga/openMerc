@@ -17,6 +17,7 @@
 #include <vector>
 
 #include "core/server.h"
+#include "game/npc/driver.h"
 #include "app/game.h"
 #include "app/app.h"
 #include "game/npc/npc_brain.h"

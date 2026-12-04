@@ -19,6 +19,7 @@
 #include <vector>
 
 #include "core/server.h"
+#include "net/connection.h"
 #include "app/app.h"
 #include "storage/storage.h"
 #include "storage/db/db.h"

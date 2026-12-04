@@ -15,6 +15,7 @@
 
 #include "app/game.h"
 #include "core/server.h"
+#include "net/connection.h"
 #include "game/view_sync.h"
 
 #define TMIDDLEX (TILEX / 2)

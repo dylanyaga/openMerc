@@ -13,6 +13,7 @@
 #include <cerrno>
 
 #include "core/server.h"
+#include "net/connection.h"
 #include "app/game.h"
 
 /* a connected player[] slot on /dev/null; freed afterwards */

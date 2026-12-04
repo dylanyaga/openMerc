@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "app/game.h"
+#include "net/connection.h"
 
 /* FNV-1a over ints */
 struct Digest {

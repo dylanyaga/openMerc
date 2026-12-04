@@ -56,6 +56,7 @@
 
 #include "app/cli.h"
 #include "core/server.h"
+#include "net/connection.h"
 #include "storage/storage.h"
 #include "app/game.h"
 #include "app/app.h"

@@ -17,6 +17,7 @@
 #include <array>
 
 #include "core/server.h"
+#include "net/connection.h"
 #include "core/entity.h"
 #include "app/game.h"
 #include "game/npc/npc_brain.h"

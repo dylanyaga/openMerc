@@ -11,6 +11,7 @@
 #include <sys/time.h>
 
 #include "core/server.h"
+#include "net/connection.h"
 #include "storage/storage.h"
 #include "app/game.h"
 #include "core/world.h"

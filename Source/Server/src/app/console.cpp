@@ -26,6 +26,7 @@
 #include <unistd.h>
 
 #include "core/server.h"
+#include "net/connection.h"
 #include "storage/storage.h"
 #include "app/cli.h"
 #include "app/console.h"

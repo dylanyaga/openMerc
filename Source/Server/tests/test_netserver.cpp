@@ -13,6 +13,7 @@
 
 #include "net/netserver.h"
 #include "core/server.h"
+#include "net/connection.h"
 
 /* a Server's connections need their buffers (init_world allocates the game's in serve) */
 struct Slots {

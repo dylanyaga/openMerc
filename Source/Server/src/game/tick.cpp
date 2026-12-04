@@ -17,6 +17,7 @@
 
 #include "app/game.h"
 #include "core/server.h"
+#include "net/connection.h"
 #include "app/game_log.h"
 
 void Character::play_sound(int sound, int vol, int pan) const

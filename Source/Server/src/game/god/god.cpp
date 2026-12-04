@@ -19,6 +19,7 @@
 #include <unistd.h>
 
 #include "core/server.h"
+#include "net/connection.h"
 #include "storage/storage.h"
 #include "app/app.h"
 #include "game/npc/driver.h"

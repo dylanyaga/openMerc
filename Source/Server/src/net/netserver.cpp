@@ -11,6 +11,7 @@
 #include <sys/socket.h>
 
 #include "core/server.h"
+#include "net/connection.h"
 #include "app/game.h"
 #include "net/netserver.h"
 #include "app/game_log.h"

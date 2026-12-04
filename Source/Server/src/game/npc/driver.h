@@ -6,6 +6,10 @@
 
  **************************************************************************/
 
+/* NPC driver helpers (driver.cpp) and the drivers' result codes */
+#ifndef OPENMERC_DRIVER_H
+#define OPENMERC_DRIVER_H
+
 int drv_turncount(int dir1, int dir2);
 int drv_dcoor2dir(int dx, int dy);
 
@@ -17,3 +21,5 @@ int drv_dcoor2dir(int dx, int dy);
 int is_potion(int in);
 int is_scroll(int in);
 int is_unique(int in);
+
+#endif

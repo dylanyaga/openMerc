@@ -9,6 +9,7 @@
 #include <string.h>
 
 #include "core/server.h"
+#include "game/npc/driver.h"
 #include "core/entity.h"
 #include "app/game.h"
 #include "app/game_log.h"

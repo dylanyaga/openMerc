@@ -17,6 +17,7 @@
 
 #include "app/game.h"
 #include "core/server.h"
+#include "net/connection.h"
 #include "game/command_parser.h"
 #include "game/shop.h"
 #include "game/depot.h"

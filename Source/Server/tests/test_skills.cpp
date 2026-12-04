@@ -9,6 +9,7 @@
 #include <string>
 
 #include "core/server.h"
+#include "net/connection.h"
 #include "game/skills/ability.h"
 #include "app/game.h"
 

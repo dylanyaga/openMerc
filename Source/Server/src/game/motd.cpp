@@ -6,6 +6,7 @@
 #include <unistd.h>
 
 #include "core/server.h"
+#include "net/connection.h"
 #include "app/game.h"
 
 void MessageOfTheDay::load(void)

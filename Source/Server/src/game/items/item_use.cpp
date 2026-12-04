@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include "core/server.h"
+#include "game/npc/driver.h"
 #include "game/items/items.h"
 #include "game/items/item_kind.h"
 #include "core/entity.h"

@@ -6,6 +6,7 @@
 #include <type_traits>
 
 #include "core/server.h"
+#include "net/connection.h"
 #include "app/game.h"
 #include "core/world.h"
 #include "app/app.h"

@@ -6,6 +6,7 @@
 #include "testutil.h"
 
 #include "core/server.h"
+#include "net/connection.h"
 #include "app/app.h"
 #include "app/game_log.h"
 

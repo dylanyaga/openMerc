@@ -70,6 +70,125 @@ void Character::finish_labyrinth(int nr, int exp) const
     cn->temple_y = cn->tavern_y = cn->y;
 }
 
+int Character::use_labtransfer(int nr, int exp) const
+{
+    Character cn = *this;
+    int x, y, co;
+
+    for (y = 159; y < 179; y++) {
+        for (x = 164; x <= 184; x++) {
+            if ((co = Tile(x + y * MAPX)->ch) && (Character(co)->flags & (CF_PLAYER | CF_LABKEEPER))) {
+                cn.log(0, "Sorry, the area is still busy. %s is there.\n", Character(co)->name);
+                chlog(cn.nr(), "Sorry, the area is still busy. %s is there", Character(co)->name);
+                return 0;
+            }
+        }
+    }
+
+    switch (nr) {
+    case 1:
+        co = Npc::spawn(CT_GROLMWARRIOR, 0).nr();
+        break; // grolms
+    case 2:
+        co = Npc::spawn(CT_LIZARDWARRIOR, 0).nr();
+        break; // lizard
+    case 3:
+        co = Npc::spawn(CT_SPELLCASTER, 0).nr();
+        break; // spellcaster
+    case 4:
+        co = Npc::spawn(CT_KNIGHT, 0).nr();
+        break; // knight
+    case 5:
+        co = Npc::spawn(CT_UNDEAD, 0).nr();
+        break; // undead
+    case 6:
+        co = Npc::spawn(CT_SKELETON, 0).nr();
+        break; // light&dark
+    case 7:
+        co = Npc::spawn(CT_GOLEM_LAB7, 0).nr();
+        break; // underwater
+    case 8:
+        co = Npc::spawn(CT_GOLEM_LAB8, 0).nr();
+        break; // forest / golem
+    case 9:
+        co = Npc::spawn(CT_LIBRARIAN, 0).nr();
+        break; // riddle
+    case 10:
+        co = Npc::spawn(CT_ICEGARGOYLE, 0).nr();
+        break; // seasons
+    default:
+        cn.log(0, "Sorry, could not determine which enemy to send you.\n");
+        chlog(cn.nr(), "Sorry, could not determine which enemy to send you");
+        return 0;
+    }
+
+    if (!co) {
+        cn.log(0, "Sorry, could not create your enemy.\n");
+        chlog(cn.nr(), "Sorry, could not create your enemy");
+        return 0;
+    }
+
+    if (!Character(co).place_at(174, 172)) {
+        cn.log(0, "Sorry, could not place your enemy.\n");
+        chlog(cn.nr(), "Sorry, could not place your enemy");
+        Character(co).destroy_items();
+        Character(co)->used = USE_EMPTY;
+        return 0;
+    }
+
+    Character(co)->data[NPD_DIEAT] = globals()->ticker + 5 * 60 * TICKS; // die in two minutes if not otherwise
+    Character(co)->data[NPD_FIGHTMODE] = 0;                              // do not interfere in fights
+    Character(co)->data[NPD_FRUST] = 0;                                  // no walking around
+    Character(co)->data[NPD_ATTACKGROUP1ST] = 0;                         // don't attack anyone
+    Character(co)->data[CHD_ENEMY1ST] = 0;                               // no enemies
+
+    Character(co)->data[0] = cn.nr(); // person to make solve
+    Character(co)->data[1] = nr;      // labnr
+    Character(co)->data[2] = exp;     // exp plr is supposed to get
+    Character(co)->flags |= CF_LABKEEPER | CF_NOSLEEP;
+    Character(co)->flags &= ~CF_RESPAWN;
+
+    Character(co).make_enemy(cn, 1); // make him attack the solver
+
+    if (!cn.transfer_to(174, 166)) {
+        cn.log(0, "Sorry, could not transfer you to your enemy.\n");
+        chlog(cn.nr(), "Sorry, could not transfer you to your enemy");
+        Character(co).destroy_items();
+        Character(co)->used = USE_EMPTY;
+        return 0;
+    }
+    chlog(cn.nr(), "Entered Labkeeper room");
+
+    return 1;
+}
+
+void Character::use_labtransfer2(Character co) const
+{
+    Character cn = *this;
+    int cc;
+
+    if (cn.is_companion() && (cc = cn->data[CHD_MASTER]) == co->data[0]) {
+        Character(cc).log(0, "Your Companion killed your enemy.\n");
+        Character(cc).finish_labyrinth(co->data[1], co->data[2]);
+        cn.transfer_to(512, 512);
+        chlog(cc, "Labkeeper room solved by GC");
+        return;
+    }
+    if (co->data[0] != cn.nr()) {
+        cn.log(0, "Sorry, this killing does not count, as you're not the designated killer.\n");
+        chlog(cn.nr(), "Sorry, this killing does not count, as you're not the designated killer");
+        return;
+    }
+    cn.finish_labyrinth(co->data[1], co->data[2]);
+    chlog(cn.nr(), "Solved Labkeeper Room");
+
+    if ((cc = cn->data[CHD_COMPANION]) && (Character(cc).sane() && !Character(cc).is_player()) &&
+        Character(cc).is_companion()) // transfer GC as well
+    {
+        Character(cc).transfer_to(512, 512);
+    }
+}
+
 static int is_nolab_item(int in)
 {
     if (!Item(in).sane()) {

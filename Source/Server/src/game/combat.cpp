@@ -103,6 +103,129 @@ int Character::death_cry() const
     return co->sound + 2;
 }
 
+struct npc_class {
+    const char *name;
+};
+
+struct npc_class npc_class[] = {{""},                         // 0
+                                {"Weak Thief"},               // 1
+                                {"Thief"},                    // 2
+                                {"Ghost"},                    // 3
+                                {"Weak Skeleton"},            // 4
+                                {"Strong Skeleton"},          // 5
+                                {"Skeleton"},                 // 6
+                                {"Outlaw"},                   // 7
+                                {"Grolm Fighter"},            // 8
+                                {"Grolm Warrior"},            // 9
+                                {"Grolm Knight"},             // 10
+                                {"Lizard Youngster"},         // 11
+                                {"Lizard Youth"},             // 12
+                                {"Lizard Worker"},            // 13
+                                {"Lizard Fighter"},           // 14
+                                {"Lizard Warrior"},           // 15
+                                {"Lizard Mage"},              // 16
+                                {"Ratling"},                  // 17
+                                {"Ratling Fighter"},          // 18
+                                {"Ratling Warrior"},          // 19
+                                {"Ratling Knight"},           // 20
+                                {"Ratling Baron"},            // 21
+                                {"Ratling Count"},            // 22
+                                {"Ratling Duke"},             // 23
+                                {"Ratling Prince"},           // 24
+                                {"Ratling King"},             // 25
+                                {"Spellcaster"},              // 26
+                                {"Knight"},                   // 27
+                                {"Weak Golem"},               // 28
+                                {"Captain Gargoyle"},         // 29
+                                {"Undead"},                   // 30
+                                {"Very Strong Ice Gargoyle"}, // 31
+                                {"Strong Outlaw"},            // 32
+                                {"Private Grolm"},            // 33
+                                {"PFC Grolm"},                // 34
+                                {"Lance Corp Grolm"},         // 35
+                                {"Corporal Grolm"},           // 36
+                                {"Sergeant Grolm"},           // 37
+                                {"Staff Sergeant Grolm"},     // 38
+                                {"Master Sergeant Grolm"},    // 39
+                                {"First Sergeant Grolm"},     // 40
+                                {"Sergeant Major Grolm"},     // 41
+                                {"2nd Lieutenant Grolm"},     // 42
+                                {"1st Lieutenant Grolm"},     // 43
+                                {"Major Gargoyle"},           // 44
+                                {"Lt. Colonel Gargoyle"},     // 45
+                                {"Colonel Gargoyle"},         // 46
+                                {"Brig. General Gargoyle"},   // 47
+                                {"Major General Gargoyle"},   // 48
+                                {"Lieutenant Gargoyle"},      // 49
+                                {"Weak Spider"},              // 50
+                                {"Spider"},                   // 51
+                                {"Strong Spider"},            // 52
+                                {"Very Strong Outlaw"},       // 53
+                                {"Lizard Knight"},            // 54
+                                {"Lizard Archmage"},          // 55
+                                {"Undead Lord"},              // 56
+                                {"Undead King"},              // 57
+                                {"Very Weak Ice Gargoyle"},   // 58
+                                {"Strong Golem"},             // 59
+                                {"Strong Ghost"},             // 60
+                                {"Shiva"},                    // 61
+                                {"Flame"},                    // 62
+                                {"Weak Ice Gargoyle"},        // 63
+                                {"Ice Gargoyle"},             // 64
+                                {"Strong Ice Gargoyle"},      // 65
+                                {"Greenling"},                // 66
+                                {"Greenling Fighter"},        // 67
+                                {"Greenling Warrior"},        // 68
+                                {"Greenling Knight"},         // 69
+                                {"Greenling Baron"},          // 70
+                                {"Greenling Count"},          // 71
+                                {"Greenling Duke"},           // 72
+                                {"Greenling Prince"},         // 73
+                                {"Greenling King"},           // 74
+                                {"Strong Thief"},             // 75
+                                {"Major Grolm"}};             // 76
+
+int Character::killed_class(int val) const
+{
+    Character cn = *this;
+    int bit, tmp;
+
+    if (val < 32) {
+        bit = 1 << (val);
+        tmp = cn->data[CHD_KILLFLAGS1ST] & bit;
+        cn->data[CHD_KILLFLAGS1ST] |= bit;
+        return tmp;
+    } else if (val < 64) {
+        bit = 1 << (val - 32);
+        tmp = cn->data[CHD_KILLFLAGS1ST + 1] & bit;
+        cn->data[CHD_KILLFLAGS1ST + 1] |= bit;
+        return tmp;
+    } else if (val < 96) {
+        bit = 1 << (val - 64);
+        tmp = cn->data[CHD_KILLFLAGS1ST + 2] & bit;
+        cn->data[CHD_KILLFLAGS1ST + 2] |= bit;
+        return tmp;
+    } else {
+        bit = 1 << (val - 96);
+        tmp = cn->data[CHD_KILLFLAGS1ST + 3] & bit;
+        cn->data[CHD_KILLFLAGS1ST + 3] |= bit;
+        return tmp;
+    }
+}
+
+static const char *get_class_name(int nr)
+{
+    /* CS, 991128: Check for out-of-bounds on class number */
+    if (nr < 0) {
+        xlog("error: get_class_name(%d)", nr);
+        return "err... nothing";
+    } else if (nr >= (int)ARRAYSIZE(npc_class)) {
+        xlog("error: get_class_name(%d)", nr);
+        return "umm... whatzit";
+    }
+    return npc_class[nr].name;
+}
+
 void Character::die(Character cn) const
 {
     Character co = *this;

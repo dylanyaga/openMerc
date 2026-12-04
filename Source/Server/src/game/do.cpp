@@ -188,6 +188,27 @@ static int is_god_password(const char *text)
     return res && res[0] != '*' && strcmp(res, hash) == 0;
 }
 
+// checks for "bad" words in player talking and mutes them
+void Character::player_analyser(char *text) const
+{
+    Character cn = *this;
+    if (cn->flags & CF_SHUTUP) {
+        return;
+    }
+
+    if (game().names.is_bad_word(text)) {
+        cn->data[CHD_BADWORDS] += TICKS * 50;
+        if (cn->data[CHD_BADWORDS] > TICKS * 120) {
+            cn.log(0, "Don't say I didn't warn you. Now I'll shut your mouth for you!\n");
+            cn->flags |= CF_SHUTUP;
+            chlog(cn.nr(), "Auto-Shutup for \"%s\" (%d)", text, cn->data[CHD_BADWORDS] / TICKS);
+        } else if (cn->data[CHD_BADWORDS] > TICKS * 80) {
+            cn.log(0, "My, what a filthy mouth you have. You'd better keep it closed for a while!\n");
+            chlog(cn.nr(), "Bad-Mouth warning for \"%s\" (%d)", text, cn->data[CHD_BADWORDS] / TICKS);
+        }
+    }
+}
+
 void Character::say(char *text) const
 {
     Character cn = *this;

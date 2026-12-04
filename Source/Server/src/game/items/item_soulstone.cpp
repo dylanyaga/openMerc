@@ -1,0 +1,330 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+ **************************************************************************/
+
+/* The soulstone: transforming, repairing or destroying items and soulstones. */
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "core/server.h"
+#include "app/game.h"
+#include "game/items/items.h"
+#include "app/game_log.h"
+#include "core/helper.h"
+
+static int soultransform(Character cn, int in, int in2, int temp)
+{
+    cn.release(Item(in));
+    cn.release(Item(in2));
+
+    Item(in)->used = USE_EMPTY;
+    Item(in2)->used = USE_EMPTY;
+
+    in = Item::create(temp).nr();
+    cn.take(Item(in));
+
+    return in;
+}
+
+static int soulrepair(Character cn, int in, int in2)
+{
+    cn.release(Item(in));
+    Item(in)->used = USE_EMPTY;
+
+    Item(in2).rec() = ItemTemplate(Item(in2)->temp).rec();
+    Item(in2)->carried = cn.nr();
+    Item(in2)->flags |= IF_UPDATE;
+    Item(in2)->temp = 0;
+
+    return in2;
+}
+
+static void souldestroy(Character cn, int in)
+{
+    cn.release(Item(in));
+    Item(in)->used = USE_EMPTY;
+}
+
+#define over_add(a, b) a = (((int)(a) + (int)(b) > 120) ? (120) : ((a) + (b)))
+
+static void soultrans_equipment(Character cn, int in, int in2)
+{
+    int stren, rank, ran;
+
+    rank = Item(in)->data[IDD_SOUL_RANK];
+
+    while (rank) {
+        stren = RANDOM(rank + 1);
+        rank -= stren;
+
+        if (Item(in)->flags & IF_WEAPON) {
+            ran = RANDOM(27);
+        } else {
+            ran = RANDOM(26);
+        }
+
+        switch (ran) {
+        case 0:
+            Item(in2)->hp[2] += stren * 25;
+            Item(in2)->hp[0] += stren * 5;
+            break;
+        case 1:
+            Item(in2)->mana[2] += stren * 25;
+            Item(in2)->mana[0] += stren * 5;
+            break;
+
+        case 2:
+        case 3:
+        case 4:
+        case 5:
+        case 6:
+            over_add(Item(in2)->attrib[ran - 2][2], stren * 3);
+            Item(in2)->attrib[ran - 2][0] += stren / 2;
+            break;
+
+        case 7:
+            over_add(Item(in2)->skill[SK_DAGGER][2], stren * 5);
+            Item(in2)->skill[SK_DAGGER][0] += stren;
+            break;
+        case 8:
+            over_add(Item(in2)->skill[SK_SWORD][2], stren * 5);
+            Item(in2)->skill[SK_SWORD][0] += stren;
+            break;
+        case 9:
+            over_add(Item(in2)->skill[SK_TWOHAND][2], stren * 5);
+            Item(in2)->skill[SK_TWOHAND][0] += stren;
+            break;
+        case 10:
+            over_add(Item(in2)->skill[SK_STEALTH][2], stren * 5);
+            Item(in2)->skill[SK_STEALTH][0] += stren;
+            break;
+        case 11:
+            over_add(Item(in2)->skill[SK_MSHIELD][2], stren * 5);
+            Item(in2)->skill[SK_MSHIELD][0] += stren;
+            break;
+        case 12:
+            over_add(Item(in2)->skill[SK_PROTECT][2], stren * 5);
+            Item(in2)->skill[SK_PROTECT][0] += stren;
+            break;
+        case 13:
+            over_add(Item(in2)->skill[SK_ENHANCE][2], stren * 5);
+            Item(in2)->skill[SK_ENHANCE][0] += stren;
+            break;
+        case 14:
+            over_add(Item(in2)->skill[SK_STUN][2], stren * 5);
+            Item(in2)->skill[SK_STUN][0] += stren;
+            break;
+        case 15:
+            over_add(Item(in2)->skill[SK_CURSE][2], stren * 5);
+            Item(in2)->skill[SK_CURSE][0] += stren;
+            break;
+        case 16:
+            over_add(Item(in2)->skill[SK_BLESS][2], stren * 5);
+            Item(in2)->skill[SK_BLESS][0] += stren;
+            break;
+        case 17:
+            over_add(Item(in2)->skill[SK_RESIST][2], stren * 5);
+            Item(in2)->skill[SK_RESIST][0] += stren;
+            break;
+        case 18:
+            over_add(Item(in2)->skill[SK_BLAST][2], stren * 5);
+            Item(in2)->skill[SK_BLAST][0] += stren;
+            break;
+        case 19:
+            over_add(Item(in2)->skill[SK_HEAL][2], stren * 5);
+            Item(in2)->skill[SK_HEAL][0] += stren;
+            break;
+        case 20:
+            over_add(Item(in2)->skill[SK_GHOST][2], stren * 5);
+            Item(in2)->skill[SK_GHOST][0] += stren;
+            break;
+        case 21:
+            over_add(Item(in2)->skill[SK_IMMUN][2], stren * 5);
+            Item(in2)->skill[SK_IMMUN][0] += stren;
+            break;
+        case 22:
+            over_add(Item(in2)->skill[SK_SURROUND][2], stren * 5);
+            Item(in2)->skill[SK_SURROUND][0] += stren;
+            break;
+        case 23:
+            over_add(Item(in2)->skill[SK_CONCEN][2], stren * 5);
+            Item(in2)->skill[SK_CONCEN][0] += stren;
+            break;
+        case 24:
+            over_add(Item(in2)->skill[SK_WARCRY][2], stren * 5);
+            Item(in2)->skill[SK_WARCRY][0] += stren;
+            break;
+        case 25:
+            Item(in2)->armor[0] += stren / 2;
+            break;
+        case 26:
+            Item(in2)->weapon[0] += stren / 2;
+            break;
+        default:
+            xlog("should never happen in soultrans_equipment()");
+            break;
+        }
+    }
+
+    Item(in2)->temp = 0;
+    Item(in2)->flags |= IF_UPDATE | IF_IDENTIFIED | IF_NOREPAIR | IF_SOULSTONE;
+
+    Item(in2)->min_rank = max(Item(in)->data[IDD_SOUL_RANK], (unsigned int)Item(in2)->min_rank);
+
+    if (!Item(in2)->max_damage) {
+        Item(in2)->max_damage = 60000;
+    }
+
+    souldestroy(cn, in);
+
+    sprintf(Item(in2)->description, "A %s enhanced by a rank %d soulstone.", Item(in2)->name,
+            Item(in)->data[IDD_SOUL_RANK]);
+}
+
+int SoulstoneKind::use(Character c, Item it) const
+{
+    int cn = c.nr();
+    int in = it.nr();
+    int in2, rank;
+
+    if (!Character(cn).sane()) {
+        return 0;
+    }
+    if (!Item(in).sane()) {
+        return 0;
+    }
+
+    if (!(in2 = Character(cn)->citem)) {
+        Character(cn).log(1,
+                          "Try using something with the soulstone. That is, click on the stone with an item under your "
+                          "cursor.\n");
+        return 0;
+    }
+
+    if (!Item(in2).sane()) {
+        return 0;
+    }
+
+    if (Item(in2)->driver == IDR_SOULSTONE) {
+        Item(in)->data[IDD_SOUL_EXP] += RANDOM(Item(in2)->data[IDD_SOUL_EXP] + 1);
+        rank = Ranks::rank_of(Item(in)->data[IDD_SOUL_EXP]);
+        Item(in)->data[IDD_SOUL_RANK] = rank;
+        sprintf(Item(in)->description, "Level %d soulstone, holding %d exp.", rank, Item(in)->data[IDD_SOUL_EXP]);
+
+        if (rank > 20) {
+            Character(cn).log(1, "That's as high as they go.\n");
+        }
+
+        souldestroy(Character(cn), in2);
+
+        return 1;
+    }
+
+    switch (Item(in2)->temp) {
+    case 18:
+        in = soultransform(Character(cn), in, in2, 101);
+        Item(in)->hp[0] += 10;
+        return 1; // red flower
+    case 46:
+        in = soultransform(Character(cn), in, in2, 102);
+        Item(in)->mana[0] += 10;
+        return 1; // purple flower
+    case 91:
+        in = soulrepair(Character(cn), in, in2);
+        Item(in)->max_age[1] *= 4;
+        return 1; // torch
+    case 100:
+        in = soultransform(Character(cn), in, in2, 102);
+        return 1; // flask
+
+    case 101:
+        souldestroy(Character(cn), in);
+        Item(in)->hp[0] += 10;
+        return 1; // healing potion
+    case 102:
+        souldestroy(Character(cn), in);
+        Item(in)->mana[0] += 10;
+        return 1; // mana potion
+
+    case 27:
+    case 28:
+    case 29:
+    case 30:
+    case 31:
+    case 32:
+    case 33:
+    case 34:
+    case 35:
+    case 36:
+    case 37:
+    case 38:
+    case 39:
+    case 40:
+    case 41:
+    case 42:
+    case 43:
+    case 44:
+    case 51:
+    case 52:
+    case 53:
+    case 54:
+    case 55:
+    case 56:
+    case 57:
+    case 58:
+    case 59:
+    case 60:
+    case 61:
+    case 62:
+    case 63:
+    case 64:
+    case 65:
+    case 66:
+    case 67:
+    case 68:
+    case 69:
+    case 70:
+    case 71:
+    case 72:
+    case 73:
+    case 74:
+    case 75:
+    case 76:
+    case 77:
+    case 78:
+    case 79:
+    case 80:
+    case 94:
+    case 95:
+    case 96:
+    case 97:
+    case 98:
+    case 99:
+    case 116:
+    case 125:
+    case 158:
+    case 501:
+    case 502:
+    case 503:
+    case 523:
+    case 524:
+    case 813:
+    case 981:
+    case 982:
+    case 983:
+    case 984:
+    case 985:
+    case 986:
+        soultrans_equipment(Character(cn), in, in2);
+        return 1;
+    default:
+        Character(cn).log(1, "Nothing happened.\n");
+        return 0;
+    }
+}

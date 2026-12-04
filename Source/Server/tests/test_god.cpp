@@ -14,6 +14,7 @@
 
 #include "app/game.h"
 #include "core/helper.h"
+#include "game/items/items.h"
 #include "game/god/god.h"
 #include "game/do.h"
 

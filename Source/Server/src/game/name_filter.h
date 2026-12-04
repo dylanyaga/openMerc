@@ -1,7 +1,7 @@
 /*
  * The name filter: the bad names (badnames.txt: parts no character name may
  * contain) and bad words (badwords.txt: parts of what players say that count
- * against them, player_analyser() in helper.cpp). One entry per line, every
+ * against them, Character::player_analyser() in do.cpp). One entry per line, every
  * white space removed, entries shorter than 3 characters skipped.
  *
  * One NameFilter belongs to the Game (game().names). Loaded at start-up and

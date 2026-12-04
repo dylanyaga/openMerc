@@ -220,17 +220,17 @@ class Character {
 	   number: its name and passwords folded (the map's ch_id, NPCs' enemy
 	   lists; was char_id; core/helper.cpp) */
     int identity() const;
-    /* helpers (core/helper.cpp) */
-    /* kills of monster class val, counted (val > 0) or asked (was killed_class) */
+    /* kills of monster class val, counted (val > 0) or asked (was killed_class; game/combat.cpp) */
     int killed_class(int val) const;
-    /* a Labyrinth part's gatekeeper is fought: one at a time (was use_labtransfer / use_labtransfer2) */
+    /* a Labyrinth part's gatekeeper is fought: one at a time (was use_labtransfer / use_labtransfer2;
+       game/items/item_teleport.cpp) */
     int use_labtransfer(int nr, int exp) const;
     void use_labtransfer2(Character co) const;
-    /* a player's line checked for bad words: warning, then shut up (was player_analyser) */
+    /* a player's line checked for bad words: warning, then shut up (was player_analyser; game/do.cpp) */
     void player_analyser(char *text) const;
-    /* #time: the game's date and time of day (was show_time) */
+    /* #time: the game's date and time of day (was show_time; game/commands.cpp) */
     void show_time() const;
-    /* #effect: the world's effects listed (was effectlist) */
+    /* #effect: the world's effects listed (was effectlist; game/commands.cpp) */
     void effectlist() const;
     /* where it is: "In the ..., at ..." (verbose) or the area names, from
        game/area.cpp's table; a static buffer (was get_area) */

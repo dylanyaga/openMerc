@@ -26,6 +26,96 @@
 #include "game/npc/conversation.h"
 #include "game/skills/skill_driver.h"
 
+void Character::show_time() const
+{
+    Character cn = *this;
+    int hour, minute, day, month, year;
+
+    hour = globals()->mdtime / (60 * 60);
+    minute = (globals()->mdtime / 60) % 60;
+    day = globals()->mdday % 28 + 1;
+    month = globals()->mdday / 28 + 1;
+    year = globals()->mdyear;
+
+    cn.log(1, "It's %d:%02d on the %d%s%s%s%s%s%s%s of the %d%s%s%s%s month of the year %d.\n", hour, minute, day,
+           day == 1 ? "st" : "", day == 2 ? "nd" : "", day == 3 ? "rd" : "", day == 21 ? "st" : "",
+           day == 22 ? "nd" : "", day == 23 ? "rd" : "", (day > 3 && day < 21) || day > 23 ? "th" : "", month,
+           month == 1 ? "st" : "", month == 2 ? "nd" : "", month == 3 ? "rd" : "", month > 3 ? "th" : "", year);
+}
+
+static void scprintf(char *dst, const char *format, ...)
+{
+    va_list va;
+
+    while (*dst) {
+        dst++;
+    }
+
+    va_start(va, format);
+    vsprintf(dst, format, va);
+    va_end(va);
+}
+
+void Character::effectlist() const
+{
+    Character cn = *this;
+    int n;
+    char buf[256];
+
+    for (n = 1; n < MAXEFFECT; n++) {
+        if (!Effect(n)->used) {
+            continue;
+        }
+
+        sprintf(buf, "%3d: ", n);
+
+        switch (Effect(n)->type) {
+        case 1:
+            scprintf(buf, "REMINJ ");
+            break;
+        case 2:
+            scprintf(buf, "RSPAWN (%d,%d t=%d)", Effect(n)->data[FXD_X], Effect(n)->data[FXD_Y],
+                     Effect(n)->data[FXD_TEMPLATE]);
+            break;
+        case 3:
+            scprintf(buf, "DTMIST ");
+            break;
+        case 4:
+            scprintf(buf, "TSTONE ");
+            break;
+        case 5:
+            scprintf(buf, "IMAGIC ");
+            break;
+        case 6:
+            scprintf(buf, "GMAGIC ");
+            break;
+        case 7:
+            scprintf(buf, "CMAGIC ");
+            break;
+        case 8:
+            scprintf(buf, "RSMIST ");
+            break;
+        case 9:
+            scprintf(buf, "MCREAT ");
+            break;
+        case 10:
+            scprintf(buf, "RSOBJT ");
+            break;
+        case 11:
+            scprintf(buf, "RQUEUE ");
+            break;
+        case 12:
+            scprintf(buf, "TRMIST ");
+            break;
+        default:
+            scprintf(buf, "?????? ");
+            break;
+        }
+        scprintf(buf, "\n");
+        cn.log(0, "%s", buf);
+    }
+}
+
 namespace {
 
 void do_allow(Character cn, Character co)

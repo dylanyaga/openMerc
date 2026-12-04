@@ -363,7 +363,7 @@ class TrashCanKind : public ItemKind {
     int use(Character c, Item it) const override;
 };
 
-/* soulstones (helper.cpp) */
+/* soulstones (item_soulstone.cpp) */
 class SoulstoneKind : public ItemKind {
   public:
     int use(Character c, Item it) const override;
@@ -378,6 +378,11 @@ class CampfireKind : public FloorKind {
 
 /* the pentagram tick (item_pentagram.cpp), run by ItemTicker::expire_row() */
 void pentagram(int in);
+
+/* a random "special" item made from template temp: a random prefix (Shining,
+   Godly) and suffix (of the Lion, ...) add light or attribute bonuses
+   (item_create.cpp; treasure chests) */
+int create_special_item(int temp);
 
 /* (from the old funcs.h) */
 int sub_door_driver(Item door);

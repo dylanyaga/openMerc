@@ -74,7 +74,7 @@ SERVER_SRCS = src/app/serve.cpp src/app/game_log.cpp src/core/world.cpp src/game
 	src/game/npc/driver.cpp src/game/god/god.cpp src/game/do.cpp src/game/commands.cpp src/game/command_help.cpp src/game/global_tick.cpp \
 	src/game/build.cpp src/game/items/item_use.cpp src/game/items/item_doors.cpp \
 	src/game/items/item_create.cpp src/game/items/item_spawn.cpp src/game/items/item_potions.cpp \
-	src/game/items/item_crafting.cpp src/game/items/item_teleport.cpp src/game/items/item_magic.cpp \
+	src/game/items/item_crafting.cpp src/game/items/item_teleport.cpp src/game/items/item_magic.cpp src/game/items/item_soulstone.cpp \
 	src/game/items/item_mines.cpp src/game/items/item_pentagram.cpp src/game/items/item_shrines.cpp \
 	src/game/items/item_tick.cpp src/game/items/item_step.cpp src/game/items/item_look.cpp \
 	src/game/effect_kind.cpp src/game/npc/npc_actions.cpp src/game/npc/driver_generic.cpp \

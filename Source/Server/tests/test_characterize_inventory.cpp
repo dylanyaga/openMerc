@@ -353,7 +353,7 @@ TEST_CASE("rules: sorting the inventory by every order, and not in build mode")
     }
     world.chars[cn].flags &= ~CF_BUILDMODE;
     forget_made_up(cn);
-    CHECK(d.h == 18196342919246702079ULL);
+    CHECK(d.h == 2228230475647847045ULL);
 }
 
 TEST_CASE("rules: shops: selling, buying, barter prices, merchants' gold, a full inventory, looting bodies")
@@ -876,7 +876,7 @@ TEST_CASE("rules: the gods' views of a player's depot, inventory and equipment, 
         forget_made_up(god);
         forget_made_up(pb);
     });
-    CHECK(d.h == 14200526119196803544ULL);
+    CHECK(d.h == 746161286352742484ULL);
 }
 
 TEST_CASE("rules: looking at a corpse's hand slot describes what it holds")

@@ -2573,7 +2573,7 @@ void god_steal(Character cn, const char *cv, const char *ci)
                 co->worn[i_index] = 0;
             }
 
-            cn.log(1, "You stole %s from %s.", Item(in)->reference, co->name);
+            cn.log(1, "You stole %s from %s.\n", Item(in)->reference, co->name);
         } else {
             cn.log(0, "You cannot take the %s because your inventory is full.\n", Item(in)->reference);
         }

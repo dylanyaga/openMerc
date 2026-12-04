@@ -419,7 +419,7 @@ void Character::sort_inventory(const char *arg) const
     Character cn = *this;
 
     if (cn.is_building()) {
-        cn.log(1, "Not in build-mode, dude.");
+        cn.log(1, "Not in build-mode, dude.\n");
         return;
     }
 

@@ -267,12 +267,12 @@ TEST_CASE("characterize: # commands said by a god")
 
 TEST_CASE("characterize: # commands said by a creator")
 {
-    check_speaker(CREATOR, 8681751671358907443ULL);
+    check_speaker(CREATOR, 16709337647982115943ULL);
 }
 
 TEST_CASE("characterize: # commands said by a greater god")
 {
-    check_speaker(GREATERGOD, 10137088169286632835ULL);
+    check_speaker(GREATERGOD, 10212993194024042423ULL);
 }
 
 TEST_CASE("characterize: # commands said by the Purple of Honour leader")

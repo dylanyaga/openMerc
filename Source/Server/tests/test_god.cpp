@@ -313,3 +313,43 @@ TEST_CASE("#closenemey: says what it set")
     god_set_gflag(Character(god), GF_CLOSEENEMY);
     CHECK(ear.text().find("Set close enemy to off.") != std::string::npos);
 }
+
+TEST_CASE("#steal and #sort in build mode end their answer with a line break")
+{
+    /* both answers lacked "\n", so the next message ran on in the same line */
+    OpenWorld w;
+    game().item_pool.init();
+    const int god = 1, litan = 1344;
+    Listener ear(MAXPLAYER - 1);
+    ear.attach(god);
+    ear.c.state = LoginState::normal;
+    auto said = [&] {
+        std::string t = ear.text(), o;
+        for (char ch : t) {
+            if (ch) {
+                o += ch;
+            }
+        }
+        return o;
+    };
+
+    for (int n = 0; n < MAXINV; n++) {
+        world.chars[god].item[n] = 0;
+        world.chars[litan].item[n] = 0;
+    }
+    int potion = Item::create(IT_HEALPOTION).nr();
+    REQUIRE(potion);
+    REQUIRE(Character(litan).take(Item(potion)));
+    said();
+    char nr[16];
+    snprintf(nr, sizeof(nr), "%d", potion);
+    god_steal(Character(god), "1344", nr);
+    std::string t = said();
+    CHECK(t.find("You stole") == 0);
+    CHECK(t.back() == '\n');
+
+    world.chars[god].flags |= CF_BUILDMODE;
+    Character(god).sort_inventory("");
+    t = said();
+    CHECK(t == "Not in build-mode, dude.\n");
+}

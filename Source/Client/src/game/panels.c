@@ -30,7 +30,7 @@ static void spells_track(void)
 {
     int n, v;
 
-    for (n = 0; n < 20; n++) {
+    for (n = 0; n < MAXSPELL; n++) {
         v = pl.active[n];
         if (pl.spell[n] != est[n].sprite) {
             est[n].sprite = pl.spell[n];
@@ -75,7 +75,7 @@ void spells_draw(void)
         return;
     }
     spells_track();
-    for (n = 0; n < 20; n++) {
+    for (n = 0; n < MAXSPELL; n++) {
         active += pl.spell[n] != 0; /* (the panel's height: engine.c, before the frame) */
     }
     per_row = ui[UI_SPELLS].w / 53;
@@ -83,7 +83,7 @@ void spells_draw(void)
         render_xputtext(ui[UI_SPELLS].x + 8, ui[UI_SPELLS].y + 16, 3, (char *)"No spells active.");
         return;
     }
-    for (n = 0; n < 20; n++) {
+    for (n = 0; n < MAXSPELL; n++) {
         if (!pl.spell[n]) {
             continue;
         }

@@ -15,6 +15,8 @@
 #define TILEX 34
 #define TILEY 34
 
+#include "core/slots.h"
+
 #define TICKS 18
 
 // wear positions
@@ -133,8 +135,8 @@ struct cplayer {
 
     // character attributes+abilities
     // [0]=bare value, [1]=modifier, [2]=total value
-    int attrib[5][6];
-    int skill[100][6];
+    int attrib[MAXATTRIB][6];
+    int skill[100][6]; // room for 100 on the wire; MAXSKILL are used
     int hp[6];
     int end[6];
     int mana[6];
@@ -152,16 +154,16 @@ struct cplayer {
     int gold;
 
     // items carried
-    int item[40];
-    int item_p[40];
+    int item[MAXINV];
+    int item_p[MAXINV];
 
     // items worn
-    int worn[20];
-    int worn_p[20];
+    int worn[MAXWORN];
+    int worn_p[MAXWORN];
 
     // spells ready
-    int spell[20];
-    int active[20];
+    int spell[MAXSPELL];
+    int active[MAXSPELL];
 
     int armor;
     int weapon;

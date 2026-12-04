@@ -373,7 +373,7 @@ void reset_block(void)
             inv_block[WN_LRING] = inv_block[WN_RRING] = 1;
         }
     } else {
-        for (n = 0; n < 20; n++) {
+        for (n = 0; n < MAXWORN; n++) {
             inv_block[n] = 0;
         }
     }
@@ -1817,7 +1817,7 @@ int mouse_shop(int x, int y, int mode)
             cmd(CL_CMD_SHOP, shop.nr, nr);
         }
         if (mode == MS_RB_UP) {
-            cmd(CL_CMD_SHOP, shop.nr, nr + 62);
+            cmd(CL_CMD_SHOP, shop.nr, nr + MAXSHOP);
         }
 
         if (shop.item[nr]) {

@@ -434,7 +434,7 @@ void sv_setchar_skill(unsigned char *buf)
     DEBUG("SV SETCHAR SKILL");
 
     n = buf[1];
-    if (n < 0 || n > 49) {
+    if (n < 0 || n >= MAXSKILL) {
         return;
     }
 
@@ -494,7 +494,7 @@ void sv_setchar_item(unsigned char *buf)
     DEBUG("SV SETCHAR ITEM");
 
     n = get_u32(buf + 1);
-    if (n < 0 || n > 39) {
+    if (n < 0 || n >= MAXINV) {
         xlog(0, "Invalid setchar item");
         return; /* the slot named a place outside pl.item[] */
     }
@@ -510,7 +510,7 @@ void sv_setchar_worn(unsigned char *buf)
     DEBUG("SV SETCHAR WORN");
 
     n = get_u32(buf + 1);
-    if (n < 0 || n > 19) {
+    if (n < 0 || n >= MAXWORN) {
         xlog(0, "Invalid setchar worn");
         return; /* the slot named a place outside pl.worn[] */
     }
@@ -524,7 +524,7 @@ void sv_setchar_spell(unsigned char *buf)
     DEBUG("SV SETCHAR SPELL");
 
     n = get_u32(buf + 1);
-    if (n < 0 || n > 19) {
+    if (n < 0 || n >= MAXSPELL) {
         xlog(0, "Invalid setchar spell");
         return; /* the slot named a place outside pl.spell[] */
     }
@@ -855,11 +855,11 @@ void sv_look6(unsigned char *buf)
 
     s = buf[1];
 
-    for (n = s; n < min(62, s + 2); n++) {
+    for (n = s; n < min(MAXSHOP, s + 2); n++) {
         tmplook.item[n] = get_u16(buf + 2 + (n - s) * 6);
         tmplook.price[n] = get_u32(buf + 4 + (n - s) * 6);
     }
-    if (n == 62) {
+    if (n == MAXSHOP) {
         show_shop = 1;
         shop = tmplook;
     }

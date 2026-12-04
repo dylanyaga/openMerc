@@ -57,7 +57,7 @@ char *at_name[5] = {"Braveness", "Willpower", "Intuition", "Agility", "Strength"
 #define AT_STREN 4
 
 struct skilltab *skilltab;
-struct skilltab _skilltab[50] = {
+struct skilltab _skilltab[MAXSKILL] = {
         {0, 'C', "Hand to Hand", "Fighting without weapons.", {AT_BRAVE, AT_AGIL, AT_STREN}},
         {1, 'C', "Karate", "Fighting without weapons and doing damage.", {AT_BRAVE, AT_AGIL, AT_STREN}},
         {2, 'C', "Dagger", "Fighting with daggers or similiar weapons.", {AT_BRAVE, AT_AGIL, AT_INT}},
@@ -505,7 +505,7 @@ unsigned int show_look = 0,
         look_type = 0,    // 1=char, 2=item
         look_timer = 0;   // look_timer
 
-unsigned char inv_block[20] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+unsigned char inv_block[MAXWORN] = {0}; /* worn slots blocked by a two-handed weapon */
 
 extern int inv_object;       // object carried with the mouse cursor
 extern int mouse_x, mouse_y; // current mouse coordinates
@@ -566,7 +566,7 @@ void eng_display_win(int plr_sprite, int init)
         }
 
         // spells (the modern layout has a panel of its own: panels.c)
-        for (n = 0; n < 20 && !ui_modern; n++) {
+        for (n = 0; n < MAXSPELL && !ui_modern; n++) {
             if (pl.spell[n]) {
                 copyspritex(pl.spell[n], PX(UI_CHAR, 2 + (n % 5) * 24), PY(UI_CHAR, 4 + (n / 5) * 24),
                             15 - min(15, pl.active[n]));
@@ -610,7 +610,7 @@ void eng_display_win(int plr_sprite, int init)
                             pdata.xbutton[n].name);
         }
 
-        for (n = 0; n < 5; n++) {
+        for (n = 0; n < MAXATTRIB; n++) {
             render_xputtext(PX(UI_STATS, 5), PY(UI_STATS, 4 + n * 14), 1, "%-16.16s  %3d", at_name[n],
                             pl.attrib[n][5] + stat_raised[n]);
             if (attrib_needed(n, pl.attrib[n][0] + stat_raised[n]) <= pl.points - stat_points_used) {
@@ -884,7 +884,7 @@ void eng_display_win(int plr_sprite, int init)
 
         if (show_shop) {
             copyspritex(92, PX(UI_SHOP, 0), PY(UI_SHOP, 0), 0);
-            for (n = 0; n < 62; n++) {
+            for (n = 0; n < MAXSHOP; n++) {
                 if (!shop.item[n]) {
                     continue;
                 }
@@ -1115,7 +1115,7 @@ void eng_display(int init) // optimize me!!!!!
             spells += skilltab[m].sortkey == 'R'; /* spells sort last among the learned */
         }
         ui_fit_skills(m, spells);
-        for (m = spells = 0; m < 20; m++) {
+        for (m = spells = 0; m < MAXSPELL; m++) {
             spells += pl.spell[m] != 0; /* active spells: their panel's rows move the right column */
         }
         ui_fit_spells(spells);
@@ -2767,7 +2767,7 @@ void engine(void)
     unsigned int t;
 
     skilltab = malloc(sizeof(struct skilltab) * 50);
-    for (n = 0; n < 50; n++) {
+    for (n = 0; n < MAXSKILL; n++) {
         skilltab[n] = _skilltab[n];
         skilltab[n].attrib[0] = 1;
     }

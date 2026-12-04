@@ -1,3 +1,5 @@
+#include "core/slots.h"
+
 #define VERSION 0x020E06
 
 #define MAXSPRITE 2000 + (32 * 1024)
@@ -94,7 +96,7 @@ CLIENT_STATIC_ASSERT(sizeof(struct key) == 56, "struct key must match the Borlan
 
 struct look {
     unsigned char autoflag;
-    unsigned short worn[20];
+    unsigned short worn[MAXWORN];
     unsigned short sprite;
     unsigned int points;
     char name[40];
@@ -107,8 +109,8 @@ struct look {
     unsigned short nr;
     unsigned short id;
     unsigned char extended;
-    unsigned short item[62];
-    unsigned int price[62];
+    unsigned short item[MAXSHOP];
+    unsigned int price[MAXSHOP];
     unsigned int pl_price;
 };
 

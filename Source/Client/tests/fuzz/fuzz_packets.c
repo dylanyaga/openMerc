@@ -33,7 +33,7 @@ extern char path[];
 extern int do_exit, init_done;
 extern int mx, my;
 extern struct skilltab *skilltab;
-extern struct skilltab _skilltab[50];
+extern struct skilltab _skilltab[MAXSKILL];
 extern struct cplayer pl;
 extern struct cmap *map;
 extern struct look look, shop;
@@ -142,7 +142,7 @@ int LLVMFuzzerInitialize(int *argc, char ***argv)
     /* what engine() sets up before its loop */
     skilltab = malloc(sizeof(_skilltab));
     memcpy(skilltab, _skilltab, sizeof(_skilltab));
-    for (nr = 0; nr < 50; nr++) {
+    for (nr = 0; nr < MAXSKILL; nr++) {
         skilltab[nr].attrib[0] = 1;
     }
     init_done = 1;

@@ -319,6 +319,11 @@ void LoginFlow::log_in(Connection &c) const
         log_out(Character(0), c.nr(), LO_PASSWORD);
         return;
     }
+    if (!(ch->flags & CF_PLAYER)) { /* an NPC's number and pass1 took it over; told like a wrong password */
+        plog(c.nr(), "Login as %s denied (not a player)", ch->name);
+        log_out(Character(0), c.nr(), LO_PASSWORD);
+        return;
+    }
 
     if (ch->used != USE_NONACTIVE && !(ch->flags & CF_CCP)) {
         plog(c.nr(), "Login as %s who is already active", ch->name);

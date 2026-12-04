@@ -139,8 +139,8 @@ TEST_CASE("characterize: logging in")
     Rng r(808);
     Digest d;
     const int rounds = 900;
-    static const unsigned long long checkpoints[] = {12875757222994063295ULL, 1122862733070614216ULL,
-                                                     2736054156266308403ULL};
+    static const unsigned long long checkpoints[] = {9361797119122483267ULL, 14618089654692006588ULL,
+                                                     5010209849521333798ULL};
     int body = 0, recall = STATS_ITEM1 + 10;
     std::vector<int> made; /* characters made by new logins here */
 
@@ -231,7 +231,7 @@ TEST_CASE("characterize: logging in")
         if (fresh) {
             packet(c, CL_NEWLOGIN, 0, 0, 0);
         } else {
-            static const int wrong[] = {0, -1, MAXCHARS, 5};
+            static const int wrong[] = {0, -1, MAXCHARS, 5}; /* 5: an NPC, refused (it used to be taken over) */
             int who = r.next(8) == 0 ? wrong[r.next(4)] : cn;
             unsigned p1 = who > 0 && who < MAXCHARS ? world.chars[who].pass1 : 0;
             unsigned p2 = who > 0 && who < MAXCHARS ? world.chars[who].pass2 : 0;
@@ -342,5 +342,60 @@ TEST_CASE("characterize: logging in")
     game().login.set_limit(Character(), 0);
     fold_log_lines(d, log.file);
     MESSAGE("login digest ", d.h);
-    CHECK(d.h == 17557648226491008175ULL);
+    CHECK(d.h == 3826740545379884542ULL);
+}
+
+TEST_CASE("logging in: only as a player character")
+{
+    /* log_in() checked the number and pass1 but not that the character is
+       a player: with an NPC's number and its pass1 a client took that NPC
+       over. It is refused now like a wrong password. */
+    OpenWorld w;
+    game().item_pool.init();
+    ensure_see_map();
+    game().clock.set_mode(Clock::Mode::simulated);
+    const int litan = 1344;
+    int npc = 0;
+    for (int cn = 2; cn < MAXCHARS && !npc; cn++) {
+        if (world.chars[cn].used == USE_ACTIVE && !(world.chars[cn].flags & (CF_PLAYER | CF_BODY))) {
+            npc = cn;
+        }
+    }
+    REQUIRE(npc);
+    /* a place to put it (an NPC's tavern is 0,0, where placing it fails) */
+    world.chars[npc].tavern_x = HOME_MERCENARY_X;
+    world.chars[npc].tavern_y = HOME_MERCENARY_Y;
+    const int nr = MAXPLAYER - 1;
+    Connection &c = game().net.connection(nr);
+    if (!c.tbuf) {
+        c.allocate();
+    }
+    auto login = [&](int cn) {
+        if (c.sock) {
+            close(c.sock);
+            deflateEnd(&c.zs);
+            c.sock = 0;
+        }
+        REQUIRE(c.open(open("/dev/null", O_RDWR), 0x0100007f));
+        memset(c.passwd, 0, sizeof(c.passwd));
+        c.usnr = cn;
+        c.pass1 = world.chars[cn].pass1;
+        c.pass2 = world.chars[cn].pass2;
+        c.version = VERSION;
+        c.state = LoginState::login;
+        capture_stderr([&] { game().login.step(c); }); /* the login state runs log_in() */
+        return c.state;
+    };
+    const unsigned npc_player = world.chars[npc].player;
+    CHECK(login(npc) != LoginState::normal);
+    CHECK(v(world.chars[npc].player) == npc_player);
+    CHECK(login(litan) == LoginState::normal); /* a player with the right key still comes in */
+    CHECK(v(world.chars[litan].player) == (unsigned)nr);
+    world.chars[litan].player = 0;
+    if (c.sock) {
+        close(c.sock);
+        deflateEnd(&c.zs);
+        c.sock = 0;
+    }
+    game().clock.set_mode(Clock::Mode::real);
 }

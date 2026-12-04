@@ -450,26 +450,6 @@ void user_who(Character cn)
     cn.log(1, "%3d player%s online.\n", players, (players > 1) ? "s" : "");
 }
 
-void god_top(Character cn)
-{
-    cn.log(1, "Only partially implemented.\n");
-
-    cn.log(1, "Today is the %d%s%s%s%s day of the Year %d. It is %d:%02d Astonian Standard Time.\n", globals()->mdday,
-           globals()->mdday == 1 ? "st" : "", globals()->mdday == 2 ? "nd" : "", globals()->mdday == 3 ? "rd" : "",
-           globals()->mdday > 3 ? "th" : "", globals()->mdyear, globals()->mdtime / 3600,
-           (globals()->mdtime / 60) % 60);
-
-    if ((globals()->mdday % 28) + 1 == 1) {
-        cn.log(1, "New Moon tonight!\n");
-    } else if ((globals()->mdday % 28) + 1 < 14) {
-        cn.log(1, "The Moon is growing.\n");
-    } else if ((globals()->mdday % 28) + 1 == 15) {
-        cn.log(1, "Full Moon tonight!\n");
-    } else {
-        cn.log(1, "The moon is dwindling.\n");
-    }
-}
-
 void god_create(Character cn, int x)
 {
     int in;

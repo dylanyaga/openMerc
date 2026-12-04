@@ -1,9 +1,9 @@
-# golden reference (golden2): 14400 ticks, seed 1, recorded 2026-12-04 from 72aaa08e+changes
-b3a384b0b5d03bcdb616fe96a5a56d7039da94a6378048008c644127dea4ef15  world/char.dat
+# golden reference (golden2): 14400 ticks, seed 1, recorded 2026-12-04 from 92018049+changes
+f9501e3a8278a217b7e083d51c4b11aee7075a78b826da893cf75e5876aca213  world/char.dat
 96407327fc7c8567d302e353bafb6c1379b24e426a2969179b59cd3d24f0576e  world/effect.dat
 7bac01274db98eee5abf611e0034e5d8f067bec7a61b12af6b4f3675e8f3bb09  world/global.dat
 711dc5e8de2a55e4e103ba082756228b0502cd321d06bdd64668ff70c7bb32ca  world/item.dat
 3f56b75b9075db99e8c36f3d47ddfad2ee61b9f9b03fa44231bf2dcc5bcb0985  world/map.dat
 71310da3fd49b6955938b80a12e9da0d4a4b08415a50e0a176afd32229439226  world/tchar.dat
 d464a9223dafa049db44ee256a53613d5926e418303640f8d3ecd85774fd0329  world/titem.dat
-6503683597fdd38914fda3760ba647f4b2f076e68e4b26cd1f4bcdb6e52ddeaa  <sent-to-players>
+d85151c50a029e360e5f965bbf4aa63ae8b86b1fb11b0f94a3c863843dbed4a5  <sent-to-players>

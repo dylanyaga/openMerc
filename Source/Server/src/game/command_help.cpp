@@ -268,7 +268,6 @@ const CommandHelp command_help[] = {
          "When on, the server sends less when it is heavily loaded."},
         {"stat", Who::god, S::god_debug, "", "server counts and flags",
          "Items, characters and effects in use, the moon, and the world flags."},
-        {"top", Who::god, S::god_debug, "", "date and moon", "The Astonian date and the moon (never finished)."},
 
         /* ---- creators ---- */
         {"build", Who::creator, S::creator, "<mode>", "build mode",

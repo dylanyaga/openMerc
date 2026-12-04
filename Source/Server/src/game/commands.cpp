@@ -1634,12 +1634,6 @@ static void cmd_tinfo(Character c, CommandArgs &a)
     god_tinfo(Character(cn), atoi(arg[1]));
 }
 
-static void cmd_top(Character c, CommandArgs &a)
-{
-    int cn = c.nr();
-    god_top(Character(cn));
-}
-
 static void cmd_unique(Character c, CommandArgs &a)
 {
     int cn = c.nr();
@@ -1815,7 +1809,6 @@ const GodCommand god_commands[] = {
         {"thrall", Who::god_imp_usurp, cmd_thrall},
         {"time", Who::anyone, cmd_time},
         {"tinfo", Who::god, cmd_tinfo},
-        {"top", Who::god, cmd_top},
         {"u", Who::anyone, nullptr},
         {"unique", Who::god, cmd_unique},
         {"usurp", Who::god_imp_usurp, cmd_usurp},

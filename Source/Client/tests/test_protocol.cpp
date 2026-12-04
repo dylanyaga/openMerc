@@ -9,6 +9,7 @@
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
+#include <filesystem>
 #include <string>
 
 extern "C" {
@@ -19,6 +20,9 @@ extern "C" {
 
 int sv_cmd(unsigned char *buf);
 int so_login(unsigned char *buf);
+unsigned int xcrypt(unsigned int val);
+extern struct key okey;
+extern int login_race, ser_ver;
 
 /* the client's state protocol.c reads and writes (engine.c, input.c, main.c) */
 struct cplayer pl;
@@ -47,8 +51,11 @@ void render_deinit(void)
 {}
 void setup_close(void)
 {}
-void setup_motd(const char *)
-{}
+static char last_motd[256];
+void setup_motd(const char *text)
+{
+    snprintf(last_motd, sizeof(last_motd), "%s", text);
+}
 static char last_status[256];
 void setup_status(const char *text)
 {
@@ -89,8 +96,14 @@ int plat_net_connect(uint32_t, int)
 {
     return 0;
 }
-int plat_net_send(const void *, int len)
+static unsigned char sent[4][16]; /* what the client sends back, in order */
+static int sent_count;
+int plat_net_send(const void *buf, int len)
 {
+    if (sent_count < 4 && len == 16) {
+        memcpy(sent[sent_count], buf, 16);
+    }
+    sent_count++;
     return len;
 }
 int plat_net_recv(void *, int)
@@ -108,6 +121,26 @@ int plat_net_last_error(void)
 }
 
 namespace {
+
+/* the current folder is a fresh temporary one while it lives (SV_NEWPLAYER
+   saves merc.dat) */
+struct TempDir {
+    std::filesystem::path old, dir;
+    TempDir()
+    {
+        char tmpl[] = "/tmp/merc-client-test-XXXXXX";
+        REQUIRE(mkdtemp(tmpl));
+        dir = tmpl;
+        old = std::filesystem::current_path();
+        std::filesystem::current_path(dir);
+    }
+    ~TempDir()
+    {
+        std::error_code ec;
+        std::filesystem::current_path(old, ec);
+        std::filesystem::remove_all(dir, ec);
+    }
+};
 
 /* one packet, the rest of a 64-byte buffer zero (sv_cmd may read a few
    bytes past a short packet, as on the real tick buffer) */
@@ -263,4 +296,73 @@ TEST_CASE("protocol: a long SV_LOG line is logged as text, never as a format")
     }
     REQUIRE(last_xlog_format != nullptr);
     CHECK(std::string(last_xlog_format) == "%s");
+}
+
+TEST_CASE("protocol: login, SV_CHALLENGE is answered with the client's version, race and machine ID")
+{
+    Packet p(SV_CHALLENGE);
+    put_u32(p.b + 1, 0x12345678);
+    login_race = 4;
+    sent_count = 0;
+    CHECK(so_login(p.b) == 0);
+    REQUIRE(sent_count == 2);
+    CHECK(sent[0][0] == CL_CHALLENGE);
+    CHECK(get_u32(sent[0] + 1) == xcrypt(0x12345678));
+    CHECK(get_u32(sent[0] + 5) == VERSION);
+    CHECK(get_u32(sent[0] + 9) == 4);
+    CHECK(sent[1][0] == CL_CMD_UNIQUE);
+    CHECK(get_u32(sent[1] + 1) == 0); /* plat_load_unique's stub: no machine ID yet */
+}
+
+TEST_CASE("protocol: login, SV_NEWPLAYER and SV_LOGIN_OK end the login")
+{
+    TempDir t; /* SV_NEWPLAYER saves the new key in merc.dat */
+    Packet p(SV_NEWPLAYER);
+    put_u32(p.b + 1, 1234);
+    put_u32(p.b + 5, 0xdeadbeef);
+    put_u32(p.b + 9, 0xcafef00d);
+    p.b[13] = 0x07, p.b[14] = 0x0e, p.b[15] = 0x02;
+    CHECK(so_login(p.b) == 1);
+    CHECK(okey.usnr == 1234);
+    CHECK(okey.pass1 == 0xdeadbeef);
+    CHECK(okey.pass2 == 0xcafef00d);
+    CHECK(ser_ver == 0x020e07);
+    CHECK(std::filesystem::exists("merc.dat"));
+
+    Packet ok(SV_LOGIN_OK);
+    put_u32(ok.b + 1, 0x020e07);
+    ser_ver = 0;
+    CHECK(so_login(ok.b) == 1);
+    CHECK(ser_ver == 0x020e07);
+}
+
+TEST_CASE("protocol: login, SV_CAP shows the queue place, any numbers fit")
+{
+    const int places[][2] = {{3, 10}, {(int)0x80000000, (int)0x80000000}, {0x7fffffff, -1}};
+    for (const auto &q : places) {
+        Packet p(SV_CAP);
+        put_u32(p.b + 1, (unsigned)q[0]);
+        put_u32(p.b + 5, (unsigned)q[1]);
+        CHECK(so_login(p.b) == 0);
+        char want[64];
+        snprintf(want, sizeof(want), "Your place in queue: %d. Priority: %d.", q[0], q[1]);
+        CHECK(std::string(last_status).find(want) != std::string::npos);
+    }
+}
+
+TEST_CASE("protocol: login, the message of the day is 8 x 15 bytes and always ends")
+{
+    /* SV_MOD1..8 fill a static 256-byte buffer, SV_MOD8 shows it: with no
+       NUL in any packet the text is exactly 120 characters */
+    for (int part = 0; part < 8; part++) {
+        Packet p(SV_MOD1 + part);
+        memset(p.b + 1, 'a' + part, 15);
+        CHECK(so_login(p.b) == 0);
+    }
+    CHECK(strlen(last_motd) == 120);
+    CHECK(last_motd[0] == 'a');
+    CHECK(last_motd[119] == 'h');
+    /* unknown login packets are ignored */
+    Packet other(200);
+    CHECK(so_login(other.b) == 0);
 }

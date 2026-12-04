@@ -383,7 +383,12 @@ fuzz fuzz-bin:
 	$(MAKE) PLATFORM=linux $@
 endif
 
-$(TEST_DIR)/run-tests: tests/test_client.cpp $(TEST_DIR)/options.o $(TEST_DIR)/cmdline.o $(HEADERS)
+$(TEST_DIR)/protocol.o: src/net/protocol.c $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	g++ -std=gnu++20 -O1 -g -Wall -Isrc -I../third_party/doctest -o $@ tests/test_client.cpp $(TEST_DIR)/options.o $(TEST_DIR)/cmdline.o
+	gcc -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Wno-pointer-sign -Isrc -Ithird_party/zlib -o $@ -c src/net/protocol.c
+
+$(TEST_DIR)/run-tests: tests/test_client.cpp tests/test_protocol.cpp $(TEST_DIR)/options.o $(TEST_DIR)/cmdline.o $(TEST_DIR)/protocol.o $(HEADERS)
+	@mkdir -p $(TEST_DIR)
+	g++ -std=gnu++20 -O1 -g -Wall -Isrc -I../third_party/doctest -o $@ tests/test_client.cpp tests/test_protocol.cpp \
+		$(TEST_DIR)/options.o $(TEST_DIR)/cmdline.o $(TEST_DIR)/protocol.o -lz
 

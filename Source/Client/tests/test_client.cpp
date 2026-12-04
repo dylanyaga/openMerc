@@ -61,8 +61,7 @@ void setup_screen_run(void)
 /* what the command line sets elsewhere (sprite_files.c, render.c) */
 char path[256];
 int tricky_flag;
-void so_connect(void *)
-{}
+/* so_connect is protocol.c's (test_protocol.cpp links it); the thread stub never runs it */
 }
 
 namespace fs = std::filesystem;

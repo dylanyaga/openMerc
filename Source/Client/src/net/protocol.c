@@ -925,6 +925,11 @@ int sv_ignore(unsigned char *buf)
     static int cnt = 0, got = 0, start = 0;
 
     size = get_u32(buf + 1);
+    if (size < 5) {
+        /* shorter than its own head: the parser would stay in place (0:
+           tick_do loops forever) or step back before the tick (negative) */
+        return -1;
+    }
     got += size;
 
     if (!start) {

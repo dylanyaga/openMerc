@@ -135,7 +135,8 @@ This will take graphics from the `gfx` folder and make the packed `.dat` and `.i
 ## Tests
 `make test` (any `PLATFORM`; builds natively) runs the unit tests in `tests/` (doctest from
 `../third_party/doctest`): packet field helpers, the Borland `random()`, `merc.dat` and `.moa`
-saving/loading (including the Borland byte layout), and the setup screen's Name rule.
+saving/loading (including the Borland byte layout), the setup screen's Name rule, and the
+server packet parser (`protocol.c`, linked as it is: what a broken server sends is rejected).
 It also checks the code style (`Source/.clang-format`, the same as the server's); `make format`
 fixes it.
 

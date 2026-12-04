@@ -2766,7 +2766,7 @@ void engine(void)
     int step = 0, skip = 0, lookstep = 0, optstep = 0, skipinrow = 0, n, panic, xtimer = 0;
     unsigned int t;
 
-    skilltab = malloc(sizeof(struct skilltab) * 50);
+    skilltab = malloc(sizeof(struct skilltab) * MAXSKILL);
     for (n = 0; n < MAXSKILL; n++) {
         skilltab[n] = _skilltab[n];
         skilltab[n].attrib[0] = 1;

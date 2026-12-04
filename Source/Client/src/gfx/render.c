@@ -1065,8 +1065,7 @@ void render_load_sprite(int nr)
     }
     if (!optr) // not found!
     {
-        sprintf(buf, "Sprite %d is missing", nr);
-        xlog(0, buf);
+        xlog(0, "Sprite %d is missing", nr);
         return;
     }
 

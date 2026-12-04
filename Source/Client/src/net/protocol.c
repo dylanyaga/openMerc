@@ -706,7 +706,7 @@ void sv_log(unsigned char *buf, int font)
         xlog(0, "sv_log(): cnt too big!");
 
         text[cnt] = 0;
-        xlog(1, text);
+        xlog(1, "%s", text); /* the server's text: never the format */
         cnt = 0;
     }
 }

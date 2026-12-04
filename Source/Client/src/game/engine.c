@@ -606,7 +606,7 @@ void eng_display_win(int plr_sprite, int init)
 
         // display buttons
         for (n = 0; n < 12; n++) {
-            render_xputtext(PX(UI_BUTTONS, 6 + (n % 4) * 49), PY(UI_BUTTONS, 8 + (n / 4) * 15), 1,
+            render_xputtext(PX(UI_BUTTONS, 6 + (n % 4) * 49), PY(UI_BUTTONS, 8 + (n / 4) * 15), 1, "%s",
                             pdata.xbutton[n].name);
         }
 
@@ -735,7 +735,7 @@ void eng_display_win(int plr_sprite, int init)
                 tmp = pl.name;
             }
             render_xputtext(PX(UI_CHAR, ui_cg.text_x + (ui_cg.text_w - strlen(tmp) * 6) / 2),
-                            PY(UI_CHAR, ui_cg.top_name_y), 1, tmp);
+                            PY(UI_CHAR, ui_cg.top_name_y), 1, "%s", tmp);
 
             if (pl.hp[5] > 0) {
                 n = min(124, pl.hp[5] * 62 / pl.hp[5]);
@@ -784,10 +784,10 @@ void eng_display_win(int plr_sprite, int init)
                 copyspritex_scaled(plr_sprite, PX(UI_CHAR, ui_cg.sprite_x), PY(UI_CHAR, ui_cg.sprite_y), 0,
                                    ui_cg.sprite_scale);
                 render_xputtext(PX(UI_CHAR, ui_cg.text_x + (ui_cg.text_w - strlen(pl.name) * 6) / 2),
-                                PY(UI_CHAR, ui_cg.name_y), 1, pl.name);
+                                PY(UI_CHAR, ui_cg.name_y), 1, "%s", pl.name);
                 render_xputtext(
                         PX(UI_CHAR, ui_cg.text_x + (ui_cg.text_w - strlen(rank[points2rank(pl.points_tot)]) * 6) / 2),
-                        PY(UI_CHAR, ui_cg.rank_y), 1, rank[points2rank(pl.points_tot)]);
+                        PY(UI_CHAR, ui_cg.rank_y), 1, "%s", rank[points2rank(pl.points_tot)]);
             }
 
         } else {
@@ -834,9 +834,9 @@ void eng_display_win(int plr_sprite, int init)
             }
 
             render_xputtext(PX(UI_CHAR, ui_cg.text_x + (ui_cg.text_w - strlen(rank[points2rank(look.points)]) * 6) / 2),
-                            PY(UI_CHAR, ui_cg.rank_y), 1, rank[points2rank(look.points)]);
+                            PY(UI_CHAR, ui_cg.rank_y), 1, "%s", rank[points2rank(look.points)]);
             render_xputtext(PX(UI_CHAR, ui_cg.text_x + (ui_cg.text_w - strlen(look.name) * 6) / 2),
-                            PY(UI_CHAR, ui_cg.name_y), 1, look.name);
+                            PY(UI_CHAR, ui_cg.name_y), 1, "%s", look.name);
 
             if (pl.hp[5]) {
                 n = min(124, look.hp * 62 / pl.hp[5]);
@@ -910,9 +910,9 @@ void eng_display_win(int plr_sprite, int init)
             copyspritex(10 + min(20, points2rank(shop.points)), PX(UI_CHAR, ui_cg.rank_x),
                         PY(UI_CHAR, ui_cg.rank_spr_y), 0);
             render_xputtext(PX(UI_CHAR, ui_cg.text_x + (ui_cg.text_w - strlen(rank[points2rank(shop.points)]) * 6) / 2),
-                            PY(UI_CHAR, ui_cg.rank_y), 1, rank[points2rank(shop.points)]);
+                            PY(UI_CHAR, ui_cg.rank_y), 1, "%s", rank[points2rank(shop.points)]);
             render_xputtext(PX(UI_CHAR, ui_cg.text_x + (ui_cg.text_w - strlen(shop.name) * 6) / 2),
-                            PY(UI_CHAR, ui_cg.name_y), 1, shop.name);
+                            PY(UI_CHAR, ui_cg.name_y), 1, "%s", shop.name);
         }
     }
 }

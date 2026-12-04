@@ -1264,7 +1264,7 @@ int mouse_statbox2(int x, int y, int state)
 
     if (state == MS_RB_UP) {
         if (pl.skill[skilltab[n + skill_pos].nr][0]) {
-            xlog(1, skilltab[n + skill_pos].desc);
+            xlog(1, "%s", skilltab[n + skill_pos].desc);
             last_skill = n + skill_pos;
             /*if (skilltab[n+skill_pos].sortkey=='R') {
 			        skilltab[n+skill_pos].attrib[0]++;

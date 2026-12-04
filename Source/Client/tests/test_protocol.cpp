@@ -60,8 +60,11 @@ int skill_cmp(const void *, const void *)
 }
 void tlog(char *, char)
 {}
-void xlog(char, char *, ...)
-{}
+static const char *last_xlog_format;
+void xlog(char, char *format, ...)
+{
+    last_xlog_format = format;
+}
 void plat_load_unique(unsigned int *u1, unsigned int *u2)
 {
     *u1 = *u2 = 0;
@@ -246,4 +249,18 @@ TEST_CASE("protocol: SV_TICK keeps the tick counter inside speedtab's 20 columns
         CHECK(sv_cmd(p.b) == 2);
         CHECK(ctick == c[1]);
     }
+}
+
+TEST_CASE("protocol: a long SV_LOG line is logged as text, never as a format")
+{
+    /* after 34 log packets without a newline sv_log() logs what it has; it
+       passed the server's text to xlog() as the format string, so "%s" or
+       "%n" in it read or wrote through whatever lay on the stack */
+    for (int n = 0; n < 34; n++) {
+        Packet p(SV_LOG0);
+        memcpy(p.b + 1, "%s%s%s%s%s%s%s%", 15);
+        CHECK(sv_cmd(p.b) == 16);
+    }
+    REQUIRE(last_xlog_format != nullptr);
+    CHECK(std::string(last_xlog_format) == "%s");
 }

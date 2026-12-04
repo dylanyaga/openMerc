@@ -96,7 +96,7 @@ EXE      = $(PKG)/$(EXE_NAME)
 # -std=gnu99 -fcommon -fgnu89-inline -fwrapv -fno-strict-aliasing keep the
 # semantics the legacy code was written against (same set as the server).
 LEGACY   = -std=gnu99 -fcommon -fgnu89-inline -fwrapv -fno-strict-aliasing
-CFLAGS   = -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Wno-pointer-sign \
+CFLAGS   = -O2 -g $(LEGACY) -Wall -Wformat=2 -Wno-unknown-pragmas -Wno-pointer-sign \
            -Isrc -Ithird_party/zlib -Ithird_party/libpng $(PLAT_CFLAGS) $(EXTRA_CFLAGS)
 
 # the sources are in src/<folder>/ (README: Source layout); includes are

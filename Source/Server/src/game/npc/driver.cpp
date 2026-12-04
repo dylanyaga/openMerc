@@ -703,7 +703,6 @@ int GenericBrain::give(Character npc, Character giver, int in, int money)
 int CityGuardSight::see(Character npc, Character other) const
 {
     int flag = city;
-    int n;
 
     if (other.data(CHD_GROUP) == 27) // shout if enemy in sight (!)
     {
@@ -715,13 +714,12 @@ int CityGuardSight::see(Character npc, Character other) const
             npc.call_for_help(NT_SHOUT, npc.nr(), npc.data(NPD_SHOUTCODE), npc->x, npc->y);
 
             // shout for players too
-            for (n = 1; n < MAXCHARS; n++) {
-                if (Character(n).has(CF_PLAYER | CF_USURP) && Character(n)->used == USE_ACTIVE &&
-                    !Character(n).has(CF_NOSHOUT)) {
+            for (Character co : Character::all()) {
+                if (co.has(CF_PLAYER | CF_USURP) && co->used == USE_ACTIVE && !co.has(CF_NOSHOUT)) {
                     if (flag) {
-                        Character(n).log(3, "Cityguard: \"The monsters are approaching the city! Alert!\"\n");
+                        co.log(3, "Cityguard: \"The monsters are approaching the city! Alert!\"\n");
                     } else {
-                        Character(n).log(3, "Cityguard: \"The monsters are approaching the outpost! Alert!\"\n");
+                        co.log(3, "Cityguard: \"The monsters are approaching the outpost! Alert!\"\n");
                     }
                 }
             }

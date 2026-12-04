@@ -329,7 +329,7 @@ void Game::tick_send_changes(void)
    expire, remove old bodies; character statistics */
 void Game::tick_characters(int hour)
 {
-    int n, cnt, awake, body, plon;
+    int cnt, awake, body, plon;
     unsigned long long prof;
 
     // let characters act
@@ -339,64 +339,61 @@ void Game::tick_characters(int hour)
         Character(game().tick_counters.next_to_wake())->data[CHD_AWAKE] = TICKS * 60;
     }
 
-    for (n = 1; n < MAXCHARS; n++) {
-        if (Character(n)->used == USE_EMPTY) {
-            continue;
-        }
+    for (Character co : Character::all()) {
         cnt++;
 
-        if (Character(n).has(CF_UPDATE)) {
-            Character(n).recompute();
-            Character(n)->flags &= ~CF_UPDATE;
+        if (co.has(CF_UPDATE)) {
+            co.recompute();
+            co->flags &= ~CF_UPDATE;
         }
 
-        if (Character(n)->used == USE_NONACTIVE && (n & 1023) == (globals()->ticker & 1023)) {
-            Character(n).check_expiry();
+        if (co->used == USE_NONACTIVE && (co.nr() & 1023) == (globals()->ticker & 1023)) {
+            co.check_expiry();
         }
-        if (Character(n).is_body()) {
-            if (!Character(n).is_player() && Character(n)->data[CHD_BODY_AGE]++ > TICKS * 60 * 30) {
-                chlog(n, "removing lost body");
-                Character(n).destroy_items();
-                Character(n)->used = USE_EMPTY;
+        if (co.is_body()) {
+            if (!co.is_player() && co->data[CHD_BODY_AGE]++ > TICKS * 60 * 30) {
+                chlog(co.nr(), "removing lost body");
+                co.destroy_items();
+                co->used = USE_EMPTY;
                 continue;
             }
             body++;
             continue;
         }
 
-        if (Character(n)->data[CHD_AWAKE] > 0) {
-            Character(n)->data[CHD_AWAKE]--; // reduce single awake
+        if (co->data[CHD_AWAKE] > 0) {
+            co->data[CHD_AWAKE]--; // reduce single awake
         }
-        if (Character(n)->status < 8 && !Character(n).group_active()) {
+        if (co->status < 8 && !co.group_active()) {
             continue;
         }
 
         awake++;
 
-        if (Character(n)->used == USE_ACTIVE) {
-            if ((n & 1023) == (globals()->ticker & 1023) && !Character(n).check_sanity()) {
+        if (co->used == USE_ACTIVE) {
+            if ((co.nr() & 1023) == (globals()->ticker & 1023) && !co.check_sanity()) {
                 continue;
             }
-            Character(n)->current_online_time++;
-            Character(n)->total_online_time++;
-            if (Character(n).has(CF_PLAYER | CF_USURP)) {
+            co->current_online_time++;
+            co->total_online_time++;
+            if (co.has(CF_PLAYER | CF_USURP)) {
                 globals()->total_online_time++;
                 globals()->online_per_hour[hour]++;
-                if (Character(n).is_player() && Character(n)->data[CHD_SAYCOUNT] > 0) {
-                    Character(n)->data[CHD_SAYCOUNT]--;
+                if (co.is_player() && co->data[CHD_SAYCOUNT] > 0) {
+                    co->data[CHD_SAYCOUNT]--;
                 }
-                if (Character(n).is_player() && Character(n)->data[CHD_BADWORDS] > 0) {
-                    Character(n)->data[CHD_BADWORDS]--;
+                if (co.is_player() && co->data[CHD_BADWORDS] > 0) {
+                    co->data[CHD_BADWORDS]--;
                 }
-                if (Character(n).is_player() && !Character(n).is_invisible()) {
+                if (co.is_player() && !co.is_invisible()) {
                     plon++;
                 }
             }
             prof = game().profiler.start();
-            Character(n).act();
+            co.act();
             game().profiler.stop(12, prof);
         }
-        Character(n).regenerate();
+        co.regenerate();
     }
     globals()->character_cnt = cnt;
     globals()->awake = awake;

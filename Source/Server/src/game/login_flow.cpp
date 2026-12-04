@@ -625,16 +625,12 @@ int LoginFlow::queue_place(Character who, Connection &c) const
         return 0; // always allow gods to come in all the time
     }
     if (cn) {
-        for (n = 1; n < MAXCHARS; n++) // find body for possible grave retrieval
-        {
-            if (!Character(n)->used) {
-                continue;
-            }
-            if (!Character(n).is_body()) {
+        for (Character co : Character::all()) { // find body for possible grave retrieval
+            if (!co.is_body()) {
                 continue;
             }
 
-            if (Character(n)->data[CHD_CORPSEOWNER] == cn) {
+            if (co->data[CHD_CORPSEOWNER] == cn) {
                 return 0; // always allow corpse retrieval
             }
         }

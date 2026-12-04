@@ -142,23 +142,20 @@ static void solved_pentagram(Character cn, int in)
     cn.log(0, "You solved the pentagram quest. Congratulations! You will get %d bonus experience points.\n", bonus);
     chlog(cn.nr(), "Solved pentagram quest");
 
-    for (n = 1; n < MAXCHARS; n++) {
-        if (Character(n)->used == USE_EMPTY) {
-            continue;
-        }
-        if (!Character(n).has(CF_PLAYER | CF_USURP)) {
+    for (Character co : Character::all()) {
+        if (!co.has(CF_PLAYER | CF_USURP)) {
             continue;
         }
 
-        if (Character(n)->used == USE_ACTIVE) {
-            if (n != cn.nr()) {
-                Character(n).log(0, "%s solved the pentagram quest!\n", cn->name);
+        if (co->used == USE_ACTIVE) {
+            if (co.nr() != cn.nr()) {
+                co.log(0, "%s solved the pentagram quest!\n", cn->name);
             }
         }
 
-        if (Character(n)->data[CHD_PENTEXP]) {
-            Character(n).give_exp(Character(n)->data[CHD_PENTEXP], 0, -1);
-            Character(n)->data[CHD_PENTEXP] = 0;
+        if (co->data[CHD_PENTEXP]) {
+            co.give_exp(co->data[CHD_PENTEXP], 0, -1);
+            co->data[CHD_PENTEXP] = 0;
         }
     }
 

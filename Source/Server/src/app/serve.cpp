@@ -111,9 +111,9 @@ void init_world(unsigned int seed, int write_pidfile)
         game().net.connection(n).rtick = 0;
     }
 
-    for (n = 1; n < MAXCHARS; n++) {
-        if (Character(n)->used == USE_ACTIVE) {
-            game().login.log_out(Character(n), 0, LO_SHUTDOWN);
+    for (Character co : Character::all()) {
+        if (co->used == USE_ACTIVE) {
+            game().login.log_out(co, 0, LO_SHUTDOWN);
         }
     }
 

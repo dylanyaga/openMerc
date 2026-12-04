@@ -1430,18 +1430,18 @@ void Conversation::answer_attack(Character npc, Character speaker, const char *t
             return;
         }
 
-        for (n = 1; n < MAXCHARS; n++) {
-            if (Character(n)->used != USE_ACTIVE) {
+        for (Character co : Character::all()) {
+            if (co->used != USE_ACTIVE) {
                 continue;
             }
-            if (Character(n).is_body()) {
+            if (co.is_body()) {
                 continue;
             }
-            if (!strcasecmp(Character(n)->name, name)) {
-                dist = abs(npc->x - Character(n)->x) + abs(npc->y - Character(n)->y);
+            if (!strcasecmp(co->name, name)) {
+                dist = abs(npc->x - co->x) + abs(npc->y - co->y);
                 if (dist < best) {
                     best = dist;
-                    bestn = n;
+                    bestn = co.nr();
                 }
             }
         }

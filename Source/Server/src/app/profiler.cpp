@@ -76,7 +76,7 @@ void Profiler::report(void) const
 {
     int bestn[MAX_BEST];
     unsigned long long bestv[MAX_BEST];
-    int m, n, cn;
+    int m, n;
 
     for (n = 0; n < MAX_BEST; n++) {
         bestn[n] = -1;
@@ -97,13 +97,10 @@ void Profiler::report(void) const
         }
     }
 
-    for (cn = 1; cn < MAXCHARS; cn++) {
+    for (Character co : Character::all()) {
         int font;
 
-        if (Character(cn)->used == USE_EMPTY) {
-            continue;
-        }
-        if (!Character(cn).has(CF_PROF)) {
+        if (!co.has(CF_PROF)) {
             continue;
         }
 
@@ -114,10 +111,10 @@ void Profiler::report(void) const
                 font = 2;
             }
 
-            Character(cn).log(font, "%-20.20s %-3.2f%%\n", profname[bestn[n]],
-                              (double)(100.0) / (double)(cycles_per_sec * PROF_FREQ) * (double)(table[bestn[n]]));
+            co.log(font, "%-20.20s %-3.2f%%\n", profname[bestn[n]],
+                   (double)(100.0) / (double)(cycles_per_sec * PROF_FREQ) * (double)(table[bestn[n]]));
         }
-        Character(cn).log(2, " \n");
+        co.log(2, " \n");
     }
 }
 

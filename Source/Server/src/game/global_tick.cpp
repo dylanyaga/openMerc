@@ -19,46 +19,36 @@
 
 void GlobalTick::pay_rent(void)
 {
-    int cn;
-
-    for (cn = 1; cn < MAXCHARS; cn++) {
-        if (Character(cn)->used == USE_EMPTY) {
-            continue;
-        }
-        if (!Character(cn).is_player()) {
+    for (Character co : Character::all()) {
+        if (!co.is_player()) {
             continue;
         }
 
-        Depot(Character(cn)).pay_rent();
+        Depot(co).pay_rent();
     }
 }
 
 void GlobalTick::daily_rules(void)
 {
-    int cn;
-
-    for (cn = 1; cn < MAXCHARS; cn++) {
-        if (Character(cn)->used == USE_EMPTY) {
-            continue;
-        }
-        if (!Character(cn).is_player()) {
+    for (Character co : Character::all()) {
+        if (!co.is_player()) {
             continue;
         }
 
-        if (Character(cn).count_uniques() > 1) {
-            if (Character(cn)->used == USE_ACTIVE) {
-                Character(cn)->luck -= 5;
-                chlog(cn, "reduced luck by 5 to %d for having more than one unique", Character(cn)->luck);
+        if (co.count_uniques() > 1) {
+            if (co->used == USE_ACTIVE) {
+                co->luck -= 5;
+                chlog(co.nr(), "reduced luck by 5 to %d for having more than one unique", co->luck);
             }
         } else {
-            if (Character(cn)->luck < 0) {
-                Character(cn)->luck++;
+            if (co->luck < 0) {
+                co->luck++;
             }
-            if (Character(cn)->luck < 0) {
-                Character(cn)->luck++;
+            if (co->luck < 0) {
+                co->luck++;
             }
         }
-        Character(cn)->flags &= ~(CF_SHUTUP | CF_NODESC | CF_KICKED);
+        co->flags &= ~(CF_SHUTUP | CF_NODESC | CF_KICKED);
     }
 }
 

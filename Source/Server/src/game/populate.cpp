@@ -532,15 +532,15 @@ void Populator::reset_char(int n)
 
     CharTemplate(n)->points_tot = pts;
 
-    for (cn = 1; cn < MAXCHARS; cn++) {
-        if (Character(cn)->used != USE_ACTIVE) {
+    for (Character co : Character::all()) {
+        if (co->used != USE_ACTIVE) {
             continue;
         }
-        if (Character(cn)->temp == n) {
-            xlog(" --> %s (%d) (%d,%d).", Character(cn)->name, cn, Character(cn)->x, Character(cn)->y);
-            Character(cn).destroy_items();
-            game().map.remove(Character(cn));
-            Character(cn)->used = USE_EMPTY;
+        if (co->temp == n) {
+            xlog(" --> %s (%d) (%d,%d).", co->name, co.nr(), co->x, co->y);
+            co.destroy_items();
+            game().map.remove(co);
+            co->used = USE_EMPTY;
             cnt++;
         }
     }
@@ -725,16 +725,13 @@ void Populator::wipe(void)
 {
     int n;
 
-    for (n = 1; n < MAXCHARS; n++) {
-        if (Character(n)->used == USE_EMPTY) {
-            continue;
-        }
-        Character(n).destroy_items();
-        if (Character(n)->used == USE_ACTIVE) {
-            game().map.remove(Character(n));
+    for (Character co : Character::all()) {
+        co.destroy_items();
+        if (co->used == USE_ACTIVE) {
+            game().map.remove(co);
         }
 
-        Character(n)->used = USE_EMPTY;
+        co->used = USE_EMPTY;
     }
 
     for (n = 1; n < MAXITEM; n++) {
@@ -806,13 +803,9 @@ void Populator::remove(void)
     std::vector<bool> char_gone(MAXCHARS), item_keep(MAXITEM);
     int n, m, in, chars = 0, items = 0, effects = 0;
 
-    for (n = 1; n < MAXCHARS; n++) {
-        Character c(n);
-        if (c->used == USE_EMPTY) {
-            continue;
-        }
+    for (Character c : Character::all()) {
         if (!remove_keeps(c)) {
-            char_gone[n] = true;
+            char_gone[c.nr()] = true;
             continue;
         }
         for (m = 0; m < MAXINV; m++) {
@@ -917,12 +910,7 @@ void Populator::remove(void)
     }
 
     /* the players' links to characters that are gone */
-    for (n = 1; n < MAXCHARS; n++) {
-        Character c(n);
-
-        if (c->used == USE_EMPTY) {
-            continue;
-        }
+    for (Character c : Character::all()) {
         c->attack_cn = remove_unlink(c->attack_cn, char_gone);
         c->skill_target1 = remove_unlink(c->skill_target1, char_gone);
         c->current_enemy = remove_unlink(c->current_enemy, char_gone);

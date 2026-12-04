@@ -46,30 +46,27 @@ int ShrineKind::use(Character c, Item it) const
         Item(in2)->used = USE_EMPTY;
         c->citem = 0;
 
-        for (m = 1; m < MAXCHARS; m++) {
-            if (!Character(m).used()) {
+        for (Character co : Character::all()) {
+            if (!(co.sane() && co.is_player())) {
                 continue;
             }
-            if (!(Character(m).sane() && Character(m).is_player())) {
-                continue;
-            }
-            if (!Character(m).data(CHD_FIREPOINTS)) {
+            if (!co.data(CHD_FIREPOINTS)) {
                 continue;
             }
 
-            if (Character(m).data(CHD_FIREPOINTS) > c.data(CHD_FIREPOINTS)) {
+            if (co.data(CHD_FIREPOINTS) > c.data(CHD_FIREPOINTS)) {
                 better++;
-            } else if (Character(m).data(CHD_FIREPOINTS) < c.data(CHD_FIREPOINTS)) {
+            } else if (co.data(CHD_FIREPOINTS) < c.data(CHD_FIREPOINTS)) {
                 worse++;
             } else {
                 equal++;
             }
-            if (Character(m).data(CHD_FIREPOINTS) > bestval) {
-                bestval = Character(m).data(CHD_FIREPOINTS);
-                bestcn = m;
+            if (co.data(CHD_FIREPOINTS) > bestval) {
+                bestval = co.data(CHD_FIREPOINTS);
+                bestcn = co.nr();
                 bestcount = 0;
             }
-            if (Character(m).data(CHD_FIREPOINTS) == bestval) {
+            if (co.data(CHD_FIREPOINTS) == bestval) {
                 bestcount++;
             }
         }
@@ -87,19 +84,16 @@ int ShrineKind::use(Character c, Item it) const
         } else {
             c.log(1, "First place is shared by %d players, all with %d fire points:\n", bestcount, bestval);
             c.log(1, " \n");
-            for (m = 1; m < MAXCHARS; m++) {
-                if (!Character(m).used()) {
+            for (Character co : Character::all()) {
+                if (!(co.sane() && co.is_player())) {
                     continue;
                 }
-                if (!(Character(m).sane() && Character(m).is_player())) {
-                    continue;
-                }
-                if (!Character(m).data(CHD_FIREPOINTS)) {
+                if (!co.data(CHD_FIREPOINTS)) {
                     continue;
                 }
 
-                if (Character(m).data(CHD_FIREPOINTS) == bestval) {
-                    c.log(1, "%s\n", Character(m)->name);
+                if (co.data(CHD_FIREPOINTS) == bestval) {
+                    c.log(1, "%s\n", co->name);
                 }
             }
         }

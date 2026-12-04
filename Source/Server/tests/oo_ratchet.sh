@@ -19,6 +19,10 @@
 #                       c.is_player(), c.has(CF_X): character.h)
 #   xy                  a tile number by hand: "a->x + a->y * MAPX" (use
 #                       XY2M(x, y) or Tile::at(x, y))
+#   loops               an index loop over all characters or items
+#                       ("for (n = 1; n < MAXCHARS"; use Character::all() /
+#                       Item::all(): core/entity/ranges.h); left: loops that
+#                       must see empty records (searches for a free one)
 # Only src/ is counted (not tests/, not third_party).
 #
 # The end state (2026-11-29): raw record access is left only where it belongs
@@ -33,7 +37,7 @@ REF=tests/oo_ratchet.txt
 
 count() {
 	local f=$1
-	local chars items map player intcn global static flags xy
+	local chars items map player intcn global static flags xy loops
 	chars=$(grep -oE 'world\.(chars|char_templates)\[' "$f" | wc -l)
 	items=$(grep -oE 'world\.(items|item_templates)\[' "$f" | wc -l)
 	map=$(grep -oE 'world\.map\[' "$f" | wc -l)
@@ -43,7 +47,8 @@ count() {
 	static=$(grep -E '^[[:space:]]+static [^(]*;' "$f" | grep -vE 'const|constexpr' | grep -vc '(' || true)
 	flags=$(grep -oE -- '->flags & \(?CF_' "$f" | wc -l)
 	xy=$(grep -oE '(->|\.)x \+ [^;]*(->|\.)y \* MAPX' "$f" | wc -l)
-	for k in chars items map player intcn global static flags xy; do
+	loops=$(grep -oE 'for \(\w+ = 1; \w+ < (MAXCHARS|MAXITEM)\b' "$f" | wc -l)
+	for k in chars items map player intcn global static flags xy loops; do
 		local v=${!k}
 		[ "$v" = 0 ] || echo "$f $k $v"
 	done

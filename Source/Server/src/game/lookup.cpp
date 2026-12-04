@@ -12,7 +12,6 @@
 /* CS, 991204: Match on partial names */
 Character Character::find(const char *name)
 {
-    int n;
     char matchname[100];
     int len;
     int bestmatch = 0;
@@ -24,8 +23,7 @@ Character Character::find(const char *name)
     }
     sprintf(matchname, "%-.90s", name);
 
-    for (n = 1; n < MAXCHARS; n++) {
-        Character ch(n);
+    for (Character ch : Character::all()) {
         if (ch->used != USE_ACTIVE && ch->used != USE_NONACTIVE) {
             continue;
         }
@@ -37,27 +35,27 @@ Character Character::find(const char *name)
         }
         if (strlen(ch->name) == (size_t)len) // perfect match
         {
-            bestmatch = n;
+            bestmatch = ch.nr();
             break;
         }
         if (ch.has(CF_PLAYER | CF_USURP)) {
             if (ch->x != 0) // active plr
             {
                 if (quality < 3) {
-                    bestmatch = n;
+                    bestmatch = ch.nr();
                     quality = 3;
                 }
             } else // inactive plr
             {
                 if (quality < 2) {
-                    bestmatch = n;
+                    bestmatch = ch.nr();
                     quality = 2;
                 }
             }
         } else // NPC
         {
             if (quality < 1) {
-                bestmatch = n;
+                bestmatch = ch.nr();
                 quality = 1;
             }
         }

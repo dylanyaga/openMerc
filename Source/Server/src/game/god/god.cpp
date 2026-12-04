@@ -320,29 +320,29 @@ void god_who(Character cn)
 
     players = 0;
     cn.log(3, "-----------------------------------------------\n");
-    for (n = 1; n < MAXCHARS; n++) {
-        if (!Character(n).active()) {
+    for (Character co : Character::all()) {
+        if (!co.active()) {
             continue;
-        } else if (!Character(n).is_player()) {
-            if (!Character(n).is_usurp()) {
+        } else if (!co.is_player()) {
+            if (!co.is_usurp()) {
                 continue;
             }
             if (!(cn.is_god() || cn.is_imp())) {
                 continue;
             }
             font = 3; // Usurped mobs are blue for imps
-        } else if (Character(n).is_invisible()) {
-            if (cn.invis_level() < Character(n).invis_level()) {
+        } else if (co.is_invisible()) {
+            if (cn.invis_level() < co.invis_level()) {
                 continue;
             }
             font = 0; // Invisible chars are red for highers
-        } else if (Character(n).has(CF_NOWHO)) {
+        } else if (co.has(CF_NOWHO)) {
             if (!cn.has(CF_IMP | CF_GOD)) {
                 continue;
             }
             // only imps below this point
             font = 3; // NOWHO'd chars are blue for imps
-        } else if (Character(n).is_staff() || Character(n).is_god()) {
+        } else if (co.is_staff() || co.is_god()) {
             // staff and gods are green for everyone
             font = 2;
         } else {
@@ -351,16 +351,16 @@ void god_who(Character cn)
         players++;
 
         showarea = 1;
-        if (Character(n).is_god() && !cn.is_god()) {
+        if (co.is_god() && !cn.is_god()) {
             showarea = 0;
         }
-        if ((Character(n)->kindred & KIN_PURPLE) && !cn.has(CF_GOD | CF_IMP | CF_USURP)) {
+        if ((co->kindred & KIN_PURPLE) && !cn.has(CF_GOD | CF_IMP | CF_USURP)) {
             showarea = 0;
         }
 
-        cn.log(font, "%4d: %-10.10s%c%c%c %-8.8s %.18s\n", n, Character(n)->name, Character(n).is_purple() ? '*' : ' ',
-               Character(n).has(CF_POH) ? '+' : ' ', Character(n).has(CF_POH_LEADER) ? '+' : ' ',
-               int2str(Character(n)->points_tot), !showarea ? "--------" : Character(n).area_name(0));
+        cn.log(font, "%4d: %-10.10s%c%c%c %-8.8s %.18s\n", co.nr(), co->name, co.is_purple() ? '*' : ' ',
+               co.has(CF_POH) ? '+' : ' ', co.has(CF_POH_LEADER) ? '+' : ' ', int2str(co->points_tot),
+               !showarea ? "--------" : co.area_name(0));
     }
     /* list player's GC and thralls, if any */
     for (n = 1; n < MAXCHARS; n++) {
@@ -380,33 +380,30 @@ void god_who(Character cn)
 
 void god_implist(Character cn)
 {
-    int n, players, showarea;
+    int players, showarea;
 
     players = 0;
     cn.log(3, "-----------------------------------------------\n");
-    for (n = 1; n < MAXCHARS; n++) {
-        if (!Character(n).used()) {
+    for (Character co : Character::all()) {
+        if (!co.is_player()) {
             continue;
         }
-        if (!Character(n).is_player()) {
-            continue;
-        }
-        if (!Character(n).is_imp()) {
+        if (!co.is_imp()) {
             continue;
         }
         players++;
 
         showarea = 1;
-        if (Character(n).is_god() && !cn.is_god()) {
+        if (co.is_god() && !cn.is_god()) {
             showarea = 0;
         }
-        if ((Character(n)->kindred & KIN_PURPLE) && !cn.has(CF_GOD | CF_IMP | CF_USURP)) {
+        if ((co->kindred & KIN_PURPLE) && !cn.has(CF_GOD | CF_IMP | CF_USURP)) {
             showarea = 0;
         }
 
-        cn.log(1, "%4d: %-10.10s%c%c%c %-8.8s %.18s\n", n, Character(n)->name, Character(n).is_purple() ? '*' : ' ',
-               Character(n).has(CF_POH) ? '+' : ' ', Character(n).has(CF_POH_LEADER) ? '+' : ' ',
-               int2str(Character(n)->points_tot), !showarea ? "--------" : Character(n).area_name(0));
+        cn.log(1, "%4d: %-10.10s%c%c%c %-8.8s %.18s\n", co.nr(), co->name, co.is_purple() ? '*' : ' ',
+               co.has(CF_POH) ? '+' : ' ', co.has(CF_POH_LEADER) ? '+' : ' ', int2str(co->points_tot),
+               !showarea ? "--------" : co.area_name(0));
     }
     cn.log(3, "-----------------------------------------------\n");
     cn.log(1, "%3d imp%s.\n", players, (players > 1) ? "s" : "");

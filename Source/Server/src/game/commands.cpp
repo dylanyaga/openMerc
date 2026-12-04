@@ -634,13 +634,11 @@ void do_leave(Character cn)
 
 void do_list_all_flagged(Character cn, unsigned long long flag)
 {
-    int n;
-
-    for (n = 1; n < MAXCHARS; n++) {
-        if (!Character(n)->used || !Character(n).is_player() || !(Character(n)->flags & flag)) {
+    for (Character co : Character::all()) {
+        if (!co.is_player() || !co.has(flag)) {
             continue;
         }
-        cn.log(1, "%04d %s\n", n, Character(n)->name);
+        cn.log(1, "%04d %s\n", co.nr(), co->name);
     }
 }
 
@@ -754,20 +752,17 @@ void do_npclist(Character cn, char *name)
         return;
     }
 
-    for (n = 1; n < MAXCHARS; n++) {
-        if (!Character(n)->used) {
+    for (Character co : Character::all()) {
+        if (co.is_player()) {
             continue;
         }
-        if (Character(n).is_player()) {
-            continue;
-        }
-        if (!strstr(Character(n)->name, name)) {
+        if (!strstr(co->name, name)) {
             continue;
         }
 
         foundalive++;
 
-        cn.log(1, "C%4d %-20.20s %.20s\n", n, Character(n)->name, Character(n)->description);
+        cn.log(1, "C%4d %-20.20s %.20s\n", co.nr(), co->name, co->description);
     }
     for (n = 1; n < MAXTCHARS; n++) {
         if (!CharTemplate(n)->used) {

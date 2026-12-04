@@ -60,7 +60,6 @@ void Character::shout(char *text) const
 {
     Character cn = *this;
     char buf[256];
-    int n;
 
     if (!text) {
         cn.log(0, "Shout. Yes. Shout it will be. But what do you want to shout?\n");
@@ -85,11 +84,10 @@ void Character::shout(char *text) const
         sprintf(buf, "%.30s shouts: \"%.200s\"\n", cn->name, text);
     }
 
-    for (n = 1; n < MAXCHARS; n++) {
-        if ((Character(n).has(CF_PLAYER | CF_USURP) || Character(n)->temp == CT_LGUARD) &&
-            Character(n)->used == USE_ACTIVE &&
-            ((!Character(n).has(CF_NOSHOUT) && !cn.ignored_by(Character(n), 0)) || cn.is_god())) {
-            Character(n).log(3, "%s", buf);
+    for (Character co : Character::all()) {
+        if ((co.has(CF_PLAYER | CF_USURP) || co->temp == CT_LGUARD) && co->used == USE_ACTIVE &&
+            ((!co.has(CF_NOSHOUT) && !cn.ignored_by(co, 0)) || cn.is_god())) {
+            co.log(3, "%s", buf);
         }
     }
 

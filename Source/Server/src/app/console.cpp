@@ -424,11 +424,13 @@ void Console::cmd_find(const char *text)
         out("Usage: find <at least 2 letters of a name>");
         return;
     }
-    for (n = 1; n < MAXCHARS && found < 30; n++) {
-        if (Character(n)->used != USE_EMPTY && !Character(n).is_body() && strcasestr(Character(n)->name, text)) {
-            out("  char %5d  %-20s %s%s at %d,%d", n, Character(n)->name, Character(n).is_player() ? "player" : "NPC",
-                Character(n)->used == USE_ACTIVE && Character(n)->player ? " (online)" : "", Character(n)->x,
-                Character(n)->y);
+    for (Character co : Character::all()) {
+        if (!(found < 30)) {
+            break;
+        }
+        if (!co.is_body() && strcasestr(co->name, text)) {
+            out("  char %5d  %-20s %s%s at %d,%d", co.nr(), co->name, co.is_player() ? "player" : "NPC",
+                co->used == USE_ACTIVE && co->player ? " (online)" : "", co->x, co->y);
             found++;
         }
     }
@@ -628,7 +630,6 @@ std::vector<std::string> Console::complete_line(const std::string &line)
     size_t sp = line.find(' ');
     std::string word = line.substr(line.rfind(' ') == std::string::npos ? 0 : line.rfind(' ') + 1);
     std::string cmd = line.substr(0, sp);
-    int n;
 
     if (sp == std::string::npos) {
         for (const std::string &c : command_names()) {
@@ -641,10 +642,13 @@ std::vector<std::string> Console::complete_line(const std::string &line)
     if (cmd != "info" && cmd != "kick" && cmd != "ban" && cmd != "reset-password") {
         return names;
     }
-    for (n = 1; n < MAXCHARS && names.size() < 40; n++) {
-        if ((Character(n)->used == USE_ACTIVE || Character(n)->used == USE_NONACTIVE) && Character(n).is_player() &&
-            !Character(n).is_body() && strncasecmp(Character(n)->name, word.c_str(), word.size()) == 0) {
-            names.push_back(Character(n)->name);
+    for (Character co : Character::all()) {
+        if (!(names.size() < 40)) {
+            break;
+        }
+        if ((co->used == USE_ACTIVE || co->used == USE_NONACTIVE) && co.is_player() && !co.is_body() &&
+            strncasecmp(co->name, word.c_str(), word.size()) == 0) {
+            names.push_back(co->name);
         }
     }
     return names;

@@ -678,16 +678,19 @@ static void cmd_setuser(Connection &c)
         for (n = 0; n < 13; n++) {
             ch->text[0][n + pos] = c.inbuf[n + 3];
         }
+        ch->text[0][78] = 0; /* the client fills bytes 0..77; old text may follow */
         break;
     case 1:
         for (n = 0; n < 13; n++) {
             ch->text[1][n + pos] = c.inbuf[n + 3];
         }
+        ch->text[1][78] = 0; /* the client fills bytes 0..77; old text may follow */
         break;
     case 2:
         for (n = 0; n < 13; n++) {
             ch->text[2][n + pos] = c.inbuf[n + 3];
         }
+        ch->text[2][78] = 0; /* the client fills bytes 0..77; old text may follow */
         if (pos != 65) {
             break;
         }
@@ -744,9 +747,14 @@ static void cmd_setuser(Connection &c)
                 ch->flags &= ~CF_NEWUSER;
             }
         }
-        strcpy(ch->description, ch->text[1]);
-        if (strlen(ch->description) > 77) {
-            strcat(ch->description, ch->text[2]);
+        /* text[1], then text[2] if text[1] fills its 78 bytes: at most 156 of
+           the description's 200 (a text that didn't end used to run on into
+           the old bytes after it, past the description) */
+        {
+            size_t len1 = strnlen(ch->text[1], 78), len2 = len1 == 78 ? strnlen(ch->text[2], 78) : 0;
+            memcpy(ch->description, ch->text[1], len1);
+            memcpy(ch->description + len1, ch->text[2], len2);
+            ch->description[len1 + len2] = 0;
         }
         reason = NULL;
         if (strlen(ch->description) < 10) {

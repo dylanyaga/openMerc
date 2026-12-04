@@ -655,3 +655,40 @@ TEST_CASE("client commands: the skill command takes only the 50 skills")
     CHECK(v(world.chars[litan].skill_nr) == 49);
     CHECK(v(world.chars[litan].skill_target1) == 1);
 }
+
+TEST_CASE("client commands: the account data never writes past the description")
+{
+    /* the player templates' text slots hold old bytes after the first 78
+       (what the client fills); with no NUL in those 78, text[1] and text[2]
+       ran on into them, and for template 77 (female Templar) the description
+       came out 212 characters long: strcat wrote past description[200] into
+       kindred, player and pass1 */
+    OpenWorld w;
+    const int litan = 1344;
+    Listener ear(MAXPLAYER - 1);
+    ear.attach(litan);
+    Connection &c = ear.c;
+    c.state = LoginState::normal;
+    memcpy(world.chars[litan].text, CharTemplate(CT_TEMPLAR_F)->text, sizeof(world.chars[litan].text));
+    const struct character before = world.chars[litan];
+
+    for (int slot = 0; slot < 3; slot++) {
+        for (int pos = 0; pos <= 65; pos += 13) {
+            memset(c.inbuf, 0, 16);
+            c.inbuf[0] = CL_CMD_SETUSER;
+            c.inbuf[1] = (unsigned char)slot;
+            c.inbuf[2] = (unsigned char)pos;
+            memset(c.inbuf + 3, slot == 0 ? 'q' : 'x', 13); /* no NUL anywhere */
+            c.in_len = 16;
+            game().client_commands.run(c);
+            c.in_len = 0;
+            Digest told;
+            ear.fold(told);
+        }
+    }
+    CHECK(strlen(world.chars[litan].description) < LENDESC);
+    CHECK(v(world.chars[litan].kindred) == v(before.kindred));
+    CHECK(v(world.chars[litan].player) == v(before.player));
+    CHECK(v(world.chars[litan].pass1) == v(before.pass1));
+    CHECK(v(world.chars[litan].pass2) == v(before.pass2));
+}

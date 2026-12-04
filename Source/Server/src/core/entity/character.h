@@ -10,6 +10,7 @@
 #include "core/entity/ids.h"
 #include "core/entity/templates.h"
 #include "core/ranks.h"
+#include "core/entity/ranges.h"
 
 class Item;
 class Player;
@@ -17,8 +18,42 @@ class Npc;
 class Corpse;
 struct Connection;
 
+class Character;
+/* the item arrays a character's slot ranges go over (ranges.h) */
+struct InventoryArray {
+    static constexpr int size = MAXINV;
+    static unsigned int get(const struct character &r, int n)
+    {
+        return r.item[n];
+    }
+};
+struct WornArray {
+    static constexpr int size = MAXWORN;
+    static unsigned int get(const struct character &r, int n)
+    {
+        return r.worn[n];
+    }
+};
+struct SpellArray {
+    static constexpr int size = MAXSPELL;
+    static unsigned int get(const struct character &r, int n)
+    {
+        return r.spell[n];
+    }
+};
+
 class Character {
   public:
+    /* every character in use (used != USE_EMPTY), from 1 in index order */
+    static UsedRange<Character, MAXCHARS> all()
+    {
+        return {};
+    }
+    /* the filled slots, as {slot, Item} (core/entity/item.h) */
+    SlotRange<Character, Item, InventoryArray> inventory() const;
+    SlotRange<Character, Item, WornArray> worn() const;
+    SlotRange<Character, Item, SpellArray> spells() const;
+
     constexpr Character() = default;
     constexpr explicit Character(CharId id) : id_(id)
     {}

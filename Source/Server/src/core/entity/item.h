@@ -12,6 +12,12 @@
 
 class Item {
   public:
+    /* every item in use (used != USE_EMPTY), from 1 in index order */
+    static UsedRange<Item, MAXITEM> all()
+    {
+        return {};
+    }
+
     constexpr Item() = default;
     constexpr explicit Item(ItemId id) : id_(id)
     {}
@@ -124,6 +130,19 @@ class Item {
   private:
     ItemId id_;
 };
+
+inline SlotRange<Character, Item, InventoryArray> Character::inventory() const
+{
+    return SlotRange<Character, Item, InventoryArray>(*this);
+}
+inline SlotRange<Character, Item, WornArray> Character::worn() const
+{
+    return SlotRange<Character, Item, WornArray>(*this);
+}
+inline SlotRange<Character, Item, SpellArray> Character::spells() const
+{
+    return SlotRange<Character, Item, SpellArray>(*this);
+}
 
 inline Item Character::held_item() const
 {

@@ -182,3 +182,52 @@ void Builder::remove(int x, int y)
 
     xlog("build: remove item from %d,%d", x, y);
 }
+
+/* leaving build mode (#build 0, #tavern, a tavern tile, logging out, dying):
+   the markers go, the god's own items come back from the holder */
+void Character::leave_build_mode() const
+{
+    Character cn = *this;
+    int co, n, in;
+
+    if (!cn.is_building()) {
+        return;
+    }
+
+    /* Empty builder's inventory */
+    for (n = 0; n < MAXINV; n++) {
+        cn->item[n] = 0;
+    }
+    cn->citem = 0;
+
+    /* Reset build mode */
+    cn->flags &= ~(CF_BUILDMODE);
+    cn->misc_action = DR_IDLE;
+    cn.log(3, "Now out of build mode.\n");
+
+    /* Retrieve inventory from item holder */
+    co = cn->data[CHD_COMPANION];
+    if (!co) {
+        cn.log(0, "Could not find your item holder!\n");
+        return;
+    }
+
+    /* Transfer inventory */
+    for (n = 0; n < MAXINV; n++) {
+        in = Character(co)->item[n];
+        if (in) {
+            cn->item[n] = in;
+            Character(co)->item[n] = 0;
+            Item(in)->carried = cn.nr();
+        }
+    }
+    cn->citem = Character(co)->citem;
+    Character(co)->citem = 0;
+
+    /* Destroy item holder */
+    game().map.remove(Character(co));
+    Character(co)->used = USE_EMPTY;
+    cn->data[CHD_COMPANION] = 0;
+
+    cn.update();
+}

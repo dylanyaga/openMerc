@@ -252,7 +252,7 @@ TEST_CASE("characterize: what a client is shown")
             case 1:
                 if (r.next(3) == 0) {
                     me.flags ^= CF_BUILDMODE;
-                    /* as god_build_start/stop: the inventory goes to the holder and back,
+                    /* as god_build_start/leave_build_mode: the inventory goes to the holder and back,
                        in build mode it holds templates and markers */
                     memset(me.item, 0, sizeof(me.item));
                     me.citem = 0;

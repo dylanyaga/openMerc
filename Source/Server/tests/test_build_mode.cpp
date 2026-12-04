@@ -174,6 +174,21 @@ TEST_CASE("build mode: logging out ends it")
     });
 }
 
+TEST_CASE("build mode: leaving it outside build mode changes nothing")
+{
+    OpenWorld w;
+    const int litan = 1344;
+    stand(litan, 500, 500);
+    world.chars[litan].data[CHD_COMPANION] = 2; /* a holder-like link stays */
+    struct character before = world.chars[litan];
+    struct character holder = world.chars[2];
+
+    Character(litan).leave_build_mode();
+
+    CHECK(memcmp(&before, &world.chars[litan], sizeof(before)) == 0);
+    CHECK(memcmp(&holder, &world.chars[2], sizeof(holder)) == 0);
+}
+
 TEST_CASE("build mode: the shop and depot commands are ignored")
 {
     OpenWorld w;

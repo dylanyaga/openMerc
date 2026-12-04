@@ -232,6 +232,10 @@ class Character {
     void show_time() const;
     /* #effect: the world's effects listed (was effectlist; game/commands.cpp) */
     void effectlist() const;
+    /* out of build mode, if in it: the build inventory emptied, the god's own
+       items back from the holder, the holder removed (was god_build_stop;
+       game/build.cpp) */
+    void leave_build_mode() const;
     /* where it is: "In the ..., at ..." (verbose) or the area names, from
        game/area.cpp's table; a static buffer (was get_area) */
     char *area_name(int verbose) const;

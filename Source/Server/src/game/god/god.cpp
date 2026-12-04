@@ -913,9 +913,7 @@ void god_tavern(Character cn)
         cn.log(0, "Not with NPCs!\n");
         return;
     }
-    if (cn.is_building()) {
-        god_build(cn, 0);
-    }
+    cn.leave_build_mode();
     cn->tavern_x = cn->x;
     cn->tavern_y = cn->y;
     chlog(cn.nr(), "Entered tavern");
@@ -965,48 +963,6 @@ int god_build_start(Character cn)
     cn.update();
 
     return 1;
-}
-
-void god_build_stop(Character cn)
-{
-    int co, n, in;
-
-    /* Empty builder's inventory */
-    for (n = 0; n < MAXINV; n++) {
-        cn->item[n] = 0;
-    }
-    cn->citem = 0;
-
-    /* Reset build mode */
-    cn->flags &= ~(CF_BUILDMODE);
-    cn->misc_action = DR_IDLE;
-    cn.log(3, "Now out of build mode.\n");
-
-    /* Retrieve inventory from item holder */
-    co = cn->data[CHD_COMPANION];
-    if (!co) {
-        cn.log(0, "Could not find your item holder!\n");
-        return;
-    }
-
-    /* Transfer inventory */
-    for (n = 0; n < MAXINV; n++) {
-        in = Character(co)->item[n];
-        if (in) {
-            cn->item[n] = in;
-            Character(co)->item[n] = 0;
-            Item(in)->carried = cn.nr();
-        }
-    }
-    cn->citem = Character(co)->citem;
-    Character(co)->citem = 0;
-
-    /* Destroy item holder */
-    game().map.remove(Character(co));
-    Character(co)->used = USE_EMPTY;
-    cn->data[CHD_COMPANION] = 0;
-
-    cn.update();
 }
 
 void god_build_equip(Character cn, int x)
@@ -1308,7 +1264,7 @@ void god_build(Character cn, int x)
         }
     } else if (!x) {
         // build 0 from build mode: stop
-        god_build_stop(cn);
+        cn.leave_build_mode();
     } else {
         // switch to mode x
         god_build_equip(cn, x);

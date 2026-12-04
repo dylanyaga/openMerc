@@ -14,7 +14,6 @@
 #include "core/entity.h"
 #include "app/game.h"
 #include "app/game_log.h"
-#include "game/god/god.h"
 #include "game/skills/skill_driver.h"
 
 inline void Map::add_light_at(int x, int y, int v)
@@ -278,9 +277,7 @@ void Map::place(Character c) // set character to map and remove target character
         }
 
         if (t.has(MF_TAVERN) && c.is_player()) {
-            if (c.is_building()) {
-                god_build(c, 0);
-            }
+            c.leave_build_mode();
             c->tavern_x = c->x;
             c->tavern_y = c->y;
             chlog(c.nr(), "Entered tavern");

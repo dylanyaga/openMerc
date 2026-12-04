@@ -534,9 +534,7 @@ void LoginFlow::log_out(Character who, int nr, int reason) const
 
         who->flags |= CF_SAVEME;
 
-        if (who.is_building()) {
-            god_build(Character(cn), 0);
-        }
+        who.leave_build_mode();
 
         game().announcer.announce(who, Character(), "%s left the game.\n", who->name);
         storage().player_logout(cn);

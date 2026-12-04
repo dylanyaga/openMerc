@@ -15,7 +15,6 @@
 #include "core/helper.h"
 #include "game/do.h"
 #include "game/effect_kind.h"
-#include "game/god/god.h"
 #include "game/skills/skill_driver.h"
 
 /* a dead NPC's body belongs to the player who killed it (or whose follower did) */
@@ -404,9 +403,7 @@ void Character::die(Character cn) const
     if (co->flags & (CF_PLAYER)) {
         // a god in build mode leaves it first: his build inventory holds markers and
         // templates, not items (the code below would take them for item numbers)
-        if (co.is_building()) {
-            god_build(co, 0);
-        }
+        co.leave_build_mode();
 
         // money in the hand joins the purse first (the item code below would take it for an item number)
         if (co->citem & 0x80000000) {

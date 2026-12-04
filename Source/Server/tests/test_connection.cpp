@@ -8,6 +8,9 @@
 #include <cstring>
 #include <fcntl.h>
 #include <unistd.h>
+#include <sys/socket.h>
+
+#include <cerrno>
 
 #include "core/server.h"
 #include "app/game.h"
@@ -177,4 +180,36 @@ TEST_CASE("connection: the old entry points check the slot")
     CHECK(csend(c.n + 1, pkt, 3) == -1); /* not connected */
     CHECK(csend(c.n, pkt, 3) == 0);
     CHECK(c->iptr == 3);
+}
+
+TEST_CASE("connection: a closed peer is dropped at once, whatever errno held before")
+{
+    /* recv() returns 0 when the other side has closed and leaves errno as
+       it was; the check looked at errno only, so an EWOULDBLOCK left over
+       from an earlier call kept the dead connection until the idle timeout */
+    OpenWorld w;
+    int sv[2];
+    REQUIRE(socketpair(AF_UNIX, SOCK_STREAM, 0, sv) == 0);
+    fcntl(sv[0], F_SETFL, O_NONBLOCK);
+    Connection &c = game().net.connection(7);
+    c.allocate();
+    REQUIRE(c.open(sv[0], 0x0100007f));
+
+    errno = 0;
+    c.receive(); /* nothing sent yet: EWOULDBLOCK, still connected */
+    CHECK(c.connected());
+
+    close(sv[1]);
+    errno = EWOULDBLOCK;
+    c.receive();
+    CHECK_FALSE(c.connected());
+
+    if (c.connected()) {
+        close(c.sock);
+        deflateEnd(&c.zs);
+        c.sock = 0;
+    }
+    free(c.tbuf);
+    free(c.obuf);
+    c.tbuf = c.obuf = nullptr;
 }

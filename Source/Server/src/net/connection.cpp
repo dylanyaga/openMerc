@@ -197,8 +197,11 @@ void Connection::receive(void)
 
     len = recv(sock, (char *)inbuf + in_len, 256 - in_len, 0);
 
-    if (len < 1) // receive failure
-    {
+    if (len == 0) { // the other side closed (recv sets no errno then)
+        drop("Connection closed (recv, closed by the client)");
+        return;
+    }
+    if (len < 0) { // receive failure, unless there is just nothing to read
         if (errno != EWOULDBLOCK) {
             snprintf(why, sizeof(why), "Connection closed (recv, %s)", strerror(errno));
             drop(why);

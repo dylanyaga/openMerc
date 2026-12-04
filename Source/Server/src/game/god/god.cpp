@@ -678,7 +678,7 @@ void god_summon(Character cn, char *spec1, char *spec2, char *spec3)
 
 void god_mirror(Character cn, char *spec1, char *spec2)
 {
-    int cc, co, i, bonus = 0;
+    int cc, co, i, hand, bonus = 0;
 
     co = dbatoi(spec1);
     if (!*spec1) // no arguments
@@ -686,32 +686,30 @@ void god_mirror(Character cn, char *spec1, char *spec2)
         cn.log(0, "create mirror-enemy of whom?\n");
         return;
     }
-    if (!*spec2) // only one arg
+    // the checks hold with or without a bonus (they used to run only without
+    // one, so "#mirror nobody 5" copied and changed the empty record 0)
+    if (!Character(co).sane_used()) // bad character number
     {
-        bonus = 0;
-        if (!Character(co).sane_used()) // bad character number
-        {
-            cn.log(0, "No such character.\n");
-            return;
-        }
-        if (Character(co)->flags & CF_BODY) // dead character
-        {
-            cn.log(0, "Character recently deceased. \n");
-            return;
-        }
-        if (!Character(co).is_player()) // only mirror players (should we allow usurps?)
-        {
-            cn.log(0, "%s is not a player, and you can't mirror monsters!\n", Character(co)->name);
-            return;
-        }
-        if (co == cn.nr()) // self
-        {
-            cn.log(0, "You want an enemy? Here it is...!\n");
-        }
-    } else if (isdigit(*spec2)) {
+        cn.log(0, "No such character.\n");
+        return;
+    }
+    if (Character(co)->flags & CF_BODY) // dead character
+    {
+        cn.log(0, "Character recently deceased. \n");
+        return;
+    }
+    if (!Character(co).is_player()) // only mirror players (should we allow usurps?)
+    {
+        cn.log(0, "%s is not a player, and you can't mirror monsters!\n", Character(co)->name);
+        return;
+    }
+    if (co == cn.nr()) // self
+    {
+        cn.log(0, "You want an enemy? Here it is...!\n");
+    }
+    if (isdigit(*spec2)) {
         bonus = atoi(spec2);
-    };
-    ; // 2 arguments
+    }
 
     //	cc=pop_create_char(968,0);
     if (!(cc = Character::create(968, 0).nr())) {
@@ -731,22 +729,28 @@ void god_mirror(Character cn, char *spec1, char *spec2)
         Character(cc)->skill[i][0] = Character(co)->skill[i][0];
     }
 
+    // the mirror fights bare-handed: its hand to hand becomes the target's
+    // weapon skill plus the bonus, and it gets the god's weapon and armour
+    // values (as bonuses: the recompute rebuilds weapon/armor from them).
+    // These used to be written to the target player, whose hand to hand
+    // skill was replaced for good, and the mirror got neither.
+    hand = Character(cc)->skill[SK_HAND][0];
     if (Character(co)->kindred & (KIN_TEMPLAR | KIN_ARCHTEMPLAR | KIN_SEYAN_DU)) // TH -> hand2hand (str,str,agi)
     {
-        Character(co)->skill[SK_HAND][0] =
-                Character(co)->skill[SK_TWOHAND][0] + bonus +
-                (Character(co)->attrib[AT_STREN][0] - Character(co)->attrib[AT_BRAVE][0]) / 5;
+        hand = Character(co)->skill[SK_TWOHAND][0] + bonus +
+               (Character(co)->attrib[AT_STREN][0] - Character(co)->attrib[AT_BRAVE][0]) / 5;
     } else if (Character(co)->kindred & (KIN_HARAKIM | KIN_ARCHHARAKIM)) // Dag-> hand2hand (wil,agi,int)
     {
-        Character(co)->skill[SK_HAND][0] = Character(co)->skill[SK_DAGGER][0] + bonus +
-                                           (Character(co)->attrib[AT_INT][0] - Character(co)->attrib[AT_STREN][0]) / 5;
+        hand = Character(co)->skill[SK_DAGGER][0] + bonus +
+               (Character(co)->attrib[AT_INT][0] - Character(co)->attrib[AT_STREN][0]) / 5;
     } else if (Character(co)->kindred & (KIN_MERCENARY | KIN_SORCERER | KIN_WARRIOR)) // Swo-> hand2hand (wil,agi,str)
     {
-        Character(co)->skill[SK_HAND][0] = Character(co)->skill[SK_SWORD][0] + bonus;
+        hand = Character(co)->skill[SK_SWORD][0] + bonus;
     }
+    Character(cc)->skill[SK_HAND][0] = max(0, min(hand, 250));
 
-    Character(co)->weapon = cn->weapon;
-    Character(co)->armor = cn->armor;
+    Character(cc)->weapon_bonus = min((int)cn->weapon, 250);
+    Character(cc)->armor_bonus = min((int)cn->armor, 250);
     Character(cc).update();
 
     Character(cc).place_near(cn->x,

@@ -10,6 +10,7 @@
 #include <string.h>
 
 #include <string>
+#include <vector>
 
 #include "app/game.h"
 #include "core/helper.h"
@@ -194,4 +195,85 @@ TEST_CASE("#grolminfo: a state outside the three names says unknown")
         god_grolm_info(Character(god));
         CHECK(ear.text().find("state=unknown") != std::string::npos);
     }
+}
+
+TEST_CASE("#mirror: the mirror gets the boosted skill and the god's values, the player keeps his")
+{
+    /* the hand to hand skill and weapon/armour values were written to the
+       target player instead of the mirror, and with a bonus argument the
+       target checks were skipped */
+    OpenWorld w;
+    srandom(7);
+    game().item_pool.init();
+    game().pathfinder.init();
+    ensure_see_map();
+    const int god = 1, litan = 1344;
+    world.chars[god].flags |= CF_GOD;
+    stand(god, 400, 400);
+    stand(litan, 404, 400);
+    struct character &t = world.chars[litan];
+    t.kindred = KIN_MERCENARY;
+    t.skill[SK_SWORD][0] = 80;
+    t.skill[SK_HAND][0] = 10;
+    world.chars[god].weapon = 37;
+    world.chars[god].armor = 45;
+    struct character before = world.chars[litan];
+
+    auto empty_slots = [] {
+        std::vector<int> v;
+        for (int cn = 1; cn < MAXCHARS; cn++) {
+            if (world.chars[cn].used == USE_EMPTY) {
+                v.push_back(cn);
+            }
+        }
+        return v;
+    };
+    std::vector<int> free_before = empty_slots();
+
+    char who[] = "Litan", bonus[] = "20";
+    capture_stderr([&] { god_mirror(Character(god), who, bonus); });
+
+    int mirror = 0;
+    for (int cn : free_before) {
+        if (world.chars[cn].used != USE_EMPTY) {
+            mirror = cn;
+        }
+    }
+    REQUIRE(mirror);
+    const struct character &m = world.chars[mirror];
+    CHECK(std::string(m.name) == "Litan");
+    CHECK(v(m.skill[SK_HAND][0]) == 100); /* sword 80 + bonus 20 */
+    CHECK(v(m.weapon_bonus) == 37);
+    CHECK(v(m.armor_bonus) == 45);
+    CHECK(v(t.skill[SK_HAND][0]) == 10);
+    CHECK(v(t.weapon) == v(before.weapon));
+    CHECK(v(t.armor) == v(before.armor));
+
+    /* a big bonus stops at 250 instead of wrapping */
+    char big[] = "500";
+    capture_stderr([&] { god_mirror(Character(god), who, big); });
+    int mirror2 = 0;
+    for (int cn : free_before) {
+        if (cn != mirror && world.chars[cn].used != USE_EMPTY) {
+            mirror2 = cn;
+        }
+    }
+    REQUIRE(mirror2);
+    CHECK(v(world.chars[mirror2].skill[SK_HAND][0]) == 250);
+
+    /* an unknown name or an NPC makes no mirror, with or without a bonus */
+    int npc = first_npc();
+    REQUIRE(npc);
+    struct character zero = world.chars[0];
+    size_t free_now = empty_slots().size();
+    char nobody[] = "Nobodyhere", five[] = "5", none[] = "";
+    char npcnr[16];
+    snprintf(npcnr, sizeof(npcnr), "%d", npc);
+    for (char *target : {nobody, npcnr}) {
+        for (char *b : {five, none}) {
+            capture_stderr([&] { god_mirror(Character(god), target, b); });
+        }
+    }
+    CHECK(empty_slots().size() == free_now);
+    CHECK(memcmp(&zero, &world.chars[0], sizeof(zero)) == 0);
 }

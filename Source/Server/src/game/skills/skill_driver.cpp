@@ -2235,7 +2235,7 @@ void Character::use_skill(int nr) const
 
     //      cn->errno=ERR_FAILED;        // will be overriden later if another result is desired
 
-    if (!cn->skill[nr][0]) {
+    if (nr < 0 || nr >= MAXSKILL || !cn->skill[nr][0]) { /* skill_target2 is stored state: check it here too */
         cn.log(0, "You cannot use this skill/spell.\n");
         return;
     }

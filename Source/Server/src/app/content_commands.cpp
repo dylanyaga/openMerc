@@ -1,0 +1,41 @@
+/*
+ * merc-server dump-content / load-content (content_commands.h).
+ */
+#include <cstdio>
+
+#include "core/server.h"
+#include "storage/content.h"
+#include "storage/storage.h"
+#include "app/content_commands.h"
+#include "game/populator.h"
+
+int cmd_dump_content(const char *dir)
+{
+    DumpCounts n;
+
+    if (dump_content(dir, n)) {
+        return 1;
+    }
+    printf("Wrote %d character templates, %d item templates, %d placed items and %d map chunks to %s.\n",
+           n.char_templates, n.item_templates, n.items, n.chunks, dir ? dir : "content");
+    return 0;
+}
+
+int cmd_load_content(const char *dir)
+{
+    LoadCounts n;
+
+    if (load_content(dir, n)) {
+        return 1;
+    }
+    if (n.items_changed || n.items_removed || n.chunks_changed) {
+        game().populator.init_lights(); /* item lights and indoor daylight from the new state */
+        printf("\n");
+    }
+    storage().close();
+    printf("Loaded %s: %d templates changed or added, %d deleted; %d map chunks changed; %d placed items changed or "
+           "added, %d removed.\n",
+           dir ? dir : "content", n.templates_changed, n.templates_deleted, n.chunks_changed, n.items_changed,
+           n.items_removed);
+    return 0;
+}

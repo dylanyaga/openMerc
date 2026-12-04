@@ -24,7 +24,7 @@
 #include "core/server.h"
 #include "app/cli.h"
 #include "app/app.h"
-#include "storage/content.h"
+#include "app/content_commands.h"
 #include "storage/checkpoint.h"
 #include "app/console.h"
 

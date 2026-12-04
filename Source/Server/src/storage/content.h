@@ -27,8 +27,24 @@
 #ifndef OPENMERC_CONTENT_H
 #define OPENMERC_CONTENT_H
 
-/* merc-server dump-content [dir] / load-content [dir] */
-int cmd_dump_content(const char *dir);
-int cmd_load_content(const char *dir);
+/* the commands (app/content_commands.cpp) do the rest: load-content
+   relights the map when it changed, closes the world (saving it) and
+   prints what changed */
+
+struct DumpCounts {
+    int char_templates, item_templates, items, chunks;
+};
+/* open the world, write its content into dir (default content/; the .toml
+   files already there go first), close it; 0, or 1 with the message on
+   stderr */
+int dump_content(const char *dir, DumpCounts &counts);
+
+struct LoadCounts {
+    int templates_changed, templates_deleted, chunks_changed, items_changed, items_removed;
+};
+/* read and check every file in dir (default content/), open the world and
+   give it the files' content; 0 with the world left open, or 1 with the
+   message on stderr and the world unchanged (and closed) */
+int load_content(const char *dir, LoadCounts &counts);
 
 #endif

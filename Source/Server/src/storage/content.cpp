@@ -1,5 +1,6 @@
 /*
- * dump-content / load-content (content.h).
+ * The content files (content.h): writing the world into them and
+ * loading them back.
  */
 #include <algorithm>
 #include <cctype>
@@ -17,7 +18,6 @@
 #include "storage/content.h"
 #include "core/server.h"
 #include "app/app.h"
-#include "app/game.h"
 #include "storage/storage.h"
 
 namespace fs = std::filesystem;
@@ -364,7 +364,7 @@ const char *const LAYER_NAMES[] = {"sprite", "fsprite", "flags"};
 
 } // namespace
 
-int cmd_dump_content(const char *dir_arg)
+int dump_content(const char *dir_arg, DumpCounts &n_out)
 {
     fs::path dir = dir_arg ? dir_arg : "content";
     std::error_code ec;
@@ -461,12 +461,11 @@ int cmd_dump_content(const char *dir_arg)
         fprintf(stderr, "merc-server: cannot write into %s\n", dir.c_str());
         return 1;
     }
-    printf("Wrote %d character templates, %d item templates, %d placed items and %d map chunks to %s.\n", counts[0],
-           counts[1], counts[2], counts[3], dir.c_str());
+    n_out = {counts[0], counts[1], counts[2], counts[3]};
     return 0;
 }
 
-int cmd_load_content(const char *dir_arg)
+int load_content(const char *dir_arg, LoadCounts &n_out)
 {
     fs::path dir = dir_arg ? dir_arg : "content";
     std::map<size_t, fs::path> files[4];
@@ -668,13 +667,6 @@ int cmd_load_content(const char *dir_arg)
         game().world.map[to].it = (unsigned int)kv.first;
         i_changed++;
     }
-    if (i_changed || i_removed || m_changed) {
-        game().populator.init_lights(); /* item lights and indoor daylight from the new state */
-        printf("\n");
-    }
-    storage().close();
-    printf("Loaded %s: %d templates changed or added, %d deleted; %d map chunks changed; %d placed items changed or "
-           "added, %d removed.\n",
-           dir.c_str(), t_changed, t_deleted, m_changed, i_changed, i_removed);
-    return 0;
+    n_out = {t_changed, t_deleted, m_changed, i_changed, i_removed};
+    return 0; /* the world stays open */
 }

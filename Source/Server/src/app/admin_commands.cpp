@@ -30,7 +30,7 @@
 #include "web/admin/admin_users.h"
 #include "app/game.h"
 #include "storage/storage.h"
-#include "storage/content.h"
+#include "app/content_commands.h"
 #include "app/console.h"
 
 /* new login keys for the player <name>, in the World (the server's, or

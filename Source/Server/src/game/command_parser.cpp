@@ -132,15 +132,14 @@ static void cmd_turn(Connection &c)
     Character ch(cn);
 
     if (ch.is_building() && x < MAPX && y < MAPY) { // the tile's values, if it is on the map
-        ch.log(3, "x=%d, y=%d, m=%d,light=%d, indoors=%lld, dlight=%d.\n", x, y, x + y * MAPX,
-               Tile(x + y * MAPX)->light, Tile(x + y * MAPX)->flags & MF_INDOORS, Tile(x + y * MAPX)->dlight);
+        ch.log(3, "x=%d, y=%d, m=%d,light=%d, indoors=%lld, dlight=%d.\n", x, y, XY2M(x, y), Tile::at(x, y)->light,
+               Tile::at(x, y)->flags & MF_INDOORS, Tile::at(x, y)->dlight);
 
-        ch.log(3, "ch=%d, to_ch=%d, it=%d.\n", Tile(x + y * MAPX)->ch, Tile(x + y * MAPX)->to_ch,
-               Tile(x + y * MAPX)->it);
-        ch.log(3, "flags=%04X %04X\n", (unsigned int)(Tile(x + y * MAPX)->flags >> 32),
-               (unsigned int)(Tile(x + y * MAPX)->flags & 0xFFFF));
+        ch.log(3, "ch=%d, to_ch=%d, it=%d.\n", Tile::at(x, y)->ch, Tile::at(x, y)->to_ch, Tile::at(x, y)->it);
+        ch.log(3, "flags=%04X %04X\n", (unsigned int)(Tile::at(x, y)->flags >> 32),
+               (unsigned int)(Tile::at(x, y)->flags & 0xFFFF));
 
-        ch.log(3, "sprite=%d, fsprite=%d\n", Tile(x + y * MAPX)->sprite, Tile(x + y * MAPX)->fsprite);
+        ch.log(3, "sprite=%d, fsprite=%d\n", Tile::at(x, y)->sprite, Tile::at(x, y)->fsprite);
     }
 
     ch->attack_cn = 0;
@@ -511,7 +510,7 @@ static void cmd_look_item(Connection &c)
         return;
     }
 
-    in = Tile(x + y * MAPX)->it;
+    in = Tile::at(x, y)->it;
 
     cn = c.usnr;
     Character ch(cn);

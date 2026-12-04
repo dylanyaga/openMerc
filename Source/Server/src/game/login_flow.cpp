@@ -478,21 +478,21 @@ void LoginFlow::log_out(Character who, int nr, int reason) const
                                 "%s left the game without saying goodbye and was punished by the gods.\n", who->name);
         }
 
-        if (Tile(who->x + who->y * MAPX)->ch == (unsigned int)cn) {
-            Tile(who->x + who->y * MAPX)->ch = 0;
+        if (Tile::at(who->x, who->y)->ch == (unsigned int)cn) {
+            Tile::at(who->x, who->y)->ch = 0;
             if (who->light) {
                 game().map.add_light(who->x, who->y, -who->light);
             }
         }
-        if (Tile(who->tox + who->toy * MAPX)->to_ch == (unsigned int)cn) {
-            Tile(who->tox + who->toy * MAPX)->to_ch = 0;
+        if (Tile::at(who->tox, who->toy)->to_ch == (unsigned int)cn) {
+            Tile::at(who->tox, who->toy)->to_ch = 0;
         }
         who.forget_as_enemy();
 
         if (reason == LO_IDLE || reason == LO_SHUTDOWN || reason == 0) // give lag scroll to player
         {
             if (abs(who->x - who->temple_x) + abs(who->y - who->temple_y) > 10 &&
-                !(Tile(who->x + who->y * MAPX)->flags & MF_NOLAG)) {
+                !(Tile::at(who->x, who->y)->flags & MF_NOLAG)) {
                 in = Item::create(IT_LAGSCROLL).nr();
                 Item(in)->data[IDD_TSCROLL_X] = who->x;
                 Item(in)->data[IDD_TSCROLL_Y] = who->y;

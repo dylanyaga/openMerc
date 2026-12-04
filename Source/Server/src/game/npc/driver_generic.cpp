@@ -28,7 +28,7 @@ int Character::follow_step(Character co) const
         return 0;
     }
 
-    m = co->tox + co->toy * MAPX;
+    m = XY2M(co->tox, co->toy);
     dir = co->dir;
 
     switch (dir) {
@@ -232,7 +232,7 @@ static void drv_useto(Character c, int x, int y)
         x = y = 0;
     }
 
-    m = x + y * MAPX;
+    m = XY2M(x, y);
     in = Tile(m)->it;
 
     if (ret && (!in || Item(in)->driver != IDR_MINEWALL)) {

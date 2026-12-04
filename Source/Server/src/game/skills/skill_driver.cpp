@@ -251,7 +251,7 @@ int Character::add_spell(Item in) const
     int n, in2, weak = 999, weakest = 99;
     int m;
 
-    m = cn->x + cn->y * MAPX;
+    m = XY2M(cn->x, cn->y);
     if (Tile(m)->flags & CF_NOMAGIC) {
         return 0;
     }

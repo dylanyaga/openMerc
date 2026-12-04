@@ -81,7 +81,7 @@ bool Character::place_at(int x, int y) const
         return false;
     }
 
-    m = x + y * MAPX;
+    m = XY2M(x, y);
     if (Tile(m)->ch || Tile(m)->to_ch || ((in = Tile(m)->it) != 0 && (Item(in)->flags & IF_MOVEBLOCK)) ||
         (Tile(m)->flags & MF_MOVEBLOCK) || (Tile(m)->flags & MF_TAVERN) || (Tile(m)->flags & MF_DEATHTRAP)) {
         return false;

@@ -267,9 +267,9 @@ void Character::die(Character cn) const
         chlog(co.nr(), "Died");
     }
 
-    mf = Tile(co->x + co->y * MAPX)->flags;
+    mf = Tile::at(co->x, co->y)->flags;
     if (cn) {
-        mf &= Tile(cn->x + cn->y * MAPX)->flags;
+        mf &= Tile::at(cn->x, cn->y)->flags;
     }
 
     {
@@ -395,7 +395,7 @@ void Character::die(Character cn) const
             co->data[CHD_KILLEDBY] = 0;
         }
         co->data[CHD_DEATHDATE] = globals()->mdday + globals()->mdyear * 300;
-        co->data[CHD_DEATHAREA] = co->x + co->y * MAPX;
+        co->data[CHD_DEATHAREA] = XY2M(co->x, co->y);
     }
 
     co.forget_as_enemy();
@@ -861,9 +861,9 @@ int Character::hurt(Character cn, int dam, int type) const
     int tmp = 0, n, in, rank = 0, noexp = 0;
     unsigned long long mf;
 
-    mf = Tile(co->x + co->y * MAPX)->flags;
+    mf = Tile::at(co->x, co->y)->flags;
     if (cn) {
-        mf |= Tile(cn->x + cn->y * MAPX)->flags;
+        mf |= Tile::at(cn->x, cn->y)->flags;
     }
 
     if (co.is_body()) {
@@ -959,16 +959,16 @@ int Character::hurt(Character cn, int dam, int type) const
 
     if (type != 1) {
         if (dam < 10000) {
-            Tile(co->x + co->y * MAPX)->flags |= MF_GFX_INJURED;
+            Tile::at(co->x, co->y)->flags |= MF_GFX_INJURED;
             fx_add_effect(FX_INJURED, 8, co->x, co->y, 0);
         } else if (dam < 30000) {
-            Tile(co->x + co->y * MAPX)->flags |= MF_GFX_INJURED | MF_GFX_INJURED1;
+            Tile::at(co->x, co->y)->flags |= MF_GFX_INJURED | MF_GFX_INJURED1;
             fx_add_effect(FX_INJURED, 8, co->x, co->y, 0);
         } else if (dam < 50000) {
-            Tile(co->x + co->y * MAPX)->flags |= MF_GFX_INJURED | MF_GFX_INJURED2;
+            Tile::at(co->x, co->y)->flags |= MF_GFX_INJURED | MF_GFX_INJURED2;
             fx_add_effect(FX_INJURED, 8, co->x, co->y, 0);
         } else {
-            Tile(co->x + co->y * MAPX)->flags |= MF_GFX_INJURED | MF_GFX_INJURED1 | MF_GFX_INJURED2;
+            Tile::at(co->x, co->y)->flags |= MF_GFX_INJURED | MF_GFX_INJURED1 | MF_GFX_INJURED2;
             fx_add_effect(FX_INJURED, 8, co->x, co->y, 0);
         }
     }
@@ -1205,7 +1205,7 @@ void Character::attack(Character co, int surround) const
             co.play_sound(cn->sound + 4, -150, 0);
         }
         if (surround && cn->skill[SK_SURROUND][0]) {
-            m = cn->x + cn->y * MAPX;
+            m = XY2M(cn->x, cn->y);
             if ((co = Character((int)Tile(m + 1)->ch)) && co->attack_cn == cn.nr()) {
                 if (cn->skill[SK_SURROUND][5] + RANDOM(20) > co.fight_skill()) {
                     co.hurt(cn, odam - odam / 4, 0);
@@ -1426,7 +1426,7 @@ void Character::remember_pvp(Character co) const
 {
     Character cn = *this;
     int mf;
-    mf = Tile(XY2M(cn->x, cn->y))->flags;
+    mf = Tile::at(cn->x, cn->y)->flags;
     if (mf & MF_ARENA) {
         return; // Arena attacks don't count
     }

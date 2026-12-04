@@ -99,7 +99,7 @@ int Character::check_sanity() const
         return 0;
     }
 
-    n = cn->x + cn->y * MAPX;
+    n = XY2M(cn->x, cn->y);
     if (Tile(n)->ch != (unsigned int)cn.nr()) {
         chlog(cn.nr(), "Not on map (%d)!", Tile(n)->ch);
         if (Tile(n)->ch) {

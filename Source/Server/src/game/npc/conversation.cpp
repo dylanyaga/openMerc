@@ -1368,7 +1368,7 @@ void Conversation::answer_wait(Character npc, Character speaker, const char *tex
         npc->goto_x = npc->goto_y = 0;
         npc->misc_action = 0;
 
-        npc.set_data(NPD_RESTPOS, npc->x + npc->y * MAPX);
+        npc.set_data(NPD_RESTPOS, XY2M(npc->x, npc->y));
         npc.set_data(NPD_RESTDIR, npc->dir);
 
         npc.set_data(NPD_FOLLOW, 0);

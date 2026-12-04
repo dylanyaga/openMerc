@@ -28,7 +28,7 @@ void Character::recompute() const
     c->flags &= ~(CF_NOHPREG | CF_NOENDREG | CF_NOMANAREG);
     c->sprite_override = 0;
 
-    m = c->x + c->y * MAPX;
+    m = XY2M(c->x, c->y);
 
     if (Tile(m).has(MF_NOMAGIC) && !Character(nr()).wears(IT_SUN_AMULET) &&
         !Character(nr()).wears(IT_BLACKSUN_AMULET)) {

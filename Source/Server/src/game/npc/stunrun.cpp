@@ -166,7 +166,7 @@ int npc_check_target(int x, int y)
         return 0;
     }
 
-    m = x + y * MAPX;
+    m = XY2M(x, y);
 
     if (((unsigned int)Tile(m)->flags & (MF_MOVEBLOCK | MF_NOMONST)) || Tile(m)->ch || Tile(m)->to_ch ||
         ((in = Tile(m)->it) && (Item(in)->flags & IF_MOVEBLOCK) && Item(in)->driver != IDR_DOOR)) {

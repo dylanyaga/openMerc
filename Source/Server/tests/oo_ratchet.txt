@@ -6,6 +6,7 @@ src/app/game_log.h intcn 1
 src/app/serve.cpp static 1
 src/app/sim.cpp player 1
 src/core/entity/character.h intcn 1
+src/core/entity/character.h xy 1
 src/core/helper.cpp static 3
 src/game/area.cpp static 2
 src/game/commands.cpp flags 1
@@ -20,6 +21,7 @@ src/net/netserver.h player 1
 src/storage/content.cpp chars 2
 src/storage/content.cpp items 7
 src/storage/content.cpp map 7
+src/storage/content.cpp xy 5
 src/storage/storage.h intcn 4
 src/web/admin/admin_editor.cpp flags 1
 src/web/web_api.cpp intcn 4

@@ -77,7 +77,7 @@ int Character::use_labtransfer(int nr, int exp) const
 
     for (y = 159; y < 179; y++) {
         for (x = 164; x <= 184; x++) {
-            if ((co = Tile(x + y * MAPX)->ch) && Character(co).has(CF_PLAYER | CF_LABKEEPER)) {
+            if ((co = Tile::at(x, y)->ch) && Character(co).has(CF_PLAYER | CF_LABKEEPER)) {
                 cn.log(0, "Sorry, the area is still busy. %s is there.\n", Character(co)->name);
                 chlog(cn.nr(), "Sorry, the area is still busy. %s is there", Character(co)->name);
                 return 0;

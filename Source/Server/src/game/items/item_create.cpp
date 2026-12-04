@@ -362,7 +362,7 @@ int StonePileKind::use(Character c, Item it) const
     it->used = USE_EMPTY;
     x = it->x;
     y = it->y;
-    m = x + y * MAPX;
+    m = XY2M(x, y);
     level = it.data(IDD_PILE_LEVEL);
     Tile(m)->it = 0;
 

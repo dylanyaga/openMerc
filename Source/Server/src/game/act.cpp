@@ -245,9 +245,9 @@ static void finish_attack(Character cn, int surround)
         return;
     }
 
-    co = Tile(x + y * MAPX)->ch;
+    co = Tile::at(x, y)->ch;
     if (!co) {
-        co = Tile(x + y * MAPX)->to_ch;
+        co = Tile::at(x, y)->to_ch;
     }
     if (!co) {
         co = cn->attack_cn;
@@ -298,9 +298,9 @@ static void finish_give(Character cn)
         return;
     }
 
-    co = Tile(x + y * MAPX)->ch;
+    co = Tile::at(x, y)->ch;
     if (!co) {
-        co = Tile(x + y * MAPX)->to_ch;
+        co = Tile::at(x, y)->to_ch;
     }
     if (!co) {
         cn.log(2, "Your target moved away!\n");
@@ -323,19 +323,19 @@ static void finish_pickup(Character cn)
     }
 
     if (cn->dir == DX_UP && cn->y > 0) {
-        m = cn->x + cn->y * MAPX - MAPX;
+        m = XY2M(cn->x, cn->y) - MAPX;
         x = cn->x;
         y = cn->y - 1;
     } else if (cn->dir == DX_DOWN && cn->y < MAPY - 1) {
-        m = cn->x + cn->y * MAPX + MAPX;
+        m = XY2M(cn->x, cn->y) + MAPX;
         x = cn->x;
         y = cn->y + 1;
     } else if (cn->dir == DX_LEFT && cn->x > 0) {
-        m = cn->x + cn->y * MAPX - 1;
+        m = XY2M(cn->x, cn->y) - 1;
         x = cn->x - 1;
         y = cn->y;
     } else if (cn->dir == DX_RIGHT && cn->x < MAPX - 1) {
-        m = cn->x + cn->y * MAPX + 1;
+        m = XY2M(cn->x, cn->y) + 1;
         x = cn->x + 1;
         y = cn->y;
     } else {
@@ -441,13 +441,13 @@ static void finish_use(Character cn)
     game().map.area_notify(cn, Character(), cn->x, cn->y, NT_SEE, cn.nr(), 0, 0, 0);
 
     if (cn->dir == DX_UP && cn->y > 0) {
-        m = cn->x + cn->y * MAPX - MAPX;
+        m = XY2M(cn->x, cn->y) - MAPX;
     } else if (cn->dir == DX_DOWN && cn->y < MAPY - 1) {
-        m = cn->x + cn->y * MAPX + MAPX;
+        m = XY2M(cn->x, cn->y) + MAPX;
     } else if (cn->dir == DX_LEFT && cn->x > 0) {
-        m = cn->x + cn->y * MAPX - 1;
+        m = XY2M(cn->x, cn->y) - 1;
     } else if (cn->dir == DX_RIGHT && cn->x < MAPX - 1) {
-        m = cn->x + cn->y * MAPX + 1;
+        m = XY2M(cn->x, cn->y) + 1;
     } else {
         cn->cerrno = ERR_FAILED;
         return;
@@ -485,19 +485,19 @@ static void finish_drop(Character cn)
     }
 
     if (cn->dir == DX_UP && cn->y > 0) {
-        m = cn->x + cn->y * MAPX - MAPX;
+        m = XY2M(cn->x, cn->y) - MAPX;
         x = cn->x;
         y = cn->y - 1;
     } else if (cn->dir == DX_DOWN && cn->y < MAPY - 1) {
-        m = cn->x + cn->y * MAPX + MAPX;
+        m = XY2M(cn->x, cn->y) + MAPX;
         x = cn->x;
         y = cn->y + 1;
     } else if (cn->dir == DX_LEFT && cn->x > 0) {
-        m = cn->x + cn->y * MAPX - 1;
+        m = XY2M(cn->x, cn->y) - 1;
         x = cn->x - 1;
         y = cn->y;
     } else if (cn->dir == DX_RIGHT && cn->x < MAPX - 1) {
-        m = cn->x + cn->y * MAPX + 1;
+        m = XY2M(cn->x, cn->y) + 1;
         x = cn->x + 1;
         y = cn->y;
     } else {
@@ -661,7 +661,7 @@ void Character::act_move(int dir) const
         return;
     }
 
-    int m = cn->x + cn->y * MAPX;
+    int m = XY2M(cn->x, cn->y);
     if (w->dx && w->dy) { /* a diagonal step needs both tiles beside it free */
         if (!Tile(m + w->dy * MAPX).can_enter()) {
             cn->cerrno = ERR_FAILED;

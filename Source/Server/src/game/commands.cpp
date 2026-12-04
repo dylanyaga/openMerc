@@ -132,7 +132,7 @@ void do_balance(Character cn)
 {
     int m, tmp;
 
-    m = cn->x + cn->y * MAPX;
+    m = XY2M(cn->x, cn->y);
     if (!(Tile(m)->flags & MF_BANK)) {
         cn.log(0, "Sorry, balance works only in banks.\n");
         return;
@@ -256,7 +256,7 @@ void do_deposit(Character cn, int g, int s)
 {
     int m, v;
 
-    m = cn->x + cn->y * MAPX;
+    m = XY2M(cn->x, cn->y);
     if (!(Tile(m)->flags & MF_BANK)) {
         cn.log(0, "Sorry, deposit works only in banks.\n");
         return;
@@ -893,7 +893,7 @@ void do_withdraw(Character cn, int g, int s)
 {
     int m, v;
 
-    m = cn->x + cn->y * MAPX;
+    m = XY2M(cn->x, cn->y);
     if (!(Tile(m)->flags & MF_BANK)) {
         cn.log(0, "Sorry, withdraw works only in banks.\n");
         return;

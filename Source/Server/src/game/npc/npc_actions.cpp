@@ -83,7 +83,7 @@ int Character::go_to(int x, int y, int flag, int x2, int y2) const
             cn.act_turn_step(DX_RIGHT);
             return 0;
         }
-        if ((in = Tile((cn->x + 1) + (cn->y) * MAPX)->it) != 0 && !Item(in)->active && Item(in)->driver == IDR_DOOR) {
+        if ((in = Tile::at(cn->x + 1, cn->y)->it) != 0 && !Item(in)->active && Item(in)->driver == IDR_DOOR) {
             cn.act_use();
             return 0;
         }

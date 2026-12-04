@@ -23,14 +23,14 @@ int Builder::place(int nr, int x, int y)
         return 0;
     }
 
-    if (Tile(x + y * MAPX)->it) {
+    if (Tile::at(x, y)->it) {
         return 0;
     }
 
     xlog("build: add item %d at %d,%d", nr, x, y);
 
-    if (Tile(x + y * MAPX)->fsprite) {
-        Tile(x + y * MAPX)->fsprite = 0;
+    if (Tile::at(x, y)->fsprite) {
+        Tile::at(x, y)->fsprite = 0;
     }
 
     if (ItemTemplate(nr)->flags & (IF_TAKE | IF_LOOK | IF_LOOKSPECIAL | IF_USE | IF_USESPECIAL)) {
@@ -53,18 +53,18 @@ int Builder::place(int nr, int x, int y)
             Item(in)->temp = 0;                       // make sure it isnt reset when doing #reset
         }
 
-        Tile(x + y * MAPX)->it = in;
+        Tile::at(x, y)->it = in;
 
         Item(in)->x = (short)x;
         Item(in)->y = (short)y;
         Item(in)->carried = 0;
     } else {
-        Tile(x + y * MAPX)->fsprite = ItemTemplate(nr)->sprite[0];
+        Tile::at(x, y)->fsprite = ItemTemplate(nr)->sprite[0];
         if (ItemTemplate(nr)->flags & IF_MOVEBLOCK) {
-            Tile(x + y * MAPX)->flags |= MF_MOVEBLOCK;
+            Tile::at(x, y)->flags |= MF_MOVEBLOCK;
         }
         if (ItemTemplate(nr)->flags & IF_SIGHTBLOCK) {
-            Tile(x + y * MAPX)->flags |= MF_SIGHTBLOCK;
+            Tile::at(x, y)->flags |= MF_SIGHTBLOCK;
         }
         return 0;
     }
@@ -81,7 +81,7 @@ void Builder::drop(int x, int y, int in)
     }
 
     if (in & 0x40000000) {
-        Tile(x + y * MAPX)->flags ^= in & 0xfffffff;
+        Tile::at(x, y)->flags ^= in & 0xfffffff;
         return;
     }
     if (in & 0x20000000) {
@@ -131,7 +131,7 @@ void Builder::drop(int x, int y, int in)
             nr = tab[RANDOM(4)];
         }
 
-        Tile(x + y * MAPX)->sprite = nr;
+        Tile::at(x, y)->sprite = nr;
         return;
     }
 
@@ -159,10 +159,10 @@ void Builder::remove(int x, int y)
         return;
     }
 
-    Tile(x + y * MAPX)->fsprite = 0;
-    Tile(x + y * MAPX)->flags &= ~(MF_MOVEBLOCK | MF_SIGHTBLOCK);
+    Tile::at(x, y)->fsprite = 0;
+    Tile::at(x, y)->flags &= ~(MF_MOVEBLOCK | MF_SIGHTBLOCK);
 
-    nr = Tile(x + y * MAPX)->it;
+    nr = Tile::at(x, y)->it;
     if (!nr) {
         return;
     }
@@ -178,7 +178,7 @@ void Builder::remove(int x, int y)
     }
 
     Item(nr)->used = 0;
-    Tile(x + y * MAPX)->it = 0;
+    Tile::at(x, y)->it = 0;
 
     xlog("build: remove item from %d,%d", x, y);
 }

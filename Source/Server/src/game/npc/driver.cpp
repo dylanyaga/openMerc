@@ -165,7 +165,7 @@ int Character::make_enemy(Character co, int always) const
         return 0;
     }
 
-    cn->data[NPD_ENEMYPOS] = co->x + co->y * MAPX;
+    cn->data[NPD_ENEMYPOS] = XY2M(co->x, co->y);
     cn->data[NPD_ENEMYPOSTIME] = globals()->ticker;
 
     cc = cn->attack_cn;
@@ -982,7 +982,7 @@ int GenericBrain::shout(Character npc, Character shouter, int code, int x, int y
         npc.data(NPD_HELPCODE) == code) // someone called help. If it's our code, we come to the rescue
     {
         npc.set_data(NPD_NOSLEEP, TICKS * 60);
-        npc.set_data(NPD_SHOUTPOS, x + y * MAPX);
+        npc.set_data(NPD_SHOUTPOS, XY2M(x, y));
         npc.set_data(NPD_SHOUTTIME, globals()->ticker);
         npc.say_text(5, shouter->name);
 
@@ -1613,7 +1613,7 @@ int GenericBrain::look_around(Character npc)
                 }
                 if (npc.data(NPD_GARBAGE) && indoor1 == indoor2 && (Item(in)->driver == IDR_TOMB) &&
                     game().visibility.can_go(npc->x, npc->y, Item(in)->x, Item(in)->y) && npc.sees(Item(in))) {
-                    if (Tile(x + y * MAPX + 1).can_enter() && !Tile(x + y * MAPX + 1)->it) {
+                    if (Tile(XY2M(x, y) + 1).can_enter() && !Tile(XY2M(x, y) + 1)->it) {
                         in2 = Item::create(IT_REDFLOWER).nr();
                         Item(in2)->carried = npc.nr();
                         npc->citem = in2;
@@ -2196,7 +2196,7 @@ int GenericBrain::random_walk(Character npc)
                     yo = npc.data(NPD_RESTPOS) / MAPX;
 
                     if (abs(x - xo) + abs(y - yo) > npc.data(NPD_RANDWALKDIST)) {
-                        if (Tile(xo + yo * MAPX).can_enter()) {
+                        if (Tile::at(xo, yo).can_enter()) {
                             npc->goto_x = xo;
                             npc->goto_y = yo;
                             return 1;
@@ -2208,11 +2208,11 @@ int GenericBrain::random_walk(Character npc)
                             npc->goto_x = xo - 1;
                             npc->goto_y = yo;
                             return 1;
-                        } else if (Tile(xo + yo * MAPX + MAPX).can_enter()) {
+                        } else if (Tile(XY2M(xo, yo) + MAPX).can_enter()) {
                             npc->goto_x = xo;
                             npc->goto_y = yo + 1;
                             return 1;
-                        } else if (Tile(xo + yo * MAPX - MAPX).can_enter()) {
+                        } else if (Tile(XY2M(xo, yo) - MAPX).can_enter()) {
                             npc->goto_x = xo;
                             npc->goto_y = yo - 1;
                             return 1;
@@ -2222,7 +2222,7 @@ int GenericBrain::random_walk(Character npc)
                     }
                 }
 
-                if (!Tile(x + y * MAPX).can_enter()) {
+                if (!Tile::at(x, y).can_enter()) {
                     continue;
                 }
                 if (!game().visibility.can_go(npc->x, npc->y, x, y)) {

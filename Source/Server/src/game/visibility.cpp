@@ -55,7 +55,7 @@ inline int Visibility::check_map_see(int x, int y) const
         return 0;
     }
 
-    m = x + y * MAPX;
+    m = XY2M(x, y);
 
     if (ismonster_) {
         if (Tile(m)->flags & (MF_SIGHTBLOCK | MF_NOMONST)) {
@@ -81,7 +81,7 @@ inline int Visibility::check_map_go(int x, int y) const
         return 0;
     }
 
-    m = x + y * MAPX;
+    m = XY2M(x, y);
 
     if (Tile(m)->flags & MF_MOVEBLOCK) {
         return 0;
@@ -279,7 +279,7 @@ void Visibility::reset_go(int xc, int yc)
 
     for (y = max(0, yc - 18); y < min(MAPY - 1, yc + 18); y++) {
         for (x = max(0, xc - 18); x < min(MAPX - 1, xc + 18); x++) {
-            if ((cn = Tile(x + y * MAPX)->ch) != 0) {
+            if ((cn = Tile::at(x, y)->ch) != 0) {
                 views_[cn].x = views_[cn].y = 0;
             }
         }

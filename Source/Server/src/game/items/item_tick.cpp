@@ -167,9 +167,9 @@ static void lightage(int in, int multi)
     int m, cn, light, act;
 
     if ((cn = Item(in)->carried) != 0) {
-        m = Character(cn)->x + Character(cn)->y * MAPX;
+        m = XY2M(Character(cn)->x, Character(cn)->y);
     } else {
-        m = Item(in)->x + Item(in)->y * MAPX;
+        m = XY2M(Item(in)->x, Item(in)->y);
     }
 
     if (m < 1 || m >= MAPX * MAPY) {
@@ -391,7 +391,7 @@ static void spiderweb(int in)
             }
             Character(cn)->flags &= ~CF_RESPAWN;
             Character(cn)->data[0] = in;
-            Character(cn)->data[NPD_RESTPOS] = Item(in)->x + Item(in)->y * MAPX;
+            Character(cn)->data[NPD_RESTPOS] = XY2M(Item(in)->x, Item(in)->y);
             Character(cn)->data[NPD_RANDWALK] = TICKS * 60 * 2;
             Character(cn)->data[NPD_RANDWALKDIST] = 8;
             Character(cn)->dir = 1;
@@ -426,7 +426,7 @@ static void greenlingball(int in)
             }
             Character(cn)->flags &= ~CF_RESPAWN;
             Character(cn)->data[0] = in;
-            Character(cn)->data[NPD_RESTPOS] = Item(in)->x + Item(in)->y * MAPX;
+            Character(cn)->data[NPD_RESTPOS] = XY2M(Item(in)->x, Item(in)->y);
             Character(cn)->data[NPD_RANDWALK] = TICKS * 60 * 2;
             Character(cn)->data[NPD_RANDWALKDIST] = 8;
             Character(cn)->dir = 1;
@@ -657,7 +657,7 @@ void ItemTicker::sweep(void)
                 }
             }
         } else {
-            in2 = Tile(Item(n)->x + Item(n)->y * MAPX)->it;
+            in2 = Tile::at(Item(n)->x, Item(n)->y)->it;
             if (in2 == n) {
                 continue;
             }

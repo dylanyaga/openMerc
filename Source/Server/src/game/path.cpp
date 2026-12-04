@@ -81,7 +81,7 @@ int Pathfinder::add_node(int x, int y, int dir, int ccost, int cdir)
         return 0;
     }
 
-    m = x + y * MAPX;
+    m = XY2M(x, y);
     gcost = cost(x, y, cdir);
     tcost = ccost + gcost;
 
@@ -166,76 +166,76 @@ bool Pathfinder::check_target(int m) const
 void Pathfinder::add_successors(Node *node)
 {
     if (!node->dir) {
-        if (check_target(node->x + node->y * MAPX + 1)) {
+        if (check_target(XY2M(node->x, node->y) + 1)) {
             add_node(node->x + 1, node->y, DX_RIGHT, node->cost + 2 + drv_turncount(node->cdir, DX_RIGHT), DX_RIGHT);
         }
-        if (check_target(node->x + node->y * MAPX - 1)) {
+        if (check_target(XY2M(node->x, node->y) - 1)) {
             add_node(node->x - 1, node->y, DX_LEFT, node->cost + 2 + drv_turncount(node->cdir, DX_LEFT), DX_LEFT);
         }
-        if (check_target(node->x + node->y * MAPX + MAPX)) {
+        if (check_target(XY2M(node->x, node->y) + MAPX)) {
             add_node(node->x, node->y + 1, DX_DOWN, node->cost + 2 + drv_turncount(node->cdir, DX_DOWN), DX_DOWN);
         }
-        if (check_target(node->x + node->y * MAPX - MAPX)) {
+        if (check_target(XY2M(node->x, node->y) - MAPX)) {
             add_node(node->x, node->y - 1, DX_UP, node->cost + 2 + drv_turncount(node->cdir, DX_UP), DX_UP);
         }
 
-        if (check_target(node->x + node->y * MAPX + 1 + MAPX) && check_target(node->x + node->y * MAPX + 1) &&
-            check_target(node->x + node->y * MAPX + MAPX)) {
+        if (check_target(XY2M(node->x, node->y) + 1 + MAPX) && check_target(XY2M(node->x, node->y) + 1) &&
+            check_target(XY2M(node->x, node->y) + MAPX)) {
             add_node(node->x + 1, node->y + 1, DX_RIGHTDOWN, node->cost + 3 + drv_turncount(node->cdir, DX_RIGHTDOWN),
                      DX_RIGHTDOWN);
         }
 
-        if (check_target(node->x + node->y * MAPX + 1 - MAPX) && check_target(node->x + node->y * MAPX + 1) &&
-            check_target(node->x + node->y * MAPX - MAPX)) {
+        if (check_target(XY2M(node->x, node->y) + 1 - MAPX) && check_target(XY2M(node->x, node->y) + 1) &&
+            check_target(XY2M(node->x, node->y) - MAPX)) {
             add_node(node->x + 1, node->y - 1, DX_RIGHTUP, node->cost + 3 + drv_turncount(node->cdir, DX_RIGHTUP),
                      DX_RIGHTUP);
         }
 
-        if (check_target(node->x + node->y * MAPX - 1 + MAPX) && check_target(node->x + node->y * MAPX - 1) &&
-            check_target(node->x + node->y * MAPX + MAPX)) {
+        if (check_target(XY2M(node->x, node->y) - 1 + MAPX) && check_target(XY2M(node->x, node->y) - 1) &&
+            check_target(XY2M(node->x, node->y) + MAPX)) {
             add_node(node->x - 1, node->y + 1, DX_LEFTDOWN, node->cost + 3 + drv_turncount(node->cdir, DX_LEFTDOWN),
                      DX_LEFTDOWN);
         }
 
-        if (check_target(node->x + node->y * MAPX - 1 - MAPX) && check_target(node->x + node->y * MAPX - 1) &&
-            check_target(node->x + node->y * MAPX - MAPX)) {
+        if (check_target(XY2M(node->x, node->y) - 1 - MAPX) && check_target(XY2M(node->x, node->y) - 1) &&
+            check_target(XY2M(node->x, node->y) - MAPX)) {
             add_node(node->x - 1, node->y - 1, DX_LEFTUP, node->cost + 3 + drv_turncount(node->cdir, DX_LEFTUP),
                      DX_LEFTUP);
         }
     } else {
-        if (check_target(node->x + node->y * MAPX + 1)) {
+        if (check_target(XY2M(node->x, node->y) + 1)) {
             add_node(node->x + 1, node->y, node->dir, node->cost + 2 + drv_turncount(node->cdir, DX_RIGHT), DX_RIGHT);
         }
-        if (check_target(node->x + node->y * MAPX - 1)) {
+        if (check_target(XY2M(node->x, node->y) - 1)) {
             add_node(node->x - 1, node->y, node->dir, node->cost + 2 + drv_turncount(node->cdir, DX_LEFT), DX_LEFT);
         }
-        if (check_target(node->x + node->y * MAPX + MAPX)) {
+        if (check_target(XY2M(node->x, node->y) + MAPX)) {
             add_node(node->x, node->y + 1, node->dir, node->cost + 2 + drv_turncount(node->cdir, DX_DOWN), DX_DOWN);
         }
-        if (check_target(node->x + node->y * MAPX - MAPX)) {
+        if (check_target(XY2M(node->x, node->y) - MAPX)) {
             add_node(node->x, node->y - 1, node->dir, node->cost + 2 + drv_turncount(node->cdir, DX_UP), DX_UP);
         }
 
-        if (check_target(node->x + node->y * MAPX + 1 + MAPX) && check_target(node->x + node->y * MAPX + 1) &&
-            check_target(node->x + node->y * MAPX + MAPX)) {
+        if (check_target(XY2M(node->x, node->y) + 1 + MAPX) && check_target(XY2M(node->x, node->y) + 1) &&
+            check_target(XY2M(node->x, node->y) + MAPX)) {
             add_node(node->x + 1, node->y + 1, node->dir, node->cost + 3 + drv_turncount(node->cdir, DX_RIGHTDOWN),
                      DX_RIGHTDOWN);
         }
 
-        if (check_target(node->x + node->y * MAPX + 1 - MAPX) && check_target(node->x + node->y * MAPX + 1) &&
-            check_target(node->x + node->y * MAPX - MAPX)) {
+        if (check_target(XY2M(node->x, node->y) + 1 - MAPX) && check_target(XY2M(node->x, node->y) + 1) &&
+            check_target(XY2M(node->x, node->y) - MAPX)) {
             add_node(node->x + 1, node->y - 1, node->dir, node->cost + 3 + drv_turncount(node->cdir, DX_RIGHTUP),
                      DX_RIGHTUP);
         }
 
-        if (check_target(node->x + node->y * MAPX - 1 + MAPX) && check_target(node->x + node->y * MAPX - 1) &&
-            check_target(node->x + node->y * MAPX + MAPX)) {
+        if (check_target(XY2M(node->x, node->y) - 1 + MAPX) && check_target(XY2M(node->x, node->y) - 1) &&
+            check_target(XY2M(node->x, node->y) + MAPX)) {
             add_node(node->x - 1, node->y + 1, node->dir, node->cost + 3 + drv_turncount(node->cdir, DX_LEFTDOWN),
                      DX_LEFTDOWN);
         }
 
-        if (check_target(node->x + node->y * MAPX - 1 - MAPX) && check_target(node->x + node->y * MAPX - 1) &&
-            check_target(node->x + node->y * MAPX - MAPX)) {
+        if (check_target(XY2M(node->x, node->y) - 1 - MAPX) && check_target(XY2M(node->x, node->y) - 1) &&
+            check_target(XY2M(node->x, node->y) - MAPX)) {
             add_node(node->x - 1, node->y - 1, node->dir, node->cost + 3 + drv_turncount(node->cdir, DX_LEFTUP),
                      DX_LEFTUP);
         }
@@ -255,7 +255,7 @@ int Pathfinder::astar(int fx, int fy, int cdir)
     node->cdir = cdir;
 
     ngo_ = node;
-    nmap_[fx + fy * MAPX] = node;
+    nmap_[XY2M(fx, fy)] = node;
 
     while (ngo_ && !failed_) {
         // get first node in go list
@@ -287,12 +287,12 @@ int Pathfinder::astar(int fx, int fy, int cdir)
 
 bool Pathfinder::is_bad_target(int x, int y) const
 {
-    return bad_[x + y * MAPX] > (unsigned int)globals()->ticker;
+    return bad_[XY2M(x, y)] > (unsigned int)globals()->ticker;
 }
 
 void Pathfinder::add_bad_target(int x, int y)
 {
-    bad_[x + y * MAPX] = globals()->ticker + 1;
+    bad_[XY2M(x, y)] = globals()->ticker + 1;
 }
 
 int Pathfinder::find(Character c, int x1, int y1, int flag, int x2, int y2)
@@ -338,7 +338,7 @@ int Pathfinder::find(Character c, int x1, int y1, int flag, int x2, int y2)
     ty2_ = y2;
     mode_ = flag;
 
-    if (flag == 0 && !check_target(tx1_ + ty1_ * MAPX)) {
+    if (flag == 0 && !check_target(XY2M(tx1_, ty1_))) {
         return -1;
     }
 
@@ -358,7 +358,7 @@ int Pathfinder::find(Character c, int x1, int y1, int flag, int x2, int y2)
     tmp = astar(c->x, c->y, c->dir);
 
     for (n = 0; n < maxnode_; n++) {
-        nmap_[nodes_[n].x + nodes_[n].y * MAPX] = NULL;
+        nmap_[XY2M(nodes_[n].x, nodes_[n].y)] = NULL;
     }
 
     ngo_ = NULL;

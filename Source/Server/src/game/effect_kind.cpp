@@ -42,7 +42,7 @@ static int is_beam(int in)
 /* the tile a map effect is on (FXD_X, FXD_Y) */
 static Tile fx_tile(Effect fx)
 {
-    return Tile(fx.data(FXD_X) + fx.data(FXD_Y) * MAPX);
+    return Tile::at(fx.data(FXD_X), fx.data(FXD_Y));
 }
 
 /* ---- what each effect type does every tick ---- */

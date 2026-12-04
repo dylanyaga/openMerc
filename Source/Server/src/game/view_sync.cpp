@@ -968,7 +968,7 @@ void ViewSync::update_complete(Connection &c)
         do_all = 1;
     }
 
-    for (n = YSCUT * TILEX + XSCUT, m = xs + ys * MAPX, y = ys; y < ye;
+    for (n = YSCUT * TILEX + XSCUT, m = XY2M(xs, ys), y = ys; y < ye;
          y++, m += MAPX - TILEX + XSCUT + XECUT, n += XSCUT + XECUT) {
         for (x = xs; x < xe; x++, n++, m++) {
             // above the map's first row or below its last there is nothing to compare
@@ -1223,7 +1223,7 @@ void ViewSync::update_fast(Connection &c)
         do_all = 1;
     }
 
-    for (n = YSCUTF * TILEX + XSCUTF, m = xs + ys * MAPX, y = ys; y < ye;
+    for (n = YSCUTF * TILEX + XSCUTF, m = XY2M(xs, ys), y = ys; y < ye;
          y++, m += MAPX - TILEX + XSCUTF + XECUTF, n += XSCUTF + XECUTF) {
         for (x = xs; x < xe; x++, n++, m++) {
             // above the map's first row or below its last there is nothing to compare

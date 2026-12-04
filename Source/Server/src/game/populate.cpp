@@ -654,14 +654,14 @@ void Populator::reset_item(int n)
                 // do we need to copy more ? !!!
                 Item(in).rec() = tmp;
             } else {
-                Tile(Item(in)->x + Item(in)->y * MAPX)->it = 0;
+                Tile::at(Item(in)->x, Item(in)->y)->it = 0;
                 Item(in)->used = USE_EMPTY;
-                Tile(Item(in)->x + Item(in)->y * MAPX)->fsprite = ItemTemplate(n)->sprite[0];
+                Tile::at(Item(in)->x, Item(in)->y)->fsprite = ItemTemplate(n)->sprite[0];
                 if (ItemTemplate(n)->flags & IF_MOVEBLOCK) {
-                    Tile(Item(in)->x + Item(in)->y * MAPX)->flags |= MF_MOVEBLOCK;
+                    Tile::at(Item(in)->x, Item(in)->y)->flags |= MF_MOVEBLOCK;
                 }
                 if (ItemTemplate(n)->flags & IF_SIGHTBLOCK) {
-                    Tile(Item(in)->x + Item(in)->y * MAPX)->flags |= MF_SIGHTBLOCK;
+                    Tile::at(Item(in)->x, Item(in)->y)->flags |= MF_SIGHTBLOCK;
                 }
             }
         }
@@ -745,7 +745,7 @@ void Populator::wipe(void)
             continue;
         }
         if (Item(n)->used == USE_ACTIVE) {
-            Tile(Item(n)->x + Item(n)->y * MAPX)->it = 0;
+            Tile::at(Item(n)->x, Item(n)->y)->it = 0;
         }
         Item(n)->used = USE_EMPTY;
     }
@@ -866,7 +866,7 @@ void Populator::remove(void)
             continue;
         }
         /* what the effect drew on its tile (or blocked) goes with it */
-        m = fx.data[FXD_X] + fx.data[FXD_Y] * MAPX;
+        m = XY2M(fx.data[FXD_X], fx.data[FXD_Y]);
         if (m >= 0 && m < MAPX * MAPY) {
             if (fx.type == FX_TOMB || (fx.type == FX_RESPAWNMIST && fx.duration < 9)) {
                 Tile(m)->flags &= ~MF_MOVEBLOCK;
@@ -904,7 +904,7 @@ void Populator::remove(void)
             continue; // part of the built world
         }
         if (it->used == USE_ACTIVE && !it->carried && it->x > 0 && it->x < MAPX && it->y > 0 && it->y < MAPY) {
-            m = it->x + it->y * MAPX;
+            m = XY2M(it->x, it->y);
             if (Tile(m)->it == (unsigned int)n) {
                 if (it->light[it->active ? 1 : 0]) {
                     game().map.add_light(it->x, it->y, -it->light[it->active ? 1 : 0]);

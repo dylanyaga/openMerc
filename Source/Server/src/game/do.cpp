@@ -282,7 +282,7 @@ void Character::say(char *text) const
         return;
     }
 
-    m = cn->x + cn->y * MAPX;
+    m = XY2M(cn->x, cn->y);
     if (Tile(m).has(MF_UWATER)) {
         for (n = 0; n < MAXSPELL; n++) {
             if ((in = cn->spell[n]) != 0 && Item(in)->temp == IT_GREENPILL) {

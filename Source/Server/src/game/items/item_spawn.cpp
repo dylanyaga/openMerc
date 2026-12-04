@@ -42,8 +42,7 @@ static int use_crystal_sub(Item it)
     group = it->data[IDD_CRYSTAL_GROUP];
 
     for (n = 1, cnt = 0; n < MAXCHARS; n++) {
-        if (Character(n)->used == USE_ACTIVE && !(Character(n)->flags & CF_BODY) &&
-            Character(n)->data[CHD_GROUP] == group) {
+        if (Character(n)->used == USE_ACTIVE && !Character(n).is_body() && Character(n)->data[CHD_GROUP] == group) {
             base = Character(n)->data[0];
             if (base > 99) {
                 base = 99;
@@ -370,8 +369,7 @@ int SkullKind::use(Character c, Item it) const
     }
 
     for (n = 1, cnt = 0; n < MAXCHARS; n++) {
-        if (Character(n)->used == USE_ACTIVE && !(Character(n)->flags & CF_BODY) &&
-            Character(n).data(CHD_GROUP) == group) {
+        if (Character(n)->used == USE_ACTIVE && !Character(n).is_body() && Character(n).data(CHD_GROUP) == group) {
             cnt++;
         }
     }
@@ -425,7 +423,7 @@ int GraveKind::use(Character c, Item it) const
     // get previously spawned character
     cc = it.data(IDD_GRAVE_SPAWNED);
     // still alive? then don't spawn new one
-    if (Character(cc).data(0) == it.nr() && !(Character(cc)->flags & CF_BODY) && Character(cc)->used) {
+    if (Character(cc).data(0) == it.nr() && !Character(cc).is_body() && Character(cc)->used) {
         return 1;
     }
 

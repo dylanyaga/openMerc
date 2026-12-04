@@ -338,7 +338,7 @@ int Character::go_attack(Character co) const
         return -1;
     }
 
-    if (co->used != USE_ACTIVE || cn.sees(co) == 0 || cn == co || (co->flags & CF_BODY) || (co->flags & CF_STONED)) {
+    if (co->used != USE_ACTIVE || cn.sees(co) == 0 || cn == co || co.is_body() || co.has(CF_STONED)) {
         return -1;
     }
 

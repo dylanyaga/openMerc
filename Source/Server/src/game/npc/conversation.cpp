@@ -1434,7 +1434,7 @@ void Conversation::answer_attack(Character npc, Character speaker, const char *t
             if (Character(n)->used != USE_ACTIVE) {
                 continue;
             }
-            if (Character(n)->flags & CF_BODY) {
+            if (Character(n).is_body()) {
                 continue;
             }
             if (!strcasecmp(Character(n)->name, name)) {
@@ -1495,7 +1495,7 @@ void Conversation::answer_health(Character npc, Character speaker, const char *t
 
 void Conversation::answer_shop(Character npc, Character speaker, const char *text, int nr)
 {
-    if (npc->flags & CF_MERCHANT) {
+    if (npc.has(CF_MERCHANT)) {
         npc.speak("Hold down ALT and right click on me to buy or sell, %s.", speaker->name);
     } else {
         npc.speak("I'm not a merchant, %s.", speaker->name);

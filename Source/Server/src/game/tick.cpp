@@ -45,7 +45,7 @@ void Character::stone_companion(int mode) const
     Character cn = *this;
     int co;
 
-    if (!(cn->flags & CF_PLAYER)) {
+    if (!cn.is_player()) {
         return;
     }
     if (!(co = cn->data[CHD_COMPANION])) {
@@ -74,12 +74,12 @@ static void connection_tick(Connection &c)
     if (c.state == LoginState::normal) {
         cn = c.usnr;
 
-        if (cn && Character(cn)->data[CHD_LAG] && (Character(cn)->flags & CF_PLAYER)) {
-            if (c.ltick > c.rtick + Character(cn)->data[CHD_LAG] && !(Character(cn)->flags & CF_STONED)) {
+        if (cn && Character(cn)->data[CHD_LAG] && Character(cn).is_player()) {
+            if (c.ltick > c.rtick + Character(cn)->data[CHD_LAG] && !Character(cn).has(CF_STONED)) {
                 chlog(cn, "Turned to stone due to lag (%.2fs)", (c.ltick - c.rtick) / 18.0);
                 Character(cn)->flags |= CF_STONED;
                 Character(cn).stone_companion(1);
-            } else if (c.ltick < c.rtick + Character(cn)->data[CHD_LAG] - TICKS && (Character(cn)->flags & CF_STONED)) {
+            } else if (c.ltick < c.rtick + Character(cn)->data[CHD_LAG] - TICKS && Character(cn).has(CF_STONED)) {
                 chlog(cn, "Unstoned, lag is gone");
                 Character(cn)->flags &= ~CF_STONED;
                 Character(cn).stone_companion(0);
@@ -149,7 +149,7 @@ int Character::check_sanity() const
         }
     }
 
-    if ((cn->flags & CF_STONED) && !(cn->flags & CF_PLAYER)) {
+    if (cn.has(CF_STONED) && !cn.is_player()) {
         int co;
 
         if (!(co = cn->data[CHD_MASTER]) || !Character(co).active()) {
@@ -199,7 +199,7 @@ void Character::check_expiry() const
 int Character::group_active() const
 {
     Character cn = *this;
-    if ((cn->flags & (CF_PLAYER | CF_USURP | CF_NOSLEEP)) && cn->used == USE_ACTIVE) {
+    if (cn.has(CF_PLAYER | CF_USURP | CF_NOSLEEP) && cn->used == USE_ACTIVE) {
         return 1;
     }
 
@@ -345,7 +345,7 @@ void Game::tick_characters(int hour)
         }
         cnt++;
 
-        if (Character(n)->flags & CF_UPDATE) {
+        if (Character(n).has(CF_UPDATE)) {
             Character(n).recompute();
             Character(n)->flags &= ~CF_UPDATE;
         }
@@ -353,8 +353,8 @@ void Game::tick_characters(int hour)
         if (Character(n)->used == USE_NONACTIVE && (n & 1023) == (globals()->ticker & 1023)) {
             Character(n).check_expiry();
         }
-        if (Character(n)->flags & CF_BODY) {
-            if (!(Character(n)->flags & CF_PLAYER) && Character(n)->data[CHD_BODY_AGE]++ > TICKS * 60 * 30) {
+        if (Character(n).is_body()) {
+            if (!Character(n).is_player() && Character(n)->data[CHD_BODY_AGE]++ > TICKS * 60 * 30) {
                 chlog(n, "removing lost body");
                 Character(n).destroy_items();
                 Character(n)->used = USE_EMPTY;
@@ -379,16 +379,16 @@ void Game::tick_characters(int hour)
             }
             Character(n)->current_online_time++;
             Character(n)->total_online_time++;
-            if (Character(n)->flags & (CF_PLAYER | CF_USURP)) {
+            if (Character(n).has(CF_PLAYER | CF_USURP)) {
                 globals()->total_online_time++;
                 globals()->online_per_hour[hour]++;
-                if ((Character(n)->flags & CF_PLAYER) && Character(n)->data[CHD_SAYCOUNT] > 0) {
+                if (Character(n).is_player() && Character(n)->data[CHD_SAYCOUNT] > 0) {
                     Character(n)->data[CHD_SAYCOUNT]--;
                 }
-                if ((Character(n)->flags & CF_PLAYER) && Character(n)->data[CHD_BADWORDS] > 0) {
+                if (Character(n).is_player() && Character(n)->data[CHD_BADWORDS] > 0) {
                     Character(n)->data[CHD_BADWORDS]--;
                 }
-                if ((Character(n)->flags & CF_PLAYER) && !(Character(n)->flags & CF_INVISIBLE)) {
+                if (Character(n).is_player() && !Character(n).is_invisible()) {
                     plon++;
                 }
             }

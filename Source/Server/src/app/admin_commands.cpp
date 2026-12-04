@@ -42,7 +42,7 @@ int admin_reset_password(const char *name, std::string &msg)
     int cn;
 
     for (cn = 1; cn < MAXCHARS; cn++) {
-        if (Character(cn)->used && (Character(cn)->flags & CF_PLAYER) && strcasecmp(Character(cn)->name, name) == 0) {
+        if (Character(cn)->used && Character(cn).is_player() && strcasecmp(Character(cn)->name, name) == 0) {
             break;
         }
     }
@@ -277,7 +277,7 @@ static std::string world_counts(void)
     for (int n = 1; n < MAXCHARS; n++) {
         if (Character(n)->used != USE_EMPTY) {
             chars++;
-            players += (Character(n)->flags & CF_PLAYER) && !(Character(n)->flags & CF_BODY);
+            players += Character(n).is_player() && !Character(n).is_body();
         }
     }
     for (int n = 1; n < MAXITEM; n++) {

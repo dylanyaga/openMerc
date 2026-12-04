@@ -146,7 +146,7 @@ static void solved_pentagram(Character cn, int in)
         if (Character(n)->used == USE_EMPTY) {
             continue;
         }
-        if (!(Character(n)->flags & (CF_PLAYER | CF_USURP))) {
+        if (!Character(n).has(CF_PLAYER | CF_USURP)) {
             continue;
         }
 
@@ -190,7 +190,7 @@ int PentagramKind::use(Character c, Item it) const
         } else {
             for (m = 1; m < 4; m++) {
                 if ((co = it.data(m)) == 0 || Character(co).data(0) != it.nr() || Character(co)->used == USE_EMPTY ||
-                    (Character(co)->flags & CF_BODY)) {
+                    Character(co).is_body()) {
                     it.set_data(m, spawn_penta_enemy(it.nr()));
                 }
             }
@@ -306,7 +306,7 @@ int PentagramKind::use(Character c, Item it) const
 
     for (m = 1; m < 4; m++) {
         if ((co = it.data(m)) == 0 || Character(co).data(0) != it.nr() || Character(co)->used == USE_EMPTY ||
-            (Character(co)->flags & CF_BODY)) {
+            Character(co).is_body()) {
             it.set_data(m, spawn_penta_enemy(it.nr()));
         }
     }
@@ -340,7 +340,7 @@ void pentagram(int in)
 
     for (n = 1; n < 4; n++) {
         if ((cn = Item(in)->data[n]) == 0 || Character(cn)->data[0] != in || Character(cn)->used == USE_EMPTY ||
-            (Character(cn)->flags & CF_BODY)) {
+            Character(cn).is_body()) {
             Item(in)->data[n] = spawn_penta_enemy(in);
             break;
         }

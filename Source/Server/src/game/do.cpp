@@ -72,28 +72,28 @@ void Character::shout(char *text) const
         return;
     }
 
-    if (cn->flags & CF_SHUTUP) {
+    if (cn.has(CF_SHUTUP)) {
         cn.log(0, "You try to shout, but you only produce a croaking sound.\n");
         return;
     }
 
     cn->a_end -= 50000;
 
-    if (cn->flags & CF_INVISIBLE) {
+    if (cn.is_invisible()) {
         sprintf(buf, "Somebody shouts: \"%.200s\"\n", text);
     } else {
         sprintf(buf, "%.30s shouts: \"%.200s\"\n", cn->name, text);
     }
 
     for (n = 1; n < MAXCHARS; n++) {
-        if (((Character(n)->flags & (CF_PLAYER | CF_USURP)) || Character(n)->temp == CT_LGUARD) &&
+        if ((Character(n).has(CF_PLAYER | CF_USURP) || Character(n)->temp == CT_LGUARD) &&
             Character(n)->used == USE_ACTIVE &&
-            ((!(Character(n)->flags & CF_NOSHOUT) && !cn.ignored_by(Character(n), 0)) || (cn->flags & CF_GOD))) {
+            ((!Character(n).has(CF_NOSHOUT) && !cn.ignored_by(Character(n), 0)) || cn.is_god())) {
             Character(n).log(3, "%s", buf);
         }
     }
 
-    if (cn->flags & (CF_PLAYER)) {
+    if (cn.is_player()) {
         chlog(cn.nr(), "Shouts \"%s\"", text);
     }
 }
@@ -191,7 +191,7 @@ static int is_god_password(const char *text)
 void Character::player_analyser(char *text) const
 {
     Character cn = *this;
-    if (cn->flags & CF_SHUTUP) {
+    if (cn.has(CF_SHUTUP)) {
         return;
     }
 
@@ -214,11 +214,11 @@ void Character::say(char *text) const
     const char *ptr;
     int n, m, in;
 
-    if (cn->flags & CF_PLAYER) {
+    if (cn.is_player()) {
         cn.player_analyser(text);
     }
 
-    if ((cn->flags & CF_PLAYER) && *text != '|') {
+    if (cn.is_player() && *text != '|') {
         cn->data[CHD_SAYCOUNT] += CNTSAY;
         if (cn->data[CHD_SAYCOUNT] > MAXSAY) {
             cn.log(0, "Oops, you're a bit too fast for me!\n");
@@ -277,7 +277,7 @@ void Character::say(char *text) const
 
     ptr = text;
 
-    if (cn->flags & CF_SHUTUP) {
+    if (cn.has(CF_SHUTUP)) {
         cn.log(0, "You try to say something, but you only produce a croaking sound.\n");
         return;
     }
@@ -318,7 +318,7 @@ void Character::say(char *text) const
     }
 
     /* CS, 991113: Enable selective seeing of an invisible players' name */
-    if (cn->flags & (CF_PLAYER | CF_USURP)) {
+    if (cn.has(CF_PLAYER | CF_USURP)) {
         game().map.area_say(Character(cn), cn->x, cn->y, ptr);
     } else {
         game().map.area_log(Character(), Character(), cn->x, cn->y, 1, "%.30s: \"%.300s\"\n", cn->name, ptr);
@@ -330,7 +330,7 @@ void Character::say(char *text) const
         }
         chlog(cn.nr(), "Punished for trying to fake another character");
     }
-    if (cn->flags & (CF_PLAYER | CF_USURP)) {
+    if (cn.has(CF_PLAYER | CF_USURP)) {
         chlog(cn.nr(), "Says \"%s\" %s", text, ptr != text ? ptr : "");
     }
 
@@ -373,7 +373,7 @@ void Character::speak(const char *format, ...) const
 
     process_options(cn, buf);
 
-    if (cn->flags & (CF_PLAYER)) {
+    if (cn.is_player()) {
         game().map.area_log(Character(), Character(), cn->x, cn->y, 3, "%.30s: \"%.300s\"\n", cn->name, buf);
     } else {
         game().map.area_log(Character(), Character(), cn->x, cn->y, 1, "%.30s: \"%.300s\"\n", cn->name, buf);
@@ -396,7 +396,7 @@ void Character::tell_last_seen(char *cco) const
     }
 
     // numeric only for deities
-    if (isdigit(*cco) && ((cn->flags & (CF_IMP | CF_GOD | CF_USURP)) == 0)) {
+    if (isdigit(*cco) && (cn.has(CF_IMP | CF_GOD | CF_USURP) == 0)) {
         co = Character();
     } else {
         co = Character(cn.char_from_arg(cco));
@@ -412,12 +412,12 @@ void Character::tell_last_seen(char *cco) const
         return;
     }
 
-    if (!(cn->flags & CF_GOD) && (co->flags & CF_GOD)) {
+    if (!cn.is_god() && co.is_god()) {
         cn.log(0, "No one knows when the gods where last seen.\n");
         return;
     }
 
-    if (cn->flags & (CF_IMP | CF_GOD)) {
+    if (cn.has(CF_IMP | CF_GOD)) {
         time_t last, now;
         struct tm tlast, tnow, *tmp;
 
@@ -434,7 +434,7 @@ void Character::tell_last_seen(char *cco) const
                tlast.tm_sec, tnow.tm_year + 1900, tnow.tm_mon + 1, tnow.tm_mday, tnow.tm_hour, tnow.tm_min,
                tnow.tm_sec);
 
-        if (co->used == USE_ACTIVE && !(co->flags & CF_INVISIBLE)) {
+        if (co->used == USE_ACTIVE && !co.is_invisible()) {
             cn.log(2, "PS: %s is online right now!\n", co->name);
         }
 
@@ -466,7 +466,7 @@ void Character::toggle_spellignore() const
 {
     Character cn = *this;
     cn->flags ^= CF_SPELLIGNORE;
-    if (cn->flags & CF_SPELLIGNORE) {
+    if (cn.is_ignoring_spells()) {
         cn.log(1, "Now ignoring spell attacks.\n");
     } else {
         cn.log(1, "Now reacting to spell attacks.\n");

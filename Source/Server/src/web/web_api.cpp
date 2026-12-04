@@ -87,7 +87,7 @@ const char *racename(int kin)
 /* "active" as the lists show it: online and not hidden */
 bool shown_active(int cn)
 {
-    return Character(cn)->used == USE_ACTIVE && !(Character(cn)->flags & (CF_INVISIBLE | CF_NOWHO));
+    return Character(cn)->used == USE_ACTIVE && !Character(cn).has(CF_INVISIBLE | CF_NOWHO);
 }
 
 /* one entry of a player list; <extra> = more "key": value pairs */
@@ -266,7 +266,7 @@ ApiReply dtop(int srank)
 
 ApiReply char_page(int cn)
 {
-    if (cn <= 0 || cn >= MAXCHARS || !(Character(cn)->flags & CF_PLAYER)) {
+    if (cn <= 0 || cn >= MAXCHARS || !Character(cn).is_player()) {
         return ApiReply{404, "{\"error\":\"no such player\"}"};
     }
     const struct character &c = Character(cn).rec();

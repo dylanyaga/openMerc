@@ -246,7 +246,7 @@ void Character::destroy_items() const
             Item(in)->used = USE_EMPTY;
         }
     }
-    if (cn->flags & CF_PLAYER) {
+    if (cn.is_player()) {
         for (n = 0; n < MAXDEPOT; n++) {
             if ((in = cn->depot[n]) != 0) {
                 cn->depot[n] = 0;

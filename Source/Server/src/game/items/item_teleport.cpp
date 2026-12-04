@@ -77,7 +77,7 @@ int Character::use_labtransfer(int nr, int exp) const
 
     for (y = 159; y < 179; y++) {
         for (x = 164; x <= 184; x++) {
-            if ((co = Tile(x + y * MAPX)->ch) && (Character(co)->flags & (CF_PLAYER | CF_LABKEEPER))) {
+            if ((co = Tile(x + y * MAPX)->ch) && Character(co).has(CF_PLAYER | CF_LABKEEPER)) {
                 cn.log(0, "Sorry, the area is still busy. %s is there.\n", Character(co)->name);
                 chlog(cn.nr(), "Sorry, the area is still busy. %s is there", Character(co)->name);
                 return 0;
@@ -457,7 +457,7 @@ int MagicPortalKind::use(Character c, Item it) const
     if (c->kindred & KIN_PURPLE) {
         c->temple_x = c->tavern_x = 558;
         c->temple_y = c->tavern_y = 542;
-    } else if (c->flags & CF_STAFF) {
+    } else if (c.is_staff()) {
         c->temple_x = c->tavern_x = 813;
         c->temple_y = c->tavern_y = 165;
     } else {

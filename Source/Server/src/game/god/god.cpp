@@ -82,13 +82,13 @@ void god_goto(Character cn, Character co, const char *cx, const char *cy)
     if (!*cy) // GOTO to a character
     {
         int who = dbatoi(cx);
-        if (!Character(who).sane() || ((Character(who)->flags & CF_GOD) && !(cn->flags & CF_GOD))) {
+        if (!Character(who).sane() || (Character(who).is_god() && !cn.is_god())) {
             cn.log(0, "Bad character: %s!\n", cx);
             return;
         } else if (co.transfer_to(Character(who)->x, Character(who)->y)) {
             chlog(cn.nr(), "IMP: transferred %s to %s (%s).", co->name, Character(who)->name,
                   get_area_m(Character(who)->x, Character(who)->y, 0));
-            if (!(co->flags & CF_INVISIBLE)) {
+            if (!co.is_invisible()) {
                 fx_add_effect(FX_TELEPORTMIST, 0, xo, yo, 0);
                 fx_add_effect(FX_TELEPORTMIST, 0, co->x, co->y, 0);
             }
@@ -118,7 +118,7 @@ void god_goto(Character cn, Character co, const char *cx, const char *cy)
         }
         if (co.transfer_to(x, y)) {
             chlog(cn.nr(), "IMP: transferred %s to %d,%d (%s).", co->name, x, y, get_area_m(x, y, 0));
-            if (!(co->flags & CF_INVISIBLE)) {
+            if (!co.is_invisible()) {
                 fx_add_effect(FX_TELEPORTMIST, 0, xo, yo, 0);
                 fx_add_effect(FX_TELEPORTMIST, 0, co->x, co->y, 0);
             }
@@ -147,7 +147,7 @@ void god_info(Character cn, Character co)
         return;
     }
 
-    if ((co->flags & CF_GOD) && !(cn->flags & CF_GOD)) {
+    if (co.is_god() && !cn.is_god()) {
         cn.log(0, "Access denied.\n");
         return;
     }
@@ -161,8 +161,7 @@ void god_info(Character cn, Character co)
     }
     pos_x = co->x;
     pos_y = co->y;
-    if (!cn.is_imp() && !cn.is_usurp() &&
-        ((co->flags & (CF_INVISIBLE | CF_NOWHO)) && co.invis_level() > cn.invis_level())) {
+    if (!cn.is_imp() && !cn.is_usurp() && (co.has(CF_INVISIBLE | CF_NOWHO) && co.invis_level() > cn.invis_level())) {
         pos_x = pos_y = 0;
     }
     if (pos_x != 0 || pos_y != 0) {
@@ -337,8 +336,8 @@ void god_who(Character cn)
                 continue;
             }
             font = 0; // Invisible chars are red for highers
-        } else if (Character(n)->flags & CF_NOWHO) {
-            if (!(cn->flags & (CF_IMP | CF_GOD))) {
+        } else if (Character(n).has(CF_NOWHO)) {
+            if (!cn.has(CF_IMP | CF_GOD)) {
                 continue;
             }
             // only imps below this point
@@ -352,28 +351,28 @@ void god_who(Character cn)
         players++;
 
         showarea = 1;
-        if ((Character(n)->flags & CF_GOD) && !(cn->flags & CF_GOD)) {
+        if (Character(n).is_god() && !cn.is_god()) {
             showarea = 0;
         }
-        if ((Character(n)->kindred & KIN_PURPLE) && !(cn->flags & (CF_GOD | CF_IMP | CF_USURP))) {
+        if ((Character(n)->kindred & KIN_PURPLE) && !cn.has(CF_GOD | CF_IMP | CF_USURP)) {
             showarea = 0;
         }
 
         cn.log(font, "%4d: %-10.10s%c%c%c %-8.8s %.18s\n", n, Character(n)->name, Character(n).is_purple() ? '*' : ' ',
-               (Character(n)->flags & CF_POH) ? '+' : ' ', (Character(n)->flags & CF_POH_LEADER) ? '+' : ' ',
+               Character(n).has(CF_POH) ? '+' : ' ', Character(n).has(CF_POH_LEADER) ? '+' : ' ',
                int2str(Character(n)->points_tot), !showarea ? "--------" : Character(n).area_name(0));
     }
     /* list player's GC and thralls, if any */
     for (n = 1; n < MAXCHARS; n++) {
-        if (Character(n)->flags & (CF_PLAYER)) {
+        if (Character(n).is_player()) {
             continue;
         }
         if (Character(n)->data[CHD_MASTER] != cn.nr()) {
             continue;
         }
         cn.log(3, "%.5s %-10.10s%c%c%c %.23s\n", who_rank_name[Character(n).rank()], Character(n)->name,
-               Character(n).is_purple() ? '*' : ' ', (Character(n)->flags & CF_POH) ? '+' : ' ',
-               (Character(n)->flags & CF_POH_LEADER) ? '+' : ' ', Character(n).area_name(0));
+               Character(n).is_purple() ? '*' : ' ', Character(n).has(CF_POH) ? '+' : ' ',
+               Character(n).has(CF_POH_LEADER) ? '+' : ' ', Character(n).area_name(0));
     }
     cn.log(3, "-----------------------------------------------\n");
     cn.log(1, "%3d player%s online.\n", players, (players > 1) ? "s" : "");
@@ -398,15 +397,15 @@ void god_implist(Character cn)
         players++;
 
         showarea = 1;
-        if ((Character(n)->flags & CF_GOD) && !(cn->flags & CF_GOD)) {
+        if (Character(n).is_god() && !cn.is_god()) {
             showarea = 0;
         }
-        if ((Character(n)->kindred & KIN_PURPLE) && !(cn->flags & (CF_GOD | CF_IMP | CF_USURP))) {
+        if ((Character(n)->kindred & KIN_PURPLE) && !cn.has(CF_GOD | CF_IMP | CF_USURP)) {
             showarea = 0;
         }
 
         cn.log(1, "%4d: %-10.10s%c%c%c %-8.8s %.18s\n", n, Character(n)->name, Character(n).is_purple() ? '*' : ' ',
-               (Character(n)->flags & CF_POH) ? '+' : ' ', (Character(n)->flags & CF_POH_LEADER) ? '+' : ' ',
+               Character(n).has(CF_POH) ? '+' : ' ', Character(n).has(CF_POH_LEADER) ? '+' : ' ',
                int2str(Character(n)->points_tot), !showarea ? "--------" : Character(n).area_name(0));
     }
     cn.log(3, "-----------------------------------------------\n");
@@ -421,10 +420,10 @@ void user_who(Character cn)
     players = 0;
     /* list players */
     for (n = 1; n < MAXCHARS; n++) {
-        if (!(Character(n)->flags & (CF_PLAYER))) {
+        if (!Character(n).is_player()) {
             continue;
         }
-        if (Character(n)->used != USE_ACTIVE || (Character(n)->flags & (CF_INVISIBLE | CF_NOWHO))) {
+        if (Character(n)->used != USE_ACTIVE || Character(n).has(CF_INVISIBLE | CF_NOWHO)) {
             continue;
         }
         players++;
@@ -432,16 +431,16 @@ void user_who(Character cn)
         font = (Character(n).is_staff() || Character(n).is_god()) ? 2 : 1;
 
         showarea = 1;
-        if ((Character(n)->flags & CF_GOD) && !(cn->flags & CF_GOD)) {
+        if (Character(n).is_god() && !cn.is_god()) {
             showarea = 0;
         }
-        if ((Character(n)->kindred & KIN_PURPLE) && !(cn->flags & (CF_GOD | CF_IMP | CF_USURP))) {
+        if ((Character(n)->kindred & KIN_PURPLE) && !cn.has(CF_GOD | CF_IMP | CF_USURP)) {
             showarea = 0;
         }
 
         cn.log(font, "%.5s %-10.10s%c%c%c %.23s\n", who_rank_name[Character(n).rank()], Character(n)->name,
-               Character(n).is_purple() ? '*' : ' ', (Character(n)->flags & CF_POH) ? '+' : ' ',
-               (Character(n)->flags & CF_POH_LEADER) ? '+' : ' ', !showarea ? "--------" : Character(n).area_name(0));
+               Character(n).is_purple() ? '*' : ' ', Character(n).has(CF_POH) ? '+' : ' ',
+               Character(n).has(CF_POH_LEADER) ? '+' : ' ', !showarea ? "--------" : Character(n).area_name(0));
     }
     if ((gc = cn->data[CHD_COMPANION]) && Character(gc).sane()) {
         cn.log(3, "%4d: %-10.10s@ %-8.8s %.20s\n", gc, Character(gc)->name, int2str(Character(gc)->points_tot),
@@ -512,7 +511,7 @@ static int find_next_char(int startcn, char *spec1, char *spec2)
 
 static int invis(int looker, int target)
 {
-    if (!(Character(target)->flags & CF_INVISIBLE)) {
+    if (!Character(target).is_invisible()) {
         return 0;
     }
     if (Character(looker).invis_level() >= Character(target).invis_level()) {
@@ -541,7 +540,7 @@ void god_summon(Character cn, char *spec1, char *spec2, char *spec3)
             cn.log(0, "No such character.\n");
             return;
         }
-        if (Character(co)->flags & CF_BODY) // dead character
+        if (Character(co).is_body()) // dead character
         {
             cn.log(0, "Character recently deceased; try %d.\n", Character(co)->data[CHD_CORPSEOWNER]);
             return;
@@ -575,7 +574,7 @@ void god_summon(Character cn, char *spec1, char *spec2, char *spec3)
             if (co == cn.nr()) {
                 continue; // ignore self
             }
-            if (Character(co)->flags & CF_BODY) {
+            if (Character(co).is_body()) {
                 continue; // ignore bodies
             }
             if (Character(co).is_player() && !Character(co).active()) {
@@ -674,7 +673,7 @@ void god_mirror(Character cn, char *spec1, char *spec2)
         cn.log(0, "No such character.\n");
         return;
     }
-    if (Character(co)->flags & CF_BODY) // dead character
+    if (Character(co).is_body()) // dead character
     {
         cn.log(0, "Character recently deceased. \n");
         return;
@@ -764,7 +763,7 @@ int god_thrall(Character cn, char *spec1, char *spec2)
             cn.log(0, "No such character.\n");
             return 0;
         }
-        if (Character(co)->flags & CF_BODY) // dead character
+        if (Character(co).is_body()) // dead character
         {
             cn.log(0, "Character recently deceased; try %d.\n", Character(co)->data[CHD_CORPSEOWNER]);
             return 0;
@@ -794,7 +793,7 @@ int god_thrall(Character cn, char *spec1, char *spec2)
             if (co == cn.nr()) {
                 continue; // ignore self
             }
-            if (Character(co)->flags & CF_BODY) {
+            if (Character(co).is_body()) {
                 continue; // ignore bodies
             }
             break;
@@ -1355,11 +1354,11 @@ void god_erase(Character cn, Character co, int erase_player)
         return;
     }
 
-    if ((co->flags & (CF_PLAYER | CF_USURP)) && !erase_player) {
+    if (co.has(CF_PLAYER | CF_USURP) && !erase_player) {
         cn.log(0, "%-.20s is a player or QM; use #PERASE if you insist.\n", co->name);
         return;
     }
-    if (erase_player && !(co->flags & (CF_PLAYER | CF_USURP))) {
+    if (erase_player && !co.has(CF_PLAYER | CF_USURP)) {
         cn.log(0, "%-.20s is not a player; use #ERASE for NPCs.\n", co->name);
         return;
     }
@@ -1562,7 +1561,7 @@ void god_set_flag(Character cn, Character co, unsigned long long flag)
         break;
     case CF_GREATERINV:
         ptr = "greater inv";
-        if (cn->flags & CF_GREATERINV) {
+        if (cn.has(CF_GREATERINV)) {
             cn->flags |= CF_INVISIBLE;
             ptr = "greater inv & invisible";
         }
@@ -1581,7 +1580,7 @@ void god_set_flag(Character cn, Character co, unsigned long long flag)
         if (co->kindred & KIN_PURPLE) {
             co->temple_x = co->tavern_x = 558;
             co->temple_y = co->tavern_y = 542;
-        } else if (co->flags & CF_STAFF) {
+        } else if (co.is_staff()) {
             co->temple_x = co->tavern_x = 813;
             co->temple_y = co->tavern_y = 165;
         } else {
@@ -1634,8 +1633,8 @@ void god_set_purple(Character cn, Character co)
         return;
     }
     co->kindred ^= KIN_PURPLE;
-    cn.log(1, "%s purple: %s.\n", co->name, (co.is_purple()) ? "on" : "off");
-    chlog(cn.nr(), "IMP: Set purple status of %s to %s.", co->name, (co.is_purple()) ? "on" : "off");
+    cn.log(1, "%s purple: %s.\n", co->name, co.is_purple() ? "on" : "off");
+    chlog(cn.nr(), "IMP: Set purple status of %s to %s.", co->name, co.is_purple() ? "on" : "off");
     /* CS, 000209: Reset last kill time and victim */
     if (!co.is_purple()) {
         co->data[CHD_ATTACKTIME] = 0;
@@ -1824,7 +1823,7 @@ void god_spritechange(Character cn, Character co, int sprite)
         // doors, furniture), not a character: docs/original-notes/README.md
         cn.log(0, "Sprite base 14 is not a character (world graphics).\n");
         return;
-    } else if ((co->flags & CF_PLAYER) && !(cn->flags & CF_GOD)) {
+    } else if (co.is_player() && !cn.is_god()) {
         cn.log(0, "Sorry, you cannot change a player's sprite.\n");
         return;
     }
@@ -1868,7 +1867,7 @@ void god_reset_description(Character cn, Character co)
         return;
     }
 
-    if (co->flags & CF_NODESC) // is currently hindered from describing self
+    if (co.has(CF_NODESC)) // is currently hindered from describing self
     {
         co->flags &= ~CF_NODESC;
         cn.log(2, "%s is again able to change his/her description.\n", co->name);
@@ -1936,7 +1935,7 @@ void god_usurp(Character cn, Character co)
     co->player = nr;
     game().net.connection(nr).usnr = co.nr();
 
-    if (cn->flags & CF_USURP) {
+    if (cn.is_usurp()) {
         co->data[CHD_USURP] = cn->data[CHD_USURP];
         cn->data[CHD_USURP] = 0;
     } else {
@@ -1944,7 +1943,7 @@ void god_usurp(Character cn, Character co)
         cn->flags |= CF_CCP;
     }
 
-    if (cn->flags & (CF_PLAYER)) {
+    if (cn.is_player()) {
         cn->tavern_x = cn->x;
         cn->tavern_y = cn->y;
         cn.transfer_to(10, 10);
@@ -1997,7 +1996,7 @@ void god_grolm_info(Character cn)
         }
     }
 
-    if (co == MAXCHARS || Character(co)->used != USE_ACTIVE || (Character(co)->flags & CF_BODY)) {
+    if (co == MAXCHARS || Character(co)->used != USE_ACTIVE || Character(co).is_body()) {
         cn.log(1, "Grolmy is dead.\n");
         return;
     }
@@ -2020,7 +2019,7 @@ void god_grolm_start(Character cn)
         }
     }
 
-    if (co == MAXCHARS || Character(co)->used != USE_ACTIVE || (Character(co)->flags & CF_BODY)) {
+    if (co == MAXCHARS || Character(co)->used != USE_ACTIVE || Character(co).is_body()) {
         cn.log(1, "Grolmy is dead.\n");
         return;
     }
@@ -2358,12 +2357,12 @@ void god_shutup(Character cn, Character co)
     if (co.nr() < 0 || co.nr() >= MAXCHARS) { /* refused by god_set_flag; there is no record to name */
         return;
     }
-    if (cn->flags & (CF_IMP | CF_GOD)) {
+    if (cn.has(CF_IMP | CF_GOD)) {
         return;
     }
 
     game().announcer.imps(2, "%s set %s %s shutup (just for info).\n", cn->name, co->name,
-                          (co->flags & CF_SHUTUP) ? "on" : "off");
+                          co.has(CF_SHUTUP) ? "on" : "off");
 }
 
 // DEBUG ADDED: JC 07/11/2001

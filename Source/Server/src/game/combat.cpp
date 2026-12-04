@@ -288,7 +288,7 @@ void Character::die(Character cn) const
     }
 
     // a player killed someone or something.
-    if (cn && cn != co && (cn->flags & (CF_PLAYER)) && !(mf & MF_ARENA)) {
+    if (cn && cn != co && cn.is_player() && !(mf & MF_ARENA)) {
         cn->alignment -= co->alignment / 50;
         if (cn->alignment > 7500) {
             cn->alignment = 7500;
@@ -310,7 +310,7 @@ void Character::die(Character cn) const
             }
         }
 
-        if (!(co->flags & (CF_PLAYER)) && co->alignment == 10000) // shopkeepers & questgivers
+        if (!co.is_player() && co->alignment == 10000) // shopkeepers & questgivers
         {
             cn.log(0, "You feel a god look into your soul. He seems to be angry.\n");
 
@@ -349,7 +349,7 @@ void Character::die(Character cn) const
             }
         }
 
-        if (co->flags & (CF_PLAYER)) {
+        if (co.is_player()) {
             cn->data[CHD_PLAYERKILLS]++;
         } else {
             if (co->monster_class && !cn.killed_class(co->monster_class)) {
@@ -360,9 +360,8 @@ void Character::die(Character cn) const
     }
 
     // a follower (garg, ghost comp or whatever) killed someone or something.
-    if (cn && cn != co && !(cn->flags & (CF_PLAYER)) && (cc = cn->data[CHD_MASTER]) != 0 &&
-        (Character(cc)->flags & (CF_PLAYER))) {
-        if (!(co->flags & (CF_PLAYER)) && co->alignment == 10000) {
+    if (cn && cn != co && !cn.is_player() && (cc = cn->data[CHD_MASTER]) != 0 && Character(cc).is_player()) {
+        if (!co.is_player() && co->alignment == 10000) {
             Character(cc).log(
                     0, "A goddess is about to turn your follower into a frog, but notices that you are responsible. "
                        "You feel her do something to you. Nothing good, that's for sure.\n");
@@ -379,7 +378,7 @@ void Character::die(Character cn) const
         game().map.area_notify(Character(cc), co, Character(cc)->x, Character(cc)->y, NT_SEEHIT, cc, co.nr(), 0, 0);
     }
 
-    if (co->flags & (CF_PLAYER)) {
+    if (co.is_player()) {
         if (co->luck < 0) {
             co->luck = min(0, co->luck + 10);
         }
@@ -387,7 +386,7 @@ void Character::die(Character cn) const
         // set killed by message (buggy!)
         co->data[CHD_DEATHS]++;
         if (cn) {
-            if (cn->flags & (CF_PLAYER)) {
+            if (cn.is_player()) {
                 co->data[CHD_KILLEDBY] = cn.nr() | 0x10000;
             } else {
                 co->data[CHD_KILLEDBY] = cn->temp;
@@ -401,14 +400,14 @@ void Character::die(Character cn) const
 
     co.forget_as_enemy();
 
-    if (co->flags & (CF_PLAYER)) {
+    if (co.is_player()) {
         globals()->players_died++;
     } else {
         globals()->npcs_died++;
     }
 
     // remember template if we're to respawn this char
-    if (co->flags & CF_RESPAWN) {
+    if (co.has(CF_RESPAWN)) {
     }
 
     // really kill co:
@@ -428,7 +427,7 @@ void Character::die(Character cn) const
     }
 
     // drop all items and money in original place (hehehe...)
-    if (co->flags & (CF_PLAYER)) {
+    if (co.is_player()) {
         // a god in build mode leaves it first: his build inventory holds markers and
         // templates, not items (the code below would take them for item numbers)
         co.leave_build_mode();
@@ -543,7 +542,7 @@ void Character::die(Character cn) const
         }
         co.reset_status();
 
-        if (!(co->flags & CF_GOD) && !wimp) {
+        if (!co.is_god() && !wimp) {
             tmp = co->hp[0] / 10;
             if (co->hp[0] - tmp < 50) {
                 tmp = co->hp[0] - 50;
@@ -603,10 +602,10 @@ void Character::die(Character cn) const
         Character(cc).update();
         co = Character(cc);
         game().map.place(co);
-    } else if (!(co->flags & CF_LABKEEPER)) {
+    } else if (!co.has(CF_LABKEEPER)) {
         // NPC death
         co.reset_status();
-        if (co->flags & CF_USURP) {
+        if (co.is_usurp()) {
             int nr, c2;
 
             c2 = co->data[CHD_USURP];
@@ -623,16 +622,16 @@ void Character::die(Character cn) const
             }
         }
         chlog(co.nr(), "new npc body");
-        if (co->flags & CF_RESPAWN) {
+        if (co.has(CF_RESPAWN)) {
             co->flags = CF_BODY | CF_RESPAWN;
         } else {
             co->flags = CF_BODY;
         }
         co->a_hp = 0;
 #ifdef KILLERONLY
-        if ((cc = cn->data[CHD_MASTER]) != 0 && (Character(cc)->flags & (CF_PLAYER))) {
+        if ((cc = cn->data[CHD_MASTER]) != 0 && Character(cc).is_player()) {
             co->data[CHD_CORPSEOWNER] = cc;
-        } else if (cn->flags & (CF_PLAYER)) {
+        } else if (cn.is_player()) {
             co->data[CHD_CORPSEOWNER] = cn.nr();
         } else {
             co->data[CHD_CORPSEOWNER] = 0;
@@ -804,7 +803,7 @@ void Character::give_exp(int p, int gflag, int rank) const
     }
 
     if (gflag) {
-        if (cn->flags & (CF_PLAYER)) {
+        if (cn.is_player()) {
             for (n = 1, c = 1; n < 10; n++) {
                 if ((co = cn->data[n]) != 0 && Character(co).has_in_group(cn) && cn.sees(Character(co))) {
                     c++;
@@ -867,25 +866,25 @@ int Character::hurt(Character cn, int dam, int type) const
         mf |= Tile(cn->x + cn->y * MAPX)->flags;
     }
 
-    if (co->flags & CF_BODY) {
+    if (co.is_body()) {
         return 0;
     }
 
-    if (co->flags & (CF_PLAYER)) {
+    if (co.is_player()) {
         co.damage_armor(dam);
     }
 
-    if (!(cn->flags & CF_PLAYER) && cn->data[CHD_MASTER] == co.nr()) {
+    if (!cn.is_player() && cn->data[CHD_MASTER] == co.nr()) {
         noexp = 1;
     }
 
     // no exp for killing players
-    if (co->flags & CF_PLAYER) {
+    if (co.is_player()) {
         noexp = 1;
     }
 
     // no exp for killing ghosts
-    if (co->temp == CT_COMPANION && !(co->flags & CF_THRALL)) {
+    if (co->temp == CT_COMPANION && !co.has(CF_THRALL)) {
         noexp = 1;
     }
 
@@ -930,7 +929,7 @@ int Character::hurt(Character cn, int dam, int type) const
         }
     }
 
-    if (co->flags & CF_IMMORTAL) {
+    if (co.has(CF_IMMORTAL)) {
         dam = 0;
     }
 
@@ -1002,7 +1001,7 @@ int Character::hurt(Character cn, int dam, int type) const
     if (co->a_hp < 500) {
         game().map.area_log(cn, co, cn->x, cn->y, 0, "%s is dead!\n", co->reference);
         cn.log(0, "You killed %s.\n", co->reference);
-        if (cn->flags & CF_INVISIBLE) {
+        if (cn.is_invisible()) {
             co.log(0, "Oh dear, that blow was fatal. Somebody killed you...\n");
         } else {
             co.log(0, "Oh dear, that blow was fatal. %s killed you...\n", cn->name);
@@ -1054,7 +1053,7 @@ void Character::attack(Character co, int surround) const
         return;
     }
 
-    if (co->flags & CF_STONED) {
+    if (co.has(CF_STONED)) {
         cn->attack_cn = 0;
         cn->cerrno = ERR_FAILED;
         return;
@@ -1072,21 +1071,21 @@ void Character::attack(Character co, int surround) const
     s2 = co.fight_skill();
 
     if (globals()->flags & GF_MAYHEM) {
-        if (!(cn->flags & CF_PLAYER)) {
+        if (!cn.is_player()) {
             s1 += 10;
         }
-        if (!(co->flags & CF_PLAYER)) {
+        if (!co.is_player()) {
             s2 += 10;
         }
     }
 
-    if (cn->flags & (CF_PLAYER)) {
+    if (cn.is_player()) {
         if (cn->luck < 0) {
             s1 += cn->luck / 250 - 1;
         }
     }
 
-    if (co->flags & (CF_PLAYER)) {
+    if (co.is_player()) {
         if (co->luck < 0) {
             s2 += co->luck / 250 - 1;
         }
@@ -1192,7 +1191,7 @@ void Character::attack(Character co, int surround) const
         odam = dam;
         dam += bonus;
 
-        if (cn->flags & (CF_PLAYER)) {
+        if (cn.is_player()) {
             cn.damage_weapon(dam);
         }
 
@@ -1249,12 +1248,12 @@ bool Character::may_attack(Character co, bool msg) const
     }
 
     // unsafe gods may attack anyone
-    if (cn->flags & CF_GOD && !(cn->flags & CF_SAFE)) {
+    if (cn.is_god() && !cn.has(CF_SAFE)) {
         return 1;
     }
 
     // unsafe gods may be attacked by anyone!
-    if (co->flags & CF_GOD && !(co->flags & CF_SAFE)) {
+    if (co.is_god() && !co.has(CF_SAFE)) {
         return 1;
     }
 
@@ -1400,7 +1399,7 @@ void Character::check_new_level() const
             if (Character(n)->used != USE_ACTIVE) {
                 continue;
             }
-            if (Character(n)->flags & CF_BODY) {
+            if (Character(n).is_body()) {
                 continue;
             }
             if (Character(n)->temp == temp) {

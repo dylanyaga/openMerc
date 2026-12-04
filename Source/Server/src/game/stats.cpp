@@ -32,13 +32,13 @@ void Character::recompute() const
 
     if (Tile(m).has(MF_NOMAGIC) && !Character(nr()).wears(IT_SUN_AMULET) &&
         !Character(nr()).wears(IT_BLACKSUN_AMULET)) {
-        if (!(c->flags & CF_NOMAGIC)) {
+        if (!c.has(CF_NOMAGIC)) {
             c->flags |= CF_NOMAGIC;
             Character(nr()).remove_spells();
             log(0, "You feel your magic fail.\n");
         }
     } else {
-        if (c->flags & CF_NOMAGIC) {
+        if (c.has(CF_NOMAGIC)) {
             c->flags &= ~CF_NOMAGIC;
             update();
             log(0, "You feel your magic return.\n");
@@ -81,7 +81,7 @@ void Character::recompute() const
         m = c->worn[n];
         Item it(m);
 
-        if (!(c->flags & CF_NOMAGIC)) {
+        if (!c.has(CF_NOMAGIC)) {
             for (z = 0; z < MAXATTRIB; z++) {
                 if (it->active) {
                     attrib[z] += it->attrib[z][1];
@@ -147,7 +147,7 @@ void Character::recompute() const
     gethit += c->gethit_bonus;
     light += c->light_bonus;
 
-    if (!(c->flags & CF_NOMAGIC)) {
+    if (!c.has(CF_NOMAGIC)) {
         for (n = 0; n < MAXSPELL; n++) {
             if (!c->spell[n]) {
                 continue;
@@ -246,12 +246,12 @@ void Character::recompute() const
     }
     c->mana[5] = mana;
 
-    if (c->flags & (CF_PLAYER)) {
-        if (infra == 15 && !(c->flags & CF_INFRARED)) {
+    if (c.is_player()) {
+        if (infra == 15 && !c.has(CF_INFRARED)) {
             c->flags |= CF_INFRARED;
             log(0, "You can see in the dark!\n");
         }
-        if (infra != 15 && (c->flags & CF_INFRARED) && !(c->flags & CF_GOD)) {
+        if (infra != 15 && c.has(CF_INFRARED) && !c.is_god()) {
             c->flags &= ~CF_INFRARED;
             log(0, "You can no longer see in the dark!\n");
         }
@@ -357,26 +357,26 @@ void Character::regenerate() const
 
     // !!!!!        if ((c->flags&CF_STONED) && !(c->flags&CF_PLAYER)) c->flags&=~CF_STONED;
 
-    if (c->flags & CF_STONED) {
+    if (c.has(CF_STONED)) {
         return;
     }
 
     prof = game().profiler.start();
 
-    if (((globals()->flags & GF_MAYHEM) || globals()->newmoon) && (c->flags & (CF_PLAYER))) {
+    if (((globals()->flags & GF_MAYHEM) || globals()->newmoon) && c.is_player()) {
         moonmult = 10;
     }
-    if (globals()->fullmoon && (c->flags & (CF_PLAYER))) {
+    if (globals()->fullmoon && c.is_player()) {
         moonmult = 40;
     }
 
-    if (c->flags & CF_NOHPREG) {
+    if (c.has(CF_NOHPREG)) {
         nohp = 1;
     }
-    if (c->flags & CF_NOENDREG) {
+    if (c.has(CF_NOENDREG)) {
         noend = 1;
     }
-    if (c->flags & CF_NOMANAREG) {
+    if (c.has(CF_NOMANAREG)) {
         nomana = 1;
     }
 
@@ -481,7 +481,7 @@ void Character::regenerate() const
         }
     }
 
-    if (c->flags & CF_UNDEAD) {
+    if (c.has(CF_UNDEAD)) {
         c->a_hp += 650;
         hp = 1;
         gothp += 650;
@@ -563,7 +563,7 @@ void Character::regenerate() const
             } else {
                 it->active--;
                 if (it->active == TICKS * 30) {
-                    if (c->flags & (CF_PLAYER | CF_USURP)) {
+                    if (c.has(CF_PLAYER | CF_USURP)) {
                         log(0, "%s is about to run out.\n", it->name);
                     } else {
                         int co;
@@ -598,7 +598,7 @@ void Character::regenerate() const
                     yo = c->y;
 
                     if (Character(nr()).transfer_to(it->data[IDD_RECALL_X], it->data[IDD_RECALL_Y])) {
-                        if (!(c->flags & CF_INVISIBLE)) {
+                        if (!c.is_invisible()) {
                             fx_add_effect(FX_TELEPORTMIST, 0, xo, yo, 0);
                             fx_add_effect(FX_TELEPORTMIST, 0, c->x, c->y, 0);
                         }
@@ -621,7 +621,7 @@ void Character::regenerate() const
         }
     }
 
-    if (uwater && (c->flags & (CF_PLAYER))) {
+    if (uwater && c.is_player()) {
         c->a_hp -= 250 + gothp;
         if (c->a_hp < 500) {
             die(Character());
@@ -629,7 +629,7 @@ void Character::regenerate() const
     }
 
     // item tear and wear
-    if (c->used == USE_ACTIVE && (c->flags & (CF_PLAYER))) {
+    if (c->used == USE_ACTIVE && c.is_player()) {
         game().item_ticker.age_carried(*this);
     }
 

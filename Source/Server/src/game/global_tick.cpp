@@ -25,7 +25,7 @@ void GlobalTick::pay_rent(void)
         if (Character(cn)->used == USE_EMPTY) {
             continue;
         }
-        if (!(Character(cn)->flags & (CF_PLAYER))) {
+        if (!Character(cn).is_player()) {
             continue;
         }
 
@@ -41,7 +41,7 @@ void GlobalTick::daily_rules(void)
         if (Character(cn)->used == USE_EMPTY) {
             continue;
         }
-        if (!(Character(cn)->flags & (CF_PLAYER))) {
+        if (!Character(cn).is_player()) {
             continue;
         }
 

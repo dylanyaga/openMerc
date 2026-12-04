@@ -49,7 +49,7 @@ void Character::give_held_to(Character co) const
         co->gold += tmp;
         cn.log(1, "You give the gold to %s.\n", co->name);
         co.log(0, "You got %dG %dS from %s.\n", tmp / 100, tmp % 100, cn->name);
-        if (cn->flags & (CF_PLAYER)) {
+        if (cn.is_player()) {
             chlog(cn.nr(), "Gives %s (%d) %dG %dS", co->name, co.nr(), tmp / 100, tmp % 100);
         }
 
@@ -70,8 +70,8 @@ void Character::give_held_to(Character co) const
 
     chlog(cn.nr(), "Gives %s (%d) to %s (%d)", Item(in)->name, in, co->name, co.nr());
 
-    if (Item(in)->driver == IDR_HOLYWATER && (co->flags & CF_UNDEAD)) {
-        if (cn->flags & CF_NOMAGIC) {
+    if (Item(in)->driver == IDR_HOLYWATER && co.has(CF_UNDEAD)) {
+        if (cn.has(CF_NOMAGIC)) {
             cn.log(0, "It doesn't work! An evil aura is present.\n");
             cn->misc_action = DR_IDLE;
             return;
@@ -82,7 +82,7 @@ void Character::give_held_to(Character co) const
         return;
     }
 
-    if ((co->flags & (CF_PLAYER)) && (Item(in)->flags & IF_SHOPDESTROY)) {
+    if (co.is_player() && (Item(in)->flags & IF_SHOPDESTROY)) {
         cn.log(0, "Beware! The gods see what you're doing.\n");
     }
 

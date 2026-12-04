@@ -362,7 +362,7 @@ void ViewSync::send_changes(Connection &c)
     cmap = c.cmap;
     smap = c.smap;
 
-    if ((ch->flags & CF_UPDATE) || (cn & 15) == (globals()->ticker & 15)) {
+    if (ch.has(CF_UPDATE) || (cn & 15) == (globals()->ticker & 15)) {
         // cplayer - stats
         if (strcmp(cpl->name, ch->name)) {
             buf[0] = SV_SETCHAR_NAME1;
@@ -616,7 +616,7 @@ void ViewSync::send_changes(Connection &c)
         cpl->armor = ch->armor;
     }
 
-    if ((ch->flags & CF_GOD) && (globals()->ticker & 31) == 0) {
+    if (ch.is_god() && (globals()->ticker & 31) == 0) {
         buf[0] = SV_LOAD;
         put_u32(buf + 1, globals()->load);
         to_client(c, buf, 5);
@@ -999,7 +999,7 @@ void ViewSync::update_complete(Connection &c)
 
             light = max(Tile(m)->light, tmp);
             light = ch.light_seen(light);
-            if (light <= 5 && (ch->flags & CF_INFRARED)) {
+            if (light <= 5 && ch.has(CF_INFRARED)) {
                 infra = 1;
             } else {
                 infra = 0;
@@ -1139,7 +1139,7 @@ void ViewSync::update_complete(Connection &c)
                 if (Character(co)->stunned) {
                     smap[n].flags |= STUNNED;
                 }
-                if (Character(co)->flags & CF_STONED) {
+                if (Character(co).has(CF_STONED)) {
                     smap[n].flags |= STUNNED | STONED;
                 }
             } else {
@@ -1252,7 +1252,7 @@ void ViewSync::update_fast(Connection &c)
 
             light = max(Tile(m)->light, tmp);
             light = ch.light_seen(light);
-            if (light <= 5 && (ch->flags & CF_INFRARED)) {
+            if (light <= 5 && ch.has(CF_INFRARED)) {
                 infra = 1;
             } else {
                 infra = 0;
@@ -1386,7 +1386,7 @@ void ViewSync::update_fast(Connection &c)
                 if (Character(co)->stunned) {
                     smap[n].flags |= STUNNED;
                 }
-                if (Character(co)->flags & CF_STONED) {
+                if (Character(co).has(CF_STONED)) {
                     smap[n].flags |= STUNNED | STONED;
                 }
             } else {

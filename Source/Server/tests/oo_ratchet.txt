@@ -1,4 +1,5 @@
 # tests/oo_ratchet.sh --update: per file, what is left to move into classes (only goes down)
+src/app/admin_commands.cpp flags 2
 src/app/console.h intcn 1
 src/app/game_log.cpp intcn 1
 src/app/game_log.h intcn 1
@@ -7,14 +8,18 @@ src/app/sim.cpp player 1
 src/core/entity/character.h intcn 1
 src/core/helper.cpp static 3
 src/game/area.cpp static 2
+src/game/commands.cpp flags 1
 src/game/god/god.cpp intcn 1
 src/game/god/god.cpp static 3
 src/game/items/item_step.cpp static 1
 src/game/npc/driver.cpp static 1
 src/game/populate.cpp static 7
+src/game/populate.cpp flags 1
+src/game/skills/skill_driver.cpp flags 1
 src/net/netserver.h player 1
 src/storage/content.cpp chars 2
 src/storage/content.cpp items 7
 src/storage/content.cpp map 7
 src/storage/storage.h intcn 4
+src/web/admin/admin_editor.cpp flags 1
 src/web/web_api.cpp intcn 4

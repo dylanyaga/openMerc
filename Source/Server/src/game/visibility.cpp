@@ -302,7 +302,7 @@ int Visibility::can_see(Character c, int _fx, int _fy, int tx, int ty, int maxdi
 
     visi_ = v.vis;
     if (_fx != v.x || _fy != v.y) {
-        if ((c->kindred & KIN_MONSTER) && !(c->flags & (CF_USURP | CF_THRALL))) {
+        if ((c->kindred & KIN_MONSTER) && !c.has(CF_USURP | CF_THRALL)) {
             ismonster_ = 1;
         } else {
             ismonster_ = 0;

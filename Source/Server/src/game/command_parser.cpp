@@ -700,7 +700,7 @@ static void cmd_setuser(Connection &c)
         if (pos != 65) {
             break;
         }
-        if (strlen(ch->text[0]) > 3 && strlen(ch->text[0]) < 38 && (ch->flags & CF_NEWUSER)) {
+        if (strlen(ch->text[0]) > 3 && strlen(ch->text[0]) < 38 && ch.has(CF_NEWUSER)) {
             flag = 0;
 
             for (n = 0; ch->text[0][n]; n++) {
@@ -769,7 +769,7 @@ static void cmd_setuser(Connection &c)
             reason = "does not contain your name";
         } else if (strchr(ch->description, '\"')) {
             reason = "contains a double quote";
-        } else if (ch->flags & CF_NODESC) {
+        } else if (ch.has(CF_NODESC)) {
             reason = "was blocked because you have been known to enter inappropriate descriptions";
         }
         if (reason != NULL) {

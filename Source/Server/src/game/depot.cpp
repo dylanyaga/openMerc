@@ -115,7 +115,7 @@ void Depot::use(Character cn, int nr) const
         return;
     }
 
-    if (!(Tile::at(cn->x, cn->y).has(MF_BANK)) && !(cn->flags & CF_GOD)) {
+    if (!(Tile::at(cn->x, cn->y).has(MF_BANK)) && !cn.is_god()) {
         cn.log(0, "You cannot access your depot outside a bank.\n");
         return;
     }
@@ -175,7 +175,7 @@ void Depot::show(Character cn) const
         return;
     }
 
-    if (!(Tile::at(cn->x, cn->y).has(MF_BANK)) && !(cn->flags & CF_GOD)) {
+    if (!(Tile::at(cn->x, cn->y).has(MF_BANK)) && !cn.is_god()) {
         cn.log(0, "You cannot access your depot outside a bank.\n");
         return;
     }

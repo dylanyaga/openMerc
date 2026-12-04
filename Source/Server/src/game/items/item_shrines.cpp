@@ -218,7 +218,7 @@ int KillUndeadKind::use(Character c, Item it) const
                 continue;
             }
             if ((co = Tile::at(x, y)->ch) != 0) {
-                if (Character(co)->flags & CF_UNDEAD) {
+                if (Character(co).has(CF_UNDEAD)) {
                     Character(co).hurt(c, 500, 2);
                     fx_add_effect(FX_EVILMAGIC, 0, Character(co)->x, Character(co)->y, 0);
                 }

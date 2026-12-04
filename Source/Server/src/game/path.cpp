@@ -322,12 +322,12 @@ int Pathfinder::find(Character c, int x1, int y1, int flag, int x2, int y2)
         return -1;
     }
 
-    if ((c->kindred & KIN_MONSTER) && !(c->flags & (CF_USURP | CF_THRALL))) {
+    if ((c->kindred & KIN_MONSTER) && !c.has(CF_USURP | CF_THRALL)) {
         mapblock_ = MF_NOMONST | MF_MOVEBLOCK;
     } else {
         mapblock_ = MF_MOVEBLOCK;
     }
-    if (!(c->flags & (CF_PLAYER | CF_USURP))) {
+    if (!c.has(CF_PLAYER | CF_USURP)) {
         mapblock_ |= MF_DEATHTRAP;
     }
 
@@ -342,7 +342,7 @@ int Pathfinder::find(Character c, int x1, int y1, int flag, int x2, int y2)
         return -1;
     }
 
-    if (c->attack_cn || (!(c->flags & (CF_PLAYER | CF_USURP)) && c->data[NPD_INVISATTACK])) {
+    if (c->attack_cn || (!c.has(CF_PLAYER | CF_USURP) && c->data[NPD_INVISATTACK])) {
         maxstep_ = max(abs(c->x - x1), abs(c->y - y1)) * 4 + 50;
     } else {
         maxstep_ = max(abs(c->x - x1), abs(c->y - y1)) * 8 + 100;

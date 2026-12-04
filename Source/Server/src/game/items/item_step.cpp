@@ -104,7 +104,7 @@ static void start_trap(Character cn, int in)
 
 int TrapKind::step(Character c, Item it) const
 {
-    if (c->flags & (CF_PLAYER)) {
+    if (c.is_player()) {
         start_trap(c, it.nr());
     } else {
         c.log(0, "You stepped on a trap. Fortunately, nothing happened.\n");
@@ -176,7 +176,7 @@ int Lab13Gate2Kind::step(Character c, Item it) const
 
     for (x = 48; x <= 80 && !flag; x++) {
         for (y = 594; y <= 608 && !flag; y++) {
-            if ((co = Tile::at(x, y)->ch) != 0 && co != c.nr() && (Character(co)->flags & (CF_PLAYER))) {
+            if ((co = Tile::at(x, y)->ch) != 0 && co != c.nr() && Character(co).is_player()) {
                 flag = 1;
             }
             if ((in2 = Tile::at(x, y)->it) != 0 &&
@@ -188,7 +188,7 @@ int Lab13Gate2Kind::step(Character c, Item it) const
 
     for (x = 38; x <= 48 && !flag; x++) {
         for (y = 593; y <= 602 && !flag; y++) {
-            if ((co = Tile::at(x, y)->ch) != 0 && co != c.nr() && (Character(co)->flags & (CF_PLAYER))) {
+            if ((co = Tile::at(x, y)->ch) != 0 && co != c.nr() && Character(co).is_player()) {
                 flag = 1;
             }
             if ((in2 = Tile::at(x, y)->it) != 0 &&
@@ -209,7 +209,7 @@ int Lab13Gate2Kind::step(Character c, Item it) const
     }
 
     for (n = flag = 0; n < MAXCHARS; n++) {
-        if (Character(n)->used != USE_ACTIVE || (Character(n)->flags & CF_BODY)) {
+        if (Character(n)->used != USE_ACTIVE || Character(n).is_body()) {
             continue;
         }
         if (Character(n)->temp != CT_GATEKEEPER) {

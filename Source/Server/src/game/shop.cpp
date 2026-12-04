@@ -45,17 +45,17 @@ void Shop::trade(Character cn, int nr) const
     if (!co.sane() || nr < 0 || nr >= 2 * SLOT_LOOK) {
         return;
     }
-    if (!(co->flags & CF_MERCHANT) && !(co->flags & CF_BODY)) {
+    if (!co.has(CF_MERCHANT) && !co.is_body()) {
         return;
     }
-    if (!(co->flags & CF_BODY) && !cn.sees(co)) {
+    if (!co.is_body() && !cn.sees(co)) {
         return;
     }
-    if ((co->flags & CF_BODY) && abs(cn->x - co->x) + abs(cn->y - co->y) > 1) {
+    if (co.is_body() && abs(cn->x - co->x) + abs(cn->y - co->y) > 1) {
         return;
     }
 
-    if ((in = cn->citem) != 0 && (co->flags & CF_MERCHANT)) {
+    if ((in = cn->citem) != 0 && co.has(CF_MERCHANT)) {
         if (in & 0x80000000) {
             cn.log(0, "You want to sell money? Weird!\n");
             return;
@@ -100,7 +100,7 @@ void Shop::trade(Character cn, int nr) const
         if (nr < SLOT_LOOK) {
             if (nr < MAXINV) {
                 if ((in = co->item[nr]) != 0) {
-                    if (co->flags & CF_MERCHANT) {
+                    if (co.has(CF_MERCHANT)) {
                         pr = barter(cn, Item(in).value(), 1);
                         if (cn->gold < pr) {
                             cn.log(0, "You cannot afford that.\n");
@@ -111,7 +111,7 @@ void Shop::trade(Character cn, int nr) const
                     }
                     co.release(Item(in));
                     if (cn.take(Item(in))) {
-                        if (co->flags & CF_MERCHANT) {
+                        if (co.has(CF_MERCHANT)) {
                             cn->gold -= pr;
 
                             chlog(cn.nr(), "Bought %s", Item(in)->name);
@@ -127,7 +127,7 @@ void Shop::trade(Character cn, int nr) const
                         }
                     } else {
                         co.take(Item(in));
-                        if (co->flags & CF_MERCHANT) {
+                        if (co.has(CF_MERCHANT)) {
                             cn.log(0, "You cannot buy the %s because your inventory is full.\n", Item(in)->reference);
                         } else {
                             cn.log(0, "You cannot take the %s because your inventory is full.\n", Item(in)->reference);
@@ -135,7 +135,7 @@ void Shop::trade(Character cn, int nr) const
                     }
                 }
             } else if (nr < SLOT_HAND) {
-                if ((co->flags & CF_BODY) && (in = co->worn[nr - MAXINV]) != 0) {
+                if (co.is_body() && (in = co->worn[nr - MAXINV]) != 0) {
                     co.release(Item(in));
                     if (cn.take(Item(in))) {
                         chlog(cn.nr(), "Took %s", Item(in)->name);
@@ -146,7 +146,7 @@ void Shop::trade(Character cn, int nr) const
                     }
                 }
             } else if (nr == SLOT_HAND) {
-                if ((co->flags & CF_BODY) && (in = co->citem) != 0) {
+                if (co.is_body() && (in = co->citem) != 0) {
                     co.release(Item(in));
                     if (cn.take(Item(in))) {
                         chlog(cn.nr(), "Took %s", Item(in)->name);
@@ -157,7 +157,7 @@ void Shop::trade(Character cn, int nr) const
                     }
                 }
             } else {
-                if ((co->flags & CF_BODY) && co->gold) {
+                if (co.is_body() && co->gold) {
                     cn->gold += co->gold;
                     chlog(cn.nr(), "Took %dG %dS", co->gold / 100, co->gold % 100);
                     cn.log(1, "You took %dG %dS.\n", co->gold / 100, co->gold % 100);
@@ -173,19 +173,19 @@ void Shop::trade(Character cn, int nr) const
                     cn.log(1, "%s\n", Item(in)->description);
                 }
             } else if (nr < SLOT_HAND) {
-                if ((co->flags & CF_BODY) && (in = co->worn[nr - MAXINV]) != 0) {
+                if (co.is_body() && (in = co->worn[nr - MAXINV]) != 0) {
                     cn.log(1, "%s:\n", Item(in)->name);
                     cn.log(1, "%s\n", Item(in)->description);
                 }
             } else {
-                if ((co->flags & CF_BODY) && (in = co->citem) != 0) {
+                if (co.is_body() && (in = co->citem) != 0) {
                     cn.log(1, "%s:\n", Item(in)->name);
                     cn.log(1, "%s\n", Item(in)->description);
                 }
             }
         }
     }
-    if (co->flags & CF_MERCHANT) {
+    if (co.has(CF_MERCHANT)) {
         co.restock_shop();
     }
     cn.look_at(co, 0, 0, 1);

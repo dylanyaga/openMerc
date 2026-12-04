@@ -384,7 +384,7 @@ static void spiderweb(int in)
 
     for (n = 1; n < 4; n++) {
         if ((cn = Item(in)->data[n]) == 0 || Character(cn)->data[0] != in || Character(cn)->used == USE_EMPTY ||
-            (Character(cn)->flags & CF_BODY)) {
+            Character(cn).is_body()) {
             cn = Npc::spawn(CT_SPIDER1ST + RANDOM(3), 0).nr();
             if (!cn) {
                 continue;
@@ -419,7 +419,7 @@ static void greenlingball(int in)
 
     for (n = 1; n < 4; n++) {
         if ((cn = Item(in)->data[n]) == 0 || Character(cn)->data[0] != in || Character(cn)->used == USE_EMPTY ||
-            (Character(cn)->flags & CF_BODY)) {
+            Character(cn).is_body()) {
             cn = Npc::spawn(CT_GREENLING1ST + Item(in)->data[IDD_GREENBALL_KIND], 0).nr();
             if (!cn) {
                 continue;
@@ -538,7 +538,7 @@ void ItemTicker::expire_row(void)
                     Character(co).destroy_items();
                     Character(co)->used = USE_EMPTY;
 
-                    if (temp && (Character(co)->flags & CF_RESPAWN)) {
+                    if (temp && Character(co).has(CF_RESPAWN)) {
                         if (temp == CT_RATLINGKING || temp == CT_GREENLINGKING) {
                             fx_add_effect(FX_RESPAWNTIMER, TICKS * 60 * 20 + RANDOM(TICKS * 60 * 5),
                                           CharTemplate(temp)->x, CharTemplate(temp)->y, temp);
@@ -645,7 +645,7 @@ void ItemTicker::sweep(void)
                 if (Character(cn)->citem == (unsigned int)n) {
                     continue;
                 }
-                if (Character(cn)->flags & CF_PLAYER) {
+                if (Character(cn).is_player()) {
                     for (z = 0; z < MAXDEPOT; z++) {
                         if (Character(cn)->depot[z] == (unsigned int)n) {
                             break;

@@ -72,7 +72,7 @@ void Character::look_at(Item it) const
                    Item(in)->data[6], Item(in)->data[7], Item(in)->data[8], Item(in)->data[9]);
         }
 
-        if (cn->flags & CF_GOD) {
+        if (cn.is_god()) {
             cn.log(2, "ID=%d, Temp=%d, Value: %dG %dS.\n", in, Item(in)->temp, Item(in)->value / 100,
                    Item(in)->value % 100);
             cn.log(2, "active=%d, sprite=%d/%d\n", Item(in)->active, Item(in)->sprite[0], Item(in)->sprite[1]);
@@ -138,14 +138,14 @@ void Character::look_at(Character co, int godflag, int autoflag, int lootflag) c
         return;
     }
 
-    if ((co->flags & CF_BODY) && abs(cn->x - co->x) + abs(cn->y - co->y) > 1) {
+    if (co.is_body() && abs(cn->x - co->x) + abs(cn->y - co->y) > 1) {
         return;
     }
-    if ((co->flags & CF_BODY) && !lootflag) {
+    if (co.is_body() && !lootflag) {
         return;
     }
 
-    if (godflag || (co->flags & CF_BODY)) {
+    if (godflag || co.is_body()) {
         p = 1;
     } else {
         p = cn.sees(co);
@@ -154,8 +154,8 @@ void Character::look_at(Character co, int godflag, int autoflag, int lootflag) c
         return;
     }
 
-    if (!autoflag && !(co->flags & CF_MERCHANT) && !(co->flags & CF_BODY)) {
-        if ((cn->flags & CF_PLAYER) && !autoflag) {
+    if (!autoflag && !co.has(CF_MERCHANT) && !co.is_body()) {
+        if (cn.is_player() && !autoflag) {
             cn->data[CHD_SAYCOUNT] += CNTSAY;
             if (cn->data[CHD_SAYCOUNT] > MAXSAY) {
                 cn.log(0, "Oops, you're a bit too fast for me!\n");
@@ -178,16 +178,15 @@ void Character::look_at(Character co, int godflag, int autoflag, int lootflag) c
             }
         }
 
-        if ((co->flags & (CF_PLAYER)) && (co->kindred & KIN_PURPLE)) {
+        if (co.is_player() && (co->kindred & KIN_PURPLE)) {
             cn.log(0, "%s is a follower of the Purple One.\n", co->reference);
         }
 
-        if (!godflag && cn != co && (cn->flags & (CF_PLAYER)) && !(cn->flags & CF_INVISIBLE) &&
-            !(cn->flags & CF_SHUTUP)) {
+        if (!godflag && cn != co && cn.is_player() && !cn.is_invisible() && !cn.has(CF_SHUTUP)) {
             co.log(1, "%s looks at you.\n", cn->name);
         }
 
-        if ((co->flags & (CF_PLAYER)) && co->data[CHD_DEATHS] && !(co->flags & CF_GOD)) {
+        if (co.is_player() && co->data[CHD_DEATHS] && !co.is_god()) {
             if (!co->data[CHD_KILLEDBY]) {
                 killer = "unknown causes";
             } else if (co->data[CHD_KILLEDBY] >= MAXCHARS) {
@@ -201,19 +200,19 @@ void Character::look_at(Character co, int godflag, int autoflag, int lootflag) c
                    get_area_m(co->data[CHD_DEATHAREA] % MAPX, co->data[CHD_DEATHAREA] / MAPX, 1));
         }
 
-        if ((co->flags & (CF_PLAYER)) && co->data[CHD_SAVED] && !(co->flags & CF_GOD)) {
+        if (co.is_player() && co->data[CHD_SAVED] && !co.is_god()) {
             cn.log(1, "%s was saved from death %d times.\n", co->reference, co->data[CHD_SAVED]);
         }
 
-        if ((co->flags & (CF_PLAYER)) && (co->flags & (CF_POH))) {
-            if (co->flags & CF_POH_LEADER) {
+        if (co.is_player() && co.has(CF_POH)) {
+            if (co.has(CF_POH_LEADER)) {
                 cn.log(0, "%s is a Leader among the Purples of Honor.\n", co->reference);
             } else {
                 cn.log(0, "%s is a Purple of Honor.\n", co->reference);
             }
         }
 
-        if (co->text[3][0] && (co->flags & CF_PLAYER)) {
+        if (co->text[3][0] && co.is_player()) {
             cn.log(0, "%s\n", co->text[3]);
         }
     }
@@ -287,10 +286,10 @@ void Character::look_at(Character co, int godflag, int autoflag, int lootflag) c
         put_u16(buf + 12, 35);
         put_u16(buf + 14, 35);
     }
-    if ((co->flags & (CF_MERCHANT | CF_BODY)) && !autoflag) {
+    if (co.has(CF_MERCHANT | CF_BODY) && !autoflag) {
         put_u8(buf + 5, 1);
         if ((in = cn->citem) != 0) {
-            if (co->flags & CF_MERCHANT) {
+            if (co.has(CF_MERCHANT)) {
                 pr = Shop::barter(cn, Item(in).value(), 0);
             } else {
                 pr = 0;
@@ -311,14 +310,14 @@ void Character::look_at(Character co, int godflag, int autoflag, int lootflag) c
     }
     xsend(nr, (unsigned char *)buf, 16);
 
-    if ((co->flags & (CF_MERCHANT | CF_BODY)) && !autoflag) {
+    if (co.has(CF_MERCHANT | CF_BODY) && !autoflag) {
         for (n = 0; n < MAXINV; n += 2) {
             buf[0] = SV_LOOK6;
             buf[1] = n;
             for (m = n; m < min(MAXINV, n + 2); m++) {
                 if ((in = co->item[m]) != 0) {
                     spr = Item(in)->sprite[0];
-                    if (co->flags & CF_MERCHANT) {
+                    if (co.has(CF_MERCHANT)) {
                         pr = Shop::barter(cn, Item(in).value(), 1);
                     } else {
                         pr = 0;
@@ -336,7 +335,7 @@ void Character::look_at(Character co, int godflag, int autoflag, int lootflag) c
             buf[0] = SV_LOOK6;
             buf[1] = n + MAXINV; /* the look's slots: the backpack, then the worn ones */
             for (m = n; m < min(MAXWORN, n + 2); m++) {
-                if ((in = co->worn[m]) != 0 && (co->flags & CF_BODY)) {
+                if ((in = co->worn[m]) != 0 && co.is_body()) {
                     spr = Item(in)->sprite[0];
                     pr = 0;
                 } else {
@@ -350,7 +349,7 @@ void Character::look_at(Character co, int godflag, int autoflag, int lootflag) c
 
         buf[0] = SV_LOOK6;
         buf[1] = 60;
-        if ((in = co->citem) != 0 && (co->flags & CF_BODY)) {
+        if ((in = co->citem) != 0 && co.is_body()) {
             spr = Item(in)->sprite[0];
             pr = 0;
         } else {
@@ -359,7 +358,7 @@ void Character::look_at(Character co, int godflag, int autoflag, int lootflag) c
         put_u16(buf + 2 + 0 * 6, spr);
         put_u32(buf + 4 + 0 * 6, pr);
 
-        if (co->gold && (co->flags & CF_BODY)) {
+        if (co->gold && co.is_body()) {
             if (co->gold > 999999) {
                 spr = 121;
             } else if (co->gold > 99999) {
@@ -384,13 +383,12 @@ void Character::look_at(Character co, int godflag, int autoflag, int lootflag) c
         xsend(nr, (unsigned char *)buf, 16);
     }
 
-    if ((cn->flags & (CF_GOD | CF_IMP | CF_USURP)) && !autoflag && !(co->flags & CF_MERCHANT) &&
-        !(co->flags & CF_BODY) && !(co->flags & CF_GOD)) {
+    if (cn.has(CF_GOD | CF_IMP | CF_USURP) && !autoflag && !co.has(CF_MERCHANT) && !co.is_body() && !co.is_god()) {
         cn.log(3, "This is char %d, created from template %d, pos %d,%d\n", co.nr(), co->temp, co->x, co->y);
-        if (co->flags & CF_GOLDEN) {
+        if (co.has(CF_GOLDEN)) {
             cn.log(3, "Golden List.\n");
         }
-        if (co->flags & CF_BLACK) {
+        if (co.has(CF_BLACK)) {
             cn.log(3, "Black List.\n");
         }
     }

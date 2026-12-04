@@ -597,7 +597,7 @@ void Populator::update_skills(void)
     int cn, n, t, p;
 
     for (cn = 1; cn < MAXCHARS; cn++) {
-        if (!(Character(cn)->flags & (CF_PLAYER))) {
+        if (!Character(cn).is_player()) {
             continue;
         }
         t = Character(cn)->temp;
@@ -882,7 +882,7 @@ void Populator::remove(void)
             continue;
         }
         Character(n).destroy_items();
-        if (Character(n)->used == USE_ACTIVE && !(Character(n)->flags & CF_BODY)) {
+        if (Character(n)->used == USE_ACTIVE && !Character(n).is_body()) {
             game().map.remove(Character(n));
         }
         Character(n)->used = USE_EMPTY;
@@ -953,7 +953,7 @@ void Populator::populate(void)
                 if (Character(m)->used != USE_ACTIVE) {
                     continue;
                 }
-                if (Character(m)->flags & CF_BODY) {
+                if (Character(m).is_body()) {
                     continue;
                 }
                 if (Character(m)->temp == n) {

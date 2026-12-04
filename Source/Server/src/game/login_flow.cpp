@@ -273,7 +273,7 @@ void LoginFlow::create_character(Connection &c) const
     ch.log(1, "%s", intro_msg4);
     ch.log(1, " \n");
 
-    if (c.passwd[0] && !(ch->flags & CF_PASSWD)) {
+    if (c.passwd[0] && !ch.has(CF_PASSWD)) {
         god_change_pass(Character(cn), Character(cn), c.passwd);
     }
 
@@ -309,7 +309,7 @@ void LoginFlow::log_in(Connection &c) const
         log_out(Character(0), c.nr(), LO_PASSWORD);
         return;
     }
-    if ((ch->flags & CF_PASSWD) && strcmp(ch->passwd, c.passwd)) {
+    if (ch.has(CF_PASSWD) && strcmp(ch->passwd, c.passwd)) {
         plog(c.nr(), "Login as %s denied (password)", ch->name);
         log_out(Character(0), c.nr(), LO_PASSWORD);
         return;
@@ -320,24 +320,24 @@ void LoginFlow::log_in(Connection &c) const
         log_out(Character(0), c.nr(), LO_PASSWORD);
         return;
     }
-    if (!(ch->flags & CF_PLAYER)) { /* an NPC's number and pass1 took it over; told like a wrong password */
+    if (!ch.is_player()) { /* an NPC's number and pass1 took it over; told like a wrong password */
         plog(c.nr(), "Login as %s denied (not a player)", ch->name);
         log_out(Character(0), c.nr(), LO_PASSWORD);
         return;
     }
 
-    if (ch->used != USE_NONACTIVE && !(ch->flags & CF_CCP)) {
+    if (ch->used != USE_NONACTIVE && !ch.is_ccp()) {
         plog(c.nr(), "Login as %s who is already active", ch->name);
         log_out(ch, ch->player, LO_IDLE);
     }
 
-    if (ch->flags & CF_KICKED) {
+    if (ch.has(CF_KICKED)) {
         plog(c.nr(), "Login as %s denied (kicked)", ch->name);
         log_out(Character(0), c.nr(), LO_KICKED);
         return;
     }
 
-    if (!(ch->flags & (CF_GOLDEN | CF_GOD)) && game().bans.is_banned(c.addr)) {
+    if (!ch.has(CF_GOLDEN | CF_GOD) && game().bans.is_banned(c.addr)) {
         chlog(cn, "Banned, sent away");
         log_out(Character(0), c.nr(), LO_KICKED);
         return;
@@ -359,7 +359,7 @@ void LoginFlow::log_in(Connection &c) const
 
     ch->player = c.nr();
 
-    if (!(ch->flags & CF_CCP) && (ch->flags & CF_GOD)) {
+    if (!ch.is_ccp() && ch.is_god()) {
         ch->flags |= CF_INVISIBLE;
     }
 
@@ -384,7 +384,7 @@ void LoginFlow::log_in(Connection &c) const
 
     c.cpl.mode = -1; // "impossible" client default will force change
 
-    if (!(ch->flags & CF_CCP)) {
+    if (!ch.is_ccp()) {
         if (!ch.place_near(ch->tavern_x, ch->tavern_y, ch->tavern_x, ch->tavern_y)) {
             if (!ch.place_near(ch->tavern_x + 3, ch->tavern_y, ch->tavern_x, ch->tavern_y)) {
                 if (!ch.place_near(ch->tavern_x, ch->tavern_y + 3, ch->tavern_x, ch->tavern_y)) {
@@ -421,11 +421,11 @@ void LoginFlow::log_in(Connection &c) const
     ch.log(1, "%s", intro_msg4);
     ch.log(1, " \n");
 
-    if (c.passwd[0] && !(ch->flags & CF_PASSWD)) {
+    if (c.passwd[0] && !ch.has(CF_PASSWD)) {
         god_change_pass(Character(cn), Character(cn), c.passwd);
     }
 
-    if (!(ch->flags & CF_CCP) && (ch->flags & CF_GOD)) {
+    if (!ch.is_ccp() && ch.is_god()) {
         ch.log(0, "Remember, you are invisible!\n");
     }
 
@@ -443,14 +443,13 @@ void LoginFlow::log_out(Character who, int nr, int reason) const
         nr = 0;
     }
 
-    if (cn > 0 && cn < MAXCHARS && (who->player == nr || nr == 0) && (who->flags & CF_USURP)) {
+    if (cn > 0 && cn < MAXCHARS && (who->player == nr || nr == 0) && who.is_usurp()) {
         who->flags &= ~(CF_CCP | CF_USURP | CF_STAFF | CF_IMMORTAL | CF_GOD | CF_CREATOR);
         co = who->data[CHD_USURP];
         log_out(Character(co), 0, LO_SHUTDOWN);
     }
 
-    if (cn > 0 && cn < MAXCHARS && (who->player == nr || nr == 0) && (who->flags & (CF_PLAYER)) &&
-        !(who->flags & CF_CCP)) {
+    if (cn > 0 && cn < MAXCHARS && (who->player == nr || nr == 0) && who.is_player() && !who.is_ccp()) {
         if (reason == LO_EXIT) {
             chlog(cn, "Punished for leaving the game by means of F12");
 
@@ -622,7 +621,7 @@ int LoginFlow::queue_place(Character who, Connection &c) const
     if (!(globals()->flags & GF_CAP)) {
         return 0; // no cap if feature is turned off
     }
-    if (cn && (who->flags & (CF_GOD))) {
+    if (cn && who.is_god()) {
         return 0; // always allow gods to come in all the time
     }
     if (cn) {
@@ -631,7 +630,7 @@ int LoginFlow::queue_place(Character who, Connection &c) const
             if (!Character(n)->used) {
                 continue;
             }
-            if (!(Character(n)->flags & CF_BODY)) {
+            if (!Character(n).is_body()) {
                 continue;
             }
 
@@ -643,18 +642,18 @@ int LoginFlow::queue_place(Character who, Connection &c) const
 
     c.prio += 10;
 
-    if (cn && (who->flags & CF_IMP)) {
+    if (cn && who.is_imp()) {
         c.prio += 25;
     }; // imps are preferred a lot
 
-    if (cn && (who->flags & CF_STAFF)) {
+    if (cn && who.is_staff()) {
         c.prio += 10;
     }; // staff is preferred
 
-    if (cn && (who->flags & CF_GOLDEN)) {
+    if (cn && who.has(CF_GOLDEN)) {
         c.prio += 10; // golden list players are preferred
     }
-    if (cn && (who->flags & CF_BLACK)) {
+    if (cn && who.has(CF_BLACK)) {
         c.prio -= 5; // not blacklisted player get disadvantage
     }
     for (n = place = 1; n < MAXPLAYER; n++) {

@@ -259,7 +259,7 @@ int Character::remove_enemy(int enemy) const
 void Character::say_text(int n, char *name) const
 {
     Character npc = *this;
-    if (npc->flags & CF_SHUTUP) {
+    if (npc.has(CF_SHUTUP)) {
         return;
     }
 
@@ -1116,13 +1116,13 @@ int Character::try_spell(Character co, int spell) const
     Character cn = *this;
     int mana, n, in, tmp;
 
-    if (cn->flags & CF_NOMAGIC) {
+    if (cn.has(CF_NOMAGIC)) {
         return 0;
     }
     if (co->used != USE_ACTIVE) {
         return 0;
     }
-    if (co->flags & CF_BODY) {
+    if (co.is_body()) {
         return 0;
     }
 
@@ -1131,7 +1131,7 @@ int Character::try_spell(Character co, int spell) const
         return 0;
     }
 
-    if (co->flags & CF_STONED) {
+    if (co.has(CF_STONED)) {
         return 0; // he's stoned, dont spell him
     }
     // dont blast if enemies armor is too strong

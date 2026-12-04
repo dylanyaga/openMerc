@@ -15,6 +15,8 @@
 #   intcn               functions taking a character number: "(int cn" / ", int co"
 #   global              file-level variables that are not const (a rough match)
 #   static              function-local static variables that are not const
+#   flags               a handle's flags tested by hand: "->flags & CF_" (use
+#                       c.is_player(), c.has(CF_X): character.h)
 # Only src/ is counted (not tests/, not third_party).
 #
 # The end state (2026-11-29): raw record access is left only where it belongs
@@ -29,7 +31,7 @@ REF=tests/oo_ratchet.txt
 
 count() {
 	local f=$1
-	local chars items map player intcn global static
+	local chars items map player intcn global static flags
 	chars=$(grep -oE 'world\.(chars|char_templates)\[' "$f" | wc -l)
 	items=$(grep -oE 'world\.(items|item_templates)\[' "$f" | wc -l)
 	map=$(grep -oE 'world\.map\[' "$f" | wc -l)
@@ -37,7 +39,8 @@ count() {
 	intcn=$(grep -oE '\(int (cn|co)\b|, int (cn|co)\b' "$f" | wc -l)
 	global=$(grep -E '^(static )?(volatile )?(unsigned |signed )?(int|char|long|short|unsigned|long long|unsigned long long|double|float|time_t|bool|struct [a-zA-Z_]+)[ *]+[a-zA-Z_][a-zA-Z_0-9]*(\[[^]]*\])*( *=[^;(]*)?;' "$f" | grep -vc 'const' || true)
 	static=$(grep -E '^[[:space:]]+static [^(]*;' "$f" | grep -vE 'const|constexpr' | grep -vc '(' || true)
-	for k in chars items map player intcn global static; do
+	flags=$(grep -oE -- '->flags & \(?CF_' "$f" | wc -l)
+	for k in chars items map player intcn global static flags; do
 		local v=${!k}
 		[ "$v" = 0 ] || echo "$f $k $v"
 	done

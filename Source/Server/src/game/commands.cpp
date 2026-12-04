@@ -297,10 +297,10 @@ void do_emote(Character cn, char *text)
         return;
     }
 
-    if (cn->flags & CF_SHUTUP) {
+    if (cn.has(CF_SHUTUP)) {
         cn.log(0, "You feel guilty.\n");
         chlog(cn.nr(), "emote: feels guilty (%s)", text);
-    } else if (cn->flags & CF_INVISIBLE) // JC: 091200: added anonymous emote
+    } else if (cn.is_invisible()) // JC: 091200: added anonymous emote
     {
         game().map.area_emote(cn, cn->x, cn->y, 2, ("Somebody " + std::string(text) + ".\n").c_str());
         chlog(cn.nr(), "emote(inv): %s", text);
@@ -352,7 +352,7 @@ void do_follow(Character cn, char *name)
         return;
     }
     /* CS, 991127: No #FOLLOW of invisible Imps */
-    if (Character(co)->flags & (CF_INVISIBLE | CF_NOWHO) && Character(co).invis_level() > cn.invis_level()) {
+    if (Character(co).has(CF_INVISIBLE | CF_NOWHO) && Character(co).invis_level() > cn.invis_level()) {
         cn.log(0, "Sorry, I cannot find %s.\n", name);
         return;
     }
@@ -438,7 +438,7 @@ void do_group(Character cn, char *name)
             cn.log(0, "You're automatically part of your own group.\n");
             return;
         }
-        if (!(Character(co)->flags & (CF_PLAYER))) {
+        if (!Character(co).is_player()) {
             cn.log(0, "Sorry, %s is not a player.\n", name);
             return;
         }
@@ -511,7 +511,7 @@ void do_gtell(Character cn, char *text)
         return;
     }
 
-    if (cn->flags & CF_SHUTUP) {
+    if (cn.has(CF_SHUTUP)) {
         cn.log(0, "You try to group-tell, but you only produce a croaking sound.\n");
         return;
     }
@@ -528,7 +528,7 @@ void do_gtell(Character cn, char *text)
     }
     if (found) {
         cn.log(2, "Told the group: \"%s\"\n", text);
-        if (cn->flags & (CF_PLAYER)) {
+        if (cn.is_player()) {
             chlog(cn.nr(), "group-tells \"%s\"", text);
         }
     } else {
@@ -571,7 +571,7 @@ void do_ignore(Character cn, char *name, int flag)
                 return;
             }
         }
-        if (!(Character(co)->flags & (CF_PLAYER))) {
+        if (!Character(co).is_player()) {
             cn.log(0, "Sorry, %s is not a player.\n", name);
             return;
         }
@@ -595,18 +595,18 @@ void do_itell(Character cn, char *text)
         return;
     }
 
-    if (cn->flags & CF_SHUTUP) {
+    if (cn.has(CF_SHUTUP)) {
         cn.log(0, "You try to imp-tell, but you only produce a croaking sound.\n");
         return;
     }
 
-    if ((cn->flags & CF_USURP) && Character(co = cn->data[CHD_USURP]).sane()) {
+    if (cn.is_usurp() && Character(co = cn->data[CHD_USURP]).sane()) {
         game().announcer.imps(2, "%.30s (%.30s) imp-tells: \"%.170s\"\n", cn->name, Character(co)->name, text);
     } else {
         game().announcer.imps(2, "%.30s imp-tells: \"%.200s\"\n", cn->name, text);
     }
 
-    if (cn->flags & (CF_PLAYER)) {
+    if (cn.is_player()) {
         chlog(cn.nr(), "imp-tells \"%s\"", text);
     }
 }
@@ -700,14 +700,14 @@ void do_noshout(Character cn)
 {
     cn->flags ^= CF_NOSHOUT;
 
-    if (cn->flags & CF_NOSHOUT) {
+    if (cn.has(CF_NOSHOUT)) {
         cn.log(1, "You will no longer hear people #shout.\n");
     } else {
         cn.log(1, "You will hear people #shout.\n");
     }
 
-    if (cn->flags & (CF_PLAYER)) {
-        chlog(cn.nr(), "Set noshout to %s", (cn->flags & CF_NOSHOUT) ? "on" : "off");
+    if (cn.is_player()) {
+        chlog(cn.nr(), "Set noshout to %s", cn.has(CF_NOSHOUT) ? "on" : "off");
     }
 }
 
@@ -715,14 +715,14 @@ void do_nostaff(Character cn)
 {
     cn->flags ^= CF_NOSTAFF;
 
-    if (cn->flags & CF_NOSTAFF) {
+    if (cn.has(CF_NOSTAFF)) {
         cn.log(1, "You will no longer hear people using #stell.\n");
     } else {
         cn.log(1, "You will hear people using #stell.\n");
     }
 
-    if (cn->flags & (CF_PLAYER)) {
-        chlog(cn.nr(), "Set nostaff to %s", (cn->flags & CF_NOSTAFF) ? "on" : "off");
+    if (cn.is_player()) {
+        chlog(cn.nr(), "Set nostaff to %s", cn.has(CF_NOSTAFF) ? "on" : "off");
     }
 }
 
@@ -730,14 +730,14 @@ void do_notell(Character cn)
 {
     cn->flags ^= CF_NOTELL;
 
-    if (cn->flags & CF_NOTELL) {
+    if (cn.has(CF_NOTELL)) {
         cn.log(1, "You will no longer hear people #tell you something.\n");
     } else {
         cn.log(1, "You will hear if people #tell you something.\n");
     }
 
-    if (cn->flags & (CF_PLAYER)) {
-        chlog(cn.nr(), "Set notell to %s", (cn->flags & CF_NOTELL) ? "on" : "off");
+    if (cn.is_player()) {
+        chlog(cn.nr(), "Set notell to %s", cn.has(CF_NOTELL) ? "on" : "off");
     }
 }
 
@@ -758,7 +758,7 @@ void do_npclist(Character cn, char *name)
         if (!Character(n)->used) {
             continue;
         }
-        if (Character(n)->flags & CF_PLAYER) {
+        if (Character(n).is_player()) {
             continue;
         }
         if (!strstr(Character(n)->name, name)) {
@@ -822,14 +822,14 @@ void do_stell(Character cn, char *text)
         return;
     }
 
-    if (cn->flags & CF_SHUTUP) {
+    if (cn.has(CF_SHUTUP)) {
         cn.log(0, "You try to staff-tell, but you only produce a croaking sound.\n");
         return;
     }
 
     game().announcer.staff(2, "%.30s staff-tells: \"%.200s\"\n", cn->name, text);
 
-    if (cn->flags & (CF_PLAYER)) {
+    if (cn.is_player()) {
         chlog(cn.nr(), "staff-tells \"%s\"", text);
     }
 }
@@ -839,7 +839,7 @@ void do_tell(Character cn, char *con, char *text)
     int co;
     char buf[256];
 
-    if (cn->flags & CF_SHUTUP) {
+    if (cn.has(CF_SHUTUP)) {
         cn.log(0, "You try to speak, but you only produce a croaking sound.\n");
         return;
     }
@@ -849,9 +849,9 @@ void do_tell(Character cn, char *con, char *text)
         cn.log(0, "Unknown name: %s\n", con);
         return;
     }
-    if (!(Character(co)->flags & (CF_PLAYER)) || Character(co)->used != USE_ACTIVE ||
-        ((Character(co)->flags & CF_INVISIBLE) && cn.invis_level() < Character(co).invis_level()) ||
-        (!(cn->flags & CF_GOD) && ((Character(co)->flags & CF_NOTELL) || cn.ignored_by(Character(co), 0)))) {
+    if (!Character(co).is_player() || Character(co)->used != USE_ACTIVE ||
+        (Character(co).is_invisible() && cn.invis_level() < Character(co).invis_level()) ||
+        (!cn.is_god() && (Character(co).has(CF_NOTELL) || cn.ignored_by(Character(co), 0)))) {
         cn.log(0, "%s is not listening\n", Character(co)->name);
         return;
     }
@@ -871,7 +871,7 @@ void do_tell(Character cn, char *con, char *text)
         return;
     }
 
-    if ((cn->flags & CF_INVISIBLE) && cn.invis_level() > Character(co).invis_level()) {
+    if (cn.is_invisible() && cn.invis_level() > Character(co).invis_level()) {
         sprintf(buf, "Somebody tells you: \"%.200s\"\n", text);
     } else {
         sprintf(buf, "%s tells you: \"%.200s\"\n", cn->name, text);
@@ -884,7 +884,7 @@ void do_tell(Character cn, char *con, char *text)
         cn.log(1, "Do you like talking to yourself?\n");
     }
 
-    if (cn->flags & (CF_PLAYER)) {
+    if (cn.is_player()) {
         chlog(cn.nr(), "Told %s: \"%s\"", Character(co)->name, text);
     }
 }

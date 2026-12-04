@@ -23,10 +23,10 @@ int Character::sees(Character co) const
     if (co->used != USE_ACTIVE) {
         return 0;
     }
-    if ((co->flags & CF_INVISIBLE) && c.invis_level() < co.invis_level()) {
+    if (co.is_invisible() && c.invis_level() < co.invis_level()) {
         return 0;
     }
-    if (co->flags & CF_BODY) {
+    if (co.is_body()) {
         return 0;
     }
 
@@ -56,7 +56,7 @@ int Character::sees(Character co) const
     d -= c->skill[SK_PERCEPT][5] * 2;
 
     // modify by light:
-    if (!(c->flags & CF_INFRARED)) {
+    if (!c.has(CF_INFRARED)) {
         light = max(Tile::at(co->x, co->y)->light, Tile::at(co->x, co->y).daylight());
         light = c.light_seen(light);
 
@@ -118,7 +118,7 @@ int Character::sees(Item it) const
     d += 50 - c->skill[SK_PERCEPT][5] * 2;
 
     // modify by light:
-    if (!(c->flags & CF_INFRARED)) {
+    if (!c.has(CF_INFRARED)) {
         light = max(Tile::at(it->x, it->y)->light, Tile::at(it->x, it->y).daylight());
         light = c.light_seen(light);
 
@@ -172,7 +172,7 @@ int Character::light_seen(int light) const
         val = 255;
     }
 
-    if ((c->flags & CF_INFRARED) && val < 5) {
+    if (c.has(CF_INFRARED) && val < 5) {
         val = 5;
     }
 

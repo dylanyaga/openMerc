@@ -29,7 +29,7 @@ Character Character::find(const char *name)
         if (ch->used != USE_ACTIVE && ch->used != USE_NONACTIVE) {
             continue;
         }
-        if (ch->flags & CF_BODY) {
+        if (ch.is_body()) {
             continue;
         }
         if (strncasecmp(ch->name, matchname, len)) {
@@ -40,7 +40,7 @@ Character Character::find(const char *name)
             bestmatch = n;
             break;
         }
-        if (ch->flags & (CF_PLAYER | CF_USURP)) {
+        if (ch.has(CF_PLAYER | CF_USURP)) {
             if (ch->x != 0) // active plr
             {
                 if (quality < 3) {

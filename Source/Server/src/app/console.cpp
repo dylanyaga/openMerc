@@ -229,7 +229,7 @@ void Console::cmd_who(const char *)
         if (cn > 0 && cn < MAXCHARS && Character(cn)->player == n) {
             out("  %-20s cn %-5d at %4d,%-4d from %u.%u.%u.%u%s", Character(cn)->name, cn, Character(cn)->x,
                 Character(cn)->y, a & 255, (a >> 8) & 255, (a >> 16) & 255, a >> 24,
-                (Character(cn)->flags & (CF_GOD | CF_IMP)) ? " (staff)" : "");
+                Character(cn).has(CF_GOD | CF_IMP) ? " (staff)" : "");
         } else {
             out("  %-20s from %u.%u.%u.%u", "(logging in)", a & 255, (a >> 8) & 255, (a >> 16) & 255, a >> 24);
         }
@@ -385,7 +385,7 @@ void Console::cmd_info(const char *what)
         return;
     }
     pts = Character(co)->points_tot;
-    state = (Character(co)->flags & CF_BODY)    ? "a body"
+    state = Character(co).is_body()             ? "a body"
             : Character(co)->used == USE_ACTIVE ? (Character(co)->player ? "online" : "active")
                                                 : "offline";
     if (Character(co).is_player()) {
@@ -405,9 +405,9 @@ void Console::cmd_info(const char *what)
         t = Character(co)->total_online_time;
         out("  Deaths %d, saved by the gods %d. Online %ud %uh %um in all%s.", Character(co)->data[CHD_DEATHS],
             Character(co)->data[CHD_SAVED], t / (TICKS * 86400), t / (TICKS * 3600) % 24, t / (TICKS * 60) % 60,
-            (Character(co)->flags & CF_GOD)   ? "; god"
-            : (Character(co)->flags & CF_IMP) ? "; imp"
-                                              : "");
+            Character(co).is_god()   ? "; god"
+            : Character(co).is_imp() ? "; imp"
+                                     : "");
         out("  Kills: %d below / %d at / %d above own rank; %d players, %d shopkeepers.",
             Character(co)->data[CHD_KILLS_BELOW], Character(co)->data[CHD_KILLS_AT],
             Character(co)->data[CHD_KILLS_ABOVE], Character(co)->data[CHD_PLAYERKILLS],
@@ -425,8 +425,7 @@ void Console::cmd_find(const char *text)
         return;
     }
     for (n = 1; n < MAXCHARS && found < 30; n++) {
-        if (Character(n)->used != USE_EMPTY && !(Character(n)->flags & CF_BODY) &&
-            strcasestr(Character(n)->name, text)) {
+        if (Character(n)->used != USE_EMPTY && !Character(n).is_body() && strcasestr(Character(n)->name, text)) {
             out("  char %5d  %-20s %s%s at %d,%d", n, Character(n)->name, Character(n).is_player() ? "player" : "NPC",
                 Character(n)->used == USE_ACTIVE && Character(n)->player ? " (online)" : "", Character(n)->x,
                 Character(n)->y);
@@ -643,9 +642,8 @@ std::vector<std::string> Console::complete_line(const std::string &line)
         return names;
     }
     for (n = 1; n < MAXCHARS && names.size() < 40; n++) {
-        if ((Character(n)->used == USE_ACTIVE || Character(n)->used == USE_NONACTIVE) &&
-            (Character(n)->flags & CF_PLAYER) && !(Character(n)->flags & CF_BODY) &&
-            strncasecmp(Character(n)->name, word.c_str(), word.size()) == 0) {
+        if ((Character(n)->used == USE_ACTIVE || Character(n)->used == USE_NONACTIVE) && Character(n).is_player() &&
+            !Character(n).is_body() && strncasecmp(Character(n)->name, word.c_str(), word.size()) == 0) {
             names.push_back(Character(n)->name);
         }
     }

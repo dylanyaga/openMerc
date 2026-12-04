@@ -383,7 +383,7 @@ static void finish_pickup(Character cn)
 
     Tile(m)->it = 0;
 
-    if (cn->flags & (CF_PLAYER)) {
+    if (cn.is_player()) {
         for (n = 0; n < MAXINV; n++) {
             if (!cn->item[n]) {
                 break;
@@ -726,7 +726,7 @@ void Character::act_attack() const
 
     cn->cerrno = ERR_NONE;
 
-    if (!(cn->flags & CF_SIMPLE)) {
+    if (!cn.has(CF_SIMPLE)) {
         do {
             v = RANDOM(3);
         } while (cn->lastattack == v);
@@ -745,7 +745,7 @@ void Character::act_give() const
 {
     Character cn = *this;
 
-    if (cn->flags & CF_SIMPLE) {
+    if (cn.has(CF_SIMPLE)) {
         cn->cerrno = ERR_FAILED;
         return;
     }
@@ -759,7 +759,7 @@ void Character::act_bow() const
 {
     Character cn = *this;
 
-    if (cn->flags & CF_SIMPLE) {
+    if (cn.has(CF_SIMPLE)) {
         cn->cerrno = ERR_FAILED;
         return;
     }
@@ -773,7 +773,7 @@ void Character::act_wave() const
 {
     Character cn = *this;
 
-    if (cn->flags & CF_SIMPLE) {
+    if (cn.has(CF_SIMPLE)) {
         cn->cerrno = ERR_FAILED;
         return;
     }
@@ -787,7 +787,7 @@ void Character::act_skill() const
 {
     Character cn = *this;
 
-    if (cn->flags & CF_SIMPLE) {
+    if (cn.has(CF_SIMPLE)) {
         cn->cerrno = ERR_FAILED;
         return;
     }
@@ -819,14 +819,14 @@ void Character::act_pickup() const
 {
     Character cn = *this;
 
-    if (cn->flags & CF_SIMPLE) {
+    if (cn.has(CF_SIMPLE)) {
         cn->cerrno = ERR_FAILED;
         return;
     }
 
     cn->cerrno = ERR_NONE;
 
-    if (!cn.can_flee() || (cn->flags & CF_SIMPLE)) {
+    if (!cn.can_flee() || cn.has(CF_SIMPLE)) {
         cn->cerrno = ERR_FAILED;
         return;
     }
@@ -840,7 +840,7 @@ void Character::act_use() const
 
     cn->cerrno = ERR_NONE;
 
-    if (!cn.can_flee() || (cn->flags & CF_SIMPLE)) {
+    if (!cn.can_flee() || cn.has(CF_SIMPLE)) {
         cn->cerrno = ERR_FAILED;
         return;
     }
@@ -854,7 +854,7 @@ void Character::act_drop() const
 
     cn->cerrno = ERR_NONE;
 
-    if (!cn.can_flee() || (cn->flags & CF_SIMPLE)) {
+    if (!cn.can_flee() || cn.has(CF_SIMPLE)) {
         cn->cerrno = ERR_FAILED;
         return;
     }
@@ -936,7 +936,7 @@ void Character::act() const
         cn.act_idle();
         return;
     }
-    if (cn->flags & CF_STONED) {
+    if (cn.has(CF_STONED)) {
         cn.act_idle();
         return;
     }

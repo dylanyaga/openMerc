@@ -118,10 +118,10 @@ class WarcrySkill final : public Skill {
 int Character::player_or_ghost(Character co) const
 {
     Character cn = *this;
-    if (!(cn->flags & CF_PLAYER)) {
+    if (!cn.is_player()) {
         return 1;
     }
-    if (co->flags & CF_PLAYER) {
+    if (co.is_player()) {
         return 1;
     }
     if (co->data[CHD_MASTER] == cn.nr()) {
@@ -159,7 +159,7 @@ int Character::chance_base(int skill, int d20, int power) const
 
     chance = d20 * skill / max(1, power);
 
-    if (cn->flags & (CF_PLAYER)) {
+    if (cn.is_player()) {
         if (cn->luck < 0) {
             chance += cn->luck / 500 - 1;
         }
@@ -181,7 +181,7 @@ int Character::chance_base(int skill, int d20, int power) const
 
 static int chance(Character cn, int d20)
 {
-    if (cn->flags & (CF_PLAYER)) {
+    if (cn.is_player()) {
         if (cn->luck < 0) {
             d20 += cn->luck / 500 - 1;
         }
@@ -341,7 +341,7 @@ void Character::spell_from_item(Item in2) const
     Character cn = *this;
     int n;
 
-    if (cn->flags & CF_NOMAGIC) {
+    if (cn.has(CF_NOMAGIC)) {
         cn.log(0, "The magic didn't work! Must be external influences.\n");
         return;
     }
@@ -431,7 +431,7 @@ int LightSpell::cast(Character c, Character target, int power) const
         }
         c.log(1, "You start to emit light.\n");
         c.play_sound(c->sound + 1, -150, 0);
-        if (c->flags & (CF_PLAYER)) {
+        if (c.is_player()) {
             chlog(c.nr(), "Cast Light");
         }
         fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
@@ -444,7 +444,7 @@ int LightSpell::cast(Character c, Character target, int power) const
 
 void LightSpell::use(Character c) const
 {
-    if (c->flags & CF_PLAYER) {
+    if (c.is_player()) {
         c->data[CHD_SAYCOUNT] += CNTSAY;
         if (c.data(CHD_SAYCOUNT) > MAXSAY) {
             c.log(0, "Oops, you're a bit too fast for me!\n");
@@ -538,7 +538,7 @@ int ProtectSpell::cast(Character c, Character target, int power) const
         }
         c.log(1, "You feel protected.\n");
         c.play_sound(c->sound + 1, -150, 0);
-        if (c->flags & (CF_PLAYER)) {
+        if (c.is_player()) {
             chlog(c.nr(), "Cast Protect");
         }
         fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
@@ -640,7 +640,7 @@ int EnhanceSpell::cast(Character c, Character target, int power) const
         }
         c.log(1, "Your weapon feels stronger.\n");
         c.play_sound(c->sound + 1, -150, 0);
-        if (c->flags & (CF_PLAYER)) {
+        if (c.is_player()) {
             chlog(c.nr(), "Cast Enhance");
         }
         fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
@@ -740,7 +740,7 @@ int BlessSpell::cast(Character c, Character target, int power) const
         }
         c.log(1, "You have been blessed.\n");
         c.play_sound(c->sound + 1, -150, 0);
-        if (c->flags & (CF_PLAYER)) {
+        if (c.is_player()) {
             chlog(c.nr(), "Cast Bless");
         }
         fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
@@ -881,7 +881,7 @@ int MagicShieldSpell::cast(Character c, Character target, int power) const
         }
         c.log(1, "Magic Shield active!\n");
         c.play_sound(c->sound + 1, -150, 0);
-        if (c->flags & (CF_PLAYER)) {
+        if (c.is_player()) {
             chlog(c.nr(), "Cast Magic Shield");
         }
         fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
@@ -934,7 +934,7 @@ int HealSpell::cast(Character c, Character target, int power) const
         }
         c.log(1, "You have been healed.\n");
         c.play_sound(c->sound + 1, -150, 0);
-        if (c->flags & (CF_PLAYER)) {
+        if (c.is_player()) {
             chlog(c.nr(), "Cast Heal");
         }
         fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
@@ -985,7 +985,7 @@ int CurseSpell::cast(Character c, Character target, int power) const
 {
     int n;
 
-    if (target->flags & CF_IMMORTAL) {
+    if (target.has(CF_IMMORTAL)) {
         return 0;
     }
 
@@ -1410,7 +1410,7 @@ void BlastSpell::use(Character c) const
     dam = power * 2;
 
     cost = dam / 8 + 5;
-    if ((c->flags & CF_PLAYER) && (c->kindred & (KIN_HARAKIM | KIN_ARCHHARAKIM))) {
+    if (c.is_player() && (c->kindred & (KIN_HARAKIM | KIN_ARCHHARAKIM))) {
         cost /= 3;
     }
 
@@ -1566,7 +1566,7 @@ void RecallSpell::use(Character c) const
 
 int StunSpell::cast(Character c, Character target, int power) const
 {
-    if (target->flags & CF_IMMORTAL) {
+    if (target.has(CF_IMMORTAL)) {
         return 0;
     }
 
@@ -1892,7 +1892,7 @@ void GhostSpell::use(Character c) const
         c.notify(NT_DIDHIT, target.nr(), 0, 0, 0);
     }
 
-    if (c->flags & CF_PLAYER) {
+    if (c.is_player()) {
         c.set_data(CHD_COMPANION, ghost.nr());
     }
 
@@ -1911,7 +1911,7 @@ void GhostSpell::use(Character c) const
     }
     ghost.set_data(CHD_MASTER, c.nr());
     ghost.set_data(NPD_FOLLOW, c.nr());
-    if (c->flags & CF_PLAYER) {
+    if (c.is_player()) {
         ghost.set_data(CHD_COMPANION, 0); // player GCs stay forever
     } else {
         ghost.set_data(CHD_COMPANION, globals()->ticker + TICKS * 60 * 5); // NPC GCs stay only for 5 minutes
@@ -2245,7 +2245,7 @@ void Character::use_skill(int nr) const
         cn.log(0, "You cannot use this skill/spell.\n");
         return;
     }
-    if (a->magic() && (cn->flags & CF_NOMAGIC)) {
+    if (a->magic() && cn.has(CF_NOMAGIC)) {
         nomagic(cn);
         return;
     }

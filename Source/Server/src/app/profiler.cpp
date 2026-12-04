@@ -103,7 +103,7 @@ void Profiler::report(void) const
         if (Character(cn)->used == USE_EMPTY) {
             continue;
         }
-        if (!(Character(cn)->flags & CF_PROF)) {
+        if (!Character(cn).has(CF_PROF)) {
             continue;
         }
 

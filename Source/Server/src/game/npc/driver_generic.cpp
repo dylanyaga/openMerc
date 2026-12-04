@@ -387,7 +387,7 @@ void Character::follow_orders() const
     int cn = nr();
     unsigned long long prof;
 
-    if (!(Character(cn)->flags & (CF_PLAYER | CF_USURP))) {
+    if (!Character(cn).has(CF_PLAYER | CF_USURP)) {
         prof = game().profiler.start();
         npc_brain(Character(cn)).high(Character(cn));
         game().profiler.stop(39, prof);
@@ -406,7 +406,7 @@ void Character::follow_orders() const
         return;
     }
 
-    if ((Character(cn)->flags & (CF_PLAYER | CF_USURP)) && !Character(cn)->attack_cn) {
+    if (Character(cn).has(CF_PLAYER | CF_USURP) && !Character(cn)->attack_cn) {
         prof = game().profiler.start();
         player_driver_med(*this);
         game().profiler.stop(40, prof);
@@ -427,7 +427,7 @@ void Character::follow_orders() const
 
     switch (Character(cn)->misc_action) {
     case DR_IDLE:
-        if (Character(cn)->flags & (CF_PLAYER | CF_USURP)) {
+        if (Character(cn).has(CF_PLAYER | CF_USURP)) {
             ;
         } else {
             prof = game().profiler.start();

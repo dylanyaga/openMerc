@@ -213,8 +213,8 @@ TEST_CASE("characterize: client commands")
     Rng r(4242);
     Digest d;
     const int rounds = 6000;
-    static const unsigned long long checkpoints[] = {15497927547674882354ULL, 11780103571040595787ULL,
-                                                     7966529167730833866ULL, 9279978200430083062ULL};
+    static const unsigned long long checkpoints[] = {13548040191921103891ULL, 15007414414943340025ULL,
+                                                     2641014056992811864ULL, 10457066254510177720ULL};
 
     for (int round = 0; round < rounds; round++) {
         for (size_t k = 0; k < std::size(who); k++) {
@@ -567,7 +567,7 @@ TEST_CASE("characterize: client commands")
     }
     fold_log_lines(d, log.file);
     MESSAGE("client commands digest ", d.h);
-    CHECK(d.h == 3558351271330469606ULL);
+    CHECK(d.h == 119577347516358824ULL);
 }
 
 TEST_CASE("client commands: the stat command raises the 50 skills and nothing past them")
@@ -613,4 +613,45 @@ TEST_CASE("client commands: the stat command raises the 50 skills and nothing pa
     stat(8 + 49, 1);
     CHECK(v(world.chars[litan].skill[49][0]) == 2);
     CHECK(v(world.chars[litan].points) < points);
+}
+
+TEST_CASE("client commands: the skill command takes only the 50 skills")
+{
+    OpenWorld w;
+    const int litan = 1344;
+    Listener ear(MAXPLAYER - 1);
+    ear.attach(litan);
+    Connection &c = ear.c;
+    c.state = LoginState::normal;
+
+    /* nonzero "levels" where skills 50..99 would be (the fields after the skill array) */
+    unsigned char *past = (unsigned char *)&world.chars[litan] + offsetof(struct character, skill) + 50 * 6;
+    for (int sk = 0; sk < 50; sk++) {
+        past[sk * 6] = 1;
+    }
+    auto skill = [&](int n, int co) {
+        memset(c.inbuf, 0, 16);
+        c.inbuf[0] = CL_CMD_SKILL;
+        put_u32(c.inbuf + 1, (unsigned)n);
+        put_u32(c.inbuf + 5, (unsigned)co);
+        c.in_len = 16;
+        game().client_commands.run(c);
+        c.in_len = 0;
+        Digest told; /* what he is told: not checked here */
+        ear.fold(told);
+    };
+
+    world.chars[litan].skill_nr = 0;
+    world.chars[litan].skill_target1 = 0;
+    for (int n = 50; n <= 99; n++) {
+        skill(n, 1);
+    }
+    CHECK(v(world.chars[litan].skill_nr) == 0);
+    CHECK(v(world.chars[litan].skill_target1) == 0);
+
+    /* the last real skill, one he has, is still taken */
+    world.chars[litan].skill[49][0] = 1;
+    skill(49, 1);
+    CHECK(v(world.chars[litan].skill_nr) == 49);
+    CHECK(v(world.chars[litan].skill_target1) == 1);
 }

@@ -567,7 +567,9 @@ static void cmd_skill(Connection &c)
     n = get_u32(c.inbuf + 1);
     co = get_u32(c.inbuf + 5);
 
-    if (n < 0 || n > 99) {
+    /* the protocol's range went to 99, past the 50 skills (skill[n][0]
+       was then read from the fields after the skill array) */
+    if (n < 0 || n >= MAXSKILL) {
         return; // sanity checks
     }
     if (co < 0 || co >= MAXCHARS) {

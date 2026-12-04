@@ -299,6 +299,18 @@ extern unsigned int mapmarker;
 #define CHARSIZE  (sizeof(struct character) * MAXCHARS)
 #define TCHARSIZE (sizeof(struct character) * MAXTCHARS)
 
+/* a character's sounds: its sound set starts at struct character's
+   sound, each one is that plus one of these (Character::sound_of) */
+enum CharSound {
+    SND_CAST = 1,          /* casting a spell */
+    SND_DEATH = 2,         /* the death cry */
+    SND_HIT_NO_DAMAGE = 3, /* a hit that did no damage */
+    SND_HIT = 4,           /* a hit that did damage */
+    SND_MISS = 5,          /* a miss */
+    SND_BLAST = 6,         /* Blast hitting its target */
+    SND_HOSTILE_SPELL = 7, /* Curse or Stun taking hold */
+};
+
 /* the parts of a character's stat (attrib[AT_][], skill[SK_][], hp[], end[],
    mana[]; see struct character) */
 enum StatPart {

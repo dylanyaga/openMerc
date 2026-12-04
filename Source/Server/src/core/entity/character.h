@@ -337,6 +337,16 @@ class Character {
     /* the tick's parts for one character (game/tick.cpp) */
     /* play sound nr to its connection at a volume and pan (was char_play_sound) */
     void play_sound(int sound, int vol, int pan) const;
+    /* play sound nr to its connection at the usual volume (-150) and pan (0) */
+    void hear(int sound) const
+    {
+        play_sound(sound, -150, 0);
+    }
+    /* the number of its sound `which` (SND_*: data.h) */
+    int sound_of(int which) const
+    {
+        return rec().sound + which;
+    }
     /* a magic effect FX_* of no duration where it stands (game/effect_kind.h;
        was fx_add_effect(type, 0, c->x, c->y, 0)) */
     void show_effect(int type) const;

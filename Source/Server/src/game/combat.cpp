@@ -98,7 +98,7 @@ int Character::death_cry() const
             return 18; // Gargoyle
         }
     }
-    return co->sound + 2;
+    return co.sound_of(SND_DEATH);
 }
 
 struct npc_class {
@@ -272,7 +272,7 @@ void Character::die(Character cn) const
     {
         int cry = co.death_cry();
         game().map.area_sound(co, Character(), co->x, co->y, cry);
-        co.play_sound(cry, -150, 0);
+        co.hear(cry);
     }
 
     // cleanup for ghost companions
@@ -1181,11 +1181,11 @@ void Character::attack(Character co, int surround) const
         dam = co.hurt(cn, dam, 0);
 
         if (dam < 1) {
-            game().map.area_sound(co, Character(), co->x, co->y, cn->sound + 3);
-            co.play_sound(cn->sound + 3, -150, 0);
+            game().map.area_sound(co, Character(), co->x, co->y, cn.sound_of(SND_HIT_NO_DAMAGE));
+            co.hear(cn.sound_of(SND_HIT_NO_DAMAGE));
         } else {
-            game().map.area_sound(co, Character(), co->x, co->y, cn->sound + 4);
-            co.play_sound(cn->sound + 4, -150, 0);
+            game().map.area_sound(co, Character(), co->x, co->y, cn.sound_of(SND_HIT));
+            co.hear(cn.sound_of(SND_HIT));
         }
         if (surround && cn->skill[SK_SURROUND][ST_BARE]) {
             m = XY2M(cn->x, cn->y);
@@ -1211,8 +1211,8 @@ void Character::attack(Character co, int surround) const
             }
         }
     } else {
-        game().map.area_sound(co, Character(), co->x, co->y, cn->sound + 5);
-        co.play_sound(cn->sound + 5, -150, 0);
+        game().map.area_sound(co, Character(), co->x, co->y, cn.sound_of(SND_MISS));
+        co.hear(cn.sound_of(SND_MISS));
 
         game().map.area_notify(cn, co, cn->x, cn->y, NT_SEEMISS, cn.nr(), co.nr(), 0, 0);
         co.notify(NT_GOTMISS, cn.nr(), 0, 0, 0);

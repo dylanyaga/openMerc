@@ -228,7 +228,7 @@ int KillUndeadKind::use(Character c, Item it) const
 int SeyanShrineKind::use(Character c, Item it) const
 {
     struct item tmp;
-    int in2, n, bits;
+    int in2, bits;
     unsigned int bit;
 
     if (!c) {
@@ -243,24 +243,24 @@ int SeyanShrineKind::use(Character c, Item it) const
     // remove old sword if necessary
     if (!(in2 = c->worn[WN_RHAND]) || Item(in2)->driver != IDR_SEYANSWORD ||
         Item(in2).data(IDD_SEYANSWORD_OWNER) != (unsigned int)c.nr()) {
-        for (n = 1; n < MAXITEM; n++) {
-            if (Item(n)->used != USE_ACTIVE) {
+        for (Item sword : Item::all()) {
+            if (sword->used != USE_ACTIVE) {
                 continue;
             }
-            if (Item(n)->driver != IDR_SEYANSWORD) {
+            if (sword->driver != IDR_SEYANSWORD) {
                 continue;
             }
-            if (Item(n).data(IDD_SEYANSWORD_OWNER) != (unsigned int)c.nr()) {
+            if (sword.data(IDD_SEYANSWORD_OWNER) != (unsigned int)c.nr()) {
                 continue;
             }
 
             tmp = ItemTemplate(IT_SEYANSWORD_VOID).rec();
-            tmp.x = Item(n)->x;
-            tmp.y = Item(n)->y;
-            tmp.carried = Item(n)->carried;
+            tmp.x = sword->x;
+            tmp.y = sword->y;
+            tmp.carried = sword->carried;
             tmp.temp = IT_SEYANSWORD_VOID;
-            Item(n).rec() = tmp;
-            Item(n)->flags |= IF_UPDATE;
+            sword.rec() = tmp;
+            sword->flags |= IF_UPDATE;
         }
 
         if (c->luck < 50) {

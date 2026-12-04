@@ -134,7 +134,7 @@ void PentagramQuest::new_round(int players_online)
 
 static void solved_pentagram(Character cn, int in)
 {
-    int n, bonus;
+    int bonus;
 
     bonus = (Item(in)->data[IDD_PENTA_NUMBER] * Item(in)->data[IDD_PENTA_NUMBER] * 3) / 7 + 1;
     cn->data[CHD_PENTEXP] += bonus;
@@ -159,19 +159,16 @@ static void solved_pentagram(Character cn, int in)
         }
     }
 
-    for (n = 1; n < MAXITEM; n++) {
-        if (Item(n)->used == USE_EMPTY) {
+    for (Item it : Item::all()) {
+        if (it->driver != IDR_PENTAGRAM) {
             continue;
         }
-        if (Item(n)->driver != IDR_PENTAGRAM) {
-            continue;
-        }
-        if (Item(n)->active == 0) {
-            if (Item(n)->light[0] != Item(n)->light[1] && Item(n)->x > 0) {
-                game().map.add_light(Item(n)->x, Item(n)->y, Item(n)->light[1] - Item(n)->light[0]);
+        if (it->active == 0) {
+            if (it->light[0] != it->light[1] && it->x > 0) {
+                game().map.add_light(it->x, it->y, it->light[1] - it->light[0]);
             }
         }
-        Item(n)->duration = Item(n)->active = TICKS * (10 + RANDOM(20));
+        it->duration = it->active = TICKS * (10 + RANDOM(20));
     }
     game().pentagrams.new_round(globals()->players_online);
 }
@@ -222,23 +219,20 @@ int PentagramKind::use(Character c, Item it) const
     c.log(1, "You activated the pentagram with the value %d. It is worth %d experience point%s.\n", v, (v * v) / 7 + 1,
           v == 1 ? "" : "s");
 
-    for (n = 1; n < MAXITEM; n++) {
-        if (Item(n)->used == USE_EMPTY) {
-            continue;
-        }
-        if (Item(n)->driver != IDR_PENTAGRAM) {
+    for (Item pent : Item::all()) {
+        if (pent->driver != IDR_PENTAGRAM) {
             continue;
         }
         tot++;
-        if (n != it.nr() && Item(n)->active != (unsigned int)-1) {
+        if (pent.nr() != it.nr() && pent->active != (unsigned int)-1) {
             continue;
         }
         act++;
-        if (Item(n).data(IDD_PENTA_ACTIVATOR) != (unsigned int)c.nr()) {
+        if (pent.data(IDD_PENTA_ACTIVATOR) != (unsigned int)c.nr()) {
             continue;
         }
 
-        v = Item(n).data(IDD_PENTA_NUMBER);
+        v = pent.data(IDD_PENTA_NUMBER);
         if (v > bv[0]) {
             bv[4] = bv[3];
             bv[3] = bv[2];
@@ -249,7 +243,7 @@ int PentagramKind::use(Character c, Item it) const
             b[3] = b[2];
             b[2] = b[1];
             b[1] = b[0];
-            b[0] = n;
+            b[0] = pent.nr();
         } else if (v > bv[1]) {
             bv[4] = bv[3];
             bv[3] = bv[2];
@@ -258,22 +252,22 @@ int PentagramKind::use(Character c, Item it) const
             b[4] = b[3];
             b[3] = b[2];
             b[2] = b[1];
-            b[1] = n;
+            b[1] = pent.nr();
         } else if (v > bv[2]) {
             bv[4] = bv[3];
             bv[3] = bv[2];
             bv[2] = v;
             b[4] = b[3];
             b[3] = b[2];
-            b[2] = n;
+            b[2] = pent.nr();
         } else if (v > bv[3]) {
             bv[4] = bv[3];
             bv[3] = v;
             b[4] = b[3];
-            b[3] = n;
+            b[3] = pent.nr();
         } else if (v > bv[4]) {
             bv[4] = v;
-            b[4] = n;
+            b[4] = pent.nr();
         }
     }
 

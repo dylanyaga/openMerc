@@ -139,16 +139,13 @@ void init_world(unsigned int seed, int write_pidfile)
     game().populator.reset_changed_items();
 
     // remove lab items from all players (leave this here for a while!)
-    for (n = 1; n < MAXITEM; n++) {
-        if (!Item(n)->used) {
-            continue;
+    for (Item it : Item::all()) {
+        if (it->flags & IF_LABYDESTROY) {
+            tmplabcheck(it.nr());
         }
-        if (Item(n)->flags & IF_LABYDESTROY) {
-            tmplabcheck(n);
-        }
-        if ((Item(n)->flags & IF_SOULSTONE) && Item(n)->max_damage == 0) {
-            Item(n)->max_damage = 60000;
-            xlog("Set %s (%d) max_damage to %d", Item(n)->name, n, Item(n)->max_damage);
+        if ((it->flags & IF_SOULSTONE) && it->max_damage == 0) {
+            it->max_damage = 60000;
+            xlog("Set %s (%d) max_damage to %d", it->name, it.nr(), it->max_damage);
         }
     }
 

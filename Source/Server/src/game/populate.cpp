@@ -625,7 +625,6 @@ void Populator::update_skills(void)
 
 void Populator::reset_item(int n)
 {
-    int in;
     struct item tmp;
 
     if (n < 2 || n >= MAXTITEM) {
@@ -633,35 +632,35 @@ void Populator::reset_item(int n)
     }
     xlog("Resetting item %d (%s)", n, ItemTemplate(n)->name);
 
-    for (in = 1; in < MAXITEM; in++) {
-        if (Item(in)->used != USE_ACTIVE) {
+    for (Item it : Item::all()) {
+        if (it->used != USE_ACTIVE) {
             continue;
         }
-        if (Item(in)->flags & IF_SPELL) {
+        if (it->flags & IF_SPELL) {
             continue;
         }
-        if (Item(in)->temp == n) {
-            xlog(" --> %s (%d) (%d, %d,%d).", Item(in)->name, in, Item(in)->carried, Item(in)->x, Item(in)->y);
+        if (it->temp == n) {
+            xlog(" --> %s (%d) (%d, %d,%d).", it->name, it.nr(), it->carried, it->x, it->y);
             // make light calculations and update characters!!!
 
             if ((ItemTemplate(n)->flags & (IF_TAKE | IF_LOOK | IF_LOOKSPECIAL | IF_USE | IF_USESPECIAL)) ||
-                Item(in)->carried) {
+                it->carried) {
                 tmp = ItemTemplate(n).rec();
-                tmp.x = Item(in)->x;
-                tmp.y = Item(in)->y;
-                tmp.carried = Item(in)->carried;
+                tmp.x = it->x;
+                tmp.y = it->y;
+                tmp.carried = it->carried;
                 tmp.temp = n;
                 // do we need to copy more ? !!!
-                Item(in).rec() = tmp;
+                it.rec() = tmp;
             } else {
-                Tile::at(Item(in)->x, Item(in)->y)->it = 0;
-                Item(in)->used = USE_EMPTY;
-                Tile::at(Item(in)->x, Item(in)->y)->fsprite = ItemTemplate(n)->sprite[0];
+                Tile::at(it->x, it->y)->it = 0;
+                it->used = USE_EMPTY;
+                Tile::at(it->x, it->y)->fsprite = ItemTemplate(n)->sprite[0];
                 if (ItemTemplate(n)->flags & IF_MOVEBLOCK) {
-                    Tile::at(Item(in)->x, Item(in)->y)->flags |= MF_MOVEBLOCK;
+                    Tile::at(it->x, it->y)->flags |= MF_MOVEBLOCK;
                 }
                 if (ItemTemplate(n)->flags & IF_SIGHTBLOCK) {
-                    Tile::at(Item(in)->x, Item(in)->y)->flags |= MF_SIGHTBLOCK;
+                    Tile::at(it->x, it->y)->flags |= MF_SIGHTBLOCK;
                 }
             }
         }
@@ -734,17 +733,14 @@ void Populator::wipe(void)
         co->used = USE_EMPTY;
     }
 
-    for (n = 1; n < MAXITEM; n++) {
-        if (Item(n)->used == USE_EMPTY) {
+    for (Item it : Item::all()) {
+        if (!(it->flags & IF_TAKE) && it->driver != IDR_TOMB) {
             continue;
         }
-        if (!(Item(n)->flags & IF_TAKE) && Item(n)->driver != IDR_TOMB) {
-            continue;
+        if (it->used == USE_ACTIVE) {
+            Tile::at(it->x, it->y)->it = 0;
         }
-        if (Item(n)->used == USE_ACTIVE) {
-            Tile::at(Item(n)->x, Item(n)->y)->it = 0;
-        }
-        Item(n)->used = USE_EMPTY;
+        it->used = USE_EMPTY;
     }
 
     for (n = 1; n < MAXEFFECT; n++) {
@@ -882,10 +878,8 @@ void Populator::remove(void)
         chars++;
     }
 
-    for (n = 1; n < MAXITEM; n++) {
-        Item it(n);
-
-        if (it->used == USE_EMPTY || item_keep[n]) {
+    for (Item it : Item::all()) {
+        if (item_keep[it.nr()]) {
             continue;
         }
         if (it->driver == IDR_TOMB) {
@@ -898,7 +892,7 @@ void Populator::remove(void)
         }
         if (it->used == USE_ACTIVE && !it->carried && it->x > 0 && it->x < MAPX && it->y > 0 && it->y < MAPY) {
             m = XY2M(it->x, it->y);
-            if (Tile(m)->it == (unsigned int)n) {
+            if (Tile(m)->it == (unsigned int)it.nr()) {
                 if (it->light[it->active ? 1 : 0]) {
                     game().map.add_light(it->x, it->y, -it->light[it->active ? 1 : 0]);
                 }

@@ -277,19 +277,16 @@ void god_unique(Character cn)
                              542, 543, 544, 545, 546, 547, 548, 549, 550, 551, 552, 553, 554, 555, 556,
                              572, 573, 574, 575, 576, 577, 578, 579, 580, 581, 582, 583, 584, 585, 586};
     int owner[60];
-    int n, in;
+    int n;
 
     for (n = 0; n < 60; n++) {
         owner[n] = 0;
     }
 
-    for (in = 1; in < MAXITEM; in++) {
-        if (Item(in)->used == USE_EMPTY) {
-            continue;
-        }
+    for (Item it : Item::all()) {
         for (n = 0; n < 60; n++) {
-            if (Item(in)->temp == unique[n]) {
-                owner[n] = Item(in)->carried;
+            if (it->temp == unique[n]) {
+                owner[n] = it->carried;
             }
         }
     }

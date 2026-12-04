@@ -1672,6 +1672,9 @@ void god_set_gflag(Character cn, int flag)
     case GF_SPEEDY:
         ptr = "speedy";
         break;
+    case GF_CLOSEENEMY:
+        ptr = "close enemy";
+        break;
 
     default:
         ptr = "unknown";

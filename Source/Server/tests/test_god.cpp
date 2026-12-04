@@ -297,3 +297,19 @@ TEST_CASE("#ignore: all ten names of each list are ignored")
         }
     }
 }
+
+TEST_CASE("#closenemey: says what it set")
+{
+    /* god_set_gflag had no name for GF_CLOSEENEMY: "Set unknown to on." */
+    OpenWorld w;
+    const int god = 1;
+    Listener ear(MAXPLAYER - 1);
+    ear.attach(god);
+    ear.c.state = LoginState::normal;
+    globals()->flags &= ~GF_CLOSEENEMY;
+    god_set_gflag(Character(god), GF_CLOSEENEMY);
+    CHECK(ear.text().find("Set close enemy to on.") != std::string::npos);
+    CHECK((globals()->flags & GF_CLOSEENEMY) != 0);
+    god_set_gflag(Character(god), GF_CLOSEENEMY);
+    CHECK(ear.text().find("Set close enemy to off.") != std::string::npos);
+}

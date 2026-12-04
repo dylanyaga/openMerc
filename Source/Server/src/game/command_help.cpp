@@ -252,7 +252,7 @@ const CommandHelp command_help[] = {
 
         /* ---- gods: debugging ---- */
         {"closenemey", Who::god, S::god_debug, "", "toggle NPCs' nearest enemy",
-         "When on, fighting NPCs turn to the nearest enemy. (It reports itself as \"unknown\".)"},
+         "When on, fighting NPCs turn to the nearest enemy."},
         {"diffi", Who::god, S::god_debug, "<level>", "level of new pentagrams",
          "The level pentagrams placed in build mode get (21 until set)."},
         {"effect", Who::god, S::god_debug, "", "list the active effects", "Every effect in the game, by number."},

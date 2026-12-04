@@ -459,7 +459,7 @@ TEST_CASE("characterize: away, group, spell ignoring and numbers or names as arg
             d.add(Character(s.npc).char_from_arg(a));
         }
     });
-    CHECK(d.h == 16237110554680628541ULL);
+    CHECK(d.h == 4350294831692904393ULL); /* "99999" is past the characters: nobody (0) */
 }
 
 TEST_CASE("characterize: NPC sayings with sounds")

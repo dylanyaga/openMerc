@@ -280,6 +280,10 @@ void do_god_give(Character cn, Character co)
         cn.log(0, "You have nothing under your mouse cursor!\n");
         return;
     }
+    if (!co.sane() || !co || co->used == USE_EMPTY) { /* "#give 0" gave it to the empty record 0 */
+        cn.log(0, "No such character.\n");
+        return;
+    }
 
     if (!co.take(Item(in))) {
         cn.log(1, "god_give_char() returned error.\n");

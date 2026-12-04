@@ -135,6 +135,14 @@ bool Character::has_in_group(Character co) const
 /*	added by SoulHunter 01.05.2000	*/
 /* --SH end */
 
+/* digits as a character number: 0 (nobody, as for an unknown name) outside
+   1..MAXCHARS-1 (a bigger number named a record past the array) */
+static int char_number(const char *text)
+{
+    long nr = strtol(text, NULL, 10);
+    return nr >= 1 && nr < MAXCHARS ? (int)nr : 0;
+}
+
 int Character::char_from_arg(const char *text) const
 {
     Character cn = *this;
@@ -145,7 +153,7 @@ int Character::char_from_arg(const char *text) const
         return cn.nr(); // no text means self - easier to do here
     }
     if (isdigit(*text)) {
-        return atoi(text);
+        return char_number(text);
     } else {
         return cn.find_named(text).nr();
     }
@@ -157,7 +165,7 @@ int dbatoi(const char *text)
         return 0;
     }
     if (isdigit(*text)) {
-        return atoi(text);
+        return char_number(text);
     } else {
         return Character::find(text).nr();
     }

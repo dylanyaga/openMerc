@@ -14,6 +14,9 @@
 #include "app/game.h"
 #include "core/helper.h"
 #include "game/god/god.h"
+#include "game/do.h"
+
+#include "characterize.h"
 
 TEST_CASE("#sprite: sets 0-31 except 14 (world graphics, not a character)")
 {
@@ -110,4 +113,64 @@ TEST_CASE("special items: a long template name is cut to fit, the description ke
         want[0] = toupper(want[0]);
         CHECK(name == want);
     }
+}
+
+TEST_CASE("# commands: a character number past the characters names nobody")
+{
+    /* dbatoi() and char_from_arg() turned any digits into a character
+       number: "#allow 99999" (any player) read the name of a character far
+       past the array, "#give 99999" (staff) put the held item there */
+    OpenWorld w;
+    const int litan = 1344;
+    Listener ear(MAXPLAYER - 1); /* connected: what he is told gets formatted */
+    ear.attach(litan);
+    ear.c.state = LoginState::normal;
+    char line[64];
+    for (const char *nr : {"8192", "99999", "2147483647"}) {
+        world.chars[litan].data[CHD_ALLOW] = 5;
+        world.chars[litan].data[CHD_SAYCOUNT] = 0;
+        snprintf(line, sizeof(line), "allow %s", nr);
+        capture_stderr([&] { Character(litan).command(line); });
+        Digest told;
+        ear.fold(told);
+        CHECK(v(world.chars[litan].data[CHD_ALLOW]) == 0); /* nobody, as for an unknown name */
+    }
+    CHECK(dbatoi("8191") == 8191);
+    CHECK(dbatoi("8192") == 0);
+    CHECK(dbatoi("0") == 0);
+    CHECK(Character(litan).char_from_arg("99999") == 0);
+    CHECK(Character(litan).char_from_arg("1") == 1);
+
+    /* #give: only to a character that exists ("#give 0" put it into the
+       empty record 0) */
+    world.chars[litan].flags |= CF_GOD;
+    int empty = 0;
+    for (int cn = MAXCHARS - 1; cn > 0 && !empty; cn--) {
+        if (world.chars[cn].used == USE_EMPTY) {
+            empty = cn;
+        }
+    }
+    REQUIRE(empty);
+    snprintf(line, sizeof(line), "give %d", empty);
+    game().item_pool.init();
+    int potion = Item::create(IT_HEALPOTION).nr();
+    REQUIRE(potion);
+    const char *gives[] = {"give 0", "give 99999", line};
+    for (const char *cmd : gives) {
+        world.chars[litan].citem = potion;
+        world.chars[litan].data[CHD_SAYCOUNT] = 0;
+        char text[64];
+        snprintf(text, sizeof(text), "%s", cmd);
+        capture_stderr([&] { Character(litan).command(text); });
+        std::string told; /* the text of the log packets (16 bytes: kind, 15 characters) */
+        for (int p = 0; p + 16 <= ear.c.tptr; p += 16) {
+            if (ear.c.tbuf[p] >= SV_LOG0 && ear.c.tbuf[p] <= SV_LOG3) {
+                told.append((const char *)ear.c.tbuf + p + 1, 15);
+            }
+        }
+        ear.c.tptr = 0;
+        CHECK(told.find("No such character.") != std::string::npos);
+        CHECK(v(world.chars[litan].citem) == v(potion));
+    }
+    CHECK(v(world.chars[0].used) == USE_EMPTY);
 }

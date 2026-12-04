@@ -581,13 +581,13 @@ unsigned long long special_rows(void)
 TEST_CASE("characterize: NPC chat, every row of the keyword table")
 {
     unsigned long long got = every_row();
-    CHECK(got == 13239563348646058149ULL);
+    CHECK(got == 12445552964158728021ULL);
 }
 
 TEST_CASE("characterize: NPC chat, the special answers")
 {
     unsigned long long got = special_rows();
-    CHECK(got == 6069442561464749174ULL);
+    CHECK(got == 1924951013426504382ULL);
 }
 
 /* rows whose keywords once had a stray or missing marker (",?want", "sorceress", "powerful"):

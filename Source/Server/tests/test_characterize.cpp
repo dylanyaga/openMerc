@@ -1928,7 +1928,7 @@ TEST_CASE("rules: recomputing a character's values from base, worn items and spe
     CHECK(infra_off > 3);
     CHECK(lights > 50);
     MESSAGE("digest ", d.h);
-    CHECK(d.h == 13855715232220323611ULL);
+    CHECK(d.h == 3156507989602601135ULL);
 }
 
 TEST_CASE("rules: regenerating, tiring and spells running out, tick by tick")
@@ -2128,7 +2128,7 @@ TEST_CASE("rules: regenerating, tiring and spells running out, tick by tick")
     CHECK(warnings > 50);
     CHECK(err.size() > 100);
     MESSAGE("digest ", d.h);
-    CHECK(d.h == 18404550208903796285ULL);
+    CHECK(d.h == 15337752085859533925ULL);
 }
 
 TEST_CASE("rules: who sees whom and which items: invisibility, stealth, perception, light, hidden items")

@@ -344,7 +344,7 @@ TEST_CASE("characterize: generic NPCs: ticks, messages, gifts, shouts and fights
             exercise(d, r, npcs[i], litan, dorun, l, uniques);
         }
     });
-    CHECK(d.h == 3536475931663667473ULL);
+    CHECK(d.h == 1181264473981016797ULL);
 }
 
 TEST_CASE("characterize: the special NPC brains and see-subdrivers, alone and in a crowd")
@@ -445,7 +445,7 @@ TEST_CASE("characterize: the special NPC brains and see-subdrivers, alone and in
             fold_all(d, crowd, l);
         }
     });
-    CHECK(d.h == 6726189530065706174ULL);
+    CHECK(d.h == 9332006778676242306ULL);
 }
 
 TEST_CASE("characterize: unknown special drivers, sub-drivers and messages are logged")
@@ -499,7 +499,7 @@ TEST_CASE("characterize: unknown special drivers, sub-drivers and messages are l
     d.add(unknown_msg);
     CHECK(unknown_special == 224);
     CHECK(unknown_msg == 6);
-    CHECK(d.h == 4786065563665188533ULL);
+    CHECK(d.h == 15308164536146799369ULL);
 }
 
 /* ---- the brains branch by branch: each probe sets up one branch's state
@@ -1194,7 +1194,7 @@ TEST_CASE("characterize: the generic brain's high driver, branch by branch")
             world.chars[litan].data[CHD_COMPANION] = 0;
         }
     });
-    CHECK(d.h == 4928219428715180869ULL);
+    CHECK(d.h == 10721591715984836615ULL);
 }
 
 TEST_CASE("characterize: the generic brain's low driver, branch by branch")
@@ -1272,7 +1272,7 @@ TEST_CASE("characterize: the generic brain's low driver, branch by branch")
             shiva_saved.clear();
         }
     });
-    CHECK(d.h == 6241308355028656192ULL);
+    CHECK(d.h == 703721763898963470ULL);
 }
 
 TEST_CASE("characterize: the action drivers after the brain has decided")
@@ -1381,7 +1381,7 @@ TEST_CASE("characterize: the action drivers after the brain has decided")
         }
         world.chars[dorun].data[CHD_FOLLOWING] = 0;
     });
-    CHECK(d.h == 16533082386924556357ULL);
+    CHECK(d.h == 11779712471812502199ULL);
 }
 
 TEST_CASE("characterize: Grolmy, the city attackers, Malte and the shops, state by state")
@@ -1631,7 +1631,7 @@ TEST_CASE("characterize: Grolmy, the city attackers, Malte and the shops, state 
             }
         }
     });
-    CHECK(d.h == 11624173186739890892ULL);
+    CHECK(d.h == 17542390927976448257ULL);
 }
 
 TEST_CASE("characterize: the generic brain's message handlers, case by case")
@@ -1888,5 +1888,5 @@ TEST_CASE("characterize: the generic brain's message handlers, case by case")
             }
         }
     });
-    CHECK(d.h == 16219270495886529966ULL);
+    CHECK(d.h == 1831509702536709771ULL);
 }

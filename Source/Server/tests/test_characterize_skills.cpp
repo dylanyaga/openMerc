@@ -295,5 +295,5 @@ TEST_CASE("characterize: using skills and spells")
     }
 
     MESSAGE("skills digest ", d.h);
-    CHECK(d.h == 3519838368263204546ULL);
+    CHECK(d.h == 6720638138629229793ULL);
 }

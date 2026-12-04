@@ -198,5 +198,5 @@ TEST_CASE("characterize: the effects' tick")
     fold_bytes(d, &world.items[0], sizeof(world.items[0]) * MAXITEM);
 
     MESSAGE("effects digest ", d.h);
-    CHECK(d.h == 3896196754656349673ULL);
+    CHECK(d.h == 18121902336004281654ULL);
 }

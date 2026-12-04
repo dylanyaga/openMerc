@@ -1,8 +1,8 @@
 /*
  * Build mode (#build, god.cpp): in it a god's inventory and hand hold
  * markers (map flags, sprites) and template numbers, not items. Code
- * that would take them for item numbers is kept away from them: a death
- * ends build mode first, the shop and depot commands and swapping with a
+ * that would take them for item numbers is kept away from them: a death,
+ * a tavern tile, #tavern and logging out end build mode first, the shop and depot commands and swapping with a
  * worn slot are ignored, giving with something in the hand fails, a
  * builder takes no items (gold still arrives), and a turn shows a tile's
  * values only for a tile on the map.
@@ -113,6 +113,65 @@ TEST_CASE("build mode: dying ends it first; the god's items come back")
         }
         CHECK(v(world.chars[who].citem) == 0u);
     }
+}
+
+namespace {
+
+/* a builder leaves build mode through leave(cn): his item is back in its
+   slot, the hand is empty and the item holder is gone */
+template <typename F> void ends_build_mode(F leave)
+{
+    OpenWorld w;
+    game().item_pool.init();
+    ensure_see_map();
+    const int item = STATS_ITEM1 + 1;
+    int cn = builder(item);
+    int holder = world.chars[cn].data[CHD_COMPANION];
+    REQUIRE(holder);
+
+    capture_stderr([&] { leave(cn); });
+
+    CHECK_FALSE(Character(cn).is_building());
+    CHECK(v(world.chars[cn].item[3]) == (unsigned)item);
+    CHECK(v(world.items[item].carried) == (unsigned)cn);
+    CHECK(v(world.chars[cn].citem) == 0u);
+    CHECK(v(world.chars[cn].data[CHD_COMPANION]) == 0);
+    CHECK(v(world.chars[holder].used) == (unsigned)USE_EMPTY);
+    for (int n = 0; n < MAXINV; n++) {
+        if (n != 3) {
+            INFO("slot ", n);
+            CHECK(v(world.chars[cn].item[n]) == 0u);
+        }
+    }
+}
+
+} // namespace
+
+TEST_CASE("build mode: stepping onto a tavern tile ends it first")
+{
+    ends_build_mode([](int cn) {
+        lift_builder(cn);
+        world.map[501 + 500 * MAPX].flags |= MF_TAVERN;
+        world.chars[cn].x = 501;
+        game().map.place(Character(cn));
+        CHECK(v(world.chars[cn].tavern_x) == 501);
+    });
+}
+
+TEST_CASE("build mode: #tavern ends it first")
+{
+    ends_build_mode([](int cn) {
+        god_tavern(Character(cn));
+        CHECK(v(world.chars[cn].tavern_x) == 500);
+    });
+}
+
+TEST_CASE("build mode: logging out ends it")
+{
+    ends_build_mode([](int cn) {
+        game().login.log_out(Character(cn), world.chars[cn].player, LO_TAVERN);
+        CHECK(v(world.chars[cn].used) == (unsigned)USE_NONACTIVE);
+    });
 }
 
 TEST_CASE("build mode: the shop and depot commands are ignored")

@@ -14,7 +14,7 @@ extern const char *who_rank_name[];
 int create_special_item(int temp);
 const char *get_class_name(int nr);
 void titlecase_str(char *str);
-int prefix(const char *name, const char *abbr);
+int prefix(const char *abbr, const char *name);
 char *ago_string(int dt);
 
 #endif

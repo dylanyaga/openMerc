@@ -115,7 +115,7 @@ int Character::follow_step(Character co) const
     }
 
     if (Tile(m).can_enter()) {
-        m = m;
+        /* m itself */
     } else if (Tile(m + 1).can_enter()) {
         m = m + 1;
     } else if (Tile(m - 1).can_enter()) {

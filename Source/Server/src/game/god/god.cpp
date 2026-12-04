@@ -141,7 +141,7 @@ void god_info(Character cn, Character co)
         return;
     }
 
-    if ((co.sane() && !co.is_player()) && !(cn.is_god() | cn.is_imp() | cn.is_usurp())) {
+    if ((co.sane() && !co.is_player()) && !(cn.is_god() || cn.is_imp() || cn.is_usurp())) {
         cn.log(0, "Access denied.\n");
         return;
     }

@@ -12,7 +12,6 @@
 
 #include "core/server.h"
 #include "net/connection.h"
-#include "app/game.h"
 #include "app/game_log.h"
 
 void Connection::allocate(void)
@@ -46,8 +45,8 @@ bool Connection::open(int fd, unsigned int address)
     pass1 = 0;
     pass2 = 0;
     state = LoginState::connect;
-    lasttick = globals()->ticker;
-    lasttick2 = globals()->ticker;
+    lasttick = server->events().now();
+    lasttick2 = server->events().now();
     prio = 0;
     ticker_started = 0;
 
@@ -65,8 +64,7 @@ bool Connection::open(int fd, unsigned int address)
 
 void Connection::drop(const char *why)
 {
-    plog(nr(), "%s", why);
-    game().login.log_out(Character(usnr), nr(), 0);
+    server->events().dropping(*this, why);
     close(sock);
     sock = 0;
     ltick = 0;
@@ -84,7 +82,7 @@ void Connection::queue(const unsigned char *buf, int len)
     memcpy(tbuf + tptr, buf, len);
     tptr += len;
 
-    game().packet_stats.count(buf[0], len);
+    server->events().queued(buf[0], len);
 }
 
 int Connection::send_raw(const unsigned char *buf, int len)
@@ -151,8 +149,7 @@ void Connection::end_tick(unsigned char *scratch, int scratchsize)
         }
     }
 
-    Character(usnr)->comp_volume += olen;
-    Character(usnr)->raw_volume += ilen;
+    server->events().framed(*this, olen, ilen);
     tptr = 0;
 }
 
@@ -187,7 +184,7 @@ void Connection::flush(void)
         drop(why);
         return;
     }
-    globals()->send += ret;
+    server->events().sent(ret);
     sent(ret);
 }
 
@@ -210,29 +207,5 @@ void Connection::receive(void)
         return;
     }
     in_len += len;
-    globals()->recv += len;
-}
-
-/* ---- the old entry points ---- */
-
-void xsend(int nr, unsigned char *buf, int len)
-{
-    if (nr < 1 || nr >= MAXPLAYER || !game().net.connection(nr).connected()) {
-        return;
-    }
-    game().net.connection(nr).queue(buf, len);
-}
-
-int csend(int nr, unsigned char *buf, int len)
-{
-    if (nr < 1 || nr >= MAXPLAYER || !game().net.connection(nr).connected()) {
-        return -1;
-    }
-    return game().net.connection(nr).send_raw(buf, len);
-}
-
-Connection *Player::session() const
-{
-    int nr = rec().player;
-    return nr > 0 && nr < MAXPLAYER ? &game().net.connection(nr) : nullptr;
+    server->events().received(len);
 }

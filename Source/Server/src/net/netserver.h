@@ -16,12 +16,16 @@
 #include <vector>
 #include <poll.h>
 
+#include "net/net_events.h"
+
 struct Connection;
 
 class Server {
   public:
-    /* the connections, zeroed (their buffers come with Connection::allocate) */
-    Server();
+    /* the connections, zeroed (their buffers come with Connection::allocate);
+       events (kept, not owned) hears what happens; none: a NetEvents that
+       does nothing */
+    explicit Server(NetEvents *events = nullptr);
     ~Server();
     Server(const Server &) = delete;
     Server &operator=(const Server &) = delete;
@@ -44,8 +48,15 @@ class Server {
     Connection &connection(int nr);
     const Connection &connection(int nr) const;
 
+    /* what the connections tell their owner */
+    NetEvents &events(void) const
+    {
+        return *events_;
+    }
+
   private:
     Connection *conns_; /* MAXPLAYER of them */
+    NetEvents *events_;
     int sock = -1;
     std::vector<struct pollfd> fds; /* reused by io() */
     std::vector<int> slot;          /* connection number of fds[i], 0 = the listening socket */

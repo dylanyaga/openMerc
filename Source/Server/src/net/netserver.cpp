@@ -12,11 +12,12 @@
 
 #include "core/server.h"
 #include "net/connection.h"
-#include "app/game.h"
 #include "net/netserver.h"
 #include "app/game_log.h"
 
-Server::Server()
+static NetEvents quiet;
+
+Server::Server(NetEvents *events) : events_(events ? events : &quiet)
 {
     /* calloc: zero pages that stay untouched until used, as the old global array's did */
     conns_ = (Connection *)calloc(MAXPLAYER, sizeof(Connection));
@@ -25,6 +26,7 @@ Server::Server()
     }
     for (int n = 0; n < MAXPLAYER; n++) {
         conns_[n].slot_nr = n;
+        conns_[n].server = this;
     }
 }
 
@@ -124,7 +126,7 @@ void Server::accept_new(void)
         return;
     }
 
-    plog(n, "New connection");
+    events_->connected(conns_[n]);
 }
 
 void Server::io(int max_rounds)
@@ -133,7 +135,7 @@ void Server::io(int max_rounds)
     unsigned long long prof;
 
     for (round = 0; round < max_rounds; round++) {
-        prof = game().profiler.start();
+        prof = events_->timer_start();
 
         /* what to watch: the listening socket, every connection that has
 		   room for input, and every one with output waiting */
@@ -159,17 +161,17 @@ void Server::io(int max_rounds)
             }
         }
 
-        game().profiler.stop(42, prof);
+        events_->timer_stop(NetEvents::TASK_IO, prof);
 
-        prof = game().profiler.start();
+        prof = events_->timer_start();
         n = poll(fds.data(), fds.size(), 0);
-        game().profiler.stop(43, prof);
+        events_->timer_stop(NetEvents::TASK_POLL, prof);
 
         if (n < 1) {
             break;
         }
 
-        prof = game().profiler.start();
+        prof = events_->timer_start();
 
         if (fds[0].revents & POLLIN) {
             accept_new();
@@ -191,7 +193,7 @@ void Server::io(int max_rounds)
                 c.flush();
             }
         }
-        game().profiler.stop(42, prof);
+        events_->timer_stop(NetEvents::TASK_IO, prof);
     }
 }
 

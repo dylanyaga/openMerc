@@ -4,9 +4,9 @@
  *
  * The connections belong to the Server (netserver.h; the game's is
  * game().net), numbered 1..MAXPLAYER-1 (0 unused): server.connection(nr).
- * The old free functions xsend() and csend() remain as wrappers of the
- * methods for the game's connections, so their callers can move over as
- * files are touched.
+ * What happens on the way (drops, counted bytes) goes to the Server's
+ * NetEvents (net_events.h); the old free functions xsend() and csend()
+ * for the game's connections are in app/game_net.h.
  *
  * Outgoing data takes two steps: during a tick, queue() collects packets
  * in tbuf; at the end of the tick, end_tick() compresses them into one
@@ -82,8 +82,10 @@ struct Connection {
 
     int changed_field[TILEX * TILEY]; // IDs of changed fields
 
-    /* this connection's number in its Server (set when the Server is made) */
+    /* this connection's number in its Server and the Server (set when the
+	   Server is made) */
     int slot_nr;
+    Server *server;
     int nr() const
     {
         return slot_nr;
@@ -99,7 +101,8 @@ struct Connection {
 	   reset everything and start the compressor; false if that fails
 	   (the descriptor is then closed) */
     bool open(int fd, unsigned int address);
-    /* close the connection: logs why, logs the character out */
+    /* close the connection; the Server's events hear why first (the
+	   game logs it and logs the character out) */
     void drop(const char *why);
 
     /* add a packet to this tick's data (xsend) */
@@ -127,9 +130,5 @@ inline const Connection &Server::connection(int nr) const
 {
     return conns_[nr];
 }
-
-/* the old entry points (callers move to the methods as they are touched) */
-void xsend(int nr, unsigned char *buf, int len);
-int csend(int nr, unsigned char *buf, int len);
 
 #endif

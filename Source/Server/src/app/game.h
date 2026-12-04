@@ -32,6 +32,7 @@
 #include "game/build.h"
 #include "game/items/pentagram_quest.h"
 #include "net/packet_stats.h"
+#include "app/game_net.h"
 #include "app/profiler.h"
 #include "game/motd.h"
 #include "game/announcer.h"
@@ -113,8 +114,11 @@ class Game {
 	   (world.h) names it too, for now */
     World world;
 
-    /* the network: the connections, and in serve the listening socket */
-    Server net;
+    /* the network: the connections, and in serve the listening socket;
+       what it tells the game goes to net_events (before net: it is used
+       until net is gone) */
+    GameNetEvents net_events;
+    Server net{&net_events};
 
     /* the subsystems */
     Pathfinder pathfinder;

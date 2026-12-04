@@ -38,7 +38,7 @@ class Player : public Character {
         return rec().player != 0;
     }
     /* the connection, or nullptr when not logged in */
-    Connection *session() const; /* (connection.cpp) */
+    Connection *session() const; /* (app/game_net.cpp) */
 
   private:
     friend class Character;

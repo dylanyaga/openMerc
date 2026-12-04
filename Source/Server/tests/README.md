@@ -24,6 +24,10 @@ from `content/`:
 - `make testworld` (`.obj/testworld/world.db`): the seed after the golden
   script's ten game minutes (the NPCs up, two players: Dorun 1, Litan 1344).
   The unit tests (`OpenWorld`, `copy_world`) and the web tests start from it.
+  `OpenWorld` zeroes every character's sent-byte counters (`comp_volume`,
+  `raw_volume`) when it loads it: they grow with any text the golden script
+  makes the server send, and would change every test that folds whole
+  character records.
 
 | What | Run | Checks |
 |---|---|---|

@@ -168,3 +168,30 @@ TEST_CASE("# commands: a character number past the characters names nobody")
     }
     CHECK(v(world.chars[0].used) == USE_EMPTY);
 }
+
+TEST_CASE("#grolminfo: a state outside the three names says unknown")
+{
+    /* the range check read "state >= 0 || state <= 2", always true, so any
+       other state indexed states[] outside its three names */
+    OpenWorld w;
+    const int god = 1, grolmy = 100;
+    Listener ear(MAXPLAYER - 1);
+    ear.attach(god);
+    ear.c.state = LoginState::normal;
+    world.chars[grolmy].temp = CT_GROLMY;
+    world.chars[grolmy].used = USE_ACTIVE;
+    world.chars[grolmy].flags &= ~CF_BODY;
+    for (int cn = 1; cn < grolmy; cn++) { /* the info goes to the first one */
+        if (world.chars[cn].temp == CT_GROLMY) {
+            world.chars[cn].temp = 0;
+        }
+    }
+    world.chars[grolmy].data[SR_STATE] = 1;
+    god_grolm_info(Character(god));
+    CHECK(ear.text().find("state=moving_out") != std::string::npos);
+    for (int state : {3, 5, -1, 100000}) {
+        world.chars[grolmy].data[SR_STATE] = state;
+        god_grolm_info(Character(god));
+        CHECK(ear.text().find("state=unknown") != std::string::npos);
+    }
+}

@@ -2073,7 +2073,7 @@ void god_grolm_info(Character cn)
     }
 
     cn.log(2, "Current state=%s, runs=%d, timer=%2.2fm, id=%d.\n",
-           (Character(co)->data[SR_STATE] >= 0 || Character(co)->data[SR_STATE] <= 2)
+           (Character(co)->data[SR_STATE] >= 0 && Character(co)->data[SR_STATE] <= 2)
                    ? states[Character(co)->data[SR_STATE]]
                    : "unknown",
            Character(co)->data[SR_RUNS],

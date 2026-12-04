@@ -248,6 +248,13 @@ TEST_CASE("rules: carrying out actions tick by tick: walking, turning, attacking
             if (kind >= 5 && kind < 8 && r.next(3) == 0) {
                 c.status2 = 2; /* drops: more of them */
             }
+            /* where a character can stand (place_at: 1 .. MAPX - 2): the random
+               states set below include half-done walks, which the tick then
+               finishes; from the edge they carried a character off the map, a
+               little further each round (no real walk starts there: act_move
+               refuses it) */
+            c.x = c.tox = min(max((int)c.x, 1), MAPX - 2);
+            c.y = c.toy = min(max((int)c.y, 1), MAPY - 2);
             /* a misc action at the map's edge: there for this tick only (not on the map) */
             int ex = c.x, ey = c.y;
             bool at_edge = kind >= 5 && kind < 8 && r.next(5) == 0;
@@ -295,7 +302,8 @@ TEST_CASE("rules: carrying out actions tick by tick: walking, turning, attacking
                 break;
             }
             int fm = fx + fy * MAPX;
-            if (fm < 0 || fm >= MAPX * MAPY) {
+            if (fx < 0 || fx >= MAPX || fy < 0 || fy >= MAPY) { /* off the map (x 1024 wrapped into the next row) */
+                fx = c.x, fy = c.y;
                 fm = c.x + c.y * MAPX;
             }
             if (c.status2 == 2 && r.next(2) && !world.map[fm].ch) { /* room to drop */
@@ -395,5 +403,5 @@ TEST_CASE("rules: carrying out actions tick by tick: walking, turning, attacking
             }
         }
     });
-    CHECK(d.h == 16187061297329206679ULL);
+    CHECK(d.h == 9875983356894853293ULL);
 }

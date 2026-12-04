@@ -6,21 +6,21 @@
  */
 #include "web/admin/admin_labels.h"
 
-const char *const label_attrib[5] = {
+const char *const label_attrib[MAXATTRIB] = {
         "Braveness", "Willpower", "Intuition", "Agility", "Strength",
 };
 
-const char *const label_worn[20] = {
+const char *const label_worn[MAXWORN] = {
         "Head",      "Neck",       "Body", "Arms", "Belt", "Legs", "Feet", "Left Hand", "Right Hand", "Cloak",
         "Left Ring", "Right Ring", "",     "",     "",     "",     "",     "",          "",           "",
 };
 
-const char *const label_npc_text[10] = {
+const char *const label_npc_text[MAXCHTEXT] = {
         "Killed Enemy $1",  "Will attack $1", "Greeting $1",        "Killed by $1",         "Shout Help against $1",
         "Going to Help $1", "Keyword",        "Rection to keyword", "Warning about attack", "Unused",
 };
 
-const char *const label_player_text[10] = {
+const char *const label_player_text[MAXCHTEXT] = {
         "(Clobbered by Login) AFK Message",
         "(Clobbered by Login)",
         "(Clobbered by Login)",

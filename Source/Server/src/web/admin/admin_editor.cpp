@@ -419,7 +419,7 @@ std::string schema(const EditKind &k)
         }
         /* labels */
         if (name == "attrib") {
-            e += ",\"row_labels\":" + strings(label_attrib, 5) +
+            e += ",\"row_labels\":" + strings(label_attrib, MAXATTRIB) +
                  ",\"col_labels\":" + (ch ? strings(char_cols, 6) : strings(item_cols, 3));
         } else if (name == "skill") {
             e += ",\"row_labels\":" + skill_names() +
@@ -429,9 +429,9 @@ std::string schema(const EditKind &k)
         } else if (ch && name == "data") {
             e += ",\"labels\":" + strings(k.player_labels ? label_player_data : label_npc_data, 100);
         } else if (ch && name == "text_slots") {
-            e += ",\"labels\":" + strings(k.player_labels ? label_player_text : label_npc_text, 10);
+            e += ",\"labels\":" + strings(k.player_labels ? label_player_text : label_npc_text, MAXCHTEXT);
         } else if (ch && name == "worn") {
-            e += ",\"labels\":" + strings(label_worn, 20);
+            e += ",\"labels\":" + strings(label_worn, MAXWORN);
         } else if (!ch && f.kind == Kind::arr && f.size / es == 2) {
             e += ",\"labels\":" + strings(states, 2);
         }

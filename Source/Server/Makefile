@@ -113,7 +113,7 @@ OLD_WEB_FILES = bugs.html changes.html contact.html creators.html download.html 
 	gfx/back4.gif gfx/barsmall.gif gfx/bullet.gif gfx/garg3.gif gfx/god.png gfx/logo.gif
 USERNAME := $(shell logname 2>/dev/null || id -un)
 
-.PHONY: format check-format all clean distclean asan san-bin test-san pattern-bin fuzz-bin fuzz run deps install install-data test test-serial test-asan check seed testworld \
+.PHONY: format check-format all clean distclean asan san-bin test-san pattern-bin fuzz-bin fuzz check-deep run deps install install-data test test-serial test-asan check seed testworld \
 	check-unit check-golden check-layout check-api check-site check-admin check-smoke check-smoke-asan check-ratchet \
 	golden-bin site coverage
 
@@ -320,6 +320,20 @@ fuzz: fuzz-bin
 	cd $(FUZZ_OBJ)/$(FUZZ_TARGET) && UBSAN_OPTIONS=halt_on_error=1:symbolize=0 ASAN_OPTIONS=detect_leaks=0:symbolize=0 \
 		../fuzz_$(FUZZ_TARGET) -fork=$(FUZZ_JOBS) -ignore_crashes=1 -max_len=1024 -rss_limit_mb=4096 \
 		-max_total_time=$(FUZZ_TIME) -timeout=30 -artifact_prefix=crash/ corpus seeds
+
+# the memory-safety checks too slow for make check (tests/README.md, user's
+# choice 2026-12-04: run before a push or a milestone): the san build over
+# both golden runs and every unit test, stopping at the first sanitizer
+# report, then a FUZZ_DEEP-second run of each fuzz target, which must leave
+# no new crash file (tests/fuzz/check_fuzz.sh)
+FUZZ_DEEP ?= 120
+DEEP_ENV   = UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 ASAN_OPTIONS=detect_leaks=0
+check-deep: san-bin $(TESTWORLD) $(SEED)
+	$(DEEP_ENV) GOLDEN_BIN=$(OBJDIR)/san/merc-server tests/golden/golden.sh
+	$(MAKE) $(OBJDIR)/san/tests/run-tests OBJDIR=$(OBJDIR)/san EXTRA_CXXFLAGS="$(SAN_CXXFLAGS)" EXTRA_LDFLAGS="$(SAN_LDFLAGS)"
+	$(DEEP_ENV) tests/run_unit.py -j 6 $(OBJDIR)/san/tests/run-tests
+	tests/fuzz/check_fuzz.sh $(FUZZ_DEEP) $(FUZZ_TARGETS)
+	@echo "check-deep: all passed"
 
 # AddressSanitizer build of the server (.obj/asan/merc-server-asan)
 asan:

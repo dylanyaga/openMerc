@@ -156,31 +156,31 @@ int create_special_item(int temp)
     {                  //        switch(RANDOM(7)) {
     case 0:
         suffix = " of the Lion";
-        Item(in)->attrib[AT_BRAVE][0] += 4 * mul;
+        Item(in)->attrib[AT_BRAVE][IB_WORN] += 4 * mul;
         break;
     case 1:
         suffix = " of the Snake";
-        Item(in)->attrib[AT_WILL][0] += 4 * mul;
+        Item(in)->attrib[AT_WILL][IB_WORN] += 4 * mul;
         break;
     case 2:
         suffix = " of the Owl";
-        Item(in)->attrib[AT_INT][0] += 4 * mul;
+        Item(in)->attrib[AT_INT][IB_WORN] += 4 * mul;
         break;
     case 3:
         suffix = " of the Weasel";
-        Item(in)->attrib[AT_AGIL][0] += 4 * mul;
+        Item(in)->attrib[AT_AGIL][IB_WORN] += 4 * mul;
         break;
     case 4:
         suffix = " of the Bear";
-        Item(in)->attrib[AT_STREN][0] += 4 * mul;
+        Item(in)->attrib[AT_STREN][IB_WORN] += 4 * mul;
         break;
     case 5:
         suffix = " of Magic";
-        Item(in)->mana[0] += 10 * mul;
+        Item(in)->mana[IB_WORN] += 10 * mul;
         break;
     case 6:
         suffix = " of Life";
-        Item(in)->hp[0] += 10 * mul;
+        Item(in)->hp[IB_WORN] += 10 * mul;
         break;
         /* Added by SoulHunter 04.04.2000 */
     case 7:

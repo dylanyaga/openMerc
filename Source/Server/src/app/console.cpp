@@ -396,8 +396,8 @@ void Console::cmd_info(const char *what)
             Character(co)->temp, state);
     }
     out("  Pos %d,%d. HP %d/%d, End %d/%d, Mana %d/%d.", Character(co)->x, Character(co)->y, Character(co)->a_hp / 1000,
-        Character(co)->hp[5], Character(co)->a_end / 1000, Character(co)->end[5], Character(co)->a_mana / 1000,
-        Character(co)->mana[5]);
+        Character(co)->hp[ST_TOTAL], Character(co)->a_end / 1000, Character(co)->end[ST_TOTAL],
+        Character(co)->a_mana / 1000, Character(co)->mana[ST_TOTAL]);
     out("  Gold %d.%02dG, bank %d.%02dG. Armor %d, weapon %d, alignment %d.", Character(co)->gold / 100,
         Character(co)->gold % 100, Character(co)->data[CHD_BANK] / 100, Character(co)->data[CHD_BANK] % 100,
         Character(co)->armor, Character(co)->weapon, Character(co)->alignment);

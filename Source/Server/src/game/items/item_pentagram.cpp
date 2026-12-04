@@ -24,13 +24,13 @@ static void boost_char(Character cn, int divi)
     char buf[80];
 
     for (n = 0; n < MAXATTRIB; n++) {
-        if (cn->attrib[n][0] > divi) {
-            cn->attrib[n][0] += RANDOM(cn->attrib[n][0] / divi);
+        if (cn->attrib[n][ST_BARE] > divi) {
+            cn->attrib[n][ST_BARE] += RANDOM(cn->attrib[n][ST_BARE] / divi);
         }
     }
     for (n = 0; n < MAXSKILL; n++) {
-        if (cn->skill[n][0] > divi) {
-            cn->skill[n][0] += RANDOM(cn->skill[n][0] / divi);
+        if (cn->skill[n][ST_BARE] > divi) {
+            cn->skill[n][ST_BARE] += RANDOM(cn->skill[n][ST_BARE] / divi);
         }
     }
 

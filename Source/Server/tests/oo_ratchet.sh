@@ -25,6 +25,9 @@
 #                       Character::all() / Item::all() / c.inventory() ...:
 #                       core/entity/ranges.h); left: loops that must see empty
 #                       records or slots, or use the index after the loop
+#   stat                a stat's part by number: "skill[n][5]", "c->hp[0]" (use
+#                       ST_BARE..ST_TOTAL on characters, IB_WORN/IB_ACTIVE/
+#                       IB_REQUIRED on items: core/data.h)
 # Only src/ is counted (not tests/, not third_party).
 #
 # The end state (2026-11-29): raw record access is left only where it belongs
@@ -39,7 +42,7 @@ REF=tests/oo_ratchet.txt
 
 count() {
 	local f=$1
-	local chars items map player intcn global static flags xy loops
+	local chars items map player intcn global static flags xy loops stat
 	chars=$(grep -oE 'world\.(chars|char_templates)\[' "$f" | wc -l)
 	items=$(grep -oE 'world\.(items|item_templates)\[' "$f" | wc -l)
 	map=$(grep -oE 'world\.map\[' "$f" | wc -l)
@@ -50,7 +53,8 @@ count() {
 	flags=$(grep -oE -- '->flags & \(?CF_' "$f" | wc -l)
 	xy=$(grep -oE '(->|\.)x \+ [^;]*(->|\.)y \* MAPX' "$f" | wc -l)
 	loops=$(grep -oE 'for \(\w+ = 1; \w+ < (MAXCHARS|MAXITEM)\b|for \(\w+ = 0; \w+ < (MAXINV|MAXWORN|MAXSPELL);' "$f" | wc -l)
-	for k in chars items map player intcn global static flags xy loops; do
+	stat=$(grep -oE '(skill|attrib)\[[^]]+\]\[[0-5]\]|(->|\.)(hp|end|mana)\[[0-5]\]' "$f" | wc -l)
+	for k in chars items map player intcn global static flags xy loops stat; do
 		local v=${!k}
 		[ "$v" = 0 ] || echo "$f $k $v"
 	done

@@ -580,7 +580,7 @@ static void cmd_skill(Connection &c)
     if (co < 0 || co >= MAXCHARS) {
         return;
     }
-    if (!ch->skill[n][0]) {
+    if (!ch->skill[n][ST_BARE]) {
         return;
     }
 

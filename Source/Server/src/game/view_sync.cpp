@@ -1130,8 +1130,8 @@ void ViewSync::update_complete(Connection &c)
                 smap[n].ch_speed = Character(co)->speed;
                 smap[n].ch_nr = co;
                 smap[n].ch_id = (unsigned short)Character(co).identity();
-                if (tmp <= 75 && Character(co)->hp[5] > 0) {
-                    smap[n].ch_proz = ((Character(co)->a_hp + 5) / 10) / Character(co)->hp[5];
+                if (tmp <= 75 && Character(co)->hp[ST_TOTAL] > 0) {
+                    smap[n].ch_proz = ((Character(co)->a_hp + 5) / 10) / Character(co)->hp[ST_TOTAL];
                 } else {
                     smap[n].ch_proz = 0;
                 }
@@ -1377,8 +1377,8 @@ void ViewSync::update_fast(Connection &c)
                 smap[n].ch_speed = Character(co)->speed;
                 smap[n].ch_nr = co;
                 smap[n].ch_id = (unsigned short)Character(co).identity();
-                if (tmp <= 75 && Character(co)->hp[5] > 0) {
-                    smap[n].ch_proz = ((Character(co)->a_hp + 5) / 10) / Character(co)->hp[5];
+                if (tmp <= 75 && Character(co)->hp[ST_TOTAL] > 0) {
+                    smap[n].ch_proz = ((Character(co)->a_hp + 5) / 10) / Character(co)->hp[ST_TOTAL];
                 } else {
                     smap[n].ch_proz = 0;
                 }

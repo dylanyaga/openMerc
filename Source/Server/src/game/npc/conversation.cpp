@@ -1481,9 +1481,9 @@ void Conversation::answer_quiet(Character npc, Character speaker, const char *te
 
 void Conversation::answer_health(Character npc, Character speaker, const char *text, int nr)
 {
-    if (npc->a_hp > npc->hp[5] * 550) {
+    if (npc->a_hp > npc->hp[ST_TOTAL] * 550) {
         npc.speak("I'm fine, %s.", speaker->name);
-    } else if (npc->a_hp > npc->hp[5] * 250) {
+    } else if (npc->a_hp > npc->hp[ST_TOTAL] * 250) {
         npc.speak("I don't feel so good, %s.", speaker->name);
     } else {
         npc.speak("I'm dying!!");

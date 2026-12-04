@@ -215,7 +215,8 @@ int Lab13Gate2Kind::step(Character c, Item it) const
         if (Character(n)->temp != CT_GATEKEEPER) {
             continue;
         }
-        if (Character(n)->a_hp > Character(n)->hp[5] * 900 && Character(n)->a_mana > Character(n)->mana[5] * 900) {
+        if (Character(n)->a_hp > Character(n)->hp[ST_TOTAL] * 900 &&
+            Character(n)->a_mana > Character(n)->mana[ST_TOTAL] * 900) {
             flag = 1;
         }
         break;
@@ -398,7 +399,7 @@ int CampfireKind::step(Character c, Item it) const
     strcpy(fire->reference, "fire");
     strcpy(fire->description, "Fire.");
 
-    fire->hp[0] = -5000;
+    fire->hp[IB_WORN] = -5000;
     fire->active = fire->duration = 1;
     fire->flags = IF_SPELL | IF_PERMSPELL;
     fire->temp = it->temp;

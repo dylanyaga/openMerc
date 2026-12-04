@@ -183,8 +183,8 @@ void god_info(Character cn, Character co)
         }
         cn.log(2, "%s %s%s%s%s.\n", who_rank_name[Ranks::rank_of(pts)], co->name, cnum_str, pos_str, temp_str);
     }
-    cn.log(2, "HP=%d/%d, End=%d/%d, Mana=%d/%d.\n", co->a_hp / 1000, co->hp[5], co->a_end / 1000, co->end[5],
-           co->a_mana / 1000, co->mana[5]);
+    cn.log(2, "HP=%d/%d, End=%d/%d, Mana=%d/%d.\n", co->a_hp / 1000, co->hp[ST_TOTAL], co->a_end / 1000,
+           co->end[ST_TOTAL], co->a_mana / 1000, co->mana[ST_TOTAL]);
     cn.log(2, "Speed=%d. Gold=%d.%02dG (%d.%02dG).\n", co->speed, co->gold / 100, co->gold % 100,
            co->data[CHD_BANK] / 100, co->data[CHD_BANK] % 100);
     if (co.is_player() && co.is_purple() && co->data[CHD_ATTACKTIME]) {
@@ -694,13 +694,13 @@ void god_mirror(Character cn, char *spec1, char *spec2)
     strcpy(Character(cc)->name, Character(co)->name);
     Character(cc)->sprite = Character(co)->sprite;
     for (i = 0; i < MAXATTRIB; i++) {
-        Character(cc)->attrib[i][0] = Character(co)->attrib[i][0];
+        Character(cc)->attrib[i][ST_BARE] = Character(co)->attrib[i][ST_BARE];
     }
-    Character(cc)->hp[0] = Character(co)->hp[0];
-    Character(cc)->end[0] = Character(co)->end[0];
-    Character(cc)->mana[0] = Character(co)->mana[0];
+    Character(cc)->hp[ST_BARE] = Character(co)->hp[ST_BARE];
+    Character(cc)->end[ST_BARE] = Character(co)->end[ST_BARE];
+    Character(cc)->mana[ST_BARE] = Character(co)->mana[ST_BARE];
     for (i = 1; i < 35; i++) {
-        Character(cc)->skill[i][0] = Character(co)->skill[i][0];
+        Character(cc)->skill[i][ST_BARE] = Character(co)->skill[i][ST_BARE];
     }
 
     // the mirror fights bare-handed: its hand to hand becomes the target's
@@ -708,20 +708,20 @@ void god_mirror(Character cn, char *spec1, char *spec2)
     // values (as bonuses: the recompute rebuilds weapon/armor from them).
     // These used to be written to the target player, whose hand to hand
     // skill was replaced for good, and the mirror got neither.
-    hand = Character(cc)->skill[SK_HAND][0];
+    hand = Character(cc)->skill[SK_HAND][ST_BARE];
     if (Character(co)->kindred & (KIN_TEMPLAR | KIN_ARCHTEMPLAR | KIN_SEYAN_DU)) // TH -> hand2hand (str,str,agi)
     {
-        hand = Character(co)->skill[SK_TWOHAND][0] + bonus +
-               (Character(co)->attrib[AT_STREN][0] - Character(co)->attrib[AT_BRAVE][0]) / 5;
+        hand = Character(co)->skill[SK_TWOHAND][ST_BARE] + bonus +
+               (Character(co)->attrib[AT_STREN][ST_BARE] - Character(co)->attrib[AT_BRAVE][ST_BARE]) / 5;
     } else if (Character(co)->kindred & (KIN_HARAKIM | KIN_ARCHHARAKIM)) // Dag-> hand2hand (wil,agi,int)
     {
-        hand = Character(co)->skill[SK_DAGGER][0] + bonus +
-               (Character(co)->attrib[AT_INT][0] - Character(co)->attrib[AT_STREN][0]) / 5;
+        hand = Character(co)->skill[SK_DAGGER][ST_BARE] + bonus +
+               (Character(co)->attrib[AT_INT][ST_BARE] - Character(co)->attrib[AT_STREN][ST_BARE]) / 5;
     } else if (Character(co)->kindred & (KIN_MERCENARY | KIN_SORCERER | KIN_WARRIOR)) // Swo-> hand2hand (wil,agi,str)
     {
-        hand = Character(co)->skill[SK_SWORD][0] + bonus;
+        hand = Character(co)->skill[SK_SWORD][ST_BARE] + bonus;
     }
-    Character(cc)->skill[SK_HAND][0] = max(0, min(hand, 250));
+    Character(cc)->skill[SK_HAND][ST_BARE] = max(0, min(hand, 250));
 
     Character(cc)->weapon_bonus = min((int)cn->weapon, 250);
     Character(cc)->armor_bonus = min((int)cn->armor, 250);
@@ -1409,7 +1409,7 @@ void god_skill(Character cn, Character co, int n, int val)
         cn.log(0, "Skill amount %d out of range.\n", val);
         return;
     }
-    co->skill[n][0] = val;
+    co->skill[n][ST_BARE] = val;
     co.update();
 
     cn.log(1, "Set %s of %s to %d.\n", skilltab[n].name, co->name, val);
@@ -2048,17 +2048,17 @@ void god_minor_racechange(Character cn,
 
     chlog(cn.nr(), "Changed into %s", CharTemplate(t)->name);
 
-    cn->hp[1] = CharTemplate(t)->hp[1];
-    cn->hp[2] = CharTemplate(t)->hp[2];
-    cn->hp[3] = CharTemplate(t)->hp[3];
+    cn->hp[ST_PRESET] = CharTemplate(t)->hp[ST_PRESET];
+    cn->hp[ST_MAX] = CharTemplate(t)->hp[ST_MAX];
+    cn->hp[ST_DIFFICULTY] = CharTemplate(t)->hp[ST_DIFFICULTY];
 
-    cn->end[1] = CharTemplate(t)->end[1];
-    cn->end[2] = CharTemplate(t)->end[2];
-    cn->end[3] = CharTemplate(t)->end[3];
+    cn->end[ST_PRESET] = CharTemplate(t)->end[ST_PRESET];
+    cn->end[ST_MAX] = CharTemplate(t)->end[ST_MAX];
+    cn->end[ST_DIFFICULTY] = CharTemplate(t)->end[ST_DIFFICULTY];
 
-    cn->mana[1] = CharTemplate(t)->mana[1];
-    cn->mana[2] = CharTemplate(t)->mana[2];
-    cn->mana[3] = CharTemplate(t)->mana[3];
+    cn->mana[ST_PRESET] = CharTemplate(t)->mana[ST_PRESET];
+    cn->mana[ST_MAX] = CharTemplate(t)->mana[ST_MAX];
+    cn->mana[ST_DIFFICULTY] = CharTemplate(t)->mana[ST_DIFFICULTY];
 
     cn->sprite = CharTemplate(t)->sprite;
 
@@ -2076,19 +2076,19 @@ void god_minor_racechange(Character cn,
     // character flags??
 
     for (n = 0; n < MAXATTRIB; n++) {
-        cn->attrib[n][1] = CharTemplate(t)->attrib[n][1];
-        cn->attrib[n][2] = CharTemplate(t)->attrib[n][2];
-        cn->attrib[n][3] = CharTemplate(t)->attrib[n][3];
+        cn->attrib[n][ST_PRESET] = CharTemplate(t)->attrib[n][ST_PRESET];
+        cn->attrib[n][ST_MAX] = CharTemplate(t)->attrib[n][ST_MAX];
+        cn->attrib[n][ST_DIFFICULTY] = CharTemplate(t)->attrib[n][ST_DIFFICULTY];
     }
 
     for (n = 0; n < MAXSKILL; n++) {
-        if (cn->skill[n][0] == 0 && CharTemplate(t)->skill[n][0]) {
-            cn->skill[n][0] = CharTemplate(t)->skill[n][0];
+        if (cn->skill[n][ST_BARE] == 0 && CharTemplate(t)->skill[n][ST_BARE]) {
+            cn->skill[n][ST_BARE] = CharTemplate(t)->skill[n][ST_BARE];
             xlog("added %s to %s", skilltab[n].name, cn->name);
         }
-        cn->skill[n][1] = CharTemplate(t)->skill[n][1];
-        cn->skill[n][2] = CharTemplate(t)->skill[n][2];
-        cn->skill[n][3] = CharTemplate(t)->skill[n][3];
+        cn->skill[n][ST_PRESET] = CharTemplate(t)->skill[n][ST_PRESET];
+        cn->skill[n][ST_MAX] = CharTemplate(t)->skill[n][ST_MAX];
+        cn->skill[n][ST_DIFFICULTY] = CharTemplate(t)->skill[n][ST_DIFFICULTY];
     }
 
     cn->data[CHD_RANKBONUS] = 0; // reset level

@@ -48,19 +48,19 @@ void Character::recompute() const
     oldlight = c->light;
 
     for (n = 0; n < MAXATTRIB; n++) {
-        c->attrib[n][4] = 0;
+        c->attrib[n][ST_DYNAMIC] = 0;
         attrib[n] = 0;
     }
 
-    c->hp[4] = 0;
+    c->hp[ST_DYNAMIC] = 0;
     hp = 0;
-    c->end[4] = 0;
+    c->end[ST_DYNAMIC] = 0;
     end = 0;
-    c->mana[4] = 0;
+    c->mana[ST_DYNAMIC] = 0;
     mana = 0;
 
     for (n = 0; n < MAXSKILL; n++) {
-        c->skill[n][4] = 0;
+        c->skill[n][ST_DYNAMIC] = 0;
         skill[n] = 0;
     }
 
@@ -84,35 +84,35 @@ void Character::recompute() const
         if (!c.has(CF_NOMAGIC)) {
             for (z = 0; z < MAXATTRIB; z++) {
                 if (it->active) {
-                    attrib[z] += it->attrib[z][1];
+                    attrib[z] += it->attrib[z][IB_ACTIVE];
                 } else {
-                    attrib[z] += it->attrib[z][0];
+                    attrib[z] += it->attrib[z][IB_WORN];
                 }
             }
 
             if (it->active) {
-                hp += it->hp[1];
+                hp += it->hp[IB_ACTIVE];
             } else {
-                hp += it->hp[0];
+                hp += it->hp[IB_WORN];
             }
 
             if (it->active) {
-                end += it->end[1];
+                end += it->end[IB_ACTIVE];
             } else {
-                end += it->end[0];
+                end += it->end[IB_WORN];
             }
 
             if (it->active) {
-                mana += it->mana[1];
+                mana += it->mana[IB_ACTIVE];
             } else {
-                mana += it->mana[0];
+                mana += it->mana[IB_WORN];
             }
 
             for (z = 0; z < MAXSKILL; z++) {
                 if (it->active) {
-                    skill[z] += it->skill[z][1];
+                    skill[z] += it->skill[z][IB_ACTIVE];
                 } else {
-                    skill[z] += it->skill[z][0];
+                    skill[z] += it->skill[z][IB_WORN];
                 }
             }
         }
@@ -156,15 +156,15 @@ void Character::recompute() const
             Item it(m);
 
             for (z = 0; z < MAXATTRIB; z++) {
-                attrib[z] += it->attrib[z][1];
+                attrib[z] += it->attrib[z][IB_ACTIVE];
             }
 
-            hp += it->hp[1];
-            end += it->end[1];
-            mana += it->mana[1];
+            hp += it->hp[IB_ACTIVE];
+            end += it->end[IB_ACTIVE];
+            mana += it->mana[IB_ACTIVE];
 
             for (z = 0; z < MAXSKILL; z++) {
-                skill[z] += it->skill[z][1];
+                skill[z] += it->skill[z][IB_ACTIVE];
             }
 
             armor += it->armor[1];
@@ -179,13 +179,13 @@ void Character::recompute() const
                 c->stunned = 1;
             }
 
-            if (it->hp[0] < 0) {
+            if (it->hp[IB_WORN] < 0) {
                 c->flags |= CF_NOHPREG;
             }
-            if (it->end[0] < 0) {
+            if (it->end[IB_WORN] < 0) {
                 c->flags |= CF_NOENDREG;
             }
-            if (it->mana[0] < 0) {
+            if (it->mana[IB_WORN] < 0) {
                 c->flags |= CF_NOMANAREG;
             }
 
@@ -209,42 +209,42 @@ void Character::recompute() const
     }
 
     for (z = 0; z < MAXATTRIB; z++) {
-        attrib[z] = (int)c->attrib[z][0] + (int)c->attrib[z][1] + attrib[z];
+        attrib[z] = (int)c->attrib[z][ST_BARE] + (int)c->attrib[z][ST_PRESET] + attrib[z];
         if (attrib[z] < 1) {
             attrib[z] = 1;
         }
         if (attrib[z] > 250) {
             attrib[z] = 250;
         }
-        c->attrib[z][5] = attrib[z];
+        c->attrib[z][ST_TOTAL] = attrib[z];
     }
 
-    hp = (int)c->hp[0] + (int)c->hp[1] + hp;
+    hp = (int)c->hp[ST_BARE] + (int)c->hp[ST_PRESET] + hp;
     if (hp < 10) {
         hp = 10;
     }
     if (hp > 999) {
         hp = 999;
     }
-    c->hp[5] = hp;
+    c->hp[ST_TOTAL] = hp;
 
-    end = (int)c->end[0] + (int)c->end[1] + end;
+    end = (int)c->end[ST_BARE] + (int)c->end[ST_PRESET] + end;
     if (end < 10) {
         end = 10;
     }
     if (end > 999) {
         end = 999;
     }
-    c->end[5] = end;
+    c->end[ST_TOTAL] = end;
 
-    mana = (int)c->mana[0] + (int)c->mana[1] + mana;
+    mana = (int)c->mana[ST_BARE] + (int)c->mana[ST_PRESET] + mana;
     if (mana < 10) {
         mana = 10;
     }
     if (mana > 999) {
         mana = 999;
     }
-    c->mana[5] = mana;
+    c->mana[ST_TOTAL] = mana;
 
     if (c.is_player()) {
         if (infra == 15 && !c.has(CF_INFRARED)) {
@@ -258,10 +258,10 @@ void Character::recompute() const
     }
 
     for (z = 0; z < MAXSKILL; z++) {
-        skill[z] = (int)c->skill[z][0] + (int)c->skill[z][1] + skill[z];
+        skill[z] = (int)c->skill[z][ST_BARE] + (int)c->skill[z][ST_PRESET] + skill[z];
 
-        skill[z] += ((int)c->attrib[skilltab[z].attrib[0]][5] + (int)c->attrib[skilltab[z].attrib[1]][5] +
-                     (int)c->attrib[skilltab[z].attrib[2]][5]) /
+        skill[z] += ((int)c->attrib[skilltab[z].attrib[0]][ST_TOTAL] + (int)c->attrib[skilltab[z].attrib[1]][ST_TOTAL] +
+                     (int)c->attrib[skilltab[z].attrib[2]][ST_TOTAL]) /
                     5;
 
         if (skill[z] < 1) {
@@ -270,7 +270,7 @@ void Character::recompute() const
         if (skill[z] > 250) {
             skill[z] = 250;
         }
-        c->skill[z][5] = skill[z];
+        c->skill[z][ST_TOTAL] = skill[z];
     }
 
     if (armor < 0) {
@@ -308,15 +308,15 @@ void Character::recompute() const
 
     n = 10;
     if (c->mode == 0) {
-        n = (c->attrib[AT_AGIL][5] + c->attrib[AT_STREN][5]) / 50 + c->speed_mod + 12;
+        n = (c->attrib[AT_AGIL][ST_TOTAL] + c->attrib[AT_STREN][ST_TOTAL]) / 50 + c->speed_mod + 12;
     }
     if (c->mode == 1) // normal
     {
-        n = (c->attrib[AT_AGIL][5] + c->attrib[AT_STREN][5]) / 50 + c->speed_mod + 14;
+        n = (c->attrib[AT_AGIL][ST_TOTAL] + c->attrib[AT_STREN][ST_TOTAL]) / 50 + c->speed_mod + 14;
     }
     if (c->mode == 2) // fast
     {
-        n = (c->attrib[AT_AGIL][5] + c->attrib[AT_STREN][5]) / 50 + c->speed_mod + 16;
+        n = (c->attrib[AT_AGIL][ST_TOTAL] + c->attrib[AT_STREN][ST_TOTAL]) / 50 + c->speed_mod + 16;
     }
 
     c->speed = 20 - n;
@@ -328,14 +328,14 @@ void Character::recompute() const
         c->speed = 19;
     }
 
-    if (c->a_hp > c->hp[5] * 1000) {
-        c->a_hp = c->hp[5] * 1000;
+    if (c->a_hp > c->hp[ST_TOTAL] * 1000) {
+        c->a_hp = c->hp[ST_TOTAL] * 1000;
     }
-    if (c->a_end > c->end[5] * 1000) {
-        c->a_end = c->end[5] * 1000;
+    if (c->a_end > c->end[ST_TOTAL] * 1000) {
+        c->a_end = c->end[ST_TOTAL] * 1000;
     }
-    if (c->a_mana > c->mana[5] * 1000) {
-        c->a_mana = c->mana[5] * 1000;
+    if (c->a_mana > c->mana[ST_TOTAL] * 1000) {
+        c->a_mana = c->mana[ST_TOTAL] * 1000;
     }
 
     if (oldlight != c->light && c->used == USE_ACTIVE && c->x > 0 && c->x < MAPX && c->y > 0 && c->y < MAPY &&
@@ -397,8 +397,8 @@ void Character::regenerate() const
             if (!noend) {
                 c->a_end += moonmult * 4;
 
-                if (!noend && c->skill[SK_REST][0]) {
-                    c->a_end += c->skill[SK_REST][5] * moonmult / 30;
+                if (!noend && c->skill[SK_REST][ST_BARE]) {
+                    c->a_end += c->skill[SK_REST][ST_TOTAL] * moonmult / 30;
                 }
             }
 
@@ -408,16 +408,16 @@ void Character::regenerate() const
                 c->a_hp += moonmult * 2;
                 gothp += moonmult;
 
-                if (c->skill[SK_REGEN][0]) {
-                    c->a_hp += c->skill[SK_REGEN][5] * moonmult / 30;
-                    gothp += c->skill[SK_REGEN][5] * moonmult / 30;
+                if (c->skill[SK_REGEN][ST_BARE]) {
+                    c->a_hp += c->skill[SK_REGEN][ST_TOTAL] * moonmult / 30;
+                    gothp += c->skill[SK_REGEN][ST_TOTAL] * moonmult / 30;
                 }
             }
 
-            if (!nomana && c->skill[SK_MEDIT][0]) {
+            if (!nomana && c->skill[SK_MEDIT][ST_BARE]) {
                 mana = 1;
                 c->a_mana += moonmult;
-                c->a_mana += c->skill[SK_MEDIT][5] * moonmult / 30;
+                c->a_mana += c->skill[SK_MEDIT][ST_TOTAL] * moonmult / 30;
             }
             break;
 
@@ -489,32 +489,32 @@ void Character::regenerate() const
 
     if ((in = c->worn[WN_NECK]) && Item(in)->temp == IT_ANKHAMULET) // amulet of ankh
     {
-        if (c->skill[SK_REGEN][0]) {
-            c->a_hp += c->skill[SK_REGEN][5] * moonmult / 60;
+        if (c->skill[SK_REGEN][ST_BARE]) {
+            c->a_hp += c->skill[SK_REGEN][ST_TOTAL] * moonmult / 60;
         }
-        if (c->skill[SK_REST][0]) {
-            c->a_end += c->skill[SK_REST][5] * moonmult / 60;
+        if (c->skill[SK_REST][ST_BARE]) {
+            c->a_end += c->skill[SK_REST][ST_TOTAL] * moonmult / 60;
         }
-        if (c->skill[SK_MEDIT][0]) {
-            c->a_mana += c->skill[SK_MEDIT][5] * moonmult / 60;
+        if (c->skill[SK_MEDIT][ST_BARE]) {
+            c->a_mana += c->skill[SK_MEDIT][ST_TOTAL] * moonmult / 60;
         }
     }
 
     // force to sane values
-    if (c->a_hp > c->hp[5] * 1000) {
-        c->a_hp = c->hp[5] * 1000;
+    if (c->a_hp > c->hp[ST_TOTAL] * 1000) {
+        c->a_hp = c->hp[ST_TOTAL] * 1000;
     }
-    if (c->a_end > c->end[5] * 1000) {
-        c->a_end = c->end[5] * 1000;
+    if (c->a_end > c->end[ST_TOTAL] * 1000) {
+        c->a_end = c->end[ST_TOTAL] * 1000;
     }
-    if (c->a_mana > c->mana[5] * 1000) {
-        c->a_mana = c->mana[5] * 1000;
+    if (c->a_mana > c->mana[ST_TOTAL] * 1000) {
+        c->a_mana = c->mana[ST_TOTAL] * 1000;
     }
 
-    if (hp && c->a_hp < c->hp[5] * 900) {
+    if (hp && c->a_hp < c->hp[ST_TOTAL] * 900) {
         c->data[CHD_AWAKE] = TICKS * 60;
     }
-    if (mana && c->a_mana < c->mana[5] * 900) {
+    if (mana && c->a_mana < c->mana[ST_TOTAL] * 900) {
         c->data[CHD_AWAKE] = TICKS * 60;
     }
 
@@ -532,14 +532,14 @@ void Character::regenerate() const
     for (auto [slot, it] : c.spells()) {
         //                      c->data[CHD_AWAKE]=TICKS*60;
         if (it->flags & IF_PERMSPELL) {
-            if (it->hp[0] != -1) {
-                c->a_hp += it->hp[0];
+            if (it->hp[IB_WORN] != -1) {
+                c->a_hp += it->hp[IB_WORN];
             }
-            if (it->end[0] != -1) {
-                c->a_end += it->end[0];
+            if (it->end[IB_WORN] != -1) {
+                c->a_end += it->end[IB_WORN];
             }
-            if (it->mana[0] != -1) {
-                c->a_mana += it->mana[0];
+            if (it->mana[IB_WORN] != -1) {
+                c->a_mana += it->mana[IB_WORN];
             }
             if (c->a_hp < 500) {
                 chlog(nr(), "killed by spell: %s", it->name);
@@ -638,20 +638,20 @@ bool Character::raise_attrib(int a) const
     Character c = *this;
     int p, v;
 
-    v = c->attrib[a][0];
+    v = c->attrib[a][ST_BARE];
 
-    if (!v || v >= c->attrib[a][2]) {
+    if (!v || v >= c->attrib[a][ST_MAX]) {
         return false;
     }
 
-    p = RaiseCost::attrib(v, c->attrib[a][3]);
+    p = RaiseCost::attrib(v, c->attrib[a][ST_DIFFICULTY]);
 
     if (p > c->points) {
         return false;
     }
 
     c->points -= p;
-    c->attrib[a][0]++;
+    c->attrib[a][ST_BARE]++;
 
     update();
     return true;
@@ -662,19 +662,19 @@ bool Character::raise_hp() const
     Character c = *this;
     int p, v;
 
-    v = c->hp[0];
+    v = c->hp[ST_BARE];
 
-    if (!v || v >= c->hp[2]) {
+    if (!v || v >= c->hp[ST_MAX]) {
         return false;
     }
 
-    p = RaiseCost::hp(v, c->hp[3]);
+    p = RaiseCost::hp(v, c->hp[ST_DIFFICULTY]);
     if (p > c->points) {
         return false;
     }
 
     c->points -= p;
-    c->hp[0]++;
+    c->hp[ST_BARE]++;
 
     update();
     return true;
@@ -685,15 +685,15 @@ bool Character::lower_hp() const
     Character c = *this;
     int p, v;
 
-    if (c->hp[0] < 11) {
+    if (c->hp[ST_BARE] < 11) {
         return false;
     }
 
-    c->hp[0]--;
+    c->hp[ST_BARE]--;
 
-    v = c->hp[0];
+    v = c->hp[ST_BARE];
 
-    p = RaiseCost::hp(v, c->hp[3]);
+    p = RaiseCost::hp(v, c->hp[ST_DIFFICULTY]);
 
     c->points_tot -= p;
 
@@ -706,15 +706,15 @@ bool Character::lower_mana() const
     Character c = *this;
     int p, v;
 
-    if (c->mana[0] < 11) {
+    if (c->mana[ST_BARE] < 11) {
         return false;
     }
 
-    c->mana[0]--;
+    c->mana[ST_BARE]--;
 
-    v = c->mana[0];
+    v = c->mana[ST_BARE];
 
-    p = RaiseCost::mana(v, c->mana[3]);
+    p = RaiseCost::mana(v, c->mana[ST_DIFFICULTY]);
 
     c->points_tot -= p;
 
@@ -727,19 +727,19 @@ bool Character::raise_end() const
     Character c = *this;
     int p, v;
 
-    v = c->end[0];
+    v = c->end[ST_BARE];
 
-    if (!v || v >= c->end[2]) {
+    if (!v || v >= c->end[ST_MAX]) {
         return false;
     }
 
-    p = RaiseCost::end(v, c->end[3]);
+    p = RaiseCost::end(v, c->end[ST_DIFFICULTY]);
     if (p > c->points) {
         return false;
     }
 
     c->points -= p;
-    c->end[0]++;
+    c->end[ST_BARE]++;
 
     update();
     return true;
@@ -750,19 +750,19 @@ bool Character::raise_mana() const
     Character c = *this;
     int p, v;
 
-    v = c->mana[0];
+    v = c->mana[ST_BARE];
 
-    if (!v || v >= c->mana[2]) {
+    if (!v || v >= c->mana[ST_MAX]) {
         return false;
     }
 
-    p = RaiseCost::mana(v, c->mana[3]);
+    p = RaiseCost::mana(v, c->mana[ST_DIFFICULTY]);
     if (p > c->points) {
         return false;
     }
 
     c->points -= p;
-    c->mana[0]++;
+    c->mana[ST_BARE]++;
 
     update();
     return true;
@@ -773,20 +773,20 @@ bool Character::raise_skill(int sk) const
     Character c = *this;
     int p, v;
 
-    v = c->skill[sk][0];
+    v = c->skill[sk][ST_BARE];
 
-    if (!v || v >= c->skill[sk][2]) {
+    if (!v || v >= c->skill[sk][ST_MAX]) {
         return false;
     }
 
-    p = RaiseCost::skill(v, c->skill[sk][3]);
+    p = RaiseCost::skill(v, c->skill[sk][ST_DIFFICULTY]);
 
     if (p > c->points) {
         return false;
     }
 
     c->points -= p;
-    c->skill[sk][0]++;
+    c->skill[sk][ST_BARE]++;
 
     update();
     return true;

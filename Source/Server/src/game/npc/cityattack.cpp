@@ -106,14 +106,14 @@ int CityAttackBrain::high(Character npc) const
     int co;
 
     // heal if hurt
-    if (npc->a_hp < npc->hp[5] * 600) {
+    if (npc->a_hp < npc->hp[ST_TOTAL] * 600) {
         if (npc.try_spell(npc, SK_HEAL)) {
             return 1;
         }
     }
 
     // generic spell management
-    if (npc->a_mana > npc->mana[5] * 850 && npc->skill[SK_MEDIT][0]) {
+    if (npc->a_mana > npc->mana[ST_TOTAL] * 850 && npc->skill[SK_MEDIT][ST_BARE]) {
         if (npc->a_mana > 75000 && npc.try_spell(npc, SK_BLESS)) {
             return 1;
         }
@@ -150,7 +150,7 @@ int CityAttackBrain::high(Character npc) const
     // fight management
     if ((co = npc->attack_cn)) // we're fighting
     {
-        if (co && npc->a_hp < npc->hp[5] * 600) // we're losing
+        if (co && npc->a_hp < npc->hp[ST_TOTAL] * 600) // we're losing
         {
             if (npc.try_spell(Character(co), SK_BLAST)) {
                 return 1;
@@ -158,7 +158,7 @@ int CityAttackBrain::high(Character npc) const
         }
 
         if (co && globals()->ticker > npc.data(NPD_STUNTIME) && npc.try_spell(Character(co), SK_STUN)) {
-            npc.set_data(NPD_STUNTIME, globals()->ticker + npc->skill[SK_STUN][5] + 18 * 8);
+            npc.set_data(NPD_STUNTIME, globals()->ticker + npc->skill[SK_STUN][ST_TOTAL] + 18 * 8);
             return 1;
         }
         if (npc->a_mana > 75000 && npc.try_spell(npc, SK_BLESS)) {

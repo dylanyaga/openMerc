@@ -16,12 +16,12 @@ int Shop::barter(Character cn, int opr, int flag) // flag=1 merchant is selling,
     int pr;
 
     if (flag) {
-        pr = opr * 4 - (opr * cn->skill[SK_BARTER][5]) / 50;
+        pr = opr * 4 - (opr * cn->skill[SK_BARTER][ST_TOTAL]) / 50;
         if (pr < opr) {
             pr = opr;
         }
     } else {
-        pr = opr / 4 + (opr * cn->skill[SK_BARTER][5]) / 200;
+        pr = opr / 4 + (opr * cn->skill[SK_BARTER][ST_TOTAL]) / 200;
         if (pr > opr) {
             pr = opr;
         }

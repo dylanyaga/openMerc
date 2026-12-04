@@ -201,16 +201,16 @@ void Depot::show(Character cn) const
     put_u16(buf + 3, co->sprite);
     put_u32(buf + 5, co->points_tot);
 
-    put_u32(buf + 9, co->hp[5]);
+    put_u32(buf + 9, co->hp[ST_TOTAL]);
     xsend(nr, (unsigned char *)buf, 16);
 
     buf[0] = SV_LOOK3;
-    put_u16(buf + 1, co->end[5]);
+    put_u16(buf + 1, co->end[ST_TOTAL]);
     put_u16(buf + 3, (co->a_hp + 500) / 1000);
     put_u16(buf + 5, (co->a_end + 500) / 1000);
     put_u16(buf + 7, co.nr() | 0x8000);
     put_u16(buf + 9, (unsigned short)co.identity());
-    put_u16(buf + 11, co->mana[5]);
+    put_u16(buf + 11, co->mana[ST_TOTAL]);
     put_u16(buf + 13, (co->a_mana + 500) / 1000);
 
     xsend(nr, (unsigned char *)buf, 16);

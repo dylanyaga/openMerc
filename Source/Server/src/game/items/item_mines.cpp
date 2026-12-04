@@ -72,7 +72,7 @@ int MineWallKind::use(Character c, Item it) const
 {
     int tmp, in2, str;
 
-    str = c->attrib[AT_STREN][5];
+    str = c->attrib[AT_STREN][ST_TOTAL];
 
     // substract endurance
     if (c->a_end < 1500) {

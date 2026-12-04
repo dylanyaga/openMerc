@@ -283,7 +283,7 @@ int GenericBrain::gotattack(Character npc, Character attacker, int dam)
     npc.set_data(NPD_NOSLEEP, TICKS * 60);
 
     if (attacker.nr() && attacker.has(CF_PLAYER) && npc->alignment == 10000 &&
-        (strcmp(npc->name, "Peacekeeper") || npc->a_hp < npc->hp[5] * 500) &&
+        (strcmp(npc->name, "Peacekeeper") || npc->a_hp < npc->hp[ST_TOTAL] * 500) &&
         npc.data(NPD_GODCALL) < globals()->ticker) {
         npc.speak("Skua! Protect the innocent! Send me a Peacekeeper!");
         fx_add_effect(FX_GOODMAGIC, 0, npc->x, npc->y, 0);
@@ -315,15 +315,15 @@ int GenericBrain::gotattack(Character npc, Character attacker, int dam)
         }
     }
 
-    if (npc->alignment > 1000 && npc.data(NPD_GODCALL) < globals()->ticker && npc->a_mana < npc->mana[5] * 333) {
+    if (npc->alignment > 1000 && npc.data(NPD_GODCALL) < globals()->ticker && npc->a_mana < npc->mana[ST_TOTAL] * 333) {
         npc.speak("Skua! Help me!");
         npc.set_data(NPD_GODCALL, globals()->ticker + TICKS * 60 * 2);
-        npc->a_mana = npc->mana[5] * 1000;
+        npc->a_mana = npc->mana[ST_TOTAL] * 1000;
         fx_add_effect(FX_GOODMAGIC, 0, npc->x, npc->y, 0);
     }
 
     if (npc.data(NPD_SHOUTCODE) &&
-        npc->a_hp < npc->hp[5] * 666) // we're supposed to shout for help if attacked and HP below 2/3rd
+        npc->a_hp < npc->hp[ST_TOTAL] * 666) // we're supposed to shout for help if attacked and HP below 2/3rd
     {
         if (npc.data(NPD_SHOUTTIME) + TICKS * 60 < globals()->ticker) // shout every 60 seconds
         {
@@ -626,10 +626,10 @@ int GenericBrain::give(Character npc, Character giver, int in, int money)
             if (nr == SK_CURSE && (giver->kindred & (KIN_TEMPLAR | KIN_ARCHTEMPLAR))) {
                 nr = SK_SURROUND;
             }
-            if (nr == SK_STUN && (giver->kindred & KIN_SEYAN_DU) && giver->skill[SK_STUN][0]) {
+            if (nr == SK_STUN && (giver->kindred & KIN_SEYAN_DU) && giver->skill[SK_STUN][ST_BARE]) {
                 nr = SK_IMMUN;
             }
-            if (nr == SK_CURSE && (giver->kindred & KIN_SEYAN_DU) && giver->skill[SK_CURSE][0]) {
+            if (nr == SK_CURSE && (giver->kindred & KIN_SEYAN_DU) && giver->skill[SK_CURSE][ST_BARE]) {
                 nr = SK_SURROUND;
             }
 
@@ -641,13 +641,13 @@ int GenericBrain::give(Character npc, Character giver, int in, int money)
             }
             // end hack
             npc.speak("Now I'll teach you %s.", skilltab[nr].name);
-            if (giver->skill[nr][0]) {
+            if (giver->skill[nr][ST_BARE]) {
                 npc.speak("But you already know %s, %s!", skilltab[nr].name, giver->name);
                 npc.release(Item(in));
                 giver.take(Item(in));
                 giver.log(1, "%s did not accept the %s.\n", npc->reference, Item(in)->name);
             } else {
-                giver->skill[nr][0] = 1;
+                giver->skill[nr][ST_BARE] = 1;
                 giver.log(0, "You learned %s!\n", skilltab[nr].name);
                 giver.update();
                 if ((nr = npc.data(NPD_TEACHEXP)) != 0) {
@@ -914,7 +914,7 @@ int GenericBrain::see(Character npc, Character other)
         if (n == NPD_TALKLAST + 1) {
             if (strcmp(npc->text[2], "#stunspec") == 0) {
                 if ((other->kindred & KIN_TEMPLAR) || (other->kindred & KIN_ARCHTEMPLAR) ||
-                    ((other->kindred & KIN_SEYAN_DU) && other->skill[SK_STUN][0])) {
+                    ((other->kindred & KIN_SEYAN_DU) && other->skill[SK_STUN][ST_BARE])) {
                     npc.speak("Hello, %s. I'll teach you Immunity, if you bring me the potion from the Skeleton Lord.",
                               other->name);
                 } else {
@@ -923,7 +923,7 @@ int GenericBrain::see(Character npc, Character other)
                 }
             } else if (strcmp(npc->text[2], "#cursespec") == 0) {
                 if ((other->kindred & KIN_TEMPLAR) || (other->kindred & KIN_ARCHTEMPLAR) ||
-                    ((other->kindred & KIN_SEYAN_DU) && other->skill[SK_STUN][0])) {
+                    ((other->kindred & KIN_SEYAN_DU) && other->skill[SK_STUN][ST_BARE])) {
                     npc.speak("Hi, %s. Bring me a Potion of Life and I'll teach you Surround Hit.", other->name);
                 } else {
                     npc.speak("Hi, %s. Bring me a Potion of Life and I'll teach you Curse.", other->name);
@@ -1057,7 +1057,7 @@ int Character::spell_cost(int spell) const
     Character cn = *this;
     switch (spell) {
     case SK_BLAST:
-        return cn->skill[SK_BLAST][5] / 5;
+        return cn->skill[SK_BLAST][ST_TOTAL] / 5;
     case SK_IDENT:
         return 50;
     case SK_CURSE:
@@ -1124,7 +1124,7 @@ int Character::try_spell(Character co, int spell) const
         return 0;
     }
 
-    if (!cn->skill[spell][0]) // we don't know this spell
+    if (!cn->skill[spell][ST_BARE]) // we don't know this spell
     {
         return 0;
     }
@@ -1133,17 +1133,17 @@ int Character::try_spell(Character co, int spell) const
         return 0; // he's stoned, dont spell him
     }
     // dont blast if enemies armor is too strong
-    if (spell == SK_BLAST && cn->skill[SK_BLAST][5] - co->armor < 10) {
+    if (spell == SK_BLAST && cn->skill[SK_BLAST][ST_TOTAL] - co->armor < 10) {
         return 0;
     }
 
     // dont curse if chances of success are bad
-    if (spell == SK_CURSE && 10 * cn->skill[SK_CURSE][5] / max(1, co->skill[SK_RESIST][5]) < 7) {
+    if (spell == SK_CURSE && 10 * cn->skill[SK_CURSE][ST_TOTAL] / max(1, co->skill[SK_RESIST][ST_TOTAL]) < 7) {
         return 0;
     }
 
     // dont stun if chances of success are bad
-    if (spell == SK_STUN && 10 * cn->skill[SK_STUN][5] / max(1, co->skill[SK_RESIST][5]) < 5) {
+    if (spell == SK_STUN && 10 * cn->skill[SK_STUN][ST_TOTAL] / max(1, co->skill[SK_RESIST][ST_TOTAL]) < 5) {
         return 0;
     }
 
@@ -1161,7 +1161,8 @@ int Character::try_spell(Character co, int spell) const
     for (n = 0; n < MAXSPELL; n++) {
         if ((in = co->spell[n]) != 0) {
             if (Item(in)->temp == spell &&
-                Item(in)->power + 10 >= (unsigned int)spell_immunity(cn->skill[spell][5], co->skill[SK_IMMUN][5]) &&
+                Item(in)->power + 10 >=
+                        (unsigned int)spell_immunity(cn->skill[spell][ST_TOTAL], co->skill[SK_IMMUN][ST_TOTAL]) &&
                 Item(in)->active > Item(in)->duration / 2) {
                 break;
             }
@@ -1187,10 +1188,10 @@ int GenericBrain::can_spell(Character caster, Character target, int spell)
     if (caster->a_mana / 1000 < caster.spell_cost(spell)) {
         return 0;
     }
-    if (caster->skill[spell][0] == 0) {
+    if (caster->skill[spell][ST_BARE] == 0) {
         return 0;
     }
-    if (target->skill[spell][5] > caster->skill[spell][5]) {
+    if (target->skill[spell][ST_TOTAL] > caster->skill[spell][ST_TOTAL]) {
         return 0;
     }
 
@@ -1292,7 +1293,7 @@ int GenericBrain::companion_timeout(Character npc)
 int GenericBrain::heal_self(Character npc)
 {
     // heal us if we're hurt
-    if (npc->a_hp < npc->hp[5] * 600) {
+    if (npc->a_hp < npc->hp[ST_TOTAL] * 600) {
         if (npc.try_spell(npc, SK_HEAL)) {
             return 1;
         }
@@ -1338,7 +1339,7 @@ void GenericBrain::dispose_garbage(Character npc)
 int GenericBrain::spells_on_self(Character npc)
 {
     // generic spell management
-    if (npc->a_mana > npc->mana[5] * 850 && npc->skill[SK_MEDIT][0]) {
+    if (npc->a_mana > npc->mana[ST_TOTAL] * 850 && npc->skill[SK_MEDIT][ST_BARE]) {
         if (npc->a_mana > 75000 && npc.try_spell(npc, SK_BLESS)) {
             return 1;
         }
@@ -1400,7 +1401,7 @@ int GenericBrain::protect_master(Character npc)
 
     // make sure protected character survives
     if ((co = npc.data(CHD_MASTER)) != 0) {
-        if (Character(co)->a_hp < Character(co)->hp[5] * 600) // he's hurt
+        if (Character(co)->a_hp < Character(co)->hp[ST_TOTAL] * 600) // he's hurt
         {
             if (npc.try_spell(Character(co), SK_HEAL)) {
                 return 1;
@@ -1427,7 +1428,7 @@ int GenericBrain::help_friend(Character npc)
             }
         }
 
-        if (Character(co)->a_hp < Character(co)->hp[5] * 600) // he's hurt
+        if (Character(co)->a_hp < Character(co)->hp[ST_TOTAL] * 600) // he's hurt
         {
             if (npc.try_spell(Character(co), SK_HEAL)) {
                 return 1;
@@ -1445,7 +1446,7 @@ int GenericBrain::help_friend(Character npc)
         }
 
         // blast his enemy if our friend is losing and his enemy is our enemy as well
-        if (cc && Character(co)->a_hp < Character(co)->hp[5] * 650 && npc.has_enemy(Character(cc))) {
+        if (cc && Character(co)->a_hp < Character(co)->hp[ST_TOTAL] * 650 && npc.has_enemy(Character(cc))) {
             if (npc.try_spell(Character(cc), SK_BLAST)) {
                 return 1;
             }
@@ -1470,7 +1471,7 @@ int GenericBrain::fight_magic(Character npc)
         if (quaff_potion(npc, IT_RATLINGESSENCE, IT_RATLINGEYE)) {
             return 1; // use ratling pot if available
         }
-        if (co && (npc->a_hp < npc->hp[5] * 600 || !RANDOM(10))) // we're losing
+        if (co && (npc->a_hp < npc->hp[ST_TOTAL] * 600 || !RANDOM(10))) // we're losing
         {
             if (npc.try_spell(Character(co), SK_BLAST)) {
                 return 1;
@@ -1478,7 +1479,7 @@ int GenericBrain::fight_magic(Character npc)
         }
 
         if (co && globals()->ticker > npc.data(NPD_STUNTIME) && npc.try_spell(Character(co), SK_STUN)) {
-            npc.set_data(NPD_STUNTIME, globals()->ticker + npc->skill[SK_STUN][5] + 18 * 8);
+            npc.set_data(NPD_STUNTIME, globals()->ticker + npc->skill[SK_STUN][ST_TOTAL] + 18 * 8);
             return 1;
         }
         if (npc->a_mana > 75000 && npc.try_spell(npc, SK_BLESS)) {
@@ -1797,26 +1798,26 @@ int GenericBrain::can_wear(Character npc, int in)
     }
 
     for (m = 0; m < MAXATTRIB; m++) {
-        if (item->attrib[m][2] > npc->attrib[m][0]) {
+        if (item->attrib[m][IB_REQUIRED] > npc->attrib[m][ST_BARE]) {
             return 0;
         }
     }
 
     for (m = 0; m < MAXSKILL; m++) {
-        if (item->skill[m][2] > npc->skill[m][0]) {
+        if (item->skill[m][IB_REQUIRED] > npc->skill[m][ST_BARE]) {
             return 0;
         }
     }
 
-    if (item->hp[2] > npc->hp[0]) {
+    if (item->hp[IB_REQUIRED] > npc->hp[ST_BARE]) {
         return 0;
     }
 
-    if (item->end[2] > npc->end[0]) {
+    if (item->end[IB_REQUIRED] > npc->end[ST_BARE]) {
         return 0;
     }
 
-    if (item->mana[2] > npc->mana[0]) {
+    if (item->mana[IB_REQUIRED] > npc->mana[ST_BARE]) {
         return 0;
     }
 
@@ -1830,7 +1831,7 @@ int GenericBrain::item_value(int in)
     // the attribute bonuses (the original looped to 50, reading past attrib
     // into the item's hp/end/mana/skill fields; fixed 2026-11-24)
     for (n = 0; n < MAXATTRIB; n++) {
-        score += Item(in)->attrib[n][0] * 5;
+        score += Item(in)->attrib[n][IB_WORN] * 5;
     }
 
     score += Item(in)->value / 10;
@@ -2058,7 +2059,7 @@ int GenericBrain::seek_enemy(Character npc)
 /* hurt: rest */
 int GenericBrain::rest_when_hurt(Character npc)
 {
-    if (npc->a_hp < npc->hp[5] * 750) // we're hurt: rest
+    if (npc->a_hp < npc->hp[ST_TOTAL] * 750) // we're hurt: rest
     {
         return 1;
     }
@@ -2330,7 +2331,7 @@ void GenericBrain::shiva_summons(Character npc)
     int n, m, in, co;
 
     // special sub-proc for Shiva (black stronghold mage)
-    if (npc.data(NPD_SPECIALSUB) == NSS_SHIVA && npc->a_mana > npc->mana[5] * 900) {
+    if (npc.data(NPD_SPECIALSUB) == NSS_SHIVA && npc->a_mana > npc->mana[ST_TOTAL] * 900) {
         for (n = 1, m = 0; n < MAXCHARS; n++) {
             if (Character(n)->used != USE_ACTIVE) {
                 continue;

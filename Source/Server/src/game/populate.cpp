@@ -205,63 +205,63 @@ Item Populator::bonus_belt(Character c)
         switch (skill_number) {
         case 0:
             // this line is how much it will raise attribute
-            Item(n)->attrib[AT_BRAVE][0] += skill_value;
+            Item(n)->attrib[AT_BRAVE][IB_WORN] += skill_value;
             // this will check for max level = 12
             // and if it is reached, will down it back to 12
-            if (Item(n)->attrib[AT_BRAVE][0] > 12) {
-                Item(n)->attrib[AT_BRAVE][0] = 12;
+            if (Item(n)->attrib[AT_BRAVE][IB_WORN] > 12) {
+                Item(n)->attrib[AT_BRAVE][IB_WORN] = 12;
             }
             // this line will set requirements
-            Item(n)->attrib[AT_BRAVE][2] = 10 + (Item(n)->attrib[AT_BRAVE][0] * RANDOM(7));
+            Item(n)->attrib[AT_BRAVE][IB_REQUIRED] = 10 + (Item(n)->attrib[AT_BRAVE][IB_WORN] * RANDOM(7));
             break;
         case 1:
-            Item(n)->attrib[AT_WILL][0] += skill_value;
-            if (Item(n)->attrib[AT_WILL][0] > 12) {
-                Item(n)->attrib[AT_WILL][0] = 12;
+            Item(n)->attrib[AT_WILL][IB_WORN] += skill_value;
+            if (Item(n)->attrib[AT_WILL][IB_WORN] > 12) {
+                Item(n)->attrib[AT_WILL][IB_WORN] = 12;
             }
-            Item(n)->attrib[AT_WILL][2] = 10 + (Item(n)->attrib[AT_WILL][0] * RANDOM(7));
+            Item(n)->attrib[AT_WILL][IB_REQUIRED] = 10 + (Item(n)->attrib[AT_WILL][IB_WORN] * RANDOM(7));
             break;
         case 2:
-            Item(n)->attrib[AT_INT][0] += skill_value;
-            if (Item(n)->attrib[AT_INT][0] > 12) {
-                Item(n)->attrib[AT_INT][0] = 12;
+            Item(n)->attrib[AT_INT][IB_WORN] += skill_value;
+            if (Item(n)->attrib[AT_INT][IB_WORN] > 12) {
+                Item(n)->attrib[AT_INT][IB_WORN] = 12;
             }
-            Item(n)->attrib[AT_INT][2] = 10 + (Item(n)->attrib[AT_INT][0] * RANDOM(7));
+            Item(n)->attrib[AT_INT][IB_REQUIRED] = 10 + (Item(n)->attrib[AT_INT][IB_WORN] * RANDOM(7));
             break;
         case 3:
-            Item(n)->attrib[AT_AGIL][0] += skill_value;
-            if (Item(n)->attrib[AT_AGIL][0] > 12) {
-                Item(n)->attrib[AT_AGIL][0] = 12;
+            Item(n)->attrib[AT_AGIL][IB_WORN] += skill_value;
+            if (Item(n)->attrib[AT_AGIL][IB_WORN] > 12) {
+                Item(n)->attrib[AT_AGIL][IB_WORN] = 12;
             }
-            Item(n)->attrib[AT_AGIL][2] = 10 + (Item(n)->attrib[AT_AGIL][0] * RANDOM(7));
+            Item(n)->attrib[AT_AGIL][IB_REQUIRED] = 10 + (Item(n)->attrib[AT_AGIL][IB_WORN] * RANDOM(7));
             break;
         case 4:
-            Item(n)->attrib[AT_STREN][0] += skill_value;
-            if (Item(n)->attrib[AT_STREN][0] > 12) {
-                Item(n)->attrib[AT_STREN][0] = 12;
+            Item(n)->attrib[AT_STREN][IB_WORN] += skill_value;
+            if (Item(n)->attrib[AT_STREN][IB_WORN] > 12) {
+                Item(n)->attrib[AT_STREN][IB_WORN] = 12;
             }
-            Item(n)->attrib[AT_STREN][2] = 10 + (Item(n)->attrib[AT_STREN][0] * RANDOM(7));
+            Item(n)->attrib[AT_STREN][IB_REQUIRED] = 10 + (Item(n)->attrib[AT_STREN][IB_WORN] * RANDOM(7));
             break;
         case 5:
-            Item(n)->hp[0] += (skill_value * 5);
-            if (Item(n)->hp[0] > 60) {
-                Item(n)->hp[0] = 60;
+            Item(n)->hp[IB_WORN] += (skill_value * 5);
+            if (Item(n)->hp[IB_WORN] > 60) {
+                Item(n)->hp[IB_WORN] = 60;
             }
-            Item(n)->hp[2] = 50 + (Item(n)->hp[0] * RANDOM(7));
+            Item(n)->hp[IB_REQUIRED] = 50 + (Item(n)->hp[IB_WORN] * RANDOM(7));
             break;
         case 6:
-            Item(n)->end[0] += (skill_value * 5);
-            if (Item(n)->end[0] > 60) {
-                Item(n)->end[0] = 60;
+            Item(n)->end[IB_WORN] += (skill_value * 5);
+            if (Item(n)->end[IB_WORN] > 60) {
+                Item(n)->end[IB_WORN] = 60;
             }
-            Item(n)->end[2] = 50 + (Item(n)->end[0] * RANDOM(7));
+            Item(n)->end[IB_REQUIRED] = 50 + (Item(n)->end[IB_WORN] * RANDOM(7));
             break;
         case 7:
-            Item(n)->mana[0] += (skill_value * 5);
-            if (Item(n)->mana[0] > 60) {
-                Item(n)->mana[0] = 60;
+            Item(n)->mana[IB_WORN] += (skill_value * 5);
+            if (Item(n)->mana[IB_WORN] > 60) {
+                Item(n)->mana[IB_WORN] = 60;
             }
-            Item(n)->mana[2] = 50 + (Item(n)->mana[0] * RANDOM(7));
+            Item(n)->mana[IB_REQUIRED] = 50 + (Item(n)->mana[IB_WORN] * RANDOM(7));
             break;
         case 8:
             Item(n)->armor[0] += skill_value;
@@ -270,204 +270,204 @@ Item Populator::bonus_belt(Character c)
             }
             break;
         case 9:
-            Item(n)->skill[SK_WARCRY][0] += skill_value;
-            if (Item(n)->skill[SK_WARCRY][0] > 12) {
-                Item(n)->skill[SK_WARCRY][0] = 12;
+            Item(n)->skill[SK_WARCRY][IB_WORN] += skill_value;
+            if (Item(n)->skill[SK_WARCRY][IB_WORN] > 12) {
+                Item(n)->skill[SK_WARCRY][IB_WORN] = 12;
             }
             break;
         case 10:
-            Item(n)->skill[SK_HAND][0] += skill_value;
-            if (Item(n)->skill[SK_HAND][0] > 12) {
-                Item(n)->skill[SK_HAND][0] = 12;
+            Item(n)->skill[SK_HAND][IB_WORN] += skill_value;
+            if (Item(n)->skill[SK_HAND][IB_WORN] > 12) {
+                Item(n)->skill[SK_HAND][IB_WORN] = 12;
             }
-            Item(n)->skill[SK_HAND][2] = (Item(n)->skill[SK_HAND][0] * RANDOM(7));
+            Item(n)->skill[SK_HAND][IB_REQUIRED] = (Item(n)->skill[SK_HAND][IB_WORN] * RANDOM(7));
             break;
         case 11:
-            Item(n)->skill[SK_SWORD][0] += skill_value;
-            if (Item(n)->skill[SK_SWORD][0] > 12) {
-                Item(n)->skill[SK_SWORD][0] = 12;
+            Item(n)->skill[SK_SWORD][IB_WORN] += skill_value;
+            if (Item(n)->skill[SK_SWORD][IB_WORN] > 12) {
+                Item(n)->skill[SK_SWORD][IB_WORN] = 12;
             }
             break;
         case 12:
-            Item(n)->skill[SK_DAGGER][0] += skill_value;
-            if (Item(n)->skill[SK_DAGGER][0] > 12) {
-                Item(n)->skill[SK_DAGGER][0] = 12;
+            Item(n)->skill[SK_DAGGER][IB_WORN] += skill_value;
+            if (Item(n)->skill[SK_DAGGER][IB_WORN] > 12) {
+                Item(n)->skill[SK_DAGGER][IB_WORN] = 12;
             }
             break;
         case 13:
-            Item(n)->skill[SK_TWOHAND][0] += skill_value;
-            if (Item(n)->skill[SK_TWOHAND][0] > 12) {
-                Item(n)->skill[SK_TWOHAND][0] = 12;
+            Item(n)->skill[SK_TWOHAND][IB_WORN] += skill_value;
+            if (Item(n)->skill[SK_TWOHAND][IB_WORN] > 12) {
+                Item(n)->skill[SK_TWOHAND][IB_WORN] = 12;
             }
             break;
         case 14:
-            Item(n)->skill[SK_LOCK][0] += skill_value;
-            if (Item(n)->skill[SK_LOCK][0] > 12) {
-                Item(n)->skill[SK_LOCK][0] = 12;
+            Item(n)->skill[SK_LOCK][IB_WORN] += skill_value;
+            if (Item(n)->skill[SK_LOCK][IB_WORN] > 12) {
+                Item(n)->skill[SK_LOCK][IB_WORN] = 12;
             }
-            Item(n)->skill[SK_LOCK][2] = (Item(n)->skill[SK_LOCK][0] * RANDOM(7));
+            Item(n)->skill[SK_LOCK][IB_REQUIRED] = (Item(n)->skill[SK_LOCK][IB_WORN] * RANDOM(7));
             break;
         case 15:
-            Item(n)->skill[SK_STEALTH][0] += skill_value;
-            if (Item(n)->skill[SK_STEALTH][0] > 12) {
-                Item(n)->skill[SK_STEALTH][0] = 12;
+            Item(n)->skill[SK_STEALTH][IB_WORN] += skill_value;
+            if (Item(n)->skill[SK_STEALTH][IB_WORN] > 12) {
+                Item(n)->skill[SK_STEALTH][IB_WORN] = 12;
             }
             break;
         case 16:
-            Item(n)->skill[SK_PERCEPT][0] += skill_value;
-            if (Item(n)->skill[SK_PERCEPT][0] > 12) {
-                Item(n)->skill[SK_PERCEPT][0] = 12;
+            Item(n)->skill[SK_PERCEPT][IB_WORN] += skill_value;
+            if (Item(n)->skill[SK_PERCEPT][IB_WORN] > 12) {
+                Item(n)->skill[SK_PERCEPT][IB_WORN] = 12;
             }
-            Item(n)->skill[SK_PERCEPT][2] = (Item(n)->skill[SK_PERCEPT][0] * RANDOM(7));
+            Item(n)->skill[SK_PERCEPT][IB_REQUIRED] = (Item(n)->skill[SK_PERCEPT][IB_WORN] * RANDOM(7));
             break;
         case 17:
-            Item(n)->skill[SK_MSHIELD][0] += skill_value;
-            if (Item(n)->skill[SK_MSHIELD][0] > 12) {
-                Item(n)->skill[SK_MSHIELD][0] = 12;
+            Item(n)->skill[SK_MSHIELD][IB_WORN] += skill_value;
+            if (Item(n)->skill[SK_MSHIELD][IB_WORN] > 12) {
+                Item(n)->skill[SK_MSHIELD][IB_WORN] = 12;
             }
             break;
         case 18:
-            Item(n)->skill[SK_BARTER][0] += skill_value;
-            if (Item(n)->skill[SK_BARTER][0] > 12) {
-                Item(n)->skill[SK_BARTER][0] = 12;
+            Item(n)->skill[SK_BARTER][IB_WORN] += skill_value;
+            if (Item(n)->skill[SK_BARTER][IB_WORN] > 12) {
+                Item(n)->skill[SK_BARTER][IB_WORN] = 12;
             }
-            Item(n)->skill[SK_BARTER][2] = (Item(n)->skill[SK_BARTER][0] * RANDOM(7));
+            Item(n)->skill[SK_BARTER][IB_REQUIRED] = (Item(n)->skill[SK_BARTER][IB_WORN] * RANDOM(7));
             break;
         case 19:
-            Item(n)->skill[SK_REPAIR][0] += skill_value;
-            if (Item(n)->skill[SK_REPAIR][0] > 12) {
-                Item(n)->skill[SK_REPAIR][0] = 12;
+            Item(n)->skill[SK_REPAIR][IB_WORN] += skill_value;
+            if (Item(n)->skill[SK_REPAIR][IB_WORN] > 12) {
+                Item(n)->skill[SK_REPAIR][IB_WORN] = 12;
             }
-            Item(n)->skill[SK_REPAIR][2] = (Item(n)->skill[SK_REPAIR][0] * RANDOM(7));
+            Item(n)->skill[SK_REPAIR][IB_REQUIRED] = (Item(n)->skill[SK_REPAIR][IB_WORN] * RANDOM(7));
             break;
         case 20:
-            Item(n)->skill[SK_LIGHT][0] += skill_value;
-            if (Item(n)->skill[SK_LIGHT][0] > 12) {
-                Item(n)->skill[SK_LIGHT][0] = 12;
+            Item(n)->skill[SK_LIGHT][IB_WORN] += skill_value;
+            if (Item(n)->skill[SK_LIGHT][IB_WORN] > 12) {
+                Item(n)->skill[SK_LIGHT][IB_WORN] = 12;
             }
-            Item(n)->skill[SK_LIGHT][2] = (Item(n)->skill[SK_LIGHT][0] * RANDOM(7));
+            Item(n)->skill[SK_LIGHT][IB_REQUIRED] = (Item(n)->skill[SK_LIGHT][IB_WORN] * RANDOM(7));
             break;
         case 21:
-            Item(n)->skill[SK_RECALL][0] += skill_value;
-            if (Item(n)->skill[SK_RECALL][0] > 12) {
-                Item(n)->skill[SK_RECALL][0] = 12;
+            Item(n)->skill[SK_RECALL][IB_WORN] += skill_value;
+            if (Item(n)->skill[SK_RECALL][IB_WORN] > 12) {
+                Item(n)->skill[SK_RECALL][IB_WORN] = 12;
             }
-            Item(n)->skill[SK_RECALL][2] = (Item(n)->skill[SK_RECALL][0] * RANDOM(7));
+            Item(n)->skill[SK_RECALL][IB_REQUIRED] = (Item(n)->skill[SK_RECALL][IB_WORN] * RANDOM(7));
             break;
         case 22:
-            Item(n)->skill[SK_PROTECT][0] += skill_value;
-            if (Item(n)->skill[SK_PROTECT][0] > 12) {
-                Item(n)->skill[SK_PROTECT][0] = 12;
+            Item(n)->skill[SK_PROTECT][IB_WORN] += skill_value;
+            if (Item(n)->skill[SK_PROTECT][IB_WORN] > 12) {
+                Item(n)->skill[SK_PROTECT][IB_WORN] = 12;
             }
-            Item(n)->skill[SK_PROTECT][2] = (Item(n)->skill[SK_PROTECT][0] * RANDOM(7));
+            Item(n)->skill[SK_PROTECT][IB_REQUIRED] = (Item(n)->skill[SK_PROTECT][IB_WORN] * RANDOM(7));
             break;
         case 23:
-            Item(n)->skill[SK_ENHANCE][0] += skill_value;
-            if (Item(n)->skill[SK_ENHANCE][0] > 12) {
-                Item(n)->skill[SK_ENHANCE][0] = 12;
+            Item(n)->skill[SK_ENHANCE][IB_WORN] += skill_value;
+            if (Item(n)->skill[SK_ENHANCE][IB_WORN] > 12) {
+                Item(n)->skill[SK_ENHANCE][IB_WORN] = 12;
             }
-            Item(n)->skill[SK_ENHANCE][2] = (Item(n)->skill[SK_ENHANCE][0] * RANDOM(7));
+            Item(n)->skill[SK_ENHANCE][IB_REQUIRED] = (Item(n)->skill[SK_ENHANCE][IB_WORN] * RANDOM(7));
             break;
         case 24:
-            Item(n)->skill[SK_STUN][0] += skill_value;
-            if (Item(n)->skill[SK_STUN][0] > 12) {
-                Item(n)->skill[SK_STUN][0] = 12;
+            Item(n)->skill[SK_STUN][IB_WORN] += skill_value;
+            if (Item(n)->skill[SK_STUN][IB_WORN] > 12) {
+                Item(n)->skill[SK_STUN][IB_WORN] = 12;
             }
             break;
         case 25:
-            Item(n)->skill[SK_CURSE][0] += skill_value;
-            if (Item(n)->skill[SK_CURSE][0] > 12) {
-                Item(n)->skill[SK_CURSE][0] = 12;
+            Item(n)->skill[SK_CURSE][IB_WORN] += skill_value;
+            if (Item(n)->skill[SK_CURSE][IB_WORN] > 12) {
+                Item(n)->skill[SK_CURSE][IB_WORN] = 12;
             }
             break;
         case 26:
-            Item(n)->skill[SK_BLESS][0] += skill_value;
-            if (Item(n)->skill[SK_BLESS][0] > 12) {
-                Item(n)->skill[SK_BLESS][0] = 12;
+            Item(n)->skill[SK_BLESS][IB_WORN] += skill_value;
+            if (Item(n)->skill[SK_BLESS][IB_WORN] > 12) {
+                Item(n)->skill[SK_BLESS][IB_WORN] = 12;
             }
-            Item(n)->skill[SK_BLESS][2] = (Item(n)->skill[SK_BLESS][0] * RANDOM(7));
+            Item(n)->skill[SK_BLESS][IB_REQUIRED] = (Item(n)->skill[SK_BLESS][IB_WORN] * RANDOM(7));
             break;
         case 27:
-            Item(n)->skill[SK_IDENT][0] += skill_value;
-            if (Item(n)->skill[SK_IDENT][0] > 12) {
-                Item(n)->skill[SK_IDENT][0] = 12;
+            Item(n)->skill[SK_IDENT][IB_WORN] += skill_value;
+            if (Item(n)->skill[SK_IDENT][IB_WORN] > 12) {
+                Item(n)->skill[SK_IDENT][IB_WORN] = 12;
             }
-            Item(n)->skill[SK_IDENT][2] = (Item(n)->skill[SK_IDENT][0] * RANDOM(7));
+            Item(n)->skill[SK_IDENT][IB_REQUIRED] = (Item(n)->skill[SK_IDENT][IB_WORN] * RANDOM(7));
             break;
         case 28:
-            Item(n)->skill[SK_RESIST][0] += skill_value;
-            if (Item(n)->skill[SK_RESIST][0] > 12) {
-                Item(n)->skill[SK_RESIST][0] = 12;
+            Item(n)->skill[SK_RESIST][IB_WORN] += skill_value;
+            if (Item(n)->skill[SK_RESIST][IB_WORN] > 12) {
+                Item(n)->skill[SK_RESIST][IB_WORN] = 12;
             }
-            Item(n)->skill[SK_RESIST][2] = (Item(n)->skill[SK_RESIST][0] * RANDOM(7));
+            Item(n)->skill[SK_RESIST][IB_REQUIRED] = (Item(n)->skill[SK_RESIST][IB_WORN] * RANDOM(7));
             break;
         case 29:
-            Item(n)->skill[SK_BLAST][0] += skill_value;
-            if (Item(n)->skill[SK_BLAST][0] > 12) {
-                Item(n)->skill[SK_BLAST][0] = 12;
+            Item(n)->skill[SK_BLAST][IB_WORN] += skill_value;
+            if (Item(n)->skill[SK_BLAST][IB_WORN] > 12) {
+                Item(n)->skill[SK_BLAST][IB_WORN] = 12;
             }
             break;
         case 30:
-            Item(n)->skill[SK_DISPEL][0] += skill_value;
-            if (Item(n)->skill[SK_DISPEL][0] > 12) {
-                Item(n)->skill[SK_DISPEL][0] = 12;
+            Item(n)->skill[SK_DISPEL][IB_WORN] += skill_value;
+            if (Item(n)->skill[SK_DISPEL][IB_WORN] > 12) {
+                Item(n)->skill[SK_DISPEL][IB_WORN] = 12;
             }
             break;
         case 31:
-            Item(n)->skill[SK_HEAL][0] += skill_value;
-            if (Item(n)->skill[SK_HEAL][0] > 12) {
-                Item(n)->skill[SK_HEAL][0] = 12;
+            Item(n)->skill[SK_HEAL][IB_WORN] += skill_value;
+            if (Item(n)->skill[SK_HEAL][IB_WORN] > 12) {
+                Item(n)->skill[SK_HEAL][IB_WORN] = 12;
             }
-            Item(n)->skill[SK_HEAL][2] = (Item(n)->skill[SK_HEAL][0] * RANDOM(7));
+            Item(n)->skill[SK_HEAL][IB_REQUIRED] = (Item(n)->skill[SK_HEAL][IB_WORN] * RANDOM(7));
             break;
         case 32:
-            Item(n)->skill[SK_GHOST][0] += skill_value;
-            if (Item(n)->skill[SK_GHOST][0] > 12) {
-                Item(n)->skill[SK_GHOST][0] = 12;
+            Item(n)->skill[SK_GHOST][IB_WORN] += skill_value;
+            if (Item(n)->skill[SK_GHOST][IB_WORN] > 12) {
+                Item(n)->skill[SK_GHOST][IB_WORN] = 12;
             }
             break;
         case 33:
-            Item(n)->skill[SK_REGEN][0] += skill_value;
-            if (Item(n)->skill[SK_REGEN][0] > 12) {
-                Item(n)->skill[SK_REGEN][0] = 12;
+            Item(n)->skill[SK_REGEN][IB_WORN] += skill_value;
+            if (Item(n)->skill[SK_REGEN][IB_WORN] > 12) {
+                Item(n)->skill[SK_REGEN][IB_WORN] = 12;
             }
             break;
         case 34:
-            Item(n)->skill[SK_REST][0] += skill_value;
-            if (Item(n)->skill[SK_REST][0] > 12) {
-                Item(n)->skill[SK_REST][0] = 12;
+            Item(n)->skill[SK_REST][IB_WORN] += skill_value;
+            if (Item(n)->skill[SK_REST][IB_WORN] > 12) {
+                Item(n)->skill[SK_REST][IB_WORN] = 12;
             }
-            Item(n)->skill[SK_REST][2] = (Item(n)->skill[SK_REST][0] * RANDOM(7));
+            Item(n)->skill[SK_REST][IB_REQUIRED] = (Item(n)->skill[SK_REST][IB_WORN] * RANDOM(7));
             break;
         case 35:
-            Item(n)->skill[SK_MEDIT][0] += skill_value;
-            if (Item(n)->skill[SK_MEDIT][0] > 12) {
-                Item(n)->skill[SK_MEDIT][0] = 12;
+            Item(n)->skill[SK_MEDIT][IB_WORN] += skill_value;
+            if (Item(n)->skill[SK_MEDIT][IB_WORN] > 12) {
+                Item(n)->skill[SK_MEDIT][IB_WORN] = 12;
             }
             break;
         case 36:
-            Item(n)->skill[SK_SENSE][0] += skill_value;
-            if (Item(n)->skill[SK_SENSE][0] > 12) {
-                Item(n)->skill[SK_SENSE][0] = 12;
+            Item(n)->skill[SK_SENSE][IB_WORN] += skill_value;
+            if (Item(n)->skill[SK_SENSE][IB_WORN] > 12) {
+                Item(n)->skill[SK_SENSE][IB_WORN] = 12;
             }
-            Item(n)->skill[SK_SENSE][2] = (Item(n)->skill[SK_SENSE][0] * RANDOM(7));
+            Item(n)->skill[SK_SENSE][IB_REQUIRED] = (Item(n)->skill[SK_SENSE][IB_WORN] * RANDOM(7));
             break;
         case 37:
-            Item(n)->skill[SK_IMMUN][0] += skill_value;
-            if (Item(n)->skill[SK_IMMUN][0] > 12) {
-                Item(n)->skill[SK_IMMUN][0] = 12;
+            Item(n)->skill[SK_IMMUN][IB_WORN] += skill_value;
+            if (Item(n)->skill[SK_IMMUN][IB_WORN] > 12) {
+                Item(n)->skill[SK_IMMUN][IB_WORN] = 12;
             }
             break;
         case 38:
-            Item(n)->skill[SK_SURROUND][0] += skill_value;
-            if (Item(n)->skill[SK_SURROUND][0] > 12) {
-                Item(n)->skill[SK_SURROUND][0] = 12;
+            Item(n)->skill[SK_SURROUND][IB_WORN] += skill_value;
+            if (Item(n)->skill[SK_SURROUND][IB_WORN] > 12) {
+                Item(n)->skill[SK_SURROUND][IB_WORN] = 12;
             }
             break;
         case 39:
-            Item(n)->skill[SK_CONCEN][0] += skill_value;
-            if (Item(n)->skill[SK_CONCEN][0] > 12) {
-                Item(n)->skill[SK_CONCEN][0] = 12;
+            Item(n)->skill[SK_CONCEN][IB_WORN] += skill_value;
+            if (Item(n)->skill[SK_CONCEN][IB_WORN] > 12) {
+                Item(n)->skill[SK_CONCEN][IB_WORN] = 12;
             }
             break;
             // this will be created in future, right now it is not needed
@@ -504,20 +504,20 @@ void Populator::reset_char(int n)
     xlog("Resetting char %d (%s)", n, CharTemplate(n)->name);
 
     for (z = 0; z < MAXATTRIB; z++) {
-        for (m = 10; m < CharTemplate(n)->attrib[z][0]; m++) {
+        for (m = 10; m < CharTemplate(n)->attrib[z][ST_BARE]; m++) {
             pts += RaiseCost::attrib(m, 3);
         }
     }
 
-    for (m = 50; m < CharTemplate(n)->hp[0]; m++) {
+    for (m = 50; m < CharTemplate(n)->hp[ST_BARE]; m++) {
         pts += RaiseCost::hp(m, 3);
     }
 
-    for (m = 50; m < CharTemplate(n)->end[0]; m++) {
+    for (m = 50; m < CharTemplate(n)->end[ST_BARE]; m++) {
         pts += RaiseCost::end(m, 2);
     }
 
-    for (m = 50; m < CharTemplate(n)->mana[0]; m++) {
+    for (m = 50; m < CharTemplate(n)->mana[ST_BARE]; m++) {
         pts += RaiseCost::mana(m, 3);
     }
 
@@ -525,7 +525,7 @@ void Populator::reset_char(int n)
         if (z == SK_PERCEPT || z == SK_STEALTH || z == SK_LOCK) {
             continue;
         }
-        for (m = 1; m < CharTemplate(n)->skill[z][0]; m++) {
+        for (m = 1; m < CharTemplate(n)->skill[z][ST_BARE]; m++) {
             pts += RaiseCost::skill(m, 2);
         }
     }
@@ -603,21 +603,22 @@ void Populator::update_skills(void)
         t = Character(cn)->temp;
 
         for (n = 0; n < MAXSKILL; n++) {
-            if (Character(cn)->skill[n][0] == 0 && CharTemplate(t)->skill[n][0]) {
-                Character(cn)->skill[n][0] = CharTemplate(t)->skill[n][0];
+            if (Character(cn)->skill[n][ST_BARE] == 0 && CharTemplate(t)->skill[n][ST_BARE]) {
+                Character(cn)->skill[n][ST_BARE] = CharTemplate(t)->skill[n][ST_BARE];
                 xlog("added %s to %s", skilltab[n].name, Character(cn)->name);
             }
-            if (CharTemplate(t)->skill[n][2] < Character(cn)->skill[n][0]) {
-                p = skillcost(Character(cn)->skill[n][0], Character(cn)->skill[n][3], CharTemplate(t)->skill[n][2]);
+            if (CharTemplate(t)->skill[n][ST_MAX] < Character(cn)->skill[n][ST_BARE]) {
+                p = skillcost(Character(cn)->skill[n][ST_BARE], Character(cn)->skill[n][ST_DIFFICULTY],
+                              CharTemplate(t)->skill[n][ST_MAX]);
                 xlog("reduced %s on %s from %d to %d, added %d exp", skilltab[n].name, Character(cn)->name,
-                     Character(cn)->skill[n][0], CharTemplate(t)->skill[n][2], p);
-                Character(cn)->skill[n][0] = CharTemplate(t)->skill[n][2];
+                     Character(cn)->skill[n][ST_BARE], CharTemplate(t)->skill[n][ST_MAX], p);
+                Character(cn)->skill[n][ST_BARE] = CharTemplate(t)->skill[n][ST_MAX];
                 Character(cn)->points += p;
             }
 
-            Character(cn)->skill[n][1] = CharTemplate(t)->skill[n][1];
-            Character(cn)->skill[n][2] = CharTemplate(t)->skill[n][2];
-            Character(cn)->skill[n][3] = CharTemplate(t)->skill[n][3];
+            Character(cn)->skill[n][ST_PRESET] = CharTemplate(t)->skill[n][ST_PRESET];
+            Character(cn)->skill[n][ST_MAX] = CharTemplate(t)->skill[n][ST_MAX];
+            Character(cn)->skill[n][ST_DIFFICULTY] = CharTemplate(t)->skill[n][ST_DIFFICULTY];
         }
     }
     xlog("Changed Skills.");

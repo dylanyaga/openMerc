@@ -76,7 +76,7 @@ int StoneSwordKind::use(Character c, Item it) const
         return 0;
     }
 
-    if (c->attrib[AT_STREN][5] < 100) {
+    if (c->attrib[AT_STREN][ST_TOTAL] < 100) {
         c.log(0, "You're not strong enough.\n");
         return 0;
     }

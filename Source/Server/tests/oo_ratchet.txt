@@ -6,6 +6,7 @@ src/app/game_log.cpp intcn 1
 src/app/game_log.h intcn 1
 src/app/serve.cpp static 1
 src/app/sim.cpp player 1
+src/core/data.h stat 2
 src/core/entity/character.h intcn 1
 src/core/entity/character.h xy 1
 src/core/helper.cpp static 3
@@ -13,6 +14,7 @@ src/game/act.cpp loops 1
 src/game/area.cpp static 2
 src/game/build.cpp loops 2
 src/game/combat.cpp loops 6
+src/game/command_parser.cpp stat 4
 src/game/commands.cpp flags 1
 src/game/commands.cpp loops 1
 src/game/creation.cpp loops 13
@@ -35,6 +37,7 @@ src/game/populate.cpp flags 1
 src/game/populate.cpp loops 5
 src/game/skills/skill_driver.cpp flags 1
 src/game/skills/skill_driver.cpp loops 7
+src/game/skills/skill_driver.cpp stat 1
 src/game/stats.cpp loops 2
 src/game/tick.cpp loops 1
 src/game/view_sync.cpp loops 3

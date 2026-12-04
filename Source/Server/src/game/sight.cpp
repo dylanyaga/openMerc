@@ -46,14 +46,14 @@ int Character::sees(Character co) const
 
     // modify by perception and stealth:
     if (co->mode == 0) {
-        d = (d * (co->skill[SK_STEALTH][5] + 20)) / 20;
+        d = (d * (co->skill[SK_STEALTH][ST_TOTAL] + 20)) / 20;
     } else if (co->mode == 1) {
-        d = (d * (co->skill[SK_STEALTH][5] + 50)) / 50;
+        d = (d * (co->skill[SK_STEALTH][ST_TOTAL] + 50)) / 50;
     } else {
-        d = (d * (co->skill[SK_STEALTH][5] + 100)) / 100;
+        d = (d * (co->skill[SK_STEALTH][ST_TOTAL] + 100)) / 100;
     }
 
-    d -= c->skill[SK_PERCEPT][5] * 2;
+    d -= c->skill[SK_PERCEPT][ST_TOTAL] * 2;
 
     // modify by light:
     if (!c.has(CF_INFRARED)) {
@@ -115,7 +115,7 @@ int Character::sees(Item it) const
     prof = game().profiler.start();
 
     // modify by perception
-    d += 50 - c->skill[SK_PERCEPT][5] * 2;
+    d += 50 - c->skill[SK_PERCEPT][ST_TOTAL] * 2;
 
     // modify by light:
     if (!c.has(CF_INFRARED)) {
@@ -162,11 +162,11 @@ int Character::light_seen(int light) const
     Character c = *this;
     int val;
 
-    if (light == 0 && c->skill[SK_PERCEPT][5] > 150) {
+    if (light == 0 && c->skill[SK_PERCEPT][ST_TOTAL] > 150) {
         light = 1;
     }
 
-    val = light * min(c->skill[SK_PERCEPT][5], 10) / 10;
+    val = light * min(c->skill[SK_PERCEPT][ST_TOTAL], 10) / 10;
 
     if (val > 255) {
         val = 255;

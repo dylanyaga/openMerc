@@ -134,10 +134,10 @@ int Character::player_or_ghost(Character co) const
 static int spellcost(Character cn, int cost)
 {
     // concentrate:
-    if (cn->skill[SK_CONCEN][0]) {
+    if (cn->skill[SK_CONCEN][ST_BARE]) {
         int t;
 
-        t = cost * cn->skill[SK_CONCEN][5] / 300;
+        t = cost * cn->skill[SK_CONCEN][ST_TOTAL] / 300;
         if (t > cost) {
             cost = 1;
         } else {
@@ -358,16 +358,16 @@ void Character::spell_from_item(Item in2) const
     Item(spell_item.nr())->armor[1] = in2->armor[1];
     Item(spell_item.nr())->weapon[1] = in2->weapon[1];
 
-    Item(spell_item.nr())->hp[1] = in2->hp[1];
-    Item(spell_item.nr())->end[1] = in2->end[1];
-    Item(spell_item.nr())->mana[1] = in2->mana[1];
+    Item(spell_item.nr())->hp[IB_ACTIVE] = in2->hp[IB_ACTIVE];
+    Item(spell_item.nr())->end[IB_ACTIVE] = in2->end[IB_ACTIVE];
+    Item(spell_item.nr())->mana[IB_ACTIVE] = in2->mana[IB_ACTIVE];
     Item(spell_item.nr())->sprite_override = in2->sprite_override;
 
     for (n = 0; n < MAXATTRIB; n++) {
-        Item(spell_item.nr())->attrib[n][1] = in2->attrib[n][1];
+        Item(spell_item.nr())->attrib[n][IB_ACTIVE] = in2->attrib[n][IB_ACTIVE];
     }
     for (n = 0; n < MAXSKILL; n++) {
-        Item(spell_item.nr())->skill[n][1] = in2->skill[n][1];
+        Item(spell_item.nr())->skill[n][IB_ACTIVE] = in2->skill[n][IB_ACTIVE];
     }
 
     if (in2->data[IDD_WEAPON_SPELLSPRITE]) {
@@ -414,7 +414,7 @@ int LightSpell::cast(Character c, Character target, int power) const
             c.log(1, "Magical interference neutralised the %s's effect.\n", spell_item->name);
             return 0;
         }
-        if (target->skill[SK_SENSE][5] + 10 > power) {
+        if (target->skill[SK_SENSE][ST_TOTAL] + 10 > power) {
             target.log(1, "%s cast light on you.\n", c->reference);
         } else {
             target.log(1, "You start to emit light.\n");
@@ -470,21 +470,21 @@ void LightSpell::use(Character c) const
         return;
     }
     if (chance(c, 18)) {
-        if (c != target && target->skill[SK_SENSE][5] > c->skill[SK_LIGHT][5] + 5) {
+        if (c != target && target->skill[SK_SENSE][ST_TOTAL] > c->skill[SK_LIGHT][ST_TOTAL] + 5) {
             target.log(1, "%s tried to cast light on you but failed.\n", c->reference);
         }
         return;
     }
 
-    cast(c, target, c->skill[SK_LIGHT][5]);
+    cast(c, target, c->skill[SK_LIGHT][ST_TOTAL]);
 
     add_exhaust(c, TICKS / 4);
 }
 
 static int spellpower(Character cn)
 {
-    return cn->attrib[AT_AGIL][0] + cn->attrib[AT_STREN][0] + cn->attrib[AT_INT][0] + cn->attrib[AT_WILL][0] +
-           cn->attrib[AT_BRAVE][0];
+    return cn->attrib[AT_AGIL][ST_BARE] + cn->attrib[AT_STREN][ST_BARE] + cn->attrib[AT_INT][ST_BARE] +
+           cn->attrib[AT_WILL][ST_BARE] + cn->attrib[AT_BRAVE][ST_BARE];
 }
 
 int ProtectSpell::cast(Character c, Character target, int power) const
@@ -521,7 +521,7 @@ int ProtectSpell::cast(Character c, Character target, int power) const
             c.log(1, "Magical interference neutralised the %s's effect.\n", spell_item->name);
             return 0;
         }
-        if (target->skill[SK_SENSE][5] + 10 > power) {
+        if (target->skill[SK_SENSE][ST_TOTAL] + 10 > power) {
             target.log(1, "%s cast protect on you.\n", c->reference);
         } else {
             target.log(0, "You feel protected.\n");
@@ -551,7 +551,7 @@ int ProtectSpell::cast(Character c, Character target, int power) const
 
 void ProtectSpell::use(Character c) const
 {
-    if (!c->skill[SK_PROTECT][5]) {
+    if (!c->skill[SK_PROTECT][ST_TOTAL]) {
         return;
     }
 
@@ -578,13 +578,13 @@ void ProtectSpell::use(Character c) const
         return;
     }
     if (chance(c, 18)) {
-        if (c != target && target->skill[SK_SENSE][5] > c->skill[SK_PROTECT][5] + 5) {
+        if (c != target && target->skill[SK_SENSE][ST_TOTAL] > c->skill[SK_PROTECT][ST_TOTAL] + 5) {
             target.log(1, "%s tried to cast protect on you but failed.\n", c->reference);
         }
         return;
     }
 
-    cast(c, target, c->skill[SK_PROTECT][5]);
+    cast(c, target, c->skill[SK_PROTECT][ST_TOTAL]);
 
     add_exhaust(c, TICKS / 2);
 }
@@ -623,7 +623,7 @@ int EnhanceSpell::cast(Character c, Character target, int power) const
             c.log(1, "Magical interference neutralised the %s's effect.\n", spell_item->name);
             return 0;
         }
-        if (target->skill[SK_SENSE][5] + 10 > power) {
+        if (target->skill[SK_SENSE][ST_TOTAL] + 10 > power) {
             target.log(1, "%s cast enhance weapon on you.\n", c->reference);
         } else {
             target.log(0, "Your weapon feels stronger.\n");
@@ -676,13 +676,13 @@ void EnhanceSpell::use(Character c) const
         return;
     }
     if (chance(c, 18)) {
-        if (c != target && target->skill[SK_SENSE][5] > c->skill[SK_ENHANCE][5] + 5) {
+        if (c != target && target->skill[SK_SENSE][ST_TOTAL] > c->skill[SK_ENHANCE][ST_TOTAL] + 5) {
             target.log(1, "%s tried to cast enhance weapon on you but failed.\n", c->reference);
         }
         return;
     }
 
-    cast(c, target, c->skill[SK_ENHANCE][5]);
+    cast(c, target, c->skill[SK_ENHANCE][ST_TOTAL]);
 
     add_exhaust(c, TICKS / 2);
 }
@@ -711,7 +711,7 @@ int BlessSpell::cast(Character c, Character target, int power) const
     strcpy(spell_item->name, "Bless");
     spell_item->flags |= IF_SPELL;
     for (n = 0; n < MAXATTRIB; n++) {
-        spell_item->attrib[n][1] = power / 5 + 3;
+        spell_item->attrib[n][IB_ACTIVE] = power / 5 + 3;
     }
     spell_item->sprite[1] = 88;
     spell_item->duration = spell_item->active = 18 * 60 * 10;
@@ -723,7 +723,7 @@ int BlessSpell::cast(Character c, Character target, int power) const
             c.log(1, "Magical interference neutralised the %s's effect.\n", spell_item->name);
             return 0;
         }
-        if (target->skill[SK_SENSE][5] + 10 > power) {
+        if (target->skill[SK_SENSE][ST_TOTAL] + 10 > power) {
             target.log(1, "%s cast bless on you.\n", c->reference);
         } else {
             target.log(0, "You have been blessed.\n");
@@ -776,13 +776,13 @@ void BlessSpell::use(Character c) const
         return;
     }
     if (chance(c, 18)) {
-        if (c != target && target->skill[SK_SENSE][5] > c->skill[SK_BLESS][5] + 5) {
+        if (c != target && target->skill[SK_SENSE][ST_TOTAL] > c->skill[SK_BLESS][ST_TOTAL] + 5) {
             target.log(1, "%s tried to cast bless on you but failed.\n", c->reference);
         }
         return;
     }
 
-    cast(c, target, c->skill[SK_BLESS][5]);
+    cast(c, target, c->skill[SK_BLESS][ST_TOTAL]);
 
     add_exhaust(c, TICKS);
 }
@@ -820,13 +820,13 @@ void WimpySpell::use(Character c) const
 
     strcpy(angel->name, "Guardian Angel");
     angel->flags |= IF_SPELL | IF_PERMSPELL;
-    angel->hp[0] = -1;
-    angel->end[0] = -1;
-    angel->mana[0] = -1;
+    angel->hp[IB_WORN] = -1;
+    angel->end[IB_WORN] = -1;
+    angel->mana[IB_WORN] = -1;
     angel->sprite[1] = 94;
     angel->duration = angel->active = 18 * 60 * 60 * 2;
     angel->temp = SK_WIMPY;
-    angel->power = c->skill[SK_WIMPY][5];
+    angel->power = c->skill[SK_WIMPY][ST_TOTAL];
 
     if (!c.add_spell(angel)) {
         c.log(1, "Magical interference neutralised the %s's effect.\n", angel->name);
@@ -864,7 +864,7 @@ int MagicShieldSpell::cast(Character c, Character target, int power) const
             c.log(1, "Magical interference neutralised the %s's effect.\n", spell_item->name);
             return 0;
         }
-        if (target->skill[SK_SENSE][5] + 10 > power) {
+        if (target->skill[SK_SENSE][ST_TOTAL] + 10 > power) {
             target.log(1, "%s cast magic shield on you.\n", c->reference);
         } else {
             target.log(0, "Magic Shield active!\n");
@@ -905,7 +905,7 @@ void MagicShieldSpell::use(Character c) const
         return;
     }
 
-    cast(c, c, c->skill[SK_MSHIELD][5]);
+    cast(c, c, c->skill[SK_MSHIELD][ST_TOTAL]);
 
     add_exhaust(c, TICKS * 3);
 }
@@ -914,10 +914,10 @@ int HealSpell::cast(Character c, Character target, int power) const
 {
     if (c != target) {
         target->a_hp += spell_race_mod(power * 2500, c->kindred);
-        if (target->a_hp > target->hp[5] * 1000) {
-            target->a_hp = target->hp[5] * 1000;
+        if (target->a_hp > target->hp[ST_TOTAL] * 1000) {
+            target->a_hp = target->hp[ST_TOTAL] * 1000;
         }
-        if (target->skill[SK_SENSE][5] + 10 > power) {
+        if (target->skill[SK_SENSE][ST_TOTAL] + 10 > power) {
             target.log(1, "%s cast heal on you.\n", c->reference);
         } else {
             target.log(0, "You have been healed.\n");
@@ -929,8 +929,8 @@ int HealSpell::cast(Character c, Character target, int power) const
         fx_add_effect(FX_GOODMAGIC, 0, target->x, target->y, 0);
     } else {
         c->a_hp += power * 2500;
-        if (target->a_hp > target->hp[5] * 1000) {
-            target->a_hp = target->hp[5] * 1000;
+        if (target->a_hp > target->hp[ST_TOTAL] * 1000) {
+            target->a_hp = target->hp[ST_TOTAL] * 1000;
         }
         c.log(1, "You have been healed.\n");
         c.play_sound(c->sound + 1, -150, 0);
@@ -970,13 +970,13 @@ void HealSpell::use(Character c) const
         return;
     }
     if (chance(c, 18)) {
-        if (c != target && target->skill[SK_SENSE][5] > c->skill[SK_HEAL][5] + 5) {
+        if (c != target && target->skill[SK_SENSE][ST_TOTAL] > c->skill[SK_HEAL][ST_TOTAL] + 5) {
             target.log(1, "%s tried to cast heal on you but failed.\n", c->reference);
         }
         return;
     }
 
-    cast(c, target, c->skill[SK_HEAL][5]);
+    cast(c, target, c->skill[SK_HEAL][ST_TOTAL]);
 
     add_exhaust(c, TICKS * 2);
 }
@@ -995,13 +995,13 @@ int CurseSpell::cast(Character c, Character target, int power) const
         return 0;
     }
 
-    power = spell_immunity(power, target->skill[SK_IMMUN][5]);
+    power = spell_immunity(power, target->skill[SK_IMMUN][ST_TOTAL]);
 
     power = spell_race_mod(power, c->kindred);
     strcpy(spell_item->name, "Curse");
     spell_item->flags |= IF_SPELL;
     for (n = 0; n < MAXATTRIB; n++) {
-        spell_item->attrib[n][1] = -(power / 3); //(power/3+10);
+        spell_item->attrib[n][IB_ACTIVE] = -(power / 3); //(power/3+10);
     }
     spell_item->sprite[1] = 89;
     spell_item->duration = spell_item->active = 18 * 60 * 2;
@@ -1012,7 +1012,7 @@ int CurseSpell::cast(Character c, Character target, int power) const
         c.log(1, "Magical interference neutralised the %s's effect.\n", spell_item->name);
         return 0;
     }
-    if (target->skill[SK_SENSE][5] + 10 > power) {
+    if (target->skill[SK_SENSE][ST_TOTAL] + 10 > power) {
         target.log(1, "%s cast curse on you.\n", c->reference);
     } else {
         target.log(0, "You have been cursed.\n");
@@ -1066,8 +1066,8 @@ void CurseSpell::use(Character c) const
         return;
     }
 
-    if (c.chance_base(c->skill[SK_CURSE][5], 10, target->skill[SK_RESIST][5])) {
-        if (c != target && target->skill[SK_SENSE][5] > c->skill[SK_CURSE][5] + 5) {
+    if (c.chance_base(c->skill[SK_CURSE][ST_TOTAL], 10, target->skill[SK_RESIST][ST_TOTAL])) {
+        if (c != target && target->skill[SK_SENSE][ST_TOTAL] > c->skill[SK_CURSE][ST_TOTAL] + 5) {
             target.log(0, "%s tried to cast curse on you but failed.\n", c->reference);
             if (!target.is_ignoring_spells()) {
                 target.notify(NT_GOTMISS, c.nr(), 0, 0, 0);
@@ -1081,14 +1081,14 @@ void CurseSpell::use(Character c) const
         return;
     }
 
-    cast(c, target, c->skill[SK_CURSE][5]);
+    cast(c, target, c->skill[SK_CURSE][ST_TOTAL]);
 
     /* and those next to the caster who attack it */
     for (int off : {1, -1, MAPX, -MAPX}) {
         Character co = Tile(c.pos() + off).character();
         if (co && co->attack_cn == c.nr() && target != co) {
-            if (c->skill[SK_CURSE][5] + RANDOM(20) > co->skill[SK_RESIST][5] + RANDOM(20)) {
-                cast(c, co, c->skill[SK_CURSE][5]);
+            if (c->skill[SK_CURSE][ST_TOTAL] + RANDOM(20) > co->skill[SK_RESIST][ST_TOTAL] + RANDOM(20)) {
+                cast(c, co, c->skill[SK_CURSE][ST_TOTAL]);
             }
         }
     }
@@ -1115,7 +1115,7 @@ int WarcrySkill::frighten(Character c, Character target, int power) const
     }
 
     // ignore those whose resistance is greater than our skill
-    if (power < target->skill[SK_RESIST][5]) {
+    if (power < target->skill[SK_RESIST][ST_TOTAL]) {
         return 0;
     }
 
@@ -1159,7 +1159,7 @@ int WarcrySkill::frighten(Character c, Character target, int power) const
     strcpy(cry->name, "Warcry");
     cry->flags |= IF_SPELL;
     for (n = 0; n < MAXATTRIB; n++) {
-        cry->attrib[n][1] = -15;
+        cry->attrib[n][IB_ACTIVE] = -15;
     }
     cry->sprite[1] = 89;
     cry->duration = cry->active = 18 * 60;
@@ -1186,7 +1186,7 @@ void WarcrySkill::use(Character c) const
 
     c->a_end -= 150 * 1000;
 
-    power = c->skill[SK_WARCRY][5];
+    power = c->skill[SK_WARCRY][ST_TOTAL];
 
     xf = max(1, c->x - 10);
     yf = max(1, c->y - 10);
@@ -1223,29 +1223,31 @@ void Character::item_info(Item in, int look) const
     // }
     cn.log(1, "Stat         Mod0 Mod1 Min\n");
     for (n = 0; n < MAXATTRIB; n++) {
-        if (!in->attrib[n][0] && !in->attrib[n][1] && !in->attrib[n][2]) {
+        if (!in->attrib[n][IB_WORN] && !in->attrib[n][IB_ACTIVE] && !in->attrib[n][IB_REQUIRED]) {
             continue;
         }
-        cn.log(1, "%-12.12s %+4d %+4d %3d\n", at_name[n], in->attrib[n][0], in->attrib[n][1], in->attrib[n][2]);
+        cn.log(1, "%-12.12s %+4d %+4d %3d\n", at_name[n], in->attrib[n][IB_WORN], in->attrib[n][IB_ACTIVE],
+               in->attrib[n][IB_REQUIRED]);
     }
 
-    if (in->hp[0] || in->hp[1] || in->hp[2]) {
-        cn.log(1, "%-12.12s %+4d %+4d %3d\n", "Hitpoints", in->hp[0], in->hp[1], in->hp[2]);
+    if (in->hp[IB_WORN] || in->hp[IB_ACTIVE] || in->hp[IB_REQUIRED]) {
+        cn.log(1, "%-12.12s %+4d %+4d %3d\n", "Hitpoints", in->hp[IB_WORN], in->hp[IB_ACTIVE], in->hp[IB_REQUIRED]);
     }
 
-    if (in->end[0] || in->end[1] || in->end[2]) {
-        cn.log(1, "%-12.12s %+4d %+4d %3d\n", "Endurance", in->end[0], in->end[1], in->end[2]);
+    if (in->end[IB_WORN] || in->end[IB_ACTIVE] || in->end[IB_REQUIRED]) {
+        cn.log(1, "%-12.12s %+4d %+4d %3d\n", "Endurance", in->end[IB_WORN], in->end[IB_ACTIVE], in->end[IB_REQUIRED]);
     }
 
-    if (in->mana[0] || in->mana[1] || in->mana[2]) {
-        cn.log(1, "%-12.12s %+4d %+4d %3d\n", "Mana", in->mana[0], in->mana[1], in->mana[2]);
+    if (in->mana[IB_WORN] || in->mana[IB_ACTIVE] || in->mana[IB_REQUIRED]) {
+        cn.log(1, "%-12.12s %+4d %+4d %3d\n", "Mana", in->mana[IB_WORN], in->mana[IB_ACTIVE], in->mana[IB_REQUIRED]);
     }
 
     for (n = 0; n < MAXSKILL; n++) {
-        if (!in->skill[n][0] && !in->skill[n][1] && !in->skill[n][2]) {
+        if (!in->skill[n][IB_WORN] && !in->skill[n][IB_ACTIVE] && !in->skill[n][IB_REQUIRED]) {
             continue;
         }
-        cn.log(1, "%-12.12s %+4d %+4d %3d\n", skilltab[n].name, in->skill[n][0], in->skill[n][1], in->skill[n][2]);
+        cn.log(1, "%-12.12s %+4d %+4d %3d\n", skilltab[n].name, in->skill[n][IB_WORN], in->skill[n][IB_ACTIVE],
+               in->skill[n][IB_REQUIRED]);
     }
 
     if (in->weapon[0] || in->weapon[1]) {
@@ -1284,29 +1286,29 @@ void Character::char_info(Character co) const
     cn.log(1, " \n");
 
     for (n = 0; n < MAXSKILL; n++) {
-        if (co->skill[n][0] && n1 == -1) {
+        if (co->skill[n][ST_BARE] && n1 == -1) {
             n1 = n;
-        } else if (co->skill[n][0] && n2 == -1) {
+        } else if (co->skill[n][ST_BARE] && n2 == -1) {
             n2 = n;
         }
 
         if (n1 != -1 && n2 != -1) {
-            cn.log(1, "%-12.12s %3d/%3d  !  %-12.12s %3d/%3d\n", skilltab[n1].name, co->skill[n1][0], co->skill[n1][5],
-                   skilltab[n2].name, co->skill[n2][0], co->skill[n2][5]);
+            cn.log(1, "%-12.12s %3d/%3d  !  %-12.12s %3d/%3d\n", skilltab[n1].name, co->skill[n1][ST_BARE],
+                   co->skill[n1][ST_TOTAL], skilltab[n2].name, co->skill[n2][ST_BARE], co->skill[n2][ST_TOTAL]);
             n1 = -1;
             n2 = -1;
         }
     }
 
     if (n1 != -1) {
-        cn.log(1, "%-12.12s %3d/%3d\n", skilltab[n1].name, co->skill[n1][0], co->skill[n1][5]);
+        cn.log(1, "%-12.12s %3d/%3d\n", skilltab[n1].name, co->skill[n1][ST_BARE], co->skill[n1][ST_TOTAL]);
     }
 
-    cn.log(1, "%-12.12s %3d/%3d  !  %-12.12s %3d/%3d\n", at_name[0], co->attrib[0][0], co->attrib[0][5], at_name[1],
-           co->attrib[1][0], co->attrib[1][5]);
-    cn.log(1, "%-12.12s %3d/%3d  !  %-12.12s %3d/%3d\n", at_name[2], co->attrib[2][0], co->attrib[2][5], at_name[3],
-           co->attrib[3][0], co->attrib[3][5]);
-    cn.log(1, "%-12.12s %3d/%3d\n", at_name[4], co->attrib[4][0], co->attrib[4][5]);
+    cn.log(1, "%-12.12s %3d/%3d  !  %-12.12s %3d/%3d\n", at_name[0], co->attrib[0][ST_BARE], co->attrib[0][ST_TOTAL],
+           at_name[1], co->attrib[1][ST_BARE], co->attrib[1][ST_TOTAL]);
+    cn.log(1, "%-12.12s %3d/%3d  !  %-12.12s %3d/%3d\n", at_name[2], co->attrib[2][ST_BARE], co->attrib[2][ST_TOTAL],
+           at_name[3], co->attrib[3][ST_BARE], co->attrib[3][ST_TOTAL]);
+    cn.log(1, "%-12.12s %3d/%3d\n", at_name[4], co->attrib[4][ST_BARE], co->attrib[4][ST_TOTAL]);
 
     cn.log(1, " \n");
 }
@@ -1329,7 +1331,7 @@ void IdentifySpell::use(Character c) const
         power = it->power;
     } else {
         if ((target = Character(c->skill_target1))) {
-            power = target->skill[SK_RESIST][5];
+            power = target->skill[SK_RESIST][ST_TOTAL];
         } else {
             target = c;
             power = 10;
@@ -1337,7 +1339,7 @@ void IdentifySpell::use(Character c) const
         it = Item();
     }
 
-    if (c.chance_base(c->skill[SK_IDENT][5], 18, power)) {
+    if (c.chance_base(c->skill[SK_IDENT][ST_TOTAL], 18, power)) {
         return;
     }
 
@@ -1400,9 +1402,9 @@ void BlastSpell::use(Character c) const
         return;
     }
 
-    power = c->skill[SK_BLAST][5];
+    power = c->skill[SK_BLAST][ST_TOTAL];
 
-    power = spell_race_mod(spell_immunity(power, target->skill[SK_IMMUN][5]), c->kindred);
+    power = spell_race_mod(spell_immunity(power, target->skill[SK_IMMUN][ST_TOTAL]), c->kindred);
 
     dam = power * 2;
 
@@ -1416,7 +1418,7 @@ void BlastSpell::use(Character c) const
     }
 
     if (chance(c, 18)) {
-        if (c != target && target->skill[SK_SENSE][5] > c->skill[SK_BLAST][5] + 5) {
+        if (c != target && target->skill[SK_SENSE][ST_TOTAL] > c->skill[SK_BLAST][ST_TOTAL] + 5) {
             target.log(0, "%s tried to cast blast on you but failed.\n", c->reference);
             if (!target.is_ignoring_spells()) {
                 target.notify(NT_GOTMISS, c.nr(), 0, 0, 0);
@@ -1473,7 +1475,7 @@ void RepairSkill::use(Character c) const
         c.log(0, "That isn't damaged.\n");
         return;
     }
-    if (it->power > c->skill[SK_REPAIR][5] || (it.has(IF_NOREPAIR))) {
+    if (it->power > c->skill[SK_REPAIR][ST_TOTAL] || (it.has(IF_NOREPAIR))) {
         c.log(0, "That's too difficult for you.\n");
         return;
     }
@@ -1484,7 +1486,7 @@ void RepairSkill::use(Character c) const
     c->a_end -= it->power * 1000;
 
     if (it->power) {
-        chan = c->skill[SK_REPAIR][5] * 15 / it->power;
+        chan = c->skill[SK_REPAIR][ST_TOTAL] * 15 / it->power;
     } else {
         chan = 18;
     }
@@ -1542,9 +1544,9 @@ void RecallSpell::use(Character c) const
     strcpy(spell_item->name, "Recall");
     spell_item->flags |= IF_SPELL;
     spell_item->sprite[1] = 90;
-    spell_item->duration = spell_item->active = max(TICKS / 2, 60 - (c->skill[SK_RECALL][5] / 4));
+    spell_item->duration = spell_item->active = max(TICKS / 2, 60 - (c->skill[SK_RECALL][ST_TOTAL] / 4));
     spell_item->temp = SK_RECALL;
-    spell_item->power = c->skill[SK_RECALL][5];
+    spell_item->power = c->skill[SK_RECALL][ST_TOTAL];
     spell_item.set_data(IDD_RECALL_X, c->temple_x);
     spell_item.set_data(IDD_RECALL_Y, c->temple_y);
 
@@ -1573,7 +1575,7 @@ int StunSpell::cast(Character c, Character target, int power) const
         return 0;
     }
 
-    power = spell_immunity(power, target->skill[SK_IMMUN][5]);
+    power = spell_immunity(power, target->skill[SK_IMMUN][ST_TOTAL]);
 
     power = spell_race_mod(power, c->kindred);
     strcpy(spell_item->name, "Stun");
@@ -1583,7 +1585,7 @@ int StunSpell::cast(Character c, Character target, int power) const
     spell_item->temp = SK_STUN;
     spell_item->power = power;
 
-    if (target->skill[SK_SENSE][5] + 10 > power) {
+    if (target->skill[SK_SENSE][ST_TOTAL] + 10 > power) {
         target.log(1, "%s cast stun on you.\n", c->reference);
     } else {
         target.log(0, "You have been stunned.\n");
@@ -1642,8 +1644,8 @@ void StunSpell::use(Character c) const
         return;
     }
 
-    if (c.chance_base(c->skill[SK_STUN][5], 12, target->skill[SK_RESIST][5])) {
-        if (c != target && target->skill[SK_SENSE][5] > c->skill[SK_STUN][5] + 5) {
+    if (c.chance_base(c->skill[SK_STUN][ST_TOTAL], 12, target->skill[SK_RESIST][ST_TOTAL])) {
+        if (c != target && target->skill[SK_SENSE][ST_TOTAL] > c->skill[SK_STUN][ST_TOTAL] + 5) {
             target.log(0, "%s tried to cast stun on you but failed.\n", c->reference);
             if (!target.is_ignoring_spells()) {
                 target.notify(NT_GOTMISS, c.nr(), 0, 0, 0);
@@ -1656,14 +1658,14 @@ void StunSpell::use(Character c) const
         c.log(0, "You lost your focus.\n");
         return;
     }
-    cast(c, target, c->skill[SK_STUN][5]);
+    cast(c, target, c->skill[SK_STUN][ST_TOTAL]);
 
     /* and those next to the caster who attack it */
     for (int off : {1, -1, MAPX, -MAPX}) {
         Character co = Tile(c.pos() + off).character();
         if (co && co->attack_cn == c.nr() && target != co) {
-            if (c->skill[SK_STUN][5] + RANDOM(20) > co->skill[SK_RESIST][5] + RANDOM(20)) {
-                cast(c, co, c->skill[SK_STUN][5]);
+            if (c->skill[SK_STUN][ST_TOTAL] + RANDOM(20) > co->skill[SK_RESIST][ST_TOTAL] + RANDOM(20)) {
+                cast(c, co, c->skill[SK_STUN][ST_TOTAL]);
             }
         }
     }
@@ -1763,8 +1765,8 @@ void DispelSpell::use(Character c) const
         return;
     }
 
-    if (c.chance_base(spell_race_mod(c->skill[SK_DISPEL][5], c->kindred), 12, pwr)) {
-        if (c != target && target->skill[SK_SENSE][5] > c->skill[SK_DISPEL][5] + 5) {
+    if (c.chance_base(spell_race_mod(c->skill[SK_DISPEL][ST_TOTAL], c->kindred), 12, pwr)) {
+        if (c != target && target->skill[SK_SENSE][ST_TOTAL] > c->skill[SK_DISPEL][ST_TOTAL] + 5) {
             target.log(0, "%s tried to cast dispel magic on you but failed.\n", c->reference);
         }
         return;
@@ -1780,7 +1782,7 @@ void DispelSpell::use(Character c) const
             c.remember_pvp(other);
         }
 
-        if (other->skill[SK_SENSE][5] + 10 > c->skill[SK_DISPEL][5]) {
+        if (other->skill[SK_SENSE][ST_TOTAL] + 10 > c->skill[SK_DISPEL][ST_TOTAL]) {
             other.log(1, "%s cast dispel magic on you.\n", c->reference);
         } else {
             other.log(0, "%s has been removed.\n", gone->name);
@@ -1862,7 +1864,7 @@ void GhostSpell::use(Character c) const
     }
 
     if (chance(c, 15)) {
-        if (target && c != target && target->skill[SK_SENSE][5] > c->skill[SK_GHOST][5] + 5) {
+        if (target && c != target && target->skill[SK_SENSE][ST_TOTAL] > c->skill[SK_GHOST][ST_TOTAL] + 5) {
             target.log(0, "%s tried to cast ghost companion on you but failed.\n", c->reference);
             if (!target.is_ignoring_spells()) {
                 target.notify(NT_GOTMISS, c.nr(), 0, 0, 0);
@@ -1889,7 +1891,7 @@ void GhostSpell::use(Character c) const
         c.set_data(CHD_COMPANION, ghost.nr());
     }
 
-    base = (c->skill[SK_GHOST][5] * 4) / 11;
+    base = (c->skill[SK_GHOST][ST_TOTAL] * 4) / 11;
 
     base = spell_race_mod(base, c->kindred);
 
@@ -1920,43 +1922,43 @@ void GhostSpell::use(Character c) const
 
     for (n = 0; n < MAXATTRIB; n++) {
         tmp = base;
-        tmp = tmp * 3 / max(1, ghost->attrib[n][3]);
-        ghost->attrib[n][0] = max(10, min(ghost->attrib[n][2], tmp));
+        tmp = tmp * 3 / max(1, ghost->attrib[n][ST_DIFFICULTY]);
+        ghost->attrib[n][ST_BARE] = max(10, min(ghost->attrib[n][ST_MAX], tmp));
     }
 
     for (n = 0; n < MAXSKILL; n++) {
         tmp = base;
-        tmp = tmp * 3 / max(1, ghost->skill[n][3]);
-        if (ghost->skill[n][2]) {
-            ghost->skill[n][0] = min(ghost->skill[n][2], tmp);
+        tmp = tmp * 3 / max(1, ghost->skill[n][ST_DIFFICULTY]);
+        if (ghost->skill[n][ST_MAX]) {
+            ghost->skill[n][ST_BARE] = min(ghost->skill[n][ST_MAX], tmp);
         }
     }
 
-    ghost->hp[0] = max(50, min(ghost->hp[2], base * 5));
-    ghost->end[0] = max(50, min(ghost->end[2], base * 5));
-    ghost->mana[0] = 0;
+    ghost->hp[ST_BARE] = max(50, min(ghost->hp[ST_MAX], base * 5));
+    ghost->end[ST_BARE] = max(50, min(ghost->end[ST_MAX], base * 5));
+    ghost->mana[ST_BARE] = 0;
 
     // calculate experience
     for (z = 0; z < MAXATTRIB; z++) {
-        for (m = 10; m < ghost->attrib[z][0]; m++) {
+        for (m = 10; m < ghost->attrib[z][ST_BARE]; m++) {
             pts += RaiseCost::attrib(m, 3);
         }
     }
 
-    for (m = 50; m < ghost->hp[0]; m++) {
+    for (m = 50; m < ghost->hp[ST_BARE]; m++) {
         pts += RaiseCost::hp(m, 3);
     }
 
-    for (m = 50; m < ghost->end[0]; m++) {
+    for (m = 50; m < ghost->end[ST_BARE]; m++) {
         pts += RaiseCost::end(m, 2);
     }
 
-    for (m = 50; m < ghost->mana[0]; m++) {
+    for (m = 50; m < ghost->mana[ST_BARE]; m++) {
         pts += RaiseCost::mana(m, 3);
     }
 
     for (z = 0; z < MAXSKILL; z++) {
-        for (m = 1; m < ghost->skill[z][0]; m++) {
+        for (m = 1; m < ghost->skill[z][ST_BARE]; m++) {
             pts += RaiseCost::skill(m, 2);
         }
     }
@@ -1969,31 +1971,31 @@ void GhostSpell::use(Character c) const
 
     ghost->alignment = c->alignment / 2;
 
-    if (ghost->attrib[AT_AGIL][0] >= 90 && ghost->attrib[AT_STREN][0] >= 90) // titanium
+    if (ghost->attrib[AT_AGIL][ST_BARE] >= 90 && ghost->attrib[AT_STREN][ST_BARE] >= 90) // titanium
     {
         ghost->armor_bonus = 48 + 32;
         ghost->weapon_bonus = 40 + 32;
-    } else if (ghost->attrib[AT_AGIL][0] >= 72 && ghost->attrib[AT_STREN][0] >= 72) //crystal
+    } else if (ghost->attrib[AT_AGIL][ST_BARE] >= 72 && ghost->attrib[AT_STREN][ST_BARE] >= 72) //crystal
     {
         ghost->armor_bonus = 36 + 28;
         ghost->weapon_bonus = 32 + 28;
-    } else if (ghost->attrib[AT_AGIL][0] >= 40 && ghost->attrib[AT_STREN][0] >= 40) //gold
+    } else if (ghost->attrib[AT_AGIL][ST_BARE] >= 40 && ghost->attrib[AT_STREN][ST_BARE] >= 40) //gold
     {
         ghost->armor_bonus = 30 + 24;
         ghost->weapon_bonus = 24 + 24;
-    } else if (ghost->attrib[AT_AGIL][0] >= 24 && ghost->attrib[AT_STREN][0] >= 24) //steel
+    } else if (ghost->attrib[AT_AGIL][ST_BARE] >= 24 && ghost->attrib[AT_STREN][ST_BARE] >= 24) //steel
     {
         ghost->armor_bonus = 24 + 20;
         ghost->weapon_bonus = 16 + 20;
-    } else if (ghost->attrib[AT_AGIL][0] >= 16 && ghost->attrib[AT_STREN][0] >= 16) //bronze
+    } else if (ghost->attrib[AT_AGIL][ST_BARE] >= 16 && ghost->attrib[AT_STREN][ST_BARE] >= 16) //bronze
     {
         ghost->armor_bonus = 18 + 16;
         ghost->weapon_bonus = 8 + 16;
-    } else if (ghost->attrib[AT_AGIL][0] >= 12 && ghost->attrib[AT_STREN][0] >= 12) //leather
+    } else if (ghost->attrib[AT_AGIL][ST_BARE] >= 12 && ghost->attrib[AT_STREN][ST_BARE] >= 12) //leather
     {
         ghost->armor_bonus = 12 + 12;
         ghost->weapon_bonus = 8 + 12;
-    } else if (ghost->attrib[AT_AGIL][0] >= 10 && ghost->attrib[AT_STREN][0] >= 10) //cloth
+    } else if (ghost->attrib[AT_AGIL][ST_BARE] >= 10 && ghost->attrib[AT_STREN][ST_BARE] >= 10) //cloth
     {
         ghost->armor_bonus = 6 + 8;
         ghost->weapon_bonus = 8 + 8;
@@ -2228,7 +2230,7 @@ void Character::use_skill(int nr) const
 
     //      cn->errno=ERR_FAILED;        // will be overriden later if another result is desired
 
-    if (nr < 0 || nr >= MAXSKILL || !cn->skill[nr][0]) { /* skill_target2 is stored state: check it here too */
+    if (nr < 0 || nr >= MAXSKILL || !cn->skill[nr][ST_BARE]) { /* skill_target2 is stored state: check it here too */
         cn.log(0, "You cannot use this skill/spell.\n");
         return;
     }

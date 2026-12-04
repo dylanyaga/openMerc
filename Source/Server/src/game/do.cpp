@@ -234,24 +234,24 @@ void Character::say(char *text) const
     if ((strcmp(text, "Skua!") == 0 && !(cn->kindred & KIN_PURPLE)) ||
         (strcmp(text, "Purple!") == 0 && (cn->kindred & KIN_PURPLE))) {
         if (cn->luck > 100) {
-            if (cn->a_hp < cn->hp[5] * 200) {
+            if (cn->a_hp < cn->hp[ST_TOTAL] * 200) {
                 cn->a_hp += 50000 + RANDOM(100000);
-                if (cn->a_hp > cn->hp[5] * 1000) {
-                    cn->a_hp = cn->hp[5] * 1000;
+                if (cn->a_hp > cn->hp[ST_TOTAL] * 1000) {
+                    cn->a_hp = cn->hp[ST_TOTAL] * 1000;
                 }
                 cn->luck -= 25;
             }
-            if (cn->a_end < cn->end[5] * 200) {
+            if (cn->a_end < cn->end[ST_TOTAL] * 200) {
                 cn->a_end += 50000 + RANDOM(100000);
-                if (cn->a_end > cn->end[5] * 1000) {
-                    cn->a_end = cn->end[5] * 1000;
+                if (cn->a_end > cn->end[ST_TOTAL] * 1000) {
+                    cn->a_end = cn->end[ST_TOTAL] * 1000;
                 }
                 cn->luck -= 10;
             }
-            if (cn->a_mana < cn->mana[5] * 200) {
+            if (cn->a_mana < cn->mana[ST_TOTAL] * 200) {
                 cn->a_mana += 50000 + RANDOM(100000);
-                if (cn->a_mana > cn->mana[5] * 1000) {
-                    cn->a_mana = cn->mana[5] * 1000;
+                if (cn->a_mana > cn->mana[ST_TOTAL] * 1000) {
+                    cn->a_mana = cn->mana[ST_TOTAL] * 1000;
                 }
                 cn->luck -= 50;
             }

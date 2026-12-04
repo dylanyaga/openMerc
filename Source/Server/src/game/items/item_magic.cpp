@@ -25,28 +25,28 @@ int SkillScrollKind::use(Character c, Item it) const
 
     nr = it.data(IDD_SCROLL_SKILL);
 
-    if (c->skill[nr][0]) {
+    if (c->skill[nr][ST_BARE]) {
         if (it.data(IDD_SCROLL_NEWONLY)) {
             c.log(0, "You already know %s.\n", skilltab[nr].name);
             return 0;
         }
-        v = c->skill[nr][0];
-        if (v >= c->skill[nr][2]) {
+        v = c->skill[nr][ST_BARE];
+        if (v >= c->skill[nr][ST_MAX]) {
             c.log(0, "You cannot raise %s any higher.\n", skilltab[nr].name);
             return 0;
         }
         c.log(1, "Raised %s by one.\n", skilltab[nr].name);
         chlog(c.nr(), "Used scroll to raise %s by one", skilltab[nr].name);
-        pts = RaiseCost::skill(v, c->skill[nr][3]);
+        pts = RaiseCost::skill(v, c->skill[nr][ST_DIFFICULTY]);
         c->points_tot += pts;
-        c->skill[nr][0]++;
+        c->skill[nr][ST_BARE]++;
 
         c.check_new_level();
-    } else if (!c->skill[nr][2]) {
+    } else if (!c->skill[nr][ST_MAX]) {
         c.log(0, "This scroll teaches %s, which you cannot learn.\n", skilltab[nr].name);
         return 0;
     } else {
-        c->skill[nr][0] = 1;
+        c->skill[nr][ST_BARE] = 1;
         c.log(1, "You learned %s!\n", skilltab[nr].name);
         chlog(c.nr(), "Used scroll to learn %s", skilltab[nr].name);
     }
@@ -65,17 +65,17 @@ int AttribScrollKind::use(Character c, Item it) const
 
     nr = it.data(IDD_SCROLL_ATTRIB);
 
-    v = c->attrib[nr][0];
-    if (v >= c->attrib[nr][2]) {
+    v = c->attrib[nr][ST_BARE];
+    if (v >= c->attrib[nr][ST_MAX]) {
         c.log(0, "You cannot raise %s any higher.\n", at_name[nr]);
         return 0;
     }
     c.log(1, "Raised %s by one.\n", at_name[nr]);
     chlog(c.nr(), "Used scroll to raise %s by one", at_name[nr]);
 
-    pts = RaiseCost::attrib(v, c->attrib[nr][3]);
+    pts = RaiseCost::attrib(v, c->attrib[nr][ST_DIFFICULTY]);
     c->points_tot += pts;
-    c->attrib[nr][0]++;
+    c->attrib[nr][ST_BARE]++;
 
     c.check_new_level();
 
@@ -93,8 +93,8 @@ int HpScrollKind::use(Character c, Item it) const
 
     am = it.data(IDD_SCROLL_AMOUNT);
 
-    v = c->hp[0];
-    if (v >= c->hp[2]) {
+    v = c->hp[ST_BARE];
+    if (v >= c->hp[ST_MAX]) {
         c.log(0, "You cannot raise Hitpoints any higher.\n");
         return 0;
     }
@@ -102,10 +102,10 @@ int HpScrollKind::use(Character c, Item it) const
     chlog(c.nr(), "Used scroll to raise Hitpoints by %d", am);
 
     for (n = 0; n < am; n++) {
-        pts += RaiseCost::hp(n + v, c->hp[3]);
+        pts += RaiseCost::hp(n + v, c->hp[ST_DIFFICULTY]);
     }
     c->points_tot += pts;
-    c->hp[0] += am;
+    c->hp[ST_BARE] += am;
 
     c.check_new_level();
 
@@ -123,8 +123,8 @@ int EndScrollKind::use(Character c, Item it) const
 
     am = it.data(IDD_SCROLL_AMOUNT);
 
-    v = c->end[0];
-    if (v >= c->end[2]) {
+    v = c->end[ST_BARE];
+    if (v >= c->end[ST_MAX]) {
         c.log(0, "You cannot raise Endurance any higher.\n");
         return 0;
     }
@@ -132,10 +132,10 @@ int EndScrollKind::use(Character c, Item it) const
     chlog(c.nr(), "Used scroll to raise Endurance by %d", am);
 
     for (n = 0; n < am; n++) {
-        pts += RaiseCost::end(n + v, c->end[3]);
+        pts += RaiseCost::end(n + v, c->end[ST_DIFFICULTY]);
     }
     c->points_tot += pts;
-    c->end[0] += am;
+    c->end[ST_BARE] += am;
 
     c.check_new_level();
 
@@ -153,8 +153,8 @@ int ManaScrollKind::use(Character c, Item it) const
 
     am = it.data(IDD_SCROLL_AMOUNT);
 
-    v = c->mana[0];
-    if (v >= c->mana[2]) {
+    v = c->mana[ST_BARE];
+    if (v >= c->mana[ST_MAX]) {
         c.log(0, "You cannot raise Mana any higher.\n");
         return 0;
     }
@@ -162,10 +162,10 @@ int ManaScrollKind::use(Character c, Item it) const
     chlog(c.nr(), "Used scroll to raise Mana by %d", am);
 
     for (n = 0; n < am; n++) {
-        pts += RaiseCost::mana(n + v, c->mana[3]);
+        pts += RaiseCost::mana(n + v, c->mana[ST_DIFFICULTY]);
     }
     c->points_tot += pts;
-    c->mana[0] += am;
+    c->mana[ST_BARE] += am;
 
     c.check_new_level();
 
@@ -279,14 +279,14 @@ int SpellScrollKind::use(Character c, Item it) const
         ret = ::spell(SK_MSHIELD)->cast(c, target, power);
         break;
     case SK_CURSE:
-        if (c.chance_base(power, 10, target->skill[SK_RESIST][5])) {
+        if (c.chance_base(power, 10, target->skill[SK_RESIST][ST_TOTAL])) {
             ret = 1;
         } else {
             ret = ::spell(SK_CURSE)->cast(c, target, power);
         }
         break;
     case SK_STUN:
-        if (c.chance_base(power, 12, target->skill[SK_RESIST][5])) {
+        if (c.chance_base(power, 12, target->skill[SK_RESIST][ST_TOTAL])) {
             ret = 1;
         } else {
             ret = ::spell(SK_STUN)->cast(c, target, power);

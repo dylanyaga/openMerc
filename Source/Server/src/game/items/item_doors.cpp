@@ -107,7 +107,7 @@ int DoorKind::use(Character c, Item door) const
             Item pick = c.held_item();
             if (pick && pick.driver() == IDR_LOCKPICK) // try to pick the lock
             {
-                int skill = c->skill[SK_LOCK][5] + pick.data(IDD_LOCKPICK_BONUS);
+                int skill = c->skill[SK_LOCK][ST_TOTAL] + pick.data(IDD_LOCKPICK_BONUS);
                 int power = door.data(IDD_DOOR_PICKDIFF);
                 if (!power || skill < power + RANDOM(20)) {
                     c.log(0, "You failed to pick the lock.\n");

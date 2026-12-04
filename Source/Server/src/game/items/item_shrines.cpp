@@ -121,8 +121,8 @@ int ShrineKind::use(Character c, Item it) const
     //      do_char_log(cn,2,"rank=%d, val=%d\n",rank,val);
 
     if (val >= rank) {
-        if (c->a_mana < c->mana[5] * 1000) {
-            c->a_mana = c->mana[5] * 1000;
+        if (c->a_mana < c->mana[ST_TOTAL] * 1000) {
+            c->a_mana = c->mana[ST_TOTAL] * 1000;
             c.log(0, "You feel the hand of the Goddess of Magic touch your mind.\n");
             fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
         }
@@ -373,8 +373,8 @@ int Lab8MoneyShrineKind::use(Character c, Item it) const
 
     c->citem = 0;
     c.transfer_to(it.data(IDD_MONEYSHRINE_X), it.data(IDD_MONEYSHRINE_Y));
-    if (c->a_mana < c->mana[5] * 1000) {
-        c->a_mana = c->mana[5] * 1000;
+    if (c->a_mana < c->mana[ST_TOTAL] * 1000) {
+        c->a_mana = c->mana[ST_TOTAL] * 1000;
         c.log(0, "You feel the hand of the Goddess of Magic touch your mind.\n");
         fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
     }
@@ -383,11 +383,11 @@ int Lab8MoneyShrineKind::use(Character c, Item it) const
 
 static void change_to_archtemplar(Character cn)
 {
-    if (cn->attrib[AT_AGIL][0] < 90) {
+    if (cn->attrib[AT_AGIL][ST_BARE] < 90) {
         cn.log(1, "Your agility is too low. There is still room for improvement.\n");
         return;
     }
-    if (cn->attrib[AT_STREN][0] < 90) {
+    if (cn->attrib[AT_STREN][ST_BARE] < 90) {
         cn.log(1, "Your strength is too low. There is still room for improvement.\n");
         return;
     }
@@ -403,11 +403,11 @@ static void change_to_archtemplar(Character cn)
 
 static void change_to_archharakim(Character cn)
 {
-    if (cn->attrib[AT_WILL][0] < 90) {
+    if (cn->attrib[AT_WILL][ST_BARE] < 90) {
         cn.log(1, "Your willpower is too low. There is still room for improvement.\n");
         return;
     }
-    if (cn->attrib[AT_INT][0] < 90) {
+    if (cn->attrib[AT_INT][ST_BARE] < 90) {
         cn.log(1, "Your intuition is too low. There is still room for improvement.\n");
         return;
     }
@@ -423,11 +423,11 @@ static void change_to_archharakim(Character cn)
 
 static void change_to_warrior(Character cn)
 {
-    if (cn->attrib[AT_AGIL][0] < 60) {
+    if (cn->attrib[AT_AGIL][ST_BARE] < 60) {
         cn.log(1, "Your agility is too low. There is still room for improvement.\n");
         return;
     }
-    if (cn->attrib[AT_STREN][0] < 60) {
+    if (cn->attrib[AT_STREN][ST_BARE] < 60) {
         cn.log(1, "Your strength is too low. There is still room for improvement.\n");
         return;
     }
@@ -443,11 +443,11 @@ static void change_to_warrior(Character cn)
 
 static void change_to_sorcerer(Character cn)
 {
-    if (cn->attrib[AT_WILL][0] < 60) {
+    if (cn->attrib[AT_WILL][ST_BARE] < 60) {
         cn.log(1, "Your willpower is too low. There is still room for improvement.\n");
         return;
     }
-    if (cn->attrib[AT_INT][0] < 60) {
+    if (cn->attrib[AT_INT][ST_BARE] < 60) {
         cn.log(1, "Your intuition is too low. There is still room for improvement.\n");
         return;
     }

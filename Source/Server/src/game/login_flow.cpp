@@ -454,8 +454,8 @@ void LoginFlow::log_out(Character who, int nr, int reason) const
             who.log(0, " \n");
             who.log(0, "You are being punished for leaving the game without entering a tavern:\n");
             who.log(0, " \n");
-            who.log(0, "You have been hit by a demon. You lost %d HP.\n", who->hp[5] * 8 / 10);
-            who->a_hp -= who->hp[5] * 800;
+            who.log(0, "You have been hit by a demon. You lost %d HP.\n", who->hp[ST_TOTAL] * 8 / 10);
+            who->a_hp -= who->hp[ST_TOTAL] * 800;
             if (who->a_hp < 500) {
                 who.log(0, "The demon killed you.\n");
                 who.log(0, " \n");

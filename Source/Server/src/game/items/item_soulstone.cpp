@@ -71,12 +71,12 @@ static void soultrans_equipment(Character cn, int in, int in2)
 
         switch (ran) {
         case 0:
-            Item(in2)->hp[2] += stren * 25;
-            Item(in2)->hp[0] += stren * 5;
+            Item(in2)->hp[IB_REQUIRED] += stren * 25;
+            Item(in2)->hp[IB_WORN] += stren * 5;
             break;
         case 1:
-            Item(in2)->mana[2] += stren * 25;
-            Item(in2)->mana[0] += stren * 5;
+            Item(in2)->mana[IB_REQUIRED] += stren * 25;
+            Item(in2)->mana[IB_WORN] += stren * 5;
             break;
 
         case 2:
@@ -84,81 +84,81 @@ static void soultrans_equipment(Character cn, int in, int in2)
         case 4:
         case 5:
         case 6:
-            over_add(Item(in2)->attrib[ran - 2][2], stren * 3);
-            Item(in2)->attrib[ran - 2][0] += stren / 2;
+            over_add(Item(in2)->attrib[ran - 2][IB_REQUIRED], stren * 3);
+            Item(in2)->attrib[ran - 2][IB_WORN] += stren / 2;
             break;
 
         case 7:
-            over_add(Item(in2)->skill[SK_DAGGER][2], stren * 5);
-            Item(in2)->skill[SK_DAGGER][0] += stren;
+            over_add(Item(in2)->skill[SK_DAGGER][IB_REQUIRED], stren * 5);
+            Item(in2)->skill[SK_DAGGER][IB_WORN] += stren;
             break;
         case 8:
-            over_add(Item(in2)->skill[SK_SWORD][2], stren * 5);
-            Item(in2)->skill[SK_SWORD][0] += stren;
+            over_add(Item(in2)->skill[SK_SWORD][IB_REQUIRED], stren * 5);
+            Item(in2)->skill[SK_SWORD][IB_WORN] += stren;
             break;
         case 9:
-            over_add(Item(in2)->skill[SK_TWOHAND][2], stren * 5);
-            Item(in2)->skill[SK_TWOHAND][0] += stren;
+            over_add(Item(in2)->skill[SK_TWOHAND][IB_REQUIRED], stren * 5);
+            Item(in2)->skill[SK_TWOHAND][IB_WORN] += stren;
             break;
         case 10:
-            over_add(Item(in2)->skill[SK_STEALTH][2], stren * 5);
-            Item(in2)->skill[SK_STEALTH][0] += stren;
+            over_add(Item(in2)->skill[SK_STEALTH][IB_REQUIRED], stren * 5);
+            Item(in2)->skill[SK_STEALTH][IB_WORN] += stren;
             break;
         case 11:
-            over_add(Item(in2)->skill[SK_MSHIELD][2], stren * 5);
-            Item(in2)->skill[SK_MSHIELD][0] += stren;
+            over_add(Item(in2)->skill[SK_MSHIELD][IB_REQUIRED], stren * 5);
+            Item(in2)->skill[SK_MSHIELD][IB_WORN] += stren;
             break;
         case 12:
-            over_add(Item(in2)->skill[SK_PROTECT][2], stren * 5);
-            Item(in2)->skill[SK_PROTECT][0] += stren;
+            over_add(Item(in2)->skill[SK_PROTECT][IB_REQUIRED], stren * 5);
+            Item(in2)->skill[SK_PROTECT][IB_WORN] += stren;
             break;
         case 13:
-            over_add(Item(in2)->skill[SK_ENHANCE][2], stren * 5);
-            Item(in2)->skill[SK_ENHANCE][0] += stren;
+            over_add(Item(in2)->skill[SK_ENHANCE][IB_REQUIRED], stren * 5);
+            Item(in2)->skill[SK_ENHANCE][IB_WORN] += stren;
             break;
         case 14:
-            over_add(Item(in2)->skill[SK_STUN][2], stren * 5);
-            Item(in2)->skill[SK_STUN][0] += stren;
+            over_add(Item(in2)->skill[SK_STUN][IB_REQUIRED], stren * 5);
+            Item(in2)->skill[SK_STUN][IB_WORN] += stren;
             break;
         case 15:
-            over_add(Item(in2)->skill[SK_CURSE][2], stren * 5);
-            Item(in2)->skill[SK_CURSE][0] += stren;
+            over_add(Item(in2)->skill[SK_CURSE][IB_REQUIRED], stren * 5);
+            Item(in2)->skill[SK_CURSE][IB_WORN] += stren;
             break;
         case 16:
-            over_add(Item(in2)->skill[SK_BLESS][2], stren * 5);
-            Item(in2)->skill[SK_BLESS][0] += stren;
+            over_add(Item(in2)->skill[SK_BLESS][IB_REQUIRED], stren * 5);
+            Item(in2)->skill[SK_BLESS][IB_WORN] += stren;
             break;
         case 17:
-            over_add(Item(in2)->skill[SK_RESIST][2], stren * 5);
-            Item(in2)->skill[SK_RESIST][0] += stren;
+            over_add(Item(in2)->skill[SK_RESIST][IB_REQUIRED], stren * 5);
+            Item(in2)->skill[SK_RESIST][IB_WORN] += stren;
             break;
         case 18:
-            over_add(Item(in2)->skill[SK_BLAST][2], stren * 5);
-            Item(in2)->skill[SK_BLAST][0] += stren;
+            over_add(Item(in2)->skill[SK_BLAST][IB_REQUIRED], stren * 5);
+            Item(in2)->skill[SK_BLAST][IB_WORN] += stren;
             break;
         case 19:
-            over_add(Item(in2)->skill[SK_HEAL][2], stren * 5);
-            Item(in2)->skill[SK_HEAL][0] += stren;
+            over_add(Item(in2)->skill[SK_HEAL][IB_REQUIRED], stren * 5);
+            Item(in2)->skill[SK_HEAL][IB_WORN] += stren;
             break;
         case 20:
-            over_add(Item(in2)->skill[SK_GHOST][2], stren * 5);
-            Item(in2)->skill[SK_GHOST][0] += stren;
+            over_add(Item(in2)->skill[SK_GHOST][IB_REQUIRED], stren * 5);
+            Item(in2)->skill[SK_GHOST][IB_WORN] += stren;
             break;
         case 21:
-            over_add(Item(in2)->skill[SK_IMMUN][2], stren * 5);
-            Item(in2)->skill[SK_IMMUN][0] += stren;
+            over_add(Item(in2)->skill[SK_IMMUN][IB_REQUIRED], stren * 5);
+            Item(in2)->skill[SK_IMMUN][IB_WORN] += stren;
             break;
         case 22:
-            over_add(Item(in2)->skill[SK_SURROUND][2], stren * 5);
-            Item(in2)->skill[SK_SURROUND][0] += stren;
+            over_add(Item(in2)->skill[SK_SURROUND][IB_REQUIRED], stren * 5);
+            Item(in2)->skill[SK_SURROUND][IB_WORN] += stren;
             break;
         case 23:
-            over_add(Item(in2)->skill[SK_CONCEN][2], stren * 5);
-            Item(in2)->skill[SK_CONCEN][0] += stren;
+            over_add(Item(in2)->skill[SK_CONCEN][IB_REQUIRED], stren * 5);
+            Item(in2)->skill[SK_CONCEN][IB_WORN] += stren;
             break;
         case 24:
-            over_add(Item(in2)->skill[SK_WARCRY][2], stren * 5);
-            Item(in2)->skill[SK_WARCRY][0] += stren;
+            over_add(Item(in2)->skill[SK_WARCRY][IB_REQUIRED], stren * 5);
+            Item(in2)->skill[SK_WARCRY][IB_WORN] += stren;
             break;
         case 25:
             Item(in2)->armor[0] += stren / 2;
@@ -229,11 +229,11 @@ int SoulstoneKind::use(Character c, Item it) const
     switch (Item(in2)->temp) {
     case 18:
         in = soultransform(Character(cn), in, in2, 101);
-        Item(in)->hp[0] += 10;
+        Item(in)->hp[IB_WORN] += 10;
         return 1; // red flower
     case 46:
         in = soultransform(Character(cn), in, in2, 102);
-        Item(in)->mana[0] += 10;
+        Item(in)->mana[IB_WORN] += 10;
         return 1; // purple flower
     case 91:
         in = soulrepair(Character(cn), in, in2);
@@ -245,11 +245,11 @@ int SoulstoneKind::use(Character c, Item it) const
 
     case 101:
         souldestroy(Character(cn), in);
-        Item(in)->hp[0] += 10;
+        Item(in)->hp[IB_WORN] += 10;
         return 1; // healing potion
     case 102:
         souldestroy(Character(cn), in);
-        Item(in)->mana[0] += 10;
+        Item(in)->mana[IB_WORN] += 10;
         return 1; // mana potion
 
     case 27:

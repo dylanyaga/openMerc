@@ -561,7 +561,7 @@ Npc Npc::spawn(int n, int drop)
 
     c->a_end = 1000000;
     c->a_hp = 1000000;
-    if (c->skill[SK_MEDIT][0]) {
+    if (c->skill[SK_MEDIT][ST_BARE]) {
         c->a_mana = 1000000;
     } else {
         c->a_mana = RANDOM(8) * RANDOM(8) * RANDOM(8) * RANDOM(8) * 100;
@@ -570,13 +570,13 @@ Npc Npc::spawn(int n, int drop)
     c->data[CHD_AWAKE] = TICKS * 60;
 
     chance = 25;
-    if (!c->skill[SK_MEDIT][0] && c->a_mana > 15 * 100) {
+    if (!c->skill[SK_MEDIT][ST_BARE] && c->a_mana > 15 * 100) {
         chance -= 6;
     }
-    if (!c->skill[SK_MEDIT][0] && c->a_mana > 30 * 100) {
+    if (!c->skill[SK_MEDIT][ST_BARE] && c->a_mana > 30 * 100) {
         chance -= 6;
     }
-    if (!c->skill[SK_MEDIT][0] && c->a_mana > 65 * 100) {
+    if (!c->skill[SK_MEDIT][ST_BARE] && c->a_mana > 65 * 100) {
         chance -= 6;
     }
 

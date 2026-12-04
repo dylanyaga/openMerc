@@ -299,6 +299,25 @@ extern unsigned int mapmarker;
 #define CHARSIZE  (sizeof(struct character) * MAXCHARS)
 #define TCHARSIZE (sizeof(struct character) * MAXTCHARS)
 
+/* the parts of a character's stat (attrib[AT_][], skill[SK_][], hp[], end[],
+   mana[]; see struct character) */
+enum StatPart {
+    ST_BARE = 0,
+    ST_PRESET = 1,
+    ST_MAX = 2,
+    ST_DIFFICULTY = 3,
+    ST_DYNAMIC = 4,
+    ST_TOTAL = 5,
+};
+
+/* the parts of an item's stat bonus (attrib[AT_][], skill[SK_][], hp[], end[],
+   mana[]; see struct item) */
+enum ItemBonus {
+    IB_WORN = 0,     /* while worn (or, for a permanent spell, added to the powers) */
+    IB_ACTIVE = 1,   /* while active */
+    IB_REQUIRED = 2, /* not a bonus: the minimum needed to wear or use it */
+};
+
 struct character {
     unsigned char used; // 1
     // general
@@ -327,13 +346,13 @@ struct character {
 
     unsigned short temp; // 321, created from template n
 
-    // character stats
-    // [0]=bare value, 0=unknown
-    // [1]=preset modifier, is race/npc dependend
-    // [2]=race specific maximum
-    // [3]=race specific difficulty to raise (0=not raisable, 1=easy ... 10=hard)
-    // [4]=dynamic modifier, depends on equipment and spells (this one is currently not used)
-    // [5]=total value
+    // character stats: attrib[AT_][], skill[SK_][], hp[], end[], mana[] by StatPart:
+    // [ST_BARE]=bare value, 0=unknown
+    // [ST_PRESET]=preset modifier, is race/npc dependend
+    // [ST_MAX]=race specific maximum
+    // [ST_DIFFICULTY]=race specific difficulty to raise (0=not raisable, 1=easy ... 10=hard)
+    // [ST_DYNAMIC]=dynamic modifier, depends on equipment and spells (this one is currently not used)
+    // [ST_TOTAL]=total value
 
     unsigned char attrib[MAXATTRIB][6]; // 351
 
@@ -537,10 +556,10 @@ struct item {
     // worn (wearable objects) or when spell is cast. After duration expires,
     // the effects are removed.
 
-    // modifiers - modifier [0] applies when the item is being
+    // modifiers by ItemBonus - modifier [IB_WORN] applies when the item is being
     // worn (wearable objects) or is added to the powers (spells) for permanent spells
-    // modifier [1] applies when it is active
-    // modifier [2] is not a modifier but the minimum value that attibute/skill must have to wear or use
+    // modifier [IB_ACTIVE] applies when it is active
+    // modifier [IB_REQUIRED] is not a modifier but the minimum value that attibute/skill must have to wear or use
     // the item
 
     char attrib[MAXATTRIB][3]; // 337

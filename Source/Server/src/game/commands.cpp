@@ -414,16 +414,16 @@ void do_group(Character cn, char *name)
 
     if (name[0] == 0) {
         cn.log(1, "Your group consists of:\n");
-        cn.log(1, "%-15.15s %d/%dH, %d/%dE, %d/%dM\n", cn->name, (cn->a_hp + 500) / 1000, cn->hp[5],
-               (cn->a_end + 500) / 1000, cn->end[5], (cn->a_mana + 500) / 1000, cn->mana[5]);
+        cn.log(1, "%-15.15s %d/%dH, %d/%dE, %d/%dM\n", cn->name, (cn->a_hp + 500) / 1000, cn->hp[ST_TOTAL],
+               (cn->a_end + 500) / 1000, cn->end[ST_TOTAL], (cn->a_mana + 500) / 1000, cn->mana[ST_TOTAL]);
         for (n = 1; n < 10; n++) {
             if ((co = cn->data[n]) == 0) {
                 continue;
             }
             if (Character(co).has_in_group(cn)) {
                 cn.log(1, "%-15.15s %d/%dH, %d/%dE, %d/%dM\n", Character(co)->name, (Character(co)->a_hp + 500) / 1000,
-                       Character(co)->hp[5], (Character(co)->a_end + 500) / 1000, Character(co)->end[5],
-                       (Character(co)->a_mana + 500) / 1000, Character(co)->mana[5]);
+                       Character(co)->hp[ST_TOTAL], (Character(co)->a_end + 500) / 1000, Character(co)->end[ST_TOTAL],
+                       (Character(co)->a_mana + 500) / 1000, Character(co)->mana[ST_TOTAL]);
             } else {
                 cn.log(1, "%-15.15s (not acknowledged)\n", Character(co)->name);
             }

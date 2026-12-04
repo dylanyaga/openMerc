@@ -178,30 +178,30 @@ int Character::swap_worn(int n) const
             }
         }
         for (m = 0; m < MAXATTRIB; m++) {
-            if (Item(tmp)->attrib[m][2] > cn->attrib[m][0]) {
+            if (Item(tmp)->attrib[m][IB_REQUIRED] > cn->attrib[m][ST_BARE]) {
                 cn.log(0, "You're %s to use that.\n", at_text[m]);
                 return -1;
             }
         }
         for (m = 0; m < MAXSKILL; m++) {
-            if (Item(tmp)->skill[m][2] > cn->skill[m][0]) {
+            if (Item(tmp)->skill[m][IB_REQUIRED] > cn->skill[m][ST_BARE]) {
                 cn.log(0, "You don't know how to use that.\n");
                 return -1;
             }
-            if (Item(tmp)->skill[m][2] && !cn->skill[m][0]) {
+            if (Item(tmp)->skill[m][IB_REQUIRED] && !cn->skill[m][ST_BARE]) {
                 cn.log(0, "You don't know how to use that.\n");
                 return -1;
             }
         }
-        if (Item(tmp)->hp[2] > cn->hp[0]) {
+        if (Item(tmp)->hp[IB_REQUIRED] > cn->hp[ST_BARE]) {
             cn.log(0, "You don't have enough life force to use that.\n");
             return -1;
         }
-        if (Item(tmp)->end[2] > cn->end[0]) {
+        if (Item(tmp)->end[IB_REQUIRED] > cn->end[ST_BARE]) {
             cn.log(0, "You don't have enough endurance to use that.\n");
             return -1;
         }
-        if (Item(tmp)->mana[2] > cn->mana[0]) {
+        if (Item(tmp)->mana[IB_REQUIRED] > cn->mana[ST_BARE]) {
             cn.log(0, "You don't have enough mana to use that.\n");
             return -1;
         }
@@ -357,28 +357,28 @@ static int compare_slots(const void *a, const void *b, void *arg)
             break;
 
         case 'h':
-            if (Item(in)->hp[0] > Item(in2)->hp[0]) {
+            if (Item(in)->hp[IB_WORN] > Item(in2)->hp[IB_WORN]) {
                 return -1;
             }
-            if (Item(in)->hp[0] < Item(in2)->hp[0]) {
+            if (Item(in)->hp[IB_WORN] < Item(in2)->hp[IB_WORN]) {
                 return 1;
             }
             break;
 
         case 'e':
-            if (Item(in)->end[0] > Item(in2)->end[0]) {
+            if (Item(in)->end[IB_WORN] > Item(in2)->end[IB_WORN]) {
                 return -1;
             }
-            if (Item(in)->end[0] < Item(in2)->end[0]) {
+            if (Item(in)->end[IB_WORN] < Item(in2)->end[IB_WORN]) {
                 return 1;
             }
             break;
 
         case 'm':
-            if (Item(in)->mana[0] > Item(in2)->mana[0]) {
+            if (Item(in)->mana[IB_WORN] > Item(in2)->mana[IB_WORN]) {
                 return -1;
             }
-            if (Item(in)->mana[0] < Item(in2)->mana[0]) {
+            if (Item(in)->mana[IB_WORN] < Item(in2)->mana[IB_WORN]) {
                 return 1;
             }
             break;

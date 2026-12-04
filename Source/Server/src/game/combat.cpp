@@ -50,7 +50,7 @@ void Character::sense_corpse(Character co, const char *msg) const
     int in;
 
     // Check for unique weapon in hand
-    if ((in = co->worn[WN_RHAND]) && is_unique(in) && cn->skill[SK_SENSE][5] > RANDOM(200)) {
+    if ((in = co->worn[WN_RHAND]) && is_unique(in) && cn->skill[SK_SENSE][ST_TOTAL] > RANDOM(200)) {
         cn.log(0, msg, "a rare weapon");
     }
     // Check for items in inventory
@@ -59,19 +59,19 @@ void Character::sense_corpse(Character co, const char *msg) const
         if (!(it->flags & IF_MAGIC)) {
             continue; // this item havent 'magic' flag
         }
-        if (is_unique(it.nr()) && cn->skill[SK_SENSE][5] > RANDOM(200)) {
+        if (is_unique(it.nr()) && cn->skill[SK_SENSE][ST_TOTAL] > RANDOM(200)) {
             cn.log(0, msg, "a rare weapon");
             continue;
         }
-        if (is_scroll(it.nr()) && cn->skill[SK_SENSE][5] > RANDOM(200)) {
+        if (is_scroll(it.nr()) && cn->skill[SK_SENSE][ST_TOTAL] > RANDOM(200)) {
             cn.log(0, msg, "a magical scroll");
             continue;
         }
-        if (is_potion(it.nr()) && cn->skill[SK_SENSE][5] > RANDOM(200)) {
+        if (is_potion(it.nr()) && cn->skill[SK_SENSE][ST_TOTAL] > RANDOM(200)) {
             cn.log(0, msg, "a magical potion");
             continue;
         }
-        if ((it->placement & 0x00) && cn->skill[SK_SENSE][5] > RANDOM(200)) {
+        if ((it->placement & 0x00) && cn->skill[SK_SENSE][ST_TOTAL] > RANDOM(200)) {
             cn.log(0, msg, " a magical belt");
             continue;
         }
@@ -531,9 +531,9 @@ void Character::die(Character cn) const
         co.reset_status();
 
         if (!co.is_god() && !wimp) {
-            tmp = co->hp[0] / 10;
-            if (co->hp[0] - tmp < 50) {
-                tmp = co->hp[0] - 50;
+            tmp = co->hp[ST_BARE] / 10;
+            if (co->hp[ST_BARE] - tmp < 50) {
+                tmp = co->hp[ST_BARE] - 50;
             }
             if (tmp > 0) {
                 co.log(0, "You lost %d hitpoints permanently.\n", tmp);
@@ -546,9 +546,9 @@ void Character::die(Character cn) const
                 co.log(0, "You would have lost permanent hitpoints, but you're already at the minimum.\n");
             }
 
-            tmp = co->mana[0] / 10;
-            if (co->mana[0] - tmp < 50) {
-                tmp = co->mana[0] - 50;
+            tmp = co->mana[ST_BARE] / 10;
+            if (co->mana[ST_BARE] - tmp < 50) {
+                tmp = co->mana[ST_BARE] - 50;
             }
             if (tmp > 0) {
                 co.log(0, "You lost %d mana permanently.\n", tmp);
@@ -707,11 +707,11 @@ bool Character::can_flee() const
 
     for (m = 0; m < 4; m++) {
         if ((co = cn->enemy[m]) != 0) {
-            per += Character(co)->skill[SK_PERCEPT][5];
+            per += Character(co)->skill[SK_PERCEPT][ST_TOTAL];
         }
     }
 
-    ste = cn->skill[SK_STEALTH][5];
+    ste = cn->skill[SK_STEALTH][ST_TOTAL];
 
     chance = ste * 15 / per;
     if (chance < 0) {
@@ -758,26 +758,26 @@ int Character::fight_skill() const
 
     in = cn->worn[WN_RHAND];
     if (!in) {
-        return max(cn->skill[SK_KARATE][5], cn->skill[SK_HAND][5]);
+        return max(cn->skill[SK_KARATE][ST_TOTAL], cn->skill[SK_HAND][ST_TOTAL]);
     }
 
     if (Item(in)->flags & IF_WP_SWORD) {
-        return cn->skill[SK_SWORD][5];
+        return cn->skill[SK_SWORD][ST_TOTAL];
     }
     if (Item(in)->flags & IF_WP_DAGGER) {
-        return cn->skill[SK_DAGGER][5];
+        return cn->skill[SK_DAGGER][ST_TOTAL];
     }
     if (Item(in)->flags & IF_WP_AXE) {
-        return cn->skill[SK_AXE][5];
+        return cn->skill[SK_AXE][ST_TOTAL];
     }
     if (Item(in)->flags & IF_WP_STAFF) {
-        return cn->skill[SK_STAFF][5];
+        return cn->skill[SK_STAFF][ST_TOTAL];
     }
     if (Item(in)->flags & IF_WP_TWOHAND) {
-        return cn->skill[SK_TWOHAND][5];
+        return cn->skill[SK_TWOHAND][ST_TOTAL];
     }
 
-    return max(cn->skill[SK_KARATE][5], cn->skill[SK_HAND][5]);
+    return max(cn->skill[SK_KARATE][ST_TOTAL], cn->skill[SK_HAND][ST_TOTAL]);
 }
 
 void Character::give_exp(int p, int gflag, int rank) const
@@ -960,7 +960,7 @@ int Character::hurt(Character cn, int dam, int type) const
     }
 
     if (co->a_hp - dam < 500 && co->luck >= 100 && !(mf & MF_ARENA) && RANDOM(10000) < 5000 + co->luck) {
-        co->a_hp = co->hp[5] * 500;
+        co->a_hp = co->hp[ST_TOTAL] * 500;
         co->luck /= 2;
         co.log(0, "A god reached down and saved you from the killing blow. You must have done the gods a favor "
                   "sometime in the past!\n");
@@ -999,7 +999,7 @@ int Character::hurt(Character cn, int dam, int type) const
             tmp = co.score();
             rank = co.rank();
 
-            if (!co->skill[SK_MEDIT][0]) {
+            if (!co->skill[SK_MEDIT][ST_BARE]) {
                 for (auto [slot, it] : co.spells()) {
                     if (it->temp == SK_PROTECT || it->temp == SK_ENHANCE || it->temp == SK_BLESS) {
                         tmp += tmp / 5;
@@ -1162,8 +1162,8 @@ void Character::attack(Character co, int surround) const
 
     if (hit) {
         dam = cn->weapon + RANDOM(6) + 1;
-        if (cn->attrib[AT_STREN][5] > 3) {
-            dam += RANDOM(cn->attrib[AT_STREN][5] / 2);
+        if (cn->attrib[AT_STREN][ST_TOTAL] > 3) {
+            dam += RANDOM(cn->attrib[AT_STREN][ST_TOTAL] / 2);
         }
         if (die == 2) {
             dam += RANDOM(6) + 1;
@@ -1187,25 +1187,25 @@ void Character::attack(Character co, int surround) const
             game().map.area_sound(co, Character(), co->x, co->y, cn->sound + 4);
             co.play_sound(cn->sound + 4, -150, 0);
         }
-        if (surround && cn->skill[SK_SURROUND][0]) {
+        if (surround && cn->skill[SK_SURROUND][ST_BARE]) {
             m = XY2M(cn->x, cn->y);
             if ((co = Character((int)Tile(m + 1)->ch)) && co->attack_cn == cn.nr()) {
-                if (cn->skill[SK_SURROUND][5] + RANDOM(20) > co.fight_skill()) {
+                if (cn->skill[SK_SURROUND][ST_TOTAL] + RANDOM(20) > co.fight_skill()) {
                     co.hurt(cn, odam - odam / 4, 0);
                 }
             }
             if ((co = Character((int)Tile(m - 1)->ch)) && co->attack_cn == cn.nr()) {
-                if (cn->skill[SK_SURROUND][5] + RANDOM(20) > co.fight_skill()) {
+                if (cn->skill[SK_SURROUND][ST_TOTAL] + RANDOM(20) > co.fight_skill()) {
                     co.hurt(cn, odam - odam / 4, 0);
                 }
             }
             if ((co = Character((int)Tile(m + MAPX)->ch)) && co->attack_cn == cn.nr()) {
-                if (cn->skill[SK_SURROUND][5] + RANDOM(20) > co.fight_skill()) {
+                if (cn->skill[SK_SURROUND][ST_TOTAL] + RANDOM(20) > co.fight_skill()) {
                     co.hurt(cn, odam - odam / 4, 0);
                 }
             }
             if ((co = Character((int)Tile(m - MAPX)->ch)) && co->attack_cn == cn.nr()) {
-                if (cn->skill[SK_SURROUND][5] + RANDOM(20) > co.fight_skill()) {
+                if (cn->skill[SK_SURROUND][ST_TOTAL] + RANDOM(20) > co.fight_skill()) {
                     co.hurt(cn, odam - odam / 4, 0);
                 }
             }
@@ -1396,9 +1396,9 @@ void Character::check_new_level() const
             Character(n).shout(message);
         }
 
-        cn->hp[1] = hp * rank;
-        cn->end[1] = end * rank;
-        cn->mana[1] = mana * rank;
+        cn->hp[ST_PRESET] = hp * rank;
+        cn->end[ST_PRESET] = end * rank;
+        cn->mana[ST_PRESET] = mana * rank;
 
         cn.update();
     }

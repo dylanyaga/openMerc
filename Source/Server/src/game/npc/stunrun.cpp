@@ -236,7 +236,7 @@ int StunrunBrain::high(Character npc) const
                 seen[maxseen].dist = npc.distance_to(Character(co));
                 seen[maxseen].is_friend = 1;
                 seen[maxseen].stun = 0;
-                seen[maxseen].help = (Character(co)->a_hp < Character(co)->hp[5] * 400);
+                seen[maxseen].help = (Character(co)->a_hp < Character(co)->hp[ST_TOTAL] * 400);
                 help = max(seen[maxseen].help, help);
                 maxseen++;
             } else {
@@ -244,7 +244,8 @@ int StunrunBrain::high(Character npc) const
                 seen[maxseen].dist = npc.distance_to(Character(co));
                 seen[maxseen].is_friend = 0;
                 if (!npc_is_stunned(Character(co))) {
-                    seen[maxseen].stun = (npc->skill[SK_STUN][5] * 12 > Character(co)->skill[SK_RESIST][5] * 10);
+                    seen[maxseen].stun =
+                            (npc->skill[SK_STUN][ST_TOTAL] * 12 > Character(co)->skill[SK_RESIST][ST_TOTAL] * 10);
                 } else {
                     seen[maxseen].stun = 0;
                 }
@@ -304,7 +305,7 @@ int StunrunBrain::high(Character npc) const
             seen[maxseen].co = co;
             seen[maxseen].dist = npc.distance_to(Character(co));
             seen[maxseen].is_friend = 0;
-            seen[maxseen].stun = (npc->skill[SK_STUN][5] * 12 > Character(co)->skill[SK_RESIST][5] * 10);
+            seen[maxseen].stun = (npc->skill[SK_STUN][ST_TOTAL] * 12 > Character(co)->skill[SK_RESIST][ST_TOTAL] * 10);
             if (seen[maxseen].stun) {
                 seen[maxseen].stun += 5;
             } else {
@@ -316,7 +317,7 @@ int StunrunBrain::high(Character npc) const
         }
     }
 
-    if (npc->a_mana < npc->mana[5] * 125) {
+    if (npc->a_mana < npc->mana[ST_TOTAL] * 125) {
         stun -= 3;
         help -= 3;
         flee++;
@@ -336,11 +337,11 @@ int StunrunBrain::high(Character npc) const
     npc->misc_action = 0;
     npc->cerrno = 0;
 
-    if (npc->a_hp < npc->hp[5] * 666) {
+    if (npc->a_hp < npc->hp[ST_TOTAL] * 666) {
         flee += 5;
     }
 
-    if (!done && npc->a_hp < npc->hp[5] * 666) {
+    if (!done && npc->a_hp < npc->hp[ST_TOTAL] * 666) {
         done = npc.try_spell(npc, SK_HEAL);
     }
 
@@ -565,14 +566,14 @@ int StunrunBrain::high(Character npc) const
         for (m = n = tmp = 0; n < maxseen; n++) {
             if (seen[n].help > tmp || (seen[n].help && seen[n].help == tmp && seen[n].dist < seen[m].dist)) {
                 if (!npc_is_blessed(Character(seen[n].co)) ||
-                    Character(seen[n].co)->a_hp < Character(seen[n].co)->hp[5] * 400) {
+                    Character(seen[n].co)->a_hp < Character(seen[n].co)->hp[ST_TOTAL] * 400) {
                     tmp = seen[n].help;
                     m = n;
                 }
             }
         }
         if (tmp > 0) {
-            if (Character(seen[m].co)->a_hp < Character(seen[m].co)->hp[5] * 400) {
+            if (Character(seen[m].co)->a_hp < Character(seen[m].co)->hp[ST_TOTAL] * 400) {
                 done = npc.try_spell(Character(seen[m].co), SK_HEAL);
             }
             if (!done) {

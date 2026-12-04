@@ -254,20 +254,20 @@ void Character::look_at(Character co, int godflag, int autoflag, int lootflag) c
     put_u16(buf + 3, co->sprite);
     put_u32(buf + 5, co->points_tot);
     if (p > 75) {
-        hp_diff = co->hp[5] / 2 - RANDOM(co->hp[5] + 1);
-        end_diff = co->end[5] / 2 - RANDOM(co->end[5] + 1);
-        mana_diff = co->mana[5] / 2 - RANDOM(co->mana[5] + 1);
+        hp_diff = co->hp[ST_TOTAL] / 2 - RANDOM(co->hp[ST_TOTAL] + 1);
+        end_diff = co->end[ST_TOTAL] / 2 - RANDOM(co->end[ST_TOTAL] + 1);
+        mana_diff = co->mana[ST_TOTAL] / 2 - RANDOM(co->mana[ST_TOTAL] + 1);
     }
-    put_u32(buf + 9, co->hp[5] + hp_diff);
+    put_u32(buf + 9, co->hp[ST_TOTAL] + hp_diff);
     xsend(nr, (unsigned char *)buf, 16);
 
     buf[0] = SV_LOOK3;
-    put_u16(buf + 1, co->end[5] + end_diff);
+    put_u16(buf + 1, co->end[ST_TOTAL] + end_diff);
     put_u16(buf + 3, (co->a_hp + 500) / 1000 + hp_diff);
     put_u16(buf + 5, (co->a_end + 500) / 1000 + end_diff);
     put_u16(buf + 7, co.nr());
     put_u16(buf + 9, (unsigned short)co.identity());
-    put_u16(buf + 11, co->mana[5] + mana_diff);
+    put_u16(buf + 11, co->mana[ST_TOTAL] + mana_diff);
     put_u16(buf + 13, (co->a_mana + 500) / 1000 + mana_diff);
 
     xsend(nr, (unsigned char *)buf, 16);

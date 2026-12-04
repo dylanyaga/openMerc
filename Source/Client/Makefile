@@ -359,7 +359,7 @@ endif
 # file:line; the run itself doesn't symbolize: a job symbolizing a report
 # under load was caught by the hang alarm mid-report and deadlocked).
 FUZZ_DIR      = build/obj/fuzz
-FUZZ_SAN      = -fsanitize=address,undefined -fno-sanitize=alignment -fno-omit-frame-pointer
+FUZZ_SAN      = -fsanitize=address,undefined -fno-omit-frame-pointer
 FUZZ_OBJS     = $(filter-out $(BUILD)/platform/net_posix.o $(BUILD)/platform/sys_posix.o,$(OBJS))
 FUZZ_TIME    ?= 600
 FUZZ_JOBS    ?= 8

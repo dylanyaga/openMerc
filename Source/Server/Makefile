@@ -276,7 +276,7 @@ include $(wildcard $(DEPFILES))
 # the unit tests. pattern-bin: locals filled with a pattern instead of zeros:
 # its golden hashes differ from the reference where an uninitialised local
 # reaches the world or a client.
-SAN_CXXFLAGS = -fsanitize=address,undefined -fsanitize=bounds-strict -fno-sanitize=alignment -fsanitize-recover=undefined,bounds-strict \
+SAN_CXXFLAGS = -fsanitize=address,undefined -fsanitize=bounds-strict -fsanitize-recover=undefined,bounds-strict \
 	-fno-omit-frame-pointer -DMERC_CHECKED -ftrivial-auto-var-init=zero
 SAN_LDFLAGS = -fsanitize=address,undefined
 san-bin:
@@ -299,7 +299,7 @@ pattern-bin:
 # line: the run itself doesn't symbolize, since a job symbolizing a report
 # under load can be caught by the hang alarm mid-report and deadlock).
 FUZZ_OBJ     = $(OBJDIR)/fuzz
-FUZZ_SAN     = -fsanitize=address,undefined -fno-sanitize=alignment -fno-omit-frame-pointer
+FUZZ_SAN     = -fsanitize=address,undefined -fno-omit-frame-pointer
 FUZZ_CXXFLAGS = -fsanitize=fuzzer-no-link $(FUZZ_SAN) -DMERC_CHECKED
 FUZZ_TARGETS = client login
 FUZZ_TARGET ?= client

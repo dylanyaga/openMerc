@@ -235,3 +235,15 @@ TEST_CASE("protocol: an SV_EXIT at login with an unknown reason says so")
     CHECK(so_login(p.b) == -1);
     CHECK(std::string(last_status) == "STATUS: Server demands exit:\nServer is being shutdown.");
 }
+
+TEST_CASE("protocol: SV_TICK keeps the tick counter inside speedtab's 20 columns")
+{
+    /* ctick indexes speedtab[speed][ctick]; the server counts 0..19 */
+    const int cases[][2] = {{0, 0}, {19, 19}, {20, 0}, {255, 0}};
+    for (const auto &c : cases) {
+        Packet p(SV_TICK);
+        p.b[1] = (unsigned char)c[0];
+        CHECK(sv_cmd(p.b) == 2);
+        CHECK(ctick == c[1]);
+    }
+}

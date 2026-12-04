@@ -677,6 +677,9 @@ void sv_tick(unsigned char *buf)
 {
     DEBUG2("SV TICK");
     ctick = *(unsigned char *)(buf + 1);
+    if (ctick > 19) { /* the column of engine.c's speedtab (the server counts 0..19) */
+        ctick = 0;
+    }
 }
 
 void sv_log(unsigned char *buf, int font)

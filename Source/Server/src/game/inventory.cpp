@@ -311,8 +311,9 @@ static int compare_slots(const void *a, const void *b, void *arg)
     int in, in2;
     const char *o;
 
-    in = *((int *)a);
-    in2 = *((int *)b);
+    /* the slots of the packed character record: not 4-byte aligned */
+    memcpy(&in, a, sizeof(in));
+    memcpy(&in2, b, sizeof(in2));
 
     if (!in && !in2) {
         return 0;

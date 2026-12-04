@@ -1958,10 +1958,13 @@ int GenericBrain::loot_grave(Character npc, int in)
 
 int GenericBrain::searched_grave(Character npc, int in)
 {
-    int n;
+    int n, seen;
 
+    /* the graves searched, as ints in text[9]: read with memcpy, the slot
+       isn't aligned for an int */
     for (n = 0; n < 160; n += sizeof(int)) {
-        if (*(int *)(npc->text[9] + n) == in) {
+        memcpy(&seen, npc->text[9] + n, sizeof(seen));
+        if (seen == in) {
             return 1;
         }
     }
@@ -1973,7 +1976,7 @@ void GenericBrain::remember_grave(Character npc, int in)
 {
     memmove(npc->text[9] + sizeof(int), npc->text[9], sizeof(npc->text[9]) - sizeof(int));
 
-    *(int *)(npc->text[9]) = in;
+    memcpy(npc->text[9], &in, sizeof(in));
 }
 
 int GenericBrain::find_grave(Character npc)

@@ -29,36 +29,12 @@ static void to_client(Connection &c, unsigned char *buf, int len)
     c.queue(buf, len);
 }
 
+/* the helpers below compared and copied 4 bytes at a time through cast
+   pointers, misaligned where a and b were (undefined behaviour, though
+   x86 doesn't mind); the library calls do the same work, aligned or not */
 static inline unsigned int _mcmp(const unsigned char *a, const unsigned char *b, unsigned int len)
 {
-    // align a
-    while (len > 0 && ((uintptr_t)(a) & 3)) {
-        if (*a != *b) {
-            return 1;
-        }
-        a++;
-        b++;
-        len--;
-    }
-    // compare as much as possible with 32 bit cmds
-    while (len > 3) {
-        if (*(const uint32_t *)a != *(const uint32_t *)b) {
-            return 1;
-        }
-        a += 4;
-        b += 4;
-        len -= 4;
-    }
-    // compare remaining 0-3 bytes
-    while (len > 0) {
-        if (*a != *b) {
-            return 1;
-        }
-        a++;
-        b++;
-        len--;
-    }
-    return 0;
+    return memcmp(a, b, len) != 0;
 }
 
 // some magic to avoid a lot of casts
@@ -69,36 +45,10 @@ static inline unsigned int mcmp(const void *a, const void *b, unsigned int len)
 
 static inline void *_fdiff(unsigned char *a, unsigned char *b, unsigned int len)
 {
-    // align a
-    while (len > 0 && ((uintptr_t)(a) & 3)) {
-        if (*a != *b) {
-            return a;
+    for (unsigned int n = 0; n < len; n++) {
+        if (a[n] != b[n]) {
+            return a + n;
         }
-        a++;
-        b++;
-        len--;
-    }
-    // compare as much as possible with 32 bit cmds
-    while (len > 3) {
-        if (*(uint32_t *)a != *(uint32_t *)b) {
-            while (*a == *b) {
-                a++;
-                b++;
-            }
-            return a;
-        }
-        a += 4;
-        b += 4;
-        len -= 4;
-    }
-    // compare remaining 0-3 bytes
-    while (len > 0) {
-        if (*a != *b) {
-            return a;
-        }
-        a++;
-        b++;
-        len--;
     }
     return 0;
 }
@@ -111,27 +61,7 @@ static inline void *fdiff(void *a, void *b, unsigned int len)
 
 static inline unsigned int _mcpy(unsigned char *a, const unsigned char *b, unsigned int len)
 {
-    // align a
-    while (len > 0 && ((uintptr_t)(a) & 3)) {
-        *a = *b;
-        a++;
-        b++;
-        len--;
-    }
-    // compare as much as possible with 32 bit cmds
-    while (len > 3) {
-        *(uint32_t *)a = *(const uint32_t *)b;
-        a += 4;
-        b += 4;
-        len -= 4;
-    }
-    // compare remaining 0-3 bytes
-    while (len > 0) {
-        *a = *b;
-        a++;
-        b++;
-        len--;
-    }
+    memcpy(a, b, len);
     return 0;
 }
 
@@ -146,7 +76,7 @@ static void change_stat(Connection &c, unsigned char *a, unsigned char *b, unsig
     unsigned char buf[16] = {};
 
     //if (a[0]!=b[0] || a[1]!=b[1] || a[2]!=b[2] || a[3]!=b[3] || a[4]!=b[4] || a[5]!=b[5]) {
-    if (*(uint32_t *)a != *(uint32_t *)b || *(unsigned short *)(a + 4) != *(unsigned short *)(b + 4)) {
+    if (memcmp(a, b, 6)) {
         buf[0] = code;
         buf[1] = n;
 

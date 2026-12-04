@@ -347,6 +347,42 @@ check-screens record-screens:
 	$(MAKE) PLATFORM=linux $@
 endif
 
+# ---------------------------------------------------------------- fuzzing
+# make fuzz: libFuzzer over what the server sends (tests/fuzz/fuzz_packets.c):
+# the client built with clang, ASan + UBSan into build/obj/fuzz (never into
+# build/linux), exit() turned into a jump back to the harness, platform_sdl's
+# main() renamed (libFuzzer has its own); the graphics come from build/linux.
+# Runs FUZZ_TIME seconds on FUZZ_JOBS processes; seeds from the ticks of
+# FUZZ_CAPTURE (default the screen replay's session); the corpus grows in
+# build/obj/fuzz/corpus, crashes land in build/obj/fuzz/crash/ (replay one:
+# build/obj/fuzz/fuzz_packets FILE, from build/obj/fuzz).
+FUZZ_DIR      = build/obj/fuzz
+FUZZ_SAN      = -fsanitize=address,undefined -fno-sanitize=alignment -fno-omit-frame-pointer
+FUZZ_OBJS     = $(filter-out $(BUILD)/platform/net_posix.o $(BUILD)/platform/sys_posix.o,$(OBJS))
+FUZZ_TIME    ?= 600
+FUZZ_JOBS    ?= 8
+FUZZ_CAPTURE ?= tests/screens/capture.bin
+.PHONY: fuzz fuzz-bin
+ifeq ($(PLATFORM),linux)
+fuzz-bin: package
+	$(MAKE) $(FUZZ_DIR)/fuzz_packets BUILD=$(FUZZ_DIR) PKG=$(FUZZ_DIR)/pkg CC=clang FUZZ_BUILD=1 \
+		EXTRA_CFLAGS="-fsanitize=fuzzer-no-link $(FUZZ_SAN) -Dexit=fuzz_exit"
+ifdef FUZZ_BUILD
+$(BUILD)/platform/platform_sdl.o: CFLAGS += -Dmain=client_sdl_main
+endif
+$(FUZZ_DIR)/fuzz_packets: tests/fuzz/fuzz_packets.c $(FUZZ_OBJS) $(LIBPNG) $(LIBZ)
+	$(CC) $(CFLAGS) -fsanitize=fuzzer -DMERC_CLIENT_DIR='"$(CURDIR)"' -o $@ $< $(FUZZ_OBJS) $(LIBPNG) $(LIBZ) $(LIBS)
+fuzz: fuzz-bin
+	@mkdir -p $(FUZZ_DIR)/corpus $(FUZZ_DIR)/crash
+	python3 tests/fuzz/make_seeds.py $(FUZZ_CAPTURE) $(FUZZ_DIR)/seeds
+	cd $(FUZZ_DIR) && UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 ASAN_OPTIONS=detect_leaks=0 \
+		./fuzz_packets -fork=$(FUZZ_JOBS) -ignore_crashes=1 -max_len=4096 -rss_limit_mb=4096 \
+		-max_total_time=$(FUZZ_TIME) -timeout=10 -artifact_prefix=crash/ corpus seeds
+else
+fuzz fuzz-bin:
+	$(MAKE) PLATFORM=linux $@
+endif
+
 $(TEST_DIR)/run-tests: tests/test_client.cpp $(TEST_DIR)/options.o $(TEST_DIR)/cmdline.o $(HEADERS)
 	@mkdir -p $(TEST_DIR)
 	g++ -std=gnu++20 -O1 -g -Wall -Isrc -I../third_party/doctest -o $@ tests/test_client.cpp $(TEST_DIR)/options.o $(TEST_DIR)/cmdline.o

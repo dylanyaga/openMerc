@@ -145,3 +145,13 @@ in the classic layout and the modern one at 1920x1080 and 1366x768, with every d
 compared to a reference. Renderer and layout changes that must not change
 the picture are proven with it; `make record-screens` records a deliberate change.
 
+
+`make fuzz` (Linux, needs clang; not part of `make test`) runs libFuzzer over what the server
+sends (`tests/fuzz/fuzz_packets.c`): each input is parsed as one tick by the client's own
+packet code and drawn, in a build with AddressSanitizer and UndefinedBehaviorSanitizer
+(`build/obj/fuzz`, never `build/linux`). `FUZZ_TIME` (seconds, default 600) and `FUZZ_JOBS`
+(default 8) set the run; the seeds are the ticks of the screen replay's session
+(`tests/fuzz/make_seeds.py`; `FUZZ_CAPTURE=` takes another capture) plus one packet per command
+byte. Crashes and hangs land in `build/obj/fuzz/crash/`; `cd build/obj/fuzz && ./fuzz_packets FILE`
+replays one. The harness stubs the network and the machine ID, so a run touches nothing outside
+`build/obj/fuzz`.

@@ -29,7 +29,6 @@
 #include "app/game.h"
 #include "app/game_log.h"
 #include "core/helper.h"
-#include "game/god/god.h"
 #include "game/do.h"
 
 /* whether other ignores us: its ignore list (unless flag is set) or its
@@ -326,7 +325,9 @@ void Character::say(char *text) const
     }
 
     if (m == 4) {
-        god_slap(Character(0), cn);
+        if (cn.active() && !cn.is_god()) { /* what #slap's checks let through */
+            cn.slap(Character());
+        }
         chlog(cn.nr(), "Punished for trying to fake another character");
     }
     if (cn->flags & (CF_PLAYER | CF_USURP)) {

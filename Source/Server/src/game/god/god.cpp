@@ -1802,22 +1802,7 @@ void god_slap(Character cn, Character co)
         return;
     }
 
-    if (co->a_hp > 10000) {
-        co->a_hp -= 5000;
-    }
-    if (co->a_end > 10000) {
-        co->a_end -= 5000;
-    }
-    if (co->a_mana > 10000) {
-        co->a_mana -= 5000;
-    }
-
-    if (cn) {
-        cn.log(1, "Slapped %s.\n", co->reference);
-    }
-    co.log(0, "A god reaches down and slaps you in the face.\n");
-    game().map.area_log(cn, co, co->x, co->y, 1, "A god reaches down and slaps %s in the face.\n", co->reference);
-    chlog(cn.nr(), "IMP: slapped %s (%d)", co->name, co.nr());
+    co.slap(cn);
 }
 
 void god_spritechange(Character cn, Character co, int sprite)

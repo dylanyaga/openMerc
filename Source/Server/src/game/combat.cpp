@@ -227,6 +227,32 @@ static const char *get_class_name(int nr)
     return npc_class[nr].name;
 }
 
+/* a god's slap: -5000 hit points, endurance and mana (each only above
+   10000), told to the target, the bystanders and the god (by; none for
+   the punishment of a faked "Name: \"" line) */
+void Character::slap(Character by) const
+{
+    Character co = *this;
+    Character cn = by;
+
+    if (co->a_hp > 10000) {
+        co->a_hp -= 5000;
+    }
+    if (co->a_end > 10000) {
+        co->a_end -= 5000;
+    }
+    if (co->a_mana > 10000) {
+        co->a_mana -= 5000;
+    }
+
+    if (cn) {
+        cn.log(1, "Slapped %s.\n", co->reference);
+    }
+    co.log(0, "A god reaches down and slaps you in the face.\n");
+    game().map.area_log(cn, co, co->x, co->y, 1, "A god reaches down and slaps %s in the face.\n", co->reference);
+    chlog(cn.nr(), "IMP: slapped %s (%d)", co->name, co.nr());
+}
+
 void Character::die(Character cn) const
 {
     Character co = *this;

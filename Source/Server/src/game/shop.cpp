@@ -172,7 +172,7 @@ void Shop::trade(Character cn, int nr) const
                     cn.log(1, "%s:\n", Item(in)->name);
                     cn.log(1, "%s\n", Item(in)->description);
                 }
-            } else if (nr < SLOT_GOLD) { /* legacy quirk: so the hand's slot reads worn[MAXWORN] */
+            } else if (nr < SLOT_HAND) {
                 if ((co->flags & CF_BODY) && (in = co->worn[nr - MAXINV]) != 0) {
                     cn.log(1, "%s:\n", Item(in)->name);
                     cn.log(1, "%s\n", Item(in)->description);

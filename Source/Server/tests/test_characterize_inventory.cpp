@@ -474,7 +474,7 @@ TEST_CASE("rules: shops: selling, buying, barter prices, merchants' gold, a full
             d.add(Shop::barter(Character(pa), opr, 1));
         }
     }
-    CHECK(d.h == 17352493721765663591ULL);
+    CHECK(d.h == 17331216343778478053ULL);
 }
 
 TEST_CASE("rules: the depot: depositing, taking, looking, the rent and the bank's forced sales")
@@ -877,4 +877,28 @@ TEST_CASE("rules: the gods' views of a player's depot, inventory and equipment, 
         forget_made_up(pb);
     });
     CHECK(d.h == 14200526119196803544ULL);
+}
+
+TEST_CASE("rules: looking at a corpse's hand slot describes what it holds")
+{
+    /* the loot window's hand slot (60, looked at as 62 + 60) fell into the
+       worn-slots branch and described worn[20], which is spell[0] */
+    OpenWorld w;
+    game().item_pool.init();
+    const int litan = 1344, corpse = 100;
+    Listener ear(MAXPLAYER - 1);
+    ear.attach(litan);
+    ear.c.state = LoginState::normal;
+    world.chars[corpse].flags |= CF_BODY;
+    world.chars[corpse].x = world.chars[litan].x + 1;
+    world.chars[corpse].y = world.chars[litan].y;
+    world.chars[corpse].citem = Item::create(IT_HEALPOTION).nr();
+    world.chars[corpse].spell[0] = Item::create(IT_MANAPOTION).nr();
+    REQUIRE(v(world.chars[corpse].citem));
+    REQUIRE(v(world.chars[corpse].spell[0]));
+
+    Shop(Character(corpse)).trade(Character(litan), 62 + 60);
+    std::string told = ear.text();
+    CHECK(told.find(world.items[world.chars[corpse].citem].name) != std::string::npos);
+    CHECK(told.find(world.items[world.chars[corpse].spell[0]].name) == std::string::npos);
 }

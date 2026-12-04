@@ -1402,7 +1402,9 @@ void eng_display(int init) // optimize me!!!!!
     ui_draw_frame();
 
     if (init) {
-        xmap[mapy + mapx * 1024] = 0xffff;
+        if (mapx < 1024 && mapy < 1024) { /* the middle tile's position comes from SV_SETORIGIN */
+            xmap[mapy + mapx * 1024] = 0xffff;
+        }
 
         mapx -= 64;
         if (mapx < 0) {

@@ -28,6 +28,8 @@
 #   stat                a stat's part by number: "skill[n][5]", "c->hp[0]" (use
 #                       ST_BARE..ST_TOTAL on characters, IB_WORN/IB_ACTIVE/
 #                       IB_REQUIRED on items: core/data.h)
+#   fx                  an effect where a character stands, by hand:
+#                       "fx_add_effect(FX_X, 0, c->x, c->y, 0)" (use c.show_effect(FX_X))
 # Only src/ is counted (not tests/, not third_party).
 #
 # The end state (2026-11-29): raw record access is left only where it belongs
@@ -42,7 +44,7 @@ REF=tests/oo_ratchet.txt
 
 count() {
 	local f=$1
-	local chars items map player intcn global static flags xy loops stat
+	local chars items map player intcn global static flags xy loops stat fx
 	chars=$(grep -oE 'world\.(chars|char_templates)\[' "$f" | wc -l)
 	items=$(grep -oE 'world\.(items|item_templates)\[' "$f" | wc -l)
 	map=$(grep -oE 'world\.map\[' "$f" | wc -l)
@@ -54,7 +56,8 @@ count() {
 	xy=$(grep -oE '(->|\.)x \+ [^;]*(->|\.)y \* MAPX' "$f" | wc -l)
 	loops=$(grep -oE 'for \(\w+ = 1; \w+ < (MAXCHARS|MAXITEM)\b|for \(\w+ = 0; \w+ < (MAXINV|MAXWORN|MAXSPELL);' "$f" | wc -l)
 	stat=$(grep -oE '(skill|attrib)\[[^]]+\]\[[0-5]\]|(->|\.)(hp|end|mana)\[[0-5]\]' "$f" | wc -l)
-	for k in chars items map player intcn global static flags xy loops stat; do
+	fx=$(grep -oE 'fx_add_effect\(FX_\w+, 0, \w+->x, \w+->y, 0\)' "$f" | wc -l)
+	for k in chars items map player intcn global static flags xy loops stat fx; do
 		local v=${!k}
 		[ "$v" = 0 ] || echo "$f $k $v"
 	done

@@ -178,7 +178,7 @@ void do_become_purple(Character cn)
 
         chlog(cn.nr(), "Converted to purple.");
 
-        fx_add_effect(FX_EVILMAGIC, 0, cn->x, cn->y, 0);
+        cn.show_effect(FX_EVILMAGIC);
     } else {
         cn.log(0, "Hmm. Nothing happened.\n");
     }
@@ -212,7 +212,7 @@ void do_become_skua(Character cn)
         cn->temple_x = 512;
         cn->temple_y = 512;
         chlog(cn.nr(), "Converted to skua. (%u days elapsed)", days);
-        fx_add_effect(FX_EVILMAGIC, 0, cn->x, cn->y, 0);
+        cn.show_effect(FX_EVILMAGIC);
     }
 }
 

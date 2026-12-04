@@ -286,7 +286,7 @@ int GenericBrain::gotattack(Character npc, Character attacker, int dam)
         (strcmp(npc->name, "Peacekeeper") || npc->a_hp < npc->hp[ST_TOTAL] * 500) &&
         npc.data(NPD_GODCALL) < globals()->ticker) {
         npc.speak("Skua! Protect the innocent! Send me a Peacekeeper!");
-        fx_add_effect(FX_GOODMAGIC, 0, npc->x, npc->y, 0);
+        npc.show_effect(FX_GOODMAGIC);
         npc.set_data(NPD_GODCALL, globals()->ticker + TICKS * 60 * 1);
 
         Character keeper = Character::create(CT_PEACEKEEPER, 1);
@@ -319,7 +319,7 @@ int GenericBrain::gotattack(Character npc, Character attacker, int dam)
         npc.speak("Skua! Help me!");
         npc.set_data(NPD_GODCALL, globals()->ticker + TICKS * 60 * 2);
         npc->a_mana = npc->mana[ST_TOTAL] * 1000;
-        fx_add_effect(FX_GOODMAGIC, 0, npc->x, npc->y, 0);
+        npc.show_effect(FX_GOODMAGIC);
     }
 
     if (npc.data(NPD_SHOUTCODE) &&
@@ -1225,7 +1225,7 @@ int GenericBrain::quaff_potion(Character npc, int itemp, int stemp)
 void Character::die_as_companion() const
 {
     Character cn = *this;
-    fx_add_effect(FX_CASTERMAGIC, 0, cn->x, cn->y, 0);
+    cn.show_effect(FX_CASTERMAGIC);
     cn.destroy_items();
     cn->gold = 0;
     cn.die(Character());
@@ -1699,7 +1699,7 @@ int GenericBrain::relight_candle(Character npc, int in)
     }
 
     fx_add_effect(FX_GOODMAGIC, 0, candle->x, candle->y, 0);
-    fx_add_effect(FX_CASTERMAGIC, 0, npc->x, npc->y, 0);
+    npc.show_effect(FX_CASTERMAGIC);
 
     npc.speak("Shirak ishagur gorweran dulak!");
 
@@ -2411,9 +2411,9 @@ void GenericBrain::shiva_summons(Character npc)
                         Character(co)->used = USE_EMPTY;
                         break;
                     }
-                    fx_add_effect(FX_GOODMAGIC, 0, Character(co)->x, Character(co)->y, 0);
+                    Character(co).show_effect(FX_GOODMAGIC);
                 }
-                fx_add_effect(FX_CASTERMAGIC, 0, npc->x, npc->y, 0);
+                npc.show_effect(FX_CASTERMAGIC);
                 npc.speak("Khuzak gurawin duskar!");
                 npc->a_mana -= n * 100 * 1000;
                 chlog(npc.nr(), "created %d new monsters", n);

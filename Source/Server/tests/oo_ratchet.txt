@@ -30,6 +30,7 @@ src/game/items/item_tick.cpp loops 5
 src/game/look.cpp loops 3
 src/game/npc/driver.cpp static 1
 src/game/npc/driver.cpp loops 4
+src/game/npc/driver.cpp fx 1
 src/game/npc/stunrun.cpp loops 2
 src/game/placement.cpp loops 3
 src/game/populate.cpp static 7

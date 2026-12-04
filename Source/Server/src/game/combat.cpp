@@ -303,7 +303,7 @@ void Character::die(Character cn) const
                 cn->data[CHD_PURPLEASKED] = globals()->ticker;
                 cn.log(0, "So, you want to be a player killer, right?\n");
                 cn.log(0, "To join the purple one and be a killer, type #purple now.\n");
-                fx_add_effect(FX_GOODMAGIC, 0, cn->x, cn->y, 0);
+                cn.show_effect(FX_GOODMAGIC);
             }
         }
 
@@ -966,9 +966,9 @@ int Character::hurt(Character cn, int dam, int type) const
                   "sometime in the past!\n");
         game().map.area_log(co, Character(), co->x, co->y, 0,
                             "A god reached down and saved %s from the killing blow.\n", co->reference);
-        fx_add_effect(FX_GOODMAGIC, 0, co->x, co->y, 0);
+        co.show_effect(FX_GOODMAGIC);
         co.transfer_to(co->temple_x, co->temple_y);
-        fx_add_effect(FX_GOODMAGIC, 0, co->x, co->y, 0);
+        co.show_effect(FX_GOODMAGIC);
 
         chlog(co.nr(), "Saved by the Gods (new luck=%d)", co->luck);
         co->data[CHD_SAVED]++;

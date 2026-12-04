@@ -369,7 +369,7 @@ int FloorPortalKind::step(Character c, Item it) const
         // target occupied: fail silently
         return -1;
     }
-    fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+    c.show_effect(FX_GOODMAGIC);
     game().map.remove(c);
 
     /* mostly copied from game().map.place(Character()) */
@@ -385,7 +385,7 @@ int FloorPortalKind::step(Character c, Item it) const
     c->y = m3 / MAPX;
     game().map.area_notify(c, Character(), c->x, c->y, NT_SEE, c.nr(), 0, 0, 0);
 
-    fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+    c.show_effect(FX_GOODMAGIC);
     return 2; // TELEPORT_SUCCESS
 }
 

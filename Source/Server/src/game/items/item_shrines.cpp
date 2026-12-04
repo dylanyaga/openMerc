@@ -124,7 +124,7 @@ int ShrineKind::use(Character c, Item it) const
         if (c->a_mana < c->mana[ST_TOTAL] * 1000) {
             c->a_mana = c->mana[ST_TOTAL] * 1000;
             c.log(0, "You feel the hand of the Goddess of Magic touch your mind.\n");
-            fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+            c.show_effect(FX_GOODMAGIC);
         }
 
         if (val >= rank * 64) {
@@ -201,7 +201,7 @@ int KillUndeadKind::use(Character c, Item it) const
         return 0;
     }
 
-    fx_add_effect(FX_CASTERMAGIC, 0, c->x, c->y, 0);
+    c.show_effect(FX_CASTERMAGIC);
 
     for (y = c->y - 8; y < c->y + 8; y++) {
         if (y < 1 || y >= MAPY) {
@@ -214,7 +214,7 @@ int KillUndeadKind::use(Character c, Item it) const
             if ((co = Tile::at(x, y)->ch) != 0) {
                 if (Character(co).has(CF_UNDEAD)) {
                     Character(co).hurt(c, 500, 2);
-                    fx_add_effect(FX_EVILMAGIC, 0, Character(co)->x, Character(co)->y, 0);
+                    Character(co).show_effect(FX_EVILMAGIC);
                 }
             }
         }
@@ -376,7 +376,7 @@ int Lab8MoneyShrineKind::use(Character c, Item it) const
     if (c->a_mana < c->mana[ST_TOTAL] * 1000) {
         c->a_mana = c->mana[ST_TOTAL] * 1000;
         c.log(0, "You feel the hand of the Goddess of Magic touch your mind.\n");
-        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+        c.show_effect(FX_GOODMAGIC);
     }
     return 1;
 }

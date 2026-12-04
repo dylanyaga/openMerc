@@ -423,7 +423,7 @@ int LightSpell::cast(Character c, Character target, int power) const
         target.play_sound(c->sound + 1, -150, 0);
         c.play_sound(c->sound + 1, -150, 0);
         chlog(c.nr(), "Cast Light on %s", target->name);
-        fx_add_effect(FX_GOODMAGIC, 0, target->x, target->y, 0);
+        target.show_effect(FX_GOODMAGIC);
     } else {
         if (!c.add_spell(spell_item)) {
             c.log(1, "Magical interference neutralised the %s's effect.\n", spell_item->name);
@@ -434,10 +434,10 @@ int LightSpell::cast(Character c, Character target, int power) const
         if (c.is_player()) {
             chlog(c.nr(), "Cast Light");
         }
-        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+        c.show_effect(FX_GOODMAGIC);
     }
 
-    fx_add_effect(FX_CASTERMAGIC, 0, c->x, c->y, 0);
+    c.show_effect(FX_CASTERMAGIC);
 
     return 1;
 }
@@ -530,7 +530,7 @@ int ProtectSpell::cast(Character c, Character target, int power) const
         target.play_sound(c->sound + 1, -150, 0);
         c.play_sound(c->sound + 1, -150, 0);
         chlog(c.nr(), "Cast Protect on %s", target->name);
-        fx_add_effect(FX_GOODMAGIC, 0, target->x, target->y, 0);
+        target.show_effect(FX_GOODMAGIC);
     } else {
         if (!c.add_spell(spell_item)) {
             c.log(1, "Magical interference neutralised the %s's effect.\n", spell_item->name);
@@ -541,10 +541,10 @@ int ProtectSpell::cast(Character c, Character target, int power) const
         if (c.is_player()) {
             chlog(c.nr(), "Cast Protect");
         }
-        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+        c.show_effect(FX_GOODMAGIC);
     }
 
-    fx_add_effect(FX_CASTERMAGIC, 0, c->x, c->y, 0);
+    c.show_effect(FX_CASTERMAGIC);
 
     return 1;
 }
@@ -632,7 +632,7 @@ int EnhanceSpell::cast(Character c, Character target, int power) const
         target.play_sound(c->sound + 1, -150, 0);
         c.play_sound(c->sound + 1, -150, 0);
         chlog(c.nr(), "Cast Enhance on %s", target->name);
-        fx_add_effect(FX_GOODMAGIC, 0, target->x, target->y, 0);
+        target.show_effect(FX_GOODMAGIC);
     } else {
         if (!c.add_spell(spell_item)) {
             c.log(1, "Magical interference neutralised the %s's effect.\n", spell_item->name);
@@ -643,10 +643,10 @@ int EnhanceSpell::cast(Character c, Character target, int power) const
         if (c.is_player()) {
             chlog(c.nr(), "Cast Enhance");
         }
-        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+        c.show_effect(FX_GOODMAGIC);
     }
 
-    fx_add_effect(FX_CASTERMAGIC, 0, c->x, c->y, 0);
+    c.show_effect(FX_CASTERMAGIC);
 
     return 1;
 }
@@ -732,7 +732,7 @@ int BlessSpell::cast(Character c, Character target, int power) const
         target.play_sound(c->sound + 1, -150, 0);
         c.play_sound(c->sound + 1, -150, 0);
         chlog(c.nr(), "Cast Bless on %s", target->name);
-        fx_add_effect(FX_GOODMAGIC, 0, target->x, target->y, 0);
+        target.show_effect(FX_GOODMAGIC);
     } else {
         if (!c.add_spell(spell_item)) {
             c.log(1, "Magical interference neutralised the %s's effect.\n", spell_item->name);
@@ -743,10 +743,10 @@ int BlessSpell::cast(Character c, Character target, int power) const
         if (c.is_player()) {
             chlog(c.nr(), "Cast Bless");
         }
-        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+        c.show_effect(FX_GOODMAGIC);
     }
 
-    fx_add_effect(FX_CASTERMAGIC, 0, c->x, c->y, 0);
+    c.show_effect(FX_CASTERMAGIC);
 
     return 1;
 }
@@ -836,8 +836,8 @@ void WimpySpell::use(Character c) const
     c.play_sound(c->sound + 1, -150, 0);
     chlog(c.nr(), "Cast Wimp");
 
-    fx_add_effect(FX_CASTERMAGIC, 0, c->x, c->y, 0);
-    fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+    c.show_effect(FX_CASTERMAGIC);
+    c.show_effect(FX_GOODMAGIC);
 
     //      Character(cn)->errno=ERR_SUCCESS;
 }
@@ -873,7 +873,7 @@ int MagicShieldSpell::cast(Character c, Character target, int power) const
         target.play_sound(c->sound + 1, -150, 0);
         c.play_sound(c->sound + 1, -150, 0);
         chlog(c.nr(), "Cast Magic Shield on %s", target->name);
-        fx_add_effect(FX_GOODMAGIC, 0, target->x, target->y, 0);
+        target.show_effect(FX_GOODMAGIC);
     } else {
         if (!c.add_spell(spell_item)) {
             c.log(1, "Magical interference neutralised the %s's effect.\n", spell_item->name);
@@ -884,10 +884,10 @@ int MagicShieldSpell::cast(Character c, Character target, int power) const
         if (c.is_player()) {
             chlog(c.nr(), "Cast Magic Shield");
         }
-        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+        c.show_effect(FX_GOODMAGIC);
     }
 
-    fx_add_effect(FX_CASTERMAGIC, 0, c->x, c->y, 0);
+    c.show_effect(FX_CASTERMAGIC);
 
     return 1;
 }
@@ -926,7 +926,7 @@ int HealSpell::cast(Character c, Character target, int power) const
         target.play_sound(c->sound + 1, -150, 0);
         c.play_sound(c->sound + 1, -150, 0);
         chlog(c.nr(), "Cast Heal on %s", target->name);
-        fx_add_effect(FX_GOODMAGIC, 0, target->x, target->y, 0);
+        target.show_effect(FX_GOODMAGIC);
     } else {
         c->a_hp += power * 2500;
         if (target->a_hp > target->hp[ST_TOTAL] * 1000) {
@@ -937,10 +937,10 @@ int HealSpell::cast(Character c, Character target, int power) const
         if (c.is_player()) {
             chlog(c.nr(), "Cast Heal");
         }
-        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+        c.show_effect(FX_GOODMAGIC);
     }
 
-    fx_add_effect(FX_CASTERMAGIC, 0, c->x, c->y, 0);
+    c.show_effect(FX_CASTERMAGIC);
 
     return 1;
 }
@@ -1025,7 +1025,7 @@ int CurseSpell::cast(Character c, Character target, int power) const
     target.play_sound(c->sound + 7, -150, 0);
     c.play_sound(c->sound + 1, -150, 0);
     chlog(c.nr(), "Cast Curse on %s", target->name);
-    fx_add_effect(FX_EVILMAGIC, 0, target->x, target->y, 0);
+    target.show_effect(FX_EVILMAGIC);
 
     return 1;
 }
@@ -1093,7 +1093,7 @@ void CurseSpell::use(Character c) const
         }
     }
 
-    fx_add_effect(FX_CASTERMAGIC, 0, c->x, c->y, 0);
+    c.show_effect(FX_CASTERMAGIC);
 
     add_exhaust(c, TICKS * 4);
 
@@ -1170,7 +1170,7 @@ int WarcrySkill::frighten(Character c, Character target, int power) const
 
     chlog(c.nr(), "Cast Warcry on %s", target->name);
 
-    fx_add_effect(FX_EVILMAGIC, 0, target->x, target->y, 0);
+    target.show_effect(FX_EVILMAGIC);
 
     return 1;
 }
@@ -1354,11 +1354,11 @@ void IdentifySpell::use(Character c) const
         }
     } else {
         c.char_info(target);
-        fx_add_effect(FX_GOODMAGIC, 0, target->x, target->y, 0);
+        target.show_effect(FX_GOODMAGIC);
     }
 
     add_exhaust(c, TICKS * 2);
-    fx_add_effect(FX_CASTERMAGIC, 0, c->x, c->y, 0);
+    c.show_effect(FX_CASTERMAGIC);
 
     //      Character(cn)->errno=ERR_SUCCESS;
 }
@@ -1439,7 +1439,7 @@ void BlastSpell::use(Character c) const
             c.log(1, "You blast %s for %d HP.\n", co->reference, tmp);
         }
 
-        fx_add_effect(FX_EVILMAGIC, 0, co->x, co->y, 0);
+        co.show_effect(FX_EVILMAGIC);
     };
 
     game().map.area_sound(target, Character(), target->x, target->y, c->sound + 6);
@@ -1459,7 +1459,7 @@ void BlastSpell::use(Character c) const
 
     add_exhaust(c, TICKS * 6);
 
-    fx_add_effect(FX_CASTERMAGIC, 0, c->x, c->y, 0);
+    c.show_effect(FX_CASTERMAGIC);
 }
 
 void RepairSkill::use(Character c) const
@@ -1558,7 +1558,7 @@ void RecallSpell::use(Character c) const
 
     add_exhaust(c, TICKS);
 
-    fx_add_effect(FX_CASTERMAGIC, 0, c->x, c->y, 0);
+    c.show_effect(FX_CASTERMAGIC);
 
     //      Character(cn)->errno=ERR_SUCCESS;
 }
@@ -1603,7 +1603,7 @@ int StunSpell::cast(Character c, Character target, int power) const
         return 0;
     }
 
-    fx_add_effect(FX_EVILMAGIC, 0, target->x, target->y, 0);
+    target.show_effect(FX_EVILMAGIC);
 
     return 1;
 }
@@ -1670,7 +1670,7 @@ void StunSpell::use(Character c) const
         }
     }
 
-    fx_add_effect(FX_CASTERMAGIC, 0, c->x, c->y, 0);
+    c.show_effect(FX_CASTERMAGIC);
 
     add_exhaust(c, TICKS * 3);
 
@@ -1797,7 +1797,7 @@ void DispelSpell::use(Character c) const
         other.play_sound(c->sound + 1, -150, 0);
         c.play_sound(c->sound + 1, -150, 0);
         chlog(c.nr(), "Cast Dispel on %s", other->name);
-        fx_add_effect(FX_GOODMAGIC, 0, other->x, other->y, 0);
+        other.show_effect(FX_GOODMAGIC);
     } else {
         Item gone((int)c->spell[nr]);
         gone->used = USE_EMPTY;
@@ -1807,12 +1807,12 @@ void DispelSpell::use(Character c) const
         c.log(1, "%s has been removed.\n", gone->name);
         c.play_sound(c->sound + 1, -150, 0);
         chlog(c.nr(), "Cast Dispel");
-        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+        c.show_effect(FX_GOODMAGIC);
     }
 
     add_exhaust(c, TICKS * 2);
 
-    fx_add_effect(FX_CASTERMAGIC, 0, c->x, c->y, 0);
+    c.show_effect(FX_CASTERMAGIC);
 
     //      Character(cn)->errno=ERR_SUCCESS;
 }
@@ -2020,8 +2020,8 @@ void GhostSpell::use(Character c) const
 
     add_exhaust(c, TICKS * 4);
 
-    fx_add_effect(FX_GOODMAGIC, 0, ghost->x, ghost->y, 0);
-    fx_add_effect(FX_CASTERMAGIC, 0, c->x, c->y, 0);
+    ghost.show_effect(FX_GOODMAGIC);
+    c.show_effect(FX_CASTERMAGIC);
 
     return;
 }

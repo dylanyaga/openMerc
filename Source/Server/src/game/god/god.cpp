@@ -90,7 +90,7 @@ void god_goto(Character cn, Character co, const char *cx, const char *cy)
                   get_area_m(Character(who)->x, Character(who)->y, 0));
             if (!co.is_invisible()) {
                 fx_add_effect(FX_TELEPORTMIST, 0, xo, yo, 0);
-                fx_add_effect(FX_TELEPORTMIST, 0, co->x, co->y, 0);
+                co.show_effect(FX_TELEPORTMIST);
             }
             return;
         }
@@ -120,7 +120,7 @@ void god_goto(Character cn, Character co, const char *cx, const char *cy)
             chlog(cn.nr(), "IMP: transferred %s to %d,%d (%s).", co->name, x, y, get_area_m(x, y, 0));
             if (!co.is_invisible()) {
                 fx_add_effect(FX_TELEPORTMIST, 0, xo, yo, 0);
-                fx_add_effect(FX_TELEPORTMIST, 0, co->x, co->y, 0);
+                co.show_effect(FX_TELEPORTMIST);
             }
             return;
         }
@@ -638,7 +638,7 @@ void god_summon(Character cn, char *spec1, char *spec2, char *spec3)
         cn.log(0, "god_transfer_char() failed.\n");
 
         fx_add_effect(FX_TELEPORTMIST, 0, xo, yo, 0);
-        fx_add_effect(FX_TELEPORTMIST, 0, Character(co)->x, Character(co)->y, 0);
+        Character(co).show_effect(FX_TELEPORTMIST);
 
         return;
     }
@@ -1497,7 +1497,7 @@ void god_set_flag(Character cn, Character co, unsigned long long flag)
         break;
     case CF_INVISIBLE:
         ptr = "invisible";
-        fx_add_effect(FX_TELEPORTMIST, 0, co->x, co->y, 0);
+        co.show_effect(FX_TELEPORTMIST);
         break;
     case CF_INFRARED:
         ptr = "infrared";

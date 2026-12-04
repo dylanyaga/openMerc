@@ -60,9 +60,9 @@ void Character::finish_labyrinth(int nr, int exp) const
         cn.log(1, "Your %s vanished.\n", it->name);
     }
 
-    fx_add_effect(FX_GOODMAGIC, 0, cn->x, cn->y, 0);
+    cn.show_effect(FX_GOODMAGIC);
     cn.transfer_to(512, 512);
-    fx_add_effect(FX_GOODMAGIC, 0, cn->x, cn->y, 0);
+    cn.show_effect(FX_GOODMAGIC);
 
     cn->temple_x = cn->tavern_x = cn->x;
     cn->temple_y = cn->tavern_y = cn->y;
@@ -243,9 +243,9 @@ int TeleportKind::use(Character c, Item it) const
     {
         return c.use_labtransfer(it.data(IDD_TELE_LAB), it.data(IDD_TELE_LABEXP));
     } else {
-        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+        c.show_effect(FX_GOODMAGIC);
         c.transfer_to(it.data(IDD_TELE_X), it.data(IDD_TELE_Y));
-        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+        c.show_effect(FX_GOODMAGIC);
     }
 
     return 1;
@@ -289,7 +289,7 @@ int TeleportScrollKind::use(Character c, Item it) const
         c.log(1, "Magical interference neutralised the %s's effect.\n", recall->name);
         return 0;
     }
-    fx_add_effect(FX_CASTERMAGIC, 0, c->x, c->y, 0);
+    c.show_effect(FX_CASTERMAGIC);
 
     return 1;
 }
@@ -321,59 +321,59 @@ int LabyrinthKind::use(Character c, Item it) const
 
     switch (c.data(CHD_GORGE)) {
     case 0:
-        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+        c.show_effect(FX_GOODMAGIC);
         flag = c.transfer_to(64, 56);
-        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+        c.show_effect(FX_GOODMAGIC);
         break;
     case 1:
-        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+        c.show_effect(FX_GOODMAGIC);
         flag = c.transfer_to(95, 207);
-        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+        c.show_effect(FX_GOODMAGIC);
         break;
     case 2:
-        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+        c.show_effect(FX_GOODMAGIC);
         flag = c.transfer_to(74, 240);
-        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+        c.show_effect(FX_GOODMAGIC);
         break;
     case 3:
-        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+        c.show_effect(FX_GOODMAGIC);
         flag = c.transfer_to(37, 370);
-        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+        c.show_effect(FX_GOODMAGIC);
         break;
     case 4:
-        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+        c.show_effect(FX_GOODMAGIC);
         flag = c.transfer_to(114, 390);
-        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+        c.show_effect(FX_GOODMAGIC);
         break;
     case 5:
-        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+        c.show_effect(FX_GOODMAGIC);
         flag = c.transfer_to(28, 493);
-        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+        c.show_effect(FX_GOODMAGIC);
         break;
     case 6:
-        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+        c.show_effect(FX_GOODMAGIC);
         flag = c.transfer_to(24, 534);
-        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+        c.show_effect(FX_GOODMAGIC);
         break;
     case 7:
-        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+        c.show_effect(FX_GOODMAGIC);
         flag = c.transfer_to(118, 667);
-        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+        c.show_effect(FX_GOODMAGIC);
         break;
     case 8:
-        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+        c.show_effect(FX_GOODMAGIC);
         flag = c.transfer_to(63, 720);
-        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+        c.show_effect(FX_GOODMAGIC);
         break;
     case 9:
-        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+        c.show_effect(FX_GOODMAGIC);
         flag = c.transfer_to(53, 838);
-        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+        c.show_effect(FX_GOODMAGIC);
         break;
     case 10:
-        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+        c.show_effect(FX_GOODMAGIC);
         flag = c.transfer_to(33, 597);
-        fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+        c.show_effect(FX_GOODMAGIC);
         break;
     default:
         c.log(0, "You have already solved all existing parts of the labyrinth. Please come back later.\n");
@@ -428,9 +428,9 @@ int MagicPortalKind::use(Character c, Item it) const
         }
     }
 
-    fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+    c.show_effect(FX_GOODMAGIC);
     c.transfer_to(it.data(IDD_TELE_X), it.data(IDD_TELE_Y));
-    fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+    c.show_effect(FX_GOODMAGIC);
 
     if ((in2 = c->citem) && !(in2 & 0x80000000) && (Item(in2)->flags & IF_LABYDESTROY)) {
         c->citem = 0;
@@ -509,9 +509,9 @@ int SeyanPortalKind::use(Character c, Item it) const
         }
     }
 
-    fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+    c.show_effect(FX_GOODMAGIC);
     c.transfer_to(it.data(IDD_TELE_X), it.data(IDD_TELE_Y));
-    fx_add_effect(FX_GOODMAGIC, 0, c->x, c->y, 0);
+    c.show_effect(FX_GOODMAGIC);
 
     return 1;
 }

@@ -598,7 +598,7 @@ void Character::regenerate() const
                 if (Character(nr()).transfer_to(it->data[IDD_RECALL_X], it->data[IDD_RECALL_Y])) {
                     if (!c.is_invisible()) {
                         fx_add_effect(FX_TELEPORTMIST, 0, xo, yo, 0);
-                        fx_add_effect(FX_TELEPORTMIST, 0, c->x, c->y, 0);
+                        c.show_effect(FX_TELEPORTMIST);
                     }
                 }
                 c->status = 0;

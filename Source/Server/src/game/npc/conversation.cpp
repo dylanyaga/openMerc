@@ -1325,8 +1325,8 @@ void Conversation::answer_transfer(Character npc, Character speaker, const char 
     if (obey(npc, speaker) == 1) {
         npc.speak("I'd prefer to die in battle, %s. But I shall obey my master.", speaker->name);
         speaker.give_exp(npc.data(NPD_EXP), 1, -1);
-        fx_add_effect(FX_GOODMAGIC, 0, speaker->x, speaker->y, 0);
-        fx_add_effect(FX_CASTERMAGIC, 0, npc->x, npc->y, 0);
+        speaker.show_effect(FX_GOODMAGIC);
+        npc.show_effect(FX_CASTERMAGIC);
         npc.die_as_companion();
         speaker->luck--;
     }

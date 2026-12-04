@@ -156,3 +156,6 @@ packet code and drawn, in a build with AddressSanitizer and UndefinedBehaviorSan
 byte. Crashes and hangs land in `build/obj/fuzz/crash/`; `cd build/obj/fuzz && ./fuzz_packets FILE`
 replays one. The harness stubs the network and the machine ID, so a run touches nothing outside
 `build/obj/fuzz`.
+`make fuzz-check` replays `tests/fuzz/regressions/` (one input per bug the fuzzer found, named
+after it) through the fuzz build: none may crash or hang. Run it after touching the packet code
+or the drawing of what the server sends.

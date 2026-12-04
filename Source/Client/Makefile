@@ -362,7 +362,7 @@ FUZZ_OBJS     = $(filter-out $(BUILD)/platform/net_posix.o $(BUILD)/platform/sys
 FUZZ_TIME    ?= 600
 FUZZ_JOBS    ?= 8
 FUZZ_CAPTURE ?= tests/screens/capture.bin
-.PHONY: fuzz fuzz-bin
+.PHONY: fuzz fuzz-bin fuzz-check
 ifeq ($(PLATFORM),linux)
 fuzz-bin: package
 	$(MAKE) $(FUZZ_DIR)/fuzz_packets BUILD=$(FUZZ_DIR) PKG=$(FUZZ_DIR)/pkg CC=clang FUZZ_BUILD=1 \
@@ -378,8 +378,14 @@ fuzz: fuzz-bin
 	cd $(FUZZ_DIR) && UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 ASAN_OPTIONS=detect_leaks=0 \
 		./fuzz_packets -fork=$(FUZZ_JOBS) -ignore_crashes=1 -max_len=4096 -rss_limit_mb=4096 \
 		-max_total_time=$(FUZZ_TIME) -timeout=10 -artifact_prefix=crash/ corpus seeds
+# make fuzz-check: every input in tests/fuzz/regressions/ (one per bug the
+# fuzzer found, named after it) once through the fuzz build: none may crash
+# or hang
+fuzz-check: fuzz-bin
+	cd $(FUZZ_DIR) && UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 ASAN_OPTIONS=detect_leaks=0 \
+		./fuzz_packets -timeout=30 $(CURDIR)/tests/fuzz/regressions/*
 else
-fuzz fuzz-bin:
+fuzz fuzz-bin fuzz-check:
 	$(MAKE) PLATFORM=linux $@
 endif
 

@@ -165,7 +165,7 @@ void *conv_load(int nr, int *xs, int *ys)
     int len, n, size;
     unsigned short *ptr;
 
-    if (nr >= 40000 || gfx[nr].xs == 0) {
+    if (nr < 0 || nr >= 40000 || gfx[nr].xs == 0) {
         return NULL;
     }
 

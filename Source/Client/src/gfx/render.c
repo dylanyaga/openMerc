@@ -889,6 +889,14 @@ struct cachetab {
 };
 
 static struct sprtab *sprtab = NULL;
+
+/* sprite numbers come from the server (map tiles, items, characters, looks)
+   and from tables; sprtab has MAXSPRITE entries, so every function taking
+   a number checks it first */
+static int sprite_nr_ok(int nr)
+{
+    return nr >= 0 && nr < MAXSPRITE;
+}
 static struct cachetab *cachetab = NULL;
 
 int render_cache_hit = 0, render_cache_miss = 0;
@@ -1005,6 +1013,9 @@ unsigned short avgcolor(unsigned short *ptr, int xs, int ys)
 
 int get_avgcol(int nr)
 {
+    if (!sprite_nr_ok(nr)) {
+        return 0;
+    }
     return sprtab[nr].avgcol;
 }
 
@@ -1014,6 +1025,9 @@ extern char path[];
 
 void render_load_sprite(int nr)
 {
+    if (!sprite_nr_ok(nr)) {
+        return;
+    }
     int xs, ys, alphacnt = 0;
     unsigned short *optr = NULL;
     unsigned char *alpha = NULL;
@@ -1485,6 +1499,9 @@ int gettile(unsigned int sprite, unsigned int effect, int x, int y, int xs)
 
 void copysprite(int nr, int effect, int xpos, int ypos, int xoff, int yoff)
 {
+    if (!sprite_nr_ok(nr)) {
+        return;
+    }
     unsigned int x, y, xs, ys, n, rx, ry;
 
     if (nr == 0) {
@@ -1537,6 +1554,9 @@ void copysprite(int nr, int effect, int xpos, int ypos, int xoff, int yoff)
 
 void copyspritex(int nr, int xpos, int ypos, int effect)
 {
+    if (!sprite_nr_ok(nr)) {
+        return;
+    }
     unsigned int x, y, xs, ys, n;
 
     if (nr == 0) {
@@ -2162,6 +2182,9 @@ void render_shadow_clear(void)
 
 void render_shadow(int nr, int xpos, int ypos, int xoff, int yoff)
 {
+    if (!sprite_nr_ok(nr)) {
+        return;
+    }
     unsigned int x, y, xs, ys, rx, ry, m, p, v, ok = 0, disp, swap = 0, n;
     unsigned short *dst, *src;
 
@@ -2368,6 +2391,9 @@ void render_shadow(int nr, int xpos, int ypos, int xoff, int yoff)
    (used as the setup screen backdrop) */
 void render_tile_sprite(int nr, int sx, int sy, int w, int h, int shade)
 {
+    if (!sprite_nr_ok(nr)) {
+        return;
+    }
     unsigned short *ptr, *img, v;
     int x, y, tx, ty, iw;
 
@@ -2402,6 +2428,9 @@ void render_tile_sprite(int nr, int sx, int sy, int w, int h, int shade)
    repeated as often as needed; the colour key (magenta) is left out */
 void render_sprite_rect(int nr, int sx, int sy, int sw, int sh, int dx, int dy, int w, int h)
 {
+    if (!sprite_nr_ok(nr)) {
+        return;
+    }
     unsigned short *ptr, *img, v;
     int x, y, iw;
 
@@ -2434,6 +2463,9 @@ void render_sprite_rect(int nr, int sx, int sy, int sw, int sh, int dx, int dy, 
    90 x 102 repeat, so it is made from the red */
 void render_sprite_rect_navy(int nr, int sx, int sy, int sw, int sh, int dx, int dy, int w, int h)
 {
+    if (!sprite_nr_ok(nr)) {
+        return;
+    }
     unsigned short *ptr, *img, v;
     int x, y, iw;
 
@@ -2464,6 +2496,9 @@ void render_sprite_rect_navy(int nr, int sx, int sy, int sw, int sh, int dx, int
    sprite are not drawn scaled. */
 void copyspritex_scaled(int nr, int xpos, int ypos, int effect, int scale)
 {
+    if (!sprite_nr_ok(nr)) {
+        return;
+    }
     unsigned int x, y, xs, ys;
     int n, tx, ty, dx, dy, left, top;
     unsigned short *from, v;

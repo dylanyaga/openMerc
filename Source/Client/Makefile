@@ -355,7 +355,9 @@ endif
 # Runs FUZZ_TIME seconds on FUZZ_JOBS processes; seeds from the ticks of
 # FUZZ_CAPTURE (default the screen replay's session); the corpus grows in
 # build/obj/fuzz/corpus, crashes land in build/obj/fuzz/crash/ (replay one:
-# build/obj/fuzz/fuzz_packets FILE, from build/obj/fuzz).
+# build/obj/fuzz/fuzz_packets FILE, from build/obj/fuzz: that prints the
+# file:line; the run itself doesn't symbolize: a job symbolizing a report
+# under load was caught by the hang alarm mid-report and deadlocked).
 FUZZ_DIR      = build/obj/fuzz
 FUZZ_SAN      = -fsanitize=address,undefined -fno-sanitize=alignment -fno-omit-frame-pointer
 FUZZ_OBJS     = $(filter-out $(BUILD)/platform/net_posix.o $(BUILD)/platform/sys_posix.o,$(OBJS))
@@ -375,7 +377,7 @@ $(FUZZ_DIR)/fuzz_packets: tests/fuzz/fuzz_packets.c $(FUZZ_OBJS) $(LIBPNG) $(LIB
 fuzz: fuzz-bin
 	@mkdir -p $(FUZZ_DIR)/corpus $(FUZZ_DIR)/crash
 	python3 tests/fuzz/make_seeds.py $(FUZZ_CAPTURE) $(FUZZ_DIR)/seeds
-	cd $(FUZZ_DIR) && UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 ASAN_OPTIONS=detect_leaks=0 \
+	cd $(FUZZ_DIR) && UBSAN_OPTIONS=halt_on_error=1:symbolize=0 ASAN_OPTIONS=detect_leaks=0:symbolize=0 \
 		./fuzz_packets -fork=$(FUZZ_JOBS) -ignore_crashes=1 -max_len=4096 -rss_limit_mb=4096 \
 		-max_total_time=$(FUZZ_TIME) -timeout=10 -artifact_prefix=crash/ corpus seeds
 # make fuzz-check: every input in tests/fuzz/regressions/ (one per bug the

@@ -367,3 +367,59 @@ TEST_CASE("#lower: a negative amount changes nothing")
     CHECK(v(world.chars[litan].points_tot) == v(before.points_tot) - 50);
     CHECK(v(world.chars[litan].points) == v(before.points) - 50);
 }
+
+TEST_CASE("#iignore: no talk or emotes from that player nearby; #ignore keeps them")
+{
+    /* #iignore always claimed to block normal talk too, but its list was
+       checked only for #tell and #shout, like #ignore's */
+    OpenWorld w;
+    game().pathfinder.init();
+    ensure_see_map();
+    const int dorun = 1, litan = 1344;
+    stand(dorun, 400, 400);
+    stand(litan, 402, 400);
+    world.chars[dorun].flags &= ~(CF_GOD | CF_INVISIBLE);
+    Listener ear(MAXPLAYER - 1);
+    ear.attach(litan);
+    ear.c.state = LoginState::normal;
+    auto heard = [&] {
+        std::string t = ear.text(), o;
+        for (char ch : t) {
+            if (ch) {
+                o += ch;
+            }
+        }
+        return o;
+    };
+    auto talk = [&] {
+        heard();
+        game().map.area_say(Character(dorun), world.chars[dorun].x, world.chars[dorun].y, "hello");
+        char emote[] = "emote waves";
+        world.chars[dorun].data[CHD_SAYCOUNT] = 0;
+        capture_stderr([&] { Character(dorun).command(emote); });
+        return heard();
+    };
+    for (int n = CHD_IGNORE1ST; n <= CHD_HARDIGNORELAST; n++) {
+        world.chars[litan].data[n] = 0;
+    }
+
+    std::string t = talk();
+    CHECK(t.find("hello") != std::string::npos);
+    CHECK(t.find("waves.") != std::string::npos);
+
+    world.chars[litan].data[CHD_IGNORE1ST + 3] = dorun; /* #ignore: talk still heard */
+    t = talk();
+    CHECK(t.find("hello") != std::string::npos);
+    CHECK(t.find("waves.") != std::string::npos);
+
+    world.chars[litan].data[CHD_IGNORE1ST + 3] = 0;
+    world.chars[litan].data[CHD_HARDIGNORELAST] = dorun; /* #iignore: neither */
+    t = talk();
+    CHECK(t.find("hello") == std::string::npos);
+    CHECK(t.find("waves.") == std::string::npos);
+
+    world.chars[dorun].flags |= CF_GOD; /* gods get through */
+    t = talk();
+    CHECK(t.find("hello") != std::string::npos);
+    CHECK(t.find("waves.") != std::string::npos);
+}

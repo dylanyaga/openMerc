@@ -55,7 +55,8 @@ const CommandHelp command_help[] = {
          "Adds the player to your ignore list, or removes them: you no longer hear their #tell and #shout. Up to 10 "
          "names; #ignore alone shows the list."},
         {"iignore", Who::any_player, S::player, "[<player>]", "ignore all their talk",
-         "Like #ignore, and you also stop hearing what they say near you. A list of its own, up to 10 names."},
+         "Like #ignore, and you also stop hearing what they say or act out (#emote) near you. A list of its own, "
+         "up to 10 names."},
         {"lag", Who::any_player, S::player, "<seconds>", "turn to stone when lagging",
          "When your connection lags more than that many seconds (3 to 20), your character turns to stone until it "
          "catches up, and nothing can attack it meanwhile. #lag 0 turns it off."},

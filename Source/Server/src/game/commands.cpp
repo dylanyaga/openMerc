@@ -212,11 +212,11 @@ void do_emote(Character cn, char *text)
         chlog(cn.nr(), "emote: feels guilty (%s)", text);
     } else if (cn->flags & CF_INVISIBLE) // JC: 091200: added anonymous emote
     {
-        game().map.area_log(Character(), Character(), cn->x, cn->y, 2, "Somebody %s.\n", text);
+        game().map.area_emote(cn, cn->x, cn->y, 2, ("Somebody " + std::string(text) + ".\n").c_str());
         chlog(cn.nr(), "emote(inv): %s", text);
 
     } else {
-        game().map.area_log(Character(), Character(), cn->x, cn->y, 2, "%s %s.\n", cn->name, text);
+        game().map.area_emote(cn, cn->x, cn->y, 2, (std::string(cn->name) + " " + text + ".\n").c_str());
         chlog(cn.nr(), "emote: %s", text);
     }
 }

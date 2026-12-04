@@ -51,8 +51,13 @@ class Map {
     /* <speaker> says <msg>: players within 12 tiles hear it ("Somebody
 	   says" from an invisible speaker of a higher level), then the first
 	   20 NPCs within 6 tiles who can see the speaker (none for an
-	   invisible one), in spiral order (was do_area_say1) */
+	   invisible one), in spiral order (was do_area_say1). Players who
+	   #iignore the speaker don't hear it (unless the speaker is a god). */
     void area_say(Character speaker, int xs, int ys, const char *msg) const;
+    /* an emote of <speaker>: <text> (a whole line) to the players within 12
+       tiles, as area_log, but not to those who #iignore the speaker
+       (unless the speaker is a god) */
+    void area_emote(Character speaker, int xs, int ys, int font, const char *text) const;
     /* sound <nr> to the players within 8 tiles, quieter with distance and
 	   panned by side (was do_area_sound) */
     void area_sound(Character skip1, Character skip2, int xs, int ys, int nr) const;

@@ -5,6 +5,9 @@
   (`#gold` takes coins out of your purse into your hand, `#sort` takes letters such as `wa`),
   and now also the bank commands, `#emote`/`#me`, `#time` and `#password`. `#help <command>`
   explains one command in more detail.
+* `#iignore` finally does what it always promised: you no longer hear what that player says
+  or acts out near you, not just their tells and shouts. And the tenth name on an ignore
+  list is now ignored too.
 * Joe's victim now tells you why they want the bronze armor back. A missing comma had kept
   that answer locked away since the beginning.
 * Repairing while holding gold no longer crashes the server.

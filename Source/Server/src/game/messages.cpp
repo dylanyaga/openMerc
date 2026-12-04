@@ -239,6 +239,29 @@ void Map::area_log(Character skip1, Character skip2, int xs, int ys, int font, c
     game().profiler.stop(2, prof);
 }
 
+/* whether listener has speaker on its #iignore list, which also blocks
+   talk and emotes nearby (gods get through, as for #tell and #shout) */
+static bool hard_ignored(Character speaker, Character listener)
+{
+    return !speaker.has(CF_GOD) && speaker.ignored_by(listener, 1);
+}
+
+void Map::area_emote(Character speaker, int xs, int ys, int font, const char *text) const
+{
+    int x, y, m;
+
+    for (y = max(0, ys - 12); y < min(MAPY, ys + 13); y++) {
+        m = y * MAPX;
+        for (x = max(0, xs - 12); x < min(MAPX, xs + 13); x++) {
+            Character cc = Tile(x + m).character();
+            if (!cc || (!cc->player && cc->temp != CT_LGUARD) || hard_ignored(speaker, cc)) {
+                continue;
+            }
+            cc.log_text(font, text);
+        }
+    }
+}
+
 /* CS, 991113: Respect invisibility in 'say'. */
 void Map::area_say(Character speaker, int xs, int ys, const char *msg) const
 {
@@ -268,6 +291,9 @@ void Map::area_say(Character speaker, int xs, int ys, const char *msg) const
         }
         if (cc.has(CF_PLAYER | CF_USURP)) // listener is a player
         {
+            if (hard_ignored(speaker, cc)) {
+                continue;
+            }
             if (!invis || speaker.invis_level() <= cc.invis_level()) {
                 cc.log_text(3, msg_named); // talker visible to listener
             } else {

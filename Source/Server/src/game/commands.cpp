@@ -451,9 +451,9 @@ void do_ignore(Character cn, char *name, int flag)
     int n, co, tmp;
 
     if (!flag) {
-        tmp = 30;
+        tmp = CHD_IGNORE1ST;
     } else {
-        tmp = 50;
+        tmp = CHD_HARDIGNORE1ST;
     }
 
     if (name[0] == 0) {

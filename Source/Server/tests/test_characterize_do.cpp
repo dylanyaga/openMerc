@@ -412,7 +412,7 @@ TEST_CASE("characterize: shouting")
             d.add(Character(dorun).ignored_by(Character(litan), r.range(-1, 2)));
         }
     });
-    CHECK(d.h == 13497657617562270277ULL);
+    CHECK(d.h == 14105008254354724855ULL);
 }
 
 TEST_CASE("characterize: away, group, spell ignoring and numbers or names as arguments")

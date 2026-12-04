@@ -32,22 +32,23 @@
 #include "game/god/god.h"
 #include "game/do.h"
 
-/* whether other ignores us: its ignore list (data 30-38, unless flag is
-   set) or its ignore-everything list (50-58) */
+/* whether other ignores us: its ignore list (unless flag is set) or its
+   ignore-everything list; all ten names of each (the loops stopped one
+   short, so the tenth name added was listed but not ignored) */
 int Character::ignored_by(Character other, int flag) const
 {
     int cn = nr();
     int n;
 
     if (!flag) {
-        for (n = 30; n < 39; n++) {
+        for (n = CHD_IGNORE1ST; n <= CHD_IGNORELAST; n++) {
             if (other->data[n] == cn) {
                 return 1;
             }
         }
     }
 
-    for (n = 50; n < 59; n++) {
+    for (n = CHD_HARDIGNORE1ST; n <= CHD_HARDIGNORELAST; n++) {
         if (other->data[n] == cn) {
             return 1;
         }

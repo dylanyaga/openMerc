@@ -277,3 +277,23 @@ TEST_CASE("#mirror: the mirror gets the boosted skill and the god's values, the 
     CHECK(empty_slots().size() == free_now);
     CHECK(memcmp(&zero, &world.chars[0], sizeof(zero)) == 0);
 }
+
+TEST_CASE("#ignore: all ten names of each list are ignored")
+{
+    /* ignored_by() checked slots 30-38 and 50-58, so the tenth name of
+       either list was listed but not ignored */
+    OpenWorld w;
+    const int dorun = 1, litan = 1344;
+    for (int first : {(int)CHD_IGNORE1ST, (int)CHD_HARDIGNORE1ST}) {
+        for (int k = 0; k < 10; k++) {
+            for (int n = CHD_IGNORE1ST; n <= CHD_HARDIGNORELAST; n++) {
+                world.chars[litan].data[n] = 0;
+            }
+            world.chars[litan].data[first + k] = dorun;
+            int slot = first + k;
+            INFO(slot);
+            CHECK(Character(dorun).ignored_by(Character(litan), 0));
+            CHECK(Character(dorun).ignored_by(Character(litan), 1) == (first == CHD_HARDIGNORE1ST));
+        }
+    }
+}

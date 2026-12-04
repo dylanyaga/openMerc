@@ -231,16 +231,6 @@ int csend(int nr, unsigned char *buf, int len)
     return game().net.connection(nr).send_raw(buf, len);
 }
 
-void send_player(int nr)
-{
-    game().net.connection(nr).flush();
-}
-
-void rec_player(int nr)
-{
-    game().net.connection(nr).receive();
-}
-
 Connection *Player::session() const
 {
     int nr = rec().player;

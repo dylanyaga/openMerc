@@ -480,7 +480,7 @@ void god_create(Character cn, int x)
     return;
 }
 
-int find_next_char(int startcn, char *spec1, char *spec2)
+static int find_next_char(int startcn, char *spec1, char *spec2)
 {
     int n;
     int rank;
@@ -510,7 +510,7 @@ int find_next_char(int startcn, char *spec1, char *spec2)
     return 0;
 }
 
-int invis(int looker, int target)
+static int invis(int looker, int target)
 {
     if (!(Character(target)->flags & CF_INVISIBLE)) {
         return 0;
@@ -921,7 +921,7 @@ void god_tavern(Character cn)
     game().login.log_out(cn, cn->player, LO_TAVERN);
 }
 
-int god_build_start(Character cn)
+static int god_build_start(Character cn)
 {
     int co, n, in;
 
@@ -966,7 +966,7 @@ int god_build_start(Character cn)
     return 1;
 }
 
-void god_build_equip(Character cn, int x)
+static void god_build_equip(Character cn, int x)
 {
     int n, m;
 
@@ -2197,7 +2197,7 @@ void do_enemy(Character cn, char *npc, char *victim)
     cn.log(2, "%s is now an enemy of %s.\n", Character(cv)->name, Character(co)->name);
 }
 
-int god_add_single_ban(Character cn, Character co, unsigned int addr)
+static int god_add_single_ban(Character cn, Character co, unsigned int addr)
 {
     BanList &bans = game().bans;
     int n;

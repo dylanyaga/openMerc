@@ -56,7 +56,7 @@ long merc_cpu_centis(void)
 }
 
 /* microseconds, wall clock (pacing) */
-long long timel(void)
+static long long timel(void)
 {
     struct timeval tv;
 

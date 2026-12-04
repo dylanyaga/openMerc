@@ -1087,7 +1087,7 @@ int Character::spell_cost(int spell) const
     }
 }
 
-int spellflag(int spell)
+static int spellflag(int spell)
 {
     switch (spell) {
     case SK_LIGHT:

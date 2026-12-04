@@ -59,12 +59,12 @@ void compress_ticks(void)
     }
 }
 
-void logrotate(int dummy)
+static void logrotate(int dummy)
 {
     app().log.request_reopen(); /* the log code reopens it at the next line */
 }
 
-void leave(int dummy)
+static void leave(int dummy)
 {
     if (!app().quitting()) {
         xlog("Got signal to terminate. Shutdown initiated...");
@@ -75,7 +75,7 @@ void leave(int dummy)
     app().request_quit();
 }
 
-void tmplabcheck(int in)
+static void tmplabcheck(int in)
 {
     int cn;
 

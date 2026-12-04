@@ -211,7 +211,7 @@ int spell_immunity(int power, int immun)
     }
 }
 
-int spell_race_mod(int power, int kindred)
+static int spell_race_mod(int power, int kindred)
 {
     double mod;
 

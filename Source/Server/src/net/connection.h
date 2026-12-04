@@ -4,9 +4,9 @@
  *
  * The connections belong to the Server (netserver.h; the game's is
  * game().net), numbered 1..MAXPLAYER-1 (0 unused): server.connection(nr).
- * The old free functions xsend(), csend(), rec_player(), send_player()
- * remain as wrappers of the methods for the game's connections, so their
- * callers can move over as files are touched.
+ * The old free functions xsend() and csend() remain as wrappers of the
+ * methods for the game's connections, so their callers can move over as
+ * files are touched.
  *
  * Outgoing data takes two steps: during a tick, queue() collects packets
  * in tbuf; at the end of the tick, end_tick() compresses them into one
@@ -131,7 +131,5 @@ inline const Connection &Server::connection(int nr) const
 /* the old entry points (callers move to the methods as they are touched) */
 void xsend(int nr, unsigned char *buf, int len);
 int csend(int nr, unsigned char *buf, int len);
-void send_player(int nr);
-void rec_player(int nr);
 
 #endif

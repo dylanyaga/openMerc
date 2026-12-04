@@ -14,7 +14,7 @@
 #include "app/game.h"
 #include "app/game_log.h"
 
-int can_drop(int m)
+static int can_drop(int m)
 {
     Tile t(m);
     if (t->ch || t->to_ch || t->it || t.has(MF_MOVEBLOCK) || t.has(MF_DEATHTRAP) || t->fsprite) {
@@ -23,7 +23,7 @@ int can_drop(int m)
     return 1;
 }
 
-int is_beam(int in)
+static int is_beam(int in)
 {
     Item it(in);
     if (!it) {

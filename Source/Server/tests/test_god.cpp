@@ -162,13 +162,7 @@ TEST_CASE("# commands: a character number past the characters names nobody")
         char text[64];
         snprintf(text, sizeof(text), "%s", cmd);
         capture_stderr([&] { Character(litan).command(text); });
-        std::string told; /* the text of the log packets (16 bytes: kind, 15 characters) */
-        for (int p = 0; p + 16 <= ear.c.tptr; p += 16) {
-            if (ear.c.tbuf[p] >= SV_LOG0 && ear.c.tbuf[p] <= SV_LOG3) {
-                told.append((const char *)ear.c.tbuf + p + 1, 15);
-            }
-        }
-        ear.c.tptr = 0;
+        std::string told = ear.text();
         CHECK(told.find("No such character.") != std::string::npos);
         CHECK(v(world.chars[litan].citem) == v(potion));
     }

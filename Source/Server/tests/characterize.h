@@ -158,6 +158,19 @@ struct Listener {
         c.tptr = 0;
         c.iptr = c.optr = 0;
     }
+    /* the text he was told (the log packets: kind, then 15 characters), then forgotten */
+    std::string text()
+    {
+        std::string t;
+        for (int p = 0; p + 16 <= c.tptr; p += 16) {
+            if (c.tbuf[p] >= SV_LOG0 && c.tbuf[p] <= SV_LOG3) {
+                t.append((const char *)c.tbuf + p + 1, 15);
+            }
+        }
+        c.tptr = 0;
+        c.iptr = c.optr = 0;
+        return t;
+    }
     ~Listener()
     {
         if (cn) {

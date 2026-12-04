@@ -111,3 +111,27 @@ TEST_CASE("skills: dispelling one's own spell updates the caster at once")
         CHECK(v(world.chars[litan].spell[n]) != in);
     }
 }
+
+TEST_CASE("skills: Repair with money or a build marker in the hand repairs nothing")
+{
+    /* the hand holds 0x80000000 | amount for money (and 0x40000000 /
+       0x20000000 markers in build mode); Repair took that for an item
+       number and read far outside the items */
+    OpenWorld w;
+    const int litan = 1344;
+    Listener ear(MAXPLAYER - 1);
+    ear.attach(litan);
+    ear.c.state = LoginState::normal;
+    world.chars[litan].skill[SK_REPAIR][0] = 10;
+    world.chars[litan].skill[SK_REPAIR][5] = 100;
+    world.chars[litan].a_end = 100 * 1000;
+    const struct character before = world.chars[litan];
+
+    for (unsigned hand : {0x80000000u | 500, 0x80000000u, 0x40000000u | 1, 0x20000000u | 16430}) {
+        world.chars[litan].citem = hand;
+        Character(litan).use_skill(SK_REPAIR);
+        CHECK(ear.text().find("Repair. Repair what?") != std::string::npos);
+        CHECK(v(world.chars[litan].citem) == hand);
+        CHECK(v(world.chars[litan].a_end) == v(before.a_end));
+    }
+}

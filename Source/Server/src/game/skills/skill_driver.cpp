@@ -1468,7 +1468,7 @@ void RepairSkill::use(Character c) const
     int chan, die;
 
     Item it((int)c->citem);
-    if (!it) {
+    if (!it || !it.sane()) { /* nothing, money (0x80000000 | amount) or a build marker */
         c.log(0, "Repair. Repair what?\n");
         return;
     }

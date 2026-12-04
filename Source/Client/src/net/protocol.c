@@ -600,6 +600,9 @@ int sv_setmap(unsigned char *buf, int off)
         map[n].ch_status = *(unsigned char *)(buf + p);
         p += 1;
         map[n].ch_stat_off = *(unsigned char *)(buf + p);
+        if (map[n].ch_stat_off > 10) { /* engine.c's stattab has 11 (the server sends 0..10) */
+            map[n].ch_stat_off = 0;
+        }
         p += 1;
         cnt[5]++;
     }
@@ -609,6 +612,9 @@ int sv_setmap(unsigned char *buf, int off)
         map[n].ch_id = get_u16(buf + p);
         p += 2;
         map[n].ch_speed = *(unsigned char *)(buf + p);
+        if (map[n].ch_speed > 19) { /* engine.c's speedtab has 20 rows (the server sends 0..19) */
+            map[n].ch_speed = 0;
+        }
         p += 1;
         cnt[6]++;
     }

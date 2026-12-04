@@ -180,3 +180,34 @@ TEST_CASE("protocol: SV_SETCHAR_ITEM, _WORN and _SPELL write only their own slot
         }
     }
 }
+
+TEST_CASE("protocol: SV_SETMAP keeps a character's speed and animation row inside engine.c's tables")
+{
+    /* ch_speed indexes speedtab[20][20] and ch_stat_off stattab[11]; any
+       byte was taken (the server sends 0..19 and 0..10) */
+    static struct cmap tiles[TILEX * TILEY];
+    map = tiles;
+    auto send = [](int tile, int stat_off, int speed) {
+        Packet p(SV_SETMAP);
+        p.b[1] = 32 | 64;
+        put_u16(p.b + 2, (unsigned)tile);
+        put_u16(p.b + 4, 1000); /* ch_sprite */
+        p.b[6] = 1;             /* ch_status */
+        p.b[7] = (unsigned char)stat_off;
+        put_u16(p.b + 8, 5);  /* ch_nr */
+        put_u16(p.b + 10, 6); /* ch_id */
+        p.b[12] = (unsigned char)speed;
+        CHECK(sv_cmd(p.b) == 13);
+    };
+    send(100, 10, 19);
+    CHECK(map[100].ch_stat_off == 10);
+    CHECK(map[100].ch_speed == 19);
+    send(101, 11, 20);
+    CHECK(map[101].ch_stat_off == 0);
+    CHECK(map[101].ch_speed == 0);
+    send(102, 255, 255);
+    CHECK(map[102].ch_stat_off == 0);
+    CHECK(map[102].ch_speed == 0);
+    CHECK(map[102].ch_sprite == 1000);
+    map = nullptr;
+}

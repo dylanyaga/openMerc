@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+"""Seeds for the server fuzz targets (make fuzz FUZZ_TARGET=...).
+
+  make_seeds.py client|login OUTDIR
+
+An input is one set-up byte followed by 16-byte client packets.
+client: the set-up byte picks Litan's role (0..5); one packet of every
+        command byte per role, the rest zero.
+login:  the set-up byte's bits turn on the player cap and the ban; the
+        packet sequences a real client sends (new character, login of an
+        existing one, with and without a password) plus each command byte
+        alone. A challenge answer of 0 and a login with pass1 = pass2 = 0
+        are filled in by the harness (fuzz_login.cpp).
+"""
+import os
+import struct
+import sys
+
+CL_NEWLOGIN, CL_LOGIN, CL_CHALLENGE, CL_CMD_UNIQUE, CL_PASSWD = 1, 2, 3, 32, 33  # src/net/client.h
+VERSION = 0x020E07  # src/core/gendefs.h
+CT_MERCENARY_M = 2  # race the client sends for a new male mercenary
+
+
+def packet(kind, *fields):
+    """a 16-byte packet: kind, then little-endian u32 fields"""
+    body = bytes([kind]) + b''.join(struct.pack('<I', f & 0xffffffff) for f in fields)
+    return (body + bytes(16))[:16]
+
+
+def text_packet(kind, text):
+    return (bytes([kind]) + text.encode() + bytes(16))[:16]
+
+
+def write(outdir, name, data):
+    with open(os.path.join(outdir, name), 'wb') as f:
+        f.write(data)
+
+
+def client_seeds(outdir):
+    for role in range(6):
+        for cmd in list(range(34)) + [255]:
+            write(outdir, 'r%dc%d' % (role, cmd), bytes([role, cmd]) + bytes(15))
+
+
+def login_seeds(outdir):
+    unique = packet(CL_CMD_UNIQUE, 0, 0)
+    answer = packet(CL_CHALLENGE, 0, VERSION, CT_MERCENARY_M)
+    sequences = {
+        'new': [packet(CL_NEWLOGIN), answer, unique],
+        'new_passwd': [text_packet(CL_PASSWD, 'secret'), packet(CL_NEWLOGIN), answer, unique],
+        'new_old_client': [packet(CL_NEWLOGIN), packet(CL_CHALLENGE, 0, 0x020000, 0)],
+        'new_wrong_answer': [packet(CL_NEWLOGIN), packet(CL_CHALLENGE, 12345, VERSION, 0)],
+        'login_dorun': [packet(CL_LOGIN, 1, 0, 0), answer, unique],
+        'login_litan': [packet(CL_LOGIN, 1344, 0, 0), answer, unique],
+        'login_npc': [packet(CL_LOGIN, 100, 0, 0), answer, unique],
+        'login_empty_slot': [packet(CL_LOGIN, 8000, 0, 0), answer],
+        'login_wrong_pass': [packet(CL_LOGIN, 1344, 1, 2), answer],
+        'login_bad_cn': [packet(CL_LOGIN, 0x7fffffff, 0, 0), answer],
+        'login_then_play': [packet(CL_LOGIN, 1344, 0, 0), answer, unique, packet(5, 0x00020002), packet(9, 0)],
+    }
+    for setup in range(4):
+        for name, packets in sequences.items():
+            write(outdir, '%s_%d' % (name, setup), bytes([setup]) + b''.join(packets))
+    for cmd in list(range(34)) + [255]:
+        write(outdir, 'cmd%d' % cmd, bytes([0, cmd]) + bytes(15))
+
+
+def main():
+    target, outdir = sys.argv[1], sys.argv[2]
+    os.makedirs(outdir, exist_ok=True)
+    {'client': client_seeds, 'login': login_seeds}[target](outdir)
+
+
+main()

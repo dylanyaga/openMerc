@@ -523,7 +523,10 @@ static void cmd_stat(Connection &c)
     n = get_u16(c.inbuf + 1);
     v = get_u16(c.inbuf + 3);
 
-    if (n < 0 || n > 107) {
+    /* 0-4 attributes, 5 hp, 6 endurance, 7 mana, 8.. the skills (the
+       protocol's range went to 107, past the 50 skills: raise_skill then
+       raised bytes after the skill array, paid for with points) */
+    if (n < 0 || n > 7 + MAXSKILL) {
         return;
     }
     if (v < 0 || v > 99) {

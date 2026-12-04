@@ -12,6 +12,7 @@
  */
 #include "testutil.h"
 
+#include <stddef.h>
 #include <stdlib.h>
 #include <ctype.h>
 #include <string.h>
@@ -212,8 +213,8 @@ TEST_CASE("characterize: client commands")
     Rng r(4242);
     Digest d;
     const int rounds = 6000;
-    static const unsigned long long checkpoints[] = {12540190552707778642ULL, 11335355935106156179ULL,
-                                                     11538794642870436786ULL, 7096614725311346590ULL};
+    static const unsigned long long checkpoints[] = {15497927547674882354ULL, 11780103571040595787ULL,
+                                                     7966529167730833866ULL, 9279978200430083062ULL};
 
     for (int round = 0; round < rounds; round++) {
         for (size_t k = 0; k < std::size(who); k++) {
@@ -566,5 +567,50 @@ TEST_CASE("characterize: client commands")
     }
     fold_log_lines(d, log.file);
     MESSAGE("client commands digest ", d.h);
-    CHECK(d.h == 3187830014007256526ULL);
+    CHECK(d.h == 3558351271330469606ULL);
+}
+
+TEST_CASE("client commands: the stat command raises the 50 skills and nothing past them")
+{
+    OpenWorld w;
+    const int litan = 1344;
+    Listener ear(MAXPLAYER - 1);
+    ear.attach(litan);
+    Connection &c = ear.c;
+    c.state = LoginState::normal;
+    world.chars[litan].points = 5000000;
+
+    /* the bytes where skills 50..99 would be (weapon_bonus, a_hp, ...): a
+       "level" of 1 below a "maximum" of 10 each, as raise_skill reads them */
+    unsigned char *past = (unsigned char *)&world.chars[litan] + offsetof(struct character, skill) + 50 * 6;
+    for (int sk = 0; sk < 50; sk++) {
+        past[sk * 6] = 1;
+        past[sk * 6 + 2] = 10;
+    }
+    auto stat = [&](int n, int v) {
+        memset(c.inbuf, 0, 16);
+        c.inbuf[0] = CL_CMD_STAT;
+        put_u16(c.inbuf + 1, (unsigned short)n);
+        put_u16(c.inbuf + 3, (unsigned short)v);
+        c.in_len = 16;
+        game().client_commands.run(c);
+        c.in_len = 0;
+        Digest told; /* what he is told: not checked here */
+        ear.fold(told);
+    };
+
+    std::vector<unsigned char> before(past, past + 50 * 6);
+    int points = world.chars[litan].points;
+    for (int n = 8 + 50; n <= 107; n++) {
+        stat(n, 1);
+    }
+    CHECK(std::vector<unsigned char>(past, past + 50 * 6) == before);
+    CHECK(v(world.chars[litan].points) == points);
+
+    /* the last real skill still goes up (one it has, below its maximum) */
+    world.chars[litan].skill[49][0] = 1;
+    world.chars[litan].skill[49][2] = 10;
+    stat(8 + 49, 1);
+    CHECK(v(world.chars[litan].skill[49][0]) == 2);
+    CHECK(v(world.chars[litan].points) < points);
 }

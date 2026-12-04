@@ -15,6 +15,7 @@
 #include "core/server.h"
 #include "net/connection.h"
 #include "app/game.h"
+#include "characterize.h"
 
 /* a connected player[] slot on /dev/null; freed afterwards */
 struct TestConnection {
@@ -210,6 +211,81 @@ TEST_CASE("connection: a closed peer is dropped at once, whatever errno held bef
         deflateEnd(&c.zs);
         c.sock = 0;
     }
+    free(c.tbuf);
+    free(c.obuf);
+    c.tbuf = c.obuf = nullptr;
+}
+
+TEST_CASE("connection: a drop logs the line with the player's name, then logs the player out")
+{
+    OpenWorld w;
+    TestConnection c;
+    const int cn = 1; /* Dorun */
+
+    stand(cn, world.chars[cn].temple_x, world.chars[cn].temple_y);
+    world.chars[cn].player = c.n;
+    c->usnr = cn;
+    {
+        LogTo log("drop.log");
+        c->drop("test drop");
+    }
+    std::string text = read_file("drop.log");
+    INFO(text);
+    /* the line is written while the player still belongs to the connection */
+    CHECK(text.find(std::string(world.chars[cn].name) + " (1 at ") != std::string::npos);
+    CHECK(text.find("test drop") != std::string::npos);
+    CHECK(v(world.chars[cn].player) == 0);
+    CHECK(v(world.chars[cn].used) == USE_NONACTIVE);
+    CHECK_FALSE(c->connected());
+    CHECK(c->ltick == 0);
+}
+
+TEST_CASE("connection: packets, frames and socket bytes are counted")
+{
+    OpenWorld w;
+    int sv[2];
+    REQUIRE(socketpair(AF_UNIX, SOCK_STREAM, 0, sv) == 0);
+    fcntl(sv[0], F_SETFL, O_NONBLOCK);
+    Connection &c = game().net.connection(7);
+    c.allocate();
+    REQUIRE(c.open(sv[0], 0x0100007f));
+    c.usnr = 1;
+    world.chars[1].comp_volume = world.chars[1].raw_volume = 0;
+    long long sent0 = world.globals->send, recv0 = world.globals->recv;
+
+    unsigned char tick[5] = {SV_TICK, 1, 2, 3, 4}, log[16] = {SV_LOG};
+    static unsigned char scratch[OBUFSIZE];
+    c.queue(tick, 5);
+    c.queue(log, 16);
+    c.end_tick(scratch, OBUFSIZE);
+    CHECK(v(world.chars[1].raw_volume) == 21);
+    /* compressed to 19 bytes; the counter adds the length word as sent, bit 15 included (legacy) */
+    CHECK(v(world.chars[1].comp_volume) == (0x8000 | 19));
+
+    c.flush();
+    CHECK(world.globals->send - sent0 == 19);
+    unsigned char in[16] = {};
+    REQUIRE(write(sv[1], in, 16) == 16);
+    c.receive();
+    CHECK(world.globals->recv - recv0 == 16);
+    CHECK(c.in_len == 16);
+
+    {
+        LogTo l("pkt.log");
+        game().packet_stats.log();
+    }
+    std::string text = read_file("pkt.log");
+    INFO(text);
+    char line[64];
+    snprintf(line, sizeof(line), "pkt type %2d: %5d ", SV_TICK, 5);
+    CHECK(text.find(line) != std::string::npos);
+    snprintf(line, sizeof(line), "pkt type %2d: %5d ", SV_LOG, 16);
+    CHECK(text.find(line) != std::string::npos);
+
+    close(c.sock);
+    deflateEnd(&c.zs);
+    c.sock = 0;
+    close(sv[1]);
     free(c.tbuf);
     free(c.obuf);
     c.tbuf = c.obuf = nullptr;

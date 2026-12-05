@@ -39,70 +39,104 @@
 // data[50] to data[70] are safe to use:
 // data[50] to data[69]: timer for seen array
 
-static int npc_stunrun_add_seen(Character cn, Character co)
+/* whom Grolmy remembers, each with the time it was last noted: noting one
+   refreshes its time, or takes the first free place (none: forgotten) */
+class StunrunMemory {
+  public:
+    void note(Character npc, Character co) const;
+
+  protected:
+    ~StunrunMemory() = default;
+    /* how many it can remember */
+    virtual int size() const = 0;
+    /* the one in place i, setting it, and setting its time */
+    virtual int who(Character npc, int i) const = 0;
+    virtual void set_who(Character npc, int i, int v) const = 0;
+    virtual void set_time(Character npc, int i, int v) const = 0;
+};
+
+void StunrunMemory::note(Character npc, Character co) const
 {
     int n;
 
-    for (n = 0; n < 20; n++) {
-        if (cn->data[n] == co.nr()) {
-            cn->data[n + 50] = globals()->ticker;
-            return 1;
+    for (n = 0; n < size(); n++) {
+        if (who(npc, n) == co.nr()) {
+            set_time(npc, n, globals()->ticker);
+            return;
         }
     }
 
-    for (n = 0; n < 20; n++) {
-        if (!cn->data[n]) {
+    for (n = 0; n < size(); n++) {
+        if (!who(npc, n)) {
             break;
         }
     }
-    if (n < 20) {
-        cn->data[n] = co.nr();
-        cn->data[n + 50] = globals()->ticker;
+    if (n < size()) {
+        set_who(npc, n, co.nr());
+        set_time(npc, n, globals()->ticker);
     }
-
-    return 1;
 }
+
+/* whom it saw (20) */
+class SeenMemory final : public StunrunMemory {
+  protected:
+    int size() const override
+    {
+        return 20;
+    }
+    int who(Character npc, int i) const override
+    {
+        return StunrunData(npc).seen(i);
+    }
+    void set_who(Character npc, int i, int v) const override
+    {
+        StunrunData(npc).set_seen(i, v);
+    }
+    void set_time(Character npc, int i, int v) const override
+    {
+        StunrunData(npc).set_seentime(i, v);
+    }
+};
+
+/* the group members it saw attacked (5) */
+class HurtMemory final : public StunrunMemory {
+  protected:
+    int size() const override
+    {
+        return 5;
+    }
+    int who(Character npc, int i) const override
+    {
+        return StunrunData(npc).hurt(i);
+    }
+    void set_who(Character npc, int i, int v) const override
+    {
+        StunrunData(npc).set_hurt(i, v);
+    }
+    void set_time(Character npc, int i, int v) const override
+    {
+        StunrunData(npc).set_hurttime(i, v);
+    }
+};
 
 static int npc_stunrun_gotattack(Character cn, Character co)
 {
-    npc_stunrun_add_seen(cn, co);
+    SeenMemory().note(cn, co);
 
     StunrunData(cn).set_attacker(co.nr());
 
     return 1;
 }
 
-static void npc_stunrun_add_fight(Character cn, Character co)
-{
-    int n;
-
-    for (n = 30; n < 35; n++) {
-        if (cn->data[n] == co.nr()) {
-            cn->data[n + 5] = globals()->ticker;
-            return;
-        }
-    }
-
-    for (n = 30; n < 35; n++) {
-        if (!cn->data[n]) {
-            break;
-        }
-    }
-    if (n < 35) {
-        cn->data[n] = co.nr();
-        cn->data[n + 5] = globals()->ticker;
-    }
-}
-
 static int npc_stunrun_seeattack(Character cn, Character cc, Character co)
 {
     if (cn.sees(co)) {
-        npc_stunrun_add_seen(cn, co);
-        npc_stunrun_add_fight(cn, co);
+        SeenMemory().note(cn, co);
+        HurtMemory().note(cn, co);
     }
     if (cn.sees(cc)) {
-        npc_stunrun_add_seen(cn, cc);
-        npc_stunrun_add_fight(cn, cc);
+        SeenMemory().note(cn, cc);
+        HurtMemory().note(cn, cc);
     }
 
     return 1;
@@ -113,7 +147,7 @@ static int npc_stunrun_see(Character cn, Character co)
     if (!cn.sees(co)) {
         return 1; // processed it: we cannot see him, so ignore him
     }
-    npc_stunrun_add_seen(cn, co);
+    SeenMemory().note(cn, co);
 
     return 1;
 }

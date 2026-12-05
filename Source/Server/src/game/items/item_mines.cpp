@@ -92,7 +92,7 @@ int MineWallKind::use(Character c, Item it) const
             c.damage_weapon(str * 10);
             str /= 4;
         }
-        c.hear(11);
+        c.hear_sound(11);
         game().map.area_sound(c, Character(), c->x, c->y, 11);
     } else {
         str /= 10;

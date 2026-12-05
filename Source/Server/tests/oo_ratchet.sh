@@ -31,7 +31,7 @@
 #   fx                  an effect where a character stands, by hand:
 #                       "fx_add_effect(FX_X, 0, c->x, c->y, 0)" (use c.show_effect(FX_X))
 #   sound               a character's sound by hand: "c->sound + 4",
-#                       "play_sound(s, -150, 0)" (use c.sound_of(SND_HIT), co.hear(s))
+#                       "play_sound(s, -150, 0)" (use c.sound_of(SND_HIT), co.hear_sound(s))
 #   ticks               a duration by hand: "TICKS * 60", "18 * 60" (use
 #                       seconds(n), minutes(n), hours(n): core/gendefs.h)
 #   milli               hp/end/mana thousandths by hand: "hp[ST_TOTAL] * 1000",

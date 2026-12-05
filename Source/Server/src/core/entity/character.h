@@ -372,7 +372,7 @@ class Character {
     /* play sound nr to its connection at a volume and pan (was char_play_sound) */
     void play_sound(int sound, int vol, int pan) const;
     /* play sound nr to its connection at the usual volume (-150) and pan (0) */
-    void hear(int sound) const
+    void hear_sound(int sound) const
     {
         play_sound(sound, -150, 0);
     }

@@ -272,7 +272,7 @@ void Character::die(Character cn) const
     {
         int cry = co.death_cry();
         game().map.area_sound(co, Character(), co->x, co->y, cry);
-        co.hear(cry);
+        co.hear_sound(cry);
     }
 
     // cleanup for ghost companions
@@ -1182,10 +1182,10 @@ void Character::attack(Character co, int surround) const
 
         if (dam < 1) {
             game().map.area_sound(co, Character(), co->x, co->y, cn.sound_of(SND_HIT_NO_DAMAGE));
-            co.hear(cn.sound_of(SND_HIT_NO_DAMAGE));
+            co.hear_sound(cn.sound_of(SND_HIT_NO_DAMAGE));
         } else {
             game().map.area_sound(co, Character(), co->x, co->y, cn.sound_of(SND_HIT));
-            co.hear(cn.sound_of(SND_HIT));
+            co.hear_sound(cn.sound_of(SND_HIT));
         }
         if (surround && cn->skill[SK_SURROUND][ST_BARE]) {
             m = XY2M(cn->x, cn->y);
@@ -1212,7 +1212,7 @@ void Character::attack(Character co, int surround) const
         }
     } else {
         game().map.area_sound(co, Character(), co->x, co->y, cn.sound_of(SND_MISS));
-        co.hear(cn.sound_of(SND_MISS));
+        co.hear_sound(cn.sound_of(SND_MISS));
 
         game().map.notice_see_miss(cn, co);
         co.notice_got_miss(cn);

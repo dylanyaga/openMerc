@@ -362,9 +362,9 @@ TEST_CASE("#lower: a negative amount changes nothing")
     OpenWorld w;
     const int god = 1, litan = 1344;
     struct character before = world.chars[litan];
-    capture_stderr([&] { god_lower_char(Character(god), Character(litan), -50); });
+    capture_stderr([&] { ExpLower().apply(Character(god), Character(litan), -50); });
     CHECK(memcmp(&before, &world.chars[litan], sizeof(before)) == 0);
-    capture_stderr([&] { god_lower_char(Character(god), Character(litan), 50); });
+    capture_stderr([&] { ExpLower().apply(Character(god), Character(litan), 50); });
     CHECK(v(world.chars[litan].points_tot) == v(before.points_tot) - 50);
     CHECK(v(world.chars[litan].points) == v(before.points) - 50);
 }

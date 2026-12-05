@@ -37,6 +37,39 @@ class EquipmentLook final : public GodLook {
     int list(Character cn, Character co) const override;
 };
 
+/* #raise, #lower: a god gives or takes experience points */
+class ExpChange {
+  public:
+    void apply(Character cn, Character co, int v) const;
+
+  protected:
+    ~ExpChange() = default;
+    /* the answer to a negative amount */
+    virtual const char *negative_text() const = 0;
+    /* "Raised": the god's answer and the log line */
+    virtual const char *verb() const = 0;
+    /* what co is told, before the amount */
+    virtual const char *told() const = 0;
+    virtual void change(Character co, int v) const = 0;
+    virtual void after(Character co) const
+    {}
+};
+
+class ExpRaise final : public ExpChange {
+    const char *negative_text() const override;
+    const char *verb() const override;
+    const char *told() const override;
+    void change(Character co, int v) const override;
+    void after(Character co) const override;
+};
+
+class ExpLower final : public ExpChange {
+    const char *negative_text() const override;
+    const char *verb() const override;
+    const char *told() const override;
+    void change(Character co, int v) const override;
+};
+
 void god_steal(Character cn, const char *cv, const char *ci);
 void god_goto(Character cn, Character co, const char *cx, const char *cy);
 void god_info(Character cn, Character co);
@@ -49,8 +82,6 @@ void god_tavern(Character cn);
 void god_build(Character cn, int x);
 void god_set_flag(Character cn, Character co, unsigned long long flag);
 void god_erase(Character cn, Character co, int insist);
-void god_raise_char(Character cn, Character co, int v);
-void god_lower_char(Character cn, Character co, int v);
 void god_donate_item(int in, int place);
 void god_gold_char(Character cn, Character co, int v, char *silver);
 void god_skill(Character cn, Character co, int n, int val);

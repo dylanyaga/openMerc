@@ -1279,38 +1279,68 @@ void god_build(Character cn, int x)
     }
 }
 
-void god_raise_char(Character cn, Character co, int v)
+void ExpChange::apply(Character cn, Character co, int v) const
 {
     if (!target_ok(cn, co)) {
         return;
     } else if (v < 0) {
-        cn.log(0, "Raising by a negative amount??\n");
-        return;
+        cn.log(0, "%s", negative_text());
+        return; // #lower went on and raised the character, unlike #raise
     }
+    change(co, v);
+
+    cn.log(1, "%s %s by %d.\n", verb(), co->name, v);
+    chlog(cn.nr(), "IMP: %s %s by %d.", verb(), co->name, v);
+    co.log(0, "%s %d experience points.\n", told(), v);
+
+    after(co);
+}
+
+const char *ExpRaise::negative_text() const
+{
+    return "Raising by a negative amount??\n";
+}
+
+const char *ExpRaise::verb() const
+{
+    return "Raised";
+}
+
+const char *ExpRaise::told() const
+{
+    return "You have been rewarded by the gods. You received";
+}
+
+void ExpRaise::change(Character co, int v) const
+{
     co->points += v;
     co->points_tot += v;
+}
 
-    cn.log(1, "Raised %s by %d.\n", co->name, v);
-    chlog(cn.nr(), "IMP: Raised %s by %d.", co->name, v);
-    co.log(0, "You have been rewarded by the gods. You received %d experience points.\n", v);
-
+void ExpRaise::after(Character co) const
+{
     co.check_new_level();
 }
 
-void god_lower_char(Character cn, Character co, int v)
+const char *ExpLower::negative_text() const
 {
-    if (!target_ok(cn, co)) {
-        return;
-    } else if (v < 0) {
-        cn.log(0, "Lowering by a negative amount??\n");
-        return; // went on and raised the character, unlike #raise
-    }
+    return "Lowering by a negative amount??\n";
+}
+
+const char *ExpLower::verb() const
+{
+    return "Lowered";
+}
+
+const char *ExpLower::told() const
+{
+    return "You have been punished by the gods. You lost";
+}
+
+void ExpLower::change(Character co, int v) const
+{
     co->points_tot -= v;
     co->points -= v;
-
-    cn.log(1, "Lowered %s by %d.\n", co->name, v);
-    chlog(cn.nr(), "IMP: Lowered %s by %d.", co->name, v);
-    co.log(0, "You have been punished by the gods. You lost %d experience points.\n", v);
 }
 
 /* CS, 991127: Now takes either <silver> or <gold> <silver> */

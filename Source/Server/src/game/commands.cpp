@@ -1344,7 +1344,7 @@ static void cmd_lower(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_lower_char(Character(cn), Character(Character(cn).char_from_arg(arg[1])), atoi(arg[2]));
+    ExpLower().apply(Character(cn), Character(Character(cn).char_from_arg(arg[1])), atoi(arg[2]));
 }
 
 static void cmd_luck(Character c, CommandArgs &a)
@@ -1535,7 +1535,7 @@ static void cmd_raise(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_raise_char(Character(cn), Character(Character(cn).char_from_arg(arg[1])), atoi(arg[2]));
+    ExpRaise().apply(Character(cn), Character(Character(cn).char_from_arg(arg[1])), atoi(arg[2]));
 }
 
 static void cmd_recall(Character c, CommandArgs &a)

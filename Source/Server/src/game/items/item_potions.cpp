@@ -16,13 +16,9 @@
 #include "game/items/items.h"
 #include "app/game_log.h"
 
-int PotionKind::use(Character c, Item it) const
+int PotionKind::use_by(Character c, Item it) const
 {
     int in2, in3 = 0;
-
-    if (!c) {
-        return 0;
-    }
     if ((in2 = c->citem) == 0 || (in2 & 0x80000000)) {
         c.log(0, "What do you want to do with it?\n");
         return 0;

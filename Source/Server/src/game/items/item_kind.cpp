@@ -48,6 +48,19 @@ int InertKind::use(Character c, Item it) const
 void FloorKind::step_off(Character c, Item it) const
 {}
 
+int UserKind::use(Character c, Item it) const
+{
+    if (!c) {
+        return nobody(it);
+    }
+    return use_by(c, it);
+}
+
+int UserKind::nobody(Item it) const
+{
+    return 0;
+}
+
 namespace {
 
 /* the drivers with no behaviour of their own (IDR_NONE, IDR_ICE,

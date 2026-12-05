@@ -121,11 +121,8 @@ int MineWallKind::use(Character c, Item it) const
     return 0;
 }
 
-int FastMineWallKind::use(Character c, Item it) const
+int FastMineWallKind::use_by(Character c, Item it) const
 {
-    if (!c) {
-        return 0;
-    }
     if (it->carried) {
         return 0;
     }

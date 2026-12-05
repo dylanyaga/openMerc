@@ -9,7 +9,8 @@
  * that and does nothing (use and step return 0). So a kind that can be
  * used to no effect on purpose derives from InertKind, and a kind that is
  * stepped on derives from FloorKind (stepping off does nothing unless it
- * overrides step_off).
+ * overrides step_off), and a kind that needs someone to use it derives
+ * from UserKind (it overrides use_by()).
  *
  * Adding a behaviour: declare the kind in items.h, define its methods in
  * the fitting item_<area>.cpp and give its driver a row in item_kind.cpp.
@@ -52,6 +53,19 @@ class InertKind : public ItemKind {
 class FloorKind : public InertKind {
   public:
     void step_off(Character c, Item it) const override;
+};
+
+/* a kind that needs someone to use it: use() with no one answers nobody()
+   (0 unless the kind says otherwise), else it is use_by() */
+class UserKind : public ItemKind {
+  public:
+    int use(Character c, Item it) const final;
+
+  protected:
+    /* c (someone) uses it */
+    virtual int use_by(Character c, Item it) const = 0;
+    /* what using it with no one answers */
+    virtual int nobody(Item it) const;
 };
 
 /* the kind of driver nr; one that knows nothing for an unknown driver */

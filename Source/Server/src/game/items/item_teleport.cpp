@@ -208,13 +208,9 @@ static int is_nolab_item(int in)
     }
 }
 
-int TeleportKind::use(Character c, Item it) const
+int TeleportKind::use_by(Character c, Item it) const
 {
     int in2;
-
-    if (!c) {
-        return 1;
-    }
     if (it->flags & IF_USEACTIVATE && !(it->active)) {
         return 1;
     }
@@ -252,12 +248,8 @@ int TeleportKind::use(Character c, Item it) const
     return 1;
 }
 
-int TeleportScrollKind::use(Character c, Item it) const
+int TeleportScrollKind::use_by(Character c, Item it) const
 {
-    if (!c) {
-        return 1;
-    }
-
     chlog(c.nr(), "Used teleport scroll to %d,%d (%s)", TeleScrollData(it).x(), TeleScrollData(it).y(),
           get_area_m(TeleScrollData(it).x(), TeleScrollData(it).y(), 0));
 
@@ -395,13 +387,9 @@ int LadderKind::use(Character c, Item it) const
 }
 
 /* out of the labyrinth */
-int MagicPortalKind::use(Character c, Item it) const
+int MagicPortalKind::use_by(Character c, Item it) const
 {
     int in2;
-
-    if (!c) {
-        return 1;
-    }
     if (it->flags & IF_USEACTIVATE && !(it->active)) {
         return 1;
     }
@@ -465,14 +453,9 @@ int MagicPortalKind::use(Character c, Item it) const
     return 1;
 }
 
-int SeyanPortalKind::use(Character c, Item it) const
+int SeyanPortalKind::use_by(Character c, Item it) const
 {
     int in2;
-
-    if (!c) {
-        return 0;
-    }
-
     if (c->kindred & KIN_SEYAN_DU) {
         c.log(0, "You're already Seyan'Du, aren't you?\n");
     } else {

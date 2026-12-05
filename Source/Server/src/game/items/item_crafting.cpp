@@ -17,13 +17,9 @@
 #include "game/items/items.h"
 #include "app/game_log.h"
 
-int NecklaceKind::use(Character c, Item it) const
+int NecklaceKind::use_by(Character c, Item it) const
 {
     int in2;
-
-    if (!c) {
-        return 0;
-    }
     if ((in2 = c->citem) == 0 || (in2 & 0x80000000)) {
         c.log(0, "What do you want to do with it?\n");
         return 0;
@@ -60,13 +56,9 @@ int NecklaceKind::use(Character c, Item it) const
     return 1;
 }
 
-int StoneSwordKind::use(Character c, Item it) const
+int StoneSwordKind::use_by(Character c, Item it) const
 {
     int n;
-
-    if (!c) {
-        return 0;
-    }
     if (it->active) {
         return 0;
     }
@@ -92,14 +84,9 @@ int StoneSwordKind::use(Character c, Item it) const
     return 1;
 }
 
-int EyeCollectorKind::use(Character c, Item it) const
+int EyeCollectorKind::use_by(Character c, Item it) const
 {
     int in2, n;
-
-    if (!c) {
-        return 0;
-    }
-
     if ((in2 = c->citem) == 0 || (in2 & 0x80000000)) {
         c.log(0, "What do you want to do with it?\n");
         return 0;
@@ -326,7 +313,7 @@ int AmuletPartKind::use(Character c, Item it) const
 }
 
 /* CS, 991127: assemble lab8 key */
-int Lab8KeyKind::use(Character c, Item it) const
+int Lab8KeyKind::use_by(Character c, Item it) const
 {
     // data[0] = matching key part
     // data[1] = resulting key part
@@ -334,11 +321,6 @@ int Lab8KeyKind::use(Character c, Item it) const
     // data[3] = (optional) other resulting key part
 
     int in2, result = 0;
-
-    if (!c) {
-        return 0;
-    }
-
     in2 = c->citem;
     if (!in2 || (in2 & 0x80000000)) {
         c.log(1, "Nothing happens.\n");

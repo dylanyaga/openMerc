@@ -34,13 +34,9 @@ static bool hand_over(Character c, Item it, Item made, const char *full)
     return true;
 }
 
-int CreateItemKind::use(Character c, Item it) const
+int CreateItemKind::use_by(Character c, Item it) const
 {
     int n;
-
-    if (!c) {
-        return 0;
-    }
     if (it->active) {
         return 0;
     }
@@ -76,13 +72,9 @@ int CreateItemKind::use(Character c, Item it) const
     return 1;
 }
 
-int GoldChestKind::use(Character c, Item it) const
+int GoldChestKind::use_by(Character c, Item it) const
 {
     int n;
-
-    if (!c) {
-        return 0;
-    }
     if (it->active) {
         return 0;
     }
@@ -96,13 +88,9 @@ int GoldChestKind::use(Character c, Item it) const
     return 1;
 }
 
-int WaterPotKind::use(Character c, Item it) const
+int WaterPotKind::use_by(Character c, Item it) const
 {
     int n, in3;
-
-    if (!c) {
-        return 0;
-    }
     if (it->active) {
         return 0;
     }
@@ -256,13 +244,9 @@ int create_special_item(int temp)
     return in;
 }
 
-int TreasureChestKind::use(Character c, Item it) const
+int TreasureChestKind::use_by(Character c, Item it) const
 {
     int in2, n;
-
-    if (!c) {
-        return 0;
-    }
     if (it->active) {
         return 0;
     }
@@ -422,13 +406,9 @@ int StonePileKind::use(Character c, Item it) const
     return 1;
 }
 
-int TrashCanKind::use(Character c, Item it) const
+int TrashCanKind::use_by(Character c, Item it) const
 {
     int in2, val;
-
-    if (!c) {
-        return 0;
-    }
     /* if no character, do nothing */
 
     if ((in2 = c->citem) == 0) {

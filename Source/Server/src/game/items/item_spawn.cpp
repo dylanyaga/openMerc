@@ -443,11 +443,8 @@ int GraveKind::use(Character c, Item it) const
     return 1;
 }
 
-int StatueKind::use(Character c, Item it) const
+int StatueKind::use_by(Character c, Item it) const
 {
-    if (!c) {
-        return 0;
-    }
     if (!it->carried) {
         return 0;
     }
@@ -472,15 +469,11 @@ int StatueKind::use(Character c, Item it) const
     return 1;
 }
 
-int PrisonerKind::use(Character c, Item it) const
+int PrisonerKind::use_by(Character c, Item it) const
 {
     if (it->active) {
         return 0;
     }
-    if (!c) {
-        return 0;
-    }
-
     Character prisoner = Npc::spawn(PrisonerData(it).template_nr(), 0);
     if (!prisoner) {
         return 0;

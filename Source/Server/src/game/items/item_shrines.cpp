@@ -21,14 +21,9 @@
 #include "game/god/god.h"
 #include "game/items/item_ticker.h"
 
-int ShrineKind::use(Character c, Item it) const
+int ShrineKind::use_by(Character c, Item it) const
 {
     int in2, val, rank, m;
-
-    if (!c) {
-        return 0;
-    }
-
     if ((in2 = c->citem) == 0) {
         c.log(1, "You get the feeling that it would be apropriate to give the gods a present.\n");
         return 0;
@@ -191,14 +186,9 @@ int ShrineKind::use(Character c, Item it) const
     return 1;
 }
 
-int KillUndeadKind::use(Character c, Item it) const
+int KillUndeadKind::use_by(Character c, Item it) const
 {
     int x, y, co;
-
-    if (!c) {
-        return 0;
-    }
-
     if (c->worn[WN_RHAND] != (unsigned int)it.nr()) {
         return 0;
     }
@@ -227,16 +217,11 @@ int KillUndeadKind::use(Character c, Item it) const
     return 1;
 }
 
-int SeyanShrineKind::use(Character c, Item it) const
+int SeyanShrineKind::use_by(Character c, Item it) const
 {
     struct item tmp;
     int in2, bits;
     unsigned int bit;
-
-    if (!c) {
-        return 0;
-    }
-
     if (!(c->kindred & KIN_SEYAN_DU)) {
         c.log(0, "You have the feeling you're in the wrong place here.\n");
         return 0;
@@ -305,17 +290,12 @@ int SeyanShrineKind::use(Character c, Item it) const
 }
 
 /* CS, 991127: Shrines in Lab 8 */
-int Lab8ShrineKind::use(Character c, Item it) const
+int Lab8ShrineKind::use_by(Character c, Item it) const
 {
     // data[0] = item accepted as offering
     // data[1] = item returned as gift
 
     int offer, gift;
-
-    if (!c) {
-        return 0;
-    }
-
     if ((offer = c->citem) == 0) {
         c.log(1, "You get the feeling that it would be apropriate to give the Goddess a present.\n");
         return 0;
@@ -343,18 +323,13 @@ int Lab8ShrineKind::use(Character c, Item it) const
 }
 
 /* CS, 991127: Shrines in Lab 8 */
-int Lab8MoneyShrineKind::use(Character c, Item it) const
+int Lab8MoneyShrineKind::use_by(Character c, Item it) const
 {
     // data[0] = minimum offering accepted
     // data[1] = teleport coordinate x
     // data[2] = teleport coordinate y
 
     int offer;
-
-    if (!c) {
-        return 0;
-    }
-
     if ((offer = c->citem) == 0) {
         c.log(1, "You get the feeling that it would be apropriate to give the Goddess a present.\n");
         return 0;
@@ -423,14 +398,9 @@ static void change_class(Character cn, const ClassChange &to)
     cn.log(1, "You are truly worthy to become a %s. Congratulations, %s.\n", to.title, cn->name);
 }
 
-int ShrineOfChangeKind::use(Character c, Item it) const
+int ShrineOfChangeKind::use_by(Character c, Item it) const
 {
     int in2;
-
-    if (!c) {
-        return 0;
-    }
-
     if (!(in2 = c->citem) || in2 & 0x80000000) {
         c.log(1, "Read the notes, my friend.\n");
         return 0;

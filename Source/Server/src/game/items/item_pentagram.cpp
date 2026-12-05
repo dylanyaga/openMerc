@@ -306,12 +306,8 @@ int PentagramKind::use(Character c, Item it) const
     return 1;
 }
 
-int BloodPentaKind::use(Character c, Item it) const
+int BloodPentaKind::use_by(Character c, Item it) const
 {
-    if (!c) {
-        return 0;
-    }
-
     c.log(1, "You try to wipe off the blood, but it seems to be coming back slowly.\n");
     BloodPentagramData(it).set_state(1);
     it->sprite[0] = BloodPentagramData(it).sprite() + BloodPentagramData(it).state();

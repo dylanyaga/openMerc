@@ -181,12 +181,8 @@ int SeyanDoorKind::use(Character c, Item door) const
 }
 
 /* a Black Stronghold coin part turns a quarter */
-int CoinKind::use(Character c, Item coin) const
+int CoinKind::use_by(Character c, Item coin) const
 {
-    if (!c) {
-        return 0;
-    }
-
     CoinData(coin).set_rotation(CoinData(coin).rotation() + 1);
     if (CoinData(coin).rotation() > 3) {
         CoinData(coin).set_rotation(0);

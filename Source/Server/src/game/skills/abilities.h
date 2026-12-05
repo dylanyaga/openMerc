@@ -15,4 +15,8 @@ extern const Ability &bless_spell;
 extern const Ability &magic_shield_spell;
 extern const Ability &heal_spell;
 
+/* spells_hostile.cpp */
+extern const Ability &curse_spell;
+extern const Ability &stun_spell;
+
 #endif

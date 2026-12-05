@@ -63,12 +63,27 @@ class NpcBrain {
     ~NpcBrain() = default;
 };
 
+/* the steps more than one brain takes (npc_brain.cpp); 1 = something to do was chosen */
+class BrainBase : public NpcBrain {
+  protected:
+    ~BrainBase() = default;
+    /* below 60% hit points: heal */
+    static int heal_self(Character npc);
+    /* above 85% mana, with meditation: the spells on itself */
+    static int spells_on_self(Character npc);
+    /* fighting co (none: an invisible attacker): stun, the spells on itself, curse, ghost,
+       blast when its weapon can't hurt co */
+    static int fight_spells(Character npc, Character co);
+    /* co is of another group and nearer than the current target (or there is none): attack co */
+    static void take_closer_enemy(Character npc, Character co);
+};
+
 /* NPD_SPECIAL 0: driver.cpp (was npc_driver_high, npc_driver_low, npc_msg).
    Its state is the NPC's data[] slots named NPD_ in core/chardata.h
    (patrol stops, doors, lights, talk list, shout and help codes, the
    kill list CHD_ENEMY1ST..ZZZ, timers); text[9] holds the graves it has
    searched (ints, newest first). */
-class GenericBrain final : public NpcBrain {
+class GenericBrain final : public BrainBase {
   public:
     int high(Character npc) const override;
     void low(Character npc) const override;
@@ -89,9 +104,7 @@ class GenericBrain final : public NpcBrain {
     static void end_panic(Character npc);
     static int self_destruct(Character npc);
     static int companion_timeout(Character npc);
-    static int heal_self(Character npc);
     static void dispose_garbage(Character npc);
-    static int spells_on_self(Character npc);
     static void set_pace(Character npc);
     static int make_light(Character npc);
     static int protect_master(Character npc);
@@ -153,7 +166,7 @@ class StunrunBrain final : public NpcBrain {
 };
 
 /* NSP_CITYATTACK: the monsters attacking the city (cityattack.cpp) */
-class CityAttackBrain final : public NpcBrain {
+class CityAttackBrain final : public BrainBase {
   public:
     int high(Character npc) const override;
     void low(Character npc) const override;
@@ -165,7 +178,7 @@ class CityAttackBrain final : public NpcBrain {
 };
 
 /* NSP_MALTE: Malte, the prisoner (npc_malte.cpp) */
-class MalteBrain final : public NpcBrain {
+class MalteBrain final : public BrainBase {
   public:
     int high(Character npc) const override;
     void low(Character npc) const override;

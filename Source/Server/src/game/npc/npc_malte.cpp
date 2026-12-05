@@ -33,29 +33,16 @@
 
 // data[50] to data[70] are safe to use:
 
-static int npc_malte_gotattack(Character cn, Character co)
-{
-    Character malte(cn), attacker(co);
-    Character target(malte->attack_cn);
-
-    if (malte.group() != attacker.group()) {
-        if (!target || cn.distance_to(co) < cn.distance_to(target)) {
-            malte->attack_cn = co.nr();
-            malte->goto_x = 0;
-        }
-    }
-
-    return 1;
-}
-
 int MalteBrain::on_got_hit(Character npc, Character attacker, int) const
 {
-    return npc_malte_gotattack(npc, attacker);
+    take_closer_enemy(npc, attacker);
+    return 1;
 }
 
 int MalteBrain::on_got_miss(Character npc, Character attacker) const
 {
-    return npc_malte_gotattack(npc, attacker);
+    take_closer_enemy(npc, attacker);
+    return 1;
 }
 
 int MalteBrain::high(Character) const

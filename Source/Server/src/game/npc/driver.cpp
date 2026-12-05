@@ -1194,18 +1194,6 @@ int GenericBrain::companion_timeout(Character npc)
 }
 
 /* heal ourselves when hurt */
-int GenericBrain::heal_self(Character npc)
-{
-    // heal us if we're hurt
-    if (npc->a_hp < npc->hp[ST_TOTAL] * 600) {
-        if (npc.try_spell(npc, SK_HEAL)) {
-            return 1;
-        }
-    }
-
-    return 0;
-}
-
 /* a garbage collector donates or destroys what it picked up */
 void GenericBrain::dispose_garbage(Character npc)
 {
@@ -1240,30 +1228,6 @@ void GenericBrain::dispose_garbage(Character npc)
 }
 
 /* with mana to spare, keep our own spells up */
-int GenericBrain::spells_on_self(Character npc)
-{
-    // generic spell management
-    if (npc->a_mana > npc->mana[ST_TOTAL] * 850 && npc->skill[SK_MEDIT][ST_BARE]) {
-        if (npc->a_mana > 75000 && npc.try_spell(npc, SK_BLESS)) {
-            return 1;
-        }
-        if (npc.try_spell(npc, SK_PROTECT)) {
-            return 1;
-        }
-        if (npc.try_spell(npc, SK_MSHIELD)) {
-            return 1;
-        }
-        if (npc.try_spell(npc, SK_ENHANCE)) {
-            return 1;
-        }
-        if (npc.try_spell(npc, SK_BLESS)) {
-            return 1;
-        }
-    }
-
-    return 0;
-}
-
 /* walk, run or sprint by how important the job is */
 void GenericBrain::set_pace(Character npc)
 {
@@ -1382,38 +1346,8 @@ int GenericBrain::fight_magic(Character npc)
             }
         }
 
-        if (co && globals()->ticker > npc.data(NPD_STUNTIME) && npc.try_spell(Character(co), SK_STUN)) {
-            npc.set_data(NPD_STUNTIME, globals()->ticker + npc->skill[SK_STUN][ST_TOTAL] + 18 * 8);
+        if (fight_spells(npc, Character(co))) {
             return 1;
-        }
-        if (npc->a_mana > 75000 && npc.try_spell(npc, SK_BLESS)) {
-            return 1;
-        }
-        if (npc.try_spell(npc, SK_PROTECT)) {
-            return 1;
-        }
-        if (npc.try_spell(npc, SK_MSHIELD)) {
-            return 1;
-        }
-        if (npc.try_spell(npc, SK_ENHANCE)) {
-            return 1;
-        }
-        if (npc.try_spell(npc, SK_BLESS)) {
-            return 1;
-        }
-        if (co && npc.try_spell(Character(co), SK_CURSE)) {
-            return 1;
-        }
-        if (co && globals()->ticker > npc.data(NPD_GHOSTTIME) + seconds(10) && npc.try_spell(Character(co), SK_GHOST)) {
-            npc.set_data(NPD_GHOSTTIME, globals()->ticker);
-            return 1;
-        }
-
-        if (co && Character(co)->armor + 5 > npc->weapon) // blast always if we cannot hurt him otherwise
-        {
-            if (npc.try_spell(Character(co), SK_BLAST)) {
-                return 1;
-            }
         }
     }
 

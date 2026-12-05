@@ -351,3 +351,29 @@ TEST_CASE("skills: Protect with the skill but a total of 0 is cast like the othe
 
     CHECK(v(ch.a_mana) == 85 * 1000); /* it was cast: 15 mana, whether focus held or not */
 }
+
+TEST_CASE("skills: Repair with endurance below 0 is too exhausted")
+{
+    OpenWorld w;
+    srandom(5);
+    game().item_pool.init();
+
+    const int dorun = 1;
+    struct character &ch = world.chars[dorun];
+    Rng r(1);
+    int held = STATS_ITEM1 + 260;
+    craft_item(held, r, 1, 0);
+    world.items[held].damage_state = 1;
+    world.items[held].power = 10;
+    world.items[held].carried = dorun;
+    ch.citem = held;
+    ch.skill[SK_REPAIR][0] = 1;
+    ch.skill[SK_REPAIR][5] = 100;
+    ch.a_end = -5000; /* endurance can go below 0 (hits, running) */
+
+    Character(dorun).use_skill(SK_REPAIR);
+
+    CHECK(v(ch.a_end) == -5000);
+    CHECK(v(ch.citem) == (unsigned)held);
+    CHECK(v(world.items[held].damage_state) == 1);
+}

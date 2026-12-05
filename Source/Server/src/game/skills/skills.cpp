@@ -53,7 +53,7 @@ void RepairSkill::use(Character c) const
         c.log(0, "That's too difficult for you.\n");
         return;
     }
-    if ((unsigned int)c->a_end < it->power * 1000) {
+    if (c->a_end < (int)(it->power * 1000)) {
         c.log(0, "You're too exhausted to repair that.\n");
         return;
     }

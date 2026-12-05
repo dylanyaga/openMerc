@@ -1576,40 +1576,81 @@ void Conversation::answer_buygold(Character npc, Character speaker, const char *
     chlog(speaker.nr(), "bought gold from cityguard (%d pts)", pts);
 }
 
-void Conversation::answer_buyhealth(Character npc, Character speaker, const char *text, int nr)
-{
-    int pts, in;
+namespace {
 
-    pts = stronghold_points(speaker);
-    if (pts < 6) {
+/* a potion the Black Stronghold's guard gives for the player's points */
+class StrongholdPotion {
+  public:
+    /* to speaker, who has points to spend */
+    void sell(Character npc, Character speaker, int points) const;
+
+  protected:
+    ~StrongholdPotion() = default;
+    virtual int price() const = 0;
+    /* its item template, and its name in the texts */
+    virtual int potion() const = 0;
+    virtual const char *name() const = 0;
+};
+
+void StrongholdPotion::sell(Character npc, Character speaker, int points) const
+{
+    int in;
+
+    if (points < price()) {
         npc.speak("But you don't have enough points to spend, %s!", speaker->name);
         return;
     }
 
-    speaker->data[CHD_BSPOINTS] += 6;
-    in = Item::create(IT_HEALPOTION).nr();
+    speaker->data[CHD_BSPOINTS] += price();
+    in = Item::create(potion()).nr();
     speaker.take(Item(in));
 
-    npc.speak("There you are, %s. A healing potion. Thank you for your help!", speaker->name);
-    chlog(speaker.nr(), "bought healing potion from cityguard");
+    npc.speak("There you are, %s. A %s. Thank you for your help!", speaker->name, name());
+    chlog(speaker.nr(), "bought %s from cityguard", name());
+}
+
+class HealingPotion final : public StrongholdPotion {
+  protected:
+    int price() const override
+    {
+        return 6;
+    }
+    int potion() const override
+    {
+        return IT_HEALPOTION;
+    }
+    const char *name() const override
+    {
+        return "healing potion";
+    }
+};
+
+class ManaPotion final : public StrongholdPotion {
+  protected:
+    int price() const override
+    {
+        return 9;
+    }
+    int potion() const override
+    {
+        return IT_MANAPOTION;
+    }
+    const char *name() const override
+    {
+        return "mana potion";
+    }
+};
+
+} // namespace
+
+void Conversation::answer_buyhealth(Character npc, Character speaker, const char *text, int nr)
+{
+    HealingPotion().sell(npc, speaker, stronghold_points(speaker));
 }
 
 void Conversation::answer_buymana(Character npc, Character speaker, const char *text, int nr)
 {
-    int pts, in;
-
-    pts = stronghold_points(speaker);
-    if (pts < 9) {
-        npc.speak("But you don't have enough points to spend, %s!", speaker->name);
-        return;
-    }
-
-    speaker->data[CHD_BSPOINTS] += 9;
-    in = Item::create(IT_MANAPOTION).nr();
-    speaker.take(Item(in));
-
-    npc.speak("There you are, %s. A mana potion. Thank you for your help!", speaker->name);
-    chlog(speaker.nr(), "bought mana potion from cityguard");
+    ManaPotion().sell(npc, speaker, stronghold_points(speaker));
 }
 
 void Conversation::answer_buyexp(Character npc, Character speaker, const char *text, int nr)

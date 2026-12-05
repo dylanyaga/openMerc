@@ -10,6 +10,7 @@
 #include <string.h>
 
 #include "core/server.h"
+#include "core/helper.h"
 #include "core/entity.h"
 #include "app/game.h"
 #include "app/game_log.h"
@@ -128,14 +129,14 @@ Character Character::create(int temp, int withitems)
             break;
         }
     }
-    strcpy(c->reference, c->name);
+    copy_text(c->reference, c->name);
 
-    sprintf(c->description, "%s is a %s%s%s%s%s. %s%s%s looks somewhat nondescript.", c->name,
-            (c->kindred & KIN_TEMPLAR) ? "Templar" : "", (c->kindred & KIN_HARAKIM) ? "Harakim" : "",
-            (c->kindred & KIN_MERCENARY) ? "Mercenary" : "", (c->kindred & KIN_SEYAN_DU) ? "Seyan'Du" : "",
-            !(c->kindred & (KIN_TEMPLAR | KIN_HARAKIM | KIN_MERCENARY | KIN_SEYAN_DU)) ? "Monster" : "",
-            (c->kindred & KIN_MALE) ? "He" : "", (c->kindred & KIN_FEMALE) ? "She" : "",
-            (c->kindred & KIN_MONSTER) ? "It" : "");
+    format_text(c->description, "%s is a %s%s%s%s%s. %s%s%s looks somewhat nondescript.", c->name,
+                (c->kindred & KIN_TEMPLAR) ? "Templar" : "", (c->kindred & KIN_HARAKIM) ? "Harakim" : "",
+                (c->kindred & KIN_MERCENARY) ? "Mercenary" : "", (c->kindred & KIN_SEYAN_DU) ? "Seyan'Du" : "",
+                !(c->kindred & (KIN_TEMPLAR | KIN_HARAKIM | KIN_MERCENARY | KIN_SEYAN_DU)) ? "Monster" : "",
+                (c->kindred & KIN_MALE) ? "He" : "", (c->kindred & KIN_FEMALE) ? "She" : "",
+                (c->kindred & KIN_MONSTER) ? "It" : "");
 
     for (m = 0; m < MAXCHDATA; m++) {
         c->data[m] = 0;

@@ -12,6 +12,7 @@
 #include <string.h>
 
 #include "core/server.h"
+#include "core/helper.h"
 #include "core/entity.h"
 #include "app/game.h"
 #include "game/npc/npc_brain.h"
@@ -305,9 +306,9 @@ int GenericBrain::gotattack(Character npc, Character attacker, int dam)
                         globals()->ticker +
                                 minutes(1)); // and make sure thralled peacies don't summon more than one more
 
-        strcpy(keeper->name, "Shadow of Peace");
-        strcpy(keeper->reference, "Shadow of Peace");
-        strcpy(keeper->description, "You see a Shadow of Peace.");
+        copy_text(keeper->name, "Shadow of Peace");
+        copy_text(keeper->reference, "Shadow of Peace");
+        copy_text(keeper->description, "You see a Shadow of Peace.");
 
         if (!keeper.place_near(attacker->x, attacker->y)) {
             keeper.destroy_items();

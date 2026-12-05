@@ -107,7 +107,7 @@ void Character::toggle_afk(char *msg) const
         cn->data[CHD_AFK] = 1;
         if (msg != NULL) {
             cn.log(1, "Away. Use #afk again to show you're back. Message:\n");
-            sprintf(cn->text[0], "%-.48s", msg);
+            format_text(cn->text[0], "%-.48s", msg);
             cn.log(3, "  \"%s\"\n", cn->text[0]);
         } else {
             cn.log(1, "Away. Use #afk again to show you're back.\n");

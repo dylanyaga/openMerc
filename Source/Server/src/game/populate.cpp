@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "core/server.h"
+#include "core/helper.h"
 #include "core/raise_cost.h"
 #include "game/npc/driver.h"
 #include "app/game.h"
@@ -177,9 +178,9 @@ Item Populator::bonus_belt(Character c)
         // and people wont notice belt :)
         Item(n)->temp = 0; // clearing template
         Item(n)->sprite[0] = 16964;
-        strcpy(Item(n)->name, "Rainbow Belt");
-        strcpy(Item(n)->description, "An ancient belt. It seems to be highly magical");
-        strcpy(Item(n)->reference, "rainbow belt");
+        copy_text(Item(n)->name, "Rainbow Belt");
+        copy_text(Item(n)->description, "An ancient belt. It seems to be highly magical");
+        copy_text(Item(n)->reference, "rainbow belt");
         // putting message about created belt into log-file
         chlog(cn, ", with rank %d, got %s (t=%d)", rank, Item(n)->name, Item(n)->temp);
     }

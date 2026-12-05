@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include "core/server.h"
+#include "core/helper.h"
 #include "game/items/items.h"
 #include "app/game.h"
 #include "app/game_log.h"
@@ -395,9 +396,9 @@ int CampfireKind::step(Character c, Item it) const
 
     Item fire = Item::create(IT_BLANK);
 
-    strcpy(fire->name, "Fire");
-    strcpy(fire->reference, "fire");
-    strcpy(fire->description, "Fire.");
+    copy_text(fire->name, "Fire");
+    copy_text(fire->reference, "fire");
+    copy_text(fire->description, "Fire.");
 
     fire->hp[IB_WORN] = -5000;
     fire->active = fire->duration = 1;

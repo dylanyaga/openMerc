@@ -11,6 +11,7 @@
 #include <string.h>
 
 #include "core/server.h"
+#include "core/helper.h"
 #include "core/raise_cost.h"
 #include "game/skills/ability.h"
 #include "app/game.h"
@@ -326,7 +327,7 @@ static void add_exhaust(Character cn, int len)
         return;
     }
 
-    strcpy(Item(spell_item.nr())->name, "Spell Exhaustion");
+    copy_text(Item(spell_item.nr())->name, "Spell Exhaustion");
     Item(spell_item.nr())->flags |= IF_SPELL;
     Item(spell_item.nr())->sprite[1] = 97;
     Item(spell_item.nr())->duration = Item(spell_item.nr())->active = len;
@@ -352,7 +353,7 @@ void Character::spell_from_item(Item in2) const
         return;
     }
 
-    strcpy(Item(spell_item.nr())->name, in2->name);
+    copy_text(Item(spell_item.nr())->name, in2->name);
     Item(spell_item.nr())->flags |= IF_SPELL;
 
     Item(spell_item.nr())->armor[1] = in2->armor[1];
@@ -401,7 +402,7 @@ int LightSpell::cast(Character c, Character target, int power) const
     }
 
     power = spell_race_mod(power, c->kindred);
-    strcpy(spell_item->name, "Light");
+    copy_text(spell_item->name, "Light");
     spell_item->flags |= IF_SPELL;
     spell_item->light[1] = min(250, power * 4);
     spell_item->sprite[1] = 85;
@@ -508,7 +509,7 @@ int ProtectSpell::cast(Character c, Character target, int power) const
     }
 
     power = spell_race_mod(power, c->kindred);
-    strcpy(spell_item->name, "Protection");
+    copy_text(spell_item->name, "Protection");
     spell_item->flags |= IF_SPELL;
     spell_item->armor[1] = power / 4 + 4;
     spell_item->sprite[1] = 86;
@@ -610,7 +611,7 @@ int EnhanceSpell::cast(Character c, Character target, int power) const
     }
 
     power = spell_race_mod(power, c->kindred);
-    strcpy(spell_item->name, "Enhance Weapon");
+    copy_text(spell_item->name, "Enhance Weapon");
     spell_item->flags |= IF_SPELL;
     spell_item->weapon[1] = power / 4 + 4;
     spell_item->sprite[1] = 87;
@@ -708,7 +709,7 @@ int BlessSpell::cast(Character c, Character target, int power) const
     }
 
     power = spell_race_mod(power, c->kindred);
-    strcpy(spell_item->name, "Bless");
+    copy_text(spell_item->name, "Bless");
     spell_item->flags |= IF_SPELL;
     for (n = 0; n < MAXATTRIB; n++) {
         spell_item->attrib[n][IB_ACTIVE] = power / 5 + 3;
@@ -818,7 +819,7 @@ void WimpySpell::use(Character c) const
         return;
     }
 
-    strcpy(angel->name, "Guardian Angel");
+    copy_text(angel->name, "Guardian Angel");
     angel->flags |= IF_SPELL | IF_PERMSPELL;
     angel->hp[IB_WORN] = -1;
     angel->end[IB_WORN] = -1;
@@ -850,7 +851,7 @@ int MagicShieldSpell::cast(Character c, Character target, int power) const
         return 0;
     }
 
-    strcpy(spell_item->name, "Magic Shield");
+    copy_text(spell_item->name, "Magic Shield");
     spell_item->flags |= IF_SPELL;
     spell_item->sprite[1] = 95;
     //Item(in)->duration=Item(in)->active=spell_race_mod(Character(cn)->skill[SK_MSHIELD][5]*256,Character(cn)->kindred);
@@ -998,7 +999,7 @@ int CurseSpell::cast(Character c, Character target, int power) const
     power = spell_immunity(power, target->skill[SK_IMMUN][ST_TOTAL]);
 
     power = spell_race_mod(power, c->kindred);
-    strcpy(spell_item->name, "Curse");
+    copy_text(spell_item->name, "Curse");
     spell_item->flags |= IF_SPELL;
     for (n = 0; n < MAXATTRIB; n++) {
         spell_item->attrib[n][IB_ACTIVE] = -(power / 3); //(power/3+10);
@@ -1141,7 +1142,7 @@ int WarcrySkill::frighten(Character c, Character target, int power) const
         return 0;
     }
 
-    strcpy(stun->name, "War-Stun");
+    copy_text(stun->name, "War-Stun");
     stun->flags |= IF_SPELL;
     stun->sprite[1] = 91;
     stun->duration = stun->active = seconds(3);
@@ -1156,7 +1157,7 @@ int WarcrySkill::frighten(Character c, Character target, int power) const
         return 0;
     }
 
-    strcpy(cry->name, "Warcry");
+    copy_text(cry->name, "Warcry");
     cry->flags |= IF_SPELL;
     for (n = 0; n < MAXATTRIB; n++) {
         cry->attrib[n][IB_ACTIVE] = -15;
@@ -1541,7 +1542,7 @@ void RecallSpell::use(Character c) const
         return;
     }
 
-    strcpy(spell_item->name, "Recall");
+    copy_text(spell_item->name, "Recall");
     spell_item->flags |= IF_SPELL;
     spell_item->sprite[1] = 90;
     spell_item->duration = spell_item->active = max(TICKS / 2, 60 - (c->skill[SK_RECALL][ST_TOTAL] / 4));
@@ -1578,7 +1579,7 @@ int StunSpell::cast(Character c, Character target, int power) const
     power = spell_immunity(power, target->skill[SK_IMMUN][ST_TOTAL]);
 
     power = spell_race_mod(power, c->kindred);
-    strcpy(spell_item->name, "Stun");
+    copy_text(spell_item->name, "Stun");
     spell_item->flags |= IF_SPELL;
     spell_item->sprite[1] = 91;
     spell_item->duration = spell_item->active = power + TICKS;
@@ -1913,9 +1914,9 @@ void GhostSpell::use(Character c) const
     }
     ghost.set_data(NPD_NOSEEMASTER, globals()->ticker + COMPANION_TIMEOUT);
 
-    strcpy(ghost->text[0], "#14#Yes! %s buys the farm!");
-    strcpy(ghost->text[1], "#13#Yahoo! An enemy! Prepare to die, %s!");
-    strcpy(ghost->text[3], "My successor will avenge me, %s!");
+    copy_text(ghost->text[0], "#14#Yes! %s buys the farm!");
+    copy_text(ghost->text[1], "#13#Yahoo! An enemy! Prepare to die, %s!");
+    copy_text(ghost->text[3], "My successor will avenge me, %s!");
     ghost.set_data(CHD_TALKATIVE, CharTemplate(CT_COMPANION)->data[CHD_TALKATIVE]);
 
     ghost.set_data(NPD_DEATHTALK, 33);

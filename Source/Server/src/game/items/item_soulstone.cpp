@@ -183,8 +183,8 @@ static void soultrans_equipment(Character cn, int in, int in2)
 
     souldestroy(cn, in);
 
-    sprintf(Item(in2)->description, "A %s enhanced by a rank %d soulstone.", Item(in2)->name,
-            Item(in)->data[IDD_SOUL_RANK]);
+    format_text(Item(in2)->description, "A %s enhanced by a rank %d soulstone.", Item(in2)->name,
+                Item(in)->data[IDD_SOUL_RANK]);
 }
 
 int SoulstoneKind::use(Character c, Item it) const
@@ -215,7 +215,7 @@ int SoulstoneKind::use(Character c, Item it) const
         Item(in)->data[IDD_SOUL_EXP] += RANDOM(Item(in2)->data[IDD_SOUL_EXP] + 1);
         rank = Ranks::rank_of(Item(in)->data[IDD_SOUL_EXP]);
         Item(in)->data[IDD_SOUL_RANK] = rank;
-        sprintf(Item(in)->description, "Level %d soulstone, holding %d exp.", rank, Item(in)->data[IDD_SOUL_EXP]);
+        format_text(Item(in)->description, "Level %d soulstone, holding %d exp.", rank, Item(in)->data[IDD_SOUL_EXP]);
 
         if (rank > 20) {
             Character(cn).log(1, "That's as high as they go.\n");

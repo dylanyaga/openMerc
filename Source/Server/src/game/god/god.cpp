@@ -691,7 +691,7 @@ void god_mirror(Character cn, char *spec1, char *spec2)
         return;
     }
 
-    strcpy(Character(cc)->name, Character(co)->name);
+    copy_text(Character(cc)->name, Character(co)->name);
     Character(cc)->sprite = Character(co)->sprite;
     for (i = 0; i < MAXATTRIB; i++) {
         Character(cc)->attrib[i][ST_BARE] = Character(co)->attrib[i][ST_BARE];
@@ -851,9 +851,9 @@ int god_thrall(Character cn, char *spec1, char *spec2)
         return 0;
     }
 
-    strcpy(Character(ct)->name, Character(co)->name);
-    strcpy(Character(ct)->reference, Character(co)->reference);
-    strcpy(Character(ct)->description, Character(co)->description);
+    copy_text(Character(ct)->name, Character(co)->name);
+    copy_text(Character(ct)->reference, Character(co)->reference);
+    copy_text(Character(ct)->description, Character(co)->description);
 
     /* tricky: make thrall act like a ghost companion */
     Character(ct)->temp = CT_COMPANION;
@@ -1661,9 +1661,9 @@ void god_racechange(Character co, int temp)
     co->pass2 = old.pass2;
     co->gold = old.gold;
 
-    strcpy(co->name, old.name);
-    strcpy(co->reference, old.name);
-    strcpy(co->description, old.description);
+    copy_text(co->name, old.name);
+    copy_text(co->reference, old.name);
+    copy_text(co->description, old.description);
 
     co->dir = old.dir;
 
@@ -1869,7 +1869,7 @@ void god_reset_description(Character cn, Character co)
         chlog(cn.nr(), "IMP: reset NODESC flag on %s", co->name);
     } else {
         strncpy(old_desc, co->description, LENDESC);
-        sprintf(co->description, "%s chose an indecent description and it was removed by the gods.", co->name);
+        format_text(co->description, "%s chose an indecent description and it was removed by the gods.", co->name);
         co->flags |= CF_NODESC;
         cn.log(2, "Reset description of %s (%d).\n", co->name, co.nr());
         co.log(0, "A god has removed your inappropriate description.\n");
@@ -1899,8 +1899,8 @@ void god_set_name(Character cn, Character co, char *name)
 
     chlog(cn.nr(), "IMP: changed name %s (%d) to %s", co->name, co.nr(), name);
 
-    strcpy(co->name, name);
-    strcpy(co->reference, name);
+    copy_text(co->name, name);
+    copy_text(co->reference, name);
     cn.log(1, "Done.\n");
 
     co.update();

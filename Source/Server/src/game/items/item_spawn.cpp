@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include "core/server.h"
+#include "core/helper.h"
 #include "game/items/items.h"
 #include "core/raise_cost.h"
 #include "app/game_log.h"
@@ -86,9 +87,9 @@ static int use_crystal_sub(Item it)
     monster->data[NPD_RANDWALK] = 18 * 20;
     monster->data[NPD_MAKELIGHT] = 1;
 
-    strcpy(monster->text[0], "Yes! Die, %s!");
-    strcpy(monster->text[1], "Yahoo! An enemy! Prepare to die, %s!");
-    strcpy(monster->text[3], "Thank you %s! Everything is better than being here.");
+    copy_text(monster->text[0], "Yes! Die, %s!");
+    copy_text(monster->text[1], "Yahoo! An enemy! Prepare to die, %s!");
+    copy_text(monster->text[3], "Thank you %s! Everything is better than being here.");
     monster->data[NPD_DEATHTALK] = 33;
 
     base = sbase * 5 + RANDOM(5);

@@ -275,7 +275,7 @@ int TeleportScrollKind::use(Character c, Item it) const
         return 0;
     }
 
-    strcpy(recall->name, "Teleport");
+    copy_text(recall->name, "Teleport");
     recall->flags |= IF_SPELL;
     recall->sprite[1] = 90;
     recall->duration = recall->active = 180;

@@ -18,6 +18,7 @@
 #include <string.h>
 
 #include "core/server.h"
+#include "core/helper.h"
 #include "storage/storage.h"
 #include "game/npc/driver.h"
 #include "app/game.h"
@@ -529,33 +530,33 @@ static void finish_drop(Character cn)
         }
         Item(in)->flags |= IF_TAKE | IF_LOOK | IF_MONEY;
         Item(in)->value = tmp;
-        strcpy(Item(in)->reference, "some money");
+        copy_text(Item(in)->reference, "some money");
         if (tmp > 999999) {
-            strcpy(Item(in)->description, "A huge pile of gold coins");
+            copy_text(Item(in)->description, "A huge pile of gold coins");
             Item(in)->sprite[0] = 121;
         } else if (tmp > 99999) {
-            strcpy(Item(in)->description, "A very large pile of gold coins");
+            copy_text(Item(in)->description, "A very large pile of gold coins");
             Item(in)->sprite[0] = 120;
         } else if (tmp > 9999) {
-            strcpy(Item(in)->description, "A large pile of gold coins");
+            copy_text(Item(in)->description, "A large pile of gold coins");
             Item(in)->sprite[0] = 41;
         } else if (tmp > 999) {
-            strcpy(Item(in)->description, "A small pile of gold coins");
+            copy_text(Item(in)->description, "A small pile of gold coins");
             Item(in)->sprite[0] = 40;
         } else if (tmp > 99) {
-            strcpy(Item(in)->description, "Some gold coins");
+            copy_text(Item(in)->description, "Some gold coins");
             Item(in)->sprite[0] = 39;
         } else if (tmp > 9) {
-            strcpy(Item(in)->description, "A pile of silver coins");
+            copy_text(Item(in)->description, "A pile of silver coins");
             Item(in)->sprite[0] = 38;
         } else if (tmp > 2) {
-            strcpy(Item(in)->description, "A few silver coins");
+            copy_text(Item(in)->description, "A few silver coins");
             Item(in)->sprite[0] = 37;
         } else if (tmp == 2) {
-            strcpy(Item(in)->description, "A couple of silver coins");
+            copy_text(Item(in)->description, "A couple of silver coins");
             Item(in)->sprite[0] = 37;
         } else if (tmp == 1) {
-            strcpy(Item(in)->description, "A lonely silver coin");
+            copy_text(Item(in)->description, "A lonely silver coin");
             Item(in)->sprite[0] = 37;
         }
 

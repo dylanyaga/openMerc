@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "core/server.h"
+#include "core/helper.h"
 #include "game/effect_kind.h"
 #include "game/effect_ticker.h"
 #include "app/game.h"
@@ -287,10 +288,10 @@ void TombRiseKind::tick(Effect fx) const
         }
 
         Character killer(fx.data(FXD_KILLER));
-        sprintf(tomb->description, "Here rests %s, killed by %s on the %d%s%s%s%s day of the Year %d.", dead->reference,
-                killer ? killer->reference : "unknown causes", globals()->mdday, globals()->mdday == 1 ? "st" : "",
-                globals()->mdday == 2 ? "nd" : "", globals()->mdday == 3 ? "rd" : "", globals()->mdday > 3 ? "th" : "",
-                globals()->mdyear);
+        format_text(tomb->description, "Here rests %s, killed by %s on the %d%s%s%s%s day of the Year %d.",
+                    dead->reference, killer ? killer->reference : "unknown causes", globals()->mdday,
+                    globals()->mdday == 1 ? "st" : "", globals()->mdday == 2 ? "nd" : "",
+                    globals()->mdday == 3 ? "rd" : "", globals()->mdday > 3 ? "th" : "", globals()->mdyear);
         tomb.drop_at(fx.data(FXD_X), fx.data(FXD_Y));
         dead->x = tomb->x;
         dead->y = tomb->y;

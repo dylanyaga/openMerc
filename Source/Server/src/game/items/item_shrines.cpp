@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include "core/server.h"
+#include "core/helper.h"
 #include "game/items/items.h"
 #include "app/game_log.h"
 #include "game/effect_kind.h"
@@ -294,8 +295,8 @@ int SeyanShrineKind::use(Character c, Item it) const
     Item(in2)->flags |= IF_UPDATE;
     Item(in2)->temp = 0;
 
-    sprintf(Item(in2)->description,
-            "A huge, two-handed sword, engraved with runes and magic symbols. It bears the name %s.", c->name);
+    format_text(Item(in2)->description,
+                "A huge, two-handed sword, engraved with runes and magic symbols. It bears the name %s.", c->name);
 
     c.update();
 

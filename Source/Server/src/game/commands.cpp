@@ -662,9 +662,9 @@ void do_make_soulstone(Character cn, int cexp)
     if (in) {
         rank = Ranks::rank_of(cexp);
 
-        sprintf(Item(in)->name, "Soulstone");
-        sprintf(Item(in)->reference, "soulstone");
-        sprintf(Item(in)->description, "Level %d soulstone, holding %d exp.", rank, cexp);
+        format_text(Item(in)->name, "Soulstone");
+        format_text(Item(in)->reference, "soulstone");
+        format_text(Item(in)->description, "Level %d soulstone, holding %d exp.", rank, cexp);
 
         Item(in)->data[IDD_SOUL_RANK] = rank;
         Item(in)->data[IDD_SOUL_EXP] = cexp;

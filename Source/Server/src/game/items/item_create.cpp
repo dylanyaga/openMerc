@@ -54,7 +54,7 @@ int CreateItemKind::use(Character c, Item it) const
 
         sprintf(buf, "%s Engraved in it are the letters \"%s\".", made->description, c->name);
         if (strlen(buf) < 200) {
-            strcpy(made->description, buf);
+            copy_text(made->description, buf);
         }
     }
 

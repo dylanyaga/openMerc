@@ -13,6 +13,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "core/server.h"
+#include "core/helper.h"
 #include "core/entity.h"
 #include "app/game.h"
 #include "game/items/items.h"
@@ -679,8 +680,9 @@ void Riddles::reset_bank(int bankno, bool closedoor)
                 }
             }
         } while (!unique);
-        sprintf(Item(in)->description, "It looks like a switch. Attached near the bottom is a note that reads: %s\n",
-                switch_questions[bankidx][q - 1].question);
+        format_text(Item(in)->description,
+                    "It looks like a switch. Attached near the bottom is a note that reads: %s\n",
+                    switch_questions[bankidx][q - 1].question);
         y++;
     }
     m = XY2M(banks[bankidx].doorx, banks[bankidx].doory);

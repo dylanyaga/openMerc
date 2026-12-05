@@ -36,6 +36,8 @@
 #                       seconds(n), minutes(n), hours(n): core/gendefs.h)
 #   milli               hp/end/mana thousandths by hand: "hp[ST_TOTAL] * 1000",
 #                       "(a_hp + 500) / 1000" (use to_milli(), from_milli())
+#   text                strcpy/sprintf into a record's text field ("strcpy(c->name,";
+#                       use copy_text(), format_text(): core/helper.h)
 # Only src/ is counted (not tests/, not third_party).
 #
 # The end state (2026-11-29): raw record access is left only where it belongs
@@ -50,7 +52,7 @@ REF=tests/oo_ratchet.txt
 
 count() {
 	local f=$1
-	local chars items map player intcn global static flags xy loops stat fx sound ticks milli
+	local chars items map player intcn global static flags xy loops stat fx sound ticks milli text
 	chars=$(grep -oE 'world\.(chars|char_templates)\[' "$f" | wc -l)
 	items=$(grep -oE 'world\.(items|item_templates)\[' "$f" | wc -l)
 	map=$(grep -oE 'world\.map\[' "$f" | wc -l)
@@ -66,7 +68,8 @@ count() {
 	sound=$(grep -oE -- '->sound \+|play_sound\([^;]*, -150, 0\)' "$f" | wc -l)
 	ticks=$(grep -oE 'TICKS \* [0-9]|[0-9] \* TICKS|\b18 \* 60\b' "$f" | wc -l)
 	milli=$(grep -oE '(hp|end|mana)\[\w+\] \* 1000|a_(hp|end|mana) \+ 500\) / 1000' "$f" | wc -l)
-	for k in chars items map player intcn global static flags xy loops stat fx sound ticks milli; do
+	text=$(grep -oE '\b(strcpy|sprintf)\([^,]*(->|\.)(name|reference|description|text\[[0-9]\])\s*,' "$f" | wc -l)
+	for k in chars items map player intcn global static flags xy loops stat fx sound ticks milli text; do
 		local v=${!k}
 		[ "$v" = 0 ] || echo "$f $k $v"
 	done

@@ -17,6 +17,7 @@
 
 #include "app/game.h"
 #include "core/server.h"
+#include "core/helper.h"
 #include "net/connection.h"
 #include "game/command_parser.h"
 #include "game/shop.h"
@@ -747,8 +748,8 @@ static void cmd_setuser(Connection &c)
             if (flag) {
                 ch.log(0, "The name \"%s\" you have chosen for your character %s\n", ch->text[0], reason);
             } else {
-                strcpy(ch->name, ch->text[0]);
-                strcpy(ch->reference, ch->text[0]);
+                copy_text(ch->name, ch->text[0]);
+                copy_text(ch->reference, ch->text[0]);
                 ch->flags &= ~CF_NEWUSER;
             }
         }
@@ -792,8 +793,8 @@ static void cmd_setuser(Connection &c)
                 race_name = "a strange figure";
             }
             ch.log(0, "The description you entered for your character %s, so it has been rejected.\n", reason);
-            sprintf(ch->description, "%s is %s. %s looks somewhat nondescript.", ch->name, race_name,
-                    ch.he_she_capital());
+            format_text(ch->description, "%s is %s. %s looks somewhat nondescript.", ch->name, race_name,
+                        ch.he_she_capital());
         }
 
         ch.log(1, "Account data received.\n");

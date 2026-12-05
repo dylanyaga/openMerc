@@ -9,6 +9,7 @@
 #include <string.h>
 
 #include "core/server.h"
+#include "core/helper.h"
 #include "game/npc/driver.h"
 #include "core/entity.h"
 #include "app/game.h"
@@ -170,7 +171,7 @@ int Character::swap_worn(int n) const
 
                 sprintf(buf, "%s Engraved in it are the letters \"%s\".", Item(tmp)->description, cn->name);
                 if (strlen(buf) < 200) {
-                    strcpy(Item(tmp)->description, buf);
+                    copy_text(Item(tmp)->description, buf);
                 }
             } else {
                 cn.log(0, "The gods frown at your attempt to wear another ones %s.\n", Item(tmp)->reference);

@@ -7,6 +7,7 @@
 #include <stdio.h>
 
 #include "core/server.h"
+#include "game/action.h"
 #include "core/entity.h"
 #include "core/raise_cost.h"
 #include "app/game.h"
@@ -457,7 +458,8 @@ void Character::regenerate() const
         case 168:
         case 176:
         case 184:
-            if (c->status2 == 0 || c->status2 == 5 || c->status2 == 6) // attack
+            if (c->status2 == ACT_ATTACK || c->status2 == ACT_ATTACK_SURROUND ||
+                c->status2 == ACT_ATTACK_OTHER) // attack
             {
                 if (c->mode == 1) {
                     c->a_end -= 12;

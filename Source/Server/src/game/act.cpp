@@ -20,6 +20,7 @@
 #include <array>
 
 #include "core/server.h"
+#include "game/action.h"
 #include "core/helper.h"
 #include "storage/storage.h"
 #include "game/npc/driver.h"
@@ -181,7 +182,32 @@ void start_misc(Character cn, int what)
     }
 }
 
+const AttackAction attack_action(ACT_ATTACK, 0);
+const AttackAction attack_surround_action(ACT_ATTACK_SURROUND, 1);
+const AttackAction attack_other_action(ACT_ATTACK_OTHER, 0);
+const PickupAction pickup_action;
+const DropAction drop_action;
+const GiveAction give_action;
+const UseAction use_action;
+const BowAction bow_action;
+const WaveAction wave_action;
+const SkillAction skill_action;
+
+/* by code (status2) */
+const Action *const actions[] = {
+        &attack_action,          &pickup_action,       &drop_action, &give_action, &use_action,
+        &attack_surround_action, &attack_other_action, &bow_action,  &wave_action, &skill_action};
+static_assert(ACT_ATTACK == 0 && ACT_PICKUP == 1 && ACT_DROP == 2 && ACT_GIVE == 3 && ACT_USE == 4 &&
+                      ACT_ATTACK_SURROUND == 5 && ACT_ATTACK_OTHER == 6 && ACT_BOW == 7 && ACT_WAVE == 8 &&
+                      ACT_SKILL == 9,
+              "actions[] follows the codes");
+
 } // namespace
+
+const Action *action_by_code(int code)
+{
+    return code >= 0 && code < (int)ARRAYSIZE(actions) ? actions[code] : nullptr;
+}
 
 bool Character::wears(int tmp) const
 {
@@ -214,12 +240,11 @@ bool Tile::can_enter() const
 }
 
 // -------------------------------------------------------------------
-// the misc actions, carried out at the last step of their status
-// (status2: 0 and 6 attack, 5 attack with surround hits, 1 pick up,
-// 2 drop, 3 give, 4 use, 7 bow, 8 wave, 9 skill)
+// the misc actions' ends (game/action.h): finish() runs at the last
+// frame of the misc animation, chosen by status2 (finish_misc)
 // -------------------------------------------------------------------
 
-static void finish_attack(Character cn, int surround)
+void AttackAction::finish(Character cn) const
 {
     int co, x, y;
 
@@ -267,7 +292,7 @@ static void finish_attack(Character cn, int surround)
     }
 }
 
-static void finish_give(Character cn)
+void GiveAction::finish(Character cn) const
 {
     int co, x, y;
 
@@ -313,7 +338,7 @@ static void finish_give(Character cn)
     storage().transfer(cn.nr(), co);
 }
 
-static void finish_pickup(Character cn)
+void PickupAction::finish(Character cn) const
 {
     int m, in, x, y, n;
 
@@ -416,7 +441,7 @@ static void finish_pickup(Character cn)
     }
 }
 
-static void finish_bow(Character cn)
+void BowAction::finish(Character cn) const
 {
     game().map.notice_see(cn);
 
@@ -426,7 +451,7 @@ static void finish_bow(Character cn)
     cn->cerrno = ERR_SUCCESS;
 }
 
-static void finish_wave(Character cn)
+void WaveAction::finish(Character cn) const
 {
     game().map.notice_see(cn);
 
@@ -436,7 +461,7 @@ static void finish_wave(Character cn)
     cn->cerrno = ERR_SUCCESS;
 }
 
-static void finish_use(Character cn)
+void UseAction::finish(Character cn) const
 {
     int m, in;
 
@@ -468,14 +493,14 @@ static void finish_use(Character cn)
     Item(in).use(cn, false); // sets cerrno
 }
 
-static void finish_skill(Character cn)
+void SkillAction::finish(Character cn) const
 {
     game().map.notice_see(cn);
 
     cn.use_skill(cn->skill_target2); // skill_driver sets errno
 }
 
-static void finish_drop(Character cn)
+void DropAction::finish(Character cn) const
 {
     int m, in, x, y, tmp, in2;
 
@@ -592,41 +617,11 @@ static void finish_drop(Character cn)
 
 static void finish_misc(Character cn)
 {
-    switch (cn->status2) {
-    case 0:
-        finish_attack(cn, 0);
-        break;
-    case 1:
-        finish_pickup(cn);
-        break;
-    case 2:
-        finish_drop(cn);
-        break;
-    case 3:
-        finish_give(cn);
-        break;
-    case 4:
-        finish_use(cn);
-        break;
-    case 5:
-        finish_attack(cn, 1);
-        break;
-    case 6:
-        finish_attack(cn, 0);
-        break;
-    case 7:
-        finish_bow(cn);
-        break;
-    case 8:
-        finish_wave(cn);
-        break;
-    case 9:
-        finish_skill(cn);
-        break;
-    default:
+    if (const Action *a = action_by_code(cn->status2)) {
+        a->finish(cn);
+    } else {
         xlog("plr_misc (act.cpp): unknown status2 %d for char %d", cn->status2, cn.nr());
         cn->cerrno = ERR_FAILED;
-        break;
     }
 }
 
@@ -740,13 +735,33 @@ void Character::act_attack() const
         v = 0;
     }
 
-    start_misc(cn, v);
+    action_by_code(v)->start(cn);
+}
+
+void AttackAction::start(Character cn) const
+{
+    start_misc(cn, code);
+}
+
+void GiveAction::start(Character cn) const
+{
+    if (cn.has(CF_SIMPLE)) {
+        cn->cerrno = ERR_FAILED;
+        return;
+    }
+
+    cn->cerrno = ERR_NONE;
+
+    start_misc(cn, ACT_GIVE);
 }
 
 void Character::act_give() const
 {
-    Character cn = *this;
+    give_action.start(*this);
+}
 
+void BowAction::start(Character cn) const
+{
     if (cn.has(CF_SIMPLE)) {
         cn->cerrno = ERR_FAILED;
         return;
@@ -754,13 +769,16 @@ void Character::act_give() const
 
     cn->cerrno = ERR_NONE;
 
-    start_misc(cn, 3);
+    start_misc(cn, ACT_BOW);
 }
 
 void Character::act_bow() const
 {
-    Character cn = *this;
+    bow_action.start(*this);
+}
 
+void WaveAction::start(Character cn) const
+{
     if (cn.has(CF_SIMPLE)) {
         cn->cerrno = ERR_FAILED;
         return;
@@ -768,27 +786,16 @@ void Character::act_bow() const
 
     cn->cerrno = ERR_NONE;
 
-    start_misc(cn, 7);
+    start_misc(cn, ACT_WAVE);
 }
 
 void Character::act_wave() const
 {
-    Character cn = *this;
-
-    if (cn.has(CF_SIMPLE)) {
-        cn->cerrno = ERR_FAILED;
-        return;
-    }
-
-    cn->cerrno = ERR_NONE;
-
-    start_misc(cn, 8);
+    wave_action.start(*this);
 }
 
-void Character::act_skill() const
+void SkillAction::start(Character cn) const
 {
-    Character cn = *this;
-
     if (cn.has(CF_SIMPLE)) {
         cn->cerrno = ERR_FAILED;
         return;
@@ -799,28 +806,31 @@ void Character::act_skill() const
     switch (cn->dir) {
     case DX_UP:
         cn->status = 160;
-        cn->status2 = 9;
+        cn->status2 = ACT_SKILL;
         return;
     case DX_DOWN:
         cn->status = 168;
-        cn->status2 = 9;
+        cn->status2 = ACT_SKILL;
         return;
     case DX_LEFT:
         cn->status = 176;
-        cn->status2 = 9;
+        cn->status2 = ACT_SKILL;
         return;
     case DX_RIGHT:
         cn->status = 184;
-        cn->status2 = 9;
+        cn->status2 = ACT_SKILL;
         return;
     }
     cn->cerrno = ERR_FAILED;
 }
 
-void Character::act_pickup() const
+void Character::act_skill() const
 {
-    Character cn = *this;
+    skill_action.start(*this);
+}
 
+void PickupAction::start(Character cn) const
+{
     if (cn.has(CF_SIMPLE)) {
         cn->cerrno = ERR_FAILED;
         return;
@@ -833,13 +843,33 @@ void Character::act_pickup() const
         return;
     }
 
-    start_misc(cn, 1);
+    start_misc(cn, ACT_PICKUP);
+}
+
+void Character::act_pickup() const
+{
+    pickup_action.start(*this);
+}
+
+void UseAction::start(Character cn) const
+{
+    cn->cerrno = ERR_NONE;
+
+    if (!cn.can_flee() || cn.has(CF_SIMPLE)) {
+        cn->cerrno = ERR_FAILED;
+        return;
+    }
+
+    start_misc(cn, ACT_USE);
 }
 
 void Character::act_use() const
 {
-    Character cn = *this;
+    use_action.start(*this);
+}
 
+void DropAction::start(Character cn) const
+{
     cn->cerrno = ERR_NONE;
 
     if (!cn.can_flee() || cn.has(CF_SIMPLE)) {
@@ -847,21 +877,12 @@ void Character::act_use() const
         return;
     }
 
-    start_misc(cn, 4);
+    start_misc(cn, ACT_DROP);
 }
 
 void Character::act_drop() const
 {
-    Character cn = *this;
-
-    cn->cerrno = ERR_NONE;
-
-    if (!cn.can_flee() || cn.has(CF_SIMPLE)) {
-        cn->cerrno = ERR_FAILED;
-        return;
-    }
-
-    start_misc(cn, 2);
+    drop_action.start(*this);
 }
 
 void Character::act_idle() const

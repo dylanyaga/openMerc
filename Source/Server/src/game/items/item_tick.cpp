@@ -89,12 +89,31 @@ int item_age(int in)
     return 0;
 }
 
-void Character::damage_worn(int n, int dam) const
+namespace {
+
+/* a slot whose item wears down when it is used (in a fight) */
+class DamagedSlot {
+  public:
+    /* the item takes dam; a step down is told, the last one destroys it */
+    void damage(Character cn, int dam) const;
+
+  protected:
+    ~DamagedSlot() = default;
+    /* the item in it; 0: none (or money in the hand) */
+    virtual int item(Character cn) const = 0;
+    virtual void empty(Character cn) const = 0;
+    /* a step down updates the character */
+    virtual bool updates() const
+    {
+        return true;
+    }
+};
+
+void DamagedSlot::damage(Character cn, int dam) const
 {
-    Character cn = *this;
     int in;
 
-    if ((in = cn->worn[n]) != 0 && Item(in)->max_damage) {
+    if ((in = item(cn)) != 0 && Item(in)->max_damage) {
         Item(in)->current_damage += dam;
         if (item_age(in)) {
             if (Item(in)->damage_state == 1) {
@@ -106,38 +125,65 @@ void Character::damage_worn(int n, int dam) const
             } else if (Item(in)->damage_state == 4) {
                 cn.log(0, "The %s you are using was badly damaged.\n", Item(in)->reference);
             } else if (Item(in)->damage_state == 5) {
-                cn->worn[n] = 0;
+                empty(cn);
                 Item(in)->used = USE_EMPTY;
                 cn.log(0, "The %s you were using was destroyed.\n", Item(in)->reference);
             }
-            cn.update();
+            if (updates()) {
+                cn.update();
+            }
         }
     }
 }
 
+/* worn slot n */
+class WornSlot final : public DamagedSlot {
+  public:
+    constexpr explicit WornSlot(int n) : n_(n)
+    {}
+
+  protected:
+    int item(Character cn) const override
+    {
+        return cn->worn[n_];
+    }
+    void empty(Character cn) const override
+    {
+        cn->worn[n_] = 0;
+    }
+
+  private:
+    int n_;
+};
+
+/* the hand */
+class HeldSlot final : public DamagedSlot {
+  protected:
+    int item(Character cn) const override
+    {
+        int in = cn->citem;
+        return in && !(in & 0x80000000) ? in : 0;
+    }
+    void empty(Character cn) const override
+    {
+        cn->citem = 0;
+    }
+    bool updates() const override
+    {
+        return false;
+    }
+};
+
+} // namespace
+
+void Character::damage_worn(int n, int dam) const
+{
+    WornSlot(n).damage(*this, dam);
+}
+
 void Character::damage_held(int dam) const
 {
-    Character cn = *this;
-    int in;
-
-    if ((in = cn->citem) != 0 && !(in & 0x80000000) && Item(in)->max_damage) {
-        Item(in)->current_damage += dam;
-        if (item_age(in)) {
-            if (Item(in)->damage_state == 1) {
-                cn.log(1, "The %s you are using is showing signs of use.\n", Item(in)->reference);
-            } else if (Item(in)->damage_state == 2) {
-                cn.log(1, "The %s you are using was slightly damaged.\n", Item(in)->reference);
-            } else if (Item(in)->damage_state == 3) {
-                cn.log(1, "The %s you are using was damaged.\n", Item(in)->reference);
-            } else if (Item(in)->damage_state == 4) {
-                cn.log(0, "The %s you are using was badly damaged.\n", Item(in)->reference);
-            } else if (Item(in)->damage_state == 5) {
-                cn->citem = 0;
-                Item(in)->used = USE_EMPTY;
-                cn.log(0, "The %s you were using was destroyed.\n", Item(in)->reference);
-            }
-        }
-    }
+    HeldSlot().damage(*this, dam);
 }
 
 void Character::damage_armor(int dam) const

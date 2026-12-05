@@ -6,10 +6,37 @@
 #define OPENMERC_GOD_H
 
 class Character;
+class Item;
 
-void god_look_depot(Character cn, const char *cv);
-void god_look_inventory(Character cn, const char *cv);
-void god_look_equipment(Character cn, const char *cv);
+/* #lookdepot, #lookinv, #lookequip: one kind of a character's items, listed to a god */
+class GodLook {
+  public:
+    void show(Character cn, const char *cv) const;
+
+  protected:
+    ~GodLook() = default;
+    /* the heading's start: "<title> : <name>" */
+    virtual const char *title() const = 0;
+    /* tells cn a line() per item of co's, returns how many */
+    virtual int list(Character cn, Character co) const = 0;
+    static void line(Character cn, Item it);
+};
+
+class DepotLook final : public GodLook {
+    const char *title() const override;
+    int list(Character cn, Character co) const override;
+};
+
+class InventoryLook final : public GodLook {
+    const char *title() const override;
+    int list(Character cn, Character co) const override;
+};
+
+class EquipmentLook final : public GodLook {
+    const char *title() const override;
+    int list(Character cn, Character co) const override;
+};
+
 void god_steal(Character cn, const char *cv, const char *ci);
 void god_goto(Character cn, Character co, const char *cx, const char *cy);
 void god_info(Character cn, Character co);

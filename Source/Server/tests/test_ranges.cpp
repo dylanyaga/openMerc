@@ -59,6 +59,9 @@ TEST_CASE("ranges: a character's slots, filled ones only, as slot and item")
     for (int n = 0; n < MAXSPELL; n++) {
         c->spell[n] = 0;
     }
+    for (int n = 0; n < MAXDEPOT; n++) {
+        c->depot[n] = 0;
+    }
     for (auto [slot, it] : c.inventory()) {
         got.push_back({slot, it.nr()});
     }
@@ -83,6 +86,17 @@ TEST_CASE("ranges: a character's slots, filled ones only, as slot and item")
         got.push_back({slot, it.nr()});
     }
     CHECK(got == std::vector<std::pair<int, int>>{{MAXSPELL - 1, 13}});
+    got.clear();
+    for (auto [slot, it] : c.depot()) {
+        got.push_back({slot, it.nr()});
+    }
+    CHECK(got.empty());
+    c->depot[0] = 14;
+    c->depot[MAXDEPOT - 1] = 15;
+    for (auto [slot, it] : c.depot()) {
+        got.push_back({slot, it.nr()});
+    }
+    CHECK(got == std::vector<std::pair<int, int>>{{0, 14}, {MAXDEPOT - 1, 15}});
 
     /* the body may empty the current slot and fill a later one: the range
        reads the record as it is at each step */

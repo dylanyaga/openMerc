@@ -2318,70 +2318,70 @@ void god_shutup(Character cn, Character co)
 }
 
 // DEBUG ADDED: JC 07/11/2001
-void god_look_depot(Character cn, const char *cv)
+void GodLook::show(Character cn, const char *cv) const
 {
-    int in, m;
-    int count = 0;
-
     Character co(dbatoi(cv));
     if (!co.sane()) {
         cn.log(0, "Bad character: %s!\n", cv);
         return;
     }
-    cn.log(1, "Depot contents for : %s\n", co->name);
+    cn.log(1, "%s : %s\n", title(), co->name);
     cn.log(1, "-----------------------------------\n");
 
-    for (m = 0; m < MAXDEPOT; m++) {
-        if ((in = co->depot[m]) != 0) {
-            cn.log(1, "%6d: %s\n", in, Item(in)->name);
-            count++;
-        }
-    }
+    int count = list(cn, co);
 
     cn.log(1, " \n");
     cn.log(1, "Total : %d items.\n", count);
 }
 
-void god_look_inventory(Character cn, const char *cv)
+void GodLook::line(Character cn, Item it)
+{
+    cn.log(1, "%6d: %s\n", it.nr(), it->name);
+}
+
+const char *DepotLook::title() const
+{
+    return "Depot contents for";
+}
+
+int DepotLook::list(Character cn, Character co) const
 {
     int count = 0;
-
-    Character co(dbatoi(cv));
-    if (!co.sane()) {
-        cn.log(0, "Bad character: %s!\n", cv);
-        return;
+    for (auto [slot, it] : co.depot()) {
+        line(cn, it);
+        count++;
     }
-    cn.log(1, "Inventory contents for : %s\n", co->name);
-    cn.log(1, "-----------------------------------\n");
+    return count;
+}
 
+const char *InventoryLook::title() const
+{
+    return "Inventory contents for";
+}
+
+int InventoryLook::list(Character cn, Character co) const
+{
+    int count = 0;
     for (auto [slot, it] : co.inventory()) {
-        cn.log(1, "%6d: %s\n", it.nr(), it->name);
+        line(cn, it);
         count++;
     }
-
-    cn.log(1, " \n");
-    cn.log(1, "Total : %d items.\n", count);
+    return count;
 }
 
-void god_look_equipment(Character cn, const char *cv)
+const char *EquipmentLook::title() const
+{
+    return "Equipment for";
+}
+
+int EquipmentLook::list(Character cn, Character co) const
 {
     int count = 0;
-
-    Character co(dbatoi(cv));
-    if (!co.sane()) {
-        cn.log(0, "Bad character: %s!\n", cv);
-        return;
-    }
-    cn.log(1, "Equipment for : %s\n", co->name);
-    cn.log(1, "-----------------------------------\n");
-
     for (auto [slot, it] : co.worn()) {
-        cn.log(1, "%6d: %s\n", it.nr(), it->name);
+        line(cn, it);
         count++;
     }
-
-    cn.log(1, " \n");
-    cn.log(1, "Total : %d items.\n", count);
+    return count;
 }
 
 void god_steal(Character cn, const char *cv, const char *ci)

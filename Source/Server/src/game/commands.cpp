@@ -1317,21 +1317,21 @@ static void cmd_lookdepot(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_look_depot(Character(cn), arg[1]);
+    DepotLook().show(Character(cn), arg[1]);
 }
 
 static void cmd_lookinv(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_look_inventory(Character(cn), arg[1]);
+    InventoryLook().show(Character(cn), arg[1]);
 }
 
 static void cmd_lookequip(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    god_look_equipment(Character(cn), arg[1]);
+    EquipmentLook().show(Character(cn), arg[1]);
 }
 
 static void cmd_looting(Character c, CommandArgs &a)

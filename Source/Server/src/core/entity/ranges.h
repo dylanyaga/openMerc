@@ -6,6 +6,7 @@
  *   for (auto [slot, it] : c.inventory())        c's filled inventory slots
  *   for (auto [slot, it] : c.worn())             ... worn slots
  *   for (auto [slot, it] : c.spells())           ... spell slots
+ *   for (auto [slot, it] : c.depot())            ... depot slots
  *
  * All go in index order (1.. for the records, 0.. for the slots) and skip
  * what is empty (used == USE_EMPTY; a slot holding 0), as the loops they

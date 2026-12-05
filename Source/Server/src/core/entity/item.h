@@ -152,6 +152,10 @@ inline SlotRange<Character, Item, SpellArray> Character::spells() const
 {
     return SlotRange<Character, Item, SpellArray>(*this);
 }
+inline SlotRange<Character, Item, DepotArray> Character::depot() const
+{
+    return SlotRange<Character, Item, DepotArray>(*this);
+}
 
 inline Item Character::held_item() const
 {

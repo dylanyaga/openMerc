@@ -386,7 +386,7 @@ TEST_CASE("#lookdepot: lists the first and the last depot slot")
     Listener ear(MAXPLAYER - 1);
     ear.attach(god);
     ear.c.state = LoginState::normal;
-    god_look_depot(Character(god), "1344");
+    DepotLook().show(Character(god), "1344");
     std::string t;
     for (char ch : ear.text()) {
         if (ch) {

@@ -34,6 +34,13 @@ struct WornArray {
         return r.worn[n];
     }
 };
+struct DepotArray {
+    static constexpr int size = MAXDEPOT;
+    static unsigned int get(const struct character &r, int n)
+    {
+        return r.depot[n];
+    }
+};
 struct SpellArray {
     static constexpr int size = MAXSPELL;
     static unsigned int get(const struct character &r, int n)
@@ -53,6 +60,7 @@ class Character {
     SlotRange<Character, Item, InventoryArray> inventory() const;
     SlotRange<Character, Item, WornArray> worn() const;
     SlotRange<Character, Item, SpellArray> spells() const;
+    SlotRange<Character, Item, DepotArray> depot() const;
 
     constexpr Character() = default;
     constexpr explicit Character(CharId id) : id_(id)

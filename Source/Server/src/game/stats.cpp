@@ -15,6 +15,7 @@
 #include "app/game_log.h"
 #include "game/effect_kind.h"
 #include "game/skills/skill_driver.h"
+#include "game/stat.h"
 
 void Character::recompute() const
 {
@@ -638,159 +639,35 @@ void Character::regenerate() const
 
 bool Character::raise_attrib(int a) const
 {
-    Character c = *this;
-    int p, v;
-
-    v = c->attrib[a][ST_BARE];
-
-    if (!v || v >= c->attrib[a][ST_MAX]) {
-        return false;
-    }
-
-    p = RaiseCost::attrib(v, c->attrib[a][ST_DIFFICULTY]);
-
-    if (p > c->points) {
-        return false;
-    }
-
-    c->points -= p;
-    c->attrib[a][ST_BARE]++;
-
-    update();
-    return true;
+    return AttribStat(a).raise(*this);
 }
 
 bool Character::raise_hp() const
 {
-    Character c = *this;
-    int p, v;
-
-    v = c->hp[ST_BARE];
-
-    if (!v || v >= c->hp[ST_MAX]) {
-        return false;
-    }
-
-    p = RaiseCost::hp(v, c->hp[ST_DIFFICULTY]);
-    if (p > c->points) {
-        return false;
-    }
-
-    c->points -= p;
-    c->hp[ST_BARE]++;
-
-    update();
-    return true;
+    return HpStat().raise(*this);
 }
 
 bool Character::lower_hp() const
 {
-    Character c = *this;
-    int p, v;
-
-    if (c->hp[ST_BARE] < 11) {
-        return false;
-    }
-
-    c->hp[ST_BARE]--;
-
-    v = c->hp[ST_BARE];
-
-    p = RaiseCost::hp(v, c->hp[ST_DIFFICULTY]);
-
-    c->points_tot -= p;
-
-    update();
-    return true;
+    return HpStat().lower(*this);
 }
 
 bool Character::lower_mana() const
 {
-    Character c = *this;
-    int p, v;
-
-    if (c->mana[ST_BARE] < 11) {
-        return false;
-    }
-
-    c->mana[ST_BARE]--;
-
-    v = c->mana[ST_BARE];
-
-    p = RaiseCost::mana(v, c->mana[ST_DIFFICULTY]);
-
-    c->points_tot -= p;
-
-    update();
-    return true;
+    return ManaStat().lower(*this);
 }
 
 bool Character::raise_end() const
 {
-    Character c = *this;
-    int p, v;
-
-    v = c->end[ST_BARE];
-
-    if (!v || v >= c->end[ST_MAX]) {
-        return false;
-    }
-
-    p = RaiseCost::end(v, c->end[ST_DIFFICULTY]);
-    if (p > c->points) {
-        return false;
-    }
-
-    c->points -= p;
-    c->end[ST_BARE]++;
-
-    update();
-    return true;
+    return EndStat().raise(*this);
 }
 
 bool Character::raise_mana() const
 {
-    Character c = *this;
-    int p, v;
-
-    v = c->mana[ST_BARE];
-
-    if (!v || v >= c->mana[ST_MAX]) {
-        return false;
-    }
-
-    p = RaiseCost::mana(v, c->mana[ST_DIFFICULTY]);
-    if (p > c->points) {
-        return false;
-    }
-
-    c->points -= p;
-    c->mana[ST_BARE]++;
-
-    update();
-    return true;
+    return ManaStat().raise(*this);
 }
 
 bool Character::raise_skill(int sk) const
 {
-    Character c = *this;
-    int p, v;
-
-    v = c->skill[sk][ST_BARE];
-
-    if (!v || v >= c->skill[sk][ST_MAX]) {
-        return false;
-    }
-
-    p = RaiseCost::skill(v, c->skill[sk][ST_DIFFICULTY]);
-
-    if (p > c->points) {
-        return false;
-    }
-
-    c->points -= p;
-    c->skill[sk][ST_BARE]++;
-
-    update();
-    return true;
+    return SkillStat(sk).raise(*this);
 }

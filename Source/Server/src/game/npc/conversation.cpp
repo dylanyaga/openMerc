@@ -1332,11 +1332,35 @@ void Conversation::answer_transfer(Character npc, Character speaker, const char 
     }
 }
 
-void Conversation::answer_follow(Character npc, Character speaker, const char *text, int nr)
+namespace {
+
+/* an order a companion obeys: what it was doing is dropped, the order
+   applied, and it answers */
+class CompanionOrder {
+  public:
+    /* given by speaker; obey: Conversation::obey()'s answer */
+    void give(Character npc, Character speaker, int obey) const;
+
+  protected:
+    ~CompanionOrder() = default;
+    /* it obeys on this answer (follow and wait need 1; stop takes any) */
+    virtual bool obeys(int obey) const
+    {
+        return obey == 1;
+    }
+    virtual void apply(Character npc, Character speaker) const = 0;
+    /* its answer ("%s": the speaker's name) */
+    virtual const char *reply() const
+    {
+        return "Yes, %s!";
+    }
+};
+
+void CompanionOrder::give(Character npc, Character speaker, int obey) const
 {
     int n;
 
-    if (obey(npc, speaker) == 1) {
+    if (obeys(obey)) {
         for (n = 80; n < 92; n++) {
             npc.set_data(n, 0);
         }
@@ -1345,53 +1369,64 @@ void Conversation::answer_follow(Character npc, Character speaker, const char *t
         npc->goto_x = npc->goto_y = 0;
         npc->misc_action = 0;
 
-        npc.set_data(NPD_FOLLOW, speaker.nr());
-        npc.set_data(NPD_RESTPOS, 0);
+        apply(npc, speaker);
 
-        npc.speak("Yes, %s!", speaker->name);
+        npc.speak(reply(), speaker->name);
     }
 }
 
-void Conversation::answer_wait(Character npc, Character speaker, const char *text, int nr)
-{
-    int n;
+class FollowOrder final : public CompanionOrder {
+  protected:
+    void apply(Character npc, Character speaker) const override
+    {
+        npc.set_data(NPD_FOLLOW, speaker.nr());
+        npc.set_data(NPD_RESTPOS, 0);
+    }
+};
 
-    if (obey(npc, speaker) == 1) {
-        for (n = 80; n < 92; n++) {
-            npc.set_data(n, 0);
-        }
+class StopOrder final : public CompanionOrder {
+  protected:
+    bool obeys(int obey) const override
+    {
+        return obey != 0;
+    }
+    void apply(Character npc, Character) const override
+    {
+        npc.set_data(NPD_INVISATTACK, 0);
+        npc.set_data(NPD_STOPTIME, globals()->ticker);
+    }
+    const char *reply() const override
+    {
+        return "Yes master %s!";
+    }
+};
 
-        npc->attack_cn = 0;
-        npc->goto_x = npc->goto_y = 0;
-        npc->misc_action = 0;
-
+class WaitOrder final : public CompanionOrder {
+  protected:
+    void apply(Character npc, Character) const override
+    {
         npc.set_data(NPD_RESTPOS, XY2M(npc->x, npc->y));
         npc.set_data(NPD_RESTDIR, npc->dir);
 
         npc.set_data(NPD_FOLLOW, 0);
-
-        npc.speak("Yes, %s!", speaker->name);
     }
+};
+
+} // namespace
+
+void Conversation::answer_follow(Character npc, Character speaker, const char *text, int nr)
+{
+    FollowOrder().give(npc, speaker, obey(npc, speaker));
+}
+
+void Conversation::answer_wait(Character npc, Character speaker, const char *text, int nr)
+{
+    WaitOrder().give(npc, speaker, obey(npc, speaker));
 }
 
 void Conversation::answer_stop(Character npc, Character speaker, const char *text, int nr)
 {
-    int n;
-
-    if (obey(npc, speaker)) {
-        for (n = 80; n < 92; n++) {
-            npc.set_data(n, 0);
-        }
-
-        npc->attack_cn = 0;
-        npc->goto_x = npc->goto_y = 0;
-        npc->misc_action = 0;
-
-        npc.set_data(NPD_INVISATTACK, 0);
-        npc.set_data(NPD_STOPTIME, globals()->ticker);
-
-        npc.speak("Yes master %s!", speaker->name);
-    }
+    StopOrder().give(npc, speaker, obey(npc, speaker));
 }
 
 void Conversation::answer_move(Character npc, Character speaker, const char *text, int nr)

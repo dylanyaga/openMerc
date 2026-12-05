@@ -425,21 +425,37 @@ static int may_deactivate(int in)
     return 1;
 }
 
-static void spiderweb(int in)
+namespace {
+
+/* an item that keeps up to 3 guards around it (a spider web, a green ball):
+   now and then one that is missing, dead or not its own is made anew */
+class Nest {
+  public:
+    void tick(int in) const;
+
+  protected:
+    ~Nest() = default;
+    /* a 1 in odds() chance per visit */
+    virtual int odds() const = 0;
+    /* the guard's template */
+    virtual int creature(Item nest) const = 0;
+};
+
+void Nest::tick(int in) const
 {
     int n, cn;
 
     if (Item(in)->active) {
         return;
     }
-    if (RANDOM(60)) {
+    if (RANDOM(odds())) {
         return;
     }
 
     for (n = 1; n < 4; n++) {
         if ((cn = Item(in)->data[n]) == 0 || Character(cn)->data[0] != in || Character(cn)->used == USE_EMPTY ||
             Character(cn).is_body()) {
-            cn = Npc::spawn(CT_SPIDER1ST + RANDOM(3), 0).nr();
+            cn = Npc::spawn(creature(Item(in)), 0).nr();
             if (!cn) {
                 continue;
             }
@@ -460,40 +476,31 @@ static void spiderweb(int in)
     }
 }
 
-static void greenlingball(int in)
-{
-    int n, cn;
+class SpiderWeb final : public Nest {
+  protected:
+    int odds() const override
+    {
+        return 60;
+    }
+    int creature(Item) const override
+    {
+        return CT_SPIDER1ST + RANDOM(3);
+    }
+};
 
-    if (Item(in)->active) {
-        return;
+class GreenBall final : public Nest {
+  protected:
+    int odds() const override
+    {
+        return 20;
     }
-    if (RANDOM(20)) {
-        return;
+    int creature(Item nest) const override
+    {
+        return CT_GREENLING1ST + GreenBallData(nest).kind();
     }
+};
 
-    for (n = 1; n < 4; n++) {
-        if ((cn = Item(in)->data[n]) == 0 || Character(cn)->data[0] != in || Character(cn)->used == USE_EMPTY ||
-            Character(cn).is_body()) {
-            cn = Npc::spawn(CT_GREENLING1ST + GreenBallData(Item(in)).kind(), 0).nr();
-            if (!cn) {
-                continue;
-            }
-            Character(cn)->flags &= ~CF_RESPAWN;
-            Character(cn)->data[0] = in;
-            Character(cn)->data[NPD_RESTPOS] = XY2M(Item(in)->x, Item(in)->y);
-            Character(cn)->data[NPD_RANDWALK] = minutes(2);
-            Character(cn)->data[NPD_RANDWALKDIST] = 8;
-            Character(cn)->dir = 1;
-            if (!Character(cn).place_near(Item(in)->x, Item(in)->y)) {
-                Character(cn).destroy_items();
-                Character(cn)->used = USE_EMPTY;
-            } else {
-                Item(in)->data[n] = cn;
-            }
-            break;
-        }
-    }
-}
+} // namespace
 
 void Item::expire() const
 {
@@ -537,10 +544,10 @@ void ItemTicker::expire_row(void)
                 pentagram(in);
             }
             if (Item(in)->driver == IDR_SPIDERWEB) {
-                spiderweb(in);
+                SpiderWeb().tick(in);
             }
             if (Item(in)->driver == IDR_GREENBALL) {
-                greenlingball(in);
+                GreenBall().tick(in);
             }
 
             if (Item(in)->flags & IF_EXPIREPROC) {

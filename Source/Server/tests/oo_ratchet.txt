@@ -47,7 +47,8 @@ src/game/populate.cpp flags 1
 src/game/populate.cpp loops 5
 src/game/populate.cpp ticks 1
 src/game/skills/skill_driver.cpp flags 1
-src/game/skills/skill_driver.cpp loops 6
+src/game/skills/skill_driver.cpp loops 2
+src/game/skills/spells_other.cpp loops 4
 src/game/skills/spell_steps.cpp loops 1
 src/game/stats.cpp loops 2
 src/game/tick.cpp loops 1

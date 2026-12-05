@@ -22,29 +22,65 @@
 
 namespace {
 
+/* what a good spell tells the target, the caster and the log (texts
+   with %s take the caster's reference (cast_on_you) or the target's name) */
+struct GoodTexts {
+    const char *cast_on_you; /* to a target who senses the caster */
+    const char *felt;        /* to a target who doesn't, and to a caster on himself */
+    int felt_level;          /* the log level of felt for another target */
+    const char *seen;        /* to the caster (or the area) about another target */
+    bool seen_by_area;       /* seen goes to everyone around the target, not the caster */
+    const char *chlog_on;    /* the caster's chlog line casting on another */
+    const char *chlog_self;  /* ... on himself (players only) */
+};
+
+/* a spell that puts a spell item on its target: what tells one from another */
+struct BuffRow {
+    int sk;                /* the skill, and the spell item's temp */
+    const char *item_name; /* the spell item's name */
+    const char *where;     /* named in the log when no item could be made */
+    int sprite;            /* the spell item's sprite[1] */
+    bool capped;           /* weakened to what the target can bear (spellpower) */
+    /* sets what the spell gives (stat, duration, power) on the item from the
+       caster's power; returns the power the target's Sense is held against */
+    int (*fill)(Item it, Character c, int power);
+    GoodTexts texts;
+};
+
+/* the buffs: the item from a row (its cast), the use per spell */
+class BuffSpell : public Spell {
+  public:
+    constexpr explicit BuffSpell(const BuffRow &row) : row_(row)
+    {}
+    int cast(Character c, Character target, int power) const override;
+
+  private:
+    const BuffRow &row_;
+};
+
 /* the abilities that can be used (the table at the end of this file) */
-class LightSpell final : public Spell {
+class LightSpell final : public BuffSpell {
   public:
+    using BuffSpell::BuffSpell;
     void use(Character c) const override;
-    int cast(Character c, Character target, int power) const override;
 };
 
-class ProtectSpell final : public Spell {
+class ProtectSpell final : public BuffSpell {
   public:
+    using BuffSpell::BuffSpell;
     void use(Character c) const override;
-    int cast(Character c, Character target, int power) const override;
 };
 
-class EnhanceSpell final : public Spell {
+class EnhanceSpell final : public BuffSpell {
   public:
+    using BuffSpell::BuffSpell;
     void use(Character c) const override;
-    int cast(Character c, Character target, int power) const override;
 };
 
-class BlessSpell final : public Spell {
+class BlessSpell final : public BuffSpell {
   public:
+    using BuffSpell::BuffSpell;
     void use(Character c) const override;
-    int cast(Character c, Character target, int power) const override;
 };
 
 class CurseSpell final : public Spell {
@@ -100,10 +136,10 @@ class GhostSpell final : public Spell {
     void use(Character c) const override;
 };
 
-class MagicShieldSpell final : public Spell {
+class MagicShieldSpell final : public BuffSpell {
   public:
+    using BuffSpell::BuffSpell;
     void use(Character c) const override;
-    int cast(Character c, Character target, int power) const override;
 };
 
 class WarcrySkill final : public Skill {
@@ -392,55 +428,6 @@ void Character::spell_from_item(Item in2) const
     cn.hear_sound(cn.sound_of(SND_CAST));
 }
 
-int LightSpell::cast(Character c, Character target, int power) const
-{
-    Item spell_item = Item::create_or_log(IT_BLANK, "skill_light");
-    if (!spell_item) {
-        return 0;
-    }
-
-    power = spell_race_mod(power, c->kindred);
-    copy_text(spell_item->name, "Light");
-    spell_item->flags |= IF_SPELL;
-    spell_item->light[1] = min(250, power * 4);
-    spell_item->sprite[1] = 85;
-    spell_item->duration = spell_item->active = minutes(30);
-    spell_item->temp = SK_LIGHT;
-    spell_item->power = power;
-
-    if (c != target) {
-        if (!target.add_spell(spell_item)) {
-            c.log(1, "Magical interference neutralised the %s's effect.\n", spell_item->name);
-            return 0;
-        }
-        if (target->skill[SK_SENSE][ST_TOTAL] + 10 > power) {
-            target.log(1, "%s cast light on you.\n", c->reference);
-        } else {
-            target.log(1, "You start to emit light.\n");
-        }
-        game().map.area_log(target, Character(), target->x, target->y, 2, "%s starts to emit light.\n", target->name);
-        target.hear_sound(c.sound_of(SND_CAST));
-        c.hear_sound(c.sound_of(SND_CAST));
-        chlog(c.nr(), "Cast Light on %s", target->name);
-        target.show_effect(FX_GOODMAGIC);
-    } else {
-        if (!c.add_spell(spell_item)) {
-            c.log(1, "Magical interference neutralised the %s's effect.\n", spell_item->name);
-            return 0;
-        }
-        c.log(1, "You start to emit light.\n");
-        c.hear_sound(c.sound_of(SND_CAST));
-        if (c.is_player()) {
-            chlog(c.nr(), "Cast Light");
-        }
-        c.show_effect(FX_GOODMAGIC);
-    }
-
-    c.show_effect(FX_CASTERMAGIC);
-
-    return 1;
-}
-
 void LightSpell::use(Character c) const
 {
     if (c.is_player()) {
@@ -486,14 +473,10 @@ static int spellpower(Character cn)
            cn->attrib[AT_WILL][ST_BARE] + cn->attrib[AT_BRAVE][ST_BARE];
 }
 
-int ProtectSpell::cast(Character c, Character target, int power) const
+/* power, weakened to what target can bear (spellpower), saying so */
+static int capped_power(Character c, Character target, int power)
 {
     int tmp;
-
-    Item spell_item = Item::create_or_log(IT_BLANK, "skill_protect");
-    if (!spell_item) {
-        return 0;
-    }
 
     if (power > (tmp = spellpower(target))) {
         if (c != target) {
@@ -504,40 +487,39 @@ int ProtectSpell::cast(Character c, Character target, int power) const
         }
         power = tmp;
     }
+    return power;
+}
 
-    power = spell_race_mod(power, c->kindred);
-    copy_text(spell_item->name, "Protection");
-    spell_item->flags |= IF_SPELL;
-    spell_item->armor[1] = power / 4 + 4;
-    spell_item->sprite[1] = 86;
-    spell_item->duration = spell_item->active = minutes(10);
-    spell_item->temp = SK_PROTECT;
-    spell_item->power = power;
-
+/* a good spell on target: give(who) puts it on (false: it didn't take),
+   then the target, the caster and the log are told; 1 = it took */
+template <class Give> static int tell_good(Character c, Character target, int power, const GoodTexts &t, Give give)
+{
     if (c != target) {
-        if (!target.add_spell(spell_item)) {
-            c.log(1, "Magical interference neutralised the %s's effect.\n", spell_item->name);
+        if (!give(target)) {
             return 0;
         }
         if (target->skill[SK_SENSE][ST_TOTAL] + 10 > power) {
-            target.log(1, "%s cast protect on you.\n", c->reference);
+            target.log(1, t.cast_on_you, c->reference);
         } else {
-            target.log(0, "You feel protected.\n");
+            target.log(t.felt_level, "%s", t.felt);
         }
-        c.log(1, "%s is now protected.\n", target->name);
+        if (t.seen_by_area) {
+            game().map.area_log(target, Character(), target->x, target->y, 2, t.seen, target->name);
+        } else {
+            c.log(1, t.seen, target->name);
+        }
         target.hear_sound(c.sound_of(SND_CAST));
         c.hear_sound(c.sound_of(SND_CAST));
-        chlog(c.nr(), "Cast Protect on %s", target->name);
+        chlog(c.nr(), t.chlog_on, target->name);
         target.show_effect(FX_GOODMAGIC);
     } else {
-        if (!c.add_spell(spell_item)) {
-            c.log(1, "Magical interference neutralised the %s's effect.\n", spell_item->name);
+        if (!give(c)) {
             return 0;
         }
-        c.log(1, "You feel protected.\n");
+        c.log(1, "%s", t.felt);
         c.hear_sound(c.sound_of(SND_CAST));
         if (c.is_player()) {
-            chlog(c.nr(), "Cast Protect");
+            chlog(c.nr(), "%s", t.chlog_self);
         }
         c.show_effect(FX_GOODMAGIC);
     }
@@ -545,6 +527,150 @@ int ProtectSpell::cast(Character c, Character target, int power) const
     c.show_effect(FX_CASTERMAGIC);
 
     return 1;
+}
+
+int BuffSpell::cast(Character c, Character target, int power) const
+{
+    Item spell_item = Item::create_or_log(IT_BLANK, row_.where);
+    if (!spell_item) {
+        return 0;
+    }
+
+    if (row_.capped) {
+        power = capped_power(c, target, power);
+    }
+
+    copy_text(spell_item->name, row_.item_name);
+    spell_item->flags |= IF_SPELL;
+    spell_item->sprite[1] = row_.sprite;
+    spell_item->temp = row_.sk;
+    power = row_.fill(spell_item, c, power);
+
+    return tell_good(c, target, power, row_.texts, [&](Character who) {
+        if (!who.add_spell(spell_item)) {
+            c.log(1, "Magical interference neutralised the %s's effect.\n", spell_item->name);
+            return false;
+        }
+        return true;
+    });
+}
+
+namespace {
+
+int fill_light(Item it, Character c, int power)
+{
+    power = spell_race_mod(power, c->kindred);
+    it->light[1] = min(250, power * 4);
+    it->duration = it->active = minutes(30);
+    it->power = power;
+    return power;
+}
+
+int fill_protect(Item it, Character c, int power)
+{
+    power = spell_race_mod(power, c->kindred);
+    it->armor[1] = power / 4 + 4;
+    it->duration = it->active = minutes(10);
+    it->power = power;
+    return power;
+}
+
+int fill_enhance(Item it, Character c, int power)
+{
+    power = spell_race_mod(power, c->kindred);
+    it->weapon[1] = power / 4 + 4;
+    it->duration = it->active = minutes(10);
+    it->power = power;
+    return power;
+}
+
+int fill_bless(Item it, Character c, int power)
+{
+    power = spell_race_mod(power, c->kindred);
+    for (int n = 0; n < MAXATTRIB; n++) {
+        it->attrib[n][IB_ACTIVE] = power / 5 + 3;
+    }
+    it->duration = it->active = minutes(10);
+    it->power = power;
+    return power;
+}
+
+/* the shield lasts by power (race and moon change that), and is as strong
+   as it lasts; the target's Sense is held against the caster's power */
+int fill_magic_shield(Item it, Character c, int power)
+{
+    it->duration = it->active = spell_race_mod(power * 256, c->kindred);
+    it->armor[1] = it->active / 1024 + 1;
+    it->power = it->active / 256;
+    return power;
+}
+
+constexpr BuffRow light_row{SK_LIGHT,
+                            "Light",
+                            "skill_light",
+                            85,
+                            false,
+                            fill_light,
+                            {"%s cast light on you.\n", "You start to emit light.\n", 1, "%s starts to emit light.\n",
+                             true, "Cast Light on %s", "Cast Light"}};
+constexpr BuffRow protect_row{SK_PROTECT,
+                              "Protection",
+                              "skill_protect",
+                              86,
+                              true,
+                              fill_protect,
+                              {"%s cast protect on you.\n", "You feel protected.\n", 0, "%s is now protected.\n", false,
+                               "Cast Protect on %s", "Cast Protect"}};
+constexpr BuffRow enhance_row{SK_ENHANCE,
+                              "Enhance Weapon",
+                              "skill_enhance",
+                              87,
+                              true,
+                              fill_enhance,
+                              {"%s cast enhance weapon on you.\n", "Your weapon feels stronger.\n", 0,
+                               "%s's weapon is now stronger.\n", false, "Cast Enhance on %s", "Cast Enhance"}};
+constexpr BuffRow bless_row{SK_BLESS,
+                            "Bless",
+                            "skill_bless",
+                            88,
+                            true,
+                            fill_bless,
+                            {"%s cast bless on you.\n", "You have been blessed.\n", 0, "%s was blessed.\n", false,
+                             "Cast Bless on %s", "Cast Bless"}};
+constexpr BuffRow magic_shield_row{SK_MSHIELD,
+                                   "Magic Shield",
+                                   "skill_mshield",
+                                   95,
+                                   false,
+                                   fill_magic_shield,
+                                   {"%s cast magic shield on you.\n", "Magic Shield active!\n", 0,
+                                    "%s's Magic Shield activated.\n", false, "Cast Magic Shield on %s",
+                                    "Cast Magic Shield"}};
+
+constexpr GoodTexts heal_texts{"%s cast heal on you.\n",
+                               "You have been healed.\n",
+                               0,
+                               "%s was healed.\n",
+                               false,
+                               "Cast Heal on %s",
+                               "Cast Heal"};
+
+} // namespace
+
+/* healing another is changed by race and moon, healing oneself isn't */
+int HealSpell::cast(Character c, Character target, int power) const
+{
+    return tell_good(c, target, power, heal_texts, [&](Character who) {
+        if (who != c) {
+            who->a_hp += spell_race_mod(power * 2500, c->kindred);
+        } else {
+            who->a_hp += power * 2500;
+        }
+        if (target->a_hp > to_milli(target->hp[ST_TOTAL])) {
+            target->a_hp = to_milli(target->hp[ST_TOTAL]);
+        }
+        return true;
+    });
 }
 
 void ProtectSpell::use(Character c) const
@@ -587,67 +713,6 @@ void ProtectSpell::use(Character c) const
     add_exhaust(c, TICKS / 2);
 }
 
-int EnhanceSpell::cast(Character c, Character target, int power) const
-{
-    int tmp;
-
-    Item spell_item = Item::create_or_log(IT_BLANK, "skill_enhance");
-    if (!spell_item) {
-        return 0;
-    }
-
-    if (power > (tmp = spellpower(target))) {
-        if (c != target) {
-            c.log(1, "Seeing that %s is not powerful enough for your spell, you reduced its strength.\n",
-                  target->reference);
-        } else {
-            c.log(1, "You are not powerful enough to use the full strength of this spell.\n");
-        }
-        power = tmp;
-    }
-
-    power = spell_race_mod(power, c->kindred);
-    copy_text(spell_item->name, "Enhance Weapon");
-    spell_item->flags |= IF_SPELL;
-    spell_item->weapon[1] = power / 4 + 4;
-    spell_item->sprite[1] = 87;
-    spell_item->duration = spell_item->active = minutes(10);
-    spell_item->temp = SK_ENHANCE;
-    spell_item->power = power;
-
-    if (c != target) {
-        if (!target.add_spell(spell_item)) {
-            c.log(1, "Magical interference neutralised the %s's effect.\n", spell_item->name);
-            return 0;
-        }
-        if (target->skill[SK_SENSE][ST_TOTAL] + 10 > power) {
-            target.log(1, "%s cast enhance weapon on you.\n", c->reference);
-        } else {
-            target.log(0, "Your weapon feels stronger.\n");
-        }
-        c.log(1, "%s's weapon is now stronger.\n", target->name);
-        target.hear_sound(c.sound_of(SND_CAST));
-        c.hear_sound(c.sound_of(SND_CAST));
-        chlog(c.nr(), "Cast Enhance on %s", target->name);
-        target.show_effect(FX_GOODMAGIC);
-    } else {
-        if (!c.add_spell(spell_item)) {
-            c.log(1, "Magical interference neutralised the %s's effect.\n", spell_item->name);
-            return 0;
-        }
-        c.log(1, "Your weapon feels stronger.\n");
-        c.hear_sound(c.sound_of(SND_CAST));
-        if (c.is_player()) {
-            chlog(c.nr(), "Cast Enhance");
-        }
-        c.show_effect(FX_GOODMAGIC);
-    }
-
-    c.show_effect(FX_CASTERMAGIC);
-
-    return 1;
-}
-
 void EnhanceSpell::use(Character c) const
 {
     Character target(c->skill_target1);
@@ -682,69 +747,6 @@ void EnhanceSpell::use(Character c) const
     cast(c, target, c->skill[SK_ENHANCE][ST_TOTAL]);
 
     add_exhaust(c, TICKS / 2);
-}
-
-int BlessSpell::cast(Character c, Character target, int power) const
-{
-    int n, tmp;
-
-    Item spell_item = Item::create_or_log(IT_BLANK, "skill_bless");
-    if (!spell_item) {
-        return 0;
-    }
-
-    if (power > (tmp = spellpower(target))) {
-        if (c != target) {
-            c.log(1, "Seeing that %s is not powerful enough for your spell, you reduced its strength.\n",
-                  target->reference);
-        } else {
-            c.log(1, "You are not powerful enough to use the full strength of this spell.\n");
-        }
-        power = tmp;
-    }
-
-    power = spell_race_mod(power, c->kindred);
-    copy_text(spell_item->name, "Bless");
-    spell_item->flags |= IF_SPELL;
-    for (n = 0; n < MAXATTRIB; n++) {
-        spell_item->attrib[n][IB_ACTIVE] = power / 5 + 3;
-    }
-    spell_item->sprite[1] = 88;
-    spell_item->duration = spell_item->active = minutes(10);
-    spell_item->temp = SK_BLESS;
-    spell_item->power = power;
-
-    if (c != target) {
-        if (!target.add_spell(spell_item)) {
-            c.log(1, "Magical interference neutralised the %s's effect.\n", spell_item->name);
-            return 0;
-        }
-        if (target->skill[SK_SENSE][ST_TOTAL] + 10 > power) {
-            target.log(1, "%s cast bless on you.\n", c->reference);
-        } else {
-            target.log(0, "You have been blessed.\n");
-        }
-        c.log(1, "%s was blessed.\n", target->name);
-        target.hear_sound(c.sound_of(SND_CAST));
-        c.hear_sound(c.sound_of(SND_CAST));
-        chlog(c.nr(), "Cast Bless on %s", target->name);
-        target.show_effect(FX_GOODMAGIC);
-    } else {
-        if (!c.add_spell(spell_item)) {
-            c.log(1, "Magical interference neutralised the %s's effect.\n", spell_item->name);
-            return 0;
-        }
-        c.log(1, "You have been blessed.\n");
-        c.hear_sound(c.sound_of(SND_CAST));
-        if (c.is_player()) {
-            chlog(c.nr(), "Cast Bless");
-        }
-        c.show_effect(FX_GOODMAGIC);
-    }
-
-    c.show_effect(FX_CASTERMAGIC);
-
-    return 1;
 }
 
 void BlessSpell::use(Character c) const
@@ -837,55 +839,6 @@ void WimpySpell::use(Character c) const
     //      Character(cn)->errno=ERR_SUCCESS;
 }
 
-int MagicShieldSpell::cast(Character c, Character target, int power) const
-{
-    Item spell_item = Item::create_or_log(IT_BLANK, "skill_mshield");
-    if (!spell_item) {
-        return 0;
-    }
-
-    copy_text(spell_item->name, "Magic Shield");
-    spell_item->flags |= IF_SPELL;
-    spell_item->sprite[1] = 95;
-    //Item(in)->duration=Item(in)->active=spell_race_mod(Character(cn)->skill[SK_MSHIELD][5]*256,Character(cn)->kindred);
-    spell_item->duration = spell_item->active = spell_race_mod(power * 256, c->kindred);
-    spell_item->armor[1] = spell_item->active / 1024 + 1;
-    spell_item->temp = SK_MSHIELD;
-    spell_item->power = spell_item->active / 256;
-
-    if (c != target) {
-        if (!target.add_spell(spell_item)) {
-            c.log(1, "Magical interference neutralised the %s's effect.\n", spell_item->name);
-            return 0;
-        }
-        if (target->skill[SK_SENSE][ST_TOTAL] + 10 > power) {
-            target.log(1, "%s cast magic shield on you.\n", c->reference);
-        } else {
-            target.log(0, "Magic Shield active!\n");
-        }
-        c.log(1, "%s's Magic Shield activated.\n", target->name);
-        target.hear_sound(c.sound_of(SND_CAST));
-        c.hear_sound(c.sound_of(SND_CAST));
-        chlog(c.nr(), "Cast Magic Shield on %s", target->name);
-        target.show_effect(FX_GOODMAGIC);
-    } else {
-        if (!c.add_spell(spell_item)) {
-            c.log(1, "Magical interference neutralised the %s's effect.\n", spell_item->name);
-            return 0;
-        }
-        c.log(1, "Magic Shield active!\n");
-        c.hear_sound(c.sound_of(SND_CAST));
-        if (c.is_player()) {
-            chlog(c.nr(), "Cast Magic Shield");
-        }
-        c.show_effect(FX_GOODMAGIC);
-    }
-
-    c.show_effect(FX_CASTERMAGIC);
-
-    return 1;
-}
-
 void MagicShieldSpell::use(Character c) const
 {
     if (is_exhausted(c)) {
@@ -902,41 +855,6 @@ void MagicShieldSpell::use(Character c) const
     cast(c, c, c->skill[SK_MSHIELD][ST_TOTAL]);
 
     add_exhaust(c, seconds(3));
-}
-
-int HealSpell::cast(Character c, Character target, int power) const
-{
-    if (c != target) {
-        target->a_hp += spell_race_mod(power * 2500, c->kindred);
-        if (target->a_hp > to_milli(target->hp[ST_TOTAL])) {
-            target->a_hp = to_milli(target->hp[ST_TOTAL]);
-        }
-        if (target->skill[SK_SENSE][ST_TOTAL] + 10 > power) {
-            target.log(1, "%s cast heal on you.\n", c->reference);
-        } else {
-            target.log(0, "You have been healed.\n");
-        }
-        c.log(1, "%s was healed.\n", target->name);
-        target.hear_sound(c.sound_of(SND_CAST));
-        c.hear_sound(c.sound_of(SND_CAST));
-        chlog(c.nr(), "Cast Heal on %s", target->name);
-        target.show_effect(FX_GOODMAGIC);
-    } else {
-        c->a_hp += power * 2500;
-        if (target->a_hp > to_milli(target->hp[ST_TOTAL])) {
-            target->a_hp = to_milli(target->hp[ST_TOTAL]);
-        }
-        c.log(1, "You have been healed.\n");
-        c.hear_sound(c.sound_of(SND_CAST));
-        if (c.is_player()) {
-            chlog(c.nr(), "Cast Heal");
-        }
-        c.show_effect(FX_GOODMAGIC);
-    }
-
-    c.show_effect(FX_CASTERMAGIC);
-
-    return 1;
 }
 
 void HealSpell::use(Character c) const
@@ -2135,10 +2053,10 @@ void PassiveSkill::use(Character c) const
 
 namespace {
 
-const LightSpell light_spell{};
-const ProtectSpell protect_spell{};
-const EnhanceSpell enhance_spell{};
-const BlessSpell bless_spell{};
+const LightSpell light_spell{light_row};
+const ProtectSpell protect_spell{protect_row};
+const EnhanceSpell enhance_spell{enhance_row};
+const BlessSpell bless_spell{bless_row};
 const CurseSpell curse_spell{};
 const IdentifySpell identify_spell{};
 const BlastSpell blast_spell{};
@@ -2149,7 +2067,7 @@ const DispelSpell dispel_spell{};
 const WimpySpell wimpy_spell{};
 const HealSpell heal_spell{};
 const GhostSpell ghost_spell{};
-const MagicShieldSpell magic_shield_spell{};
+const MagicShieldSpell magic_shield_spell{magic_shield_row};
 const WarcrySkill warcry_skill{};
 
 const PassiveSkill lock{

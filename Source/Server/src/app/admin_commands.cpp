@@ -136,39 +136,73 @@ static bool loaded_world(void)
 }
 
 /* merc-server reset-password */
-int cmd_reset_password(const char *name)
+namespace {
+
+/* an admin command that changes the world: through the running server's
+   console when one runs, else on the world here, saved when done */
+class AdminCommand {
+  public:
+    int run(const char *arg) const;
+
+  protected:
+    ~AdminCommand() = default;
+    /* its name on the console */
+    virtual const char *console_name() const = 0;
+    /* its work on the loaded world: 0 = done; msg is what the user is told */
+    virtual int work(const char *arg, std::string &msg) const = 0;
+};
+
+int AdminCommand::run(const char *arg) const
 {
     std::string msg;
     int ret;
 
     if (running_server_pid()) {
-        return console_once(std::string("reset-password ") + name) ? 0 : 1;
+        return console_once(std::string(console_name()) + " " + arg) ? 0 : 1;
     }
     if (!loaded_world()) {
         return 1;
     }
-    ret = admin_reset_password(name, msg);
+    ret = work(arg, msg);
     storage().close();
     fprintf(ret ? stderr : stdout, "%s%s\n", ret ? "merc-server: " : "", msg.c_str());
     return ret;
 }
 
-/* merc-server respawn */
+class ResetPasswordCommand final : public AdminCommand {
+  protected:
+    const char *console_name() const override
+    {
+        return "reset-password";
+    }
+    int work(const char *name, std::string &msg) const override
+    {
+        return admin_reset_password(name, msg);
+    }
+};
+
+class RespawnCommand final : public AdminCommand {
+  protected:
+    const char *console_name() const override
+    {
+        return "respawn";
+    }
+    int work(const char *what, std::string &msg) const override
+    {
+        return admin_respawn(what, false, msg);
+    }
+};
+
+} // namespace
+
+int cmd_reset_password(const char *name)
+{
+    return ResetPasswordCommand().run(name);
+}
+
 int cmd_respawn(const char *what)
 {
-    std::string msg;
-    int ret;
-
-    if (running_server_pid()) {
-        return console_once(std::string("respawn ") + what) ? 0 : 1;
-    }
-    if (!loaded_world()) {
-        return 1;
-    }
-    ret = admin_respawn(what, false, msg);
-    storage().close();
-    fprintf(ret ? stderr : stdout, "%s%s\n", ret ? "merc-server: " : "", msg.c_str());
-    return ret;
+    return RespawnCommand().run(what);
 }
 
 /* merc-server init <dir> [--from <dir>]: a new world from a source tree

@@ -315,5 +315,39 @@ TEST_CASE("characterize: using skills and spells")
     fold_log(d, log.file);
 
     MESSAGE("skills digest ", d.h);
-    CHECK(d.h == 15546059436241649839ULL);
+    CHECK(d.h == 17573951817579031722ULL);
+}
+
+TEST_CASE("skills: Protect with the skill but a total of 0 is cast like the other buffs")
+{
+    OpenWorld w;
+    srandom(5);
+    game().item_pool.init();
+    ensure_see_map();
+
+    const int dorun = 1;
+    int m0 = 0; /* a free tile well inside the map */
+    for (int m = 80 * MAPX; m < (MAPY - 80) * MAPX && !m0; m++) {
+        if (m % MAPX >= 80 && m % MAPX < MAPX - 80 && free_tile(m)) {
+            m0 = m;
+        }
+    }
+    REQUIRE(m0);
+    stand(dorun, m0 % MAPX, m0 / MAPX);
+    world.map[world.chars[dorun].x + world.chars[dorun].y * MAPX].light = 200;
+
+    struct character &ch = world.chars[dorun];
+    for (int n = 0; n < 20; n++) {
+        ch.spell[n] = 0;
+    }
+    ch.flags &= ~CF_NOMAGIC;
+    ch.skill_target1 = 0;
+    ch.skill[SK_PROTECT][0] = 1; /* has it, but the total isn't computed yet */
+    ch.skill[SK_PROTECT][5] = 0;
+    ch.skill[SK_CONCEN][0] = 0;
+    ch.a_mana = 100 * 1000;
+
+    Character(dorun).use_skill(SK_PROTECT);
+
+    CHECK(v(ch.a_mana) == 85 * 1000); /* it was cast: 15 mana, whether focus held or not */
 }

@@ -190,7 +190,6 @@ class LightSpell final : public BuffSpell {
     }
 };
 
-/* without the skill (an item gave it, now gone), nothing happens, silently */
 class ProtectSpell final : public BuffSpell {
   protected:
     int skill() const override
@@ -204,10 +203,6 @@ class ProtectSpell final : public BuffSpell {
     int exhaust() const override
     {
         return TICKS / 2;
-    }
-    bool opening(Character c) const override
-    {
-        return c->skill[SK_PROTECT][ST_TOTAL] != 0;
     }
     const char *failed_seen() const override
     {

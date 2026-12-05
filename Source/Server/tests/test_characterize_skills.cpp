@@ -23,6 +23,7 @@
 
 #include "characterize.h"
 #include "game/skills/skill_driver.h"
+#include "game/skills/spell_steps.h"
 
 namespace {
 
@@ -170,7 +171,11 @@ TEST_CASE("characterize: using skills and spells")
             ch.a_mana = r.range(0, 120) * 1000;
             ch.a_end = r.range(0, 200) * 1000;
             ch.a_hp = r.range(1, 300) * 1000;
-            ch.luck = r.next(3) == 0 ? -r.range(0, 12000) : r.next(3) == 0 ? 0 : r.range(1, 100);
+            if (r.next(3) == 0) { /* bad luck, also just past a multiple of 500 (where /500 and /501 differ) */
+                ch.luck = r.next(2) ? -r.range(0, 12000) : -(500 * r.range(1, 24) + r.range(0, 30));
+            } else {
+                ch.luck = r.next(3) == 0 ? 0 : r.range(1, 100);
+            }
             ch.kindred = 1 << r.next(16);
             if (r.next(4) == 0) {
                 ch.skill[SK_RESIST][5] = r.range(0, 1);
@@ -209,6 +214,10 @@ TEST_CASE("characterize: using skills and spells")
             world.items[held].damage_state = r.range(0, 3);
             world.items[held].power = r.next(4) == 0 ? 0 : r.range(0, 120);
             world.items[held].carried = cn;
+            if (r.next(2)) { /* wear it can show (a failed repair damages it further) */
+                world.items[held].max_damage = r.range(1, 3000000);
+                world.items[held].current_damage = r.range(0, 1000000);
+            }
             me.citem = held;
         } else {
             me.citem = 0;
@@ -230,8 +239,8 @@ TEST_CASE("characterize: using skills and spells")
                 if (r.next(5) == 0) {
                     world.chars[other].flags |= CF_IMMORTAL;
                 }
-                if (r.next(5) == 0) { /* grouped with the caster */
-                    me.data[r.range(1, 9)] = other;
+                if (r.next(5) == 0) {                /* grouped with the caster */
+                    me.data[r.range(1, 10)] = other; /* 10: just past the group slots */
                 }
             }
         }
@@ -271,10 +280,20 @@ TEST_CASE("characterize: using skills and spells")
                 world.chars[side].y = world.chars[side].toy = sm / MAPX;
                 world.map[sm].ch = side;
                 world.chars[side].attack_cn = cn;
+                if (r.next(2)) { /* its Resist close to the caster's level (the roll to cast on it too) */
+                    world.chars[side].skill[SK_RESIST][5] =
+                            (unsigned char)max(0, min(255, me.skill[nr][5] + r.range(-3, 3)));
+                }
             }
         }
         if (r.next(6) == 0) {
             me.data[CHD_SAYCOUNT] = MAXSAY - r.range(0, 2 * CNTSAY);
+        } else if (nr == SK_LIGHT && r.next(2)) { /* at the flood limit */
+            me.data[CHD_SAYCOUNT] = MAXSAY - CNTSAY + r.range(-1, 1);
+        }
+        if (co && co != cn && r.next(6) == 0) { /* immunity at the power: the spell keeps 1 */
+            int base = direct ? direct_power : me.skill[nr][5];
+            world.chars[co].skill[SK_IMMUN][5] = (unsigned char)max(0, min(255, 2 * base + r.range(-1, 1)));
         }
         if (direct) {
             d.add(spell(direct_nr)->cast(Character(cn), Character(co), direct_power));
@@ -315,7 +334,7 @@ TEST_CASE("characterize: using skills and spells")
     fold_log(d, log.file);
 
     MESSAGE("skills digest ", d.h);
-    CHECK(d.h == 17573951817579031722ULL);
+    CHECK(d.h == 11987546785226981259ULL);
 }
 
 TEST_CASE("skills: Protect with the skill but a total of 0 is cast like the other buffs")
@@ -376,4 +395,89 @@ TEST_CASE("skills: Repair with endurance below 0 is too exhausted")
     CHECK(v(ch.a_end) == -5000);
     CHECK(v(ch.citem) == (unsigned)held);
     CHECK(v(world.items[held].damage_state) == 1);
+}
+
+/* the focus rolls, immunity and repair at their edges, called directly: the
+   random rounds above reach them too rarely to pin every boundary (luck where
+   /500 rounds differently, a chance of exactly 0 or 18, an item as hard as the
+   skill, how far a failed repair misses) */
+TEST_CASE("characterize: the focus rolls, immunity and repair at their edges")
+{
+    OpenWorld w;
+    srandom(11);
+    game().item_pool.init();
+
+    const int dorun = 1;
+    std::vector<int> npcs = chars_where(is_npc, 10);
+    REQUIRE(npcs.size() >= 4);
+    const int npc = npcs[3];
+    Listener ear(MAXPLAYER - 1);
+    ear.attach(dorun);
+
+    std::vector<int> lucks = {0, 1, 100, -1, -499, -500, -501, -999, -1000, -12000};
+    for (int k = 1; k <= 25; k++) {
+        for (int j : {0, 1, k - 1, k, k + 1, 30}) {
+            lucks.push_back(-(500 * k + j));
+        }
+    }
+
+    Digest d;
+    for (int who : {dorun, npc}) {
+        Character c(who);
+        int saved = world.chars[who].luck;
+        for (int luck : lucks) {
+            world.chars[who].luck = luck;
+            for (int d20 = 0; d20 <= 20; d20++) {
+                for (int round = 0; round < 4; round++) {
+                    d.add(chance(c, d20));
+                }
+            }
+            for (int skill : {0, 1, 2, 10, 50, 100, 150, 250}) {
+                for (int power : {0, 1, 2, 5, 10, 50, 99, 100, 101, 150, 151, 225, 226, 255}) {
+                    for (int d20 : {10, 12, 18}) {
+                        d.add(c.chance_base(skill, d20, power));
+                    }
+                }
+            }
+        }
+        world.chars[who].luck = saved;
+    }
+    for (int power = 0; power <= 260; power++) {
+        for (int immun = 0; immun <= 260; immun += 3) {
+            d.add(spell_immunity(power, immun));
+        }
+    }
+
+    /* repair: an item as hard as the skill or just harder; worn items that a
+       failed repair wears further, by how far the roll missed */
+    struct character &ch = world.chars[dorun];
+    Rng r(5);
+    int held = STATS_ITEM1 + 300;
+    for (int round = 0; round < 3000; round++) {
+        craft_item(held, r, 1, r.next(8) == 0 ? IF_NOREPAIR : 0);
+        world.items[held].damage_state = r.range(0, 4);
+        world.items[held].carried = dorun;
+        world.items[held].max_damage = r.next(4) ? r.range(1, 4000000) : 0;
+        world.items[held].current_damage = r.range(0, 2000000);
+        int skill = r.range(1, 120);
+        ch.skill[SK_REPAIR][0] = 1;
+        ch.skill[SK_REPAIR][5] = skill;
+        world.items[held].power = r.next(3) == 0 ? 0 : skill + r.range(-2, 1);
+        ch.a_end = r.range(0, 200) * 1000;
+        ch.citem = held;
+        Character(dorun).use_skill(SK_REPAIR);
+        d.add(v(ch.a_end));
+        d.add(v(ch.citem) == (unsigned)held);
+        if (ch.citem == (unsigned)held || world.items[held].used) {
+            fold_bytes(d, &world.items[held], sizeof(world.items[held]));
+        }
+        if (ch.citem && ch.citem != (unsigned)held) { /* the fresh copy: put it away */
+            world.items[ch.citem].used = USE_EMPTY;
+        }
+        ch.citem = 0;
+        ear.fold(d);
+    }
+
+    MESSAGE("edges digest ", d.h);
+    CHECK(d.h == 3076010374080892004ULL);
 }

@@ -19,6 +19,7 @@
 #include "app/game_log.h"
 #include "game/effect_kind.h"
 #include "game/skills/skill_driver.h"
+#include "game/skills/spell_steps.h"
 
 namespace {
 
@@ -204,136 +205,6 @@ class WarcrySkill final : public Skill {
 
 } // namespace
 
-int Character::player_or_ghost(Character co) const
-{
-    Character cn = *this;
-    if (!cn.is_player()) {
-        return 1;
-    }
-    if (co.is_player()) {
-        return 1;
-    }
-    if (co->data[CHD_MASTER] == cn.nr()) {
-        return 1;
-    }
-
-    return 0;
-}
-
-static int spellcost(Character cn, int cost)
-{
-    // concentrate:
-    if (cn->skill[SK_CONCEN][ST_BARE]) {
-        int t;
-
-        t = cost * cn->skill[SK_CONCEN][ST_TOTAL] / 300;
-        if (t > cost) {
-            cost = 1;
-        } else {
-            cost -= t;
-        }
-    }
-    if (cost * 1000 > cn->a_mana) {
-        cn.log(0, "You don't have enough mana.\n");
-        return -1;
-    }
-    cn->a_mana -= cost * 1000;
-    return 0;
-}
-
-int Character::chance_base(int skill, int d20, int power) const
-{
-    Character cn = *this;
-    int chance;
-
-    chance = d20 * skill / max(1, power);
-
-    if (cn.is_player()) {
-        if (cn->luck < 0) {
-            chance += cn->luck / 500 - 1;
-        }
-    }
-
-    if (chance < 0) {
-        chance = 0;
-    }
-    if (chance > 18) {
-        chance = 18;
-    }
-
-    if (RANDOM(20) > chance || power > skill + (skill / 2)) {
-        cn.log(0, "You lost your focus!\n");
-        return -1;
-    }
-    return 0;
-}
-
-static int chance(Character cn, int d20)
-{
-    if (cn.is_player()) {
-        if (cn->luck < 0) {
-            d20 += cn->luck / 500 - 1;
-        }
-    }
-
-    if (d20 < 0) {
-        d20 = 0;
-    }
-    if (d20 > 18) {
-        d20 = 18;
-    }
-
-    if (RANDOM(20) > d20) {
-        cn.log(0, "You lost your focus!\n");
-        return -1;
-    }
-    return 0;
-}
-
-int spell_immunity(int power, int immun)
-{
-    immun /= 2;
-    if (power <= immun) {
-        return 1;
-    } else {
-        return power - immun;
-    }
-}
-
-static int spell_race_mod(int power, int kindred)
-{
-    double mod;
-
-    if (kindred & KIN_ARCHHARAKIM) {
-        mod = 1.05;
-    } else if (kindred & KIN_ARCHTEMPLAR) {
-        mod = 0.95;
-    } else if (kindred & KIN_SORCERER) {
-        mod = 1.10;
-    } else if (kindred & KIN_WARRIOR) {
-        mod = 1.10;
-    } else if (kindred & KIN_SEYAN_DU) {
-        mod = 0.95;
-    } else if (kindred & KIN_HARAKIM) {
-        mod = 1.00;
-    } else if (kindred & KIN_MERCENARY) {
-        mod = 1.05;
-    } else if (kindred & KIN_TEMPLAR) {
-        mod = 0.90;
-    } else {
-        mod = 1.00;
-    }
-
-    if (globals()->newmoon) {
-        mod -= 0.15;
-    }
-    if (globals()->fullmoon) {
-        mod += 0.15;
-    }
-
-    return (int)(power * mod);
-}
-
 int Character::add_spell(Item in) const
 {
     Character cn = *this;
@@ -389,39 +260,6 @@ int Character::add_spell(Item in) const
     cn.update();
 
     return 1;
-}
-
-static int is_exhausted(Character cn)
-{
-    int n, in;
-
-    for (n = 0; n < MAXSPELL; n++) {
-        if ((in = cn->spell[n]) != 0 && Item(in)->temp == SK_BLAST) {
-            break;
-        }
-    }
-    if (n < MAXSPELL) {
-        cn.log(0, "You are still exhausted from your last spell!\n");
-        return 1;
-    }
-    return 0;
-}
-
-static void add_exhaust(Character cn, int len)
-{
-    Item spell_item = Item::create_or_log(IT_BLANK, "add_exhaust");
-    if (!spell_item) {
-        return;
-    }
-
-    copy_text(Item(spell_item.nr())->name, "Spell Exhaustion");
-    Item(spell_item.nr())->flags |= IF_SPELL;
-    Item(spell_item.nr())->sprite[1] = 97;
-    Item(spell_item.nr())->duration = Item(spell_item.nr())->active = len;
-    Item(spell_item.nr())->temp = SK_BLAST;
-    Item(spell_item.nr())->power = 255;
-
-    Character(cn).add_spell(spell_item);
 }
 
 void TargetedSpell::use(Character c) const
@@ -537,12 +375,6 @@ void Character::spell_from_item(Item in2) const
     cn.log(1, "You feel changed.\n");
 
     cn.hear_sound(cn.sound_of(SND_CAST));
-}
-
-static int spellpower(Character cn)
-{
-    return cn->attrib[AT_AGIL][ST_BARE] + cn->attrib[AT_STREN][ST_BARE] + cn->attrib[AT_INT][ST_BARE] +
-           cn->attrib[AT_WILL][ST_BARE] + cn->attrib[AT_BRAVE][ST_BARE];
 }
 
 /* power, weakened to what target can bear (spellpower), saying so */

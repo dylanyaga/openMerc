@@ -1,0 +1,26 @@
+/*
+ * The steps spells are made of (spell_steps.cpp), for the spells in
+ * game/skills/ (spells_*.cpp, skill_driver.cpp); spell_immunity also for
+ * NPCs choosing a spell. Each step that fails tells cn why.
+ */
+#ifndef OPENMERC_SPELL_STEPS_H
+#define OPENMERC_SPELL_STEPS_H
+
+class Character;
+
+/* pays cost mana (less with Concentrate); -1: cn hasn't enough */
+int spellcost(Character cn, int cost);
+/* the focus roll against d20 (luck lowers it); -1: cn lost focus */
+int chance(Character cn, int d20);
+/* power left after the target's immunity (at least 1) */
+int spell_immunity(int power, int immun);
+/* power changed by the caster's kindred and the moon */
+int spell_race_mod(int power, int kindred);
+/* 1: cn is still exhausted from the last spell (and is told) */
+int is_exhausted(Character cn);
+/* cn is exhausted for len ticks (a spell item, temp SK_BLAST) */
+void add_exhaust(Character cn, int len);
+/* the most a buff on cn can be: the sum of cn's bare attributes */
+int spellpower(Character cn);
+
+#endif

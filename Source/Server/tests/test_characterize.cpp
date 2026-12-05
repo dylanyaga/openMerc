@@ -25,6 +25,7 @@
 #include "game/do.h"
 #include "game/god/god.h"
 #include "game/skills/skill_driver.h"
+#include "game/skills/spell_steps.h"
 
 TEST_CASE("rules: ranks and the experience needed for them")
 {

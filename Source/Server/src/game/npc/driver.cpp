@@ -22,7 +22,7 @@
 #include "app/game_log.h"
 #include "game/effect_kind.h"
 #include "game/god/god.h"
-#include "game/skills/skill_driver.h"
+#include "game/skills/spell_steps.h"
 
 /*
    DATA 0-9 is for exclusive drivers as MERCHANT

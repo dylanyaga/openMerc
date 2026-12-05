@@ -5,7 +5,6 @@
 #ifndef OPENMERC_SKILL_DRIVER_H
 #define OPENMERC_SKILL_DRIVER_H
 
-int spell_immunity(int power, int immun);
 int skill_lookup(char *skill);
 
 #endif

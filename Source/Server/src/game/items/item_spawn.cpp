@@ -443,7 +443,7 @@ int GraveKind::use(Character c, Item it) const
     return 1;
 }
 
-int GargoyleKind::use(Character c, Item it) const
+int StatueKind::use(Character c, Item it) const
 {
     if (!c) {
         return 0;
@@ -452,39 +452,10 @@ int GargoyleKind::use(Character c, Item it) const
         return 0;
     }
 
-    Character monster = Character::create(CT_STATUE_GARGOYLE, 1);
+    Character monster = Character::create(creature(), 1);
     if (!monster.place_near(c->x, c->y)) {
         monster->used = USE_EMPTY;
-        c.log(0, "The Gargoyle could not materialize.\n");
-        return 0;
-    }
-
-    c.release(it);
-    it->used = USE_EMPTY;
-
-    monster.set_data(CHD_GROUP, 65536 + c.nr());     // set group
-    monster.set_data(NPD_HELPGROUP, 65536 + c.nr()); // protect all other members of this group
-
-    monster.set_data(CHD_MASTER, c.nr());                         // obey and protect char
-    monster.set_data(NPD_FOLLOW, c.nr());                         // follow char
-    monster.set_data(NPD_DIEAT, globals()->ticker + minutes(15)); // self destruction
-
-    return 1;
-}
-
-int GrolmKind::use(Character c, Item it) const
-{
-    if (!c) {
-        return 0;
-    }
-    if (!it->carried) {
-        return 0;
-    }
-
-    Character monster = Character::create(CT_STATUE_GROLM, 1);
-    if (!monster.place_near(c->x, c->y)) {
-        monster->used = USE_EMPTY;
-        c.log(0, "The Grolm could not materialize.\n");
+        c.log(0, "The %s could not materialize.\n", creature_name());
         return 0;
     }
 

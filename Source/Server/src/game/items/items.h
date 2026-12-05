@@ -166,10 +166,31 @@ class SkullKind : public ItemKind {
     int use(Character c, Item it) const override;
 };
 
-/* statuette of gargoyle (item_spawn.cpp) */
-class GargoyleKind : public ItemKind {
+/* a statuette that, used by whoever carries it, calls up a creature to
+   follow and guard them for 15 minutes; the statuette is used up
+   (item_spawn.cpp) */
+class StatueKind : public ItemKind {
   public:
-    int use(Character c, Item it) const override;
+    int use(Character c, Item it) const final;
+
+  protected:
+    /* the creature's template */
+    virtual int creature() const = 0;
+    /* its name, in "The <name> could not materialize." */
+    virtual const char *creature_name() const = 0;
+};
+
+/* statuette of gargoyle (item_spawn.cpp) */
+class GargoyleKind final : public StatueKind {
+  protected:
+    int creature() const override
+    {
+        return CT_STATUE_GARGOYLE;
+    }
+    const char *creature_name() const override
+    {
+        return "Gargoyle";
+    }
 };
 
 /* grave (item_spawn.cpp) */
@@ -310,9 +331,16 @@ class ExplorerPointKind : public ItemKind {
 };
 
 /* statuette of Grolm (item_spawn.cpp) */
-class GrolmKind : public ItemKind {
-  public:
-    int use(Character c, Item it) const override;
+class GrolmKind final : public StatueKind {
+  protected:
+    int creature() const override
+    {
+        return CT_STATUE_GROLM;
+    }
+    const char *creature_name() const override
+    {
+        return "Grolm";
+    }
 };
 
 /* treasure chest with gold (item_create.cpp) */

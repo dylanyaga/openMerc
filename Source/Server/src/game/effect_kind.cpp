@@ -71,19 +71,53 @@ class TombRiseKind final : public EffectKind {
     void tick(Effect fx) const override;
 };
 
-class EvilMagicKind final : public EffectKind {
+/* a magic sparkle on a tile: 8 frames, each shown through the tile's flag bits */
+class MagicKind : public EffectKind {
   public:
-    void tick(Effect fx) const override;
+    void tick(Effect fx) const final;
+
+  protected:
+    ~MagicKind() = default;
+    /* the tile flag that shows it */
+    virtual unsigned long long gfx() const = 0;
+    /* where the frame number sits in the tile's flags */
+    virtual int shift() const = 0;
 };
 
-class GoodMagicKind final : public EffectKind {
-  public:
-    void tick(Effect fx) const override;
+/* FX_EVILMAGIC: evil magic */
+class EvilMagicKind final : public MagicKind {
+    unsigned long long gfx() const override
+    {
+        return MF_GFX_EMAGIC;
+    }
+    int shift() const override
+    {
+        return 45;
+    }
 };
 
-class CasterMagicKind final : public EffectKind {
-  public:
-    void tick(Effect fx) const override;
+/* FX_GOODMAGIC: good magic */
+class GoodMagicKind final : public MagicKind {
+    unsigned long long gfx() const override
+    {
+        return MF_GFX_GMAGIC;
+    }
+    int shift() const override
+    {
+        return 48;
+    }
+};
+
+/* FX_CASTERMAGIC: caster magic */
+class CasterMagicKind final : public MagicKind {
+    unsigned long long gfx() const override
+    {
+        return MF_GFX_CMAGIC;
+    }
+    int shift() const override
+    {
+        return 51;
+    }
 };
 
 class RespawnMistKind final : public EffectKind {
@@ -307,35 +341,17 @@ void TombRiseKind::tick(Effect fx) const
 
 /* the magic sparkles (evil, good, the caster's): 8 ticks, the stage in
    the tile's bits from shift on */
-static void magic_tick(Effect fx, unsigned long long gfx, int shift)
+void MagicKind::tick(Effect fx) const
 {
     fx->duration++;
     Tile t = fx_tile(fx);
     if (fx->duration == 8) {
         fx->used = USE_EMPTY;
-        t->flags &= ~gfx;
+        t->flags &= ~gfx();
     } else {
-        t->flags &= ~gfx;
-        t->flags |= ((unsigned long long)fx->duration) << shift;
+        t->flags &= ~gfx();
+        t->flags |= ((unsigned long long)fx->duration) << shift();
     }
-}
-
-/* FX_EVILMAGIC: evil magic */
-void EvilMagicKind::tick(Effect fx) const
-{
-    magic_tick(fx, MF_GFX_EMAGIC, 45);
-}
-
-/* FX_GOODMAGIC: good magic */
-void GoodMagicKind::tick(Effect fx) const
-{
-    magic_tick(fx, MF_GFX_GMAGIC, 48);
-}
-
-/* FX_CASTERMAGIC: caster magic */
-void CasterMagicKind::tick(Effect fx) const
-{
-    magic_tick(fx, MF_GFX_CMAGIC, 51);
 }
 
 /* FX_RESPAWNMIST: repawn mist */

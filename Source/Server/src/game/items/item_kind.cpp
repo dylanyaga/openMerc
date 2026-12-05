@@ -63,8 +63,8 @@ int UserKind::nobody(Item it) const
 
 namespace {
 
-/* the drivers with no behaviour of their own (IDR_NONE, IDR_ICE: their
-   timers are item_tick's) */
+/* the drivers with no behaviour of their own (IDR_ICE: its timers are
+   item_tick's), and numbers past the drivers */
 class UnknownKind final : public ItemKind {};
 
 const UnknownKind unknown{};
@@ -168,6 +168,7 @@ const Row rows[] = {
         {IDR_GARGOYLE, &gargoyle},
         {IDR_GRAVE, &grave},
         {IDR_WATERPOT, &water_pot},
+        {IDR_NONE, &inert},
         {IDR_HOLYWATER, &inert},
         {IDR_AMULETPART, &amulet_part},
         {IDR_PENTAGRAM, &pentagram},

@@ -185,147 +185,120 @@ int Character::go_drop(int x, int y) const
     return 0;
 }
 
-int Character::pick_up_from(int x, int y) const
+namespace {
+
+/* something an NPC does at a spot next to it: turn to face the spot, then
+   do it (picking up, using) */
+class SpotAction {
+  public:
+    /* -1: not next to the spot (or its last try failed), 0: turning, 1: done */
+    int at(Character cn, int x, int y) const;
+    /* the same, walking there first: -1 failed, 0 on its way, 1 done */
+    int go(Character cn, int x, int y) const;
+
+  protected:
+    ~SpotAction() = default;
+    virtual void act(Character cn) const = 0;
+    /* it may start (picking up needs an empty hand) */
+    virtual bool ready(Character cn) const
+    {
+        return true;
+    }
+};
+
+int SpotAction::at(Character cn, int x, int y) const
 {
-    Character cn = *this;
+    /* the spot's neighbours, and the way to face the spot from each */
+    static const struct {
+        int dx, dy, dir;
+    } sides[] = {{-1, 0, DX_RIGHT}, {1, 0, DX_LEFT}, {0, -1, DX_DOWN}, {0, 1, DX_UP}};
+
     if (cn->cerrno == ERR_FAILED) {
         cn->cerrno = ERR_NONE;
         return -1;
     }
 
-    // pickup if possible
-    if (cn->x == x - 1 && cn->y == y) {
-        if (cn->dir != DX_RIGHT) {
-            cn.act_turn_step(DX_RIGHT);
-            return 0;
+    for (const auto &side : sides) {
+        if (cn->x == x + side.dx && cn->y == y + side.dy) {
+            if (cn->dir != side.dir) {
+                cn.act_turn_step(side.dir);
+                return 0;
+            }
+            act(cn);
+            return 1;
         }
-        cn.act_pickup();
-        return 1;
-    }
-    if (cn->x == x + 1 && cn->y == y) {
-        if (cn->dir != DX_LEFT) {
-            cn.act_turn_step(DX_LEFT);
-            return 0;
-        }
-        cn.act_pickup();
-        return 1;
-    }
-    if (cn->x == x && cn->y == y - 1) {
-        if (cn->dir != DX_DOWN) {
-            cn.act_turn_step(DX_DOWN);
-            return 0;
-        }
-        cn.act_pickup();
-        return 1;
-    }
-    if (cn->x == x && cn->y == y + 1) {
-        if (cn->dir != DX_UP) {
-            cn.act_turn_step(DX_UP);
-            return 0;
-        }
-        cn.act_pickup();
-        return 1;
     }
 
     return -1;
+}
+
+int SpotAction::go(Character cn, int x, int y) const
+{
+    int ret;
+
+    if (cn->cerrno == ERR_FAILED) {
+        cn->cerrno = ERR_NONE;
+        return -1;
+    }
+
+    if (!ready(cn)) {
+        return -1;
+    }
+
+    ret = at(cn, x, y);
+    if (ret == -1) {
+        if (cn.go_to(x, y, 1, 0, 0) == -1) {
+            return -1;
+        } else {
+            return 0;
+        }
+    }
+    if (ret == 1) {
+        return 1;
+    }
+    return 0;
+}
+
+class PickUpAt final : public SpotAction {
+  protected:
+    void act(Character cn) const override
+    {
+        cn.act_pickup();
+    }
+    bool ready(Character cn) const override
+    {
+        return !cn->citem; /* already an item in hand? */
+    }
+};
+
+class UseAt final : public SpotAction {
+  protected:
+    void act(Character cn) const override
+    {
+        cn.act_use();
+    }
+};
+
+} // namespace
+
+int Character::pick_up_from(int x, int y) const
+{
+    return PickUpAt().at(*this, x, y);
 }
 
 int Character::use_at(int x, int y) const
 {
-    Character cn = *this;
-    if (cn->cerrno == ERR_FAILED) {
-        cn->cerrno = ERR_NONE;
-        return -1;
-    }
-
-    // use if possible
-    if (cn->x == x - 1 && cn->y == y) {
-        if (cn->dir != DX_RIGHT) {
-            cn.act_turn_step(DX_RIGHT);
-            return 0;
-        }
-        cn.act_use();
-        return 1;
-    }
-    if (cn->x == x + 1 && cn->y == y) {
-        if (cn->dir != DX_LEFT) {
-            cn.act_turn_step(DX_LEFT);
-            return 0;
-        }
-        cn.act_use();
-        return 1;
-    }
-    if (cn->x == x && cn->y == y - 1) {
-        if (cn->dir != DX_DOWN) {
-            cn.act_turn_step(DX_DOWN);
-            return 0;
-        }
-        cn.act_use();
-        return 1;
-    }
-    if (cn->x == x && cn->y == y + 1) {
-        if (cn->dir != DX_UP) {
-            cn.act_turn_step(DX_UP);
-            return 0;
-        }
-        cn.act_use();
-        return 1;
-    }
-
-    return -1;
+    return UseAt().at(*this, x, y);
 }
 
 int Character::go_pick_up(int x, int y) const
 {
-    Character cn = *this;
-    int ret;
-
-    if (cn->cerrno == ERR_FAILED) {
-        cn->cerrno = ERR_NONE;
-        return -1;
-    }
-
-    // already an item in hand?
-    if (cn->citem) {
-        return -1;
-    }
-
-    ret = cn.pick_up_from(x, y);
-    if (ret == -1) {
-        if (cn.go_to(x, y, 1, 0, 0) == -1) {
-            return -1;
-        } else {
-            return 0;
-        }
-    }
-    if (ret == 1) {
-        return 1;
-    }
-    return 0;
+    return PickUpAt().go(*this, x, y);
 }
 
 int Character::go_use(int x, int y) const
 {
-    Character cn = *this;
-    int ret;
-
-    if (cn->cerrno == ERR_FAILED) {
-        cn->cerrno = ERR_NONE;
-        return -1;
-    }
-
-    ret = cn.use_at(x, y);
-    if (ret == -1) {
-        if (cn.go_to(x, y, 1, 0, 0) == -1) {
-            return -1;
-        } else {
-            return 0;
-        }
-    }
-    if (ret == 1) {
-        return 1;
-    }
-    return 0;
+    return UseAt().go(*this, x, y);
 }
 
 int Character::go_attack(Character co) const

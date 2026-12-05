@@ -323,11 +323,6 @@ int ArenaGateKind::step(Character c, Item it) const
 }
 
 /* CS, 991127: Teleport tile */
-int FloorPortalKind::use(Character c, Item it) const
-{
-    return ItemKind::use(c, it);
-}
-
 int FloorPortalKind::step(Character c, Item it) const
 {
     int m, x, y, j, m2, m3;

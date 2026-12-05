@@ -94,7 +94,7 @@ TEST_CASE("item kind: what a kind doesn't override logs the unknown driver")
         unknown.expire(it);
         unknown.look(none, it);
         /* known kinds: only what they lack */
-        CHECK(item_kind(IDR_FLOORPORTAL).use(none, it) == 0); /* only stepped on */
+        CHECK(item_kind(IDR_FLOORPORTAL).use(none, it) == 0); /* only stepped on: silent */
         item_kind(IDR_FLOORPORTAL).step_off(none, it);        /* silent */
         CHECK(item_kind(IDR_TRAP).use(none, it) == 0);        /* silent */
         item_kind(IDR_DOOR).step_off(none, it);               /* never stepped on */
@@ -108,7 +108,7 @@ TEST_CASE("item kind: what a kind doesn't override logs the unknown driver")
         }
         return n;
     };
-    CHECK(count("use_driver (use_driver.c): Unknown use_driver 0 for item " + std::to_string(in)) == 2);
+    CHECK(count("use_driver (use_driver.c): Unknown use_driver 0 for item " + std::to_string(in)) == 1);
     CHECK(count("unknown step driver 0" + name) == 3);
     CHECK(count("unknown expire driver 0" + name) == 1);
     CHECK(count("Unknown look_driver 0") == 2);
@@ -124,15 +124,14 @@ TEST_CASE("item kind: every item template that is used through its driver has on
             continue;
         }
         int d = world.item_templates[n].driver;
-        if (&item_kind(d) == &item_kind(-1) || is<FloorPortalKind>(d)) {
+        if (&item_kind(d) == &item_kind(-1)) {
             missing.insert(d);
         }
     }
-    /* the world data's known gap (legacy, as in the old switch): a floor
-	   portal (62, only stepped on) marked IF_USESPECIAL; using it logs
-	   "Unknown use_driver" and does nothing. (Driver 0 items such as the
-	   table with vase are decoration: inert.) A new gap fails here. */
-    CHECK(missing == std::set<int>{IDR_FLOORPORTAL});
+    /* every one has a use: driver 0 items (the table with vase) are
+	   decoration and the floor trap portal is only stepped on (both inert),
+	   candles light. A template with a driver that knows nothing fails here. */
+    CHECK(missing.empty());
 }
 
 TEST_CASE("item kind: a ring part with money in the hand works as with an empty hand")

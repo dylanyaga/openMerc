@@ -466,11 +466,10 @@ class Lab8KeyKind : public UserKind {
     int use_by(Character c, Item it) const override;
 };
 
-/* floor trap portals (item_step.cpp); only stepped on: using one is the
-   unknown driver's use (it logs that) */
+/* floor trap portals (item_step.cpp); only stepped on: using one does
+   nothing (it is highlighted as a hint) */
 class FloorPortalKind : public FloorKind {
   public:
-    int use(Character c, Item it) const override;
     int step(Character c, Item it) const override;
 };
 

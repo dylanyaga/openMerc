@@ -11,16 +11,16 @@
  *   PassiveSkill  skills that work by themselves: using one tells the
  *                 player its note
  *
- * The families (game/skills/): spells_buff.cpp (TargetedSpell: one use()
- * from a UseRow; BuffSpell: a spell item from a BuffRow; Heal),
- * spells_hostile.cpp (HostileSpell rows: Curse, Stun), spells_other.cpp
- * (the one-offs), skills.cpp (Repair, Warcry); their steps (mana, focus,
- * exhaustion, power) in spell_steps.h.
+ * The families (game/skills/): spells_buff.cpp (TargetedSpell: one use();
+ * BuffSpell: one cast() putting a spell item on the target; Heal),
+ * spells_hostile.cpp (HostileSpell: one use() and cast(); Curse, Stun),
+ * spells_other.cpp (the one-offs), skills.cpp (Repair, Warcry); their steps
+ * (mana, focus, exhaustion, power) in spell_steps.h. In a family, each
+ * spell's class says what differs by overriding the base's virtual methods.
  *
- * Adding one: a buff or targeted spell is a UseRow (+ BuffRow) in
- * spells_buff.cpp, a hostile one a HostileRow; anything else a class in
- * its family's file; then its object's reference in abilities.h and a row
- * in skill_driver.cpp's table.
+ * Adding one: a class in its family's file (a targeted, buff or hostile
+ * spell overrides the base's methods; anything else its own use()), its
+ * object's reference in abilities.h and a row in skill_driver.cpp's table.
  */
 #ifndef OPENMERC_ABILITY_H
 #define OPENMERC_ABILITY_H

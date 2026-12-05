@@ -7,6 +7,7 @@
 #include <string>
 
 #include "web/json.h"
+#include "core/quote.h"
 
 const Json *Json::get(const std::string &key) const
 {
@@ -283,21 +284,7 @@ bool json_parse(const std::string &text, Json &out, std::string &err)
 
 std::string json_quote(const std::string &bytes)
 {
-    std::string out = "\"";
-    char buf[8];
-
-    for (unsigned char c : bytes) {
-        if (c == '"' || c == '\\') {
-            out += '\\';
-            out += (char)c;
-        } else if (c < 0x20 || c >= 0x7f) {
-            snprintf(buf, sizeof(buf), "\\u%04x", c);
-            out += buf;
-        } else {
-            out += (char)c;
-        }
-    }
-    return out + "\"";
+    return JsonQuoter().quote((const unsigned char *)bytes.data(), bytes.size());
 }
 
 bool json_to_latin1(const std::string &utf8, std::string &out)

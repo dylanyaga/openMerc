@@ -13,6 +13,7 @@
 #include "web/web_api.h"
 #include "core/server.h"
 #include "core/helper.h"
+#include "core/quote.h"
 
 namespace {
 
@@ -25,23 +26,12 @@ const int MAX_LISTED = 50, TOP = 25;
    are taken as Latin-1) */
 std::string jstr(const char *s, size_t max)
 {
-    std::string out = "\"";
-    char buf[8];
+    size_t n = 0;
 
-    for (size_t i = 0; i < max && s[i]; i++) {
-        unsigned char c = (unsigned char)s[i];
-
-        if (c == '"' || c == '\\') {
-            out += '\\';
-            out += (char)c;
-        } else if (c < 0x20 || c >= 0x7f) {
-            snprintf(buf, sizeof(buf), "\\u%04x", c);
-            out += buf;
-        } else {
-            out += (char)c;
-        }
+    while (n < max && s[n]) { /* up to the NUL or max */
+        n++;
     }
-    return out + "\"";
+    return JsonQuoter().quote((const unsigned char *)s, n);
 }
 
 std::string jnum(double v)

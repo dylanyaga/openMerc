@@ -7,26 +7,11 @@
 #include <string>
 
 #include "storage/toml.h"
+#include "core/quote.h"
 
 std::string toml_quote(const unsigned char *bytes, size_t n)
 {
-    std::string out = "\"";
-    char buf[8];
-
-    for (size_t i = 0; i < n; i++) {
-        unsigned char c = bytes[i];
-
-        if (c == '"' || c == '\\') {
-            out += '\\';
-            out += (char)c;
-        } else if (c < 0x20 || c >= 0x7f) {
-            snprintf(buf, sizeof(buf), "\\u%04X", c);
-            out += buf;
-        } else {
-            out += (char)c;
-        }
-    }
-    return out + "\"";
+    return TomlQuoter().quote(bytes, n);
 }
 
 namespace {

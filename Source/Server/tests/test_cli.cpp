@@ -75,6 +75,14 @@ TEST_CASE("cli: the data directory: --data-dir, MERC_DATA_DIR, no world")
     CHECK(has(err, "/nonexistent-dir"));
     CHECK(run_cli({"--data-dir", empty.path.string(), "status"}, nullptr, &err) == 1);
     CHECK(has(err, "no world here"));
+    TempDir broken; /* a world.db that is no database: the admin commands can't load it */
+    write_file(broken.path / "world.db", "not a database\n");
+    for (const char *cmd : {"reset-password", "respawn"}) {
+        INFO(cmd);
+        CHECK(run_cli({"--data-dir", empty.path.string(), cmd, "Dorun"}, nullptr, &err) == 1);
+        CHECK(has(err, "no world here"));
+        CHECK(run_cli({"--data-dir", broken.path.string(), cmd, "Dorun"}, nullptr, &err) == 1);
+    }
 
     setenv("MERC_DATA_DIR", "/nonexistent-env-dir", 1);
     CHECK(run_cli({"status"}, nullptr, &err) == 1);

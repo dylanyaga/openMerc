@@ -20,13 +20,7 @@ void Character::look_at(Item it) const
 {
     Character cn = *this;
     int in = it.nr();
-    int n, in2, flag = 0, act;
-
-    if (Item(in)->active) {
-        act = 1;
-    } else {
-        act = 0;
-    }
+    int n, flag = 0;
 
     for (n = 0; n < MAXINV; n++) {
         if (cn->item[n] == (unsigned int)in) {
@@ -42,6 +36,20 @@ void Character::look_at(Item it) const
     }
     if (!flag && !cn.sees(Item(in))) {
         return;
+    }
+
+    it.describe_to(cn);
+}
+
+void Item::describe_to(Character cn) const
+{
+    int in = nr();
+    int in2, act;
+
+    if (Item(in)->active) {
+        act = 1;
+    } else {
+        act = 0;
     }
 
     if (Item(in)->flags & IF_LOOKSPECIAL) {
@@ -103,7 +111,7 @@ void Character::look_at(Item it) const
             }
         } else {
             if (Item(in)->flags & IF_IDENTIFIED) {
-                cn.item_info(Item(in), 1);
+                Item(in).identify_to(cn, 1);
             }
         }
         // Remote scan of tombstones
@@ -130,9 +138,7 @@ void Character::look_at(Item it) const
 void Character::look_at(Character co, int godflag, int autoflag, int lootflag) const
 {
     Character cn = *this;
-    int p, n, nr, hp_diff = 0, end_diff = 0, mana_diff = 0, in, pr, spr, m;
-    char buf[16] = {};
-    const char *killer;
+    int p;
 
     if (!co.sane()) {
         return;
@@ -153,6 +159,16 @@ void Character::look_at(Character co, int godflag, int autoflag, int lootflag) c
     if (!p) {
         return;
     }
+
+    co.describe_to(cn, p, godflag, autoflag, lootflag);
+}
+
+void Character::describe_to(Character cn, int p, int godflag, int autoflag, int lootflag) const
+{
+    Character co = *this;
+    int n, nr, hp_diff = 0, end_diff = 0, mana_diff = 0, in, pr, spr, m;
+    char buf[16] = {};
+    const char *killer;
 
     if (!autoflag && !co.has(CF_MERCHANT) && !co.is_body()) {
         if (cn.is_player() && !autoflag) {

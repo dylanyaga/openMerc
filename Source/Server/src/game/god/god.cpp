@@ -152,7 +152,7 @@ void god_info(Character cn, Character co)
         return;
     }
 
-    cn.char_info(co);
+    co.identify_to(cn);
     /* CS, 991127: No position for invis Imps, no char num to staff */
     if (cn.is_imp() || cn.is_usurp()) {
         sprintf(cnum_str, " (%d)", co.nr());
@@ -236,7 +236,7 @@ void god_iinfo(Character cn, int in)
         return;
     }
 
-    cn.item_info(Item(in), 0);
+    Item(in).identify_to(cn, 0);
     cn.log(1, "Owner: %s (%d), Position %d,%d.\n", Character(Item(in)->carried)->name, Item(in)->carried, Item(in)->x,
            Item(in)->y);
     return;
@@ -265,7 +265,7 @@ void god_tinfo(Character cn, int temp)
         return;
     }
 
-    cn.item_info(Item(in), 0);
+    Item(in).identify_to(cn, 0);
     cn.log(1, "Owner: %s (%d), Position %d,%d (%d).\n", Character(Item(in)->carried)->name, Item(in)->carried,
            Item(in)->x, Item(in)->y, in);
 }

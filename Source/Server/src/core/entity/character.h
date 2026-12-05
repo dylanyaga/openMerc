@@ -484,9 +484,9 @@ class Character {
     int add_spell(Item in) const;
     /* cast the spell an item holds on itself (was spell_from_item) */
     void spell_from_item(Item in2) const;
-    /* tell it about an item / a character (identify; was item_info / char_info) */
-    void item_info(Item in, int look) const;
-    void char_info(Character co) const;
+    /* tell viewer what Identify shows about it: its spells and the skills
+       it is best and worst at (game/skills/skill_driver.cpp; was char_info) */
+    void identify_to(Character viewer) const;
     /* all its spells end (was remove_spells) */
     void remove_spells() const;
     /* whether it faces co / stands behind co (was is_facing / is_back) */
@@ -662,6 +662,9 @@ class Character {
        client asked for by itself, lootflag a body may be looked at; the
        look packets go to this character's connection (was do_look_char) */
     void look_at(Character co, int godflag, int autoflag, int lootflag) const;
+    /* tell viewer what it sees looking at it, who sees it this well (p:
+       Character::sees(); 1 for a god or a body), with look_at's flags */
+    void describe_to(Character viewer, int p, int godflag, int autoflag, int lootflag) const;
 
     /* values (game/stats.cpp) */
     /* have the tick recompute its values before it acts next, and save it

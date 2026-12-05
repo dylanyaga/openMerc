@@ -115,6 +115,13 @@ class Item {
     /* the extra text c gets on looking at it (IF_LOOKSPECIAL; items/item_look.cpp,
        was look_driver) */
     void look_more(Character c) const;
+    /* tell viewer what Identify shows about it: its stat bonuses, armor,
+       weapon, light, needed level (game/skills/skill_driver.cpp; was
+       item_info; look: on looking at an identified item) */
+    void identify_to(Character viewer, int look) const;
+    /* tell viewer what it sees looking at it (game/look.cpp; the viewer's
+       look_at checks first that it can see it) */
+    void describe_to(Character viewer) const;
 
     /* whether it may be given away or stored (not a lag scroll); true for
        no item (game/inventory.cpp, was do_maygive) */

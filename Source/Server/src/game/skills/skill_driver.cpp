@@ -1214,9 +1214,9 @@ void WarcrySkill::use(Character c) const
 
 const char *at_name[5] = {"Braveness", "Willpower", "Intuition", "Agility", "Strength"};
 
-void Character::item_info(Item in, int look) const
+void Item::identify_to(Character cn, int look) const
 {
-    Character cn = *this;
+    Item in = *this;
     int n;
 
     // if (!look) {
@@ -1270,9 +1270,9 @@ void Character::item_info(Item in, int look) const
     }
 }
 
-void Character::char_info(Character co) const
+void Character::identify_to(Character cn) const
 {
-    Character cn = *this;
+    Character co = *this;
     int n, flag = 0, n1 = -1, n2 = -1;
 
     cn.log(1, "%s:\n", co->name);
@@ -1348,13 +1348,13 @@ void IdentifySpell::use(Character c) const
     chlog(c.nr(), "Cast Identify");
 
     if (it) {
-        c.item_info(it, 0);
+        it.identify_to(c, 0);
         it->flags ^= IF_IDENTIFIED;
         if (!it.has(IF_IDENTIFIED)) {
             c.log(1, "Identify data removed from item.\n");
         }
     } else {
-        c.char_info(target);
+        target.identify_to(c);
         target.show_effect(FX_GOODMAGIC);
     }
 

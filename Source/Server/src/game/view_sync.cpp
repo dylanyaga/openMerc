@@ -253,99 +253,119 @@ static inline int it_base_status(int n)
     return n;
 }
 
-static int cl_light_26(int n, Connection *to, struct cmap *cmap, struct cmap *smap)
+/* a light packet: the light of a run of tiles from n, two 4-bit values a
+   byte after the first (SV_SETMAP3..6); the view picks the size that sends
+   the most changed tiles per byte */
+class LightRun {
+  public:
+    /* how worth it this size is at n: changed tiles per byte, times 50 */
+    int score(int n, const struct cmap *cmap, const struct cmap *smap) const;
+    /* sends it and marks those tiles' light as sent */
+    void send(int n, Connection &to, struct cmap *cmap, const struct cmap *smap) const;
+
+  protected:
+    ~LightRun() = default;
+    /* how many tiles one packet covers */
+    virtual int tiles() const = 0;
+    virtual unsigned char packet() const = 0;
+    virtual int bytes() const = 0;
+};
+
+int LightRun::score(int n, const struct cmap *cmap, const struct cmap *smap) const
 {
-    char buf[16] = {}, p;
     int m, l = 0;
 
-    if (!to) {
-        for (m = n; m < n + 27 && m < TILEX * TILEY; m++) {
-            if (cmap[m].light != smap[m].light) {
-                l++;
-            }
+    for (m = n; m < n + tiles() && m < TILEX * TILEY; m++) {
+        if (cmap[m].light != smap[m].light) {
+            l++;
         }
-        return 50 * l / 16;
-    } else {
-        buf[0] = SV_SETMAP3;
-        put_u16(buf + 1, (unsigned short)(n | ((unsigned short)(smap[n].light) << 12)));
-        cmap[n].light = smap[n].light;
-
-        for (m = n + 2, p = 3; m < min(n + 26 + 2, TILEX * TILEY); m += 2, p++) {
-            put_u8(buf + p, smap[m].light | (smap[m - 1].light << 4));
-            cmap[m].light = smap[m].light;
-            cmap[m - 1].light = smap[m - 1].light;
-        }
-        to_client(*to, (unsigned char *)buf, 16);
-        return 1;
     }
+    return 50 * l / bytes();
 }
-static int cl_light_one(int n, Connection *to, struct cmap *cmap, struct cmap *smap)
-{
-    char buf[16] = {};
 
-    if (!to) {
-        return 50 * 1 / 3;
-    } else {
-        buf[0] = SV_SETMAP4;
-        put_u16(buf + 1, (unsigned short)(n | ((unsigned short)(smap[n].light) << 12)));
-        cmap[n].light = smap[n].light;
-        to_client(*to, (unsigned char *)buf, 3);
-        return 1;
-    }
-}
-static int cl_light_three(int n, Connection *to, struct cmap *cmap, struct cmap *smap)
+void LightRun::send(int n, Connection &to, struct cmap *cmap, const struct cmap *smap) const
 {
     char buf[16] = {}, p;
-    int m, l = 0;
+    int m;
 
-    if (!to) {
-        for (m = n; m < n + 3 && m < TILEX * TILEY; m++) {
-            if (cmap[m].light != smap[m].light) {
-                l++;
-            }
-        }
-        return 50 * l / 4;
-    } else {
-        buf[0] = SV_SETMAP5;
-        put_u16(buf + 1, (unsigned short)(n | ((unsigned short)(smap[n].light) << 12)));
-        cmap[n].light = smap[n].light;
+    buf[0] = packet();
+    put_u16(buf + 1, (unsigned short)(n | ((unsigned short)(smap[n].light) << 12)));
+    cmap[n].light = smap[n].light;
 
-        for (m = n + 2, p = 3; m < min(n + 2 + 2, TILEX * TILEY); m += 2, p++) {
-            put_u8(buf + p, smap[m].light | (smap[m - 1].light << 4));
-            cmap[m].light = smap[m].light;
-            cmap[m - 1].light = smap[m - 1].light;
-        }
-        to_client(*to, (unsigned char *)buf, 4);
+    for (m = n + 2, p = 3; m < min(n + tiles() + 1, TILEX * TILEY); m += 2, p++) {
+        put_u8(buf + p, smap[m].light | (smap[m - 1].light << 4));
+        cmap[m].light = smap[m].light;
+        cmap[m - 1].light = smap[m - 1].light;
+    }
+    to_client(to, (unsigned char *)buf, bytes());
+}
+
+class LightRun1 final : public LightRun {
+    int tiles() const override
+    {
         return 1;
     }
-    return 0;
-}
-static int cl_light_seven(int n, Connection *to, struct cmap *cmap, struct cmap *smap)
-{
-    char buf[16] = {}, p;
-    int m, l = 0;
-
-    if (!to) {
-        for (m = n; m < n + 7 && m < TILEX * TILEY; m++) {
-            if (cmap[m].light != smap[m].light) {
-                l++;
-            }
-        }
-        return 50 * l / 6;
-    } else {
-        buf[0] = SV_SETMAP6;
-        put_u16(buf + 1, (unsigned short)(n | ((unsigned short)(smap[n].light) << 12)));
-        cmap[n].light = smap[n].light;
-
-        for (m = n + 2, p = 3; m < min(n + 6 + 2, TILEX * TILEY); m += 2, p++) {
-            put_u8(buf + p, smap[m].light | (smap[m - 1].light << 4));
-            cmap[m].light = smap[m].light;
-            cmap[m - 1].light = smap[m - 1].light;
-        }
-        to_client(*to, (unsigned char *)buf, 6);
-        return 1;
+    unsigned char packet() const override
+    {
+        return SV_SETMAP4;
     }
-}
+    int bytes() const override
+    {
+        return 3;
+    }
+};
+
+class LightRun3 final : public LightRun {
+    int tiles() const override
+    {
+        return 3;
+    }
+    unsigned char packet() const override
+    {
+        return SV_SETMAP5;
+    }
+    int bytes() const override
+    {
+        return 4;
+    }
+};
+
+class LightRun7 final : public LightRun {
+    int tiles() const override
+    {
+        return 7;
+    }
+    unsigned char packet() const override
+    {
+        return SV_SETMAP6;
+    }
+    int bytes() const override
+    {
+        return 6;
+    }
+};
+
+class LightRun27 final : public LightRun {
+    int tiles() const override
+    {
+        return 27;
+    }
+    unsigned char packet() const override
+    {
+        return SV_SETMAP3;
+    }
+    int bytes() const override
+    {
+        return 16;
+    }
+};
+
+/* the sizes, tried in this order (on a tie the later one wins) */
+const LightRun1 light_run1;
+const LightRun3 light_run3;
+const LightRun7 light_run7;
+const LightRun27 light_run27;
+const LightRun *const light_runs[] = {&light_run1, &light_run3, &light_run7, &light_run27};
 
 // check for any changed values in player data and send them to the client
 void ViewSync::send_changes(Connection &c)
@@ -679,19 +699,18 @@ void ViewSync::send_changes(Connection &c)
     // light as special case which sends multiple tiles at once
     for (n = 0; n < TILEX * TILEY; n++) {
         if (cmap[n].light != smap[n].light) {
-            int bp = 0, l, bl = 0, pe;
-            static int (*lfunc[])(int, Connection *, struct cmap *, struct cmap *) = {cl_light_one, cl_light_three,
-                                                                                      cl_light_seven, cl_light_26};
+            int bp = 0, pe;
+            const LightRun *best = light_runs[0];
 
-            for (l = 0; l < (int)(sizeof(lfunc) / sizeof(int *)); l++) {
-                pe = lfunc[l](n, nullptr, cmap, smap);
+            for (const LightRun *run : light_runs) {
+                pe = run->score(n, cmap, smap);
                 if (pe >= bp) {
                     bp = pe;
-                    bl = l;
+                    best = run;
                 }
             }
 
-            lfunc[bl](n, &c, cmap, smap);
+            best->send(n, c, cmap, smap);
         }
     }
 

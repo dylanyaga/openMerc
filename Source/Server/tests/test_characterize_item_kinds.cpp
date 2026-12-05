@@ -647,6 +647,34 @@ struct Probe {
             }
             it.active = 0;
         }
+        bool giver = it.driver == IDR_CREATEITEM || it.driver == IDR_PERSONALCHEST || it.driver == IDR_ATTACKTRIGGER ||
+                     it.driver == IDR_WATERPOT || it.driver == IDR_TREASURECHEST;
+        if (giver && r.next(4) == 0) { /* a template number out of range: nothing is made */
+            static const int bad[] = {-1, 0, MAXTITEM - 1, MAXTITEM, MAXTITEM + 1};
+            it.data[it.driver == IDR_TREASURECHEST ? r.next(2) : 0] = bad[r.next(5)];
+        }
+        if (it.driver == IDR_WATERPOT && it.data[IDD_WATERPOT_NEEDS] > 0 && r.next(2) &&
+            it.data[IDD_WATERPOT_NEEDS] < MAXTITEM) { /* what it needs in the hand */
+            if (unsigned int need = hand_item(it.data[IDD_WATERPOT_NEEDS])) {
+                world.chars[pl].citem = need;
+            }
+        }
+        if (giver && r.next(4) == 0) { /* a full backpack */
+            unsigned int filler = hand_item(IT_BLANK);
+            for (int k = 0; k < 40 && filler; k++) {
+                if (!world.chars[pl].item[k]) {
+                    world.chars[pl].item[k] = filler;
+                }
+            }
+        }
+        if (r.next(4) == 0) { /* the pools at their maximum (raise scrolls) */
+            world.chars[pl].hp[0] = world.chars[pl].hp[2];
+            world.chars[pl].end[0] = world.chars[pl].end[2];
+            world.chars[pl].mana[0] = world.chars[pl].mana[2];
+        }
+        if ((it.driver == IDR_GARGOYLE || it.driver == IDR_GROLM) && r.next(3) == 0) { /* not carried */
+            it.carried = 0;
+        }
         world.chars[pl].flags &= ~(unsigned long long)(CF_UPDATE | CF_SAVEME);
 
         Character user = !force_hand && r.next(10) == 0 ? Character() : Character(pl);
@@ -814,32 +842,32 @@ unsigned long long item_ticks(int ticks)
 
 TEST_CASE("characterize: item kinds' use: drivers 1-7")
 {
-    CHECK(uses(1, 7, 8, 12, 10) == 13844160065271505513ULL);
+    CHECK(uses(1, 7, 8, 12, 10) == 12809826897021425326ULL);
 }
 
 TEST_CASE("characterize: item kinds' use: drivers 8-14")
 {
-    CHECK(uses(8, 14, 8, 12, 10) == 14821360723556941741ULL);
+    CHECK(uses(8, 14, 8, 12, 10) == 1410748655383939396ULL);
 }
 
 TEST_CASE("characterize: item kinds' use: drivers 15-30")
 {
-    CHECK(uses(15, 30, 8, 12, 10) == 16503137667585981566ULL);
+    CHECK(uses(15, 30, 8, 12, 10) == 937269990474307577ULL);
 }
 
 TEST_CASE("characterize: item kinds' use: drivers 31-45")
 {
-    CHECK(uses(31, 45, 8, 12, 10) == 14529346743421344745ULL);
+    CHECK(uses(31, 45, 8, 12, 10) == 12654494788023576239ULL);
 }
 
 TEST_CASE("characterize: item kinds' use: drivers 46-60")
 {
-    CHECK(uses(46, 60, 8, 12, 10) == 14127302378508738811ULL);
+    CHECK(uses(46, 60, 8, 12, 10) == 7656351292243849142ULL);
 }
 
 TEST_CASE("characterize: item kinds' use: drivers 61-120")
 {
-    CHECK(uses(61, 120, 8, 12, 10) == 7875021562002562198ULL);
+    CHECK(uses(61, 120, 8, 12, 10) == 3530070947083253257ULL);
 }
 
 TEST_CASE("characterize: item kinds' step: part 1")

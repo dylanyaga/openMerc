@@ -316,7 +316,7 @@ int GenericBrain::gotattack(Character npc, Character attacker, int dam)
     return 1;
 }
 
-int GenericBrain::gothit(Character npc, Character attacker, int dam)
+int GenericBrain::on_got_hit(Character npc, Character attacker, int dam) const
 {
     if (gotattack(npc, attacker, dam)) {
         return 1;
@@ -325,21 +325,11 @@ int GenericBrain::gothit(Character npc, Character attacker, int dam)
     return 0;
 }
 
-int GenericBrain::gotmiss(Character npc, Character attacker)
+int GenericBrain::on_got_miss(Character npc, Character attacker) const
 {
     if (gotattack(npc, attacker, 0)) {
         return 1;
     }
-    return 0;
-}
-
-int GenericBrain::didhit(Character npc, Character victim, int dam)
-{
-    return 0;
-}
-
-int GenericBrain::didmiss(Character npc, Character victim)
-{
     return 0;
 }
 
@@ -369,7 +359,7 @@ int GenericBrain::killed(Character npc, Character killer, Character victim)
     return 0;
 }
 
-int GenericBrain::didkill(Character npc, Character victim)
+int GenericBrain::on_did_kill(Character npc, Character victim) const
 {
     if (killed(npc, npc, victim)) {
         return 1;
@@ -378,12 +368,7 @@ int GenericBrain::didkill(Character npc, Character victim)
     return 0;
 }
 
-int GenericBrain::gotexp(Character npc, int amount)
-{
-    return 0;
-}
-
-int GenericBrain::seekill(Character npc, Character killer, Character victim)
+int GenericBrain::on_see_kill(Character npc, Character killer, Character victim) const
 {
     if (killed(npc, killer, victim)) {
         return 1;
@@ -528,22 +513,32 @@ int GenericBrain::seeattack(Character npc, Character attacker, Character victim)
     return 0;
 }
 
-int GenericBrain::seefight(Character npc, Character attacker, Character victim)
+int GenericBrain::seefight(Character npc, Character attacker, Character victim) const
 {
     if (seeattack(npc, attacker, victim)) {
         return 1;
     }
-    if (see(npc, attacker)) {
+    if (on_see(npc, attacker)) {
         return 1;
     }
-    if (see(npc, victim)) {
+    if (on_see(npc, victim)) {
         return 1;
     }
 
     return 0;
 }
 
-int GenericBrain::give(Character npc, Character giver, int in, int money)
+int GenericBrain::on_see_hit(Character npc, Character attacker, Character victim) const
+{
+    return seefight(npc, attacker, victim);
+}
+
+int GenericBrain::on_see_miss(Character npc, Character attacker, Character victim) const
+{
+    return seefight(npc, attacker, victim);
+}
+
+int GenericBrain::on_give(Character npc, Character giver, int in, int money) const
 {
     int nr, ar;
 
@@ -751,7 +746,7 @@ int Character::count_uniques() const
     return cnt;
 }
 
-int GenericBrain::see(Character npc, Character other)
+int GenericBrain::on_see(Character npc, Character other) const
 {
     int n, idx, indoor1, indoor2;
     int x1, x2, y1, y2, dist, ret, cnt;
@@ -914,7 +909,7 @@ int GenericBrain::see(Character npc, Character other)
     return 0;
 }
 
-int GenericBrain::died(Character npc, Character killer)
+int GenericBrain::on_died(Character npc, Character killer) const
 {
     if (npc.data(NPD_DEATHTALK) && killer.nr()) {
         if (RANDOM(100) < npc.data(NPD_DEATHTALK)) {
@@ -925,7 +920,7 @@ int GenericBrain::died(Character npc, Character killer)
     return 0;
 }
 
-int GenericBrain::shout(Character npc, Character shouter, int code, int x, int y)
+int GenericBrain::on_shout(Character npc, Character shouter, int code, int x, int y) const
 {
     if (npc.data(NPD_HELPCODE) &&
         npc.data(NPD_HELPCODE) == code) // someone called help. If it's our code, we come to the rescue
@@ -945,7 +940,7 @@ int GenericBrain::shout(Character npc, Character shouter, int code, int x, int y
     return 0;
 }
 
-int GenericBrain::hitme(Character npc, Character other)
+int GenericBrain::on_hit_me(Character npc, Character other) const
 {
     if (!npc.sees(other)) {
         return 1;

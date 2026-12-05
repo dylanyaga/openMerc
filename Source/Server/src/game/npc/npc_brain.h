@@ -72,62 +72,17 @@ class GenericBrain final : public NpcBrain {
   public:
     int high(Character npc) const override;
     void low(Character npc) const override;
-    int on_got_hit(Character npc, Character attacker, int damage) const override
-    {
-        return gothit(npc, attacker, damage);
-    }
-    int on_got_miss(Character npc, Character attacker) const override
-    {
-        return gotmiss(npc, attacker);
-    }
-    int on_did_hit(Character npc, Character victim, int damage) const override
-    {
-        return didhit(npc, victim, damage);
-    }
-    int on_did_miss(Character npc, Character victim) const override
-    {
-        return didmiss(npc, victim);
-    }
-    int on_did_kill(Character npc, Character victim) const override
-    {
-        return didkill(npc, victim);
-    }
-    int on_got_exp(Character npc, int exp) const override
-    {
-        return gotexp(npc, exp);
-    }
-    int on_see_kill(Character npc, Character killer, Character victim) const override
-    {
-        return seekill(npc, killer, victim);
-    }
-    int on_see_hit(Character npc, Character attacker, Character victim) const override
-    {
-        return seefight(npc, attacker, victim);
-    }
-    int on_see_miss(Character npc, Character attacker, Character victim) const override
-    {
-        return seefight(npc, attacker, victim);
-    }
-    int on_give(Character npc, Character giver, int in, int money) const override
-    {
-        return give(npc, giver, in, money);
-    }
-    int on_see(Character npc, Character other) const override
-    {
-        return see(npc, other);
-    }
-    int on_died(Character npc, Character killer) const override
-    {
-        return died(npc, killer);
-    }
-    int on_shout(Character npc, Character shouter, int code, int x, int y) const override
-    {
-        return shout(npc, shouter, code, x, y);
-    }
-    int on_hit_me(Character npc, Character other) const override
-    {
-        return hitme(npc, other);
-    }
+    int on_got_hit(Character npc, Character attacker, int damage) const override;
+    int on_got_miss(Character npc, Character attacker) const override;
+    int on_did_kill(Character npc, Character victim) const override;
+    int on_see_kill(Character npc, Character killer, Character victim) const override;
+    int on_see_hit(Character npc, Character attacker, Character victim) const override;
+    int on_see_miss(Character npc, Character attacker, Character victim) const override;
+    int on_give(Character npc, Character giver, int in, int money) const override;
+    int on_see(Character npc, Character other) const override;
+    int on_died(Character npc, Character killer) const override;
+    int on_shout(Character npc, Character shouter, int code, int x, int y) const override;
+    int on_hit_me(Character npc, Character other) const override;
 
   private:
     /* the steps of high(), in order; 1 = something to do was chosen */
@@ -160,24 +115,12 @@ class GenericBrain final : public NpcBrain {
     static void forget_greetings(Character npc);
     static void shiva_summons(Character npc);
 
-    /* msg()'s handlers, by NT_ message (and the parts they share) */
+    /* the parts msg()'s handlers share */
     static int gotattack(Character npc, Character attacker, int dam);
-    static int gothit(Character npc, Character attacker, int dam);
-    static int gotmiss(Character npc, Character attacker);
-    static int didhit(Character npc, Character victim, int dam);
-    static int didmiss(Character npc, Character victim);
     static int killed(Character npc, Character killer, Character victim);
-    static int didkill(Character npc, Character victim);
-    static int gotexp(Character npc, int amount);
-    static int seekill(Character npc, Character killer, Character victim);
     static int seeattack(Character npc, Character attacker, Character victim);
     /* it saw attacker hit or miss victim: the same reaction */
-    static int seefight(Character npc, Character attacker, Character victim);
-    static int give(Character npc, Character giver, int in, int money);
-    static int see(Character npc, Character other);
-    static int died(Character npc, Character killer);
-    static int shout(Character npc, Character shouter, int code, int x, int y);
-    static int hitme(Character npc, Character other);
+    int seefight(Character npc, Character attacker, Character victim) const;
 
     /* helpers only the generic brain uses (were npc_can_spell, npc_quaff_potion, shiva_activate_candle,
        npc_check_placement, npc_can_wear_item, npc_item_value,

@@ -343,6 +343,12 @@ class Character {
 	   NPD_HELPCODE when the code is 3, else to all of them (was
 	   do_npc_shout; costly: it looks at every character) */
     void call_for_help() const;
+    /* a player (or a usurper) leaves the game, from connection nr (0: any),
+       for reason LO_*: an F12 exit is punished, it leaves the map, gets a lag
+       scroll where that applies, its state is reset and it is saved
+       (game/login_flow.cpp; the connection's part is LoginFlow::log_out).
+       Nothing for character 0 or one that isn't a player there. */
+    void log_out(int nr, int reason) const;
 
     /* saying and other things players do by command (game/do.cpp) */
     /* say text aloud: the say count, the creator password, Skua!/Purple!,

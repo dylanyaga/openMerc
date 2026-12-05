@@ -39,8 +39,10 @@ class LoginFlow {
     /* after the tick's commands: idle too long? (was plr_idle) */
     void check_idle(Connection &c) const;
 
-    /* take who out of the game (nobody: only the connection); nr is the
-	   connection (0: none), reason an LO_ code (was plr_logout) */
+    /* take who out of the game (nobody: only the connection; the
+	   character's part is Character::log_out); nr is the connection (0:
+	   none), reason an LO_ code: the client is told why and the
+	   connection closes (was plr_logout) */
     void log_out(Character who, int nr, int reason) const;
     /* connection nr is done: closed 15 s later (was player_exit) */
     void leave(int nr) const;

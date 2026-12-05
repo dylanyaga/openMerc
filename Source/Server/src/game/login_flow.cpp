@@ -433,18 +433,37 @@ void LoginFlow::log_in(Connection &c) const
 
 void LoginFlow::log_out(Character who, int nr, int reason) const
 {
-    int cn = who.nr();
-    int n, in, co;
     unsigned char buf[16] = {};
 
     if (nr < 0 || nr >= MAXPLAYER) {
         nr = 0;
     }
 
+    who.log_out(nr, reason);
+
+    if (nr && reason && reason != LO_USURP) {
+        buf[0] = SV_EXIT;
+        put_u32(buf + 1, reason);
+        if (game().net.connection(nr).state == LoginState::normal) {
+            xsend(nr, buf, 16);
+        } else {
+            csend(nr, buf, 16);
+        }
+
+        leave(nr);
+    }
+}
+
+void Character::log_out(int nr, int reason) const
+{
+    Character who = *this;
+    int cn = who.nr();
+    int n, in, co;
+
     if (cn > 0 && cn < MAXCHARS && (who->player == nr || nr == 0) && who.is_usurp()) {
         who->flags &= ~(CF_CCP | CF_USURP | CF_STAFF | CF_IMMORTAL | CF_GOD | CF_CREATOR);
         co = who->data[CHD_USURP];
-        log_out(Character(co), 0, LO_SHUTDOWN);
+        Character(co).log_out(0, LO_SHUTDOWN);
     }
 
     if (cn > 0 && cn < MAXCHARS && (who->player == nr || nr == 0) && who.is_player() && !who.is_ccp()) {
@@ -536,18 +555,6 @@ void LoginFlow::log_out(Character who, int nr, int reason) const
 
         game().announcer.announce(who, Character(), "%s left the game.\n", who->name);
         storage().player_logout(cn);
-    }
-
-    if (nr && reason && reason != LO_USURP) {
-        buf[0] = SV_EXIT;
-        put_u32(buf + 1, reason);
-        if (game().net.connection(nr).state == LoginState::normal) {
-            xsend(nr, buf, 16);
-        } else {
-            csend(nr, buf, 16);
-        }
-
-        leave(nr);
     }
 }
 

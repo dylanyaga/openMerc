@@ -516,6 +516,19 @@ static int invis(int looker, int target)
     return 1;
 }
 
+/* the target a god command names: nobody (0) or a number past the characters is refused with a word to cn */
+static bool target_ok(Character cn, Character co)
+{
+    if (co.nr() == 0) {
+        cn.log(0, "No such character.\n");
+        return false;
+    } else if (!co.sane()) {
+        cn.log(0, "Bad character number: %d\n", co.nr());
+        return false;
+    }
+    return true;
+}
+
 void god_summon(Character cn, char *spec1, char *spec2, char *spec3)
 {
     int co;
@@ -1268,11 +1281,7 @@ void god_build(Character cn, int x)
 
 void god_raise_char(Character cn, Character co, int v)
 {
-    if (co.nr() == 0) {
-        cn.log(0, "No such character.\n");
-        return;
-    } else if (!co.sane()) {
-        cn.log(0, "Bad character number: %d\n", co.nr());
+    if (!target_ok(cn, co)) {
         return;
     } else if (v < 0) {
         cn.log(0, "Raising by a negative amount??\n");
@@ -1290,11 +1299,7 @@ void god_raise_char(Character cn, Character co, int v)
 
 void god_lower_char(Character cn, Character co, int v)
 {
-    if (co.nr() == 0) {
-        cn.log(0, "No such character.\n");
-        return;
-    } else if (!co.sane()) {
-        cn.log(0, "Bad character number: %d\n", co.nr());
+    if (!target_ok(cn, co)) {
         return;
     } else if (v < 0) {
         cn.log(0, "Lowering by a negative amount??\n");
@@ -1311,11 +1316,7 @@ void god_lower_char(Character cn, Character co, int v)
 /* CS, 991127: Now takes either <silver> or <gold> <silver> */
 void god_gold_char(Character cn, Character co, int v, char *silver)
 {
-    if (co.nr() == 0) {
-        cn.log(0, "No such character.\n");
-        return;
-    } else if (!co.sane()) {
-        cn.log(0, "Bad character number: %d\n", co.nr());
+    if (!target_ok(cn, co)) {
         return;
     } else if (v < 0) {
         cn.log(0, "Handing out negative gold?\n");
@@ -1338,11 +1339,7 @@ void god_gold_char(Character cn, Character co, int v, char *silver)
 
 void god_erase(Character cn, Character co, int erase_player)
 {
-    if (co.nr() == 0) {
-        cn.log(0, "No such character.\n");
-        return;
-    } else if (!co.sane()) {
-        cn.log(0, "Bad character number: %d\n", co.nr());
+    if (!target_ok(cn, co)) {
         return;
     } else if (!co.used()) {
         cn.log(0, "Character %d is unused anyway.\n", co.nr());
@@ -1373,11 +1370,7 @@ void god_erase(Character cn, Character co, int erase_player)
 
 void god_kick(Character cn, Character co)
 {
-    if (co.nr() == 0) {
-        cn.log(0, "No such character.\n");
-        return;
-    } else if (!co.sane()) {
-        cn.log(0, "Bad character number: %d\n", co.nr());
+    if (!target_ok(cn, co)) {
         return;
     } else if (!co.used() || !co.is_player()) {
         cn.log(0, "Character %d is not a player!\n", co.nr());
@@ -1394,11 +1387,7 @@ void god_skill(Character cn, Character co, int n, int val)
     if (n == -1) // bad skill number
     {
         return;
-    } else if (co.nr() == 0) {
-        cn.log(0, "No such character.\n");
-        return;
-    } else if (!co.sane()) {
-        cn.log(0, "Bad character number: %d\n", co.nr());
+    } else if (!target_ok(cn, co)) {
         return;
     } else if (!co.used()) {
         cn.log(0, "Character %d is not in the game!\n", co.nr());
@@ -1620,11 +1609,7 @@ void god_set_gflag(Character cn, int flag)
 /* toggle purple (PK) status */
 void god_set_purple(Character cn, Character co)
 {
-    if (co.nr() == 0) {
-        cn.log(0, "No such character.\n");
-        return;
-    } else if (!co.sane()) {
-        cn.log(0, "Bad character number: %d\n", co.nr());
+    if (!target_ok(cn, co)) {
         return;
     }
     co->kindred ^= KIN_PURPLE;
@@ -1743,11 +1728,7 @@ int god_save(Character cn, Character co)
     char buf[300];
     const char *dir = app().config.get("export_dir", ".save");
 
-    if (co.nr() == 0) {
-        cn.log(0, "No such character.\n");
-        return 0;
-    } else if (!co.sane()) {
-        cn.log(0, "Bad character number: %d\n", co.nr());
+    if (!target_ok(cn, co)) {
         return 0;
     } else if (!co.is_player()) {
         cn.log(0, "Character %d is not a player.\n", co.nr());
@@ -1782,11 +1763,7 @@ int god_save(Character cn, Character co)
 void god_slap(Character cn, Character co)
 {
     // DB: why else ... else .. else ?
-    if (co.nr() == 0) {
-        cn.log(0, "No such character.\n");
-        return;
-    } else if (!co.sane()) {
-        cn.log(0, "Bad character number: %d\n", co.nr());
+    if (!target_ok(cn, co)) {
         return;
     } else if (!co.used()) {
         cn.log(0, "Character %d is not active.\n", co.nr());
@@ -1801,11 +1778,7 @@ void god_slap(Character cn, Character co)
 
 void god_spritechange(Character cn, Character co, int sprite)
 {
-    if (co.nr() == 0) {
-        cn.log(0, "No such character.\n");
-        return;
-    } else if (!co.sane()) {
-        cn.log(0, "Bad character number: %d\n", co.nr());
+    if (!target_ok(cn, co)) {
         return;
     } else if (!co.used()) {
         cn.log(0, "Character %d is not active.\n", co.nr());
@@ -1831,11 +1804,7 @@ void god_spritechange(Character cn, Character co, int sprite)
 
 void god_luck(Character cn, Character co, int val)
 {
-    if (co.nr() == 0) {
-        cn.log(0, "No such character.\n");
-        return;
-    } else if (!co.sane()) {
-        cn.log(0, "Bad character number: %d\n", co.nr());
+    if (!target_ok(cn, co)) {
         return;
     } else if (!co.is_player()) {
         cn.log(0, "Character %d is not a player.\n", co.nr());
@@ -1851,11 +1820,7 @@ void god_reset_description(Character cn, Character co)
 {
     char old_desc[LENDESC];
 
-    if (co.nr() == 0) {
-        cn.log(0, "No such character.\n");
-        return;
-    } else if (!co.sane()) {
-        cn.log(0, "Bad character number: %d\n", co.nr());
+    if (!target_ok(cn, co)) {
         return;
     } else if (!co.is_player() && !co.is_usurp()) {
         cn.log(0, "Character %d is not a player.\n", co.nr());
@@ -1881,11 +1846,7 @@ void god_reset_description(Character cn, Character co)
 
 void god_set_name(Character cn, Character co, char *name)
 {
-    if (co.nr() == 0) {
-        cn.log(0, "No such character.\n");
-        return;
-    } else if (!co.sane()) {
-        cn.log(0, "Bad character number: %d\n", co.nr());
+    if (!target_ok(cn, co)) {
         return;
     } else if (!cn.is_god() && co->data[CHD_MASTER] != cn.nr()) {
         cn.log(0, "Character %d isn't one of your thralls.\n", co.nr());
@@ -1911,11 +1872,7 @@ void god_usurp(Character cn, Character co)
 {
     int nr;
 
-    if (co.nr() == 0) {
-        cn.log(0, "No such character.\n");
-        return;
-    } else if (!co.sane()) {
-        cn.log(0, "Bad character number: %d\n", co.nr());
+    if (!target_ok(cn, co)) {
         return;
     } else if (!co.used() || !(co.sane() && !co.is_player())) {
         cn.log(0, "Character %d is not an NPC.\n", co.nr());

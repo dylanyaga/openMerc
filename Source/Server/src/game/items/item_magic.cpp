@@ -20,7 +20,21 @@
 #include "app/game_log.h"
 #include "game/skills/skill_driver.h"
 
-int SkillScrollKind::use(Character c, Item it) const
+int RaiseScrollKind::use(Character c, Item it) const
+{
+    if (!raise(c, it)) {
+        return 0;
+    }
+
+    it->used = USE_EMPTY;
+    c.release(it);
+
+    c.update();
+
+    return 1;
+}
+
+bool SkillScrollKind::raise(Character c, Item it) const
 {
     int nr, pts, v;
 
@@ -29,12 +43,12 @@ int SkillScrollKind::use(Character c, Item it) const
     if (c->skill[nr][ST_BARE]) {
         if (ScrollData(it).newonly()) {
             c.log(0, "You already know %s.\n", skilltab[nr].name);
-            return 0;
+            return false;
         }
         v = c->skill[nr][ST_BARE];
         if (v >= c->skill[nr][ST_MAX]) {
             c.log(0, "You cannot raise %s any higher.\n", skilltab[nr].name);
-            return 0;
+            return false;
         }
         c.log(1, "Raised %s by one.\n", skilltab[nr].name);
         chlog(c.nr(), "Used scroll to raise %s by one", skilltab[nr].name);
@@ -45,22 +59,17 @@ int SkillScrollKind::use(Character c, Item it) const
         c.check_new_level();
     } else if (!c->skill[nr][ST_MAX]) {
         c.log(0, "This scroll teaches %s, which you cannot learn.\n", skilltab[nr].name);
-        return 0;
+        return false;
     } else {
         c->skill[nr][ST_BARE] = 1;
         c.log(1, "You learned %s!\n", skilltab[nr].name);
         chlog(c.nr(), "Used scroll to learn %s", skilltab[nr].name);
     }
 
-    it->used = USE_EMPTY;
-    c.release(it);
-
-    c.update();
-
-    return 1;
+    return true;
 }
 
-int AttribScrollKind::use(Character c, Item it) const
+bool AttribScrollKind::raise(Character c, Item it) const
 {
     int nr, pts, v;
 
@@ -69,7 +78,7 @@ int AttribScrollKind::use(Character c, Item it) const
     v = c->attrib[nr][ST_BARE];
     if (v >= c->attrib[nr][ST_MAX]) {
         c.log(0, "You cannot raise %s any higher.\n", at_name[nr]);
-        return 0;
+        return false;
     }
     c.log(1, "Raised %s by one.\n", at_name[nr]);
     chlog(c.nr(), "Used scroll to raise %s by one", at_name[nr]);
@@ -80,102 +89,107 @@ int AttribScrollKind::use(Character c, Item it) const
 
     c.check_new_level();
 
-    it->used = USE_EMPTY;
-    c.release(it);
-
-    c.update();
-
-    return 1;
+    return true;
 }
 
-int HpScrollKind::use(Character c, Item it) const
+bool PoolScrollKind::raise(Character c, Item it) const
 {
     int am, pts = 0, v, n;
 
     am = ScrollData(it).amount();
 
-    v = c->hp[ST_BARE];
-    if (v >= c->hp[ST_MAX]) {
-        c.log(0, "You cannot raise Hitpoints any higher.\n");
-        return 0;
+    v = bare(c);
+    if (v >= maximum(c)) {
+        c.log(0, "You cannot raise %s any higher.\n", pool_name());
+        return false;
     }
-    c.log(1, "Raised Hitpoints by %d.\n", am);
-    chlog(c.nr(), "Used scroll to raise Hitpoints by %d", am);
+    c.log(1, "Raised %s by %d.\n", pool_name(), am);
+    chlog(c.nr(), "Used scroll to raise %s by %d", pool_name(), am);
 
     for (n = 0; n < am; n++) {
-        pts += RaiseCost::hp(n + v, c->hp[ST_DIFFICULTY]);
+        pts += cost(n + v, difficulty(c));
     }
     c->points_tot += pts;
-    c->hp[ST_BARE] += am;
+    set_bare(c, v + am);
 
     c.check_new_level();
 
-    it->used = USE_EMPTY;
-    c.release(it);
-
-    c.update();
-
-    return 1;
+    return true;
 }
 
-int EndScrollKind::use(Character c, Item it) const
+int HpScrollKind::bare(Character c) const
 {
-    int am, pts = 0, v, n;
-
-    am = ScrollData(it).amount();
-
-    v = c->end[ST_BARE];
-    if (v >= c->end[ST_MAX]) {
-        c.log(0, "You cannot raise Endurance any higher.\n");
-        return 0;
-    }
-    c.log(1, "Raised Endurance by %d.\n", am);
-    chlog(c.nr(), "Used scroll to raise Endurance by %d", am);
-
-    for (n = 0; n < am; n++) {
-        pts += RaiseCost::end(n + v, c->end[ST_DIFFICULTY]);
-    }
-    c->points_tot += pts;
-    c->end[ST_BARE] += am;
-
-    c.check_new_level();
-
-    it->used = USE_EMPTY;
-    c.release(it);
-
-    c.update();
-
-    return 1;
+    return c->hp[ST_BARE];
 }
 
-int ManaScrollKind::use(Character c, Item it) const
+int HpScrollKind::maximum(Character c) const
 {
-    int am, pts = 0, v, n;
+    return c->hp[ST_MAX];
+}
 
-    am = ScrollData(it).amount();
+int HpScrollKind::difficulty(Character c) const
+{
+    return c->hp[ST_DIFFICULTY];
+}
 
-    v = c->mana[ST_BARE];
-    if (v >= c->mana[ST_MAX]) {
-        c.log(0, "You cannot raise Mana any higher.\n");
-        return 0;
-    }
-    c.log(1, "Raised Mana by %d.\n", am);
-    chlog(c.nr(), "Used scroll to raise Mana by %d", am);
+void HpScrollKind::set_bare(Character c, int v) const
+{
+    c->hp[ST_BARE] = v;
+}
 
-    for (n = 0; n < am; n++) {
-        pts += RaiseCost::mana(n + v, c->mana[ST_DIFFICULTY]);
-    }
-    c->points_tot += pts;
-    c->mana[ST_BARE] += am;
+int HpScrollKind::cost(int v, int difficulty) const
+{
+    return RaiseCost::hp(v, difficulty);
+}
 
-    c.check_new_level();
+int EndScrollKind::bare(Character c) const
+{
+    return c->end[ST_BARE];
+}
 
-    it->used = USE_EMPTY;
-    c.release(it);
+int EndScrollKind::maximum(Character c) const
+{
+    return c->end[ST_MAX];
+}
 
-    c.update();
+int EndScrollKind::difficulty(Character c) const
+{
+    return c->end[ST_DIFFICULTY];
+}
 
-    return 1;
+void EndScrollKind::set_bare(Character c, int v) const
+{
+    c->end[ST_BARE] = v;
+}
+
+int EndScrollKind::cost(int v, int difficulty) const
+{
+    return RaiseCost::end(v, difficulty);
+}
+
+int ManaScrollKind::bare(Character c) const
+{
+    return c->mana[ST_BARE];
+}
+
+int ManaScrollKind::maximum(Character c) const
+{
+    return c->mana[ST_MAX];
+}
+
+int ManaScrollKind::difficulty(Character c) const
+{
+    return c->mana[ST_DIFFICULTY];
+}
+
+void ManaScrollKind::set_bare(Character c, int v) const
+{
+    c->mana[ST_BARE] = v;
+}
+
+int ManaScrollKind::cost(int v, int difficulty) const
+{
+    return RaiseCost::mana(v, difficulty);
 }
 
 int GodWeaponKind::use(Character c, Item it) const

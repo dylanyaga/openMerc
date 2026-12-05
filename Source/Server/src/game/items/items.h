@@ -51,10 +51,21 @@ class TombKind : public ItemKind {
     int use(Character c, Item it) const override;
 };
 
-/* raises a skill (item_magic.cpp) */
-class SkillScrollKind : public ItemKind {
+/* a scroll that raises something of its reader's; it is used up when it
+   does (item_magic.cpp) */
+class RaiseScrollKind : public ItemKind {
   public:
-    int use(Character c, Item it) const override;
+    int use(Character c, Item it) const final;
+
+  protected:
+    /* raises it and tells c; false: it can't (c is told why) */
+    virtual bool raise(Character c, Item it) const = 0;
+};
+
+/* raises a skill, or teaches it (item_magic.cpp) */
+class SkillScrollKind final : public RaiseScrollKind {
+  protected:
+    bool raise(Character c, Item it) const override;
 };
 
 /* green crystal (item_spawn.cpp) */
@@ -63,28 +74,68 @@ class CrystalKind : public ItemKind {
     int use(Character c, Item it) const override;
 };
 
-/* raises an attribute (item_magic.cpp) */
-class AttribScrollKind : public ItemKind {
-  public:
-    int use(Character c, Item it) const override;
+/* raises an attribute by one (item_magic.cpp) */
+class AttribScrollKind final : public RaiseScrollKind {
+  protected:
+    bool raise(Character c, Item it) const override;
+};
+
+/* raises a pool (hitpoints, endurance, mana) by the scroll's amount, paying
+   its raise cost into the reader's experience (item_magic.cpp) */
+class PoolScrollKind : public RaiseScrollKind {
+  protected:
+    bool raise(Character c, Item it) const final;
+    /* the pool's name in the texts */
+    virtual const char *pool_name() const = 0;
+    /* its bare value, maximum and difficulty, and setting the bare value */
+    virtual int bare(Character c) const = 0;
+    virtual int maximum(Character c) const = 0;
+    virtual int difficulty(Character c) const = 0;
+    virtual void set_bare(Character c, int v) const = 0;
+    /* what raising it from v costs (RaiseCost) */
+    virtual int cost(int v, int difficulty) const = 0;
 };
 
 /* scroll of hitpoints (item_magic.cpp) */
-class HpScrollKind : public ItemKind {
-  public:
-    int use(Character c, Item it) const override;
+class HpScrollKind final : public PoolScrollKind {
+  protected:
+    const char *pool_name() const override
+    {
+        return "Hitpoints";
+    }
+    int bare(Character c) const override;
+    int maximum(Character c) const override;
+    int difficulty(Character c) const override;
+    void set_bare(Character c, int v) const override;
+    int cost(int v, int difficulty) const override;
 };
 
 /* scroll of endurance (item_magic.cpp) */
-class EndScrollKind : public ItemKind {
-  public:
-    int use(Character c, Item it) const override;
+class EndScrollKind final : public PoolScrollKind {
+  protected:
+    const char *pool_name() const override
+    {
+        return "Endurance";
+    }
+    int bare(Character c) const override;
+    int maximum(Character c) const override;
+    int difficulty(Character c) const override;
+    void set_bare(Character c, int v) const override;
+    int cost(int v, int difficulty) const override;
 };
 
 /* scroll of mana (item_magic.cpp) */
-class ManaScrollKind : public ItemKind {
-  public:
-    int use(Character c, Item it) const override;
+class ManaScrollKind final : public PoolScrollKind {
+  protected:
+    const char *pool_name() const override
+    {
+        return "Mana";
+    }
+    int bare(Character c) const override;
+    int maximum(Character c) const override;
+    int difficulty(Character c) const override;
+    void set_bare(Character c, int v) const override;
+    int cost(int v, int difficulty) const override;
 };
 
 /* leather necklace + lizard's teeth (item_crafting.cpp) */

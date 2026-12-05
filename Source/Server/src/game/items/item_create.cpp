@@ -20,6 +20,20 @@
 #include "core/helper.h"
 #include "game/effect_kind.h"
 
+/* c takes made, found in it, and is told so (and the log); false if c's
+   backpack is full: c is told full (its %s: made's reference) and made is gone */
+static bool hand_over(Character c, Item it, Item made, const char *full)
+{
+    if (!c.take(made)) {
+        c.log(0, full, made->reference);
+        made->used = USE_EMPTY;
+        return false;
+    }
+    c.log(1, "You got a %s.\n", made->reference);
+    chlog(c.nr(), "Got %s from %s", made->name, it->name);
+    return true;
+}
+
 int CreateItemKind::use(Character c, Item it) const
 {
     int n;
@@ -39,13 +53,9 @@ int CreateItemKind::use(Character c, Item it) const
 
     Item made = Item::create(n);
 
-    if (!c.take(made)) {
-        c.log(0, "Your backpack is full, so you can't take the %s.\n", made->reference);
-        made->used = USE_EMPTY;
+    if (!hand_over(c, it, made, "Your backpack is full, so you can't take the %s.\n")) {
         return 0;
     }
-    c.log(1, "You got a %s.\n", made->reference);
-    chlog(c.nr(), "Got %s from %s", made->name, it->name);
 
     if (CreateData(it).personal() && it->driver == IDR_PERSONALCHEST) {
         char buf[300];
@@ -113,13 +123,9 @@ int WaterPotKind::use(Character c, Item it) const
 
     Item made = Item::create(n);
 
-    if (!c.take(made)) {
-        c.log(0, "Your backpack is full, so you can't take the %s.\n", made->reference);
-        made->used = USE_EMPTY;
+    if (!hand_over(c, it, made, "Your backpack is full, so you can't take the %s.\n")) {
         return 0;
     }
-    c.log(1, "You got a %s.\n", made->reference);
-    chlog(c.nr(), "Got %s from %s", made->name, it->name);
 
     water->used = USE_EMPTY;
     c->citem = 0;
@@ -304,13 +310,9 @@ int TreasureChestKind::use(Character c, Item it) const
         return 1;
     }
 
-    if (!c.take(found)) {
-        c.log(0, "Your backpack is full, so you can't take anything.\n");
-        found->used = USE_EMPTY;
+    if (!hand_over(c, it, found, "Your backpack is full, so you can't take anything.\n")) {
         return 0;
     }
-    c.log(1, "You got a %s.\n", found->reference);
-    chlog(c.nr(), "Got %s from %s", found->name, it->name);
 
     return 1;
 }

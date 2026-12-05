@@ -305,6 +305,8 @@ class ShrineOfChangeKind : public ItemKind {
 class ExplorerPointKind : public ItemKind {
   public:
     int use(Character c, Item it) const override;
+    /* says when it's too early in the viewer's career for it (item_look.cpp) */
+    void describe_more(Character viewer, Item it) const override;
 };
 
 /* statuette of Grolm (item_spawn.cpp) */

@@ -33,6 +33,9 @@ class ItemKind {
     virtual void expire(Item it) const;
     /* extra text when c looks at it (IF_LOOKSPECIAL) */
     virtual void look(Character c, Item it) const;
+    /* what a kind adds at the end of an ordinary look (Item::describe_to);
+       by default nothing */
+    virtual void describe_more(Character viewer, Item it) const;
 
   protected:
     ~ItemKind() = default;

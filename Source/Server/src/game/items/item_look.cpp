@@ -37,3 +37,16 @@ void Item::look_more(Character c) const
 {
     item_kind(driver()).look(c, *this);
 }
+
+void ExplorerPointKind::describe_more(Character cn, Item it) const
+{
+    int percent;
+
+    percent = min(100u, 100 * (cn->points_tot / 10) / (it->data[IDD_EXPLORE_EXP] + 1));
+
+    if (percent < 50) {
+        cn.log(2, "You sense that it's too early in your career to touch this pole.\n");
+    } else if (percent < 70) {
+        cn.log(2, "You sense that it's a bit early in your career to touch this pole.\n");
+    }
+}

@@ -37,6 +37,9 @@ void ItemKind::look(Character c, Item it) const
     xlog("Unknown look_driver %d", it->driver);
 }
 
+void ItemKind::describe_more(Character, Item) const
+{}
+
 int InertKind::use(Character c, Item it) const
 {
     return 0;

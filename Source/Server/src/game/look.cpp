@@ -9,6 +9,7 @@
 #include <string.h>
 
 #include "core/server.h"
+#include "game/items/item_kind.h"
 #include "net/connection.h"
 #include "core/entity.h"
 #include "app/game.h"
@@ -114,21 +115,11 @@ void Item::describe_to(Character cn) const
                 Item(in).identify_to(cn, 1);
             }
         }
-        // Remote scan of tombstones
+        // Remote scan of tombstones (by template: whatever its driver)
         if (Item(in)->temp == IT_TOMBSTONE && Item(in)->data[IDD_TOMB_BODY]) {
             cn.sense_corpse(Character(Item(in)->data[IDD_TOMB_BODY]), "In the tombstone you notice %s!\n");
         }
-        if (Item(in)->driver == IDR_EXPLORERPOINT) {
-            int percent;
-
-            percent = min(100u, 100 * (cn->points_tot / 10) / (Item(in)->data[IDD_EXPLORE_EXP] + 1));
-
-            if (percent < 50) {
-                cn.log(2, "You sense that it's too early in your career to touch this pole.\n");
-            } else if (percent < 70) {
-                cn.log(2, "You sense that it's a bit early in your career to touch this pole.\n");
-            }
-        }
+        item_kind(Item(in)->driver).describe_more(cn, Item(in));
     }
 }
 

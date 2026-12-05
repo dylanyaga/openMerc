@@ -2396,3 +2396,111 @@ TEST_CASE("rules: the map: relighting around weak lights and at the edges")
     MESSAGE("edge lights digest ", d.h);
     CHECK(d.h == 14826249592966779045ULL);
 }
+
+/* raising and lowering at their edges: a value of 0, just under, at and
+   over its maximum, points just short of, at and over the cost; lowering
+   at a bare value of 10-12, with its experience taken back */
+TEST_CASE("rules: raising and lowering at the edges")
+{
+    OpenWorld w;
+    const int cn = 1;
+    struct character &ch = world.chars[cn];
+    struct character saved = ch;
+    Digest d;
+
+    enum {
+        ATTRIB,
+        HP,
+        END,
+        MANA,
+        SKILL
+    };
+
+    for (int kind = ATTRIB; kind <= SKILL; kind++) {
+        for (int n : {0, 2, 4}) { /* which attribute or skill */
+            for (int start : {0, 1, 5}) {
+                for (int below_max : {-1, 0, 1, 2}) { /* bare = max - below_max */
+                    for (int short_by : {-1, 0, 1}) { /* points = cost - short_by */
+                        ch = saved;
+                        int mx = 40 + start * 7, v = start ? mx - below_max : 0, diff = 2 + n;
+                        int cost = 0;
+                        bool ok = false;
+                        switch (kind) {
+                        case ATTRIB:
+                            ch.attrib[n][ST_MAX] = (unsigned char)mx;
+                            ch.attrib[n][ST_BARE] = (unsigned char)v;
+                            ch.attrib[n][ST_DIFFICULTY] = (unsigned char)diff;
+                            cost = RaiseCost::attrib(v, diff);
+                            ch.points = cost - short_by;
+                            ok = Character(cn).raise_attrib(n);
+                            d.add(ch.attrib[n][ST_BARE]);
+                            break;
+                        case HP:
+                            ch.hp[ST_MAX] = (unsigned short)mx;
+                            ch.hp[ST_BARE] = (unsigned short)v;
+                            ch.hp[ST_DIFFICULTY] = (unsigned short)diff;
+                            cost = RaiseCost::hp(v, diff);
+                            ch.points = cost - short_by;
+                            ok = Character(cn).raise_hp();
+                            d.add(ch.hp[ST_BARE]);
+                            break;
+                        case END:
+                            ch.end[ST_MAX] = (unsigned short)mx;
+                            ch.end[ST_BARE] = (unsigned short)v;
+                            ch.end[ST_DIFFICULTY] = (unsigned short)diff;
+                            cost = RaiseCost::end(v, diff);
+                            ch.points = cost - short_by;
+                            ok = Character(cn).raise_end();
+                            d.add(ch.end[ST_BARE]);
+                            break;
+                        case MANA:
+                            ch.mana[ST_MAX] = (unsigned short)mx;
+                            ch.mana[ST_BARE] = (unsigned short)v;
+                            ch.mana[ST_DIFFICULTY] = (unsigned short)diff;
+                            cost = RaiseCost::mana(v, diff);
+                            ch.points = cost - short_by;
+                            ok = Character(cn).raise_mana();
+                            d.add(ch.mana[ST_BARE]);
+                            break;
+                        default:
+                            ch.skill[n][ST_MAX] = (unsigned char)mx;
+                            ch.skill[n][ST_BARE] = (unsigned char)v;
+                            ch.skill[n][ST_DIFFICULTY] = (unsigned char)diff;
+                            cost = RaiseCost::skill(v, diff);
+                            ch.points = cost - short_by;
+                            ok = Character(cn).raise_skill(n);
+                            d.add(ch.skill[n][ST_BARE]);
+                            break;
+                        }
+                        d.add(ok);
+                        d.add(ch.points);
+                        d.add(ch.points_tot);
+                        d.add((int)(ch.flags & CF_UPDATE));
+                    }
+                }
+            }
+        }
+    }
+    for (int v : {0, 9, 10, 11, 12, 13, 100}) { /* lowering hp and mana */
+        for (int diff : {1, 3}) {
+            ch = saved;
+            ch.hp[ST_BARE] = (unsigned short)v;
+            ch.hp[ST_DIFFICULTY] = (unsigned short)diff;
+            ch.points_tot = 1000000;
+            d.add(Character(cn).lower_hp());
+            d.add(ch.hp[ST_BARE]);
+            d.add(ch.points_tot);
+            ch = saved;
+            ch.mana[ST_BARE] = (unsigned short)v;
+            ch.mana[ST_DIFFICULTY] = (unsigned short)diff;
+            ch.points_tot = 1000000;
+            d.add(Character(cn).lower_mana());
+            d.add(ch.mana[ST_BARE]);
+            d.add(ch.points_tot);
+        }
+    }
+    ch = saved;
+
+    MESSAGE("raise edges digest ", d.h);
+    CHECK(d.h == 13459190151505455570ULL);
+}

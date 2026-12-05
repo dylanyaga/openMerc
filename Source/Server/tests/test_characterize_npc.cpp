@@ -1891,3 +1891,222 @@ TEST_CASE("characterize: the generic brain's message handlers, case by case")
     });
     CHECK(d.h == 1831509702536709771ULL);
 }
+
+TEST_CASE("characterize: the fight steps at their edges, the attackers' script and the closer enemy")
+{
+    /* the thresholds the generic brain and the city attackers share (heal below 60%, buffs
+       above 85% mana and 75 mana, pace at 10 endurance, the stun and ghost timers, blast
+       when the armour beats the weapon), each at the edge and one either side */
+    OpenWorld w;
+    srandom(47);
+    npc_test_start();
+    Digest d;
+    Rng r(0xed9e);
+
+    const int litan = 1344;
+    std::vector<int> npcs = generic_npcs();
+    REQUIRE(npcs.size() > 300);
+
+    capture_stderr([&] {
+        Listener l(MAXPLAYER - 1);
+        l.attach(litan);
+
+        std::vector<int> attackers;
+        for (int t : templates_with(NPD_SPECIAL, NSP_CITYATTACK)) {
+            for (int k = 0; k < 3; k++) {
+                Npc a = Npc::spawn(t, 0);
+                if (a) {
+                    attackers.push_back(a.nr());
+                }
+            }
+        }
+        REQUIRE(attackers.size() >= 3);
+
+        for (int probe = 0; probe < 3000; probe++) {
+            bool city = r.next(2);
+            int cn = city ? attackers[r.next((int)attackers.size())] : npcs[r.next((int)npcs.size())];
+            if (world.chars[cn].used != USE_ACTIVE || (world.chars[cn].flags & (CF_BODY | CF_PLAYER))) {
+                continue;
+            }
+            struct character &c = world.chars[cn];
+            if (!city) {
+                calm(cn);
+            } else { /* nothing queued or under way from an earlier probe */
+                c.data[CHD_QUEUEDSPELLS] = 0;
+                c.skill_nr = 0;
+                c.use_nr = 0;
+            }
+            world.globals->ticker += r.range(1, 40);
+            lift(cn);
+            stand(cn, 420 + r.range(0, 30), 420 + r.range(0, 30));
+            light_around(c.x, c.y, 200);
+            c.misc_action = DR_IDLE;
+            c.goto_x = 0;
+            for (int n = 0; n < 20; n++) {
+                c.spell[n] = 0;
+            }
+            /* a few spells known, so that the later steps are reached too */
+            for (int sp : npc_spells) {
+                c.skill[sp][0] = r.next(3) == 0 ? r.range(1, 120) : 0;
+                c.skill[sp][5] = r.range(1, 150);
+            }
+            c.skill[SK_MEDIT][0] = r.next(3) ? r.range(1, 50) : 0;
+            c.mana[5] = r.range(20, 120);
+            c.hp[5] = max((int)c.hp[5], 40);
+            c.end[5] = max((int)c.end[5], 40);
+            c.a_hp = c.hp[5] * r.range(300, 1000);
+            c.a_mana = r.range(0, 200000);
+            c.a_end = r.range(0, 30000);
+            c.mode = r.range(0, 2);
+            c.data[NPD_JOBPRIO] = r.range(0, 2);
+            c.data[NPD_STUNTIME] = world.globals->ticker + r.range(-50, 50);
+            c.data[NPD_GHOSTTIME] = world.globals->ticker - r.range(0, TICKS * 20);
+            c.weapon = r.range(0, 80);
+            int co = r.next(4) ? helper_near(r, npcs, cn, r.range(1, 3)) : 0;
+            if (co) {
+                give_defense(r, co);
+            }
+            c.attack_cn = co;
+
+            int edge = r.range(-1, 1);
+            switch (r.next(7)) {
+            case 0:
+                c.a_hp = c.hp[5] * 600 + edge;
+                break;
+            case 1:
+                c.a_mana = c.mana[5] * 850 + edge;
+                break;
+            case 2: /* bless first needs more than 75 mana: bless and protect known; with meditation
+                       the self-spells decide it, without it the fight spells (the order shows) */
+                c.a_mana = 75000 + edge;
+                c.mana[5] = 60;
+                c.skill[SK_MEDIT][0] = r.next(2) ? 10 : 0;
+                c.skill[SK_BLESS][0] = r.range(1, 120);
+                c.skill[SK_PROTECT][0] = r.range(1, 120);
+                c.skill[SK_STUN][0] = 0;
+                break;
+            case 3:
+                c.a_end = 10000 + edge;
+                break;
+            case 4: /* stun known, the target free of queued and active spells */
+                c.data[NPD_STUNTIME] = world.globals->ticker + edge;
+                c.skill[SK_STUN][0] = r.range(50, 120);
+                c.a_hp = c.hp[5] * 1000;
+                if (co) {
+                    world.chars[co].data[CHD_QUEUEDSPELLS] = 0;
+                    for (int n = 0; n < 20; n++) {
+                        world.chars[co].spell[n] = 0;
+                    }
+                }
+                break;
+            case 5: /* only ghost known, not losing: its timer decides */
+                c.data[NPD_GHOSTTIME] = world.globals->ticker - seconds(10) + edge;
+                for (int sp : npc_spells) {
+                    c.skill[sp][0] = 0;
+                }
+                c.skill[SK_GHOST][0] = r.range(50, 120);
+                c.a_hp = c.hp[5] * 1000;
+                if (co) {
+                    world.chars[co].data[CHD_QUEUEDSPELLS] = 0;
+                }
+                break;
+            default: /* only blast known, not losing: the last step decides */
+                if (co) {
+                    c.weapon = world.chars[co].armor + 5 + edge;
+                    for (int sp : npc_spells) {
+                        c.skill[sp][0] = 0;
+                    }
+                    c.skill[SK_BLAST][0] = r.range(50, 120);
+                    c.a_hp = c.hp[5] * 1000;
+                    world.chars[co].data[CHD_QUEUEDSPELLS] = 0;
+                }
+                break;
+            }
+
+            std::vector<int> who = {cn, litan};
+            if (co) {
+                who.push_back(co);
+            }
+            int x = c.x, y = c.y;
+            d.add(npc_brain(Character(cn)).high(Character(cn)));
+            fold_probe(d, who, x, y, l);
+            c.attack_cn = 0;
+        }
+
+        /* the attackers' script: midnight's window, the failed moves around a blocked stop */
+        static const int stops[][2] = {{456, 356}, {447, 356}, {447, 362}, {474, 362}, {474, 362},
+                                       {486, 362}, {509, 362}, {526, 362}, {531, 386}, {534, 403}};
+        for (int probe = 0; probe < 200; probe++) {
+            int cn = attackers[r.next((int)attackers.size())];
+            if (world.chars[cn].used != USE_ACTIVE || (world.chars[cn].flags & CF_BODY)) {
+                continue;
+            }
+            struct character &c = world.chars[cn];
+            int state = r.range(0, 9);
+            const int *p = stops[state];
+            lift(cn);
+            stand(cn, p[0] + r.range(4, 12), p[1] + r.range(-2, 2));
+            c.data[CA_STATE] = state;
+            c.data[CA_FAILEDMOVES] = 0;
+            world.globals->mdtime = 28800 * r.range(0, 2) + r.range(17, 23);
+            /* some tiles around the stop taken */
+            std::vector<int> blocked;
+            for (int yy = -2; yy <= 2; yy++) {
+                for (int xx = -2; xx <= 2; xx++) {
+                    int m = (p[0] + xx) + (p[1] + yy) * MAPX;
+                    if (r.next(2) && !(world.map[m].flags & MF_MOVEBLOCK)) {
+                        world.map[m].flags |= MF_MOVEBLOCK;
+                        blocked.push_back(m);
+                    }
+                }
+            }
+            for (int k = 0; k < 14; k++) {
+                c.goto_x = 0;
+                npc_brain(Character(cn)).low(Character(cn));
+                d.add(c.data[CA_STATE]);
+                d.add(c.data[CA_FAILEDMOVES]);
+                d.add(c.goto_x);
+                d.add(c.goto_y);
+            }
+            for (int m : blocked) {
+                world.map[m].flags &= ~(unsigned long long)MF_MOVEBLOCK;
+            }
+        }
+
+        /* the closer enemy: Malte when attacked, the attackers when they see someone; ties */
+        std::vector<int> maltes = templates_with(NPD_SPECIAL, NSP_MALTE);
+        REQUIRE(!maltes.empty());
+        Npc malte = Npc::spawn(maltes[0], 0);
+        REQUIRE(malte);
+        for (int probe = 0; probe < 400; probe++) {
+            bool is_malte = r.next(2);
+            int cn = is_malte ? malte.nr() : attackers[r.next((int)attackers.size())];
+            if (world.chars[cn].used != USE_ACTIVE || (world.chars[cn].flags & CF_BODY)) {
+                continue;
+            }
+            struct character &c = world.chars[cn];
+            lift(cn);
+            stand(cn, 600, 600 + r.range(0, 20));
+            light_around(c.x, c.y, 200);
+            int dt = r.range(1, 4);
+            int target = r.next(4) ? helper_near(r, npcs, cn, dt) : 0;
+            int other = helper_near(r, npcs, cn, -(dt + r.range(-1, 1)));
+            if (!other || other == target) {
+                continue;
+            }
+            c.attack_cn = target;
+            c.goto_x = 77;
+            world.chars[other].data[CHD_GROUP] = r.next(4) ? c.data[CHD_GROUP] + 1 : c.data[CHD_GROUP];
+            if (is_malte) {
+                d.add(npc_brain(Character(cn)).on_got_hit(Character(cn), Character(other), 5));
+            } else {
+                d.add(npc_brain(Character(cn)).on_see(Character(cn), Character(other)));
+            }
+            d.add(c.attack_cn == other);
+            d.add(c.attack_cn == target);
+            d.add(c.goto_x);
+            c.attack_cn = 0;
+        }
+    });
+    CHECK(d.h == 12667651107681757606ULL);
+}

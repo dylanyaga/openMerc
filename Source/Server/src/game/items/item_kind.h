@@ -37,6 +37,13 @@ class ItemKind {
     /* what a kind adds at the end of an ordinary look (Item::describe_to);
        by default nothing */
     virtual void describe_more(Character viewer, Item it) const;
+    /* what its holder is told when it wears down to state 1-5 (the text
+       takes its reference and where it is); by default it grows old
+       (item_tick.cpp) */
+    virtual const char *wear_message(int state) const;
+    /* whether it ages on this tick (clock: the carried items' clock) while
+       in a backpack; by default every tick */
+    virtual bool ages_in_backpack(int clock) const;
 
   protected:
     ~ItemKind() = default;

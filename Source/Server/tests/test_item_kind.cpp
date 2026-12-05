@@ -52,17 +52,18 @@ TEST_CASE("item kind: drivers that behave the same share one kind")
     for (int nr = 0; nr < IDR_COUNT; nr++) {
         kinds.insert(&item_kind(nr));
     }
-    /* 71 drivers: 59 kinds of their own, one for the 3 creating drivers,
+    /* 71 drivers: 60 kinds of their own, one for the 3 creating drivers,
        one for the 2 doors, one for the 6 inert ones (driver 0: decoration
-       such as the table with vase), the unknown one for IDR_ICE */
+       such as the table with vase); every driver has a kind */
     CHECK(kinds.size() == 63);
+    CHECK(kinds.count(&item_kind(-1)) == 0);
 }
 
 TEST_CASE("item kind: unknown drivers have the kind that knows nothing")
 {
     const ItemKind &unknown = item_kind(-1);
 
-    for (int nr : {(int)IDR_ICE, (int)IDR_COUNT, 1000}) {
+    for (int nr : {(int)IDR_COUNT, 1000}) {
         INFO("driver ", nr);
         CHECK(&item_kind(nr) == &unknown);
     }

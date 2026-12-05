@@ -196,62 +196,69 @@ static void lightage(int in, int multi)
     Item(in)->current_age[act] += light * 2;
 }
 
-/* CS, 991114: age messages for ice stuff and other stuff */
+/* what an item's holder is told when it wears down (item_kind.h) */
+const char *ItemKind::wear_message(int state) const
+{
+    switch (state) {
+    case 1:
+        return "The %s %s is showing signs of age.\n";
+    case 2:
+        return "The %s %s is getting fairly old.\n";
+    case 3:
+        return "The %s %s is getting old.\n";
+    case 4:
+        return "The %s %s is getting very old and battered.\n";
+    case 5:
+        return "The %s %s was so old and battered that it finally vanished.\n";
+    default:
+        return "whatzit";
+    }
+}
+
+bool ItemKind::ages_in_backpack(int clock) const
+{
+    return true;
+}
+
+/* CS, 991114: ice melts */
+const char *IceKind::wear_message(int state) const
+{
+    switch (state) {
+    case 1:
+        return "The %s %s is beginning to melt.\n";
+    case 2:
+        return "The %s %s is melting fairly rapidly.\n";
+    case 3:
+        return "The %s %s is melting down as you look and dripping water everywhere.\n";
+    case 4:
+        return "The %s %s has melted down to a small icy lump and large puddles of water.\n";
+    case 5:
+        return "The %s %s has completely melted away, leaving you all wet.\n";
+    default:
+        return "whatzit";
+    }
+}
+
+/* CS, 991114: Age ice cloak more slowly if not worn */
+bool IceKind::ages_in_backpack(int clock) const
+{
+    return clock % 4 == 0;
+}
+
+/* tells cn that item in, where it is, wore down a step */
 static void age_message(Character cn, int in, const char *where)
 {
-    const char *msg = "whatzit";
-    int font = 1;
+    int state = Item(in)->damage_state;
+    int font = state == 4 || state == 5 ? 0 : 1;
 
-    if (Item(in)->driver == IDR_ICE) // ice egg or cloak
-    {
-        switch (Item(in)->damage_state) {
-        case 1:
-            msg = "The %s %s is beginning to melt.\n";
-            break;
-        case 2:
-            msg = "The %s %s is melting fairly rapidly.\n";
-            break;
-        case 3:
-            msg = "The %s %s is melting down as you look and dripping water everywhere.\n";
-            break;
-        case 4:
-            msg = "The %s %s has melted down to a small icy lump and large puddles of water.\n";
-            font = 0;
-            break;
-        case 5:
-            font = 0;
-            msg = "The %s %s has completely melted away, leaving you all wet.\n";
-        }
-    } else // anything else
-    {
-        switch (Item(in)->damage_state) {
-        case 1:
-            msg = "The %s %s is showing signs of age.\n";
-            break;
-        case 2:
-            msg = "The %s %s is getting fairly old.\n";
-            break;
-        case 3:
-            msg = "The %s %s is getting old.\n";
-            break;
-        case 4:
-            msg = "The %s %s is getting very old and battered.\n";
-            font = 0;
-            break;
-        case 5:
-            font = 0;
-            msg = "The %s %s was so old and battered that it finally vanished.\n";
-        }
-    }
-    cn.log(font, msg, Item(in)->reference, where);
+    cn.log(font, item_kind(Item(in)->driver).wear_message(state), Item(in)->reference, where);
 }
 
 void ItemTicker::age_carried(Character c)
 {
     int cn = c.nr();
     int n, in, act;
-    /* CS, 991114: Age ice cloak more slowly if not worn */
-    int &clock4 = carried_clock;
+    int &clock4 = carried_clock; /* for items that age more slowly in a backpack */
     int must_update = 0;
 
     if (Character(cn).is_building()) {
@@ -270,8 +277,8 @@ void ItemTicker::age_carried(Character c)
             }
 
             if ((act == 0 && (Item(in)->flags & IF_ALWAYSEXP1)) || (act == 1 && (Item(in)->flags & IF_ALWAYSEXP2))) {
-                // ice cloak ages more slowly when not worn or held
-                if (Item(in)->driver == IDR_ICE && (clock4 % 4 != 0)) {
+                // some age more slowly when not worn or held (ice)
+                if (!item_kind(Item(in)->driver).ages_in_backpack(clock4)) {
                     continue;
                 }
                 Item(in)->current_age[act]++;

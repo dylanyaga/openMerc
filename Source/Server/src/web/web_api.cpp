@@ -201,57 +201,102 @@ bool rankable(int n, int srank)
     return listed_player(n) && !(c.flags & (CF_GOD | CF_NOLIST)) && (!srank || Ranks::rank_of(c.points_tot) == srank);
 }
 
-ApiReply top(void)
+/* a ranking of the rankable players by value, the best first (srank: only
+   that rank, 0: all) */
+class Ranking {
+  public:
+    ApiReply reply(int srank) const;
+
+  protected:
+    ~Ranking() = default;
+    /* what a player is ranked by */
+    virtual long long value(const struct character &c) const = 0;
+    /* the lower value is the better one */
+    virtual bool lower_wins() const
+    {
+        return false;
+    }
+    /* the JSON field each entry shows the value in; none: no field */
+    virtual const char *field() const
+    {
+        return nullptr;
+    }
+};
+
+ApiReply Ranking::reply(int srank) const
 {
     std::vector<std::pair<long long, int>> best;
     std::vector<std::string> e;
 
     for (int n = 1; n < MAXCHARS; n++) {
-        if (rankable(n, 0)) {
-            insert_top(best, Character(n)->points_tot, n, false);
+        if (rankable(n, srank)) {
+            insert_top(best, value(Character(n).rec()), n, lower_wins());
         }
     }
     for (auto &b : best) {
-        e.push_back(entry(b.second, shown_active(b.second)));
+        if (field()) {
+            e.push_back(entry(b.second, shown_active(b.second),
+                              std::string(",\"") + field() + "\":" + std::to_string(b.first)));
+        } else {
+            e.push_back(entry(b.second, shown_active(b.second)));
+        }
     }
     return ApiReply{200, list("players", e)};
+}
+
+/* top: by experience */
+class PointsRanking final : public Ranking {
+  protected:
+    long long value(const struct character &c) const override
+    {
+        return c.points_tot;
+    }
+};
+
+/* xtop: by experience per minute online */
+class PaceRanking final : public Ranking {
+  protected:
+    long long value(const struct character &c) const override
+    {
+        int ppm = (c.points_tot + 1) / (int)((c.total_online_time / TICKS / 60) + 1);
+        return ppm;
+    }
+    const char *field() const override
+    {
+        return "ppm";
+    }
+};
+
+/* dtop: by deaths and saves, the fewest first */
+class DeathsRanking final : public Ranking {
+  protected:
+    long long value(const struct character &c) const override
+    {
+        return (long long)c.data[CHD_DEATHS] + c.data[CHD_SAVED];
+    }
+    bool lower_wins() const override
+    {
+        return true;
+    }
+    const char *field() const override
+    {
+        return "deaths_saves";
+    }
+};
+
+ApiReply top(void)
+{
+    return PointsRanking().reply(0);
 }
 
 ApiReply xtop(int srank)
 {
-    std::vector<std::pair<long long, int>> best;
-    std::vector<std::string> e;
-
-    for (int n = 1; n < MAXCHARS; n++) {
-        if (rankable(n, srank)) {
-            const struct character &c = Character(n).rec();
-            int ppm = (c.points_tot + 1) / (int)((c.total_online_time / TICKS / 60) + 1);
-
-            insert_top(best, ppm, n, false);
-        }
-    }
-    for (auto &b : best) {
-        e.push_back(entry(b.second, shown_active(b.second), ",\"ppm\":" + std::to_string(b.first)));
-    }
-    return ApiReply{200, list("players", e)};
+    return PaceRanking().reply(srank);
 }
 
 ApiReply dtop(int srank)
 {
-    std::vector<std::pair<long long, int>> best;
-    std::vector<std::string> e;
-
-    for (int n = 1; n < MAXCHARS; n++) {
-        if (rankable(n, srank)) {
-            const struct character &c = Character(n).rec();
-
-            insert_top(best, (long long)c.data[CHD_DEATHS] + c.data[CHD_SAVED], n, true);
-        }
-    }
-    for (auto &b : best) {
-        e.push_back(entry(b.second, shown_active(b.second), ",\"deaths_saves\":" + std::to_string(b.first)));
-    }
-    return ApiReply{200, list("players", e)};
+    return DeathsRanking().reply(srank);
 }
 
 ApiReply char_page(int cn)

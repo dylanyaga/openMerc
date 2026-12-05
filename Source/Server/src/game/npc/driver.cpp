@@ -1011,43 +1011,6 @@ int GenericBrain::hitme(Character npc, Character other)
     return 0;
 }
 
-int GenericBrain::msg(Character npc, int type, int dat1, int dat2, int dat3, int dat4) const
-{
-    switch (type) {
-    case NT_GOTHIT:
-        return gothit(npc, Character(dat1), dat2);
-    case NT_GOTMISS:
-        return gotmiss(npc, Character(dat1));
-    case NT_DIDHIT:
-        return didhit(npc, Character(dat1), dat2);
-    case NT_DIDMISS:
-        return didmiss(npc, Character(dat1));
-    case NT_DIDKILL:
-        return didkill(npc, Character(dat1));
-    case NT_GOTEXP:
-        return gotexp(npc, dat1);
-    case NT_SEEKILL:
-        return seekill(npc, Character(dat1), Character(dat2));
-    case NT_SEEHIT:
-        return seehit(npc, Character(dat1), Character(dat2));
-    case NT_SEEMISS:
-        return seemiss(npc, Character(dat1), Character(dat2));
-    case NT_GIVE:
-        return give(npc, Character(dat1), dat2, dat3);
-    case NT_SEE:
-        return see(npc, Character(dat1));
-    case NT_DIED:
-        return died(npc, Character(dat1));
-    case NT_SHOUT:
-        return shout(npc, Character(dat1), dat2, dat3, dat4);
-    case NT_HITME:
-        return hitme(npc, Character(dat1));
-    default:
-        xlog("Unknown NPC message for %d (%s): %d", npc.nr(), npc->name, type);
-        return 0;
-    }
-}
-
 // ********************************
 // *       High Prio Driver       *
 // ********************************

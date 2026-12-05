@@ -1,0 +1,151 @@
+/*
+ * An NPC's notices (npc_brain.h): NpcBrain::msg turns an NT_ message into
+ * the handler for its type, with the message's data as typed arguments;
+ * handlers a brain doesn't override do nothing.
+ */
+#include "testutil.h"
+
+#include <string>
+
+#include "core/server.h"
+#include "game/npc/npc_brain.h"
+
+namespace {
+
+/* records which handler ran with what */
+class RecordingBrain final : public NpcBrain {
+  public:
+    mutable std::string got;
+
+    int high(Character) const override
+    {
+        return 0;
+    }
+    void low(Character) const override
+    {}
+    int on_got_hit(Character npc, Character attacker, int damage) const override
+    {
+        return note("got_hit", npc, attacker.nr(), damage);
+    }
+    int on_got_miss(Character npc, Character attacker) const override
+    {
+        return note("got_miss", npc, attacker.nr());
+    }
+    int on_did_hit(Character npc, Character victim, int damage) const override
+    {
+        return note("did_hit", npc, victim.nr(), damage);
+    }
+    int on_did_miss(Character npc, Character victim) const override
+    {
+        return note("did_miss", npc, victim.nr());
+    }
+    int on_did_kill(Character npc, Character victim) const override
+    {
+        return note("did_kill", npc, victim.nr());
+    }
+    int on_got_exp(Character npc, int exp) const override
+    {
+        return note("got_exp", npc, exp);
+    }
+    int on_see_kill(Character npc, Character killer, Character victim) const override
+    {
+        return note("see_kill", npc, killer.nr(), victim.nr());
+    }
+    int on_see_hit(Character npc, Character attacker, Character victim) const override
+    {
+        return note("see_hit", npc, attacker.nr(), victim.nr());
+    }
+    int on_see_miss(Character npc, Character attacker, Character victim) const override
+    {
+        return note("see_miss", npc, attacker.nr(), victim.nr());
+    }
+    int on_give(Character npc, Character giver, int in, int money) const override
+    {
+        return note("give", npc, giver.nr(), in, money);
+    }
+    int on_see(Character npc, Character other) const override
+    {
+        return note("see", npc, other.nr());
+    }
+    int on_died(Character npc, Character killer) const override
+    {
+        return note("died", npc, killer.nr());
+    }
+    int on_shout(Character npc, Character shouter, int code, int x, int y) const override
+    {
+        return note("shout", npc, shouter.nr(), code, x, y);
+    }
+    int on_hit_me(Character npc, Character other) const override
+    {
+        return note("hit_me", npc, other.nr());
+    }
+
+  private:
+    int note(const char *what, Character npc, int a = 0, int b = 0, int c = 0, int d = 0) const
+    {
+        got = std::string(what) + " " + std::to_string(npc.nr()) + " " + std::to_string(a) + " " + std::to_string(b) +
+              " " + std::to_string(c) + " " + std::to_string(d);
+        return 1;
+    }
+};
+
+/* overrides nothing: every handler is the default */
+class QuietBrain final : public NpcBrain {
+  public:
+    int high(Character) const override
+    {
+        return 0;
+    }
+    void low(Character) const override
+    {}
+};
+
+} // namespace
+
+TEST_CASE("npc notices: each NT_ message reaches its handler with its data")
+{
+    OpenWorld w;
+    RecordingBrain b;
+    Character npc(first_npc());
+    const std::string n = std::to_string(npc.nr());
+    struct {
+        int type, d1, d2, d3, d4;
+        std::string want;
+    } rows[] = {
+            {NT_GOTHIT, 7, 12, 0, 0, "got_hit " + n + " 7 12 0 0"},
+            {NT_GOTMISS, 7, 0, 0, 0, "got_miss " + n + " 7 0 0 0"},
+            {NT_DIDHIT, 8, 13, 0, 0, "did_hit " + n + " 8 13 0 0"},
+            {NT_DIDMISS, 8, 0, 0, 0, "did_miss " + n + " 8 0 0 0"},
+            {NT_DIDKILL, 9, 0, 0, 0, "did_kill " + n + " 9 0 0 0"},
+            {NT_GOTEXP, 500, 0, 0, 0, "got_exp " + n + " 500 0 0 0"},
+            {NT_SEEKILL, 3, 4, 0, 0, "see_kill " + n + " 3 4 0 0"},
+            {NT_SEEHIT, 3, 4, 0, 0, "see_hit " + n + " 3 4 0 0"},
+            {NT_SEEMISS, 3, 4, 0, 0, "see_miss " + n + " 3 4 0 0"},
+            {NT_GIVE, 5, 1234, 77, 0, "give " + n + " 5 1234 77 0"},
+            {NT_SEE, 6, 0, 0, 0, "see " + n + " 6 0 0 0"},
+            {NT_DIED, 2, 0, 0, 0, "died " + n + " 2 0 0 0"},
+            {NT_SHOUT, 11, 3, 500, 501, "shout " + n + " 11 3 500 501"},
+            {NT_HITME, 10, 0, 0, 0, "hit_me " + n + " 10 0 0 0"},
+    };
+    for (const auto &r : rows) {
+        b.got.clear();
+        INFO(r.want);
+        CHECK(b.msg(npc, r.type, r.d1, r.d2, r.d3, r.d4) == 1);
+        CHECK(b.got == r.want);
+    }
+}
+
+TEST_CASE("npc notices: the default handlers do nothing; an unknown type is logged")
+{
+    OpenWorld w;
+    QuietBrain q;
+    Character npc(first_npc());
+
+    for (int type : {NT_GOTHIT, NT_GOTMISS, NT_DIDHIT, NT_DIDMISS, NT_DIDKILL, NT_GOTEXP, NT_SEEKILL, NT_SEEHIT,
+                     NT_SEEMISS, NT_GIVE, NT_SEE, NT_DIED, NT_SHOUT, NT_HITME}) {
+        CHECK(q.msg(npc, type, 1, 2, 3, 4) == 0);
+    }
+    std::string text = logged([&] { CHECK(q.msg(npc, 99, 1, 2, 3, 4) == 0); });
+    CHECK(text.find("Unknown NPC message for " + std::to_string(npc.nr())) != std::string::npos);
+    CHECK(text.find(": 99") != std::string::npos);
+}

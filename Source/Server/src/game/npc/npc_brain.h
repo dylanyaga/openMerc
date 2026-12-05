@@ -24,8 +24,40 @@ class NpcBrain {
     /* when the NPC has nothing to do */
     virtual void low(Character npc) const = 0;
     /* an NT_ message (messages.cpp: Character::notify); 1 = handled, the
-       default reaction (fighting back) is skipped */
-    virtual int msg(Character npc, int type, int dat1, int dat2, int dat3, int dat4) const = 0;
+       default reaction (fighting back) is skipped. By default it calls the
+       handler below for the type (npc_brain.cpp) and logs an unknown one. */
+    virtual int msg(Character npc, int type, int dat1, int dat2, int dat3, int dat4) const;
+
+    /* the handlers, one per NT_ message; each returns 1 when handled. A
+       brain overrides those it reacts to; the rest do nothing (0). */
+    /* NT_GOTHIT: attacker hit npc for damage points (0 for a spell) */
+    virtual int on_got_hit(Character npc, Character attacker, int damage) const;
+    /* NT_GOTMISS: attacker attacked npc and missed */
+    virtual int on_got_miss(Character npc, Character attacker) const;
+    /* NT_DIDHIT: npc hit victim for damage points (0 for a spell) */
+    virtual int on_did_hit(Character npc, Character victim, int damage) const;
+    /* NT_DIDMISS: npc attacked victim and missed */
+    virtual int on_did_miss(Character npc, Character victim) const;
+    /* NT_DIDKILL: npc killed victim */
+    virtual int on_did_kill(Character npc, Character victim) const;
+    /* NT_GOTEXP: npc got experience points */
+    virtual int on_got_exp(Character npc, int exp) const;
+    /* NT_SEEKILL: npc saw killer kill victim */
+    virtual int on_see_kill(Character npc, Character killer, Character victim) const;
+    /* NT_SEEHIT: npc saw attacker hit victim */
+    virtual int on_see_hit(Character npc, Character attacker, Character victim) const;
+    /* NT_SEEMISS: npc saw attacker miss victim */
+    virtual int on_see_miss(Character npc, Character attacker, Character victim) const;
+    /* NT_GIVE: giver gave npc item in (0 for money) and money */
+    virtual int on_give(Character npc, Character giver, int in, int money) const;
+    /* NT_SEE: npc saw other act */
+    virtual int on_see(Character npc, Character other) const;
+    /* NT_DIED: npc died, by killer */
+    virtual int on_died(Character npc, Character killer) const;
+    /* NT_SHOUT: shouter called for help with code from x, y */
+    virtual int on_shout(Character npc, Character shouter, int code, int x, int y) const;
+    /* NT_HITME: other stepped on or used something that tells npc */
+    virtual int on_hit_me(Character npc, Character other) const;
 
   protected:
     ~NpcBrain() = default;
@@ -40,7 +72,62 @@ class GenericBrain final : public NpcBrain {
   public:
     int high(Character npc) const override;
     void low(Character npc) const override;
-    int msg(Character npc, int type, int dat1, int dat2, int dat3, int dat4) const override;
+    int on_got_hit(Character npc, Character attacker, int damage) const override
+    {
+        return gothit(npc, attacker, damage);
+    }
+    int on_got_miss(Character npc, Character attacker) const override
+    {
+        return gotmiss(npc, attacker);
+    }
+    int on_did_hit(Character npc, Character victim, int damage) const override
+    {
+        return didhit(npc, victim, damage);
+    }
+    int on_did_miss(Character npc, Character victim) const override
+    {
+        return didmiss(npc, victim);
+    }
+    int on_did_kill(Character npc, Character victim) const override
+    {
+        return didkill(npc, victim);
+    }
+    int on_got_exp(Character npc, int exp) const override
+    {
+        return gotexp(npc, exp);
+    }
+    int on_see_kill(Character npc, Character killer, Character victim) const override
+    {
+        return seekill(npc, killer, victim);
+    }
+    int on_see_hit(Character npc, Character attacker, Character victim) const override
+    {
+        return seehit(npc, attacker, victim);
+    }
+    int on_see_miss(Character npc, Character attacker, Character victim) const override
+    {
+        return seemiss(npc, attacker, victim);
+    }
+    int on_give(Character npc, Character giver, int in, int money) const override
+    {
+        return give(npc, giver, in, money);
+    }
+    int on_see(Character npc, Character other) const override
+    {
+        return see(npc, other);
+    }
+    int on_died(Character npc, Character killer) const override
+    {
+        return died(npc, killer);
+    }
+    int on_shout(Character npc, Character shouter, int code, int x, int y) const override
+    {
+        return shout(npc, shouter, code, x, y);
+    }
+    int on_hit_me(Character npc, Character other) const override
+    {
+        return hitme(npc, other);
+    }
 
   private:
     /* the steps of high(), in order; 1 = something to do was chosen */
@@ -118,7 +205,11 @@ class StunrunBrain final : public NpcBrain {
   public:
     int high(Character npc) const override;
     void low(Character npc) const override;
-    int msg(Character npc, int type, int dat1, int dat2, int dat3, int dat4) const override;
+    int on_got_hit(Character npc, Character attacker, int damage) const override;
+    int on_got_miss(Character npc, Character attacker) const override;
+    int on_see_hit(Character npc, Character attacker, Character victim) const override;
+    int on_see_miss(Character npc, Character attacker, Character victim) const override;
+    int on_see(Character npc, Character other) const override;
 };
 
 /* NSP_CITYATTACK: the monsters attacking the city (cityattack.cpp) */
@@ -126,7 +217,11 @@ class CityAttackBrain final : public NpcBrain {
   public:
     int high(Character npc) const override;
     void low(Character npc) const override;
-    int msg(Character npc, int type, int dat1, int dat2, int dat3, int dat4) const override;
+    int on_got_hit(Character npc, Character attacker, int damage) const override;
+    int on_got_miss(Character npc, Character attacker) const override;
+    int on_see_hit(Character npc, Character attacker, Character victim) const override;
+    int on_see_miss(Character npc, Character attacker, Character victim) const override;
+    int on_see(Character npc, Character other) const override;
 };
 
 /* NSP_MALTE: Malte, the prisoner (npc_malte.cpp) */
@@ -134,7 +229,8 @@ class MalteBrain final : public NpcBrain {
   public:
     int high(Character npc) const override;
     void low(Character npc) const override;
-    int msg(Character npc, int type, int dat1, int dat2, int dat3, int dat4) const override;
+    int on_got_hit(Character npc, Character attacker, int damage) const override;
+    int on_got_miss(Character npc, Character attacker) const override;
 };
 
 /* NPD_SPECIALSUB: when the NPC sees co; 1 = handled (the generic reaction

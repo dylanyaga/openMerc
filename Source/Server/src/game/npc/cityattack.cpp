@@ -63,42 +63,29 @@ static int npc_cityattack_see(Character cn, Character co)
     return 1;
 }
 
-int CityAttackBrain::msg(Character npc, int type, int dat1, int dat2, int dat3, int dat4) const
+int CityAttackBrain::on_got_hit(Character npc, Character attacker, int) const
 {
-    switch (type) {
-    case NT_GOTHIT:
-        return npc_cityattack_gotattack(npc, Character(dat1));
-    case NT_GOTMISS:
-        return npc_cityattack_gotattack(npc, Character(dat1));
-    case NT_DIDHIT:
-        return 0;
-    case NT_DIDMISS:
-        return 0;
-    case NT_DIDKILL:
-        return 0;
-    case NT_GOTEXP:
-        return 0;
-    case NT_SEEKILL:
-        return 0;
-    case NT_SEEHIT:
-        return npc_cityattack_seeattack(npc, Character(dat1), Character(dat2));
-    case NT_SEEMISS:
-        return npc_cityattack_seeattack(npc, Character(dat1), Character(dat2));
-    case NT_GIVE:
-        return 0;
-    case NT_SEE:
-        return npc_cityattack_see(npc, Character(dat1));
-    case NT_DIED:
-        return 0;
-    case NT_SHOUT:
-        return 0;
-    case NT_HITME:
-        return 0;
+    return npc_cityattack_gotattack(npc, attacker);
+}
 
-    default:
-        xlog("Unknown NPC message for %d (%s): %d", npc.nr(), npc->name, type);
-        return 0;
-    }
+int CityAttackBrain::on_got_miss(Character npc, Character attacker) const
+{
+    return npc_cityattack_gotattack(npc, attacker);
+}
+
+int CityAttackBrain::on_see_hit(Character npc, Character attacker, Character victim) const
+{
+    return npc_cityattack_seeattack(npc, attacker, victim);
+}
+
+int CityAttackBrain::on_see_miss(Character npc, Character attacker, Character victim) const
+{
+    return npc_cityattack_seeattack(npc, attacker, victim);
+}
+
+int CityAttackBrain::on_see(Character npc, Character other) const
+{
+    return npc_cityattack_see(npc, other);
 }
 
 int CityAttackBrain::high(Character npc) const

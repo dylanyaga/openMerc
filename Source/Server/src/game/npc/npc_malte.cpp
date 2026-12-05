@@ -47,29 +47,14 @@ static int npc_malte_gotattack(Character cn, Character co)
     return 1;
 }
 
-int MalteBrain::msg(Character npc, int type, int dat1, int dat2, int dat3, int dat4) const
+int MalteBrain::on_got_hit(Character npc, Character attacker, int) const
 {
-    switch (type) {
-    case NT_GOTHIT:
-    case NT_GOTMISS:
-        return npc_malte_gotattack(npc, Character(dat1));
-    case NT_DIDHIT:
-    case NT_DIDMISS:
-    case NT_DIDKILL:
-    case NT_GOTEXP:
-    case NT_SEEKILL:
-    case NT_SEEHIT:
-    case NT_SEEMISS:
-    case NT_GIVE:
-    case NT_SEE:
-    case NT_DIED:
-    case NT_SHOUT:
-    case NT_HITME:
-        return 0;
-    default:
-        xlog("Unknown NPC message for %d (%s): %d", npc.nr(), npc->name, type);
-        return 0;
-    }
+    return npc_malte_gotattack(npc, attacker);
+}
+
+int MalteBrain::on_got_miss(Character npc, Character attacker) const
+{
+    return npc_malte_gotattack(npc, attacker);
 }
 
 int MalteBrain::high(Character) const

@@ -301,7 +301,7 @@ int TreasureChestKind::use_by(Character c, Item it) const
     return 1;
 }
 
-int TombKind::use(Character c, Item it) const
+int TombKind::use_by(Character c, Item it) const
 {
     Character body(TombData(it).body());
     int owner = body.data(CHD_CORPSEOWNER);
@@ -326,7 +326,7 @@ int TombKind::use(Character c, Item it) const
     return 1;
 }
 
-int StonePileKind::use(Character c, Item it) const
+int StonePileKind::use_by(Character c, Item it) const
 {
     int x, y, m, level, tmp, chance;
     static int find[] = {361, 361, 339, 342, 345, 339, 342, 345, 359, 359, // silver, small jewels, skeleton

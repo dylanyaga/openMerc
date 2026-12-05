@@ -136,7 +136,7 @@ int EyeCollectorKind::use_by(Character c, Item it) const
     return 1;
 }
 
-int RingPartKind::use(Character c, Item it) const
+int RingPartKind::use_by(Character c, Item it) const
 {
     int t1, t2, r;
 
@@ -252,7 +252,7 @@ int RingPartKind::use(Character c, Item it) const
     return 1;
 }
 
-int AmuletPartKind::use(Character c, Item it) const
+int AmuletPartKind::use_by(Character c, Item it) const
 {
     int t1, t2, in2, r;
 

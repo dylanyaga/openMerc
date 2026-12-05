@@ -193,7 +193,7 @@ int CoinKind::use_by(Character c, Item coin) const
     return 1;
 }
 
-int LockpickKind::use(Character c, Item it) const
+int LockpickKind::use_by(Character c, Item it) const
 {
     c.log(0, "You use cannot the lock-pick directly. Hold it under your mouse cursor and click on the door...\n");
     return 0;

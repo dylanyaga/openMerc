@@ -69,7 +69,7 @@ static int mine_wall(int in, int x, int y)
     return MineWallData(wall).state();
 }
 
-int MineWallKind::use(Character c, Item it) const
+int MineWallKind::use_by(Character c, Item it) const
 {
     int tmp, in2, str;
 

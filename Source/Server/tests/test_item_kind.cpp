@@ -4,6 +4,8 @@
  */
 #include "testutil.h"
 
+#include <string.h>
+
 #include <set>
 
 #include "core/server.h"
@@ -164,4 +166,31 @@ TEST_CASE("item kind: a ring part with money in the hand works as with an empty 
         }
     }
     CHECK(got_ring);
+}
+
+TEST_CASE("item kind: a kind that needs a user, used by no one, does nothing to anyone")
+{
+    OpenWorld w;
+    game().item_pool.init();
+
+    int users = 0;
+    for (int driver = 0; driver < 256; driver++) {
+        if (!is<UserKind>(driver)) {
+            continue;
+        }
+        users++;
+        Item it = Item::create(IT_BLANK);
+        REQUIRE(it);
+        it->driver = driver;
+        struct character before = world.chars[0];
+
+        int ret = item_kind(driver).use(Character(), it);
+
+        bool answers_one = driver == IDR_TELEPORT || driver == IDR_TELEPORTSCROLL || driver == IDR_TELEPORT3;
+        INFO("driver ", driver);
+        CHECK(ret == (answers_one ? 1 : 0));
+        CHECK(memcmp(&before, &world.chars[0], sizeof(before)) == 0); /* record 0 untouched */
+        it->used = USE_EMPTY;
+    }
+    CHECK(users >= 36);
 }

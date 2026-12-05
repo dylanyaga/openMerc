@@ -861,7 +861,7 @@ TEST_CASE("characterize: item kinds' use: drivers 8-14")
 
 TEST_CASE("characterize: item kinds' use: drivers 15-30")
 {
-    CHECK(uses(15, 30, 8, 12, 10) == 7361188998291510324ULL);
+    CHECK(uses(15, 30, 8, 12, 10) == 10302059772414398973ULL);
 }
 
 TEST_CASE("characterize: item kinds' use: drivers 31-45")
@@ -871,7 +871,7 @@ TEST_CASE("characterize: item kinds' use: drivers 31-45")
 
 TEST_CASE("characterize: item kinds' use: drivers 46-60")
 {
-    CHECK(uses(46, 60, 8, 12, 10) == 12460344896402564791ULL);
+    CHECK(uses(46, 60, 8, 12, 10) == 14453223920391689618ULL);
 }
 
 TEST_CASE("characterize: item kinds' use: drivers 61-120")

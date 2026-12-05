@@ -188,7 +188,7 @@ static void soultrans_equipment(Character cn, int in, int in2)
                 SoulstoneData(Item(in)).rank());
 }
 
-int SoulstoneKind::use(Character c, Item it) const
+int SoulstoneKind::use_by(Character c, Item it) const
 {
     int cn = c.nr();
     int in = it.nr();

@@ -228,7 +228,7 @@ bool PurpleWeaponKind::serves(Character c) const
     return c.is_purple();
 }
 
-int SpellScrollKind::use(Character c, Item it) const
+int SpellScrollKind::use_by(Character c, Item it) const
 {
     int spell, power, charges, ret;
 

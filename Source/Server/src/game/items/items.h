@@ -22,9 +22,9 @@ class DoorKind : public ItemKind {
 };
 
 /* lock pick (used on a door) (item_doors.cpp) */
-class LockpickKind : public ItemKind {
+class LockpickKind : public UserKind {
   public:
-    int use(Character c, Item it) const override;
+    int use_by(Character c, Item it) const override;
 };
 
 /* flasks and potions: mixing (item_potions.cpp) */
@@ -52,9 +52,9 @@ class TeleportKind : public UserKind {
 };
 
 /* tombstone holding a dead player's items (item_create.cpp) */
-class TombKind : public ItemKind {
+class TombKind : public UserKind {
   public:
-    int use(Character c, Item it) const override;
+    int use_by(Character c, Item it) const override;
 };
 
 /* a scroll that raises something of its reader's; it is used up when it
@@ -151,15 +151,15 @@ class NecklaceKind : public UserKind {
 };
 
 /* portal into the labyrinth (item_teleport.cpp) */
-class LabyrinthKind : public ItemKind {
+class LabyrinthKind : public UserKind {
   public:
-    int use(Character c, Item it) const override;
+    int use_by(Character c, Item it) const override;
 };
 
 /* holes and ladders (item_teleport.cpp) */
-class LadderKind : public ItemKind {
+class LadderKind : public UserKind {
   public:
-    int use(Character c, Item it) const override;
+    int use_by(Character c, Item it) const override;
 };
 
 /* ratling / greenling eye collector (item_crafting.cpp, item_look.cpp) */
@@ -218,9 +218,9 @@ class SpawnKind : public ItemKind {
 };
 
 /* stone pile (item_create.cpp) */
-class StonePileKind : public ItemKind {
+class StonePileKind : public UserKind {
   public:
-    int use(Character c, Item it) const override;
+    int use_by(Character c, Item it) const override;
 };
 
 /* tavern scroll etc. (item_teleport.cpp) */
@@ -236,15 +236,15 @@ class TeleportScrollKind : public UserKind {
 };
 
 /* gold/silver ring and pieces: build a ring (item_crafting.cpp) */
-class RingPartKind : public ItemKind {
+class RingPartKind : public UserKind {
   public:
-    int use(Character c, Item it) const override;
+    int use_by(Character c, Item it) const override;
 };
 
 /* mine wall (item_mines.cpp) */
-class MineWallKind : public ItemKind {
+class MineWallKind : public UserKind {
   public:
-    int use(Character c, Item it) const override;
+    int use_by(Character c, Item it) const override;
 };
 
 /* mine wall, fast (item_mines.cpp) */
@@ -299,9 +299,9 @@ class WaterPotKind : public UserKind {
 };
 
 /* part of an amulet (item_crafting.cpp) */
-class AmuletPartKind : public ItemKind {
+class AmuletPartKind : public UserKind {
   public:
-    int use(Character c, Item it) const override;
+    int use_by(Character c, Item it) const override;
 };
 
 /* pentagram (pentagram quest) (item_pentagram.cpp) */
@@ -402,9 +402,9 @@ class ArenaGateKind : public FloorKind {
 };
 
 /* bless of Skua etc.: cast a spell (item_look.cpp, item_magic.cpp) */
-class SpellScrollKind : public ItemKind {
+class SpellScrollKind : public UserKind {
   public:
-    int use(Character c, Item it) const override;
+    int use_by(Character c, Item it) const override;
     void look(Character c, Item it) const override;
 };
 
@@ -434,9 +434,9 @@ class ShrineOfChangeKind : public UserKind {
 };
 
 /* explorer points (item_teleport.cpp) */
-class ExplorerPointKind : public ItemKind {
+class ExplorerPointKind : public UserKind {
   public:
-    int use(Character c, Item it) const override;
+    int use_by(Character c, Item it) const override;
     /* says when it's too early in the viewer's career for it (item_look.cpp) */
     void describe_more(Character viewer, Item it) const override;
 };
@@ -505,9 +505,9 @@ class TrashCanKind : public UserKind {
 };
 
 /* soulstones (item_soulstone.cpp) */
-class SoulstoneKind : public ItemKind {
+class SoulstoneKind : public UserKind {
   public:
-    int use(Character c, Item it) const override;
+    int use_by(Character c, Item it) const override;
 };
 
 /* campfire: a fire floor (item_step.cpp) */

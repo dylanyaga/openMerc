@@ -285,7 +285,7 @@ int TeleportScrollKind::use_by(Character c, Item it) const
     return 1;
 }
 
-int LabyrinthKind::use(Character c, Item it) const
+int LabyrinthKind::use_by(Character c, Item it) const
 {
     int in2, flag = 0;
 
@@ -379,7 +379,7 @@ int LabyrinthKind::use(Character c, Item it) const
     return 1;
 }
 
-int LadderKind::use(Character c, Item it) const
+int LadderKind::use_by(Character c, Item it) const
 {
     c.transfer_to(it->x + LadderData(it).dx(), it->y + LadderData(it).dy());
 
@@ -498,7 +498,7 @@ int SeyanPortalKind::use_by(Character c, Item it) const
     return 1;
 }
 
-int ExplorerPointKind::use(Character c, Item it) const
+int ExplorerPointKind::use_by(Character c, Item it) const
 {
     int exp;
 

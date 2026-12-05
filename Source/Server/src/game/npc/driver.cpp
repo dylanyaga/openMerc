@@ -1096,12 +1096,7 @@ int Character::try_spell(Character co, int spell) const
         return 0;
     }
 
-    for (n = 0; n < MAXSPELL; n++) {
-        if ((in = cn->spell[n]) && Item(in)->temp == SK_BLAST) {
-            break;
-        }
-    }
-    if (n < MAXSPELL) {
+    if (cn.has_spell(SK_BLAST)) { /* still exhausted */
         return 0;
     }
 

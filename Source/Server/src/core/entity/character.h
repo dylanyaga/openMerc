@@ -489,6 +489,8 @@ class Character {
     void identify_to(Character viewer) const;
     /* all its spells end (was remove_spells) */
     void remove_spells() const;
+    /* it has a spell of kind sk (a spell item with temp sk) */
+    bool has_spell(int sk) const;
     /* whether it faces co / stands behind co (was is_facing / is_back) */
     int is_facing(Character co) const;
     int is_back(Character co) const;

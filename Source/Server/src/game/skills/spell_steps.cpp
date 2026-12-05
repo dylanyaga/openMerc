@@ -159,14 +159,7 @@ int spell_race_mod(int power, int kindred)
 
 int is_exhausted(Character cn)
 {
-    int n, in;
-
-    for (n = 0; n < MAXSPELL; n++) {
-        if ((in = cn->spell[n]) != 0 && Item(in)->temp == SK_BLAST) {
-            break;
-        }
-    }
-    if (n < MAXSPELL) {
+    if (cn.has_spell(SK_BLAST)) {
         cn.log(0, "You are still exhausted from your last spell!\n");
         return 1;
     }

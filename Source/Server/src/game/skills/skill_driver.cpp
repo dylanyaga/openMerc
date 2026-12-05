@@ -147,6 +147,16 @@ void Character::remove_spells() const
     cn.update();
 }
 
+bool Character::has_spell(int sk) const
+{
+    for (auto [slot, it] : spells()) {
+        if (it->temp == sk) {
+            return true;
+        }
+    }
+    return false;
+}
+
 int Character::is_facing(Character co) const
 {
     Character cn = *this;

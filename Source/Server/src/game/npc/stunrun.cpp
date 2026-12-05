@@ -164,40 +164,6 @@ int npc_check_target(int x, int y)
     return 1;
 }
 
-static int npc_is_stunned(Character cn)
-{
-    int n, in;
-
-    for (n = 0; n < MAXSPELL; n++) {
-        if ((in = cn->spell[n]) && Item(in)->temp == SK_STUN) {
-            break;
-        }
-    }
-
-    if (n < 20) {
-        return 1;
-    }
-
-    return 0;
-}
-
-static int npc_is_blessed(Character cn)
-{
-    int n, in;
-
-    for (n = 0; n < MAXSPELL; n++) {
-        if ((in = cn->spell[n]) && Item(in)->temp == SK_BLESS) {
-            break;
-        }
-    }
-
-    if (n < 20) {
-        return 1;
-    }
-
-    return 0;
-}
-
 struct seen {
     int co;
     int dist;
@@ -231,7 +197,7 @@ int StunrunBrain::high(Character npc) const
                 seen[maxseen].co = co;
                 seen[maxseen].dist = npc.distance_to(Character(co));
                 seen[maxseen].is_friend = 0;
-                if (!npc_is_stunned(Character(co))) {
+                if (!Character(co).has_spell(SK_STUN)) {
                     seen[maxseen].stun =
                             (npc->skill[SK_STUN][ST_TOTAL] * 12 > Character(co)->skill[SK_RESIST][ST_TOTAL] * 10);
                 } else {
@@ -553,7 +519,7 @@ int StunrunBrain::high(Character npc) const
     if (!done && help > 0) {
         for (m = n = tmp = 0; n < maxseen; n++) {
             if (seen[n].help > tmp || (seen[n].help && seen[n].help == tmp && seen[n].dist < seen[m].dist)) {
-                if (!npc_is_blessed(Character(seen[n].co)) ||
+                if (!Character(seen[n].co).has_spell(SK_BLESS) ||
                     Character(seen[n].co)->a_hp < Character(seen[n].co)->hp[ST_TOTAL] * 400) {
                     tmp = seen[n].help;
                     m = n;

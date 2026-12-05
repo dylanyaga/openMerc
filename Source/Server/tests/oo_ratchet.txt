@@ -37,10 +37,9 @@ src/game/look.cpp loops 3
 src/game/map.h notify 1
 src/game/messages.cpp notify 5
 src/game/npc/driver.cpp static 1
-src/game/npc/driver.cpp loops 4
+src/game/npc/driver.cpp loops 3
 src/game/npc/driver.cpp fx 1
 src/game/npc/lab9.h ticks 1
-src/game/npc/stunrun.cpp loops 2
 src/game/placement.cpp loops 3
 src/game/populate.cpp static 7
 src/game/populate.cpp flags 1
@@ -49,7 +48,6 @@ src/game/populate.cpp ticks 1
 src/game/skills/skill_driver.cpp flags 1
 src/game/skills/skill_driver.cpp loops 2
 src/game/skills/spells_other.cpp loops 4
-src/game/skills/spell_steps.cpp loops 1
 src/game/stats.cpp loops 2
 src/game/tick.cpp loops 1
 src/game/view_sync.cpp loops 3

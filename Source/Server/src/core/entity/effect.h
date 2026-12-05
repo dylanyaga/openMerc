@@ -8,51 +8,18 @@
 
 #include "core/data.h"
 #include "core/entity/ids.h"
+#include "core/entity/handle.h"
 
 using EffectId = EntityId<struct EffectTag, MAXEFFECT>;
 
-class Effect {
+class Effect : public Handle<Effect, EffectId, struct effect> {
   public:
-    constexpr Effect() = default;
-    constexpr explicit Effect(EffectId id) : id_(id)
-    {}
-    constexpr explicit Effect(int fn) : id_(fn)
-    {}
-
-    constexpr EffectId id() const
+    using Handle::Handle;
+    static auto &table()
     {
-        return id_;
-    }
-    constexpr int nr() const
-    {
-        return id_.value;
-    }
-    constexpr explicit operator bool() const
-    {
-        return id_.value != 0;
+        return game_world().effects;
     }
 
-    struct effect &rec() const
-    {
-        return game_world().effects[id_.value];
-    }
-    struct effect *operator->() const
-    {
-        return &game_world().effects[id_.value];
-    }
-
-    constexpr bool sane() const
-    {
-        return id_.sane();
-    }
-    bool used() const
-    {
-        return rec().used != USE_EMPTY;
-    }
-    bool sane_used() const
-    {
-        return sane() && used();
-    }
     int type() const
     {
         return rec().type;
@@ -65,14 +32,6 @@ class Effect {
     {
         rec().data[slot] = v;
     }
-
-    constexpr bool operator==(const Effect &o) const
-    {
-        return id_ == o.id_;
-    }
-
-  private:
-    EffectId id_;
 };
 
 #endif

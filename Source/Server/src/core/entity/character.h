@@ -8,6 +8,7 @@
 #include "core/data.h"
 #include "core/numbers.h"
 #include "core/entity/ids.h"
+#include "core/entity/handle.h"
 #include "core/entity/templates.h"
 #include "core/ranks.h"
 #include "core/entity/ranges.h"
@@ -49,8 +50,13 @@ struct SpellArray {
     }
 };
 
-class Character {
+class Character : public Handle<Character, CharId, struct character> {
   public:
+    using Handle::Handle;
+    static auto &table()
+    {
+        return game_world().chars;
+    }
     /* every character in use (used != USE_EMPTY), from 1 in index order */
     static UsedRange<Character, MAXCHARS> all()
     {
@@ -62,44 +68,7 @@ class Character {
     SlotRange<Character, Item, SpellArray> spells() const;
     SlotRange<Character, Item, DepotArray> depot() const;
 
-    constexpr Character() = default;
-    constexpr explicit Character(CharId id) : id_(id)
-    {}
-    constexpr explicit Character(int cn) : id_(cn)
-    {}
-
-    constexpr CharId id() const
-    {
-        return id_;
-    }
-    constexpr int nr() const
-    {
-        return id_.value;
-    }
-    constexpr explicit operator bool() const
-    {
-        return id_.value != 0;
-    } /* someone (not checked: sane()) */
-
-    /* the record (unchecked: test sane() first where the number may be bad) */
-    struct character &rec() const
-    {
-        return game_world().chars[id_.value];
-    }
-    struct character *operator->() const
-    {
-        return &game_world().chars[id_.value];
-    }
-
     /* number and state */
-    constexpr bool sane() const
-    {
-        return id_.sane();
-    }
-    bool used() const
-    {
-        return rec().used != USE_EMPTY;
-    }
     bool active() const
     {
         return sane() && rec().used == USE_ACTIVE;
@@ -108,10 +77,6 @@ class Character {
     {
         return sane() && rec().used != USE_EMPTY;
     } /* IS_LIVINGCHAR */
-    bool sane_used() const
-    {
-        return sane() && used();
-    }
 
     /* flags */
     bool has(unsigned long long flag) const
@@ -729,14 +694,6 @@ class Character {
     {
         return is_female() ? "her" : "him";
     }
-
-    constexpr bool operator==(const Character &o) const
-    {
-        return id_ == o.id_;
-    }
-
-  private:
-    CharId id_;
 };
 
 #endif

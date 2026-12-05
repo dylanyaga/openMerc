@@ -7,57 +7,22 @@
 
 #include "core/data.h"
 #include "core/entity/ids.h"
+#include "core/entity/handle.h"
 #include "core/entity/character.h"
 #include "core/entity/templates.h"
 
-class Item {
+class Item : public Handle<Item, ItemId, struct item> {
   public:
+    using Handle::Handle;
+    static auto &table()
+    {
+        return game_world().items;
+    }
     /* every item in use (used != USE_EMPTY), from 1 in index order */
     static UsedRange<Item, MAXITEM> all()
     {
         return {};
     }
-
-    constexpr Item() = default;
-    constexpr explicit Item(ItemId id) : id_(id)
-    {}
-    constexpr explicit Item(int in) : id_(in)
-    {}
-
-    constexpr ItemId id() const
-    {
-        return id_;
-    }
-    constexpr int nr() const
-    {
-        return id_.value;
-    }
-    constexpr explicit operator bool() const
-    {
-        return id_.value != 0;
-    }
-
-    struct item &rec() const
-    {
-        return game_world().items[id_.value];
-    }
-    struct item *operator->() const
-    {
-        return &game_world().items[id_.value];
-    }
-
-    constexpr bool sane() const
-    {
-        return id_.sane();
-    }
-    bool used() const
-    {
-        return rec().used != USE_EMPTY;
-    }
-    bool sane_used() const
-    {
-        return sane() && used();
-    } /* IS_SANEUSEDITEM */
 
     bool has(unsigned long long flag) const
     {
@@ -130,14 +95,6 @@ class Item {
     bool may_give() const;
     /* what it is worth, in silver; 0 for no item (was do_item_value) */
     int value() const;
-
-    constexpr bool operator==(const Item &o) const
-    {
-        return id_ == o.id_;
-    }
-
-  private:
-    ItemId id_;
 };
 
 inline SlotRange<Character, Item, InventoryArray> Character::inventory() const

@@ -7,7 +7,6 @@ src/app/game_log.h intcn 1
 src/app/serve.cpp static 1
 src/app/sim.cpp player 1
 src/core/data.h stat 2
-src/core/entity/character.h intcn 1
 src/core/entity/character.h xy 1
 src/core/entity/character.h sound 1
 src/core/gendefs.h ticks 3

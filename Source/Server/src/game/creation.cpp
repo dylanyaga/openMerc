@@ -94,6 +94,15 @@ Item Item::create(int temp)
     return Item(n);
 }
 
+Item Item::create_or_log(int temp, const char *where)
+{
+    Item in = create(temp);
+    if (!in) {
+        xlog("god_create_item failed in %s", where);
+    }
+    return in;
+}
+
 Character Character::create(int temp, int withitems)
 {
     int n, m, tmp, flag = 0;

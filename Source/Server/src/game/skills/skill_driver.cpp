@@ -322,9 +322,8 @@ static int is_exhausted(Character cn)
 
 static void add_exhaust(Character cn, int len)
 {
-    Item spell_item = Item::create(IT_BLANK);
+    Item spell_item = Item::create_or_log(IT_BLANK, "add_exhaust");
     if (!spell_item) {
-        xlog("god_create_item failed in add_exhaust");
         return;
     }
 
@@ -348,9 +347,8 @@ void Character::spell_from_item(Item in2) const
         return;
     }
 
-    Item spell_item = Item::create(IT_BLANK);
+    Item spell_item = Item::create_or_log(IT_BLANK, "skill_from_item");
     if (!spell_item) {
-        xlog("god_create_item failed in skill_from_item");
         return;
     }
 
@@ -396,9 +394,8 @@ void Character::spell_from_item(Item in2) const
 
 int LightSpell::cast(Character c, Character target, int power) const
 {
-    Item spell_item = Item::create(IT_BLANK);
+    Item spell_item = Item::create_or_log(IT_BLANK, "skill_light");
     if (!spell_item) {
-        xlog("god_create_item failed in skill_light");
         return 0;
     }
 
@@ -493,9 +490,8 @@ int ProtectSpell::cast(Character c, Character target, int power) const
 {
     int tmp;
 
-    Item spell_item = Item::create(IT_BLANK);
+    Item spell_item = Item::create_or_log(IT_BLANK, "skill_protect");
     if (!spell_item) {
-        xlog("god_create_item failed in skill_protect");
         return 0;
     }
 
@@ -595,9 +591,8 @@ int EnhanceSpell::cast(Character c, Character target, int power) const
 {
     int tmp;
 
-    Item spell_item = Item::create(IT_BLANK);
+    Item spell_item = Item::create_or_log(IT_BLANK, "skill_enhance");
     if (!spell_item) {
-        xlog("god_create_item failed in skill_enhance");
         return 0;
     }
 
@@ -693,9 +688,8 @@ int BlessSpell::cast(Character c, Character target, int power) const
 {
     int n, tmp;
 
-    Item spell_item = Item::create(IT_BLANK);
+    Item spell_item = Item::create_or_log(IT_BLANK, "skill_bless");
     if (!spell_item) {
-        xlog("god_create_item failed in skill_bless");
         return 0;
     }
 
@@ -814,9 +808,8 @@ void WimpySpell::use(Character c) const
 
     c->a_end -= 20000;
 
-    Item angel = Item::create(IT_BLANK);
+    Item angel = Item::create_or_log(IT_BLANK, "skill_wimp");
     if (!angel) {
-        xlog("god_create_item failed in skill_wimp");
         return;
     }
 
@@ -846,9 +839,8 @@ void WimpySpell::use(Character c) const
 
 int MagicShieldSpell::cast(Character c, Character target, int power) const
 {
-    Item spell_item = Item::create(IT_BLANK);
+    Item spell_item = Item::create_or_log(IT_BLANK, "skill_mshield");
     if (!spell_item) {
-        xlog("god_create_item failed in skill_mshield");
         return 0;
     }
 
@@ -991,9 +983,8 @@ int CurseSpell::cast(Character c, Character target, int power) const
         return 0;
     }
 
-    Item spell_item = Item::create(IT_BLANK);
+    Item spell_item = Item::create_or_log(IT_BLANK, "spell_curse");
     if (!spell_item) {
-        xlog("god_create_item failed in spell_curse");
         return 0;
     }
 
@@ -1137,9 +1128,8 @@ int WarcrySkill::frighten(Character c, Character target, int power) const
         target.notice_got_hit(c, 0);
     }
 
-    Item stun = Item::create(IT_BLANK);
+    Item stun = Item::create_or_log(IT_BLANK, "skill_warcry");
     if (!stun) {
-        xlog("god_create_item failed in skill_warcry");
         return 0;
     }
 
@@ -1152,9 +1142,8 @@ int WarcrySkill::frighten(Character c, Character target, int power) const
 
     target.add_spell(stun);
 
-    Item cry = Item::create(IT_BLANK);
+    Item cry = Item::create_or_log(IT_BLANK, "skill_warcry");
     if (!cry) {
-        xlog("god_create_item failed in skill_warcry");
         return 0;
     }
 
@@ -1537,9 +1526,8 @@ void RecallSpell::use(Character c) const
         return;
     }
 
-    Item spell_item = Item::create(IT_BLANK);
+    Item spell_item = Item::create_or_log(IT_BLANK, "skill_recall");
     if (!spell_item) {
-        xlog("god_create_item failed in skill_recall");
         return;
     }
 
@@ -1571,9 +1559,8 @@ int StunSpell::cast(Character c, Character target, int power) const
         return 0;
     }
 
-    Item spell_item = Item::create(IT_BLANK);
+    Item spell_item = Item::create_or_log(IT_BLANK, "skill_stun");
     if (!spell_item) {
-        xlog("god_create_item failed in skill_stun");
         return 0;
     }
 

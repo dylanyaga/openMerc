@@ -44,6 +44,9 @@
 #                       "data[IDD_TOMB_BODY]", ".data(SR_STATE)" (use the views:
 #                       TombData(it).body(), StunrunData(npc).state(); game/items/item_data.h,
 #                       game/npc/brain_data.h, which are the only places allowed)
+#   create              a new item with its failure logged by hand: "xlog(\"god_create_item
+#                       failed in" (use Item::create_or_log(temp, where): game/creation.cpp,
+#                       the only place allowed)
 # Only src/ is counted (not tests/, not third_party).
 #
 # The end state (2026-11-29): raw record access is left only where it belongs
@@ -58,7 +61,7 @@ REF=tests/oo_ratchet.txt
 
 count() {
 	local f=$1
-	local chars items map player intcn global static flags xy loops stat fx sound ticks milli text notify slots
+	local chars items map player intcn global static flags xy loops stat fx sound ticks milli text notify slots create
 	chars=$(grep -oE 'world\.(chars|char_templates)\[' "$f" | wc -l)
 	items=$(grep -oE 'world\.(items|item_templates)\[' "$f" | wc -l)
 	map=$(grep -oE 'world\.map\[' "$f" | wc -l)
@@ -79,7 +82,10 @@ count() {
 	case "$f" in src/game/items/item_data.h | src/game/npc/brain_data.h) slots=0 ;;
 	*) slots=$(grep -oE 'data[[(](IDD|SR|MALTE|CA)_' "$f" | wc -l) ;;
 	esac
-	for k in chars items map player intcn global static flags xy loops stat fx sound ticks milli text notify slots; do
+	case "$f" in src/game/creation.cpp) create=0 ;;
+	*) create=$(grep -oE 'xlog\("god_create_item failed' "$f" | wc -l) ;;
+	esac
+	for k in chars items map player intcn global static flags xy loops stat fx sound ticks milli text notify slots create; do
 		local v=${!k}
 		[ "$v" = 0 ] || echo "$f $k $v"
 	done

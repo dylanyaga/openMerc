@@ -88,6 +88,8 @@ class Item {
        unused template, a unique item that exists already or a full item
        pool (was god_create_item) */
     static Item create(int temp);
+    /* the same; when it fails, logs "god_create_item failed in <where>" */
+    static Item create_or_log(int temp, const char *where);
     /* the same for an NPC's equipment: an evil owner may get a rare
        weapon instead, weapons come worn (was pop_create_item) */
     static Item create_for(int temp, Character owner);

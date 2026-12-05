@@ -270,9 +270,8 @@ int TeleportScrollKind::use(Character c, Item it) const
         return 1;
     }
 
-    Item recall = Item::create(IT_BLANK);
+    Item recall = Item::create_or_log(IT_BLANK, "teleport2");
     if (!recall) {
-        xlog("god_create_item failed in teleport2");
         return 0;
     }
 

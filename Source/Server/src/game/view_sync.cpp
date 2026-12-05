@@ -930,13 +930,64 @@ static void inline empty_field(struct cmap *smap, int n)
         }
    }*/
 
-#define YSCUT 3 //3
-#define YECUT 1 //1
-#define XSCUT 2 //2
-#define XECUT 2 //2
+/* the map area a view covers: the tiles around the character, less a margin
+   at each edge (rows at the top and bottom, columns at the left and right) */
+class ViewArea {
+  public:
+    /* the tiles around c's character into c.smap */
+    void update(Connection &c) const;
 
-void ViewSync::update_complete(Connection &c)
+  protected:
+    ~ViewArea() = default;
+    virtual int top_cut() const = 0;
+    virtual int bottom_cut() const = 0;
+    virtual int left_cut() const = 0;
+    virtual int right_cut() const = 0;
+};
+
+/* the complete view */
+class FullView final : public ViewArea {
+    int top_cut() const override
+    {
+        return 3;
+    }
+    int bottom_cut() const override
+    {
+        return 1;
+    }
+    int left_cut() const override
+    {
+        return 2;
+    }
+    int right_cut() const override
+    {
+        return 2;
+    }
+};
+
+/* under heavy load: three rows fewer at the top, three columns fewer at the right */
+class SpeedSavingView final : public ViewArea {
+    int top_cut() const override
+    {
+        return 3 + 3;
+    }
+    int bottom_cut() const override
+    {
+        return 1;
+    }
+    int left_cut() const override
+    {
+        return 2;
+    }
+    int right_cut() const override
+    {
+        return 2 + 3;
+    }
+};
+
+void ViewArea::update(Connection &c) const
 {
+    const int top = top_cut(), bottom = bottom_cut(), left = left_cut(), right = right_cut();
     int cn, co, light, tmp, visible, infra = 0;
     int x, y, n, m;
     int ys, ye, xs, xe;
@@ -947,10 +998,10 @@ void ViewSync::update_complete(Connection &c)
     Character ch(cn);
     smap = c.smap;
 
-    ys = ch->y - (TILEY / 2) + YSCUT;
-    ye = ch->y + (TILEY / 2) - YECUT;
-    xs = ch->x - (TILEX / 2) + XSCUT;
-    xe = ch->x + (TILEX / 2) - XECUT;
+    ys = ch->y - (TILEY / 2) + top;
+    ye = ch->y + (TILEY / 2) - bottom;
+    xs = ch->x - (TILEX / 2) + left;
+    xe = ch->x + (TILEX / 2) - right;
 
     // trigger recomputation of visibility map
     game().visibility.can_see(ch, ch->x, ch->y, ch->x + 1, ch->y + 1, 16);
@@ -968,8 +1019,8 @@ void ViewSync::update_complete(Connection &c)
         do_all = 1;
     }
 
-    for (n = YSCUT * TILEX + XSCUT, m = XY2M(xs, ys), y = ys; y < ye;
-         y++, m += MAPX - TILEX + XSCUT + XECUT, n += XSCUT + XECUT) {
+    for (n = top * TILEX + left, m = XY2M(xs, ys), y = ys; y < ye;
+         y++, m += MAPX - TILEX + left + right, n += left + right) {
         for (x = xs; x < xe; x++, n++, m++) {
             // above the map's first row or below its last there is nothing to compare
             // with (the old code read past the map there; left and right of it, m is
@@ -1185,249 +1236,6 @@ void ViewSync::update_complete(Connection &c)
     c.vy = view.y;
 }
 
-#define YSCUTF (YSCUT + 3) //3
-#define YECUTF (YECUT)     //1
-#define XSCUTF (XSCUT)     //2
-#define XECUTF (XECUT + 3) //2
-
-void ViewSync::update_fast(Connection &c)
-{
-    int cn, co, light, tmp, visible, infra = 0;
-    int x, y, n, m;
-    int ys, ye, xs, xe;
-    unsigned char do_all = 0;
-    struct cmap *smap;
-
-    cn = c.usnr;
-    Character ch(cn);
-    smap = c.smap;
-
-    ys = ch->y - (TILEY / 2) + YSCUTF;
-    ye = ch->y + (TILEY / 2) - YECUTF;
-    xs = ch->x - (TILEX / 2) + XSCUTF;
-    xe = ch->x + (TILEX / 2) - XECUTF;
-
-    // trigger recomputation of visibility map
-    game().visibility.can_see(ch, ch->x, ch->y, ch->x + 1, ch->y + 1, 16);
-    const Visibility::View &view = game().visibility.view(ch);
-
-    // check if visibility changed
-    if (c.vx != view.x || c.vy != view.y || mcmp(c.visi, view.vis, 40 * 40)) {
-        mcpy(c.visi, view.vis, 40 * 40);
-        c.vx = view.x;
-        c.vy = view.y;
-        do_all = 1;
-    }
-
-    if (ch.is_building()) {
-        do_all = 1;
-    }
-
-    for (n = YSCUTF * TILEX + XSCUTF, m = XY2M(xs, ys), y = ys; y < ye;
-         y++, m += MAPX - TILEX + XSCUTF + XECUTF, n += XSCUTF + XECUTF) {
-        for (x = xs; x < xe; x++, n++, m++) {
-            // above the map's first row or below its last there is nothing to compare
-            // with (the old code read past the map there; left and right of it, m is
-            // a tile of the next or previous row, and the legacy compare stays)
-            if (m < 0 || m >= MAPX * MAPY) {
-                empty_field(smap, n);
-                continue;
-            }
-            if (do_all || Tile(m)->it || Tile(m)->ch ||
-                mcmp(&c.xmap[n], &Tile(m).rec(), sizeof(struct map))) // any change on map data?
-            {
-                mcpy(&c.xmap[n], &Tile(m).rec(), sizeof(struct map)); // remember changed values
-            } else {
-                continue;
-            }
-
-            // field outside of map? then display empty one.
-            if (x < 0 || y < 0 || x >= MAPX || y >= MAPY) {
-                empty_field(smap, n);
-                continue;
-            }
-
-            // calculate light
-            tmp = Tile(m).daylight();
-
-            light = max(Tile(m)->light, tmp);
-            light = ch.light_seen(light);
-            if (light <= 5 && ch.has(CF_INFRARED)) {
-                infra = 1;
-            } else {
-                infra = 0;
-            }
-
-            // everybody sees himself
-            if (light == 0 && Tile(m)->ch == (unsigned int)cn) {
-                light = 1;
-            }
-
-            // no light, nothing visible
-            if (light == 0) {
-                empty_field(smap, n);
-                continue;
-            }
-
-            // Flags
-            smap[n].flags = 0;
-            smap[n].flags2 = 0;
-
-            if (Tile(m)->flags & (MF_GFX_INJURED | MF_GFX_INJURED1 | MF_GFX_INJURED2 | MF_GFX_DEATH | MF_GFX_TOMB |
-                                  MF_GFX_EMAGIC | MF_GFX_GMAGIC | MF_GFX_CMAGIC)) {
-                if (Tile(m)->flags & MF_GFX_INJURED) {
-                    smap[n].flags |= INJURED;
-                }
-                if (Tile(m)->flags & MF_GFX_INJURED1) {
-                    smap[n].flags |= INJURED1;
-                }
-                if (Tile(m)->flags & MF_GFX_INJURED2) {
-                    smap[n].flags |= INJURED2;
-                }
-
-                if (Tile(m)->flags & MF_GFX_DEATH) {
-                    smap[n].flags |= (Tile(m)->flags & MF_GFX_DEATH) >> 23;
-                }
-                if (Tile(m)->flags & MF_GFX_TOMB) {
-                    smap[n].flags |= (Tile(m)->flags & MF_GFX_TOMB) >> 23;
-                }
-                if (Tile(m)->flags & MF_GFX_EMAGIC) {
-                    smap[n].flags |= (Tile(m)->flags & MF_GFX_EMAGIC) >> 23;
-                }
-                if (Tile(m)->flags & MF_GFX_GMAGIC) {
-                    smap[n].flags |= (Tile(m)->flags & MF_GFX_GMAGIC) >> 23;
-                }
-                if (Tile(m)->flags & MF_GFX_CMAGIC) {
-                    smap[n].flags |= (Tile(m)->flags & MF_GFX_CMAGIC) >> 23;
-                }
-            }
-
-            if (Tile(m)->flags & MF_UWATER) {
-                smap[n].flags |= UWATER;
-            }
-
-            if (infra) {
-                smap[n].flags |= INFRARED;
-            }
-
-            if (ch.is_building()) {
-                smap[n].flags2 = (unsigned int)Tile(m)->flags;
-            }
-
-            tmp = (x - ch->x + 20) + (y - ch->y + 20) * 40;
-
-            if (view.vis[tmp + 0 + 0] || view.vis[tmp + 0 + 40] || view.vis[tmp + 0 - 40] || view.vis[tmp + 1 + 0] ||
-                view.vis[tmp + 1 + 40] || view.vis[tmp + 1 - 40] || view.vis[tmp - 1 + 0] || view.vis[tmp - 1 + 40] ||
-                view.vis[tmp - 1 - 40]) {
-                visible = 1;
-            } else {
-                visible = 0;
-            }
-
-            if (!visible) {
-                smap[n].flags |= INVIS;
-            }
-
-            if (light > 64) {
-                smap[n].light = 0;
-            } else if (light > 52) {
-                smap[n].light = 1;
-            } else if (light > 40) {
-                smap[n].light = 2;
-            } else if (light > 32) {
-                smap[n].light = 3;
-            } else if (light > 28) {
-                smap[n].light = 4;
-            } else if (light > 24) {
-                smap[n].light = 5;
-            } else if (light > 20) {
-                smap[n].light = 6;
-            } else if (light > 16) {
-                smap[n].light = 7;
-            } else if (light > 14) {
-                smap[n].light = 8;
-            } else if (light > 12) {
-                smap[n].light = 9;
-            } else if (light > 10) {
-                smap[n].light = 10;
-            } else if (light > 8) {
-                smap[n].light = 11;
-            } else if (light > 6) {
-                smap[n].light = 12;
-            } else if (light > 4) {
-                smap[n].light = 13;
-            } else if (light > 2) {
-                smap[n].light = 14;
-            } else {
-                smap[n].light = 15;
-            }
-
-            // background
-            smap[n].ba_sprite = Tile(m)->sprite;
-
-            // character
-            if (visible && (co = Tile(m)->ch) != 0 && (tmp = ch.sees(Character(co))) != 0) {
-                if (!Character(co)->sprite_override) {
-                    smap[n].ch_sprite = Character(co)->sprite;
-                } else {
-                    smap[n].ch_sprite = Character(co)->sprite_override;
-                }
-                smap[n].ch_status = Character(co)->status;
-                smap[n].ch_status2 = Character(co)->status2;
-                smap[n].ch_speed = Character(co)->speed;
-                smap[n].ch_nr = co;
-                smap[n].ch_id = (unsigned short)Character(co).identity();
-                if (tmp <= 75 && Character(co)->hp[ST_TOTAL] > 0) {
-                    smap[n].ch_proz = ((Character(co)->a_hp + 5) / 10) / Character(co)->hp[ST_TOTAL];
-                } else {
-                    smap[n].ch_proz = 0;
-                }
-                smap[n].flags |= ISCHAR;
-                if (Character(co)->stunned) {
-                    smap[n].flags |= STUNNED;
-                }
-                if (Character(co).has(CF_STONED)) {
-                    smap[n].flags |= STUNNED | STONED;
-                }
-            } else {
-                smap[n].ch_sprite = 0;
-                smap[n].ch_status = 0;
-                smap[n].ch_status2 = 0;
-                smap[n].ch_speed = 0;
-                smap[n].ch_nr = 0;
-                smap[n].ch_id = 0;
-                smap[n].ch_proz = 0;
-            }
-
-            // item
-            if (Tile(m)->fsprite) {
-                smap[n].it_sprite = Tile(m)->fsprite;
-                smap[n].it_status = 0;
-            } else if ((co = Tile(m)->it) != 0 &&
-                       (!(Item(co)->flags & (IF_TAKE | IF_HIDDEN)) || (visible && ch.sees(Item(co))))) {
-                if (Item(co)->active) {
-                    smap[n].it_sprite = Item(co)->sprite[1];
-                    smap[n].it_status = Item(co)->status[1];
-                } else {
-                    smap[n].it_sprite = Item(co)->sprite[0];
-                    smap[n].it_status = Item(co)->status[0];
-                }
-                if ((Item(co)->flags & IF_LOOK) || (Item(co)->flags & IF_LOOKSPECIAL)) {
-                    smap[n].flags |= ISITEM;
-                }
-                if (!(Item(co)->flags & IF_TAKE) && Item(co)->flags & (IF_USE | IF_USESPECIAL)) {
-                    smap[n].flags |= ISUSABLE;
-                }
-            } else {
-                smap[n].it_sprite = 0;
-                smap[n].it_status = 0;
-            }
-        }
-    }
-    c.vx = view.x;
-    c.vy = view.y;
-}
-
 void ViewSync::clear_all(void)
 {
     int n;
@@ -1451,8 +1259,8 @@ void ViewSync::update(Connection &c)
     }
 
     if (speed_mode_ == 0) {
-        update_complete(c);
+        FullView().update(c);
     } else {
-        update_fast(c);
+        SpeedSavingView().update(c);
     }
 }

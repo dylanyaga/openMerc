@@ -9,8 +9,9 @@
  *
  * Under heavy load (GF_SPEEDY and a load average above 8000, until it
  * drops below 6500) update() takes the speed-saving variant, which leaves
- * out a few rows and columns at the edges; entering that mode clears every
- * connection's view (clear_all()) and announces it.
+ * out a few rows and columns at the edges (view_sync.cpp: FullView and
+ * SpeedSavingView, the same ViewArea with other margins); entering that
+ * mode clears every connection's view (clear_all()) and announces it.
  *
  * One ViewSync belongs to the Game (game().view); its only state is that
  * mode. Needs net/connection.h (via core/server.h) before it in the files
@@ -38,9 +39,6 @@ class ViewSync {
   private:
     /* 0 = complete views, 1 = the speed-saving variant (was plr_getmap's static) */
     int speed_mode_ = 0;
-
-    void update_complete(Connection &c);
-    void update_fast(Connection &c);
 };
 
 /* (from the old funcs.h) */

@@ -259,3 +259,13 @@ void BrainBase::take_closer_enemy(Character npc, Character co)
         }
     }
 }
+
+void ScriptedBrain::low(Character npc) const
+{
+    if (!ready(npc)) {
+        return;
+    }
+    if (step(npc, state(npc))) {
+        set_state(npc, state(npc) + 1);
+    }
+}

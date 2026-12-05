@@ -182,11 +182,21 @@ static int npc_cityattack_wait(Character cn)
     return 0;
 }
 
-void CityAttackBrain::low(Character npc) const
+int CityAttackBrain::state(Character npc) const
+{
+    return CityAttackData(npc).state();
+}
+
+void CityAttackBrain::set_state(Character npc, int state) const
+{
+    CityAttackData(npc).set_state(state);
+}
+
+bool CityAttackBrain::step(Character npc, int state) const
 {
     int ret = 0;
 
-    switch (CityAttackData(npc).state()) {
+    switch (state) {
     case 0:
         ret = npc_moveto(npc, 456, 356);
         break;
@@ -218,7 +228,5 @@ void CityAttackBrain::low(Character npc) const
         ret = npc_moveto(npc, 534, 403);
         break;
     }
-    if (ret) {
-        CityAttackData(npc).set_state(CityAttackData(npc).state() + 1);
-    }
+    return ret != 0;
 }

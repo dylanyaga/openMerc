@@ -50,62 +50,73 @@ int MalteBrain::high(Character) const
     return 0;
 }
 
-/* the next line of Malte's farewell: advance the state, wait <seconds> */
-static void malte_next(Character malte, int seconds)
+/* the next line of Malte's farewell comes <seconds> after this one */
+static void malte_wait(Character malte, int seconds)
 {
     MalteData(malte).set_timer(globals()->ticker + TICKS * seconds);
-    MalteData(malte).set_state(MalteData(malte).state() + 1);
+}
+
+bool MalteBrain::ready(Character npc) const
+{
+    return globals()->ticker >= MalteData(npc).timer();
+}
+
+int MalteBrain::state(Character npc) const
+{
+    return MalteData(npc).state();
+}
+
+void MalteBrain::set_state(Character npc, int state) const
+{
+    MalteData(npc).set_state(state);
 }
 
 /* after being freed, Malte thanks his saver, hands over a coin part and recalls */
-void MalteBrain::low(Character npc) const
+bool MalteBrain::step(Character npc, int state) const
 {
     Character malte = npc;
     Character saver(MalteData(malte).saver());
     int in;
 
-    if (globals()->ticker < MalteData(malte).timer()) {
-        return;
-    }
-
-    switch (MalteData(malte).state()) {
+    switch (state) {
     case 0:
         npc.speak("Thank you so much for saving me, %s!", saver->name);
-        malte_next(malte, 8);
+        malte_wait(malte, 8);
         malte->misc_action = DR_TURN;
         malte->misc_target1 = DX_DOWN;
-        break;
+        return true;
     case 1:
         npc.speak("Before the monsters caught me, I discovered that you need a coin to open certain doors down here.");
-        malte_next(malte, 8);
-        break;
+        malte_wait(malte, 8);
+        return true;
     case 2:
         npc.speak("I found this part of the coin, and I heard that Damor in Aston has another one. Ask him for the "
                   "'Black Stronghold Coin'.");
-        malte_next(malte, 5);
+        malte_wait(malte, 5);
         in = malte->citem = Item::create(IT_BSCOIN_EMPTY).nr();
         Item(in)->carried = npc.nr();
         malte->misc_action = DR_GIVE;
         malte->misc_target1 = saver.nr();
-        break;
+        return true;
     case 3:
         npc.speak("Shiva, the mage who creates all the monsters, has the third part of it.");
-        malte_next(malte, 8);
-        break;
+        malte_wait(malte, 8);
+        return true;
     case 4:
         npc.speak("I have no idea where the other parts are.");
-        malte_next(malte, 8);
-        break;
+        malte_wait(malte, 8);
+        return true;
     case 5:
         npc.speak("I will recall now. I have enough of this prison!");
-        malte_next(malte, 6);
+        malte_wait(malte, 6);
         fx_add_effect(FX_CASTERMAGIC, 0, malte.x(), malte.y(), 0);
-        break;
+        return true;
     case 6:
         npc.speak("Good luck my friend. And thank you for freeing me!");
         game().map.remove(npc);
         npc.destroy_items();
         malte->used = USE_EMPTY;
-        break;
+        return false;
     }
+    return false;
 }

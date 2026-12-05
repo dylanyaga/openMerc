@@ -78,6 +78,24 @@ class BrainBase : public NpcBrain {
     static void take_closer_enemy(Character npc, Character co);
 };
 
+/* a brain whose low() is a script: when ready, the step of its state; a done step moves to the next state */
+class ScriptedBrain : public BrainBase {
+  public:
+    void low(Character npc) const final;
+
+  protected:
+    ~ScriptedBrain() = default;
+    /* whether the next step may run now */
+    virtual bool ready(Character) const
+    {
+        return true;
+    }
+    virtual int state(Character npc) const = 0;
+    virtual void set_state(Character npc, int state) const = 0;
+    /* the step of this state; true: done, on to the next state */
+    virtual bool step(Character npc, int state) const = 0;
+};
+
 /* NPD_SPECIAL 0: driver.cpp (was npc_driver_high, npc_driver_low, npc_msg).
    Its state is the NPC's data[] slots named NPD_ in core/chardata.h
    (patrol stops, doors, lights, talk list, shout and help codes, the
@@ -165,25 +183,36 @@ class StunrunBrain final : public NpcBrain {
     int on_see(Character npc, Character other) const override;
 };
 
-/* NSP_CITYATTACK: the monsters attacking the city (cityattack.cpp) */
-class CityAttackBrain final : public BrainBase {
+/* NSP_CITYATTACK: the monsters attacking the city (cityattack.cpp); the script is their way
+   to the city, stop by stop, with a wait for midnight */
+class CityAttackBrain final : public ScriptedBrain {
   public:
     int high(Character npc) const override;
-    void low(Character npc) const override;
     int on_got_hit(Character npc, Character attacker, int damage) const override;
     int on_got_miss(Character npc, Character attacker) const override;
     int on_see_hit(Character npc, Character attacker, Character victim) const override;
     int on_see_miss(Character npc, Character attacker, Character victim) const override;
     int on_see(Character npc, Character other) const override;
+
+  private:
+    int state(Character npc) const override;
+    void set_state(Character npc, int state) const override;
+    bool step(Character npc, int state) const override;
 };
 
-/* NSP_MALTE: Malte, the prisoner (npc_malte.cpp) */
-class MalteBrain final : public BrainBase {
+/* NSP_MALTE: Malte, the prisoner (npc_malte.cpp); the script is his farewell once freed, a line
+   at a time with a wait after each */
+class MalteBrain final : public ScriptedBrain {
   public:
     int high(Character npc) const override;
-    void low(Character npc) const override;
     int on_got_hit(Character npc, Character attacker, int damage) const override;
     int on_got_miss(Character npc, Character attacker) const override;
+
+  private:
+    bool ready(Character npc) const override;
+    int state(Character npc) const override;
+    void set_state(Character npc, int state) const override;
+    bool step(Character npc, int state) const override;
 };
 
 /* NPD_SPECIALSUB: when the NPC sees co; 1 = handled (the generic reaction

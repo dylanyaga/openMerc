@@ -5,8 +5,9 @@
  * levels, mana, endurance, luck, kindred, moon, immunity and sense made
  * up, existing spells and exhaustion on them, an item in the hand to
  * identify or repair, no magic; and the spells' effects cast directly
- * with a power, as scrolls do. Recorded on the code before it moved into
- * classes; see test_characterize.cpp for the idea.
+ * with a power, as scrolls do; and the log lines (chlog, xlog) they
+ * wrote. Recorded on the code before it moved into classes; see
+ * test_characterize.cpp for the idea.
  */
 #include "testutil.h"
 
@@ -92,6 +93,7 @@ TEST_CASE("characterize: using skills and spells")
     saved[0].player = world.chars[litan].player;
     saved[1].player = world.chars[dorun].player;
 
+    LogTo log("skills.log");
     Rng r(99);
     Digest d;
     int slot = STATS_ITEM1 + 200;
@@ -161,13 +163,14 @@ TEST_CASE("characterize: using skills and spells")
                     ch.skill[z][5] = r.range(0, 150);
                 }
             }
+            bool weak = r.next(6) == 0; /* below a buff's power: the spell is weakened */
             for (int z = 0; z < 5; z++) {
-                ch.attrib[z][0] = r.range(10, 120);
+                ch.attrib[z][0] = weak ? r.range(1, 20) : r.range(10, 120);
             }
             ch.a_mana = r.range(0, 120) * 1000;
             ch.a_end = r.range(0, 200) * 1000;
             ch.a_hp = r.range(1, 300) * 1000;
-            ch.luck = r.next(3) == 0 ? -r.range(0, 12000) : r.range(0, 100);
+            ch.luck = r.next(3) == 0 ? -r.range(0, 12000) : r.next(3) == 0 ? 0 : r.range(1, 100);
             ch.kindred = 1 << r.next(16);
             if (r.next(4) == 0) {
                 ch.skill[SK_RESIST][5] = r.range(0, 1);
@@ -177,7 +180,7 @@ TEST_CASE("characterize: using skills and spells")
             if (r.next(5) == 0) {
                 ch.alignment = 10000;
             }
-            bool full = who != cn && r.next(6) == 0; /* all 20 spell slots taken */
+            bool full = r.next(who != cn ? 6 : 10) == 0; /* all 20 spell slots taken */
             if (r.next(12) == 0) {
                 ch.flags |= CF_NOMAGIC;
             }
@@ -212,8 +215,11 @@ TEST_CASE("characterize: using skills and spells")
         }
 
         static const int rare[] = {SK_WARCRY, SK_REPAIR, SK_GHOST};
-        int pick = r.next(4);
-        int nr = pick == 0 ? r.next(50) : pick == 1 ? rare[r.next(3)] : usable[r.next((int)std::size(usable))];
+        int pick = r.next(5);
+        int nr = pick == 0   ? r.next(50)
+                 : pick == 1 ? rare[r.next(3)]
+                 : pick == 2 ? casts[r.next((int)std::size(casts))]
+                             : usable[r.next((int)std::size(usable))];
         if (nr == SK_WARCRY && r.next(4)) {
             me.a_end = r.range(150, 300) * 1000;
         }
@@ -240,13 +246,25 @@ TEST_CASE("characterize: using skills and spells")
             me.skill[SK_CONCEN][0] = 1;
             me.skill[SK_CONCEN][5] = r.range(100, 600);
         }
-        if (co && co != cn && r.next(2) == 0) { /* sensing the caster: just at or above the level + 5 */
-            world.chars[co].skill[SK_SENSE][5] = (unsigned char)min(255, me.skill[nr][5] + r.range(5, 6));
+        bool direct = co && r.next(5) == 0; /* the spell's effect alone, as scrolls cast it */
+        int direct_nr = casts[r.next((int)std::size(casts))], direct_power = r.range(0, 200);
+        if (co && co != cn && r.next(2) == 0) {
+            /* sensing the caster: at the edges of the level + 5 (a failed cast) and of the
+               power - 10 (a cast; no race or moon change to the power then) */
+            int base = direct ? direct_power : me.skill[nr][5];
+            int sense = r.next(2) ? base + r.range(5, 6) : base - r.range(9, 11);
+            if (r.next(2)) {
+                me.kindred = KIN_HARAKIM;
+                world.globals->newmoon = world.globals->fullmoon = 0;
+                world.chars[co].skill[SK_IMMUN][5] = 0;
+            }
+            world.chars[co].skill[SK_SENSE][5] = (unsigned char)max(0, min(255, sense));
         }
-        if (co && r.next(4) == 0) { /* someone at co's side who fights the caster */
+        if (co && r.next(3) == 0) { /* someone at co's or the caster's side who fights the caster */
             int side = co == npcs[7] || cn == npcs[7] ? npcs[3] : npcs[7];
             static const int offs[] = {1, -1, MAPX, -MAPX};
-            int sm = world.chars[co].x + world.chars[co].y * MAPX + offs[r.next(4)];
+            int by = r.next(2) ? co : cn;
+            int sm = world.chars[by].x + world.chars[by].y * MAPX + offs[r.next(4)];
             if (side != cn && side != co && !world.map[sm].ch && !(world.map[sm].flags & MF_MOVEBLOCK)) {
                 lift(side);
                 world.chars[side].x = world.chars[side].tox = sm % MAPX;
@@ -258,8 +276,8 @@ TEST_CASE("characterize: using skills and spells")
         if (r.next(6) == 0) {
             me.data[CHD_SAYCOUNT] = MAXSAY - r.range(0, 2 * CNTSAY);
         }
-        if (r.next(5) == 0 && co) {
-            d.add(spell(casts[r.next(8)])->cast(Character(cn), Character(co), r.range(0, 200)));
+        if (direct) {
+            d.add(spell(direct_nr)->cast(Character(cn), Character(co), direct_power));
         } else {
             Character(cn).use_skill(nr);
         }
@@ -294,6 +312,8 @@ TEST_CASE("characterize: using skills and spells")
         ear_dorun.fold(d);
     }
 
+    fold_log(d, log.file);
+
     MESSAGE("skills digest ", d.h);
-    CHECK(d.h == 6720638138629229793ULL);
+    CHECK(d.h == 15546059436241649839ULL);
 }

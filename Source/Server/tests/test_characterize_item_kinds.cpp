@@ -650,13 +650,22 @@ struct Probe {
         bool giver = it.driver == IDR_CREATEITEM || it.driver == IDR_PERSONALCHEST || it.driver == IDR_ATTACKTRIGGER ||
                      it.driver == IDR_WATERPOT || it.driver == IDR_TREASURECHEST;
         if (giver && r.next(4) == 0) { /* a template number out of range: nothing is made */
-            static const int bad[] = {-1, 0, MAXTITEM - 1, MAXTITEM, MAXTITEM + 1};
-            it.data[it.driver == IDR_TREASURECHEST ? r.next(2) : 0] = bad[r.next(5)];
+            static const int bad[] = {-1, 0, 1, 983, MAXTITEM - 1, MAXTITEM, MAXTITEM + 1};
+            it.data[it.driver == IDR_TREASURECHEST ? r.next(2) : 0] = bad[r.next(7)];
         }
         if (it.driver == IDR_WATERPOT && it.data[IDD_WATERPOT_NEEDS] > 0 && r.next(2) &&
             it.data[IDD_WATERPOT_NEEDS] < MAXTITEM) { /* what it needs in the hand */
             if (unsigned int need = hand_item(it.data[IDD_WATERPOT_NEEDS])) {
                 world.chars[pl].citem = need;
+            }
+        }
+        if ((it.driver == IDR_CREATEITEM || it.driver == IDR_PERSONALCHEST) && r.next(3) == 0) {
+            it.data[IDD_CREATE_PERSONAL] ^= 1; /* bound to its taker or not, on either chest */
+        }
+        if (it.driver == IDR_SKILLSCROLL && r.next(3) == 0) { /* the skill at its maximum */
+            int sk = it.data[IDD_SCROLL_SKILL];
+            if (sk >= 0 && sk < 50) {
+                world.chars[pl].skill[sk][0] = world.chars[pl].skill[sk][2];
             }
         }
         if (giver && r.next(4) == 0) { /* a full backpack */
@@ -842,27 +851,27 @@ unsigned long long item_ticks(int ticks)
 
 TEST_CASE("characterize: item kinds' use: drivers 1-7")
 {
-    CHECK(uses(1, 7, 8, 12, 10) == 12809826897021425326ULL);
+    CHECK(uses(1, 7, 8, 12, 10) == 1581178215690295582ULL);
 }
 
 TEST_CASE("characterize: item kinds' use: drivers 8-14")
 {
-    CHECK(uses(8, 14, 8, 12, 10) == 1410748655383939396ULL);
+    CHECK(uses(8, 14, 8, 12, 10) == 11424542416384791727ULL);
 }
 
 TEST_CASE("characterize: item kinds' use: drivers 15-30")
 {
-    CHECK(uses(15, 30, 8, 12, 10) == 937269990474307577ULL);
+    CHECK(uses(15, 30, 8, 12, 10) == 7361188998291510324ULL);
 }
 
 TEST_CASE("characterize: item kinds' use: drivers 31-45")
 {
-    CHECK(uses(31, 45, 8, 12, 10) == 12654494788023576239ULL);
+    CHECK(uses(31, 45, 8, 12, 10) == 362364965014224878ULL);
 }
 
 TEST_CASE("characterize: item kinds' use: drivers 46-60")
 {
-    CHECK(uses(46, 60, 8, 12, 10) == 7656351292243849142ULL);
+    CHECK(uses(46, 60, 8, 12, 10) == 12460344896402564791ULL);
 }
 
 TEST_CASE("characterize: item kinds' use: drivers 61-120")

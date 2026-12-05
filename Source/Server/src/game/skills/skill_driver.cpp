@@ -914,8 +914,8 @@ int HealSpell::cast(Character c, Character target, int power) const
 {
     if (c != target) {
         target->a_hp += spell_race_mod(power * 2500, c->kindred);
-        if (target->a_hp > target->hp[ST_TOTAL] * 1000) {
-            target->a_hp = target->hp[ST_TOTAL] * 1000;
+        if (target->a_hp > to_milli(target->hp[ST_TOTAL])) {
+            target->a_hp = to_milli(target->hp[ST_TOTAL]);
         }
         if (target->skill[SK_SENSE][ST_TOTAL] + 10 > power) {
             target.log(1, "%s cast heal on you.\n", c->reference);
@@ -929,8 +929,8 @@ int HealSpell::cast(Character c, Character target, int power) const
         target.show_effect(FX_GOODMAGIC);
     } else {
         c->a_hp += power * 2500;
-        if (target->a_hp > target->hp[ST_TOTAL] * 1000) {
-            target->a_hp = target->hp[ST_TOTAL] * 1000;
+        if (target->a_hp > to_milli(target->hp[ST_TOTAL])) {
+            target->a_hp = to_milli(target->hp[ST_TOTAL]);
         }
         c.log(1, "You have been healed.\n");
         c.hear(c.sound_of(SND_CAST));

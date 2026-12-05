@@ -328,14 +328,14 @@ void Character::recompute() const
         c->speed = 19;
     }
 
-    if (c->a_hp > c->hp[ST_TOTAL] * 1000) {
-        c->a_hp = c->hp[ST_TOTAL] * 1000;
+    if (c->a_hp > to_milli(c->hp[ST_TOTAL])) {
+        c->a_hp = to_milli(c->hp[ST_TOTAL]);
     }
-    if (c->a_end > c->end[ST_TOTAL] * 1000) {
-        c->a_end = c->end[ST_TOTAL] * 1000;
+    if (c->a_end > to_milli(c->end[ST_TOTAL])) {
+        c->a_end = to_milli(c->end[ST_TOTAL]);
     }
-    if (c->a_mana > c->mana[ST_TOTAL] * 1000) {
-        c->a_mana = c->mana[ST_TOTAL] * 1000;
+    if (c->a_mana > to_milli(c->mana[ST_TOTAL])) {
+        c->a_mana = to_milli(c->mana[ST_TOTAL]);
     }
 
     if (oldlight != c->light && c->used == USE_ACTIVE && c->x > 0 && c->x < MAPX && c->y > 0 && c->y < MAPY &&
@@ -501,14 +501,14 @@ void Character::regenerate() const
     }
 
     // force to sane values
-    if (c->a_hp > c->hp[ST_TOTAL] * 1000) {
-        c->a_hp = c->hp[ST_TOTAL] * 1000;
+    if (c->a_hp > to_milli(c->hp[ST_TOTAL])) {
+        c->a_hp = to_milli(c->hp[ST_TOTAL]);
     }
-    if (c->a_end > c->end[ST_TOTAL] * 1000) {
-        c->a_end = c->end[ST_TOTAL] * 1000;
+    if (c->a_end > to_milli(c->end[ST_TOTAL])) {
+        c->a_end = to_milli(c->end[ST_TOTAL]);
     }
-    if (c->a_mana > c->mana[ST_TOTAL] * 1000) {
-        c->a_mana = c->mana[ST_TOTAL] * 1000;
+    if (c->a_mana > to_milli(c->mana[ST_TOTAL])) {
+        c->a_mana = to_milli(c->mana[ST_TOTAL]);
     }
 
     if (hp && c->a_hp < c->hp[ST_TOTAL] * 900) {

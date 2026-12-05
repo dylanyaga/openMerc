@@ -236,22 +236,22 @@ void Character::say(char *text) const
         if (cn->luck > 100) {
             if (cn->a_hp < cn->hp[ST_TOTAL] * 200) {
                 cn->a_hp += 50000 + RANDOM(100000);
-                if (cn->a_hp > cn->hp[ST_TOTAL] * 1000) {
-                    cn->a_hp = cn->hp[ST_TOTAL] * 1000;
+                if (cn->a_hp > to_milli(cn->hp[ST_TOTAL])) {
+                    cn->a_hp = to_milli(cn->hp[ST_TOTAL]);
                 }
                 cn->luck -= 25;
             }
             if (cn->a_end < cn->end[ST_TOTAL] * 200) {
                 cn->a_end += 50000 + RANDOM(100000);
-                if (cn->a_end > cn->end[ST_TOTAL] * 1000) {
-                    cn->a_end = cn->end[ST_TOTAL] * 1000;
+                if (cn->a_end > to_milli(cn->end[ST_TOTAL])) {
+                    cn->a_end = to_milli(cn->end[ST_TOTAL]);
                 }
                 cn->luck -= 10;
             }
             if (cn->a_mana < cn->mana[ST_TOTAL] * 200) {
                 cn->a_mana += 50000 + RANDOM(100000);
-                if (cn->a_mana > cn->mana[ST_TOTAL] * 1000) {
-                    cn->a_mana = cn->mana[ST_TOTAL] * 1000;
+                if (cn->a_mana > to_milli(cn->mana[ST_TOTAL])) {
+                    cn->a_mana = to_milli(cn->mana[ST_TOTAL]);
                 }
                 cn->luck -= 50;
             }

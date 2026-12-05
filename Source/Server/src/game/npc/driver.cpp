@@ -318,7 +318,7 @@ int GenericBrain::gotattack(Character npc, Character attacker, int dam)
     if (npc->alignment > 1000 && npc.data(NPD_GODCALL) < globals()->ticker && npc->a_mana < npc->mana[ST_TOTAL] * 333) {
         npc.speak("Skua! Help me!");
         npc.set_data(NPD_GODCALL, globals()->ticker + minutes(2));
-        npc->a_mana = npc->mana[ST_TOTAL] * 1000;
+        npc->a_mana = to_milli(npc->mana[ST_TOTAL]);
         npc.show_effect(FX_GOODMAGIC);
     }
 

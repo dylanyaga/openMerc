@@ -121,8 +121,8 @@ int ShrineKind::use(Character c, Item it) const
     //      do_char_log(cn,2,"rank=%d, val=%d\n",rank,val);
 
     if (val >= rank) {
-        if (c->a_mana < c->mana[ST_TOTAL] * 1000) {
-            c->a_mana = c->mana[ST_TOTAL] * 1000;
+        if (c->a_mana < to_milli(c->mana[ST_TOTAL])) {
+            c->a_mana = to_milli(c->mana[ST_TOTAL]);
             c.log(0, "You feel the hand of the Goddess of Magic touch your mind.\n");
             c.show_effect(FX_GOODMAGIC);
         }
@@ -373,8 +373,8 @@ int Lab8MoneyShrineKind::use(Character c, Item it) const
 
     c->citem = 0;
     c.transfer_to(it.data(IDD_MONEYSHRINE_X), it.data(IDD_MONEYSHRINE_Y));
-    if (c->a_mana < c->mana[ST_TOTAL] * 1000) {
-        c->a_mana = c->mana[ST_TOTAL] * 1000;
+    if (c->a_mana < to_milli(c->mana[ST_TOTAL])) {
+        c->a_mana = to_milli(c->mana[ST_TOTAL]);
         c.log(0, "You feel the hand of the Goddess of Magic touch your mind.\n");
         c.show_effect(FX_GOODMAGIC);
     }

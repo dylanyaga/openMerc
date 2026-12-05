@@ -560,28 +560,28 @@ void ViewSync::send_changes(Connection &c)
         }
     }
 
-    if (cpl->a_hp != (ch->a_hp + 500) / 1000) {
+    if (cpl->a_hp != from_milli(ch->a_hp)) {
         buf[0] = SV_SETCHAR_AHP;
-        put_u16(buf + 1, (unsigned short)((ch->a_hp + 500) / 1000));
+        put_u16(buf + 1, (unsigned short)(from_milli(ch->a_hp)));
         to_client(c, buf, 3);
 
-        cpl->a_hp = (ch->a_hp + 500) / 1000;
+        cpl->a_hp = from_milli(ch->a_hp);
     }
 
-    if (cpl->a_end != (ch->a_end + 500) / 1000) {
+    if (cpl->a_end != from_milli(ch->a_end)) {
         buf[0] = SV_SETCHAR_AEND;
-        put_u16(buf + 1, (unsigned short)((ch->a_end + 500) / 1000));
+        put_u16(buf + 1, (unsigned short)(from_milli(ch->a_end)));
         to_client(c, buf, 3);
 
-        cpl->a_end = (ch->a_end + 500) / 1000;
+        cpl->a_end = from_milli(ch->a_end);
     }
 
-    if (cpl->a_mana != (ch->a_mana + 500) / 1000) {
+    if (cpl->a_mana != from_milli(ch->a_mana)) {
         buf[0] = SV_SETCHAR_AMANA;
-        put_u16(buf + 1, (unsigned short)((ch->a_mana + 500) / 1000));
+        put_u16(buf + 1, (unsigned short)(from_milli(ch->a_mana)));
         to_client(c, buf, 3);
 
-        cpl->a_mana = (ch->a_mana + 500) / 1000;
+        cpl->a_mana = from_milli(ch->a_mana);
     }
 
     if (cpl->dir != ch->dir) {

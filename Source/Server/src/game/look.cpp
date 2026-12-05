@@ -263,12 +263,12 @@ void Character::look_at(Character co, int godflag, int autoflag, int lootflag) c
 
     buf[0] = SV_LOOK3;
     put_u16(buf + 1, co->end[ST_TOTAL] + end_diff);
-    put_u16(buf + 3, (co->a_hp + 500) / 1000 + hp_diff);
-    put_u16(buf + 5, (co->a_end + 500) / 1000 + end_diff);
+    put_u16(buf + 3, from_milli(co->a_hp) + hp_diff);
+    put_u16(buf + 5, from_milli(co->a_end) + end_diff);
     put_u16(buf + 7, co.nr());
     put_u16(buf + 9, (unsigned short)co.identity());
     put_u16(buf + 11, co->mana[ST_TOTAL] + mana_diff);
-    put_u16(buf + 13, (co->a_mana + 500) / 1000 + mana_diff);
+    put_u16(buf + 13, from_milli(co->a_mana) + mana_diff);
 
     xsend(nr, (unsigned char *)buf, 16);
 

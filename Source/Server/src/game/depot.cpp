@@ -206,12 +206,12 @@ void Depot::show(Character cn) const
 
     buf[0] = SV_LOOK3;
     put_u16(buf + 1, co->end[ST_TOTAL]);
-    put_u16(buf + 3, (co->a_hp + 500) / 1000);
-    put_u16(buf + 5, (co->a_end + 500) / 1000);
+    put_u16(buf + 3, from_milli(co->a_hp));
+    put_u16(buf + 5, from_milli(co->a_end));
     put_u16(buf + 7, co.nr() | 0x8000);
     put_u16(buf + 9, (unsigned short)co.identity());
     put_u16(buf + 11, co->mana[ST_TOTAL]);
-    put_u16(buf + 13, (co->a_mana + 500) / 1000);
+    put_u16(buf + 13, from_milli(co->a_mana));
 
     xsend(nr, (unsigned char *)buf, 16);
 

@@ -45,6 +45,17 @@ constexpr int hours(int n)
     return n * 60 * 60 * TICKS;
 }
 
+/* hit points, endurance and mana are kept in thousandths (a_hp, a_end,
+   a_mana): whole points to thousandths, and back rounded to the nearest */
+constexpr int to_milli(int points)
+{
+    return points * 1000;
+}
+constexpr int from_milli(int milli)
+{
+    return (milli + 500) / 1000;
+}
+
 #define MAPX       1024
 #define MAPY       1024
 #define MAXCHARS   8192

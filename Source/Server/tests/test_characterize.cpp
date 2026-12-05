@@ -113,6 +113,60 @@ TEST_CASE("rules: what characters can see, and where they can go")
     CHECK(d.h == 0x0523c63aeae2199bULL);
 }
 
+TEST_CASE("rules: the shared sight and walking map: reused per spot, range edges, no monster rule")
+{
+    /* can_see_from and can_go share one map and recompute it only when the
+       spot changes (whichever of the two made it last: kept); can_see_from
+       never takes the monsters' MF_NOMONST rule; can_go reaches 15 tiles */
+    OpenWorld w;
+    ensure_see_map();
+    Digest d;
+    Rng r(0x5ee9);
+
+    const int cx = 400, cy = 400;
+    for (int y = cy - 25; y <= cy + 25; y++) {
+        for (int x = cx - 25; x <= cx + 25; x++) {
+            int m = x + y * MAPX;
+            world.map[m].flags &= ~(unsigned long long)(MF_SIGHTBLOCK | MF_MOVEBLOCK | MF_NOMONST);
+            world.map[m].it = 0;
+            int k = r.next(12);
+            if (k == 0) {
+                world.map[m].flags |= MF_SIGHTBLOCK;
+            } else if (k == 1) {
+                world.map[m].flags |= MF_MOVEBLOCK;
+            } else if (k == 2) {
+                world.map[m].flags |= MF_NOMONST;
+            }
+        }
+    }
+    int fx = cx, fy = cy;
+    for (int round = 0; round < 3000; round++) {
+        switch (r.next(5)) {
+        case 0:
+            fx = cx + r.range(-3, 3);
+            break;
+        case 1:
+            fy = cy + r.range(-3, 3);
+            break;
+        case 2:
+            fx = cx + r.range(-3, 3);
+            fy = cy + r.range(-3, 3);
+            break;
+        default: /* the same spot */
+            break;
+        }
+        int dist = r.next(4) == 0 ? r.range(14, 17) : r.range(0, 17);
+        int tx = fx + (r.next(2) ? dist : r.range(-dist, dist));
+        int ty = fy + (r.next(2) ? r.range(-dist, dist) : (r.next(2) ? dist : -dist));
+        if (r.next(2)) {
+            d.add(game().visibility.can_see_from(fx, fy, tx, ty, r.next(3) ? 15 : 16));
+        } else {
+            d.add(game().visibility.can_go(fx, fy, tx, ty));
+        }
+    }
+    CHECK(d.h == 6564043281596682012ULL);
+}
+
 TEST_CASE("rules: item values, depot costs and ageing")
 {
     OpenWorld w;

@@ -17,6 +17,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <array>
+
 #include "core/server.h"
 #include "core/helper.h"
 #include "storage/storage.h"
@@ -912,6 +914,80 @@ void Character::reset_status() const
     }
 }
 
+/* the animations: a character's status is the frame it shows. 0-7 is
+   idle (by direction, every tick); every other frame belongs to one
+   Motion (walking, turning, a misc action such as an attack, by
+   direction): on each tick speedo() allows, the character moves to the
+   next frame; on the last one it goes back to the restart frame, the
+   motion ends (a step onto the next tile, the new facing, or
+   finish_misc()) and it thinks of what to do next. */
+struct Motion {
+    short first, last, restart;                 /* its frames */
+    void (*end)(Character cn, const Motion &m); /* at the last frame */
+    signed char dx, dy;                         /* walking: the step */
+    unsigned char dir;                          /* turning: the new facing (DX_) */
+};
+
+static void end_walk(Character cn, const Motion &m)
+{
+    step(cn, m.dx, m.dy);
+}
+static void end_turn(Character cn, const Motion &m)
+{
+    face(cn, m.dir);
+}
+static void finish_misc(Character cn);
+static void end_misc(Character cn, const Motion &)
+{
+    finish_misc(cn);
+}
+
+static constexpr Motion motions[] = {
+        {16, 23, 16, end_walk, 0, -1, 0},        /* walk up */
+        {24, 31, 24, end_walk, 0, 1, 0},         /* walk down */
+        {32, 39, 32, end_walk, -1, 0, 0},        /* walk left */
+        {40, 47, 40, end_walk, 1, 0, 0},         /* walk right */
+        {48, 59, 48, end_walk, -1, -1, 0},       /* walk left-up */
+        {60, 71, 60, end_walk, -1, 1, 0},        /* walk left-down */
+        {72, 83, 72, end_walk, 1, -1, 0},        /* walk right-up */
+        {84, 95, 84, end_walk, 1, 1, 0},         /* walk right-down */
+        {96, 99, 96, end_turn, 0, 0, DX_LEFTUP}, /* a turn, ending facing left-up */
+        /* (legacy: restarts at 96, the first frame of another turn) */
+        {100, 103, 96, end_turn, 0, 0, DX_LEFT},       /* a turn, ending facing left */
+        {104, 107, 104, end_turn, 0, 0, DX_RIGHTUP},   /* a turn, ending facing right-up */
+        {108, 111, 108, end_turn, 0, 0, DX_RIGHT},     /* a turn, ending facing right */
+        {112, 115, 112, end_turn, 0, 0, DX_LEFTDOWN},  /* a turn, ending facing left-down */
+        {116, 119, 116, end_turn, 0, 0, DX_LEFT},      /* a turn, ending facing left */
+        {120, 123, 120, end_turn, 0, 0, DX_RIGHTDOWN}, /* a turn, ending facing right-down */
+        {124, 127, 124, end_turn, 0, 0, DX_RIGHT},     /* a turn, ending facing right */
+        {128, 131, 128, end_turn, 0, 0, DX_LEFTUP},    /* a turn, ending facing left-up */
+        {132, 135, 132, end_turn, 0, 0, DX_UP},        /* a turn, ending facing up */
+        {136, 139, 136, end_turn, 0, 0, DX_LEFTDOWN},  /* a turn, ending facing left-down */
+        {140, 143, 140, end_turn, 0, 0, DX_DOWN},      /* a turn, ending facing down */
+        {144, 147, 144, end_turn, 0, 0, DX_RIGHTUP},   /* a turn, ending facing right-up */
+        {148, 151, 148, end_turn, 0, 0, DX_UP},        /* a turn, ending facing up */
+        {152, 155, 152, end_turn, 0, 0, DX_RIGHTDOWN}, /* a turn, ending facing right-down */
+        {156, 159, 156, end_turn, 0, 0, DX_DOWN},      /* a turn, ending facing down */
+        {160, 167, 160, end_misc, 0, 0, 0},            /* misc up */
+        {168, 175, 168, end_misc, 0, 0, 0},            /* misc down */
+        {176, 183, 176, end_misc, 0, 0, 0},            /* misc left */
+        {184, 191, 184, end_misc, 0, 0, 0},            /* misc right */
+};
+
+/* the frames there are: idle 0-7, the motions 16-191 */
+static constexpr int MAXFRAME = 192;
+
+/* the Motion of each frame (nullptr: idle or none) */
+static constexpr auto motion_at = [] {
+    std::array<const Motion *, MAXFRAME> at{};
+    for (const Motion &m : motions) {
+        for (int f = m.first; f <= m.last; f++) {
+            at[f] = &m;
+        }
+    }
+    return at;
+}();
+
 /* the character decides what to do next (its driver), with the idle
    status in case it does nothing (was plr_doact) */
 static void think(Character cn)
@@ -941,564 +1017,25 @@ void Character::act() const
         return;
     }
 
-    switch (cn->status) {
-    // idle up
-    case 0:
+    if (cn->status >= 0 && cn->status < 8) { /* idle, by direction */
         cn.act_idle();
         think(cn);
         return;
-    // idle down
-    case 1:
-        cn.act_idle();
-        think(cn);
-        return;
-    // idle left
-    case 2:
-        cn.act_idle();
-        think(cn);
-        return;
-    // idle right
-    case 3:
-        cn.act_idle();
-        think(cn);
-        return;
-    // idle left-up
-    case 4:
-        cn.act_idle();
-        think(cn);
-        return;
-    // idle left-down
-    case 5:
-        cn.act_idle();
-        think(cn);
-        return;
-    // idle right-up
-    case 6:
-        cn.act_idle();
-        think(cn);
-        return;
-    // idle right-down
-    case 7:
-        cn.act_idle();
-        think(cn);
-        return;
-
-    // walk up
-    case 16:
-    case 17:
-    case 18:
-    case 19:
-    case 20:
-    case 21:
-    case 22:
-        if (speedo(cn)) {
-            cn->status++;
-        }
-        return;
-    case 23:
-        if (speedo(cn)) {
-            cn->status = 16;
-            step(cn, 0, -1);
-            think(cn);
-        }
-        return;
-
-    // walk down
-    case 24:
-    case 25:
-    case 26:
-    case 27:
-    case 28:
-    case 29:
-    case 30:
-        if (speedo(cn)) {
-            cn->status++;
-        }
-        return;
-    case 31:
-        if (speedo(cn)) {
-            cn->status = 24;
-            step(cn, 0, 1);
-            think(cn);
-        }
-        return;
-
-    // walk left
-    case 32:
-    case 33:
-    case 34:
-    case 35:
-    case 36:
-    case 37:
-    case 38:
-        if (speedo(cn)) {
-            cn->status++;
-        }
-        return;
-    case 39:
-        if (speedo(cn)) {
-            cn->status = 32;
-            step(cn, -1, 0);
-            think(cn);
-        }
-        return;
-
-    // walk right
-    case 40:
-    case 41:
-    case 42:
-    case 43:
-    case 44:
-    case 45:
-    case 46:
-        if (speedo(cn)) {
-            cn->status++;
-        }
-        return;
-    case 47:
-        if (speedo(cn)) {
-            cn->status = 40;
-            step(cn, 1, 0);
-            think(cn);
-        }
-        return;
-
-    // left+up:
-    case 48:
-    case 49:
-    case 50:
-    case 51:
-    case 52:
-    case 53:
-    case 54:
-    case 55:
-    case 56:
-    case 57:
-    case 58:
-        if (speedo(cn)) {
-            cn->status++;
-        }
-        return;
-    case 59:
-        if (speedo(cn)) {
-            cn->status = 48;
-            step(cn, -1, -1);
-            think(cn);
-        }
-        return;
-
-    // left+down
-    case 60:
-    case 61:
-    case 62:
-    case 63:
-    case 64:
-    case 65:
-    case 66:
-    case 67:
-    case 68:
-    case 69:
-    case 70:
-        if (speedo(cn)) {
-            cn->status++;
-        }
-        return;
-    case 71:
-        if (speedo(cn)) {
-            cn->status = 60;
-            step(cn, -1, 1);
-            think(cn);
-        }
-        return;
-
-    // right+up
-    case 72:
-    case 73:
-    case 74:
-    case 75:
-    case 76:
-    case 77:
-    case 78:
-    case 79:
-    case 80:
-    case 81:
-    case 82:
-        if (speedo(cn)) {
-            cn->status++;
-        }
-        return;
-    case 83:
-        if (speedo(cn)) {
-            cn->status = 72;
-            step(cn, 1, -1);
-            think(cn);
-        }
-        return;
-
-    // right+down
-    case 84:
-    case 85:
-    case 86:
-    case 87:
-    case 88:
-    case 89:
-    case 90:
-    case 91:
-    case 92:
-    case 93:
-    case 94:
-        if (speedo(cn)) {
-            cn->status++;
-        }
-        return;
-    case 95:
-        if (speedo(cn)) {
-            cn->status = 84;
-            step(cn, 1, 1);
-            think(cn);
-        }
-        return;
-
-    // turn up to left-up
-    case 96:
-    case 97:
-    case 98:
-        if (speedo(cn)) {
-            cn->status++;
-        }
-        return;
-    case 99:
-        if (speedo(cn)) {
-            cn->status = 96;
-            face(cn, DX_LEFTUP);
-            think(cn);
-        }
-        return;
-
-    // turn left-up to left
-    case 100:
-    case 101:
-    case 102:
-        if (speedo(cn)) {
-            cn->status++;
-        }
-        return;
-    case 103:
-        if (speedo(cn)) {
-            cn->status = 96;
-            face(cn, DX_LEFT);
-            think(cn);
-        }
-        return;
-
-    // turn up to right-up
-    case 104:
-    case 105:
-    case 106:
-        if (speedo(cn)) {
-            cn->status++;
-        }
-        return;
-    case 107:
-        if (speedo(cn)) {
-            cn->status = 104;
-            face(cn, DX_RIGHTUP);
-            think(cn);
-        }
-        return;
-
-    // turn right-up to up
-    case 108:
-    case 109:
-    case 110:
-        if (speedo(cn)) {
-            cn->status++;
-        }
-        return;
-    case 111:
-        if (speedo(cn)) {
-            cn->status = 108;
-            face(cn, DX_RIGHT);
-            think(cn);
-        }
-        return;
-
-    // turn down to left-down
-    case 112:
-    case 113:
-    case 114:
-        if (speedo(cn)) {
-            cn->status++;
-        }
-        return;
-    case 115:
-        if (speedo(cn)) {
-            cn->status = 112;
-            face(cn, DX_LEFTDOWN);
-            think(cn);
-        }
-        return;
-
-    // turn left-down to down
-    case 116:
-    case 117:
-    case 118:
-        if (speedo(cn)) {
-            cn->status++;
-        }
-        return;
-    case 119:
-        if (speedo(cn)) {
-            cn->status = 116;
-            face(cn, DX_LEFT);
-            think(cn);
-        }
-        return;
-
-    // turn down to right-down
-    case 120:
-    case 121:
-    case 122:
-        if (speedo(cn)) {
-            cn->status++;
-        }
-        return;
-    case 123:
-        if (speedo(cn)) {
-            cn->status = 120;
-            face(cn, DX_RIGHTDOWN);
-            think(cn);
-        }
-        return;
-
-    // turn right-down to right
-    case 124:
-    case 125:
-    case 126:
-        if (speedo(cn)) {
-            cn->status++;
-        }
-        return;
-    case 127:
-        if (speedo(cn)) {
-            cn->status = 124;
-            face(cn, DX_RIGHT);
-            think(cn);
-        }
-        return;
-
-    // turn left to left-up
-    case 128:
-    case 129:
-    case 130:
-        if (speedo(cn)) {
-            cn->status++;
-        }
-        return;
-    case 131:
-        if (speedo(cn)) {
-            cn->status = 128;
-            face(cn, DX_LEFTUP);
-            think(cn);
-        }
-        return;
-
-    // turn left-up to up
-    case 132:
-    case 133:
-    case 134:
-        if (speedo(cn)) {
-            cn->status++;
-        }
-        return;
-    case 135:
-        if (speedo(cn)) {
-            cn->status = 132;
-            face(cn, DX_UP);
-            think(cn);
-        }
-        return;
-
-    // turn left to left-down
-    case 136:
-    case 137:
-    case 138:
-        if (speedo(cn)) {
-            cn->status++;
-        }
-        return;
-    case 139:
-        if (speedo(cn)) {
-            cn->status = 136;
-            face(cn, DX_LEFTDOWN);
-            think(cn);
-        }
-        return;
-
-    // turn left-down to down
-    case 140:
-    case 141:
-    case 142:
-        if (speedo(cn)) {
-            cn->status++;
-        }
-        return;
-    case 143:
-        if (speedo(cn)) {
-            cn->status = 140;
-            face(cn, DX_DOWN);
-            think(cn);
-        }
-        return;
-
-    // turn right to right-up
-    case 144:
-    case 145:
-    case 146:
-        if (speedo(cn)) {
-            cn->status++;
-        }
-        return;
-    case 147:
-        if (speedo(cn)) {
-            cn->status = 144;
-            face(cn, DX_RIGHTUP);
-            think(cn);
-        }
-        return;
-
-    // turn right-up to right
-    case 148:
-    case 149:
-    case 150:
-        if (speedo(cn)) {
-            cn->status++;
-        }
-        return;
-    case 151:
-        if (speedo(cn)) {
-            cn->status = 148;
-            face(cn, DX_UP);
-            think(cn);
-        }
-        return;
-
-    // turn right to right-down
-    case 152:
-    case 153:
-    case 154:
-        if (speedo(cn)) {
-            cn->status++;
-        }
-        return;
-    case 155:
-        if (speedo(cn)) {
-            cn->status = 152;
-            face(cn, DX_RIGHTDOWN);
-            think(cn);
-        }
-        return;
-
-    // turn right-down to down
-    case 156:
-    case 157:
-    case 158:
-        if (speedo(cn)) {
-            cn->status++;
-        }
-        return;
-    case 159:
-        if (speedo(cn)) {
-            cn->status = 156;
-            face(cn, DX_DOWN);
-            think(cn);
-        }
-        return;
-
-    // misc up
-    case 160:
-    case 161:
-    case 162:
-    case 163:
-    case 164:
-    case 165:
-    case 166:
-        if (speedo(cn)) {
-            cn->status++;
-        }
-        return;
-    case 167:
-        if (speedo(cn)) {
-            cn->status = 160;
-            finish_misc(cn);
-            think(cn);
-        }
-        return;
-
-    // misc down
-    case 168:
-    case 169:
-    case 170:
-    case 171:
-    case 172:
-    case 173:
-    case 174:
-        if (speedo(cn)) {
-            cn->status++;
-        }
-        return;
-    case 175:
-        if (speedo(cn)) {
-            cn->status = 168;
-            finish_misc(cn);
-            think(cn);
-        }
-        return;
-
-    // misc left
-    case 176:
-    case 177:
-    case 178:
-    case 179:
-    case 180:
-    case 181:
-    case 182:
-        if (speedo(cn)) {
-            cn->status++;
-        }
-        return;
-    case 183:
-        if (speedo(cn)) {
-            cn->status = 176;
-            finish_misc(cn);
-            think(cn);
-        }
-        return;
-
-    // misc right
-    case 184:
-    case 185:
-    case 186:
-    case 187:
-    case 188:
-    case 189:
-    case 190:
-        if (speedo(cn)) {
-            cn->status++;
-        }
-        return;
-    case 191:
-        if (speedo(cn)) {
-            cn->status = 184;
-            finish_misc(cn);
-            think(cn);
-        }
-        return;
-
-    default:
+    }
+    const Motion *m = cn->status >= 0 && cn->status < MAXFRAME ? motion_at[cn->status] : nullptr;
+    if (!m) {
         xlog("plr_act (act.cpp): Unknown character status %d for char %d", cn->status, cn.nr());
         cn->status = 0;
         return;
     }
-    /* not reached */
+    if (!speedo(cn)) {
+        return;
+    }
+    if (cn->status != m->last) {
+        cn->status++;
+        return;
+    }
+    cn->status = m->restart;
+    m->end(cn, *m);
+    think(cn);
 }

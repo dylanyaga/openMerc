@@ -2342,3 +2342,57 @@ TEST_CASE("rules: finding a character by name: prefixes, exact names, players be
     MESSAGE("names ", names.size(), ", digest ", d.h);
     CHECK(d.h == 12640339547519785268ULL);
 }
+
+/* relighting around light sources the world has none of: strength 1, and
+   next to the map's edges (remove_lights / add_lights relight a square cut
+   at the edges) */
+TEST_CASE("rules: the map: relighting around weak lights and at the edges")
+{
+    OpenWorld w;
+    srandom(11);
+    Digest d;
+
+    auto fold_area = [&](int x, int y, int r) {
+        for (int yy = max(0, y - r); yy <= min(MAPY - 1, y + r); yy++) {
+            for (int xx = max(0, x - r); xx <= min(MAPX - 1, x + r); xx++) {
+                int m = xx + yy * MAPX;
+                d.add(world.map[m].light);
+                d.add(world.map[m].dlight);
+            }
+        }
+    };
+
+    Item lamp = Item::create(IT_BLANK);
+    REQUIRE(lamp);
+    const int cn = 1;
+    const int at[] = {1, 2, 3, 4, MAPX / 2, MAPX - 5, MAPX - 4, MAPX - 3, MAPX - 2};
+    for (int x : at) {
+        for (int y : at) {
+            for (int v : {1, 2, 50, -1, -2, -50}) { /* negative: lit when active (v < 0) */
+                int m = x + y * MAPX;
+                bool active = v < 0;
+                v = active ? -v : v;
+                unsigned int old_it = world.map[m].it, old_ch = world.map[m].ch;
+                /* a lit item here, unlit or active, and a character with a light next to it */
+                world.map[m].it = lamp.nr();
+                lamp->light[0] = (short)v;
+                lamp->light[1] = (short)v;
+                lamp->active = active;
+                int m2 = (x < MAPX / 2 ? m + 1 : m - 1);
+                unsigned int old_ch2 = world.map[m2].ch;
+                world.map[m2].ch = cn;
+                world.chars[cn].light = (unsigned char)v;
+                game().map.add_lights(x, y);
+                fold_area(x, y, LIGHTDIST + 1);
+                game().map.remove_lights(x, y);
+                fold_area(x, y, LIGHTDIST + 1);
+                world.map[m].it = old_it;
+                world.map[m].ch = old_ch;
+                world.map[m2].ch = old_ch2;
+            }
+        }
+    }
+
+    MESSAGE("edge lights digest ", d.h);
+    CHECK(d.h == 14826249592966779045ULL);
+}

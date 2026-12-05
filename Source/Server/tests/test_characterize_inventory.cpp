@@ -597,6 +597,88 @@ TEST_CASE("rules: the depot: depositing, taking, looking, the rent and the bank'
     CHECK(d.h == 16590012921156881152ULL);
 }
 
+TEST_CASE("rules: the bank: #deposit and #withdraw, amounts at the edges, outside a bank")
+{
+    OpenWorld w;
+    Digest d;
+    Rng r(0xba9c);
+
+    ensure_see_map();
+    game().item_pool.init();
+    srandom(53);
+    std::vector<int> pl = the_players();
+    REQUIRE(!pl.empty());
+    int pa = pl[0];
+    int bank = tile_with(MF_BANK);
+    REQUIRE(bank);
+
+    capture_stderr([&] {
+        Listener la(MAXPLAYER - 1);
+        la.attach(pa);
+        for (int round = 0; round < 600; round++) {
+            struct character &p = world.chars[pa];
+            if (world.map[p.x + p.y * MAPX].ch == (unsigned)pa) {
+                world.map[p.x + p.y * MAPX].ch = 0;
+            }
+            if (r.next(8)) {
+                stand_on(pa, bank);
+            } else {
+                stand(pa, bank % MAPX + 30, bank / MAPX);
+            }
+            p.gold = r.next(4) ? r.range(0, 5000) : r.range(0, 2000000);
+            p.data[CHD_BANK] = r.next(4) ? r.range(0, 5000) : r.range(0, 2000000);
+            /* the amount: exactly what is there, one more, one less, zero, negative, random, huge */
+            int have = r.next(2) ? (int)p.gold : (int)p.data[CHD_BANK];
+            int v;
+            switch (r.next(7)) {
+            case 0:
+                v = have;
+                break;
+            case 1:
+                v = have + 1;
+                break;
+            case 2:
+                v = have - 1;
+                break;
+            case 3:
+                v = 0;
+                break;
+            case 4:
+                v = -r.range(1, 500);
+                break;
+            case 5:
+                v = r.range(0, 6000);
+                break;
+            default:
+                v = r.range(0, 2000000000);
+                break;
+            }
+            int g, s;
+            switch (r.next(3)) {
+            case 0: /* silver only */
+                g = 0;
+                s = v;
+                break;
+            case 1: /* gold and silver */
+                g = v / 100;
+                s = v % 100;
+                break;
+            default: /* silver past 99 */
+                g = v / 200;
+                s = v - 100 * (v / 200);
+                break;
+            }
+            char line[80];
+            snprintf(line, sizeof(line), "#%s %d %d", r.next(2) ? "deposit" : "withdraw", g, s);
+            say(pa, line);
+            d.add(p.gold);
+            d.add(p.data[CHD_BANK]);
+            la.fold(d);
+        }
+    });
+    CHECK(d.h == 15109502443806044837ULL);
+}
+
 TEST_CASE("rules: looking at items: condition, comparing, build mode, gods, tombstones, explorer poles")
 {
     OpenWorld w;

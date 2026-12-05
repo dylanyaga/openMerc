@@ -369,6 +369,38 @@ TEST_CASE("#lower: a negative amount changes nothing")
     CHECK(v(world.chars[litan].points) == v(before.points) - 50);
 }
 
+TEST_CASE("#lookdepot: lists the first and the last depot slot")
+{
+    OpenWorld w;
+    game().item_pool.init();
+    const int god = 1, litan = 1344;
+    struct character &p = world.chars[litan];
+    for (int n = 0; n < MAXDEPOT; n++) {
+        p.depot[n] = 0;
+    }
+    int first = Item::create(IT_HEALPOTION).nr(), last = Item::create(IT_HEALPOTION).nr();
+    REQUIRE(first);
+    REQUIRE(last);
+    p.depot[0] = first;
+    p.depot[MAXDEPOT - 1] = last;
+    Listener ear(MAXPLAYER - 1);
+    ear.attach(god);
+    ear.c.state = LoginState::normal;
+    god_look_depot(Character(god), "1344");
+    std::string t;
+    for (char ch : ear.text()) {
+        if (ch) {
+            t += ch;
+        }
+    }
+    char want[64];
+    snprintf(want, sizeof(want), "%6d: %s\n", first, world.items[first].name);
+    CHECK(t.find(want) != std::string::npos);
+    snprintf(want, sizeof(want), "%6d: %s\n", last, world.items[last].name);
+    CHECK(t.find(want) != std::string::npos);
+    CHECK(t.find("Total : 2 items.\n") != std::string::npos);
+}
+
 TEST_CASE("#iignore: no talk or emotes from that player nearby; #ignore keeps them")
 {
     /* #iignore always claimed to block normal talk too, but its list was

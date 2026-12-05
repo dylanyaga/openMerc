@@ -563,22 +563,7 @@ int GenericBrain::seeattack(Character npc, Character attacker, Character victim)
     return 0;
 }
 
-int GenericBrain::seehit(Character npc, Character attacker, Character victim)
-{
-    if (seeattack(npc, attacker, victim)) {
-        return 1;
-    }
-    if (see(npc, attacker)) {
-        return 1;
-    }
-    if (see(npc, victim)) {
-        return 1;
-    }
-
-    return 0;
-}
-
-int GenericBrain::seemiss(Character npc, Character attacker, Character victim)
+int GenericBrain::seefight(Character npc, Character attacker, Character victim)
 {
     if (seeattack(npc, attacker, victim)) {
         return 1;

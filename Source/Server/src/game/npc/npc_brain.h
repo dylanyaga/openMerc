@@ -102,11 +102,11 @@ class GenericBrain final : public NpcBrain {
     }
     int on_see_hit(Character npc, Character attacker, Character victim) const override
     {
-        return seehit(npc, attacker, victim);
+        return seefight(npc, attacker, victim);
     }
     int on_see_miss(Character npc, Character attacker, Character victim) const override
     {
-        return seemiss(npc, attacker, victim);
+        return seefight(npc, attacker, victim);
     }
     int on_give(Character npc, Character giver, int in, int money) const override
     {
@@ -171,8 +171,8 @@ class GenericBrain final : public NpcBrain {
     static int gotexp(Character npc, int amount);
     static int seekill(Character npc, Character killer, Character victim);
     static int seeattack(Character npc, Character attacker, Character victim);
-    static int seehit(Character npc, Character attacker, Character victim);
-    static int seemiss(Character npc, Character attacker, Character victim);
+    /* it saw attacker hit or miss victim: the same reaction */
+    static int seefight(Character npc, Character attacker, Character victim);
     static int give(Character npc, Character giver, int in, int money);
     static int see(Character npc, Character other);
     static int died(Character npc, Character killer);

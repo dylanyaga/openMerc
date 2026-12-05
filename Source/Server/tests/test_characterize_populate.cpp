@@ -27,29 +27,6 @@
 
 namespace {
 
-void fold_log(Digest &d, const std::string &file)
-{
-    std::string text = read_file(file);
-    size_t pos = 0;
-    int lines = 0;
-    while (pos < text.size()) {
-        size_t end = text.find('\n', pos);
-        if (end == std::string::npos) {
-            end = text.size();
-        }
-        std::string line = text.substr(pos, end - pos);
-        size_t cut = line.find(": "); /* after the time */
-        line = cut == std::string::npos ? line : line.substr(cut + 2);
-        for (char ch : line) {
-            d.add(ch);
-        }
-        d.add('\n');
-        lines++;
-        pos = end + 1;
-    }
-    d.add(lines);
-}
-
 template <typename T> void fold_records(Digest &d, const Records<T> &r)
 {
     fold_bytes(d, r.data(), r.count() * sizeof(T));

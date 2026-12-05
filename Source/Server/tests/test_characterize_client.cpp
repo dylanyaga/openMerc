@@ -37,26 +37,6 @@ void lift(int cn)
     }
 }
 
-void fold_log_lines(Digest &d, const std::string &file)
-{
-    std::string text = read_file(file);
-    size_t pos = 0;
-    while (pos < text.size()) {
-        size_t end = text.find('\n', pos);
-        if (end == std::string::npos) {
-            end = text.size();
-        }
-        std::string line = text.substr(pos, end - pos);
-        size_t cut = line.find(": "); /* after the time */
-        line = cut == std::string::npos ? line : line.substr(cut + 2);
-        for (char ch : line) {
-            d.add(ch);
-        }
-        d.add('\n');
-        pos = end + 1;
-    }
-}
-
 const unsigned char commands[] = {CL_EMPTY,
                                   CL_PERF_REPORT,
                                   CL_CMD_MOVE,

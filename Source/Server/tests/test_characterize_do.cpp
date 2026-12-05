@@ -43,25 +43,6 @@ void lift(int cn)
 }
 
 /* the log's lines without their time stamps */
-void fold_log(Digest &d, const std::string &file)
-{
-    std::string text = read_file(file);
-    size_t at = 0;
-    while (at < text.size()) {
-        size_t end = text.find('\n', at);
-        if (end == std::string::npos) {
-            end = text.size();
-        }
-        std::string line = text.substr(at, end - at);
-        size_t colon = line.find(": ");
-        line = colon == std::string::npos ? line : line.substr(colon + 2);
-        for (char ch : line) {
-            d.add(ch);
-        }
-        d.add('\n');
-        at = end + 1;
-    }
-}
 
 /* a lit stretch of open ground well inside the map with nobody near */
 int quiet_spot(void)
@@ -180,7 +161,7 @@ template <class F> void in_scene(Digest &d, int seed, F f)
         f(s);
         s.restore();
     }
-    fold_log(d, s.log_file);
+    fold_log_lines(d, s.log_file);
 }
 
 } // namespace

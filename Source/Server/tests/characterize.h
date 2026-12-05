@@ -10,6 +10,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include <string>
 #include <vector>
 
 #include "app/game.h"
@@ -280,6 +281,37 @@ inline std::vector<int> the_players(void)
 inline void fold_char(Digest &d, int cn)
 {
     fold_bytes(d, &world.chars[cn], sizeof(world.chars[cn]));
+}
+
+/* the log lines in file, each without its time (up to the first ": ");
+   returns how many there were */
+inline int fold_log_lines(Digest &d, const std::string &file)
+{
+    std::string text = read_file(file);
+    size_t pos = 0;
+    int lines = 0;
+    while (pos < text.size()) {
+        size_t end = text.find('\n', pos);
+        if (end == std::string::npos) {
+            end = text.size();
+        }
+        std::string line = text.substr(pos, end - pos);
+        size_t cut = line.find(": "); /* after the time */
+        line = cut == std::string::npos ? line : line.substr(cut + 2);
+        for (char ch : line) {
+            d.add(ch);
+        }
+        d.add('\n');
+        lines++;
+        pos = end + 1;
+    }
+    return lines;
+}
+
+/* the same, then the number of lines */
+inline void fold_log(Digest &d, const std::string &file)
+{
+    d.add(fold_log_lines(d, file));
 }
 
 #endif

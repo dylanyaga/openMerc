@@ -23,6 +23,7 @@
 #include "game/effect_kind.h"
 #include "game/god/god.h"
 #include "game/skills/spell_steps.h"
+#include "game/npc/frust.h"
 
 /*
    DATA 0-9 is for exclusive drivers as MERCHANT
@@ -105,42 +106,6 @@
 // ***************************************
 // *         Helper Routines             *
 // ***************************************
-
-int GenericBrain::frust_x_off(int f)
-{
-    switch (f % 5) {
-    case 0:
-        return 0;
-    case 1:
-        return 1;
-    case 2:
-        return -1;
-    case 3:
-        return 2;
-    case 4:
-        return -2;
-    default:
-        return 0;
-    }
-}
-
-int GenericBrain::frust_y_off(int f)
-{
-    switch ((f / 5) % 5) {
-    case 0:
-        return 0;
-    case 1:
-        return 1;
-    case 2:
-        return -1;
-    case 3:
-        return 2;
-    case 4:
-        return -2;
-    default:
-        return 0;
-    }
-}
 
 int Character::distance_to(Character co) const
 {
@@ -1974,8 +1939,8 @@ int GenericBrain::answer_shout(Character npc)
     // did someone call help? - high prio
     if (npc.data(NPD_SHOUTTIME) && npc.data(NPD_SHOUTTIME) + minutes(2) > globals()->ticker && npc.data(NPD_SHOUTPOS)) {
         m = npc.data(NPD_SHOUTPOS);
-        npc->goto_x = m % MAPX + frust_x_off(globals()->ticker);
-        npc->goto_y = m / MAPX + frust_y_off(globals()->ticker);
+        npc->goto_x = m % MAPX + FrustX().off(globals()->ticker);
+        npc->goto_y = m / MAPX + FrustY().off(globals()->ticker);
         npc.set_data(NPD_JOBPRIO, 2);
         return 1;
     }
@@ -1991,8 +1956,8 @@ int GenericBrain::seek_enemy(Character npc)
     // go to last known enemy position and stay there for up to 30 seconds
     if (npc.data(NPD_ENEMYPOSTIME) && npc.data(NPD_ENEMYPOSTIME) + seconds(30) > globals()->ticker) {
         m = npc.data(NPD_ENEMYPOS);
-        npc->goto_x = m % MAPX + frust_x_off(npc.data(NPD_FRUST));
-        npc->goto_y = m / MAPX + frust_y_off(npc.data(NPD_FRUST));
+        npc->goto_x = m % MAPX + FrustX().off(npc.data(NPD_FRUST));
+        npc->goto_y = m / MAPX + FrustY().off(npc.data(NPD_FRUST));
         return 1;
     }
 
@@ -2076,8 +2041,8 @@ int GenericBrain::patrol(Character npc)
         }
 
         m = npc.data(n);
-        x = m % MAPX + frust_x_off(npc.data(NPD_FRUST));
-        y = m / MAPX + frust_y_off(npc.data(NPD_FRUST));
+        x = m % MAPX + FrustX().off(npc.data(NPD_FRUST));
+        y = m / MAPX + FrustY().off(npc.data(NPD_FRUST));
         if (npc.data(NPD_FRUST) > 20 || abs(npc->x - x) + abs(npc->y - y) < 4) {
             if (npc.data(NPD_FRUST) <= 20) {
                 if (npc.data(NPD_PATROLREST)) {
@@ -2195,8 +2160,8 @@ int GenericBrain::go_to_rest(Character npc)
     if (npc.data(NPD_RESTPOS)) // resting position, lowest prio
     {
         m = npc.data(NPD_RESTPOS);
-        x = m % MAPX + frust_x_off(npc.data(NPD_FRUST));
-        y = m / MAPX + frust_y_off(npc.data(NPD_FRUST));
+        x = m % MAPX + FrustX().off(npc.data(NPD_FRUST));
+        y = m / MAPX + FrustY().off(npc.data(NPD_FRUST));
 
         npc.set_data(NPD_JOBPRIO, 0);
         if (npc->x != x || npc->y != y) {

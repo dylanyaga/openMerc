@@ -6,6 +6,7 @@
 #include "core/server.h"
 #include "core/entity.h"
 #include "game/npc/npc_brain.h"
+#include "game/npc/frust.h"
 
 TEST_CASE("npc brains: one per NSP_ number, the generic one for none, one that logs for the rest")
 {
@@ -33,4 +34,16 @@ TEST_CASE("npc sights: the two city guards have one, the property-only sub-drive
     CHECK(npc_sight(NSS_NONE) == nullptr);
     CHECK(npc_sight(6) == nullptr);
     CHECK(npc_sight(-1) == nullptr);
+}
+
+TEST_CASE("npc frustration: the offsets around the goal by the counter's base-5 digits")
+{
+    /* the old get_frust_x_off/get_frust_y_off: f % 5 and (f / 5) % 5 read as 0, 1, -1, 2, -2 */
+    static const int table[5] = {0, 1, -1, 2, -2};
+    for (int f = -30; f < 200; f++) {
+        INFO("f = ", f);
+        int dx = f % 5, dy = (f / 5) % 5;
+        CHECK(FrustX().off(f) == (dx >= 0 ? table[dx] : 0));
+        CHECK(FrustY().off(f) == (dy >= 0 ? table[dy] : 0));
+    }
 }

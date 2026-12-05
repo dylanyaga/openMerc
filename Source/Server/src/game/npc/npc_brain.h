@@ -179,13 +179,10 @@ class GenericBrain final : public NpcBrain {
     static int shout(Character npc, Character shouter, int code, int x, int y);
     static int hitme(Character npc, Character other);
 
-    /* helpers only the generic brain uses (were get_frust_*_off,
-       npc_can_spell, npc_quaff_potion, shiva_activate_candle,
+    /* helpers only the generic brain uses (were npc_can_spell, npc_quaff_potion, shiva_activate_candle,
        npc_check_placement, npc_can_wear_item, npc_item_value,
        npc_want_item, npc_equip_item, npc_loot_grave,
        npc_already_searched_grave, npc_add_searched_grave, npc_grave_logic) */
-    static int frust_x_off(int f);
-    static int frust_y_off(int f);
     static int can_spell(Character caster, Character target, int spell);
     static int quaff_potion(Character npc, int itemp, int stemp);
     static int relight_candle(Character npc, int in);

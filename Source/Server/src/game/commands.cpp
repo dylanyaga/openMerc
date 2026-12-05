@@ -253,33 +253,106 @@ void do_create_note(Character cn, char *text)
     return;
 }
 
-void do_deposit(Character cn, int g, int s)
+/* #deposit, #withdraw: money between the hand and the bank account, said in a bank */
+class BankTransfer {
+  public:
+    void run(Character cn, int g, int s) const;
+
+  protected:
+    ~BankTransfer() = default;
+    /* the answers outside a bank, to a negative amount, to more than there is */
+    virtual const char *where_text() const = 0;
+    virtual const char *negative_text() const = 0;
+    virtual const char *short_text() const = 0;
+    /* "deposited": the answer's verb */
+    virtual const char *verb() const = 0;
+    /* the money there is to move */
+    virtual int available(Character cn) const = 0;
+    virtual void move(Character cn, int v) const = 0;
+};
+
+void BankTransfer::run(Character cn, int g, int s) const
 {
     int m, v;
 
     m = XY2M(cn->x, cn->y);
     if (!(Tile(m)->flags & MF_BANK)) {
-        cn.log(0, "Sorry, deposit works only in banks.\n");
+        cn.log(0, "%s", where_text());
         return;
     }
     v = 100 * g + s;
     // DB: very large numbers map to negative signed integers - so this might be confusing as well
     if (v < 0) {
-        cn.log(0, "If you want to withdraw money, then say so!\n");
+        cn.log(0, "%s", negative_text());
         return;
     }
-    if (v > cn->gold) {
-        cn.log(0, "Sorry, you don't have that much money.\n");
+    if (v > available(cn)) {
+        cn.log(0, "%s", short_text());
         return;
     }
-    cn->gold -= v;
-    cn->data[CHD_BANK] += v;
+    move(cn, v);
 
     cn.update();
 
-    cn.log(1, "You deposited %dG %dS; your new balance is %dG %dS.\n", v / 100, v % 100, cn->data[CHD_BANK] / 100,
+    cn.log(1, "You %s %dG %dS; your new balance is %dG %dS.\n", verb(), v / 100, v % 100, cn->data[CHD_BANK] / 100,
            cn->data[CHD_BANK] % 100);
 }
+
+class Deposit final : public BankTransfer {
+    const char *where_text() const override
+    {
+        return "Sorry, deposit works only in banks.\n";
+    }
+    const char *negative_text() const override
+    {
+        return "If you want to withdraw money, then say so!\n";
+    }
+    const char *short_text() const override
+    {
+        return "Sorry, you don't have that much money.\n";
+    }
+    const char *verb() const override
+    {
+        return "deposited";
+    }
+    int available(Character cn) const override
+    {
+        return cn->gold;
+    }
+    void move(Character cn, int v) const override
+    {
+        cn->gold -= v;
+        cn->data[CHD_BANK] += v;
+    }
+};
+
+class Withdraw final : public BankTransfer {
+    const char *where_text() const override
+    {
+        return "Sorry, withdraw works only in banks.\n";
+    }
+    const char *negative_text() const override
+    {
+        return "If you want to deposit money, then say so!\n";
+    }
+    const char *short_text() const override
+    {
+        return "Sorry, you don't have that much money in the bank.\n";
+    }
+    const char *verb() const override
+    {
+        return "withdraw";
+    }
+    int available(Character cn) const override
+    {
+        return cn->data[CHD_BANK];
+    }
+    void move(Character cn, int v) const override
+    {
+        cn->gold += v;
+        cn->data[CHD_BANK] -= v;
+    }
+};
 
 void do_depot(Character cn)
 {
@@ -927,34 +1000,6 @@ void do_tell(Character cn, char *con, char *text)
     }
 }
 
-void do_withdraw(Character cn, int g, int s)
-{
-    int m, v;
-
-    m = XY2M(cn->x, cn->y);
-    if (!(Tile(m)->flags & MF_BANK)) {
-        cn.log(0, "Sorry, withdraw works only in banks.\n");
-        return;
-    }
-    v = 100 * g + s;
-
-    if (v < 0) {
-        cn.log(0, "If you want to deposit money, then say so!\n");
-        return;
-    }
-    if (v > cn->data[CHD_BANK] || v < 0) {
-        cn.log(0, "Sorry, you don't have that much money in the bank.\n");
-        return;
-    }
-    cn->gold += v;
-    cn->data[CHD_BANK] -= v;
-
-    cn.update();
-
-    cn.log(1, "You withdraw %dG %dS; your new balance is %dG %dS.\n", v / 100, v % 100, cn->data[CHD_BANK] / 100,
-           cn->data[CHD_BANK] % 100);
-}
-
 /* ---- the handlers, one per table entry ---- */
 
 static void cmd_afk(Character c, CommandArgs &a)
@@ -1056,7 +1101,7 @@ static void cmd_deposit(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    do_deposit(Character(cn), atoi(arg[1]), atoi(arg[2]));
+    Deposit().run(Character(cn), atoi(arg[1]), atoi(arg[2]));
 }
 
 static void cmd_depot(Character c, CommandArgs &a)
@@ -1797,7 +1842,7 @@ static void cmd_withdraw(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    do_withdraw(Character(cn), atoi(arg[1]), atoi(arg[2]));
+    Withdraw().run(Character(cn), atoi(arg[1]), atoi(arg[2]));
 }
 
 static void cmd_write(Character c, CommandArgs &a)

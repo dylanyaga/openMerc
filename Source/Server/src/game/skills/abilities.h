@@ -30,5 +30,10 @@ extern const Ability &ghost_spell;
 /* skills.cpp */
 extern const Ability &repair_skill;
 extern const Ability &warcry_skill;
+extern const Ability &lock_skill;
+extern const Ability &immunity_skill;
+extern const Ability &still_skill;
+extern const Ability &fighting_skill;
+extern const Ability &casting_skill;
 
 #endif

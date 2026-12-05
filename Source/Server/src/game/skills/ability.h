@@ -15,7 +15,8 @@
  * BuffSpell: one cast() putting a spell item on the target; Heal),
  * spells_hostile.cpp (HostileSpell: the shared steps; AfflictionSpell: one
  * use() and cast() for Curse and Stun; Blast with its own use()),
- * spells_other.cpp (the one-offs), skills.cpp (Repair, Warcry); their steps
+ * spells_other.cpp (the one-offs), skills.cpp (Repair, Warcry, the passive
+ * skills: each overrides note()); their steps
  * (mana, focus, exhaustion, power) in spell_steps.h. In a family, each
  * spell's class says what differs by overriding the base's virtual methods.
  *
@@ -58,18 +59,11 @@ class Skill : public Ability {
     }
 };
 
-class PassiveSkill final : public Skill {
+class PassiveSkill : public Skill {
   public:
-    constexpr explicit PassiveSkill(const char *note) : note_(note)
-    {}
-    void use(Character c) const override; /* tells c the note */
-    const char *note() const
-    {
-        return note_;
-    }
-
-  private:
-    const char *note_;
+    void use(Character c) const final; /* tells c the note */
+    /* what using it tells the player */
+    virtual const char *note() const = 0;
 };
 
 /* nullptr: this skill can't be used directly */

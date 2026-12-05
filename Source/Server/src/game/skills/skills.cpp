@@ -203,15 +203,69 @@ void WarcrySkill::use(Character c) const
 
 void PassiveSkill::use(Character c) const
 {
-    c.log(0, "%s", note_);
+    c.log(0, "%s", note());
 }
 
 namespace {
 
+/* the passive skills, by when they work */
+class LockSkill final : public PassiveSkill {
+  public:
+    const char *note() const override
+    {
+        return "You cannot use this skill directly. Hold a lock-pick under your mouse cursor and click on the door.\n";
+    }
+};
+
+class ImmunitySkill final : public PassiveSkill {
+  public:
+    const char *note() const override
+    {
+        return "You use this skill automatically when someone casts evil spells on you.\n";
+    }
+};
+
+/* Regenerate, Rest, Meditate */
+class StillSkill final : public PassiveSkill {
+  public:
+    const char *note() const override
+    {
+        return "You use this skill automatically when you stand still.\n";
+    }
+};
+
+/* the weapon skills and Surround Hit */
+class FightingSkill final : public PassiveSkill {
+  public:
+    const char *note() const override
+    {
+        return "You use this skill automatically when you fight.\n";
+    }
+};
+
+/* Concentrate */
+class CastingSkill final : public PassiveSkill {
+  public:
+    const char *note() const override
+    {
+        return "You use this skill automatically when you cast spells.\n";
+    }
+};
+
 const RepairSkill repair{};
 const WarcrySkill warcry{};
+const LockSkill lock{};
+const ImmunitySkill immunity{};
+const StillSkill still{};
+const FightingSkill fighting{};
+const CastingSkill casting{};
 
 } // namespace
 
 const Ability &repair_skill = repair;
 const Ability &warcry_skill = warcry;
+const Ability &lock_skill = lock;
+const Ability &immunity_skill = immunity;
+const Ability &still_skill = still;
+const Ability &fighting_skill = fighting;
+const Ability &casting_skill = casting;

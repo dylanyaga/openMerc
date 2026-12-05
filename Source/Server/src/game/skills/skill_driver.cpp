@@ -262,46 +262,21 @@ int Spell::cast(Character caster, Character target, int power) const
 
 namespace {
 
-const PassiveSkill lock{
-        "You cannot use this skill directly. Hold a lock-pick under your mouse cursor and click on the door.\n"};
-const PassiveSkill immunity{"You use this skill automatically when someone casts evil spells on you.\n"};
-const PassiveSkill when_still{"You use this skill automatically when you stand still.\n"};
-const PassiveSkill when_fighting{"You use this skill automatically when you fight.\n"};
-const PassiveSkill when_casting{"You use this skill automatically when you cast spells.\n"};
-
 struct AbilityRow {
     int nr;
     const Ability *ability;
 };
 
 const AbilityRow ability_rows[] = {
-        {SK_LIGHT, &light_spell},
-        {SK_PROTECT, &protect_spell},
-        {SK_ENHANCE, &enhance_spell},
-        {SK_BLESS, &bless_spell},
-        {SK_CURSE, &curse_spell},
-        {SK_IDENT, &identify_spell},
-        {SK_BLAST, &blast_spell},
-        {SK_REPAIR, &repair_skill},
-        {SK_LOCK, &lock},
-        {SK_RECALL, &recall_spell},
-        {SK_STUN, &stun_spell},
-        {SK_DISPEL, &dispel_spell},
-        {SK_WIMPY, &wimpy_spell},
-        {SK_HEAL, &heal_spell},
-        {SK_GHOST, &ghost_spell},
-        {SK_MSHIELD, &magic_shield_spell},
-        {SK_IMMUN, &immunity},
-        {SK_REGEN, &when_still},
-        {SK_REST, &when_still},
-        {SK_MEDIT, &when_still},
-        {SK_DAGGER, &when_fighting},
-        {SK_SWORD, &when_fighting},
-        {SK_AXE, &when_fighting},
-        {SK_STAFF, &when_fighting},
-        {SK_TWOHAND, &when_fighting},
-        {SK_SURROUND, &when_fighting},
-        {SK_CONCEN, &when_casting},
+        {SK_LIGHT, &light_spell},          {SK_PROTECT, &protect_spell},   {SK_ENHANCE, &enhance_spell},
+        {SK_BLESS, &bless_spell},          {SK_CURSE, &curse_spell},       {SK_IDENT, &identify_spell},
+        {SK_BLAST, &blast_spell},          {SK_REPAIR, &repair_skill},     {SK_LOCK, &lock_skill},
+        {SK_RECALL, &recall_spell},        {SK_STUN, &stun_spell},         {SK_DISPEL, &dispel_spell},
+        {SK_WIMPY, &wimpy_spell},          {SK_HEAL, &heal_spell},         {SK_GHOST, &ghost_spell},
+        {SK_MSHIELD, &magic_shield_spell}, {SK_IMMUN, &immunity_skill},    {SK_REGEN, &still_skill},
+        {SK_REST, &still_skill},           {SK_MEDIT, &still_skill},       {SK_DAGGER, &fighting_skill},
+        {SK_SWORD, &fighting_skill},       {SK_AXE, &fighting_skill},      {SK_STAFF, &fighting_skill},
+        {SK_TWOHAND, &fighting_skill},     {SK_SURROUND, &fighting_skill}, {SK_CONCEN, &casting_skill},
         {SK_WARCRY, &warcry_skill},
 };
 

@@ -64,6 +64,14 @@ class Map {
     /* an NT_ note to every character within 12 tiles (was do_area_notify) */
     void area_notify(Character skip1, Character skip2, int xs, int ys, int type, int dat1, int dat2, int dat3,
                      int dat4) const;
+    /* the area notes by type, around who acts (NpcBrain's on_see* and
+       on_hit_me say what each means; messages.cpp) */
+    void notice_see(Character who) const;
+    void notice_see_hit(Character attacker, Character victim) const;
+    void notice_see_miss(Character attacker, Character victim) const;
+    void notice_see_kill(Character killer, Character victim) const;
+    /* who set off something at x, y that the NPCs around it guard */
+    void notice_hit_me(Character who, int x, int y) const;
 
   private:
     static void add_light_at(int x, int y, int v);

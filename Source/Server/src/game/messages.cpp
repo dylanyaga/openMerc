@@ -144,8 +144,9 @@ void Character::notify(int type, int dat1, int dat2, int dat3, int dat4) const
 // use this one sparingly! It uses quite a bit of computation time!
 /* This routine finds the 3 closest NPCs to the one doing the shouting,
    so that they can come to the shouter's rescue or something. */
-void Character::call_for_help(int type, int dat1, int dat2, int dat3, int dat4) const
+void Character::call_for_help() const
 {
+    const int type = NT_SHOUT, dat1 = nr(), dat2 = data(NPD_SHOUTCODE), dat3 = x(), dat4 = y();
     int dist;
     int best[3] = {99, 99, 99};
     Character bestn[3];
@@ -378,6 +379,27 @@ void Map::area_notify(Character skip1, Character skip2, int xs, int ys, int type
         }
     }
     game().profiler.stop(5, prof);
+}
+
+void Map::notice_see(Character who) const
+{
+    area_notify(who, Character(), who->x, who->y, NT_SEE, who.nr(), 0, 0, 0);
+}
+void Map::notice_see_hit(Character attacker, Character victim) const
+{
+    area_notify(attacker, victim, attacker->x, attacker->y, NT_SEEHIT, attacker.nr(), victim.nr(), 0, 0);
+}
+void Map::notice_see_miss(Character attacker, Character victim) const
+{
+    area_notify(attacker, victim, attacker->x, attacker->y, NT_SEEMISS, attacker.nr(), victim.nr(), 0, 0);
+}
+void Map::notice_see_kill(Character killer, Character victim) const
+{
+    area_notify(killer, victim, killer->x, killer->y, NT_SEEKILL, killer.nr(), victim.nr(), 0, 0);
+}
+void Map::notice_hit_me(Character who, int x, int y) const
+{
+    area_notify(who, Character(), x, y, NT_HITME, who.nr(), 0, 0, 0);
 }
 
 /* ---- groups, wherever they are ---- */

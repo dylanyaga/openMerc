@@ -302,13 +302,47 @@ class Character {
        reacts, else it fights back when hit or missed (was do_notify_char
        and driver_msg) */
     void notify(int type, int dat1, int dat2, int dat3, int dat4) const;
+    /* the notes by type (NpcBrain's on_* handlers say what each means) */
+    void notice_got_hit(Character attacker, int damage) const
+    {
+        notify(NT_GOTHIT, attacker.nr(), damage, 0, 0);
+    }
+    void notice_got_miss(Character attacker) const
+    {
+        notify(NT_GOTMISS, attacker.nr(), 0, 0, 0);
+    }
+    void notice_did_hit(Character victim, int damage) const
+    {
+        notify(NT_DIDHIT, victim.nr(), damage, 0, 0);
+    }
+    void notice_did_miss(Character victim) const
+    {
+        notify(NT_DIDMISS, victim.nr(), 0, 0, 0);
+    }
+    void notice_did_kill(Character victim) const
+    {
+        notify(NT_DIDKILL, victim.nr(), 0, 0, 0);
+    }
+    void notice_got_exp(int exp) const
+    {
+        notify(NT_GOTEXP, exp, 0, 0, 0);
+    }
+    void notice_give(Character giver, int in, int money) const
+    {
+        notify(NT_GIVE, giver.nr(), in, money, 0);
+    }
+    void notice_died(Character killer) const
+    {
+        notify(NT_DIED, killer.nr(), 0, 0, 0);
+    }
     /* an NPC hears speaker say text and may answer (game/npc/conversation.cpp,
        class Conversation; was npc_hear) */
     void hear(Character speaker, const char *text) const;
-    /* an NPC calls for help with its NPD_SHOUTCODE: to the three nearest
-	   NPCs with that NPD_HELPCODE when the code is 3, else to all of them
-	   (was do_npc_shout; costly: it looks at every character) */
-    void call_for_help(int type, int dat1, int dat2, int dat3, int dat4) const;
+    /* an NPC calls for help with its NPD_SHOUTCODE (an NT_SHOUT note with
+	   the code and where it stands): to the three nearest NPCs with that
+	   NPD_HELPCODE when the code is 3, else to all of them (was
+	   do_npc_shout; costly: it looks at every character) */
+    void call_for_help() const;
 
     /* saying and other things players do by command (game/do.cpp) */
     /* say text aloud: the say count, the creator password, Skua!/Purple!,

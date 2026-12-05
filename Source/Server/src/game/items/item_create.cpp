@@ -59,7 +59,7 @@ int CreateItemKind::use(Character c, Item it) const
     }
 
     if (it->driver == IDR_ATTACKTRIGGER) {
-        game().map.area_notify(c, Character(), it->x, it->y, NT_HITME, c.nr(), 0, 0, 0);
+        game().map.notice_hit_me(c, it->x, it->y);
     }
 
     return 1;

@@ -1463,7 +1463,7 @@ void Conversation::answer_attack(Character npc, Character speaker, const char *t
             npc.set_data(CHD_ENEMY1ST, idx);
             npc.speak("Yes %s, I will kill %s!", speaker->name, Character(bestn)->reference);
             //                      Character(cn).speak(Character(cn)->text[1], Character(bestn)->name);
-            Character(bestn).notify(NT_GOTMISS, speaker.nr(), 0, 0, 0);
+            Character(bestn).notice_got_miss(speaker);
         }
     }
 }

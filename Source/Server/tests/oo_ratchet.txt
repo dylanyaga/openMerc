@@ -33,6 +33,8 @@ src/game/items/item_step.cpp static 1
 src/game/items/item_step.cpp loops 3
 src/game/items/item_tick.cpp loops 5
 src/game/look.cpp loops 3
+src/game/map.h notify 1
+src/game/messages.cpp notify 5
 src/game/npc/driver.cpp static 1
 src/game/npc/driver.cpp loops 4
 src/game/npc/driver.cpp fx 1

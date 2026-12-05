@@ -54,7 +54,7 @@ void Character::give_held_to(Character co) const
             chlog(cn.nr(), "Gives %s (%d) %dG %dS", co->name, co.nr(), tmp / 100, tmp % 100);
         }
 
-        co.notify(NT_GIVE, cn.nr(), 0, tmp, 0);
+        co.notice_give(cn, 0, tmp);
 
         cn->citem = 0;
 
@@ -105,7 +105,7 @@ void Character::give_held_to(Character co) const
 
         cn.log(1, "You give %s to %s.\n", Item(in)->name, co->name);
     }
-    co.notify(NT_GIVE, cn.nr(), in, 0, 0);
+    co.notice_give(cn, in, 0);
 }
 
 int Item::value() const

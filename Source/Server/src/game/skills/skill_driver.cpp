@@ -1020,9 +1020,9 @@ int CurseSpell::cast(Character c, Character target, int power) const
     }
     c.log(1, "%s was cursed.\n", target->name);
     if (!Character(target.nr()).is_ignoring_spells()) {
-        target.notify(NT_GOTHIT, c.nr(), 0, 0, 0);
+        target.notice_got_hit(c, 0);
     }
-    c.notify(NT_DIDHIT, target.nr(), 0, 0, 0);
+    c.notice_did_hit(target, 0);
     target.hear(c.sound_of(SND_HOSTILE_SPELL));
     c.hear(c.sound_of(SND_CAST));
     chlog(c.nr(), "Cast Curse on %s", target->name);
@@ -1071,7 +1071,7 @@ void CurseSpell::use(Character c) const
         if (c != target && target->skill[SK_SENSE][ST_TOTAL] > c->skill[SK_CURSE][ST_TOTAL] + 5) {
             target.log(0, "%s tried to cast curse on you but failed.\n", c->reference);
             if (!target.is_ignoring_spells()) {
-                target.notify(NT_GOTMISS, c.nr(), 0, 0, 0);
+                target.notice_got_miss(c);
             }
         }
         return;
@@ -1133,7 +1133,7 @@ int WarcrySkill::frighten(Character c, Character target, int power) const
     }
 
     if (!target.is_ignoring_spells()) {
-        target.notify(NT_GOTHIT, c.nr(), 0, 0, 0);
+        target.notice_got_hit(c, 0);
     }
 
     Item stun = Item::create(IT_BLANK);
@@ -1422,7 +1422,7 @@ void BlastSpell::use(Character c) const
         if (c != target && target->skill[SK_SENSE][ST_TOTAL] > c->skill[SK_BLAST][ST_TOTAL] + 5) {
             target.log(0, "%s tried to cast blast on you but failed.\n", c->reference);
             if (!target.is_ignoring_spells()) {
-                target.notify(NT_GOTMISS, c.nr(), 0, 0, 0);
+                target.notice_got_miss(c);
             }
         }
         return;
@@ -1593,9 +1593,9 @@ int StunSpell::cast(Character c, Character target, int power) const
     }
     c.log(1, "%s was stunned.\n", target->reference);
     if (!Character(target.nr()).is_ignoring_spells()) {
-        target.notify(NT_GOTHIT, c.nr(), 0, 0, 0);
+        target.notice_got_hit(c, 0);
     }
-    c.notify(NT_DIDHIT, target.nr(), 0, 0, 0);
+    c.notice_did_hit(target, 0);
     target.hear(c.sound_of(SND_HOSTILE_SPELL));
     c.hear(c.sound_of(SND_CAST));
     chlog(c.nr(), "Cast Stun on %s", target->name);
@@ -1649,7 +1649,7 @@ void StunSpell::use(Character c) const
         if (c != target && target->skill[SK_SENSE][ST_TOTAL] > c->skill[SK_STUN][ST_TOTAL] + 5) {
             target.log(0, "%s tried to cast stun on you but failed.\n", c->reference);
             if (!target.is_ignoring_spells()) {
-                target.notify(NT_GOTMISS, c.nr(), 0, 0, 0);
+                target.notice_got_miss(c);
             }
         }
         return;
@@ -1791,9 +1791,9 @@ void DispelSpell::use(Character c) const
         c.log(1, "Removed %s from %s.\n", gone->name, other->name);
         if (gone->temp != SK_CURSE && !other.is_player()) {
             if (!other.is_ignoring_spells()) {
-                other.notify(NT_GOTHIT, c.nr(), 0, 0, 0);
+                other.notice_got_hit(c, 0);
             }
-            c.notify(NT_DIDHIT, other.nr(), 0, 0, 0);
+            c.notice_did_hit(other, 0);
         }
         other.hear(c.sound_of(SND_CAST));
         c.hear(c.sound_of(SND_CAST));
@@ -1868,7 +1868,7 @@ void GhostSpell::use(Character c) const
         if (target && c != target && target->skill[SK_SENSE][ST_TOTAL] > c->skill[SK_GHOST][ST_TOTAL] + 5) {
             target.log(0, "%s tried to cast ghost companion on you but failed.\n", c->reference);
             if (!target.is_ignoring_spells()) {
-                target.notify(NT_GOTMISS, c.nr(), 0, 0, 0);
+                target.notice_got_miss(c);
             }
         }
         return;
@@ -1883,9 +1883,9 @@ void GhostSpell::use(Character c) const
 
     if (target) {
         if (!target.is_ignoring_spells()) {
-            target.notify(NT_GOTHIT, c.nr(), 0, 0, 0);
+            target.notice_got_hit(c, 0);
         }
-        c.notify(NT_DIDHIT, target.nr(), 0, 0, 0);
+        c.notice_did_hit(target, 0);
     }
 
     if (c.is_player()) {

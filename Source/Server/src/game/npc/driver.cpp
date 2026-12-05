@@ -331,7 +331,7 @@ int GenericBrain::gotattack(Character npc, Character attacker, int dam)
             npc.set_data(NPD_SHOUTPOS, 0);
             npc.set_data(NPD_SHOUTTIME, globals()->ticker);
             npc.say_text(4, attacker->name);
-            npc.call_for_help(NT_SHOUT, npc.nr(), npc.data(NPD_SHOUTCODE), npc->x, npc->y);
+            npc.call_for_help();
         }
     }
 
@@ -712,7 +712,7 @@ int CityGuardSight::see(Character npc, Character other) const
             npc.set_data(NPD_SHOUTPOS, 0);
             npc.set_data(NPD_SHOUTTIME, globals()->ticker);
             npc.say_text(4, other->name);
-            npc.call_for_help(NT_SHOUT, npc.nr(), npc.data(NPD_SHOUTCODE), npc->x, npc->y);
+            npc.call_for_help();
 
             // shout for players too
             for (Character co : Character::all()) {

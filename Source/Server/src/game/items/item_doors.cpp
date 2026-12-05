@@ -143,7 +143,7 @@ int DoorKind::use(Character c, Item door) const
     }
     game().visibility.reset_go(x, y);
     game().map.add_lights(x, y);
-    game().map.area_notify(c, Character(), c->x, c->y, NT_SEE, c.nr(), 0, 0, 0);
+    game().map.notice_see(c);
 
     return 1;
 }

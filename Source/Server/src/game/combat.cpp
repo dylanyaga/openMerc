@@ -256,7 +256,7 @@ void Character::die(Character cn) const
     int n, in, m, tmp, wimp, cc = 0, fn, r1, r2;
     unsigned long long mf;
 
-    co.notify(NT_DIED, cn.nr(), 0, 0, 0);
+    co.notice_died(cn);
 
     if (cn) {
         chlog(cn.nr(), "Killed %s (%d)", co->name, co.nr());
@@ -372,7 +372,7 @@ void Character::die(Character cn) const
             Character(cc)->luck += tmp;
             chlog(cc, "Reduced luck by %d to %d for killing %s (%d, t=%d)", tmp, cn->luck, co->name, co.nr(), co->temp);
         }
-        game().map.area_notify(Character(cc), co, Character(cc)->x, Character(cc)->y, NT_SEEHIT, cc, co.nr(), 0, 0);
+        game().map.notice_see_hit(Character(cc), co);
     }
 
     if (co.is_player()) {
@@ -833,7 +833,7 @@ void Character::give_exp(int p, int gflag, int rank) const
             cn.log(1, "You get %d experience points.\n", p);
 
             cn.log(1, "Experience until next rank: %d\n", Ranks::to_next(cn->points_tot));
-            cn.notify(NT_GOTEXP, p, 0, 0, 0);
+            cn.notice_got_exp(p);
             chlog(cn.nr(), "Gets %d EXP", p);
             cn.update();
             cn.check_new_level();
@@ -920,9 +920,9 @@ int Character::hurt(Character cn, int dam, int type) const
     }
 
     if (type != 3) {
-        game().map.area_notify(cn, co, cn->x, cn->y, NT_SEEHIT, cn.nr(), co.nr(), 0, 0);
-        co.notify(NT_GOTHIT, cn.nr(), dam / 1000, 0, 0);
-        cn.notify(NT_DIDHIT, co.nr(), dam / 1000, 0, 0);
+        game().map.notice_see_hit(cn, co);
+        co.notice_got_hit(cn, dam / 1000);
+        cn.notice_did_hit(co, dam / 1000);
     }
 
     if (dam < 1) {
@@ -973,8 +973,8 @@ int Character::hurt(Character cn, int dam, int type) const
         chlog(co.nr(), "Saved by the Gods (new luck=%d)", co->luck);
         co->data[CHD_SAVED]++;
 
-        cn.notify(NT_DIDKILL, co.nr(), 0, 0, 0);
-        game().map.area_notify(cn, co, cn->x, cn->y, NT_SEEKILL, cn.nr(), co.nr(), 0, 0);
+        cn.notice_did_kill(co);
+        game().map.notice_see_kill(cn, co);
 
     } else {
         co->a_hp -= dam;
@@ -992,8 +992,8 @@ int Character::hurt(Character cn, int dam, int type) const
         } else {
             co.log(0, "Oh dear, that blow was fatal. %s killed you...\n", cn->name);
         }
-        cn.notify(NT_DIDKILL, co.nr(), 0, 0, 0);
-        game().map.area_notify(cn, co, cn->x, cn->y, NT_SEEKILL, cn.nr(), co.nr(), 0, 0);
+        cn.notice_did_kill(co);
+        game().map.notice_see_kill(cn, co);
 
         if (type != 2 && cn && !(mf & MF_ARENA) && !noexp) {
             tmp = co.score();
@@ -1214,9 +1214,9 @@ void Character::attack(Character co, int surround) const
         game().map.area_sound(co, Character(), co->x, co->y, cn.sound_of(SND_MISS));
         co.hear(cn.sound_of(SND_MISS));
 
-        game().map.area_notify(cn, co, cn->x, cn->y, NT_SEEMISS, cn.nr(), co.nr(), 0, 0);
-        co.notify(NT_GOTMISS, cn.nr(), 0, 0, 0);
-        cn.notify(NT_DIDMISS, co.nr(), 0, 0, 0);
+        game().map.notice_see_miss(cn, co);
+        co.notice_got_miss(cn);
+        cn.notice_did_miss(co);
     }
 }
 

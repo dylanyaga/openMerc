@@ -118,7 +118,7 @@ void step(Character cn, int dx, int dy)
 /* the last step of a turn (was plr_turn_up ...) */
 void face(Character cn, int dir)
 {
-    game().map.area_notify(cn, Character(), cn->x, cn->y, NT_SEE, cn.nr(), 0, 0, 0);
+    game().map.notice_see(cn);
     cn->dir = dir;
     cn->cerrno = ERR_SUCCESS;
 }
@@ -221,7 +221,7 @@ static void finish_attack(Character cn, int surround)
 {
     int co, x, y;
 
-    game().map.area_notify(cn, Character(), cn->x, cn->y, NT_SEE, cn.nr(), 0, 0, 0);
+    game().map.notice_see(cn);
 
     x = cn->x;
     y = cn->y;
@@ -269,7 +269,7 @@ static void finish_give(Character cn)
 {
     int co, x, y;
 
-    game().map.area_notify(cn, Character(), cn->x, cn->y, NT_SEE, cn.nr(), 0, 0, 0);
+    game().map.notice_see(cn);
 
     if (cn.is_building() && cn->citem) { // a build marker or template in the hand, not an item
         cn->cerrno = ERR_FAILED;
@@ -315,7 +315,7 @@ static void finish_pickup(Character cn)
 {
     int m, in, x, y, n;
 
-    game().map.area_notify(cn, Character(), cn->x, cn->y, NT_SEE, cn.nr(), 0, 0, 0);
+    game().map.notice_see(cn);
 
     if (cn->citem) {
         cn->cerrno = ERR_FAILED;
@@ -416,7 +416,7 @@ static void finish_pickup(Character cn)
 
 static void finish_bow(Character cn)
 {
-    game().map.area_notify(cn, Character(), cn->x, cn->y, NT_SEE, cn.nr(), 0, 0, 0);
+    game().map.notice_see(cn);
 
     cn.log(2, "You bow deeply.\n");
     game().map.area_log(cn, Character(), cn->x, cn->y, 1, "%s bows deeply.\n", cn->reference);
@@ -426,7 +426,7 @@ static void finish_bow(Character cn)
 
 static void finish_wave(Character cn)
 {
-    game().map.area_notify(cn, Character(), cn->x, cn->y, NT_SEE, cn.nr(), 0, 0, 0);
+    game().map.notice_see(cn);
 
     cn.log(2, "You wave happily.\n");
     game().map.area_log(cn, Character(), cn->x, cn->y, 1, "%s waves happily.\n", cn->reference);
@@ -438,7 +438,7 @@ static void finish_use(Character cn)
 {
     int m, in;
 
-    game().map.area_notify(cn, Character(), cn->x, cn->y, NT_SEE, cn.nr(), 0, 0, 0);
+    game().map.notice_see(cn);
 
     if (cn->dir == DX_UP && cn->y > 0) {
         m = XY2M(cn->x, cn->y) - MAPX;
@@ -468,7 +468,7 @@ static void finish_use(Character cn)
 
 static void finish_skill(Character cn)
 {
-    game().map.area_notify(cn, Character(), cn->x, cn->y, NT_SEE, cn.nr(), 0, 0, 0);
+    game().map.notice_see(cn);
 
     cn.use_skill(cn->skill_target2); // skill_driver sets errno
 }
@@ -477,7 +477,7 @@ static void finish_drop(Character cn)
 {
     int m, in, x, y, tmp, in2;
 
-    game().map.area_notify(cn, Character(), cn->x, cn->y, NT_SEE, cn.nr(), 0, 0, 0);
+    game().map.notice_see(cn);
 
     in = cn->citem;
     if (!in) {
@@ -867,7 +867,7 @@ void Character::act_idle() const
     Character cn = *this;
 
     if ((globals()->ticker & 15) == (cn.nr() & 15)) {
-        game().map.area_notify(cn, Character(), cn->x, cn->y, NT_SEE, cn.nr(), 0, 0, 0);
+        game().map.notice_see(cn);
     }
 }
 

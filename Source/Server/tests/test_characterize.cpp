@@ -1725,7 +1725,7 @@ TEST_CASE("rules: messages: to one character, around a place, to staff, imps and
         }
         world.chars[far[1]].data[NPD_HELPCODE] = code;
         snapshot();
-        Character(caller).call_for_help(NT_SHOUT, caller, code, world.chars[caller].x, world.chars[caller].y);
+        Character(caller).call_for_help(); /* NT_SHOUT with its code and position */
         fold_told();
         fold_changed();
     }

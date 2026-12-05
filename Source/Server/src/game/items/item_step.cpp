@@ -85,7 +85,7 @@ static void start_trap(Character cn, int in)
     case 1:
         chlog(cn.nr(), "Stepped on Attack Trigger Trap");
         cn.log(0, "You hear a loud croaking noise!\n");
-        game().map.area_notify(cn, Character(), Item(in)->x, Item(in)->y, NT_HITME, cn.nr(), 0, 0, 0);
+        game().map.notice_hit_me(cn, Item(in)->x, Item(in)->y);
         break;
 
     case 2:
@@ -384,7 +384,7 @@ int FloorPortalKind::step(Character c, Item it) const
     Tile(m3)->to_ch = 0;
     c->x = m3 % MAPX;
     c->y = m3 / MAPX;
-    game().map.area_notify(c, Character(), c->x, c->y, NT_SEE, c.nr(), 0, 0, 0);
+    game().map.notice_see(c);
 
     c.show_effect(FX_GOODMAGIC);
     return 2; // TELEPORT_SUCCESS

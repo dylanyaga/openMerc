@@ -8,7 +8,8 @@
  * misc animation (status 160-191, act.cpp's motions) towards the tile in
  * front, status2 = its code; cerrno says when it couldn't. finish() is
  * what happens at the animation's last frame (act.cpp). follow() is the
- * NPC order for it (misc_action DR_*; npc/driver_generic.cpp).
+ * NPC order for it (misc_action DR_*; npc/driver_generic.cpp, where
+ * follow_orders() finds it by its order code).
  */
 #ifndef OPENMERC_ACTION_H
 #define OPENMERC_ACTION_H
@@ -33,6 +34,10 @@ class Action {
   public:
     virtual void start(Character cn) const = 0;
     virtual void finish(Character cn) const = 0;
+    /* one tick of the NPC order for it (misc_action; its targets in
+       misc_target1/2): go there, face it, start it, and end the order when
+       done or impossible; nothing for an action that is no order */
+    virtual void follow(Character cn) const;
 
   protected:
     ~Action() = default;
@@ -57,31 +62,37 @@ class PickupAction final : public Action {
   public:
     void start(Character cn) const override;
     void finish(Character cn) const override;
+    void follow(Character cn) const override; /* (npc/driver_generic.cpp) */
 };
 class DropAction final : public Action {
   public:
     void start(Character cn) const override;
     void finish(Character cn) const override;
+    void follow(Character cn) const override; /* (npc/driver_generic.cpp) */
 };
 class GiveAction final : public Action {
   public:
     void start(Character cn) const override;
     void finish(Character cn) const override;
+    void follow(Character cn) const override; /* (npc/driver_generic.cpp) */
 };
 class UseAction final : public Action {
   public:
     void start(Character cn) const override;
     void finish(Character cn) const override;
+    void follow(Character cn) const override; /* (npc/driver_generic.cpp) */
 };
 class BowAction final : public Action {
   public:
     void start(Character cn) const override;
     void finish(Character cn) const override;
+    void follow(Character cn) const override; /* (npc/driver_generic.cpp) */
 };
 class WaveAction final : public Action {
   public:
     void start(Character cn) const override;
     void finish(Character cn) const override;
+    void follow(Character cn) const override; /* (npc/driver_generic.cpp) */
 };
 class SkillAction final : public Action {
   public:

@@ -7,6 +7,7 @@
  **************************************************************************/
 
 #include "core/server.h"
+#include "game/action.h"
 #include "app/game.h"
 #include "game/npc/driver.h"
 #include "game/npc/npc_brain.h"
@@ -192,8 +193,9 @@ static void drv_turnto(Character c, int x, int y)
     }
 }
 
-static void drv_dropto(Character c, int x, int y)
+void DropAction::follow(Character c) const
 {
+    int x = c->misc_target1, y = c->misc_target2;
     int ret;
 
     ret = c.go_drop(x, y);
@@ -207,8 +209,9 @@ static void drv_dropto(Character c, int x, int y)
     }
 }
 
-static void drv_pickupto(Character c, int x, int y)
+void PickupAction::follow(Character c) const
 {
+    int x = c->misc_target1, y = c->misc_target2;
     int ret;
 
     ret = c.go_pick_up(x, y);
@@ -222,8 +225,9 @@ static void drv_pickupto(Character c, int x, int y)
     }
 }
 
-static void drv_useto(Character c, int x, int y)
+void UseAction::follow(Character c) const
 {
+    int x = c->misc_target1, y = c->misc_target2;
     int ret, m, in;
 
     ret = c.go_use(x, y);
@@ -288,8 +292,9 @@ static void drv_attack_char(Character c, Character co)
     }
 }
 
-static void drv_give_char(Character c, Character co)
+void GiveAction::follow(Character c) const
 {
+    Character co(c->misc_target1);
     int ret;
 
     ret = c.go_give(co);
@@ -303,7 +308,7 @@ static void drv_give_char(Character c, Character co)
     }
 }
 
-static void drv_bow(Character c)
+void BowAction::follow(Character c) const
 {
     if (c->dir == DX_LEFTUP) {
         c.act_turn_step(DX_LEFT);
@@ -328,7 +333,7 @@ static void drv_bow(Character c)
     c->last_action = ERR_SUCCESS;
 }
 
-static void drv_wave(Character c)
+void WaveAction::follow(Character c) const
 {
     if (c->dir == DX_LEFTUP) {
         c.act_turn_step(DX_LEFT);
@@ -382,6 +387,58 @@ static void drv_skill(Character c)
 /* start the next action from the character's orders (use, skill, follow,
    goto, attack, misc); an NPC's brain adds orders first and gets low()
    when there are none (players and usurped characters: no brain) */
+/* the orders by misc_action code (DR_*), with the profiler task each
+   counts as (0: none, or it times itself) */
+struct Order {
+    int task;
+    void (*follow)(Character c);
+};
+
+static void follow_idle(Character c)
+{
+    unsigned long long prof;
+
+    if (c.has(CF_PLAYER | CF_USURP)) {
+        ;
+    } else {
+        prof = game().profiler.start();
+        npc_brain(c).low(c);
+        game().profiler.stop(27, prof);
+    }
+}
+static void follow_turn(Character c)
+{
+    drv_turnto(c, c->misc_target1, c->misc_target2);
+}
+static void follow_nothing(Character)
+{}
+template <int code> static void follow_action(Character c)
+{
+    action_by_code(code)->follow(c);
+}
+
+static const Order orders[] = {
+        /* DR_IDLE */ {0, follow_idle},
+        /* DR_DROP */ {28, follow_action<ACT_DROP>},
+        /* DR_PICKUP */ {29, follow_action<ACT_PICKUP>},
+        /* DR_GIVE */ {30, follow_action<ACT_GIVE>},
+        /* DR_USE */ {31, follow_action<ACT_USE>},
+        /* DR_BOW */ {32, follow_action<ACT_BOW>},
+        /* DR_WAVE */ {33, follow_action<ACT_WAVE>},
+        /* DR_TURN */ {34, follow_turn},
+        /* DR_SINGLEBUILD */ {0, follow_nothing},
+        /* DR_AREABUILD1 */ {0, follow_nothing},
+        /* DR_AREABUILD2 */ {0, follow_nothing},
+};
+static_assert(DR_IDLE == 0 && DR_DROP == 1 && DR_PICKUP == 2 && DR_GIVE == 3 && DR_USE == 4 && DR_BOW == 5 &&
+                      DR_WAVE == 6 && DR_TURN == 7 && DR_SINGLEBUILD == 8 && DR_AREABUILD1 == 9 && DR_AREABUILD2 == 10,
+              "orders[] follows the DR_ codes");
+
+static const Order *order_by_code(int code)
+{
+    return code >= 0 && code < (int)ARRAYSIZE(orders) ? &orders[code] : nullptr;
+}
+
 void Character::follow_orders() const
 {
     int cn = nr();
@@ -425,58 +482,15 @@ void Character::follow_orders() const
         return;
     }
 
-    switch (Character(cn)->misc_action) {
-    case DR_IDLE:
-        if (Character(cn).has(CF_PLAYER | CF_USURP)) {
-            ;
-        } else {
+    if (const Order *o = order_by_code(Character(cn)->misc_action)) {
+        if (o->task) {
             prof = game().profiler.start();
-            npc_brain(Character(cn)).low(Character(cn));
-            game().profiler.stop(27, prof);
+            o->follow(*this);
+            game().profiler.stop(o->task, prof);
+        } else {
+            o->follow(*this);
         }
-        break;
-    case DR_DROP:
-        prof = game().profiler.start();
-        drv_dropto(*this, Character(cn)->misc_target1, Character(cn)->misc_target2);
-        game().profiler.stop(28, prof);
-        break;
-    case DR_PICKUP:
-        prof = game().profiler.start();
-        drv_pickupto(*this, Character(cn)->misc_target1, Character(cn)->misc_target2);
-        game().profiler.stop(29, prof);
-        break;
-    case DR_GIVE:
-        prof = game().profiler.start();
-        drv_give_char(*this, Character(Character(cn)->misc_target1));
-        game().profiler.stop(30, prof);
-        break;
-    case DR_USE:
-        prof = game().profiler.start();
-        drv_useto(*this, Character(cn)->misc_target1, Character(cn)->misc_target2);
-        game().profiler.stop(31, prof);
-        break;
-    case DR_BOW:
-        prof = game().profiler.start();
-        drv_bow(*this);
-        game().profiler.stop(32, prof);
-        break;
-    case DR_WAVE:
-        prof = game().profiler.start();
-        drv_wave(*this);
-        game().profiler.stop(33, prof);
-        break;
-    case DR_TURN:
-        prof = game().profiler.start();
-        drv_turnto(*this, Character(cn)->misc_target1, Character(cn)->misc_target2);
-        game().profiler.stop(34, prof);
-        break;
-    case DR_SINGLEBUILD:
-        break;
-    case DR_AREABUILD1:
-        break;
-    case DR_AREABUILD2:
-        break;
-    default:
+    } else {
         xlog("player_driver(): unknown misc_action %d", Character(cn)->misc_action);
         Character(cn)->misc_action = DR_IDLE;
     }

@@ -204,6 +204,9 @@ static_assert(ACT_ATTACK == 0 && ACT_PICKUP == 1 && ACT_DROP == 2 && ACT_GIVE ==
 
 } // namespace
 
+void Action::follow(Character) const
+{}
+
 const Action *action_by_code(int code)
 {
     return code >= 0 && code < (int)ARRAYSIZE(actions) ? actions[code] : nullptr;

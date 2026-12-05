@@ -746,50 +746,14 @@ void AttackAction::start(Character cn) const
     start_misc(cn, code);
 }
 
-void GiveAction::start(Character cn) const
-{
-    if (cn.has(CF_SIMPLE)) {
-        cn->cerrno = ERR_FAILED;
-        return;
-    }
-
-    cn->cerrno = ERR_NONE;
-
-    start_misc(cn, ACT_GIVE);
-}
-
 void Character::act_give() const
 {
     give_action.start(*this);
 }
 
-void BowAction::start(Character cn) const
-{
-    if (cn.has(CF_SIMPLE)) {
-        cn->cerrno = ERR_FAILED;
-        return;
-    }
-
-    cn->cerrno = ERR_NONE;
-
-    start_misc(cn, ACT_BOW);
-}
-
 void Character::act_bow() const
 {
     bow_action.start(*this);
-}
-
-void WaveAction::start(Character cn) const
-{
-    if (cn.has(CF_SIMPLE)) {
-        cn->cerrno = ERR_FAILED;
-        return;
-    }
-
-    cn->cerrno = ERR_NONE;
-
-    start_misc(cn, ACT_WAVE);
 }
 
 void Character::act_wave() const
@@ -832,21 +796,21 @@ void Character::act_skill() const
     skill_action.start(*this);
 }
 
-void PickupAction::start(Character cn) const
+void MiscAction::start(Character cn) const
 {
-    if (cn.has(CF_SIMPLE)) {
+    if (simple_first() && cn.has(CF_SIMPLE)) {
         cn->cerrno = ERR_FAILED;
         return;
     }
 
     cn->cerrno = ERR_NONE;
 
-    if (!cn.can_flee() || cn.has(CF_SIMPLE)) {
+    if (needs_flee() && (!cn.can_flee() || cn.has(CF_SIMPLE))) {
         cn->cerrno = ERR_FAILED;
         return;
     }
 
-    start_misc(cn, ACT_PICKUP);
+    start_misc(cn, code());
 }
 
 void Character::act_pickup() const
@@ -854,33 +818,9 @@ void Character::act_pickup() const
     pickup_action.start(*this);
 }
 
-void UseAction::start(Character cn) const
-{
-    cn->cerrno = ERR_NONE;
-
-    if (!cn.can_flee() || cn.has(CF_SIMPLE)) {
-        cn->cerrno = ERR_FAILED;
-        return;
-    }
-
-    start_misc(cn, ACT_USE);
-}
-
 void Character::act_use() const
 {
     use_action.start(*this);
-}
-
-void DropAction::start(Character cn) const
-{
-    cn->cerrno = ERR_NONE;
-
-    if (!cn.can_flee() || cn.has(CF_SIMPLE)) {
-        cn->cerrno = ERR_FAILED;
-        return;
-    }
-
-    start_misc(cn, ACT_DROP);
 }
 
 void Character::act_drop() const

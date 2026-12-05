@@ -58,41 +58,141 @@ class AttackAction final : public Action {
     int code;
     int surround; /* 1: also hits those attacking it from the sides */
 };
-class PickupAction final : public Action {
+/* the misc actions that start the same way (act.cpp): not for a simple
+   character, some not while it can't flee; each keeps its own order of the
+   checks (can_flee() changes the character) */
+class MiscAction : public Action {
   public:
-    void start(Character cn) const override;
-    void finish(Character cn) const override;
-    void follow(Character cn) const override; /* (npc/driver_generic.cpp) */
+    void start(Character cn) const final;
+
+  protected:
+    ~MiscAction() = default;
+    /* its code (ACT_*) */
+    virtual int code() const = 0;
+    /* a simple character is refused before the error state is cleared */
+    virtual bool simple_first() const
+    {
+        return true;
+    }
+    /* after clearing it, one that can't flee (or is simple) is refused */
+    virtual bool needs_flee() const
+    {
+        return false;
+    }
 };
-class DropAction final : public Action {
+
+/* an NPC order that walks to its target and does it there
+   (npc/driver_generic.cpp): done or failed ends the order */
+class GoAction : public MiscAction {
   public:
-    void start(Character cn) const override;
-    void finish(Character cn) const override;
-    void follow(Character cn) const override; /* (npc/driver_generic.cpp) */
+    void follow(Character cn) const final;
+
+  protected:
+    /* one step with its targets (misc_target1/2): -1 failed, 0 on its way, 1 done */
+    virtual int go(Character cn, int target1, int target2) const = 0;
+    /* the order goes on after a result (using a mine wall: keep digging) */
+    virtual bool keeps_at_it(int target1, int target2) const
+    {
+        return false;
+    }
 };
-class GiveAction final : public Action {
+
+/* an NPC order to make a gesture: squared up to a straight facing first
+   (npc/driver_generic.cpp) */
+class GestureAction : public MiscAction {
   public:
-    void start(Character cn) const override;
-    void finish(Character cn) const override;
-    void follow(Character cn) const override; /* (npc/driver_generic.cpp) */
+    void follow(Character cn) const final;
+
+  protected:
+    virtual void gesture(Character cn) const = 0;
 };
-class UseAction final : public Action {
+
+class PickupAction final : public GoAction {
   public:
-    void start(Character cn) const override;
     void finish(Character cn) const override;
-    void follow(Character cn) const override; /* (npc/driver_generic.cpp) */
+
+  protected:
+    int code() const override
+    {
+        return ACT_PICKUP;
+    }
+    bool needs_flee() const override
+    {
+        return true;
+    }
+    int go(Character cn, int x, int y) const override;
 };
-class BowAction final : public Action {
+class DropAction final : public GoAction {
   public:
-    void start(Character cn) const override;
     void finish(Character cn) const override;
-    void follow(Character cn) const override; /* (npc/driver_generic.cpp) */
+
+  protected:
+    int code() const override
+    {
+        return ACT_DROP;
+    }
+    bool simple_first() const override
+    {
+        return false;
+    }
+    bool needs_flee() const override
+    {
+        return true;
+    }
+    int go(Character cn, int x, int y) const override;
 };
-class WaveAction final : public Action {
+class GiveAction final : public GoAction {
   public:
-    void start(Character cn) const override;
     void finish(Character cn) const override;
-    void follow(Character cn) const override; /* (npc/driver_generic.cpp) */
+
+  protected:
+    int code() const override
+    {
+        return ACT_GIVE;
+    }
+    int go(Character cn, int co, int) const override;
+};
+class UseAction final : public GoAction {
+  public:
+    void finish(Character cn) const override;
+
+  protected:
+    int code() const override
+    {
+        return ACT_USE;
+    }
+    bool simple_first() const override
+    {
+        return false;
+    }
+    bool needs_flee() const override
+    {
+        return true;
+    }
+    int go(Character cn, int x, int y) const override;
+    bool keeps_at_it(int x, int y) const override;
+};
+class BowAction final : public GestureAction {
+  public:
+    void finish(Character cn) const override;
+
+  protected:
+    int code() const override
+    {
+        return ACT_BOW;
+    }
+    void gesture(Character cn) const override;
+};
+class WaveAction final : public GestureAction {
+  public:
+    void finish(Character cn) const override;
+
+  protected:
+    int code() const override
+    {
+        return ACT_WAVE;
+    }
+    void gesture(Character cn) const override;
 };
 class SkillAction final : public Action {
   public:

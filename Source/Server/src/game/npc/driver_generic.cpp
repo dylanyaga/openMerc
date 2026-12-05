@@ -193,13 +193,13 @@ static void drv_turnto(Character c, int x, int y)
     }
 }
 
-void DropAction::follow(Character c) const
+void GoAction::follow(Character c) const
 {
-    int x = c->misc_target1, y = c->misc_target2;
+    int target1 = c->misc_target1, target2 = c->misc_target2;
     int ret;
 
-    ret = c.go_drop(x, y);
-    if (ret) {
+    ret = go(c, target1, target2);
+    if (ret && !keeps_at_it(target1, target2)) {
         c->misc_action = DR_IDLE;
     }
     if (ret == -1) {
@@ -209,28 +209,25 @@ void DropAction::follow(Character c) const
     }
 }
 
-void PickupAction::follow(Character c) const
+int DropAction::go(Character c, int x, int y) const
 {
-    int x = c->misc_target1, y = c->misc_target2;
-    int ret;
-
-    ret = c.go_pick_up(x, y);
-    if (ret) {
-        c->misc_action = DR_IDLE;
-    }
-    if (ret == -1) {
-        c->last_action = ERR_FAILED;
-    } else if (ret == 1) {
-        c->last_action = ERR_SUCCESS;
-    }
+    return c.go_drop(x, y);
 }
 
-void UseAction::follow(Character c) const
+int PickupAction::go(Character c, int x, int y) const
 {
-    int x = c->misc_target1, y = c->misc_target2;
-    int ret, m, in;
+    return c.go_pick_up(x, y);
+}
 
-    ret = c.go_use(x, y);
+int UseAction::go(Character c, int x, int y) const
+{
+    return c.go_use(x, y);
+}
+
+/* using a mine wall goes on: the NPC keeps digging */
+bool UseAction::keeps_at_it(int x, int y) const
+{
+    int m, in;
 
     if (x < 0 || x >= MAPX || y < 0 || y >= MAPY) {
         x = y = 0;
@@ -239,14 +236,12 @@ void UseAction::follow(Character c) const
     m = XY2M(x, y);
     in = Tile(m)->it;
 
-    if (ret && (!in || Item(in)->driver != IDR_MINEWALL)) {
-        c->misc_action = DR_IDLE;
-    }
-    if (ret == -1) {
-        c->last_action = ERR_FAILED;
-    } else if (ret == 1) {
-        c->last_action = ERR_SUCCESS;
-    }
+    return in && Item(in)->driver == IDR_MINEWALL;
+}
+
+int GiveAction::go(Character c, int co, int) const
+{
+    return c.go_give(Character(co));
 }
 
 static void drv_use(Character c, int nr)
@@ -292,88 +287,53 @@ static void drv_attack_char(Character c, Character co)
     }
 }
 
-void GiveAction::follow(Character c) const
-{
-    Character co(c->misc_target1);
-    int ret;
-
-    ret = c.go_give(co);
-    if (ret) {
-        c->misc_action = DR_IDLE;
-    }
-    if (ret == -1) {
-        c->last_action = ERR_FAILED;
-    } else if (ret == 1) {
-        c->last_action = ERR_SUCCESS;
-    }
-}
-
-void BowAction::follow(Character c) const
+/* c turns from a diagonal facing to a straight one; true: it turned */
+static bool turn_straight(Character c)
 {
     if (c->dir == DX_LEFTUP) {
         c.act_turn_step(DX_LEFT);
-        return;
+        return true;
     }
     if (c->dir == DX_LEFTDOWN) {
         c.act_turn_step(DX_DOWN);
-        return;
+        return true;
     }
     if (c->dir == DX_RIGHTUP) {
         c.act_turn_step(DX_UP);
-        return;
+        return true;
     }
     if (c->dir == DX_RIGHTDOWN) {
         c.act_turn_step(DX_RIGHT);
+        return true;
+    }
+    return false;
+}
+
+void GestureAction::follow(Character c) const
+{
+    if (turn_straight(c)) {
         return;
     }
 
-    c.act_bow(); // HACK!! this should go through npc_actions.cpp like moveto!
+    gesture(c); // HACK!! this should go through npc_actions.cpp like moveto!
     c->misc_action = DR_IDLE;
     c->cerrno = ERR_NONE;
     c->last_action = ERR_SUCCESS;
 }
 
-void WaveAction::follow(Character c) const
+void BowAction::gesture(Character c) const
 {
-    if (c->dir == DX_LEFTUP) {
-        c.act_turn_step(DX_LEFT);
-        return;
-    }
-    if (c->dir == DX_LEFTDOWN) {
-        c.act_turn_step(DX_DOWN);
-        return;
-    }
-    if (c->dir == DX_RIGHTUP) {
-        c.act_turn_step(DX_UP);
-        return;
-    }
-    if (c->dir == DX_RIGHTDOWN) {
-        c.act_turn_step(DX_RIGHT);
-        return;
-    }
+    c.act_bow();
+}
 
-    c.act_wave(); // HACK!! this should go through npc_actions.cpp like moveto!
-    c->misc_action = DR_IDLE;
-    c->cerrno = ERR_NONE;
-    c->last_action = ERR_SUCCESS;
+void WaveAction::gesture(Character c) const
+{
+    c.act_wave();
 }
 
 static void drv_skill(Character c)
 {
-    if (c->dir == DX_LEFTUP) {
-        c.act_turn_step(DX_LEFT);
-        return;
-    }
-    if (c->dir == DX_LEFTDOWN) {
-        c.act_turn_step(DX_DOWN);
-        return;
-    }
-    if (c->dir == DX_RIGHTUP) {
-        c.act_turn_step(DX_UP);
-        return;
-    }
-    if (c->dir == DX_RIGHTDOWN) {
-        c.act_turn_step(DX_RIGHT);
+    if (turn_straight(c)) {
         return;
     }
 

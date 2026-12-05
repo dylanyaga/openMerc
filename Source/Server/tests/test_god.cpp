@@ -401,6 +401,38 @@ TEST_CASE("#lookdepot: lists the first and the last depot slot")
     CHECK(t.find("Total : 2 items.\n") != std::string::npos);
 }
 
+TEST_CASE("#noshout, #nostaff, #notell: each toggles its own flag and logs its own name")
+{
+    OpenWorld w;
+    const int litan = 1344;
+    std::string logged;
+    {
+        LogTo log("toggles.log");
+        world.chars[litan].flags |= CF_IMP; /* #nostaff is for gods and imps */
+        for (const char *cmd : {"noshout", "nostaff", "notell", "notell"}) {
+            char line[16];
+            snprintf(line, sizeof(line), "%s", cmd);
+            world.chars[litan].data[CHD_SAYCOUNT] = 0;
+            capture_stderr([&] { Character(litan).command(line); });
+        }
+        logged = read_file(log.file);
+    }
+    unsigned long long flags = world.chars[litan].flags;
+    bool noshout = flags & CF_NOSHOUT, nostaff = flags & CF_NOSTAFF, notell = flags & CF_NOTELL;
+    CHECK(noshout);
+    CHECK(nostaff);
+    CHECK(!notell);
+    size_t a = logged.find("Set noshout to on"), b = logged.find("Set nostaff to on"),
+           c = logged.find("Set notell to on"), e = logged.find("Set notell to off");
+    CHECK(a != std::string::npos);
+    CHECK(b != std::string::npos);
+    CHECK(c != std::string::npos);
+    CHECK(e != std::string::npos);
+    CHECK(a < b);
+    CHECK(b < c);
+    CHECK(c < e);
+}
+
 TEST_CASE("#iignore: no talk or emotes from that player nearby; #ignore keeps them")
 {
     /* #iignore always claimed to block normal talk too, but its list was

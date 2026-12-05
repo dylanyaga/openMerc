@@ -16,6 +16,7 @@
 #include "game/effect_kind.h"
 #include "core/helper.h"
 #include "app/game_log.h"
+#include "game/skills/spell_steps.h"
 #include "game/skills/abilities.h"
 
 namespace {
@@ -53,11 +54,9 @@ void RepairSkill::use(Character c) const
         c.log(0, "That's too difficult for you.\n");
         return;
     }
-    if (c->a_end < (int)(it->power * 1000)) {
-        c.log(0, "You're too exhausted to repair that.\n");
+    if (pay_endurance(c, it->power, "You're too exhausted to repair that.\n")) {
         return;
     }
-    c->a_end -= it->power * 1000;
 
     if (it->power) {
         chan = c->skill[SK_REPAIR][ST_TOTAL] * 15 / it->power;
@@ -173,12 +172,9 @@ void WarcrySkill::use(Character c) const
 {
     int power, xf, yf, xt, yt, x, y, hit = 0, miss = 0;
 
-    if (c->a_end < 150 * 1000) {
-        c.log(0, "You're too exhausted!\n");
+    if (pay_endurance(c, 150, "You're too exhausted!\n")) {
         return;
     }
-
-    c->a_end -= 150 * 1000;
 
     power = c->skill[SK_WARCRY][ST_TOTAL];
 

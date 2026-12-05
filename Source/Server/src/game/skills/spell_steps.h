@@ -1,6 +1,6 @@
 /*
- * The steps spells are made of (spell_steps.cpp), for the spells in
- * game/skills/ (spells_*.cpp, skill_driver.cpp); spell_immunity also for
+ * The steps spells and skills are made of (spell_steps.cpp), for the
+ * abilities in game/skills/ (spells_*.cpp, skills.cpp, skill_driver.cpp); spell_immunity also for
  * NPCs choosing a spell. Each step that fails tells cn why.
  */
 #ifndef OPENMERC_SPELL_STEPS_H
@@ -10,6 +10,8 @@ class Character;
 
 /* pays cost mana (less with Concentrate); -1: cn hasn't enough */
 int spellcost(Character cn, int cost);
+/* pays points of endurance; -1: cn hasn't enough (and is told too_exhausted) */
+int pay_endurance(Character cn, int points, const char *too_exhausted);
 /* the focus roll against d20 (luck lowers it); -1: cn lost focus */
 int chance(Character cn, int d20);
 /* power left after the target's immunity (at least 1) */

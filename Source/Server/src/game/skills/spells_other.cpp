@@ -390,12 +390,9 @@ void WimpySpell::use(Character c) const
         }
     }
 
-    if (c->a_end < 20000) {
-        c.log(0, "You're too exhausted to call on your Guardian Angel.\n");
+    if (pay_endurance(c, 20, "You're too exhausted to call on your Guardian Angel.\n")) {
         return;
     }
-
-    c->a_end -= 20000;
 
     Item angel = Item::create_or_log(IT_BLANK, "skill_wimp");
     if (!angel) {

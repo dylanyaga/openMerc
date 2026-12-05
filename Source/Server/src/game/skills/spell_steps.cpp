@@ -7,9 +7,10 @@
  **************************************************************************/
 
 /*
- * The steps spells are made of (spell_steps.cpp): paying mana, the focus
- * roll, exhaustion, and what changes a spell's power. The per-character
- * ones are Character methods (chance_base, player_or_ghost).
+ * The steps spells and skills are made of (spell_steps.cpp): paying mana or
+ * endurance, the focus roll, exhaustion, and what changes a spell's power.
+ * The per-character ones are Character methods (chance_base,
+ * player_or_ghost).
  */
 
 #include "core/server.h"
@@ -50,6 +51,16 @@ int spellcost(Character cn, int cost)
         return -1;
     }
     cn->a_mana -= cost * 1000;
+    return 0;
+}
+
+int pay_endurance(Character cn, int points, const char *too_exhausted)
+{
+    if (cn->a_end < to_milli(points)) {
+        cn.log(0, "%s", too_exhausted);
+        return -1;
+    }
+    cn->a_end -= to_milli(points);
     return 0;
 }
 

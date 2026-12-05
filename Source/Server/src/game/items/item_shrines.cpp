@@ -383,84 +383,44 @@ int Lab8MoneyShrineKind::use(Character c, Item it) const
     return 1;
 }
 
-static void change_to_archtemplar(Character cn)
+/* the classes the shrine of change makes: the two attributes that must
+   reach `need` (bare value) and the new template by sex */
+struct ClassChange {
+    int attrib[2];
+    const char *attrib_name[2];
+    int need;
+    int male, female;
+    const char *title;
+};
+
+const ClassChange to_archtemplar = {{AT_AGIL, AT_STREN}, {"agility", "strength"}, 90,
+                                    CT_ARCHTEMPLAR_M,    CT_ARCHTEMPLAR_F,        "Archtemplar"};
+const ClassChange to_archharakim = {{AT_WILL, AT_INT}, {"willpower", "intuition"}, 90,
+                                    CT_ARCHHARAKIM_M,  CT_ARCHHARAKIM_F,           "Archharakim"};
+const ClassChange to_warrior = {
+        {AT_AGIL, AT_STREN}, {"agility", "strength"}, 60, CT_WARRIOR_M, CT_WARRIOR_F, "Warrior"};
+const ClassChange to_sorcerer = {{AT_WILL, AT_INT}, {"willpower", "intuition"}, 60, CT_SORCERER_M, CT_SORCERER_F,
+                                 "Sorcerer"};
+
+/* cn becomes the class, if its attributes are high enough (was
+   change_to_archtemplar, change_to_archharakim, change_to_warrior,
+   change_to_sorcerer) */
+static void change_class(Character cn, const ClassChange &to)
 {
-    if (cn->attrib[AT_AGIL][ST_BARE] < 90) {
-        cn.log(1, "Your agility is too low. There is still room for improvement.\n");
-        return;
-    }
-    if (cn->attrib[AT_STREN][ST_BARE] < 90) {
-        cn.log(1, "Your strength is too low. There is still room for improvement.\n");
-        return;
+    for (int k = 0; k < 2; k++) {
+        if (cn->attrib[to.attrib[k]][ST_BARE] < to.need) {
+            cn.log(1, "Your %s is too low. There is still room for improvement.\n", to.attrib_name[k]);
+            return;
+        }
     }
 
     if (cn->kindred & KIN_MALE) {
-        god_minor_racechange(cn, 544);
+        god_minor_racechange(cn, to.male);
     } else {
-        god_minor_racechange(cn, 549);
+        god_minor_racechange(cn, to.female);
     }
 
-    cn.log(1, "You are truly worthy to become a Archtemplar. Congratulations, %s.\n", cn->name);
-}
-
-static void change_to_archharakim(Character cn)
-{
-    if (cn->attrib[AT_WILL][ST_BARE] < 90) {
-        cn.log(1, "Your willpower is too low. There is still room for improvement.\n");
-        return;
-    }
-    if (cn->attrib[AT_INT][ST_BARE] < 90) {
-        cn.log(1, "Your intuition is too low. There is still room for improvement.\n");
-        return;
-    }
-
-    if (cn->kindred & KIN_MALE) {
-        god_minor_racechange(cn, 545);
-    } else {
-        god_minor_racechange(cn, 550);
-    }
-
-    cn.log(1, "You are truly worthy to become a Archharakim. Congratulations, %s.\n", cn->name);
-}
-
-static void change_to_warrior(Character cn)
-{
-    if (cn->attrib[AT_AGIL][ST_BARE] < 60) {
-        cn.log(1, "Your agility is too low. There is still room for improvement.\n");
-        return;
-    }
-    if (cn->attrib[AT_STREN][ST_BARE] < 60) {
-        cn.log(1, "Your strength is too low. There is still room for improvement.\n");
-        return;
-    }
-
-    if (cn->kindred & KIN_MALE) {
-        god_minor_racechange(cn, 547);
-    } else {
-        god_minor_racechange(cn, 552);
-    }
-
-    cn.log(1, "You are truly worthy to become a Warrior. Congratulations, %s.\n", cn->name);
-}
-
-static void change_to_sorcerer(Character cn)
-{
-    if (cn->attrib[AT_WILL][ST_BARE] < 60) {
-        cn.log(1, "Your willpower is too low. There is still room for improvement.\n");
-        return;
-    }
-    if (cn->attrib[AT_INT][ST_BARE] < 60) {
-        cn.log(1, "Your intuition is too low. There is still room for improvement.\n");
-        return;
-    }
-
-    if (cn->kindred & KIN_MALE) {
-        god_minor_racechange(cn, 546);
-    } else {
-        god_minor_racechange(cn, 551);
-    }
-
-    cn.log(1, "You are truly worthy to become a Sorcerer. Congratulations, %s.\n", cn->name);
+    cn.log(1, "You are truly worthy to become a %s. Congratulations, %s.\n", to.title, cn->name);
 }
 
 int ShrineOfChangeKind::use(Character c, Item it) const
@@ -479,9 +439,9 @@ int ShrineOfChangeKind::use(Character c, Item it) const
     if (Item(in2)->temp == IT_LIFEPOTION) // potion of life
     {
         if (c->kindred & KIN_TEMPLAR) {
-            change_to_archtemplar(c);
+            change_class(c, to_archtemplar);
         } else if (c->kindred & KIN_HARAKIM) {
-            change_to_archharakim(c);
+            change_class(c, to_archharakim);
         } else {
             c.log(1, "You are neither Templar nor Harakim.\n");
         }
@@ -491,7 +451,7 @@ int ShrineOfChangeKind::use(Character c, Item it) const
     if (Item(in2)->temp == IT_GREATERHEAL || Item(in2)->temp == IT_GREATERHEAL2) // greater healing potion
     {
         if (c->kindred & KIN_MERCENARY) {
-            change_to_warrior(c);
+            change_class(c, to_warrior);
         } else {
             c.log(1, "You are not a Mercenary.\n");
         }
@@ -501,7 +461,7 @@ int ShrineOfChangeKind::use(Character c, Item it) const
     if (Item(in2)->temp == IT_GREATERMANA || Item(in2)->temp == IT_GREATERMANA2) // greater mana potion
     {
         if (c->kindred & KIN_MERCENARY) {
-            change_to_sorcerer(c);
+            change_class(c, to_sorcerer);
         } else {
             c.log(1, "You are not a Mercenary.\n");
         }

@@ -164,6 +164,14 @@
 #define CT_TEMPLAR_F     77
 #define CT_HARAKIM_F     78
 #define CT_SEYANDU_F     79
+#define CT_ARCHTEMPLAR_M 544 /* the classes the shrine of change makes */
+#define CT_ARCHHARAKIM_M 545
+#define CT_SORCERER_M    546
+#define CT_WARRIOR_M     547
+#define CT_ARCHTEMPLAR_F 549
+#define CT_ARCHHARAKIM_F 550
+#define CT_SORCERER_F    551
+#define CT_WARRIOR_F     552
 #define CT_SKELETON_RACE 150 /* Skeleton Template */
 #define CT_GHOST_RACE    151 /* Ghost Template */
 

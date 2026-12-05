@@ -1,0 +1,18 @@
+/*
+ * The abilities each family file of game/skills/ defines, for the table of
+ * usable skills in skill_driver.cpp (ability(), spell()).
+ */
+#ifndef OPENMERC_ABILITIES_H
+#define OPENMERC_ABILITIES_H
+
+#include "game/skills/ability.h"
+
+/* spells_buff.cpp */
+extern const Ability &light_spell;
+extern const Ability &protect_spell;
+extern const Ability &enhance_spell;
+extern const Ability &bless_spell;
+extern const Ability &magic_shield_spell;
+extern const Ability &heal_spell;
+
+#endif

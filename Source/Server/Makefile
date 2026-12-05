@@ -78,7 +78,7 @@ SERVER_SRCS = src/app/serve.cpp src/app/game_log.cpp src/core/world.cpp src/game
 	src/game/items/item_mines.cpp src/game/items/item_pentagram.cpp src/game/items/item_shrines.cpp \
 	src/game/items/item_tick.cpp src/game/items/item_step.cpp src/game/items/item_look.cpp \
 	src/game/effect_kind.cpp src/game/npc/npc_actions.cpp src/game/npc/driver_generic.cpp \
-	src/game/populate.cpp src/core/helper.cpp src/game/skills/skill_table.cpp src/game/skills/skill_driver.cpp src/game/skills/spell_steps.cpp \
+	src/game/populate.cpp src/core/helper.cpp src/game/skills/skill_table.cpp src/game/skills/skill_driver.cpp src/game/skills/spell_steps.cpp src/game/skills/spells_buff.cpp \
 	src/game/npc/conversation.cpp src/game/area.cpp src/game/path.cpp src/game/visibility.cpp src/game/map.cpp src/game/messages.cpp src/game/stats.cpp src/game/sight.cpp src/game/lookup.cpp src/game/combat.cpp src/game/inventory.cpp src/game/look.cpp src/game/shop.cpp src/game/depot.cpp src/game/creation.cpp src/game/placement.cpp src/game/tick_counters.cpp src/game/npc/stunrun.cpp \
 	src/game/npc/cityattack.cpp src/game/npc/npc_malte.cpp src/game/npc/lab9.cpp src/core/rdtsc.cpp \
 	src/app/sim.cpp src/app/config.cpp src/app/app.cpp src/app/log.cpp src/app/main.cpp src/app/cli.cpp \

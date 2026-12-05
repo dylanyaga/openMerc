@@ -119,21 +119,9 @@ void LoginFlow::answer(Connection &c) const
         log_out(Character(c.usnr), c.nr(), LO_CHALLENGE);
         return;
     }
-    switch (c.state) {
-    case LoginState::new_challenge:
-        c.state = LoginState::newlogin;
-        c.lasttick = globals()->ticker;
-        break;
-    case LoginState::login_challenge:
-        c.state = LoginState::login;
-        c.lasttick = globals()->ticker;
-        break;
-    case LoginState::challenge:
-        c.state = LoginState::normal;
-        c.lasttick = globals()->ticker;
-        c.ltick = 0;
-        break;
-    default:
+    if (const LoginStep *s = login_step(c.state)) {
+        s->answered(c);
+    } else {
         plog(c.nr(), "Challenge reply at unexpected state");
     }
 
@@ -572,36 +560,143 @@ void LoginFlow::step(Connection &c) const
         log_out(Character(0), c.nr(), LO_IDLE);
     }
 
-    switch (c.state) {
-    case LoginState::newlogin:
-        create_character(c);
-        break;
-    case LoginState::login:
-        log_in(c);
-        break;
-
-    case LoginState::newcap:
-        if (globals()->ticker - c.lasttick > seconds(10)) {
-            c.state = LoginState::newlogin;
-        }
-        break;
-    case LoginState::cap:
-        if (globals()->ticker - c.lasttick > seconds(10)) {
-            c.state = LoginState::login;
-        }
-        break;
-
-    case LoginState::new_challenge:
-    case LoginState::login_challenge:
-    case LoginState::connect:
-        break;
-    case LoginState::exit:
-        break;
-
-    default:
+    if (const LoginStep *s = login_step(c.state)) {
+        s->tick(c);
+    } else {
         plog(c.nr(), "UNKNOWN ST: %d", (int)c.state);
-        break;
     }
+}
+
+void LoginStep::answered(Connection &c) const
+{
+    plog(c.nr(), "Challenge reply at unexpected state");
+}
+
+void LoginStep::tick(Connection &) const
+{}
+
+namespace {
+
+/* a challenge was sent: the right answer moves on to `next` */
+class ChallengeSent final : public LoginStep {
+  public:
+    constexpr explicit ChallengeSent(LoginState next_state) : next(next_state)
+    {}
+    void answered(Connection &c) const override
+    {
+        c.state = next;
+        c.lasttick = globals()->ticker;
+    }
+
+  private:
+    LoginState next;
+};
+
+/* no login step: the state isn't one step() expects (it is never
+   called for a playing connection) */
+static void no_login_step(Connection &c)
+{
+    plog(c.nr(), "UNKNOWN ST: %d", (int)c.state);
+}
+
+/* (unused) an answered challenge lets the connection play */
+class PlayAfterChallenge final : public LoginStep {
+  public:
+    void answered(Connection &c) const override
+    {
+        c.state = LoginState::normal;
+        c.lasttick = globals()->ticker;
+        c.ltick = 0;
+    }
+    void tick(Connection &c) const override
+    {
+        no_login_step(c);
+    }
+};
+
+/* playing */
+class Playing final : public LoginStep {
+  public:
+    void tick(Connection &c) const override
+    {
+        no_login_step(c);
+    }
+};
+
+/* create the new character */
+class CreateCharacter final : public LoginStep {
+  public:
+    void tick(Connection &c) const override
+    {
+        game().login.create_character(c);
+    }
+};
+
+/* log the character in */
+class LogIn final : public LoginStep {
+  public:
+    void tick(Connection &c) const override
+    {
+        game().login.log_in(c);
+    }
+};
+
+/* the server was full: try `next` again after 10 seconds */
+class Queued final : public LoginStep {
+  public:
+    constexpr explicit Queued(LoginState next_state) : next(next_state)
+    {}
+    void tick(Connection &c) const override
+    {
+        if (globals()->ticker - c.lasttick > seconds(10)) {
+            c.state = next;
+        }
+    }
+
+  private:
+    LoginState next;
+};
+
+/* nothing to do (connected and waiting, closing) */
+class Waiting final : public LoginStep {};
+
+const Waiting waiting;
+const Playing playing;
+const ChallengeSent new_challenge_sent(LoginState::newlogin);
+const ChallengeSent login_challenge_sent(LoginState::login);
+const CreateCharacter create;
+const LogIn log_in_step;
+const Queued new_queued(LoginState::newlogin);
+const Queued login_queued(LoginState::login);
+const PlayAfterChallenge play_after_challenge;
+
+/* by LoginState number; nullptr: no state */
+const LoginStep *const steps[] = {
+        /* connect 0 */ &waiting,
+        /* new_challenge 1 */ &new_challenge_sent,
+        /* login_challenge 2 */ &login_challenge_sent,
+        /* newlogin 3 */ &create,
+        /* login 4 */ &log_in_step,
+        /* newcap 5 */ &new_queued,
+        /* cap 6 */ &login_queued,
+        /* 7-9 */ nullptr,
+        nullptr,
+        nullptr,
+        /* normal 10 */ &playing,
+        /* challenge 11 */ &play_after_challenge,
+        /* exit 12 */ &waiting,
+};
+static_assert((int)LoginState::connect == 0 && (int)LoginState::cap == 6 && (int)LoginState::normal == 10 &&
+                      (int)LoginState::challenge == 11 && (int)LoginState::exit == 12,
+              "steps[] follows the LoginState numbers");
+
+} // namespace
+
+const LoginStep *login_step(LoginState state)
+{
+    unsigned int n = (unsigned int)state;
+
+    return n < ARRAYSIZE(steps) ? steps[n] : nullptr;
 }
 
 #define CAP (globals()->cap)

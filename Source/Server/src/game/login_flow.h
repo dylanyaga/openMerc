@@ -24,6 +24,7 @@
 
 struct Connection;
 class Character;
+enum class LoginState : unsigned int; /* (net/connection.h) */
 
 class LoginFlow {
   public:
@@ -51,13 +52,34 @@ class LoginFlow {
 	   is told (was set_cap) */
     void set_limit(Character who, int limit) const;
 
-  private:
-    /* new character (was plr_newlogin), existing one (was plr_login) */
+    /* new character (was plr_newlogin), existing one (was plr_login): the
+       login steps of those states */
     void create_character(Connection &c) const;
     void log_in(Connection &c) const;
+
+  private:
     /* who's place in the queue, 0 = may come in (was cap) */
     int queue_place(Character who, Connection &c) const;
 };
+
+/* What a connection does in each LoginState (stored on the Connection:
+   net/connection.h): one stateless LoginStep per state, found by it
+   (login_step(); login_flow.cpp). */
+class LoginStep {
+  public:
+    /* the challenge was answered right (LoginFlow::answer); by default
+       logged as unexpected */
+    virtual void answered(Connection &c) const;
+    /* once a tick while the connection isn't playing, after the timeouts
+       (LoginFlow::step); by default nothing */
+    virtual void tick(Connection &c) const;
+
+  protected:
+    ~LoginStep() = default;
+};
+
+/* the step for state; nullptr for a number that is no state */
+const LoginStep *login_step(LoginState state);
 
 /* (from the old funcs.h) */
 unsigned int xcrypt(unsigned int val);

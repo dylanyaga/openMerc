@@ -14,24 +14,26 @@
 #define COMPANION_TIMEOUT (5 * 60 * TICKS)
 
 /* character templates (tchar.dat) used by the code */
-#define CT_LGUARD        15   /* guard */
-#define CT_GATEKEEPER    51   /* lab 13 gatekeeper */
-#define CT_PEACEKEEPER   80   /* Peacekeeper (a god-fearing NPC calls one when a player attacks it) */
-#define CT_GROLMWARRIOR  137  /* lab 1 solver */
-#define CT_LIZARDWARRIOR 156  /* lab 2 solver */
-#define CT_PRIEST        180  /* priest (refuses the purple) */
-#define CT_SPELLCASTER   278  /* lab 3 solver */
-#define CT_KNIGHT        315  /* lab 4 solver */
-#define CT_UNDEAD        328  /* lab 5 solver; also spawned by graves */
-#define CT_GROLM         386  /* plain Grolm (god #grolm creates this one) */
-#define CT_SKELETON      458  /* lab 6 solver */
-#define CT_GOLEM_LAB7    462  /* lab 7 solver */
-#define CT_GARGOYLE      495  /* god #gargoyle */
-#define CT_GROLMY        498  /* Grolmy (special driver NSP_STUNRUN) */
-#define CT_CANDLEGUARD   518  /* city guard who takes the black candle */
-#define CT_GOLEM_LAB8    845  /* lab 8 solver */
-#define CT_LIBRARIAN     919  /* lab 9 solver */
-#define CT_ICEGARGOYLE   1164 /* lab 10 solver */
+#define CT_LGUARD          15   /* guard */
+#define CT_GATEKEEPER      51   /* lab 13 gatekeeper */
+#define CT_PEACEKEEPER     80   /* Peacekeeper (a god-fearing NPC calls one when a player attacks it) */
+#define CT_GROLMWARRIOR    137  /* lab 1 solver */
+#define CT_LIZARDWARRIOR   156  /* lab 2 solver */
+#define CT_PRIEST          180  /* priest (refuses the purple) */
+#define CT_SPELLCASTER     278  /* lab 3 solver */
+#define CT_KNIGHT          315  /* lab 4 solver */
+#define CT_STATUE_GARGOYLE 325  /* the Gargoyle a gargoyle statue calls up */
+#define CT_UNDEAD          328  /* lab 5 solver; also spawned by graves */
+#define CT_GROLM           386  /* plain Grolm (god #grolm creates this one) */
+#define CT_SKELETON        458  /* lab 6 solver */
+#define CT_GOLEM_LAB7      462  /* lab 7 solver */
+#define CT_GARGOYLE        495  /* god #gargoyle */
+#define CT_GROLMY          498  /* Grolmy (special driver NSP_STUNRUN) */
+#define CT_CANDLEGUARD     518  /* city guard who takes the black candle */
+#define CT_STATUE_GROLM    577  /* the Grolm a grolm statue calls up */
+#define CT_GOLEM_LAB8      845  /* lab 8 solver */
+#define CT_LIBRARIAN       919  /* lab 9 solver */
+#define CT_ICEGARGOYLE     1164 /* lab 10 solver */
 
 /* item templates (titem.dat) used by the code; names from the template */
 #define IT_BLANK                     1    /* Blank Template */

@@ -452,7 +452,7 @@ int GargoyleKind::use(Character c, Item it) const
         return 0;
     }
 
-    Character monster = Character::create(325, 1);
+    Character monster = Character::create(CT_STATUE_GARGOYLE, 1);
     if (!monster.place_near(c->x, c->y)) {
         monster->used = USE_EMPTY;
         c.log(0, "The Gargoyle could not materialize.\n");
@@ -481,7 +481,7 @@ int GrolmKind::use(Character c, Item it) const
         return 0;
     }
 
-    Character monster = Character::create(577, 1);
+    Character monster = Character::create(CT_STATUE_GROLM, 1);
     if (!monster.place_near(c->x, c->y)) {
         monster->used = USE_EMPTY;
         c.log(0, "The Grolm could not materialize.\n");

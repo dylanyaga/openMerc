@@ -71,19 +71,45 @@ class Visibility {
     /* the map being worked on (a character's or the shared one), and its spot */
     char *visi_ = nullptr;
     int ox_ = 0, oy_ = 0;
-    char ismonster_ = 0;
 
     int hits_ = 0, misses_ = 0;
 
     void use_shared(void);
     void add_vis(int x, int y, int v);
-    int check_map_see(int x, int y) const;
-    int check_map_go(int x, int y) const;
-    int close_vis_see(int x, int y, int v) const;
-    int close_vis_go(int x, int y, int v) const;
     int check_vis(int x, int y) const;
-    void map_see(int fx, int fy, int maxdist);
-    void map_go(int fx, int fy, int maxdist);
+
+    /* how a map spreads from its spot, ring by ring, to every tile next to
+       one already reached; what lets it on differs: sight or walking */
+    class Reach {
+      public:
+        /* the map around (fx,fy), up to maxdist rings, into v's current map */
+        void fill(Visibility &v, int fx, int fy, int maxdist) const;
+
+      protected:
+        ~Reach() = default;
+        /* whether the map may spread onto (x,y) */
+        virtual bool passes(int x, int y) const = 0;
+
+      private:
+        /* (x,y) passes and is next to a tile reached in ring v */
+        bool reaches(const Visibility &v, int x, int y, int ring) const;
+    };
+
+    /* what can be seen: sight blocks stop it, for monsters also no-monster tiles */
+    class Sight final : public Reach {
+      public:
+        explicit Sight(bool monster) : monster_(monster)
+        {}
+
+      private:
+        bool monster_;
+        bool passes(int x, int y) const override;
+    };
+
+    /* where one can walk: move blocks stop it */
+    class Walk final : public Reach {
+        bool passes(int x, int y) const override;
+    };
 };
 
 #endif

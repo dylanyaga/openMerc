@@ -21,7 +21,6 @@ void Visibility::init(void)
     memset(shared_, 0, sizeof(shared_));
     visi_ = nullptr;
     ox_ = oy_ = 0;
-    ismonster_ = 0;
     hits_ = misses_ = 0;
 }
 
@@ -47,125 +46,89 @@ inline void Visibility::add_vis(int x, int y, int v)
     }
 }
 
-inline int Visibility::check_map_see(int x, int y) const
+bool Visibility::Sight::passes(int x, int y) const
 {
     int m;
 
     if (x <= 0 || x >= MAPX || y <= 0 || y >= MAPY) {
-        return 0;
+        return false;
     }
 
     m = XY2M(x, y);
 
-    if (ismonster_) {
+    if (monster_) {
         if (Tile(m)->flags & (MF_SIGHTBLOCK | MF_NOMONST)) {
-            return 0;
+            return false;
         }
     } else {
         if (Tile(m)->flags & MF_SIGHTBLOCK) {
-            return 0;
+            return false;
         }
     }
     if (Tile(m)->it && (Item(Tile(m)->it)->flags & IF_SIGHTBLOCK)) {
-        return 0;
+        return false;
     }
 
-    return 1;
+    return true;
 }
 
-inline int Visibility::check_map_go(int x, int y) const
+bool Visibility::Walk::passes(int x, int y) const
 {
     int m;
 
     if (x <= 0 || x >= MAPX || y <= 0 || y >= MAPY) {
-        return 0;
+        return false;
     }
 
     m = XY2M(x, y);
 
     if (Tile(m)->flags & MF_MOVEBLOCK) {
-        return 0;
+        return false;
     }
 
     if (Tile(m)->it && (Item(Tile(m)->it)->flags & IF_MOVEBLOCK)) {
-        return 0;
+        return false;
     }
 
-    return 1;
+    return true;
 }
 
-inline int Visibility::close_vis_see(int x, int y, int v) const
+inline bool Visibility::Reach::reaches(const Visibility &vis, int x, int y, int ring) const
 {
-    if (!check_map_see(x, y)) {
-        return 0;
+    if (!passes(x, y)) {
+        return false;
     }
 
-    x = x - ox_ + 20;
-    y = y - oy_ + 20;
+    const char *visi = vis.visi_;
+    x = x - vis.ox_ + 20;
+    y = y - vis.oy_ + 20;
 
-    if (visi_[(x + 1) + (y) * 40] == v) {
-        return 1;
+    if (visi[(x + 1) + (y) * 40] == ring) {
+        return true;
     }
-    if (visi_[(x - 1) + (y) * 40] == v) {
-        return 1;
+    if (visi[(x - 1) + (y) * 40] == ring) {
+        return true;
     }
-    if (visi_[(x) + (y + 1) * 40] == v) {
-        return 1;
+    if (visi[(x) + (y + 1) * 40] == ring) {
+        return true;
     }
-    if (visi_[(x) + (y - 1) * 40] == v) {
-        return 1;
+    if (visi[(x) + (y - 1) * 40] == ring) {
+        return true;
     }
-    if (visi_[(x + 1) + (y + 1) * 40] == v) {
-        return 1;
+    if (visi[(x + 1) + (y + 1) * 40] == ring) {
+        return true;
     }
-    if (visi_[(x + 1) + (y - 1) * 40] == v) {
-        return 1;
+    if (visi[(x + 1) + (y - 1) * 40] == ring) {
+        return true;
     }
-    if (visi_[(x - 1) + (y + 1) * 40] == v) {
-        return 1;
+    if (visi[(x - 1) + (y + 1) * 40] == ring) {
+        return true;
     }
-    if (visi_[(x - 1) + (y - 1) * 40] == v) {
-        return 1;
-    }
-
-    return 0;
-}
-
-inline int Visibility::close_vis_go(int x, int y, int v) const
-{
-    if (!check_map_go(x, y)) {
-        return 0;
+    if (visi[(x - 1) + (y - 1) * 40] == ring) {
+        return true;
     }
 
-    x = x - ox_ + 20;
-    y = y - oy_ + 20;
-
-    if (visi_[(x + 1) + (y) * 40] == v) {
-        return 1;
-    }
-    if (visi_[(x - 1) + (y) * 40] == v) {
-        return 1;
-    }
-    if (visi_[(x) + (y + 1) * 40] == v) {
-        return 1;
-    }
-    if (visi_[(x) + (y - 1) * 40] == v) {
-        return 1;
-    }
-    if (visi_[(x + 1) + (y + 1) * 40] == v) {
-        return 1;
-    }
-    if (visi_[(x + 1) + (y - 1) * 40] == v) {
-        return 1;
-    }
-    if (visi_[(x - 1) + (y + 1) * 40] == v) {
-        return 1;
-    }
-    if (visi_[(x - 1) + (y - 1) * 40] == v) {
-        return 1;
-    }
-
-    return 0;
+    return false;
 }
 
 inline int Visibility::check_vis(int x, int y) const
@@ -207,67 +170,34 @@ inline int Visibility::check_vis(int x, int y) const
     }
 }
 
-void Visibility::map_see(int _fx, int _fy, int maxdist)
+void Visibility::Reach::fill(Visibility &v, int _fx, int _fy, int maxdist) const
 {
     int xc, yc, x, y, dist;
 
-    bzero(visi_, sizeof(char) * SIZE * SIZE);
+    bzero(v.visi_, sizeof(char) * SIZE * SIZE);
 
-    ox_ = _fx;
-    oy_ = _fy;
+    v.ox_ = _fx;
+    v.oy_ = _fy;
     xc = _fx;
     yc = _fy;
 
-    add_vis(_fx, _fy, 1);
+    v.add_vis(_fx, _fy, 1);
 
     for (dist = 1; dist < maxdist + 1; dist++) {
         for (x = xc - dist; x <= xc + dist; x++) {
-            if (close_vis_see(x, yc - dist, dist)) {
-                add_vis(x, yc - dist, dist + 1);
+            if (reaches(v, x, yc - dist, dist)) {
+                v.add_vis(x, yc - dist, dist + 1);
             }
-            if (close_vis_see(x, yc + dist, dist)) {
-                add_vis(x, yc + dist, dist + 1);
-            }
-        }
-        for (y = yc - dist + 1; y <= yc + dist - 1; y++) {
-            if (close_vis_see(xc - dist, y, dist)) {
-                add_vis(xc - dist, y, dist + 1);
-            }
-            if (close_vis_see(xc + dist, y, dist)) {
-                add_vis(xc + dist, y, dist + 1);
-            }
-        }
-    }
-}
-
-void Visibility::map_go(int _fx, int _fy, int maxdist)
-{
-    int xc, yc, x, y, dist;
-
-    bzero(visi_, sizeof(char) * SIZE * SIZE);
-
-    ox_ = _fx;
-    oy_ = _fy;
-    xc = _fx;
-    yc = _fy;
-
-    add_vis(_fx, _fy, 1);
-
-    for (dist = 1; dist < maxdist + 1; dist++) {
-        for (x = xc - dist; x <= xc + dist; x++) {
-            if (close_vis_go(x, yc - dist, dist)) {
-                add_vis(x, yc - dist, dist + 1);
-            }
-            if (close_vis_go(x, yc + dist, dist)) {
-                add_vis(x, yc + dist, dist + 1);
+            if (reaches(v, x, yc + dist, dist)) {
+                v.add_vis(x, yc + dist, dist + 1);
             }
         }
         for (y = yc - dist + 1; y <= yc + dist - 1; y++) {
-            if (close_vis_go(xc - dist, y, dist)) {
-                add_vis(xc - dist, y, dist + 1);
+            if (reaches(v, xc - dist, y, dist)) {
+                v.add_vis(xc - dist, y, dist + 1);
             }
-            if (close_vis_go(xc + dist, y, dist)) {
-                add_vis(xc + dist, y, dist + 1);
+            if (reaches(v, xc + dist, y, dist)) {
+                v.add_vis(xc + dist, y, dist + 1);
             }
         }
     }
@@ -302,12 +232,7 @@ int Visibility::can_see(Character c, int _fx, int _fy, int tx, int ty, int maxdi
 
     visi_ = v.vis;
     if (_fx != v.x || _fy != v.y) {
-        if ((c->kindred & KIN_MONSTER) && !c.has(CF_USURP | CF_THRALL)) {
-            ismonster_ = 1;
-        } else {
-            ismonster_ = 0;
-        }
-        map_see(_fx, _fy, maxdist);
+        Sight((c->kindred & KIN_MONSTER) && !c.has(CF_USURP | CF_THRALL)).fill(*this, _fx, _fy, maxdist);
         v.x = _fx;
         v.y = _fy;
         misses_++;
@@ -333,8 +258,7 @@ int Visibility::can_see_from(int _fx, int _fy, int tx, int ty, int maxdist)
 
     use_shared();
     if (ox_ != _fx || oy_ != _fy) {
-        ismonster_ = 0;
-        map_see(_fx, _fy, maxdist);
+        Sight(false).fill(*this, _fx, _fy, maxdist);
     }
 
     tmp = check_vis(tx, ty);
@@ -353,7 +277,7 @@ int Visibility::can_go(int _fx, int _fy, int tx, int ty)
 
     use_shared();
     if (ox_ != _fx || oy_ != _fy) {
-        map_go(_fx, _fy, 15);
+        Walk().fill(*this, _fx, _fy, 15);
     }
     tmp = check_vis(tx, ty);
 

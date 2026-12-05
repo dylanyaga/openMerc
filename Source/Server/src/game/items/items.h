@@ -9,6 +9,8 @@
 
 #include "game/items/item_kind.h"
 
+class Stat;
+
 /* chests, flowers, the personal chest, the silver candle: hand out an item (item_create.cpp) */
 class CreateItemKind : public UserKind {
   public:
@@ -93,13 +95,8 @@ class PoolScrollKind : public RaiseScrollKind {
     bool raise(Character c, Item it) const final;
     /* the pool's name in the texts */
     virtual const char *pool_name() const = 0;
-    /* its bare value, maximum and difficulty, and setting the bare value */
-    virtual int bare(Character c) const = 0;
-    virtual int maximum(Character c) const = 0;
-    virtual int difficulty(Character c) const = 0;
-    virtual void set_bare(Character c, int v) const = 0;
-    /* what raising it from v costs (RaiseCost) */
-    virtual int cost(int v, int difficulty) const = 0;
+    /* the pool (game/stat.h) */
+    virtual const Stat &stat() const = 0;
 };
 
 /* scroll of hitpoints (item_magic.cpp) */
@@ -109,11 +106,7 @@ class HpScrollKind final : public PoolScrollKind {
     {
         return "Hitpoints";
     }
-    int bare(Character c) const override;
-    int maximum(Character c) const override;
-    int difficulty(Character c) const override;
-    void set_bare(Character c, int v) const override;
-    int cost(int v, int difficulty) const override;
+    const Stat &stat() const override;
 };
 
 /* scroll of endurance (item_magic.cpp) */
@@ -123,11 +116,7 @@ class EndScrollKind final : public PoolScrollKind {
     {
         return "Endurance";
     }
-    int bare(Character c) const override;
-    int maximum(Character c) const override;
-    int difficulty(Character c) const override;
-    void set_bare(Character c, int v) const override;
-    int cost(int v, int difficulty) const override;
+    const Stat &stat() const override;
 };
 
 /* scroll of mana (item_magic.cpp) */
@@ -137,11 +126,7 @@ class ManaScrollKind final : public PoolScrollKind {
     {
         return "Mana";
     }
-    int bare(Character c) const override;
-    int maximum(Character c) const override;
-    int difficulty(Character c) const override;
-    void set_bare(Character c, int v) const override;
-    int cost(int v, int difficulty) const override;
+    const Stat &stat() const override;
 };
 
 /* leather necklace + lizard's teeth (item_crafting.cpp) */

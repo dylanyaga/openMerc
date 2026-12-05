@@ -19,6 +19,7 @@
 #include "core/raise_cost.h"
 #include "app/game_log.h"
 #include "game/skills/skill_driver.h"
+#include "game/stat.h"
 
 int RaiseScrollKind::use(Character c, Item it) const
 {
@@ -98,8 +99,8 @@ bool PoolScrollKind::raise(Character c, Item it) const
 
     am = ScrollData(it).amount();
 
-    v = bare(c);
-    if (v >= maximum(c)) {
+    v = stat().bare(c);
+    if (v >= stat().maximum(c)) {
         c.log(0, "You cannot raise %s any higher.\n", pool_name());
         return false;
     }
@@ -107,89 +108,32 @@ bool PoolScrollKind::raise(Character c, Item it) const
     chlog(c.nr(), "Used scroll to raise %s by %d", pool_name(), am);
 
     for (n = 0; n < am; n++) {
-        pts += cost(n + v, difficulty(c));
+        pts += stat().cost(n + v, stat().difficulty(c));
     }
     c->points_tot += pts;
-    set_bare(c, v + am);
+    stat().set_bare(c, v + am);
 
     c.check_new_level();
 
     return true;
 }
 
-int HpScrollKind::bare(Character c) const
+const Stat &HpScrollKind::stat() const
 {
-    return c->hp[ST_BARE];
+    static const HpStat hp;
+    return hp;
 }
 
-int HpScrollKind::maximum(Character c) const
+const Stat &EndScrollKind::stat() const
 {
-    return c->hp[ST_MAX];
+    static const EndStat end;
+    return end;
 }
 
-int HpScrollKind::difficulty(Character c) const
+const Stat &ManaScrollKind::stat() const
 {
-    return c->hp[ST_DIFFICULTY];
-}
-
-void HpScrollKind::set_bare(Character c, int v) const
-{
-    c->hp[ST_BARE] = v;
-}
-
-int HpScrollKind::cost(int v, int difficulty) const
-{
-    return RaiseCost::hp(v, difficulty);
-}
-
-int EndScrollKind::bare(Character c) const
-{
-    return c->end[ST_BARE];
-}
-
-int EndScrollKind::maximum(Character c) const
-{
-    return c->end[ST_MAX];
-}
-
-int EndScrollKind::difficulty(Character c) const
-{
-    return c->end[ST_DIFFICULTY];
-}
-
-void EndScrollKind::set_bare(Character c, int v) const
-{
-    c->end[ST_BARE] = v;
-}
-
-int EndScrollKind::cost(int v, int difficulty) const
-{
-    return RaiseCost::end(v, difficulty);
-}
-
-int ManaScrollKind::bare(Character c) const
-{
-    return c->mana[ST_BARE];
-}
-
-int ManaScrollKind::maximum(Character c) const
-{
-    return c->mana[ST_MAX];
-}
-
-int ManaScrollKind::difficulty(Character c) const
-{
-    return c->mana[ST_DIFFICULTY];
-}
-
-void ManaScrollKind::set_bare(Character c, int v) const
-{
-    c->mana[ST_BARE] = v;
-}
-
-int ManaScrollKind::cost(int v, int difficulty) const
-{
-    return RaiseCost::mana(v, difficulty);
+    static const ManaStat mana;
+    return mana;
 }
 
 int GodWeaponKind::use(Character c, Item it) const

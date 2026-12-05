@@ -150,7 +150,7 @@ class GiveAction final : public GoAction {
     {
         return ACT_GIVE;
     }
-    int go(Character cn, int co, int) const override;
+    int go(Character cn, int target1, int) const override;
 };
 class UseAction final : public GoAction {
   public:

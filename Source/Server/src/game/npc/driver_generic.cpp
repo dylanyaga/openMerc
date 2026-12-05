@@ -239,9 +239,9 @@ bool UseAction::keeps_at_it(int x, int y) const
     return in && Item(in)->driver == IDR_MINEWALL;
 }
 
-int GiveAction::go(Character c, int co, int) const
+int GiveAction::go(Character c, int target1, int) const
 {
-    return c.go_give(Character(co));
+    return c.go_give(Character(target1)); /* the one to give to */
 }
 
 static void drv_use(Character c, int nr)

@@ -15,7 +15,6 @@ src/core/helper.cpp static 3
 src/core/helper.cpp ticks 1
 src/core/numbers.h ticks 1
 src/game/act.cpp loops 1
-src/game/action.h intcn 1
 src/game/area.cpp static 2
 src/game/build.cpp loops 2
 src/game/combat.cpp loops 6
@@ -40,7 +39,6 @@ src/game/messages.cpp notify 5
 src/game/npc/driver.cpp static 1
 src/game/npc/driver.cpp loops 3
 src/game/npc/driver.cpp fx 1
-src/game/npc/driver_generic.cpp intcn 1
 src/game/npc/lab9.h ticks 1
 src/game/placement.cpp loops 3
 src/game/populate.cpp static 7

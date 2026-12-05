@@ -178,20 +178,20 @@ int ManaScrollKind::use(Character c, Item it) const
     return 1;
 }
 
-int SkuaWeaponKind::use(Character c, Item it) const
+int GodWeaponKind::use(Character c, Item it) const
 {
     if (c->worn[WN_RHAND] != (unsigned int)it.nr()) {
-        c.log(0, "You cannot use Skua's weapon if you're not wielding it.\n");
+        c.log(0, "%s", not_wielded());
         return 0;
     }
 
-    if (c.is_purple()) {
-        c.log(0, "How dare you to call on Skua to help you? Slave of the Purple One!\n");
+    if (!serves(c)) {
+        c.log(0, "%s", how_dare());
         c.log(0, "Your weapon vanished.\n");
         c->worn[WN_RHAND] = 0;
         it->used = USE_EMPTY;
     } else {
-        c.log(0, "You feel Skua's presence protect you.\n");
+        c.log(0, "%s", protected_by());
         c.log(0, "He takes away His weapon and replaces it by a common one.\n");
         c.spell_from_item(it);
         it->used = USE_EMPTY;
@@ -204,30 +204,14 @@ int SkuaWeaponKind::use(Character c, Item it) const
     return 1;
 }
 
-int PurpleWeaponKind::use(Character c, Item it) const
+bool SkuaWeaponKind::serves(Character c) const
 {
-    if (c->worn[WN_RHAND] != (unsigned int)it.nr()) {
-        c.log(0, "You cannot use the Purple One's weapon if you're not wielding it.\n");
-        return 0;
-    }
+    return !c.is_purple();
+}
 
-    if (!(c.is_purple())) {
-        c.log(0, "How dare you to call on the Purple One to help you? Slave of Skua!\n");
-        c.log(0, "Your weapon vanished.\n");
-        c->worn[WN_RHAND] = 0;
-        it->used = USE_EMPTY;
-    } else {
-        c.log(0, "You feel the Purple One's presence protect you.\n");
-        c.log(0, "He takes away His weapon and replaces it by a common one.\n");
-        c.spell_from_item(it);
-        it->used = USE_EMPTY;
-        Item common = Item::create(WeaponData(it).replace());
-        common->carried = c.nr();
-        c->worn[WN_RHAND] = common.nr();
-        common->flags |= IF_UPDATE;
-    }
-
-    return 1;
+bool PurpleWeaponKind::serves(Character c) const
+{
+    return c.is_purple();
 }
 
 int SpellScrollKind::use(Character c, Item it) const

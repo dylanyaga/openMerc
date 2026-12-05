@@ -112,10 +112,40 @@ class EyeCollectorKind : public ItemKind {
     void look(Character c, Item it) const override;
 };
 
-/* Skua's weapons: not for the purple (item_magic.cpp) */
-class SkuaWeaponKind : public ItemKind {
+/* a god's weapon: wielding it, one calls on the god. One who serves the god
+   is protected (the weapon's spell) and gets a common weapon in its place;
+   anyone else loses the weapon (item_magic.cpp) */
+class GodWeaponKind : public ItemKind {
   public:
-    int use(Character c, Item it) const override;
+    int use(Character c, Item it) const final;
+
+  protected:
+    /* c serves this weapon's god */
+    virtual bool serves(Character c) const = 0;
+    /* to one who calls without wielding it */
+    virtual const char *not_wielded() const = 0;
+    /* to one who doesn't serve the god */
+    virtual const char *how_dare() const = 0;
+    /* to one who does */
+    virtual const char *protected_by() const = 0;
+};
+
+/* Skua's weapons: not for the purple (item_magic.cpp) */
+class SkuaWeaponKind final : public GodWeaponKind {
+  protected:
+    bool serves(Character c) const override;
+    const char *not_wielded() const override
+    {
+        return "You cannot use Skua's weapon if you're not wielding it.\n";
+    }
+    const char *how_dare() const override
+    {
+        return "How dare you to call on Skua to help you? Slave of the Purple One!\n";
+    }
+    const char *protected_by() const override
+    {
+        return "You feel Skua's presence protect you.\n";
+    }
 };
 
 /* levers (and a picture) (item_doors.cpp) */
@@ -249,9 +279,21 @@ class Lab13Gate2Kind : public FloorKind {
 };
 
 /* the Purple One's weapons: purple only (item_magic.cpp) */
-class PurpleWeaponKind : public ItemKind {
-  public:
-    int use(Character c, Item it) const override;
+class PurpleWeaponKind final : public GodWeaponKind {
+  protected:
+    bool serves(Character c) const override;
+    const char *not_wielded() const override
+    {
+        return "You cannot use the Purple One's weapon if you're not wielding it.\n";
+    }
+    const char *how_dare() const override
+    {
+        return "How dare you to call on the Purple One to help you? Slave of Skua!\n";
+    }
+    const char *protected_by() const override
+    {
+        return "You feel the Purple One's presence protect you.\n";
+    }
 };
 
 /* shrine (item_shrines.cpp) */

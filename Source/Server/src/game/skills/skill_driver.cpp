@@ -157,70 +157,70 @@ bool Character::has_spell(int sk) const
     return false;
 }
 
-int Character::is_facing(Character co) const
+namespace {
+
+/* the tile on one side of a character, by its facing */
+class Side {
+  public:
+    /* co stands there (none for a diagonal facing) */
+    int holds(Character cn, Character co) const;
+
+  protected:
+    ~Side() = default;
+    /* 1: the tile it faces, -1: the one behind it */
+    virtual int sign() const = 0;
+};
+
+int Side::holds(Character cn, Character co) const
 {
-    Character cn = *this;
-    int ok = 0;
+    int dx = 0, dy = 0;
 
     switch (cn->dir) {
     case DX_RIGHT:
-        if (cn->x + 1 == co->x && cn->y == co->y) {
-            ok = 1;
-        }
+        dx = 1;
         break;
     case DX_LEFT:
-        if (cn->x - 1 == co->x && cn->y == co->y) {
-            ok = 1;
-        }
+        dx = -1;
         break;
     case DX_UP:
-        if (cn->x == co->x && cn->y - 1 == co->y) {
-            ok = 1;
-        }
+        dy = -1;
         break;
     case DX_DOWN:
-        if (cn->x == co->x && cn->y + 1 == co->y) {
-            ok = 1;
-        }
+        dy = 1;
         break;
     default:
-        break;
+        return 0;
     }
 
-    return ok;
+    return cn->x + sign() * dx == co->x && cn->y + sign() * dy == co->y;
+}
+
+class Front final : public Side {
+  protected:
+    int sign() const override
+    {
+        return 1;
+    }
+};
+
+class Back final : public Side {
+  protected:
+    int sign() const override
+    {
+        return -1;
+    }
+};
+
+} // namespace
+
+int Character::is_facing(Character co) const
+{
+    return Front().holds(*this, co);
 }
 
 int Character::is_back(Character co) const
 {
-    Character cn = *this;
-    int ok = 0;
-
-    switch (cn->dir) {
-    case DX_LEFT:
-        if (cn->x + 1 == co->x && cn->y == co->y) {
-            ok = 1;
-        }
-        break;
-    case DX_RIGHT:
-        if (cn->x - 1 == co->x && cn->y == co->y) {
-            ok = 1;
-        }
-        break;
-    case DX_DOWN:
-        if (cn->x == co->x && cn->y - 1 == co->y) {
-            ok = 1;
-        }
-        break;
-    case DX_UP:
-        if (cn->x == co->x && cn->y + 1 == co->y) {
-            ok = 1;
-        }
-        break;
-    default:
-        break;
-    }
-
-    return ok;
+    return Back().holds(*this, co);
 }
 
 static void nomagic(Character cn)

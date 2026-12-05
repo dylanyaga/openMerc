@@ -58,18 +58,69 @@ bool Item::drop_at(int x, int y) const
     return true;
 }
 
-bool Item::drop_near(int x, int y) const
+namespace {
+
+/* putting something on x, y, or else on the first free tile around it
+   that can be reached from x, y */
+class Placement {
+  public:
+    bool near(int x, int y) const;
+
+  protected:
+    ~Placement() = default;
+    /* onto exactly x, y if it can go there */
+    virtual bool at(int x, int y) const = 0;
+};
+
+bool Placement::near(int x, int y) const
 {
-    if (drop_at(x, y)) {
+    if (at(x, y)) {
         return true;
     }
     for (size_t n = 1; n < sizeof(AROUND) / sizeof(AROUND[0]); n++) {
         int tx = x + AROUND[n].dx, ty = y + AROUND[n].dy;
-        if (game().visibility.can_go(x, y, tx, ty) && drop_at(tx, ty)) {
+        if (game().visibility.can_go(x, y, tx, ty) && at(tx, ty)) {
             return true;
         }
     }
     return false;
+}
+
+class ItemPlacement final : public Placement {
+  public:
+    constexpr explicit ItemPlacement(Item it) : it_(it)
+    {}
+
+  protected:
+    bool at(int x, int y) const override
+    {
+        return it_.drop_at(x, y);
+    }
+
+  private:
+    Item it_;
+};
+
+class CharacterPlacement final : public Placement {
+  public:
+    constexpr explicit CharacterPlacement(Character c) : c_(c)
+    {}
+
+  protected:
+    bool at(int x, int y) const override
+    {
+        return c_.place_at(x, y);
+    }
+
+  private:
+    Character c_;
+};
+
+} // namespace
+
+bool Item::drop_near(int x, int y) const
+{
+    return ItemPlacement(*this).near(x, y);
 }
 
 bool Character::place_at(int x, int y) const
@@ -99,16 +150,7 @@ bool Character::place_at(int x, int y) const
 
 bool Character::place_near(int x, int y) const
 {
-    if (place_at(x, y)) {
-        return true;
-    }
-    for (size_t n = 1; n < sizeof(AROUND) / sizeof(AROUND[0]); n++) {
-        int tx = x + AROUND[n].dx, ty = y + AROUND[n].dy;
-        if (game().visibility.can_go(x, y, tx, ty) && place_at(tx, ty)) {
-            return true;
-        }
-    }
-    return false;
+    return CharacterPlacement(*this).near(x, y);
 }
 
 bool Character::place_near(int x, int y, int xs, int ys) const

@@ -7,10 +7,13 @@
  **************************************************************************/
 
 /*
- * The spells against an enemy: Curse and Stun. HostileSpell's use() and
- * cast() go the same way for both; each spell's class says what differs by
- * overriding their virtual methods. skill_driver.cpp's table points to them
- * (abilities.h).
+ * The spells against an enemy. HostileSpell holds the steps they share
+ * (whom they aim at, not oneself, sight, may-attack, a failed cast the
+ * target senses, those next to the caster who attack it); each uses them in
+ * its own order. AfflictionSpell (Curse, Stun) puts a spell item on the
+ * enemy: its use() and cast() go the same way for both, and each spell's
+ * class says what differs by overriding their virtual methods. Blast hurts
+ * the enemy. skill_driver.cpp's table points to them (abilities.h).
  */
 #include "core/server.h"
 #include "game/effect_kind.h"
@@ -21,16 +24,39 @@
 
 namespace {
 
-/* a spell against an enemy: the chosen target, else whom the caster
-   attacks; also cast on those next to the caster who attack it */
+/* a spell against an enemy: the shared steps */
 class HostileSpell : public Spell {
+  protected:
+    /* the skill: its level is the power */
+    virtual int skill() const = 0;
+    /* to a caster aiming at himself */
+    virtual const char *not_self() const = 0;
+    /* to a target who senses a failed cast ("%s": the caster's reference) */
+    virtual const char *failed_seen() const = 0;
+
+    /* the chosen target, else whom c attacks, else c */
+    static Character target_of(Character c);
+    /* true (and c is told) if c aims at himself */
+    bool at_self(Character c, Character target) const;
+    /* false (and c is told) if c can't see target */
+    static bool in_sight(Character c, Character target);
+    /* false (and the log says so) if c may not attack target */
+    static bool may_attack(Character c, Character target);
+    /* a failed cast at this skill level: a target who senses it is told and
+       turns on c */
+    void tell_failed(Character c, Character target, int level) const;
+    /* fn(co) for each one next to c who attacks c, other than target */
+    template <class Fn> static void side_attackers(Character c, Character target, Fn fn);
+};
+
+/* a spell that puts a spell item on the enemy: the chosen target, else whom
+   the caster attacks; also cast on those next to the caster who attack it */
+class AfflictionSpell : public HostileSpell {
   public:
     void use(Character c) const final;
     int cast(Character c, Character target, int power) const final;
 
   protected:
-    /* the skill (its level is the power), and the spell item's temp */
-    virtual int skill() const = 0;
     /* mana */
     virtual int cost() const = 0;
     /* the focus roll's d20 against the target's Resist */
@@ -54,10 +80,6 @@ class HostileSpell : public Spell {
 
     /* the texts; "%s" is the caster's reference in failed_seen and
        cast_on_you, the target in seen and chlog_on */
-    /* to a caster aiming at himself */
-    virtual const char *not_self() const = 0;
-    /* to a target who senses a failed cast */
-    virtual const char *failed_seen() const = 0;
     /* to a target who senses the caster */
     virtual const char *cast_on_you() const = 0;
     /* to a target who doesn't */
@@ -73,7 +95,7 @@ class HostileSpell : public Spell {
     virtual const char *chlog_on() const = 0;
 };
 
-class CurseSpell final : public HostileSpell {
+class CurseSpell final : public AfflictionSpell {
   protected:
     int skill() const override
     {
@@ -138,7 +160,7 @@ class CurseSpell final : public HostileSpell {
     }
 };
 
-class StunSpell final : public HostileSpell {
+class StunSpell final : public AfflictionSpell {
   protected:
     int skill() const override
     {
@@ -210,9 +232,36 @@ class StunSpell final : public HostileSpell {
     }
 };
 
+/* hurts the enemy (immunity, race and moon change the damage; mana goes by
+   the damage, a third for a Harakim player), and, weaker, those next to the
+   caster who attack it; a lagging target can't be blasted. Its own order of
+   checks, kept as it always was. */
+class BlastSpell final : public HostileSpell {
+  public:
+    void use(Character c) const override;
+
+  protected:
+    int skill() const override
+    {
+        return SK_BLAST;
+    }
+    const char *not_self() const override
+    {
+        return "You cannot blast yourself!\n";
+    }
+    const char *failed_seen() const override
+    {
+        return "%s tried to cast blast on you but failed.\n";
+    }
+
+  private:
+    /* the blast hitting co for dam */
+    void hit(Character c, Character co, int dam) const;
+};
+
 } // namespace
 
-int HostileSpell::cast(Character c, Character target, int power) const
+int AfflictionSpell::cast(Character c, Character target, int power) const
 {
     if (target.has(CF_IMMORTAL)) {
         return 0;
@@ -266,7 +315,7 @@ int HostileSpell::cast(Character c, Character target, int power) const
     return 1;
 }
 
-void HostileSpell::use(Character c) const
+Character HostileSpell::target_of(Character c)
 {
     Character target(c->skill_target1);
     if (target) {
@@ -276,14 +325,65 @@ void HostileSpell::use(Character c) const
     } else {
         target = c;
     }
+    return target;
+}
 
+bool HostileSpell::at_self(Character c, Character target) const
+{
     if (c == target) {
         c.log(0, "%s", not_self());
+        return true;
+    }
+    return false;
+}
+
+bool HostileSpell::in_sight(Character c, Character target)
+{
+    if (!c.sees(target)) {
+        c.log(0, "You cannot see your target.\n");
+        return false;
+    }
+    return true;
+}
+
+bool HostileSpell::may_attack(Character c, Character target)
+{
+    if (!c.may_attack(target, 1)) {
+        chlog(c.nr(), "Prevented from attacking %s (%d)", target->name, target.nr());
+        return false;
+    }
+    return true;
+}
+
+void HostileSpell::tell_failed(Character c, Character target, int level) const
+{
+    if (c != target && target->skill[SK_SENSE][ST_TOTAL] > level + 5) {
+        target.log(0, failed_seen(), c->reference);
+        if (!target.is_ignoring_spells()) {
+            target.notice_got_miss(c);
+        }
+    }
+}
+
+template <class Fn> void HostileSpell::side_attackers(Character c, Character target, Fn fn)
+{
+    for (int off : {1, -1, MAPX, -MAPX}) {
+        Character co = Tile(c.pos() + off).character();
+        if (co && co->attack_cn == c.nr() && target != co) {
+            fn(co);
+        }
+    }
+}
+
+void AfflictionSpell::use(Character c) const
+{
+    Character target = target_of(c);
+
+    if (at_self(c, target)) {
         return;
     }
 
-    if (!c.sees(target)) {
-        c.log(0, "You cannot see your target.\n");
+    if (!in_sight(c, target)) {
         return;
     }
 
@@ -297,8 +397,7 @@ void HostileSpell::use(Character c) const
         return;
     }
 
-    if (!c.may_attack(target, 1)) {
-        chlog(c.nr(), "Prevented from attacking %s (%d)", target->name, target.nr());
+    if (!may_attack(c, target)) {
         return;
     }
 
@@ -308,12 +407,7 @@ void HostileSpell::use(Character c) const
 
     int level = c->skill[skill()][ST_TOTAL];
     if (c.chance_base(level, d20(), target->skill[SK_RESIST][ST_TOTAL])) {
-        if (c != target && target->skill[SK_SENSE][ST_TOTAL] > level + 5) {
-            target.log(0, failed_seen(), c->reference);
-            if (!target.is_ignoring_spells()) {
-                target.notice_got_miss(c);
-            }
-        }
+        tell_failed(c, target, level);
         return;
     }
 
@@ -325,18 +419,94 @@ void HostileSpell::use(Character c) const
     cast(c, target, level);
 
     /* and those next to the caster who attack it */
-    for (int off : {1, -1, MAPX, -MAPX}) {
-        Character co = Tile(c.pos() + off).character();
-        if (co && co->attack_cn == c.nr() && target != co) {
-            if (level + RANDOM(20) > co->skill[SK_RESIST][ST_TOTAL] + RANDOM(20)) {
-                cast(c, co, level);
-            }
+    side_attackers(c, target, [&](Character co) {
+        if (level + RANDOM(20) > co->skill[SK_RESIST][ST_TOTAL] + RANDOM(20)) {
+            cast(c, co, level);
         }
-    }
+    });
 
     c.show_effect(FX_CASTERMAGIC);
 
     add_exhaust(c, exhaust());
+}
+
+void BlastSpell::use(Character c) const
+{
+    int dam, power, cost;
+
+    Character target = target_of(c);
+
+    if (!in_sight(c, target)) {
+        return;
+    }
+
+    if (at_self(c, target)) {
+        return;
+    }
+
+    if (target.has(CF_STONED)) {
+        c.log(0, "Your target is lagging. Try again later.\n");
+        return;
+    }
+
+    if (!may_attack(c, target)) {
+        return;
+    }
+
+    /* CS, 000209: Remember PvP attacks */
+    c.remember_pvp(target);
+    if (is_exhausted(c)) {
+        return;
+    }
+
+    power = c->skill[SK_BLAST][ST_TOTAL];
+
+    power = spell_race_mod(spell_immunity(power, target->skill[SK_IMMUN][ST_TOTAL]), c->kindred);
+
+    dam = power * 2;
+
+    cost = dam / 8 + 5;
+    if (c.is_player() && (c->kindred & (KIN_HARAKIM | KIN_ARCHHARAKIM))) {
+        cost /= 3;
+    }
+
+    if (spellcost(c, cost)) {
+        return;
+    }
+
+    if (chance(c, 18)) {
+        tell_failed(c, target, c->skill[SK_BLAST][ST_TOTAL]);
+        return;
+    }
+
+    game().map.area_sound(target, Character(), target->x, target->y, c.sound_of(SND_BLAST));
+    target.hear_sound(c.sound_of(SND_BLAST));
+
+    hit(c, target, dam);
+
+    dam = dam / 2 + dam / 4;
+
+    /* and, weaker, those next to the caster who attack it */
+    side_attackers(c, target, [&](Character co) { hit(c, co, dam); });
+
+    add_exhaust(c, seconds(6));
+
+    c.show_effect(FX_CASTERMAGIC);
+}
+
+void BlastSpell::hit(Character c, Character co, int dam) const
+{
+    chlog(c.nr(), "Cast Blast on %s", co->name);
+
+    int tmp = co.hurt(c, dam, 1);
+
+    if (tmp < 1) {
+        c.log(0, "You cannot penetrate %s's armor.\n", co->reference);
+    } else {
+        c.log(1, "You blast %s for %d HP.\n", co->reference, tmp);
+    }
+
+    co.show_effect(FX_EVILMAGIC);
 }
 
 void CurseSpell::apply(Item it, int power) const
@@ -351,8 +521,10 @@ namespace {
 
 const CurseSpell curse{};
 const StunSpell stun{};
+const BlastSpell blast{};
 
 } // namespace
 
 const Ability &curse_spell = curse;
 const Ability &stun_spell = stun;
+const Ability &blast_spell = blast;

@@ -18,10 +18,10 @@ extern const Ability &heal_spell;
 /* spells_hostile.cpp */
 extern const Ability &curse_spell;
 extern const Ability &stun_spell;
+extern const Ability &blast_spell;
 
 /* spells_other.cpp */
 extern const Ability &identify_spell;
-extern const Ability &blast_spell;
 extern const Ability &recall_spell;
 extern const Ability &dispel_spell;
 extern const Ability &wimpy_spell;

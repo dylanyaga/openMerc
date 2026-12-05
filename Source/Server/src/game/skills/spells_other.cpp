@@ -8,7 +8,7 @@
 
 /*
  * The other spells, each with a use() of its own: Identify (and what
- * identifying shows: identify_to), Blast, Recall, Dispel Magic, Guardian
+ * identifying shows: identify_to), Recall, Dispel Magic, Guardian
  * Angel (wimpy) and Ghost Companion; skill_driver.cpp's table points to
  * them (abilities.h).
  */
@@ -25,11 +25,6 @@
 namespace {
 
 class IdentifySpell final : public Spell {
-  public:
-    void use(Character c) const override;
-};
-
-class BlastSpell final : public Spell {
   public:
     void use(Character c) const override;
 };
@@ -206,105 +201,6 @@ void IdentifySpell::use(Character c) const
     c.show_effect(FX_CASTERMAGIC);
 
     //      Character(cn)->errno=ERR_SUCCESS;
-}
-
-void BlastSpell::use(Character c) const
-{
-    int dam, power, cost;
-
-    Character target(c->skill_target1);
-    if (target) {
-        ;
-    } else if (c->attack_cn != 0) {
-        target = Character(c->attack_cn);
-    } else {
-        target = c;
-    }
-
-    if (!c.sees(target)) {
-        c.log(0, "You cannot see your target.\n");
-        return;
-    }
-
-    if (c == target) {
-        c.log(0, "You cannot blast yourself!\n");
-        return;
-    }
-
-    if (target.has(CF_STONED)) {
-        c.log(0, "Your target is lagging. Try again later.\n");
-        return;
-    }
-
-    if (!c.may_attack(target, 1)) {
-        chlog(c.nr(), "Prevented from attacking %s (%d)", target->name, target.nr());
-        return;
-    }
-
-    /* CS, 000209: Remember PvP attacks */
-    c.remember_pvp(target);
-    if (is_exhausted(c)) {
-        return;
-    }
-
-    power = c->skill[SK_BLAST][ST_TOTAL];
-
-    power = spell_race_mod(spell_immunity(power, target->skill[SK_IMMUN][ST_TOTAL]), c->kindred);
-
-    dam = power * 2;
-
-    cost = dam / 8 + 5;
-    if (c.is_player() && (c->kindred & (KIN_HARAKIM | KIN_ARCHHARAKIM))) {
-        cost /= 3;
-    }
-
-    if (spellcost(c, cost)) {
-        return;
-    }
-
-    if (chance(c, 18)) {
-        if (c != target && target->skill[SK_SENSE][ST_TOTAL] > c->skill[SK_BLAST][ST_TOTAL] + 5) {
-            target.log(0, "%s tried to cast blast on you but failed.\n", c->reference);
-            if (!target.is_ignoring_spells()) {
-                target.notice_got_miss(c);
-            }
-        }
-        return;
-    }
-
-    /* the blast hitting co */
-    auto blast = [&](Character co) {
-        chlog(c.nr(), "Cast Blast on %s", co->name);
-
-        int tmp = co.hurt(c, dam, 1);
-
-        if (tmp < 1) {
-            c.log(0, "You cannot penetrate %s's armor.\n", co->reference);
-        } else {
-            c.log(1, "You blast %s for %d HP.\n", co->reference, tmp);
-        }
-
-        co.show_effect(FX_EVILMAGIC);
-    };
-
-    game().map.area_sound(target, Character(), target->x, target->y, c.sound_of(SND_BLAST));
-    target.hear_sound(c.sound_of(SND_BLAST));
-
-    blast(target);
-
-    dam = dam / 2 + dam / 4;
-
-    /* and, weaker, those next to the caster who attack it */
-    for (int off : {1, -1, MAPX, -MAPX}) {
-        Character co = Tile(c.pos() + off).character();
-        if (co && co->attack_cn == c.nr() && target != co) {
-            blast(co);
-        }
-    }
-
-    add_exhaust(c, seconds(6));
-
-    c.show_effect(FX_CASTERMAGIC);
 }
 
 void RecallSpell::use(Character c) const
@@ -742,7 +638,6 @@ void GhostSpell::use(Character c) const
 namespace {
 
 const IdentifySpell identify{};
-const BlastSpell blast{};
 const RecallSpell recall{};
 const DispelSpell dispel{};
 const WimpySpell wimpy{};
@@ -751,7 +646,6 @@ const GhostSpell ghost{};
 } // namespace
 
 const Ability &identify_spell = identify;
-const Ability &blast_spell = blast;
 const Ability &recall_spell = recall;
 const Ability &dispel_spell = dispel;
 const Ability &wimpy_spell = wimpy;

@@ -47,10 +47,46 @@ struct BuffRow {
     GoodTexts texts;
 };
 
-/* the buffs: the item from a row (its cast), the use per spell */
-class BuffSpell : public Spell {
+/* whom a targeted spell goes to */
+enum class Aim {
+    self,     /* the caster */
+    any,      /* the chosen target (skill_target1), else the caster */
+    friendly, /* the same, but the caster instead of anyone not a player or
+                 the caster's own ghost companion (player_or_ghost) */
+};
+
+/* how a targeted spell is used: what tells one from another */
+struct UseRow {
+    int sk; /* the skill: its level is the power */
+    Aim aim;
+    int cost;                /* mana */
+    int exhaust;             /* ticks of exhaustion after it */
+    const char *failed_seen; /* to a target who senses a failed cast ("%s": the caster) */
+};
+
+/* a spell on oneself or a chosen target: use() goes the same way for all
+   (opening, target, sight, exhaustion, mana, focus, cast, exhaustion) */
+class TargetedSpell : public Spell {
   public:
-    constexpr explicit BuffSpell(const BuffRow &row) : row_(row)
+    constexpr explicit TargetedSpell(const UseRow &use) : use_(use)
+    {}
+    void use(Character c) const final;
+
+  protected:
+    /* before anything else; false: c doesn't cast (it says why, if at all) */
+    virtual bool opening(Character c) const
+    {
+        return true;
+    }
+
+  private:
+    const UseRow &use_;
+};
+
+/* the buffs: the item from a row (BuffRow) */
+class BuffSpell : public TargetedSpell {
+  public:
+    constexpr BuffSpell(const UseRow &use, const BuffRow &row) : TargetedSpell(use), row_(row)
     {}
     int cast(Character c, Character target, int power) const override;
 
@@ -59,28 +95,22 @@ class BuffSpell : public Spell {
 };
 
 /* the abilities that can be used (the table at the end of this file) */
+/* a player casting it counts as talking (the flood check) */
 class LightSpell final : public BuffSpell {
   public:
     using BuffSpell::BuffSpell;
-    void use(Character c) const override;
+
+  protected:
+    bool opening(Character c) const override;
 };
 
+/* without the skill (an item gave it, now gone), nothing happens, silently */
 class ProtectSpell final : public BuffSpell {
   public:
     using BuffSpell::BuffSpell;
-    void use(Character c) const override;
-};
 
-class EnhanceSpell final : public BuffSpell {
-  public:
-    using BuffSpell::BuffSpell;
-    void use(Character c) const override;
-};
-
-class BlessSpell final : public BuffSpell {
-  public:
-    using BuffSpell::BuffSpell;
-    void use(Character c) const override;
+  protected:
+    bool opening(Character c) const override;
 };
 
 class CurseSpell final : public Spell {
@@ -125,20 +155,14 @@ class WimpySpell final : public Spell {
     void use(Character c) const override;
 };
 
-class HealSpell final : public Spell {
+class HealSpell final : public TargetedSpell {
   public:
-    void use(Character c) const override;
+    using TargetedSpell::TargetedSpell;
     int cast(Character c, Character target, int power) const override;
 };
 
 class GhostSpell final : public Spell {
   public:
-    void use(Character c) const override;
-};
-
-class MagicShieldSpell final : public BuffSpell {
-  public:
-    using BuffSpell::BuffSpell;
     void use(Character c) const override;
 };
 
@@ -373,6 +397,66 @@ static void add_exhaust(Character cn, int len)
     Character(cn).add_spell(spell_item);
 }
 
+void TargetedSpell::use(Character c) const
+{
+    if (!opening(c)) {
+        return;
+    }
+
+    Character target = c;
+    if (use_.aim != Aim::self) {
+        target = Character(c->skill_target1);
+        if (!target) {
+            target = c;
+        }
+
+        if (!c.sees(target)) {
+            c.log(0, "You cannot see your target.\n");
+            return;
+        }
+    }
+
+    if (is_exhausted(c)) {
+        return;
+    }
+
+    if (use_.aim == Aim::friendly && !c.player_or_ghost(target)) {
+        c.log(0, "Changed target of spell from %s to %s.\n", target->name, c->name);
+        target = c;
+    }
+
+    if (spellcost(c, use_.cost)) {
+        return;
+    }
+    if (chance(c, 18)) {
+        if (c != target && target->skill[SK_SENSE][ST_TOTAL] > c->skill[use_.sk][ST_TOTAL] + 5) {
+            target.log(1, use_.failed_seen, c->reference);
+        }
+        return;
+    }
+
+    cast(c, target, c->skill[use_.sk][ST_TOTAL]);
+
+    add_exhaust(c, use_.exhaust);
+}
+
+bool LightSpell::opening(Character c) const
+{
+    if (c.is_player()) {
+        c->data[CHD_SAYCOUNT] += CNTSAY;
+        if (c.data(CHD_SAYCOUNT) > MAXSAY) {
+            c.log(0, "Oops, you're a bit too fast for me!\n");
+            return false;
+        }
+    }
+    return true;
+}
+
+bool ProtectSpell::opening(Character c) const
+{
+    return c->skill[SK_PROTECT][ST_TOTAL] != 0;
+}
+
 void Character::spell_from_item(Item in2) const
 {
     Character cn = *this;
@@ -426,45 +510,6 @@ void Character::spell_from_item(Item in2) const
     cn.log(1, "You feel changed.\n");
 
     cn.hear_sound(cn.sound_of(SND_CAST));
-}
-
-void LightSpell::use(Character c) const
-{
-    if (c.is_player()) {
-        c->data[CHD_SAYCOUNT] += CNTSAY;
-        if (c.data(CHD_SAYCOUNT) > MAXSAY) {
-            c.log(0, "Oops, you're a bit too fast for me!\n");
-            return;
-        }
-    }
-
-    Character target(c->skill_target1);
-    if (!target) {
-        target = c;
-    }
-
-    if (!c.sees(target)) {
-        c.log(0, "You cannot see your target.\n");
-        return;
-    }
-
-    if (is_exhausted(c)) {
-        return;
-    }
-
-    if (spellcost(c, 5)) {
-        return;
-    }
-    if (chance(c, 18)) {
-        if (c != target && target->skill[SK_SENSE][ST_TOTAL] > c->skill[SK_LIGHT][ST_TOTAL] + 5) {
-            target.log(1, "%s tried to cast light on you but failed.\n", c->reference);
-        }
-        return;
-    }
-
-    cast(c, target, c->skill[SK_LIGHT][ST_TOTAL]);
-
-    add_exhaust(c, TICKS / 4);
 }
 
 static int spellpower(Character cn)
@@ -647,6 +692,14 @@ constexpr BuffRow magic_shield_row{SK_MSHIELD,
                                     "%s's Magic Shield activated.\n", false, "Cast Magic Shield on %s",
                                     "Cast Magic Shield"}};
 
+constexpr UseRow light_use{SK_LIGHT, Aim::any, 5, TICKS / 4, "%s tried to cast light on you but failed.\n"};
+constexpr UseRow protect_use{SK_PROTECT, Aim::friendly, 15, TICKS / 2, "%s tried to cast protect on you but failed.\n"};
+constexpr UseRow enhance_use{SK_ENHANCE, Aim::friendly, 15, TICKS / 2,
+                             "%s tried to cast enhance weapon on you but failed.\n"};
+constexpr UseRow bless_use{SK_BLESS, Aim::friendly, 35, TICKS, "%s tried to cast bless on you but failed.\n"};
+constexpr UseRow magic_shield_use{SK_MSHIELD, Aim::self, 25, seconds(3), nullptr};
+constexpr UseRow heal_use{SK_HEAL, Aim::friendly, 25, seconds(2), "%s tried to cast heal on you but failed.\n"};
+
 constexpr GoodTexts heal_texts{"%s cast heal on you.\n",
                                "You have been healed.\n",
                                0,
@@ -671,118 +724,6 @@ int HealSpell::cast(Character c, Character target, int power) const
         }
         return true;
     });
-}
-
-void ProtectSpell::use(Character c) const
-{
-    if (!c->skill[SK_PROTECT][ST_TOTAL]) {
-        return;
-    }
-
-    Character target(c->skill_target1);
-    if (!target) {
-        target = c;
-    }
-
-    if (!c.sees(target)) {
-        c.log(0, "You cannot see your target.\n");
-        return;
-    }
-
-    if (is_exhausted(c)) {
-        return;
-    }
-
-    if (!c.player_or_ghost(target)) {
-        c.log(0, "Changed target of spell from %s to %s.\n", target->name, c->name);
-        target = c;
-    }
-
-    if (spellcost(c, 15)) {
-        return;
-    }
-    if (chance(c, 18)) {
-        if (c != target && target->skill[SK_SENSE][ST_TOTAL] > c->skill[SK_PROTECT][ST_TOTAL] + 5) {
-            target.log(1, "%s tried to cast protect on you but failed.\n", c->reference);
-        }
-        return;
-    }
-
-    cast(c, target, c->skill[SK_PROTECT][ST_TOTAL]);
-
-    add_exhaust(c, TICKS / 2);
-}
-
-void EnhanceSpell::use(Character c) const
-{
-    Character target(c->skill_target1);
-    if (!target) {
-        target = c;
-    }
-
-    if (!c.sees(target)) {
-        c.log(0, "You cannot see your target.\n");
-        return;
-    }
-
-    if (is_exhausted(c)) {
-        return;
-    }
-
-    if (!c.player_or_ghost(target)) {
-        c.log(0, "Changed target of spell from %s to %s.\n", target->name, c->name);
-        target = c;
-    }
-
-    if (spellcost(c, 15)) {
-        return;
-    }
-    if (chance(c, 18)) {
-        if (c != target && target->skill[SK_SENSE][ST_TOTAL] > c->skill[SK_ENHANCE][ST_TOTAL] + 5) {
-            target.log(1, "%s tried to cast enhance weapon on you but failed.\n", c->reference);
-        }
-        return;
-    }
-
-    cast(c, target, c->skill[SK_ENHANCE][ST_TOTAL]);
-
-    add_exhaust(c, TICKS / 2);
-}
-
-void BlessSpell::use(Character c) const
-{
-    Character target(c->skill_target1);
-    if (!target) {
-        target = c;
-    }
-
-    if (!c.sees(target)) {
-        c.log(0, "You cannot see your target.\n");
-        return;
-    }
-
-    if (is_exhausted(c)) {
-        return;
-    }
-
-    if (!c.player_or_ghost(target)) {
-        c.log(0, "Changed target of spell from %s to %s.\n", target->name, c->name);
-        target = c;
-    }
-
-    if (spellcost(c, 35)) {
-        return;
-    }
-    if (chance(c, 18)) {
-        if (c != target && target->skill[SK_SENSE][ST_TOTAL] > c->skill[SK_BLESS][ST_TOTAL] + 5) {
-            target.log(1, "%s tried to cast bless on you but failed.\n", c->reference);
-        }
-        return;
-    }
-
-    cast(c, target, c->skill[SK_BLESS][ST_TOTAL]);
-
-    add_exhaust(c, TICKS);
 }
 
 void WimpySpell::use(Character c) const
@@ -837,60 +778,6 @@ void WimpySpell::use(Character c) const
     c.show_effect(FX_GOODMAGIC);
 
     //      Character(cn)->errno=ERR_SUCCESS;
-}
-
-void MagicShieldSpell::use(Character c) const
-{
-    if (is_exhausted(c)) {
-        return;
-    }
-
-    if (spellcost(c, 25)) {
-        return;
-    }
-    if (chance(c, 18)) {
-        return;
-    }
-
-    cast(c, c, c->skill[SK_MSHIELD][ST_TOTAL]);
-
-    add_exhaust(c, seconds(3));
-}
-
-void HealSpell::use(Character c) const
-{
-    Character target(c->skill_target1);
-    if (!target) {
-        target = c;
-    }
-
-    if (!c.sees(target)) {
-        c.log(0, "You cannot see your target.\n");
-        return;
-    }
-
-    if (is_exhausted(c)) {
-        return;
-    }
-
-    if (!c.player_or_ghost(target)) {
-        c.log(0, "Changed target of spell from %s to %s.\n", target->name, c->name);
-        target = c;
-    }
-
-    if (spellcost(c, 25)) {
-        return;
-    }
-    if (chance(c, 18)) {
-        if (c != target && target->skill[SK_SENSE][ST_TOTAL] > c->skill[SK_HEAL][ST_TOTAL] + 5) {
-            target.log(1, "%s tried to cast heal on you but failed.\n", c->reference);
-        }
-        return;
-    }
-
-    cast(c, target, c->skill[SK_HEAL][ST_TOTAL]);
-
-    add_exhaust(c, seconds(2));
 }
 
 int CurseSpell::cast(Character c, Character target, int power) const
@@ -2053,10 +1940,10 @@ void PassiveSkill::use(Character c) const
 
 namespace {
 
-const LightSpell light_spell{light_row};
-const ProtectSpell protect_spell{protect_row};
-const EnhanceSpell enhance_spell{enhance_row};
-const BlessSpell bless_spell{bless_row};
+const LightSpell light_spell{light_use, light_row};
+const ProtectSpell protect_spell{protect_use, protect_row};
+const BuffSpell enhance_spell{enhance_use, enhance_row};
+const BuffSpell bless_spell{bless_use, bless_row};
 const CurseSpell curse_spell{};
 const IdentifySpell identify_spell{};
 const BlastSpell blast_spell{};
@@ -2065,9 +1952,9 @@ const RecallSpell recall_spell{};
 const StunSpell stun_spell{};
 const DispelSpell dispel_spell{};
 const WimpySpell wimpy_spell{};
-const HealSpell heal_spell{};
+const HealSpell heal_spell{heal_use};
 const GhostSpell ghost_spell{};
-const MagicShieldSpell magic_shield_spell{magic_shield_row};
+const BuffSpell magic_shield_spell{magic_shield_use, magic_shield_row};
 const WarcrySkill warcry_skill{};
 
 const PassiveSkill lock{

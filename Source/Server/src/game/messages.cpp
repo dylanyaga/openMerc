@@ -404,6 +404,49 @@ void Map::notice_hit_me(Character who, int x, int y) const
 
 /* ---- groups, wherever they are ---- */
 
+namespace {
+
+/* who hears a group message */
+class Audience {
+  public:
+    /* sends the text to every player in the audience, in font */
+    void tell(int font, const char *text) const;
+
+  protected:
+    ~Audience() = default;
+    virtual bool hears(Character c) const = 0;
+};
+
+void Audience::tell(int font, const char *text) const
+{
+    for (int n = 1; n < MAXCHARS; n++) {
+        Character c(n);
+        if (c->player && hears(c)) {
+            c.log_text(font, text);
+        }
+    }
+}
+
+/* the staff, imps and usurpers, unless they turned staff talk off */
+class StaffAudience final : public Audience {
+  protected:
+    bool hears(Character c) const override
+    {
+        return c.has(CF_STAFF | CF_IMP | CF_USURP) && !c.has(CF_NOSTAFF);
+    }
+};
+
+/* the imps and usurpers */
+class ImpAudience final : public Audience {
+  protected:
+    bool hears(Character c) const override
+    {
+        return c.has(CF_IMP | CF_USURP);
+    }
+};
+
+} // namespace
+
 void Announcer::staff(int font, const char *format, ...) const
 {
     va_list args;
@@ -411,13 +454,7 @@ void Announcer::staff(int font, const char *format, ...) const
 
     va_start(args, format);
     vsprintf(buf, format, args);
-
-    for (int n = 1; n < MAXCHARS; n++) {
-        Character c(n);
-        if (c->player && c.has(CF_STAFF | CF_IMP | CF_USURP) && !c.has(CF_NOSTAFF)) {
-            c.log_text(font, buf);
-        }
-    }
+    StaffAudience().tell(font, buf);
     va_end(args);
 }
 
@@ -428,13 +465,7 @@ void Announcer::imps(int font, const char *format, ...) const
 
     va_start(args, format);
     vsprintf(buf, format, args);
-
-    for (int n = 1; n < MAXCHARS; n++) {
-        Character c(n);
-        if (c->player && c.has(CF_IMP | CF_USURP)) {
-            c.log_text(font, buf);
-        }
-    }
+    ImpAudience().tell(font, buf);
     va_end(args);
 }
 

@@ -40,6 +40,10 @@
 #                       use copy_text(), format_text(): core/helper.h)
 #   notify              an NT_ note by number: "c.notify(NT_GOTHIT, ...",
 #                       "area_notify(" (use c.notice_got_hit(), map.notice_see(), ...)
+#   slots               a driver's or special brain's data slot by hand:
+#                       "data[IDD_TOMB_BODY]", ".data(SR_STATE)" (use the views:
+#                       TombData(it).body(), StunrunData(npc).state(); game/items/item_data.h,
+#                       game/npc/brain_data.h, which are the only places allowed)
 # Only src/ is counted (not tests/, not third_party).
 #
 # The end state (2026-11-29): raw record access is left only where it belongs
@@ -54,7 +58,7 @@ REF=tests/oo_ratchet.txt
 
 count() {
 	local f=$1
-	local chars items map player intcn global static flags xy loops stat fx sound ticks milli text notify
+	local chars items map player intcn global static flags xy loops stat fx sound ticks milli text notify slots
 	chars=$(grep -oE 'world\.(chars|char_templates)\[' "$f" | wc -l)
 	items=$(grep -oE 'world\.(items|item_templates)\[' "$f" | wc -l)
 	map=$(grep -oE 'world\.map\[' "$f" | wc -l)
@@ -72,7 +76,10 @@ count() {
 	milli=$(grep -oE '(hp|end|mana)\[\w+\] \* 1000|a_(hp|end|mana) \+ 500\) / 1000' "$f" | wc -l)
 	text=$(grep -oE '\b(strcpy|sprintf)\([^,]*(->|\.)(name|reference|description|text\[[0-9]\])\s*,' "$f" | wc -l)
 	notify=$(grep -oE '\.notify\(NT_|[^:]area_notify\(' "$f" | wc -l)
-	for k in chars items map player intcn global static flags xy loops stat fx sound ticks milli text notify; do
+	case "$f" in src/game/items/item_data.h | src/game/npc/brain_data.h) slots=0 ;;
+	*) slots=$(grep -oE 'data[[(](IDD|SR|MALTE|CA)_' "$f" | wc -l) ;;
+	esac
+	for k in chars items map player intcn global static flags xy loops stat fx sound ticks milli text notify slots; do
 		local v=${!k}
 		[ "$v" = 0 ] || echo "$f $k $v"
 	done

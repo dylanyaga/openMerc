@@ -9,6 +9,7 @@
 #include <string.h>
 
 #include "core/server.h"
+#include "game/items/item_data.h"
 #include "core/helper.h"
 #include "game/npc/driver.h"
 #include "core/entity.h"
@@ -77,7 +78,7 @@ void Character::give_held_to(Character co) const
             cn->misc_action = DR_IDLE;
             return;
         }
-        co.hurt(cn, Item(in)->data[IDD_HOLYWATER_DAMAGE], 2);
+        co.hurt(cn, HolyWaterData(Item(in)).damage(), 2);
         Item(in)->used = USE_EMPTY;
         cn->citem = 0;
         return;
@@ -163,11 +164,11 @@ int Character::swap_worn(int n) const
 
     // check prerequisites:
     if (tmp) {
-        if (Item(tmp)->driver == IDR_PERSONAL && Item(tmp)->data[IDD_PERSONAL_OWNER] != (unsigned int)cn.nr()) {
-            if (Item(tmp)->data[IDD_PERSONAL_OWNER] == 0) {
+        if (Item(tmp)->driver == IDR_PERSONAL && PersonalData(Item(tmp)).owner() != (unsigned int)cn.nr()) {
+            if (PersonalData(Item(tmp)).owner() == 0) {
                 char buf[300];
 
-                Item(tmp)->data[IDD_PERSONAL_OWNER] = cn.nr();
+                PersonalData(Item(tmp)).set_owner(cn.nr());
 
                 sprintf(buf, "%s Engraved in it are the letters \"%s\".", Item(tmp)->description, cn->name);
                 if (strlen(buf) < 200) {

@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include "core/server.h"
+#include "game/items/item_data.h"
 #include "game/skills/ability.h"
 #include "game/items/items.h"
 #include "core/raise_cost.h"
@@ -23,10 +24,10 @@ int SkillScrollKind::use(Character c, Item it) const
 {
     int nr, pts, v;
 
-    nr = it.data(IDD_SCROLL_SKILL);
+    nr = ScrollData(it).skill();
 
     if (c->skill[nr][ST_BARE]) {
-        if (it.data(IDD_SCROLL_NEWONLY)) {
+        if (ScrollData(it).newonly()) {
             c.log(0, "You already know %s.\n", skilltab[nr].name);
             return 0;
         }
@@ -63,7 +64,7 @@ int AttribScrollKind::use(Character c, Item it) const
 {
     int nr, pts, v;
 
-    nr = it.data(IDD_SCROLL_ATTRIB);
+    nr = ScrollData(it).attrib();
 
     v = c->attrib[nr][ST_BARE];
     if (v >= c->attrib[nr][ST_MAX]) {
@@ -91,7 +92,7 @@ int HpScrollKind::use(Character c, Item it) const
 {
     int am, pts = 0, v, n;
 
-    am = it.data(IDD_SCROLL_AMOUNT);
+    am = ScrollData(it).amount();
 
     v = c->hp[ST_BARE];
     if (v >= c->hp[ST_MAX]) {
@@ -121,7 +122,7 @@ int EndScrollKind::use(Character c, Item it) const
 {
     int am, pts = 0, v, n;
 
-    am = it.data(IDD_SCROLL_AMOUNT);
+    am = ScrollData(it).amount();
 
     v = c->end[ST_BARE];
     if (v >= c->end[ST_MAX]) {
@@ -151,7 +152,7 @@ int ManaScrollKind::use(Character c, Item it) const
 {
     int am, pts = 0, v, n;
 
-    am = it.data(IDD_SCROLL_AMOUNT);
+    am = ScrollData(it).amount();
 
     v = c->mana[ST_BARE];
     if (v >= c->mana[ST_MAX]) {
@@ -194,7 +195,7 @@ int SkuaWeaponKind::use(Character c, Item it) const
         c.log(0, "He takes away His weapon and replaces it by a common one.\n");
         c.spell_from_item(it);
         it->used = USE_EMPTY;
-        Item common = Item::create(it.data(IDD_WEAPON_REPLACE));
+        Item common = Item::create(WeaponData(it).replace());
         common->carried = c.nr();
         c->worn[WN_RHAND] = common.nr();
         common->flags |= IF_UPDATE;
@@ -220,7 +221,7 @@ int PurpleWeaponKind::use(Character c, Item it) const
         c.log(0, "He takes away His weapon and replaces it by a common one.\n");
         c.spell_from_item(it);
         it->used = USE_EMPTY;
-        Item common = Item::create(it.data(IDD_WEAPON_REPLACE));
+        Item common = Item::create(WeaponData(it).replace());
         common->carried = c.nr();
         c->worn[WN_RHAND] = common.nr();
         common->flags |= IF_UPDATE;
@@ -233,9 +234,9 @@ int SpellScrollKind::use(Character c, Item it) const
 {
     int spell, power, charges, ret;
 
-    spell = it.data(IDD_SPELL_SPELL);
-    power = it.data(IDD_SPELL_POWER);
-    charges = it.data(IDD_SPELL_CHARGES);
+    spell = SpellData(it).spell();
+    power = SpellData(it).power();
+    charges = SpellData(it).charges();
 
     if (!charges) {
         c.log(0, "Nothing happened!\n");
@@ -298,7 +299,7 @@ int SpellScrollKind::use(Character c, Item it) const
 
     if (ret) {
         charges--;
-        it.set_data(IDD_SPELL_CHARGES, charges);
+        SpellData(it).set_charges(charges);
         it->value /= 2;
         if (charges < 1) {
             return 1;

@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include "core/server.h"
+#include "game/items/item_data.h"
 #include "app/game.h"
 #include "game/items/items.h"
 #include "app/game_log.h"
@@ -57,7 +58,7 @@ static void soultrans_equipment(Character cn, int in, int in2)
 {
     int stren, rank, ran;
 
-    rank = Item(in)->data[IDD_SOUL_RANK];
+    rank = SoulstoneData(Item(in)).rank();
 
     while (rank) {
         stren = RANDOM(rank + 1);
@@ -175,7 +176,7 @@ static void soultrans_equipment(Character cn, int in, int in2)
     Item(in2)->temp = 0;
     Item(in2)->flags |= IF_UPDATE | IF_IDENTIFIED | IF_NOREPAIR | IF_SOULSTONE;
 
-    Item(in2)->min_rank = max(Item(in)->data[IDD_SOUL_RANK], (unsigned int)Item(in2)->min_rank);
+    Item(in2)->min_rank = max(SoulstoneData(Item(in)).rank(), (unsigned int)Item(in2)->min_rank);
 
     if (!Item(in2)->max_damage) {
         Item(in2)->max_damage = 60000;
@@ -184,7 +185,7 @@ static void soultrans_equipment(Character cn, int in, int in2)
     souldestroy(cn, in);
 
     format_text(Item(in2)->description, "A %s enhanced by a rank %d soulstone.", Item(in2)->name,
-                Item(in)->data[IDD_SOUL_RANK]);
+                SoulstoneData(Item(in)).rank());
 }
 
 int SoulstoneKind::use(Character c, Item it) const
@@ -212,10 +213,10 @@ int SoulstoneKind::use(Character c, Item it) const
     }
 
     if (Item(in2)->driver == IDR_SOULSTONE) {
-        Item(in)->data[IDD_SOUL_EXP] += RANDOM(Item(in2)->data[IDD_SOUL_EXP] + 1);
-        rank = Ranks::rank_of(Item(in)->data[IDD_SOUL_EXP]);
-        Item(in)->data[IDD_SOUL_RANK] = rank;
-        format_text(Item(in)->description, "Level %d soulstone, holding %d exp.", rank, Item(in)->data[IDD_SOUL_EXP]);
+        SoulstoneData(Item(in)).set_exp(SoulstoneData(Item(in)).exp() + (RANDOM(SoulstoneData(Item(in2)).exp() + 1)));
+        rank = Ranks::rank_of(SoulstoneData(Item(in)).exp());
+        SoulstoneData(Item(in)).set_rank(rank);
+        format_text(Item(in)->description, "Level %d soulstone, holding %d exp.", rank, SoulstoneData(Item(in)).exp());
 
         if (rank > 20) {
             Character(cn).log(1, "That's as high as they go.\n");

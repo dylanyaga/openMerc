@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include "core/server.h"
+#include "game/items/item_data.h"
 #include "core/helper.h"
 #include "game/items/items.h"
 #include "core/raise_cost.h"
@@ -40,7 +41,7 @@ static int use_crystal_sub(Item it)
                            CT_HARAKIM_F,   CT_SKELETON_RACE, CT_GHOST_RACE}; // (sic: not templars)
     int baseg[20] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 
-    group = it->data[IDD_CRYSTAL_GROUP];
+    group = CrystalData(it).group();
 
     for (n = 1, cnt = 0; n < MAXCHARS; n++) {
         if (Character(n)->used == USE_ACTIVE && !Character(n).is_body() && Character(n)->data[CHD_GROUP] == group) {
@@ -53,7 +54,7 @@ static int use_crystal_sub(Item it)
         }
     }
 
-    miss = it->data[IDD_CRYSTAL_COUNT] - cnt;
+    miss = CrystalData(it).count() - cnt;
     if (miss <= 0) {
         return 0;
     }
@@ -353,9 +354,9 @@ int SkullKind::use(Character c, Item it) const
 {
     int group, n, cnt, m, tmp, in2, maxcnt;
 
-    group = it.data(IDD_SKULL_GROUP);
-    tmp = it.data(IDD_SKULL_TEMPLATE);
-    maxcnt = it.data(IDD_SKULL_MAX);
+    group = SkullData(it).group();
+    tmp = SkullData(it).template_nr();
+    maxcnt = SkullData(it).max();
 
     for (n = 3; n < 10; n++) {
         if ((m = it.data(n)) == 0) {
@@ -399,18 +400,18 @@ int SpawnKind::use(Character c, Item it) const
         return 0;
     }
 
-    if (c.nr() && it.data(IDD_SPAWN_NEEDS)) {
+    if (c.nr() && SpawnData(it).needs()) {
         if (!(in2 = c->citem) || (in2 & 0x80000000)) {
             return 0;
         }
-        if (Item(in2)->temp != it.data(IDD_SPAWN_NEEDS)) {
+        if (Item(in2)->temp != SpawnData(it).needs()) {
             return 0;
         }
         Item(in2)->used = USE_EMPTY;
         c->citem = 0;
     }
 
-    if ((temp = it.data(IDD_SPAWN_TEMPLATE)) != 0) {
+    if ((temp = SpawnData(it).template_nr()) != 0) {
         fx_add_effect(FX_RESPAWNTIMER, seconds(10), CharTemplate(temp)->x, CharTemplate(temp)->y, temp);
     }
 
@@ -422,7 +423,7 @@ int GraveKind::use(Character c, Item it) const
     int cc;
 
     // get previously spawned character
-    cc = it.data(IDD_GRAVE_SPAWNED);
+    cc = GraveData(it).spawned();
     // still alive? then don't spawn new one
     if (Character(cc).data(0) == it.nr() && !Character(cc).is_body() && Character(cc)->used) {
         return 1;
@@ -437,7 +438,7 @@ int GraveKind::use(Character c, Item it) const
 
     // create link between item and character
     Character(cc).set_data(0, it.nr());
-    it.set_data(IDD_GRAVE_SPAWNED, cc);
+    GraveData(it).set_spawned(cc);
 
     return 1;
 }
@@ -509,7 +510,7 @@ int PrisonerKind::use(Character c, Item it) const
         return 0;
     }
 
-    Character prisoner = Npc::spawn(it.data(IDD_PRISONER_TEMPLATE), 0);
+    Character prisoner = Npc::spawn(PrisonerData(it).template_nr(), 0);
     if (!prisoner) {
         return 0;
     }

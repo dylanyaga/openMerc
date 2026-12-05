@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "core/server.h"
+#include "game/items/item_data.h"
 #include "core/helper.h"
 #include "game/effect_kind.h"
 #include "game/effect_ticker.h"
@@ -282,7 +283,7 @@ void TombRiseKind::tick(Effect fx) const
         t->flags &= ~MF_MOVEBLOCK;
 
         Item tomb = Item::create(IT_TOMBSTONE);
-        tomb.set_data(IDD_TOMB_BODY, dead.nr());
+        TombData(tomb).set_body(dead.nr());
         if (dead.data(CHD_BODY_PLAYER)) {
             tomb->max_age[0] *= 4;
         }

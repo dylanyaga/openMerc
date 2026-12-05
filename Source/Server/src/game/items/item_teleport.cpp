@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include "core/server.h"
+#include "game/items/item_data.h"
 #include "game/items/items.h"
 #include "app/game_log.h"
 #include "core/helper.h"
@@ -239,12 +240,12 @@ int TeleportKind::use(Character c, Item it) const
         }
     }
 
-    if (it.data(IDD_TELE_LAB)) // lab-solved teleport
+    if (TeleportData(it).lab()) // lab-solved teleport
     {
-        return c.use_labtransfer(it.data(IDD_TELE_LAB), it.data(IDD_TELE_LABEXP));
+        return c.use_labtransfer(TeleportData(it).lab(), TeleportData(it).labexp());
     } else {
         c.show_effect(FX_GOODMAGIC);
-        c.transfer_to(it.data(IDD_TELE_X), it.data(IDD_TELE_Y));
+        c.transfer_to(TeleportData(it).x(), TeleportData(it).y());
         c.show_effect(FX_GOODMAGIC);
     }
 
@@ -257,12 +258,12 @@ int TeleportScrollKind::use(Character c, Item it) const
         return 1;
     }
 
-    chlog(c.nr(), "Used teleport scroll to %d,%d (%s)", it.data(IDD_TSCROLL_X), it.data(IDD_TSCROLL_Y),
-          get_area_m(it.data(IDD_TSCROLL_X), it.data(IDD_TSCROLL_Y), 0));
+    chlog(c.nr(), "Used teleport scroll to %d,%d (%s)", TeleScrollData(it).x(), TeleScrollData(it).y(),
+          get_area_m(TeleScrollData(it).x(), TeleScrollData(it).y(), 0));
 
-    if (it.data(IDD_TSCROLL_LAGTIME) && it.data(IDD_TSCROLL_LAGTIME) + minutes(4) < (unsigned int)globals()->ticker) {
-        chlog(c.nr(), "Lag Scroll Time Difference: %d ticks (%.2fs)", globals()->ticker - it.data(IDD_TSCROLL_LAGTIME),
-              (globals()->ticker - it.data(IDD_TSCROLL_LAGTIME)) / (double)TICKS);
+    if (TeleScrollData(it).lagtime() && TeleScrollData(it).lagtime() + minutes(4) < (unsigned int)globals()->ticker) {
+        chlog(c.nr(), "Lag Scroll Time Difference: %d ticks (%.2fs)", globals()->ticker - TeleScrollData(it).lagtime(),
+              (globals()->ticker - TeleScrollData(it).lagtime()) / (double)TICKS);
 
         c.log(0, "Sorry, this lag scroll was too old. You need to use it four minutes after lagging out or earlier!\n");
 
@@ -281,8 +282,8 @@ int TeleportScrollKind::use(Character c, Item it) const
     recall->duration = recall->active = 180;
     recall->temp = SK_RECALL;
     recall->power = it->power;
-    recall.set_data(IDD_RECALL_X, it.data(IDD_TSCROLL_X));
-    recall.set_data(IDD_RECALL_Y, it.data(IDD_TSCROLL_Y));
+    RecallData(recall).set_x(TeleScrollData(it).x());
+    RecallData(recall).set_y(TeleScrollData(it).y());
 
     if (!c.add_spell(recall)) {
         c.log(1, "Magical interference neutralised the %s's effect.\n", recall->name);
@@ -389,7 +390,7 @@ int LabyrinthKind::use(Character c, Item it) const
 
 int LadderKind::use(Character c, Item it) const
 {
-    c.transfer_to(it->x + it.data(IDD_LADDER_DX), it->y + it.data(IDD_LADDER_DY));
+    c.transfer_to(it->x + LadderData(it).dx(), it->y + LadderData(it).dy());
 
     return 1;
 }
@@ -428,7 +429,7 @@ int MagicPortalKind::use(Character c, Item it) const
     }
 
     c.show_effect(FX_GOODMAGIC);
-    c.transfer_to(it.data(IDD_TELE_X), it.data(IDD_TELE_Y));
+    c.transfer_to(TeleportData(it).x(), TeleportData(it).y());
     c.show_effect(FX_GOODMAGIC);
 
     if ((in2 = c->citem) && !(in2 & 0x80000000) && (Item(in2)->flags & IF_LABYDESTROY)) {
@@ -485,7 +486,7 @@ int SeyanPortalKind::use(Character c, Item it) const
 
         in2 = Item::create(IT_SEYANSWORD).nr();
         c.take(Item(in2));
-        Item(in2).set_data(IDD_SEYANSWORD_OWNER, c.nr());
+        SeyanSwordData(Item(in2)).set_owner(c.nr());
     }
 
     if ((in2 = c->citem) && !(in2 & 0x80000000) && (Item(in2)->flags & IF_LABYDESTROY)) {
@@ -509,7 +510,7 @@ int SeyanPortalKind::use(Character c, Item it) const
     }
 
     c.show_effect(FX_GOODMAGIC);
-    c.transfer_to(it.data(IDD_TELE_X), it.data(IDD_TELE_Y));
+    c.transfer_to(TeleportData(it).x(), TeleportData(it).y());
     c.show_effect(FX_GOODMAGIC);
 
     return 1;
@@ -519,23 +520,23 @@ int ExplorerPointKind::use(Character c, Item it) const
 {
     int exp;
 
-    if (!(c.data(CHD_EXPLORE1ST + 0) & it->data[IDD_EXPLORE_FLAGS1ST]) &&
-        !(c.data(CHD_EXPLORE1ST + 1) & it->data[IDD_EXPLORE_FLAGS1ST + 1]) &&
-        !(c.data(CHD_EXPLORE1ST + 2) & it->data[IDD_EXPLORE_FLAGS1ST + 2]) &&
-        !(c.data(CHD_EXPLORE1ST + 3) & it->data[IDD_EXPLORE_FLAGS1ST + 3])) {
-        c->data[CHD_EXPLORE1ST + 0] |= it.data(IDD_EXPLORE_FLAGS1ST);
-        c->data[CHD_EXPLORE1ST + 1] |= it.data(IDD_EXPLORE_FLAGS1ST + 1);
-        c->data[CHD_EXPLORE1ST + 2] |= it.data(IDD_EXPLORE_FLAGS1ST + 2);
-        c->data[CHD_EXPLORE1ST + 3] |= it.data(IDD_EXPLORE_FLAGS1ST + 3);
+    if (!(c.data(CHD_EXPLORE1ST + 0) & ExploreData(it).flags(0)) &&
+        !(c.data(CHD_EXPLORE1ST + 1) & ExploreData(it).flags(1)) &&
+        !(c.data(CHD_EXPLORE1ST + 2) & ExploreData(it).flags(2)) &&
+        !(c.data(CHD_EXPLORE1ST + 3) & ExploreData(it).flags(3))) {
+        c->data[CHD_EXPLORE1ST + 0] |= ExploreData(it).flags(0);
+        c->data[CHD_EXPLORE1ST + 1] |= ExploreData(it).flags(1);
+        c->data[CHD_EXPLORE1ST + 2] |= ExploreData(it).flags(2);
+        c->data[CHD_EXPLORE1ST + 3] |= ExploreData(it).flags(3);
 
         c.log(0, "You found a new exploration point!\n");
         c->luck += 10;
 
-        exp = it.data(IDD_EXPLORE_EXP) / 2 + RANDOM(it.data(IDD_EXPLORE_EXP)); // some randomness
-        exp = min(c->points_tot / 10, exp);                                    // not more than 10% of total experience
+        exp = ExploreData(it).exp() / 2 + RANDOM(ExploreData(it).exp()); // some randomness
+        exp = min(c->points_tot / 10, exp);                              // not more than 10% of total experience
         exp += RANDOM(exp / 10 + 1); // some more randomness (needs +1 to avoid division by zero)
 
-        xlog("exp point giving %d (%d) exp, char has %d exp", exp, it.data(IDD_EXPLORE_EXP), c->points_tot);
+        xlog("exp point giving %d (%d) exp, char has %d exp", exp, ExploreData(it).exp(), c->points_tot);
         c.give_exp(exp, 0, -1);
 
     } else {

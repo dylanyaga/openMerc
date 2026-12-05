@@ -11,6 +11,7 @@
 #include <string.h>
 
 #include "core/server.h"
+#include "game/items/item_data.h"
 #include "core/helper.h"
 #include "core/raise_cost.h"
 #include "game/skills/ability.h"
@@ -371,14 +372,14 @@ void Character::spell_from_item(Item in2) const
         Item(spell_item.nr())->skill[n][IB_ACTIVE] = in2->skill[n][IB_ACTIVE];
     }
 
-    if (in2->data[IDD_WEAPON_SPELLSPRITE]) {
-        Item(spell_item.nr())->sprite[1] = in2->data[IDD_WEAPON_SPELLSPRITE];
+    if (WeaponData(in2).spellsprite()) {
+        Item(spell_item.nr())->sprite[1] = WeaponData(in2).spellsprite();
     } else {
         Item(spell_item.nr())->sprite[1] = 93;
     }
     Item(spell_item.nr())->duration = Item(spell_item.nr())->active = in2->duration;
-    if (in2->data[IDD_WEAPON_SPELLTEMP]) {
-        Item(spell_item.nr())->temp = in2->data[IDD_WEAPON_SPELLTEMP];
+    if (WeaponData(in2).spelltemp()) {
+        Item(spell_item.nr())->temp = WeaponData(in2).spelltemp();
     } else {
         Item(spell_item.nr())->temp = 101;
     }
@@ -1548,8 +1549,8 @@ void RecallSpell::use(Character c) const
     spell_item->duration = spell_item->active = max(TICKS / 2, 60 - (c->skill[SK_RECALL][ST_TOTAL] / 4));
     spell_item->temp = SK_RECALL;
     spell_item->power = c->skill[SK_RECALL][ST_TOTAL];
-    spell_item.set_data(IDD_RECALL_X, c->temple_x);
-    spell_item.set_data(IDD_RECALL_Y, c->temple_y);
+    RecallData(spell_item).set_x(c->temple_x);
+    RecallData(spell_item).set_y(c->temple_y);
 
     if (!c.add_spell(spell_item)) {
         c.log(1, "Magical interference neutralised the %s's effect.\n", spell_item->name);

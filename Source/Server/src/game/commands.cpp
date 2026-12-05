@@ -14,6 +14,7 @@
 #include <ctype.h>
 
 #include "core/server.h"
+#include "game/items/item_data.h"
 #include "game/depot.h"
 #include "app/app.h"
 #include "app/game.h"
@@ -666,8 +667,8 @@ void do_make_soulstone(Character cn, int cexp)
         format_text(Item(in)->reference, "soulstone");
         format_text(Item(in)->description, "Level %d soulstone, holding %d exp.", rank, cexp);
 
-        Item(in)->data[IDD_SOUL_RANK] = rank;
-        Item(in)->data[IDD_SOUL_EXP] = cexp;
+        SoulstoneData(Item(in)).set_rank(rank);
+        SoulstoneData(Item(in)).set_exp(cexp);
         Item(in)->temp = 0;
         Item(in)->driver = IDR_SOULSTONE;
 

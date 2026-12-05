@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include "core/server.h"
+#include "game/items/item_data.h"
 #include "core/helper.h"
 #include "game/items/items.h"
 #include "app/game_log.h"
@@ -243,7 +244,7 @@ int SeyanShrineKind::use(Character c, Item it) const
 
     // remove old sword if necessary
     if (!(in2 = c->worn[WN_RHAND]) || Item(in2)->driver != IDR_SEYANSWORD ||
-        Item(in2).data(IDD_SEYANSWORD_OWNER) != (unsigned int)c.nr()) {
+        SeyanSwordData(Item(in2)).owner() != (unsigned int)c.nr()) {
         for (Item sword : Item::all()) {
             if (sword->used != USE_ACTIVE) {
                 continue;
@@ -251,7 +252,7 @@ int SeyanShrineKind::use(Character c, Item it) const
             if (sword->driver != IDR_SEYANSWORD) {
                 continue;
             }
-            if (sword.data(IDD_SEYANSWORD_OWNER) != (unsigned int)c.nr()) {
+            if (SeyanSwordData(sword).owner() != (unsigned int)c.nr()) {
                 continue;
             }
 
@@ -271,13 +272,13 @@ int SeyanShrineKind::use(Character c, Item it) const
 
         in2 = Item::create(IT_SEYANSWORD).nr();
         c.take(Item(in2));
-        Item(in2).set_data(IDD_SEYANSWORD_OWNER, c.nr());
+        SeyanSwordData(Item(in2)).set_owner(c.nr());
         c.log(0, "Kwai, the great goddess of war, deemed you worthy to receive a new blade.\n");
         c->luck -= 50;
     }
 
-    if (!(c.data(CHD_SEYANSHRINES) & it->data[IDD_SEYANSHRINE_BIT])) {
-        c->data[CHD_SEYANSHRINES] |= it.data(IDD_SEYANSHRINE_BIT);
+    if (!(c.data(CHD_SEYANSHRINES) & SeyanShrineData(it).bit())) {
+        c->data[CHD_SEYANSHRINES] |= SeyanShrineData(it).bit();
 
         c.log(0, "You found a new shrine of Kwai!\n");
         c->luck += 10;
@@ -321,7 +322,7 @@ int Lab8ShrineKind::use(Character c, Item it) const
     }
 
     /* CS, 991130: Forgot to check for money here. <Slap Elrac> */
-    if ((offer & 0x80000000) || (Item(offer)->temp != it.data(IDD_L8SHRINE_OFFER))) {
+    if ((offer & 0x80000000) || (Item(offer)->temp != Lab8ShrineData(it).offer())) {
         c.log(1, "The Goddess only wants her property back, and rejects your offer.\n");
         return 0;
     }
@@ -331,7 +332,7 @@ int Lab8ShrineKind::use(Character c, Item it) const
 
     chlog(c.nr(), "Offered %s at %s", Item(offer)->reference, it->reference);
 
-    gift = Item::create(it.data(IDD_L8SHRINE_GIFT)).nr();
+    gift = Item::create(Lab8ShrineData(it).gift()).nr();
     if (!c.take(Item(gift))) {
         c->citem = gift;
         Item(gift)->carried = c.nr();
@@ -365,7 +366,7 @@ int Lab8MoneyShrineKind::use(Character c, Item it) const
     }
 
     offer &= 0x7fffffff;
-    if ((unsigned int)offer < it.data(IDD_MONEYSHRINE_PRICE)) {
+    if ((unsigned int)offer < MoneyShrineData(it).price()) {
         c.log(1, "Your offering is not sufficient, and was rejected.\n");
         return 0;
     }
@@ -373,7 +374,7 @@ int Lab8MoneyShrineKind::use(Character c, Item it) const
     chlog(c.nr(), "offered %dG at %s", offer / 100, it->reference);
 
     c->citem = 0;
-    c.transfer_to(it.data(IDD_MONEYSHRINE_X), it.data(IDD_MONEYSHRINE_Y));
+    c.transfer_to(MoneyShrineData(it).x(), MoneyShrineData(it).y());
     if (c->a_mana < to_milli(c->mana[ST_TOTAL])) {
         c->a_mana = to_milli(c->mana[ST_TOTAL]);
         c.log(0, "You feel the hand of the Goddess of Magic touch your mind.\n");

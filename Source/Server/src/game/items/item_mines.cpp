@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include "core/server.h"
+#include "game/items/item_data.h"
 #include "game/items/items.h"
 #include "app/game.h"
 #include "game/effect_kind.h"
@@ -29,12 +30,12 @@ static int mine_wall(int in, int x, int y)
     }
     Item wall(in);
 
-    if (wall.data(IDD_MINE_REBUILD)) // add rebuild wall effect
+    if (MineWallData(wall).rebuild()) // add rebuild wall effect
     {
         fx_add_effect(FX_RESPAWNITEM, minutes(15), wall->x, wall->y, wall->temp);
     }
 
-    temp = wall.data(IDD_MINE_NEXT);
+    temp = MineWallData(wall).next();
     x = wall->x;
     y = wall->y;
     carried = wall->carried;
@@ -48,7 +49,7 @@ static int mine_wall(int in, int x, int y)
         wall->flags |= IF_UPDATE;
     }
 
-    return wall.data(IDD_MINE_STATE);
+    return MineWallData(wall).state();
 }
 
 // never called (as in the original)
@@ -65,7 +66,7 @@ static int mine_wall(int in, int x, int y)
         return 0;
     }
 
-    return wall.data(IDD_MINE_STATE);
+    return MineWallData(wall).state();
 }
 
 int MineWallKind::use(Character c, Item it) const
@@ -104,7 +105,7 @@ int MineWallKind::use(Character c, Item it) const
         c->a_hp -= 500;
     }
 
-    tmp = it.data(IDD_MINE_HP) - str;
+    tmp = MineWallData(it).hp() - str;
     if (tmp <= 0) {
         game().visibility.reset_go(it->x, it->y);
         game().map.remove_lights(it->x, it->y);
@@ -114,7 +115,7 @@ int MineWallKind::use(Character c, Item it) const
         game().visibility.reset_go(it->x, it->y);
         game().map.add_lights(it->x, it->y);
     } else {
-        it.set_data(IDD_MINE_HP, tmp);
+        MineWallData(it).set_hp(tmp);
     }
 
     return 0;

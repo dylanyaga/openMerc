@@ -12,6 +12,7 @@
 #include <stdlib.h>
 
 #include "core/server.h"
+#include "game/items/item_data.h"
 #include "app/game.h"
 #include "app/game_log.h"
 
@@ -42,15 +43,15 @@ int Builder::place(int nr, int x, int y)
                     continue;
                 }
                 if (Item(n)->driver == IDR_PENTAGRAM) {
-                    m = max(Item(n)->data[IDD_PENTA_NUMBER], (unsigned int)m);
+                    m = max(PentagramData(Item(n)).number(), (unsigned int)m);
                 }
             }
 
             m++;
             game().map.area_log(Character(), Character(), x, y, 1, "Respawn point %d, Level %d.\n", m, level_);
-            Item(in)->data[IDD_PENTA_NUMBER] = m;
-            Item(in)->data[IDD_PENTA_LEVEL] = level_; // difficulty level
-            Item(in)->temp = 0;                       // make sure it isnt reset when doing #reset
+            PentagramData(Item(in)).set_number(m);
+            PentagramData(Item(in)).set_level(level_); // difficulty level
+            Item(in)->temp = 0;                        // make sure it isnt reset when doing #reset
         }
 
         Tile::at(x, y)->it = in;

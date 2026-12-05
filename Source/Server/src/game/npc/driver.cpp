@@ -12,6 +12,7 @@
 #include <string.h>
 
 #include "core/server.h"
+#include "game/items/item_data.h"
 #include "core/helper.h"
 #include "core/entity.h"
 #include "app/game.h"
@@ -1882,7 +1883,7 @@ int GenericBrain::loot_grave(Character npc, int in)
         return 1;
     }
 
-    co = Item(in).data(IDD_TOMB_BODY);
+    co = TombData(Item(in)).body();
 
     for (auto [slot, it] : Character(co).worn()) {
         if (equip_item(npc, it.nr())) {

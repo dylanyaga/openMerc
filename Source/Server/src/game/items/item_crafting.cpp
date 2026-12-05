@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include "core/server.h"
+#include "game/items/item_data.h"
 #include "game/items/items.h"
 #include "app/game_log.h"
 
@@ -38,7 +39,7 @@ int NecklaceKind::use(Character c, Item it) const
         return 0;
     }
 
-    if (it->temp >= it.data(IDD_NECKLACE_MAXTEMP)) {
+    if (it->temp >= NecklaceData(it).maxtemp()) {
         c.log(0, "It won't fit anymore.\n");
         return 0;
     }
@@ -70,7 +71,7 @@ int StoneSwordKind::use(Character c, Item it) const
         return 0;
     }
 
-    n = it.data(IDD_STONESWORD_TEMPLATE);
+    n = StoneSwordData(it).template_nr();
 
     if (n <= 0 || n >= MAXTITEM) {
         return 0;
@@ -136,7 +137,7 @@ int EyeCollectorKind::use(Character c, Item it) const
         }
     }
     if (n == 9) {
-        Item done = Item::create(it.data(IDD_EYES_RESULT));
+        Item done = Item::create(EyeCollectorData(it).result());
         done->flags |= IF_UPDATE;
 
         c.release(it);
@@ -351,11 +352,11 @@ int Lab8KeyKind::use(Character c, Item it) const
     }
 
     // Check for one of the 1 or 2 matching parts
-    if (it.data(IDD_L8KEY_FITS1) == part->temp) {
-        result = it.data(IDD_L8KEY_RESULT1);
+    if (Lab8KeyData(it).fits1() == part->temp) {
+        result = Lab8KeyData(it).result1();
     }
-    if (it.data(IDD_L8KEY_FITS2) == part->temp) {
-        result = it.data(IDD_L8KEY_RESULT2);
+    if (Lab8KeyData(it).fits2() == part->temp) {
+        result = Lab8KeyData(it).result2();
     }
     if (result == 0) {
         c.log(0, "Those don't fit together.\n");

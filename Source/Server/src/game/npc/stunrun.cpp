@@ -12,6 +12,7 @@
 #include <string.h>
 
 #include "core/server.h"
+#include "game/npc/brain_data.h"
 #include "game/npc/driver.h"
 #include "game/npc/npc.h"
 #include "game/npc/npc_brain.h"
@@ -66,7 +67,7 @@ static int npc_stunrun_gotattack(Character cn, Character co)
 {
     npc_stunrun_add_seen(cn, co);
 
-    cn->data[SR_ATTACKER] = co.nr();
+    StunrunData(cn).set_attacker(co.nr());
 
     return 1;
 }
@@ -275,7 +276,7 @@ int StunrunBrain::high(Character npc) const
         }
     }
 
-    if ((co = npc.data(SR_ATTACKER)) && Character(co).sane()) {
+    if ((co = StunrunData(npc).attacker()) && Character(co).sane()) {
         flee += 5; // we dont like infights, try to flee if attacked
         for (m = 0; m < maxseen; m++) {
             if (seen[m].co == co) {
@@ -512,7 +513,7 @@ int StunrunBrain::high(Character npc) const
 
         if (!done) {
             //Character(cn).speak("Would Panic!");
-            if ((co = npc.data(SR_ATTACKER))) {
+            if ((co = StunrunData(npc).attacker())) {
                 npc->attack_cn = co;
                 npc.try_spell(Character(co), SK_STUN);
                 done = 1;
@@ -545,7 +546,7 @@ int StunrunBrain::high(Character npc) const
             if (!done) {
                 done = npc.try_spell(Character(seen[m].co), SK_CURSE);
             }
-            npc.set_data(SR_SLOWTIME, globals()->ticker);
+            StunrunData(npc).set_slowtime(globals()->ticker);
         }
     }
 
@@ -572,21 +573,21 @@ int StunrunBrain::high(Character npc) const
             if (!done) {
                 done = npc.try_spell(Character(seen[m].co), SK_ENHANCE);
             }
-            npc.set_data(SR_SLOWTIME, globals()->ticker);
+            StunrunData(npc).set_slowtime(globals()->ticker);
         }
     }
 
     if (!done) {
-        if (npc.data(SR_STATE) == 0) // staying at home
+        if (StunrunData(npc).state() == 0) // staying at home
         {
             if ((in = npc->citem)) {
                 npc->citem = 0;
                 Item(in)->used = USE_EMPTY;
             }
-            if (npc.data(SR_HOMETIME) == 0) {
-                npc.set_data(SR_HOMETIME, globals()->ticker); // init
+            if (StunrunData(npc).hometime() == 0) {
+                StunrunData(npc).set_hometime(globals()->ticker); // init
             }
-            if (npc.data(SR_HOMETIME) + hours(1) < globals()->ticker) {
+            if (StunrunData(npc).hometime() + hours(1) < globals()->ticker) {
                 int x, y;
 
                 for (y = 322, tmp = 0; y <= 332 && !tmp; y++) {
@@ -597,12 +598,13 @@ int StunrunBrain::high(Character npc) const
                     }
                 }
                 if (!tmp) {
-                    npc.set_data(SR_STATE, 1); // set state for moving towards entry
+                    StunrunData(npc).set_state(1); // set state for moving towards entry
                 }
-                npc.set_data(SR_HOMETIME, globals()->ticker);
+                StunrunData(npc).set_hometime(globals()->ticker);
             }
         }
-        if (npc.data(SR_STATE) == 1 && globals()->ticker > npc.data(SR_SLOWTIME) + seconds(10)) // moving towards entry
+        if (StunrunData(npc).state() == 1 &&
+            globals()->ticker > StunrunData(npc).slowtime() + seconds(10)) // moving towards entry
         {
             if (!npc->citem) {
                 in = Item::create(IT_GROLMLABKEY).nr();
@@ -610,8 +612,8 @@ int StunrunBrain::high(Character npc) const
                 Item(in)->carried = npc.nr();
             }
             if (abs(npc->x - 264) + abs(npc->y - 317) < 20) {
-                npc.set_data(SR_STATE, 2);
-                npc.set_data(SR_HOMETIME, globals()->ticker);
+                StunrunData(npc).set_state(2);
+                StunrunData(npc).set_hometime(globals()->ticker);
             } else {
                 if (npc_check_target(264, 317)) {
                     npc->goto_x = 264;
@@ -621,18 +623,18 @@ int StunrunBrain::high(Character npc) const
                     npc->goto_y = 318;
                 }
                 if (npc->x > 232) {
-                    npc.set_data(SR_SLOWTIME, globals()->ticker);
+                    StunrunData(npc).set_slowtime(globals()->ticker);
                 } else {
-                    npc.set_data(SR_SLOWTIME, 0);
+                    StunrunData(npc).set_slowtime(0);
                 }
             }
         }
-        if (npc.data(SR_STATE) == 2) // moving towards home
+        if (StunrunData(npc).state() == 2) // moving towards home
         {
             if (abs(npc->x - 217) + abs(npc->y - 349) < 3) {
-                npc.set_data(SR_STATE, 0);
-                npc.set_data(SR_HOMETIME, globals()->ticker);
-                npc->data[SR_RUNS]++;
+                StunrunData(npc).set_state(0);
+                StunrunData(npc).set_hometime(globals()->ticker);
+                StunrunData(npc).set_runs(StunrunData(npc).runs() + 1);
             } else {
                 npc->goto_x = 217;
                 npc->goto_y = 349;
@@ -640,7 +642,7 @@ int StunrunBrain::high(Character npc) const
         }
     }
 
-    //	Character(cn).speak("state=%d", Character(cn)->data[SR_STATE]);
+    //	Character(cn).speak("state=%d", StunrunData(Character(cn)).state());
 
     for (n = 0; n < 20; n++) {
         if (npc.data(n + 50) + seconds(2) < globals()->ticker) {
@@ -652,8 +654,8 @@ int StunrunBrain::high(Character npc) const
             npc.set_data(n, 0); // erase all fellows that got hit
         }
     }
-    if (npc.data(SR_ATTACKTIME) + seconds(2) < globals()->ticker) {
-        npc.set_data(SR_ATTACKER, 0); // forget who hit us
+    if (StunrunData(npc).attacktime() + seconds(2) < globals()->ticker) {
+        StunrunData(npc).set_attacker(0); // forget who hit us
     }
     return 0;
 }

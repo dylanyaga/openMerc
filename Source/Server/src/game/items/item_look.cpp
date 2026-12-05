@@ -7,6 +7,7 @@
  **************************************************************************/
 
 #include "core/server.h"
+#include "game/items/item_data.h"
 #include "game/items/items.h"
 
 void EyeCollectorKind::look(Character c, Item it) const
@@ -28,7 +29,7 @@ void SpellScrollKind::look(Character c, Item it) const
 
     c.log(1, "%s\n", it->description);
 
-    n = it.data(IDD_SPELL_CHARGES);
+    n = SpellData(it).charges();
 
     c.log(1, "There are %d charge%s left.\n", n, n == 1 ? "s" : "");
 }
@@ -42,7 +43,7 @@ void ExplorerPointKind::describe_more(Character cn, Item it) const
 {
     int percent;
 
-    percent = min(100u, 100 * (cn->points_tot / 10) / (it->data[IDD_EXPLORE_EXP] + 1));
+    percent = min(100u, 100 * (cn->points_tot / 10) / (ExploreData(it).exp() + 1));
 
     if (percent < 50) {
         cn.log(2, "You sense that it's too early in your career to touch this pole.\n");

@@ -13,6 +13,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "core/server.h"
+#include "game/items/item_data.h"
 #include "core/helper.h"
 #include "core/entity.h"
 #include "app/game.h"
@@ -605,7 +606,7 @@ bool Riddles::check_door(int bankno)
             return false;
         }
         q = questions_[bankidx][n];
-        if ((Item(in)->data[IDD_LAB9SWITCH_STATE] == 0) != switch_questions[bankidx][q - 1].truth) {
+        if ((Lab9SwitchData(Item(in)).state() == 0) != switch_questions[bankidx][q - 1].truth) {
             correct = 0;
         }
         y++;
@@ -619,7 +620,7 @@ bool Riddles::check_door(int bankno)
     if (correct) {
         if (!Item(in)->active) // open door
         {
-            Item(in)->data[IDD_LAB9DOOR_CLOSED] = 0;
+            Lab9DoorData(Item(in)).set_closed(0);
             Item(in)->active = Item(in)->duration;
             Item(in)->flags &= ~(IF_MOVEBLOCK | IF_SIGHTBLOCK);
             game().map.area_sound(Character(), Character(), Item(in)->x, Item(in)->y, 10);
@@ -630,7 +631,7 @@ bool Riddles::check_door(int bankno)
     } else {
         if (!correct && Item(in)->active) // close door
         {
-            Item(in)->data[IDD_LAB9DOOR_CLOSED] = 1;
+            Lab9DoorData(Item(in)).set_closed(1);
             Item(in)->active = 0;
             temp = Item(in)->temp;
             flags = ItemTemplate(temp)->flags & IF_SIGHTBLOCK;
@@ -667,8 +668,8 @@ void Riddles::reset_bank(int bankno, bool closedoor)
             xlog("reset_bank_at(): panic: no switch at %d!!", m);
             return;
         }
-        bankidx = Item(in)->data[IDD_LAB9SWITCH_BANK] - 1;
-        Item(in)->data[IDD_LAB9SWITCH_STATE] = 1;
+        bankidx = Lab9SwitchData(Item(in)).bank() - 1;
+        Lab9SwitchData(Item(in)).set_state(1);
         Item(in)->active = 0;
         do {
             q = 1 + RANDOM(BANK_QUESTIONS);
@@ -696,9 +697,9 @@ void Riddles::reset_bank(int bankno, bool closedoor)
 int Lab9SwitchKind::use(Character c, Item it) const
 {
     chlog(c.nr(), "flipped a switch.");
-    it.set_data(IDD_LAB9SWITCH_STATE, !it.data(IDD_LAB9SWITCH_STATE));
+    Lab9SwitchData(it).set_state(!Lab9SwitchData(it).state());
     game().map.area_sound(Character(), Character(), it->x, it->y, 10);
-    if (game().riddles.check_door(it.data(IDD_LAB9SWITCH_BANK))) {
+    if (game().riddles.check_door(Lab9SwitchData(it).bank())) {
         c.log(2, "You hear a door open nearby.\n");
     }
     return 1;
@@ -739,14 +740,14 @@ int Lab9DoorKind::use(Character c, Item it) const
     if (!it->active) // open door
     {
         it->flags &= ~(IF_MOVEBLOCK | IF_SIGHTBLOCK);
-        it.set_data(IDD_LAB9DOOR_CLOSED, 0);
+        Lab9DoorData(it).set_closed(0);
     } else // close door
     {
         temp = it->temp;
         flags = ItemTemplate(temp)->flags & IF_SIGHTBLOCK;
         it->flags |= IF_MOVEBLOCK | flags;
-        it.set_data(IDD_LAB9DOOR_CLOSED, 1);
-        game().riddles.reset_bank(it.data(IDD_LAB9DOOR_BANK), false);
+        Lab9DoorData(it).set_closed(1);
+        game().riddles.reset_bank(Lab9DoorData(it).bank(), false);
     }
     game().visibility.reset_go(it->x, it->y);
     game().map.add_lights(it->x, it->y);

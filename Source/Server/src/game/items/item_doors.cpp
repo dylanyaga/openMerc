@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include "core/server.h"
+#include "game/items/item_data.h"
 #include "game/items/items.h"
 #include "app/game.h"
 
@@ -20,7 +21,7 @@
    front of them show the right part, each turned its own way */
 int sub_door_driver(Item door)
 {
-    unsigned int key = door.data(IDD_DOOR_KEY);
+    unsigned int key = DoorData(door).key();
 
     if (key == DOOR_KEY_NEVER) {
         return 0;
@@ -35,7 +36,7 @@ int sub_door_driver(Item door)
             if (!coin) {
                 continue;
             }
-            if (coin.data(IDD_COIN_ROTATION) != (unsigned int)n) {
+            if (CoinData(coin).rotation() != (unsigned int)n) {
                 continue;
             }
 
@@ -72,7 +73,7 @@ int DoorKind::use(Character c, Item door) const
         return 0;
     }
 
-    unsigned int key = door.data(IDD_DOOR_KEY);
+    unsigned int key = DoorData(door).key();
     if (key) {
         if (!c) {
             lock = 1;
@@ -80,7 +81,7 @@ int DoorKind::use(Character c, Item door) const
             lock = sub_door_driver(door);
         } else if (Item held = c.held_item(); held && held->temp == key) {
             lock = 1;
-            if (door.data(IDD_DOOR_KEYVANISH)) {
+            if (DoorData(door).keyvanish()) {
                 c->citem = 0;
                 held->used = USE_EMPTY;
                 c.log(1, "The key vanished.\n");
@@ -95,7 +96,7 @@ int DoorKind::use(Character c, Item door) const
             }
             if (n < MAXINV) {
                 lock = 1;
-                if (door.data(IDD_DOOR_KEYVANISH)) {
+                if (DoorData(door).keyvanish()) {
                     Item used_up((int)c->item[n]);
                     c->item[n] = 0;
                     used_up->used = USE_EMPTY;
@@ -107,8 +108,8 @@ int DoorKind::use(Character c, Item door) const
             Item pick = c.held_item();
             if (pick && pick.driver() == IDR_LOCKPICK) // try to pick the lock
             {
-                int skill = c->skill[SK_LOCK][ST_TOTAL] + pick.data(IDD_LOCKPICK_BONUS);
-                int power = door.data(IDD_DOOR_PICKDIFF);
+                int skill = c->skill[SK_LOCK][ST_TOTAL] + LockpickData(pick).bonus();
+                int power = DoorData(door).pickdiff();
                 if (!power || skill < power + RANDOM(20)) {
                     c.log(0, "You failed to pick the lock.\n");
                 } else {
@@ -117,7 +118,7 @@ int DoorKind::use(Character c, Item door) const
                 c.damage_held(1);
             }
         }
-        if (door.data(IDD_DOOR_LOCKED) && !lock) {
+        if (DoorData(door).locked() && !lock) {
             c.log(0, "It's locked and you don't have the right key.\n");
             return 0;
         }
@@ -132,13 +133,13 @@ int DoorKind::use(Character c, Item door) const
 
     if (!door->active) {
         door->flags &= ~(IF_MOVEBLOCK | IF_SIGHTBLOCK);
-        door.set_data(IDD_DOOR_LOCKED, 0);
+        DoorData(door).set_locked(0);
     } else {
         unsigned long long sight = door.tmpl()->flags & IF_SIGHTBLOCK;
 
         door->flags |= IF_MOVEBLOCK | sight;
         if (lock) {
-            door.set_data(IDD_DOOR_LOCKED, 1);
+            DoorData(door).set_locked(1);
         }
     }
     game().visibility.reset_go(x, y);
@@ -151,7 +152,7 @@ int DoorKind::use(Character c, Item door) const
 /* switches the door (or other item) on the tile it names */
 int LeverKind::use(Character c, Item lever) const
 {
-    Item target = Tile((int)lever.data(IDD_LEVER_TARGET)).item();
+    Item target = Tile((int)LeverData(lever).target()).item();
 
     if (!target) {
         return 0;
@@ -186,11 +187,11 @@ int CoinKind::use(Character c, Item coin) const
         return 0;
     }
 
-    coin.set_data(IDD_COIN_ROTATION, coin.data(IDD_COIN_ROTATION) + 1);
-    if (coin.data(IDD_COIN_ROTATION) > 3) {
-        coin.set_data(IDD_COIN_ROTATION, 0);
+    CoinData(coin).set_rotation(CoinData(coin).rotation() + 1);
+    if (CoinData(coin).rotation() > 3) {
+        CoinData(coin).set_rotation(0);
     }
-    coin->sprite[0] = coin.data(IDD_COIN_SPRITE) + coin.data(IDD_COIN_ROTATION);
+    coin->sprite[0] = CoinData(coin).sprite() + CoinData(coin).rotation();
     coin->flags |= IF_UPDATE;
 
     return 1;

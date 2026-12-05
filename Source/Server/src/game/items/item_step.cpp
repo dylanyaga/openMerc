@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include "core/server.h"
+#include "game/items/item_data.h"
 #include "core/helper.h"
 #include "game/items/items.h"
 #include "app/game.h"
@@ -24,7 +25,7 @@ static void trap1(Character cn, int in)
 {
     int n;
 
-    if ((n = Item(in)->data[IDD_TRAP_LINK])) {
+    if ((n = TrapData(Item(in)).link())) {
         in = Tile(n)->it;
         if (!in || Item(in)->active || Item(in)->data[0]) {
             cn.log(0, "You stepped on a trap, but nothing happened!\n");
@@ -75,7 +76,7 @@ static void start_trap(Character cn, int in)
         }
     }
 
-    switch (Item(in)->data[IDD_TRAP_TYPE]) {
+    switch (TrapData(Item(in)).type()) {
     case 0:
         chlog(cn.nr(), "Stepped on Arrow Trap");
         cn.log(0, "You feel a sudden pain!\n");
@@ -227,7 +228,7 @@ int Lab13Gate2Kind::step(Character c, Item it) const
         return -1;
     }
 
-    if (!Item(IN_LAB13DOOR).data(IDD_DOOR_LOCKED)) {
+    if (!DoorData(Item(IN_LAB13DOOR)).locked()) {
         c.log(0, "The doors aren't closed again yet. Please try again in a few minutes.\n");
         return -1;
     }
@@ -287,10 +288,10 @@ int ArenaGateKind::step(Character c, Item it) const
         return -1;
     }
 
-    xs = it.data(IDD_ARENA_FROM) % MAPX;
-    ys = it.data(IDD_ARENA_FROM) / MAPX;
-    xe = it.data(IDD_ARENA_TO) % MAPX;
-    ye = it.data(IDD_ARENA_TO) / MAPX;
+    xs = ArenaData(it).from() % MAPX;
+    ys = ArenaData(it).from() / MAPX;
+    xe = ArenaData(it).to() % MAPX;
+    ye = ArenaData(it).to() / MAPX;
 
     if (c->frx >= xs && c->frx <= xe && c->fry >= ys && c->fry <= ye) {
         c.log(1, "You forfeit this fight.\n");
@@ -307,7 +308,7 @@ int ArenaGateKind::step(Character c, Item it) const
     }
 
     Character monster = Npc::spawn(nr, 0);
-    if (!monster.place_near(it.data(IDD_ARENA_SPAWN) % MAPX, it.data(IDD_ARENA_SPAWN) / MAPX)) {
+    if (!monster.place_near(ArenaData(it).spawn() % MAPX, ArenaData(it).spawn() / MAPX)) {
         c.log(1, "Please tell the gods that the arena isn't working.\n");
         return -1;
     }
@@ -336,8 +337,8 @@ int FloorPortalKind::step(Character c, Item it) const
         xlog("step_teleport(): cn = %d", c.nr());
         return -1;
     }
-    x = it.data(IDD_TELE_X);
-    y = it.data(IDD_TELE_Y);
+    x = TeleportData(it).x();
+    y = TeleportData(it).y();
     if (!SANEXY(x, y)) {
         xlog("step_teleport(): bad coordinates in item %d", it.nr());
         return -1;

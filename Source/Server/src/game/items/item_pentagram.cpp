@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include "core/server.h"
+#include "game/items/item_data.h"
 #include "game/items/items.h"
 #include "app/game.h"
 #include "app/game_log.h"
@@ -52,8 +53,8 @@ static void boost_char(Character cn, int divi)
         format_text(Item(in)->reference, "soulstone");
         format_text(Item(in)->description, "Level %d soulstone, holding %d exp.", rank, exp);
 
-        Item(in)->data[IDD_SOUL_RANK] = rank;
-        Item(in)->data[IDD_SOUL_EXP] = exp;
+        SoulstoneData(Item(in)).set_rank(rank);
+        SoulstoneData(Item(in)).set_exp(exp);
         Item(in)->temp = 0;
         Item(in)->driver = IDR_SOULSTONE;
 
@@ -65,22 +66,22 @@ static int spawn_penta_enemy(int in)
 {
     int cn, tmp;
 
-    if (Item(in)->data[IDD_PENTA_LEVEL] == 10) {
+    if (PentagramData(Item(in)).level() == 10) {
         tmp = RANDOM(2) + 9;
-    } else if (Item(in)->data[IDD_PENTA_LEVEL] == 11) {
+    } else if (PentagramData(Item(in)).level() == 11) {
         tmp = RANDOM(2) + 11;
-    } else if (Item(in)->data[IDD_PENTA_LEVEL] == 17) {
+    } else if (PentagramData(Item(in)).level() == 17) {
         tmp = RANDOM(2) + 17;
-    } else if (Item(in)->data[IDD_PENTA_LEVEL] == 18) {
+    } else if (PentagramData(Item(in)).level() == 18) {
         tmp = RANDOM(2) + 18;
-    } else if (Item(in)->data[IDD_PENTA_LEVEL] == 21) {
+    } else if (PentagramData(Item(in)).level() == 21) {
         tmp = 22;
-    } else if (Item(in)->data[IDD_PENTA_LEVEL] == 22) {
+    } else if (PentagramData(Item(in)).level() == 22) {
         tmp = 23;
-    } else if (Item(in)->data[IDD_PENTA_LEVEL] == 23) {
+    } else if (PentagramData(Item(in)).level() == 23) {
         tmp = 24;
     } else {
-        tmp = RANDOM(3) - 1 + Item(in)->data[IDD_PENTA_LEVEL];
+        tmp = RANDOM(3) - 1 + PentagramData(Item(in)).level();
     }
 
     if (tmp < 0) {
@@ -136,7 +137,7 @@ static void solved_pentagram(Character cn, int in)
 {
     int bonus;
 
-    bonus = (Item(in)->data[IDD_PENTA_NUMBER] * Item(in)->data[IDD_PENTA_NUMBER] * 3) / 7 + 1;
+    bonus = (PentagramData(Item(in)).number() * PentagramData(Item(in)).number() * 3) / 7 + 1;
     cn->data[CHD_PENTEXP] += bonus;
 
     cn.log(0, "You solved the pentagram quest. Congratulations! You will get %d bonus experience points.\n", bonus);
@@ -193,7 +194,7 @@ int PentagramKind::use(Character c, Item it) const
     }
 
     r1 = c.rank();
-    r2 = it.data(IDD_PENTA_LEVEL);
+    r2 = PentagramData(it).level();
     if (r2 < 5) {
         r2 += 5;
     } else if (r2 < 7) {
@@ -212,8 +213,8 @@ int PentagramKind::use(Character c, Item it) const
         return 0;
     }
 
-    v = it.data(IDD_PENTA_NUMBER);
-    it.set_data(IDD_PENTA_ACTIVATOR, c.nr());
+    v = PentagramData(it).number();
+    PentagramData(it).set_activator(c.nr());
     it->duration = -1;
 
     c.log(1, "You activated the pentagram with the value %d. It is worth %d experience point%s.\n", v, (v * v) / 7 + 1,
@@ -228,11 +229,11 @@ int PentagramKind::use(Character c, Item it) const
             continue;
         }
         act++;
-        if (pent.data(IDD_PENTA_ACTIVATOR) != (unsigned int)c.nr()) {
+        if (PentagramData(pent).activator() != (unsigned int)c.nr()) {
             continue;
         }
 
-        v = pent.data(IDD_PENTA_NUMBER);
+        v = PentagramData(pent).number();
         if (v > bv[0]) {
             bv[4] = bv[3];
             bv[3] = bv[2];
@@ -288,7 +289,7 @@ int PentagramKind::use(Character c, Item it) const
           exp);
     c.log(1, "There are %d pentagrammas total, of which %d are active.\n", tot, act);
 
-    chlog(c.nr(), "Activated pentagram %d (%d of %d)", it.data(IDD_PENTA_NUMBER), act, game().pentagrams.needed());
+    chlog(c.nr(), "Activated pentagram %d (%d of %d)", PentagramData(it).number(), act, game().pentagrams.needed());
 
     if (act >= game().pentagrams.needed()) {
         solved_pentagram(c, it.nr());
@@ -312,8 +313,8 @@ int BloodPentaKind::use(Character c, Item it) const
     }
 
     c.log(1, "You try to wipe off the blood, but it seems to be coming back slowly.\n");
-    it.set_data(IDD_BLOODPENTA_STATE, 1);
-    it->sprite[0] = it.data(IDD_BLOODPENTA_SPRITE) + it.data(IDD_BLOODPENTA_STATE);
+    BloodPentagramData(it).set_state(1);
+    it->sprite[0] = BloodPentagramData(it).sprite() + BloodPentagramData(it).state();
 
     return 1;
 }
@@ -340,11 +341,11 @@ void pentagram(int in)
 
 void BloodPentaKind::expire(Item it) const
 {
-    if (it.data(IDD_BLOODPENTA_STATE)) {
-        it->data[IDD_BLOODPENTA_STATE]++;
-        if (it.data(IDD_BLOODPENTA_STATE) > 7) {
-            it.set_data(IDD_BLOODPENTA_STATE, 0);
+    if (BloodPentagramData(it).state()) {
+        BloodPentagramData(it).set_state(BloodPentagramData(it).state() + 1);
+        if (BloodPentagramData(it).state() > 7) {
+            BloodPentagramData(it).set_state(0);
         }
-        it->sprite[0] = it.data(IDD_BLOODPENTA_SPRITE) + it.data(IDD_BLOODPENTA_STATE);
+        it->sprite[0] = BloodPentagramData(it).sprite() + BloodPentagramData(it).state();
     }
 }

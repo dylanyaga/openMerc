@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "core/server.h"
+#include "game/items/item_data.h"
 #include "core/helper.h"
 #include "core/raise_cost.h"
 #include "game/npc/driver.h"
@@ -561,12 +562,12 @@ void Populator::reset_char(int n)
         if (Item(m)->used != USE_ACTIVE) {
             continue;
         }
-        if (Item(m)->driver == IDR_TOMB && (cn = Item(m)->data[IDD_TOMB_BODY]) != 0) {
+        if (Item(m)->driver == IDR_TOMB && (cn = TombData(Item(m)).body()) != 0) {
             if (Character(cn)->temp == n) {
                 xlog(" --> grave %d", m);
                 Character(cn).destroy_items();
                 Character(cn)->used = USE_EMPTY;
-                Item(m)->data[IDD_TOMB_BODY] = 0;
+                TombData(Item(m)).set_body(0);
                 cnt++;
             }
         }
@@ -885,7 +886,7 @@ void Populator::remove(void)
             continue;
         }
         if (it->driver == IDR_TOMB) {
-            unsigned int body = it->data[IDD_TOMB_BODY];
+            unsigned int body = TombData(it).body();
             if (body > 0 && body < MAXCHARS && !char_gone[body] && Character(body)->used != USE_EMPTY) {
                 continue; // a player's grave
             }

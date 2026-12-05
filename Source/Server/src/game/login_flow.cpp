@@ -16,6 +16,7 @@
 
 #include "app/game.h"
 #include "core/server.h"
+#include "game/items/item_data.h"
 #include "net/connection.h"
 #include "game/login_flow.h"
 #include "storage/storage.h"
@@ -499,9 +500,9 @@ void Character::log_out(int nr, int reason) const
             if (abs(who->x - who->temple_x) + abs(who->y - who->temple_y) > 10 &&
                 !(Tile::at(who->x, who->y)->flags & MF_NOLAG)) {
                 in = Item::create(IT_LAGSCROLL).nr();
-                Item(in)->data[IDD_TSCROLL_X] = who->x;
-                Item(in)->data[IDD_TSCROLL_Y] = who->y;
-                Item(in)->data[IDD_TSCROLL_LAGTIME] = globals()->ticker;
+                TeleScrollData(Item(in)).set_x(who->x);
+                TeleScrollData(Item(in)).set_y(who->y);
+                TeleScrollData(Item(in)).set_lagtime(globals()->ticker);
                 if (in) {
                     who.take(Item(in));
                 }

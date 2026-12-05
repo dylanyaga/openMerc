@@ -7,6 +7,7 @@
 #include <stdlib.h>
 
 #include "core/server.h"
+#include "game/items/item_data.h"
 #include "core/entity.h"
 #include "app/game.h"
 
@@ -133,7 +134,7 @@ int Character::sees(Item it) const
     }
 
     if (it->flags & IF_HIDDEN) {
-        d += it->data[IDD_HIDDEN_DIFFICULTY];
+        d += HiddenData(it).difficulty();
     } else if (rd < 3 && d > 200) {
         d = 200;
     }

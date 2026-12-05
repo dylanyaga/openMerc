@@ -19,6 +19,7 @@
 #include <unistd.h>
 
 #include "core/server.h"
+#include "game/npc/brain_data.h"
 #include "net/connection.h"
 #include "storage/storage.h"
 #include "app/app.h"
@@ -1996,11 +1997,11 @@ void god_grolm_info(Character cn)
     }
 
     cn.log(2, "Current state=%s, runs=%d, timer=%2.2fm, id=%d.\n",
-           (Character(co)->data[SR_STATE] >= 0 && Character(co)->data[SR_STATE] <= 2)
-                   ? states[Character(co)->data[SR_STATE]]
+           (StunrunData(Character(co)).state() >= 0 && StunrunData(Character(co)).state() <= 2)
+                   ? states[StunrunData(Character(co)).state()]
                    : "unknown",
-           Character(co)->data[SR_RUNS],
-           (double)(globals()->ticker - Character(co)->data[SR_HOMETIME]) / (TICKS * 60.0), co);
+           StunrunData(Character(co)).runs(),
+           (double)(globals()->ticker - StunrunData(Character(co)).hometime()) / (TICKS * 60.0), co);
 }
 
 void god_grolm_start(Character cn)
@@ -2018,12 +2019,12 @@ void god_grolm_start(Character cn)
         return;
     }
 
-    if (Character(co)->data[SR_STATE] != 0) {
+    if (StunrunData(Character(co)).state() != 0) {
         cn.log(1, "Grolmy is already moving.\n");
         return;
     }
 
-    Character(co)->data[SR_STATE] = 1;
+    StunrunData(Character(co)).set_state(1);
 }
 
 void god_gargoyle(Character cn)

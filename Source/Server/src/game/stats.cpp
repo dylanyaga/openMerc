@@ -7,6 +7,7 @@
 #include <stdio.h>
 
 #include "core/server.h"
+#include "game/items/item_data.h"
 #include "game/action.h"
 #include "core/entity.h"
 #include "core/raise_cost.h"
@@ -597,7 +598,7 @@ void Character::regenerate() const
                 xo = c->x;
                 yo = c->y;
 
-                if (Character(nr()).transfer_to(it->data[IDD_RECALL_X], it->data[IDD_RECALL_Y])) {
+                if (Character(nr()).transfer_to(RecallData(it).x(), RecallData(it).y())) {
                     if (!c.is_invisible()) {
                         fx_add_effect(FX_TELEPORTMIST, 0, xo, yo, 0);
                         c.show_effect(FX_TELEPORTMIST);

@@ -9,6 +9,7 @@
 #include <string.h>
 
 #include "core/server.h"
+#include "game/items/item_data.h"
 #include "game/items/item_kind.h"
 #include "net/connection.h"
 #include "core/entity.h"
@@ -116,8 +117,8 @@ void Item::describe_to(Character cn) const
             }
         }
         // Remote scan of tombstones (by template: whatever its driver)
-        if (Item(in)->temp == IT_TOMBSTONE && Item(in)->data[IDD_TOMB_BODY]) {
-            cn.sense_corpse(Character(Item(in)->data[IDD_TOMB_BODY]), "In the tombstone you notice %s!\n");
+        if (Item(in)->temp == IT_TOMBSTONE && TombData(Item(in)).body()) {
+            cn.sense_corpse(Character(TombData(Item(in)).body()), "In the tombstone you notice %s!\n");
         }
         item_kind(Item(in)->driver).describe_more(cn, Item(in));
     }

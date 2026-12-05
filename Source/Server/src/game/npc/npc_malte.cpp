@@ -12,6 +12,7 @@
 #include <string.h>
 
 #include "core/server.h"
+#include "game/npc/brain_data.h"
 #include "game/npc/driver.h"
 #include "game/npc/npc.h"
 #include "game/npc/npc_brain.h"
@@ -65,22 +66,22 @@ int MalteBrain::high(Character) const
 /* the next line of Malte's farewell: advance the state, wait <seconds> */
 static void malte_next(Character malte, int seconds)
 {
-    malte.set_data(MALTE_TIMER, globals()->ticker + TICKS * seconds);
-    malte.set_data(MALTE_STATE, malte.data(MALTE_STATE) + 1);
+    MalteData(malte).set_timer(globals()->ticker + TICKS * seconds);
+    MalteData(malte).set_state(MalteData(malte).state() + 1);
 }
 
 /* after being freed, Malte thanks his saver, hands over a coin part and recalls */
 void MalteBrain::low(Character npc) const
 {
     Character malte = npc;
-    Character saver(malte.data(MALTE_SAVER));
+    Character saver(MalteData(malte).saver());
     int in;
 
-    if (globals()->ticker < malte.data(MALTE_TIMER)) {
+    if (globals()->ticker < MalteData(malte).timer()) {
         return;
     }
 
-    switch (malte.data(MALTE_STATE)) {
+    switch (MalteData(malte).state()) {
     case 0:
         npc.speak("Thank you so much for saving me, %s!", saver->name);
         malte_next(malte, 8);

@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include "core/server.h"
+#include "game/items/item_data.h"
 #include "game/items/items.h"
 #include "game/items/item_kind.h"
 #include "app/game.h"
@@ -420,7 +421,7 @@ static void greenlingball(int in)
     for (n = 1; n < 4; n++) {
         if ((cn = Item(in)->data[n]) == 0 || Character(cn)->data[0] != in || Character(cn)->used == USE_EMPTY ||
             Character(cn).is_body()) {
-            cn = Npc::spawn(CT_GREENLING1ST + Item(in)->data[IDD_GREENBALL_KIND], 0).nr();
+            cn = Npc::spawn(CT_GREENLING1ST + GreenBallData(Item(in)).kind(), 0).nr();
             if (!cn) {
                 continue;
             }
@@ -532,7 +533,7 @@ void ItemTicker::expire_row(void)
                 {
                     int co, temp;
 
-                    co = Item(in)->data[IDD_TOMB_BODY];
+                    co = TombData(Item(in)).body();
                     temp = Character(co)->temp;
 
                     Character(co).destroy_items();
@@ -601,7 +602,7 @@ void ItemTicker::sweep(void)
         cnt++;
 
         // hack: make reset seyan swords unuable
-        if (Item(n)->driver == IDR_SEYANSWORD && !Item(n)->data[IDD_SEYANSWORD_OWNER]) {
+        if (Item(n)->driver == IDR_SEYANSWORD && !SeyanSwordData(Item(n)).owner()) {
             struct item tmp;
 
             tmp = ItemTemplate(IT_SEYANSWORD_VOID).rec();

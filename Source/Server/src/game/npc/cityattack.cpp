@@ -12,6 +12,7 @@
 #include <string.h>
 
 #include "core/server.h"
+#include "game/npc/brain_data.h"
 #include "game/npc/driver.h"
 #include "game/npc/npc.h"
 #include "game/npc/npc_brain.h"
@@ -187,12 +188,12 @@ static int npc_moveto(Character cn, int x, int y)
     int dx, dy, tries;
 
     if (abs(cn->x - x) < 3 && abs(cn->y - y) < 3) {
-        cn->data[CA_FAILEDMOVES] = 0;
+        CityAttackData(cn).set_failedmoves(0);
         return 1;
     }
 
-    if (cn->data[CA_FAILEDMOVES] == 0 && npc_check_target(x, y)) {
-        cn->data[CA_FAILEDMOVES]++;
+    if (CityAttackData(cn).failedmoves() == 0 && npc_check_target(x, y)) {
+        CityAttackData(cn).set_failedmoves(CityAttackData(cn).failedmoves() + 1);
         cn->goto_x = x;
         cn->goto_y = y;
         return 0;
@@ -200,26 +201,26 @@ static int npc_moveto(Character cn, int x, int y)
 
     for (dx = 0, tries = 1; dx < 3; dx++) {
         for (dy = 0; dy < 3; dy++, tries++) {
-            if (cn->data[CA_FAILEDMOVES] < tries && npc_check_target(x + dx, y + dy)) {
-                cn->data[CA_FAILEDMOVES]++;
+            if (CityAttackData(cn).failedmoves() < tries && npc_check_target(x + dx, y + dy)) {
+                CityAttackData(cn).set_failedmoves(CityAttackData(cn).failedmoves() + 1);
                 cn->goto_x = x + dx;
                 cn->goto_y = y + dy;
                 return 0;
             }
-            if (cn->data[CA_FAILEDMOVES] < tries && npc_check_target(x - dx, y + dy)) {
-                cn->data[CA_FAILEDMOVES]++;
+            if (CityAttackData(cn).failedmoves() < tries && npc_check_target(x - dx, y + dy)) {
+                CityAttackData(cn).set_failedmoves(CityAttackData(cn).failedmoves() + 1);
                 cn->goto_x = x - dx;
                 cn->goto_y = y + dy;
                 return 0;
             }
-            if (cn->data[CA_FAILEDMOVES] < tries && npc_check_target(x + dx, y - dy)) {
-                cn->data[CA_FAILEDMOVES]++;
+            if (CityAttackData(cn).failedmoves() < tries && npc_check_target(x + dx, y - dy)) {
+                CityAttackData(cn).set_failedmoves(CityAttackData(cn).failedmoves() + 1);
                 cn->goto_x = x + dx;
                 cn->goto_y = y - dy;
                 return 0;
             }
-            if (cn->data[CA_FAILEDMOVES] < tries && npc_check_target(x - dx, y - dy)) {
-                cn->data[CA_FAILEDMOVES]++;
+            if (CityAttackData(cn).failedmoves() < tries && npc_check_target(x - dx, y - dy)) {
+                CityAttackData(cn).set_failedmoves(CityAttackData(cn).failedmoves() + 1);
                 cn->goto_x = x - dx;
                 cn->goto_y = y - dy;
                 return 0;
@@ -227,7 +228,7 @@ static int npc_moveto(Character cn, int x, int y)
         }
     }
 
-    cn->data[CA_FAILEDMOVES] = 0;
+    CityAttackData(cn).set_failedmoves(0);
 
     return 0;
 }
@@ -245,7 +246,7 @@ void CityAttackBrain::low(Character npc) const
 {
     int ret = 0;
 
-    switch (npc.data(CA_STATE)) {
+    switch (CityAttackData(npc).state()) {
     case 0:
         ret = npc_moveto(npc, 456, 356);
         break;
@@ -278,6 +279,6 @@ void CityAttackBrain::low(Character npc) const
         break;
     }
     if (ret) {
-        npc->data[CA_STATE]++;
+        CityAttackData(npc).set_state(CityAttackData(npc).state() + 1);
     }
 }

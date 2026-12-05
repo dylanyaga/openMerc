@@ -27,6 +27,7 @@ src/game/god/god.cpp intcn 1
 src/game/god/god.cpp static 3
 src/game/god/god.cpp loops 12
 src/game/god/god.cpp ticks 1
+src/game/god/god.cpp slots 1
 src/game/inventory.cpp loops 1
 src/game/items/item_doors.cpp loops 1
 src/game/items/item_step.cpp static 1

@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include "core/server.h"
+#include "game/items/item_data.h"
 #include "game/items/items.h"
 #include "app/game.h"
 #include "app/game_log.h"
@@ -30,7 +31,7 @@ int CreateItemKind::use(Character c, Item it) const
         return 0;
     }
 
-    n = it.data(IDD_CREATE_TEMPLATE);
+    n = CreateData(it).template_nr();
 
     if (n <= 0 || n >= MAXTITEM) {
         return 0;
@@ -46,11 +47,11 @@ int CreateItemKind::use(Character c, Item it) const
     c.log(1, "You got a %s.\n", made->reference);
     chlog(c.nr(), "Got %s from %s", made->name, it->name);
 
-    if (it.data(IDD_CREATE_PERSONAL) && it->driver == IDR_PERSONALCHEST) {
+    if (CreateData(it).personal() && it->driver == IDR_PERSONALCHEST) {
         char buf[300];
 
         c.log(0, "You feel yourself form a magical connection with the %s.\n", made->reference);
-        made.set_data(IDD_PERSONAL_OWNER, c.nr());
+        PersonalData(made).set_owner(c.nr());
 
         sprintf(buf, "%s Engraved in it are the letters \"%s\".", made->description, c->name);
         if (strlen(buf) < 200) {
@@ -76,7 +77,7 @@ int GoldChestKind::use(Character c, Item it) const
         return 0;
     }
 
-    n = it.data(IDD_GOLDCHEST_AMOUNT);
+    n = GoldChestData(it).amount();
 
     c.log(1, "You got a %dG.\n", n);
     chlog(c.nr(), "Got %dG from %s", n, it->name);
@@ -100,11 +101,11 @@ int WaterPotKind::use(Character c, Item it) const
         return 0;
     }
     Item water(in3);
-    if (water->temp != it.data(IDD_WATERPOT_NEEDS)) {
+    if (water->temp != WaterPotData(it).needs()) {
         return 0;
     }
 
-    n = it.data(IDD_WATERPOT_TEMPLATE);
+    n = WaterPotData(it).template_nr();
 
     if (n <= 0 || n >= MAXTITEM) {
         return 0;
@@ -316,7 +317,7 @@ int TreasureChestKind::use(Character c, Item it) const
 
 int TombKind::use(Character c, Item it) const
 {
-    Character body(it.data(IDD_TOMB_BODY));
+    Character body(TombData(it).body());
     int owner = body.data(CHD_CORPSEOWNER);
 
     // prevent graverobbing by the unauthorized
@@ -363,7 +364,7 @@ int StonePileKind::use(Character c, Item it) const
     x = it->x;
     y = it->y;
     m = XY2M(x, y);
-    level = it.data(IDD_PILE_LEVEL);
+    level = StonePileData(it).level();
     Tile(m)->it = 0;
 
     // decide what the player's gonna find

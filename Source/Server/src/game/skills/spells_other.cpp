@@ -12,17 +12,13 @@
  * Angel (wimpy) and Ghost Companion; skill_driver.cpp's table points to
  * them (abilities.h).
  */
-#include <stdlib.h>
-#include <string.h>
 
 #include "core/server.h"
+#include "game/effect_kind.h"
 #include "core/helper.h"
 #include "core/raise_cost.h"
 #include "game/items/item_data.h"
-#include "game/skills/ability.h"
-#include "app/game.h"
 #include "app/game_log.h"
-#include "game/effect_kind.h"
 #include "game/skills/spell_steps.h"
 #include "game/skills/abilities.h"
 

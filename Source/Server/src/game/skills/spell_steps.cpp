@@ -14,8 +14,6 @@
 
 #include "core/server.h"
 #include "core/helper.h"
-#include "app/game.h"
-#include "app/game_log.h"
 #include "game/skills/spell_steps.h"
 
 int Character::player_or_ghost(Character co) const

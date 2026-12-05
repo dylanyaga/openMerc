@@ -27,4 +27,8 @@ extern const Ability &dispel_spell;
 extern const Ability &wimpy_spell;
 extern const Ability &ghost_spell;
 
+/* skills.cpp */
+extern const Ability &repair_skill;
+extern const Ability &warcry_skill;
+
 #endif

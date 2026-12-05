@@ -63,8 +63,8 @@ int UserKind::nobody(Item it) const
 
 namespace {
 
-/* the drivers with no behaviour of their own (IDR_NONE, IDR_ICE,
-   IDR_CANDLE: their timers are item_tick's) */
+/* the drivers with no behaviour of their own (IDR_NONE, IDR_ICE: their
+   timers are item_tick's) */
 class UnknownKind final : public ItemKind {};
 
 const UnknownKind unknown{};
@@ -120,6 +120,7 @@ const CoinKind coin{};
 const ShrineOfChangeKind shrine_of_change{};
 const ExplorerPointKind explorer_point{};
 const GrolmKind grolm{};
+const CandleKind candle{};
 const GoldChestKind gold_chest{};
 const Lab8KeyKind lab8_key{};
 const FloorPortalKind floor_portal{};
@@ -195,6 +196,7 @@ const Row rows[] = {
         {IDR_GREENBALL, &inert},
         {IDR_EXPLORERPOINT, &explorer_point},
         {IDR_GROLM, &grolm},
+        {IDR_CANDLE, &candle},
         {IDR_GOLDCHEST, &gold_chest},
         {IDR_LAB8KEY, &lab8_key},
         {IDR_FLOORPORTAL, &floor_portal},

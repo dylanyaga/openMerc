@@ -492,6 +492,13 @@ class Lab9SwitchKind : public ItemKind {
     int use(Character c, Item it) const override;
 };
 
+/* candles: using one lights it; the template does the rest (its light and
+   lit sprite for its duration, then the ticker puts it out) (item_use.cpp) */
+class CandleKind final : public UserKind {
+  public:
+    int use_by(Character c, Item it) const override;
+};
+
 /* lab 9 one-way doors (lab9.cpp) */
 class Lab9DoorKind : public ItemKind {
   public:

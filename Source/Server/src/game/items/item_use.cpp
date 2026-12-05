@@ -136,3 +136,8 @@ void Item::use(Character c, bool carried) const
         }
     }
 }
+
+int CandleKind::use_by(Character c, Item it) const
+{
+    return 1; /* Item::use() lights it (IF_USEACTIVATE) */
+}

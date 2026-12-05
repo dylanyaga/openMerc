@@ -52,16 +52,16 @@ TEST_CASE("item kind: drivers that behave the same share one kind")
     for (int nr = 0; nr < IDR_COUNT; nr++) {
         kinds.insert(&item_kind(nr));
     }
-    /* 71 drivers: 58 kinds of their own, one for the 3 creating drivers,
-       one for the 2 doors, one for the 5 inert ones, the unknown one for 3 */
-    CHECK(kinds.size() == 62);
+    /* 71 drivers: 59 kinds of their own, one for the 3 creating drivers,
+       one for the 2 doors, one for the 5 inert ones, the unknown one for 2 */
+    CHECK(kinds.size() == 63);
 }
 
 TEST_CASE("item kind: unknown drivers have the kind that knows nothing")
 {
     const ItemKind &unknown = item_kind(IDR_NONE);
 
-    for (int nr : {-1, (int)IDR_ICE, (int)IDR_CANDLE, (int)IDR_COUNT, 1000}) {
+    for (int nr : {-1, (int)IDR_ICE, (int)IDR_COUNT, 1000}) {
         INFO("driver ", nr);
         CHECK(&item_kind(nr) == &unknown);
     }
@@ -129,9 +129,9 @@ TEST_CASE("item kind: every item template that is used through its driver has on
     }
     /* the world data's known gaps (legacy, as in the old switch): some
 	   templates are marked IF_USESPECIAL with no driver (0), a floor
-	   portal (62, only stepped on) or a candle (70); using one logs
+	   portal (62, only stepped on); using one logs
 	   "Unknown use_driver" and does nothing. A new gap fails here. */
-    CHECK(missing == std::set<int>{IDR_NONE, IDR_FLOORPORTAL, IDR_CANDLE});
+    CHECK(missing == std::set<int>{IDR_NONE, IDR_FLOORPORTAL});
 }
 
 TEST_CASE("item kind: a ring part with money in the hand works as with an empty hand")
@@ -193,4 +193,28 @@ TEST_CASE("item kind: a kind that needs a user, used by no one, does nothing to 
         it->used = USE_EMPTY;
     }
     CHECK(users >= 36);
+}
+
+TEST_CASE("item kind: a candle lights when used and goes out on its timer")
+{
+    OpenWorld w;
+    game().item_pool.init();
+
+    const int dorun = 1;
+    for (int temp : {1130, 1149}) { /* Candle, Candle Group 2 */
+        INFO("template ", temp);
+        REQUIRE(world.item_templates[temp].driver == IDR_CANDLE);
+        Item candle = Item::create(temp);
+        REQUIRE(candle);
+        candle->carried = dorun;
+        REQUIRE(!candle->active);
+        {
+            LogTo log("candle.log");
+            candle.use(Character(dorun), true);
+        }
+        CHECK(v(candle->active) == v(candle->duration)); /* lit: the template's light and lit sprite count */
+        CHECK(v(candle->duration) > 0);
+        CHECK(read_file("candle.log").find("Unknown use_driver") == std::string::npos);
+        candle->used = USE_EMPTY;
+    }
 }

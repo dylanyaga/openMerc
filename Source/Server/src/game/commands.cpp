@@ -695,50 +695,92 @@ void do_mark(Character cn, Character co, char *msg)
     }
 }
 
-void do_noshout(Character cn)
-{
-    cn->flags ^= CF_NOSHOUT;
+/* #noshout, #nostaff, #notell: stop or start hearing one kind of talk */
+class HearingToggle {
+  public:
+    void toggle(Character cn) const;
 
-    if (cn.has(CF_NOSHOUT)) {
-        cn.log(1, "You will no longer hear people #shout.\n");
+  protected:
+    ~HearingToggle() = default;
+    virtual unsigned long long flag() const = 0;
+    /* what the speaker is told when the flag is now on (no longer hears) or off */
+    virtual const char *on_text() const = 0;
+    virtual const char *off_text() const = 0;
+    /* the command's name in the log line */
+    virtual const char *name() const = 0;
+};
+
+void HearingToggle::toggle(Character cn) const
+{
+    cn->flags ^= flag();
+
+    if (cn.has(flag())) {
+        cn.log(1, "%s", on_text());
     } else {
-        cn.log(1, "You will hear people #shout.\n");
+        cn.log(1, "%s", off_text());
     }
 
     if (cn.is_player()) {
-        chlog(cn.nr(), "Set noshout to %s", cn.has(CF_NOSHOUT) ? "on" : "off");
+        chlog(cn.nr(), "Set %s to %s", name(), cn.has(flag()) ? "on" : "off");
     }
 }
 
-void do_nostaff(Character cn)
-{
-    cn->flags ^= CF_NOSTAFF;
-
-    if (cn.has(CF_NOSTAFF)) {
-        cn.log(1, "You will no longer hear people using #stell.\n");
-    } else {
-        cn.log(1, "You will hear people using #stell.\n");
+class NoShout final : public HearingToggle {
+    unsigned long long flag() const override
+    {
+        return CF_NOSHOUT;
     }
-
-    if (cn.is_player()) {
-        chlog(cn.nr(), "Set nostaff to %s", cn.has(CF_NOSTAFF) ? "on" : "off");
+    const char *on_text() const override
+    {
+        return "You will no longer hear people #shout.\n";
     }
-}
-
-void do_notell(Character cn)
-{
-    cn->flags ^= CF_NOTELL;
-
-    if (cn.has(CF_NOTELL)) {
-        cn.log(1, "You will no longer hear people #tell you something.\n");
-    } else {
-        cn.log(1, "You will hear if people #tell you something.\n");
+    const char *off_text() const override
+    {
+        return "You will hear people #shout.\n";
     }
-
-    if (cn.is_player()) {
-        chlog(cn.nr(), "Set notell to %s", cn.has(CF_NOTELL) ? "on" : "off");
+    const char *name() const override
+    {
+        return "noshout";
     }
-}
+};
+
+class NoStaff final : public HearingToggle {
+    unsigned long long flag() const override
+    {
+        return CF_NOSTAFF;
+    }
+    const char *on_text() const override
+    {
+        return "You will no longer hear people using #stell.\n";
+    }
+    const char *off_text() const override
+    {
+        return "You will hear people using #stell.\n";
+    }
+    const char *name() const override
+    {
+        return "nostaff";
+    }
+};
+
+class NoTell final : public HearingToggle {
+    unsigned long long flag() const override
+    {
+        return CF_NOTELL;
+    }
+    const char *on_text() const override
+    {
+        return "You will no longer hear people #tell you something.\n";
+    }
+    const char *off_text() const override
+    {
+        return "You will hear if people #tell you something.\n";
+    }
+    const char *name() const override
+    {
+        return "notell";
+    }
+};
 
 void do_npclist(Character cn, char *name)
 {
@@ -1409,19 +1451,19 @@ static void cmd_mirror(Character c, CommandArgs &a)
 static void cmd_noshout(Character c, CommandArgs &a)
 {
     int cn = c.nr();
-    do_noshout(Character(cn));
+    NoShout().toggle(Character(cn));
 }
 
 static void cmd_nostaff(Character c, CommandArgs &a)
 {
     int cn = c.nr();
-    do_nostaff(Character(cn));
+    NoStaff().toggle(Character(cn));
 }
 
 static void cmd_notell(Character c, CommandArgs &a)
 {
     int cn = c.nr();
-    do_notell(Character(cn));
+    NoTell().toggle(Character(cn));
 }
 
 static void cmd_name(Character c, CommandArgs &a)

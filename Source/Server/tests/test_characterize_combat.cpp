@@ -856,6 +856,14 @@ TEST_CASE("rules: deaths at their edges: a ghost companion's master, alignment a
             fold_all(co);
             d.add(world.chars[co].data[CHD_CORPSEOWNER]);
         }
+        /* an NPC's follower kills a shopkeeper: no one answers for it */
+        {
+            int co = victim();
+            world.chars[co].alignment = 10000;
+            Character(co).die(Character(his_follower));
+            fold_all(co);
+            fold_char(d, other_master);
+        }
         /* pb dies with money in the hand, then near his last permanent points */
         world.chars[pb].flags &= ~(unsigned long long)CF_GOD;
         world.chars[pb].gold = 1000;
@@ -896,7 +904,7 @@ TEST_CASE("rules: deaths at their edges: a ghost companion's master, alignment a
     d.add((long long)world.globals->players_died);
     d.add((long long)world.globals->npcs_died);
     MESSAGE("digest ", d.h);
-    CHECK(d.h == 8701905482886449773ULL);
+    CHECK(d.h == 15005950909085560585ULL);
 }
 
 TEST_CASE("rules: experience: shares in a group, followers, rank scaling, new ranks and their announcement; "

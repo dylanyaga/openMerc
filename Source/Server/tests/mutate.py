@@ -48,7 +48,7 @@ PATTERNS = [
     (r' && ', ' || '), (r' \|\| ', ' && '),
     (r'(?<![\w\[])(\d+)(?![\w\]x])', None),
 ]
-FUNCTION = re.compile(r'^(?:static )?(?:int|void|unsigned|bool|char|long)\s+\**((?:\w+::)?\w+)\([^;{]*\)(?: const)?\n\{',
+FUNCTION = re.compile(r'^(?:static )?(?:int|void|unsigned|bool|char|long|Character|Item|Effect)\s+\**((?:\w+::)?\w+)\([^;{]*\)(?: const)?\n\{',
                       re.M)
 
 

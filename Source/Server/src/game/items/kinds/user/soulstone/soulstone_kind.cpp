@@ -55,6 +55,7 @@ static const int soul_skills[] = {SK_DAGGER,  SK_SWORD, SK_TWOHAND, SK_STEALTH, 
                                   SK_HEAL,    SK_GHOST, SK_IMMUN,   SK_SURROUND, SK_CONCEN,  SK_WARCRY};
 enum {
     SOUL_HP,
+    SOUL_END,
     SOUL_MANA,
     SOUL_ATTRIB,                          /* five, one per attribute */
     SOUL_SKILL = SOUL_ATTRIB + MAXATTRIB, /* one per soul_skills[] */
@@ -71,6 +72,8 @@ static int soul_room(Character cn, Item it, int ran)
 
     if (ran == SOUL_HP) {
         room = (cn->hp[ST_BARE] - it->hp[IB_REQUIRED]) / 25;
+    } else if (ran == SOUL_END) {
+        room = (cn->end[ST_BARE] - it->end[IB_REQUIRED]) / 25;
     } else if (ran == SOUL_MANA) {
         room = (cn->mana[ST_BARE] - it->mana[IB_REQUIRED]) / 25;
     } else if (ran < SOUL_SKILL) {
@@ -84,20 +87,23 @@ static int soul_room(Character cn, Item it, int ran)
     return max(room, 0);
 }
 
-/* Each roll takes a random part of the stone's rank as its strength and spends it on a
-   bonus its user can use now: hp, mana if they have any, an attribute, a skill they know,
-   armor, or weapon value on a weapon. A bonus brings a requirement with it; what would
-   pass the user's own value goes back to the stone for the next roll. */
+/* A use spends as much of the stone's rank as its user's own rank (at least one, so a
+   Private can use one) and leaves the rest in the stone. Each roll takes a random part
+   of that as its strength and spends it on a bonus the user can use now: hp, endurance,
+   mana, an attribute, a skill they know, and armor on an armor piece or weapon value on
+   a weapon. A bonus brings a requirement with it; what would pass the user's own value
+   goes back for the next roll. The item asks for the rank spent, never more than the
+   user's. */
 static void soultrans_equipment(Character cn, int in, int in2)
 {
-    int stren, rank, ran, n;
+    int stren, spend, ran, n;
     int pool[SOUL_MAX];
+    int rank = SoulstoneData(Item(in)).rank();
 
     n = 0;
     pool[n++] = SOUL_HP;
-    if (cn->mana[ST_BARE]) {
-        pool[n++] = SOUL_MANA;
-    }
+    pool[n++] = SOUL_END;
+    pool[n++] = SOUL_MANA;
     for (int m = 0; m < MAXATTRIB; m++) {
         pool[n++] = SOUL_ATTRIB + m;
     }
@@ -106,21 +112,25 @@ static void soultrans_equipment(Character cn, int in, int in2)
             pool[n++] = SOUL_SKILL + m;
         }
     }
-    pool[n++] = SOUL_ARMOR;
     if (Item(in2)->flags & IF_WEAPON) {
         pool[n++] = SOUL_WEAPON;
+    } else {
+        pool[n++] = SOUL_ARMOR;
     }
 
-    rank = SoulstoneData(Item(in)).rank();
+    int spent = min(rank, max(cn.rank(), 1));
 
-    while (rank) {
+    for (spend = spent; spend;) {
         ran = pool[RANDOM(n)];
-        stren = min(RANDOM(rank + 1), soul_room(cn, Item(in2), ran));
-        rank -= stren;
+        stren = min(RANDOM(spend + 1), soul_room(cn, Item(in2), ran));
+        spend -= stren;
 
         if (ran == SOUL_HP) {
             Item(in2)->hp[IB_REQUIRED] += stren * 25;
             Item(in2)->hp[IB_WORN] += stren * 5;
+        } else if (ran == SOUL_END) {
+            Item(in2)->end[IB_REQUIRED] += stren * 25;
+            Item(in2)->end[IB_WORN] += stren * 5;
         } else if (ran == SOUL_MANA) {
             Item(in2)->mana[IB_REQUIRED] += stren * 25;
             Item(in2)->mana[IB_WORN] += stren * 5;
@@ -141,16 +151,24 @@ static void soultrans_equipment(Character cn, int in, int in2)
     Item(in2)->temp = 0;
     Item(in2)->flags |= IF_UPDATE | IF_IDENTIFIED | IF_NOREPAIR | IF_SOULSTONE;
 
-    Item(in2)->min_rank = max(SoulstoneData(Item(in)).rank(), (unsigned int)Item(in2)->min_rank);
+    Item(in2)->min_rank = max(min(spent, cn.rank()), (int)Item(in2)->min_rank);
 
     if (!Item(in2)->max_damage) {
         Item(in2)->max_damage = 60000;
     }
 
-    souldestroy(cn, in);
+    format_text(Item(in2)->description, "A %s enhanced by a rank %d soulstone.", Item(in2)->name, spent);
 
-    format_text(Item(in2)->description, "A %s enhanced by a rank %d soulstone.", Item(in2)->name,
-                SoulstoneData(Item(in)).rank());
+    if (spent < rank) {
+        rank -= spent;
+        SoulstoneData(Item(in)).set_rank(rank);
+        SoulstoneData(Item(in)).set_exp(Ranks::start[rank - 1]);
+        format_text(Item(in)->description, "Level %d soulstone, holding %d exp.", rank, SoulstoneData(Item(in)).exp());
+        Item(in)->flags |= IF_UPDATE;
+        cn.log(1, "The soulstone enhanced the %s and still holds power.\n", Item(in2)->name);
+    } else {
+        souldestroy(cn, in);
+    }
 }
 
 int SoulstoneKind::use_by(Character c, Item it) const

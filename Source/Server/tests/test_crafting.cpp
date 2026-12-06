@@ -337,12 +337,13 @@ TEST_CASE("crafting: soulstones with everything that goes into one")
             k.fold_item(stone);
         }
     }
-    CHECK(k.d.h == 8138868943992810991ULL);
+    CHECK(k.d.h == 12756429585539327949ULL);
 }
 
 TEST_CASE("crafting: a soulstone may add weapon value to a weapon, never to armor")
 {
     Crafting k;
+    world.chars[litan].points_tot = Ranks::start[19]; /* rank 20: the stone's whole rank goes in */
     for (int eq : {IT_BRONZE_SWORD, IT_BRONZE_ARMOR}) {
         bool more_weapon = false;
         for (int roll = 0; roll < 300 && !more_weapon; roll++) {
@@ -397,6 +398,7 @@ TEST_CASE("crafting: a soulstone only adds requirements its user meets now")
 {
     Crafting k;
     struct character &c = world.chars[litan];
+    c.points_tot = Ranks::start[19]; /* rank 20: the stone's whole rank goes in */
     /* knows the sword and the dagger, nothing else; no mana */
     for (int n = 0; n < MAXSKILL; n++) {
         c.skill[n][ST_BARE] = 0;
@@ -448,6 +450,7 @@ TEST_CASE("crafting: a soulstone whose user has no room left puts all of it into
 {
     Crafting k;
     struct character &c = world.chars[litan];
+    c.points_tot = Ranks::start[19]; /* rank 20: the stone's whole rank goes in */
     for (int n = 0; n < MAXSKILL; n++) {
         c.skill[n][ST_BARE] = c.skill[n][ST_BARE] ? 1 : 0;
     }
@@ -479,4 +482,69 @@ TEST_CASE("crafting: a soulstone whose user has no room left puts all of it into
     /* each stone's 20 rank points end up as armor (half of each roll's strength, rounded
        down); lost strength would leave a fraction of that */
     CHECK(armor >= 60 * 6);
+}
+
+/* a soulstone of rank <stone> used on a <held> template by Litan at rank <user> */
+static void enhance(Crafting &k, int stone_rank, int user_rank, int held_t, Item &stone, Item &held)
+{
+    struct character &c = world.chars[litan];
+    c.points_tot = user_rank ? Ranks::start[user_rank - 1] : 0;
+    REQUIRE(Character(litan).rank() == user_rank);
+    k.clear();
+    stone = Crafting::make(IT_SOULSTONE, stone_rank);
+    stone->carried = litan;
+    c.item[0] = stone.nr();
+    held = Crafting::make(held_t);
+    held->carried = litan;
+    c.citem = held.nr();
+    k.ear.text();
+    REQUIRE(item_kind(IDR_SOULSTONE).use(Character(litan), stone) == 1);
+}
+
+TEST_CASE("crafting: a soulstone spends at most its user's rank and keeps the rest")
+{
+    Crafting k;
+    Item stone, held;
+
+    enhance(k, 20, 5, IT_BRONZE_ARMOR, stone, held);
+    CHECK(held->min_rank == 5);
+    CHECK(std::string(held->description) == "A Bronze Armor enhanced by a rank 5 soulstone.");
+    REQUIRE(stone.used());
+    CHECK(SoulstoneData(stone).rank() == 15);
+    CHECK(int(SoulstoneData(stone).exp()) == Ranks::start[14]);
+    CHECK(std::string(stone->description) ==
+          "Level 15 soulstone, holding " + std::to_string(Ranks::start[14]) + " exp.");
+    CHECK(int(world.chars[litan].item[0]) == stone.nr());
+    CHECK(k.ear.text().find("The soulstone enhanced the Bronze Armor and still holds power.") != std::string::npos);
+
+    /* weaker than its user: all of it goes in, the stone is gone */
+    enhance(k, 3, 5, IT_BRONZE_ARMOR, stone, held);
+    CHECK(held->min_rank == 3);
+    CHECK_FALSE(stone.used());
+    CHECK(k.ear.text().find("still holds power") == std::string::npos);
+
+    /* a Private spends one rank and can still wear the item */
+    enhance(k, 20, 0, IT_BRONZE_ARMOR, stone, held);
+    CHECK(held->min_rank == 0);
+    REQUIRE(stone.used());
+    CHECK(SoulstoneData(stone).rank() == 19);
+}
+
+TEST_CASE("crafting: a soulstone adds armor only to armor pieces and may raise endurance")
+{
+    Crafting k;
+    Item stone, held;
+    bool weapon_armor = false, armor_weapon = false, endurance = false;
+    const struct item sword = *Crafting::make(IT_BRONZE_SWORD).operator->();
+    const struct item armor = *Crafting::make(IT_BRONZE_ARMOR).operator->();
+    for (int roll = 0; roll < 200; roll++) {
+        enhance(k, 20, 20, IT_BRONZE_SWORD, stone, held);
+        weapon_armor |= held->armor[0] != sword.armor[0];
+        enhance(k, 20, 20, IT_BRONZE_ARMOR, stone, held);
+        armor_weapon |= held->weapon[0] != armor.weapon[0];
+        endurance |= held->end[IB_WORN] != armor.end[IB_WORN];
+    }
+    CHECK_FALSE(weapon_armor);
+    CHECK_FALSE(armor_weapon);
+    CHECK(endurance);
 }

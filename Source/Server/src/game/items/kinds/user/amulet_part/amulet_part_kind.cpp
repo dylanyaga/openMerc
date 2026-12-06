@@ -25,30 +25,30 @@ int AmuletPartKind::use_by(Character c, Item it) const
 
     t2 = part->temp;
 
-    if (t1 == 471 && t2 == 472) {
-        r = 476;
-    } else if (t1 == 472 && t2 == 471) {
-        r = 476;
-    } else if (t1 == 471 && t2 == 473) {
-        r = 474;
-    } else if (t1 == 473 && t2 == 471) {
-        r = 474;
-    } else if (t1 == 472 && t2 == 473) {
-        r = 475;
-    } else if (t1 == 473 && t2 == 472) {
-        r = 475;
-    } else if (t1 == 471 && t2 == 475) {
-        r = 466;
-    } else if (t1 == 475 && t2 == 471) {
-        r = 466;
-    } else if (t1 == 472 && t2 == 474) {
-        r = 466;
-    } else if (t1 == 474 && t2 == 472) {
-        r = 466;
-    } else if (t1 == 473 && t2 == 476) {
-        r = 466;
-    } else if (t1 == 476 && t2 == 473) {
-        r = 466;
+    if (t1 == IT_AMULETPART1 && t2 == IT_AMULETPART2) {
+        r = IT_AMULETPART12;
+    } else if (t1 == IT_AMULETPART2 && t2 == IT_AMULETPART1) {
+        r = IT_AMULETPART12;
+    } else if (t1 == IT_AMULETPART1 && t2 == IT_AMULETPART3) {
+        r = IT_AMULETPART13;
+    } else if (t1 == IT_AMULETPART3 && t2 == IT_AMULETPART1) {
+        r = IT_AMULETPART13;
+    } else if (t1 == IT_AMULETPART2 && t2 == IT_AMULETPART3) {
+        r = IT_AMULETPART23;
+    } else if (t1 == IT_AMULETPART3 && t2 == IT_AMULETPART2) {
+        r = IT_AMULETPART23;
+    } else if (t1 == IT_AMULETPART1 && t2 == IT_AMULETPART23) {
+        r = IT_SUN_AMULET;
+    } else if (t1 == IT_AMULETPART23 && t2 == IT_AMULETPART1) {
+        r = IT_SUN_AMULET;
+    } else if (t1 == IT_AMULETPART2 && t2 == IT_AMULETPART13) {
+        r = IT_SUN_AMULET;
+    } else if (t1 == IT_AMULETPART13 && t2 == IT_AMULETPART2) {
+        r = IT_SUN_AMULET;
+    } else if (t1 == IT_AMULETPART3 && t2 == IT_AMULETPART12) {
+        r = IT_SUN_AMULET;
+    } else if (t1 == IT_AMULETPART12 && t2 == IT_AMULETPART3) {
+        r = IT_SUN_AMULET;
     } else {
         c.log(1, "That doesn't fit.\n");
         return 0;

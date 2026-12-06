@@ -231,4 +231,103 @@
 #define IT_EMERALD_HELMET     981 /* Emerald Helmet */
 #define IT_EMERALD_ARMOR      982 /* Emerald Armor */
 
+/* more plain weapons and armor (titem.dat): what a soulstone enhances */
+#define IT_CLOTH_HELMET      39  /* Cloth Helmet */
+#define IT_CLOTH_CLOAK       40  /* Cloth Cloak */
+#define IT_CLOTH_BOOTS       41  /* Cloth Boots */
+#define IT_CLOTH_ARMOR       42  /* Cloth Armor */
+#define IT_CLOTH_LEGGINGS    43  /* Cloth Leggings */
+#define IT_CLOTH_SLEEVES     44  /* Cloth Sleeves */
+#define IT_LEATHER_HELMET    51  /* Leather Helmet */
+#define IT_LEATHER_CLOAK     52  /* Leather Cloak */
+#define IT_LEATHER_ARMOR     53  /* Leather Armor */
+#define IT_LEATHER_LEGGINGS  54  /* Leather Leggings */
+#define IT_LEATHER_SLEEVES   55  /* Leather Sleeves */
+#define IT_LEATHER_BOOTS     56  /* Leather Boots */
+#define IT_BRONZE_CLOAK      58  /* Bronze Cloak */
+#define IT_BRONZE_LEGGINGS   60  /* Bronze Leggings */
+#define IT_BRONZE_SLEEVES    61  /* Bronze Sleeves */
+#define IT_BRONZE_BOOTS      62  /* Bronze Boots */
+#define IT_STEEL_CLOAK       64  /* Steel Cloak */
+#define IT_STEEL_LEGGINGS    66  /* Steel Leggings */
+#define IT_STEEL_SLEEVES     67  /* Steel Sleeves */
+#define IT_STEEL_BOOTS       68  /* Steel Boots */
+#define IT_GOLDEN_CLOAK      70  /* Golden Cloak */
+#define IT_GOLDEN_LEGGINGS   72  /* Golden Leggings */
+#define IT_GOLDEN_SLEEVES    73  /* Golden Sleeves */
+#define IT_GOLDEN_BOOTS      74  /* Golden Boots */
+#define IT_CRYSTAL_CLOAK     77  /* Crystal Cloak */
+#define IT_CRYSTAL_LEGGINGS  78  /* Crystal Leggings */
+#define IT_CRYSTAL_SLEEVES   79  /* Crystal Sleeves */
+#define IT_CRYSTAL_BOOTS     80  /* Crystal Boots */
+#define IT_TITANIUM_CLOAK    96  /* Titanium Cloak */
+#define IT_TITANIUM_LEGGINGS 97  /* Titanium Leggings */
+#define IT_TITANIUM_SLEEVES  98  /* Titanium Sleeves */
+#define IT_TITANIUM_BOOTS    99  /* Titanium Boots */
+#define IT_BONE_SWORD        116 /* Bone Sword */
+#define IT_STEEL_AXE         158 /* Steel Axe */
+#define IT_BRONZE_AXE        501 /* Bronze Axe */
+#define IT_GOLDEN_AXE        502 /* Golden Axe */
+#define IT_BURNING_TWOHANDER 503 /* Burning Two-Handed Sword */
+#define IT_ICE_TWOHANDER     813 /* Ice Two-Handed Sword */
+#define IT_EMERALD_CLOAK     983 /* Emerald Cloak */
+#define IT_EMERALD_LEGGINGS  984 /* Emerald Leggings */
+#define IT_EMERALD_SLEEVES   985 /* Emerald Sleeves */
+#define IT_EMERALD_BOOTS     986 /* Emerald Boots */
+
+/* rings and the gems for them (titem.dat): ring parts */
+#define IT_GOLDEN_RING                 337 /* Golden Ring */
+#define IT_SILVER_RING                 338 /* Silver Ring */
+#define IT_SMALL_RUBY                  339 /* Small Ruby */
+#define IT_MEDIUM_RUBY                 340 /* Medium Ruby */
+#define IT_BIG_RUBY                    341 /* Big Ruby */
+#define IT_SMALL_EMERALD               342 /* Small Emerald */
+#define IT_MEDIUM_EMERALD              343 /* Medium Emerald */
+#define IT_BIG_EMERALD                 344 /* Big Emerald */
+#define IT_SMALL_SAPPHIRE              345 /* Small Sapphire */
+#define IT_MEDIUM_SAPPHIRE             346 /* Medium Sapphire */
+#define IT_BIG_SAPPHIRE                347 /* Big Sapphire */
+#define IT_SILVER_SMALL_RUBY_RING      348 /* Silver Small Ruby Ring */
+#define IT_SILVER_MEDIUM_RUBY_RING     349 /* Silver Medium Ruby Ring */
+#define IT_SILVER_BIG_RUBY_RING        350 /* Silver Big Ruby Ring */
+#define IT_SILVER_SMALL_EMERALD_RING   351 /* Silver Small Emerald Ring */
+#define IT_SILVER_MEDIUM_EMERALD_RING  352 /* Silver Medium Emerald Ring */
+#define IT_SILVER_BIG_EMERALD_RING     353 /* Silver Big Emerald Ring */
+#define IT_SILVER_SMALL_SAPPHIRE_RING  354 /* Silver Small Sapphire Ring */
+#define IT_SILVER_MEDIUM_SAPPHIRE_RING 355 /* Silver Medium Sapphire Ring */
+#define IT_SILVER_BIG_SAPPHIRE_RING    356 /* Silver Big Sapphire Ring */
+#define IT_GOLD_PIECE                  360 /* Piece of Gold */
+#define IT_SILVER_PIECE                361 /* Piece of Silver */
+#define IT_GOLDEN_SMALL_RUBY_RING      362 /* Golden Small Ruby Ring */
+#define IT_GOLDEN_MEDIUM_RUBY_RING     363 /* Golden Medium Ruby Ring */
+#define IT_GOLDEN_BIG_RUBY_RING        364 /* Golden Big Ruby Ring */
+#define IT_GOLDEN_SMALL_EMERALD_RING   365 /* Golden Small Emerald Ring */
+#define IT_GOLDEN_MEDIUM_EMERALD_RING  366 /* Golden Medium Emerald Ring */
+#define IT_GOLDEN_BIG_EMERALD_RING     367 /* Golden Big Emerald Ring */
+#define IT_GOLDEN_SMALL_SAPPHIRE_RING  368 /* Golden Small Sapphire Ring */
+#define IT_GOLDEN_MEDIUM_SAPPHIRE_RING 369 /* Golden Medium Sapphire Ring */
+#define IT_GOLDEN_BIG_SAPPHIRE_RING    370 /* Golden Big Sapphire Ring */
+#define IT_HUGE_RUBY                   487 /* Huge Ruby */
+#define IT_HUGE_EMERALD                488 /* Huge Emerald */
+#define IT_HUGE_SAPPHIRE               489 /* Huge Sapphire */
+#define IT_GOLDEN_HUGE_RUBY_RING       490 /* Golden Huge Ruby Ring */
+#define IT_GOLDEN_HUGE_EMERALD_RING    491 /* Golden Huge Emerald Ring */
+#define IT_GOLDEN_HUGE_SAPPHIRE_RING   492 /* Golden Huge Sapphire Ring */
+#define IT_SIGN_CASTLEWAY              499 /* Sign (Castle Way): a silver ring refuses it like the huge stones (likely meant 489) */
+
+/* amulet parts (titem.dat): two join into one, the last into the Amulet of the Sun */
+#define IT_AMULETPART1  471 /* Part of an Amulet (one of three) */
+#define IT_AMULETPART2  472 /* Part of an Amulet (one of three) */
+#define IT_AMULETPART3  473 /* Part of an Amulet (one of three) */
+#define IT_AMULETPART13 474 /* Part of an Amulet (parts 1 and 3) */
+#define IT_AMULETPART23 475 /* Part of an Amulet (parts 2 and 3) */
+#define IT_AMULETPART12 476 /* Part of an Amulet (parts 1 and 2) */
+
+/* other item templates (titem.dat) */
+#define IT_TORCH     91  /* Torch */
+#define IT_PARCHMENT 132 /* Parchment */
+
+/* more character templates (tchar.dat) */
+#define CT_MIRROR_GHOST 968 /* Ghost: the copy #mirror makes */
+
 #endif

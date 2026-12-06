@@ -221,100 +221,100 @@ int SoulstoneKind::use_by(Character c, Item it) const
     }
 
     switch (Item(in2)->temp) {
-    case 18:
-        in = soultransform(Character(cn), in, in2, 101);
+    case IT_REDFLOWER:
+        in = soultransform(Character(cn), in, in2, IT_HEALPOTION);
         Item(in)->hp[IB_WORN] += 10;
         return 1; // red flower
-    case 46:
-        in = soultransform(Character(cn), in, in2, 102);
+    case IT_PURPLEFLOWER:
+        in = soultransform(Character(cn), in, in2, IT_MANAPOTION);
         Item(in)->mana[IB_WORN] += 10;
         return 1; // purple flower
-    case 91:
+    case IT_TORCH:
         in = soulrepair(Character(cn), in, in2);
         Item(in)->max_age[1] *= 4;
         return 1; // torch
-    case 100:
-        in = soultransform(Character(cn), in, in2, 102);
+    case IT_FLASK:
+        in = soultransform(Character(cn), in, in2, IT_MANAPOTION);
         return 1; // flask
 
-    case 101:
+    case IT_HEALPOTION:
         souldestroy(Character(cn), in);
         Item(in)->hp[IB_WORN] += 10;
         return 1; // healing potion
-    case 102:
+    case IT_MANAPOTION:
         souldestroy(Character(cn), in);
         Item(in)->mana[IB_WORN] += 10;
         return 1; // mana potion
 
-    case 27:
-    case 28:
-    case 29:
-    case 30:
-    case 31:
-    case 32:
-    case 33:
-    case 34:
-    case 35:
-    case 36:
-    case 37:
-    case 38:
-    case 39:
-    case 40:
-    case 41:
-    case 42:
-    case 43:
-    case 44:
-    case 51:
-    case 52:
-    case 53:
-    case 54:
-    case 55:
-    case 56:
-    case 57:
-    case 58:
-    case 59:
-    case 60:
-    case 61:
-    case 62:
-    case 63:
-    case 64:
-    case 65:
-    case 66:
-    case 67:
-    case 68:
-    case 69:
-    case 70:
-    case 71:
-    case 72:
-    case 73:
-    case 74:
-    case 75:
-    case 76:
-    case 77:
-    case 78:
-    case 79:
-    case 80:
-    case 94:
-    case 95:
-    case 96:
-    case 97:
-    case 98:
-    case 99:
-    case 116:
-    case 125:
-    case 158:
-    case 501:
-    case 502:
-    case 503:
-    case 523:
-    case 524:
-    case 813:
-    case 981:
-    case 982:
-    case 983:
-    case 984:
-    case 985:
-    case 986:
+    case IT_BRONZE_DAGGER:
+    case IT_STEEL_DAGGER:
+    case IT_GOLDEN_DAGGER:
+    case IT_CRYSTAL_DAGGER:
+    case IT_BRONZE_SWORD:
+    case IT_STEEL_SWORD:
+    case IT_GOLDEN_SWORD:
+    case IT_CRYSTAL_SWORD:
+    case IT_BRONZE_TWOHANDER:
+    case IT_STEEL_TWOHANDER:
+    case IT_GOLDEN_TWOHANDER:
+    case IT_CRYSTAL_TWOHANDER:
+    case IT_CLOTH_HELMET:
+    case IT_CLOTH_CLOAK:
+    case IT_CLOTH_BOOTS:
+    case IT_CLOTH_ARMOR:
+    case IT_CLOTH_LEGGINGS:
+    case IT_CLOTH_SLEEVES:
+    case IT_LEATHER_HELMET:
+    case IT_LEATHER_CLOAK:
+    case IT_LEATHER_ARMOR:
+    case IT_LEATHER_LEGGINGS:
+    case IT_LEATHER_SLEEVES:
+    case IT_LEATHER_BOOTS:
+    case IT_BRONZE_HELMET:
+    case IT_BRONZE_CLOAK:
+    case IT_BRONZE_ARMOR:
+    case IT_BRONZE_LEGGINGS:
+    case IT_BRONZE_SLEEVES:
+    case IT_BRONZE_BOOTS:
+    case IT_STEEL_HELMET:
+    case IT_STEEL_CLOAK:
+    case IT_STEEL_ARMOR:
+    case IT_STEEL_LEGGINGS:
+    case IT_STEEL_SLEEVES:
+    case IT_STEEL_BOOTS:
+    case IT_GOLDEN_HELMET:
+    case IT_GOLDEN_CLOAK:
+    case IT_GOLDEN_ARMOR:
+    case IT_GOLDEN_LEGGINGS:
+    case IT_GOLDEN_SLEEVES:
+    case IT_GOLDEN_BOOTS:
+    case IT_CRYSTAL_HELMET:
+    case IT_CRYSTAL_ARMOR:
+    case IT_CRYSTAL_CLOAK:
+    case IT_CRYSTAL_LEGGINGS:
+    case IT_CRYSTAL_SLEEVES:
+    case IT_CRYSTAL_BOOTS:
+    case IT_TITANIUM_HELMET:
+    case IT_TITANIUM_ARMOR:
+    case IT_TITANIUM_CLOAK:
+    case IT_TITANIUM_LEGGINGS:
+    case IT_TITANIUM_SLEEVES:
+    case IT_TITANIUM_BOOTS:
+    case IT_BONE_SWORD:
+    case IT_TITANIUM_TWOHANDER:
+    case IT_STEEL_AXE:
+    case IT_BRONZE_AXE:
+    case IT_GOLDEN_AXE:
+    case IT_BURNING_TWOHANDER:
+    case IT_TITANIUM_DAGGER:
+    case IT_TITANIUM_SWORD:
+    case IT_ICE_TWOHANDER:
+    case IT_EMERALD_HELMET:
+    case IT_EMERALD_ARMOR:
+    case IT_EMERALD_CLOAK:
+    case IT_EMERALD_LEGGINGS:
+    case IT_EMERALD_SLEEVES:
+    case IT_EMERALD_BOOTS:
         soultrans_equipment(Character(cn), in, in2);
         return 1;
     default:

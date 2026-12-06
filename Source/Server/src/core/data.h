@@ -283,6 +283,8 @@ extern unsigned int mapmarker;
 #define SK_CONCEN   34
 #define SK_WARCRY   35
 #define SK_WARCRY2  (SK_WARCRY + 100)
+/* the spell item an item gives (spell_from_item) when it names no spell of its own: one at a time */
+#define SK_ITEMSPELL 101
 
 /* ch.data[] slot names: chardata.h */
 #include "core/chardata.h"

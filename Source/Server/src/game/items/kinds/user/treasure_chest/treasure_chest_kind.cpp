@@ -37,18 +37,18 @@ int TreasureChestKind::use_by(Character c, Item it) const
     }
 
     switch (n) {
-    case 57:
-    case 59:
-    case 63:
-    case 65:
-    case 69:
-    case 71:
-    case 75:
-    case 76:
-    case 94:
-    case 95:
-    case 981:
-    case 982:
+    case IT_BRONZE_HELMET:
+    case IT_BRONZE_ARMOR:
+    case IT_STEEL_HELMET:
+    case IT_STEEL_ARMOR:
+    case IT_GOLDEN_HELMET:
+    case IT_GOLDEN_ARMOR:
+    case IT_CRYSTAL_HELMET:
+    case IT_CRYSTAL_ARMOR:
+    case IT_TITANIUM_HELMET:
+    case IT_TITANIUM_ARMOR:
+    case IT_EMERALD_HELMET:
+    case IT_EMERALD_ARMOR:
         in2 = create_special_item(n);
         break;
 

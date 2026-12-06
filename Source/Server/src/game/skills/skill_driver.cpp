@@ -124,7 +124,7 @@ void Character::spell_from_item(Item in2) const
     if (WeaponData(in2).spelltemp()) {
         Item(spell_item.nr())->temp = WeaponData(in2).spelltemp();
     } else {
-        Item(spell_item.nr())->temp = 101;
+        Item(spell_item.nr())->temp = SK_ITEMSPELL;
     }
     Item(spell_item.nr())->power = in2->power;
 

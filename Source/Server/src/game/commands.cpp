@@ -184,7 +184,7 @@ void do_become_skua(Character cn)
 
 void do_create_note(Character cn, char *text)
 {
-    int m, tmp = 132; // empty parchment template = 132
+    int m, tmp = IT_PARCHMENT; // empty parchment
 
     if (!text) {
         return; // we wont create 'note' if we havent any text
@@ -199,7 +199,7 @@ void do_create_note(Character cn, char *text)
     for (m = 0; m < MAXINV; m++) // looking for free space in inventory
     {
         if (cn->item[m] == 0) {
-            tmp = Item::create(tmp).nr(); // creating from template 132
+            tmp = Item::create(tmp).nr(); // creating from the parchment template
             if (tmp)                      // successful
             {
                 Item(tmp)->temp = 0;                      // clear template

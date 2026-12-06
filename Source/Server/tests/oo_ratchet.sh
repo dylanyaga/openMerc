@@ -47,6 +47,9 @@
 #   create              a new item with its failure logged by hand: "xlog(\"god_create_item
 #                       failed in" (use Item::create_or_log(temp, where): game/creation.cpp,
 #                       the only place allowed)
+#   temp                a template by number: "temp == 57", "t1 == 360", "->temp = 101",
+#                       "Item::create(132)", "Character::create(968, 0)" (use the
+#                       IT_/CT_ names in core/numbers.h; spell items' temp: SK_ names)
 # Only src/ is counted (not tests/, not third_party).
 #
 # The end state (2026-11-29): raw record access is left only where it belongs
@@ -61,7 +64,7 @@ REF=tests/oo_ratchet.txt
 
 count() {
 	local f=$1
-	local chars items map player intcn global static flags xy loops stat fx sound ticks milli text notify slots create
+	local chars items map player intcn global static flags xy loops stat fx sound ticks milli text notify slots create temp
 	chars=$(grep -oE 'world\.(chars|char_templates)\[' "$f" | wc -l)
 	items=$(grep -oE 'world\.(items|item_templates)\[' "$f" | wc -l)
 	map=$(grep -oE 'world\.map\[' "$f" | wc -l)
@@ -85,7 +88,8 @@ count() {
 	case "$f" in src/game/creation.cpp) create=0 ;;
 	*) create=$(grep -oE 'xlog\("god_create_item failed' "$f" | wc -l) ;;
 	esac
-	for k in chars items map player intcn global static flags xy loops stat fx sound ticks milli text notify slots create; do
+	temp=$(grep -oE '\b(temp|t1|t2) *[!=]= *[0-9]{2,}\b|->temp = [0-9]{2,}\b|(Item|Character|Npc)::(create|create_or_log|create_for|spawn)\( *[0-9]{2,}\b|(CharTemplate|ItemTemplate)\( *[0-9]{2,}\b' "$f" | wc -l)
+	for k in chars items map player intcn global static flags xy loops stat fx sound ticks milli text notify slots create temp; do
 		local v=${!k}
 		[ "$v" = 0 ] || echo "$f $k $v"
 	done

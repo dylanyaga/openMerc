@@ -23,85 +23,85 @@ int RingPartKind::use_by(Character c, Item it) const
         t2 = gem->temp;
     }
 
-    if (t1 == 360 && t2 == 0) {
-        r = 337;
-    } else if (t1 == 361 && t2 == 0) {
-        r = 338;
-    } else if (t1 == 337) // plain golden ring
+    if (t1 == IT_GOLD_PIECE && t2 == 0) {
+        r = IT_GOLDEN_RING;
+    } else if (t1 == IT_SILVER_PIECE && t2 == 0) {
+        r = IT_SILVER_RING;
+    } else if (t1 == IT_GOLDEN_RING) // plain golden ring
     {
         switch (t2) {
-        case 339:
-            r = 362;
+        case IT_SMALL_RUBY:
+            r = IT_GOLDEN_SMALL_RUBY_RING;
             break; // small ruby
-        case 340:
-            r = 363;
+        case IT_MEDIUM_RUBY:
+            r = IT_GOLDEN_MEDIUM_RUBY_RING;
             break; // med ruby
-        case 341:
-            r = 364;
+        case IT_BIG_RUBY:
+            r = IT_GOLDEN_BIG_RUBY_RING;
             break; // big ruby
-        case 342:
-            r = 365;
+        case IT_SMALL_EMERALD:
+            r = IT_GOLDEN_SMALL_EMERALD_RING;
             break; // small emerald
-        case 343:
-            r = 366;
+        case IT_MEDIUM_EMERALD:
+            r = IT_GOLDEN_MEDIUM_EMERALD_RING;
             break; // med emerald
-        case 344:
-            r = 367;
+        case IT_BIG_EMERALD:
+            r = IT_GOLDEN_BIG_EMERALD_RING;
             break; // big emerald
-        case 345:
-            r = 368;
+        case IT_SMALL_SAPPHIRE:
+            r = IT_GOLDEN_SMALL_SAPPHIRE_RING;
             break; // small saphire
-        case 346:
-            r = 369;
+        case IT_MEDIUM_SAPPHIRE:
+            r = IT_GOLDEN_MEDIUM_SAPPHIRE_RING;
             break; // med saphire
-        case 347:
-            r = 370;
+        case IT_BIG_SAPPHIRE:
+            r = IT_GOLDEN_BIG_SAPPHIRE_RING;
             break; // big saphire
-        case 487:
-            r = 490;
+        case IT_HUGE_RUBY:
+            r = IT_GOLDEN_HUGE_RUBY_RING;
             break; // huge ruby
-        case 488:
-            r = 491;
+        case IT_HUGE_EMERALD:
+            r = IT_GOLDEN_HUGE_EMERALD_RING;
             break; // huge emerald
-        case 489:
-            r = 492;
+        case IT_HUGE_SAPPHIRE:
+            r = IT_GOLDEN_HUGE_SAPPHIRE_RING;
             break; // huge saphire
         default:
             return 0;
         }
-    } else if (t1 == 338) // plain silver ring
+    } else if (t1 == IT_SILVER_RING) // plain silver ring
     {
         switch (t2) {
-        case 339:
-            r = 348;
+        case IT_SMALL_RUBY:
+            r = IT_SILVER_SMALL_RUBY_RING;
             break; // small ruby
-        case 340:
-            r = 349;
+        case IT_MEDIUM_RUBY:
+            r = IT_SILVER_MEDIUM_RUBY_RING;
             break; // med ruby
-        case 341:
-            r = 350;
+        case IT_BIG_RUBY:
+            r = IT_SILVER_BIG_RUBY_RING;
             break; // big ruby
-        case 342:
-            r = 351;
+        case IT_SMALL_EMERALD:
+            r = IT_SILVER_SMALL_EMERALD_RING;
             break; // small emerald
-        case 343:
-            r = 352;
+        case IT_MEDIUM_EMERALD:
+            r = IT_SILVER_MEDIUM_EMERALD_RING;
             break; // med emerald
-        case 344:
-            r = 353;
+        case IT_BIG_EMERALD:
+            r = IT_SILVER_BIG_EMERALD_RING;
             break; // big emerald
-        case 345:
-            r = 354;
+        case IT_SMALL_SAPPHIRE:
+            r = IT_SILVER_SMALL_SAPPHIRE_RING;
             break; // small saphire
-        case 346:
-            r = 355;
+        case IT_MEDIUM_SAPPHIRE:
+            r = IT_SILVER_MEDIUM_SAPPHIRE_RING;
             break; // med saphire
-        case 347:
-            r = 356;
+        case IT_BIG_SAPPHIRE:
+            r = IT_SILVER_BIG_SAPPHIRE_RING;
             break; // big saphire
-        case 487:
-        case 488:
-        case 499:
+        case IT_HUGE_RUBY:
+        case IT_HUGE_EMERALD:
+        case IT_SIGN_CASTLEWAY:
             c.log(0, "This stone is too powerful for a silver ring.\n");
         default:
             return 0;

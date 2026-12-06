@@ -700,8 +700,7 @@ void god_mirror(Character cn, char *spec1, char *spec2)
         bonus = atoi(spec2);
     }
 
-    //	cc=pop_create_char(968,0);
-    if (!(cc = Character::create(968, 0).nr())) {
+    if (!(cc = Character::create(CT_MIRROR_GHOST, 0).nr())) {
         cn.log(0, "god_create_char() failed.\n");
         return;
     }

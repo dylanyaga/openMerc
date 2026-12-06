@@ -148,163 +148,163 @@ static int use_crystal_sub(Item it)
 
     if (monster->attrib[AT_AGIL][ST_BARE] >= 90 && monster->attrib[AT_STREN][ST_BARE] >= 90) // titanium
     {
-        tmp = monster->worn[WN_HEAD] = Item::create_for(94, monster).nr();
+        tmp = monster->worn[WN_HEAD] = Item::create_for(IT_TITANIUM_HELMET, monster).nr();
         Item(tmp)->carried = monster.nr();
-        tmp = monster->worn[WN_BODY] = Item::create_for(95, monster).nr();
+        tmp = monster->worn[WN_BODY] = Item::create_for(IT_TITANIUM_ARMOR, monster).nr();
         Item(tmp)->carried = monster.nr();
-        tmp = monster->worn[WN_ARMS] = Item::create_for(98, monster).nr();
+        tmp = monster->worn[WN_ARMS] = Item::create_for(IT_TITANIUM_SLEEVES, monster).nr();
         Item(tmp)->carried = monster.nr();
-        tmp = monster->worn[WN_LEGS] = Item::create_for(97, monster).nr();
+        tmp = monster->worn[WN_LEGS] = Item::create_for(IT_TITANIUM_LEGGINGS, monster).nr();
         Item(tmp)->carried = monster.nr();
-        tmp = monster->worn[WN_FEET] = Item::create_for(99, monster).nr();
+        tmp = monster->worn[WN_FEET] = Item::create_for(IT_TITANIUM_BOOTS, monster).nr();
         Item(tmp)->carried = monster.nr();
-        tmp = monster->worn[WN_CLOAK] = Item::create_for(96, monster).nr();
+        tmp = monster->worn[WN_CLOAK] = Item::create_for(IT_TITANIUM_CLOAK, monster).nr();
         Item(tmp)->carried = monster.nr();
     } else if (monster->attrib[AT_AGIL][ST_BARE] >= 72 && monster->attrib[AT_STREN][ST_BARE] >= 72) //crystal
     {
-        tmp = monster->worn[WN_HEAD] = Item::create_for(75, monster).nr();
+        tmp = monster->worn[WN_HEAD] = Item::create_for(IT_CRYSTAL_HELMET, monster).nr();
         Item(tmp)->carried = monster.nr();
-        tmp = monster->worn[WN_BODY] = Item::create_for(76, monster).nr();
+        tmp = monster->worn[WN_BODY] = Item::create_for(IT_CRYSTAL_ARMOR, monster).nr();
         Item(tmp)->carried = monster.nr();
-        tmp = monster->worn[WN_ARMS] = Item::create_for(79, monster).nr();
+        tmp = monster->worn[WN_ARMS] = Item::create_for(IT_CRYSTAL_SLEEVES, monster).nr();
         Item(tmp)->carried = monster.nr();
-        tmp = monster->worn[WN_LEGS] = Item::create_for(78, monster).nr();
+        tmp = monster->worn[WN_LEGS] = Item::create_for(IT_CRYSTAL_LEGGINGS, monster).nr();
         Item(tmp)->carried = monster.nr();
-        tmp = monster->worn[WN_FEET] = Item::create_for(80, monster).nr();
+        tmp = monster->worn[WN_FEET] = Item::create_for(IT_CRYSTAL_BOOTS, monster).nr();
         Item(tmp)->carried = monster.nr();
-        tmp = monster->worn[WN_CLOAK] = Item::create_for(77, monster).nr();
+        tmp = monster->worn[WN_CLOAK] = Item::create_for(IT_CRYSTAL_CLOAK, monster).nr();
         Item(tmp)->carried = monster.nr();
     } else if (monster->attrib[AT_AGIL][ST_BARE] >= 40 && monster->attrib[AT_STREN][ST_BARE] >= 40) //gold
     {
-        tmp = monster->worn[WN_HEAD] = Item::create_for(69, monster).nr();
+        tmp = monster->worn[WN_HEAD] = Item::create_for(IT_GOLDEN_HELMET, monster).nr();
         Item(tmp)->carried = monster.nr();
-        tmp = monster->worn[WN_BODY] = Item::create_for(71, monster).nr();
+        tmp = monster->worn[WN_BODY] = Item::create_for(IT_GOLDEN_ARMOR, monster).nr();
         Item(tmp)->carried = monster.nr();
-        tmp = monster->worn[WN_ARMS] = Item::create_for(73, monster).nr();
+        tmp = monster->worn[WN_ARMS] = Item::create_for(IT_GOLDEN_SLEEVES, monster).nr();
         Item(tmp)->carried = monster.nr();
-        tmp = monster->worn[WN_LEGS] = Item::create_for(72, monster).nr();
+        tmp = monster->worn[WN_LEGS] = Item::create_for(IT_GOLDEN_LEGGINGS, monster).nr();
         Item(tmp)->carried = monster.nr();
-        tmp = monster->worn[WN_FEET] = Item::create_for(74, monster).nr();
+        tmp = monster->worn[WN_FEET] = Item::create_for(IT_GOLDEN_BOOTS, monster).nr();
         Item(tmp)->carried = monster.nr();
-        tmp = monster->worn[WN_CLOAK] = Item::create_for(70, monster).nr();
+        tmp = monster->worn[WN_CLOAK] = Item::create_for(IT_GOLDEN_CLOAK, monster).nr();
         Item(tmp)->carried = monster.nr();
     } else if (monster->attrib[AT_AGIL][ST_BARE] >= 24 && monster->attrib[AT_STREN][ST_BARE] >= 24) //steel
     {
-        tmp = monster->worn[WN_HEAD] = Item::create_for(63, monster).nr();
+        tmp = monster->worn[WN_HEAD] = Item::create_for(IT_STEEL_HELMET, monster).nr();
         Item(tmp)->carried = monster.nr();
-        tmp = monster->worn[WN_BODY] = Item::create_for(65, monster).nr();
+        tmp = monster->worn[WN_BODY] = Item::create_for(IT_STEEL_ARMOR, monster).nr();
         Item(tmp)->carried = monster.nr();
-        tmp = monster->worn[WN_ARMS] = Item::create_for(67, monster).nr();
+        tmp = monster->worn[WN_ARMS] = Item::create_for(IT_STEEL_SLEEVES, monster).nr();
         Item(tmp)->carried = monster.nr();
-        tmp = monster->worn[WN_LEGS] = Item::create_for(66, monster).nr();
+        tmp = monster->worn[WN_LEGS] = Item::create_for(IT_STEEL_LEGGINGS, monster).nr();
         Item(tmp)->carried = monster.nr();
-        tmp = monster->worn[WN_FEET] = Item::create_for(68, monster).nr();
+        tmp = monster->worn[WN_FEET] = Item::create_for(IT_STEEL_BOOTS, monster).nr();
         Item(tmp)->carried = monster.nr();
-        tmp = monster->worn[WN_CLOAK] = Item::create_for(64, monster).nr();
+        tmp = monster->worn[WN_CLOAK] = Item::create_for(IT_STEEL_CLOAK, monster).nr();
         Item(tmp)->carried = monster.nr();
     } else if (monster->attrib[AT_AGIL][ST_BARE] >= 16 && monster->attrib[AT_STREN][ST_BARE] >= 16) //bronze
     {
-        tmp = monster->worn[WN_HEAD] = Item::create_for(57, monster).nr();
+        tmp = monster->worn[WN_HEAD] = Item::create_for(IT_BRONZE_HELMET, monster).nr();
         Item(tmp)->carried = monster.nr();
-        tmp = monster->worn[WN_BODY] = Item::create_for(59, monster).nr();
+        tmp = monster->worn[WN_BODY] = Item::create_for(IT_BRONZE_ARMOR, monster).nr();
         Item(tmp)->carried = monster.nr();
-        tmp = monster->worn[WN_ARMS] = Item::create_for(61, monster).nr();
+        tmp = monster->worn[WN_ARMS] = Item::create_for(IT_BRONZE_SLEEVES, monster).nr();
         Item(tmp)->carried = monster.nr();
-        tmp = monster->worn[WN_LEGS] = Item::create_for(60, monster).nr();
+        tmp = monster->worn[WN_LEGS] = Item::create_for(IT_BRONZE_LEGGINGS, monster).nr();
         Item(tmp)->carried = monster.nr();
-        tmp = monster->worn[WN_FEET] = Item::create_for(62, monster).nr();
+        tmp = monster->worn[WN_FEET] = Item::create_for(IT_BRONZE_BOOTS, monster).nr();
         Item(tmp)->carried = monster.nr();
-        tmp = monster->worn[WN_CLOAK] = Item::create_for(58, monster).nr();
+        tmp = monster->worn[WN_CLOAK] = Item::create_for(IT_BRONZE_CLOAK, monster).nr();
         Item(tmp)->carried = monster.nr();
     } else if (monster->attrib[AT_AGIL][ST_BARE] >= 12 && monster->attrib[AT_STREN][ST_BARE] >= 12) //leather
     {
-        tmp = monster->worn[WN_HEAD] = Item::create_for(51, monster).nr();
+        tmp = monster->worn[WN_HEAD] = Item::create_for(IT_LEATHER_HELMET, monster).nr();
         Item(tmp)->carried = monster.nr();
-        tmp = monster->worn[WN_BODY] = Item::create_for(53, monster).nr();
+        tmp = monster->worn[WN_BODY] = Item::create_for(IT_LEATHER_ARMOR, monster).nr();
         Item(tmp)->carried = monster.nr();
-        tmp = monster->worn[WN_ARMS] = Item::create_for(55, monster).nr();
+        tmp = monster->worn[WN_ARMS] = Item::create_for(IT_LEATHER_SLEEVES, monster).nr();
         Item(tmp)->carried = monster.nr();
-        tmp = monster->worn[WN_LEGS] = Item::create_for(54, monster).nr();
+        tmp = monster->worn[WN_LEGS] = Item::create_for(IT_LEATHER_LEGGINGS, monster).nr();
         Item(tmp)->carried = monster.nr();
-        tmp = monster->worn[WN_FEET] = Item::create_for(56, monster).nr();
+        tmp = monster->worn[WN_FEET] = Item::create_for(IT_LEATHER_BOOTS, monster).nr();
         Item(tmp)->carried = monster.nr();
-        tmp = monster->worn[WN_CLOAK] = Item::create_for(52, monster).nr();
+        tmp = monster->worn[WN_CLOAK] = Item::create_for(IT_LEATHER_CLOAK, monster).nr();
         Item(tmp)->carried = monster.nr();
     } else if (monster->attrib[AT_AGIL][ST_BARE] >= 10 && monster->attrib[AT_STREN][ST_BARE] >= 10) //cloth
     {
-        tmp = monster->worn[WN_HEAD] = Item::create_for(39, monster).nr();
+        tmp = monster->worn[WN_HEAD] = Item::create_for(IT_CLOTH_HELMET, monster).nr();
         Item(tmp)->carried = monster.nr();
-        tmp = monster->worn[WN_BODY] = Item::create_for(42, monster).nr();
+        tmp = monster->worn[WN_BODY] = Item::create_for(IT_CLOTH_ARMOR, monster).nr();
         Item(tmp)->carried = monster.nr();
-        tmp = monster->worn[WN_ARMS] = Item::create_for(44, monster).nr();
+        tmp = monster->worn[WN_ARMS] = Item::create_for(IT_CLOTH_SLEEVES, monster).nr();
         Item(tmp)->carried = monster.nr();
-        tmp = monster->worn[WN_LEGS] = Item::create_for(43, monster).nr();
+        tmp = monster->worn[WN_LEGS] = Item::create_for(IT_CLOTH_LEGGINGS, monster).nr();
         Item(tmp)->carried = monster.nr();
-        tmp = monster->worn[WN_FEET] = Item::create_for(41, monster).nr();
+        tmp = monster->worn[WN_FEET] = Item::create_for(IT_CLOTH_BOOTS, monster).nr();
         Item(tmp)->carried = monster.nr();
-        tmp = monster->worn[WN_CLOAK] = Item::create_for(40, monster).nr();
+        tmp = monster->worn[WN_CLOAK] = Item::create_for(IT_CLOTH_CLOAK, monster).nr();
         Item(tmp)->carried = monster.nr();
     }
 
     if (monster->skill[SK_TWOHAND][ST_BARE] >= 60 && monster->attrib[AT_AGIL][ST_BARE] >= 50 &&
         monster->attrib[AT_STREN][ST_BARE] >= 75) {
-        tmp = monster->worn[WN_RHAND] = Item::create_for(125, monster).nr();
+        tmp = monster->worn[WN_RHAND] = Item::create_for(IT_TITANIUM_TWOHANDER, monster).nr();
         Item(tmp)->carried = monster.nr();
     } else if (monster->skill[SK_TWOHAND][ST_BARE] >= 45 && monster->attrib[AT_AGIL][ST_BARE] >= 40 &&
                monster->attrib[AT_STREN][ST_BARE] >= 60) {
-        tmp = monster->worn[WN_RHAND] = Item::create_for(38, monster).nr();
+        tmp = monster->worn[WN_RHAND] = Item::create_for(IT_CRYSTAL_TWOHANDER, monster).nr();
         Item(tmp)->carried = monster.nr();
     } else if (monster->skill[SK_TWOHAND][ST_BARE] >= 30 && monster->attrib[AT_AGIL][ST_BARE] >= 30 &&
                monster->attrib[AT_STREN][ST_BARE] >= 40) {
-        tmp = monster->worn[WN_RHAND] = Item::create_for(37, monster).nr();
+        tmp = monster->worn[WN_RHAND] = Item::create_for(IT_GOLDEN_TWOHANDER, monster).nr();
         Item(tmp)->carried = monster.nr();
     } else if (monster->skill[SK_TWOHAND][ST_BARE] >= 15 && monster->attrib[AT_AGIL][ST_BARE] >= 20 &&
                monster->attrib[AT_STREN][ST_BARE] >= 24) {
-        tmp = monster->worn[WN_RHAND] = Item::create_for(36, monster).nr();
+        tmp = monster->worn[WN_RHAND] = Item::create_for(IT_STEEL_TWOHANDER, monster).nr();
         Item(tmp)->carried = monster.nr();
     } else if (monster->skill[SK_TWOHAND][ST_BARE] >= 1 && monster->attrib[AT_AGIL][ST_BARE] >= 10 &&
                monster->attrib[AT_STREN][ST_BARE] >= 12) {
-        tmp = monster->worn[WN_RHAND] = Item::create_for(35, monster).nr();
+        tmp = monster->worn[WN_RHAND] = Item::create_for(IT_BRONZE_TWOHANDER, monster).nr();
         Item(tmp)->carried = monster.nr();
     } else if (monster->skill[SK_SWORD][ST_BARE] >= 60 && monster->attrib[AT_AGIL][ST_BARE] >= 32 &&
                monster->attrib[AT_STREN][ST_BARE] >= 56) {
-        tmp = monster->worn[WN_RHAND] = Item::create_for(524, monster).nr();
+        tmp = monster->worn[WN_RHAND] = Item::create_for(IT_TITANIUM_SWORD, monster).nr();
         Item(tmp)->carried = monster.nr();
     } else if (monster->skill[SK_SWORD][ST_BARE] >= 45 && monster->attrib[AT_AGIL][ST_BARE] >= 24 &&
                monster->attrib[AT_STREN][ST_BARE] >= 48) {
-        tmp = monster->worn[WN_RHAND] = Item::create_for(34, monster).nr();
+        tmp = monster->worn[WN_RHAND] = Item::create_for(IT_CRYSTAL_SWORD, monster).nr();
         Item(tmp)->carried = monster.nr();
     } else if (monster->skill[SK_SWORD][ST_BARE] >= 30 && monster->attrib[AT_AGIL][ST_BARE] >= 16 &&
                monster->attrib[AT_STREN][ST_BARE] >= 32) {
-        tmp = monster->worn[WN_RHAND] = Item::create_for(33, monster).nr();
+        tmp = monster->worn[WN_RHAND] = Item::create_for(IT_GOLDEN_SWORD, monster).nr();
         Item(tmp)->carried = monster.nr();
     } else if (monster->skill[SK_SWORD][ST_BARE] >= 15 && monster->attrib[AT_AGIL][ST_BARE] >= 12 &&
                monster->attrib[AT_STREN][ST_BARE] >= 16) {
-        tmp = monster->worn[WN_RHAND] = Item::create_for(32, monster).nr();
+        tmp = monster->worn[WN_RHAND] = Item::create_for(IT_STEEL_SWORD, monster).nr();
         Item(tmp)->carried = monster.nr();
     } else if (monster->skill[SK_SWORD][ST_BARE] >= 1 && monster->attrib[AT_AGIL][ST_BARE] >= 8 &&
                monster->attrib[AT_STREN][ST_BARE] >= 8) {
-        tmp = monster->worn[WN_RHAND] = Item::create_for(31, monster).nr();
+        tmp = monster->worn[WN_RHAND] = Item::create_for(IT_BRONZE_SWORD, monster).nr();
         Item(tmp)->carried = monster.nr();
     } else if (monster->skill[SK_DAGGER][ST_BARE] >= 60 && monster->attrib[AT_AGIL][ST_BARE] >= 30 &&
                monster->attrib[AT_STREN][ST_BARE] >= 18) {
-        tmp = monster->worn[WN_RHAND] = Item::create_for(523, monster).nr();
+        tmp = monster->worn[WN_RHAND] = Item::create_for(IT_TITANIUM_DAGGER, monster).nr();
         Item(tmp)->carried = monster.nr();
     } else if (monster->skill[SK_DAGGER][ST_BARE] >= 45 && monster->attrib[AT_AGIL][ST_BARE] >= 24 &&
                monster->attrib[AT_STREN][ST_BARE] >= 14) {
-        tmp = monster->worn[WN_RHAND] = Item::create_for(30, monster).nr();
+        tmp = monster->worn[WN_RHAND] = Item::create_for(IT_CRYSTAL_DAGGER, monster).nr();
         Item(tmp)->carried = monster.nr();
     } else if (monster->skill[SK_DAGGER][ST_BARE] >= 30 && monster->attrib[AT_AGIL][ST_BARE] >= 16 &&
                monster->attrib[AT_STREN][ST_BARE] >= 10) {
-        tmp = monster->worn[WN_RHAND] = Item::create_for(29, monster).nr();
+        tmp = monster->worn[WN_RHAND] = Item::create_for(IT_GOLDEN_DAGGER, monster).nr();
         Item(tmp)->carried = monster.nr();
     } else if (monster->skill[SK_DAGGER][ST_BARE] >= 15 && monster->attrib[AT_AGIL][ST_BARE] >= 12 &&
                monster->attrib[AT_STREN][ST_BARE] >= 8) {
-        tmp = monster->worn[WN_RHAND] = Item::create_for(28, monster).nr();
+        tmp = monster->worn[WN_RHAND] = Item::create_for(IT_STEEL_DAGGER, monster).nr();
         Item(tmp)->carried = monster.nr();
     } else if (monster->skill[SK_DAGGER][ST_BARE] >= 1 && monster->attrib[AT_AGIL][ST_BARE] >= 1 &&
                monster->attrib[AT_STREN][ST_BARE] >= 1) {
-        tmp = monster->worn[WN_RHAND] = Item::create_for(27, monster).nr();
+        tmp = monster->worn[WN_RHAND] = Item::create_for(IT_BRONZE_DAGGER, monster).nr();
         Item(tmp)->carried = monster.nr();
     }
 

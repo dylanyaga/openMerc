@@ -64,6 +64,18 @@ class Npc : public Character {
        none if that fails (game/creation.cpp, was pop_create_char) */
     static Npc spawn(int temp, int drop);
 
+    /* co becomes an enemy (never one of its own group; unless always, not a
+       ghost companion for group 1 nor someone far stronger); the nearest
+       enemy is attacked (was npc_add_enemy); 1 = newly listed */
+    int make_enemy(Character co, int always) const;
+    /* whether co (as it is now: number and identity) is on its enemy list
+       (was npc_is_enemy) */
+    int has_enemy(Character co) const;
+    /* tell cn its enemy list (#enemy; was npc_list_enemies) */
+    int tell_enemies(Character cn) const;
+    /* take character number enemy off its enemy list (was npc_remove_enemy) */
+    int remove_enemy(int enemy) const;
+
   private:
     friend class Character;
     constexpr explicit Npc(Character c) : Character(c)

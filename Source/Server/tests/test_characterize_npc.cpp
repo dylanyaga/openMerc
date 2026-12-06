@@ -271,12 +271,12 @@ void exercise(Digest &d, Rng &r, int npc, int pa, int other, Listener &l, const 
     }
 
     /* the gods' view of its kill list (#enemy) */
-    if (!(world.chars[npc].flags & CF_BODY)) { /* a dead NPC has no enemy list to ask about */
-        d.add(Character(npc).has_enemy(Character(pa)));
-        d.add(Character(npc).tell_enemies(Character(pa)));
+    if (Npc enemy_of = Character(npc).as_npc()) { /* a dead NPC has no enemy list to ask about */
+        d.add(enemy_of.has_enemy(Character(pa)));
+        d.add(enemy_of.tell_enemies(Character(pa)));
         if (r.next(2)) {
-            d.add(Character(npc).remove_enemy(pa));
-            d.add(Character(npc).has_enemy(Character(pa)));
+            d.add(enemy_of.remove_enemy(pa));
+            d.add(enemy_of.has_enemy(Character(pa)));
         }
     }
     fold_all(d, both, l);
@@ -812,7 +812,7 @@ void set_high_stage(Rng &r, int stage, int cn, int co, int cc, int daylight_temp
                 }
             }
             if (cc && r.next(2)) {
-                Character(cn).make_enemy(Character(cc), 1);
+                Character(cn).as_npc().make_enemy(Character(cc), 1);
             }
             if (cc) {
                 give_defense(r, cc);

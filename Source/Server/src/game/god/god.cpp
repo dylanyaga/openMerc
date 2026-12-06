@@ -748,7 +748,9 @@ void god_mirror(Character cn, char *spec1, char *spec2)
     //                return;
     //        }
 
-    Character(cc).make_enemy(Character(co), 1);
+    if (Npc mirror = Character(cc).as_npc()) { /* a new character from a template: an NPC */
+        mirror.make_enemy(Character(co), 1);
+    }
     cn.log(0, "Mirror of %s active (bonus: %s) \n", spec1, spec2);
     chlog(cn.nr(), "IMP: created mirror against %s.", Character(co)->name);
     return;
@@ -2139,8 +2141,13 @@ void do_enemy(Character cn, char *npc, char *victim)
         cn.log(0, "#ENEMY only works on NPCs; %s is a player.\n", Character(co)->name);
         return;
     }
+    Npc enemy_of = Character(co).as_npc();
+    if (!enemy_of) {
+        cn.log(0, "#ENEMY only works on NPCs; %s is dead.\n", Character(co)->name);
+        return;
+    }
     if (!*victim) {
-        Character(co).tell_enemies(cn);
+        enemy_of.tell_enemies(cn);
         return;
     }
     cv = dbatoi(victim);
@@ -2152,8 +2159,8 @@ void do_enemy(Character cn, char *npc, char *victim)
         cn.log(0, "That character is currently not in use.\n");
         return;
     }
-    if (Character(co).has_enemy(Character(cv))) {
-        if (!Character(co).remove_enemy(cv)) {
+    if (enemy_of.has_enemy(Character(cv))) {
+        if (!enemy_of.remove_enemy(cv)) {
             cn.log(0, "Can't remove %s from %s's enemy list!\n", Character(cv)->name, Character(co)->name);
             xlog("#ENEMY failed to remove %s from %s's enemy list.", Character(cv)->name, Character(co)->name);
         } else {
@@ -2166,7 +2173,7 @@ void do_enemy(Character cn, char *npc, char *victim)
         cn.log(0, "%s refuses to fight %s.\n", Character(co)->name, Character(cv)->name);
         return;
     }
-    if (!Character(co).make_enemy(Character(cv), 1)) {
+    if (!enemy_of.make_enemy(Character(cv), 1)) {
         cn.log(0, "%s can't handle any more enemies.\n", Character(co)->name);
         return;
     }

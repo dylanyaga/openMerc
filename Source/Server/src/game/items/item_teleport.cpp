@@ -147,7 +147,9 @@ int Character::use_labtransfer(int nr, int exp) const
     Character(co)->flags |= CF_LABKEEPER | CF_NOSLEEP;
     Character(co)->flags &= ~CF_RESPAWN;
 
-    Character(co).make_enemy(cn, 1); // make him attack the solver
+    if (Npc keeper = Character(co).as_npc()) { /* just made from its template: an NPC */
+        keeper.make_enemy(cn, 1);              // make him attack the solver
+    }
 
     if (!cn.transfer_to(174, 166)) {
         cn.log(0, "Sorry, could not transfer you to your enemy.\n");

@@ -488,3 +488,32 @@ TEST_CASE("#iignore: no talk or emotes from that player nearby; #ignore keeps th
     CHECK(t.find("hello") != std::string::npos);
     CHECK(t.find("waves.") != std::string::npos);
 }
+
+TEST_CASE("#enemy: a dead NPC has no enemy list")
+{
+    OpenWorld w;
+    const int god = 1;
+    Listener ear(MAXPLAYER - 1);
+    ear.attach(god);
+    ear.c.state = LoginState::normal;
+    int npc = 0;
+    for (Character c : Character::all()) {
+        if (!c.is_player() && !c.is_body() && c->used == USE_ACTIVE) {
+            npc = c.nr();
+            break;
+        }
+    }
+    REQUIRE(npc);
+    char nr[16], none[1] = "";
+    snprintf(nr, sizeof(nr), "%d", npc);
+    world.chars[npc].flags |= CF_BODY;
+    do_enemy(Character(god), nr, none);
+    std::string t;
+    for (char ch : ear.text()) {
+        if (ch) {
+            t += ch;
+        }
+    }
+    CHECK(t.find("#ENEMY only works on NPCs; ") != std::string::npos);
+    CHECK(t.find(" is dead.") != std::string::npos);
+}

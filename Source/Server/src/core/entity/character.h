@@ -526,17 +526,6 @@ class Character : public Handle<Character, CharId, struct character> {
     /* NPC helpers (game/npc/driver.cpp) */
     /* the larger of the x and y distances to co (was npc_dist) */
     int distance_to(Character co) const;
-    /* co becomes an enemy (never one of its own group; unless always, not a
-       ghost companion for group 1 nor someone far stronger); the nearest
-       enemy is attacked (was npc_add_enemy); 1 = newly listed */
-    int make_enemy(Character co, int always) const;
-    /* whether co (as it is now: number and identity) is on its enemy list
-       (was npc_is_enemy) */
-    int has_enemy(Character co) const;
-    /* tell cn its enemy list (#enemy; was npc_list_enemies) */
-    int tell_enemies(Character cn) const;
-    /* take character number enemy off its enemy list (was npc_remove_enemy) */
-    int remove_enemy(int enemy) const;
     /* say its canned text n with an optional name (a companion only when
        talkative; was npc_saytext_n) */
     void say_text(int n, char *name) const;

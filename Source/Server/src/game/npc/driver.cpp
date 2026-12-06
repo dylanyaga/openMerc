@@ -113,7 +113,7 @@ int Character::distance_to(Character co) const
     return max(abs(cn->x - co->x), abs(cn->y - co->y));
 }
 
-int Character::make_enemy(Character co, int always) const
+int Npc::make_enemy(Character co, int always) const
 {
     Character cn = *this;
     int n, idx, d1, d2, cc;
@@ -164,7 +164,7 @@ int Character::make_enemy(Character co, int always) const
     return 1;
 }
 
-int Character::has_enemy(Character co) const
+int Npc::has_enemy(Character co) const
 {
     Character cn = *this;
     int n, idx;
@@ -180,7 +180,7 @@ int Character::has_enemy(Character co) const
     return 0;
 }
 
-int Character::tell_enemies(Character cn) const
+int Npc::tell_enemies(Character cn) const
 {
     Character npc = *this;
     int none = 1;
@@ -201,7 +201,7 @@ int Character::tell_enemies(Character cn) const
     return 1;
 }
 
-int Character::remove_enemy(int enemy) const
+int Npc::remove_enemy(int enemy) const
 {
     Character npc = *this;
     int found = 0;

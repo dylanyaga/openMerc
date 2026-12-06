@@ -302,9 +302,10 @@ void Map::area_say(Character speaker, int xs, int ys, const char *msg) const
             } else {
                 cc.log_text(3, msg_invis); // talker invis
             }
-        } else                                        // listener is NPC: Store in list for second pass
-        {                                             // DB: note: this should be changed for staff/god NPCs
-            if (!invis && cnt < (int)ARRAYSIZE(npcs)) // NPCs pretend not to hear invis people
+        } else // listener is NPC: Store in list for second pass
+        {      // DB: note: this should be changed for staff/god NPCs
+            // a dead NPC's corpse (on its tile during the death mist) hears nothing
+            if (!invis && !cc.is_body() && cnt < (int)ARRAYSIZE(npcs)) // NPCs pretend not to hear invis people
             {
                 if (j < 169) // don't address mobs outside radius 6
                 {

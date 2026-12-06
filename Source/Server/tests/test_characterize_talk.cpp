@@ -607,3 +607,35 @@ TEST_CASE("NPC chat: the amulet, sorceress, powerful and bronze armor rows need 
         CHECK(ask(64, joe, 25, "why do you want the bronze armor?").find("a gift from my father") != std::string::npos);
     });
 }
+
+TEST_CASE("NPC chat: a dead NPC (its corpse during the death mist) hears nothing")
+{
+    /* the corpse lies on its tile for the death mist's first 9 ticks; talk nearby reached
+       its conversation and it could answer */
+    OpenWorld w;
+    setup(79);
+    std::vector<int> npcs = chars_where(is_npc, 2000);
+    int npc = npcs[40];
+    LogTo log("talk.log");
+    capture_stderr([&] {
+        world.chars[npc].temp = 246;
+        world.chars[npc].data[NPD_KNOWAREA] = 13; /* AR_UNDER_I */
+        world.chars[npc].data[NPD_KNOWLEDGE] = 100;
+        world.chars[npc].data[CHD_TALKATIVE] = 10;
+        stand_by(dorun, npc, 1);
+        for (int yy = -3; yy <= 3; yy++) {
+            for (int xx = -3; xx <= 3; xx++) {
+                world.map[(world.chars[npc].x + xx) + (world.chars[npc].y + yy) * MAPX].light = 200;
+            }
+        }
+        char buf[64];
+        snprintf(buf, sizeof(buf), "how powerful?");
+        game().map.area_say(Character(dorun), world.chars[dorun].x, world.chars[dorun].y, buf);
+        std::string alive = read_file(log.file);
+        CHECK(alive.find("\"Very.\"") != std::string::npos); /* alive: it answers */
+
+        world.chars[npc].flags |= CF_BODY;
+        game().map.area_say(Character(dorun), world.chars[dorun].x, world.chars[dorun].y, buf);
+        CHECK(read_file(log.file) == alive);
+    });
+}

@@ -46,6 +46,35 @@ class Player : public Character {
     {}
 };
 
+/* a character someone plays through a connection: a player, or an NPC a god
+   usurps (CF_USURP); a usurped NPC is both a Played and an Npc */
+class Played : public Character {
+  public:
+    constexpr Played() = default;
+
+    static bool fits(Character c)
+    {
+        return c.sane() && c.has(CF_PLAYER | CF_USURP);
+    }
+    static Played from(Character c)
+    {
+        assert(fits(c));
+        return Played(c);
+    }
+
+    /* a player (or a usurper) leaves the game, from connection nr (0: any),
+       for reason LO_*: an F12 exit is punished, it leaves the map, gets a lag
+       scroll where that applies, its state is reset and it is saved
+       (game/login_flow.cpp; the connection's part is LoginFlow::log_out).
+       Nothing for character 0 or one that isn't a player there. */
+    void log_out(int nr, int reason) const;
+
+  private:
+    friend class Character;
+    constexpr explicit Played(Character c) : Character(c)
+    {}
+};
+
 class Npc : public Character {
   public:
     constexpr Npc() = default;
@@ -130,12 +159,17 @@ class Corpse : public Character {
     {}
 };
 
-static_assert(sizeof(Player) == sizeof(int) && sizeof(Npc) == sizeof(int) && sizeof(Corpse) == sizeof(int),
+static_assert(sizeof(Player) == sizeof(int) && sizeof(Played) == sizeof(int) && sizeof(Npc) == sizeof(int) &&
+                      sizeof(Corpse) == sizeof(int),
               "the kinds of character are handles the size of an int");
 
 inline Player Character::as_player() const
 {
     return Player::fits(*this) ? Player(*this) : Player();
+}
+inline Played Character::as_played() const
+{
+    return Played::fits(*this) ? Played(*this) : Played();
 }
 inline Npc Character::as_npc() const
 {

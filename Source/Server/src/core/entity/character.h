@@ -15,6 +15,7 @@
 
 class Item;
 class Player;
+class Played;
 class Npc;
 class Corpse;
 struct Connection;
@@ -130,6 +131,7 @@ class Character : public Handle<Character, CharId, struct character> {
 
     /* kind: an empty handle unless it is one (core/entity/player.h) */
     Player as_player() const;
+    Played as_played() const;
     Npc as_npc() const;
     Corpse as_corpse() const;
 
@@ -308,12 +310,6 @@ class Character : public Handle<Character, CharId, struct character> {
     {
         notify(NT_DIED, killer.nr(), 0, 0, 0);
     }
-    /* a player (or a usurper) leaves the game, from connection nr (0: any),
-       for reason LO_*: an F12 exit is punished, it leaves the map, gets a lag
-       scroll where that applies, its state is reset and it is saved
-       (game/login_flow.cpp; the connection's part is LoginFlow::log_out).
-       Nothing for character 0 or one that isn't a player there. */
-    void log_out(int nr, int reason) const;
 
     /* saying and other things players do by command (game/do.cpp) */
     /* say text aloud: the say count, the creator password, Skua!/Purple!,

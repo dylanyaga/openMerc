@@ -428,7 +428,9 @@ void LoginFlow::log_out(Character who, int nr, int reason) const
         nr = 0;
     }
 
-    who.log_out(nr, reason);
+    if (Played p = who.as_played()) { /* nobody else has anything to leave */
+        p.log_out(nr, reason);
+    }
 
     if (nr && reason && reason != LO_USURP) {
         buf[0] = SV_EXIT;
@@ -443,7 +445,7 @@ void LoginFlow::log_out(Character who, int nr, int reason) const
     }
 }
 
-void Character::log_out(int nr, int reason) const
+void Played::log_out(int nr, int reason) const
 {
     Character who = *this;
     int cn = who.nr();
@@ -452,7 +454,9 @@ void Character::log_out(int nr, int reason) const
     if (cn > 0 && cn < MAXCHARS && (who->player == nr || nr == 0) && who.is_usurp()) {
         who->flags &= ~(CF_CCP | CF_USURP | CF_STAFF | CF_IMMORTAL | CF_GOD | CF_CREATOR);
         co = who->data[CHD_USURP];
-        Character(co).log_out(0, LO_SHUTDOWN);
+        if (Played body = Character(co).as_played()) { /* the usurping god's own body */
+            body.log_out(0, LO_SHUTDOWN);
+        }
     }
 
     if (cn > 0 && cn < MAXCHARS && (who->player == nr || nr == 0) && who.is_player() && !who.is_ccp()) {

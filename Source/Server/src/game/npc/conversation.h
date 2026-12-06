@@ -25,7 +25,7 @@ class Conversation {
     };
 
     /* what npc answers speaker (was npc_hear) */
-    static void hear(Character npc, Character speaker, const char *text);
+    static void hear(Npc npc, Character speaker, const char *text);
     /* row n of the keyword table: false past the end */
     static bool row(int n, Row &row);
 
@@ -37,44 +37,44 @@ class Conversation {
     };
     struct Answer {
         int code;
-        void (*run)(Character npc, Character speaker, const char *text, int nr);
+        void (*run)(Npc npc, Character speaker, const char *text, int nr);
     };
     static const Answer answers[];
 
-    static bool stop_keyword(Character npc, const char *text);
-    static bool refuses(Character npc, Character speaker);
-    static void parse(Character npc, const char *text, Sentence &sentence);
-    static int best_row(Character npc, const Sentence &sentence, int &bestconf);
-    static void reply(Character npc, Character speaker, const char *text, int name, int bestnr, int bestconf);
-    static void special_answer(Character npc, Character speaker, int spec, const char *word, int nr);
+    static bool stop_keyword(Npc npc, const char *text);
+    static bool refuses(Npc npc, Character speaker);
+    static void parse(Npc npc, const char *text, Sentence &sentence);
+    static int best_row(Npc npc, const Sentence &sentence, int &bestconf);
+    static void reply(Npc npc, Character speaker, const char *text, int name, int bestnr, int bestconf);
+    static void special_answer(Npc npc, Character speaker, int spec, const char *word, int nr);
 
     static int is_fillword(char *a);
     static void replace_synonym(char *a);
     /* 1: speaker is npc's master, 2: of a kindred npc obeys (slots 26/28, numeric on purpose), else 0 */
-    static int obey(Character npc, Character speaker);
+    static int obey(Npc npc, Character speaker);
     static int stronghold_points(Character c);
     static int stronghold_exp_per_pt(Character c);
 
     /* the special answers (text: what was said; nr: the row) */
-    static void answer_spellinfo(Character npc, Character speaker, const char *text, int nr);
-    static void answer_transfer(Character npc, Character speaker, const char *text, int nr);
-    static void answer_follow(Character npc, Character speaker, const char *text, int nr);
-    static void answer_wait(Character npc, Character speaker, const char *text, int nr);
-    static void answer_stop(Character npc, Character speaker, const char *text, int nr);
-    static void answer_move(Character npc, Character speaker, const char *text, int nr);
-    static void answer_attack(Character npc, Character speaker, const char *text, int nr);
-    static void answer_quiet(Character npc, Character speaker, const char *text, int nr);
-    static void answer_health(Character npc, Character speaker, const char *text, int nr);
-    static void answer_shop(Character npc, Character speaker, const char *text, int nr);
-    static void answer_greeting(Character npc, Character speaker, const char *text, int nr);
-    static void answer_whoami(Character npc, Character speaker, const char *text, int nr);
-    static void answer_where(Character npc, Character speaker, const char *text, int nr);
-    static void answer_time(Character npc, Character speaker, const char *text, int nr);
-    static void answer_points(Character npc, Character speaker, const char *text, int nr);
-    static void answer_buygold(Character npc, Character speaker, const char *text, int nr);
-    static void answer_buyhealth(Character npc, Character speaker, const char *text, int nr);
-    static void answer_buymana(Character npc, Character speaker, const char *text, int nr);
-    static void answer_buyexp(Character npc, Character speaker, const char *text, int nr);
+    static void answer_spellinfo(Npc npc, Character speaker, const char *text, int nr);
+    static void answer_transfer(Npc npc, Character speaker, const char *text, int nr);
+    static void answer_follow(Npc npc, Character speaker, const char *text, int nr);
+    static void answer_wait(Npc npc, Character speaker, const char *text, int nr);
+    static void answer_stop(Npc npc, Character speaker, const char *text, int nr);
+    static void answer_move(Npc npc, Character speaker, const char *text, int nr);
+    static void answer_attack(Npc npc, Character speaker, const char *text, int nr);
+    static void answer_quiet(Npc npc, Character speaker, const char *text, int nr);
+    static void answer_health(Npc npc, Character speaker, const char *text, int nr);
+    static void answer_shop(Npc npc, Character speaker, const char *text, int nr);
+    static void answer_greeting(Npc npc, Character speaker, const char *text, int nr);
+    static void answer_whoami(Npc npc, Character speaker, const char *text, int nr);
+    static void answer_where(Npc npc, Character speaker, const char *text, int nr);
+    static void answer_time(Npc npc, Character speaker, const char *text, int nr);
+    static void answer_points(Npc npc, Character speaker, const char *text, int nr);
+    static void answer_buygold(Npc npc, Character speaker, const char *text, int nr);
+    static void answer_buyhealth(Npc npc, Character speaker, const char *text, int nr);
+    static void answer_buymana(Npc npc, Character speaker, const char *text, int nr);
+    static void answer_buyexp(Npc npc, Character speaker, const char *text, int nr);
 };
 
 /* (from the old funcs.h) */

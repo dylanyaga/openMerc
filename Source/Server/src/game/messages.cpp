@@ -270,7 +270,7 @@ void Map::area_say(Character speaker, int xs, int ys, const char *msg) const
 {
     char msg_named[500], msg_invis[500];
     int invis = 0;
-    Character npcs[20];
+    Npc npcs[20];
     int cnt = 0;
     int j, m;
     unsigned long long prof;
@@ -309,7 +309,7 @@ void Map::area_say(Character speaker, int xs, int ys, const char *msg) const
             {
                 if (j < 169) // don't address mobs outside radius 6
                 {
-                    npcs[cnt++] = cc;
+                    npcs[cnt++] = cc.as_npc(); /* not a player, a usurper or a corpse: an NPC */
                 }
             }
         }

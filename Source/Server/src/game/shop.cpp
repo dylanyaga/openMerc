@@ -185,8 +185,8 @@ void Shop::trade(Character cn, int nr) const
             }
         }
     }
-    if (co.has(CF_MERCHANT)) {
-        co.restock_shop();
+    if (Npc merchant = co.as_npc(); merchant && co.has(CF_MERCHANT)) { /* only NPC templates are merchants */
+        merchant.restock_shop();
     }
     cn.look_at(co, 0, 0, 1);
 }

@@ -183,7 +183,7 @@ struct Chat {
         Saved a = save(npc), b = save(dorun), c = save(litan);
         char buf[300];
         snprintf(buf, sizeof(buf), "%s", text.c_str());
-        Character(npc).hear(Character(dorun), buf);
+        Character(npc).as_npc().hear(Character(dorun), buf);
         d.add((long long)text.size());
         for (char ch : text) {
             d.add(ch);
@@ -587,7 +587,7 @@ TEST_CASE("NPC chat: the amulet, sorceress, powerful and bronze armor rows need 
         stand_by(dorun, npc, 1);
         char buf[200];
         snprintf(buf, sizeof(buf), "%s", text);
-        Character(npc).hear(Character(dorun), buf);
+        Character(npc).as_npc().hear(Character(dorun), buf);
         restore(s);
         std::string text_now = read_file(log.file);
         std::string line = text_now.substr(answers.size());

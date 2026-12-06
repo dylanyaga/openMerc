@@ -1126,7 +1126,7 @@ int GenericBrain::quaff_potion(Npc npc, int itemp, int stemp)
     return 1;
 }
 
-void Character::die_as_companion() const
+void Npc::die_as_companion() const
 {
     Character cn = *this;
     cn.show_effect(FX_CASTERMAGIC);
@@ -2296,7 +2296,7 @@ void GenericBrain::low(Npc npc) const
     shiva_summons(npc);
 }
 
-void Character::restock_shop() const
+void Npc::restock_shop() const
 {
     Character cn = *this;
     int n, m, x, z, in, temp;

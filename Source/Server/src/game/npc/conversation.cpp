@@ -1294,7 +1294,7 @@ bool Conversation::row(int n, Row &row)
     return true;
 }
 
-int Conversation::obey(Character npc, Character speaker)
+int Conversation::obey(Npc npc, Character speaker)
 {
     if (npc.data(CHD_MASTER) == speaker.nr()) {
         return 1;
@@ -1305,7 +1305,7 @@ int Conversation::obey(Character npc, Character speaker)
     return 0;
 }
 
-void Conversation::answer_spellinfo(Character npc, Character speaker, const char *text, int nr)
+void Conversation::answer_spellinfo(Npc npc, Character speaker, const char *text, int nr)
 {
     int found = 0;
 
@@ -1320,7 +1320,7 @@ void Conversation::answer_spellinfo(Character npc, Character speaker, const char
     }
 }
 
-void Conversation::answer_transfer(Character npc, Character speaker, const char *text, int nr)
+void Conversation::answer_transfer(Npc npc, Character speaker, const char *text, int nr)
 {
     if (obey(npc, speaker) == 1) {
         npc.speak("I'd prefer to die in battle, %s. But I shall obey my master.", speaker->name);
@@ -1339,7 +1339,7 @@ namespace {
 class CompanionOrder {
   public:
     /* given by speaker; obey: Conversation::obey()'s answer */
-    void give(Character npc, Character speaker, int obey) const;
+    void give(Npc npc, Character speaker, int obey) const;
 
   protected:
     ~CompanionOrder() = default;
@@ -1348,7 +1348,7 @@ class CompanionOrder {
     {
         return obey == 1;
     }
-    virtual void apply(Character npc, Character speaker) const = 0;
+    virtual void apply(Npc npc, Character speaker) const = 0;
     /* its answer ("%s": the speaker's name) */
     virtual const char *reply() const
     {
@@ -1356,7 +1356,7 @@ class CompanionOrder {
     }
 };
 
-void CompanionOrder::give(Character npc, Character speaker, int obey) const
+void CompanionOrder::give(Npc npc, Character speaker, int obey) const
 {
     int n;
 
@@ -1377,7 +1377,7 @@ void CompanionOrder::give(Character npc, Character speaker, int obey) const
 
 class FollowOrder final : public CompanionOrder {
   protected:
-    void apply(Character npc, Character speaker) const override
+    void apply(Npc npc, Character speaker) const override
     {
         npc.set_data(NPD_FOLLOW, speaker.nr());
         npc.set_data(NPD_RESTPOS, 0);
@@ -1390,7 +1390,7 @@ class StopOrder final : public CompanionOrder {
     {
         return obey != 0;
     }
-    void apply(Character npc, Character) const override
+    void apply(Npc npc, Character) const override
     {
         npc.set_data(NPD_INVISATTACK, 0);
         npc.set_data(NPD_STOPTIME, globals()->ticker);
@@ -1403,7 +1403,7 @@ class StopOrder final : public CompanionOrder {
 
 class WaitOrder final : public CompanionOrder {
   protected:
-    void apply(Character npc, Character) const override
+    void apply(Npc npc, Character) const override
     {
         npc.set_data(NPD_RESTPOS, XY2M(npc->x, npc->y));
         npc.set_data(NPD_RESTDIR, npc->dir);
@@ -1414,22 +1414,22 @@ class WaitOrder final : public CompanionOrder {
 
 } // namespace
 
-void Conversation::answer_follow(Character npc, Character speaker, const char *text, int nr)
+void Conversation::answer_follow(Npc npc, Character speaker, const char *text, int nr)
 {
     FollowOrder().give(npc, speaker, obey(npc, speaker));
 }
 
-void Conversation::answer_wait(Character npc, Character speaker, const char *text, int nr)
+void Conversation::answer_wait(Npc npc, Character speaker, const char *text, int nr)
 {
     WaitOrder().give(npc, speaker, obey(npc, speaker));
 }
 
-void Conversation::answer_stop(Character npc, Character speaker, const char *text, int nr)
+void Conversation::answer_stop(Npc npc, Character speaker, const char *text, int nr)
 {
     StopOrder().give(npc, speaker, obey(npc, speaker));
 }
 
-void Conversation::answer_move(Character npc, Character speaker, const char *text, int nr)
+void Conversation::answer_move(Npc npc, Character speaker, const char *text, int nr)
 {
     if (obey(npc, speaker)) {
         npc->attack_cn = 0;
@@ -1441,7 +1441,7 @@ void Conversation::answer_move(Character npc, Character speaker, const char *tex
     }
 }
 
-void Conversation::answer_attack(Character npc, Character speaker, const char *text, int nr)
+void Conversation::answer_attack(Npc npc, Character speaker, const char *text, int nr)
 {
     int n, best = 9999, bestn = 0, dist, idx;
     char name[50];
@@ -1503,7 +1503,7 @@ void Conversation::answer_attack(Character npc, Character speaker, const char *t
     }
 }
 
-void Conversation::answer_quiet(Character npc, Character speaker, const char *text, int nr)
+void Conversation::answer_quiet(Npc npc, Character speaker, const char *text, int nr)
 {
     if (!npc.data(CHD_TALKATIVE)) {
         npc.set_data(CHD_TALKATIVE, CharTemplate(npc->temp)->data[CHD_TALKATIVE]);
@@ -1514,7 +1514,7 @@ void Conversation::answer_quiet(Character npc, Character speaker, const char *te
     }
 }
 
-void Conversation::answer_health(Character npc, Character speaker, const char *text, int nr)
+void Conversation::answer_health(Npc npc, Character speaker, const char *text, int nr)
 {
     if (npc->a_hp > npc->hp[ST_TOTAL] * 550) {
         npc.speak("I'm fine, %s.", speaker->name);
@@ -1525,7 +1525,7 @@ void Conversation::answer_health(Character npc, Character speaker, const char *t
     }
 }
 
-void Conversation::answer_shop(Character npc, Character speaker, const char *text, int nr)
+void Conversation::answer_shop(Npc npc, Character speaker, const char *text, int nr)
 {
     if (npc.has(CF_MERCHANT)) {
         npc.speak("Hold down ALT and right click on me to buy or sell, %s.", speaker->name);
@@ -1534,7 +1534,7 @@ void Conversation::answer_shop(Character npc, Character speaker, const char *tex
     }
 }
 
-void Conversation::answer_greeting(Character npc, Character speaker, const char *text, int nr)
+void Conversation::answer_greeting(Npc npc, Character speaker, const char *text, int nr)
 {
     /*	changed by SoulHunter 25.04.2000	*/
     /*	simplified by DB 1.5.2000 */
@@ -1550,17 +1550,17 @@ void Conversation::answer_greeting(Character npc, Character speaker, const char 
     /*	--end	*/
 }
 
-void Conversation::answer_whoami(Character npc, Character speaker, const char *text, int nr)
+void Conversation::answer_whoami(Npc npc, Character speaker, const char *text, int nr)
 {
     npc.speak("I am %s.", npc->name);
 }
 
-void Conversation::answer_where(Character npc, Character speaker, const char *text, int nr)
+void Conversation::answer_where(Npc npc, Character speaker, const char *text, int nr)
 {
     npc.speak("%s", npc.area_name(1));
 }
 
-void Conversation::answer_time(Character npc, Character speaker, const char *text, int nr)
+void Conversation::answer_time(Npc npc, Character speaker, const char *text, int nr)
 {
     npc.speak("Today is the %d%s%s%s%s day of the Year %d. It is %d:%02d Astonian Standard Time.\n", globals()->mdday,
               globals()->mdday == 1 ? "st" : "", globals()->mdday == 2 ? "nd" : "", globals()->mdday == 3 ? "rd" : "",
@@ -1582,7 +1582,7 @@ int Conversation::stronghold_exp_per_pt(Character c)
     return min(125, max(1, c->points_tot / 45123));
 }
 
-void Conversation::answer_points(Character npc, Character speaker, const char *text, int nr)
+void Conversation::answer_points(Npc npc, Character speaker, const char *text, int nr)
 {
     int exp, pts;
 
@@ -1592,7 +1592,7 @@ void Conversation::answer_points(Character npc, Character speaker, const char *t
     npc.speak(know[nr].answer, pts, exp);
 }
 
-void Conversation::answer_buygold(Character npc, Character speaker, const char *text, int nr)
+void Conversation::answer_buygold(Npc npc, Character speaker, const char *text, int nr)
 {
     int pts;
 
@@ -1617,7 +1617,7 @@ namespace {
 class StrongholdPotion {
   public:
     /* to speaker, who has points to spend */
-    void sell(Character npc, Character speaker, int points) const;
+    void sell(Npc npc, Character speaker, int points) const;
 
   protected:
     ~StrongholdPotion() = default;
@@ -1627,7 +1627,7 @@ class StrongholdPotion {
     virtual const char *name() const = 0;
 };
 
-void StrongholdPotion::sell(Character npc, Character speaker, int points) const
+void StrongholdPotion::sell(Npc npc, Character speaker, int points) const
 {
     int in;
 
@@ -1678,17 +1678,17 @@ class ManaPotion final : public StrongholdPotion {
 
 } // namespace
 
-void Conversation::answer_buyhealth(Character npc, Character speaker, const char *text, int nr)
+void Conversation::answer_buyhealth(Npc npc, Character speaker, const char *text, int nr)
 {
     HealingPotion().sell(npc, speaker, stronghold_points(speaker));
 }
 
-void Conversation::answer_buymana(Character npc, Character speaker, const char *text, int nr)
+void Conversation::answer_buymana(Npc npc, Character speaker, const char *text, int nr)
 {
     ManaPotion().sell(npc, speaker, stronghold_points(speaker));
 }
 
-void Conversation::answer_buyexp(Character npc, Character speaker, const char *text, int nr)
+void Conversation::answer_buyexp(Npc npc, Character speaker, const char *text, int nr)
 {
     int exp, pts;
 
@@ -1725,7 +1725,7 @@ const Conversation::Answer Conversation::answers[] = {
         {QUIET, &Conversation::answer_quiet},
 };
 
-void Conversation::special_answer(Character npc, Character speaker, int spec, const char *word, int nr)
+void Conversation::special_answer(Npc npc, Character speaker, int spec, const char *word, int nr)
 {
     for (const Answer &a : answers) {
         if (a.code == spec) {
@@ -1738,7 +1738,7 @@ void Conversation::special_answer(Character npc, Character speaker, int spec, co
 // no user servicable parts below this line ;-)
 
 /* the NPC's stop keyword (text[6]): it forgets its enemies and orders and says text[7] */
-bool Conversation::stop_keyword(Character npc, const char *text)
+bool Conversation::stop_keyword(Npc npc, const char *text)
 {
     int n;
 
@@ -1763,7 +1763,7 @@ bool Conversation::stop_keyword(Character npc, const char *text)
 }
 
 /* an NPC that does not obey the speaker does not talk to its enemies */
-bool Conversation::refuses(Character npc, Character speaker)
+bool Conversation::refuses(Npc npc, Character speaker)
 {
     int n;
 
@@ -1779,7 +1779,7 @@ bool Conversation::refuses(Character npc, Character speaker)
 }
 
 /* the text as words: lower case, without fill words, synonyms replaced; ! ? and the NPC's name noted */
-void Conversation::parse(Character npc, const char *text, Sentence &sentence)
+void Conversation::parse(Npc npc, const char *text, Sentence &sentence)
 {
     char buf[512];
     char (&word)[20][40] = sentence.word;
@@ -1851,7 +1851,7 @@ void Conversation::parse(Character npc, const char *text, Sentence &sentence)
 }
 
 /* the best row of the table this NPC knows for the sentence: its number (-1 for none), its score in bestconf */
-int Conversation::best_row(Character npc, const Sentence &sentence, int &bestconf)
+int Conversation::best_row(Npc npc, const Sentence &sentence, int &bestconf)
 {
     const char (&word)[20][40] = sentence.word;
     const int &cnt = sentence.cnt, &exclam = sentence.exclam, &question = sentence.question, &name = sentence.name;
@@ -1934,7 +1934,7 @@ int Conversation::best_row(Character npc, const Sentence &sentence, int &bestcon
 }
 
 /* the answer, if the NPC talks to the speaker: the row's text or its special answer */
-void Conversation::reply(Character npc, Character speaker, const char *text, int name, int bestnr, int bestconf)
+void Conversation::reply(Npc npc, Character speaker, const char *text, int name, int bestnr, int bestconf)
 {
     int talk;
 
@@ -1966,7 +1966,7 @@ void Conversation::reply(Character npc, Character speaker, const char *text, int
     //      Character(cn).speak("talk=%d, bestconf=%d", talk, bestconf);
 }
 
-void Conversation::hear(Character npc, Character speaker, const char *text)
+void Conversation::hear(Npc npc, Character speaker, const char *text)
 {
     Sentence sentence;
     int bestconf = 0, bestnr;
@@ -1982,7 +1982,7 @@ void Conversation::hear(Character npc, Character speaker, const char *text)
     reply(npc, speaker, text, sentence.name, bestnr, bestconf);
 }
 
-void Character::hear(Character speaker, const char *text) const
+void Npc::hear(Character speaker, const char *text) const
 {
     Conversation::hear(*this, speaker, text);
 }

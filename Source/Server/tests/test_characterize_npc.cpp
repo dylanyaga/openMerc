@@ -1630,7 +1630,7 @@ TEST_CASE("characterize: Grolmy, the city attackers, Malte and the shops, state 
             }
             unsigned int before[40];
             memcpy(before, c.item, sizeof(before));
-            Character(cn).restock_shop();
+            Character(cn).as_npc().restock_shop();
             fold_probe(d, {cn}, c.x, c.y, l);
             for (unsigned int in : before) { /* donated or thrown away */
                 fold_item(d, in);

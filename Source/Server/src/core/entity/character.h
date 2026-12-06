@@ -308,9 +308,6 @@ class Character : public Handle<Character, CharId, struct character> {
     {
         notify(NT_DIED, killer.nr(), 0, 0, 0);
     }
-    /* an NPC hears speaker say text and may answer (game/npc/conversation.cpp,
-       class Conversation; was npc_hear) */
-    void hear(Character speaker, const char *text) const;
     /* a player (or a usurper) leaves the game, from connection nr (0: any),
        for reason LO_*: an F12 exit is punished, it leaves the map, gets a lag
        scroll where that applies, its state is reset and it is saved
@@ -527,11 +524,6 @@ class Character : public Handle<Character, CharId, struct character> {
     /* the unique items it has (in hand, carried, worn, in the depot; was
        count_uniques) */
     int count_uniques() const;
-    /* a companion vanishes: its items and gold go, it dies (was die_companion) */
-    void die_as_companion() const;
-    /* a merchant's stock: what's missing of its wares made, space cleared,
-       worn goods junked or repaired (was update_shop) */
-    void restock_shop() const;
 
     /* NPC actions toward a place or someone (game/npc/npc_actions.cpp): each
        starts one step (an act_* or a turn) and returns 1 done, 0 under way,

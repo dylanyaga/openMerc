@@ -165,3 +165,144 @@ TEST_CASE("skills: the mana an NPC expects each spell to cost")
         CHECK(c.spell_cost(SK_BLAST) == total / 5);
     }
 }
+
+TEST_CASE("skills: a warcry reaches 10 tiles in every direction, not 11")
+{
+    OpenWorld w;
+    game().item_pool.init();
+    ensure_see_map(); /* those frightened look for the one who cried */
+
+    /* the warcrier and the creatures around it: NPCs he may frighten */
+    std::vector<int> npcs;
+    for (int cn = first_npc(); cn < MAXCHARS && npcs.size() < 13; cn++) {
+        const struct character &c = world.chars[cn];
+        if (c.used == USE_ACTIVE && !(c.flags & (CF_PLAYER | CF_BODY | CF_IMMORTAL))) {
+            npcs.push_back(cn);
+        }
+    }
+    REQUIRE(npcs.size() == 13);
+    npcs[0] = 1344; /* Litan warcries: a player, so he is told how many he affected */
+    const int offsets[][2] = {{10, 0},   {-10, 0},  {0, 10}, {0, -10}, {10, 10}, {-10, -10},
+                              {10, -10}, {-10, 10}, {11, 0}, {-11, 0}, {0, 11},  {0, -11}};
+    auto all_free = [&](int m) {
+        if (!free_tile(m)) {
+            return false;
+        }
+        for (auto &o : offsets) {
+            if (!free_tile(m + o[0] + o[1] * MAPX)) {
+                return false;
+            }
+        }
+        return true;
+    };
+    int m0 = 0;
+    for (int m = 80 * MAPX; m < (MAPY - 80) * MAPX && !m0; m++) {
+        if (m % MAPX >= 80 && m % MAPX < MAPX - 80 && all_free(m)) {
+            m0 = m;
+        }
+    }
+    REQUIRE(m0);
+    for (int cn : npcs) { /* off their own tiles */
+        int m = world.chars[cn].x + world.chars[cn].y * MAPX;
+        if (world.map[m].ch == (unsigned)cn) {
+            world.map[m].ch = 0;
+        }
+    }
+    const int caster = npcs[0];
+    struct character &c = world.chars[caster];
+    stand_on(caster, m0);
+    c.skill[SK_WARCRY][ST_TOTAL] = 200;
+    c.a_end = 1000 * 1000;
+    c.attack_cn = 0;
+    for (int n = 1; n < 10; n++) {
+        c.data[n] = 0; /* nobody grouped with it */
+    }
+    for (int i = 0; i < 12; i++) {
+        int co = npcs[i + 1];
+        stand_on(co, m0 + offsets[i][0] + offsets[i][1] * MAPX);
+        REQUIRE(v(world.chars[co].x) == v(c.x) + offsets[i][0]);
+        REQUIRE(v(world.chars[co].y) == v(c.y) + offsets[i][1]);
+        world.chars[co].alignment = 0;
+        world.chars[co].skill[SK_RESIST][ST_TOTAL] = 0;
+        world.chars[co].flags &= ~CF_IMMORTAL;
+        memset(world.chars[co].spell, 0, sizeof(world.chars[co].spell));
+    }
+
+    Listener ear(MAXPLAYER - 1);
+    ear.attach(caster);
+    ear.c.state = LoginState::normal;
+    ability(SK_WARCRY)->use(Character(caster));
+    std::string said = ear.text();
+    std::erase(said, '\0');
+    /* the 8 within 10 tiles; the warcrier hears his own cry, a miss; those 11 away aren't counted */
+    CHECK(said.find("You cry out loud and clear. You affected 8 of 9 creatures in range.\n") != std::string::npos);
+
+    for (int i = 0; i < 12; i++) {
+        INFO("offset ", offsets[i][0], ",", offsets[i][1]);
+        bool stunned = false, afraid = false;
+        for (auto [slot, it] : Character(npcs[i + 1]).spells()) {
+            stunned |= it->temp == SK_WARCRY_STUN;
+            afraid |= it->temp == SK_WARCRY_FEAR;
+        }
+        bool in_range = abs(offsets[i][0]) <= 10 && abs(offsets[i][1]) <= 10;
+        CHECK(stunned == in_range);
+        CHECK(afraid == in_range);
+    }
+}
+
+TEST_CASE("skills: a warcry at the map's edge reaches the last row and column inside it")
+{
+    OpenWorld w;
+    game().item_pool.init();
+    ensure_see_map(); /* those frightened look for the one who cried */
+
+    std::vector<int> npcs;
+    for (int cn = first_npc(); cn < MAXCHARS && npcs.size() < 2; cn++) {
+        const struct character &c = world.chars[cn];
+        if (c.used == USE_ACTIVE && !(c.flags & (CF_PLAYER | CF_BODY | CF_IMMORTAL))) {
+            npcs.push_back(cn);
+        }
+    }
+    REQUIRE(npcs.size() == 2);
+    const int caster = npcs[0], target = npcs[1];
+    /* (caster, target): the target on the map's first or last row or column
+       inside the edge, 4 tiles away; the caster 1 past it, to be within 10 */
+    const int spots[][4] = {
+            {5, 300, 1, 300}, {MAPX - 6, 300, MAPX - 2, 300}, {300, 5, 300, 1}, {300, MAPY - 6, 300, MAPY - 2}};
+    for (auto &s : spots) {
+        INFO("caster ", s[0], ",", s[1], " target ", s[2], ",", s[3]);
+        for (int cn : {caster, target}) {
+            int m = world.chars[cn].x + world.chars[cn].y * MAPX;
+            if (world.map[m].ch == (unsigned)cn) {
+                world.map[m].ch = 0;
+            }
+        }
+        for (int k : {0, 2}) {
+            int m = s[k] + s[k + 1] * MAPX;
+            world.map[m].flags &= ~(MF_MOVEBLOCK | MF_NOFIGHT);
+            world.map[m].ch = world.map[m].to_ch = 0;
+        }
+        stand_on(caster, s[0] + s[1] * MAPX);
+        stand_on(target, s[2] + s[3] * MAPX);
+        REQUIRE(v(world.chars[target].x) == (unsigned)s[2]);
+        REQUIRE(v(world.chars[target].y) == (unsigned)s[3]);
+        struct character &c = world.chars[caster];
+        c.skill[SK_WARCRY][ST_TOTAL] = 200;
+        c.a_end = 1000 * 1000;
+        c.attack_cn = 0;
+        for (int n = 1; n < 10; n++) {
+            c.data[n] = 0;
+        }
+        world.chars[target].alignment = 0;
+        world.chars[target].skill[SK_RESIST][ST_TOTAL] = 0;
+        memset(world.chars[target].spell, 0, sizeof(world.chars[target].spell));
+
+        ability(SK_WARCRY)->use(Character(caster));
+
+        bool stunned = false;
+        for (auto [slot, it] : Character(target).spells()) {
+            stunned |= it->temp == SK_WARCRY_STUN;
+        }
+        CHECK(stunned);
+    }
+}

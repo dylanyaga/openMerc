@@ -19,13 +19,14 @@ void WarcrySkill::use(Character c) const
 
     power = c->skill[SK_WARCRY][ST_TOTAL];
 
+    // 10 tiles in every direction (inside the map's outer row and column)
     xf = max(1, c->x - 10);
     yf = max(1, c->y - 10);
-    xt = min(MAPX - 1, c->x + 10);
-    yt = min(MAPY - 1, c->y + 10);
+    xt = min(MAPX - 2, c->x + 10);
+    yt = min(MAPY - 2, c->y + 10);
 
-    for (x = xf; x < xt; x++) {
-        for (y = yf; y < yt; y++) {
+    for (x = xf; x <= xt; x++) {
+        for (y = yf; y <= yt; y++) {
             if (Character co = Tile::at(x, y).character()) {
                 if (frighten(c, co, power)) {
                     /* CS, 000209: Remember PvP attacks */

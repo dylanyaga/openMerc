@@ -1,6 +1,8 @@
 # openMerc Update News
 
 ## 2026.12.06
+* A warcry now reaches 10 steps in every direction. Before, it reached 10 steps up and to
+  the left but only 9 down and to the right.
 * Evil NPCs looting graves hold their two-handed weapons properly: one that picks up a
   two-handed weapon better than its sword puts its torch away too, and one already holding
   a two-handed weapon leaves torches in the grave.

@@ -238,12 +238,10 @@ int SoulstoneKind::use_by(Character c, Item it) const
         return 1; // flask
 
     case IT_HEALPOTION:
-        souldestroy(Character(cn), in);
-        Item(in)->hp[IB_WORN] += 10;
+        soultransform(Character(cn), in, in2, IT_GREATERHEAL);
         return 1; // healing potion
     case IT_MANAPOTION:
-        souldestroy(Character(cn), in);
-        Item(in)->mana[IB_WORN] += 10;
+        soultransform(Character(cn), in, in2, IT_GREATERMANA);
         return 1; // mana potion
 
     case IT_BRONZE_DAGGER:

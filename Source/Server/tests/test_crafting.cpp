@@ -337,7 +337,7 @@ TEST_CASE("crafting: soulstones with everything that goes into one")
             k.fold_item(stone);
         }
     }
-    CHECK(k.d.h == 10529103460020999152ULL);
+    CHECK(k.d.h == 10862187276388903213ULL);
 }
 
 TEST_CASE("crafting: a soulstone may add weapon value to a weapon, never to armor")
@@ -360,5 +360,35 @@ TEST_CASE("crafting: a soulstone may add weapon value to a weapon, never to armo
         }
         INFO("equipment ", eq);
         CHECK(more_weapon == (eq == IT_BRONZE_SWORD));
+    }
+}
+
+TEST_CASE("crafting: a soulstone turns a healing or mana potion into a greater one")
+{
+    Crafting k;
+    for (auto [potion, greater] :
+         {std::pair{IT_HEALPOTION, IT_GREATERHEAL}, std::pair{IT_MANAPOTION, IT_GREATERMANA}}) {
+        INFO("potion ", potion);
+        k.clear();
+        Item stone = Crafting::make(IT_SOULSTONE);
+        stone->carried = litan;
+        world.chars[litan].item[0] = stone.nr();
+        Item held = Crafting::make(potion);
+        held->carried = litan;
+        world.chars[litan].citem = held.nr();
+
+        CHECK(item_kind(IDR_SOULSTONE).use(Character(litan), stone) == 1);
+        CHECK_FALSE(stone.used());
+        CHECK_FALSE(held.used());
+        CHECK(v(world.chars[litan].citem) == 0);
+        int got = 0, count = 0;
+        for (int n = 0; n < MAXINV; n++) {
+            if (int in = world.chars[litan].item[n]) {
+                got = world.items[in].temp;
+                count++;
+            }
+        }
+        CHECK(count == 1);
+        CHECK(got == greater);
     }
 }

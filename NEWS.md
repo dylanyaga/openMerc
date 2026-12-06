@@ -7,6 +7,9 @@
   are now called Warcry Stun (was War-Stun) and Warcry Fear (was just Warcry).
 * A soulstone used on a weapon can now raise its weapon value. Before, it only ever checked
   whether the stone itself was a weapon, so no weapon ever got that bonus.
+* A soulstone used on a Healing Potion or a Mana Potion now turns it into a Greater Healing
+  Potion or a Greater Mana Potion. Before, the stone simply vanished and the potion stayed
+  as it was.
 * Evil NPCs looting graves hold their two-handed weapons properly: one that picks up a
   two-handed weapon better than its sword puts its torch away too, and one already holding
   a two-handed weapon leaves torches in the grave.

@@ -9,7 +9,8 @@
 #include "core/numbers.h"
 #include "core/entity/ids.h"
 #include "core/entity/handle.h"
-#include "core/entity/templates.h"
+#include "core/entity/char_template/char_template.h"
+#include "core/entity/item_template/item_template.h"
 #include "core/ranks.h"
 #include "core/entity/ranges.h"
 
@@ -64,7 +65,7 @@ class Character : public Handle<Character, CharId, struct character> {
     {
         return {};
     }
-    /* the filled slots, as {slot, Item} (core/entity/item.h) */
+    /* the filled slots, as {slot, Item} (core/entity/item/item.h) */
     SlotRange<Character, Item, InventoryArray> inventory() const;
     SlotRange<Character, Item, WornArray> worn() const;
     SlotRange<Character, Item, SpellArray> spells() const;
@@ -130,7 +131,7 @@ class Character : public Handle<Character, CharId, struct character> {
         return has(CF_BODY);
     }
 
-    /* kind: an empty handle unless it is one (core/entity/player.h) */
+    /* kind: an empty handle unless it is one (core/entity/character/: player/, played/, npc/, corpse/) */
     Player as_player() const;
     Played as_played() const;
     /* what its kind does differently (game/character_kind.h: player, usurped NPC, NPC) */
@@ -179,7 +180,7 @@ class Character : public Handle<Character, CharId, struct character> {
     } /* players */
 
     /* the item in the hand (citem): none when empty or when it is money
-       (bit 31 set, the amount below it); core/entity/item.h */
+       (bit 31 set, the amount below it); core/entity/item/item.h */
     Item held_item() const;
 
     /* place */

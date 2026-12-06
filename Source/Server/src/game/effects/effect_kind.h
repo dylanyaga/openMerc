@@ -12,7 +12,7 @@
 #ifndef OPENMERC_EFFECTS_EFFECT_KIND_H
 #define OPENMERC_EFFECTS_EFFECT_KIND_H
 
-#include "core/entity/character.h"
+#include "core/entity/character/character.h"
 
 class Effect;
 class Tile;

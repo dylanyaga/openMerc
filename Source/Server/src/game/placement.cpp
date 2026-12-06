@@ -2,7 +2,7 @@
  * Placing: items and characters onto a tile, onto a free tile near one,
  * moving a character elsewhere, and items into, out of and off a
  * character's hands. Character and Item methods, declared in
- * core/entity/character.h and core/entity/item.h.
+ * core/entity/character/character.h and core/entity/item/item.h.
  */
 #include <stdio.h>
 #include <stdlib.h>

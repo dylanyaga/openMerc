@@ -18,11 +18,15 @@
 
 /* one header per kind, in core/entity/ */
 #include "core/entity/ids.h"
-#include "core/entity/templates.h"
-#include "core/entity/character.h"
-#include "core/entity/player.h"
-#include "core/entity/item.h"
-#include "core/entity/effect.h"
+#include "core/entity/char_template/char_template.h"
+#include "core/entity/item_template/item_template.h"
+#include "core/entity/character/character.h"
+#include "core/entity/character/player/player.h"
+#include "core/entity/character/played/played.h"
+#include "core/entity/character/npc/npc.h"
+#include "core/entity/character/corpse/corpse.h"
+#include "core/entity/item/item.h"
+#include "core/entity/effect/effect.h"
 #include "core/entity/tile.h"
 
 #endif

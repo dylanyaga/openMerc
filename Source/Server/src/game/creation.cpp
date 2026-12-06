@@ -2,7 +2,7 @@
  * Creating: items and characters from their templates (unique items, the
  * item pool, made-up names), NPCs with their rare weapons and bonus items,
  * and a character's items going again. Static Item, Character and Npc
- * functions, declared in core/entity/item.h, character.h and player.h.
+ * functions, declared in core/entity/item/item.h, character.h and player.h.
  */
 #include <ctype.h>
 #include <stdio.h>

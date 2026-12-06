@@ -1,0 +1,31 @@
+/*
+ * CharTemplate: a handle on a character template record
+ * (game_world().char_templates, struct character in data.h). A live
+ * record's `temp` names its template (Character::tmpl()). See core/entity.h.
+ */
+#ifndef OPENMERC_ENTITY_CHAR_TEMPLATE_H
+#define OPENMERC_ENTITY_CHAR_TEMPLATE_H
+
+#include "core/data.h"
+#include "core/entity/ids.h"
+#include "core/entity/handle.h"
+
+using CharTemplateId = EntityId<struct CharTemplateTag, MAXTCHARS>;
+
+static_assert(!std::is_convertible_v<CharTemplateId, CharId>, "a template number is not a character number");
+
+class CharTemplate : public Handle<CharTemplate, CharTemplateId, struct character> {
+  public:
+    using Handle::Handle;
+    static auto &table()
+    {
+        return game_world().char_templates;
+    }
+
+    bool has(unsigned long long flag) const
+    {
+        return (rec().flags & flag) != 0;
+    }
+};
+
+#endif

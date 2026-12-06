@@ -8,8 +8,9 @@
 #include "core/data.h"
 #include "core/entity/ids.h"
 #include "core/entity/handle.h"
-#include "core/entity/character.h"
-#include "core/entity/templates.h"
+#include "core/entity/character/character.h"
+#include "core/entity/char_template/char_template.h"
+#include "core/entity/item_template/item_template.h"
 
 class Item : public Handle<Item, ItemId, struct item> {
   public:

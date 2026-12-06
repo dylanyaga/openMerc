@@ -8,7 +8,7 @@
 #ifndef OPENMERC_BRAIN_DATA_H
 #define OPENMERC_BRAIN_DATA_H
 
-#include "core/entity/character.h"
+#include "core/entity/character/character.h"
 #include "core/chardata.h"
 
 /* stunrun.cpp (Grolmy, template 498; also read by god.cpp) */

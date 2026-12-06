@@ -1,6 +1,6 @@
 /*
  * Finding a character by name (god commands, tell, the console, the admin
- * tools). Declared in core/entity/character.h.
+ * tools). Declared in core/entity/character/character.h.
  */
 #include <stdio.h>
 #include <string.h>

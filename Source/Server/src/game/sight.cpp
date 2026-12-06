@@ -2,7 +2,7 @@
  * Sight: whether and how well a character sees another character or an
  * item (stealth, perception, invisibility, light, line of sight through
  * game().visibility), and the light a character makes out. Declared in
- * core/entity/character.h.
+ * core/entity/character/character.h.
  */
 #include <stdlib.h>
 

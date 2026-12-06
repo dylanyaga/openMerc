@@ -9,8 +9,8 @@
 #define OPENMERC_ENTITY_TILE_H
 
 #include "core/data.h"
-#include "core/entity/character.h"
-#include "core/entity/item.h"
+#include "core/entity/character/character.h"
+#include "core/entity/item/item.h"
 
 class Tile {
   public:

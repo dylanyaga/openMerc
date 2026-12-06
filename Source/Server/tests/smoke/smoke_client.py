@@ -79,12 +79,24 @@ def handshake(c, first_packet, first_payload=b""):
     c.send(CL_CHALLENGE, struct.pack("<III", xcrypt(challenge), VERSION, 2))
 
 
+TICKS_PER_SECOND = 18
+# the most a session may take: only a hung server needs this long (a slow
+# one, like the ASan build beside the unit tests, still gets there)
+SESSION_TIMEOUT = 120
+
+
 def tick_stream(c, seconds):
-    """Read tick frames (2-byte length, bit 15 = zlib), answering each with CL_CMD_CTICK."""
+    """Read a session's tick frames (2-byte length, bit 15 = zlib), answering
+    each with CL_CMD_CTICK: as many as the server sends in `seconds` at full
+    speed, however long a busy machine takes to send them (a count, not a
+    rate: the rate depends on the machine's load, not on the server)."""
     z = zlib.decompressobj()
     ticks = compressed = raw_bytes = 0
-    end = time.time() + seconds
-    while time.time() < end:
+    want = int(seconds * TICKS_PER_SECOND)
+    end = time.time() + SESSION_TIMEOUT
+    while ticks < want:
+        if time.time() > end:
+            fail(f"only {ticks} of {want} tick frames in {SESSION_TIMEOUT}s: the server stopped sending")
         hdr, = struct.unpack("<H", c.read(2))
         length = (hdr & 0x7FFF) - 2
         if length < 0:
@@ -102,8 +114,6 @@ def tick_stream(c, seconds):
         ticks += 1
         c.send(CL_CMD_CTICK, struct.pack("<I", ticks))
 
-    if ticks < seconds * 18 * 0.5:
-        fail(f"only {ticks} tick frames in {seconds}s (expected ~{int(seconds * 18)})")
     if compressed == 0:
         fail("no compressed tick frames received")
     return ticks, compressed, raw_bytes

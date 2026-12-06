@@ -9,6 +9,9 @@
 #
 #   tests/smoke/smoke_test.sh [server-binary] [seconds-of-ticks]
 #
+# seconds-of-ticks: each session reads that many seconds' worth of tick
+# frames (18 a second), however long a busy machine takes to send them.
+#
 # Environment: SMOKE_PORT (default 15555), KEEP_RUNDIR=1 to keep the run dir,
 # SMOKE_WORLD (default .obj/seed: a directory with world.db).
 

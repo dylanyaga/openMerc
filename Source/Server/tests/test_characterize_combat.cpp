@@ -405,6 +405,41 @@ TEST_CASE("rules: a companion a god plays is judged as an NPC, not as its master
     CHECK(Character(comp).may_attack(Character(pb), false));
 }
 
+TEST_CASE("rules: hurting one's master earns nothing; a player never serves")
+{
+    /* an NPC hurting the NPC it serves (data CHD_MASTER) earns no experience; a player
+       whose same data slot holds the victim's number earns it as usual */
+    OpenWorld w;
+    ensure_see_map();
+    std::vector<int> npcs = chars_where(is_npc, 4);
+    const int servant = npcs[0], master = npcs[1], stranger = npcs[2];
+    const int player = the_players()[0];
+    const int plain = tile_with(0);
+    Digest d;
+    capture_stderr([&] {
+        for (int attacker : {servant, stranger, player}) {
+            for (int c : {attacker, master}) {
+                world.chars[c].x = plain % MAPX;
+                world.chars[c].y = plain / MAPX;
+            }
+            world.chars[attacker].data[CHD_MASTER] = master;
+            world.chars[master].flags &= ~(unsigned long long)(CF_IMMORTAL | CF_BODY);
+            world.chars[master].armor = 0;
+            world.chars[master].hp[5] = 500;
+            world.chars[master].a_hp = 400000;
+            world.chars[master].luck = 0;
+            world.chars[attacker].points = world.chars[attacker].points_tot = 0;
+            if (attacker == stranger) {
+                world.chars[attacker].data[CHD_MASTER] = 0;
+            }
+            d.add(Character(master).hurt(Character(attacker), 40, 0));
+            d.add(world.chars[attacker].points);
+            d.add(world.chars[attacker].points_tot);
+        }
+    });
+    CHECK(d.h == 11031123534821127759ULL);
+}
+
 TEST_CASE("rules: deaths: NPC bodies, a player's body and what it keeps, kill statistics, first kills, "
           "priests and shopkeepers")
 {

@@ -1,9 +1,9 @@
 /*
- * PotionKind (game/items/kinds/user/potion/potion_kind.h).
+ * PotionKind (game/items/kinds/user/crafting/recipe/potion/potion_kind.h).
  */
 #include "core/server.h"
 #include "game/items/items.h"
-#include "game/items/kinds/user/potion/potion_kind.h"
+#include "game/items/kinds/user/crafting/recipe/potion/potion_kind.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

@@ -1,9 +1,9 @@
 /*
- * NecklaceKind (game/items/kinds/user/necklace/necklace_kind.h).
+ * NecklaceKind (game/items/kinds/user/crafting/recipe/necklace/necklace_kind.h).
  */
 #include "core/server.h"
 #include "game/items/items.h"
-#include "game/items/kinds/user/necklace/necklace_kind.h"
+#include "game/items/kinds/user/crafting/recipe/necklace/necklace_kind.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

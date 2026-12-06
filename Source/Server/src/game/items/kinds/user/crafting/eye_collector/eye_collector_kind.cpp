@@ -1,9 +1,9 @@
 /*
- * EyeCollectorKind (game/items/kinds/user/eye_collector/eye_collector_kind.h).
+ * EyeCollectorKind (game/items/kinds/user/crafting/eye_collector/eye_collector_kind.h).
  */
 #include "core/server.h"
 #include "game/items/items.h"
-#include "game/items/kinds/user/eye_collector/eye_collector_kind.h"
+#include "game/items/kinds/user/crafting/eye_collector/eye_collector_kind.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

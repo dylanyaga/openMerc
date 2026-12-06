@@ -1,9 +1,9 @@
 /*
- * SoulstoneKind (game/items/kinds/user/soulstone/soulstone_kind.h).
+ * SoulstoneKind (game/items/kinds/user/crafting/soulstone/soulstone_kind.h).
  */
 #include "core/server.h"
 #include "game/items/items.h"
-#include "game/items/kinds/user/soulstone/soulstone_kind.h"
+#include "game/items/kinds/user/crafting/soulstone/soulstone_kind.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

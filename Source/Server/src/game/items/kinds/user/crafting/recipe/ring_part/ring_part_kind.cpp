@@ -1,9 +1,9 @@
 /*
- * RingPartKind (game/items/kinds/user/ring_part/ring_part_kind.h).
+ * RingPartKind (game/items/kinds/user/crafting/recipe/ring_part/ring_part_kind.h).
  */
 #include "core/server.h"
 #include "game/items/items.h"
-#include "game/items/kinds/user/ring_part/ring_part_kind.h"
+#include "game/items/kinds/user/crafting/recipe/ring_part/ring_part_kind.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

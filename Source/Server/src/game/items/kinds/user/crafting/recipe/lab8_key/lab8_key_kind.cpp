@@ -1,9 +1,9 @@
 /*
- * Lab8KeyKind (game/items/kinds/user/lab8_key/lab8_key_kind.h).
+ * Lab8KeyKind (game/items/kinds/user/crafting/recipe/lab8_key/lab8_key_kind.h).
  */
 #include "core/server.h"
 #include "game/items/items.h"
-#include "game/items/kinds/user/lab8_key/lab8_key_kind.h"
+#include "game/items/kinds/user/crafting/recipe/lab8_key/lab8_key_kind.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

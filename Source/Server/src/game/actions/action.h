@@ -11,8 +11,8 @@
  * is the NPC order for it (misc_action DR_*; npc/driver_generic.cpp's
  * follow_orders() finds it by its order code).
  *
- * One class per file; a class's children are in its subfolder (misc/:
- * MiscAction's GoAction and GestureAction; misc/go/, misc/gesture/).
+ * One class per file, each in its own folder inside its parent's (attack/,
+ * skill/, misc/, misc/go/drop/, misc/gesture/bow/, ...).
  */
 #ifndef OPENMERC_ACTIONS_ACTION_H
 #define OPENMERC_ACTIONS_ACTION_H

@@ -13,7 +13,7 @@ src/core/gendefs.h ticks 3
 src/core/helper.cpp static 3
 src/core/helper.cpp ticks 1
 src/core/numbers.h ticks 1
-src/game/actions/misc/go/pickup_action.cpp loops 1
+src/game/actions/misc/go/pickup/pickup_action.cpp loops 1
 src/game/area.cpp static 2
 src/game/build.cpp loops 2
 src/game/characters/character_kind.cpp loops 1
@@ -35,8 +35,8 @@ src/game/items/item_tick.cpp loops 5
 src/game/look.cpp loops 3
 src/game/map.h notify 1
 src/game/messages.cpp notify 5
-src/game/npc/brains/base/generic_brain.cpp loops 2
-src/game/npc/brains/base/generic_brain.cpp fx 1
+src/game/npc/brains/base/generic/generic_brain.cpp loops 2
+src/game/npc/brains/base/generic/generic_brain.cpp fx 1
 src/game/npc/driver.cpp static 1
 src/game/npc/driver.cpp loops 1
 src/game/npc/lab9.h ticks 1

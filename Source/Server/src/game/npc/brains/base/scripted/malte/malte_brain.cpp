@@ -1,0 +1,122 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+ **************************************************************************/
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
+#include <string.h>
+
+#include "core/server.h"
+#include "game/npc/brain_data.h"
+#include "game/npc/driver.h"
+#include "game/npc/npc.h"
+#include "game/npc/brains/base/scripted/malte/malte_brain.h"
+#include "app/game.h"
+#include "app/game_log.h"
+#include "game/effect_kind.h"
+
+// NOTE: Even though we don't use the data[] array, we may only use it as it is used in driver.c, since a lot
+//	 of other functions rely on the data in there being either absent or correct.
+
+// data[0] to data[24] are safe to use:
+
+// data[0] = player CN who saved us (MALTE_SAVER)
+// data[1] = state (MALTE_STATE)
+// data[2] = tick the next state starts (MALTE_TIMER)
+
+// data[29] to data[41] are safe to use:
+
+// data[50] to data[70] are safe to use:
+
+int MalteBrain::on_got_hit(Npc npc, Character attacker, int) const
+{
+    take_closer_enemy(npc, attacker);
+    return 1;
+}
+
+int MalteBrain::on_got_miss(Npc npc, Character attacker) const
+{
+    take_closer_enemy(npc, attacker);
+    return 1;
+}
+
+int MalteBrain::high(Npc) const
+{
+    return 0;
+}
+
+/* the next line of Malte's farewell comes <seconds> after this one */
+static void malte_wait(Character malte, int seconds)
+{
+    MalteData(malte).set_timer(globals()->ticker + TICKS * seconds);
+}
+
+bool MalteBrain::ready(Npc npc) const
+{
+    return globals()->ticker >= MalteData(npc).timer();
+}
+
+int MalteBrain::state(Npc npc) const
+{
+    return MalteData(npc).state();
+}
+
+void MalteBrain::set_state(Npc npc, int state) const
+{
+    MalteData(npc).set_state(state);
+}
+
+/* after being freed, Malte thanks his saver, hands over a coin part and recalls */
+bool MalteBrain::step(Npc npc, int state) const
+{
+    Character malte = npc;
+    Character saver(MalteData(malte).saver());
+    int in;
+
+    switch (state) {
+    case 0:
+        npc.speak("Thank you so much for saving me, %s!", saver->name);
+        malte_wait(malte, 8);
+        malte->misc_action = DR_TURN;
+        malte->misc_target1 = DX_DOWN;
+        return true;
+    case 1:
+        npc.speak("Before the monsters caught me, I discovered that you need a coin to open certain doors down here.");
+        malte_wait(malte, 8);
+        return true;
+    case 2:
+        npc.speak("I found this part of the coin, and I heard that Damor in Aston has another one. Ask him for the "
+                  "'Black Stronghold Coin'.");
+        malte_wait(malte, 5);
+        in = malte->citem = Item::create(IT_BSCOIN_EMPTY).nr();
+        Item(in)->carried = npc.nr();
+        malte->misc_action = DR_GIVE;
+        malte->misc_target1 = saver.nr();
+        return true;
+    case 3:
+        npc.speak("Shiva, the mage who creates all the monsters, has the third part of it.");
+        malte_wait(malte, 8);
+        return true;
+    case 4:
+        npc.speak("I have no idea where the other parts are.");
+        malte_wait(malte, 8);
+        return true;
+    case 5:
+        npc.speak("I will recall now. I have enough of this prison!");
+        malte_wait(malte, 6);
+        fx_add_effect(FX_CASTERMAGIC, 0, malte.x(), malte.y(), 0);
+        return true;
+    case 6:
+        npc.speak("Good luck my friend. And thank you for freeing me!");
+        game().map.remove(npc);
+        npc.destroy_items();
+        malte->used = USE_EMPTY;
+        return false;
+    }
+    return false;
+}

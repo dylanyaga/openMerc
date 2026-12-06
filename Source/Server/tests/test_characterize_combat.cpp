@@ -323,6 +323,62 @@ TEST_CASE("rules: who may attack whom, and who remembers an attack on a player")
     CHECK(d.h == 14352551383474652101ULL);
 }
 
+TEST_CASE("rules: who may attack whom: a companion without a master, a purple NPC, a usurped companion")
+{
+    OpenWorld w;
+    Digest d;
+    ensure_see_map();
+    std::vector<int> pl = the_players();
+    REQUIRE(pl.size() >= 2);
+    const int pa = pl[0], pb = pl[1];
+    std::vector<int> npcs = chars_where(is_npc, 6);
+    const int comp = npcs[0], purple_npc = npcs[1];
+    const int plain = tile_with(0), nofight = tile_with(MF_NOFIGHT);
+    REQUIRE(nofight);
+    world.chars[comp].temp = CT_COMPANION;
+    world.chars[comp].data[NPD_DIEAT] = 0;
+    world.chars[purple_npc].kindred |= KIN_PURPLE;
+    auto put = [&](int cn, int m) {
+        world.chars[cn].x = m % MAPX;
+        world.chars[cn].y = m / MAPX;
+    };
+    auto pvp = [&](int cn) {
+        d.add(world.chars[cn].data[CHD_ATTACKTIME]);
+        d.add(world.chars[cn].data[CHD_ATTACKVICT]);
+        world.chars[cn].data[CHD_ATTACKTIME] = 0;
+        world.chars[cn].data[CHD_ATTACKVICT] = 0;
+    };
+    capture_stderr([&] {
+        for (int purple = 0; purple < 2; purple++) {
+            for (int c : {pa, pb}) {
+                world.chars[c].kindred = (world.chars[c].kindred & ~KIN_PURPLE) | (purple ? KIN_PURPLE : 0);
+            }
+            for (int tile : {plain, nofight}) {
+                for (int usurped = 0; usurped < 2; usurped++) {
+                    for (int master : {0, pa}) {
+                        world.chars[comp].data[CHD_MASTER] = master;
+                        world.chars[comp].flags =
+                                (world.chars[comp].flags & ~(unsigned long long)CF_USURP) | (usurped ? CF_USURP : 0);
+                        for (int c : {pa, pb, comp, purple_npc}) {
+                            put(c, tile);
+                        }
+                        d.add(Character(comp).may_attack(Character(pb), false));
+                        d.add(Character(pb).may_attack(Character(comp), false));
+                        d.add(Character(purple_npc).may_attack(Character(pb), false));
+                        Character(comp).remember_pvp(Character(pb));
+                        Character(pb).remember_pvp(Character(comp));
+                        Character(purple_npc).remember_pvp(Character(pb));
+                        for (int c : {pa, pb, comp, purple_npc}) {
+                            pvp(c);
+                        }
+                    }
+                }
+            }
+        }
+    });
+    CHECK(d.h == 3515418649403633209ULL);
+}
+
 TEST_CASE("rules: deaths: NPC bodies, a player's body and what it keeps, kill statistics, first kills, "
           "priests and shopkeepers")
 {

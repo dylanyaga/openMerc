@@ -5,6 +5,8 @@
   the left but only 9 down and to the right. And its "You affected 8 of 9 creatures" count
   no longer includes you: frighten all 8 around you and it says 8 of 8. Its two effects
   are now called Warcry Stun (was War-Stun) and Warcry Fear (was just Warcry).
+* A soulstone used on a weapon can now raise its weapon value. Before, it only ever checked
+  whether the stone itself was a weapon, so no weapon ever got that bonus.
 * Evil NPCs looting graves hold their two-handed weapons properly: one that picks up a
   two-handed weapon better than its sword puts its torch away too, and one already holding
   a two-handed weapon leaves torches in the grave.

@@ -337,5 +337,28 @@ TEST_CASE("crafting: soulstones with everything that goes into one")
             k.fold_item(stone);
         }
     }
-    CHECK(k.d.h == 8656452888756786097ULL);
+    CHECK(k.d.h == 10529103460020999152ULL);
+}
+
+TEST_CASE("crafting: a soulstone may add weapon value to a weapon, never to armor")
+{
+    Crafting k;
+    for (int eq : {IT_BRONZE_SWORD, IT_BRONZE_ARMOR}) {
+        bool more_weapon = false;
+        for (int roll = 0; roll < 300 && !more_weapon; roll++) {
+            k.clear();
+            Item stone = Crafting::make(IT_SOULSTONE, 1); /* rank 1: one roll, strength 0 or 1 */
+            SoulstoneData(stone).set_rank(4);             /* a few rolls */
+            stone->carried = litan;
+            world.chars[litan].item[0] = stone.nr();
+            Item held = Crafting::make(eq);
+            held->carried = litan;
+            world.chars[litan].citem = held.nr();
+            int before = world.items[held.nr()].weapon[0];
+            REQUIRE(item_kind(IDR_SOULSTONE).use(Character(litan), stone) == 1);
+            more_weapon = world.items[held.nr()].weapon[0] > before;
+        }
+        INFO("equipment ", eq);
+        CHECK(more_weapon == (eq == IT_BRONZE_SWORD));
+    }
 }

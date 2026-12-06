@@ -57,7 +57,7 @@ static void soultrans_equipment(Character cn, int in, int in2)
         stren = RANDOM(rank + 1);
         rank -= stren;
 
-        if (Item(in)->flags & IF_WEAPON) {
+        if (Item(in2)->flags & IF_WEAPON) {
             ran = RANDOM(27);
         } else {
             ran = RANDOM(26);

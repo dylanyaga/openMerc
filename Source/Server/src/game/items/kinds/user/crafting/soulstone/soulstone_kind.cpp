@@ -176,37 +176,15 @@ static void soultrans_equipment(Character cn, int in, int in2)
     }
 }
 
-int SoulstoneKind::use_by(Character c, Item it) const
+int SoulstoneKind::craft(Character c, Item it, Item held) const
 {
     int cn = c.nr();
     int in = it.nr();
-    int in2, rank;
-
-    if (!Character(cn).sane()) {
-        return 0;
-    }
-    if (!Item(in).sane()) {
-        return 0;
-    }
-
-    if (!(in2 = Character(cn)->citem) || (in2 & 0x80000000)) {
-        Character(cn).log(1,
-                          "Try using something with the soulstone. That is, click on the stone with an item under your "
-                          "cursor.\n");
-        return 0;
-    }
-
-    if (!Item(in2).sane()) {
-        return 0;
-    }
-
-    if (it->carried == 0) {
-        c.log(0, "Too difficult to do on the ground.\n");
-        return 0;
-    }
+    int in2 = held.nr();
+    int rank;
 
     /* the names, for the log line after it worked: either item may be gone by then */
-    std::string held = Item(in2)->name, stone = Item(in)->name;
+    std::string held_name = Item(in2)->name, stone_name = Item(in)->name;
 
     if (Item(in2)->driver == IDR_SOULSTONE) {
         SoulstoneData(Item(in)).set_exp(SoulstoneData(Item(in)).exp() + (RANDOM(SoulstoneData(Item(in2)).exp() + 1)));
@@ -220,7 +198,7 @@ int SoulstoneKind::use_by(Character c, Item it) const
 
         souldestroy(Character(cn), in2);
 
-        chlog(cn, "Added %s to %s", held.c_str(), stone.c_str());
+        chlog(cn, "Added %s to %s", held_name.c_str(), stone_name.c_str());
         return 1;
     }
 
@@ -324,6 +302,13 @@ int SoulstoneKind::use_by(Character c, Item it) const
         return 0;
     }
 
-    chlog(cn, "Added %s to %s", held.c_str(), stone.c_str());
+    chlog(cn, "Added %s to %s", held_name.c_str(), stone_name.c_str());
     return 1;
+}
+
+/* nothing (or money) in the hand */
+int SoulstoneKind::alone(Character c, Item) const
+{
+    c.log(1, "Try using something with the soulstone. That is, click on the stone with an item under your cursor.\n");
+    return 0;
 }

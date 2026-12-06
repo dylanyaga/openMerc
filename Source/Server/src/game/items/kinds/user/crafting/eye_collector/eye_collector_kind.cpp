@@ -10,19 +10,9 @@
 #include "game/items/item_data.h"
 #include "app/game_log.h"
 
-int EyeCollectorKind::use_by(Character c, Item it) const
+int EyeCollectorKind::craft(Character c, Item it, Item eye) const
 {
-    int in2, n;
-    if ((in2 = c->citem) == 0 || (in2 & 0x80000000)) {
-        c.log(0, "What do you want to do with it?\n");
-        return 0;
-    }
-    Item eye(in2);
-
-    if (it->carried == 0) {
-        c.log(0, "Too difficult to do on the ground.\n");
-        return 0;
-    }
+    int n;
 
     for (n = 0; n < 9; n++) {
         if (it.data(n) && it.data(n) == eye->temp) {

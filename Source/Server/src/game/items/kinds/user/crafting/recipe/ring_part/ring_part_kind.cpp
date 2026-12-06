@@ -10,29 +10,11 @@
 #include "game/items/item_data.h"
 #include "app/game_log.h"
 
-int RingPartKind::use_by(Character c, Item it) const
+int RingPartKind::result(Character c, Item it, Item gem) const
 {
-    int t1, t2, r;
+    int t1 = it->temp, t2 = gem->temp, r;
 
-    if (it->carried == 0) {
-        c.log(0, "Too difficult to do on the ground.\n");
-        return 0;
-    }
-
-    t1 = it->temp;
-
-    Item gem = c.held_item(); /* none for money in the hand (it was read as an item number: a crash) */
-    if (!gem) {
-        t2 = 0;
-    } else {
-        t2 = gem->temp;
-    }
-
-    if (t1 == IT_GOLD_PIECE && t2 == 0) {
-        r = IT_GOLDEN_RING;
-    } else if (t1 == IT_SILVER_PIECE && t2 == 0) {
-        r = IT_SILVER_RING;
-    } else if (t1 == IT_GOLDEN_RING) // plain golden ring
+    if (t1 == IT_GOLDEN_RING) // plain golden ring
     {
         switch (t2) {
         case IT_SMALL_RUBY:
@@ -115,23 +97,29 @@ int RingPartKind::use_by(Character c, Item it) const
         return 0;
     }
 
-    if (gem) {
-        chlog(c.nr(), "Added %s to %s", gem->name, it->name);
+    return r;
+}
+
+/* nothing (or money) in the hand: a piece of gold or silver turns into a
+   plain ring */
+int RingPartKind::alone(Character c, Item it) const
+{
+    int r;
+
+    if (on_ground(c, it)) {
+        return 0;
+    }
+
+    if (it->temp == IT_GOLD_PIECE) {
+        r = IT_GOLDEN_RING;
+    } else if (it->temp == IT_SILVER_PIECE) {
+        r = IT_SILVER_RING;
     } else {
-        chlog(c.nr(), "Polished %s", it->name);
+        return 0;
     }
 
-    if (gem) {
-        c->citem = 0;
-        gem->used = USE_EMPTY;
-    }
-
-    c.release(it);
-    it->used = USE_EMPTY;
-
-    Item made = Item::create(r);
-    made->flags |= IF_UPDATE;
-    c.take(made);
+    chlog(c.nr(), "Polished %s", it->name);
+    make(c, it, Item(), r);
 
     return 1;
 }

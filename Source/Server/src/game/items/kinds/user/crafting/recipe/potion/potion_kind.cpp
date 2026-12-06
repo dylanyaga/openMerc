@@ -7,22 +7,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "app/game_log.h"
 
-int PotionKind::use_by(Character c, Item it) const
+int PotionKind::result(Character c, Item it, Item herb) const
 {
-    int in2, in3 = 0;
-    if ((in2 = c->citem) == 0 || (in2 & 0x80000000)) {
-        c.log(0, "What do you want to do with it?\n");
-        return 0;
-    }
-
-    if (it->carried == 0) {
-        c.log(0, "Too difficult to do on the ground.\n");
-        return 0;
-    }
-
-    Item herb(in2);
+    int in3 = 0;
 
     if (it->temp == IT_FLASK) // empty OK
     {
@@ -471,17 +459,5 @@ int PotionKind::use_by(Character c, Item it) const
         return 0;
     }
 
-    chlog(c.nr(), "Added %s to %s", herb->name, it->name);
-
-    herb->used = USE_EMPTY;
-    c->citem = 0;
-
-    c.release(it);
-    it->used = USE_EMPTY;
-
-    Item potion = Item::create(in3);
-    potion->flags |= IF_UPDATE;
-    c.take(potion);
-
-    return 1;
+    return in3;
 }

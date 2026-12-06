@@ -8,27 +8,10 @@
 #include <stdlib.h>
 #include <string.h>
 #include "game/items/item_data.h"
-#include "app/game_log.h"
 
-int AmuletPartKind::use_by(Character c, Item it) const
+int AmuletPartKind::result(Character c, Item it, Item part) const
 {
-    int t1, t2, in2, r;
-
-    t1 = it->temp;
-
-    in2 = c->citem;
-    Item part(in2);
-    if (!in2 || (in2 & 0x80000000)) {
-        c.log(1, "Nothing happens.\n");
-        return 0;
-    }
-
-    if (it->carried == 0) {
-        c.log(0, "Too difficult to do on the ground.\n");
-        return 0;
-    }
-
-    t2 = part->temp;
+    int t1 = it->temp, t2 = part->temp, r;
 
     if (t1 == IT_AMULETPART1 && t2 == IT_AMULETPART2) {
         r = IT_AMULETPART12;
@@ -59,17 +42,12 @@ int AmuletPartKind::use_by(Character c, Item it) const
         return 0;
     }
 
-    chlog(c.nr(), "Added %s to %s", part->name, it->name);
+    return r;
+}
 
-    c->citem = 0;
-    part->used = USE_EMPTY;
-
-    c.release(it);
-    it->used = USE_EMPTY;
-
-    Item made = Item::create(r);
-    made->flags |= IF_UPDATE;
-    c.take(made);
-
-    return 1;
+/* nothing (or money) in the hand */
+int AmuletPartKind::alone(Character c, Item) const
+{
+    c.log(1, "Nothing happens.\n");
+    return 0;
 }

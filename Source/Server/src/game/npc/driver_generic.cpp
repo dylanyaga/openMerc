@@ -362,7 +362,9 @@ static void follow_idle(Character c)
         ;
     } else {
         prof = game().profiler.start();
-        npc_brain(c).low(c);
+        if (Npc npc = c.as_npc()) { /* bodies don't act: always one */
+            npc_brain(npc).low(npc);
+        }
         game().profiler.stop(27, prof);
     }
 }
@@ -406,7 +408,9 @@ void Character::follow_orders() const
 
     if (!Character(cn).has(CF_PLAYER | CF_USURP)) {
         prof = game().profiler.start();
-        npc_brain(Character(cn)).high(Character(cn));
+        if (Npc npc = Character(cn).as_npc()) { /* bodies don't act: always one */
+            npc_brain(npc).high(npc);
+        }
         game().profiler.stop(39, prof);
     }
 

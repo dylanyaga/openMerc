@@ -126,7 +126,7 @@ void Character::notify(int type, int dat1, int dat2, int dat3, int dat4) const
     }
     // players have no brain; a dead NPC's corpse (on its tile during the death mist) reacts to nothing
     if (!(rec().flags & (CF_PLAYER | CF_USURP | CF_BODY))) {
-        if (npc_brain(*this).msg(*this, type, dat1, dat2, dat3, dat4)) {
+        if (Npc npc = as_npc(); npc && npc_brain(npc).msg(npc, type, dat1, dat2, dat3, dat4)) {
             return;
         }
     }

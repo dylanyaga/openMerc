@@ -1175,7 +1175,7 @@ TEST_CASE("characterize: the generic brain's high driver, branch by branch")
                 if (world.chars[cn].used != USE_ACTIVE) {
                     break;
                 }
-                d.add(npc_brain(0).high(Character(cn)));
+                d.add(npc_brain(0).high(Character(cn).as_npc()));
                 fold_probe(d, who, x, y, l);
                 fold_item(d, held);
                 fold_item(d, last);
@@ -1193,7 +1193,7 @@ TEST_CASE("characterize: the generic brain's high driver, branch by branch")
             world.chars[litan].data[CHD_COMPANION] = k % 3 == 1 ? 0 : gc.nr();
             gc->data[NPD_NOSEEMASTER] = world.globals->ticker + r.range(-30, 30);
             gc->data[NPD_DIEAT] = k % 4 == 3 ? world.globals->ticker + 100 : 0;
-            d.add(npc_brain(0).high(gc));
+            d.add(npc_brain(0).high(gc.as_npc()));
             fold_probe(d, {gc.nr(), litan}, 302 + 6 * k, 320, l);
             world.chars[litan].data[CHD_COMPANION] = 0;
         }
@@ -1257,7 +1257,7 @@ TEST_CASE("characterize: the generic brain's low driver, branch by branch")
                 if (world.chars[cn].used != USE_ACTIVE) {
                     break;
                 }
-                npc_brain(0).low(Character(cn));
+                npc_brain(0).low(Character(cn).as_npc());
                 fold_probe(d, who, x, y, l);
                 if (target == 10) { /* where Shiva's summons appear */
                     for (int m = 445 + 336 * MAPX; m < 460 + 355 * MAPX; m++) {
@@ -1496,8 +1496,8 @@ TEST_CASE("characterize: Grolmy, the city attackers, Malte and the shops, state 
                 c.citem = 0;
             }
             int x = c.x, y = c.y;
-            d.add(npc_brain(Character(cn)).high(Character(cn)));
-            npc_brain(Character(cn)).low(Character(cn));
+            d.add(npc_brain(Character(cn)).high(Character(cn).as_npc()));
+            npc_brain(Character(cn)).low(Character(cn).as_npc());
             fold_probe(d, who, x, y, l);
         }
 
@@ -1549,11 +1549,11 @@ TEST_CASE("characterize: Grolmy, the city attackers, Malte and the shops, state 
                 who.push_back(co);
             }
             int x = c.x, y = c.y;
-            d.add(npc_brain(Character(cn)).high(Character(cn)));
+            d.add(npc_brain(Character(cn)).high(Character(cn).as_npc()));
             fold_probe(d, who, x, y, l);
             for (int k = 0; k < 3; k++) {
                 c.goto_x = 0;
-                npc_brain(Character(cn)).low(Character(cn));
+                npc_brain(Character(cn)).low(Character(cn).as_npc());
                 fold_probe(d, who, x, y, l);
             }
             c.attack_cn = 0;
@@ -1578,7 +1578,7 @@ TEST_CASE("characterize: Grolmy, the city attackers, Malte and the shops, state 
                 if (m->used != USE_ACTIVE) {
                     break;
                 }
-                npc_brain(Character(m.nr())).low(Character(m.nr()));
+                npc_brain(Character(m.nr())).low(Character(m.nr()).as_npc());
                 fold_probe(d, {m.nr(), litan}, x, y, l);
                 world.globals->ticker += r.range(0, TICKS * 10);
             }
@@ -1876,7 +1876,7 @@ TEST_CASE("characterize: the generic brain's message handlers, case by case")
             if (co != litan) {
                 who.push_back(litan);
             }
-            d.add(npc_brain(0).msg(Character(cn), type, dat1, dat2, dat3, dat4));
+            d.add(npc_brain(0).msg(Character(cn).as_npc(), type, dat1, dat2, dat3, dat4));
             fold_probe(d, who, c.x, c.y, l);
             if (to_player) {
                 drop_uniques(co);
@@ -2031,7 +2031,7 @@ TEST_CASE("characterize: the fight steps at their edges, the attackers' script a
                 who.push_back(co);
             }
             int x = c.x, y = c.y;
-            d.add(npc_brain(Character(cn)).high(Character(cn)));
+            d.add(npc_brain(Character(cn)).high(Character(cn).as_npc()));
             fold_probe(d, who, x, y, l);
             c.attack_cn = 0;
         }
@@ -2065,7 +2065,7 @@ TEST_CASE("characterize: the fight steps at their edges, the attackers' script a
             }
             for (int k = 0; k < 14; k++) {
                 c.goto_x = 0;
-                npc_brain(Character(cn)).low(Character(cn));
+                npc_brain(Character(cn)).low(Character(cn).as_npc());
                 d.add(c.data[CA_STATE]);
                 d.add(c.data[CA_FAILEDMOVES]);
                 d.add(c.goto_x);
@@ -2101,9 +2101,9 @@ TEST_CASE("characterize: the fight steps at their edges, the attackers' script a
             c.goto_x = 77;
             world.chars[other].data[CHD_GROUP] = r.next(4) ? c.data[CHD_GROUP] + 1 : c.data[CHD_GROUP];
             if (is_malte) {
-                d.add(npc_brain(Character(cn)).on_got_hit(Character(cn), Character(other), 5));
+                d.add(npc_brain(Character(cn)).on_got_hit(Character(cn).as_npc(), Character(other), 5));
             } else {
-                d.add(npc_brain(Character(cn)).on_see(Character(cn), Character(other)));
+                d.add(npc_brain(Character(cn)).on_see(Character(cn).as_npc(), Character(other)));
             }
             d.add(c.attack_cn == other);
             d.add(c.attack_cn == target);

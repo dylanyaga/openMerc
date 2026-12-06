@@ -19,65 +19,65 @@ class RecordingBrain final : public NpcBrain {
   public:
     mutable std::string got;
 
-    int high(Character) const override
+    int high(Npc) const override
     {
         return 0;
     }
-    void low(Character) const override
+    void low(Npc) const override
     {}
-    int on_got_hit(Character npc, Character attacker, int damage) const override
+    int on_got_hit(Npc npc, Character attacker, int damage) const override
     {
         return note("got_hit", npc, attacker.nr(), damage);
     }
-    int on_got_miss(Character npc, Character attacker) const override
+    int on_got_miss(Npc npc, Character attacker) const override
     {
         return note("got_miss", npc, attacker.nr());
     }
-    int on_did_hit(Character npc, Character victim, int damage) const override
+    int on_did_hit(Npc npc, Character victim, int damage) const override
     {
         return note("did_hit", npc, victim.nr(), damage);
     }
-    int on_did_miss(Character npc, Character victim) const override
+    int on_did_miss(Npc npc, Character victim) const override
     {
         return note("did_miss", npc, victim.nr());
     }
-    int on_did_kill(Character npc, Character victim) const override
+    int on_did_kill(Npc npc, Character victim) const override
     {
         return note("did_kill", npc, victim.nr());
     }
-    int on_got_exp(Character npc, int exp) const override
+    int on_got_exp(Npc npc, int exp) const override
     {
         return note("got_exp", npc, exp);
     }
-    int on_see_kill(Character npc, Character killer, Character victim) const override
+    int on_see_kill(Npc npc, Character killer, Character victim) const override
     {
         return note("see_kill", npc, killer.nr(), victim.nr());
     }
-    int on_see_hit(Character npc, Character attacker, Character victim) const override
+    int on_see_hit(Npc npc, Character attacker, Character victim) const override
     {
         return note("see_hit", npc, attacker.nr(), victim.nr());
     }
-    int on_see_miss(Character npc, Character attacker, Character victim) const override
+    int on_see_miss(Npc npc, Character attacker, Character victim) const override
     {
         return note("see_miss", npc, attacker.nr(), victim.nr());
     }
-    int on_give(Character npc, Character giver, int in, int money) const override
+    int on_give(Npc npc, Character giver, int in, int money) const override
     {
         return note("give", npc, giver.nr(), in, money);
     }
-    int on_see(Character npc, Character other) const override
+    int on_see(Npc npc, Character other) const override
     {
         return note("see", npc, other.nr());
     }
-    int on_died(Character npc, Character killer) const override
+    int on_died(Npc npc, Character killer) const override
     {
         return note("died", npc, killer.nr());
     }
-    int on_shout(Character npc, Character shouter, int code, int x, int y) const override
+    int on_shout(Npc npc, Character shouter, int code, int x, int y) const override
     {
         return note("shout", npc, shouter.nr(), code, x, y);
     }
-    int on_hit_me(Character npc, Character other) const override
+    int on_hit_me(Npc npc, Character other) const override
     {
         return note("hit_me", npc, other.nr());
     }
@@ -94,11 +94,11 @@ class RecordingBrain final : public NpcBrain {
 /* overrides nothing: every handler is the default */
 class QuietBrain final : public NpcBrain {
   public:
-    int high(Character) const override
+    int high(Npc) const override
     {
         return 0;
     }
-    void low(Character) const override
+    void low(Npc) const override
     {}
 };
 
@@ -108,7 +108,8 @@ TEST_CASE("npc notices: each NT_ message reaches its handler with its data")
 {
     OpenWorld w;
     RecordingBrain b;
-    Character npc(first_npc());
+    Npc npc = Character(first_npc()).as_npc();
+    REQUIRE(npc);
     const std::string n = std::to_string(npc.nr());
     struct {
         int type, d1, d2, d3, d4;
@@ -141,7 +142,8 @@ TEST_CASE("npc notices: the default handlers do nothing; an unknown type is logg
 {
     OpenWorld w;
     QuietBrain q;
-    Character npc(first_npc());
+    Npc npc = Character(first_npc()).as_npc();
+    REQUIRE(npc);
 
     for (int type : {NT_GOTHIT, NT_GOTMISS, NT_DIDHIT, NT_DIDMISS, NT_DIDKILL, NT_GOTEXP, NT_SEEKILL, NT_SEEHIT,
                      NT_SEEMISS, NT_GIVE, NT_SEE, NT_DIED, NT_SHOUT, NT_HITME}) {

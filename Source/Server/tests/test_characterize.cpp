@@ -632,7 +632,7 @@ TEST_CASE("rules: lab 9's riddlers: riddles, answers, attempts and the time limi
                 break;
             case 2: /* too slow */
                 for (int t = 0; t < RIDDLE_TIMEOUT + 2; t++) {
-                    npc_brain(Character(riddler)).high(Character(riddler));
+                    npc_brain(Character(riddler)).high(Character(riddler).as_npc());
                     if (t > RIDDLE_TIMEOUT - 3) {
                         fold_player(pl);
                     }

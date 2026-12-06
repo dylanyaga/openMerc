@@ -12,16 +12,16 @@ namespace {
 /* an NPD_SPECIAL number nobody knows: logged, nothing done */
 class UnknownBrain final : public NpcBrain {
   public:
-    int high(Character npc) const override
+    int high(Npc npc) const override
     {
         chlog(npc.nr(), "unknown special driver %d", npc->data[NPD_SPECIAL]);
         return 0;
     }
-    void low(Character npc) const override
+    void low(Npc npc) const override
     {
         chlog(npc.nr(), "unknown special driver %d", npc->data[NPD_SPECIAL]);
     }
-    int msg(Character npc, int, int, int, int, int) const override
+    int msg(Npc npc, int, int, int, int, int) const override
     {
         chlog(npc.nr(), "unknown special driver %d", npc->data[NPD_SPECIAL]);
         return 0;
@@ -58,7 +58,7 @@ static_assert(NSS_OUTPOSTGUARD == 1 && NSS_CITYGUARD == 3 && NSS_UNIQUEWARN == 5
 
 } // namespace
 
-int NpcBrain::msg(Character npc, int type, int dat1, int dat2, int dat3, int dat4) const
+int NpcBrain::msg(Npc npc, int type, int dat1, int dat2, int dat3, int dat4) const
 {
     switch (type) {
     case NT_GOTHIT:
@@ -95,59 +95,59 @@ int NpcBrain::msg(Character npc, int type, int dat1, int dat2, int dat3, int dat
     }
 }
 
-int NpcBrain::on_got_hit(Character, Character, int) const
+int NpcBrain::on_got_hit(Npc, Character, int) const
 {
     return 0;
 }
-int NpcBrain::on_got_miss(Character, Character) const
+int NpcBrain::on_got_miss(Npc, Character) const
 {
     return 0;
 }
-int NpcBrain::on_did_hit(Character, Character, int) const
+int NpcBrain::on_did_hit(Npc, Character, int) const
 {
     return 0;
 }
-int NpcBrain::on_did_miss(Character, Character) const
+int NpcBrain::on_did_miss(Npc, Character) const
 {
     return 0;
 }
-int NpcBrain::on_did_kill(Character, Character) const
+int NpcBrain::on_did_kill(Npc, Character) const
 {
     return 0;
 }
-int NpcBrain::on_got_exp(Character, int) const
+int NpcBrain::on_got_exp(Npc, int) const
 {
     return 0;
 }
-int NpcBrain::on_see_kill(Character, Character, Character) const
+int NpcBrain::on_see_kill(Npc, Character, Character) const
 {
     return 0;
 }
-int NpcBrain::on_see_hit(Character, Character, Character) const
+int NpcBrain::on_see_hit(Npc, Character, Character) const
 {
     return 0;
 }
-int NpcBrain::on_see_miss(Character, Character, Character) const
+int NpcBrain::on_see_miss(Npc, Character, Character) const
 {
     return 0;
 }
-int NpcBrain::on_give(Character, Character, int, int) const
+int NpcBrain::on_give(Npc, Character, int, int) const
 {
     return 0;
 }
-int NpcBrain::on_see(Character, Character) const
+int NpcBrain::on_see(Npc, Character) const
 {
     return 0;
 }
-int NpcBrain::on_died(Character, Character) const
+int NpcBrain::on_died(Npc, Character) const
 {
     return 0;
 }
-int NpcBrain::on_shout(Character, Character, int, int, int) const
+int NpcBrain::on_shout(Npc, Character, int, int, int) const
 {
     return 0;
 }
-int NpcBrain::on_hit_me(Character, Character) const
+int NpcBrain::on_hit_me(Npc, Character) const
 {
     return 0;
 }
@@ -173,7 +173,7 @@ const NpcSight *npc_sight(int nr)
     return sights[nr];
 }
 
-int BrainBase::heal_self(Character npc)
+int BrainBase::heal_self(Npc npc)
 {
     // heal us if we're hurt
     if (npc->a_hp < npc->hp[ST_TOTAL] * 600) {
@@ -185,7 +185,7 @@ int BrainBase::heal_self(Character npc)
     return 0;
 }
 
-int BrainBase::spells_on_self(Character npc)
+int BrainBase::spells_on_self(Npc npc)
 {
     // generic spell management
     if (npc->a_mana > npc->mana[ST_TOTAL] * 850 && npc->skill[SK_MEDIT][ST_BARE]) {
@@ -209,7 +209,7 @@ int BrainBase::spells_on_self(Character npc)
     return 0;
 }
 
-int BrainBase::fight_spells(Character npc, Character co)
+int BrainBase::fight_spells(Npc npc, Character co)
 {
     if (co && globals()->ticker > npc.data(NPD_STUNTIME) && npc.try_spell(co, SK_STUN)) {
         npc.set_data(NPD_STUNTIME, globals()->ticker + npc->skill[SK_STUN][ST_TOTAL] + 18 * 8);
@@ -248,7 +248,7 @@ int BrainBase::fight_spells(Character npc, Character co)
     return 0;
 }
 
-void BrainBase::take_closer_enemy(Character npc, Character co)
+void BrainBase::take_closer_enemy(Npc npc, Character co)
 {
     Character target(npc->attack_cn);
 
@@ -260,7 +260,7 @@ void BrainBase::take_closer_enemy(Character npc, Character co)
     }
 }
 
-void ScriptedBrain::low(Character npc) const
+void ScriptedBrain::low(Npc npc) const
 {
     if (!ready(npc)) {
         return;

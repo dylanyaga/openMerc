@@ -33,19 +33,19 @@
 
 // data[50] to data[70] are safe to use:
 
-int MalteBrain::on_got_hit(Character npc, Character attacker, int) const
+int MalteBrain::on_got_hit(Npc npc, Character attacker, int) const
 {
     take_closer_enemy(npc, attacker);
     return 1;
 }
 
-int MalteBrain::on_got_miss(Character npc, Character attacker) const
+int MalteBrain::on_got_miss(Npc npc, Character attacker) const
 {
     take_closer_enemy(npc, attacker);
     return 1;
 }
 
-int MalteBrain::high(Character) const
+int MalteBrain::high(Npc) const
 {
     return 0;
 }
@@ -56,23 +56,23 @@ static void malte_wait(Character malte, int seconds)
     MalteData(malte).set_timer(globals()->ticker + TICKS * seconds);
 }
 
-bool MalteBrain::ready(Character npc) const
+bool MalteBrain::ready(Npc npc) const
 {
     return globals()->ticker >= MalteData(npc).timer();
 }
 
-int MalteBrain::state(Character npc) const
+int MalteBrain::state(Npc npc) const
 {
     return MalteData(npc).state();
 }
 
-void MalteBrain::set_state(Character npc, int state) const
+void MalteBrain::set_state(Npc npc, int state) const
 {
     MalteData(npc).set_state(state);
 }
 
 /* after being freed, Malte thanks his saver, hands over a coin part and recalls */
-bool MalteBrain::step(Character npc, int state) const
+bool MalteBrain::step(Npc npc, int state) const
 {
     Character malte = npc;
     Character saver(MalteData(malte).saver());

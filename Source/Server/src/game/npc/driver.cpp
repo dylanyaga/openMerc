@@ -245,7 +245,7 @@ void Character::say_text(int n, char *name) const
 // *         Message Handlers            *
 // ***************************************
 
-int GenericBrain::gotattack(Character npc, Character attacker, int dam)
+int GenericBrain::gotattack(Npc npc, Character attacker, int dam)
 {
     npc.set_data(NPD_NOSLEEP, minutes(1));
 
@@ -316,7 +316,7 @@ int GenericBrain::gotattack(Character npc, Character attacker, int dam)
     return 1;
 }
 
-int GenericBrain::on_got_hit(Character npc, Character attacker, int dam) const
+int GenericBrain::on_got_hit(Npc npc, Character attacker, int dam) const
 {
     if (gotattack(npc, attacker, dam)) {
         return 1;
@@ -325,7 +325,7 @@ int GenericBrain::on_got_hit(Character npc, Character attacker, int dam) const
     return 0;
 }
 
-int GenericBrain::on_got_miss(Character npc, Character attacker) const
+int GenericBrain::on_got_miss(Npc npc, Character attacker) const
 {
     if (gotattack(npc, attacker, 0)) {
         return 1;
@@ -333,7 +333,7 @@ int GenericBrain::on_got_miss(Character npc, Character attacker) const
     return 0;
 }
 
-int GenericBrain::killed(Character npc, Character killer, Character victim)
+int GenericBrain::killed(Npc npc, Character killer, Character victim)
 {
     int n, idx;
 
@@ -359,7 +359,7 @@ int GenericBrain::killed(Character npc, Character killer, Character victim)
     return 0;
 }
 
-int GenericBrain::on_did_kill(Character npc, Character victim) const
+int GenericBrain::on_did_kill(Npc npc, Character victim) const
 {
     if (killed(npc, npc, victim)) {
         return 1;
@@ -368,7 +368,7 @@ int GenericBrain::on_did_kill(Character npc, Character victim) const
     return 0;
 }
 
-int GenericBrain::on_see_kill(Character npc, Character killer, Character victim) const
+int GenericBrain::on_see_kill(Npc npc, Character killer, Character victim) const
 {
     if (killed(npc, killer, victim)) {
         return 1;
@@ -377,7 +377,7 @@ int GenericBrain::on_see_kill(Character npc, Character killer, Character victim)
     return 0;
 }
 
-int GenericBrain::seeattack(Character npc, Character attacker, Character victim)
+int GenericBrain::seeattack(Npc npc, Character attacker, Character victim)
 {
     int diff, ret, c2, c3;
 
@@ -513,7 +513,7 @@ int GenericBrain::seeattack(Character npc, Character attacker, Character victim)
     return 0;
 }
 
-int GenericBrain::seefight(Character npc, Character attacker, Character victim) const
+int GenericBrain::seefight(Npc npc, Character attacker, Character victim) const
 {
     if (seeattack(npc, attacker, victim)) {
         return 1;
@@ -528,17 +528,17 @@ int GenericBrain::seefight(Character npc, Character attacker, Character victim) 
     return 0;
 }
 
-int GenericBrain::on_see_hit(Character npc, Character attacker, Character victim) const
+int GenericBrain::on_see_hit(Npc npc, Character attacker, Character victim) const
 {
     return seefight(npc, attacker, victim);
 }
 
-int GenericBrain::on_see_miss(Character npc, Character attacker, Character victim) const
+int GenericBrain::on_see_miss(Npc npc, Character attacker, Character victim) const
 {
     return seefight(npc, attacker, victim);
 }
 
-int GenericBrain::on_give(Character npc, Character giver, int in, int money) const
+int GenericBrain::on_give(Npc npc, Character giver, int in, int money) const
 {
     int nr, ar;
 
@@ -647,7 +647,7 @@ int GenericBrain::on_give(Character npc, Character giver, int in, int money) con
     return 0;
 }
 
-int CityGuardSight::see(Character npc, Character other) const
+int CityGuardSight::see(Npc npc, Character other) const
 {
     int flag = city;
 
@@ -746,7 +746,7 @@ int Character::count_uniques() const
     return cnt;
 }
 
-int GenericBrain::on_see(Character npc, Character other) const
+int GenericBrain::on_see(Npc npc, Character other) const
 {
     int n, idx, indoor1, indoor2;
     int x1, x2, y1, y2, dist, ret, cnt;
@@ -909,7 +909,7 @@ int GenericBrain::on_see(Character npc, Character other) const
     return 0;
 }
 
-int GenericBrain::on_died(Character npc, Character killer) const
+int GenericBrain::on_died(Npc npc, Character killer) const
 {
     if (npc.data(NPD_DEATHTALK) && killer.nr()) {
         if (RANDOM(100) < npc.data(NPD_DEATHTALK)) {
@@ -920,7 +920,7 @@ int GenericBrain::on_died(Character npc, Character killer) const
     return 0;
 }
 
-int GenericBrain::on_shout(Character npc, Character shouter, int code, int x, int y) const
+int GenericBrain::on_shout(Npc npc, Character shouter, int code, int x, int y) const
 {
     if (npc.data(NPD_HELPCODE) &&
         npc.data(NPD_HELPCODE) == code) // someone called help. If it's our code, we come to the rescue
@@ -940,7 +940,7 @@ int GenericBrain::on_shout(Character npc, Character shouter, int code, int x, in
     return 0;
 }
 
-int GenericBrain::on_hit_me(Character npc, Character other) const
+int GenericBrain::on_hit_me(Npc npc, Character other) const
 {
     if (!npc.sees(other)) {
         return 1;
@@ -1102,7 +1102,7 @@ int GenericBrain::can_spell(Character caster, Character target, int spell)
     return 1;
 }
 
-int GenericBrain::quaff_potion(Character npc, int itemp, int stemp)
+int GenericBrain::quaff_potion(Npc npc, int itemp, int stemp)
 {
     int n, in;
 
@@ -1136,7 +1136,7 @@ void Character::die_as_companion() const
 }
 
 /* a panic (attacked by someone invisible) ends */
-void GenericBrain::end_panic(Character npc)
+void GenericBrain::end_panic(Npc npc)
 {
     // reset panic mode if expired
     if (npc.data(NPD_INVISATTACK) < globals()->ticker) {
@@ -1145,7 +1145,7 @@ void GenericBrain::end_panic(Character npc)
 }
 
 /* a summoned NPC (NPD_DIEAT) vanishes at its time */
-int GenericBrain::self_destruct(Character npc)
+int GenericBrain::self_destruct(Npc npc)
 {
     // self destruct
     if (npc.data(NPD_DIEAT)) {
@@ -1169,7 +1169,7 @@ int GenericBrain::self_destruct(Character npc)
 }
 
 /* a ghost companion dies with a wrong master, or when its master neglects it */
-int GenericBrain::companion_timeout(Character npc)
+int GenericBrain::companion_timeout(Npc npc)
 {
     int co;
 
@@ -1195,7 +1195,7 @@ int GenericBrain::companion_timeout(Character npc)
 
 /* heal ourselves when hurt */
 /* a garbage collector donates or destroys what it picked up */
-void GenericBrain::dispose_garbage(Character npc)
+void GenericBrain::dispose_garbage(Npc npc)
 {
     int in;
 
@@ -1229,7 +1229,7 @@ void GenericBrain::dispose_garbage(Character npc)
 
 /* with mana to spare, keep our own spells up */
 /* walk, run or sprint by how important the job is */
-void GenericBrain::set_pace(Character npc)
+void GenericBrain::set_pace(Npc npc)
 {
     // generic endurance management
     if (npc.data(NPD_JOBPRIO) > 1 && npc->a_end > 10000) {
@@ -1249,7 +1249,7 @@ void GenericBrain::set_pace(Character npc)
 }
 
 /* light up the dark */
-int GenericBrain::make_light(Character npc)
+int GenericBrain::make_light(Npc npc)
 {
     // create light
     if (npc.data(NPD_MAKELIGHT) > npc.data(NPD_JOBPRIO) && Tile::at(npc->x, npc->y).daylight() < 20 &&
@@ -1263,7 +1263,7 @@ int GenericBrain::make_light(Character npc)
 }
 
 /* heal our master */
-int GenericBrain::protect_master(Character npc)
+int GenericBrain::protect_master(Npc npc)
 {
     int co;
 
@@ -1281,7 +1281,7 @@ int GenericBrain::protect_master(Character npc)
 }
 
 /* help a friend under attack by magic */
-int GenericBrain::help_friend(Character npc)
+int GenericBrain::help_friend(Npc npc)
 {
     int co, cc;
 
@@ -1326,7 +1326,7 @@ int GenericBrain::help_friend(Character npc)
 }
 
 /* potions and spells in a fight */
-int GenericBrain::fight_magic(Character npc)
+int GenericBrain::fight_magic(Npc npc)
 {
     int co;
 
@@ -1355,7 +1355,7 @@ int GenericBrain::fight_magic(Character npc)
 }
 
 /* attacked by someone invisible: walk somewhere */
-int GenericBrain::panic_walk(Character npc)
+int GenericBrain::panic_walk(Npc npc)
 {
     // did we panic?
     if (npc.data(NPD_INVISATTACK) && !npc->attack_cn && !npc->goto_x) {
@@ -1368,7 +1368,7 @@ int GenericBrain::panic_walk(Character npc)
 }
 
 /* follow whom we protect */
-int GenericBrain::follow(Character npc)
+int GenericBrain::follow(Npc npc)
 {
     int co;
 
@@ -1386,7 +1386,7 @@ int GenericBrain::follow(Character npc)
 }
 
 /* lights to turn on or off by daylight, garbage to pick up, graves to put flowers on */
-int GenericBrain::look_around(Character npc)
+int GenericBrain::look_around(Npc npc)
 {
     int x, y, in, indoor1, indoor2, in2;
 
@@ -1472,7 +1472,7 @@ int GenericBrain::look_around(Character npc)
 
 /* every tick: the first step that chooses something to do ends the
    search (1); otherwise the low driver or the actions take over */
-int GenericBrain::high(Character npc) const
+int GenericBrain::high(Npc npc) const
 {
     end_panic(npc);
     if (self_destruct(npc)) {
@@ -1516,7 +1516,7 @@ int GenericBrain::high(Character npc) const
 // *        Low Prio Driver       *
 // ********************************
 
-int GenericBrain::relight_candle(Character npc, int in)
+int GenericBrain::relight_candle(Npc npc, int in)
 {
     Item candle(in);
     if (globals()->mdtime > 2000) {
@@ -1626,7 +1626,7 @@ int GenericBrain::fits_placement(int in, int n)
     return 1;
 }
 
-int GenericBrain::can_wear(Character npc, int in)
+int GenericBrain::can_wear(Npc npc, int in)
 {
     int m;
     Item item(in);
@@ -1682,7 +1682,7 @@ int GenericBrain::item_value(int in)
     return score;
 }
 
-int GenericBrain::want_item(Character npc, int in)
+int GenericBrain::want_item(Npc npc, int in)
 {
     if (npc->item[38]) {
         return 0; // hack: dont take more stuff if inventory is almost full
@@ -1705,7 +1705,7 @@ int GenericBrain::want_item(Character npc, int in)
     return 0;
 }
 
-int GenericBrain::equip_item(Character npc, int in)
+int GenericBrain::equip_item(Npc npc, int in)
 {
     int n;
 
@@ -1745,7 +1745,7 @@ int GenericBrain::equip_item(Character npc, int in)
     return 0;
 }
 
-int GenericBrain::loot_grave(Character npc, int in)
+int GenericBrain::loot_grave(Npc npc, int in)
 {
     int co;
 
@@ -1789,7 +1789,7 @@ int GenericBrain::loot_grave(Character npc, int in)
     return 0;
 }
 
-int GenericBrain::searched_grave(Character npc, int in)
+int GenericBrain::searched_grave(Npc npc, int in)
 {
     int n, seen;
 
@@ -1805,14 +1805,14 @@ int GenericBrain::searched_grave(Character npc, int in)
     return 0;
 }
 
-void GenericBrain::remember_grave(Character npc, int in)
+void GenericBrain::remember_grave(Npc npc, int in)
 {
     memmove(npc->text[9] + sizeof(int), npc->text[9], sizeof(npc->text[9]) - sizeof(int));
 
     memcpy(npc->text[9], &in, sizeof(in));
 }
 
-int GenericBrain::find_grave(Character npc)
+int GenericBrain::find_grave(Npc npc)
 {
     int x, y, in;
 
@@ -1837,7 +1837,7 @@ int GenericBrain::find_grave(Character npc)
 }
 
 /* frustration grows with failed actions, a success resets it */
-void GenericBrain::count_frustration(Character npc)
+void GenericBrain::count_frustration(Npc npc)
 {
     if (npc->last_action == ERR_SUCCESS) {
         npc.set_data(NPD_FRUST, 0); // reset frust with successful action
@@ -1847,7 +1847,7 @@ void GenericBrain::count_frustration(Character npc)
 }
 
 /* evil NPCs loot graves when the gods allow it */
-int GenericBrain::loot_graves(Character npc)
+int GenericBrain::loot_graves(Npc npc)
 {
     // are we supposed to loot graves?
     if (npc->alignment < 0 && (globals()->flags & GF_LOOTING) &&
@@ -1861,7 +1861,7 @@ int GenericBrain::loot_graves(Character npc)
 }
 
 /* go where someone shouted for help (our help code) */
-int GenericBrain::answer_shout(Character npc)
+int GenericBrain::answer_shout(Npc npc)
 {
     int m;
 
@@ -1878,7 +1878,7 @@ int GenericBrain::answer_shout(Character npc)
 }
 
 /* go where we last saw an enemy, for 30 seconds */
-int GenericBrain::seek_enemy(Character npc)
+int GenericBrain::seek_enemy(Npc npc)
 {
     int m;
 
@@ -1894,7 +1894,7 @@ int GenericBrain::seek_enemy(Character npc)
 }
 
 /* hurt: rest */
-int GenericBrain::rest_when_hurt(Character npc)
+int GenericBrain::rest_when_hurt(Npc npc)
 {
     if (npc->a_hp < npc->hp[ST_TOTAL] * 750) // we're hurt: rest
     {
@@ -1905,7 +1905,7 @@ int GenericBrain::rest_when_hurt(Character npc)
 }
 
 /* close our doors when nobody stands in or next to them */
-int GenericBrain::close_doors(Character npc)
+int GenericBrain::close_doors(Npc npc)
 {
     int n, m, in;
 
@@ -1932,7 +1932,7 @@ int GenericBrain::close_doors(Character npc)
 }
 
 /* keep our lights burning */
-int GenericBrain::light_lamps(Character npc)
+int GenericBrain::light_lamps(Npc npc)
 {
     int n, m, in;
 
@@ -1954,7 +1954,7 @@ int GenericBrain::light_lamps(Character npc)
 }
 
 /* walk from patrol stop to patrol stop, resting at each */
-int GenericBrain::patrol(Character npc)
+int GenericBrain::patrol(Npc npc)
 {
     int n, x, y, m;
 
@@ -2002,7 +2002,7 @@ int GenericBrain::patrol(Character npc)
 }
 
 /* walk about at random, maybe not too far from the resting position */
-int GenericBrain::random_walk(Character npc)
+int GenericBrain::random_walk(Npc npc)
 {
     int x, y, panic;
 
@@ -2082,7 +2082,7 @@ int GenericBrain::random_walk(Character npc)
 }
 
 /* go to our resting position and face its direction */
-int GenericBrain::go_to_rest(Character npc)
+int GenericBrain::go_to_rest(Npc npc)
 {
     int x, y, m;
 
@@ -2147,7 +2147,7 @@ int GenericBrain::go_to_rest(Character npc)
 }
 
 /* after five minutes, greet everyone again */
-void GenericBrain::forget_greetings(Character npc)
+void GenericBrain::forget_greetings(Npc npc)
 {
     int n;
 
@@ -2163,7 +2163,7 @@ void GenericBrain::forget_greetings(Character npc)
 }
 
 /* Shiva (NSS_SHIVA): with mana to spare and few of its monsters about, it relights a candle or summons a monster per unlit one */
-void GenericBrain::shiva_summons(Character npc)
+void GenericBrain::shiva_summons(Npc npc)
 {
     int n, m, in, co;
 
@@ -2262,7 +2262,7 @@ void GenericBrain::shiva_summons(Character npc)
 
 /* when the NPC has nothing to do: the first step that finds something
    ends the search */
-void GenericBrain::low(Character npc) const
+void GenericBrain::low(Npc npc) const
 {
     count_frustration(npc);
     if (loot_graves(npc)) {

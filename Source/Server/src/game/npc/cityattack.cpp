@@ -47,27 +47,27 @@ static int npc_cityattack_seeattack(Character cn, Character cc, Character co)
     return 1;
 }
 
-int CityAttackBrain::on_got_hit(Character npc, Character attacker, int) const
+int CityAttackBrain::on_got_hit(Npc npc, Character attacker, int) const
 {
     return npc_cityattack_gotattack(npc, attacker);
 }
 
-int CityAttackBrain::on_got_miss(Character npc, Character attacker) const
+int CityAttackBrain::on_got_miss(Npc npc, Character attacker) const
 {
     return npc_cityattack_gotattack(npc, attacker);
 }
 
-int CityAttackBrain::on_see_hit(Character npc, Character attacker, Character victim) const
+int CityAttackBrain::on_see_hit(Npc npc, Character attacker, Character victim) const
 {
     return npc_cityattack_seeattack(npc, attacker, victim);
 }
 
-int CityAttackBrain::on_see_miss(Character npc, Character attacker, Character victim) const
+int CityAttackBrain::on_see_miss(Npc npc, Character attacker, Character victim) const
 {
     return npc_cityattack_seeattack(npc, attacker, victim);
 }
 
-int CityAttackBrain::on_see(Character npc, Character other) const
+int CityAttackBrain::on_see(Npc npc, Character other) const
 {
     if (!npc.sees(other)) {
         return 1; // processed it: we cannot see him, so ignore him
@@ -77,7 +77,7 @@ int CityAttackBrain::on_see(Character npc, Character other) const
     return 1;
 }
 
-int CityAttackBrain::high(Character npc) const
+int CityAttackBrain::high(Npc npc) const
 {
     int co;
 
@@ -182,17 +182,17 @@ static int npc_cityattack_wait(Character cn)
     return 0;
 }
 
-int CityAttackBrain::state(Character npc) const
+int CityAttackBrain::state(Npc npc) const
 {
     return CityAttackData(npc).state();
 }
 
-void CityAttackBrain::set_state(Character npc, int state) const
+void CityAttackBrain::set_state(Npc npc, int state) const
 {
     CityAttackData(npc).set_state(state);
 }
 
-bool CityAttackBrain::step(Character npc, int state) const
+bool CityAttackBrain::step(Npc npc, int state) const
 {
     int ret = 0;
 

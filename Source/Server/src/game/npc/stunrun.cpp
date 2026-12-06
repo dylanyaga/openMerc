@@ -43,19 +43,19 @@
    refreshes its time, or takes the first free place (none: forgotten) */
 class StunrunMemory {
   public:
-    void note(Character npc, Character co) const;
+    void note(Npc npc, Character co) const;
 
   protected:
     ~StunrunMemory() = default;
     /* how many it can remember */
     virtual int size() const = 0;
     /* the one in place i, setting it, and setting its time */
-    virtual int who(Character npc, int i) const = 0;
-    virtual void set_who(Character npc, int i, int v) const = 0;
-    virtual void set_time(Character npc, int i, int v) const = 0;
+    virtual int who(Npc npc, int i) const = 0;
+    virtual void set_who(Npc npc, int i, int v) const = 0;
+    virtual void set_time(Npc npc, int i, int v) const = 0;
 };
 
-void StunrunMemory::note(Character npc, Character co) const
+void StunrunMemory::note(Npc npc, Character co) const
 {
     int n;
 
@@ -84,15 +84,15 @@ class SeenMemory final : public StunrunMemory {
     {
         return 20;
     }
-    int who(Character npc, int i) const override
+    int who(Npc npc, int i) const override
     {
         return StunrunData(npc).seen(i);
     }
-    void set_who(Character npc, int i, int v) const override
+    void set_who(Npc npc, int i, int v) const override
     {
         StunrunData(npc).set_seen(i, v);
     }
-    void set_time(Character npc, int i, int v) const override
+    void set_time(Npc npc, int i, int v) const override
     {
         StunrunData(npc).set_seentime(i, v);
     }
@@ -105,21 +105,21 @@ class HurtMemory final : public StunrunMemory {
     {
         return 5;
     }
-    int who(Character npc, int i) const override
+    int who(Npc npc, int i) const override
     {
         return StunrunData(npc).hurt(i);
     }
-    void set_who(Character npc, int i, int v) const override
+    void set_who(Npc npc, int i, int v) const override
     {
         StunrunData(npc).set_hurt(i, v);
     }
-    void set_time(Character npc, int i, int v) const override
+    void set_time(Npc npc, int i, int v) const override
     {
         StunrunData(npc).set_hurttime(i, v);
     }
 };
 
-static int npc_stunrun_gotattack(Character cn, Character co)
+static int npc_stunrun_gotattack(Npc cn, Character co)
 {
     SeenMemory().note(cn, co);
 
@@ -128,7 +128,7 @@ static int npc_stunrun_gotattack(Character cn, Character co)
     return 1;
 }
 
-static int npc_stunrun_seeattack(Character cn, Character cc, Character co)
+static int npc_stunrun_seeattack(Npc cn, Character cc, Character co)
 {
     if (cn.sees(co)) {
         SeenMemory().note(cn, co);
@@ -142,7 +142,7 @@ static int npc_stunrun_seeattack(Character cn, Character cc, Character co)
     return 1;
 }
 
-static int npc_stunrun_see(Character cn, Character co)
+static int npc_stunrun_see(Npc cn, Character co)
 {
     if (!cn.sees(co)) {
         return 1; // processed it: we cannot see him, so ignore him
@@ -152,27 +152,27 @@ static int npc_stunrun_see(Character cn, Character co)
     return 1;
 }
 
-int StunrunBrain::on_got_hit(Character npc, Character attacker, int) const
+int StunrunBrain::on_got_hit(Npc npc, Character attacker, int) const
 {
     return npc_stunrun_gotattack(npc, attacker);
 }
 
-int StunrunBrain::on_got_miss(Character npc, Character attacker) const
+int StunrunBrain::on_got_miss(Npc npc, Character attacker) const
 {
     return npc_stunrun_gotattack(npc, attacker);
 }
 
-int StunrunBrain::on_see_hit(Character npc, Character attacker, Character victim) const
+int StunrunBrain::on_see_hit(Npc npc, Character attacker, Character victim) const
 {
     return npc_stunrun_seeattack(npc, attacker, victim);
 }
 
-int StunrunBrain::on_see_miss(Character npc, Character attacker, Character victim) const
+int StunrunBrain::on_see_miss(Npc npc, Character attacker, Character victim) const
 {
     return npc_stunrun_seeattack(npc, attacker, victim);
 }
 
-int StunrunBrain::on_see(Character npc, Character other) const
+int StunrunBrain::on_see(Npc npc, Character other) const
 {
     return npc_stunrun_see(npc, other);
 }
@@ -206,7 +206,7 @@ struct seen {
     int help;
 };
 
-int StunrunBrain::high(Character npc) const
+int StunrunBrain::high(Npc npc) const
 {
     int n, co, maxseen = 0, m, tmp, done = 0, in;
     struct seen seen[30];
@@ -660,7 +660,7 @@ int StunrunBrain::high(Character npc) const
     return 0;
 }
 
-void StunrunBrain::low(Character) const
+void StunrunBrain::low(Npc) const
 {
     ;
 }

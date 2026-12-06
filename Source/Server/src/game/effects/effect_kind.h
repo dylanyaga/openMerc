@@ -3,15 +3,19 @@
  * every type has an EffectKind, a stateless object whose tick() runs the
  * effect once. EffectTicker::tick() (game().effect_ticker) runs, for every active effect, the kind of
  * each entry of effect_chain whose type matches, in the chain's order.
- * Adding an effect type: write its kind in effect_kind.cpp and add it to
- * the chain (the position only matters if a kind changes an effect's type).
+ * One class per file, each in its own folder inside its parent's (injured/,
+ * death_mist/, magic/, magic/evil_magic/, ...). Adding an effect type: its
+ * kind in a new folder, an object of it and its place in effect_chain in
+ * effect_kind.cpp (the position only matters if a kind changes an
+ * effect's type).
  */
-#ifndef OPENMERC_EFFECT_KIND_H
-#define OPENMERC_EFFECT_KIND_H
+#ifndef OPENMERC_EFFECTS_EFFECT_KIND_H
+#define OPENMERC_EFFECTS_EFFECT_KIND_H
 
 #include "core/entity/character.h"
 
 class Effect;
+class Tile;
 
 class EffectKind {
   public:
@@ -19,6 +23,8 @@ class EffectKind {
 
   protected:
     ~EffectKind() = default;
+    /* the tile a map effect is on (FXD_X, FXD_Y) */
+    static Tile fx_tile(Effect fx);
 };
 
 struct EffectChainEntry {

@@ -21,7 +21,7 @@
 #include "app/app.h"
 #include "app/game.h"
 #include "app/game_log.h"
-#include "game/effect_kind.h"
+#include "game/effects/effect_kind.h"
 #include "game/skills/skill_driver.h"
 #include "game/stat.h"
 #include "game/do.h"

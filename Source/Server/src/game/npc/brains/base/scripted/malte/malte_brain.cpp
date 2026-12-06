@@ -18,7 +18,7 @@
 #include "game/npc/brains/base/scripted/malte/malte_brain.h"
 #include "app/game.h"
 #include "app/game_log.h"
-#include "game/effect_kind.h"
+#include "game/effects/effect_kind.h"
 
 // NOTE: Even though we don't use the data[] array, we may only use it as it is used in driver.c, since a lot
 //	 of other functions rely on the data in there being either absent or correct.

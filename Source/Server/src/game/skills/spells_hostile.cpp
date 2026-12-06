@@ -16,7 +16,7 @@
  * the enemy. skill_driver.cpp's table points to them (abilities.h).
  */
 #include "core/server.h"
-#include "game/effect_kind.h"
+#include "game/effects/effect_kind.h"
 #include "core/helper.h"
 #include "app/game_log.h"
 #include "game/skills/spell_steps.h"

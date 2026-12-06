@@ -18,7 +18,7 @@
 #include "app/game.h"
 #include "app/game_log.h"
 #include "core/helper.h"
-#include "game/effect_kind.h"
+#include "game/effects/effect_kind.h"
 
 /* c takes made, found in it, and is told so (and the log); false if c's
    backpack is full: c is told full (its %s: made's reference) and made is gone */

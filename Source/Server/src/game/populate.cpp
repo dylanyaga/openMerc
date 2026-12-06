@@ -23,7 +23,7 @@
 #include "app/game.h"
 #include "game/populator.h"
 #include "app/game_log.h"
-#include "game/effect_kind.h"
+#include "game/effects/effect_kind.h"
 
 void Populator::init_lights(void)
 {

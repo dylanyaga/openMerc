@@ -19,7 +19,7 @@
 #include "game/npc/driver.h"
 #include "game/npc/npc.h"
 #include "app/game_log.h"
-#include "game/effect_kind.h"
+#include "game/effects/effect_kind.h"
 #include "game/god/god.h"
 #include "game/skills/spell_steps.h"
 #include "game/npc/frust.h"

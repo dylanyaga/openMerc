@@ -22,7 +22,7 @@
 #include "app/game_log.h"
 #include "core/helper.h"
 #include "game/do.h"
-#include "game/effect_kind.h"
+#include "game/effects/effect_kind.h"
 #include "game/god/god.h"
 #include "game/npc/conversation.h"
 #include "game/skills/skill_driver.h"

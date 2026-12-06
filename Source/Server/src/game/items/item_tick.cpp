@@ -19,7 +19,7 @@
 #include "app/game.h"
 #include "game/items/item_ticker.h"
 #include "app/game_log.h"
-#include "game/effect_kind.h"
+#include "game/effects/effect_kind.h"
 
 int item_age(int in)
 {

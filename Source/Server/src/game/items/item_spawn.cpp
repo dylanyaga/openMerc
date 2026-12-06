@@ -18,7 +18,7 @@
 #include "game/items/items.h"
 #include "core/raise_cost.h"
 #include "app/game_log.h"
-#include "game/effect_kind.h"
+#include "game/effects/effect_kind.h"
 
 /* max(50, min(cap, base * 5 + RANDOM(50))) exactly as the old min/max
    macros computed it. They evaluated their arguments once to compare and

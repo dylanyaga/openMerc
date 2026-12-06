@@ -6,7 +6,7 @@
 #include <set>
 
 #include "core/server.h"
-#include "game/effect_kind.h"
+#include "game/effects/effect_kind.h"
 
 static int position(int type)
 {

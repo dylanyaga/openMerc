@@ -30,7 +30,7 @@
 #include "core/helper.h"
 #include "game/area.h"
 #include "game/do.h"
-#include "game/effect_kind.h"
+#include "game/effects/effect_kind.h"
 #include "game/skills/skill_driver.h"
 #include "game/god/god.h"
 

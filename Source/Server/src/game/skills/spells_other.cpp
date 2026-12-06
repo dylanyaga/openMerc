@@ -14,7 +14,7 @@
  */
 
 #include "core/server.h"
-#include "game/effect_kind.h"
+#include "game/effects/effect_kind.h"
 #include "core/helper.h"
 #include "core/raise_cost.h"
 #include "game/items/item_data.h"

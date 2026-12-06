@@ -23,7 +23,7 @@
 #include "app/app.h"
 
 #include "characterize.h"
-#include "game/effect_kind.h"
+#include "game/effects/effect_kind.h"
 
 namespace {
 

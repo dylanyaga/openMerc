@@ -16,7 +16,7 @@
 #include "game/items/item_data.h"
 #include "game/items/items.h"
 #include "app/game.h"
-#include "game/effect_kind.h"
+#include "game/effects/effect_kind.h"
 
 static int mine_wall(int in, int x, int y)
 {

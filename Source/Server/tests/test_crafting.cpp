@@ -337,7 +337,7 @@ TEST_CASE("crafting: soulstones with everything that goes into one")
             k.fold_item(stone);
         }
     }
-    CHECK(k.d.h == 12756429585539327949ULL);
+    CHECK(k.d.h == 6862052509654166725ULL);
 }
 
 TEST_CASE("crafting: a soulstone may add weapon value to a weapon, never to armor")
@@ -484,14 +484,18 @@ TEST_CASE("crafting: a soulstone whose user has no room left puts all of it into
     CHECK(armor >= 60 * 6);
 }
 
-/* a soulstone of rank <stone> used on a <held> template by Litan at rank <user> */
-static void enhance(Crafting &k, int stone_rank, int user_rank, int held_t, Item &stone, Item &held)
+/* a soulstone of rank <stone> (and <stone_exp>, if given) used on a <held> template by
+   Litan at rank <user> */
+static void enhance(Crafting &k, int stone_rank, int user_rank, int held_t, Item &stone, Item &held, int stone_exp = 0)
 {
     struct character &c = world.chars[litan];
     c.points_tot = user_rank ? Ranks::start[user_rank - 1] : 0;
     REQUIRE(Character(litan).rank() == user_rank);
     k.clear();
     stone = Crafting::make(IT_SOULSTONE, stone_rank);
+    if (stone_exp) {
+        SoulstoneData(stone).set_exp(stone_exp);
+    }
     stone->carried = litan;
     c.item[0] = stone.nr();
     held = Crafting::make(held_t);
@@ -510,10 +514,11 @@ TEST_CASE("crafting: a soulstone spends at most its user's rank and keeps the re
     CHECK(held->min_rank == 5);
     CHECK(std::string(held->description) == "A Bronze Armor enhanced by a rank 5 soulstone.");
     REQUIRE(stone.used());
-    CHECK(SoulstoneData(stone).rank() == 15);
-    CHECK(int(SoulstoneData(stone).exp()) == Ranks::start[14]);
-    CHECK(std::string(stone->description) ==
-          "Level 15 soulstone, holding " + std::to_string(Ranks::start[14]) + " exp.");
+    /* pays what a rank 5 stone holds: a fresh rank 20 stone falls just below rank 20 */
+    const int left = Ranks::start[19] + 100 - Ranks::start[4];
+    CHECK(int(SoulstoneData(stone).exp()) == left);
+    CHECK(SoulstoneData(stone).rank() == 19);
+    CHECK(std::string(stone->description) == "Level 19 soulstone, holding " + std::to_string(left) + " exp.");
     CHECK(int(world.chars[litan].item[0]) == stone.nr());
     CHECK(k.ear.text().find("The soulstone enhanced the Bronze Armor and still holds power.") != std::string::npos);
 
@@ -527,7 +532,18 @@ TEST_CASE("crafting: a soulstone spends at most its user's rank and keeps the re
     enhance(k, 20, 0, IT_BRONZE_ARMOR, stone, held);
     CHECK(held->min_rank == 0);
     REQUIRE(stone.used());
-    CHECK(SoulstoneData(stone).rank() == 19);
+    CHECK(int(SoulstoneData(stone).exp()) == Ranks::start[19] + 100 - Ranks::start[0]);
+    CHECK(SoulstoneData(stone).rank() == 20);
+
+    /* a stone halfway through rank 20 stays rank 20 for a rank 10 user, not for rank 15 */
+    const int mid = (Ranks::start[19] + Ranks::start[20]) / 2;
+    for (auto [user, after] : {std::pair{10, 20}, std::pair{15, 19}}) {
+        INFO("user rank ", user);
+        enhance(k, 20, user, IT_BRONZE_ARMOR, stone, held, mid);
+        REQUIRE(stone.used());
+        CHECK(int(SoulstoneData(stone).exp()) == mid - Ranks::start[user - 1]);
+        CHECK(int(SoulstoneData(stone).rank()) == after);
+    }
 }
 
 TEST_CASE("crafting: a soulstone adds armor only to armor pieces and may raise endurance")

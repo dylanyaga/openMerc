@@ -16,7 +16,9 @@
   when it would, it takes a smaller share and the rest goes into the next bonus.
 * A soulstone puts in at most as much power as your own rank, and the item asks for no
   higher rank than yours. A stronger stone keeps the rest: "The soulstone enhanced the ...
-  and still holds power." So a strong stone is never wasted on a young character.
+  and still holds power." It gives up only the experience a stone of the rank you used
+  holds (50 for rank 1) and loses a rank only when its experience falls below one, so a
+  strong stone is never wasted on a young character.
 * Evil NPCs looting graves hold their two-handed weapons properly: one that picks up a
   two-handed weapon better than its sword puts its torch away too, and one already holding
   a two-handed weapon leaves torches in the grave.

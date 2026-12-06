@@ -88,12 +88,13 @@ static int soul_room(Character cn, Item it, int ran)
 }
 
 /* A use spends as much of the stone's rank as its user's own rank (at least one, so a
-   Private can use one) and leaves the rest in the stone. Each roll takes a random part
+   Private can use one). Each roll takes a random part
    of that as its strength and spends it on a bonus the user can use now: hp, endurance,
    mana, an attribute, a skill they know, and armor on an armor piece or weapon value on
    a weapon. A bonus brings a requirement with it; what would pass the user's own value
    goes back for the next roll. The item asks for the rank spent, never more than the
-   user's. */
+   user's. A stone stronger than its user pays the experience a stone of the rank spent
+   holds and keeps the rest. */
 static void soultrans_equipment(Character cn, int in, int in2)
 {
     int stren, spend, ran, n;
@@ -159,10 +160,13 @@ static void soultrans_equipment(Character cn, int in, int in2)
 
     format_text(Item(in2)->description, "A %s enhanced by a rank %d soulstone.", Item(in2)->name, spent);
 
-    if (spent < rank) {
-        rank -= spent;
+    /* a stronger stone than its user pays what a stone of the rank spent holds and
+       keeps the rest; it loses a rank only when its experience falls below one */
+    unsigned int exp = SoulstoneData(Item(in)).exp(), cost = Ranks::start[spent - 1];
+    if (spent < rank && exp > cost && Ranks::rank_of(exp - cost) > 0) {
+        rank = Ranks::rank_of(exp - cost);
         SoulstoneData(Item(in)).set_rank(rank);
-        SoulstoneData(Item(in)).set_exp(Ranks::start[rank - 1]);
+        SoulstoneData(Item(in)).set_exp(exp - cost);
         format_text(Item(in)->description, "Level %d soulstone, holding %d exp.", rank, SoulstoneData(Item(in)).exp());
         Item(in)->flags |= IF_UPDATE;
         cn.log(1, "The soulstone enhanced the %s and still holds power.\n", Item(in2)->name);

@@ -440,6 +440,47 @@ TEST_CASE("rules: hurting one's master earns nothing; a player never serves")
     CHECK(d.h == 11031123534821127759ULL);
 }
 
+TEST_CASE("rules: a player's bad luck in a fight, on either side, at its edges")
+{
+    /* a player with luck below 0 fights worse by luck / 250 + 1 (NPCs: never) */
+    OpenWorld w;
+    ensure_see_map();
+    srandom(31);
+    std::vector<int> npcs = chars_where(is_npc, 4);
+    const int npc = npcs[0];
+    const int player = the_players()[0];
+    const int plain = tile_with(0);
+    Digest d;
+    Rng r(0x1c4);
+    capture_stderr([&] {
+        for (int side = 0; side < 2; side++) {
+            for (int luck : {0, -1, -249, -250, -251, -500}) {
+                for (int round = 0; round < 60; round++) {
+                    int cn = side ? npc : player, co = side ? player : npc;
+                    for (int c : {cn, co}) {
+                        world.chars[c].x = plain % MAPX + (c == co);
+                        world.chars[c].y = plain / MAPX;
+                        world.chars[c].flags &= ~(unsigned long long)(CF_IMMORTAL | CF_BODY | CF_GOD);
+                        world.chars[c].hp[5] = 500;
+                        world.chars[c].a_hp = 400000;
+                        world.chars[c].armor = 0;
+                        world.chars[c].attack_cn = 0;
+                        world.chars[c].skill[SK_HAND][5] = r.range(20, 80);
+                        world.chars[c].skill[SK_SURROUND][5] = 0;
+                        world.chars[c].luck = 0;
+                    }
+                    world.chars[player].luck = luck;
+                    world.chars[npc].luck = luck; /* an NPC's luck never counts */
+                    Character(cn).attack(Character(co), 0);
+                    d.add(world.chars[co].a_hp);
+                    d.add(world.chars[cn].a_hp);
+                }
+            }
+        }
+    });
+    CHECK(d.h == 16803510463738909785ULL);
+}
+
 TEST_CASE("rules: deaths: NPC bodies, a player's body and what it keeps, kill statistics, first kills, "
           "priests and shopkeepers")
 {

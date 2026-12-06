@@ -27,7 +27,7 @@ void WarcrySkill::use(Character c) const
 
     for (x = xf; x <= xt; x++) {
         for (y = yf; y <= yt; y++) {
-            if (Character co = Tile::at(x, y).character()) {
+            if (Character co = Tile::at(x, y).character(); co && co != c) { // not the warcrier himself
                 if (frighten(c, co, power)) {
                     /* CS, 000209: Remember PvP attacks */
                     c.remember_pvp(co);

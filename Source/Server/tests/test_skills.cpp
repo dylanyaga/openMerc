@@ -166,7 +166,7 @@ TEST_CASE("skills: the mana an NPC expects each spell to cost")
     }
 }
 
-TEST_CASE("skills: a warcry reaches 10 tiles in every direction, not 11")
+TEST_CASE("skills: a warcry reaches 10 tiles in every direction, not 11, and doesn't count the warcrier")
 {
     OpenWorld w;
     game().item_pool.init();
@@ -234,8 +234,9 @@ TEST_CASE("skills: a warcry reaches 10 tiles in every direction, not 11")
     ability(SK_WARCRY)->use(Character(caster));
     std::string said = ear.text();
     std::erase(said, '\0');
-    /* the 8 within 10 tiles; the warcrier hears his own cry, a miss; those 11 away aren't counted */
-    CHECK(said.find("You cry out loud and clear. You affected 8 of 9 creatures in range.\n") != std::string::npos);
+    /* the 8 within 10 tiles, of the 8 in range: those 11 away aren't counted, nor the warcrier himself */
+    CHECK(said.find("You cry out loud and clear. You affected 8 of 8 creatures in range.\n") != std::string::npos);
+    CHECK(said.find("You hear Litan's warcry.") == std::string::npos);
 
     for (int i = 0; i < 12; i++) {
         INFO("offset ", offsets[i][0], ",", offsets[i][1]);

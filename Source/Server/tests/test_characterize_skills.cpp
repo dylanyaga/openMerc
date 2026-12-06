@@ -337,8 +337,9 @@ TEST_CASE("characterize: using skills and spells")
     fold_log(d, log.file);
 
     MESSAGE("skills digest ", d.h);
-    /* re-recorded when a warcry reached 10 tiles right and down too (it stopped at 9) */
-    CHECK(d.h == 17018592729105186465ULL);
+    /* re-recorded when a warcry reached 10 tiles right and down too (it stopped
+       at 9), and again when it stopped counting the warcrier as a miss */
+    CHECK(d.h == 13123714254150311657ULL);
 }
 
 TEST_CASE("skills: Protect with the skill but a total of 0 is cast like the other buffs")

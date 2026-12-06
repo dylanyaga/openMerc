@@ -4,9 +4,13 @@
 #include "testutil.h"
 
 #include <set>
+#include <string>
 
 #include "core/server.h"
 #include "game/effects/effect_kind.h"
+#include "net/connection.h"
+
+#include "characterize.h"
 
 static int position(int type)
 {
@@ -36,4 +40,48 @@ TEST_CASE("effects: a respawn timer that turns into a mist runs the mist the sam
     CHECK(position(FX_RESPAWNTIMER) < position(FX_RESPAWNMIST));
     CHECK(position(FX_INJURED) == 0);
     CHECK(position(FX_TELEPORTMIST) == effect_chain_len - 1);
+}
+
+TEST_CASE("effects: #effect lists every active effect by its type's name")
+{
+    OpenWorld w;
+    const int litan = 1344;
+    Listener ear(MAXPLAYER - 1);
+    ear.attach(litan);
+    ear.c.state = LoginState::normal;
+    for (int n = 0; n < MAXEFFECT; n++) {
+        world.effects[n].used = USE_EMPTY;
+    }
+    /* every type, an unknown one on each side, and an empty slot between */
+    const int types[] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 0, 13};
+    int n = 1;
+    for (int type : types) {
+        if (n == 5) {
+            n++; /* left empty */
+        }
+        world.effects[n].used = type == 3 ? USE_NONACTIVE : USE_ACTIVE;
+        world.effects[n].type = type;
+        world.effects[n].data[FXD_X] = 100 + n;
+        world.effects[n].data[FXD_Y] = 200 + n;
+        world.effects[n].data[FXD_TEMPLATE] = 300 + n;
+        n++;
+    }
+
+    Character(litan).effectlist();
+    std::string said = ear.text();
+    std::erase(said, '\0'); /* each line's last packet is padded */
+    CHECK(said == "  1: REMINJ \n"
+                  "  2: RSPAWN (102,202 t=302)\n"
+                  "  3: DTMIST \n"
+                  "  4: TSTONE \n"
+                  "  6: IMAGIC \n"
+                  "  7: GMAGIC \n"
+                  "  8: CMAGIC \n"
+                  "  9: RSMIST \n"
+                  " 10: MCREAT \n"
+                  " 11: RSOBJT \n"
+                  " 12: RQUEUE \n"
+                  " 13: TRMIST \n"
+                  " 14: ?????? \n"
+                  " 15: ?????? \n");
 }

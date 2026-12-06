@@ -2186,6 +2186,170 @@ TEST_CASE("rules: regenerating, tiring and spells running out, tick by tick")
     CHECK(d.h == 15337752085859533925ULL);
 }
 
+TEST_CASE("rules: what regenerating does for a player, a usurped NPC, an NPC and a companion")
+{
+    /* the kind differences: the moon speeds only players up, only players drown and wear
+       out their items, a player or usurper is told a spell runs out, a companion tells
+       its master */
+    OpenWorld w;
+    Digest d;
+    ensure_see_map();
+    game().item_pool.init();
+    srandom(29);
+
+    const int litan = 1344;
+    std::vector<int> npcs = chars_where(is_npc, 40);
+    REQUIRE(npcs.size() >= 3);
+    const int usurped = npcs[0], plain = npcs[1], companion = npcs[2];
+    const int x0 = 420, y0 = 420;
+    for (int yy = -6; yy <= 6; yy++) {
+        for (int xx = -6; xx <= 6; xx++) {
+            world.map[(x0 + xx) + (y0 + yy) * MAPX].light = 200;
+        }
+    }
+    stand(litan, x0, y0);
+    stand(usurped, x0 + 2, y0);
+    stand(plain, x0, y0 + 2);
+    stand(companion, x0 + 1, y0 + 1);
+    world.chars[litan].used = USE_ACTIVE;
+    world.chars[usurped].flags |= CF_USURP;
+    world.chars[companion].temp = CT_COMPANION;
+    world.chars[companion].data[CHD_MASTER] = litan;
+    const int who[] = {litan, usurped, plain, companion};
+
+    std::string err = capture_stderr([&] {
+        Listener ll(MAXPLAYER - 1), lu(MAXPLAYER - 2);
+        ll.attach(litan);
+        lu.attach(usurped);
+        auto ready = [&](int cn) {
+            struct character &ch = world.chars[cn];
+            ch.status = 0;
+            ch.stunned = 0;
+            ch.flags &= ~(unsigned long long)(CF_NOHPREG | CF_NOENDREG | CF_NOMANAREG | CF_UNDEAD | CF_STONED);
+            for (int sk : {SK_REST, SK_REGEN, SK_MEDIT}) {
+                ch.skill[sk][0] = 50;
+                ch.skill[sk][5] = 120;
+            }
+            ch.hp[5] = ch.end[5] = ch.mana[5] = 500;
+            ch.a_hp = 100000;
+            ch.a_end = 1000;
+            ch.a_mana = 1000;
+            for (int n = 0; n < MAXSPELL; n++) {
+                ch.spell[n] = 0;
+            }
+        };
+        auto fold = [&](int cn) {
+            struct character &ch = world.chars[cn];
+            d.add(ch.a_hp);
+            d.add(ch.a_end);
+            d.add(ch.a_mana);
+            d.add(ch.used);
+            d.add(ch.data[CHD_AWAKE]);
+            for (int n = 0; n < MAXINV; n++) {
+                if (unsigned int in = ch.item[n]; in && in < MAXITEM) {
+                    d.add(world.items[in].current_age[0]);
+                    d.add(world.items[in].current_age[1]);
+                    d.add(world.items[in].damage_state);
+                    d.add(world.items[in].used);
+                }
+            }
+            ll.fold(d);
+            lu.fold(d);
+        };
+
+        /* the moon: every combination */
+        for (int moon = 0; moon < 8; moon++) {
+            world.globals->newmoon = moon & 1;
+            world.globals->fullmoon = (moon >> 1) & 1;
+            world.globals->flags = (world.globals->flags & ~GF_MAYHEM) | ((moon & 4) ? GF_MAYHEM : 0);
+            for (int cn : who) {
+                ready(cn);
+                Character(cn).regenerate();
+                fold(cn);
+            }
+        }
+        world.globals->newmoon = world.globals->fullmoon = 0;
+        world.globals->flags &= ~GF_MAYHEM;
+
+        /* items wearing out: something that ages in the backpack, active and not */
+        for (int cn : who) {
+            for (int used : {USE_NONACTIVE, USE_ACTIVE}) {
+                ready(cn);
+                Item it = Item::create(IT_HEALPOTION);
+                REQUIRE(it);
+                it->max_age[0] = it->max_age[1] = 50;
+                it->flags |= IF_ALWAYSEXP1; /* ages in the backpack */
+                it->current_age[0] = it->current_age[1] = 0;
+                it->carried = cn;
+                world.chars[cn].item[0] = it.nr();
+                world.chars[cn].used = used;
+                Character(cn).regenerate();
+                fold(cn);
+                world.chars[cn].used = USE_ACTIVE;
+                world.chars[cn].item[0] = 0;
+                it->used = USE_EMPTY;
+            }
+        }
+
+        /* a spell 30 seconds from running out: one a companion mentions, one it doesn't;
+           a companion of a player, then of an NPC */
+        for (int master : {litan, plain}) {
+            for (int temp : {SK_BLESS, SK_STUN}) {
+                world.chars[companion].data[CHD_MASTER] = master;
+                for (int cn : who) {
+                    ready(cn);
+                    Item sp = Item::create(temp);
+                    REQUIRE(sp);
+                    sp->active = seconds(30) + 1;
+                    sp->duration = seconds(300);
+                    sp->carried = cn;
+                    world.chars[cn].spell[0] = sp.nr();
+                    Character(cn).regenerate();
+                    fold(cn);
+                    world.chars[cn].spell[0] = 0;
+                    sp->used = USE_EMPTY;
+                }
+            }
+        }
+
+        world.chars[companion].data[CHD_MASTER] = litan;
+
+        /* drowning with regeneration: 250 hit points and what it regained, by the moon */
+        for (int moon = 0; moon < 8; moon++) {
+            world.globals->newmoon = moon & 1;
+            world.globals->fullmoon = (moon >> 1) & 1;
+            world.globals->flags = (world.globals->flags & ~GF_MAYHEM) | ((moon & 4) ? GF_MAYHEM : 0);
+            for (int cn : who) {
+                ready(cn);
+                world.map[world.chars[cn].x + world.chars[cn].y * MAPX].flags |= MF_UWATER;
+                Character(cn).regenerate();
+                fold(cn);
+                world.map[world.chars[cn].x + world.chars[cn].y * MAPX].flags &= ~(unsigned long long)MF_UWATER;
+            }
+        }
+        world.globals->newmoon = world.globals->fullmoon = 0;
+        world.globals->flags &= ~GF_MAYHEM;
+
+        /* drowning: no regeneration (CF_NOHPREG), so 250 hit points a tick; 500 left
+           is still alive; the player last, as it dies */
+        for (int cn : {usurped, plain, companion, litan}) {
+            for (int start : {751, 750, 749}) {
+                if (world.chars[cn].used != USE_ACTIVE || (world.chars[cn].flags & CF_BODY)) {
+                    break;
+                }
+                ready(cn);
+                world.chars[cn].flags |= CF_NOHPREG;
+                world.chars[cn].a_hp = start;
+                world.map[world.chars[cn].x + world.chars[cn].y * MAPX].flags |= MF_UWATER;
+                Character(cn).regenerate();
+                fold(cn);
+                world.map[world.chars[cn].x + world.chars[cn].y * MAPX].flags &= ~(unsigned long long)MF_UWATER;
+            }
+        }
+    });
+    CHECK(d.h == 9367390040466738688ULL);
+}
+
 TEST_CASE("rules: who sees whom and which items: invisibility, stealth, perception, light, hidden items")
 {
     OpenWorld w;

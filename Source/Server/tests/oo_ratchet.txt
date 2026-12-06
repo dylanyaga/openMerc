@@ -16,8 +16,9 @@ src/core/numbers.h ticks 1
 src/game/actions/misc/go/pickup/pickup_action.cpp loops 1
 src/game/area.cpp static 2
 src/game/build.cpp loops 2
-src/game/characters/character_kind.cpp loops 1
-src/game/combat.cpp loops 6
+src/game/characters/character_kind.cpp loops 4
+src/game/characters/played/player/player_kind.cpp loops 1
+src/game/combat.cpp loops 2
 src/game/command_parser.cpp stat 4
 src/game/commands.cpp flags 1
 src/game/commands.cpp loops 1

@@ -39,6 +39,20 @@ class PlayerKind final : public PlayedKind {
     {
         return false;
     }
+    /* outside the arena: alignment, the Purple One's priests, shop kills,
+       kill statistics; then the victim's part */
+    void credit_kill(Character killer, Character victim, unsigned long long mf) const override;
+    bool angers_gods_when_killed(Character) const override
+    {
+        return false;
+    }
+    /* a player killed: counted for the killer */
+    void killed_by_player(Character c, Character killer) const override;
+    /* the death's statistics, the luck it gives back */
+    void note_death(Character c, Character killer) const override;
+    /* a new body record for the grave gets what is dropped; the player comes
+       alive at the temple, poorer by some permanent hitpoints and mana */
+    Character leave_body(Character c, Character killer, int wimp, unsigned long long mf) const override;
 
   private:
     int moon_rate() const override;

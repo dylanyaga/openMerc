@@ -7,6 +7,10 @@
 #include "game/characters/played/played_kind.h"
 
 /* an NPC a god plays: at a connection like a player, otherwise an NPC */
-class UsurpedKind final : public PlayedKind {};
+class UsurpedKind final : public PlayedKind {
+  private:
+    /* the god goes back to his own body, or logs out without one */
+    void give_back_connection(Character c) const override;
+};
 
 #endif

@@ -11,7 +11,6 @@
 #include "core/server.h"
 #include "game/characters/character_kind.h"
 #include "game/npc/driver.h"
-#include "net/connection.h"
 #include "core/entity.h"
 #include "app/game.h"
 #include "app/game_log.h"
@@ -19,9 +18,6 @@
 #include "game/do.h"
 #include "game/effects/effect_kind.h"
 #include "game/skills/skill_driver.h"
-
-/* a dead NPC's body belongs to the player who killed it (or whose follower did) */
-#define KILLERONLY
 
 int Character::score() const
 {
@@ -102,88 +98,6 @@ int Character::death_cry() const
     return co.sound_of(SND_DEATH);
 }
 
-struct npc_class {
-    const char *name;
-};
-
-struct npc_class npc_class[] = {{""},                         // 0
-                                {"Weak Thief"},               // 1
-                                {"Thief"},                    // 2
-                                {"Ghost"},                    // 3
-                                {"Weak Skeleton"},            // 4
-                                {"Strong Skeleton"},          // 5
-                                {"Skeleton"},                 // 6
-                                {"Outlaw"},                   // 7
-                                {"Grolm Fighter"},            // 8
-                                {"Grolm Warrior"},            // 9
-                                {"Grolm Knight"},             // 10
-                                {"Lizard Youngster"},         // 11
-                                {"Lizard Youth"},             // 12
-                                {"Lizard Worker"},            // 13
-                                {"Lizard Fighter"},           // 14
-                                {"Lizard Warrior"},           // 15
-                                {"Lizard Mage"},              // 16
-                                {"Ratling"},                  // 17
-                                {"Ratling Fighter"},          // 18
-                                {"Ratling Warrior"},          // 19
-                                {"Ratling Knight"},           // 20
-                                {"Ratling Baron"},            // 21
-                                {"Ratling Count"},            // 22
-                                {"Ratling Duke"},             // 23
-                                {"Ratling Prince"},           // 24
-                                {"Ratling King"},             // 25
-                                {"Spellcaster"},              // 26
-                                {"Knight"},                   // 27
-                                {"Weak Golem"},               // 28
-                                {"Captain Gargoyle"},         // 29
-                                {"Undead"},                   // 30
-                                {"Very Strong Ice Gargoyle"}, // 31
-                                {"Strong Outlaw"},            // 32
-                                {"Private Grolm"},            // 33
-                                {"PFC Grolm"},                // 34
-                                {"Lance Corp Grolm"},         // 35
-                                {"Corporal Grolm"},           // 36
-                                {"Sergeant Grolm"},           // 37
-                                {"Staff Sergeant Grolm"},     // 38
-                                {"Master Sergeant Grolm"},    // 39
-                                {"First Sergeant Grolm"},     // 40
-                                {"Sergeant Major Grolm"},     // 41
-                                {"2nd Lieutenant Grolm"},     // 42
-                                {"1st Lieutenant Grolm"},     // 43
-                                {"Major Gargoyle"},           // 44
-                                {"Lt. Colonel Gargoyle"},     // 45
-                                {"Colonel Gargoyle"},         // 46
-                                {"Brig. General Gargoyle"},   // 47
-                                {"Major General Gargoyle"},   // 48
-                                {"Lieutenant Gargoyle"},      // 49
-                                {"Weak Spider"},              // 50
-                                {"Spider"},                   // 51
-                                {"Strong Spider"},            // 52
-                                {"Very Strong Outlaw"},       // 53
-                                {"Lizard Knight"},            // 54
-                                {"Lizard Archmage"},          // 55
-                                {"Undead Lord"},              // 56
-                                {"Undead King"},              // 57
-                                {"Very Weak Ice Gargoyle"},   // 58
-                                {"Strong Golem"},             // 59
-                                {"Strong Ghost"},             // 60
-                                {"Shiva"},                    // 61
-                                {"Flame"},                    // 62
-                                {"Weak Ice Gargoyle"},        // 63
-                                {"Ice Gargoyle"},             // 64
-                                {"Strong Ice Gargoyle"},      // 65
-                                {"Greenling"},                // 66
-                                {"Greenling Fighter"},        // 67
-                                {"Greenling Warrior"},        // 68
-                                {"Greenling Knight"},         // 69
-                                {"Greenling Baron"},          // 70
-                                {"Greenling Count"},          // 71
-                                {"Greenling Duke"},           // 72
-                                {"Greenling Prince"},         // 73
-                                {"Greenling King"},           // 74
-                                {"Strong Thief"},             // 75
-                                {"Major Grolm"}};             // 76
-
 int Character::killed_class(int val) const
 {
     Character cn = *this;
@@ -210,19 +124,6 @@ int Character::killed_class(int val) const
         cn->data[CHD_KILLFLAGS1ST + 3] |= bit;
         return tmp;
     }
-}
-
-static const char *get_class_name(int nr)
-{
-    /* CS, 991128: Check for out-of-bounds on class number */
-    if (nr < 0) {
-        xlog("error: get_class_name(%d)", nr);
-        return "err... nothing";
-    } else if (nr >= (int)ARRAYSIZE(npc_class)) {
-        xlog("error: get_class_name(%d)", nr);
-        return "umm... whatzit";
-    }
-    return npc_class[nr].name;
 }
 
 /* a god's slap: -5000 hit points, endurance and mana (each only above
@@ -254,7 +155,7 @@ void Character::slap(Character by) const
 void Character::die(Character cn) const
 {
     Character co = *this;
-    int n, in, m, tmp, wimp, cc = 0, fn, r1, r2;
+    int n, in, wimp, cc, fn;
     unsigned long long mf;
 
     co.notice_died(cn);
@@ -285,128 +186,13 @@ void Character::die(Character cn) const
         co->data[CHD_MASTER] = 0;
     }
 
-    // a player killed someone or something.
-    if (cn && cn != co && cn.is_player() && !(mf & MF_ARENA)) {
-        cn->alignment -= co->alignment / 50;
-        if (cn->alignment > 7500) {
-            cn->alignment = 7500;
-        }
-        if (cn->alignment < -7500) {
-            cn->alignment = -7500;
-        }
-
-        // becoming purple
-        if (co->temp == CT_PRIEST) // add all other priests of the purple one here...
-        {
-            if (cn->kindred & KIN_PURPLE) {
-                cn.log(1, "Ahh, that felt good!\n");
-            } else {
-                cn->data[CHD_PURPLEASKED] = globals()->ticker;
-                cn.log(0, "So, you want to be a player killer, right?\n");
-                cn.log(0, "To join the purple one and be a killer, type #purple now.\n");
-                cn.show_effect(FX_GOODMAGIC);
-            }
-        }
-
-        if (!co.is_player() && co->alignment == 10000) // shopkeepers & questgivers
-        {
-            cn.log(0, "You feel a god look into your soul. He seems to be angry.\n");
-
-            cn->data[CHD_SHOPKILLS]++;
-            if (cn->data[CHD_SHOPKILLS] < 50) {
-                tmp = -cn->data[CHD_SHOPKILLS] * 100;
-            } else {
-                tmp = -5000;
-            }
-            cn->luck += tmp;
-            chlog(cn.nr(), "Reduced luck by %d to %d for killing %s (%d, t=%d)", tmp, cn->luck, co->name, co.nr(),
-                  co->temp);
-        }
-
-        // update statistics
-        r1 = cn.rank();
-        r2 = co.rank();
-
-        if (abs(r1 - r2) < 3) // aprox. own rank
-        {
-            cn->data[CHD_KILLS_AT]++; // overall counter
-            if (co->data[CHD_GROUP] == 27) {
-                cn->data[CHD_BSKILLS_AT]++; // black stronghold counter
-            }
-        } else if (r2 > r1) // above own rank
-        {
-            cn->data[CHD_KILLS_ABOVE]++;
-            if (co->data[CHD_GROUP] == 27) {
-                cn->data[CHD_BSKILLS_ABOVE]++;
-            }
-        } else // below own rank
-        {
-            cn->data[CHD_KILLS_BELOW]++;
-            if (co->data[CHD_GROUP] == 27) {
-                cn->data[CHD_BSKILLS_BELOW]++;
-            }
-        }
-
-        if (co.is_player()) {
-            cn->data[CHD_PLAYERKILLS]++;
-        } else {
-            if (co->monster_class && !cn.killed_class(co->monster_class)) {
-                cn.log(0, "You just killed your first %s. Good job.\n", get_class_name(co->monster_class));
-                cn.give_exp(co.score() * 25, 0, -1);
-            }
-        }
+    // a player (or a follower of one) killed someone or something
+    if (cn && cn != co) {
+        cn.kind().credit_kill(cn, co, mf);
     }
 
-    // a follower (garg, ghost comp or whatever) killed someone or something.
-    if (cn && cn != co && !cn.is_player() && (cc = cn->data[CHD_MASTER]) != 0 && Character(cc).is_player()) {
-        if (!co.is_player() && co->alignment == 10000) {
-            Character(cc).log(
-                    0, "A goddess is about to turn your follower into a frog, but notices that you are responsible. "
-                       "You feel her do something to you. Nothing good, that's for sure.\n");
-
-            Character(cc)->data[CHD_SHOPKILLS]++;
-            if (Character(cc)->data[CHD_SHOPKILLS] < 50) {
-                tmp = -Character(cc)->data[CHD_SHOPKILLS] * 100;
-            } else {
-                tmp = -5000;
-            }
-            Character(cc)->luck += tmp;
-            chlog(cc, "Reduced luck by %d to %d for killing %s (%d, t=%d)", tmp, cn->luck, co->name, co.nr(), co->temp);
-        }
-        game().map.notice_see_hit(Character(cc), co);
-    }
-
-    if (co.is_player()) {
-        if (co->luck < 0) {
-            co->luck = min(0, co->luck + 10);
-        }
-
-        // set killed by message (buggy!)
-        co->data[CHD_DEATHS]++;
-        if (cn) {
-            if (cn.is_player()) {
-                co->data[CHD_KILLEDBY] = cn.nr() | 0x10000;
-            } else {
-                co->data[CHD_KILLEDBY] = cn->temp;
-            }
-        } else {
-            co->data[CHD_KILLEDBY] = 0;
-        }
-        co->data[CHD_DEATHDATE] = globals()->mdday + globals()->mdyear * 300;
-        co->data[CHD_DEATHAREA] = XY2M(co->x, co->y);
-    }
-
+    co.kind().note_death(co, cn);
     co.forget_as_enemy();
-
-    if (co.is_player()) {
-        globals()->players_died++;
-    } else {
-        globals()->npcs_died++;
-    }
-
-    // remember template if we're to respawn this char
-    if (co.has(CF_RESPAWN)) {
-    }
 
     // really kill co:
 
@@ -424,260 +210,13 @@ void Character::die(Character cn) const
         wimp = 205;
     }
 
-    // drop all items and money in original place (hehehe...)
-    if (co.is_player()) {
-        // a god in build mode leaves it first: his build inventory holds markers and
-        // templates, not items (the code below would take them for item numbers)
-        co.leave_build_mode();
-
-        // money in the hand joins the purse first (the item code below would take it for an item number)
-        if (co->citem & 0x80000000) {
-            co->gold += co->citem & 0x7fffffff;
-            co->citem = 0;
-        }
-
-        // player death: clone char to resurrect him
-        for (cc = 1; cc < MAXCHARS; cc++) {
-            if (Character(cc)->used == USE_EMPTY) {
-                break;
-            }
-        }
-        if (cc == MAXCHARS) {
-            chlog(co.nr(), "could not be cloned, all char slots full!");
-            return; // BAD kludge! But what can we do?
-        }
-
-        Character(cc).rec() = co.rec();
-
-        if (co->gold && wimp < RANDOM(100)) {
-            co->gold = 0;
-        } else {
-            Character(cc)->gold = 0;
-        }
-
-        for (auto [slot, it] : co.inventory()) {
-            if (!it.may_give()) {
-                it->used = USE_EMPTY;
-                co->item[slot] = 0;
-                Character(cc)->item[slot] = 0;
-                continue;
-            }
-            if (wimp <= RANDOM(100)) {
-                co->item[slot] = 0;
-                it->carried = cc;
-                chlog(co.nr(), "Dropped %s (t=%d) in Grave", it->name, it->temp);
-            } else {
-                Character(cc)->item[slot] = 0;
-            }
-        }
-
-        if ((in = co->citem) != 0) {
-            if (!Item(in).may_give()) {
-                Item(in)->used = USE_EMPTY;
-                co->citem = 0;
-                Character(cc)->citem = 0;
-            } else {
-                if (wimp <= RANDOM(100)) {
-                    co->citem = 0;
-                    Item(in)->carried = cc;
-                    chlog(co.nr(), "Dropped %s (t=%d) in Grave", Item(in)->name, Item(in)->temp);
-                } else {
-                    Character(cc)->citem = 0;
-                }
-            }
-        }
-
-        for (auto [slot, it] : co.worn()) {
-            if (!it.may_give()) {
-                it->used = USE_EMPTY;
-                co->worn[slot] = 0;
-                Character(cc)->worn[slot] = 0;
-                continue;
-            }
-            if (wimp <= RANDOM(100)) {
-                co->worn[slot] = 0;
-                it->carried = cc;
-                chlog(co.nr(), "Dropped %s (t=%d) in Grave", it->name, it->temp);
-            } else {
-                Character(cc)->worn[slot] = 0;
-            }
-        }
-
-        for (auto [slot, it] : co.spells()) {
-            co->spell[slot] = Character(cc)->spell[slot] = 0;
-            it->used = USE_EMPTY; // destroy spells all the time
-        }
-
-        // move evidence (body) away
-        if (co->x == co->temple_x && co->y == co->temple_y) {
-            co.transfer_to(co->temple_x + 4, co->temple_y + 4);
-        } else {
-            co.transfer_to(co->temple_x, co->temple_y);
-        }
-
-        co->a_hp = 10000; // come alive! (10hp)
-        co->status = 0;
-
-        co->attack_cn = 0;
-        co->skill_nr = 0;
-        co->goto_x = 0;
-        co->use_nr = 0;
-        co->misc_action = 0;
-        co->stunned = 0;
-        co->retry = 0;
-        co->current_enemy = 0;
-        for (m = 0; m < 4; m++) {
-            co->enemy[m] = 0;
-        }
-        co.reset_status();
-
-        if (!co.is_god() && !wimp) {
-            tmp = co->hp[ST_BARE] / 10;
-            if (co->hp[ST_BARE] - tmp < 50) {
-                tmp = co->hp[ST_BARE] - 50;
-            }
-            if (tmp > 0) {
-                co.log(0, "You lost %d hitpoints permanently.\n", tmp);
-                chlog(co.nr(), "Lost %d permanent hitpoints.", tmp);
-                while (tmp) {
-                    co.as_player().lower_hp(); /* in the player branch: always one */
-                    tmp--;
-                }
-            } else {
-                co.log(0, "You would have lost permanent hitpoints, but you're already at the minimum.\n");
-            }
-
-            tmp = co->mana[ST_BARE] / 10;
-            if (co->mana[ST_BARE] - tmp < 50) {
-                tmp = co->mana[ST_BARE] - 50;
-            }
-            if (tmp > 0) {
-                co.log(0, "You lost %d mana permanently.\n", tmp);
-                chlog(co.nr(), "Lost %d permanent mana.", tmp);
-                while (tmp) {
-                    co.as_player().lower_mana(); /* in the player branch: always one */
-                    tmp--;
-                }
-            } else {
-                co.log(0, "You would have lost permanent mana, but you're already at the minimum.\n");
-            }
-
-        } else if (wimp && !(mf & MF_ARENA)) {
-            co.log(1, "Sometimes a Guardian Angel is really helpful...\n");
-        }
-
-        co.update();
-
-        Character(cc).reset_status();
-        chlog(cc, "new player body");
-        Character(cc)->player = 0;
-        Character(cc)->flags = CF_BODY;
-        Character(cc)->a_hp = 0;
-        Character(cc)->data[CHD_CORPSEOWNER] = co.nr();
-        Character(cc)->data[CHD_BODY_PLAYER] = 1;
-        Character(cc)->data[CHD_BODY_AGE] = 0;
-
-        Character(cc)->attack_cn = 0;
-        Character(cc)->skill_nr = 0;
-        Character(cc)->goto_x = 0;
-        Character(cc)->use_nr = 0;
-        Character(cc)->misc_action = 0;
-        Character(cc)->stunned = 0;
-        Character(cc)->retry = 0;
-        Character(cc)->current_enemy = 0;
-        for (m = 0; m < 4; m++) {
-            Character(cc)->enemy[m] = 0;
-        }
-        Character(cc).update();
-        co = Character(cc);
-        game().map.place(co);
-    } else if (!co.has(CF_LABKEEPER)) {
-        // NPC death
-        co.reset_status();
-        if (co.is_usurp()) {
-            int nr, c2;
-
-            c2 = co->data[CHD_USURP];
-
-            if (Character(c2).sane()) {
-                nr = co->player;
-
-                Character(c2)->player = nr;
-                game().net.connection(nr).usnr = c2;
-                Character(c2)->flags &= ~(CF_CCP);
-
-            } else {
-                game().login.leave(co->player);
-            }
-        }
-        chlog(co.nr(), "new npc body");
-        if (co.has(CF_RESPAWN)) {
-            co->flags = CF_BODY | CF_RESPAWN;
-        } else {
-            co->flags = CF_BODY;
-        }
-        co->a_hp = 0;
-#ifdef KILLERONLY
-        if ((cc = cn->data[CHD_MASTER]) != 0 && Character(cc).is_player()) {
-            co->data[CHD_CORPSEOWNER] = cc;
-        } else if (cn.is_player()) {
-            co->data[CHD_CORPSEOWNER] = cn.nr();
-        } else {
-            co->data[CHD_CORPSEOWNER] = 0;
-        }
-#else
-        co->data[CHD_CORPSEOWNER] = 0;
-#endif
-        co->data[CHD_BODY_PLAYER] = 0;
-        co->data[CHD_BODY_AGE] = 0;
-
-        co->attack_cn = 0;
-        co->skill_nr = 0;
-        co->goto_x = 0;
-        co->use_nr = 0;
-        co->misc_action = 0;
-        co->stunned = 0;
-        co->retry = 0;
-        co->current_enemy = 0;
-        for (m = 0; m < 4; m++) {
-            co->enemy[m] = 0;
-        }
-
-        for (n = 0; n < MAXSPELL; n++) {
-            if (!(in = co->spell[n])) {
-                continue;
-            }
-            co->spell[n] = 0;
-            Item(in)->used = USE_EMPTY; // destroy spells all the time
-        }
-        // if killer is a player, check for special items in grave
-        if (Character(cn.nr()).sane() && Character(cn.nr()).is_player()) {
-            cn.sense_corpse(co, "You notice %s tumble into the grave of your victim.\n");
-        }
-        co.update();
-    } else // CF_LABKEEPER
-    {
-        int z;
-
-        game().map.remove(co);
-
-        co.destroy_items();
-        co->citem = 0;
-        co->gold = 0;
-        for (z = 0; z < MAXINV; z++) {
-            co->item[z] = 0;
-        }
-        for (z = 0; z < MAXWORN; z++) {
-            co->worn[z] = 0;
-        }
-
-        co->used = USE_EMPTY;
-        cn.use_labtransfer2(co);
-
+    // drop all items and money in original place (hehehe...), leave a body
+    Character body = co.kind().leave_body(co, cn, wimp, mf);
+    if (!body) {
         return;
     }
     // show death and tomb animations and schedule respawn
-    fn = fx_add_effect(FX_DEATHMIST, 0, co->x, co->y, co.nr());
+    fn = fx_add_effect(FX_DEATHMIST, 0, body->x, body->y, body.nr());
     Effect(fn)->data[FXD_KILLER] = cn.nr();
 }
 

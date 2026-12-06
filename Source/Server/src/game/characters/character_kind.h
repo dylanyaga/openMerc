@@ -97,6 +97,29 @@ class CharacterKind {
         return c->data[CHD_MASTER] == master.nr();
     }
 
+    /* Character::die asks the killer and the victim: */
+    /* killer killed victim (not itself; mf: the flags both stand on): a player
+       who is its master answers for killing a shopkeeper, and sees the kill */
+    virtual void credit_kill(Character killer, Character victim, unsigned long long mf) const;
+    /* whether killing c angers the gods (a shopkeeper or quest giver: an
+       alignment of 10000) */
+    virtual bool angers_gods_when_killed(Character c) const
+    {
+        return c->alignment == 10000;
+    }
+    /* c was killed by a player: the first of its monster class earns him
+       experience */
+    virtual void killed_by_player(Character c, Character killer) const;
+    /* c died: counted */
+    virtual void note_death(Character, Character) const
+    {
+        globals()->npcs_died++;
+    }
+    /* c leaves its body (killer may be none; wimp: the Guardian Angel's
+       chance to keep each thing): the record becomes the corpse; a Labyrinth
+       gatekeeper is removed. Returns the body, or none */
+    virtual Character leave_body(Character c, Character killer, int wimp, unsigned long long mf) const;
+
   protected:
     ~CharacterKind() = default;
     /* how fast it regenerates, by the moon: 20 */
@@ -122,6 +145,9 @@ class CharacterKind {
     {}
     /* its line to those around: shown to them */
     virtual void say_aloud(Character c, const char *line) const;
+    /* its body is left behind: whoever plays it leaves it */
+    virtual void give_back_connection(Character) const
+    {}
     /* whether its lines go to its log */
     virtual bool logs_speech() const
     {

@@ -1,9 +1,10 @@
 /*
  * What differs between kinds of character, as virtual methods (user's
  * choice: a family per difference, data included). c.kind() picks the kind
- * from the flags: PlayerKind (CF_PLAYER), UsurpedKind (an NPC a god plays,
- * CF_USURP), NpcKind (every other character; a corpse never gets here from
- * the tick). The base class holds each shared procedure once; the kinds
+ * from the flags, in this order: PlayerKind (CF_PLAYER), UsurpedKind (an
+ * NPC a god plays, CF_USURP: a usurped companion is played, not a
+ * companion: user's choice), CompanionKind (CT_COMPANION), NpcKind (every
+ * other character; a corpse never gets here from the tick). The base class holds each shared procedure once; the kinds
  * override only what they do differently. New methods that branch on the
  * kind add their hooks here.
  */
@@ -23,6 +24,26 @@ class CharacterKind {
        "Name: \"" lines slapped, lab 9 riddles (game/do.cpp; was do_say) */
     void say(Character c, char *text) const;
 
+    /* the fight rules ask each side (Character::may_attack, remember_pvp): */
+    /* whose fights c's count as when it may attack or be attacked: itself; a
+       ghost companion's are its master's */
+    virtual Character fights_for(Character c) const
+    {
+        return c;
+    }
+    /* whose attacks c's count as for remembering player fights: itself; a
+       companion's are its master's */
+    virtual Character answers_for(Character c) const
+    {
+        return c;
+    }
+    /* whether the rules between players apply to it (no-fight areas, the arena,
+       the Purple One's followers) */
+    virtual bool follows_pvp_rules() const
+    {
+        return false;
+    }
+
   protected:
     ~CharacterKind() = default;
     /* how fast it regenerates, by the moon: 20 */
@@ -40,9 +61,9 @@ class CharacterKind {
     {
         return false;
     }
-    /* one of its spells has 30 seconds left: a companion of a player
-       mentions bless, protect and enhance to its master */
-    virtual void spell_running_out(Character c, Item spell) const;
+    /* one of its spells has 30 seconds left: nothing */
+    virtual void spell_running_out(Character, Item) const
+    {}
     /* its line is checked for bad words before it is said */
     virtual void check_words(Character, char *) const
     {}
@@ -76,6 +97,13 @@ class PlayedKind : public CharacterKind {
 /* a player: the moon changes its regeneration, it drowns, its items wear out, its
    lines are checked for bad words and counted */
 class PlayerKind final : public PlayedKind {
+  public:
+    bool follows_pvp_rules() const override
+    {
+        return true;
+    }
+
+  private:
     int moon_rate() const override;
     bool drowns() const override
     {
@@ -91,6 +119,17 @@ class PlayerKind final : public PlayedKind {
 
 /* an NPC a god plays: at a connection like a player, otherwise an NPC */
 class UsurpedKind final : public PlayedKind {};
+
+/* a companion (CT_COMPANION) no god plays: it stands in for its master in the
+   fight rules, and tells its master when a spell of its runs out */
+class CompanionKind final : public CharacterKind {
+  public:
+    Character fights_for(Character c) const override;
+    Character answers_for(Character c) const override;
+
+  private:
+    void spell_running_out(Character c, Item spell) const override;
+};
 
 /* every other character: the defaults */
 class NpcKind final : public CharacterKind {};

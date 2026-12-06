@@ -376,7 +376,33 @@ TEST_CASE("rules: who may attack whom: a companion without a master, a purple NP
             }
         }
     });
-    CHECK(d.h == 3515418649403633209ULL);
+    CHECK(d.h == 428285728237788485ULL);
+}
+
+TEST_CASE("rules: a companion a god plays is judged as an NPC, not as its master")
+{
+    /* user's choice (usurp wins): while usurped, a ghost companion no longer stands in for
+       its master; a plain player's ghost companion may not attack another plain player,
+       a usurped one may (NPCs may attack anyone) */
+    OpenWorld w;
+    ensure_see_map();
+    std::vector<int> pl = the_players();
+    REQUIRE(pl.size() >= 2);
+    const int pa = pl[0], pb = pl[1];
+    const int comp = chars_where(is_npc, 1)[0];
+    const int plain = tile_with(0);
+    for (int c : {pa, pb, comp}) {
+        world.chars[c].kindred &= ~KIN_PURPLE;
+        world.chars[c].x = plain % MAPX;
+        world.chars[c].y = plain / MAPX;
+    }
+    world.chars[comp].temp = CT_COMPANION;
+    world.chars[comp].data[NPD_DIEAT] = 0;
+    world.chars[comp].data[CHD_MASTER] = pa;
+    world.chars[comp].flags &= ~(unsigned long long)CF_USURP;
+    CHECK(!Character(comp).may_attack(Character(pb), false)); /* its master may not */
+    world.chars[comp].flags |= CF_USURP;
+    CHECK(Character(comp).may_attack(Character(pb), false));
 }
 
 TEST_CASE("rules: deaths: NPC bodies, a player's body and what it keeps, kill statistics, first kills, "

@@ -9,6 +9,7 @@
 #include <string.h>
 
 #include "core/server.h"
+#include "game/character_kind.h"
 #include "game/npc/driver.h"
 #include "net/connection.h"
 #include "core/entity.h"
@@ -1241,15 +1242,15 @@ bool Character::may_attack(Character co, bool msg) const
     }
 
     // player GC? act as if he would try to attack the master of the GC instead
-    if (Character(cn.nr()).is_companion() && cn->data[NPD_DIEAT] == 0) {
-        cn = Character(cn->data[CHD_MASTER]);
+    if (Character master = cn.kind().fights_for(cn); !(master == cn)) {
+        cn = master;
         if (!Character(cn.nr()).sane()) {
             return 1; // um, lets him try to kill this GC - it's got bad values anway
         }
     }
 
     // NPCs may attack anyone, anywhere
-    if (!Character(cn.nr()).is_player()) {
+    if (!cn.kind().follows_pvp_rules()) {
         return 1;
     }
 
@@ -1264,15 +1265,15 @@ bool Character::may_attack(Character co, bool msg) const
     }
 
     // player GC? act as if he would try to attack the master of the GC instead
-    if (Character(co.nr()).is_companion() && co->data[NPD_DIEAT] == 0) {
-        co = Character(co->data[CHD_MASTER]);
+    if (Character master = co.kind().fights_for(co); !(master == co)) {
+        co = master;
         if (!Character(co.nr()).sane()) {
             return 1; // um, lets him try to kill this GC - it's got bad values anway
         }
     }
 
     // Check for plr-npc (OK)
-    if (!Character(cn.nr()).is_player() || !Character(co.nr()).is_player()) {
+    if (!co.kind().follows_pvp_rules()) { /* the attacker follows them: checked above */
         return 1;
     }
 
@@ -1417,10 +1418,8 @@ void Character::remember_pvp(Character co) const
     if (!Character(cn.nr()).sane_used()) {
         return;
     }
-    if (Character(cn.nr()).is_companion()) {
-        cn = Character(cn->data[CHD_MASTER]);
-    }
-    if (!(Character(cn.nr()).sane() && Character(cn.nr()).is_player())) {
+    cn = cn.kind().answers_for(cn);
+    if (!(Character(cn.nr()).sane() && cn.kind().follows_pvp_rules())) {
         return;
     }
     if (!Character(cn.nr()).is_purple()) {
@@ -1430,10 +1429,8 @@ void Character::remember_pvp(Character co) const
     if (!Character(co.nr()).sane_used()) {
         return;
     }
-    if (Character(co.nr()).is_companion()) {
-        co = Character(co->data[CHD_MASTER]);
-    }
-    if (!(Character(co.nr()).sane() && Character(co.nr()).is_player())) {
+    co = co.kind().answers_for(co);
+    if (!(Character(co.nr()).sane() && co.kind().follows_pvp_rules())) {
         return;
     }
 

@@ -20,7 +20,7 @@
 #include <array>
 
 #include "core/server.h"
-#include "game/action.h"
+#include "game/actions/action.h"
 #include "core/helper.h"
 #include "storage/storage.h"
 #include "game/npc/driver.h"
@@ -138,79 +138,7 @@ bool reserve(Tile m, Character cn)
     return true;
 }
 
-/* start misc action <what> (status2, see finish_misc) towards the tile in
-   front: the four straight facings only, not off the map. Facing right,
-   the edge is checked with y against MAPX, as it always was. */
-void start_misc(Character cn, int what)
-{
-    switch (cn->dir) {
-    case DX_UP:
-        if (cn->y > 0) {
-            cn->status = 160;
-            cn->status2 = what;
-        } else {
-            cn->cerrno = ERR_FAILED;
-        }
-        break;
-    case DX_DOWN:
-        if (cn->y < MAPY - 1) {
-            cn->status = 168;
-            cn->status2 = what;
-        } else {
-            cn->cerrno = ERR_FAILED;
-        }
-        break;
-    case DX_LEFT:
-        if (cn->x > 0) {
-            cn->status = 176;
-            cn->status2 = what;
-        } else {
-            cn->cerrno = ERR_FAILED;
-        }
-        break;
-    case DX_RIGHT:
-        if (cn->y < MAPX - 1) {
-            cn->status = 184;
-            cn->status2 = what;
-        } else {
-            cn->cerrno = ERR_FAILED;
-        }
-        break;
-    default:
-        cn->cerrno = ERR_FAILED;
-        break;
-    }
-}
-
-const AttackAction attack_action(ACT_ATTACK, 0);
-const AttackAction attack_surround_action(ACT_ATTACK_SURROUND, 1);
-const AttackAction attack_other_action(ACT_ATTACK_OTHER, 0);
-const PickupAction pickup_action;
-const DropAction drop_action;
-const GiveAction give_action;
-const UseAction use_action;
-const BowAction bow_action;
-const WaveAction wave_action;
-const SkillAction skill_action;
-
-/* by code (status2) */
-const Action *const actions[] = {
-        &attack_action,          &pickup_action,       &drop_action, &give_action, &use_action,
-        &attack_surround_action, &attack_other_action, &bow_action,  &wave_action, &skill_action};
-static_assert(ACT_ATTACK == 0 && ACT_PICKUP == 1 && ACT_DROP == 2 && ACT_GIVE == 3 && ACT_USE == 4 &&
-                      ACT_ATTACK_SURROUND == 5 && ACT_ATTACK_OTHER == 6 && ACT_BOW == 7 && ACT_WAVE == 8 &&
-                      ACT_SKILL == 9,
-              "actions[] follows the codes");
-
 } // namespace
-
-void Action::follow(Character) const
-{}
-
-const Action *action_by_code(int code)
-{
-    return code >= 0 && code < (int)ARRAYSIZE(actions) ? actions[code] : nullptr;
-}
 
 bool Character::wears(int tmp) const
 {
@@ -246,377 +174,6 @@ bool Tile::can_enter() const
 // the misc actions' ends (game/action.h): finish() runs at the last
 // frame of the misc animation, chosen by status2 (finish_misc)
 // -------------------------------------------------------------------
-
-void AttackAction::finish(Character cn) const
-{
-    int co, x, y;
-
-    game().map.notice_see(cn);
-
-    x = cn->x;
-    y = cn->y;
-
-    switch (cn->dir) {
-    case DX_UP:
-        y--;
-        break;
-    case DX_DOWN:
-        y++;
-        break;
-    case DX_LEFT:
-        x--;
-        break;
-    case DX_RIGHT:
-        x++;
-        break;
-    default:
-        xlog("plr_attack (act.cpp): unknown dir %d for char %d", cn->dir, cn.nr());
-        cn->cerrno = ERR_FAILED;
-        return;
-    }
-
-    co = Tile::at(x, y)->ch;
-    if (!co) {
-        co = Tile::at(x, y)->to_ch;
-    }
-    if (!co) {
-        co = cn->attack_cn;
-        if (Character(co)->frx != x || Character(co)->fry != y) {
-            co = 0;
-        }
-    }
-    if (!co) {
-        cn.log(2, "Your target moved away!\n");
-        return;
-    }
-
-    if (cn->attack_cn == (unsigned int)co) {
-        cn.attack(Character(co), surround);
-    }
-}
-
-void GiveAction::finish(Character cn) const
-{
-    int co, x, y;
-
-    game().map.notice_see(cn);
-
-    if (cn.is_building() && cn->citem) { // a build marker or template in the hand, not an item
-        cn->cerrno = ERR_FAILED;
-        return;
-    }
-
-    x = cn->x;
-    y = cn->y;
-
-    switch (cn->dir) {
-    case DX_UP:
-        y--;
-        break;
-    case DX_DOWN:
-        y++;
-        break;
-    case DX_LEFT:
-        x--;
-        break;
-    case DX_RIGHT:
-        x++;
-        break;
-    default:
-        xlog("plr_give (act.cpp): Unknown dir %d for char %d", cn->dir, cn.nr());
-        cn->cerrno = ERR_FAILED;
-        return;
-    }
-
-    co = Tile::at(x, y)->ch;
-    if (!co) {
-        co = Tile::at(x, y)->to_ch;
-    }
-    if (!co) {
-        cn.log(2, "Your target moved away!\n");
-        return;
-    }
-
-    cn.give_held_to(Character(co));
-    storage().transfer(cn.nr(), co);
-}
-
-void PickupAction::finish(Character cn) const
-{
-    int m, in, x, y, n;
-
-    game().map.notice_see(cn);
-
-    if (cn->citem) {
-        cn->cerrno = ERR_FAILED;
-        return;
-    }
-
-    if (cn->dir == DX_UP && cn->y > 0) {
-        m = XY2M(cn->x, cn->y) - MAPX;
-        x = cn->x;
-        y = cn->y - 1;
-    } else if (cn->dir == DX_DOWN && cn->y < MAPY - 1) {
-        m = XY2M(cn->x, cn->y) + MAPX;
-        x = cn->x;
-        y = cn->y + 1;
-    } else if (cn->dir == DX_LEFT && cn->x > 0) {
-        m = XY2M(cn->x, cn->y) - 1;
-        x = cn->x - 1;
-        y = cn->y;
-    } else if (cn->dir == DX_RIGHT && cn->x < MAPX - 1) {
-        m = XY2M(cn->x, cn->y) + 1;
-        x = cn->x + 1;
-        y = cn->y;
-    } else {
-        cn->cerrno = ERR_FAILED;
-        return;
-    }
-
-    in = Tile(m)->it;
-    if (!in) {
-        cn->cerrno = ERR_FAILED;
-        return;
-    }
-    if (!(Item(in)->flags & IF_TAKE)) {
-        cn->cerrno = ERR_FAILED;
-        return;
-    }
-
-    cn->cerrno = ERR_SUCCESS;
-    cn.update();
-
-    // support for money:
-    if (Item(in)->flags & IF_MONEY) {
-        cn->gold += Item(in)->value;
-
-        cn.log(2, "You got %dG %dS\n", Item(in)->value / 100, Item(in)->value % 100);
-        chlog(cn.nr(), "Took %dG %dS", Item(in)->value / 100, Item(in)->value % 100);
-
-        Tile(m)->it = 0;
-
-        Item(in)->used = USE_EMPTY;
-        Item(in)->x = 0;
-        Item(in)->y = 0;
-
-        if (Item(in)->active) {
-            if (Item(in)->light[1]) {
-                game().map.add_light(x, y, -Item(in)->light[1]);
-            }
-        } else {
-            if (Item(in)->light[0]) {
-                game().map.add_light(x, y, -Item(in)->light[0]);
-            }
-        }
-        return;
-    }
-
-    Tile(m)->it = 0;
-
-    if (cn.is_player()) {
-        for (n = 0; n < MAXINV; n++) {
-            if (!cn->item[n]) {
-                break;
-            }
-        }
-        if (n < MAXINV) {
-            cn->item[n] = in;
-        } else {
-            cn->citem = in;
-        }
-        chlog(cn.nr(), "Took %s", Item(in)->name);
-    } else {
-        cn->citem = in;
-    }
-
-    Item(in)->x = 0;
-    Item(in)->y = 0;
-    Item(in)->carried = cn.nr();
-
-    if (Item(in)->active) {
-        if (Item(in)->light[1]) {
-            game().map.add_light(x, y, -Item(in)->light[1]);
-        }
-    } else {
-        if (Item(in)->light[0]) {
-            game().map.add_light(x, y, -Item(in)->light[0]);
-        }
-    }
-}
-
-void BowAction::finish(Character cn) const
-{
-    game().map.notice_see(cn);
-
-    cn.log(2, "You bow deeply.\n");
-    game().map.area_log(cn, Character(), cn->x, cn->y, 1, "%s bows deeply.\n", cn->reference);
-    chlog(cn.nr(), "Bows");
-    cn->cerrno = ERR_SUCCESS;
-}
-
-void WaveAction::finish(Character cn) const
-{
-    game().map.notice_see(cn);
-
-    cn.log(2, "You wave happily.\n");
-    game().map.area_log(cn, Character(), cn->x, cn->y, 1, "%s waves happily.\n", cn->reference);
-    chlog(cn.nr(), "Waves");
-    cn->cerrno = ERR_SUCCESS;
-}
-
-void UseAction::finish(Character cn) const
-{
-    int m, in;
-
-    game().map.notice_see(cn);
-
-    if (cn->dir == DX_UP && cn->y > 0) {
-        m = XY2M(cn->x, cn->y) - MAPX;
-    } else if (cn->dir == DX_DOWN && cn->y < MAPY - 1) {
-        m = XY2M(cn->x, cn->y) + MAPX;
-    } else if (cn->dir == DX_LEFT && cn->x > 0) {
-        m = XY2M(cn->x, cn->y) - 1;
-    } else if (cn->dir == DX_RIGHT && cn->x < MAPX - 1) {
-        m = XY2M(cn->x, cn->y) + 1;
-    } else {
-        cn->cerrno = ERR_FAILED;
-        return;
-    }
-
-    in = Tile(m)->it;
-    if (!in) {
-        cn->cerrno = ERR_FAILED;
-        return;
-    }
-    if (!(Item(in)->flags & (IF_USE | IF_USESPECIAL))) {
-        cn->cerrno = ERR_FAILED;
-        return;
-    }
-
-    Item(in).use(cn, false); // sets cerrno
-}
-
-void SkillAction::finish(Character cn) const
-{
-    game().map.notice_see(cn);
-
-    cn.use_skill(cn->skill_target2); // skill_driver sets errno
-}
-
-void DropAction::finish(Character cn) const
-{
-    int m, in, x, y, tmp, in2;
-
-    game().map.notice_see(cn);
-
-    in = cn->citem;
-    if (!in) {
-        return;
-    }
-
-    if (cn->dir == DX_UP && cn->y > 0) {
-        m = XY2M(cn->x, cn->y) - MAPX;
-        x = cn->x;
-        y = cn->y - 1;
-    } else if (cn->dir == DX_DOWN && cn->y < MAPY - 1) {
-        m = XY2M(cn->x, cn->y) + MAPX;
-        x = cn->x;
-        y = cn->y + 1;
-    } else if (cn->dir == DX_LEFT && cn->x > 0) {
-        m = XY2M(cn->x, cn->y) - 1;
-        x = cn->x - 1;
-        y = cn->y;
-    } else if (cn->dir == DX_RIGHT && cn->x < MAPX - 1) {
-        m = XY2M(cn->x, cn->y) + 1;
-        x = cn->x + 1;
-        y = cn->y;
-    } else {
-        cn->cerrno = ERR_FAILED;
-        return;
-    }
-
-    if ((in2 = Tile(m)->it) != 0 && (Item(in2)->flags & IF_STEPACTION)) {
-        Item(in2).step_on(cn);
-        cn->cerrno = ERR_FAILED;
-        return;
-    }
-
-    if (Tile(m)->ch || Tile(m)->to_ch || Tile(m)->it || (Tile(m)->flags & MF_MOVEBLOCK)) {
-        cn->cerrno = ERR_FAILED;
-        return;
-    }
-
-    cn->citem = 0;
-
-    cn->cerrno = ERR_SUCCESS;
-    cn.update();
-
-    if (in & 0x80000000) {
-        tmp = in & 0x7FFFFFFF;
-        in = Item::create(IT_BLANK).nr(); // blank template
-        if (!in) {
-            cn->cerrno = ERR_FAILED;
-            return;
-        }
-        Item(in)->flags |= IF_TAKE | IF_LOOK | IF_MONEY;
-        Item(in)->value = tmp;
-        copy_text(Item(in)->reference, "some money");
-        if (tmp > 999999) {
-            copy_text(Item(in)->description, "A huge pile of gold coins");
-            Item(in)->sprite[0] = 121;
-        } else if (tmp > 99999) {
-            copy_text(Item(in)->description, "A very large pile of gold coins");
-            Item(in)->sprite[0] = 120;
-        } else if (tmp > 9999) {
-            copy_text(Item(in)->description, "A large pile of gold coins");
-            Item(in)->sprite[0] = 41;
-        } else if (tmp > 999) {
-            copy_text(Item(in)->description, "A small pile of gold coins");
-            Item(in)->sprite[0] = 40;
-        } else if (tmp > 99) {
-            copy_text(Item(in)->description, "Some gold coins");
-            Item(in)->sprite[0] = 39;
-        } else if (tmp > 9) {
-            copy_text(Item(in)->description, "A pile of silver coins");
-            Item(in)->sprite[0] = 38;
-        } else if (tmp > 2) {
-            copy_text(Item(in)->description, "A few silver coins");
-            Item(in)->sprite[0] = 37;
-        } else if (tmp == 2) {
-            copy_text(Item(in)->description, "A couple of silver coins");
-            Item(in)->sprite[0] = 37;
-        } else if (tmp == 1) {
-            copy_text(Item(in)->description, "A lonely silver coin");
-            Item(in)->sprite[0] = 37;
-        }
-
-        chlog(cn.nr(), "Dropped %dG %dS", tmp / 100, tmp % 100);
-    } else {
-        if (!Item(in).may_give()) {
-            cn.log(0, "You are not allowed to do that!\n");
-            cn->citem = in;
-            cn->cerrno = ERR_FAILED;
-            return;
-        }
-        chlog(cn.nr(), "Dropped %s", Item(in)->name);
-    }
-
-    Tile(m)->it = in;
-
-    Item(in)->x = (short)x;
-    Item(in)->y = (short)y;
-    Item(in)->carried = 0;
-
-    if (Item(in)->active) {
-        if (Item(in)->light[1]) {
-            game().map.add_light(x, y, Item(in)->light[1]);
-        }
-    } else {
-        if (Item(in)->light[0]) {
-            game().map.add_light(x, y, Item(in)->light[0]);
-        }
-    }
-}
 
 static void finish_misc(Character cn)
 {
@@ -700,6 +257,28 @@ void Character::act_turn_step(int dir) const
     }
 }
 
+bool Character::turn_straight() const
+{
+    Character c = *this;
+    if (c->dir == DX_LEFTUP) {
+        c.act_turn_step(DX_LEFT);
+        return true;
+    }
+    if (c->dir == DX_LEFTDOWN) {
+        c.act_turn_step(DX_DOWN);
+        return true;
+    }
+    if (c->dir == DX_RIGHTUP) {
+        c.act_turn_step(DX_UP);
+        return true;
+    }
+    if (c->dir == DX_RIGHTDOWN) {
+        c.act_turn_step(DX_RIGHT);
+        return true;
+    }
+    return false;
+}
+
 void Character::act_turn(int dir) const
 {
     Character cn = *this;
@@ -741,91 +320,39 @@ void Character::act_attack() const
     action_by_code(v)->start(cn);
 }
 
-void AttackAction::start(Character cn) const
-{
-    start_misc(cn, code);
-}
-
 void Character::act_give() const
 {
-    give_action.start(*this);
+    action_by_code(ACT_GIVE)->start(*this);
 }
 
 void Character::act_bow() const
 {
-    bow_action.start(*this);
+    action_by_code(ACT_BOW)->start(*this);
 }
 
 void Character::act_wave() const
 {
-    wave_action.start(*this);
-}
-
-void SkillAction::start(Character cn) const
-{
-    if (cn.has(CF_SIMPLE)) {
-        cn->cerrno = ERR_FAILED;
-        return;
-    }
-
-    cn->cerrno = ERR_NONE;
-
-    switch (cn->dir) {
-    case DX_UP:
-        cn->status = 160;
-        cn->status2 = ACT_SKILL;
-        return;
-    case DX_DOWN:
-        cn->status = 168;
-        cn->status2 = ACT_SKILL;
-        return;
-    case DX_LEFT:
-        cn->status = 176;
-        cn->status2 = ACT_SKILL;
-        return;
-    case DX_RIGHT:
-        cn->status = 184;
-        cn->status2 = ACT_SKILL;
-        return;
-    }
-    cn->cerrno = ERR_FAILED;
+    action_by_code(ACT_WAVE)->start(*this);
 }
 
 void Character::act_skill() const
 {
-    skill_action.start(*this);
-}
-
-void MiscAction::start(Character cn) const
-{
-    if (simple_first() && cn.has(CF_SIMPLE)) {
-        cn->cerrno = ERR_FAILED;
-        return;
-    }
-
-    cn->cerrno = ERR_NONE;
-
-    if (needs_flee() && (!cn.can_flee() || cn.has(CF_SIMPLE))) {
-        cn->cerrno = ERR_FAILED;
-        return;
-    }
-
-    start_misc(cn, code());
+    action_by_code(ACT_SKILL)->start(*this);
 }
 
 void Character::act_pickup() const
 {
-    pickup_action.start(*this);
+    action_by_code(ACT_PICKUP)->start(*this);
 }
 
 void Character::act_use() const
 {
-    use_action.start(*this);
+    action_by_code(ACT_USE)->start(*this);
 }
 
 void Character::act_drop() const
 {
-    drop_action.start(*this);
+    action_by_code(ACT_DROP)->start(*this);
 }
 
 void Character::act_idle() const

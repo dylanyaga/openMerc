@@ -9,7 +9,7 @@
 
 #include "core/server.h"
 #include "app/game.h"
-#include "game/action.h"
+#include "game/actions/action.h"
 #include "characterize.h"
 
 TEST_CASE("motions: after a motion's last frame the status is the idle frame, never the restart")

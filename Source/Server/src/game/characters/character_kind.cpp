@@ -15,7 +15,7 @@
 #include "game/characters/companion_kind.h"
 #include "game/characters/npc_kind.h"
 #include "game/items/item_data.h"
-#include "game/action.h"
+#include "game/actions/action.h"
 #include "core/raise_cost.h"
 #include "core/helper.h"
 #include "app/app.h"

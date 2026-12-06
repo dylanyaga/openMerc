@@ -7,7 +7,7 @@
  **************************************************************************/
 
 #include "core/server.h"
-#include "game/action.h"
+#include "game/actions/action.h"
 #include "app/game.h"
 #include "game/npc/driver.h"
 #include "game/npc/brains/npc_brain.h"
@@ -193,57 +193,6 @@ static void drv_turnto(Character c, int x, int y)
     }
 }
 
-void GoAction::follow(Character c) const
-{
-    int target1 = c->misc_target1, target2 = c->misc_target2;
-    int ret;
-
-    ret = go(c, target1, target2);
-    if (ret && !keeps_at_it(target1, target2)) {
-        c->misc_action = DR_IDLE;
-    }
-    if (ret == -1) {
-        c->last_action = ERR_FAILED;
-    } else if (ret == 1) {
-        c->last_action = ERR_SUCCESS;
-    }
-}
-
-int DropAction::go(Character c, int x, int y) const
-{
-    return c.go_drop(x, y);
-}
-
-int PickupAction::go(Character c, int x, int y) const
-{
-    return c.go_pick_up(x, y);
-}
-
-int UseAction::go(Character c, int x, int y) const
-{
-    return c.go_use(x, y);
-}
-
-/* using a mine wall goes on: the NPC keeps digging */
-bool UseAction::keeps_at_it(int x, int y) const
-{
-    int m, in;
-
-    if (x < 0 || x >= MAPX || y < 0 || y >= MAPY) {
-        x = y = 0;
-    }
-
-    m = XY2M(x, y);
-    in = Tile(m)->it;
-
-    return in && Item(in)->driver == IDR_MINEWALL;
-}
-
-int GiveAction::go(Character c, int target1, int) const
-{
-    return c.go_give(Character(target1)); /* the one to give to */
-}
-
 static void drv_use(Character c, int nr)
 {
     int in;
@@ -287,53 +236,9 @@ static void drv_attack_char(Character c, Character co)
     }
 }
 
-/* c turns from a diagonal facing to a straight one; true: it turned */
-static bool turn_straight(Character c)
-{
-    if (c->dir == DX_LEFTUP) {
-        c.act_turn_step(DX_LEFT);
-        return true;
-    }
-    if (c->dir == DX_LEFTDOWN) {
-        c.act_turn_step(DX_DOWN);
-        return true;
-    }
-    if (c->dir == DX_RIGHTUP) {
-        c.act_turn_step(DX_UP);
-        return true;
-    }
-    if (c->dir == DX_RIGHTDOWN) {
-        c.act_turn_step(DX_RIGHT);
-        return true;
-    }
-    return false;
-}
-
-void GestureAction::follow(Character c) const
-{
-    if (turn_straight(c)) {
-        return;
-    }
-
-    gesture(c); // HACK!! this should go through npc_actions.cpp like moveto!
-    c->misc_action = DR_IDLE;
-    c->cerrno = ERR_NONE;
-    c->last_action = ERR_SUCCESS;
-}
-
-void BowAction::gesture(Character c) const
-{
-    c.act_bow();
-}
-
-void WaveAction::gesture(Character c) const
-{
-    c.act_wave();
-}
-
 static void drv_skill(Character c)
 {
-    if (turn_straight(c)) {
+    if (c.turn_straight()) {
         return;
     }
 

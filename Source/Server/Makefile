@@ -70,7 +70,7 @@ SQLITE_FLAGS = -DSQLITE_DQS=0 -DSQLITE_THREADSAFE=1 -DSQLITE_DEFAULT_MEMSTATUS=0
 SERVER_BIN = merc-server
 
 # in link order (kept from the flat layout; the golden run proves the moves)
-SERVER_SRCS = src/app/serve.cpp src/app/game_log.cpp src/core/world.cpp src/game/tick.cpp src/game/view_sync.cpp src/game/command_parser.cpp src/game/login_flow.cpp src/game/act.cpp \
+SERVER_SRCS = src/app/serve.cpp src/app/game_log.cpp src/core/world.cpp src/game/tick.cpp src/game/view_sync.cpp src/game/command_parser.cpp src/game/login_flow.cpp src/game/act.cpp src/game/actions/action.cpp src/game/actions/attack_action.cpp src/game/actions/skill_action.cpp src/game/actions/misc/misc_action.cpp src/game/actions/misc/go/go_action.cpp src/game/actions/misc/gesture/gesture_action.cpp src/game/actions/misc/go/pickup_action.cpp src/game/actions/misc/go/drop_action.cpp src/game/actions/misc/go/give_action.cpp src/game/actions/misc/go/use_action.cpp src/game/actions/misc/gesture/bow_action.cpp src/game/actions/misc/gesture/wave_action.cpp \
 	src/game/npc/driver.cpp src/game/god/god.cpp src/game/do.cpp src/game/commands.cpp src/game/command_help.cpp src/game/global_tick.cpp \
 	src/game/build.cpp src/game/items/item_use.cpp src/game/items/item_doors.cpp \
 	src/game/items/item_create.cpp src/game/items/item_spawn.cpp src/game/items/item_potions.cpp \

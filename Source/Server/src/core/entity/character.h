@@ -475,6 +475,8 @@ class Character : public Handle<Character, CharId, struct character> {
     /* turn one eighth towards dir (DX_ 1..8), from any facing, even dir
        itself (was act_turn_up ...) */
     void act_turn_step(int dir) const;
+    /* from a diagonal facing one eighth to a straight one (act.cpp); true: it turned */
+    bool turn_straight() const;
     /* turn towards dir: done at once if it faces it already, a failure
        for no direction (was act_turn) */
     void act_turn(int dir) const;

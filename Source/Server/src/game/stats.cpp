@@ -9,7 +9,7 @@
 #include "core/server.h"
 #include "game/characters/character_kind.h"
 #include "game/items/item_data.h"
-#include "game/action.h"
+#include "game/actions/action.h"
 #include "core/entity.h"
 #include "core/raise_cost.h"
 #include "app/game.h"

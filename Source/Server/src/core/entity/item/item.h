@@ -66,6 +66,9 @@ class Item : public Handle<Item, ItemId, struct item> {
     /* onto x, y or the first free tile around it reachable from there
        (was god_drop_item_fuzzy) */
     bool drop_near(int x, int y) const;
+    /* its placement lets it be worn in slot n (WN_*), whatever else is
+       worn (game/inventory.cpp) */
+    bool fits_slot(int n) const;
 
     /* what its driver's kind (game/items/item_kind.h) makes of it:
        c uses it (game/items/item_use.cpp, was use_driver): the special

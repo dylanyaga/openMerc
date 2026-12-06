@@ -146,6 +146,43 @@ int Character::store_held() const
     return n;
 }
 
+/* the placement bit a worn slot needs; 0: nothing can be worn there */
+static int slot_placement(int n)
+{
+    switch (n) {
+    case WN_HEAD:
+        return PL_HEAD;
+    case WN_NECK:
+        return PL_NECK;
+    case WN_BODY:
+        return PL_BODY;
+    case WN_ARMS:
+        return PL_ARMS;
+    case WN_BELT:
+        return PL_BELT;
+    case WN_LEGS:
+        return PL_LEGS;
+    case WN_FEET:
+        return PL_FEET;
+    case WN_LHAND:
+        return PL_SHIELD;
+    case WN_RHAND:
+        return PL_WEAPON;
+    case WN_CLOAK:
+        return PL_CLOAK;
+    case WN_RRING:
+    case WN_LRING:
+        return PL_RING;
+    default:
+        return 0;
+    }
+}
+
+bool Item::fits_slot(int n) const
+{
+    return (rec().placement & slot_placement(n)) != 0;
+}
+
 int Character::swap_worn(int n) const
 {
     Character cn = *this;
@@ -221,79 +258,13 @@ int Character::swap_worn(int n) const
         }
 
         // check for correct placement:
-        switch (n) {
-        case WN_HEAD:
-            if (!(Item(tmp)->placement & PL_HEAD)) {
-                return -1;
-            } else {
-                break;
-            }
-        case WN_NECK:
-            if (!(Item(tmp)->placement & PL_NECK)) {
-                return -1;
-            } else {
-                break;
-            }
-        case WN_BODY:
-            if (!(Item(tmp)->placement & PL_BODY)) {
-                return -1;
-            } else {
-                break;
-            }
-        case WN_ARMS:
-            if (!(Item(tmp)->placement & PL_ARMS)) {
-                return -1;
-            } else {
-                break;
-            }
-        case WN_BELT:
-            if (!(Item(tmp)->placement & PL_BELT)) {
-                return -1;
-            } else {
-                break;
-            }
-        case WN_LEGS:
-            if (!(Item(tmp)->placement & PL_LEGS)) {
-                return -1;
-            } else {
-                break;
-            }
-        case WN_FEET:
-            if (!(Item(tmp)->placement & PL_FEET)) {
-                return -1;
-            } else {
-                break;
-            }
-        case WN_LHAND:
-            if (!(Item(tmp)->placement & PL_SHIELD)) {
-                return -1;
-            }
-            if ((in = cn->worn[WN_RHAND]) != 0 && (Item(in)->placement & PL_TWOHAND)) {
-                return -1;
-            }
-            break;
-        case WN_RHAND:
-            if (!(Item(tmp)->placement & PL_WEAPON)) {
-                return -1;
-            }
-            if ((Item(tmp)->placement & PL_TWOHAND) && cn->worn[WN_LHAND]) {
-                return -1;
-            }
-            break;
-        case WN_CLOAK:
-            if (!(Item(tmp)->placement & PL_CLOAK)) {
-                return -1;
-            } else {
-                break;
-            }
-        case WN_RRING:
-        case WN_LRING:
-            if (!(Item(tmp)->placement & PL_RING)) {
-                return -1;
-            } else {
-                break;
-            }
-        default:
+        if (!Item(tmp).fits_slot(n)) {
+            return -1;
+        }
+        if (n == WN_LHAND && (in = cn->worn[WN_RHAND]) != 0 && (Item(in)->placement & PL_TWOHAND)) {
+            return -1;
+        }
+        if (n == WN_RHAND && (Item(tmp)->placement & PL_TWOHAND) && cn->worn[WN_LHAND]) {
             return -1;
         }
     }

@@ -64,13 +64,12 @@ class GenericBrain final : public BrainBase {
     int seefight(Npc npc, Character attacker, Character victim) const;
 
     /* helpers only the generic brain uses (were npc_can_spell, npc_quaff_potion, shiva_activate_candle,
-       npc_check_placement, npc_can_wear_item, npc_item_value,
+       npc_can_wear_item, npc_item_value,
        npc_want_item, npc_equip_item, npc_loot_grave,
        npc_already_searched_grave, npc_add_searched_grave, npc_grave_logic) */
     static int can_spell(Character caster, Character target, int spell);
     static int quaff_potion(Npc npc, int itemp, int stemp);
     static int relight_candle(Npc npc, int in);
-    static int fits_placement(int in, int n);
     static int can_wear(Npc npc, int in);
     static int item_value(int in);
     static int want_item(Npc npc, int in);

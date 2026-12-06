@@ -1083,84 +1083,6 @@ int GenericBrain::relight_candle(Npc npc, int in)
     return 1;
 }
 
-// does not check correctly for two-handed weapons
-int GenericBrain::fits_placement(int in, int n)
-{
-    switch (n) {
-    case WN_HEAD:
-        if (!(Item(in)->placement & PL_HEAD)) {
-            return 0;
-        } else {
-            break;
-        }
-    case WN_NECK:
-        if (!(Item(in)->placement & PL_NECK)) {
-            return 0;
-        } else {
-            break;
-        }
-    case WN_BODY:
-        if (!(Item(in)->placement & PL_BODY)) {
-            return 0;
-        } else {
-            break;
-        }
-    case WN_ARMS:
-        if (!(Item(in)->placement & PL_ARMS)) {
-            return 0;
-        } else {
-            break;
-        }
-    case WN_BELT:
-        if (!(Item(in)->placement & PL_BELT)) {
-            return 0;
-        } else {
-            break;
-        }
-    case WN_LEGS:
-        if (!(Item(in)->placement & PL_LEGS)) {
-            return 0;
-        } else {
-            break;
-        }
-    case WN_FEET:
-        if (!(Item(in)->placement & PL_FEET)) {
-            return 0;
-        } else {
-            break;
-        }
-    case WN_LHAND:
-        if (!(Item(in)->placement & PL_SHIELD)) {
-            return 0;
-        } else {
-            break;
-        }
-    case WN_RHAND:
-        if (!(Item(in)->placement & PL_WEAPON)) {
-            return 0;
-        } else {
-            break;
-        }
-    case WN_CLOAK:
-        if (!(Item(in)->placement & PL_CLOAK)) {
-            return 0;
-        } else {
-            break;
-        }
-    case WN_RRING:
-    case WN_LRING:
-        if (!(Item(in)->placement & PL_RING)) {
-            return 0;
-        } else {
-            break;
-        }
-    default:
-        return 0;
-    }
-
-    return 1;
-}
-
 int GenericBrain::can_wear(Npc npc, int in)
 {
     int m;
@@ -1254,7 +1176,7 @@ int GenericBrain::equip_item(Npc npc, int in)
 
     for (n = 0; n < MAXWORN; n++) {
         if (!npc->worn[n] || item_value(in) > item_value(npc->worn[n])) {
-            if (fits_placement(in, n)) {
+            if (Item(in).fits_slot(n)) { // two-handed weapons not checked
                 if (can_wear(npc, in)) {
                     chlog(npc.nr(), "now wearing %s", Item(in)->name);
 

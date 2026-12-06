@@ -19,7 +19,7 @@
 #include <unistd.h>
 
 #include "core/server.h"
-#include "game/character_kind.h"
+#include "game/characters/character_kind.h"
 #include "game/npc/brain_data.h"
 #include "net/connection.h"
 #include "storage/storage.h"

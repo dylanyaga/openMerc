@@ -16,12 +16,12 @@ src/core/numbers.h ticks 1
 src/game/act.cpp loops 1
 src/game/area.cpp static 2
 src/game/build.cpp loops 2
+src/game/characters/character_kind.cpp loops 1
 src/game/combat.cpp loops 6
 src/game/command_parser.cpp stat 4
 src/game/commands.cpp flags 1
 src/game/commands.cpp loops 1
 src/game/creation.cpp loops 13
-src/game/do.cpp loops 1
 src/game/god/god.cpp intcn 1
 src/game/god/god.cpp static 3
 src/game/god/god.cpp loops 12

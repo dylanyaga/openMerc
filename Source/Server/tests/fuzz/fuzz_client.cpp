@@ -12,7 +12,7 @@
  * other end and dropped. Nothing is saved (a storage that does nothing).
  */
 #include "fuzz_world.h"
-#include "game/character_kind.h"
+#include "game/characters/character_kind.h"
 
 namespace {
 

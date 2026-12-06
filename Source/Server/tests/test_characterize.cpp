@@ -12,7 +12,7 @@
 #include <string.h>
 
 #include "core/server.h"
-#include "game/character_kind.h"
+#include "game/characters/character_kind.h"
 #include "core/raise_cost.h"
 #include "game/depot.h"
 #include "game/items/items.h"

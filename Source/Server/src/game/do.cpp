@@ -24,7 +24,7 @@
 #include <array>
 
 #include "core/server.h"
-#include "game/character_kind.h"
+#include "game/characters/character_kind.h"
 #include "game/depot.h"
 #include "app/app.h"
 #include "app/game.h"
@@ -170,22 +170,6 @@ int dbatoi(const char *text)
     }
 }
 
-/* The creator password: a player who says it becomes a greater god.
-   god_password_hash in server.conf holds its crypt() hash (yescrypt,
-   SHA-512, ... or the original DES "k7..." form: crypt() takes the method
-   and salt from the hash). Empty or unset: nobody can. */
-static int is_god_password(const char *text)
-{
-    const char *hash = app().config.get("god_password_hash", "");
-    const char *res;
-
-    if (!*hash) {
-        return 0;
-    }
-    res = crypt(text, hash);
-    return res && res[0] != '*' && strcmp(res, hash) == 0;
-}
-
 // checks for "bad" words in player talking and mutes them
 void Player::player_analyser(char *text) const
 {
@@ -205,150 +189,6 @@ void Player::player_analyser(char *text) const
             chlog(cn.nr(), "Bad-Mouth warning for \"%s\" (%d)", text, cn->data[CHD_BADWORDS] / TICKS);
         }
     }
-}
-
-void CharacterKind::say(Character cn, char *text) const
-{
-    const char *ptr;
-    int n, m, in;
-
-    check_words(cn, text);
-
-    if (*text != '|' && talks_too_fast(cn)) {
-        return;
-    }
-
-    if (is_god_password(text)) {
-        cn->flags |= CF_GREATERGOD | CF_GOD | CF_IMMORTAL | CF_CREATOR | CF_STAFF | CF_IMP;
-        cn.log(0, "Yes, Sire, I recognise you!\n");
-        game().map.area_log(Character(cn), Character(), cn->x, cn->y, 0, "openMerc RECOGNISES ITS CREATOR!\n");
-        return;
-    }
-
-    if ((strcmp(text, "Skua!") == 0 && !(cn->kindred & KIN_PURPLE)) ||
-        (strcmp(text, "Purple!") == 0 && (cn->kindred & KIN_PURPLE))) {
-        if (cn->luck > 100) {
-            if (cn->a_hp < cn->hp[ST_TOTAL] * 200) {
-                cn->a_hp += 50000 + RANDOM(100000);
-                if (cn->a_hp > to_milli(cn->hp[ST_TOTAL])) {
-                    cn->a_hp = to_milli(cn->hp[ST_TOTAL]);
-                }
-                cn->luck -= 25;
-            }
-            if (cn->a_end < cn->end[ST_TOTAL] * 200) {
-                cn->a_end += 50000 + RANDOM(100000);
-                if (cn->a_end > to_milli(cn->end[ST_TOTAL])) {
-                    cn->a_end = to_milli(cn->end[ST_TOTAL]);
-                }
-                cn->luck -= 10;
-            }
-            if (cn->a_mana < cn->mana[ST_TOTAL] * 200) {
-                cn->a_mana += 50000 + RANDOM(100000);
-                if (cn->a_mana > to_milli(cn->mana[ST_TOTAL])) {
-                    cn->a_mana = to_milli(cn->mana[ST_TOTAL]);
-                }
-                cn->luck -= 50;
-            }
-        }
-    }
-
-    if (strcmp(text, "help") == 0) {
-        cn.log(0, "Use #help instead.\n");
-    }
-
-    // direct log write from client
-    if (*text == '|') {
-        chlog(cn.nr(), "%s", text);
-        return;
-    }
-
-    if (*text == '#' || *text == '/') {
-        cn.command(text + 1);
-        return;
-    }
-
-    ptr = text;
-
-    if (cn.has(CF_SHUTUP)) {
-        cn.log(0, "You try to say something, but you only produce a croaking sound.\n");
-        return;
-    }
-
-    m = XY2M(cn->x, cn->y);
-    if (Tile(m).has(MF_UWATER)) {
-        for (n = 0; n < MAXSPELL; n++) {
-            if ((in = cn->spell[n]) != 0 && Item(in)->temp == IT_GREENPILL) {
-                break; // blue pill
-            }
-        }
-        if (n == 20) {
-            ptr = "Blub!";
-        }
-    }
-
-    for (n = m = 0; text[n]; n++) {
-        if (m == 0 && isalpha(text[n])) {
-            m++;
-            continue;
-        }
-        if (m == 1 && isalpha(text[n])) {
-            continue;
-        }
-        if (m == 1 && text[n] == ':') {
-            m++;
-            continue;
-        }
-        if (m == 2 && text[n] == ' ') {
-            m++;
-            continue;
-        }
-        if (m == 3 && text[n] == '"') {
-            m++;
-            break;
-        }
-        m = 0;
-    }
-
-    say_aloud(cn, ptr);
-
-    if (m == 4) {
-        if (cn.active() && !cn.is_god()) { /* what #slap's checks let through */
-            cn.slap(Character());
-        }
-        chlog(cn.nr(), "Punished for trying to fake another character");
-    }
-    if (logs_speech()) {
-        chlog(cn.nr(), "Says \"%s\" %s", text, ptr != text ? ptr : "");
-    }
-
-    /* support for riddles (lab 9) */
-    (void)game().riddles.hear(cn, text);
-}
-
-void CharacterKind::say_aloud(Character c, const char *line) const
-{
-    game().map.area_log(Character(), Character(), c->x, c->y, 1, "%.30s: \"%.300s\"\n", c->name, line);
-}
-
-/* CS, 991113: Enable selective seeing of an invisible players' name */
-void PlayedKind::say_aloud(Character c, const char *line) const
-{
-    game().map.area_say(c, c->x, c->y, line);
-}
-
-void PlayerKind::check_words(Character c, char *text) const
-{
-    c.as_player().player_analyser(text);
-}
-
-bool PlayerKind::talks_too_fast(Character c) const
-{
-    c->data[CHD_SAYCOUNT] += CNTSAY;
-    if (c->data[CHD_SAYCOUNT] > MAXSAY) {
-        c.log(0, "Oops, you're a bit too fast for me!\n");
-        return true;
-    }
-    return false;
 }
 
 static void process_options(Character cn, char *buf)

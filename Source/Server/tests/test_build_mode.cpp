@@ -14,7 +14,7 @@
 #include <string>
 
 #include "core/server.h"
-#include "game/character_kind.h"
+#include "game/characters/character_kind.h"
 #include "net/protocol.h"
 #include "app/game.h"
 

@@ -1,15 +1,17 @@
 /*
- * What differs between kinds of character, as virtual methods (user's
- * choice: a family per difference, data included). c.kind() picks the kind
- * from the flags, in this order: PlayerKind (CF_PLAYER), UsurpedKind (an
- * NPC a god plays, CF_USURP: a usurped companion is played, not a
- * companion: user's choice), CompanionKind (CT_COMPANION), NpcKind (every
- * other character; a corpse never gets here from the tick). The base class holds each shared procedure once; the kinds
- * override only what they do differently. New methods that branch on the
- * kind add their hooks here.
+ * CharacterKind: what differs between kinds of character, as virtual methods
+ * (user's choice: a family per difference, data included). c.kind() picks
+ * the kind from the flags, in this order: PlayerKind (CF_PLAYER),
+ * UsurpedKind (an NPC a god plays, CF_USURP: a usurped companion is played,
+ * not a companion: user's choice), CompanionKind (CT_COMPANION), NpcKind
+ * (every other character; a corpse never gets here from the tick). The base
+ * class holds each shared procedure once; the kinds override only what they
+ * do differently. New methods that branch on the kind add their hooks here.
+ * The kinds are in this folder, a kind's children in its subfolder
+ * (played/: PlayerKind, UsurpedKind).
  */
-#ifndef OPENMERC_GAME_CHARACTER_KIND_H
-#define OPENMERC_GAME_CHARACTER_KIND_H
+#ifndef OPENMERC_GAME_CHARACTERS_CHARACTER_KIND_H
+#define OPENMERC_GAME_CHARACTERS_CHARACTER_KIND_H
 
 #include "core/entity.h"
 
@@ -126,91 +128,5 @@ class CharacterKind {
         return false;
     }
 };
-
-/* someone at a connection (a player or a usurped NPC): told what happens to it,
-   heard by the NPCs around when it speaks, its lines logged */
-class PlayedKind : public CharacterKind {
-  protected:
-    ~PlayedKind() = default;
-    void spell_running_out(Character c, Item spell) const override;
-    void say_aloud(Character c, const char *line) const override;
-    bool logs_speech() const override
-    {
-        return true;
-    }
-};
-
-/* a player: the moon changes its regeneration, it drowns, its items wear out, its
-   lines are checked for bad words and counted */
-class PlayerKind final : public PlayedKind {
-  public:
-    bool follows_pvp_rules() const override
-    {
-        return true;
-    }
-    int mayhem_bonus() const override
-    {
-        return 0;
-    }
-    /* bad luck (below 0): luck / 250 + 1 off */
-    int luck_penalty(Character c) const override
-    {
-        return c->luck < 0 ? c->luck / 250 - 1 : 0;
-    }
-    bool weapon_wears() const override
-    {
-        return true;
-    }
-    bool armor_wears() const override
-    {
-        return true;
-    }
-    bool gives_exp_when_hit() const override
-    {
-        return false;
-    }
-    bool serves(Character, Character) const override
-    {
-        return false;
-    }
-
-  private:
-    int moon_rate() const override;
-    bool drowns() const override
-    {
-        return true;
-    }
-    bool wears_out_items() const override
-    {
-        return true;
-    }
-    bool talks_too_fast(Character c) const override;
-    void tell_status(Character c, Character viewer) const override;
-    bool announces_looks() const override
-    {
-        return true;
-    }
-    void tell_history(Character c, Character viewer) const override;
-
-  private:
-    void check_words(Character c, char *text) const override;
-};
-
-/* an NPC a god plays: at a connection like a player, otherwise an NPC */
-class UsurpedKind final : public PlayedKind {};
-
-/* a companion (CT_COMPANION) no god plays: it stands in for its master in the
-   fight rules, and tells its master when a spell of its runs out */
-class CompanionKind final : public CharacterKind {
-  public:
-    Character fights_for(Character c) const override;
-    Character answers_for(Character c) const override;
-
-  private:
-    void spell_running_out(Character c, Item spell) const override;
-};
-
-/* every other character: the defaults */
-class NpcKind final : public CharacterKind {};
 
 #endif

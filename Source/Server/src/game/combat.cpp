@@ -859,16 +859,17 @@ int Character::hurt(Character cn, int dam, int type) const
         return 0;
     }
 
-    if (co.is_player()) {
+    if (co.kind().armor_wears()) {
         co.damage_armor(dam);
     }
 
-    if (!cn.is_player() && cn->data[CHD_MASTER] == co.nr()) {
+    // no exp for hurting one's master
+    if (cn.kind().serves(cn, co)) {
         noexp = 1;
     }
 
     // no exp for killing players
-    if (co.is_player()) {
+    if (!co.kind().gives_exp_when_hit()) {
         noexp = 1;
     }
 

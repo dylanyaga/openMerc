@@ -43,6 +43,23 @@ class CharacterKind {
     {
         return false;
     }
+    /* whether its armour wears when it is hurt (Character::hurt) */
+    virtual bool armor_wears() const
+    {
+        return false;
+    }
+    /* whether hurting or killing it earns experience (a ghost companion never
+       does: checked by its template, not its kind; user's choice) */
+    virtual bool gives_exp_when_hit() const
+    {
+        return true;
+    }
+    /* whether c serves master (hurting one's master earns nothing): an NPC
+       whose master it is */
+    virtual bool serves(Character c, Character master) const
+    {
+        return c->data[CHD_MASTER] == master.nr();
+    }
 
   protected:
     ~CharacterKind() = default;
@@ -101,6 +118,18 @@ class PlayerKind final : public PlayedKind {
     bool follows_pvp_rules() const override
     {
         return true;
+    }
+    bool armor_wears() const override
+    {
+        return true;
+    }
+    bool gives_exp_when_hit() const override
+    {
+        return false;
+    }
+    bool serves(Character, Character) const override
+    {
+        return false;
     }
 
   private:

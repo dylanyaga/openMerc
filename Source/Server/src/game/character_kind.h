@@ -43,6 +43,21 @@ class CharacterKind {
     {
         return false;
     }
+    /* Character::attack: what it adds to its fight skill in mayhem */
+    virtual int mayhem_bonus() const
+    {
+        return 10;
+    }
+    /* what its luck takes off its fight skill */
+    virtual int luck_penalty(Character) const
+    {
+        return 0;
+    }
+    /* whether its weapon wears when it hits */
+    virtual bool weapon_wears() const
+    {
+        return false;
+    }
     /* whether its armour wears when it is hurt (Character::hurt) */
     virtual bool armor_wears() const
     {
@@ -116,6 +131,19 @@ class PlayedKind : public CharacterKind {
 class PlayerKind final : public PlayedKind {
   public:
     bool follows_pvp_rules() const override
+    {
+        return true;
+    }
+    int mayhem_bonus() const override
+    {
+        return 0;
+    }
+    /* bad luck (below 0): luck / 250 + 1 off */
+    int luck_penalty(Character c) const override
+    {
+        return c->luck < 0 ? c->luck / 250 - 1 : 0;
+    }
+    bool weapon_wears() const override
     {
         return true;
     }

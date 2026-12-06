@@ -1056,25 +1056,12 @@ void Character::attack(Character co, int surround) const
     s2 = co.fight_skill();
 
     if (globals()->flags & GF_MAYHEM) {
-        if (!cn.is_player()) {
-            s1 += 10;
-        }
-        if (!co.is_player()) {
-            s2 += 10;
-        }
+        s1 += cn.kind().mayhem_bonus();
+        s2 += co.kind().mayhem_bonus();
     }
 
-    if (cn.is_player()) {
-        if (cn->luck < 0) {
-            s1 += cn->luck / 250 - 1;
-        }
-    }
-
-    if (co.is_player()) {
-        if (co->luck < 0) {
-            s2 += co->luck / 250 - 1;
-        }
-    }
+    s1 += cn.kind().luck_penalty(cn);
+    s2 += co.kind().luck_penalty(co);
 
     if (!co.is_facing(cn)) {
         s2 -= 10;
@@ -1176,7 +1163,7 @@ void Character::attack(Character co, int surround) const
         odam = dam;
         dam += bonus;
 
-        if (cn.is_player()) {
+        if (cn.kind().weapon_wears()) {
             cn.damage_weapon(dam);
         }
 

@@ -236,8 +236,6 @@ class Character : public Handle<Character, CharId, struct character> {
        game/items/item_teleport.cpp) */
     int use_labtransfer(int nr, int exp) const;
     void use_labtransfer2(Character co) const;
-    /* a player's line checked for bad words: warning, then shut up (was player_analyser; game/do.cpp) */
-    void player_analyser(char *text) const;
     /* #time: the game's date and time of day (was show_time; game/commands.cpp) */
     void show_time() const;
     /* #effect: the world's effects listed (was effectlist; game/commands.cpp) */
@@ -252,11 +250,6 @@ class Character : public Handle<Character, CharId, struct character> {
     /* where it is: "In the ..., at ..." (verbose) or the area names, from
        game/area.cpp's table; a static buffer (was get_area) */
     char *area_name(int verbose) const;
-    /* remember a login address: its net (the first three bytes) moves to
-       the front of the net list (data 80-88, CHD_NET1ST first; one already
-       there leaves its place, else the last drops off) (game/login_flow.cpp;
-       was char_add_net) */
-    void add_net(unsigned int net) const;
 
     /* messages (game/messages.cpp) */
     /* tell this character: printf-formatted text in a font (0 red, 1
@@ -624,18 +617,6 @@ class Character : public Handle<Character, CharId, struct character> {
 	   endurance), spells running out, drowning, item ageing for players
 	   (was do_regenerate; may kill the character) */
     void regenerate() const;
-    /* raise a value by one, paid from the unspent experience points; false
-	   if it is at its maximum or the points don't reach (were do_raise_*;
-	   by the client's stat packet, also for an NPC an imp usurps) */
-    bool raise_attrib(int a) const;
-    bool raise_hp() const;
-    bool raise_end() const;
-    bool raise_mana() const;
-    bool raise_skill(int sk) const;
-    /* lower hitpoints / mana by one (not below 10) and take the cost from
-	   the total experience: a player's loss on death (were do_lower_*) */
-    bool lower_hp() const;
-    bool lower_mana() const;
 
     /* wear from fighting (game/items/item_tick.cpp): the worn item in slot
        n, the item in hand, a random piece of armour, the weapon take dam

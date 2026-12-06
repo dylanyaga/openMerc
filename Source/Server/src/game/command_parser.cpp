@@ -540,23 +540,23 @@ static void cmd_stat(Connection &c)
     }
     if (n < 5) {
         while (v--) {
-            ch.raise_attrib(n);
+            ch.as_played().raise_attrib(n); /* the connection's character: always played */
         }
     } else if (n == 5) {
         while (v--) {
-            ch.raise_hp();
+            ch.as_played().raise_hp(); /* the connection's character: always played */
         }
     } else if (n == 6) {
         while (v--) {
-            ch.raise_end();
+            ch.as_played().raise_end(); /* the connection's character: always played */
         }
     } else if (n == 7) {
         while (v--) {
-            ch.raise_mana();
+            ch.as_played().raise_mana(); /* the connection's character: always played */
         }
     } else {
         while (v--) {
-            ch.raise_skill(n - 8);
+            ch.as_played().raise_skill(n - 8); /* the connection's character: always played */
         }
     }
 

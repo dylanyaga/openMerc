@@ -186,7 +186,7 @@ static int is_god_password(const char *text)
 }
 
 // checks for "bad" words in player talking and mutes them
-void Character::player_analyser(char *text) const
+void Player::player_analyser(char *text) const
 {
     Character cn = *this;
     if (cn.has(CF_SHUTUP)) {
@@ -212,8 +212,8 @@ void Character::say(char *text) const
     const char *ptr;
     int n, m, in;
 
-    if (cn.is_player()) {
-        cn.player_analyser(text);
+    if (Player p = cn.as_player()) {
+        p.player_analyser(text);
     }
 
     if (cn.is_player() && *text != '|') {

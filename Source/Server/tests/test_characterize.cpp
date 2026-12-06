@@ -230,17 +230,17 @@ TEST_CASE("rules: raising and lowering a player's values")
     capture_stderr([&] {
         for (int round = 0; round < 3; round++) {
             for (int n = 0; n < 5; n++) {
-                d.add(Character(cn).raise_attrib(n));
+                d.add(Character(cn).as_played().raise_attrib(n));
             }
-            d.add(Character(cn).raise_hp());
-            d.add(Character(cn).raise_end());
-            d.add(Character(cn).raise_mana());
+            d.add(Character(cn).as_played().raise_hp());
+            d.add(Character(cn).as_played().raise_end());
+            d.add(Character(cn).as_played().raise_mana());
             for (int n = 0; n < 50; n++) {
-                d.add(Character(cn).raise_skill(n));
+                d.add(Character(cn).as_played().raise_skill(n));
             }
         }
-        d.add(Character(cn).lower_hp());
-        d.add(Character(cn).lower_mana());
+        d.add(Character(cn).as_player().lower_hp());
+        d.add(Character(cn).as_player().lower_mana());
         Character(cn).update();
     });
     d.add(world.chars[cn].points);
@@ -474,14 +474,14 @@ TEST_CASE("rules: muting a player who swears")
 {
     OpenWorld w;
     Digest d;
-    int cn = first_npc();
+    int cn = 1344; /* Litan, a player in the test world: only players' lines are checked */
     char good[] = "nice weather today", bad[] = "you asshole";
 
     game().names.load_words();
     world.chars[cn].flags &= ~CF_SHUTUP;
     world.chars[cn].data[CHD_BADWORDS] = 0;
     for (int n = 0; n < 12; n++) {
-        Character(cn).player_analyser((n % 3) ? bad : good);
+        Character(cn).as_player().player_analyser((n % 3) ? bad : good);
         d.add(world.chars[cn].data[CHD_BADWORDS]);
         d.add(!!(world.chars[cn].flags & CF_SHUTUP));
     }
@@ -2486,7 +2486,7 @@ TEST_CASE("rules: raising and lowering at the edges")
                             ch.attrib[n][ST_DIFFICULTY] = (unsigned char)diff;
                             cost = RaiseCost::attrib(v, diff);
                             ch.points = cost - short_by;
-                            ok = Character(cn).raise_attrib(n);
+                            ok = Character(cn).as_played().raise_attrib(n);
                             d.add(ch.attrib[n][ST_BARE]);
                             break;
                         case HP:
@@ -2495,7 +2495,7 @@ TEST_CASE("rules: raising and lowering at the edges")
                             ch.hp[ST_DIFFICULTY] = (unsigned short)diff;
                             cost = RaiseCost::hp(v, diff);
                             ch.points = cost - short_by;
-                            ok = Character(cn).raise_hp();
+                            ok = Character(cn).as_played().raise_hp();
                             d.add(ch.hp[ST_BARE]);
                             break;
                         case END:
@@ -2504,7 +2504,7 @@ TEST_CASE("rules: raising and lowering at the edges")
                             ch.end[ST_DIFFICULTY] = (unsigned short)diff;
                             cost = RaiseCost::end(v, diff);
                             ch.points = cost - short_by;
-                            ok = Character(cn).raise_end();
+                            ok = Character(cn).as_played().raise_end();
                             d.add(ch.end[ST_BARE]);
                             break;
                         case MANA:
@@ -2513,7 +2513,7 @@ TEST_CASE("rules: raising and lowering at the edges")
                             ch.mana[ST_DIFFICULTY] = (unsigned short)diff;
                             cost = RaiseCost::mana(v, diff);
                             ch.points = cost - short_by;
-                            ok = Character(cn).raise_mana();
+                            ok = Character(cn).as_played().raise_mana();
                             d.add(ch.mana[ST_BARE]);
                             break;
                         default:
@@ -2522,7 +2522,7 @@ TEST_CASE("rules: raising and lowering at the edges")
                             ch.skill[n][ST_DIFFICULTY] = (unsigned char)diff;
                             cost = RaiseCost::skill(v, diff);
                             ch.points = cost - short_by;
-                            ok = Character(cn).raise_skill(n);
+                            ok = Character(cn).as_played().raise_skill(n);
                             d.add(ch.skill[n][ST_BARE]);
                             break;
                         }
@@ -2541,14 +2541,14 @@ TEST_CASE("rules: raising and lowering at the edges")
             ch.hp[ST_BARE] = (unsigned short)v;
             ch.hp[ST_DIFFICULTY] = (unsigned short)diff;
             ch.points_tot = 1000000;
-            d.add(Character(cn).lower_hp());
+            d.add(Character(cn).as_player().lower_hp());
             d.add(ch.hp[ST_BARE]);
             d.add(ch.points_tot);
             ch = saved;
             ch.mana[ST_BARE] = (unsigned short)v;
             ch.mana[ST_DIFFICULTY] = (unsigned short)diff;
             ch.points_tot = 1000000;
-            d.add(Character(cn).lower_mana());
+            d.add(Character(cn).as_player().lower_mana());
             d.add(ch.mana[ST_BARE]);
             d.add(ch.points_tot);
         }

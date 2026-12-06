@@ -539,7 +539,7 @@ void Character::die(Character cn) const
                 co.log(0, "You lost %d hitpoints permanently.\n", tmp);
                 chlog(co.nr(), "Lost %d permanent hitpoints.", tmp);
                 while (tmp) {
-                    co.lower_hp();
+                    co.as_player().lower_hp(); /* in the player branch: always one */
                     tmp--;
                 }
             } else {
@@ -554,7 +554,7 @@ void Character::die(Character cn) const
                 co.log(0, "You lost %d mana permanently.\n", tmp);
                 chlog(co.nr(), "Lost %d permanent mana.", tmp);
                 while (tmp) {
-                    co.lower_mana();
+                    co.as_player().lower_mana(); /* in the player branch: always one */
                     tmp--;
                 }
             } else {

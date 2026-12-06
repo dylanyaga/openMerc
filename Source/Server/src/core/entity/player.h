@@ -39,6 +39,17 @@ class Player : public Character {
     }
     /* the connection, or nullptr when not logged in */
     Connection *session() const; /* (app/game_net.cpp) */
+    /* lower hitpoints / mana by one (not below 10) and take the cost from
+	   the total experience: a player's loss on death (were do_lower_*) */
+    bool lower_hp() const;
+    bool lower_mana() const;
+    /* remember a login address: its net (the first three bytes) moves to
+       the front of the net list (data 80-88, CHD_NET1ST first; one already
+       there leaves its place, else the last drops off) (game/login_flow.cpp;
+       was char_add_net) */
+    void add_net(unsigned int net) const;
+    /* a player's line checked for bad words: warning, then shut up (was player_analyser; game/do.cpp) */
+    void player_analyser(char *text) const;
 
   private:
     friend class Character;
@@ -68,6 +79,14 @@ class Played : public Character {
        (game/login_flow.cpp; the connection's part is LoginFlow::log_out).
        Nothing for character 0 or one that isn't a player there. */
     void log_out(int nr, int reason) const;
+    /* raise a value by one, paid from the unspent experience points; false
+	   if it is at its maximum or the points don't reach (were do_raise_*;
+	   by the client's stat packet, also for an NPC an imp usurps) */
+    bool raise_attrib(int a) const;
+    bool raise_hp() const;
+    bool raise_end() const;
+    bool raise_mana() const;
+    bool raise_skill(int sk) const;
 
   private:
     friend class Character;

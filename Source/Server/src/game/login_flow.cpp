@@ -145,7 +145,7 @@ void LoginFlow::check_idle(Connection &c) const
     }
 }
 
-void Character::add_net(unsigned int net) const
+void Player::add_net(unsigned int net) const
 {
     Character cn = *this;
     int n, m;
@@ -225,7 +225,7 @@ void LoginFlow::create_character(Connection &c) const
     ch->login_date = merc_time();
     ch->flags |= CF_NEWUSER | CF_PLAYER;
     ch->addr = c.addr;
-    ch.add_net(ch->addr);
+    ch.as_player().add_net(ch->addr); /* a player logging in */
     ch->mode = 1;
     ch.update();
 
@@ -368,7 +368,7 @@ void LoginFlow::log_in(Connection &c) const
     ch->used = USE_ACTIVE;
     ch->login_date = merc_time();
     ch->addr = c.addr;
-    ch.add_net(ch->addr);
+    ch.as_player().add_net(ch->addr); /* a player logging in */
     ch->current_online_time = 0;
 
     c.cpl.mode = -1; // "impossible" client default will force change

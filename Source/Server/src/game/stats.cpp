@@ -637,37 +637,37 @@ void Character::regenerate() const
     game().profiler.stop(8, prof);
 }
 
-bool Character::raise_attrib(int a) const
+bool Played::raise_attrib(int a) const
 {
     return AttribStat(a).raise(*this);
 }
 
-bool Character::raise_hp() const
+bool Played::raise_hp() const
 {
     return HpStat().raise(*this);
 }
 
-bool Character::lower_hp() const
+bool Player::lower_hp() const
 {
     return HpStat().lower(*this);
 }
 
-bool Character::lower_mana() const
+bool Player::lower_mana() const
 {
     return ManaStat().lower(*this);
 }
 
-bool Character::raise_end() const
+bool Played::raise_end() const
 {
     return EndStat().raise(*this);
 }
 
-bool Character::raise_mana() const
+bool Played::raise_mana() const
 {
     return ManaStat().raise(*this);
 }
 
-bool Character::raise_skill(int sk) const
+bool Played::raise_skill(int sk) const
 {
     return SkillStat(sk).raise(*this);
 }

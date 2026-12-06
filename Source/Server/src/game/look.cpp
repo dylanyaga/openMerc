@@ -11,7 +11,7 @@
 #include "core/server.h"
 #include "game/characters/character_kind.h"
 #include "game/items/item_data.h"
-#include "game/items/item_kind.h"
+#include "game/items/kinds/item_kind.h"
 #include "net/connection.h"
 #include "core/entity.h"
 #include "app/game.h"

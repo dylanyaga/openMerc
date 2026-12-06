@@ -11,7 +11,7 @@
 
 #include "core/server.h"
 #include "app/game.h"
-#include "game/items/item_kind.h"
+#include "game/items/kinds/item_kind.h"
 #include "characterize.h"
 
 TEST_CASE("shrine of change: who becomes what, and what everyone else is told")

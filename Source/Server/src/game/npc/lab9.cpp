@@ -693,18 +693,6 @@ void Riddles::reset_bank(int bankno, bool closedoor)
     }
 }
 
-/* flip a switch in Lab 9 */
-int Lab9SwitchKind::use(Character c, Item it) const
-{
-    chlog(c.nr(), "flipped a switch.");
-    Lab9SwitchData(it).set_state(!Lab9SwitchData(it).state());
-    game().map.area_sound(Character(), Character(), it->x, it->y, 10);
-    if (game().riddles.check_door(Lab9SwitchData(it).bank())) {
-        c.log(2, "You hear a door open nearby.\n");
-    }
-    return 1;
-}
-
 /* initialize things with a reset of all switch banks */
 void Riddles::init(void)
 {
@@ -713,45 +701,4 @@ void Riddles::init(void)
     for (n = 1; n <= BANKS; n++) {
         reset_bank(n, true);
     }
-}
-
-/* one way door in lab 9. mostly copied from use_door() */
-/* data[3] = switch bank number (1..5) */
-int Lab9DoorKind::use(Character c, Item it) const
-{
-    int temp, flags;
-
-    if (Tile::at(it->x, it->y)->ch) {
-        return 0;
-    }
-
-    // This statement allows free movement southward.
-    if (!c) {
-        it->active = 1; // just so it will close for sure
-    } else if (!it->active && ((c->x > it->x) || (c->y < it->y))) {
-        c.log(0, "It's locked and no key will open it.\n");
-        return 0;
-    }
-    game().visibility.reset_go(it->x, it->y);
-    game().map.remove_lights(it->x, it->y);
-
-    game().map.area_sound(Character(), Character(), it->x, it->y, 10);
-
-    if (!it->active) // open door
-    {
-        it->flags &= ~(IF_MOVEBLOCK | IF_SIGHTBLOCK);
-        Lab9DoorData(it).set_closed(0);
-    } else // close door
-    {
-        temp = it->temp;
-        flags = ItemTemplate(temp)->flags & IF_SIGHTBLOCK;
-        it->flags |= IF_MOVEBLOCK | flags;
-        Lab9DoorData(it).set_closed(1);
-        game().riddles.reset_bank(Lab9DoorData(it).bank(), false);
-    }
-    game().visibility.reset_go(it->x, it->y);
-    game().map.add_lights(it->x, it->y);
-    game().map.notice_see(c);
-
-    return 1;
 }

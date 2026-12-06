@@ -23,7 +23,7 @@
 #include "net/connection.h"
 #include "app/game.h"
 #include "app/app.h"
-#include "game/items/item_kind.h"
+#include "game/items/kinds/item_kind.h"
 
 #include "characterize.h"
 

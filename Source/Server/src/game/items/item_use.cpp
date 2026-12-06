@@ -15,7 +15,7 @@
 #include "core/server.h"
 #include "game/npc/driver.h"
 #include "game/items/items.h"
-#include "game/items/item_kind.h"
+#include "game/items/kinds/item_kind.h"
 #include "core/entity.h"
 #include "app/game.h"
 #include "app/game_log.h"
@@ -135,9 +135,4 @@ void Item::use(Character c, bool carried) const
             }
         }
     }
-}
-
-int CandleKind::use_by(Character c, Item it) const
-{
-    return 1; /* Item::use() lights it (IF_USEACTIVATE) */
 }

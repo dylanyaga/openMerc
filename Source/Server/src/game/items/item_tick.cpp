@@ -15,7 +15,7 @@
 #include "core/server.h"
 #include "game/items/item_data.h"
 #include "game/items/items.h"
-#include "game/items/item_kind.h"
+#include "game/items/kinds/item_kind.h"
 #include "app/game.h"
 #include "game/items/item_ticker.h"
 #include "app/game_log.h"
@@ -240,55 +240,6 @@ static void lightage(int in, int multi)
     }
 
     Item(in)->current_age[act] += light * 2;
-}
-
-/* what an item's holder is told when it wears down (item_kind.h) */
-const char *ItemKind::wear_message(int state) const
-{
-    switch (state) {
-    case 1:
-        return "The %s %s is showing signs of age.\n";
-    case 2:
-        return "The %s %s is getting fairly old.\n";
-    case 3:
-        return "The %s %s is getting old.\n";
-    case 4:
-        return "The %s %s is getting very old and battered.\n";
-    case 5:
-        return "The %s %s was so old and battered that it finally vanished.\n";
-    default:
-        return "whatzit";
-    }
-}
-
-bool ItemKind::ages_in_backpack(int clock) const
-{
-    return true;
-}
-
-/* CS, 991114: ice melts */
-const char *IceKind::wear_message(int state) const
-{
-    switch (state) {
-    case 1:
-        return "The %s %s is beginning to melt.\n";
-    case 2:
-        return "The %s %s is melting fairly rapidly.\n";
-    case 3:
-        return "The %s %s is melting down as you look and dripping water everywhere.\n";
-    case 4:
-        return "The %s %s has melted down to a small icy lump and large puddles of water.\n";
-    case 5:
-        return "The %s %s has completely melted away, leaving you all wet.\n";
-    default:
-        return "whatzit";
-    }
-}
-
-/* CS, 991114: Age ice cloak more slowly if not worn */
-bool IceKind::ages_in_backpack(int clock) const
-{
-    return clock % 4 == 0;
 }
 
 /* tells cn that item in, where it is, wore down a step */

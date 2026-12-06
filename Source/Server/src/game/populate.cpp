@@ -825,7 +825,7 @@ void Populator::remove(void)
                 item_keep[in] = true;
             }
         }
-        if ((in = c->citem) > 0 && in < MAXITEM) {
+        if ((in = c.hand().item().nr()) > 0 && in < MAXITEM) {
             item_keep[in] = true;
         }
     }

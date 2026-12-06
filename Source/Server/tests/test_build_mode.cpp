@@ -243,8 +243,8 @@ TEST_CASE("build mode: a turn shows the tile's values only for a tile on the map
     }
 }
 
-/* giving would take the marker for an item; using looks at the hand only through held_item(),
-   which refuses a marker (pinned here too) */
+/* giving would take the marker for an item; using looks at the hand only through
+   c.hand().item(), which a marker never passes as a sane item (pinned here too) */
 TEST_CASE("build mode: giving or using with a marker in the hand does nothing")
 {
     for (unsigned char cmd : {CL_CMD_GIVE, CL_CMD_USE}) {

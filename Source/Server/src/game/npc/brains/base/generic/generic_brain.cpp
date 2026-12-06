@@ -740,24 +740,24 @@ void GenericBrain::dispose_garbage(Npc npc)
 {
     int in;
 
-    // donate/destroy citem if that's our job
-    if ((in = npc->citem) != 0 && npc.data(NPD_GARBAGE)) {
+    // donate/destroy the held item if that's our job
+    if ((in = npc.hand().item().nr()) != 0 && npc.data(NPD_GARBAGE)) {
         if (Item(in)->damage_state || Item(in).has(IF_SHOPDESTROY) || !Item(in).has(IF_DONATE)) {
             Item(in)->used = USE_EMPTY;
-            npc->citem = 0;
+            npc.hand().clear();
         } else {
             Item(in)->current_age[0] = 0;
             Item(in)->current_age[1] = 0;
             Item(in)->current_damage = 0;
             god_donate_item(in, npc.data(NPD_GARBAGE));
-            npc->citem = 0;
+            npc.hand().clear();
         }
     }
 
     if ((in = npc->item[39]) != 0 && npc.data(NPD_GARBAGE)) {
         if (Item(in)->damage_state || Item(in).has(IF_SHOPDESTROY) || !Item(in).has(IF_DONATE)) {
             Item(in)->used = USE_EMPTY;
-            npc->citem = 0;
+            npc.hand().clear();
         } else {
             Item(in)->current_age[0] = 0;
             Item(in)->current_age[1] = 0;
@@ -994,7 +994,7 @@ int GenericBrain::look_around(Npc npc)
                     if (Tile(XY2M(x, y) + 1).can_enter() && !Tile(XY2M(x, y) + 1)->it) {
                         in2 = Item::create(IT_REDFLOWER).nr();
                         Item(in2)->carried = npc.nr();
-                        npc->citem = in2;
+                        npc.hand().hold(Item(in2));
 
                         npc->misc_action = DR_DROP;
                         npc->misc_target1 = x + 1;
@@ -1144,16 +1144,16 @@ int GenericBrain::want_item(Npc npc, int in)
     if (npc->item[38]) {
         return 0; // hack: dont take more stuff if inventory is almost full
     }
-    if (npc->citem) {
+    if (!npc.hand().empty()) {
         chlog(npc.nr(), "have %s in citem", Item(in)->name);
         if (npc.store_held() == -1) {
-            Item(npc->citem)->used = USE_EMPTY;
-            npc->citem = 0;
+            npc.hand().item()->used = USE_EMPTY;
+            npc.hand().clear();
         }
     }
 
     if (Item(in)->temp == IT_GREENLINGESSENCE || Item(in)->temp == IT_RATLINGESSENCE) {
-        npc->citem = in;
+        npc.hand().hold(Item(in));
         Item(in)->carried = npc.nr();
         npc.store_held();
         return 1;
@@ -1180,11 +1180,11 @@ int GenericBrain::equip_item(Npc npc, int in)
 {
     int n;
 
-    if (npc->citem) {
+    if (!npc.hand().empty()) {
         chlog(npc.nr(), "have %s in citem", Item(in)->name);
         if (npc.store_held() == -1) {
-            Item(npc->citem)->used = USE_EMPTY;
-            npc->citem = 0;
+            npc.hand().item()->used = USE_EMPTY;
+            npc.hand().clear();
         }
     }
 
@@ -1207,7 +1207,7 @@ int GenericBrain::equip_item(Npc npc, int in)
 
                     if (left) {
                         chlog(npc.nr(), "storing item");
-                        npc->citem = left;
+                        npc.hand().hold(Item(left));
                         npc->worn[WN_LHAND] = 0;
                         npc.store_held();
                     }
@@ -1215,10 +1215,10 @@ int GenericBrain::equip_item(Npc npc, int in)
                     // remove old item if any
                     if (npc->worn[n]) {
                         chlog(npc.nr(), "storing item");
-                        npc->citem = npc->worn[n];
+                        npc.hand().hold(Item(npc->worn[n]));
                         if (npc.store_held() == -1) {
-                            npc->citem = 0; // it stays worn, not in the hand as well
-                            return 0;       // stop looting if our backpack is full
+                            npc.hand().clear(); // it stays worn, not in the hand as well
+                            return 0;           // stop looting if our backpack is full
                         }
                     }
 

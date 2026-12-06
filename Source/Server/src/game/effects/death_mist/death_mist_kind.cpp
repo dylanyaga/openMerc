@@ -119,7 +119,7 @@ void DeathMistKind::tick(Effect fx) const
                         break;
                     }
                 }
-                if (dead->citem) {
+                if (!dead.hand().empty()) {
                     flag = 1;
                 }
                 if (dead->gold) {

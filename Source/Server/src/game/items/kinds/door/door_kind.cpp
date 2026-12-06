@@ -26,10 +26,10 @@ int DoorKind::use(Character c, Item door) const
             lock = 1;
         } else if (key >= DOOR_KEY_SPECIAL) {
             lock = sub_door_driver(door);
-        } else if (Item held = c.held_item(); held && held->temp == key) {
+        } else if (Item held = c.hand().item(); held && held->temp == key) {
             lock = 1;
             if (DoorData(door).keyvanish()) {
-                c->citem = 0;
+                c.hand().clear();
                 held->used = USE_EMPTY;
                 c.log(1, "The key vanished.\n");
             }
@@ -52,7 +52,7 @@ int DoorKind::use(Character c, Item door) const
             }
         }
         if (!lock) {
-            Item pick = c.held_item();
+            Item pick = c.hand().item();
             if (pick && pick.driver() == IDR_LOCKPICK) // try to pick the lock
             {
                 int skill = c->skill[SK_LOCK][ST_TOTAL] + LockpickData(pick).bonus();

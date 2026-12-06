@@ -237,8 +237,8 @@ bool Character::release(Item it) const
     int in = it.nr();
     int n;
 
-    if (cn->citem == (unsigned int)in) {
-        cn->citem = 0;
+    if (cn.hand().holds(it)) {
+        cn.hand().clear();
     } else {
         for (n = 0; n < MAXINV; n++) {
             if (cn->item[n] == (unsigned int)in) {

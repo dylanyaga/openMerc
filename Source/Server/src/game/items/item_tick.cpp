@@ -161,12 +161,11 @@ class HeldSlot final : public DamagedSlot {
   protected:
     int item(Character cn) const override
     {
-        int in = cn->citem;
-        return in && !(in & 0x80000000) ? in : 0;
+        return cn.hand().item().nr();
     }
     void empty(Character cn) const override
     {
-        cn->citem = 0;
+        cn.hand().clear();
     }
     bool updates() const override
     {
@@ -324,8 +323,8 @@ void ItemTicker::age_carried(Character c)
     }
 
     /* age item under mouse cursor (held) */
-    in = Character(cn)->citem;
-    if (in && !(in & 0x80000000)) {
+    in = Character(cn).hand().item().nr();
+    if (in) {
         if (Item(in)->active) {
             act = 1;
         } else {
@@ -341,7 +340,7 @@ void ItemTicker::age_carried(Character c)
                 must_update = 1;
                 if (Item(in)->damage_state == 5) {
                     age_message(Character(cn), in, "you were using");
-                    Character(cn)->citem = 0;
+                    Character(cn).hand().clear();
                     Item(in)->used = USE_EMPTY;
                 } else {
                     age_message(Character(cn), in, "you are using");
@@ -654,7 +653,7 @@ void ItemTicker::sweep(void)
                 if (z < MAXWORN) {
                     continue;
                 }
-                if (Character(cn)->citem == (unsigned int)n) {
+                if (Character(cn).hand().holds(Item(n))) {
                     continue;
                 }
                 if (Character(cn).is_player()) {

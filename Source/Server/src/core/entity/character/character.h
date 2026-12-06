@@ -17,6 +17,7 @@
 class Item;
 class Player;
 class Played;
+class Hand;
 class CharacterKind;
 class Npc;
 class Corpse;
@@ -179,9 +180,9 @@ class Character : public Handle<Character, CharId, struct character> {
         return Character(rec().data[CHD_COMPANION]);
     } /* players */
 
-    /* the item in the hand (citem): none when empty or when it is money
-       (bit 31 set, the amount below it); core/entity/item/item.h */
-    Item held_item() const;
+    /* what the mouse cursor holds: an item, money or a builder's marker
+       (core/entity/character/hand/hand.h) */
+    Hand hand() const;
 
     /* place */
     int x() const

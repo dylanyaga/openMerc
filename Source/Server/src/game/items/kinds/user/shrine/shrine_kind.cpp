@@ -17,10 +17,11 @@
 int ShrineKind::use_by(Character c, Item it) const
 {
     int in2, val, rank, m;
-    if ((in2 = c->citem) == 0) {
+    if (c.hand().empty()) {
         c.log(1, "You get the feeling that it would be apropriate to give the gods a present.\n");
         return 0;
     }
+    in2 = c.hand().item().nr();
 
     if (Item(in2).sane() && (strcmp(Item(in2)->description, "ONE FIRE POINT") == 0 ||
                              strcmp(Item(in2)->description, "ONE FAKE POINT") == 0)) {
@@ -34,7 +35,7 @@ int ShrineKind::use_by(Character c, Item it) const
         }
 
         Item(in2)->used = USE_EMPTY;
-        c->citem = 0;
+        c.hand().clear();
 
         for (Character co : Character::all()) {
             if (!(co.sane() && co.is_player())) {
@@ -92,16 +93,17 @@ int ShrineKind::use_by(Character c, Item it) const
         return 0;
     }
 
-    if (in2 & 0x80000000) {
-        val = in2 & 0x7fffffff;
-        c->citem = 0;
+    bool coins = c.hand().holds_money();
+    if (coins) {
+        val = c.hand().money();
+        c.hand().clear();
     } else {
         val = Item(in2)->value;
         if (Item(in2)->flags & IF_UNIQUE) {
             val *= 4;
         }
         Item(in2)->used = USE_EMPTY;
-        c->citem = 0;
+        c.hand().clear();
     }
 
     rank = c.rank() + 1;
@@ -141,7 +143,7 @@ int ShrineKind::use_by(Character c, Item it) const
         if (val && rank) {
             m = val / rank;
             c->luck += m;
-            if (in2 & 0x80000000) {
+            if (coins) {
                 chlog(c.nr(), "Increased luck by %d to %d for %dG %dS", m, c->luck, val / 100, val % 100);
             } else {
                 chlog(c.nr(), "Increased luck by %d to %d for %dG %dS (%s)", m, c->luck, val / 100, val % 100,

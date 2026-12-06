@@ -199,7 +199,7 @@ void Character::leave_build_mode() const
     for (n = 0; n < MAXINV; n++) {
         cn->item[n] = 0;
     }
-    cn->citem = 0;
+    cn.hand().clear();
 
     /* Reset build mode */
     cn->flags &= ~(CF_BUILDMODE);
@@ -222,8 +222,7 @@ void Character::leave_build_mode() const
             Item(in)->carried = cn.nr();
         }
     }
-    cn->citem = Character(co)->citem;
-    Character(co)->citem = 0;
+    Character(co).hand().move_to(cn.hand());
 
     /* Destroy item holder */
     game().map.remove(Character(co));

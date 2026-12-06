@@ -33,8 +33,8 @@ int SeyanPortalKind::use_by(Character c, Item it) const
         SeyanSwordData(Item(in2)).set_owner(c.nr());
     }
 
-    if ((in2 = c->citem) && !(in2 & 0x80000000) && (Item(in2)->flags & IF_LABYDESTROY)) {
-        c->citem = 0;
+    if ((in2 = c.hand().item().nr()) && (Item(in2)->flags & IF_LABYDESTROY)) {
+        c.hand().clear();
         Item(in2)->used = USE_EMPTY;
         c.log(1, "Your %s vanished.\n", Item(in2)->reference);
     }

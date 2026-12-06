@@ -479,9 +479,9 @@ void Played::log_out(int nr, int reason) const
                             (who->gold / 10) % 100);
                 }
                 who->gold -= who->gold / 10;
-                if ((in = who->citem) && (in & 0x80000000)) {
+                if (who.hand().holds_money()) {
                     who.log(0, "The demon also takes the money in your hand.\n");
-                    who->citem = 0;
+                    who.hand().clear();
                 }
             }
             game().map.area_log(who, Character(), who->x, who->y, 2,

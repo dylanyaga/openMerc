@@ -19,8 +19,8 @@ int ArenaGateKind::step(Character c, Item it) const
     int nr, in2, flag = 0;
     int xs, ys, xe, ye, x, y;
 
-    if ((in2 = c->citem) && !(in2 & 0x80000000) && Item(in2)->temp == IT_ARENANOTE) {
-        c->citem = 0;
+    if ((in2 = c.hand().item().nr()) && Item(in2)->temp == IT_ARENANOTE) {
+        c.hand().clear();
         Item(in2)->used = USE_EMPTY;
         flag = 1;
     }

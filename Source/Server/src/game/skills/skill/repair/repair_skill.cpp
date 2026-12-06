@@ -13,7 +13,7 @@ void RepairSkill::use(Character c) const
 {
     int chan, die;
 
-    Item it((int)c->citem);
+    Item it = c.hand().item();
     if (!it || !it.sane()) { /* nothing, money (0x80000000 | amount) or a build marker */
         c.log(0, "Repair. Repair what?\n");
         return;
@@ -51,7 +51,7 @@ void RepairSkill::use(Character c) const
             return;
         }
         it->used = USE_EMPTY;
-        c->citem = fresh.nr();
+        c.hand().hold(fresh);
         fresh->carried = c.nr();
         c.log(1, "Success!\n");
     } else {

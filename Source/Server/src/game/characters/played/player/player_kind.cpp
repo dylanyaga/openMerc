@@ -202,9 +202,9 @@ Character PlayerKind::leave_body(Character co, Character, int wimp, unsigned lon
     co.leave_build_mode();
 
     // money in the hand joins the purse first (the item code below would take it for an item number)
-    if (co->citem & 0x80000000) {
-        co->gold += co->citem & 0x7fffffff;
-        co->citem = 0;
+    if (co.hand().holds_money()) {
+        co->gold += co.hand().money();
+        co.hand().clear();
     }
 
     // player death: clone char to resurrect him
@@ -242,18 +242,18 @@ Character PlayerKind::leave_body(Character co, Character, int wimp, unsigned lon
         }
     }
 
-    if ((in = co->citem) != 0) {
+    if ((in = co.hand().item().nr()) != 0) {
         if (!Item(in).may_give()) {
             Item(in)->used = USE_EMPTY;
-            co->citem = 0;
-            Character(cc)->citem = 0;
+            co.hand().clear();
+            Character(cc).hand().clear();
         } else {
             if (wimp <= RANDOM(100)) {
-                co->citem = 0;
+                co.hand().clear();
                 Item(in)->carried = cc;
                 chlog(co.nr(), "Dropped %s (t=%d) in Grave", Item(in)->name, Item(in)->temp);
             } else {
-                Character(cc)->citem = 0;
+                Character(cc).hand().clear();
             }
         }
     }

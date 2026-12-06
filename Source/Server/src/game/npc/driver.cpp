@@ -295,7 +295,7 @@ int Character::count_uniques() const
         return 0;
     }
 
-    if ((in = cn->citem) && !(in & 0x80000000) && is_unique(in)) {
+    if ((in = cn.hand().item().nr()) && is_unique(in)) {
         cnt++;
     }
     for (auto [slot, it] : cn.inventory()) {

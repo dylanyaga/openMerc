@@ -20,7 +20,7 @@ int WaterPotKind::use_by(Character c, Item it) const
         return 0;
     }
 
-    if ((in3 = c->citem) == 0 || (in3 & 0x80000000)) {
+    if ((in3 = c.hand().item().nr()) == 0) {
         return 0;
     }
     Item water(in3);
@@ -41,7 +41,7 @@ int WaterPotKind::use_by(Character c, Item it) const
     }
 
     water->used = USE_EMPTY;
-    c->citem = 0;
+    c.hand().clear();
 
     return 1;
 }

@@ -21,25 +21,25 @@ int Lab8ShrineKind::use_by(Character c, Item it) const
     // data[1] = item returned as gift
 
     int offer, gift;
-    if ((offer = c->citem) == 0) {
+    if (c.hand().empty()) {
         c.log(1, "You get the feeling that it would be apropriate to give the Goddess a present.\n");
         return 0;
     }
 
     /* CS, 991130: Forgot to check for money here. <Slap Elrac> */
-    if ((offer & 0x80000000) || (Item(offer)->temp != Lab8ShrineData(it).offer())) {
+    if (!(offer = c.hand().item().nr()) || (Item(offer)->temp != Lab8ShrineData(it).offer())) {
         c.log(1, "The Goddess only wants her property back, and rejects your offer.\n");
         return 0;
     }
 
-    c->citem = 0;
+    c.hand().clear();
     Item(offer)->used = USE_EMPTY;
 
     chlog(c.nr(), "Offered %s at %s", Item(offer)->reference, it->reference);
 
     gift = Item::create(Lab8ShrineData(it).gift()).nr();
     if (!c.take(Item(gift))) {
-        c->citem = gift;
+        c.hand().hold(Item(gift));
         Item(gift)->carried = c.nr();
     }
     c.log(1, "The Goddess has given you a %s in return!\n", Item(gift)->reference);

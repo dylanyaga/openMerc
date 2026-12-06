@@ -22,14 +22,14 @@ int SpawnKind::use(Character c, Item it) const
     }
 
     if (c.nr() && SpawnData(it).needs()) {
-        if (!(in2 = c->citem) || (in2 & 0x80000000)) {
+        if (!(in2 = c.hand().item().nr())) {
             return 0;
         }
         if (Item(in2)->temp != SpawnData(it).needs()) {
             return 0;
         }
         Item(in2)->used = USE_EMPTY;
-        c->citem = 0;
+        c.hand().clear();
     }
 
     if ((temp = SpawnData(it).template_nr()) != 0) {

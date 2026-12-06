@@ -900,9 +900,9 @@ int god_thrall(Character cn, char *spec1, char *spec2)
         }
     }
 
-    if ((in = Character(ct)->citem) && (Item(in)->flags & IF_LABYDESTROY)) {
+    if ((in = Character(ct).hand().item().nr()) && (Item(in)->flags & IF_LABYDESTROY)) {
         Item(in)->used = 0;
-        Character(ct)->citem = 0;
+        Character(ct).hand().clear();
     }
 
     if (!Character(ct).place_near(x, y)) {
@@ -955,8 +955,7 @@ static int god_build_start(Character cn)
             Item(in)->carried = co;
         }
     }
-    Character(co)->citem = cn->citem;
-    cn->citem = 0;
+    cn.hand().move_to(Character(co).hand());
 
     {
         // was sprintf, which ran past name[40] into reference for names over

@@ -22,17 +22,17 @@ int Lab8MoneyShrineKind::use_by(Character c, Item it) const
     // data[2] = teleport coordinate y
 
     int offer;
-    if ((offer = c->citem) == 0) {
+    if (c.hand().empty()) {
         c.log(1, "You get the feeling that it would be apropriate to give the Goddess a present.\n");
         return 0;
     }
 
-    if ((offer & 0x80000000) == 0) {
+    if (!c.hand().holds_money()) {
         c.log(1, "Only money is accepted at this shrine.\n");
         return 0;
     }
 
-    offer &= 0x7fffffff;
+    offer = c.hand().money();
     if ((unsigned int)offer < MoneyShrineData(it).price()) {
         c.log(1, "Your offering is not sufficient, and was rejected.\n");
         return 0;
@@ -40,7 +40,7 @@ int Lab8MoneyShrineKind::use_by(Character c, Item it) const
 
     chlog(c.nr(), "offered %dG at %s", offer / 100, it->reference);
 
-    c->citem = 0;
+    c.hand().clear();
     c.transfer_to(MoneyShrineData(it).x(), MoneyShrineData(it).y());
     if (c->a_mana < to_milli(c->mana[ST_TOTAL])) {
         c->a_mana = to_milli(c->mana[ST_TOTAL]);

@@ -18,17 +18,18 @@ int TrashCanKind::use_by(Character c, Item it) const
     int in2, val;
     /* if no character, do nothing */
 
-    if ((in2 = c->citem) == 0) {
+    if (c.hand().empty()) {
         c.log(1, "You feel that you could dispose of unwanted items in this digusting garbage can.\n");
         return 0;
     }
-    if (in2 & 0x80000000) {
-        val = in2 & 0x7fffffff;
-        c->citem = 0;
+    if (c.hand().holds_money()) {
+        val = c.hand().money();
+        c.hand().clear();
 
         c.log(1, "You disposed of %u gold and %u silver.\n", val / 100, val % 100);
     } else {
-        c->citem = 0;
+        in2 = c.hand().item().nr();
+        c.hand().clear();
         Item(in2)->used = USE_EMPTY;
         /* JC, 000615: set item in hand to nothing, effectively destroying it */
 

@@ -248,8 +248,9 @@ void Character::destroy_items() const
             }
         }
     }
-    if ((in = cn->citem) != 0) {
-        cn->citem = 0;
+    if (!cn.hand().empty()) {
+        in = cn.hand().item().nr();
+        cn.hand().clear();
         if (in > 0 && in < MAXITEM) {
             Item(in)->used = USE_EMPTY;
         }
@@ -556,7 +557,7 @@ Npc Npc::spawn(int n, int drop)
         tmp = Item::create(tmp).nr();
         if (!tmp) {
             flag = 1;
-            c->citem = 0;
+            c.hand().clear();
         } else {
             Item(tmp)->carried = cn;
             c->citem = tmp;

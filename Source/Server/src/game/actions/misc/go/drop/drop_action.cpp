@@ -20,10 +20,11 @@ void DropAction::finish(Character cn) const
 
     game().map.notice_see(cn);
 
-    in = cn->citem;
-    if (!in) {
+    if (cn.hand().empty()) {
         return;
     }
+    int money = cn.hand().money();
+    in = cn.hand().item().nr();
 
     if (cn->dir == DX_UP && cn->y > 0) {
         m = XY2M(cn->x, cn->y) - MAPX;
@@ -57,13 +58,13 @@ void DropAction::finish(Character cn) const
         return;
     }
 
-    cn->citem = 0;
+    cn.hand().clear();
 
     cn->cerrno = ERR_SUCCESS;
     cn.update();
 
-    if (in & 0x80000000) {
-        tmp = in & 0x7FFFFFFF;
+    if (money) {
+        tmp = money;
         in = Item::create(IT_BLANK).nr(); // blank template
         if (!in) {
             cn->cerrno = ERR_FAILED;
@@ -105,7 +106,7 @@ void DropAction::finish(Character cn) const
     } else {
         if (!Item(in).may_give()) {
             cn.log(0, "You are not allowed to do that!\n");
-            cn->citem = in;
+            cn.hand().hold(Item(in));
             cn->cerrno = ERR_FAILED;
             return;
         }

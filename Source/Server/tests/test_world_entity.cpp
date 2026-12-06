@@ -398,17 +398,49 @@ TEST_CASE("Corpse: a dead character's body says whether it was a player and how 
     world.chars[n] = {};
 }
 
-TEST_CASE("Character::held_item(): the item in the hand, none when empty or money")
+TEST_CASE("Hand: an item, money or nothing under the cursor, each only as itself")
 {
     OpenWorld w;
-    Character c(1);
-    unsigned int old = c->citem;
+    Character c(1), d(2);
+    unsigned int old = c->citem, old_d = d->citem;
 
-    c->citem = 0;
-    CHECK_FALSE(c.held_item());
-    c->citem = 1234;
-    CHECK(c.held_item().nr() == 1234);
-    c->citem = 0x80000000u | 500; /* 500 gold in the hand */
-    CHECK_FALSE(c.held_item());
+    c.hand().clear();
+    CHECK(c.hand().empty());
+    CHECK_FALSE(c.hand().item());
+    CHECK(c.hand().money() == 0);
+    CHECK_FALSE(c.hand().holds_money());
+
+    c.hand().hold(Item(1234));
+    CHECK_FALSE(c.hand().empty());
+    CHECK(c.hand().item().nr() == 1234);
+    CHECK(c.hand().holds(Item(1234)));
+    CHECK_FALSE(c.hand().holds(Item(1235)));
+    CHECK(c.hand().money() == 0);
+    CHECK(c.hand().raw() == 1234u);
+
+    c.hand().hold_money(500); /* 5 gold */
+    CHECK_FALSE(c.hand().empty());
+    CHECK_FALSE(c.hand().item());
+    CHECK_FALSE(c.hand().holds(Item(500)));
+    CHECK(c.hand().holds_money());
+    CHECK(c.hand().money() == 500);
+    CHECK(c.hand().raw() == (0x80000000u | 500)); /* the stored form, as world.db keeps it */
+
+    c.hand().hold_money(0); /* no money is nothing */
+    CHECK(c.hand().empty());
+
+    c.hand().hold_marker(0x40000000 | 8);
+    CHECK(c.hand().marker() == (0x40000000 | 8));
+    CHECK_FALSE(c.hand().holds_money());
+
+    c.hand().hold_money(77);
+    c.hand().move_to(d.hand());
+    CHECK(c.hand().empty());
+    CHECK(d.hand().money() == 77);
+
+    c.hand().hold(Item());
+    CHECK(c.hand().empty());
+
     c->citem = old;
+    d->citem = old_d;
 }

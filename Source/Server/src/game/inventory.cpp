@@ -35,19 +35,19 @@ void Character::give_held_to(Character co) const
     Character cn = *this;
     int tmp, in;
 
-    if (!cn->citem) {
+    if (cn.hand().empty()) {
         cn->cerrno = ERR_FAILED;
         return;
     }
-    in = cn->citem;
+    in = cn.hand().item().nr();
 
     cn->cerrno = ERR_SUCCESS;
 
     cn.update();
     co.update();
 
-    if (in & 0x80000000) {
-        tmp = in & 0x7FFFFFFF;
+    if (cn.hand().holds_money()) {
+        tmp = cn.hand().money();
         co->gold += tmp;
         cn.log(1, "You give the gold to %s.\n", co->name);
         co.log(0, "You got %dG %dS from %s.\n", tmp / 100, tmp % 100, cn->name);
@@ -57,7 +57,7 @@ void Character::give_held_to(Character co) const
 
         co.notice_give(cn, 0, tmp);
 
-        cn->citem = 0;
+        cn.hand().clear();
 
         cn.update();
 
@@ -80,7 +80,7 @@ void Character::give_held_to(Character co) const
         }
         co.hurt(cn, HolyWaterData(Item(in)).damage(), 2);
         Item(in)->used = USE_EMPTY;
-        cn->citem = 0;
+        cn.hand().clear();
         return;
     }
 
@@ -88,18 +88,18 @@ void Character::give_held_to(Character co) const
         cn.log(0, "Beware! The gods see what you're doing.\n");
     }
 
-    if (co->citem || co.is_building()) { // a builder's hand takes no items: take() refuses them
+    if (!co.hand().empty() || co.is_building()) { // a builder's hand takes no items: take() refuses them
         tmp = co.take(Item(in));
 
         if (tmp) {
-            cn->citem = 0;
+            cn.hand().clear();
             cn.log(1, "You give %s to %s.\n", Item(in)->name, co->name);
         } else {
             cn->misc_action = DR_IDLE;
         }
     } else {
-        cn->citem = 0;
-        co->citem = in;
+        cn.hand().clear();
+        co.hand().hold(Item(in));
         Item(in)->carried = co.nr();
 
         cn.update();
@@ -124,7 +124,7 @@ int Character::store_held() const
     Character cn = *this;
     int n;
 
-    if (cn->citem & 0x80000000) {
+    if (cn.hand().holds_money()) {
         return -1;
     }
 
@@ -138,8 +138,8 @@ int Character::store_held() const
         return -1;
     }
 
-    cn->item[n] = cn->citem;
-    cn->citem = 0;
+    cn->item[n] = cn.hand().item().nr();
+    cn.hand().clear();
 
     cn.update();
 
@@ -190,14 +190,14 @@ int Character::swap_worn(int n) const
     static const char *at_text[5] = {"not brave enough", "not determined enough", "not intuitive enough",
                                      "not agile enough", "not strong enough"};
 
-    if (cn->citem & 0x80000000) {
+    if (cn.hand().holds_money()) {
         return -1;
     }
 
     if (n < 0 || n >= MAXWORN) {
         return -1; // sanity check
     }
-    tmp = cn->citem;
+    tmp = cn.hand().item().nr();
 
     // check prerequisites:
     if (tmp) {
@@ -269,7 +269,7 @@ int Character::swap_worn(int n) const
         }
     }
 
-    cn->citem = cn->worn[n];
+    cn.hand().hold(Item(cn->worn[n]));
     cn->worn[n] = tmp;
 
     cn.update();

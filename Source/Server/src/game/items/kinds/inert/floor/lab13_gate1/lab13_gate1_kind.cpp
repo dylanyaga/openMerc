@@ -25,7 +25,7 @@ int Lab13Gate1Kind::step(Character c, Item it) const
         return -1;
     }
 
-    if (c->citem) {
+    if (!c.hand().empty()) {
         flag = 1;
     }
 

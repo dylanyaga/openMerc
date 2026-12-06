@@ -23,8 +23,8 @@ int MagicPortalKind::use_by(Character c, Item it) const
         return 1;
     }
 
-    if ((in2 = c->citem) && is_nolab_item(in2)) {
-        c->citem = 0;
+    if ((in2 = c.hand().item().nr()) && is_nolab_item(in2)) {
+        c.hand().clear();
         Item(in2)->used = USE_EMPTY;
         c.log(1, "Your %s vanished.\n", Item(in2)->reference);
     }
@@ -48,8 +48,8 @@ int MagicPortalKind::use_by(Character c, Item it) const
     c.transfer_to(TeleportData(it).x(), TeleportData(it).y());
     c.show_effect(FX_GOODMAGIC);
 
-    if ((in2 = c->citem) && !(in2 & 0x80000000) && (Item(in2)->flags & IF_LABYDESTROY)) {
-        c->citem = 0;
+    if ((in2 = c.hand().item().nr()) && (Item(in2)->flags & IF_LABYDESTROY)) {
+        c.hand().clear();
         Item(in2)->used = USE_EMPTY;
         c.log(1, "Your %s vanished.\n", Item(in2)->reference);
     }

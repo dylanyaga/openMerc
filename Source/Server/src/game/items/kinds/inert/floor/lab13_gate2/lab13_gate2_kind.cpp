@@ -92,8 +92,8 @@ int Lab13Gate2Kind::step(Character c, Item it) const
             item->used = USE_EMPTY;
         }
     }
-    if ((in2 = c->citem) != 0 && !(in2 & 0x80000000) && Item(in2)->temp == IT_GORGE13KEY) {
-        c->citem = 0;
+    if ((in2 = c.hand().item().nr()) && Item(in2)->temp == IT_GORGE13KEY) {
+        c.hand().clear();
         Item(in2)->used = USE_EMPTY;
     }
     c.update();

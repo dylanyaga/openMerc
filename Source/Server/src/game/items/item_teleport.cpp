@@ -35,8 +35,8 @@ void Character::finish_labyrinth(int nr, int exp) const
         cn.give_exp(exp, 0, -1);
         chlog(cn.nr(), "Solved Labyrinth Part %d", nr);
     }
-    if ((in2 = cn->citem) && !(in2 & 0x80000000) && (Item(in2)->flags & IF_LABYDESTROY)) {
-        cn->citem = 0;
+    if ((in2 = cn.hand().item().nr()) && (Item(in2)->flags & IF_LABYDESTROY)) {
+        cn.hand().clear();
         Item(in2)->used = USE_EMPTY;
         cn.log(1, "Your %s vanished.\n", Item(in2)->reference);
     }

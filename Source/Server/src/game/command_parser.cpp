@@ -153,7 +153,7 @@ static void cmd_turn(Connection &c)
     ch->data[CHD_FOLLOWSUSPEND] = globals()->ticker;
 }
 
-// inventory manipulation... moves citem from/to item or worn - will be done at once
+// inventory manipulation... moves the hand from/to item or worn - will be done at once
 static void cmd_inv(Connection &c)
 {
     int what, n, tmp, cn, in, co;
@@ -184,22 +184,26 @@ static void cmd_inv(Connection &c)
         }
 
         ch.update();
-        if (ch->citem & 0x80000000) {
-            tmp = ch->citem & 0x7fffffff;
+        if (ch.hand().holds_money()) {
+            tmp = ch.hand().money();
             if (tmp > 0) {
                 ch->gold += tmp;
             }
-            ch->citem = 0;
+            ch.hand().clear();
             return;
         } else {
             if (!ch.is_building()) {
-                ch->item[n] = ch->citem;
+                ch->item[n] = ch.hand().item().nr();
             } else {
                 ch->misc_action = DR_SINGLEBUILD;
                 ch.log(3, "Single mode\n");
             }
         }
-        ch->citem = tmp;
+        if (ch.is_building()) {
+            ch.hand().hold_marker(tmp);
+        } else {
+            ch.hand().hold(Item(tmp));
+        }
         return;
     }
     if (what == 1) // big inventory
@@ -216,7 +220,7 @@ static void cmd_inv(Connection &c)
             return;
         }
 
-        if (ch->citem) {
+        if (!ch.hand().empty()) {
             return;
         }
         if (n > ch->gold) {
@@ -225,7 +229,7 @@ static void cmd_inv(Connection &c)
         if (n <= 0) {
             return;
         }
-        ch->citem = 0x80000000 | n;
+        ch.hand().hold_money(n);
         ch->gold -= n;
 
         ch.update();
@@ -281,7 +285,7 @@ static void cmd_inv_look(Connection &c)
         return; // sanity check
     }
     if (ch.is_building()) {
-        ch->citem = ch->item[n];
+        ch.hand().hold_marker(ch->item[n]);
         ch.log(3, "Area mode\n");
         ch->misc_action = DR_AREABUILD1;
         return;
@@ -348,7 +352,7 @@ static void cmd_drop(Connection &c)
 
             for (x = xs; x <= xe; x++) {
                 for (y = ys; y <= ye; y++) {
-                    game().builder.drop(x, y, ch->citem);
+                    game().builder.drop(x, y, ch.hand().marker());
                 }
             }
 
@@ -359,7 +363,7 @@ static void cmd_drop(Connection &c)
             ch->misc_target2 = y;
             ch.log(3, "Areastart: %d,%d\n", x, y);
         } else if (ch->misc_action == DR_SINGLEBUILD) {
-            game().builder.drop(x, y, ch->citem);
+            game().builder.drop(x, y, ch.hand().marker());
         }
         return;
     }

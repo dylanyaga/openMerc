@@ -120,8 +120,9 @@ void Depot::use(Character cn, int nr) const
         return;
     }
 
-    if ((in = cn->citem) != 0) {
-        if (in & 0x80000000) {
+    if (!cn.hand().empty()) {
+        in = cn.hand().item().nr();
+        if (cn.hand().holds_money()) {
             cn.log(0, "Use #deposit to put money in the bank!\n");
             return;
         }
@@ -134,7 +135,7 @@ void Depot::use(Character cn, int nr) const
         pr = cost(Item(in));
 
         if (add(Item(in))) {
-            cn->citem = 0;
+            cn.hand().clear();
             cn.log(1, "You deposited %s. The rent is %dG %dS per Astonian day or %dG %dS per Earth day.\n",
                    Item(in)->reference, pr / 100, pr % 100, (pr * 18) / 100, (pr * 18) % 100);
             chlog(cn.nr(), "Deposited %s", Item(in)->name);
@@ -224,7 +225,7 @@ void Depot::show(Character cn) const
     put_u8(buf + 5, 1);
 
     // CS, 000205: Check for sane item (not money)
-    if (Item(in = cn->citem).sane()) {
+    if (Item(in = cn.hand().item().nr()).sane()) {
         pr = TICKS * cost(Item(in));
     } else {
         pr = 0;

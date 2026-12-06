@@ -55,8 +55,9 @@ void Shop::trade(Character cn, int nr) const
         return;
     }
 
-    if ((in = cn->citem) != 0 && co.has(CF_MERCHANT)) {
-        if (in & 0x80000000) {
+    if (!cn.hand().empty() && co.has(CF_MERCHANT)) {
+        in = cn.hand().item().nr();
+        if (cn.hand().holds_money()) {
             cn.log(0, "You want to sell money? Weird!\n");
             return;
         }
@@ -84,7 +85,7 @@ void Shop::trade(Character cn, int nr) const
             cn.log(0, "%s cannot afford that.\n", co->reference);
             return;
         }
-        cn->citem = 0;
+        cn.hand().clear();
 
         cn->gold += pr;
 
@@ -146,7 +147,7 @@ void Shop::trade(Character cn, int nr) const
                     }
                 }
             } else if (nr == SLOT_HAND) {
-                if (co.is_body() && (in = co->citem) != 0) {
+                if (co.is_body() && (in = co.hand().item().nr()) != 0) {
                     co.release(Item(in));
                     if (cn.take(Item(in))) {
                         chlog(cn.nr(), "Took %s", Item(in)->name);
@@ -178,7 +179,7 @@ void Shop::trade(Character cn, int nr) const
                     cn.log(1, "%s\n", Item(in)->description);
                 }
             } else {
-                if (co.is_body() && (in = co->citem) != 0) {
+                if (co.is_body() && (in = co.hand().item().nr()) != 0) {
                     cn.log(1, "%s:\n", Item(in)->name);
                     cn.log(1, "%s\n", Item(in)->description);
                 }

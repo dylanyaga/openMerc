@@ -57,7 +57,7 @@ static void change_class(Character cn, const ClassChange &to)
 int ShrineOfChangeKind::use_by(Character c, Item it) const
 {
     int in2;
-    if (!(in2 = c->citem) || in2 & 0x80000000) {
+    if (!(in2 = c.hand().item().nr())) {
         c.log(1, "Read the notes, my friend.\n");
         return 0;
     }

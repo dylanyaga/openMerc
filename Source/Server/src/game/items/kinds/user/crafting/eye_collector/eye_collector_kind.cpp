@@ -32,7 +32,7 @@ int EyeCollectorKind::craft(Character c, Item it, Item eye) const
     it->temp = 0;
 
     eye->used = USE_EMPTY;
-    c->citem = 0;
+    c.hand().clear();
 
     for (n = 0; n < 9; n++) {
         if (it.data(n)) {

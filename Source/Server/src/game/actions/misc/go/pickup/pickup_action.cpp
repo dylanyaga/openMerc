@@ -20,7 +20,7 @@ void PickupAction::finish(Character cn) const
 
     game().map.notice_see(cn);
 
-    if (cn->citem) {
+    if (!cn.hand().empty()) {
         cn->cerrno = ERR_FAILED;
         return;
     }
@@ -95,11 +95,11 @@ void PickupAction::finish(Character cn) const
         if (n < MAXINV) {
             cn->item[n] = in;
         } else {
-            cn->citem = in;
+            cn.hand().hold(Item(in));
         }
         chlog(cn.nr(), "Took %s", Item(in)->name);
     } else {
-        cn->citem = in;
+        cn.hand().hold(Item(in));
     }
 
     Item(in)->x = 0;

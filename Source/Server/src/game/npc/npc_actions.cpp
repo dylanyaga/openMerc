@@ -135,7 +135,7 @@ int Character::go_drop(int x, int y) const
     }
 
     // nothing to drop?
-    if (!cn->citem) {
+    if (cn.hand().empty()) {
         return -1;
     }
 
@@ -267,7 +267,7 @@ class PickUpAt final : public SpotAction {
     }
     bool ready(Character cn) const override
     {
-        return !cn->citem; /* already an item in hand? */
+        return cn.hand().empty(); /* already an item in hand? */
     }
 };
 
@@ -409,7 +409,7 @@ int Character::go_give(Character co) const
         return -1;
     }
 
-    if (!cn->citem) {
+    if (cn.hand().empty()) {
         return 1;
     }
 

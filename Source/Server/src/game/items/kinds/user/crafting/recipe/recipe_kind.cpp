@@ -22,7 +22,7 @@ void RecipeKind::make(Character c, Item it, Item held, int r)
 {
     if (held) {
         held->used = USE_EMPTY;
-        c->citem = 0;
+        c.hand().clear();
     }
 
     c.release(it);

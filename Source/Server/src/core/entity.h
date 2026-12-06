@@ -26,6 +26,7 @@
 #include "core/entity/character/npc/npc.h"
 #include "core/entity/character/corpse/corpse.h"
 #include "core/entity/item/item.h"
+#include "core/entity/character/hand/hand.h"
 #include "core/entity/effect/effect.h"
 #include "core/entity/tile.h"
 

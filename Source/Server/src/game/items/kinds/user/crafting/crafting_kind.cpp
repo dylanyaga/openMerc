@@ -10,7 +10,7 @@ int CraftingKind::use_by(Character c, Item it) const
         return 0;
     }
 
-    Item held = c.held_item(); /* none for money in the hand */
+    Item held = c.hand().item(); /* none for money in the hand */
     if (!held) {
         return alone(c, it);
     }

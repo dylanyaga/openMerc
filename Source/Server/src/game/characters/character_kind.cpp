@@ -604,7 +604,7 @@ Character CharacterKind::leave_body(Character co, Character cn, int, unsigned lo
         game().map.remove(co);
 
         co.destroy_items();
-        co->citem = 0;
+        co.hand().clear();
         co->gold = 0;
         for (z = 0; z < MAXINV; z++) {
             co->item[z] = 0;

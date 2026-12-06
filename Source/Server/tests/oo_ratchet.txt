@@ -23,6 +23,7 @@ src/game/command_parser.cpp stat 4
 src/game/commands.cpp flags 1
 src/game/commands.cpp loops 1
 src/game/creation.cpp loops 13
+src/game/creation.cpp hand 4
 src/game/god/god.cpp intcn 1
 src/game/god/god.cpp static 3
 src/game/god/god.cpp loops 12
@@ -55,6 +56,7 @@ src/game/skills/spell/wimpy/wimpy_spell.cpp loops 1
 src/game/stats.cpp loops 2
 src/game/tick.cpp loops 1
 src/game/view_sync.cpp loops 3
+src/game/view_sync.cpp hand 2
 src/net/netserver.h player 1
 src/storage/content.cpp chars 2
 src/storage/content.cpp items 7

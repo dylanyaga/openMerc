@@ -403,9 +403,9 @@ void do_god_give(Character cn, Character co)
 {
     int in;
 
-    in = cn->citem;
+    in = cn.hand().item().nr();
 
-    if (!in) {
+    if (cn.hand().empty()) {
         cn.log(0, "You have nothing under your mouse cursor!\n");
         return;
     }
@@ -420,12 +420,12 @@ void do_god_give(Character cn, Character co)
     }
     cn.log(1, "%s given to %s.\n", Item(in)->name, co->name);
     chlog(cn.nr(), "IMP: Gave %s (t=%d) to %s (%d)", Item(in)->name, in, co->name, co.nr());
-    cn->citem = 0;
+    cn.hand().clear();
 }
 
 void do_gold(Character cn, int val)
 {
-    if (cn->citem) {
+    if (!cn.hand().empty()) {
         cn.log(0, "Please remove the item from your mouse cursor first.\n");
         return;
     }
@@ -440,7 +440,7 @@ void do_gold(Character cn, int val)
     }
 
     cn->gold -= val;
-    cn->citem = 0x80000000 | val;
+    cn.hand().hold_money(val);
 
     cn.update();
 

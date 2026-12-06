@@ -92,7 +92,7 @@ void Item::describe_to(Character cn) const
             cn.log(2, "max_damage=%d, current_damage=%d\n", Item(in)->max_damage, Item(in)->current_damage);
         }
 
-        in2 = cn->citem;
+        in2 = cn.hand().item().nr();
         /* CS, 000208: Check for sane item */
         if (Item(in2).sane()) {
             cn.log(1, " \n");
@@ -253,7 +253,8 @@ void Character::describe_to(Character cn, int p, int godflag, int autoflag, int 
     }
     if (co.has(CF_MERCHANT | CF_BODY) && !autoflag) {
         put_u8(buf + 5, 1);
-        if ((in = cn->citem) != 0) {
+        if (!cn.hand().empty()) {
+            in = cn.hand().item().nr();
             if (co.has(CF_MERCHANT)) {
                 pr = Shop::barter(cn, Item(in).value(), 0);
             } else {
@@ -314,7 +315,7 @@ void Character::describe_to(Character cn, int p, int godflag, int autoflag, int 
 
         buf[0] = SV_LOOK6;
         buf[1] = 60;
-        if ((in = co->citem) != 0 && co.is_body()) {
+        if ((in = co.hand().item().nr()) != 0 && co.is_body()) {
             spr = Item(in)->sprite[0];
             pr = 0;
         } else {

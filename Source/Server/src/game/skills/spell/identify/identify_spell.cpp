@@ -23,7 +23,7 @@ void IdentifySpell::use(Character c) const
         return;
     }
 
-    Item it((int)c->citem);
+    Item it = c.hand().item();
     Character target;
     if (it && it.sane()) {
         power = it->power;

@@ -118,10 +118,4 @@ inline SlotRange<Character, Item, DepotArray> Character::depot() const
     return SlotRange<Character, Item, DepotArray>(*this);
 }
 
-inline Item Character::held_item() const
-{
-    unsigned int in = rec().citem;
-    return in & 0x80000000 ? Item() : Item((int)in);
-}
-
 #endif

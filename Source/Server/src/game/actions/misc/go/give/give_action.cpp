@@ -20,7 +20,7 @@ void GiveAction::finish(Character cn) const
 
     game().map.notice_see(cn);
 
-    if (cn.is_building() && cn->citem) { // a build marker or template in the hand, not an item
+    if (cn.is_building() && !cn.hand().empty()) { // a build marker or template in the hand, not an item
         cn->cerrno = ERR_FAILED;
         return;
     }

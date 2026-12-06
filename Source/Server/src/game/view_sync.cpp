@@ -536,7 +536,7 @@ void ViewSync::send_changes(Connection &c)
             }
         }
 
-        if (cpl->citem != (in = ch->citem) ||
+        if (cpl->citem != (in = ch.hand().raw()) ||
             (!ch.is_building() && !(in & 0x80000000) && Item(in)->flags & IF_UPDATE)) {
             buf[0] = SV_SETCHAR_OBJ;
             if (in & 0x80000000) {

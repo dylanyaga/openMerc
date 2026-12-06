@@ -580,8 +580,8 @@ int StunrunBrain::high(Npc npc) const
     if (!done) {
         if (StunrunData(npc).state() == 0) // staying at home
         {
-            if ((in = npc->citem)) {
-                npc->citem = 0;
+            if ((in = npc.hand().item().nr())) {
+                npc.hand().clear();
                 Item(in)->used = USE_EMPTY;
             }
             if (StunrunData(npc).hometime() == 0) {
@@ -606,9 +606,9 @@ int StunrunBrain::high(Npc npc) const
         if (StunrunData(npc).state() == 1 &&
             globals()->ticker > StunrunData(npc).slowtime() + seconds(10)) // moving towards entry
         {
-            if (!npc->citem) {
+            if (npc.hand().empty()) {
                 in = Item::create(IT_GROLMLABKEY).nr();
-                npc->citem = in;
+                npc.hand().hold(Item(in));
                 Item(in)->carried = npc.nr();
             }
             if (abs(npc->x - 264) + abs(npc->y - 317) < 20) {

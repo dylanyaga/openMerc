@@ -242,8 +242,14 @@ TEST_CASE("skills: a warcry reaches 10 tiles in every direction, not 11, and doe
         INFO("offset ", offsets[i][0], ",", offsets[i][1]);
         bool stunned = false, afraid = false;
         for (auto [slot, it] : Character(npcs[i + 1]).spells()) {
-            stunned |= it->temp == SK_WARCRY_STUN;
-            afraid |= it->temp == SK_WARCRY_FEAR;
+            if (it->temp == SK_WARCRY_STUN) {
+                stunned = true;
+                CHECK(std::string(it->name) == "Warcry Stun");
+            }
+            if (it->temp == SK_WARCRY_FEAR) {
+                afraid = true;
+                CHECK(std::string(it->name) == "Warcry Fear");
+            }
         }
         bool in_range = abs(offsets[i][0]) <= 10 && abs(offsets[i][1]) <= 10;
         CHECK(stunned == in_range);

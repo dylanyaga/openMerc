@@ -83,7 +83,7 @@ int WarcrySkill::frighten(Character c, Character target, int power) const
         return 0;
     }
 
-    copy_text(stun->name, "War-Stun");
+    copy_text(stun->name, "Warcry Stun");
     stun->flags |= IF_SPELL;
     stun->sprite[1] = 91;
     stun->duration = stun->active = seconds(3);
@@ -97,7 +97,7 @@ int WarcrySkill::frighten(Character c, Character target, int power) const
         return 0;
     }
 
-    copy_text(fear->name, "Warcry");
+    copy_text(fear->name, "Warcry Fear");
     fear->flags |= IF_SPELL;
     for (n = 0; n < MAXATTRIB; n++) {
         fear->attrib[n][IB_ACTIVE] = -15;

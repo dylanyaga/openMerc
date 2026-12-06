@@ -876,7 +876,7 @@ TEST_CASE("characterize: item kinds' use: drivers 46-60")
 
 TEST_CASE("characterize: item kinds' use: drivers 61-120")
 {
-    CHECK(uses(61, 120, 8, 12, 10) == 11022407016913156900ULL);
+    CHECK(uses(61, 120, 8, 12, 10) == 10531591200379613290ULL);
 }
 
 TEST_CASE("characterize: item kinds' step: part 1")

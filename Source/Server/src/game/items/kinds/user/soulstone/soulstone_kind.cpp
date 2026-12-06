@@ -189,7 +189,7 @@ int SoulstoneKind::use_by(Character c, Item it) const
         return 0;
     }
 
-    if (!(in2 = Character(cn)->citem)) {
+    if (!(in2 = Character(cn)->citem) || (in2 & 0x80000000)) {
         Character(cn).log(1,
                           "Try using something with the soulstone. That is, click on the stone with an item under your "
                           "cursor.\n");

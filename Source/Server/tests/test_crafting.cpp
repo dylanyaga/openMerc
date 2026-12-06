@@ -342,7 +342,7 @@ TEST_CASE("crafting: soulstones with everything that goes into one")
             k.fold_item(stone);
         }
     }
-    CHECK(k.d.h == 9899884679332529108ULL);
+    CHECK(k.d.h == 5015777906461681828ULL);
 }
 
 TEST_CASE("crafting: a soulstone may add weapon value to a weapon, never to armor")
@@ -741,6 +741,37 @@ TEST_CASE("crafting: with the item store full the parts make room for the result
             if (world.items[n].used == USE_ACTIVE && !world.items[n].temp) {
                 world.items[n].used = USE_EMPTY;
             }
+        }
+    }
+}
+
+TEST_CASE("crafting: money in the hand counts as an empty hand")
+{
+    Crafting k;
+    struct character &c = world.chars[litan];
+    const struct {
+        int t;
+        const char *says;
+    } cases[] = {
+            {IT_FLASK, "What do you want to do with it?\n"},
+            {IT_AMULETPART1, "Nothing happens.\n"},
+            {IT_SOULSTONE,
+             "Try using something with the soulstone. That is, click on the stone with an item under your cursor.\n"},
+    };
+    for (auto [t, says] : cases) {
+        for (bool coins : {false, true}) {
+            INFO("template ", t, " coins ", coins);
+            k.clear();
+            Item it = Crafting::make(t);
+            it->carried = litan;
+            c.item[0] = it.nr();
+            c.citem = coins ? money : 0;
+            k.ear.text();
+            CHECK(item_kind(it->driver).use(Character(litan), it) == 0);
+            std::string said = k.ear.text();
+            said.erase(std::remove(said.begin(), said.end(), '\0'), said.end());
+            CHECK(said == std::string(says));
+            c.citem = 0;
         }
     }
 }

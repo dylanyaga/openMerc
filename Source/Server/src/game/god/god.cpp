@@ -19,6 +19,7 @@
 #include <unistd.h>
 
 #include "core/server.h"
+#include "game/character_kind.h"
 #include "game/npc/brain_data.h"
 #include "net/connection.h"
 #include "storage/storage.h"
@@ -2115,7 +2116,7 @@ void god_force(Character cn, char *whom, char *text)
         return;
     }
     chlog(cn.nr(), "IMP: Forced %s (%d) to \"%s\"", Character(co)->name, co, text);
-    Character(co).say(text);
+    Character(co).kind().say(Character(co), text);
     cn.log(2, "%s was forced.\n", Character(co)->name);
 }
 

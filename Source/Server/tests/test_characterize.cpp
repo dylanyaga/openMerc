@@ -826,7 +826,7 @@ TEST_CASE("rules: build mode: the level new pentagrams get, as set by #diffi")
         if (s.who) {
             char text[32];
             snprintf(text, sizeof(text), "%s", s.say);
-            Character(s.who == 1 ? god : plain).say(text);
+            Character(s.who == 1 ? god : plain).kind().say(Character(s.who == 1 ? god : plain), text);
         }
         int m = free_tiles[i++];
         game().builder.drop(m % MAPX, m / MAPX, s.tmpl);
@@ -936,7 +936,7 @@ TEST_CASE("rules: the bytes sent per packet type, and the god command that lists
         unsigned long long flags = world.chars[god].flags;
         char text[] = "#pktcnt";
         world.chars[god].flags |= CF_GOD;
-        Character(god).say(text);
+        Character(god).kind().say(Character(god), text);
         world.chars[god].flags = flags;
     });
     /* the lines for our types, without the share of the total (which

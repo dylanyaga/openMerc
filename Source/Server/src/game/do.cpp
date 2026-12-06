@@ -24,6 +24,7 @@
 #include <array>
 
 #include "core/server.h"
+#include "game/character_kind.h"
 #include "game/depot.h"
 #include "app/app.h"
 #include "app/game.h"
@@ -206,22 +207,15 @@ void Player::player_analyser(char *text) const
     }
 }
 
-void Character::say(char *text) const
+void CharacterKind::say(Character cn, char *text) const
 {
-    Character cn = *this;
     const char *ptr;
     int n, m, in;
 
-    if (Player p = cn.as_player()) {
-        p.player_analyser(text);
-    }
+    check_words(cn, text);
 
-    if (cn.is_player() && *text != '|') {
-        cn->data[CHD_SAYCOUNT] += CNTSAY;
-        if (cn->data[CHD_SAYCOUNT] > MAXSAY) {
-            cn.log(0, "Oops, you're a bit too fast for me!\n");
-            return;
-        }
+    if (*text != '|' && talks_too_fast(cn)) {
+        return;
     }
 
     if (is_god_password(text)) {
@@ -315,12 +309,7 @@ void Character::say(char *text) const
         m = 0;
     }
 
-    /* CS, 991113: Enable selective seeing of an invisible players' name */
-    if (cn.has(CF_PLAYER | CF_USURP)) {
-        game().map.area_say(Character(cn), cn->x, cn->y, ptr);
-    } else {
-        game().map.area_log(Character(), Character(), cn->x, cn->y, 1, "%.30s: \"%.300s\"\n", cn->name, ptr);
-    }
+    say_aloud(cn, ptr);
 
     if (m == 4) {
         if (cn.active() && !cn.is_god()) { /* what #slap's checks let through */
@@ -328,12 +317,38 @@ void Character::say(char *text) const
         }
         chlog(cn.nr(), "Punished for trying to fake another character");
     }
-    if (cn.has(CF_PLAYER | CF_USURP)) {
+    if (logs_speech()) {
         chlog(cn.nr(), "Says \"%s\" %s", text, ptr != text ? ptr : "");
     }
 
     /* support for riddles (lab 9) */
     (void)game().riddles.hear(cn, text);
+}
+
+void CharacterKind::say_aloud(Character c, const char *line) const
+{
+    game().map.area_log(Character(), Character(), c->x, c->y, 1, "%.30s: \"%.300s\"\n", c->name, line);
+}
+
+/* CS, 991113: Enable selective seeing of an invisible players' name */
+void PlayedKind::say_aloud(Character c, const char *line) const
+{
+    game().map.area_say(c, c->x, c->y, line);
+}
+
+void PlayerKind::check_words(Character c, char *text) const
+{
+    c.as_player().player_analyser(text);
+}
+
+bool PlayerKind::talks_too_fast(Character c) const
+{
+    c->data[CHD_SAYCOUNT] += CNTSAY;
+    if (c->data[CHD_SAYCOUNT] > MAXSAY) {
+        c.log(0, "Oops, you're a bit too fast for me!\n");
+        return true;
+    }
+    return false;
 }
 
 static void process_options(Character cn, char *buf)

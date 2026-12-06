@@ -48,12 +48,7 @@ void CharacterKind::spell_running_out(Character c, Item spell) const
     }
 }
 
-void PlayerKind::spell_running_out(Character c, Item spell) const
-{
-    c.log(0, "%s is about to run out.\n", spell->name);
-}
-
-void UsurpedKind::spell_running_out(Character c, Item spell) const
+void PlayedKind::spell_running_out(Character c, Item spell) const
 {
     c.log(0, "%s is about to run out.\n", spell->name);
 }

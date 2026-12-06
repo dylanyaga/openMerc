@@ -23,6 +23,7 @@
 #include <vector>
 
 #include "core/server.h"
+#include "game/character_kind.h"
 #include "app/game.h"
 #include "app/app.h"
 #include "game/do.h"
@@ -279,7 +280,7 @@ TEST_CASE("characterize: saying things")
                         }
                         char buf[300];
                         snprintf(buf, sizeof(buf), "%s", t);
-                        Character(cn).say(buf);
+                        Character(cn).kind().say(Character(cn), buf);
                         if (moved_from) {
                             lift(cn);
                             world.map[moved_from].ch = cn;
@@ -310,7 +311,7 @@ TEST_CASE("characterize: saying things")
                         world.chars[dorun].a_mana = world.chars[dorun].mana[5] * fill;
                         char buf[20];
                         snprintf(buf, sizeof(buf), "%s", t);
-                        Character(dorun).say(buf);
+                        Character(dorun).kind().say(Character(dorun), buf);
                         l_dorun.fold(d);
                         l_litan.fold(d);
                         l_npc.fold(d);

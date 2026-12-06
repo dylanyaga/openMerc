@@ -308,10 +308,6 @@ class Character : public Handle<Character, CharId, struct character> {
     }
 
     /* saying and other things players do by command (game/do.cpp) */
-    /* say text aloud: the say count, the creator password, Skua!/Purple!,
-       |client log lines, # and / commands, under water "Blub!", faked
-       "Name: \"" lines slapped, lab 9 riddles (was do_say) */
-    void say(char *text) const;
     /* shout text to every player and lord guard who doesn't ignore it
        (costs 50 endurance; was do_shout) */
     void shout(char *text) const;

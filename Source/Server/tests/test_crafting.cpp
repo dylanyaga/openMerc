@@ -337,7 +337,7 @@ TEST_CASE("crafting: soulstones with everything that goes into one")
             k.fold_item(stone);
         }
     }
-    CHECK(k.d.h == 10862187276388903213ULL);
+    CHECK(k.d.h == 8138868943992810991ULL);
 }
 
 TEST_CASE("crafting: a soulstone may add weapon value to a weapon, never to armor")
@@ -391,4 +391,92 @@ TEST_CASE("crafting: a soulstone turns a healing or mana potion into a greater o
         CHECK(count == 1);
         CHECK(got == greater);
     }
+}
+
+TEST_CASE("crafting: a soulstone only adds requirements its user meets now")
+{
+    Crafting k;
+    struct character &c = world.chars[litan];
+    /* knows the sword and the dagger, nothing else; no mana */
+    for (int n = 0; n < MAXSKILL; n++) {
+        c.skill[n][ST_BARE] = 0;
+    }
+    c.skill[SK_SWORD][ST_BARE] = 30;
+    c.skill[SK_DAGGER][ST_BARE] = 12;
+    for (int n = 0; n < MAXATTRIB; n++) {
+        c.attrib[n][ST_BARE] = 20;
+    }
+    c.hp[ST_BARE] = 100;
+    c.mana[ST_BARE] = 0;
+
+    int armor = 0, sword = 0;
+    for (int roll = 0; roll < 60; roll++) {
+        k.clear();
+        Item stone = Crafting::make(IT_SOULSTONE, 20);
+        stone->carried = litan;
+        c.item[0] = stone.nr();
+        Item held = Crafting::make(IT_BRONZE_ARMOR);
+        held->carried = litan;
+        c.citem = held.nr();
+        struct item before = world.items[held.nr()];
+        REQUIRE(item_kind(IDR_SOULSTONE).use(Character(litan), stone) == 1);
+        const struct item &after = world.items[held.nr()];
+
+        INFO("roll ", roll);
+        for (int n = 0; n < MAXSKILL; n++) {
+            if (!c.skill[n][ST_BARE]) {
+                CHECK(int(after.skill[n][IB_REQUIRED]) == int(before.skill[n][IB_REQUIRED]));
+                CHECK(int(after.skill[n][IB_WORN]) == int(before.skill[n][IB_WORN]));
+            } else {
+                CHECK(after.skill[n][IB_REQUIRED] <= std::max<int>(c.skill[n][ST_BARE], before.skill[n][IB_REQUIRED]));
+            }
+        }
+        for (int n = 0; n < MAXATTRIB; n++) {
+            CHECK(after.attrib[n][IB_REQUIRED] <= std::max<int>(c.attrib[n][ST_BARE], before.attrib[n][IB_REQUIRED]));
+        }
+        CHECK(after.hp[IB_REQUIRED] <= std::max<int>(c.hp[ST_BARE], before.hp[IB_REQUIRED]));
+        CHECK(int(after.mana[IB_REQUIRED]) == int(before.mana[IB_REQUIRED]));
+        CHECK(int(after.mana[IB_WORN]) == int(before.mana[IB_WORN]));
+        armor += after.armor[0] - before.armor[0];
+        sword += after.skill[SK_SWORD][IB_WORN] - before.skill[SK_SWORD][IB_WORN];
+    }
+    CHECK(armor > 0);
+    CHECK(sword > 0);
+}
+
+TEST_CASE("crafting: a soulstone whose user has no room left puts all of it into armor")
+{
+    Crafting k;
+    struct character &c = world.chars[litan];
+    for (int n = 0; n < MAXSKILL; n++) {
+        c.skill[n][ST_BARE] = c.skill[n][ST_BARE] ? 1 : 0;
+    }
+    for (int n = 0; n < MAXATTRIB; n++) {
+        c.attrib[n][ST_BARE] = 1;
+    }
+    c.hp[ST_BARE] = 1;
+    c.mana[ST_BARE] = 1;
+
+    int armor = 0;
+    for (int roll = 0; roll < 60; roll++) {
+        k.clear();
+        Item stone = Crafting::make(IT_SOULSTONE, 20);
+        stone->carried = litan;
+        c.item[0] = stone.nr();
+        Item held = Crafting::make(IT_BRONZE_ARMOR);
+        held->carried = litan;
+        c.citem = held.nr();
+        struct item before = world.items[held.nr()];
+        REQUIRE(item_kind(IDR_SOULSTONE).use(Character(litan), stone) == 1);
+        const struct item &after = world.items[held.nr()];
+        INFO("roll ", roll);
+        CHECK(memcmp(after.attrib, before.attrib, sizeof(before.attrib)) == 0);
+        CHECK(memcmp(after.skill, before.skill, sizeof(before.skill)) == 0);
+        CHECK(memcmp(after.hp, before.hp, sizeof(before.hp)) == 0);
+        CHECK(memcmp(after.mana, before.mana, sizeof(before.mana)) == 0);
+        armor += after.armor[0] - before.armor[0];
+    }
+    /* each stone's 20 rank points end up as armor (half of each roll's strength, rounded
+       down); lost strength would leave a fraction of that */
+    CHECK(armor >= 60 * 6);
 }

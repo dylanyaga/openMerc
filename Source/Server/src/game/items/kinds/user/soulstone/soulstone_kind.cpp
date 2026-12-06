@@ -7,6 +7,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <climits>
+#include <iterator>
 #include "game/items/item_data.h"
 #include "app/game.h"
 #include "app/game_log.h"
@@ -47,122 +49,92 @@ static void souldestroy(Character cn, int in)
     Item(in)->used = USE_EMPTY;
 }
 
+/* the skills a soulstone can raise, in roll order after hp, mana and the five attributes */
+static const int soul_skills[] = {SK_DAGGER,  SK_SWORD, SK_TWOHAND, SK_STEALTH,  SK_MSHIELD, SK_PROTECT,
+                                  SK_ENHANCE, SK_STUN,  SK_CURSE,   SK_BLESS,    SK_RESIST,  SK_BLAST,
+                                  SK_HEAL,    SK_GHOST, SK_IMMUN,   SK_SURROUND, SK_CONCEN,  SK_WARCRY};
+enum {
+    SOUL_HP,
+    SOUL_MANA,
+    SOUL_ATTRIB,                          /* five, one per attribute */
+    SOUL_SKILL = SOUL_ATTRIB + MAXATTRIB, /* one per soul_skills[] */
+    SOUL_ARMOR = SOUL_SKILL + (int)std::size(soul_skills),
+    SOUL_WEAPON,
+    SOUL_MAX
+};
+
+/* how much of a roll's strength a bonus can take before its requirement passes what
+   the stone's user has now (no limit for armor and weapon value: they need nothing) */
+static int soul_room(Character cn, Item it, int ran)
+{
+    int room;
+
+    if (ran == SOUL_HP) {
+        room = (cn->hp[ST_BARE] - it->hp[IB_REQUIRED]) / 25;
+    } else if (ran == SOUL_MANA) {
+        room = (cn->mana[ST_BARE] - it->mana[IB_REQUIRED]) / 25;
+    } else if (ran < SOUL_SKILL) {
+        room = (cn->attrib[ran - SOUL_ATTRIB][ST_BARE] - it->attrib[ran - SOUL_ATTRIB][IB_REQUIRED]) / 3;
+    } else if (ran < SOUL_ARMOR) {
+        int sk = soul_skills[ran - SOUL_SKILL];
+        room = (cn->skill[sk][ST_BARE] - it->skill[sk][IB_REQUIRED]) / 5;
+    } else {
+        return INT_MAX;
+    }
+    return max(room, 0);
+}
+
+/* Each roll takes a random part of the stone's rank as its strength and spends it on a
+   bonus its user can use now: hp, mana if they have any, an attribute, a skill they know,
+   armor, or weapon value on a weapon. A bonus brings a requirement with it; what would
+   pass the user's own value goes back to the stone for the next roll. */
 static void soultrans_equipment(Character cn, int in, int in2)
 {
-    int stren, rank, ran;
+    int stren, rank, ran, n;
+    int pool[SOUL_MAX];
+
+    n = 0;
+    pool[n++] = SOUL_HP;
+    if (cn->mana[ST_BARE]) {
+        pool[n++] = SOUL_MANA;
+    }
+    for (int m = 0; m < MAXATTRIB; m++) {
+        pool[n++] = SOUL_ATTRIB + m;
+    }
+    for (int m = 0; m < (int)std::size(soul_skills); m++) {
+        if (cn->skill[soul_skills[m]][ST_BARE]) {
+            pool[n++] = SOUL_SKILL + m;
+        }
+    }
+    pool[n++] = SOUL_ARMOR;
+    if (Item(in2)->flags & IF_WEAPON) {
+        pool[n++] = SOUL_WEAPON;
+    }
 
     rank = SoulstoneData(Item(in)).rank();
 
     while (rank) {
-        stren = RANDOM(rank + 1);
+        ran = pool[RANDOM(n)];
+        stren = min(RANDOM(rank + 1), soul_room(cn, Item(in2), ran));
         rank -= stren;
 
-        if (Item(in2)->flags & IF_WEAPON) {
-            ran = RANDOM(27);
-        } else {
-            ran = RANDOM(26);
-        }
-
-        switch (ran) {
-        case 0:
+        if (ran == SOUL_HP) {
             Item(in2)->hp[IB_REQUIRED] += stren * 25;
             Item(in2)->hp[IB_WORN] += stren * 5;
-            break;
-        case 1:
+        } else if (ran == SOUL_MANA) {
             Item(in2)->mana[IB_REQUIRED] += stren * 25;
             Item(in2)->mana[IB_WORN] += stren * 5;
-            break;
-
-        case 2:
-        case 3:
-        case 4:
-        case 5:
-        case 6:
-            over_add(Item(in2)->attrib[ran - 2][IB_REQUIRED], stren * 3);
-            Item(in2)->attrib[ran - 2][IB_WORN] += stren / 2;
-            break;
-
-        case 7:
-            over_add(Item(in2)->skill[SK_DAGGER][IB_REQUIRED], stren * 5);
-            Item(in2)->skill[SK_DAGGER][IB_WORN] += stren;
-            break;
-        case 8:
-            over_add(Item(in2)->skill[SK_SWORD][IB_REQUIRED], stren * 5);
-            Item(in2)->skill[SK_SWORD][IB_WORN] += stren;
-            break;
-        case 9:
-            over_add(Item(in2)->skill[SK_TWOHAND][IB_REQUIRED], stren * 5);
-            Item(in2)->skill[SK_TWOHAND][IB_WORN] += stren;
-            break;
-        case 10:
-            over_add(Item(in2)->skill[SK_STEALTH][IB_REQUIRED], stren * 5);
-            Item(in2)->skill[SK_STEALTH][IB_WORN] += stren;
-            break;
-        case 11:
-            over_add(Item(in2)->skill[SK_MSHIELD][IB_REQUIRED], stren * 5);
-            Item(in2)->skill[SK_MSHIELD][IB_WORN] += stren;
-            break;
-        case 12:
-            over_add(Item(in2)->skill[SK_PROTECT][IB_REQUIRED], stren * 5);
-            Item(in2)->skill[SK_PROTECT][IB_WORN] += stren;
-            break;
-        case 13:
-            over_add(Item(in2)->skill[SK_ENHANCE][IB_REQUIRED], stren * 5);
-            Item(in2)->skill[SK_ENHANCE][IB_WORN] += stren;
-            break;
-        case 14:
-            over_add(Item(in2)->skill[SK_STUN][IB_REQUIRED], stren * 5);
-            Item(in2)->skill[SK_STUN][IB_WORN] += stren;
-            break;
-        case 15:
-            over_add(Item(in2)->skill[SK_CURSE][IB_REQUIRED], stren * 5);
-            Item(in2)->skill[SK_CURSE][IB_WORN] += stren;
-            break;
-        case 16:
-            over_add(Item(in2)->skill[SK_BLESS][IB_REQUIRED], stren * 5);
-            Item(in2)->skill[SK_BLESS][IB_WORN] += stren;
-            break;
-        case 17:
-            over_add(Item(in2)->skill[SK_RESIST][IB_REQUIRED], stren * 5);
-            Item(in2)->skill[SK_RESIST][IB_WORN] += stren;
-            break;
-        case 18:
-            over_add(Item(in2)->skill[SK_BLAST][IB_REQUIRED], stren * 5);
-            Item(in2)->skill[SK_BLAST][IB_WORN] += stren;
-            break;
-        case 19:
-            over_add(Item(in2)->skill[SK_HEAL][IB_REQUIRED], stren * 5);
-            Item(in2)->skill[SK_HEAL][IB_WORN] += stren;
-            break;
-        case 20:
-            over_add(Item(in2)->skill[SK_GHOST][IB_REQUIRED], stren * 5);
-            Item(in2)->skill[SK_GHOST][IB_WORN] += stren;
-            break;
-        case 21:
-            over_add(Item(in2)->skill[SK_IMMUN][IB_REQUIRED], stren * 5);
-            Item(in2)->skill[SK_IMMUN][IB_WORN] += stren;
-            break;
-        case 22:
-            over_add(Item(in2)->skill[SK_SURROUND][IB_REQUIRED], stren * 5);
-            Item(in2)->skill[SK_SURROUND][IB_WORN] += stren;
-            break;
-        case 23:
-            over_add(Item(in2)->skill[SK_CONCEN][IB_REQUIRED], stren * 5);
-            Item(in2)->skill[SK_CONCEN][IB_WORN] += stren;
-            break;
-        case 24:
-            over_add(Item(in2)->skill[SK_WARCRY][IB_REQUIRED], stren * 5);
-            Item(in2)->skill[SK_WARCRY][IB_WORN] += stren;
-            break;
-        case 25:
+        } else if (ran < SOUL_SKILL) {
+            over_add(Item(in2)->attrib[ran - SOUL_ATTRIB][IB_REQUIRED], stren * 3);
+            Item(in2)->attrib[ran - SOUL_ATTRIB][IB_WORN] += stren / 2;
+        } else if (ran < SOUL_ARMOR) {
+            int sk = soul_skills[ran - SOUL_SKILL];
+            over_add(Item(in2)->skill[sk][IB_REQUIRED], stren * 5);
+            Item(in2)->skill[sk][IB_WORN] += stren;
+        } else if (ran == SOUL_ARMOR) {
             Item(in2)->armor[0] += stren / 2;
-            break;
-        case 26:
+        } else {
             Item(in2)->weapon[0] += stren / 2;
-            break;
-        default:
-            xlog("should never happen in soultrans_equipment()");
-            break;
         }
     }
 

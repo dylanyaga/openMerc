@@ -10,6 +10,11 @@
 * A soulstone used on a Healing Potion or a Mana Potion now turns it into a Greater Healing
   Potion or a Greater Mana Potion. Before, the stone simply vanished and the potion stayed
   as it was.
+* A soulstone no longer makes equipment you can't use. Its bonuses now go only to things
+  you can already use: hp, mana if you have any, your attributes, the skills you know,
+  armor, and weapon value on weapons. A bonus never asks for more than you have now; when
+  it would, it takes a smaller share and the rest of the stone's power goes into the next
+  bonus, so the whole stone still counts.
 * Evil NPCs looting graves hold their two-handed weapons properly: one that picks up a
   two-handed weapon better than its sword puts its torch away too, and one already holding
   a two-handed weapon leaves torches in the grave.

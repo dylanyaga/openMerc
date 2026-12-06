@@ -9,9 +9,9 @@
 /*
  * Using skills and spells: the table of usable skills (ability(), spell()),
  * Character::use_skill, putting spell items on a character (add_spell,
- * spell_from_item, remove_spells), skill_lookup. The abilities are in
- * their family files: spells_buff.cpp, spells_hostile.cpp,
- * spells_other.cpp, skills.cpp; their steps in spell_steps.cpp.
+ * spell_from_item, remove_spells), skill_lookup. The abilities are one
+ * class per folder under game/skills/ (ability.h says which); their steps
+ * in spell_steps.cpp.
  */
 #include <ctype.h>
 

@@ -11,18 +11,22 @@
  *   PassiveSkill  skills that work by themselves: using one tells the
  *                 player its note
  *
- * The families (game/skills/): spells_buff.cpp (TargetedSpell: one use();
- * BuffSpell: one cast() putting a spell item on the target; Heal),
- * spells_hostile.cpp (HostileSpell: the shared steps; AfflictionSpell: one
- * use() and cast() for Curse and Stun; Blast with its own use()),
- * spells_other.cpp (the one-offs), skills.cpp (Repair, Warcry, the passive
- * skills: each overrides note()); their steps
- * (mana, focus, exhaustion, power) in spell_steps.h. In a family, each
- * spell's class says what differs by overriding the base's virtual methods.
+ * One class per file, each in its own folder inside its parent's:
+ * spell/ (Spell; dispel/, ghost/, identify/, recall/, wimpy/: one-offs with
+ * their own use()), spell/targeted/ (TargetedSpell: one use(); heal/,
+ * buff/: BuffSpell, one cast() putting a spell item on the target: bless/,
+ * enhance/, light/, magic_shield/, protect/), spell/hostile/ (HostileSpell:
+ * the shared steps; blast/, affliction/: AfflictionSpell, one use() and
+ * cast() for curse/ and stun/), skill/ (Skill; repair/, warcry/,
+ * passive/: PassiveSkill, each overrides note(): casting/, fighting/,
+ * immunity/, lock/, still/); their steps (mana, focus, exhaustion, power)
+ * in spell_steps.h. In a family, each spell's class says what differs by
+ * overriding the base's virtual methods.
  *
- * Adding one: a class in its family's file (a targeted, buff or hostile
- * spell overrides the base's methods; anything else its own use()), its
- * object's reference in abilities.h and a row in skill_driver.cpp's table.
+ * Adding one: a class in a new folder inside its parent's (a targeted,
+ * buff or hostile spell overrides the base's methods; anything else its
+ * own use()), its object and reference in its .cpp, the reference's
+ * declaration in abilities.h and a row in skill_driver.cpp's table.
  */
 #ifndef OPENMERC_ABILITY_H
 #define OPENMERC_ABILITY_H

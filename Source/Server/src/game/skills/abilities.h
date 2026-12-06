@@ -7,7 +7,7 @@
 
 #include "game/skills/ability.h"
 
-/* spells_buff.cpp */
+/* spell/targeted/ */
 extern const Ability &light_spell;
 extern const Ability &protect_spell;
 extern const Ability &enhance_spell;
@@ -15,19 +15,19 @@ extern const Ability &bless_spell;
 extern const Ability &magic_shield_spell;
 extern const Ability &heal_spell;
 
-/* spells_hostile.cpp */
+/* spell/hostile/ */
 extern const Ability &curse_spell;
 extern const Ability &stun_spell;
 extern const Ability &blast_spell;
 
-/* spells_other.cpp */
+/* spell/: the one-offs */
 extern const Ability &identify_spell;
 extern const Ability &recall_spell;
 extern const Ability &dispel_spell;
 extern const Ability &wimpy_spell;
 extern const Ability &ghost_spell;
 
-/* skills.cpp */
+/* skill/ */
 extern const Ability &repair_skill;
 extern const Ability &warcry_skill;
 extern const Ability &lock_skill;

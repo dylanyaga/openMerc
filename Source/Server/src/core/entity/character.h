@@ -16,6 +16,7 @@
 class Item;
 class Player;
 class Played;
+class CharacterKind;
 class Npc;
 class Corpse;
 struct Connection;
@@ -132,6 +133,8 @@ class Character : public Handle<Character, CharId, struct character> {
     /* kind: an empty handle unless it is one (core/entity/player.h) */
     Player as_player() const;
     Played as_played() const;
+    /* what its kind does differently (game/character_kind.h: player, usurped NPC, NPC) */
+    const CharacterKind &kind() const;
     Npc as_npc() const;
     Corpse as_corpse() const;
 
@@ -613,10 +616,6 @@ class Character : public Handle<Character, CharId, struct character> {
 	   (unless an amulet of the (black) sun is worn); called by the tick for
 	   CF_UPDATE (was really_update_char) */
     void recompute() const;
-    /* one tick of regenerating hitpoints, endurance and mana (or using up
-	   endurance), spells running out, drowning, item ageing for players
-	   (was do_regenerate; may kill the character) */
-    void regenerate() const;
 
     /* wear from fighting (game/items/item_tick.cpp): the worn item in slot
        n, the item in hand, a random piece of armour, the weapon take dam

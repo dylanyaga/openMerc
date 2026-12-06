@@ -7,6 +7,7 @@
 #include <stdio.h>
 
 #include "core/server.h"
+#include "game/character_kind.h"
 #include "game/items/item_data.h"
 #include "game/action.h"
 #include "core/entity.h"
@@ -351,11 +352,10 @@ void Character::recompute() const
 
 // note: this calculates ALL normal endurance/hp changes.
 //       further, it is called ONLY from tick()
-void Character::regenerate() const
+void CharacterKind::regenerate(Character c) const
 {
-    Character c = *this;
     int in, nohp = 0, noend = 0, nomana = 0, old, hp = 0, mana = 0, uwater = 0, gothp = 0;
-    int moonmult = 20;
+    int moonmult;
     unsigned long long prof;
 
     // !!!!!        if ((c->flags&CF_STONED) && !(c->flags&CF_PLAYER)) c->flags&=~CF_STONED;
@@ -366,12 +366,7 @@ void Character::regenerate() const
 
     prof = game().profiler.start();
 
-    if (((globals()->flags & GF_MAYHEM) || globals()->newmoon) && c.is_player()) {
-        moonmult = 10;
-    }
-    if (globals()->fullmoon && c.is_player()) {
-        moonmult = 40;
-    }
+    moonmult = moon_rate();
 
     if (c.has(CF_NOHPREG)) {
         nohp = 1;
@@ -524,8 +519,8 @@ void Character::regenerate() const
 
     if (c->a_end < 1500 && c->mode != 0) {
         c->mode = 0;
-        update();
-        log(0, "You're exhausted.\n");
+        c.update();
+        c.log(0, "You're exhausted.\n");
     }
 
     if (c->escape_timer > 0) {
@@ -546,36 +541,26 @@ void Character::regenerate() const
                 c->a_mana += it->mana[IB_WORN];
             }
             if (c->a_hp < 500) {
-                chlog(nr(), "killed by spell: %s", it->name);
-                log(0, "The %s killed you!\n", it->name);
+                chlog(c.nr(), "killed by spell: %s", it->name);
+                c.log(0, "The %s killed you!\n", it->name);
                 game().map.area_log(c, Character(), c->x, c->y, 0, "The %s killed %s.\n", it->name, c->reference);
-                die(Character());
+                c.die(Character());
                 return;
             }
             if (c->a_end < 500) {
                 c->a_end = 500;
                 it->active = 0;
-                chlog(nr(), "%s ran out due to lack of endurance", it->name);
+                chlog(c.nr(), "%s ran out due to lack of endurance", it->name);
             }
             if (c->a_mana < 500) {
                 c->a_mana = 500;
                 it->active = 0;
-                chlog(nr(), "%s ran out due to lack of mana", it->name);
+                chlog(c.nr(), "%s ran out due to lack of mana", it->name);
             }
         } else {
             it->active--;
             if (it->active == seconds(30)) {
-                if (c.has(CF_PLAYER | CF_USURP)) {
-                    log(0, "%s is about to run out.\n", it->name);
-                } else {
-                    int co;
-
-                    if (c->temp == CT_COMPANION && (co = c->data[CHD_MASTER]) &&
-                        (Character(co).sane() && Character(co).is_player()) &&
-                        (it->temp == SK_BLESS || it->temp == SK_PROTECT || it->temp == SK_ENHANCE)) {
-                        Character(nr()).speak("My spell %s is running out, %s.", it->name, Character(co)->name);
-                    }
-                }
+                spell_running_out(c, it);
             }
         }
 
@@ -588,7 +573,7 @@ void Character::regenerate() const
             it->armor[1] = it->active / 1024 + 1;
             it->power = it->active / 256;
             if (old != it->armor[1]) {
-                update();
+                c.update();
             }
         }
 
@@ -599,7 +584,7 @@ void Character::regenerate() const
                 xo = c->x;
                 yo = c->y;
 
-                if (Character(nr()).transfer_to(RecallData(it).x(), RecallData(it).y())) {
+                if (Character(c.nr()).transfer_to(RecallData(it).x(), RecallData(it).y())) {
                     if (!c.is_invisible()) {
                         fx_add_effect(FX_TELEPORTMIST, 0, xo, yo, 0);
                         c.show_effect(FX_TELEPORTMIST);
@@ -614,24 +599,24 @@ void Character::regenerate() const
                 c->dir = DX_DOWN;
 
             } else {
-                log(0, "%s ran out.\n", it->name);
+                c.log(0, "%s ran out.\n", it->name);
             }
             it->used = USE_EMPTY;
             c->spell[slot] = 0;
-            update();
+            c.update();
         }
     }
 
-    if (uwater && c.is_player()) {
+    if (uwater && drowns()) {
         c->a_hp -= 250 + gothp;
         if (c->a_hp < 500) {
-            die(Character());
+            c.die(Character());
         }
     }
 
     // item tear and wear
-    if (c->used == USE_ACTIVE && c.is_player()) {
-        game().item_ticker.age_carried(*this);
+    if (c->used == USE_ACTIVE && wears_out_items()) {
+        game().item_ticker.age_carried(c);
     }
 
     game().profiler.stop(8, prof);

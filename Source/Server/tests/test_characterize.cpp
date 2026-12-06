@@ -12,6 +12,7 @@
 #include <string.h>
 
 #include "core/server.h"
+#include "game/character_kind.h"
 #include "core/raise_cost.h"
 #include "game/depot.h"
 #include "game/items/items.h"
@@ -2131,7 +2132,7 @@ TEST_CASE("rules: regenerating, tiring and spells running out, tick by tick")
                     spells_before += ch.spell[n] != 0;
                 }
 
-                Character(cn).regenerate();
+                Character(cn).kind().regenerate(Character(cn));
 
                 world.map[m].flags = tile_flags;
                 kills += ch.used == USE_EMPTY || (ch.flags & CF_BODY) != 0;
@@ -2264,7 +2265,7 @@ TEST_CASE("rules: what regenerating does for a player, a usurped NPC, an NPC and
             world.globals->flags = (world.globals->flags & ~GF_MAYHEM) | ((moon & 4) ? GF_MAYHEM : 0);
             for (int cn : who) {
                 ready(cn);
-                Character(cn).regenerate();
+                Character(cn).kind().regenerate(Character(cn));
                 fold(cn);
             }
         }
@@ -2283,7 +2284,7 @@ TEST_CASE("rules: what regenerating does for a player, a usurped NPC, an NPC and
                 it->carried = cn;
                 world.chars[cn].item[0] = it.nr();
                 world.chars[cn].used = used;
-                Character(cn).regenerate();
+                Character(cn).kind().regenerate(Character(cn));
                 fold(cn);
                 world.chars[cn].used = USE_ACTIVE;
                 world.chars[cn].item[0] = 0;
@@ -2304,7 +2305,7 @@ TEST_CASE("rules: what regenerating does for a player, a usurped NPC, an NPC and
                     sp->duration = seconds(300);
                     sp->carried = cn;
                     world.chars[cn].spell[0] = sp.nr();
-                    Character(cn).regenerate();
+                    Character(cn).kind().regenerate(Character(cn));
                     fold(cn);
                     world.chars[cn].spell[0] = 0;
                     sp->used = USE_EMPTY;
@@ -2322,7 +2323,7 @@ TEST_CASE("rules: what regenerating does for a player, a usurped NPC, an NPC and
             for (int cn : who) {
                 ready(cn);
                 world.map[world.chars[cn].x + world.chars[cn].y * MAPX].flags |= MF_UWATER;
-                Character(cn).regenerate();
+                Character(cn).kind().regenerate(Character(cn));
                 fold(cn);
                 world.map[world.chars[cn].x + world.chars[cn].y * MAPX].flags &= ~(unsigned long long)MF_UWATER;
             }
@@ -2341,7 +2342,7 @@ TEST_CASE("rules: what regenerating does for a player, a usurped NPC, an NPC and
                 world.chars[cn].flags |= CF_NOHPREG;
                 world.chars[cn].a_hp = start;
                 world.map[world.chars[cn].x + world.chars[cn].y * MAPX].flags |= MF_UWATER;
-                Character(cn).regenerate();
+                Character(cn).kind().regenerate(Character(cn));
                 fold(cn);
                 world.map[world.chars[cn].x + world.chars[cn].y * MAPX].flags &= ~(unsigned long long)MF_UWATER;
             }

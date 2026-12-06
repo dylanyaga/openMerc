@@ -12,6 +12,7 @@
  * other end and dropped. Nothing is saved (a storage that does nothing).
  */
 #include "fuzz_world.h"
+#include "game/character_kind.h"
 
 namespace {
 
@@ -100,7 +101,7 @@ extern "C" int LLVMFuzzerTestOneInput(const unsigned char *data, size_t size)
             if (me->flags & CF_UPDATE) {
                 me.recompute();
             }
-            me.regenerate();
+            me.kind().regenerate(me);
             globals()->ticker++;
         }
         fuzz::drain();

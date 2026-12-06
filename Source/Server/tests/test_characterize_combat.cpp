@@ -481,6 +481,46 @@ TEST_CASE("rules: a player's bad luck in a fight, on either side, at its edges")
     CHECK(d.h == 16803510463738909785ULL);
 }
 
+TEST_CASE("rules: a player's weapon wears when it hits, an NPC's doesn't")
+{
+    OpenWorld w;
+    ensure_see_map();
+    game().item_pool.init();
+    srandom(37);
+    std::vector<int> npcs = chars_where(is_npc, 4);
+    const int npc = npcs[0], victim = npcs[1];
+    const int player = the_players()[0];
+    const int plain = tile_with(0);
+    Digest d;
+    capture_stderr([&] {
+        for (int cn : {player, npc}) {
+            Item sword = Item::create(IT_HEALPOTION);
+            REQUIRE(sword);
+            sword->max_damage = 100000;
+            sword->current_damage = 0;
+            sword->carried = cn;
+            world.chars[cn].worn[WN_RHAND] = sword.nr();
+            for (int round = 0; round < 40; round++) {
+                for (int c : {cn, victim}) {
+                    world.chars[c].x = plain % MAPX + (c == victim);
+                    world.chars[c].y = plain / MAPX;
+                    world.chars[c].flags &= ~(unsigned long long)(CF_IMMORTAL | CF_BODY | CF_GOD);
+                    world.chars[c].hp[5] = 500;
+                    world.chars[c].a_hp = 400000;
+                    world.chars[c].armor = 0;
+                    world.chars[c].attack_cn = 0;
+                }
+                world.chars[cn].skill[SK_HAND][5] = 90;
+                Character(cn).attack(Character(victim), 0);
+                d.add(sword->current_damage);
+            }
+            world.chars[cn].worn[WN_RHAND] = 0;
+            sword->used = USE_EMPTY;
+        }
+    });
+    CHECK(d.h == 17510996704296731168ULL);
+}
+
 TEST_CASE("rules: deaths: NPC bodies, a player's body and what it keeps, kill statistics, first kills, "
           "priests and shopkeepers")
 {

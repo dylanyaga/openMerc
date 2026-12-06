@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include "core/server.h"
+#include "game/skills/spell/spell.h"
 #include "game/items/item_data.h"
 #include "game/skills/ability.h"
 #include "game/items/items.h"

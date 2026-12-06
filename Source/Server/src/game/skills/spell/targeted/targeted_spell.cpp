@@ -1,0 +1,52 @@
+/*
+ * TargetedSpell (game/skills/spell/targeted/targeted_spell.h).
+ */
+#include "core/server.h"
+#include "game/skills/spell/targeted/targeted_spell.h"
+#include "game/effects/effect_kind.h"
+#include "core/helper.h"
+#include "app/game_log.h"
+#include "game/skills/spell_steps.h"
+
+void TargetedSpell::use(Character c) const
+{
+    if (!opening(c)) {
+        return;
+    }
+
+    Character target = c;
+    if (aim() != Aim::self) {
+        target = Character(c->skill_target1);
+        if (!target) {
+            target = c;
+        }
+
+        if (!c.sees(target)) {
+            c.log(0, "You cannot see your target.\n");
+            return;
+        }
+    }
+
+    if (is_exhausted(c)) {
+        return;
+    }
+
+    if (aim() == Aim::friendly && !c.player_or_ghost(target)) {
+        c.log(0, "Changed target of spell from %s to %s.\n", target->name, c->name);
+        target = c;
+    }
+
+    if (spellcost(c, cost())) {
+        return;
+    }
+    if (chance(c, 18)) {
+        if (c != target && target->skill[SK_SENSE][ST_TOTAL] > c->skill[skill()][ST_TOTAL] + 5) {
+            target.log(1, failed_seen(), c->reference);
+        }
+        return;
+    }
+
+    cast(c, target, c->skill[skill()][ST_TOTAL]);
+
+    add_exhaust(c, exhaust());
+}

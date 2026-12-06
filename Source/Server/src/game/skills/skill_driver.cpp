@@ -16,6 +16,7 @@
 #include <ctype.h>
 
 #include "core/server.h"
+#include "game/skills/spell/spell.h"
 #include "game/items/item_data.h"
 #include "core/helper.h"
 #include "game/skills/ability.h"
@@ -263,11 +264,6 @@ int skill_lookup(char *name)
     }
     // fallen out of loop: not found
     return -1;
-}
-
-int Spell::cast(Character caster, Character target, int power) const
-{
-    return 0;
 }
 
 namespace {

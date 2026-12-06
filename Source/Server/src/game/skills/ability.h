@@ -28,6 +28,7 @@
 #define OPENMERC_ABILITY_H
 
 class Character;
+class Spell;
 
 class Ability {
   public:
@@ -37,33 +38,6 @@ class Ability {
 
   protected:
     ~Ability() = default;
-};
-
-class Spell : public Ability {
-  public:
-    bool magic() const final
-    {
-        return true;
-    }
-    /* the spell's effect on target with this power, without the costs and
-       chances of using it (also for scrolls); 1 = it took. The default:
-       the spell has no separate effect (returns 0). */
-    virtual int cast(Character caster, Character target, int power) const;
-};
-
-class Skill : public Ability {
-  public:
-    bool magic() const final
-    {
-        return false;
-    }
-};
-
-class PassiveSkill : public Skill {
-  public:
-    void use(Character c) const final; /* tells c the note */
-    /* what using it tells the player */
-    virtual const char *note() const = 0;
 };
 
 /* nullptr: this skill can't be used directly */

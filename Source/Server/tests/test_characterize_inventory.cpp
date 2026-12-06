@@ -962,6 +962,33 @@ TEST_CASE("rules: the gods' views of a player's depot, inventory and equipment, 
     CHECK(d.h == 746161286352742484ULL);
 }
 
+TEST_CASE("rules: a player looking too fast is stopped, an NPC never")
+{
+    /* looking counts like saying: CNTSAY a look, more than MAXSAY and the look is dropped */
+    OpenWorld w;
+    ensure_see_map();
+    std::vector<int> pl = the_players();
+    REQUIRE(pl.size() >= 2);
+    const int player = pl[0], other = pl[1];
+    const int npc = chars_where(is_npc, 1)[0];
+    Digest d;
+    capture_stderr([&] {
+        Listener lp(MAXPLAYER - 1), ln(MAXPLAYER - 2);
+        lp.attach(player);
+        ln.attach(npc);
+        for (int viewer : {player, npc}) {
+            for (int count : {MAXSAY - CNTSAY - 1, MAXSAY - CNTSAY, MAXSAY - CNTSAY + 1, MAXSAY + 50}) {
+                world.chars[viewer].data[CHD_SAYCOUNT] = count;
+                Character(other).describe_to(Character(viewer), 10, 1, 0, 0);
+                d.add(world.chars[viewer].data[CHD_SAYCOUNT]);
+                lp.fold(d);
+                ln.fold(d);
+            }
+        }
+    });
+    CHECK(d.h == 18156947662088070785ULL);
+}
+
 TEST_CASE("rules: looking at a corpse's hand slot describes what it holds")
 {
     /* the loot window's hand slot (60, looked at as 62 + 60) fell into the

@@ -115,6 +115,12 @@ int RingPartKind::use_by(Character c, Item it) const
         return 0;
     }
 
+    if (gem) {
+        chlog(c.nr(), "Added %s to %s", gem->name, it->name);
+    } else {
+        chlog(c.nr(), "Polished %s", it->name);
+    }
+
     Item made = Item::create(r);
     made->flags |= IF_UPDATE;
 

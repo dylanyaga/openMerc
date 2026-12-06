@@ -9,6 +9,7 @@
 #include <string.h>
 #include <climits>
 #include <iterator>
+#include <string>
 #include "game/items/item_data.h"
 #include "app/game.h"
 #include "app/game_log.h"
@@ -204,6 +205,9 @@ int SoulstoneKind::use_by(Character c, Item it) const
         return 0;
     }
 
+    /* the names, for the log line after it worked: either item may be gone by then */
+    std::string held = Item(in2)->name, stone = Item(in)->name;
+
     if (Item(in2)->driver == IDR_SOULSTONE) {
         SoulstoneData(Item(in)).set_exp(SoulstoneData(Item(in)).exp() + (RANDOM(SoulstoneData(Item(in2)).exp() + 1)));
         rank = Ranks::rank_of(SoulstoneData(Item(in)).exp());
@@ -216,6 +220,7 @@ int SoulstoneKind::use_by(Character c, Item it) const
 
         souldestroy(Character(cn), in2);
 
+        chlog(cn, "Added %s to %s", held.c_str(), stone.c_str());
         return 1;
     }
 
@@ -223,25 +228,25 @@ int SoulstoneKind::use_by(Character c, Item it) const
     case IT_REDFLOWER:
         in = soultransform(Character(cn), in, in2, IT_HEALPOTION);
         Item(in)->hp[IB_WORN] += 10;
-        return 1; // red flower
+        break; // red flower
     case IT_PURPLEFLOWER:
         in = soultransform(Character(cn), in, in2, IT_MANAPOTION);
         Item(in)->mana[IB_WORN] += 10;
-        return 1; // purple flower
+        break; // purple flower
     case IT_TORCH:
         in = soulrepair(Character(cn), in, in2);
         Item(in)->max_age[1] *= 4;
-        return 1; // torch
+        break; // torch
     case IT_FLASK:
         in = soultransform(Character(cn), in, in2, IT_MANAPOTION);
-        return 1; // flask
+        break; // flask
 
     case IT_HEALPOTION:
         soultransform(Character(cn), in, in2, IT_GREATERHEAL);
-        return 1; // healing potion
+        break; // healing potion
     case IT_MANAPOTION:
         soultransform(Character(cn), in, in2, IT_GREATERMANA);
-        return 1; // mana potion
+        break; // mana potion
 
     case IT_BRONZE_DAGGER:
     case IT_STEEL_DAGGER:
@@ -313,9 +318,12 @@ int SoulstoneKind::use_by(Character c, Item it) const
     case IT_EMERALD_SLEEVES:
     case IT_EMERALD_BOOTS:
         soultrans_equipment(Character(cn), in, in2);
-        return 1;
+        break;
     default:
         Character(cn).log(1, "Nothing happened.\n");
         return 0;
     }
+
+    chlog(cn, "Added %s to %s", held.c_str(), stone.c_str());
+    return 1;
 }

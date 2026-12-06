@@ -23,7 +23,6 @@ int PotionKind::use_by(Character c, Item it) const
     }
 
     Item herb(in2);
-    chlog(c.nr(), "Trying to mix %s with %s", it->name, herb->name);
 
     if (it->temp == IT_FLASK) // empty OK
     {
@@ -471,6 +470,8 @@ int PotionKind::use_by(Character c, Item it) const
         c.log(0, "Sorry?\n");
         return 0;
     }
+
+    chlog(c.nr(), "Added %s to %s", herb->name, it->name);
 
     Item potion = Item::create(in3);
     potion->flags |= IF_UPDATE;

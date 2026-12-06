@@ -10,6 +10,9 @@
 
 #include <string.h>
 #include <algorithm>
+#include <filesystem>
+#include <fstream>
+#include <functional>
 
 #include <set>
 #include <string>
@@ -21,6 +24,7 @@
 #include "game/items/item_data.h"
 #include "game/items/kinds/item_kind.h"
 #include "core/ranks.h"
+#include "app/app.h"
 
 #include "characterize.h"
 
@@ -604,5 +608,88 @@ TEST_CASE("crafting: every crafting item must be carried to be used")
             CHECK(int(c.citem) == held.nr());
         }
         it->used = USE_EMPTY;
+    }
+}
+
+/* what the server log got while f ran */
+static std::string logged_by(const std::function<void()> &f)
+{
+    auto size = [] {
+        return std::filesystem::exists(app().log.file_name()) ? std::filesystem::file_size(app().log.file_name()) : 0;
+    };
+    auto from = size();
+    f();
+    std::ifstream in(app().log.file_name());
+    in.seekg((std::streamoff)from);
+    return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+}
+
+/* the server log's crafting lines in <out>: what follows "): " on each line that has it */
+static std::vector<std::string> craft_lines(const std::string &out)
+{
+    std::vector<std::string> v;
+    size_t at = 0;
+    while (at < out.size()) {
+        size_t end = out.find('\n', at);
+        std::string line = out.substr(at, end == std::string::npos ? std::string::npos : end - at);
+        size_t p = line.find("): ");
+        if (p != std::string::npos && line.find("Litan") != std::string::npos) {
+            v.push_back(line.substr(p + 3));
+        }
+        if (end == std::string::npos) {
+            break;
+        }
+        at = end + 1;
+    }
+    return v;
+}
+
+TEST_CASE("crafting: one server log line after a craft, none after a refusal")
+{
+    Crafting k;
+    struct character &c = world.chars[litan];
+    c.points_tot = Ranks::start[19];
+    const int key = templates_of(IDR_LAB8KEY)[0], eyes = templates_of(IDR_EYECOLLECTOR)[0];
+    const struct {
+        int t, hold;
+    } cases[] = {
+            {IT_FLASK, IT_REDFLOWER},
+            {templates_of(IDR_NECKLACE)[0], IT_LIZARDTOOTH},
+            {IT_GOLD_PIECE, 0},
+            {IT_GOLDEN_RING, IT_SMALL_RUBY},
+            {IT_AMULETPART1, IT_AMULETPART2},
+            {key, (int)world.item_templates[key].data[0]},
+            {eyes, (int)world.item_templates[eyes].data[0]},
+            {IT_SOULSTONE, IT_BRONZE_SWORD},
+            {IT_SOULSTONE, IT_REDFLOWER},
+            {IT_SOULSTONE, IT_SOULSTONE},
+    };
+    for (auto [t, hold] : cases) {
+        for (bool fits : {true, false}) {
+            INFO("template ", t, " holding ", hold, " fits ", fits);
+            k.clear();
+            int h = fits ? hold : IT_TOMBSTONE;
+            Item it = Crafting::make(t);
+            it->carried = litan;
+            c.item[0] = it.nr();
+            Item held;
+            if (h) {
+                held = Crafting::make(h);
+                held->carried = litan;
+                c.citem = held.nr();
+            }
+            std::string want =
+                    h ? std::string("Added ") + held->name + " to " + it->name : std::string("Polished ") + it->name;
+            int r = -1;
+            std::string out = logged_by([&] { r = item_kind(it->driver).use(Character(litan), it); });
+            std::vector<std::string> lines = craft_lines(out);
+            CHECK(r == (fits ? 1 : 0));
+            if (fits) {
+                REQUIRE(lines.size() == 1);
+                CHECK(lines[0] == want);
+            } else {
+                CHECK(lines.empty());
+            }
+        }
     }
 }

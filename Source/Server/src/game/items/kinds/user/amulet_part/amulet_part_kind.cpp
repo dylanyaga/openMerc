@@ -59,6 +59,8 @@ int AmuletPartKind::use_by(Character c, Item it) const
         return 0;
     }
 
+    chlog(c.nr(), "Added %s to %s", part->name, it->name);
+
     Item made = Item::create(r);
     made->flags |= IF_UPDATE;
 

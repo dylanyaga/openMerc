@@ -15,7 +15,7 @@
 #include "game/npc/brain_data.h"
 #include "game/npc/driver.h"
 #include "game/npc/npc.h"
-#include "game/npc/npc_brain.h"
+#include "game/npc/brains/base/scripted/malte_brain.h"
 #include "app/game.h"
 #include "app/game_log.h"
 #include "game/effect_kind.h"

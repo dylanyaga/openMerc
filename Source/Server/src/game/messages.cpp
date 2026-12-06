@@ -20,7 +20,7 @@
 #include "net/connection.h"
 #include "core/entity.h"
 #include "app/game.h"
-#include "game/npc/npc_brain.h"
+#include "game/npc/brains/npc_brain.h"
 
 #define AREASIZE   12
 #define SPIRALSIZE ((2 * AREASIZE + 1) * (2 * AREASIZE + 1))

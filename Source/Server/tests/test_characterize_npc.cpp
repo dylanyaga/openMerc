@@ -21,7 +21,13 @@
 #include "game/npc/driver.h"
 #include "app/game.h"
 #include "app/app.h"
-#include "game/npc/npc_brain.h"
+#include "game/npc/brains/npc_brain.h"
+#include "game/npc/brains/stunrun_brain.h"
+#include "game/npc/brains/base/generic_brain.h"
+#include "game/npc/brains/base/scripted/city_attack_brain.h"
+#include "game/npc/brains/base/scripted/malte_brain.h"
+#include "game/npc/sights/npc_sight.h"
+#include "game/npc/sights/city_guard_sight.h"
 
 #include "characterize.h"
 

@@ -15,7 +15,7 @@
 #include "game/npc/brain_data.h"
 #include "game/npc/driver.h"
 #include "game/npc/npc.h"
-#include "game/npc/npc_brain.h"
+#include "game/npc/brains/base/scripted/city_attack_brain.h"
 #include "app/game_log.h"
 
 // NOTE: Even though we don't use the data[] array, we may only use it as it is used in driver.c, since a lot

@@ -1217,7 +1217,8 @@ int GenericBrain::equip_item(Npc npc, int in)
                         chlog(npc.nr(), "storing item");
                         npc->citem = npc->worn[n];
                         if (npc.store_held() == -1) {
-                            return 0; // stop looting if our backpack is full
+                            npc->citem = 0; // it stays worn, not in the hand as well
+                            return 0;       // stop looting if our backpack is full
                         }
                     }
 

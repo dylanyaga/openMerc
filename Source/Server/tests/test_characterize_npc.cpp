@@ -1285,7 +1285,8 @@ TEST_CASE("characterize: the generic brain's low driver, branch by branch")
             shiva_saved.clear();
         }
     });
-    CHECK(d.h == 703721763898963470ULL);
+    /* re-recorded when a full backpack stopped leaving a worn item in the hand as well */
+    CHECK(d.h == 3422956929925068755ULL);
 }
 
 TEST_CASE("characterize: the action drivers after the brain has decided")

@@ -295,3 +295,26 @@ TEST_CASE("npc brains: a looted two-handed weapon with just enough backpack room
         CHECK(g.backpack_used() == MAXINV);
     }
 }
+
+TEST_CASE("npc brains: a better looted item with the backpack full leaves the worn one worn and the hand empty")
+{
+    /* storing the worn item failed and left it in the hand as well as
+       worn; the next item looted then threw the hand's item away, so the
+       worn slot pointed at an empty item */
+    GraveLooting g;
+    g.wear(g.npc, WN_RHAND, g.sword);
+    g.fill_backpack(MAXINV);
+    int better = GraveLooting::item(PL_WEAPON, 2000);
+    int ring = GraveLooting::item(PL_RING, 10);
+    g.wear(g.body, WN_RHAND, better);
+    g.wear(g.body, WN_RRING, ring);
+
+    g.loot();
+    CHECK(v(world.chars[g.npc].worn[WN_RHAND]) == g.sword);
+    CHECK(v(world.items[g.sword].used) == USE_ACTIVE);
+    CHECK(v(world.chars[g.npc].citem) == 0);
+    CHECK(v(world.chars[g.body].worn[WN_RHAND]) == better);
+    bool ring_taken =
+            world.chars[g.npc].worn[WN_RRING] == (unsigned)ring || world.chars[g.npc].worn[WN_LRING] == (unsigned)ring;
+    CHECK(ring_taken);
+}

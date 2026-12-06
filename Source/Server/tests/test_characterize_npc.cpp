@@ -74,6 +74,9 @@ void run_ticks(const std::vector<int> &who, int n)
                 Character(cn).recompute();
                 world.chars[cn].flags &= ~CF_UPDATE;
             }
+            if (world.chars[cn].flags & CF_BODY) { /* as the tick: a corpse neither acts nor regenerates */
+                continue;
+            }
             if (!(world.chars[cn].flags & CF_PLAYER)) {
                 world.chars[cn].data[CHD_AWAKE] = TICKS * 60;
             }
@@ -446,7 +449,7 @@ TEST_CASE("characterize: the special NPC brains and see-subdrivers, alone and in
             fold_all(d, crowd, l);
         }
     });
-    CHECK(d.h == 3842477096261694808ULL);
+    CHECK(d.h == 7939919564782601401ULL);
 }
 
 TEST_CASE("characterize: unknown special drivers, sub-drivers and messages are logged")

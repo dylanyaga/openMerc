@@ -1162,6 +1162,20 @@ int GenericBrain::want_item(Npc npc, int in)
     return 0;
 }
 
+bool GenericBrain::left_hand_blocked(Npc npc, int n)
+{
+    return n == WN_LHAND && npc->worn[WN_RHAND] && (Item(npc->worn[WN_RHAND])->placement & PL_TWOHAND);
+}
+
+int GenericBrain::free_backpack_slots(Npc npc)
+{
+    int free = 0;
+    for (int n = 0; n < MAXINV; n++) {
+        free += !npc->item[n];
+    }
+    return free;
+}
+
 int GenericBrain::equip_item(Npc npc, int in)
 {
     int n;
@@ -1176,9 +1190,27 @@ int GenericBrain::equip_item(Npc npc, int in)
 
     for (n = 0; n < MAXWORN; n++) {
         if (!npc->worn[n] || item_value(in) > item_value(npc->worn[n])) {
-            if (Item(in).fits_slot(n)) { // two-handed weapons not checked
+            if (Item(in).fits_slot(n) && !left_hand_blocked(npc, n)) {
                 if (can_wear(npc, in)) {
+                    // a two-handed weapon better than the right hand's
+                    // also takes the left hand's item off (into the
+                    // backpack, if there is room for both)
+                    int left = 0;
+                    if (n == WN_RHAND && (Item(in)->placement & PL_TWOHAND)) {
+                        left = npc->worn[WN_LHAND];
+                    }
+                    if (left && free_backpack_slots(npc) < (npc->worn[n] ? 2 : 1)) {
+                        continue;
+                    }
+
                     chlog(npc.nr(), "now wearing %s", Item(in)->name);
+
+                    if (left) {
+                        chlog(npc.nr(), "storing item");
+                        npc->citem = left;
+                        npc->worn[WN_LHAND] = 0;
+                        npc.store_held();
+                    }
 
                     // remove old item if any
                     if (npc->worn[n]) {

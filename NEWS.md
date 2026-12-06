@@ -1,5 +1,10 @@
 # openMerc Update News
 
+## 2026.12.06
+* Evil NPCs looting graves hold their two-handed weapons properly: one that picks up a
+  two-handed weapon better than its sword puts its torch away too, and one already holding
+  a two-handed weapon leaves torches in the grave.
+
 ## 2026.12.04
 * `#help` is rewritten: it lists every command you can use, with what each really does
   (`#gold` takes coins out of your purse into your hand, `#sort` takes letters such as `wa`),

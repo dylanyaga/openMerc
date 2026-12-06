@@ -70,9 +70,15 @@ class GenericBrain final : public BrainBase {
     static int can_spell(Character caster, Character target, int spell);
     static int quaff_potion(Npc npc, int itemp, int stemp);
     static int relight_candle(Npc npc, int in);
+    /* nothing goes into the left hand (slot n) under a two-handed weapon */
+    static bool left_hand_blocked(Npc npc, int n);
+    static int free_backpack_slots(Npc npc);
     static int can_wear(Npc npc, int in);
     static int item_value(int in);
     static int want_item(Npc npc, int in);
+    /* wears in where it fits and beats what is worn there (a two-handed
+       weapon also puts the left hand's item into the backpack; nothing goes
+       into the left hand under one) */
     static int equip_item(Npc npc, int in);
     static int loot_grave(Npc npc, int in);
     static int searched_grave(Npc npc, int in);

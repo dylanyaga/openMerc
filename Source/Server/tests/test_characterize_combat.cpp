@@ -753,6 +753,152 @@ TEST_CASE("rules: deaths: NPC bodies, a player's body and what it keeps, kill st
     CHECK(d.h == 11405118330949126604ULL);
 }
 
+TEST_CASE("rules: deaths at their edges: a ghost companion's master, alignment and shop-kill limits, money in "
+          "the hand, the last permanent points, a follower's corpse claim")
+{
+    OpenWorld w;
+    Digest d;
+
+    ensure_see_map();
+    game().item_pool.init();
+    srandom(43);
+    std::vector<int> pl = the_players();
+    REQUIRE(pl.size() >= 2);
+    int pa = pl[0], pb = pl[1];
+    std::vector<int> npcs = chars_where(is_npc, 200);
+    REQUIRE(npcs.size() == 200);
+    int follower = npcs[0], other_master = npcs[1], his_follower = npcs[2], another = npcs[3];
+    Listener la(MAXPLAYER - 1), lb(MAXPLAYER - 2);
+    stand(pa, world.chars[npcs[5]].x, world.chars[npcs[5]].y);
+    stand(pb, world.chars[npcs[6]].x, world.chars[npcs[6]].y);
+    la.attach(pa);
+    lb.attach(pb);
+    world.chars[follower].data[CHD_MASTER] = pa;
+    world.chars[his_follower].data[CHD_MASTER] = other_master;
+    size_t next = 10;
+    auto victim = [&]() {
+        while (next < npcs.size() && (world.chars[npcs[next]].used != USE_ACTIVE ||
+                                      (world.chars[npcs[next]].flags & (CF_BODY | CF_USURP | CF_LABKEEPER)))) {
+            next++;
+        }
+        REQUIRE(next < npcs.size());
+        int co = npcs[next++];
+        world.chars[co].alignment = 0;
+        world.chars[co].temp = 1;
+        for (int m = 0; m < 4; m++) { /* its own enemies are forgotten */
+            world.chars[co].enemy[m] = npcs[100 + m];
+        }
+        return co;
+    };
+    auto fold_all = [&](int co) {
+        fold_char(d, co);
+        fold_char(d, pa);
+        fold_char(d, pb);
+        la.fold(d);
+        lb.fold(d);
+    };
+    /* pb dies; his body goes, so the next death finds the same slot */
+    auto pb_dies = [&]() {
+        int body = 0;
+        for (int cc = 1; cc < MAXCHARS; cc++) {
+            if (world.chars[cc].used == USE_EMPTY) {
+                body = cc;
+                break;
+            }
+        }
+        for (int m = 0; m < 4; m++) {
+            world.chars[pb].enemy[m] = npcs[100 + m];
+        }
+        Character(pb).die(Character());
+        fold_all(body);
+        game().map.remove(Character(body));
+        Character(body).destroy_items();
+        world.chars[body].used = USE_EMPTY;
+        game().map.remove(Character(pb));
+        stand(pb, world.chars[npcs[6]].x, world.chars[npcs[6]].y);
+    };
+
+    capture_stderr([&] {
+        /* a ghost companion: its master's link goes only if it points to it */
+        for (int mode = 0; mode < 3; mode++) {
+            int co = victim();
+            world.chars[co].temp = CT_COMPANION;
+            world.chars[co].data[CHD_MASTER] = mode == 2 ? 0 : pb;
+            world.chars[pb].data[CHD_COMPANION] = mode == 0 ? co : another;
+            world.chars[0].data[CHD_COMPANION] = co; /* no master: record 0 is no one's */
+            Character(co).die(Character());
+            fold_all(co);
+            d.add(world.chars[0].data[CHD_COMPANION]);
+            world.chars[0].data[CHD_COMPANION] = 0;
+        }
+        /* a player killer's alignment at its limits */
+        for (int a : {7499, 7500, 7501, 7502, -7499, -7500, -7501, -7502}) {
+            int co = victim();
+            world.chars[pa].alignment = a;
+            Character(co).die(Character(pa));
+            fold_all(co);
+        }
+        /* shop kills near the 50 where the luck lost stops growing, by the player and by his follower */
+        for (int killer : {pa, follower}) {
+            for (int s = 47; s <= 52; s++) {
+                int co = victim();
+                world.chars[co].alignment = 10000;
+                world.chars[pa].data[CHD_SHOPKILLS] = s;
+                world.chars[pa].luck = 0;
+                Character(co).die(Character(killer));
+                fold_all(co);
+            }
+        }
+        /* a killer whose master is no player claims no corpse */
+        for (int killer : {his_follower, follower, pa}) {
+            int co = victim();
+            Character(co).die(Character(killer));
+            fold_all(co);
+            d.add(world.chars[co].data[CHD_CORPSEOWNER]);
+        }
+        /* pb dies with money in the hand, then near his last permanent points */
+        world.chars[pb].flags &= ~(unsigned long long)CF_GOD;
+        world.chars[pb].gold = 1000;
+        world.chars[pb].citem = 0x80000000 | 500;
+        pb_dies();
+        d.add(world.chars[pb].gold);
+        for (int hp : {49, 50, 51, 52, 55, 56, 60}) {
+            world.chars[pb].hp[ST_BARE] = hp;
+            world.chars[pb].mana[ST_BARE] = hp;
+            world.chars[pb].gold = 0;
+            world.chars[pb].citem = 0;
+            pb_dies();
+        }
+        /* a Guardian Angel of 50 against the roll for the gold, which is kept only above it */
+        Rng r(0xa49e1);
+        for (int round = 0; round < 100; round++) {
+            int in = STATS_ITEM1 + round;
+            craft_item(in, r, SK_WIMPY, IF_SPELL);
+            world.items[in].power = 100;
+            world.items[in].carried = pb;
+            world.chars[pb].spell[0] = in;
+            world.chars[pb].gold = 1000;
+            Item held = Item::create(18); /* an item in the hand, which has the same roll */
+            REQUIRE(held);
+            held->carried = pb;
+            world.chars[pb].citem = held.nr();
+            pb_dies();
+            d.add(world.chars[pb].gold);
+            d.add(held->carried);
+            d.add(held->used);
+            held->used = USE_EMPTY;
+            world.chars[pb].citem = 0;
+        }
+    });
+    for (int in = STATS_ITEM1; in < STATS_ITEM1 + 100; in++) {
+        world.items[in].used = USE_EMPTY;
+    }
+    d.add((long long)world.globals->players_died);
+    d.add((long long)world.globals->npcs_died);
+    MESSAGE("digest ", d.h);
+    CHECK(d.h == 8701905482886449773ULL);
+}
+
 TEST_CASE("rules: experience: shares in a group, followers, rank scaling, new ranks and their announcement; "
           "fleeing; fight skills")
 {

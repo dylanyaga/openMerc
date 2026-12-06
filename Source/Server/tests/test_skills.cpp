@@ -57,7 +57,7 @@ TEST_CASE("skills: passive skills explain themselves; others can't be used")
     CHECK(note(SK_CONCEN).find("cast spells") != std::string::npos);
     CHECK(ability(SK_HAND) == nullptr);
     CHECK(ability(SK_BARTER) == nullptr);
-    CHECK(ability(SK_WARCRY2) == nullptr);
+    CHECK(ability(SK_WARCRY_STUN) == nullptr);
     CHECK(ability(-1) == nullptr);
     CHECK(spell(SK_HAND) == nullptr);
 }

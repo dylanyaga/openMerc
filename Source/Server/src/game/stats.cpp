@@ -179,7 +179,7 @@ void Character::recompute() const
                 sublight -= it->light[1];
             }
 
-            if (it->temp == SK_STUN || it->temp == SK_WARCRY2) {
+            if (it->temp == SK_STUN || it->temp == SK_WARCRY_STUN) {
                 c->stunned = 1;
             }
 

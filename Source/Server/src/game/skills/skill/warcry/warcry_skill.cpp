@@ -86,27 +86,27 @@ int WarcrySkill::frighten(Character c, Character target, int power) const
     stun->flags |= IF_SPELL;
     stun->sprite[1] = 91;
     stun->duration = stun->active = seconds(3);
-    stun->temp = SK_WARCRY2;
+    stun->temp = SK_WARCRY_STUN;
     stun->power = power;
 
     target.add_spell(stun);
 
-    Item cry = Item::create_or_log(IT_BLANK, "skill_warcry");
-    if (!cry) {
+    Item fear = Item::create_or_log(IT_BLANK, "skill_warcry");
+    if (!fear) {
         return 0;
     }
 
-    copy_text(cry->name, "Warcry");
-    cry->flags |= IF_SPELL;
+    copy_text(fear->name, "Warcry");
+    fear->flags |= IF_SPELL;
     for (n = 0; n < MAXATTRIB; n++) {
-        cry->attrib[n][IB_ACTIVE] = -15;
+        fear->attrib[n][IB_ACTIVE] = -15;
     }
-    cry->sprite[1] = 89;
-    cry->duration = cry->active = minutes(1);
-    cry->temp = SK_WARCRY;
-    cry->power = power / 2;
+    fear->sprite[1] = 89;
+    fear->duration = fear->active = minutes(1);
+    fear->temp = SK_WARCRY_FEAR;
+    fear->power = power / 2;
 
-    target.add_spell(cry);
+    target.add_spell(fear);
 
     chlog(c.nr(), "Cast Warcry on %s", target->name);
 

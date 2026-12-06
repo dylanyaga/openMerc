@@ -282,7 +282,11 @@ extern unsigned int mapmarker;
 #define SK_SURROUND 33
 #define SK_CONCEN   34
 #define SK_WARCRY   35
-#define SK_WARCRY2  (SK_WARCRY + 100)
+/* the two spell items a warcry puts on each one it frightens (their temp): the
+   stun (its own number, so the two don't replace each other) and the fear
+   (-15 to every attribute; the skill's own number, as stored in the world) */
+#define SK_WARCRY_STUN (SK_WARCRY + 100)
+#define SK_WARCRY_FEAR SK_WARCRY
 /* the spell item an item gives (spell_from_item) when it names no spell of its own: one at a time */
 #define SK_ITEMSPELL 101
 

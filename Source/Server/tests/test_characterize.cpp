@@ -1863,8 +1863,8 @@ TEST_CASE("rules: recomputing a character's values from base, worn items and spe
     REQUIRE(npcs.size() >= 100);
     who.insert(who.end(), npcs.begin(), npcs.end());
 
-    const int spell_temps[] = {SK_STUN,  SK_WARCRY2, IT_INFRA_GREEN, IT_INFRA_RED, IT_INFRA_BLUE, IT_INFRA_BROWN,
-                               SK_BLESS, SK_PROTECT, SK_MSHIELD,     SK_ENHANCE,   IT_BLUEPILL,   SK_RECALL};
+    const int spell_temps[] = {SK_STUN,  SK_WARCRY_STUN, IT_INFRA_GREEN, IT_INFRA_RED, IT_INFRA_BLUE, IT_INFRA_BROWN,
+                               SK_BLESS, SK_PROTECT,     SK_MSHIELD,     SK_ENHANCE,   IT_BLUEPILL,   SK_RECALL};
     const int infra[] = {IT_INFRA_GREEN, IT_INFRA_RED, IT_INFRA_BLUE, IT_INFRA_BROWN};
     int next_item = STATS_ITEM1;
     int nomagic_fail = 0, nomagic_back = 0, infra_on = 0, infra_off = 0, lights = 0;

@@ -5,6 +5,8 @@
  */
 #include "testutil.h"
 
+#include <string.h>
+
 #include <string>
 
 #include "core/server.h"
@@ -148,4 +150,30 @@ TEST_CASE("npc notices: the default handlers do nothing; an unknown type is logg
     std::string text = logged([&] { CHECK(q.msg(npc, 99, 1, 2, 3, 4) == 0); });
     CHECK(text.find("Unknown NPC message for " + std::to_string(npc.nr())) != std::string::npos);
     CHECK(text.find(": 99") != std::string::npos);
+}
+
+TEST_CASE("npc notices: a dead NPC (its corpse during the death mist) reacts to nothing")
+{
+    /* the corpse lies on its tile for the death mist's first 9 ticks; seeing a player
+       there marked it awake and could make it add enemies or speak */
+    OpenWorld w;
+    const int litan = 1344;
+    Character npc;
+    for (Character c : Character::all()) {
+        if (!c.is_player() && !c.is_body() && c.data(NPD_SPECIAL) == NSP_NONE && c->used == USE_ACTIVE) {
+            npc = c;
+            break;
+        }
+    }
+    REQUIRE(npc);
+
+    npc.set_data(NPD_NOSLEEP, 0);
+    npc.notify(NT_SEE, litan, 0, 0, 0);
+    CHECK(npc.data(NPD_NOSLEEP) != 0); /* alive: it noticed the player */
+
+    npc->flags |= CF_BODY;
+    npc.set_data(NPD_NOSLEEP, 0);
+    struct character before = npc.rec();
+    npc.notify(NT_SEE, litan, 0, 0, 0);
+    CHECK(memcmp(&before, &npc.rec(), sizeof(before)) == 0);
 }

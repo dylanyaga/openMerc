@@ -446,7 +446,7 @@ TEST_CASE("characterize: the special NPC brains and see-subdrivers, alone and in
             fold_all(d, crowd, l);
         }
     });
-    CHECK(d.h == 9332006778676242306ULL);
+    CHECK(d.h == 3842477096261694808ULL);
 }
 
 TEST_CASE("characterize: unknown special drivers, sub-drivers and messages are logged")

@@ -215,7 +215,7 @@ TEST_CASE("rules: attacks: hit chances, damage, bonuses, surround hits and hitti
     CHECK(misses > 100);
     CHECK(deaths > 10);
     MESSAGE("digest ", d.h);
-    CHECK(d.h == 5878513016831385265ULL);
+    CHECK(d.h == 9440813899381010088ULL);
 }
 
 TEST_CASE("rules: who may attack whom, and who remembers an attack on a player")
@@ -552,7 +552,7 @@ TEST_CASE("rules: deaths: NPC bodies, a player's body and what it keeps, kill st
     CHECK(kept > 30);
     CHECK(dropped > 30);
     MESSAGE("digest ", d.h);
-    CHECK(d.h == 8144871787529940677ULL);
+    CHECK(d.h == 11405118330949126604ULL);
 }
 
 TEST_CASE("rules: experience: shares in a group, followers, rank scaling, new ranks and their announcement; "

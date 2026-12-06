@@ -334,7 +334,7 @@ TEST_CASE("characterize: using skills and spells")
     fold_log(d, log.file);
 
     MESSAGE("skills digest ", d.h);
-    CHECK(d.h == 11987546785226981259ULL);
+    CHECK(d.h == 1209625764245304870ULL);
 }
 
 TEST_CASE("skills: Protect with the skill but a total of 0 is cast like the other buffs")

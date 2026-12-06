@@ -308,5 +308,5 @@ TEST_CASE("characterize: the tick's upkeep: lag, old bodies, counters")
     close(sv2[1]);
     fold_records(d, world.chars);
     fold_log(d, file);
-    CHECK(d.h == 11542921718941515506ULL);
+    CHECK(d.h == 3630334050078070498ULL);
 }

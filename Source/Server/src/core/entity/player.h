@@ -75,6 +75,17 @@ class Npc : public Character {
     int tell_enemies(Character cn) const;
     /* take character number enemy off its enemy list (was npc_remove_enemy) */
     int remove_enemy(int enemy) const;
+    /* say its canned text n with an optional name (a companion only when
+       talkative; was npc_saytext_n) */
+    void say_text(int n, char *name) const;
+    /* an NPC casts spell at co if worth it and affordable: 1 = queued (was
+       npc_try_spell) */
+    int try_spell(Character co, int spell) const;
+    /* an NPC calls for help with its NPD_SHOUTCODE (an NT_SHOUT note with
+	   the code and where it stands): to the three nearest NPCs with that
+	   NPD_HELPCODE when the code is 3, else to all of them (was
+	   do_npc_shout; costly: it looks at every character) */
+    void call_for_help() const;
 
   private:
     friend class Character;

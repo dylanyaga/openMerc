@@ -223,7 +223,7 @@ int Npc::remove_enemy(int enemy) const
 }
 
 /* say one of the NPC's canned response messages, with optional name. */
-void Character::say_text(int n, char *name) const
+void Npc::say_text(int n, char *name) const
 {
     Character npc = *this;
     if (npc.has(CF_SHUTUP)) {
@@ -1018,7 +1018,7 @@ static int spellflag(int spell)
     }
 }
 
-int Character::try_spell(Character co, int spell) const
+int Npc::try_spell(Character co, int spell) const
 {
     Character cn = *this;
     int mana, n, in, tmp;

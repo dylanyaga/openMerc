@@ -145,7 +145,7 @@ void Character::notify(int type, int dat1, int dat2, int dat3, int dat4) const
 // use this one sparingly! It uses quite a bit of computation time!
 /* This routine finds the 3 closest NPCs to the one doing the shouting,
    so that they can come to the shouter's rescue or something. */
-void Character::call_for_help() const
+void Npc::call_for_help() const
 {
     const int type = NT_SHOUT, dat1 = nr(), dat2 = data(NPD_SHOUTCODE), dat3 = x(), dat4 = y();
     int dist;

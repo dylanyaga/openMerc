@@ -311,11 +311,6 @@ class Character : public Handle<Character, CharId, struct character> {
     /* an NPC hears speaker say text and may answer (game/npc/conversation.cpp,
        class Conversation; was npc_hear) */
     void hear(Character speaker, const char *text) const;
-    /* an NPC calls for help with its NPD_SHOUTCODE (an NT_SHOUT note with
-	   the code and where it stands): to the three nearest NPCs with that
-	   NPD_HELPCODE when the code is 3, else to all of them (was
-	   do_npc_shout; costly: it looks at every character) */
-    void call_for_help() const;
     /* a player (or a usurper) leaves the game, from connection nr (0: any),
        for reason LO_*: an F12 exit is punished, it leaves the map, gets a lag
        scroll where that applies, its state is reset and it is saved
@@ -526,17 +521,12 @@ class Character : public Handle<Character, CharId, struct character> {
     /* NPC helpers (game/npc/driver.cpp) */
     /* the larger of the x and y distances to co (was npc_dist) */
     int distance_to(Character co) const;
-    /* say its canned text n with an optional name (a companion only when
-       talkative; was npc_saytext_n) */
-    void say_text(int n, char *name) const;
+    /* the mana a spell costs it (an NPC's spells; was get_spellcost; also asked for a
+       player whose NPC friend weighs whether it can cast the spell itself) */
+    int spell_cost(int spell) const;
     /* the unique items it has (in hand, carried, worn, in the depot; was
        count_uniques) */
     int count_uniques() const;
-    /* the mana an NPC's spell costs it (was get_spellcost) */
-    int spell_cost(int spell) const;
-    /* an NPC casts spell at co if worth it and affordable: 1 = queued (was
-       npc_try_spell) */
-    int try_spell(Character co, int spell) const;
     /* a companion vanishes: its items and gold go, it dies (was die_companion) */
     void die_as_companion() const;
     /* a merchant's stock: what's missing of its wares made, space cleared,

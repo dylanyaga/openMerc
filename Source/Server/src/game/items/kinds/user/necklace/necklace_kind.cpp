@@ -35,15 +35,14 @@ int NecklaceKind::use_by(Character c, Item it) const
 
     chlog(c.nr(), "Added %s to %s", tooth->name, it->name);
 
-    Item longer = Item::create(it->temp + 1);
-    longer->flags |= IF_UPDATE;
-
     tooth->used = USE_EMPTY;
     c->citem = 0;
 
     c.release(it);
     it->used = USE_EMPTY;
 
+    Item longer = Item::create(it->temp + 1);
+    longer->flags |= IF_UPDATE;
     c.take(longer);
 
     return 1;

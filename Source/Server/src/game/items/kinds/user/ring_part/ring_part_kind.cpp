@@ -121,9 +121,6 @@ int RingPartKind::use_by(Character c, Item it) const
         chlog(c.nr(), "Polished %s", it->name);
     }
 
-    Item made = Item::create(r);
-    made->flags |= IF_UPDATE;
-
     if (gem) {
         c->citem = 0;
         gem->used = USE_EMPTY;
@@ -132,6 +129,8 @@ int RingPartKind::use_by(Character c, Item it) const
     c.release(it);
     it->used = USE_EMPTY;
 
+    Item made = Item::create(r);
+    made->flags |= IF_UPDATE;
     c.take(made);
 
     return 1;

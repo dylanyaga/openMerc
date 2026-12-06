@@ -229,7 +229,7 @@ TEST_CASE("crafting: potions and herbs, every pair")
 {
     Crafting k;
     k.all(IDR_POTION);
-    CHECK(k.d.h == 328183927540124316ULL);
+    CHECK(k.d.h == 6950214725537209388ULL);
 }
 
 TEST_CASE("crafting: necklaces and lizard's teeth, every pair")
@@ -689,6 +689,57 @@ TEST_CASE("crafting: one server log line after a craft, none after a refusal")
                 CHECK(lines[0] == want);
             } else {
                 CHECK(lines.empty());
+            }
+        }
+    }
+}
+
+TEST_CASE("crafting: with the item store full the parts make room for the result")
+{
+    Crafting k;
+    struct character &c = world.chars[litan];
+    const int necklace = templates_of(IDR_NECKLACE)[0];
+    const struct {
+        int t, hold, made;
+    } cases[] = {
+            {IT_FLASK, IT_REDFLOWER, IT_HEALPOTION},
+            {necklace, IT_LIZARDTOOTH, necklace + 1},
+            {IT_GOLD_PIECE, 0, IT_GOLDEN_RING},
+            {IT_GOLDEN_RING, IT_SMALL_RUBY, IT_GOLDEN_SMALL_RUBY_RING},
+            {IT_AMULETPART1, IT_AMULETPART2, IT_AMULETPART12},
+    };
+    for (auto [t, hold, made] : cases) {
+        INFO("template ", t, " holding ", hold);
+        k.clear();
+        Item it = Crafting::make(t);
+        it->carried = litan;
+        c.item[0] = it.nr();
+        if (hold) {
+            Item held = Crafting::make(hold);
+            held->carried = litan;
+            c.citem = held.nr();
+        }
+        std::vector<int> filled;
+        for (int n = 1; n < MAXITEM; n++) {
+            if (world.items[n].used == USE_EMPTY) {
+                world.items[n].used = USE_ACTIVE;
+                filled.push_back(n);
+            }
+        }
+        const struct item zero = world.items[0];
+
+        CHECK(item_kind(it->driver).use(Character(litan), it) == 1);
+        CHECK(memcmp(&world.items[0], &zero, sizeof(zero)) == 0);
+        int got = 0;
+        for (int n = 0; n < MAXINV; n++) {
+            if (c.item[n] && world.items[c.item[n]].used) {
+                got = world.items[c.item[n]].temp;
+            }
+        }
+        CHECK(got == made);
+        for (int n : filled) {
+            if (world.items[n].used == USE_ACTIVE && !world.items[n].temp) {
+                world.items[n].used = USE_EMPTY;
             }
         }
     }

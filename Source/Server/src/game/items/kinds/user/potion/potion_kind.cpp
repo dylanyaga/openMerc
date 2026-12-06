@@ -473,15 +473,14 @@ int PotionKind::use_by(Character c, Item it) const
 
     chlog(c.nr(), "Added %s to %s", herb->name, it->name);
 
-    Item potion = Item::create(in3);
-    potion->flags |= IF_UPDATE;
-
     herb->used = USE_EMPTY;
     c->citem = 0;
 
     c.release(it);
     it->used = USE_EMPTY;
 
+    Item potion = Item::create(in3);
+    potion->flags |= IF_UPDATE;
     c.take(potion);
 
     return 1;

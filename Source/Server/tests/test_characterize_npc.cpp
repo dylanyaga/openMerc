@@ -271,11 +271,13 @@ void exercise(Digest &d, Rng &r, int npc, int pa, int other, Listener &l, const 
     }
 
     /* the gods' view of its kill list (#enemy) */
-    d.add(Character(npc).has_enemy(Character(pa)));
-    d.add(Character(npc).tell_enemies(Character(pa)));
-    if (r.next(2)) {
-        d.add(Character(npc).remove_enemy(pa));
+    if (!(world.chars[npc].flags & CF_BODY)) { /* a dead NPC has no enemy list to ask about */
         d.add(Character(npc).has_enemy(Character(pa)));
+        d.add(Character(npc).tell_enemies(Character(pa)));
+        if (r.next(2)) {
+            d.add(Character(npc).remove_enemy(pa));
+            d.add(Character(npc).has_enemy(Character(pa)));
+        }
     }
     fold_all(d, both, l);
     world.chars[pa].a_hp = world.chars[pa].hp[5] * 1000;
@@ -449,7 +451,7 @@ TEST_CASE("characterize: the special NPC brains and see-subdrivers, alone and in
             fold_all(d, crowd, l);
         }
     });
-    CHECK(d.h == 7939919564782601401ULL);
+    CHECK(d.h == 9387431215579937153ULL);
 }
 
 TEST_CASE("characterize: unknown special drivers, sub-drivers and messages are logged")

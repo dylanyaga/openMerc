@@ -25,6 +25,10 @@ void DropAction::finish(Character cn) const
     }
     int money = cn.hand().money();
     in = cn.hand().item().nr();
+    if (!money && !in) { /* a builder's marker: no item to drop, the hand keeps it */
+        cn->cerrno = ERR_FAILED;
+        return;
+    }
 
     if (cn->dir == DX_UP && cn->y > 0) {
         m = XY2M(cn->x, cn->y) - MAPX;

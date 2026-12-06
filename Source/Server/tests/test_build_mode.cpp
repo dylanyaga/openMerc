@@ -4,8 +4,10 @@
  * that would take them for item numbers is kept away from them: a death,
  * a tavern tile, #tavern and logging out end build mode first, the shop and depot commands and swapping with a
  * worn slot are ignored, giving with something in the hand fails, a
- * builder takes no items (gold still arrives), and a turn shows a tile's
- * values only for a tile on the map.
+ * builder takes no items (gold still arrives), a turn shows a tile's
+ * values only for a tile on the map, and the hand's marker is never an item
+ * (c.hand().item() is none in build mode), even a template number that is
+ * also a real item's.
  */
 #include "testutil.h"
 
@@ -20,6 +22,7 @@
 
 #include "characterize.h"
 #include "game/god/god.h"
+#include "game/items/kinds/item_kind.h"
 
 namespace {
 
@@ -416,4 +419,49 @@ TEST_CASE("build mode: an area reaching past the map builds only its part on the
     }
     CHECK(marked == 9);
     CHECK(v(world.chars[cn].misc_action) == DR_AREABUILD1);
+}
+
+/* the first item template with this driver */
+static int templates_with_driver(int driver)
+{
+    for (int n = 1; n < MAXTITEM; n++) {
+        if (world.item_templates[n].used && world.item_templates[n].driver == (unsigned)driver) {
+            return n;
+        }
+    }
+    return 0;
+}
+
+/* a template marker is a plain number, often a real item's: the trash can and
+   the shrine take what the hand holds, and must not take that item */
+TEST_CASE("build mode: a template marker in the hand is no item to throw away or offer")
+{
+    for (int driver : {IDR_TRASHCAN, IDR_SHRINE}) {
+        OpenWorld w;
+        game().item_pool.init();
+        ensure_see_map();
+        int cn = builder(STATS_ITEM1 + 1);
+        Rng r(3);
+        const int other = STATS_ITEM1 + 2; /* someone's item, whose number is the marker */
+        craft_item(other, r, 10, IF_TAKE);
+        world.items[other].value = 500;
+        const struct item before = world.items[other];
+        world.chars[cn].citem = other;
+        Item can = Item::create(templates_with_driver(driver));
+        REQUIRE(can);
+        int luck = world.chars[cn].luck;
+        Listener ear(MAXPLAYER - 1);
+        ear.attach(cn);
+        ear.c.state = LoginState::normal;
+
+        item_kind(driver).use(Character(cn), can);
+
+        INFO("driver ", driver);
+        CHECK(memcmp(&before, &world.items[other], sizeof(before)) == 0);
+        CHECK(v(world.chars[cn].citem) == (unsigned)other);
+        CHECK(int(world.chars[cn].luck) == luck);
+        std::string said = told(ear);
+        CHECK(said.find("disposed") == std::string::npos);
+        ear.c.tptr = 0;
+    }
 }

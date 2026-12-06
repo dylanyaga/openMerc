@@ -774,7 +774,7 @@ TEST_CASE("rules: looking at items: condition, comparing, build mode, gods, tomb
         }
         world.chars[pa].flags &= ~(CF_GOD | CF_BUILDMODE);
     });
-    CHECK(d.h == 1460391656950006427ULL);
+    CHECK(d.h == 15703232243405095545ULL);
 }
 
 TEST_CASE("rules: looking at characters: descriptions, deaths, away messages, merchants' wares, bodies, gods")

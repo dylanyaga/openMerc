@@ -22,11 +22,12 @@ class Hand {
     {
         return !c_->citem;
     }
-    /* the item held; none for money or nothing */
+    /* the item held; none for money, a builder's marker (often a template
+       number that is also some item's) or nothing */
     Item item() const
     {
         unsigned int in = c_->citem;
-        return in & money_bit ? Item() : Item((int)in);
+        return (in & money_bit) || c_.is_building() ? Item() : Item((int)in);
     }
     /* the money held, in silver; 0 for an item or nothing */
     int money() const

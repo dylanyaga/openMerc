@@ -18,7 +18,7 @@ int TrashCanKind::use_by(Character c, Item it) const
     int in2, val;
     /* if no character, do nothing */
 
-    if (c.hand().empty()) {
+    if (!c.hand().holds_money() && !c.hand().item()) { /* nothing, or a builder's marker */
         c.log(1, "You feel that you could dispose of unwanted items in this digusting garbage can.\n");
         return 0;
     }

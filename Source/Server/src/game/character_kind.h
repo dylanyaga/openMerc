@@ -43,6 +43,25 @@ class CharacterKind {
     {
         return false;
     }
+    /* it talks (or looks) faster than allowed (counted per line or look):
+       told, the line or look is dropped */
+    virtual bool talks_too_fast(Character) const
+    {
+        return false;
+    }
+    /* Character::describe_to, when viewer looks at c: what c's state shows
+       (before c is told it is looked at) */
+    virtual void tell_status(Character, Character) const
+    {}
+    /* whether c, looking at someone, makes them be told so */
+    virtual bool announces_looks() const
+    {
+        return false;
+    }
+    /* what c's past shows to viewer */
+    virtual void tell_history(Character, Character) const
+    {}
+
     /* Character::attack: what it adds to its fight skill in mayhem */
     virtual int mayhem_bonus() const
     {
@@ -99,11 +118,6 @@ class CharacterKind {
     /* its line is checked for bad words before it is said */
     virtual void check_words(Character, char *) const
     {}
-    /* it talks faster than allowed (counted per line): told, the line is dropped */
-    virtual bool talks_too_fast(Character) const
-    {
-        return false;
-    }
     /* its line to those around: shown to them */
     virtual void say_aloud(Character c, const char *line) const;
     /* whether its lines go to its log */
@@ -170,8 +184,16 @@ class PlayerKind final : public PlayedKind {
     {
         return true;
     }
-    void check_words(Character c, char *text) const override;
     bool talks_too_fast(Character c) const override;
+    void tell_status(Character c, Character viewer) const override;
+    bool announces_looks() const override
+    {
+        return true;
+    }
+    void tell_history(Character c, Character viewer) const override;
+
+  private:
+    void check_words(Character c, char *text) const override;
 };
 
 /* an NPC a god plays: at a connection like a player, otherwise an NPC */

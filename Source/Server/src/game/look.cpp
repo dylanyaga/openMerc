@@ -9,6 +9,7 @@
 #include <string.h>
 
 #include "core/server.h"
+#include "game/character_kind.h"
 #include "game/items/item_data.h"
 #include "game/items/item_kind.h"
 #include "net/connection.h"
@@ -160,15 +161,10 @@ void Character::describe_to(Character cn, int p, int godflag, int autoflag, int 
     Character co = *this;
     int n, nr, hp_diff = 0, end_diff = 0, mana_diff = 0, in, pr, spr, m;
     char buf[16] = {};
-    const char *killer;
 
     if (!autoflag && !co.has(CF_MERCHANT) && !co.is_body()) {
-        if (cn.is_player() && !autoflag) {
-            cn->data[CHD_SAYCOUNT] += CNTSAY;
-            if (cn->data[CHD_SAYCOUNT] > MAXSAY) {
-                cn.log(0, "Oops, you're a bit too fast for me!\n");
-                return;
-            }
+        if (cn.kind().talks_too_fast(cn)) {
+            return;
         }
 
         if (co->description[0]) {
@@ -177,52 +173,13 @@ void Character::describe_to(Character cn, int p, int godflag, int autoflag, int 
             cn.log(1, "You see %s.\n", co->reference);
         }
 
-        if (co.is_player() && co->data[CHD_AFK]) {
-            if (co->text[0][0]) {
-                cn.log(0, "%s is away from keyboard; Message:\n", co->name);
-                cn.log(3, "  \"%s\"\n", co->text[0]);
-            } else {
-                cn.log(0, "%s is away from keyboard.\n", co->name);
-            }
-        }
+        co.kind().tell_status(co, cn);
 
-        if (co.is_player() && (co->kindred & KIN_PURPLE)) {
-            cn.log(0, "%s is a follower of the Purple One.\n", co->reference);
-        }
-
-        if (!godflag && cn != co && cn.is_player() && !cn.is_invisible() && !cn.has(CF_SHUTUP)) {
+        if (!godflag && cn != co && cn.kind().announces_looks() && !cn.is_invisible() && !cn.has(CF_SHUTUP)) {
             co.log(1, "%s looks at you.\n", cn->name);
         }
 
-        if (co.is_player() && co->data[CHD_DEATHS] && !co.is_god()) {
-            if (!co->data[CHD_KILLEDBY]) {
-                killer = "unknown causes";
-            } else if (co->data[CHD_KILLEDBY] >= MAXCHARS) {
-                killer = Character(co->data[CHD_KILLEDBY] & 0xffff)->reference;
-            } else {
-                killer = CharTemplate((int)co->data[CHD_KILLEDBY])->reference;
-            }
-
-            cn.log(1, "%s died %d times, the last time on the day %d of the year %d, killed by %s %s.\n", co->reference,
-                   co->data[CHD_DEATHS], co->data[CHD_DEATHDATE] % 300, co->data[CHD_DEATHDATE] / 300, killer,
-                   get_area_m(co->data[CHD_DEATHAREA] % MAPX, co->data[CHD_DEATHAREA] / MAPX, 1));
-        }
-
-        if (co.is_player() && co->data[CHD_SAVED] && !co.is_god()) {
-            cn.log(1, "%s was saved from death %d times.\n", co->reference, co->data[CHD_SAVED]);
-        }
-
-        if (co.is_player() && co.has(CF_POH)) {
-            if (co.has(CF_POH_LEADER)) {
-                cn.log(0, "%s is a Leader among the Purples of Honor.\n", co->reference);
-            } else {
-                cn.log(0, "%s is a Purple of Honor.\n", co->reference);
-            }
-        }
-
-        if (co->text[3][0] && co.is_player()) {
-            cn.log(0, "%s\n", co->text[3]);
-        }
+        co.kind().tell_history(co, cn);
     }
 
     nr = cn->player;
@@ -399,5 +356,58 @@ void Character::describe_to(Character cn, int p, int godflag, int autoflag, int 
         if (co.has(CF_BLACK)) {
             cn.log(3, "Black List.\n");
         }
+    }
+}
+
+/* a player's state: away from keyboard, a follower of the Purple One */
+void PlayerKind::tell_status(Character c, Character viewer) const
+{
+    if (c->data[CHD_AFK]) {
+        if (c->text[0][0]) {
+            viewer.log(0, "%s is away from keyboard; Message:\n", c->name);
+            viewer.log(3, "  \"%s\"\n", c->text[0]);
+        } else {
+            viewer.log(0, "%s is away from keyboard.\n", c->name);
+        }
+    }
+
+    if (c->kindred & KIN_PURPLE) {
+        viewer.log(0, "%s is a follower of the Purple One.\n", c->reference);
+    }
+}
+
+/* a player's past: deaths, saves, the Purples of Honor, a god's mark (text 3) */
+void PlayerKind::tell_history(Character c, Character viewer) const
+{
+    const char *killer;
+
+    if (c->data[CHD_DEATHS] && !c.is_god()) {
+        if (!c->data[CHD_KILLEDBY]) {
+            killer = "unknown causes";
+        } else if (c->data[CHD_KILLEDBY] >= MAXCHARS) {
+            killer = Character(c->data[CHD_KILLEDBY] & 0xffff)->reference;
+        } else {
+            killer = CharTemplate((int)c->data[CHD_KILLEDBY])->reference;
+        }
+
+        viewer.log(1, "%s died %d times, the last time on the day %d of the year %d, killed by %s %s.\n", c->reference,
+                   c->data[CHD_DEATHS], c->data[CHD_DEATHDATE] % 300, c->data[CHD_DEATHDATE] / 300, killer,
+                   get_area_m(c->data[CHD_DEATHAREA] % MAPX, c->data[CHD_DEATHAREA] / MAPX, 1));
+    }
+
+    if (c->data[CHD_SAVED] && !c.is_god()) {
+        viewer.log(1, "%s was saved from death %d times.\n", c->reference, c->data[CHD_SAVED]);
+    }
+
+    if (c.has(CF_POH)) {
+        if (c.has(CF_POH_LEADER)) {
+            viewer.log(0, "%s is a Leader among the Purples of Honor.\n", c->reference);
+        } else {
+            viewer.log(0, "%s is a Purple of Honor.\n", c->reference);
+        }
+    }
+
+    if (c->text[3][0]) {
+        viewer.log(0, "%s\n", c->text[3]);
     }
 }

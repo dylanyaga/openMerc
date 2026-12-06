@@ -23,6 +23,7 @@
 #include "game/effects/effect_kind.h"
 #include "game/god/god.h"
 #include "game/skills/spell_steps.h"
+#include "game/skills/spell/spell.h"
 #include "game/npc/frust.h"
 
 /*
@@ -321,35 +322,8 @@ int Character::count_uniques() const
 
 int Character::spell_cost(int spell) const
 {
-    Character cn = *this;
-    switch (spell) {
-    case SK_BLAST:
-        return cn->skill[SK_BLAST][ST_TOTAL] / 5;
-    case SK_IDENT:
-        return 50;
-    case SK_CURSE:
-        return 35;
-    case SK_BLESS:
-        return 35;
-    case SK_ENHANCE:
-        return 15;
-    case SK_PROTECT:
-        return 15;
-    case SK_LIGHT:
-        return 5;
-    case SK_STUN:
-        return 20;
-    case SK_HEAL:
-        return 25;
-    case SK_GHOST:
-        return 45;
-    case SK_MSHIELD:
-        return 25;
-    case SK_RECALL:
-        return 15;
-    default:
-        return 9999;
-    }
+    const Spell *s = ::spell(spell);
+    return s ? s->npc_cost(*this) : 9999;
 }
 
 static int spellflag(int spell)

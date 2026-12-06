@@ -13,6 +13,9 @@
 class BlastSpell final : public HostileSpell {
   public:
     void use(Character c) const override;
+    /* the real cost goes by the damage done to the target; an NPC weighs a
+       fifth of its skill */
+    int npc_cost(Character caster) const override;
 
   protected:
     int skill() const override

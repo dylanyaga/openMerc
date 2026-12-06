@@ -509,8 +509,9 @@ class Character : public Handle<Character, CharId, struct character> {
     /* NPC helpers (game/npc/driver.cpp) */
     /* the larger of the x and y distances to co (was npc_dist) */
     int distance_to(Character co) const;
-    /* the mana a spell costs it (an NPC's spells; was get_spellcost; also asked for a
-       player whose NPC friend weighs whether it can cast the spell itself) */
+    /* the mana it expects a spell to cost (the spell's npc_cost; 9999 for a
+       number that is no spell): an NPC's spells, also asked for a player
+       whose NPC friend weighs whether it can cast the spell itself */
     int spell_cost(int spell) const;
     /* the unique items it has (in hand, carried, worn, in the depot; was
        count_uniques) */

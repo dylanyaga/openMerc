@@ -9,6 +9,10 @@
 class IdentifySpell final : public Spell {
   public:
     void use(Character c) const override;
+    int cost() const override
+    {
+        return 25;
+    }
 };
 
 #endif

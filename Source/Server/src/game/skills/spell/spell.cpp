@@ -14,3 +14,8 @@ int Spell::cast(Character caster, Character target, int power) const
 {
     return 0;
 }
+
+int Spell::npc_cost(Character caster) const
+{
+    return cost();
+}

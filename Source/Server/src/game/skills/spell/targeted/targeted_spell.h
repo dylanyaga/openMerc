@@ -30,8 +30,6 @@ class TargetedSpell : public Spell {
     {
         return Aim::friendly;
     }
-    /* mana */
-    virtual int cost() const = 0;
     /* ticks of exhaustion after it */
     virtual int exhaust() const = 0;
     /* before anything else; false: c doesn't cast (it says why, if at all) */

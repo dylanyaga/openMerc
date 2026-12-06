@@ -17,7 +17,7 @@ void RecallSpell::use(Character c) const
         return;
     }
 
-    if (spellcost(c, 15)) {
+    if (spellcost(c, cost())) {
         return;
     }
     if (chance(c, 18)) {

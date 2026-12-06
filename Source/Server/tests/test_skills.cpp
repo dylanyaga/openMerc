@@ -143,18 +143,20 @@ TEST_CASE("skills: Repair with money or a build marker in the hand repairs nothi
 TEST_CASE("skills: the mana an NPC expects each spell to cost")
 {
     /* what NPC brains weigh before trying a spell (try_spell, can_spell,
-       help_friend's bless budget); Blast goes by the caster's skill */
+       help_friend's bless budget): each spell's own cost (Identify was 50
+       and Dispel none here until each spell said its cost once; no NPC
+       casts either); Blast goes by the caster's skill */
     OpenWorld w;
     Character c(1344);
     struct {
         int nr, cost;
-    } fixed[] = {{SK_IDENT, 50}, {SK_CURSE, 35}, {SK_BLESS, 35}, {SK_ENHANCE, 15}, {SK_PROTECT, 15}, {SK_LIGHT, 5},
-                 {SK_STUN, 20},  {SK_HEAL, 25},  {SK_GHOST, 45}, {SK_MSHIELD, 25}, {SK_RECALL, 15}};
+    } fixed[] = {{SK_IDENT, 25}, {SK_CURSE, 35},  {SK_BLESS, 35}, {SK_ENHANCE, 15}, {SK_PROTECT, 15}, {SK_LIGHT, 5},
+                 {SK_STUN, 20},  {SK_DISPEL, 25}, {SK_HEAL, 25},  {SK_GHOST, 45},   {SK_MSHIELD, 25}, {SK_RECALL, 15}};
     for (auto f : fixed) {
         INFO("spell ", f.nr);
         CHECK(c.spell_cost(f.nr) == f.cost);
     }
-    for (int nr : {SK_DISPEL, SK_WIMPY, SK_HAND, SK_REPAIR, -1}) {
+    for (int nr : {SK_WIMPY, SK_HAND, SK_REPAIR, -1}) {
         INFO("skill ", nr);
         CHECK(c.spell_cost(nr) == 9999);
     }

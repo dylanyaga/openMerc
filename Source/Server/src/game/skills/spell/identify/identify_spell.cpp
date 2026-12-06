@@ -19,7 +19,7 @@ void IdentifySpell::use(Character c) const
         return;
     }
 
-    if (spellcost(c, 25)) {
+    if (spellcost(c, cost())) {
         return;
     }
 

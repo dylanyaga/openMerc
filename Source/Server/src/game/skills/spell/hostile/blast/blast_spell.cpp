@@ -9,6 +9,11 @@
 #include "game/skills/spell_steps.h"
 #include "game/skills/abilities.h"
 
+int BlastSpell::npc_cost(Character caster) const
+{
+    return caster->skill[SK_BLAST][ST_TOTAL] / 5;
+}
+
 void BlastSpell::use(Character c) const
 {
     int dam, power, cost;

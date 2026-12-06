@@ -14,8 +14,6 @@ class AfflictionSpell : public HostileSpell {
     int cast(Character c, Character target, int power) const final;
 
   protected:
-    /* mana */
-    virtual int cost() const = 0;
     /* the focus roll's d20 against the target's Resist */
     virtual int d20() const = 0;
     /* ticks of exhaustion after it */

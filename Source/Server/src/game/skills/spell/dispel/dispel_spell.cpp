@@ -84,7 +84,7 @@ void DispelSpell::use(Character c) const
 
     pwr = Item(in)->power;
 
-    if (spellcost(c, 25)) {
+    if (spellcost(c, cost())) {
         return;
     }
 

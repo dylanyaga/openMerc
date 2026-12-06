@@ -9,6 +9,10 @@
 class RecallSpell final : public Spell {
   public:
     void use(Character c) const override;
+    int cost() const override
+    {
+        return 15;
+    }
 };
 
 #endif

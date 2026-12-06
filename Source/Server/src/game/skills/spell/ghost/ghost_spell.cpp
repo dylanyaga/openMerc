@@ -47,7 +47,7 @@ void GhostSpell::use(Character c) const
         return;
     }
 
-    if (spellcost(c, 45)) {
+    if (spellcost(c, cost())) {
         return;
     }
 

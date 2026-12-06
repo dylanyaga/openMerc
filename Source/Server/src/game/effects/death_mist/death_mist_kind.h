@@ -9,6 +9,10 @@
 class DeathMistKind final : public EffectKind {
   public:
     void tick(Effect fx) const override;
+    const char *name() const override
+    {
+        return "DTMIST";
+    }
 };
 
 #endif

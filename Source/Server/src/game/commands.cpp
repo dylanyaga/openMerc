@@ -70,47 +70,12 @@ void Character::effectlist() const
 
         sprintf(buf, "%3d: ", n);
 
-        switch (Effect(n)->type) {
-        case 1:
-            scprintf(buf, "REMINJ ");
-            break;
-        case 2:
-            scprintf(buf, "RSPAWN (%d,%d t=%d)", Effect(n)->data[FXD_X], Effect(n)->data[FXD_Y],
-                     Effect(n)->data[FXD_TEMPLATE]);
-            break;
-        case 3:
-            scprintf(buf, "DTMIST ");
-            break;
-        case 4:
-            scprintf(buf, "TSTONE ");
-            break;
-        case 5:
-            scprintf(buf, "IMAGIC ");
-            break;
-        case 6:
-            scprintf(buf, "GMAGIC ");
-            break;
-        case 7:
-            scprintf(buf, "CMAGIC ");
-            break;
-        case 8:
-            scprintf(buf, "RSMIST ");
-            break;
-        case 9:
-            scprintf(buf, "MCREAT ");
-            break;
-        case 10:
-            scprintf(buf, "RSOBJT ");
-            break;
-        case 11:
-            scprintf(buf, "RQUEUE ");
-            break;
-        case 12:
-            scprintf(buf, "TRMIST ");
-            break;
-        default:
+        if (const EffectKind *kind = effect_kind(Effect(n)->type)) {
+            char details[64];
+            kind->list_details(Effect(n), details, sizeof(details));
+            scprintf(buf, "%s %s", kind->name(), details);
+        } else {
             scprintf(buf, "?????? ");
-            break;
         }
         scprintf(buf, "\n");
         cn.log(0, "%s", buf);

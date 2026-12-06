@@ -12,6 +12,11 @@
 #include "app/game_log.h"
 
 /* FX_RESPAWNTIMER: timer for character respawn */
+void RespawnTimerKind::list_details(Effect fx, char *buf, int size) const
+{
+    snprintf(buf, size, "(%d,%d t=%d)", fx->data[FXD_X], fx->data[FXD_Y], fx->data[FXD_TEMPLATE]);
+}
+
 void RespawnTimerKind::tick(Effect fx) const
 {
     if (fx->duration) {

@@ -9,6 +9,10 @@
 class RespawnMistKind final : public EffectKind {
   public:
     void tick(Effect fx) const override;
+    const char *name() const override
+    {
+        return "RSMIST";
+    }
 };
 
 #endif

@@ -8,6 +8,13 @@
 
 /* FX_EVILMAGIC: evil magic */
 class EvilMagicKind final : public MagicKind {
+  public:
+    const char *name() const override
+    {
+        return "IMAGIC";
+    }
+
+  private:
     unsigned long long gfx() const override
     {
         return MF_GFX_EMAGIC;

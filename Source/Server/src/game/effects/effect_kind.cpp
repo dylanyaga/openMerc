@@ -57,6 +57,21 @@ const EffectChainEntry effect_chain[] = {
 };
 const int effect_chain_len = sizeof(effect_chain) / sizeof(effect_chain[0]);
 
+const EffectKind *effect_kind(int type)
+{
+    for (int i = 0; i < effect_chain_len; i++) {
+        if (effect_chain[i].type == type) {
+            return effect_chain[i].kind;
+        }
+    }
+    return nullptr;
+}
+
+void EffectKind::list_details(Effect fx, char *buf, int size) const
+{
+    buf[0] = 0;
+}
+
 void EffectTicker::tick(void)
 {
     int n, cnt = 0, i;

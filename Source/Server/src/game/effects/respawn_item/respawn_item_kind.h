@@ -9,6 +9,10 @@
 class RespawnItemKind final : public EffectKind {
   public:
     void tick(Effect fx) const override;
+    const char *name() const override
+    {
+        return "RSOBJT";
+    }
 };
 
 #endif

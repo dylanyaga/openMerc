@@ -9,6 +9,12 @@
 class RespawnTimerKind final : public EffectKind {
   public:
     void tick(Effect fx) const override;
+    const char *name() const override
+    {
+        return "RSPAWN";
+    }
+    /* where and what: "(x,y t=template)" */
+    void list_details(Effect fx, char *buf, int size) const override;
 };
 
 #endif

@@ -8,6 +8,13 @@
 
 /* FX_GOODMAGIC: good magic */
 class GoodMagicKind final : public MagicKind {
+  public:
+    const char *name() const override
+    {
+        return "GMAGIC";
+    }
+
+  private:
     unsigned long long gfx() const override
     {
         return MF_GFX_GMAGIC;

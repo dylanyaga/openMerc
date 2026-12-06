@@ -8,6 +8,13 @@
 
 /* FX_CASTERMAGIC: caster magic */
 class CasterMagicKind final : public MagicKind {
+  public:
+    const char *name() const override
+    {
+        return "CMAGIC";
+    }
+
+  private:
     unsigned long long gfx() const override
     {
         return MF_GFX_CMAGIC;

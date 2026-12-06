@@ -199,6 +199,11 @@ int SoulstoneKind::use_by(Character c, Item it) const
         return 0;
     }
 
+    if (it->carried == 0) {
+        c.log(0, "Too difficult to do on the ground.\n");
+        return 0;
+    }
+
     if (Item(in2)->driver == IDR_SOULSTONE) {
         SoulstoneData(Item(in)).set_exp(SoulstoneData(Item(in)).exp() + (RANDOM(SoulstoneData(Item(in2)).exp() + 1)));
         rank = Ranks::rank_of(SoulstoneData(Item(in)).exp());

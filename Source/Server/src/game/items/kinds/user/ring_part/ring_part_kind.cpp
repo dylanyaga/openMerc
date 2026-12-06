@@ -14,6 +14,11 @@ int RingPartKind::use_by(Character c, Item it) const
 {
     int t1, t2, r;
 
+    if (it->carried == 0) {
+        c.log(0, "Too difficult to do on the ground.\n");
+        return 0;
+    }
+
     t1 = it->temp;
 
     Item gem = c.held_item(); /* none for money in the hand (it was read as an item number: a crash) */

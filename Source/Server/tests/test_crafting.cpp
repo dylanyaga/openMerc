@@ -9,6 +9,7 @@
 #include "testutil.h"
 
 #include <string.h>
+#include <algorithm>
 
 #include <set>
 #include <string>
@@ -238,14 +239,14 @@ TEST_CASE("crafting: ring parts and gems, every pair")
 {
     Crafting k;
     k.all(IDR_RINGPART);
-    CHECK(k.d.h == 2889959700756943870ULL);
+    CHECK(k.d.h == 1783399216878521477ULL);
 }
 
 TEST_CASE("crafting: amulet parts, every pair")
 {
     Crafting k;
     k.all(IDR_AMULETPART);
-    CHECK(k.d.h == 16890043447957615089ULL);
+    CHECK(k.d.h == 12657671915551586989ULL);
 }
 
 TEST_CASE("crafting: lab 8 key parts, every pair")
@@ -337,7 +338,7 @@ TEST_CASE("crafting: soulstones with everything that goes into one")
             k.fold_item(stone);
         }
     }
-    CHECK(k.d.h == 6862052509654166725ULL);
+    CHECK(k.d.h == 9899884679332529108ULL);
 }
 
 TEST_CASE("crafting: a soulstone may add weapon value to a weapon, never to armor")
@@ -563,4 +564,45 @@ TEST_CASE("crafting: a soulstone adds armor only to armor pieces and may raise e
     CHECK_FALSE(weapon_armor);
     CHECK_FALSE(armor_weapon);
     CHECK(endurance);
+}
+
+TEST_CASE("crafting: every crafting item must be carried to be used")
+{
+    Crafting k;
+    struct character &c = world.chars[litan];
+    const struct {
+        int t, hold;
+    } cases[] = {
+            {IT_FLASK, IT_REDFLOWER},
+            {templates_of(IDR_NECKLACE)[0], IT_LIZARDTOOTH},
+            {IT_GOLD_PIECE, 0},
+            {IT_GOLDEN_RING, IT_SMALL_RUBY},
+            {IT_AMULETPART1, IT_AMULETPART2},
+            {IT_SOULSTONE, IT_BRONZE_SWORD},
+            {IT_SOULSTONE, IT_REDFLOWER},
+    };
+    for (auto [t, hold] : cases) {
+        INFO("template ", t, " holding ", hold);
+        k.clear();
+        k.ear.text();
+        Item it = Crafting::make(t);
+        it->carried = 0;
+        Item held;
+        if (hold) {
+            held = Crafting::make(hold);
+            held->carried = litan;
+            c.citem = held.nr();
+        }
+        CHECK(item_kind(it->driver).use(Character(litan), it) == 0);
+        std::string said = k.ear.text();
+        said.erase(std::remove(said.begin(), said.end(), '\0'), said.end());
+        CHECK(said == "Too difficult to do on the ground.\n");
+        CHECK(it.used());
+        CHECK(int(it->temp) == t);
+        if (hold) {
+            CHECK(held.used());
+            CHECK(int(c.citem) == held.nr());
+        }
+        it->used = USE_EMPTY;
+    }
 }

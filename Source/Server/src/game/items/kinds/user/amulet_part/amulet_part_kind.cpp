@@ -23,6 +23,11 @@ int AmuletPartKind::use_by(Character c, Item it) const
         return 0;
     }
 
+    if (it->carried == 0) {
+        c.log(0, "Too difficult to do on the ground.\n");
+        return 0;
+    }
+
     t2 = part->temp;
 
     if (t1 == IT_AMULETPART1 && t2 == IT_AMULETPART2) {

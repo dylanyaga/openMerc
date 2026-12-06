@@ -19,6 +19,9 @@
   and still holds power." It gives up only the experience a stone of the rank you used
   holds (50 for rank 1) and loses a rank only when its experience falls below one, so a
   strong stone is never wasted on a young character.
+* Ring parts, amulet parts and soulstones now have to be in your backpack to be used, like
+  every other crafting item ("Too difficult to do on the ground."). Before, using one
+  lying on the ground worked and put the result in your backpack.
 * Evil NPCs looting graves hold their two-handed weapons properly: one that picks up a
   two-handed weapon better than its sword puts its torch away too, and one already holding
   a two-handed weapon leaves torches in the grave.

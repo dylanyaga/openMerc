@@ -1,0 +1,58 @@
+/*
+ * The pathfinder (game/path.h): a search's answer depends only on the map,
+ * the character and the target, never on the searches before it. The
+ * start node is the pool's first node in every search; astar() clears its
+ * links. (It once kept the previous search's; no search could reach them:
+ * the start tile holds the searcher, so it is never entered again, and
+ * nothing else links to it. The searches here include searchers facing no
+ * direction and off their tile.)
+ */
+#include "testutil.h"
+
+#include "core/server.h"
+#include "game/path.h"
+#include "characterize.h"
+
+TEST_CASE("pathfinder: every search answers as a fresh pathfinder would")
+{
+    OpenWorld w;
+    std::vector<int> npcs = chars_where(is_npc, 400);
+    REQUIRE(npcs.size() > 100);
+
+    Pathfinder reused;
+    reused.init();
+    Rng r(3);
+    int searches = 0, found = 0;
+    for (int round = 0; round < 3000; round++) {
+        Character c(npcs[r.next((int)npcs.size())]);
+        if (c->x < 20 || c->y < 20 || c->x >= MAPX - 20 || c->y >= MAPY - 20) {
+            continue;
+        }
+        int x1 = c->x + r.range(-15, 15), y1 = c->y + r.range(-15, 15);
+        int x2 = c->x + r.range(-15, 15), y2 = c->y + r.range(-15, 15);
+        int mode = r.next(4);
+        int old_dir = c->dir;
+        int m = c->x + c->y * MAPX;
+        unsigned int old_ch = world.map[m].ch;
+        if (r.next(4) == 0) {
+            c->dir = 0;
+            world.map[m].ch = 0;
+        }
+        globals()->ticker += 2; /* no bad target left from an earlier search */
+
+        Pathfinder fresh;
+        fresh.init();
+        int want = fresh.find(c, x1, y1, mode, x2, y2);
+        int got = reused.find(c, x1, y1, mode, x2, y2);
+        CAPTURE(round);
+        CAPTURE(c.nr());
+        CAPTURE(mode);
+        CHECK(got == want);
+        c->dir = old_dir;
+        world.map[m].ch = old_ch;
+        searches++;
+        found += want != -1;
+    }
+    CHECK(searches > 2000);
+    CHECK(found > 1000);
+}

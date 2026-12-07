@@ -49,20 +49,8 @@ void Pathfinder::init(void)
 {
     nmap_.assign(MAPX * MAPY, nullptr);
 
-    // zeroed, as the original's calloc: astar() reuses nodes[0] as the start
-    // node without initialising next/prev/visited. The legacy build relied on
-    // fresh heap memory being zero for the first search (later searches see
-    // stale links from the previous one - legacy pathfinder behaviour, kept
-    // as is for now).
-    //
-    // TODO (known bug, kept on purpose until gameplay may differ from the
-    // original): after astar() takes the start node off the go list, the
-    // list's head is the start node's stale next link, so leftover nodes of
-    // the previous search (maybe another character's) are expanded like real
-    // ones; one that lies on or next to the new target ends the search with
-    // its old first-step direction, an odd step now and then. Fix: set the
-    // start node's next, prev and visited in astar(). Changes the golden
-    // reference (every NPC walks), so re-record it with the fix.
+    // astar() sets every field of a node it takes, so a search never sees
+    // the previous one's links
     nodes_.assign(MAXNODE, Node{});
 
     bad_.assign(MAPX * MAPY, 0);
@@ -253,6 +241,8 @@ int Pathfinder::astar(int fx, int fy, int cdir)
     node->cost = 0;
     node->tcost = node->cost + cost(fx, fy, cdir);
     node->cdir = cdir;
+    node->visited = 0;
+    node->prev = node->next = nullptr;
 
     ngo_ = node;
     nmap_[XY2M(fx, fy)] = node;

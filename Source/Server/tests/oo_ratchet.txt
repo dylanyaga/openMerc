@@ -20,8 +20,8 @@ src/game/characters/character_kind.cpp loops 4
 src/game/characters/played/player/player_kind.cpp loops 1
 src/game/combat.cpp loops 2
 src/game/command_parser.cpp stat 4
-src/game/commands.cpp flags 1
-src/game/commands.cpp loops 1
+src/game/commands/imp/npclist/npclist_command.cpp flags 1
+src/game/commands/imp/write/write_command.cpp loops 1
 src/game/creation.cpp loops 13
 src/game/creation.cpp hand 4
 src/game/god/god.cpp intcn 1

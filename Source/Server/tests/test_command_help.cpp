@@ -1,7 +1,7 @@
 /*
- * #help (game/command_help.cpp): the help table matches the command table
- * row for row, its list lines fit the old client's 48 columns, and #help
- * shows each character the commands it may use.
+ * #help (game/command_help.cpp): every command but the guards has its
+ * help, its list line fits the old client's 48 columns, and #help shows
+ * each character the commands it may use.
  */
 #include "testutil.h"
 
@@ -13,40 +13,31 @@
 #include "net/connection.h"
 #include "app/game.h"
 #include "game/commands.h"
+#include "game/commands/chat_command.h"
 
 #include "characterize.h"
 
-TEST_CASE("#help: one help row per command with a handler, same name and rank")
+TEST_CASE("#help: every command but the guards has its help, fitting 48 columns")
 {
-    for (int n = 0; n < god_command_count; n++) {
-        const GodCommand &e = god_commands[n];
-        if (!e.run) {
+    int listed = 0, guards = 0;
+    for (const ChatCommand *e : chat_commands()) {
+        std::string cmd = std::string("#") + e->name();
+        INFO(cmd);
+        if (!e->section()) {
+            guards++;
             continue;
         }
-        int found = 0;
-        for (int k = 0; k < command_help_count; k++) {
-            if (command_help[k].who == e.who && !strcmp(command_help[k].name, e.name)) {
-                found++;
-            }
+        listed++;
+        CHECK(*e->summary());
+        CHECK(*e->detail());
+        CHECK(help_line(*e).size() <= 48);
+        for (const ChatCommand *o : chat_commands()) { /* one line per name and rank */
+            bool other = o == e || o->who() != e->who() || strcmp(o->name(), e->name());
+            CHECK(other);
         }
-        std::string cmd = std::string("#") + e.name;
-        INFO(cmd);
-        CHECK(found == 1);
     }
-    for (int k = 0; k < command_help_count; k++) {
-        const CommandHelp &h = command_help[k];
-        bool found = false;
-        for (int n = 0; n < god_command_count; n++) {
-            if (god_commands[n].run && god_commands[n].who == h.who && !strcmp(god_commands[n].name, h.name)) {
-                found = true;
-            }
-        }
-        INFO(help_line(h));
-        CHECK(found);
-        CHECK(*h.summary);
-        CHECK(*h.detail);
-        CHECK(help_line(h).size() <= 48);
-    }
+    CHECK(listed == 127);
+    CHECK(guards == 8);
 }
 
 TEST_CASE("#help <command>: found the way the command is, for who asks")
@@ -55,12 +46,12 @@ TEST_CASE("#help <command>: found the way the command is, for who asks")
     Character player(1344);
     player->flags = (player->flags & ~(CF_GOD | CF_IMP | CF_STAFF | CF_USURP | CF_GREATERGOD | CF_CREATOR)) | CF_PLAYER;
 
-    const CommandHelp *h = help_for(player, "gt");
+    const ChatCommand *h = help_for(player, "gt");
     REQUIRE(h);
-    CHECK(std::string(h->name) == "gtell");
+    CHECK(std::string(h->name()) == "gtell");
     h = help_for(player, "password");
     REQUIRE(h);
-    CHECK(h->who == Who::anyone);
+    CHECK(h->who() == Who::anyone);
     CHECK(help_for(player, "s") == nullptr); /* stops at the guard row, as #s does */
     CHECK(help_for(player, "kick") == nullptr);
     CHECK(help_for(player, "zzz") == nullptr);
@@ -68,10 +59,10 @@ TEST_CASE("#help <command>: found the way the command is, for who asks")
     player->flags |= CF_GOD;
     h = help_for(player, "password");
     REQUIRE(h);
-    CHECK(h->who == Who::god);
+    CHECK(h->who() == Who::god);
     h = help_for(player, "kick");
     REQUIRE(h);
-    CHECK(std::string(h->name) == "kick");
+    CHECK(std::string(h->name()) == "kick");
 }
 
 TEST_CASE("#help: the list shows the commands one may use")

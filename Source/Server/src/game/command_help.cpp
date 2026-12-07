@@ -43,12 +43,12 @@ const CommandHelp command_help[] = {
         {"gold", Who::anyone, S::player, "<amount>", "gold from purse to hand",
          "Takes that many gold coins out of your purse onto your mouse cursor, to give to someone or drop. Your "
          "cursor must be empty."},
-        {"gtell", Who::any_player, S::player, "<text>", "tell your group",
-         "Sends the text to everyone in your group (#group)."},
         {"group", Who::any_player, S::player, "[<player>]", "group with a player",
          "Adds the player to your group, or removes them. The group works once both have added each other; up to 9 "
          "others, at most 3 ranks apart (more at the highest ranks). #group alone lists your group with hit points, "
          "endurance and mana."},
+        {"gtell", Who::any_player, S::player, "<text>", "tell your group",
+         "Sends the text to everyone in your group (#group)."},
         {"help", Who::anyone, S::player, "[<command>]", "this list, or one command",
          "#help lists the commands you can use; #help <command> explains one."},
         {"ignore", Who::any_player, S::player, "[<player>]", "ignore tells and shouts",

@@ -193,3 +193,35 @@ TEST_CASE("motions: a walk starts at its direction's first frame, towards the ne
     c.act_move(0); /* no direction */
     CHECK(v(c->cerrno) == ERR_FAILED);
 }
+
+TEST_CASE("motions: a turn starts with the eighth that leads towards the new facing")
+{
+    OpenWorld w;
+    /* the first frame act_turn_step(to) starts, by the facing now: 0 and 9
+       are no real direction; facing the target already starts the same
+       turn as no real direction */
+    const int expect[9][10] = {
+            {0},
+            /* to DX_RIGHT */ {124, 124, 136, 104, 120, 132, 140, 108, 124, 124},
+            /* to DX_LEFT */ {116, 144, 116, 96, 112, 100, 116, 148, 156, 116},
+            /* to DX_UP */ {148, 144, 128, 148, 120, 132, 116, 148, 124, 148},
+            /* to DX_DOWN */ {156, 152, 136, 96, 156, 100, 140, 108, 156, 156},
+            /* to DX_LEFTUP */ {128, 144, 128, 96, 112, 128, 116, 148, 156, 128},
+            /* to DX_LEFTDOWN */ {136, 152, 136, 96, 112, 100, 136, 148, 156, 136},
+            /* to DX_RIGHTUP */ {144, 144, 128, 104, 120, 132, 140, 144, 124, 144},
+            /* to DX_RIGHTDOWN */ {152, 152, 136, 104, 120, 132, 140, 108, 152, 152},
+    };
+    Character c(1);
+    for (int to = DX_RIGHT; to <= DX_RIGHTDOWN; to++) {
+        for (int now = 0; now <= 9; now++) {
+            CAPTURE(to);
+            CAPTURE(now);
+            c->dir = (unsigned char)now;
+            c->status = 0;
+            c->cerrno = ERR_FAILED;
+            c.act_turn_step(to);
+            CHECK(v(c->status) == expect[to][now]);
+            CHECK(v(c->cerrno) == ERR_NONE);
+        }
+    }
+}

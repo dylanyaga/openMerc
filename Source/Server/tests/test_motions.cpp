@@ -1,9 +1,9 @@
 /*
  * The animation (act.cpp's motions[]): when a motion's last frame is
  * done, the character shows an idle frame for its facing (or whatever it
- * starts next), never the motion's restart frame: think() puts the idle
- * frame in before anything else can read the status, so the restart
- * value never reaches a client.
+ * starts next): think() puts the idle frame in before anything else can
+ * read the status. (Motions once had a restart frame, written there first;
+ * it never reached a client and is gone.)
  */
 #include "testutil.h"
 
@@ -12,7 +12,7 @@
 #include "game/actions/action.h"
 #include "characterize.h"
 
-TEST_CASE("motions: after a motion's last frame the status is the idle frame, never the restart")
+TEST_CASE("motions: after a motion's last frame the status is the idle frame")
 {
     OpenWorld w;
     srandom(1);

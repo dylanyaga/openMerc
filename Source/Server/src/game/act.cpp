@@ -409,11 +409,11 @@ void Character::reset_status() const
    idle (by direction, every tick); every other frame belongs to one
    Motion (walking, turning, a misc action such as an attack, by
    direction): on each tick speedo() allows, the character moves to the
-   next frame; on the last one it goes back to the restart frame, the
+   next frame; on the last one the
    motion ends (a step onto the next tile, the new facing, or
    finish_misc()) and it thinks of what to do next. */
 struct Motion {
-    short first, last, restart;                 /* its frames */
+    short first, last;                          /* its frames */
     void (*end)(Character cn, const Motion &m); /* at the last frame */
     signed char dx, dy;                         /* walking: the step */
     unsigned char dir;                          /* turning: the new facing (DX_) */
@@ -434,35 +434,34 @@ static void end_misc(Character cn, const Motion &)
 }
 
 static constexpr Motion motions[] = {
-        {16, 23, 16, end_walk, 0, -1, 0},        /* walk up */
-        {24, 31, 24, end_walk, 0, 1, 0},         /* walk down */
-        {32, 39, 32, end_walk, -1, 0, 0},        /* walk left */
-        {40, 47, 40, end_walk, 1, 0, 0},         /* walk right */
-        {48, 59, 48, end_walk, -1, -1, 0},       /* walk left-up */
-        {60, 71, 60, end_walk, -1, 1, 0},        /* walk left-down */
-        {72, 83, 72, end_walk, 1, -1, 0},        /* walk right-up */
-        {84, 95, 84, end_walk, 1, 1, 0},         /* walk right-down */
-        {96, 99, 96, end_turn, 0, 0, DX_LEFTUP}, /* a turn, ending facing left-up */
-        /* (legacy: restarts at 96, the first frame of another turn) */
-        {100, 103, 96, end_turn, 0, 0, DX_LEFT},       /* a turn, ending facing left */
-        {104, 107, 104, end_turn, 0, 0, DX_RIGHTUP},   /* a turn, ending facing right-up */
-        {108, 111, 108, end_turn, 0, 0, DX_RIGHT},     /* a turn, ending facing right */
-        {112, 115, 112, end_turn, 0, 0, DX_LEFTDOWN},  /* a turn, ending facing left-down */
-        {116, 119, 116, end_turn, 0, 0, DX_LEFT},      /* a turn, ending facing left */
-        {120, 123, 120, end_turn, 0, 0, DX_RIGHTDOWN}, /* a turn, ending facing right-down */
-        {124, 127, 124, end_turn, 0, 0, DX_RIGHT},     /* a turn, ending facing right */
-        {128, 131, 128, end_turn, 0, 0, DX_LEFTUP},    /* a turn, ending facing left-up */
-        {132, 135, 132, end_turn, 0, 0, DX_UP},        /* a turn, ending facing up */
-        {136, 139, 136, end_turn, 0, 0, DX_LEFTDOWN},  /* a turn, ending facing left-down */
-        {140, 143, 140, end_turn, 0, 0, DX_DOWN},      /* a turn, ending facing down */
-        {144, 147, 144, end_turn, 0, 0, DX_RIGHTUP},   /* a turn, ending facing right-up */
-        {148, 151, 148, end_turn, 0, 0, DX_UP},        /* a turn, ending facing up */
-        {152, 155, 152, end_turn, 0, 0, DX_RIGHTDOWN}, /* a turn, ending facing right-down */
-        {156, 159, 156, end_turn, 0, 0, DX_DOWN},      /* a turn, ending facing down */
-        {160, 167, 160, end_misc, 0, 0, 0},            /* misc up */
-        {168, 175, 168, end_misc, 0, 0, 0},            /* misc down */
-        {176, 183, 176, end_misc, 0, 0, 0},            /* misc left */
-        {184, 191, 184, end_misc, 0, 0, 0},            /* misc right */
+        {16, 23, end_walk, 0, -1, 0},             /* walk up */
+        {24, 31, end_walk, 0, 1, 0},              /* walk down */
+        {32, 39, end_walk, -1, 0, 0},             /* walk left */
+        {40, 47, end_walk, 1, 0, 0},              /* walk right */
+        {48, 59, end_walk, -1, -1, 0},            /* walk left-up */
+        {60, 71, end_walk, -1, 1, 0},             /* walk left-down */
+        {72, 83, end_walk, 1, -1, 0},             /* walk right-up */
+        {84, 95, end_walk, 1, 1, 0},              /* walk right-down */
+        {96, 99, end_turn, 0, 0, DX_LEFTUP},      /* a turn, ending facing left-up */
+        {100, 103, end_turn, 0, 0, DX_LEFT},      /* a turn, ending facing left */
+        {104, 107, end_turn, 0, 0, DX_RIGHTUP},   /* a turn, ending facing right-up */
+        {108, 111, end_turn, 0, 0, DX_RIGHT},     /* a turn, ending facing right */
+        {112, 115, end_turn, 0, 0, DX_LEFTDOWN},  /* a turn, ending facing left-down */
+        {116, 119, end_turn, 0, 0, DX_LEFT},      /* a turn, ending facing left */
+        {120, 123, end_turn, 0, 0, DX_RIGHTDOWN}, /* a turn, ending facing right-down */
+        {124, 127, end_turn, 0, 0, DX_RIGHT},     /* a turn, ending facing right */
+        {128, 131, end_turn, 0, 0, DX_LEFTUP},    /* a turn, ending facing left-up */
+        {132, 135, end_turn, 0, 0, DX_UP},        /* a turn, ending facing up */
+        {136, 139, end_turn, 0, 0, DX_LEFTDOWN},  /* a turn, ending facing left-down */
+        {140, 143, end_turn, 0, 0, DX_DOWN},      /* a turn, ending facing down */
+        {144, 147, end_turn, 0, 0, DX_RIGHTUP},   /* a turn, ending facing right-up */
+        {148, 151, end_turn, 0, 0, DX_UP},        /* a turn, ending facing up */
+        {152, 155, end_turn, 0, 0, DX_RIGHTDOWN}, /* a turn, ending facing right-down */
+        {156, 159, end_turn, 0, 0, DX_DOWN},      /* a turn, ending facing down */
+        {160, 167, end_misc, 0, 0, 0},            /* misc up */
+        {168, 175, end_misc, 0, 0, 0},            /* misc down */
+        {176, 183, end_misc, 0, 0, 0},            /* misc left */
+        {184, 191, end_misc, 0, 0, 0},            /* misc right */
 };
 
 /* the frames there are: idle 0-7, the motions 16-191 */
@@ -526,7 +525,6 @@ void Character::act() const
         cn->status++;
         return;
     }
-    cn->status = m->restart;
     m->end(cn, *m);
     think(cn);
 }

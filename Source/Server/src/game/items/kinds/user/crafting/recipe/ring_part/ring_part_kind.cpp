@@ -88,7 +88,7 @@ int RingPartKind::result(Character c, Item it, Item gem) const
             break; // big saphire
         case IT_HUGE_RUBY:
         case IT_HUGE_EMERALD:
-        case IT_SIGN_CASTLEWAY:
+        case IT_HUGE_SAPPHIRE:
             c.log(0, "This stone is too powerful for a silver ring.\n");
         default:
             return 0;

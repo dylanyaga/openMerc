@@ -861,7 +861,7 @@ TEST_CASE("characterize: item kinds' use: drivers 8-14")
 
 TEST_CASE("characterize: item kinds' use: drivers 15-30")
 {
-    CHECK(uses(15, 30, 8, 12, 10) == 15297894679274522986ULL);
+    CHECK(uses(15, 30, 8, 12, 10) == 10290810714630479818ULL);
 }
 
 TEST_CASE("characterize: item kinds' use: drivers 31-45")

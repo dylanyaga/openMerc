@@ -313,7 +313,7 @@
 #define IT_GOLDEN_HUGE_RUBY_RING       490 /* Golden Huge Ruby Ring */
 #define IT_GOLDEN_HUGE_EMERALD_RING    491 /* Golden Huge Emerald Ring */
 #define IT_GOLDEN_HUGE_SAPPHIRE_RING   492 /* Golden Huge Sapphire Ring */
-#define IT_SIGN_CASTLEWAY              499 /* Sign (Castle Way): a silver ring refuses it like the huge stones (likely meant 489) */
+#define IT_SIGN_CASTLEWAY              499 /* Sign (Castle Way) */
 
 /* amulet parts (titem.dat): two join into one, the last into the Amulet of the Sun */
 #define IT_AMULETPART1  471 /* Part of an Amulet (one of three) */

@@ -22,6 +22,9 @@
 * Ring parts, amulet parts and soulstones now have to be in your backpack to be used, like
   every other crafting item ("Too difficult to do on the ground."). Before, using one
   lying on the ground worked and put the result in your backpack.
+* Putting a Huge Sapphire on a silver ring now tells you "This stone is too powerful for a
+  silver ring.", as the huge ruby and emerald always did. It used to do nothing without a
+  word.
 * Evil NPCs looting graves hold their two-handed weapons properly: one that picks up a
   two-handed weapon better than its sword puts its torch away too, and one already holding
   a two-handed weapon leaves torches in the grave.

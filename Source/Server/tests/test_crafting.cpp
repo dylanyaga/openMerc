@@ -243,7 +243,7 @@ TEST_CASE("crafting: ring parts and gems, every pair")
 {
     Crafting k;
     k.all(IDR_RINGPART);
-    CHECK(k.d.h == 1783399216878521477ULL);
+    CHECK(k.d.h == 4260942029606462373ULL);
 }
 
 TEST_CASE("crafting: amulet parts, every pair")
@@ -773,5 +773,30 @@ TEST_CASE("crafting: money in the hand counts as an empty hand")
             CHECK(said == std::string(says));
             c.citem = 0;
         }
+    }
+}
+
+TEST_CASE("crafting: a silver ring refuses every huge stone, saying so")
+{
+    Crafting k;
+    struct character &c = world.chars[litan];
+    for (int gem : {IT_HUGE_RUBY, IT_HUGE_EMERALD, IT_HUGE_SAPPHIRE}) {
+        INFO("gem ", gem);
+        k.clear();
+        Item ring = Crafting::make(IT_SILVER_RING);
+        ring->carried = litan;
+        c.item[0] = ring.nr();
+        Item held = Crafting::make(gem);
+        held->carried = litan;
+        c.citem = held.nr();
+        k.ear.text();
+        CHECK(item_kind(ring->driver).use(Character(litan), ring) == 0);
+        std::string said = k.ear.text();
+        said.erase(std::remove(said.begin(), said.end(), '\0'), said.end());
+        CHECK(said == "This stone is too powerful for a silver ring.\n");
+        CHECK(ring.used());
+        CHECK(int(ring->temp) == IT_SILVER_RING);
+        CHECK(held.used());
+        CHECK(int(c.citem) == held.nr());
     }
 }

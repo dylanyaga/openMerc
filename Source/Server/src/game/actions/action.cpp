@@ -49,7 +49,7 @@ const Action *action_by_code(int code)
     return code >= 0 && code < (int)ARRAYSIZE(actions) ? actions[code] : nullptr;
 }
 
-/* start misc action <what> (status2, see finish_misc) towards the tile in
+/* start misc action <what> (status2, see MiscMotion::end) towards the tile in
    front: the four straight facings only, not off the map. Facing right,
    the edge is checked with y against MAPX, as it always was. */
 void Action::start_toward_front(Character cn, int what)

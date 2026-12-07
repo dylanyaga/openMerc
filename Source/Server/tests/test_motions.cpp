@@ -1,5 +1,5 @@
 /*
- * The animation (act.cpp's motions[]): when a motion's last frame is
+ * The animation motions (game/motions/motion.h): when a motion's last frame is
  * done, the character shows an idle frame for its facing (or whatever it
  * starts next): think() puts the idle frame in before anything else can
  * read the status. (Motions once had a restart frame, written there first;

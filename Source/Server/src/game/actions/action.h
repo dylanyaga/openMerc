@@ -5,9 +5,9 @@
  * (the stored numbers below never change: they are in the records).
  *
  * start() begins it (Character::act_give() and the like call it): the
- * misc animation (status 160-191, act.cpp's motions) towards the tile in
+ * misc animation (status 160-191, game/motions/misc/) towards the tile in
  * front, status2 = its code; cerrno says when it couldn't. finish() is
- * what happens at the animation's last frame (act.cpp calls it). follow()
+ * what happens at the animation's last frame (MiscMotion::end() calls it). follow()
  * is the NPC order for it (misc_action DR_*; its ActionOrder in
  * game/npc/orders/action/ calls it).
  *

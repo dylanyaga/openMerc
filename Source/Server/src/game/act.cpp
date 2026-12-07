@@ -17,10 +17,10 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <array>
-
 #include "core/server.h"
 #include "game/actions/action.h"
+#include "game/motions/motion.h"
+#include "game/motions/walk/walk_motion.h"
 #include "core/helper.h"
 #include "storage/storage.h"
 #include "game/npc/driver.h"
@@ -29,25 +29,6 @@
 #include "game/skills/skill_driver.h"
 
 namespace {
-
-/* a direction: its step, and the status its walk starts with (8 steps
-   straight, 12 diagonal) */
-struct Way {
-    int dir, dx, dy, walk;
-};
-constexpr Way WAYS[] = {{DX_UP, 0, -1, 16},      {DX_DOWN, 0, 1, 24},     {DX_LEFT, -1, 0, 32},
-                        {DX_RIGHT, 1, 0, 40},    {DX_LEFTUP, -1, -1, 48}, {DX_LEFTDOWN, -1, 1, 60},
-                        {DX_RIGHTUP, 1, -1, 72}, {DX_RIGHTDOWN, 1, 1, 84}};
-
-const Way *way(int dir)
-{
-    for (const Way &w : WAYS) {
-        if (w.dir == dir) {
-            return &w;
-        }
-    }
-    return nullptr;
-}
 
 /* turning one step towards a direction, by the way the character faces
    now (DX_RIGHT .. DX_RIGHTDOWN = 1..8): turn via another direction first,
@@ -104,28 +85,6 @@ int speedo(Character cn)
     return SPEED[cn->speed][game().tick_counters.cycle()];
 }
 
-/* the last step of a walk: onto the next tile (was plr_move_up ...) */
-void step(Character cn, int dx, int dy)
-{
-    game().map.remove(cn);
-    cn->frx = cn->x;
-    cn->fry = cn->y;
-    cn->x += dx;
-    cn->y += dy;
-    cn->tox = cn->x;
-    cn->toy = cn->y;
-    game().map.place(cn);
-    cn->cerrno = ERR_SUCCESS;
-}
-
-/* the last step of a turn (was plr_turn_up ...) */
-void face(Character cn, int dir)
-{
-    game().map.notice_see(cn);
-    cn->dir = dir;
-    cn->cerrno = ERR_SUCCESS;
-}
-
 /* tile m as the character's next tile, if it can enter it (was plr_set_target) */
 bool reserve(Tile m, Character cn)
 {
@@ -170,21 +129,6 @@ bool Tile::can_enter() const
     return true;
 }
 
-// -------------------------------------------------------------------
-// the misc actions' ends (game/action.h): finish() runs at the last
-// frame of the misc animation, chosen by status2 (finish_misc)
-// -------------------------------------------------------------------
-
-static void finish_misc(Character cn)
-{
-    if (const Action *a = action_by_code(cn->status2)) {
-        a->finish(cn);
-    } else {
-        xlog("plr_misc (act.cpp): unknown status2 %d for char %d", cn->status2, cn.nr());
-        cn->cerrno = ERR_FAILED;
-    }
-}
-
 // -------------------
 // interface functions
 // -------------------
@@ -192,7 +136,7 @@ static void finish_misc(Character cn)
 void Character::act_move(int dir) const
 {
     Character cn = *this;
-    const Way *w = way(dir);
+    const WalkMotion *w = walk_motion(dir);
 
     cn->cerrno = ERR_NONE;
 
@@ -200,11 +144,11 @@ void Character::act_move(int dir) const
         cn->cerrno = ERR_FAILED;
         return;
     }
-    if ((w->dx < 0 && cn->x < 1) || (w->dx > 0 && cn->x >= MAPX - 2)) {
+    if ((w->dx() < 0 && cn->x < 1) || (w->dx() > 0 && cn->x >= MAPX - 2)) {
         cn->cerrno = ERR_FAILED;
         return;
     }
-    if ((w->dy < 0 && cn->y < 1) || (w->dy > 0 && cn->y >= MAPY - 2)) {
+    if ((w->dy() < 0 && cn->y < 1) || (w->dy() > 0 && cn->y >= MAPY - 2)) {
         cn->cerrno = ERR_FAILED;
         return;
     }
@@ -219,25 +163,25 @@ void Character::act_move(int dir) const
     }
 
     int m = XY2M(cn->x, cn->y);
-    if (w->dx && w->dy) { /* a diagonal step needs both tiles beside it free */
-        if (!Tile(m + w->dy * MAPX).can_enter()) {
+    if (w->dx() && w->dy()) { /* a diagonal step needs both tiles beside it free */
+        if (!Tile(m + w->dy() * MAPX).can_enter()) {
             cn->cerrno = ERR_FAILED;
             return;
         }
-        if (!Tile(m + w->dx).can_enter()) {
+        if (!Tile(m + w->dx()).can_enter()) {
             cn->cerrno = ERR_FAILED;
             return;
         }
     }
-    if (!reserve(Tile(m + w->dx + w->dy * MAPX), cn)) {
+    if (!reserve(Tile(m + w->dx() + w->dy() * MAPX), cn)) {
         cn->cerrno = ERR_FAILED;
         return;
     }
 
-    cn->status = w->walk;
+    cn->status = w->first();
 
-    cn->tox = cn->x + w->dx;
-    cn->toy = cn->y + w->dy;
+    cn->tox = cn->x + w->dx();
+    cn->toy = cn->y + w->dy();
 }
 
 void Character::act_turn_step(int dir) const
@@ -405,79 +349,6 @@ void Character::reset_status() const
     }
 }
 
-/* the animations: a character's status is the frame it shows. 0-7 is
-   idle (by direction, every tick); every other frame belongs to one
-   Motion (walking, turning, a misc action such as an attack, by
-   direction): on each tick speedo() allows, the character moves to the
-   next frame; on the last one the
-   motion ends (a step onto the next tile, the new facing, or
-   finish_misc()) and it thinks of what to do next. */
-struct Motion {
-    short first, last;                          /* its frames */
-    void (*end)(Character cn, const Motion &m); /* at the last frame */
-    signed char dx, dy;                         /* walking: the step */
-    unsigned char dir;                          /* turning: the new facing (DX_) */
-};
-
-static void end_walk(Character cn, const Motion &m)
-{
-    step(cn, m.dx, m.dy);
-}
-static void end_turn(Character cn, const Motion &m)
-{
-    face(cn, m.dir);
-}
-static void finish_misc(Character cn);
-static void end_misc(Character cn, const Motion &)
-{
-    finish_misc(cn);
-}
-
-static constexpr Motion motions[] = {
-        {16, 23, end_walk, 0, -1, 0},             /* walk up */
-        {24, 31, end_walk, 0, 1, 0},              /* walk down */
-        {32, 39, end_walk, -1, 0, 0},             /* walk left */
-        {40, 47, end_walk, 1, 0, 0},              /* walk right */
-        {48, 59, end_walk, -1, -1, 0},            /* walk left-up */
-        {60, 71, end_walk, -1, 1, 0},             /* walk left-down */
-        {72, 83, end_walk, 1, -1, 0},             /* walk right-up */
-        {84, 95, end_walk, 1, 1, 0},              /* walk right-down */
-        {96, 99, end_turn, 0, 0, DX_LEFTUP},      /* a turn, ending facing left-up */
-        {100, 103, end_turn, 0, 0, DX_LEFT},      /* a turn, ending facing left */
-        {104, 107, end_turn, 0, 0, DX_RIGHTUP},   /* a turn, ending facing right-up */
-        {108, 111, end_turn, 0, 0, DX_RIGHT},     /* a turn, ending facing right */
-        {112, 115, end_turn, 0, 0, DX_LEFTDOWN},  /* a turn, ending facing left-down */
-        {116, 119, end_turn, 0, 0, DX_LEFT},      /* a turn, ending facing left */
-        {120, 123, end_turn, 0, 0, DX_RIGHTDOWN}, /* a turn, ending facing right-down */
-        {124, 127, end_turn, 0, 0, DX_RIGHT},     /* a turn, ending facing right */
-        {128, 131, end_turn, 0, 0, DX_LEFTUP},    /* a turn, ending facing left-up */
-        {132, 135, end_turn, 0, 0, DX_UP},        /* a turn, ending facing up */
-        {136, 139, end_turn, 0, 0, DX_LEFTDOWN},  /* a turn, ending facing left-down */
-        {140, 143, end_turn, 0, 0, DX_DOWN},      /* a turn, ending facing down */
-        {144, 147, end_turn, 0, 0, DX_RIGHTUP},   /* a turn, ending facing right-up */
-        {148, 151, end_turn, 0, 0, DX_UP},        /* a turn, ending facing up */
-        {152, 155, end_turn, 0, 0, DX_RIGHTDOWN}, /* a turn, ending facing right-down */
-        {156, 159, end_turn, 0, 0, DX_DOWN},      /* a turn, ending facing down */
-        {160, 167, end_misc, 0, 0, 0},            /* misc up */
-        {168, 175, end_misc, 0, 0, 0},            /* misc down */
-        {176, 183, end_misc, 0, 0, 0},            /* misc left */
-        {184, 191, end_misc, 0, 0, 0},            /* misc right */
-};
-
-/* the frames there are: idle 0-7, the motions 16-191 */
-static constexpr int MAXFRAME = 192;
-
-/* the Motion of each frame (nullptr: idle or none) */
-static constexpr auto motion_at = [] {
-    std::array<const Motion *, MAXFRAME> at{};
-    for (const Motion &m : motions) {
-        for (int f = m.first; f <= m.last; f++) {
-            at[f] = &m;
-        }
-    }
-    return at;
-}();
-
 /* the character decides what to do next (its driver), with the idle
    status in case it does nothing (was plr_doact) */
 static void think(Character cn)
@@ -512,7 +383,7 @@ void Character::act() const
         think(cn);
         return;
     }
-    const Motion *m = cn->status >= 0 && cn->status < MAXFRAME ? motion_at[cn->status] : nullptr;
+    const Motion *m = motion_at(cn->status);
     if (!m) {
         xlog("plr_act (act.cpp): Unknown character status %d for char %d", cn->status, cn.nr());
         cn->status = 0;
@@ -521,10 +392,10 @@ void Character::act() const
     if (!speedo(cn)) {
         return;
     }
-    if (cn->status != m->last) {
+    if (cn->status != m->last()) {
         cn->status++;
         return;
     }
-    m->end(cn, *m);
+    m->end(cn);
     think(cn);
 }

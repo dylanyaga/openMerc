@@ -18,6 +18,7 @@
 
 class Character;
 class WalkMotion;
+class TurnMotion;
 
 class Motion {
   public:
@@ -46,5 +47,9 @@ const Motion *motion_at(int frame);
 
 /* the walk in direction dir (DX_); nullptr for no direction */
 const WalkMotion *walk_motion(int dir);
+
+/* the turn from one facing to the one beside it; nullptr if they are not
+   one eighth apart */
+const TurnMotion *turn_motion(int from, int to);
 
 #endif

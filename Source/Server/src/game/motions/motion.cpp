@@ -20,23 +20,24 @@ constexpr WalkMotion walk_leftdown(60, 71, DX_LEFTDOWN, -1, 1);
 constexpr WalkMotion walk_rightup(72, 83, DX_RIGHTUP, 1, -1);
 constexpr WalkMotion walk_rightdown(84, 95, DX_RIGHTDOWN, 1, 1);
 
-/* each ends facing its direction; turns come in pairs (from either side) */
-constexpr TurnMotion turn_96(96, 99, DX_LEFTUP);
-constexpr TurnMotion turn_100(100, 103, DX_LEFT);
-constexpr TurnMotion turn_104(104, 107, DX_RIGHTUP);
-constexpr TurnMotion turn_108(108, 111, DX_RIGHT);
-constexpr TurnMotion turn_112(112, 115, DX_LEFTDOWN);
-constexpr TurnMotion turn_116(116, 119, DX_LEFT);
-constexpr TurnMotion turn_120(120, 123, DX_RIGHTDOWN);
-constexpr TurnMotion turn_124(124, 127, DX_RIGHT);
-constexpr TurnMotion turn_128(128, 131, DX_LEFTUP);
-constexpr TurnMotion turn_132(132, 135, DX_UP);
-constexpr TurnMotion turn_136(136, 139, DX_LEFTDOWN);
-constexpr TurnMotion turn_140(140, 143, DX_DOWN);
-constexpr TurnMotion turn_144(144, 147, DX_RIGHTUP);
-constexpr TurnMotion turn_148(148, 151, DX_UP);
-constexpr TurnMotion turn_152(152, 155, DX_RIGHTDOWN);
-constexpr TurnMotion turn_156(156, 159, DX_DOWN);
+/* one eighth of a turn: its frames, the facing it starts from and the
+   one it ends in */
+constexpr TurnMotion turn_rightup_to_right(108, 111, DX_RIGHTUP, DX_RIGHT);
+constexpr TurnMotion turn_rightdown_to_right(124, 127, DX_RIGHTDOWN, DX_RIGHT);
+constexpr TurnMotion turn_leftup_to_left(100, 103, DX_LEFTUP, DX_LEFT);
+constexpr TurnMotion turn_leftdown_to_left(116, 119, DX_LEFTDOWN, DX_LEFT);
+constexpr TurnMotion turn_leftup_to_up(132, 135, DX_LEFTUP, DX_UP);
+constexpr TurnMotion turn_rightup_to_up(148, 151, DX_RIGHTUP, DX_UP);
+constexpr TurnMotion turn_leftdown_to_down(140, 143, DX_LEFTDOWN, DX_DOWN);
+constexpr TurnMotion turn_rightdown_to_down(156, 159, DX_RIGHTDOWN, DX_DOWN);
+constexpr TurnMotion turn_left_to_leftup(128, 131, DX_LEFT, DX_LEFTUP);
+constexpr TurnMotion turn_up_to_leftup(96, 99, DX_UP, DX_LEFTUP);
+constexpr TurnMotion turn_left_to_leftdown(136, 139, DX_LEFT, DX_LEFTDOWN);
+constexpr TurnMotion turn_down_to_leftdown(112, 115, DX_DOWN, DX_LEFTDOWN);
+constexpr TurnMotion turn_right_to_rightup(144, 147, DX_RIGHT, DX_RIGHTUP);
+constexpr TurnMotion turn_up_to_rightup(104, 107, DX_UP, DX_RIGHTUP);
+constexpr TurnMotion turn_right_to_rightdown(152, 155, DX_RIGHT, DX_RIGHTDOWN);
+constexpr TurnMotion turn_down_to_rightdown(120, 123, DX_DOWN, DX_RIGHTDOWN);
 
 constexpr MiscMotion misc_up(160, 167);
 constexpr MiscMotion misc_down(168, 175);
@@ -46,11 +47,40 @@ constexpr MiscMotion misc_right(184, 191);
 constexpr const WalkMotion *walks[] = {&walk_up,     &walk_down,     &walk_left,    &walk_right,
                                        &walk_leftup, &walk_leftdown, &walk_rightup, &walk_rightdown};
 
-constexpr const Motion *motions[] = {
-        &walk_up,        &walk_down, &walk_left, &walk_right, &walk_leftup, &walk_leftdown, &walk_rightup,
-        &walk_rightdown, &turn_96,   &turn_100,  &turn_104,   &turn_108,    &turn_112,      &turn_116,
-        &turn_120,       &turn_124,  &turn_128,  &turn_132,   &turn_136,    &turn_140,      &turn_144,
-        &turn_148,       &turn_152,  &turn_156,  &misc_up,    &misc_down,   &misc_left,     &misc_right};
+constexpr const TurnMotion *turns[] = {
+        &turn_rightup_to_right, &turn_rightdown_to_right, &turn_leftup_to_left,     &turn_leftdown_to_left,
+        &turn_leftup_to_up,     &turn_rightup_to_up,      &turn_leftdown_to_down,   &turn_rightdown_to_down,
+        &turn_left_to_leftup,   &turn_up_to_leftup,       &turn_left_to_leftdown,   &turn_down_to_leftdown,
+        &turn_right_to_rightup, &turn_up_to_rightup,      &turn_right_to_rightdown, &turn_down_to_rightdown};
+
+constexpr const Motion *motions[] = {&walk_up,
+                                     &walk_down,
+                                     &walk_left,
+                                     &walk_right,
+                                     &walk_leftup,
+                                     &walk_leftdown,
+                                     &walk_rightup,
+                                     &walk_rightdown,
+                                     &turn_rightup_to_right,
+                                     &turn_rightdown_to_right,
+                                     &turn_leftup_to_left,
+                                     &turn_leftdown_to_left,
+                                     &turn_leftup_to_up,
+                                     &turn_rightup_to_up,
+                                     &turn_leftdown_to_down,
+                                     &turn_rightdown_to_down,
+                                     &turn_left_to_leftup,
+                                     &turn_up_to_leftup,
+                                     &turn_left_to_leftdown,
+                                     &turn_down_to_leftdown,
+                                     &turn_right_to_rightup,
+                                     &turn_up_to_rightup,
+                                     &turn_right_to_rightdown,
+                                     &turn_down_to_rightdown,
+                                     &misc_up,
+                                     &misc_down,
+                                     &misc_left,
+                                     &misc_right};
 
 /* the frames there are: idle 0-7, the motions 16-191 */
 constexpr int MAXFRAME = 192;
@@ -78,6 +108,16 @@ const WalkMotion *walk_motion(int dir)
     for (const WalkMotion *w : walks) {
         if (w->dir() == dir) {
             return w;
+        }
+    }
+    return nullptr;
+}
+
+const TurnMotion *turn_motion(int from, int to)
+{
+    for (const TurnMotion *t : turns) {
+        if (t->from() == from && t->to() == to) {
+            return t;
         }
     }
     return nullptr;

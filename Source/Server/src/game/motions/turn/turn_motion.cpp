@@ -9,6 +9,6 @@
 void TurnMotion::end(Character c) const
 {
     game().map.notice_see(c);
-    c->dir = dir_;
+    c->dir = to_;
     c->cerrno = ERR_SUCCESS;
 }

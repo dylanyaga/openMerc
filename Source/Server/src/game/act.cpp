@@ -21,6 +21,7 @@
 #include "game/actions/action.h"
 #include "game/motions/motion.h"
 #include "game/motions/walk/walk_motion.h"
+#include "game/motions/turn/turn_motion.h"
 #include "core/helper.h"
 #include "storage/storage.h"
 #include "game/npc/driver.h"
@@ -30,30 +31,48 @@
 
 namespace {
 
-/* turning one step towards a direction, by the way the character faces
-   now (DX_RIGHT .. DX_RIGHTDOWN = 1..8): turn via another direction first,
-   or the status of the last eighth of a turn; any other facing gets the
-   row's last status */
-struct TurnStep {
-    int via, status;
-};
-struct TurnRow {
-    TurnStep from[8];
-    int other;
-};
+/* the eight facings in order round the compass, counter-clockwise */
+constexpr int COMPASS[8] = {DX_RIGHT, DX_RIGHTUP, DX_UP, DX_LEFTUP, DX_LEFT, DX_LEFTDOWN, DX_DOWN, DX_RIGHTDOWN};
+
+/* turning around to a facing (from its opposite) goes this way first:
+   the straight facings counter-clockwise, the diagonals through up or down */
 /* clang-format off */
-constexpr TurnRow TURNS[9] = {
-    /* (none)          */ {{}, 0},
-    /* to DX_RIGHT     */ {{{0, 124}, {DX_LEFTDOWN, 0}, {DX_RIGHTUP, 0}, {DX_RIGHTDOWN, 0}, {DX_UP, 0}, {DX_DOWN, 0}, {0, 108}, {0, 124}}, 124},
-    /* to DX_LEFT      */ {{{DX_RIGHTUP, 0}, {0, 116}, {DX_LEFTUP, 0}, {DX_LEFTDOWN, 0}, {0, 100}, {0, 116}, {DX_UP, 0}, {DX_DOWN, 0}}, 116},
-    /* to DX_UP        */ {{{DX_RIGHTUP, 0}, {DX_LEFTUP, 0}, {0, 148}, {DX_RIGHTDOWN, 0}, {0, 132}, {DX_LEFT, 0}, {0, 148}, {DX_RIGHT, 0}}, 148},
-    /* to DX_DOWN      */ {{{DX_RIGHTDOWN, 0}, {DX_LEFTDOWN, 0}, {DX_LEFTUP, 0}, {0, 156}, {DX_LEFT, 0}, {0, 140}, {DX_RIGHT, 0}, {0, 156}}, 156},
-    /* to DX_LEFTUP    */ {{{DX_RIGHTUP, 0}, {0, 128}, {0, 96}, {DX_LEFTDOWN, 0}, {0, 128}, {DX_LEFT, 0}, {DX_UP, 0}, {DX_DOWN, 0}}, 128},
-    /* to DX_LEFTDOWN  */ {{{DX_RIGHTDOWN, 0}, {0, 136}, {DX_LEFTUP, 0}, {0, 112}, {DX_LEFT, 0}, {0, 136}, {DX_UP, 0}, {DX_DOWN, 0}}, 136},
-    /* to DX_RIGHTUP   */ {{{0, 144}, {DX_LEFTUP, 0}, {0, 104}, {DX_RIGHTDOWN, 0}, {DX_UP, 0}, {DX_DOWN, 0}, {0, 144}, {DX_RIGHT, 0}}, 144},
-    /* to DX_RIGHTDOWN */ {{{0, 152}, {DX_LEFTDOWN, 0}, {DX_RIGHTUP, 0}, {0, 120}, {DX_UP, 0}, {DX_DOWN, 0}, {DX_RIGHT, 0}, {0, 152}}, 152},
-};
+constexpr int ABOUT_TURN_VIA[9] = {
+    /* (none) */ 0,
+    /* to DX_RIGHT */ DX_LEFTDOWN,  /* to DX_LEFT */ DX_RIGHTUP,
+    /* to DX_UP */ DX_RIGHTDOWN,    /* to DX_DOWN */ DX_LEFTUP,
+    /* to DX_LEFTUP */ DX_DOWN,     /* to DX_LEFTDOWN */ DX_UP,
+    /* to DX_RIGHTUP */ DX_DOWN,    /* to DX_RIGHTDOWN */ DX_UP};
+
+/* legacy: a character facing no real direction, or the target already,
+   turns as if it faced this */
+constexpr int ODD_FACING_TURNS_FROM[9] = {
+    /* (none) */ 0,
+    /* to DX_RIGHT */ DX_RIGHTDOWN, /* to DX_LEFT */ DX_LEFTDOWN,
+    /* to DX_UP */ DX_RIGHTUP,      /* to DX_DOWN */ DX_RIGHTDOWN,
+    /* to DX_LEFTUP */ DX_LEFT,     /* to DX_LEFTDOWN */ DX_LEFT,
+    /* to DX_RIGHTUP */ DX_RIGHT,   /* to DX_RIGHTDOWN */ DX_RIGHT};
 /* clang-format on */
+
+int compass_index(int dir)
+{
+    for (int i = 0; i < 8; i++) {
+        if (COMPASS[i] == dir) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+/* the facing one eighth from now towards to, the shorter way round */
+int one_eighth_toward(int now, int to)
+{
+    int i = compass_index(now), steps = (compass_index(to) - i + 8) % 8;
+    if (steps == 4) {
+        return ABOUT_TURN_VIA[to];
+    }
+    return COMPASS[(i + (steps < 4 ? 1 : 7)) % 8];
+}
 
 /* by speed (0 fastest) and tick cycle: whether the action moves on a step */
 constexpr unsigned char SPEED[20][20] = {
@@ -186,18 +205,17 @@ void Character::act_move(int dir) const
 
 void Character::act_turn_step(int dir) const
 {
-    Character cn = *this;
-    const TurnRow &row = TURNS[dir];
+    Character c = *this;
+    c->cerrno = ERR_NONE;
 
-    cn->cerrno = ERR_NONE;
-
-    int now = cn->dir;
-    if (now >= DX_RIGHT && now <= DX_RIGHTDOWN && row.from[now - 1].via) {
-        cn.act_turn_step(row.from[now - 1].via);
-    } else if (now >= DX_RIGHT && now <= DX_RIGHTDOWN) {
-        cn->status = row.from[now - 1].status;
+    int now = c->dir;
+    if (now < DX_RIGHT || now > DX_RIGHTDOWN || now == dir) {
+        now = ODD_FACING_TURNS_FROM[dir];
+    }
+    if (const TurnMotion *t = turn_motion(now, dir)) {
+        c->status = t->first(); /* one eighth away: turn */
     } else {
-        cn->status = row.other; // any insane facing
+        c.act_turn_step(one_eighth_toward(now, dir)); /* first turn part of the way */
     }
 }
 

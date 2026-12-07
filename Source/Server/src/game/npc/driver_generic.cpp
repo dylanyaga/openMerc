@@ -11,6 +11,7 @@
 #include "app/game.h"
 #include "game/npc/driver.h"
 #include "game/npc/brains/npc_brain.h"
+#include "game/npc/orders/order.h"
 #include "app/game_log.h"
 
 int Character::follow_step(Character co) const
@@ -176,23 +177,6 @@ static void drv_moveto(Character c, int x, int y)
     }
 }
 
-static void drv_turnto(Character c, int x, int y)
-{
-    int dir;
-
-    dir = drv_dcoor2dir(x - c->x, y - c->y);
-    if (dir == c->dir) {
-        c->misc_action = DR_IDLE;
-        c->last_action = ERR_SUCCESS;
-    } else {
-        if (dir != -1) {
-            c.act_turn(dir);
-        } else {
-            c->last_action = ERR_FAILED;
-        }
-    }
-}
-
 static void drv_use(Character c, int nr)
 {
     int in;
@@ -250,62 +234,9 @@ static void drv_skill(Character c)
 }
 
 /* start the next action from the character's orders (use, skill, follow,
-   goto, attack, misc); an NPC's brain adds orders first and gets low()
-   when there are none (players and usurped characters: no brain) */
-/* the orders by misc_action code (DR_*), with the profiler task each
-   counts as (0: none, or it times itself) */
-struct Order {
-    int task;
-    void (*follow)(Character c);
-};
-
-static void follow_idle(Character c)
-{
-    unsigned long long prof;
-
-    if (c.has(CF_PLAYER | CF_USURP)) {
-        ;
-    } else {
-        prof = game().profiler.start();
-        if (Npc npc = c.as_npc()) { /* bodies don't act: always one */
-            npc_brain(npc).low(npc);
-        }
-        game().profiler.stop(27, prof);
-    }
-}
-static void follow_turn(Character c)
-{
-    drv_turnto(c, c->misc_target1, c->misc_target2);
-}
-static void follow_nothing(Character)
-{}
-template <int code> static void follow_action(Character c)
-{
-    action_by_code(code)->follow(c);
-}
-
-static const Order orders[] = {
-        /* DR_IDLE */ {0, follow_idle},
-        /* DR_DROP */ {28, follow_action<ACT_DROP>},
-        /* DR_PICKUP */ {29, follow_action<ACT_PICKUP>},
-        /* DR_GIVE */ {30, follow_action<ACT_GIVE>},
-        /* DR_USE */ {31, follow_action<ACT_USE>},
-        /* DR_BOW */ {32, follow_action<ACT_BOW>},
-        /* DR_WAVE */ {33, follow_action<ACT_WAVE>},
-        /* DR_TURN */ {34, follow_turn},
-        /* DR_SINGLEBUILD */ {0, follow_nothing},
-        /* DR_AREABUILD1 */ {0, follow_nothing},
-        /* DR_AREABUILD2 */ {0, follow_nothing},
-};
-static_assert(DR_IDLE == 0 && DR_DROP == 1 && DR_PICKUP == 2 && DR_GIVE == 3 && DR_USE == 4 && DR_BOW == 5 &&
-                      DR_WAVE == 6 && DR_TURN == 7 && DR_SINGLEBUILD == 8 && DR_AREABUILD1 == 9 && DR_AREABUILD2 == 10,
-              "orders[] follows the DR_ codes");
-
-static const Order *order_by_code(int code)
-{
-    return code >= 0 && code < (int)ARRAYSIZE(orders) ? &orders[code] : nullptr;
-}
-
+   goto, attack, then its order by misc_action: game/npc/orders/order.h);
+   an NPC's brain adds orders first and gets low() when there are none
+   (players and usurped characters: no brain) */
 void Character::follow_orders() const
 {
     int cn = nr();
@@ -352,13 +283,7 @@ void Character::follow_orders() const
     }
 
     if (const Order *o = order_by_code(Character(cn)->misc_action)) {
-        if (o->task) {
-            prof = game().profiler.start();
-            o->follow(*this);
-            game().profiler.stop(o->task, prof);
-        } else {
-            o->follow(*this);
-        }
+        o->run(*this);
     } else {
         xlog("player_driver(): unknown misc_action %d", Character(cn)->misc_action);
         Character(cn)->misc_action = DR_IDLE;

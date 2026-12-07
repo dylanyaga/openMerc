@@ -8,8 +8,8 @@
  * misc animation (status 160-191, act.cpp's motions) towards the tile in
  * front, status2 = its code; cerrno says when it couldn't. finish() is
  * what happens at the animation's last frame (act.cpp calls it). follow()
- * is the NPC order for it (misc_action DR_*; npc/driver_generic.cpp's
- * follow_orders() finds it by its order code).
+ * is the NPC order for it (misc_action DR_*; its ActionOrder in
+ * game/npc/orders/action/ calls it).
  *
  * One class per file, each in its own folder inside its parent's (attack/,
  * skill/, misc/, misc/go/drop/, misc/gesture/bow/, ...).

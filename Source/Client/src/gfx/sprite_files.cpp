@@ -1,7 +1,7 @@
 #include "core/compat.h"
 #include <string.h>
 #include "platform/platform.h"
-#include "net/packet.h"
+#include "Common/packet.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <fcntl.h>

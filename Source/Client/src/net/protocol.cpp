@@ -11,7 +11,7 @@ struct z_stream_s zs;
 
 #pragma hdrstop
 #include "core/common.h"
-#include "net/packet.h"
+#include "Common/packet.h"
 #include "core/client.h"
 #include "gfx/render.h"
 //#include "minilzo.h"

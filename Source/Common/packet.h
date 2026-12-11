@@ -7,14 +7,16 @@
  * put_*: the value is truncated to the field's width, as the assignment
  * through a cast did (put_s16/put_s32 write the same bits as put_u16/
  * put_u32; they say that the field is signed). get_*: the unsigned reads
- * return the field zero-extended, the signed ones sign-extended.
+ * return the field zero-extended, the signed ones sign-extended (the
+ * 16-bit ones promote to int in any expression, as the client's old
+ * int-returning helpers did).
  *
- * The client has the same helpers in Source/Client/src/net/packet.h.
+ * Shared by the server and the client.
  */
-#ifndef OPENMERC_PROTOCOL_H
-#define OPENMERC_PROTOCOL_H
+#ifndef OPENMERC_COMMON_PACKET_H
+#define OPENMERC_COMMON_PACKET_H
 
-#include <stdint.h>
+#include <cstdint>
 
 static inline void put_u8(void *p, uint8_t v)
 {

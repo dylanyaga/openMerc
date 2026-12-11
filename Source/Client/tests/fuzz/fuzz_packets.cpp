@@ -26,7 +26,7 @@
 #include "core/common.h"
 #include "core/client.h"
 #include "gfx/render.h"
-#include "net/packet.h"
+#include "Common/packet.h"
 #include "platform/platform.h"
 
 extern char path[];

@@ -18,7 +18,7 @@
 #include "core/data.h"
 #include "core/world.h"
 #include "net/client.h"
-#include "net/protocol.h"
+#include "Common/packet.h"
 #include "core/macros.h"
 #include "core/numbers.h"
 #include "app/game.h" /* game(), game_world(), globals(): what the handles reach */

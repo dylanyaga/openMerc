@@ -3,7 +3,7 @@
 #include "core/common.h"
 #include "core/client.h"
 #include "gfx/render.h"
-#include "net/packet.h"
+#include "Common/packet.h"
 #include "game/layout.h"
 #include "game/purse.h"
 

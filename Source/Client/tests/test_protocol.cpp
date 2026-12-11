@@ -15,7 +15,7 @@
 #include "core/compat.h"
 #include "core/common.h"
 #include "core/client.h"
-#include "net/packet.h"
+#include "Common/packet.h"
 #include "platform/platform.h"
 
 int sv_cmd(unsigned char *buf);

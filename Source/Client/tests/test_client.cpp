@@ -19,7 +19,7 @@
 
 #include "core/compat.h"
 #include "platform/platform.h"
-#include "net/packet.h"
+#include "Common/packet.h"
 #include "core/client.h"
 #include "app/setup_screen.h"
 #include "app/cmdline.h"

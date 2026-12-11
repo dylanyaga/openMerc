@@ -17,7 +17,7 @@
 
 #include "core/server.h"
 #include "game/characters/character_rules.h"
-#include "net/protocol.h"
+#include "Common/packet.h"
 #include "app/game.h"
 
 #include "characterize.h"

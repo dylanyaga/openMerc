@@ -21,7 +21,7 @@
 #include <vector>
 
 #include "core/server.h"
-#include "net/protocol.h"
+#include "Common/packet.h"
 #include "app/game.h"
 #include "app/app.h"
 

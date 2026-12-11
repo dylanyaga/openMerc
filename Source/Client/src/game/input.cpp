@@ -3,7 +3,7 @@
 #include "platform/platform.h"
 #include "platform/keys.h"
 #include "core/common.h"
-#include "net/packet.h"
+#include "Common/packet.h"
 #include "core/client.h"
 #include "gfx/render.h"
 #include "game/layout.h"

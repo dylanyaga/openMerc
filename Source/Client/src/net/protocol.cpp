@@ -541,7 +541,6 @@ static int lastn = 0;
 int sv_setmap(unsigned char *buf, int off)
 {
     int n, p;
-    static int cnt[8] = {0, 0, 0, 0, 0, 0, 0, 0};
 
     DEBUG("SV SETMAP");
 
@@ -567,27 +566,22 @@ int sv_setmap(unsigned char *buf, int off)
     if (buf[1] & 1) {
         client().world.map[n].ba_sprite = get_u16(buf + p);
         p += 2;
-        cnt[0]++;
     }
     if (buf[1] & 2) {
         client().world.map[n].flags = get_u32(buf + p);
         p += 4;
-        cnt[1]++;
     }
     if (buf[1] & 4) {
         client().world.map[n].flags2 = get_u32(buf + p);
         p += 4;
-        cnt[2]++;
     }
     if (buf[1] & 8) {
         client().world.map[n].it_sprite = get_u16(buf + p);
         p += 2;
-        cnt[3]++;
     }
     if (buf[1] & 16) {
         client().world.map[n].it_status = *(unsigned char *)(buf + p);
         p += 1;
-        cnt[4]++;
     }
     if (buf[1] & 32) {
         client().world.map[n].ch_sprite = get_u16(buf + p);
@@ -599,7 +593,6 @@ int sv_setmap(unsigned char *buf, int off)
             client().world.map[n].ch_stat_off = 0;
         }
         p += 1;
-        cnt[5]++;
     }
     if (buf[1] & 64) {
         client().world.map[n].ch_nr = get_u16(buf + p);
@@ -611,12 +604,10 @@ int sv_setmap(unsigned char *buf, int off)
             client().world.map[n].ch_speed = 0;
         }
         p += 1;
-        cnt[6]++;
     }
     if (buf[1] & 128) {
         client().world.map[n].ch_proz = *(unsigned char *)(buf + p);
         p += 1;
-        cnt[7]++;
     }
     return p;
 }
@@ -1217,16 +1208,10 @@ int tick_do(void)
 {
     int len, idx = 0, ret, csize, comp;
     static unsigned char buf[65536];
-    static int ctot = 1, utot = 1, t = 0, td;
-
-    if (!t) {
-        t = time(NULL);
-    }
 
     len = get_u16(tickbuf);
     comp = len & 0x8000;
     len &= 0x7fff;
-    ctot += len;
     if (len > ticksize) {
         return 0;
     }
@@ -1253,13 +1238,6 @@ int tick_do(void)
         if (csize) {
             memcpy(buf, tickbuf + 2, csize);
         }
-    }
-
-    utot += csize;
-
-    td = time(NULL) - t;
-    if (!td) {
-        td = 1;
     }
 
     lastn = -1; // reset sv_setmap

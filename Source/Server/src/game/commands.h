@@ -1,7 +1,7 @@
 /*
  * The # commands: the typed line split into words (CommandArgs), who may
  * use a command (Who, command_allowed) and #help (command_help.cpp). The
- * commands themselves are ChatCommand classes (game/commands/chat_command.h,
+ * commands themselves are ChatCommand values (game/commands/chat_command.h,
  * which says how to add one); Character::command(line) runs one.
  */
 #ifndef OPENMERC_GAME_COMMANDS_H
@@ -41,7 +41,7 @@ enum class Who {
 /* whether a character with these flags may use a command for who */
 bool command_allowed(Who who, unsigned long long flags);
 
-class ChatCommand;
+struct ChatCommand;
 
 /* #help (game/command_help.cpp; topic empty or null: the list) */
 void show_help(Character cn, const char *topic);

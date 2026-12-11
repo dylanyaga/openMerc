@@ -174,7 +174,7 @@ void Character::command(char *ptr) const
     strlower(cmd);
 
     for (const ChatCommand *e : chat_commands()) {
-        if (prefix(cmd, e->name()) && command_allowed(e->who(), rec().flags)) {
+        if (prefix(cmd, e->name) && command_allowed(e->who, rec().flags)) {
             e->run(*this, a);
             return;
         }

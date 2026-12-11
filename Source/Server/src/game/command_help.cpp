@@ -21,16 +21,16 @@ std::string help_line(const ChatCommand &c)
 {
     char head[64], line[128];
 
-    snprintf(head, sizeof(head), "#%s%s%s", c.name(), *c.args() ? " " : "", c.args());
-    snprintf(line, sizeof(line), "%-21s %s", head, c.summary());
+    snprintf(head, sizeof(head), "#%s%s%s", c.name, *c.args ? " " : "", c.args);
+    snprintf(line, sizeof(line), "%-21s %s", head, c.summary);
     return line;
 }
 
 const ChatCommand *help_for(Character cn, const char *word)
 {
     for (const ChatCommand *e : chat_commands()) {
-        if (prefix(word, e->name()) && command_allowed(e->who(), cn->flags)) {
-            return e->section() ? e : nullptr;
+        if (prefix(word, e->name) && command_allowed(e->who, cn->flags)) {
+            return e->section ? e : nullptr;
         }
     }
     return nullptr;
@@ -57,26 +57,26 @@ void show_help(Character cn, const char *topic)
             cn.log(0, "There is no command #%s. #help lists them.\n", word);
             return;
         }
-        cn.log(1, "#%s%s%s\n", h->name(), *h->args() ? " " : "", h->args());
-        cn.log(1, "%s\n", h->detail());
+        cn.log(1, "#%s%s%s\n", h->name, *h->args ? " " : "", h->args);
+        cn.log(1, "%s\n", h->detail);
         return;
     }
 
     std::vector<const ChatCommand *> listed;
     for (const ChatCommand *e : chat_commands()) {
-        if (e->section() && command_allowed(e->who(), cn->flags)) {
+        if (e->section && command_allowed(e->who, cn->flags)) {
             listed.push_back(e);
         }
     }
     std::sort(listed.begin(), listed.end(), [](const ChatCommand *a, const ChatCommand *b) {
-        if (a->section()->order() != b->section()->order()) {
-            return a->section()->order() < b->section()->order();
+        if (a->section->order() != b->section->order()) {
+            return a->section->order() < b->section->order();
         }
-        return strcmp(a->name(), b->name()) < 0;
+        return strcmp(a->name, b->name) < 0;
     });
     const HelpSection *shown = nullptr;
     for (const ChatCommand *e : listed) {
-        const HelpSection *s = e->section();
+        const HelpSection *s = e->section;
         if (s != shown) {
             cn.log(s->font(), " \n");
             cn.log(s->font(), "%s\n", s->title() ? s->title() : "Commands:");

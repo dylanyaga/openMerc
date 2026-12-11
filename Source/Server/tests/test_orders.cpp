@@ -14,6 +14,7 @@
 
 #include "core/server.h"
 #include "app/game.h"
+#include "app/profiler.h"
 #include "game/actions/action.h"
 #include "game/npc/driver.h"
 #include "characterize.h"
@@ -182,4 +183,45 @@ TEST_CASE("orders: an unknown code is logged and ends the order")
     std::string log = logged([] { Character(litan).follow_orders(); });
     CHECK(log.find("unknown misc_action 11") != std::string::npos);
     CHECK(v(world.chars[litan].misc_action) == DR_IDLE);
+}
+
+TEST_CASE("orders: using a mine wall goes on, using anything else ends the order")
+{
+    for (int driver : {int(IDR_MINEWALL), 0}) {
+        CAPTURE(driver);
+        Scene s(DR_USE);
+        world.items[s.ground].driver = driver;
+        Character(litan).follow_orders();
+        CHECK(v(world.chars[litan].status) >= 160); /* the use started */
+        CHECK(v(world.chars[litan].last_action) == ERR_SUCCESS);
+        CHECK(v(world.chars[litan].misc_action) == (driver == IDR_MINEWALL ? DR_USE : DR_IDLE));
+    }
+}
+
+TEST_CASE("orders: each order is timed as its own profiler task")
+{
+    const struct {
+        int order;
+        const char *task;
+    } timed[] = {{DR_DROP, "drv_dropto"}, {DR_PICKUP, "drv_pickup"}, {DR_GIVE, "drv_give"}, {DR_USE, "drv_use"},
+                 {DR_BOW, "drv_bow"},     {DR_WAVE, "drv_wave"},     {DR_TURN, "drv_turn"}};
+
+    for (const auto &t : timed) {
+        CAPTURE(t.order);
+        Scene s(t.order);
+        Listener told(MAXPLAYER - 1);
+        told.attach(litan);
+        world.chars[litan].flags |= CF_PROF;
+        game().profiler.clear();
+        Character(litan).follow_orders();
+        told.text(); /* what the order itself said */
+        for (int n = 0; n < TICKS * Profiler::PROF_FREQ; n++) {
+            game().profiler.tick();
+        }
+        std::string report = told.text();
+        for (const auto &other : timed) {
+            CAPTURE(other.task);
+            CHECK((report.find(other.task) != std::string::npos) == (other.order == t.order));
+        }
+    }
 }

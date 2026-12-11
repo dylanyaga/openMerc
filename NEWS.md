@@ -1,5 +1,10 @@
 # openMerc Update News
 
+## 2026.12.11
+* A Rainbow Belt is now made for one class and only gives skills that class can have, asking
+  no more than it can reach. Before, a belt could mix skills no class has together (Warcry
+  with Blast, say), so part of it was useless to whoever wore it.
+
 ## 2026.12.06
 * A warcry now reaches 10 steps in every direction. Before, it reached 10 steps up and to
   the left but only 9 down and to the right. And its "You affected 8 of 9 creatures" count

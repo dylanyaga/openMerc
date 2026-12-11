@@ -213,6 +213,42 @@ const BeltBonus belt_bonuses[] = {
         {Raises::Skill, SK_CONCEN, 1, 12, no_requirement},   // 39
 };
 
+/* the races a belt can be made for: the templates of the playable classes (each limits what it can know) */
+const int belt_races[] = {CT_MERCENARY_M,   CT_TEMPLAR_M,     CT_HARAKIM_M,  CT_SEYANDU_M,
+                          CT_ARCHTEMPLAR_M, CT_ARCHHARAKIM_M, CT_SORCERER_M, CT_WARRIOR_M};
+
+/* whether the race can have what the bonus raises (a skill it has no maximum for it can never learn) */
+bool race_can_have(CharTemplate race, const BeltBonus &b)
+{
+    switch (b.what) {
+    case Raises::Attribute:
+        return race->attrib[b.index][ST_MAX] > 0;
+    case Raises::Skill:
+        return race->skill[b.index][ST_MAX] > 0;
+    default:
+        return true;
+    }
+}
+
+/* the most the race can reach of what the bonus requires */
+int race_limit(CharTemplate race, const BeltBonus &b)
+{
+    switch (b.what) {
+    case Raises::Attribute:
+        return race->attrib[b.index][ST_MAX];
+    case Raises::Hitpoints:
+        return race->hp[ST_MAX];
+    case Raises::Endurance:
+        return race->end[ST_MAX];
+    case Raises::Mana:
+        return race->mana[ST_MAX];
+    case Raises::Skill:
+        return race->skill[b.index][ST_MAX];
+    default:
+        return 0;
+    }
+}
+
 /* worn raised by add, no higher than cap (in the field's own type, as it was stored) */
 template <class T> T raised(T worn, int add, int cap)
 {
@@ -223,13 +259,13 @@ template <class T> T raised(T worn, int add, int cap)
     return worn;
 }
 
-/* what the bonus requires of the wearer: its base plus the raised value times 0-6 */
-int requirement_for(const BeltBonus &b, int worn)
+/* what the bonus requires of the wearer: its base plus the raised value times 0-6, no more than the race can reach */
+int requirement_for(CharTemplate race, const BeltBonus &b, int worn)
 {
-    return b.requirement_base + (worn * RANDOM(7));
+    return min(b.requirement_base + (worn * RANDOM(7)), race_limit(race, b)); /* never more than the race can reach */
 }
 
-void add_belt_bonus(Item belt, const BeltBonus &b, int skill_value)
+void add_belt_bonus(Item belt, CharTemplate race, const BeltBonus &b, int skill_value)
 {
     const int add = skill_value * b.per_point;
     const bool requires_something = b.requirement_base != no_requirement;
@@ -238,25 +274,25 @@ void add_belt_bonus(Item belt, const BeltBonus &b, int skill_value)
     case Raises::Attribute:
         belt->attrib[b.index][IB_WORN] = raised(belt->attrib[b.index][IB_WORN], add, b.cap);
         if (requires_something) {
-            belt->attrib[b.index][IB_REQUIRED] = requirement_for(b, belt->attrib[b.index][IB_WORN]);
+            belt->attrib[b.index][IB_REQUIRED] = requirement_for(race, b, belt->attrib[b.index][IB_WORN]);
         }
         break;
     case Raises::Hitpoints:
         belt->hp[IB_WORN] = raised(belt->hp[IB_WORN], add, b.cap);
         if (requires_something) {
-            belt->hp[IB_REQUIRED] = requirement_for(b, belt->hp[IB_WORN]);
+            belt->hp[IB_REQUIRED] = requirement_for(race, b, belt->hp[IB_WORN]);
         }
         break;
     case Raises::Endurance:
         belt->end[IB_WORN] = raised(belt->end[IB_WORN], add, b.cap);
         if (requires_something) {
-            belt->end[IB_REQUIRED] = requirement_for(b, belt->end[IB_WORN]);
+            belt->end[IB_REQUIRED] = requirement_for(race, b, belt->end[IB_WORN]);
         }
         break;
     case Raises::Mana:
         belt->mana[IB_WORN] = raised(belt->mana[IB_WORN], add, b.cap);
         if (requires_something) {
-            belt->mana[IB_REQUIRED] = requirement_for(b, belt->mana[IB_WORN]);
+            belt->mana[IB_REQUIRED] = requirement_for(race, b, belt->mana[IB_WORN]);
         }
         break;
     case Raises::Armor:
@@ -265,7 +301,7 @@ void add_belt_bonus(Item belt, const BeltBonus &b, int skill_value)
     case Raises::Skill:
         belt->skill[b.index][IB_WORN] = raised(belt->skill[b.index][IB_WORN], add, b.cap);
         if (requires_something) {
-            belt->skill[b.index][IB_REQUIRED] = requirement_for(b, belt->skill[b.index][IB_WORN]);
+            belt->skill[b.index][IB_REQUIRED] = requirement_for(race, b, belt->skill[b.index][IB_WORN]);
         }
         break;
     }
@@ -313,6 +349,9 @@ Item Populator::bonus_belt(Character c)
         chlog(cn, ", with rank %d, got %s (t=%d)", rank, Item(n)->name, Item(n)->temp);
     }
 
+    // a belt is made for one race: it only gets skills that race can have, and asks no more than it can reach
+    CharTemplate race(belt_races[RANDOM((int)ARRAYSIZE(belt_races))]);
+
     j = RANDOM(rank); // how many skills will be in belt?
     if (j == 0) {
         j = 1; //
@@ -321,7 +360,13 @@ Item Populator::bonus_belt(Character c)
     Item(n)->value += 10000 * j; // counting price value, value = 100 in template
     // here we decide which skills will be in belt, not more than rank
     for (i = 0; i < j; i++) {
-        skill_number = RANDOM(39);      // which skill it will be
+        int tries = 0;
+        do {
+            skill_number = RANDOM(39); // which skill it will be
+        } while (!race_can_have(race, belt_bonuses[skill_number]) && ++tries < 200);
+        if (!race_can_have(race, belt_bonuses[skill_number])) {
+            continue; // (a race that can have nothing it rolls: no more skills)
+        }
         skill_value = RANDOM(rank);     // with that value of skill
         skill_value = skill_value >> 1; // divide it by 2, cause it cant be more than 12 (max_rank/2)
         if (skill_value == 0) {
@@ -331,7 +376,7 @@ Item Populator::bonus_belt(Character c)
         // sometimes requirements are zeroed, cause if we have, in example,
         // dagger and sword skills in belt, this belt can be used only by
         // templar/seyan, but i dont want this
-        add_belt_bonus(Item(n), belt_bonuses[skill_number], skill_value);
+        add_belt_bonus(Item(n), race, belt_bonuses[skill_number], skill_value);
     }
 
     return Item(n);

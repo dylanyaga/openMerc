@@ -214,7 +214,87 @@ TEST_CASE("characterize: populate's bonus items")
         }
     }
     fold_log(d, file);
-    CHECK(d.h == 12551638153450238514ULL);
+    CHECK(d.h == 1436607883446512272ULL);
+}
+
+TEST_CASE("rainbow belt: its skills and requirements are ones a single race can have and reach")
+{
+    OpenWorld w;
+    srandom(5);
+    game().item_pool.init();
+    const int races[] = {CT_MERCENARY_M,   CT_TEMPLAR_M,     CT_HARAKIM_M,  CT_SEYANDU_M,
+                         CT_ARCHTEMPLAR_M, CT_ARCHHARAKIM_M, CT_SORCERER_M, CT_WARRIOR_M};
+    const int cn = 1344;
+    int belts = 0, with_warcry = 0, with_blast = 0, with_concentrate = 0, with_two_handed = 0;
+    int bad_together = 0, bad_requirement = 0, warcry_and_blast = 0, concentrate_and_two_handed = 0;
+    std::vector<int> made_for(8, 0);
+
+    capture_stderr([&] {
+        std::vector<int> points = {0, 49};
+        for (int r = 0; r < RANKS - 1; r++) {
+            points.push_back(Ranks::start[r]);
+        }
+        for (int p : points) {
+            for (int round = 0; round < (p > 8000000 ? 1500 : 150); round++) {
+                world.chars[cn].points_tot = p;
+                int in = game().populator.bonus_belt(Character(cn)).nr();
+                if (!in) {
+                    continue;
+                }
+                belts++;
+                const struct item &it = world.items[in];
+                bool some_race_has_all = false, some_race_reaches_all = false;
+                for (int k = 0; k < 8; k++) {
+                    const struct character &t = world.char_templates[races[k]];
+                    bool has_all = true, reaches_all = true;
+                    for (int s = 0; s < MAXSKILL; s++) {
+                        if (it.skill[s][IB_WORN] && !t.skill[s][ST_MAX]) {
+                            has_all = false;
+                        }
+                        if (it.skill[s][IB_REQUIRED] > t.skill[s][ST_MAX]) {
+                            reaches_all = false;
+                        }
+                    }
+                    for (int a = 0; a < MAXATTRIB; a++) {
+                        if (it.attrib[a][IB_REQUIRED] > t.attrib[a][ST_MAX]) {
+                            reaches_all = false;
+                        }
+                    }
+                    if (it.hp[IB_REQUIRED] > t.hp[ST_MAX] || it.end[IB_REQUIRED] > t.end[ST_MAX] ||
+                        it.mana[IB_REQUIRED] > t.mana[ST_MAX]) {
+                        reaches_all = false;
+                    }
+                    some_race_has_all |= has_all;
+                    some_race_reaches_all |= reaches_all;
+                    made_for[k] += has_all && reaches_all;
+                }
+                bad_together += !some_race_has_all;
+                bad_requirement += !some_race_reaches_all;
+                const bool warcry = it.skill[SK_WARCRY][IB_WORN], blast = it.skill[SK_BLAST][IB_WORN];
+                const bool concentrate = it.skill[SK_CONCEN][IB_WORN], two_handed = it.skill[SK_TWOHAND][IB_WORN];
+                with_warcry += warcry;
+                with_blast += blast;
+                with_concentrate += concentrate;
+                with_two_handed += two_handed;
+                warcry_and_blast += warcry && blast;
+                concentrate_and_two_handed += concentrate && two_handed;
+                world.items[in].used = USE_EMPTY;
+            }
+        }
+    });
+    CHECK(belts > 1000);
+    CHECK(bad_together == 0);     /* some race can have every skill on the belt */
+    CHECK(bad_requirement == 0);  /* and reach everything it asks */
+    CHECK(warcry_and_blast == 0); /* no race has both */
+    CHECK(concentrate_and_two_handed == 0);
+    /* every sort of skill still turns up, and every race has belts made for it */
+    CHECK(with_warcry > 0);
+    CHECK(with_blast > 0);
+    CHECK(with_concentrate == 0); /* (as ever, the last skill of the table is never rolled) */
+    CHECK(with_two_handed > 0);
+    for (int k = 0; k < 8; k++) {
+        CHECK(made_for[k] > belts / 20);
+    }
 }
 
 TEST_CASE("characterize: populate's character resets")

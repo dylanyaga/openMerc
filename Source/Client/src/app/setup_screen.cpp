@@ -19,11 +19,13 @@
 #include "app/client_root.h"
 
 /* game state the screen edits (options.cpp, protocol.cpp, main.cpp) */
-extern char passwd[15];
 extern int quit;
 extern int so_status;
-extern int race, sex;
-extern const char *new_msg1, *new_msg2;
+static const char *const new_msg1 = {
+        "Do you really want to create a new account?\n\n"
+        "Your old account will no longer be accessible, unless you remembered to save it. You did save it, "
+        "didn't you?\n"};
+static const char *const new_msg2 = {"Have you read and understood the previous message?"};
 
 void load_char(char *name);
 void save_char(char *name);
@@ -231,7 +233,9 @@ static void text_box(int x, int y, int w, int lines, int font, const char *s)
 static void draw_field(int f)
 {
     const struct rect *r = &field_rect[f];
-    const char *src = f == F_NAME ? client().settings.pdata.cname : f == F_PASS ? passwd : client().settings.pdata.desc;
+    const char *src = f == F_NAME   ? client().settings.pdata.cname
+                      : f == F_PASS ? client().login.passwd
+                                    : client().settings.pdata.desc;
     char buf[160];
     int n, len = strlen(src);
 
@@ -335,14 +339,16 @@ static void draw(void)
 
     text(RACE_X, RACE_Y - 16, FONT_TITLE, "Race");
     for (n = 1; n <= 8; n++) {
-        draw_choice(RACE_X, race_y(n), race == n, race_choosable(n, client().settings.okey.usnr), race_name[n]);
+        draw_choice(RACE_X, race_y(n), client().login.race == n, race_choosable(n, client().settings.okey.usnr),
+                    race_name[n]);
     }
     render_fillrect(RACE_X, race_y(4) - RACE_DIV / 2 - 2, 16 * CW, 1, COL_DIVIDER);
-    copyspritex(race_sprite(race, sex), FIGURE_X, FIGURE_Y, 0); /* 0: full light, no border */
+    copyspritex(race_sprite(client().login.race, client().login.sex), FIGURE_X, FIGURE_Y,
+                0); /* 0: full light, no border */
 
     text(SEX_X, SEX_Y - 16, FONT_TITLE, "Gender");
-    draw_choice(SEX_X, SEX_Y, sex == 1, !client().settings.okey.usnr, "Male");
-    draw_choice(SEX_X, SEX_Y + ROW, sex == 2, !client().settings.okey.usnr, "Female");
+    draw_choice(SEX_X, SEX_Y, client().login.sex == 1, !client().settings.okey.usnr, "Male");
+    draw_choice(SEX_X, SEX_Y + ROW, client().login.sex == 2, !client().settings.okey.usnr, "Female");
 
     text(ALPHA_X, ALPHA_Y - 16, FONT_TITLE, "Alpha");
     draw_option(ALPHA_X, ALPHA_Y, 1, client().settings.do_alpha == 2, "Full Alpha");
@@ -422,7 +428,7 @@ static void do_load(void)
     if (plat_file_dialog(0, name, sizeof(name))) {
         load_char(name);
     }
-    translate_okey2race(&race, &sex);
+    translate_okey2race(&client().login.race, &client().login.sex);
 }
 
 static void do_save(void)
@@ -441,14 +447,14 @@ static void do_save(void)
 static void choose_sex(int s)
 {
     if (!client().settings.okey.usnr) {
-        sex = s;
+        client().login.sex = s;
     }
 }
 
 static void choose_race(int r)
 {
     if (race_choosable(r, client().settings.okey.usnr)) {
-        race = r;
+        client().login.race = r;
     }
 }
 
@@ -543,7 +549,9 @@ void setup_mouse(int x, int y, int state)
 
 static char *field_buf(int f)
 {
-    return f == F_NAME ? client().settings.pdata.cname : f == F_PASS ? passwd : client().settings.pdata.desc;
+    return f == F_NAME   ? client().settings.pdata.cname
+           : f == F_PASS ? client().login.passwd
+                         : client().settings.pdata.desc;
 }
 
 void setup_key_down(int vk)
@@ -794,7 +802,7 @@ void setup_screen_run(void)
     opsound = client().settings.dosound;
     opshadow = client().settings.do_shadow;
     opclassic = client().settings.ui_classic;
-    translate_okey2race(&race, &sex);
+    translate_okey2race(&client().login.race, &client().login.sex);
     focus = F_NAME;
     close_requested = 0;
     active = 1;

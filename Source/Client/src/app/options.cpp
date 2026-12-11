@@ -14,20 +14,9 @@
 #include "core/client.h"
 #include "app/client_root.h"
 
-extern char passwd[15];
-
 extern int quit;
 
 extern int so_status;
-
-int race = 0, sex = 0;
-
-const char *new_msg1 = {
-        "Do you really want to create a new account?\n\n"
-        "Your old account will no longer be accessible, unless you remembered to save it. You did save it, "
-        "didn't you?\n"};
-
-const char *new_msg2 = {"Have you read and understood the previous message?"};
 
 static const char *load_msg = {
         "Do you really want to load an account?\n\n"
@@ -167,16 +156,13 @@ int race_sprite(int r, int s)
     return base[r][s == 2] + 48;
 }
 
-/* sent with the login (protocol.cpp) */
-int login_race = 0;
-
 /* Start pressed on the setup screen (account fields already read into
-   client().settings.pdata/passwd): pick race/gender, save, and connect in the background.
-   race and sex stay the screen's choice: the screen is still shown while
+   client().settings.pdata/client().login.passwd): pick race/gender, save, and connect in the background.
+   login.race and login.sex stay the screen's choice: the screen is still shown while
    connecting, and Start may be pressed again after a failed connection */
 void setup_start(void)
 {
-    int r = race, s = sex;
+    int r = client().login.race, s = client().login.sex;
 
     randomize();
 
@@ -186,7 +172,7 @@ void setup_start(void)
     if (r == 0) {
         r = random(4) + 1;
     }
-    login_race = race_template(r, s);
+    client().login.race_template = race_template(r, s);
 
     client().settings.save();
     plat_thread_start(so_connect, NULL, 16384);

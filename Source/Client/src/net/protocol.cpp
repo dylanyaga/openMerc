@@ -18,8 +18,6 @@ struct z_stream_s zs;
 #include "app/client_root.h"
 //#include "minilzo.h"
 
-char passwd[15] = {0};
-
 #define DEBUG(a)
 //printf("%d: %s\n",__cnt++,a); fflush(stdout)
 //static int __cnt=0;
@@ -104,7 +102,6 @@ int so_login(unsigned char *buf)
     unsigned int tmp, prio;
     unsigned char obuf[16] = {0};
     char xbuf[128];
-    extern int login_race;
     static int capcnt;
     static char mod[256];
 
@@ -118,7 +115,7 @@ int so_login(unsigned char *buf)
         obuf[0] = CL_CHALLENGE;
         put_u32(obuf + 1, tmp);
         put_u32(obuf + 5, VERSION);
-        put_u32(obuf + 9, login_race);
+        put_u32(obuf + 9, client().login.race_template);
         plat_net_send(obuf, 16);
 
         load_unique();
@@ -253,9 +250,9 @@ void so_connect(void *unused)
         return;
     }
 
-    if (passwd[0]) {
+    if (client().login.passwd[0]) {
         buf[0] = CL_PASSWD;
-        memcpy(buf + 1, passwd, 15);
+        memcpy(buf + 1, client().login.passwd, 15);
         setup_status("STATUS: Sending Password");
         if (plat_net_send(buf, 16) < 16) {
             setup_status("STATUS: ERROR: Server closed connection (1).");

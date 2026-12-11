@@ -28,7 +28,6 @@
 #include "app/client_root.h"
 
 /* the client's globals options.cpp reads and writes */
-extern int race, sex, login_race;
 void load_char(char *name);
 void save_char(char *name);
 
@@ -309,13 +308,13 @@ TEST_CASE("setup screen: Start leaves the race shown on the screen alone")
 {
     InTempDir t; /* setup_start saves merc.dat */
 
-    race = 3; /* Harakim, male */
-    sex = 1;
+    client().login.race = 3; /* Harakim, male */
+    client().login.sex = 1;
     setup_start();
-    CHECK(login_race == 4);
-    CHECK(race == 3);       /* was overwritten with 4 = "Seyan'Du" */
-    setup_start();          /* Start again after a failed connection */
-    CHECK(login_race == 4); /* was 13, which the server turns into a Mercenary */
+    CHECK(client().login.race_template == 4);
+    CHECK(client().login.race == 3);          /* was overwritten with 4 = "Seyan'Du" */
+    setup_start();                            /* Start again after a failed connection */
+    CHECK(client().login.race_template == 4); /* was 13, which the server turns into a Mercenary */
 }
 
 TEST_CASE("setup screen: the race and gender shown for each server template")

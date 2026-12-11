@@ -22,7 +22,7 @@
 int sv_cmd(unsigned char *buf);
 int so_login(unsigned char *buf);
 unsigned int xcrypt(unsigned int val);
-extern int login_race, ser_ver;
+extern int ser_ver;
 
 /* the client's state protocol.cpp reads and writes (engine.cpp, input.cpp, main.cpp) */
 struct cplayer pl;
@@ -298,7 +298,7 @@ TEST_CASE("protocol: login, SV_CHALLENGE is answered with the client's version, 
 {
     Packet p(SV_CHALLENGE);
     put_u32(p.b + 1, 0x12345678);
-    login_race = 4;
+    client().login.race_template = 4;
     sent_count = 0;
     CHECK(so_login(p.b) == 0);
     REQUIRE(sent_count == 2);

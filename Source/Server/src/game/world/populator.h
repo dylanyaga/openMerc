@@ -50,6 +50,10 @@ class Populator {
     Item bonus_item(Character c);
     /* a new rainbow belt for c's rank; none for rank 0 */
     Item bonus_belt(Character c);
+    /* the class template a belt for this rank is made for: the base classes (Mercenary, Templar,
+       Harakim) mostly at low ranks, the advanced ones (Seyan'Du, Arch-Templar, Arch-Harakim,
+       Sorcerer, Warrior) mostly at high ranks */
+    static int belt_race(int rank);
 
   private:
     int last_reset = 0; /* the ticker at the last per-minute reset */

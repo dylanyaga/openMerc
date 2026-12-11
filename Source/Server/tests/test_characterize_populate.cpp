@@ -214,7 +214,7 @@ TEST_CASE("characterize: populate's bonus items")
         }
     }
     fold_log(d, file);
-    CHECK(d.h == 1436607883446512272ULL);
+    CHECK(d.h == 1647898579091331076ULL);
 }
 
 TEST_CASE("rainbow belt: its skills and requirements are ones a single race can have and reach")
@@ -226,7 +226,8 @@ TEST_CASE("rainbow belt: its skills and requirements are ones a single race can 
                          CT_ARCHTEMPLAR_M, CT_ARCHHARAKIM_M, CT_SORCERER_M, CT_WARRIOR_M};
     const int cn = 1344;
     int belts = 0, with_warcry = 0, with_blast = 0, with_concentrate = 0, with_two_handed = 0;
-    int bad_together = 0, bad_requirement = 0, warcry_and_blast = 0, concentrate_and_two_handed = 0;
+    int bad_together = 0, bad_requirement = 0, bad_for_one_race = 0, warcry_and_blast = 0,
+        concentrate_and_two_handed = 0;
     std::vector<int> made_for(8, 0);
 
     capture_stderr([&] {
@@ -243,7 +244,7 @@ TEST_CASE("rainbow belt: its skills and requirements are ones a single race can 
                 }
                 belts++;
                 const struct item &it = world.items[in];
-                bool some_race_has_all = false, some_race_reaches_all = false;
+                bool some_race_has_all = false, some_race_reaches_all = false, one_race_does_both = false;
                 for (int k = 0; k < 8; k++) {
                     const struct character &t = world.char_templates[races[k]];
                     bool has_all = true, reaches_all = true;
@@ -267,9 +268,11 @@ TEST_CASE("rainbow belt: its skills and requirements are ones a single race can 
                     some_race_has_all |= has_all;
                     some_race_reaches_all |= reaches_all;
                     made_for[k] += has_all && reaches_all;
+                    one_race_does_both |= has_all && reaches_all;
                 }
                 bad_together += !some_race_has_all;
                 bad_requirement += !some_race_reaches_all;
+                bad_for_one_race += !one_race_does_both;
                 const bool warcry = it.skill[SK_WARCRY][IB_WORN], blast = it.skill[SK_BLAST][IB_WORN];
                 const bool concentrate = it.skill[SK_CONCEN][IB_WORN], two_handed = it.skill[SK_TWOHAND][IB_WORN];
                 with_warcry += warcry;
@@ -285,15 +288,58 @@ TEST_CASE("rainbow belt: its skills and requirements are ones a single race can 
     CHECK(belts > 1000);
     CHECK(bad_together == 0);     /* some race can have every skill on the belt */
     CHECK(bad_requirement == 0);  /* and reach everything it asks */
+    CHECK(bad_for_one_race == 0); /* the same race has every skill and reaches every requirement */
     CHECK(warcry_and_blast == 0); /* no race has both */
     CHECK(concentrate_and_two_handed == 0);
-    /* every sort of skill still turns up, and every race has belts made for it */
+    /* every sort of skill turns up (Concentrate too), and some belt suits each race */
     CHECK(with_warcry > 0);
     CHECK(with_blast > 0);
-    CHECK(with_concentrate == 0); /* (as ever, the last skill of the table is never rolled) */
+    CHECK(with_concentrate > 0);
     CHECK(with_two_handed > 0);
     for (int k = 0; k < 8; k++) {
-        CHECK(made_for[k] > belts / 20);
+        CHECK(made_for[k] > 0);
+    }
+}
+
+TEST_CASE("rainbow belt: low ranks' belts are made for the base classes, high ranks' for the advanced ones")
+{
+    OpenWorld w;
+    srandom(9);
+    const int base[] = {CT_MERCENARY_M, CT_TEMPLAR_M, CT_HARAKIM_M};
+    const int advanced[] = {CT_SEYANDU_M, CT_ARCHTEMPLAR_M, CT_ARCHHARAKIM_M, CT_SORCERER_M, CT_WARRIOR_M};
+    int previous = -1;
+    for (int rank = 1; rank < RANKS; rank++) {
+        int adv = 0, per_class[600] = {};
+        const int n = 6000;
+        for (int k = 0; k < n; k++) {
+            int t = Populator::belt_race(rank);
+            per_class[t]++;
+            for (int a : advanced) {
+                adv += a == t;
+            }
+        }
+        int base_n = 0;
+        for (int b : base) {
+            base_n += per_class[b];
+        }
+        CHECK(adv + base_n == n); /* always one of the eight */
+        const int expect = (5 + 90 * (rank - 1) / (RANKS - 2)) * n / 100;
+        CHECK(abs(adv - expect) < n / 20); /* about 5% at rank 1 up to about 95% at the top */
+        CHECK(adv >= previous - n / 20);   /* never favouring the advanced less as the rank rises */
+        previous = adv;
+        if (rank == 1 || rank == RANKS - 1) { /* within its group each class is about as likely as the others */
+            const bool few_base = base_n < 600, few_adv = adv < 600;
+            for (int b : base) {
+                const bool even = abs(per_class[b] - base_n / 3) < base_n / 6 + 1;
+                const bool fine = even || few_base;
+                CHECK(fine);
+            }
+            for (int a : advanced) {
+                const bool even = abs(per_class[a] - adv / 5) < adv / 10 + 1;
+                const bool fine = even || few_adv;
+                CHECK(fine);
+            }
+        }
     }
 }
 

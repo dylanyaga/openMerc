@@ -3,7 +3,11 @@
 ## 2026.12.11
 * A Rainbow Belt is now made for one class and only gives skills that class can have, asking
   no more than it can reach. Before, a belt could mix skills no class has together (Warcry
-  with Blast, say), so part of it was useless to whoever wore it.
+  with Blast, say), so part of it was useless to whoever wore it. The belts of the lowest
+  ranks are mostly made for the first classes (Mercenary, Templar, Harakim), and the higher
+  the rank the more they are made for the advanced ones (Seyan'Du, Arch-Templar,
+  Arch-Harakim, Sorcerer, Warrior). A belt can now also improve Concentrate, which it never
+  could before.
 
 ## 2026.12.06
 * A warcry now reaches 10 steps in every direction. Before, it reached 10 steps up and to

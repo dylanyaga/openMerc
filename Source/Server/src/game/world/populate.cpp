@@ -169,7 +169,7 @@ struct BeltBonus {
     int requirement_base;
 };
 
-/* by the skill number the belt rolled (0-38; 39 is never rolled) */
+/* by the skill number the belt rolled */
 const BeltBonus belt_bonuses[] = {
         {Raises::Attribute, AT_BRAVE, 1, 12, 10},            // 0
         {Raises::Attribute, AT_WILL, 1, 12, 10},             // 1
@@ -213,9 +213,10 @@ const BeltBonus belt_bonuses[] = {
         {Raises::Skill, SK_CONCEN, 1, 12, no_requirement},   // 39
 };
 
-/* the races a belt can be made for: the templates of the playable classes (each limits what it can know) */
-const int belt_races[] = {CT_MERCENARY_M,   CT_TEMPLAR_M,     CT_HARAKIM_M,  CT_SEYANDU_M,
-                          CT_ARCHTEMPLAR_M, CT_ARCHHARAKIM_M, CT_SORCERER_M, CT_WARRIOR_M};
+/* the classes a belt can be made for: the templates of the playable classes (each limits what it can know).
+   A low rank's belt favours the base classes, who are about to pick it up; a high rank's the advanced ones. */
+const int base_races[] = {CT_MERCENARY_M, CT_TEMPLAR_M, CT_HARAKIM_M};
+const int advanced_races[] = {CT_SEYANDU_M, CT_ARCHTEMPLAR_M, CT_ARCHHARAKIM_M, CT_SORCERER_M, CT_WARRIOR_M};
 
 /* whether the race can have what the bonus raises (a skill it has no maximum for it can never learn) */
 bool race_can_have(CharTemplate race, const BeltBonus &b)
@@ -309,6 +310,18 @@ void add_belt_bonus(Item belt, CharTemplate race, const BeltBonus &b, int skill_
 
 } // namespace
 
+/* the class a belt for this rank (1 up) is made for: an advanced class in 5% of the belts of the
+   lowest rank, rising evenly to 95% at the highest, else a base class; each equally likely in its group */
+int Populator::belt_race(int rank)
+{
+    int advanced_percent = 5 + 90 * (max(rank, 1) - 1) / (RANKS - 2);
+
+    if (RANDOM(100) < advanced_percent) {
+        return advanced_races[RANDOM((int)ARRAYSIZE(advanced_races))];
+    }
+    return base_races[RANDOM((int)ARRAYSIZE(base_races))];
+}
+
 Item Populator::bonus_belt(Character c)
 {
     int cn = c.nr();
@@ -350,7 +363,7 @@ Item Populator::bonus_belt(Character c)
     }
 
     // a belt is made for one race: it only gets skills that race can have, and asks no more than it can reach
-    CharTemplate race(belt_races[RANDOM((int)ARRAYSIZE(belt_races))]);
+    CharTemplate race(belt_race(rank));
 
     j = RANDOM(rank); // how many skills will be in belt?
     if (j == 0) {
@@ -362,7 +375,7 @@ Item Populator::bonus_belt(Character c)
     for (i = 0; i < j; i++) {
         int tries = 0;
         do {
-            skill_number = RANDOM(39); // which skill it will be
+            skill_number = RANDOM((int)ARRAYSIZE(belt_bonuses)); // which skill it will be
         } while (!race_can_have(race, belt_bonuses[skill_number]) && ++tries < 200);
         if (!race_can_have(race, belt_bonuses[skill_number])) {
             continue; // (a race that can have nothing it rolls: no more skills)

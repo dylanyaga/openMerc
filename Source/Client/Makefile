@@ -316,9 +316,15 @@ HAVE_CLANG := $(shell command -v clang 2>/dev/null)
 # program (make windows-check: into build/obj/windows-check, never
 # build/windows; warnings are errors; the first run downloads SDL3 into deps/)
 HAVE_MINGW := $(shell command -v x86_64-w64-mingw32-g++ 2>/dev/null)
-test: $(TEST_DIR)/run-tests check-format check-screens $(if $(HAVE_CLANG),fuzz-check,fuzz-check-skipped) \
+test: $(TEST_DIR)/run-tests check-format check-ratchet check-screens $(if $(HAVE_CLANG),fuzz-check,fuzz-check-skipped) \
       $(if $(HAVE_MINGW),windows-check,windows-check-skipped)
 	$(TEST_DIR)/run-tests
+# the variables left outside an object may only fall (tests/ratchet.sh; the
+# Linux objects, whatever PLATFORM is)
+.PHONY: check-ratchet
+check-ratchet:
+	@$(MAKE) -s PLATFORM=linux package
+	@tests/ratchet.sh
 .PHONY: fuzz-check-skipped windows-check windows-check-skipped
 fuzz-check-skipped:
 	@echo "make test: no clang, so the fuzz regressions (make fuzz-check) were skipped"

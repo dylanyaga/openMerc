@@ -1,0 +1,85 @@
+#!/bin/bash
+# The ratchet for the move to classes: counts, per object of the Linux
+# build, the writable variables that live outside an object, and fails if
+# any count went up compared with tests/ratchet.txt. It also fails when a
+# count went down but the file wasn't updated (--update), so the numbers
+# are locked in as they fall.
+#
+#   tests/ratchet.sh [BUILD]            compare (make test; BUILD defaults to build/obj/linux)
+#   tests/ratchet.sh --update [BUILD]   write the current counts to tests/ratchet.txt
+#   tests/ratchet.sh --summary [BUILD]  the totals per kind
+#
+# Kinds (read with nm from the compiled objects, so nothing is guessed):
+#   global   writable variables visible to other files (nm B/D)
+#   static   writable file statics and function-local statics (nm b/d)
+# Constants (nm R/r) are not counted. zlib and libpng are not counted.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+mode=check
+case "${1:-}" in
+--update) mode=update; shift ;;
+--summary) mode=summary; shift ;;
+esac
+build=${1:-build/obj/linux}
+ref=tests/ratchet.txt
+
+count() {
+	find "$build" -name '*.o' -not -path '*/zlib/*' -not -path '*/libpng/*' | sort | while read -r o; do
+		name=${o#"$build"/}
+		nm -C "$o" | awk -v f="src/${name%.o}.cpp" '
+			$2 ~ /^[BD]$/ { g++ }
+			$2 ~ /^[bd]$/ && $3 !~ /^(\.|guard variable)/ { s++ }
+			END {
+				if (g) print f, "global", g
+				if (s) print f, "static", s
+			}'
+	done
+}
+
+now=$(mktemp)
+trap 'rm -f "$now"' EXIT
+count >"$now"
+if [ ! -s "$now" ]; then
+	echo "ratchet: no objects in $build (build first)" >&2
+	exit 1
+fi
+
+case $mode in
+update)
+	{
+		echo "# tests/ratchet.sh --update: per file, the variables left to move into objects (only goes down)"
+		cat "$now"
+	} >"$ref"
+	echo "ratchet: wrote $ref"
+	exit 0
+	;;
+summary)
+	awk '{ t[$2] += $3 } END { for (k in t) print k, t[k] }' "$now" | sort
+	exit 0
+	;;
+esac
+
+fail=0
+# a count above the reference, or a file/kind that is new
+while read -r file kind n; do
+	old=$(awk -v f="$file" -v k="$kind" '$1 == f && $2 == k { print $3 }' "$ref")
+	if [ -z "$old" ]; then
+		echo "ratchet: $file has $n $kind variable(s), none allowed"
+		fail=1
+	elif [ "$n" -gt "$old" ]; then
+		echo "ratchet: $file $kind rose from $old to $n"
+		fail=1
+	elif [ "$n" -lt "$old" ]; then
+		echo "ratchet: $file $kind fell from $old to $n: lock it in with tests/ratchet.sh --update"
+		fail=1
+	fi
+done <"$now"
+# a count that fell to zero
+while read -r file kind old; do
+	grep -q "^$file $kind " "$now" || {
+		echo "ratchet: $file $kind fell from $old to 0: lock it in with tests/ratchet.sh --update"
+		fail=1
+	}
+done < <(grep -v '^#' "$ref")
+[ $fail -eq 0 ] && echo "ratchet: OK" || exit 1

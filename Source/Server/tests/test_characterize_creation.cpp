@@ -12,6 +12,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <set>
+
 #include "core/server.h"
 #include "app/game.h"
 #include "app/app.h"
@@ -314,6 +316,65 @@ TEST_CASE("rules: NPCs from templates: rare weapons for the evil, bonus items, b
         }
     });
     CHECK(d.h == 3489941093617825303ULL);
+}
+
+TEST_CASE("rules: an evil character's weapon can become the Gorn, Kwai, Purple or Skua version of itself")
+{
+    const int rows[15][5] = {
+            {IT_BRONZE_DAGGER, IT_GORN_BRONZE_DAGGER, IT_KWAI_BRONZE_DAGGER, IT_PURPLE_BRONZE_DAGGER,
+             IT_SKUA_BRONZE_DAGGER},
+            {IT_STEEL_DAGGER, IT_GORN_STEEL_DAGGER, IT_KWAI_STEEL_DAGGER, IT_PURPLE_STEEL_DAGGER, IT_SKUA_STEEL_DAGGER},
+            {IT_GOLDEN_DAGGER, IT_GORN_GOLDEN_DAGGER, IT_KWAI_GOLDEN_DAGGER, IT_PURPLE_GOLDEN_DAGGER,
+             IT_SKUA_GOLDEN_DAGGER},
+            {IT_CRYSTAL_DAGGER, IT_GORN_CRYSTAL_DAGGER, IT_KWAI_CRYSTAL_DAGGER, IT_PURPLE_CRYSTAL_DAGGER,
+             IT_SKUA_CRYSTAL_DAGGER},
+            {IT_TITANIUM_DAGGER, IT_GORN_TITANIUM_DAGGER, IT_KWAI_TITANIUM_DAGGER, IT_PURPLE_TITANIUM_DAGGER,
+             IT_SKUA_TITANIUM_DAGGER},
+            {IT_BRONZE_SWORD, IT_GORN_BRONZE_SWORD, IT_KWAI_BRONZE_SWORD, IT_PURPLE_BRONZE_SWORD, IT_SKUA_BRONZE_SWORD},
+            {IT_STEEL_SWORD, IT_GORN_STEEL_SWORD, IT_KWAI_STEEL_SWORD, IT_PURPLE_STEEL_SWORD, IT_SKUA_STEEL_SWORD},
+            {IT_GOLDEN_SWORD, IT_GORN_GOLDEN_SWORD, IT_KWAI_GOLDEN_SWORD, IT_PURPLE_GOLDEN_SWORD, IT_SKUA_GOLDEN_SWORD},
+            {IT_CRYSTAL_SWORD, IT_GORN_CRYSTAL_SWORD, IT_KWAI_CRYSTAL_SWORD, IT_PURPLE_CRYSTAL_SWORD,
+             IT_SKUA_CRYSTAL_SWORD},
+            {IT_TITANIUM_SWORD, IT_GORN_TITANIUM_SWORD, IT_KWAI_TITANIUM_SWORD, IT_PURPLE_TITANIUM_SWORD,
+             IT_SKUA_TITANIUM_SWORD},
+            {IT_BRONZE_TWOHANDER, IT_GORN_BRONZE_TWOHANDER, IT_KWAI_BRONZE_TWOHANDER, IT_PURPLE_BRONZE_TWOHANDER,
+             IT_SKUA_BRONZE_TWOHANDER},
+            {IT_STEEL_TWOHANDER, IT_GORN_STEEL_TWOHANDER, IT_KWAI_STEEL_TWOHANDER, IT_PURPLE_STEEL_TWOHANDER,
+             IT_SKUA_STEEL_TWOHANDER},
+            {IT_GOLDEN_TWOHANDER, IT_GORN_GOLDEN_TWOHANDER, IT_KWAI_GOLDEN_TWOHANDER, IT_PURPLE_GOLDEN_TWOHANDER,
+             IT_SKUA_GOLDEN_TWOHANDER},
+            {IT_CRYSTAL_TWOHANDER, IT_GORN_CRYSTAL_TWOHANDER, IT_KWAI_CRYSTAL_TWOHANDER, IT_PURPLE_CRYSTAL_TWOHANDER,
+             IT_SKUA_CRYSTAL_TWOHANDER},
+            {IT_TITANIUM_TWOHANDER, IT_GORN_TITANIUM_TWOHANDER, IT_KWAI_TITANIUM_TWOHANDER,
+             IT_PURPLE_TITANIUM_TWOHANDER, IT_SKUA_TITANIUM_TWOHANDER},
+    };
+    OpenWorld w;
+    game().item_pool.init();
+    srandom(11);
+    /* a unique item exists once: the world's own are removed first */
+    for (const auto &row : rows) {
+        for (int in = 1; in < MAXITEM; in++) {
+            for (int s = 1; s < 5; s++) {
+                if (world.items[in].used != USE_EMPTY && world.items[in].temp == row[s]) {
+                    world.items[in].used = USE_EMPTY;
+                }
+            }
+        }
+    }
+    int evil = chars_where(is_npc, 1).at(0);
+    world.chars[evil].alignment = -1000;
+    capture_stderr([&] {
+        for (const auto &row : rows) {
+            std::set<int> seen;
+            for (int k = 0; k < 6000; k++) {
+                int in = Item::create_for(row[0], Character(evil)).nr();
+                REQUIRE(in);
+                seen.insert(world.items[in].temp);
+                world.items[in].used = USE_EMPTY;
+            }
+            CHECK(seen == std::set<int>(row, row + 5));
+        }
+    });
 }
 
 TEST_CASE("rules: dropping items and characters: on a tile, near it, near it as seen from another, moving")

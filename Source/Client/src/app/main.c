@@ -144,7 +144,7 @@ int mx = 0, my = 0;
 void say(char *input)
 {
     int n;
-    char buf[16];
+    unsigned char buf[16];
     buf[0] = CL_CMD_INPUT1;
     for (n = 0; n < 15; n++) {
         buf[n + 1] = input[n];

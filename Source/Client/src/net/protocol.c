@@ -1226,7 +1226,7 @@ int game_loop(void)
 int tick_do(void)
 {
     int len, idx = 0, ret, csize, comp;
-    static char buf[65536];
+    static unsigned char buf[65536];
     static int ctot = 1, utot = 1, t = 0, td;
 
     if (!t) {

@@ -93,10 +93,10 @@ BUILD    = build/obj/$(PLAT)
 PKG      = build/$(PLAT)
 EXE      = $(PKG)/$(EXE_NAME)
 
-# -std=gnu99 -fcommon -fgnu89-inline -fwrapv -fno-strict-aliasing keep the
-# semantics the legacy code was written against (same set as the server).
-LEGACY   = -std=gnu99 -fcommon -fgnu89-inline -fwrapv -fno-strict-aliasing
-CFLAGS   = -O2 -g $(LEGACY) -Wall -Wformat=2 -Wno-unknown-pragmas -Wno-pointer-sign \
+# -std=gnu99 -fwrapv -fno-strict-aliasing keep the semantics the legacy code
+# was written against (as in the server).
+LEGACY   = -std=gnu99 -fwrapv -fno-strict-aliasing
+CFLAGS   = -O2 -g $(LEGACY) -Wall -Wformat=2 -Wno-unknown-pragmas \
            -Isrc -Ithird_party/zlib -Ithird_party/libpng $(PLAT_CFLAGS) $(EXTRA_CFLAGS)
 
 # the sources are in src/<folder>/ (README: Source layout); includes are
@@ -337,11 +337,11 @@ check-format:
 
 $(TEST_DIR)/options.o: src/app/options.c $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	gcc -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Wno-pointer-sign -Isrc $(EXTRA_CFLAGS) -o $@ -c src/app/options.c
+	gcc -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc $(EXTRA_CFLAGS) -o $@ -c src/app/options.c
 
 $(TEST_DIR)/cmdline.o: src/app/cmdline.c $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	gcc -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Wno-pointer-sign -Isrc $(EXTRA_CFLAGS) -o $@ -c src/app/cmdline.c
+	gcc -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc $(EXTRA_CFLAGS) -o $@ -c src/app/cmdline.c
 
 # ---------------------------------------------------------------- screen replay
 # make check-screens: plays a recorded server session (tests/screens/) through
@@ -454,7 +454,7 @@ endif
 
 $(TEST_DIR)/protocol.o: src/net/protocol.c $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	gcc -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Wno-pointer-sign -Isrc -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/net/protocol.c
+	gcc -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/net/protocol.c
 
 $(TEST_DIR)/run-tests: tests/test_client.cpp tests/test_protocol.cpp $(TEST_DIR)/options.o $(TEST_DIR)/cmdline.o $(TEST_DIR)/protocol.o $(HEADERS)
 	@mkdir -p $(TEST_DIR)

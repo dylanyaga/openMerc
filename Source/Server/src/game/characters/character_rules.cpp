@@ -40,38 +40,22 @@ const CharacterRules &Character::rules() const
     return npc_rules;
 }
 
-// note: this calculates ALL normal endurance/hp changes.
-//       further, it is called ONLY from tick()
-void Character::regenerate() const
+namespace {
+
+/* what one tick of regenerating is working out */
+struct Regen {
+    int moonmult = 20;
+    bool nohp = false, noend = false, nomana = false; /* what may not regenerate (flags) */
+    int hp = 0, mana = 0;                             /* whether hitpoints and mana regenerated at all */
+    int gothp = 0;                                    /* the hitpoints the resting gave (what drowning costs on top) */
+    int uwater = 0;                                   /* standing under water */
+};
+
+/* by what it is doing: resting regenerates; walking, fighting and the like spend endurance */
+void regenerate_by_activity(Character c, Regen &r)
 {
-    Character c = *this;
-    int in, nohp = 0, noend = 0, nomana = 0, old, hp = 0, mana = 0, uwater = 0, gothp = 0;
-    int moonmult;
-    unsigned long long prof;
-
-    // !!!!!        if ((c->flags&CF_STONED) && !(c->flags&CF_PLAYER)) c->flags&=~CF_STONED;
-
-    if (c.has(CF_STONED)) {
-        return;
-    }
-
-    prof = game().profiler.start();
-
-    moonmult = c.rules().heal.moon_rate();
-
-    if (c.has(CF_NOHPREG)) {
-        nohp = 1;
-    }
-    if (c.has(CF_NOENDREG)) {
-        noend = 1;
-    }
-    if (c.has(CF_NOMANAREG)) {
-        nomana = 1;
-    }
-
-    if (Tile::at(c->x, c->y).has(MF_UWATER)) {
-        uwater = 1;
-    }
+    int moonmult = r.moonmult, nohp = r.nohp, noend = r.noend, nomana = r.nomana;
+    int &hp = r.hp, &mana = r.mana, &gothp = r.gothp;
 
     if (!c->stunned) {
         switch (ch_base_status(c->status)) {
@@ -170,53 +154,12 @@ void Character::regenerate() const
             break;
         }
     }
+}
 
-    if (c.has(CF_UNDEAD)) {
-        c->a_hp += 650;
-        hp = 1;
-        gothp += 650;
-    }
-
-    if ((in = c->worn[WN_NECK]) && Item(in)->temp == IT_ANKHAMULET) // amulet of ankh
-    {
-        if (c->skill[SK_REGEN][ST_BARE]) {
-            c->a_hp += c->skill[SK_REGEN][ST_TOTAL] * moonmult / 60;
-        }
-        if (c->skill[SK_REST][ST_BARE]) {
-            c->a_end += c->skill[SK_REST][ST_TOTAL] * moonmult / 60;
-        }
-        if (c->skill[SK_MEDIT][ST_BARE]) {
-            c->a_mana += c->skill[SK_MEDIT][ST_TOTAL] * moonmult / 60;
-        }
-    }
-
-    // force to sane values
-    if (c->a_hp > to_milli(c->hp[ST_TOTAL])) {
-        c->a_hp = to_milli(c->hp[ST_TOTAL]);
-    }
-    if (c->a_end > to_milli(c->end[ST_TOTAL])) {
-        c->a_end = to_milli(c->end[ST_TOTAL]);
-    }
-    if (c->a_mana > to_milli(c->mana[ST_TOTAL])) {
-        c->a_mana = to_milli(c->mana[ST_TOTAL]);
-    }
-
-    if (hp && c->a_hp < c->hp[ST_TOTAL] * 900) {
-        c->data[CHD_AWAKE] = minutes(1);
-    }
-    if (mana && c->a_mana < c->mana[ST_TOTAL] * 900) {
-        c->data[CHD_AWAKE] = minutes(1);
-    }
-
-    if (c->a_end < 1500 && c->mode != 0) {
-        c->mode = 0;
-        c.update();
-        c.log(0, "You're exhausted.\n");
-    }
-
-    if (c->escape_timer > 0) {
-        c->escape_timer--;
-    }
+/* the spells' effects each tick; false if one of them killed it (the tick ends there) */
+bool spells_take_effect(Character c, Regen &r)
+{
+    int old, &uwater = r.uwater;
 
     // spell effects
     for (auto [slot, it] : c.spells()) {
@@ -236,7 +179,7 @@ void Character::regenerate() const
                 c.log(0, "The %s killed you!\n", it->name);
                 game().map.area_log(c, Character(), c->x, c->y, 0, "The %s killed %s.\n", it->name, c->reference);
                 c.die(Character());
-                return;
+                return false;
             }
             if (c->a_end < 500) {
                 c->a_end = 500;
@@ -302,8 +245,99 @@ void Character::regenerate() const
         }
     }
 
-    if (uwater && c.rules().heal.drowns) {
-        c->a_hp -= 250 + gothp;
+    return true;
+}
+
+} // namespace
+
+// note: this calculates ALL normal endurance/hp changes.
+//       further, it is called ONLY from tick()
+void Character::regenerate() const
+{
+    Character c = *this;
+    Regen r;
+    int in;
+    unsigned long long prof;
+
+    // !!!!!        if ((c->flags&CF_STONED) && !(c->flags&CF_PLAYER)) c->flags&=~CF_STONED;
+
+    if (c.has(CF_STONED)) {
+        return;
+    }
+
+    prof = game().profiler.start();
+
+    r.moonmult = c.rules().heal.moon_rate();
+
+    if (c.has(CF_NOHPREG)) {
+        r.nohp = true;
+    }
+    if (c.has(CF_NOENDREG)) {
+        r.noend = true;
+    }
+    if (c.has(CF_NOMANAREG)) {
+        r.nomana = true;
+    }
+
+    if (Tile::at(c->x, c->y).has(MF_UWATER)) {
+        r.uwater = 1;
+    }
+
+    regenerate_by_activity(c, r);
+
+    if (c.has(CF_UNDEAD)) {
+        c->a_hp += 650;
+        r.hp = 1;
+        r.gothp += 650;
+    }
+
+    if ((in = c->worn[WN_NECK]) && Item(in)->temp == IT_ANKHAMULET) // amulet of ankh
+    {
+        if (c->skill[SK_REGEN][ST_BARE]) {
+            c->a_hp += c->skill[SK_REGEN][ST_TOTAL] * r.moonmult / 60;
+        }
+        if (c->skill[SK_REST][ST_BARE]) {
+            c->a_end += c->skill[SK_REST][ST_TOTAL] * r.moonmult / 60;
+        }
+        if (c->skill[SK_MEDIT][ST_BARE]) {
+            c->a_mana += c->skill[SK_MEDIT][ST_TOTAL] * r.moonmult / 60;
+        }
+    }
+
+    // force to sane values
+    if (c->a_hp > to_milli(c->hp[ST_TOTAL])) {
+        c->a_hp = to_milli(c->hp[ST_TOTAL]);
+    }
+    if (c->a_end > to_milli(c->end[ST_TOTAL])) {
+        c->a_end = to_milli(c->end[ST_TOTAL]);
+    }
+    if (c->a_mana > to_milli(c->mana[ST_TOTAL])) {
+        c->a_mana = to_milli(c->mana[ST_TOTAL]);
+    }
+
+    if (r.hp && c->a_hp < c->hp[ST_TOTAL] * 900) {
+        c->data[CHD_AWAKE] = minutes(1);
+    }
+    if (r.mana && c->a_mana < c->mana[ST_TOTAL] * 900) {
+        c->data[CHD_AWAKE] = minutes(1);
+    }
+
+    if (c->a_end < 1500 && c->mode != 0) {
+        c->mode = 0;
+        c.update();
+        c.log(0, "You're exhausted.\n");
+    }
+
+    if (c->escape_timer > 0) {
+        c->escape_timer--;
+    }
+
+    if (!spells_take_effect(c, r)) {
+        return;
+    }
+
+    if (r.uwater && c.rules().heal.drowns) {
+        c->a_hp -= 250 + r.gothp;
         if (c->a_hp < 500) {
             c.die(Character());
         }

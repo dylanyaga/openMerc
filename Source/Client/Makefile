@@ -308,11 +308,21 @@ TEST_DIR = build/obj/test
 # with clang installed, make test also replays the fuzz regressions (make
 # fuzz-check: the server-packet bugs found so far, under ASan + UBSan)
 HAVE_CLANG := $(shell command -v clang 2>/dev/null)
-test: $(TEST_DIR)/run-tests check-format check-screens $(if $(HAVE_CLANG),fuzz-check,fuzz-check-skipped)
+# with the MinGW cross-compiler installed, make test also builds the Windows
+# program (make windows-check: into build/obj/windows-check, never
+# build/windows; warnings are errors; the first run downloads SDL3 into deps/)
+HAVE_MINGW := $(shell command -v x86_64-w64-mingw32-gcc 2>/dev/null)
+test: $(TEST_DIR)/run-tests check-format check-screens $(if $(HAVE_CLANG),fuzz-check,fuzz-check-skipped) \
+      $(if $(HAVE_MINGW),windows-check,windows-check-skipped)
 	$(TEST_DIR)/run-tests
-.PHONY: fuzz-check-skipped
+.PHONY: fuzz-check-skipped windows-check windows-check-skipped
 fuzz-check-skipped:
 	@echo "make test: no clang, so the fuzz regressions (make fuzz-check) were skipped"
+windows-check:
+	@$(MAKE) -s PLATFORM=windows BUILD=build/obj/windows-check PKG=build/obj/windows-check/pkg EXTRA_CFLAGS=-Werror \
+		build/obj/windows-check/pkg/openMerc.exe && echo "windows-check: the Windows program builds"
+windows-check-skipped:
+	@echo "make test: no x86_64-w64-mingw32-gcc, so the Windows build check (make windows-check) was skipped"
 
 # the code style (../.clang-format), with the pinned clang-format; make test
 # fails on unformatted code

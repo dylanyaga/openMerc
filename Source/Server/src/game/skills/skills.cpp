@@ -1,13 +1,95 @@
 /*
- * WarcrySkill (game/skills/skill/warcry/warcry_skill.h).
+ * The skills that aren't magic (game/skills/skill.h): repair, warcry and the
+ * ones that work by themselves.
  */
 #include "core/server.h"
-#include "game/skills/skill/warcry/warcry_skill.h"
+#include "game/skills/abilities.h"
+#include "game/skills/skill.h"
 #include "game/effects/effect_kind.h"
 #include "core/helper.h"
 #include "app/game_log.h"
 #include "game/skills/spell_steps.h"
-#include "game/skills/abilities.h"
+
+void PassiveSkill::use(Character c) const
+{
+    c.log(0, "%s", note_);
+}
+
+namespace {
+
+class RepairSkill final : public Skill {
+  public:
+    void use(Character c) const override;
+};
+
+class WarcrySkill final : public Skill {
+  public:
+    void use(Character c) const override;
+
+  private:
+    /* the warcry on target: 1 = it was frightened */
+    int frighten(Character c, Character target, int power) const;
+};
+
+} // namespace
+
+void RepairSkill::use(Character c) const
+{
+    int chan, die;
+
+    Item it = c.hand().item();
+    if (!it || !it.sane()) { /* nothing, money (0x80000000 | amount) or a build marker */
+        c.log(0, "Repair. Repair what?\n");
+        return;
+    }
+    if (it->damage_state == 0) {
+        c.log(0, "That isn't damaged.\n");
+        return;
+    }
+    if (it->power > c->skill[SK_REPAIR][ST_TOTAL] || (it.has(IF_NOREPAIR))) {
+        c.log(0, "That's too difficult for you.\n");
+        return;
+    }
+    if (pay_endurance(c, it->power, "You're too exhausted to repair that.\n")) {
+        return;
+    }
+
+    if (it->power) {
+        chan = c->skill[SK_REPAIR][ST_TOTAL] * 15 / it->power;
+    } else {
+        chan = 18;
+    }
+    if (chan < 0) {
+        chan = 0;
+    }
+    if (chan > 18) {
+        chan = 18;
+    }
+
+    die = RANDOM(20);
+
+    if (die <= chan) {
+        Item fresh = Item::create(it->temp);
+        if (!fresh) {
+            c.log(0, "You failed.\n");
+            return;
+        }
+        it->used = USE_EMPTY;
+        c.hand().hold(fresh);
+        fresh->carried = c.nr();
+        c.log(1, "Success!\n");
+    } else {
+        c.log(0, "You failed.\n");
+        c.damage_held(1000000); // make sure it reaches the next state
+        if (die - chan > 3) {
+            c.damage_held(1000000);
+        }
+        if (die - chan > 6) {
+            c.damage_held(1000000);
+        }
+    }
+    chlog(c.nr(), "Cast Repair");
+}
 
 void WarcrySkill::use(Character c) const
 {
@@ -118,8 +200,26 @@ int WarcrySkill::frighten(Character c, Character target, int power) const
 
 namespace {
 
+const RepairSkill repair{};
 const WarcrySkill warcry{};
+
+/* the passive skills, by when they work */
+const PassiveSkill lock{
+        "You cannot use this skill directly. Hold a lock-pick under your mouse cursor and click on the door.\n"};
+const PassiveSkill immunity{"You use this skill automatically when someone casts evil spells on you.\n"};
+/* Regenerate, Rest, Meditate */
+const PassiveSkill still{"You use this skill automatically when you stand still.\n"};
+/* the weapon skills and Surround Hit */
+const PassiveSkill fighting{"You use this skill automatically when you fight.\n"};
+/* Concentrate */
+const PassiveSkill casting{"You use this skill automatically when you cast spells.\n"};
 
 } // namespace
 
+const Ability &repair_skill = repair;
 const Ability &warcry_skill = warcry;
+const Ability &lock_skill = lock;
+const Ability &immunity_skill = immunity;
+const Ability &still_skill = still;
+const Ability &fighting_skill = fighting;
+const Ability &casting_skill = casting;

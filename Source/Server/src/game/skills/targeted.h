@@ -1,12 +1,15 @@
 /*
- * TargetedSpell (game/skills/ability.h).
+ * A good spell on oneself or a chosen target: the parts a targeted spell
+ * has (Targeted), and the one way all of them are used (opening, target,
+ * sight, exhaustion, mana, focus, cast, exhaustion) and tell the target,
+ * the caster and the log (tell_good).
  */
-#ifndef OPENMERC_SKILLS_SPELL_TARGETED_TARGETED_SPELL_H
-#define OPENMERC_SKILLS_SPELL_TARGETED_TARGETED_SPELL_H
+#ifndef OPENMERC_SKILLS_TARGETED_H
+#define OPENMERC_SKILLS_TARGETED_H
 
 #include "core/entity.h"
 #include "app/game_log.h"
-#include "game/skills/spell/spell.h"
+#include "game/skills/spell.h"
 
 /* whom a targeted spell goes to */
 enum class Aim {
@@ -16,85 +19,69 @@ enum class Aim {
                  the caster's own ghost companion (player_or_ghost) */
 };
 
-/* a good spell on oneself or a chosen target: use() goes the same way for
-   all (opening, target, sight, exhaustion, mana, focus, cast, exhaustion),
-   cast() tells the target, the caster and the log with tell_good() */
-class TargetedSpell : public Spell {
-  public:
-    void use(Character c) const final;
-
-  protected:
+struct Targeted {
     /* the skill: its level is the power */
-    virtual int skill() const = 0;
-    virtual Aim aim() const
-    {
-        return Aim::friendly;
-    }
-    /* ticks of exhaustion after it */
-    virtual int exhaust() const = 0;
+    int skill;
+    Aim aim = Aim::friendly;
+    /* the mana, and the ticks of exhaustion after it */
+    int cost;
+    int exhaust;
     /* before anything else; false: c doesn't cast (it says why, if at all) */
-    virtual bool opening(Character c) const
-    {
-        return true;
-    }
+    bool (*opening)(Character c) = nullptr;
 
     /* the texts; "%s" is the caster's reference in failed_seen and
        cast_on_you, the target's name in seen and chlog_on */
     /* to a target who senses a failed cast */
-    virtual const char *failed_seen() const = 0;
+    const char *failed_seen = nullptr;
     /* to a target who senses the caster */
-    virtual const char *cast_on_you() const = 0;
+    const char *cast_on_you;
     /* to a target who doesn't, and to a caster on himself */
-    virtual const char *felt() const = 0;
+    const char *felt;
     /* the log level of felt for another target */
-    virtual int felt_level() const
-    {
-        return 0;
-    }
+    int felt_level = 0;
     /* to the caster (or the area) about another target */
-    virtual const char *seen() const = 0;
+    const char *seen;
     /* seen goes to everyone around the target, not the caster */
-    virtual bool seen_by_area() const
-    {
-        return false;
-    }
+    bool seen_by_area = false;
     /* the caster's chlog line casting on another, and on himself (players only) */
-    virtual const char *chlog_on() const = 0;
-    virtual const char *chlog_self() const = 0;
+    const char *chlog_on;
+    const char *chlog_self;
 
+    /* c uses spell s, which has these parts */
+    void use(const Spell &s, Character c) const;
     /* the spell on target: give(who) puts it on (false: it didn't take),
        then the target, the caster and the log are told; 1 = it took */
     template <class Give> int tell_good(Character c, Character target, int power, Give give) const;
 };
 
-template <class Give> int TargetedSpell::tell_good(Character c, Character target, int power, Give give) const
+template <class Give> int Targeted::tell_good(Character c, Character target, int power, Give give) const
 {
     if (c != target) {
         if (!give(target)) {
             return 0;
         }
         if (target->skill[SK_SENSE][ST_TOTAL] + 10 > power) {
-            target.log(1, cast_on_you(), c->reference);
+            target.log(1, cast_on_you, c->reference);
         } else {
-            target.log(felt_level(), "%s", felt());
+            target.log(felt_level, "%s", felt);
         }
-        if (seen_by_area()) {
-            game().map.area_log(target, Character(), target->x, target->y, 2, seen(), target->name);
+        if (seen_by_area) {
+            game().map.area_log(target, Character(), target->x, target->y, 2, seen, target->name);
         } else {
-            c.log(1, seen(), target->name);
+            c.log(1, seen, target->name);
         }
         target.hear_sound(c.sound_of(SND_CAST));
         c.hear_sound(c.sound_of(SND_CAST));
-        chlog(c.nr(), chlog_on(), target->name);
+        chlog(c.nr(), chlog_on, target->name);
         target.show_effect(FX_GOODMAGIC);
     } else {
         if (!give(c)) {
             return 0;
         }
-        c.log(1, "%s", felt());
+        c.log(1, "%s", felt);
         c.hear_sound(c.sound_of(SND_CAST));
         if (c.is_player()) {
-            chlog(c.nr(), "%s", chlog_self());
+            chlog(c.nr(), "%s", chlog_self);
         }
         c.show_effect(FX_GOODMAGIC);
     }

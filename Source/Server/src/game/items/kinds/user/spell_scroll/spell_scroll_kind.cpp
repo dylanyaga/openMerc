@@ -8,7 +8,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "game/skills/spell/spell.h"
+#include "game/skills/spell.h"
 #include "game/skills/ability.h"
 #include "core/raise_cost.h"
 #include "app/game_log.h"

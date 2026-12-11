@@ -5,28 +5,23 @@
  * or a number without an ability, gets "You cannot use this skill/spell.";
  * a magic ability fails where magic doesn't work (CF_NOMAGIC).
  *
- *   Spell         the magic ones; those with an effect of their own also
- *                 cast(caster, target, power), which spell scrolls call
- *   Skill         the others (repair, warcry)
- *   PassiveSkill  skills that work by themselves: using one tells the
- *                 player its note
+ *   Spell         the magic ones (game/skills/spell.h); those with an effect
+ *                 of their own also cast(caster, target, power), which spell
+ *                 scrolls call
+ *   Skill         the others (skill.h)
+ *   PassiveSkill  skills that work by themselves: using one tells the player
+ *                 its note
  *
- * One class per file, each in its own folder inside its parent's:
- * spell/ (Spell; dispel/, ghost/, identify/, recall/, wimpy/: one-offs with
- * their own use()), spell/targeted/ (TargetedSpell: one use(); heal/,
- * buff/: BuffSpell, one cast() putting a spell item on the target: bless/,
- * enhance/, light/, magic_shield/, protect/), spell/hostile/ (HostileSpell:
- * the shared steps; blast/, affliction/: AfflictionSpell, one use() and
- * cast() for curse/ and stun/), skill/ (Skill; repair/, warcry/,
- * passive/: PassiveSkill, each overrides note(): casting/, fighting/,
- * immunity/, lock/, still/); their steps (mana, focus, exhaustion, power)
- * in spell_steps.h. In a family, each spell's class says what differs by
- * overriding the base's virtual methods.
+ * A spell has its procedure as a part, not a base class: Targeted (targeted.h:
+ * the good spells) or Hostile (hostile.h: the spells against an enemy). The
+ * spells that only differ in values are objects of one class (BuffSpell,
+ * AfflictionSpell, PassiveSkill), built from named parts; one with its own
+ * code has its own class. Files: targeted_spells.cpp (buffs, heal),
+ * hostile_spells.cpp (curse, stun, blast), spells.cpp (the one-offs),
+ * skills.cpp; the steps (mana, focus, exhaustion, power) in spell_steps.h.
  *
- * Adding one: a class in a new folder inside its parent's (a targeted,
- * buff or hostile spell overrides the base's methods; anything else its
- * own use()), its object and reference in its .cpp, the reference's
- * declaration in abilities.h and a row in skill_driver.cpp's table.
+ * Adding one: its object (or class) in its family's file, its reference in
+ * abilities.h and a row in skill_driver.cpp's table.
  */
 #ifndef OPENMERC_ABILITY_H
 #define OPENMERC_ABILITY_H

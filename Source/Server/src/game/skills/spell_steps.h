@@ -1,6 +1,6 @@
 /*
  * The steps spells and skills are made of (spell_steps.cpp), for the
- * abilities in game/skills/ (spell/..., skill/..., skill_driver.cpp); spell_immunity also for
+ * abilities in game/skills/ (targeted.h, hostile.h, the *_spells.cpp, skills.cpp, skill_driver.cpp); spell_immunity also for
  * NPCs choosing a spell. Each step that fails tells cn why.
  */
 #ifndef OPENMERC_SPELL_STEPS_H

@@ -1,9 +1,10 @@
 /*
- * Spell (game/skills/ability.h).
+ * Spell (game/skills/ability.h): the magic abilities.
  */
-#ifndef OPENMERC_SKILLS_SPELL_SPELL_H
-#define OPENMERC_SKILLS_SPELL_SPELL_H
+#ifndef OPENMERC_SKILLS_SPELL_H
+#define OPENMERC_SKILLS_SPELL_H
 
+#include "core/entity.h"
 #include "game/skills/ability.h"
 
 class Spell : public Ability {

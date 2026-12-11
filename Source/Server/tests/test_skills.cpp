@@ -11,9 +11,8 @@
 #include "core/server.h"
 #include "net/connection.h"
 #include "game/skills/ability.h"
-#include "game/skills/spell/spell.h"
-#include "game/skills/skill/skill.h"
-#include "game/skills/skill/passive/passive_skill.h"
+#include "game/skills/spell.h"
+#include "game/skills/skill.h"
 #include "app/game.h"
 
 #include "characterize.h"

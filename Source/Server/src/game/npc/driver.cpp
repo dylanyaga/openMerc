@@ -23,7 +23,7 @@
 #include "game/effects/effect_kind.h"
 #include "game/god/god.h"
 #include "game/skills/spell_steps.h"
-#include "game/skills/spell/spell.h"
+#include "game/skills/spell.h"
 #include "game/npc/frust.h"
 
 /*

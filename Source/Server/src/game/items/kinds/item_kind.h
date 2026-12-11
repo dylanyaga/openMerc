@@ -2,25 +2,23 @@
  * What an item does, by its driver (struct item's driver field, IDR_* in
  * itemdrivers.h): every driver has one ItemKind, a stateless object whose
  * virtual methods are the item's reactions. item_kind(nr) finds it
- * (item_kind.cpp's table). One class per file, each in its own folder
- * inside its parent's (game/items/kinds/: user/, inert/floor/, ...).
+ * (item_kind.cpp's table). The kinds are in files by theme
+ * (game/items/kinds/), their objects declared in kinds.h; families share a
+ * class built from parts (UserKind, FloorKind and others).
  *
  * A method a kind doesn't override is the "unknown driver" case: it logs
- * that and does nothing (use and step return 0). So a kind that can be
- * used to no effect on purpose derives from InertKind, and a kind that is
- * stepped on derives from FloorKind (stepping off does nothing unless it
- * overrides step_off), and a kind that needs someone to use it derives
- * from UserKind (it overrides use_by()).
+ * that and does nothing (use and step return 0).
  *
- * Adding a behaviour: a class in a new folder inside its parent's folder,
- * an object of it and its driver's row in kinds/item_kind.cpp.
+ * Adding a behaviour: an object (or, with code of its own, a class) in the
+ * file of its theme, declared in kinds.h, and its driver's row in
+ * item_kind.cpp.
  */
 #ifndef OPENMERC_ITEMS_KINDS_ITEM_KIND_H
 #define OPENMERC_ITEMS_KINDS_ITEM_KIND_H
 
 class Character;
 class Item;
-class Stat;
+struct Stat;
 
 class ItemKind {
   public:

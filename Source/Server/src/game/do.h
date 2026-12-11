@@ -1,6 +1,6 @@
 /*
  * Things players do by command (do.cpp): the Character methods say, shout,
- * speak, toggle_afk, ... are declared in core/entity/character/character.h; this is
+ * speak, toggle_afk, ... are declared in core/entity/character.h; this is
  * the one free function.
  */
 #ifndef OPENMERC_DO_H

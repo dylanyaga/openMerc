@@ -2,7 +2,7 @@
  * Looking at an item or a character: descriptions, condition, comparing
  * with the held item, the look packets (what a character wears, a
  * merchant's wares, a body's contents). Character methods, declared in
- * core/entity/character/character.h.
+ * core/entity/character.h.
  */
 #include <stdio.h>
 #include <stdlib.h>

@@ -11,7 +11,7 @@
  * the checks, then a status that counts the animation's steps) and the
  * tick carries it out (act(): when the status reaches its last step, the
  * move, turn or misc action happens and the character decides what to
- * do next). Character methods, declared in core/entity/character/character.h.
+ * do next). Character methods, declared in core/entity/character.h.
  */
 #include <stdio.h>
 #include <stdlib.h>

@@ -6,8 +6,8 @@
 #ifndef OPENMERC_GAME_DEPOT_H
 #define OPENMERC_GAME_DEPOT_H
 
-#include "core/entity/character/character.h"
-#include "core/entity/item/item.h"
+#include "core/entity/character.h"
+#include "core/entity/item.h"
 
 class Depot {
   public:

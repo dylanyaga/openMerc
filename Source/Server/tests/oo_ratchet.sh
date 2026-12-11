@@ -52,7 +52,7 @@
 #                       IT_/CT_ names in core/numbers.h; spell items' temp: SK_ names)
 #   hand                the mouse cursor's raw value: "c->citem" (an item number, money
 #                       0x80000000|amount or a build marker; use c.hand(): item(), money(),
-#                       empty(), hold(), clear(): core/entity/character/hand/hand.h, the only
+#                       empty(), hold(), clear(): core/entity/hand.h, the only
 #                       place allowed; left: character templates (creation.cpp) and the
 #                       client's copy (view_sync.cpp))
 # Only src/ is counted (not tests/, not third_party).
@@ -94,7 +94,7 @@ count() {
 	*) create=$(grep -oE 'xlog\("god_create_item failed' "$f" | wc -l) ;;
 	esac
 	temp=$(grep -oE '\b(temp|t1|t2) *[!=]= *[0-9]{2,}\b|->temp = [0-9]{2,}\b|(Item|Character|Npc)::(create|create_or_log|create_for|spawn)\( *[0-9]{2,}\b|(CharTemplate|ItemTemplate)\( *[0-9]{2,}\b' "$f" | wc -l)
-	case "$f" in src/core/entity/character/hand/hand.h) hand=0 ;;
+	case "$f" in src/core/entity/hand.h) hand=0 ;;
 	*) hand=$(grep -oE '(->|\.)citem\b' "$f" | wc -l) ;;
 	esac
 	for k in chars items map player intcn global static flags xy loops stat fx sound ticks milli text notify slots create temp hand; do

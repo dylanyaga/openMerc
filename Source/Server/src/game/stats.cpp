@@ -2,7 +2,7 @@
  * A character's values: recomputed from its base values, worn items and
  * spells (recompute), regenerated and used up every tick (regenerate), and
  * raised with experience points or lowered on death (raise_*, lower_*;
- * the costs are core/raise_cost.h). Declared in core/entity/character/character.h.
+ * the costs are core/raise_cost.h). Declared in core/entity/character.h.
  */
 #include <stdio.h>
 

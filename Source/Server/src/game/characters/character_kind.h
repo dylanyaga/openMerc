@@ -7,8 +7,6 @@
  * (every other character; a corpse never gets here from the tick). The base
  * class holds each shared procedure once; the kinds override only what they
  * do differently. New methods that branch on the kind add their hooks here.
- * Each kind has its own folder inside its parent's (npc/, companion/,
- * played/, played/player/, played/usurped/).
  */
 #ifndef OPENMERC_GAME_CHARACTERS_CHARACTER_KIND_H
 #define OPENMERC_GAME_CHARACTERS_CHARACTER_KIND_H

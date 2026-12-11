@@ -1,19 +1,15 @@
 /*
  * How an NPC thinks: every NPC has one NpcBrain, a stateless object chosen
- * by its NPD_SPECIAL slot (chardata.h): the generic AI (base/generic/) for
- * 0, a special brain (stunrun/, base/scripted/city_attack/,
- * base/scripted/malte/) for an NSP_ number, and for an unknown number one
- * that logs it and does nothing (unknown/). npc_brain(c) finds it
+ * by its NPD_SPECIAL slot (chardata.h): the generic AI (generic_brain.*)
+ * for 0, a special brain (stunrun_brain.*, city_attack_brain.*,
+ * malte_brain.*) for an NSP_ number, and for an unknown number one that
+ * logs it and does nothing (unknown_brain.*). npc_brain(c) finds it
  * (npc_brain.cpp's table). The brain's state is the NPC's data[] slots (the
- * layout at the top of game/npc/driver.cpp).
+ * layout at the top of game/npc/driver.cpp). Independently, an NPC whose
+ * NPD_SPECIALSUB slot is set may have an NpcSight (game/npc/sights/).
  *
- * One class per file, each in its own folder inside its parent's folder
- * (base/ is BrainBase's, base/scripted/ ScriptedBrain's). Independently, an
- * NPC whose NPD_SPECIALSUB slot is set may have an NpcSight
- * (game/npc/sights/).
- *
- * Adding a brain: a new folder inside the folder of the brain it derives
- * from, its NSP_ number a row in npc_brain.cpp.
+ * Adding a brain: a class in its own files here, derived from the brain
+ * whose behaviour it extends, and its NSP_ number's row in npc_brain.cpp.
  */
 #ifndef OPENMERC_NPC_BRAINS_NPC_BRAIN_H
 #define OPENMERC_NPC_BRAINS_NPC_BRAIN_H

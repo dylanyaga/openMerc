@@ -5,7 +5,7 @@
 #ifndef OPENMERC_GAME_SHOP_H
 #define OPENMERC_GAME_SHOP_H
 
-#include "core/entity/character/character.h"
+#include "core/entity/character.h"
 
 class Shop {
   public:

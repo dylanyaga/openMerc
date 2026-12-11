@@ -10,7 +10,7 @@
 #ifndef OPENMERC_ITEM_DATA_H
 #define OPENMERC_ITEM_DATA_H
 
-#include "core/entity/item/item.h"
+#include "core/entity/item.h"
 #include "core/itemdrivers.h"
 
 /* IDR_DOOR, IDR_INVISDOOR (also hard-coded item 15220, the lab 13 doors) */

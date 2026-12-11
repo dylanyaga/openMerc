@@ -4,7 +4,7 @@
 #include "core/server.h"
 #include "core/entity.h"
 #include "game/npc/sights/npc_sight.h"
-#include "game/npc/sights/city_guard/city_guard_sight.h"
+#include "game/npc/sights/city_guard_sight.h"
 
 namespace {
 

@@ -1,6 +1,6 @@
 /*
  * NpcSight: what an NPC with an NPD_SPECIALSUB slot does first when it sees
- * someone; one class per file, npc_sight(nr) finds it (npc_sight.cpp's table).
+ * someone; npc_sight(nr) finds it (npc_sight.cpp's table).
  */
 #ifndef OPENMERC_NPC_SIGHTS_NPC_SIGHT_H
 #define OPENMERC_NPC_SIGHTS_NPC_SIGHT_H

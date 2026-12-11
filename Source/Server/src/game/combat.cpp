@@ -1,7 +1,7 @@
 /*
  * Combat: attacking, hurting and dying, the experience it earns, new ranks,
  * who may attack whom, enemies and fleeing. Character methods, declared in
- * core/entity/character/character.h.
+ * core/entity/character.h.
  */
 #include <math.h>
 #include <stdio.h>

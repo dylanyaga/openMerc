@@ -4,7 +4,7 @@
  * experience is scaled between characters of different rank.
  *
  * For one character: Character::rank(), rank_diff(), in_attack_range(),
- * in_group_range(), scale_exp() (core/entity/character/character.h).
+ * in_group_range(), scale_exp() (core/entity/character.h).
  */
 #ifndef OPENMERC_RANKS_H
 #define OPENMERC_RANKS_H

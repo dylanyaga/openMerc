@@ -1,8 +1,8 @@
 /*
  * Items in hand: giving what is held, storing it, wearing it, sorting the
  * inventory; whether an item may change hands and what it is worth.
- * Character and Item methods, declared in core/entity/character/character.h and
- * core/entity/item/item.h.
+ * Character and Item methods, declared in core/entity/character.h and
+ * core/entity/item.h.
  */
 #include <stdio.h>
 #include <stdlib.h>

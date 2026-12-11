@@ -7,8 +7,8 @@ src/app/game_log.h intcn 1
 src/app/serve.cpp static 1
 src/app/sim.cpp player 1
 src/core/data.h stat 2
-src/core/entity/character/character.h xy 1
-src/core/entity/character/character.h sound 1
+src/core/entity/character.h xy 1
+src/core/entity/character.h sound 1
 src/core/gendefs.h ticks 3
 src/core/helper.cpp static 3
 src/core/helper.cpp ticks 1
@@ -17,7 +17,7 @@ src/game/actions/action.cpp loops 1
 src/game/area.cpp static 2
 src/game/build.cpp loops 2
 src/game/characters/character_kind.cpp loops 4
-src/game/characters/played/player/player_kind.cpp loops 1
+src/game/characters/player_kind.cpp loops 1
 src/game/combat.cpp loops 2
 src/game/command_parser.cpp stat 4
 src/game/commands/imp.cpp flags 1
@@ -37,8 +37,8 @@ src/game/items/kinds/floor.cpp loops 3
 src/game/look.cpp loops 3
 src/game/map.h notify 1
 src/game/messages.cpp notify 5
-src/game/npc/brains/base/generic/generic_brain.cpp loops 2
-src/game/npc/brains/base/generic/generic_brain.cpp fx 1
+src/game/npc/brains/generic_brain.cpp loops 2
+src/game/npc/brains/generic_brain.cpp fx 1
 src/game/npc/driver.cpp static 1
 src/game/npc/driver.cpp loops 1
 src/game/npc/lab9.h ticks 1

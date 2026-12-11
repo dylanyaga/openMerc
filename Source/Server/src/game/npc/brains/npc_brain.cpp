@@ -5,11 +5,11 @@
 #include "core/server.h"
 #include "core/entity.h"
 #include "game/npc/brains/npc_brain.h"
-#include "game/npc/brains/unknown/unknown_brain.h"
-#include "game/npc/brains/stunrun/stunrun_brain.h"
-#include "game/npc/brains/base/generic/generic_brain.h"
-#include "game/npc/brains/base/scripted/city_attack/city_attack_brain.h"
-#include "game/npc/brains/base/scripted/malte/malte_brain.h"
+#include "game/npc/brains/unknown_brain.h"
+#include "game/npc/brains/stunrun_brain.h"
+#include "game/npc/brains/generic_brain.h"
+#include "game/npc/brains/city_attack_brain.h"
+#include "game/npc/brains/malte_brain.h"
 #include "app/game_log.h"
 
 namespace {

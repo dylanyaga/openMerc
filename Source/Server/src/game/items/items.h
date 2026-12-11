@@ -7,7 +7,7 @@
 
 #include "game/items/kinds/item_kind.h"
 
-class Stat;
+struct Stat;
 
 /* the pentagram tick (item_pentagram.cpp), run by ItemTicker::expire_row() */
 void pentagram(int in);

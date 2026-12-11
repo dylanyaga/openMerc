@@ -268,219 +268,60 @@ void Character::destroy_items() const
     cn.update();
 }
 
+namespace {
+
+/* each plain weapon and its unique versions */
+struct UniqueWeapon {
+    int plain, gorn, kwai, purple, skua;
+};
+
+constexpr UniqueWeapon unique_weapons[] = {
+        {IT_BRONZE_DAGGER, IT_GORN_BRONZE_DAGGER, IT_KWAI_BRONZE_DAGGER, IT_PURPLE_BRONZE_DAGGER,
+         IT_SKUA_BRONZE_DAGGER},
+        {IT_STEEL_DAGGER, IT_GORN_STEEL_DAGGER, IT_KWAI_STEEL_DAGGER, IT_PURPLE_STEEL_DAGGER, IT_SKUA_STEEL_DAGGER},
+        {IT_GOLDEN_DAGGER, IT_GORN_GOLDEN_DAGGER, IT_KWAI_GOLDEN_DAGGER, IT_PURPLE_GOLDEN_DAGGER,
+         IT_SKUA_GOLDEN_DAGGER},
+        {IT_CRYSTAL_DAGGER, IT_GORN_CRYSTAL_DAGGER, IT_KWAI_CRYSTAL_DAGGER, IT_PURPLE_CRYSTAL_DAGGER,
+         IT_SKUA_CRYSTAL_DAGGER},
+        {IT_TITANIUM_DAGGER, IT_GORN_TITANIUM_DAGGER, IT_KWAI_TITANIUM_DAGGER, IT_PURPLE_TITANIUM_DAGGER,
+         IT_SKUA_TITANIUM_DAGGER},
+        {IT_BRONZE_SWORD, IT_GORN_BRONZE_SWORD, IT_KWAI_BRONZE_SWORD, IT_PURPLE_BRONZE_SWORD, IT_SKUA_BRONZE_SWORD},
+        {IT_STEEL_SWORD, IT_GORN_STEEL_SWORD, IT_KWAI_STEEL_SWORD, IT_PURPLE_STEEL_SWORD, IT_SKUA_STEEL_SWORD},
+        {IT_GOLDEN_SWORD, IT_GORN_GOLDEN_SWORD, IT_KWAI_GOLDEN_SWORD, IT_PURPLE_GOLDEN_SWORD, IT_SKUA_GOLDEN_SWORD},
+        {IT_CRYSTAL_SWORD, IT_GORN_CRYSTAL_SWORD, IT_KWAI_CRYSTAL_SWORD, IT_PURPLE_CRYSTAL_SWORD,
+         IT_SKUA_CRYSTAL_SWORD},
+        {IT_TITANIUM_SWORD, IT_GORN_TITANIUM_SWORD, IT_KWAI_TITANIUM_SWORD, IT_PURPLE_TITANIUM_SWORD,
+         IT_SKUA_TITANIUM_SWORD},
+        {IT_BRONZE_TWOHANDER, IT_GORN_BRONZE_TWOHANDER, IT_KWAI_BRONZE_TWOHANDER, IT_PURPLE_BRONZE_TWOHANDER,
+         IT_SKUA_BRONZE_TWOHANDER},
+        {IT_STEEL_TWOHANDER, IT_GORN_STEEL_TWOHANDER, IT_KWAI_STEEL_TWOHANDER, IT_PURPLE_STEEL_TWOHANDER,
+         IT_SKUA_STEEL_TWOHANDER},
+        {IT_GOLDEN_TWOHANDER, IT_GORN_GOLDEN_TWOHANDER, IT_KWAI_GOLDEN_TWOHANDER, IT_PURPLE_GOLDEN_TWOHANDER,
+         IT_SKUA_GOLDEN_TWOHANDER},
+        {IT_CRYSTAL_TWOHANDER, IT_GORN_CRYSTAL_TWOHANDER, IT_KWAI_CRYSTAL_TWOHANDER, IT_PURPLE_CRYSTAL_TWOHANDER,
+         IT_SKUA_CRYSTAL_TWOHANDER},
+        {IT_TITANIUM_TWOHANDER, IT_GORN_TITANIUM_TWOHANDER, IT_KWAI_TITANIUM_TWOHANDER, IT_PURPLE_TITANIUM_TWOHANDER,
+         IT_SKUA_TITANIUM_TWOHANDER},
+};
+
+/* an evil owner's weapon gets one roll per set, in this order, until one succeeds */
+constexpr int UniqueWeapon::*unique_sets[] = {&UniqueWeapon::gorn, &UniqueWeapon::kwai, &UniqueWeapon::purple,
+                                              &UniqueWeapon::skua};
+
+} // namespace
+
 Item Item::create_for(int temp, Character cn)
 {
     int in = 0;
 
-    if (!in && cn->alignment < 0 && !RANDOM(150)) {
-        switch (temp) // gorn uniques
-        {
-        case IT_BRONZE_DAGGER:
-            in = Item::create(IT_GORN_BRONZE_DAGGER).nr();
-            break; // bronze dagger
-        case IT_STEEL_DAGGER:
-            in = Item::create(IT_GORN_STEEL_DAGGER).nr();
-            break; // steel dagger
-        case IT_GOLDEN_DAGGER:
-            in = Item::create(IT_GORN_GOLDEN_DAGGER).nr();
-            break; // gold dagger
-        case IT_CRYSTAL_DAGGER:
-            in = Item::create(IT_GORN_CRYSTAL_DAGGER).nr();
-            break; // crystal dagger
-        case IT_TITANIUM_DAGGER:
-            in = Item::create(IT_GORN_TITANIUM_DAGGER).nr();
-            break; // titan dagger
-        case IT_BRONZE_SWORD:
-            in = Item::create(IT_GORN_BRONZE_SWORD).nr();
-            break; // bronze sword
-        case IT_STEEL_SWORD:
-            in = Item::create(IT_GORN_STEEL_SWORD).nr();
-            break; // steel sword
-        case IT_GOLDEN_SWORD:
-            in = Item::create(IT_GORN_GOLDEN_SWORD).nr();
-            break; // gold sword
-        case IT_CRYSTAL_SWORD:
-            in = Item::create(IT_GORN_CRYSTAL_SWORD).nr();
-            break; // crystal sword
-        case IT_TITANIUM_SWORD:
-            in = Item::create(IT_GORN_TITANIUM_SWORD).nr();
-            break; // titan sword
-        case IT_BRONZE_TWOHANDER:
-            in = Item::create(IT_GORN_BRONZE_TWOHANDER).nr();
-            break; // bronze two
-        case IT_STEEL_TWOHANDER:
-            in = Item::create(IT_GORN_STEEL_TWOHANDER).nr();
-            break; // steel two
-        case IT_GOLDEN_TWOHANDER:
-            in = Item::create(IT_GORN_GOLDEN_TWOHANDER).nr();
-            break; // gold two
-        case IT_CRYSTAL_TWOHANDER:
-            in = Item::create(IT_GORN_CRYSTAL_TWOHANDER).nr();
-            break; // crystal two
-        case IT_TITANIUM_TWOHANDER:
-            in = Item::create(IT_GORN_TITANIUM_TWOHANDER).nr();
-            break; // titan two
-        default:
-            break;
-        }
-    }
-
-    if (!in && cn->alignment < 0 && !RANDOM(150)) {
-        switch (temp) // kwai uniques
-        {
-        case IT_BRONZE_DAGGER:
-            in = Item::create(IT_KWAI_BRONZE_DAGGER).nr();
-            break; // bronze dagger
-        case IT_STEEL_DAGGER:
-            in = Item::create(IT_KWAI_STEEL_DAGGER).nr();
-            break; // steel dagger
-        case IT_GOLDEN_DAGGER:
-            in = Item::create(IT_KWAI_GOLDEN_DAGGER).nr();
-            break; // gold dagger
-        case IT_CRYSTAL_DAGGER:
-            in = Item::create(IT_KWAI_CRYSTAL_DAGGER).nr();
-            break; // crystal dagger
-        case IT_TITANIUM_DAGGER:
-            in = Item::create(IT_KWAI_TITANIUM_DAGGER).nr();
-            break; // titan dagger
-        case IT_BRONZE_SWORD:
-            in = Item::create(IT_KWAI_BRONZE_SWORD).nr();
-            break; // bronze sword
-        case IT_STEEL_SWORD:
-            in = Item::create(IT_KWAI_STEEL_SWORD).nr();
-            break; // steel sword
-        case IT_GOLDEN_SWORD:
-            in = Item::create(IT_KWAI_GOLDEN_SWORD).nr();
-            break; // gold sword
-        case IT_CRYSTAL_SWORD:
-            in = Item::create(IT_KWAI_CRYSTAL_SWORD).nr();
-            break; // crystal sword
-        case IT_TITANIUM_SWORD:
-            in = Item::create(IT_KWAI_TITANIUM_SWORD).nr();
-            break; // titan sword
-        case IT_BRONZE_TWOHANDER:
-            in = Item::create(IT_KWAI_BRONZE_TWOHANDER).nr();
-            break; // bronze two
-        case IT_STEEL_TWOHANDER:
-            in = Item::create(IT_KWAI_STEEL_TWOHANDER).nr();
-            break; // steel two
-        case IT_GOLDEN_TWOHANDER:
-            in = Item::create(IT_KWAI_GOLDEN_TWOHANDER).nr();
-            break; // gold two
-        case IT_CRYSTAL_TWOHANDER:
-            in = Item::create(IT_KWAI_CRYSTAL_TWOHANDER).nr();
-            break; // crystal two
-        case IT_TITANIUM_TWOHANDER:
-            in = Item::create(IT_KWAI_TITANIUM_TWOHANDER).nr();
-            break; // titan two
-        default:
-            break;
-        }
-    }
-
-    if (!in && cn->alignment < 0 && !RANDOM(150)) {
-        switch (temp) // purple one uniques
-        {
-        case IT_BRONZE_DAGGER:
-            in = Item::create(IT_PURPLE_BRONZE_DAGGER).nr();
-            break; // bronze dagger
-        case IT_STEEL_DAGGER:
-            in = Item::create(IT_PURPLE_STEEL_DAGGER).nr();
-            break; // steel dagger
-        case IT_GOLDEN_DAGGER:
-            in = Item::create(IT_PURPLE_GOLDEN_DAGGER).nr();
-            break; // gold dagger
-        case IT_CRYSTAL_DAGGER:
-            in = Item::create(IT_PURPLE_CRYSTAL_DAGGER).nr();
-            break; // crystal dagger
-        case IT_TITANIUM_DAGGER:
-            in = Item::create(IT_PURPLE_TITANIUM_DAGGER).nr();
-            break; // titan dagger
-        case IT_BRONZE_SWORD:
-            in = Item::create(IT_PURPLE_BRONZE_SWORD).nr();
-            break; // bronze sword
-        case IT_STEEL_SWORD:
-            in = Item::create(IT_PURPLE_STEEL_SWORD).nr();
-            break; // steel sword
-        case IT_GOLDEN_SWORD:
-            in = Item::create(IT_PURPLE_GOLDEN_SWORD).nr();
-            break; // gold sword
-        case IT_CRYSTAL_SWORD:
-            in = Item::create(IT_PURPLE_CRYSTAL_SWORD).nr();
-            break; // crystal sword
-        case IT_TITANIUM_SWORD:
-            in = Item::create(IT_PURPLE_TITANIUM_SWORD).nr();
-            break; // titan sword
-        case IT_BRONZE_TWOHANDER:
-            in = Item::create(IT_PURPLE_BRONZE_TWOHANDER).nr();
-            break; // bronze two
-        case IT_STEEL_TWOHANDER:
-            in = Item::create(IT_PURPLE_STEEL_TWOHANDER).nr();
-            break; // steel two
-        case IT_GOLDEN_TWOHANDER:
-            in = Item::create(IT_PURPLE_GOLDEN_TWOHANDER).nr();
-            break; // gold two
-        case IT_CRYSTAL_TWOHANDER:
-            in = Item::create(IT_PURPLE_CRYSTAL_TWOHANDER).nr();
-            break; // crystal two
-        case IT_TITANIUM_TWOHANDER:
-            in = Item::create(IT_PURPLE_TITANIUM_TWOHANDER).nr();
-            break; // titan two
-        default:
-            break;
-        }
-    }
-
-    if (!in && cn->alignment < 0 && !RANDOM(150)) {
-        switch (temp) // skua uniques
-        {
-        case IT_BRONZE_DAGGER:
-            in = Item::create(IT_SKUA_BRONZE_DAGGER).nr();
-            break; // bronze dagger
-        case IT_STEEL_DAGGER:
-            in = Item::create(IT_SKUA_STEEL_DAGGER).nr();
-            break; // steel dagger
-        case IT_GOLDEN_DAGGER:
-            in = Item::create(IT_SKUA_GOLDEN_DAGGER).nr();
-            break; // gold dagger
-        case IT_CRYSTAL_DAGGER:
-            in = Item::create(IT_SKUA_CRYSTAL_DAGGER).nr();
-            break; // crystal dagger
-        case IT_TITANIUM_DAGGER:
-            in = Item::create(IT_SKUA_TITANIUM_DAGGER).nr();
-            break; // titan dagger
-        case IT_BRONZE_SWORD:
-            in = Item::create(IT_SKUA_BRONZE_SWORD).nr();
-            break; // bronze sword
-        case IT_STEEL_SWORD:
-            in = Item::create(IT_SKUA_STEEL_SWORD).nr();
-            break; // steel sword
-        case IT_GOLDEN_SWORD:
-            in = Item::create(IT_SKUA_GOLDEN_SWORD).nr();
-            break; // gold sword
-        case IT_CRYSTAL_SWORD:
-            in = Item::create(IT_SKUA_CRYSTAL_SWORD).nr();
-            break; // crystal sword
-        case IT_TITANIUM_SWORD:
-            in = Item::create(IT_SKUA_TITANIUM_SWORD).nr();
-            break; // titan sword
-        case IT_BRONZE_TWOHANDER:
-            in = Item::create(IT_SKUA_BRONZE_TWOHANDER).nr();
-            break; // bronze two
-        case IT_STEEL_TWOHANDER:
-            in = Item::create(IT_SKUA_STEEL_TWOHANDER).nr();
-            break; // steel two
-        case IT_GOLDEN_TWOHANDER:
-            in = Item::create(IT_SKUA_GOLDEN_TWOHANDER).nr();
-            break; // gold two
-        case IT_CRYSTAL_TWOHANDER:
-            in = Item::create(IT_SKUA_CRYSTAL_TWOHANDER).nr();
-            break; // crystal two
-        case IT_TITANIUM_TWOHANDER:
-            in = Item::create(IT_SKUA_TITANIUM_TWOHANDER).nr();
-            break; // titan two
-        default:
-            break;
+    for (int UniqueWeapon::*set : unique_sets) {
+        if (!in && cn->alignment < 0 && !RANDOM(150)) {
+            for (const UniqueWeapon &w : unique_weapons) {
+                if (w.plain == temp) {
+                    in = Item::create(w.*set).nr();
+                    break;
+                }
+            }
         }
     }
     if (!in) {

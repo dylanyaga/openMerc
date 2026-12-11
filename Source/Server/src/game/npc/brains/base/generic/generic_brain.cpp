@@ -1358,8 +1358,8 @@ int GenericBrain::answer_shout(Npc npc)
     // did someone call help? - high prio
     if (npc.data(NPD_SHOUTTIME) && npc.data(NPD_SHOUTTIME) + minutes(2) > globals()->ticker && npc.data(NPD_SHOUTPOS)) {
         m = npc.data(NPD_SHOUTPOS);
-        npc->goto_x = m % MAPX + FrustX().off(globals()->ticker);
-        npc->goto_y = m / MAPX + FrustY().off(globals()->ticker);
+        npc->goto_x = m % MAPX + frust_x(globals()->ticker);
+        npc->goto_y = m / MAPX + frust_y(globals()->ticker);
         npc.set_data(NPD_JOBPRIO, 2);
         return 1;
     }
@@ -1375,8 +1375,8 @@ int GenericBrain::seek_enemy(Npc npc)
     // go to last known enemy position and stay there for up to 30 seconds
     if (npc.data(NPD_ENEMYPOSTIME) && npc.data(NPD_ENEMYPOSTIME) + seconds(30) > globals()->ticker) {
         m = npc.data(NPD_ENEMYPOS);
-        npc->goto_x = m % MAPX + FrustX().off(npc.data(NPD_FRUST));
-        npc->goto_y = m / MAPX + FrustY().off(npc.data(NPD_FRUST));
+        npc->goto_x = m % MAPX + frust_x(npc.data(NPD_FRUST));
+        npc->goto_y = m / MAPX + frust_y(npc.data(NPD_FRUST));
         return 1;
     }
 
@@ -1460,8 +1460,8 @@ int GenericBrain::patrol(Npc npc)
         }
 
         m = npc.data(n);
-        x = m % MAPX + FrustX().off(npc.data(NPD_FRUST));
-        y = m / MAPX + FrustY().off(npc.data(NPD_FRUST));
+        x = m % MAPX + frust_x(npc.data(NPD_FRUST));
+        y = m / MAPX + frust_y(npc.data(NPD_FRUST));
         if (npc.data(NPD_FRUST) > 20 || abs(npc->x - x) + abs(npc->y - y) < 4) {
             if (npc.data(NPD_FRUST) <= 20) {
                 if (npc.data(NPD_PATROLREST)) {
@@ -1579,8 +1579,8 @@ int GenericBrain::go_to_rest(Npc npc)
     if (npc.data(NPD_RESTPOS)) // resting position, lowest prio
     {
         m = npc.data(NPD_RESTPOS);
-        x = m % MAPX + FrustX().off(npc.data(NPD_FRUST));
-        y = m / MAPX + FrustY().off(npc.data(NPD_FRUST));
+        x = m % MAPX + frust_x(npc.data(NPD_FRUST));
+        y = m / MAPX + frust_y(npc.data(NPD_FRUST));
 
         npc.set_data(NPD_JOBPRIO, 0);
         if (npc->x != x || npc->y != y) {

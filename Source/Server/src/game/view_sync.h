@@ -9,8 +9,8 @@
  *
  * Under heavy load (GF_SPEEDY and a load average above 8000, until it
  * drops below 6500) update() takes the speed-saving variant, which leaves
- * out a few rows and columns at the edges (view_sync.cpp: FullView and
- * SpeedSavingView, the same ViewArea with other margins); entering that
+ * out a few rows and columns at the edges (view_sync.cpp: full_view and
+ * speed_saving_view, ViewArea values with other margins); entering that
  * mode clears every connection's view (clear_all()) and announces it.
  *
  * One ViewSync belongs to the Game (game().view); its only state is that

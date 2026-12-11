@@ -47,127 +47,90 @@ bool Stat::lower(Character c) const
     return true;
 }
 
-int HpStat::bare(Character c) const
+int Stat::bare(Character c) const
 {
-    return c->hp[ST_BARE];
+    return get(c, index, ST_BARE);
 }
 
-int HpStat::maximum(Character c) const
+int Stat::maximum(Character c) const
 {
-    return c->hp[ST_MAX];
+    return get(c, index, ST_MAX);
 }
 
-int HpStat::difficulty(Character c) const
+int Stat::difficulty(Character c) const
 {
-    return c->hp[ST_DIFFICULTY];
+    return get(c, index, ST_DIFFICULTY);
 }
 
-void HpStat::set_bare(Character c, int v) const
+void Stat::set_bare(Character c, int v) const
+{
+    set(c, index, v);
+}
+
+namespace {
+
+int hp_get(Character c, int, int part)
+{
+    return c->hp[part];
+}
+
+void hp_set(Character c, int, int v)
 {
     c->hp[ST_BARE] = v;
 }
 
-int HpStat::cost(int v, int difficulty) const
+int end_get(Character c, int, int part)
 {
-    return RaiseCost::hp(v, difficulty);
+    return c->end[part];
 }
 
-int EndStat::bare(Character c) const
-{
-    return c->end[ST_BARE];
-}
-
-int EndStat::maximum(Character c) const
-{
-    return c->end[ST_MAX];
-}
-
-int EndStat::difficulty(Character c) const
-{
-    return c->end[ST_DIFFICULTY];
-}
-
-void EndStat::set_bare(Character c, int v) const
+void end_set(Character c, int, int v)
 {
     c->end[ST_BARE] = v;
 }
 
-int EndStat::cost(int v, int difficulty) const
+int mana_get(Character c, int, int part)
 {
-    return RaiseCost::end(v, difficulty);
+    return c->mana[part];
 }
 
-int ManaStat::bare(Character c) const
-{
-    return c->mana[ST_BARE];
-}
-
-int ManaStat::maximum(Character c) const
-{
-    return c->mana[ST_MAX];
-}
-
-int ManaStat::difficulty(Character c) const
-{
-    return c->mana[ST_DIFFICULTY];
-}
-
-void ManaStat::set_bare(Character c, int v) const
+void mana_set(Character c, int, int v)
 {
     c->mana[ST_BARE] = v;
 }
 
-int ManaStat::cost(int v, int difficulty) const
+int attrib_get(Character c, int index, int part)
 {
-    return RaiseCost::mana(v, difficulty);
+    return c->attrib[index][part];
 }
 
-int AttribStat::bare(Character c) const
+void attrib_set(Character c, int index, int v)
 {
-    return c->attrib[a_][ST_BARE];
+    c->attrib[index][ST_BARE] = v;
 }
 
-int AttribStat::maximum(Character c) const
+int skill_get(Character c, int index, int part)
 {
-    return c->attrib[a_][ST_MAX];
+    return c->skill[index][part];
 }
 
-int AttribStat::difficulty(Character c) const
+void skill_set(Character c, int index, int v)
 {
-    return c->attrib[a_][ST_DIFFICULTY];
+    c->skill[index][ST_BARE] = v;
 }
 
-void AttribStat::set_bare(Character c, int v) const
+} // namespace
+
+const Stat hp_stat{hp_get, hp_set, RaiseCost::hp};
+const Stat end_stat{end_get, end_set, RaiseCost::end};
+const Stat mana_stat{mana_get, mana_set, RaiseCost::mana};
+
+Stat attrib_stat(int a)
 {
-    c->attrib[a_][ST_BARE] = v;
+    return {attrib_get, attrib_set, RaiseCost::attrib, a};
 }
 
-int AttribStat::cost(int v, int difficulty) const
+Stat skill_stat(int sk)
 {
-    return RaiseCost::attrib(v, difficulty);
-}
-
-int SkillStat::bare(Character c) const
-{
-    return c->skill[sk_][ST_BARE];
-}
-
-int SkillStat::maximum(Character c) const
-{
-    return c->skill[sk_][ST_MAX];
-}
-
-int SkillStat::difficulty(Character c) const
-{
-    return c->skill[sk_][ST_DIFFICULTY];
-}
-
-void SkillStat::set_bare(Character c, int v) const
-{
-    c->skill[sk_][ST_BARE] = v;
-}
-
-int SkillStat::cost(int v, int difficulty) const
-{
-    return RaiseCost::skill(v, difficulty);
+    return {skill_get, skill_set, RaiseCost::skill, sk};
 }

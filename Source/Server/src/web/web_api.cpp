@@ -31,7 +31,7 @@ std::string jstr(const char *s, size_t max)
     while (n < max && s[n]) { /* up to the NUL or max */
         n++;
     }
-    return JsonQuoter().quote((const unsigned char *)s, n);
+    return quote_bytes((const unsigned char *)s, n, JSON_ESCAPE);
 }
 
 std::string jnum(double v)
@@ -203,24 +203,14 @@ bool rankable(int n, int srank)
 
 /* a ranking of the rankable players by value, the best first (srank: only
    that rank, 0: all) */
-class Ranking {
-  public:
-    ApiReply reply(int srank) const;
-
-  protected:
-    ~Ranking() = default;
+struct Ranking {
     /* what a player is ranked by */
-    virtual long long value(const struct character &c) const = 0;
+    long long (*value)(const struct character &c);
     /* the lower value is the better one */
-    virtual bool lower_wins() const
-    {
-        return false;
-    }
-    /* the JSON field each entry shows the value in; none: no field */
-    virtual const char *field() const
-    {
-        return nullptr;
-    }
+    bool lower_wins = false;
+    /* the JSON field each entry shows the value in; nullptr: no field */
+    const char *field = nullptr;
+    ApiReply reply(int srank) const;
 };
 
 ApiReply Ranking::reply(int srank) const
@@ -230,13 +220,13 @@ ApiReply Ranking::reply(int srank) const
 
     for (int n = 1; n < MAXCHARS; n++) {
         if (rankable(n, srank)) {
-            insert_top(best, value(Character(n).rec()), n, lower_wins());
+            insert_top(best, value(Character(n).rec()), n, lower_wins);
         }
     }
     for (auto &b : best) {
-        if (field()) {
+        if (field) {
             e.push_back(entry(b.second, shown_active(b.second),
-                              std::string(",\"") + field() + "\":" + std::to_string(b.first)));
+                              std::string(",\"") + field + "\":" + std::to_string(b.first)));
         } else {
             e.push_back(entry(b.second, shown_active(b.second)));
         }
@@ -245,58 +235,35 @@ ApiReply Ranking::reply(int srank) const
 }
 
 /* top: by experience */
-class PointsRanking final : public Ranking {
-  protected:
-    long long value(const struct character &c) const override
-    {
-        return c.points_tot;
-    }
-};
+const Ranking points_ranking{.value = [](const struct character &c) -> long long { return c.points_tot; }};
 
 /* xtop: by experience per minute online */
-class PaceRanking final : public Ranking {
-  protected:
-    long long value(const struct character &c) const override
-    {
-        int ppm = (c.points_tot + 1) / (int)((c.total_online_time / TICKS / 60) + 1);
-        return ppm;
-    }
-    const char *field() const override
-    {
-        return "ppm";
-    }
-};
+const Ranking pace_ranking{.value = [](const struct character &c) -> long long {
+                               int ppm = (c.points_tot + 1) / (int)((c.total_online_time / TICKS / 60) + 1);
+                               return ppm;
+                           },
+                           .field = "ppm"};
 
 /* dtop: by deaths and saves, the fewest first */
-class DeathsRanking final : public Ranking {
-  protected:
-    long long value(const struct character &c) const override
-    {
-        return (long long)c.data[CHD_DEATHS] + c.data[CHD_SAVED];
-    }
-    bool lower_wins() const override
-    {
-        return true;
-    }
-    const char *field() const override
-    {
-        return "deaths_saves";
-    }
-};
+const Ranking deaths_ranking{.value = [](const struct character &c) -> long long {
+                                 return (long long)c.data[CHD_DEATHS] + c.data[CHD_SAVED];
+                             },
+                             .lower_wins = true,
+                             .field = "deaths_saves"};
 
 ApiReply top(void)
 {
-    return PointsRanking().reply(0);
+    return points_ranking.reply(0);
 }
 
 ApiReply xtop(int srank)
 {
-    return PaceRanking().reply(srank);
+    return pace_ranking.reply(srank);
 }
 
 ApiReply dtop(int srank)
 {
-    return DeathsRanking().reply(srank);
+    return deaths_ranking.reply(srank);
 }
 
 ApiReply char_page(int cn)

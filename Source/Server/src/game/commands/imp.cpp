@@ -758,7 +758,7 @@ static void run_raise(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    ExpRaise().apply(Character(cn), Character(Character(cn).char_from_arg(arg[1])), atoi(arg[2]));
+    exp_raise.apply(Character(cn), Character(Character(cn).char_from_arg(arg[1])), atoi(arg[2]));
 }
 
 const ChatCommand raise_command{

@@ -113,18 +113,14 @@ namespace {
 /* the tiles around x, y relit: every light source there (an item, lit or
    not, and a character's light) taken away or put back, and each tile's
    daylight share */
-class Relighting {
-  public:
-    void run(Map &map, int x, int y) const;
-
-  protected:
-    ~Relighting() = default;
+struct Relighting {
     /* -1: the sources' light is taken away, 1: it is put back */
-    virtual int sign() const = 0;
+    int sign;
     /* the tile's daylight share */
-    virtual void daylight(Map &map, Tile t, int x, int y) const = 0;
+    void (*daylight)(Map &map, Tile t, int x, int y);
     /* the profiler's slot for it */
-    virtual int profile_slot() const = 0;
+    int profile_slot;
+    void run(Map &map, int x, int y) const;
 };
 
 void Relighting::run(Map &map, int x, int y) const
@@ -149,72 +145,49 @@ void Relighting::run(Map &map, int x, int y) const
             if (it) {
                 if (it->active) {
                     if ((v = it->light[1]) != 0) {
-                        map.add_light(x, y, sign() * v);
+                        map.add_light(x, y, sign * v);
                     }
                 } else {
                     if ((v = it->light[0]) != 0) {
-                        map.add_light(x, y, sign() * v);
+                        map.add_light(x, y, sign * v);
                     }
                 }
             }
             if ((ch = t.character())) {
                 if ((v = ch->light) != 0) {
-                    map.add_light(x, y, sign() * v);
+                    map.add_light(x, y, sign * v);
                 }
             }
             daylight(map, t, x, y);
         }
     }
 
-    game().profiler.stop(profile_slot(), prof);
+    game().profiler.stop(profile_slot, prof);
 }
 
 /* lights off: their light taken away, the daylight shares cleared */
-class LightsOff final : public Relighting {
-  protected:
-    int sign() const override
-    {
-        return -1;
-    }
-    void daylight(Map &, Tile t, int, int) const override
-    {
-        t->dlight = 0;
-    }
-    int profile_slot() const override
-    {
-        return 19;
-    }
-};
+const Relighting lights_off{.sign = -1, .daylight = [](Map &, Tile t, int, int) { t->dlight = 0; }, .profile_slot = 19};
 
 /* lights on: their light put back, indoor tiles' daylight computed */
-class LightsOn final : public Relighting {
-  protected:
-    int sign() const override
-    {
-        return 1;
-    }
-    void daylight(Map &map, Tile t, int x, int y) const override
-    {
-        if (t.has(MF_INDOORS)) {
-            map.compute_daylight(x, y);
-        }
-    }
-    int profile_slot() const override
-    {
-        return 20;
-    }
-};
+const Relighting lights_on{.sign = 1,
+                           .daylight =
+                                   [](Map &map, Tile t, int x, int y) {
+                                       if (t.has(MF_INDOORS)) {
+                                           map.compute_daylight(x, y);
+                                       }
+                                   },
+                           .profile_slot = 20};
 
 } // namespace
 
 void Map::remove_lights(int x, int y)
 {
-    LightsOff().run(*this, x, y);
+    lights_off.run(*this, x, y);
 }
 
 void Map::add_lights(int x, int y)
 {
-    LightsOn().run(*this, x, y);
+    lights_on.run(*this, x, y);
 }
 
 void Map::remove(Character c) // remove character from map

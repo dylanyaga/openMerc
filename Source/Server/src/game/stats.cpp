@@ -352,35 +352,35 @@ void Character::recompute() const
 
 bool Played::raise_attrib(int a) const
 {
-    return AttribStat(a).raise(*this);
+    return attrib_stat(a).raise(*this);
 }
 
 bool Played::raise_hp() const
 {
-    return HpStat().raise(*this);
+    return hp_stat.raise(*this);
 }
 
 bool Player::lower_hp() const
 {
-    return HpStat().lower(*this);
+    return hp_stat.lower(*this);
 }
 
 bool Player::lower_mana() const
 {
-    return ManaStat().lower(*this);
+    return mana_stat.lower(*this);
 }
 
 bool Played::raise_end() const
 {
-    return EndStat().raise(*this);
+    return end_stat.raise(*this);
 }
 
 bool Played::raise_mana() const
 {
-    return ManaStat().raise(*this);
+    return mana_stat.raise(*this);
 }
 
 bool Played::raise_skill(int sk) const
 {
-    return SkillStat(sk).raise(*this);
+    return skill_stat(sk).raise(*this);
 }

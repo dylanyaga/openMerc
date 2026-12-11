@@ -91,29 +91,12 @@ int item_age(int in)
 
 namespace {
 
-/* a slot whose item wears down when it is used (in a fight) */
-class DamagedSlot {
-  public:
-    /* the item takes dam; a step down is told, the last one destroys it */
-    void damage(Character cn, int dam) const;
-
-  protected:
-    ~DamagedSlot() = default;
-    /* the item in it; 0: none (or money in the hand) */
-    virtual int item(Character cn) const = 0;
-    virtual void empty(Character cn) const = 0;
-    /* a step down updates the character */
-    virtual bool updates() const
-    {
-        return true;
-    }
-};
-
-void DamagedSlot::damage(Character cn, int dam) const
+/* the item in (0: none) takes dam as a fight wears it; a step down is told
+   (and updates the character, if updates), the last one destroys it: empty()
+   takes it out of its place */
+template <class Empty> void damage_item(Character cn, int in, int dam, bool updates, Empty empty)
 {
-    int in;
-
-    if ((in = item(cn)) != 0 && Item(in)->max_damage) {
+    if (in != 0 && Item(in)->max_damage) {
         Item(in)->current_damage += dam;
         if (item_age(in)) {
             if (Item(in)->damage_state == 1) {
@@ -129,60 +112,27 @@ void DamagedSlot::damage(Character cn, int dam) const
                 Item(in)->used = USE_EMPTY;
                 cn.log(0, "The %s you were using was destroyed.\n", Item(in)->reference);
             }
-            if (updates()) {
+            if (updates) {
                 cn.update();
             }
         }
     }
 }
 
-/* worn slot n */
-class WornSlot final : public DamagedSlot {
-  public:
-    constexpr explicit WornSlot(int n) : n_(n)
-    {}
-
-  protected:
-    int item(Character cn) const override
-    {
-        return cn->worn[n_];
-    }
-    void empty(Character cn) const override
-    {
-        cn->worn[n_] = 0;
-    }
-
-  private:
-    int n_;
-};
-
-/* the hand */
-class HeldSlot final : public DamagedSlot {
-  protected:
-    int item(Character cn) const override
-    {
-        return cn.hand().item().nr();
-    }
-    void empty(Character cn) const override
-    {
-        cn.hand().clear();
-    }
-    bool updates() const override
-    {
-        return false;
-    }
-};
-
 } // namespace
 
 void Character::damage_worn(int n, int dam) const
 {
-    WornSlot(n).damage(*this, dam);
+    Character cn = *this;
+
+    damage_item(cn, cn->worn[n], dam, true, [n](Character c) { c->worn[n] = 0; });
 }
 
 void Character::damage_held(int dam) const
 {
-    HeldSlot().damage(*this, dam);
+    Character cn = *this;
+
+    damage_item(cn, cn.hand().item().nr(), dam, false, [](Character c) { c.hand().clear(); });
 }
 
 void Character::damage_armor(int dam) const
@@ -379,16 +329,12 @@ namespace {
 
 /* an item that keeps up to 3 guards around it (a spider web, a green ball):
    now and then one that is missing, dead or not its own is made anew */
-class Nest {
-  public:
-    void tick(int in) const;
-
-  protected:
-    ~Nest() = default;
-    /* a 1 in odds() chance per visit */
-    virtual int odds() const = 0;
+struct Nest {
+    /* a 1 in odds chance per visit */
+    int odds;
     /* the guard's template */
-    virtual int creature(Item nest) const = 0;
+    int (*creature)(Item nest);
+    void tick(int in) const;
 };
 
 void Nest::tick(int in) const
@@ -398,7 +344,7 @@ void Nest::tick(int in) const
     if (Item(in)->active) {
         return;
     }
-    if (RANDOM(odds())) {
+    if (RANDOM(odds)) {
         return;
     }
 
@@ -426,29 +372,9 @@ void Nest::tick(int in) const
     }
 }
 
-class SpiderWeb final : public Nest {
-  protected:
-    int odds() const override
-    {
-        return 60;
-    }
-    int creature(Item) const override
-    {
-        return CT_SPIDER1ST + RANDOM(3);
-    }
-};
-
-class GreenBall final : public Nest {
-  protected:
-    int odds() const override
-    {
-        return 20;
-    }
-    int creature(Item nest) const override
-    {
-        return CT_GREENLING1ST + GreenBallData(nest).kind();
-    }
-};
+const Nest spider_web{.odds = 60, .creature = [](Item) -> int { return CT_SPIDER1ST + RANDOM(3); }};
+const Nest green_ball{.odds = 20,
+                      .creature = [](Item nest) -> int { return CT_GREENLING1ST + GreenBallData(nest).kind(); }};
 
 } // namespace
 
@@ -494,10 +420,10 @@ void ItemTicker::expire_row(void)
                 pentagram(in);
             }
             if (Item(in)->driver == IDR_SPIDERWEB) {
-                SpiderWeb().tick(in);
+                spider_web.tick(in);
             }
             if (Item(in)->driver == IDR_GREENBALL) {
-                GreenBall().tick(in);
+                green_ball.tick(in);
             }
 
             if (Item(in)->flags & IF_EXPIREPROC) {

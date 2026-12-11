@@ -187,23 +187,21 @@ int Character::go_drop(int x, int y) const
 
 namespace {
 
+bool always_ready(Character)
+{
+    return true;
+}
+
 /* something an NPC does at a spot next to it: turn to face the spot, then
    do it (picking up, using) */
-class SpotAction {
-  public:
+struct SpotAction {
+    void (*act)(Character cn);
+    /* it may start */
+    bool (*ready)(Character cn) = always_ready;
     /* -1: not next to the spot (or its last try failed), 0: turning, 1: done */
     int at(Character cn, int x, int y) const;
     /* the same, walking there first: -1 failed, 0 on its way, 1 done */
     int go(Character cn, int x, int y) const;
-
-  protected:
-    ~SpotAction() = default;
-    virtual void act(Character cn) const = 0;
-    /* it may start (picking up needs an empty hand) */
-    virtual bool ready(Character cn) const
-    {
-        return true;
-    }
 };
 
 int SpotAction::at(Character cn, int x, int y) const
@@ -259,46 +257,31 @@ int SpotAction::go(Character cn, int x, int y) const
     return 0;
 }
 
-class PickUpAt final : public SpotAction {
-  protected:
-    void act(Character cn) const override
-    {
-        cn.act_pickup();
-    }
-    bool ready(Character cn) const override
-    {
-        return cn.hand().empty(); /* already an item in hand? */
-    }
-};
-
-class UseAt final : public SpotAction {
-  protected:
-    void act(Character cn) const override
-    {
-        cn.act_use();
-    }
-};
+const SpotAction pick_up_at{.act = [](Character cn) { cn.act_pickup(); },
+                            /* picking up needs an empty hand */
+                            .ready = [](Character cn) { return cn.hand().empty(); }};
+const SpotAction use_at_spot{.act = [](Character cn) { cn.act_use(); }};
 
 } // namespace
 
 int Character::pick_up_from(int x, int y) const
 {
-    return PickUpAt().at(*this, x, y);
+    return pick_up_at.at(*this, x, y);
 }
 
 int Character::use_at(int x, int y) const
 {
-    return UseAt().at(*this, x, y);
+    return use_at_spot.at(*this, x, y);
 }
 
 int Character::go_pick_up(int x, int y) const
 {
-    return PickUpAt().go(*this, x, y);
+    return pick_up_at.go(*this, x, y);
 }
 
 int Character::go_use(int x, int y) const
 {
-    return UseAt().go(*this, x, y);
+    return use_at_spot.go(*this, x, y);
 }
 
 int Character::go_attack(Character co) const

@@ -60,7 +60,7 @@ static void run_lookdepot(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    DepotLook().show(Character(cn), arg[1]);
+    depot_look.show(Character(cn), arg[1]);
 }
 
 const ChatCommand lookdepot_command{
@@ -77,7 +77,7 @@ static void run_lookequip(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    EquipmentLook().show(Character(cn), arg[1]);
+    equipment_look.show(Character(cn), arg[1]);
 }
 
 const ChatCommand lookequip_command{
@@ -94,7 +94,7 @@ static void run_lookinv(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &arg = a.arg;
-    InventoryLook().show(Character(cn), arg[1]);
+    inventory_look.show(Character(cn), arg[1]);
 }
 
 const ChatCommand lookinv_command{

@@ -10,31 +10,11 @@
 
 #include <string>
 
-class Quoter {
-  public:
-    /* the n bytes, in quotes */
-    std::string quote(const unsigned char *bytes, size_t n) const;
+/* the printf format of an escaped byte, per format */
+inline constexpr const char *JSON_ESCAPE = "\\u%04x";
+inline constexpr const char *TOML_ESCAPE = "\\u%04X";
 
-  protected:
-    ~Quoter() = default;
-    /* the printf format of an escaped byte */
-    virtual const char *escape_format() const = 0;
-};
-
-class JsonQuoter final : public Quoter {
-  protected:
-    const char *escape_format() const override
-    {
-        return "\\u%04x";
-    }
-};
-
-class TomlQuoter final : public Quoter {
-  protected:
-    const char *escape_format() const override
-    {
-        return "\\u%04X";
-    }
-};
+/* the n bytes, in quotes */
+std::string quote_bytes(const unsigned char *bytes, size_t n, const char *escape_format);
 
 #endif

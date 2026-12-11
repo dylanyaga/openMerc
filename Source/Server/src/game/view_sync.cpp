@@ -256,31 +256,27 @@ static inline int it_base_status(int n)
 /* a light packet: the light of a run of tiles from n, two 4-bit values a
    byte after the first (SV_SETMAP3..6); the view picks the size that sends
    the most changed tiles per byte */
-class LightRun {
-  public:
+struct LightRun {
+    /* how many tiles one packet covers */
+    int tiles;
+    unsigned char packet;
+    int bytes;
     /* how worth it this size is at n: changed tiles per byte, times 50 */
     int score(int n, const struct cmap *cmap, const struct cmap *smap) const;
     /* sends it and marks those tiles' light as sent */
     void send(int n, Connection &to, struct cmap *cmap, const struct cmap *smap) const;
-
-  protected:
-    ~LightRun() = default;
-    /* how many tiles one packet covers */
-    virtual int tiles() const = 0;
-    virtual unsigned char packet() const = 0;
-    virtual int bytes() const = 0;
 };
 
 int LightRun::score(int n, const struct cmap *cmap, const struct cmap *smap) const
 {
     int m, l = 0;
 
-    for (m = n; m < n + tiles() && m < TILEX * TILEY; m++) {
+    for (m = n; m < n + tiles && m < TILEX * TILEY; m++) {
         if (cmap[m].light != smap[m].light) {
             l++;
         }
     }
-    return 50 * l / bytes();
+    return 50 * l / bytes;
 }
 
 void LightRun::send(int n, Connection &to, struct cmap *cmap, const struct cmap *smap) const
@@ -288,83 +284,23 @@ void LightRun::send(int n, Connection &to, struct cmap *cmap, const struct cmap 
     char buf[16] = {}, p;
     int m;
 
-    buf[0] = packet();
+    buf[0] = packet;
     put_u16(buf + 1, (unsigned short)(n | ((unsigned short)(smap[n].light) << 12)));
     cmap[n].light = smap[n].light;
 
-    for (m = n + 2, p = 3; m < min(n + tiles() + 1, TILEX * TILEY); m += 2, p++) {
+    for (m = n + 2, p = 3; m < min(n + tiles + 1, TILEX * TILEY); m += 2, p++) {
         put_u8(buf + p, smap[m].light | (smap[m - 1].light << 4));
         cmap[m].light = smap[m].light;
         cmap[m - 1].light = smap[m - 1].light;
     }
-    to_client(to, (unsigned char *)buf, bytes());
+    to_client(to, (unsigned char *)buf, bytes);
 }
 
-class LightRun1 final : public LightRun {
-    int tiles() const override
-    {
-        return 1;
-    }
-    unsigned char packet() const override
-    {
-        return SV_SETMAP4;
-    }
-    int bytes() const override
-    {
-        return 3;
-    }
-};
-
-class LightRun3 final : public LightRun {
-    int tiles() const override
-    {
-        return 3;
-    }
-    unsigned char packet() const override
-    {
-        return SV_SETMAP5;
-    }
-    int bytes() const override
-    {
-        return 4;
-    }
-};
-
-class LightRun7 final : public LightRun {
-    int tiles() const override
-    {
-        return 7;
-    }
-    unsigned char packet() const override
-    {
-        return SV_SETMAP6;
-    }
-    int bytes() const override
-    {
-        return 6;
-    }
-};
-
-class LightRun27 final : public LightRun {
-    int tiles() const override
-    {
-        return 27;
-    }
-    unsigned char packet() const override
-    {
-        return SV_SETMAP3;
-    }
-    int bytes() const override
-    {
-        return 16;
-    }
-};
-
 /* the sizes, tried in this order (on a tie the later one wins) */
-const LightRun1 light_run1;
-const LightRun3 light_run3;
-const LightRun7 light_run7;
-const LightRun27 light_run27;
+constexpr LightRun light_run1{1, SV_SETMAP4, 3};
+constexpr LightRun light_run3{3, SV_SETMAP5, 4};
+constexpr LightRun light_run7{7, SV_SETMAP6, 6};
+constexpr LightRun light_run27{27, SV_SETMAP3, 16};
 const LightRun *const light_runs[] = {&light_run1, &light_run3, &light_run7, &light_run27};
 
 // check for any changed values in player data and send them to the client
@@ -951,62 +887,21 @@ static void inline empty_field(struct cmap *smap, int n)
 
 /* the map area a view covers: the tiles around the character, less a margin
    at each edge (rows at the top and bottom, columns at the left and right) */
-class ViewArea {
-  public:
+struct ViewArea {
+    int top_cut, bottom_cut, left_cut, right_cut;
     /* the tiles around c's character into c.smap */
     void update(Connection &c) const;
-
-  protected:
-    ~ViewArea() = default;
-    virtual int top_cut() const = 0;
-    virtual int bottom_cut() const = 0;
-    virtual int left_cut() const = 0;
-    virtual int right_cut() const = 0;
 };
 
 /* the complete view */
-class FullView final : public ViewArea {
-    int top_cut() const override
-    {
-        return 3;
-    }
-    int bottom_cut() const override
-    {
-        return 1;
-    }
-    int left_cut() const override
-    {
-        return 2;
-    }
-    int right_cut() const override
-    {
-        return 2;
-    }
-};
+constexpr ViewArea full_view{.top_cut = 3, .bottom_cut = 1, .left_cut = 2, .right_cut = 2};
 
 /* under heavy load: three rows fewer at the top, three columns fewer at the right */
-class SpeedSavingView final : public ViewArea {
-    int top_cut() const override
-    {
-        return 3 + 3;
-    }
-    int bottom_cut() const override
-    {
-        return 1;
-    }
-    int left_cut() const override
-    {
-        return 2;
-    }
-    int right_cut() const override
-    {
-        return 2 + 3;
-    }
-};
+constexpr ViewArea speed_saving_view{.top_cut = 3 + 3, .bottom_cut = 1, .left_cut = 2, .right_cut = 2 + 3};
 
 void ViewArea::update(Connection &c) const
 {
-    const int top = top_cut(), bottom = bottom_cut(), left = left_cut(), right = right_cut();
+    const int top = top_cut, bottom = bottom_cut, left = left_cut, right = right_cut;
     int cn, co, light, tmp, visible, infra = 0;
     int x, y, n, m;
     int ys, ye, xs, xe;
@@ -1278,8 +1173,8 @@ void ViewSync::update(Connection &c)
     }
 
     if (speed_mode_ == 0) {
-        FullView().update(c);
+        full_view.update(c);
     } else {
-        SpeedSavingView().update(c);
+        speed_saving_view.update(c);
     }
 }

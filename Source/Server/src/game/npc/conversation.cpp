@@ -1334,26 +1334,21 @@ void Conversation::answer_transfer(Npc npc, Character speaker, const char *text,
 
 namespace {
 
+/* it obeys on this answer: follow and wait need 1, stop takes any */
+bool obeys_willingly(int obey)
+{
+    return obey == 1;
+}
+
 /* an order a companion obeys: what it was doing is dropped, the order
    applied, and it answers */
-class CompanionOrder {
-  public:
+struct CompanionOrder {
+    void (*apply)(Npc npc, Character speaker);
+    bool (*obeys)(int obey) = obeys_willingly;
+    /* its answer ("%s": the speaker's name) */
+    const char *reply = "Yes, %s!";
     /* given by speaker; obey: Conversation::obey()'s answer */
     void give(Npc npc, Character speaker, int obey) const;
-
-  protected:
-    ~CompanionOrder() = default;
-    /* it obeys on this answer (follow and wait need 1; stop takes any) */
-    virtual bool obeys(int obey) const
-    {
-        return obey == 1;
-    }
-    virtual void apply(Npc npc, Character speaker) const = 0;
-    /* its answer ("%s": the speaker's name) */
-    virtual const char *reply() const
-    {
-        return "Yes, %s!";
-    }
 };
 
 void CompanionOrder::give(Npc npc, Character speaker, int obey) const
@@ -1371,62 +1366,45 @@ void CompanionOrder::give(Npc npc, Character speaker, int obey) const
 
         apply(npc, speaker);
 
-        npc.speak(reply(), speaker->name);
+        npc.speak(reply, speaker->name);
     }
 }
 
-class FollowOrder final : public CompanionOrder {
-  protected:
-    void apply(Npc npc, Character speaker) const override
-    {
-        npc.set_data(NPD_FOLLOW, speaker.nr());
-        npc.set_data(NPD_RESTPOS, 0);
-    }
-};
+const CompanionOrder follow_order{.apply = [](Npc npc, Character speaker) {
+    npc.set_data(NPD_FOLLOW, speaker.nr());
+    npc.set_data(NPD_RESTPOS, 0);
+}};
 
-class StopOrder final : public CompanionOrder {
-  protected:
-    bool obeys(int obey) const override
-    {
-        return obey != 0;
-    }
-    void apply(Npc npc, Character) const override
-    {
-        npc.set_data(NPD_INVISATTACK, 0);
-        npc.set_data(NPD_STOPTIME, globals()->ticker);
-    }
-    const char *reply() const override
-    {
-        return "Yes master %s!";
-    }
-};
+const CompanionOrder stop_order{.apply =
+                                        [](Npc npc, Character) {
+                                            npc.set_data(NPD_INVISATTACK, 0);
+                                            npc.set_data(NPD_STOPTIME, globals()->ticker);
+                                        },
+                                .obeys = [](int obey) { return obey != 0; },
+                                .reply = "Yes master %s!"};
 
-class WaitOrder final : public CompanionOrder {
-  protected:
-    void apply(Npc npc, Character) const override
-    {
-        npc.set_data(NPD_RESTPOS, XY2M(npc->x, npc->y));
-        npc.set_data(NPD_RESTDIR, npc->dir);
+const CompanionOrder wait_order{.apply = [](Npc npc, Character) {
+    npc.set_data(NPD_RESTPOS, XY2M(npc->x, npc->y));
+    npc.set_data(NPD_RESTDIR, npc->dir);
 
-        npc.set_data(NPD_FOLLOW, 0);
-    }
-};
+    npc.set_data(NPD_FOLLOW, 0);
+}};
 
 } // namespace
 
 void Conversation::answer_follow(Npc npc, Character speaker, const char *text, int nr)
 {
-    FollowOrder().give(npc, speaker, obey(npc, speaker));
+    follow_order.give(npc, speaker, obey(npc, speaker));
 }
 
 void Conversation::answer_wait(Npc npc, Character speaker, const char *text, int nr)
 {
-    WaitOrder().give(npc, speaker, obey(npc, speaker));
+    wait_order.give(npc, speaker, obey(npc, speaker));
 }
 
 void Conversation::answer_stop(Npc npc, Character speaker, const char *text, int nr)
 {
-    StopOrder().give(npc, speaker, obey(npc, speaker));
+    stop_order.give(npc, speaker, obey(npc, speaker));
 }
 
 void Conversation::answer_move(Npc npc, Character speaker, const char *text, int nr)
@@ -1614,78 +1592,45 @@ void Conversation::answer_buygold(Npc npc, Character speaker, const char *text, 
 namespace {
 
 /* a potion the Black Stronghold's guard gives for the player's points */
-class StrongholdPotion {
-  public:
+struct StrongholdPotion {
+    int price;
+    /* its item template, and its name in the texts */
+    int potion;
+    const char *name;
     /* to speaker, who has points to spend */
     void sell(Npc npc, Character speaker, int points) const;
-
-  protected:
-    ~StrongholdPotion() = default;
-    virtual int price() const = 0;
-    /* its item template, and its name in the texts */
-    virtual int potion() const = 0;
-    virtual const char *name() const = 0;
 };
 
 void StrongholdPotion::sell(Npc npc, Character speaker, int points) const
 {
     int in;
 
-    if (points < price()) {
+    if (points < price) {
         npc.speak("But you don't have enough points to spend, %s!", speaker->name);
         return;
     }
 
-    speaker->data[CHD_BSPOINTS] += price();
-    in = Item::create(potion()).nr();
+    speaker->data[CHD_BSPOINTS] += price;
+    in = Item::create(potion).nr();
     speaker.take(Item(in));
 
-    npc.speak("There you are, %s. A %s. Thank you for your help!", speaker->name, name());
-    chlog(speaker.nr(), "bought %s from cityguard", name());
+    npc.speak("There you are, %s. A %s. Thank you for your help!", speaker->name, name);
+    chlog(speaker.nr(), "bought %s from cityguard", name);
 }
 
-class HealingPotion final : public StrongholdPotion {
-  protected:
-    int price() const override
-    {
-        return 6;
-    }
-    int potion() const override
-    {
-        return IT_HEALPOTION;
-    }
-    const char *name() const override
-    {
-        return "healing potion";
-    }
-};
-
-class ManaPotion final : public StrongholdPotion {
-  protected:
-    int price() const override
-    {
-        return 9;
-    }
-    int potion() const override
-    {
-        return IT_MANAPOTION;
-    }
-    const char *name() const override
-    {
-        return "mana potion";
-    }
-};
+const StrongholdPotion healing_potion{.price = 6, .potion = IT_HEALPOTION, .name = "healing potion"};
+const StrongholdPotion mana_potion{.price = 9, .potion = IT_MANAPOTION, .name = "mana potion"};
 
 } // namespace
 
 void Conversation::answer_buyhealth(Npc npc, Character speaker, const char *text, int nr)
 {
-    HealingPotion().sell(npc, speaker, stronghold_points(speaker));
+    healing_potion.sell(npc, speaker, stronghold_points(speaker));
 }
 
 void Conversation::answer_buymana(Npc npc, Character speaker, const char *text, int nr)
 {
-    ManaPotion().sell(npc, speaker, stronghold_points(speaker));
+    mana_potion.sell(npc, speaker, stronghold_points(speaker));
 }
 
 void Conversation::answer_buyexp(Npc npc, Character speaker, const char *text, int nr)

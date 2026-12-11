@@ -284,7 +284,7 @@ bool json_parse(const std::string &text, Json &out, std::string &err)
 
 std::string json_quote(const std::string &bytes)
 {
-    return JsonQuoter().quote((const unsigned char *)bytes.data(), bytes.size());
+    return quote_bytes((const unsigned char *)bytes.data(), bytes.size(), JSON_ESCAPE);
 }
 
 bool json_to_latin1(const std::string &utf8, std::string &out)

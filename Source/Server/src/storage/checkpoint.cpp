@@ -65,20 +65,12 @@ bool write_file(const std::string &path, const char *p, size_t n)
     return close(fd) == 0 && ok;
 }
 
-/* making what is written at a path durable: open it and fsync it */
-class Syncer {
-  public:
-    bool sync(const std::string &path) const;
-
-  protected:
-    ~Syncer() = default;
-    /* how the path is opened */
-    virtual int open_flags() const = 0;
-};
-
-bool Syncer::sync(const std::string &path) const
+/* making what is written at a path durable: open it (O_RDONLY for a file's
+   contents, with O_DIRECTORY for a directory's entries: a rename or a new
+   file in it) and fsync it */
+bool sync_path(const std::string &path, int open_flags)
 {
-    int fd = open(path.c_str(), open_flags());
+    int fd = open(path.c_str(), open_flags);
     bool ok;
 
     if (fd == -1) {
@@ -89,27 +81,9 @@ bool Syncer::sync(const std::string &path) const
     return ok;
 }
 
-/* a file's contents */
-class FileSyncer final : public Syncer {
-  protected:
-    int open_flags() const override
-    {
-        return O_RDONLY;
-    }
-};
-
-/* a directory's entries (a rename or a new file in it) */
-class DirSyncer final : public Syncer {
-  protected:
-    int open_flags() const override
-    {
-        return O_RDONLY | O_DIRECTORY;
-    }
-};
-
 bool fsync_dir(const std::string &path)
 {
-    return DirSyncer().sync(path);
+    return sync_path(path, O_RDONLY | O_DIRECTORY);
 }
 
 void remove_tree(const std::string &path)
@@ -203,7 +177,7 @@ bool backup_db(const std::string &src, const std::string &dest, std::string &err
 
 bool fsync_file(const std::string &path)
 {
-    return FileSyncer().sync(path);
+    return sync_path(path, O_RDONLY);
 }
 
 /* restore: a database checkpoint back as the live database; the live one

@@ -362,9 +362,9 @@ TEST_CASE("#lower: a negative amount changes nothing")
     OpenWorld w;
     const int god = 1, litan = 1344;
     struct character before = world.chars[litan];
-    capture_stderr([&] { ExpLower().apply(Character(god), Character(litan), -50); });
+    capture_stderr([&] { exp_lower.apply(Character(god), Character(litan), -50); });
     CHECK(memcmp(&before, &world.chars[litan], sizeof(before)) == 0);
-    capture_stderr([&] { ExpLower().apply(Character(god), Character(litan), 50); });
+    capture_stderr([&] { exp_lower.apply(Character(god), Character(litan), 50); });
     CHECK(v(world.chars[litan].points_tot) == v(before.points_tot) - 50);
     CHECK(v(world.chars[litan].points) == v(before.points) - 50);
 }
@@ -386,7 +386,7 @@ TEST_CASE("#lookdepot: lists the first and the last depot slot")
     Listener ear(MAXPLAYER - 1);
     ear.attach(god);
     ear.c.state = LoginState::normal;
-    DepotLook().show(Character(god), "1344");
+    depot_look.show(Character(god), "1344");
     std::string t;
     for (char ch : ear.text()) {
         if (ch) {

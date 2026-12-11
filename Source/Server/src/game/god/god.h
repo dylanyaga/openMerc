@@ -9,66 +9,31 @@ class Character;
 class Item;
 
 /* #lookdepot, #lookinv, #lookequip: one kind of a character's items, listed to a god */
-class GodLook {
-  public:
-    void show(Character cn, const char *cv) const;
-
-  protected:
-    ~GodLook() = default;
+struct GodLook {
     /* the heading's start: "<title> : <name>" */
-    virtual const char *title() const = 0;
+    const char *title;
     /* tells cn a line() per item of co's, returns how many */
-    virtual int list(Character cn, Character co) const = 0;
+    int (*list)(Character cn, Character co);
+    void show(Character cn, const char *cv) const;
     static void line(Character cn, Item it);
 };
 
-class DepotLook final : public GodLook {
-    const char *title() const override;
-    int list(Character cn, Character co) const override;
-};
-
-class InventoryLook final : public GodLook {
-    const char *title() const override;
-    int list(Character cn, Character co) const override;
-};
-
-class EquipmentLook final : public GodLook {
-    const char *title() const override;
-    int list(Character cn, Character co) const override;
-};
+extern const GodLook depot_look, inventory_look, equipment_look;
 
 /* #raise, #lower: a god gives or takes experience points */
-class ExpChange {
-  public:
-    void apply(Character cn, Character co, int v) const;
-
-  protected:
-    ~ExpChange() = default;
+struct ExpChange {
     /* the answer to a negative amount */
-    virtual const char *negative_text() const = 0;
+    const char *negative_text;
     /* "Raised": the god's answer and the log line */
-    virtual const char *verb() const = 0;
+    const char *verb;
     /* what co is told, before the amount */
-    virtual const char *told() const = 0;
-    virtual void change(Character co, int v) const = 0;
-    virtual void after(Character co) const
-    {}
+    const char *told;
+    void (*change)(Character co, int v);
+    void (*after)(Character co) = nullptr;
+    void apply(Character cn, Character co, int v) const;
 };
 
-class ExpRaise final : public ExpChange {
-    const char *negative_text() const override;
-    const char *verb() const override;
-    const char *told() const override;
-    void change(Character co, int v) const override;
-    void after(Character co) const override;
-};
-
-class ExpLower final : public ExpChange {
-    const char *negative_text() const override;
-    const char *verb() const override;
-    const char *told() const override;
-    void change(Character co, int v) const override;
-};
+extern const ExpChange exp_raise, exp_lower;
 
 void god_steal(Character cn, const char *cv, const char *ci);
 void god_goto(Character cn, Character co, const char *cx, const char *cy);

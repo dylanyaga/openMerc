@@ -53,8 +53,8 @@ TEST_CASE("npc frustration: the offsets around the goal by the counter's base-5 
     for (int f = -30; f < 200; f++) {
         INFO("f = ", f);
         int dx = f % 5, dy = (f / 5) % 5;
-        CHECK(FrustX().off(f) == (dx >= 0 ? table[dx] : 0));
-        CHECK(FrustY().off(f) == (dy >= 0 ? table[dy] : 0));
+        CHECK(frust_x(f) == (dx >= 0 ? table[dx] : 0));
+        CHECK(frust_y(f) == (dy >= 0 ? table[dy] : 0));
     }
 }
 

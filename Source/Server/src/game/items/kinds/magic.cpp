@@ -133,20 +133,17 @@ static bool raise_pool(Character c, Item it, const char *name, const Stat &stat)
 
 static bool hp_scroll_raise(Character c, Item it)
 {
-    static const HpStat stat;
-    return raise_pool(c, it, "Hitpoints", stat);
+    return raise_pool(c, it, "Hitpoints", hp_stat);
 }
 
 static bool end_scroll_raise(Character c, Item it)
 {
-    static const EndStat stat;
-    return raise_pool(c, it, "Endurance", stat);
+    return raise_pool(c, it, "Endurance", end_stat);
 }
 
 static bool mana_scroll_raise(Character c, Item it)
 {
-    static const ManaStat stat;
-    return raise_pool(c, it, "Mana", stat);
+    return raise_pool(c, it, "Mana", mana_stat);
 }
 
 static void spell_scroll_look(Character c, Item it)

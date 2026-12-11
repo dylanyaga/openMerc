@@ -141,16 +141,12 @@ namespace {
 
 /* an admin command that changes the world: through the running server's
    console when one runs, else on the world here, saved when done */
-class AdminCommand {
-  public:
-    int run(const char *arg) const;
-
-  protected:
-    ~AdminCommand() = default;
+struct AdminCommand {
     /* its name on the console */
-    virtual const char *console_name() const = 0;
+    const char *console_name;
     /* its work on the loaded world: 0 = done; msg is what the user is told */
-    virtual int work(const char *arg, std::string &msg) const = 0;
+    int (*work)(const char *arg, std::string &msg);
+    int run(const char *arg) const;
 };
 
 int AdminCommand::run(const char *arg) const
@@ -159,7 +155,7 @@ int AdminCommand::run(const char *arg) const
     int ret;
 
     if (running_server_pid()) {
-        return console_once(std::string(console_name()) + " " + arg) ? 0 : 1;
+        return console_once(std::string(console_name) + " " + arg) ? 0 : 1;
     }
     if (!loaded_world()) {
         return 1;
@@ -170,40 +166,23 @@ int AdminCommand::run(const char *arg) const
     return ret;
 }
 
-class ResetPasswordCommand final : public AdminCommand {
-  protected:
-    const char *console_name() const override
-    {
-        return "reset-password";
-    }
-    int work(const char *name, std::string &msg) const override
-    {
-        return admin_reset_password(name, msg);
-    }
-};
-
-class RespawnCommand final : public AdminCommand {
-  protected:
-    const char *console_name() const override
-    {
-        return "respawn";
-    }
-    int work(const char *what, std::string &msg) const override
-    {
-        return admin_respawn(what, false, msg);
-    }
-};
+const AdminCommand reset_password_command{
+        .console_name = "reset-password",
+        .work = [](const char *name, std::string &msg) -> int { return admin_reset_password(name, msg); }};
+const AdminCommand respawn_command{.console_name = "respawn", .work = [](const char *what, std::string &msg) -> int {
+                                       return admin_respawn(what, false, msg);
+                                   }};
 
 } // namespace
 
 int cmd_reset_password(const char *name)
 {
-    return ResetPasswordCommand().run(name);
+    return reset_password_command.run(name);
 }
 
 int cmd_respawn(const char *what)
 {
-    return RespawnCommand().run(what);
+    return respawn_command.run(what);
 }
 
 /* merc-server init <dir> [--from <dir>]: a new world from a source tree

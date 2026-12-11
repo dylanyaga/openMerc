@@ -11,7 +11,7 @@
 
 std::string toml_quote(const unsigned char *bytes, size_t n)
 {
-    return TomlQuoter().quote(bytes, n);
+    return quote_bytes(bytes, n, TOML_ESCAPE);
 }
 
 namespace {

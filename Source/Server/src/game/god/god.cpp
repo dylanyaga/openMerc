@@ -1285,64 +1285,37 @@ void ExpChange::apply(Character cn, Character co, int v) const
     if (!target_ok(cn, co)) {
         return;
     } else if (v < 0) {
-        cn.log(0, "%s", negative_text());
+        cn.log(0, "%s", negative_text);
         return; // #lower went on and raised the character, unlike #raise
     }
     change(co, v);
 
-    cn.log(1, "%s %s by %d.\n", verb(), co->name, v);
-    chlog(cn.nr(), "IMP: %s %s by %d.", verb(), co->name, v);
-    co.log(0, "%s %d experience points.\n", told(), v);
+    cn.log(1, "%s %s by %d.\n", verb, co->name, v);
+    chlog(cn.nr(), "IMP: %s %s by %d.", verb, co->name, v);
+    co.log(0, "%s %d experience points.\n", told, v);
 
-    after(co);
+    if (after) {
+        after(co);
+    }
 }
 
-const char *ExpRaise::negative_text() const
-{
-    return "Raising by a negative amount??\n";
-}
+const ExpChange exp_raise{.negative_text = "Raising by a negative amount??\n",
+                          .verb = "Raised",
+                          .told = "You have been rewarded by the gods. You received",
+                          .change =
+                                  [](Character co, int v) {
+                                      co->points += v;
+                                      co->points_tot += v;
+                                  },
+                          .after = [](Character co) { co.check_new_level(); }};
 
-const char *ExpRaise::verb() const
-{
-    return "Raised";
-}
-
-const char *ExpRaise::told() const
-{
-    return "You have been rewarded by the gods. You received";
-}
-
-void ExpRaise::change(Character co, int v) const
-{
-    co->points += v;
-    co->points_tot += v;
-}
-
-void ExpRaise::after(Character co) const
-{
-    co.check_new_level();
-}
-
-const char *ExpLower::negative_text() const
-{
-    return "Lowering by a negative amount??\n";
-}
-
-const char *ExpLower::verb() const
-{
-    return "Lowered";
-}
-
-const char *ExpLower::told() const
-{
-    return "You have been punished by the gods. You lost";
-}
-
-void ExpLower::change(Character co, int v) const
-{
-    co->points_tot -= v;
-    co->points -= v;
-}
+const ExpChange exp_lower{.negative_text = "Lowering by a negative amount??\n",
+                          .verb = "Lowered",
+                          .told = "You have been punished by the gods. You lost",
+                          .change = [](Character co, int v) {
+                              co->points_tot -= v;
+                              co->points -= v;
+                          }};
 
 /* CS, 991127: Now takes either <silver> or <gold> <silver> */
 void god_gold_char(Character cn, Character co, int v, char *silver)
@@ -2361,7 +2334,7 @@ void GodLook::show(Character cn, const char *cv) const
         cn.log(0, "Bad character: %s!\n", cv);
         return;
     }
-    cn.log(1, "%s : %s\n", title(), co->name);
+    cn.log(1, "%s : %s\n", title, co->name);
     cn.log(1, "-----------------------------------\n");
 
     int count = list(cn, co);
@@ -2375,50 +2348,32 @@ void GodLook::line(Character cn, Item it)
     cn.log(1, "%6d: %s\n", it.nr(), it->name);
 }
 
-const char *DepotLook::title() const
-{
-    return "Depot contents for";
-}
+const GodLook depot_look{"Depot contents for", [](Character cn, Character co) -> int {
+                             int count = 0;
+                             for (auto [slot, it] : co.depot()) {
+                                 GodLook::line(cn, it);
+                                 count++;
+                             }
+                             return count;
+                         }};
 
-int DepotLook::list(Character cn, Character co) const
-{
-    int count = 0;
-    for (auto [slot, it] : co.depot()) {
-        line(cn, it);
-        count++;
-    }
-    return count;
-}
+const GodLook inventory_look{"Inventory contents for", [](Character cn, Character co) -> int {
+                                 int count = 0;
+                                 for (auto [slot, it] : co.inventory()) {
+                                     GodLook::line(cn, it);
+                                     count++;
+                                 }
+                                 return count;
+                             }};
 
-const char *InventoryLook::title() const
-{
-    return "Inventory contents for";
-}
-
-int InventoryLook::list(Character cn, Character co) const
-{
-    int count = 0;
-    for (auto [slot, it] : co.inventory()) {
-        line(cn, it);
-        count++;
-    }
-    return count;
-}
-
-const char *EquipmentLook::title() const
-{
-    return "Equipment for";
-}
-
-int EquipmentLook::list(Character cn, Character co) const
-{
-    int count = 0;
-    for (auto [slot, it] : co.worn()) {
-        line(cn, it);
-        count++;
-    }
-    return count;
-}
+const GodLook equipment_look{"Equipment for", [](Character cn, Character co) -> int {
+                                 int count = 0;
+                                 for (auto [slot, it] : co.worn()) {
+                                     GodLook::line(cn, it);
+                                     count++;
+                                 }
+                                 return count;
+                             }};
 
 void god_steal(Character cn, const char *cv, const char *ci)
 {

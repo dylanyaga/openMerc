@@ -41,87 +41,53 @@
 
 /* whom Grolmy remembers, each with the time it was last noted: noting one
    refreshes its time, or takes the first free place (none: forgotten) */
-class StunrunMemory {
-  public:
-    void note(Npc npc, Character co) const;
-
-  protected:
-    ~StunrunMemory() = default;
+struct StunrunMemory {
     /* how many it can remember */
-    virtual int size() const = 0;
+    int size;
     /* the one in place i, setting it, and setting its time */
-    virtual int who(Npc npc, int i) const = 0;
-    virtual void set_who(Npc npc, int i, int v) const = 0;
-    virtual void set_time(Npc npc, int i, int v) const = 0;
+    int (*who)(Npc npc, int i);
+    void (*set_who)(Npc npc, int i, int v);
+    void (*set_time)(Npc npc, int i, int v);
+    void note(Npc npc, Character co) const;
 };
 
 void StunrunMemory::note(Npc npc, Character co) const
 {
     int n;
 
-    for (n = 0; n < size(); n++) {
+    for (n = 0; n < size; n++) {
         if (who(npc, n) == co.nr()) {
             set_time(npc, n, globals()->ticker);
             return;
         }
     }
 
-    for (n = 0; n < size(); n++) {
+    for (n = 0; n < size; n++) {
         if (!who(npc, n)) {
             break;
         }
     }
-    if (n < size()) {
+    if (n < size) {
         set_who(npc, n, co.nr());
         set_time(npc, n, globals()->ticker);
     }
 }
 
 /* whom it saw (20) */
-class SeenMemory final : public StunrunMemory {
-  protected:
-    int size() const override
-    {
-        return 20;
-    }
-    int who(Npc npc, int i) const override
-    {
-        return StunrunData(npc).seen(i);
-    }
-    void set_who(Npc npc, int i, int v) const override
-    {
-        StunrunData(npc).set_seen(i, v);
-    }
-    void set_time(Npc npc, int i, int v) const override
-    {
-        StunrunData(npc).set_seentime(i, v);
-    }
-};
+const StunrunMemory seen_memory{.size = 20,
+                                .who = [](Npc npc, int i) -> int { return StunrunData(npc).seen(i); },
+                                .set_who = [](Npc npc, int i, int v) { StunrunData(npc).set_seen(i, v); },
+                                .set_time = [](Npc npc, int i, int v) { StunrunData(npc).set_seentime(i, v); }};
 
 /* the group members it saw attacked (5) */
-class HurtMemory final : public StunrunMemory {
-  protected:
-    int size() const override
-    {
-        return 5;
-    }
-    int who(Npc npc, int i) const override
-    {
-        return StunrunData(npc).hurt(i);
-    }
-    void set_who(Npc npc, int i, int v) const override
-    {
-        StunrunData(npc).set_hurt(i, v);
-    }
-    void set_time(Npc npc, int i, int v) const override
-    {
-        StunrunData(npc).set_hurttime(i, v);
-    }
-};
+const StunrunMemory hurt_memory{.size = 5,
+                                .who = [](Npc npc, int i) -> int { return StunrunData(npc).hurt(i); },
+                                .set_who = [](Npc npc, int i, int v) { StunrunData(npc).set_hurt(i, v); },
+                                .set_time = [](Npc npc, int i, int v) { StunrunData(npc).set_hurttime(i, v); }};
 
 static int npc_stunrun_gotattack(Npc cn, Character co)
 {
-    SeenMemory().note(cn, co);
+    seen_memory.note(cn, co);
 
     StunrunData(cn).set_attacker(co.nr());
 
@@ -131,12 +97,12 @@ static int npc_stunrun_gotattack(Npc cn, Character co)
 static int npc_stunrun_seeattack(Npc cn, Character cc, Character co)
 {
     if (cn.sees(co)) {
-        SeenMemory().note(cn, co);
-        HurtMemory().note(cn, co);
+        seen_memory.note(cn, co);
+        hurt_memory.note(cn, co);
     }
     if (cn.sees(cc)) {
-        SeenMemory().note(cn, cc);
-        HurtMemory().note(cn, cc);
+        seen_memory.note(cn, cc);
+        hurt_memory.note(cn, cc);
     }
 
     return 1;
@@ -147,7 +113,7 @@ static int npc_stunrun_see(Npc cn, Character co)
     if (!cn.sees(co)) {
         return 1; // processed it: we cannot see him, so ignore him
     }
-    SeenMemory().note(cn, co);
+    seen_memory.note(cn, co);
 
     return 1;
 }

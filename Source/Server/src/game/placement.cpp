@@ -60,19 +60,10 @@ bool Item::drop_at(int x, int y) const
 
 namespace {
 
-/* putting something on x, y, or else on the first free tile around it
-   that can be reached from x, y */
-class Placement {
-  public:
-    bool near(int x, int y) const;
-
-  protected:
-    ~Placement() = default;
-    /* onto exactly x, y if it can go there */
-    virtual bool at(int x, int y) const = 0;
-};
-
-bool Placement::near(int x, int y) const
+/* putting something on x, y, or else on the first free tile around it that
+   can be reached from x, y; at(x, y) puts it onto exactly x, y if it can go
+   there */
+template <class At> bool place_near_spot(int x, int y, At at)
 {
     if (at(x, y)) {
         return true;
@@ -86,41 +77,13 @@ bool Placement::near(int x, int y) const
     return false;
 }
 
-class ItemPlacement final : public Placement {
-  public:
-    constexpr explicit ItemPlacement(Item it) : it_(it)
-    {}
-
-  protected:
-    bool at(int x, int y) const override
-    {
-        return it_.drop_at(x, y);
-    }
-
-  private:
-    Item it_;
-};
-
-class CharacterPlacement final : public Placement {
-  public:
-    constexpr explicit CharacterPlacement(Character c) : c_(c)
-    {}
-
-  protected:
-    bool at(int x, int y) const override
-    {
-        return c_.place_at(x, y);
-    }
-
-  private:
-    Character c_;
-};
-
 } // namespace
 
 bool Item::drop_near(int x, int y) const
 {
-    return ItemPlacement(*this).near(x, y);
+    Item it = *this;
+
+    return place_near_spot(x, y, [it](int tx, int ty) { return it.drop_at(tx, ty); });
 }
 
 bool Character::place_at(int x, int y) const
@@ -150,7 +113,9 @@ bool Character::place_at(int x, int y) const
 
 bool Character::place_near(int x, int y) const
 {
-    return CharacterPlacement(*this).near(x, y);
+    Character c = *this;
+
+    return place_near_spot(x, y, [c](int tx, int ty) { return c.place_at(tx, ty); });
 }
 
 bool Character::place_near(int x, int y, int xs, int ys) const

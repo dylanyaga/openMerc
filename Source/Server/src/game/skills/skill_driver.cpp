@@ -160,19 +160,9 @@ bool Character::has_spell(int sk) const
 
 namespace {
 
-/* the tile on one side of a character, by its facing */
-class Side {
-  public:
-    /* co stands there (none for a diagonal facing) */
-    int holds(Character cn, Character co) const;
-
-  protected:
-    ~Side() = default;
-    /* 1: the tile it faces, -1: the one behind it */
-    virtual int sign() const = 0;
-};
-
-int Side::holds(Character cn, Character co) const
+/* co stands on the tile cn faces (sign 1) or the one behind it (-1);
+   none for a diagonal facing */
+int on_side(Character cn, Character co, int sign)
 {
     int dx = 0, dy = 0;
 
@@ -193,35 +183,19 @@ int Side::holds(Character cn, Character co) const
         return 0;
     }
 
-    return cn->x + sign() * dx == co->x && cn->y + sign() * dy == co->y;
+    return cn->x + sign * dx == co->x && cn->y + sign * dy == co->y;
 }
-
-class Front final : public Side {
-  protected:
-    int sign() const override
-    {
-        return 1;
-    }
-};
-
-class Back final : public Side {
-  protected:
-    int sign() const override
-    {
-        return -1;
-    }
-};
 
 } // namespace
 
 int Character::is_facing(Character co) const
 {
-    return Front().holds(*this, co);
+    return on_side(*this, co, 1);
 }
 
 int Character::is_back(Character co) const
 {
-    return Back().holds(*this, co);
+    return on_side(*this, co, -1);
 }
 
 static void nomagic(Character cn)

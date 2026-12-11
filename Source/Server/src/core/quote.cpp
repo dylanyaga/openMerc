@@ -5,7 +5,7 @@
 
 #include "core/quote.h"
 
-std::string Quoter::quote(const unsigned char *bytes, size_t n) const
+std::string quote_bytes(const unsigned char *bytes, size_t n, const char *escape_format)
 {
     std::string out = "\"";
     char buf[8];
@@ -17,7 +17,7 @@ std::string Quoter::quote(const unsigned char *bytes, size_t n) const
             out += '\\';
             out += (char)c;
         } else if (c < 0x20 || c >= 0x7f) {
-            snprintf(buf, sizeof(buf), escape_format(), c);
+            snprintf(buf, sizeof(buf), escape_format, c);
             out += buf;
         } else {
             out += (char)c;

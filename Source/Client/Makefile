@@ -409,6 +409,39 @@ fuzz fuzz-bin fuzz-check:
 	$(MAKE) PLATFORM=linux $@
 endif
 
+# ---------------------------------------------------------------- test-deep
+# make test-deep: before a push or a milestone (like the server's
+# check-deep). The unit tests and the screen replay (all three layouts,
+# compared with the references) built with ASan + UBSan into build/obj/san*
+# and build/san (never build/linux), halting at the first report; then
+# DEEP_FUZZ seconds of make fuzz, which fails on a new file in
+# build/obj/fuzz/crash/ (its output: build/obj/fuzz/deep.log).
+SAN_DIR    = build/obj/san
+SAN_FLAGS  = -fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer
+SAN_ENV    = ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+DEEP_FUZZ ?= 120
+.PHONY: test-deep
+ifeq ($(PLATFORM),linux)
+test-deep:
+	$(MAKE) BUILD=$(SAN_DIR) PKG=build/san SCREENS_DIR=$(SAN_DIR)-screens TEST_DIR=$(SAN_DIR)-test \
+		EXTRA_CFLAGS="$(SAN_FLAGS)" LDFLAGS="-Wl,-rpath,'\$$ORIGIN' $(SAN_FLAGS)" \
+		$(SAN_DIR)-screens/replay package $(SAN_DIR)-test/run-tests
+	$(SAN_ENV) $(SAN_DIR)-test/run-tests
+	$(SAN_ENV) tests/screens/check.sh $(SAN_DIR)-screens/replay build/san
+	@mkdir -p $(FUZZ_DIR)/crash
+	@before=$$(ls $(FUZZ_DIR)/crash | wc -l); \
+	$(MAKE) fuzz FUZZ_TIME=$(DEEP_FUZZ) > $(FUZZ_DIR)/deep.log 2>&1 || \
+		{ echo "test-deep: make fuzz failed:" >&2; tail -20 $(FUZZ_DIR)/deep.log >&2; exit 1; }; \
+	after=$$(ls $(FUZZ_DIR)/crash | wc -l); \
+	if [ $$after -ne $$before ]; then \
+		echo "test-deep: fuzz: $$((after - before)) new crash file(s) in $(FUZZ_DIR)/crash" >&2; exit 1; fi; \
+	echo "test-deep: fuzz: $(DEEP_FUZZ) s, no crash"
+	@echo "test-deep: all passed"
+else
+test-deep:
+	$(MAKE) PLATFORM=linux $@
+endif
+
 $(TEST_DIR)/protocol.o: src/net/protocol.c $(HEADERS)
 	@mkdir -p $(TEST_DIR)
 	gcc -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Wno-pointer-sign -Isrc -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/net/protocol.c

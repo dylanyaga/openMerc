@@ -164,332 +164,273 @@ int npc_check_target(int x, int y)
     return 1;
 }
 
-struct seen {
+namespace {
+
+/* one character Grolmy knows of this turn */
+struct Seen {
     int co;
     int dist;
     int is_friend;
-    int stun;
-    int help;
+    int stun; /* how much it wants to stun it (0: not at all) */
+    int help; /* how much it wants to help it */
 };
 
-int StunrunBrain::high(Npc npc) const
-{
-    int n, co, maxseen = 0, m, tmp, done = 0, in;
-    struct seen seen[30];
-    int flee = 0;                              // should we flee?
-    int help = 0;                              // should we help someone?
-    int stun = 0;                              // should we stun someone?
-    int up = 0, down = 0, left = 0, right = 0; // directions to move in
+/* what Grolmy makes of the turn: whom it saw, and how much it wants to flee, help and stun */
+struct Situation {
+    Seen seen[30];
+    int count = 0;
+    int flee = 0;
+    int help = 0;
+    int stun = 0;
+};
 
-    npc.set_data(NPD_NOSLEEP, minutes(1));
+/* whom it saw last turn (data 0-19): friends of its group may need help, others
+   may be stunned, and every one near makes it want to stay away */
+void size_up_the_seen(Npc npc, Situation &s)
+{
+    int n, co;
 
     for (n = 0; n < 20; n++) {
         if ((co = npc.data(n)) && Character(co).sane()) {
+            Seen &e = s.seen[s.count];
             if (Character(co).data(CHD_GROUP) == npc.data(CHD_GROUP)) {
-                seen[maxseen].co = co;
-                seen[maxseen].dist = npc.distance_to(Character(co));
-                seen[maxseen].is_friend = 1;
-                seen[maxseen].stun = 0;
-                seen[maxseen].help = (Character(co)->a_hp < Character(co)->hp[ST_TOTAL] * 400);
-                help = max(seen[maxseen].help, help);
-                maxseen++;
+                e.co = co;
+                e.dist = npc.distance_to(Character(co));
+                e.is_friend = 1;
+                e.stun = 0;
+                e.help = (Character(co)->a_hp < Character(co)->hp[ST_TOTAL] * 400);
+                s.help = max(e.help, s.help);
+                s.count++;
             } else {
-                seen[maxseen].co = co;
-                seen[maxseen].dist = npc.distance_to(Character(co));
-                seen[maxseen].is_friend = 0;
+                e.co = co;
+                e.dist = npc.distance_to(Character(co));
+                e.is_friend = 0;
                 if (!Character(co).has_spell(SK_STUN)) {
-                    seen[maxseen].stun =
-                            (npc->skill[SK_STUN][ST_TOTAL] * 12 > Character(co)->skill[SK_RESIST][ST_TOTAL] * 10);
+                    e.stun = (npc->skill[SK_STUN][ST_TOTAL] * 12 > Character(co)->skill[SK_RESIST][ST_TOTAL] * 10);
                 } else {
-                    seen[maxseen].stun = 0;
+                    e.stun = 0;
                 }
-                stun = max(seen[maxseen].stun, stun);
-                seen[maxseen].help = 0;
-                if (seen[maxseen].dist < 6) {
-                    flee++; // we dont like infights, try to stay away from enemies
+                s.stun = max(e.stun, s.stun);
+                e.help = 0;
+                if (e.dist < 6) {
+                    s.flee++; // we dont like infights, try to stay away from enemies
                 }
-                if (seen[maxseen].dist < 4) {
-                    flee++;
+                if (e.dist < 4) {
+                    s.flee++;
                 }
-                if (seen[maxseen].dist < 2) {
-                    flee += 2;
-                    if (seen[maxseen].stun) {
-                        seen[maxseen].stun += 5;
-                        stun = max(seen[maxseen].stun, stun);
+                if (e.dist < 2) {
+                    s.flee += 2;
+                    if (e.stun) {
+                        e.stun += 5;
+                        s.stun = max(e.stun, s.stun);
                     }
                 }
-                maxseen++;
+                s.count++;
             }
         }
     }
+}
+
+/* the members of its group that got attacked (data 30-34) want help more, the enemies that did it stunning */
+void note_who_got_attacked(Npc npc, Situation &s)
+{
+    int n, m, co;
 
     for (n = 30; n < 35; n++) {
         if ((co = npc.data(n)) && Character(co).sane()) {
-            for (m = 0; m < maxseen; m++) {
-                if (seen[m].co == co) {
+            for (m = 0; m < s.count; m++) {
+                if (s.seen[m].co == co) {
                     if (Character(co).data(CHD_GROUP) == npc.data(CHD_GROUP)) {
-                        seen[m].help++;
-                        help = max(seen[m].help, help);
+                        s.seen[m].help++;
+                        s.help = max(s.seen[m].help, s.help);
                     } else {
-                        if (seen[m].stun) {
-                            seen[m].stun += 2;
+                        if (s.seen[m].stun) {
+                            s.seen[m].stun += 2;
                         }
-                        stun = max(seen[m].stun, stun);
+                        s.stun = max(s.seen[m].stun, s.stun);
                     }
                     break;
                 }
             }
         }
     }
+}
+
+/* whoever attacked it last: it wants to flee, and to stun him if it can */
+void note_the_attacker(Npc npc, Situation &s)
+{
+    int m, co;
 
     if ((co = StunrunData(npc).attacker()) && Character(co).sane()) {
-        flee += 5; // we dont like infights, try to flee if attacked
-        for (m = 0; m < maxseen; m++) {
-            if (seen[m].co == co) {
-                if (seen[m].stun) {
-                    seen[m].stun += 5;
+        s.flee += 5; // we dont like infights, try to flee if attacked
+        for (m = 0; m < s.count; m++) {
+            if (s.seen[m].co == co) {
+                if (s.seen[m].stun) {
+                    s.seen[m].stun += 5;
                 } else {
-                    flee += 2;
+                    s.flee += 2;
                 }
-                stun = max(seen[m].stun, stun);
+                s.stun = max(s.seen[m].stun, s.stun);
                 break;
             }
         }
-        if (m == maxseen) {
-            seen[maxseen].co = co;
-            seen[maxseen].dist = npc.distance_to(Character(co));
-            seen[maxseen].is_friend = 0;
-            seen[maxseen].stun = (npc->skill[SK_STUN][ST_TOTAL] * 12 > Character(co)->skill[SK_RESIST][ST_TOTAL] * 10);
-            if (seen[maxseen].stun) {
-                seen[maxseen].stun += 5;
+        if (m == s.count) {
+            Seen &e = s.seen[s.count];
+            e.co = co;
+            e.dist = npc.distance_to(Character(co));
+            e.is_friend = 0;
+            e.stun = (npc->skill[SK_STUN][ST_TOTAL] * 12 > Character(co)->skill[SK_RESIST][ST_TOTAL] * 10);
+            if (e.stun) {
+                e.stun += 5;
             } else {
-                flee += 2;
+                s.flee += 2;
             }
-            stun = max(seen[m].stun, stun);
-            seen[maxseen].help = 0;
-            maxseen++;
+            s.stun = max(s.seen[m].stun, s.stun);
+            e.help = 0;
+            s.count++;
         }
     }
+}
 
-    if (npc->a_mana < npc->mana[ST_TOTAL] * 125) {
-        stun -= 3;
-        help -= 3;
-        flee++;
+/* a tile three steps of a direction look at: x = x0 + nx * n + cx, y = y0 + ny * n + cy */
+struct Probe {
+    int nx, cx, ny, cy;
+};
+
+/* how bad a way is, looking one to four steps out: a blocked first tile costs 20, a blocked
+   second as well costs 20 more, and a blocked third as well costs 10000 more and ends the
+   look (the left and right ways look at (x -+ n, y - n) for the third tile: kept as it was) */
+int blocked_ahead(Npc npc, const Probe (&p)[3])
+{
+    int penalty = 0;
+
+    for (int n = 1; n < 5; n++) {
+        if (!npc_check_target(npc->x + p[0].nx * n + p[0].cx, npc->y + p[0].ny * n + p[0].cy)) {
+            penalty -= 20;
+            if (!npc_check_target(npc->x + p[1].nx * n + p[1].cx, npc->y + p[1].ny * n + p[1].cy)) {
+                penalty -= 20;
+                if (!npc_check_target(npc->x + p[2].nx * n + p[2].cx, npc->y + p[2].ny * n + p[2].cy)) {
+                    penalty -= 10000;
+                    break;
+                }
+            }
+        }
     }
+    return penalty;
+}
 
-    //	Character(cn).speak("-- flee=%d, help=%d, stun=%d ---------", flee, help, stun);
-    /* for (n=0; n<maxseen; n++) {
-	        Character(cn).speak("%s: dist=%d, friend=%d, stun=%d, help=%d", Character(seen[n].co)->reference, seen[n].dist, seen[n].is_friend, seen[n].stun, seen[n].help);
-	   } */
+const Probe probe_up[3] = {{0, 0, -1, 0}, {0, 1, -1, 0}, {0, -1, -1, 0}};
+const Probe probe_down[3] = {{0, 0, 1, 0}, {0, 1, 1, 0}, {0, -1, 1, 0}};
+const Probe probe_left[3] = {{-1, 0, 0, 0}, {-1, 0, 0, 1}, {-1, 0, -1, 0}};
+const Probe probe_right[3] = {{1, 0, 0, 0}, {1, 0, 0, 1}, {1, 0, -1, 0}};
 
-    // reset former orders
-    npc->use_nr = 0;
-    npc->skill_nr = 0;
-    npc->attack_cn = 0;
-    npc->goto_x = 0;
-    npc->goto_y = 0;
-    npc->misc_action = 0;
-    npc->cerrno = 0;
+/* a step to go to: the first of three tiles next to it that is free */
+struct Step {
+    int dx, dy;
+};
 
-    if (npc->a_hp < npc->hp[ST_TOTAL] * 666) {
-        flee += 5;
+const Step step_up[3] = {{0, -1}, {1, -1}, {-1, -1}};
+const Step step_down[3] = {{0, 1}, {1, 1}, {-1, 1}};
+const Step step_left[3] = {{-1, 0}, {-1, 1}, {-1, -1}};
+const Step step_right[3] = {{1, 0}, {1, 1}, {1, -1}};
+
+int step_to_first_free(Npc npc, const Step (&steps)[3])
+{
+    for (const Step &st : steps) {
+        if (npc_check_target(npc->x + st.dx, npc->y + st.dy)) {
+            npc->goto_x = npc->x + st.dx;
+            npc->goto_y = npc->y + st.dy;
+            return 1;
+        }
     }
+    return 0;
+}
 
-    if (!done && npc->a_hp < npc->hp[ST_TOTAL] * 666) {
-        done = npc.try_spell(npc, SK_HEAL);
-    }
+/* it runs from the others: away from the enemies, towards its friends, where there is room;
+   hemmed in, it stuns whoever attacked it. Returns whether it did something */
+int run_away(Npc npc, const Situation &s)
+{
+    int n, co, tmp, done = 0;
+    int up = 0, down = 0, left = 0, right = 0; // directions to move in
 
     if (npc->a_end > 15000) {
-        npc->mode = 1;
+        npc->mode = 2;
     } else {
-        npc->mode = 0;
+        npc->mode = 1;
     }
 
-    if (!done && flee > 1 && flee >= help && flee >= stun) {
-        if (npc->a_end > 15000) {
-            npc->mode = 2;
-        } else {
-            npc->mode = 1;
-        }
-
-        for (n = 0; n < maxseen; n++) {
-            if (!seen[n].is_friend) {
-                if (seen[n].dist < 6) {
-                    tmp = -2000;
-                } else {
-                    tmp = -1000;
-                }
+    for (n = 0; n < s.count; n++) {
+        if (!s.seen[n].is_friend) {
+            if (s.seen[n].dist < 6) {
+                tmp = -2000;
             } else {
-                tmp = 150;
+                tmp = -1000;
             }
-
-            co = seen[n].co;
-            if (Character(co)->x > npc->x) {
-                right += tmp / (Character(co)->x - npc->x);
-            }
-            if (Character(co)->x < npc->x) {
-                left += tmp / (npc->x - Character(co)->x);
-            }
-            if (Character(co)->y > npc->y) {
-                down += tmp / (Character(co)->y - npc->y);
-            }
-            if (Character(co)->y < npc->y) {
-                up += tmp / (npc->y - Character(co)->y);
-            }
+        } else {
+            tmp = 150;
         }
 
-        // check if up is free space
-        for (n = 1; n < 5; n++) {
-            if (!npc_check_target(npc->x, npc->y - n)) {
-                up -= 20;
-                if (!npc_check_target(npc->x + 1, npc->y - n)) {
-                    up -= 20;
-                    if (!npc_check_target(npc->x - 1, npc->y - n)) {
-                        up -= 10000;
-                        break;
-                    }
-                }
-            }
+        co = s.seen[n].co;
+        if (Character(co)->x > npc->x) {
+            right += tmp / (Character(co)->x - npc->x);
         }
+        if (Character(co)->x < npc->x) {
+            left += tmp / (npc->x - Character(co)->x);
+        }
+        if (Character(co)->y > npc->y) {
+            down += tmp / (Character(co)->y - npc->y);
+        }
+        if (Character(co)->y < npc->y) {
+            up += tmp / (npc->y - Character(co)->y);
+        }
+    }
 
-        // check if down is free space
-        for (n = 1; n < 5; n++) {
-            if (!npc_check_target(npc->x, npc->y + n)) {
-                down -= 20;
-                if (!npc_check_target(npc->x + 1, npc->y + n)) {
-                    down -= 20;
-                    if (!npc_check_target(npc->x - 1, npc->y + n)) {
-                        down -= 10000;
-                        break;
-                    }
-                }
-            }
-        }
+    up += blocked_ahead(npc, probe_up);
+    down += blocked_ahead(npc, probe_down);
+    left += blocked_ahead(npc, probe_left);
+    right += blocked_ahead(npc, probe_right);
 
-        // check if left is free space
-        for (n = 1; n < 5; n++) {
-            if (!npc_check_target(npc->x - n, npc->y)) {
-                left -= 20;
-                if (!npc_check_target(npc->x - n, npc->y + 1)) {
-                    left -= 20;
-                    if (!npc_check_target(npc->x - n, npc->y - n)) {
-                        left -= 10000;
-                        break;
-                    }
-                }
-            }
-        }
+    if (npc->dir == DX_UP) {
+        up += 20;
+    }
+    if (npc->dir == DX_DOWN) {
+        down += 20;
+    }
+    if (npc->dir == DX_LEFT) {
+        left += 20;
+    }
+    if (npc->dir == DX_RIGHT) {
+        right += 20;
+    }
 
-        // check if right is free space
-        for (n = 1; n < 5; n++) {
-            if (!npc_check_target(npc->x + n, npc->y)) {
-                right -= 20;
-                if (!npc_check_target(npc->x + n, npc->y + 1)) {
-                    right -= 20;
-                    if (!npc_check_target(npc->x + n, npc->y - n)) {
-                        right -= 10000;
-                        break;
-                    }
-                }
-            }
-        }
-
-        if (npc->dir == DX_UP) {
-            up += 20;
-        }
-        if (npc->dir == DX_DOWN) {
-            down += 20;
-        }
-        if (npc->dir == DX_LEFT) {
-            left += 20;
-        }
-        if (npc->dir == DX_RIGHT) {
-            right += 20;
-        }
-
-        //Character(cn).speak("up=%d, down=%d, left=%d, right=%d", up, down, left, right);
-
-        if (!done && up >= down && up >= left && up >= right) {
-            //Character(cn).speak("Would flee up.");
-            if (npc_check_target(npc->x, npc->y - 1)) {
-                npc->goto_x = npc->x;
-                npc->goto_y = npc->y - 1;
-                done = 1;
-            } else if (npc_check_target(npc->x + 1, npc->y - 1)) {
-                npc->goto_x = npc->x + 1;
-                npc->goto_y = npc->y - 1;
-                done = 1;
-            } else if (npc_check_target(npc->x - 1, npc->y - 1)) {
-                npc->goto_x = npc->x - 1;
-                npc->goto_y = npc->y - 1;
-                done = 1;
-            }
-        }
-
-        if (!done && down >= up && down >= left && down >= right) {
-            //Character(cn).speak("Would flee down.");
-            if (npc_check_target(npc->x, npc->y + 1)) {
-                npc->goto_x = npc->x;
-                npc->goto_y = npc->y + 1;
-                done = 1;
-            } else if (npc_check_target(npc->x + 1, npc->y + 1)) {
-                npc->goto_x = npc->x + 1;
-                npc->goto_y = npc->y + 1;
-                done = 1;
-            } else if (npc_check_target(npc->x - 1, npc->y + 1)) {
-                npc->goto_x = npc->x - 1;
-                npc->goto_y = npc->y + 1;
-                done = 1;
-            }
-        }
-
-        if (!done && left >= up && left >= down && left >= right) {
-            //Character(cn).speak("Would flee left.");
-            if (npc_check_target(npc->x - 1, npc->y)) {
-                npc->goto_x = npc->x - 1;
-                npc->goto_y = npc->y;
-                done = 1;
-            } else if (npc_check_target(npc->x - 1, npc->y + 1)) {
-                npc->goto_x = npc->x - 1;
-                npc->goto_y = npc->y + 1;
-                done = 1;
-            } else if (npc_check_target(npc->x - 1, npc->y - 1)) {
-                npc->goto_x = npc->x - 1;
-                npc->goto_y = npc->y - 1;
-                done = 1;
-            }
-        }
-
-        if (!done && right >= up && right >= down && right >= left) {
-            //Character(cn).speak("Would flee right.");
-            if (npc_check_target(npc->x + 1, npc->y)) {
-                npc->goto_x = npc->x + 1;
-                npc->goto_y = npc->y;
-                done = 1;
-            } else if (npc_check_target(npc->x + 1, npc->y + 1)) {
-                npc->goto_x = npc->x + 1;
-                npc->goto_y = npc->y + 1;
-                done = 1;
-            } else if (npc_check_target(npc->x + 1, npc->y - 1)) {
-                npc->goto_x = npc->x + 1;
-                npc->goto_y = npc->y - 1;
-                done = 1;
-            }
-        }
-
-        if (!done) {
-            //Character(cn).speak("Would Panic!");
-            if ((co = StunrunData(npc).attacker())) {
-                npc->attack_cn = co;
-                npc.try_spell(Character(co), SK_STUN);
-                done = 1;
-            }
-        }
+    if (!done && up >= down && up >= left && up >= right) {
+        done = step_to_first_free(npc, step_up);
+    }
+    if (!done && down >= up && down >= left && down >= right) {
+        done = step_to_first_free(npc, step_down);
+    }
+    if (!done && left >= up && left >= down && left >= right) {
+        done = step_to_first_free(npc, step_left);
+    }
+    if (!done && right >= up && right >= down && right >= left) {
+        done = step_to_first_free(npc, step_right);
     }
 
     if (!done) {
-        done = npc.try_spell(npc, SK_BLESS);
+        if ((co = StunrunData(npc).attacker())) {
+            npc->attack_cn = co;
+            npc.try_spell(Character(co), SK_STUN);
+            done = 1;
+        }
     }
+    return done;
+}
+
+/* the spells it casts on itself, the first that works */
+int cast_on_itself(Npc npc)
+{
+    int done = npc.try_spell(npc, SK_BLESS);
+
     if (!done) {
         done = npc.try_spell(npc, SK_MSHIELD);
     }
@@ -499,116 +440,147 @@ int StunrunBrain::high(Npc npc) const
     if (!done) {
         done = npc.try_spell(npc, SK_ENHANCE);
     }
+    return done;
+}
 
-    if (!done && stun > 1 && stun >= help) {
-        for (m = n = tmp = 0; n < maxseen; n++) {
-            if (seen[n].stun > tmp || (seen[n].stun && seen[n].stun == tmp && seen[n].dist < seen[m].dist)) {
-                tmp = seen[n].stun;
+/* stuns (or else curses) the one it most wants to stun, the nearest on a tie */
+int stun_the_best_target(Npc npc, const Situation &s)
+{
+    int n, m, tmp, done = 0;
+
+    for (m = n = tmp = 0; n < s.count; n++) {
+        if (s.seen[n].stun > tmp || (s.seen[n].stun && s.seen[n].stun == tmp && s.seen[n].dist < s.seen[m].dist)) {
+            tmp = s.seen[n].stun;
+            m = n;
+        }
+    }
+    if (tmp > 0) {
+        done = npc.try_spell(Character(s.seen[m].co), SK_STUN);
+        if (!done) {
+            done = npc.try_spell(Character(s.seen[m].co), SK_CURSE);
+        }
+        StunrunData(npc).set_slowtime(globals()->ticker);
+    }
+    return done;
+}
+
+/* heals, blesses, protects or enhances the friend it most wants to help, the nearest on a tie */
+int help_the_best_friend(Npc npc, const Situation &s)
+{
+    int n, m, tmp, done = 0;
+
+    for (m = n = tmp = 0; n < s.count; n++) {
+        if (s.seen[n].help > tmp || (s.seen[n].help && s.seen[n].help == tmp && s.seen[n].dist < s.seen[m].dist)) {
+            if (!Character(s.seen[n].co).has_spell(SK_BLESS) ||
+                Character(s.seen[n].co)->a_hp < Character(s.seen[n].co)->hp[ST_TOTAL] * 400) {
+                tmp = s.seen[n].help;
                 m = n;
             }
         }
-        if (tmp > 0) {
-            done = npc.try_spell(Character(seen[m].co), SK_STUN);
-            if (!done) {
-                done = npc.try_spell(Character(seen[m].co), SK_CURSE);
-            }
-            StunrunData(npc).set_slowtime(globals()->ticker);
-        }
     }
-
-    if (!done && help > 0) {
-        for (m = n = tmp = 0; n < maxseen; n++) {
-            if (seen[n].help > tmp || (seen[n].help && seen[n].help == tmp && seen[n].dist < seen[m].dist)) {
-                if (!Character(seen[n].co).has_spell(SK_BLESS) ||
-                    Character(seen[n].co)->a_hp < Character(seen[n].co)->hp[ST_TOTAL] * 400) {
-                    tmp = seen[n].help;
-                    m = n;
-                }
-            }
+    if (tmp > 0) {
+        if (Character(s.seen[m].co)->a_hp < Character(s.seen[m].co)->hp[ST_TOTAL] * 400) {
+            done = npc.try_spell(Character(s.seen[m].co), SK_HEAL);
         }
-        if (tmp > 0) {
-            if (Character(seen[m].co)->a_hp < Character(seen[m].co)->hp[ST_TOTAL] * 400) {
-                done = npc.try_spell(Character(seen[m].co), SK_HEAL);
-            }
-            if (!done) {
-                done = npc.try_spell(Character(seen[m].co), SK_BLESS);
-            }
-            if (!done) {
-                done = npc.try_spell(Character(seen[m].co), SK_PROTECT);
-            }
-            if (!done) {
-                done = npc.try_spell(Character(seen[m].co), SK_ENHANCE);
-            }
-            StunrunData(npc).set_slowtime(globals()->ticker);
+        if (!done) {
+            done = npc.try_spell(Character(s.seen[m].co), SK_BLESS);
         }
+        if (!done) {
+            done = npc.try_spell(Character(s.seen[m].co), SK_PROTECT);
+        }
+        if (!done) {
+            done = npc.try_spell(Character(s.seen[m].co), SK_ENHANCE);
+        }
+        StunrunData(npc).set_slowtime(globals()->ticker);
     }
+    return done;
+}
 
-    if (!done) {
-        if (StunrunData(npc).state() == 0) // staying at home
-        {
-            if ((in = npc.hand().item().nr())) {
-                npc.hand().clear();
-                Item(in)->used = USE_EMPTY;
-            }
-            if (StunrunData(npc).hometime() == 0) {
-                StunrunData(npc).set_hometime(globals()->ticker); // init
-            }
-            if (StunrunData(npc).hometime() + hours(1) < globals()->ticker) {
-                int x, y;
+/* state 0, staying at home: after an hour, and when nobody else is in the home area, it sets out */
+void stay_at_home(Npc npc)
+{
+    int in, co, tmp;
 
-                for (y = 322, tmp = 0; y <= 332 && !tmp; y++) {
-                    for (x = 212; x <= 232 && !tmp; x++) {
-                        if ((co = Tile::at(x, y)->ch) && Character(co).data(CHD_GROUP) != npc.data(CHD_GROUP)) {
-                            tmp = 1;
-                        }
+    if (StunrunData(npc).state() == 0) // staying at home
+    {
+        if ((in = npc.hand().item().nr())) {
+            npc.hand().clear();
+            Item(in)->used = USE_EMPTY;
+        }
+        if (StunrunData(npc).hometime() == 0) {
+            StunrunData(npc).set_hometime(globals()->ticker); // init
+        }
+        if (StunrunData(npc).hometime() + hours(1) < globals()->ticker) {
+            int x, y;
+
+            for (y = 322, tmp = 0; y <= 332 && !tmp; y++) {
+                for (x = 212; x <= 232 && !tmp; x++) {
+                    if ((co = Tile::at(x, y)->ch) && Character(co).data(CHD_GROUP) != npc.data(CHD_GROUP)) {
+                        tmp = 1;
                     }
                 }
-                if (!tmp) {
-                    StunrunData(npc).set_state(1); // set state for moving towards entry
-                }
-                StunrunData(npc).set_hometime(globals()->ticker);
             }
+            if (!tmp) {
+                StunrunData(npc).set_state(1); // set state for moving towards entry
+            }
+            StunrunData(npc).set_hometime(globals()->ticker);
         }
-        if (StunrunData(npc).state() == 1 &&
-            globals()->ticker > StunrunData(npc).slowtime() + seconds(10)) // moving towards entry
-        {
-            if (npc.hand().empty()) {
-                in = Item::create(IT_GROLMLABKEY).nr();
-                npc.hand().hold(Item(in));
-                Item(in)->carried = npc.nr();
-            }
-            if (abs(npc->x - 264) + abs(npc->y - 317) < 20) {
-                StunrunData(npc).set_state(2);
-                StunrunData(npc).set_hometime(globals()->ticker);
-            } else {
-                if (npc_check_target(264, 317)) {
-                    npc->goto_x = 264;
-                    npc->goto_y = 317;
-                } else if (npc_check_target(265, 318)) {
-                    npc->goto_x = 265;
-                    npc->goto_y = 318;
-                }
-                if (npc->x > 232) {
-                    StunrunData(npc).set_slowtime(globals()->ticker);
-                } else {
-                    StunrunData(npc).set_slowtime(0);
-                }
-            }
+    }
+}
+
+/* state 1, moving towards the entry (with the key in its hand), slowly until it is out of the home area */
+void walk_to_the_entry(Npc npc)
+{
+    int in;
+
+    if (StunrunData(npc).state() == 1 &&
+        globals()->ticker > StunrunData(npc).slowtime() + seconds(10)) // moving towards entry
+    {
+        if (npc.hand().empty()) {
+            in = Item::create(IT_GROLMLABKEY).nr();
+            npc.hand().hold(Item(in));
+            Item(in)->carried = npc.nr();
         }
-        if (StunrunData(npc).state() == 2) // moving towards home
-        {
-            if (abs(npc->x - 217) + abs(npc->y - 349) < 3) {
-                StunrunData(npc).set_state(0);
-                StunrunData(npc).set_hometime(globals()->ticker);
-                StunrunData(npc).set_runs(StunrunData(npc).runs() + 1);
+        if (abs(npc->x - 264) + abs(npc->y - 317) < 20) {
+            StunrunData(npc).set_state(2);
+            StunrunData(npc).set_hometime(globals()->ticker);
+        } else {
+            if (npc_check_target(264, 317)) {
+                npc->goto_x = 264;
+                npc->goto_y = 317;
+            } else if (npc_check_target(265, 318)) {
+                npc->goto_x = 265;
+                npc->goto_y = 318;
+            }
+            if (npc->x > 232) {
+                StunrunData(npc).set_slowtime(globals()->ticker);
             } else {
-                npc->goto_x = 217;
-                npc->goto_y = 349;
+                StunrunData(npc).set_slowtime(0);
             }
         }
     }
+}
 
-    //	Character(cn).speak("state=%d", StunrunData(Character(cn)).state());
+/* state 2, moving towards home: a run is survived when it gets there */
+void walk_home(Npc npc)
+{
+    if (StunrunData(npc).state() == 2) // moving towards home
+    {
+        if (abs(npc->x - 217) + abs(npc->y - 349) < 3) {
+            StunrunData(npc).set_state(0);
+            StunrunData(npc).set_hometime(globals()->ticker);
+            StunrunData(npc).set_runs(StunrunData(npc).runs() + 1);
+        } else {
+            npc->goto_x = 217;
+            npc->goto_y = 349;
+        }
+    }
+}
+
+/* what it saw, what it saw hit and who attacked it is forgotten after two seconds */
+void forget_the_old(Npc npc)
+{
+    int n;
 
     for (n = 0; n < 20; n++) {
         if (npc.data(n + 50) + seconds(2) < globals()->ticker) {
@@ -623,6 +595,73 @@ int StunrunBrain::high(Npc npc) const
     if (StunrunData(npc).attacktime() + seconds(2) < globals()->ticker) {
         StunrunData(npc).set_attacker(0); // forget who hit us
     }
+}
+
+} // namespace
+
+int StunrunBrain::high(Npc npc) const
+{
+    Situation s;
+    int done = 0;
+
+    npc.set_data(NPD_NOSLEEP, minutes(1));
+
+    size_up_the_seen(npc, s);
+    note_who_got_attacked(npc, s);
+    note_the_attacker(npc, s);
+
+    if (npc->a_mana < npc->mana[ST_TOTAL] * 125) {
+        s.stun -= 3;
+        s.help -= 3;
+        s.flee++;
+    }
+
+    // reset former orders
+    npc->use_nr = 0;
+    npc->skill_nr = 0;
+    npc->attack_cn = 0;
+    npc->goto_x = 0;
+    npc->goto_y = 0;
+    npc->misc_action = 0;
+    npc->cerrno = 0;
+
+    if (npc->a_hp < npc->hp[ST_TOTAL] * 666) {
+        s.flee += 5;
+    }
+
+    if (!done && npc->a_hp < npc->hp[ST_TOTAL] * 666) {
+        done = npc.try_spell(npc, SK_HEAL);
+    }
+
+    if (npc->a_end > 15000) {
+        npc->mode = 1;
+    } else {
+        npc->mode = 0;
+    }
+
+    if (!done && s.flee > 1 && s.flee >= s.help && s.flee >= s.stun) {
+        done = run_away(npc, s);
+    }
+
+    if (!done) {
+        done = cast_on_itself(npc);
+    }
+
+    if (!done && s.stun > 1 && s.stun >= s.help) {
+        done = stun_the_best_target(npc, s);
+    }
+
+    if (!done && s.help > 0) {
+        done = help_the_best_friend(npc, s);
+    }
+
+    if (!done) {
+        stay_at_home(npc);
+        walk_to_the_entry(npc);
+        walk_home(npc);
+    }
+
+    forget_the_old(npc);
     return 0;
 }
 

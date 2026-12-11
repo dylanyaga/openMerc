@@ -62,7 +62,7 @@
 #include "game/items/kinds/user/crafting/recipe/necklace/necklace_kind.h"
 #include "game/items/kinds/user/crafting/recipe/book/potion/potion_kind.h"
 #include "game/items/kinds/user/prisoner/prisoner_kind.h"
-#include "game/items/kinds/user/crafting/recipe/ring_part/ring_part_kind.h"
+#include "game/items/kinds/user/crafting/recipe/book/ring_part/ring_part_kind.h"
 #include "game/items/kinds/user/seyan_portal/seyan_portal_kind.h"
 #include "game/items/kinds/user/seyan_shrine/seyan_shrine_kind.h"
 #include "game/items/kinds/user/shrine_of_change/shrine_of_change_kind.h"

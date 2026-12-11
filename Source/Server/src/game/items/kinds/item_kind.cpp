@@ -44,7 +44,7 @@
 #include "game/items/kinds/spawn/spawn_kind.h"
 #include "game/items/kinds/user/stone_pile/stone_pile_kind.h"
 #include "game/items/kinds/user/teleport_scroll/teleport_scroll_kind.h"
-#include "game/items/kinds/user/crafting/recipe/ring_part/ring_part_kind.h"
+#include "game/items/kinds/user/crafting/recipe/book/ring_part/ring_part_kind.h"
 #include "game/items/kinds/user/mine_wall/mine_wall_kind.h"
 #include "game/items/kinds/user/fast_mine_wall/fast_mine_wall_kind.h"
 #include "game/items/kinds/skull/skull_kind.h"

@@ -71,7 +71,6 @@
 extern char path[];
 extern int tile_x, tile_y;
 extern int do_exit, init_done, quit;
-extern int mx, my;
 
 void conv_init(void);
 void init_pnglib(void);
@@ -661,7 +660,7 @@ static void fold_file(const char *name)
 int game_main(char *cmdline)
 {
     const char *game = getenv("REPLAY_GAME"), *capture = getenv("REPLAY_CAPTURE"), *out = getenv("REPLAY_OUT");
-    const char *frames = getenv("REPLAY_FRAMES"), *input = getenv("REPLAY_INPUT"), *slot = getenv("REPLAY_SLOT"),
+    const char *frames = getenv("REPLAY_FRAMES"), *input_file = getenv("REPLAY_INPUT"), *slot = getenv("REPLAY_SLOT"),
                *every = getenv("REPLAY_EVERY");
     int nr, init = 0, ticks = 0, idle = 0, each = every ? atoi(every) : 50;
     FILE *fp;
@@ -731,7 +730,7 @@ int game_main(char *cmdline)
     /* what engine() sets up before its loop */
     reset_skill_order();
     init_done = 1;
-    mx = my = 0; /* the mouse rests in the top left corner */
+    client().input.mx = client().input.my = 0; /* the mouse rests in the top left corner */
 
     if (getenv("REPLAY_SIZE") && *getenv("REPLAY_SIZE")) {
         int w, h;
@@ -752,8 +751,8 @@ int game_main(char *cmdline)
         so_connect(NULL);
     }
 
-    if (input && !(game_script.fp = fopen(input, "r"))) {
-        perror(input);
+    if (input_file && !(game_script.fp = fopen(input_file, "r"))) {
+        perror(input_file);
         return 1;
     }
 

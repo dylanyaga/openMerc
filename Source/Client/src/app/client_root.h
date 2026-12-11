@@ -2,7 +2,8 @@
  * The root of the client's game-side state: there is one (client()), as the
  * server has game(). The infrastructure is App (app/app.h). So far it holds
  * the settings merc.dat keeps, the login, the
- * connection, the world copy and the layout.
+ * connection, the world copy, the chat line, the input state and the
+ * layout.
  */
 #ifndef OPENMERC_CLIENT_ROOT_H
 #define OPENMERC_CLIENT_ROOT_H
@@ -12,14 +13,18 @@
 #include "game/layout.h"
 #include "game/world_copy.h"
 #include "net/connection.h"
+#include "game/chat.h"
+#include "game/input_state.h"
 
 class Client {
   public:
     Settings settings;
     Login login;
-    Connection net;  /* the connection to the server */
-    WorldCopy world; /* what the server has told */
-    Layout layout;   /* display: where the panels are */
+    Connection net;   /* the connection to the server */
+    WorldCopy world;  /* what the server has told */
+    Chat chat;        /* the line being typed, the log's scrolling */
+    InputState input; /* the mouse, the cursor, what is highlighted or selected */
+    Layout layout;    /* display: where the panels are */
 
     /* the one Client (client()) replaced by a new one, as at the start of
        the process (the unit tests start a case from it) */

@@ -16,11 +16,8 @@
 
 int init_done = 0;
 int frame = 0;
-extern int mx, my;
 
 int pskip = 0, pidle = 0;
-
-extern int cursor_type;
 
 // from render.cpp
 int copysprite(int nr, int effect, int x, int y, int xoff, int yoff);
@@ -32,14 +29,6 @@ void render_alphaeffect_magic(int nr, int str, int xpos, int ypos, int xoff, int
 int get_avgcol(int nr);
 
 const char *lookup(int nr, unsigned short id);
-
-extern char input[];
-extern int in_len;
-extern int cur_pos;
-extern int view_pos;
-extern int logstart;
-extern int chat_open;
-extern int logtimer;
 extern int RED, GREEN, BLUE;
 int tput = 0;
 
@@ -107,8 +96,6 @@ int ttime = 0, xtime = 0;
 int do_exit = 0;
 
 int xoff = 0, yoff = 0;
-
-extern int selected_char;
 
 // ************* CHARACTER ****************
 
@@ -326,8 +313,7 @@ unsigned int look_nr = 0, // look at char/item nr
 
 unsigned char inv_block[MAXWORN] = {0}; /* worn slots blocked by a two-handed weapon */
 
-extern int inv_object;       // object carried with the mouse cursor
-extern int mouse_x, mouse_y; // current mouse coordinates
+extern int inv_object; // object carried with the mouse cursor
 
 #define XS  client().layout.log_cols  /* wrap chat lines here (layout.h) */
 #define LL  client().layout.log_lines /* lines shown */
@@ -373,7 +359,7 @@ void eng_display_win(int plr_sprite, int init)
         // inventory
         for (n = 0; n < client().layout.inv_cols * client().layout.inv_rows; n++) {
             if (client().world.pl.item[n + inv_pos]) {
-                if (hightlight == HL_BACKPACK && hightlight_sub == n + (signed)inv_pos) {
+                if (client().input.hightlight == HL_BACKPACK && client().input.hightlight_sub == n + (signed)inv_pos) {
                     copyspritex(client().world.pl.item[n + inv_pos],
                                 PX(UI_INV, 1 + (n % client().layout.inv_cols) * 35),
                                 PY(UI_INV, 2 + (n / client().layout.inv_cols) * 35), 16);
@@ -515,33 +501,34 @@ void eng_display_win(int plr_sprite, int init)
     }
 
     // logtext
-    if (logtimer) {
-        logtimer--;
+    if (client().chat.logtimer) {
+        client().chat.logtimer--;
     } else {
-        logstart = 0;
+        client().chat.logstart = 0;
     }
 
     for (y = 0; y < LL; y++) {
-        render_puttext(PX(UI_LOG, 3), PY(UI_LOG, 4 + y * 10), logfont[LL - y - 1 + logstart],
-                       logtext[LL - y - 1 + logstart]);
+        render_puttext(PX(UI_LOG, 3), PY(UI_LOG, 4 + y * 10), logfont[LL - y - 1 + client().chat.logstart],
+                       logtext[LL - y - 1 + client().chat.logstart]);
     }
 
-    input[in_len] = 0;
-    if (cur_pos - view_pos > client().layout.log_cols - 4) {
-        view_pos = cur_pos - (client().layout.log_cols - 4);
+    client().chat.input[client().chat.in_len] = 0;
+    if (client().chat.cur_pos - client().chat.view_pos > client().layout.log_cols - 4) {
+        client().chat.view_pos = client().chat.cur_pos - (client().layout.log_cols - 4);
     }
-    if (cur_pos - 5 < view_pos) {
-        view_pos = max(0, cur_pos - 5);
+    if (client().chat.cur_pos - 5 < client().chat.view_pos) {
+        client().chat.view_pos = max(0, client().chat.cur_pos - 5);
     }
     /* the line from view_pos, at most the chat's width: input is 128 bytes, a modern
        chat line is wider (a copy of the whole width read past its end) */
-    snprintf(buf, client().layout.log_cols, "%s", input + view_pos);
+    snprintf(buf, client().layout.log_cols, "%s", client().chat.input + client().chat.view_pos);
 
-    if (client().layout.modern && !chat_open) { /* the chat line is closed until Enter */
+    if (client().layout.modern && !client().chat.chat_open) { /* the chat line is closed until Enter */
         render_puttext(PX(UI_LOG, 3), PY(UI_LOG, 9 + 10 * LL), 3, "Press Enter to chat");
     } else {
         render_puttext(PX(UI_LOG, 3), PY(UI_LOG, 9 + 10 * LL), 1, buf);
-        render_putc(PX(UI_LOG, 3 + 6 * (cur_pos - view_pos)), PY(UI_LOG, 9 + 10 * LL), 1, 127);
+        render_putc(PX(UI_LOG, 3 + 6 * (client().chat.cur_pos - client().chat.view_pos)), PY(UI_LOG, 9 + 10 * LL), 1,
+                    127);
     }
 
     if (init) {
@@ -551,7 +538,7 @@ void eng_display_win(int plr_sprite, int init)
         if (!client().world.show_look) {
             for (n = 0; n < 12; n++) {
                 if (client().world.pl.worn[wntab[n]]) {
-                    if (hightlight == HL_EQUIPMENT && hightlight_sub == wntab[n]) {
+                    if (client().input.hightlight == HL_EQUIPMENT && client().input.hightlight_sub == wntab[n]) {
                         copyspritex(client().world.pl.worn[wntab[n]], WX(n), WY(n), 16);
                     } else {
                         copyspritex(client().world.pl.worn[wntab[n]], WX(n), WY(n), 0);
@@ -562,8 +549,8 @@ void eng_display_win(int plr_sprite, int init)
                 }
             }
 
-            if (selected_char) {
-                tmp = lookup(selected_char, 0);
+            if (client().input.selected_char) {
+                tmp = lookup(client().input.selected_char, 0);
             } else {
                 tmp = client().world.pl.name;
             }
@@ -731,7 +718,7 @@ void eng_display_win(int plr_sprite, int init)
                 if (!client().world.shop.item[n]) {
                     continue;
                 }
-                if (hightlight == HL_SHOP && hightlight_sub == n) {
+                if (client().input.hightlight == HL_SHOP && client().input.hightlight_sub == n) {
                     copyspritex(client().world.shop.item[n], PX(UI_SHOP, 2 + (n % 8) * 35),
                                 PY(UI_SHOP, 2 + (n / 8) * 35), 16);
                     if (client().world.shop.price[n]) {
@@ -917,11 +904,11 @@ int mapxy_rand(int x, int y, int dur)
     }
 }
 
-void display_floortile(int tile, int light, int x, int y, int xoff, int yoff, int mx, int my)
+void display_floortile(int tile, int light, int x, int y, int xoff, int yoff, int map_x, int map_y)
 {
     switch (tile) {
     case 16980:
-        tile += mapxy_rand(mx, my, 10) / 2;
+        tile += mapxy_rand(map_x, map_y, 10) / 2;
         break;
     }
     copysprite(tile, light, x, y, xoff, yoff);
@@ -946,8 +933,8 @@ void eng_display(int init) // optimize me!!!!!
         return;
     }
 
-    mouse(mx, my, 0);
-    plat_set_cursor(cursor_type);
+    mouse(client().input.mx, client().input.my, 0);
+    plat_set_cursor(client().input.cursor_type);
 
     // *******
     // * map *
@@ -991,7 +978,7 @@ void eng_display(int init) // optimize me!!!!!
                 // background
                 m = x + y * MAPX;
 
-                if (hightlight == HL_MAP && tile_type == 0 && tile_x == x && tile_y == y) {
+                if (client().input.hightlight == HL_MAP && tile_type == 0 && tile_x == x && tile_y == y) {
                     tmp = 16;
                 } else {
                     tmp = 0;
@@ -1076,13 +1063,13 @@ void eng_display(int init) // optimize me!!!!!
                             tmp2 = 467;
                         }
 
-                        if (hightlight == HL_MAP && tile_type == 1 && tile_x == x && tile_y == y) {
+                        if (client().input.hightlight == HL_MAP && tile_type == 1 && tile_x == x && tile_y == y) {
                             copysprite(tmp2, client().world.map[m].light | 16 | tmp, x * 32, y * 32, xoff, yoff);
                         } else {
                             copysprite(tmp2, client().world.map[m].light | tmp, x * 32, y * 32, xoff, yoff);
                         }
                     } else {
-                        if (hightlight == HL_MAP && tile_type == 1 && tile_x == x && tile_y == y) {
+                        if (client().input.hightlight == HL_MAP && tile_type == 1 && tile_x == x && tile_y == y) {
                             copysprite(client().world.map[m].obj1, client().world.map[m].light | 16 | tmp, x * 32,
                                        y * 32, xoff, yoff);
                         } else {
@@ -1107,7 +1094,7 @@ void eng_display(int init) // optimize me!!!!!
                 } else {
                     tmp = 0;
                 }
-                if (client().world.map[m].ch_nr == selected_char) {
+                if (client().world.map[m].ch_nr == client().input.selected_char) {
                     tmp |= 32;
                     selected_visible = 1;
                 }
@@ -1274,7 +1261,7 @@ void eng_display(int init) // optimize me!!!!!
     }
 
     if (!selected_visible) {
-        selected_char = 0;
+        client().input.selected_char = 0;
     }
 
     ui_draw_frame();
@@ -1318,10 +1305,11 @@ void eng_display(int init) // optimize me!!!!!
     // ********************
 
     if (init && client().world.pl.citem) {
-        if (cursor_type == CT_DROP || cursor_type == CT_SWAP || cursor_type == CT_USE) {
-            copyspritex(client().world.pl.citem, mouse_x - 16, mouse_y - 16, 16);
+        if (client().input.cursor_type == CT_DROP || client().input.cursor_type == CT_SWAP ||
+            client().input.cursor_type == CT_USE) {
+            copyspritex(client().world.pl.citem, client().input.mouse_x - 16, client().input.mouse_y - 16, 16);
         } else {
-            copyspritex(client().world.pl.citem, mouse_x - 16, mouse_y - 16, 0);
+            copyspritex(client().world.pl.citem, client().input.mouse_x - 16, client().input.mouse_y - 16, 0);
         }
     }
 }
@@ -1329,8 +1317,6 @@ void eng_display(int init) // optimize me!!!!!
 // the chat's scroll bar (modern layout): the skill list's arrows and track
 // from the frame, a green marker for where the chat is; only when the chat
 // holds more lines than it shows. logstart: lines back from the newest.
-
-extern int logtimer;
 
 static int log_scroll_max(void)
 {
@@ -1352,7 +1338,8 @@ void log_scroll_draw(void)
     render_sprite_rect(1, 205, 182, 15, 14, x, y, 15, h);           /* the track */
     render_sprite_rect(1, 205, 112, 15, 42, x, y, 15, 42);          /* up: back */
     render_sprite_rect(1, 205, 210, 15, 42, x, y + h - 42, 15, 42); /* down: forward */
-    render_showbar(x + 2, y + 42 + (h - 84 - 11) * (top - min(logstart, top)) / top, 11, 11, (unsigned short)GREEN);
+    render_showbar(x + 2, y + 42 + (h - 84 - 11) * (top - min(client().chat.logstart, top)) / top, 11, 11,
+                   (unsigned short)GREEN);
 }
 
 int log_scroll_mouse(int x, int y, int state)
@@ -1365,13 +1352,13 @@ int log_scroll_mouse(int x, int y, int state)
     if (state == MS_LB_UP) {
         y -= client().layout.panels[UI_LOGSCROLL].y;
         if (y < 42) {
-            logstart = min(top, logstart + 3);
+            client().chat.logstart = min(top, client().chat.logstart + 3);
         } else if (y >= h - 42) {
-            logstart = max(0, logstart - 3);
+            client().chat.logstart = max(0, client().chat.logstart - 3);
         } else { /* the track: jump there (top = the oldest) */
-            logstart = top - min(top, max(0, (y - 42) * top / max(1, h - 84 - 11)));
+            client().chat.logstart = top - min(top, max(0, (y - 42) * top / max(1, h - 84 - 11)));
         }
-        logtimer = TICKS * 30;
+        client().chat.logtimer = TICKS * 30;
         play_sound("sfx/click.wav", -1000, 0);
     }
     return 1;
@@ -2629,7 +2616,6 @@ void cmd_exit(void)
 }
 
 int noshop = 0;
-extern int xmove;
 extern int do_ticker;
 
 void engine(void)
@@ -2695,8 +2681,8 @@ void engine(void)
             xtimer--;
         }
 
-        if (xmove && xtimer < 1) {
-            switch (xmove) {
+        if (client().input.xmove && xtimer < 1) {
+            switch (client().input.xmove) {
             case 1:
                 cmds(CL_CMD_MOVE, client().world.map[10 + TILEX * 17].x, client().world.map[10 + TILEX * 17].y);
                 break;

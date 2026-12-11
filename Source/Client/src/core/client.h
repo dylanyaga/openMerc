@@ -117,9 +117,6 @@ struct look {
 #define HL_SHOP      9
 #define HL_STATBOX2  10
 
-extern int hightlight;
-extern int hightlight_sub;
-
 #define CT_NONE 1
 #define CT_TAKE 2
 #define CT_DROP 3
@@ -146,7 +143,7 @@ void render_gputc(int xpos, int ypos, int font, int c);
 void render_gputtext(int xpos, int ypos, int font, const char *text, int xoff, int yoff);
 void render_putc(int xpos, int ypos, char font, int c);
 void render_xputtext(int x, int y, int font, const char *format, ...) __attribute__((format(printf, 4, 5)));
-void say(char *input);
+void say(char *text);
 void cmd1(int cmd, int x);
 void init_xalloc(void);
 void tlog(char *text, char font);

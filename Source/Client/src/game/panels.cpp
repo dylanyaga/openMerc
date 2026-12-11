@@ -10,8 +10,6 @@
 
 void render_xputtext(int x, int y, int font, const char *format, ...);
 
-extern int cursor_type, xmove;
-
 /* ---- active spells ----
 
    The server sends a spell's time left only as sixteenths of its duration
@@ -150,7 +148,7 @@ void autowalk_draw(void)
         return;
     }
     for (n = 0; n < 4; n++) {
-        if (xmove == walk_dir[n]) {
+        if (client().input.xmove == walk_dir[n]) {
             col = (unsigned short)((31 << 11) | (63 << 5) | 12); /* walking this way: bright */
         } else if (walk_hover == n) {
             col = (unsigned short)((31 << 11) | (56 << 5) | 10);
@@ -177,7 +175,7 @@ int autowalk_mouse(int x, int y, int state)
             y >= ui_walk_square[n].y - 2 && y < ui_walk_square[n].y + ui_walk_square[n].h + 2) {
             walk_hover = n;
             if (state == MS_LB_UP) {
-                xmove = walk_dir[n];
+                client().input.xmove = walk_dir[n];
                 play_sound("sfx/click.wav", -1000, 0); /* as the other buttons */
             }
         }

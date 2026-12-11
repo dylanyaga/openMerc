@@ -12,8 +12,6 @@ void render_xputtext(int x, int y, int font, const char *format, ...);
 void cmd3(int cmd, int x, int y, int z);
 
 extern int RED, GREEN, BLUE;
-extern int selected_char;
-extern int cursor_type;
 
 #define GOLD_COL ((unsigned short)((25 << 11) | (40 << 5) | 8)) /* the frame's gold lines */
 
@@ -63,7 +61,7 @@ int purse_mouse(int x, int y, int state)
     if (!client().layout.panels[UI_PURSE].w || !ui_inside(UI_PURSE, x, y)) {
         return 0;
     }
-    cursor_type = CT_TAKE;
+    client().input.cursor_type = CT_TAKE;
     if (state == MS_LB_UP) {
         win_open = 1;
         gold = silver = 0;
@@ -104,7 +102,7 @@ static void take(void)
     int amount = gold * 100 + silver;
 
     if (amount > 0 && amount <= client().world.pl.gold && !client().world.pl.citem) {
-        cmd3(CL_CMD_INV, 2, amount, selected_char); /* the money goes onto the cursor */
+        cmd3(CL_CMD_INV, 2, amount, client().input.selected_char); /* the money goes onto the cursor */
         win_open = 0;
     }
 }

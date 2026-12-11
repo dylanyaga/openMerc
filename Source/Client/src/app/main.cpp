@@ -30,24 +30,11 @@ void render_invalidate_cache(void);
 void conv_init(void);
 int init_pnglib(void);
 
-extern int cursor_type;
-
 void cmd(int cmd, int x, int y);
 
 int quit = 0;
 
 void engine(void);
-
-char input[128];
-int in_len = 0;
-int cur_pos = 0;
-int hist_nr = 0;
-int view_pos = 0;
-int tabmode = 0;
-int tabstart = 0;
-int logstart = 0;
-int chat_open = 0; /* modern layout: the chat line takes typing (Enter opens it) */
-int logtimer = 0;
 
 void render_invalidate_alpha(void);
 
@@ -58,12 +45,12 @@ void complete_word(void)
     int n = 0, z, pos;
     char buf[40];
 
-    if (cur_pos < 1) {
+    if (client().chat.cur_pos < 1) {
         return;
     }
 
-    for (z = cur_pos - 1; z >= 0; z--) {
-        if (!xisalpha(input[z])) {
+    for (z = client().chat.cur_pos - 1; z >= 0; z--) {
+        if (!xisalpha(client().chat.input[z])) {
             z++;
             break;
         }
@@ -71,8 +58,8 @@ void complete_word(void)
     if (z < 0) {
         z = 0;
     }
-    while (z < cur_pos && n < 39) {
-        buf[n++] = input[z++];
+    while (z < client().chat.cur_pos && n < 39) {
+        buf[n++] = client().chat.input[z++];
     }
     buf[n] = 0;
 
@@ -80,24 +67,24 @@ void complete_word(void)
         return;
     }
 
-    for (z = tabstart; z < MWORD; z++) {
+    for (z = client().chat.tabstart; z < MWORD; z++) {
         if (!strncmp(buf, client().settings.words[z], n) && strlen(client().settings.words[z]) > (unsigned)n) {
-            pos = cur_pos;
+            pos = client().chat.cur_pos;
             while (pos < 115 && client().settings.words[z][n]) {
-                input[pos++] = client().settings.words[z][n++];
+                client().chat.input[pos++] = client().settings.words[z][n++];
             }
             if (pos < 115) {
-                input[pos++] = ' ';
+                client().chat.input[pos++] = ' ';
             }
-            in_len = pos;
-            tabmode = 1;
-            tabstart = z + 1;
+            client().chat.in_len = pos;
+            client().chat.tabmode = 1;
+            client().chat.tabstart = z + 1;
             return;
         }
     }
-    tabmode = 0;
-    tabstart = 0;
-    in_len = cur_pos;
+    client().chat.tabmode = 0;
+    client().chat.tabstart = 0;
+    client().chat.in_len = client().chat.cur_pos;
 }
 
 void add_word(char *buf)
@@ -119,71 +106,70 @@ void add_words(void)
     char buf[40];
     int z1 = 0, z2;
 
-    while (input[z1]) {
+    while (client().chat.input[z1]) {
         z2 = 0;
-        while (xisalpha(input[z1]) && z2 < 39) {
-            buf[z2++] = input[z1++];
+        while (xisalpha(client().chat.input[z1]) && z2 < 39) {
+            buf[z2++] = client().chat.input[z1++];
         }
         buf[z2] = 0;
         add_word(buf);
-        while (input[z1] && !xisalpha(input[z1])) {
+        while (client().chat.input[z1] && !xisalpha(client().chat.input[z1])) {
             z1++;
         }
     }
 }
 
 extern int blockcnt, blocktot, blockgc;
-int mx = 0, my = 0;
 
-void say(char *input)
+void say(char *text)
 {
     int n;
     unsigned char buf[16];
     buf[0] = CL_CMD_INPUT1;
     for (n = 0; n < 15; n++) {
-        buf[n + 1] = input[n];
+        buf[n + 1] = text[n];
     }
     xsend(buf);
 
     buf[0] = CL_CMD_INPUT2;
     for (n = 0; n < 15; n++) {
-        buf[n + 1] = input[n + 15];
+        buf[n + 1] = text[n + 15];
     }
     xsend(buf);
 
     buf[0] = CL_CMD_INPUT3;
     for (n = 0; n < 15; n++) {
-        buf[n + 1] = input[n + 30];
+        buf[n + 1] = text[n + 30];
     }
     xsend(buf);
 
     buf[0] = CL_CMD_INPUT4;
     for (n = 0; n < 15; n++) {
-        buf[n + 1] = input[n + 45];
+        buf[n + 1] = text[n + 45];
     }
     xsend(buf);
 
     buf[0] = CL_CMD_INPUT5;
     for (n = 0; n < 15; n++) {
-        buf[n + 1] = input[n + 60];
+        buf[n + 1] = text[n + 60];
     }
     xsend(buf);
 
     buf[0] = CL_CMD_INPUT6;
     for (n = 0; n < 15; n++) {
-        buf[n + 1] = input[n + 75];
+        buf[n + 1] = text[n + 75];
     }
     xsend(buf);
 
     buf[0] = CL_CMD_INPUT7;
     for (n = 0; n < 15; n++) {
-        buf[n + 1] = input[n + 90];
+        buf[n + 1] = text[n + 90];
     }
     xsend(buf);
 
     buf[0] = CL_CMD_INPUT8;
     for (n = 0; n < 15; n++) {
-        buf[n + 1] = input[n + 105];
+        buf[n + 1] = text[n + 105];
     }
     xsend(buf);
 }
@@ -199,7 +185,6 @@ extern int alphapix, fullpix;
 void game_key_down(int vk)
 {
     int keys;
-    extern int xmove;
 
     if (setup_active()) {
         setup_key_down(vk);
@@ -223,7 +208,7 @@ void game_key_down(int vk)
         cmd(CL_CMD_RESET, 0, 0);
         client().world.show_shop = 0;
         noshop = QSIZE * 12;
-        xmove = 0;
+        client().input.xmove = 0;
         break; //ESC
     case 'p':
         if (keys) {
@@ -343,95 +328,97 @@ void game_key_down(int vk)
         break;
 
     case 8:
-        if (cur_pos && in_len) //BACKSPACE
+        if (client().chat.cur_pos && client().chat.in_len) //BACKSPACE
         {
-            if (tabmode) {
-                in_len = cur_pos;
-                tabmode = 0;
-                tabstart = 0;
+            if (client().chat.tabmode) {
+                client().chat.in_len = client().chat.cur_pos;
+                client().chat.tabmode = 0;
+                client().chat.tabstart = 0;
             }
-            if (cur_pos > in_len) {
-                cur_pos = in_len;
+            if (client().chat.cur_pos > client().chat.in_len) {
+                client().chat.cur_pos = client().chat.in_len;
             }
-            memmove(input + cur_pos - 1, input + cur_pos, 120 - cur_pos);
-            in_len--;
-            cur_pos--;
+            memmove(client().chat.input + client().chat.cur_pos - 1, client().chat.input + client().chat.cur_pos,
+                    120 - client().chat.cur_pos);
+            client().chat.in_len--;
+            client().chat.cur_pos--;
         }
         break;
     case 46:
-        if (in_len) // DEL
+        if (client().chat.in_len) // DEL
         {
-            if (tabmode) {
-                in_len = cur_pos;
-                tabmode = 0;
-                tabstart = 0;
+            if (client().chat.tabmode) {
+                client().chat.in_len = client().chat.cur_pos;
+                client().chat.tabmode = 0;
+                client().chat.tabstart = 0;
             } else {
-                memmove(input + cur_pos, input + cur_pos + 1, 120 - cur_pos);
-                in_len--;
+                memmove(client().chat.input + client().chat.cur_pos, client().chat.input + client().chat.cur_pos + 1,
+                        120 - client().chat.cur_pos);
+                client().chat.in_len--;
             }
         }
         break;
     case 33:
-        if (logstart < 22 * 10 - 2 * client().layout.log_lines) { /* the log keeps 22 * 10 lines */
-            logstart += client().layout.log_lines / 2;
-            logtimer = TICKS * 30;
+        if (client().chat.logstart < 22 * 10 - 2 * client().layout.log_lines) { /* the log keeps 22 * 10 lines */
+            client().chat.logstart += client().layout.log_lines / 2;
+            client().chat.logtimer = TICKS * 30;
         }
         break;
     case 34:
-        if (logstart > 0) {
-            logstart -= client().layout.log_lines / 2;
-            logtimer = TICKS * 30;
+        if (client().chat.logstart > 0) {
+            client().chat.logstart -= client().layout.log_lines / 2;
+            client().chat.logtimer = TICKS * 30;
         }
         break;
     case 36:
-        cur_pos = 0;
-        tabmode = 0;
-        tabstart = 0;
+        client().chat.cur_pos = 0;
+        client().chat.tabmode = 0;
+        client().chat.tabstart = 0;
         break; // HOME
     case 35:
-        cur_pos = in_len;
-        tabmode = 0;
-        tabstart = 0;
+        client().chat.cur_pos = client().chat.in_len;
+        client().chat.tabmode = 0;
+        client().chat.tabstart = 0;
         break; // END
     case 37:
-        if (cur_pos) {
-            cur_pos--;
+        if (client().chat.cur_pos) {
+            client().chat.cur_pos--;
         }
-        tabmode = 0;
-        tabstart = 0;
+        client().chat.tabmode = 0;
+        client().chat.tabstart = 0;
         break;
     case 39:
-        if (cur_pos < 115) {
-            cur_pos++;
+        if (client().chat.cur_pos < 115) {
+            client().chat.cur_pos++;
         }
-        tabmode = 0;
-        tabstart = 0;
+        client().chat.tabmode = 0;
+        client().chat.tabstart = 0;
         break;
     case 38:
-        if (hist_nr < 19) {
-            memcpy(client().settings.history[hist_nr], input, 128);
-            client().settings.hist_len[hist_nr] = in_len;
-            hist_nr++;
+        if (client().chat.hist_nr < 19) {
+            memcpy(client().settings.history[client().chat.hist_nr], client().chat.input, 128);
+            client().settings.hist_len[client().chat.hist_nr] = client().chat.in_len;
+            client().chat.hist_nr++;
 
-            memcpy(input, client().settings.history[hist_nr], 128);
-            in_len = cur_pos = client().settings.hist_len[hist_nr];
+            memcpy(client().chat.input, client().settings.history[client().chat.hist_nr], 128);
+            client().chat.in_len = client().chat.cur_pos = client().settings.hist_len[client().chat.hist_nr];
 
-            tabmode = 0;
-            tabstart = 0;
+            client().chat.tabmode = 0;
+            client().chat.tabstart = 0;
         }
         break;
     case 40:
-        if (hist_nr > 0) {
-            memcpy(client().settings.history[hist_nr], input, 128);
-            client().settings.hist_len[hist_nr] = in_len;
+        if (client().chat.hist_nr > 0) {
+            memcpy(client().settings.history[client().chat.hist_nr], client().chat.input, 128);
+            client().settings.hist_len[client().chat.hist_nr] = client().chat.in_len;
 
-            hist_nr--;
+            client().chat.hist_nr--;
 
-            memcpy(input, client().settings.history[hist_nr], 128);
-            in_len = cur_pos = client().settings.hist_len[hist_nr];
+            memcpy(client().chat.input, client().settings.history[client().chat.hist_nr], 128);
+            client().chat.in_len = client().chat.cur_pos = client().settings.hist_len[client().chat.hist_nr];
 
-            tabmode = 0;
-            tabstart = 0;
+            client().chat.tabmode = 0;
+            client().chat.tabstart = 0;
         }
         break;
         /*           default:          xlog(3,"key=%d",vk);
@@ -449,61 +436,62 @@ void game_char(int c)
         purse_char(c);
         return;
     }
-    if (client().layout.modern && !chat_open) { /* the modern layout: Enter opens the chat line first */
+    if (client().layout.modern && !client().chat.chat_open) { /* the modern layout: Enter opens the chat line first */
         if (c == 13) {
-            chat_open = 1;
+            client().chat.chat_open = 1;
         }
         return;
     }
 
     switch (c) {
     case 13:
-        chat_open = 0; /* sent (or nothing to send): the next Enter opens it again */
-        if (in_len == 0) {
+        client().chat.chat_open = 0; /* sent (or nothing to send): the next Enter opens it again */
+        if (client().chat.in_len == 0) {
             break;
         }
 
-        if (tabmode) {
-            tabmode = 0;
-            tabstart = 0;
-            in_len--;
+        if (client().chat.tabmode) {
+            client().chat.tabmode = 0;
+            client().chat.tabstart = 0;
+            client().chat.in_len--;
         }
 
         memmove(client().settings.history[2], client().settings.history[1], 18 * 128);
         memmove(&client().settings.hist_len[2], &client().settings.hist_len[1], sizeof(int) * 18);
 
-        memcpy(client().settings.history[1], input, 128);
-        client().settings.hist_len[1] = in_len;
+        memcpy(client().settings.history[1], client().chat.input, 128);
+        client().settings.hist_len[1] = client().chat.in_len;
 
-        input[in_len] = 0;
-        in_len = 0;
-        cur_pos = 0;
-        view_pos = 0;
-        hist_nr = 0;
+        client().chat.input[client().chat.in_len] = 0;
+        client().chat.in_len = 0;
+        client().chat.cur_pos = 0;
+        client().chat.view_pos = 0;
+        client().chat.hist_nr = 0;
 
         add_words();
 
-        say(input);
+        say(client().chat.input);
 
         break;
 
     default:
-        if (c > 31 && c < 128 && in_len < 115) {
-            if (tabmode) {
+        if (c > 31 && c < 128 && client().chat.in_len < 115) {
+            if (client().chat.tabmode) {
                 if (!isalnum((char)c)) {
-                    in_len--;
+                    client().chat.in_len--;
                 }
-                cur_pos = in_len;
-                tabmode = 0;
-                tabstart = 0;
+                client().chat.cur_pos = client().chat.in_len;
+                client().chat.tabmode = 0;
+                client().chat.tabstart = 0;
             }
-            if (cur_pos > in_len) {
-                cur_pos = in_len;
+            if (client().chat.cur_pos > client().chat.in_len) {
+                client().chat.cur_pos = client().chat.in_len;
             }
-            memmove(input + cur_pos + 1, input + cur_pos, 120 - cur_pos);
-            input[cur_pos] = (char)c;
-            in_len++;
-            cur_pos++;
+            memmove(client().chat.input + client().chat.cur_pos + 1, client().chat.input + client().chat.cur_pos,
+                    120 - client().chat.cur_pos);
+            client().chat.input[client().chat.cur_pos] = (char)c;
+            client().chat.in_len++;
+            client().chat.cur_pos++;
         }
         break;
     }
@@ -513,11 +501,12 @@ void game_char(int c)
    Up/Down), dir 1 = back */
 void game_mouse_wheel(int dir)
 {
-    if (setup_active() || !ui_inside(UI_LOG, mx, my)) {
+    if (setup_active() || !ui_inside(UI_LOG, client().input.mx, client().input.my)) {
         return;
     }
-    logstart = max(0, min(22 * 10 - client().layout.log_lines, logstart + dir * 3)); /* the log keeps 22 * 10 lines */
-    logtimer = TICKS * 30;
+    client().chat.logstart = max(0, min(22 * 10 - client().layout.log_lines,
+                                        client().chat.logstart + dir * 3)); /* the log keeps 22 * 10 lines */
+    client().chat.logtimer = TICKS * 30;
 }
 
 void game_mouse(int x, int y, int state)
@@ -528,8 +517,8 @@ void game_mouse(int x, int y, int state)
     }
     mouse(x, y, state);
     if (state == MS_MOVE) {
-        mx = x;
-        my = y;
+        client().input.mx = x;
+        client().input.my = y;
     }
 }
 

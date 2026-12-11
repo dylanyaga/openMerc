@@ -32,7 +32,6 @@
 
 extern char path[];
 extern int do_exit, init_done;
-extern int mx, my;
 
 void conv_init(void);
 void init_pnglib(void);
@@ -135,7 +134,7 @@ extern "C" int LLVMFuzzerInitialize(int *argc, char ***argv)
     /* what engine() sets up before its loop */
     reset_skill_order();
     init_done = 1;
-    mx = my = 0;
+    client().input.mx = client().input.my = 0;
     return 0;
 }
 

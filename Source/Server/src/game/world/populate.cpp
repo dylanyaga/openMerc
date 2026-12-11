@@ -146,6 +146,133 @@ Item Populator::bonus_item(Character c)
 }
 
 /*	Added by SoulHunter  04.04.2000	*/
+namespace {
+
+/* what a belt's random skill number raises, by how much per point, how far, and what it then requires */
+enum class Raises {
+    Attribute,
+    Hitpoints,
+    Endurance,
+    Mana,
+    Armor,
+    Skill
+};
+
+/* the requirement is this plus the raised value times 0-6 (none: no requirement is set) */
+constexpr int no_requirement = -1;
+
+struct BeltBonus {
+    Raises what;
+    int index; /* the attribute or skill (the pools and the armour have none) */
+    int per_point;
+    int cap;
+    int requirement_base;
+};
+
+/* by the skill number the belt rolled (0-38; 39 is never rolled) */
+const BeltBonus belt_bonuses[] = {
+        {Raises::Attribute, AT_BRAVE, 1, 12, 10},            // 0
+        {Raises::Attribute, AT_WILL, 1, 12, 10},             // 1
+        {Raises::Attribute, AT_INT, 1, 12, 10},              // 2
+        {Raises::Attribute, AT_AGIL, 1, 12, 10},             // 3
+        {Raises::Attribute, AT_STREN, 1, 12, 10},            // 4
+        {Raises::Hitpoints, 0, 5, 60, 50},                   // 5
+        {Raises::Endurance, 0, 5, 60, 50},                   // 6
+        {Raises::Mana, 0, 5, 60, 50},                        // 7
+        {Raises::Armor, 0, 1, 12, no_requirement},           // 8
+        {Raises::Skill, SK_WARCRY, 1, 12, no_requirement},   // 9
+        {Raises::Skill, SK_HAND, 1, 12, 0},                  // 10
+        {Raises::Skill, SK_SWORD, 1, 12, no_requirement},    // 11
+        {Raises::Skill, SK_DAGGER, 1, 12, no_requirement},   // 12
+        {Raises::Skill, SK_TWOHAND, 1, 12, no_requirement},  // 13
+        {Raises::Skill, SK_LOCK, 1, 12, 0},                  // 14
+        {Raises::Skill, SK_STEALTH, 1, 12, no_requirement},  // 15
+        {Raises::Skill, SK_PERCEPT, 1, 12, 0},               // 16
+        {Raises::Skill, SK_MSHIELD, 1, 12, no_requirement},  // 17
+        {Raises::Skill, SK_BARTER, 1, 12, 0},                // 18
+        {Raises::Skill, SK_REPAIR, 1, 12, 0},                // 19
+        {Raises::Skill, SK_LIGHT, 1, 12, 0},                 // 20
+        {Raises::Skill, SK_RECALL, 1, 12, 0},                // 21
+        {Raises::Skill, SK_PROTECT, 1, 12, 0},               // 22
+        {Raises::Skill, SK_ENHANCE, 1, 12, 0},               // 23
+        {Raises::Skill, SK_STUN, 1, 12, no_requirement},     // 24
+        {Raises::Skill, SK_CURSE, 1, 12, no_requirement},    // 25
+        {Raises::Skill, SK_BLESS, 1, 12, 0},                 // 26
+        {Raises::Skill, SK_IDENT, 1, 12, 0},                 // 27
+        {Raises::Skill, SK_RESIST, 1, 12, 0},                // 28
+        {Raises::Skill, SK_BLAST, 1, 12, no_requirement},    // 29
+        {Raises::Skill, SK_DISPEL, 1, 12, no_requirement},   // 30
+        {Raises::Skill, SK_HEAL, 1, 12, 0},                  // 31
+        {Raises::Skill, SK_GHOST, 1, 12, no_requirement},    // 32
+        {Raises::Skill, SK_REGEN, 1, 12, no_requirement},    // 33
+        {Raises::Skill, SK_REST, 1, 12, 0},                  // 34
+        {Raises::Skill, SK_MEDIT, 1, 12, no_requirement},    // 35
+        {Raises::Skill, SK_SENSE, 1, 12, 0},                 // 36
+        {Raises::Skill, SK_IMMUN, 1, 12, no_requirement},    // 37
+        {Raises::Skill, SK_SURROUND, 1, 12, no_requirement}, // 38
+        {Raises::Skill, SK_CONCEN, 1, 12, no_requirement},   // 39
+};
+
+/* worn raised by add, no higher than cap (in the field's own type, as it was stored) */
+template <class T> T raised(T worn, int add, int cap)
+{
+    worn += add;
+    if (worn > cap) {
+        worn = cap;
+    }
+    return worn;
+}
+
+/* what the bonus requires of the wearer: its base plus the raised value times 0-6 */
+int requirement_for(const BeltBonus &b, int worn)
+{
+    return b.requirement_base + (worn * RANDOM(7));
+}
+
+void add_belt_bonus(Item belt, const BeltBonus &b, int skill_value)
+{
+    const int add = skill_value * b.per_point;
+    const bool requires_something = b.requirement_base != no_requirement;
+
+    switch (b.what) {
+    case Raises::Attribute:
+        belt->attrib[b.index][IB_WORN] = raised(belt->attrib[b.index][IB_WORN], add, b.cap);
+        if (requires_something) {
+            belt->attrib[b.index][IB_REQUIRED] = requirement_for(b, belt->attrib[b.index][IB_WORN]);
+        }
+        break;
+    case Raises::Hitpoints:
+        belt->hp[IB_WORN] = raised(belt->hp[IB_WORN], add, b.cap);
+        if (requires_something) {
+            belt->hp[IB_REQUIRED] = requirement_for(b, belt->hp[IB_WORN]);
+        }
+        break;
+    case Raises::Endurance:
+        belt->end[IB_WORN] = raised(belt->end[IB_WORN], add, b.cap);
+        if (requires_something) {
+            belt->end[IB_REQUIRED] = requirement_for(b, belt->end[IB_WORN]);
+        }
+        break;
+    case Raises::Mana:
+        belt->mana[IB_WORN] = raised(belt->mana[IB_WORN], add, b.cap);
+        if (requires_something) {
+            belt->mana[IB_REQUIRED] = requirement_for(b, belt->mana[IB_WORN]);
+        }
+        break;
+    case Raises::Armor:
+        belt->armor[0] = raised(belt->armor[0], add, b.cap);
+        break;
+    case Raises::Skill:
+        belt->skill[b.index][IB_WORN] = raised(belt->skill[b.index][IB_WORN], add, b.cap);
+        if (requires_something) {
+            belt->skill[b.index][IB_REQUIRED] = requirement_for(b, belt->skill[b.index][IB_WORN]);
+        }
+        break;
+    }
+}
+
+} // namespace
+
 Item Populator::bonus_belt(Character c)
 {
     int cn = c.nr();
@@ -204,285 +331,7 @@ Item Populator::bonus_belt(Character c)
         // sometimes requirements are zeroed, cause if we have, in example,
         // dagger and sword skills in belt, this belt can be used only by
         // templar/seyan, but i dont want this
-        switch (skill_number) {
-        case 0:
-            // this line is how much it will raise attribute
-            Item(n)->attrib[AT_BRAVE][IB_WORN] += skill_value;
-            // this will check for max level = 12
-            // and if it is reached, will down it back to 12
-            if (Item(n)->attrib[AT_BRAVE][IB_WORN] > 12) {
-                Item(n)->attrib[AT_BRAVE][IB_WORN] = 12;
-            }
-            // this line will set requirements
-            Item(n)->attrib[AT_BRAVE][IB_REQUIRED] = 10 + (Item(n)->attrib[AT_BRAVE][IB_WORN] * RANDOM(7));
-            break;
-        case 1:
-            Item(n)->attrib[AT_WILL][IB_WORN] += skill_value;
-            if (Item(n)->attrib[AT_WILL][IB_WORN] > 12) {
-                Item(n)->attrib[AT_WILL][IB_WORN] = 12;
-            }
-            Item(n)->attrib[AT_WILL][IB_REQUIRED] = 10 + (Item(n)->attrib[AT_WILL][IB_WORN] * RANDOM(7));
-            break;
-        case 2:
-            Item(n)->attrib[AT_INT][IB_WORN] += skill_value;
-            if (Item(n)->attrib[AT_INT][IB_WORN] > 12) {
-                Item(n)->attrib[AT_INT][IB_WORN] = 12;
-            }
-            Item(n)->attrib[AT_INT][IB_REQUIRED] = 10 + (Item(n)->attrib[AT_INT][IB_WORN] * RANDOM(7));
-            break;
-        case 3:
-            Item(n)->attrib[AT_AGIL][IB_WORN] += skill_value;
-            if (Item(n)->attrib[AT_AGIL][IB_WORN] > 12) {
-                Item(n)->attrib[AT_AGIL][IB_WORN] = 12;
-            }
-            Item(n)->attrib[AT_AGIL][IB_REQUIRED] = 10 + (Item(n)->attrib[AT_AGIL][IB_WORN] * RANDOM(7));
-            break;
-        case 4:
-            Item(n)->attrib[AT_STREN][IB_WORN] += skill_value;
-            if (Item(n)->attrib[AT_STREN][IB_WORN] > 12) {
-                Item(n)->attrib[AT_STREN][IB_WORN] = 12;
-            }
-            Item(n)->attrib[AT_STREN][IB_REQUIRED] = 10 + (Item(n)->attrib[AT_STREN][IB_WORN] * RANDOM(7));
-            break;
-        case 5:
-            Item(n)->hp[IB_WORN] += (skill_value * 5);
-            if (Item(n)->hp[IB_WORN] > 60) {
-                Item(n)->hp[IB_WORN] = 60;
-            }
-            Item(n)->hp[IB_REQUIRED] = 50 + (Item(n)->hp[IB_WORN] * RANDOM(7));
-            break;
-        case 6:
-            Item(n)->end[IB_WORN] += (skill_value * 5);
-            if (Item(n)->end[IB_WORN] > 60) {
-                Item(n)->end[IB_WORN] = 60;
-            }
-            Item(n)->end[IB_REQUIRED] = 50 + (Item(n)->end[IB_WORN] * RANDOM(7));
-            break;
-        case 7:
-            Item(n)->mana[IB_WORN] += (skill_value * 5);
-            if (Item(n)->mana[IB_WORN] > 60) {
-                Item(n)->mana[IB_WORN] = 60;
-            }
-            Item(n)->mana[IB_REQUIRED] = 50 + (Item(n)->mana[IB_WORN] * RANDOM(7));
-            break;
-        case 8:
-            Item(n)->armor[0] += skill_value;
-            if (Item(n)->armor[0] > 12) {
-                Item(n)->armor[0] = 12;
-            }
-            break;
-        case 9:
-            Item(n)->skill[SK_WARCRY][IB_WORN] += skill_value;
-            if (Item(n)->skill[SK_WARCRY][IB_WORN] > 12) {
-                Item(n)->skill[SK_WARCRY][IB_WORN] = 12;
-            }
-            break;
-        case 10:
-            Item(n)->skill[SK_HAND][IB_WORN] += skill_value;
-            if (Item(n)->skill[SK_HAND][IB_WORN] > 12) {
-                Item(n)->skill[SK_HAND][IB_WORN] = 12;
-            }
-            Item(n)->skill[SK_HAND][IB_REQUIRED] = (Item(n)->skill[SK_HAND][IB_WORN] * RANDOM(7));
-            break;
-        case 11:
-            Item(n)->skill[SK_SWORD][IB_WORN] += skill_value;
-            if (Item(n)->skill[SK_SWORD][IB_WORN] > 12) {
-                Item(n)->skill[SK_SWORD][IB_WORN] = 12;
-            }
-            break;
-        case 12:
-            Item(n)->skill[SK_DAGGER][IB_WORN] += skill_value;
-            if (Item(n)->skill[SK_DAGGER][IB_WORN] > 12) {
-                Item(n)->skill[SK_DAGGER][IB_WORN] = 12;
-            }
-            break;
-        case 13:
-            Item(n)->skill[SK_TWOHAND][IB_WORN] += skill_value;
-            if (Item(n)->skill[SK_TWOHAND][IB_WORN] > 12) {
-                Item(n)->skill[SK_TWOHAND][IB_WORN] = 12;
-            }
-            break;
-        case 14:
-            Item(n)->skill[SK_LOCK][IB_WORN] += skill_value;
-            if (Item(n)->skill[SK_LOCK][IB_WORN] > 12) {
-                Item(n)->skill[SK_LOCK][IB_WORN] = 12;
-            }
-            Item(n)->skill[SK_LOCK][IB_REQUIRED] = (Item(n)->skill[SK_LOCK][IB_WORN] * RANDOM(7));
-            break;
-        case 15:
-            Item(n)->skill[SK_STEALTH][IB_WORN] += skill_value;
-            if (Item(n)->skill[SK_STEALTH][IB_WORN] > 12) {
-                Item(n)->skill[SK_STEALTH][IB_WORN] = 12;
-            }
-            break;
-        case 16:
-            Item(n)->skill[SK_PERCEPT][IB_WORN] += skill_value;
-            if (Item(n)->skill[SK_PERCEPT][IB_WORN] > 12) {
-                Item(n)->skill[SK_PERCEPT][IB_WORN] = 12;
-            }
-            Item(n)->skill[SK_PERCEPT][IB_REQUIRED] = (Item(n)->skill[SK_PERCEPT][IB_WORN] * RANDOM(7));
-            break;
-        case 17:
-            Item(n)->skill[SK_MSHIELD][IB_WORN] += skill_value;
-            if (Item(n)->skill[SK_MSHIELD][IB_WORN] > 12) {
-                Item(n)->skill[SK_MSHIELD][IB_WORN] = 12;
-            }
-            break;
-        case 18:
-            Item(n)->skill[SK_BARTER][IB_WORN] += skill_value;
-            if (Item(n)->skill[SK_BARTER][IB_WORN] > 12) {
-                Item(n)->skill[SK_BARTER][IB_WORN] = 12;
-            }
-            Item(n)->skill[SK_BARTER][IB_REQUIRED] = (Item(n)->skill[SK_BARTER][IB_WORN] * RANDOM(7));
-            break;
-        case 19:
-            Item(n)->skill[SK_REPAIR][IB_WORN] += skill_value;
-            if (Item(n)->skill[SK_REPAIR][IB_WORN] > 12) {
-                Item(n)->skill[SK_REPAIR][IB_WORN] = 12;
-            }
-            Item(n)->skill[SK_REPAIR][IB_REQUIRED] = (Item(n)->skill[SK_REPAIR][IB_WORN] * RANDOM(7));
-            break;
-        case 20:
-            Item(n)->skill[SK_LIGHT][IB_WORN] += skill_value;
-            if (Item(n)->skill[SK_LIGHT][IB_WORN] > 12) {
-                Item(n)->skill[SK_LIGHT][IB_WORN] = 12;
-            }
-            Item(n)->skill[SK_LIGHT][IB_REQUIRED] = (Item(n)->skill[SK_LIGHT][IB_WORN] * RANDOM(7));
-            break;
-        case 21:
-            Item(n)->skill[SK_RECALL][IB_WORN] += skill_value;
-            if (Item(n)->skill[SK_RECALL][IB_WORN] > 12) {
-                Item(n)->skill[SK_RECALL][IB_WORN] = 12;
-            }
-            Item(n)->skill[SK_RECALL][IB_REQUIRED] = (Item(n)->skill[SK_RECALL][IB_WORN] * RANDOM(7));
-            break;
-        case 22:
-            Item(n)->skill[SK_PROTECT][IB_WORN] += skill_value;
-            if (Item(n)->skill[SK_PROTECT][IB_WORN] > 12) {
-                Item(n)->skill[SK_PROTECT][IB_WORN] = 12;
-            }
-            Item(n)->skill[SK_PROTECT][IB_REQUIRED] = (Item(n)->skill[SK_PROTECT][IB_WORN] * RANDOM(7));
-            break;
-        case 23:
-            Item(n)->skill[SK_ENHANCE][IB_WORN] += skill_value;
-            if (Item(n)->skill[SK_ENHANCE][IB_WORN] > 12) {
-                Item(n)->skill[SK_ENHANCE][IB_WORN] = 12;
-            }
-            Item(n)->skill[SK_ENHANCE][IB_REQUIRED] = (Item(n)->skill[SK_ENHANCE][IB_WORN] * RANDOM(7));
-            break;
-        case 24:
-            Item(n)->skill[SK_STUN][IB_WORN] += skill_value;
-            if (Item(n)->skill[SK_STUN][IB_WORN] > 12) {
-                Item(n)->skill[SK_STUN][IB_WORN] = 12;
-            }
-            break;
-        case 25:
-            Item(n)->skill[SK_CURSE][IB_WORN] += skill_value;
-            if (Item(n)->skill[SK_CURSE][IB_WORN] > 12) {
-                Item(n)->skill[SK_CURSE][IB_WORN] = 12;
-            }
-            break;
-        case 26:
-            Item(n)->skill[SK_BLESS][IB_WORN] += skill_value;
-            if (Item(n)->skill[SK_BLESS][IB_WORN] > 12) {
-                Item(n)->skill[SK_BLESS][IB_WORN] = 12;
-            }
-            Item(n)->skill[SK_BLESS][IB_REQUIRED] = (Item(n)->skill[SK_BLESS][IB_WORN] * RANDOM(7));
-            break;
-        case 27:
-            Item(n)->skill[SK_IDENT][IB_WORN] += skill_value;
-            if (Item(n)->skill[SK_IDENT][IB_WORN] > 12) {
-                Item(n)->skill[SK_IDENT][IB_WORN] = 12;
-            }
-            Item(n)->skill[SK_IDENT][IB_REQUIRED] = (Item(n)->skill[SK_IDENT][IB_WORN] * RANDOM(7));
-            break;
-        case 28:
-            Item(n)->skill[SK_RESIST][IB_WORN] += skill_value;
-            if (Item(n)->skill[SK_RESIST][IB_WORN] > 12) {
-                Item(n)->skill[SK_RESIST][IB_WORN] = 12;
-            }
-            Item(n)->skill[SK_RESIST][IB_REQUIRED] = (Item(n)->skill[SK_RESIST][IB_WORN] * RANDOM(7));
-            break;
-        case 29:
-            Item(n)->skill[SK_BLAST][IB_WORN] += skill_value;
-            if (Item(n)->skill[SK_BLAST][IB_WORN] > 12) {
-                Item(n)->skill[SK_BLAST][IB_WORN] = 12;
-            }
-            break;
-        case 30:
-            Item(n)->skill[SK_DISPEL][IB_WORN] += skill_value;
-            if (Item(n)->skill[SK_DISPEL][IB_WORN] > 12) {
-                Item(n)->skill[SK_DISPEL][IB_WORN] = 12;
-            }
-            break;
-        case 31:
-            Item(n)->skill[SK_HEAL][IB_WORN] += skill_value;
-            if (Item(n)->skill[SK_HEAL][IB_WORN] > 12) {
-                Item(n)->skill[SK_HEAL][IB_WORN] = 12;
-            }
-            Item(n)->skill[SK_HEAL][IB_REQUIRED] = (Item(n)->skill[SK_HEAL][IB_WORN] * RANDOM(7));
-            break;
-        case 32:
-            Item(n)->skill[SK_GHOST][IB_WORN] += skill_value;
-            if (Item(n)->skill[SK_GHOST][IB_WORN] > 12) {
-                Item(n)->skill[SK_GHOST][IB_WORN] = 12;
-            }
-            break;
-        case 33:
-            Item(n)->skill[SK_REGEN][IB_WORN] += skill_value;
-            if (Item(n)->skill[SK_REGEN][IB_WORN] > 12) {
-                Item(n)->skill[SK_REGEN][IB_WORN] = 12;
-            }
-            break;
-        case 34:
-            Item(n)->skill[SK_REST][IB_WORN] += skill_value;
-            if (Item(n)->skill[SK_REST][IB_WORN] > 12) {
-                Item(n)->skill[SK_REST][IB_WORN] = 12;
-            }
-            Item(n)->skill[SK_REST][IB_REQUIRED] = (Item(n)->skill[SK_REST][IB_WORN] * RANDOM(7));
-            break;
-        case 35:
-            Item(n)->skill[SK_MEDIT][IB_WORN] += skill_value;
-            if (Item(n)->skill[SK_MEDIT][IB_WORN] > 12) {
-                Item(n)->skill[SK_MEDIT][IB_WORN] = 12;
-            }
-            break;
-        case 36:
-            Item(n)->skill[SK_SENSE][IB_WORN] += skill_value;
-            if (Item(n)->skill[SK_SENSE][IB_WORN] > 12) {
-                Item(n)->skill[SK_SENSE][IB_WORN] = 12;
-            }
-            Item(n)->skill[SK_SENSE][IB_REQUIRED] = (Item(n)->skill[SK_SENSE][IB_WORN] * RANDOM(7));
-            break;
-        case 37:
-            Item(n)->skill[SK_IMMUN][IB_WORN] += skill_value;
-            if (Item(n)->skill[SK_IMMUN][IB_WORN] > 12) {
-                Item(n)->skill[SK_IMMUN][IB_WORN] = 12;
-            }
-            break;
-        case 38:
-            Item(n)->skill[SK_SURROUND][IB_WORN] += skill_value;
-            if (Item(n)->skill[SK_SURROUND][IB_WORN] > 12) {
-                Item(n)->skill[SK_SURROUND][IB_WORN] = 12;
-            }
-            break;
-        case 39:
-            Item(n)->skill[SK_CONCEN][IB_WORN] += skill_value;
-            if (Item(n)->skill[SK_CONCEN][IB_WORN] > 12) {
-                Item(n)->skill[SK_CONCEN][IB_WORN] = 12;
-            }
-            break;
-            // this will be created in future, right now it is not needed
-            /*		case 40:
-                        Item(n)->weapon[0] += skill_value;
-                        if(Item(n)->weapon[0] > 12)
-                        {
-                                Item(n)->weapon[0] = 12;
-                        }
-                        break; */
-        default:
-            break;
-        }
+        add_belt_bonus(Item(n), belt_bonuses[skill_number], skill_value);
     }
 
     return Item(n);

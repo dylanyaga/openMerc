@@ -293,6 +293,12 @@ clean:
 	rm -rf $(BUILD)
 	cd $(PKG) 2>/dev/null && find . -mindepth 1 -maxdepth 1 ! -name merc.dat ! -name '*.moa' -exec rm -rf {} + || true
 
+# ---------------------------------------------------------------- coverage
+# make coverage: what the screen replay and the unit tests reach (tests/coverage.sh)
+.PHONY: coverage
+coverage:
+	tests/coverage.sh
+
 # ---------------------------------------------------------------- unit tests
 # make test: native, whatever PLATFORM is (the tested code is portable):
 # tests/*.cpp (doctest, ../third_party/doctest) + options.c, built with the
@@ -321,11 +327,11 @@ check-format:
 
 $(TEST_DIR)/options.o: src/app/options.c $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	gcc -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Wno-pointer-sign -Isrc -o $@ -c src/app/options.c
+	gcc -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Wno-pointer-sign -Isrc $(EXTRA_CFLAGS) -o $@ -c src/app/options.c
 
 $(TEST_DIR)/cmdline.o: src/app/cmdline.c $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	gcc -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Wno-pointer-sign -Isrc -o $@ -c src/app/cmdline.c
+	gcc -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Wno-pointer-sign -Isrc $(EXTRA_CFLAGS) -o $@ -c src/app/cmdline.c
 
 # ---------------------------------------------------------------- screen replay
 # make check-screens: plays a recorded server session (tests/screens/) through
@@ -405,10 +411,10 @@ endif
 
 $(TEST_DIR)/protocol.o: src/net/protocol.c $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	gcc -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Wno-pointer-sign -Isrc -Ithird_party/zlib -o $@ -c src/net/protocol.c
+	gcc -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Wno-pointer-sign -Isrc -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/net/protocol.c
 
 $(TEST_DIR)/run-tests: tests/test_client.cpp tests/test_protocol.cpp $(TEST_DIR)/options.o $(TEST_DIR)/cmdline.o $(TEST_DIR)/protocol.o $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	g++ -std=gnu++20 -O1 -g -Wall -Isrc -I../third_party/doctest -o $@ tests/test_client.cpp tests/test_protocol.cpp \
+	g++ -std=gnu++20 -O1 -g -Wall -Isrc -I../third_party/doctest $(EXTRA_CFLAGS) -o $@ tests/test_client.cpp tests/test_protocol.cpp \
 		$(TEST_DIR)/options.o $(TEST_DIR)/cmdline.o $(TEST_DIR)/protocol.o -lz
 

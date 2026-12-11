@@ -484,15 +484,26 @@ int running_server_pid(void)
 }
 
 /* the whole command line (main.cpp calls it; tests call it too) */
-int cli_main(int argc, char *argv[])
-{
+/* the words and options of the command line */
+struct CommandLine {
     std::vector<std::string> args;
     std::string values[sizeof(options) / sizeof(options[0])];
     bool given[sizeof(options) / sizeof(options[0])] = {};
-    const Command *c = nullptr;
     unsigned used = 0;
-    struct stat st;
-    int n, pid;
+
+    /* the value of option name, or none if it was not given */
+    const std::string *opt(const char *name) const
+    {
+        const Option *o = find_option(name);
+        return given[o - options] ? &values[o - options] : nullptr;
+    }
+    /* reads argv: -1 if it is fine, else the exit status (after the message) */
+    int parse(int argc, char *argv[]);
+};
+
+int CommandLine::parse(int argc, char *argv[])
+{
+    int n;
 
     for (n = 1; n < argc; n++) {
         std::string a = argv[n], name, value;
@@ -534,10 +545,153 @@ int cli_main(int argc, char *argv[])
         given[o - options] = true;
         used |= o->bit;
     }
+    return -1;
+}
 
-    auto opt = [&](const char *name) -> const std::string * {
-        const Option *o = find_option(name);
-        return given[o - options] ? &values[o - options] : nullptr;
+/* commands that rewrite the world ask first: -1 to go on, else the exit status */
+static int ask_before_changing_the_world(const Command *c, const CommandLine &cl)
+{
+    const auto &args = cl.args;
+    auto opt = [&](const char *name) {
+        return cl.opt(name);
+    };
+
+    /* commands that rewrite the world ask first (restore list only lists) */
+    if (c->confirm && !opt("yes") && !(c->cmd == Cmd::restore && args.size() > 1 && args[1] == "list")) {
+        char cwd[PATH_MAX], answer[64] = "";
+
+        if (!isatty(0)) {
+            fprintf(stderr, "merc-server: %s changes the world; not on a terminal, so confirm it with --yes\n",
+                    c->name);
+            return 2;
+        }
+        printf("%c%s the world in %s? Type \"%s\" to confirm: ", toupper((unsigned char)c->name[0]), c->name + 1,
+               getcwd(cwd, sizeof(cwd)) ? cwd : ".", c->confirm);
+        fflush(stdout);
+        if (!fgets(answer, sizeof(answer), stdin)) {
+            answer[0] = 0;
+        }
+        answer[strcspn(answer, "\r\n")] = 0;
+        if (strcmp(answer, c->confirm)) {
+            printf("Not confirmed; nothing changed.\n");
+            return 1;
+        }
+    }
+
+    return -1;
+}
+
+/* runs the chosen command (the world is in this directory and checked) */
+static int run_command(const Command *c, const CommandLine &cl, const char *log_file)
+{
+    const auto &args = cl.args;
+    auto opt = [&](const char *name) {
+        return cl.opt(name);
+    };
+
+    switch (c->cmd) {
+    case Cmd::serve: {
+        ServeOptions so;
+        long port;
+        const char *env = getenv("MERC_PORT");
+
+        so.allow_dirty = opt("allow-dirty") != nullptr;
+        so.restore_if_dirty = opt("restore-if-dirty") != nullptr;
+        so.log_file = log_file;
+        if (opt("port")) {
+            if (!parse_number(*opt("port"), 1, 65535, &port)) {
+                return usage_error("bad --port \"%s\"", opt("port")->c_str());
+            }
+            so.port = (int)port;
+        } else if (env) {
+            if (!parse_number(env, 1, 65535, &port)) {
+                return usage_error("bad MERC_PORT \"%s\"", env);
+            }
+            so.port = (int)port;
+        }
+        return cmd_serve(so);
+    }
+    case Cmd::maintenance:
+        return cmd_maintenance(c->job, log_file);
+    case Cmd::simulate: {
+        long ticks, seed, every = 100;
+        SimOptions so;
+
+        if (!opt("ticks") || !opt("seed")) {
+            return usage_error("simulate needs --ticks and --seed%s", "");
+        }
+        if (!parse_number(*opt("ticks"), 0, LONG_MAX, &ticks)) {
+            return usage_error("bad --ticks \"%s\"", opt("ticks")->c_str());
+        }
+        if (!parse_number(*opt("seed"), 0, UINT_MAX, &seed)) {
+            return usage_error("bad --seed \"%s\"", opt("seed")->c_str());
+        }
+        if (opt("hash-every") && !parse_number(*opt("hash-every"), 1, LONG_MAX, &every)) {
+            return usage_error("bad --hash-every \"%s\"", opt("hash-every")->c_str());
+        }
+        so.ticks = ticks;
+        so.seed = (unsigned int)seed;
+        so.script = opt("script") ? opt("script")->c_str() : nullptr;
+        so.capture = opt("capture") ? opt("capture")->c_str() : nullptr;
+        so.world_out = opt("world-out") ? opt("world-out")->c_str() : nullptr;
+        so.hashes = opt("hashes") ? opt("hashes")->c_str() : nullptr;
+        so.hash_every = every;
+        so.log_file = log_file;
+        return cmd_simulate(so);
+    }
+    case Cmd::reset_password:
+        return cmd_reset_password(args[1].c_str());
+    case Cmd::respawn:
+        return cmd_respawn(args[1].c_str());
+    case Cmd::attach:
+        return cmd_attach();
+    case Cmd::status:
+        return cmd_status();
+    case Cmd::stop: {
+        std::string rest;
+
+        for (size_t i = 1; i < args.size(); i++) {
+            rest += (i > 1 ? " " : "") + args[i];
+        }
+        return cmd_stop(rest.c_str());
+    }
+    case Cmd::restore:
+        return cmd_restore(args.size() > 1 ? args[1].c_str() : nullptr);
+    case Cmd::migrate:
+        return cmd_migrate();
+    case Cmd::dump_content:
+        return cmd_dump_content(args.size() > 1 ? args[1].c_str() : nullptr);
+    case Cmd::load_content:
+        return cmd_load_content(args.size() > 1 ? args[1].c_str() : nullptr);
+    case Cmd::admin_user:
+        return cmd_admin_user(args);
+    case Cmd::api:
+        return cmd_api(args[1].c_str());
+    case Cmd::import_dat:
+        return cmd_import_dat(args.size() > 1 ? args[1].c_str() : DATDIR);
+    case Cmd::init: /* handled before the world checks */
+    case Cmd::completion:
+    case Cmd::help:
+        break;
+    }
+    return 0;
+}
+
+int cli_main(int argc, char *argv[])
+{
+    CommandLine cl;
+    const Command *c = nullptr;
+    struct stat st;
+    int status, pid;
+
+    if ((status = cl.parse(argc, argv)) >= 0) {
+        return status;
+    }
+
+    const auto &args = cl.args;
+    const unsigned used = cl.used;
+    auto opt = [&](const char *name) {
+        return cl.opt(name);
     };
 
     if (opt("version")) {
@@ -630,112 +784,9 @@ int cli_main(int argc, char *argv[])
 
     const char *log_file = opt("log-file") ? opt("log-file")->c_str() : nullptr;
 
-    /* commands that rewrite the world ask first (restore list only lists) */
-    if (c->confirm && !opt("yes") && !(c->cmd == Cmd::restore && args.size() > 1 && args[1] == "list")) {
-        char cwd[PATH_MAX], answer[64] = "";
-
-        if (!isatty(0)) {
-            fprintf(stderr, "merc-server: %s changes the world; not on a terminal, so confirm it with --yes\n",
-                    c->name);
-            return 2;
-        }
-        printf("%c%s the world in %s? Type \"%s\" to confirm: ", toupper((unsigned char)c->name[0]), c->name + 1,
-               getcwd(cwd, sizeof(cwd)) ? cwd : ".", c->confirm);
-        fflush(stdout);
-        if (!fgets(answer, sizeof(answer), stdin)) {
-            answer[0] = 0;
-        }
-        answer[strcspn(answer, "\r\n")] = 0;
-        if (strcmp(answer, c->confirm)) {
-            printf("Not confirmed; nothing changed.\n");
-            return 1;
-        }
+    if ((status = ask_before_changing_the_world(c, cl)) >= 0) {
+        return status;
     }
 
-    switch (c->cmd) {
-    case Cmd::serve: {
-        ServeOptions so;
-        long port;
-        const char *env = getenv("MERC_PORT");
-
-        so.allow_dirty = opt("allow-dirty") != nullptr;
-        so.restore_if_dirty = opt("restore-if-dirty") != nullptr;
-        so.log_file = log_file;
-        if (opt("port")) {
-            if (!parse_number(*opt("port"), 1, 65535, &port)) {
-                return usage_error("bad --port \"%s\"", opt("port")->c_str());
-            }
-            so.port = (int)port;
-        } else if (env) {
-            if (!parse_number(env, 1, 65535, &port)) {
-                return usage_error("bad MERC_PORT \"%s\"", env);
-            }
-            so.port = (int)port;
-        }
-        return cmd_serve(so);
-    }
-    case Cmd::maintenance:
-        return cmd_maintenance(c->job, log_file);
-    case Cmd::simulate: {
-        long ticks, seed, every = 100;
-        SimOptions so;
-
-        if (!opt("ticks") || !opt("seed")) {
-            return usage_error("simulate needs --ticks and --seed%s", "");
-        }
-        if (!parse_number(*opt("ticks"), 0, LONG_MAX, &ticks)) {
-            return usage_error("bad --ticks \"%s\"", opt("ticks")->c_str());
-        }
-        if (!parse_number(*opt("seed"), 0, UINT_MAX, &seed)) {
-            return usage_error("bad --seed \"%s\"", opt("seed")->c_str());
-        }
-        if (opt("hash-every") && !parse_number(*opt("hash-every"), 1, LONG_MAX, &every)) {
-            return usage_error("bad --hash-every \"%s\"", opt("hash-every")->c_str());
-        }
-        so.ticks = ticks;
-        so.seed = (unsigned int)seed;
-        so.script = opt("script") ? opt("script")->c_str() : nullptr;
-        so.capture = opt("capture") ? opt("capture")->c_str() : nullptr;
-        so.world_out = opt("world-out") ? opt("world-out")->c_str() : nullptr;
-        so.hashes = opt("hashes") ? opt("hashes")->c_str() : nullptr;
-        so.hash_every = every;
-        so.log_file = log_file;
-        return cmd_simulate(so);
-    }
-    case Cmd::reset_password:
-        return cmd_reset_password(args[1].c_str());
-    case Cmd::respawn:
-        return cmd_respawn(args[1].c_str());
-    case Cmd::attach:
-        return cmd_attach();
-    case Cmd::status:
-        return cmd_status();
-    case Cmd::stop: {
-        std::string rest;
-
-        for (size_t i = 1; i < args.size(); i++) {
-            rest += (i > 1 ? " " : "") + args[i];
-        }
-        return cmd_stop(rest.c_str());
-    }
-    case Cmd::restore:
-        return cmd_restore(args.size() > 1 ? args[1].c_str() : nullptr);
-    case Cmd::migrate:
-        return cmd_migrate();
-    case Cmd::dump_content:
-        return cmd_dump_content(args.size() > 1 ? args[1].c_str() : nullptr);
-    case Cmd::load_content:
-        return cmd_load_content(args.size() > 1 ? args[1].c_str() : nullptr);
-    case Cmd::admin_user:
-        return cmd_admin_user(args);
-    case Cmd::api:
-        return cmd_api(args[1].c_str());
-    case Cmd::import_dat:
-        return cmd_import_dat(args.size() > 1 ? args[1].c_str() : DATDIR);
-    case Cmd::init: /* handled before the world checks */
-    case Cmd::completion:
-    case Cmd::help:
-        break;
-    }
-    return 0;
+    return run_command(c, cl, log_file);
 }

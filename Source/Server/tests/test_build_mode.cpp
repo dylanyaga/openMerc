@@ -465,3 +465,28 @@ TEST_CASE("build mode: a template marker in the hand is no item to throw away or
         ear.c.tptr = 0;
     }
 }
+
+TEST_CASE("build mode: what the builder's inventory holds in each build mode")
+{
+    OpenWorld w;
+    game().item_pool.init();
+    ensure_see_map();
+    const int litan = builder(STATS_ITEM1 + 1);
+    Digest d;
+    int nonempty = 0;
+    for (int x : {0,   1,   2,   3,   4,   5,   6,    331,  332,  699,  700,  701,  702,  703,  704,
+                  705, 706, 819, 900, 901, 999, 1000, 1001, 1002, 1003, 1004, 1140, 1141, 3000, -4}) {
+        if (x == 0) { /* from build mode 0 stops it: start afresh */
+            Character(litan).leave_build_mode();
+        }
+        god_build(Character(litan), x);
+        REQUIRE(Character(litan).is_building());
+        d.add(x);
+        for (int i = 0; i < MAXINV; i++) {
+            d.add(v(world.chars[litan].item[i]));
+            nonempty += world.chars[litan].item[i] != 0;
+        }
+    }
+    CHECK(nonempty > 600);
+    CHECK(d.h == 7288802281377445338ULL);
+}

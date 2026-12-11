@@ -103,7 +103,7 @@ See [Source/Client/README.MD](Source/Client/README.MD).
 | [`Source/Client`](Source/Client/README.MD) | the game client: `src/` (by part: `core`, `app`, `game`, `gfx`, `net`, `platform`), `res/`, `tests/` |
 | `Source/third_party`, `Source/Client/third_party` | vendored libraries: SQLite, cpp-httplib, doctest; zlib and libpng for the client |
 | `Resources` | the game's graphics and sounds, and the original archives |
-| [`Source/Graphics`](Source/Graphics/README.md) | tools that extract the original sprites from the source archive and convert them to RGBA PNGs |
+| [`Resources/Graphics`](Resources/Graphics/README.md) | tools that extract the original sprites from the source archive and convert them to RGBA PNGs |
 | [`docs/original-notes`](docs/original-notes/README.md) | the original developers' notes: animations, sprite sets, NPC groups, item use, equipment |
 | [`NEWS.md`](NEWS.md) | what changed, by date |
 

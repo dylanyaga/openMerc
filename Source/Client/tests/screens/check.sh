@@ -1,7 +1,7 @@
 #!/bin/sh
 # Screen replay check (make check-screens / make record-screens).
 #
-#   check.sh [--record] [--twice] <replay binary> <game folder>
+#   check.sh [--record|--run-only] [--twice] <replay binary> <game folder>
 #
 # Plays tests/screens/capture.bin through the client (replay.c), with the
 # mouse and keyboard input of tests/screens/input.txt, in each layout: the
@@ -19,11 +19,12 @@ TWICE=0
 while [ $# -gt 0 ]; do
 	case "$1" in
 		--record) MODE=record; shift ;;
+		--run-only) MODE=run; shift ;;
 		--twice)  TWICE=1; shift ;;
 		*) break ;;
 	esac
 done
-[ $# -eq 2 ] || { echo "usage: $0 [--record] [--twice] <replay binary> <game folder>" >&2; exit 2; }
+[ $# -eq 2 ] || { echo "usage: $0 [--record|--run-only] [--twice] <replay binary> <game folder>" >&2; exit 2; }
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 BIN=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
@@ -49,7 +50,9 @@ for layout in $LAYOUTS; do
 		cmp -s "$out" "$out.2" && cmp -s "$out.ev" "$out.2.ev" && cmp -s "$out.setup" "$out.2.setup" || { echo "check-screens: $layout: two runs differ (not deterministic)" >&2; exit 1; }
 	fi
 	if [ "$layout" = classic ]; then EVREF=$HERE/events.txt; else EVREF=$HERE/events-$layout.txt; fi
-	if [ $MODE = record ]; then
+	if [ $MODE = run ]; then
+		echo "check-screens: $layout: ran ($(wc -l < "$out") frames, $(wc -l < "$out.ev") events)"
+	elif [ $MODE = record ]; then
 		cp "$out" "$REF"
 		cp "$out.ev" "$EVREF"
 		cp "$out.setup" "$HERE/setup.txt"

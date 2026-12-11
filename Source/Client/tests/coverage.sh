@@ -19,9 +19,10 @@ echo "coverage: building"
 FLAGS=(PLATFORM=linux BUILD=$OBJ/coverage PKG=build/coverage SCREENS_DIR=$OBJ/coverage-screens
 	TEST_DIR=$OBJ/coverage-test EXTRA_CFLAGS="--coverage -O0"
 	LDFLAGS="-Wl,-rpath,'\$\$ORIGIN' --coverage")
-make -s "${FLAGS[@]}" check-screens $OBJ/coverage-test/run-tests > $OBJ/coverage-build.log 2>&1 || {
-	echo "coverage: the replay failed under coverage:" >&2; tail -20 $OBJ/coverage-build.log >&2; exit 1; }
-cat $OBJ/coverage-build.log | grep check-screens
+make -s "${FLAGS[@]}" $OBJ/coverage-screens/replay package $OBJ/coverage-test/run-tests > $OBJ/coverage-build.log 2>&1 || {
+	echo "coverage: the build failed:" >&2; tail -20 $OBJ/coverage-build.log >&2; exit 1; }
+# only runs the replay (the references are for the normal build)
+tests/screens/check.sh --run-only $OBJ/coverage-screens/replay build/coverage | sed 's/^/coverage: /'
 echo "coverage: unit tests"
 # the replay's main.o is built apart (game_main renamed): its counts belong to src/app/main.c
 $OBJ/coverage-test/run-tests > $OBJ/coverage-unit.log 2>&1 || { echo "coverage: unit tests failed" >&2; tail $OBJ/coverage-unit.log >&2; exit 1; }

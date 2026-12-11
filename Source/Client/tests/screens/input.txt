@@ -8,7 +8,10 @@
 # "<frame> expect-tile" (fails the test unless the last mouse position is
 # over a tile of the world: clicks there move the character),
 # "<frame> wheel <1|-1>" (the mouse wheel at the last mouse position),
-# "<frame> text <text>", "<frame> packet <hex>" (a 16-byte server packet,
+# "<frame> hold <vk>" / "<frame> release <vk>" (a key held down for the clicks that follow: Shift 16,
+# Ctrl 17, Alt 18), "<frame> tile-set <flags hex> <ch_nr> <ch_status> <ch_sprite> <it_sprite>" (the
+# tile under the last mouse position gets an item or a character; "tile-restore" puts every poked
+# tile back), "<frame> text <text>", "<frame> packet <hex>" (a 16-byte server packet,
 # handled as if the server had sent it); "<frame> modern <event>" only in the
 # modern layout. Clicks on a panel the layout doesn't have (classic: purse,
 # dialog; modern: money) are left out. Changing this file needs
@@ -283,3 +286,2735 @@
 373 mouse @buttons 71 25 rup
 376 mouse @buttons 121 40 rdown
 377 mouse @buttons 121 40 rup
+
+# the world with modifier keys: the nearest item or character within two tiles is found
+# (the tile itself, then each of its 24 neighbours), left and right clicks
+380 mouse @world 400 -40 move
+380 mouse @world 400 -40 lup
+380 mouse @world 400 -40 rup
+# shift: a usable item (use, look at it)
+380 hold 16
+380 mouse @world 400 -40 move
+380 tile-set 180 0 0 0 1500
+380 mouse @world 400 -40 move
+380 mouse @world 400 -40 lup
+380 tile-restore
+380 mouse @world 336 -40 move
+380 tile-set 180 0 0 0 1500
+380 mouse @world 400 -40 move
+380 mouse @world 400 -40 rup
+380 tile-restore
+380 mouse @world 352 -48 move
+380 tile-set 180 0 0 0 1500
+380 mouse @world 400 -40 move
+380 mouse @world 400 -40 lup
+380 tile-restore
+380 mouse @world 368 -56 move
+380 tile-set 180 0 0 0 1500
+380 mouse @world 400 -40 move
+380 mouse @world 400 -40 rup
+380 tile-restore
+380 mouse @world 384 -64 move
+380 tile-set 180 0 0 0 1500
+380 mouse @world 400 -40 move
+380 mouse @world 400 -40 lup
+380 tile-restore
+380 mouse @world 400 -72 move
+380 tile-set 180 0 0 0 1500
+380 mouse @world 400 -40 move
+380 mouse @world 400 -40 rup
+380 tile-restore
+380 mouse @world 352 -32 move
+380 tile-set 180 0 0 0 1500
+380 mouse @world 400 -40 move
+380 mouse @world 400 -40 lup
+380 tile-restore
+380 mouse @world 368 -40 move
+380 tile-set 180 0 0 0 1500
+380 mouse @world 400 -40 move
+380 mouse @world 400 -40 rup
+380 tile-restore
+380 mouse @world 384 -48 move
+380 tile-set 180 0 0 0 1500
+380 mouse @world 400 -40 move
+380 mouse @world 400 -40 lup
+380 tile-restore
+380 mouse @world 400 -56 move
+380 tile-set 180 0 0 0 1500
+380 mouse @world 400 -40 move
+380 mouse @world 400 -40 rup
+380 tile-restore
+380 mouse @world 416 -64 move
+380 tile-set 180 0 0 0 1500
+380 mouse @world 400 -40 move
+380 mouse @world 400 -40 lup
+380 tile-restore
+380 mouse @world 368 -24 move
+380 tile-set 180 0 0 0 1500
+380 mouse @world 400 -40 move
+380 mouse @world 400 -40 rup
+380 tile-restore
+380 mouse @world 384 -32 move
+380 tile-set 180 0 0 0 1500
+380 mouse @world 400 -40 move
+380 mouse @world 400 -40 lup
+380 tile-restore
+380 mouse @world 416 -48 move
+380 tile-set 180 0 0 0 1500
+380 mouse @world 400 -40 move
+380 mouse @world 400 -40 rup
+380 tile-restore
+380 mouse @world 432 -56 move
+380 tile-set 180 0 0 0 1500
+380 mouse @world 400 -40 move
+380 mouse @world 400 -40 lup
+380 tile-restore
+380 mouse @world 384 -16 move
+380 tile-set 180 0 0 0 1500
+380 mouse @world 400 -40 move
+380 mouse @world 400 -40 rup
+380 tile-restore
+380 mouse @world 400 -24 move
+380 tile-set 180 0 0 0 1500
+380 mouse @world 400 -40 move
+380 mouse @world 400 -40 lup
+380 tile-restore
+380 mouse @world 416 -32 move
+380 tile-set 180 0 0 0 1500
+380 mouse @world 400 -40 move
+380 mouse @world 400 -40 rup
+380 tile-restore
+380 mouse @world 432 -40 move
+380 tile-set 180 0 0 0 1500
+380 mouse @world 400 -40 move
+380 mouse @world 400 -40 lup
+380 tile-restore
+380 mouse @world 448 -48 move
+380 tile-set 180 0 0 0 1500
+380 mouse @world 400 -40 move
+380 mouse @world 400 -40 rup
+380 tile-restore
+380 mouse @world 400 -8 move
+380 tile-set 180 0 0 0 1500
+380 mouse @world 400 -40 move
+380 mouse @world 400 -40 lup
+380 tile-restore
+380 mouse @world 416 -16 move
+380 tile-set 180 0 0 0 1500
+380 mouse @world 400 -40 move
+380 mouse @world 400 -40 rup
+380 tile-restore
+380 mouse @world 432 -24 move
+380 tile-set 180 0 0 0 1500
+380 mouse @world 400 -40 move
+380 mouse @world 400 -40 lup
+380 tile-restore
+380 mouse @world 448 -32 move
+380 tile-set 180 0 0 0 1500
+380 mouse @world 400 -40 move
+380 mouse @world 400 -40 rup
+380 tile-restore
+380 mouse @world 464 -40 move
+380 tile-set 180 0 0 0 1500
+380 mouse @world 400 -40 move
+380 mouse @world 400 -40 lup
+380 tile-restore
+380 release 16
+# shift: an item that can only be taken
+381 hold 16
+381 mouse @world 400 -40 move
+381 tile-set 100 0 0 0 1500
+381 mouse @world 400 -40 move
+381 mouse @world 400 -40 lup
+381 tile-restore
+381 mouse @world 416 -32 move
+381 tile-set 100 0 0 0 1500
+381 mouse @world 400 -40 move
+381 mouse @world 400 -40 rup
+381 tile-restore
+381 mouse @world 400 -56 move
+381 tile-set 100 0 0 0 1500
+381 mouse @world 400 -40 move
+381 mouse @world 400 -40 lup
+381 tile-restore
+381 release 16
+# shift: an empty tile (nothing to find)
+382 hold 16
+382 mouse @world 400 -40 move
+382 tile-set 0 0 0 0 1500
+382 mouse @world 400 -40 move
+382 mouse @world 400 -40 lup
+382 tile-restore
+382 mouse @world 416 -32 move
+382 tile-set 0 0 0 0 1500
+382 mouse @world 400 -40 move
+382 mouse @world 400 -40 rup
+382 tile-restore
+382 mouse @world 400 -56 move
+382 tile-set 0 0 0 0 1500
+382 mouse @world 400 -40 move
+382 mouse @world 400 -40 lup
+382 tile-restore
+382 release 16
+# shift, carrying an item: use it on a usable item
+383 packet 19dc050000000000000000000000000000
+383 hold 16
+383 mouse @world 400 -40 move
+383 tile-set 180 0 0 0 1500
+383 mouse @world 400 -40 move
+383 mouse @world 400 -40 lup
+383 tile-restore
+383 mouse @world 416 -32 move
+383 tile-set 180 0 0 0 1500
+383 mouse @world 400 -40 move
+383 mouse @world 400 -40 rup
+383 tile-restore
+383 mouse @world 400 -56 move
+383 tile-set 180 0 0 0 1500
+383 mouse @world 400 -40 move
+383 mouse @world 400 -40 lup
+383 tile-restore
+383 release 16
+383 packet 19000000000000000000000000000000
+# shift, carrying an item: an item that can't be used
+384 packet 19dc050000000000000000000000000000
+384 hold 16
+384 mouse @world 400 -40 move
+384 tile-set 100 0 0 0 1500
+384 mouse @world 400 -40 move
+384 mouse @world 400 -40 lup
+384 tile-restore
+384 mouse @world 416 -32 move
+384 tile-set 100 0 0 0 1500
+384 mouse @world 400 -40 move
+384 mouse @world 400 -40 rup
+384 tile-restore
+384 mouse @world 400 -56 move
+384 tile-set 100 0 0 0 1500
+384 mouse @world 400 -40 move
+384 mouse @world 400 -40 lup
+384 tile-restore
+384 release 16
+384 packet 19000000000000000000000000000000
+# ctrl: a character (attack, look)
+385 hold 17
+385 mouse @world 400 -40 move
+385 tile-set 200 77 1 1000 0
+385 mouse @world 400 -40 move
+385 mouse @world 400 -40 lup
+385 tile-restore
+385 mouse @world 336 -40 move
+385 tile-set 200 77 1 1000 0
+385 mouse @world 400 -40 move
+385 mouse @world 400 -40 rup
+385 tile-restore
+385 mouse @world 352 -48 move
+385 tile-set 200 77 1 1000 0
+385 mouse @world 400 -40 move
+385 mouse @world 400 -40 lup
+385 tile-restore
+385 mouse @world 368 -56 move
+385 tile-set 200 77 1 1000 0
+385 mouse @world 400 -40 move
+385 mouse @world 400 -40 rup
+385 tile-restore
+385 mouse @world 384 -64 move
+385 tile-set 200 77 1 1000 0
+385 mouse @world 400 -40 move
+385 mouse @world 400 -40 lup
+385 tile-restore
+385 mouse @world 400 -72 move
+385 tile-set 200 77 1 1000 0
+385 mouse @world 400 -40 move
+385 mouse @world 400 -40 rup
+385 tile-restore
+385 mouse @world 352 -32 move
+385 tile-set 200 77 1 1000 0
+385 mouse @world 400 -40 move
+385 mouse @world 400 -40 lup
+385 tile-restore
+385 mouse @world 368 -40 move
+385 tile-set 200 77 1 1000 0
+385 mouse @world 400 -40 move
+385 mouse @world 400 -40 rup
+385 tile-restore
+385 mouse @world 384 -48 move
+385 tile-set 200 77 1 1000 0
+385 mouse @world 400 -40 move
+385 mouse @world 400 -40 lup
+385 tile-restore
+385 mouse @world 400 -56 move
+385 tile-set 200 77 1 1000 0
+385 mouse @world 400 -40 move
+385 mouse @world 400 -40 rup
+385 tile-restore
+385 mouse @world 416 -64 move
+385 tile-set 200 77 1 1000 0
+385 mouse @world 400 -40 move
+385 mouse @world 400 -40 lup
+385 tile-restore
+385 mouse @world 368 -24 move
+385 tile-set 200 77 1 1000 0
+385 mouse @world 400 -40 move
+385 mouse @world 400 -40 rup
+385 tile-restore
+385 mouse @world 384 -32 move
+385 tile-set 200 77 1 1000 0
+385 mouse @world 400 -40 move
+385 mouse @world 400 -40 lup
+385 tile-restore
+385 mouse @world 416 -48 move
+385 tile-set 200 77 1 1000 0
+385 mouse @world 400 -40 move
+385 mouse @world 400 -40 rup
+385 tile-restore
+385 mouse @world 432 -56 move
+385 tile-set 200 77 1 1000 0
+385 mouse @world 400 -40 move
+385 mouse @world 400 -40 lup
+385 tile-restore
+385 mouse @world 384 -16 move
+385 tile-set 200 77 1 1000 0
+385 mouse @world 400 -40 move
+385 mouse @world 400 -40 rup
+385 tile-restore
+385 mouse @world 400 -24 move
+385 tile-set 200 77 1 1000 0
+385 mouse @world 400 -40 move
+385 mouse @world 400 -40 lup
+385 tile-restore
+385 mouse @world 416 -32 move
+385 tile-set 200 77 1 1000 0
+385 mouse @world 400 -40 move
+385 mouse @world 400 -40 rup
+385 tile-restore
+385 mouse @world 432 -40 move
+385 tile-set 200 77 1 1000 0
+385 mouse @world 400 -40 move
+385 mouse @world 400 -40 lup
+385 tile-restore
+385 mouse @world 448 -48 move
+385 tile-set 200 77 1 1000 0
+385 mouse @world 400 -40 move
+385 mouse @world 400 -40 rup
+385 tile-restore
+385 mouse @world 400 -8 move
+385 tile-set 200 77 1 1000 0
+385 mouse @world 400 -40 move
+385 mouse @world 400 -40 lup
+385 tile-restore
+385 mouse @world 416 -16 move
+385 tile-set 200 77 1 1000 0
+385 mouse @world 400 -40 move
+385 mouse @world 400 -40 rup
+385 tile-restore
+385 mouse @world 432 -24 move
+385 tile-set 200 77 1 1000 0
+385 mouse @world 400 -40 move
+385 mouse @world 400 -40 lup
+385 tile-restore
+385 mouse @world 448 -32 move
+385 tile-set 200 77 1 1000 0
+385 mouse @world 400 -40 move
+385 mouse @world 400 -40 rup
+385 tile-restore
+385 mouse @world 464 -40 move
+385 tile-set 200 77 1 1000 0
+385 mouse @world 400 -40 move
+385 mouse @world 400 -40 lup
+385 tile-restore
+385 release 17
+# ctrl, carrying an item: give it
+386 packet 19dc050000000000000000000000000000
+386 hold 17
+386 mouse @world 400 -40 move
+386 tile-set 200 77 1 1000 0
+386 mouse @world 400 -40 move
+386 mouse @world 400 -40 lup
+386 tile-restore
+386 mouse @world 416 -32 move
+386 tile-set 200 77 1 1000 0
+386 mouse @world 400 -40 move
+386 mouse @world 400 -40 rup
+386 tile-restore
+386 mouse @world 400 -56 move
+386 tile-set 200 77 1 1000 0
+386 mouse @world 400 -40 move
+386 mouse @world 400 -40 lup
+386 tile-restore
+386 release 17
+386 packet 19000000000000000000000000000000
+# alt: a character (select, look)
+387 hold 18
+387 mouse @world 400 -40 move
+387 tile-set 200 77 1 1000 0
+387 mouse @world 400 -40 move
+387 mouse @world 400 -40 lup
+387 tile-restore
+387 mouse @world 336 -40 move
+387 tile-set 200 77 1 1000 0
+387 mouse @world 400 -40 move
+387 mouse @world 400 -40 rup
+387 tile-restore
+387 mouse @world 352 -48 move
+387 tile-set 200 77 1 1000 0
+387 mouse @world 400 -40 move
+387 mouse @world 400 -40 lup
+387 tile-restore
+387 mouse @world 368 -56 move
+387 tile-set 200 77 1 1000 0
+387 mouse @world 400 -40 move
+387 mouse @world 400 -40 rup
+387 tile-restore
+387 mouse @world 384 -64 move
+387 tile-set 200 77 1 1000 0
+387 mouse @world 400 -40 move
+387 mouse @world 400 -40 lup
+387 tile-restore
+387 mouse @world 400 -72 move
+387 tile-set 200 77 1 1000 0
+387 mouse @world 400 -40 move
+387 mouse @world 400 -40 rup
+387 tile-restore
+387 mouse @world 352 -32 move
+387 tile-set 200 77 1 1000 0
+387 mouse @world 400 -40 move
+387 mouse @world 400 -40 lup
+387 tile-restore
+387 mouse @world 368 -40 move
+387 tile-set 200 77 1 1000 0
+387 mouse @world 400 -40 move
+387 mouse @world 400 -40 rup
+387 tile-restore
+387 mouse @world 384 -48 move
+387 tile-set 200 77 1 1000 0
+387 mouse @world 400 -40 move
+387 mouse @world 400 -40 lup
+387 tile-restore
+387 mouse @world 400 -56 move
+387 tile-set 200 77 1 1000 0
+387 mouse @world 400 -40 move
+387 mouse @world 400 -40 rup
+387 tile-restore
+387 mouse @world 416 -64 move
+387 tile-set 200 77 1 1000 0
+387 mouse @world 400 -40 move
+387 mouse @world 400 -40 lup
+387 tile-restore
+387 mouse @world 368 -24 move
+387 tile-set 200 77 1 1000 0
+387 mouse @world 400 -40 move
+387 mouse @world 400 -40 rup
+387 tile-restore
+387 mouse @world 384 -32 move
+387 tile-set 200 77 1 1000 0
+387 mouse @world 400 -40 move
+387 mouse @world 400 -40 lup
+387 tile-restore
+387 mouse @world 416 -48 move
+387 tile-set 200 77 1 1000 0
+387 mouse @world 400 -40 move
+387 mouse @world 400 -40 rup
+387 tile-restore
+387 mouse @world 432 -56 move
+387 tile-set 200 77 1 1000 0
+387 mouse @world 400 -40 move
+387 mouse @world 400 -40 lup
+387 tile-restore
+387 mouse @world 384 -16 move
+387 tile-set 200 77 1 1000 0
+387 mouse @world 400 -40 move
+387 mouse @world 400 -40 rup
+387 tile-restore
+387 mouse @world 400 -24 move
+387 tile-set 200 77 1 1000 0
+387 mouse @world 400 -40 move
+387 mouse @world 400 -40 lup
+387 tile-restore
+387 mouse @world 416 -32 move
+387 tile-set 200 77 1 1000 0
+387 mouse @world 400 -40 move
+387 mouse @world 400 -40 rup
+387 tile-restore
+387 mouse @world 432 -40 move
+387 tile-set 200 77 1 1000 0
+387 mouse @world 400 -40 move
+387 mouse @world 400 -40 lup
+387 tile-restore
+387 mouse @world 448 -48 move
+387 tile-set 200 77 1 1000 0
+387 mouse @world 400 -40 move
+387 mouse @world 400 -40 rup
+387 tile-restore
+387 mouse @world 400 -8 move
+387 tile-set 200 77 1 1000 0
+387 mouse @world 400 -40 move
+387 mouse @world 400 -40 lup
+387 tile-restore
+387 mouse @world 416 -16 move
+387 tile-set 200 77 1 1000 0
+387 mouse @world 400 -40 move
+387 mouse @world 400 -40 rup
+387 tile-restore
+387 mouse @world 432 -24 move
+387 tile-set 200 77 1 1000 0
+387 mouse @world 400 -40 move
+387 mouse @world 400 -40 lup
+387 tile-restore
+387 mouse @world 448 -32 move
+387 tile-set 200 77 1 1000 0
+387 mouse @world 400 -40 move
+387 mouse @world 400 -40 rup
+387 tile-restore
+387 mouse @world 464 -40 move
+387 tile-set 200 77 1 1000 0
+387 mouse @world 400 -40 move
+387 mouse @world 400 -40 lup
+387 tile-restore
+387 release 18
+# alt: nothing there deselects
+388 hold 18
+388 mouse @world 400 -40 move
+388 tile-set 0 0 0 0 1500
+388 mouse @world 400 -40 move
+388 mouse @world 400 -40 lup
+388 tile-restore
+388 mouse @world 416 -32 move
+388 tile-set 0 0 0 0 1500
+388 mouse @world 400 -40 move
+388 mouse @world 400 -40 rup
+388 tile-restore
+388 mouse @world 400 -56 move
+388 tile-set 0 0 0 0 1500
+388 mouse @world 400 -40 move
+388 mouse @world 400 -40 lup
+388 tile-restore
+388 release 18
+# build mode: the carried item 46 places and takes
+389 packet 192e000000000000000000000000000000
+389 mouse @world 400 -40 move
+389 tile-set 0 0 0 0 1500
+389 mouse @world 400 -40 move
+389 mouse @world 400 -40 lup
+389 tile-restore
+389 mouse @world 416 -32 move
+389 tile-set 0 0 0 0 1500
+389 mouse @world 400 -40 move
+389 mouse @world 400 -40 rup
+389 tile-restore
+389 mouse @world 400 -56 move
+389 tile-set 0 0 0 0 1500
+389 mouse @world 400 -40 move
+389 mouse @world 400 -40 lup
+389 tile-restore
+389 packet 19000000000000000000000000000000
+# panels with Shift and Ctrl held, and a carried item: backpack slots (empty and full),
+# the worn slots and the coin buttons, left and right clicks
+# no key
+389 mouse @inv 16 20 move
+389 mouse @inv 16 20 lup
+389 mouse @inv 16 20 rup
+389 mouse @inv 51 20 move
+389 mouse @inv 51 20 lup
+389 mouse @inv 51 20 rup
+389 mouse @inv 86 55 move
+389 mouse @inv 86 55 lup
+389 mouse @inv 86 55 rup
+389 mouse @inv 16 125 move
+389 mouse @inv 16 125 lup
+389 mouse @inv 16 125 rup
+389 mouse @inv 121 160 move
+389 mouse @inv 121 160 lup
+389 mouse @inv 121 160 rup
+389 mouse @inv 240 60 move
+389 mouse @inv 240 60 lup
+389 mouse @inv 240 60 rup
+389 mouse @worn 17 19 move
+389 mouse @worn 17 19 lup
+389 mouse @worn 17 19 rup
+389 mouse @worn 52 19 move
+389 mouse @worn 52 19 lup
+389 mouse @worn 52 19 rup
+389 mouse @worn 87 19 move
+389 mouse @worn 87 19 lup
+389 mouse @worn 87 19 rup
+389 mouse @worn 122 19 move
+389 mouse @worn 122 19 lup
+389 mouse @worn 122 19 rup
+389 mouse @worn 157 19 move
+389 mouse @worn 157 19 lup
+389 mouse @worn 157 19 rup
+389 mouse @worn 192 19 move
+389 mouse @worn 192 19 lup
+389 mouse @worn 192 19 rup
+389 mouse @worn 227 19 move
+389 mouse @worn 227 19 lup
+389 mouse @worn 227 19 rup
+389 mouse @worn 17 54 move
+389 mouse @worn 17 54 lup
+389 mouse @worn 17 54 rup
+389 mouse @worn 52 54 move
+389 mouse @worn 52 54 lup
+389 mouse @worn 52 54 rup
+389 mouse @worn 87 54 move
+389 mouse @worn 87 54 lup
+389 mouse @worn 87 54 rup
+389 mouse @worn 122 54 move
+389 mouse @worn 122 54 lup
+389 mouse @worn 122 54 rup
+389 mouse @worn 157 54 move
+389 mouse @worn 157 54 lup
+389 mouse @worn 157 54 rup
+389 mouse @worn 192 54 move
+389 mouse @worn 192 54 lup
+389 mouse @worn 192 54 rup
+389 mouse @worn 227 54 move
+389 mouse @worn 227 54 lup
+389 mouse @worn 227 54 rup
+389 mouse @worn 17 89 move
+389 mouse @worn 17 89 lup
+389 mouse @worn 17 89 rup
+389 mouse @worn 52 89 move
+389 mouse @worn 52 89 lup
+389 mouse @worn 52 89 rup
+389 mouse @worn 87 89 move
+389 mouse @worn 87 89 lup
+389 mouse @worn 87 89 rup
+389 mouse @worn 122 89 move
+389 mouse @worn 122 89 lup
+389 mouse @worn 122 89 rup
+389 mouse @worn 157 89 move
+389 mouse @worn 157 89 lup
+389 mouse @worn 157 89 rup
+389 mouse @worn 192 89 move
+389 mouse @worn 192 89 lup
+389 mouse @worn 192 89 rup
+389 mouse @worn 227 89 move
+389 mouse @worn 227 89 lup
+389 mouse @worn 227 89 rup
+389 mouse @worn 17 124 move
+389 mouse @worn 17 124 lup
+389 mouse @worn 17 124 rup
+389 mouse @worn 52 124 move
+389 mouse @worn 52 124 lup
+389 mouse @worn 52 124 rup
+389 mouse @worn 87 124 move
+389 mouse @worn 87 124 lup
+389 mouse @worn 87 124 rup
+389 mouse @worn 122 124 move
+389 mouse @worn 122 124 lup
+389 mouse @worn 122 124 rup
+389 mouse @worn 157 124 move
+389 mouse @worn 157 124 lup
+389 mouse @worn 157 124 rup
+389 mouse @worn 192 124 move
+389 mouse @worn 192 124 lup
+389 mouse @worn 192 124 rup
+389 mouse @worn 227 124 move
+389 mouse @worn 227 124 lup
+389 mouse @worn 227 124 rup
+389 mouse @worn 17 159 move
+389 mouse @worn 17 159 lup
+389 mouse @worn 17 159 rup
+389 mouse @worn 52 159 move
+389 mouse @worn 52 159 lup
+389 mouse @worn 52 159 rup
+389 mouse @worn 87 159 move
+389 mouse @worn 87 159 lup
+389 mouse @worn 87 159 rup
+389 mouse @worn 122 159 move
+389 mouse @worn 122 159 lup
+389 mouse @worn 122 159 rup
+389 mouse @worn 157 159 move
+389 mouse @worn 157 159 lup
+389 mouse @worn 157 159 rup
+389 mouse @worn 192 159 move
+389 mouse @worn 192 159 lup
+389 mouse @worn 192 159 rup
+389 mouse @worn 227 159 move
+389 mouse @worn 227 159 lup
+389 mouse @worn 227 159 rup
+389 mouse @worn 17 194 move
+389 mouse @worn 17 194 lup
+389 mouse @worn 17 194 rup
+389 mouse @worn 52 194 move
+389 mouse @worn 52 194 lup
+389 mouse @worn 52 194 rup
+389 mouse @worn 87 194 move
+389 mouse @worn 87 194 lup
+389 mouse @worn 87 194 rup
+389 mouse @worn 122 194 move
+389 mouse @worn 122 194 lup
+389 mouse @worn 122 194 rup
+389 mouse @worn 157 194 move
+389 mouse @worn 157 194 lup
+389 mouse @worn 157 194 rup
+389 mouse @worn 192 194 move
+389 mouse @worn 192 194 lup
+389 mouse @worn 192 194 rup
+389 mouse @worn 227 194 move
+389 mouse @worn 227 194 lup
+389 mouse @worn 227 194 rup
+389 mouse @money 13 13 move
+389 mouse @money 13 13 lup
+389 mouse @money 13 13 rup
+389 mouse @money 41 13 move
+389 mouse @money 41 13 lup
+389 mouse @money 41 13 rup
+389 mouse @money 69 13 move
+389 mouse @money 69 13 lup
+389 mouse @money 69 13 rup
+389 mouse @money 13 42 move
+389 mouse @money 13 42 lup
+389 mouse @money 13 42 rup
+389 mouse @money 41 42 move
+389 mouse @money 41 42 lup
+389 mouse @money 41 42 rup
+389 mouse @money 69 42 move
+389 mouse @money 69 42 lup
+389 mouse @money 69 42 rup
+389 mouse @money 13 69 move
+389 mouse @money 13 69 lup
+389 mouse @money 13 69 rup
+389 mouse @money 13 90 move
+389 mouse @money 13 90 lup
+389 mouse @money 13 90 rup
+# no key, carrying an item
+390 packet 19dc0500000000000000000000000000
+390 mouse @inv 16 20 move
+390 mouse @inv 16 20 lup
+390 mouse @inv 16 20 rup
+390 mouse @inv 51 20 move
+390 mouse @inv 51 20 lup
+390 mouse @inv 51 20 rup
+390 mouse @inv 86 55 move
+390 mouse @inv 86 55 lup
+390 mouse @inv 86 55 rup
+390 mouse @inv 16 125 move
+390 mouse @inv 16 125 lup
+390 mouse @inv 16 125 rup
+390 mouse @inv 121 160 move
+390 mouse @inv 121 160 lup
+390 mouse @inv 121 160 rup
+390 mouse @inv 240 60 move
+390 mouse @inv 240 60 lup
+390 mouse @inv 240 60 rup
+390 mouse @worn 17 19 move
+390 mouse @worn 17 19 lup
+390 mouse @worn 17 19 rup
+390 mouse @worn 52 19 move
+390 mouse @worn 52 19 lup
+390 mouse @worn 52 19 rup
+390 mouse @worn 87 19 move
+390 mouse @worn 87 19 lup
+390 mouse @worn 87 19 rup
+390 mouse @worn 122 19 move
+390 mouse @worn 122 19 lup
+390 mouse @worn 122 19 rup
+390 mouse @worn 157 19 move
+390 mouse @worn 157 19 lup
+390 mouse @worn 157 19 rup
+390 mouse @worn 192 19 move
+390 mouse @worn 192 19 lup
+390 mouse @worn 192 19 rup
+390 mouse @worn 227 19 move
+390 mouse @worn 227 19 lup
+390 mouse @worn 227 19 rup
+390 mouse @worn 17 54 move
+390 mouse @worn 17 54 lup
+390 mouse @worn 17 54 rup
+390 mouse @worn 52 54 move
+390 mouse @worn 52 54 lup
+390 mouse @worn 52 54 rup
+390 mouse @worn 87 54 move
+390 mouse @worn 87 54 lup
+390 mouse @worn 87 54 rup
+390 mouse @worn 122 54 move
+390 mouse @worn 122 54 lup
+390 mouse @worn 122 54 rup
+390 mouse @worn 157 54 move
+390 mouse @worn 157 54 lup
+390 mouse @worn 157 54 rup
+390 mouse @worn 192 54 move
+390 mouse @worn 192 54 lup
+390 mouse @worn 192 54 rup
+390 mouse @worn 227 54 move
+390 mouse @worn 227 54 lup
+390 mouse @worn 227 54 rup
+390 mouse @worn 17 89 move
+390 mouse @worn 17 89 lup
+390 mouse @worn 17 89 rup
+390 mouse @worn 52 89 move
+390 mouse @worn 52 89 lup
+390 mouse @worn 52 89 rup
+390 mouse @worn 87 89 move
+390 mouse @worn 87 89 lup
+390 mouse @worn 87 89 rup
+390 mouse @worn 122 89 move
+390 mouse @worn 122 89 lup
+390 mouse @worn 122 89 rup
+390 mouse @worn 157 89 move
+390 mouse @worn 157 89 lup
+390 mouse @worn 157 89 rup
+390 mouse @worn 192 89 move
+390 mouse @worn 192 89 lup
+390 mouse @worn 192 89 rup
+390 mouse @worn 227 89 move
+390 mouse @worn 227 89 lup
+390 mouse @worn 227 89 rup
+390 mouse @worn 17 124 move
+390 mouse @worn 17 124 lup
+390 mouse @worn 17 124 rup
+390 mouse @worn 52 124 move
+390 mouse @worn 52 124 lup
+390 mouse @worn 52 124 rup
+390 mouse @worn 87 124 move
+390 mouse @worn 87 124 lup
+390 mouse @worn 87 124 rup
+390 mouse @worn 122 124 move
+390 mouse @worn 122 124 lup
+390 mouse @worn 122 124 rup
+390 mouse @worn 157 124 move
+390 mouse @worn 157 124 lup
+390 mouse @worn 157 124 rup
+390 mouse @worn 192 124 move
+390 mouse @worn 192 124 lup
+390 mouse @worn 192 124 rup
+390 mouse @worn 227 124 move
+390 mouse @worn 227 124 lup
+390 mouse @worn 227 124 rup
+390 mouse @worn 17 159 move
+390 mouse @worn 17 159 lup
+390 mouse @worn 17 159 rup
+390 mouse @worn 52 159 move
+390 mouse @worn 52 159 lup
+390 mouse @worn 52 159 rup
+390 mouse @worn 87 159 move
+390 mouse @worn 87 159 lup
+390 mouse @worn 87 159 rup
+390 mouse @worn 122 159 move
+390 mouse @worn 122 159 lup
+390 mouse @worn 122 159 rup
+390 mouse @worn 157 159 move
+390 mouse @worn 157 159 lup
+390 mouse @worn 157 159 rup
+390 mouse @worn 192 159 move
+390 mouse @worn 192 159 lup
+390 mouse @worn 192 159 rup
+390 mouse @worn 227 159 move
+390 mouse @worn 227 159 lup
+390 mouse @worn 227 159 rup
+390 mouse @worn 17 194 move
+390 mouse @worn 17 194 lup
+390 mouse @worn 17 194 rup
+390 mouse @worn 52 194 move
+390 mouse @worn 52 194 lup
+390 mouse @worn 52 194 rup
+390 mouse @worn 87 194 move
+390 mouse @worn 87 194 lup
+390 mouse @worn 87 194 rup
+390 mouse @worn 122 194 move
+390 mouse @worn 122 194 lup
+390 mouse @worn 122 194 rup
+390 mouse @worn 157 194 move
+390 mouse @worn 157 194 lup
+390 mouse @worn 157 194 rup
+390 mouse @worn 192 194 move
+390 mouse @worn 192 194 lup
+390 mouse @worn 192 194 rup
+390 mouse @worn 227 194 move
+390 mouse @worn 227 194 lup
+390 mouse @worn 227 194 rup
+390 mouse @money 13 13 move
+390 mouse @money 13 13 lup
+390 mouse @money 13 13 rup
+390 mouse @money 41 13 move
+390 mouse @money 41 13 lup
+390 mouse @money 41 13 rup
+390 mouse @money 69 13 move
+390 mouse @money 69 13 lup
+390 mouse @money 69 13 rup
+390 mouse @money 13 42 move
+390 mouse @money 13 42 lup
+390 mouse @money 13 42 rup
+390 mouse @money 41 42 move
+390 mouse @money 41 42 lup
+390 mouse @money 41 42 rup
+390 mouse @money 69 42 move
+390 mouse @money 69 42 lup
+390 mouse @money 69 42 rup
+390 mouse @money 13 69 move
+390 mouse @money 13 69 lup
+390 mouse @money 13 69 rup
+390 mouse @money 13 90 move
+390 mouse @money 13 90 lup
+390 mouse @money 13 90 rup
+390 packet 19000000000000000000000000000000
+# shift
+391 hold 16
+391 mouse @inv 16 20 move
+391 mouse @inv 16 20 lup
+391 mouse @inv 16 20 rup
+391 mouse @inv 51 20 move
+391 mouse @inv 51 20 lup
+391 mouse @inv 51 20 rup
+391 mouse @inv 86 55 move
+391 mouse @inv 86 55 lup
+391 mouse @inv 86 55 rup
+391 mouse @inv 16 125 move
+391 mouse @inv 16 125 lup
+391 mouse @inv 16 125 rup
+391 mouse @inv 121 160 move
+391 mouse @inv 121 160 lup
+391 mouse @inv 121 160 rup
+391 mouse @inv 240 60 move
+391 mouse @inv 240 60 lup
+391 mouse @inv 240 60 rup
+391 mouse @worn 17 19 move
+391 mouse @worn 17 19 lup
+391 mouse @worn 17 19 rup
+391 mouse @worn 52 19 move
+391 mouse @worn 52 19 lup
+391 mouse @worn 52 19 rup
+391 mouse @worn 87 19 move
+391 mouse @worn 87 19 lup
+391 mouse @worn 87 19 rup
+391 mouse @worn 122 19 move
+391 mouse @worn 122 19 lup
+391 mouse @worn 122 19 rup
+391 mouse @worn 157 19 move
+391 mouse @worn 157 19 lup
+391 mouse @worn 157 19 rup
+391 mouse @worn 192 19 move
+391 mouse @worn 192 19 lup
+391 mouse @worn 192 19 rup
+391 mouse @worn 227 19 move
+391 mouse @worn 227 19 lup
+391 mouse @worn 227 19 rup
+391 mouse @worn 17 54 move
+391 mouse @worn 17 54 lup
+391 mouse @worn 17 54 rup
+391 mouse @worn 52 54 move
+391 mouse @worn 52 54 lup
+391 mouse @worn 52 54 rup
+391 mouse @worn 87 54 move
+391 mouse @worn 87 54 lup
+391 mouse @worn 87 54 rup
+391 mouse @worn 122 54 move
+391 mouse @worn 122 54 lup
+391 mouse @worn 122 54 rup
+391 mouse @worn 157 54 move
+391 mouse @worn 157 54 lup
+391 mouse @worn 157 54 rup
+391 mouse @worn 192 54 move
+391 mouse @worn 192 54 lup
+391 mouse @worn 192 54 rup
+391 mouse @worn 227 54 move
+391 mouse @worn 227 54 lup
+391 mouse @worn 227 54 rup
+391 mouse @worn 17 89 move
+391 mouse @worn 17 89 lup
+391 mouse @worn 17 89 rup
+391 mouse @worn 52 89 move
+391 mouse @worn 52 89 lup
+391 mouse @worn 52 89 rup
+391 mouse @worn 87 89 move
+391 mouse @worn 87 89 lup
+391 mouse @worn 87 89 rup
+391 mouse @worn 122 89 move
+391 mouse @worn 122 89 lup
+391 mouse @worn 122 89 rup
+391 mouse @worn 157 89 move
+391 mouse @worn 157 89 lup
+391 mouse @worn 157 89 rup
+391 mouse @worn 192 89 move
+391 mouse @worn 192 89 lup
+391 mouse @worn 192 89 rup
+391 mouse @worn 227 89 move
+391 mouse @worn 227 89 lup
+391 mouse @worn 227 89 rup
+391 mouse @worn 17 124 move
+391 mouse @worn 17 124 lup
+391 mouse @worn 17 124 rup
+391 mouse @worn 52 124 move
+391 mouse @worn 52 124 lup
+391 mouse @worn 52 124 rup
+391 mouse @worn 87 124 move
+391 mouse @worn 87 124 lup
+391 mouse @worn 87 124 rup
+391 mouse @worn 122 124 move
+391 mouse @worn 122 124 lup
+391 mouse @worn 122 124 rup
+391 mouse @worn 157 124 move
+391 mouse @worn 157 124 lup
+391 mouse @worn 157 124 rup
+391 mouse @worn 192 124 move
+391 mouse @worn 192 124 lup
+391 mouse @worn 192 124 rup
+391 mouse @worn 227 124 move
+391 mouse @worn 227 124 lup
+391 mouse @worn 227 124 rup
+391 mouse @worn 17 159 move
+391 mouse @worn 17 159 lup
+391 mouse @worn 17 159 rup
+391 mouse @worn 52 159 move
+391 mouse @worn 52 159 lup
+391 mouse @worn 52 159 rup
+391 mouse @worn 87 159 move
+391 mouse @worn 87 159 lup
+391 mouse @worn 87 159 rup
+391 mouse @worn 122 159 move
+391 mouse @worn 122 159 lup
+391 mouse @worn 122 159 rup
+391 mouse @worn 157 159 move
+391 mouse @worn 157 159 lup
+391 mouse @worn 157 159 rup
+391 mouse @worn 192 159 move
+391 mouse @worn 192 159 lup
+391 mouse @worn 192 159 rup
+391 mouse @worn 227 159 move
+391 mouse @worn 227 159 lup
+391 mouse @worn 227 159 rup
+391 mouse @worn 17 194 move
+391 mouse @worn 17 194 lup
+391 mouse @worn 17 194 rup
+391 mouse @worn 52 194 move
+391 mouse @worn 52 194 lup
+391 mouse @worn 52 194 rup
+391 mouse @worn 87 194 move
+391 mouse @worn 87 194 lup
+391 mouse @worn 87 194 rup
+391 mouse @worn 122 194 move
+391 mouse @worn 122 194 lup
+391 mouse @worn 122 194 rup
+391 mouse @worn 157 194 move
+391 mouse @worn 157 194 lup
+391 mouse @worn 157 194 rup
+391 mouse @worn 192 194 move
+391 mouse @worn 192 194 lup
+391 mouse @worn 192 194 rup
+391 mouse @worn 227 194 move
+391 mouse @worn 227 194 lup
+391 mouse @worn 227 194 rup
+391 mouse @money 13 13 move
+391 mouse @money 13 13 lup
+391 mouse @money 13 13 rup
+391 mouse @money 41 13 move
+391 mouse @money 41 13 lup
+391 mouse @money 41 13 rup
+391 mouse @money 69 13 move
+391 mouse @money 69 13 lup
+391 mouse @money 69 13 rup
+391 mouse @money 13 42 move
+391 mouse @money 13 42 lup
+391 mouse @money 13 42 rup
+391 mouse @money 41 42 move
+391 mouse @money 41 42 lup
+391 mouse @money 41 42 rup
+391 mouse @money 69 42 move
+391 mouse @money 69 42 lup
+391 mouse @money 69 42 rup
+391 mouse @money 13 69 move
+391 mouse @money 13 69 lup
+391 mouse @money 13 69 rup
+391 mouse @money 13 90 move
+391 mouse @money 13 90 lup
+391 mouse @money 13 90 rup
+391 release 16
+# shift, carrying an item
+392 packet 19dc0500000000000000000000000000
+392 hold 16
+392 mouse @inv 16 20 move
+392 mouse @inv 16 20 lup
+392 mouse @inv 16 20 rup
+392 mouse @inv 51 20 move
+392 mouse @inv 51 20 lup
+392 mouse @inv 51 20 rup
+392 mouse @inv 86 55 move
+392 mouse @inv 86 55 lup
+392 mouse @inv 86 55 rup
+392 mouse @inv 16 125 move
+392 mouse @inv 16 125 lup
+392 mouse @inv 16 125 rup
+392 mouse @inv 121 160 move
+392 mouse @inv 121 160 lup
+392 mouse @inv 121 160 rup
+392 mouse @inv 240 60 move
+392 mouse @inv 240 60 lup
+392 mouse @inv 240 60 rup
+392 mouse @worn 17 19 move
+392 mouse @worn 17 19 lup
+392 mouse @worn 17 19 rup
+392 mouse @worn 52 19 move
+392 mouse @worn 52 19 lup
+392 mouse @worn 52 19 rup
+392 mouse @worn 87 19 move
+392 mouse @worn 87 19 lup
+392 mouse @worn 87 19 rup
+392 mouse @worn 122 19 move
+392 mouse @worn 122 19 lup
+392 mouse @worn 122 19 rup
+392 mouse @worn 157 19 move
+392 mouse @worn 157 19 lup
+392 mouse @worn 157 19 rup
+392 mouse @worn 192 19 move
+392 mouse @worn 192 19 lup
+392 mouse @worn 192 19 rup
+392 mouse @worn 227 19 move
+392 mouse @worn 227 19 lup
+392 mouse @worn 227 19 rup
+392 mouse @worn 17 54 move
+392 mouse @worn 17 54 lup
+392 mouse @worn 17 54 rup
+392 mouse @worn 52 54 move
+392 mouse @worn 52 54 lup
+392 mouse @worn 52 54 rup
+392 mouse @worn 87 54 move
+392 mouse @worn 87 54 lup
+392 mouse @worn 87 54 rup
+392 mouse @worn 122 54 move
+392 mouse @worn 122 54 lup
+392 mouse @worn 122 54 rup
+392 mouse @worn 157 54 move
+392 mouse @worn 157 54 lup
+392 mouse @worn 157 54 rup
+392 mouse @worn 192 54 move
+392 mouse @worn 192 54 lup
+392 mouse @worn 192 54 rup
+392 mouse @worn 227 54 move
+392 mouse @worn 227 54 lup
+392 mouse @worn 227 54 rup
+392 mouse @worn 17 89 move
+392 mouse @worn 17 89 lup
+392 mouse @worn 17 89 rup
+392 mouse @worn 52 89 move
+392 mouse @worn 52 89 lup
+392 mouse @worn 52 89 rup
+392 mouse @worn 87 89 move
+392 mouse @worn 87 89 lup
+392 mouse @worn 87 89 rup
+392 mouse @worn 122 89 move
+392 mouse @worn 122 89 lup
+392 mouse @worn 122 89 rup
+392 mouse @worn 157 89 move
+392 mouse @worn 157 89 lup
+392 mouse @worn 157 89 rup
+392 mouse @worn 192 89 move
+392 mouse @worn 192 89 lup
+392 mouse @worn 192 89 rup
+392 mouse @worn 227 89 move
+392 mouse @worn 227 89 lup
+392 mouse @worn 227 89 rup
+392 mouse @worn 17 124 move
+392 mouse @worn 17 124 lup
+392 mouse @worn 17 124 rup
+392 mouse @worn 52 124 move
+392 mouse @worn 52 124 lup
+392 mouse @worn 52 124 rup
+392 mouse @worn 87 124 move
+392 mouse @worn 87 124 lup
+392 mouse @worn 87 124 rup
+392 mouse @worn 122 124 move
+392 mouse @worn 122 124 lup
+392 mouse @worn 122 124 rup
+392 mouse @worn 157 124 move
+392 mouse @worn 157 124 lup
+392 mouse @worn 157 124 rup
+392 mouse @worn 192 124 move
+392 mouse @worn 192 124 lup
+392 mouse @worn 192 124 rup
+392 mouse @worn 227 124 move
+392 mouse @worn 227 124 lup
+392 mouse @worn 227 124 rup
+392 mouse @worn 17 159 move
+392 mouse @worn 17 159 lup
+392 mouse @worn 17 159 rup
+392 mouse @worn 52 159 move
+392 mouse @worn 52 159 lup
+392 mouse @worn 52 159 rup
+392 mouse @worn 87 159 move
+392 mouse @worn 87 159 lup
+392 mouse @worn 87 159 rup
+392 mouse @worn 122 159 move
+392 mouse @worn 122 159 lup
+392 mouse @worn 122 159 rup
+392 mouse @worn 157 159 move
+392 mouse @worn 157 159 lup
+392 mouse @worn 157 159 rup
+392 mouse @worn 192 159 move
+392 mouse @worn 192 159 lup
+392 mouse @worn 192 159 rup
+392 mouse @worn 227 159 move
+392 mouse @worn 227 159 lup
+392 mouse @worn 227 159 rup
+392 mouse @worn 17 194 move
+392 mouse @worn 17 194 lup
+392 mouse @worn 17 194 rup
+392 mouse @worn 52 194 move
+392 mouse @worn 52 194 lup
+392 mouse @worn 52 194 rup
+392 mouse @worn 87 194 move
+392 mouse @worn 87 194 lup
+392 mouse @worn 87 194 rup
+392 mouse @worn 122 194 move
+392 mouse @worn 122 194 lup
+392 mouse @worn 122 194 rup
+392 mouse @worn 157 194 move
+392 mouse @worn 157 194 lup
+392 mouse @worn 157 194 rup
+392 mouse @worn 192 194 move
+392 mouse @worn 192 194 lup
+392 mouse @worn 192 194 rup
+392 mouse @worn 227 194 move
+392 mouse @worn 227 194 lup
+392 mouse @worn 227 194 rup
+392 mouse @money 13 13 move
+392 mouse @money 13 13 lup
+392 mouse @money 13 13 rup
+392 mouse @money 41 13 move
+392 mouse @money 41 13 lup
+392 mouse @money 41 13 rup
+392 mouse @money 69 13 move
+392 mouse @money 69 13 lup
+392 mouse @money 69 13 rup
+392 mouse @money 13 42 move
+392 mouse @money 13 42 lup
+392 mouse @money 13 42 rup
+392 mouse @money 41 42 move
+392 mouse @money 41 42 lup
+392 mouse @money 41 42 rup
+392 mouse @money 69 42 move
+392 mouse @money 69 42 lup
+392 mouse @money 69 42 rup
+392 mouse @money 13 69 move
+392 mouse @money 13 69 lup
+392 mouse @money 13 69 rup
+392 mouse @money 13 90 move
+392 mouse @money 13 90 lup
+392 mouse @money 13 90 rup
+392 release 16
+392 packet 19000000000000000000000000000000
+# ctrl
+393 hold 17
+393 mouse @inv 16 20 move
+393 mouse @inv 16 20 lup
+393 mouse @inv 16 20 rup
+393 mouse @inv 51 20 move
+393 mouse @inv 51 20 lup
+393 mouse @inv 51 20 rup
+393 mouse @inv 86 55 move
+393 mouse @inv 86 55 lup
+393 mouse @inv 86 55 rup
+393 mouse @inv 16 125 move
+393 mouse @inv 16 125 lup
+393 mouse @inv 16 125 rup
+393 mouse @inv 121 160 move
+393 mouse @inv 121 160 lup
+393 mouse @inv 121 160 rup
+393 mouse @inv 240 60 move
+393 mouse @inv 240 60 lup
+393 mouse @inv 240 60 rup
+393 mouse @worn 17 19 move
+393 mouse @worn 17 19 lup
+393 mouse @worn 17 19 rup
+393 mouse @worn 52 19 move
+393 mouse @worn 52 19 lup
+393 mouse @worn 52 19 rup
+393 mouse @worn 87 19 move
+393 mouse @worn 87 19 lup
+393 mouse @worn 87 19 rup
+393 mouse @worn 122 19 move
+393 mouse @worn 122 19 lup
+393 mouse @worn 122 19 rup
+393 mouse @worn 157 19 move
+393 mouse @worn 157 19 lup
+393 mouse @worn 157 19 rup
+393 mouse @worn 192 19 move
+393 mouse @worn 192 19 lup
+393 mouse @worn 192 19 rup
+393 mouse @worn 227 19 move
+393 mouse @worn 227 19 lup
+393 mouse @worn 227 19 rup
+393 mouse @worn 17 54 move
+393 mouse @worn 17 54 lup
+393 mouse @worn 17 54 rup
+393 mouse @worn 52 54 move
+393 mouse @worn 52 54 lup
+393 mouse @worn 52 54 rup
+393 mouse @worn 87 54 move
+393 mouse @worn 87 54 lup
+393 mouse @worn 87 54 rup
+393 mouse @worn 122 54 move
+393 mouse @worn 122 54 lup
+393 mouse @worn 122 54 rup
+393 mouse @worn 157 54 move
+393 mouse @worn 157 54 lup
+393 mouse @worn 157 54 rup
+393 mouse @worn 192 54 move
+393 mouse @worn 192 54 lup
+393 mouse @worn 192 54 rup
+393 mouse @worn 227 54 move
+393 mouse @worn 227 54 lup
+393 mouse @worn 227 54 rup
+393 mouse @worn 17 89 move
+393 mouse @worn 17 89 lup
+393 mouse @worn 17 89 rup
+393 mouse @worn 52 89 move
+393 mouse @worn 52 89 lup
+393 mouse @worn 52 89 rup
+393 mouse @worn 87 89 move
+393 mouse @worn 87 89 lup
+393 mouse @worn 87 89 rup
+393 mouse @worn 122 89 move
+393 mouse @worn 122 89 lup
+393 mouse @worn 122 89 rup
+393 mouse @worn 157 89 move
+393 mouse @worn 157 89 lup
+393 mouse @worn 157 89 rup
+393 mouse @worn 192 89 move
+393 mouse @worn 192 89 lup
+393 mouse @worn 192 89 rup
+393 mouse @worn 227 89 move
+393 mouse @worn 227 89 lup
+393 mouse @worn 227 89 rup
+393 mouse @worn 17 124 move
+393 mouse @worn 17 124 lup
+393 mouse @worn 17 124 rup
+393 mouse @worn 52 124 move
+393 mouse @worn 52 124 lup
+393 mouse @worn 52 124 rup
+393 mouse @worn 87 124 move
+393 mouse @worn 87 124 lup
+393 mouse @worn 87 124 rup
+393 mouse @worn 122 124 move
+393 mouse @worn 122 124 lup
+393 mouse @worn 122 124 rup
+393 mouse @worn 157 124 move
+393 mouse @worn 157 124 lup
+393 mouse @worn 157 124 rup
+393 mouse @worn 192 124 move
+393 mouse @worn 192 124 lup
+393 mouse @worn 192 124 rup
+393 mouse @worn 227 124 move
+393 mouse @worn 227 124 lup
+393 mouse @worn 227 124 rup
+393 mouse @worn 17 159 move
+393 mouse @worn 17 159 lup
+393 mouse @worn 17 159 rup
+393 mouse @worn 52 159 move
+393 mouse @worn 52 159 lup
+393 mouse @worn 52 159 rup
+393 mouse @worn 87 159 move
+393 mouse @worn 87 159 lup
+393 mouse @worn 87 159 rup
+393 mouse @worn 122 159 move
+393 mouse @worn 122 159 lup
+393 mouse @worn 122 159 rup
+393 mouse @worn 157 159 move
+393 mouse @worn 157 159 lup
+393 mouse @worn 157 159 rup
+393 mouse @worn 192 159 move
+393 mouse @worn 192 159 lup
+393 mouse @worn 192 159 rup
+393 mouse @worn 227 159 move
+393 mouse @worn 227 159 lup
+393 mouse @worn 227 159 rup
+393 mouse @worn 17 194 move
+393 mouse @worn 17 194 lup
+393 mouse @worn 17 194 rup
+393 mouse @worn 52 194 move
+393 mouse @worn 52 194 lup
+393 mouse @worn 52 194 rup
+393 mouse @worn 87 194 move
+393 mouse @worn 87 194 lup
+393 mouse @worn 87 194 rup
+393 mouse @worn 122 194 move
+393 mouse @worn 122 194 lup
+393 mouse @worn 122 194 rup
+393 mouse @worn 157 194 move
+393 mouse @worn 157 194 lup
+393 mouse @worn 157 194 rup
+393 mouse @worn 192 194 move
+393 mouse @worn 192 194 lup
+393 mouse @worn 192 194 rup
+393 mouse @worn 227 194 move
+393 mouse @worn 227 194 lup
+393 mouse @worn 227 194 rup
+393 mouse @money 13 13 move
+393 mouse @money 13 13 lup
+393 mouse @money 13 13 rup
+393 mouse @money 41 13 move
+393 mouse @money 41 13 lup
+393 mouse @money 41 13 rup
+393 mouse @money 69 13 move
+393 mouse @money 69 13 lup
+393 mouse @money 69 13 rup
+393 mouse @money 13 42 move
+393 mouse @money 13 42 lup
+393 mouse @money 13 42 rup
+393 mouse @money 41 42 move
+393 mouse @money 41 42 lup
+393 mouse @money 41 42 rup
+393 mouse @money 69 42 move
+393 mouse @money 69 42 lup
+393 mouse @money 69 42 rup
+393 mouse @money 13 69 move
+393 mouse @money 13 69 lup
+393 mouse @money 13 69 rup
+393 mouse @money 13 90 move
+393 mouse @money 13 90 lup
+393 mouse @money 13 90 rup
+393 release 17
+# ctrl, carrying an item
+394 packet 19dc0500000000000000000000000000
+394 hold 17
+394 mouse @inv 16 20 move
+394 mouse @inv 16 20 lup
+394 mouse @inv 16 20 rup
+394 mouse @inv 51 20 move
+394 mouse @inv 51 20 lup
+394 mouse @inv 51 20 rup
+394 mouse @inv 86 55 move
+394 mouse @inv 86 55 lup
+394 mouse @inv 86 55 rup
+394 mouse @inv 16 125 move
+394 mouse @inv 16 125 lup
+394 mouse @inv 16 125 rup
+394 mouse @inv 121 160 move
+394 mouse @inv 121 160 lup
+394 mouse @inv 121 160 rup
+394 mouse @inv 240 60 move
+394 mouse @inv 240 60 lup
+394 mouse @inv 240 60 rup
+394 mouse @worn 17 19 move
+394 mouse @worn 17 19 lup
+394 mouse @worn 17 19 rup
+394 mouse @worn 52 19 move
+394 mouse @worn 52 19 lup
+394 mouse @worn 52 19 rup
+394 mouse @worn 87 19 move
+394 mouse @worn 87 19 lup
+394 mouse @worn 87 19 rup
+394 mouse @worn 122 19 move
+394 mouse @worn 122 19 lup
+394 mouse @worn 122 19 rup
+394 mouse @worn 157 19 move
+394 mouse @worn 157 19 lup
+394 mouse @worn 157 19 rup
+394 mouse @worn 192 19 move
+394 mouse @worn 192 19 lup
+394 mouse @worn 192 19 rup
+394 mouse @worn 227 19 move
+394 mouse @worn 227 19 lup
+394 mouse @worn 227 19 rup
+394 mouse @worn 17 54 move
+394 mouse @worn 17 54 lup
+394 mouse @worn 17 54 rup
+394 mouse @worn 52 54 move
+394 mouse @worn 52 54 lup
+394 mouse @worn 52 54 rup
+394 mouse @worn 87 54 move
+394 mouse @worn 87 54 lup
+394 mouse @worn 87 54 rup
+394 mouse @worn 122 54 move
+394 mouse @worn 122 54 lup
+394 mouse @worn 122 54 rup
+394 mouse @worn 157 54 move
+394 mouse @worn 157 54 lup
+394 mouse @worn 157 54 rup
+394 mouse @worn 192 54 move
+394 mouse @worn 192 54 lup
+394 mouse @worn 192 54 rup
+394 mouse @worn 227 54 move
+394 mouse @worn 227 54 lup
+394 mouse @worn 227 54 rup
+394 mouse @worn 17 89 move
+394 mouse @worn 17 89 lup
+394 mouse @worn 17 89 rup
+394 mouse @worn 52 89 move
+394 mouse @worn 52 89 lup
+394 mouse @worn 52 89 rup
+394 mouse @worn 87 89 move
+394 mouse @worn 87 89 lup
+394 mouse @worn 87 89 rup
+394 mouse @worn 122 89 move
+394 mouse @worn 122 89 lup
+394 mouse @worn 122 89 rup
+394 mouse @worn 157 89 move
+394 mouse @worn 157 89 lup
+394 mouse @worn 157 89 rup
+394 mouse @worn 192 89 move
+394 mouse @worn 192 89 lup
+394 mouse @worn 192 89 rup
+394 mouse @worn 227 89 move
+394 mouse @worn 227 89 lup
+394 mouse @worn 227 89 rup
+394 mouse @worn 17 124 move
+394 mouse @worn 17 124 lup
+394 mouse @worn 17 124 rup
+394 mouse @worn 52 124 move
+394 mouse @worn 52 124 lup
+394 mouse @worn 52 124 rup
+394 mouse @worn 87 124 move
+394 mouse @worn 87 124 lup
+394 mouse @worn 87 124 rup
+394 mouse @worn 122 124 move
+394 mouse @worn 122 124 lup
+394 mouse @worn 122 124 rup
+394 mouse @worn 157 124 move
+394 mouse @worn 157 124 lup
+394 mouse @worn 157 124 rup
+394 mouse @worn 192 124 move
+394 mouse @worn 192 124 lup
+394 mouse @worn 192 124 rup
+394 mouse @worn 227 124 move
+394 mouse @worn 227 124 lup
+394 mouse @worn 227 124 rup
+394 mouse @worn 17 159 move
+394 mouse @worn 17 159 lup
+394 mouse @worn 17 159 rup
+394 mouse @worn 52 159 move
+394 mouse @worn 52 159 lup
+394 mouse @worn 52 159 rup
+394 mouse @worn 87 159 move
+394 mouse @worn 87 159 lup
+394 mouse @worn 87 159 rup
+394 mouse @worn 122 159 move
+394 mouse @worn 122 159 lup
+394 mouse @worn 122 159 rup
+394 mouse @worn 157 159 move
+394 mouse @worn 157 159 lup
+394 mouse @worn 157 159 rup
+394 mouse @worn 192 159 move
+394 mouse @worn 192 159 lup
+394 mouse @worn 192 159 rup
+394 mouse @worn 227 159 move
+394 mouse @worn 227 159 lup
+394 mouse @worn 227 159 rup
+394 mouse @worn 17 194 move
+394 mouse @worn 17 194 lup
+394 mouse @worn 17 194 rup
+394 mouse @worn 52 194 move
+394 mouse @worn 52 194 lup
+394 mouse @worn 52 194 rup
+394 mouse @worn 87 194 move
+394 mouse @worn 87 194 lup
+394 mouse @worn 87 194 rup
+394 mouse @worn 122 194 move
+394 mouse @worn 122 194 lup
+394 mouse @worn 122 194 rup
+394 mouse @worn 157 194 move
+394 mouse @worn 157 194 lup
+394 mouse @worn 157 194 rup
+394 mouse @worn 192 194 move
+394 mouse @worn 192 194 lup
+394 mouse @worn 192 194 rup
+394 mouse @worn 227 194 move
+394 mouse @worn 227 194 lup
+394 mouse @worn 227 194 rup
+394 mouse @money 13 13 move
+394 mouse @money 13 13 lup
+394 mouse @money 13 13 rup
+394 mouse @money 41 13 move
+394 mouse @money 41 13 lup
+394 mouse @money 41 13 rup
+394 mouse @money 69 13 move
+394 mouse @money 69 13 lup
+394 mouse @money 69 13 rup
+394 mouse @money 13 42 move
+394 mouse @money 13 42 lup
+394 mouse @money 13 42 rup
+394 mouse @money 41 42 move
+394 mouse @money 41 42 lup
+394 mouse @money 41 42 rup
+394 mouse @money 69 42 move
+394 mouse @money 69 42 lup
+394 mouse @money 69 42 rup
+394 mouse @money 13 69 move
+394 mouse @money 13 69 lup
+394 mouse @money 13 69 rup
+394 mouse @money 13 90 move
+394 mouse @money 13 90 lup
+394 mouse @money 13 90 rup
+394 release 17
+394 packet 19000000000000000000000000000000
+# the stats box: a grid over attributes, skills and spells, both buttons
+395 mouse @stats 8 4 move
+395 mouse @stats 8 4 lup
+395 mouse @stats 8 4 rup
+395 mouse @stats 60 4 move
+395 mouse @stats 60 4 lup
+395 mouse @stats 60 4 rup
+395 mouse @stats 140 4 move
+395 mouse @stats 140 4 lup
+395 mouse @stats 140 4 rup
+395 mouse @stats 152 4 move
+395 mouse @stats 152 4 lup
+395 mouse @stats 152 4 rup
+395 mouse @stats 212 4 move
+395 mouse @stats 212 4 lup
+395 mouse @stats 212 4 rup
+395 mouse @stats 8 18 move
+395 mouse @stats 8 18 lup
+395 mouse @stats 8 18 rup
+395 mouse @stats 60 18 move
+395 mouse @stats 60 18 lup
+395 mouse @stats 60 18 rup
+395 mouse @stats 140 18 move
+395 mouse @stats 140 18 lup
+395 mouse @stats 140 18 rup
+395 mouse @stats 152 18 move
+395 mouse @stats 152 18 lup
+395 mouse @stats 152 18 rup
+395 mouse @stats 212 18 move
+395 mouse @stats 212 18 lup
+395 mouse @stats 212 18 rup
+395 mouse @stats 8 32 move
+395 mouse @stats 8 32 lup
+395 mouse @stats 8 32 rup
+395 mouse @stats 60 32 move
+395 mouse @stats 60 32 lup
+395 mouse @stats 60 32 rup
+395 mouse @stats 140 32 move
+395 mouse @stats 140 32 lup
+395 mouse @stats 140 32 rup
+395 mouse @stats 152 32 move
+395 mouse @stats 152 32 lup
+395 mouse @stats 152 32 rup
+395 mouse @stats 212 32 move
+395 mouse @stats 212 32 lup
+395 mouse @stats 212 32 rup
+395 mouse @stats 8 46 move
+395 mouse @stats 8 46 lup
+395 mouse @stats 8 46 rup
+395 mouse @stats 60 46 move
+395 mouse @stats 60 46 lup
+395 mouse @stats 60 46 rup
+395 mouse @stats 140 46 move
+395 mouse @stats 140 46 lup
+395 mouse @stats 140 46 rup
+395 mouse @stats 152 46 move
+395 mouse @stats 152 46 lup
+395 mouse @stats 152 46 rup
+395 mouse @stats 212 46 move
+395 mouse @stats 212 46 lup
+395 mouse @stats 212 46 rup
+395 mouse @stats 8 60 move
+395 mouse @stats 8 60 lup
+395 mouse @stats 8 60 rup
+395 mouse @stats 60 60 move
+395 mouse @stats 60 60 lup
+395 mouse @stats 60 60 rup
+395 mouse @stats 140 60 move
+395 mouse @stats 140 60 lup
+395 mouse @stats 140 60 rup
+395 mouse @stats 152 60 move
+395 mouse @stats 152 60 lup
+395 mouse @stats 152 60 rup
+395 mouse @stats 212 60 move
+395 mouse @stats 212 60 lup
+395 mouse @stats 212 60 rup
+395 mouse @stats 8 74 move
+395 mouse @stats 8 74 lup
+395 mouse @stats 8 74 rup
+395 mouse @stats 60 74 move
+395 mouse @stats 60 74 lup
+395 mouse @stats 60 74 rup
+395 mouse @stats 140 74 move
+395 mouse @stats 140 74 lup
+395 mouse @stats 140 74 rup
+395 mouse @stats 152 74 move
+395 mouse @stats 152 74 lup
+395 mouse @stats 152 74 rup
+395 mouse @stats 212 74 move
+395 mouse @stats 212 74 lup
+395 mouse @stats 212 74 rup
+395 mouse @stats 8 88 move
+395 mouse @stats 8 88 lup
+395 mouse @stats 8 88 rup
+395 mouse @stats 60 88 move
+395 mouse @stats 60 88 lup
+395 mouse @stats 60 88 rup
+395 mouse @stats 140 88 move
+395 mouse @stats 140 88 lup
+395 mouse @stats 140 88 rup
+395 mouse @stats 152 88 move
+395 mouse @stats 152 88 lup
+395 mouse @stats 152 88 rup
+395 mouse @stats 212 88 move
+395 mouse @stats 212 88 lup
+395 mouse @stats 212 88 rup
+395 mouse @stats 8 102 move
+395 mouse @stats 8 102 lup
+395 mouse @stats 8 102 rup
+395 mouse @stats 60 102 move
+395 mouse @stats 60 102 lup
+395 mouse @stats 60 102 rup
+395 mouse @stats 140 102 move
+395 mouse @stats 140 102 lup
+395 mouse @stats 140 102 rup
+395 mouse @stats 152 102 move
+395 mouse @stats 152 102 lup
+395 mouse @stats 152 102 rup
+395 mouse @stats 212 102 move
+395 mouse @stats 212 102 lup
+395 mouse @stats 212 102 rup
+395 mouse @stats 8 116 move
+395 mouse @stats 8 116 lup
+395 mouse @stats 8 116 rup
+395 mouse @stats 60 116 move
+395 mouse @stats 60 116 lup
+395 mouse @stats 60 116 rup
+395 mouse @stats 140 116 move
+395 mouse @stats 140 116 lup
+395 mouse @stats 140 116 rup
+395 mouse @stats 152 116 move
+395 mouse @stats 152 116 lup
+395 mouse @stats 152 116 rup
+395 mouse @stats 212 116 move
+395 mouse @stats 212 116 lup
+395 mouse @stats 212 116 rup
+395 mouse @stats 8 130 move
+395 mouse @stats 8 130 lup
+395 mouse @stats 8 130 rup
+395 mouse @stats 60 130 move
+395 mouse @stats 60 130 lup
+395 mouse @stats 60 130 rup
+395 mouse @stats 140 130 move
+395 mouse @stats 140 130 lup
+395 mouse @stats 140 130 rup
+395 mouse @stats 152 130 move
+395 mouse @stats 152 130 lup
+395 mouse @stats 152 130 rup
+395 mouse @stats 212 130 move
+395 mouse @stats 212 130 lup
+395 mouse @stats 212 130 rup
+395 mouse @stats 8 144 move
+395 mouse @stats 8 144 lup
+395 mouse @stats 8 144 rup
+395 mouse @stats 60 144 move
+395 mouse @stats 60 144 lup
+395 mouse @stats 60 144 rup
+395 mouse @stats 140 144 move
+395 mouse @stats 140 144 lup
+395 mouse @stats 140 144 rup
+395 mouse @stats 152 144 move
+395 mouse @stats 152 144 lup
+395 mouse @stats 152 144 rup
+395 mouse @stats 212 144 move
+395 mouse @stats 212 144 lup
+395 mouse @stats 212 144 rup
+395 mouse @stats 8 158 move
+395 mouse @stats 8 158 lup
+395 mouse @stats 8 158 rup
+395 mouse @stats 60 158 move
+395 mouse @stats 60 158 lup
+395 mouse @stats 60 158 rup
+395 mouse @stats 140 158 move
+395 mouse @stats 140 158 lup
+395 mouse @stats 140 158 rup
+395 mouse @stats 152 158 move
+395 mouse @stats 152 158 lup
+395 mouse @stats 152 158 rup
+395 mouse @stats 212 158 move
+395 mouse @stats 212 158 lup
+395 mouse @stats 212 158 rup
+395 mouse @stats 8 172 move
+395 mouse @stats 8 172 lup
+395 mouse @stats 8 172 rup
+395 mouse @stats 60 172 move
+395 mouse @stats 60 172 lup
+395 mouse @stats 60 172 rup
+395 mouse @stats 140 172 move
+395 mouse @stats 140 172 lup
+395 mouse @stats 140 172 rup
+395 mouse @stats 152 172 move
+395 mouse @stats 152 172 lup
+395 mouse @stats 152 172 rup
+395 mouse @stats 212 172 move
+395 mouse @stats 212 172 lup
+395 mouse @stats 212 172 rup
+395 mouse @stats 8 186 move
+395 mouse @stats 8 186 lup
+395 mouse @stats 8 186 rup
+395 mouse @stats 60 186 move
+395 mouse @stats 60 186 lup
+395 mouse @stats 60 186 rup
+395 mouse @stats 140 186 move
+395 mouse @stats 140 186 lup
+395 mouse @stats 140 186 rup
+395 mouse @stats 152 186 move
+395 mouse @stats 152 186 lup
+395 mouse @stats 152 186 rup
+395 mouse @stats 212 186 move
+395 mouse @stats 212 186 lup
+395 mouse @stats 212 186 rup
+395 mouse @stats 8 200 move
+395 mouse @stats 8 200 lup
+395 mouse @stats 8 200 rup
+395 mouse @stats 60 200 move
+395 mouse @stats 60 200 lup
+395 mouse @stats 60 200 rup
+395 mouse @stats 140 200 move
+395 mouse @stats 140 200 lup
+395 mouse @stats 140 200 rup
+395 mouse @stats 152 200 move
+395 mouse @stats 152 200 lup
+395 mouse @stats 152 200 rup
+395 mouse @stats 212 200 move
+395 mouse @stats 212 200 lup
+395 mouse @stats 212 200 rup
+395 mouse @stats 8 214 move
+395 mouse @stats 8 214 lup
+395 mouse @stats 8 214 rup
+395 mouse @stats 60 214 move
+395 mouse @stats 60 214 lup
+395 mouse @stats 60 214 rup
+395 mouse @stats 140 214 move
+395 mouse @stats 140 214 lup
+395 mouse @stats 140 214 rup
+395 mouse @stats 152 214 move
+395 mouse @stats 152 214 lup
+395 mouse @stats 152 214 rup
+395 mouse @stats 212 214 move
+395 mouse @stats 212 214 lup
+395 mouse @stats 212 214 rup
+395 mouse @stats 8 228 move
+395 mouse @stats 8 228 lup
+395 mouse @stats 8 228 rup
+395 mouse @stats 60 228 move
+395 mouse @stats 60 228 lup
+395 mouse @stats 60 228 rup
+395 mouse @stats 140 228 move
+395 mouse @stats 140 228 lup
+395 mouse @stats 140 228 rup
+395 mouse @stats 152 228 move
+395 mouse @stats 152 228 lup
+395 mouse @stats 152 228 rup
+395 mouse @stats 212 228 move
+395 mouse @stats 212 228 lup
+395 mouse @stats 212 228 rup
+395 mouse @stats 8 242 move
+395 mouse @stats 8 242 lup
+395 mouse @stats 8 242 rup
+395 mouse @stats 60 242 move
+395 mouse @stats 60 242 lup
+395 mouse @stats 60 242 rup
+395 mouse @stats 140 242 move
+395 mouse @stats 140 242 lup
+395 mouse @stats 140 242 rup
+395 mouse @stats 152 242 move
+395 mouse @stats 152 242 lup
+395 mouse @stats 152 242 rup
+395 mouse @stats 212 242 move
+395 mouse @stats 212 242 lup
+395 mouse @stats 212 242 rup
+395 mouse @stats 8 256 move
+395 mouse @stats 8 256 lup
+395 mouse @stats 8 256 rup
+395 mouse @stats 60 256 move
+395 mouse @stats 60 256 lup
+395 mouse @stats 60 256 rup
+395 mouse @stats 140 256 move
+395 mouse @stats 140 256 lup
+395 mouse @stats 140 256 rup
+395 mouse @stats 152 256 move
+395 mouse @stats 152 256 lup
+395 mouse @stats 152 256 rup
+395 mouse @stats 212 256 move
+395 mouse @stats 212 256 lup
+395 mouse @stats 212 256 rup
+395 mouse @stats 8 270 move
+395 mouse @stats 8 270 lup
+395 mouse @stats 8 270 rup
+395 mouse @stats 60 270 move
+395 mouse @stats 60 270 lup
+395 mouse @stats 60 270 rup
+395 mouse @stats 140 270 move
+395 mouse @stats 140 270 lup
+395 mouse @stats 140 270 rup
+395 mouse @stats 152 270 move
+395 mouse @stats 152 270 lup
+395 mouse @stats 152 270 rup
+395 mouse @stats 212 270 move
+395 mouse @stats 212 270 lup
+395 mouse @stats 212 270 rup
+395 mouse @stats 8 284 move
+395 mouse @stats 8 284 lup
+395 mouse @stats 8 284 rup
+395 mouse @stats 60 284 move
+395 mouse @stats 60 284 lup
+395 mouse @stats 60 284 rup
+395 mouse @stats 140 284 move
+395 mouse @stats 140 284 lup
+395 mouse @stats 140 284 rup
+395 mouse @stats 152 284 move
+395 mouse @stats 152 284 lup
+395 mouse @stats 152 284 rup
+395 mouse @stats 212 284 move
+395 mouse @stats 212 284 lup
+395 mouse @stats 212 284 rup
+395 mouse @stats 8 298 move
+395 mouse @stats 8 298 lup
+395 mouse @stats 8 298 rup
+395 mouse @stats 60 298 move
+395 mouse @stats 60 298 lup
+395 mouse @stats 60 298 rup
+395 mouse @stats 140 298 move
+395 mouse @stats 140 298 lup
+395 mouse @stats 140 298 rup
+395 mouse @stats 152 298 move
+395 mouse @stats 152 298 lup
+395 mouse @stats 152 298 rup
+395 mouse @stats 212 298 move
+395 mouse @stats 212 298 lup
+395 mouse @stats 212 298 rup
+395 mouse @stats 8 312 move
+395 mouse @stats 8 312 lup
+395 mouse @stats 8 312 rup
+395 mouse @stats 60 312 move
+395 mouse @stats 60 312 lup
+395 mouse @stats 60 312 rup
+395 mouse @stats 140 312 move
+395 mouse @stats 140 312 lup
+395 mouse @stats 140 312 rup
+395 mouse @stats 152 312 move
+395 mouse @stats 152 312 lup
+395 mouse @stats 152 312 rup
+395 mouse @stats 212 312 move
+395 mouse @stats 212 312 lup
+395 mouse @stats 212 312 rup
+395 mouse @stats 8 326 move
+395 mouse @stats 8 326 lup
+395 mouse @stats 8 326 rup
+395 mouse @stats 60 326 move
+395 mouse @stats 60 326 lup
+395 mouse @stats 60 326 rup
+395 mouse @stats 140 326 move
+395 mouse @stats 140 326 lup
+395 mouse @stats 140 326 rup
+395 mouse @stats 152 326 move
+395 mouse @stats 152 326 lup
+395 mouse @stats 152 326 rup
+395 mouse @stats 212 326 move
+395 mouse @stats 212 326 lup
+395 mouse @stats 212 326 rup
+396 hold 16
+396 mouse @stats 8 4 move
+396 mouse @stats 8 4 lup
+396 mouse @stats 8 4 rup
+396 mouse @stats 60 4 move
+396 mouse @stats 60 4 lup
+396 mouse @stats 60 4 rup
+396 mouse @stats 140 4 move
+396 mouse @stats 140 4 lup
+396 mouse @stats 140 4 rup
+396 mouse @stats 152 4 move
+396 mouse @stats 152 4 lup
+396 mouse @stats 152 4 rup
+396 mouse @stats 212 4 move
+396 mouse @stats 212 4 lup
+396 mouse @stats 212 4 rup
+396 mouse @stats 8 32 move
+396 mouse @stats 8 32 lup
+396 mouse @stats 8 32 rup
+396 mouse @stats 60 32 move
+396 mouse @stats 60 32 lup
+396 mouse @stats 60 32 rup
+396 mouse @stats 140 32 move
+396 mouse @stats 140 32 lup
+396 mouse @stats 140 32 rup
+396 mouse @stats 152 32 move
+396 mouse @stats 152 32 lup
+396 mouse @stats 152 32 rup
+396 mouse @stats 212 32 move
+396 mouse @stats 212 32 lup
+396 mouse @stats 212 32 rup
+396 mouse @stats 8 60 move
+396 mouse @stats 8 60 lup
+396 mouse @stats 8 60 rup
+396 mouse @stats 60 60 move
+396 mouse @stats 60 60 lup
+396 mouse @stats 60 60 rup
+396 mouse @stats 140 60 move
+396 mouse @stats 140 60 lup
+396 mouse @stats 140 60 rup
+396 mouse @stats 152 60 move
+396 mouse @stats 152 60 lup
+396 mouse @stats 152 60 rup
+396 mouse @stats 212 60 move
+396 mouse @stats 212 60 lup
+396 mouse @stats 212 60 rup
+396 mouse @stats 8 88 move
+396 mouse @stats 8 88 lup
+396 mouse @stats 8 88 rup
+396 mouse @stats 60 88 move
+396 mouse @stats 60 88 lup
+396 mouse @stats 60 88 rup
+396 mouse @stats 140 88 move
+396 mouse @stats 140 88 lup
+396 mouse @stats 140 88 rup
+396 mouse @stats 152 88 move
+396 mouse @stats 152 88 lup
+396 mouse @stats 152 88 rup
+396 mouse @stats 212 88 move
+396 mouse @stats 212 88 lup
+396 mouse @stats 212 88 rup
+396 mouse @stats 8 116 move
+396 mouse @stats 8 116 lup
+396 mouse @stats 8 116 rup
+396 mouse @stats 60 116 move
+396 mouse @stats 60 116 lup
+396 mouse @stats 60 116 rup
+396 mouse @stats 140 116 move
+396 mouse @stats 140 116 lup
+396 mouse @stats 140 116 rup
+396 mouse @stats 152 116 move
+396 mouse @stats 152 116 lup
+396 mouse @stats 152 116 rup
+396 mouse @stats 212 116 move
+396 mouse @stats 212 116 lup
+396 mouse @stats 212 116 rup
+396 mouse @stats 8 144 move
+396 mouse @stats 8 144 lup
+396 mouse @stats 8 144 rup
+396 mouse @stats 60 144 move
+396 mouse @stats 60 144 lup
+396 mouse @stats 60 144 rup
+396 mouse @stats 140 144 move
+396 mouse @stats 140 144 lup
+396 mouse @stats 140 144 rup
+396 mouse @stats 152 144 move
+396 mouse @stats 152 144 lup
+396 mouse @stats 152 144 rup
+396 mouse @stats 212 144 move
+396 mouse @stats 212 144 lup
+396 mouse @stats 212 144 rup
+396 mouse @stats 8 172 move
+396 mouse @stats 8 172 lup
+396 mouse @stats 8 172 rup
+396 mouse @stats 60 172 move
+396 mouse @stats 60 172 lup
+396 mouse @stats 60 172 rup
+396 mouse @stats 140 172 move
+396 mouse @stats 140 172 lup
+396 mouse @stats 140 172 rup
+396 mouse @stats 152 172 move
+396 mouse @stats 152 172 lup
+396 mouse @stats 152 172 rup
+396 mouse @stats 212 172 move
+396 mouse @stats 212 172 lup
+396 mouse @stats 212 172 rup
+396 mouse @stats 8 200 move
+396 mouse @stats 8 200 lup
+396 mouse @stats 8 200 rup
+396 mouse @stats 60 200 move
+396 mouse @stats 60 200 lup
+396 mouse @stats 60 200 rup
+396 mouse @stats 140 200 move
+396 mouse @stats 140 200 lup
+396 mouse @stats 140 200 rup
+396 mouse @stats 152 200 move
+396 mouse @stats 152 200 lup
+396 mouse @stats 152 200 rup
+396 mouse @stats 212 200 move
+396 mouse @stats 212 200 lup
+396 mouse @stats 212 200 rup
+396 mouse @stats 8 228 move
+396 mouse @stats 8 228 lup
+396 mouse @stats 8 228 rup
+396 mouse @stats 60 228 move
+396 mouse @stats 60 228 lup
+396 mouse @stats 60 228 rup
+396 mouse @stats 140 228 move
+396 mouse @stats 140 228 lup
+396 mouse @stats 140 228 rup
+396 mouse @stats 152 228 move
+396 mouse @stats 152 228 lup
+396 mouse @stats 152 228 rup
+396 mouse @stats 212 228 move
+396 mouse @stats 212 228 lup
+396 mouse @stats 212 228 rup
+396 mouse @stats 8 256 move
+396 mouse @stats 8 256 lup
+396 mouse @stats 8 256 rup
+396 mouse @stats 60 256 move
+396 mouse @stats 60 256 lup
+396 mouse @stats 60 256 rup
+396 mouse @stats 140 256 move
+396 mouse @stats 140 256 lup
+396 mouse @stats 140 256 rup
+396 mouse @stats 152 256 move
+396 mouse @stats 152 256 lup
+396 mouse @stats 152 256 rup
+396 mouse @stats 212 256 move
+396 mouse @stats 212 256 lup
+396 mouse @stats 212 256 rup
+396 mouse @stats 8 284 move
+396 mouse @stats 8 284 lup
+396 mouse @stats 8 284 rup
+396 mouse @stats 60 284 move
+396 mouse @stats 60 284 lup
+396 mouse @stats 60 284 rup
+396 mouse @stats 140 284 move
+396 mouse @stats 140 284 lup
+396 mouse @stats 140 284 rup
+396 mouse @stats 152 284 move
+396 mouse @stats 152 284 lup
+396 mouse @stats 152 284 rup
+396 mouse @stats 212 284 move
+396 mouse @stats 212 284 lup
+396 mouse @stats 212 284 rup
+396 mouse @stats 8 312 move
+396 mouse @stats 8 312 lup
+396 mouse @stats 8 312 rup
+396 mouse @stats 60 312 move
+396 mouse @stats 60 312 lup
+396 mouse @stats 60 312 rup
+396 mouse @stats 140 312 move
+396 mouse @stats 140 312 lup
+396 mouse @stats 140 312 rup
+396 mouse @stats 152 312 move
+396 mouse @stats 152 312 lup
+396 mouse @stats 152 312 rup
+396 mouse @stats 212 312 move
+396 mouse @stats 212 312 lup
+396 mouse @stats 212 312 rup
+396 release 16
+397 hold 17
+397 mouse @stats 8 4 move
+397 mouse @stats 8 4 lup
+397 mouse @stats 8 4 rup
+397 mouse @stats 60 4 move
+397 mouse @stats 60 4 lup
+397 mouse @stats 60 4 rup
+397 mouse @stats 140 4 move
+397 mouse @stats 140 4 lup
+397 mouse @stats 140 4 rup
+397 mouse @stats 152 4 move
+397 mouse @stats 152 4 lup
+397 mouse @stats 152 4 rup
+397 mouse @stats 212 4 move
+397 mouse @stats 212 4 lup
+397 mouse @stats 212 4 rup
+397 mouse @stats 8 32 move
+397 mouse @stats 8 32 lup
+397 mouse @stats 8 32 rup
+397 mouse @stats 60 32 move
+397 mouse @stats 60 32 lup
+397 mouse @stats 60 32 rup
+397 mouse @stats 140 32 move
+397 mouse @stats 140 32 lup
+397 mouse @stats 140 32 rup
+397 mouse @stats 152 32 move
+397 mouse @stats 152 32 lup
+397 mouse @stats 152 32 rup
+397 mouse @stats 212 32 move
+397 mouse @stats 212 32 lup
+397 mouse @stats 212 32 rup
+397 mouse @stats 8 60 move
+397 mouse @stats 8 60 lup
+397 mouse @stats 8 60 rup
+397 mouse @stats 60 60 move
+397 mouse @stats 60 60 lup
+397 mouse @stats 60 60 rup
+397 mouse @stats 140 60 move
+397 mouse @stats 140 60 lup
+397 mouse @stats 140 60 rup
+397 mouse @stats 152 60 move
+397 mouse @stats 152 60 lup
+397 mouse @stats 152 60 rup
+397 mouse @stats 212 60 move
+397 mouse @stats 212 60 lup
+397 mouse @stats 212 60 rup
+397 mouse @stats 8 88 move
+397 mouse @stats 8 88 lup
+397 mouse @stats 8 88 rup
+397 mouse @stats 60 88 move
+397 mouse @stats 60 88 lup
+397 mouse @stats 60 88 rup
+397 mouse @stats 140 88 move
+397 mouse @stats 140 88 lup
+397 mouse @stats 140 88 rup
+397 mouse @stats 152 88 move
+397 mouse @stats 152 88 lup
+397 mouse @stats 152 88 rup
+397 mouse @stats 212 88 move
+397 mouse @stats 212 88 lup
+397 mouse @stats 212 88 rup
+397 mouse @stats 8 116 move
+397 mouse @stats 8 116 lup
+397 mouse @stats 8 116 rup
+397 mouse @stats 60 116 move
+397 mouse @stats 60 116 lup
+397 mouse @stats 60 116 rup
+397 mouse @stats 140 116 move
+397 mouse @stats 140 116 lup
+397 mouse @stats 140 116 rup
+397 mouse @stats 152 116 move
+397 mouse @stats 152 116 lup
+397 mouse @stats 152 116 rup
+397 mouse @stats 212 116 move
+397 mouse @stats 212 116 lup
+397 mouse @stats 212 116 rup
+397 mouse @stats 8 144 move
+397 mouse @stats 8 144 lup
+397 mouse @stats 8 144 rup
+397 mouse @stats 60 144 move
+397 mouse @stats 60 144 lup
+397 mouse @stats 60 144 rup
+397 mouse @stats 140 144 move
+397 mouse @stats 140 144 lup
+397 mouse @stats 140 144 rup
+397 mouse @stats 152 144 move
+397 mouse @stats 152 144 lup
+397 mouse @stats 152 144 rup
+397 mouse @stats 212 144 move
+397 mouse @stats 212 144 lup
+397 mouse @stats 212 144 rup
+397 mouse @stats 8 172 move
+397 mouse @stats 8 172 lup
+397 mouse @stats 8 172 rup
+397 mouse @stats 60 172 move
+397 mouse @stats 60 172 lup
+397 mouse @stats 60 172 rup
+397 mouse @stats 140 172 move
+397 mouse @stats 140 172 lup
+397 mouse @stats 140 172 rup
+397 mouse @stats 152 172 move
+397 mouse @stats 152 172 lup
+397 mouse @stats 152 172 rup
+397 mouse @stats 212 172 move
+397 mouse @stats 212 172 lup
+397 mouse @stats 212 172 rup
+397 mouse @stats 8 200 move
+397 mouse @stats 8 200 lup
+397 mouse @stats 8 200 rup
+397 mouse @stats 60 200 move
+397 mouse @stats 60 200 lup
+397 mouse @stats 60 200 rup
+397 mouse @stats 140 200 move
+397 mouse @stats 140 200 lup
+397 mouse @stats 140 200 rup
+397 mouse @stats 152 200 move
+397 mouse @stats 152 200 lup
+397 mouse @stats 152 200 rup
+397 mouse @stats 212 200 move
+397 mouse @stats 212 200 lup
+397 mouse @stats 212 200 rup
+397 mouse @stats 8 228 move
+397 mouse @stats 8 228 lup
+397 mouse @stats 8 228 rup
+397 mouse @stats 60 228 move
+397 mouse @stats 60 228 lup
+397 mouse @stats 60 228 rup
+397 mouse @stats 140 228 move
+397 mouse @stats 140 228 lup
+397 mouse @stats 140 228 rup
+397 mouse @stats 152 228 move
+397 mouse @stats 152 228 lup
+397 mouse @stats 152 228 rup
+397 mouse @stats 212 228 move
+397 mouse @stats 212 228 lup
+397 mouse @stats 212 228 rup
+397 mouse @stats 8 256 move
+397 mouse @stats 8 256 lup
+397 mouse @stats 8 256 rup
+397 mouse @stats 60 256 move
+397 mouse @stats 60 256 lup
+397 mouse @stats 60 256 rup
+397 mouse @stats 140 256 move
+397 mouse @stats 140 256 lup
+397 mouse @stats 140 256 rup
+397 mouse @stats 152 256 move
+397 mouse @stats 152 256 lup
+397 mouse @stats 152 256 rup
+397 mouse @stats 212 256 move
+397 mouse @stats 212 256 lup
+397 mouse @stats 212 256 rup
+397 mouse @stats 8 284 move
+397 mouse @stats 8 284 lup
+397 mouse @stats 8 284 rup
+397 mouse @stats 60 284 move
+397 mouse @stats 60 284 lup
+397 mouse @stats 60 284 rup
+397 mouse @stats 140 284 move
+397 mouse @stats 140 284 lup
+397 mouse @stats 140 284 rup
+397 mouse @stats 152 284 move
+397 mouse @stats 152 284 lup
+397 mouse @stats 152 284 rup
+397 mouse @stats 212 284 move
+397 mouse @stats 212 284 lup
+397 mouse @stats 212 284 rup
+397 mouse @stats 8 312 move
+397 mouse @stats 8 312 lup
+397 mouse @stats 8 312 rup
+397 mouse @stats 60 312 move
+397 mouse @stats 60 312 lup
+397 mouse @stats 60 312 rup
+397 mouse @stats 140 312 move
+397 mouse @stats 140 312 lup
+397 mouse @stats 140 312 rup
+397 mouse @stats 152 312 move
+397 mouse @stats 152 312 lup
+397 mouse @stats 152 312 rup
+397 mouse @stats 212 312 move
+397 mouse @stats 212 312 lup
+397 mouse @stats 212 312 rup
+397 release 17
+# the button panel: a grid, then every button of the layouts
+397 mouse @buttons 4 4 move
+397 mouse @buttons 4 4 lup
+397 mouse @buttons 4 4 rup
+397 mouse @buttons 18 4 move
+397 mouse @buttons 18 4 lup
+397 mouse @buttons 18 4 rup
+397 mouse @buttons 32 4 move
+397 mouse @buttons 32 4 lup
+397 mouse @buttons 32 4 rup
+397 mouse @buttons 46 4 move
+397 mouse @buttons 46 4 lup
+397 mouse @buttons 46 4 rup
+397 mouse @buttons 60 4 move
+397 mouse @buttons 60 4 lup
+397 mouse @buttons 60 4 rup
+397 mouse @buttons 74 4 move
+397 mouse @buttons 74 4 lup
+397 mouse @buttons 74 4 rup
+397 mouse @buttons 88 4 move
+397 mouse @buttons 88 4 lup
+397 mouse @buttons 88 4 rup
+397 mouse @buttons 102 4 move
+397 mouse @buttons 102 4 lup
+397 mouse @buttons 102 4 rup
+397 mouse @buttons 116 4 move
+397 mouse @buttons 116 4 lup
+397 mouse @buttons 116 4 rup
+397 mouse @buttons 130 4 move
+397 mouse @buttons 130 4 lup
+397 mouse @buttons 130 4 rup
+397 mouse @buttons 144 4 move
+397 mouse @buttons 144 4 lup
+397 mouse @buttons 144 4 rup
+397 mouse @buttons 158 4 move
+397 mouse @buttons 158 4 lup
+397 mouse @buttons 158 4 rup
+397 mouse @buttons 172 4 move
+397 mouse @buttons 172 4 lup
+397 mouse @buttons 172 4 rup
+397 mouse @buttons 186 4 move
+397 mouse @buttons 186 4 lup
+397 mouse @buttons 186 4 rup
+397 mouse @buttons 4 16 move
+397 mouse @buttons 4 16 lup
+397 mouse @buttons 4 16 rup
+397 mouse @buttons 18 16 move
+397 mouse @buttons 18 16 lup
+397 mouse @buttons 18 16 rup
+397 mouse @buttons 32 16 move
+397 mouse @buttons 32 16 lup
+397 mouse @buttons 32 16 rup
+397 mouse @buttons 46 16 move
+397 mouse @buttons 46 16 lup
+397 mouse @buttons 46 16 rup
+397 mouse @buttons 60 16 move
+397 mouse @buttons 60 16 lup
+397 mouse @buttons 60 16 rup
+397 mouse @buttons 74 16 move
+397 mouse @buttons 74 16 lup
+397 mouse @buttons 74 16 rup
+397 mouse @buttons 88 16 move
+397 mouse @buttons 88 16 lup
+397 mouse @buttons 88 16 rup
+397 mouse @buttons 102 16 move
+397 mouse @buttons 102 16 lup
+397 mouse @buttons 102 16 rup
+397 mouse @buttons 116 16 move
+397 mouse @buttons 116 16 lup
+397 mouse @buttons 116 16 rup
+397 mouse @buttons 130 16 move
+397 mouse @buttons 130 16 lup
+397 mouse @buttons 130 16 rup
+397 mouse @buttons 144 16 move
+397 mouse @buttons 144 16 lup
+397 mouse @buttons 144 16 rup
+397 mouse @buttons 158 16 move
+397 mouse @buttons 158 16 lup
+397 mouse @buttons 158 16 rup
+397 mouse @buttons 172 16 move
+397 mouse @buttons 172 16 lup
+397 mouse @buttons 172 16 rup
+397 mouse @buttons 186 16 move
+397 mouse @buttons 186 16 lup
+397 mouse @buttons 186 16 rup
+397 mouse @buttons 4 28 move
+397 mouse @buttons 4 28 lup
+397 mouse @buttons 4 28 rup
+397 mouse @buttons 18 28 move
+397 mouse @buttons 18 28 lup
+397 mouse @buttons 18 28 rup
+397 mouse @buttons 32 28 move
+397 mouse @buttons 32 28 lup
+397 mouse @buttons 32 28 rup
+397 mouse @buttons 46 28 move
+397 mouse @buttons 46 28 lup
+397 mouse @buttons 46 28 rup
+397 mouse @buttons 60 28 move
+397 mouse @buttons 60 28 lup
+397 mouse @buttons 60 28 rup
+397 mouse @buttons 74 28 move
+397 mouse @buttons 74 28 lup
+397 mouse @buttons 74 28 rup
+397 mouse @buttons 88 28 move
+397 mouse @buttons 88 28 lup
+397 mouse @buttons 88 28 rup
+397 mouse @buttons 102 28 move
+397 mouse @buttons 102 28 lup
+397 mouse @buttons 102 28 rup
+397 mouse @buttons 116 28 move
+397 mouse @buttons 116 28 lup
+397 mouse @buttons 116 28 rup
+397 mouse @buttons 130 28 move
+397 mouse @buttons 130 28 lup
+397 mouse @buttons 130 28 rup
+397 mouse @buttons 144 28 move
+397 mouse @buttons 144 28 lup
+397 mouse @buttons 144 28 rup
+397 mouse @buttons 158 28 move
+397 mouse @buttons 158 28 lup
+397 mouse @buttons 158 28 rup
+397 mouse @buttons 172 28 move
+397 mouse @buttons 172 28 lup
+397 mouse @buttons 172 28 rup
+397 mouse @buttons 186 28 move
+397 mouse @buttons 186 28 lup
+397 mouse @buttons 186 28 rup
+397 mouse @buttons 4 40 move
+397 mouse @buttons 4 40 lup
+397 mouse @buttons 4 40 rup
+397 mouse @buttons 18 40 move
+397 mouse @buttons 18 40 lup
+397 mouse @buttons 18 40 rup
+397 mouse @buttons 32 40 move
+397 mouse @buttons 32 40 lup
+397 mouse @buttons 32 40 rup
+397 mouse @buttons 46 40 move
+397 mouse @buttons 46 40 lup
+397 mouse @buttons 46 40 rup
+397 mouse @buttons 60 40 move
+397 mouse @buttons 60 40 lup
+397 mouse @buttons 60 40 rup
+397 mouse @buttons 74 40 move
+397 mouse @buttons 74 40 lup
+397 mouse @buttons 74 40 rup
+397 mouse @buttons 88 40 move
+397 mouse @buttons 88 40 lup
+397 mouse @buttons 88 40 rup
+397 mouse @buttons 102 40 move
+397 mouse @buttons 102 40 lup
+397 mouse @buttons 102 40 rup
+397 mouse @buttons 116 40 move
+397 mouse @buttons 116 40 lup
+397 mouse @buttons 116 40 rup
+397 mouse @buttons 130 40 move
+397 mouse @buttons 130 40 lup
+397 mouse @buttons 130 40 rup
+397 mouse @buttons 144 40 move
+397 mouse @buttons 144 40 lup
+397 mouse @buttons 144 40 rup
+397 mouse @buttons 158 40 move
+397 mouse @buttons 158 40 lup
+397 mouse @buttons 158 40 rup
+397 mouse @buttons 172 40 move
+397 mouse @buttons 172 40 lup
+397 mouse @buttons 172 40 rup
+397 mouse @buttons 186 40 move
+397 mouse @buttons 186 40 lup
+397 mouse @buttons 186 40 rup
+397 mouse @buttons 4 52 move
+397 mouse @buttons 4 52 lup
+397 mouse @buttons 4 52 rup
+397 mouse @buttons 18 52 move
+397 mouse @buttons 18 52 lup
+397 mouse @buttons 18 52 rup
+397 mouse @buttons 32 52 move
+397 mouse @buttons 32 52 lup
+397 mouse @buttons 32 52 rup
+397 mouse @buttons 46 52 move
+397 mouse @buttons 46 52 lup
+397 mouse @buttons 46 52 rup
+397 mouse @buttons 60 52 move
+397 mouse @buttons 60 52 lup
+397 mouse @buttons 60 52 rup
+397 mouse @buttons 74 52 move
+397 mouse @buttons 74 52 lup
+397 mouse @buttons 74 52 rup
+397 mouse @buttons 88 52 move
+397 mouse @buttons 88 52 lup
+397 mouse @buttons 88 52 rup
+397 mouse @buttons 102 52 move
+397 mouse @buttons 102 52 lup
+397 mouse @buttons 102 52 rup
+397 mouse @buttons 116 52 move
+397 mouse @buttons 116 52 lup
+397 mouse @buttons 116 52 rup
+397 mouse @buttons 130 52 move
+397 mouse @buttons 130 52 lup
+397 mouse @buttons 130 52 rup
+397 mouse @buttons 144 52 move
+397 mouse @buttons 144 52 lup
+397 mouse @buttons 144 52 rup
+397 mouse @buttons 158 52 move
+397 mouse @buttons 158 52 lup
+397 mouse @buttons 158 52 rup
+397 mouse @buttons 172 52 move
+397 mouse @buttons 172 52 lup
+397 mouse @buttons 172 52 rup
+397 mouse @buttons 186 52 move
+397 mouse @buttons 186 52 lup
+397 mouse @buttons 186 52 rup
+397 mouse @buttons 4 64 move
+397 mouse @buttons 4 64 lup
+397 mouse @buttons 4 64 rup
+397 mouse @buttons 18 64 move
+397 mouse @buttons 18 64 lup
+397 mouse @buttons 18 64 rup
+397 mouse @buttons 32 64 move
+397 mouse @buttons 32 64 lup
+397 mouse @buttons 32 64 rup
+397 mouse @buttons 46 64 move
+397 mouse @buttons 46 64 lup
+397 mouse @buttons 46 64 rup
+397 mouse @buttons 60 64 move
+397 mouse @buttons 60 64 lup
+397 mouse @buttons 60 64 rup
+397 mouse @buttons 74 64 move
+397 mouse @buttons 74 64 lup
+397 mouse @buttons 74 64 rup
+397 mouse @buttons 88 64 move
+397 mouse @buttons 88 64 lup
+397 mouse @buttons 88 64 rup
+397 mouse @buttons 102 64 move
+397 mouse @buttons 102 64 lup
+397 mouse @buttons 102 64 rup
+397 mouse @buttons 116 64 move
+397 mouse @buttons 116 64 lup
+397 mouse @buttons 116 64 rup
+397 mouse @buttons 130 64 move
+397 mouse @buttons 130 64 lup
+397 mouse @buttons 130 64 rup
+397 mouse @buttons 144 64 move
+397 mouse @buttons 144 64 lup
+397 mouse @buttons 144 64 rup
+397 mouse @buttons 158 64 move
+397 mouse @buttons 158 64 lup
+397 mouse @buttons 158 64 rup
+397 mouse @buttons 172 64 move
+397 mouse @buttons 172 64 lup
+397 mouse @buttons 172 64 rup
+397 mouse @buttons 186 64 move
+397 mouse @buttons 186 64 lup
+397 mouse @buttons 186 64 rup
+397 mouse @buttons 4 76 move
+397 mouse @buttons 4 76 lup
+397 mouse @buttons 4 76 rup
+397 mouse @buttons 18 76 move
+397 mouse @buttons 18 76 lup
+397 mouse @buttons 18 76 rup
+397 mouse @buttons 32 76 move
+397 mouse @buttons 32 76 lup
+397 mouse @buttons 32 76 rup
+397 mouse @buttons 46 76 move
+397 mouse @buttons 46 76 lup
+397 mouse @buttons 46 76 rup
+397 mouse @buttons 60 76 move
+397 mouse @buttons 60 76 lup
+397 mouse @buttons 60 76 rup
+397 mouse @buttons 74 76 move
+397 mouse @buttons 74 76 lup
+397 mouse @buttons 74 76 rup
+397 mouse @buttons 88 76 move
+397 mouse @buttons 88 76 lup
+397 mouse @buttons 88 76 rup
+397 mouse @buttons 102 76 move
+397 mouse @buttons 102 76 lup
+397 mouse @buttons 102 76 rup
+397 mouse @buttons 116 76 move
+397 mouse @buttons 116 76 lup
+397 mouse @buttons 116 76 rup
+397 mouse @buttons 130 76 move
+397 mouse @buttons 130 76 lup
+397 mouse @buttons 130 76 rup
+397 mouse @buttons 144 76 move
+397 mouse @buttons 144 76 lup
+397 mouse @buttons 144 76 rup
+397 mouse @buttons 158 76 move
+397 mouse @buttons 158 76 lup
+397 mouse @buttons 158 76 rup
+397 mouse @buttons 172 76 move
+397 mouse @buttons 172 76 lup
+397 mouse @buttons 172 76 rup
+397 mouse @buttons 186 76 move
+397 mouse @buttons 186 76 lup
+397 mouse @buttons 186 76 rup
+397 mouse @buttons 4 88 move
+397 mouse @buttons 4 88 lup
+397 mouse @buttons 4 88 rup
+397 mouse @buttons 18 88 move
+397 mouse @buttons 18 88 lup
+397 mouse @buttons 18 88 rup
+397 mouse @buttons 32 88 move
+397 mouse @buttons 32 88 lup
+397 mouse @buttons 32 88 rup
+397 mouse @buttons 46 88 move
+397 mouse @buttons 46 88 lup
+397 mouse @buttons 46 88 rup
+397 mouse @buttons 60 88 move
+397 mouse @buttons 60 88 lup
+397 mouse @buttons 60 88 rup
+397 mouse @buttons 74 88 move
+397 mouse @buttons 74 88 lup
+397 mouse @buttons 74 88 rup
+397 mouse @buttons 88 88 move
+397 mouse @buttons 88 88 lup
+397 mouse @buttons 88 88 rup
+397 mouse @buttons 102 88 move
+397 mouse @buttons 102 88 lup
+397 mouse @buttons 102 88 rup
+397 mouse @buttons 116 88 move
+397 mouse @buttons 116 88 lup
+397 mouse @buttons 116 88 rup
+397 mouse @buttons 130 88 move
+397 mouse @buttons 130 88 lup
+397 mouse @buttons 130 88 rup
+397 mouse @buttons 144 88 move
+397 mouse @buttons 144 88 lup
+397 mouse @buttons 144 88 rup
+397 mouse @buttons 158 88 move
+397 mouse @buttons 158 88 lup
+397 mouse @buttons 158 88 rup
+397 mouse @buttons 172 88 move
+397 mouse @buttons 172 88 lup
+397 mouse @buttons 172 88 rup
+397 mouse @buttons 186 88 move
+397 mouse @buttons 186 88 lup
+397 mouse @buttons 186 88 rup
+397 mouse @buttons 4 100 move
+397 mouse @buttons 4 100 lup
+397 mouse @buttons 4 100 rup
+397 mouse @buttons 18 100 move
+397 mouse @buttons 18 100 lup
+397 mouse @buttons 18 100 rup
+397 mouse @buttons 32 100 move
+397 mouse @buttons 32 100 lup
+397 mouse @buttons 32 100 rup
+397 mouse @buttons 46 100 move
+397 mouse @buttons 46 100 lup
+397 mouse @buttons 46 100 rup
+397 mouse @buttons 60 100 move
+397 mouse @buttons 60 100 lup
+397 mouse @buttons 60 100 rup
+397 mouse @buttons 74 100 move
+397 mouse @buttons 74 100 lup
+397 mouse @buttons 74 100 rup
+397 mouse @buttons 88 100 move
+397 mouse @buttons 88 100 lup
+397 mouse @buttons 88 100 rup
+397 mouse @buttons 102 100 move
+397 mouse @buttons 102 100 lup
+397 mouse @buttons 102 100 rup
+397 mouse @buttons 116 100 move
+397 mouse @buttons 116 100 lup
+397 mouse @buttons 116 100 rup
+397 mouse @buttons 130 100 move
+397 mouse @buttons 130 100 lup
+397 mouse @buttons 130 100 rup
+397 mouse @buttons 144 100 move
+397 mouse @buttons 144 100 lup
+397 mouse @buttons 144 100 rup
+397 mouse @buttons 158 100 move
+397 mouse @buttons 158 100 lup
+397 mouse @buttons 158 100 rup
+397 mouse @buttons 172 100 move
+397 mouse @buttons 172 100 lup
+397 mouse @buttons 172 100 rup
+397 mouse @buttons 186 100 move
+397 mouse @buttons 186 100 lup
+397 mouse @buttons 186 100 rup
+# the keys: chat line editing (Home, End, arrows, Delete, Backspace, history up and down,
+# Tab completion, page keys for the log), then the function keys alone (each toggle
+# pressed until it is back where it was; F12 leaves the game, so not here) and with Shift and Ctrl
+398 text /who and then
+398 key 36
+398 key 39
+398 key 39
+398 key 46
+398 key 35
+398 key 37
+398 key 37
+398 key 8
+398 key 36
+398 key 8
+398 key 38
+398 key 38
+398 key 40
+398 key 40
+398 key 9
+398 key 9
+398 key 35
+398 key 33
+398 key 33
+398 key 34
+398 key 34
+398 key 27
+398 text xyz
+398 key 13
+398 key 38
+398 text abc
+398 key 9
+398 key 112
+398 key 113
+398 key 114
+398 key 115
+398 key 115
+398 key 116
+398 key 116
+398 key 116
+398 key 117
+398 key 117
+398 key 118
+398 key 118
+398 key 120
+398 key 121
+398 key 121
+398 key 121
+398 key 121
+398 key 121
+398 key 122
+398 hold 16
+398 key 112
+398 key 113
+398 key 114
+398 key 115
+398 key 116
+398 key 117
+398 key 118
+398 key 119
+398 key 120
+398 key 121
+398 key 122
+398 release 16
+398 hold 17
+398 key 112
+398 key 113
+398 key 114
+398 key 115
+398 key 116
+398 key 117
+398 key 118
+398 key 119
+398 key 120
+398 key 121
+398 key 122
+398 release 17

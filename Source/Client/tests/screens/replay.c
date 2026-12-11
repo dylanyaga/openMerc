@@ -61,6 +61,7 @@
 #include "game/layout.h"
 
 extern char path[];
+extern int tile_x, tile_y;
 extern int do_exit, init_done, quit, so_status;
 extern int mx, my;
 
@@ -144,6 +145,28 @@ void __wrap_plat_set_cursor(int n)
     last_cursor = n;
     __real_plat_set_cursor(n);
 }
+
+/* ---- keys held by the script: "hold <vk>" / "release <vk>" (Shift 16, Ctrl 17,
+   Alt 18); the client asks plat_key_down(), the real keyboard is not read ---- */
+
+static unsigned char held[256];
+
+int __wrap_plat_key_down(int vk)
+{
+    return vk >= 0 && vk < 256 && held[vk];
+}
+
+/* ---- tiles poked by the script: "tile-set <flags hex> <ch_nr> <ch_status> <ch_sprite> <it_sprite>"
+   sets the tile the mouse is over (the last mouse line must have been over the world), "tile-restore"
+   puts every poked tile back; the picture and the click then see an item or a character there ---- */
+
+#define MAX_POKED 64
+
+static struct poked {
+    int index;
+    struct cmap saved;
+} poked[MAX_POKED];
+static int npoked;
 
 /* ---- input scripts (input.txt, setup-input.txt) ---- */
 
@@ -444,11 +467,35 @@ static int play_input(struct script *sc, int frame)
         } else if (!strcmp(what, "expect-tile")) {
             /* the last mouse position must be over a tile of the world
                (a click there moves; tile_x/tile_y come from mouse_mapbox) */
-            extern int tile_x, tile_y;
-
             if (tile_x < 0 || tile_y < 0) {
                 fprintf(stderr, "replay: frame %d: the mouse is over no tile of the world: %s", frame, sc->line);
                 exit(1);
+            }
+        } else if (!strcmp(what, "hold") && sscanf(sc->line + n, "%d", &vk) == 1) {
+            held[vk & 255] = 1;
+        } else if (!strcmp(what, "release") && sscanf(sc->line + n, "%d", &vk) == 1) {
+            held[vk & 255] = 0;
+        } else if (!strcmp(what, "tile-set")) {
+            unsigned int flags;
+            int nr, status, sprite, item;
+
+            if (sscanf(sc->line + n, "%x %d %d %d %d", &flags, &nr, &status, &sprite, &item) != 5 || tile_x < 0 ||
+                tile_y < 0 || npoked == MAX_POKED) {
+                fprintf(stderr, "replay: frame %d: bad tile-set (the mouse must be over a tile): %s", frame, sc->line);
+                exit(1);
+            }
+            poked[npoked].index = tile_x + tile_y * TILEX;
+            poked[npoked].saved = map[poked[npoked].index];
+            map[poked[npoked].index].flags |= flags;
+            map[poked[npoked].index].ch_nr = nr;
+            map[poked[npoked].index].ch_status = status;
+            map[poked[npoked].index].ch_sprite = sprite;
+            map[poked[npoked].index].it_sprite = item;
+            npoked++;
+        } else if (!strcmp(what, "tile-restore")) {
+            while (npoked > 0) {
+                npoked--;
+                map[poked[npoked].index] = poked[npoked].saved;
             }
         } else if (!strcmp(what, "wheel") && sscanf(sc->line + n, "%d", &vk) == 1) {
             game_mouse_wheel(vk);
@@ -664,6 +711,10 @@ int game_main(char *cmdline)
     fclose(fp);
     if (events_fp) {
         fclose(events_fp);
+    }
+    if (game_script.fp) { /* a line left after the last frame would silently test nothing */
+        fprintf(stderr, "replay: the input script has lines after the last frame (%d)\n", nr - 1);
+        return 1;
     }
     fprintf(stderr, "replay: %d frames, %d ticks, %zu of %zu bytes\n", nr, ticks, stream_pos, stream_len);
     return 0;

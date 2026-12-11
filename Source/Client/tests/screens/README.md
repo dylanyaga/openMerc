@@ -15,6 +15,7 @@ layout leaves the picture exactly as it was.
 | `input.txt` | Mouse and keyboard input played through the client's real handlers at given frames: it touches every click area of the interface (inventory and skill scrolling, equipment, money, option and user buttons, stats, the shop, the world, the chat line). Positions are relative to a panel (`@inv 16 20`) or to the player (`@world`), so one script drives every layout. It also injects server packets (a full backpack, equipment, spells, points, a look, a shop), and `expect-tile` lines fail the test unless the mouse is over a tile of the world there (a click there would move the character: the replay drops what the client sends, so no frame would show a lost click). |
 | `check.sh` | Runs the replay in a scratch folder (the login writes merc.dat there, never into the game folder) with SDL's dummy video driver and compares. `--twice` also proves two runs identical. |
 | `reference*.txt` | The recorded hashes, one file per layout. |
+| `events*.txt` | What the client did besides drawing, per layout: every 16-byte command it sent (frame -1 is the login), every sound (file, volume, pan) and every cursor change. |
 
 ## When it fails
 

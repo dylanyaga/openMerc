@@ -7,7 +7,9 @@
 # mouse and keyboard input of tests/screens/input.txt, in each layout: the
 # classic 800x600 interface (reference.txt) and the modern one at 1920x1080
 # and 1366x768 (reference-<size>.txt), and compares the hash of every frame
-# with the reference; --record writes the references instead (only for a
+# with the reference; the same run's events (what the client sends, which
+# sounds and cursors it uses: events*.txt) are compared the same way;
+# --record writes the references instead (only for a
 # deliberate change of the picture).
 # REPLAY_FRAMES=<dir> also keeps every 50th frame as a picture to look at.
 set -eu
@@ -28,11 +30,11 @@ BIN=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
 GAME=$(cd "$2" && pwd)
 LAYOUTS="classic 1920x1080 1366x768"
 
-run_once() {   # $1 = output file, $2 = layout
+run_once() {   # $1 = output file (events: $1.ev), $2 = layout
 	dir=$(mktemp -d "${TMPDIR:-/tmp}/screens.XXXXXX")
 	size=; [ "$2" = classic ] || size=$2
 	(cd "$dir" && SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy REPLAY_GAME="$GAME" REPLAY_SIZE="$size" \
-		REPLAY_CAPTURE="$HERE/capture.bin" REPLAY_INPUT="$HERE/input.txt" REPLAY_OUT="$1" "$BIN" > "$dir/replay.log" 2>&1) || {
+		REPLAY_CAPTURE="$HERE/capture.bin" REPLAY_INPUT="$HERE/input.txt" REPLAY_OUT="$1" REPLAY_EVENTS="$1.ev" "$BIN" > "$dir/replay.log" 2>&1) || {
 		echo "check-screens: replay failed:" >&2; cat "$dir/replay.log" >&2; rm -rf "$dir"; exit 1; }
 	rm -rf "$dir"
 }
@@ -44,18 +46,21 @@ for layout in $LAYOUTS; do
 	run_once "$out" "$layout"
 	if [ $TWICE = 1 ]; then
 		run_once "$out.2" "$layout"
-		cmp -s "$out" "$out.2" || { echo "check-screens: $layout: two runs differ (not deterministic)" >&2; exit 1; }
+		cmp -s "$out" "$out.2" && cmp -s "$out.ev" "$out.2.ev" || { echo "check-screens: $layout: two runs differ (not deterministic)" >&2; exit 1; }
 	fi
+	if [ "$layout" = classic ]; then EVREF=$HERE/events.txt; else EVREF=$HERE/events-$layout.txt; fi
 	if [ $MODE = record ]; then
 		cp "$out" "$REF"
-		echo "check-screens: $layout: recorded $(wc -l < "$REF") frames"
-	elif cmp -s "$out" "$REF"; then
-		echo "check-screens: $layout: OK ($(wc -l < "$REF") frames identical)"
+		cp "$out.ev" "$EVREF"
+		echo "check-screens: $layout: recorded $(wc -l < "$REF") frames, $(wc -l < "$EVREF") events"
+	elif cmp -s "$out" "$REF" && cmp -s "$out.ev" "$EVREF"; then
+		echo "check-screens: $layout: OK ($(wc -l < "$REF") frames, $(wc -l < "$EVREF") events identical)"
 	else
-		echo "check-screens: $layout: FAILED, frames differ from $(basename "$REF"):" >&2
+		echo "check-screens: $layout: FAILED, frames or events differ from $(basename "$REF") / $(basename "$EVREF"):" >&2
 		diff "$REF" "$out" | head -6 >&2
+		diff "$EVREF" "$out.ev" | head -6 >&2
 		status=1
 	fi
-	rm -f "$out" "$out.2"
+	rm -f "$out" "$out.2" "$out.ev" "$out.2.ev"
 done
 exit $status

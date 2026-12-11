@@ -21,6 +21,11 @@
  *   REPLAY_CAPTURE  the capture file
  *   REPLAY_SLOT     the player slot in it (default 1)
  *   REPLAY_OUT      where the hashes go
+ *   REPLAY_EVENTS   optional: what the client does besides drawing, one line
+ *                   per event: "<frame> send <16 bytes in hex>" (a command
+ *                   to the server; frame -1 is the login), "<frame> sound
+ *                   <file> <volume> <pan>", "<frame> cursor <n>" (only when
+ *                   it changes)
  *   REPLAY_INPUT    optional input script, played through the client's
  *                   real handlers before the frame it names (see input.txt)
  *   REPLAY_SIZE     optional WxH: the modern layout on a canvas of that size
@@ -100,6 +105,34 @@ static int load_capture(const char *file, int slot)
     return 0;
 }
 
+/* ---- what the client does besides drawing (REPLAY_EVENTS) ---- */
+
+static FILE *events_fp;
+static int current_frame = -1;
+static int last_cursor = -1;
+
+/* the sound and cursor calls are wrapped at link time (-Wl,--wrap=...): the
+   client's own code is untouched, the real functions still run */
+int __real_play_sound(char *file, int vol, int pan);
+void __real_plat_set_cursor(int n);
+
+int __wrap_play_sound(char *file, int vol, int pan)
+{
+    if (events_fp) {
+        fprintf(events_fp, "%d sound %s %d %d\n", current_frame, file, vol, pan);
+    }
+    return __real_play_sound(file, vol, pan);
+}
+
+void __wrap_plat_set_cursor(int n)
+{
+    if (events_fp && n != last_cursor) {
+        fprintf(events_fp, "%d cursor %d\n", current_frame, n);
+    }
+    last_cursor = n;
+    __real_plat_set_cursor(n);
+}
+
 /* ---- the network layer (platform.h) ---- */
 
 int plat_net_init(void)
@@ -130,7 +163,16 @@ int plat_net_connect(uint32_t addr, int port)
 
 int plat_net_send(const void *buf, int len)
 {
-    (void)buf;
+    if (events_fp) {
+        const unsigned char *p = buf;
+        int i;
+
+        fprintf(events_fp, "%d send", current_frame);
+        for (i = 0; i < len; i++) {
+            fprintf(events_fp, " %02x", p[i]);
+        }
+        fputc('\n', events_fp);
+    }
     return len;
 }
 
@@ -398,6 +440,10 @@ int game_main(char *cmdline)
         layout_modern(w, h);
     }
 
+    if (getenv("REPLAY_EVENTS") && !(events_fp = fopen(getenv("REPLAY_EVENTS"), "w"))) {
+        perror(getenv("REPLAY_EVENTS"));
+        return 1;
+    }
     so_connect(NULL);
 
     if (input && !(input_fp = fopen(input, "r"))) {
@@ -413,6 +459,7 @@ int game_main(char *cmdline)
     /* engine()'s frame: read, process a tick, draw; until the session ends
 	   (SV_EXIT) or the capture runs dry */
     for (nr = 0; !do_exit && idle < 2; nr++) {
+        current_frame = nr;
         game_loop();
         if (tick_do()) {
             init = 1;
@@ -430,6 +477,9 @@ int game_main(char *cmdline)
         }
     }
     fclose(fp);
+    if (events_fp) {
+        fclose(events_fp);
+    }
     fprintf(stderr, "replay: %d frames, %d ticks, %zu of %zu bytes\n", nr, ticks, stream_pos, stream_len);
     return 0;
 }

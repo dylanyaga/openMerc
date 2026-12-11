@@ -347,7 +347,7 @@ $(SCREENS_DIR)/main.o: src/app/main.c $(HEADERS)
 	$(CC) $(CFLAGS) -Dgame_main=client_game_main -c -o $@ $<
 
 $(SCREENS_DIR)/replay: tests/screens/replay.c $(SCREENS_DIR)/main.o $(SCREENS_OBJS) $(LIBPNG) $(LIBZ)
-	$(CC) $(CFLAGS) -o $@ tests/screens/replay.c $(SCREENS_DIR)/main.o $(SCREENS_OBJS) $(LIBPNG) $(LIBZ) $(LIBS)
+	$(CC) $(CFLAGS) -Wl,--wrap=play_sound,--wrap=plat_set_cursor -o $@ tests/screens/replay.c $(SCREENS_DIR)/main.o $(SCREENS_OBJS) $(LIBPNG) $(LIBZ) $(LIBS)
 else
 check-screens record-screens:
 	$(MAKE) PLATFORM=linux $@

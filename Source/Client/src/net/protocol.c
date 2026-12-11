@@ -104,7 +104,7 @@ void so_error(char *err)
 int so_login(unsigned char *buf)
 {
     unsigned int tmp, prio;
-    unsigned char obuf[16];
+    unsigned char obuf[16] = {0};
     char xbuf[128];
     extern int login_race;
     static int capcnt;
@@ -212,7 +212,7 @@ int so_login(unsigned char *buf)
 
 void so_connect(void *unused)
 {
-    unsigned char buf[16];
+    unsigned char buf[16] = {0};
     static int flag = 0;
     uint32_t haddr;
     int tmp;
@@ -1135,7 +1135,7 @@ int sv_cmd(unsigned char *buf)
 #pragma argused
 void so_perf_report(int ticksize, int skip, int idle)
 {
-    unsigned char buf[16];
+    unsigned char buf[16] = {0};
 
     buf[0] = CL_PERF_REPORT;
     put_u16(buf + 1, (unsigned short)0);

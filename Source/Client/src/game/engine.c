@@ -2586,7 +2586,7 @@ void engine_tick(void)
 void send_opt(void)
 {
     static int state = 0;
-    unsigned char buf[16];
+    unsigned char buf[16] = {0};
     int n;
 
     buf[0] = CL_CMD_SETUSER;

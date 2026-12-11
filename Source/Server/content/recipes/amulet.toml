@@ -1,0 +1,18 @@
+# recipes: amulet; rows [base, ingredient, result] or, refused, [base, ingredient, "what the user is told"]
+# (item template numbers; ingredient 0 = nothing in the hand; miss = told when no row fits)
+miss = "That doesn't fit.\u000A"
+font = 1
+mixes = [
+  [471, 472, 476], # Part of an Amulet (471) + Part of an Amulet (472) -> Part of an Amulet (476)
+  [471, 473, 474], # Part of an Amulet (471) + Part of an Amulet (473) -> Part of an Amulet (474)
+  [471, 475, 466], # Part of an Amulet (471) + Part of an Amulet (475) -> Amulet of the Sun
+  [472, 471, 476], # Part of an Amulet (472) + Part of an Amulet (471) -> Part of an Amulet (476)
+  [472, 473, 475], # Part of an Amulet (472) + Part of an Amulet (473) -> Part of an Amulet (475)
+  [472, 474, 466], # Part of an Amulet (472) + Part of an Amulet (474) -> Amulet of the Sun
+  [473, 471, 474], # Part of an Amulet (473) + Part of an Amulet (471) -> Part of an Amulet (474)
+  [473, 472, 475], # Part of an Amulet (473) + Part of an Amulet (472) -> Part of an Amulet (475)
+  [473, 476, 466], # Part of an Amulet (473) + Part of an Amulet (476) -> Amulet of the Sun
+  [474, 472, 466], # Part of an Amulet (474) + Part of an Amulet (472) -> Amulet of the Sun
+  [475, 471, 466], # Part of an Amulet (475) + Part of an Amulet (471) -> Amulet of the Sun
+  [476, 473, 466], # Part of an Amulet (476) + Part of an Amulet (473) -> Amulet of the Sun
+]

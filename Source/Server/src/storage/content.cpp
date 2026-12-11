@@ -9,6 +9,7 @@
 #include <cstring>
 #include <filesystem>
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -19,6 +20,7 @@
 #include "core/server.h"
 #include "app/app.h"
 #include "storage/storage.h"
+#include "game/recipes.h"
 
 namespace fs = std::filesystem;
 
@@ -27,7 +29,7 @@ namespace {
 const int CHUNK = 32;
 const int CHUNKS_X = MAPX / CHUNK, CHUNKS_Y = MAPY / CHUNK;
 const unsigned long long BUILT_FLAGS = 0xffffffffull; /* bits 0-31; 32+ are the effects' */
-const char *const SUBDIRS[] = {"char_templates", "item_templates", "items", "map"};
+const char *const SUBDIRS[] = {"char_templates", "item_templates", "items", "map", "recipes"};
 
 /* ---- records as TOML ---- */
 
@@ -362,13 +364,190 @@ struct Layers {
 
 const char *const LAYER_NAMES[] = {"sprite", "fsprite", "flags"};
 
+/* ---- the crafting recipes (game/recipes.h) as TOML ---- */
+
+const char *const SOULSTONE_FILE = "soulstone";
+
+/* an item template's name as plain text, trailing spaces dropped */
+std::string plain_name(int n)
+{
+    const struct item &x = ItemTemplate(n).rec();
+    std::string s;
+
+    for (size_t i = 0; i < sizeof(x.name) && x.name[i]; i++) {
+        unsigned char ch = (unsigned char)x.name[i];
+
+        s += ch < 0x20 || ch >= 0x7f ? '?' : (char)ch;
+    }
+    while (!s.empty() && s.back() == ' ') {
+        s.pop_back();
+    }
+    return s;
+}
+
+/* an item template's name, for a comment; with its number when another
+   template has the same name (the amulet parts) */
+std::string template_name(int n)
+{
+    if (n <= 0 || n >= MAXTITEM || ItemTemplate(n)->used == USE_EMPTY) {
+        return "(no template)";
+    }
+    std::string s = plain_name(n);
+
+    for (int o = 1; o < MAXTITEM; o++) {
+        if (o != n && ItemTemplate(o)->used != USE_EMPTY && plain_name(o) == s) {
+            return s + " (" + std::to_string(n) + ")";
+        }
+    }
+    return s;
+}
+
+std::string book_to_toml(const char *name, const RecipeBook &b)
+{
+    std::string t = std::string("# recipes: ") + name +
+                    "; rows [base, ingredient, result] or, refused, [base, ingredient, \"what the user is told\"]\n"
+                    "# (item template numbers; ingredient 0 = nothing in the hand; miss = told when no row fits)\n";
+    std::string mixes, refusals;
+
+    if (!b.miss.empty()) {
+        t += "miss = " + toml_quote((const unsigned char *)b.miss.data(), b.miss.size()) + "\n";
+    }
+    if (b.font) {
+        t += "font = " + std::to_string(b.font) + "\n";
+    }
+    for (const RecipeBook::Row &r : b.rows) {
+        std::string pair = "  [" + std::to_string(r.base) + ", " + std::to_string(r.ingredient) + ", ";
+        std::string who = template_name(r.base) + (r.ingredient ? " + " + template_name(r.ingredient) : "");
+
+        if (r.refusal.empty()) {
+            mixes += pair + std::to_string(r.result) + "], # " + who + " -> " + template_name(r.result) + "\n";
+        } else {
+            refusals +=
+                    pair + toml_quote((const unsigned char *)r.refusal.data(), r.refusal.size()) + "], # " + who + "\n";
+        }
+    }
+    if (!mixes.empty()) {
+        t += "mixes = [\n" + mixes + "]\n";
+    }
+    if (!refusals.empty()) {
+        t += "refusals = [\n" + refusals + "]\n";
+    }
+    return t;
+}
+
+std::string soulstone_to_toml(const std::set<int> &equipment)
+{
+    std::string t = "# what a soulstone puts its power into (item template numbers)\nequipment = [\n";
+
+    for (int n : equipment) {
+        t += "  " + std::to_string(n) + ", # " + template_name(n) + "\n";
+    }
+    return t + "]\n";
+}
+
+/* a template number in a recipe file: one of the templates being loaded */
+bool recipe_template(const TomlValue &v, bool zero_ok, const std::map<size_t, struct item> &temps, int &out,
+                     std::string &err)
+{
+    if (v.type != TomlValue::Type::integer || v.integer < 0 || v.integer >= MAXTITEM) {
+        err = "expected an item template number";
+        return false;
+    }
+    out = (int)v.integer;
+    if (out == 0 && zero_ok) {
+        return true;
+    }
+    if (!temps.count((size_t)out)) {
+        err = "item template " + std::to_string(out) + " is not in use";
+        return false;
+    }
+    return true;
+}
+
+bool book_from_toml(const TomlTable &t, RecipeBook &b, const std::map<size_t, struct item> &temps, std::string &err)
+{
+    for (const auto &kv : t) {
+        const std::string &key = kv.first;
+        const TomlValue &v = kv.second;
+
+        if (key == "miss" && v.type == TomlValue::Type::string) {
+            b.miss = v.string;
+        } else if (key == "font" && v.type == TomlValue::Type::integer && v.integer >= 0 && v.integer < 256) {
+            b.font = (int)v.integer;
+        } else if ((key == "mixes" || key == "refusals") && v.type == TomlValue::Type::array) {
+            bool refusal = key == "refusals";
+
+            for (const TomlValue &row : v.array) {
+                RecipeBook::Row r;
+
+                if (row.type != TomlValue::Type::array || row.array.size() != 3) {
+                    err = key + ": every row has three values";
+                    return false;
+                }
+                if (!recipe_template(row.array[0], false, temps, r.base, err) ||
+                    !recipe_template(row.array[1], true, temps, r.ingredient, err)) {
+                    err = key + ": " + err;
+                    return false;
+                }
+                if (refusal) {
+                    if (row.array[2].type != TomlValue::Type::string || row.array[2].string.empty()) {
+                        err = "refusals: the third value is what the user is told";
+                        return false;
+                    }
+                    r.refusal = row.array[2].string;
+                } else if (!recipe_template(row.array[2], false, temps, r.result, err)) {
+                    err = "mixes: " + err;
+                    return false;
+                }
+                if (b.find(r.base, r.ingredient)) {
+                    err = key + ": " + std::to_string(r.base) + " + " + std::to_string(r.ingredient) +
+                          " is there twice";
+                    return false;
+                }
+                b.rows.push_back(r);
+            }
+        } else {
+            err = "unknown key or wrong type: " + key + " (miss = text, font = number, mixes, refusals)";
+            return false;
+        }
+    }
+    std::sort(b.rows.begin(), b.rows.end(), [](const RecipeBook::Row &x, const RecipeBook::Row &y) {
+        return x.base != y.base ? x.base < y.base : x.ingredient < y.ingredient;
+    });
+    return true;
+}
+
+bool soulstone_from_toml(const TomlTable &t, std::set<int> &equipment, const std::map<size_t, struct item> &temps,
+                         std::string &err)
+{
+    for (const auto &kv : t) {
+        if (kv.first != "equipment" || kv.second.type != TomlValue::Type::array) {
+            err = "unknown key or wrong type: " + kv.first + " (equipment = [template numbers])";
+            return false;
+        }
+        for (const TomlValue &v : kv.second.array) {
+            int n;
+
+            if (!recipe_template(v, false, temps, n, err)) {
+                err = "equipment: " + err;
+                return false;
+            }
+            if (!equipment.insert(n).second) {
+                err = "equipment: " + std::to_string(n) + " is there twice";
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
 } // namespace
 
 int dump_content(const char *dir_arg, DumpCounts &n_out)
 {
     fs::path dir = dir_arg ? dir_arg : "content";
     std::error_code ec;
-    int counts[4] = {};
+    int counts[5] = {};
 
     if (!open_world()) {
         return 1;
@@ -456,12 +635,19 @@ int dump_content(const char *dir_arg, DumpCounts &n_out)
             counts[3]++;
         }
     }
+    for (auto &nb : game().recipes.books()) {
+        ok = ok && write_text(dir / "recipes" / (std::string(nb.name) + ".toml"), book_to_toml(nb.name, *nb.book));
+        counts[4]++;
+    }
+    ok = ok && write_text(dir / "recipes" / (std::string(SOULSTONE_FILE) + ".toml"),
+                          soulstone_to_toml(game().recipes.soulstone_equipment));
+    counts[4]++;
     storage().close();
     if (!ok) {
         fprintf(stderr, "merc-server: cannot write into %s\n", dir.c_str());
         return 1;
     }
-    n_out = {counts[0], counts[1], counts[2], counts[3]};
+    n_out = {counts[0], counts[1], counts[2], counts[3], counts[4]};
     return 0;
 }
 
@@ -569,6 +755,40 @@ int load_content(const char *dir_arg, LoadCounts &n_out)
         }
         chunks[kv.first] = std::move(l);
     }
+    /* the recipes: a file per book and soulstone.toml; a missing file is an
+       empty book */
+    Recipes recipes;
+    std::error_code ec;
+    for (const auto &e : fs::directory_iterator(dir / "recipes", ec)) {
+        std::string stem = e.path().stem().string();
+        RecipeBook *book = nullptr;
+        TomlTable t;
+
+        if (e.path().extension() != ".toml") {
+            continue;
+        }
+        for (auto &nb : recipes.books()) {
+            if (stem == nb.name) {
+                book = nb.book;
+            }
+        }
+        if (!parse(e.path(), t)) { /* err names the file */
+            fprintf(stderr, "merc-server: %s\n", err.c_str());
+            return 1;
+        }
+        err.clear();
+        if (!book && stem != SOULSTONE_FILE) {
+            err = "not a recipe file (potion, ring, polish, amulet, soulstone)";
+        } else if (book) {
+            book_from_toml(t, *book, itemps, err);
+        } else {
+            soulstone_from_toml(t, recipes.soulstone_equipment, itemps, err);
+        }
+        if (!err.empty()) {
+            fprintf(stderr, "merc-server: %s: %s\n", e.path().c_str(), err.c_str());
+            return 1;
+        }
+    }
 
     if (!open_world()) {
         return 1;
@@ -667,6 +887,17 @@ int load_content(const char *dir_arg, LoadCounts &n_out)
         game().world.map[to].it = (unsigned int)kv.first;
         i_changed++;
     }
-    n_out = {t_changed, t_deleted, m_changed, i_changed, i_removed};
+    /* the recipes: the files are the recipes */
+    int r_changed = 0;
+    {
+        auto now = game().recipes.books(), from = recipes.books();
+
+        for (size_t b = 0; b < now.size(); b++) {
+            r_changed += !(*now[b].book == *from[b].book);
+        }
+        r_changed += game().recipes.soulstone_equipment != recipes.soulstone_equipment;
+        game().recipes = std::move(recipes);
+    }
+    n_out = {t_changed, t_deleted, m_changed, i_changed, i_removed, r_changed};
     return 0; /* the world stays open */
 }

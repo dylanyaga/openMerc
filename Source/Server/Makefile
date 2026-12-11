@@ -85,12 +85,12 @@ SERVER_SRCS = src/app/serve.cpp src/app/game_log.cpp src/core/world.cpp src/game
 	src/app/admin_commands.cpp src/app/console.cpp src/storage/checkpoint.cpp src/app/attach.cpp \
 	src/app/lineedit.cpp src/net/connection.cpp src/net/packet_stats.cpp src/app/profiler.cpp src/game/motd.cpp src/net/netserver.cpp src/app/game_net.cpp src/app/game.cpp src/app/content_commands.cpp \
 	src/game/npc/brains/npc_brain.cpp src/game/npc/brains/unknown/unknown_brain.cpp src/game/npc/brains/base/brain_base.cpp src/game/npc/brains/base/generic/generic_brain.cpp src/game/npc/brains/base/scripted/scripted_brain.cpp src/game/npc/sights/npc_sight.cpp src/game/npc/sights/city_guard/city_guard_sight.cpp src/storage/storage.cpp \
-	src/storage/db/db.cpp src/storage/db/db_schema.cpp src/storage/db/record_db.cpp src/storage/db/globals_db.cpp \
+	src/storage/db/db.cpp src/storage/db/db_schema.cpp src/storage/db/record_db.cpp src/storage/db/globals_db.cpp src/storage/db/recipes_db.cpp \
 	src/storage/db/record_fields.cpp src/storage/db/map_db.cpp src/storage/db/world_db.cpp \
 	src/storage/snapshot.cpp src/storage/toml.cpp src/storage/content.cpp src/web/web.cpp \
 	src/web/web_api.cpp src/web/json.cpp src/web/admin/admin_users.cpp src/web/admin/admin_web.cpp \
 	src/web/admin/admin_editor.cpp src/web/admin/admin_labels.cpp src/game/items/item_pool.cpp \
-	src/game/ban_list.cpp src/game/name_filter.cpp
+	src/game/ban_list.cpp src/game/recipes.cpp src/game/name_filter.cpp
 # objects under .obj/src/ (.obj/web/ is the built site)
 SERVER_OBJS = $(SERVER_SRCS:%.cpp=$(OBJDIR)/%.o)
 

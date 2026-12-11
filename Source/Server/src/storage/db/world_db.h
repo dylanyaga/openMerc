@@ -3,7 +3,7 @@
  * (record_db.h) that together hold everything the .dat files held, in
  * the order they are loaded and saved:
  *   globals, bans, char_templates, item_templates, map_chunks, characters,
- *   items, effects.
+ *   items, effects, recipes.
  * SqliteStorage and import-dat use this list; a new kind of
  * state is one more entry (and a migration).
  */

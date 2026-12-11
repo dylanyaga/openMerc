@@ -24,6 +24,7 @@
 #include "game/path.h"
 #include "game/items/item_pool.h"
 #include "game/ban_list.h"
+#include "game/recipes.h"
 #include "game/name_filter.h"
 #include "game/npc/lab9.h"
 #include "game/visibility.h"
@@ -124,6 +125,7 @@ class Game {
     Pathfinder pathfinder;
     ItemPool item_pool;
     BanList bans;
+    Recipes recipes;
     NameFilter names;
     Riddles riddles;
     Visibility visibility;

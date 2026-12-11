@@ -1,0 +1,72 @@
+# what a soulstone puts its power into (item template numbers)
+equipment = [
+  27, # Bronze Dagger
+  28, # Steel Dagger
+  29, # Golden Dagger
+  30, # Crystal Dagger
+  31, # Bronze Sword
+  32, # Steel Sword
+  33, # Golden Sword
+  34, # Crystal Sword
+  35, # Bronze Two-Handed Sword
+  36, # Steel Two-Handed Sword
+  37, # Golden Two-Handed Sword
+  38, # Crystal Two-Handed Sword
+  39, # Cloth Helmet
+  40, # Cloth Cloak
+  41, # Cloth Boots
+  42, # Cloth Armor
+  43, # Cloth Leggings
+  44, # Cloth Sleeves
+  51, # Leather Helmet
+  52, # Leather Cloak
+  53, # Leather Armor
+  54, # Leather Leggings
+  55, # Leather Sleeves
+  56, # Leather Boots
+  57, # Bronze Helmet
+  58, # Bronze Cloak
+  59, # Bronze Armor (59)
+  60, # Bronze Leggings
+  61, # Bronze Sleeves
+  62, # Bronze Boots
+  63, # Steel Helmet
+  64, # Steel Cloak
+  65, # Steel Armor
+  66, # Steel Leggings
+  67, # Steel Sleeves
+  68, # Steel Boots
+  69, # Golden Helmet
+  70, # Golden Cloak
+  71, # Golden Armor
+  72, # Golden Leggings
+  73, # Golden Sleeves
+  74, # Golden Boots
+  75, # Crystal Helmet
+  76, # Crystal Armor
+  77, # Crystal Cloak
+  78, # Crystal Leggings
+  79, # Crystal Sleeves
+  80, # Crystal Boots
+  94, # Titanium Helmet
+  95, # Titanium Armor
+  96, # Titanium Cloak
+  97, # Titanium Leggings
+  98, # Titanium Sleeves
+  99, # Titanium Boots
+  116, # Bone Sword
+  125, # Titanium Two-Handed Sword
+  158, # Steel Axe
+  501, # Bronze Axe
+  502, # Golden Axe
+  503, # Burning Two-Handed Sword
+  523, # Titanium Dagger
+  524, # Titanium Sword
+  813, # Ice Two-Handed Sword
+  981, # Emerald Helmet
+  982, # Emerald Armor
+  983, # Emerald Cloak
+  984, # Emerald Leggings
+  985, # Emerald Sleeves
+  986, # Emerald Boots
+]

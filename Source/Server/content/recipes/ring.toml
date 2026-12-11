@@ -1,0 +1,30 @@
+# recipes: ring; rows [base, ingredient, result] or, refused, [base, ingredient, "what the user is told"]
+# (item template numbers; ingredient 0 = nothing in the hand; miss = told when no row fits)
+mixes = [
+  [337, 339, 362], # Golden Ring + Small Ruby -> Golden Small Ruby Ring
+  [337, 340, 363], # Golden Ring + Medium Ruby -> Golden Medium Ruby Ring
+  [337, 341, 364], # Golden Ring + Big Ruby -> Golden Big Ruby Ring
+  [337, 342, 365], # Golden Ring + Small Emerald -> Golden Small Emerald Ring
+  [337, 343, 366], # Golden Ring + Medium Emerald -> Golden Medium Emerald Ring
+  [337, 344, 367], # Golden Ring + Big Emerald -> Golden Big Emerald Ring
+  [337, 345, 368], # Golden Ring + Small Sapphire -> Golden Small Sapphire Ring
+  [337, 346, 369], # Golden Ring + Medium Sapphire -> Golden Medium Sapphire Ring
+  [337, 347, 370], # Golden Ring + Big Sapphire -> Golden Big Sapphire Ring
+  [337, 487, 490], # Golden Ring + Huge Ruby -> Golden Huge Ruby Ring
+  [337, 488, 491], # Golden Ring + Huge Emerald -> Golden Huge Emerald Ring
+  [337, 489, 492], # Golden Ring + Huge Sapphire -> Golden Huge Sapphire Ring
+  [338, 339, 348], # Silver Ring + Small Ruby -> Silver Small Ruby Ring
+  [338, 340, 349], # Silver Ring + Medium Ruby -> Silver Medium Ruby Ring
+  [338, 341, 350], # Silver Ring + Big Ruby -> Silver Big Ruby Ring
+  [338, 342, 351], # Silver Ring + Small Emerald -> Silver Small Emerald Ring
+  [338, 343, 352], # Silver Ring + Medium Emerald -> Silver Medium Emerald Ring
+  [338, 344, 353], # Silver Ring + Big Emerald -> Silver Big Emerald Ring
+  [338, 345, 354], # Silver Ring + Small Sapphire -> Silver Small Sapphire Ring
+  [338, 346, 355], # Silver Ring + Medium Sapphire -> Silver Medium Sapphire Ring
+  [338, 347, 356], # Silver Ring + Big Sapphire -> Silver Big Sapphire Ring
+]
+refusals = [
+  [338, 487, "This stone is too powerful for a silver ring.\u000A"], # Silver Ring + Huge Ruby
+  [338, 488, "This stone is too powerful for a silver ring.\u000A"], # Silver Ring + Huge Emerald
+  [338, 489, "This stone is too powerful for a silver ring.\u000A"], # Silver Ring + Huge Sapphire
+]

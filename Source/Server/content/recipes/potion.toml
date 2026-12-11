@@ -1,0 +1,122 @@
+# recipes: potion; rows [base, ingredient, result] or, refused, [base, ingredient, "what the user is told"]
+# (item template numbers; ingredient 0 = nothing in the hand; miss = told when no row fits)
+miss = "Sorry?\u000A"
+mixes = [
+  [100, 18, 101], # Flask + Red Flower (18) -> Healing Potion
+  [100, 46, 102], # Flask + Purple Flower (46) -> Mana Potion
+  [100, 140, 144], # Flask + Yellow Flower (140) -> Yellow Potion
+  [100, 141, 145], # Flask + Blue Flower (141) -> Blue Potion (145)
+  [100, 142, 143], # Flask + Green Flower (142) -> Green Potion (143)
+  [100, 197, 219], # Flask + Jungle Flower (197) -> Red and Green Potion
+  [100, 198, 220], # Flask + Jungle Flower (198) -> Blue and Green Potion
+  [100, 199, 218], # Flask + Jungle Flower (199) -> Yellow and Green Potion
+  [100, 294, 295], # Flask + Yellow Tulip (294) -> Yellow Tulip Potion
+  [143, 18, 146], # Green Potion (143) + Red Flower (18) -> Black Potion
+  [143, 46, 146], # Green Potion (143) + Purple Flower (46) -> Black Potion
+  [143, 140, 147], # Green Potion (143) + Yellow Flower (140) -> Orange Potion
+  [143, 141, 146], # Green Potion (143) + Blue Flower (141) -> Black Potion
+  [143, 142, 146], # Green Potion (143) + Green Flower (142) -> Black Potion
+  [143, 197, 146], # Green Potion (143) + Jungle Flower (197) -> Black Potion
+  [143, 198, 146], # Green Potion (143) + Jungle Flower (198) -> Black Potion
+  [143, 199, 146], # Green Potion (143) + Jungle Flower (199) -> Black Potion
+  [143, 294, 146], # Green Potion (143) + Yellow Tulip (294) -> Black Potion
+  [144, 18, 146], # Yellow Potion + Red Flower (18) -> Black Potion
+  [144, 46, 146], # Yellow Potion + Purple Flower (46) -> Black Potion
+  [144, 140, 146], # Yellow Potion + Yellow Flower (140) -> Black Potion
+  [144, 141, 146], # Yellow Potion + Blue Flower (141) -> Black Potion
+  [144, 142, 147], # Yellow Potion + Green Flower (142) -> Orange Potion
+  [144, 197, 146], # Yellow Potion + Jungle Flower (197) -> Black Potion
+  [144, 198, 146], # Yellow Potion + Jungle Flower (198) -> Black Potion
+  [144, 199, 146], # Yellow Potion + Jungle Flower (199) -> Black Potion
+  [144, 294, 146], # Yellow Potion + Yellow Tulip (294) -> Black Potion
+  [145, 18, 146], # Blue Potion (145) + Red Flower (18) -> Black Potion
+  [145, 46, 146], # Blue Potion (145) + Purple Flower (46) -> Black Potion
+  [145, 140, 146], # Blue Potion (145) + Yellow Flower (140) -> Black Potion
+  [145, 141, 146], # Blue Potion (145) + Blue Flower (141) -> Black Potion
+  [145, 142, 146], # Blue Potion (145) + Green Flower (142) -> Black Potion
+  [145, 197, 146], # Blue Potion (145) + Jungle Flower (197) -> Black Potion
+  [145, 198, 146], # Blue Potion (145) + Jungle Flower (198) -> Black Potion
+  [145, 199, 146], # Blue Potion (145) + Jungle Flower (199) -> Black Potion
+  [145, 294, 146], # Blue Potion (145) + Yellow Tulip (294) -> Black Potion
+  [146, 18, 146], # Black Potion + Red Flower (18) -> Black Potion
+  [146, 46, 146], # Black Potion + Purple Flower (46) -> Black Potion
+  [146, 140, 146], # Black Potion + Yellow Flower (140) -> Black Potion
+  [146, 141, 146], # Black Potion + Blue Flower (141) -> Black Potion
+  [146, 142, 146], # Black Potion + Green Flower (142) -> Black Potion
+  [146, 197, 146], # Black Potion + Jungle Flower (197) -> Black Potion
+  [146, 198, 146], # Black Potion + Jungle Flower (198) -> Black Potion
+  [146, 199, 146], # Black Potion + Jungle Flower (199) -> Black Potion
+  [146, 294, 146], # Black Potion + Yellow Tulip (294) -> Black Potion
+  [147, 18, 146], # Orange Potion + Red Flower (18) -> Black Potion
+  [147, 46, 146], # Orange Potion + Purple Flower (46) -> Black Potion
+  [147, 140, 146], # Orange Potion + Yellow Flower (140) -> Black Potion
+  [147, 141, 148], # Orange Potion + Blue Flower (141) -> Potion of Life
+  [147, 142, 146], # Orange Potion + Green Flower (142) -> Black Potion
+  [147, 197, 146], # Orange Potion + Jungle Flower (197) -> Black Potion
+  [147, 198, 146], # Orange Potion + Jungle Flower (198) -> Black Potion
+  [147, 199, 146], # Orange Potion + Jungle Flower (199) -> Black Potion
+  [147, 294, 146], # Orange Potion + Yellow Tulip (294) -> Black Potion
+  [218, 18, 146], # Yellow and Green Potion + Red Flower (18) -> Black Potion
+  [218, 46, 146], # Yellow and Green Potion + Purple Flower (46) -> Black Potion
+  [218, 140, 146], # Yellow and Green Potion + Yellow Flower (140) -> Black Potion
+  [218, 141, 146], # Yellow and Green Potion + Blue Flower (141) -> Black Potion
+  [218, 142, 146], # Yellow and Green Potion + Green Flower (142) -> Black Potion
+  [218, 197, 223], # Yellow and Green Potion + Jungle Flower (197) -> Red, Yellow and Green Potion
+  [218, 198, 221], # Yellow and Green Potion + Jungle Flower (198) -> Blue, Yellow and Green Potion
+  [218, 199, 146], # Yellow and Green Potion + Jungle Flower (199) -> Black Potion
+  [218, 294, 146], # Yellow and Green Potion + Yellow Tulip (294) -> Black Potion
+  [219, 18, 146], # Red and Green Potion + Red Flower (18) -> Black Potion
+  [219, 46, 146], # Red and Green Potion + Purple Flower (46) -> Black Potion
+  [219, 140, 146], # Red and Green Potion + Yellow Flower (140) -> Black Potion
+  [219, 141, 146], # Red and Green Potion + Blue Flower (141) -> Black Potion
+  [219, 142, 146], # Red and Green Potion + Green Flower (142) -> Black Potion
+  [219, 197, 146], # Red and Green Potion + Jungle Flower (197) -> Black Potion
+  [219, 198, 222], # Red and Green Potion + Jungle Flower (198) -> Blue, Red and Green Potion
+  [219, 199, 223], # Red and Green Potion + Jungle Flower (199) -> Red, Yellow and Green Potion
+  [219, 294, 146], # Red and Green Potion + Yellow Tulip (294) -> Black Potion
+  [220, 18, 146], # Blue and Green Potion + Red Flower (18) -> Black Potion
+  [220, 46, 146], # Blue and Green Potion + Purple Flower (46) -> Black Potion
+  [220, 140, 146], # Blue and Green Potion + Yellow Flower (140) -> Black Potion
+  [220, 141, 146], # Blue and Green Potion + Blue Flower (141) -> Black Potion
+  [220, 142, 146], # Blue and Green Potion + Green Flower (142) -> Black Potion
+  [220, 197, 222], # Blue and Green Potion + Jungle Flower (197) -> Blue, Red and Green Potion
+  [220, 198, 146], # Blue and Green Potion + Jungle Flower (198) -> Black Potion
+  [220, 199, 221], # Blue and Green Potion + Jungle Flower (199) -> Blue, Yellow and Green Potion
+  [220, 294, 146], # Blue and Green Potion + Yellow Tulip (294) -> Black Potion
+  [221, 18, 146], # Blue, Yellow and Green Potion + Red Flower (18) -> Black Potion
+  [221, 46, 146], # Blue, Yellow and Green Potion + Purple Flower (46) -> Black Potion
+  [221, 140, 146], # Blue, Yellow and Green Potion + Yellow Flower (140) -> Black Potion
+  [221, 141, 146], # Blue, Yellow and Green Potion + Blue Flower (141) -> Black Potion
+  [221, 142, 146], # Blue, Yellow and Green Potion + Green Flower (142) -> Black Potion
+  [221, 197, 224], # Blue, Yellow and Green Potion + Jungle Flower (197) -> Agility Potion
+  [221, 198, 146], # Blue, Yellow and Green Potion + Jungle Flower (198) -> Black Potion
+  [221, 199, 146], # Blue, Yellow and Green Potion + Jungle Flower (199) -> Black Potion
+  [221, 294, 146], # Blue, Yellow and Green Potion + Yellow Tulip (294) -> Black Potion
+  [222, 18, 146], # Blue, Red and Green Potion + Red Flower (18) -> Black Potion
+  [222, 46, 146], # Blue, Red and Green Potion + Purple Flower (46) -> Black Potion
+  [222, 140, 146], # Blue, Red and Green Potion + Yellow Flower (140) -> Black Potion
+  [222, 141, 146], # Blue, Red and Green Potion + Blue Flower (141) -> Black Potion
+  [222, 142, 146], # Blue, Red and Green Potion + Green Flower (142) -> Black Potion
+  [222, 197, 146], # Blue, Red and Green Potion + Jungle Flower (197) -> Black Potion
+  [222, 198, 146], # Blue, Red and Green Potion + Jungle Flower (198) -> Black Potion
+  [222, 199, 224], # Blue, Red and Green Potion + Jungle Flower (199) -> Agility Potion
+  [222, 294, 146], # Blue, Red and Green Potion + Yellow Tulip (294) -> Black Potion
+  [223, 18, 146], # Red, Yellow and Green Potion + Red Flower (18) -> Black Potion
+  [223, 46, 146], # Red, Yellow and Green Potion + Purple Flower (46) -> Black Potion
+  [223, 140, 146], # Red, Yellow and Green Potion + Yellow Flower (140) -> Black Potion
+  [223, 141, 146], # Red, Yellow and Green Potion + Blue Flower (141) -> Black Potion
+  [223, 142, 146], # Red, Yellow and Green Potion + Green Flower (142) -> Black Potion
+  [223, 197, 146], # Red, Yellow and Green Potion + Jungle Flower (197) -> Black Potion
+  [223, 198, 224], # Red, Yellow and Green Potion + Jungle Flower (198) -> Agility Potion
+  [223, 199, 146], # Red, Yellow and Green Potion + Jungle Flower (199) -> Black Potion
+  [223, 294, 146], # Red, Yellow and Green Potion + Yellow Tulip (294) -> Black Potion
+  [295, 18, 146], # Yellow Tulip Potion + Red Flower (18) -> Black Potion
+  [295, 46, 146], # Yellow Tulip Potion + Purple Flower (46) -> Black Potion
+  [295, 140, 146], # Yellow Tulip Potion + Yellow Flower (140) -> Black Potion
+  [295, 141, 146], # Yellow Tulip Potion + Blue Flower (141) -> Black Potion
+  [295, 142, 146], # Yellow Tulip Potion + Green Flower (142) -> Black Potion
+  [295, 197, 146], # Yellow Tulip Potion + Jungle Flower (197) -> Black Potion
+  [295, 198, 146], # Yellow Tulip Potion + Jungle Flower (198) -> Black Potion
+  [295, 199, 146], # Yellow Tulip Potion + Jungle Flower (199) -> Black Potion
+  [295, 294, 146], # Yellow Tulip Potion + Yellow Tulip (294) -> Black Potion
+]

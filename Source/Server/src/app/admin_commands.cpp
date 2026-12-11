@@ -26,6 +26,7 @@
 #include "storage/db/db.h"
 #include "storage/db/db_schema.h"
 #include "storage/db/world_db.h"
+#include "storage/db/recipes_db.h"
 #include "web/web_api.h"
 #include "web/admin/admin_users.h"
 #include "app/game.h"
@@ -343,6 +344,13 @@ int cmd_import_dat(const char *dir)
     }
     globals()->flags &= ~GF_DIRTY; /* the database starts clean */
     WorldTables tables = world_tables();
+
+    /* the recipes were never in the .dat files: keep the database's */
+    if (RecipesTable(game().recipes).load_all(db, nullptr) < 0) {
+        fprintf(stderr, "merc-server: cannot read the recipes: %s\n", db.error().c_str());
+        game().world.close();
+        return 1;
+    }
 
     game().bans.read_old_file(); /* none = no bans */
     ok = world_db_save_all(db, tables, msg);

@@ -10,6 +10,7 @@
 #include "storage/db/map_db.h"
 #include "storage/db/record_db.h"
 #include "storage/db/record_fields.h"
+#include "storage/db/recipes_db.h"
 #include "storage/db/world_db.h"
 #include "app/game.h"
 #include "core/server.h"
@@ -52,6 +53,7 @@ WorldTables world_tables(void)
                                               MAXITEM, items_base));
     t.push_back(std::make_unique<RecordTable>("effects", effect_record_fields, effect_record_field_count,
                                               sizeof(struct effect), MAXEFFECT, effects_base));
+    t.push_back(std::make_unique<RecipesTable>(game().recipes));
     return t;
 }
 

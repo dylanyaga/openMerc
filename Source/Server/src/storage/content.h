@@ -14,6 +14,11 @@
  *   map/CC-RR.toml                    per 32x32 chunk: sprite, fsprite and
  *                                     flags (bits 0-31, the built-in ones;
  *                                     the effects' bits 32+ are not content)
+ *   recipes/<book>.toml               the crafting recipes (game/recipes.h):
+ *                                     potion, ring, polish, amulet (miss,
+ *                                     font, mixes, refusals) and soulstone
+ *                                     (equipment); rows are ordered by base
+ *                                     and ingredient, names are comments
  * A file's number is what counts; the name after it is for people. Every
  * field of a record is a key (TOML, toml.h); strings are written whole, so
  * the leftover bytes after the NUL show as \u0000... and survive.
@@ -21,7 +26,8 @@
  * load-content takes the files as the content: a template without a file
  * is deleted (used = 0, as the web editor does), a new file creates one; a
  * placed item without a file is removed, a new or moved one is put on its
- * tile; map chunks without a file have empty built layers. Everything is
+ * tile; map chunks without a file have empty built layers, a recipe book
+ * without a file has no rows. Everything is
  * checked before anything changes. dump then load changes nothing.
  */
 #ifndef OPENMERC_CONTENT_H
@@ -32,7 +38,7 @@
    prints what changed */
 
 struct DumpCounts {
-    int char_templates, item_templates, items, chunks;
+    int char_templates, item_templates, items, chunks, recipe_files;
 };
 /* open the world, write its content into dir (default content/; the .toml
    files already there go first), close it; 0, or 1 with the message on
@@ -40,7 +46,7 @@ struct DumpCounts {
 int dump_content(const char *dir, DumpCounts &counts);
 
 struct LoadCounts {
-    int templates_changed, templates_deleted, chunks_changed, items_changed, items_removed;
+    int templates_changed, templates_deleted, chunks_changed, items_changed, items_removed, recipe_files_changed;
 };
 /* read and check every file in dir (default content/), open the world and
    give it the files' content; 0 with the world left open, or 1 with the

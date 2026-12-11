@@ -1,0 +1,6 @@
+# recipes: polish; rows [base, ingredient, result] or, refused, [base, ingredient, "what the user is told"]
+# (item template numbers; ingredient 0 = nothing in the hand; miss = told when no row fits)
+mixes = [
+  [360, 0, 337], # Piece of Gold -> Golden Ring
+  [361, 0, 338], # Piece of Silver -> Silver Ring
+]

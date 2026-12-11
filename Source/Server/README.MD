@@ -143,12 +143,14 @@ The sources are in `src/`, one folder per part of the program; includes are writ
 | Folder | What is in it |
 |---|---|
 | `src/core/` | the data model: the records (`data.h`, `gendefs.h`), `world.*`, the slot and number names (`chardata.h`, `itemdrivers.h`, `effects.h`, `numbers.h`), `entity.h`, `server.h`, helpers (`helper.*`) |
-| `src/game/` | the game rules: the tick (`tick.cpp`), actions and do-functions (`act.cpp`, `do.cpp`), effects, populate, paths, building, look texts |
+| `src/game/` | the game rules, in the folders below (no loose files) |
+| `src/game/world/` | the map and what happens on it: tiles, areas, placement, what is seen, paths, populating, the tick loop (`tick.cpp`) |
+| `src/game/session/` | a player's connection: login, what the client is shown (view sync), messages, bans, name filter, build mode |
 | `src/game/npc/` | NPC AI: the drivers, the special drivers (Grolmy, Malte, city attack, ...), NPC chat (conversation.cpp), Lab 9 |
 | `src/game/items/` | items: what each kind of item does (`kinds/`: the driver table and the kinds, in files by theme) and the other item functions by area |
 | `src/game/skills/` | skills and spells |
-| `src/game/commands/` | the `#` commands said in the game, one file per `#help` section |
-| `src/game/characters/` | what differs between players, usurped NPCs, companions and NPCs |
+| `src/game/commands/` | the `#` commands said in the game, one file per `#help` section, and the parser and help that run them |
+| `src/game/characters/` | what a character does, has and shows: actions (`act.cpp`, `do.cpp`), combat, stats, inventory, depot, shops, looks, creation; and the rules that differ between players, companions and NPCs (`character_rules.h`) |
 | `src/game/god/` | the work of the god/admin commands |
 | `src/net/` | client connections, the listening server, the protocol helpers |
 | `src/storage/` | the Storage (load at start-up, save), snapshots, checkpoints, `content/` (TOML) |

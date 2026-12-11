@@ -48,7 +48,7 @@ int tput = 0;
 
 void do_msg(void);
 
-const char *at_name[5] = {"Braveness", "Willpower", "Intuition", "Agility", "Strength"};
+const char *const at_name[5] = {"Braveness", "Willpower", "Intuition", "Agility", "Strength"};
 
 int skill_order[MAXSKILL];
 
@@ -120,30 +120,30 @@ struct look look = {0, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, 0, 0, "", 0, 0, 0, 0};
 
 struct cplayer pl;
 
-static const char *rank[24] = {"Private",
-                               "Private First Class",
-                               "Lance Corporal",
-                               "Corporal",
-                               "Sergeant",
-                               "Staff Sergeant",
-                               "Master Sergeant",
-                               "First Sergeant",
-                               "Sergeant Major",
-                               "Second Lieutenant",
-                               "First Lieutenant",
-                               "Captain",
-                               "Major",
-                               "Lieutenant Colonel",
-                               "Colonel",
-                               "Brigadier General",
-                               "Major General",
-                               "Lieutenant General",
-                               "General",
-                               "Field Marshal",
-                               "Knight of openMerc",
-                               "Baron of openMerc",
-                               "Earl of openMerc",
-                               "Warlord of openMerc"};
+static const char *const rank[24] = {"Private",
+                                     "Private First Class",
+                                     "Lance Corporal",
+                                     "Corporal",
+                                     "Sergeant",
+                                     "Staff Sergeant",
+                                     "Master Sergeant",
+                                     "First Sergeant",
+                                     "Sergeant Major",
+                                     "Second Lieutenant",
+                                     "First Lieutenant",
+                                     "Captain",
+                                     "Major",
+                                     "Lieutenant Colonel",
+                                     "Colonel",
+                                     "Brigadier General",
+                                     "Major General",
+                                     "Lieutenant General",
+                                     "General",
+                                     "Field Marshal",
+                                     "Knight of openMerc",
+                                     "Baron of openMerc",
+                                     "Earl of openMerc",
+                                     "Warlord of openMerc"};
 
 int stat_raised[108] = {
         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -1432,7 +1432,7 @@ void eng_flip(unsigned int t)
     frame++;
 }
 
-unsigned char speedtab[20][20] = {
+static const unsigned char speedtab[20][20] = {
         //  1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0
         {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1}, //20
         {1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1}, //19
@@ -1456,7 +1456,7 @@ unsigned char speedtab[20][20] = {
         {0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}  //1
 };
 
-unsigned char speedsteptab[20][20] = {
+static const unsigned char speedsteptab[20][20] = {
         //  1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0
         {4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4}, //20
         {4, 4, 4, 4, 4, 4, 4, 4, 4, 2, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4}, //19
@@ -1548,7 +1548,7 @@ int speedstep(int n, int d, int s, int update)
     return dist;
 }
 //  0, 1, 2, 3, 4, 5, 6, 7, 8, 9,10
-static int stattab[] = {0, 1, 1, 6, 6, 2, 3, 4, 5, 7, 4};
+static const int stattab[] = {0, 1, 1, 6, 6, 2, 3, 4, 5, 7, 4};
 
 #define do_idle(ani, sprite) (sprite == 22480 ? ani : 0)
 

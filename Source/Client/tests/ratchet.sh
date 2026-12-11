@@ -12,7 +12,7 @@
 # Kinds (read with nm from the compiled objects, so nothing is guessed):
 #   global   writable variables visible to other files (nm B/D)
 #   static   writable file statics and function-local statics (nm b/d)
-# Constants (nm R/r), the two roots (the_app, the_client: app/app.h,
+# Constants (nm R/r, and the .data.rel.ro tables that hold addresses), the two roots (the_app, the_client: app/app.h,
 # app/client_root.h), zlib and libpng are not counted.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -28,9 +28,11 @@ ref=tests/ratchet.txt
 count() {
 	find "$build" -name '*.o' -not -path '*/zlib/*' -not -path '*/libpng/*' | sort | while read -r o; do
 		name=${o#"$build"/}
-		nm -C "$o" | awk -v f="src/${name%.o}.cpp" '
-			$2 ~ /^[BD]$/ && $3 !~ /^the_(app|client)$/ { g++ }
-			$2 ~ /^[bd]$/ && $3 !~ /^(\.|guard variable)/ { s++ }
+		nm -C -f sysv "$o" | awk -F'|' -v f="src/${name%.o}.cpp" '
+			{ n = $1; c = $3; sec = $7; gsub(/ /, "", c); gsub(/ /, "", sec); sub(/ +$/, "", n) }
+			sec ~ /rel\.ro/ { next } # a constant table that holds addresses
+			c ~ /^[BD]$/ && n !~ /^the_(app|client)$/ { g++ }
+			c ~ /^[bd]$/ && n !~ /^(\.|guard variable)/ { s++ }
 			END {
 				if (g) print f, "global", g
 				if (s) print f, "static", s

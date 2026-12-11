@@ -100,7 +100,7 @@ static const struct rect field_rect[NFIELDS] = {
 };
 
 /* race radio buttons: dialog race numbers 1..8 */
-static const char *race_name[9] = {
+static const char *const race_name[9] = {
         "", "Templar", "Mercenary", "Harakim", "Seyan'Du", "Arch-Templar", "Arch-Harakim", "Warrior", "Sorcerer"};
 /* the backdrop tile's sprite number: unused in gx00/pnglib; see draw() */
 #define SPR_SETUP_BACK 5
@@ -143,7 +143,7 @@ static const struct rect button_rect[NBUTTONS] = {
         {130, 525, 80, 18}, {220, 525, 80, 18}, {310, 525, 80, 18}, {400, 525, 80, 18},
         {490, 525, 80, 18}, {580, 525, 80, 18}, {560, 87, 110, 18},
 };
-static const char *button_name[NBUTTONS] = {"Start", "Load", "Save", "News", "Help", "Quit", "New Account"};
+static const char *const button_name[NBUTTONS] = {"Start", "Load", "Save", "News", "Help", "Quit", "New Account"};
 
 /* the open dialog (see setup_message/setup_confirm below) */
 #define DLG_W     420

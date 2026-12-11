@@ -146,7 +146,7 @@ inline const SkillRow &sorted_skill(int pos)
 {
     return skill_table[skill_order[pos]];
 }
-extern const char *at_name[];
+extern const char *const at_name[];
 
 void render_puttext(int x, int y, int font, const char *text);
 void render_gputc(int xpos, int ypos, int font, int c);

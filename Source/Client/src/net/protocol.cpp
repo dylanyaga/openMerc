@@ -48,7 +48,7 @@ unsigned int xcrypt(unsigned int val);
 
 int so_status = 0;
 
-const char *logout_reason[] = {
+static const char *const logout_reason[] = {
         "unknown",                                                                              //0
         "Client failed challenge.",                                                             //1
         "Client was idle too long.",                                                            //2

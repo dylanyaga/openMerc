@@ -111,10 +111,4 @@ int cmd_stop(const char *args);
    printed; false if the console socket does not answer */
 bool console_once(const std::string &command);
 
-/* god.cpp: the ban list, for the console */
-int ban_character(const char *creator, int co, std::string &msg);
-int ban_address(const char *creator, unsigned int addr, std::string &msg);
-bool ban_remove(int nr);
-std::vector<std::string> ban_list(void);
-
 #endif

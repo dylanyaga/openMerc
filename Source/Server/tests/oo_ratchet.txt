@@ -1,7 +1,6 @@
 # tests/oo_ratchet.sh --update: per file, what is left to move into classes (only goes down)
 src/app/admin_commands.cpp flags 2
 src/app/admin_commands.cpp loops 1
-src/app/console.h intcn 1
 src/app/game_log.cpp intcn 1
 src/app/game_log.h intcn 1
 src/app/serve.cpp static 1
@@ -15,6 +14,8 @@ src/core/helper.cpp ticks 1
 src/core/numbers.h ticks 1
 src/game/actions/action.cpp loops 1
 src/game/area.cpp static 2
+src/game/ban_list.cpp intcn 1
+src/game/ban_list.h intcn 1
 src/game/build.cpp loops 2
 src/game/characters/character_kind.cpp loops 4
 src/game/characters/player_kind.cpp loops 1
@@ -24,11 +25,14 @@ src/game/commands/imp.cpp flags 1
 src/game/commands/imp.cpp loops 1
 src/game/creation.cpp loops 13
 src/game/creation.cpp hand 4
-src/game/god/god.cpp intcn 1
-src/game/god/god.cpp static 3
-src/game/god/god.cpp loops 12
-src/game/god/god.cpp ticks 1
-src/game/god/god.cpp slots 1
+src/game/god/god_build.cpp loops 2
+src/game/god/god_build.cpp slots 1
+src/game/god/god.cpp static 2
+src/game/god/god.cpp loops 5
+src/game/god/god_creatures.cpp loops 2
+src/game/god/god_creatures.cpp ticks 1
+src/game/god/god_info.cpp static 1
+src/game/god/god_info.cpp loops 3
 src/game/inventory.cpp loops 1
 src/game/items/item_tick.cpp loops 5
 src/game/items/kinds/doors.cpp loops 1

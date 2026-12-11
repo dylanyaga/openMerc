@@ -1,5 +1,5 @@
 /*
- * The god commands' work (god.cpp); the # commands themselves are
+ * The god commands' work (god*.cpp in game/god/); the # commands themselves are
  * game/commands.cpp's table.
  */
 #ifndef OPENMERC_GOD_H
@@ -35,6 +35,8 @@ struct ExpChange {
 
 extern const ExpChange exp_raise, exp_lower;
 
+/* false, with a word to cn, if co is nobody or past the characters */
+bool target_ok(Character cn, Character co);
 void god_steal(Character cn, const char *cv, const char *ci);
 void god_goto(Character cn, Character co, const char *cx, const char *cy);
 void god_info(Character cn, Character co);
@@ -73,9 +75,6 @@ void god_force(Character cn, char *whom, char *text);
 void do_enemy(Character cn, char *npc, char *victim);
 void god_exit_usurp(Character cn);
 void god_spritechange(Character cn, Character co, int sprite);
-void god_add_ban(Character cn, Character co);
-void god_del_ban(Character cn, int nr);
-void god_list_ban(Character cn);
 int god_change_pass(Character cn, Character co, char *pass);
 void god_implist(Character cn);
 void god_set_gflag(Character cn, int flag);

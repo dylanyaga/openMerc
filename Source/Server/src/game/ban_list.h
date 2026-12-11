@@ -5,13 +5,16 @@
  * size() = one past the last position in use.
  *
  * One BanList belongs to the Game (game().bans). The Storage keeps it in
- * world.db's bans table (BansTable, globals_db.h); god.cpp holds the god
- * commands and the console's ban functions that change it.
+ * world.db's bans table (BansTable, globals_db.h); the god commands and the
+ * console's ban functions that change it are below.
  */
 #ifndef OPENMERC_BAN_LIST_H
 #define OPENMERC_BAN_LIST_H
 
+#include <string>
 #include <vector>
+
+class Character;
 
 #define MAXBAN 250
 
@@ -61,5 +64,16 @@ class BanList {
     int max_ = 0;
     struct ban list_[MAXBAN] = {};
 };
+
+/* the god commands: ban every net co was seen from, delete entry nr, list the entries */
+void god_add_ban(Character cn, Character co);
+void god_del_ban(Character cn, int nr);
+void god_list_ban(Character cn);
+
+/* the same for the server console: msg says what was done */
+int ban_character(const char *creator, int co, std::string &msg);
+int ban_address(const char *creator, unsigned int addr, std::string &msg);
+bool ban_remove(int nr);
+std::vector<std::string> ban_list(void);
 
 #endif

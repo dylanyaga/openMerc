@@ -1,5 +1,5 @@
 /*
- * reset-password / respawn (admin_commands.cpp), the ban list (god.cpp), and
+ * reset-password / respawn (admin_commands.cpp), the ban list (ban_list.cpp), and
  * helper functions used everywhere (helper.cpp, do.cpp).
  */
 #include "testutil.h"

@@ -1,5 +1,5 @@
 /*
- * God commands (god.cpp) and other small rules of the game.
+ * God commands (game/god/) and other small rules of the game.
  */
 #include "testutil.h"
 

@@ -1,5 +1,5 @@
 /*
- * Build mode: a god in build mode (#build, god.cpp) changes the map by
+ * Build mode: a god in build mode (#build, god_build.cpp) changes the map by
  * dropping and picking up (tick.cpp: plr_cmd_drop / plr_cmd_pickup). What the
  * god holds says what happens:
  *  - a map flag (0x40000000 + flags): the tile's flags are toggled;

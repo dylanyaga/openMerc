@@ -1,5 +1,5 @@
 /*
- * Build mode (#build, god.cpp): in it a god's inventory and hand hold
+ * Build mode (#build, god_build.cpp): in it a god's inventory and hand hold
  * markers (map flags, sprites) and template numbers, not items. Code
  * that would take them for item numbers is kept away from them: a death,
  * a tavern tile, #tavern and logging out end build mode first, the shop and depot commands and swapping with a

@@ -141,7 +141,7 @@ enum {
 
 /* slots private to special NPC drivers (documented at the top of each file) */
 enum {
-    /* stunrun.cpp (Grolmy, template 498; also read by god.cpp) */
+    /* stunrun.cpp (Grolmy, template 498; also read by god_creatures.cpp) */
     SR_SEEN1ST = 0,      /* 0-19: whom we saw last turn */
     SR_ATTACKER = 20,    /* the last one who attacked us */
     SR_ATTACKTIME = 21,  /* timer for SR_ATTACKER */

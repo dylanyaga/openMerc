@@ -11,7 +11,7 @@
 #include "core/entity/character.h"
 #include "core/chardata.h"
 
-/* stunrun.cpp (Grolmy, template 498; also read by god.cpp) */
+/* stunrun.cpp (Grolmy, template 498; also read by god_creatures.cpp) */
 class StunrunData {
   public:
     constexpr explicit StunrunData(Character h) : h_(h)

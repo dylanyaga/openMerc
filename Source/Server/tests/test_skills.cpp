@@ -6,6 +6,7 @@
 
 #include <string.h>
 
+#include <set>
 #include <string>
 
 #include "core/server.h"
@@ -14,6 +15,8 @@
 #include "game/skills/spell.h"
 #include "game/skills/skill.h"
 #include "app/game.h"
+#include "game/items/item_data.h"
+#include "game/items/kinds/kinds.h"
 
 #include "characterize.h"
 #include "game/skills/skill_driver.h"
@@ -163,6 +166,122 @@ TEST_CASE("skills: the mana an NPC expects each spell to cost")
         world.chars[1344].skill[SK_BLAST][ST_TOTAL] = total;
         CHECK(c.spell_cost(SK_BLAST) == total / 5);
     }
+}
+
+TEST_CASE("skills: a spell scroll casts light, the buffs, curse and stun, and no other spell")
+{
+    OpenWorld w;
+    Digest d;
+    game().item_pool.init();
+    ensure_see_map();
+    srandom(19);
+
+    /* a god, so may_attack never refuses the enemy; an NPC next to him */
+    Character c(1);
+    Character foe(0);
+    for (int cn : chars_where(is_npc, 400)) {
+        if (!(world.chars[cn].flags & CF_IMMORTAL)) {
+            foe = Character(cn);
+            break;
+        }
+    }
+    REQUIRE(foe);
+    c->flags |= CF_GOD;
+    c->used = USE_ACTIVE;
+    REQUIRE(c.place_near(foe->x, foe->y));
+    /* Resist as high as the scroll's power: the focus rolls' die then decides */
+    foe->skill[SK_RESIST][ST_TOTAL] = 60;
+    const struct character caster = world.chars[c.nr()], other = world.chars[foe.nr()];
+
+    std::set<int> used_on_self, used_on_foe;
+    capture_stderr([&] {
+        for (int nr = 0; nr < MAXSKILL; nr++) {
+            for (bool at_foe : {false, true}) {
+                /* many rounds for the two with a focus roll */
+                for (int round = 0; round < (nr == SK_CURSE || nr == SK_STUN ? 200 : 4); round++) {
+                    world.chars[c.nr()] = caster;
+                    world.chars[foe.nr()] = other;
+                    c->skill_target1 = at_foe ? foe.nr() : 0;
+                    Item scroll = Item::create(1);
+                    REQUIRE(scroll);
+                    SpellData(scroll).set_spell(nr);
+                    SpellData(scroll).set_power(60);
+                    SpellData(scroll).set_charges(3);
+                    d.add(spell_scroll_kind.use(c, scroll));
+                    d.add(SpellData(scroll).charges());
+                    if (SpellData(scroll).charges() < 3) {
+                        (at_foe ? used_on_foe : used_on_self).insert(nr);
+                    }
+                    for (Character who : {c, foe}) {
+                        fold_char(d, who.nr());
+                        for (auto [slot, it] : who.spells()) {
+                            fold_bytes(d, &world.items[it.nr()], sizeof(struct item));
+                            it->used = USE_EMPTY;
+                        }
+                    }
+                    scroll->used = USE_EMPTY;
+                }
+            }
+        }
+    });
+    const std::set<int> buffs{SK_LIGHT, SK_PROTECT, SK_ENHANCE, SK_BLESS, SK_MSHIELD};
+    for (int nr : buffs) {
+        INFO("spell ", nr);
+        CHECK(used_on_self.count(nr) == 1);
+    }
+    for (int nr : {SK_CURSE, SK_STUN}) {
+        INFO("spell ", nr);
+        CHECK(used_on_foe.count(nr) == 1);
+    }
+    std::set<int> all = used_on_self;
+    all.insert(used_on_foe.begin(), used_on_foe.end());
+    CHECK(all == std::set<int>{SK_LIGHT, SK_PROTECT, SK_ENHANCE, SK_BLESS, SK_MSHIELD, SK_CURSE, SK_STUN});
+    CHECK(d.h == 16520983793224936585ULL);
+}
+
+TEST_CASE("skills: an NPC marks its target with the queued spell's own bit")
+{
+    OpenWorld w;
+    game().item_pool.init();
+    const std::vector<int> npcs = chars_where(is_npc, 2);
+    Character npc(npcs.at(0)), target(npcs.at(1));
+    struct {
+        int nr;
+        unsigned bit;
+    } spells[] = {{SK_LIGHT, SP_LIGHT},
+                  {SK_PROTECT, SP_PROTECT},
+                  {SK_ENHANCE, SP_ENHANCE},
+                  {SK_BLESS, SP_BLESS},
+                  {SK_HEAL, SP_HEAL},
+                  {SK_CURSE, SP_CURSE},
+                  {SK_STUN, SP_STUN},
+                  {SK_DISPEL, SP_DISPEL},
+                  {SK_MSHIELD, 0},
+                  {SK_GHOST, 0},
+                  {SK_BLAST, 0}};
+    npc->flags &= ~(unsigned long long)CF_NOMAGIC;
+    npc->a_mana = 1000000;
+    target->flags &= ~(unsigned long long)(CF_STONED | CF_BODY);
+    target->armor = 0;
+    target->skill[SK_RESIST][ST_TOTAL] = 1;
+    for (auto [slot, it] : npc.spells()) {
+        it->used = USE_EMPTY;
+        npc->spell[slot] = 0;
+    }
+    for (auto [slot, it] : target.spells()) {
+        it->used = USE_EMPTY;
+        target->spell[slot] = 0;
+    }
+    capture_stderr([&] {
+        for (auto s : spells) {
+            INFO("spell ", s.nr);
+            npc->skill[s.nr][ST_BARE] = 100;
+            npc->skill[s.nr][ST_TOTAL] = 100;
+            target->data[CHD_QUEUEDSPELLS] = 0;
+            CHECK(npc.as_npc().try_spell(target, s.nr) == 1);
+            CHECK((unsigned)target.data(CHD_QUEUEDSPELLS) == s.bit);
+        }
+    });
 }
 
 TEST_CASE("skills: a warcry reaches 10 tiles in every direction, not 11, and doesn't count the warcrier")

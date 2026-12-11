@@ -1,0 +1,20 @@
+/*
+ * The fixed arrays of a character, the same in both programs and on the
+ * wire: loops and slot checks use these names, never the bare numbers.
+ * Shared by the server and the client.
+ */
+#ifndef OPENMERC_COMMON_SIZES_H
+#define OPENMERC_COMMON_SIZES_H
+
+inline constexpr int MAXSKILL = 50; /* skill[] (the client's pl.skill has room for 100 on the wire) */
+inline constexpr int MAXATTRIB = 5; /* attrib[]: braveness .. strength */
+inline constexpr int MAXINV = 40;   /* item[]: the backpack */
+inline constexpr int MAXWORN = 20;  /* worn[]: the equipment slots (WN_*) */
+inline constexpr int MAXSPELL = 20; /* spell[]: active spells */
+
+/* the slots a trade names (the shop and loot windows): the backpack, the
+   worn slots, the hand, the gold (62; a depot has as many). MAXSHOP + n
+   asks the server to look at slot n instead of taking it. */
+inline constexpr int MAXSHOP = MAXINV + MAXWORN + 2;
+
+#endif

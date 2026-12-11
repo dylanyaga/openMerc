@@ -13,7 +13,7 @@
 #define TILEX 34
 #define TILEY 34
 
-#include "core/slots.h"
+#include "Common/sizes.h"
 #include "Common/protocol_codes.h" // the CL_* and SV_* packet codes
 
 #define TICKS 18

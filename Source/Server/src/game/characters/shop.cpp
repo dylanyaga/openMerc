@@ -35,7 +35,8 @@ int Shop::barter(Character cn, int opr, int flag) // flag=1 merchant is selling,
    SLOT_LOOK on, to look at the thing instead of taking it */
 constexpr int SLOT_HAND = MAXINV + MAXWORN; /* 60 */
 constexpr int SLOT_GOLD = SLOT_HAND + 1;
-constexpr int SLOT_LOOK = SLOT_GOLD + 1; /* 62 */
+constexpr int SLOT_LOOK = MAXSHOP; /* 62, the slot after the gold */
+static_assert(SLOT_LOOK == SLOT_GOLD + 1);
 
 void Shop::trade(Character cn, int nr) const
 {

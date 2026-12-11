@@ -9,6 +9,8 @@
 #ifndef OPENMERC_GENDEFS_H
 #define OPENMERC_GENDEFS_H
 
+#include "Common/sizes.h" // the character arrays shared with the client: MAXSKILL, MAXINV, ...
+
 /* min/max of two numbers. Functions, not macros (macros named min and max
    break the standard headers); each argument is evaluated once, and the
    result has the type ?: gives (the usual arithmetic conversions, so
@@ -62,14 +64,10 @@ constexpr int from_milli(int milli)
 #define MAXITEM    (96 * 1024)
 #define MAXEFFECT  4096
 #define MAXMISSION 1024
-#define MAXSKILL   50
 
-/* the fixed arrays in a character (data.h), the same in every program
-   and on the wire: loops and slot checks use these names */
-#define MAXATTRIB 5   /* attrib[]: AT_BRAVE..AT_STREN */
-#define MAXINV    40  /* item[]: the backpack */
-#define MAXWORN   20  /* worn[]: the equipment slots (WN_*) */
-#define MAXSPELL  20  /* spell[]: active spells */
+/* the fixed arrays in a character (data.h): MAXSKILL, MAXATTRIB, MAXINV,
+   MAXWORN, MAXSPELL are shared with the client (Common/sizes.h); these
+   are the server's own. Loops and slot checks use these names. */
 #define MAXDEPOT  62  /* depot[]: the bank depot */
 #define MAXCHDATA 100 /* data[]: the CHD_* slots (chardata.h) */
 #define MAXCHTEXT 10  /* text[]: phrase slots (NPC texts, a player's AFK message) */

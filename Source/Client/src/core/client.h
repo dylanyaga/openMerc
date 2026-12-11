@@ -1,4 +1,4 @@
-#include "core/slots.h"
+#include "Common/sizes.h"
 #include "platform/sound.h" /* play_sound */
 
 #define VERSION 0x020E06

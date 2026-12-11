@@ -69,7 +69,7 @@ if [ "${1:-}" = "--regen" ]; then
 fi
 
 probe_src > "$WORK/probe.cpp" # today's headers are C++
-g++ -g -c -Isrc -Isrc/core "$WORK/probe.cpp" -o "$WORK/probe.o"
+g++ -g -c -Isrc -I.. -Isrc/core "$WORK/probe.cpp" -o "$WORK/probe.o"
 dump_layout "$WORK/probe.o" > "$WORK/current"
 grep -v '^#' "$REF" > "$WORK/ref"
 

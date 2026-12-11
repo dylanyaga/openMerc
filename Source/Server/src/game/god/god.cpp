@@ -270,8 +270,8 @@ void god_skill(Character cn, Character co, int n, int val)
     co->skill[n][ST_BARE] = val;
     co.update();
 
-    cn.log(1, "Set %s of %s to %d.\n", skilltab[n].name, co->name, val);
-    chlog(cn.nr(), "IMP: Set %s of %s to %d.", skilltab[n].name, co->name, val);
+    cn.log(1, "Set %s of %s to %d.\n", skill_table[n].name, co->name, val);
+    chlog(cn.nr(), "IMP: Set %s of %s to %d.", skill_table[n].name, co->name, val);
 }
 
 void god_donate_item(int in, int place)

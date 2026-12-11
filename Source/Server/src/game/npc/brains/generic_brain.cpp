@@ -366,15 +366,15 @@ int GenericBrain::on_give(Npc npc, Character giver, int in, int money) const
                 npc.speak("Bring me the item again to learn Surround Hit, %s!", giver->name);
             }
             // end hack
-            npc.speak("Now I'll teach you %s.", skilltab[nr].name);
+            npc.speak("Now I'll teach you %s.", skill_table[nr].name);
             if (giver->skill[nr][ST_BARE]) {
-                npc.speak("But you already know %s, %s!", skilltab[nr].name, giver->name);
+                npc.speak("But you already know %s, %s!", skill_table[nr].name, giver->name);
                 npc.release(Item(in));
                 giver.take(Item(in));
                 giver.log(1, "%s did not accept the %s.\n", npc->reference, Item(in)->name);
             } else {
                 giver->skill[nr][ST_BARE] = 1;
-                giver.log(0, "You learned %s!\n", skilltab[nr].name);
+                giver.log(0, "You learned %s!\n", skill_table[nr].name);
                 giver.update();
                 if ((nr = npc.data(NPD_TEACHEXP)) != 0) {
                     npc.speak("Now I'll teach you a bit about life, the world and everything, %s.", giver->name);

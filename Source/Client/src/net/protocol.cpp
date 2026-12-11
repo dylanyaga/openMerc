@@ -430,7 +430,6 @@ void sv_setchar_attrib(unsigned char *buf)
 void sv_setchar_skill(unsigned char *buf)
 {
     int n;
-    extern int skill_cmp(const void *a, const void *b);
 
     DEBUG("SV SETCHAR SKILL");
 
@@ -446,7 +445,7 @@ void sv_setchar_skill(unsigned char *buf)
     pl.skill[n][4] = buf[6];
     pl.skill[n][5] = buf[7];
 
-    qsort(skilltab, 50, sizeof(struct skilltab), skill_cmp);
+    sort_skills();
 }
 
 void sv_setchar_ahp(unsigned char *buf)

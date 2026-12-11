@@ -32,8 +32,6 @@
 extern char path[];
 extern int do_exit, init_done;
 extern int mx, my;
-extern struct skilltab *skilltab;
-extern struct skilltab _skilltab[MAXSKILL];
 extern struct cplayer pl;
 extern struct cmap *map;
 extern struct look look, shop;
@@ -119,7 +117,6 @@ void plat_save_unique(unsigned int u1, unsigned int u2)
 extern "C" int LLVMFuzzerInitialize(int *argc, char ***argv)
 {
     const char *game = getenv("FUZZ_GAME");
-    int nr;
 
     (void)argc;
     (void)argv;
@@ -140,11 +137,7 @@ extern "C" int LLVMFuzzerInitialize(int *argc, char ***argv)
     render_init_sprites();
 
     /* what engine() sets up before its loop */
-    skilltab = (struct skilltab *)malloc(sizeof(_skilltab));
-    memcpy(skilltab, _skilltab, sizeof(_skilltab));
-    for (nr = 0; nr < MAXSKILL; nr++) {
-        skilltab[nr].attrib[0] = 1;
-    }
+    reset_skill_order();
     init_done = 1;
     mx = my = 0;
     return 0;

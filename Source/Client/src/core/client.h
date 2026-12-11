@@ -1,4 +1,5 @@
 #include "Common/sizes.h"
+#include "Common/skill_table.h"
 #include "platform/sound.h" /* play_sound */
 
 #define VERSION 0x020E06
@@ -137,16 +138,15 @@ extern int hightlight_sub;
 #define CT_SWAP 8
 #define CT_SEL  9
 
-struct skilltab {
-    int nr;
-    char sortkey;
-    char name[40];
-    char desc[200];
-
-    int attrib[3];
-};
-
-extern struct skilltab *skilltab;
+/* the skill list: skill_order[pos] is the skill number shown at place
+   pos (engine.cpp keeps it sorted: learned first, by sort key and name) */
+extern int skill_order[MAXSKILL];
+void reset_skill_order(void);
+void sort_skills(void);
+inline const SkillRow &sorted_skill(int pos)
+{
+    return skill_table[skill_order[pos]];
+}
 extern const char *at_name[];
 
 void render_puttext(int x, int y, int font, const char *text);

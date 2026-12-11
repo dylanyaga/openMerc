@@ -119,7 +119,8 @@ TEST_CASE("proto: little-endian fields at any alignment")
     put_u16(buf, 0xfffe);
     CHECK(get_u16(buf) == 0xfffe); /* unsigned read: no sign */
     CHECK(get_s16(buf) == -2);     /* signed read: sign-extended */
-    put_u16(buf, 0x12345);         /* only the low 16 bits */
+    int wide = 0x12345;
+    put_u16(buf, wide); /* only the low 16 bits */
     CHECK(get_u16(buf) == 0x2345);
 }
 

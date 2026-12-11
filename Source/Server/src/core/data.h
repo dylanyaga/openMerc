@@ -10,6 +10,7 @@
 #define OPENMERC_DATA_H
 
 #include <stdint.h>
+#include "Common/skill_table.h"
 
 // Layout note: the structs below keep the original i386 layout: import-dat
 // reads old .dat files in it, the database's field tables use its offsets,
@@ -239,12 +240,6 @@ extern unsigned int mapmarker;
 #define CF_SAVEME      (1ull << 44) // save this player to disk
 #define CF_GREATERGOD  (1ull << 45) // greater god
 #define CF_GREATERINV  (1ull << 46) // no one sees me, ever
-
-#define AT_BRAVE 0
-#define AT_WILL  1
-#define AT_INT   2
-#define AT_AGIL  3
-#define AT_STREN 4
 
 #define SK_HAND     0
 #define SK_KARATE   1
@@ -640,17 +635,6 @@ struct effect {
 
     unsigned int data[10]; // some data
 } __attribute__((packed));
-
-struct s_skilltab {
-    int nr;
-    char sortkey;
-    char name[40];
-    char desc[200];
-
-    int attrib[3];
-};
-
-extern struct s_skilltab skilltab[MAXSKILL];
 
 /* Sizes of the original i386 record layout. The records are no longer
    files, but import-dat reads old .dat files in it, the database's field

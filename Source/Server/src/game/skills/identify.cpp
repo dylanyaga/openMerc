@@ -53,7 +53,7 @@ void Item::identify_to(Character cn, int look) const
         if (!in->skill[n][IB_WORN] && !in->skill[n][IB_ACTIVE] && !in->skill[n][IB_REQUIRED]) {
             continue;
         }
-        cn.log(1, "%-12.12s %+4d %+4d %3d\n", skilltab[n].name, in->skill[n][IB_WORN], in->skill[n][IB_ACTIVE],
+        cn.log(1, "%-12.12s %+4d %+4d %3d\n", skill_table[n].name, in->skill[n][IB_WORN], in->skill[n][IB_ACTIVE],
                in->skill[n][IB_REQUIRED]);
     }
 
@@ -100,15 +100,15 @@ void Character::identify_to(Character cn) const
         }
 
         if (n1 != -1 && n2 != -1) {
-            cn.log(1, "%-12.12s %3d/%3d  !  %-12.12s %3d/%3d\n", skilltab[n1].name, co->skill[n1][ST_BARE],
-                   co->skill[n1][ST_TOTAL], skilltab[n2].name, co->skill[n2][ST_BARE], co->skill[n2][ST_TOTAL]);
+            cn.log(1, "%-12.12s %3d/%3d  !  %-12.12s %3d/%3d\n", skill_table[n1].name, co->skill[n1][ST_BARE],
+                   co->skill[n1][ST_TOTAL], skill_table[n2].name, co->skill[n2][ST_BARE], co->skill[n2][ST_TOTAL]);
             n1 = -1;
             n2 = -1;
         }
     }
 
     if (n1 != -1) {
-        cn.log(1, "%-12.12s %3d/%3d\n", skilltab[n1].name, co->skill[n1][ST_BARE], co->skill[n1][ST_TOTAL]);
+        cn.log(1, "%-12.12s %3d/%3d\n", skill_table[n1].name, co->skill[n1][ST_BARE], co->skill[n1][ST_TOTAL]);
     }
 
     cn.log(1, "%-12.12s %3d/%3d  !  %-12.12s %3d/%3d\n", at_name[0], co->attrib[0][ST_BARE], co->attrib[0][ST_TOTAL],

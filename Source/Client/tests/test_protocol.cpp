@@ -28,7 +28,6 @@ extern int login_race, ser_ver;
 struct cplayer pl;
 struct cmap *map;
 struct look look;
-struct skilltab *skilltab;
 unsigned int show_look, show_shop;
 int look_timer, ctick, do_exit, load;
 
@@ -61,10 +60,8 @@ void setup_status(const char *text)
 {
     snprintf(last_status, sizeof(last_status), "%s", text);
 }
-int skill_cmp(const void *, const void *)
-{
-    return 0;
-}
+void sort_skills(void)
+{}
 void tlog(char *, char)
 {}
 static const char *last_xlog_format;

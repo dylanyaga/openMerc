@@ -387,7 +387,7 @@ std::string skill_names(void)
     std::vector<const char *> n;
 
     for (int i = 0; i < MAXSKILL; i++) {
-        n.push_back(skilltab[i].name);
+        n.push_back(skill_table[i].name);
     }
     return strings(n.data(), n.size());
 }
@@ -681,7 +681,7 @@ void route_schema(const httplib::Request &req, httplib::Response &res)
     if (app().web.admin.check(req, res, k->roles, false, who)) {
         ApiReply r;
 
-        app().web.in_game([k] { return ApiReply{200, schema(*k)}; }, r); /* skilltab is the game's */
+        app().web.in_game([k] { return ApiReply{200, schema(*k)}; }, r); /* skill_table is the game's */
         WebServer::json(res, r.status, r.json);
     }
 }

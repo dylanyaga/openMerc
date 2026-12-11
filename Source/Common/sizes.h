@@ -12,6 +12,13 @@ inline constexpr int MAXINV = 40;   /* item[]: the backpack */
 inline constexpr int MAXWORN = 20;  /* worn[]: the equipment slots (WN_*) */
 inline constexpr int MAXSPELL = 20; /* spell[]: active spells */
 
+/* the attributes, attrib[AT_*] */
+inline constexpr int AT_BRAVE = 0;
+inline constexpr int AT_WILL = 1;
+inline constexpr int AT_INT = 2;
+inline constexpr int AT_AGIL = 3;
+inline constexpr int AT_STREN = 4;
+
 /* the slots a trade names (the shop and loot windows): the backpack, the
    worn slots, the hand, the gold (62; a depot has as many). MAXSHOP + n
    asks the server to look at slot n instead of taking it. */

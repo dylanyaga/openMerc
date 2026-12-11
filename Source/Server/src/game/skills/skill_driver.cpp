@@ -203,14 +203,14 @@ static void nomagic(Character cn)
     cn.log(0, "Your magic fails. You seem to be unable to cast spells.\n");
 }
 
-/* Look up skills by name. Return the index of the skill in skilltab or -1 if not found.
+/* Look up skills by name. Return the index of the skill in skill_table or -1 if not found.
    The matching algorithm tries to be very tolerant: It succeeds when either of the words
    ends or hits a blank with no discrepancy found so far.
    For compatibility reasons, it also decodes numeric skill values. */
 int skill_lookup(char *name)
 {
     int n, j;
-    char *p, *q;
+    const char *p, *q;
 
     if (*name == '\0') {
         return -1; // empty string does not match
@@ -227,7 +227,7 @@ int skill_lookup(char *name)
     }
     // try alpha
     for (j = 0; j < MAXSKILL; j++) {
-        for (p = name, q = skilltab[j].name; 1; p++, q++) {
+        for (p = name, q = skill_table[j].name; 1; p++, q++) {
             if (*p == '\0' || *q == '\0' || *q == ' ') {
                 return j;
             }

@@ -54,28 +54,28 @@ static bool skill_scroll_raise(Character c, Item it)
 
     if (c->skill[nr][ST_BARE]) {
         if (ScrollData(it).newonly()) {
-            c.log(0, "You already know %s.\n", skilltab[nr].name);
+            c.log(0, "You already know %s.\n", skill_table[nr].name);
             return false;
         }
         v = c->skill[nr][ST_BARE];
         if (v >= c->skill[nr][ST_MAX]) {
-            c.log(0, "You cannot raise %s any higher.\n", skilltab[nr].name);
+            c.log(0, "You cannot raise %s any higher.\n", skill_table[nr].name);
             return false;
         }
-        c.log(1, "Raised %s by one.\n", skilltab[nr].name);
-        chlog(c.nr(), "Used scroll to raise %s by one", skilltab[nr].name);
+        c.log(1, "Raised %s by one.\n", skill_table[nr].name);
+        chlog(c.nr(), "Used scroll to raise %s by one", skill_table[nr].name);
         pts = RaiseCost::skill(v, c->skill[nr][ST_DIFFICULTY]);
         c->points_tot += pts;
         c->skill[nr][ST_BARE]++;
 
         c.check_new_level();
     } else if (!c->skill[nr][ST_MAX]) {
-        c.log(0, "This scroll teaches %s, which you cannot learn.\n", skilltab[nr].name);
+        c.log(0, "This scroll teaches %s, which you cannot learn.\n", skill_table[nr].name);
         return false;
     } else {
         c->skill[nr][ST_BARE] = 1;
-        c.log(1, "You learned %s!\n", skilltab[nr].name);
-        chlog(c.nr(), "Used scroll to learn %s", skilltab[nr].name);
+        c.log(1, "You learned %s!\n", skill_table[nr].name);
+        chlog(c.nr(), "Used scroll to learn %s", skill_table[nr].name);
     }
 
     return true;

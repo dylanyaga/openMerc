@@ -33,7 +33,7 @@ MF_TAVERN = 1 << 7
 # placement bit -> worn slot (gendefs.h PL_ / WN_)
 PLACE_TO_WORN = [(1, 0), (2, 1), (4, 2), (8, 3), (32, 4), (64, 5), (128, 6), (512, 7), (256, 8), (2048, 8),
                  (1024, 9), (4096, 10)]
-# skill numbers (skill_table.cpp) of the spells and the skills used actively
+# skill numbers (Source/Common/skill_table.h) of the spells and the skills used actively
 SPELLS = [("Light", 14), ("Recall", 15), ("Enhance", 16), ("Protection", 17), ("Magic", 11), ("Stun", 19),
           ("Curse", 20), ("Bless", 21), ("Identify", 22), ("Blast", 24), ("Heal", 26), ("Ghost", 27),
           ("Warcry", 35)]

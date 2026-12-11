@@ -514,12 +514,12 @@ void Populator::update_skills(void)
         for (n = 0; n < MAXSKILL; n++) {
             if (Character(cn)->skill[n][ST_BARE] == 0 && CharTemplate(t)->skill[n][ST_BARE]) {
                 Character(cn)->skill[n][ST_BARE] = CharTemplate(t)->skill[n][ST_BARE];
-                xlog("added %s to %s", skilltab[n].name, Character(cn)->name);
+                xlog("added %s to %s", skill_table[n].name, Character(cn)->name);
             }
             if (CharTemplate(t)->skill[n][ST_MAX] < Character(cn)->skill[n][ST_BARE]) {
                 p = skillcost(Character(cn)->skill[n][ST_BARE], Character(cn)->skill[n][ST_DIFFICULTY],
                               CharTemplate(t)->skill[n][ST_MAX]);
-                xlog("reduced %s on %s from %d to %d, added %d exp", skilltab[n].name, Character(cn)->name,
+                xlog("reduced %s on %s from %d to %d, added %d exp", skill_table[n].name, Character(cn)->name,
                      Character(cn)->skill[n][ST_BARE], CharTemplate(t)->skill[n][ST_MAX], p);
                 Character(cn)->skill[n][ST_BARE] = CharTemplate(t)->skill[n][ST_MAX];
                 Character(cn)->points += p;

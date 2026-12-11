@@ -72,9 +72,6 @@ extern int tile_x, tile_y;
 extern int do_exit, init_done, quit, so_status;
 extern int mx, my;
 
-extern struct skilltab *skilltab;
-extern struct skilltab _skilltab[MAXSKILL];
-
 void conv_init(void);
 void init_pnglib(void);
 void so_connect(void *unused);
@@ -730,11 +727,7 @@ int game_main(char *cmdline)
     }
 
     /* what engine() sets up before its loop */
-    skilltab = (struct skilltab *)malloc(sizeof(_skilltab));
-    memcpy(skilltab, _skilltab, sizeof(_skilltab));
-    for (nr = 0; nr < MAXSKILL; nr++) {
-        skilltab[nr].attrib[0] = 1;
-    }
+    reset_skill_order();
     init_done = 1;
     mx = my = 0; /* the mouse rests in the top left corner */
 

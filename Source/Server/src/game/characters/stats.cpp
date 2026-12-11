@@ -255,10 +255,10 @@ void set_skill_and_fight_totals(Character c, Sums &s)
     for (int z = 0; z < MAXSKILL; z++) {
         s.skill[z] = (int)c->skill[z][ST_BARE] + (int)c->skill[z][ST_PRESET] + s.skill[z];
 
-        s.skill[z] +=
-                ((int)c->attrib[skilltab[z].attrib[0]][ST_TOTAL] + (int)c->attrib[skilltab[z].attrib[1]][ST_TOTAL] +
-                 (int)c->attrib[skilltab[z].attrib[2]][ST_TOTAL]) /
-                5;
+        s.skill[z] += ((int)c->attrib[skill_table[z].attrib[0]][ST_TOTAL] +
+                       (int)c->attrib[skill_table[z].attrib[1]][ST_TOTAL] +
+                       (int)c->attrib[skill_table[z].attrib[2]][ST_TOTAL]) /
+                      5;
 
         s.skill[z] = bounded(s.skill[z], 1, 250);
         c->skill[z][ST_TOTAL] = s.skill[z];

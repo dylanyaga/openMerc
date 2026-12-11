@@ -55,7 +55,7 @@ struct ui_char_geo {
 extern struct ui_char_geo ui_cg;
 extern const struct ui_rect ui_walk_square[4]; /* North, East, West, South in UI_AUTOWALK */
 
-#define UI_SKILLS    50  /* skilltab entries */
+#define UI_SKILLS    50  /* skill list entries (skill_order) */
 #define UI_INV_SLOTS 40  /* backpack slots (pl.item) */
 #define UI_LOG_WIDTH 256 /* longest stored chat line, with the 0 */
 

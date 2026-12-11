@@ -150,7 +150,7 @@ void layout_modern(int w, int h)
     ui[UI_SHOP] = (struct ui_rect){ui_world.x + 16, max(0, ui_world.y + ui_world.h - 326), 296, 310};
 }
 
-/* the skill list shows the learned skills (skilltab is sorted with them
+/* the skill list shows the learned skills (skill_order is sorted with them
    first) and grows with them; it scrolls only when they don't all fit */
 void ui_fit_skills(int learned, int spells)
 {

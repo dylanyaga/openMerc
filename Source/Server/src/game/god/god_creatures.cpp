@@ -649,7 +649,7 @@ void god_minor_racechange(Character cn,
     for (n = 0; n < MAXSKILL; n++) {
         if (cn->skill[n][ST_BARE] == 0 && CharTemplate(t)->skill[n][ST_BARE]) {
             cn->skill[n][ST_BARE] = CharTemplate(t)->skill[n][ST_BARE];
-            xlog("added %s to %s", skilltab[n].name, cn->name);
+            xlog("added %s to %s", skill_table[n].name, cn->name);
         }
         cn->skill[n][ST_PRESET] = CharTemplate(t)->skill[n][ST_PRESET];
         cn->skill[n][ST_MAX] = CharTemplate(t)->skill[n][ST_MAX];

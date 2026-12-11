@@ -282,25 +282,19 @@ void button_help(int nr)
     case 26:
     case 27:
         if (last_skill != -1) {
-            if (skilltab[last_skill].nr == pdata.xbutton[nr - 16].skill_nr) {
+            if (sorted_skill(last_skill).nr == pdata.xbutton[nr - 16].skill_nr) {
                 pdata.xbutton[nr - 16].skill_nr = -1;
                 strcpy(pdata.xbutton[nr - 16].name, "-");
                 xlog(1, "Shift-F%d, now unassigned.", nr - 15);
             } else {
-                pdata.xbutton[nr - 16].skill_nr = skilltab[last_skill].nr;
+                pdata.xbutton[nr - 16].skill_nr = sorted_skill(last_skill).nr;
                 //                    pdata.xbutton[nr-16].skill_strength=1;
 
-                /*if (skilltab[last_skill].sortkey=='R') {
-				     xlog(1,"Shift-F%d, now %s at level %d.",nr-15,skilltab[last_skill].name,skilltab[last_skill].attrib[0]);
-				     pdata.xbutton[nr-16].skill_strength=skilltab[last_skill].attrib[0];
-				     sprintf(pdata.xbutton[nr-16].name,"%-.5s %d",skilltab[last_skill].name,skilltab[last_skill].attrib[0]);
-				   } else {*/
-                xlog(1, "Shift-F%d, now %s.", nr - 15, skilltab[last_skill].name);
+                xlog(1, "Shift-F%d, now %s.", nr - 15, sorted_skill(last_skill).name);
                 /* the first 7 letters, zero-padded to the end (as strncpy did) */
                 memset(pdata.xbutton[nr - 16].name, 0, sizeof(pdata.xbutton[0].name));
-                memcpy(pdata.xbutton[nr - 16].name, skilltab[last_skill].name,
-                       min(strlen(skilltab[last_skill].name), sizeof(pdata.xbutton[0].name) - 1));
-                //                    }
+                memcpy(pdata.xbutton[nr - 16].name, sorted_skill(last_skill).name,
+                       min(strlen(sorted_skill(last_skill).name), sizeof(pdata.xbutton[0].name) - 1));
             }
         } else {
             xlog(1, "Right click on a skill/spell first to assign it to a button.");
@@ -1054,7 +1048,7 @@ int _mouse_statbox(int x, int y, int state)
         for (n = 0; n < 108; n++) {
             if (stat_raised[n]) {
                 if (n > 7) {
-                    m = skilltab[n - 8].nr + 8;
+                    m = sorted_skill(n - 8).nr + 8;
                 } else {
                     m = n;
                 }
@@ -1098,7 +1092,7 @@ int _mouse_statbox(int x, int y, int state)
             } else if (n == 7) {
                 xlog(1, "Raise Mana.");
             } else {
-                xlog(1, "Raise %s.", skilltab[n - 8 + skill_pos].name);
+                xlog(1, "Raise %s.", sorted_skill(n - 8 + skill_pos).name);
             }
             return 1;
         }
@@ -1135,7 +1129,7 @@ int _mouse_statbox(int x, int y, int state)
             stat_raised[n]++;
             return 1;
         } else {
-            m = skilltab[n - 8 + skill_pos].nr;
+            m = sorted_skill(n - 8 + skill_pos).nr;
             if (skill_needed(m, pl.skill[m][0] + stat_raised[n + skill_pos]) > pl.points - stat_points_used) {
                 return 1;
             }
@@ -1155,7 +1149,7 @@ int _mouse_statbox(int x, int y, int state)
             } else if (n == 7) {
                 xlog(1, "Lower Mana.");
             } else {
-                xlog(1, "Lower %s.", skilltab[n - 8 + skill_pos].name);
+                xlog(1, "Lower %s.", sorted_skill(n - 8 + skill_pos).name);
             }
             return 1;
         }
@@ -1195,7 +1189,7 @@ int _mouse_statbox(int x, int y, int state)
             if (!stat_raised[n + skill_pos]) {
                 return 1;
             }
-            m = skilltab[n - 8 + skill_pos].nr;
+            m = sorted_skill(n - 8 + skill_pos).nr;
             stat_raised[n + skill_pos]--;
             stat_points_used -= skill_needed(m, pl.skill[m][0] + stat_raised[n + skill_pos]);
             return 1;
@@ -1263,19 +1257,14 @@ int mouse_statbox2(int x, int y, int state)
     hightlight_sub = n;
 
     if (state == MS_RB_UP) {
-        if (pl.skill[skilltab[n + skill_pos].nr][0]) {
-            xlog(1, "%s", skilltab[n + skill_pos].desc);
+        if (pl.skill[sorted_skill(n + skill_pos).nr][0]) {
+            xlog(1, "%s", sorted_skill(n + skill_pos).desc);
             last_skill = n + skill_pos;
-            /*if (skilltab[n+skill_pos].sortkey=='R') {
-			        skilltab[n+skill_pos].attrib[0]++;
-			        if (skilltab[n+skill_pos].attrib[0]>9) skilltab[n+skill_pos].attrib[0]=1;
-			        nr=skilltab[n+skill_pos].nr;
-			        sprintf(skilltab[n+skill_pos].name,"%s %d",_skilltab[nr].name,skilltab[n+skill_pos].attrib[0]);
-			        xlog(1,"Spell Level %d set.",skilltab[n+skill_pos].attrib[0]);
-			   }*/
         }
     } else if (state == MS_LB_UP) {
-        cmd3(CL_CMD_SKILL, skilltab[n + skill_pos].nr, selected_char, skilltab[n + skill_pos].attrib[0]);
+        /* the last field is the spell level of the original's level picker,
+           which it had disabled: always 1 */
+        cmd3(CL_CMD_SKILL, sorted_skill(n + skill_pos).nr, selected_char, 1);
     }
     return 1;
 }

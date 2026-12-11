@@ -34,7 +34,7 @@ LAYOUTS="classic 1920x1080 1366x768"
 run_once() {   # $1 = output file (events: $1.ev), $2 = layout
 	dir=$(mktemp -d "${TMPDIR:-/tmp}/screens.XXXXXX")
 	size=; [ "$2" = classic ] || size=$2
-	(cd "$dir" && SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy REPLAY_WORK="$dir" REPLAY_GAME="$GAME" REPLAY_SIZE="$size" \
+	(cd "$dir" && SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy XDG_DATA_HOME="$dir/data" REPLAY_WORK="$dir" REPLAY_GAME="$GAME" REPLAY_SIZE="$size" \
 		REPLAY_CAPTURE="$HERE/capture.bin" REPLAY_INPUT="$HERE/input.txt" REPLAY_OUT="$1" REPLAY_EVENTS="$1.ev" REPLAY_SETUP="$1.setup" REPLAY_SETUP_INPUT="$HERE/setup-input.txt" "$BIN" > "$dir/replay.log" 2>&1) || {
 		echo "check-screens: replay failed:" >&2; cat "$dir/replay.log" >&2; rm -rf "$dir"; exit 1; }
 	rm -rf "$dir"

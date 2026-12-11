@@ -9,7 +9,7 @@
 # over a tile of the world: clicks there move the character),
 # "<frame> wheel <1|-1>" (the mouse wheel at the last mouse position),
 # "<frame> hold <vk>" / "<frame> release <vk>" (a key held down for the clicks that follow: Shift 16,
-# Ctrl 17, Alt 18), "<frame> tile-set <flags hex> <ch_nr> <ch_status> <ch_sprite> <it_sprite>" (the
+# Ctrl 17, Alt 18), "<frame> tile-set <flags hex> <ch_nr> <ch_status> <ch_sprite> <it_sprite> [<it_status>]" (the
 # tile under the last mouse position gets an item or a character; "tile-restore" puts every poked
 # tile back), "<frame> text <text>", "<frame> packet <hex>" (a 16-byte server packet,
 # handled as if the server had sent it); "<frame> modern <event>" only in the
@@ -80,53 +80,797 @@
 10  packet 2e06000000c3010c0000000000000000
 10  packet 2e07000000c4010e0000000000000000
 10  packet 15881300002823000000000000000000
+# every character animation, every effect flag and every item animation: one tile gets a
+# character (status, flags) and another an item (status) each frame, put back the next
+12 mouse @world 400 -40 move
+12 tile-set 200 77 0 5072 0
+12 mouse @world 432 -24 move
+12 tile-set 100 0 0 0 1102 0
+12 mouse @world 400 -40 move
+13 tile-restore
+13 mouse @world 400 -40 move
+13 tile-set 201 77 1 5072 0
+13 mouse @world 432 -24 move
+13 tile-set 100 0 0 0 16340 1
+13 mouse @world 400 -40 move
+14 tile-restore
+14 mouse @world 400 -40 move
+14 tile-set 202 77 2 5072 0
+14 mouse @world 432 -24 move
+14 tile-set 100 0 0 0 16360 2
+14 mouse @world 400 -40 move
+15 tile-restore
+15 mouse @world 400 -40 move
+15 tile-set 204 77 3 5072 0
+15 mouse @world 432 -24 move
+15 tile-set 100 0 0 0 16378 3
+15 mouse @world 400 -40 move
+16 tile-restore
+16 mouse @world 400 -40 move
+16 tile-set 208 77 4 5072 0
+16 mouse @world 432 -24 move
+16 tile-set 100 0 0 0 16392 4
+16 mouse @world 400 -40 move
+17 tile-restore
+17 mouse @world 400 -40 move
+17 tile-set 210 77 5 5072 0
+17 mouse @world 432 -24 move
+17 tile-set 100 0 0 0 1102 5
+17 mouse @world 400 -40 move
+18 tile-restore
+18 mouse @world 400 -40 move
+18 tile-set 220 77 6 5072 0
+18 mouse @world 432 -24 move
+18 tile-set 100 0 0 0 16340 6
+18 mouse @world 400 -40 move
+19 tile-restore
+19 mouse @world 400 -40 move
+19 tile-set 600 77 7 5072 0
+19 mouse @world 432 -24 move
+19 tile-set 100 0 0 0 16360 7
+19 mouse @world 400 -40 move
 
 # inventory: hover a slot, scroll down twice, up once
 20  mouse @inv 16 20 move
+20 tile-restore
+20 mouse @world 400 -40 move
+20 tile-set a00 77 16 5072 0
+20 mouse @world 432 -24 move
+20 tile-set 100 0 0 0 16378 8
+20 mouse @world 400 -40 move
+20 key 116
+21 tile-restore
+21 mouse @world 400 -40 move
+21 tile-set 1200 77 17 5072 0
+21 mouse @world 432 -24 move
+21 tile-set 100 0 0 0 16392 9
+21 mouse @world 400 -40 move
+22 tile-restore
+22 mouse @world 400 -40 move
+22 tile-set 1f200 77 18 5072 0
+22 mouse @world 432 -24 move
+22 tile-set 100 0 0 0 1102 10
+22 mouse @world 400 -40 move
+23 tile-restore
+23 mouse @world 400 -40 move
+23 tile-set 20200 77 19 5072 0
+23 mouse @world 432 -24 move
+23 tile-set 100 0 0 0 16340 11
+23 mouse @world 400 -40 move
+24 tile-restore
+24 mouse @world 400 -40 move
+24 tile-set 3e0200 77 20 5072 0
+24 mouse @world 432 -24 move
+24 tile-set 100 0 0 0 16360 12
+24 mouse @world 400 -40 move
 25  mouse @inv 76 155 ldown
+25 tile-restore
+25 mouse @world 400 -40 move
+25 tile-set 400200 77 21 5072 0
+25 mouse @world 432 -24 move
+25 tile-set 100 0 0 0 16378 13
+25 mouse @world 400 -40 move
 26  mouse @inv 76 155 lup
+26 tile-restore
+26 mouse @world 400 -40 move
+26 tile-set 800200 77 22 5072 0
+26 mouse @world 432 -24 move
+26 tile-set 100 0 0 0 16392 14
+26 mouse @world 400 -40 move
+27 tile-restore
+27 mouse @world 400 -40 move
+27 tile-set c00200 77 23 5072 0
+27 mouse @world 432 -24 move
+27 tile-set 100 0 0 0 1102 15
+27 mouse @world 400 -40 move
+28 tile-restore
+28 mouse @world 400 -40 move
+28 tile-set 1000200 77 24 5072 0
+28 mouse @world 432 -24 move
+28 tile-set 100 0 0 0 16340 16
+28 mouse @world 400 -40 move
+29 tile-restore
+29 mouse @world 400 -40 move
+29 tile-set 1400200 77 25 5072 0
+29 mouse @world 432 -24 move
+29 tile-set 100 0 0 0 16360 17
+29 mouse @world 400 -40 move
 30  mouse @inv 76 155 ldown
+30 tile-restore
+30 mouse @world 400 -40 move
+30 tile-set 1800200 77 26 5072 0
+30 mouse @world 432 -24 move
+30 tile-set 100 0 0 0 16378 18
+30 mouse @world 400 -40 move
+30 key 115
 31  mouse @inv 76 155 lup
+31 tile-restore
+31 mouse @world 400 -40 move
+31 tile-set 1c00200 77 27 5072 0
+31 mouse @world 432 -24 move
+31 tile-set 100 0 0 0 16392 19
+31 mouse @world 400 -40 move
+32 tile-restore
+32 mouse @world 400 -40 move
+32 tile-set 2000200 77 28 5072 0
+32 mouse @world 432 -24 move
+32 tile-set 100 0 0 0 1102 20
+32 mouse @world 400 -40 move
+33 tile-restore
+33 mouse @world 400 -40 move
+33 tile-set 4000200 77 29 5072 0
+33 mouse @world 432 -24 move
+33 tile-set 100 0 0 0 16340 0
+33 mouse @world 400 -40 move
+34 tile-restore
+34 mouse @world 400 -40 move
+34 tile-set 6000200 77 30 5072 0
+34 mouse @world 432 -24 move
+34 tile-set 100 0 0 0 16360 1
+34 mouse @world 400 -40 move
+35 tile-restore
+35 mouse @world 400 -40 move
+35 tile-set 8000200 77 31 5072 0
+35 mouse @world 432 -24 move
+35 tile-set 100 0 0 0 16378 2
+35 mouse @world 400 -40 move
+36 tile-restore
+36 mouse @world 400 -40 move
+36 tile-set a000200 77 32 5072 0
+36 mouse @world 432 -24 move
+36 tile-set 100 0 0 0 16392 3
+36 mouse @world 400 -40 move
+37 tile-restore
+37 mouse @world 400 -40 move
+37 tile-set c000200 77 33 5072 0
+37 mouse @world 432 -24 move
+37 tile-set 100 0 0 0 1102 4
+37 mouse @world 400 -40 move
+38 tile-restore
+38 mouse @world 400 -40 move
+38 tile-set e000200 77 34 5072 0
+38 mouse @world 432 -24 move
+38 tile-set 100 0 0 0 16340 5
+38 mouse @world 400 -40 move
+39 tile-restore
+39 mouse @world 400 -40 move
+39 tile-set 10000200 77 35 5072 0
+39 mouse @world 432 -24 move
+39 tile-set 100 0 0 0 16360 6
+39 mouse @world 400 -40 move
 40  mouse @inv 76 15 ldown
+40 tile-restore
+40 mouse @world 400 -40 move
+40 tile-set 20000200 77 36 5072 0
+40 mouse @world 432 -24 move
+40 tile-set 100 0 0 0 16378 7
+40 mouse @world 400 -40 move
+40 key 118
 41  mouse @inv 76 15 lup
+41 tile-restore
+41 mouse @world 400 -40 move
+41 tile-set 30000200 77 37 5072 0
+41 mouse @world 432 -24 move
+41 tile-set 100 0 0 0 16392 8
+41 mouse @world 400 -40 move
+42 tile-restore
+42 mouse @world 400 -40 move
+42 tile-set 40000200 77 38 5072 0
+42 mouse @world 432 -24 move
+42 tile-set 100 0 0 0 1102 9
+42 mouse @world 400 -40 move
+43 tile-restore
+43 mouse @world 400 -40 move
+43 tile-set 50000200 77 39 5072 0
+43 mouse @world 432 -24 move
+43 tile-set 100 0 0 0 16340 10
+43 mouse @world 400 -40 move
+44 tile-restore
+44 mouse @world 400 -40 move
+44 tile-set 60000200 77 40 5072 0
+44 mouse @world 432 -24 move
+44 tile-set 100 0 0 0 16360 11
+44 mouse @world 400 -40 move
+45 tile-restore
+45 mouse @world 400 -40 move
+45 tile-set 70000200 77 41 5072 0
+45 mouse @world 432 -24 move
+45 tile-set 100 0 0 0 16378 12
+45 mouse @world 400 -40 move
+46 tile-restore
+46 mouse @world 400 -40 move
+46 tile-set 200 77 42 5072 0
+46 mouse @world 432 -24 move
+46 tile-set 100 0 0 0 16392 13
+46 mouse @world 400 -40 move
+47 tile-restore
+47 mouse @world 400 -40 move
+47 tile-set 201 77 43 5072 0
+47 mouse @world 432 -24 move
+47 tile-set 100 0 0 0 1102 14
+47 mouse @world 400 -40 move
+48 tile-restore
+48 mouse @world 400 -40 move
+48 tile-set 202 77 44 5072 0
+48 mouse @world 432 -24 move
+48 tile-set 100 0 0 0 16340 15
+48 mouse @world 400 -40 move
+49 tile-restore
+49 mouse @world 400 -40 move
+49 tile-set 204 77 45 5072 0
+49 mouse @world 432 -24 move
+49 tile-set 100 0 0 0 16360 16
+49 mouse @world 400 -40 move
 
 # skills: scroll down three times, up once
 50  mouse @stats 212 235 ldown
+50 tile-restore
+50 mouse @world 400 -40 move
+50 tile-set 208 77 46 5072 0
+50 mouse @world 432 -24 move
+50 tile-set 100 0 0 0 16378 17
+50 mouse @world 400 -40 move
+50 key 116
 51  mouse @stats 212 235 lup
+51 tile-restore
+51 mouse @world 400 -40 move
+51 tile-set 210 77 47 5072 0
+51 mouse @world 432 -24 move
+51 tile-set 100 0 0 0 16392 18
+51 mouse @world 400 -40 move
+52 tile-restore
+52 mouse @world 400 -40 move
+52 tile-set 220 77 48 5072 0
+52 mouse @world 432 -24 move
+52 tile-set 100 0 0 0 1102 19
+52 mouse @world 400 -40 move
+53 tile-restore
+53 mouse @world 400 -40 move
+53 tile-set 600 77 49 5072 0
+53 mouse @world 432 -24 move
+53 tile-set 100 0 0 0 16340 20
+53 mouse @world 400 -40 move
+54 tile-restore
+54 mouse @world 400 -40 move
+54 tile-set a00 77 50 5072 0
+54 mouse @world 432 -24 move
+54 tile-set 100 0 0 0 16360 0
+54 mouse @world 400 -40 move
 55  mouse @stats 212 235 ldown
+55 tile-restore
+55 mouse @world 400 -40 move
+55 tile-set 1200 77 51 5072 0
+55 mouse @world 432 -24 move
+55 tile-set 100 0 0 0 16378 1
+55 mouse @world 400 -40 move
 56  mouse @stats 212 235 lup
+56 tile-restore
+56 mouse @world 400 -40 move
+56 tile-set 1f200 77 52 5072 0
+56 mouse @world 432 -24 move
+56 tile-set 100 0 0 0 16392 2
+56 mouse @world 400 -40 move
+57 tile-restore
+57 mouse @world 400 -40 move
+57 tile-set 20200 77 53 5072 0
+57 mouse @world 432 -24 move
+57 tile-set 100 0 0 0 1102 3
+57 mouse @world 400 -40 move
+58 tile-restore
+58 mouse @world 400 -40 move
+58 tile-set 3e0200 77 54 5072 0
+58 mouse @world 432 -24 move
+58 tile-set 100 0 0 0 16340 4
+58 mouse @world 400 -40 move
+59 tile-restore
+59 mouse @world 400 -40 move
+59 tile-set 400200 77 55 5072 0
+59 mouse @world 432 -24 move
+59 tile-set 100 0 0 0 16360 5
+59 mouse @world 400 -40 move
 60  mouse @stats 212 235 ldown
+60 tile-restore
+60 mouse @world 400 -40 move
+60 tile-set 800200 77 56 5072 0
+60 mouse @world 432 -24 move
+60 tile-set 100 0 0 0 16378 6
+60 mouse @world 400 -40 move
+60 key 117
 61  mouse @stats 212 235 lup
+61 tile-restore
+61 mouse @world 400 -40 move
+61 tile-set c00200 77 57 5072 0
+61 mouse @world 432 -24 move
+61 tile-set 100 0 0 0 16392 7
+61 mouse @world 400 -40 move
+62 tile-restore
+62 mouse @world 400 -40 move
+62 tile-set 1000200 77 58 5072 0
+62 mouse @world 432 -24 move
+62 tile-set 100 0 0 0 1102 8
+62 mouse @world 400 -40 move
+63 tile-restore
+63 mouse @world 400 -40 move
+63 tile-set 1400200 77 59 5072 0
+63 mouse @world 432 -24 move
+63 tile-set 100 0 0 0 16340 9
+63 mouse @world 400 -40 move
+64 tile-restore
+64 mouse @world 400 -40 move
+64 tile-set 1800200 77 60 5072 0
+64 mouse @world 432 -24 move
+64 tile-set 100 0 0 0 16360 10
+64 mouse @world 400 -40 move
+65 tile-restore
+65 mouse @world 400 -40 move
+65 tile-set 1c00200 77 61 5072 0
+65 mouse @world 432 -24 move
+65 tile-set 100 0 0 0 16378 11
+65 mouse @world 400 -40 move
+66 tile-restore
+66 mouse @world 400 -40 move
+66 tile-set 2000200 77 62 5072 0
+66 mouse @world 432 -24 move
+66 tile-set 100 0 0 0 16392 12
+66 mouse @world 400 -40 move
+67 tile-restore
+67 mouse @world 400 -40 move
+67 tile-set 4000200 77 63 5072 0
+67 mouse @world 432 -24 move
+67 tile-set 100 0 0 0 1102 13
+67 mouse @world 400 -40 move
+68 tile-restore
+68 mouse @world 400 -40 move
+68 tile-set 6000200 77 64 5072 0
+68 mouse @world 432 -24 move
+68 tile-set 100 0 0 0 16340 14
+68 mouse @world 400 -40 move
+69 tile-restore
+69 mouse @world 400 -40 move
+69 tile-set 8000200 77 65 5072 0
+69 mouse @world 432 -24 move
+69 tile-set 100 0 0 0 16360 15
+69 mouse @world 400 -40 move
 70  mouse @stats 212 130 ldown
+70 tile-restore
+70 mouse @world 400 -40 move
+70 tile-set a000200 77 66 5072 0
+70 mouse @world 432 -24 move
+70 tile-set 100 0 0 0 16378 16
+70 mouse @world 400 -40 move
 71  mouse @stats 212 130 lup
+71 tile-restore
+71 mouse @world 400 -40 move
+71 tile-set c000200 77 67 5072 0
+71 mouse @world 432 -24 move
+71 tile-set 100 0 0 0 16392 17
+71 mouse @world 400 -40 move
+72 tile-restore
+72 mouse @world 400 -40 move
+72 tile-set e000200 77 68 5072 0
+72 mouse @world 432 -24 move
+72 tile-set 100 0 0 0 1102 18
+72 mouse @world 400 -40 move
+73 tile-restore
+73 mouse @world 400 -40 move
+73 tile-set 10000200 77 69 5072 0
+73 mouse @world 432 -24 move
+73 tile-set 100 0 0 0 16340 19
+73 mouse @world 400 -40 move
+74 tile-restore
+74 mouse @world 400 -40 move
+74 tile-set 20000200 77 70 5072 0
+74 mouse @world 432 -24 move
+74 tile-set 100 0 0 0 16360 20
+74 mouse @world 400 -40 move
+75 tile-restore
+75 mouse @world 400 -40 move
+75 tile-set 30000200 77 71 5072 0
+75 mouse @world 432 -24 move
+75 tile-set 100 0 0 0 16378 0
+75 mouse @world 400 -40 move
+76 tile-restore
+76 mouse @world 400 -40 move
+76 tile-set 40000200 77 72 5072 0
+76 mouse @world 432 -24 move
+76 tile-set 100 0 0 0 16392 1
+76 mouse @world 400 -40 move
+77 tile-restore
+77 mouse @world 400 -40 move
+77 tile-set 50000200 77 73 5072 0
+77 mouse @world 432 -24 move
+77 tile-set 100 0 0 0 1102 2
+77 mouse @world 400 -40 move
+78 tile-restore
+78 mouse @world 400 -40 move
+78 tile-set 60000200 77 74 5072 0
+78 mouse @world 432 -24 move
+78 tile-set 100 0 0 0 16340 3
+78 mouse @world 400 -40 move
+79 tile-restore
+79 mouse @world 400 -40 move
+79 tile-set 70000200 77 75 5072 0
+79 mouse @world 432 -24 move
+79 tile-set 100 0 0 0 16360 4
+79 mouse @world 400 -40 move
 
 # hover equipment, the attributes, the gold
 80  mouse @worn 18 50 move
+80 tile-restore
+80 mouse @world 400 -40 move
+80 tile-set 200 77 76 5072 0
+80 mouse @world 432 -24 move
+80 tile-set 100 0 0 0 16378 5
+80 mouse @world 400 -40 move
+80 key 116
+81 tile-restore
+81 mouse @world 400 -40 move
+81 tile-set 201 77 77 5072 0
+81 mouse @world 432 -24 move
+81 tile-set 100 0 0 0 16392 6
+81 mouse @world 400 -40 move
+82 tile-restore
+82 mouse @world 400 -40 move
+82 tile-set 202 77 78 5072 0
+82 mouse @world 432 -24 move
+82 tile-set 100 0 0 0 1102 7
+82 mouse @world 400 -40 move
+83 tile-restore
+83 mouse @world 400 -40 move
+83 tile-set 204 77 79 5072 0
+83 mouse @world 432 -24 move
+83 tile-set 100 0 0 0 16340 8
+83 mouse @world 400 -40 move
+84 tile-restore
+84 mouse @world 400 -40 move
+84 tile-set 208 77 80 5072 0
+84 mouse @world 432 -24 move
+84 tile-set 100 0 0 0 16360 9
+84 mouse @world 400 -40 move
+85 tile-restore
+85 mouse @world 400 -40 move
+85 tile-set 210 77 81 5072 0
+85 mouse @world 432 -24 move
+85 tile-set 100 0 0 0 16378 10
+85 mouse @world 400 -40 move
+86 tile-restore
+86 mouse @world 400 -40 move
+86 tile-set 220 77 82 5072 0
+86 mouse @world 432 -24 move
+86 tile-set 100 0 0 0 16392 11
+86 mouse @world 400 -40 move
+87 tile-restore
+87 mouse @world 400 -40 move
+87 tile-set 600 77 83 5072 0
+87 mouse @world 432 -24 move
+87 tile-set 100 0 0 0 1102 12
+87 mouse @world 400 -40 move
+88 tile-restore
+88 mouse @world 400 -40 move
+88 tile-set a00 77 84 5072 0
+88 mouse @world 432 -24 move
+88 tile-set 100 0 0 0 16340 13
+88 mouse @world 400 -40 move
+89 tile-restore
+89 mouse @world 400 -40 move
+89 tile-set 1200 77 85 5072 0
+89 mouse @world 432 -24 move
+89 tile-set 100 0 0 0 16360 14
+89 mouse @world 400 -40 move
 90  mouse @stats 50 30 move
+90 tile-restore
+90 mouse @world 400 -40 move
+90 tile-set 1f200 77 86 5072 0
+90 mouse @world 432 -24 move
+90 tile-set 100 0 0 0 16378 15
+90 mouse @world 400 -40 move
+91 tile-restore
+91 mouse @world 400 -40 move
+91 tile-set 20200 77 87 5072 0
+91 mouse @world 432 -24 move
+91 tile-set 100 0 0 0 16392 16
+91 mouse @world 400 -40 move
+92 tile-restore
+92 mouse @world 400 -40 move
+92 tile-set 3e0200 77 88 5072 0
+92 mouse @world 432 -24 move
+92 tile-set 100 0 0 0 1102 17
+92 mouse @world 400 -40 move
+93 tile-restore
+93 mouse @world 400 -40 move
+93 tile-set 400200 77 89 5072 0
+93 mouse @world 432 -24 move
+93 tile-set 100 0 0 0 16340 18
+93 mouse @world 400 -40 move
+94 tile-restore
+94 mouse @world 400 -40 move
+94 tile-set 800200 77 90 5072 0
+94 mouse @world 432 -24 move
+94 tile-set 100 0 0 0 16360 19
+94 mouse @world 400 -40 move
 95  mouse @money 11 14 move
+95 tile-restore
+95 mouse @world 400 -40 move
+95 tile-set c00200 77 91 5072 0
+95 mouse @world 432 -24 move
+95 tile-set 100 0 0 0 16378 20
+95 mouse @world 400 -40 move
+96 tile-restore
+96 mouse @world 400 -40 move
+96 tile-set 1000200 77 92 5072 0
+96 mouse @world 432 -24 move
+96 tile-set 100 0 0 0 16392 0
+96 mouse @world 400 -40 move
+97 tile-restore
+97 mouse @world 400 -40 move
+97 tile-set 1400200 77 93 5072 0
+97 mouse @world 432 -24 move
+97 tile-set 100 0 0 0 1102 1
+97 mouse @world 400 -40 move
+98 tile-restore
+98 mouse @world 400 -40 move
+98 tile-set 1800200 77 94 5072 0
+98 mouse @world 432 -24 move
+98 tile-set 100 0 0 0 16340 2
+98 mouse @world 400 -40 move
+99 tile-restore
+99 mouse @world 400 -40 move
+99 tile-set 1c00200 77 95 5072 0
+99 mouse @world 432 -24 move
+99 tile-set 100 0 0 0 16360 3
+99 mouse @world 400 -40 move
 
 # option buttons: Names, Hide, Health
 100 mouse @buttons 116 75 ldown
+100 tile-restore
+100 mouse @world 400 -40 move
+100 tile-set 2000200 77 96 5072 0
+100 mouse @world 432 -24 move
+100 tile-set 100 0 0 0 16378 4
+100 mouse @world 400 -40 move
+100 key 115
 101 mouse @buttons 116 75 lup
+101 tile-restore
+101 mouse @world 400 -40 move
+101 tile-set 4000200 77 97 5072 0
+101 mouse @world 432 -24 move
+101 tile-set 100 0 0 0 16392 5
+101 mouse @world 400 -40 move
+102 tile-restore
+102 mouse @world 400 -40 move
+102 tile-set 6000200 77 98 5072 0
+102 mouse @world 432 -24 move
+102 tile-set 100 0 0 0 1102 6
+102 mouse @world 400 -40 move
+103 tile-restore
+103 mouse @world 400 -40 move
+103 tile-set 8000200 77 99 5072 0
+103 mouse @world 432 -24 move
+103 tile-set 100 0 0 0 16340 7
+103 mouse @world 400 -40 move
+104 tile-restore
+104 mouse @world 400 -40 move
+104 tile-set a000200 77 100 5072 0
+104 mouse @world 432 -24 move
+104 tile-set 100 0 0 0 16360 8
+104 mouse @world 400 -40 move
 105 mouse @buttons 66 75 ldown
+105 tile-restore
+105 mouse @world 400 -40 move
+105 tile-set c000200 77 101 5072 0
+105 mouse @world 432 -24 move
+105 tile-set 100 0 0 0 16378 9
+105 mouse @world 400 -40 move
 106 mouse @buttons 66 75 lup
+106 tile-restore
+106 mouse @world 400 -40 move
+106 tile-set e000200 77 102 5072 0
+106 mouse @world 432 -24 move
+106 tile-set 100 0 0 0 16392 10
+106 mouse @world 400 -40 move
+107 tile-restore
+107 mouse @world 400 -40 move
+107 tile-set 10000200 77 103 5072 0
+107 mouse @world 432 -24 move
+107 tile-set 100 0 0 0 1102 11
+107 mouse @world 400 -40 move
+108 tile-restore
+108 mouse @world 400 -40 move
+108 tile-set 20000200 77 104 5072 0
+108 mouse @world 432 -24 move
+108 tile-set 100 0 0 0 16340 12
+108 mouse @world 400 -40 move
+109 tile-restore
+109 mouse @world 400 -40 move
+109 tile-set 30000200 77 105 5072 0
+109 mouse @world 432 -24 move
+109 tile-set 100 0 0 0 16360 13
+109 mouse @world 400 -40 move
 110 mouse @buttons 166 60 ldown
+110 tile-restore
+110 mouse @world 400 -40 move
+110 tile-set 40000200 77 106 5072 0
+110 mouse @world 432 -24 move
+110 tile-set 100 0 0 0 16378 14
+110 mouse @world 400 -40 move
+110 key 118
 111 mouse @buttons 166 60 lup
+111 tile-restore
+111 mouse @world 400 -40 move
+111 tile-set 50000200 77 107 5072 0
+111 mouse @world 432 -24 move
+111 tile-set 100 0 0 0 16392 15
+111 mouse @world 400 -40 move
+112 tile-restore
+112 mouse @world 400 -40 move
+112 tile-set 60000200 77 108 5072 0
+112 mouse @world 432 -24 move
+112 tile-set 100 0 0 0 1102 16
+112 mouse @world 400 -40 move
+113 tile-restore
+113 mouse @world 400 -40 move
+113 tile-set 70000200 77 109 5072 0
+113 mouse @world 432 -24 move
+113 tile-set 100 0 0 0 16340 17
+113 mouse @world 400 -40 move
+114 tile-restore
+114 mouse @world 400 -40 move
+114 tile-set 200 77 110 5072 0
+114 mouse @world 432 -24 move
+114 tile-set 100 0 0 0 16360 18
+114 mouse @world 400 -40 move
+115 tile-restore
+115 mouse @world 400 -40 move
+115 tile-set 201 77 111 5072 0
+115 mouse @world 432 -24 move
+115 tile-set 100 0 0 0 16378 19
+115 mouse @world 400 -40 move
+116 tile-restore
+116 mouse @world 400 -40 move
+116 tile-set 202 77 112 5072 0
+116 mouse @world 432 -24 move
+116 tile-set 100 0 0 0 16392 20
+116 mouse @world 400 -40 move
+117 tile-restore
+117 mouse @world 400 -40 move
+117 tile-set 204 77 113 5072 0
+117 mouse @world 432 -24 move
+117 tile-set 100 0 0 0 1102 0
+117 mouse @world 400 -40 move
+118 tile-restore
+118 mouse @world 400 -40 move
+118 tile-set 208 77 114 5072 0
+118 mouse @world 432 -24 move
+118 tile-set 100 0 0 0 16340 1
+118 mouse @world 400 -40 move
+119 tile-restore
+119 mouse @world 400 -40 move
+119 tile-set 210 77 115 5072 0
+119 mouse @world 432 -24 move
+119 tile-set 100 0 0 0 16360 2
+119 mouse @world 400 -40 move
 
 # the world: hover, look (right click), hover elsewhere
 120 mouse @world 400 -40 move
+120 tile-restore
+120 mouse @world 400 -40 move
+120 tile-set 220 77 116 5072 0
+120 mouse @world 432 -24 move
+120 tile-set 100 0 0 0 16378 3
+120 mouse @world 400 -40 move
+120 key 117
 121 expect-tile
+121 tile-restore
+121 mouse @world 400 -40 move
+121 tile-set 600 77 117 5072 0
+121 mouse @world 432 -24 move
+121 tile-set 100 0 0 0 16392 4
+121 mouse @world 400 -40 move
+122 tile-restore
+122 mouse @world 400 -40 move
+122 tile-set a00 77 118 5072 0
+122 mouse @world 432 -24 move
+122 tile-set 100 0 0 0 1102 5
+122 mouse @world 400 -40 move
+123 tile-restore
+123 mouse @world 400 -40 move
+123 tile-set 1200 77 119 5072 0
+123 mouse @world 432 -24 move
+123 tile-set 100 0 0 0 16340 6
+123 mouse @world 400 -40 move
+124 tile-restore
+124 mouse @world 400 -40 move
+124 tile-set 1f200 77 120 5072 0
+124 mouse @world 432 -24 move
+124 tile-set 100 0 0 0 16360 7
+124 mouse @world 400 -40 move
+125 tile-restore
+125 mouse @world 400 -40 move
+125 tile-set 20200 77 121 5072 0
+125 mouse @world 432 -24 move
+125 tile-set 100 0 0 0 16378 8
+125 mouse @world 400 -40 move
+126 tile-restore
+126 mouse @world 400 -40 move
+126 tile-set 3e0200 77 122 5072 0
+126 mouse @world 432 -24 move
+126 tile-set 100 0 0 0 16392 9
+126 mouse @world 400 -40 move
+127 tile-restore
+127 mouse @world 400 -40 move
+127 tile-set 400200 77 123 5072 0
+127 mouse @world 432 -24 move
+127 tile-set 100 0 0 0 1102 10
+127 mouse @world 400 -40 move
+128 tile-restore
+128 mouse @world 400 -40 move
+128 tile-set 800200 77 124 5072 0
+128 mouse @world 432 -24 move
+128 tile-set 100 0 0 0 16340 11
+128 mouse @world 400 -40 move
+129 tile-restore
+129 mouse @world 400 -40 move
+129 tile-set c00200 77 125 5072 0
+129 mouse @world 432 -24 move
+129 tile-set 100 0 0 0 16360 12
+129 mouse @world 400 -40 move
 130 mouse @world 400 -40 rdown
+130 tile-restore
+130 mouse @world 400 -40 move
+130 tile-set 1000200 77 126 5072 0
+130 mouse @world 432 -24 move
+130 tile-set 100 0 0 0 16378 13
+130 mouse @world 400 -40 move
+130 key 121
 131 mouse @world 400 -40 rup
+131 tile-restore
+131 mouse @world 400 -40 move
+131 tile-set 1400200 77 127 5072 0
+131 mouse @world 432 -24 move
+131 tile-set 100 0 0 0 16392 14
+131 mouse @world 400 -40 move
+131 key 121
+132 tile-restore
+132 key 121
+133 key 121
+134 key 121
 135 mouse @world 450 -110 move
 136 expect-tile
 
 # chat: a line sent, then a long one left in the input field
 139 modern key 13
 140 text hello world
+140 packet 1588130000310000000000000000000000
+143 packet 1588130000320000000000000000000000
+146 packet 1588130000510300000000000000000000
+149 packet 1588130000520300000000000000000000
 150 key 13
+152 packet 1588130000231300000000000000000000
+155 packet 1588130000241300000000000000000000
+158 packet 1588130000234500000000000000000000
 159 modern key 13
 160 text a longer line that scrolls the input field past its fifty visible characters
+161 packet 1588130000244500000000000000000000
 
 # the mouse wheel over the chat (modern): back three lines twice, forward
 # once (frames must stay in order: a later frame holds back what follows)
@@ -134,19 +878,27 @@
 163 modern wheel 1
 163 modern wheel 1
 164 modern wheel -1
+164 packet 158813000035bf00000000000000000000
 
 # attributes and skills: raise Braveness twice and a skill, lower one, Update
 165 mouse @stats 140 8 ldown
 166 mouse @stats 140 8 lup
 167 mouse @stats 140 8 ldown
+167 packet 158813000036bf00000000000000000000
 168 mouse @stats 140 8 lup
 170 mouse @stats 140 120 ldown
+170 packet 158813000055bc01000000000000000000
 171 mouse @stats 140 120 lup
+173 packet 158813000056bc01000000000000000000
 175 mouse @stats 152 8 rdown
 176 mouse @stats 152 8 rup
+176 packet 1588130000479103000000000000000000
 178 mouse @stats 152 8 ldown
 179 mouse @stats 152 8 lup
+179 packet 1588130000489103000000000000000000
+182 packet 158813000047b106000000000000000000
 185 mouse @stats 130 260 ldown
+185 packet 158813000048b106000000000000000000
 186 mouse @stats 130 260 lup
 
 # modern: the sections move the rows: raise Meditate (first skill row), right
@@ -154,6 +906,7 @@
 # above the spells (nothing happens)
 187 modern mouse @stats 140 150 ldown
 188 modern mouse @stats 140 150 lup
+188 packet 1588130000b9b20b000000000000000000
 189 modern mouse @stats 50 285 rdown
 189 modern mouse @stats 50 285 rup
 189 modern mouse @stats 140 254 lup
@@ -164,6 +917,9 @@
 190 packet 28280032001e000500010014000a0000
 190 packet 297c0686060000000000bd01be01bf01
 190 packet 324b61726c0000000000000000000000
+191 packet 1588130000bab20b000000000000000000
+194 packet 1588130000d95313000000000000000000
+197 packet 1588130000da5313000000000000000000
 
 200 mouse @worn 18 50 move
 
@@ -171,6 +927,13 @@
 # n * 2 sixteenths) drops to 13 at frame 200 and to 12 at 236: one
 # sixteenth took 36 ticks, so the panel shows its time left from then on
 200 packet 2e07000000c4010d0000000000000000
+200 packet 15881300006b7f1e000000000000000000
+203 packet 15881300006c7f1e000000000000000000
+206 packet 15881300006b512e000000000000000000
+209 packet 15881300006c512e000000000000000000
+212 packet 1588130000bd1b44000000000000000000
+215 packet 1588130000be1b44000000000000000000
+218 packet 1588130000dd6a61000000000000000000
 
 # a shop (Gertrud): hover an item, then close it
 220 packet 1d000000000000000000000000000000
@@ -209,28 +972,48 @@
 220 packet 33380000000000000000000000000000
 220 packet 333a0000000000000000000000000000
 220 packet 333c0000000000000000000000000000
+221 packet 1588130000de6a61000000000000000000
+224 packet 15881300008f0a88000000000000000000
+227 packet 1588130000900a88000000000000000000
 230 mouse @shop 80 40 move
+230 packet 15881300008f0aba000000000000000000
+233 packet 1588130000900aba000000000000000000
 236 packet 2e07000000c4010c0000000000000000
+236 packet 158813000041c3f9000000000000000000
+239 packet 158813000042c3f9000000000000000000
 
 240 mouse @shop 180 70 move
+242 packet 158813000061da49010000000000000000
+245 packet 158813000062da49010000000000000000
+248 packet 1588130000b347ad010000000000000000
 250 mouse @shop 285 5 ldown
 251 mouse @shop 285 5 lup
+251 packet 1588130000b447ad010000000000000000
+254 packet 1588130000b35927020000000000000000
+257 packet 1588130000b45927020000000000000000
 
 # hover the option buttons
 260 mouse @buttons 16 10 move
+260 packet 1588130000e3e6eb020000000000000000
 
 # the purse (modern): open it on the gold pile, ask for more gold than there
 # is (2G: it stops at 2), Tab to silver, ask for 75 (nothing left: 0),
 # Backspace, hover Take, Cancel; open it on the silver pile, take 5 silver
 262 modern mouse @purse 60 10 lup
+263 packet 1588130000e4e6eb020000000000000000
 264 modern text 12
 266 modern key 9
+266 packet 15881300001750c1030000000000000000
 268 modern text 75
+269 packet 15881300001850c1030000000000000000
 270 modern key 8
 272 modern mouse @dialog 90 88 move
+272 packet 1588130000cb9cd3040000000000000000
 274 modern mouse @dialog 190 88 lup
+275 packet 1588130000cc9cd3040000000000000000
 276 modern mouse @purse 200 10 lup
 278 modern text 5
+278 packet 1588130000282300000000000000000000
 280 modern key 13
 
 # autowalk (modern): hover the East square, click the North one (its arrow
@@ -241,10 +1024,23 @@
 
 # toggle Names and Hide back, rest the mouse on the world
 300 mouse @buttons 116 75 ldown
+300 packet 20000000000000000000000000000000
+300 packet 21000000000000000000000000000000
 301 mouse @buttons 116 75 lup
+301 packet 25000000000000000000000000000000
+301 packet 24000000000000000000000000000000
+302 packet 1e000000000000000000000000000000
+302 packet 1f000000000000000000000000000000
+303 packet 23000000000000000000000000000000
+303 packet 26000000000000000000000000000000
 305 mouse @buttons 66 75 ldown
 306 mouse @buttons 66 75 lup
 310 mouse @world 380 -20 move
+310 packet 2f0500000018fcffffd0070000000000
+310 packet 2f1200000000000000f0d8ffff000000
+310 packet 38280000000000000000000000000000
+310 packet 48443322118877665500000000000000
+310 packet 49050000000000000000000000000000
 311 expect-tile
 
 # the chat's scroll bar (modern, once /help has made the chat long):

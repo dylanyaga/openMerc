@@ -17,6 +17,8 @@
  * must reproduce every frame exactly.
  *
  * Environment:
+ *   XDG_DATA_HOME  required: a scratch folder; the client reads and writes its
+ *                   machine ID there, never in the user's
  *   REPLAY_WORK     the scratch folder to work in (the client moves to its
  *                   program's folder at start; merc.dat, test.moa and the
  *                   unique file must land in an empty one)
@@ -156,7 +158,7 @@ int __wrap_plat_key_down(int vk)
     return vk >= 0 && vk < 256 && held[vk];
 }
 
-/* ---- tiles poked by the script: "tile-set <flags hex> <ch_nr> <ch_status> <ch_sprite> <it_sprite>"
+/* ---- tiles poked by the script: "tile-set <flags hex> <ch_nr> <ch_status> <ch_sprite> <it_sprite> [<it_status>]"
    sets the tile the mouse is over (the last mouse line must have been over the world), "tile-restore"
    puts every poked tile back; the picture and the click then see an item or a character there ---- */
 
@@ -477,10 +479,10 @@ static int play_input(struct script *sc, int frame)
             held[vk & 255] = 0;
         } else if (!strcmp(what, "tile-set")) {
             unsigned int flags;
-            int nr, status, sprite, item;
+            int nr, status, sprite, item, item_status = 0, got;
 
-            if (sscanf(sc->line + n, "%x %d %d %d %d", &flags, &nr, &status, &sprite, &item) != 5 || tile_x < 0 ||
-                tile_y < 0 || npoked == MAX_POKED) {
+            got = sscanf(sc->line + n, "%x %d %d %d %d %d", &flags, &nr, &status, &sprite, &item, &item_status);
+            if (got < 5 || tile_x < 0 || tile_y < 0 || npoked == MAX_POKED) {
                 fprintf(stderr, "replay: frame %d: bad tile-set (the mouse must be over a tile): %s", frame, sc->line);
                 exit(1);
             }
@@ -491,6 +493,7 @@ static int play_input(struct script *sc, int frame)
             map[poked[npoked].index].ch_status = status;
             map[poked[npoked].index].ch_sprite = sprite;
             map[poked[npoked].index].it_sprite = item;
+            map[poked[npoked].index].it_status = item_status;
             npoked++;
         } else if (!strcmp(what, "tile-restore")) {
             while (npoked > 0) {
@@ -599,6 +602,11 @@ int game_main(char *cmdline)
     FILE *fp;
 
     (void)cmdline;
+    if (!getenv("XDG_DATA_HOME") || !*getenv("XDG_DATA_HOME")) {
+        /* the client keeps its machine ID in the user's data folder (and a packet can change it) */
+        fprintf(stderr, "replay: set XDG_DATA_HOME to a scratch folder (check.sh does)\n");
+        return 2;
+    }
     if (getenv("REPLAY_WORK") && chdir(getenv("REPLAY_WORK"))) {
         perror(getenv("REPLAY_WORK"));
         return 1;

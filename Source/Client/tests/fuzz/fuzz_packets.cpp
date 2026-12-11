@@ -11,7 +11,8 @@
  *
  * An unknown packet byte makes tick_do() end the program through
  * app().system->exit (a legitimate end, not a memory error); FuzzSystem's
- * exit jumps back here instead. platform_sdl.cpp's main() is renamed (-Dmain=client_sdl_main): libFuzzer brings its own.
+ * exit jumps back here instead. main_sdl.cpp is left out: libFuzzer brings its
+ * own main, and this installs the platform itself (the real SdlPlatform).
  * The socket (FuzzSocket) and the system services (FuzzSystem: the machine
  * ID, the system info) are stubbed below, so nothing is sent and
  * ~/.local/share/openMerc/machine_id is never touched.
@@ -26,7 +27,7 @@
 #include "core/client.h"
 #include "gfx/render.h"
 #include "Common/packet.h"
-#include "platform/platform.h"
+#include "platform/platform_sdl.h"
 #include "app/client_root.h"
 #include "app/app.h"
 #include "platform/socket.h"
@@ -130,8 +131,10 @@ extern "C" int LLVMFuzzerInitialize(int *argc, char ***argv)
     app().system = &fuzz_system;
     static std::unique_ptr<Sound> sound = make_sdl_sound(); /* never initialised: plays nothing */
     app().sound = sound.get();
+    static SdlPlatform platform;
+    app().platform = &platform;
 
-    plat_window_create();
+    app().platform->window_create();
     client().settings.load();
     init_engine();
     if (render_init(MODEX, MODEY)) {

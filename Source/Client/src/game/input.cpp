@@ -366,10 +366,10 @@ int mouse_inventory(int x, int y, int mode)
     int tx, ty, px, py;
 
     keys = 0;
-    if (plat_key_down(VK_SHIFT)) {
+    if (app().platform->key_down(VK_SHIFT)) {
         keys |= 1;
     }
-    if (plat_key_down(VK_CONTROL)) {
+    if (app().platform->key_down(VK_CONTROL)) {
         keys |= 2;
     }
 
@@ -1196,10 +1196,10 @@ int mouse_statbox(int x, int y, int state)
     int n, m, keys, ret;
 
     keys = 0;
-    if (plat_key_down(VK_SHIFT)) {
+    if (app().platform->key_down(VK_SHIFT)) {
         keys |= 1;
     }
-    if (plat_key_down(VK_CONTROL)) {
+    if (app().platform->key_down(VK_CONTROL)) {
         keys |= 2;
     }
 
@@ -1387,13 +1387,13 @@ void mouse_mapbox(int x, int y, int state)
     }
 
     keys = 0;
-    if (plat_key_down(VK_SHIFT)) {
+    if (app().platform->key_down(VK_SHIFT)) {
         keys |= 1;
     }
-    if (plat_key_down(VK_CONTROL)) {
+    if (app().platform->key_down(VK_CONTROL)) {
         keys |= 2;
     }
-    if (plat_key_down(VK_MENU)) {
+    if (app().platform->key_down(VK_MENU)) {
         keys |= 4;
     }
 

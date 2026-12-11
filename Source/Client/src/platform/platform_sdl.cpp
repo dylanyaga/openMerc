@@ -1,9 +1,10 @@
 /*
- * SDL3 platform backend: window, display, input, timing, cursors, dialogs,
- * threads, clipboard (see platform.h). Networking is in net_posix.cpp, the
- * instance check / machine ID / system info in sys_posix.cpp.
+ * SdlPlatform (platform_sdl.h), the SDL3 Platform: window, display, input,
+ * timing, cursors, dialogs, threads, clipboard (see platform.h). The socket
+ * is in net_*.cpp, the per-OS services in sys_*.cpp, the program's entry in
+ * main_sdl.cpp.
  *
- * The game draws each 800x600 RGB565 frame in memory (render.cpp). plat_present()
+ * The game draws each 800x600 RGB565 frame in memory (render.cpp). present()
  * uploads it to one streaming texture; SDL's logical presentation scales it
  * to the window with the aspect ratio kept (black bars) and maps the mouse
  * back to game coordinates. Nearest-neighbour scaling, like the old GDI
@@ -18,28 +19,10 @@
 #include "core/compat.h"
 #include <stdio.h>
 #include <SDL3/SDL.h>
-#include <SDL3/SDL_main.h>
-#include "platform/platform.h"
+#include "platform/platform_sdl.h"
 #include "platform/keys.h"
-#include "platform/socket.h"
-#include "platform/system.h"
-#include "platform/sound.h"
-#include "app/app.h"
 #include "core/common.h" /* MNAME */
 #include "core/client.h" /* MS_* mouse states, VERSION */
-
-static SDL_Window *win = NULL;
-static SDL_Renderer *ren = NULL;
-static SDL_Texture *tex = NULL;
-
-static int game_w = 800, game_h = 600;
-static int fullscreen = 0;
-static int video_ready = 0;
-
-static const uint16_t *last_fb = NULL; /* repainted when the window is exposed */
-
-static SDL_Cursor *cursors[10];
-static int cur_cursor = -1;
 
 /* ---- cursors: the original .cur files, read without Win32 ---- */
 
@@ -136,7 +119,7 @@ done:
     return c;
 }
 
-static void load_cursors(void)
+void SdlPlatform::load_cursors(void)
 {
     char name[64];
     int n;
@@ -308,7 +291,7 @@ static int to_vk(const SDL_KeyboardEvent *k)
 
 /* ---- window and display ---- */
 
-static void draw(const uint16_t *fb)
+void SdlPlatform::draw(const uint16_t *fb)
 {
     if (!ren) {
         return;
@@ -322,7 +305,7 @@ static void draw(const uint16_t *fb)
     SDL_RenderPresent(ren);
 }
 
-static void set_fullscreen(int on)
+void SdlPlatform::switch_fullscreen(int on)
 {
     SDL_SetWindowFullscreen(win, on ? true : false);
     SDL_SyncWindow(win);
@@ -330,13 +313,13 @@ static void set_fullscreen(int on)
     SDL_RaiseWindow(win);
 }
 
-void *plat_window_create(void)
+void *SdlPlatform::window_create(void)
 {
     char title[64];
 
     sprintf(title, MNAME " v%d.%02d.%02d", VERSION >> 16, (VERSION >> 8) & 255, VERSION & 255);
 
-    /* hidden until plat_video_init() */
+    /* hidden until video_init() */
     win = SDL_CreateWindow(title, game_w, game_h, SDL_WINDOW_HIDDEN | SDL_WINDOW_RESIZABLE);
     if (!win) {
         return NULL;
@@ -356,7 +339,7 @@ void *plat_window_create(void)
     return win;
 }
 
-int plat_video_init(int w, int h)
+int SdlPlatform::video_init(int w, int h)
 {
     if (!win) {
         return -1;
@@ -379,7 +362,7 @@ int plat_video_init(int w, int h)
     SDL_SetTextureScaleMode(tex, SDL_SCALEMODE_NEAREST);
 
     /* start windowed (the setup screen); the game goes fullscreen with
-	   plat_set_fullscreen() after login */
+	   set_fullscreen() after login */
     SDL_SetWindowSize(win, w, h);
     SDL_SetWindowPosition(win, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
     SDL_ShowWindow(win);
@@ -392,7 +375,7 @@ int plat_video_init(int w, int h)
     return 0;
 }
 
-int plat_video_resize(int w, int h, int integer_scale)
+int SdlPlatform::video_resize(int w, int h, int integer_scale)
 {
     SDL_Texture *t;
 
@@ -418,7 +401,7 @@ int plat_video_resize(int w, int h, int integer_scale)
     return 0;
 }
 
-void plat_window_pixels(int *w, int *h)
+void SdlPlatform::window_pixels(int *w, int *h)
 {
     if (!win || !SDL_GetWindowSizeInPixels(win, w, h)) {
         *w = game_w;
@@ -426,21 +409,21 @@ void plat_window_pixels(int *w, int *h)
     }
 }
 
-void plat_window_min_size(int w, int h)
+void SdlPlatform::window_min_size(int w, int h)
 {
     if (win) {
         SDL_SetWindowMinimumSize(win, w, h);
     }
 }
 
-void plat_set_fullscreen(int on)
+void SdlPlatform::set_fullscreen(int on)
 {
     if (video_ready && on != fullscreen) {
-        set_fullscreen(on);
+        switch_fullscreen(on);
     }
 }
 
-void plat_video_deinit(void)
+void SdlPlatform::video_deinit(void)
 {
     video_ready = 0;
     last_fb = NULL;
@@ -454,7 +437,7 @@ void plat_video_deinit(void)
     }
 }
 
-void plat_present(const uint16_t *fb, int w, int h)
+void SdlPlatform::present(const uint16_t *fb, int w, int h)
 {
     (void)w;
     (void)h;
@@ -462,14 +445,14 @@ void plat_present(const uint16_t *fb, int w, int h)
     draw(fb);
 }
 
-int plat_window_visible(void)
+int SdlPlatform::window_visible(void)
 {
     return win && !(SDL_GetWindowFlags(win) & SDL_WINDOW_MINIMIZED);
 }
 
 /* ---- events ---- */
 
-static void mouse_event(SDL_Event *ev, int state)
+void SdlPlatform::mouse_event(SDL_Event *ev, int state)
 {
     int x, y;
 
@@ -496,7 +479,7 @@ static void mouse_event(SDL_Event *ev, int state)
     game_mouse(x, y, state);
 }
 
-static void handle_event(SDL_Event *ev)
+void SdlPlatform::handle_event(SDL_Event *ev)
 {
     int vk;
     const unsigned char *t;
@@ -506,7 +489,7 @@ static void handle_event(SDL_Event *ev)
         if (ev->key.key == SDLK_RETURN && (ev->key.mod & SDL_KMOD_ALT)) /* Alt+Enter */
         {
             if (video_ready && !ev->key.repeat) {
-                set_fullscreen(!fullscreen);
+                switch_fullscreen(!fullscreen);
             }
             break;
         }
@@ -579,7 +562,7 @@ static void handle_event(SDL_Event *ev)
     }
 }
 
-int plat_pump_events(void)
+int SdlPlatform::pump_events(void)
 {
     SDL_Event ev;
 
@@ -590,7 +573,7 @@ int plat_pump_events(void)
     return 1;
 }
 
-int plat_key_down(int vk)
+int SdlPlatform::key_down(int vk)
 {
     SDL_Keymod m = SDL_GetModState();
 
@@ -606,17 +589,17 @@ int plat_key_down(int vk)
     }
 }
 
-unsigned int plat_ticks_ms(void)
+unsigned int SdlPlatform::ticks_ms(void)
 {
     return (unsigned int)SDL_GetTicks();
 }
 
-void plat_sleep(int ms)
+void SdlPlatform::sleep(int ms)
 {
     SDL_Delay(ms < 0 ? 0 : (Uint32)ms);
 }
 
-void plat_set_cursor(int n)
+void SdlPlatform::set_cursor(int n)
 {
     if (n < 0 || n >= 10) {
         n = 0;
@@ -633,38 +616,46 @@ void plat_set_cursor(int n)
     SDL_ShowCursor();
 }
 
-unsigned long long plat_total_ram(void)
+unsigned long long SdlPlatform::total_ram(void)
 {
     return (unsigned long long)SDL_GetSystemRAM() * 1024ULL * 1024ULL;
 }
 
 /* ---- clipboard screenshot: offered as PNG and BMP ---- */
 
-static void *clip_png = NULL, *clip_bmp = NULL;
-static size_t clip_png_len = 0, clip_bmp_len = 0;
-
-static const void *SDLCALL clip_data(void *userdata, const char *mime, size_t *size)
+const void *SDLCALL SdlPlatform::clip_data(void *self, const char *mime, size_t *size)
 {
-    (void)userdata;
-    if (mime && !strcmp(mime, "image/png") && clip_png) {
-        *size = clip_png_len;
-        return clip_png;
+    SdlPlatform *p = static_cast<SdlPlatform *>(self);
+
+    if (mime && !strcmp(mime, "image/png") && p->clip_png) {
+        *size = p->clip_png_len;
+        return p->clip_png;
     }
-    if (mime && !strcmp(mime, "image/bmp") && clip_bmp) {
-        *size = clip_bmp_len;
-        return clip_bmp;
+    if (mime && !strcmp(mime, "image/bmp") && p->clip_bmp) {
+        *size = p->clip_bmp_len;
+        return p->clip_bmp;
     }
     *size = 0;
     return NULL;
 }
 
-static void SDLCALL clip_cleanup(void *userdata)
+void SDLCALL SdlPlatform::clip_cleanup(void *self)
 {
-    (void)userdata;
-    SDL_free(clip_png);
-    SDL_free(clip_bmp);
-    clip_png = clip_bmp = NULL;
-    clip_png_len = clip_bmp_len = 0;
+    SdlPlatform *p = static_cast<SdlPlatform *>(self);
+
+    SDL_free(p->clip_png);
+    SDL_free(p->clip_bmp);
+    p->clip_png = p->clip_bmp = NULL;
+    p->clip_png_len = p->clip_bmp_len = 0;
+}
+
+/* a screenshot still on the clipboard is taken off: SDL's cleanup call gets
+   this object (at SDL_Quit that is too late for one that is gone) */
+SdlPlatform::~SdlPlatform()
+{
+    if (clip_png || clip_bmp) {
+        SDL_ClearClipboardData();
+    }
 }
 
 /* encode with save() into memory; returns an SDL_malloc'ed buffer */
@@ -691,7 +682,7 @@ static void *encode(SDL_Surface *s, bool (*save)(SDL_Surface *, SDL_IOStream *, 
     return buf;
 }
 
-int plat_copy_screenshot(const uint16_t *fb, int w, int h)
+int SdlPlatform::copy_screenshot(const uint16_t *fb, int w, int h)
 {
     static const char *mimes[] = {"image/png", "image/bmp"};
     SDL_Surface *src, *rgb;
@@ -719,8 +710,8 @@ int plat_copy_screenshot(const uint16_t *fb, int w, int h)
     clip_png_len = png_len;
     clip_bmp = bmp;
     clip_bmp_len = bmp_len;
-    if (!SDL_SetClipboardData(clip_data, clip_cleanup, NULL, mimes, 2)) {
-        clip_cleanup(NULL);
+    if (!SDL_SetClipboardData(clip_data, clip_cleanup, this, mimes, 2)) {
+        clip_cleanup(this);
         return -1;
     }
     return 0;
@@ -728,12 +719,12 @@ int plat_copy_screenshot(const uint16_t *fb, int w, int h)
 
 /* ---- messages, threads, system ---- */
 
-void plat_message(const char *title, const char *text, int error)
+void SdlPlatform::message(const char *title, const char *text, int error)
 {
     SDL_ShowSimpleMessageBox(error ? SDL_MESSAGEBOX_ERROR : SDL_MESSAGEBOX_INFORMATION, title, text, win);
 }
 
-int plat_confirm(const char *title, const char *text)
+int SdlPlatform::confirm(const char *title, const char *text)
 {
     static const SDL_MessageBoxButtonData buttons[] = {
             {SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT, 0, "No"},
@@ -772,7 +763,7 @@ static int SDLCALL thread_main(void *p)
 /* the requested stack size (16 KB for the connect thread) was sized for
    the old Win32 build; name lookups on Linux can need more, so the system
    default is used */
-int plat_thread_start(void (*fn)(void *), void *arg, int stack_size)
+int SdlPlatform::thread_start(void (*fn)(void *), void *arg, int stack_size)
 {
     struct thread_start *ts = (struct thread_start *)SDL_malloc(sizeof(*ts));
     SDL_Thread *t;
@@ -792,49 +783,44 @@ int plat_thread_start(void (*fn)(void *), void *arg, int stack_size)
     return 0;
 }
 
-void plat_open_url(const char *url)
+void SdlPlatform::open_url(const char *url)
 {
     SDL_OpenURL(url);
 }
 
-void *plat_mutex_create(void)
+void *SdlPlatform::mutex_create(void)
 {
     return SDL_CreateMutex();
 }
 
-void plat_mutex_lock(void *m)
+void SdlPlatform::mutex_lock(void *m)
 {
     SDL_LockMutex((SDL_Mutex *)m);
 }
 
-void plat_mutex_unlock(void *m)
+void SdlPlatform::mutex_unlock(void *m)
 {
     SDL_UnlockMutex((SDL_Mutex *)m);
 }
 
 /* ---- character file dialog ---- */
 
-static struct {
-    SDL_AtomicInt done;
-    int chosen;
-    char path[1024];
-} dlg;
-
-static void SDLCALL dialog_done(void *userdata, const char *const *files, int filter)
+void SDLCALL SdlPlatform::dialog_done(void *self, const char *const *files, int filter)
 {
-    (void)userdata;
+    SdlPlatform *p = static_cast<SdlPlatform *>(self);
+
     (void)filter;
     if (files && files[0]) {
-        strncpy(dlg.path, files[0], sizeof(dlg.path) - 1);
-        dlg.path[sizeof(dlg.path) - 1] = 0;
-        dlg.chosen = 1;
+        strncpy(p->dlg_path, files[0], sizeof(p->dlg_path) - 1);
+        p->dlg_path[sizeof(p->dlg_path) - 1] = 0;
+        p->dlg_chosen = 1;
     }
-    SDL_SetAtomicInt(&dlg.done, 1);
+    p->dlg_done = 1;
 }
 
 /* modal, like GetOpenFileName: waits for SDL's (asynchronous) dialog while
    keeping the window painted; input meant for the game is dropped meanwhile */
-int plat_file_dialog(int save, char *name, int len)
+int SdlPlatform::file_dialog(int save, char *name, int len)
 {
     static const SDL_DialogFileFilter filter[] = {{MNAME " Character Save", "moa"}};
     char start[1024];
@@ -842,21 +828,21 @@ int plat_file_dialog(int save, char *name, int len)
     SDL_Event ev;
     size_t l;
 
-    dlg.chosen = 0;
-    dlg.path[0] = 0;
-    SDL_SetAtomicInt(&dlg.done, 0);
+    dlg_chosen = 0;
+    dlg_path[0] = 0;
+    dlg_done = 0;
 
     cwd = SDL_GetCurrentDirectory();
     snprintf(start, sizeof(start), "%s%s", cwd ? cwd : "", save ? name : "");
     SDL_free((void *)cwd);
 
     if (save) {
-        SDL_ShowSaveFileDialog(dialog_done, NULL, win, filter, 1, start);
+        SDL_ShowSaveFileDialog(dialog_done, this, win, filter, 1, start);
     } else {
-        SDL_ShowOpenFileDialog(dialog_done, NULL, win, filter, 1, start, false);
+        SDL_ShowOpenFileDialog(dialog_done, this, win, filter, 1, start, false);
     }
 
-    while (!SDL_GetAtomicInt(&dlg.done)) {
+    while (!dlg_done) {
         if (SDL_WaitEventTimeout(&ev, 20)) {
             if (ev.type == SDL_EVENT_WINDOW_EXPOSED && video_ready) {
                 draw(last_fb);
@@ -864,74 +850,15 @@ int plat_file_dialog(int save, char *name, int len)
         }
     }
 
-    if (!dlg.chosen) {
+    if (!dlg_chosen) {
         return 0;
     }
     /* lpstrDefExt "moa": add the extension when none was typed */
-    l = strlen(dlg.path);
-    if (save && (l < 4 || SDL_strcasecmp(dlg.path + l - 4, ".moa")) && l + 4 < sizeof(dlg.path)) {
-        strcat(dlg.path, ".moa");
+    l = strlen(dlg_path);
+    if (save && (l < 4 || SDL_strcasecmp(dlg_path + l - 4, ".moa")) && l + 4 < sizeof(dlg_path)) {
+        strcat(dlg_path, ".moa");
     }
-    strncpy(name, dlg.path, len - 1);
+    strncpy(name, dlg_path, len - 1);
     name[len - 1] = 0;
     return 1;
-}
-
-/* ---- program entry ---- */
-
-int main(int argc, char *argv[])
-{
-    static char cmdline[1024];
-    int n, ret;
-
-    /* Ctrl+C in a terminal ends the program as before (no SDL quit event) */
-    SDL_SetHint(SDL_HINT_NO_SIGNAL_HANDLERS, "1");
-#ifdef _WIN32
-    /* window icon: the exe's icon resource (ICON_1 in merc.rc) */
-    SDL_SetHint(SDL_HINT_WINDOWS_INTRESOURCE_ICON, "1");
-    SDL_SetHint(SDL_HINT_WINDOWS_INTRESOURCE_ICON_SMALL, "1");
-#endif
-    /* the identifier is the Wayland app ID / X11 window class: it matches
-	   openmerc.desktop, so the desktop shows the launcher's name and icon */
-    SDL_SetAppMetadata(MNAME, NULL, "openmerc");
-    if (!SDL_Init(SDL_INIT_VIDEO)) {
-        fprintf(stderr, "SDL_Init failed: %s\n", SDL_GetError());
-        return 1;
-    }
-
-#ifndef _WIN32
-    /* the game reads its data relative to the working directory: run from
-	   the program's folder so it can be started from anywhere */
-    {
-        const char *base = SDL_GetBasePath();
-
-        if (base && chdir(base)) {
-            fprintf(stderr, "chdir(%s) failed\n", base);
-        }
-    }
-#endif
-
-    /* the game parses a Windows-style command line (-d path, -p port, -t) */
-    cmdline[0] = 0;
-    for (n = 1; n < argc; n++) {
-        if (strlen(cmdline) + strlen(argv[n]) + 2 >= sizeof(cmdline)) {
-            break;
-        }
-        if (n > 1) {
-            strcat(cmdline, " ");
-        }
-        strcat(cmdline, argv[n]);
-    }
-
-    /* the OS services the game uses through app() */
-    std::unique_ptr<Socket> socket = make_os_socket();
-    std::unique_ptr<System> system = make_os_system();
-    std::unique_ptr<Sound> sound = make_sdl_sound();
-
-    app().socket = socket.get();
-    app().system = system.get();
-    app().sound = sound.get();
-    ret = game_main(cmdline);
-    SDL_Quit();
-    return ret;
 }

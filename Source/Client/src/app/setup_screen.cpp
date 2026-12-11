@@ -176,18 +176,18 @@ static int inside(const struct rect *r, int x, int y)
 
 void setup_status(const char *text)
 {
-    plat_mutex_lock(lock);
+    app().platform->mutex_lock(lock);
     strncpy(status, text, sizeof(status) - 1);
     status[sizeof(status) - 1] = 0;
-    plat_mutex_unlock(lock);
+    app().platform->mutex_unlock(lock);
 }
 
 void setup_motd(const char *text)
 {
-    plat_mutex_lock(lock);
+    app().platform->mutex_lock(lock);
     strncpy(motd, text, sizeof(motd) - 1);
     motd[sizeof(motd) - 1] = 0;
-    plat_mutex_unlock(lock);
+    app().platform->mutex_unlock(lock);
 }
 
 void setup_close(void)
@@ -260,7 +260,7 @@ static void draw_field(int f)
     for (n = 0; n < len && n < (int)sizeof(buf) - 2; n++) {
         buf[n] = f == F_PASS ? '*' : src[n];
     }
-    if (focus == f && (plat_ticks_ms() / 500) % 2) {
+    if (focus == f && (app().platform->ticks_ms() / 500) % 2) {
         buf[n++] = '_';
     }
     buf[n] = 0;
@@ -359,10 +359,10 @@ static void draw(void)
     draw_option(OPT_X, OPT_Y + ROW, 0, opshadow, "Shadows");
     draw_option(OPT_X, OPT_Y + 2 * ROW, 0, opclassic, "Classic 800x600");
 
-    plat_mutex_lock(lock);
+    app().platform->mutex_lock(lock);
     strcpy(st, status);
     strcpy(md, motd);
-    plat_mutex_unlock(lock);
+    app().platform->mutex_unlock(lock);
 
     render_fillrect(130, 375, 540, 50, COL_FIELD);
     render_showbox(130, 375, 540, 50, COL_FRAME);
@@ -424,7 +424,7 @@ static void do_load(void)
 {
     char name[256] = "";
 
-    if (plat_file_dialog(0, name, sizeof(name))) {
+    if (app().platform->file_dialog(0, name, sizeof(name))) {
         load_char(name);
     }
     translate_okey2race(&client().login.race, &client().login.sex);
@@ -435,7 +435,7 @@ static void do_save(void)
     char name[256];
 
     snprintf(name, sizeof(name), "%s.moa", client().settings.okey.name);
-    if (plat_file_dialog(1, name, sizeof(name))) {
+    if (app().platform->file_dialog(1, name, sizeof(name))) {
         save_char(name);
     }
 }
@@ -470,10 +470,10 @@ static void button(int b)
         do_save();
         break;
     case B_NEWS:
-        plat_open_url(MNEWS);
+        app().platform->open_url(MNEWS);
         break;
     case B_HELP:
-        plat_open_url(MHELP);
+        app().platform->open_url(MHELP);
         break;
     case B_QUIT:
         do_quit();
@@ -576,9 +576,9 @@ void setup_key_down(int vk)
         }
         break;
     case 9: /* Tab, Shift+Tab */
-        focus = (focus + (plat_key_down(VK_SHIFT) ? NFIELDS - 1 : 1)) % NFIELDS;
+        focus = (focus + (app().platform->key_down(VK_SHIFT) ? NFIELDS - 1 : 1)) % NFIELDS;
         if (focus == F_NAME && name_locked()) {
-            focus = (focus + (plat_key_down(VK_SHIFT) ? NFIELDS - 1 : 1)) % NFIELDS;
+            focus = (focus + (app().platform->key_down(VK_SHIFT) ? NFIELDS - 1 : 1)) % NFIELDS;
         }
         break;
     case 27: /* Esc: like the dialog's Cancel */
@@ -625,7 +625,7 @@ void setup_close_request(void)
    the setup screen is shown: a panel over the dimmed screen, with its own
    event loop until it is answered (Enter = OK/Yes, Esc = No, Left/Right/
    Tab move between Yes and No, Y/N). Outside the setup screen they fall
-   back to the system dialogs (plat_message/plat_confirm). */
+   back to the system dialogs (app().platform->message/confirm). */
 
 /* word-wrap text into dlg.line ('\n' starts a new line) */
 static void dlg_wrap(const char *t)
@@ -762,12 +762,12 @@ static int run_dialog(const char *title, const char *t, int confirm, int error)
     dlg.on = 1;
 
     while (dlg.answer < 0 && active && !close_requested) {
-        while (plat_pump_events()) {
+        while (app().platform->pump_events()) {
         }
         draw();
         dlg_draw();
         render_flip();
-        plat_sleep(15);
+        app().platform->sleep(15);
     }
     dlg.on = 0;
     return dlg.answer == 1;
@@ -776,7 +776,7 @@ static int run_dialog(const char *title, const char *t, int confirm, int error)
 void setup_message(const char *title, const char *t, int error)
 {
     if (!active) {
-        plat_message(title, t, error);
+        app().platform->message(title, t, error);
         return;
     }
     run_dialog(title, t, 0, error);
@@ -785,7 +785,7 @@ void setup_message(const char *title, const char *t, int error)
 int setup_confirm(const char *title, const char *t)
 {
     if (!active) {
-        return plat_confirm(title, t);
+        return app().platform->confirm(title, t);
     }
     return run_dialog(title, t, 1, 0);
 }
@@ -795,7 +795,7 @@ int setup_confirm(const char *title, const char *t)
 void setup_screen_run(void)
 {
     if (!lock) {
-        lock = plat_mutex_create();
+        lock = app().platform->mutex_create();
     }
 
     opsound = client().settings.dosound;
@@ -805,10 +805,10 @@ void setup_screen_run(void)
     focus = F_NAME;
     close_requested = 0;
     active = 1;
-    plat_set_cursor(CT_NONE);
+    app().platform->set_cursor(CT_NONE);
 
     while (active && !close_requested) {
-        while (plat_pump_events()) {
+        while (app().platform->pump_events()) {
             if (!active) {
                 break;
             }
@@ -818,7 +818,7 @@ void setup_screen_run(void)
         }
         draw();
         render_flip();
-        plat_sleep(15);
+        app().platform->sleep(15);
     }
     active = 0;
 }

@@ -6,4 +6,4 @@ src/gfx/render.cpp global 37
 src/gfx/render.cpp static 8
 src/gfx/sprite_files.cpp global 4
 src/gfx/sprite_files.cpp static 2
-src/platform/platform_sdl.cpp static 17
+src/platform/platform_sdl.cpp static 1

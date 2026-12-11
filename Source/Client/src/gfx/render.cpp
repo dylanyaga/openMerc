@@ -1,4 +1,5 @@
 #include "core/compat.h"
+#include "app/app.h"
 #include <stdio.h>
 #include <fcntl.h>
 #include <stdlib.h>
@@ -199,7 +200,7 @@ int render_init(int x, int y)
     cachey = CACHE_H / TILE;
     MAXCACHE = min(65535, cachex * cachey);
 
-    if (plat_video_init(x, y)) {
+    if (app().platform->video_init(x, y)) {
         DDERR = "could not create the game window";
         return -2;
     }
@@ -219,7 +220,7 @@ int render_resize(int w, int h, int integer_scale)
     unsigned short *mem;
 
     if (w == MAXX && h == MAXY) {
-        return plat_video_resize(w, h, integer_scale);
+        return app().platform->video_resize(w, h, integer_scale);
     }
     mem = (unsigned short *)calloc((size_t)w * h, sizeof(unsigned short));
     if (!mem) {
@@ -233,12 +234,12 @@ int render_resize(int w, int h, int integer_scale)
     MAXY = MAXY1 = h;
     free(shadowmap);
     shadowmap = NULL;
-    return plat_video_resize(w, h, integer_scale);
+    return app().platform->video_resize(w, h, integer_scale);
 }
 
 void render_deinit(void)
 {
-    plat_video_deinit();
+    app().platform->video_deinit();
     sur1 = sur2 = suro = NULL;
     free(back_surf.mem);
     free(cache_surf.mem);
@@ -720,7 +721,7 @@ void render_alphaeffect_magic(int nr, int str, int xpos, int ypos, int xoff, int
 
 void render_flip(void)
 {
-    plat_present(back_surf.mem, MAXX, MAXY);
+    app().platform->present(back_surf.mem, MAXX, MAXY);
 }
 
 /* Translate direct draw error code to human readable form. */
@@ -867,7 +868,7 @@ void *render_load_bitmap(char *name, int *xs, int *ys, SURFACE sur)
 
 #define MAXEFFECT 1024
 
-#define current_tick plat_ticks_ms()
+#define current_tick app().platform->ticks_ms()
 
 struct sprtab {
     unsigned short *image; // null means not loaded
@@ -904,7 +905,7 @@ void free_2nd_cache(void)
 {
     int n, m, old = 0, tmp, t;
 
-    t = plat_ticks_ms();
+    t = app().platform->ticks_ms();
 
     while (usedmem + 256 * 1024 > maxmem) {
         for (n = 0; n < MAXSPRITE; n++) {
@@ -1098,7 +1099,7 @@ void render_init_sprites(void)
         // Windows caps this at 2 GB for 32-bit programs, which the original
         // relied on: maxmem is an int. On 64-bit the full RAM size is reported
         // and wrapped to a negative maxmem, so free_2nd_cache() never finished.
-        unsigned long long total = plat_total_ram();
+        unsigned long long total = app().platform->total_ram();
 
         if (total > 0x7FFFFFFF) {
             total = 0x7FFFFFFF;
@@ -1599,7 +1600,7 @@ void render_savescreen(void)
 
     lasttime = time(NULL);
 
-    if (plat_copy_screenshot(back_surf.mem, MAXX, MAXY) != 0) {
+    if (app().platform->copy_screenshot(back_surf.mem, MAXX, MAXY) != 0) {
         return;
     }
 
@@ -1760,7 +1761,7 @@ void render_xputtext(int x, int y, int font, const char *format, ...)
 int render_isvisible(void)
 {
     /* memory surfaces can't be lost; only skip drawing while minimised */
-    return plat_window_visible();
+    return app().platform->window_visible();
 }
 
 /* the 128x128 minimap from src (1024x1024, at xo/yo) to sx/sy, each map

@@ -913,7 +913,7 @@ void eng_display(int init) // optimize me!!!!!
     }
 
     mouse(client().input.mx, client().input.my, 0);
-    plat_set_cursor(client().input.cursor_type);
+    app().platform->set_cursor(client().input.cursor_type);
 
     // *******
     // * map *
@@ -1419,22 +1419,22 @@ void init_engine(void)
 
 void do_msg(void)
 {
-    plat_pump_events();
+    app().platform->pump_events();
 }
 
 void eng_flip(unsigned int t)
 {
     int diff;
-    diff = t - plat_ticks_ms();
+    diff = t - app().platform->ticks_ms();
     if (diff > 0) {
         client().frames.idle += diff;
     }
 
     do {
-        if (!plat_pump_events()) {
-            plat_sleep(1);
+        if (!app().platform->pump_events()) {
+            app().platform->sleep(1);
         }
-    } while (t > plat_ticks_ms());
+    } while (t > app().platform->ticks_ms());
 
     render_flip();
 
@@ -2608,7 +2608,7 @@ void engine(void)
 
     app().init_done = 1;
 
-    t = plat_ticks_ms();
+    t = app().platform->ticks_ms();
 
     while (!app().quit) {
         do_msg();
@@ -2700,7 +2700,7 @@ void engine(void)
             client().screen.noshop--;
             client().world.show_shop = 0;
         }
-        if (t > plat_ticks_ms() || skipinrow > 100) // display frame only if we've got enough time
+        if (t > app().platform->ticks_ms() || skipinrow > 100) // display frame only if we've got enough time
         {
             eng_display(init);
             eng_flip(t);

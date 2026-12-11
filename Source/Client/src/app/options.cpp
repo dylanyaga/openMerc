@@ -1,4 +1,5 @@
 #include "core/compat.h"
+#include "app/app.h"
 
 #include <stdio.h>
 #include <fcntl.h>
@@ -171,7 +172,7 @@ void setup_start(void)
     client().login.race_template = race_template(r, s);
 
     client().settings.save();
-    plat_thread_start(so_connect, NULL, 16384);
+    app().platform->thread_start(so_connect, NULL, 16384);
 }
 
 void options(void)

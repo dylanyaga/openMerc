@@ -193,10 +193,10 @@ void game_key_down(int vk)
     }
 
     keys = 0;
-    if (plat_key_down(VK_SHIFT)) {
+    if (app().platform->key_down(VK_SHIFT)) {
         keys |= 1;
     }
-    if (plat_key_down(VK_CONTROL)) {
+    if (app().platform->key_down(VK_CONTROL)) {
         keys |= 2;
     }
 
@@ -530,7 +530,7 @@ static void apply_layout(void)
         return;
     }
     if (client().settings.ui_classic || setup_active()) {
-        plat_window_min_size(0, 0);
+        app().platform->window_min_size(0, 0);
         if (client().layout.modern || MAXX != MODEX || MAXY != MODEY) {
             layout_classic();
             render_resize(MODEX, MODEY, 0);
@@ -538,8 +538,8 @@ static void apply_layout(void)
         }
         return;
     }
-    plat_window_min_size(UI_MIN_W, UI_MIN_H);
-    plat_window_pixels(&ww, &wh);
+    app().platform->window_min_size(UI_MIN_W, UI_MIN_H);
+    app().platform->window_pixels(&ww, &wh);
     ui_canvas_for_window(ww, wh, &cw, &ch);
     if (client().layout.modern && cw == MAXX && ch == MAXY) {
         return;
@@ -572,18 +572,18 @@ int game_main(char *cmdline)
 
     if (parse_cmd(cmdline) < 0) {
         snprintf(buf, sizeof(buf), "Unknown command line: %s\n\n" CMDLINE_USAGE, cmdline);
-        plat_message("Error", buf, 1);
+        app().platform->message("Error", buf, 1);
         return 0;
     }
 
     /* one client at a time, except when playing on a local server */
     tmp = app().system->instance_check();
     if (tmp < 0 || (tmp == 1 && strcmp(app().server.host, "127.0.0.1"))) {
-        plat_message("Error", "Another instance of " MNAME " is already running.", 1);
+        app().platform->message("Error", "Another instance of " MNAME " is already running.", 1);
         return 0;
     }
 
-    plat_window_create();
+    app().platform->window_create();
 
     client().settings.load();
     init_engine();
@@ -601,7 +601,7 @@ int game_main(char *cmdline)
                 "MAXCACHE=%d\n",
                 -tmp, DDERR, VERSION >> 16, (VERSION >> 8) & 255, VERSION & 255, MAXX, MAXY, RED, GREEN, BLUE, RGBM,
                 MAXCACHE);
-        plat_message("Display init failed.", buf, 1);
+        app().platform->message("Display init failed.", buf, 1);
         app().system->exit(1);
     }
 
@@ -616,7 +616,7 @@ int game_main(char *cmdline)
     }
 
     /* setup screen in a window, the game fullscreen (Alt+Enter toggles) */
-    plat_set_fullscreen(1);
+    app().platform->set_fullscreen(1);
     app().game_started = 1;
     apply_layout();
 

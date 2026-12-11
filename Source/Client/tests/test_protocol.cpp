@@ -35,10 +35,6 @@ void do_msg(void)
 {}
 void engine_tick(void)
 {}
-void plat_message(const char *, const char *, int)
-{}
-void plat_sleep(int)
-{}
 void render_deinit(void)
 {}
 void setup_close(void)

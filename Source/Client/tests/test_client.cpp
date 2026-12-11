@@ -5,7 +5,7 @@
  * globals and functions it uses from the rest of the client are stubbed
  * here.
  */
-#define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
+#define DOCTEST_CONFIG_IMPLEMENT
 #include "doctest.h"
 
 #include <cstdio>
@@ -19,6 +19,7 @@
 
 #include "core/compat.h"
 #include "platform/platform.h"
+#include "null_platform.h"
 #include "Common/packet.h"
 #include "core/client.h"
 #include "app/setup_screen.h"
@@ -43,17 +44,13 @@ void setup_message(const char *, const char *text, int)
     messages++;
     snprintf(last_message, sizeof(last_message), "%s", text);
 }
-int plat_thread_start(void (*)(void *), void *, int)
-{
-    return 0;
-}
 void setup_screen_run(void)
 {}
 
 /* what the command line sets elsewhere (sprite_files.cpp, render.cpp) */
 char path[256];
 int tricky_flag;
-/* so_connect is protocol.cpp's (test_protocol.cpp links it); the thread stub never runs it */
+/* so_connect is protocol.cpp's (test_protocol.cpp links it); NullPlatform's thread never runs it */
 
 namespace fs = std::filesystem;
 
@@ -398,4 +395,14 @@ TEST_CASE("command line: the built-in server and -h/-p/-d/-t")
     CHECK(parse_cmd("-p 0") == -1); /* not a port */
     CHECK(parse_cmd("-p 70000") == -1);
     CHECK(parse_cmd("server") == -2); /* not an option */
+}
+
+/* every case runs on a NullPlatform (null_platform.h) */
+int main(int argc, char **argv)
+{
+    NullPlatform platform;
+    doctest::Context context(argc, argv);
+
+    app().platform = &platform;
+    return context.run();
 }

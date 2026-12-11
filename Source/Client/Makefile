@@ -62,7 +62,7 @@ CXX      = g++
 AR       = ar
 PLAT     = linux
 EXE_NAME = openmerc
-PLAT_SRCS   = src/platform/platform_sdl.cpp src/platform/sound_sdl.cpp src/platform/net_posix.cpp src/platform/sys_posix.cpp
+PLAT_SRCS   = src/platform/main_sdl.cpp src/platform/platform_sdl.cpp src/platform/sound_sdl.cpp src/platform/net_posix.cpp src/platform/sys_posix.cpp
 PLAT_OBJS   =
 PLAT_CFLAGS := $(shell pkg-config --cflags sdl3)
 PLAT_DEPS   =
@@ -79,7 +79,7 @@ AR       = $(TARGET)-ar
 WINDRES  = $(TARGET)-windres
 PLAT     = windows
 EXE_NAME = openMerc.exe
-PLAT_SRCS   = src/platform/platform_sdl.cpp src/platform/sound_sdl.cpp src/platform/net_win32.cpp src/platform/sys_win32.cpp
+PLAT_SRCS   = src/platform/main_sdl.cpp src/platform/platform_sdl.cpp src/platform/sound_sdl.cpp src/platform/net_win32.cpp src/platform/sys_win32.cpp
 PLAT_OBJS   = $(BUILD)/merc.res.o       # icon and version info
 PLAT_CFLAGS = -I$(SDL_DIR)/include -DNOMINMAX # <windows.h> must not define min/max macros
 PLAT_DEPS   = $(SDL_STAMP)
@@ -381,7 +381,7 @@ $(SCREENS_DIR)/main.o: src/app/main.cpp $(HEADERS)
 	$(CXX) $(CFLAGS) -Dgame_main=client_game_main -c -o $@ $<
 
 $(SCREENS_DIR)/replay: tests/screens/replay.cpp $(SCREENS_DIR)/main.o $(SCREENS_OBJS) $(LIBPNG) $(LIBZ)
-	$(CXX) $(CFLAGS) $(LDFLAGS) -Wl,--wrap=plat_set_cursor,--wrap=plat_pump_events,--wrap=plat_present,--wrap=plat_key_down,--wrap=plat_sleep,--wrap=plat_ticks_ms,--wrap=plat_thread_start,--wrap=plat_file_dialog,--wrap=plat_open_url -o $@ tests/screens/replay.cpp $(SCREENS_DIR)/main.o $(SCREENS_OBJS) $(LIBPNG) $(LIBZ) $(LIBS)
+	$(CXX) $(CFLAGS) $(LDFLAGS) -o $@ tests/screens/replay.cpp $(SCREENS_DIR)/main.o $(SCREENS_OBJS) $(LIBPNG) $(LIBZ) $(LIBS)
 else
 check-screens record-screens:
 	$(MAKE) PLATFORM=linux $@
@@ -390,8 +390,8 @@ endif
 # ---------------------------------------------------------------- fuzzing
 # make fuzz: libFuzzer over what the server sends (tests/fuzz/fuzz_packets.cpp):
 # the client built with clang, ASan + UBSan into build/obj/fuzz (never into
-# build/linux), its FuzzSystem's exit a jump back to the harness, platform_sdl's
-# main() renamed (libFuzzer has its own); the graphics come from build/linux.
+# build/linux), its FuzzSystem's exit a jump back to the harness, main_sdl.o
+# left out (libFuzzer has its own main); the graphics come from build/linux.
 # Runs FUZZ_TIME seconds on FUZZ_JOBS processes; seeds from the ticks of
 # FUZZ_CAPTURE (default the screen replay's session); the corpus grows in
 # build/obj/fuzz/corpus, crashes land in build/obj/fuzz/crash/ (replay one:
@@ -400,7 +400,7 @@ endif
 # under load was caught by the hang alarm mid-report and deadlocked).
 FUZZ_DIR      = build/obj/fuzz
 FUZZ_SAN      = -fsanitize=address,undefined -fno-omit-frame-pointer
-FUZZ_OBJS     = $(OBJS)
+FUZZ_OBJS     = $(filter-out $(BUILD)/platform/main_sdl.o,$(OBJS))
 FUZZ_TIME    ?= 600
 FUZZ_JOBS    ?= 8
 FUZZ_CAPTURE ?= tests/screens/capture.bin
@@ -409,9 +409,6 @@ ifeq ($(PLATFORM),linux)
 fuzz-bin: package
 	$(MAKE) $(FUZZ_DIR)/fuzz_packets BUILD=$(FUZZ_DIR) PKG=$(FUZZ_DIR)/pkg CC=clang CXX=clang++ FUZZ_BUILD=1 \
 		EXTRA_CFLAGS="-fsanitize=fuzzer-no-link $(FUZZ_SAN)"
-ifdef FUZZ_BUILD
-$(BUILD)/platform/platform_sdl.o: CFLAGS += -Dmain=client_sdl_main
-endif
 $(FUZZ_DIR)/fuzz_packets: tests/fuzz/fuzz_packets.cpp $(FUZZ_OBJS) $(LIBPNG) $(LIBZ)
 	$(CXX) $(CFLAGS) -fsanitize=fuzzer -DMERC_CLIENT_DIR='"$(CURDIR)"' -o $@ $< $(FUZZ_OBJS) $(LIBPNG) $(LIBZ) $(LIBS)
 fuzz: fuzz-bin
@@ -474,7 +471,7 @@ $(TEST_DIR)/protocol.o: src/net/protocol.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
 	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/net/protocol.cpp
 
-$(TEST_DIR)/run-tests: tests/test_client.cpp tests/test_protocol.cpp $(TEST_DIR)/options.o $(TEST_DIR)/cmdline.o $(TEST_DIR)/roots.o $(TEST_DIR)/settings.o $(TEST_DIR)/protocol.o $(HEADERS)
+$(TEST_DIR)/run-tests: tests/test_client.cpp tests/test_protocol.cpp tests/null_platform.h $(TEST_DIR)/options.o $(TEST_DIR)/cmdline.o $(TEST_DIR)/roots.o $(TEST_DIR)/settings.o $(TEST_DIR)/protocol.o $(HEADERS)
 	@mkdir -p $(TEST_DIR)
 	g++ -std=gnu++20 -O1 -g -Wall -Isrc -I.. -Ithird_party/zlib -I../third_party/doctest $(EXTRA_CFLAGS) -o $@ tests/test_client.cpp tests/test_protocol.cpp \
 		$(TEST_DIR)/options.o $(TEST_DIR)/cmdline.o $(TEST_DIR)/roots.o $(TEST_DIR)/settings.o $(TEST_DIR)/protocol.o -lz

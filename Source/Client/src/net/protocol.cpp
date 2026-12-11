@@ -76,7 +76,7 @@ void so_error(const char *err)
 
     if (!client().logout.do_exit) {
         sprintf(buf, "Error: %s (%d)", err, app().socket->last_error());
-        plat_message("Irregular Exit", buf, 1);
+        app().platform->message("Irregular Exit", buf, 1);
     }
 
     app().system->exit(0);
@@ -274,7 +274,7 @@ void so_connect(void *unused)
         }
     } while (!tmp);
 
-    plat_sleep(500);
+    app().platform->sleep(500);
 
     app().socket->set_nonblocking();
 

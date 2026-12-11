@@ -1,11 +1,12 @@
 /*
  * Platform layer: everything the game needs from the OS for its window,
  * display, input and timing. The game draws each frame into an 800x600
- * RGB565 buffer in memory (render.cpp) and hands it to plat_present() once.
+ * RGB565 buffer in memory (render.cpp) and hands it to present() once.
  *
- * Backend: platform_sdl.cpp (SDL3) on every platform, with sound_sdl.cpp.
- * The connection to the server is a Socket (socket.h), the per-OS services a
- * System (system.h).
+ * The OS's side is four interfaces, installed in app() by the program's
+ * entry (main_sdl.cpp): Platform (here; SdlPlatform on every OS), Sound
+ * (sound.h), Socket (socket.h) and System (system.h, the per-OS services).
+ * The game's side is the game_* functions below, which the backend calls.
  *
  * Key codes are Windows virtual-key codes (VK_*) on every platform: the game
  * logic is written against them (e.g. 'p' == VK_F1), so other backends
@@ -16,74 +17,73 @@
 
 #include <stdint.h>
 
-/* C linkage: the screen replay wraps some of these at link time (-Wl,--wrap,
-   which sees unmangled names) */
-extern "C" {
+/* the OS's window, display, input, clock, dialogs and threads; SdlPlatform
+   (platform_sdl.h) on every OS, installed as app().platform */
+class Platform {
+  public:
+    virtual ~Platform() = default;
 
-/* ---- implemented by the backend ---- */
+    /* create the (still hidden) game window; returns the backend's handle */
+    virtual void *window_create(void) = 0;
 
-/* create the (still hidden) game window; returns the backend's handle */
-void *plat_window_create(void);
+    /* show the w x h game window, starting as a normal window (the setup screen);
+       the frame is scaled to fit with black bars. 0 = ok */
+    virtual int video_init(int w, int h) = 0;
+    virtual void video_deinit(void) = 0;
+    /* a new frame size: integer_scale = shown at the largest whole-number
+       scale that fits (sharp pixels), else stretched with black bars */
+    virtual int video_resize(int w, int h, int integer_scale) = 0;
+    virtual void window_pixels(int *w, int *h) = 0; /* the window's size in pixels */
+    virtual void window_min_size(int w, int h) = 0; /* the smallest window (0, 0: none) */
 
-/* show the w x h game window, starting as a normal window (the setup screen);
-   the frame is scaled to fit with black bars. 0 = ok */
-int plat_video_init(int w, int h);
-void plat_video_deinit(void);
-/* a new frame size: integer_scale = shown at the largest whole-number
-   scale that fits (sharp pixels), else stretched with black bars */
-int plat_video_resize(int w, int h, int integer_scale);
-void plat_window_pixels(int *w, int *h); /* the window's size in pixels */
-void plat_window_min_size(int w, int h); /* the smallest window (0, 0: none) */
+    /* switch between borderless fullscreen and a window (also Alt+Enter) */
+    virtual void set_fullscreen(int on) = 0;
 
-/* switch between borderless fullscreen and a window (also Alt+Enter) */
-void plat_set_fullscreen(int on);
+    /* present one finished w x h RGB565 frame */
+    virtual void present(const uint16_t *fb, int w, int h) = 0;
 
-/* present one finished w x h RGB565 frame */
-void plat_present(const uint16_t *fb, int w, int h);
+    /* 0 while the window is minimised (nothing needs to be drawn) */
+    virtual int window_visible(void) = 0;
 
-/* 0 while the window is minimised (nothing needs to be drawn) */
-int plat_window_visible(void);
+    /* handle at most one pending window event; returns 1 if one was handled */
+    virtual int pump_events(void) = 0;
 
-/* handle at most one pending window event; returns 1 if one was handled */
-int plat_pump_events(void);
+    /* 1 while the key (VK code) is held down */
+    virtual int key_down(int vk) = 0;
 
-/* 1 while the key (VK code) is held down */
-int plat_key_down(int vk);
+    virtual unsigned int ticks_ms(void) = 0;
+    virtual void sleep(int ms) = 0;
 
-unsigned int plat_ticks_ms(void);
-void plat_sleep(int ms);
+    /* mouse cursor n (resource cursors 1..9, 0 = none) */
+    virtual void set_cursor(int n) = 0;
 
-/* mouse cursor n (resource cursors 1..9, 0 = none) */
-void plat_set_cursor(int n);
+    /* total physical RAM in bytes */
+    virtual unsigned long long total_ram(void) = 0;
 
-/* total physical RAM in bytes */
-unsigned long long plat_total_ram(void);
+    /* put a w x h RGB565 frame on the clipboard as an image; 0 = ok */
+    virtual int copy_screenshot(const uint16_t *fb, int w, int h) = 0;
 
-/* put a w x h RGB565 frame on the clipboard as an image; 0 = ok */
-int plat_copy_screenshot(const uint16_t *fb, int w, int h);
+    /* message box; error!=0 shows it as an error */
+    virtual void message(const char *title, const char *text, int error) = 0;
 
-/* ---- messages, threads, system ---- */
+    /* yes/no question; returns 1 for yes */
+    virtual int confirm(const char *title, const char *text) = 0;
 
-/* message box; error!=0 shows it as an error */
-void plat_message(const char *title, const char *text, int error);
+    /* run fn(arg) on a new thread; 0 = ok */
+    virtual int thread_start(void (*fn)(void *), void *arg, int stack_size) = 0;
 
-/* yes/no question; returns 1 for yes */
-int plat_confirm(const char *title, const char *text);
+    /* open a web page in the user's browser */
+    virtual void open_url(const char *url) = 0;
 
-/* run fn(arg) on a new thread; 0 = ok */
-int plat_thread_start(void (*fn)(void *), void *arg, int stack_size);
+    /* mutex for data shared with the connect thread */
+    virtual void *mutex_create(void) = 0;
+    virtual void mutex_lock(void *m) = 0;
+    virtual void mutex_unlock(void *m) = 0;
 
-/* open a web page in the user's browser */
-void plat_open_url(const char *url);
-
-/* mutex for data shared with the connect thread */
-void *plat_mutex_create(void);
-void plat_mutex_lock(void *m);
-void plat_mutex_unlock(void *m);
-
-/* modal file dialog for character files (*.moa); save!=0 for "save as".
-   name: in = suggested file name (save), out = chosen path. 1 = chosen */
-int plat_file_dialog(int save, char *name, int len);
+    /* modal file dialog for character files (*.moa); save!=0 for "save as".
+       name: in = suggested file name (save), out = chosen path. 1 = chosen */
+    virtual int file_dialog(int save, char *name, int len) = 0;
+};
 
 /* ---- implemented by the game, called by the backend ---- */
 
@@ -92,9 +92,7 @@ void game_key_down(int vk);               /* VK code */
 void game_char(int c);                    /* typed character */
 void game_mouse(int x, int y, int state); /* game coordinates (0..w-1, 0..h-1), MS_* state */
 void game_close_request(void);            /* window close button */
-void game_window_resized(void);
-void game_mouse_wheel(int dir);
-/* the wheel turned: 1 away from the player (up), -1 towards */ /* the window changed size (fullscreen, resized) */
-}
+void game_window_resized(void);           /* the window changed size (fullscreen, resized) */
+void game_mouse_wheel(int dir);           /* the wheel turned: 1 away from the player (up), -1 towards */
 
 #endif

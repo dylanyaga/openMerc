@@ -64,7 +64,7 @@
 #include "core/common.h"
 #include "core/client.h"
 #include "gfx/render.h"
-#include "platform/platform.h"
+#include "platform/platform_sdl.h"
 #include "platform/socket.h"
 #include "platform/sound.h"
 #include "game/layout.h"
@@ -211,25 +211,40 @@ class ReplaySound final : public Sound {
     Sound *real;
 };
 
-/* the cursor calls are wrapped at link time (-Wl,--wrap=...): the client's
-   own code is untouched, the real functions still run */
-extern "C" void __real_plat_set_cursor(int n);
+/* the real SdlPlatform with what the script drives replaced: the cursor (an
+   event), the held keys, the setup screen's events, frames and clock, the
+   connect thread, the file dialog and the browser (events); installed by
+   game_main */
+class ReplayPlatform final : public SdlPlatform {
+  public:
+    void set_cursor(int n) override;
+    int key_down(int vk) override;
+    int pump_events(void) override;
+    void present(const uint16_t *fb, int w, int h) override;
+    unsigned int ticks_ms(void) override;
+    void sleep(int ms) override;
+    int thread_start(void (*fn)(void *), void *arg, int stack_size) override;
+    int file_dialog(int save, char *name, int len) override;
+    void open_url(const char *url) override;
+};
 
-extern "C" void __wrap_plat_set_cursor(int n)
+/* the cursor: an event when it changes, then the real one */
+
+void ReplayPlatform::set_cursor(int n)
 {
     if (events_fp && n != last_cursor) {
         fprintf(events_fp, "%s cursor %d\n", frame_label, n);
     }
     last_cursor = n;
-    __real_plat_set_cursor(n);
+    SdlPlatform::set_cursor(n);
 }
 
 /* ---- keys held by the script: "hold <vk>" / "release <vk>" (Shift 16, Ctrl 17,
-   Alt 18); the client asks plat_key_down(), the real keyboard is not read ---- */
+   Alt 18); the client asks app().platform->key_down(), the real keyboard is not read ---- */
 
 static unsigned char held[256];
 
-extern "C" int __wrap_plat_key_down(int vk)
+int ReplayPlatform::key_down(int vk)
 {
     return vk >= 0 && vk < 256 && held[vk];
 }
@@ -256,25 +271,21 @@ struct script {
 
 static struct script game_script, setup_script;
 
-/* ---- the setup screen: its OS calls are wrapped the same way ---- */
+/* ---- the setup screen: its OS calls are replaced the same way ---- */
 
 static int in_setup, setup_frame, setup_delivered = -1;
 static FILE *setup_fp;
 static void (*pending_thread)(void *);
 static void *pending_arg;
 
-extern "C" int __real_plat_pump_events(void);
-extern "C" void __real_plat_sleep(int ms);
-extern "C" unsigned int __real_plat_ticks_ms(void);
-
 static int play_input(struct script *sc, int frame);
 
 /* one frame of the setup screen: first call delivers the frame's input, the
    next (after Start) runs the connect "thread" to its end, then no more */
-extern "C" int __wrap_plat_pump_events(void)
+int ReplayPlatform::pump_events(void)
 {
     if (!in_setup) {
-        return __real_plat_pump_events();
+        return SdlPlatform::pump_events();
     }
     if (setup_delivered != setup_frame) {
         setup_delivered = setup_frame;
@@ -298,7 +309,7 @@ static int picked(const char *list, int nr);
 static void write_ppm(const char *dir, int nr, const unsigned short *pix);
 
 /* the setup frame is hashed instead of shown */
-extern "C" void __wrap_plat_present(const uint16_t *fb, int w, int h)
+void ReplayPlatform::present(const uint16_t *fb, int w, int h)
 {
     if (!in_setup) {
         return;
@@ -319,20 +330,20 @@ extern "C" void __wrap_plat_present(const uint16_t *fb, int w, int h)
 }
 
 /* the caret blinks by the clock: a frame is 15 ms, as the loop's sleep makes it */
-extern "C" unsigned int __wrap_plat_ticks_ms(void)
+unsigned int ReplayPlatform::ticks_ms(void)
 {
-    return in_setup ? (unsigned int)setup_frame * 15 : __real_plat_ticks_ms();
+    return in_setup ? (unsigned int)setup_frame * 15 : SdlPlatform::ticks_ms();
 }
 
-extern "C" void __wrap_plat_sleep(int ms)
+void ReplayPlatform::sleep(int ms)
 {
     if (!in_setup) {
-        __real_plat_sleep(ms);
+        SdlPlatform::sleep(ms);
     }
 }
 
 /* the connect thread runs when the setup screen's loop next asks for events */
-extern "C" int __wrap_plat_thread_start(void (*fn)(void *), void *arg, int stack_size)
+int ReplayPlatform::thread_start(void (*fn)(void *), void *arg, int stack_size)
 {
     (void)stack_size;
     pending_thread = fn;
@@ -340,7 +351,7 @@ extern "C" int __wrap_plat_thread_start(void (*fn)(void *), void *arg, int stack
     return 0;
 }
 
-extern "C" int __wrap_plat_file_dialog(int save, char *name, int len)
+int ReplayPlatform::file_dialog(int save, char *name, int len)
 {
     if (events_fp) {
         fprintf(events_fp, "%s file-dialog %s %s\n", frame_label, save ? "save" : "load", save ? name : "");
@@ -349,7 +360,7 @@ extern "C" int __wrap_plat_file_dialog(int save, char *name, int len)
     return 1;
 }
 
-extern "C" void __wrap_plat_open_url(const char *url)
+void ReplayPlatform::open_url(const char *url)
 {
     if (events_fp) {
         fprintf(events_fp, "%s open-url %s\n", frame_label, url);
@@ -685,10 +696,12 @@ int game_main(char *cmdline)
 
     ReplaySocket socket;
     ReplaySound sound(app().sound);
+    ReplayPlatform platform;
 
     (void)cmdline;
     app().socket = &socket;
     app().sound = &sound;
+    app().platform = &platform;
     if (!getenv("XDG_DATA_HOME") || !*getenv("XDG_DATA_HOME")) {
         /* the client keeps its machine ID in the user's data folder (and a packet can change it) */
         fprintf(stderr, "replay: set XDG_DATA_HOME to a scratch folder (check.sh does)\n");
@@ -707,7 +720,7 @@ int game_main(char *cmdline)
     }
     snprintf(path, 256, "%s/", game);
 
-    plat_window_create();
+    app().platform->window_create();
     client().settings.load();
     init_engine();
     if (render_init(MODEX, MODEY)) {

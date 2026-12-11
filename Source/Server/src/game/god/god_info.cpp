@@ -10,7 +10,7 @@
 
 #include "core/server.h"
 #include "core/helper.h"
-#include "game/do.h"
+#include "game/characters/do.h"
 #include "game/god/god.h"
 
 void god_info(Character cn, Character co)

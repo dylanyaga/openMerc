@@ -1,5 +1,5 @@
 /*
- * Item::create_or_log (game/creation.cpp): an item made from a template,
+ * Item::create_or_log (game/characters/creation.cpp): an item made from a template,
  * or none and a log line naming where it was wanted.
  */
 #include "testutil.h"

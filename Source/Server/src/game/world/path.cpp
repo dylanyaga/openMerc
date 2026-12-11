@@ -10,7 +10,7 @@
 #include <string.h>
 #include <time.h>
 
-#include "game/path.h"
+#include "game/world/path.h"
 #include "core/server.h"
 #include "game/npc/driver.h"
 

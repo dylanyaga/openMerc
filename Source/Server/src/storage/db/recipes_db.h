@@ -1,5 +1,5 @@
 /*
- * The crafting recipes (game/recipes.h) in world.db (schema version 8):
+ * The crafting recipes (game/world/recipes.h) in world.db (schema version 8):
  * recipe_books (a book's miss text and font), recipes (its rows) and
  * soulstone_equipment, as one SlotTable (record_db.h).
  */

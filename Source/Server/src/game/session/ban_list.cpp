@@ -12,7 +12,7 @@
 #include <string.h>
 #include <unistd.h>
 
-#include "game/ban_list.h"
+#include "game/session/ban_list.h"
 #include "core/server.h"
 #include "core/helper.h"
 #include "app/game.h"

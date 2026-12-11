@@ -6,7 +6,7 @@
 
  **************************************************************************/
 
-/* The client's commands (game/command_parser.h): the handlers moved from
+/* The client's commands (game/commands/command_parser.h): the handlers moved from
    tick.cpp with their bodies unchanged; plr_cmd's switches are the table
    at the end. */
 
@@ -20,12 +20,12 @@
 #include "game/characters/character_rules.h"
 #include "core/helper.h"
 #include "net/connection.h"
-#include "game/command_parser.h"
-#include "game/shop.h"
-#include "game/depot.h"
+#include "game/commands/command_parser.h"
+#include "game/characters/shop.h"
+#include "game/characters/depot.h"
 #include "storage/storage.h"
 #include "app/game_log.h"
-#include "game/do.h"
+#include "game/characters/do.h"
 
 static void perf_report(Connection &c)
 {

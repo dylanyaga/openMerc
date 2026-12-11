@@ -25,12 +25,12 @@
 
 #include "core/server.h"
 #include "game/characters/character_rules.h"
-#include "game/depot.h"
+#include "game/characters/depot.h"
 #include "app/app.h"
 #include "app/game.h"
 #include "app/game_log.h"
 #include "core/helper.h"
-#include "game/do.h"
+#include "game/characters/do.h"
 
 /* whether other ignores us: its ignore list (unless flag is set) or its
    ignore-everything list; all ten names of each (the loops stopped one

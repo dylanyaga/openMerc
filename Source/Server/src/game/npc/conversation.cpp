@@ -14,7 +14,7 @@
 #include "core/server.h"
 #include "game/npc/conversation.h"
 #include "app/game_log.h"
-#include "game/area.h"
+#include "game/world/area.h"
 #include "game/effects/effect_kind.h"
 
 // You HAVE to use DO_SAYX! not DO_SAY!!

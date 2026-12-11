@@ -1,5 +1,5 @@
 /*
- * Dying (game/combat.cpp Character::die): what happens to what a player
+ * Dying (game/characters/combat.cpp Character::die): what happens to what a player
  * holds. The rest of combat is pinned by test_characterize_combat.cpp.
  */
 #include "testutil.h"

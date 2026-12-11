@@ -3,7 +3,7 @@
  */
 #include "core/server.h"
 #include "game/commands/chat_command.h"
-#include "game/do.h"
+#include "game/characters/do.h"
 #include "game/god/god.h"
 
 static void run_poh(Character c, CommandArgs &a)

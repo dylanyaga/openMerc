@@ -6,7 +6,7 @@
 #include <string.h>
 
 #include "core/server.h"
-#include "game/name_filter.h"
+#include "game/session/name_filter.h"
 #include "game/npc/conversation.h"
 
 /* the entries of an open list file */

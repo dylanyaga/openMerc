@@ -1,6 +1,6 @@
 /*
  * The god commands' work (god*.cpp in game/god/); the # commands themselves are
- * game/commands.cpp's table.
+ * game/commands/commands.cpp's table.
  */
 #ifndef OPENMERC_GOD_H
 #define OPENMERC_GOD_H

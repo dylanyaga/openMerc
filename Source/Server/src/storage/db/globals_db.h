@@ -1,6 +1,6 @@
 /*
  * The global record (struct global: counters, the clock, flags) and the
- * ban list (game/ban_list.h) in world.db (schema version 3), as
+ * ban list (game/session/ban_list.h) in world.db (schema version 3), as
  * SlotTables (record_db.h).
  */
 #ifndef OPENMERC_GLOBALS_DB_H

@@ -2,7 +2,7 @@
  * RaiseCost: the experience points it costs to raise a value by one,
  * from its current value v and its difficulty (the [3] entry of an
  * attribute, hitpoints, endurance, mana or skill: 1 = easy .. 4 = hard).
- * Character::raise_* and lower_* (game/stats.cpp) pay or take back these;
+ * Character::raise_* and lower_* (game/characters/stats.cpp) pay or take back these;
  * the item and NPC code adds them up to rate characters.
  */
 #ifndef OPENMERC_RAISE_COST_H

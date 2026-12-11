@@ -50,7 +50,7 @@ class Item : public Handle<Item, ItemId, struct item> {
         return ItemTemplate((int)rec().temp);
     } /* the template it was made from */
 
-    /* a new item from template temp (game/creation.cpp); none for an
+    /* a new item from template temp (game/characters/creation.cpp); none for an
        unused template, a unique item that exists already or a full item
        pool (was god_create_item) */
     static Item create(int temp);
@@ -60,14 +60,14 @@ class Item : public Handle<Item, ItemId, struct item> {
        weapon instead, weapons come worn (was pop_create_item) */
     static Item create_for(int temp, Character owner);
     /* onto tile x, y if it is free (no one there, no item, no wall,
-       deathtrap or floor sprite), with its light (game/placement.cpp, was
+       deathtrap or floor sprite), with its light (game/world/placement.cpp, was
        god_drop_item) */
     bool drop_at(int x, int y) const;
     /* onto x, y or the first free tile around it reachable from there
        (was god_drop_item_fuzzy) */
     bool drop_near(int x, int y) const;
     /* its placement lets it be worn in slot n (WN_*), whatever else is
-       worn (game/inventory.cpp) */
+       worn (game/characters/inventory.cpp) */
     bool fits_slot(int n) const;
 
     /* what its driver's kind (game/items/item_kind.h) makes of it:
@@ -90,12 +90,12 @@ class Item : public Handle<Item, ItemId, struct item> {
        weapon, light, needed level (game/skills/skill_driver.cpp; was
        item_info; look: on looking at an identified item) */
     void identify_to(Character viewer, int look) const;
-    /* tell viewer what it sees looking at it (game/look.cpp; the viewer's
+    /* tell viewer what it sees looking at it (game/characters/look.cpp; the viewer's
        look_at checks first that it can see it) */
     void describe_to(Character viewer) const;
 
     /* whether it may be given away or stored (not a lag scroll); true for
-       no item (game/inventory.cpp, was do_maygive) */
+       no item (game/characters/inventory.cpp, was do_maygive) */
     bool may_give() const;
     /* what it is worth, in silver; 0 for no item (was do_item_value) */
     int value() const;

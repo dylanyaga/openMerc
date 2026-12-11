@@ -586,7 +586,7 @@ static const char *const migrations[] = {
         ") STRICT;"
         "CREATE INDEX audit_log_at ON audit_log (at);",
 
-        /* 8: the crafting recipes (game/recipes.h), content like the templates:
+        /* 8: the crafting recipes (game/world/recipes.h), content like the templates:
 	   a book per kind of craft (its miss text and font), its rows (base +
 	   ingredient -> result, or a refusal text instead; ingredient 0 = nothing
 	   in the hand) and what a soulstone enhances. Filled with the values the

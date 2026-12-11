@@ -6,7 +6,7 @@
 
  **************************************************************************/
 
-/* What a client is shown (game/view_sync.h): moved from tick.cpp with the
+/* What a client is shown (game/session/view_sync.h): moved from tick.cpp with the
    bodies unchanged; ch_base_status() is shared with stats.cpp. */
 
 #include <stdio.h>
@@ -16,7 +16,7 @@
 #include "app/game.h"
 #include "core/server.h"
 #include "net/connection.h"
-#include "game/view_sync.h"
+#include "game/session/view_sync.h"
 
 #define TMIDDLEX (TILEX / 2)
 #define TMIDDLEY (TILEY / 2)

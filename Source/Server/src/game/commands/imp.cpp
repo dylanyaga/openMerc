@@ -6,7 +6,7 @@
 #include "app/game_log.h"
 #include "core/helper.h"
 #include "game/commands/command_steps.h"
-#include "game/do.h"
+#include "game/characters/do.h"
 #include "game/god/god.h"
 
 namespace {

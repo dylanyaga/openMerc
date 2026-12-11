@@ -6,7 +6,7 @@
 
  **************************************************************************/
 
-/* Logging in and out (game/login_flow.h): moved from tick.cpp (and the
+/* Logging in and out (game/session/login_flow.h): moved from tick.cpp (and the
    queue, cap/set_cap, from helper.cpp) with the bodies unchanged. */
 
 #include <stdio.h>
@@ -18,7 +18,7 @@
 #include "core/server.h"
 #include "game/items/item_data.h"
 #include "net/connection.h"
-#include "game/login_flow.h"
+#include "game/session/login_flow.h"
 #include "storage/storage.h"
 #include "app/game_log.h"
 #include "game/god/god.h"

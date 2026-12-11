@@ -1,7 +1,7 @@
 /*
  * NPC chat (conversation.cpp, was talk.cpp's npc_hear): what an NPC answers
  * when a player near it says something. Entered by `npc.hear(speaker,
- * text)` from the area-say loop (game/messages.cpp) for every NPC within
+ * text)` from the area-say loop (game/session/messages.cpp) for every NPC within
  * radius 6 that sees the speaker. The steps: the NPC's stop keyword, no
  * talk with enemies, the sentence as words, the best row of the keyword
  * table (know[] in conversation.cpp: words, knowledge level, area,

@@ -4,7 +4,7 @@
 #include "core/server.h"
 #include "game/commands/chat_command.h"
 #include "core/helper.h"
-#include "game/do.h"
+#include "game/characters/do.h"
 #include "game/god/god.h"
 #include "game/items/item_data.h"
 #include "game/skills/skill_driver.h"

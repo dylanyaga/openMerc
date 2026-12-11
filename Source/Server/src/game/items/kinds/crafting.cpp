@@ -5,7 +5,7 @@
  */
 #include "core/server.h"
 #include "game/items/kinds/kinds.h"
-#include "game/recipes.h"
+#include "game/world/recipes.h"
 #include "app/game.h"
 #include "app/game_log.h"
 #include "game/items/items.h"
@@ -473,7 +473,7 @@ static int soulstone_craft(Character c, Item it, Item held)
         soultransform(Character(cn), in, in2, IT_GREATERMANA);
         break; // mana potion
 
-    default: /* the equipment it can enhance is content (game/recipes.h) */
+    default: /* the equipment it can enhance is content (game/world/recipes.h) */
         if (!game().recipes.soulstone_equipment.count(Item(in2)->temp)) {
             Character(cn).log(1, "Nothing happened.\n");
             return 0;

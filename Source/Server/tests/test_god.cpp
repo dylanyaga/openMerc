@@ -16,7 +16,7 @@
 #include "core/helper.h"
 #include "game/items/items.h"
 #include "game/god/god.h"
-#include "game/do.h"
+#include "game/characters/do.h"
 
 #include "characterize.h"
 

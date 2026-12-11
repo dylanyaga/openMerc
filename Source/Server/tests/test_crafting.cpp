@@ -23,7 +23,7 @@
 #include "game/items/items.h"
 #include "game/items/item_data.h"
 #include "game/items/kinds/item_kind.h"
-#include "game/recipes.h"
+#include "game/world/recipes.h"
 #include "app/game.h"
 #include "core/ranks.h"
 #include "app/app.h"

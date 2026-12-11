@@ -2,7 +2,7 @@
  * The client command counts and the tick's counters (tick_counters.h).
  */
 #include "core/server.h"
-#include "game/tick_counters.h"
+#include "game/world/tick_counters.h"
 #include "app/game.h"
 #include "app/game_log.h"
 

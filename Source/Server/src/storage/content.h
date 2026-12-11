@@ -14,7 +14,7 @@
  *   map/CC-RR.toml                    per 32x32 chunk: sprite, fsprite and
  *                                     flags (bits 0-31, the built-in ones;
  *                                     the effects' bits 32+ are not content)
- *   recipes/<book>.toml               the crafting recipes (game/recipes.h):
+ *   recipes/<book>.toml               the crafting recipes (game/world/recipes.h):
  *                                     potion, ring, polish, amulet (miss,
  *                                     font, mixes, refusals) and soulstone
  *                                     (equipment); rows are ordered by base

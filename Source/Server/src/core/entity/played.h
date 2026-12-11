@@ -31,7 +31,7 @@ class Played : public Character {
     /* a player (or a usurper) leaves the game, from connection nr (0: any),
        for reason LO_*: an F12 exit is punished, it leaves the map, gets a lag
        scroll where that applies, its state is reset and it is saved
-       (game/login_flow.cpp; the connection's part is LoginFlow::log_out).
+       (game/session/login_flow.cpp; the connection's part is LoginFlow::log_out).
        Nothing for character 0 or one that isn't a player there. */
     void log_out(int nr, int reason) const;
     /* raise a value by one, paid from the unspent experience points; false

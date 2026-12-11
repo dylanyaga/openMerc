@@ -5,7 +5,7 @@
  * the array.
  *
  * One ItemPool belongs to the Game (game().item_pool). Item::create()
- * (game/creation.cpp) takes its numbers from it.
+ * (game/characters/creation.cpp) takes its numbers from it.
  */
 #ifndef OPENMERC_ITEM_POOL_H
 #define OPENMERC_ITEM_POOL_H

@@ -11,7 +11,7 @@
 #include "storage/db/db.h"
 #include "storage/db/globals_db.h"
 #include "storage/db/record_db.h"
-#include "game/ban_list.h"
+#include "game/session/ban_list.h"
 #include "core/server.h"
 #include "app/game_log.h"
 

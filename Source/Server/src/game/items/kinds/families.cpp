@@ -13,7 +13,7 @@
 #include "core/helper.h"
 #include "game/effects/effect_kind.h"
 #include <array>
-#include "game/area.h"
+#include "game/world/area.h"
 #include "game/god/god.h"
 #include "game/skills/skill_driver.h"
 

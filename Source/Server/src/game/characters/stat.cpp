@@ -3,7 +3,7 @@
  */
 #include "core/server.h"
 #include "core/raise_cost.h"
-#include "game/stat.h"
+#include "game/characters/stat.h"
 
 bool Stat::raise(Character c) const
 {

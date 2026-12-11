@@ -246,28 +246,28 @@ class Character : public Handle<Character, CharId, struct character> {
 	   number: its name and passwords folded (the map's ch_id, NPCs' enemy
 	   lists; was char_id; core/helper.cpp) */
     int identity() const;
-    /* kills of monster class val, counted (val > 0) or asked (was killed_class; game/combat.cpp) */
+    /* kills of monster class val, counted (val > 0) or asked (was killed_class; game/characters/combat.cpp) */
     int killed_class(int val) const;
     /* a Labyrinth part's gatekeeper is fought: one at a time (was use_labtransfer / use_labtransfer2;
        game/items/item_teleport.cpp) */
     int use_labtransfer(int nr, int exp) const;
     void use_labtransfer2(Character co) const;
-    /* #time: the game's date and time of day (was show_time; game/commands.cpp) */
+    /* #time: the game's date and time of day (was show_time; game/commands/commands.cpp) */
     void show_time() const;
-    /* #effect: the world's effects listed (was effectlist; game/commands.cpp) */
+    /* #effect: the world's effects listed (was effectlist; game/commands/commands.cpp) */
     void effectlist() const;
     /* out of build mode, if in it: the build inventory emptied, the god's own
        items back from the holder, the holder removed (was god_build_stop;
-       game/build.cpp) */
+       game/session/build.cpp) */
     void leave_build_mode() const;
     /* a god's slap (by: the god, or none): -5000 hp/end/mana above 10000,
-       the messages and the chlog line (was the end of god_slap; game/combat.cpp) */
+       the messages and the chlog line (was the end of god_slap; game/characters/combat.cpp) */
     void slap(Character by) const;
     /* where it is: "In the ..., at ..." (verbose) or the area names, from
-       game/area.cpp's table; a static buffer (was get_area) */
+       game/world/area.cpp's table; a static buffer (was get_area) */
     char *area_name(int verbose) const;
 
-    /* messages (game/messages.cpp) */
+    /* messages (game/session/messages.cpp) */
     /* tell this character: printf-formatted text in a font (0 red, 1
 	   yellow, 2 green, 3 blue); only players (and lord guards, who have no
 	   connection) are told (was do_char_log) */
@@ -276,7 +276,7 @@ class Character : public Handle<Character, CharId, struct character> {
 	   one padded with zeros; a link to a connection that belongs to someone
 	   else is dropped (was do_log) */
     void log_text(int font, const char *text) const;
-    /* a # command it typed (the line after the #): looked up in game/commands.cpp's
+    /* a # command it typed (the line after the #): looked up in game/commands/commands.cpp's
        table (was do_command) */
     void command(char *line) const;
     /* whether other ignores it (its ignore lists; flag set: only the
@@ -320,7 +320,7 @@ class Character : public Handle<Character, CharId, struct character> {
         notify(NT_DIED, killer.nr(), 0, 0, 0);
     }
 
-    /* saying and other things players do by command (game/do.cpp) */
+    /* saying and other things players do by command (game/characters/do.cpp) */
     /* shout text to every player and lord guard who doesn't ignore it
        (costs 50 endurance; was do_shout) */
     void shout(char *text) const;
@@ -340,7 +340,7 @@ class Character : public Handle<Character, CharId, struct character> {
        dbatoi_self) */
     int char_from_arg(const char *text) const;
 
-    /* the tick's parts for one character (game/tick.cpp) */
+    /* the tick's parts for one character (game/world/tick.cpp) */
     /* play sound nr to its connection at a volume and pan (was char_play_sound) */
     void play_sound(int sound, int vol, int pan) const;
     /* play sound nr to its connection at the usual volume (-150) and pan (0) */
@@ -370,7 +370,7 @@ class Character : public Handle<Character, CharId, struct character> {
        no-sleeper, or CHD_AWAKE (was group_active) */
     int group_active() const;
 
-    /* sight (game/sight.cpp) */
+    /* sight (game/world/sight.cpp) */
     /* how far up its invisibility reaches: 15 greater invisible, 10 god, 5
 	   imp or usurping, 2 staff, else 1; an invisible character is seen
 	   only by those whose level is at least its own (was invis_level) */
@@ -401,7 +401,7 @@ class Character : public Handle<Character, CharId, struct character> {
 	   5 with infrared sight; was do_char_calc_light) */
     int light_seen(int light) const;
 
-    /* lookup (game/lookup.cpp) */
+    /* lookup (game/characters/lookup.cpp) */
     /* the character called <name> (2 letters at least, any case): an exact
 	   name at once, else the first whose name starts with it, a player
 	   online before one logged out before an NPC; none if no one (was
@@ -410,7 +410,7 @@ class Character : public Handle<Character, CharId, struct character> {
     /* the same, and "self" is this character (was do_lookup_char_self) */
     Character find_named(const char *name) const;
 
-    /* combat (game/combat.cpp) */
+    /* combat (game/characters/combat.cpp) */
     /* attack co once: hit or miss by fight skills, damage, surround hits on
 	   the neighbours attacking this one (was do_attack) */
     void attack(Character co, int surround) const;
@@ -479,7 +479,7 @@ class Character : public Handle<Character, CharId, struct character> {
 	   %s (was do_ransack_corpse) */
     void sense_corpse(Character corpse, const char *msg) const;
 
-    /* actions (game/act.cpp): starting one sets cerrno (ERR_NONE while
+    /* actions (game/characters/act.cpp): starting one sets cerrno (ERR_NONE while
        it runs, ERR_FAILED if it can't) and a status the tick counts up */
     /* walk one tile in direction dir (DX_), which it must face: not off
        the map's edge, not while held by enemies, onto a tile it can enter
@@ -553,7 +553,7 @@ class Character : public Handle<Character, CharId, struct character> {
        char_wears_item) */
     bool wears(int temp) const;
 
-    /* creating (game/creation.cpp) */
+    /* creating (game/characters/creation.cpp) */
     /* a new character from template temp, with a made-up name; with
        withitems its items are made too (else it has none); none if the
        table or the item pool is full (was god_create_char) */
@@ -562,7 +562,7 @@ class Character : public Handle<Character, CharId, struct character> {
        depot) (was god_destroy_items) */
     void destroy_items() const;
 
-    /* placing (game/placement.cpp) */
+    /* placing (game/world/placement.cpp) */
     /* onto tile x, y if no one is there or arriving, nothing blocks it
        and it is no tavern or deathtrap; with its step actions (was
        god_drop_char) */
@@ -588,7 +588,7 @@ class Character : public Handle<Character, CharId, struct character> {
        god_remove_item) */
     int take_off(int slot) const;
 
-    /* items in hand (game/inventory.cpp) */
+    /* items in hand (game/characters/inventory.cpp) */
     /* give what it holds (money or an item) to co: holy water hurts the
        undead, an item goes into a full hand's inventory (was do_give) */
     void give_held_to(Character co) const;
@@ -604,7 +604,7 @@ class Character : public Handle<Character, CharId, struct character> {
        value and template (was do_sort) */
     void sort_inventory(const char *order) const;
 
-    /* looking (game/look.cpp) */
+    /* looking (game/characters/look.cpp) */
     /* look at an item it carries, wears or sees: its description, or
        its own look text (was do_look_item) */
     void look_at(Item it) const;
@@ -616,7 +616,7 @@ class Character : public Handle<Character, CharId, struct character> {
        Character::sees(); 1 for a god or a body), with look_at's flags */
     void describe_to(Character viewer, int p, int godflag, int autoflag, int lootflag) const;
 
-    /* values (game/stats.cpp) */
+    /* values (game/characters/stats.cpp) */
     /* have the tick recompute its values before it acts next, and save it
 	   with the next snapshot (was do_update_char) */
     void update() const

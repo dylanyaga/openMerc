@@ -14,7 +14,7 @@
 
 #include "core/server.h"
 #include "core/helper.h"
-#include "game/commands.h"
+#include "game/commands/commands.h"
 #include "game/commands/chat_command.h"
 
 std::string help_line(const ChatCommand &c)

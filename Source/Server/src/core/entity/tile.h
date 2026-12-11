@@ -72,7 +72,7 @@ class Tile {
     }
 
     /* the daylight reaching the tile: all of it outdoors, indoors the
-	   tile's share of it (dlight, 0..256; game/map.h) */
+	   tile's share of it (dlight, 0..256; game/world/map.h) */
     int daylight() const
     {
         if (!has(MF_INDOORS)) {
@@ -82,7 +82,7 @@ class Tile {
     }
 
     /* whether a character may step onto it: no one there or arriving, no
-       wall, no blocking item (game/act.cpp, was plr_check_target) */
+       wall, no blocking item (game/characters/act.cpp, was plr_check_target) */
     bool can_enter() const;
 
     constexpr bool operator==(const Tile &o) const

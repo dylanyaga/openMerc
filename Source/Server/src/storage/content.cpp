@@ -20,7 +20,7 @@
 #include "core/server.h"
 #include "app/app.h"
 #include "storage/storage.h"
-#include "game/recipes.h"
+#include "game/world/recipes.h"
 
 namespace fs = std::filesystem;
 
@@ -364,7 +364,7 @@ struct Layers {
 
 const char *const LAYER_NAMES[] = {"sprite", "fsprite", "flags"};
 
-/* ---- the crafting recipes (game/recipes.h) as TOML ---- */
+/* ---- the crafting recipes (game/world/recipes.h) as TOML ---- */
 
 const char *const SOULSTONE_FILE = "soulstone";
 

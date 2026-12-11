@@ -1,5 +1,5 @@
 /*
- * Shop: trading with merchants and looting bodies (game/shop.h).
+ * Shop: trading with merchants and looting bodies (game/characters/shop.h).
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -8,7 +8,7 @@
 #include "core/server.h"
 #include "core/entity.h"
 #include "app/game.h"
-#include "game/shop.h"
+#include "game/characters/shop.h"
 #include "app/game_log.h"
 
 int Shop::barter(Character cn, int opr, int flag) // flag=1 merchant is selling, flag=0 merchant is buying

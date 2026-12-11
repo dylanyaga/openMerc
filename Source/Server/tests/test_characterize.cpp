@@ -14,7 +14,7 @@
 #include "core/server.h"
 #include "game/characters/character_rules.h"
 #include "core/raise_cost.h"
-#include "game/depot.h"
+#include "game/characters/depot.h"
 #include "game/items/items.h"
 #include "game/npc/brains/npc_brain.h"
 #include "game/npc/brains/stunrun_brain.h"
@@ -29,7 +29,7 @@
 
 #include "characterize.h"
 #include "core/helper.h"
-#include "game/do.h"
+#include "game/characters/do.h"
 #include "game/god/god.h"
 #include "game/skills/skill_driver.h"
 #include "game/skills/spell_steps.h"

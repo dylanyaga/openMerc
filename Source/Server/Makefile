@@ -70,27 +70,27 @@ SQLITE_FLAGS = -DSQLITE_DQS=0 -DSQLITE_THREADSAFE=1 -DSQLITE_DEFAULT_MEMSTATUS=0
 SERVER_BIN = merc-server
 
 # in link order (kept from the flat layout; the golden run proves the moves)
-SERVER_SRCS = src/app/serve.cpp src/app/game_log.cpp src/core/world.cpp src/game/tick.cpp src/game/view_sync.cpp src/game/command_parser.cpp src/game/login_flow.cpp src/game/act.cpp src/game/motions/motion.cpp src/game/actions/action.cpp \
-	src/game/npc/driver.cpp src/game/god/god.cpp src/game/god/god_info.cpp src/game/god/god_creatures.cpp src/game/god/god_build.cpp src/game/do.cpp src/game/commands.cpp src/game/commands/chat_command.cpp src/game/commands/command_steps.cpp src/game/commands/player.cpp src/game/commands/staff.cpp src/game/commands/imp.cpp src/game/commands/god.cpp src/game/commands/god_debug.cpp src/game/commands/greater_god.cpp src/game/commands/creator.cpp src/game/commands/poh_leader.cpp src/game/command_help.cpp src/game/global_tick.cpp \
-	src/game/build.cpp src/game/items/item_use.cpp src/game/items/kinds/item_kind.cpp src/game/items/kinds/families.cpp src/game/items/kinds/floor.cpp src/game/items/kinds/doors.cpp src/game/items/kinds/teleport.cpp src/game/items/kinds/shrines.cpp src/game/items/kinds/create.cpp src/game/items/kinds/mines.cpp src/game/items/kinds/pentagram.cpp src/game/items/kinds/spawn.cpp src/game/items/kinds/magic.cpp src/game/items/kinds/crafting.cpp src/game/items/item_doors.cpp \
+SERVER_SRCS = src/app/serve.cpp src/app/game_log.cpp src/core/world.cpp src/game/world/tick.cpp src/game/session/view_sync.cpp src/game/commands/command_parser.cpp src/game/session/login_flow.cpp src/game/characters/act.cpp src/game/motions/motion.cpp src/game/actions/action.cpp \
+	src/game/npc/driver.cpp src/game/god/god.cpp src/game/god/god_info.cpp src/game/god/god_creatures.cpp src/game/god/god_build.cpp src/game/characters/do.cpp src/game/commands/commands.cpp src/game/commands/chat_command.cpp src/game/commands/command_steps.cpp src/game/commands/player.cpp src/game/commands/staff.cpp src/game/commands/imp.cpp src/game/commands/god.cpp src/game/commands/god_debug.cpp src/game/commands/greater_god.cpp src/game/commands/creator.cpp src/game/commands/poh_leader.cpp src/game/commands/command_help.cpp src/game/world/global_tick.cpp \
+	src/game/session/build.cpp src/game/items/item_use.cpp src/game/items/kinds/item_kind.cpp src/game/items/kinds/families.cpp src/game/items/kinds/floor.cpp src/game/items/kinds/doors.cpp src/game/items/kinds/teleport.cpp src/game/items/kinds/shrines.cpp src/game/items/kinds/create.cpp src/game/items/kinds/mines.cpp src/game/items/kinds/pentagram.cpp src/game/items/kinds/spawn.cpp src/game/items/kinds/magic.cpp src/game/items/kinds/crafting.cpp src/game/items/item_doors.cpp \
 	src/game/items/item_create.cpp \
 	src/game/items/item_teleport.cpp \
 	src/game/items/item_mines.cpp src/game/items/item_pentagram.cpp \
 	src/game/items/item_tick.cpp src/game/items/item_step.cpp src/game/items/item_look.cpp \
 	src/game/effects/effect_kind.cpp src/game/effects/effects.cpp src/game/npc/npc_actions.cpp src/game/npc/orders.cpp src/game/npc/driver_generic.cpp \
-	src/game/populate.cpp src/core/helper.cpp src/core/quote.cpp src/game/skills/skill_table.cpp src/game/skills/skill_driver.cpp src/game/skills/spell_steps.cpp src/game/skills/identify.cpp src/game/skills/targeted.cpp src/game/skills/targeted_spells.cpp src/game/skills/hostile.cpp src/game/skills/hostile_spells.cpp src/game/skills/spells.cpp src/game/skills/skills.cpp \
-	src/game/npc/conversation.cpp src/game/area.cpp src/game/path.cpp src/game/visibility.cpp src/game/map.cpp src/game/messages.cpp src/game/stats.cpp src/game/characters/character_rules.cpp src/game/characters/player_rules.cpp src/game/stat.cpp src/game/sight.cpp src/game/lookup.cpp src/game/combat.cpp src/game/inventory.cpp src/game/look.cpp src/game/shop.cpp src/game/depot.cpp src/game/creation.cpp src/game/placement.cpp src/game/tick_counters.cpp src/game/npc/brains/stunrun_brain.cpp \
+	src/game/world/populate.cpp src/core/helper.cpp src/core/quote.cpp src/game/skills/skill_table.cpp src/game/skills/skill_driver.cpp src/game/skills/spell_steps.cpp src/game/skills/identify.cpp src/game/skills/targeted.cpp src/game/skills/targeted_spells.cpp src/game/skills/hostile.cpp src/game/skills/hostile_spells.cpp src/game/skills/spells.cpp src/game/skills/skills.cpp \
+	src/game/npc/conversation.cpp src/game/world/area.cpp src/game/world/path.cpp src/game/world/visibility.cpp src/game/world/map.cpp src/game/session/messages.cpp src/game/characters/stats.cpp src/game/characters/character_rules.cpp src/game/characters/player_rules.cpp src/game/characters/stat.cpp src/game/world/sight.cpp src/game/characters/lookup.cpp src/game/characters/combat.cpp src/game/characters/inventory.cpp src/game/characters/look.cpp src/game/characters/shop.cpp src/game/characters/depot.cpp src/game/characters/creation.cpp src/game/world/placement.cpp src/game/world/tick_counters.cpp src/game/npc/brains/stunrun_brain.cpp \
 	src/game/npc/brains/city_attack_brain.cpp src/game/npc/brains/malte_brain.cpp src/game/npc/lab9.cpp src/core/rdtsc.cpp \
 	src/app/sim.cpp src/app/config.cpp src/app/app.cpp src/app/log.cpp src/app/main.cpp src/app/cli.cpp \
 	src/app/admin_commands.cpp src/app/console.cpp src/storage/checkpoint.cpp src/app/attach.cpp \
-	src/app/lineedit.cpp src/net/connection.cpp src/net/packet_stats.cpp src/app/profiler.cpp src/game/motd.cpp src/net/netserver.cpp src/app/game_net.cpp src/app/game.cpp src/app/content_commands.cpp \
+	src/app/lineedit.cpp src/net/connection.cpp src/net/packet_stats.cpp src/app/profiler.cpp src/game/session/motd.cpp src/net/netserver.cpp src/app/game_net.cpp src/app/game.cpp src/app/content_commands.cpp \
 	src/game/npc/brains/npc_brain.cpp src/game/npc/brains/unknown_brain.cpp src/game/npc/brains/brain_base.cpp src/game/npc/brains/generic_brain.cpp src/game/npc/brains/scripted_brain.cpp src/game/npc/sights/npc_sight.cpp src/game/npc/sights/city_guard_sight.cpp src/storage/storage.cpp \
 	src/storage/db/db.cpp src/storage/db/db_schema.cpp src/storage/db/record_db.cpp src/storage/db/globals_db.cpp src/storage/db/recipes_db.cpp \
 	src/storage/db/record_fields.cpp src/storage/db/map_db.cpp src/storage/db/world_db.cpp \
 	src/storage/snapshot.cpp src/storage/toml.cpp src/storage/content.cpp src/web/web.cpp \
 	src/web/web_api.cpp src/web/json.cpp src/web/admin/admin_users.cpp src/web/admin/admin_web.cpp \
 	src/web/admin/admin_editor.cpp src/web/admin/admin_labels.cpp src/game/items/item_pool.cpp \
-	src/game/ban_list.cpp src/game/recipes.cpp src/game/name_filter.cpp
+	src/game/session/ban_list.cpp src/game/world/recipes.cpp src/game/session/name_filter.cpp
 # objects under .obj/src/ (.obj/web/ is the built site)
 SERVER_OBJS = $(SERVER_SRCS:%.cpp=$(OBJDIR)/%.o)
 

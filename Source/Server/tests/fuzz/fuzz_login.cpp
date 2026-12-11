@@ -19,7 +19,7 @@
  */
 #include "fuzz_world.h"
 
-#include "game/login_flow.h"
+#include "game/session/login_flow.h"
 
 namespace {
 

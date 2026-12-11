@@ -7,7 +7,7 @@
 #include "storage/content.h"
 #include "storage/storage.h"
 #include "app/content_commands.h"
-#include "game/populator.h"
+#include "game/world/populator.h"
 
 int cmd_dump_content(const char *dir)
 {

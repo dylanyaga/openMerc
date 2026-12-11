@@ -7,7 +7,7 @@
 #include "game/items/item_data.h"
 #include "core/helper.h"
 #include "game/effects/effect_kind.h"
-#include "game/effect_ticker.h"
+#include "game/world/effect_ticker.h"
 #include "app/game.h"
 #include "app/game_log.h"
 

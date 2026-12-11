@@ -10,7 +10,7 @@
 
 #include "storage/db/db.h"
 #include "storage/db/recipes_db.h"
-#include "game/recipes.h"
+#include "game/world/recipes.h"
 
 namespace {
 

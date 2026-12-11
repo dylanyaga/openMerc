@@ -2,7 +2,7 @@
  * Characterisation test for logging in (tick.cpp: the challenge
  * commands, plr_state's login steps plr_newlogin and plr_login, the
  * full-server queue cap()/set_cap() in helper.cpp, plr_logout and the
- * timeouts; now LoginFlow, game/login_flow.cpp). Four connections, opened as simulate opens them, ask for a
+ * timeouts; now LoginFlow, game/session/login_flow.cpp). Four connections, opened as simulate opens them, ask for a
  * new character or log one in, answer the challenge right or wrong, with
  * an old or a current client, any race, a wrong character number or
  * password, a deleted, kicked, banned or already playing character, a

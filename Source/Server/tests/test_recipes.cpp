@@ -1,5 +1,5 @@
 /*
- * The crafting recipes (game/recipes.h) in world.db (storage/db/recipes_db.h):
+ * The crafting recipes (game/world/recipes.h) in world.db (storage/db/recipes_db.h):
  * the migration gives an old world exactly the recipes of content/recipes,
  * they survive world.db byte for byte, and the snapshot writer sees a change.
  */
@@ -11,7 +11,7 @@
 #include "storage/db/db.h"
 #include "storage/db/db_schema.h"
 #include "storage/db/recipes_db.h"
-#include "game/recipes.h"
+#include "game/world/recipes.h"
 #include "app/game.h"
 #include "core/server.h"
 

@@ -43,7 +43,7 @@ bool command_allowed(Who who, unsigned long long flags);
 
 struct ChatCommand;
 
-/* #help (game/command_help.cpp; topic empty or null: the list) */
+/* #help (game/commands/command_help.cpp; topic empty or null: the list) */
 void show_help(Character cn, const char *topic);
 /* the list line of one command: "#name args", padded, the summary */
 std::string help_line(const ChatCommand &c);

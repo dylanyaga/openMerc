@@ -3,7 +3,7 @@
  * the admins (staff and imps, minding who may know of an invisible
  * source), and announcements and cautions to every player. Messages to one
  * character are Character::log, messages around a place game().map.area_*
- * (game/messages.cpp has them all).
+ * (game/session/messages.cpp has them all).
  *
  * Who counts as a player here: a character with a connection (its
  * `player`), and for announcements also the lord guards (CT_LGUARD; they

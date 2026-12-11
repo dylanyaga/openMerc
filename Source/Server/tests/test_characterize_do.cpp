@@ -1,5 +1,5 @@
 /*
- * Characterisation test for the things players do by command (game/do.cpp):
+ * Characterisation test for the things players do by command (game/characters/do.cpp):
  * saying (the say count, the creator password, Skua!/Purple!, client log
  * lines, # and / commands, shut-up, under water with and without a blue
  * pill, faked "Name: \"" lines, bad words), shouting (exhaustion, shut-up,
@@ -26,7 +26,7 @@
 #include "game/characters/character_rules.h"
 #include "app/game.h"
 #include "app/app.h"
-#include "game/do.h"
+#include "game/characters/do.h"
 #include "game/npc/driver.h"
 
 #include "characterize.h"

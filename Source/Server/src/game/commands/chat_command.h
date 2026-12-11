@@ -1,9 +1,9 @@
 /*
  * The # commands (also typed with /): every command is a ChatCommand value
  * (its name, rank, #help text and what it runs), found by
- * Character::command() (game/commands.cpp), which splits the typed line and
+ * Character::command() (game/commands/commands.cpp), which splits the typed line and
  * runs the first command whose name the typed word abbreviates and whose
- * rank fits (Who, game/commands.h). The order of chat_commands()
+ * rank fits (Who, game/commands/commands.h). The order of chat_commands()
  * (chat_command.cpp) decides what an abbreviation means; a guard in it ends
  * the search ("Unknown command"), which keeps short forms like #eras from
  * meaning #erase.
@@ -17,7 +17,7 @@
 
 #include <span>
 
-#include "game/commands.h"
+#include "game/commands/commands.h"
 
 class Character;
 

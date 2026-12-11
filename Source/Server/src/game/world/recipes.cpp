@@ -1,7 +1,7 @@
 /*
- * The crafting recipes (game/recipes.h).
+ * The crafting recipes (game/world/recipes.h).
  */
-#include "game/recipes.h"
+#include "game/world/recipes.h"
 
 const RecipeBook::Row *RecipeBook::find(int base, int ingredient) const
 {

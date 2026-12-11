@@ -1,5 +1,5 @@
 /*
- * Characterisation test for what a client is shown (game/view_sync.cpp,
+ * Characterisation test for what a client is shown (game/session/view_sync.cpp,
  * was tick.cpp): the map view a connection gets (ViewSync::update, both
  * the complete and the speed saving variant, clear_all when the mode
  * changes) and the changes sent to it (send_changes: the character's values, inventory, spells, the

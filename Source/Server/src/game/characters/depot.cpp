@@ -1,5 +1,5 @@
 /*
- * Depot: a player's bank depot and its rent (game/depot.h).
+ * Depot: a player's bank depot and its rent (game/characters/depot.h).
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -9,7 +9,7 @@
 #include "net/connection.h"
 #include "core/entity.h"
 #include "app/game.h"
-#include "game/depot.h"
+#include "game/characters/depot.h"
 #include "app/game_log.h"
 
 int Depot::cost(Item it)

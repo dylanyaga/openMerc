@@ -40,10 +40,10 @@ class Player : public Character {
     bool lower_mana() const;
     /* remember a login address: its net (the first three bytes) moves to
        the front of the net list (data 80-88, CHD_NET1ST first; one already
-       there leaves its place, else the last drops off) (game/login_flow.cpp;
+       there leaves its place, else the last drops off) (game/session/login_flow.cpp;
        was char_add_net) */
     void add_net(unsigned int net) const;
-    /* a player's line checked for bad words: warning, then shut up (was player_analyser; game/do.cpp) */
+    /* a player's line checked for bad words: warning, then shut up (was player_analyser; game/characters/do.cpp) */
     void player_analyser(char *text) const;
 
   private:

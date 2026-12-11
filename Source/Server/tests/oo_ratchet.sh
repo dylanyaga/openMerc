@@ -45,7 +45,7 @@
 #                       TombData(it).body(), StunrunData(npc).state(); game/items/item_data.h,
 #                       game/npc/brain_data.h, which are the only places allowed)
 #   create              a new item with its failure logged by hand: "xlog(\"god_create_item
-#                       failed in" (use Item::create_or_log(temp, where): game/creation.cpp,
+#                       failed in" (use Item::create_or_log(temp, where): game/characters/creation.cpp,
 #                       the only place allowed)
 #   temp                a template by number: "temp == 57", "t1 == 360", "->temp = 101",
 #                       "Item::create(132)", "Character::create(968, 0)" (use the
@@ -90,7 +90,7 @@ count() {
 	case "$f" in src/game/items/item_data.h | src/game/npc/brain_data.h) slots=0 ;;
 	*) slots=$(grep -oE 'data[[(](IDD|SR|MALTE|CA)_' "$f" | wc -l) ;;
 	esac
-	case "$f" in src/game/creation.cpp) create=0 ;;
+	case "$f" in src/game/characters/creation.cpp) create=0 ;;
 	*) create=$(grep -oE 'xlog\("god_create_item failed' "$f" | wc -l) ;;
 	esac
 	temp=$(grep -oE '\b(temp|t1|t2) *[!=]= *[0-9]{2,}\b|->temp = [0-9]{2,}\b|(Item|Character|Npc)::(create|create_or_log|create_for|spawn)\( *[0-9]{2,}\b|(CharTemplate|ItemTemplate)\( *[0-9]{2,}\b' "$f" | wc -l)

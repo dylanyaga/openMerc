@@ -1,5 +1,5 @@
 /*
- * #help (game/command_help.cpp): every command but the guards has its
+ * #help (game/commands/command_help.cpp): every command but the guards has its
  * help, its list line fits the old client's 48 columns, and #help shows
  * each character the commands it may use.
  */
@@ -12,7 +12,7 @@
 #include "core/server.h"
 #include "net/connection.h"
 #include "app/game.h"
-#include "game/commands.h"
+#include "game/commands/commands.h"
 #include "game/commands/chat_command.h"
 
 #include "characterize.h"

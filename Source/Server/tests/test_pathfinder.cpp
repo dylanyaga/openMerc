@@ -1,5 +1,5 @@
 /*
- * The pathfinder (game/path.h): a search's answer depends only on the map,
+ * The pathfinder (game/world/path.h): a search's answer depends only on the map,
  * the character and the target, never on the searches before it. The
  * start node is the pool's first node in every search; astar() clears its
  * links. (It once kept the previous search's; no search could reach them:
@@ -10,7 +10,7 @@
 #include "testutil.h"
 
 #include "core/server.h"
-#include "game/path.h"
+#include "game/world/path.h"
 #include "characterize.h"
 
 TEST_CASE("pathfinder: every search answers as a fresh pathfinder would")

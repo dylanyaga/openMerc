@@ -5,8 +5,8 @@
 #include "game/commands/chat_command.h"
 #include "app/game_log.h"
 #include "game/commands/command_steps.h"
-#include "game/depot.h"
-#include "game/do.h"
+#include "game/characters/depot.h"
+#include "game/characters/do.h"
 #include "game/effects/effect_kind.h"
 #include "game/god/god.h"
 

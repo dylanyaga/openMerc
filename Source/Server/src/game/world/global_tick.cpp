@@ -9,8 +9,8 @@
 #include <stdio.h>
 
 #include "core/server.h"
-#include "game/depot.h"
-#include "game/global_tick.h"
+#include "game/characters/depot.h"
+#include "game/world/global_tick.h"
 #include "app/game_log.h"
 
 #define MD_HOUR 3600

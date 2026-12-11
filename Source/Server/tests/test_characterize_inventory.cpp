@@ -14,11 +14,11 @@
 #include "game/characters/character_rules.h"
 #include "app/game.h"
 #include "app/app.h"
-#include "game/depot.h"
-#include "game/shop.h"
+#include "game/characters/depot.h"
+#include "game/characters/shop.h"
 
 #include "characterize.h"
-#include "game/do.h"
+#include "game/characters/do.h"
 
 namespace {
 

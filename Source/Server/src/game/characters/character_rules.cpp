@@ -20,8 +20,8 @@
 #include "app/game_log.h"
 #include "game/effects/effect_kind.h"
 #include "game/skills/skill_driver.h"
-#include "game/stat.h"
-#include "game/do.h"
+#include "game/characters/stat.h"
+#include "game/characters/do.h"
 #include "net/connection.h"
 
 /* a dead NPC's body belongs to the player who killed it (or whose follower did) */

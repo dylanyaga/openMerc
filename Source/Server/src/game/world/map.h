@@ -43,7 +43,7 @@ class Map {
 	   light goes, the tile's step-off action (was plr_map_remove) */
     void remove(Character c);
 
-    /* messages around (xs,ys) (game/messages.cpp); skip1/skip2 are not
+    /* messages around (xs,ys) (game/session/messages.cpp); skip1/skip2 are not
 	   told (an empty handle skips nobody) */
     /* to the players within 12 tiles (was do_area_log) */
     void area_log(Character skip1, Character skip2, int xs, int ys, int font, const char *format, ...) const

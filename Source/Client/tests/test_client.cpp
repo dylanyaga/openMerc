@@ -1,7 +1,7 @@
 /*
  * Client unit tests (make test): packet field helpers (packet.h), the
- * Borland random() (compat.h), merc.dat and .moa files (options.c), and
- * the setup screen's Name rule. options.c is linked as it is; the few
+ * Borland random() (compat.h), merc.dat and .moa files (options.cpp), and
+ * the setup screen's Name rule. options.cpp is linked as it is; the few
  * globals and functions it uses from the rest of the client are stubbed
  * here.
  */
@@ -17,7 +17,6 @@
 #include <string>
 #include <unistd.h>
 
-extern "C" {
 #include "core/compat.h"
 #include "platform/platform.h"
 #include "net/packet.h"
@@ -26,13 +25,13 @@ extern "C" {
 #include "app/cmdline.h"
 #include "core/common.h"
 
-/* the client's globals options.c reads and writes */
+/* the client's globals options.cpp reads and writes */
 char history[20][128];
 int hist_len[20];
 char words[2048][40];
 int domusic, dosound;
 int do_alpha = 2, do_shadow = 1;
-int ui_classic; /* game/layout.c */
+int ui_classic; /* game/layout.cpp */
 extern struct key okey;
 extern int race, sex, login_race;
 extern struct pdata pdata;
@@ -58,11 +57,10 @@ int plat_thread_start(void (*)(void *), void *, int)
 void setup_screen_run(void)
 {}
 
-/* what the command line sets elsewhere (sprite_files.c, render.c) */
+/* what the command line sets elsewhere (sprite_files.cpp, render.cpp) */
 char path[256];
 int tricky_flag;
-/* so_connect is protocol.c's (test_protocol.cpp links it); the thread stub never runs it */
-}
+/* so_connect is protocol.cpp's (test_protocol.cpp links it); the thread stub never runs it */
 
 namespace fs = std::filesystem;
 

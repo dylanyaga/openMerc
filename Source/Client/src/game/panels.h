@@ -9,7 +9,7 @@ void spells_draw(void);                      /* the active spells (modern) */
 void autowalk_draw(void);                    /* the compass's arrows (modern) */
 int autowalk_mouse(int x, int y, int state); /* 1 = the click was the compass's */
 
-/* the chat's scroll bar (modern, engine.c: it knows the chat's lines) */
+/* the chat's scroll bar (modern, engine.cpp: it knows the chat's lines) */
 void log_scroll_draw(void);
 int log_scroll_mouse(int x, int y, int state); /* 1 = the click was the scroll bar's */
 

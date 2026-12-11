@@ -1,10 +1,10 @@
 /*
  * Platform layer: everything the game needs from the OS for its window,
  * display, input and timing. The game draws each frame into an 800x600
- * RGB565 buffer in memory (render.c) and hands it to plat_present() once.
+ * RGB565 buffer in memory (render.cpp) and hands it to plat_present() once.
  *
- * Backend: platform_sdl.c (SDL3) on every platform, with sound_sdl.c, and
- * net_win32.c + sys_win32.c on Windows or net_posix.c + sys_posix.c on
+ * Backend: platform_sdl.cpp (SDL3) on every platform, with sound_sdl.cpp, and
+ * net_win32.cpp + sys_win32.cpp on Windows or net_posix.cpp + sys_posix.cpp on
  * Linux for networking and the system services.
  *
  * Key codes are Windows virtual-key codes (VK_*) on every platform: the game
@@ -15,6 +15,10 @@
 #define OPENMERC_PLATFORM_H
 
 #include <stdint.h>
+
+/* C linkage: the screen replay wraps some of these at link time (-Wl,--wrap,
+   which sees unmangled names) */
+extern "C" {
 
 /* ---- implemented by the backend ---- */
 
@@ -117,5 +121,6 @@ void game_close_request(void);            /* window close button */
 void game_window_resized(void);
 void game_mouse_wheel(int dir);
 /* the wheel turned: 1 away from the player (up), -1 towards */ /* the window changed size (fullscreen, resized) */
+}
 
 #endif

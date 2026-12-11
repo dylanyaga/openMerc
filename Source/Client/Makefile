@@ -1,14 +1,15 @@
 # openMerc client build (replaces Borland C++ 5.5). Both platforms use the
-# SDL3 backend (platform_sdl.c, sound_sdl.c).
+# SDL3 backend (platform_sdl.cpp, sound_sdl.cpp). The client is C++20; zlib and
+# libpng (third_party/) stay C.
 #
-# Linux (default): native gcc
+# Linux (default): native g++
 #   make            build the runnable client in build/linux/
 #   make run        build, then run it (connects to the built-in server, below)
 #   make install    install for the current user, with a menu launcher
 #                   (~/.local/share/openMerc/; make uninstall removes it again)
 #   Needs: sudo apt install libsdl3-dev
 #
-# Windows: MinGW-w64 gcc cross-compile (64-bit; there is no 32-bit build)
+# Windows: MinGW-w64 g++ cross-compile (64-bit; there is no 32-bit build)
 #   make PLATFORM=windows        build the runnable client in build/windows/
 #                                (64-bit openMerc.exe, SDL3.dll, graphics,
 #                                sounds, cursors); on first use it downloads
@@ -16,7 +17,7 @@
 #                                into deps/ (pinned version, SHA-256 checked)
 #   make PLATFORM=windows deps   only that download
 #   make PLATFORM=windows run    build, then run it under Wine
-#   Needs: sudo apt install gcc-mingw-w64-x86-64 curl
+#   Needs: sudo apt install g++-mingw-w64-x86-64 curl
 #
 #   make clean      removes this platform's build, but keeps merc.dat and
 #                   *.moa in its game folder; deps/ is kept
@@ -57,32 +58,34 @@ SDL_STAMP  = $(SDL_ROOT)/.extracted
 
 ifeq ($(PLATFORM),linux)
 CC       = gcc
+CXX      = g++
 AR       = ar
 PLAT     = linux
 EXE_NAME = openmerc
-PLAT_SRCS   = src/platform/platform_sdl.c src/platform/sound_sdl.c src/platform/net_posix.c src/platform/sys_posix.c
+PLAT_SRCS   = src/platform/platform_sdl.cpp src/platform/sound_sdl.cpp src/platform/net_posix.cpp src/platform/sys_posix.cpp
 PLAT_OBJS   =
 PLAT_CFLAGS := $(shell pkg-config --cflags sdl3)
 PLAT_DEPS   =
 ZLIB_DEFS   = -DHAVE_UNISTD_H
 # the program looks for libSDL3.so.0 in its own folder first (make dist puts
 # one there), then where the system keeps it
-LDFLAGS  = -Wl,-rpath,'$$ORIGIN'
+LDFLAGS  = -Wl,-rpath,'$$ORIGIN' -static-libstdc++ -static-libgcc
 LIBS     := $(shell pkg-config --libs sdl3) -lm
 else ifeq ($(PLATFORM),windows)
 TARGET  ?= x86_64-w64-mingw32
 CC       = $(TARGET)-gcc
+CXX      = $(TARGET)-g++
 AR       = $(TARGET)-ar
 WINDRES  = $(TARGET)-windres
 PLAT     = windows
 EXE_NAME = openMerc.exe
-PLAT_SRCS   = src/platform/platform_sdl.c src/platform/sound_sdl.c src/platform/net_win32.c src/platform/sys_win32.c
+PLAT_SRCS   = src/platform/platform_sdl.cpp src/platform/sound_sdl.cpp src/platform/net_win32.cpp src/platform/sys_win32.cpp
 PLAT_OBJS   = $(BUILD)/merc.res.o       # icon and version info
-PLAT_CFLAGS = -I$(SDL_DIR)/include
+PLAT_CFLAGS = -I$(SDL_DIR)/include -DNOMINMAX # <windows.h> must not define min/max macros
 PLAT_DEPS   = $(SDL_STAMP)
 ZLIB_DEFS   =
-# SDL3 is a DLL; everything else (libgcc, zlib, libpng) is linked statically
-LDFLAGS  = -mwindows -static-libgcc -Wl,--stack,1048576
+# SDL3 is a DLL; everything else (libgcc, libstdc++, zlib, libpng) is linked statically
+LDFLAGS  = -mwindows -static-libstdc++ -static-libgcc -Wl,--stack,1048576
 LIBS     = -L$(SDL_DIR)/lib -lSDL3 -lws2_32 -ladvapi32
 else
 $(error PLATFORM must be linux (the default) or windows)
@@ -93,16 +96,17 @@ BUILD    = build/obj/$(PLAT)
 PKG      = build/$(PLAT)
 EXE      = $(PKG)/$(EXE_NAME)
 
-# -std=gnu99 -fwrapv -fno-strict-aliasing keep the semantics the legacy code
-# was written against (as in the server).
-LEGACY   = -std=gnu99 -fwrapv -fno-strict-aliasing
+# -fwrapv -fno-strict-aliasing keep the semantics the legacy code was written
+# against (as in the server). CFLAGS are the C++ compiler's flags (the name and
+# EXTRA_CFLAGS, the variant builds' extra flags, stayed from the C client).
+LEGACY   = -std=gnu++20 -fwrapv -fno-strict-aliasing
 CFLAGS   = -O2 -g $(LEGACY) -Wall -Wformat=2 -Wwrite-strings -Wno-unknown-pragmas \
            -Isrc -Ithird_party/zlib -Ithird_party/libpng $(PLAT_CFLAGS) $(EXTRA_CFLAGS)
 
 # the sources are in src/<folder>/ (README: Source layout); includes are
 # written from src/ ("gfx/render.h"). In link order.
-SRCS     = src/app/main.c src/app/options.c src/gfx/render.c src/game/engine.c src/game/input.c src/game/layout.c src/game/purse.c src/game/panels.c \
-           src/net/protocol.c src/gfx/sprite_files.c src/app/setup_screen.c src/app/cmdline.c $(PLAT_SRCS)
+SRCS     = src/app/main.cpp src/app/options.cpp src/gfx/render.cpp src/game/engine.cpp src/game/input.cpp src/game/layout.cpp src/game/purse.cpp \
+           src/game/panels.cpp src/net/protocol.cpp src/gfx/sprite_files.cpp src/app/setup_screen.cpp src/app/cmdline.cpp $(PLAT_SRCS)
 
 .DEFAULT_GOAL := all
 
@@ -124,7 +128,7 @@ $(SERVER_STAMP): FORCE
 	@echo '$(SERVER)' | cmp -s - $@ || echo '$(SERVER)' > $@
 $(BUILD)/app/cmdline.o: $(SERVER_STAMP)
 $(BUILD)/app/cmdline.o: CFLAGS += $(SERVER_CFLAGS)
-OBJS     = $(SRCS:src/%.c=$(BUILD)/%.o) $(PLAT_OBJS)
+OBJS     = $(SRCS:src/%.cpp=$(BUILD)/%.o) $(PLAT_OBJS)
 HEADERS  = $(wildcard src/*/*.h)
 
 ZLIB_SRCS = adler32.c compress.c crc32.c deflate.c gzclose.c gzlib.c gzread.c \
@@ -143,11 +147,11 @@ all: package
 # relinked when the Makefile (the link flags) changes
 $(EXE): $(OBJS) $(LIBPNG) $(LIBZ) Makefile
 	@mkdir -p $(dir $@)
-	$(CC) $(LDFLAGS) -o $@ $(OBJS) $(LIBPNG) $(LIBZ) $(LIBS)
+	$(CXX) $(LDFLAGS) -o $@ $(OBJS) $(LIBPNG) $(LIBZ) $(LIBS)
 
-$(BUILD)/%.o: src/%.c $(HEADERS) | $(PLAT_DEPS)
+$(BUILD)/%.o: src/%.cpp $(HEADERS) | $(PLAT_DEPS)
 	@mkdir -p $(dir $@)
-	$(CC) $(CFLAGS) -c -o $@ $<
+	$(CXX) $(CFLAGS) -c -o $@ $<
 
 # SDL3 MinGW developer release: download, check, unpack only what's needed
 deps: $(SDL_STAMP)
@@ -187,7 +191,7 @@ $(LIBPNG): $(PNG_OBJS)
 # is linked into it, the rest copied (cp -u: only what changed). Sound
 # files are lower-cased (11.WAV -> 11.wav): the game asks for lower case
 # and Linux file names are case-sensitive. The cursors are the original
-# .cur files, read by platform_sdl.c.
+# .cur files, read by platform_sdl.cpp.
 # res/setup_back.png is the setup screen's backdrop, copied in as sprite 5
 # (made from the website's Source/Server/Web/gfx/back4.gif: blue channel,
 # 3x3 median + 0.6 blur (wrapping) against its dither, auto-levelled,
@@ -301,8 +305,8 @@ coverage:
 
 # ---------------------------------------------------------------- unit tests
 # make test: native, whatever PLATFORM is (the tested code is portable):
-# tests/*.cpp (doctest, ../third_party/doctest) + options.c, built with the
-# host compiler into build/obj/test/
+# tests/*.cpp (doctest, ../third_party/doctest) + options.cpp, cmdline.cpp and
+# protocol.cpp, built with the host compiler into build/obj/test/
 TEST_DIR = build/obj/test
 
 # with clang installed, make test also replays the fuzz regressions (make
@@ -311,7 +315,7 @@ HAVE_CLANG := $(shell command -v clang 2>/dev/null)
 # with the MinGW cross-compiler installed, make test also builds the Windows
 # program (make windows-check: into build/obj/windows-check, never
 # build/windows; warnings are errors; the first run downloads SDL3 into deps/)
-HAVE_MINGW := $(shell command -v x86_64-w64-mingw32-gcc 2>/dev/null)
+HAVE_MINGW := $(shell command -v x86_64-w64-mingw32-g++ 2>/dev/null)
 test: $(TEST_DIR)/run-tests check-format check-screens $(if $(HAVE_CLANG),fuzz-check,fuzz-check-skipped) \
       $(if $(HAVE_MINGW),windows-check,windows-check-skipped)
 	$(TEST_DIR)/run-tests
@@ -322,7 +326,7 @@ windows-check:
 	@$(MAKE) -s PLATFORM=windows BUILD=build/obj/windows-check PKG=build/obj/windows-check/pkg EXTRA_CFLAGS=-Werror \
 		build/obj/windows-check/pkg/openMerc.exe && echo "windows-check: the Windows program builds"
 windows-check-skipped:
-	@echo "make test: no x86_64-w64-mingw32-gcc, so the Windows build check (make windows-check) was skipped"
+	@echo "make test: no x86_64-w64-mingw32-g++, so the Windows build check (make windows-check) was skipped"
 
 # the code style (../.clang-format), with the pinned clang-format; make test
 # fails on unformatted code
@@ -335,13 +339,13 @@ check-format:
 	@$(CLANG_FORMAT) --dry-run --Werror $(FORMAT_FILES) && echo "check-format: OK" || \
 		{ echo "check-format: run make format"; exit 1; }
 
-$(TEST_DIR)/options.o: src/app/options.c $(HEADERS)
+$(TEST_DIR)/options.o: src/app/options.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	gcc -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc $(EXTRA_CFLAGS) -o $@ -c src/app/options.c
+	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc $(EXTRA_CFLAGS) -o $@ -c src/app/options.cpp
 
-$(TEST_DIR)/cmdline.o: src/app/cmdline.c $(HEADERS)
+$(TEST_DIR)/cmdline.o: src/app/cmdline.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	gcc -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc $(EXTRA_CFLAGS) -o $@ -c src/app/cmdline.c
+	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc $(EXTRA_CFLAGS) -o $@ -c src/app/cmdline.cpp
 
 # ---------------------------------------------------------------- screen replay
 # make check-screens: plays a recorded server session (tests/screens/) through
@@ -357,22 +361,23 @@ check-screens: $(SCREENS_DIR)/replay package
 record-screens: $(SCREENS_DIR)/replay package
 	tests/screens/check.sh --record $(SCREENS_DIR)/replay $(PKG)
 
-# main.c with its game_main renamed: replay.c is the entry point
-$(SCREENS_DIR)/main.o: src/app/main.c $(HEADERS)
+# main.cpp with its game_main renamed: replay.cpp is the entry point
+$(SCREENS_DIR)/main.o: src/app/main.cpp $(HEADERS)
 	@mkdir -p $(SCREENS_DIR)
-	$(CC) $(CFLAGS) -Dgame_main=client_game_main -c -o $@ $<
+	$(CXX) $(CFLAGS) -Dgame_main=client_game_main -c -o $@ $<
 
-$(SCREENS_DIR)/replay: tests/screens/replay.c $(SCREENS_DIR)/main.o $(SCREENS_OBJS) $(LIBPNG) $(LIBZ)
-	$(CC) $(CFLAGS) -Wl,--wrap=play_sound,--wrap=plat_set_cursor,--wrap=plat_pump_events,--wrap=plat_present,--wrap=plat_key_down,--wrap=plat_sleep,--wrap=plat_ticks_ms,--wrap=plat_thread_start,--wrap=plat_file_dialog,--wrap=plat_open_url -o $@ tests/screens/replay.c $(SCREENS_DIR)/main.o $(SCREENS_OBJS) $(LIBPNG) $(LIBZ) $(LIBS)
+$(SCREENS_DIR)/replay: tests/screens/replay.cpp $(SCREENS_DIR)/main.o $(SCREENS_OBJS) $(LIBPNG) $(LIBZ)
+	$(CXX) $(CFLAGS) $(LDFLAGS) -Wl,--wrap=play_sound,--wrap=plat_set_cursor,--wrap=plat_pump_events,--wrap=plat_present,--wrap=plat_key_down,--wrap=plat_sleep,--wrap=plat_ticks_ms,--wrap=plat_thread_start,--wrap=plat_file_dialog,--wrap=plat_open_url -o $@ tests/screens/replay.cpp $(SCREENS_DIR)/main.o $(SCREENS_OBJS) $(LIBPNG) $(LIBZ) $(LIBS)
 else
 check-screens record-screens:
 	$(MAKE) PLATFORM=linux $@
 endif
 
 # ---------------------------------------------------------------- fuzzing
-# make fuzz: libFuzzer over what the server sends (tests/fuzz/fuzz_packets.c):
+# make fuzz: libFuzzer over what the server sends (tests/fuzz/fuzz_packets.cpp):
 # the client built with clang, ASan + UBSan into build/obj/fuzz (never into
-# build/linux), exit() turned into a jump back to the harness, platform_sdl's
+# build/linux), exit() turned into a jump back to the harness (FUZZ_EXIT in
+# compat.h), platform_sdl's
 # main() renamed (libFuzzer has its own); the graphics come from build/linux.
 # Runs FUZZ_TIME seconds on FUZZ_JOBS processes; seeds from the ticks of
 # FUZZ_CAPTURE (default the screen replay's session); the corpus grows in
@@ -389,13 +394,13 @@ FUZZ_CAPTURE ?= tests/screens/capture.bin
 .PHONY: fuzz fuzz-bin fuzz-check
 ifeq ($(PLATFORM),linux)
 fuzz-bin: package
-	$(MAKE) $(FUZZ_DIR)/fuzz_packets BUILD=$(FUZZ_DIR) PKG=$(FUZZ_DIR)/pkg CC=clang FUZZ_BUILD=1 \
-		EXTRA_CFLAGS="-fsanitize=fuzzer-no-link $(FUZZ_SAN) -Dexit=fuzz_exit"
+	$(MAKE) $(FUZZ_DIR)/fuzz_packets BUILD=$(FUZZ_DIR) PKG=$(FUZZ_DIR)/pkg CC=clang CXX=clang++ FUZZ_BUILD=1 \
+		EXTRA_CFLAGS="-fsanitize=fuzzer-no-link $(FUZZ_SAN) -DFUZZ_EXIT"
 ifdef FUZZ_BUILD
 $(BUILD)/platform/platform_sdl.o: CFLAGS += -Dmain=client_sdl_main
 endif
-$(FUZZ_DIR)/fuzz_packets: tests/fuzz/fuzz_packets.c $(FUZZ_OBJS) $(LIBPNG) $(LIBZ)
-	$(CC) $(CFLAGS) -fsanitize=fuzzer -DMERC_CLIENT_DIR='"$(CURDIR)"' -o $@ $< $(FUZZ_OBJS) $(LIBPNG) $(LIBZ) $(LIBS)
+$(FUZZ_DIR)/fuzz_packets: tests/fuzz/fuzz_packets.cpp $(FUZZ_OBJS) $(LIBPNG) $(LIBZ)
+	$(CXX) $(CFLAGS) -fsanitize=fuzzer -DMERC_CLIENT_DIR='"$(CURDIR)"' -o $@ $< $(FUZZ_OBJS) $(LIBPNG) $(LIBZ) $(LIBS)
 fuzz: fuzz-bin
 	@mkdir -p $(FUZZ_DIR)/corpus $(FUZZ_DIR)/crash
 	python3 tests/fuzz/make_seeds.py $(FUZZ_CAPTURE) $(FUZZ_DIR)/seeds
@@ -452,9 +457,9 @@ test-deep:
 	$(MAKE) PLATFORM=linux $@
 endif
 
-$(TEST_DIR)/protocol.o: src/net/protocol.c $(HEADERS)
+$(TEST_DIR)/protocol.o: src/net/protocol.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	gcc -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/net/protocol.c
+	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/net/protocol.cpp
 
 $(TEST_DIR)/run-tests: tests/test_client.cpp tests/test_protocol.cpp $(TEST_DIR)/options.o $(TEST_DIR)/cmdline.o $(TEST_DIR)/protocol.o $(HEADERS)
 	@mkdir -p $(TEST_DIR)

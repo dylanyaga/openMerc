@@ -1,7 +1,7 @@
 /*
  * Networking for POSIX systems (BSD sockets): the one TCP connection to the
  * server (see platform.h). Same behaviour as the Winsock code in
- * net_win32.c.
+ * net_win32.cpp.
  */
 #include "core/compat.h"
 #include <errno.h>

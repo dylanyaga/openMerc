@@ -50,7 +50,7 @@ static const char *load_msg = {
 
 /* the setup screen's Name field: a typed name equal to the account's name
    (ignoring case) was accepted by the server and is final (see
-   setup_screen.c name_locked) */
+   setup_screen.cpp name_locked) */
 int name_is_final(const char *typed, const char *account, unsigned int usnr)
 {
     if (!usnr || !*typed) {
@@ -304,7 +304,7 @@ int race_sprite(int r, int s)
     return base[r][s == 2] + 48;
 }
 
-/* sent with the login (protocol.c) */
+/* sent with the login (protocol.cpp) */
 int login_race = 0;
 
 /* Start pressed on the setup screen (account fields already read into

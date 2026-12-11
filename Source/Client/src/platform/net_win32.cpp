@@ -1,7 +1,7 @@
 /*
  * Networking for Windows (Winsock): the one TCP connection to the server
  * (see platform.h). Moved unchanged from the old Win32 backend
- * (platform_win32.c); net_posix.c is the POSIX counterpart.
+ * (platform_win32.c); net_posix.cpp is the POSIX counterpart.
  */
 #include "core/compat.h"
 #include <winsock2.h>

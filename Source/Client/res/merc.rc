@@ -1,7 +1,7 @@
 #include <windows.h>
 #include "merc.rh"
 
-/* the Game Setup dialog (OPTIONS) was replaced by the in-game setup screen (setup_screen.c) */
+/* the Game Setup dialog (OPTIONS) was replaced by the in-game setup screen (setup_screen.cpp) */
 2 VERSIONINFO
 FILEVERSION 0, 2, 14, 06
 PRODUCTVERSION 0, 2, 14, 06

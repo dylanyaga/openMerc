@@ -23,7 +23,7 @@ extern int t_size;
 
 extern int cursor_type;
 
-// from render.c
+// from render.cpp
 int copysprite(int nr, int effect, int x, int y, int xoff, int yoff);
 void render_flip(void);
 void render_showbar(int xf, int yf, int xs, int ys, unsigned short col);
@@ -275,7 +275,7 @@ int skill_cmp(const void *a, const void *b)
     return strcmp(c->name, d->name);
 }
 
-// from main.c
+// from main.cpp
 extern int quit;
 
 int idle = 0;
@@ -566,7 +566,7 @@ void eng_display_win(int plr_sprite, int init)
             }
         }
 
-        // spells (the modern layout has a panel of its own: panels.c)
+        // spells (the modern layout has a panel of its own: panels.cpp)
         for (n = 0; n < MAXSPELL && !ui_modern; n++) {
             if (pl.spell[n]) {
                 copyspritex(pl.spell[n], PX(UI_CHAR, 2 + (n % 5) * 24), PY(UI_CHAR, 4 + (n / 5) * 24),
@@ -1523,10 +1523,10 @@ void tlog(char *text, char font)
         do_msg();
         memmove(logtext[1], logtext[0], XLL * UI_LOG_WIDTH - UI_LOG_WIDTH);
         memmove(&logfont[1], &logfont[0], XLL - 1);
-        memcpy(logtext[0], text, min(UI_LOG_WIDTH - 1, strlen(text) + 1));
+        memcpy(logtext[0], text, min((size_t)UI_LOG_WIDTH - 1, strlen(text) + 1));
         logfont[0] = font;
         logtext[0][UI_LOG_WIDTH - 1] = 0;
-        if (strlen(text) < XS - 1) {
+        if (strlen(text) < (size_t)(XS - 1)) {
             return;
         }
         for (n = XS - 1; n > 0; n--) {

@@ -1,11 +1,12 @@
 #include "core/slots.h"
+#include "platform/sound.h" /* play_sound */
 
 #define VERSION 0x020E06
 
 #define MAXSPRITE 2000 + (32 * 1024)
 
 /* the classic interface's size (the frame sprite 1 and every position in
-   engine.c/input.c); the canvas is MAXX x MAXY (render.h) */
+   engine.cpp/input.cpp); the canvas is MAXX x MAXY (render.h) */
 #define MODEX 800
 #define MODEY 600
 
@@ -60,7 +61,6 @@ int end_needed(int v);
 int mana_needed(int v);
 int skill_needed(int n, int v);
 void xlog(char font, const char *format, ...) __attribute__((format(printf, 2, 3)));
-int play_sound(const char *file, int vol, int pan);
 void reset_block(void);
 
 void save_options(void);
@@ -86,13 +86,8 @@ struct key {
 };
 
 // on-disk sizes of the Borland build (merc.dat); must not change
-#ifdef __cplusplus /* the unit tests include this from C++ */
-#define CLIENT_STATIC_ASSERT static_assert
-#else
-#define CLIENT_STATIC_ASSERT _Static_assert
-#endif
-CLIENT_STATIC_ASSERT(sizeof(struct pdata) == 477, "struct pdata must match the Borland merc.dat layout");
-CLIENT_STATIC_ASSERT(sizeof(struct key) == 56, "struct key must match the Borland merc.dat layout");
+static_assert(sizeof(struct pdata) == 477, "struct pdata must match the Borland merc.dat layout");
+static_assert(sizeof(struct key) == 56, "struct key must match the Borland merc.dat layout");
 
 struct look {
     unsigned char autoflag;

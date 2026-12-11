@@ -1,6 +1,6 @@
 /*
  * The interface's panels: where each part of the game screen is drawn and
- * where it takes clicks. Every position in engine.c (drawing) and input.c
+ * where it takes clicks. Every position in engine.cpp (drawing) and input.cpp
  * (mouse) is relative to its panel's corner, so a layout only sets these.
  *
  * layout_classic() is the original 800x600 interface: the panels sit where

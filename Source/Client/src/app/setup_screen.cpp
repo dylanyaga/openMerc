@@ -17,7 +17,7 @@
 #include "core/client.h"
 #include "app/setup_screen.h"
 
-/* game state the screen edits (options.c, protocol.c, main.c) */
+/* game state the screen edits (options.cpp, protocol.cpp, main.cpp) */
 extern char passwd[15];
 extern int quit;
 extern int do_alpha;
@@ -33,7 +33,7 @@ extern const char *new_msg1, *new_msg2;
 void load_char(char *name);
 void save_char(char *name);
 void save_options(void);
-void copyspritex(int nr, int xpos, int ypos, int effect); /* render.c */
+void copyspritex(int nr, int xpos, int ypos, int effect); /* render.cpp */
 
 #define RGB565(r, g, b) ((unsigned short)((((r) >> 3) << 11) | (((g) >> 2) << 5) | ((b) >> 3)))
 

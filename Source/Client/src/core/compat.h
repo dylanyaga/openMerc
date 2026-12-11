@@ -30,13 +30,21 @@
 /* Borland <fcntl.h> share flag; MSVCRT open() shares by default */
 #define O_DENYNONE 0
 
-/* Borland <stdlib.h> (and <windows.h>) provide max/min as macros */
-#ifndef max
-#define max(a, b) (((a) > (b)) ? (a) : (b))
-#endif
-#ifndef min
-#define min(a, b) (((a) < (b)) ? (a) : (b))
-#endif
+/* Borland's <stdlib.h> max/min macros, as functions (like the server's
+   gendefs.h): each argument is evaluated once (no call relied on the macros'
+   double evaluation). Both values are compared and returned in the type C's
+   ?: gave them (int and unsigned compare as unsigned), as the macros did.
+   Arguments by value, so packed fields can be passed. */
+template <typename A, typename B> constexpr auto max(A a, B b)
+{
+    using T = decltype(a > b ? a : b);
+    return (T)a > (T)b ? (T)a : (T)b;
+}
+template <typename A, typename B> constexpr auto min(A a, B b)
+{
+    using T = decltype(a < b ? a : b);
+    return (T)a < (T)b ? (T)a : (T)b;
+}
 
 /* read()/write() the whole length (looping over short transfers): 1 = done,
    0 = error or end of file. The client used to ignore what they returned. */
@@ -90,5 +98,13 @@ static inline long filelength(int handle)
 }
 
 #endif /* !_WIN32 */
+
+#ifdef FUZZ_EXIT
+/* the fuzz build (make fuzz-bin): exit() jumps back to the harness
+   (tests/fuzz/fuzz_packets.cpp). Defined here, after the C++ library's
+   headers, which have their own std::exit; compat.h comes first everywhere */
+[[noreturn]] void fuzz_exit(int status);
+#define exit fuzz_exit
+#endif
 
 #endif

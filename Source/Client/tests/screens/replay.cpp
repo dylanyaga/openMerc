@@ -6,7 +6,7 @@
  * `merc-server simulate --capture` (records "#<slot> <len>\n" + bytes; see
  * tests/screens/make_capture.sh). This program replaces the client's
  * network layer (plat_net_*: the bytes come from the capture, what the client
- * sends is dropped) and its game_main() (main.c's is renamed for this build).
+ * sends is dropped) and its game_main() (main.cpp's is renamed for this build).
  * It logs in through the normal so_connect(), then repeats what engine()
  * does each frame: read, process one tick, draw. It never calls
  * render_flip(), so nothing is shown (SDL's dummy video driver suffices).
@@ -81,13 +81,14 @@ void so_connect(void *unused);
 int game_loop(void);
 int tick_do(void);
 void eng_display(int init);
-unsigned short *render_get_ptr(void *sur);
+struct memsurf; /* render.cpp's surface */
+unsigned short *render_get_ptr(struct memsurf *sur);
 void game_mouse(int x, int y, int state);
 void game_char(int c);
 void game_key_down(int vk);
 void game_mouse_wheel(int dir);
 int sv_cmd(unsigned char *buf);
-extern void *sur2;
+extern struct memsurf *sur2;
 
 /* ---- the capture, one slot's bytes in order ---- */
 
@@ -192,10 +193,10 @@ static int last_cursor = -1;
 
 /* the sound and cursor calls are wrapped at link time (-Wl,--wrap=...): the
    client's own code is untouched, the real functions still run */
-int __real_play_sound(const char *file, int vol, int pan);
-void __real_plat_set_cursor(int n);
+extern "C" int __real_play_sound(const char *file, int vol, int pan);
+extern "C" void __real_plat_set_cursor(int n);
 
-int __wrap_play_sound(const char *file, int vol, int pan)
+extern "C" int __wrap_play_sound(const char *file, int vol, int pan)
 {
     if (events_fp) {
         fprintf(events_fp, "%s sound %s %d %d\n", frame_label, file, vol, pan);
@@ -203,7 +204,7 @@ int __wrap_play_sound(const char *file, int vol, int pan)
     return __real_play_sound(file, vol, pan);
 }
 
-void __wrap_plat_set_cursor(int n)
+extern "C" void __wrap_plat_set_cursor(int n)
 {
     if (events_fp && n != last_cursor) {
         fprintf(events_fp, "%s cursor %d\n", frame_label, n);
@@ -217,7 +218,7 @@ void __wrap_plat_set_cursor(int n)
 
 static unsigned char held[256];
 
-int __wrap_plat_key_down(int vk)
+extern "C" int __wrap_plat_key_down(int vk)
 {
     return vk >= 0 && vk < 256 && held[vk];
 }
@@ -251,15 +252,15 @@ static FILE *setup_fp;
 static void (*pending_thread)(void *);
 static void *pending_arg;
 
-int __real_plat_pump_events(void);
-void __real_plat_sleep(int ms);
-unsigned int __real_plat_ticks_ms(void);
+extern "C" int __real_plat_pump_events(void);
+extern "C" void __real_plat_sleep(int ms);
+extern "C" unsigned int __real_plat_ticks_ms(void);
 
 static int play_input(struct script *sc, int frame);
 
 /* one frame of the setup screen: first call delivers the frame's input, the
    next (after Start) runs the connect "thread" to its end, then no more */
-int __wrap_plat_pump_events(void)
+extern "C" int __wrap_plat_pump_events(void)
 {
     if (!in_setup) {
         return __real_plat_pump_events();
@@ -286,7 +287,7 @@ static int picked(const char *list, int nr);
 static void write_ppm(const char *dir, int nr, const unsigned short *pix);
 
 /* the setup frame is hashed instead of shown */
-void __wrap_plat_present(const uint16_t *fb, int w, int h)
+extern "C" void __wrap_plat_present(const uint16_t *fb, int w, int h)
 {
     if (!in_setup) {
         return;
@@ -307,12 +308,12 @@ void __wrap_plat_present(const uint16_t *fb, int w, int h)
 }
 
 /* the caret blinks by the clock: a frame is 15 ms, as the loop's sleep makes it */
-unsigned int __wrap_plat_ticks_ms(void)
+extern "C" unsigned int __wrap_plat_ticks_ms(void)
 {
     return in_setup ? (unsigned int)setup_frame * 15 : __real_plat_ticks_ms();
 }
 
-void __wrap_plat_sleep(int ms)
+extern "C" void __wrap_plat_sleep(int ms)
 {
     if (!in_setup) {
         __real_plat_sleep(ms);
@@ -320,7 +321,7 @@ void __wrap_plat_sleep(int ms)
 }
 
 /* the connect thread runs when the setup screen's loop next asks for events */
-int __wrap_plat_thread_start(void (*fn)(void *), void *arg, int stack_size)
+extern "C" int __wrap_plat_thread_start(void (*fn)(void *), void *arg, int stack_size)
 {
     (void)stack_size;
     pending_thread = fn;
@@ -328,7 +329,7 @@ int __wrap_plat_thread_start(void (*fn)(void *), void *arg, int stack_size)
     return 0;
 }
 
-int __wrap_plat_file_dialog(int save, char *name, int len)
+extern "C" int __wrap_plat_file_dialog(int save, char *name, int len)
 {
     if (events_fp) {
         fprintf(events_fp, "%s file-dialog %s %s\n", frame_label, save ? "save" : "load", save ? name : "");
@@ -337,7 +338,7 @@ int __wrap_plat_file_dialog(int save, char *name, int len)
     return 1;
 }
 
-void __wrap_plat_open_url(const char *url)
+extern "C" void __wrap_plat_open_url(const char *url)
 {
     if (events_fp) {
         fprintf(events_fp, "%s open-url %s\n", frame_label, url);
@@ -417,11 +418,12 @@ int plat_net_last_error(void)
 /* a position given as "@<panel> x y" (input.txt) on the current layout */
 static int panel_pos(const char *name, int *x, int *y)
 {
-    static const char *names[UI_PANELS] = {
-            [UI_STATS] = "stats",     [UI_INV] = "inv",       [UI_MONEY] = "money",       [UI_WORN] = "worn",
-            [UI_CHAR] = "char",       [UI_LOG] = "log",       [UI_INFO] = "info",         [UI_BUTTONS] = "buttons",
-            [UI_MINIMAP] = "minimap", [UI_SHOP] = "shop",     [UI_VITALS] = "vitals",     [UI_PURSE] = "purse",
-            [UI_DIALOG] = "dialog",   [UI_SPELLS] = "spells", [UI_AUTOWALK] = "autowalk", [UI_LOGSCROLL] = "logscroll"};
+    /* in enum ui_panel's order (layout.h) */
+    static const char *names[UI_PANELS] = {"stats",  "vitals", "inv",      "money",    "worn", "char",
+                                           "log",    "info",   "buttons",  "minimap",  "shop", "purse",
+                                           "dialog", "spells", "autowalk", "logscroll"};
+    static_assert(UI_PANELS == 16 && UI_VITALS == 1 && UI_SHOP == 10 && UI_LOGSCROLL == 15,
+                  "names[] follows enum ui_panel");
     int p;
 
     if (!strcmp(name, "screen")) { /* the whole window (the setup screen) */

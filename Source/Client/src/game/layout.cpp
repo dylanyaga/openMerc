@@ -15,7 +15,7 @@ struct ui_char_geo ui_cg;
 const struct ui_rect ui_walk_square[4] = {{32, 35, 30, 16}, {66, 35, 30, 16}, {32, 53, 30, 16}, {66, 53, 30, 16}};
 int ui_stat_wide;
 static int ui_skills_learned;  /* modern: learned skills that aren't spells (they sort first) */
-extern unsigned int skill_pos; /* engine.c */
+extern unsigned int skill_pos; /* engine.cpp */
 static int ui_skill_cap;       /* modern: the skill rows that fit */
 static int right_x0, right_spell_cap, right_spell_rows; /* modern: the right column */
 int ui_classic; /* the player's choice (merc.dat): the original 800x600 interface */
@@ -26,11 +26,20 @@ int ui_map_x0, ui_map_x1, ui_map_y0, ui_map_y1;
 void layout_classic(void)
 {
     static const struct ui_rect classic[UI_PANELS] = {
-            [UI_STATS] = {0, 0, 219, 310},     [UI_VITALS] = {0, 266, 158, 44},  [UI_INV] = {219, 0, 83, 176},
-            [UI_MONEY] = {219, 176, 83, 84},   [UI_WORN] = {302, 0, 70, 211},    [UI_CHAR] = {372, 0, 125, 200},
-            [UI_LOG] = {497, 0, 303, 240},     [UI_INFO] = {642, 240, 158, 45},  [UI_BUTTONS] = {604, 500, 196, 100},
-            [UI_MINIMAP] = {3, 471, 128, 128}, [UI_SHOP] = {220, 260, 296, 310},
+            /* in enum ui_panel's order; the modern-only panels stay empty */
+            {0, 0, 219, 310},     /* UI_STATS */
+            {0, 266, 158, 44},    /* UI_VITALS */
+            {219, 0, 83, 176},    /* UI_INV */
+            {219, 176, 83, 84},   /* UI_MONEY */
+            {302, 0, 70, 211},    /* UI_WORN */
+            {372, 0, 125, 200},   /* UI_CHAR */
+            {497, 0, 303, 240},   /* UI_LOG */
+            {642, 240, 158, 45},  /* UI_INFO */
+            {604, 500, 196, 100}, /* UI_BUTTONS */
+            {3, 471, 128, 128},   /* UI_MINIMAP */
+            {220, 260, 296, 310}, /* UI_SHOP */
     };
+    static_assert(UI_SHOP == 10, "the classic table lists the panels up to UI_SHOP in order");
     int n;
 
     for (n = 0; n < UI_PANELS; n++) {
@@ -397,7 +406,7 @@ void ui_draw_box(int x, int y, int w, int h)
 }
 
 /* the purse: a pile of gold and a pile of silver (cut from the coin
-   buttons) with the amounts beside them (purse.c) */
+   buttons) with the amounts beside them (purse.cpp) */
 static void purse_frame(void)
 {
     int x = ui[UI_PURSE].x, y = ui[UI_PURSE].y, w = ui[UI_PURSE].w;
@@ -421,7 +430,7 @@ static void log_frame(void)
 }
 
 /* the character panel: its title, the frame's two equipment columns on
-   either side, stone between them (portrait, names, bars: engine.c), the
+   either side, stone between them (portrait, names, bars: engine.cpp), the
    vitals and the values side by side below */
 static void character_frame(void)
 {
@@ -447,7 +456,7 @@ static void character_frame(void)
    corners of the world) around its centre, each in its direction (the
    view's diagonals: North top left, East top right, West bottom left,
    South bottom right) with its letter from the frame's compass outside;
-   the triangles in them are drawn by panels.c */
+   the triangles in them are drawn by panels.cpp */
 static void autowalk_frame(void)
 {
     int x = ui[UI_AUTOWALK].x, y = ui[UI_AUTOWALK].y, n;

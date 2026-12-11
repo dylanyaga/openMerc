@@ -602,7 +602,7 @@ int sv_setmap(unsigned char *buf, int off)
         map[n].ch_status = *(unsigned char *)(buf + p);
         p += 1;
         map[n].ch_stat_off = *(unsigned char *)(buf + p);
-        if (map[n].ch_stat_off > 10) { /* engine.c's stattab has 11 (the server sends 0..10) */
+        if (map[n].ch_stat_off > 10) { /* engine.cpp's stattab has 11 (the server sends 0..10) */
             map[n].ch_stat_off = 0;
         }
         p += 1;
@@ -614,7 +614,7 @@ int sv_setmap(unsigned char *buf, int off)
         map[n].ch_id = get_u16(buf + p);
         p += 2;
         map[n].ch_speed = *(unsigned char *)(buf + p);
-        if (map[n].ch_speed > 19) { /* engine.c's speedtab has 20 rows (the server sends 0..19) */
+        if (map[n].ch_speed > 19) { /* engine.cpp's speedtab has 20 rows (the server sends 0..19) */
             map[n].ch_speed = 0;
         }
         p += 1;
@@ -678,7 +678,7 @@ void sv_tick(unsigned char *buf)
 {
     DEBUG2("SV TICK");
     ctick = *(unsigned char *)(buf + 1);
-    if (ctick > 19) { /* the column of engine.c's speedtab (the server counts 0..19) */
+    if (ctick > 19) { /* the column of engine.cpp's speedtab (the server counts 0..19) */
         ctick = 0;
     }
 }
@@ -924,8 +924,6 @@ void sv_load(unsigned char *buf)
 
 void sv_unique(unsigned char *buf)
 {
-    extern int load;
-
     DEBUG("SV UNIQUE");
 
     unique1 = get_u32(buf + 1);

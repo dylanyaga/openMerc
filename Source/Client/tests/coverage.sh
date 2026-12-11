@@ -24,10 +24,10 @@ make -s "${FLAGS[@]}" $OBJ/coverage-screens/replay package $OBJ/coverage-test/ru
 # only runs the replay (the references are for the normal build)
 tests/screens/check.sh --run-only $OBJ/coverage-screens/replay build/coverage | sed 's/^/coverage: /'
 echo "coverage: unit tests"
-# the replay's main.o is built apart (game_main renamed): its counts belong to src/app/main.c
+# the replay's main.o is built apart (game_main renamed): its counts belong to src/app/main.cpp
 $OBJ/coverage-test/run-tests > $OBJ/coverage-unit.log 2>&1 || { echo "coverage: unit tests failed" >&2; tail $OBJ/coverage-unit.log >&2; exit 1; }
 
-SRCS=$(ls src/*/*.c | grep -v third_party)
+SRCS=$(ls src/*/*.cpp)
 python3 -I tests/coverage_report.py $OBJ/coverage-report.txt $OBJ/coverage-unrun.txt \
 	replay=$OBJ/coverage:$OBJ/coverage-screens unit=$OBJ/coverage-test -- $SRCS
 echo "coverage: build/obj/coverage-report.txt, build/obj/coverage-unrun.txt"

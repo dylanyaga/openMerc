@@ -52,10 +52,10 @@ from `src/` (`#include "gfx/render.h"`):
 | Folder | What is in it |
 |---|---|
 | `src/core/` | `common.h` (game constants and structs, the server address), `client.h` (the client-wide declarations: `pdata`, `key`, the shared state), `compat.h` (the Borland runtime) |
-| `src/app/` | `main.c` (start-up, input routing), `options.c` (`merc.dat`, `.moa` files), `setup_screen.c` (the setup screen) |
-| `src/game/` | `engine.c` (the game loop and game view, `eng_*`), `input.c` (mouse and commands in the game), `layout.c` (where each interface panel sits; engine.c and input.c place everything relative to these) |
-| `src/gfx/` | `render.c` (the software renderer, `render_*`: frames drawn in memory), `sprite_files.c` (loading `gx00`/`pnglib`, the sprite packer) |
-| `src/net/` | `protocol.c` (connecting, logging in, the server's packets `sv_*`), `packet.h` (packet fields) |
+| `src/app/` | `main.cpp` (start-up, input routing), `options.cpp` (`merc.dat`, `.moa` files), `setup_screen.cpp` (the setup screen) |
+| `src/game/` | `engine.cpp` (the game loop and game view, `eng_*`), `input.cpp` (mouse and commands in the game), `layout.cpp` (where each interface panel sits; engine.cpp and input.cpp place everything relative to these) |
+| `src/gfx/` | `render.cpp` (the software renderer, `render_*`: frames drawn in memory), `sprite_files.cpp` (loading `gx00`/`pnglib`, the sprite packer) |
+| `src/net/` | `protocol.cpp` (connecting, logging in, the server's packets `sv_*`), `packet.h` (packet fields) |
 | `src/platform/` | the OS layer (below) and `keys.h` (key codes) |
 
 `res/` holds the files that go into the game folder or the Windows exe: cursors, icons,
@@ -85,16 +85,16 @@ Two interfaces (setup screen option **Classic 800x600**, kept in `merc.dat`):
   bottom. The skill list scrolls only when the learned skills don't fit (down to 1024x768).
 - **Classic**: the original 800x600 interface, stretched to fit with black bars.
 
-`src/game/layout.c` places the panels (`layout_classic`, `layout_modern`); engine.c draws
-and input.c hit-tests everything relative to them.
+`src/game/layout.cpp` places the panels (`layout_classic`, `layout_modern`); engine.cpp draws
+and input.cpp hit-tests everything relative to them.
 
 ## Platform layer
 Everything OS-specific goes through `src/platform/platform.h`: window, display, input, timing,
 networking, threads, message boxes, file dialogs and the machine ID.
-* `platform_sdl.c`: window, display, input (translated to Windows VK codes, which the
+* `platform_sdl.cpp`: window, display, input (translated to Windows VK codes, which the
   game logic uses), cursors (the original `.cur` files), dialogs, clipboard
-* `sound_sdl.c`: sound effects
-* `net_win32.c`, `sys_win32.c` (Windows) / `net_posix.c`, `sys_posix.c` (Linux):
+* `sound_sdl.cpp`: sound effects
+* `net_win32.cpp`, `sys_win32.cpp` (Windows) / `net_posix.cpp`, `sys_posix.cpp` (Linux):
   networking, single-instance check, machine ID, system info
 
 Only the `*_win32.c` files include `<windows.h>`. Packet fields are read and written
@@ -130,7 +130,7 @@ shortcut). A second client at the same time is allowed only for a server on 127.
 `make test` (any `PLATFORM`; builds natively) runs the unit tests in `tests/` (doctest from
 `../third_party/doctest`): packet field helpers, the Borland `random()`, `merc.dat` and `.moa`
 saving/loading (including the Borland byte layout), the setup screen's Name rule, and the
-server packet parser (`protocol.c`, linked as it is: what a broken server sends is rejected).
+server packet parser (`protocol.cpp`, linked as it is: what a broken server sends is rejected).
 It also checks the code style (`Source/.clang-format`, the same as the server's); `make format`
 fixes it.
 
@@ -142,7 +142,7 @@ the picture are proven with it; `make record-screens` records a deliberate chang
 
 
 `make fuzz` (Linux, needs clang; not part of `make test`) runs libFuzzer over what the server
-sends (`tests/fuzz/fuzz_packets.c`): each input is parsed as one tick by the client's own
+sends (`tests/fuzz/fuzz_packets.cpp`): each input is parsed as one tick by the client's own
 packet code and drawn, in a build with AddressSanitizer and UndefinedBehaviorSanitizer
 (`build/obj/fuzz`, never `build/linux`). `FUZZ_TIME` (seconds, default 600) and `FUZZ_JOBS`
 (default 8) set the run; the seeds are the ticks of the screen replay's session

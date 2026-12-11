@@ -1,4 +1,4 @@
-# Input played during the screen replay (replay.c, REPLAY_INPUT), through
+# Input played during the screen replay (replay.cpp, REPLAY_INPUT), through
 # the client's real mouse/keyboard handlers. It touches each click area of
 # the interface, in every layout (positions are relative to the panels).
 # "<frame> mouse @<panel> <x> <y> <move|ldown|lup|rdown|rup>" (x/y inside

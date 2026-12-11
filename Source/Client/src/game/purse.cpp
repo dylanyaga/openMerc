@@ -25,10 +25,10 @@ static int hover = -1;                    /* the button under the mouse */
 #define B_TAKE   2
 #define B_CANCEL 3
 static const struct ui_rect part[4] = {
-        [F_GOLD] = {60, 50, 72, 14},
-        [F_SILVER] = {200, 50, 40, 14},
-        [B_TAKE] = {50, 80, 80, 18},
-        [B_CANCEL] = {150, 80, 80, 18},
+        {60, 50, 72, 14},  /* F_GOLD */
+        {200, 50, 40, 14}, /* F_SILVER */
+        {50, 80, 80, 18},  /* B_TAKE */
+        {150, 80, 80, 18}, /* B_CANCEL */
 };
 
 static int in_part(int p, int x, int y)

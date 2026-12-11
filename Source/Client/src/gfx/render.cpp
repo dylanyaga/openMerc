@@ -1541,7 +1541,7 @@ void copysprite(int nr, int effect, int xpos, int ypos, int xoff, int yoff)
     for (y = 0; y < ys; y++) {
         for (x = 0; x < xs; x++) {
             n = gettile(nr, effect, x, y, xs);
-            if (n == -1) {
+            if (n == (unsigned int)-1) {
                 continue;
             }
             render_copytile(n, rx + x * 32, ry + y * 32, sur2, 1);
@@ -1578,7 +1578,7 @@ void copyspritex(int nr, int xpos, int ypos, int effect)
     for (y = 0; y < ys; y++) {
         for (x = 0; x < xs; x++) {
             n = gettile(nr, effect, x, y, xs);
-            if (n == -1) {
+            if (n == (unsigned int)-1) {
                 continue;
             }
             render_copytile(n, xpos + x * 32, ypos + y * 32, sur2, 0);

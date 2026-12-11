@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Seeds for the server-packet fuzzer (tests/fuzz/fuzz_packets.c, make fuzz).
+"""Seeds for the server-packet fuzzer (tests/fuzz/fuzz_packets.cpp, make fuzz).
 
   make_seeds.py CAPTURE OUTDIR [MAX]
 

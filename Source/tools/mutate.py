@@ -24,8 +24,8 @@ and build/mut, never build/linux.
 Run from anywhere; files are relative to the program's folder:
   Source/tools/mutate.py --program server --tc 'characterize: generic NPCs*' src/game/npc/driver.cpp
   Source/tools/mutate.py --program server --tc '...' --function 'GenericBrain::high' --per-function 30 src/...
-  Source/tools/mutate.py --program client src/game/input.c src/game/engine.c
-  Source/tools/mutate.py --program client --only src/game/input.c:120:8,... src/game/input.c   (rerun some)
+  Source/tools/mutate.py --program client src/game/input.cpp src/game/engine.cpp
+  Source/tools/mutate.py --program client --only src/game/input.cpp:120:8,... src/game/input.cpp   (rerun some)
 
 Prints one line per finished worker and a summary (counts, then every
 MISSED mutant as file:line:column function | the mutated line); --results
@@ -62,7 +62,7 @@ PATTERNS = [
 SERVER_FUNCTION = re.compile(
     r'^(?:static )?(?:int|void|unsigned|bool|char|long|Character|Item|Effect)\s+\**((?:\w+::)?\w+)\([^;{]*\)(?: const)?\n\{',
     re.M)
-# C: any return type at column 0 ("static void x(...)", "char *lookup(...)",
+# C and C-style C++ (the client): any return type at column 0 ("static void x(...)", "char *lookup(...)",
 # "unsigned short f(...)"), a trailing // comment allowed
 C_FUNCTION = re.compile(r'^(?:\w+[ \t]+)+\**[ \t]*(\w+)\([^;{]*\)[ \t]*(?://[^\n]*)?\n\{', re.M)
 

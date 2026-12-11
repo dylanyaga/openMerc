@@ -8,7 +8,7 @@ layout leaves the picture exactly as it was.
 
 | File | What it is |
 |---|---|
-| `replay.c` | The test program. It stands in for the client's network layer (the bytes come from the capture; what the client sends is dropped) and for `game_main()`. It logs in through the normal `so_connect()`, then reads, processes one tick and draws, like `engine()`, and writes `<frame> <tick> <hash>` per frame. |
+| `replay.cpp` | The test program. It stands in for the client's network layer (the bytes come from the capture; what the client sends is dropped) and for `game_main()`. It logs in through the normal `so_connect()`, then reads, processes one tick and draws, like `engine()`, and writes `<frame> <tick> <hash>` per frame. |
 | `capture.bin` | What the server sent to the scripted player: `merc-server simulate --capture`, records `#<slot> <len>` + bytes. |
 | `session.sim` | The scripted session (a new character walks, talks, runs /who and /help, leaves). |
 | `make_capture.sh` | Re-creates `capture.bin` with the server in `../../../Server` from its fresh world. |

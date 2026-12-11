@@ -76,7 +76,7 @@ void spells_draw(void)
     }
     spells_track();
     for (n = 0; n < MAXSPELL; n++) {
-        active += pl.spell[n] != 0; /* (the panel's height: engine.c, before the frame) */
+        active += pl.spell[n] != 0; /* (the panel's height: engine.cpp, before the frame) */
     }
     per_row = ui[UI_SPELLS].w / 53;
     if (!active) {
@@ -110,7 +110,7 @@ void spells_draw(void)
 /* ---- autowalk ---- */
 
 /* the squares: North, East, West, South; xmove's values for them (the
-   classic squares at the world's corners: input.c mouse_mapbox) */
+   classic squares at the world's corners: input.cpp mouse_mapbox) */
 static const int walk_dir[4] = {1, 4, 2, 3};
 static int walk_hover = -1;
 

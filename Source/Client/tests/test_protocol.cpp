@@ -1,7 +1,7 @@
 /*
- * Client unit tests for the server packet parser (net/protocol.c, linked as
+ * Client unit tests for the server packet parser (net/protocol.cpp, linked as
  * it is): what a broken or hostile server can send must be rejected, not
- * followed. The few things protocol.c uses from the rest of the client are
+ * followed. The few things protocol.cpp uses from the rest of the client are
  * stubbed here; what the handlers write lands in the stub globals below.
  */
 #include "doctest.h"
@@ -12,11 +12,11 @@
 #include <filesystem>
 #include <string>
 
-extern "C" {
 #include "core/compat.h"
 #include "core/common.h"
 #include "core/client.h"
 #include "net/packet.h"
+#include "platform/platform.h"
 
 int sv_cmd(unsigned char *buf);
 int so_login(unsigned char *buf);
@@ -24,7 +24,7 @@ unsigned int xcrypt(unsigned int val);
 extern struct key okey;
 extern int login_race, ser_ver;
 
-/* the client's state protocol.c reads and writes (engine.c, input.c, main.c) */
+/* the client's state protocol.cpp reads and writes (engine.cpp, input.cpp, main.cpp) */
 struct cplayer pl;
 struct cmap *map;
 struct look look;
@@ -32,7 +32,7 @@ struct skilltab *skilltab;
 unsigned int show_look, show_shop;
 int look_timer, ctick, do_exit, load;
 
-/* what protocol.c calls; nothing here is about drawing or the network */
+/* what protocol.cpp calls; nothing here is about drawing or the network */
 void add_look(unsigned short, char *, unsigned short)
 {}
 void do_msg(void)
@@ -117,7 +117,6 @@ void plat_net_close(void)
 int plat_net_last_error(void)
 {
     return 0;
-}
 }
 
 namespace {
@@ -223,7 +222,7 @@ TEST_CASE("protocol: SV_SETCHAR_ITEM, _WORN and _SPELL write only their own slot
     }
 }
 
-TEST_CASE("protocol: SV_SETMAP keeps a character's speed and animation row inside engine.c's tables")
+TEST_CASE("protocol: SV_SETMAP keeps a character's speed and animation row inside engine.cpp's tables")
 {
     /* ch_speed indexes speedtab[20][20] and ch_stat_off stattab[11]; any
        byte was taken (the server sends 0..19 and 0..10) */

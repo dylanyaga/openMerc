@@ -1,9 +1,9 @@
 /*
  * SDL3 platform backend: window, display, input, timing, cursors, dialogs,
- * threads, clipboard (see platform.h). Networking is in net_posix.c, the
- * instance check / machine ID / system info in sys_posix.c.
+ * threads, clipboard (see platform.h). Networking is in net_posix.cpp, the
+ * instance check / machine ID / system info in sys_posix.cpp.
  *
- * The game draws each 800x600 RGB565 frame in memory (render.c). plat_present()
+ * The game draws each 800x600 RGB565 frame in memory (render.cpp). plat_present()
  * uploads it to one streaming texture; SDL's logical presentation scales it
  * to the window with the aspect ratio kept (black bars) and maps the mouse
  * back to game coordinates. Nearest-neighbour scaling, like the old GDI

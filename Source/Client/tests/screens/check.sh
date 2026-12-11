@@ -3,7 +3,7 @@
 #
 #   check.sh [--record|--run-only|--stop] [--twice] <replay binary> <game folder>
 #
-# Plays tests/screens/capture.bin through the client (replay.c), with the
+# Plays tests/screens/capture.bin through the client (replay.cpp), with the
 # mouse and keyboard input of tests/screens/input.txt, in each layout: the
 # classic 800x600 interface (reference.txt) and the modern one at 1920x1080
 # and 1366x768 (reference-<size>.txt), and compares the hash of every frame

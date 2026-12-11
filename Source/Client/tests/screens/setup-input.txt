@@ -1,4 +1,4 @@
-# Input for the setup screen of the screen replay (replay.c, REPLAY_SETUP_INPUT):
+# Input for the setup screen of the screen replay (replay.cpp, REPLAY_SETUP_INPUT):
 # the real setup screen (options()) with the same line format as input.txt, in
 # window coordinates ("@screen x y"). It types into the three fields, tabs,
 # chooses race and gender, toggles every option and puts each back, goes

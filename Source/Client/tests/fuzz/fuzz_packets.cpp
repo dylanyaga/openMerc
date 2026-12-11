@@ -1,18 +1,18 @@
 /*
  * libFuzzer target: what the server sends, the client's untrusted input
- * (make fuzz; README.MD "Tests"; tests/screens/replay.c is what this borrows from).
+ * (make fuzz; README.MD "Tests"; tests/screens/replay.cpp is what this borrows from).
  *
- * Once: the client is set up as tests/screens/replay.c does it (SDL's dummy
+ * Once: the client is set up as tests/screens/replay.cpp does it (SDL's dummy
  * video and audio drivers, the graphics from the game folder: FUZZ_GAME, or
  * build/linux). Per input: the world copy (map, pl, look, shop) is cleared,
  * the input becomes one uncompressed tick in tickbuf, tick_do() parses it
  * packet by packet (sv_cmd) and runs engine_tick(), and eng_display() draws
  * the result.
  *
- * The fuzz build compiles the client with -Dexit=fuzz_exit: an unknown
- * packet byte makes tick_do() exit the program (a legitimate end, not a
- * memory error), and fuzz_exit() jumps back here instead. platform_sdl.c's
- * main() is renamed (-Dmain=client_sdl_main): libFuzzer brings its own.
+ * The fuzz build compiles the client with -DFUZZ_EXIT (compat.h turns exit
+ * into fuzz_exit): an unknown packet byte makes tick_do() exit the program
+ * (a legitimate end, not a memory error), and fuzz_exit() jumps back here
+ * instead. platform_sdl.cpp's main() is renamed (-Dmain=client_sdl_main): libFuzzer brings its own.
  * The network layer, the machine ID and the system info are stubbed below,
  * so nothing is sent and ~/.local/share/openMerc/machine_id is never
  * touched.
@@ -116,7 +116,7 @@ void plat_save_unique(unsigned int u1, unsigned int u2)
     (void)u2;
 }
 
-int LLVMFuzzerInitialize(int *argc, char ***argv)
+extern "C" int LLVMFuzzerInitialize(int *argc, char ***argv)
 {
     const char *game = getenv("FUZZ_GAME");
     int nr;
@@ -150,7 +150,7 @@ int LLVMFuzzerInitialize(int *argc, char ***argv)
     return 0;
 }
 
-int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
+extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
     size_t n = size < 0x7fff - 2 ? size : 0x7fff - 2;
 

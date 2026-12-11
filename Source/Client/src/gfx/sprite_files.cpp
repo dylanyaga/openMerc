@@ -20,7 +20,7 @@ struct gfx {
     int xs, ys;
     int off;
 };
-_Static_assert(sizeof(struct gfx) == 12, "struct gfx must match the gx00.idx layout");
+static_assert(sizeof(struct gfx) == 12, "struct gfx must match the gx00.idx layout");
 
 struct gfx *gfx;
 int gfxlen = 0;
@@ -49,7 +49,7 @@ void conv_init(void)
         plat_message("Error", "Error allocating menory!", 1);
         exit(1);
     }
-    if (len < sizeof(struct gfx) * 40000) {
+    if ((size_t)len < sizeof(struct gfx) * 40000) { /* as C compared: a failed filelength (-1) is not small */
         render_deinit();
         save_options();
         plat_message("Error", "Graphics file gx00.idx corrupt!", 1);
@@ -157,7 +157,7 @@ int init_pnglib(void)
     }
 
     for (n = 0; n < MAXSPRITE; n++) {
-        if (read(hidx, idx + n, sizeof(int)) < sizeof(int)) {
+        if ((size_t)read(hidx, idx + n, sizeof(int)) < sizeof(int)) { /* as C compared: -1 is not short */
             break;
         }
     }

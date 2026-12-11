@@ -303,23 +303,58 @@ constexpr LightRun light_run7{7, SV_SETMAP6, 6};
 constexpr LightRun light_run27{27, SV_SETMAP3, 16};
 const LightRun *const light_runs[] = {&light_run1, &light_run3, &light_run7, &light_run27};
 
-// check for any changed values in player data and send them to the client
-void ViewSync::send_changes(Connection &c)
+namespace {
+
+/* the sprite of a builder's terrain marker (the item slot holds a map flag) */
+int marker_sprite(int flag)
 {
-    int cn, n, in, p, lastn = -1;
+    switch (flag) {
+    case MF_MOVEBLOCK:
+        return 47;
+    case MF_SIGHTBLOCK:
+        return 83;
+    case MF_INDOORS:
+        return 48;
+    case MF_UWATER:
+        return 50;
+    case MF_NOMONST:
+        return 51;
+    case MF_BANK:
+        return 52;
+    case MF_TAVERN:
+        return 53;
+    case MF_NOMAGIC:
+        return 54;
+    case MF_DEATHTRAP:
+        return 74;
+    case MF_ARENA:
+        return 78;
+    case MF_NOEXPIRE:
+        return 81;
+    case MF_NOLAG:
+        return 49;
+    default:
+        return 0;
+    }
+}
+
+/* what one call of send_changes sends to one client; the packet buffer is shared by
+   all its parts (bytes a packet doesn't set stay what the one before left: the
+   client's packets must stay byte for byte as they were) */
+struct Delta {
+    Connection &c;
+    Character ch;
     struct cplayer *cpl;
     struct cmap *cmap;
     struct cmap *smap;
     unsigned char buf[256] = {};
 
-    cn = c.usnr;
-    Character ch(cn);
-    cpl = &c.cpl;
-    cmap = c.cmap;
-    smap = c.smap;
+    explicit Delta(Connection &conn) : c(conn), ch(conn.usnr), cpl(&conn.cpl), cmap(conn.cmap), smap(conn.smap)
+    {}
 
-    if (ch.has(CF_UPDATE) || (cn & 15) == (globals()->ticker & 15)) {
-        // cplayer - stats
+    /* the name and the mode, when they changed */
+    void name_and_mode()
+    {
         if (strcmp(cpl->name, ch->name)) {
             buf[0] = SV_SETCHAR_NAME1;
             mcpy(buf + 1, ch->name, 15);
@@ -340,6 +375,12 @@ void ViewSync::send_changes(Connection &c)
 
             cpl->mode = ch->mode;
         }
+    }
+
+    /* attributes, hitpoints, endurance, mana and skills */
+    void attributes_and_skills()
+    {
+        int n;
         for (n = 0; n < MAXATTRIB; n++) {
             change_stat(c, cpl->attrib[n], ch->attrib[n], SV_SETCHAR_ATTRIB, n);
         }
@@ -351,7 +392,12 @@ void ViewSync::send_changes(Connection &c)
         for (n = 0; n < MAXSKILL; n++) {
             change_stat(c, cpl->skill[n], ch->skill[n], SV_SETCHAR_SKILL, n);
         }
+    }
 
+    /* the inventory slots (a builder sees his markers and templates) */
+    void inventory()
+    {
+        int n, in;
         for (n = 0; n < MAXINV; n++) {
             if (cpl->item[n] != (in = ch->item[n]) || (!ch.is_building() && Item(in)->flags & IF_UPDATE)) {
                 buf[0] = SV_SETCHAR_ITEM;
@@ -359,47 +405,7 @@ void ViewSync::send_changes(Connection &c)
                 if (in) {
                     if (ch.is_building()) {
                         if (in & 0x40000000) {
-                            switch (in & 0xfffffff) {
-                            case MF_MOVEBLOCK:
-                                put_s16(buf + 5, 47);
-                                break;
-                            case MF_SIGHTBLOCK:
-                                put_s16(buf + 5, 83);
-                                break;
-                            case MF_INDOORS:
-                                put_s16(buf + 5, 48);
-                                break;
-                            case MF_UWATER:
-                                put_s16(buf + 5, 50);
-                                break;
-                            case MF_NOMONST:
-                                put_s16(buf + 5, 51);
-                                break;
-                            case MF_BANK:
-                                put_s16(buf + 5, 52);
-                                break;
-                            case MF_TAVERN:
-                                put_s16(buf + 5, 53);
-                                break;
-                            case MF_NOMAGIC:
-                                put_s16(buf + 5, 54);
-                                break;
-                            case MF_DEATHTRAP:
-                                put_s16(buf + 5, 74);
-                                break;
-                            case MF_ARENA:
-                                put_s16(buf + 5, 78);
-                                break;
-                            case MF_NOEXPIRE:
-                                put_s16(buf + 5, 81);
-                                break;
-                            case MF_NOLAG:
-                                put_s16(buf + 5, 49);
-                                break;
-                            default:
-                                put_s16(buf + 5, 0);
-                                break;
-                            }
+                            put_s16(buf + 5, marker_sprite(in & 0xfffffff));
                             put_s16(buf + 7, 0);
                         } else if (in & 0x20000000) {
                             put_s16(buf + 5, in & 0xfffffff);
@@ -427,7 +433,12 @@ void ViewSync::send_changes(Connection &c)
                 cpl->item[n] = in;
             }
         }
+    }
 
+    /* the worn items */
+    void worn_items()
+    {
+        int n, in;
         for (n = 0; n < MAXWORN; n++) {
             if (cpl->worn[n] != (in = ch->worn[n]) || (Item(in)->flags & IF_UPDATE)) {
                 buf[0] = SV_SETCHAR_WORN;
@@ -449,7 +460,12 @@ void ViewSync::send_changes(Connection &c)
                 Item(in)->flags &= ~IF_UPDATE;
             }
         }
+    }
 
+    /* the spells and how much of each is left */
+    void spells()
+    {
+        int n, in;
         for (n = 0; n < MAXSPELL; n++) {
             if (cpl->spell[n] != (in = ch->spell[n]) ||
                 ((unsigned int)cpl->active[n] != Item(in)->active * 16 / max(1u, Item(in)->duration)) ||
@@ -471,7 +487,12 @@ void ViewSync::send_changes(Connection &c)
                 to_client(c, buf, 9);
             }
         }
+    }
 
+    /* the mouse cursor: money, a marker or an item */
+    void hand()
+    {
+        int in;
         if (cpl->citem != (in = ch.hand().raw()) ||
             (!ch.is_building() && !(in & 0x80000000) && Item(in)->flags & IF_UPDATE)) {
             buf[0] = SV_SETCHAR_OBJ;
@@ -516,254 +537,312 @@ void ViewSync::send_changes(Connection &c)
         }
     }
 
-    if (cpl->a_hp != from_milli(ch->a_hp)) {
-        buf[0] = SV_SETCHAR_AHP;
-        put_u16(buf + 1, (unsigned short)(from_milli(ch->a_hp)));
-        to_client(c, buf, 3);
+    /* current hitpoints, endurance and mana */
+    void pools()
+    {
+        if (cpl->a_hp != from_milli(ch->a_hp)) {
+            buf[0] = SV_SETCHAR_AHP;
+            put_u16(buf + 1, (unsigned short)(from_milli(ch->a_hp)));
+            to_client(c, buf, 3);
 
-        cpl->a_hp = from_milli(ch->a_hp);
-    }
-
-    if (cpl->a_end != from_milli(ch->a_end)) {
-        buf[0] = SV_SETCHAR_AEND;
-        put_u16(buf + 1, (unsigned short)(from_milli(ch->a_end)));
-        to_client(c, buf, 3);
-
-        cpl->a_end = from_milli(ch->a_end);
-    }
-
-    if (cpl->a_mana != from_milli(ch->a_mana)) {
-        buf[0] = SV_SETCHAR_AMANA;
-        put_u16(buf + 1, (unsigned short)(from_milli(ch->a_mana)));
-        to_client(c, buf, 3);
-
-        cpl->a_mana = from_milli(ch->a_mana);
-    }
-
-    if (cpl->dir != ch->dir) {
-        buf[0] = SV_SETCHAR_DIR;
-        put_u8(buf + 1, ch->dir);
-        to_client(c, buf, 2);
-
-        cpl->dir = ch->dir;
-    }
-
-    if (cpl->points != ch->points || cpl->points_tot != ch->points_tot || cpl->kindred != ch->kindred) {
-        buf[0] = SV_SETCHAR_PTS;
-        put_u32(buf + 1, ch->points);
-        put_u32(buf + 5, ch->points_tot);
-        put_u32(buf + 9, ch->kindred);
-        to_client(c, buf, 13);
-
-        cpl->points = ch->points;
-        cpl->points_tot = ch->points_tot;
-        cpl->kindred = ch->kindred;
-    }
-
-    if (cpl->gold != ch->gold || cpl->armor != ch->armor || cpl->weapon != ch->weapon) {
-        buf[0] = SV_SETCHAR_GOLD;
-        put_u32(buf + 1, ch->gold);
-        put_u32(buf + 5, ch->armor);
-        put_u32(buf + 9, ch->weapon);
-        to_client(c, buf, 13);
-
-        cpl->gold = ch->gold;
-        cpl->weapon = ch->weapon;
-        cpl->armor = ch->armor;
-    }
-
-    if (ch.is_god() && (globals()->ticker & 31) == 0) {
-        buf[0] = SV_LOAD;
-        put_u32(buf + 1, globals()->load);
-        to_client(c, buf, 5);
-    }
-
-    // cplayer - map
-
-    if (cpl->x != ch->x || cpl->y != ch->y) {
-        if (cpl->x == ch->x - 1 && cpl->y == ch->y) {
-            buf[0] = SV_SCROLL_RIGHT;
-            to_client(c, buf, 1);
-
-            memmove(cmap, cmap + 1, sizeof(struct cmap) * (TILEX * TILEY - 1));
-        } else if (cpl->x == ch->x + 1 && cpl->y == ch->y) {
-            buf[0] = SV_SCROLL_LEFT;
-            to_client(c, buf, 1);
-
-            memmove(cmap + 1, cmap, sizeof(struct cmap) * (TILEX * TILEY - 1));
-        } else if (cpl->x == ch->x && cpl->y == ch->y - 1) {
-            buf[0] = SV_SCROLL_DOWN;
-            to_client(c, buf, 1);
-
-            memmove(cmap, cmap + TILEX, sizeof(struct cmap) * (TILEX * TILEY - TILEX));
-        } else if (cpl->x == ch->x && cpl->y == ch->y + 1) {
-            buf[0] = SV_SCROLL_UP;
-            to_client(c, buf, 1);
-
-            memmove(cmap + TILEX, cmap, sizeof(struct cmap) * (TILEX * TILEY - TILEX));
-        } else if (cpl->x == ch->x + 1 && cpl->y == ch->y + 1) {
-            buf[0] = SV_SCROLL_LEFTUP;
-            to_client(c, buf, 1);
-
-            memmove(cmap + TILEX + 1, cmap, sizeof(struct cmap) * (TILEX * TILEY - TILEX - 1));
-        } else if (cpl->x == ch->x + 1 && cpl->y == ch->y - 1) {
-            buf[0] = SV_SCROLL_LEFTDOWN;
-            to_client(c, buf, 1);
-
-            memmove(cmap, cmap + TILEX - 1, sizeof(struct cmap) * (TILEX * TILEY - TILEX + 1));
-        } else if (cpl->x == ch->x - 1 && cpl->y == ch->y + 1) {
-            buf[0] = SV_SCROLL_RIGHTUP;
-            to_client(c, buf, 1);
-
-            memmove(cmap + TILEX - 1, cmap, sizeof(struct cmap) * (TILEX * TILEY - TILEX + 1));
-        } else if (cpl->x == ch->x - 1 && cpl->y == ch->y - 1) {
-            buf[0] = SV_SCROLL_RIGHTDOWN;
-            to_client(c, buf, 1);
-
-            memmove(cmap, cmap + TILEX + 1, sizeof(struct cmap) * (TILEX * TILEY - TILEX - 1));
+            cpl->a_hp = from_milli(ch->a_hp);
         }
 
-        cpl->x = ch->x;
-        cpl->y = ch->y;
+        if (cpl->a_end != from_milli(ch->a_end)) {
+            buf[0] = SV_SETCHAR_AEND;
+            put_u16(buf + 1, (unsigned short)(from_milli(ch->a_end)));
+            to_client(c, buf, 3);
 
-        buf[0] = SV_SETORIGIN;
-        put_s16(buf + 1, ch->x - TMIDDLEX); //smap[0].x;
-        put_s16(buf + 3, ch->y - TMIDDLEY); //smap[0].y;
-        to_client(c, buf, 5);
+            cpl->a_end = from_milli(ch->a_end);
+        }
+
+        if (cpl->a_mana != from_milli(ch->a_mana)) {
+            buf[0] = SV_SETCHAR_AMANA;
+            put_u16(buf + 1, (unsigned short)(from_milli(ch->a_mana)));
+            to_client(c, buf, 3);
+
+            cpl->a_mana = from_milli(ch->a_mana);
+        }
     }
 
-    // light as special case which sends multiple tiles at once
-    for (n = 0; n < TILEX * TILEY; n++) {
-        if (cmap[n].light != smap[n].light) {
-            int bp = 0, pe;
-            const LightRun *best = light_runs[0];
+    /* the way it faces */
+    void direction()
+    {
+        if (cpl->dir != ch->dir) {
+            buf[0] = SV_SETCHAR_DIR;
+            put_u8(buf + 1, ch->dir);
+            to_client(c, buf, 2);
 
-            for (const LightRun *run : light_runs) {
-                pe = run->score(n, cmap, smap);
-                if (pe >= bp) {
-                    bp = pe;
-                    best = run;
-                }
+            cpl->dir = ch->dir;
+        }
+    }
+
+    /* experience and kindred */
+    void points()
+    {
+        if (cpl->points != ch->points || cpl->points_tot != ch->points_tot || cpl->kindred != ch->kindred) {
+            buf[0] = SV_SETCHAR_PTS;
+            put_u32(buf + 1, ch->points);
+            put_u32(buf + 5, ch->points_tot);
+            put_u32(buf + 9, ch->kindred);
+            to_client(c, buf, 13);
+
+            cpl->points = ch->points;
+            cpl->points_tot = ch->points_tot;
+            cpl->kindred = ch->kindred;
+        }
+    }
+
+    /* gold, armour and weapon values */
+    void gold_armor_weapon()
+    {
+        if (cpl->gold != ch->gold || cpl->armor != ch->armor || cpl->weapon != ch->weapon) {
+            buf[0] = SV_SETCHAR_GOLD;
+            put_u32(buf + 1, ch->gold);
+            put_u32(buf + 5, ch->armor);
+            put_u32(buf + 9, ch->weapon);
+            to_client(c, buf, 13);
+
+            cpl->gold = ch->gold;
+            cpl->weapon = ch->weapon;
+            cpl->armor = ch->armor;
+        }
+    }
+
+    /* the server load, to a god, every 32 ticks */
+    void load()
+    {
+        if (ch.is_god() && (globals()->ticker & 31) == 0) {
+            buf[0] = SV_LOAD;
+            put_u32(buf + 1, globals()->load);
+            to_client(c, buf, 5);
+        }
+    }
+
+    /* the map scrolls with the character, and the new origin */
+    void scroll_map()
+    {
+        if (cpl->x != ch->x || cpl->y != ch->y) {
+            if (cpl->x == ch->x - 1 && cpl->y == ch->y) {
+                buf[0] = SV_SCROLL_RIGHT;
+                to_client(c, buf, 1);
+
+                memmove(cmap, cmap + 1, sizeof(struct cmap) * (TILEX * TILEY - 1));
+            } else if (cpl->x == ch->x + 1 && cpl->y == ch->y) {
+                buf[0] = SV_SCROLL_LEFT;
+                to_client(c, buf, 1);
+
+                memmove(cmap + 1, cmap, sizeof(struct cmap) * (TILEX * TILEY - 1));
+            } else if (cpl->x == ch->x && cpl->y == ch->y - 1) {
+                buf[0] = SV_SCROLL_DOWN;
+                to_client(c, buf, 1);
+
+                memmove(cmap, cmap + TILEX, sizeof(struct cmap) * (TILEX * TILEY - TILEX));
+            } else if (cpl->x == ch->x && cpl->y == ch->y + 1) {
+                buf[0] = SV_SCROLL_UP;
+                to_client(c, buf, 1);
+
+                memmove(cmap + TILEX, cmap, sizeof(struct cmap) * (TILEX * TILEY - TILEX));
+            } else if (cpl->x == ch->x + 1 && cpl->y == ch->y + 1) {
+                buf[0] = SV_SCROLL_LEFTUP;
+                to_client(c, buf, 1);
+
+                memmove(cmap + TILEX + 1, cmap, sizeof(struct cmap) * (TILEX * TILEY - TILEX - 1));
+            } else if (cpl->x == ch->x + 1 && cpl->y == ch->y - 1) {
+                buf[0] = SV_SCROLL_LEFTDOWN;
+                to_client(c, buf, 1);
+
+                memmove(cmap, cmap + TILEX - 1, sizeof(struct cmap) * (TILEX * TILEY - TILEX + 1));
+            } else if (cpl->x == ch->x - 1 && cpl->y == ch->y + 1) {
+                buf[0] = SV_SCROLL_RIGHTUP;
+                to_client(c, buf, 1);
+
+                memmove(cmap + TILEX - 1, cmap, sizeof(struct cmap) * (TILEX * TILEY - TILEX + 1));
+            } else if (cpl->x == ch->x - 1 && cpl->y == ch->y - 1) {
+                buf[0] = SV_SCROLL_RIGHTDOWN;
+                to_client(c, buf, 1);
+
+                memmove(cmap, cmap + TILEX + 1, sizeof(struct cmap) * (TILEX * TILEY - TILEX - 1));
             }
 
-            best->send(n, c, cmap, smap);
+            cpl->x = ch->x;
+            cpl->y = ch->y;
+
+            buf[0] = SV_SETORIGIN;
+            put_s16(buf + 1, ch->x - TMIDDLEX); //smap[0].x;
+            put_s16(buf + 3, ch->y - TMIDDLEY); //smap[0].y;
+            to_client(c, buf, 5);
         }
     }
 
-    // everything else
-    //for (n=0; n<TILEX*TILEY; n++) {
-    //      if (!fdiff(&cmap[n],&smap[n],sizeof(struct cmap))) continue;
+    /* light changes, sent several tiles at once by the best run */
+    void lights()
+    {
+        int n;
+        // light as special case which sends multiple tiles at once
+        for (n = 0; n < TILEX * TILEY; n++) {
+            if (cmap[n].light != smap[n].light) {
+                int bp = 0, pe;
+                const LightRun *best = light_runs[0];
 
-    n = 0;
-    while (1) {
-        unsigned char *tmp;
+                for (const LightRun *run : light_runs) {
+                    pe = run->score(n, cmap, smap);
+                    if (pe >= bp) {
+                        bp = pe;
+                        best = run;
+                    }
+                }
 
-        tmp = (unsigned char *)fdiff(cmap + n, smap + n,
-                                     sizeof(struct cmap) * (TILEX * TILEY - n)); // find address of first difference
-        if (!tmp) {
-            break; // no difference found? then we're done
-        }
-        // calculate index of difference found
-        n = (tmp - (unsigned char *)(cmap + n)) / sizeof(struct cmap) + n;
-
-        //for (f=0; (n=c.changed_field[f])!=-1; f++) {
-        if (n > lastn && n - lastn < 127) {
-            buf[0] = SV_SETMAP | (n - lastn);
-            buf[1] = 0;
-            p = 2;
-        } else {
-            buf[0] = SV_SETMAP;
-            buf[1] = 0;
-            put_u16(buf + 2, (short)n);
-            p = 4;
-        }
-
-        if (cmap[n].ba_sprite != smap[n].ba_sprite) {
-            buf[1] |= 1;
-            put_u16(buf + p, smap[n].ba_sprite);
-            p += 2;
-        }
-        if (cmap[n].flags != smap[n].flags) {
-            buf[1] |= 2;
-            put_u32(buf + p, smap[n].flags);
-            p += 4;
-        }
-        if (cmap[n].flags2 != smap[n].flags2) {
-            buf[1] |= 4;
-            put_u32(buf + p, smap[n].flags2);
-            p += 4;
-        }
-        if (cmap[n].it_sprite != smap[n].it_sprite) {
-            buf[1] |= 8;
-            put_u16(buf + p, smap[n].it_sprite);
-            p += 2;
-        }
-        if (cmap[n].it_status != smap[n].it_status &&
-            it_base_status(cmap[n].it_status) != it_base_status(smap[n].it_status)) {
-            buf[1] |= 16;
-            put_u8(buf + p, smap[n].it_status);
-            p += 1;
-        }
-        if (cmap[n].ch_sprite != smap[n].ch_sprite ||
-            (cmap[n].ch_status != smap[n].ch_status &&
-             ch_base_status(cmap[n].ch_status) != ch_base_status(smap[n].ch_status)) ||
-            cmap[n].ch_status2 != smap[n].ch_status2) {
-            buf[1] |= 32;
-            put_u16(buf + p, smap[n].ch_sprite);
-            p += 2;
-            put_u8(buf + p, smap[n].ch_status);
-            p += 1;
-            put_u8(buf + p, smap[n].ch_status2);
-            p += 1;
-        }
-        if (cmap[n].ch_speed != smap[n].ch_speed || cmap[n].ch_nr != smap[n].ch_nr || cmap[n].ch_id != smap[n].ch_id) {
-            buf[1] |= 64;
-            put_u16(buf + p, smap[n].ch_nr);
-            p += 2;
-            put_u16(buf + p, smap[n].ch_id);
-            p += 2;
-            put_u8(buf + p, smap[n].ch_speed);
-            p += 1;
-        }
-
-        if (cmap[n].ch_proz != smap[n].ch_proz) {
-            buf[1] |= 128;
-            put_u8(buf + p, smap[n].ch_proz);
-            p += 1;
-        }
-
-        if (buf[1]) // we found a change (no change found can happen since it_status & ch_status are not transmitted all the time)
-        {
-            to_client(c, buf, p);
-            lastn = n;
-        }
-        mcpy(&cmap[n], &smap[n], sizeof(struct cmap));
-
-        n++; // done with this field
-        if (n >= TILEX * TILEY) {
-            break; // finished?
+                best->send(n, c, cmap, smap);
+            }
         }
     }
 
-    if (ch->attack_cn != cpl->attack_cn || ch->goto_x != cpl->goto_x || ch->goto_y != cpl->goto_y ||
-        ch->misc_action != cpl->misc_action || ch->misc_target1 != cpl->misc_target1 ||
-        ch->misc_target2 != cpl->misc_target2) {
-        buf[0] = SV_SETTARGET;
-        /* cpl keeps the 16-bit values sent (as the old chained casts did) */
-        put_u16(buf + 1, ch->attack_cn);
-        cpl->attack_cn = get_u16(buf + 1);
-        put_u16(buf + 3, ch->goto_x);
-        cpl->goto_x = get_u16(buf + 3);
-        put_u16(buf + 5, ch->goto_y);
-        cpl->goto_y = get_u16(buf + 5);
-        put_u16(buf + 7, ch->misc_action);
-        cpl->misc_action = get_u16(buf + 7);
-        put_u16(buf + 9, ch->misc_target1);
-        cpl->misc_target1 = get_u16(buf + 9);
-        put_u16(buf + 11, ch->misc_target2);
-        cpl->misc_target2 = get_u16(buf + 11);
-        to_client(c, buf, 13);
+    /* every other tile that differs from what the client has */
+    void changed_tiles()
+    {
+        int n, p, lastn = -1;
+        n = 0;
+        while (1) {
+            unsigned char *tmp;
+
+            tmp = (unsigned char *)fdiff(cmap + n, smap + n,
+                                         sizeof(struct cmap) * (TILEX * TILEY - n)); // find address of first difference
+            if (!tmp) {
+                break; // no difference found? then we're done
+            }
+            // calculate index of difference found
+            n = (tmp - (unsigned char *)(cmap + n)) / sizeof(struct cmap) + n;
+
+            //for (f=0; (n=c.changed_field[f])!=-1; f++) {
+            if (n > lastn && n - lastn < 127) {
+                buf[0] = SV_SETMAP | (n - lastn);
+                buf[1] = 0;
+                p = 2;
+            } else {
+                buf[0] = SV_SETMAP;
+                buf[1] = 0;
+                put_u16(buf + 2, (short)n);
+                p = 4;
+            }
+
+            if (cmap[n].ba_sprite != smap[n].ba_sprite) {
+                buf[1] |= 1;
+                put_u16(buf + p, smap[n].ba_sprite);
+                p += 2;
+            }
+            if (cmap[n].flags != smap[n].flags) {
+                buf[1] |= 2;
+                put_u32(buf + p, smap[n].flags);
+                p += 4;
+            }
+            if (cmap[n].flags2 != smap[n].flags2) {
+                buf[1] |= 4;
+                put_u32(buf + p, smap[n].flags2);
+                p += 4;
+            }
+            if (cmap[n].it_sprite != smap[n].it_sprite) {
+                buf[1] |= 8;
+                put_u16(buf + p, smap[n].it_sprite);
+                p += 2;
+            }
+            if (cmap[n].it_status != smap[n].it_status &&
+                it_base_status(cmap[n].it_status) != it_base_status(smap[n].it_status)) {
+                buf[1] |= 16;
+                put_u8(buf + p, smap[n].it_status);
+                p += 1;
+            }
+            if (cmap[n].ch_sprite != smap[n].ch_sprite ||
+                (cmap[n].ch_status != smap[n].ch_status &&
+                 ch_base_status(cmap[n].ch_status) != ch_base_status(smap[n].ch_status)) ||
+                cmap[n].ch_status2 != smap[n].ch_status2) {
+                buf[1] |= 32;
+                put_u16(buf + p, smap[n].ch_sprite);
+                p += 2;
+                put_u8(buf + p, smap[n].ch_status);
+                p += 1;
+                put_u8(buf + p, smap[n].ch_status2);
+                p += 1;
+            }
+            if (cmap[n].ch_speed != smap[n].ch_speed || cmap[n].ch_nr != smap[n].ch_nr ||
+                cmap[n].ch_id != smap[n].ch_id) {
+                buf[1] |= 64;
+                put_u16(buf + p, smap[n].ch_nr);
+                p += 2;
+                put_u16(buf + p, smap[n].ch_id);
+                p += 2;
+                put_u8(buf + p, smap[n].ch_speed);
+                p += 1;
+            }
+
+            if (cmap[n].ch_proz != smap[n].ch_proz) {
+                buf[1] |= 128;
+                put_u8(buf + p, smap[n].ch_proz);
+                p += 1;
+            }
+
+            if (buf[1]) // we found a change (no change found can happen since it_status & ch_status are not transmitted all the time)
+            {
+                to_client(c, buf, p);
+                lastn = n;
+            }
+            mcpy(&cmap[n], &smap[n], sizeof(struct cmap));
+
+            n++; // done with this field
+            if (n >= TILEX * TILEY) {
+                break; // finished?
+            }
+        }
     }
+
+    /* what it is doing: attack target, walk target, misc action */
+    void target()
+    {
+        if (ch->attack_cn != cpl->attack_cn || ch->goto_x != cpl->goto_x || ch->goto_y != cpl->goto_y ||
+            ch->misc_action != cpl->misc_action || ch->misc_target1 != cpl->misc_target1 ||
+            ch->misc_target2 != cpl->misc_target2) {
+            buf[0] = SV_SETTARGET;
+            /* cpl keeps the 16-bit values sent (as the old chained casts did) */
+            put_u16(buf + 1, ch->attack_cn);
+            cpl->attack_cn = get_u16(buf + 1);
+            put_u16(buf + 3, ch->goto_x);
+            cpl->goto_x = get_u16(buf + 3);
+            put_u16(buf + 5, ch->goto_y);
+            cpl->goto_y = get_u16(buf + 5);
+            put_u16(buf + 7, ch->misc_action);
+            cpl->misc_action = get_u16(buf + 7);
+            put_u16(buf + 9, ch->misc_target1);
+            cpl->misc_target1 = get_u16(buf + 9);
+            put_u16(buf + 11, ch->misc_target2);
+            cpl->misc_target2 = get_u16(buf + 11);
+            to_client(c, buf, 13);
+        }
+    }
+};
+} // namespace
+
+// check for any changed values in player data and send them to the client
+void ViewSync::send_changes(Connection &c)
+{
+    Delta d(c);
+
+    if (d.ch.has(CF_UPDATE) || (c.usnr & 15) == (globals()->ticker & 15)) {
+        d.name_and_mode();
+        d.attributes_and_skills();
+        d.inventory();
+        d.worn_items();
+        d.spells();
+        d.hand();
+    }
+    d.pools();
+    d.direction();
+    d.points();
+    d.gold_armor_weapon();
+    d.load();
+    d.scroll_map();
+    d.lights();
+    d.changed_tiles();
+    d.target();
 }
 
 static void inline empty_field(struct cmap *smap, int n)

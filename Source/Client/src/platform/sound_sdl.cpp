@@ -1,5 +1,5 @@
 /*
- * Sound effects through SDL3 audio (see sound.h).
+ * Sound effects through SDL3 audio: SdlSound (see sound.h).
  *
  * Same model as the original DirectSound code (v2-legacy tag): channel 0 is
  * reserved for background music (only when client().settings.domusic is set, which the
@@ -27,20 +27,35 @@
 #define NCHAN  10
 #define NCACHE 64
 
-static SDL_AudioDeviceID dev = 0;
-static SDL_AudioSpec dev_spec; /* what the channels are converted to */
-static SDL_AudioStream *chan[NCHAN];
+namespace {
 
-static struct {
-    char name[64];
-    float *data; /* interleaved stereo */
-    int frames;
-} cache[NCACHE];
+class SdlSound final : public Sound {
+  public:
+    int init(void) override;
+    int play(const char *file, int vol, int pan) override;
 
-static int ncache = 0;
+  private:
+    SDL_AudioDeviceID dev = 0;
+    SDL_AudioSpec dev_spec = {}; /* what the channels are converted to */
+    SDL_AudioStream *chan[NCHAN] = {};
+
+    struct {
+        char name[64];
+        float *data; /* interleaved stereo */
+        int frames;
+    } cache[NCACHE] = {};
+
+    int ncache = 0;
+    int song = 0; /* the next of the three songs */
+
+    int load(const char *file);
+    void queue(int c, int s, int vol, int pan);
+    void music_more(void);
+    static void SDLCALL music_callback(void *self, SDL_AudioStream *stream, int additional, int total);
+};
 
 /* cache index of the decoded sound, -1 if it can't be read */
-static int load(const char *file)
+int SdlSound::load(const char *file)
 {
     SDL_AudioSpec spec, dst;
     Uint8 *raw = NULL, *conv = NULL;
@@ -80,7 +95,7 @@ static int load(const char *file)
 }
 
 /* queue sound s on channel c with DirectSound volume and pan */
-static void queue(int c, int s, int vol, int pan)
+void SdlSound::queue(int c, int s, int vol, int pan)
 {
     float gain, gl, gr, *buf;
     int i, frames = cache[s].frames;
@@ -116,16 +131,11 @@ static void queue(int c, int s, int vol, int pan)
 }
 
 /* channel 0: the three songs in turn, as the original sounder() did */
-static void SDLCALL music_more(void *userdata, SDL_AudioStream *stream, int additional, int total)
+void SdlSound::music_more(void)
 {
-    static const char *songs[3] = {"sfx/s2.wav", "sfx/intro.wav", "sfx/mission.wav"};
-    static int song = 0;
+    static const char *const songs[3] = {"sfx/s2.wav", "sfx/intro.wav", "sfx/mission.wav"};
     int s;
 
-    (void)userdata;
-    (void)stream;
-    (void)additional;
-    (void)total;
     if (!client().settings.domusic || SDL_GetAudioStreamQueued(chan[0]) > 0) {
         return;
     }
@@ -136,7 +146,15 @@ static void SDLCALL music_more(void *userdata, SDL_AudioStream *stream, int addi
     }
 }
 
-int init_sound(void)
+void SDLCALL SdlSound::music_callback(void *self, SDL_AudioStream *stream, int additional, int total)
+{
+    (void)stream;
+    (void)additional;
+    (void)total;
+    static_cast<SdlSound *>(self)->music_more();
+}
+
+int SdlSound::init(void)
 {
     SDL_AudioSpec spec;
     int n;
@@ -168,11 +186,11 @@ int init_sound(void)
             return -1;
         }
     }
-    SDL_SetAudioStreamGetCallback(chan[0], music_more, NULL);
+    SDL_SetAudioStreamGetCallback(chan[0], music_callback, this);
     return 0;
 }
 
-int play_sound(const char *file, int vol, int pan)
+int SdlSound::play(const char *file, int vol, int pan)
 {
     int n, s;
 
@@ -195,4 +213,11 @@ int play_sound(const char *file, int vol, int pan)
     }
     queue(n, s, vol, pan);
     return n;
+}
+
+} // namespace
+
+std::unique_ptr<Sound> make_sdl_sound(void)
+{
+    return std::make_unique<SdlSound>();
 }

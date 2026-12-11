@@ -1,6 +1,7 @@
 #include "core/compat.h"
 #include "platform/system.h"
 #include "app/app.h"
+#include "platform/sound.h"
 #include <stdio.h>
 #include <fcntl.h>
 #include <stdlib.h>
@@ -854,7 +855,7 @@ void sv_playsound(unsigned char *buf)
     //  xlog(1,"sample=%d, pan=%d, vol=%d",nr,pan,vol);
 
     sprintf(name, "sfx/%d.wav", nr);
-    play_sound(name, vol, -pan); // add flag to reverse channels!!
+    app().sound->play(name, vol, -pan); // add flag to reverse channels!!
 }
 
 void sv_exit(unsigned char *buf)

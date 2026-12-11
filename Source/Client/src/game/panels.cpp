@@ -1,4 +1,6 @@
 #include "core/compat.h"
+#include "app/app.h"
+#include "platform/sound.h"
 #include <stdio.h>
 #include <string.h>
 #include "core/common.h"
@@ -176,7 +178,7 @@ int autowalk_mouse(int x, int y, int state)
             walk_hover = n;
             if (state == MS_LB_UP) {
                 client().input.xmove = walk_dir[n];
-                play_sound("sfx/click.wav", -1000, 0); /* as the other buttons */
+                app().sound->play("sfx/click.wav", -1000, 0); /* as the other buttons */
             }
         }
     }

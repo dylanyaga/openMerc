@@ -23,6 +23,7 @@
 #include "platform/keys.h"
 #include "platform/socket.h"
 #include "platform/system.h"
+#include "platform/sound.h"
 #include "app/app.h"
 #include "core/common.h" /* MNAME */
 #include "core/client.h" /* MS_* mouse states, VERSION */
@@ -925,9 +926,11 @@ int main(int argc, char *argv[])
     /* the OS services the game uses through app() */
     std::unique_ptr<Socket> socket = make_os_socket();
     std::unique_ptr<System> system = make_os_system();
+    std::unique_ptr<Sound> sound = make_sdl_sound();
 
     app().socket = socket.get();
     app().system = system.get();
+    app().sound = sound.get();
     ret = game_main(cmdline);
     SDL_Quit();
     return ret;

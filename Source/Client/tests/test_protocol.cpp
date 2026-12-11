@@ -39,10 +39,6 @@ void plat_message(const char *, const char *, int)
 {}
 void plat_sleep(int)
 {}
-int play_sound(const char *, int, int)
-{
-    return 0;
-}
 void render_deinit(void)
 {}
 void setup_close(void)

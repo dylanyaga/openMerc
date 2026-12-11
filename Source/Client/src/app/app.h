@@ -11,6 +11,7 @@
    overridden by -h/-p (parse_cmd) */
 class Socket;
 class System;
+class Sound;
 
 struct ServerAddress {
     char host[84];
@@ -27,6 +28,7 @@ class App {
        main) or by a test double before game_main */
     Socket *socket = nullptr;
     System *system = nullptr;
+    Sound *sound = nullptr;
 
     int quit = 0;         /* leave the program (setup's Quit, the frame loop's end) */
     int init_done = 0;    /* engine() has set up: the mouse may act on the game */

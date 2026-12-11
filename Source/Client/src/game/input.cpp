@@ -11,6 +11,7 @@
 #include "game/panels.h"
 #include "app/client_root.h"
 #include "app/app.h"
+#include "platform/sound.h"
 
 void render_invalidate_alpha(void);
 
@@ -1266,7 +1267,7 @@ void cmd(int cmd, int x, int y)
 {
     unsigned char buf[16] = {0};
 
-    play_sound("sfx/click.wav", -1000, 0);
+    app().sound->play("sfx/click.wav", -1000, 0);
 
     buf[0] = (char)cmd;
     put_u16(buf + 1, (short)x);
@@ -1288,7 +1289,7 @@ void cmd3(int cmd, int x, int y, int z)
 {
     unsigned char buf[16] = {0};
 
-    play_sound("sfx/click.wav", -1000, 0);
+    app().sound->play("sfx/click.wav", -1000, 0);
 
     buf[0] = (char)cmd;
     put_u32(buf + 1, x);
@@ -1301,7 +1302,7 @@ void cmd1(int cmd, int x)
 {
     unsigned char buf[16] = {0};
 
-    play_sound("sfx/click.wav", -1000, 0);
+    app().sound->play("sfx/click.wav", -1000, 0);
 
     buf[0] = (char)cmd;
     put_u32(buf + 1, x);

@@ -14,6 +14,7 @@
 #include "game/panels.h"
 #include "app/client_root.h"
 #include "app/app.h"
+#include "platform/sound.h"
 
 // from render.cpp
 int copysprite(int nr, int effect, int x, int y, int xoff, int yoff);
@@ -1348,7 +1349,7 @@ int log_scroll_mouse(int x, int y, int state)
             client().chat.logstart = top - min(top, max(0, (y - 42) * top / max(1, h - 84 - 11)));
         }
         client().chat.logtimer = TICKS * 30;
-        play_sound("sfx/click.wav", -1000, 0);
+        app().sound->play("sfx/click.wav", -1000, 0);
     }
     return 1;
 }

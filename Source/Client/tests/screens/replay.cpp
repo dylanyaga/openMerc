@@ -66,6 +66,7 @@
 #include "gfx/render.h"
 #include "platform/platform.h"
 #include "platform/socket.h"
+#include "platform/sound.h"
 #include "game/layout.h"
 #include "app/client_root.h"
 #include "app/app.h"
@@ -188,18 +189,31 @@ static FILE *events_fp;
 static char frame_label[16] = "-1";
 static int last_cursor = -1;
 
-/* the sound and cursor calls are wrapped at link time (-Wl,--wrap=...): the
-   client's own code is untouched, the real functions still run */
-extern "C" int __real_play_sound(const char *file, int vol, int pan);
-extern "C" void __real_plat_set_cursor(int n);
-
-extern "C" int __wrap_play_sound(const char *file, int vol, int pan)
-{
-    if (events_fp) {
-        fprintf(events_fp, "%s sound %s %d %d\n", frame_label, file, vol, pan);
+/* the sound the client plays is an event; the real SdlSound still plays it
+   (installed over it by game_main) */
+class ReplaySound final : public Sound {
+  public:
+    explicit ReplaySound(Sound *real) : real(real)
+    {}
+    int init(void) override
+    {
+        return real->init();
     }
-    return __real_play_sound(file, vol, pan);
-}
+    int play(const char *file, int vol, int pan) override
+    {
+        if (events_fp) {
+            fprintf(events_fp, "%s sound %s %d %d\n", frame_label, file, vol, pan);
+        }
+        return real->play(file, vol, pan);
+    }
+
+  private:
+    Sound *real;
+};
+
+/* the cursor calls are wrapped at link time (-Wl,--wrap=...): the client's
+   own code is untouched, the real functions still run */
+extern "C" void __real_plat_set_cursor(int n);
 
 extern "C" void __wrap_plat_set_cursor(int n)
 {
@@ -670,9 +684,11 @@ int game_main(char *cmdline)
     FILE *fp;
 
     ReplaySocket socket;
+    ReplaySound sound(app().sound);
 
     (void)cmdline;
     app().socket = &socket;
+    app().sound = &sound;
     if (!getenv("XDG_DATA_HOME") || !*getenv("XDG_DATA_HOME")) {
         /* the client keeps its machine ID in the user's data folder (and a packet can change it) */
         fprintf(stderr, "replay: set XDG_DATA_HOME to a scratch folder (check.sh does)\n");

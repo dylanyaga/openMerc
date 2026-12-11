@@ -381,7 +381,7 @@ $(SCREENS_DIR)/main.o: src/app/main.cpp $(HEADERS)
 	$(CXX) $(CFLAGS) -Dgame_main=client_game_main -c -o $@ $<
 
 $(SCREENS_DIR)/replay: tests/screens/replay.cpp $(SCREENS_DIR)/main.o $(SCREENS_OBJS) $(LIBPNG) $(LIBZ)
-	$(CXX) $(CFLAGS) $(LDFLAGS) -Wl,--wrap=play_sound,--wrap=plat_set_cursor,--wrap=plat_pump_events,--wrap=plat_present,--wrap=plat_key_down,--wrap=plat_sleep,--wrap=plat_ticks_ms,--wrap=plat_thread_start,--wrap=plat_file_dialog,--wrap=plat_open_url -o $@ tests/screens/replay.cpp $(SCREENS_DIR)/main.o $(SCREENS_OBJS) $(LIBPNG) $(LIBZ) $(LIBS)
+	$(CXX) $(CFLAGS) $(LDFLAGS) -Wl,--wrap=plat_set_cursor,--wrap=plat_pump_events,--wrap=plat_present,--wrap=plat_key_down,--wrap=plat_sleep,--wrap=plat_ticks_ms,--wrap=plat_thread_start,--wrap=plat_file_dialog,--wrap=plat_open_url -o $@ tests/screens/replay.cpp $(SCREENS_DIR)/main.o $(SCREENS_OBJS) $(LIBPNG) $(LIBZ) $(LIBS)
 else
 check-screens record-screens:
 	$(MAKE) PLATFORM=linux $@

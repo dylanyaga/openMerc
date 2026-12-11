@@ -620,7 +620,7 @@ int game_main(char *cmdline)
     app().game_started = 1;
     apply_layout();
 
-    init_sound();
+    app().sound->init();
 
     /* reported to the server once logged in, as before */
     sprintf(buf, "|R=%04X, G=%04X, B=%04X, RGBM=%d", RED, GREEN, BLUE, RGBM);

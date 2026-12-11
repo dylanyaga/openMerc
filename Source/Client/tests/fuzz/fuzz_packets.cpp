@@ -31,6 +31,7 @@
 #include "app/app.h"
 #include "platform/socket.h"
 #include "platform/system.h"
+#include "platform/sound.h"
 
 extern char path[];
 
@@ -127,6 +128,8 @@ extern "C" int LLVMFuzzerInitialize(int *argc, char ***argv)
     snprintf(path, 256, "%s/", game ? game : MERC_CLIENT_DIR "/build/linux");
     app().socket = &fuzz_socket;
     app().system = &fuzz_system;
+    static std::unique_ptr<Sound> sound = make_sdl_sound(); /* never initialised: plays nothing */
+    app().sound = sound.get();
 
     plat_window_create();
     client().settings.load();

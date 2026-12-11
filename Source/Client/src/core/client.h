@@ -3,7 +3,7 @@
 
 #include "Common/sizes.h"
 #include "Common/skill_table.h"
-#include "platform/sound.h" /* play_sound */
+#include "platform/sound.h" /* Sound (app().sound) */
 
 #define VERSION 0x020E06
 

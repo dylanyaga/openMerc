@@ -1,4 +1,6 @@
 #include "core/compat.h"
+#include "platform/system.h"
+#include "app/app.h"
 #include <stdio.h>
 #include <fcntl.h>
 #include <stdlib.h>
@@ -575,7 +577,7 @@ int game_main(char *cmdline)
     }
 
     /* one client at a time, except when playing on a local server */
-    tmp = plat_instance_check();
+    tmp = app().system->instance_check();
     if (tmp < 0 || (tmp == 1 && strcmp(app().server.host, "127.0.0.1"))) {
         plat_message("Error", "Another instance of " MNAME " is already running.", 1);
         return 0;
@@ -600,7 +602,7 @@ int game_main(char *cmdline)
                 -tmp, DDERR, VERSION >> 16, (VERSION >> 8) & 255, VERSION & 255, MAXX, MAXY, RED, GREEN, BLUE, RGBM,
                 MAXCACHE);
         plat_message("Display init failed.", buf, 1);
-        exit(1);
+        app().system->exit(1);
     }
 
     init_xalloc();
@@ -610,7 +612,7 @@ int game_main(char *cmdline)
 
     options();
     if (app().quit) {
-        exit(0);
+        app().system->exit(0);
     }
 
     /* setup screen in a window, the game fullscreen (Alt+Enter toggles) */
@@ -629,7 +631,7 @@ int game_main(char *cmdline)
         say(buf);
     }
 
-    plat_system_info(say);
+    app().system->system_info(say);
 
     engine();
 

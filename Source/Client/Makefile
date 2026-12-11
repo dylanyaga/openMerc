@@ -390,8 +390,7 @@ endif
 # ---------------------------------------------------------------- fuzzing
 # make fuzz: libFuzzer over what the server sends (tests/fuzz/fuzz_packets.cpp):
 # the client built with clang, ASan + UBSan into build/obj/fuzz (never into
-# build/linux), exit() turned into a jump back to the harness (FUZZ_EXIT in
-# compat.h), platform_sdl's
+# build/linux), its FuzzSystem's exit a jump back to the harness, platform_sdl's
 # main() renamed (libFuzzer has its own); the graphics come from build/linux.
 # Runs FUZZ_TIME seconds on FUZZ_JOBS processes; seeds from the ticks of
 # FUZZ_CAPTURE (default the screen replay's session); the corpus grows in
@@ -401,7 +400,7 @@ endif
 # under load was caught by the hang alarm mid-report and deadlocked).
 FUZZ_DIR      = build/obj/fuzz
 FUZZ_SAN      = -fsanitize=address,undefined -fno-omit-frame-pointer
-FUZZ_OBJS     = $(filter-out $(BUILD)/platform/sys_posix.o,$(OBJS))
+FUZZ_OBJS     = $(OBJS)
 FUZZ_TIME    ?= 600
 FUZZ_JOBS    ?= 8
 FUZZ_CAPTURE ?= tests/screens/capture.bin
@@ -409,7 +408,7 @@ FUZZ_CAPTURE ?= tests/screens/capture.bin
 ifeq ($(PLATFORM),linux)
 fuzz-bin: package
 	$(MAKE) $(FUZZ_DIR)/fuzz_packets BUILD=$(FUZZ_DIR) PKG=$(FUZZ_DIR)/pkg CC=clang CXX=clang++ FUZZ_BUILD=1 \
-		EXTRA_CFLAGS="-fsanitize=fuzzer-no-link $(FUZZ_SAN) -DFUZZ_EXIT"
+		EXTRA_CFLAGS="-fsanitize=fuzzer-no-link $(FUZZ_SAN)"
 ifdef FUZZ_BUILD
 $(BUILD)/platform/platform_sdl.o: CFLAGS += -Dmain=client_sdl_main
 endif

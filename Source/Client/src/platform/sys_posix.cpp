@@ -1,5 +1,5 @@
 /*
- * System services for POSIX systems (see platform.h): the single-instance
+ * System services for POSIX systems (see platform/system.h): the single-instance
  * check, the machine ID and the system details reported to the server.
  */
 #include "core/compat.h"
@@ -8,13 +8,25 @@
 #include <pwd.h>
 #include <sys/file.h>
 #include <SDL3/SDL.h>
-#include "platform/platform.h"
+#include "platform/system.h"
+
+namespace {
+
+class PosixSystem final : public System {
+  public:
+    int instance_check(void) override;
+    void system_info(void (*say_line)(char *line)) override;
+    void load_unique(unsigned int *u1, unsigned int *u2) override;
+    void save_unique(unsigned int u1, unsigned int u2) override;
+
+  private:
+    int lock_fd = -1; /* the instance lock, held until the program ends */
+};
 
 /* lock file in the user's runtime directory, held until the program ends
    (the Win32 build uses the named mutex "MOAB") */
-int plat_instance_check(void)
+int PosixSystem::instance_check(void)
 {
-    static int fd = -1;
     char file[512];
     const char *dir = getenv("XDG_RUNTIME_DIR");
 
@@ -24,18 +36,18 @@ int plat_instance_check(void)
         snprintf(file, sizeof(file), "/tmp/openmerc-%u.lock", (unsigned)getuid());
     }
 
-    fd = open(file, O_RDWR | O_CREAT, 0600);
-    if (fd < 0) {
+    lock_fd = open(file, O_RDWR | O_CREAT, 0600);
+    if (lock_fd < 0) {
         return -1;
     }
-    if (flock(fd, LOCK_EX | LOCK_NB)) {
+    if (flock(lock_fd, LOCK_EX | LOCK_NB)) {
         return errno == EWOULDBLOCK ? 1 : -1;
     }
     return 0;
 }
 
 /* the same "|key=value" lines the Win32 build sends, where they apply */
-void plat_system_info(void (*say_line)(char *line))
+void PosixSystem::system_info(void (*say_line)(char *line))
 {
     char buf[512], cdir[256], computer[256];
     const char *lang = getenv("LC_ALL");
@@ -65,7 +77,7 @@ void plat_system_info(void (*say_line)(char *line))
 
 /* machine ID: two hex numbers in <pref path>/machine_id
    (~/.local/share/openMerc/ on Linux) */
-static int unique_file(char *file, int len)
+int unique_file(char *file, int len)
 {
     char *dir = SDL_GetPrefPath(NULL, "openMerc");
 
@@ -77,7 +89,7 @@ static int unique_file(char *file, int len)
     return 0;
 }
 
-void plat_load_unique(unsigned int *u1, unsigned int *u2)
+void PosixSystem::load_unique(unsigned int *u1, unsigned int *u2)
 {
     char file[1024];
     unsigned int a, b;
@@ -93,7 +105,7 @@ void plat_load_unique(unsigned int *u1, unsigned int *u2)
     fclose(f);
 }
 
-void plat_save_unique(unsigned int u1, unsigned int u2)
+void PosixSystem::save_unique(unsigned int u1, unsigned int u2)
 {
     char file[1024];
     FILE *f;
@@ -103,4 +115,11 @@ void plat_save_unique(unsigned int u1, unsigned int u2)
     }
     fprintf(f, "%08X %08X\n", u1, u2);
     fclose(f);
+}
+
+} // namespace
+
+std::unique_ptr<System> make_os_system(void)
+{
+    return std::make_unique<PosixSystem>();
 }

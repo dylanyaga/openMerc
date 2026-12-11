@@ -10,6 +10,7 @@
    constructor in cmdline.cpp, the one file the Makefile passes it to),
    overridden by -h/-p (parse_cmd) */
 class Socket;
+class System;
 
 struct ServerAddress {
     char host[84];
@@ -25,6 +26,7 @@ class App {
     /* the OS services, installed by the program's entry (platform_sdl.cpp's
        main) or by a test double before game_main */
     Socket *socket = nullptr;
+    System *system = nullptr;
 
     int quit = 0;         /* leave the program (setup's Quit, the frame loop's end) */
     int init_done = 0;    /* engine() has set up: the mouse may act on the game */

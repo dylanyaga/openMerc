@@ -3,9 +3,9 @@
  * display, input and timing. The game draws each frame into an 800x600
  * RGB565 buffer in memory (render.cpp) and hands it to plat_present() once.
  *
- * Backend: platform_sdl.cpp (SDL3) on every platform, with sound_sdl.cpp, and
- * sys_win32.cpp on Windows or sys_posix.cpp on Linux for the system services.
- * The connection to the server is a Socket (socket.h).
+ * Backend: platform_sdl.cpp (SDL3) on every platform, with sound_sdl.cpp.
+ * The connection to the server is a Socket (socket.h), the per-OS services a
+ * System (system.h).
  *
  * Key codes are Windows virtual-key codes (VK_*) on every platform: the game
  * logic is written against them (e.g. 'p' == VK_F1), so other backends
@@ -72,17 +72,6 @@ int plat_confirm(const char *title, const char *text);
 
 /* run fn(arg) on a new thread; 0 = ok */
 int plat_thread_start(void (*fn)(void *), void *arg, int stack_size);
-
-/* 0 = first client instance, 1 = another one is running, -1 = error */
-int plat_instance_check(void);
-
-/* report system details to the server, one "|key=value" line per call
-   of say_line (the server logs these exactly as the original sent them) */
-void plat_system_info(void (*say_line)(char *line));
-
-/* per-machine ID the server uses to recognise a computer (0/0 = none yet) */
-void plat_load_unique(unsigned int *u1, unsigned int *u2);
-void plat_save_unique(unsigned int u1, unsigned int u2);
 
 /* open a web page in the user's browser */
 void plat_open_url(const char *url);

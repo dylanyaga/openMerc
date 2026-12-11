@@ -99,12 +99,4 @@ static inline long filelength(int handle)
 
 #endif /* !_WIN32 */
 
-#ifdef FUZZ_EXIT
-/* the fuzz build (make fuzz-bin): exit() jumps back to the harness
-   (tests/fuzz/fuzz_packets.cpp). Defined here, after the C++ library's
-   headers, which have their own std::exit; compat.h comes first everywhere */
-[[noreturn]] void fuzz_exit(int status);
-#define exit fuzz_exit
-#endif
-
 #endif

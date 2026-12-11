@@ -1,5 +1,5 @@
 /*
- * System services for Windows (see platform.h): the single-instance check,
+ * System services for Windows (see platform/system.h): the single-instance check,
  * the machine ID and the system details reported to the server. Moved
  * unchanged from the old Win32 backend, so Windows players keep their
  * machine ID and the server log looks as before.
@@ -7,9 +7,19 @@
 #include "core/compat.h"
 #include <stdio.h>
 #include <windows.h>
-#include "platform/platform.h"
+#include "platform/system.h"
 
-int plat_instance_check(void)
+namespace {
+
+class Win32System final : public System {
+  public:
+    int instance_check(void) override;
+    void system_info(void (*say_line)(char *line)) override;
+    void load_unique(unsigned int *u1, unsigned int *u2) override;
+    void save_unique(unsigned int u1, unsigned int u2) override;
+};
+
+int Win32System::instance_check(void)
 {
     HANDLE mutex = CreateMutex(NULL, 0, "MOAB");
 
@@ -19,7 +29,7 @@ int plat_instance_check(void)
     return GetLastError() == ERROR_ALREADY_EXISTS ? 1 : 0;
 }
 
-void plat_system_info(void (*say_line)(char *line))
+void Win32System::system_info(void (*say_line)(char *line))
 {
     char buf[512];
     DWORD size = 80;
@@ -51,7 +61,7 @@ void plat_system_info(void (*say_line)(char *line))
    kept so existing players keep their ID */
 #define UNIQUE_KEY "Software\\Microsoft\\Notepad"
 
-void plat_load_unique(unsigned int *u1, unsigned int *u2)
+void Win32System::load_unique(unsigned int *u1, unsigned int *u2)
 {
     HKEY hk;
     DWORD size = 4, type;
@@ -65,7 +75,7 @@ void plat_load_unique(unsigned int *u1, unsigned int *u2)
     RegCloseKey(hk);
 }
 
-void plat_save_unique(unsigned int u1, unsigned int u2)
+void Win32System::save_unique(unsigned int u1, unsigned int u2)
 {
     HKEY hk;
 
@@ -75,4 +85,11 @@ void plat_save_unique(unsigned int u1, unsigned int u2)
     RegSetValueEx(hk, "fStyle1", 0, REG_DWORD, (const BYTE *)&u1, 4);
     RegSetValueEx(hk, "fStyle2", 0, REG_DWORD, (const BYTE *)&u2, 4);
     RegCloseKey(hk);
+}
+
+} // namespace
+
+std::unique_ptr<System> make_os_system(void)
+{
+    return std::make_unique<Win32System>();
 }

@@ -9,13 +9,12 @@
  * packet by packet (sv_cmd) and runs engine_tick(), and eng_display() draws
  * the result.
  *
- * The fuzz build compiles the client with -DFUZZ_EXIT (compat.h turns exit
- * into fuzz_exit): an unknown packet byte makes tick_do() exit the program
- * (a legitimate end, not a memory error), and fuzz_exit() jumps back here
- * instead. platform_sdl.cpp's main() is renamed (-Dmain=client_sdl_main): libFuzzer brings its own.
- * The socket (FuzzSocket), the machine ID and the system info are stubbed below,
- * so nothing is sent and ~/.local/share/openMerc/machine_id is never
- * touched.
+ * An unknown packet byte makes tick_do() end the program through
+ * app().system->exit (a legitimate end, not a memory error); FuzzSystem's
+ * exit jumps back here instead. platform_sdl.cpp's main() is renamed (-Dmain=client_sdl_main): libFuzzer brings its own.
+ * The socket (FuzzSocket) and the system services (FuzzSystem: the machine
+ * ID, the system info) are stubbed below, so nothing is sent and
+ * ~/.local/share/openMerc/machine_id is never touched.
  */
 #include "core/compat.h"
 #include <setjmp.h>
@@ -31,6 +30,7 @@
 #include "app/client_root.h"
 #include "app/app.h"
 #include "platform/socket.h"
+#include "platform/system.h"
 
 extern char path[];
 
@@ -42,14 +42,7 @@ void eng_display(int init);
 static jmp_buf back;
 static int exits;
 
-void fuzz_exit(int status)
-{
-    (void)status;
-    exits++;
-    longjmp(back, 1);
-}
-
-/* ---- the connection (platform/socket.h), the machine ID, the system info (platform.h) ---- */
+/* ---- the connection (platform/socket.h) and the system services (platform/system.h) ---- */
 
 /* nothing is sent, nothing arrives */
 class FuzzSocket final : public Socket {
@@ -99,23 +92,29 @@ class FuzzSocket final : public Socket {
 
 static FuzzSocket fuzz_socket;
 
-int plat_instance_check(void)
-{
-    return 0;
-}
-void plat_system_info(void (*say_line)(char *line))
-{
-    (void)say_line;
-}
-void plat_load_unique(unsigned int *u1, unsigned int *u2)
-{
-    *u1 = *u2 = 0;
-}
-void plat_save_unique(unsigned int u1, unsigned int u2)
-{
-    (void)u1;
-    (void)u2;
-}
+/* no instance lock, no machine ID, nothing reported; exit jumps back */
+class FuzzSystem final : public System {
+  public:
+    int instance_check(void) override
+    {
+        return 0;
+    }
+    void system_info(void (*)(char *)) override
+    {}
+    void load_unique(unsigned int *u1, unsigned int *u2) override
+    {
+        *u1 = *u2 = 0;
+    }
+    void save_unique(unsigned int, unsigned int) override
+    {}
+    [[noreturn]] void exit(int) override
+    {
+        exits++;
+        longjmp(back, 1);
+    }
+};
+
+static FuzzSystem fuzz_system;
 
 extern "C" int LLVMFuzzerInitialize(int *argc, char ***argv)
 {
@@ -127,6 +126,7 @@ extern "C" int LLVMFuzzerInitialize(int *argc, char ***argv)
     setenv("SDL_AUDIODRIVER", "dummy", 1);
     snprintf(path, 256, "%s/", game ? game : MERC_CLIENT_DIR "/build/linux");
     app().socket = &fuzz_socket;
+    app().system = &fuzz_system;
 
     plat_window_create();
     client().settings.load();

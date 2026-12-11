@@ -1,4 +1,6 @@
 #include "core/compat.h"
+#include "platform/system.h"
+#include "app/app.h"
 #include <stdio.h>
 #include <fcntl.h>
 #include <stdlib.h>
@@ -76,7 +78,7 @@ void so_error(const char *err)
         plat_message("Irregular Exit", buf, 1);
     }
 
-    exit(0);
+    app().system->exit(0);
 }
 
 int so_login(unsigned char *buf)
@@ -1221,7 +1223,7 @@ int tick_do(void)
         if (ret == -1) {
             xlog(1, "Warning: syntax error in server data");
             DEBUG("Warning: syntax error in server data");
-            exit(1);
+            app().system->exit(1);
         }
         idx += ret;
     }
@@ -1240,10 +1242,10 @@ int tick_do(void)
 
 static void save_unique(void)
 {
-    plat_save_unique(client().net.unique1, client().net.unique2);
+    app().system->save_unique(client().net.unique1, client().net.unique2);
 }
 
 static void load_unique(void)
 {
-    plat_load_unique((unsigned int *)&client().net.unique1, (unsigned int *)&client().net.unique2);
+    app().system->load_unique((unsigned int *)&client().net.unique1, (unsigned int *)&client().net.unique2);
 }

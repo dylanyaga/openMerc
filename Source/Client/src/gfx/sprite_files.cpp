@@ -1,4 +1,6 @@
 #include "core/compat.h"
+#include "platform/system.h"
+#include "app/app.h"
 #include <string.h>
 #include "platform/platform.h"
 #include "Common/packet.h"
@@ -39,7 +41,7 @@ void conv_init(void)
         render_deinit();
         client().settings.save();
         plat_message("Error", "Graphics file gx00.idx not found!", 1);
-        exit(1);
+        app().system->exit(1);
     }
 
     len = filelength(hidx);
@@ -48,19 +50,19 @@ void conv_init(void)
         render_deinit();
         client().settings.save();
         plat_message("Error", "Error allocating menory!", 1);
-        exit(1);
+        app().system->exit(1);
     }
     if ((size_t)len < sizeof(struct gfx) * 40000) { /* as C compared: a failed filelength (-1) is not small */
         render_deinit();
         client().settings.save();
         plat_message("Error", "Graphics file gx00.idx corrupt!", 1);
-        exit(1);
+        app().system->exit(1);
     }
     if (!read_all(hidx, gfx, len)) {
         render_deinit();
         client().settings.save();
         plat_message("Error", "Graphics file gx00.idx could not be read!", 1);
-        exit(1);
+        app().system->exit(1);
     }
     close(hidx);
 
@@ -72,7 +74,7 @@ void conv_init(void)
         render_deinit();
         client().settings.save();
         plat_message("Error", "Graphics file gx00.dat not found!", 1);
-        exit(1);
+        app().system->exit(1);
     }
 }
 
@@ -90,7 +92,7 @@ void *conv_load(int nr, int *xs, int *ys)
         render_deinit();
         client().settings.save();
         plat_message("Error", "Graphics file gx00.idx is corrupt!", 1);
-        exit(1);
+        app().system->exit(1);
     }
 
     len = gfx[nr].xs * gfx[nr].ys * 2;
@@ -99,7 +101,7 @@ void *conv_load(int nr, int *xs, int *ys)
         render_deinit();
         client().settings.save();
         plat_message("Error", "Error allocating memory!", 1);
-        exit(1);
+        app().system->exit(1);
     }
 
     lseek(hdat, gfx[nr].off, SEEK_SET);
@@ -107,7 +109,7 @@ void *conv_load(int nr, int *xs, int *ys)
         render_deinit();
         client().settings.save();
         plat_message("Error", "Graphics file gx00.dat is corrupt!", 1);
-        exit(1);
+        app().system->exit(1);
     }
 
     *xs = gfx[nr].xs;
@@ -154,7 +156,7 @@ int init_pnglib(void)
         render_deinit();
         client().settings.save();
         plat_message("Error", "Graphics file pnglib.idx not found!", 1);
-        exit(1);
+        app().system->exit(1);
     }
 
     for (n = 0; n < MAXSPRITE; n++) {
@@ -166,7 +168,7 @@ int init_pnglib(void)
 	   render_deinit();
 	   client().settings.save();
 	   plat_message("Error", "Graphics file pnglib.idx corrupt!", 1);
-	   exit(1);
+	   app().system->exit(1);
 	   }*/
     sprintf(file, "%spnglib.dat", path);
     fpng = fopen(file, "rb");
@@ -174,7 +176,7 @@ int init_pnglib(void)
         render_deinit();
         client().settings.save();
         plat_message("Error", "Graphics file pnglib.dat not found!", 1);
-        exit(1);
+        app().system->exit(1);
     }
 
     return 1;

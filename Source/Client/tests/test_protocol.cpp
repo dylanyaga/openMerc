@@ -18,6 +18,7 @@
 #include "Common/packet.h"
 #include "platform/platform.h"
 #include "platform/socket.h"
+#include "platform/system.h"
 #include "app/app.h"
 #include "app/client_root.h"
 
@@ -65,12 +66,6 @@ void xlog(char, const char *format, ...)
 {
     last_xlog_format = format;
 }
-void plat_load_unique(unsigned int *u1, unsigned int *u2)
-{
-    *u1 = *u2 = 0;
-}
-void plat_save_unique(unsigned int, unsigned int)
-{}
 namespace {
 
 /* the current folder is a fresh temporary one while it lives (SV_NEWPLAYER
@@ -154,6 +149,30 @@ struct TestSocket final : Socket {
     {
         return 0;
     }
+};
+
+/* the system services while it lives: no machine ID yet, nothing saved */
+struct TestSystem final : System {
+    TestSystem()
+    {
+        app().system = this;
+    }
+    ~TestSystem() override
+    {
+        app().system = nullptr;
+    }
+    int instance_check(void) override
+    {
+        return 0;
+    }
+    void system_info(void (*)(char *)) override
+    {}
+    void load_unique(unsigned int *u1, unsigned int *u2) override
+    {
+        *u1 = *u2 = 0;
+    }
+    void save_unique(unsigned int, unsigned int) override
+    {}
 };
 
 } // namespace
@@ -311,6 +330,7 @@ TEST_CASE("protocol: login, SV_CHALLENGE is answered with the client's version, 
     Packet p(SV_CHALLENGE);
     put_u32(p.b + 1, 0x12345678);
     TestSocket net;
+    TestSystem sys;
     client().login.race_template = 4;
     CHECK(so_login(p.b) == 0);
     REQUIRE(net.sent_count == 2);
@@ -319,7 +339,7 @@ TEST_CASE("protocol: login, SV_CHALLENGE is answered with the client's version, 
     CHECK(get_u32(net.sent[0] + 5) == VERSION);
     CHECK(get_u32(net.sent[0] + 9) == 4);
     CHECK(net.sent[1][0] == CL_CMD_UNIQUE);
-    CHECK(get_u32(net.sent[1] + 1) == 0); /* plat_load_unique's stub: no machine ID yet */
+    CHECK(get_u32(net.sent[1] + 1) == 0); /* TestSystem: no machine ID yet */
 }
 
 TEST_CASE("protocol: login, SV_NEWPLAYER and SV_LOGIN_OK end the login")

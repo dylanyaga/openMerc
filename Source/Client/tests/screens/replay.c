@@ -43,6 +43,11 @@
  *                   real handlers before the frame it names (see input.txt)
  *   REPLAY_SIZE     optional WxH: the modern layout on a canvas of that size
  *                   (default: the classic 800x600 interface)
+ *   REPLAY_STOP     optional: stop with exit status 3 at the first line that
+ *                   differs from the references REPLAY_REF_OUT,
+ *                   REPLAY_REF_EVENTS and REPLAY_REF_SETUP (checked after
+ *                   every frame; a mutation run's early stop: check.sh still
+ *                   compares the whole files)
  *   REPLAY_FRAMES   optional folder: every REPLAY_EVERY'th frame (default
  *                   50) is also written there as frame-<n>.ppm, to look at;
  *   REPLAY_PICK     or just these frames: "265,273,300"
@@ -118,6 +123,65 @@ static int load_capture(const char *file, int slot)
     }
     fclose(fp);
     return 0;
+}
+
+/* ---- the early stop (REPLAY_STOP): every output against its reference ---- */
+
+struct watch {
+    FILE *out;  /* what the replay writes */
+    FILE *back; /* the same file, read back */
+    FILE *ref;  /* the reference */
+};
+static struct watch watches[3];
+
+/* out was opened from path; ref_env names its reference */
+static void watch_open(int k, FILE *out, const char *path, const char *ref_env)
+{
+    const char *ref = getenv(ref_env);
+
+    if (!getenv("REPLAY_STOP") || !out) {
+        return;
+    }
+    if (!ref || !(watches[k].ref = fopen(ref, "rb")) || !(watches[k].back = fopen(path, "rb"))) {
+        fprintf(stderr, "replay: REPLAY_STOP needs %s and a readable %s\n", ref_env, path);
+        exit(2);
+    }
+    watches[k].out = out;
+}
+
+/* the bytes written since the last call must equal the reference's next ones */
+static void watch_check(const char *where)
+{
+    int k, a, b;
+
+    for (k = 0; k < 3; k++) {
+        if (!watches[k].out) {
+            continue;
+        }
+        fflush(watches[k].out);
+        clearerr(watches[k].back);
+        while ((a = fgetc(watches[k].back)) != EOF) {
+            if ((b = fgetc(watches[k].ref)) != a) {
+                fprintf(stderr, "replay: differs from the reference at frame %s (REPLAY_STOP)\n", where);
+                exit(3);
+            }
+        }
+    }
+}
+
+/* the file is about to be closed */
+static void watch_close(FILE *out)
+{
+    int k;
+
+    for (k = 0; k < 3; k++) {
+        if (watches[k].out == out) {
+            watch_check("end");
+            fclose(watches[k].back);
+            fclose(watches[k].ref);
+            watches[k].out = NULL;
+        }
+    }
 }
 
 /* ---- what the client does besides drawing (REPLAY_EVENTS) ---- */
@@ -234,6 +298,7 @@ void __wrap_plat_present(const uint16_t *fb, int w, int h)
     if (getenv("REPLAY_FRAMES") && getenv("REPLAY_SETUP_PICK") && picked(getenv("REPLAY_SETUP_PICK"), setup_frame)) {
         write_ppm(getenv("REPLAY_FRAMES"), 10000 + setup_frame, fb);
     }
+    watch_check(frame_label);
     if (++setup_frame > 3000) {
         fprintf(stderr, "replay: the setup screen never finished (the input script must end with Start)\n");
         exit(1);
@@ -636,6 +701,7 @@ int game_main(char *cmdline)
         perror(getenv("REPLAY_EVENTS"));
         return 1;
     }
+    watch_open(1, events_fp, getenv("REPLAY_EVENTS"), "REPLAY_REF_EVENTS");
     if (getenv("REPLAY_SETUP_INPUT")) {
         /* the real setup screen, then (its Start) the login */
         if (!(setup_script.fp = fopen(getenv("REPLAY_SETUP_INPUT"), "r")) ||
@@ -643,11 +709,13 @@ int game_main(char *cmdline)
             perror(getenv("REPLAY_SETUP_INPUT"));
             return 1;
         }
+        watch_open(2, setup_fp, getenv("REPLAY_SETUP"), "REPLAY_REF_SETUP");
         in_setup = 1;
         snprintf(frame_label, sizeof(frame_label), "s0");
         options();
         in_setup = 0;
         if (setup_fp) {
+            watch_close(setup_fp);
             fclose(setup_fp);
         }
         if (quit || so_status != 1) {
@@ -683,6 +751,7 @@ int game_main(char *cmdline)
             perror(getenv("REPLAY_EVENTS"));
             return 1;
         }
+        watch_open(1, events_fp, getenv("REPLAY_EVENTS"), "REPLAY_REF_EVENTS");
         so_connect(NULL);
     }
 
@@ -696,6 +765,7 @@ int game_main(char *cmdline)
         perror(out);
         return 1;
     }
+    watch_open(0, fp, out, "REPLAY_REF_OUT");
     /* engine()'s frame: read, process a tick, draw; until the session ends
 	   (SV_EXIT) or the capture runs dry */
     for (nr = 0; !do_exit && idle < 2; nr++) {
@@ -715,9 +785,12 @@ int game_main(char *cmdline)
         if (frames && (getenv("REPLAY_PICK") ? picked(getenv("REPLAY_PICK"), nr) : nr % each == 0)) {
             write_ppm(frames, nr, render_get_ptr(sur2));
         }
+        watch_check(frame_label);
     }
+    watch_close(fp);
     fclose(fp);
     if (events_fp) {
+        watch_close(events_fp);
         fclose(events_fp);
     }
     if (game_script.fp) { /* a line left after the last frame would silently test nothing */

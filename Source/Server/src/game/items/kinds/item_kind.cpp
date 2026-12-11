@@ -52,7 +52,7 @@
 #include "game/items/kinds/user/statue/gargoyle/gargoyle_kind.h"
 #include "game/items/kinds/grave/grave_kind.h"
 #include "game/items/kinds/user/water_pot/water_pot_kind.h"
-#include "game/items/kinds/user/crafting/recipe/amulet_part/amulet_part_kind.h"
+#include "game/items/kinds/user/crafting/recipe/book/amulet_part/amulet_part_kind.h"
 #include "game/items/kinds/pentagram/pentagram_kind.h"
 #include "game/items/kinds/user/seyan_shrine/seyan_shrine_kind.h"
 #include "game/items/kinds/door/seyan_door/seyan_door_kind.h"

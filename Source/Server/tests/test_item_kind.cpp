@@ -41,7 +41,7 @@
 #include "game/items/kinds/skull/skull_kind.h"
 #include "game/items/kinds/spawn/spawn_kind.h"
 #include "game/items/kinds/unknown/unknown_kind.h"
-#include "game/items/kinds/user/crafting/recipe/amulet_part/amulet_part_kind.h"
+#include "game/items/kinds/user/crafting/recipe/book/amulet_part/amulet_part_kind.h"
 #include "game/items/kinds/user/blood_penta/blood_penta_kind.h"
 #include "game/items/kinds/user/candle/candle_kind.h"
 #include "game/items/kinds/user/coin/coin_kind.h"

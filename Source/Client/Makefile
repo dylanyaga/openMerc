@@ -367,7 +367,7 @@ $(TEST_DIR)/settings.o: src/app/settings.cpp $(HEADERS)
 # reference: layout and renderer changes that must not change the picture
 # are proven with it. tests/screens/README.md has the details.
 SCREENS_DIR  = build/obj/screens
-SCREENS_OBJS = $(filter-out $(BUILD)/app/main.o $(BUILD)/platform/net_posix.o,$(OBJS))
+SCREENS_OBJS = $(filter-out $(BUILD)/app/main.o,$(OBJS))
 .PHONY: check-screens record-screens
 ifeq ($(PLATFORM),linux)
 check-screens: $(SCREENS_DIR)/replay package
@@ -401,7 +401,7 @@ endif
 # under load was caught by the hang alarm mid-report and deadlocked).
 FUZZ_DIR      = build/obj/fuzz
 FUZZ_SAN      = -fsanitize=address,undefined -fno-omit-frame-pointer
-FUZZ_OBJS     = $(filter-out $(BUILD)/platform/net_posix.o $(BUILD)/platform/sys_posix.o,$(OBJS))
+FUZZ_OBJS     = $(filter-out $(BUILD)/platform/sys_posix.o,$(OBJS))
 FUZZ_TIME    ?= 600
 FUZZ_JOBS    ?= 8
 FUZZ_CAPTURE ?= tests/screens/capture.bin

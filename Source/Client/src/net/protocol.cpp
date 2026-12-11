@@ -5,6 +5,7 @@
 #include <ctype.h>
 #include <zlib.h>
 #include "platform/platform.h"
+#include "platform/socket.h"
 #include "app/setup_screen.h"
 #include "app/app.h"
 
@@ -52,7 +53,7 @@ int xrecv(unsigned char *buf, int len)
     int ret, size = 0;
 
     while (size < len) {
-        ret = plat_net_recv(buf + size, len - size);
+        ret = app().socket->recv(buf + size, len - size);
         if (ret < 1) {
             return size;
         }
@@ -71,7 +72,7 @@ void so_error(const char *err)
     client().settings.save();
 
     if (!client().logout.do_exit) {
-        sprintf(buf, "Error: %s (%d)", err, plat_net_last_error());
+        sprintf(buf, "Error: %s (%d)", err, app().socket->last_error());
         plat_message("Irregular Exit", buf, 1);
     }
 
@@ -95,14 +96,14 @@ int so_login(unsigned char *buf)
         put_u32(obuf + 1, tmp);
         put_u32(obuf + 5, VERSION);
         put_u32(obuf + 9, client().login.race_template);
-        plat_net_send(obuf, 16);
+        app().socket->send(obuf, 16);
 
         load_unique();
 
         obuf[0] = CL_CMD_UNIQUE;
         put_u32(obuf + 1, client().net.unique1);
         put_u32(obuf + 5, client().net.unique2);
-        plat_net_send(obuf, 16);
+        app().socket->send(obuf, 16);
 
         client().net.capcnt = 0;
 
@@ -197,7 +198,7 @@ void so_connect(void *unused)
 
     if (!client().net.net_ready) {
         setup_status("STATUS: Windows Sockets");
-        if (plat_net_init()) {
+        if (app().socket->init()) {
             setup_status("STATUS: ERROR: Could not init Windows Sockets");
             client().net.status = 0;
         }
@@ -207,14 +208,14 @@ void so_connect(void *unused)
     setup_status("STATUS: Initialising socket");
 
     if (isdigit(app().server.host[0])) {
-        if (plat_net_parse_ip(app().server.host, &haddr)) {
+        if (app().socket->parse_ip(app().server.host, &haddr)) {
             setup_status("STATUS: ERROR: Illegal IP Address");
             client().net.status = 0;
             return;
         }
     } else {
         setup_status("STATUS: Getting server address");
-        if (plat_net_lookup(app().server.host, &haddr)) {
+        if (app().socket->lookup(app().server.host, &haddr)) {
             setup_status("STATUS: ERROR: Server unknown");
             client().net.status = 0;
             return;
@@ -222,7 +223,7 @@ void so_connect(void *unused)
     }
 
     setup_status("STATUS: Connecting to server");
-    if (plat_net_connect(haddr, app().server.port)) {
+    if (app().socket->connect(haddr, app().server.port)) {
         setup_status("STATUS: ERROR: Could not establish connection");
         client().net.status = 0;
         return;
@@ -232,7 +233,7 @@ void so_connect(void *unused)
         buf[0] = CL_PASSWD;
         memcpy(buf + 1, client().login.passwd, 15);
         setup_status("STATUS: Sending Password");
-        if (plat_net_send(buf, 16) < 16) {
+        if (app().socket->send(buf, 16) < 16) {
             setup_status("STATUS: ERROR: Server closed connection (1).");
             client().net.status = 0;
             return;
@@ -249,7 +250,7 @@ void so_connect(void *unused)
     }
 
     setup_status("STATUS: Sending Login Info");
-    if (plat_net_send(buf, 16) < 16) {
+    if (app().socket->send(buf, 16) < 16) {
         setup_status("STATUS: ERROR: Server closed connection (1).");
         client().net.status = 0;
         return;
@@ -265,14 +266,14 @@ void so_connect(void *unused)
         tmp = so_login(buf);
         if (tmp == -1) {
             client().net.status = 0;
-            plat_net_close();
+            app().socket->close();
             return;
         }
     } while (!tmp);
 
     plat_sleep(500);
 
-    plat_net_set_nonblocking();
+    app().socket->set_nonblocking();
 
     client().net.zs.zalloc = Z_NULL;
     client().net.zs.zfree = Z_NULL;
@@ -1106,9 +1107,9 @@ void xsend(unsigned char *buf)
     int len = 0, ret;
 
     while (len < 16) {
-        ret = plat_net_send(buf + len, 16 - len);
+        ret = app().socket->send(buf + len, 16 - len);
         if (ret < 0) {
-            if (ret == PLAT_NET_ERROR) {
+            if (ret == Socket::error) {
                 so_error("transmit buffer overflow");
             }
             do_msg();
@@ -1141,13 +1142,13 @@ int game_loop(void)
 
     while (1) {
 #ifdef TRANS
-        ret = plat_net_recv(client().net.tickbuf + client().net.ticksize,
-                            min(TRANS - tmpsize, TSIZE - client().net.ticksize));
+        ret = app().socket->recv(client().net.tickbuf + client().net.ticksize,
+                                 min(TRANS - tmpsize, TSIZE - client().net.ticksize));
 #else
-        ret = plat_net_recv(client().net.tickbuf + client().net.ticksize, TSIZE - client().net.ticksize);
+        ret = app().socket->recv(client().net.tickbuf + client().net.ticksize, TSIZE - client().net.ticksize);
 #endif
         if (ret < 0) {
-            if (ret == PLAT_NET_ERROR) {
+            if (ret == Socket::error) {
                 so_error("receive error");
             }
             ret = 0;

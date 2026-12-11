@@ -17,6 +17,8 @@
 #include "core/client.h"
 #include "Common/packet.h"
 #include "platform/platform.h"
+#include "platform/socket.h"
+#include "app/app.h"
 #include "app/client_root.h"
 
 int sv_cmd(unsigned char *buf);
@@ -69,47 +71,6 @@ void plat_load_unique(unsigned int *u1, unsigned int *u2)
 }
 void plat_save_unique(unsigned int, unsigned int)
 {}
-int plat_net_init(void)
-{
-    return 0;
-}
-int plat_net_parse_ip(const char *, uint32_t *addr)
-{
-    *addr = 0;
-    return 0;
-}
-int plat_net_lookup(const char *, uint32_t *addr)
-{
-    *addr = 0;
-    return 0;
-}
-int plat_net_connect(uint32_t, int)
-{
-    return 0;
-}
-static unsigned char sent[4][16]; /* what the client sends back, in order */
-static int sent_count;
-int plat_net_send(const void *buf, int len)
-{
-    if (sent_count < 4 && len == 16) {
-        memcpy(sent[sent_count], buf, 16);
-    }
-    sent_count++;
-    return len;
-}
-int plat_net_recv(void *, int)
-{
-    return -1;
-}
-void plat_net_set_nonblocking(void)
-{}
-void plat_net_close(void)
-{}
-int plat_net_last_error(void)
-{
-    return 0;
-}
-
 namespace {
 
 /* the current folder is a fresh temporary one while it lives (SV_NEWPLAYER
@@ -139,6 +100,59 @@ struct Packet {
     explicit Packet(int kind)
     {
         b[0] = (unsigned char)kind;
+    }
+};
+
+/* the connection while it lives: records the first 16-byte packets sent */
+struct TestSocket final : Socket {
+    unsigned char sent[4][16] = {}; /* what the client sends back, in order */
+    int sent_count = 0;
+
+    TestSocket()
+    {
+        app().socket = this;
+    }
+    ~TestSocket() override
+    {
+        app().socket = nullptr;
+    }
+    int init(void) override
+    {
+        return 0;
+    }
+    int parse_ip(const char *, uint32_t *addr) override
+    {
+        *addr = 0;
+        return 0;
+    }
+    int lookup(const char *, uint32_t *addr) override
+    {
+        *addr = 0;
+        return 0;
+    }
+    int connect(uint32_t, int) override
+    {
+        return 0;
+    }
+    int send(const void *buf, int len) override
+    {
+        if (sent_count < 4 && len == 16) {
+            memcpy(sent[sent_count], buf, 16);
+        }
+        sent_count++;
+        return len;
+    }
+    int recv(void *, int) override
+    {
+        return again;
+    }
+    void set_nonblocking(void) override
+    {}
+    void close(void) override
+    {}
+    int last_error(void) override
+    {
+        return 0;
     }
 };
 
@@ -296,16 +310,16 @@ TEST_CASE("protocol: login, SV_CHALLENGE is answered with the client's version, 
 {
     Packet p(SV_CHALLENGE);
     put_u32(p.b + 1, 0x12345678);
+    TestSocket net;
     client().login.race_template = 4;
-    sent_count = 0;
     CHECK(so_login(p.b) == 0);
-    REQUIRE(sent_count == 2);
-    CHECK(sent[0][0] == CL_CHALLENGE);
-    CHECK(get_u32(sent[0] + 1) == xcrypt(0x12345678));
-    CHECK(get_u32(sent[0] + 5) == VERSION);
-    CHECK(get_u32(sent[0] + 9) == 4);
-    CHECK(sent[1][0] == CL_CMD_UNIQUE);
-    CHECK(get_u32(sent[1] + 1) == 0); /* plat_load_unique's stub: no machine ID yet */
+    REQUIRE(net.sent_count == 2);
+    CHECK(net.sent[0][0] == CL_CHALLENGE);
+    CHECK(get_u32(net.sent[0] + 1) == xcrypt(0x12345678));
+    CHECK(get_u32(net.sent[0] + 5) == VERSION);
+    CHECK(get_u32(net.sent[0] + 9) == 4);
+    CHECK(net.sent[1][0] == CL_CMD_UNIQUE);
+    CHECK(get_u32(net.sent[1] + 1) == 0); /* plat_load_unique's stub: no machine ID yet */
 }
 
 TEST_CASE("protocol: login, SV_NEWPLAYER and SV_LOGIN_OK end the login")

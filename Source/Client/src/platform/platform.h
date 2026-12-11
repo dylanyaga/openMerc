@@ -4,8 +4,8 @@
  * RGB565 buffer in memory (render.cpp) and hands it to plat_present() once.
  *
  * Backend: platform_sdl.cpp (SDL3) on every platform, with sound_sdl.cpp, and
- * net_win32.cpp + sys_win32.cpp on Windows or net_posix.cpp + sys_posix.cpp on
- * Linux for networking and the system services.
+ * sys_win32.cpp on Windows or sys_posix.cpp on Linux for the system services.
+ * The connection to the server is a Socket (socket.h).
  *
  * Key codes are Windows virtual-key codes (VK_*) on every platform: the game
  * logic is written against them (e.g. 'p' == VK_F1), so other backends
@@ -95,21 +95,6 @@ void plat_mutex_unlock(void *m);
 /* modal file dialog for character files (*.moa); save!=0 for "save as".
    name: in = suggested file name (save), out = chosen path. 1 = chosen */
 int plat_file_dialog(int save, char *name, int len);
-
-/* ---- networking: the one TCP connection to the server ---- */
-
-#define PLAT_NET_AGAIN (-1) /* would block / interrupted: try again later */
-#define PLAT_NET_ERROR (-2) /* connection is broken */
-
-int plat_net_init(void);                                 /* 0 = ok */
-int plat_net_parse_ip(const char *text, uint32_t *addr); /* dotted IP; 0 = ok */
-int plat_net_lookup(const char *host, uint32_t *addr);   /* DNS; 0 = ok */
-int plat_net_connect(uint32_t addr, int port);           /* addr in network order; 0 = ok */
-int plat_net_send(const void *buf, int len);             /* bytes sent, or PLAT_NET_* */
-int plat_net_recv(void *buf, int len);                   /* bytes received (0 = closed), or PLAT_NET_* */
-void plat_net_set_nonblocking(void);
-void plat_net_close(void);
-int plat_net_last_error(void); /* OS error code, for messages */
 
 /* ---- implemented by the game, called by the backend ---- */
 

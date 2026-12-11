@@ -13,7 +13,7 @@
  * into fuzz_exit): an unknown packet byte makes tick_do() exit the program
  * (a legitimate end, not a memory error), and fuzz_exit() jumps back here
  * instead. platform_sdl.cpp's main() is renamed (-Dmain=client_sdl_main): libFuzzer brings its own.
- * The network layer, the machine ID and the system info are stubbed below,
+ * The socket (FuzzSocket), the machine ID and the system info are stubbed below,
  * so nothing is sent and ~/.local/share/openMerc/machine_id is never
  * touched.
  */
@@ -30,6 +30,7 @@
 #include "platform/platform.h"
 #include "app/client_root.h"
 #include "app/app.h"
+#include "platform/socket.h"
 
 extern char path[];
 
@@ -48,49 +49,56 @@ void fuzz_exit(int status)
     longjmp(back, 1);
 }
 
-/* ---- the network layer, the machine ID, the system info (platform.h) ---- */
+/* ---- the connection (platform/socket.h), the machine ID, the system info (platform.h) ---- */
 
-int plat_net_init(void)
-{
-    return 0;
-}
-int plat_net_parse_ip(const char *text, uint32_t *addr)
-{
-    (void)text;
-    *addr = 0;
-    return 0;
-}
-int plat_net_lookup(const char *host, uint32_t *addr)
-{
-    (void)host;
-    *addr = 0;
-    return 0;
-}
-int plat_net_connect(uint32_t addr, int port)
-{
-    (void)addr;
-    (void)port;
-    return 0;
-}
-int plat_net_send(const void *buf, int len)
-{
-    (void)buf;
-    return len;
-}
-int plat_net_recv(void *buf, int len)
-{
-    (void)buf;
-    (void)len;
-    return PLAT_NET_AGAIN;
-}
-void plat_net_set_nonblocking(void)
-{}
-void plat_net_close(void)
-{}
-int plat_net_last_error(void)
-{
-    return 0;
-}
+/* nothing is sent, nothing arrives */
+class FuzzSocket final : public Socket {
+  public:
+    int init(void) override
+    {
+        return 0;
+    }
+    int parse_ip(const char *text, uint32_t *addr) override
+    {
+        (void)text;
+        *addr = 0;
+        return 0;
+    }
+    int lookup(const char *host, uint32_t *addr) override
+    {
+        (void)host;
+        *addr = 0;
+        return 0;
+    }
+    int connect(uint32_t addr, int port) override
+    {
+        (void)addr;
+        (void)port;
+        return 0;
+    }
+    int send(const void *buf, int len) override
+    {
+        (void)buf;
+        return len;
+    }
+    int recv(void *buf, int len) override
+    {
+        (void)buf;
+        (void)len;
+        return again;
+    }
+    void set_nonblocking(void) override
+    {}
+    void close(void) override
+    {}
+    int last_error(void) override
+    {
+        return 0;
+    }
+};
+
+static FuzzSocket fuzz_socket;
+
 int plat_instance_check(void)
 {
     return 0;
@@ -118,6 +126,7 @@ extern "C" int LLVMFuzzerInitialize(int *argc, char ***argv)
     setenv("SDL_VIDEODRIVER", "dummy", 1);
     setenv("SDL_AUDIODRIVER", "dummy", 1);
     snprintf(path, 256, "%s/", game ? game : MERC_CLIENT_DIR "/build/linux");
+    app().socket = &fuzz_socket;
 
     plat_window_create();
     client().settings.load();

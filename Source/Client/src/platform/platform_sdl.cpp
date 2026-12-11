@@ -21,6 +21,8 @@
 #include <SDL3/SDL_main.h>
 #include "platform/platform.h"
 #include "platform/keys.h"
+#include "platform/socket.h"
+#include "app/app.h"
 #include "core/common.h" /* MNAME */
 #include "core/client.h" /* MS_* mouse states, VERSION */
 
@@ -919,6 +921,10 @@ int main(int argc, char *argv[])
         strcat(cmdline, argv[n]);
     }
 
+    /* the OS services the game uses through app() */
+    std::unique_ptr<Socket> socket = make_os_socket();
+
+    app().socket = socket.get();
     ret = game_main(cmdline);
     SDL_Quit();
     return ret;

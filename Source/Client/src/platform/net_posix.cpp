@@ -9,20 +9,38 @@
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <sys/socket.h>
-#include "platform/platform.h"
+#include "platform/socket.h"
 
 #ifndef MSG_NOSIGNAL
 #define MSG_NOSIGNAL 0
 #endif
 
-static int net_sock = -1;
-static int net_err = 0;
+namespace {
+
+class PosixSocket final : public Socket {
+  public:
+    int init(void) override;
+    int parse_ip(const char *text, uint32_t *addr) override;
+    int lookup(const char *host, uint32_t *addr) override;
+    int connect(uint32_t addr, int port) override;
+    int send(const void *buf, int len) override;
+    int recv(void *buf, int len) override;
+    void set_nonblocking(void) override;
+    void close(void) override;
+    int last_error(void) override;
+
+  private:
+    int sock = -1;
+    int err = 0;
+
+    int fail(void);
+};
 
 /* same split as the original non_critical_socket_error() */
-static int net_fail(void)
+int PosixSocket::fail(void)
 {
-    net_err = errno;
-    switch (net_err) {
+    err = errno;
+    switch (err) {
     case 0:
     case EAGAIN:
 #if EWOULDBLOCK != EAGAIN
@@ -30,18 +48,18 @@ static int net_fail(void)
 #endif
     case EINTR:
     case EINPROGRESS:
-        return PLAT_NET_AGAIN;
+        return again;
     default:
-        return PLAT_NET_ERROR;
+        return error;
     }
 }
 
-int plat_net_init(void)
+int PosixSocket::init(void)
 {
     return 0;
 }
 
-int plat_net_parse_ip(const char *text, uint32_t *addr)
+int PosixSocket::parse_ip(const char *text, uint32_t *addr)
 {
     struct in_addr a;
 
@@ -52,7 +70,7 @@ int plat_net_parse_ip(const char *text, uint32_t *addr)
     return 0;
 }
 
-int plat_net_lookup(const char *host, uint32_t *addr)
+int PosixSocket::lookup(const char *host, uint32_t *addr)
 {
     struct addrinfo hints, *res = NULL;
 
@@ -67,57 +85,64 @@ int plat_net_lookup(const char *host, uint32_t *addr)
     return 0;
 }
 
-int plat_net_connect(uint32_t addr, int port)
+int PosixSocket::connect(uint32_t addr, int port)
 {
     struct sockaddr_in sa;
 
-    net_sock = socket(PF_INET, SOCK_STREAM, 0);
-    if (net_sock < 0) {
-        net_err = errno;
+    sock = ::socket(PF_INET, SOCK_STREAM, 0);
+    if (sock < 0) {
+        err = errno;
         return -1;
     }
     memset(&sa, 0, sizeof(sa));
     sa.sin_family = AF_INET;
     sa.sin_port = htons(port);
     sa.sin_addr.s_addr = addr;
-    if (connect(net_sock, (struct sockaddr *)&sa, sizeof(sa))) {
-        net_err = errno;
+    if (::connect(sock, (struct sockaddr *)&sa, sizeof(sa))) {
+        err = errno;
         return -1;
     }
     return 0;
 }
 
-int plat_net_send(const void *buf, int len)
+int PosixSocket::send(const void *buf, int len)
 {
     /* MSG_NOSIGNAL: a dropped connection is an error return, not SIGPIPE */
-    int ret = (int)send(net_sock, buf, len, MSG_NOSIGNAL);
+    int ret = (int)::send(sock, buf, len, MSG_NOSIGNAL);
 
-    return ret < 0 ? net_fail() : ret;
+    return ret < 0 ? fail() : ret;
 }
 
-int plat_net_recv(void *buf, int len)
+int PosixSocket::recv(void *buf, int len)
 {
-    int ret = (int)recv(net_sock, buf, len, 0);
+    int ret = (int)::recv(sock, buf, len, 0);
 
-    return ret < 0 ? net_fail() : ret;
+    return ret < 0 ? fail() : ret;
 }
 
-void plat_net_set_nonblocking(void)
+void PosixSocket::set_nonblocking(void)
 {
-    int fl = fcntl(net_sock, F_GETFL, 0);
+    int fl = fcntl(sock, F_GETFL, 0);
 
-    fcntl(net_sock, F_SETFL, fl | O_NONBLOCK);
+    fcntl(sock, F_SETFL, fl | O_NONBLOCK);
 }
 
-void plat_net_close(void)
+void PosixSocket::close(void)
 {
-    if (net_sock >= 0) {
-        close(net_sock);
-        net_sock = -1;
+    if (sock >= 0) {
+        ::close(sock);
+        sock = -1;
     }
 }
 
-int plat_net_last_error(void)
+int PosixSocket::last_error(void)
 {
-    return net_err;
+    return err;
+}
+
+} // namespace
+
+std::unique_ptr<Socket> make_os_socket(void)
+{
+    return std::make_unique<PosixSocket>();
 }

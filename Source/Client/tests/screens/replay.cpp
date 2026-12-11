@@ -5,8 +5,8 @@
  * The capture is what the server sent to a scripted player in
  * `merc-server simulate --capture` (records "#<slot> <len>\n" + bytes; see
  * tests/screens/make_capture.sh). This program replaces the client's
- * network layer (plat_net_*: the bytes come from the capture, what the client
- * sends is dropped) and its game_main() (main.cpp's is renamed for this build).
+ * connection (ReplaySocket: the bytes come from the capture, what the client
+ * sends is an event) and its game_main() (main.cpp's is renamed for this build).
  * It logs in through the normal so_connect(), then repeats what engine()
  * does each frame: read, process one tick, draw. It never calls
  * render_flip(), so nothing is shown (SDL's dummy video driver suffices).
@@ -65,6 +65,7 @@
 #include "core/client.h"
 #include "gfx/render.h"
 #include "platform/platform.h"
+#include "platform/socket.h"
 #include "game/layout.h"
 #include "app/client_root.h"
 #include "app/app.h"
@@ -341,75 +342,79 @@ extern "C" void __wrap_plat_open_url(const char *url)
     }
 }
 
-/* ---- the network layer (platform.h) ---- */
+/* ---- the connection (platform/socket.h), installed by game_main ---- */
 
-int plat_net_init(void)
-{
-    return 0;
-}
+/* the bytes come from the capture; what the client sends is an event */
+class ReplaySocket final : public Socket {
+  public:
+    int init(void) override
+    {
+        return 0;
+    }
 
-int plat_net_parse_ip(const char *text, uint32_t *addr)
-{
-    (void)text;
-    *addr = 0;
-    return 0;
-}
+    int parse_ip(const char *text, uint32_t *addr) override
+    {
+        (void)text;
+        *addr = 0;
+        return 0;
+    }
 
-int plat_net_lookup(const char *host, uint32_t *addr)
-{
-    (void)host;
-    *addr = 0;
-    return 0;
-}
+    int lookup(const char *host, uint32_t *addr) override
+    {
+        (void)host;
+        *addr = 0;
+        return 0;
+    }
 
-int plat_net_connect(uint32_t addr, int port)
-{
-    (void)addr;
-    (void)port;
-    return 0;
-}
+    int connect(uint32_t addr, int port) override
+    {
+        (void)addr;
+        (void)port;
+        return 0;
+    }
 
-int plat_net_send(const void *buf, int len)
-{
-    if (events_fp) {
-        const unsigned char *p = (const unsigned char *)buf;
-        int i;
+    int send(const void *buf, int len) override
+    {
+        if (events_fp) {
+            const unsigned char *p = (const unsigned char *)buf;
+            int i;
 
-        fprintf(events_fp, "%s send", frame_label);
-        for (i = 0; i < len; i++) {
-            fprintf(events_fp, " %02x", p[i]);
+            fprintf(events_fp, "%s send", frame_label);
+            for (i = 0; i < len; i++) {
+                fprintf(events_fp, " %02x", p[i]);
+            }
+            fputc('\n', events_fp);
         }
-        fputc('\n', events_fp);
+        return len;
     }
-    return len;
-}
 
-/* hands out what is left; at the end PLAT_NET_AGAIN, like an idle server */
-int plat_net_recv(void *buf, int len)
-{
-    size_t n = stream_len - stream_pos;
+    /* hands out what is left; at the end Socket::again, like an idle server */
+    int recv(void *buf, int len) override
+    {
+        size_t n = stream_len - stream_pos;
 
-    if (!n) {
-        return PLAT_NET_AGAIN;
+        if (!n) {
+            return again;
+        }
+        if (n > (size_t)len) {
+            n = len;
+        }
+        memcpy(buf, stream + stream_pos, n);
+        stream_pos += n;
+        return (int)n;
     }
-    if (n > (size_t)len) {
-        n = len;
+
+    void set_nonblocking(void) override
+    {}
+
+    void close(void) override
+    {}
+
+    int last_error(void) override
+    {
+        return 0;
     }
-    memcpy(buf, stream + stream_pos, n);
-    stream_pos += n;
-    return (int)n;
-}
-
-void plat_net_set_nonblocking(void)
-{}
-
-void plat_net_close(void)
-{}
-
-int plat_net_last_error(void)
-{
-    return 0;
-}
+};
 
 /* a position given as "@<panel> x y" (input.txt) on the current layout */
 static int panel_pos(const char *name, int *x, int *y)
@@ -664,7 +669,10 @@ int game_main(char *cmdline)
     int nr, init = 0, ticks = 0, idle = 0, each = every ? atoi(every) : 50;
     FILE *fp;
 
+    ReplaySocket socket;
+
     (void)cmdline;
+    app().socket = &socket;
     if (!getenv("XDG_DATA_HOME") || !*getenv("XDG_DATA_HOME")) {
         /* the client keeps its machine ID in the user's data folder (and a packet can change it) */
         fprintf(stderr, "replay: set XDG_DATA_HOME to a scratch folder (check.sh does)\n");

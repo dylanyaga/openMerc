@@ -33,8 +33,6 @@ extern char *new_msg1, *new_msg2;
 void load_char(char *name);
 void save_char(char *name);
 void save_options(void);
-void convert(void);
-int create_pnglib(void);
 void copyspritex(int nr, int xpos, int ypos, int effect); /* render.c */
 
 #define RGB565(r, g, b) ((unsigned short)((((r) >> 3) << 11) | (((g) >> 2) << 5) | ((b) >> 3)))
@@ -400,11 +398,6 @@ static void do_quit(void)
 
 static void do_start(void)
 {
-#ifdef DOCONVERT
-    convert();
-    create_pnglib();
-    exit(1);
-#endif
     if (so_status) {
         return; /* already connecting */
     }

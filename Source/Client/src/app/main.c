@@ -594,9 +594,6 @@ int game_main(char *cmdline)
     char buf[2048];
     int tmp;
 
-    /* create_pnglib();
-	   exit(1); */
-
     if (parse_cmd(cmdline) < 0) {
         snprintf(buf, sizeof(buf), "Unknown command line: %s\n\n" CMDLINE_USAGE, cmdline);
         plat_message("Error", buf, 1);

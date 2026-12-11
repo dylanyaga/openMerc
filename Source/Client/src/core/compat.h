@@ -21,7 +21,6 @@
 #include <unistd.h>
 #include <fcntl.h>
 #include <sys/stat.h>
-#include <glob.h>
 #endif
 
 /* Borland <stdlib.h>: random(n) scales rand() rather than taking a modulo */
@@ -74,46 +73,7 @@ static inline int write_all(int fd, const void *buf, size_t len)
 /* Win16-era export keyword, meaningless for Win32 */
 #define _export
 
-#ifdef _WIN32
-/* Borland <dir.h>: findfirst/findnext (only used by the DOCONVERT sprite packer) */
-#define FA_ARCH 0x20
-
-struct ffblk {
-    char ff_name[260];
-    intptr_t ff_handle;
-};
-
-static inline int findnext(struct ffblk *ff)
-{
-    struct _finddata_t fd;
-
-    if (_findnext(ff->ff_handle, &fd) != 0) {
-        _findclose(ff->ff_handle);
-        return -1;
-    }
-    strncpy(ff->ff_name, fd.name, sizeof(ff->ff_name) - 1);
-    ff->ff_name[sizeof(ff->ff_name) - 1] = 0;
-    return 0;
-}
-
-static inline int findfirst(const char *pattern, struct ffblk *ff, int attrib)
-{
-    struct _finddata_t fd;
-
-    (void)attrib;
-    ff->ff_handle = _findfirst(pattern, &fd);
-    if (ff->ff_handle == -1) {
-        return -1;
-    }
-    strncpy(ff->ff_name, fd.name, sizeof(ff->ff_name) - 1);
-    ff->ff_name[sizeof(ff->ff_name) - 1] = 0;
-    return 0;
-}
-
-#else /* POSIX */
-
-/* Borland <dir.h>: findfirst/findnext (only used by the DOCONVERT sprite packer) */
-#define FA_ARCH  0x20
+#ifndef _WIN32 /* POSIX */
 
 /* MSVCRT/Borland open() flag; POSIX has no text mode */
 #define O_BINARY 0
@@ -129,33 +89,6 @@ static inline long filelength(int handle)
     return (long)st.st_size;
 }
 
-struct ffblk {
-    char ff_name[260];
-    glob_t ff_glob;
-    size_t ff_next;
-};
-
-static inline int findnext(struct ffblk *ff)
-{
-    if (ff->ff_next >= ff->ff_glob.gl_pathc) {
-        globfree(&ff->ff_glob);
-        return -1;
-    }
-    strncpy(ff->ff_name, ff->ff_glob.gl_pathv[ff->ff_next++], sizeof(ff->ff_name) - 1);
-    ff->ff_name[sizeof(ff->ff_name) - 1] = 0;
-    return 0;
-}
-
-static inline int findfirst(const char *pattern, struct ffblk *ff, int attrib)
-{
-    (void)attrib;
-    ff->ff_next = 0;
-    if (glob(pattern, 0, NULL, &ff->ff_glob)) {
-        return -1;
-    }
-    return findnext(ff);
-}
-
-#endif /* _WIN32 */
+#endif /* !_WIN32 */
 
 #endif

@@ -10,8 +10,6 @@
 #define MPORT 5555
 #endif
 
-//#define DOCONVERT  // enable sprite packer
-
 #define TILEX 34
 #define TILEY 34
 

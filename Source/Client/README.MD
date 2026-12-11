@@ -40,7 +40,7 @@ The icons in `res/icons/` are `tlb.ico` (32x32) scaled up 2x/4x/8x with nearest-
 The Windows build keeps the original's machine ID in the registry, so existing
 players keep it. zlib and libpng are built from `third_party/` for both platforms.
 
-`compat.h` maps the Borland runtime functions the code uses (`random`, `findfirst`, ...)
+`compat.h` maps the Borland runtime functions the code uses (`random`, `filelength`, ...)
 onto standard ones. `struct pdata` is packed because Borland compiled with byte packing
 and `merc.dat` stores it raw; the `_Static_assert`s in `client.h` keep `merc.dat`
 compatible, and the same file works on both platforms.
@@ -125,12 +125,6 @@ Players can still pick another server when starting the client, without rebuildi
 `openmerc -h <host> -p <port>` (on Windows: `openMerc.exe -h <host> -p <port>`, e.g. in a
 shortcut). A second client at the same time is allowed only for a server on 127.0.0.1.
 
-
-# Enable Sprite Packer
-* `common.h` - uncomment `//#define DOCONVERT  // enable sprite packer`
-
-This will take graphics from the `gfx` folder and make the packed `.dat` and `.idx` files
-`TODO:` Check to see if it needs ALL graphics, or can append/replace.
 
 ## Tests
 `make test` (any `PLATFORM`; builds natively) runs the unit tests in `tests/` (doctest from

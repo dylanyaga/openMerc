@@ -18,10 +18,7 @@ int init_done = 0;
 int frame = 0;
 extern int mx, my;
 
-extern int ticker;
-
 int pskip = 0, pidle = 0;
-extern int t_size;
 
 extern int cursor_type;
 
@@ -911,10 +908,10 @@ int mapxy_rand(int x, int y, int dur)
     int val, tim;
 
     val = (x * 43 + y * 77 + x * y + x * 17 + y * 39) % 666;
-    tim = (ticker / dur) % 666;
+    tim = (client().world.ticker / dur) % 666;
 
     if (tim == val) {
-        return ticker % dur;
+        return client().world.ticker % dur;
     } else {
         return 0;
     }
@@ -2419,7 +2416,7 @@ int eng_item(int n)
         return client().world.map[n].it_sprite + 4;
 
     case 21:
-        return client().world.map[n].it_sprite + (ticker & 63);
+        return client().world.map[n].it_sprite + (client().world.ticker & 63);
 
     default:
         xlog(0, "Unknown it_status");
@@ -2431,7 +2428,7 @@ void engine_tick(void)
 {
     int n, tmp;
 
-    ticker++;
+    client().world.ticker++;
 
     for (n = 0; n < TILEX * TILEY; n++) {
         client().world.map[n].back = 0;
@@ -2653,8 +2650,8 @@ void engine(void)
             maynotquit--;
         }
 
-        if (do_ticker && (ticker & 15) == 0) {
-            cmd1s(CL_CMD_CTICK, ticker);
+        if (do_ticker && (client().world.ticker & 15) == 0) {
+            cmd1s(CL_CMD_CTICK, client().world.ticker);
         }
 
         if (step++ > 16) {
@@ -2749,8 +2746,8 @@ void engine(void)
 
         do_msg();
 
-        if (t_size) {
-            tick = TICK * QSIZE / t_size;
+        if (client().net.t_size) {
+            tick = TICK * QSIZE / client().net.t_size;
         } else {
             tick = TICK;
         }

@@ -33,8 +33,6 @@
 extern char path[];
 extern int do_exit, init_done;
 extern int mx, my;
-extern unsigned char tickbuf[];
-extern int ticksize, tickstart, t_size;
 
 void conv_init(void);
 void init_pnglib(void);
@@ -151,10 +149,10 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     memset(&client().world.shop, 0, sizeof(client().world.shop));
     do_exit = 0;
 
-    put_u16(tickbuf, (unsigned short)(n + 2)); /* not compressed */
-    memcpy(tickbuf + 2, data, n);
-    ticksize = tickstart = (int)n + 2;
-    t_size = 1;
+    put_u16(client().net.tickbuf, (unsigned short)(n + 2)); /* not compressed */
+    memcpy(client().net.tickbuf + 2, data, n);
+    client().net.ticksize = client().net.tickstart = (int)n + 2;
+    client().net.t_size = 1;
     if (setjmp(back)) {
         return 0; /* tick_do() ended the program: an unknown packet */
     }

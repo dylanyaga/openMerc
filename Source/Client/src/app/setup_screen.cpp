@@ -20,7 +20,6 @@
 
 /* game state the screen edits (options.cpp, protocol.cpp, main.cpp) */
 extern int quit;
-extern int so_status;
 static const char *const new_msg1 = {
         "Do you really want to create a new account?\n\n"
         "Your old account will no longer be accessible, unless you remembered to save it. You did save it, "
@@ -398,7 +397,7 @@ static void do_quit(void)
 
 static void do_start(void)
 {
-    if (so_status) {
+    if (client().net.status) {
         return; /* already connecting */
     }
     apply_options();

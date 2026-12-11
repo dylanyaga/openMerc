@@ -23,8 +23,9 @@ struct WorldCopy {
     int lookmax = 0; /* entries allocated */
     int lookat = 0;  /* the last name asked for */
 
-    int ctick = 0; /* the server's tick within its second, 0..19 (speedtab's column) */
-    int load = 0;  /* the server's load in percent (SV_LOAD) */
+    int ticker = 0; /* ticks applied (engine_tick): animations, CL_CMD_CTICK */
+    int ctick = 0;  /* the server's tick within its second, 0..19 (speedtab's column) */
+    int load = 0;   /* the server's load in percent (SV_LOAD) */
 };
 
 #endif

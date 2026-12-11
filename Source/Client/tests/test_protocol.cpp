@@ -22,7 +22,6 @@
 int sv_cmd(unsigned char *buf);
 int so_login(unsigned char *buf);
 unsigned int xcrypt(unsigned int val);
-extern int ser_ver;
 
 /* the client's state protocol.cpp reads and writes (engine.cpp, input.cpp, main.cpp) */
 unsigned int look_timer;
@@ -323,14 +322,14 @@ TEST_CASE("protocol: login, SV_NEWPLAYER and SV_LOGIN_OK end the login")
     CHECK(client().settings.okey.usnr == 1234);
     CHECK(client().settings.okey.pass1 == 0xdeadbeef);
     CHECK(client().settings.okey.pass2 == 0xcafef00d);
-    CHECK(ser_ver == 0x020e07);
+    CHECK(client().net.ser_ver == 0x020e07);
     CHECK(std::filesystem::exists("merc.dat"));
 
     Packet ok(SV_LOGIN_OK);
     put_u32(ok.b + 1, 0x020e07);
-    ser_ver = 0;
+    client().net.ser_ver = 0;
     CHECK(so_login(ok.b) == 1);
-    CHECK(ser_ver == 0x020e07);
+    CHECK(client().net.ser_ver == 0x020e07);
 }
 
 TEST_CASE("protocol: login, SV_CAP shows the queue place, any numbers fit")

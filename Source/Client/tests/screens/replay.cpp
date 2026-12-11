@@ -70,7 +70,7 @@
 
 extern char path[];
 extern int tile_x, tile_y;
-extern int do_exit, init_done, quit, so_status;
+extern int do_exit, init_done, quit;
 extern int mx, my;
 
 void conv_init(void);
@@ -718,8 +718,9 @@ int game_main(char *cmdline)
             watch_close(setup_fp);
             fclose(setup_fp);
         }
-        if (quit || so_status != 1) {
-            fprintf(stderr, "replay: the setup screen did not log in (quit %d, status %d)\n", quit, so_status);
+        if (quit || client().net.status != 1) {
+            fprintf(stderr, "replay: the setup screen did not log in (quit %d, status %d)\n", quit,
+                    client().net.status);
             return 1;
         }
         fold_file("merc.dat");

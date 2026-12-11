@@ -347,19 +347,19 @@ check-format:
 
 $(TEST_DIR)/options.o: src/app/options.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. $(EXTRA_CFLAGS) -o $@ -c src/app/options.cpp
+	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/app/options.cpp
 
 $(TEST_DIR)/cmdline.o: src/app/cmdline.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. $(EXTRA_CFLAGS) -o $@ -c src/app/cmdline.cpp
+	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/app/cmdline.cpp
 
 $(TEST_DIR)/roots.o: src/app/roots.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. $(EXTRA_CFLAGS) -o $@ -c src/app/roots.cpp
+	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/app/roots.cpp
 
 $(TEST_DIR)/settings.o: src/app/settings.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. $(EXTRA_CFLAGS) -o $@ -c src/app/settings.cpp
+	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/app/settings.cpp
 
 # ---------------------------------------------------------------- screen replay
 # make check-screens: plays a recorded server session (tests/screens/) through
@@ -477,6 +477,6 @@ $(TEST_DIR)/protocol.o: src/net/protocol.cpp $(HEADERS)
 
 $(TEST_DIR)/run-tests: tests/test_client.cpp tests/test_protocol.cpp $(TEST_DIR)/options.o $(TEST_DIR)/cmdline.o $(TEST_DIR)/roots.o $(TEST_DIR)/settings.o $(TEST_DIR)/protocol.o $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	g++ -std=gnu++20 -O1 -g -Wall -Isrc -I.. -I../third_party/doctest $(EXTRA_CFLAGS) -o $@ tests/test_client.cpp tests/test_protocol.cpp \
+	g++ -std=gnu++20 -O1 -g -Wall -Isrc -I.. -Ithird_party/zlib -I../third_party/doctest $(EXTRA_CFLAGS) -o $@ tests/test_client.cpp tests/test_protocol.cpp \
 		$(TEST_DIR)/options.o $(TEST_DIR)/cmdline.o $(TEST_DIR)/roots.o $(TEST_DIR)/settings.o $(TEST_DIR)/protocol.o -lz
 

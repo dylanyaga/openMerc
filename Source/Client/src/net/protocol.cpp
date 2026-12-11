@@ -8,8 +8,6 @@
 #include "app/setup_screen.h"
 #include "app/app.h"
 
-struct z_stream_s zs;
-
 #pragma hdrstop
 #include "core/common.h"
 #include "Common/packet.h"
@@ -27,25 +25,13 @@ struct z_stream_s zs;
 static void load_unique(void);
 static void save_unique(void);
 
-static int unique1 = 0, unique2 = 0;
-
-static struct look tmplook;
-
 extern unsigned int look_timer;
-
-int t_size = 0; // ticks in queue
-
-int ser_ver = 0;
-
-int ticker = 0;
 
 extern int do_exit;
 
 int sv_cmd(unsigned char *buf);
 void sv_newplayer(unsigned char *buf);
 unsigned int xcrypt(unsigned int val);
-
-int so_status = 0;
 
 static const char *const logout_reason[] = {
         "unknown",                                                                              //0
@@ -101,8 +87,6 @@ int so_login(unsigned char *buf)
     unsigned int tmp, prio;
     unsigned char obuf[16] = {0};
     char xbuf[128];
-    static int capcnt;
-    static char mod[256];
 
     if (buf[0] == SV_CHALLENGE) // answer challenges at once
     {
@@ -120,11 +104,11 @@ int so_login(unsigned char *buf)
         load_unique();
 
         obuf[0] = CL_CMD_UNIQUE;
-        put_u32(obuf + 1, unique1);
-        put_u32(obuf + 5, unique2);
+        put_u32(obuf + 1, client().net.unique1);
+        put_u32(obuf + 5, client().net.unique2);
         plat_net_send(obuf, 16);
 
-        capcnt = 0;
+        client().net.capcnt = 0;
 
         return 0;
     }
@@ -134,14 +118,14 @@ int so_login(unsigned char *buf)
         client().settings.okey.usnr = get_u32(buf + 1);
         client().settings.okey.pass1 = get_u32(buf + 5);
         client().settings.okey.pass2 = get_u32(buf + 9);
-        ser_ver = *(unsigned char *)(buf + 13);
-        ser_ver += (int)(*(unsigned char *)(buf + 14)) << 8;
-        ser_ver += (int)(*(unsigned char *)(buf + 15)) << 16;
+        client().net.ser_ver = *(unsigned char *)(buf + 13);
+        client().net.ser_ver += (int)(*(unsigned char *)(buf + 14)) << 8;
+        client().net.ser_ver += (int)(*(unsigned char *)(buf + 15)) << 16;
         client().settings.save();
         return 1;
     }
     if (buf[0] == SV_LOGIN_OK) {
-        ser_ver = get_u32(buf + 1);
+        client().net.ser_ver = get_u32(buf + 1);
         setup_status("STATUS: Login OK");
         return 1;
     }
@@ -160,44 +144,44 @@ int so_login(unsigned char *buf)
     if (buf[0] == SV_CAP) {
         tmp = get_u32(buf + 1);
         prio = get_u32(buf + 5);
-        capcnt++;
+        client().net.capcnt++;
         sprintf(xbuf, "STATUS: Player limit reached. Your place in queue: %d. Priority: %d. Try: %d", tmp, prio,
-                capcnt);
+                client().net.capcnt);
         setup_status(xbuf);
         return 0;
     }
 
     if (buf[0] == SV_MOD1) {
-        memcpy(mod, buf + 1, 15);
+        memcpy(client().net.mod, buf + 1, 15);
         return 0;
     }
     if (buf[0] == SV_MOD2) {
-        memcpy(mod + 15, buf + 1, 15);
+        memcpy(client().net.mod + 15, buf + 1, 15);
         return 0;
     }
     if (buf[0] == SV_MOD3) {
-        memcpy(mod + 30, buf + 1, 15);
+        memcpy(client().net.mod + 30, buf + 1, 15);
         return 0;
     }
     if (buf[0] == SV_MOD4) {
-        memcpy(mod + 45, buf + 1, 15);
+        memcpy(client().net.mod + 45, buf + 1, 15);
         return 0;
     }
     if (buf[0] == SV_MOD5) {
-        memcpy(mod + 60, buf + 1, 15);
+        memcpy(client().net.mod + 60, buf + 1, 15);
         return 0;
     }
     if (buf[0] == SV_MOD6) {
-        memcpy(mod + 75, buf + 1, 15);
+        memcpy(client().net.mod + 75, buf + 1, 15);
         return 0;
     }
     if (buf[0] == SV_MOD7) {
-        memcpy(mod + 90, buf + 1, 15);
+        memcpy(client().net.mod + 90, buf + 1, 15);
         return 0;
     }
     if (buf[0] == SV_MOD8) {
-        memcpy(mod + 105, buf + 1, 15);
-        setup_motd(mod);
+        memcpy(client().net.mod + 105, buf + 1, 15);
+        setup_motd(client().net.mod);
         return 0;
     }
 
@@ -207,22 +191,21 @@ int so_login(unsigned char *buf)
 void so_connect(void *unused)
 {
     unsigned char buf[16] = {0};
-    static int flag = 0;
     uint32_t haddr;
     int tmp;
 
-    if (so_status) {
+    if (client().net.status) {
         return;
     }
-    so_status = 1;
+    client().net.status = 1;
 
-    if (!flag) {
+    if (!client().net.net_ready) {
         setup_status("STATUS: Windows Sockets");
         if (plat_net_init()) {
             setup_status("STATUS: ERROR: Could not init Windows Sockets");
-            so_status = 0;
+            client().net.status = 0;
         }
-        flag = 1;
+        client().net.net_ready = true;
     }
 
     setup_status("STATUS: Initialising socket");
@@ -230,14 +213,14 @@ void so_connect(void *unused)
     if (isdigit(app().server.host[0])) {
         if (plat_net_parse_ip(app().server.host, &haddr)) {
             setup_status("STATUS: ERROR: Illegal IP Address");
-            so_status = 0;
+            client().net.status = 0;
             return;
         }
     } else {
         setup_status("STATUS: Getting server address");
         if (plat_net_lookup(app().server.host, &haddr)) {
             setup_status("STATUS: ERROR: Server unknown");
-            so_status = 0;
+            client().net.status = 0;
             return;
         }
     }
@@ -245,7 +228,7 @@ void so_connect(void *unused)
     setup_status("STATUS: Connecting to server");
     if (plat_net_connect(haddr, app().server.port)) {
         setup_status("STATUS: ERROR: Could not establish connection");
-        so_status = 0;
+        client().net.status = 0;
         return;
     }
 
@@ -255,7 +238,7 @@ void so_connect(void *unused)
         setup_status("STATUS: Sending Password");
         if (plat_net_send(buf, 16) < 16) {
             setup_status("STATUS: ERROR: Server closed connection (1).");
-            so_status = 0;
+            client().net.status = 0;
             return;
         }
     }
@@ -272,7 +255,7 @@ void so_connect(void *unused)
     setup_status("STATUS: Sending Login Info");
     if (plat_net_send(buf, 16) < 16) {
         setup_status("STATUS: ERROR: Server closed connection (1).");
-        so_status = 0;
+        client().net.status = 0;
         return;
     }
     setup_status("STATUS: Waiting for reply");
@@ -280,12 +263,12 @@ void so_connect(void *unused)
     do {
         if (xrecv(buf, 16) < 16) {
             setup_status("STATUS: ERROR: Server closed connection (2).");
-            so_status = 0;
+            client().net.status = 0;
             return;
         }
         tmp = so_login(buf);
         if (tmp == -1) {
-            so_status = 0;
+            client().net.status = 0;
             plat_net_close();
             return;
         }
@@ -295,12 +278,12 @@ void so_connect(void *unused)
 
     plat_net_set_nonblocking();
 
-    zs.zalloc = Z_NULL;
-    zs.zfree = Z_NULL;
-    zs.opaque = Z_NULL;
-    if (inflateInit(&zs)) {
+    client().net.zs.zalloc = Z_NULL;
+    client().net.zs.zfree = Z_NULL;
+    client().net.zs.opaque = Z_NULL;
+    if (inflateInit(&client().net.zs)) {
         setup_status("STATUS: ERROR: Compressor failure.");
-        so_status = 0;
+        client().net.status = 0;
         return;
     }
 
@@ -536,8 +519,6 @@ void sv_setchar_obj(unsigned char *buf)
     //  xlog("SV SETCHAR OBJ (%d,%d)",get_s16(buf+1),get_s16(buf+3));
 }
 
-static int lastn = 0;
-
 int sv_setmap(unsigned char *buf, int off)
 {
     int n, p;
@@ -545,7 +526,7 @@ int sv_setmap(unsigned char *buf, int off)
     DEBUG("SV SETMAP");
 
     if (off) {
-        n = lastn + off;
+        n = client().net.lastn + off;
         p = 2;
     } else {
         n = get_u16(buf + 2);
@@ -557,7 +538,7 @@ int sv_setmap(unsigned char *buf, int off)
         return -1;
     }
 
-    lastn = n;
+    client().net.lastn = n;
     if (!buf[1]) {
         DEBUG("Warning: no flags in setmap!");
         return -1;
@@ -669,30 +650,28 @@ void sv_tick(unsigned char *buf)
 
 void sv_log(unsigned char *buf, int font)
 {
-    static char text[512];
-    static int cnt = 0;
     int n;
 
     DEBUG("SV LOG");
 
-    memcpy(text + cnt, buf + 1, 15);
+    memcpy(client().net.log_text + client().net.log_cnt, buf + 1, 15);
 
-    for (n = cnt; n < cnt + 15; n++) {
-        if (text[n] == 10) {
-            text[n] = 0;
-            tlog(text, font);
-            cnt = 0;
+    for (n = client().net.log_cnt; n < client().net.log_cnt + 15; n++) {
+        if (client().net.log_text[n] == 10) {
+            client().net.log_text[n] = 0;
+            tlog(client().net.log_text, font);
+            client().net.log_cnt = 0;
             return;
         }
     }
-    cnt += 15;
+    client().net.log_cnt += 15;
 
-    if (cnt > 500) {
-        xlog(0, "sv_log(): cnt too big!");
+    if (client().net.log_cnt > 500) {
+        xlog(0, "sv_log(): client().net.log_cnt too big!");
 
-        text[cnt] = 0;
-        xlog(1, "%s", text); /* the server's text: never the format */
-        cnt = 0;
+        client().net.log_text[client().net.log_cnt] = 0;
+        xlog(1, "%s", client().net.log_text); /* the server's client().net.log_text: never the format */
+        client().net.log_cnt = 0;
     }
 }
 
@@ -764,51 +743,51 @@ void sv_look1(unsigned char *buf)
 {
     DEBUG("SV LOOK1");
 
-    tmplook.worn[0] = get_u16(buf + 1);
-    tmplook.worn[2] = get_u16(buf + 3);
-    tmplook.worn[3] = get_u16(buf + 5);
-    tmplook.worn[5] = get_u16(buf + 7);
-    tmplook.worn[6] = get_u16(buf + 9);
-    tmplook.worn[7] = get_u16(buf + 11);
-    tmplook.worn[8] = get_u16(buf + 13);
-    tmplook.autoflag = *(unsigned char *)(buf + 15);
+    client().net.tmplook.worn[0] = get_u16(buf + 1);
+    client().net.tmplook.worn[2] = get_u16(buf + 3);
+    client().net.tmplook.worn[3] = get_u16(buf + 5);
+    client().net.tmplook.worn[5] = get_u16(buf + 7);
+    client().net.tmplook.worn[6] = get_u16(buf + 9);
+    client().net.tmplook.worn[7] = get_u16(buf + 11);
+    client().net.tmplook.worn[8] = get_u16(buf + 13);
+    client().net.tmplook.autoflag = *(unsigned char *)(buf + 15);
 }
 
 void sv_look2(unsigned char *buf)
 {
     DEBUG("SV LOOK2");
 
-    tmplook.worn[9] = get_u16(buf + 1);   // 1 2
-    tmplook.sprite = get_u16(buf + 3);    // 3 4
-    tmplook.points = get_u32(buf + 5);    // 5 6 7 8
-    tmplook.hp = get_u32(buf + 9);        //9 10 11 12
-    tmplook.worn[10] = get_u16(buf + 13); // 13 14
+    client().net.tmplook.worn[9] = get_u16(buf + 1);   // 1 2
+    client().net.tmplook.sprite = get_u16(buf + 3);    // 3 4
+    client().net.tmplook.points = get_u32(buf + 5);    // 5 6 7 8
+    client().net.tmplook.hp = get_u32(buf + 9);        //9 10 11 12
+    client().net.tmplook.worn[10] = get_u16(buf + 13); // 13 14
 }
 
 void sv_look3(unsigned char *buf)
 {
     DEBUG("SV LOOK3");
 
-    tmplook.end = get_u16(buf + 1);
-    tmplook.a_hp = get_u16(buf + 3);
-    tmplook.a_end = get_u16(buf + 5);
-    tmplook.nr = get_u16(buf + 7);
-    tmplook.id = get_u16(buf + 9);
-    tmplook.mana = get_u16(buf + 11);
-    tmplook.a_mana = get_u16(buf + 13);
+    client().net.tmplook.end = get_u16(buf + 1);
+    client().net.tmplook.a_hp = get_u16(buf + 3);
+    client().net.tmplook.a_end = get_u16(buf + 5);
+    client().net.tmplook.nr = get_u16(buf + 7);
+    client().net.tmplook.id = get_u16(buf + 9);
+    client().net.tmplook.mana = get_u16(buf + 11);
+    client().net.tmplook.a_mana = get_u16(buf + 13);
 }
 
 void sv_look4(unsigned char *buf)
 {
     DEBUG("SV LOOK4");
 
-    tmplook.worn[1] = get_u16(buf + 1);
-    tmplook.worn[4] = get_u16(buf + 3);
-    tmplook.extended = buf[5];
-    tmplook.pl_price = get_u32(buf + 6);
-    tmplook.worn[11] = get_u16(buf + 10);
-    tmplook.worn[12] = get_u16(buf + 12);
-    tmplook.worn[13] = get_u16(buf + 14);
+    client().net.tmplook.worn[1] = get_u16(buf + 1);
+    client().net.tmplook.worn[4] = get_u16(buf + 3);
+    client().net.tmplook.extended = buf[5];
+    client().net.tmplook.pl_price = get_u32(buf + 6);
+    client().net.tmplook.worn[11] = get_u16(buf + 10);
+    client().net.tmplook.worn[12] = get_u16(buf + 12);
+    client().net.tmplook.worn[13] = get_u16(buf + 14);
 }
 
 void sv_look5(unsigned char *buf)
@@ -818,17 +797,17 @@ void sv_look5(unsigned char *buf)
     DEBUG("SV LOOK5");
 
     for (n = 0; n < 15; n++) {
-        tmplook.name[n] = buf[n + 1];
+        client().net.tmplook.name[n] = buf[n + 1];
     }
-    tmplook.name[15] = 0;
+    client().net.tmplook.name[15] = 0;
 
-    if (!tmplook.extended) {
-        if (!tmplook.autoflag) {
+    if (!client().net.tmplook.extended) {
+        if (!client().net.tmplook.autoflag) {
             client().world.show_look = 1;
-            client().world.look = tmplook;
+            client().world.look = client().net.tmplook;
             look_timer = 10 * TICKS;
         }
-        add_look(tmplook.nr, tmplook.name, tmplook.id);
+        add_look(client().net.tmplook.nr, client().net.tmplook.name, client().net.tmplook.id);
     }
 }
 
@@ -841,12 +820,12 @@ void sv_look6(unsigned char *buf)
     s = buf[1];
 
     for (n = s; n < min(MAXSHOP, s + 2); n++) {
-        tmplook.item[n] = get_u16(buf + 2 + (n - s) * 6);
-        tmplook.price[n] = get_u32(buf + 4 + (n - s) * 6);
+        client().net.tmplook.item[n] = get_u16(buf + 2 + (n - s) * 6);
+        client().net.tmplook.price[n] = get_u32(buf + 4 + (n - s) * 6);
     }
     if (n == MAXSHOP) {
         client().world.show_shop = 1;
-        client().world.shop = tmplook;
+        client().world.shop = client().net.tmplook;
     }
 }
 
@@ -908,15 +887,14 @@ void sv_unique(unsigned char *buf)
 {
     DEBUG("SV UNIQUE");
 
-    unique1 = get_u32(buf + 1);
-    unique2 = get_u32(buf + 5);
+    client().net.unique1 = get_u32(buf + 1);
+    client().net.unique2 = get_u32(buf + 5);
     save_unique();
 }
 
 int sv_ignore(unsigned char *buf)
 {
     int size, d;
-    static int cnt = 0, got = 0, start = 0;
 
     size = get_u32(buf + 1);
     if (size < 5) {
@@ -924,20 +902,21 @@ int sv_ignore(unsigned char *buf)
            tick_do loops forever) or step back before the tick (negative) */
         return -1;
     }
-    got += size;
+    client().net.ignore_got += size;
 
-    if (!start) {
-        start = time(NULL);
+    if (!client().net.ignore_start) {
+        client().net.ignore_start = time(NULL);
     }
 
-    if (cnt++ > 16) {
-        cnt = 0;
-        d = time(NULL) - start;
+    if (client().net.ignore_cnt++ > 16) {
+        client().net.ignore_cnt = 0;
+        d = time(NULL) - client().net.ignore_start;
         if (d == 0) {
             d = 1;
         }
 
-        xlog(3, "ignore=%d, got=%d, tps=%.2fK/s", size, got, (double)got / d / 1024.0);
+        xlog(3, "ignore=%d, client().net.ignore_got=%d, tps=%.2fK/s", size, client().net.ignore_got,
+             (double)client().net.ignore_got / d / 1024.0);
     }
 
     return size;
@@ -1146,12 +1125,6 @@ void xsend(unsigned char *buf)
     }
 }
 
-#define TSIZE (8192 * 16)
-
-unsigned char tickbuf[TSIZE];
-int ticksize = 0;  // amount of data in tickbuf
-int tickstart = 0; // start index to scan buffer for next tick
-
 //#define TRANS 1024
 
 #ifdef TRANS
@@ -1172,9 +1145,10 @@ int game_loop(void)
 
     while (1) {
 #ifdef TRANS
-        ret = plat_net_recv(tickbuf + ticksize, min(TRANS - tmpsize, TSIZE - ticksize));
+        ret = plat_net_recv(client().net.tickbuf + client().net.ticksize,
+                            min(TRANS - tmpsize, TSIZE - client().net.ticksize));
 #else
-        ret = plat_net_recv(tickbuf + ticksize, TSIZE - ticksize);
+        ret = plat_net_recv(client().net.tickbuf + client().net.ticksize, TSIZE - client().net.ticksize);
 #endif
         if (ret < 0) {
             if (ret == PLAT_NET_ERROR) {
@@ -1185,16 +1159,16 @@ int game_loop(void)
 #ifdef TRANS
         tmpsize += ret;
 #endif
-        ticksize += ret;
+        client().net.ticksize += ret;
 
-        if (ticksize >= tickstart + 2) {
-            tmp = get_u16(tickbuf + tickstart);
+        if (client().net.ticksize >= client().net.tickstart + 2) {
+            tmp = get_u16(client().net.tickbuf + client().net.tickstart);
             tmp &= 0x7fff;
             if (tmp < 2) {
                 so_error("transmission corrupt");
             }
-            tickstart += tmp;
-            t_size++;
+            client().net.tickstart += tmp;
+            client().net.t_size++;
         } else {
             break;
         }
@@ -1207,47 +1181,46 @@ int game_loop(void)
 int tick_do(void)
 {
     int len, idx = 0, ret, csize, comp;
-    static unsigned char buf[65536];
 
-    len = get_u16(tickbuf);
+    len = get_u16(client().net.tickbuf);
     comp = len & 0x8000;
     len &= 0x7fff;
-    if (len > ticksize) {
+    if (len > client().net.ticksize) {
         return 0;
     }
 
     if (comp) {
-        zs.next_in = tickbuf + 2;
-        zs.avail_in = len - 2;
+        client().net.zs.next_in = client().net.tickbuf + 2;
+        client().net.zs.avail_in = len - 2;
 
-        zs.next_out = buf;
-        zs.avail_out = 65536;
+        client().net.zs.next_out = client().net.inflated;
+        client().net.zs.avail_out = 65536;
 
-        ret = inflate(&zs, Z_SYNC_FLUSH);
+        ret = inflate(&client().net.zs, Z_SYNC_FLUSH);
         if (ret != Z_OK) {
             xlog(0, "uncompress error %d!", ret);
         }
 
-        if (zs.avail_in) {
-            xlog(0, "uncompress: avail is %d!!\n", zs.avail_in);
+        if (client().net.zs.avail_in) {
+            xlog(0, "uncompress: avail is %d!!\n", client().net.zs.avail_in);
         }
 
-        csize = 65536 - zs.avail_out;
+        csize = 65536 - client().net.zs.avail_out;
     } else {
         csize = len - 2;
         if (csize) {
-            memcpy(buf, tickbuf + 2, csize);
+            memcpy(client().net.inflated, client().net.tickbuf + 2, csize);
         }
     }
 
-    lastn = -1; // reset sv_setmap
+    client().net.lastn = -1; // reset sv_setmap
     client().world.ctick++;
     if (client().world.ctick > 19) {
         client().world.ctick = 0;
     }
 
     while (idx < csize) {
-        ret = sv_cmd(buf + idx);
+        ret = sv_cmd(client().net.inflated + idx);
         if (ret == -1) {
             xlog(1, "Warning: syntax error in server data");
             DEBUG("Warning: syntax error in server data");
@@ -1256,11 +1229,11 @@ int tick_do(void)
         idx += ret;
     }
 
-    ticksize -= len;
-    tickstart -= len;
-    t_size--;
-    if (ticksize) {
-        memmove(tickbuf, tickbuf + len, ticksize);
+    client().net.ticksize -= len;
+    client().net.tickstart -= len;
+    client().net.t_size--;
+    if (client().net.ticksize) {
+        memmove(client().net.tickbuf, client().net.tickbuf + len, client().net.ticksize);
     }
 
     engine_tick();
@@ -1270,10 +1243,10 @@ int tick_do(void)
 
 static void save_unique(void)
 {
-    plat_save_unique(unique1, unique2);
+    plat_save_unique(client().net.unique1, client().net.unique2);
 }
 
 static void load_unique(void)
 {
-    plat_load_unique((unsigned int *)&unique1, (unsigned int *)&unique2);
+    plat_load_unique((unsigned int *)&client().net.unique1, (unsigned int *)&client().net.unique2);
 }

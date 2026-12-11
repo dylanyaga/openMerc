@@ -199,7 +199,7 @@ extern int alphapix, fullpix;
 void game_key_down(int vk)
 {
     int keys;
-    extern int ser_ver, xmove;
+    extern int xmove;
 
     if (setup_active()) {
         setup_key_down(vk);
@@ -308,7 +308,8 @@ void game_key_down(int vk)
         } else {
             xlog(2, " "); //F11
             xlog(2, "Client Version %d.%02d.%02d", VERSION >> 16, (VERSION >> 8) & 255, VERSION & 255);
-            xlog(2, "Server Version %d.%02d.%02d", ser_ver >> 16, (ser_ver >> 8) & 255, ser_ver & 255);
+            xlog(2, "Server Version %d.%02d.%02d", client().net.ser_ver >> 16, (client().net.ser_ver >> 8) & 255,
+                 client().net.ser_ver & 255);
             xlog(2, "MAXX=%d, MAXY=%d, MAXXO=%d", MAXX, MAXY, MAXXOVER);
             xlog(2, "R=%04X, G=%04X, B=%04X", RED, GREEN, BLUE);
             xlog(2, "RGBM=%d", RGBM);

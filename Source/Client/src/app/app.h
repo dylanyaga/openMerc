@@ -1,7 +1,7 @@
 /*
  * The client's infrastructure: what the program needs whatever screen it
  * shows (the game's own state is Client, app/client_root.h). There is one
- * (app()); so far it holds the server to connect to.
+ * (app()); it holds the server to connect to and the program's life cycle.
  */
 #ifndef OPENMERC_CLIENT_APP_H
 #define OPENMERC_CLIENT_APP_H
@@ -19,6 +19,10 @@ struct ServerAddress {
 class App {
   public:
     ServerAddress server;
+
+    int quit = 0;         /* leave the program (setup's Quit, the frame loop's end) */
+    int init_done = 0;    /* engine() has set up: the mouse may act on the game */
+    int game_started = 0; /* the game itself runs (after the setup screen) */
 
     /* the one App (app()) replaced by a new one, as at the start of the
        process (the unit tests start a case from it) */

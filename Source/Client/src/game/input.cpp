@@ -10,8 +10,8 @@
 #include "game/purse.h"
 #include "game/panels.h"
 #include "app/client_root.h"
+#include "app/app.h"
 
-extern int init_done;
 extern unsigned int inv_pos, skill_pos;
 extern unsigned int look_nr, look_type;
 extern unsigned char inv_block[];
@@ -1819,7 +1819,7 @@ int mouse_shop(int x, int y, int mode)
 
 void mouse(int x, int y, int state)
 {
-    if (!init_done) {
+    if (!app().init_done) {
         return;
     }
 

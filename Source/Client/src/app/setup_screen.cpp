@@ -17,9 +17,9 @@
 #include "core/client.h"
 #include "app/setup_screen.h"
 #include "app/client_root.h"
+#include "app/app.h"
 
 /* game state the screen edits (options.cpp, protocol.cpp, main.cpp) */
-extern int quit;
 static const char *const new_msg1 = {
         "Do you really want to create a new account?\n\n"
         "Your old account will no longer be accessible, unless you remembered to save it. You did save it, "
@@ -391,7 +391,7 @@ static void do_quit(void)
 {
     apply_options();
     client().settings.save();
-    quit = 1;
+    app().quit = 1;
     active = 0;
 }
 

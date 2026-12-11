@@ -29,9 +29,9 @@
 #include "Common/packet.h"
 #include "platform/platform.h"
 #include "app/client_root.h"
+#include "app/app.h"
 
 extern char path[];
-extern int do_exit, init_done;
 
 void conv_init(void);
 void init_pnglib(void);
@@ -133,7 +133,7 @@ extern "C" int LLVMFuzzerInitialize(int *argc, char ***argv)
 
     /* what engine() sets up before its loop */
     reset_skill_order();
-    init_done = 1;
+    app().init_done = 1;
     client().input.mx = client().input.my = 0;
     return 0;
 }
@@ -146,7 +146,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     memset(&client().world.pl, 0, sizeof(client().world.pl));
     memset(&client().world.look, 0, sizeof(client().world.look));
     memset(&client().world.shop, 0, sizeof(client().world.shop));
-    do_exit = 0;
+    client().logout.do_exit = 0;
 
     put_u16(client().net.tickbuf, (unsigned short)(n + 2)); /* not compressed */
     memcpy(client().net.tickbuf + 2, data, n);

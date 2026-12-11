@@ -1,8 +1,6 @@
 # tests/ratchet.sh --update: per file, the variables left to move into objects (only goes down)
-src/app/main.cpp global 2
-src/app/main.cpp static 1
 src/app/setup_screen.cpp static 13
-src/game/engine.cpp global 27
+src/game/engine.cpp global 22
 src/game/engine.cpp static 7
 src/game/panels.cpp static 2
 src/game/purse.cpp static 5

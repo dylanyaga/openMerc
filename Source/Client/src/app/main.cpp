@@ -32,8 +32,6 @@ int init_pnglib(void);
 
 void cmd(int cmd, int x, int y);
 
-int quit = 0;
-
 void engine(void);
 
 void render_invalidate_alpha(void);
@@ -174,7 +172,6 @@ void say(char *text)
     xsend(buf);
 }
 
-int do_ticker = 1;
 extern int gamma_level;
 extern int usedvidmem;
 
@@ -309,8 +306,6 @@ void game_key_down(int vk)
             xlog(2, "usedvidmemflag=%d", usedvidmem);
             xlog(2, "alphapix=%d, fullpix=%d, ratio=%.2f", alphapix, fullpix,
                  100.0 / (alphapix + fullpix + 1) * alphapix);
-
-            //                                do_ticker=1-do_ticker;
         }
         break;
 
@@ -523,8 +518,6 @@ void game_mouse(int x, int y, int state)
 }
 
 /* window close button: same as leaving from the game (tavern rules apply) */
-/* set once the game itself runs (after the setup screen) */
-static int game_started;
 
 /* the layout for the window: the modern one follows its size (whole-number
    scale), the classic one stays 800x600, stretched to fit; the setup
@@ -534,7 +527,7 @@ static void apply_layout(void)
     extern unsigned int inv_pos, skill_pos;
     int ww, wh, cw, ch;
 
-    if (!game_started) {
+    if (!app().game_started) {
         return;
     }
     if (client().settings.ui_classic || setup_active()) {
@@ -619,13 +612,13 @@ int game_main(char *cmdline)
     render_init_sprites();
 
     options();
-    if (quit) {
+    if (app().quit) {
         exit(0);
     }
 
     /* setup screen in a window, the game fullscreen (Alt+Enter toggles) */
     plat_set_fullscreen(1);
-    game_started = 1;
+    app().game_started = 1;
     apply_layout();
 
     init_sound();

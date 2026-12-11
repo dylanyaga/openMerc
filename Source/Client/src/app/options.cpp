@@ -14,8 +14,6 @@
 #include "core/client.h"
 #include "app/client_root.h"
 
-extern int quit;
-
 static const char *load_msg = {
         "Do you really want to load an account?\n\n"
         "Your old account will no longer be accessible if you didn't save it yet. You did save it, didn't you?\n"};

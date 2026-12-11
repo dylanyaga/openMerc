@@ -13,8 +13,8 @@
 #include "game/purse.h"
 #include "game/panels.h"
 #include "app/client_root.h"
+#include "app/app.h"
 
-int init_done = 0;
 int frame = 0;
 
 int pskip = 0, pidle = 0;
@@ -88,12 +88,9 @@ void sort_skills(void)
 }
 
 // from main.cpp
-extern int quit;
 
 int idle = 0;
 int ttime = 0, xtime = 0;
-
-int do_exit = 0;
 
 int xoff = 0, yoff = 0;
 
@@ -2588,35 +2585,30 @@ void send_opt(void)
     state++;
 }
 
-int firstquit = 0;
-int wantquit = 0;
-int maynotquit = TICKS * 5;
-
 void cmd_exit(void)
 {
-    if (do_exit || !maynotquit) {
-        quit = 1;
+    if (client().logout.do_exit || !client().logout.maynotquit) {
+        app().quit = 1;
         return;
     }
-    if (!firstquit) {
+    if (!client().logout.firstquit) {
         xlog(0, " ");
         xlog(0, "Leaving the game without entering a tavern will make you lose money and possibly life. Click again if "
                 "you still want to leave the hard way.");
         xlog(0, "A tavern is located west of the Temple of Skua (the starting point).");
-        firstquit = 1;
+        client().logout.firstquit = 1;
         return;
     }
 
-    if (!wantquit) {
+    if (!client().logout.wantquit) {
         cmd1(CL_CMD_EXIT, 0);
-        wantquit = 1;
+        client().logout.wantquit = 1;
         xlog(0, " ");
         xlog(0, "Exit request acknowledged. Please wait for server to enter exit state.");
     }
 }
 
 int noshop = 0;
-extern int do_ticker;
 
 void engine(void)
 {
@@ -2626,17 +2618,17 @@ void engine(void)
 
     reset_skill_order();
 
-    init_done = 1;
+    app().init_done = 1;
 
     t = plat_ticks_ms();
 
-    while (!quit) {
+    while (!app().quit) {
         do_msg();
-        if (wantquit && maynotquit) {
-            maynotquit--;
+        if (client().logout.wantquit && client().logout.maynotquit) {
+            client().logout.maynotquit--;
         }
 
-        if (do_ticker && (client().world.ticker & 15) == 0) {
+        if ((client().world.ticker & 15) == 0) {
             cmd1s(CL_CMD_CTICK, client().world.ticker);
         }
 
@@ -2710,7 +2702,7 @@ void engine(void)
         if (tmp) {
             init = 1;
         }
-        if (do_exit) {
+        if (client().logout.do_exit) {
             init = 0;
         }
 

@@ -67,10 +67,10 @@
 #include "platform/platform.h"
 #include "game/layout.h"
 #include "app/client_root.h"
+#include "app/app.h"
 
 extern char path[];
 extern int tile_x, tile_y;
-extern int do_exit, init_done, quit;
 
 void conv_init(void);
 void init_pnglib(void);
@@ -717,8 +717,8 @@ int game_main(char *cmdline)
             watch_close(setup_fp);
             fclose(setup_fp);
         }
-        if (quit || client().net.status != 1) {
-            fprintf(stderr, "replay: the setup screen did not log in (quit %d, status %d)\n", quit,
+        if (app().quit || client().net.status != 1) {
+            fprintf(stderr, "replay: the setup screen did not log in (quit %d, status %d)\n", app().quit,
                     client().net.status);
             return 1;
         }
@@ -729,7 +729,7 @@ int game_main(char *cmdline)
 
     /* what engine() sets up before its loop */
     reset_skill_order();
-    init_done = 1;
+    app().init_done = 1;
     client().input.mx = client().input.my = 0; /* the mouse rests in the top left corner */
 
     if (getenv("REPLAY_SIZE") && *getenv("REPLAY_SIZE")) {
@@ -764,7 +764,7 @@ int game_main(char *cmdline)
     watch_open(0, fp, out, "REPLAY_REF_OUT");
     /* engine()'s frame: read, process a tick, draw; until the session ends
 	   (SV_EXIT) or the capture runs dry */
-    for (nr = 0; !do_exit && idle < 2; nr++) {
+    for (nr = 0; !client().logout.do_exit && idle < 2; nr++) {
         snprintf(frame_label, sizeof(frame_label), "%d", nr);
         game_loop();
         if (tick_do()) {

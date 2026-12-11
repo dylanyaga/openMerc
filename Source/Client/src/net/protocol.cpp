@@ -27,8 +27,6 @@ static void save_unique(void);
 
 extern unsigned int look_timer;
 
-extern int do_exit;
-
 int sv_cmd(unsigned char *buf);
 void sv_newplayer(unsigned char *buf);
 unsigned int xcrypt(unsigned int val);
@@ -74,7 +72,7 @@ void so_error(const char *err)
 
     client().settings.save();
 
-    if (!do_exit) {
+    if (!client().logout.do_exit) {
         sprintf(buf, "Error: %s (%d)", err, plat_net_last_error());
         plat_message("Irregular Exit", buf, 1);
     }
@@ -873,7 +871,7 @@ void sv_exit(unsigned char *buf)
         xlog(1, "EXIT: %s", logout_reason[reason]);
     }
 
-    do_exit = 1;
+    client().logout.do_exit = 1;
 }
 
 void sv_load(unsigned char *buf)

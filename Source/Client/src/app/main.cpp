@@ -371,14 +371,14 @@ void game_key_down(int vk)
         }
         break;
     case 33:
-        if (logstart < 22 * 10 - 2 * ui_log_lines) { /* the log keeps 22 * 10 lines */
-            logstart += ui_log_lines / 2;
+        if (logstart < 22 * 10 - 2 * client().layout.log_lines) { /* the log keeps 22 * 10 lines */
+            logstart += client().layout.log_lines / 2;
             logtimer = TICKS * 30;
         }
         break;
     case 34:
         if (logstart > 0) {
-            logstart -= ui_log_lines / 2;
+            logstart -= client().layout.log_lines / 2;
             logtimer = TICKS * 30;
         }
         break;
@@ -448,7 +448,7 @@ void game_char(int c)
         purse_char(c);
         return;
     }
-    if (ui_modern && !chat_open) { /* the modern layout: Enter opens the chat line first */
+    if (client().layout.modern && !chat_open) { /* the modern layout: Enter opens the chat line first */
         if (c == 13) {
             chat_open = 1;
         }
@@ -515,7 +515,7 @@ void game_mouse_wheel(int dir)
     if (setup_active() || !ui_inside(UI_LOG, mx, my)) {
         return;
     }
-    logstart = max(0, min(22 * 10 - ui_log_lines, logstart + dir * 3)); /* the log keeps 22 * 10 lines */
+    logstart = max(0, min(22 * 10 - client().layout.log_lines, logstart + dir * 3)); /* the log keeps 22 * 10 lines */
     logtimer = TICKS * 30;
 }
 
@@ -549,7 +549,7 @@ static void apply_layout(void)
     }
     if (client().settings.ui_classic || setup_active()) {
         plat_window_min_size(0, 0);
-        if (ui_modern || MAXX != MODEX || MAXY != MODEY) {
+        if (client().layout.modern || MAXX != MODEX || MAXY != MODEY) {
             layout_classic();
             render_resize(MODEX, MODEY, 0);
             inv_pos = skill_pos = 0;
@@ -559,7 +559,7 @@ static void apply_layout(void)
     plat_window_min_size(UI_MIN_W, UI_MIN_H);
     plat_window_pixels(&ww, &wh);
     ui_canvas_for_window(ww, wh, &cw, &ch);
-    if (ui_modern && cw == MAXX && ch == MAXY) {
+    if (client().layout.modern && cw == MAXX && ch == MAXY) {
         return;
     }
     if (render_resize(cw, ch, 1) == 0) {

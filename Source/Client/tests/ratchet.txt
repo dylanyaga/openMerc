@@ -5,8 +5,6 @@ src/app/setup_screen.cpp static 15
 src/game/engine.cpp global 40
 src/game/engine.cpp static 8
 src/game/input.cpp global 8
-src/game/layout.cpp global 16
-src/game/layout.cpp static 5
 src/game/panels.cpp static 2
 src/game/purse.cpp static 5
 src/gfx/render.cpp global 37

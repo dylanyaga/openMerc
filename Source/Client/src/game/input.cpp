@@ -43,34 +43,35 @@ int trans_button(int x, int y)
     int tx, ty, px, py;
 
     // backpack scroll arrows
-    px = x - ui[UI_INV].x;
-    py = y - ui[UI_INV].y;
-    if (ui_inv_cols * ui_inv_rows < UI_INV_SLOTS) {
-        if (px > ui_inv_cols * 35 + 1 && py > 1 && px < ui_inv_cols * 35 + 11 && py < 34) {
+    px = x - client().layout.panels[UI_INV].x;
+    py = y - client().layout.panels[UI_INV].y;
+    if (client().layout.inv_cols * client().layout.inv_rows < UI_INV_SLOTS) {
+        if (px > client().layout.inv_cols * 35 + 1 && py > 1 && px < client().layout.inv_cols * 35 + 11 && py < 34) {
             return 12;
         }
-        if (px > ui_inv_cols * 35 + 1 && py > ui_inv_rows * 35 - 34 && px < ui_inv_cols * 35 + 11 &&
-            py < ui_inv_rows * 35 - 1) {
+        if (px > client().layout.inv_cols * 35 + 1 && py > client().layout.inv_rows * 35 - 34 &&
+            px < client().layout.inv_cols * 35 + 11 && py < client().layout.inv_rows * 35 - 1) {
             return 13;
         }
     }
 
     // skill scroll arrows
-    px = x - ui[UI_STATS].x;
-    py = y - ui[UI_STATS].y;
-    if (ui_skill_rows < ui_skill_count) {
+    px = x - client().layout.panels[UI_STATS].x;
+    py = y - client().layout.panels[UI_STATS].y;
+    if (client().layout.skill_rows < client().layout.skill_count) {
         py -= ui_row_top(8) - 114; /* where the skill rows start */
-        px -= ui_stat_wide;
+        px -= client().layout.stat_wide;
         if (px > 206 && py > 113 && px < 218 && py < 148) {
             return 14;
         }
-        if (px > 206 && py > 78 + ui_skill_rows * 14 && px < 218 && py < 112 + ui_skill_rows * 14) {
+        if (px > 206 && py > 78 + client().layout.skill_rows * 14 && px < 218 &&
+            py < 112 + client().layout.skill_rows * 14) {
             return 15;
         }
     }
 
-    tx = x - ui[UI_BUTTONS].x;
-    ty = y - ui[UI_BUTTONS].y - 52;
+    tx = x - client().layout.panels[UI_BUTTONS].x;
+    ty = y - client().layout.panels[UI_BUTTONS].y - 52;
     for (n = 0; n < 4; n++) {
         if (tx >= 0 && tx <= 41 && ty >= 0 && ty <= 14) {
             hightlight = HL_BUTTONBOX;
@@ -81,8 +82,8 @@ int trans_button(int x, int y)
         tx -= 49;
     }
 
-    tx = x - ui[UI_BUTTONS].x;
-    ty = y - ui[UI_BUTTONS].y - 68;
+    tx = x - client().layout.panels[UI_BUTTONS].x;
+    ty = y - client().layout.panels[UI_BUTTONS].y - 68;
     for (n = 0; n < 4; n++) {
         if (tx >= 0 && tx <= 41 && ty >= 0 && ty <= 14) {
             hightlight = HL_BUTTONBOX;
@@ -93,8 +94,8 @@ int trans_button(int x, int y)
         tx -= 49;
     }
 
-    tx = x - ui[UI_BUTTONS].x;
-    ty = y - ui[UI_BUTTONS].y - 84;
+    tx = x - client().layout.panels[UI_BUTTONS].x;
+    ty = y - client().layout.panels[UI_BUTTONS].y - 84;
     for (n = 0; n < 4; n++) {
         if (tx >= 0 && tx <= 41 && ty >= 0 && ty <= 14) {
             hightlight = HL_BUTTONBOX;
@@ -105,8 +106,8 @@ int trans_button(int x, int y)
         tx -= 49;
     }
 
-    tx = x - ui[UI_BUTTONS].x;
-    ty = y - ui[UI_BUTTONS].y - 4;
+    tx = x - client().layout.panels[UI_BUTTONS].x;
+    ty = y - client().layout.panels[UI_BUTTONS].y - 4;
     for (n = 0; n < 4; n++) {
         if (tx >= 0 && tx <= 41 && ty >= 0 && ty <= 14) {
             hightlight = HL_BUTTONBOX;
@@ -117,8 +118,8 @@ int trans_button(int x, int y)
         tx -= 49;
     }
 
-    tx = x - ui[UI_BUTTONS].x;
-    ty = y - ui[UI_BUTTONS].y - 19;
+    tx = x - client().layout.panels[UI_BUTTONS].x;
+    ty = y - client().layout.panels[UI_BUTTONS].y - 19;
     for (n = 0; n < 4; n++) {
         if (tx >= 0 && tx <= 41 && ty >= 0 && ty <= 14) {
             hightlight = HL_BUTTONBOX;
@@ -129,8 +130,8 @@ int trans_button(int x, int y)
         tx -= 49;
     }
 
-    tx = x - ui[UI_BUTTONS].x;
-    ty = y - ui[UI_BUTTONS].y - 34;
+    tx = x - client().layout.panels[UI_BUTTONS].x;
+    ty = y - client().layout.panels[UI_BUTTONS].y - 34;
     for (n = 0; n < 4; n++) {
         if (tx >= 0 && tx <= 41 && ty >= 0 && ty <= 14) {
             hightlight = HL_BUTTONBOX;
@@ -179,13 +180,13 @@ void button_command(int nr)
         break; // exit
 
     case 12:
-        if (inv_pos > (unsigned)ui_inv_cols - 1) {
-            inv_pos -= ui_inv_cols;
+        if (inv_pos > (unsigned)client().layout.inv_cols - 1) {
+            inv_pos -= client().layout.inv_cols;
         }
         break;
     case 13:
-        if (inv_pos < (unsigned)(UI_INV_SLOTS - ui_inv_cols * ui_inv_rows)) {
-            inv_pos += ui_inv_cols;
+        if (inv_pos < (unsigned)(UI_INV_SLOTS - client().layout.inv_cols * client().layout.inv_rows)) {
+            inv_pos += client().layout.inv_cols;
         }
         break;
 
@@ -195,7 +196,7 @@ void button_command(int nr)
         }
         break;
     case 15:
-        if (skill_pos < (unsigned)(ui_skill_count - ui_skill_rows)) {
+        if (skill_pos < (unsigned)(client().layout.skill_count - client().layout.skill_rows)) {
             skill_pos += 2;
         }
         break;
@@ -391,9 +392,9 @@ int mouse_inventory(int x, int y, int mode)
     }
 
     // money (the classic coin buttons; the modern layout has the purse)
-    px = x - ui[UI_MONEY].x;
-    py = y - ui[UI_MONEY].y;
-    if (!ui[UI_MONEY].w) {
+    px = x - client().layout.panels[UI_MONEY].x;
+    py = y - client().layout.panels[UI_MONEY].y;
+    if (!client().layout.panels[UI_MONEY].w) {
         py = -1; /* none of the rows below */
     }
     if (py > 0 && py < 27) {
@@ -486,13 +487,13 @@ int mouse_inventory(int x, int y, int mode)
     }
 
     // backpack
-    px = x - ui[UI_INV].x;
-    py = y - ui[UI_INV].y;
-    if (px > 0 && px < ui_inv_cols * 35 - 1 && py > 1 && py < ui_inv_rows * 35) {
+    px = x - client().layout.panels[UI_INV].x;
+    py = y - client().layout.panels[UI_INV].y;
+    if (px > 0 && px < client().layout.inv_cols * 35 - 1 && py > 1 && py < client().layout.inv_rows * 35) {
         tx = px / 35;
         ty = (py - 1) / 35;
 
-        nr = tx + ty * ui_inv_cols;
+        nr = tx + ty * client().layout.inv_cols;
         if (keys == 1) {
             if (mode == MS_LB_UP) {
                 cmd3(CL_CMD_INV, 0, nr + inv_pos, selected_char);
@@ -1029,12 +1030,12 @@ int _mouse_statbox(int x, int y, int state)
 {
     int n, m;
 
-    x -= ui[UI_STATS].x;
-    y -= ui[UI_STATS].y;
+    x -= client().layout.panels[UI_STATS].x;
+    y -= client().layout.panels[UI_STATS].y;
 
     // update:
-    if (x > 109 && y > ui_row_top(8 + ui_skill_rows) && x < 158 + ui_stat_wide &&
-        y < ui_row_top(8 + ui_skill_rows) + 12) {
+    if (x > 109 && y > ui_row_top(8 + client().layout.skill_rows) && x < 158 + client().layout.stat_wide &&
+        y < ui_row_top(8 + client().layout.skill_rows) + 12) {
         hightlight = HL_STATBOX;
         hightlight_sub = 0;
         if (state == MS_RB_UP) {
@@ -1069,7 +1070,7 @@ int _mouse_statbox(int x, int y, int state)
     if (y < 2) {
         return 0;
     }
-    if (y > ui_row_top(8 + ui_skill_rows) - 3) {
+    if (y > ui_row_top(8 + client().layout.skill_rows) - 3) {
         return 0;
     }
 
@@ -1233,8 +1234,8 @@ int mouse_statbox2(int x, int y, int state)
 {
     int n;
 
-    x -= ui[UI_STATS].x;
-    y -= ui[UI_STATS].y;
+    x -= client().layout.panels[UI_STATS].x;
+    y -= client().layout.panels[UI_STATS].y;
 
     if (x < 2) {
         return 0;
@@ -1245,7 +1246,7 @@ int mouse_statbox2(int x, int y, int state)
     if (y < 114) {
         return 0;
     }
-    if (y > ui_row_top(8 + ui_skill_rows) - 3) {
+    if (y > ui_row_top(8 + client().layout.skill_rows) - 3) {
         return 0;
     }
 
@@ -1336,7 +1337,8 @@ void mouse_mapbox(int x, int y, int state)
     my = x - 2 * y + (view_y * 2) - view_x + ((TILEX - 34) / 2 * 32);
     ;
 
-    if (mx < ui_map_x0 * 32 + 12 || mx > ui_map_x1 * 32 + 20 || my < ui_map_y0 * 32 + 12 || my > ui_map_y1 * 32 + 20) {
+    if (mx < client().layout.map_x0 * 32 + 12 || mx > client().layout.map_x1 * 32 + 20 ||
+        my < client().layout.map_y0 * 32 + 12 || my > client().layout.map_y1 * 32 + 20) {
         if (state == MS_LB_UP) {
             mx /= 32;
             my /= 32;
@@ -1363,10 +1365,10 @@ void mouse_mapbox(int x, int y, int state)
     tile_x = -1;
     tile_y = -1;
     tile_type = -1;
-    if (mx < ui_map_x0 || mx > ui_map_x1) {
+    if (mx < client().layout.map_x0 || mx > client().layout.map_x1) {
         return;
     }
-    if (my < ui_map_y0 || my > ui_map_y1) {
+    if (my < client().layout.map_y0 || my > client().layout.map_y1) {
         return;
     }
 
@@ -1787,8 +1789,8 @@ int mouse_shop(int x, int y, int mode)
         return 0;
     }
 
-    x -= ui[UI_SHOP].x;
-    y -= ui[UI_SHOP].y;
+    x -= client().layout.panels[UI_SHOP].x;
+    y -= client().layout.panels[UI_SHOP].y;
 
     if (x > 279 && x < 296 && y > 0 && y < 14) {
         if (mode == MS_LB_UP) {

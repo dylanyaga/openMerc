@@ -33,15 +33,6 @@ struct ui_rect {
     int x, y, w, h;
 };
 
-extern struct ui_rect ui[UI_PANELS];
-
-/* the panels' sizes in rows and columns */
-extern int ui_skill_rows;             /* skills shown at once */
-extern int ui_skill_count;            /* skills in the list (classic: all 50, modern: the learned ones) */
-extern int ui_inv_cols, ui_inv_rows;  /* backpack slots shown (of 40) */
-extern int ui_log_lines, ui_log_cols; /* chat lines shown, characters per line */
-extern int ui_map_zoom;               /* minimap: pixels per map point */
-
 /* where the equipment and the character are drawn inside UI_WORN and
    UI_CHAR (classic: the frame's positions) */
 struct ui_char_geo {
@@ -52,18 +43,38 @@ struct ui_char_geo {
     int rank_x, rank_spr_y;                    /* the rank insignia */
     int bar_x, bar_y, bar_dy, bar_h, bar_full; /* hitpoints, endurance, mana; full = 100% */
 };
-extern struct ui_char_geo ui_cg;
 extern const struct ui_rect ui_walk_square[4]; /* North, East, West, South in UI_AUTOWALK */
 
 #define UI_SKILLS    50  /* skill list entries (skill_order) */
 #define UI_INV_SLOTS 40  /* backpack slots (pl.item) */
 #define UI_LOG_WIDTH 256 /* longest stored chat line, with the 0 */
 
-/* the modern layout's world area and whether it is on */
-extern int ui_modern;
-extern struct ui_rect ui_world;
-/* the tiles that take clicks (mouse_mapbox) */
-extern int ui_map_x0, ui_map_x1, ui_map_y0, ui_map_y1;
+/* the layout in use: client().layout (app/client_root.h); layout_classic()
+   and layout_modern() set it */
+struct Layout {
+    struct ui_rect panels[UI_PANELS] = {};
+
+    /* the panels' sizes in rows and columns */
+    int skill_rows = 0;              /* skills shown at once */
+    int skill_count = 0;             /* skills in the list (classic: all 50, modern: the learned ones) */
+    int inv_cols = 0, inv_rows = 0;  /* backpack slots shown (of 40) */
+    int log_lines = 0, log_cols = 0; /* chat lines shown, characters per line */
+    int map_zoom = 0;                /* minimap: pixels per map point */
+
+    struct ui_char_geo cg = {};
+    int stat_wide = 0; /* modern: the tables are this much wider (in the cost column) */
+
+    /* the modern layout's world area and whether it is on */
+    int modern = 0;
+    struct ui_rect world = {};
+    /* the tiles that take clicks (mouse_mapbox) */
+    int map_x0 = 0, map_x1 = 0, map_y0 = 0, map_y1 = 0;
+
+    /* the modern layout's own counts (layout.cpp) */
+    int skills_learned = 0; /* learned skills that aren't spells (they sort first) */
+    int skill_cap = 0;      /* the skill rows that fit */
+    int right_x0 = 0, right_spell_cap = 0, right_spell_rows = 0; /* the right column */
+};
 
 /* the smallest canvas the modern layout is made for */
 #define UI_MIN_W 1024
@@ -84,7 +95,6 @@ void ui_title(int x, int y, int w, const char *text);
 /* the stats panel's rows: 0-4 attributes, 5-7 hitpoints/endurance/mana,
    8.. the skill rows shown, then Update. The modern layout puts titled
    gaps before the skills and the spells. */
-extern int ui_stat_wide; /* modern: the tables are this much wider (in the cost column) */
 int ui_row_top(int row); /* the row's top inside UI_STATS (classic: 2 + row * 14) */
 int ui_row_at(int y);    /* the row at y inside UI_STATS, -1 between the sections */
 

@@ -294,31 +294,36 @@ void eng_init_player(void)
 // ************* DISPLAY ******************
 
 /* a position inside a panel (game/layout.h) */
-#define PX(p, dx) (ui[p].x + (dx))
-#define PY(p, dy) (ui[p].y + (dy))
+#define PX(p, dx) (client().layout.panels[p].x + (dx))
+#define PY(p, dy) (client().layout.panels[p].y + (dy))
 
 /* equipment slot n (in wntab order) */
-#define WX(n) PX(UI_WORN, ui_cg.worn_x[(n) % 2])
-#define WY(n) PY(UI_WORN, ui_cg.worn_y0 + ((n) / 2) * 35)
+#define WX(n) PX(UI_WORN, client().layout.cg.worn_x[(n) % 2])
+#define WY(n) PY(UI_WORN, client().layout.cg.worn_y0 + ((n) / 2) * 35)
 
 /* bar i (0 hitpoints, 1 endurance, 2 mana) of n pixels in the classic
    scale (62 = 100%, at most 124): the classic blue (the maximum) and green
    or red (the current value) bars, or the modern ones: dark grey and red,
-   orange, purple, ui_cg.bar_full wide at 100% */
+   orange, purple, client().layout.cg.bar_full wide at 100% */
 static void vital_bar(int i, int n, unsigned short col)
 {
     static const unsigned short modern_col[3] = {(23 << 11) | (4 << 5) | 3, (23 << 11) | (26 << 5) | 0,
                                                  (14 << 11) | (6 << 5) | 21}; /* muted red, orange, purple */
 
-    if (!ui_modern) {
-        render_showbar(PX(UI_CHAR, ui_cg.bar_x), PY(UI_CHAR, ui_cg.bar_y + i * ui_cg.bar_dy), n, ui_cg.bar_h, col);
+    if (!client().layout.modern) {
+        render_showbar(PX(UI_CHAR, client().layout.cg.bar_x),
+                       PY(UI_CHAR, client().layout.cg.bar_y + i * client().layout.cg.bar_dy), n,
+                       client().layout.cg.bar_h, col);
         return;
     }
     /* solid (render_showbar blends with what is below), never wider than
        the panel (a value above its maximum doubles the bar at most) */
     col = col == (unsigned short)BLUE ? (unsigned short)((6 << 11) | (12 << 5) | 6) : modern_col[i];
-    render_fillrect(PX(UI_CHAR, ui_cg.bar_x), PY(UI_CHAR, ui_cg.bar_y + i * ui_cg.bar_dy),
-                    min(n * ui_cg.bar_full / 62, ui[UI_CHAR].w - 2 * ui_cg.bar_x), ui_cg.bar_h, col);
+    render_fillrect(
+            PX(UI_CHAR, client().layout.cg.bar_x),
+            PY(UI_CHAR, client().layout.cg.bar_y + i * client().layout.cg.bar_dy),
+            min(n * client().layout.cg.bar_full / 62, client().layout.panels[UI_CHAR].w - 2 * client().layout.cg.bar_x),
+            client().layout.cg.bar_h, col);
 }
 
 unsigned int inv_pos = 0, // scrolling position of small inventory
@@ -336,9 +341,9 @@ unsigned char inv_block[MAXWORN] = {0}; /* worn slots blocked by a two-handed we
 extern int inv_object;       // object carried with the mouse cursor
 extern int mouse_x, mouse_y; // current mouse coordinates
 
-#define XS  ui_log_cols  /* wrap chat lines here (layout.h) */
-#define LL  ui_log_lines /* lines shown */
-#define XLL (22 * 10)    /* lines kept */
+#define XS  client().layout.log_cols  /* wrap chat lines here (layout.h) */
+#define LL  client().layout.log_lines /* lines shown */
+#define XLL (22 * 10)                 /* lines kept */
 static char logtext[XLL][UI_LOG_WIDTH];
 static char logfont[XLL];
 
@@ -380,20 +385,20 @@ void eng_display_win(int plr_sprite, int init)
         }
 
         // inventory
-        for (n = 0; n < ui_inv_cols * ui_inv_rows; n++) {
+        for (n = 0; n < client().layout.inv_cols * client().layout.inv_rows; n++) {
             if (pl.item[n + inv_pos]) {
                 if (hightlight == HL_BACKPACK && hightlight_sub == n + (signed)inv_pos) {
-                    copyspritex(pl.item[n + inv_pos], PX(UI_INV, 1 + (n % ui_inv_cols) * 35),
-                                PY(UI_INV, 2 + (n / ui_inv_cols) * 35), 16);
+                    copyspritex(pl.item[n + inv_pos], PX(UI_INV, 1 + (n % client().layout.inv_cols) * 35),
+                                PY(UI_INV, 2 + (n / client().layout.inv_cols) * 35), 16);
                 } else {
-                    copyspritex(pl.item[n + inv_pos], PX(UI_INV, 1 + (n % ui_inv_cols) * 35),
-                                PY(UI_INV, 2 + (n / ui_inv_cols) * 35), 0);
+                    copyspritex(pl.item[n + inv_pos], PX(UI_INV, 1 + (n % client().layout.inv_cols) * 35),
+                                PY(UI_INV, 2 + (n / client().layout.inv_cols) * 35), 0);
                 }
             }
         }
 
         // spells (the modern layout has a panel of its own: panels.cpp)
-        for (n = 0; n < MAXSPELL && !ui_modern; n++) {
+        for (n = 0; n < MAXSPELL && !client().layout.modern; n++) {
             if (pl.spell[n]) {
                 copyspritex(pl.spell[n], PX(UI_CHAR, 2 + (n % 5) * 24), PY(UI_CHAR, 4 + (n / 5) * 24),
                             15 - min(15, pl.active[n]));
@@ -401,17 +406,18 @@ void eng_display_win(int plr_sprite, int init)
         }
 
         // scroll bar positions (only where not everything fits)
-        if (ui_skill_rows < ui_skill_count) {
-            render_showbar(
-                    PX(UI_STATS, 207 + ui_stat_wide),
-                    PY(UI_STATS,
-                       ui_row_top(8) + 35 + (skill_pos * (ui_skill_rows * 14 - 82)) / (ui_skill_count - ui_skill_rows)),
-                    11, 11, (unsigned short)GREEN);
+        if (client().layout.skill_rows < client().layout.skill_count) {
+            render_showbar(PX(UI_STATS, 207 + client().layout.stat_wide),
+                           PY(UI_STATS, ui_row_top(8) + 35 +
+                                                (skill_pos * (client().layout.skill_rows * 14 - 82)) /
+                                                        (client().layout.skill_count - client().layout.skill_rows)),
+                           11, 11, (unsigned short)GREEN);
         }
-        if (ui_inv_cols * ui_inv_rows < UI_INV_SLOTS) {
+        if (client().layout.inv_cols * client().layout.inv_rows < UI_INV_SLOTS) {
             render_showbar(
-                    PX(UI_INV, ui_inv_cols * 35 + 1),
-                    PY(UI_INV, 36 + (inv_pos * (ui_inv_rows * 35 - 81)) / (UI_INV_SLOTS - ui_inv_cols * ui_inv_rows)),
+                    PX(UI_INV, client().layout.inv_cols * 35 + 1),
+                    PY(UI_INV, 36 + (inv_pos * (client().layout.inv_rows * 35 - 81)) /
+                                               (UI_INV_SLOTS - client().layout.inv_cols * client().layout.inv_rows)),
                     11, 11, (unsigned short)GREEN);
         }
 
@@ -420,11 +426,12 @@ void eng_display_win(int plr_sprite, int init)
         render_xputtext(PX(UI_VITALS, 5), PY(UI_VITALS, 18), 1, "Endurance         %3d %3d", pl.a_end, pl.end[5]);
         render_xputtext(PX(UI_VITALS, 5), PY(UI_VITALS, 32), 1, "Mana              %3d %3d", pl.a_mana, pl.mana[5]);
 
-        if (!ui_modern) { /* the purse shows it in the modern layout */
+        if (!client().layout.modern) { /* the purse shows it in the modern layout */
             render_xputtext(PX(UI_CHAR, 3), PY(UI_CHAR, 190), 1, "Money  %8dG %2dS", pl.gold / 100, pl.gold % 100);
         }
-        render_xputtext(PX(UI_STATS, 117), PY(UI_STATS, ui_row_top(8 + ui_skill_rows) + 2), 1, "Update");
-        render_xputtext(PX(UI_STATS, 162 + ui_stat_wide), PY(UI_STATS, ui_row_top(8 + ui_skill_rows) + 2), 1, "%7d",
+        render_xputtext(PX(UI_STATS, 117), PY(UI_STATS, ui_row_top(8 + client().layout.skill_rows) + 2), 1, "Update");
+        render_xputtext(PX(UI_STATS, 162 + client().layout.stat_wide),
+                        PY(UI_STATS, ui_row_top(8 + client().layout.skill_rows) + 2), 1, "%7d",
                         pl.points - stat_points_used);
 
         render_xputtext(PX(UI_INFO, 4), PY(UI_INFO, 3), 1, "Weapon value   %10d", pl.weapon);
@@ -447,7 +454,7 @@ void eng_display_win(int plr_sprite, int init)
                 render_putc(PX(UI_STATS, 150), PY(UI_STATS, 4 + n * 14), 1, '-');
             }
             if (attrib_needed(n, pl.attrib[n][0] + stat_raised[n]) != HIGH_VAL) {
-                render_xputtext(PX(UI_STATS, 162 + ui_stat_wide), PY(UI_STATS, 4 + n * 14), 1, "%7d",
+                render_xputtext(PX(UI_STATS, 162 + client().layout.stat_wide), PY(UI_STATS, 4 + n * 14), 1, "%7d",
                                 attrib_needed(n, pl.attrib[n][0] + stat_raised[n]));
             }
         }
@@ -460,7 +467,7 @@ void eng_display_win(int plr_sprite, int init)
             render_putc(PX(UI_STATS, 150), PY(UI_STATS, 74), 1, '-');
         }
         if (hp_needed(pl.hp[0] + stat_raised[5]) != HIGH_VAL) {
-            render_xputtext(PX(UI_STATS, 162 + ui_stat_wide), PY(UI_STATS, 74), 1, "%7d",
+            render_xputtext(PX(UI_STATS, 162 + client().layout.stat_wide), PY(UI_STATS, 74), 1, "%7d",
                             hp_needed(pl.hp[0] + stat_raised[5]));
         }
 
@@ -472,7 +479,7 @@ void eng_display_win(int plr_sprite, int init)
             render_putc(PX(UI_STATS, 150), PY(UI_STATS, 88), 1, '-');
         }
         if (end_needed(pl.end[0] + stat_raised[6]) != HIGH_VAL) {
-            render_xputtext(PX(UI_STATS, 162 + ui_stat_wide), PY(UI_STATS, 88), 1, "%7d",
+            render_xputtext(PX(UI_STATS, 162 + client().layout.stat_wide), PY(UI_STATS, 88), 1, "%7d",
                             end_needed(pl.end[0] + stat_raised[6]));
         }
 
@@ -484,11 +491,11 @@ void eng_display_win(int plr_sprite, int init)
             render_putc(PX(UI_STATS, 150), PY(UI_STATS, 102), 1, '-');
         }
         if (mana_needed(pl.mana[0] + stat_raised[7]) != HIGH_VAL) {
-            render_xputtext(PX(UI_STATS, 162 + ui_stat_wide), PY(UI_STATS, 102), 1, "%7d",
+            render_xputtext(PX(UI_STATS, 162 + client().layout.stat_wide), PY(UI_STATS, 102), 1, "%7d",
                             mana_needed(pl.mana[0] + stat_raised[7]));
         }
 
-        for (n = 0; n < ui_skill_rows; n++) {
+        for (n = 0; n < client().layout.skill_rows; n++) {
             m = sorted_skill(n + skill_pos).nr;
             if (!pl.skill[m][0]) {
                 render_xputtext(PX(UI_STATS, 5), PY(UI_STATS, ui_row_top(8 + n) + 2), 1, "unused");
@@ -503,8 +510,8 @@ void eng_display_win(int plr_sprite, int init)
                 render_putc(PX(UI_STATS, 150), PY(UI_STATS, ui_row_top(8 + n) + 2), 1, '-');
             }
             if (skill_needed(m, pl.skill[m][0] + stat_raised[n + 8 + skill_pos]) != HIGH_VAL) {
-                render_xputtext(PX(UI_STATS, 162 + ui_stat_wide), PY(UI_STATS, ui_row_top(8 + n) + 2), 1, "%7d",
-                                skill_needed(m, pl.skill[m][0] + stat_raised[n + 8 + skill_pos]));
+                render_xputtext(PX(UI_STATS, 162 + client().layout.stat_wide), PY(UI_STATS, ui_row_top(8 + n) + 2), 1,
+                                "%7d", skill_needed(m, pl.skill[m][0] + stat_raised[n + 8 + skill_pos]));
             }
         }
     }
@@ -522,17 +529,17 @@ void eng_display_win(int plr_sprite, int init)
     }
 
     input[in_len] = 0;
-    if (cur_pos - view_pos > ui_log_cols - 4) {
-        view_pos = cur_pos - (ui_log_cols - 4);
+    if (cur_pos - view_pos > client().layout.log_cols - 4) {
+        view_pos = cur_pos - (client().layout.log_cols - 4);
     }
     if (cur_pos - 5 < view_pos) {
         view_pos = max(0, cur_pos - 5);
     }
     /* the line from view_pos, at most the chat's width: input is 128 bytes, a modern
        chat line is wider (a copy of the whole width read past its end) */
-    snprintf(buf, ui_log_cols, "%s", input + view_pos);
+    snprintf(buf, client().layout.log_cols, "%s", input + view_pos);
 
-    if (ui_modern && !chat_open) { /* the chat line is closed until Enter */
+    if (client().layout.modern && !chat_open) { /* the chat line is closed until Enter */
         render_puttext(PX(UI_LOG, 3), PY(UI_LOG, 9 + 10 * LL), 3, "Press Enter to chat");
     } else {
         render_puttext(PX(UI_LOG, 3), PY(UI_LOG, 9 + 10 * LL), 1, buf);
@@ -562,8 +569,8 @@ void eng_display_win(int plr_sprite, int init)
             } else {
                 tmp = pl.name;
             }
-            render_xputtext(PX(UI_CHAR, ui_cg.text_x + (ui_cg.text_w - strlen(tmp) * 6) / 2),
-                            PY(UI_CHAR, ui_cg.top_name_y), 1, "%s", tmp);
+            render_xputtext(PX(UI_CHAR, client().layout.cg.text_x + (client().layout.cg.text_w - strlen(tmp) * 6) / 2),
+                            PY(UI_CHAR, client().layout.cg.top_name_y), 1, "%s", tmp);
 
             if (pl.hp[5] > 0) {
                 n = min(124, pl.hp[5] * 62 / pl.hp[5]);
@@ -607,15 +614,17 @@ void eng_display_win(int plr_sprite, int init)
             vital_bar(2, n, (unsigned short)GREEN);
 
             if (!show_shop) {
-                copyspritex(10 + min(20, points2rank(pl.points_tot)), PX(UI_CHAR, ui_cg.rank_x),
-                            PY(UI_CHAR, ui_cg.rank_spr_y), 0);
-                copyspritex_scaled(plr_sprite, PX(UI_CHAR, ui_cg.sprite_x), PY(UI_CHAR, ui_cg.sprite_y), 0,
-                                   ui_cg.sprite_scale);
-                render_xputtext(PX(UI_CHAR, ui_cg.text_x + (ui_cg.text_w - strlen(pl.name) * 6) / 2),
-                                PY(UI_CHAR, ui_cg.name_y), 1, "%s", pl.name);
+                copyspritex(10 + min(20, points2rank(pl.points_tot)), PX(UI_CHAR, client().layout.cg.rank_x),
+                            PY(UI_CHAR, client().layout.cg.rank_spr_y), 0);
+                copyspritex_scaled(plr_sprite, PX(UI_CHAR, client().layout.cg.sprite_x),
+                                   PY(UI_CHAR, client().layout.cg.sprite_y), 0, client().layout.cg.sprite_scale);
                 render_xputtext(
-                        PX(UI_CHAR, ui_cg.text_x + (ui_cg.text_w - strlen(rank[points2rank(pl.points_tot)]) * 6) / 2),
-                        PY(UI_CHAR, ui_cg.rank_y), 1, "%s", rank[points2rank(pl.points_tot)]);
+                        PX(UI_CHAR, client().layout.cg.text_x + (client().layout.cg.text_w - strlen(pl.name) * 6) / 2),
+                        PY(UI_CHAR, client().layout.cg.name_y), 1, "%s", pl.name);
+                render_xputtext(PX(UI_CHAR, client().layout.cg.text_x + (client().layout.cg.text_w -
+                                                                         strlen(rank[points2rank(pl.points_tot)]) * 6) /
+                                                                                2),
+                                PY(UI_CHAR, client().layout.cg.rank_y), 1, "%s", rank[points2rank(pl.points_tot)]);
             }
 
         } else {
@@ -657,14 +666,17 @@ void eng_display_win(int plr_sprite, int init)
             }
 
             if (look.sprite) {
-                copyspritex_scaled(look.sprite, PX(UI_CHAR, ui_cg.sprite_x), PY(UI_CHAR, ui_cg.sprite_y), 0,
-                                   ui_cg.sprite_scale);
+                copyspritex_scaled(look.sprite, PX(UI_CHAR, client().layout.cg.sprite_x),
+                                   PY(UI_CHAR, client().layout.cg.sprite_y), 0, client().layout.cg.sprite_scale);
             }
 
-            render_xputtext(PX(UI_CHAR, ui_cg.text_x + (ui_cg.text_w - strlen(rank[points2rank(look.points)]) * 6) / 2),
-                            PY(UI_CHAR, ui_cg.rank_y), 1, "%s", rank[points2rank(look.points)]);
-            render_xputtext(PX(UI_CHAR, ui_cg.text_x + (ui_cg.text_w - strlen(look.name) * 6) / 2),
-                            PY(UI_CHAR, ui_cg.name_y), 1, "%s", look.name);
+            render_xputtext(
+                    PX(UI_CHAR, client().layout.cg.text_x +
+                                        (client().layout.cg.text_w - strlen(rank[points2rank(look.points)]) * 6) / 2),
+                    PY(UI_CHAR, client().layout.cg.rank_y), 1, "%s", rank[points2rank(look.points)]);
+            render_xputtext(
+                    PX(UI_CHAR, client().layout.cg.text_x + (client().layout.cg.text_w - strlen(look.name) * 6) / 2),
+                    PY(UI_CHAR, client().layout.cg.name_y), 1, "%s", look.name);
 
             if (pl.hp[5]) {
                 n = min(124, look.hp * 62 / pl.hp[5]);
@@ -706,8 +718,8 @@ void eng_display_win(int plr_sprite, int init)
             }
             vital_bar(2, n, (unsigned short)RED);
 
-            copyspritex(10 + min(20, points2rank(look.points)), PX(UI_CHAR, ui_cg.rank_x),
-                        PY(UI_CHAR, ui_cg.rank_spr_y), 0);
+            copyspritex(10 + min(20, points2rank(look.points)), PX(UI_CHAR, client().layout.cg.rank_x),
+                        PY(UI_CHAR, client().layout.cg.rank_spr_y), 0);
         }
 
         if (show_shop) {
@@ -732,15 +744,18 @@ void eng_display_win(int plr_sprite, int init)
             }
 
             if (shop.sprite) {
-                copyspritex_scaled(shop.sprite, PX(UI_CHAR, ui_cg.sprite_x), PY(UI_CHAR, ui_cg.sprite_y), 0,
-                                   ui_cg.sprite_scale);
+                copyspritex_scaled(shop.sprite, PX(UI_CHAR, client().layout.cg.sprite_x),
+                                   PY(UI_CHAR, client().layout.cg.sprite_y), 0, client().layout.cg.sprite_scale);
             }
-            copyspritex(10 + min(20, points2rank(shop.points)), PX(UI_CHAR, ui_cg.rank_x),
-                        PY(UI_CHAR, ui_cg.rank_spr_y), 0);
-            render_xputtext(PX(UI_CHAR, ui_cg.text_x + (ui_cg.text_w - strlen(rank[points2rank(shop.points)]) * 6) / 2),
-                            PY(UI_CHAR, ui_cg.rank_y), 1, "%s", rank[points2rank(shop.points)]);
-            render_xputtext(PX(UI_CHAR, ui_cg.text_x + (ui_cg.text_w - strlen(shop.name) * 6) / 2),
-                            PY(UI_CHAR, ui_cg.name_y), 1, "%s", shop.name);
+            copyspritex(10 + min(20, points2rank(shop.points)), PX(UI_CHAR, client().layout.cg.rank_x),
+                        PY(UI_CHAR, client().layout.cg.rank_spr_y), 0);
+            render_xputtext(
+                    PX(UI_CHAR, client().layout.cg.text_x +
+                                        (client().layout.cg.text_w - strlen(rank[points2rank(shop.points)]) * 6) / 2),
+                    PY(UI_CHAR, client().layout.cg.rank_y), 1, "%s", rank[points2rank(shop.points)]);
+            render_xputtext(
+                    PX(UI_CHAR, client().layout.cg.text_x + (client().layout.cg.text_w - strlen(shop.name) * 6) / 2),
+                    PY(UI_CHAR, client().layout.cg.name_y), 1, "%s", shop.name);
         }
     }
 }
@@ -935,7 +950,7 @@ void eng_display(int init) // optimize me!!!!!
     // * map *
     // *******
 
-    if (ui_modern) {
+    if (client().layout.modern) {
         /* the skill list as long as the learned skills (sorted first) */
         int spells = 0;
 
@@ -947,13 +962,14 @@ void eng_display(int init) // optimize me!!!!!
             spells += pl.spell[m] != 0; /* active spells: their panel's rows move the right column */
         }
         ui_fit_spells(spells);
-        if (skill_pos > (unsigned)max(0, ui_skill_count - ui_skill_rows)) {
-            skill_pos = max(0, ui_skill_count - ui_skill_rows);
+        if (skill_pos > (unsigned)max(0, client().layout.skill_count - client().layout.skill_rows)) {
+            skill_pos = max(0, client().layout.skill_count - client().layout.skill_rows);
         }
     }
 
-    if (ui_modern) { /* no frame hides the world's edges */
-        render_fillrect(ui_world.x, ui_world.y, ui_world.w, ui_world.h, 0);
+    if (client().layout.modern) { /* no frame hides the world's edges */
+        render_fillrect(client().layout.world.x, client().layout.world.y, client().layout.world.w,
+                        client().layout.world.h, 0);
     }
 
     if (init) {
@@ -1250,7 +1266,8 @@ void eng_display(int init) // optimize me!!!!!
             mapy = 1023 - 128;
         }
 
-        render_show_map(xmap, mapy, mapx, ui[UI_MINIMAP].x, ui[UI_MINIMAP].y, ui_map_zoom);
+        render_show_map(xmap, mapy, mapx, client().layout.panels[UI_MINIMAP].x, client().layout.panels[UI_MINIMAP].y,
+                        client().layout.map_zoom);
     }
 
     eng_display_win(plr_sprite, init);
@@ -1292,9 +1309,10 @@ static int log_scroll_max(void)
 
 void log_scroll_draw(void)
 {
-    int x = ui[UI_LOGSCROLL].x, y = ui[UI_LOGSCROLL].y, h = ui[UI_LOGSCROLL].h, top = max(0, log_scroll_max());
+    int x = client().layout.panels[UI_LOGSCROLL].x, y = client().layout.panels[UI_LOGSCROLL].y,
+        h = client().layout.panels[UI_LOGSCROLL].h, top = max(0, log_scroll_max());
 
-    if (!ui[UI_LOGSCROLL].w || !top) {
+    if (!client().layout.panels[UI_LOGSCROLL].w || !top) {
         return;
     }
     render_sprite_rect(1, 205, 182, 15, 14, x, y, 15, h);           /* the track */
@@ -1305,13 +1323,13 @@ void log_scroll_draw(void)
 
 int log_scroll_mouse(int x, int y, int state)
 {
-    int top = log_scroll_max(), h = ui[UI_LOGSCROLL].h;
+    int top = log_scroll_max(), h = client().layout.panels[UI_LOGSCROLL].h;
 
-    if (!ui[UI_LOGSCROLL].w || !top || !ui_inside(UI_LOGSCROLL, x, y)) {
+    if (!client().layout.panels[UI_LOGSCROLL].w || !top || !ui_inside(UI_LOGSCROLL, x, y)) {
         return 0;
     }
     if (state == MS_LB_UP) {
-        y -= ui[UI_LOGSCROLL].y;
+        y -= client().layout.panels[UI_LOGSCROLL].y;
         if (y < 42) {
             logstart = min(top, logstart + 3);
         } else if (y >= h - 42) {

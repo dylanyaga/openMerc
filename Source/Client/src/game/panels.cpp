@@ -6,6 +6,7 @@
 #include "gfx/render.h"
 #include "game/layout.h"
 #include "game/panels.h"
+#include "app/client_root.h"
 
 void render_xputtext(int x, int y, int font, const char *format, ...);
 
@@ -71,27 +72,28 @@ void spells_draw(void)
     int n, k = 0, x, y, per_row, active = 0, left;
     char buf[16];
 
-    if (!ui[UI_SPELLS].w) {
+    if (!client().layout.panels[UI_SPELLS].w) {
         return;
     }
     spells_track();
     for (n = 0; n < MAXSPELL; n++) {
         active += pl.spell[n] != 0; /* (the panel's height: engine.cpp, before the frame) */
     }
-    per_row = ui[UI_SPELLS].w / 53;
+    per_row = client().layout.panels[UI_SPELLS].w / 53;
     if (!active) {
-        render_xputtext(ui[UI_SPELLS].x + 8, ui[UI_SPELLS].y + 16, 3, (char *)"No spells active.");
+        render_xputtext(client().layout.panels[UI_SPELLS].x + 8, client().layout.panels[UI_SPELLS].y + 16, 3,
+                        (char *)"No spells active.");
         return;
     }
     for (n = 0; n < MAXSPELL; n++) {
         if (!pl.spell[n]) {
             continue;
         }
-        if (k / per_row * 44 + 44 > ui[UI_SPELLS].h) {
+        if (k / per_row * 44 + 44 > client().layout.panels[UI_SPELLS].h) {
             break; /* no room for more rows */
         }
-        x = ui[UI_SPELLS].x + 2 + (k % per_row) * 53;
-        y = ui[UI_SPELLS].y + 2 + (k / per_row) * 44;
+        x = client().layout.panels[UI_SPELLS].x + 2 + (k % per_row) * 53;
+        y = client().layout.panels[UI_SPELLS].y + 2 + (k / per_row) * 44;
         k++;
         copyspritex(pl.spell[n], x + 14, y + 2, 15 - min(15, pl.active[n]));
         /* the sixteenths left */
@@ -144,7 +146,7 @@ void autowalk_draw(void)
     int n;
     unsigned short col;
 
-    if (!ui[UI_AUTOWALK].w) {
+    if (!client().layout.panels[UI_AUTOWALK].w) {
         return;
     }
     for (n = 0; n < 4; n++) {
@@ -155,7 +157,8 @@ void autowalk_draw(void)
         } else {
             col = (unsigned short)((28 << 11) | (47 << 5) | 11); /* the frame's gold */
         }
-        arrow(n, ui[UI_AUTOWALK].x + ui_walk_square[n].x + 15, ui[UI_AUTOWALK].y + ui_walk_square[n].y + 8, col);
+        arrow(n, client().layout.panels[UI_AUTOWALK].x + ui_walk_square[n].x + 15,
+              client().layout.panels[UI_AUTOWALK].y + ui_walk_square[n].y + 8, col);
     }
 }
 
@@ -164,11 +167,11 @@ int autowalk_mouse(int x, int y, int state)
     int n;
 
     walk_hover = -1;
-    if (!ui[UI_AUTOWALK].w || !ui_inside(UI_AUTOWALK, x, y)) {
+    if (!client().layout.panels[UI_AUTOWALK].w || !ui_inside(UI_AUTOWALK, x, y)) {
         return 0;
     }
-    x -= ui[UI_AUTOWALK].x;
-    y -= ui[UI_AUTOWALK].y;
+    x -= client().layout.panels[UI_AUTOWALK].x;
+    y -= client().layout.panels[UI_AUTOWALK].y;
     for (n = 0; n < 4; n++) {
         if (x >= ui_walk_square[n].x - 2 && x < ui_walk_square[n].x + ui_walk_square[n].w + 2 &&
             y >= ui_walk_square[n].y - 2 && y < ui_walk_square[n].y + ui_walk_square[n].h + 2) {

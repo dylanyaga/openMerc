@@ -434,11 +434,11 @@ static int panel_pos(const char *name, int *x, int *y)
     }
     for (p = 0; p < UI_PANELS; p++) {
         if (!strcmp(name, names[p])) {
-            if (!ui[p].w) {
+            if (!client().layout.panels[p].w) {
                 return 1; /* not in this layout: the event is left out */
             }
-            *x += ui[p].x;
-            *y += ui[p].y;
+            *x += client().layout.panels[p].x;
+            *y += client().layout.panels[p].y;
             return 0;
         }
     }
@@ -487,7 +487,7 @@ static int play_input(struct script *sc, int frame)
         if (!strcmp(what, "modern")) { /* only in the modern layout */
             int m = 0;
 
-            if (!ui_modern || sscanf(sc->line + n, "%15s %n", what, &m) != 1) {
+            if (!client().layout.modern || sscanf(sc->line + n, "%15s %n", what, &m) != 1) {
                 continue;
             }
             n += m;

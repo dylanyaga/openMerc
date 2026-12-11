@@ -6,6 +6,7 @@
 #include "Common/packet.h"
 #include "game/layout.h"
 #include "game/purse.h"
+#include "app/client_root.h"
 
 void render_xputtext(int x, int y, int font, const char *format, ...);
 void cmd3(int cmd, int x, int y, int z);
@@ -33,8 +34,8 @@ static const struct ui_rect part[4] = {
 
 static int in_part(int p, int x, int y)
 {
-    x -= ui[UI_DIALOG].x + part[p].x;
-    y -= ui[UI_DIALOG].y + part[p].y;
+    x -= client().layout.panels[UI_DIALOG].x + part[p].x;
+    y -= client().layout.panels[UI_DIALOG].y + part[p].y;
     return x >= 0 && y >= 0 && x < part[p].w && y < part[p].h;
 }
 
@@ -42,14 +43,14 @@ static int in_part(int p, int x, int y)
 
 void purse_draw(void)
 {
-    int x = ui[UI_PURSE].x, y = ui[UI_PURSE].y;
+    int x = client().layout.panels[UI_PURSE].x, y = client().layout.panels[UI_PURSE].y;
 
-    if (!ui[UI_PURSE].w) {
+    if (!client().layout.panels[UI_PURSE].w) {
         return;
     }
-    if (ui[UI_PURSE].w > 2 * ui[UI_PURSE].h) { /* one row: gold, then silver */
+    if (client().layout.panels[UI_PURSE].w > 2 * client().layout.panels[UI_PURSE].h) { /* one row: gold, then silver */
         render_xputtext(x + 34, y + 11, 1, "Gold %7d", pl.gold / 100);
-        render_xputtext(x + ui[UI_PURSE].w / 2 + 34, y + 11, 1, "Silver %3d", pl.gold % 100);
+        render_xputtext(x + client().layout.panels[UI_PURSE].w / 2 + 34, y + 11, 1, "Silver %3d", pl.gold % 100);
         return;
     }
     render_xputtext(x + 36, y + 10, 1, "Gold   %7d", pl.gold / 100);
@@ -58,7 +59,7 @@ void purse_draw(void)
 
 int purse_mouse(int x, int y, int state)
 {
-    if (!ui[UI_PURSE].w || !ui_inside(UI_PURSE, x, y)) {
+    if (!client().layout.panels[UI_PURSE].w || !ui_inside(UI_PURSE, x, y)) {
         return 0;
     }
     cursor_type = CT_TAKE;
@@ -66,10 +67,11 @@ int purse_mouse(int x, int y, int state)
         win_open = 1;
         gold = silver = 0;
         /* the pile clicked: gold first (left, or the top row) */
-        if (ui[UI_PURSE].w > 2 * ui[UI_PURSE].h) {
-            focus = (x - ui[UI_PURSE].x) < ui[UI_PURSE].w / 2 ? F_GOLD : F_SILVER;
+        if (client().layout.panels[UI_PURSE].w > 2 * client().layout.panels[UI_PURSE].h) {
+            focus = (x - client().layout.panels[UI_PURSE].x) < client().layout.panels[UI_PURSE].w / 2 ? F_GOLD
+                                                                                                      : F_SILVER;
         } else {
-            focus = (y - ui[UI_PURSE].y) < 30 ? F_GOLD : F_SILVER;
+            focus = (y - client().layout.panels[UI_PURSE].y) < 30 ? F_GOLD : F_SILVER;
         }
     }
     return 1;
@@ -108,7 +110,7 @@ static void take(void)
 
 static void button(int p, const char *label)
 {
-    int x = ui[UI_DIALOG].x + part[p].x, y = ui[UI_DIALOG].y + part[p].y;
+    int x = client().layout.panels[UI_DIALOG].x + part[p].x, y = client().layout.panels[UI_DIALOG].y + part[p].y;
 
     render_fillrect(x, y, part[p].w, part[p].h, hover == p ? (unsigned short)(RED & 0x7800) : 0);
     render_showbox(x, y, part[p].w, part[p].h, GOLD_COL);
@@ -117,7 +119,7 @@ static void button(int p, const char *label)
 
 static void field(int p, int value)
 {
-    int x = ui[UI_DIALOG].x + part[p].x, y = ui[UI_DIALOG].y + part[p].y;
+    int x = client().layout.panels[UI_DIALOG].x + part[p].x, y = client().layout.panels[UI_DIALOG].y + part[p].y;
 
     render_fillrect(x, y, part[p].w, part[p].h, 0);
     render_showbox(x, y, part[p].w, part[p].h, focus == p ? (unsigned short)0xFFE0 : GOLD_COL);
@@ -126,12 +128,12 @@ static void field(int p, int value)
 
 void purse_draw_dialog(void)
 {
-    int x = ui[UI_DIALOG].x, y = ui[UI_DIALOG].y;
+    int x = client().layout.panels[UI_DIALOG].x, y = client().layout.panels[UI_DIALOG].y;
 
     if (!win_open) {
         return;
     }
-    ui_draw_box(x, y, ui[UI_DIALOG].w, ui[UI_DIALOG].h);
+    ui_draw_box(x, y, client().layout.panels[UI_DIALOG].w, client().layout.panels[UI_DIALOG].h);
     render_xputtext(x + 10, y + 8, 1, (char *)"Take money from your purse");
     render_xputtext(x + 10, y + 26, 1, (char *)"You have %dG %dS", pl.gold / 100, pl.gold % 100);
     render_xputtext(x + 18, y + 53, 1, (char *)"Gold");

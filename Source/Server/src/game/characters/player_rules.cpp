@@ -1,18 +1,21 @@
 /*
- * PlayerKind's overrides (game/characters/player_kind.h).
+ * the player rules (game/characters/character_rules.h): the moon, drowning and wear, what a
+ * player says, shows and leaves behind, and what its kills and death count.
  */
 #include <stdio.h>
 
 #include "core/server.h"
 #include "core/entity.h"
-#include "game/characters/player_kind.h"
+#include "game/characters/character_rules.h"
 #include "game/area.h"
 #include "app/game.h"
 #include "app/game_log.h"
 #include "game/effects/effect_kind.h"
 
+namespace {
+
 /* 10 at the new moon or in mayhem, 40 at the full moon (it wins), else 20 */
-int PlayerKind::moon_rate() const
+int moon_rate()
 {
     int rate = 20;
 
@@ -25,12 +28,12 @@ int PlayerKind::moon_rate() const
     return rate;
 }
 
-void PlayerKind::check_words(Character c, char *text) const
+void check_words(Character c, char *text)
 {
     c.as_player().player_analyser(text);
 }
 
-bool PlayerKind::talks_too_fast(Character c) const
+bool talks_too_fast(Character c)
 {
     c->data[CHD_SAYCOUNT] += CNTSAY;
     if (c->data[CHD_SAYCOUNT] > MAXSAY) {
@@ -41,7 +44,7 @@ bool PlayerKind::talks_too_fast(Character c) const
 }
 
 /* a player's state: away from keyboard, a follower of the Purple One */
-void PlayerKind::tell_status(Character c, Character viewer) const
+void tell_status(Character c, Character viewer)
 {
     if (c->data[CHD_AFK]) {
         if (c->text[0][0]) {
@@ -58,7 +61,7 @@ void PlayerKind::tell_status(Character c, Character viewer) const
 }
 
 /* a player's past: deaths, saves, the Purples of Honor, a god's mark (text 3) */
-void PlayerKind::tell_history(Character c, Character viewer) const
+void tell_history(Character c, Character viewer)
 {
     const char *killer;
 
@@ -94,7 +97,7 @@ void PlayerKind::tell_history(Character c, Character viewer) const
 }
 
 /* Character::die: a player killed someone or something (outside the arena) */
-void PlayerKind::credit_kill(Character cn, Character co, unsigned long long mf) const
+void credit_kill(Character cn, Character co, unsigned long long mf)
 {
     int tmp, r1, r2;
 
@@ -122,7 +125,7 @@ void PlayerKind::credit_kill(Character cn, Character co, unsigned long long mf) 
         }
     }
 
-    if (co.kind().angers_gods_when_killed(co)) // shopkeepers & questgivers
+    if (co.rules().death.angers_gods(co)) // shopkeepers & questgivers
     {
         cn.log(0, "You feel a god look into your soul. He seems to be angry.\n");
 
@@ -160,16 +163,16 @@ void PlayerKind::credit_kill(Character cn, Character co, unsigned long long mf) 
             cn->data[CHD_BSKILLS_BELOW]++;
         }
     }
-    co.kind().killed_by_player(co, cn);
+    co.rules().death.killed_by_player(co, cn);
 }
 
-void PlayerKind::killed_by_player(Character, Character cn) const
+void killed_by_player(Character, Character cn)
 {
     cn->data[CHD_PLAYERKILLS]++;
 }
 
 /* the dead player's statistics */
-void PlayerKind::note_death(Character co, Character cn) const
+void note_death(Character co, Character cn)
 {
     if (co->luck < 0) {
         co->luck = min(0, co->luck + 10);
@@ -193,7 +196,7 @@ void PlayerKind::note_death(Character co, Character cn) const
 
 /* player death: clone the character into a body for the grave, which gets what was dropped; the player
    comes alive again at his temple */
-Character PlayerKind::leave_body(Character co, Character, int wimp, unsigned long long mf) const
+Character leave_body(Character co, Character, int wimp, unsigned long long mf)
 {
     int cc, in, m, tmp;
 
@@ -363,3 +366,39 @@ Character PlayerKind::leave_body(Character co, Character, int wimp, unsigned lon
     game().map.place(Character(cc));
     return Character(cc);
 }
+
+/* bad luck (below 0): luck / 250 + 1 off */
+int luck_penalty(Character c)
+{
+    return c->luck < 0 ? c->luck / 250 - 1 : 0;
+}
+
+bool serves_nobody(Character, Character)
+{
+    return false;
+}
+
+bool angers_no_gods(Character)
+{
+    return false;
+}
+
+} // namespace
+
+const CharacterRules player_rules{
+        .heal = {.moon_rate = moon_rate, .drowns = true, .wears_out_items = true},
+        .speech = {.check_words = check_words, .talks_too_fast = talks_too_fast},
+        .fight = {.pvp = true,
+                  .mayhem_bonus = 0,
+                  .luck_penalty = luck_penalty,
+                  .weapon_wears = true,
+                  .armor_wears = true,
+                  .gives_exp_when_hit = false,
+                  .serves = serves_nobody},
+        .look = {.tell_status = tell_status, .announces_looks = true, .tell_history = tell_history},
+        .death = {.credit_kill = credit_kill,
+                  .angers_gods = angers_no_gods,
+                  .killed_by_player = killed_by_player,
+                  .note_death = note_death,
+                  .leave_body = leave_body},
+};

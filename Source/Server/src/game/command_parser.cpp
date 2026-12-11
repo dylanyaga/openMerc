@@ -17,7 +17,7 @@
 
 #include "app/game.h"
 #include "core/server.h"
-#include "game/characters/character_kind.h"
+#include "game/characters/character_rules.h"
 #include "core/helper.h"
 #include "net/connection.h"
 #include "game/command_parser.h"
@@ -667,7 +667,7 @@ static void cmd_input8(Connection &c)
 
     c.input[105 + 14] = 0;
 
-    Character(c.usnr).kind().say(Character(c.usnr), c.input);
+    Character(c.usnr).say(c.input);
 }
 
 static void cmd_setuser(Connection &c)

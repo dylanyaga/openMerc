@@ -7,7 +7,7 @@
 #include <stdio.h>
 
 #include "core/server.h"
-#include "game/characters/character_kind.h"
+#include "game/characters/character_rules.h"
 #include "game/items/item_data.h"
 #include "game/actions/action.h"
 #include "core/entity.h"

@@ -17,7 +17,7 @@
 #include <vector>
 
 #include "core/server.h"
-#include "game/characters/character_kind.h"
+#include "game/characters/character_rules.h"
 #include "game/npc/driver.h"
 #include "app/game.h"
 #include "app/app.h"
@@ -88,7 +88,7 @@ void run_ticks(const std::vector<int> &who, int n)
                 world.chars[cn].data[CHD_AWAKE] = TICKS * 60;
             }
             Character(cn).act();
-            Character(cn).kind().regenerate(Character(cn));
+            Character(cn).regenerate();
         }
     }
 }

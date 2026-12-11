@@ -11,7 +11,7 @@
 #include <string.h>
 
 #include "core/server.h"
-#include "game/characters/character_kind.h"
+#include "game/characters/character_rules.h"
 #include "app/game.h"
 #include "app/app.h"
 #include "game/depot.h"
@@ -111,7 +111,7 @@ void say(int cn, const char *text)
     char buf[128];
     snprintf(buf, sizeof(buf), "%s", text);
     world.chars[cn].data[CHD_SAYCOUNT] = 0;
-    Character(cn).kind().say(Character(cn), buf);
+    Character(cn).say(buf);
 }
 
 } // namespace

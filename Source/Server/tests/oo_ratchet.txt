@@ -17,8 +17,8 @@ src/game/area.cpp static 2
 src/game/ban_list.cpp intcn 1
 src/game/ban_list.h intcn 1
 src/game/build.cpp loops 2
-src/game/characters/character_kind.cpp loops 4
-src/game/characters/player_kind.cpp loops 1
+src/game/characters/character_rules.cpp loops 4
+src/game/characters/player_rules.cpp loops 1
 src/game/combat.cpp loops 2
 src/game/command_parser.cpp stat 4
 src/game/commands/imp.cpp flags 1

@@ -9,7 +9,7 @@
 #include <string.h>
 
 #include "core/server.h"
-#include "game/characters/character_kind.h"
+#include "game/characters/character_rules.h"
 #include "game/items/item_data.h"
 #include "game/items/kinds/item_kind.h"
 #include "net/connection.h"
@@ -163,7 +163,7 @@ void Character::describe_to(Character cn, int p, int godflag, int autoflag, int 
     char buf[16] = {};
 
     if (!autoflag && !co.has(CF_MERCHANT) && !co.is_body()) {
-        if (cn.kind().talks_too_fast(cn)) {
+        if (cn.rules().speech.talks_too_fast(cn)) {
             return;
         }
 
@@ -173,13 +173,13 @@ void Character::describe_to(Character cn, int p, int godflag, int autoflag, int 
             cn.log(1, "You see %s.\n", co->reference);
         }
 
-        co.kind().tell_status(co, cn);
+        co.rules().look.tell_status(co, cn);
 
-        if (!godflag && cn != co && cn.kind().announces_looks() && !cn.is_invisible() && !cn.has(CF_SHUTUP)) {
+        if (!godflag && cn != co && cn.rules().look.announces_looks && !cn.is_invisible() && !cn.has(CF_SHUTUP)) {
             co.log(1, "%s looks at you.\n", cn->name);
         }
 
-        co.kind().tell_history(co, cn);
+        co.rules().look.tell_history(co, cn);
     }
 
     nr = cn->player;

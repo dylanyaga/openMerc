@@ -14,7 +14,7 @@
 #include "app/game.h"
 #include "app/app.h"
 #include "net/connection.h"
-#include "game/characters/character_kind.h"
+#include "game/characters/character_rules.h"
 #include "game/skills/skill_driver.h"
 
 #include "characterize.h"
@@ -96,11 +96,18 @@ TEST_CASE("character rules: fights, experience and looks, for each sort of chara
     for (Sort s : {PLAYER, USURPED, USURPED_COMPANION, COMPANION, NPC}) {
         INFO(sort_names[s]);
         Character c = cast.become(s), master(cast.master);
-        const CharacterKind &k = c.kind();
-        const Row got = {k.follows_pvp_rules(),  k.weapon_wears(),          k.armor_wears(),
-                         k.gives_exp_when_hit(), k.serves(c, master),       k.angers_gods_when_killed(c),
-                         k.announces_looks(),    k.fights_for(c) == master, k.answers_for(c) == master,
-                         k.mayhem_bonus(),       k.luck_penalty(c)};
+        const CharacterRules &r = c.rules();
+        const Row got = {r.fight.pvp,
+                         r.fight.weapon_wears,
+                         r.fight.armor_wears,
+                         r.fight.gives_exp_when_hit,
+                         r.fight.serves(c, master),
+                         r.death.angers_gods(c),
+                         r.look.announces_looks,
+                         r.fight.fights_for(c) == master,
+                         r.fight.answers_for(c) == master,
+                         r.fight.mayhem_bonus,
+                         r.fight.luck_penalty(c)};
         const Row &e = expected[s];
         CHECK(got.pvp == e.pvp);
         CHECK(got.weapon_wears == e.weapon_wears);
@@ -142,14 +149,14 @@ TEST_CASE("character rules: regeneration, a spell running out, speech and death,
         for (int n = 0; n < MAXSPELL; n++) {
             c->spell[n] = 0;
         }
-        c.kind().regenerate(c);
+        c.regenerate();
         CHECK((int)c->a_hp == (s == PLAYER ? 5080 : 5040));
 
         /* only a player drowns */
         const int m = XY2M(c->x, c->y);
         world.map[m].flags |= MF_UWATER;
         c->a_hp = 5000;
-        c.kind().regenerate(c);
+        c.regenerate();
         world.map[m].flags &= ~(unsigned long long)MF_UWATER;
         CHECK((c->a_hp < 5000) == (s == PLAYER));
 
@@ -163,7 +170,7 @@ TEST_CASE("character rules: regeneration, a spell running out, speech and death,
         c->spell[0] = STATS_ITEM1;
         own.text();
         masters.text();
-        capture_stderr([&] { c.kind().regenerate(c); });
+        capture_stderr([&] { c.regenerate(); });
         CHECK((own.text().find("is about to run out") != std::string::npos) == played);
         CHECK((masters.text().find("is running out") != std::string::npos) == (s == COMPANION));
         c->spell[0] = 0;
@@ -171,7 +178,7 @@ TEST_CASE("character rules: regeneration, a spell running out, speech and death,
         /* speech: logged for whoever plays */
         char line[] = "hello there";
         c->data[CHD_SAYCOUNT] = 0;
-        const std::string said = logged([&] { c.kind().say(c, line); });
+        const std::string said = logged([&] { c.say(line); });
         CHECK((said.find("Says") != std::string::npos) == played);
 
         /* death: a usurped NPC hands the connection back to the god's own body */

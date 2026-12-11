@@ -9,7 +9,7 @@
 #include <string.h>
 
 #include "core/server.h"
-#include "game/characters/character_kind.h"
+#include "game/characters/character_rules.h"
 #include "game/npc/driver.h"
 #include "core/entity.h"
 #include "app/game.h"
@@ -177,7 +177,7 @@ void Character::die(Character cn) const
         co.hear_sound(cry);
     }
 
-    // cleanup for ghost companions
+    // cleanup for ghost companions: by template, not by rules (a god playing one changes who drives it, not what it was made as)
     if (co->temp == CT_COMPANION) {
         cc = co->data[CHD_MASTER];
         if (Character(cc).sane() && (Character(cc)->data[CHD_COMPANION] == co.nr())) {
@@ -188,10 +188,10 @@ void Character::die(Character cn) const
 
     // a player (or a follower of one) killed someone or something
     if (cn && cn != co) {
-        cn.kind().credit_kill(cn, co, mf);
+        cn.rules().death.credit_kill(cn, co, mf);
     }
 
-    co.kind().note_death(co, cn);
+    co.rules().death.note_death(co, cn);
     co.forget_as_enemy();
 
     // really kill co:
@@ -211,7 +211,7 @@ void Character::die(Character cn) const
     }
 
     // drop all items and money in original place (hehehe...), leave a body
-    Character body = co.kind().leave_body(co, cn, wimp, mf);
+    Character body = co.rules().death.leave_body(co, cn, wimp, mf);
     if (!body) {
         return;
     }
@@ -398,21 +398,21 @@ int Character::hurt(Character cn, int dam, int type) const
         return 0;
     }
 
-    if (co.kind().armor_wears()) {
+    if (co.rules().fight.armor_wears) {
         co.damage_armor(dam);
     }
 
     // no exp for hurting one's master
-    if (cn.kind().serves(cn, co)) {
+    if (cn.rules().fight.serves(cn, co)) {
         noexp = 1;
     }
 
     // no exp for killing players
-    if (!co.kind().gives_exp_when_hit()) {
+    if (!co.rules().fight.gives_exp_when_hit) {
         noexp = 1;
     }
 
-    // no exp for killing ghosts
+    // no exp for killing ghosts: by template, as above
     if (co->temp == CT_COMPANION && !co.has(CF_THRALL)) {
         noexp = 1;
     }
@@ -595,12 +595,12 @@ void Character::attack(Character co, int surround) const
     s2 = co.fight_skill();
 
     if (globals()->flags & GF_MAYHEM) {
-        s1 += cn.kind().mayhem_bonus();
-        s2 += co.kind().mayhem_bonus();
+        s1 += cn.rules().fight.mayhem_bonus;
+        s2 += co.rules().fight.mayhem_bonus;
     }
 
-    s1 += cn.kind().luck_penalty(cn);
-    s2 += co.kind().luck_penalty(co);
+    s1 += cn.rules().fight.luck_penalty(cn);
+    s2 += co.rules().fight.luck_penalty(co);
 
     if (!co.is_facing(cn)) {
         s2 -= 10;
@@ -702,7 +702,7 @@ void Character::attack(Character co, int surround) const
         odam = dam;
         dam += bonus;
 
-        if (cn.kind().weapon_wears()) {
+        if (cn.rules().fight.weapon_wears) {
             cn.damage_weapon(dam);
         }
 
@@ -769,7 +769,7 @@ bool Character::may_attack(Character co, bool msg) const
     }
 
     // player GC? act as if he would try to attack the master of the GC instead
-    if (Character master = cn.kind().fights_for(cn); !(master == cn)) {
+    if (Character master = cn.rules().fight.fights_for(cn); !(master == cn)) {
         cn = master;
         if (!Character(cn.nr()).sane()) {
             return 1; // um, lets him try to kill this GC - it's got bad values anway
@@ -777,7 +777,7 @@ bool Character::may_attack(Character co, bool msg) const
     }
 
     // NPCs may attack anyone, anywhere
-    if (!cn.kind().follows_pvp_rules()) {
+    if (!cn.rules().fight.pvp) {
         return 1;
     }
 
@@ -792,7 +792,7 @@ bool Character::may_attack(Character co, bool msg) const
     }
 
     // player GC? act as if he would try to attack the master of the GC instead
-    if (Character master = co.kind().fights_for(co); !(master == co)) {
+    if (Character master = co.rules().fight.fights_for(co); !(master == co)) {
         co = master;
         if (!Character(co.nr()).sane()) {
             return 1; // um, lets him try to kill this GC - it's got bad values anway
@@ -800,7 +800,7 @@ bool Character::may_attack(Character co, bool msg) const
     }
 
     // Check for plr-npc (OK)
-    if (!co.kind().follows_pvp_rules()) { /* the attacker follows them: checked above */
+    if (!co.rules().fight.pvp) { /* the attacker follows them: checked above */
         return 1;
     }
 
@@ -945,8 +945,8 @@ void Character::remember_pvp(Character co) const
     if (!Character(cn.nr()).sane_used()) {
         return;
     }
-    cn = cn.kind().answers_for(cn);
-    if (!(Character(cn.nr()).sane() && cn.kind().follows_pvp_rules())) {
+    cn = cn.rules().fight.answers_for(cn);
+    if (!(Character(cn.nr()).sane() && cn.rules().fight.pvp)) {
         return;
     }
     if (!Character(cn.nr()).is_purple()) {
@@ -956,8 +956,8 @@ void Character::remember_pvp(Character co) const
     if (!Character(co.nr()).sane_used()) {
         return;
     }
-    co = co.kind().answers_for(co);
-    if (!(Character(co.nr()).sane() && co.kind().follows_pvp_rules())) {
+    co = co.rules().fight.answers_for(co);
+    if (!(Character(co.nr()).sane() && co.rules().fight.pvp)) {
         return;
     }
 

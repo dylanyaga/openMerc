@@ -12,7 +12,7 @@
 #include <string.h>
 
 #include "core/server.h"
-#include "game/characters/character_kind.h"
+#include "game/characters/character_rules.h"
 #include "core/raise_cost.h"
 #include "game/depot.h"
 #include "game/items/items.h"
@@ -832,7 +832,7 @@ TEST_CASE("rules: build mode: the level new pentagrams get, as set by #diffi")
         if (s.who) {
             char text[32];
             snprintf(text, sizeof(text), "%s", s.say);
-            Character(s.who == 1 ? god : plain).kind().say(Character(s.who == 1 ? god : plain), text);
+            Character(s.who == 1 ? god : plain).say(text);
         }
         int m = free_tiles[i++];
         game().builder.drop(m % MAPX, m / MAPX, s.tmpl);
@@ -942,7 +942,7 @@ TEST_CASE("rules: the bytes sent per packet type, and the god command that lists
         unsigned long long flags = world.chars[god].flags;
         char text[] = "#pktcnt";
         world.chars[god].flags |= CF_GOD;
-        Character(god).kind().say(Character(god), text);
+        Character(god).say(text);
         world.chars[god].flags = flags;
     });
     /* the lines for our types, without the share of the total (which
@@ -2138,7 +2138,7 @@ TEST_CASE("rules: regenerating, tiring and spells running out, tick by tick")
                     spells_before += ch.spell[n] != 0;
                 }
 
-                Character(cn).kind().regenerate(Character(cn));
+                Character(cn).regenerate();
 
                 world.map[m].flags = tile_flags;
                 kills += ch.used == USE_EMPTY || (ch.flags & CF_BODY) != 0;
@@ -2271,7 +2271,7 @@ TEST_CASE("rules: what regenerating does for a player, a usurped NPC, an NPC and
             world.globals->flags = (world.globals->flags & ~GF_MAYHEM) | ((moon & 4) ? GF_MAYHEM : 0);
             for (int cn : who) {
                 ready(cn);
-                Character(cn).kind().regenerate(Character(cn));
+                Character(cn).regenerate();
                 fold(cn);
             }
         }
@@ -2290,7 +2290,7 @@ TEST_CASE("rules: what regenerating does for a player, a usurped NPC, an NPC and
                 it->carried = cn;
                 world.chars[cn].item[0] = it.nr();
                 world.chars[cn].used = used;
-                Character(cn).kind().regenerate(Character(cn));
+                Character(cn).regenerate();
                 fold(cn);
                 world.chars[cn].used = USE_ACTIVE;
                 world.chars[cn].item[0] = 0;
@@ -2311,7 +2311,7 @@ TEST_CASE("rules: what regenerating does for a player, a usurped NPC, an NPC and
                     sp->duration = seconds(300);
                     sp->carried = cn;
                     world.chars[cn].spell[0] = sp.nr();
-                    Character(cn).kind().regenerate(Character(cn));
+                    Character(cn).regenerate();
                     fold(cn);
                     world.chars[cn].spell[0] = 0;
                     sp->used = USE_EMPTY;
@@ -2329,7 +2329,7 @@ TEST_CASE("rules: what regenerating does for a player, a usurped NPC, an NPC and
             for (int cn : who) {
                 ready(cn);
                 world.map[world.chars[cn].x + world.chars[cn].y * MAPX].flags |= MF_UWATER;
-                Character(cn).kind().regenerate(Character(cn));
+                Character(cn).regenerate();
                 fold(cn);
                 world.map[world.chars[cn].x + world.chars[cn].y * MAPX].flags &= ~(unsigned long long)MF_UWATER;
             }
@@ -2348,7 +2348,7 @@ TEST_CASE("rules: what regenerating does for a player, a usurped NPC, an NPC and
                 world.chars[cn].flags |= CF_NOHPREG;
                 world.chars[cn].a_hp = start;
                 world.map[world.chars[cn].x + world.chars[cn].y * MAPX].flags |= MF_UWATER;
-                Character(cn).kind().regenerate(Character(cn));
+                Character(cn).regenerate();
                 fold(cn);
                 world.map[world.chars[cn].x + world.chars[cn].y * MAPX].flags &= ~(unsigned long long)MF_UWATER;
             }

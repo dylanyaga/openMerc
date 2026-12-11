@@ -9,7 +9,7 @@
 /* God commands that make and control creatures: #create, #summon, #mirror, #thrall, usurping, Grolm and Gargoyle, #force, #enemy. */
 
 #include "core/server.h"
-#include "game/characters/character_kind.h"
+#include "game/characters/character_rules.h"
 #include "game/npc/brain_data.h"
 #include "net/connection.h"
 #include "app/game_log.h"
@@ -690,7 +690,7 @@ void god_force(Character cn, char *whom, char *text)
         return;
     }
     chlog(cn.nr(), "IMP: Forced %s (%d) to \"%s\"", Character(co)->name, co, text);
-    Character(co).kind().say(Character(co), text);
+    Character(co).say(text);
     cn.log(2, "%s was forced.\n", Character(co)->name);
 }
 

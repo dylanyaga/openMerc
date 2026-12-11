@@ -18,7 +18,7 @@ class Item;
 class Player;
 class Played;
 class Hand;
-class CharacterKind;
+struct CharacterRules;
 class Npc;
 class Corpse;
 struct Connection;
@@ -140,8 +140,14 @@ class Character : public Handle<Character, CharId, struct character> {
     /* kind: an empty handle unless it is one (core/entity/: player.h, played.h, npc.h, corpse.h) */
     Player as_player() const;
     Played as_played() const;
-    /* what its kind does differently (game/character_kind.h: player, usurped NPC, NPC) */
-    const CharacterKind &kind() const;
+    /* the rules it follows: a player's, a companion's or the NPC's (game/characters/character_rules.h) */
+    const CharacterRules &rules() const;
+    /* one tick of regenerating hitpoints, endurance and mana (or using up endurance and mana
+       on running and spells), spells ticking down (game/characters/character_rules.cpp) */
+    void regenerate() const;
+    /* it says text aloud: the say count, the creator password, Skua!/Purple!, |client log lines,
+       # and / commands, under water "Blub!", faked "Name: \"" lines slapped, lab 9 riddles */
+    void say(char *text) const;
     Npc as_npc() const;
     Corpse as_corpse() const;
 

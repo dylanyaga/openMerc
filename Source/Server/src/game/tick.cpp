@@ -17,7 +17,7 @@
 
 #include "app/game.h"
 #include "core/server.h"
-#include "game/characters/character_kind.h"
+#include "game/characters/character_rules.h"
 #include "net/connection.h"
 #include "app/game_log.h"
 
@@ -392,7 +392,7 @@ void Game::tick_characters(int hour)
             co.act();
             game().profiler.stop(12, prof);
         }
-        co.kind().regenerate(co);
+        co.regenerate();
     }
     globals()->character_cnt = cnt;
     globals()->awake = awake;

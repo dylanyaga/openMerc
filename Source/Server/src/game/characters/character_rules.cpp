@@ -1,7 +1,7 @@
 /*
- * CharacterKind's shared procedures (regenerate, say), what Character::die
- * asks every kind but a player's (credit_kill, killed_by_player, leave_body),
- * and Character::kind(), which picks the kind from the flags.
+ * The shared procedures (Character::regenerate, say), the NPC and companion rules
+ * (what Character::die asks of a character that is not a player), and
+ * Character::rules(), which picks the rules (character_rules.h).
  */
 #include <stdio.h>
 #include <string.h>
@@ -10,11 +10,7 @@
 
 #include "core/server.h"
 #include "core/entity.h"
-#include "game/characters/character_kind.h"
-#include "game/characters/player_kind.h"
-#include "game/characters/usurped_kind.h"
-#include "game/characters/companion_kind.h"
-#include "game/characters/npc_kind.h"
+#include "game/characters/character_rules.h"
 #include "game/items/item_data.h"
 #include "game/actions/action.h"
 #include "core/raise_cost.h"
@@ -26,37 +22,29 @@
 #include "game/skills/skill_driver.h"
 #include "game/stat.h"
 #include "game/do.h"
-
-namespace {
-
-const PlayerKind player_kind;
-const UsurpedKind usurped_kind;
-const CompanionKind companion_kind;
-const NpcKind npc_kind;
-
-} // namespace
+#include "net/connection.h"
 
 /* a dead NPC's body belongs to the player who killed it (or whose follower did) */
 #define KILLERONLY
 
-const CharacterKind &Character::kind() const
+/* the one place that picks: a player's rules; a companion's unless a god plays it
+   (a usurped companion is played, not a companion: user's choice); else the NPC's */
+const CharacterRules &Character::rules() const
 {
     if (is_player()) {
-        return player_kind;
+        return player_rules;
     }
-    if (is_usurp()) {
-        return usurped_kind;
+    if (is_companion() && !is_usurp()) {
+        return companion_rules;
     }
-    if (is_companion()) {
-        return companion_kind;
-    }
-    return npc_kind;
+    return npc_rules;
 }
 
 // note: this calculates ALL normal endurance/hp changes.
 //       further, it is called ONLY from tick()
-void CharacterKind::regenerate(Character c) const
+void Character::regenerate() const
 {
+    Character c = *this;
     int in, nohp = 0, noend = 0, nomana = 0, old, hp = 0, mana = 0, uwater = 0, gothp = 0;
     int moonmult;
     unsigned long long prof;
@@ -69,7 +57,7 @@ void CharacterKind::regenerate(Character c) const
 
     prof = game().profiler.start();
 
-    moonmult = moon_rate();
+    moonmult = c.rules().heal.moon_rate();
 
     if (c.has(CF_NOHPREG)) {
         nohp = 1;
@@ -263,7 +251,11 @@ void CharacterKind::regenerate(Character c) const
         } else {
             it->active--;
             if (it->active == seconds(30)) {
-                spell_running_out(c, it);
+                if (c.is_played()) {
+                    c.log(0, "%s is about to run out.\n", it->name);
+                } else {
+                    c.rules().heal.spell_running_out(c, it);
+                }
             }
         }
 
@@ -310,7 +302,7 @@ void CharacterKind::regenerate(Character c) const
         }
     }
 
-    if (uwater && drowns()) {
+    if (uwater && c.rules().heal.drowns) {
         c->a_hp -= 250 + gothp;
         if (c->a_hp < 500) {
             c.die(Character());
@@ -318,7 +310,7 @@ void CharacterKind::regenerate(Character c) const
     }
 
     // item tear and wear
-    if (c->used == USE_ACTIVE && wears_out_items()) {
+    if (c->used == USE_ACTIVE && c.rules().heal.wears_out_items) {
         game().item_ticker.age_carried(c);
     }
 
@@ -341,14 +333,15 @@ static int is_god_password(const char *text)
     return res && res[0] != '*' && strcmp(res, hash) == 0;
 }
 
-void CharacterKind::say(Character cn, char *text) const
+void Character::say(char *text) const
 {
+    Character cn = *this;
     const char *ptr;
     int n, m, in;
 
-    check_words(cn, text);
+    cn.rules().speech.check_words(cn, text);
 
-    if (*text != '|' && talks_too_fast(cn)) {
+    if (*text != '|' && cn.rules().speech.talks_too_fast(cn)) {
         return;
     }
 
@@ -443,7 +436,12 @@ void CharacterKind::say(Character cn, char *text) const
         m = 0;
     }
 
-    say_aloud(cn, ptr);
+    if (cn.is_played()) {
+        /* CS, 991113: Enable selective seeing of an invisible players' name */
+        game().map.area_say(cn, cn->x, cn->y, ptr);
+    } else {
+        game().map.area_log(Character(), Character(), cn->x, cn->y, 1, "%.30s: \"%.300s\"\n", cn->name, ptr);
+    }
 
     if (m == 4) {
         if (cn.active() && !cn.is_god()) { /* what #slap's checks let through */
@@ -451,7 +449,7 @@ void CharacterKind::say(Character cn, char *text) const
         }
         chlog(cn.nr(), "Punished for trying to fake another character");
     }
-    if (logs_speech()) {
+    if (cn.is_played()) {
         chlog(cn.nr(), "Says \"%s\" %s", text, ptr != text ? ptr : "");
     }
 
@@ -459,20 +457,15 @@ void CharacterKind::say(Character cn, char *text) const
     (void)game().riddles.hear(cn, text);
 }
 
-void CharacterKind::say_aloud(Character c, const char *line) const
-{
-    game().map.area_log(Character(), Character(), c->x, c->y, 1, "%.30s: \"%.300s\"\n", c->name, line);
-}
-
 /* Character::die: a follower (garg, ghost comp or whatever) of a player killed someone or something */
-void CharacterKind::credit_kill(Character cn, Character co, unsigned long long) const
+void credit_follower_kill(Character cn, Character co, unsigned long long)
 {
     int cc, tmp;
 
     if ((cc = cn->data[CHD_MASTER]) == 0 || !Character(cc).is_player()) {
         return;
     }
-    if (co.kind().angers_gods_when_killed(co)) {
+    if (co.rules().death.angers_gods(co)) {
         Character(cc).log(0,
                           "A goddess is about to turn your follower into a frog, but notices that you are responsible. "
                           "You feel her do something to you. Nothing good, that's for sure.\n");
@@ -585,7 +578,7 @@ static const char *get_class_name(int nr)
 }
 
 /* the first of its monster class a player killed earns him experience */
-void CharacterKind::killed_by_player(Character co, Character cn) const
+void first_of_class_killed(Character co, Character cn)
 {
     if (co->monster_class && !cn.killed_class(co->monster_class)) {
         cn.log(0, "You just killed your first %s. Good job.\n", get_class_name(co->monster_class));
@@ -593,8 +586,25 @@ void CharacterKind::killed_by_player(Character co, Character cn) const
     }
 }
 
+/* the god who usurped it goes back to his own body (or, without one, logs out) */
+static void give_back_connection(Character co)
+{
+    int c2 = co->data[CHD_USURP];
+
+    if (Character(c2).sane()) {
+        int nr = co->player;
+
+        Character(c2)->player = nr;
+        game().net.connection(nr).usnr = c2;
+        Character(c2)->flags &= ~(CF_CCP);
+
+    } else {
+        game().login.leave(co->player);
+    }
+}
+
 /* a Labyrinth gatekeeper is gone; an NPC's record becomes its corpse */
-Character CharacterKind::leave_body(Character co, Character cn, int, unsigned long long) const
+Character npc_leaves_body(Character co, Character cn, int, unsigned long long)
 {
     int n, in, m, cc;
 
@@ -620,7 +630,9 @@ Character CharacterKind::leave_body(Character co, Character cn, int, unsigned lo
 
     // NPC death
     co.reset_status();
-    give_back_connection(co);
+    if (co.is_usurp()) {
+        give_back_connection(co);
+    }
     chlog(co.nr(), "new npc body");
     if (co.has(CF_RESPAWN)) {
         co->flags = CF_BODY | CF_RESPAWN;
@@ -668,3 +680,57 @@ Character CharacterKind::leave_body(Character co, Character cn, int, unsigned lo
     co.update();
     return co;
 }
+
+Character itself(Character c)
+{
+    return c;
+}
+
+/* an NPC whose master it is */
+bool serves_its_master(Character c, Character master)
+{
+    return c->data[CHD_MASTER] == master.nr();
+}
+
+/* a shopkeeper or quest giver: an alignment of 10000 */
+bool is_shopkeeper_or_quest_giver(Character c)
+{
+    return c->alignment == 10000;
+}
+
+void count_npc_death(Character, Character)
+{
+    globals()->npcs_died++;
+}
+
+namespace {
+
+/* a ghost companion's fights are its master's */
+Character ghost_fights_for_master(Character c)
+{
+    return c->data[NPD_DIEAT] == 0 ? Character(c->data[CHD_MASTER]) : c;
+}
+
+Character master_answers(Character c)
+{
+    return Character(c->data[CHD_MASTER]);
+}
+
+void tell_master_spell_is_running_out(Character c, Item spell)
+{
+    int co;
+
+    if ((co = c->data[CHD_MASTER]) && (Character(co).sane() && Character(co).is_player()) &&
+        (spell->temp == SK_BLESS || spell->temp == SK_PROTECT || spell->temp == SK_ENHANCE)) {
+        Character(c.nr()).speak("My spell %s is running out, %s.", spell->name, Character(co)->name);
+    }
+}
+
+} // namespace
+
+const CharacterRules npc_rules{};
+
+const CharacterRules companion_rules{
+        .heal = {.spell_running_out = tell_master_spell_is_running_out},
+        .fight = {.fights_for = ghost_fights_for_master, .answers_for = master_answers},
+};

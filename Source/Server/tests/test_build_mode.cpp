@@ -16,7 +16,7 @@
 #include <string>
 
 #include "core/server.h"
-#include "game/characters/character_kind.h"
+#include "game/characters/character_rules.h"
 #include "net/protocol.h"
 #include "app/game.h"
 
@@ -300,7 +300,7 @@ TEST_CASE("build mode: giving or using with a marker in the hand does nothing")
         }
         for (int t = 0; t < 60; t++) { /* the tick carries the action out */
             Character(cn).act();
-            Character(cn).kind().regenerate(Character(cn));
+            Character(cn).regenerate();
             world.globals->ticker++;
         }
         INFO("command ", (int)cmd);

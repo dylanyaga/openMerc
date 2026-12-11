@@ -10,102 +10,32 @@
 
 #include "core/server.h"
 #include "game/items/items.h"
-#include "game/items/kinds/crystal/crystal_kind.h"
-#include "game/items/kinds/door/door_kind.h"
-#include "game/items/kinds/door/seyan_door/seyan_door_kind.h"
-#include "game/items/kinds/god_weapon/god_weapon_kind.h"
-#include "game/items/kinds/god_weapon/purple_weapon/purple_weapon_kind.h"
-#include "game/items/kinds/god_weapon/skua_weapon/skua_weapon_kind.h"
-#include "game/items/kinds/grave/grave_kind.h"
-#include "game/items/kinds/ice/ice_kind.h"
-#include "game/items/kinds/inert/floor/arena_gate/arena_gate_kind.h"
-#include "game/items/kinds/inert/floor/campfire/campfire_kind.h"
-#include "game/items/kinds/inert/floor/floor_kind.h"
-#include "game/items/kinds/inert/floor/floor_portal/floor_portal_kind.h"
-#include "game/items/kinds/inert/floor/lab13_gate1/lab13_gate1_kind.h"
-#include "game/items/kinds/inert/floor/lab13_gate2/lab13_gate2_kind.h"
-#include "game/items/kinds/inert/floor/trap/trap_kind.h"
-#include "game/items/kinds/inert/inert_kind.h"
 #include "game/items/kinds/item_kind.h"
-#include "game/items/kinds/lab9_door/lab9_door_kind.h"
-#include "game/items/kinds/lab9_switch/lab9_switch_kind.h"
-#include "game/items/kinds/lever/lever_kind.h"
-#include "game/items/kinds/pentagram/pentagram_kind.h"
-#include "game/items/kinds/raise_scroll/attrib_scroll/attrib_scroll_kind.h"
-#include "game/items/kinds/raise_scroll/pool_scroll/end_scroll/end_scroll_kind.h"
-#include "game/items/kinds/raise_scroll/pool_scroll/hp_scroll/hp_scroll_kind.h"
-#include "game/items/kinds/raise_scroll/pool_scroll/mana_scroll/mana_scroll_kind.h"
-#include "game/items/kinds/raise_scroll/pool_scroll/pool_scroll_kind.h"
-#include "game/items/kinds/raise_scroll/raise_scroll_kind.h"
-#include "game/items/kinds/raise_scroll/skill_scroll/skill_scroll_kind.h"
-#include "game/items/kinds/skull/skull_kind.h"
-#include "game/items/kinds/spawn/spawn_kind.h"
-#include "game/items/kinds/unknown/unknown_kind.h"
-#include "game/items/kinds/user/crafting/recipe/book/amulet_part/amulet_part_kind.h"
-#include "game/items/kinds/user/blood_penta/blood_penta_kind.h"
-#include "game/items/kinds/user/candle/candle_kind.h"
-#include "game/items/kinds/user/coin/coin_kind.h"
-#include "game/items/kinds/user/create_item/create_item_kind.h"
-#include "game/items/kinds/user/explorer_point/explorer_point_kind.h"
-#include "game/items/kinds/user/crafting/eye_collector/eye_collector_kind.h"
-#include "game/items/kinds/user/fast_mine_wall/fast_mine_wall_kind.h"
-#include "game/items/kinds/user/gold_chest/gold_chest_kind.h"
-#include "game/items/kinds/user/kill_undead/kill_undead_kind.h"
-#include "game/items/kinds/user/crafting/recipe/lab8_key/lab8_key_kind.h"
-#include "game/items/kinds/user/lab8_money_shrine/lab8_money_shrine_kind.h"
-#include "game/items/kinds/user/lab8_shrine/lab8_shrine_kind.h"
-#include "game/items/kinds/user/labyrinth/labyrinth_kind.h"
-#include "game/items/kinds/user/ladder/ladder_kind.h"
-#include "game/items/kinds/user/lockpick/lockpick_kind.h"
-#include "game/items/kinds/user/magic_portal/magic_portal_kind.h"
-#include "game/items/kinds/user/mine_wall/mine_wall_kind.h"
-#include "game/items/kinds/user/crafting/recipe/necklace/necklace_kind.h"
-#include "game/items/kinds/user/crafting/recipe/book/potion/potion_kind.h"
-#include "game/items/kinds/user/prisoner/prisoner_kind.h"
-#include "game/items/kinds/user/crafting/recipe/book/ring_part/ring_part_kind.h"
-#include "game/items/kinds/user/seyan_portal/seyan_portal_kind.h"
-#include "game/items/kinds/user/seyan_shrine/seyan_shrine_kind.h"
-#include "game/items/kinds/user/shrine_of_change/shrine_of_change_kind.h"
-#include "game/items/kinds/user/shrine/shrine_kind.h"
-#include "game/items/kinds/user/crafting/soulstone/soulstone_kind.h"
-#include "game/items/kinds/user/spell_scroll/spell_scroll_kind.h"
-#include "game/items/kinds/user/statue/gargoyle/gargoyle_kind.h"
-#include "game/items/kinds/user/statue/grolm/grolm_kind.h"
-#include "game/items/kinds/user/statue/statue_kind.h"
-#include "game/items/kinds/user/stone_pile/stone_pile_kind.h"
-#include "game/items/kinds/user/stone_sword/stone_sword_kind.h"
-#include "game/items/kinds/user/teleport_scroll/teleport_scroll_kind.h"
-#include "game/items/kinds/user/teleport/teleport_kind.h"
-#include "game/items/kinds/user/tomb/tomb_kind.h"
-#include "game/items/kinds/user/trash_can/trash_can_kind.h"
-#include "game/items/kinds/user/treasure_chest/treasure_chest_kind.h"
-#include "game/items/kinds/user/user_kind.h"
-#include "game/items/kinds/user/water_pot/water_pot_kind.h"
+#include "game/items/kinds/kinds.h"
 #include "app/game.h"
 
-template <typename K> static bool is(int driver)
+static bool is(const ItemKind &kind, int driver)
 {
-    return dynamic_cast<const K *>(&item_kind(driver)) != nullptr;
+    return &item_kind(driver) == &kind;
 }
 
 TEST_CASE("item kind: the kind of each driver")
 {
-    CHECK(is<DoorKind>(IDR_DOOR));
-    CHECK(is<LockpickKind>(IDR_LOCKPICK));
-    CHECK(is<TrapKind>(IDR_TRAP));
-    CHECK(is<FloorKind>(IDR_TRAP));
-    CHECK(is<ArenaGateKind>(IDR_ARENAGATE));
-    CHECK(is<FloorPortalKind>(IDR_FLOORPORTAL));
-    CHECK(is<BloodPentaKind>(IDR_BLOODPENTA));
-    CHECK(is<SpellScrollKind>(IDR_SPELLSCROLL));
-    CHECK(is<EyeCollectorKind>(IDR_EYECOLLECTOR));
-    CHECK(is<Lab9DoorKind>(IDR_LAB9DOOR));
-    CHECK(is<SoulstoneKind>(IDR_SOULSTONE));
-    CHECK(is<CampfireKind>(IDR_CAMPFIRE));
+    CHECK(is(door_kind, IDR_DOOR));
+    CHECK(is(lockpick_kind, IDR_LOCKPICK));
+    CHECK(is(trap_kind, IDR_TRAP));
+    CHECK(dynamic_cast<const FloorKind *>(&item_kind(IDR_TRAP)) != nullptr);
+    CHECK(is(arena_gate_kind, IDR_ARENAGATE));
+    CHECK(is(floor_portal_kind, IDR_FLOORPORTAL));
+    CHECK(is(blood_penta_kind, IDR_BLOODPENTA));
+    CHECK(is(spell_scroll_kind, IDR_SPELLSCROLL));
+    CHECK(is(eye_collector_kind, IDR_EYECOLLECTOR));
+    CHECK(is(lab9_door_kind, IDR_LAB9DOOR));
+    CHECK(is(soulstone_kind, IDR_SOULSTONE));
+    CHECK(is(campfire_kind, IDR_CAMPFIRE));
     /* the Seyan'du door is a door that only the Seyan'du open */
-    CHECK(is<SeyanDoorKind>(IDR_SEYANDOOR));
-    CHECK(is<DoorKind>(IDR_SEYANDOOR));
-    CHECK(!is<SeyanDoorKind>(IDR_DOOR));
+    CHECK(is(seyan_door_kind, IDR_SEYANDOOR));
+    CHECK(!is(seyan_door_kind, IDR_DOOR));
 }
 
 TEST_CASE("item kind: drivers that behave the same share one kind")
@@ -116,7 +46,7 @@ TEST_CASE("item kind: drivers that behave the same share one kind")
     for (int nr : {IDR_NONE, IDR_HOLYWATER, IDR_SEYANSWORD, IDR_SPIDERWEB, IDR_PERSONAL, IDR_GREENBALL}) {
         INFO("driver ", nr);
         CHECK(&item_kind(nr) == &item_kind(IDR_HOLYWATER));
-        CHECK(typeid(item_kind(nr)) == typeid(InertKind));
+        CHECK(&item_kind(nr) == &inert_kind);
     }
 
     std::set<const ItemKind *> kinds;
@@ -138,7 +68,7 @@ TEST_CASE("item kind: unknown drivers have the kind that knows nothing")
         INFO("driver ", nr);
         CHECK(&item_kind(nr) == &unknown);
     }
-    CHECK(!is<InertKind>(-1));
+    CHECK(!is(inert_kind, -1));
 }
 
 TEST_CASE("item kind: what a kind doesn't override logs the unknown driver")
@@ -247,7 +177,7 @@ TEST_CASE("item kind: a kind that needs a user, used by no one, does nothing to 
 
     int users = 0;
     for (int driver = 0; driver < 256; driver++) {
-        if (!is<UserKind>(driver)) {
+        if (!item_kind(driver).needs_user()) {
             continue;
         }
         users++;

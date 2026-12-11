@@ -3,7 +3,7 @@
  * They are content: the TOML files in content/recipes/ (storage/content.cpp), loaded
  * into world.db's recipe tables (storage/db/recipes_db.h), from there into
  * this at start-up. The recipe item kinds read them
- * (game/items/kinds/user/crafting/recipe/).
+ * (game/items/kinds/crafting.cpp).
  *
  * A book is one kind of craft: rows of (base, ingredient) -> result, where
  * the base is the item used and the ingredient the one in the hand (0 =

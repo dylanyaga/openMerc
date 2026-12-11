@@ -42,6 +42,11 @@ class ItemKind {
        takes its reference and where it is); by default it grows old
        (item_tick.cpp) */
     virtual const char *wear_message(int state) const;
+    /* whether using it takes someone */
+    virtual bool needs_user() const
+    {
+        return false;
+    }
     /* whether it ages on this tick (clock: the carried items' clock) while
        in a backpack; by default every tick */
     virtual bool ages_in_backpack(int clock) const;

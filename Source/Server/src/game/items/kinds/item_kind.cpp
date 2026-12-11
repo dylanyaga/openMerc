@@ -16,145 +16,36 @@
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>
-#include "game/items/kinds/inert/inert_kind.h"
-#include "game/items/kinds/inert/floor/floor_kind.h"
-#include "game/items/kinds/user/user_kind.h"
-#include "game/items/kinds/user/create_item/create_item_kind.h"
-#include "game/items/kinds/door/door_kind.h"
-#include "game/items/kinds/user/lockpick/lockpick_kind.h"
-#include "game/items/kinds/user/crafting/recipe/book/potion/potion_kind.h"
-#include "game/items/kinds/user/stone_sword/stone_sword_kind.h"
-#include "game/items/kinds/user/teleport/teleport_kind.h"
-#include "game/items/kinds/user/tomb/tomb_kind.h"
-#include "game/items/kinds/raise_scroll/raise_scroll_kind.h"
-#include "game/items/kinds/raise_scroll/skill_scroll/skill_scroll_kind.h"
-#include "game/items/kinds/crystal/crystal_kind.h"
-#include "game/items/kinds/raise_scroll/attrib_scroll/attrib_scroll_kind.h"
-#include "game/items/kinds/raise_scroll/pool_scroll/pool_scroll_kind.h"
-#include "game/items/kinds/raise_scroll/pool_scroll/hp_scroll/hp_scroll_kind.h"
-#include "game/items/kinds/raise_scroll/pool_scroll/end_scroll/end_scroll_kind.h"
-#include "game/items/kinds/raise_scroll/pool_scroll/mana_scroll/mana_scroll_kind.h"
-#include "game/items/kinds/user/crafting/recipe/necklace/necklace_kind.h"
-#include "game/items/kinds/user/labyrinth/labyrinth_kind.h"
-#include "game/items/kinds/user/ladder/ladder_kind.h"
-#include "game/items/kinds/user/crafting/eye_collector/eye_collector_kind.h"
-#include "game/items/kinds/god_weapon/god_weapon_kind.h"
-#include "game/items/kinds/god_weapon/skua_weapon/skua_weapon_kind.h"
-#include "game/items/kinds/lever/lever_kind.h"
-#include "game/items/kinds/spawn/spawn_kind.h"
-#include "game/items/kinds/user/stone_pile/stone_pile_kind.h"
-#include "game/items/kinds/user/teleport_scroll/teleport_scroll_kind.h"
-#include "game/items/kinds/user/crafting/recipe/book/ring_part/ring_part_kind.h"
-#include "game/items/kinds/user/mine_wall/mine_wall_kind.h"
-#include "game/items/kinds/user/fast_mine_wall/fast_mine_wall_kind.h"
-#include "game/items/kinds/skull/skull_kind.h"
-#include "game/items/kinds/user/statue/statue_kind.h"
-#include "game/items/kinds/user/statue/gargoyle/gargoyle_kind.h"
-#include "game/items/kinds/grave/grave_kind.h"
-#include "game/items/kinds/user/water_pot/water_pot_kind.h"
-#include "game/items/kinds/user/crafting/recipe/book/amulet_part/amulet_part_kind.h"
-#include "game/items/kinds/pentagram/pentagram_kind.h"
-#include "game/items/kinds/user/seyan_shrine/seyan_shrine_kind.h"
-#include "game/items/kinds/door/seyan_door/seyan_door_kind.h"
-#include "game/items/kinds/inert/floor/lab13_gate1/lab13_gate1_kind.h"
-#include "game/items/kinds/inert/floor/trap/trap_kind.h"
-#include "game/items/kinds/inert/floor/lab13_gate2/lab13_gate2_kind.h"
-#include "game/items/kinds/god_weapon/purple_weapon/purple_weapon_kind.h"
-#include "game/items/kinds/user/shrine/shrine_kind.h"
-#include "game/items/kinds/user/treasure_chest/treasure_chest_kind.h"
-#include "game/items/kinds/user/kill_undead/kill_undead_kind.h"
-#include "game/items/kinds/user/seyan_portal/seyan_portal_kind.h"
-#include "game/items/kinds/user/magic_portal/magic_portal_kind.h"
-#include "game/items/kinds/inert/floor/arena_gate/arena_gate_kind.h"
-#include "game/items/kinds/user/spell_scroll/spell_scroll_kind.h"
-#include "game/items/kinds/user/blood_penta/blood_penta_kind.h"
-#include "game/items/kinds/user/prisoner/prisoner_kind.h"
-#include "game/items/kinds/user/coin/coin_kind.h"
-#include "game/items/kinds/user/shrine_of_change/shrine_of_change_kind.h"
-#include "game/items/kinds/user/explorer_point/explorer_point_kind.h"
-#include "game/items/kinds/user/statue/grolm/grolm_kind.h"
-#include "game/items/kinds/user/gold_chest/gold_chest_kind.h"
-#include "game/items/kinds/user/crafting/recipe/lab8_key/lab8_key_kind.h"
-#include "game/items/kinds/inert/floor/floor_portal/floor_portal_kind.h"
-#include "game/items/kinds/user/lab8_shrine/lab8_shrine_kind.h"
-#include "game/items/kinds/user/lab8_money_shrine/lab8_money_shrine_kind.h"
-#include "game/items/kinds/lab9_switch/lab9_switch_kind.h"
-#include "game/items/kinds/ice/ice_kind.h"
-#include "game/items/kinds/user/candle/candle_kind.h"
-#include "game/items/kinds/lab9_door/lab9_door_kind.h"
-#include "game/items/kinds/user/trash_can/trash_can_kind.h"
-#include "game/items/kinds/user/crafting/soulstone/soulstone_kind.h"
-#include "game/items/kinds/inert/floor/campfire/campfire_kind.h"
-#include "game/items/kinds/unknown/unknown_kind.h"
+#include "game/items/kinds/kinds.h"
 #include "app/game_log.h"
 
 namespace {
 
+/* numbers past the drivers: they have no behaviour */
+class UnknownKind final : public ItemKind {};
+
+/* a use that does nothing (returns 0): drivers that are only stepped on, only
+   looked at, or not used directly */
+class InertKind final : public ItemKind {
+  public:
+    int use(Character, Item) const override
+    {
+        return 0;
+    }
+};
+
+/* the ice egg and ice cloak: they melt (their own wear texts) and, in a
+   backpack, only every 4th tick; they have nothing to use, step on or look
+   at (item_tick.cpp) */
+class IceKind final : public ItemKind {
+  public:
+    const char *wear_message(int state) const override;
+    bool ages_in_backpack(int clock) const override;
+};
+
 const UnknownKind unknown{};
 const InertKind inert{};
-
-const CreateItemKind create_item{};
-const DoorKind door{};
-const LockpickKind lockpick{};
-const PotionKind potion{};
-const StoneSwordKind stone_sword{};
-const TeleportKind teleport{};
-const TombKind tomb{};
-const SkillScrollKind skill_scroll{};
-const CrystalKind crystal{};
-const AttribScrollKind attrib_scroll{};
-const HpScrollKind hp_scroll{};
-const EndScrollKind end_scroll{};
-const ManaScrollKind mana_scroll{};
-const NecklaceKind necklace{};
-const LabyrinthKind labyrinth{};
-const LadderKind ladder{};
-const EyeCollectorKind eye_collector{};
-const SkuaWeaponKind skua_weapon{};
-const LeverKind lever{};
-const SpawnKind spawn{};
-const StonePileKind stone_pile{};
-const TeleportScrollKind teleport_scroll{};
-const RingPartKind ring_part{};
-const MineWallKind mine_wall{};
-const FastMineWallKind fast_mine_wall{};
-const SkullKind skull{};
-const GargoyleKind gargoyle{};
-const GraveKind grave{};
-const WaterPotKind water_pot{};
-const AmuletPartKind amulet_part{};
-const PentagramKind pentagram{};
-const SeyanShrineKind seyan_shrine{};
-const SeyanDoorKind seyan_door{};
-const Lab13Gate1Kind lab13_gate1{};
-const TrapKind trap{};
-const Lab13Gate2Kind lab13_gate2{};
-const PurpleWeaponKind purple_weapon{};
-const ShrineKind shrine{};
-const TreasureChestKind treasure_chest{};
-const KillUndeadKind kill_undead{};
-const SeyanPortalKind seyan_portal{};
-const MagicPortalKind magic_portal{};
-const ArenaGateKind arena_gate{};
-const SpellScrollKind spell_scroll{};
-const BloodPentaKind blood_penta{};
-const PrisonerKind prisoner{};
-const CoinKind coin{};
-const ShrineOfChangeKind shrine_of_change{};
-const ExplorerPointKind explorer_point{};
-const GrolmKind grolm{};
-const CandleKind candle{};
 const IceKind ice{};
-const GoldChestKind gold_chest{};
-const Lab8KeyKind lab8_key{};
-const FloorPortalKind floor_portal{};
-const Lab8ShrineKind lab8_shrine{};
-const Lab8MoneyShrineKind lab8_money_shrine{};
-const Lab9SwitchKind lab9_switch{};
-const Lab9DoorKind lab9_door{};
-const TrashCanKind trash_can{};
-const SoulstoneKind soulstone{};
-const CampfireKind campfire{};
 
 struct Row {
     int driver;
@@ -162,77 +53,77 @@ struct Row {
 };
 
 const Row rows[] = {
-        {IDR_CREATEITEM, &create_item},
-        {IDR_DOOR, &door},
-        {IDR_LOCKPICK, &lockpick},
-        {IDR_POTION, &potion},
-        {IDR_STONESWORD, &stone_sword},
-        {IDR_TELEPORT, &teleport},
-        {IDR_TOMB, &tomb},
-        {IDR_SKILLSCROLL, &skill_scroll},
-        {IDR_CRYSTAL, &crystal},
-        {IDR_ATTRIBSCROLL, &attrib_scroll},
-        {IDR_HPSCROLL, &hp_scroll},
-        {IDR_ENDSCROLL, &end_scroll},
-        {IDR_MANASCROLL, &mana_scroll},
-        {IDR_NECKLACE, &necklace},
-        {IDR_LABYRINTH, &labyrinth},
-        {IDR_LADDER, &ladder},
-        {IDR_EYECOLLECTOR, &eye_collector},
-        {IDR_SKUAWEAPON, &skua_weapon},
-        {IDR_LEVER, &lever},
-        {IDR_INVISDOOR, &door},
-        {IDR_SPAWN, &spawn},
-        {IDR_STONEPILE, &stone_pile},
-        {IDR_TELEPORTSCROLL, &teleport_scroll},
-        {IDR_RINGPART, &ring_part},
-        {IDR_MINEWALL, &mine_wall},
-        {IDR_MINEWALLFAST, &fast_mine_wall},
-        {IDR_SKULL, &skull},
-        {IDR_GARGOYLE, &gargoyle},
-        {IDR_GRAVE, &grave},
-        {IDR_WATERPOT, &water_pot},
+        {IDR_CREATEITEM, &create_item_kind},
+        {IDR_DOOR, &door_kind},
+        {IDR_LOCKPICK, &lockpick_kind},
+        {IDR_POTION, &potion_kind},
+        {IDR_STONESWORD, &stone_sword_kind},
+        {IDR_TELEPORT, &teleport_kind},
+        {IDR_TOMB, &tomb_kind},
+        {IDR_SKILLSCROLL, &skill_scroll_kind},
+        {IDR_CRYSTAL, &crystal_kind},
+        {IDR_ATTRIBSCROLL, &attrib_scroll_kind},
+        {IDR_HPSCROLL, &hp_scroll_kind},
+        {IDR_ENDSCROLL, &end_scroll_kind},
+        {IDR_MANASCROLL, &mana_scroll_kind},
+        {IDR_NECKLACE, &necklace_kind},
+        {IDR_LABYRINTH, &labyrinth_kind},
+        {IDR_LADDER, &ladder_kind},
+        {IDR_EYECOLLECTOR, &eye_collector_kind},
+        {IDR_SKUAWEAPON, &skua_weapon_kind},
+        {IDR_LEVER, &lever_kind},
+        {IDR_INVISDOOR, &door_kind},
+        {IDR_SPAWN, &spawn_kind},
+        {IDR_STONEPILE, &stone_pile_kind},
+        {IDR_TELEPORTSCROLL, &teleport_scroll_kind},
+        {IDR_RINGPART, &ring_part_kind},
+        {IDR_MINEWALL, &mine_wall_kind},
+        {IDR_MINEWALLFAST, &fast_mine_wall_kind},
+        {IDR_SKULL, &skull_kind},
+        {IDR_GARGOYLE, &gargoyle_kind},
+        {IDR_GRAVE, &grave_kind},
+        {IDR_WATERPOT, &water_pot_kind},
         {IDR_NONE, &inert},
         {IDR_HOLYWATER, &inert},
-        {IDR_AMULETPART, &amulet_part},
-        {IDR_PENTAGRAM, &pentagram},
-        {IDR_SEYANSHRINE, &seyan_shrine},
-        {IDR_SEYANDOOR, &seyan_door},
-        {IDR_LAB13GATE1, &lab13_gate1},
-        {IDR_TRAP, &trap},
-        {IDR_LAB13GATE2, &lab13_gate2},
-        {IDR_PURPLEWEAPON, &purple_weapon},
+        {IDR_AMULETPART, &amulet_part_kind},
+        {IDR_PENTAGRAM, &pentagram_kind},
+        {IDR_SEYANSHRINE, &seyan_shrine_kind},
+        {IDR_SEYANDOOR, &seyan_door_kind},
+        {IDR_LAB13GATE1, &lab13_gate1_kind},
+        {IDR_TRAP, &trap_kind},
+        {IDR_LAB13GATE2, &lab13_gate2_kind},
+        {IDR_PURPLEWEAPON, &purple_weapon_kind},
         {IDR_SEYANSWORD, &inert},
-        {IDR_SHRINE, &shrine},
-        {IDR_TREASURECHEST, &treasure_chest},
+        {IDR_SHRINE, &shrine_kind},
+        {IDR_TREASURECHEST, &treasure_chest_kind},
         {IDR_SPIDERWEB, &inert},
-        {IDR_KILLUNDEAD, &kill_undead},
-        {IDR_SEYANPORTAL, &seyan_portal},
-        {IDR_TELEPORT3, &magic_portal},
-        {IDR_ARENAGATE, &arena_gate},
-        {IDR_SPELLSCROLL, &spell_scroll},
-        {IDR_BLOODPENTA, &blood_penta},
-        {IDR_PRISONER, &prisoner},
-        {IDR_BSCOIN, &coin},
+        {IDR_KILLUNDEAD, &kill_undead_kind},
+        {IDR_SEYANPORTAL, &seyan_portal_kind},
+        {IDR_TELEPORT3, &magic_portal_kind},
+        {IDR_ARENAGATE, &arena_gate_kind},
+        {IDR_SPELLSCROLL, &spell_scroll_kind},
+        {IDR_BLOODPENTA, &blood_penta_kind},
+        {IDR_PRISONER, &prisoner_kind},
+        {IDR_BSCOIN, &coin_kind},
         {IDR_PERSONAL, &inert},
-        {IDR_PERSONALCHEST, &create_item},
-        {IDR_ATTACKTRIGGER, &create_item},
-        {IDR_SHRINEOFCHANGE, &shrine_of_change},
+        {IDR_PERSONALCHEST, &create_item_kind},
+        {IDR_ATTACKTRIGGER, &create_item_kind},
+        {IDR_SHRINEOFCHANGE, &shrine_of_change_kind},
         {IDR_GREENBALL, &inert},
-        {IDR_EXPLORERPOINT, &explorer_point},
-        {IDR_GROLM, &grolm},
-        {IDR_CANDLE, &candle},
+        {IDR_EXPLORERPOINT, &explorer_point_kind},
+        {IDR_GROLM, &grolm_kind},
+        {IDR_CANDLE, &candle_kind},
         {IDR_ICE, &ice},
-        {IDR_GOLDCHEST, &gold_chest},
-        {IDR_LAB8KEY, &lab8_key},
-        {IDR_FLOORPORTAL, &floor_portal},
-        {IDR_LAB8SHRINE, &lab8_shrine},
-        {IDR_LAB8MONEYSHRINE, &lab8_money_shrine},
-        {IDR_LAB9SWITCH, &lab9_switch},
-        {IDR_LAB9DOOR, &lab9_door},
-        {IDR_TRASHCAN, &trash_can},
-        {IDR_SOULSTONE, &soulstone},
-        {IDR_CAMPFIRE, &campfire},
+        {IDR_GOLDCHEST, &gold_chest_kind},
+        {IDR_LAB8KEY, &lab8_key_kind},
+        {IDR_FLOORPORTAL, &floor_portal_kind},
+        {IDR_LAB8SHRINE, &lab8_shrine_kind},
+        {IDR_LAB8MONEYSHRINE, &lab8_money_shrine_kind},
+        {IDR_LAB9SWITCH, &lab9_switch_kind},
+        {IDR_LAB9DOOR, &lab9_door_kind},
+        {IDR_TRASHCAN, &trash_can_kind},
+        {IDR_SOULSTONE, &soulstone_kind},
+        {IDR_CAMPFIRE, &campfire_kind},
 };
 
 const std::array<const ItemKind *, IDR_COUNT> table = [] {
@@ -246,6 +137,9 @@ const std::array<const ItemKind *, IDR_COUNT> table = [] {
 }();
 
 } // namespace
+
+const ItemKind &inert_kind = inert;
+const ItemKind &ice_kind = ice;
 
 const ItemKind &item_kind(int nr)
 {
@@ -307,4 +201,29 @@ const char *ItemKind::wear_message(int state) const
 bool ItemKind::ages_in_backpack(int clock) const
 {
     return true;
+}
+
+/* CS, 991114: ice melts */
+const char *IceKind::wear_message(int state) const
+{
+    switch (state) {
+    case 1:
+        return "The %s %s is beginning to melt.\n";
+    case 2:
+        return "The %s %s is melting fairly rapidly.\n";
+    case 3:
+        return "The %s %s is melting down as you look and dripping water everywhere.\n";
+    case 4:
+        return "The %s %s has melted down to a small icy lump and large puddles of water.\n";
+    case 5:
+        return "The %s %s has completely melted away, leaving you all wet.\n";
+    default:
+        return "whatzit";
+    }
+}
+
+/* CS, 991114: Age ice cloak more slowly if not worn */
+bool IceKind::ages_in_backpack(int clock) const
+{
+    return clock % 4 == 0;
 }

@@ -31,11 +31,9 @@ src/game/god/god.cpp ticks 1
 src/game/god/god.cpp slots 1
 src/game/inventory.cpp loops 1
 src/game/items/item_tick.cpp loops 5
-src/game/items/kinds/door/door_kind.cpp loops 1
-src/game/items/kinds/inert/floor/campfire/campfire_kind.cpp loops 1
-src/game/items/kinds/inert/floor/floor_portal/floor_portal_kind.cpp static 1
-src/game/items/kinds/inert/floor/lab13_gate1/lab13_gate1_kind.cpp loops 1
-src/game/items/kinds/inert/floor/lab13_gate2/lab13_gate2_kind.cpp loops 1
+src/game/items/kinds/doors.cpp loops 1
+src/game/items/kinds/floor.cpp static 1
+src/game/items/kinds/floor.cpp loops 3
 src/game/look.cpp loops 3
 src/game/map.h notify 1
 src/game/messages.cpp notify 5

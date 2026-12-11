@@ -12,18 +12,6 @@
 #include "game/items/item_data.h"
 #include "core/helper.h"
 #include "game/effects/effect_kind.h"
-#include "game/effects/injured/injured_kind.h"
-#include "game/effects/respawn_timer/respawn_timer_kind.h"
-#include "game/effects/death_mist/death_mist_kind.h"
-#include "game/effects/tomb_rise/tomb_rise_kind.h"
-#include "game/effects/respawn_mist/respawn_mist_kind.h"
-#include "game/effects/item_anim/item_anim_kind.h"
-#include "game/effects/respawn_item/respawn_item_kind.h"
-#include "game/effects/unqueue_spell/unqueue_spell_kind.h"
-#include "game/effects/teleport_mist/teleport_mist_kind.h"
-#include "game/effects/magic/evil_magic/evil_magic_kind.h"
-#include "game/effects/magic/good_magic/good_magic_kind.h"
-#include "game/effects/magic/caster_magic/caster_magic_kind.h"
 #include "game/effect_ticker.h"
 #include "app/game.h"
 #include "app/game_log.h"
@@ -32,28 +20,19 @@
    a kind may change the effect's type (the respawn timer becomes a
    respawn mist), and a type later in the list then also runs in the same
    tick, as in the original chain of ifs. */
-namespace {
-
-const InjuredKind injured{};
-const RespawnTimerKind respawn_timer{};
-const DeathMistKind death_mist{};
-const TombRiseKind tomb_rise{};
-const EvilMagicKind evil_magic{};
-const GoodMagicKind good_magic{};
-const CasterMagicKind caster_magic{};
-const RespawnMistKind respawn_mist{};
-const ItemAnimKind item_anim{};
-const RespawnItemKind respawn_item{};
-const UnqueueSpellKind unqueue_spell{};
-const TeleportMistKind teleport_mist{};
-
-} // namespace
-
 const EffectChainEntry effect_chain[] = {
-        {FX_INJURED, &injured},          {FX_RESPAWNTIMER, &respawn_timer}, {FX_DEATHMIST, &death_mist},
-        {FX_TOMB, &tomb_rise},           {FX_EVILMAGIC, &evil_magic},       {FX_GOODMAGIC, &good_magic},
-        {FX_CASTERMAGIC, &caster_magic}, {FX_RESPAWNMIST, &respawn_mist},   {FX_ITEMANIM, &item_anim},
-        {FX_RESPAWNITEM, &respawn_item}, {FX_UNQUEUESPELL, &unqueue_spell}, {FX_TELEPORTMIST, &teleport_mist},
+        {FX_INJURED, &injured_effect},
+        {FX_RESPAWNTIMER, &respawn_timer_effect},
+        {FX_DEATHMIST, &death_mist_effect},
+        {FX_TOMB, &tomb_rise_effect},
+        {FX_EVILMAGIC, &evil_magic_effect},
+        {FX_GOODMAGIC, &good_magic_effect},
+        {FX_CASTERMAGIC, &caster_magic_effect},
+        {FX_RESPAWNMIST, &respawn_mist_effect},
+        {FX_ITEMANIM, &item_anim_effect},
+        {FX_RESPAWNITEM, &respawn_item_effect},
+        {FX_UNQUEUESPELL, &unqueue_spell_effect},
+        {FX_TELEPORTMIST, &teleport_mist_effect},
 };
 const int effect_chain_len = sizeof(effect_chain) / sizeof(effect_chain[0]);
 
@@ -69,7 +48,11 @@ const EffectKind *effect_kind(int type)
 
 void EffectKind::list_details(Effect fx, char *buf, int size) const
 {
-    buf[0] = 0;
+    if (details) {
+        details(fx, buf, size);
+    } else {
+        buf[0] = 0;
+    }
 }
 
 void EffectTicker::tick(void)
@@ -120,10 +103,4 @@ int fx_add_effect(int type, int duration, int d1, int d2, int d3)
     fx.set_data(2, d3);
 
     return n;
-}
-
-/* the tile a map effect is on (FXD_X, FXD_Y) */
-Tile EffectKind::fx_tile(Effect fx)
-{
-    return Tile::at(fx.data(FXD_X), fx.data(FXD_Y));
 }

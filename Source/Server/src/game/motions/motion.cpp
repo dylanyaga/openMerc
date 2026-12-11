@@ -5,9 +5,10 @@
 
 #include "core/server.h"
 #include "game/motions/motion.h"
-#include "game/motions/walk/walk_motion.h"
-#include "game/motions/turn/turn_motion.h"
-#include "game/motions/misc/misc_motion.h"
+#include "game/actions/action.h"
+#include "game/npc/driver.h"
+#include "app/game.h"
+#include "app/game_log.h"
 
 namespace {
 
@@ -121,4 +122,34 @@ const TurnMotion *turn_motion(int from, int to)
         }
     }
     return nullptr;
+}
+
+void WalkMotion::end(Character c) const
+{
+    game().map.remove(c);
+    c->frx = c->x;
+    c->fry = c->y;
+    c->x += dx_;
+    c->y += dy_;
+    c->tox = c->x;
+    c->toy = c->y;
+    game().map.place(c);
+    c->cerrno = ERR_SUCCESS;
+}
+
+void TurnMotion::end(Character c) const
+{
+    game().map.notice_see(c);
+    c->dir = to_;
+    c->cerrno = ERR_SUCCESS;
+}
+
+void MiscMotion::end(Character c) const
+{
+    if (const Action *a = action_by_code(c->status2)) {
+        a->finish(c);
+    } else {
+        xlog("plr_misc (act.cpp): unknown status2 %d for char %d", c->status2, c.nr());
+        c->cerrno = ERR_FAILED;
+    }
 }

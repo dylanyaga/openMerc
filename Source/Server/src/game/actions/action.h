@@ -1,18 +1,15 @@
 /*
  * The misc actions: what a character does to the tile it faces (attack,
  * pick up, drop, give, use, bow, wave, use a skill). Each is a stateless
- * Action, found by the code the character's status2 holds while it acts
- * (the stored numbers below never change: they are in the records).
+ * Action (action.cpp), found by the code the character's status2 holds
+ * while it acts (the stored numbers below never change: they are in the
+ * records).
  *
  * start() begins it (Character::act_give() and the like call it): the
- * misc animation (status 160-191, game/motions/misc/) towards the tile in
- * front, status2 = its code; cerrno says when it couldn't. finish() is
- * what happens at the animation's last frame (MiscMotion::end() calls it). follow()
- * is the NPC order for it (misc_action DR_*; its ActionOrder in
- * game/npc/orders/action/ calls it).
- *
- * One class per file, each in its own folder inside its parent's (attack/,
- * skill/, misc/, misc/go/drop/, misc/gesture/bow/, ...).
+ * misc animation (status 160-191, game/motions/motion.h) towards the tile
+ * in front, status2 = its code; cerrno says when it couldn't. finish() is
+ * what happens at the animation's last frame (MiscMotion::end() calls it).
+ * follow() is the NPC order for it (misc_action DR_*, game/npc/orders.h).
  */
 #ifndef OPENMERC_ACTIONS_ACTION_H
 #define OPENMERC_ACTIONS_ACTION_H

@@ -13,7 +13,7 @@ src/core/gendefs.h ticks 3
 src/core/helper.cpp static 3
 src/core/helper.cpp ticks 1
 src/core/numbers.h ticks 1
-src/game/actions/misc/go/pickup/pickup_action.cpp loops 1
+src/game/actions/action.cpp loops 1
 src/game/area.cpp static 2
 src/game/build.cpp loops 2
 src/game/characters/character_kind.cpp loops 4

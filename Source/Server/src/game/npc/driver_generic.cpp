@@ -11,7 +11,7 @@
 #include "app/game.h"
 #include "game/npc/driver.h"
 #include "game/npc/brains/npc_brain.h"
-#include "game/npc/orders/order.h"
+#include "game/npc/orders.h"
 #include "app/game_log.h"
 
 int Character::follow_step(Character co) const
@@ -234,7 +234,7 @@ static void drv_skill(Character c)
 }
 
 /* start the next action from the character's orders (use, skill, follow,
-   goto, attack, then its order by misc_action: game/npc/orders/order.h);
+   goto, attack, then its order by misc_action: game/npc/orders.h);
    an NPC's brain adds orders first and gets low() when there are none
    (players and usurped characters: no brain) */
 void Character::follow_orders() const

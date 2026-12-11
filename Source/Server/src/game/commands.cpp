@@ -72,7 +72,7 @@ void Character::effectlist() const
         if (const EffectKind *kind = effect_kind(Effect(n)->type)) {
             char details[64];
             kind->list_details(Effect(n), details, sizeof(details));
-            scprintf(buf, "%s %s", kind->name(), details);
+            scprintf(buf, "%s %s", kind->name, details);
         } else {
             scprintf(buf, "?????? ");
         }

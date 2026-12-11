@@ -20,8 +20,6 @@
 #include "core/server.h"
 #include "game/actions/action.h"
 #include "game/motions/motion.h"
-#include "game/motions/walk/walk_motion.h"
-#include "game/motions/turn/turn_motion.h"
 #include "core/helper.h"
 #include "storage/storage.h"
 #include "game/npc/driver.h"

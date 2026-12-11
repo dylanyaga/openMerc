@@ -1,13 +1,11 @@
 /*
- * What each effect type (FX_* in effects.h) does every tick (effect_kind.cpp):
- * every type has an EffectKind, a stateless object whose tick() runs the
- * effect once. EffectTicker::tick() (game().effect_ticker) runs, for every active effect, the kind of
- * each entry of effect_chain whose type matches, in the chain's order.
- * One class per file, each in its own folder inside its parent's (injured/,
- * death_mist/, magic/, magic/evil_magic/, ...). Adding an effect type: its
- * kind in a new folder, an object of it and its place in effect_chain in
- * effect_kind.cpp (the position only matters if a kind changes an
- * effect's type).
+ * What each effect type (FX_* in effects.h) does every tick: every type has
+ * an EffectKind, a value of its name and its tick function (effects.cpp).
+ * EffectTicker::tick() (game().effect_ticker, effect_kind.cpp) runs, for
+ * every active effect, the kind of each entry of effect_chain whose type
+ * matches, in the chain's order. Adding an effect type: its tick function
+ * and object in effects.cpp, declared below, and its place in effect_chain
+ * (the position only matters if a kind changes an effect's type).
  */
 #ifndef OPENMERC_EFFECTS_EFFECT_KIND_H
 #define OPENMERC_EFFECTS_EFFECT_KIND_H
@@ -15,22 +13,20 @@
 #include "core/entity/character/character.h"
 
 class Effect;
-class Tile;
 
-class EffectKind {
-  public:
-    virtual void tick(Effect fx) const = 0;
+struct EffectKind {
     /* its name in #effect's list (six letters) */
-    virtual const char *name() const = 0;
-    /* what #effect's list says after the name, into buf (size bytes); the
-       default: nothing */
-    virtual void list_details(Effect fx, char *buf, int size) const;
-
-  protected:
-    ~EffectKind() = default;
-    /* the tile a map effect is on (FXD_X, FXD_Y) */
-    static Tile fx_tile(Effect fx);
+    const char *name;
+    void (*tick)(Effect fx);
+    /* what #effect's list says after the name; nullptr: nothing */
+    void (*details)(Effect fx, char *buf, int size) = nullptr;
+    /* details() into buf (size bytes), empty without one */
+    void list_details(Effect fx, char *buf, int size) const;
 };
+
+extern const EffectKind injured_effect, respawn_timer_effect, death_mist_effect, tomb_rise_effect, evil_magic_effect,
+        good_magic_effect, caster_magic_effect, respawn_mist_effect, item_anim_effect, respawn_item_effect,
+        unqueue_spell_effect, teleport_mist_effect;
 
 struct EffectChainEntry {
     int type; /* FX_* */

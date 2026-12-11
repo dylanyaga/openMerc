@@ -10,15 +10,11 @@
  *
  * Motions are stateless objects, one per frame range, built with their
  * frames and what their end needs (game/motions/motion.cpp lists them).
- * One class per file, each in its own folder inside its parent's (walk/,
- * turn/, misc/).
  */
 #ifndef OPENMERC_MOTIONS_MOTION_H
 #define OPENMERC_MOTIONS_MOTION_H
 
 class Character;
-class WalkMotion;
-class TurnMotion;
 
 class Motion {
   public:
@@ -40,6 +36,64 @@ class Motion {
 
   private:
     int first_, last_;
+};
+
+/* a walk in one direction (8 frames straight, 12 diagonal); at its end the
+   character steps onto the next tile (dx, dy) */
+class WalkMotion final : public Motion {
+  public:
+    constexpr WalkMotion(int first, int last, int dir, int dx, int dy)
+        : Motion(first, last), dir_(dir), dx_(dx), dy_(dy)
+    {}
+    constexpr int dir() const
+    {
+        return dir_;
+    }
+    constexpr int dx() const
+    {
+        return dx_;
+    }
+    constexpr int dy() const
+    {
+        return dy_;
+    }
+    /* onto the next tile (was plr_move_up ...) */
+    void end(Character c) const override;
+
+  private:
+    int dir_, dx_, dy_;
+};
+
+/* one eighth of a turn (4 frames), from one facing to the one beside it; at
+   its end the character faces the new direction (a longer turn is several of
+   these, Character::act_turn_step()) */
+class TurnMotion final : public Motion {
+  public:
+    constexpr TurnMotion(int first, int last, int from, int to) : Motion(first, last), from_(from), to_(to)
+    {}
+    constexpr int from() const
+    {
+        return from_;
+    }
+    constexpr int to() const
+    {
+        return to_;
+    }
+    /* the new facing (was plr_turn_up ...) */
+    void end(Character c) const override;
+
+  private:
+    int from_, to_;
+};
+
+/* a misc action towards the tile in front (8 frames, by facing); at its end
+   the action in status2 finishes (Action::finish(), game/actions/action.h) */
+class MiscMotion final : public Motion {
+  public:
+    constexpr MiscMotion(int first, int last) : Motion(first, last)
+    {}
+    /* the action's finish; an unknown status2 is logged and fails */
+    void end(Character c) const override;
 };
 
 /* the motion frame belongs to; nullptr for idle or no motion */

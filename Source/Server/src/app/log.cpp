@@ -53,10 +53,10 @@ void Log::configure(void)
 {
     std::lock_guard<std::mutex> lock(mutex);
 
-    max_bytes = (long)(atof(app().config.get("log_max_mb", "50")) * 1024 * 1024);
-    warnings = atoi(app().config.get("console_warnings", "1")) != 0;
+    max_bytes = (long)(app().config.get_double("log_max_mb", 50) * 1024 * 1024);
+    warnings = app().config.get_int("console_warnings", 1) != 0;
     iso = strcmp(app().config.get("log_time_format", "classic"), "iso") == 0;
-    keep = atoi(app().config.get("log_keep", "5"));
+    keep = app().config.get_int("log_keep", 5);
     if (keep < 1) {
         keep = 1;
     }

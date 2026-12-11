@@ -107,10 +107,10 @@ void WebServer::json(httplib::Response &res, int status, const std::string &body
 
 bool WebServer::start(void)
 {
-    int want = atoi(app().config.get("web_port", "8080"));
+    int want = app().config.get_int("web_port", 8080);
     std::string bind = app().config.get("web_bind", "127.0.0.1"), root = app().config.get("web_root", "web");
 
-    timeout_ms = atoi(app().config.get("web_timeout_ms", "3000"));
+    timeout_ms = app().config.get_int("web_timeout_ms", 3000);
     if (want <= 0) {
         xlog("Web: off (web_port = 0)");
         return true;

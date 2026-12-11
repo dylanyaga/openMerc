@@ -4,7 +4,8 @@
  * Format: one "key = value" per line; '#' starts a comment anywhere in a
  * line (so a value can't hold one); blank lines are ignored; the last of
  * duplicate keys wins. A missing file is fine: every setting has a default.
- * See server.conf.example for the known keys.
+ * See server.conf.example for the known keys. A setting that must be a number
+ * and isn't is reported at load, and its default is used.
  *
  * One Config belongs to the application (app().config).
  */
@@ -22,6 +23,10 @@ class Config {
     int load_quiet(void);
     /* the value of key, or def if it isn't set; valid until the next load */
     const char *get(const char *key, const char *def) const;
+    /* a whole number / a number: def if the key isn't set or its value isn't a
+       number (load has already said so: a typo is never read as 0) */
+    int get_int(const char *key, int def) const;
+    double get_double(const char *key, double def) const;
 
   private:
     std::map<std::string, std::string> settings;

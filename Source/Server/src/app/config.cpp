@@ -3,13 +3,38 @@
  */
 #include <cerrno>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
+#include <climits>
 #include <map>
 #include <string>
 
 #include "app/config.h"
 #include "core/server.h"
 #include "app/game_log.h"
+
+/* the settings that are numbers (a typo in one is reported at load, never read as 0) */
+static const char *const whole_numbers[] = {"web_port",           "web_timeout_ms",  "console_warnings", "log_keep",
+                                            "checkpoint_minutes", "checkpoint_keep", "snapshot_seconds"};
+static const char *const decimals[] = {"log_max_mb"};
+
+static bool whole_number(const std::string &v, long &out)
+{
+    char *end;
+
+    errno = 0;
+    out = strtol(v.c_str(), &end, 10);
+    return !v.empty() && !*end && errno == 0 && out >= INT_MIN && out <= INT_MAX;
+}
+
+static bool decimal(const std::string &v, double &out)
+{
+    char *end;
+
+    errno = 0;
+    out = strtod(v.c_str(), &end);
+    return !v.empty() && !*end && errno == 0;
+}
 
 static std::string trim(const std::string &s)
 {
@@ -66,6 +91,23 @@ int Config::load(const char *file)
     }
     fclose(f);
 
+    for (const char *key : whole_numbers) {
+        long n;
+
+        if (settings.count(key) && !whole_number(settings[key], n)) {
+            xlog("%s: %s = \"%s\" is not a whole number, using the default", file, key, settings[key].c_str());
+            bad++;
+        }
+    }
+    for (const char *key : decimals) {
+        double n;
+
+        if (settings.count(key) && !decimal(settings[key], n)) {
+            xlog("%s: %s = \"%s\" is not a number, using the default", file, key, settings[key].c_str());
+            bad++;
+        }
+    }
+
     if (!quiet) {
         xlog("Read %d setting(s) from %s", (int)settings.size(), file);
     }
@@ -77,4 +119,20 @@ const char *Config::get(const char *key, const char *def) const
     auto i = settings.find(key);
 
     return i == settings.end() ? def : i->second.c_str();
+}
+
+int Config::get_int(const char *key, int def) const
+{
+    auto i = settings.find(key);
+    long n;
+
+    return i != settings.end() && whole_number(i->second, n) ? (int)n : def;
+}
+
+double Config::get_double(const char *key, double def) const
+{
+    auto i = settings.find(key);
+    double n;
+
+    return i != settings.end() && decimal(i->second, n) ? n : def;
 }

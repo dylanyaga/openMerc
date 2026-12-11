@@ -61,7 +61,7 @@ bool SqliteStorage::open()
         return false;
     }
     xlog("Storage sqlite: %s", msg.c_str());
-    interval_ = atoi(app().config.get("snapshot_seconds", "10")) * TICKS;
+    interval_ = app().config.get_int("snapshot_seconds", 10) * TICKS;
     if (interval_ < TICKS) {
         interval_ = TICKS;
     }

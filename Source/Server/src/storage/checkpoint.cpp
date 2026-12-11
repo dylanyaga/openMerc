@@ -300,8 +300,8 @@ void Checkpointer::configure(void)
         finish(); /* the writer reads dir and keep */
     }
     dir = app().config.get("checkpoint_dir", ".checkpoint");
-    minutes = atoi(app().config.get("checkpoint_minutes", "15"));
-    keep = atoi(app().config.get("checkpoint_keep", "4"));
+    minutes = app().config.get_int("checkpoint_minutes", 15);
+    keep = app().config.get_int("checkpoint_keep", 4);
     if (keep < 1) {
         keep = 1;
     }

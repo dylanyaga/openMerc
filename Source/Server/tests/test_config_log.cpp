@@ -102,6 +102,34 @@ TEST_CASE("config: duplicate keys, '#' inside a value, what the load logs")
     out = logged([] { CHECK(app().config.load("missing/x.conf") == 0); }); /* ENOENT: defaults */
 }
 
+TEST_CASE("config: a setting that must be a number and isn't is reported and falls back to its default")
+{
+    TempDir d;
+    Cwd here(d.path);
+
+    write_file("server.conf", "web_port = 80x\nlog_keep = 3\nlog_max_mb = 1.5\ncheckpoint_minutes =\n"
+                              "snapshot_seconds = 99999999999\nconsole_warnings = 0\nlog_max_mb2 = z\n");
+    std::string out = logged([] { CHECK(app().config.load("server.conf") == -1); });
+    CHECK(out.find("server.conf: web_port = \"80x\" is not a whole number, using the default") != std::string::npos);
+    CHECK(out.find("checkpoint_minutes = \"\" is not a whole number") != std::string::npos);
+    CHECK(out.find("snapshot_seconds = \"99999999999\" is not a whole number") != std::string::npos);
+    CHECK(out.find("log_keep") == std::string::npos);
+    CHECK(out.find("log_max_mb") == std::string::npos);
+    CHECK(app().config.get_int("web_port", 8080) == 8080); /* never 0 */
+    CHECK(app().config.get_int("checkpoint_minutes", 15) == 15);
+    CHECK(app().config.get_int("snapshot_seconds", 10) == 10);
+    CHECK(app().config.get_int("log_keep", 5) == 3);
+    CHECK(app().config.get_int("console_warnings", 1) == 0);
+    CHECK(app().config.get_int("not_set", 7) == 7);
+    CHECK(app().config.get_double("log_max_mb", 50) == 1.5);
+    CHECK(app().config.get_double("log_max_mb2", 50) == 50);
+
+    write_file("server.conf", "log_max_mb = lots\n");
+    out = logged([] { CHECK(app().config.load("server.conf") == -1); });
+    CHECK(out.find("log_max_mb = \"lots\" is not a number, using the default") != std::string::npos);
+    CHECK(app().config.get_double("log_max_mb", 50) == 50);
+}
+
 TEST_CASE("log: which server messages count as console warnings")
 {
     CHECK(Log::is_warning("Server too slow"));

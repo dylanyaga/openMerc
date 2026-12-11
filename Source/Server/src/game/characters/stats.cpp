@@ -18,65 +18,69 @@
 #include "game/skills/skill_driver.h"
 #include "game/characters/stat.h"
 
-void Character::recompute() const
+namespace {
+
+/* what a character's worn items and spells add up to before the limits */
+struct Sums {
+    int attrib[MAXATTRIB] = {};
+    int skill[MAXSKILL] = {};
+    int hp = 0, end = 0, mana = 0, weapon = 0, armor = 0, light = 0, gethit = 0, infra = 0, sublight = 0;
+};
+
+int bounded(int v, int lo, int hi)
 {
-    Character c = *this;
-    int n, m, oldlight, z, sublight = 0;
-    int hp = 0, end = 0, mana = 0, weapon = 0, armor = 0, light = 0, gethit = 0, infra = 0;
-    int attrib[MAXATTRIB];
-    int skill[MAXSKILL];
-    unsigned long long prof;
+    if (v < lo) {
+        v = lo;
+    }
+    if (v > hi) {
+        v = hi;
+    }
+    return v;
+}
 
-    prof = game().profiler.start();
+/* standing in a no-magic place takes the magic away, leaving it gives it back */
+void settle_magic(Character c)
+{
+    int m = XY2M(c->x, c->y);
 
-    c->flags &= ~(CF_NOHPREG | CF_NOENDREG | CF_NOMANAREG);
-    c->sprite_override = 0;
-
-    m = XY2M(c->x, c->y);
-
-    if (Tile(m).has(MF_NOMAGIC) && !Character(nr()).wears(IT_SUN_AMULET) &&
-        !Character(nr()).wears(IT_BLACKSUN_AMULET)) {
+    if (Tile(m).has(MF_NOMAGIC) && !c.wears(IT_SUN_AMULET) && !c.wears(IT_BLACKSUN_AMULET)) {
         if (!c.has(CF_NOMAGIC)) {
             c->flags |= CF_NOMAGIC;
-            Character(nr()).remove_spells();
-            log(0, "You feel your magic fail.\n");
+            c.remove_spells();
+            c.log(0, "You feel your magic fail.\n");
         }
     } else {
         if (c.has(CF_NOMAGIC)) {
             c->flags &= ~CF_NOMAGIC;
-            update();
-            log(0, "You feel your magic return.\n");
+            c.update();
+            c.log(0, "You feel your magic return.\n");
         }
     }
+}
 
-    oldlight = c->light;
-
-    for (n = 0; n < MAXATTRIB; n++) {
+/* the dynamic parts and the values built from the items start at nothing */
+void clear_dynamic(Character c)
+{
+    for (int n = 0; n < MAXATTRIB; n++) {
         c->attrib[n][ST_DYNAMIC] = 0;
-        attrib[n] = 0;
     }
-
     c->hp[ST_DYNAMIC] = 0;
-    hp = 0;
     c->end[ST_DYNAMIC] = 0;
-    end = 0;
     c->mana[ST_DYNAMIC] = 0;
-    mana = 0;
-
-    for (n = 0; n < MAXSKILL; n++) {
+    for (int n = 0; n < MAXSKILL; n++) {
         c->skill[n][ST_DYNAMIC] = 0;
-        skill[n] = 0;
     }
-
     c->armor = 0;
-    armor = 0;
     c->weapon = 0;
-    weapon = 0;
     c->gethit_dam = 0;
-    gethit = 0;
     c->stunned = 0;
     c->light = 0;
-    light = 0;
+}
+
+/* what the worn items give (an active item gives its active values) */
+void add_worn_items(Character c, Sums &s)
+{
+    int n, m, z;
 
     for (n = 0; n < MAXWORN; n++) {
         if (!c->worn[n]) {
@@ -88,229 +92,189 @@ void Character::recompute() const
         if (!c.has(CF_NOMAGIC)) {
             for (z = 0; z < MAXATTRIB; z++) {
                 if (it->active) {
-                    attrib[z] += it->attrib[z][IB_ACTIVE];
+                    s.attrib[z] += it->attrib[z][IB_ACTIVE];
                 } else {
-                    attrib[z] += it->attrib[z][IB_WORN];
+                    s.attrib[z] += it->attrib[z][IB_WORN];
                 }
             }
 
             if (it->active) {
-                hp += it->hp[IB_ACTIVE];
+                s.hp += it->hp[IB_ACTIVE];
             } else {
-                hp += it->hp[IB_WORN];
+                s.hp += it->hp[IB_WORN];
             }
 
             if (it->active) {
-                end += it->end[IB_ACTIVE];
+                s.end += it->end[IB_ACTIVE];
             } else {
-                end += it->end[IB_WORN];
+                s.end += it->end[IB_WORN];
             }
 
             if (it->active) {
-                mana += it->mana[IB_ACTIVE];
+                s.mana += it->mana[IB_ACTIVE];
             } else {
-                mana += it->mana[IB_WORN];
+                s.mana += it->mana[IB_WORN];
             }
 
             for (z = 0; z < MAXSKILL; z++) {
                 if (it->active) {
-                    skill[z] += it->skill[z][IB_ACTIVE];
+                    s.skill[z] += it->skill[z][IB_ACTIVE];
                 } else {
-                    skill[z] += it->skill[z][IB_WORN];
+                    s.skill[z] += it->skill[z][IB_WORN];
                 }
             }
         }
 
         if (it->active) {
-            armor += it->armor[1];
-            gethit += it->gethit_dam[1];
-            if (it->weapon[1] > weapon) {
-                weapon = it->weapon[1];
+            s.armor += it->armor[1];
+            s.gethit += it->gethit_dam[1];
+            if (it->weapon[1] > s.weapon) {
+                s.weapon = it->weapon[1];
             }
-            if (it->light[1] > light) {
-                light = it->light[1];
+            if (it->light[1] > s.light) {
+                s.light = it->light[1];
             } else if (it->light[1] < 0) {
-                sublight -= it->light[1];
+                s.sublight -= it->light[1];
             }
         } else {
-            armor += it->armor[0];
-            gethit += it->gethit_dam[0];
-            if (it->weapon[0] > weapon) {
-                weapon = it->weapon[0];
+            s.armor += it->armor[0];
+            s.gethit += it->gethit_dam[0];
+            if (it->weapon[0] > s.weapon) {
+                s.weapon = it->weapon[0];
             }
-            if (it->light[0] > light) {
-                light = it->light[0];
+            if (it->light[0] > s.light) {
+                s.light = it->light[0];
             } else if (it->light[0] < 0) {
-                sublight -= it->light[0];
+                s.sublight -= it->light[0];
             }
         }
     }
+}
 
-    armor += c->armor_bonus;
-    weapon += c->weapon_bonus;
-    gethit += c->gethit_bonus;
-    light += c->light_bonus;
+/* what the spells give, and what they do to regeneration, sprite and sight */
+void add_spells(Character c, Sums &s)
+{
+    int n, m, z;
 
-    if (!c.has(CF_NOMAGIC)) {
-        for (n = 0; n < MAXSPELL; n++) {
-            if (!c->spell[n]) {
-                continue;
-            }
-            m = c->spell[n];
-            Item it(m);
+    for (n = 0; n < MAXSPELL; n++) {
+        if (!c->spell[n]) {
+            continue;
+        }
+        m = c->spell[n];
+        Item it(m);
 
-            for (z = 0; z < MAXATTRIB; z++) {
-                attrib[z] += it->attrib[z][IB_ACTIVE];
-            }
+        for (z = 0; z < MAXATTRIB; z++) {
+            s.attrib[z] += it->attrib[z][IB_ACTIVE];
+        }
 
-            hp += it->hp[IB_ACTIVE];
-            end += it->end[IB_ACTIVE];
-            mana += it->mana[IB_ACTIVE];
+        s.hp += it->hp[IB_ACTIVE];
+        s.end += it->end[IB_ACTIVE];
+        s.mana += it->mana[IB_ACTIVE];
 
-            for (z = 0; z < MAXSKILL; z++) {
-                skill[z] += it->skill[z][IB_ACTIVE];
-            }
+        for (z = 0; z < MAXSKILL; z++) {
+            s.skill[z] += it->skill[z][IB_ACTIVE];
+        }
 
-            armor += it->armor[1];
-            weapon += it->weapon[1];
-            if (it->light[1] > light) {
-                light = it->light[1];
-            } else if (it->light[1] < 0) {
-                sublight -= it->light[1];
-            }
+        s.armor += it->armor[1];
+        s.weapon += it->weapon[1];
+        if (it->light[1] > s.light) {
+            s.light = it->light[1];
+        } else if (it->light[1] < 0) {
+            s.sublight -= it->light[1];
+        }
 
-            if (it->temp == SK_STUN || it->temp == SK_WARCRY_STUN) {
-                c->stunned = 1;
-            }
+        if (it->temp == SK_STUN || it->temp == SK_WARCRY_STUN) {
+            c->stunned = 1;
+        }
 
-            if (it->hp[IB_WORN] < 0) {
-                c->flags |= CF_NOHPREG;
-            }
-            if (it->end[IB_WORN] < 0) {
-                c->flags |= CF_NOENDREG;
-            }
-            if (it->mana[IB_WORN] < 0) {
-                c->flags |= CF_NOMANAREG;
-            }
+        if (it->hp[IB_WORN] < 0) {
+            c->flags |= CF_NOHPREG;
+        }
+        if (it->end[IB_WORN] < 0) {
+            c->flags |= CF_NOENDREG;
+        }
+        if (it->mana[IB_WORN] < 0) {
+            c->flags |= CF_NOMANAREG;
+        }
 
-            if (it->sprite_override) {
-                c->sprite_override = it->sprite_override;
-            }
+        if (it->sprite_override) {
+            c->sprite_override = it->sprite_override;
+        }
 
-            if (it->temp == IT_INFRA_GREEN) {
-                infra |= 1;
-            }
-            if (it->temp == IT_INFRA_RED) {
-                infra |= 2;
-            }
-            if (it->temp == IT_INFRA_BLUE) {
-                infra |= 4;
-            }
-            if (it->temp == IT_INFRA_BROWN) {
-                infra |= 8;
-            }
+        if (it->temp == IT_INFRA_GREEN) {
+            s.infra |= 1;
+        }
+        if (it->temp == IT_INFRA_RED) {
+            s.infra |= 2;
+        }
+        if (it->temp == IT_INFRA_BLUE) {
+            s.infra |= 4;
+        }
+        if (it->temp == IT_INFRA_BROWN) {
+            s.infra |= 8;
         }
     }
+}
 
-    for (z = 0; z < MAXATTRIB; z++) {
-        attrib[z] = (int)c->attrib[z][ST_BARE] + (int)c->attrib[z][ST_PRESET] + attrib[z];
-        if (attrib[z] < 1) {
-            attrib[z] = 1;
-        }
-        if (attrib[z] > 250) {
-            attrib[z] = 250;
-        }
-        c->attrib[z][ST_TOTAL] = attrib[z];
+/* attributes, hitpoints, endurance and mana: bare + preset + the items', kept within limits */
+void set_attribute_and_pool_totals(Character c, Sums &s)
+{
+    for (int z = 0; z < MAXATTRIB; z++) {
+        s.attrib[z] = bounded((int)c->attrib[z][ST_BARE] + (int)c->attrib[z][ST_PRESET] + s.attrib[z], 1, 250);
+        c->attrib[z][ST_TOTAL] = s.attrib[z];
     }
 
-    hp = (int)c->hp[ST_BARE] + (int)c->hp[ST_PRESET] + hp;
-    if (hp < 10) {
-        hp = 10;
-    }
-    if (hp > 999) {
-        hp = 999;
-    }
-    c->hp[ST_TOTAL] = hp;
+    s.hp = bounded((int)c->hp[ST_BARE] + (int)c->hp[ST_PRESET] + s.hp, 10, 999);
+    c->hp[ST_TOTAL] = s.hp;
 
-    end = (int)c->end[ST_BARE] + (int)c->end[ST_PRESET] + end;
-    if (end < 10) {
-        end = 10;
-    }
-    if (end > 999) {
-        end = 999;
-    }
-    c->end[ST_TOTAL] = end;
+    s.end = bounded((int)c->end[ST_BARE] + (int)c->end[ST_PRESET] + s.end, 10, 999);
+    c->end[ST_TOTAL] = s.end;
 
-    mana = (int)c->mana[ST_BARE] + (int)c->mana[ST_PRESET] + mana;
-    if (mana < 10) {
-        mana = 10;
-    }
-    if (mana > 999) {
-        mana = 999;
-    }
-    c->mana[ST_TOTAL] = mana;
+    s.mana = bounded((int)c->mana[ST_BARE] + (int)c->mana[ST_PRESET] + s.mana, 10, 999);
+    c->mana[ST_TOTAL] = s.mana;
+}
 
+/* a player wearing all four infravision stones sees in the dark */
+void settle_infravision(Character c, const Sums &s)
+{
     if (c.is_player()) {
-        if (infra == 15 && !c.has(CF_INFRARED)) {
+        if (s.infra == 15 && !c.has(CF_INFRARED)) {
             c->flags |= CF_INFRARED;
-            log(0, "You can see in the dark!\n");
+            c.log(0, "You can see in the dark!\n");
         }
-        if (infra != 15 && c.has(CF_INFRARED) && !c.is_god()) {
+        if (s.infra != 15 && c.has(CF_INFRARED) && !c.is_god()) {
             c->flags &= ~CF_INFRARED;
-            log(0, "You can no longer see in the dark!\n");
+            c.log(0, "You can no longer see in the dark!\n");
         }
     }
+}
 
-    for (z = 0; z < MAXSKILL; z++) {
-        skill[z] = (int)c->skill[z][ST_BARE] + (int)c->skill[z][ST_PRESET] + skill[z];
+/* skills (their attributes count a fifth), then armour, weapon, gethit and light */
+void set_skill_and_fight_totals(Character c, Sums &s)
+{
+    for (int z = 0; z < MAXSKILL; z++) {
+        s.skill[z] = (int)c->skill[z][ST_BARE] + (int)c->skill[z][ST_PRESET] + s.skill[z];
 
-        skill[z] += ((int)c->attrib[skilltab[z].attrib[0]][ST_TOTAL] + (int)c->attrib[skilltab[z].attrib[1]][ST_TOTAL] +
-                     (int)c->attrib[skilltab[z].attrib[2]][ST_TOTAL]) /
-                    5;
+        s.skill[z] +=
+                ((int)c->attrib[skilltab[z].attrib[0]][ST_TOTAL] + (int)c->attrib[skilltab[z].attrib[1]][ST_TOTAL] +
+                 (int)c->attrib[skilltab[z].attrib[2]][ST_TOTAL]) /
+                5;
 
-        if (skill[z] < 1) {
-            skill[z] = 1;
-        }
-        if (skill[z] > 250) {
-            skill[z] = 250;
-        }
-        c->skill[z][ST_TOTAL] = skill[z];
+        s.skill[z] = bounded(s.skill[z], 1, 250);
+        c->skill[z][ST_TOTAL] = s.skill[z];
     }
 
-    if (armor < 0) {
-        armor = 0;
-    }
-    if (armor > 250) {
-        armor = 250;
-    }
-    c->armor = armor;
+    c->armor = bounded(s.armor, 0, 250);
+    c->weapon = bounded(s.weapon, 0, 250);
+    c->gethit_dam = bounded(s.gethit, 0, 250);
+    c->light = bounded(s.light - s.sublight, 0, 250);
+}
 
-    if (weapon < 0) {
-        weapon = 0;
-    }
-    if (weapon > 250) {
-        weapon = 250;
-    }
-    c->weapon = weapon;
+/* how fast it acts: agility and strength, the mode (0 slow, 1 normal, 2 fast) */
+void set_speed(Character c)
+{
+    int n = 10;
 
-    if (gethit < 0) {
-        gethit = 0;
-    }
-    if (gethit > 250) {
-        gethit = 250;
-    }
-    c->gethit_dam = gethit;
-
-    light -= sublight;
-    if (light < 0) {
-        light = 0;
-    }
-    if (light > 250) {
-        light = 250;
-    }
-    c->light = light;
-
-    n = 10;
     if (c->mode == 0) {
         n = (c->attrib[AT_AGIL][ST_TOTAL] + c->attrib[AT_STREN][ST_TOTAL]) / 50 + c->speed_mod + 12;
     }
@@ -323,14 +287,42 @@ void Character::recompute() const
         n = (c->attrib[AT_AGIL][ST_TOTAL] + c->attrib[AT_STREN][ST_TOTAL]) / 50 + c->speed_mod + 16;
     }
 
-    c->speed = 20 - n;
+    c->speed = bounded(20 - n, 0, 19);
+}
 
-    if (c->speed < 0) {
-        c->speed = 0;
+} // namespace
+
+void Character::recompute() const
+{
+    Character c = *this;
+    Sums s;
+    unsigned long long prof;
+
+    prof = game().profiler.start();
+
+    c->flags &= ~(CF_NOHPREG | CF_NOENDREG | CF_NOMANAREG);
+    c->sprite_override = 0;
+
+    settle_magic(c);
+
+    int oldlight = c->light;
+
+    clear_dynamic(c);
+    add_worn_items(c, s);
+
+    s.armor += c->armor_bonus;
+    s.weapon += c->weapon_bonus;
+    s.gethit += c->gethit_bonus;
+    s.light += c->light_bonus;
+
+    if (!c.has(CF_NOMAGIC)) {
+        add_spells(c, s);
     }
-    if (c->speed > 19) {
-        c->speed = 19;
-    }
+
+    set_attribute_and_pool_totals(c, s);
+    settle_infravision(c, s);
+    set_skill_and_fight_totals(c, s);
+    set_speed(c);
 
     if (c->a_hp > to_milli(c->hp[ST_TOTAL])) {
         c->a_hp = to_milli(c->hp[ST_TOTAL]);

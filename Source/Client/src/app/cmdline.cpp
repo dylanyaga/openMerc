@@ -5,10 +5,11 @@
 #include <string.h>
 #include "core/common.h"
 #include "app/cmdline.h"
+#include "app/app.h"
 
 /* the built-in server (common.h, set by make SERVER=host[:port]) */
-char host_addr[84] = MHOST;
-int host_port = MPORT;
+ServerAddress::ServerAddress(void) : host(MHOST), port(MPORT)
+{}
 
 extern char path[];
 extern int tricky_flag;
@@ -66,17 +67,17 @@ int parse_cmd(const char *s)
             break;
         }
         case 'h':
-            if (!(s = word(s, buf, sizeof(host_addr)))) {
+            if (!(s = word(s, buf, sizeof(app().server.host)))) {
                 return -1;
             }
-            strcpy(host_addr, buf);
+            strcpy(app().server.host, buf);
             break;
         case 'p':
             if (!(s = word(s, buf, sizeof(buf)))) {
                 return -1;
             }
-            host_port = atoi(buf);
-            if (host_port < 1 || host_port > 65535) {
+            app().server.port = atoi(buf);
+            if (app().server.port < 1 || app().server.port > 65535) {
                 return -1;
             }
             break;

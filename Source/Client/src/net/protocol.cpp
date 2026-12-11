@@ -6,6 +6,7 @@
 #include <zlib.h>
 #include "platform/platform.h"
 #include "app/setup_screen.h"
+#include "app/app.h"
 
 struct z_stream_s zs;
 
@@ -39,9 +40,6 @@ int t_size = 0; // ticks in queue
 int ser_ver = 0;
 
 int ticker = 0;
-
-extern char host_addr[];
-extern int host_port;
 
 extern struct key okey;
 extern int do_exit;
@@ -233,15 +231,15 @@ void so_connect(void *unused)
 
     setup_status("STATUS: Initialising socket");
 
-    if (isdigit(host_addr[0])) {
-        if (plat_net_parse_ip(host_addr, &haddr)) {
+    if (isdigit(app().server.host[0])) {
+        if (plat_net_parse_ip(app().server.host, &haddr)) {
             setup_status("STATUS: ERROR: Illegal IP Address");
             so_status = 0;
             return;
         }
     } else {
         setup_status("STATUS: Getting server address");
-        if (plat_net_lookup(host_addr, &haddr)) {
+        if (plat_net_lookup(app().server.host, &haddr)) {
             setup_status("STATUS: ERROR: Server unknown");
             so_status = 0;
             return;
@@ -249,7 +247,7 @@ void so_connect(void *unused)
     }
 
     setup_status("STATUS: Connecting to server");
-    if (plat_net_connect(haddr, host_port)) {
+    if (plat_net_connect(haddr, app().server.port)) {
         setup_status("STATUS: ERROR: Could not establish connection");
         so_status = 0;
         return;

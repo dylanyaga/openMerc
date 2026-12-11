@@ -13,10 +13,7 @@
 
 #define CMDLINE_USAGE "Options: -h <server host>  -p <server port>  -d <graphics folder>"
 
-extern char host_addr[84];
-extern int host_port;
-
-/* parses the options in s: 1 = fine, -1 = an unknown option or a missing
+/* parses the options in s (the server goes into app().server): 1 = fine, -1 = an unknown option or a missing
    value, -2 = text that is not an option */
 int parse_cmd(const char *s);
 

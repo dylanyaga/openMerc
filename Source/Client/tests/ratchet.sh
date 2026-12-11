@@ -12,7 +12,8 @@
 # Kinds (read with nm from the compiled objects, so nothing is guessed):
 #   global   writable variables visible to other files (nm B/D)
 #   static   writable file statics and function-local statics (nm b/d)
-# Constants (nm R/r) are not counted. zlib and libpng are not counted.
+# Constants (nm R/r), the two roots (the_app, the_client: app/app.h,
+# app/client_root.h), zlib and libpng are not counted.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -28,7 +29,7 @@ count() {
 	find "$build" -name '*.o' -not -path '*/zlib/*' -not -path '*/libpng/*' | sort | while read -r o; do
 		name=${o#"$build"/}
 		nm -C "$o" | awk -v f="src/${name%.o}.cpp" '
-			$2 ~ /^[BD]$/ { g++ }
+			$2 ~ /^[BD]$/ && $3 !~ /^the_(app|client)$/ { g++ }
 			$2 ~ /^[bd]$/ && $3 !~ /^(\.|guard variable)/ { s++ }
 			END {
 				if (g) print f, "global", g

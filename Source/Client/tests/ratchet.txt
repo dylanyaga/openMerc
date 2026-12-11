@@ -1,5 +1,4 @@
 # tests/ratchet.sh --update: per file, the variables left to move into objects (only goes down)
-src/app/cmdline.cpp global 2
 src/app/main.cpp global 19
 src/app/main.cpp static 1
 src/app/options.cpp global 7

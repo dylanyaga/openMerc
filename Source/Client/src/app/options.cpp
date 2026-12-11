@@ -34,7 +34,6 @@ struct pdata pdata = {"", "", "", 0};
 //--------------
 
 extern int domusic, dosound, smode;
-extern char host_addr[];
 int race = 0, sex = 0;
 
 const char *new_msg1 = {

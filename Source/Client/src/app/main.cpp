@@ -7,6 +7,7 @@
 #include <signal.h>
 #pragma hdrstop
 #include "platform/platform.h"
+#include "app/app.h"
 #include "platform/keys.h"
 #include "platform/sound.h"
 #include "app/setup_screen.h"
@@ -602,7 +603,7 @@ int game_main(char *cmdline)
 
     /* one client at a time, except when playing on a local server */
     tmp = plat_instance_check();
-    if (tmp < 0 || (tmp == 1 && strcmp(host_addr, "127.0.0.1"))) {
+    if (tmp < 0 || (tmp == 1 && strcmp(app().server.host, "127.0.0.1"))) {
         plat_message("Error", "Another instance of " MNAME " is already running.", 1);
         return 0;
     }

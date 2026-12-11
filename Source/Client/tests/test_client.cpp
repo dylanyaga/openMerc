@@ -23,6 +23,7 @@
 #include "core/client.h"
 #include "app/setup_screen.h"
 #include "app/cmdline.h"
+#include "app/app.h"
 #include "core/common.h"
 
 /* the client's globals options.cpp reads and writes */
@@ -374,22 +375,22 @@ TEST_CASE("setup screen: which races can be chosen")
 TEST_CASE("command line: the built-in server and -h/-p/-d/-t")
 {
     /* the built-in server (make SERVER=..., default 127.0.0.1:5555) */
-    CHECK(std::string(host_addr) == MHOST);
-    CHECK(host_port == MPORT);
+    CHECK(std::string(app().server.host) == MHOST);
+    CHECK(app().server.port == MPORT);
 
     CHECK(parse_cmd("") == 1);
     CHECK(parse_cmd("   ") == 1);
 
     CHECK(parse_cmd("-h play.example.org -p 5556") == 1);
-    CHECK(std::string(host_addr) == "play.example.org");
-    CHECK(host_port == 5556);
+    CHECK(std::string(app().server.host) == "play.example.org");
+    CHECK(app().server.port == 5556);
     CHECK(parse_cmd("-h10.0.0.2 -p5555") == 1); /* the value may follow directly */
-    CHECK(std::string(host_addr) == "10.0.0.2");
-    CHECK(host_port == 5555);
+    CHECK(std::string(app().server.host) == "10.0.0.2");
+    CHECK(app().server.port == 5555);
 
     /* a too long host is cut to what fits */
     CHECK(parse_cmd(("-h " + std::string(200, 'a')).c_str()) == 1);
-    CHECK(strlen(host_addr) == sizeof(host_addr) - 1);
+    CHECK(strlen(app().server.host) == sizeof(app().server.host) - 1);
 
     CHECK(parse_cmd("-d gfx") == 1);
     CHECK(std::string(path) == "gfx/");

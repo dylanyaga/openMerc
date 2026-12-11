@@ -702,8 +702,9 @@ void eng_display_win(int plr_sprite, int init)
     if (cur_pos - 5 < view_pos) {
         view_pos = max(0, cur_pos - 5);
     }
-    memcpy(buf, input + view_pos, ui_log_cols - 1);
-    buf[ui_log_cols - 1] = 0;
+    /* the line from view_pos, at most the chat's width: input is 128 bytes, a modern
+       chat line is wider (a copy of the whole width read past its end) */
+    snprintf(buf, ui_log_cols, "%s", input + view_pos);
 
     if (ui_modern && !chat_open) { /* the chat line is closed until Enter */
         render_puttext(PX(UI_LOG, 3), PY(UI_LOG, 9 + 10 * LL), 3, "Press Enter to chat");

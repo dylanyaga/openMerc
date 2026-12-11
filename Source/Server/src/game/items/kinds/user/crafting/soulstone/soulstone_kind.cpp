@@ -226,80 +226,13 @@ int SoulstoneKind::craft(Character c, Item it, Item held) const
         soultransform(Character(cn), in, in2, IT_GREATERMANA);
         break; // mana potion
 
-    case IT_BRONZE_DAGGER:
-    case IT_STEEL_DAGGER:
-    case IT_GOLDEN_DAGGER:
-    case IT_CRYSTAL_DAGGER:
-    case IT_BRONZE_SWORD:
-    case IT_STEEL_SWORD:
-    case IT_GOLDEN_SWORD:
-    case IT_CRYSTAL_SWORD:
-    case IT_BRONZE_TWOHANDER:
-    case IT_STEEL_TWOHANDER:
-    case IT_GOLDEN_TWOHANDER:
-    case IT_CRYSTAL_TWOHANDER:
-    case IT_CLOTH_HELMET:
-    case IT_CLOTH_CLOAK:
-    case IT_CLOTH_BOOTS:
-    case IT_CLOTH_ARMOR:
-    case IT_CLOTH_LEGGINGS:
-    case IT_CLOTH_SLEEVES:
-    case IT_LEATHER_HELMET:
-    case IT_LEATHER_CLOAK:
-    case IT_LEATHER_ARMOR:
-    case IT_LEATHER_LEGGINGS:
-    case IT_LEATHER_SLEEVES:
-    case IT_LEATHER_BOOTS:
-    case IT_BRONZE_HELMET:
-    case IT_BRONZE_CLOAK:
-    case IT_BRONZE_ARMOR:
-    case IT_BRONZE_LEGGINGS:
-    case IT_BRONZE_SLEEVES:
-    case IT_BRONZE_BOOTS:
-    case IT_STEEL_HELMET:
-    case IT_STEEL_CLOAK:
-    case IT_STEEL_ARMOR:
-    case IT_STEEL_LEGGINGS:
-    case IT_STEEL_SLEEVES:
-    case IT_STEEL_BOOTS:
-    case IT_GOLDEN_HELMET:
-    case IT_GOLDEN_CLOAK:
-    case IT_GOLDEN_ARMOR:
-    case IT_GOLDEN_LEGGINGS:
-    case IT_GOLDEN_SLEEVES:
-    case IT_GOLDEN_BOOTS:
-    case IT_CRYSTAL_HELMET:
-    case IT_CRYSTAL_ARMOR:
-    case IT_CRYSTAL_CLOAK:
-    case IT_CRYSTAL_LEGGINGS:
-    case IT_CRYSTAL_SLEEVES:
-    case IT_CRYSTAL_BOOTS:
-    case IT_TITANIUM_HELMET:
-    case IT_TITANIUM_ARMOR:
-    case IT_TITANIUM_CLOAK:
-    case IT_TITANIUM_LEGGINGS:
-    case IT_TITANIUM_SLEEVES:
-    case IT_TITANIUM_BOOTS:
-    case IT_BONE_SWORD:
-    case IT_TITANIUM_TWOHANDER:
-    case IT_STEEL_AXE:
-    case IT_BRONZE_AXE:
-    case IT_GOLDEN_AXE:
-    case IT_BURNING_TWOHANDER:
-    case IT_TITANIUM_DAGGER:
-    case IT_TITANIUM_SWORD:
-    case IT_ICE_TWOHANDER:
-    case IT_EMERALD_HELMET:
-    case IT_EMERALD_ARMOR:
-    case IT_EMERALD_CLOAK:
-    case IT_EMERALD_LEGGINGS:
-    case IT_EMERALD_SLEEVES:
-    case IT_EMERALD_BOOTS:
+    default: /* the equipment it can enhance is content (game/recipes.h) */
+        if (!game().recipes.soulstone_equipment.count(Item(in2)->temp)) {
+            Character(cn).log(1, "Nothing happened.\n");
+            return 0;
+        }
         soultrans_equipment(Character(cn), in, in2);
         break;
-    default:
-        Character(cn).log(1, "Nothing happened.\n");
-        return 0;
     }
 
     chlog(cn, "Added %s to %s", held_name.c_str(), stone_name.c_str());

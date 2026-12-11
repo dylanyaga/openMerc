@@ -23,6 +23,8 @@
 #include "game/items/items.h"
 #include "game/items/item_data.h"
 #include "game/items/kinds/item_kind.h"
+#include "game/recipes.h"
+#include "app/game.h"
 #include "core/ranks.h"
 #include "app/app.h"
 
@@ -799,4 +801,46 @@ TEST_CASE("crafting: a silver ring refuses every huge stone, saying so")
         CHECK(held.used());
         CHECK(int(c.citem) == held.nr());
     }
+}
+
+TEST_CASE("crafting: the pairs and the soulstone's equipment are what the recipes say")
+{
+    Crafting k;
+    Recipes &r = game().recipes;
+    /* Litan uses base with held in his hand: the use's answer, and what he got */
+    auto use = [&](int base, int held) {
+        k.clear();
+        struct character &c = world.chars[litan];
+        Item it = Crafting::make(base);
+        it->carried = litan;
+        c.item[0] = it.nr();
+        if (held) {
+            Item h = Crafting::make(held);
+            h->carried = litan;
+            c.citem = h.nr();
+        }
+        int ok = item_kind(it->driver).use(Character(litan), it);
+        int got = 0;
+        for (int n = 0; n < MAXINV; n++) {
+            if (c.item[n]) {
+                got = world.items[c.item[n]].temp;
+            }
+        }
+        return std::pair{ok, got};
+    };
+
+    /* new results for a pair of each book */
+    r.potion.rows = {{IT_FLASK, IT_REDFLOWER, IT_MANAPOTION, ""}};
+    r.ring.rows = {{IT_GOLDEN_RING, IT_SMALL_RUBY, IT_SILVER_RING, ""}};
+    r.polish.rows = {{IT_GOLD_PIECE, 0, IT_SILVER_RING, ""}};
+    r.amulet.rows = {{IT_AMULETPART1, IT_AMULETPART2, IT_SUN_AMULET, ""}};
+    CHECK(use(IT_FLASK, IT_REDFLOWER) == std::pair{1, (int)IT_MANAPOTION});
+    CHECK(use(IT_GOLDEN_RING, IT_SMALL_RUBY) == std::pair{1, (int)IT_SILVER_RING});
+    CHECK(use(IT_GOLD_PIECE, 0) == std::pair{1, (int)IT_SILVER_RING});
+    CHECK(use(IT_AMULETPART1, IT_AMULETPART2) == std::pair{1, (int)IT_SUN_AMULET});
+    CHECK(use(IT_FLASK, IT_PURPLEFLOWER).first == 0); /* its row is gone */
+
+    CHECK(use(IT_SOULSTONE, IT_BRONZE_SWORD).first == 1);
+    r.soulstone_equipment.erase(IT_BRONZE_SWORD);
+    CHECK(use(IT_SOULSTONE, IT_BRONZE_SWORD).first == 0);
 }

@@ -1,6 +1,6 @@
 /*
- * The item functions outside the item kinds (those are one class per
- * themed file in game/items/kinds/, kinds/item_kind.h).
+ * The item functions outside the item kinds (those live in files by theme in
+ * game/items/kinds/, kinds/item_kind.h).
  */
 #ifndef OPENMERC_ITEMS_H
 #define OPENMERC_ITEMS_H

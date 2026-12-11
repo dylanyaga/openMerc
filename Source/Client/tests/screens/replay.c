@@ -192,10 +192,10 @@ static int last_cursor = -1;
 
 /* the sound and cursor calls are wrapped at link time (-Wl,--wrap=...): the
    client's own code is untouched, the real functions still run */
-int __real_play_sound(char *file, int vol, int pan);
+int __real_play_sound(const char *file, int vol, int pan);
 void __real_plat_set_cursor(int n);
 
-int __wrap_play_sound(char *file, int vol, int pan)
+int __wrap_play_sound(const char *file, int vol, int pan)
 {
     if (events_fp) {
         fprintf(events_fp, "%s sound %s %d %d\n", frame_label, file, vol, pan);

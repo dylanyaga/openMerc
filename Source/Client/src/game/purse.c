@@ -7,7 +7,7 @@
 #include "game/layout.h"
 #include "game/purse.h"
 
-void render_xputtext(int x, int y, int font, char *format, ...);
+void render_xputtext(int x, int y, int font, const char *format, ...);
 void cmd3(int cmd, int x, int y, int z);
 
 extern int RED, GREEN, BLUE;

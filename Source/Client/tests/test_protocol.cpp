@@ -43,7 +43,7 @@ void plat_message(const char *, const char *, int)
 {}
 void plat_sleep(int)
 {}
-int play_sound(char *, int, int)
+int play_sound(const char *, int, int)
 {
     return 0;
 }
@@ -68,7 +68,7 @@ int skill_cmp(const void *, const void *)
 void tlog(char *, char)
 {}
 static const char *last_xlog_format;
-void xlog(char, char *format, ...)
+void xlog(char, const char *format, ...)
 {
     last_xlog_format = format;
 }

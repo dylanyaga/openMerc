@@ -32,7 +32,7 @@ void render_showbox(int xf, int yf, int xs, int ys, unsigned short col);
 void render_alphaeffect_magic(int nr, int str, int xpos, int ypos, int xoff, int yoff);
 int get_avgcol(int nr);
 
-char *lookup(int nr, unsigned short id);
+const char *lookup(int nr, unsigned short id);
 
 extern char input[];
 extern int in_len;
@@ -48,7 +48,7 @@ extern int do_shadow;
 
 void do_msg(void);
 
-char *at_name[5] = {"Braveness", "Willpower", "Intuition", "Agility", "Strength"};
+const char *at_name[5] = {"Braveness", "Willpower", "Intuition", "Agility", "Strength"};
 
 #define AT_BRAVE 0
 #define AT_WILL  1
@@ -294,30 +294,30 @@ struct look look = {0, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, 0, 0, "", 0, 0, 0, 0};
 
 struct cplayer pl;
 
-static char *rank[24] = {"Private",
-                         "Private First Class",
-                         "Lance Corporal",
-                         "Corporal",
-                         "Sergeant",
-                         "Staff Sergeant",
-                         "Master Sergeant",
-                         "First Sergeant",
-                         "Sergeant Major",
-                         "Second Lieutenant",
-                         "First Lieutenant",
-                         "Captain",
-                         "Major",
-                         "Lieutenant Colonel",
-                         "Colonel",
-                         "Brigadier General",
-                         "Major General",
-                         "Lieutenant General",
-                         "General",
-                         "Field Marshal",
-                         "Knight of openMerc",
-                         "Baron of openMerc",
-                         "Earl of openMerc",
-                         "Warlord of openMerc"};
+static const char *rank[24] = {"Private",
+                               "Private First Class",
+                               "Lance Corporal",
+                               "Corporal",
+                               "Sergeant",
+                               "Staff Sergeant",
+                               "Master Sergeant",
+                               "First Sergeant",
+                               "Sergeant Major",
+                               "Second Lieutenant",
+                               "First Lieutenant",
+                               "Captain",
+                               "Major",
+                               "Lieutenant Colonel",
+                               "Colonel",
+                               "Brigadier General",
+                               "Major General",
+                               "Lieutenant General",
+                               "General",
+                               "Field Marshal",
+                               "Knight of openMerc",
+                               "Baron of openMerc",
+                               "Earl of openMerc",
+                               "Warlord of openMerc"};
 
 int stat_raised[108] = {
         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -523,7 +523,8 @@ int load = 0;
 void eng_display_win(int plr_sprite, int init)
 {
     int y, n, m;
-    char *tmp, buf[UI_LOG_WIDTH];
+    const char *tmp;
+    char buf[UI_LOG_WIDTH];
     static int wntab[20] = {WN_HEAD,  WN_CLOAK, WN_BODY,  WN_ARMS, WN_NECK, WN_BELT, WN_RHAND,
                             WN_LHAND, WN_RRING, WN_LRING, WN_LEGS, WN_FEET, 0,       0,
                             0,        0,        0,        0,       0,       0};
@@ -928,7 +929,7 @@ struct looks *looks = NULL;
 int lookmax = 0;
 int lookat = 0;
 
-char *lookup(int nr, unsigned short id)
+const char *lookup(int nr, unsigned short id)
 {
     static char buf[40];
     int n;
@@ -1542,7 +1543,7 @@ void tlog(char *text, char font)
     }
 }
 
-void xlog(char font, char *format, ...)
+void xlog(char font, const char *format, ...)
 {
     va_list args;
     char buf[1024];

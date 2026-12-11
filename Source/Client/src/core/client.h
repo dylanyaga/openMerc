@@ -59,8 +59,8 @@ int hp_needed(int v);
 int end_needed(int v);
 int mana_needed(int v);
 int skill_needed(int n, int v);
-void xlog(char font, char *format, ...) __attribute__((format(printf, 2, 3)));
-int play_sound(char *file, int vol, int pan);
+void xlog(char font, const char *format, ...) __attribute__((format(printf, 2, 3)));
+int play_sound(const char *file, int vol, int pan);
 void reset_block(void);
 
 void save_options(void);
@@ -152,13 +152,13 @@ struct skilltab {
 };
 
 extern struct skilltab *skilltab;
-extern char *at_name[];
+extern const char *at_name[];
 
-void render_puttext(int x, int y, int font, char *text);
+void render_puttext(int x, int y, int font, const char *text);
 void render_gputc(int xpos, int ypos, int font, int c);
-void render_gputtext(int xpos, int ypos, int font, char *text, int xoff, int yoff);
+void render_gputtext(int xpos, int ypos, int font, const char *text, int xoff, int yoff);
 void render_putc(int xpos, int ypos, char font, int c);
-void render_xputtext(int x, int y, int font, char *format, ...) __attribute__((format(printf, 4, 5)));
+void render_xputtext(int x, int y, int font, const char *format, ...) __attribute__((format(printf, 4, 5)));
 void say(char *input);
 void cmd1(int cmd, int x);
 void init_xalloc(void);

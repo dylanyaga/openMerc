@@ -174,7 +174,7 @@ int init_sound(void)
     return 0;
 }
 
-int play_sound(char *file, int vol, int pan)
+int play_sound(const char *file, int vol, int pan)
 {
     int n, s;
 

@@ -19,7 +19,7 @@
 //#include "minilzo.h"
 
 extern int RED, GREEN, BLUE, RGBM, MAXXOVER;
-extern char *DDERR;
+extern const char *DDERR;
 extern int render_cache_hit, render_cache_miss, MAXCACHE, invisible, cachex, cachey, MAXXOVER;
 extern int pskip, pidle;
 extern int maxmem, usedmem, maxvid, usedvid;

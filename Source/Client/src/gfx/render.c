@@ -27,7 +27,7 @@ int tricky_flag = 0;
 
 int maxmem = 16 * 1024 * 1024, maxvid = 2 * 1024 * 1024;
 int usedmem = 0, usedvid = 0;
-char *DDERR;
+const char *DDERR;
 extern int do_alpha;
 extern int do_shadow;
 
@@ -1655,7 +1655,7 @@ void render_gputc(int xpos, int ypos, int font, int c)
     return;
 }
 
-void render_gputtext(int xpos, int ypos, int font, char *text, int xoff, int yoff)
+void render_gputtext(int xpos, int ypos, int font, const char *text, int xoff, int yoff)
 {
     int rx, ry, len;
 
@@ -1738,7 +1738,7 @@ void render_putc(int xpos, int ypos, char font, int c)
     return;
 }
 
-void render_puttext(int x, int y, int font, char *text)
+void render_puttext(int x, int y, int font, const char *text)
 {
     while (*text) {
         render_putc(x, y, (char)font, *text);
@@ -1747,7 +1747,7 @@ void render_puttext(int x, int y, int font, char *text)
     }
 }
 
-void render_xputtext(int x, int y, int font, char *format, ...)
+void render_xputtext(int x, int y, int font, const char *format, ...)
 {
     va_list args;
     char buf[1024];

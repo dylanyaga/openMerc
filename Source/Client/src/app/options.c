@@ -37,13 +37,14 @@ extern int domusic, dosound, smode;
 extern char host_addr[];
 int race = 0, sex = 0;
 
-char *new_msg1 = {"Do you really want to create a new account?\n\n"
-                  "Your old account will no longer be accessible, unless you remembered to save it. You did save it, "
-                  "didn't you?\n"};
+const char *new_msg1 = {
+        "Do you really want to create a new account?\n\n"
+        "Your old account will no longer be accessible, unless you remembered to save it. You did save it, "
+        "didn't you?\n"};
 
-char *new_msg2 = {"Have you read and understood the previous message?"};
+const char *new_msg2 = {"Have you read and understood the previous message?"};
 
-static char *load_msg = {
+static const char *load_msg = {
         "Do you really want to load an account?\n\n"
         "Your old account will no longer be accessible if you didn't save it yet. You did save it, didn't you?\n"};
 

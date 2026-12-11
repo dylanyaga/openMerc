@@ -7,7 +7,7 @@
 #include "game/layout.h"
 #include "game/panels.h"
 
-void render_xputtext(int x, int y, int font, char *format, ...);
+void render_xputtext(int x, int y, int font, const char *format, ...);
 
 extern int ticker, cursor_type, xmove;
 

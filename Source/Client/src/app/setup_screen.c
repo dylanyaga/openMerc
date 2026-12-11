@@ -28,7 +28,7 @@ extern int ui_classic; /* game/layout.h */
 extern struct key okey;
 extern struct pdata pdata;
 extern int race, sex;
-extern char *new_msg1, *new_msg2;
+extern const char *new_msg1, *new_msg2;
 
 void load_char(char *name);
 void save_char(char *name);

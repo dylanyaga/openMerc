@@ -52,7 +52,7 @@ unsigned int xcrypt(unsigned int val);
 
 int so_status = 0;
 
-char *logout_reason[] = {
+const char *logout_reason[] = {
         "unknown",                                                                              //0
         "Client failed challenge.",                                                             //1
         "Client was idle too long.",                                                            //2
@@ -85,7 +85,7 @@ int xrecv(unsigned char *buf, int len)
     return size;
 }
 
-void so_error(char *err)
+void so_error(const char *err)
 {
     char buf[250];
 

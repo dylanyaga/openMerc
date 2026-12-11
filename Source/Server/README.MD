@@ -145,9 +145,11 @@ The sources are in `src/`, one folder per part of the program; includes are writ
 | `src/core/` | the data model: the records (`data.h`, `gendefs.h`), `world.*`, the slot and number names (`chardata.h`, `itemdrivers.h`, `effects.h`, `numbers.h`), `entity.h`, `server.h`, helpers (`helper.*`) |
 | `src/game/` | the game rules: the tick (`tick.cpp`), actions and do-functions (`act.cpp`, `do.cpp`), effects, populate, paths, building, look texts |
 | `src/game/npc/` | NPC AI: the drivers, the special drivers (Grolmy, Malte, city attack, ...), NPC chat (conversation.cpp), Lab 9 |
-| `src/game/items/` | item behaviour: the driver table and the `item_*` handlers by area |
+| `src/game/items/` | items: what each kind of item does (`kinds/`: the driver table and the kinds, in files by theme) and the other item functions by area |
 | `src/game/skills/` | skills and spells |
-| `src/game/god/` | the god/admin commands said in the game |
+| `src/game/commands/` | the `#` commands said in the game, one file per `#help` section |
+| `src/game/characters/` | what differs between players, usurped NPCs, companions and NPCs |
+| `src/game/god/` | the work of the god/admin commands |
 | `src/net/` | client connections, the listening server, the protocol helpers |
 | `src/storage/` | the Storage (load at start-up, save), snapshots, checkpoints, `content/` (TOML) |
 | `src/storage/db/` | world.db itself: SQLite wrapper, schema migrations, the record, map, globals and bans tables |

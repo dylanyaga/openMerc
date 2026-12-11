@@ -10,7 +10,6 @@ void copyspritex(int nr, int xpos, int ypos, int effect);
 /* the autowalk squares in UI_AUTOWALK: North (top left), East, West, South,
    as the compass letters and the classic squares at the world's corners */
 const struct ui_rect ui_walk_square[4] = {{32, 35, 30, 16}, {66, 35, 30, 16}, {32, 53, 30, 16}, {66, 53, 30, 16}};
-extern unsigned int skill_pos; /* engine.cpp */
 
 /* the original interface: the panels of the frame picture (sprite 1) */
 void layout_classic(void)
@@ -219,7 +218,7 @@ int ui_worn_slot(int x, int y, int *tx, int *ty)
 /* skill rows shown that are skills (the rest are spells) */
 static int skill_rows_shown(void)
 {
-    return max(0, min(client().layout.skill_rows, client().layout.skills_learned - (int)skill_pos));
+    return max(0, min(client().layout.skill_rows, client().layout.skills_learned - (int)client().screen.skill_pos));
 }
 
 int ui_row_top(int row)

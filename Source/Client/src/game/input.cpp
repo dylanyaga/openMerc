@@ -12,16 +12,6 @@
 #include "app/client_root.h"
 #include "app/app.h"
 
-extern unsigned int inv_pos, skill_pos;
-extern unsigned int look_nr, look_type;
-extern unsigned char inv_block[];
-extern int tile_x, tile_y, tile_type;
-
-extern int xoff, yoff;
-extern int stat_raised[];
-extern int stat_points_used;
-extern int noshop;
-
 void render_invalidate_alpha(void);
 
 void cmd(int cmd, int x, int y);
@@ -170,24 +160,24 @@ void button_command(int nr)
         break; // exit
 
     case 12:
-        if (inv_pos > (unsigned)client().layout.inv_cols - 1) {
-            inv_pos -= client().layout.inv_cols;
+        if (client().screen.inv_pos > (unsigned)client().layout.inv_cols - 1) {
+            client().screen.inv_pos -= client().layout.inv_cols;
         }
         break;
     case 13:
-        if (inv_pos < (unsigned)(UI_INV_SLOTS - client().layout.inv_cols * client().layout.inv_rows)) {
-            inv_pos += client().layout.inv_cols;
+        if (client().screen.inv_pos < (unsigned)(UI_INV_SLOTS - client().layout.inv_cols * client().layout.inv_rows)) {
+            client().screen.inv_pos += client().layout.inv_cols;
         }
         break;
 
     case 14:
-        if (skill_pos > 1) {
-            skill_pos -= 2;
+        if (client().screen.skill_pos > 1) {
+            client().screen.skill_pos -= 2;
         }
         break;
     case 15:
-        if (skill_pos < (unsigned)(client().layout.skill_count - client().layout.skill_rows)) {
-            skill_pos += 2;
+        if (client().screen.skill_pos < (unsigned)(client().layout.skill_count - client().layout.skill_rows)) {
+            client().screen.skill_pos += 2;
         }
         break;
 
@@ -305,67 +295,67 @@ void reset_block(void)
 
     if (client().world.pl.citem) {
         if (client().world.pl.citem_p & PL_HEAD) {
-            inv_block[WN_HEAD] = 0;
+            client().screen.inv_block[WN_HEAD] = 0;
         } else {
-            inv_block[WN_HEAD] = 1;
+            client().screen.inv_block[WN_HEAD] = 1;
         }
         if (client().world.pl.citem_p & PL_NECK) {
-            inv_block[WN_NECK] = 0;
+            client().screen.inv_block[WN_NECK] = 0;
         } else {
-            inv_block[WN_NECK] = 1;
+            client().screen.inv_block[WN_NECK] = 1;
         }
         if (client().world.pl.citem_p & PL_BODY) {
-            inv_block[WN_BODY] = 0;
+            client().screen.inv_block[WN_BODY] = 0;
         } else {
-            inv_block[WN_BODY] = 1;
+            client().screen.inv_block[WN_BODY] = 1;
         }
         if (client().world.pl.citem_p & PL_ARMS) {
-            inv_block[WN_ARMS] = 0;
+            client().screen.inv_block[WN_ARMS] = 0;
         } else {
-            inv_block[WN_ARMS] = 1;
+            client().screen.inv_block[WN_ARMS] = 1;
         }
         if (client().world.pl.citem_p & PL_BELT) {
-            inv_block[WN_BELT] = 0;
+            client().screen.inv_block[WN_BELT] = 0;
         } else {
-            inv_block[WN_BELT] = 1;
+            client().screen.inv_block[WN_BELT] = 1;
         }
         if (client().world.pl.citem_p & PL_LEGS) {
-            inv_block[WN_LEGS] = 0;
+            client().screen.inv_block[WN_LEGS] = 0;
         } else {
-            inv_block[WN_LEGS] = 1;
+            client().screen.inv_block[WN_LEGS] = 1;
         }
         if (client().world.pl.citem_p & PL_FEET) {
-            inv_block[WN_FEET] = 0;
+            client().screen.inv_block[WN_FEET] = 0;
         } else {
-            inv_block[WN_FEET] = 1;
+            client().screen.inv_block[WN_FEET] = 1;
         }
         if (client().world.pl.citem_p & PL_WEAPON) {
-            inv_block[WN_RHAND] = 0;
+            client().screen.inv_block[WN_RHAND] = 0;
         } else {
-            inv_block[WN_RHAND] = 1;
+            client().screen.inv_block[WN_RHAND] = 1;
         }
         if (client().world.pl.citem_p & PL_SHIELD) {
-            inv_block[WN_LHAND] = 0;
+            client().screen.inv_block[WN_LHAND] = 0;
         } else {
-            inv_block[WN_LHAND] = 1;
+            client().screen.inv_block[WN_LHAND] = 1;
         }
         if (client().world.pl.citem_p & PL_CLOAK) {
-            inv_block[WN_CLOAK] = 0;
+            client().screen.inv_block[WN_CLOAK] = 0;
         } else {
-            inv_block[WN_CLOAK] = 1;
+            client().screen.inv_block[WN_CLOAK] = 1;
         }
         if (client().world.pl.citem_p & PL_RING) {
-            inv_block[WN_LRING] = inv_block[WN_RRING] = 0;
+            client().screen.inv_block[WN_LRING] = client().screen.inv_block[WN_RRING] = 0;
         } else {
-            inv_block[WN_LRING] = inv_block[WN_RRING] = 1;
+            client().screen.inv_block[WN_LRING] = client().screen.inv_block[WN_RRING] = 1;
         }
     } else {
         for (n = 0; n < MAXWORN; n++) {
-            inv_block[n] = 0;
+            client().screen.inv_block[n] = 0;
         }
     }
     if (client().world.pl.worn_p[WN_RHAND] & PL_TWOHAND) {
-        inv_block[WN_LHAND] = 1;
+        client().screen.inv_block[WN_LHAND] = 1;
     }
 }
 
@@ -487,11 +477,11 @@ int mouse_inventory(int x, int y, int mode)
         nr = tx + ty * client().layout.inv_cols;
         if (keys == 1) {
             if (mode == MS_LB_UP) {
-                cmd3(CL_CMD_INV, 0, nr + inv_pos, client().input.selected_char);
+                cmd3(CL_CMD_INV, 0, nr + client().screen.inv_pos, client().input.selected_char);
             } else if (mode == MS_RB_UP) {
-                cmd3(CL_CMD_INV_LOOK, nr + inv_pos, 0, client().input.selected_char);
+                cmd3(CL_CMD_INV_LOOK, nr + client().screen.inv_pos, 0, client().input.selected_char);
             }
-            if (client().world.pl.item[nr + inv_pos]) {
+            if (client().world.pl.item[nr + client().screen.inv_pos]) {
                 if (client().world.pl.citem) {
                     client().input.cursor_type = CT_SWAP;
                 } else {
@@ -506,11 +496,11 @@ int mouse_inventory(int x, int y, int mode)
             }
         } else if (keys == 0) {
             if (mode == MS_LB_UP) {
-                cmd3(CL_CMD_INV, 6, nr + inv_pos, client().input.selected_char);
+                cmd3(CL_CMD_INV, 6, nr + client().screen.inv_pos, client().input.selected_char);
             } else if (mode == MS_RB_UP) {
-                cmd3(CL_CMD_INV_LOOK, nr + inv_pos, 0, client().input.selected_char);
+                cmd3(CL_CMD_INV_LOOK, nr + client().screen.inv_pos, 0, client().input.selected_char);
             }
-            if (client().world.pl.item[nr + inv_pos]) {
+            if (client().world.pl.item[nr + client().screen.inv_pos]) {
                 client().input.cursor_type = CT_USE;
             } else {
                 client().input.cursor_type = CT_NONE;
@@ -519,7 +509,7 @@ int mouse_inventory(int x, int y, int mode)
             client().input.cursor_type = CT_NONE;
         }
         client().input.hightlight = HL_BACKPACK;
-        client().input.hightlight_sub = nr + inv_pos;
+        client().input.hightlight_sub = nr + client().screen.inv_pos;
         return 1;
     }
 
@@ -1036,18 +1026,18 @@ int _mouse_statbox(int x, int y, int state)
             return 1;
         }
 
-        stat_points_used = 0;
+        client().screen.stat_points_used = 0;
 
         for (n = 0; n < 108; n++) {
-            if (stat_raised[n]) {
+            if (client().screen.stat_raised[n]) {
                 if (n > 7) {
                     m = sorted_skill(n - 8).nr + 8;
                 } else {
                     m = n;
                 }
-                cmd(CL_CMD_STAT, m, stat_raised[n]);
+                cmd(CL_CMD_STAT, m, client().screen.stat_raised[n]);
             }
-            stat_raised[n] = 0;
+            client().screen.stat_raised[n] = 0;
         }
         return 1;
     }
@@ -1085,7 +1075,7 @@ int _mouse_statbox(int x, int y, int state)
             } else if (n == 7) {
                 xlog(1, "Raise Mana.");
             } else {
-                xlog(1, "Raise %s.", sorted_skill(n - 8 + skill_pos).name);
+                xlog(1, "Raise %s.", sorted_skill(n - 8 + client().screen.skill_pos).name);
             }
             return 1;
         }
@@ -1094,42 +1084,48 @@ int _mouse_statbox(int x, int y, int state)
         }
 
         if (n < 5) {
-            if (attrib_needed(n, client().world.pl.attrib[n][0] + stat_raised[n]) >
-                client().world.pl.points - stat_points_used) {
+            if (attrib_needed(n, client().world.pl.attrib[n][0] + client().screen.stat_raised[n]) >
+                client().world.pl.points - client().screen.stat_points_used) {
                 return 1;
             }
-            stat_points_used += attrib_needed(n, client().world.pl.attrib[n][0] + stat_raised[n]);
-            stat_raised[n]++;
+            client().screen.stat_points_used +=
+                    attrib_needed(n, client().world.pl.attrib[n][0] + client().screen.stat_raised[n]);
+            client().screen.stat_raised[n]++;
             return 1;
         } else if (n == 5) {
-            if (hp_needed(client().world.pl.hp[0] + stat_raised[n]) > client().world.pl.points - stat_points_used) {
+            if (hp_needed(client().world.pl.hp[0] + client().screen.stat_raised[n]) >
+                client().world.pl.points - client().screen.stat_points_used) {
                 return 1;
             }
-            stat_points_used += hp_needed(client().world.pl.hp[0] + stat_raised[n]);
-            stat_raised[n]++;
+            client().screen.stat_points_used += hp_needed(client().world.pl.hp[0] + client().screen.stat_raised[n]);
+            client().screen.stat_raised[n]++;
             return 1;
         } else if (n == 6) {
-            if (end_needed(client().world.pl.end[0] + stat_raised[n]) > client().world.pl.points - stat_points_used) {
+            if (end_needed(client().world.pl.end[0] + client().screen.stat_raised[n]) >
+                client().world.pl.points - client().screen.stat_points_used) {
                 return 1;
             }
-            stat_points_used += end_needed(client().world.pl.end[0] + stat_raised[n]);
-            stat_raised[n]++;
+            client().screen.stat_points_used += end_needed(client().world.pl.end[0] + client().screen.stat_raised[n]);
+            client().screen.stat_raised[n]++;
             return 1;
         } else if (n == 7) {
-            if (mana_needed(client().world.pl.mana[0] + stat_raised[n]) > client().world.pl.points - stat_points_used) {
+            if (mana_needed(client().world.pl.mana[0] + client().screen.stat_raised[n]) >
+                client().world.pl.points - client().screen.stat_points_used) {
                 return 1;
             }
-            stat_points_used += mana_needed(client().world.pl.mana[0] + stat_raised[n]);
-            stat_raised[n]++;
+            client().screen.stat_points_used += mana_needed(client().world.pl.mana[0] + client().screen.stat_raised[n]);
+            client().screen.stat_raised[n]++;
             return 1;
         } else {
-            m = sorted_skill(n - 8 + skill_pos).nr;
-            if (skill_needed(m, client().world.pl.skill[m][0] + stat_raised[n + skill_pos]) >
-                client().world.pl.points - stat_points_used) {
+            m = sorted_skill(n - 8 + client().screen.skill_pos).nr;
+            if (skill_needed(m, client().world.pl.skill[m][0] +
+                                        client().screen.stat_raised[n + client().screen.skill_pos]) >
+                client().world.pl.points - client().screen.stat_points_used) {
                 return 1;
             }
-            stat_points_used += skill_needed(m, client().world.pl.skill[m][0] + stat_raised[n + skill_pos]);
-            stat_raised[n + skill_pos]++;
+            client().screen.stat_points_used += skill_needed(
+                    m, client().world.pl.skill[m][0] + client().screen.stat_raised[n + client().screen.skill_pos]);
+            client().screen.stat_raised[n + client().screen.skill_pos]++;
             return 1;
         }
     } else // lower
@@ -1144,7 +1140,7 @@ int _mouse_statbox(int x, int y, int state)
             } else if (n == 7) {
                 xlog(1, "Lower Mana.");
             } else {
-                xlog(1, "Lower %s.", sorted_skill(n - 8 + skill_pos).name);
+                xlog(1, "Lower %s.", sorted_skill(n - 8 + client().screen.skill_pos).name);
             }
             return 1;
         }
@@ -1153,40 +1149,42 @@ int _mouse_statbox(int x, int y, int state)
         }
 
         if (n < 5) {
-            if (!stat_raised[n]) {
+            if (!client().screen.stat_raised[n]) {
                 return 1;
             }
-            stat_raised[n]--;
-            stat_points_used -= attrib_needed(n, client().world.pl.attrib[n][0] + stat_raised[n]);
+            client().screen.stat_raised[n]--;
+            client().screen.stat_points_used -=
+                    attrib_needed(n, client().world.pl.attrib[n][0] + client().screen.stat_raised[n]);
             return 1;
         } else if (n == 5) {
-            if (!stat_raised[n]) {
+            if (!client().screen.stat_raised[n]) {
                 return 1;
             }
-            stat_raised[n]--;
-            stat_points_used -= hp_needed(client().world.pl.hp[0] + stat_raised[n]);
+            client().screen.stat_raised[n]--;
+            client().screen.stat_points_used -= hp_needed(client().world.pl.hp[0] + client().screen.stat_raised[n]);
             return 1;
         } else if (n == 6) {
-            if (!stat_raised[n]) {
+            if (!client().screen.stat_raised[n]) {
                 return 1;
             }
-            stat_raised[n]--;
-            stat_points_used -= end_needed(client().world.pl.end[0] + stat_raised[n]);
+            client().screen.stat_raised[n]--;
+            client().screen.stat_points_used -= end_needed(client().world.pl.end[0] + client().screen.stat_raised[n]);
             return 1;
         } else if (n == 7) {
-            if (!stat_raised[n]) {
+            if (!client().screen.stat_raised[n]) {
                 return 1;
             }
-            stat_raised[n]--;
-            stat_points_used -= mana_needed(client().world.pl.mana[0] + stat_raised[n]);
+            client().screen.stat_raised[n]--;
+            client().screen.stat_points_used -= mana_needed(client().world.pl.mana[0] + client().screen.stat_raised[n]);
             return 1;
         } else {
-            if (!stat_raised[n + skill_pos]) {
+            if (!client().screen.stat_raised[n + client().screen.skill_pos]) {
                 return 1;
             }
-            m = sorted_skill(n - 8 + skill_pos).nr;
-            stat_raised[n + skill_pos]--;
-            stat_points_used -= skill_needed(m, client().world.pl.skill[m][0] + stat_raised[n + skill_pos]);
+            m = sorted_skill(n - 8 + client().screen.skill_pos).nr;
+            client().screen.stat_raised[n + client().screen.skill_pos]--;
+            client().screen.stat_points_used -= skill_needed(
+                    m, client().world.pl.skill[m][0] + client().screen.stat_raised[n + client().screen.skill_pos]);
             return 1;
         }
     }
@@ -1252,14 +1250,14 @@ int mouse_statbox2(int x, int y, int state)
     client().input.hightlight_sub = n;
 
     if (state == MS_RB_UP) {
-        if (client().world.pl.skill[sorted_skill(n + skill_pos).nr][0]) {
-            xlog(1, "%s", sorted_skill(n + skill_pos).desc);
-            client().input.last_skill = n + skill_pos;
+        if (client().world.pl.skill[sorted_skill(n + client().screen.skill_pos).nr][0]) {
+            xlog(1, "%s", sorted_skill(n + client().screen.skill_pos).desc);
+            client().input.last_skill = n + client().screen.skill_pos;
         }
     } else if (state == MS_LB_UP) {
         /* the last field is the spell level of the original's level picker,
            which it had disabled: always 1 */
-        cmd3(CL_CMD_SKILL, sorted_skill(n + skill_pos).nr, client().input.selected_char, 1);
+        cmd3(CL_CMD_SKILL, sorted_skill(n + client().screen.skill_pos).nr, client().input.selected_char, 1);
     }
     return 1;
 }
@@ -1355,9 +1353,9 @@ void mouse_mapbox(int x, int y, int state)
     tx = tx / 32;
     ty = ty / 32;
 
-    tile_x = -1;
-    tile_y = -1;
-    tile_type = -1;
+    client().screen.tile_x = -1;
+    client().screen.tile_y = -1;
+    client().screen.tile_type = -1;
     if (tx < client().layout.map_x0 || tx > client().layout.map_x1) {
         return;
     }
@@ -1380,9 +1378,9 @@ void mouse_mapbox(int x, int y, int state)
             client().input.xmove = 0;
             cmd(CL_CMD_PICKUP, client().world.map[m].x, client().world.map[m].y);
         }
-        tile_type = 0;
-        tile_x = tx;
-        tile_y = ty;
+        client().screen.tile_type = 0;
+        client().screen.tile_x = tx;
+        client().screen.tile_y = ty;
         client().input.hightlight = HL_MAP;
         return;
     }
@@ -1399,9 +1397,9 @@ void mouse_mapbox(int x, int y, int state)
     }
 
     if (keys == 0) {
-        tile_x = tx;
-        tile_y = ty;
-        tile_type = 0;
+        client().screen.tile_x = tx;
+        client().screen.tile_y = ty;
+        client().screen.tile_type = 0;
 
         if (state == MS_RB_UP) {
             client().input.xmove = 0;
@@ -1489,8 +1487,8 @@ void mouse_mapbox(int x, int y, int state)
         }
 
         m = tx + ty * TILEX;
-        tile_x = tx;
-        tile_y = ty;
+        client().screen.tile_x = tx;
+        client().screen.tile_y = ty;
 
         if (client().world.pl.citem && client().world.map[m].flags & ISITEM) {
             if (client().world.map[m].flags & ISUSABLE) {
@@ -1512,14 +1510,14 @@ void mouse_mapbox(int x, int y, int state)
                 client().input.xmove = 0;
                 cmd(CL_CMD_DROP, client().world.map[m].x, client().world.map[m].y);
             }
-            tile_type = 0;
+            client().screen.tile_type = 0;
         }
         if (client().world.map[m].flags & ISITEM) {
             if (state == MS_LB_UP) {
                 if (client().world.map[m].flags & ISUSABLE) {
                     client().input.xmove = 0;
                     cmd(CL_CMD_USE, client().world.map[m].x, client().world.map[m].y);
-                    noshop = 0;
+                    client().screen.noshop = 0;
                 } else {
                     client().input.xmove = 0;
                     cmd(CL_CMD_PICKUP, client().world.map[m].x, client().world.map[m].y);
@@ -1529,7 +1527,7 @@ void mouse_mapbox(int x, int y, int state)
                 client().input.xmove = 0;
                 cmd(CL_CMD_LOOK_ITEM, client().world.map[m].x, client().world.map[m].y);
             }
-            tile_type = 1;
+            client().screen.tile_type = 1;
         }
         return;
     }
@@ -1628,8 +1626,8 @@ void mouse_mapbox(int x, int y, int state)
         }
 
         m = tx + ty * TILEX;
-        tile_x = tx;
-        tile_y = ty;
+        client().screen.tile_x = tx;
+        client().screen.tile_y = ty;
 
         if (client().world.map[m].flags & ISCHAR) {
             if (client().world.pl.citem) {
@@ -1649,9 +1647,9 @@ void mouse_mapbox(int x, int y, int state)
             } else if (state == MS_RB_UP) {
                 client().input.xmove = 0;
                 cmd1(CL_CMD_LOOK, client().world.map[m].ch_nr);
-                noshop = 0;
+                client().screen.noshop = 0;
             }
-            tile_type = 2;
+            client().screen.tile_type = 2;
         }
     }
 
@@ -1749,8 +1747,8 @@ void mouse_mapbox(int x, int y, int state)
         }
 
         m = tx + ty * TILEX;
-        tile_x = tx;
-        tile_y = ty;
+        client().screen.tile_x = tx;
+        client().screen.tile_y = ty;
 
         if (client().world.map[m].flags & ISCHAR) {
             client().input.cursor_type = CT_SEL;
@@ -1764,9 +1762,9 @@ void mouse_mapbox(int x, int y, int state)
             } else if (state == MS_RB_UP) {
                 client().input.xmove = 0;
                 cmd1(CL_CMD_LOOK, client().world.map[m].ch_nr);
-                noshop = 0;
+                client().screen.noshop = 0;
             }
-            tile_type = 2;
+            client().screen.tile_type = 2;
         } else if (state == MS_LB_UP) {
             client().input.selected_char = 0;
         }
@@ -1788,7 +1786,7 @@ int mouse_shop(int x, int y, int mode)
     if (x > 279 && x < 296 && y > 0 && y < 14) {
         if (mode == MS_LB_UP) {
             client().world.show_shop = 0;
-            noshop = QSIZE * 36;
+            client().screen.noshop = QSIZE * 36;
         }
         return 1;
     }

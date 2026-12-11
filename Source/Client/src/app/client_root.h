@@ -3,7 +3,7 @@
  * server has game(). The infrastructure is App (app/app.h). So far it holds
  * the settings merc.dat keeps, the login, the
  * connection, the world copy, the chat line, the input state, leaving
- * the game and the layout.
+ * the game, the game screen, the frame counts and the layout.
  */
 #ifndef OPENMERC_CLIENT_ROOT_H
 #define OPENMERC_CLIENT_ROOT_H
@@ -16,17 +16,21 @@
 #include "game/chat.h"
 #include "game/input_state.h"
 #include "game/logout.h"
+#include "game/screen_state.h"
+#include "game/frame_stats.h"
 
 class Client {
   public:
     Settings settings;
     Login login;
-    Connection net;   /* the connection to the server */
-    WorldCopy world;  /* what the server has told */
-    Chat chat;        /* the line being typed, the log's scrolling */
-    InputState input; /* the mouse, the cursor, what is highlighted or selected */
-    Logout logout;    /* leaving the game */
-    Layout layout;    /* display: where the panels are */
+    Connection net;     /* the connection to the server */
+    WorldCopy world;    /* what the server has told */
+    Chat chat;          /* the line being typed, the log's scrolling */
+    InputState input;   /* the mouse, the cursor, what is highlighted or selected */
+    Logout logout;      /* leaving the game */
+    ScreenState screen; /* the game screen between frames */
+    FrameStats frames;  /* the frame loop's counts */
+    Layout layout;      /* display: where the panels are */
 
     /* the one Client (client()) replaced by a new one, as at the start of
        the process (the unit tests start a case from it) */

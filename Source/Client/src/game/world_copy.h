@@ -26,6 +26,10 @@ struct WorldCopy {
     int ticker = 0; /* ticks applied (engine_tick): animations, CL_CMD_CTICK */
     int ctick = 0;  /* the server's tick within its second, 0..19 (speedtab's column) */
     int load = 0;   /* the server's load in percent (SV_LOAD) */
+
+    /* the map seen so far, for the minimap (engine.cpp eng_display) */
+    unsigned short xmap[1024 * 1024] = {};
+    int xm_flag = 1; /* xmap is cleared at the first frame */
 };
 
 #endif

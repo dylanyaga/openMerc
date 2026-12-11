@@ -70,7 +70,6 @@
 #include "app/app.h"
 
 extern char path[];
-extern int tile_x, tile_y;
 
 void conv_init(void);
 void init_pnglib(void);
@@ -533,7 +532,7 @@ static int play_input(struct script *sc, int frame)
         } else if (!strcmp(what, "expect-tile")) {
             /* the last mouse position must be over a tile of the world
                (a click there moves; tile_x/tile_y come from mouse_mapbox) */
-            if (tile_x < 0 || tile_y < 0) {
+            if (client().screen.tile_x < 0 || client().screen.tile_y < 0) {
                 fprintf(stderr, "replay: frame %d: the mouse is over no tile of the world: %s", frame, sc->line);
                 exit(1);
             }
@@ -546,11 +545,11 @@ static int play_input(struct script *sc, int frame)
             int nr, status, sprite, item, item_status = 0, got;
 
             got = sscanf(sc->line + n, "%x %d %d %d %d %d", &flags, &nr, &status, &sprite, &item, &item_status);
-            if (got < 5 || tile_x < 0 || tile_y < 0 || npoked == MAX_POKED) {
+            if (got < 5 || client().screen.tile_x < 0 || client().screen.tile_y < 0 || npoked == MAX_POKED) {
                 fprintf(stderr, "replay: frame %d: bad tile-set (the mouse must be over a tile): %s", frame, sc->line);
                 exit(1);
             }
-            poked[npoked].index = tile_x + tile_y * TILEX;
+            poked[npoked].index = client().screen.tile_x + client().screen.tile_y * TILEX;
             poked[npoked].saved = client().world.map[poked[npoked].index];
             client().world.map[poked[npoked].index].flags |= flags;
             client().world.map[poked[npoked].index].ch_nr = nr;

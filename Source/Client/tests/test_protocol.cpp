@@ -24,7 +24,6 @@ int so_login(unsigned char *buf);
 unsigned int xcrypt(unsigned int val);
 
 /* the client's state protocol.cpp reads and writes (engine.cpp, input.cpp, main.cpp) */
-unsigned int look_timer;
 
 /* what protocol.cpp calls; nothing here is about drawing or the network */
 void add_look(unsigned short, char *, unsigned short)

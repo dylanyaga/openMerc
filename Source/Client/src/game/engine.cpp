@@ -15,10 +15,6 @@
 #include "app/client_root.h"
 #include "app/app.h"
 
-int frame = 0;
-
-int pskip = 0, pidle = 0;
-
 // from render.cpp
 int copysprite(int nr, int effect, int x, int y, int xoff, int yoff);
 void render_flip(void);
@@ -30,18 +26,20 @@ int get_avgcol(int nr);
 
 const char *lookup(int nr, unsigned short id);
 extern int RED, GREEN, BLUE;
-int tput = 0;
 
 void do_msg(void);
 
 const char *const at_name[5] = {"Braveness", "Willpower", "Intuition", "Agility", "Strength"};
 
-int skill_order[MAXSKILL];
+const SkillRow &sorted_skill(int pos)
+{
+    return skill_table[client().screen.skill_order[pos]];
+}
 
 void reset_skill_order(void)
 {
     for (int n = 0; n < MAXSKILL; n++) {
-        skill_order[n] = n;
+        client().screen.skill_order[n] = n;
     }
 }
 
@@ -83,16 +81,11 @@ static int skill_cmp(const SkillRow *c, const SkillRow *d)
    order; the qsort this replaces left theirs to the C library. */
 void sort_skills(void)
 {
-    std::stable_sort(skill_order, skill_order + MAXSKILL,
+    std::stable_sort(client().screen.skill_order, client().screen.skill_order + MAXSKILL,
                      [](int a, int b) { return skill_cmp(&skill_table[a], &skill_table[b]) < 0; });
 }
 
 // from main.cpp
-
-int idle = 0;
-int ttime = 0, xtime = 0;
-
-int xoff = 0, yoff = 0;
 
 // ************* CHARACTER ****************
 
@@ -120,11 +113,6 @@ static const char *const rank[24] = {"Private",
                                      "Baron of openMerc",
                                      "Earl of openMerc",
                                      "Warlord of openMerc"};
-
-int stat_raised[108] = {
-        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-};
-int stat_points_used = 0;
 
 int points2rank(int v)
 {
@@ -300,23 +288,10 @@ static void vital_bar(int i, int n, unsigned short col)
             client().layout.cg.bar_h, col);
 }
 
-unsigned int inv_pos = 0; // scrolling position of small inventory
-
-unsigned int skill_pos = 0;
-
-unsigned int look_nr = 0, // look at char/item nr
-        look_type = 0,    // 1=char, 2=item
-        look_timer = 0;   // look_timer
-
-unsigned char inv_block[MAXWORN] = {0}; /* worn slots blocked by a two-handed weapon */
-
 extern int inv_object; // object carried with the mouse cursor
 
-#define XS  client().layout.log_cols  /* wrap chat lines here (layout.h) */
-#define LL  client().layout.log_lines /* lines shown */
-#define XLL (22 * 10)                 /* lines kept */
-static char logtext[XLL][UI_LOG_WIDTH];
-static char logfont[XLL];
+#define XS client().layout.log_cols  /* wrap chat lines here (layout.h) */
+#define LL client().layout.log_lines /* lines shown */
 
 #define MAXTS 20
 
@@ -325,9 +300,9 @@ void eng_display_win(int plr_sprite, int init)
     int y, n, m;
     const char *tmp;
     char buf[UI_LOG_WIDTH];
-    static int wntab[20] = {WN_HEAD,  WN_CLOAK, WN_BODY,  WN_ARMS, WN_NECK, WN_BELT, WN_RHAND,
-                            WN_LHAND, WN_RRING, WN_LRING, WN_LEGS, WN_FEET, 0,       0,
-                            0,        0,        0,        0,       0,       0};
+    static const int wntab[20] = {WN_HEAD,  WN_CLOAK, WN_BODY,  WN_ARMS, WN_NECK, WN_BELT, WN_RHAND,
+                                  WN_LHAND, WN_RRING, WN_LRING, WN_LEGS, WN_FEET, 0,       0,
+                                  0,        0,        0,        0,       0,       0};
 
     if (client().world.load) {
         render_xputtext(PX(UI_INFO, 28), PY(UI_INFO, 60 + MAXTS), 1, "%3d%%", client().world.load);
@@ -355,13 +330,14 @@ void eng_display_win(int plr_sprite, int init)
 
         // inventory
         for (n = 0; n < client().layout.inv_cols * client().layout.inv_rows; n++) {
-            if (client().world.pl.item[n + inv_pos]) {
-                if (client().input.hightlight == HL_BACKPACK && client().input.hightlight_sub == n + (signed)inv_pos) {
-                    copyspritex(client().world.pl.item[n + inv_pos],
+            if (client().world.pl.item[n + client().screen.inv_pos]) {
+                if (client().input.hightlight == HL_BACKPACK &&
+                    client().input.hightlight_sub == n + (signed)client().screen.inv_pos) {
+                    copyspritex(client().world.pl.item[n + client().screen.inv_pos],
                                 PX(UI_INV, 1 + (n % client().layout.inv_cols) * 35),
                                 PY(UI_INV, 2 + (n / client().layout.inv_cols) * 35), 16);
                 } else {
-                    copyspritex(client().world.pl.item[n + inv_pos],
+                    copyspritex(client().world.pl.item[n + client().screen.inv_pos],
                                 PX(UI_INV, 1 + (n % client().layout.inv_cols) * 35),
                                 PY(UI_INV, 2 + (n / client().layout.inv_cols) * 35), 0);
                 }
@@ -380,14 +356,14 @@ void eng_display_win(int plr_sprite, int init)
         if (client().layout.skill_rows < client().layout.skill_count) {
             render_showbar(PX(UI_STATS, 207 + client().layout.stat_wide),
                            PY(UI_STATS, ui_row_top(8) + 35 +
-                                                (skill_pos * (client().layout.skill_rows * 14 - 82)) /
+                                                (client().screen.skill_pos * (client().layout.skill_rows * 14 - 82)) /
                                                         (client().layout.skill_count - client().layout.skill_rows)),
                            11, 11, (unsigned short)GREEN);
         }
         if (client().layout.inv_cols * client().layout.inv_rows < UI_INV_SLOTS) {
             render_showbar(
                     PX(UI_INV, client().layout.inv_cols * 35 + 1),
-                    PY(UI_INV, 36 + (inv_pos * (client().layout.inv_rows * 35 - 81)) /
+                    PY(UI_INV, 36 + (client().screen.inv_pos * (client().layout.inv_rows * 35 - 81)) /
                                                (UI_INV_SLOTS - client().layout.inv_cols * client().layout.inv_rows)),
                     11, 11, (unsigned short)GREEN);
         }
@@ -407,7 +383,7 @@ void eng_display_win(int plr_sprite, int init)
         render_xputtext(PX(UI_STATS, 117), PY(UI_STATS, ui_row_top(8 + client().layout.skill_rows) + 2), 1, "Update");
         render_xputtext(PX(UI_STATS, 162 + client().layout.stat_wide),
                         PY(UI_STATS, ui_row_top(8 + client().layout.skill_rows) + 2), 1, "%7d",
-                        client().world.pl.points - stat_points_used);
+                        client().world.pl.points - client().screen.stat_points_used);
 
         render_xputtext(PX(UI_INFO, 4), PY(UI_INFO, 3), 1, "Weapon value   %10d", client().world.pl.weapon);
         render_xputtext(PX(UI_INFO, 4), PY(UI_INFO, 17), 1, "Armor value    %10d", client().world.pl.armor);
@@ -421,78 +397,86 @@ void eng_display_win(int plr_sprite, int init)
 
         for (n = 0; n < MAXATTRIB; n++) {
             render_xputtext(PX(UI_STATS, 5), PY(UI_STATS, 4 + n * 14), 1, "%-16.16s  %3d", at_name[n],
-                            client().world.pl.attrib[n][5] + stat_raised[n]);
-            if (attrib_needed(n, client().world.pl.attrib[n][0] + stat_raised[n]) <=
-                client().world.pl.points - stat_points_used) {
+                            client().world.pl.attrib[n][5] + client().screen.stat_raised[n]);
+            if (attrib_needed(n, client().world.pl.attrib[n][0] + client().screen.stat_raised[n]) <=
+                client().world.pl.points - client().screen.stat_points_used) {
                 render_putc(PX(UI_STATS, 136), PY(UI_STATS, 4 + n * 14), 1, '+');
             }
-            if (stat_raised[n] > 0) {
+            if (client().screen.stat_raised[n] > 0) {
                 render_putc(PX(UI_STATS, 150), PY(UI_STATS, 4 + n * 14), 1, '-');
             }
-            if (attrib_needed(n, client().world.pl.attrib[n][0] + stat_raised[n]) != HIGH_VAL) {
+            if (attrib_needed(n, client().world.pl.attrib[n][0] + client().screen.stat_raised[n]) != HIGH_VAL) {
                 render_xputtext(PX(UI_STATS, 162 + client().layout.stat_wide), PY(UI_STATS, 4 + n * 14), 1, "%7d",
-                                attrib_needed(n, client().world.pl.attrib[n][0] + stat_raised[n]));
+                                attrib_needed(n, client().world.pl.attrib[n][0] + client().screen.stat_raised[n]));
             }
         }
 
         render_xputtext(PX(UI_STATS, 5), PY(UI_STATS, 74), 1, "Hitpoints         %3d",
-                        client().world.pl.hp[5] + stat_raised[5]);
-        if (hp_needed(client().world.pl.hp[0] + stat_raised[5]) <= client().world.pl.points - stat_points_used) {
+                        client().world.pl.hp[5] + client().screen.stat_raised[5]);
+        if (hp_needed(client().world.pl.hp[0] + client().screen.stat_raised[5]) <=
+            client().world.pl.points - client().screen.stat_points_used) {
             render_putc(PX(UI_STATS, 136), PY(UI_STATS, 74), 1, '+');
         }
-        if (stat_raised[5] > 0) {
+        if (client().screen.stat_raised[5] > 0) {
             render_putc(PX(UI_STATS, 150), PY(UI_STATS, 74), 1, '-');
         }
-        if (hp_needed(client().world.pl.hp[0] + stat_raised[5]) != HIGH_VAL) {
+        if (hp_needed(client().world.pl.hp[0] + client().screen.stat_raised[5]) != HIGH_VAL) {
             render_xputtext(PX(UI_STATS, 162 + client().layout.stat_wide), PY(UI_STATS, 74), 1, "%7d",
-                            hp_needed(client().world.pl.hp[0] + stat_raised[5]));
+                            hp_needed(client().world.pl.hp[0] + client().screen.stat_raised[5]));
         }
 
         render_xputtext(PX(UI_STATS, 5), PY(UI_STATS, 88), 1, "Endurance         %3d",
-                        client().world.pl.end[5] + stat_raised[6]);
-        if (end_needed(client().world.pl.end[0] + stat_raised[6]) <= client().world.pl.points - stat_points_used) {
+                        client().world.pl.end[5] + client().screen.stat_raised[6]);
+        if (end_needed(client().world.pl.end[0] + client().screen.stat_raised[6]) <=
+            client().world.pl.points - client().screen.stat_points_used) {
             render_putc(PX(UI_STATS, 136), PY(UI_STATS, 88), 1, '+');
         }
-        if (stat_raised[6] > 0) {
+        if (client().screen.stat_raised[6] > 0) {
             render_putc(PX(UI_STATS, 150), PY(UI_STATS, 88), 1, '-');
         }
-        if (end_needed(client().world.pl.end[0] + stat_raised[6]) != HIGH_VAL) {
+        if (end_needed(client().world.pl.end[0] + client().screen.stat_raised[6]) != HIGH_VAL) {
             render_xputtext(PX(UI_STATS, 162 + client().layout.stat_wide), PY(UI_STATS, 88), 1, "%7d",
-                            end_needed(client().world.pl.end[0] + stat_raised[6]));
+                            end_needed(client().world.pl.end[0] + client().screen.stat_raised[6]));
         }
 
         render_xputtext(PX(UI_STATS, 5), PY(UI_STATS, 102), 1, "Mana              %3d",
-                        client().world.pl.mana[5] + stat_raised[7]);
-        if (mana_needed(client().world.pl.mana[0] + stat_raised[7]) <= client().world.pl.points - stat_points_used) {
+                        client().world.pl.mana[5] + client().screen.stat_raised[7]);
+        if (mana_needed(client().world.pl.mana[0] + client().screen.stat_raised[7]) <=
+            client().world.pl.points - client().screen.stat_points_used) {
             render_putc(PX(UI_STATS, 136), PY(UI_STATS, 102), 1, '+');
         }
-        if (stat_raised[7] > 0) {
+        if (client().screen.stat_raised[7] > 0) {
             render_putc(PX(UI_STATS, 150), PY(UI_STATS, 102), 1, '-');
         }
-        if (mana_needed(client().world.pl.mana[0] + stat_raised[7]) != HIGH_VAL) {
+        if (mana_needed(client().world.pl.mana[0] + client().screen.stat_raised[7]) != HIGH_VAL) {
             render_xputtext(PX(UI_STATS, 162 + client().layout.stat_wide), PY(UI_STATS, 102), 1, "%7d",
-                            mana_needed(client().world.pl.mana[0] + stat_raised[7]));
+                            mana_needed(client().world.pl.mana[0] + client().screen.stat_raised[7]));
         }
 
         for (n = 0; n < client().layout.skill_rows; n++) {
-            m = sorted_skill(n + skill_pos).nr;
+            m = sorted_skill(n + client().screen.skill_pos).nr;
             if (!client().world.pl.skill[m][0]) {
                 render_xputtext(PX(UI_STATS, 5), PY(UI_STATS, ui_row_top(8 + n) + 2), 1, "unused");
                 continue;
             }
             render_xputtext(PX(UI_STATS, 5), PY(UI_STATS, ui_row_top(8 + n) + 2), 1, "%-16.16s  %3d",
-                            sorted_skill(n + skill_pos).name,
-                            client().world.pl.skill[m][5] + stat_raised[n + 8 + skill_pos]);
-            if (skill_needed(m, client().world.pl.skill[m][0] + stat_raised[n + 8 + skill_pos]) <=
-                client().world.pl.points - stat_points_used) {
+                            sorted_skill(n + client().screen.skill_pos).name,
+                            client().world.pl.skill[m][5] +
+                                    client().screen.stat_raised[n + 8 + client().screen.skill_pos]);
+            if (skill_needed(m, client().world.pl.skill[m][0] +
+                                        client().screen.stat_raised[n + 8 + client().screen.skill_pos]) <=
+                client().world.pl.points - client().screen.stat_points_used) {
                 render_putc(PX(UI_STATS, 136), PY(UI_STATS, ui_row_top(8 + n) + 2), 1, '+');
             }
-            if (stat_raised[n + 8 + skill_pos] > 0) {
+            if (client().screen.stat_raised[n + 8 + client().screen.skill_pos] > 0) {
                 render_putc(PX(UI_STATS, 150), PY(UI_STATS, ui_row_top(8 + n) + 2), 1, '-');
             }
-            if (skill_needed(m, client().world.pl.skill[m][0] + stat_raised[n + 8 + skill_pos]) != HIGH_VAL) {
-                render_xputtext(PX(UI_STATS, 162 + client().layout.stat_wide), PY(UI_STATS, ui_row_top(8 + n) + 2), 1,
-                                "%7d", skill_needed(m, client().world.pl.skill[m][0] + stat_raised[n + 8 + skill_pos]));
+            if (skill_needed(m, client().world.pl.skill[m][0] +
+                                        client().screen.stat_raised[n + 8 + client().screen.skill_pos]) != HIGH_VAL) {
+                render_xputtext(
+                        PX(UI_STATS, 162 + client().layout.stat_wide), PY(UI_STATS, ui_row_top(8 + n) + 2), 1, "%7d",
+                        skill_needed(m, client().world.pl.skill[m][0] +
+                                                client().screen.stat_raised[n + 8 + client().screen.skill_pos]));
             }
         }
     }
@@ -505,8 +489,9 @@ void eng_display_win(int plr_sprite, int init)
     }
 
     for (y = 0; y < LL; y++) {
-        render_puttext(PX(UI_LOG, 3), PY(UI_LOG, 4 + y * 10), logfont[LL - y - 1 + client().chat.logstart],
-                       logtext[LL - y - 1 + client().chat.logstart]);
+        render_puttext(PX(UI_LOG, 3), PY(UI_LOG, 4 + y * 10),
+                       client().chat.logfont[LL - y - 1 + client().chat.logstart],
+                       client().chat.logtext[LL - y - 1 + client().chat.logstart]);
     }
 
     client().chat.input[client().chat.in_len] = 0;
@@ -541,7 +526,7 @@ void eng_display_win(int plr_sprite, int init)
                         copyspritex(client().world.pl.worn[wntab[n]], WX(n), WY(n), 0);
                     }
                 }
-                if (inv_block[wntab[n]]) {
+                if (client().screen.inv_block[wntab[n]]) {
                     copyspritex(4, WX(n), WY(n), 0);
                 }
             }
@@ -760,7 +745,6 @@ struct looks {
 
 const char *lookup(int nr, unsigned short id)
 {
-    static char buf[40];
     int n;
 
     if (nr >= client().world.lookmax) {
@@ -790,8 +774,9 @@ const char *lookup(int nr, unsigned short id)
 
     if (client().settings.pdata.show_names && client().settings.pdata.show_proz) {
         if (client().world.looks[nr].proz) {
-            sprintf(buf, "%s %d%%", client().world.looks[nr].name, client().world.looks[nr].proz);
-            return buf;
+            sprintf(client().screen.name_label, "%s %d%%", client().world.looks[nr].name,
+                    client().world.looks[nr].proz);
+            return client().screen.name_label;
         } else {
             return client().world.looks[nr].name;
         }
@@ -799,8 +784,8 @@ const char *lookup(int nr, unsigned short id)
         return client().world.looks[nr].name;
     } else if (client().settings.pdata.show_proz) {
         if (client().world.looks[nr].proz) {
-            sprintf(buf, "%d%%", client().world.looks[nr].proz);
-            return buf;
+            sprintf(client().screen.name_label, "%d%%", client().world.looks[nr].proz);
+            return client().screen.name_label;
         } else {
             return "";
         }
@@ -856,8 +841,6 @@ void set_look_proz(unsigned short nr, unsigned short id, int proz)
     }
     client().world.looks[nr].proz = (unsigned char)proz;
 }
-
-int tile_x = -1, tile_y = -1, tile_type = -1;
 
 void render_show_map(unsigned short *src, int xo, int yo, int sx, int sy, int zoom);
 
@@ -915,14 +898,12 @@ void eng_display(int init) // optimize me!!!!!
 {
     int x, y, m, tmp, selected_visible = 0, alpha, alphastr;
     int plr_sprite = 0, mapx = 0, mapy = 0; /* set and used only when init */
-    static unsigned short xmap[1024 * 1024];
-    static int xm_flag = 1;
 
-    if (xm_flag) {
+    if (client().world.xm_flag) {
         for (m = 0; m < 1024 * 1024; m++) {
-            xmap[m] = 0;
+            client().world.xmap[m] = 0;
         }
-        xm_flag = 0;
+        client().world.xm_flag = 0;
     }
 
     // check if we're visible. If not, just leave.
@@ -949,8 +930,8 @@ void eng_display(int init) // optimize me!!!!!
             spells += client().world.pl.spell[m] != 0; /* active spells: their panel's rows move the right column */
         }
         ui_fit_spells(spells);
-        if (skill_pos > (unsigned)max(0, client().layout.skill_count - client().layout.skill_rows)) {
-            skill_pos = max(0, client().layout.skill_count - client().layout.skill_rows);
+        if (client().screen.skill_pos > (unsigned)max(0, client().layout.skill_count - client().layout.skill_rows)) {
+            client().screen.skill_pos = max(0, client().layout.skill_count - client().layout.skill_rows);
         }
     }
 
@@ -963,8 +944,8 @@ void eng_display(int init) // optimize me!!!!!
         if (client().settings.do_shadow) {
             render_shadow_clear();
         }
-        xoff = -client().world.map[(TILEX / 2) + (TILEY / 2) * MAPX].obj_xoff - 176; //-176;
-        yoff = -client().world.map[(TILEX / 2) + (TILEY / 2) * MAPX].obj_yoff;       //-176;
+        client().screen.xoff = -client().world.map[(TILEX / 2) + (TILEY / 2) * MAPX].obj_xoff - 176; //-176;
+        client().screen.yoff = -client().world.map[(TILEX / 2) + (TILEY / 2) * MAPX].obj_yoff;       //-176;
         plr_sprite = client().world.map[(TILEX / 2) + (TILEY / 2) * MAPX].obj2;
 
         mapx = client().world.map[(TILEX / 2) + (TILEY / 2) * MAPX].x;
@@ -975,7 +956,8 @@ void eng_display(int init) // optimize me!!!!!
                 // background
                 m = x + y * MAPX;
 
-                if (client().input.hightlight == HL_MAP && tile_type == 0 && tile_x == x && tile_y == y) {
+                if (client().input.hightlight == HL_MAP && client().screen.tile_type == 0 &&
+                    client().screen.tile_x == x && client().screen.tile_y == y) {
                     tmp = 16;
                 } else {
                     tmp = 0;
@@ -990,21 +972,22 @@ void eng_display(int init) // optimize me!!!!!
                     tmp |= 512;
                 }
 
-                display_floortile(client().world.map[m].back, client().world.map[m].light | tmp, x * 32, y * 32, xoff,
-                                  yoff, client().world.map[x + y * MAPX].x, client().world.map[x + y * MAPX].y);
+                display_floortile(client().world.map[m].back, client().world.map[m].light | tmp, x * 32, y * 32,
+                                  client().screen.xoff, client().screen.yoff, client().world.map[x + y * MAPX].x,
+                                  client().world.map[x + y * MAPX].y);
 
                 if (client().world.map[m].x < 1024 && client().world.map[m].y < 1024 &&
                     !(client().world.map[m].flags & INVIS)) {
-                    if (!xmap[client().world.map[m].y + client().world.map[m].x * 1024] ||
-                        xmap[client().world.map[m].y + client().world.map[m].x * 1024] == 0xffff) {
-                        xmap[client().world.map[m].y + client().world.map[m].x * 1024] =
+                    if (!client().world.xmap[client().world.map[m].y + client().world.map[m].x * 1024] ||
+                        client().world.xmap[client().world.map[m].y + client().world.map[m].x * 1024] == 0xffff) {
+                        client().world.xmap[client().world.map[m].y + client().world.map[m].x * 1024] =
                                 (unsigned short)get_avgcol(client().world.map[m].back);
                     }
                 }
 
                 if (client().world.pl.goto_x == client().world.map[m].x &&
                     client().world.pl.goto_y == client().world.map[m].y) {
-                    copysprite(31, 0, x * 32, y * 32, xoff, yoff);
+                    copysprite(31, 0, x * 32, y * 32, client().screen.xoff, client().screen.yoff);
                 }
             }
         }
@@ -1060,33 +1043,37 @@ void eng_display(int init) // optimize me!!!!!
                             tmp2 = 467;
                         }
 
-                        if (client().input.hightlight == HL_MAP && tile_type == 1 && tile_x == x && tile_y == y) {
-                            copysprite(tmp2, client().world.map[m].light | 16 | tmp, x * 32, y * 32, xoff, yoff);
+                        if (client().input.hightlight == HL_MAP && client().screen.tile_type == 1 &&
+                            client().screen.tile_x == x && client().screen.tile_y == y) {
+                            copysprite(tmp2, client().world.map[m].light | 16 | tmp, x * 32, y * 32,
+                                       client().screen.xoff, client().screen.yoff);
                         } else {
-                            copysprite(tmp2, client().world.map[m].light | tmp, x * 32, y * 32, xoff, yoff);
+                            copysprite(tmp2, client().world.map[m].light | tmp, x * 32, y * 32, client().screen.xoff,
+                                       client().screen.yoff);
                         }
                     } else {
-                        if (client().input.hightlight == HL_MAP && tile_type == 1 && tile_x == x && tile_y == y) {
+                        if (client().input.hightlight == HL_MAP && client().screen.tile_type == 1 &&
+                            client().screen.tile_x == x && client().screen.tile_y == y) {
                             copysprite(client().world.map[m].obj1, client().world.map[m].light | 16 | tmp, x * 32,
-                                       y * 32, xoff, yoff);
+                                       y * 32, client().screen.xoff, client().screen.yoff);
                         } else {
                             copysprite(client().world.map[m].obj1, client().world.map[m].light | tmp, x * 32, y * 32,
-                                       xoff, yoff);
+                                       client().screen.xoff, client().screen.yoff);
                         }
                     }
 
                 } else if (client().world.map[m].obj1) {
-                    copysprite(client().world.map[m].obj1 + 1, client().world.map[m].light | tmp, x * 32, y * 32, xoff,
-                               yoff);
+                    copysprite(client().world.map[m].obj1 + 1, client().world.map[m].light | tmp, x * 32, y * 32,
+                               client().screen.xoff, client().screen.yoff);
                 }
 
                 if (client().world.map[m].obj1 && client().world.map[m].x < 1024 && client().world.map[m].y < 1024) {
-                    xmap[client().world.map[m].y + client().world.map[m].x * 1024] =
+                    client().world.xmap[client().world.map[m].y + client().world.map[m].x * 1024] =
                             (unsigned short)get_avgcol(client().world.map[m].obj1);
                 }
 
                 // character
-                if (tile_type == 2 && tile_x == x && tile_y == y) {
+                if (client().screen.tile_type == 2 && client().screen.tile_x == x && client().screen.tile_y == y) {
                     tmp = 16;
                 } else {
                     tmp = 0;
@@ -1109,21 +1096,23 @@ void eng_display(int init) // optimize me!!!!!
                 }
 
                 if (client().settings.do_shadow) {
-                    render_shadow(client().world.map[m].obj2, x * 32, y * 32, xoff + client().world.map[m].obj_xoff,
-                                  yoff + client().world.map[m].obj_yoff + 4);
+                    render_shadow(client().world.map[m].obj2, x * 32, y * 32,
+                                  client().screen.xoff + client().world.map[m].obj_xoff,
+                                  client().screen.yoff + client().world.map[m].obj_yoff + 4);
                 }
                 copysprite(client().world.map[m].obj2, client().world.map[m].light | tmp, x * 32, y * 32,
-                           xoff + client().world.map[m].obj_xoff, yoff + client().world.map[m].obj_yoff);
+                           client().screen.xoff + client().world.map[m].obj_xoff,
+                           client().screen.yoff + client().world.map[m].obj_yoff);
 
                 if (client().world.pl.attack_cn && client().world.pl.attack_cn == client().world.map[m].ch_nr) {
-                    copysprite(34, 0, x * 32, y * 32, xoff + client().world.map[m].obj_xoff,
-                               yoff + client().world.map[m].obj_yoff);
+                    copysprite(34, 0, x * 32, y * 32, client().screen.xoff + client().world.map[m].obj_xoff,
+                               client().screen.yoff + client().world.map[m].obj_yoff);
                 }
 
                 if (client().world.pl.misc_action == DR_GIVE &&
                     client().world.pl.misc_target1 == client().world.map[m].ch_id) {
-                    copysprite(45, 0, x * 32, y * 32, xoff + client().world.map[m].obj_xoff,
-                               yoff + client().world.map[m].obj_yoff);
+                    copysprite(45, 0, x * 32, y * 32, client().screen.xoff + client().world.map[m].obj_xoff,
+                               client().screen.yoff + client().world.map[m].obj_yoff);
                 }
 
                 if ((client().settings.pdata.show_names | client().settings.pdata.show_proz) &&
@@ -1131,98 +1120,100 @@ void eng_display(int init) // optimize me!!!!!
                     set_look_proz(client().world.map[m].ch_nr, client().world.map[m].ch_id,
                                   client().world.map[m].ch_proz);
                     render_gputtext(x * 32, y * 32, 1, lookup(client().world.map[m].ch_nr, client().world.map[m].ch_id),
-                                    xoff + client().world.map[m].obj_xoff, yoff + client().world.map[m].obj_yoff);
+                                    client().screen.xoff + client().world.map[m].obj_xoff,
+                                    client().screen.yoff + client().world.map[m].obj_yoff);
                 }
 
                 if (client().world.pl.misc_action == DR_DROP &&
                     client().world.pl.misc_target1 == client().world.map[m].x &&
                     client().world.pl.misc_target2 == client().world.map[m].y) {
-                    copysprite(32, 0, x * 32, y * 32, xoff, yoff);
+                    copysprite(32, 0, x * 32, y * 32, client().screen.xoff, client().screen.yoff);
                 }
                 if (client().world.pl.misc_action == DR_PICKUP &&
                     client().world.pl.misc_target1 == client().world.map[m].x &&
                     client().world.pl.misc_target2 == client().world.map[m].y) {
-                    copysprite(33, 0, x * 32, y * 32, xoff, yoff);
+                    copysprite(33, 0, x * 32, y * 32, client().screen.xoff, client().screen.yoff);
                 }
                 if (client().world.pl.misc_action == DR_USE &&
                     client().world.pl.misc_target1 == client().world.map[m].x &&
                     client().world.pl.misc_target2 == client().world.map[m].y) {
-                    copysprite(45, 0, x * 32, y * 32, xoff, yoff);
+                    copysprite(45, 0, x * 32, y * 32, client().screen.xoff, client().screen.yoff);
                 }
 
                 // effects
                 if (client().world.map[m].flags2 & MF_MOVEBLOCK) {
-                    copysprite(55, 0, x * 32, y * 32, xoff, yoff);
+                    copysprite(55, 0, x * 32, y * 32, client().screen.xoff, client().screen.yoff);
                 }
                 if (client().world.map[m].flags2 & MF_SIGHTBLOCK) {
-                    copysprite(84, 0, x * 32, y * 32, xoff, yoff);
+                    copysprite(84, 0, x * 32, y * 32, client().screen.xoff, client().screen.yoff);
                 }
                 if (client().world.map[m].flags2 & MF_INDOORS) {
-                    copysprite(56, 0, x * 32, y * 32, xoff, yoff);
+                    copysprite(56, 0, x * 32, y * 32, client().screen.xoff, client().screen.yoff);
                 }
                 if (client().world.map[m].flags2 & MF_UWATER) {
-                    copysprite(75, 0, x * 32, y * 32, xoff, yoff);
+                    copysprite(75, 0, x * 32, y * 32, client().screen.xoff, client().screen.yoff);
                 }
                 //        if (map[m].flags2&MF_NOFIGHT) copysprite(58,0,x*32,y*32,xoff,yoff);
                 if (client().world.map[m].flags2 & MF_NOMONST) {
-                    copysprite(59, 0, x * 32, y * 32, xoff, yoff);
+                    copysprite(59, 0, x * 32, y * 32, client().screen.xoff, client().screen.yoff);
                 }
                 if (client().world.map[m].flags2 & MF_BANK) {
-                    copysprite(60, 0, x * 32, y * 32, xoff, yoff);
+                    copysprite(60, 0, x * 32, y * 32, client().screen.xoff, client().screen.yoff);
                 }
                 if (client().world.map[m].flags2 & MF_TAVERN) {
-                    copysprite(61, 0, x * 32, y * 32, xoff, yoff);
+                    copysprite(61, 0, x * 32, y * 32, client().screen.xoff, client().screen.yoff);
                 }
                 if (client().world.map[m].flags2 & MF_NOMAGIC) {
-                    copysprite(62, 0, x * 32, y * 32, xoff, yoff);
+                    copysprite(62, 0, x * 32, y * 32, client().screen.xoff, client().screen.yoff);
                 }
                 if (client().world.map[m].flags2 & MF_DEATHTRAP) {
-                    copysprite(73, 0, x * 32, y * 32, xoff, yoff);
+                    copysprite(73, 0, x * 32, y * 32, client().screen.xoff, client().screen.yoff);
                 }
                 if (client().world.map[m].flags2 & MF_NOLAG) {
-                    copysprite(57, 0, x * 32, y * 32, xoff, yoff);
+                    copysprite(57, 0, x * 32, y * 32, client().screen.xoff, client().screen.yoff);
                 }
                 if (client().world.map[m].flags2 & MF_ARENA) {
-                    copysprite(76, 0, x * 32, y * 32, xoff, yoff);
+                    copysprite(76, 0, x * 32, y * 32, client().screen.xoff, client().screen.yoff);
                 }
                 //        if (map[m].flags2&MF_TELEPORT2) copysprite(77,0,x*32,y*32,xoff,yoff);
                 if (client().world.map[m].flags2 & MF_NOEXPIRE) {
-                    copysprite(82, 0, x * 32, y * 32, xoff, yoff);
+                    copysprite(82, 0, x * 32, y * 32, client().screen.xoff, client().screen.yoff);
                 }
                 if (client().world.map[m].flags2 & 0x80000000) {
-                    copysprite(72, 0, x * 32, y * 32, xoff, yoff);
+                    copysprite(72, 0, x * 32, y * 32, client().screen.xoff, client().screen.yoff);
                 }
 
                 if ((client().world.map[m].flags & (INJURED | INJURED1 | INJURED2)) == INJURED) {
-                    copysprite(1079, 0, x * 32, y * 32, xoff + client().world.map[m].obj_xoff,
-                               yoff + client().world.map[m].obj_yoff);
+                    copysprite(1079, 0, x * 32, y * 32, client().screen.xoff + client().world.map[m].obj_xoff,
+                               client().screen.yoff + client().world.map[m].obj_yoff);
                 }
                 if ((client().world.map[m].flags & (INJURED | INJURED1 | INJURED2)) == (INJURED | INJURED1)) {
-                    copysprite(1080, 0, x * 32, y * 32, xoff + client().world.map[m].obj_xoff,
-                               yoff + client().world.map[m].obj_yoff);
+                    copysprite(1080, 0, x * 32, y * 32, client().screen.xoff + client().world.map[m].obj_xoff,
+                               client().screen.yoff + client().world.map[m].obj_yoff);
                 }
                 if ((client().world.map[m].flags & (INJURED | INJURED1 | INJURED2)) == (INJURED | INJURED2)) {
-                    copysprite(1081, 0, x * 32, y * 32, xoff + client().world.map[m].obj_xoff,
-                               yoff + client().world.map[m].obj_yoff);
+                    copysprite(1081, 0, x * 32, y * 32, client().screen.xoff + client().world.map[m].obj_xoff,
+                               client().screen.yoff + client().world.map[m].obj_yoff);
                 }
                 if ((client().world.map[m].flags & (INJURED | INJURED1 | INJURED2)) ==
                     (INJURED | INJURED1 | INJURED2)) {
-                    copysprite(1082, 0, x * 32, y * 32, xoff + client().world.map[m].obj_xoff,
-                               yoff + client().world.map[m].obj_yoff);
+                    copysprite(1082, 0, x * 32, y * 32, client().screen.xoff + client().world.map[m].obj_xoff,
+                               client().screen.yoff + client().world.map[m].obj_yoff);
                 }
 
                 if (client().world.map[m].flags & DEATH) {
                     if (client().world.map[m].obj2) {
                         copysprite(280 + ((client().world.map[m].flags & DEATH) >> 17) - 1, 0, x * 32, y * 32,
-                                   xoff + client().world.map[m].obj_xoff, yoff + client().world.map[m].obj_yoff);
+                                   client().screen.xoff + client().world.map[m].obj_xoff,
+                                   client().screen.yoff + client().world.map[m].obj_yoff);
                     } else {
-                        copysprite(280 + ((client().world.map[m].flags & DEATH) >> 17) - 1, 0, x * 32, y * 32, xoff,
-                                   yoff);
+                        copysprite(280 + ((client().world.map[m].flags & DEATH) >> 17) - 1, 0, x * 32, y * 32,
+                                   client().screen.xoff, client().screen.yoff);
                     }
                 }
                 if (client().world.map[m].flags & TOMB) {
                     copysprite(240 + ((client().world.map[m].flags & TOMB) >> 12) - 1, client().world.map[m].light,
-                               x * 32, y * 32, xoff, yoff);
+                               x * 32, y * 32, client().screen.xoff, client().screen.yoff);
                 }
 
                 alpha = 0;
@@ -1243,8 +1234,9 @@ void eng_display(int init) // optimize me!!!!!
                     alphastr = max((unsigned)alphastr, (client().world.map[m].flags & CMAGIC) >> 28);
                 }
                 if (alpha) {
-                    render_alphaeffect_magic(alpha, alphastr, x * 32, y * 32, xoff + client().world.map[m].obj_xoff,
-                                             yoff + client().world.map[m].obj_yoff);
+                    render_alphaeffect_magic(alpha, alphastr, x * 32, y * 32,
+                                             client().screen.xoff + client().world.map[m].obj_xoff,
+                                             client().screen.yoff + client().world.map[m].obj_yoff);
                 }
             }
         }
@@ -1265,7 +1257,7 @@ void eng_display(int init) // optimize me!!!!!
 
     if (init) {
         if (mapx < 1024 && mapy < 1024) { /* the middle tile's position comes from SV_SETORIGIN */
-            xmap[mapy + mapx * 1024] = 0xffff;
+            client().world.xmap[mapy + mapx * 1024] = 0xffff;
         }
 
         mapx -= 64;
@@ -1284,8 +1276,8 @@ void eng_display(int init) // optimize me!!!!!
             mapy = 1023 - 128;
         }
 
-        render_show_map(xmap, mapy, mapx, client().layout.panels[UI_MINIMAP].x, client().layout.panels[UI_MINIMAP].y,
-                        client().layout.map_zoom);
+        render_show_map(client().world.xmap, mapy, mapx, client().layout.panels[UI_MINIMAP].x,
+                        client().layout.panels[UI_MINIMAP].y, client().layout.map_zoom);
     }
 
     eng_display_win(plr_sprite, init);
@@ -1319,7 +1311,7 @@ static int log_scroll_max(void)
 {
     int n;
 
-    for (n = 0; n < XLL && logtext[n][0]; n++) {
+    for (n = 0; n < XLL && client().chat.logtext[n][0]; n++) {
     }
     return max(0, n - LL);
 }
@@ -1366,16 +1358,14 @@ int log_scroll_mouse(int x, int y, int state)
 void tlog(char *text, char font)
 {
     int n, panic = 0;
-    static int flag = 0;
-
-    if (!flag) {
+    if (!client().chat.log_ready) {
         // was a flattened loop over logtext[0][n] for n < XLL*width (out of bounds
         // of row 0 by the letter of C, so gcc may shorten it); same effect:
-        memset(logtext, 0, sizeof(logtext));
+        memset(client().chat.logtext, 0, sizeof(client().chat.logtext));
         for (n = 0; n < XLL; n++) {
-            logfont[n] = 0;
+            client().chat.logfont[n] = 0;
         }
-        flag = 1;
+        client().chat.log_ready = 1;
     }
 
     if (strlen(text) < 1) {
@@ -1384,21 +1374,21 @@ void tlog(char *text, char font)
 
     while (panic++ < XLL) {
         do_msg();
-        memmove(logtext[1], logtext[0], XLL * UI_LOG_WIDTH - UI_LOG_WIDTH);
-        memmove(&logfont[1], &logfont[0], XLL - 1);
-        memcpy(logtext[0], text, min((size_t)UI_LOG_WIDTH - 1, strlen(text) + 1));
-        logfont[0] = font;
-        logtext[0][UI_LOG_WIDTH - 1] = 0;
+        memmove(client().chat.logtext[1], client().chat.logtext[0], XLL * UI_LOG_WIDTH - UI_LOG_WIDTH);
+        memmove(&client().chat.logfont[1], &client().chat.logfont[0], XLL - 1);
+        memcpy(client().chat.logtext[0], text, min((size_t)UI_LOG_WIDTH - 1, strlen(text) + 1));
+        client().chat.logfont[0] = font;
+        client().chat.logtext[0][UI_LOG_WIDTH - 1] = 0;
         if (strlen(text) < (size_t)(XS - 1)) {
             return;
         }
         for (n = XS - 1; n > 0; n--) {
-            if (logtext[0][n] == ' ') {
+            if (client().chat.logtext[0][n] == ' ') {
                 break;
             }
         }
         if (n != 0) {
-            logtext[0][n] = 0;
+            client().chat.logtext[0][n] = 0;
             text += n + 1;
         } else {
             text += XS - 1;
@@ -1436,7 +1426,7 @@ void eng_flip(unsigned int t)
     int diff;
     diff = t - plat_ticks_ms();
     if (diff > 0) {
-        idle += diff;
+        client().frames.idle += diff;
     }
 
     do {
@@ -1447,7 +1437,7 @@ void eng_flip(unsigned int t)
 
     render_flip();
 
-    frame++;
+    client().frames.frame++;
 }
 
 static const unsigned char speedtab[20][20] = {
@@ -2441,13 +2431,12 @@ void engine_tick(void)
 
 void send_opt(void)
 {
-    static int state = 0;
     unsigned char buf[16] = {0};
     int n;
 
     buf[0] = CL_CMD_SETUSER;
 
-    switch (state) {
+    switch (client().net.opt_step) {
     case 0:
         buf[1] = 0;
         buf[2] = 0;
@@ -2582,7 +2571,7 @@ void send_opt(void)
         break;
     }
     xsend(buf);
-    state++;
+    client().net.opt_step++;
 }
 
 void cmd_exit(void)
@@ -2608,8 +2597,6 @@ void cmd_exit(void)
     }
 }
 
-int noshop = 0;
-
 void engine(void)
 {
     int tmp, tick, init = 0;
@@ -2633,14 +2620,14 @@ void engine(void)
         }
 
         if (step++ > 16) {
-            pskip = 100.0 * (float)skip / (float)frame;
-            pidle = 100.0 * (float)idle / (float)xtime;
-            skip = frame = 0;
-            idle = xtime = 0;
+            client().frames.pskip = 100.0 * (float)skip / (float)client().frames.frame;
+            client().frames.pidle = 100.0 * (float)client().frames.idle / (float)client().frames.xtime;
+            skip = client().frames.frame = 0;
+            client().frames.idle = client().frames.xtime = 0;
             step = 0;
         }
 
-        frame++;
+        client().frames.frame++;
 
         lookstep++;
         if (client().world.lookat && lookstep > QSIZE * 3) {
@@ -2652,8 +2639,8 @@ void engine(void)
             lookstep = 0;
         }
 
-        if (look_timer) {
-            look_timer--;
+        if (client().screen.look_timer) {
+            client().screen.look_timer--;
         } else {
             client().world.show_look = 0;
         }
@@ -2669,7 +2656,7 @@ void engine(void)
             optstep = 0;
         }
 
-        if (xtime > 0) {
+        if (client().frames.xtime > 0) {
             xtimer--;
         }
 
@@ -2708,8 +2695,8 @@ void engine(void)
 
         do_msg();
 
-        if (noshop > 0) {
-            noshop--;
+        if (client().screen.noshop > 0) {
+            client().screen.noshop--;
             client().world.show_shop = 0;
         }
         if (t > plat_ticks_ms() || skipinrow > 100) // display frame only if we've got enough time
@@ -2731,7 +2718,7 @@ void engine(void)
         }
 
         t += tick;
-        ttime += tick;
-        xtime += tick;
+        client().frames.ttime += tick;
+        client().frames.xtime += tick;
     }
 }

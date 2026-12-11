@@ -127,15 +127,11 @@ struct look {
 #define CT_SWAP 8
 #define CT_SEL  9
 
-/* the skill list: skill_order[pos] is the skill number shown at place
-   pos (engine.cpp keeps it sorted: learned first, by sort key and name) */
-extern int skill_order[MAXSKILL];
+/* the skill list (engine.cpp): the skill shown at place pos, learned
+   first, by sort key and name (client().screen.skill_order) */
 void reset_skill_order(void);
 void sort_skills(void);
-inline const SkillRow &sorted_skill(int pos)
-{
-    return skill_table[skill_order[pos]];
-}
+const SkillRow &sorted_skill(int pos);
 extern const char *const at_name[];
 
 void render_puttext(int x, int y, int font, const char *text);

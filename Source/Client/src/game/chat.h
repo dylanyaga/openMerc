@@ -6,6 +6,10 @@
 #ifndef OPENMERC_CLIENT_CHAT_H
 #define OPENMERC_CLIENT_CHAT_H
 
+#include "game/layout.h" /* UI_LOG_WIDTH */
+
+#define XLL (22 * 10) /* chat log lines kept */
+
 struct Chat {
     char input[128] = {};          /* the line being typed */
     int in_len = 0;                /* its length */
@@ -16,6 +20,11 @@ struct Chat {
     int logstart = 0;              /* lines scrolled back in the log */
     int logtimer = 0;              /* how long the scrolled-back log stays before it returns */
     int chat_open = 0;             /* modern layout: the chat line takes typing (Enter opens it) */
+
+    /* the log (engine.cpp tlog): the newest line first */
+    char logtext[XLL][UI_LOG_WIDTH] = {};
+    char logfont[XLL] = {};
+    int log_ready = 0; /* tlog has cleared it once */
 };
 
 #endif

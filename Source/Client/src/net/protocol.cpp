@@ -25,8 +25,6 @@
 static void load_unique(void);
 static void save_unique(void);
 
-extern unsigned int look_timer;
-
 int sv_cmd(unsigned char *buf);
 void sv_newplayer(unsigned char *buf);
 unsigned int xcrypt(unsigned int val);
@@ -803,7 +801,7 @@ void sv_look5(unsigned char *buf)
         if (!client().net.tmplook.autoflag) {
             client().world.show_look = 1;
             client().world.look = client().net.tmplook;
-            look_timer = 10 * TICKS;
+            client().screen.look_timer = 10 * TICKS;
         }
         add_look(client().net.tmplook.nr, client().net.tmplook.name, client().net.tmplook.id);
     }

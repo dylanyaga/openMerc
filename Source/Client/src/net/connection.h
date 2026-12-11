@@ -33,6 +33,8 @@ struct Connection {
     char log_text[512] = {};  /* sv_log: a chat line, 15 bytes per packet */
     int log_cnt = 0;
     int ignore_cnt = 0, ignore_got = 0, ignore_start = 0; /* sv_ignore's statistics */
+
+    int opt_step = 0; /* send_opt: the next piece of the character's settings to send */
 };
 
 #endif

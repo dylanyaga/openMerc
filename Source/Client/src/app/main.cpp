@@ -23,9 +23,7 @@
 extern int RED, GREEN, BLUE, RGBM, MAXXOVER;
 extern const char *DDERR;
 extern int render_cache_hit, render_cache_miss, MAXCACHE, invisible, cachex, cachey, MAXXOVER;
-extern int pskip, pidle;
 extern int maxmem, usedmem, maxvid, usedvid;
-extern int noshop;
 void render_invalidate_cache(void);
 void conv_init(void);
 int init_pnglib(void);
@@ -204,7 +202,7 @@ void game_key_down(int vk)
     case 27:
         cmd(CL_CMD_RESET, 0, 0);
         client().world.show_shop = 0;
-        noshop = QSIZE * 12;
+        client().screen.noshop = QSIZE * 12;
         client().input.xmove = 0;
         break; //ESC
     case 'p':
@@ -298,7 +296,7 @@ void game_key_down(int vk)
             xlog(2, "MAXCACHE=%d", MAXCACHE);
             xlog(2, "Hit=%d, Miss=%d, Invis=%d", render_cache_hit, render_cache_miss, invisible);
             xlog(2, "Ratio=%.2f%%", 100.0 / (render_cache_hit + render_cache_miss) * render_cache_hit);
-            xlog(2, "Skip=%d%% Idle=%d%%", pskip, pidle);
+            xlog(2, "Skip=%d%% Idle=%d%%", client().frames.pskip, client().frames.pidle);
             xlog(2, "MaxMem=%dK, UsedMem=%dK", maxmem >> 10, usedmem >> 10);
             xlog(2, "MemBlocks=%d (T=%d,GC=%d)", blockcnt, blocktot, blockgc);
             xlog(2, "MaxVid=%dK, UsedVid=%dK", (maxvid * 32 * 32 * 2) >> 10, (usedvid * 32 * 32 * 2) >> 10);
@@ -524,7 +522,6 @@ void game_mouse(int x, int y, int state)
    screen is always 800x600 */
 static void apply_layout(void)
 {
-    extern unsigned int inv_pos, skill_pos;
     int ww, wh, cw, ch;
 
     if (!app().game_started) {
@@ -535,7 +532,7 @@ static void apply_layout(void)
         if (client().layout.modern || MAXX != MODEX || MAXY != MODEY) {
             layout_classic();
             render_resize(MODEX, MODEY, 0);
-            inv_pos = skill_pos = 0;
+            client().screen.inv_pos = client().screen.skill_pos = 0;
         }
         return;
     }
@@ -547,7 +544,7 @@ static void apply_layout(void)
     }
     if (render_resize(cw, ch, 1) == 0) {
         layout_modern(cw, ch);
-        inv_pos = skill_pos = 0;
+        client().screen.inv_pos = client().screen.skill_pos = 0;
     }
 }
 

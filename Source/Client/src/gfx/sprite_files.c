@@ -42,7 +42,7 @@ void conv_init(void)
     }
 
     len = filelength(hidx);
-    gfx = xmalloc(len);
+    gfx = (struct gfx *)xmalloc(len);
     if (!gfx) {
         render_deinit();
         save_options();
@@ -93,7 +93,7 @@ void *conv_load(int nr, int *xs, int *ys)
     }
 
     len = gfx[nr].xs * gfx[nr].ys * 2;
-    ptr = xmalloc(len);
+    ptr = (unsigned short *)xmalloc(len);
     if (!ptr) {
         render_deinit();
         save_options();
@@ -145,7 +145,7 @@ int init_pnglib(void)
     int hidx, n;
     char file[sizeof(path) + 16];
 
-    idx = calloc(MAXSPRITE, sizeof(int));
+    idx = (int *)calloc(MAXSPRITE, sizeof(int));
 
     sprintf(file, "%spnglib.idx", path);
     hidx = open(file, O_RDONLY | O_BINARY);

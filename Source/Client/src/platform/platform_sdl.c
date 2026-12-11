@@ -60,7 +60,7 @@ static SDL_Cursor *load_cur(const char *file)
     SDL_Surface *s;
     SDL_Cursor *c = NULL;
 
-    data = SDL_LoadFile(file, &size);
+    data = (unsigned char *)SDL_LoadFile(file, &size);
     if (!data) {
         return NULL;
     }
@@ -770,7 +770,7 @@ static int SDLCALL thread_main(void *p)
    default is used */
 int plat_thread_start(void (*fn)(void *), void *arg, int stack_size)
 {
-    struct thread_start *ts = SDL_malloc(sizeof(*ts));
+    struct thread_start *ts = (struct thread_start *)SDL_malloc(sizeof(*ts));
     SDL_Thread *t;
 
     (void)stack_size;
@@ -800,12 +800,12 @@ void *plat_mutex_create(void)
 
 void plat_mutex_lock(void *m)
 {
-    SDL_LockMutex(m);
+    SDL_LockMutex((SDL_Mutex *)m);
 }
 
 void plat_mutex_unlock(void *m)
 {
-    SDL_UnlockMutex(m);
+    SDL_UnlockMutex((SDL_Mutex *)m);
 }
 
 /* ---- character file dialog ---- */

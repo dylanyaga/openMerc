@@ -140,7 +140,7 @@ int LLVMFuzzerInitialize(int *argc, char ***argv)
     render_init_sprites();
 
     /* what engine() sets up before its loop */
-    skilltab = malloc(sizeof(_skilltab));
+    skilltab = (struct skilltab *)malloc(sizeof(_skilltab));
     memcpy(skilltab, _skilltab, sizeof(_skilltab));
     for (nr = 0; nr < MAXSKILL; nr++) {
         skilltab[nr].attrib[0] = 1;

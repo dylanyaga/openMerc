@@ -245,8 +245,8 @@ int skill_cmp(const void *a, const void *b)
     const struct skilltab *c, *d;
     int m1, m2;
 
-    c = a;
-    d = b;
+    c = (const struct skilltab *)a;
+    d = (const struct skilltab *)b;
 
     m1 = c->nr;
     m2 = d->nr;
@@ -453,7 +453,7 @@ void eng_init_map(void)
 {
     int n;
 
-    map = calloc(MAPX * MAPY * sizeof(struct cmap), 1);
+    map = (struct cmap *)calloc(MAPX * MAPY * sizeof(struct cmap), 1);
 
     for (n = 0; n < MAPX * MAPY; n++) {
         map[n].ba_sprite = SPR_EMPTY;
@@ -935,7 +935,7 @@ const char *lookup(int nr, unsigned short id)
     int n;
 
     if (nr >= lookmax) {
-        looks = realloc(looks, sizeof(struct looks) * (nr + 10));
+        looks = (struct looks *)realloc(looks, sizeof(struct looks) * (nr + 10));
         for (n = lookmax; n < nr + 10; n++) {
             strcpy(looks[n].name, "");
             looks[n].known = 0;
@@ -985,7 +985,7 @@ void add_look(unsigned short nr, char *name, unsigned short id)
     int n;
 
     if (nr >= lookmax) {
-        looks = realloc(looks, sizeof(struct looks) * (nr + 10));
+        looks = (struct looks *)realloc(looks, sizeof(struct looks) * (nr + 10));
         for (n = lookmax; n < nr + 10; n++) {
             strcpy(looks[n].name, "");
             looks[n].known = 0;
@@ -1012,7 +1012,7 @@ void set_look_proz(unsigned short nr, unsigned short id, int proz)
     int n;
 
     if (nr >= lookmax) {
-        looks = realloc(looks, sizeof(struct looks) * (nr + 10));
+        looks = (struct looks *)realloc(looks, sizeof(struct looks) * (nr + 10));
         for (n = lookmax; n < nr + 10; n++) {
             strcpy(looks[n].name, "");
             looks[n].known = 0;
@@ -2767,7 +2767,7 @@ void engine(void)
     int step = 0, skip = 0, lookstep = 0, optstep = 0, skipinrow = 0, n, panic, xtimer = 0;
     unsigned int t;
 
-    skilltab = malloc(sizeof(struct skilltab) * MAXSKILL);
+    skilltab = (struct skilltab *)malloc(sizeof(struct skilltab) * MAXSKILL);
     for (n = 0; n < MAXSKILL; n++) {
         skilltab[n] = _skilltab[n];
         skilltab[n].attrib[0] = 1;

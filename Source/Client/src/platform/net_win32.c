@@ -84,14 +84,14 @@ int plat_net_connect(uint32_t addr, int port)
 
 int plat_net_send(const void *buf, int len)
 {
-    int ret = send(net_sock, buf, len, 0);
+    int ret = send(net_sock, (const char *)buf, len, 0);
 
     return ret < 0 ? net_fail() : ret;
 }
 
 int plat_net_recv(void *buf, int len)
 {
-    int ret = recv(net_sock, buf, len, 0);
+    int ret = recv(net_sock, (char *)buf, len, 0);
 
     return ret < 0 ? net_fail() : ret;
 }

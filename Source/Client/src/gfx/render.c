@@ -52,7 +52,7 @@ void *xmalloc(int size)
     blockcnt++;
     blocktot++;
 
-    ptr = malloc(size + XHDR);
+    ptr = (char *)malloc(size + XHDR);
     if (!ptr) {
         xlog(0, "out of memory (%d bytes)", size);
         abort(); /* the Win32 heap raised an exception here */
@@ -77,7 +77,7 @@ void *xcalloc(int size1, int size2)
 {
     char *ptr;
 
-    ptr = xmalloc(size1 * size2);
+    ptr = (char *)xmalloc(size1 * size2);
     memset(ptr, 0, size1 * size2);
 
     return ptr;
@@ -116,7 +116,7 @@ SURFACE sur1 = NULL, sur2 = NULL, suro = NULL;
 
 void *load_file(char *file);
 void render_invalidate_cache(void);
-void *render_get_ptr(SURFACE sur);
+unsigned short *render_get_ptr(SURFACE sur);
 int render_release_ptr(SURFACE sur);
 void render_flip(void);
 
@@ -181,11 +181,11 @@ int render_init(int x, int y)
 
     back_surf.w = x;
     back_surf.h = y;
-    back_surf.mem = calloc((size_t)x * y, sizeof(unsigned short));
+    back_surf.mem = (unsigned short *)calloc((size_t)x * y, sizeof(unsigned short));
 
     cache_surf.w = CACHE_W;
     cache_surf.h = CACHE_H;
-    cache_surf.mem = calloc((size_t)CACHE_W * CACHE_H, sizeof(unsigned short));
+    cache_surf.mem = (unsigned short *)calloc((size_t)CACHE_W * CACHE_H, sizeof(unsigned short));
 
     if (!back_surf.mem || !cache_surf.mem) {
         DDERR = "out of memory";
@@ -222,7 +222,7 @@ int render_resize(int w, int h, int integer_scale)
     if (w == MAXX && h == MAXY) {
         return plat_video_resize(w, h, integer_scale);
     }
-    mem = calloc((size_t)w * h, sizeof(unsigned short));
+    mem = (unsigned short *)calloc((size_t)w * h, sizeof(unsigned short));
     if (!mem) {
         return -1;
     }
@@ -246,7 +246,7 @@ void render_deinit(void)
     back_surf.mem = NULL;
     cache_surf.mem = NULL;
 }
-void *render_get_ptr(SURFACE sur)
+unsigned short *render_get_ptr(SURFACE sur)
 {
     return sur ? sur->mem : NULL;
 }
@@ -752,7 +752,7 @@ void *load_file(char *file)
         __msize = max(2 * 1024 * 2024, size);
         __mem = xmalloc(__msize);
     }
-    ptr = __mem;
+    ptr = (unsigned char *)__mem;
     if (!ptr) {
         xlog(0, "memory low");
         return NULL;
@@ -790,7 +790,7 @@ void *render_load_bitmap(char *name, int *xs, int *ys, SURFACE sur)
 
     (void)sur;
 
-    ptr = load_file(name);
+    ptr = (unsigned char *)load_file(name);
     if (ptr == NULL) {
         return NULL;
     }
@@ -822,7 +822,7 @@ void *render_load_bitmap(char *name, int *xs, int *ys, SURFACE sur)
     *xs = w;
     *ys = h;
     stride = ((w * bpp + 31) / 32) * 4;
-    target = xmalloc(w * h * 2);
+    target = (unsigned short *)xmalloc(w * h * 2);
 
     for (y = 0; y < h; y++) {
         row = bits + (size_t)(topdown ? y : h - 1 - y) * stride;
@@ -1058,11 +1058,11 @@ void render_load_sprite(int nr)
     if (!optr) // try to load from single bmp file
     {
         snprintf(buf, sizeof(buf), "%sgfx/%05d.bmp", path, nr);
-        optr = render_load_bitmap(buf, &xs, &ys, suro);
+        optr = (unsigned short *)render_load_bitmap(buf, &xs, &ys, suro);
     }
     if (!optr) // try to load from bmplib
     {
-        optr = conv_load(nr, &xs, &ys);
+        optr = (unsigned short *)conv_load(nr, &xs, &ys);
     }
     if (!optr) // not found!
     {
@@ -1077,7 +1077,7 @@ void render_load_sprite(int nr)
     sprtab[nr].ys = (unsigned char)(ys / TILE);
     sprtab[nr].avgcol = avgcolor(optr, xs, ys);
 
-    sprtab[nr].cache = xcalloc(MAXEFFECT * sizeof(short), sprtab[nr].xs * sprtab[nr].ys);
+    sprtab[nr].cache = (unsigned short *)xcalloc(MAXEFFECT * sizeof(short), sprtab[nr].xs * sprtab[nr].ys);
 }
 
 void render_invalidate_cache(void)
@@ -1109,10 +1109,10 @@ void render_init_sprites(void)
     maxvid = MAXCACHE;
 
     if (!sprtab) {
-        sprtab = xcalloc(MAXSPRITE, sizeof(struct sprtab));
+        sprtab = (struct sprtab *)xcalloc(MAXSPRITE, sizeof(struct sprtab));
     }
     if (!cachetab) {
-        cachetab = xcalloc(MAXCACHE, sizeof(struct cachetab));
+        cachetab = (struct cachetab *)xcalloc(MAXCACHE, sizeof(struct cachetab));
     }
 
     render_set_background(RED + BLUE);
@@ -2067,7 +2067,7 @@ unsigned short *render_load_png(FILE *fp, int *xs, int *ys, unsigned char **alph
         return 0;
     }
 
-    bmp = xmalloc(x * y * 2);
+    bmp = (unsigned short *)xmalloc(x * y * 2);
 
     for (n = 0; n < y; n++) {
         for (m = 0; m < x; m++) {
@@ -2104,7 +2104,7 @@ unsigned short *render_load_png(FILE *fp, int *xs, int *ys, unsigned char **alph
             if (!noalpha && ((do_alpha == 1 && a > 63 && a < 192) || (do_alpha == 2 && a != 0 && a != 255))) {
                 if (alphacnt >= alphamax - 8) {
                     alphamax += 32;
-                    alpha = realloc(alpha, alphamax);
+                    alpha = (unsigned char *)realloc(alpha, alphamax);
                 }
                 *(unsigned char *)(alpha + alphacnt) = (unsigned char)m;
                 alphacnt += 1;
@@ -2127,7 +2127,7 @@ unsigned short *render_load_png(FILE *fp, int *xs, int *ys, unsigned char **alph
     }
 
     if (alpha) {
-        alpha = realloc(alpha, alphacnt);
+        alpha = (unsigned char *)realloc(alpha, alphacnt);
     }
 
     png_destroy_read_struct(&png_ptr, &info_ptr, (png_infopp)NULL);
@@ -2179,7 +2179,7 @@ void render_invalidate_alpha(void)
 void render_shadow_clear(void)
 {
     if (!shadowmap) {
-        shadowmap = calloc(MAXX, MAXY);
+        shadowmap = (unsigned char *)calloc(MAXX, MAXY);
     } else {
         memset(shadowmap, 0, MAXX * MAXY);
     }

@@ -103,7 +103,7 @@ static void queue(int c, int s, int vol, int pan)
     gl = gain * (pan > 0 ? SDL_powf(10.0f, -pan / 2000.0f) : 1.0f);
     gr = gain * (pan < 0 ? SDL_powf(10.0f, pan / 2000.0f) : 1.0f);
 
-    buf = SDL_malloc((size_t)frames * 2 * sizeof(float));
+    buf = (float *)SDL_malloc((size_t)frames * 2 * sizeof(float));
     if (!buf) {
         return;
     }

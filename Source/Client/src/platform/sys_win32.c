@@ -59,9 +59,9 @@ void plat_load_unique(unsigned int *u1, unsigned int *u2)
     if (RegCreateKey(HKEY_CURRENT_USER, UNIQUE_KEY, &hk) != ERROR_SUCCESS) {
         return;
     }
-    RegQueryValueEx(hk, "fStyle1", 0, &type, (void *)u1, &size);
+    RegQueryValueEx(hk, "fStyle1", 0, &type, (LPBYTE)u1, &size);
     size = 4;
-    RegQueryValueEx(hk, "fStyle2", 0, &type, (void *)u2, &size);
+    RegQueryValueEx(hk, "fStyle2", 0, &type, (LPBYTE)u2, &size);
     RegCloseKey(hk);
 }
 
@@ -72,7 +72,7 @@ void plat_save_unique(unsigned int u1, unsigned int u2)
     if (RegCreateKey(HKEY_CURRENT_USER, UNIQUE_KEY, &hk) != ERROR_SUCCESS) {
         return;
     }
-    RegSetValueEx(hk, "fStyle1", 0, REG_DWORD, (void *)&u1, 4);
-    RegSetValueEx(hk, "fStyle2", 0, REG_DWORD, (void *)&u2, 4);
+    RegSetValueEx(hk, "fStyle1", 0, REG_DWORD, (const BYTE *)&u1, 4);
+    RegSetValueEx(hk, "fStyle2", 0, REG_DWORD, (const BYTE *)&u2, 4);
     RegCloseKey(hk);
 }

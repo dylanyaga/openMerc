@@ -81,7 +81,7 @@ void so_connect(void *unused);
 int game_loop(void);
 int tick_do(void);
 void eng_display(int init);
-void *render_get_ptr(void *sur);
+unsigned short *render_get_ptr(void *sur);
 void game_mouse(int x, int y, int state);
 void game_char(int c);
 void game_key_down(int vk);
@@ -112,7 +112,7 @@ static int load_capture(const char *file, int slot)
             return -1;
         }
         if (s == slot) {
-            stream = realloc(stream, stream_len + len);
+            stream = (unsigned char *)realloc(stream, stream_len + len);
             if (fread(stream + stream_len, 1, len, fp) != (size_t)len) {
                 break;
             }
@@ -375,7 +375,7 @@ int plat_net_connect(uint32_t addr, int port)
 int plat_net_send(const void *buf, int len)
 {
     if (events_fp) {
-        const unsigned char *p = buf;
+        const unsigned char *p = (const unsigned char *)buf;
         int i;
 
         fprintf(events_fp, "%s send", frame_label);
@@ -728,7 +728,7 @@ int game_main(char *cmdline)
     }
 
     /* what engine() sets up before its loop */
-    skilltab = malloc(sizeof(_skilltab));
+    skilltab = (struct skilltab *)malloc(sizeof(_skilltab));
     memcpy(skilltab, _skilltab, sizeof(_skilltab));
     for (nr = 0; nr < MAXSKILL; nr++) {
         skilltab[nr].attrib[0] = 1;
@@ -781,7 +781,7 @@ int game_main(char *cmdline)
         play_input(&game_script, nr);
         eng_display(init);
         fprintf(fp, "%d %d %016llx\n", nr, ticks,
-                (unsigned long long)fnv1a_bytes(render_get_ptr(sur2), (size_t)MAXX * MAXY * 2));
+                (unsigned long long)fnv1a_bytes((const unsigned char *)render_get_ptr(sur2), (size_t)MAXX * MAXY * 2));
         if (frames && (getenv("REPLAY_PICK") ? picked(getenv("REPLAY_PICK"), nr) : nr % each == 0)) {
             write_ppm(frames, nr, render_get_ptr(sur2));
         }

@@ -14,6 +14,7 @@
 #include "core/server.h"
 #include "app/app.h"
 #include "web/web.h"
+#include "web/json.h"
 
 namespace {
 
@@ -133,4 +134,9 @@ TEST_CASE("web: destroying a WebServer that still listens stops it")
     CHECK(again.bind_to_port("127.0.0.1", port));
     write_file("server.conf", "");
     app().config.load_quiet();
+}
+
+TEST_CASE("web: JSON escapes are written in lowercase hex")
+{
+    CHECK(json_quote("a\x1b\xff\"") == "\"a\\u001b\\u00ff\\\"\"");
 }

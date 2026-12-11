@@ -7,6 +7,9 @@
 
 #include "core/server.h"
 #include "app/game.h"
+#include "app/profiler.h"
+#include "game/npc/driver.h"
+#include "characterize.h"
 
 /* put the global clock back afterwards (other tests use real time) */
 struct ClockMode {
@@ -64,4 +67,32 @@ TEST_CASE("tick counters: the speed table column cycles 0..19, characters are wo
     }
     CHECK(t.next_to_wake() == MAXCHARS - 1);
     CHECK(t.next_to_wake() == 1); /* and round again */
+}
+
+TEST_CASE("map: taking the lights away and putting them back are timed as their own profiler tasks")
+{
+    OpenWorld w;
+    ensure_see_map();
+    const int litan = 1344;
+    stand(litan, 500, 500);
+    Listener told(MAXPLAYER - 1);
+    told.attach(litan);
+    world.chars[litan].flags |= CF_PROF;
+
+    for (bool on : {false, true}) {
+        CAPTURE(on);
+        game().profiler.clear();
+        if (on) {
+            game().map.add_lights(500, 500);
+        } else {
+            game().map.remove_lights(500, 500);
+        }
+        told.text();
+        for (int n = 0; n < TICKS * Profiler::PROF_FREQ; n++) {
+            game().profiler.tick();
+        }
+        std::string report = told.text();
+        CHECK((report.find("remove_lights") != std::string::npos) == !on);
+        CHECK((report.find("add_lights") != std::string::npos) == on);
+    }
 }

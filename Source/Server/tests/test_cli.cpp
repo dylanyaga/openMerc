@@ -4,6 +4,11 @@
 #include "testutil.h"
 
 #include <cstdlib>
+#include <fstream>
+#include <thread>
+#include <sys/prctl.h>
+#include <sys/socket.h>
+#include <sys/un.h>
 #include <unistd.h>
 
 #include "storage/db/db.h"
@@ -182,4 +187,42 @@ TEST_CASE("cli: bash completion script")
     CHECK(has(out, "serve) opts=\" --log-file --port --allow-dirty --restore-if-dirty\""));
     CHECK(has(out, "stop) opts=\" now cancel\""));
     CHECK(run_cli({"completion", "zsh"}, nullptr, &err) == 2);
+}
+
+TEST_CASE("cli: with a server running, reset-password and respawn are sent to its console")
+{
+    TempDir d;
+    copy_world(d.path);
+    Cwd here(d.path);
+
+    /* this process stands in for the server: its pid, a server's name */
+    char name[16] = {};
+    prctl(PR_GET_NAME, name);
+    prctl(PR_SET_NAME, "merc-server");
+    std::ofstream(d.path / "server.pid") << getpid();
+
+    struct sockaddr_un addr = {};
+    addr.sun_family = AF_UNIX;
+    snprintf(addr.sun_path, sizeof(addr.sun_path), "server.sock");
+    int listener = socket(AF_UNIX, SOCK_STREAM, 0);
+    REQUIRE(bind(listener, (struct sockaddr *)&addr, sizeof(addr)) == 0);
+    REQUIRE(listen(listener, 1) == 0);
+
+    for (const char *cmd : {"reset-password", "respawn"}) {
+        CAPTURE(cmd);
+        std::string line;
+        std::thread server([&] {
+            int fd = accept(listener, nullptr, nullptr);
+            char c;
+            while (fd != -1 && recv(fd, &c, 1, 0) == 1 && c != '\n') {
+                line += c;
+            }
+            close(fd);
+        });
+        CHECK(run_cli({"--data-dir", d.path.string(), cmd, "Dorun"}) == 0);
+        server.join();
+        CHECK(line == std::string("@once ") + cmd + " Dorun");
+    }
+    close(listener);
+    prctl(PR_SET_NAME, name);
 }

@@ -233,3 +233,40 @@ TEST_CASE("characterize: spider webs and green balls bring their guards back")
     MESSAGE("nests digest ", d.h);
     CHECK(d.h == 13018327623718582636ULL);
 }
+
+/* the digest above folds the flags as an int, which cuts CF_UPDATE off */
+TEST_CASE("wear: a worn item that steps down updates the character, a held one does not")
+{
+    OpenWorld w;
+    game().item_pool.init();
+    const int dorun = 1;
+    struct character &ch = world.chars[dorun];
+
+    for (bool held : {false, true}) {
+        for (int dam : {10, 60}) { /* 50 + 10 stays under 100, 50 + 60 steps down */
+            CAPTURE(held);
+            CAPTURE(dam);
+            Item it = Item::create(IT_BLANK);
+            REQUIRE(it);
+            it->carried = dorun;
+            it->max_damage = 100;
+            it->current_damage = 50;
+            it->damage_state = 0;
+            it->max_age[0] = it->max_age[1] = 0;
+            ch.worn[WN_BODY] = 0;
+            ch.citem = 0;
+            ch.flags &= ~(unsigned long long)CF_UPDATE;
+            if (held) {
+                ch.citem = it.nr();
+                Character(dorun).damage_held(dam);
+            } else {
+                ch.worn[WN_BODY] = it.nr();
+                Character(dorun).damage_worn(WN_BODY, dam);
+            }
+            CHECK(v(it->damage_state) == (dam == 60 ? 1 : 0));
+            bool updated = (ch.flags & CF_UPDATE) != 0;
+            CHECK(updated == (!held && dam == 60));
+            it->used = USE_EMPTY;
+        }
+    }
+}

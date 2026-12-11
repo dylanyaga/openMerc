@@ -22,7 +22,7 @@
 #include "game/items/kinds/user/create_item/create_item_kind.h"
 #include "game/items/kinds/door/door_kind.h"
 #include "game/items/kinds/user/lockpick/lockpick_kind.h"
-#include "game/items/kinds/user/crafting/recipe/potion/potion_kind.h"
+#include "game/items/kinds/user/crafting/recipe/book/potion/potion_kind.h"
 #include "game/items/kinds/user/stone_sword/stone_sword_kind.h"
 #include "game/items/kinds/user/teleport/teleport_kind.h"
 #include "game/items/kinds/user/tomb/tomb_kind.h"

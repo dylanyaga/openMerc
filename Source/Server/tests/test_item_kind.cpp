@@ -60,7 +60,7 @@
 #include "game/items/kinds/user/magic_portal/magic_portal_kind.h"
 #include "game/items/kinds/user/mine_wall/mine_wall_kind.h"
 #include "game/items/kinds/user/crafting/recipe/necklace/necklace_kind.h"
-#include "game/items/kinds/user/crafting/recipe/potion/potion_kind.h"
+#include "game/items/kinds/user/crafting/recipe/book/potion/potion_kind.h"
 #include "game/items/kinds/user/prisoner/prisoner_kind.h"
 #include "game/items/kinds/user/crafting/recipe/ring_part/ring_part_kind.h"
 #include "game/items/kinds/user/seyan_portal/seyan_portal_kind.h"

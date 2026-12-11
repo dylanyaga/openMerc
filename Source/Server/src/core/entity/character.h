@@ -107,6 +107,11 @@ class Character : public Handle<Character, CharId, struct character> {
     {
         return has(CF_USURP);
     }
+    /* someone plays it: a player, or an NPC a god usurps (Played, played.h) */
+    bool is_played() const
+    {
+        return has(CF_PLAYER | CF_USURP);
+    }
     bool is_qm() const
     {
         return has(CF_IMP | CF_USURP);

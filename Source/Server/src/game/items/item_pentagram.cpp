@@ -145,7 +145,7 @@ void solved_pentagram(Character cn, int in)
     chlog(cn.nr(), "Solved pentagram quest");
 
     for (Character co : Character::all()) {
-        if (!co.has(CF_PLAYER | CF_USURP)) {
+        if (!co.is_played()) {
             continue;
         }
 

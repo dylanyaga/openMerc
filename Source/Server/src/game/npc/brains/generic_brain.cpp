@@ -321,7 +321,7 @@ int GenericBrain::on_give(Npc npc, Character giver, int in, int money) const
 {
     int nr, ar;
 
-    if (giver.has(CF_PLAYER | CF_USURP)) {
+    if (giver.is_played()) {
         npc.set_data(NPD_NOSLEEP, minutes(1));
     } else if (!npc.group_active()) {
         return 0;
@@ -431,7 +431,7 @@ int GenericBrain::on_see(Npc npc, Character other) const
     int n, idx, indoor1, indoor2;
     int x1, x2, y1, y2, dist, ret, cnt;
 
-    if (other.has(CF_PLAYER | CF_USURP)) {
+    if (other.is_played()) {
         npc.set_data(NPD_NOSLEEP, minutes(1));
     } else if (!npc.group_active()) {
         return 0;

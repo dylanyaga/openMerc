@@ -20,7 +20,7 @@ class Played : public Character {
 
     static bool fits(Character c)
     {
-        return c.sane() && c.has(CF_PLAYER | CF_USURP);
+        return c.sane() && c.is_played();
     }
     static Played from(Character c)
     {

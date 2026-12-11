@@ -17,7 +17,7 @@ namespace {
    npc_driver), only for an NPC. */
 void idle_follow(Character c)
 {
-    if (c.has(CF_PLAYER | CF_USURP)) {
+    if (c.is_played()) {
         return;
     }
     unsigned long long prof = game().profiler.start();

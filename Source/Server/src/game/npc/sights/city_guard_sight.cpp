@@ -35,7 +35,7 @@ int CityGuardSight::see(Npc npc, Character other) const
 
             // shout for players too
             for (Character co : Character::all()) {
-                if (co.has(CF_PLAYER | CF_USURP) && co->used == USE_ACTIVE && !co.has(CF_NOSHOUT)) {
+                if (co.is_played() && co->used == USE_ACTIVE && !co.has(CF_NOSHOUT)) {
                     if (flag) {
                         co.log(3, "Cityguard: \"The monsters are approaching the city! Alert!\"\n");
                     } else {

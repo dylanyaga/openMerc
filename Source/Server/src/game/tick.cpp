@@ -198,7 +198,7 @@ void Character::check_expiry() const
 int Character::group_active() const
 {
     Character cn = *this;
-    if (cn.has(CF_PLAYER | CF_USURP | CF_NOSLEEP) && cn->used == USE_ACTIVE) {
+    if ((cn.is_played() || cn.has(CF_NOSLEEP)) && cn->used == USE_ACTIVE) {
         return 1;
     }
 
@@ -375,7 +375,7 @@ void Game::tick_characters(int hour)
             }
             co->current_online_time++;
             co->total_online_time++;
-            if (co.has(CF_PLAYER | CF_USURP)) {
+            if (co.is_played()) {
                 globals()->total_online_time++;
                 globals()->online_per_hour[hour]++;
                 if (co.is_player() && co->data[CHD_SAYCOUNT] > 0) {

@@ -317,7 +317,7 @@ int Pathfinder::find(Character c, int x1, int y1, int flag, int x2, int y2)
     } else {
         mapblock_ = MF_MOVEBLOCK;
     }
-    if (!c.has(CF_PLAYER | CF_USURP)) {
+    if (!c.is_played()) {
         mapblock_ |= MF_DEATHTRAP;
     }
 
@@ -332,7 +332,7 @@ int Pathfinder::find(Character c, int x1, int y1, int flag, int x2, int y2)
         return -1;
     }
 
-    if (c->attack_cn || (!c.has(CF_PLAYER | CF_USURP) && c->data[NPD_INVISATTACK])) {
+    if (c->attack_cn || (!c.is_played() && c->data[NPD_INVISATTACK])) {
         maxstep_ = max(abs(c->x - x1), abs(c->y - y1)) * 4 + 50;
     } else {
         maxstep_ = max(abs(c->x - x1), abs(c->y - y1)) * 8 + 100;

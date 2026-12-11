@@ -125,7 +125,7 @@ void Character::notify(int type, int dat1, int dat2, int dat3, int dat4) const
         return; // stunned players don't get messages...
     }
     // players have no brain; a dead NPC's corpse (on its tile during the death mist) reacts to nothing
-    if (!(rec().flags & (CF_PLAYER | CF_USURP | CF_BODY))) {
+    if (!is_played() && !is_body()) {
         if (Npc npc = as_npc(); npc && npc_brain(npc).msg(npc, type, dat1, dat2, dat3, dat4)) {
             return;
         }
@@ -158,7 +158,7 @@ void Npc::call_for_help() const
         for (int n = 1; n < MAXCHARS; n++) {
             Character co(n);
             if (!(co == *this) && co->used == USE_ACTIVE && !co.has(CF_BODY)) {
-                if (co.has(CF_PLAYER | CF_USURP)) {
+                if (co.is_played()) {
                     continue;
                 }
                 if (co.data(NPD_HELPCODE) != data(NPD_SHOUTCODE)) {
@@ -197,7 +197,7 @@ void Npc::call_for_help() const
         for (int n = 1; n < MAXCHARS; n++) {
             Character co(n);
             if (!(co == *this) && co->used == USE_ACTIVE && !co.has(CF_BODY)) {
-                if (co.has(CF_PLAYER | CF_USURP)) {
+                if (co.is_played()) {
                     continue;
                 }
                 if (co.data(NPD_HELPCODE) != data(NPD_SHOUTCODE)) {
@@ -292,7 +292,7 @@ void Map::area_say(Character speaker, int xs, int ys, const char *msg) const
         if (!cc.sane()) {
             continue;
         }
-        if (cc.has(CF_PLAYER | CF_USURP)) // listener is a player
+        if (cc.is_played()) // listener is a player
         {
             if (hard_ignored(speaker, cc)) {
                 continue;

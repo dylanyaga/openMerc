@@ -86,7 +86,7 @@ void Character::shout(char *text) const
     }
 
     for (Character co : Character::all()) {
-        if ((co.has(CF_PLAYER | CF_USURP) || co->temp == CT_LGUARD) && co->used == USE_ACTIVE &&
+        if ((co.is_played() || co->temp == CT_LGUARD) && co->used == USE_ACTIVE &&
             ((!co.has(CF_NOSHOUT) && !cn.ignored_by(co, 0)) || cn.is_god())) {
             co.log(3, "%s", buf);
         }

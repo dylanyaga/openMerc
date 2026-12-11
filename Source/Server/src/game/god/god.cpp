@@ -214,11 +214,11 @@ void god_erase(Character cn, Character co, int erase_player)
         return;
     }
 
-    if (co.has(CF_PLAYER | CF_USURP) && !erase_player) {
+    if (co.is_played() && !erase_player) {
         cn.log(0, "%-.20s is a player or QM; use #PERASE if you insist.\n", co->name);
         return;
     }
-    if (erase_player && !co.has(CF_PLAYER | CF_USURP)) {
+    if (erase_player && !co.is_played()) {
         cn.log(0, "%-.20s is not a player; use #ERASE for NPCs.\n", co->name);
         return;
     }
@@ -690,7 +690,7 @@ void god_reset_description(Character cn, Character co)
 
     if (!target_ok(cn, co)) {
         return;
-    } else if (!co.is_player() && !co.is_usurp()) {
+    } else if (!co.is_played()) {
         cn.log(0, "Character %d is not a player.\n", co.nr());
         return;
     }

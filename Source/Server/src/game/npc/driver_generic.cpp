@@ -242,7 +242,7 @@ void Character::follow_orders() const
     int cn = nr();
     unsigned long long prof;
 
-    if (!Character(cn).has(CF_PLAYER | CF_USURP)) {
+    if (!Character(cn).is_played()) {
         prof = game().profiler.start();
         if (Npc npc = Character(cn).as_npc()) { /* bodies don't act: always one */
             npc_brain(npc).high(npc);
@@ -263,7 +263,7 @@ void Character::follow_orders() const
         return;
     }
 
-    if (Character(cn).has(CF_PLAYER | CF_USURP) && !Character(cn)->attack_cn) {
+    if (Character(cn).is_played() && !Character(cn)->attack_cn) {
         prof = game().profiler.start();
         player_driver_med(*this);
         game().profiler.stop(40, prof);

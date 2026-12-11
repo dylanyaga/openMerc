@@ -38,7 +38,7 @@ Character Character::find(const char *name)
             bestmatch = ch.nr();
             break;
         }
-        if (ch.has(CF_PLAYER | CF_USURP)) {
+        if (ch.is_played()) {
             if (ch->x != 0) // active plr
             {
                 if (quality < 3) {

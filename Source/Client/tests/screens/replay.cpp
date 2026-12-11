@@ -66,6 +66,7 @@
 #include "gfx/render.h"
 #include "platform/platform.h"
 #include "game/layout.h"
+#include "app/client_root.h"
 
 extern char path[];
 extern int tile_x, tile_y;
@@ -685,7 +686,7 @@ int game_main(char *cmdline)
     snprintf(path, 256, "%s/", game);
 
     plat_window_create();
-    load_options();
+    client().settings.load();
     init_engine();
     if (render_init(MODEX, MODEY)) {
         fprintf(stderr, "replay: render_init failed\n");

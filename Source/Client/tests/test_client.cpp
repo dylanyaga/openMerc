@@ -25,17 +25,10 @@
 #include "app/cmdline.h"
 #include "app/app.h"
 #include "core/common.h"
+#include "app/client_root.h"
 
 /* the client's globals options.cpp reads and writes */
-char history[20][128];
-int hist_len[20];
-char words[2048][40];
-int domusic, dosound;
-int do_alpha = 2, do_shadow = 1;
-int ui_classic; /* game/layout.cpp */
-extern struct key okey;
 extern int race, sex, login_race;
-extern struct pdata pdata;
 void load_char(char *name);
 void save_char(char *name);
 
@@ -145,38 +138,38 @@ TEST_CASE("merc.dat: defaults when there is none")
 {
     InTempDir t;
 
-    memset(&okey, 0x55, sizeof(okey));
-    do_alpha = 9;
-    load_options();
-    CHECK(std::string(okey.name) == "New Account");
-    CHECK(okey.usnr == 0);
-    CHECK(v(pdata.show_names) == 1);
-    CHECK(v(pdata.xbutton[0].skill_nr) == -1);
-    CHECK(std::string(pdata.xbutton[11].name) == "-");
-    CHECK(do_alpha == 2);
-    CHECK(do_shadow == 1);
-    CHECK(dosound == 1);
-    CHECK(ui_classic == 0);
+    memset(&client().settings.okey, 0x55, sizeof(client().settings.okey));
+    client().settings.do_alpha = 9;
+    client().settings.load();
+    CHECK(std::string(client().settings.okey.name) == "New Account");
+    CHECK(client().settings.okey.usnr == 0);
+    CHECK(v(client().settings.pdata.show_names) == 1);
+    CHECK(v(client().settings.pdata.xbutton[0].skill_nr) == -1);
+    CHECK(std::string(client().settings.pdata.xbutton[11].name) == "-");
+    CHECK(client().settings.do_alpha == 2);
+    CHECK(client().settings.do_shadow == 1);
+    CHECK(client().settings.dosound == 1);
+    CHECK(client().settings.ui_classic == 0);
 }
 
 TEST_CASE("merc.dat: the Borland layout, and a save/load round trip")
 {
     InTempDir t;
 
-    load_options();
-    strcpy(okey.name, "Jokester");
-    okey.usnr = 2515;
-    okey.pass1 = 0x11223344;
-    okey.pass2 = 0x55667788;
-    okey.race = 3;
-    strcpy(pdata.cname, "Jokester");
-    pdata.show_proz = 1;
-    strcpy(history[3], "/who");
-    hist_len[3] = 4;
-    domusic = 1;
-    do_shadow = 0;
-    ui_classic = 1;
-    save_options();
+    client().settings.load();
+    strcpy(client().settings.okey.name, "Jokester");
+    client().settings.okey.usnr = 2515;
+    client().settings.okey.pass1 = 0x11223344;
+    client().settings.okey.pass2 = 0x55667788;
+    client().settings.okey.race = 3;
+    strcpy(client().settings.pdata.cname, "Jokester");
+    client().settings.pdata.show_proz = 1;
+    strcpy(client().settings.history[3], "/who");
+    client().settings.hist_len[3] = 4;
+    client().settings.domusic = 1;
+    client().settings.do_shadow = 0;
+    client().settings.ui_classic = 1;
+    client().settings.save();
 
     std::string f = slurp("merc.dat");
     REQUIRE(f.size() == 85113);
@@ -186,54 +179,54 @@ TEST_CASE("merc.dat: the Borland layout, and a save/load round trip")
     CHECK(get_u32(f.data() + 85049) == 0x11223344);      /* okey.pass1 */
     CHECK(memcmp(f.data() + 85057, "Jokester", 8) == 0); /* okey.name */
 
-    memset(&okey, 0, sizeof(okey));
-    memset(&pdata, 0, sizeof(pdata));
-    memset(history, 0, sizeof(history));
-    domusic = 0;
-    do_shadow = 1;
-    ui_classic = 0;
-    load_options();
-    CHECK(okey.usnr == 2515);
-    CHECK(okey.pass2 == 0x55667788u);
-    CHECK(okey.race == 3);
-    CHECK(std::string(pdata.cname) == "Jokester");
-    CHECK(std::string(history[3]) == "/who");
-    CHECK(domusic == 1);
-    CHECK(do_shadow == 0);
-    CHECK(ui_classic == 1);
+    memset(&client().settings.okey, 0, sizeof(client().settings.okey));
+    memset(&client().settings.pdata, 0, sizeof(client().settings.pdata));
+    memset(client().settings.history, 0, sizeof(client().settings.history));
+    client().settings.domusic = 0;
+    client().settings.do_shadow = 1;
+    client().settings.ui_classic = 0;
+    client().settings.load();
+    CHECK(client().settings.okey.usnr == 2515);
+    CHECK(client().settings.okey.pass2 == 0x55667788u);
+    CHECK(client().settings.okey.race == 3);
+    CHECK(std::string(client().settings.pdata.cname) == "Jokester");
+    CHECK(std::string(client().settings.history[3]) == "/who");
+    CHECK(client().settings.domusic == 1);
+    CHECK(client().settings.do_shadow == 0);
+    CHECK(client().settings.ui_classic == 1);
 }
 
 TEST_CASE("merc.dat: a file from before the layout choice gets the modern layout")
 {
     InTempDir t;
 
-    load_options();
-    okey.usnr = 78;
-    do_shadow = 0;
-    ui_classic = 1;
-    save_options();
+    client().settings.load();
+    client().settings.okey.usnr = 78;
+    client().settings.do_shadow = 0;
+    client().settings.ui_classic = 1;
+    client().settings.save();
     fs::resize_file("merc.dat", 85109); /* before ui_classic */
-    okey.usnr = 0;
-    do_shadow = 1;
-    load_options();
-    CHECK(okey.usnr == 78);
-    CHECK(do_shadow == 0);
-    CHECK(ui_classic == 0);
+    client().settings.okey.usnr = 0;
+    client().settings.do_shadow = 1;
+    client().settings.load();
+    CHECK(client().settings.okey.usnr == 78);
+    CHECK(client().settings.do_shadow == 0);
+    CHECK(client().settings.ui_classic == 0);
 }
 
 TEST_CASE("merc.dat: an older file without the last two options keeps the rest")
 {
     InTempDir t;
 
-    load_options();
-    okey.usnr = 77;
-    save_options();
+    client().settings.load();
+    client().settings.okey.usnr = 77;
+    client().settings.save();
     fs::resize_file("merc.dat", 85101); /* before do_alpha / do_shadow */
-    okey.usnr = 0;
-    do_alpha = 0;
-    load_options();
-    CHECK(okey.usnr == 77);
-    CHECK(do_alpha == 2); /* default for the missing part */
+    client().settings.okey.usnr = 0;
+    client().settings.do_alpha = 0;
+    client().settings.load();
+    CHECK(client().settings.okey.usnr == 77);
+    CHECK(client().settings.do_alpha == 2); /* default for the missing part */
 }
 
 TEST_CASE(".moa: save and load an account")
@@ -241,28 +234,28 @@ TEST_CASE(".moa: save and load an account")
     InTempDir t;
     char name[] = "acct.moa";
 
-    load_options();
-    okey.usnr = 42;
-    strcpy(okey.name, "Saved");
-    strcpy(pdata.desc, "a description");
+    client().settings.load();
+    client().settings.okey.usnr = 42;
+    strcpy(client().settings.okey.name, "Saved");
+    strcpy(client().settings.pdata.desc, "a description");
     messages = 0;
     save_char(name);
     CHECK(messages == 1);
     CHECK(fs::file_size(name) == sizeof(struct key) + sizeof(struct pdata));
 
-    memset(&okey, 0, sizeof(okey));
-    memset(&pdata, 0, sizeof(pdata));
+    memset(&client().settings.okey, 0, sizeof(client().settings.okey));
+    memset(&client().settings.pdata, 0, sizeof(client().settings.pdata));
     confirm_answer = 1;
     load_char(name);
-    CHECK(okey.usnr == 42);
-    CHECK(std::string(okey.name) == "Saved");
-    CHECK(std::string(pdata.desc) == "a description");
-    CHECK(pdata.changed == 1);
+    CHECK(client().settings.okey.usnr == 42);
+    CHECK(std::string(client().settings.okey.name) == "Saved");
+    CHECK(std::string(client().settings.pdata.desc) == "a description");
+    CHECK(client().settings.pdata.changed == 1);
 
     confirm_answer = 0; /* "Are you sure?" -> no */
-    okey.usnr = 1;
+    client().settings.okey.usnr = 1;
     load_char(name);
-    CHECK(okey.usnr == 1);
+    CHECK(client().settings.okey.usnr == 1);
     confirm_answer = 1;
 
     char missing[] = "nosuch.moa";
@@ -277,16 +270,16 @@ TEST_CASE(".moa: a key-only or oversized file resets the character settings")
     InTempDir t;
     char name[] = "odd.moa";
 
-    load_options();
-    okey.usnr = 9;
+    client().settings.load();
+    client().settings.okey.usnr = 9;
     save_char(name);
     fs::resize_file(name, sizeof(struct key) + sizeof(struct pdata) + 10);
-    strcpy(pdata.cname, "Old");
+    strcpy(client().settings.pdata.cname, "Old");
     load_char(name);
-    CHECK(okey.usnr == 9);
-    CHECK(pdata.cname[0] == 0);
-    CHECK(v(pdata.show_names) == 1);
-    CHECK(v(pdata.xbutton[5].skill_nr) == -1);
+    CHECK(client().settings.okey.usnr == 9);
+    CHECK(client().settings.pdata.cname[0] == 0);
+    CHECK(v(client().settings.pdata.show_names) == 1);
+    CHECK(v(client().settings.pdata.xbutton[5].skill_nr) == -1);
 }
 
 TEST_CASE("setup screen: when the Name field is final")
@@ -341,12 +334,12 @@ TEST_CASE("setup screen: the race and gender shown for each server template")
         int r = -1, s = -1;
 
         INFO("template ", c.temp);
-        okey.race = c.temp;
+        client().settings.okey.race = c.temp;
         translate_okey2race(&r, &s);
         CHECK(r == c.race);
         CHECK(s == c.sex);
     }
-    okey.race = 0;
+    client().settings.okey.race = 0;
 }
 
 TEST_CASE("setup screen: the character sprite next to the race")

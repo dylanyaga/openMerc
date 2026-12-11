@@ -12,28 +12,14 @@
 #include "gfx/render.h"
 #include "core/common.h"
 #include "core/client.h"
+#include "app/client_root.h"
 
-extern char history[20][128];
-extern int hist_len[20];
-extern char words[2048][40];
 extern char passwd[15];
 
 extern int quit;
 
-extern int do_alpha;
-extern int do_shadow;
-extern int ui_classic; /* game/layout.h */
-
 extern int so_status;
 
-struct key okey;
-struct pdata pdata = {"", "", "", 0};
-
-//--------------
-// option flags
-//--------------
-
-extern int domusic, dosound, smode;
 int race = 0, sex = 0;
 
 const char *new_msg1 = {
@@ -64,7 +50,7 @@ int name_is_final(const char *typed, const char *account, unsigned int usnr)
 }
 
 /* the setup screen's race (1..8, 0 = none of them) and gender (1 = male,
-   2 = female) of the character whose server template is okey.race (the
+   2 = female) of the character whose server template is client().settings.okey.race (the
    server sends it at every login). The template numbers are the server's
    (tchar.dat): 2/76 Mercenary, 3/77 Templar, 4/78 Harakim, 13/79 Seyan'Du,
    543/548 God, 544/549 Arch-Templar, 545/550 Arch-Harakim, 546/551
@@ -82,9 +68,9 @@ void translate_okey2race(int *race_ptr, int *sex_ptr)
     unsigned int n;
 
     for (n = 0; n < sizeof(classes) / sizeof(classes[0]); n++) {
-        if (okey.race == classes[n].male || okey.race == classes[n].female) {
+        if (client().settings.okey.race == classes[n].male || client().settings.okey.race == classes[n].female) {
             *race_ptr = classes[n].race;
-            *sex_ptr = okey.race == classes[n].male ? 1 : 2;
+            *sex_ptr = client().settings.okey.race == classes[n].male ? 1 : 2;
             return;
         }
     }
@@ -92,167 +78,45 @@ void translate_okey2race(int *race_ptr, int *sex_ptr)
     *sex_ptr = 1;
 }
 
-void load_options(void)
-{
-    int n, handle, flag = 0;
-
-    handle = open("merc.dat", O_RDONLY | O_BINARY);
-    if (handle != -1) {
-        if (read(handle, history, sizeof(history)) != sizeof(history)) {
-            flag = 1;
-        }
-        if (read(handle, hist_len, sizeof(hist_len)) != sizeof(hist_len)) {
-            flag = 1;
-        }
-        if (read(handle, words, sizeof(words)) != sizeof(words)) {
-            flag = 1;
-        }
-        if (read(handle, &domusic, sizeof(domusic)) != sizeof(domusic)) {
-            flag = 1;
-        }
-        if (read(handle, &dosound, sizeof(dosound)) != sizeof(dosound)) {
-            flag = 1;
-        }
-        if (read(handle, &pdata, sizeof(pdata)) != sizeof(pdata)) {
-            flag = 1;
-        }
-        if (read(handle, &okey, sizeof(okey)) != sizeof(okey)) {
-            flag = 1;
-        }
-        if (read(handle, &do_alpha, sizeof(do_alpha)) != sizeof(do_alpha)) {
-            do_alpha = 2;
-        }
-        if (read(handle, &do_shadow, sizeof(do_shadow)) != sizeof(do_shadow)) {
-            do_shadow = 1;
-        }
-        /* added 2026: older files end before it (the modern layout then) */
-        if (read(handle, &ui_classic, sizeof(ui_classic)) != sizeof(ui_classic)) {
-            ui_classic = 0;
-        }
-        close(handle);
-    } else {
-        flag = 1;
-    }
-
-    if (flag) {
-        /* flag=1; */
-        memset(history, 0, sizeof(history));
-        memset(hist_len, 0, sizeof(hist_len));
-        memset(words, 0, sizeof(words));
-        domusic = 0;
-        dosound = 1;
-        do_alpha = 2;
-        do_shadow = 1;
-        ui_classic = 0;
-        memset(&pdata, 0, sizeof(pdata));
-        pdata.show_names = 1;
-        for (n = 0; n < 12; n++) {
-            pdata.xbutton[n].skill_nr = -1;
-            strcpy(pdata.xbutton[n].name, "-");
-        }
-        memset(&okey, 0, sizeof(okey));
-        strcpy(okey.name, "New Account");
-    }
-}
-
-/* merc.dat holds the login key: write a new copy beside it and put it in place
-   only when every byte was written, so a full disk never loses the old one */
-void save_options(void)
-{
-    int handle, ok;
-
-    handle = open("merc.dat.new", O_WRONLY | O_BINARY | O_CREAT | O_TRUNC, 0666);
-    if (handle == -1) {
-        return;
-    }
-    ok = write_all(handle, history, sizeof(history)) && write_all(handle, hist_len, sizeof(hist_len)) &&
-         write_all(handle, words, sizeof(words)) && write_all(handle, &domusic, sizeof(domusic)) &&
-         write_all(handle, &dosound, sizeof(dosound)) && write_all(handle, &pdata, sizeof(pdata)) &&
-         write_all(handle, &okey, sizeof(okey)) && write_all(handle, &do_alpha, sizeof(do_alpha)) &&
-         write_all(handle, &do_shadow, sizeof(do_shadow)) && write_all(handle, &ui_classic, sizeof(ui_classic));
-    if (close(handle) != 0) {
-        ok = 0;
-    }
-    if (!ok) {
-        remove("merc.dat.new");
-        return;
-    }
-#ifdef _WIN32
-    remove("merc.dat"); /* MSVCRT rename() does not replace a file */
-#endif
-    rename("merc.dat.new", "merc.dat");
-}
-
 void load_char(char *name)
 {
-    int handle, n, flag = 0;
     char buf[256];
-    struct key k;
 
     if (!setup_confirm("Are you sure?", load_msg)) {
         return;
     }
-
-    handle = open(name, O_RDONLY | O_BINARY);
-    if (handle == -1) {
+    switch (client().settings.load_account(name)) {
+    case Settings::Moa::cant_open:
         sprintf(buf, "Could not open file \"%s\".", name);
         setup_message("Error", buf, 1);
-        return;
-    }
-
-    if (lseek(handle, 0, SEEK_END) > (long)(sizeof(struct pdata) + sizeof(struct key))) {
-        flag = 1;
-    }
-    lseek(handle, 0, SEEK_SET);
-
-    if (!read_all(handle, &k, sizeof(k))) {
-        close(handle);
+        break;
+    case Settings::Moa::too_short:
         sprintf(buf, "\"%s\" is not a character file (too short).", name);
         setup_message("Error", buf, 1);
-        return;
+        break;
+    default:
+        break;
     }
-    okey = k;
-    if (read(handle, &pdata, sizeof(struct pdata)) != sizeof(struct pdata) || flag) {
-        pdata.hide = 0;
-        pdata.show_names = 1;
-        pdata.show_proz = 1;
-        pdata.cname[0] = 0;
-        pdata.ref[0] = 0;
-        pdata.desc[0] = 0;
-        pdata.changed = 0;
-
-        for (n = 0; n < 12; n++) {
-            pdata.xbutton[n].skill_nr = -1;
-            strcpy(pdata.xbutton[n].name, "-");
-        }
-    }
-
-    close(handle);
-
-    pdata.changed = 1;
 }
 
 void save_char(char *name)
 {
-    int handle, ok;
     char buf[256];
 
-    handle = open(name, O_WRONLY | O_BINARY | O_CREAT | O_TRUNC, 0600);
-    if (handle == -1) {
+    switch (client().settings.save_account(name)) {
+    case Settings::Moa::cant_open:
         sprintf(buf, "Could not open file \"%s\".", name);
         setup_message("Error", buf, 1);
-        return;
-    }
-
-    ok = write_all(handle, &okey, sizeof(struct key)) && write_all(handle, &pdata, sizeof(struct pdata));
-    if (close(handle) != 0 || !ok) {
+        break;
+    case Settings::Moa::cant_write:
         sprintf(buf, "Could not write \"%s\" (disk full?).", name);
         setup_message("Error", buf, 1);
-        return;
+        break;
+    default:
+        sprintf(buf, "Saved as \"%s\".", name);
+        setup_message("Done", buf, 0);
+        break;
     }
-
-    sprintf(buf, "Saved as \"%s\".", name);
-    setup_message("Done", buf, 0);
 }
 
 void so_connect(void *unused);
@@ -307,7 +171,7 @@ int race_sprite(int r, int s)
 int login_race = 0;
 
 /* Start pressed on the setup screen (account fields already read into
-   pdata/passwd): pick race/gender, save, and connect in the background.
+   client().settings.pdata/passwd): pick race/gender, save, and connect in the background.
    race and sex stay the screen's choice: the screen is still shown while
    connecting, and Start may be pressed again after a failed connection */
 void setup_start(void)
@@ -324,12 +188,12 @@ void setup_start(void)
     }
     login_race = race_template(r, s);
 
-    save_options();
+    client().settings.save();
     plat_thread_start(so_connect, NULL, 16384);
 }
 
 void options(void)
 {
     setup_screen_run();
-    save_options();
+    client().settings.save();
 }

@@ -1,12 +1,12 @@
 # tests/ratchet.sh --update: per file, the variables left to move into objects (only goes down)
-src/app/main.cpp global 19
+src/app/main.cpp global 14
 src/app/main.cpp static 1
-src/app/options.cpp global 7
+src/app/options.cpp global 5
 src/app/setup_screen.cpp static 15
 src/game/engine.cpp global 40
 src/game/engine.cpp static 8
 src/game/input.cpp global 8
-src/game/layout.cpp global 17
+src/game/layout.cpp global 16
 src/game/layout.cpp static 5
 src/game/panels.cpp static 2
 src/game/purse.cpp static 5
@@ -18,5 +18,4 @@ src/net/protocol.cpp global 11
 src/net/protocol.cpp static 17
 src/platform/net_posix.cpp static 2
 src/platform/platform_sdl.cpp static 19
-src/platform/sound_sdl.cpp global 2
 src/platform/sound_sdl.cpp static 7

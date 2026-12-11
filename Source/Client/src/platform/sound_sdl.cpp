@@ -2,7 +2,7 @@
  * Sound effects through SDL3 audio (see sound.h).
  *
  * Same model as the original DirectSound code (v2-legacy tag): channel 0 is
- * reserved for background music (only when domusic is set, which the
+ * reserved for background music (only when client().settings.domusic is set, which the
  * original never did), channels 1..9 play effects; a new effect takes the
  * first free channel or is dropped. Each channel is an SDL audio stream
  * bound to one playback device, which SDL mixes.
@@ -22,9 +22,7 @@
 #include "platform/sound.h"
 #include "core/common.h"
 #include "core/client.h"
-
-int domusic = 0;
-int dosound = 1;
+#include "app/client_root.h"
 
 #define NCHAN  10
 #define NCACHE 64
@@ -128,7 +126,7 @@ static void SDLCALL music_more(void *userdata, SDL_AudioStream *stream, int addi
     (void)stream;
     (void)additional;
     (void)total;
-    if (!domusic || SDL_GetAudioStreamQueued(chan[0]) > 0) {
+    if (!client().settings.domusic || SDL_GetAudioStreamQueued(chan[0]) > 0) {
         return;
     }
     s = load(songs[song]);
@@ -143,12 +141,12 @@ int init_sound(void)
     SDL_AudioSpec spec;
     int n;
 
-    if (!dosound && !domusic) {
+    if (!client().settings.dosound && !client().settings.domusic) {
         return -1;
     }
 
     if (!SDL_InitSubSystem(SDL_INIT_AUDIO)) {
-        dosound = domusic = 0;
+        client().settings.dosound = client().settings.domusic = 0;
         return -1;
     }
 
@@ -158,7 +156,7 @@ int init_sound(void)
     spec.freq = 22050;
     dev = SDL_OpenAudioDevice(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec);
     if (!dev) {
-        dosound = domusic = 0;
+        client().settings.dosound = client().settings.domusic = 0;
         return -1;
     }
     dev_spec = spec;
@@ -166,7 +164,7 @@ int init_sound(void)
     for (n = 0; n < NCHAN; n++) {
         chan[n] = SDL_CreateAudioStream(&dev_spec, NULL);
         if (!chan[n] || !SDL_BindAudioStream(dev, chan[n])) {
-            dosound = domusic = 0;
+            client().settings.dosound = client().settings.domusic = 0;
             return -1;
         }
     }
@@ -178,7 +176,7 @@ int play_sound(const char *file, int vol, int pan)
 {
     int n, s;
 
-    if (!dosound || !dev) {
+    if (!client().settings.dosound || !dev) {
         return 0;
     }
 

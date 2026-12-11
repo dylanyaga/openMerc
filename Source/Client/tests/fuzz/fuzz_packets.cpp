@@ -28,6 +28,7 @@
 #include "gfx/render.h"
 #include "Common/packet.h"
 #include "platform/platform.h"
+#include "app/client_root.h"
 
 extern char path[];
 extern int do_exit, init_done;
@@ -125,7 +126,7 @@ extern "C" int LLVMFuzzerInitialize(int *argc, char ***argv)
     snprintf(path, 256, "%s/", game ? game : MERC_CLIENT_DIR "/build/linux");
 
     plat_window_create();
-    load_options();
+    client().settings.load();
     init_engine();
     if (render_init(MODEX, MODEY)) {
         fprintf(stderr, "fuzz_packets: render_init failed\n");

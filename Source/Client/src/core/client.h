@@ -1,3 +1,6 @@
+#ifndef OPENMERC_CORE_CLIENT_H
+#define OPENMERC_CORE_CLIENT_H
+
 #include "Common/sizes.h"
 #include "Common/skill_table.h"
 #include "platform/sound.h" /* play_sound */
@@ -47,8 +50,6 @@ struct pdata {
     struct xbutton xbutton[12];
 } __attribute__((packed)); // Borland built with byte packing: merc.dat stores this raw
 
-extern struct pdata pdata;
-
 extern struct cplayer pl;
 extern struct cmap *map;
 
@@ -64,8 +65,6 @@ int skill_needed(int n, int v);
 void xlog(char font, const char *format, ...) __attribute__((format(printf, 2, 3)));
 void reset_block(void);
 
-void save_options(void);
-void load_options(void);
 void options(void);
 
 void xsend(unsigned char *buf);
@@ -159,3 +158,5 @@ void cmd1(int cmd, int x);
 void init_xalloc(void);
 void tlog(char *text, char font);
 void do_msg(void);
+
+#endif

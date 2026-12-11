@@ -106,7 +106,7 @@ CFLAGS   = -O2 -g $(LEGACY) -Wall -Wformat=2 -Wwrite-strings -Wno-unknown-pragma
 # the sources are in src/<folder>/ (README: Source layout); includes are
 # written from src/ ("gfx/render.h"). In link order.
 SRCS     = src/app/main.cpp src/app/options.cpp src/gfx/render.cpp src/game/engine.cpp src/game/input.cpp src/game/layout.cpp src/game/purse.cpp \
-           src/game/panels.cpp src/net/protocol.cpp src/gfx/sprite_files.cpp src/app/setup_screen.cpp src/app/cmdline.cpp src/app/roots.cpp $(PLAT_SRCS)
+           src/game/panels.cpp src/net/protocol.cpp src/gfx/sprite_files.cpp src/app/setup_screen.cpp src/app/cmdline.cpp src/app/roots.cpp src/app/settings.cpp $(PLAT_SRCS)
 
 .DEFAULT_GOAL := all
 
@@ -357,6 +357,10 @@ $(TEST_DIR)/roots.o: src/app/roots.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
 	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. $(EXTRA_CFLAGS) -o $@ -c src/app/roots.cpp
 
+$(TEST_DIR)/settings.o: src/app/settings.cpp $(HEADERS)
+	@mkdir -p $(TEST_DIR)
+	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. $(EXTRA_CFLAGS) -o $@ -c src/app/settings.cpp
+
 # ---------------------------------------------------------------- screen replay
 # make check-screens: plays a recorded server session (tests/screens/) through
 # the Linux client and compares a hash of every drawn frame with the
@@ -471,8 +475,8 @@ $(TEST_DIR)/protocol.o: src/net/protocol.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
 	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/net/protocol.cpp
 
-$(TEST_DIR)/run-tests: tests/test_client.cpp tests/test_protocol.cpp $(TEST_DIR)/options.o $(TEST_DIR)/cmdline.o $(TEST_DIR)/roots.o $(TEST_DIR)/protocol.o $(HEADERS)
+$(TEST_DIR)/run-tests: tests/test_client.cpp tests/test_protocol.cpp $(TEST_DIR)/options.o $(TEST_DIR)/cmdline.o $(TEST_DIR)/roots.o $(TEST_DIR)/settings.o $(TEST_DIR)/protocol.o $(HEADERS)
 	@mkdir -p $(TEST_DIR)
 	g++ -std=gnu++20 -O1 -g -Wall -Isrc -I.. -I../third_party/doctest $(EXTRA_CFLAGS) -o $@ tests/test_client.cpp tests/test_protocol.cpp \
-		$(TEST_DIR)/options.o $(TEST_DIR)/cmdline.o $(TEST_DIR)/roots.o $(TEST_DIR)/protocol.o -lz
+		$(TEST_DIR)/options.o $(TEST_DIR)/cmdline.o $(TEST_DIR)/roots.o $(TEST_DIR)/settings.o $(TEST_DIR)/protocol.o -lz
 

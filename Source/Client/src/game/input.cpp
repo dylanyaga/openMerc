@@ -9,6 +9,7 @@
 #include "game/layout.h"
 #include "game/purse.h"
 #include "game/panels.h"
+#include "app/client_root.h"
 
 extern int init_done;
 extern unsigned int inv_pos, skill_pos;
@@ -20,7 +21,6 @@ extern int xoff, yoff;
 extern int stat_raised[];
 extern int stat_points_used;
 extern int noshop;
-extern int do_alpha;
 
 void render_invalidate_alpha(void);
 
@@ -159,17 +159,17 @@ void button_command(int nr)
         cmd(CL_CMD_MODE, 0, 0);
         break;
     case 3:
-        pdata.show_proz = 1 - pdata.show_proz;
+        client().settings.pdata.show_proz = 1 - client().settings.pdata.show_proz;
         break;
     case 4:
-        do_alpha = 1 - do_alpha;
+        client().settings.do_alpha = 1 - client().settings.do_alpha;
         render_invalidate_alpha();
         break;
     case 5:
-        pdata.hide = 1 - pdata.hide;
+        client().settings.pdata.hide = 1 - client().settings.pdata.hide;
         break;
     case 6:
-        pdata.show_names = 1 - pdata.show_names;
+        client().settings.pdata.show_names = 1 - client().settings.pdata.show_names;
         break;
     case 7:
         break;
@@ -212,7 +212,7 @@ void button_command(int nr)
     case 25:
     case 26:
     case 27:
-        if ((sk = pdata.xbutton[nr - 16].skill_nr) != -1) {
+        if ((sk = client().settings.pdata.xbutton[nr - 16].skill_nr) != -1) {
             cmd3(CL_CMD_SKILL, sk, selected_char, 1); //pdata.xbutton[nr-16].skill_strength);
         } else {
             xlog(1, "This button is unassigned. Right click on a skill/spell, then right click on the button to assign "
@@ -282,19 +282,20 @@ void button_help(int nr)
     case 26:
     case 27:
         if (last_skill != -1) {
-            if (sorted_skill(last_skill).nr == pdata.xbutton[nr - 16].skill_nr) {
-                pdata.xbutton[nr - 16].skill_nr = -1;
-                strcpy(pdata.xbutton[nr - 16].name, "-");
+            if (sorted_skill(last_skill).nr == client().settings.pdata.xbutton[nr - 16].skill_nr) {
+                client().settings.pdata.xbutton[nr - 16].skill_nr = -1;
+                strcpy(client().settings.pdata.xbutton[nr - 16].name, "-");
                 xlog(1, "Shift-F%d, now unassigned.", nr - 15);
             } else {
-                pdata.xbutton[nr - 16].skill_nr = sorted_skill(last_skill).nr;
+                client().settings.pdata.xbutton[nr - 16].skill_nr = sorted_skill(last_skill).nr;
                 //                    pdata.xbutton[nr-16].skill_strength=1;
 
                 xlog(1, "Shift-F%d, now %s.", nr - 15, sorted_skill(last_skill).name);
                 /* the first 7 letters, zero-padded to the end (as strncpy did) */
-                memset(pdata.xbutton[nr - 16].name, 0, sizeof(pdata.xbutton[0].name));
-                memcpy(pdata.xbutton[nr - 16].name, sorted_skill(last_skill).name,
-                       min(strlen(sorted_skill(last_skill).name), sizeof(pdata.xbutton[0].name) - 1));
+                memset(client().settings.pdata.xbutton[nr - 16].name, 0,
+                       sizeof(client().settings.pdata.xbutton[0].name));
+                memcpy(client().settings.pdata.xbutton[nr - 16].name, sorted_skill(last_skill).name,
+                       min(strlen(sorted_skill(last_skill).name), sizeof(client().settings.pdata.xbutton[0].name) - 1));
             }
         } else {
             xlog(1, "Right click on a skill/spell first to assign it to a button.");

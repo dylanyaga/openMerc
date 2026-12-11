@@ -12,6 +12,7 @@
 #include "game/layout.h"
 #include "game/purse.h"
 #include "game/panels.h"
+#include "app/client_root.h"
 
 int init_done = 0;
 int frame = 0;
@@ -44,8 +45,6 @@ extern int chat_open;
 extern int logtimer;
 extern int RED, GREEN, BLUE;
 int tput = 0;
-
-extern int do_shadow;
 
 void do_msg(void);
 
@@ -370,13 +369,13 @@ void eng_display_win(int plr_sprite, int init)
         } else if (pl.mode == 0) {
             render_showbox(PX(UI_BUTTONS, 100), PY(UI_BUTTONS, 54), 45, 12, (unsigned short)(RED));
         }
-        if (pdata.show_proz) {
+        if (client().settings.pdata.show_proz) {
             render_showbox(PX(UI_BUTTONS, 149), PY(UI_BUTTONS, 54), 45, 12, (unsigned short)(RED));
         }
-        if (pdata.show_names) {
+        if (client().settings.pdata.show_names) {
             render_showbox(PX(UI_BUTTONS, 100), PY(UI_BUTTONS, 69), 45, 12, (unsigned short)(RED));
         }
-        if (pdata.hide) {
+        if (client().settings.pdata.hide) {
             render_showbox(PX(UI_BUTTONS, 52), PY(UI_BUTTONS, 69), 45, 12, (unsigned short)(RED));
         }
 
@@ -435,7 +434,7 @@ void eng_display_win(int plr_sprite, int init)
         // display buttons
         for (n = 0; n < 12; n++) {
             render_xputtext(PX(UI_BUTTONS, 6 + (n % 4) * 49), PY(UI_BUTTONS, 8 + (n / 4) * 15), 1, "%s",
-                            pdata.xbutton[n].name);
+                            client().settings.pdata.xbutton[n].name);
         }
 
         for (n = 0; n < MAXATTRIB; n++) {
@@ -787,16 +786,16 @@ const char *lookup(int nr, unsigned short id)
         return looks[nr].name;
     }
 
-    if (pdata.show_names && pdata.show_proz) {
+    if (client().settings.pdata.show_names && client().settings.pdata.show_proz) {
         if (looks[nr].proz) {
             sprintf(buf, "%s %d%%", looks[nr].name, looks[nr].proz);
             return buf;
         } else {
             return looks[nr].name;
         }
-    } else if (pdata.show_names) {
+    } else if (client().settings.pdata.show_names) {
         return looks[nr].name;
-    } else if (pdata.show_proz) {
+    } else if (client().settings.pdata.show_proz) {
         if (looks[nr].proz) {
             sprintf(buf, "%d%%", looks[nr].proz);
             return buf;
@@ -958,7 +957,7 @@ void eng_display(int init) // optimize me!!!!!
     }
 
     if (init) {
-        if (do_shadow) {
+        if (client().settings.do_shadow) {
             render_shadow_clear();
         }
         xoff = -map[(TILEX / 2) + (TILEY / 2) * MAPX].obj_xoff - 176; //-176;
@@ -1021,13 +1020,13 @@ void eng_display(int init) // optimize me!!!!!
                 }
 
                 // object
-                if (pdata.hide == 0 || (map[m].flags & ISITEM) || autohide(x, y)) {
+                if (client().settings.pdata.hide == 0 || (map[m].flags & ISITEM) || autohide(x, y)) {
                     int tmp2;
 
                     if (map[m].obj1 > 16335 && map[m].obj1 < 16422 && map[m].obj1 != 16357 && map[m].obj1 != 16365 &&
                         map[m].obj1 != 16373 && map[m].obj1 != 16381 && map[m].obj1 != 16357 && map[m].obj1 != 16389 &&
                         map[m].obj1 != 16397 && map[m].obj1 != 16405 && map[m].obj1 != 16413 && map[m].obj1 != 16421 &&
-                        !facing(x, y, pl.dir) && !autohide(x, y) && pdata.hide) // mine hack
+                        !facing(x, y, pl.dir) && !autohide(x, y) && client().settings.pdata.hide) // mine hack
 
                     {
                         if (map[m].obj1 < 16358) {
@@ -1094,7 +1093,7 @@ void eng_display(int init) // optimize me!!!!!
                     tmp |= 512;
                 }
 
-                if (do_shadow) {
+                if (client().settings.do_shadow) {
                     render_shadow(map[m].obj2, x * 32, y * 32, xoff + map[m].obj_xoff, yoff + map[m].obj_yoff + 4);
                 }
                 copysprite(map[m].obj2, map[m].light | tmp, x * 32, y * 32, xoff + map[m].obj_xoff,
@@ -1108,7 +1107,7 @@ void eng_display(int init) // optimize me!!!!!
                     copysprite(45, 0, x * 32, y * 32, xoff + map[m].obj_xoff, yoff + map[m].obj_yoff);
                 }
 
-                if ((pdata.show_names | pdata.show_proz) && map[m].ch_nr) {
+                if ((client().settings.pdata.show_names | client().settings.pdata.show_proz) && map[m].ch_nr) {
                     set_look_proz(map[m].ch_nr, map[m].ch_id, map[m].ch_proz);
                     render_gputtext(x * 32, y * 32, 1, lookup(map[m].ch_nr, map[m].ch_id), xoff + map[m].obj_xoff,
                                     yoff + map[m].obj_yoff);
@@ -2425,7 +2424,7 @@ void send_opt(void)
         buf[1] = 0;
         buf[2] = 0;
         for (n = 0; n < 13; n++) {
-            buf[n + 3] = pdata.cname[n];
+            buf[n + 3] = client().settings.pdata.cname[n];
         }
         xlog(1, "Transfering user data...");
         break;
@@ -2433,35 +2432,35 @@ void send_opt(void)
         buf[1] = 0;
         buf[2] = 13;
         for (n = 0; n < 13; n++) {
-            buf[n + 3] = pdata.cname[n + 13];
+            buf[n + 3] = client().settings.pdata.cname[n + 13];
         }
         break;
     case 2:
         buf[1] = 0;
         buf[2] = 26;
         for (n = 0; n < 13; n++) {
-            buf[n + 3] = pdata.cname[n + 26];
+            buf[n + 3] = client().settings.pdata.cname[n + 26];
         }
         break;
     case 3:
         buf[1] = 0;
         buf[2] = 39;
         for (n = 0; n < 13; n++) {
-            buf[n + 3] = pdata.cname[n + 39];
+            buf[n + 3] = client().settings.pdata.cname[n + 39];
         }
         break;
     case 4:
         buf[1] = 0;
         buf[2] = 52;
         for (n = 0; n < 13; n++) {
-            buf[n + 3] = pdata.cname[n + 52];
+            buf[n + 3] = client().settings.pdata.cname[n + 52];
         }
         break;
     case 5:
         buf[1] = 0;
         buf[2] = 65;
         for (n = 0; n < 13; n++) {
-            buf[n + 3] = pdata.cname[n + 65];
+            buf[n + 3] = client().settings.pdata.cname[n + 65];
         }
         break;
 
@@ -2469,42 +2468,42 @@ void send_opt(void)
         buf[1] = 1;
         buf[2] = 0;
         for (n = 0; n < 13; n++) {
-            buf[n + 3] = pdata.desc[n];
+            buf[n + 3] = client().settings.pdata.desc[n];
         }
         break;
     case 7:
         buf[1] = 1;
         buf[2] = 13;
         for (n = 0; n < 13; n++) {
-            buf[n + 3] = pdata.desc[n + 13];
+            buf[n + 3] = client().settings.pdata.desc[n + 13];
         }
         break;
     case 8:
         buf[1] = 1;
         buf[2] = 26;
         for (n = 0; n < 13; n++) {
-            buf[n + 3] = pdata.desc[n + 26];
+            buf[n + 3] = client().settings.pdata.desc[n + 26];
         }
         break;
     case 9:
         buf[1] = 1;
         buf[2] = 39;
         for (n = 0; n < 13; n++) {
-            buf[n + 3] = pdata.desc[n + 39];
+            buf[n + 3] = client().settings.pdata.desc[n + 39];
         }
         break;
     case 10:
         buf[1] = 1;
         buf[2] = 52;
         for (n = 0; n < 13; n++) {
-            buf[n + 3] = pdata.desc[n + 52];
+            buf[n + 3] = client().settings.pdata.desc[n + 52];
         }
         break;
     case 11:
         buf[1] = 1;
         buf[2] = 65;
         for (n = 0; n < 13; n++) {
-            buf[n + 3] = pdata.desc[n + 65];
+            buf[n + 3] = client().settings.pdata.desc[n + 65];
         }
         break;
 
@@ -2512,45 +2511,45 @@ void send_opt(void)
         buf[1] = 2;
         buf[2] = 0;
         for (n = 0; n < 13; n++) {
-            buf[n + 3] = pdata.desc[n + 78];
+            buf[n + 3] = client().settings.pdata.desc[n + 78];
         }
         break;
     case 13:
         buf[1] = 2;
         buf[2] = 13;
         for (n = 0; n < 13; n++) {
-            buf[n + 3] = pdata.desc[n + 91];
+            buf[n + 3] = client().settings.pdata.desc[n + 91];
         }
         break;
     case 14:
         buf[1] = 2;
         buf[2] = 26;
         for (n = 0; n < 13; n++) {
-            buf[n + 3] = pdata.desc[n + 104];
+            buf[n + 3] = client().settings.pdata.desc[n + 104];
         }
         break;
     case 15:
         buf[1] = 2;
         buf[2] = 39;
         for (n = 0; n < 13; n++) {
-            buf[n + 3] = pdata.desc[n + 117];
+            buf[n + 3] = client().settings.pdata.desc[n + 117];
         }
         break;
     case 16:
         buf[1] = 2;
         buf[2] = 52;
         for (n = 0; n < 13; n++) {
-            buf[n + 3] = pdata.desc[n + 130];
+            buf[n + 3] = client().settings.pdata.desc[n + 130];
         }
         break;
     case 17:
         buf[1] = 2;
         buf[2] = 65;
         for (n = 0; n < 13; n++) {
-            buf[n + 3] = pdata.desc[n + 143];
+            buf[n + 3] = client().settings.pdata.desc[n + 143];
         }
-        pdata.changed = 0;
-        save_options();
+        client().settings.pdata.changed = 0;
+        client().settings.save();
         xlog(1, "Transfer done.");
         break;
     }
@@ -2642,7 +2641,7 @@ void engine(void)
         }
 
         optstep++;
-        if (optstep > 4 && pdata.changed) {
+        if (optstep > 4 && client().settings.pdata.changed) {
             send_opt();
             optstep = 0;
         }

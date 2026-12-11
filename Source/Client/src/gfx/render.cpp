@@ -11,6 +11,7 @@
 #include "gfx/render.h"
 #include "core/common.h"
 #include "core/client.h"
+#include "app/client_root.h"
 #include <png.h>
 
 /*
@@ -28,8 +29,6 @@ int tricky_flag = 0;
 int maxmem = 16 * 1024 * 1024, maxvid = 2 * 1024 * 1024;
 int usedmem = 0, usedvid = 0;
 const char *DDERR;
-extern int do_alpha;
-extern int do_shadow;
 
 int blockcnt = 0, blocktot = 0, blockgc = 0;
 int alphapix = 0, fullpix = 0;
@@ -2093,7 +2092,8 @@ unsigned short *render_load_png(FILE *fp, int *xs, int *ys, unsigned char **alph
                 b = row[n][m * mul + 2];
             }
 
-            if ((do_alpha == 0 && a < 64) || (do_alpha == 1 && a < 192) || (do_alpha == 2 && a < 255)) {
+            if ((client().settings.do_alpha == 0 && a < 64) || (client().settings.do_alpha == 1 && a < 192) ||
+                (client().settings.do_alpha == 2 && a < 255)) {
                 bmp[m + n * x] = (unsigned short)(RED | BLUE);
             } else if (RGBM == 0) {
                 bmp[m + n * x] = (unsigned short)(((r << 8) & RED) + ((g << 3) & GREEN) + ((b >> 3) & BLUE));
@@ -2101,7 +2101,8 @@ unsigned short *render_load_png(FILE *fp, int *xs, int *ys, unsigned char **alph
                 bmp[m + n * x] = (unsigned short)(((r << 7) & RED) + ((g << 2) & GREEN) + ((b >> 3) & BLUE));
             }
 
-            if (!noalpha && ((do_alpha == 1 && a > 63 && a < 192) || (do_alpha == 2 && a != 0 && a != 255))) {
+            if (!noalpha && ((client().settings.do_alpha == 1 && a > 63 && a < 192) ||
+                             (client().settings.do_alpha == 2 && a != 0 && a != 255))) {
                 if (alphacnt >= alphamax - 8) {
                     alphamax += 32;
                     alpha = (unsigned char *)realloc(alpha, alphamax);

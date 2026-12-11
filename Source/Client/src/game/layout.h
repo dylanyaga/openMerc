@@ -61,7 +61,6 @@ extern const struct ui_rect ui_walk_square[4]; /* North, East, West, South in UI
 
 /* the modern layout's world area and whether it is on */
 extern int ui_modern;
-extern int ui_classic;
 extern struct ui_rect ui_world;
 /* the tiles that take clicks (mouse_mapbox) */
 extern int ui_map_x0, ui_map_x1, ui_map_y0, ui_map_y1;

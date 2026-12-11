@@ -16,23 +16,17 @@
 #include "core/common.h"
 #include "core/client.h"
 #include "app/setup_screen.h"
+#include "app/client_root.h"
 
 /* game state the screen edits (options.cpp, protocol.cpp, main.cpp) */
 extern char passwd[15];
 extern int quit;
-extern int do_alpha;
-extern int do_shadow;
 extern int so_status;
-extern int domusic, dosound;
-extern int ui_classic; /* game/layout.h */
-extern struct key okey;
-extern struct pdata pdata;
 extern int race, sex;
 extern const char *new_msg1, *new_msg2;
 
 void load_char(char *name);
 void save_char(char *name);
-void save_options(void);
 void copyspritex(int nr, int xpos, int ypos, int effect); /* render.cpp */
 
 #define RGB565(r, g, b) ((unsigned short)((((r) >> 3) << 11) | (((g) >> 2) << 5) | ((b) >> 3)))
@@ -76,7 +70,7 @@ static int pressed = -1; /* button held down, acts on release */
    both stay editable. */
 static int name_locked(void)
 {
-    return name_is_final(pdata.cname, okey.name, okey.usnr);
+    return name_is_final(client().settings.pdata.cname, client().settings.okey.name, client().settings.okey.usnr);
 }
 
 /* keep the focus off a locked Name field */
@@ -237,7 +231,7 @@ static void text_box(int x, int y, int w, int lines, int font, const char *s)
 static void draw_field(int f)
 {
     const struct rect *r = &field_rect[f];
-    const char *src = f == F_NAME ? pdata.cname : f == F_PASS ? passwd : pdata.desc;
+    const char *src = f == F_NAME ? client().settings.pdata.cname : f == F_PASS ? passwd : client().settings.pdata.desc;
     char buf[160];
     int n, len = strlen(src);
 
@@ -256,8 +250,8 @@ static void draw_field(int f)
 	   as a hint in the hint colour. Display only, never stored or sent: the
 	   field stays what the player typed, so a character the server named
 	   (still CF_NEWUSER) can be given a name later, as before */
-    if (f == F_NAME && len == 0 && okey.usnr) {
-        text(r->x + 4, r->y + 4, FONT_HINT, okey.name);
+    if (f == F_NAME && len == 0 && client().settings.okey.usnr) {
+        text(r->x + 4, r->y + 4, FONT_HINT, client().settings.okey.name);
     }
 
     for (n = 0; n < len && n < (int)sizeof(buf) - 2; n++) {
@@ -329,7 +323,7 @@ static void draw(void)
     text(400 - strlen(buf) * CW / 2, 55, FONT_TITLE, buf);
 
     text(130, 92, FONT_TEXT, "Account:");
-    text(240, 92, FONT_TITLE, okey.name);
+    text(240, 92, FONT_TITLE, client().settings.okey.name);
 
     text(130, 117, FONT_TEXT, "Name:");
     text(130, 141, FONT_TEXT, "Password:");
@@ -341,19 +335,19 @@ static void draw(void)
 
     text(RACE_X, RACE_Y - 16, FONT_TITLE, "Race");
     for (n = 1; n <= 8; n++) {
-        draw_choice(RACE_X, race_y(n), race == n, race_choosable(n, okey.usnr), race_name[n]);
+        draw_choice(RACE_X, race_y(n), race == n, race_choosable(n, client().settings.okey.usnr), race_name[n]);
     }
     render_fillrect(RACE_X, race_y(4) - RACE_DIV / 2 - 2, 16 * CW, 1, COL_DIVIDER);
     copyspritex(race_sprite(race, sex), FIGURE_X, FIGURE_Y, 0); /* 0: full light, no border */
 
     text(SEX_X, SEX_Y - 16, FONT_TITLE, "Gender");
-    draw_choice(SEX_X, SEX_Y, sex == 1, !okey.usnr, "Male");
-    draw_choice(SEX_X, SEX_Y + ROW, sex == 2, !okey.usnr, "Female");
+    draw_choice(SEX_X, SEX_Y, sex == 1, !client().settings.okey.usnr, "Male");
+    draw_choice(SEX_X, SEX_Y + ROW, sex == 2, !client().settings.okey.usnr, "Female");
 
     text(ALPHA_X, ALPHA_Y - 16, FONT_TITLE, "Alpha");
-    draw_option(ALPHA_X, ALPHA_Y, 1, do_alpha == 2, "Full Alpha");
-    draw_option(ALPHA_X, ALPHA_Y + ROW, 1, do_alpha == 1, "Partial Alpha");
-    draw_option(ALPHA_X, ALPHA_Y + 2 * ROW, 1, do_alpha == 0, "No Alpha");
+    draw_option(ALPHA_X, ALPHA_Y, 1, client().settings.do_alpha == 2, "Full Alpha");
+    draw_option(ALPHA_X, ALPHA_Y + ROW, 1, client().settings.do_alpha == 1, "Partial Alpha");
+    draw_option(ALPHA_X, ALPHA_Y + 2 * ROW, 1, client().settings.do_alpha == 0, "No Alpha");
 
     text(OPT_X, OPT_Y - 16, FONT_TITLE, "Options");
     draw_option(OPT_X, OPT_Y, 0, opsound, "Sound Effects");
@@ -383,15 +377,15 @@ static void draw(void)
 
 static void apply_options(void)
 {
-    dosound = opsound;
-    do_shadow = opshadow;
-    ui_classic = opclassic;
+    client().settings.dosound = opsound;
+    client().settings.do_shadow = opshadow;
+    client().settings.ui_classic = opclassic;
 }
 
 static void do_quit(void)
 {
     apply_options();
-    save_options();
+    client().settings.save();
     quit = 1;
     active = 0;
 }
@@ -413,12 +407,12 @@ static void do_new_account(void)
     if (!setup_confirm("Are you really sure?", new_msg2)) {
         return;
     }
-    okey.usnr = 0;
-    okey.pass1 = 0;
-    okey.pass2 = 0;
-    pdata.changed = 1;
-    strcpy(okey.name, "New Account");
-    pdata.cname[0] = 0; /* the old character's name is taken: the new one needs its own */
+    client().settings.okey.usnr = 0;
+    client().settings.okey.pass1 = 0;
+    client().settings.okey.pass2 = 0;
+    client().settings.pdata.changed = 1;
+    strcpy(client().settings.okey.name, "New Account");
+    client().settings.pdata.cname[0] = 0; /* the old character's name is taken: the new one needs its own */
 }
 
 static void do_load(void)
@@ -435,7 +429,7 @@ static void do_save(void)
 {
     char name[256];
 
-    snprintf(name, sizeof(name), "%s.moa", okey.name);
+    snprintf(name, sizeof(name), "%s.moa", client().settings.okey.name);
     if (plat_file_dialog(1, name, sizeof(name))) {
         save_char(name);
     }
@@ -446,14 +440,14 @@ static void do_save(void)
    and clicks on them do nothing */
 static void choose_sex(int s)
 {
-    if (!okey.usnr) {
+    if (!client().settings.okey.usnr) {
         sex = s;
     }
 }
 
 static void choose_race(int r)
 {
-    if (race_choosable(r, okey.usnr)) {
+    if (race_choosable(r, client().settings.okey.usnr)) {
         race = r;
     }
 }
@@ -537,7 +531,7 @@ void setup_mouse(int x, int y, int state)
     } else if (y >= SEX_Y - 2 && y < SEX_Y - 2 + 2 * ROW && x >= SEX_X && x < SEX_X + 150) {
         choose_sex((y - SEX_Y + 2) / ROW + 1);
     } else if (y >= ALPHA_Y - 2 && y < ALPHA_Y - 2 + 3 * ROW && x >= ALPHA_X && x < ALPHA_X + 150) {
-        do_alpha = 2 - (y - ALPHA_Y + 2) / ROW;
+        client().settings.do_alpha = 2 - (y - ALPHA_Y + 2) / ROW;
     } else if (y >= OPT_Y - 2 && y < OPT_Y - 2 + ROW && x >= OPT_X && x < OPT_X + 150) {
         opsound = 1 - opsound;
     } else if (y >= OPT_Y - 2 + ROW && y < OPT_Y - 2 + 2 * ROW && x >= OPT_X && x < OPT_X + 150) {
@@ -549,7 +543,7 @@ void setup_mouse(int x, int y, int state)
 
 static char *field_buf(int f)
 {
-    return f == F_NAME ? pdata.cname : f == F_PASS ? passwd : pdata.desc;
+    return f == F_NAME ? client().settings.pdata.cname : f == F_PASS ? passwd : client().settings.pdata.desc;
 }
 
 void setup_key_down(int vk)
@@ -570,7 +564,7 @@ void setup_key_down(int vk)
         if (len) {
             buf[len - 1] = 0;
             if (focus != F_PASS) {
-                pdata.changed = 1;
+                client().settings.pdata.changed = 1;
             }
         }
         break;
@@ -610,7 +604,7 @@ void setup_char(int c)
     buf[len] = (char)c;
     buf[len + 1] = 0;
     if (focus != F_PASS) {
-        pdata.changed = 1;
+        client().settings.pdata.changed = 1;
     }
 }
 
@@ -797,9 +791,9 @@ void setup_screen_run(void)
         lock = plat_mutex_create();
     }
 
-    opsound = dosound;
-    opshadow = do_shadow;
-    opclassic = ui_classic;
+    opsound = client().settings.dosound;
+    opshadow = client().settings.do_shadow;
+    opclassic = client().settings.ui_classic;
     translate_okey2race(&race, &sex);
     focus = F_NAME;
     close_requested = 0;

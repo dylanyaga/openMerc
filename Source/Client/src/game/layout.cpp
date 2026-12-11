@@ -18,7 +18,6 @@ static int ui_skills_learned;  /* modern: learned skills that aren't spells (the
 extern unsigned int skill_pos; /* engine.cpp */
 static int ui_skill_cap;       /* modern: the skill rows that fit */
 static int right_x0, right_spell_cap, right_spell_rows; /* modern: the right column */
-int ui_classic; /* the player's choice (merc.dat): the original 800x600 interface */
 struct ui_rect ui_world;
 int ui_map_x0, ui_map_x1, ui_map_y0, ui_map_y1;
 

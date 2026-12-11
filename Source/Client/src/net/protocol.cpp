@@ -15,6 +15,7 @@ struct z_stream_s zs;
 #include "Common/packet.h"
 #include "core/client.h"
 #include "gfx/render.h"
+#include "app/client_root.h"
 //#include "minilzo.h"
 
 char passwd[15] = {0};
@@ -41,7 +42,6 @@ int ser_ver = 0;
 
 int ticker = 0;
 
-extern struct key okey;
 extern int do_exit;
 
 int sv_cmd(unsigned char *buf);
@@ -89,7 +89,7 @@ void so_error(const char *err)
 
     render_deinit();
 
-    save_options();
+    client().settings.save();
 
     if (!do_exit) {
         sprintf(buf, "Error: %s (%d)", err, plat_net_last_error());
@@ -135,13 +135,13 @@ int so_login(unsigned char *buf)
     if (buf[0] == SV_NEWPLAYER) // answer newplayer at once
     {
         setup_status("STATUS: Login as New Player OK");
-        okey.usnr = get_u32(buf + 1);
-        okey.pass1 = get_u32(buf + 5);
-        okey.pass2 = get_u32(buf + 9);
+        client().settings.okey.usnr = get_u32(buf + 1);
+        client().settings.okey.pass1 = get_u32(buf + 5);
+        client().settings.okey.pass2 = get_u32(buf + 9);
         ser_ver = *(unsigned char *)(buf + 13);
         ser_ver += (int)(*(unsigned char *)(buf + 14)) << 8;
         ser_ver += (int)(*(unsigned char *)(buf + 15)) << 16;
-        save_options();
+        client().settings.save();
         return 1;
     }
     if (buf[0] == SV_LOGIN_OK) {
@@ -264,11 +264,11 @@ void so_connect(void *unused)
         }
     }
 
-    if (okey.usnr) {
+    if (client().settings.okey.usnr) {
         buf[0] = CL_LOGIN;
-        put_u32(buf + 1, okey.usnr);
-        put_u32(buf + 5, okey.pass1);
-        put_u32(buf + 9, okey.pass2);
+        put_u32(buf + 1, client().settings.okey.usnr);
+        put_u32(buf + 5, client().settings.okey.pass1);
+        put_u32(buf + 9, client().settings.okey.pass2);
     } else {
         buf[0] = CL_NEWLOGIN;
     }
@@ -340,11 +340,11 @@ void sv_newplayer(unsigned char *buf)
 {
     DEBUG("SV NEWPLAYER");
 
-    okey.usnr = get_u32(buf + 1);
-    okey.pass1 = get_u32(buf + 5);
-    okey.pass2 = get_u32(buf + 9);
+    client().settings.okey.usnr = get_u32(buf + 1);
+    client().settings.okey.pass1 = get_u32(buf + 5);
+    client().settings.okey.pass2 = get_u32(buf + 9);
 
-    save_options();
+    client().settings.save();
 }
 
 void sv_setchar_name1(unsigned char *buf)
@@ -363,9 +363,9 @@ void sv_setchar_name3(unsigned char *buf)
 {
     DEBUG("SV SETCHAR NAME3");
     memcpy(pl.name + 30, buf + 1, 10);
-    strcpy(okey.name, pl.name);
-    okey.race = get_u32(buf + 11);
-    save_options();
+    strcpy(client().settings.okey.name, pl.name);
+    client().settings.okey.race = get_u32(buf + 11);
+    client().settings.save();
 }
 
 void sv_setchar_mode(unsigned char *buf)

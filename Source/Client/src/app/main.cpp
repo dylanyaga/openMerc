@@ -17,6 +17,7 @@
 #include "game/layout.h"
 #include "game/purse.h"
 #include "app/cmdline.h"
+#include "app/client_root.h"
 //#include "minilzo.h"
 
 extern int RED, GREEN, BLUE, RGBM, MAXXOVER;
@@ -37,8 +38,6 @@ int quit = 0;
 
 void engine(void);
 
-#define MWORD 2048
-
 char input[128];
 int in_len = 0;
 int cur_pos = 0;
@@ -49,14 +48,8 @@ int tabstart = 0;
 int logstart = 0;
 int chat_open = 0; /* modern layout: the chat line takes typing (Enter opens it) */
 int logtimer = 0;
-int do_alpha = 2;
-int do_shadow = 1;
 
 void render_invalidate_alpha(void);
-
-char history[20][128];
-int hist_len[20] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
-char words[MWORD][40];
 
 #define xisalpha(a) (((a) == '#') || (isalpha(a)))
 
@@ -88,10 +81,10 @@ void complete_word(void)
     }
 
     for (z = tabstart; z < MWORD; z++) {
-        if (!strncmp(buf, words[z], n) && strlen(words[z]) > (unsigned)n) {
+        if (!strncmp(buf, client().settings.words[z], n) && strlen(client().settings.words[z]) > (unsigned)n) {
             pos = cur_pos;
-            while (pos < 115 && words[z][n]) {
-                input[pos++] = words[z][n++];
+            while (pos < 115 && client().settings.words[z][n]) {
+                input[pos++] = client().settings.words[z][n++];
             }
             if (pos < 115) {
                 input[pos++] = ' ';
@@ -112,13 +105,13 @@ void add_word(char *buf)
     int n;
 
     for (n = 0; n < MWORD - 1; n++) {
-        if (!strcmp(words[n], buf)) {
+        if (!strcmp(client().settings.words[n], buf)) {
             break;
         }
     }
 
-    memmove(words[1], words[0], n * 40);
-    memcpy(words[0], buf, 40);
+    memmove(client().settings.words[1], client().settings.words[0], n * 40);
+    memcpy(client().settings.words[0], buf, 40);
 }
 
 void add_words(void)
@@ -257,17 +250,17 @@ void game_key_down(int vk)
         if (keys) {
             button_command(19);
         } else {
-            pdata.show_proz = 1 - pdata.show_proz;
+            client().settings.pdata.show_proz = 1 - client().settings.pdata.show_proz;
         }
         break; //F4
     case 't':
         if (keys) {
             button_command(20); //F5
         } else {
-            do_alpha++;
+            client().settings.do_alpha++;
         }
-        if (do_alpha == 3) {
-            do_alpha = 0;
+        if (client().settings.do_alpha == 3) {
+            client().settings.do_alpha = 0;
         }
         render_invalidate_alpha();
         break;
@@ -275,14 +268,14 @@ void game_key_down(int vk)
         if (keys) {
             button_command(21);
         } else {
-            pdata.hide = 1 - pdata.hide;
+            client().settings.pdata.hide = 1 - client().settings.pdata.hide;
         }
         break; //F6
     case 'v':
         if (keys) {
             button_command(22);
         } else {
-            pdata.show_names = 1 - pdata.show_names;
+            client().settings.pdata.show_names = 1 - client().settings.pdata.show_names;
         }
         break; //F7
     case 'w':
@@ -415,12 +408,12 @@ void game_key_down(int vk)
         break;
     case 38:
         if (hist_nr < 19) {
-            memcpy(history[hist_nr], input, 128);
-            hist_len[hist_nr] = in_len;
+            memcpy(client().settings.history[hist_nr], input, 128);
+            client().settings.hist_len[hist_nr] = in_len;
             hist_nr++;
 
-            memcpy(input, history[hist_nr], 128);
-            in_len = cur_pos = hist_len[hist_nr];
+            memcpy(input, client().settings.history[hist_nr], 128);
+            in_len = cur_pos = client().settings.hist_len[hist_nr];
 
             tabmode = 0;
             tabstart = 0;
@@ -428,13 +421,13 @@ void game_key_down(int vk)
         break;
     case 40:
         if (hist_nr > 0) {
-            memcpy(history[hist_nr], input, 128);
-            hist_len[hist_nr] = in_len;
+            memcpy(client().settings.history[hist_nr], input, 128);
+            client().settings.hist_len[hist_nr] = in_len;
 
             hist_nr--;
 
-            memcpy(input, history[hist_nr], 128);
-            in_len = cur_pos = hist_len[hist_nr];
+            memcpy(input, client().settings.history[hist_nr], 128);
+            in_len = cur_pos = client().settings.hist_len[hist_nr];
 
             tabmode = 0;
             tabstart = 0;
@@ -475,11 +468,11 @@ void game_char(int c)
             in_len--;
         }
 
-        memmove(history[2], history[1], 18 * 128);
-        memmove(&hist_len[2], &hist_len[1], sizeof(int) * 18);
+        memmove(client().settings.history[2], client().settings.history[1], 18 * 128);
+        memmove(&client().settings.hist_len[2], &client().settings.hist_len[1], sizeof(int) * 18);
 
-        memcpy(history[1], input, 128);
-        hist_len[1] = in_len;
+        memcpy(client().settings.history[1], input, 128);
+        client().settings.hist_len[1] = in_len;
 
         input[in_len] = 0;
         in_len = 0;
@@ -554,7 +547,7 @@ static void apply_layout(void)
     if (!game_started) {
         return;
     }
-    if (ui_classic || setup_active()) {
+    if (client().settings.ui_classic || setup_active()) {
         plat_window_min_size(0, 0);
         if (ui_modern || MAXX != MODEX || MAXY != MODEY) {
             layout_classic();
@@ -610,7 +603,7 @@ int game_main(char *cmdline)
 
     plat_window_create();
 
-    load_options();
+    client().settings.load();
     init_engine();
 
     /* the window and graphics come first: the setup screen is drawn in the
@@ -662,7 +655,7 @@ int game_main(char *cmdline)
 
     render_deinit();
 
-    save_options();
+    client().settings.save();
 
     return 0;
 }

@@ -17,11 +17,11 @@
 #include "core/client.h"
 #include "Common/packet.h"
 #include "platform/platform.h"
+#include "app/client_root.h"
 
 int sv_cmd(unsigned char *buf);
 int so_login(unsigned char *buf);
 unsigned int xcrypt(unsigned int val);
-extern struct key okey;
 extern int login_race, ser_ver;
 
 /* the client's state protocol.cpp reads and writes (engine.cpp, input.cpp, main.cpp) */
@@ -319,9 +319,9 @@ TEST_CASE("protocol: login, SV_NEWPLAYER and SV_LOGIN_OK end the login")
     put_u32(p.b + 9, 0xcafef00d);
     p.b[13] = 0x07, p.b[14] = 0x0e, p.b[15] = 0x02;
     CHECK(so_login(p.b) == 1);
-    CHECK(okey.usnr == 1234);
-    CHECK(okey.pass1 == 0xdeadbeef);
-    CHECK(okey.pass2 == 0xcafef00d);
+    CHECK(client().settings.okey.usnr == 1234);
+    CHECK(client().settings.okey.pass1 == 0xdeadbeef);
+    CHECK(client().settings.okey.pass2 == 0xcafef00d);
     CHECK(ser_ver == 0x020e07);
     CHECK(std::filesystem::exists("merc.dat"));
 

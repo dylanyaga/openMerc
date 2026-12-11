@@ -101,7 +101,7 @@ EXE      = $(PKG)/$(EXE_NAME)
 # EXTRA_CFLAGS, the variant builds' extra flags, stayed from the C client).
 LEGACY   = -std=gnu++20 -fwrapv -fno-strict-aliasing
 CFLAGS   = -O2 -g $(LEGACY) -Wall -Wformat=2 -Wwrite-strings -Wno-unknown-pragmas \
-           -Isrc -Ithird_party/zlib -Ithird_party/libpng $(PLAT_CFLAGS) $(EXTRA_CFLAGS)
+           -Isrc -I.. -Ithird_party/zlib -Ithird_party/libpng $(PLAT_CFLAGS) $(EXTRA_CFLAGS)
 
 # the sources are in src/<folder>/ (README: Source layout); includes are
 # written from src/ ("gfx/render.h"). In link order.
@@ -331,7 +331,7 @@ windows-check-skipped:
 # the code style (../.clang-format), with the pinned clang-format; make test
 # fails on unformatted code
 CLANG_FORMAT = ../tools/clang-format
-FORMAT_FILES = $(shell find src tests -name '*.c' -o -name '*.cpp' -o -name '*.h' | sort)
+FORMAT_FILES = $(shell find src tests ../Common -name '*.c' -o -name '*.cpp' -o -name '*.h' | sort)
 .PHONY: format check-format
 format:
 	$(CLANG_FORMAT) -i $(FORMAT_FILES)
@@ -341,11 +341,11 @@ check-format:
 
 $(TEST_DIR)/options.o: src/app/options.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc $(EXTRA_CFLAGS) -o $@ -c src/app/options.cpp
+	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. $(EXTRA_CFLAGS) -o $@ -c src/app/options.cpp
 
 $(TEST_DIR)/cmdline.o: src/app/cmdline.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc $(EXTRA_CFLAGS) -o $@ -c src/app/cmdline.cpp
+	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. $(EXTRA_CFLAGS) -o $@ -c src/app/cmdline.cpp
 
 # ---------------------------------------------------------------- screen replay
 # make check-screens: plays a recorded server session (tests/screens/) through
@@ -459,10 +459,10 @@ endif
 
 $(TEST_DIR)/protocol.o: src/net/protocol.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/net/protocol.cpp
+	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/net/protocol.cpp
 
 $(TEST_DIR)/run-tests: tests/test_client.cpp tests/test_protocol.cpp $(TEST_DIR)/options.o $(TEST_DIR)/cmdline.o $(TEST_DIR)/protocol.o $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	g++ -std=gnu++20 -O1 -g -Wall -Isrc -I../third_party/doctest $(EXTRA_CFLAGS) -o $@ tests/test_client.cpp tests/test_protocol.cpp \
+	g++ -std=gnu++20 -O1 -g -Wall -Isrc -I.. -I../third_party/doctest $(EXTRA_CFLAGS) -o $@ tests/test_client.cpp tests/test_protocol.cpp \
 		$(TEST_DIR)/options.o $(TEST_DIR)/cmdline.o $(TEST_DIR)/protocol.o -lz
 

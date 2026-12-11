@@ -34,7 +34,7 @@ CXX     = g++
 DEBUG   = -g
 # The server is C++20. -fwrapv -fno-strict-aliasing keep the semantics the
 # legacy code was written against (wrapping signed overflow, type punning).
-CXXFLAGS = -std=gnu++20 -Wall -Wshadow -O3 $(DEBUG) -fwrapv -fno-strict-aliasing -Isrc -I$(OBJDIR)/gen -isystem $(SQLITE_DIR) -isystem $(HTTPLIB_GEN) $(EXTRA_CXXFLAGS)
+CXXFLAGS = -std=gnu++20 -Wall -Wshadow -O3 $(DEBUG) -fwrapv -fno-strict-aliasing -Isrc -I.. -I$(OBJDIR)/gen -isystem $(SQLITE_DIR) -isystem $(HTTPLIB_GEN) $(EXTRA_CXXFLAGS)
 LDFLAGS = $(DEBUG) $(EXTRA_LDFLAGS)
 LIBS    = -lm -lz -lcrypt -pthread
 
@@ -211,7 +211,7 @@ check:
 
 # the code style (../.clang-format), with the pinned clang-format
 CLANG_FORMAT = ../tools/clang-format
-FORMAT_FILES = $(shell find src tests -name '*.cpp' -o -name '*.h' -o -name '*.c' | sort)
+FORMAT_FILES = $(shell find src tests ../Common -name '*.cpp' -o -name '*.h' -o -name '*.c' | sort)
 format:
 	$(CLANG_FORMAT) -i $(FORMAT_FILES)
 check-format:
@@ -312,7 +312,7 @@ fuzz-bin: $(TESTWORLD)
 # (inside that make: OBJDIR is the fuzz folder)
 $(OBJDIR)/fuzz_%: tests/fuzz/fuzz_%.cpp tests/fuzz/fuzz_world.h $(filter-out $(OBJDIR)/src/app/main.o,$(SERVER_OBJS)) $(THIRD_OBJS)
 	clang++ -std=gnu++20 -O1 -g -fwrapv -fno-strict-aliasing $(FUZZ_SAN) -fsanitize=fuzzer -DMERC_CHECKED \
-		-Isrc -I$(OBJDIR)/gen -isystem $(SQLITE_DIR) -isystem $(HTTPLIB_GEN) -DMERC_SOURCE_DIR='"$(CURDIR)"' \
+		-Isrc -I.. -I$(OBJDIR)/gen -isystem $(SQLITE_DIR) -isystem $(HTTPLIB_GEN) -DMERC_SOURCE_DIR='"$(CURDIR)"' \
 		-o $@ $< $(filter %.o,$^) $(LIBS)
 fuzz: fuzz-bin
 	@mkdir -p $(FUZZ_OBJ)/$(FUZZ_TARGET)/corpus $(FUZZ_OBJ)/$(FUZZ_TARGET)/crash

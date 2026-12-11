@@ -33,8 +33,8 @@ LAYOUTS="classic 1920x1080 1366x768"
 run_once() {   # $1 = output file (events: $1.ev), $2 = layout
 	dir=$(mktemp -d "${TMPDIR:-/tmp}/screens.XXXXXX")
 	size=; [ "$2" = classic ] || size=$2
-	(cd "$dir" && SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy REPLAY_GAME="$GAME" REPLAY_SIZE="$size" \
-		REPLAY_CAPTURE="$HERE/capture.bin" REPLAY_INPUT="$HERE/input.txt" REPLAY_OUT="$1" REPLAY_EVENTS="$1.ev" "$BIN" > "$dir/replay.log" 2>&1) || {
+	(cd "$dir" && SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy REPLAY_WORK="$dir" REPLAY_GAME="$GAME" REPLAY_SIZE="$size" \
+		REPLAY_CAPTURE="$HERE/capture.bin" REPLAY_INPUT="$HERE/input.txt" REPLAY_OUT="$1" REPLAY_EVENTS="$1.ev" REPLAY_SETUP="$1.setup" REPLAY_SETUP_INPUT="$HERE/setup-input.txt" "$BIN" > "$dir/replay.log" 2>&1) || {
 		echo "check-screens: replay failed:" >&2; cat "$dir/replay.log" >&2; rm -rf "$dir"; exit 1; }
 	rm -rf "$dir"
 }
@@ -46,21 +46,23 @@ for layout in $LAYOUTS; do
 	run_once "$out" "$layout"
 	if [ $TWICE = 1 ]; then
 		run_once "$out.2" "$layout"
-		cmp -s "$out" "$out.2" && cmp -s "$out.ev" "$out.2.ev" || { echo "check-screens: $layout: two runs differ (not deterministic)" >&2; exit 1; }
+		cmp -s "$out" "$out.2" && cmp -s "$out.ev" "$out.2.ev" && cmp -s "$out.setup" "$out.2.setup" || { echo "check-screens: $layout: two runs differ (not deterministic)" >&2; exit 1; }
 	fi
 	if [ "$layout" = classic ]; then EVREF=$HERE/events.txt; else EVREF=$HERE/events-$layout.txt; fi
 	if [ $MODE = record ]; then
 		cp "$out" "$REF"
 		cp "$out.ev" "$EVREF"
+		cp "$out.setup" "$HERE/setup.txt"
 		echo "check-screens: $layout: recorded $(wc -l < "$REF") frames, $(wc -l < "$EVREF") events"
-	elif cmp -s "$out" "$REF" && cmp -s "$out.ev" "$EVREF"; then
+	elif cmp -s "$out" "$REF" && cmp -s "$out.ev" "$EVREF" && cmp -s "$out.setup" "$HERE/setup.txt"; then
 		echo "check-screens: $layout: OK ($(wc -l < "$REF") frames, $(wc -l < "$EVREF") events identical)"
 	else
 		echo "check-screens: $layout: FAILED, frames or events differ from $(basename "$REF") / $(basename "$EVREF"):" >&2
 		diff "$REF" "$out" | head -6 >&2
 		diff "$EVREF" "$out.ev" | head -6 >&2
+		diff "$HERE/setup.txt" "$out.setup" | head -6 >&2
 		status=1
 	fi
-	rm -f "$out" "$out.2" "$out.ev" "$out.2.ev"
+	rm -f "$out" "$out.2" "$out.ev" "$out.2.ev" "$out.setup" "$out.2.setup"
 done
 exit $status

@@ -1,0 +1,83 @@
+# Input for the setup screen of the screen replay (replay.c, REPLAY_SETUP_INPUT):
+# the real setup screen (options()) with the same line format as input.txt, in
+# window coordinates ("@screen x y"). It types into the three fields, tabs,
+# chooses race and gender, toggles every option and puts each back, goes
+# through Load, Save, News, Help and New Account (its two questions), and ends
+# with Enter = Start, which logs in through the capture. The replay answers the
+# file dialogs with "test.moa" and opens no web page. Changing this file needs
+# make record-screens.
+
+# a mouse over a field and a button (hover colours)
+3 mouse @screen 600 300 move
+4 mouse @screen 260 534 move
+
+# name field: type, backspace; the password; the description
+5 mouse @screen 250 120 ldown
+5 mouse @screen 250 120 lup
+6 text Tester
+8 key 8
+9 key 9
+10 text secret
+11 key 8
+12 key 9
+13 text A short test character.
+14 key 9
+
+# race and gender: a basic race, one that cannot be chosen yet, another basic one
+16 mouse @screen 140 251 ldown
+17 mouse @screen 140 287 ldown
+18 mouse @screen 140 236 ldown
+19 mouse @screen 340 236 ldown
+20 mouse @screen 340 251 ldown
+21 mouse @screen 140 266 ldown
+
+# the transparency choice (default 2: first row), each row, then back
+22 mouse @screen 340 305 ldown
+23 mouse @screen 340 320 ldown
+24 mouse @screen 340 290 ldown
+
+# sound, shadows, classic layout: each toggled and put back
+25 mouse @screen 530 236 ldown
+26 mouse @screen 530 251 ldown
+27 mouse @screen 530 266 ldown
+28 mouse @screen 530 236 ldown
+29 mouse @screen 530 251 ldown
+30 mouse @screen 530 266 ldown
+
+# Save writes test.moa; the name is changed; Load brings the saved one back
+32 mouse @screen 350 534 ldown
+33 mouse @screen 350 534 lup
+36 mouse @screen 250 120 ldown
+36 mouse @screen 250 120 lup
+37 key 8
+38 key 8
+39 text xy
+41 mouse @screen 260 534 ldown
+42 mouse @screen 260 534 lup
+
+# a press that moves off the button before release does nothing
+44 mouse @screen 440 534 ldown
+45 mouse @screen 440 580 move
+46 mouse @screen 440 580 lup
+# News and Help open a page
+48 mouse @screen 440 534 ldown
+48 mouse @screen 440 534 lup
+49 mouse @screen 530 534 ldown
+49 mouse @screen 530 534 lup
+
+# New Account: first question Esc, then both answered, the second with No
+51 mouse @screen 600 95 ldown
+51 mouse @screen 600 95 lup
+53 mouse @screen 600 95 move
+54 key 27
+56 mouse @screen 600 95 ldown
+56 mouse @screen 600 95 lup
+58 key 9
+59 key 9
+60 text y
+62 mouse @screen 400 300 ldown
+62 mouse @screen 400 300 lup
+64 text n
+
+# Start with Enter: connects and logs in
+70 key 13

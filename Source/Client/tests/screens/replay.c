@@ -17,10 +17,21 @@
  * must reproduce every frame exactly.
  *
  * Environment:
+ *   REPLAY_WORK     the scratch folder to work in (the client moves to its
+ *                   program's folder at start; merc.dat, test.moa and the
+ *                   unique file must land in an empty one)
  *   REPLAY_GAME     the game folder with the graphics (gx00, pnglib, gfx/)
  *   REPLAY_CAPTURE  the capture file
  *   REPLAY_SLOT     the player slot in it (default 1)
  *   REPLAY_OUT      where the hashes go
+ *   REPLAY_SETUP    optional: the setup screen (the real options(), before
+ *                   the game): one hash per frame it draws; REPLAY_SETUP_INPUT
+ *                   is its input script (same format as REPLAY_INPUT, with
+ *                   "@screen x y" positions in the 800x600 window; the last
+ *                   line clicks Start, which logs in through the capture).
+ *                   Its Load/Save dialogs answer "test.moa", News/Help open
+ *                   nothing (events). The merc.dat and test.moa it wrote are
+ *                   hashed into the events.
  *   REPLAY_EVENTS   optional: what the client does besides drawing, one line
  *                   per event: "<frame> send <16 bytes in hex>" (a command
  *                   to the server; frame -1 is the login), "<frame> sound
@@ -42,6 +53,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 #include "core/common.h"
 #include "core/client.h"
 #include "gfx/render.h"
@@ -49,7 +61,7 @@
 #include "game/layout.h"
 
 extern char path[];
-extern int do_exit, init_done;
+extern int do_exit, init_done, quit, so_status;
 extern int mx, my;
 
 extern struct skilltab *skilltab;
@@ -108,7 +120,7 @@ static int load_capture(const char *file, int slot)
 /* ---- what the client does besides drawing (REPLAY_EVENTS) ---- */
 
 static FILE *events_fp;
-static int current_frame = -1;
+static char frame_label[16] = "-1";
 static int last_cursor = -1;
 
 /* the sound and cursor calls are wrapped at link time (-Wl,--wrap=...): the
@@ -119,7 +131,7 @@ void __real_plat_set_cursor(int n);
 int __wrap_play_sound(char *file, int vol, int pan)
 {
     if (events_fp) {
-        fprintf(events_fp, "%d sound %s %d %d\n", current_frame, file, vol, pan);
+        fprintf(events_fp, "%s sound %s %d %d\n", frame_label, file, vol, pan);
     }
     return __real_play_sound(file, vol, pan);
 }
@@ -127,10 +139,119 @@ int __wrap_play_sound(char *file, int vol, int pan)
 void __wrap_plat_set_cursor(int n)
 {
     if (events_fp && n != last_cursor) {
-        fprintf(events_fp, "%d cursor %d\n", current_frame, n);
+        fprintf(events_fp, "%s cursor %d\n", frame_label, n);
     }
     last_cursor = n;
     __real_plat_set_cursor(n);
+}
+
+/* ---- input scripts (input.txt, setup-input.txt) ---- */
+
+struct script {
+    FILE *fp;
+    char line[256];
+    int pending, last;
+};
+
+static struct script game_script, setup_script;
+
+/* ---- the setup screen: its OS calls are wrapped the same way ---- */
+
+static int in_setup, setup_frame, setup_delivered = -1;
+static FILE *setup_fp;
+static void (*pending_thread)(void *);
+static void *pending_arg;
+
+int __real_plat_pump_events(void);
+void __real_plat_sleep(int ms);
+unsigned int __real_plat_ticks_ms(void);
+
+static int play_input(struct script *sc, int frame);
+
+/* one frame of the setup screen: first call delivers the frame's input, the
+   next (after Start) runs the connect "thread" to its end, then no more */
+int __wrap_plat_pump_events(void)
+{
+    if (!in_setup) {
+        return __real_plat_pump_events();
+    }
+    if (setup_delivered != setup_frame) {
+        setup_delivered = setup_frame;
+        if (play_input(&setup_script, setup_frame)) {
+            return 1;
+        }
+    }
+    if (pending_thread) {
+        void (*fn)(void *) = pending_thread;
+
+        pending_thread = NULL;
+        fn(pending_arg);
+        return 1;
+    }
+    return 0;
+}
+
+uint64_t fnv1a_bytes(const unsigned char *p, size_t n);
+uint64_t fnv1a_step(uint64_t h, const unsigned char *p, size_t n);
+static int picked(const char *list, int nr);
+static void write_ppm(const char *dir, int nr, const unsigned short *pix);
+
+/* the setup frame is hashed instead of shown */
+void __wrap_plat_present(const uint16_t *fb, int w, int h)
+{
+    if (!in_setup) {
+        return;
+    }
+    if (setup_fp) {
+        fprintf(setup_fp, "%d %016llx\n", setup_frame,
+                (unsigned long long)fnv1a_bytes((const unsigned char *)fb, (size_t)w * h * 2));
+    }
+    if (getenv("REPLAY_FRAMES") && getenv("REPLAY_SETUP_PICK") && picked(getenv("REPLAY_SETUP_PICK"), setup_frame)) {
+        write_ppm(getenv("REPLAY_FRAMES"), 10000 + setup_frame, fb);
+    }
+    if (++setup_frame > 3000) {
+        fprintf(stderr, "replay: the setup screen never finished (the input script must end with Start)\n");
+        exit(1);
+    }
+    snprintf(frame_label, sizeof(frame_label), "s%d", setup_frame);
+}
+
+/* the caret blinks by the clock: a frame is 15 ms, as the loop's sleep makes it */
+unsigned int __wrap_plat_ticks_ms(void)
+{
+    return in_setup ? (unsigned int)setup_frame * 15 : __real_plat_ticks_ms();
+}
+
+void __wrap_plat_sleep(int ms)
+{
+    if (!in_setup) {
+        __real_plat_sleep(ms);
+    }
+}
+
+/* the connect thread runs when the setup screen's loop next asks for events */
+int __wrap_plat_thread_start(void (*fn)(void *), void *arg, int stack_size)
+{
+    (void)stack_size;
+    pending_thread = fn;
+    pending_arg = arg;
+    return 0;
+}
+
+int __wrap_plat_file_dialog(int save, char *name, int len)
+{
+    if (events_fp) {
+        fprintf(events_fp, "%s file-dialog %s %s\n", frame_label, save ? "save" : "load", save ? name : "");
+    }
+    snprintf(name, len, "test.moa");
+    return 1;
+}
+
+void __wrap_plat_open_url(const char *url)
+{
+    if (events_fp) {
+        fprintf(events_fp, "%s open-url %s\n", frame_label, url);
+    }
 }
 
 /* ---- the network layer (platform.h) ---- */
@@ -167,7 +288,7 @@ int plat_net_send(const void *buf, int len)
         const unsigned char *p = buf;
         int i;
 
-        fprintf(events_fp, "%d send", current_frame);
+        fprintf(events_fp, "%s send", frame_label);
         for (i = 0; i < len; i++) {
             fprintf(events_fp, " %02x", p[i]);
         }
@@ -213,6 +334,9 @@ static int panel_pos(const char *name, int *x, int *y)
             [UI_DIALOG] = "dialog",   [UI_SPELLS] = "spells", [UI_AUTOWALK] = "autowalk", [UI_LOGSCROLL] = "logscroll"};
     int p;
 
+    if (!strcmp(name, "screen")) { /* the whole window (the setup screen) */
+        return 0;
+    }
     if (!strcmp(name, "world")) {
         *x += view_x;
         *y += view_y;
@@ -236,44 +360,44 @@ static int panel_pos(const char *name, int *x, int *y)
    "<frame> packet <32 hex digits>" (a server packet, handled by sv_cmd()
    as if it had arrived in a tick) ---- */
 
-static FILE *input_fp;
-static char input_line[256];
-static int input_pending, input_last;
-
-static void play_input(int frame)
+/* plays the lines due at this frame; returns how many it consumed */
+static int play_input(struct script *sc, int frame)
 {
-    while (input_fp) {
+    int done = 0;
+
+    while (sc->fp) {
         int at, x, y, vk, n = 0;
         char what[16], arg[16];
 
-        if (!input_pending) {
-            if (!fgets(input_line, sizeof(input_line), input_fp)) {
-                fclose(input_fp);
-                input_fp = NULL;
-                return;
+        if (!sc->pending) {
+            if (!fgets(sc->line, sizeof(sc->line), sc->fp)) {
+                fclose(sc->fp);
+                sc->fp = NULL;
+                return done;
             }
-            if (input_line[0] == '#' || input_line[0] == '\n') {
+            if (sc->line[0] == '#' || sc->line[0] == '\n') {
                 continue;
             }
-            input_pending = 1;
+            sc->pending = 1;
         }
-        if (sscanf(input_line, "%d %15s %n", &at, what, &n) < 2) {
-            fprintf(stderr, "replay: bad input line: %s", input_line);
+        if (sscanf(sc->line, "%d %15s %n", &at, what, &n) < 2) {
+            fprintf(stderr, "replay: bad input line: %s", sc->line);
             exit(1);
         }
-        if (at < input_last) { /* a later frame before it would hold it back */
-            fprintf(stderr, "replay: input out of frame order: %s", input_line);
+        if (at < sc->last) { /* a later frame before it would hold it back */
+            fprintf(stderr, "replay: input out of frame order: %s", sc->line);
             exit(1);
         }
-        input_last = at;
+        sc->last = at;
         if (at > frame) {
-            return;
+            return done;
         }
-        input_pending = 0;
+        sc->pending = 0;
+        done++;
         if (!strcmp(what, "modern")) { /* only in the modern layout */
             int m = 0;
 
-            if (!ui_modern || sscanf(input_line + n, "%15s %n", what, &m) != 1) {
+            if (!ui_modern || sscanf(sc->line + n, "%15s %n", what, &m) != 1) {
                 continue;
             }
             n += m;
@@ -283,9 +407,9 @@ static void play_input(int frame)
             char panel[16];
             int st;
 
-            if (sscanf(input_line + n, "@%15s %d %d %15s", panel, &x, &y, arg) != 4 ||
+            if (sscanf(sc->line + n, "@%15s %d %d %15s", panel, &x, &y, arg) != 4 ||
                 (st = panel_pos(panel, &x, &y)) < 0) {
-                fprintf(stderr, "replay: bad mouse line: %s", input_line);
+                fprintf(stderr, "replay: bad mouse line: %s", sc->line);
                 exit(1);
             }
             if (st == 1) { /* a panel this layout doesn't have */
@@ -294,11 +418,11 @@ static void play_input(int frame)
             for (st = 0; st < 5 && strcmp(arg, states[st]); st++) {
             }
             if (st == 5) {
-                fprintf(stderr, "replay: bad mouse state: %s", input_line);
+                fprintf(stderr, "replay: bad mouse state: %s", sc->line);
                 exit(1);
             }
             game_mouse(x, y, st);
-        } else if (!strcmp(what, "key") && sscanf(input_line + n, "%d", &vk) == 1) {
+        } else if (!strcmp(what, "key") && sscanf(sc->line + n, "%d", &vk) == 1) {
             if (vk == 13) {
                 game_char(13); /* Enter arrives as a character */
             } else {
@@ -310,8 +434,8 @@ static void play_input(int frame)
             int i;
 
             for (i = 0; i < 16; i++) {
-                if (sscanf(input_line + n + i * 2, "%2x", &b) != 1) {
-                    fprintf(stderr, "replay: bad packet: %s", input_line);
+                if (sscanf(sc->line + n + i * 2, "%2x", &b) != 1) {
+                    fprintf(stderr, "replay: bad packet: %s", sc->line);
                     exit(1);
                 }
                 buf[i] = (unsigned char)b;
@@ -323,34 +447,38 @@ static void play_input(int frame)
             extern int tile_x, tile_y;
 
             if (tile_x < 0 || tile_y < 0) {
-                fprintf(stderr, "replay: frame %d: the mouse is over no tile of the world: %s", frame, input_line);
+                fprintf(stderr, "replay: frame %d: the mouse is over no tile of the world: %s", frame, sc->line);
                 exit(1);
             }
-        } else if (!strcmp(what, "wheel") && sscanf(input_line + n, "%d", &vk) == 1) {
+        } else if (!strcmp(what, "wheel") && sscanf(sc->line + n, "%d", &vk) == 1) {
             game_mouse_wheel(vk);
         } else if (!strcmp(what, "text")) {
             char *c;
 
-            for (c = input_line + n; *c && *c != '\n'; c++) {
+            for (c = sc->line + n; *c && *c != '\n'; c++) {
                 game_char((unsigned char)*c);
             }
         } else {
-            fprintf(stderr, "replay: bad input line: %s", input_line);
+            fprintf(stderr, "replay: bad input line: %s", sc->line);
             exit(1);
         }
     }
+    return done;
 }
 
 /* ---- frames ---- */
 
-static uint64_t fnv1a(const unsigned char *p, size_t n)
+uint64_t fnv1a_step(uint64_t h, const unsigned char *p, size_t n)
 {
-    uint64_t h = 0xcbf29ce484222325ull;
-
     while (n--) {
         h = (h ^ *p++) * 0x100000001b3ull;
     }
     return h;
+}
+
+uint64_t fnv1a_bytes(const unsigned char *p, size_t n)
+{
+    return fnv1a_step(0xcbf29ce484222325ull, p, n);
 }
 
 /* is frame nr in the list "a,b,c"? */
@@ -391,6 +519,30 @@ static void write_ppm(const char *dir, int nr, const unsigned short *pix)
     fclose(fp);
 }
 
+/* the size and hash of a file the setup screen wrote, as an event */
+static void fold_file(const char *name)
+{
+    FILE *fp = fopen(name, "rb");
+    uint64_t h = 0xcbf29ce484222325ull;
+    size_t total = 0, n;
+    unsigned char data[4096];
+
+    if (!fp) {
+        if (events_fp) {
+            fprintf(events_fp, "file %s missing\n", name);
+        }
+        return;
+    }
+    while ((n = fread(data, 1, sizeof(data), fp)) > 0) {
+        h = fnv1a_step(h, data, n);
+        total += n;
+    }
+    fclose(fp);
+    if (events_fp) {
+        fprintf(events_fp, "file %s %zu bytes %016llx\n", name, total, (unsigned long long)h);
+    }
+}
+
 int game_main(char *cmdline)
 {
     const char *game = getenv("REPLAY_GAME"), *capture = getenv("REPLAY_CAPTURE"), *out = getenv("REPLAY_OUT");
@@ -400,6 +552,10 @@ int game_main(char *cmdline)
     FILE *fp;
 
     (void)cmdline;
+    if (getenv("REPLAY_WORK") && chdir(getenv("REPLAY_WORK"))) {
+        perror(getenv("REPLAY_WORK"));
+        return 1;
+    }
     if (!game || !capture || !out) {
         fprintf(stderr, "replay: set REPLAY_GAME, REPLAY_CAPTURE and REPLAY_OUT\n");
         return 2;
@@ -421,6 +577,33 @@ int game_main(char *cmdline)
     init_pnglib();
     render_init_sprites();
 
+    if (getenv("REPLAY_EVENTS") && !(events_fp = fopen(getenv("REPLAY_EVENTS"), "w"))) {
+        perror(getenv("REPLAY_EVENTS"));
+        return 1;
+    }
+    if (getenv("REPLAY_SETUP_INPUT")) {
+        /* the real setup screen, then (its Start) the login */
+        if (!(setup_script.fp = fopen(getenv("REPLAY_SETUP_INPUT"), "r")) ||
+            (getenv("REPLAY_SETUP") && !(setup_fp = fopen(getenv("REPLAY_SETUP"), "w")))) {
+            perror(getenv("REPLAY_SETUP_INPUT"));
+            return 1;
+        }
+        in_setup = 1;
+        snprintf(frame_label, sizeof(frame_label), "s0");
+        options();
+        in_setup = 0;
+        if (setup_fp) {
+            fclose(setup_fp);
+        }
+        if (quit || so_status != 1) {
+            fprintf(stderr, "replay: the setup screen did not log in (quit %d, status %d)\n", quit, so_status);
+            return 1;
+        }
+        fold_file("merc.dat");
+        fold_file("test.moa");
+        strcpy(frame_label, "-1");
+    }
+
     /* what engine() sets up before its loop */
     skilltab = malloc(sizeof(_skilltab));
     memcpy(skilltab, _skilltab, sizeof(_skilltab));
@@ -440,13 +623,15 @@ int game_main(char *cmdline)
         layout_modern(w, h);
     }
 
-    if (getenv("REPLAY_EVENTS") && !(events_fp = fopen(getenv("REPLAY_EVENTS"), "w"))) {
-        perror(getenv("REPLAY_EVENTS"));
-        return 1;
+    if (!getenv("REPLAY_SETUP_INPUT")) {
+        if (getenv("REPLAY_EVENTS") && !(events_fp = fopen(getenv("REPLAY_EVENTS"), "w"))) {
+            perror(getenv("REPLAY_EVENTS"));
+            return 1;
+        }
+        so_connect(NULL);
     }
-    so_connect(NULL);
 
-    if (input && !(input_fp = fopen(input, "r"))) {
+    if (input && !(game_script.fp = fopen(input, "r"))) {
         perror(input);
         return 1;
     }
@@ -459,7 +644,7 @@ int game_main(char *cmdline)
     /* engine()'s frame: read, process a tick, draw; until the session ends
 	   (SV_EXIT) or the capture runs dry */
     for (nr = 0; !do_exit && idle < 2; nr++) {
-        current_frame = nr;
+        snprintf(frame_label, sizeof(frame_label), "%d", nr);
         game_loop();
         if (tick_do()) {
             init = 1;
@@ -468,10 +653,10 @@ int game_main(char *cmdline)
         } else {
             idle++;
         }
-        play_input(nr);
+        play_input(&game_script, nr);
         eng_display(init);
         fprintf(fp, "%d %d %016llx\n", nr, ticks,
-                (unsigned long long)fnv1a(render_get_ptr(sur2), (size_t)MAXX * MAXY * 2));
+                (unsigned long long)fnv1a_bytes(render_get_ptr(sur2), (size_t)MAXX * MAXY * 2));
         if (frames && (getenv("REPLAY_PICK") ? picked(getenv("REPLAY_PICK"), nr) : nr % each == 0)) {
             write_ppm(frames, nr, render_get_ptr(sur2));
         }

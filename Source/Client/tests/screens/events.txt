@@ -1,7 +1,11 @@
--1 send 02 01 00 00 00 b0 7c 48 2a 3b d4 4e 1d 00 00 00
--1 send 03 48 dc 18 6e 06 0e 02 00 00 00 00 00 00 00 00
--1 send 20 76 3c 00 00 00 00 00 00 00 00 00 00 00 00 00
-0 cursor 1
+s0 cursor 1
+s33 file-dialog save New Account.moa
+s70 send 21 73 65 63 72 65 00 00 00 00 00 00 00 00 00 00
+s70 send 01 73 65 63 72 65 00 00 00 00 00 00 00 00 00 00
+s70 send 03 48 dc 18 6e 06 0e 02 00 4e 00 00 00 00 00 00
+s70 send 20 76 3c 00 00 00 00 00 00 4e 00 00 00 00 00 00
+file merc.dat 85113 bytes 3db492c9441dd66a
+file test.moa 533 bytes 9a8e69302252a21d
 20 cursor 4
 90 cursor 1
 95 cursor 2

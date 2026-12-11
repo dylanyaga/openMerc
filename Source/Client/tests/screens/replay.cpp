@@ -552,18 +552,18 @@ static int play_input(struct script *sc, int frame)
                 exit(1);
             }
             poked[npoked].index = tile_x + tile_y * TILEX;
-            poked[npoked].saved = map[poked[npoked].index];
-            map[poked[npoked].index].flags |= flags;
-            map[poked[npoked].index].ch_nr = nr;
-            map[poked[npoked].index].ch_status = status;
-            map[poked[npoked].index].ch_sprite = sprite;
-            map[poked[npoked].index].it_sprite = item;
-            map[poked[npoked].index].it_status = item_status;
+            poked[npoked].saved = client().world.map[poked[npoked].index];
+            client().world.map[poked[npoked].index].flags |= flags;
+            client().world.map[poked[npoked].index].ch_nr = nr;
+            client().world.map[poked[npoked].index].ch_status = status;
+            client().world.map[poked[npoked].index].ch_sprite = sprite;
+            client().world.map[poked[npoked].index].it_sprite = item;
+            client().world.map[poked[npoked].index].it_status = item_status;
             npoked++;
         } else if (!strcmp(what, "tile-restore")) {
             while (npoked > 0) {
                 npoked--;
-                map[poked[npoked].index] = poked[npoked].saved;
+                client().world.map[poked[npoked].index] = poked[npoked].saved;
             }
         } else if (!strcmp(what, "wheel") && sscanf(sc->line + n, "%d", &vk) == 1) {
             game_mouse_wheel(vk);

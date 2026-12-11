@@ -50,9 +50,6 @@ struct pdata {
     struct xbutton xbutton[12];
 } __attribute__((packed)); // Borland built with byte packing: merc.dat stores this raw
 
-extern struct cplayer pl;
-extern struct cmap *map;
-
 void mouse(int x, int y, int state);
 
 void cmd1s(int cmd, int val);
@@ -108,10 +105,6 @@ struct look {
     unsigned int price[MAXSHOP];
     unsigned int pl_price;
 };
-
-extern struct look look;
-extern struct look shop;
-extern unsigned int show_shop;
 
 #define HL_BUTTONBOX 1
 #define HL_STATBOX   2

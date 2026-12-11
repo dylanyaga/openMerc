@@ -1,0 +1,30 @@
+/*
+ * The client's copy of the world: what the server has told it, kept for
+ * drawing and for the commands it sends. protocol.cpp's sv_* functions
+ * write it, engine.cpp ticks the map between server ticks.
+ */
+#ifndef OPENMERC_CLIENT_WORLD_COPY_H
+#define OPENMERC_CLIENT_WORLD_COPY_H
+
+#include "core/common.h"
+#include "core/client.h"
+
+struct looks; /* engine.cpp: a known character's name */
+
+struct WorldCopy {
+    struct cmap *map = nullptr; /* TILEX * TILEY tiles around the player (eng_init_map) */
+    struct cplayer pl = {};     /* the player's character */
+    struct look look = {};      /* the character or item looked at */
+    struct look shop = {};      /* the shop, depot or corpse open */
+    unsigned int show_look = 0, show_shop = 0;
+
+    /* the names the server told (engine.cpp lookup/add_look) */
+    struct looks *looks = nullptr;
+    int lookmax = 0; /* entries allocated */
+    int lookat = 0;  /* the last name asked for */
+
+    int ctick = 0; /* the server's tick within its second, 0..19 (speedtab's column) */
+    int load = 0;  /* the server's load in percent (SV_LOAD) */
+};
+
+#endif

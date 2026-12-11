@@ -312,58 +312,58 @@ void reset_block(void)
 {
     int n;
 
-    if (pl.citem) {
-        if (pl.citem_p & PL_HEAD) {
+    if (client().world.pl.citem) {
+        if (client().world.pl.citem_p & PL_HEAD) {
             inv_block[WN_HEAD] = 0;
         } else {
             inv_block[WN_HEAD] = 1;
         }
-        if (pl.citem_p & PL_NECK) {
+        if (client().world.pl.citem_p & PL_NECK) {
             inv_block[WN_NECK] = 0;
         } else {
             inv_block[WN_NECK] = 1;
         }
-        if (pl.citem_p & PL_BODY) {
+        if (client().world.pl.citem_p & PL_BODY) {
             inv_block[WN_BODY] = 0;
         } else {
             inv_block[WN_BODY] = 1;
         }
-        if (pl.citem_p & PL_ARMS) {
+        if (client().world.pl.citem_p & PL_ARMS) {
             inv_block[WN_ARMS] = 0;
         } else {
             inv_block[WN_ARMS] = 1;
         }
-        if (pl.citem_p & PL_BELT) {
+        if (client().world.pl.citem_p & PL_BELT) {
             inv_block[WN_BELT] = 0;
         } else {
             inv_block[WN_BELT] = 1;
         }
-        if (pl.citem_p & PL_LEGS) {
+        if (client().world.pl.citem_p & PL_LEGS) {
             inv_block[WN_LEGS] = 0;
         } else {
             inv_block[WN_LEGS] = 1;
         }
-        if (pl.citem_p & PL_FEET) {
+        if (client().world.pl.citem_p & PL_FEET) {
             inv_block[WN_FEET] = 0;
         } else {
             inv_block[WN_FEET] = 1;
         }
-        if (pl.citem_p & PL_WEAPON) {
+        if (client().world.pl.citem_p & PL_WEAPON) {
             inv_block[WN_RHAND] = 0;
         } else {
             inv_block[WN_RHAND] = 1;
         }
-        if (pl.citem_p & PL_SHIELD) {
+        if (client().world.pl.citem_p & PL_SHIELD) {
             inv_block[WN_LHAND] = 0;
         } else {
             inv_block[WN_LHAND] = 1;
         }
-        if (pl.citem_p & PL_CLOAK) {
+        if (client().world.pl.citem_p & PL_CLOAK) {
             inv_block[WN_CLOAK] = 0;
         } else {
             inv_block[WN_CLOAK] = 1;
         }
-        if (pl.citem_p & PL_RING) {
+        if (client().world.pl.citem_p & PL_RING) {
             inv_block[WN_LRING] = inv_block[WN_RRING] = 0;
         } else {
             inv_block[WN_LRING] = inv_block[WN_RRING] = 1;
@@ -373,7 +373,7 @@ void reset_block(void)
             inv_block[n] = 0;
         }
     }
-    if (pl.worn_p[WN_RHAND] & PL_TWOHAND) {
+    if (client().world.pl.worn_p[WN_RHAND] & PL_TWOHAND) {
         inv_block[WN_LHAND] = 1;
     }
 }
@@ -500,14 +500,14 @@ int mouse_inventory(int x, int y, int mode)
             } else if (mode == MS_RB_UP) {
                 cmd3(CL_CMD_INV_LOOK, nr + inv_pos, 0, selected_char);
             }
-            if (pl.item[nr + inv_pos]) {
-                if (pl.citem) {
+            if (client().world.pl.item[nr + inv_pos]) {
+                if (client().world.pl.citem) {
                     cursor_type = CT_SWAP;
                 } else {
                     cursor_type = CT_TAKE;
                 }
             } else {
-                if (pl.citem) {
+                if (client().world.pl.citem) {
                     cursor_type = CT_DROP;
                 } else {
                     cursor_type = CT_NONE;
@@ -519,7 +519,7 @@ int mouse_inventory(int x, int y, int mode)
             } else if (mode == MS_RB_UP) {
                 cmd3(CL_CMD_INV_LOOK, nr + inv_pos, 0, selected_char);
             }
-            if (pl.item[nr + inv_pos]) {
+            if (client().world.pl.item[nr + inv_pos]) {
                 cursor_type = CT_USE;
             } else {
                 cursor_type = CT_NONE;
@@ -542,14 +542,14 @@ int mouse_inventory(int x, int y, int mode)
                 } else if (mode == MS_RB_UP) {
                     cmd3(CL_CMD_INV, 7, 1, selected_char);
                 }
-                if (pl.worn[1]) {
-                    if (pl.citem) {
+                if (client().world.pl.worn[1]) {
+                    if (client().world.pl.citem) {
                         cursor_type = CT_SWAP;
                     } else {
                         cursor_type = CT_TAKE;
                     }
                 } else {
-                    if (pl.citem) {
+                    if (client().world.pl.citem) {
                         cursor_type = CT_DROP;
                     } else {
                         cursor_type = CT_NONE;
@@ -561,7 +561,7 @@ int mouse_inventory(int x, int y, int mode)
                 } else if (mode == MS_RB_UP) {
                     cmd3(CL_CMD_INV, 7, 1, selected_char);
                 }
-                if (pl.worn[1]) {
+                if (client().world.pl.worn[1]) {
                     cursor_type = CT_USE;
                 } else {
                     cursor_type = CT_NONE;
@@ -581,14 +581,14 @@ int mouse_inventory(int x, int y, int mode)
                 } else if (mode == MS_RB_UP) {
                     cmd3(CL_CMD_INV, 7, 0, selected_char);
                 }
-                if (pl.worn[0]) {
-                    if (pl.citem) {
+                if (client().world.pl.worn[0]) {
+                    if (client().world.pl.citem) {
                         cursor_type = CT_SWAP;
                     } else {
                         cursor_type = CT_TAKE;
                     }
                 } else {
-                    if (pl.citem) {
+                    if (client().world.pl.citem) {
                         cursor_type = CT_DROP;
                     } else {
                         cursor_type = CT_NONE;
@@ -600,7 +600,7 @@ int mouse_inventory(int x, int y, int mode)
                 } else if (mode == MS_RB_UP) {
                     cmd3(CL_CMD_INV, 7, 0, selected_char);
                 }
-                if (pl.worn[0]) {
+                if (client().world.pl.worn[0]) {
                     cursor_type = CT_USE;
                 } else {
                     cursor_type = CT_NONE;
@@ -620,14 +620,14 @@ int mouse_inventory(int x, int y, int mode)
                 } else if (mode == MS_RB_UP) {
                     cmd3(CL_CMD_INV, 7, 3, selected_char);
                 }
-                if (pl.worn[3]) {
-                    if (pl.citem) {
+                if (client().world.pl.worn[3]) {
+                    if (client().world.pl.citem) {
                         cursor_type = CT_SWAP;
                     } else {
                         cursor_type = CT_TAKE;
                     }
                 } else {
-                    if (pl.citem) {
+                    if (client().world.pl.citem) {
                         cursor_type = CT_DROP;
                     } else {
                         cursor_type = CT_NONE;
@@ -639,7 +639,7 @@ int mouse_inventory(int x, int y, int mode)
                 } else if (mode == MS_RB_UP) {
                     cmd3(CL_CMD_INV, 7, 3, selected_char);
                 }
-                if (pl.worn[3]) {
+                if (client().world.pl.worn[3]) {
                     cursor_type = CT_USE;
                 } else {
                     cursor_type = CT_NONE;
@@ -659,14 +659,14 @@ int mouse_inventory(int x, int y, int mode)
                 } else if (mode == MS_RB_UP) {
                     cmd3(CL_CMD_INV, 7, 7, selected_char);
                 }
-                if (pl.worn[7]) {
-                    if (pl.citem) {
+                if (client().world.pl.worn[7]) {
+                    if (client().world.pl.citem) {
                         cursor_type = CT_SWAP;
                     } else {
                         cursor_type = CT_TAKE;
                     }
                 } else {
-                    if (pl.citem) {
+                    if (client().world.pl.citem) {
                         cursor_type = CT_DROP;
                     } else {
                         cursor_type = CT_NONE;
@@ -678,7 +678,7 @@ int mouse_inventory(int x, int y, int mode)
                 } else if (mode == MS_RB_UP) {
                     cmd3(CL_CMD_INV, 7, 7, selected_char);
                 }
-                if (pl.worn[7]) {
+                if (client().world.pl.worn[7]) {
                     cursor_type = CT_USE;
                 } else {
                     cursor_type = CT_NONE;
@@ -698,14 +698,14 @@ int mouse_inventory(int x, int y, int mode)
                 } else if (mode == MS_RB_UP) {
                     cmd3(CL_CMD_INV, 7, 11, selected_char);
                 }
-                if (pl.worn[11]) {
-                    if (pl.citem) {
+                if (client().world.pl.worn[11]) {
+                    if (client().world.pl.citem) {
                         cursor_type = CT_SWAP;
                     } else {
                         cursor_type = CT_TAKE;
                     }
                 } else {
-                    if (pl.citem) {
+                    if (client().world.pl.citem) {
                         cursor_type = CT_DROP;
                     } else {
                         cursor_type = CT_NONE;
@@ -717,7 +717,7 @@ int mouse_inventory(int x, int y, int mode)
                 } else if (mode == MS_RB_UP) {
                     cmd3(CL_CMD_INV, 7, 11, selected_char);
                 }
-                if (pl.worn[11]) {
+                if (client().world.pl.worn[11]) {
                     cursor_type = CT_USE;
                 } else {
                     cursor_type = CT_NONE;
@@ -737,14 +737,14 @@ int mouse_inventory(int x, int y, int mode)
                 } else if (mode == MS_RB_UP) {
                     cmd3(CL_CMD_INV, 7, 10, selected_char);
                 }
-                if (pl.worn[10]) {
-                    if (pl.citem) {
+                if (client().world.pl.worn[10]) {
+                    if (client().world.pl.citem) {
                         cursor_type = CT_SWAP;
                     } else {
                         cursor_type = CT_TAKE;
                     }
                 } else {
-                    if (pl.citem) {
+                    if (client().world.pl.citem) {
                         cursor_type = CT_DROP;
                     } else {
                         cursor_type = CT_NONE;
@@ -756,7 +756,7 @@ int mouse_inventory(int x, int y, int mode)
                 } else if (mode == MS_RB_UP) {
                     cmd3(CL_CMD_INV, 7, 10, selected_char);
                 }
-                if (pl.worn[11]) {
+                if (client().world.pl.worn[11]) {
                     cursor_type = CT_USE;
                 } else {
                     cursor_type = CT_NONE;
@@ -776,14 +776,14 @@ int mouse_inventory(int x, int y, int mode)
                 } else if (mode == MS_RB_UP) {
                     cmd3(CL_CMD_INV, 7, 5, selected_char);
                 }
-                if (pl.worn[5]) {
-                    if (pl.citem) {
+                if (client().world.pl.worn[5]) {
+                    if (client().world.pl.citem) {
                         cursor_type = CT_SWAP;
                     } else {
                         cursor_type = CT_TAKE;
                     }
                 } else {
-                    if (pl.citem) {
+                    if (client().world.pl.citem) {
                         cursor_type = CT_DROP;
                     } else {
                         cursor_type = CT_NONE;
@@ -795,7 +795,7 @@ int mouse_inventory(int x, int y, int mode)
                 } else if (mode == MS_RB_UP) {
                     cmd3(CL_CMD_INV, 7, 5, selected_char);
                 }
-                if (pl.worn[5]) {
+                if (client().world.pl.worn[5]) {
                     cursor_type = CT_USE;
                 } else {
                     cursor_type = CT_NONE;
@@ -815,14 +815,14 @@ int mouse_inventory(int x, int y, int mode)
                 } else if (mode == MS_RB_UP) {
                     cmd3(CL_CMD_INV, 7, 6, selected_char);
                 }
-                if (pl.worn[6]) {
-                    if (pl.citem) {
+                if (client().world.pl.worn[6]) {
+                    if (client().world.pl.citem) {
                         cursor_type = CT_SWAP;
                     } else {
                         cursor_type = CT_TAKE;
                     }
                 } else {
-                    if (pl.citem) {
+                    if (client().world.pl.citem) {
                         cursor_type = CT_DROP;
                     } else {
                         cursor_type = CT_NONE;
@@ -834,7 +834,7 @@ int mouse_inventory(int x, int y, int mode)
                 } else if (mode == MS_RB_UP) {
                     cmd3(CL_CMD_INV, 7, 6, selected_char);
                 }
-                if (pl.worn[6]) {
+                if (client().world.pl.worn[6]) {
                     cursor_type = CT_USE;
                 } else {
                     cursor_type = CT_NONE;
@@ -854,14 +854,14 @@ int mouse_inventory(int x, int y, int mode)
                 } else if (mode == MS_RB_UP) {
                     cmd3(CL_CMD_INV, 7, 9, selected_char);
                 }
-                if (pl.worn[9]) {
-                    if (pl.citem) {
+                if (client().world.pl.worn[9]) {
+                    if (client().world.pl.citem) {
                         cursor_type = CT_SWAP;
                     } else {
                         cursor_type = CT_TAKE;
                     }
                 } else {
-                    if (pl.citem) {
+                    if (client().world.pl.citem) {
                         cursor_type = CT_DROP;
                     } else {
                         cursor_type = CT_NONE;
@@ -873,7 +873,7 @@ int mouse_inventory(int x, int y, int mode)
                 } else if (mode == MS_RB_UP) {
                     cmd3(CL_CMD_INV, 7, 9, selected_char);
                 }
-                if (pl.worn[9]) {
+                if (client().world.pl.worn[9]) {
                     cursor_type = CT_USE;
                 } else {
                     cursor_type = CT_NONE;
@@ -893,14 +893,14 @@ int mouse_inventory(int x, int y, int mode)
                 } else if (mode == MS_RB_UP) {
                     cmd3(CL_CMD_INV, 7, 8, selected_char);
                 }
-                if (pl.worn[8]) {
-                    if (pl.citem) {
+                if (client().world.pl.worn[8]) {
+                    if (client().world.pl.citem) {
                         cursor_type = CT_SWAP;
                     } else {
                         cursor_type = CT_TAKE;
                     }
                 } else {
-                    if (pl.citem) {
+                    if (client().world.pl.citem) {
                         cursor_type = CT_DROP;
                     } else {
                         cursor_type = CT_NONE;
@@ -912,7 +912,7 @@ int mouse_inventory(int x, int y, int mode)
                 } else if (mode == MS_RB_UP) {
                     cmd3(CL_CMD_INV, 7, 8, selected_char);
                 }
-                if (pl.worn[8]) {
+                if (client().world.pl.worn[8]) {
                     cursor_type = CT_USE;
                 } else {
                     cursor_type = CT_NONE;
@@ -932,14 +932,14 @@ int mouse_inventory(int x, int y, int mode)
                 } else if (mode == MS_RB_UP) {
                     cmd3(CL_CMD_INV, 7, 4, selected_char);
                 }
-                if (pl.worn[4]) {
-                    if (pl.citem) {
+                if (client().world.pl.worn[4]) {
+                    if (client().world.pl.citem) {
                         cursor_type = CT_SWAP;
                     } else {
                         cursor_type = CT_TAKE;
                     }
                 } else {
-                    if (pl.citem) {
+                    if (client().world.pl.citem) {
                         cursor_type = CT_DROP;
                     } else {
                         cursor_type = CT_NONE;
@@ -951,7 +951,7 @@ int mouse_inventory(int x, int y, int mode)
                 } else if (mode == MS_RB_UP) {
                     cmd3(CL_CMD_INV, 7, 4, selected_char);
                 }
-                if (pl.worn[4]) {
+                if (client().world.pl.worn[4]) {
                     cursor_type = CT_USE;
                 } else {
                     cursor_type = CT_NONE;
@@ -971,14 +971,14 @@ int mouse_inventory(int x, int y, int mode)
                 } else if (mode == MS_RB_UP) {
                     cmd3(CL_CMD_INV, 7, 2, selected_char);
                 }
-                if (pl.worn[2]) {
-                    if (pl.citem) {
+                if (client().world.pl.worn[2]) {
+                    if (client().world.pl.citem) {
                         cursor_type = CT_SWAP;
                     } else {
                         cursor_type = CT_TAKE;
                     }
                 } else {
-                    if (pl.citem) {
+                    if (client().world.pl.citem) {
                         cursor_type = CT_DROP;
                     } else {
                         cursor_type = CT_NONE;
@@ -990,7 +990,7 @@ int mouse_inventory(int x, int y, int mode)
                 } else if (mode == MS_RB_UP) {
                     cmd3(CL_CMD_INV, 7, 2, selected_char);
                 }
-                if (pl.worn[2]) {
+                if (client().world.pl.worn[2]) {
                     cursor_type = CT_USE;
                 } else {
                     cursor_type = CT_NONE;
@@ -1103,39 +1103,41 @@ int _mouse_statbox(int x, int y, int state)
         }
 
         if (n < 5) {
-            if (attrib_needed(n, pl.attrib[n][0] + stat_raised[n]) > pl.points - stat_points_used) {
+            if (attrib_needed(n, client().world.pl.attrib[n][0] + stat_raised[n]) >
+                client().world.pl.points - stat_points_used) {
                 return 1;
             }
-            stat_points_used += attrib_needed(n, pl.attrib[n][0] + stat_raised[n]);
+            stat_points_used += attrib_needed(n, client().world.pl.attrib[n][0] + stat_raised[n]);
             stat_raised[n]++;
             return 1;
         } else if (n == 5) {
-            if (hp_needed(pl.hp[0] + stat_raised[n]) > pl.points - stat_points_used) {
+            if (hp_needed(client().world.pl.hp[0] + stat_raised[n]) > client().world.pl.points - stat_points_used) {
                 return 1;
             }
-            stat_points_used += hp_needed(pl.hp[0] + stat_raised[n]);
+            stat_points_used += hp_needed(client().world.pl.hp[0] + stat_raised[n]);
             stat_raised[n]++;
             return 1;
         } else if (n == 6) {
-            if (end_needed(pl.end[0] + stat_raised[n]) > pl.points - stat_points_used) {
+            if (end_needed(client().world.pl.end[0] + stat_raised[n]) > client().world.pl.points - stat_points_used) {
                 return 1;
             }
-            stat_points_used += end_needed(pl.end[0] + stat_raised[n]);
+            stat_points_used += end_needed(client().world.pl.end[0] + stat_raised[n]);
             stat_raised[n]++;
             return 1;
         } else if (n == 7) {
-            if (mana_needed(pl.mana[0] + stat_raised[n]) > pl.points - stat_points_used) {
+            if (mana_needed(client().world.pl.mana[0] + stat_raised[n]) > client().world.pl.points - stat_points_used) {
                 return 1;
             }
-            stat_points_used += mana_needed(pl.mana[0] + stat_raised[n]);
+            stat_points_used += mana_needed(client().world.pl.mana[0] + stat_raised[n]);
             stat_raised[n]++;
             return 1;
         } else {
             m = sorted_skill(n - 8 + skill_pos).nr;
-            if (skill_needed(m, pl.skill[m][0] + stat_raised[n + skill_pos]) > pl.points - stat_points_used) {
+            if (skill_needed(m, client().world.pl.skill[m][0] + stat_raised[n + skill_pos]) >
+                client().world.pl.points - stat_points_used) {
                 return 1;
             }
-            stat_points_used += skill_needed(m, pl.skill[m][0] + stat_raised[n + skill_pos]);
+            stat_points_used += skill_needed(m, client().world.pl.skill[m][0] + stat_raised[n + skill_pos]);
             stat_raised[n + skill_pos]++;
             return 1;
         }
@@ -1164,28 +1166,28 @@ int _mouse_statbox(int x, int y, int state)
                 return 1;
             }
             stat_raised[n]--;
-            stat_points_used -= attrib_needed(n, pl.attrib[n][0] + stat_raised[n]);
+            stat_points_used -= attrib_needed(n, client().world.pl.attrib[n][0] + stat_raised[n]);
             return 1;
         } else if (n == 5) {
             if (!stat_raised[n]) {
                 return 1;
             }
             stat_raised[n]--;
-            stat_points_used -= hp_needed(pl.hp[0] + stat_raised[n]);
+            stat_points_used -= hp_needed(client().world.pl.hp[0] + stat_raised[n]);
             return 1;
         } else if (n == 6) {
             if (!stat_raised[n]) {
                 return 1;
             }
             stat_raised[n]--;
-            stat_points_used -= end_needed(pl.end[0] + stat_raised[n]);
+            stat_points_used -= end_needed(client().world.pl.end[0] + stat_raised[n]);
             return 1;
         } else if (n == 7) {
             if (!stat_raised[n]) {
                 return 1;
             }
             stat_raised[n]--;
-            stat_points_used -= mana_needed(pl.mana[0] + stat_raised[n]);
+            stat_points_used -= mana_needed(client().world.pl.mana[0] + stat_raised[n]);
             return 1;
         } else {
             if (!stat_raised[n + skill_pos]) {
@@ -1193,7 +1195,7 @@ int _mouse_statbox(int x, int y, int state)
             }
             m = sorted_skill(n - 8 + skill_pos).nr;
             stat_raised[n + skill_pos]--;
-            stat_points_used -= skill_needed(m, pl.skill[m][0] + stat_raised[n + skill_pos]);
+            stat_points_used -= skill_needed(m, client().world.pl.skill[m][0] + stat_raised[n + skill_pos]);
             return 1;
         }
     }
@@ -1259,7 +1261,7 @@ int mouse_statbox2(int x, int y, int state)
     hightlight_sub = n;
 
     if (state == MS_RB_UP) {
-        if (pl.skill[sorted_skill(n + skill_pos).nr][0]) {
+        if (client().world.pl.skill[sorted_skill(n + skill_pos).nr][0]) {
             xlog(1, "%s", sorted_skill(n + skill_pos).desc);
             last_skill = n + skill_pos;
         }
@@ -1377,15 +1379,15 @@ void mouse_mapbox(int x, int y, int state)
     //  xlog("light=%d",map[m].light);
     //  xlog("ch_sprite=%d, nr=%d, id=%d",map[m].ch_sprite,map[m].ch_nr,map[m].ch_id);
 
-    if (pl.citem == 46) // build
+    if (client().world.pl.citem == 46) // build
     {
         if (state == MS_RB_UP) {
             xmove = 0;
-            cmd(CL_CMD_DROP, map[m].x, map[m].y);
+            cmd(CL_CMD_DROP, client().world.map[m].x, client().world.map[m].y);
         }
         if (state == MS_LB_UP) {
             xmove = 0;
-            cmd(CL_CMD_PICKUP, map[m].x, map[m].y);
+            cmd(CL_CMD_PICKUP, client().world.map[m].x, client().world.map[m].y);
         }
         tile_type = 0;
         tile_x = mx;
@@ -1412,11 +1414,11 @@ void mouse_mapbox(int x, int y, int state)
 
         if (state == MS_RB_UP) {
             xmove = 0;
-            cmd(CL_CMD_TURN, map[m].x, map[m].y);
+            cmd(CL_CMD_TURN, client().world.map[m].x, client().world.map[m].y);
         }
         if (state == MS_LB_UP) {
             xmove = 0;
-            cmd(CL_CMD_MOVE, map[m].x, map[m].y);
+            cmd(CL_CMD_MOVE, client().world.map[m].x, client().world.map[m].y);
         }
         hightlight = HL_MAP;
         cursor_type = CT_WALK;
@@ -1424,73 +1426,73 @@ void mouse_mapbox(int x, int y, int state)
     }
 
     if (keys == 1) {
-        if (pl.citem) {
+        if (client().world.pl.citem) {
             hightlight = HL_MAP;
             cursor_type = CT_DROP;
-        } else if (map[m].flags & ISITEM) {
+        } else if (client().world.map[m].flags & ISITEM) {
             ;
-        } else if (map[m + 1 - TILEX].flags & ISITEM) {
+        } else if (client().world.map[m + 1 - TILEX].flags & ISITEM) {
             mx++;
             my--;
-        } else if (map[m + 2 - 2 * TILEX].flags & ISITEM) {
+        } else if (client().world.map[m + 2 - 2 * TILEX].flags & ISITEM) {
             mx += 2;
             my -= 2;
-        } else if (map[m + 1].flags & ISITEM) {
+        } else if (client().world.map[m + 1].flags & ISITEM) {
             mx++;
-        } else if (map[m + TILEX].flags & ISITEM) {
+        } else if (client().world.map[m + TILEX].flags & ISITEM) {
             my++;
-        } else if (map[m - 1].flags & ISITEM) {
+        } else if (client().world.map[m - 1].flags & ISITEM) {
             mx--;
-        } else if (map[m - TILEX].flags & ISITEM) {
+        } else if (client().world.map[m - TILEX].flags & ISITEM) {
             my--;
-        } else if (map[m + 1 + TILEX].flags & ISITEM) {
+        } else if (client().world.map[m + 1 + TILEX].flags & ISITEM) {
             mx++;
             my++;
-        } else if (map[m - 1 + TILEX].flags & ISITEM) {
+        } else if (client().world.map[m - 1 + TILEX].flags & ISITEM) {
             mx--;
             my++;
-        } else if (map[m - 1 - TILEX].flags & ISITEM) {
+        } else if (client().world.map[m - 1 - TILEX].flags & ISITEM) {
             mx--;
             my--;
-        } else if (map[m + 2].flags & ISITEM) {
+        } else if (client().world.map[m + 2].flags & ISITEM) {
             mx += 2;
-        } else if (map[m + 2 * TILEX].flags & ISITEM) {
+        } else if (client().world.map[m + 2 * TILEX].flags & ISITEM) {
             my += 2;
-        } else if (map[m - 2].flags & ISITEM) {
+        } else if (client().world.map[m - 2].flags & ISITEM) {
             mx -= 2;
-        } else if (map[m - 2 * TILEX].flags & ISITEM) {
+        } else if (client().world.map[m - 2 * TILEX].flags & ISITEM) {
             my -= 2;
-        } else if (map[m + 1 + 2 * TILEX].flags & ISITEM) {
+        } else if (client().world.map[m + 1 + 2 * TILEX].flags & ISITEM) {
             mx++;
             my += 2;
-        } else if (map[m - 1 + 2 * TILEX].flags & ISITEM) {
+        } else if (client().world.map[m - 1 + 2 * TILEX].flags & ISITEM) {
             mx--;
             my += 2;
-        } else if (map[m + 1 - 2 * TILEX].flags & ISITEM) {
+        } else if (client().world.map[m + 1 - 2 * TILEX].flags & ISITEM) {
             mx++;
             my -= 2;
-        } else if (map[m - 1 - 2 * TILEX].flags & ISITEM) {
+        } else if (client().world.map[m - 1 - 2 * TILEX].flags & ISITEM) {
             mx--;
             my -= 2;
-        } else if (map[m + 2 + 1 * TILEX].flags & ISITEM) {
+        } else if (client().world.map[m + 2 + 1 * TILEX].flags & ISITEM) {
             mx += 2;
             my++;
-        } else if (map[m - 2 + 1 * TILEX].flags & ISITEM) {
+        } else if (client().world.map[m - 2 + 1 * TILEX].flags & ISITEM) {
             mx -= 2;
             my++;
-        } else if (map[m + 2 - 1 * TILEX].flags & ISITEM) {
+        } else if (client().world.map[m + 2 - 1 * TILEX].flags & ISITEM) {
             mx += 2;
             my--;
-        } else if (map[m - 2 - 1 * TILEX].flags & ISITEM) {
+        } else if (client().world.map[m - 2 - 1 * TILEX].flags & ISITEM) {
             mx -= 2;
             my--;
-        } else if (map[m + 2 + 2 * TILEX].flags & ISITEM) {
+        } else if (client().world.map[m + 2 + 2 * TILEX].flags & ISITEM) {
             mx += 2;
             my += 2;
-        } else if (map[m - 2 + 2 * TILEX].flags & ISITEM) {
+        } else if (client().world.map[m - 2 + 2 * TILEX].flags & ISITEM) {
             mx -= 2;
             my += 2;
-        } else if (map[m - 2 - 2 * TILEX].flags & ISITEM) {
+        } else if (client().world.map[m - 2 - 2 * TILEX].flags & ISITEM) {
             mx -= 2;
             my -= 2;
         }
@@ -1499,42 +1501,42 @@ void mouse_mapbox(int x, int y, int state)
         tile_x = mx;
         tile_y = my;
 
-        if (pl.citem && map[m].flags & ISITEM) {
-            if (map[m].flags & ISUSABLE) {
+        if (client().world.pl.citem && client().world.map[m].flags & ISITEM) {
+            if (client().world.map[m].flags & ISUSABLE) {
                 cursor_type = CT_USE;
             } else {
                 cursor_type = CT_NONE;
             }
-        } else if (map[m].flags & ISITEM) {
+        } else if (client().world.map[m].flags & ISITEM) {
             hightlight = HL_MAP;
-            if (map[m].flags & ISUSABLE) {
+            if (client().world.map[m].flags & ISUSABLE) {
                 cursor_type = CT_USE;
             } else {
                 cursor_type = CT_TAKE;
             }
         }
 
-        if (pl.citem && !(map[m].flags & ISITEM)) {
+        if (client().world.pl.citem && !(client().world.map[m].flags & ISITEM)) {
             if (state == MS_LB_UP) {
                 xmove = 0;
-                cmd(CL_CMD_DROP, map[m].x, map[m].y);
+                cmd(CL_CMD_DROP, client().world.map[m].x, client().world.map[m].y);
             }
             tile_type = 0;
         }
-        if (map[m].flags & ISITEM) {
+        if (client().world.map[m].flags & ISITEM) {
             if (state == MS_LB_UP) {
-                if (map[m].flags & ISUSABLE) {
+                if (client().world.map[m].flags & ISUSABLE) {
                     xmove = 0;
-                    cmd(CL_CMD_USE, map[m].x, map[m].y);
+                    cmd(CL_CMD_USE, client().world.map[m].x, client().world.map[m].y);
                     noshop = 0;
                 } else {
                     xmove = 0;
-                    cmd(CL_CMD_PICKUP, map[m].x, map[m].y);
+                    cmd(CL_CMD_PICKUP, client().world.map[m].x, client().world.map[m].y);
                 }
             }
             if (state == MS_RB_UP) {
                 xmove = 0;
-                cmd(CL_CMD_LOOK_ITEM, map[m].x, map[m].y);
+                cmd(CL_CMD_LOOK_ITEM, client().world.map[m].x, client().world.map[m].y);
             }
             tile_type = 1;
         }
@@ -1542,93 +1544,93 @@ void mouse_mapbox(int x, int y, int state)
     }
 
     if (keys == 2) {
-        if (map[m].flags & ISCHAR) {
+        if (client().world.map[m].flags & ISCHAR) {
             hightlight = HL_MAP;
-        } else if (map[m + 1 - TILEX].flags & ISCHAR) {
+        } else if (client().world.map[m + 1 - TILEX].flags & ISCHAR) {
             mx++;
             my--;
             hightlight = HL_MAP;
-        } else if (map[m + 2 - 2 * TILEX].flags & ISCHAR) {
+        } else if (client().world.map[m + 2 - 2 * TILEX].flags & ISCHAR) {
             mx += 2;
             my -= 2;
             hightlight = HL_MAP;
-        } else if (map[m + 1].flags & ISCHAR) {
+        } else if (client().world.map[m + 1].flags & ISCHAR) {
             mx++;
             hightlight = HL_MAP;
-        } else if (map[m + TILEX].flags & ISCHAR) {
+        } else if (client().world.map[m + TILEX].flags & ISCHAR) {
             my++;
             hightlight = HL_MAP;
-        } else if (map[m - 1].flags & ISCHAR) {
+        } else if (client().world.map[m - 1].flags & ISCHAR) {
             mx--;
             hightlight = HL_MAP;
-        } else if (map[m - TILEX].flags & ISCHAR) {
+        } else if (client().world.map[m - TILEX].flags & ISCHAR) {
             my--;
             hightlight = HL_MAP;
-        } else if (map[m + 1 + TILEX].flags & ISCHAR) {
+        } else if (client().world.map[m + 1 + TILEX].flags & ISCHAR) {
             mx++;
             my++;
             hightlight = HL_MAP;
-        } else if (map[m - 1 + TILEX].flags & ISCHAR) {
+        } else if (client().world.map[m - 1 + TILEX].flags & ISCHAR) {
             mx--;
             my++;
             hightlight = HL_MAP;
-        } else if (map[m - 1 - TILEX].flags & ISCHAR) {
+        } else if (client().world.map[m - 1 - TILEX].flags & ISCHAR) {
             mx--;
             my--;
             hightlight = HL_MAP;
-        } else if (map[m + 2].flags & ISCHAR) {
+        } else if (client().world.map[m + 2].flags & ISCHAR) {
             mx += 2;
             hightlight = HL_MAP;
-        } else if (map[m + 2 * TILEX].flags & ISCHAR) {
+        } else if (client().world.map[m + 2 * TILEX].flags & ISCHAR) {
             my += 2;
             hightlight = HL_MAP;
-        } else if (map[m - 2].flags & ISCHAR) {
+        } else if (client().world.map[m - 2].flags & ISCHAR) {
             mx -= 2;
             hightlight = HL_MAP;
-        } else if (map[m - 2 * TILEX].flags & ISCHAR) {
+        } else if (client().world.map[m - 2 * TILEX].flags & ISCHAR) {
             my -= 2;
             hightlight = HL_MAP;
-        } else if (map[m + 1 + 2 * TILEX].flags & ISCHAR) {
+        } else if (client().world.map[m + 1 + 2 * TILEX].flags & ISCHAR) {
             mx++;
             my += 2;
             hightlight = HL_MAP;
-        } else if (map[m - 1 + 2 * TILEX].flags & ISCHAR) {
+        } else if (client().world.map[m - 1 + 2 * TILEX].flags & ISCHAR) {
             mx--;
             my += 2;
             hightlight = HL_MAP;
-        } else if (map[m + 1 - 2 * TILEX].flags & ISCHAR) {
+        } else if (client().world.map[m + 1 - 2 * TILEX].flags & ISCHAR) {
             mx++;
             my -= 2;
             hightlight = HL_MAP;
-        } else if (map[m - 1 - 2 * TILEX].flags & ISCHAR) {
+        } else if (client().world.map[m - 1 - 2 * TILEX].flags & ISCHAR) {
             mx--;
             my -= 2;
             hightlight = HL_MAP;
-        } else if (map[m + 2 + 1 * TILEX].flags & ISCHAR) {
+        } else if (client().world.map[m + 2 + 1 * TILEX].flags & ISCHAR) {
             mx += 2;
             my++;
             hightlight = HL_MAP;
-        } else if (map[m - 2 + 1 * TILEX].flags & ISCHAR) {
+        } else if (client().world.map[m - 2 + 1 * TILEX].flags & ISCHAR) {
             mx -= 2;
             my++;
             hightlight = HL_MAP;
-        } else if (map[m + 2 - 1 * TILEX].flags & ISCHAR) {
+        } else if (client().world.map[m + 2 - 1 * TILEX].flags & ISCHAR) {
             mx += 2;
             my--;
             hightlight = HL_MAP;
-        } else if (map[m - 2 - 1 * TILEX].flags & ISCHAR) {
+        } else if (client().world.map[m - 2 - 1 * TILEX].flags & ISCHAR) {
             mx -= 2;
             my--;
             hightlight = HL_MAP;
-        } else if (map[m + 2 + 2 * TILEX].flags & ISCHAR) {
+        } else if (client().world.map[m + 2 + 2 * TILEX].flags & ISCHAR) {
             mx += 2;
             my += 2;
             hightlight = HL_MAP;
-        } else if (map[m - 2 + 2 * TILEX].flags & ISCHAR) {
+        } else if (client().world.map[m - 2 + 2 * TILEX].flags & ISCHAR) {
             mx -= 2;
             my += 2;
             hightlight = HL_MAP;
-        } else if (map[m - 2 - 2 * TILEX].flags & ISCHAR) {
+        } else if (client().world.map[m - 2 - 2 * TILEX].flags & ISCHAR) {
             mx -= 2;
             my -= 2;
             hightlight = HL_MAP;
@@ -1638,24 +1640,24 @@ void mouse_mapbox(int x, int y, int state)
         tile_x = mx;
         tile_y = my;
 
-        if (map[m].flags & ISCHAR) {
-            if (pl.citem) {
+        if (client().world.map[m].flags & ISCHAR) {
+            if (client().world.pl.citem) {
                 cursor_type = CT_GIVE;
             } else {
                 cursor_type = CT_HIT;
             }
         }
 
-        if (map[m].flags & ISCHAR) {
-            if (pl.citem && state == MS_LB_UP) {
+        if (client().world.map[m].flags & ISCHAR) {
+            if (client().world.pl.citem && state == MS_LB_UP) {
                 xmove = 0;
-                cmd1(CL_CMD_GIVE, map[m].ch_nr);
+                cmd1(CL_CMD_GIVE, client().world.map[m].ch_nr);
             } else if (state == MS_LB_UP) {
                 xmove = 0;
-                cmd1(CL_CMD_ATTACK, map[m].ch_nr);
+                cmd1(CL_CMD_ATTACK, client().world.map[m].ch_nr);
             } else if (state == MS_RB_UP) {
                 xmove = 0;
-                cmd1(CL_CMD_LOOK, map[m].ch_nr);
+                cmd1(CL_CMD_LOOK, client().world.map[m].ch_nr);
                 noshop = 0;
             }
             tile_type = 2;
@@ -1663,93 +1665,93 @@ void mouse_mapbox(int x, int y, int state)
     }
 
     if (keys == 4) {
-        if (map[m].flags & ISCHAR) {
+        if (client().world.map[m].flags & ISCHAR) {
             hightlight = HL_MAP;
-        } else if (map[m + 1 - TILEX].flags & ISCHAR) {
+        } else if (client().world.map[m + 1 - TILEX].flags & ISCHAR) {
             mx++;
             my--;
             hightlight = HL_MAP;
-        } else if (map[m + 2 - 2 * TILEX].flags & ISCHAR) {
+        } else if (client().world.map[m + 2 - 2 * TILEX].flags & ISCHAR) {
             mx += 2;
             my -= 2;
             hightlight = HL_MAP;
-        } else if (map[m + 1].flags & ISCHAR) {
+        } else if (client().world.map[m + 1].flags & ISCHAR) {
             mx++;
             hightlight = HL_MAP;
-        } else if (map[m + TILEX].flags & ISCHAR) {
+        } else if (client().world.map[m + TILEX].flags & ISCHAR) {
             my++;
             hightlight = HL_MAP;
-        } else if (map[m - 1].flags & ISCHAR) {
+        } else if (client().world.map[m - 1].flags & ISCHAR) {
             mx--;
             hightlight = HL_MAP;
-        } else if (map[m - TILEX].flags & ISCHAR) {
+        } else if (client().world.map[m - TILEX].flags & ISCHAR) {
             my--;
             hightlight = HL_MAP;
-        } else if (map[m + 1 + TILEX].flags & ISCHAR) {
+        } else if (client().world.map[m + 1 + TILEX].flags & ISCHAR) {
             mx++;
             my++;
             hightlight = HL_MAP;
-        } else if (map[m - 1 + TILEX].flags & ISCHAR) {
+        } else if (client().world.map[m - 1 + TILEX].flags & ISCHAR) {
             mx--;
             my++;
             hightlight = HL_MAP;
-        } else if (map[m - 1 - TILEX].flags & ISCHAR) {
+        } else if (client().world.map[m - 1 - TILEX].flags & ISCHAR) {
             mx--;
             my--;
             hightlight = HL_MAP;
-        } else if (map[m + 2].flags & ISCHAR) {
+        } else if (client().world.map[m + 2].flags & ISCHAR) {
             mx += 2;
             hightlight = HL_MAP;
-        } else if (map[m + 2 * TILEX].flags & ISCHAR) {
+        } else if (client().world.map[m + 2 * TILEX].flags & ISCHAR) {
             my += 2;
             hightlight = HL_MAP;
-        } else if (map[m - 2].flags & ISCHAR) {
+        } else if (client().world.map[m - 2].flags & ISCHAR) {
             mx -= 2;
             hightlight = HL_MAP;
-        } else if (map[m - 2 * TILEX].flags & ISCHAR) {
+        } else if (client().world.map[m - 2 * TILEX].flags & ISCHAR) {
             my -= 2;
             hightlight = HL_MAP;
-        } else if (map[m + 1 + 2 * TILEX].flags & ISCHAR) {
+        } else if (client().world.map[m + 1 + 2 * TILEX].flags & ISCHAR) {
             mx++;
             my += 2;
             hightlight = HL_MAP;
-        } else if (map[m - 1 + 2 * TILEX].flags & ISCHAR) {
+        } else if (client().world.map[m - 1 + 2 * TILEX].flags & ISCHAR) {
             mx--;
             my += 2;
             hightlight = HL_MAP;
-        } else if (map[m + 1 - 2 * TILEX].flags & ISCHAR) {
+        } else if (client().world.map[m + 1 - 2 * TILEX].flags & ISCHAR) {
             mx++;
             my -= 2;
             hightlight = HL_MAP;
-        } else if (map[m - 1 - 2 * TILEX].flags & ISCHAR) {
+        } else if (client().world.map[m - 1 - 2 * TILEX].flags & ISCHAR) {
             mx--;
             my -= 2;
             hightlight = HL_MAP;
-        } else if (map[m + 2 + 1 * TILEX].flags & ISCHAR) {
+        } else if (client().world.map[m + 2 + 1 * TILEX].flags & ISCHAR) {
             mx += 2;
             my++;
             hightlight = HL_MAP;
-        } else if (map[m - 2 + 1 * TILEX].flags & ISCHAR) {
+        } else if (client().world.map[m - 2 + 1 * TILEX].flags & ISCHAR) {
             mx -= 2;
             my++;
             hightlight = HL_MAP;
-        } else if (map[m + 2 - 1 * TILEX].flags & ISCHAR) {
+        } else if (client().world.map[m + 2 - 1 * TILEX].flags & ISCHAR) {
             mx += 2;
             my--;
             hightlight = HL_MAP;
-        } else if (map[m - 2 - 1 * TILEX].flags & ISCHAR) {
+        } else if (client().world.map[m - 2 - 1 * TILEX].flags & ISCHAR) {
             mx -= 2;
             my--;
             hightlight = HL_MAP;
-        } else if (map[m + 2 + 2 * TILEX].flags & ISCHAR) {
+        } else if (client().world.map[m + 2 + 2 * TILEX].flags & ISCHAR) {
             mx += 2;
             my += 2;
             hightlight = HL_MAP;
-        } else if (map[m - 2 + 2 * TILEX].flags & ISCHAR) {
+        } else if (client().world.map[m - 2 + 2 * TILEX].flags & ISCHAR) {
             mx -= 2;
             my += 2;
             hightlight = HL_MAP;
-        } else if (map[m - 2 - 2 * TILEX].flags & ISCHAR) {
+        } else if (client().world.map[m - 2 - 2 * TILEX].flags & ISCHAR) {
             mx -= 2;
             my -= 2;
             hightlight = HL_MAP;
@@ -1759,18 +1761,18 @@ void mouse_mapbox(int x, int y, int state)
         tile_x = mx;
         tile_y = my;
 
-        if (map[m].flags & ISCHAR) {
+        if (client().world.map[m].flags & ISCHAR) {
             cursor_type = CT_SEL;
             if (state == MS_LB_UP) {
                 xmove = 0;
-                if (selected_char == map[m].ch_nr) {
+                if (selected_char == client().world.map[m].ch_nr) {
                     selected_char = 0;
                 } else {
-                    selected_char = map[m].ch_nr;
+                    selected_char = client().world.map[m].ch_nr;
                 }
             } else if (state == MS_RB_UP) {
                 xmove = 0;
-                cmd1(CL_CMD_LOOK, map[m].ch_nr);
+                cmd1(CL_CMD_LOOK, client().world.map[m].ch_nr);
                 noshop = 0;
             }
             tile_type = 2;
@@ -1785,7 +1787,7 @@ int mouse_shop(int x, int y, int mode)
     int nr;
     int tx, ty;
 
-    if (!show_shop) {
+    if (!client().world.show_shop) {
         return 0;
     }
 
@@ -1794,7 +1796,7 @@ int mouse_shop(int x, int y, int mode)
 
     if (x > 279 && x < 296 && y > 0 && y < 14) {
         if (mode == MS_LB_UP) {
-            show_shop = 0;
+            client().world.show_shop = 0;
             noshop = QSIZE * 36;
         }
         return 1;
@@ -1806,15 +1808,15 @@ int mouse_shop(int x, int y, int mode)
 
         nr = tx + ty * 8;
         if (mode == MS_LB_UP) {
-            cmd(CL_CMD_SHOP, shop.nr, nr);
+            cmd(CL_CMD_SHOP, client().world.shop.nr, nr);
         }
         if (mode == MS_RB_UP) {
-            cmd(CL_CMD_SHOP, shop.nr, nr + MAXSHOP);
+            cmd(CL_CMD_SHOP, client().world.shop.nr, nr + MAXSHOP);
         }
 
-        if (shop.item[nr]) {
+        if (client().world.shop.item[nr]) {
             cursor_type = CT_TAKE;
-        } else if (pl.citem) {
+        } else if (client().world.pl.citem) {
             cursor_type = CT_DROP;
         }
         hightlight = HL_SHOP;

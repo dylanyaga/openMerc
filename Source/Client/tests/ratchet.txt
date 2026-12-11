@@ -2,7 +2,7 @@
 src/app/main.cpp global 14
 src/app/main.cpp static 1
 src/app/setup_screen.cpp static 13
-src/game/engine.cpp global 37
+src/game/engine.cpp global 27
 src/game/engine.cpp static 7
 src/game/input.cpp global 8
 src/game/panels.cpp static 2
@@ -11,7 +11,7 @@ src/gfx/render.cpp global 37
 src/gfx/render.cpp static 8
 src/gfx/sprite_files.cpp global 4
 src/gfx/sprite_files.cpp static 2
-src/net/protocol.cpp global 9
+src/net/protocol.cpp global 8
 src/net/protocol.cpp static 17
 src/platform/net_posix.cpp static 2
 src/platform/platform_sdl.cpp static 17

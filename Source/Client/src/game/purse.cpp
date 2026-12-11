@@ -49,12 +49,13 @@ void purse_draw(void)
         return;
     }
     if (client().layout.panels[UI_PURSE].w > 2 * client().layout.panels[UI_PURSE].h) { /* one row: gold, then silver */
-        render_xputtext(x + 34, y + 11, 1, "Gold %7d", pl.gold / 100);
-        render_xputtext(x + client().layout.panels[UI_PURSE].w / 2 + 34, y + 11, 1, "Silver %3d", pl.gold % 100);
+        render_xputtext(x + 34, y + 11, 1, "Gold %7d", client().world.pl.gold / 100);
+        render_xputtext(x + client().layout.panels[UI_PURSE].w / 2 + 34, y + 11, 1, "Silver %3d",
+                        client().world.pl.gold % 100);
         return;
     }
-    render_xputtext(x + 36, y + 10, 1, "Gold   %7d", pl.gold / 100);
-    render_xputtext(x + 36, y + 40, 1, "Silver %7d", pl.gold % 100);
+    render_xputtext(x + 36, y + 10, 1, "Gold   %7d", client().world.pl.gold / 100);
+    render_xputtext(x + 36, y + 40, 1, "Silver %7d", client().world.pl.gold % 100);
 }
 
 int purse_mouse(int x, int y, int state)
@@ -87,14 +88,14 @@ int purse_active(void)
 /* never more than the character has */
 static void clamp(void)
 {
-    if (gold > pl.gold / 100) {
-        gold = pl.gold / 100;
+    if (gold > client().world.pl.gold / 100) {
+        gold = client().world.pl.gold / 100;
     }
     if (silver > 99) {
         silver = 99;
     }
-    if (gold * 100 + silver > pl.gold) {
-        silver = pl.gold - gold * 100;
+    if (gold * 100 + silver > client().world.pl.gold) {
+        silver = client().world.pl.gold - gold * 100;
     }
 }
 
@@ -102,7 +103,7 @@ static void take(void)
 {
     int amount = gold * 100 + silver;
 
-    if (amount > 0 && amount <= pl.gold && !pl.citem) {
+    if (amount > 0 && amount <= client().world.pl.gold && !client().world.pl.citem) {
         cmd3(CL_CMD_INV, 2, amount, selected_char); /* the money goes onto the cursor */
         win_open = 0;
     }
@@ -135,14 +136,15 @@ void purse_draw_dialog(void)
     }
     ui_draw_box(x, y, client().layout.panels[UI_DIALOG].w, client().layout.panels[UI_DIALOG].h);
     render_xputtext(x + 10, y + 8, 1, (char *)"Take money from your purse");
-    render_xputtext(x + 10, y + 26, 1, (char *)"You have %dG %dS", pl.gold / 100, pl.gold % 100);
+    render_xputtext(x + 10, y + 26, 1, (char *)"You have %dG %dS", client().world.pl.gold / 100,
+                    client().world.pl.gold % 100);
     render_xputtext(x + 18, y + 53, 1, (char *)"Gold");
     field(F_GOLD, gold);
     render_xputtext(x + 150, y + 53, 1, (char *)"Silver");
     field(F_SILVER, silver);
     button(B_TAKE, "Take");
     button(B_CANCEL, "Cancel");
-    if (pl.citem) {
+    if (client().world.pl.citem) {
         render_xputtext(x + 10, y + 106, 0, (char *)"Put down what you hold first.");
     } else {
         render_xputtext(x + 10, y + 106, 3, (char *)"Tab: next  Enter: take  Esc: cancel");

@@ -1,3 +1,6 @@
+#ifndef OPENMERC_CORE_COMMON_H
+#define OPENMERC_CORE_COMMON_H
+
 #define MNAME "openMerc"
 #define MHELP "https://github.com/dylanyaga/openMerc/blob/master/HELP.md"
 #define MNEWS "https://github.com/dylanyaga/openMerc/blob/master/NEWS.md"
@@ -281,4 +284,4 @@ struct cplayer {
 #define DR_AREABUILD1  9
 #define DR_AREABUILD2  10
 
-extern int ctick;
+#endif

@@ -25,11 +25,8 @@ unsigned int xcrypt(unsigned int val);
 extern int ser_ver;
 
 /* the client's state protocol.cpp reads and writes (engine.cpp, input.cpp, main.cpp) */
-struct cplayer pl;
-struct cmap *map;
-struct look look;
-unsigned int show_look, show_shop;
-int look_timer, ctick, do_exit, load;
+unsigned int look_timer;
+int do_exit;
 
 /* what protocol.cpp calls; nothing here is about drawing or the network */
 void add_look(unsigned short, char *, unsigned short)
@@ -179,24 +176,24 @@ TEST_CASE("protocol: SV_SETCHAR_ITEM, _WORN and _SPELL write only their own slot
     const int bad[] = {-1, -100000, (int)0x80000000, 0x7fffffff};
     for (const Kind &k : kinds) {
         for (int slot : bad) {
-            memset(&pl, 0x5a, sizeof(pl));
-            static unsigned char before[sizeof(pl)];
-            memcpy(before, &pl, sizeof(pl));
+            memset(&client().world.pl, 0x5a, sizeof(client().world.pl));
+            static unsigned char before[sizeof(client().world.pl)];
+            memcpy(before, &client().world.pl, sizeof(client().world.pl));
             Packet p(k.sv);
             put_u32(p.b + 1, (unsigned)slot);
             put_u16(p.b + 5, 1234);
             put_u16(p.b + 7, 77);
             CHECK(sv_cmd(p.b) == 9);
-            CHECK(memcmp(before, &pl, sizeof(pl)) == 0);
+            CHECK(memcmp(before, &client().world.pl, sizeof(client().world.pl)) == 0);
         }
         /* the slot right after the last one, then the first and last ones */
-        memset(&pl, 0, sizeof(pl));
+        memset(&client().world.pl, 0, sizeof(client().world.pl));
         Packet past(k.sv);
         put_u32(past.b + 1, (unsigned)k.slots);
         put_u16(past.b + 5, 1234);
         sv_cmd(past.b);
-        static const unsigned char zero[sizeof(pl)] = {};
-        CHECK(memcmp(zero, &pl, sizeof(pl)) == 0);
+        static const unsigned char zero[sizeof(client().world.pl)] = {};
+        CHECK(memcmp(zero, &client().world.pl, sizeof(client().world.pl)) == 0);
         const int ends[] = {0, k.slots - 1};
         for (int slot : ends) {
             Packet p(k.sv);
@@ -205,16 +202,20 @@ TEST_CASE("protocol: SV_SETCHAR_ITEM, _WORN and _SPELL write only their own slot
             put_u16(p.b + 7, 77);
             sv_cmd(p.b);
         }
-        int *nr = k.sv == SV_SETCHAR_ITEM ? pl.item : k.sv == SV_SETCHAR_WORN ? pl.worn : pl.spell;
-        int *second = k.sv == SV_SETCHAR_ITEM ? pl.item_p : k.sv == SV_SETCHAR_WORN ? pl.worn_p : nullptr;
+        int *nr = k.sv == SV_SETCHAR_ITEM   ? client().world.pl.item
+                  : k.sv == SV_SETCHAR_WORN ? client().world.pl.worn
+                                            : client().world.pl.spell;
+        int *second = k.sv == SV_SETCHAR_ITEM   ? client().world.pl.item_p
+                      : k.sv == SV_SETCHAR_WORN ? client().world.pl.worn_p
+                                                : nullptr;
         CHECK(nr[0] == 1234);
         CHECK(nr[k.slots - 1] == 1234);
         if (second) {
             CHECK(second[0] == 77);
             CHECK(second[k.slots - 1] == 77);
         } else {
-            CHECK(pl.active[0] == 77);
-            CHECK(pl.active[19] == 77);
+            CHECK(client().world.pl.active[0] == 77);
+            CHECK(client().world.pl.active[19] == 77);
         }
     }
 }
@@ -224,7 +225,7 @@ TEST_CASE("protocol: SV_SETMAP keeps a character's speed and animation row insid
     /* ch_speed indexes speedtab[20][20] and ch_stat_off stattab[11]; any
        byte was taken (the server sends 0..19 and 0..10) */
     static struct cmap tiles[TILEX * TILEY];
-    map = tiles;
+    client().world.map = tiles;
     auto send = [](int tile, int stat_off, int speed) {
         Packet p(SV_SETMAP);
         p.b[1] = 32 | 64;
@@ -238,16 +239,16 @@ TEST_CASE("protocol: SV_SETMAP keeps a character's speed and animation row insid
         CHECK(sv_cmd(p.b) == 13);
     };
     send(100, 10, 19);
-    CHECK(map[100].ch_stat_off == 10);
-    CHECK(map[100].ch_speed == 19);
+    CHECK(client().world.map[100].ch_stat_off == 10);
+    CHECK(client().world.map[100].ch_speed == 19);
     send(101, 11, 20);
-    CHECK(map[101].ch_stat_off == 0);
-    CHECK(map[101].ch_speed == 0);
+    CHECK(client().world.map[101].ch_stat_off == 0);
+    CHECK(client().world.map[101].ch_speed == 0);
     send(102, 255, 255);
-    CHECK(map[102].ch_stat_off == 0);
-    CHECK(map[102].ch_speed == 0);
-    CHECK(map[102].ch_sprite == 1000);
-    map = nullptr;
+    CHECK(client().world.map[102].ch_stat_off == 0);
+    CHECK(client().world.map[102].ch_speed == 0);
+    CHECK(client().world.map[102].ch_sprite == 1000);
+    client().world.map = nullptr;
 }
 
 TEST_CASE("protocol: an SV_EXIT at login with an unknown reason says so")
@@ -276,7 +277,7 @@ TEST_CASE("protocol: SV_TICK keeps the tick counter inside speedtab's 20 columns
         Packet p(SV_TICK);
         p.b[1] = (unsigned char)c[0];
         CHECK(sv_cmd(p.b) == 2);
-        CHECK(ctick == c[1]);
+        CHECK(client().world.ctick == c[1]);
     }
 }
 

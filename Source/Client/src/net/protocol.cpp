@@ -30,9 +30,8 @@ static void save_unique(void);
 static int unique1 = 0, unique2 = 0;
 
 static struct look tmplook;
-struct look shop;
 
-extern int show_look, look_timer;
+extern unsigned int look_timer;
 
 int t_size = 0; // ticks in queue
 
@@ -347,20 +346,20 @@ void sv_newplayer(unsigned char *buf)
 void sv_setchar_name1(unsigned char *buf)
 {
     DEBUG("SV SETCHAR NAME1");
-    memcpy(pl.name, buf + 1, 15);
+    memcpy(client().world.pl.name, buf + 1, 15);
 }
 
 void sv_setchar_name2(unsigned char *buf)
 {
     DEBUG("SV SETCHAR NAME2");
-    memcpy(pl.name + 15, buf + 1, 15);
+    memcpy(client().world.pl.name + 15, buf + 1, 15);
 }
 
 void sv_setchar_name3(unsigned char *buf)
 {
     DEBUG("SV SETCHAR NAME3");
-    memcpy(pl.name + 30, buf + 1, 10);
-    strcpy(client().settings.okey.name, pl.name);
+    memcpy(client().world.pl.name + 30, buf + 1, 10);
+    strcpy(client().settings.okey.name, client().world.pl.name);
     client().settings.okey.race = get_u32(buf + 11);
     client().settings.save();
 }
@@ -368,40 +367,40 @@ void sv_setchar_name3(unsigned char *buf)
 void sv_setchar_mode(unsigned char *buf)
 {
     DEBUG("SV SETCHAR MODE");
-    pl.mode = buf[1];
+    client().world.pl.mode = buf[1];
 }
 
 void sv_setchar_hp(unsigned char *buf)
 {
     DEBUG("SV SETCHAR HP");
-    pl.hp[0] = get_u16(buf + 1);
-    pl.hp[1] = get_u16(buf + 3);
-    pl.hp[2] = get_u16(buf + 5);
-    pl.hp[3] = get_u16(buf + 7);
-    pl.hp[4] = get_u16(buf + 9);
-    pl.hp[5] = get_u16(buf + 11);
+    client().world.pl.hp[0] = get_u16(buf + 1);
+    client().world.pl.hp[1] = get_u16(buf + 3);
+    client().world.pl.hp[2] = get_u16(buf + 5);
+    client().world.pl.hp[3] = get_u16(buf + 7);
+    client().world.pl.hp[4] = get_u16(buf + 9);
+    client().world.pl.hp[5] = get_u16(buf + 11);
 }
 
 void sv_setchar_endur(unsigned char *buf)
 {
     DEBUG("SV SETCHAR ENDUR");
-    pl.end[0] = get_s16(buf + 1);
-    pl.end[1] = get_s16(buf + 3);
-    pl.end[2] = get_s16(buf + 5);
-    pl.end[3] = get_s16(buf + 7);
-    pl.end[4] = get_s16(buf + 9);
-    pl.end[5] = get_s16(buf + 11);
+    client().world.pl.end[0] = get_s16(buf + 1);
+    client().world.pl.end[1] = get_s16(buf + 3);
+    client().world.pl.end[2] = get_s16(buf + 5);
+    client().world.pl.end[3] = get_s16(buf + 7);
+    client().world.pl.end[4] = get_s16(buf + 9);
+    client().world.pl.end[5] = get_s16(buf + 11);
 }
 
 void sv_setchar_mana(unsigned char *buf)
 {
     DEBUG("SV SETCHAR MANA");
-    pl.mana[0] = get_s16(buf + 1);
-    pl.mana[1] = get_s16(buf + 3);
-    pl.mana[2] = get_s16(buf + 5);
-    pl.mana[3] = get_s16(buf + 7);
-    pl.mana[4] = get_s16(buf + 9);
-    pl.mana[5] = get_s16(buf + 11);
+    client().world.pl.mana[0] = get_s16(buf + 1);
+    client().world.pl.mana[1] = get_s16(buf + 3);
+    client().world.pl.mana[2] = get_s16(buf + 5);
+    client().world.pl.mana[3] = get_s16(buf + 7);
+    client().world.pl.mana[4] = get_s16(buf + 9);
+    client().world.pl.mana[5] = get_s16(buf + 11);
 }
 
 void sv_setchar_attrib(unsigned char *buf)
@@ -414,12 +413,12 @@ void sv_setchar_attrib(unsigned char *buf)
         return;
     }
 
-    pl.attrib[n][0] = buf[2];
-    pl.attrib[n][1] = buf[3];
-    pl.attrib[n][2] = buf[4];
-    pl.attrib[n][3] = buf[5];
-    pl.attrib[n][4] = buf[6];
-    pl.attrib[n][5] = buf[7];
+    client().world.pl.attrib[n][0] = buf[2];
+    client().world.pl.attrib[n][1] = buf[3];
+    client().world.pl.attrib[n][2] = buf[4];
+    client().world.pl.attrib[n][3] = buf[5];
+    client().world.pl.attrib[n][4] = buf[6];
+    client().world.pl.attrib[n][5] = buf[7];
 }
 
 void sv_setchar_skill(unsigned char *buf)
@@ -433,12 +432,12 @@ void sv_setchar_skill(unsigned char *buf)
         return;
     }
 
-    pl.skill[n][0] = buf[2];
-    pl.skill[n][1] = buf[3];
-    pl.skill[n][2] = buf[4];
-    pl.skill[n][3] = buf[5];
-    pl.skill[n][4] = buf[6];
-    pl.skill[n][5] = buf[7];
+    client().world.pl.skill[n][0] = buf[2];
+    client().world.pl.skill[n][1] = buf[3];
+    client().world.pl.skill[n][2] = buf[4];
+    client().world.pl.skill[n][3] = buf[5];
+    client().world.pl.skill[n][4] = buf[6];
+    client().world.pl.skill[n][5] = buf[7];
 
     sort_skills();
 }
@@ -446,41 +445,41 @@ void sv_setchar_skill(unsigned char *buf)
 void sv_setchar_ahp(unsigned char *buf)
 {
     DEBUG("SV SETCHAR AHP");
-    pl.a_hp = get_u16(buf + 1);
+    client().world.pl.a_hp = get_u16(buf + 1);
 }
 
 void sv_setchar_aend(unsigned char *buf)
 {
     DEBUG("SV SETCHAR AEND");
-    pl.a_end = get_u16(buf + 1);
+    client().world.pl.a_end = get_u16(buf + 1);
 }
 
 void sv_setchar_amana(unsigned char *buf)
 {
     DEBUG("SV SETCHAR AMAANA");
-    pl.a_mana = get_u16(buf + 1);
+    client().world.pl.a_mana = get_u16(buf + 1);
 }
 
 void sv_setchar_dir(unsigned char *buf)
 {
     DEBUG("SV SETCHAR DIR");
-    pl.dir = *(unsigned char *)(buf + 1);
+    client().world.pl.dir = *(unsigned char *)(buf + 1);
 }
 
 void sv_setchar_pts(unsigned char *buf)
 {
     DEBUG("SV SETCHAR PTS");
-    pl.points = get_u32(buf + 1);
-    pl.points_tot = get_u32(buf + 5);
-    pl.kindred = get_u32(buf + 9);
+    client().world.pl.points = get_u32(buf + 1);
+    client().world.pl.points_tot = get_u32(buf + 5);
+    client().world.pl.kindred = get_u32(buf + 9);
 }
 
 void sv_setchar_gold(unsigned char *buf)
 {
     DEBUG("SV SETCHAR GOLD");
-    pl.gold = get_u32(buf + 1);
-    pl.armor = get_u32(buf + 5);
-    pl.weapon = get_u32(buf + 9);
+    client().world.pl.gold = get_u32(buf + 1);
+    client().world.pl.armor = get_u32(buf + 5);
+    client().world.pl.weapon = get_u32(buf + 9);
 }
 
 void sv_setchar_item(unsigned char *buf)
@@ -493,8 +492,8 @@ void sv_setchar_item(unsigned char *buf)
         xlog(0, "Invalid setchar item");
         return; /* the slot named a place outside pl.item[] */
     }
-    pl.item[n] = get_s16(buf + 5);
-    pl.item_p[n] = get_s16(buf + 7);
+    client().world.pl.item[n] = get_s16(buf + 5);
+    client().world.pl.item_p[n] = get_s16(buf + 7);
 
     //  xlog("SV SETCHAR ITEM (%d,%d,%d)",get_u32(buf+1),get_s16(buf+5),get_s16(buf+7));
 }
@@ -509,8 +508,8 @@ void sv_setchar_worn(unsigned char *buf)
         xlog(0, "Invalid setchar worn");
         return; /* the slot named a place outside pl.worn[] */
     }
-    pl.worn[n] = get_s16(buf + 5);
-    pl.worn_p[n] = get_s16(buf + 7);
+    client().world.pl.worn[n] = get_s16(buf + 5);
+    client().world.pl.worn_p[n] = get_s16(buf + 7);
 }
 
 void sv_setchar_spell(unsigned char *buf)
@@ -523,16 +522,16 @@ void sv_setchar_spell(unsigned char *buf)
         xlog(0, "Invalid setchar spell");
         return; /* the slot named a place outside pl.spell[] */
     }
-    pl.spell[n] = get_s16(buf + 5);
-    pl.active[n] = get_s16(buf + 7);
+    client().world.pl.spell[n] = get_s16(buf + 5);
+    client().world.pl.active[n] = get_s16(buf + 7);
 }
 
 void sv_setchar_obj(unsigned char *buf)
 {
     DEBUG("SV SETCHAR OBJ");
 
-    pl.citem = get_s16(buf + 1);
-    pl.citem_p = get_s16(buf + 3);
+    client().world.pl.citem = get_s16(buf + 1);
+    client().world.pl.citem_p = get_s16(buf + 3);
 
     //  xlog("SV SETCHAR OBJ (%d,%d)",get_s16(buf+1),get_s16(buf+3));
 }
@@ -566,56 +565,56 @@ int sv_setmap(unsigned char *buf, int off)
     }
 
     if (buf[1] & 1) {
-        map[n].ba_sprite = get_u16(buf + p);
+        client().world.map[n].ba_sprite = get_u16(buf + p);
         p += 2;
         cnt[0]++;
     }
     if (buf[1] & 2) {
-        map[n].flags = get_u32(buf + p);
+        client().world.map[n].flags = get_u32(buf + p);
         p += 4;
         cnt[1]++;
     }
     if (buf[1] & 4) {
-        map[n].flags2 = get_u32(buf + p);
+        client().world.map[n].flags2 = get_u32(buf + p);
         p += 4;
         cnt[2]++;
     }
     if (buf[1] & 8) {
-        map[n].it_sprite = get_u16(buf + p);
+        client().world.map[n].it_sprite = get_u16(buf + p);
         p += 2;
         cnt[3]++;
     }
     if (buf[1] & 16) {
-        map[n].it_status = *(unsigned char *)(buf + p);
+        client().world.map[n].it_status = *(unsigned char *)(buf + p);
         p += 1;
         cnt[4]++;
     }
     if (buf[1] & 32) {
-        map[n].ch_sprite = get_u16(buf + p);
+        client().world.map[n].ch_sprite = get_u16(buf + p);
         p += 2;
-        map[n].ch_status = *(unsigned char *)(buf + p);
+        client().world.map[n].ch_status = *(unsigned char *)(buf + p);
         p += 1;
-        map[n].ch_stat_off = *(unsigned char *)(buf + p);
-        if (map[n].ch_stat_off > 10) { /* engine.cpp's stattab has 11 (the server sends 0..10) */
-            map[n].ch_stat_off = 0;
+        client().world.map[n].ch_stat_off = *(unsigned char *)(buf + p);
+        if (client().world.map[n].ch_stat_off > 10) { /* engine.cpp's stattab has 11 (the server sends 0..10) */
+            client().world.map[n].ch_stat_off = 0;
         }
         p += 1;
         cnt[5]++;
     }
     if (buf[1] & 64) {
-        map[n].ch_nr = get_u16(buf + p);
+        client().world.map[n].ch_nr = get_u16(buf + p);
         p += 2;
-        map[n].ch_id = get_u16(buf + p);
+        client().world.map[n].ch_id = get_u16(buf + p);
         p += 2;
-        map[n].ch_speed = *(unsigned char *)(buf + p);
-        if (map[n].ch_speed > 19) { /* engine.cpp's speedtab has 20 rows (the server sends 0..19) */
-            map[n].ch_speed = 0;
+        client().world.map[n].ch_speed = *(unsigned char *)(buf + p);
+        if (client().world.map[n].ch_speed > 19) { /* engine.cpp's speedtab has 20 rows (the server sends 0..19) */
+            client().world.map[n].ch_speed = 0;
         }
         p += 1;
         cnt[6]++;
     }
     if (buf[1] & 128) {
-        map[n].ch_proz = *(unsigned char *)(buf + p);
+        client().world.map[n].ch_proz = *(unsigned char *)(buf + p);
         p += 1;
         cnt[7]++;
     }
@@ -637,14 +636,14 @@ int sv_setmap3(unsigned char *buf, int cnt)
         return -1;
     }
 
-    map[n].light = tmp;
+    client().world.map[n].light = tmp;
 
     for (m = n + 2, p = 3; m < n + cnt + 2; m += 2, p++) {
         if (m < TILEX * TILEY) {
             tmp = *(unsigned char *)(buf + p);
 
-            map[m].light = (unsigned char)(tmp & 15);
-            map[m - 1].light = (unsigned char)(tmp >> 4);
+            client().world.map[m].light = (unsigned char)(tmp & 15);
+            client().world.map[m - 1].light = (unsigned char)(tmp >> 4);
         }
     }
 
@@ -662,8 +661,8 @@ void sv_setorigin(unsigned char *buf)
 
     for (y = n = 0; y < TILEY; y++) {
         for (x = 0; x < TILEX; x++, n++) {
-            map[n].x = (unsigned short)(x + xp);
-            map[n].y = (unsigned short)(y + yp);
+            client().world.map[n].x = (unsigned short)(x + xp);
+            client().world.map[n].y = (unsigned short)(y + yp);
         }
     }
 }
@@ -671,9 +670,9 @@ void sv_setorigin(unsigned char *buf)
 void sv_tick(unsigned char *buf)
 {
     DEBUG2("SV TICK");
-    ctick = *(unsigned char *)(buf + 1);
-    if (ctick > 19) { /* the column of engine.cpp's speedtab (the server counts 0..19) */
-        ctick = 0;
+    client().world.ctick = *(unsigned char *)(buf + 1);
+    if (client().world.ctick > 19) { /* the column of engine.cpp's speedtab (the server counts 0..19) */
+        client().world.ctick = 0;
     }
 }
 
@@ -711,7 +710,7 @@ void sv_scroll_right(unsigned char *buf)
 {
     DEBUG("SV SCROLL_RIGHT");
 
-    memmove(map, map + 1, sizeof(struct cmap) * (TILEX * TILEY - 1));
+    memmove(client().world.map, client().world.map + 1, sizeof(struct cmap) * (TILEX * TILEY - 1));
 }
 
 #pragma argsused
@@ -719,7 +718,7 @@ void sv_scroll_left(unsigned char *buf)
 {
     DEBUG("SV SCROLL_LEFT");
 
-    memmove(map + 1, map, sizeof(struct cmap) * (TILEX * TILEY - 1));
+    memmove(client().world.map + 1, client().world.map, sizeof(struct cmap) * (TILEX * TILEY - 1));
 }
 
 #pragma argsused
@@ -727,7 +726,7 @@ void sv_scroll_down(unsigned char *buf)
 {
     DEBUG("SV SCROLL_DOWN");
 
-    memmove(map, map + TILEX, sizeof(struct cmap) * (TILEX * TILEY - TILEX));
+    memmove(client().world.map, client().world.map + TILEX, sizeof(struct cmap) * (TILEX * TILEY - TILEX));
 }
 
 #pragma argsused
@@ -735,7 +734,7 @@ void sv_scroll_up(unsigned char *buf)
 {
     DEBUG("SV SCROLL_UP");
 
-    memmove(map + TILEX, map, sizeof(struct cmap) * (TILEX * TILEY - TILEX));
+    memmove(client().world.map + TILEX, client().world.map, sizeof(struct cmap) * (TILEX * TILEY - TILEX));
 }
 
 #pragma argsused
@@ -743,7 +742,7 @@ void sv_scroll_leftup(unsigned char *buf)
 {
     DEBUG("SV SCROLL_LEFTUP");
 
-    memmove(map + TILEX + 1, map, sizeof(struct cmap) * (TILEX * TILEY - TILEX - 1));
+    memmove(client().world.map + TILEX + 1, client().world.map, sizeof(struct cmap) * (TILEX * TILEY - TILEX - 1));
 }
 
 #pragma argsused
@@ -751,7 +750,7 @@ void sv_scroll_leftdown(unsigned char *buf)
 {
     DEBUG("SV SCROLL_LEFTDOWN");
 
-    memmove(map, map + TILEX - 1, sizeof(struct cmap) * (TILEX * TILEY - TILEX + 1));
+    memmove(client().world.map, client().world.map + TILEX - 1, sizeof(struct cmap) * (TILEX * TILEY - TILEX + 1));
 }
 
 #pragma argsused
@@ -759,7 +758,7 @@ void sv_scroll_rightup(unsigned char *buf)
 {
     DEBUG("SV SCROLL_RIGHTUP");
 
-    memmove(map + TILEX - 1, map, sizeof(struct cmap) * (TILEX * TILEY - TILEX + 1));
+    memmove(client().world.map + TILEX - 1, client().world.map, sizeof(struct cmap) * (TILEX * TILEY - TILEX + 1));
 }
 
 #pragma argsused
@@ -767,7 +766,7 @@ void sv_scroll_rightdown(unsigned char *buf)
 {
     DEBUG("SV SCROLL_RIGHTDOWN");
 
-    memmove(map, map + TILEX + 1, sizeof(struct cmap) * (TILEX * TILEY - TILEX - 1));
+    memmove(client().world.map, client().world.map + TILEX + 1, sizeof(struct cmap) * (TILEX * TILEY - TILEX - 1));
 }
 
 void sv_look1(unsigned char *buf)
@@ -834,8 +833,8 @@ void sv_look5(unsigned char *buf)
 
     if (!tmplook.extended) {
         if (!tmplook.autoflag) {
-            show_look = 1;
-            look = tmplook;
+            client().world.show_look = 1;
+            client().world.look = tmplook;
             look_timer = 10 * TICKS;
         }
         add_look(tmplook.nr, tmplook.name, tmplook.id);
@@ -855,8 +854,8 @@ void sv_look6(unsigned char *buf)
         tmplook.price[n] = get_u32(buf + 4 + (n - s) * 6);
     }
     if (n == MAXSHOP) {
-        show_shop = 1;
-        shop = tmplook;
+        client().world.show_shop = 1;
+        client().world.shop = tmplook;
     }
 }
 
@@ -864,12 +863,12 @@ void sv_settarget(unsigned char *buf)
 {
     DEBUG("SV SETTARGET");
 
-    pl.attack_cn = get_u16(buf + 1);
-    pl.goto_x = get_u16(buf + 3);
-    pl.goto_y = get_u16(buf + 5);
-    pl.misc_action = get_u16(buf + 7);
-    pl.misc_target1 = get_u16(buf + 9);
-    pl.misc_target2 = get_u16(buf + 11);
+    client().world.pl.attack_cn = get_u16(buf + 1);
+    client().world.pl.goto_x = get_u16(buf + 3);
+    client().world.pl.goto_y = get_u16(buf + 5);
+    client().world.pl.misc_action = get_u16(buf + 7);
+    client().world.pl.misc_target1 = get_u16(buf + 9);
+    client().world.pl.misc_target2 = get_u16(buf + 11);
 }
 
 void sv_playsound(unsigned char *buf)
@@ -909,11 +908,9 @@ void sv_exit(unsigned char *buf)
 
 void sv_load(unsigned char *buf)
 {
-    extern int load;
-
     DEBUG("SV LOAD");
 
-    load = get_u32(buf + 1);
+    client().world.load = get_u32(buf + 1);
 }
 
 void sv_unique(unsigned char *buf)
@@ -1266,9 +1263,9 @@ int tick_do(void)
     }
 
     lastn = -1; // reset sv_setmap
-    ctick++;
-    if (ctick > 19) {
-        ctick = 0;
+    client().world.ctick++;
+    if (client().world.ctick > 19) {
+        client().world.ctick = 0;
     }
 
     while (idx < csize) {

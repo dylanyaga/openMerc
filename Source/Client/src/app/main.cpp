@@ -221,7 +221,7 @@ void game_key_down(int vk)
     switch (vk) {
     case 27:
         cmd(CL_CMD_RESET, 0, 0);
-        show_shop = 0;
+        client().world.show_shop = 0;
         noshop = QSIZE * 12;
         xmove = 0;
         break; //ESC

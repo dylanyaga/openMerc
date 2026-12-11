@@ -75,10 +75,10 @@ static int skill_cmp(const SkillRow *c, const SkillRow *d)
         return -1;
     }
 
-    if (pl.skill[m1][0] == 0 && pl.skill[m2][0] != 0) {
+    if (client().world.pl.skill[m1][0] == 0 && client().world.pl.skill[m2][0] != 0) {
         return 1;
     }
-    if (pl.skill[m2][0] == 0 && pl.skill[m1][0] != 0) {
+    if (client().world.pl.skill[m2][0] == 0 && client().world.pl.skill[m1][0] != 0) {
         return -1;
     }
 
@@ -106,7 +106,6 @@ extern int quit;
 
 int idle = 0;
 int ttime = 0, xtime = 0;
-int ctick = 0;
 
 int do_exit = 0;
 
@@ -114,11 +113,7 @@ int xoff = 0, yoff = 0;
 
 extern int selected_char;
 
-struct look look = {0, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, 0, 0, "", 0, 0, 0, 0};
-
 // ************* CHARACTER ****************
-
-struct cplayer pl;
 
 static const char *const rank[24] = {"Private",
                                      "Private First Class",
@@ -228,67 +223,65 @@ int points2rank(int v)
 
 int attrib_needed(int n, int v)
 {
-    if (v >= pl.attrib[n][2]) {
+    if (v >= client().world.pl.attrib[n][2]) {
         return HIGH_VAL;
     }
 
-    return v * v * v * pl.attrib[n][3] / 20;
+    return v * v * v * client().world.pl.attrib[n][3] / 20;
 }
 
 int hp_needed(int v)
 {
-    if (v >= pl.hp[2]) {
+    if (v >= client().world.pl.hp[2]) {
         return HIGH_VAL;
     }
 
-    return v * pl.hp[3];
+    return v * client().world.pl.hp[3];
 }
 
 int end_needed(int v)
 {
-    if (v >= pl.end[2]) {
+    if (v >= client().world.pl.end[2]) {
         return HIGH_VAL;
     }
 
-    return v * pl.end[3] / 2;
+    return v * client().world.pl.end[3] / 2;
 }
 
 int mana_needed(int v)
 {
-    if (v >= pl.mana[2]) {
+    if (v >= client().world.pl.mana[2]) {
         return HIGH_VAL;
     }
 
-    return v * pl.mana[3];
+    return v * client().world.pl.mana[3];
 }
 
 int skill_needed(int n, int v)
 {
-    if (v >= pl.skill[n][2]) {
+    if (v >= client().world.pl.skill[n][2]) {
         return HIGH_VAL;
     }
 
-    return max(v, v * v * v * pl.skill[n][3] / 40);
+    return max(v, v * v * v * client().world.pl.skill[n][3] / 40);
 }
 
 // ************* MAP **********************
-
-struct cmap *map = NULL;
 
 void eng_init_map(void)
 {
     int n;
 
-    map = (struct cmap *)calloc(MAPX * MAPY * sizeof(struct cmap), 1);
+    client().world.map = (struct cmap *)calloc(MAPX * MAPY * sizeof(struct cmap), 1);
 
     for (n = 0; n < MAPX * MAPY; n++) {
-        map[n].ba_sprite = SPR_EMPTY;
+        client().world.map[n].ba_sprite = SPR_EMPTY;
     }
 }
 
 void eng_init_player(void)
 {
-    memset(&pl, 0, sizeof(struct cplayer));
+    memset(&client().world.pl, 0, sizeof(struct cplayer));
 }
 
 // ************* DISPLAY ******************
@@ -326,13 +319,11 @@ static void vital_bar(int i, int n, unsigned short col)
             client().layout.cg.bar_h, col);
 }
 
-unsigned int inv_pos = 0, // scrolling position of small inventory
-        show_shop = 0;
+unsigned int inv_pos = 0; // scrolling position of small inventory
 
 unsigned int skill_pos = 0;
 
-unsigned int show_look = 0,
-             look_nr = 0, // look at char/item nr
+unsigned int look_nr = 0, // look at char/item nr
         look_type = 0,    // 1=char, 2=item
         look_timer = 0;   // look_timer
 
@@ -349,8 +340,6 @@ static char logfont[XLL];
 
 #define MAXTS 20
 
-int load = 0;
-
 void eng_display_win(int plr_sprite, int init)
 {
     int y, n, m;
@@ -360,18 +349,18 @@ void eng_display_win(int plr_sprite, int init)
                             WN_LHAND, WN_RRING, WN_LRING, WN_LEGS, WN_FEET, 0,       0,
                             0,        0,        0,        0,       0,       0};
 
-    if (load) {
-        render_xputtext(PX(UI_INFO, 28), PY(UI_INFO, 60 + MAXTS), 1, "%3d%%", load);
+    if (client().world.load) {
+        render_xputtext(PX(UI_INFO, 28), PY(UI_INFO, 60 + MAXTS), 1, "%3d%%", client().world.load);
     }
 
     if (init) {
         reset_block();
 
-        if (pl.mode == 2) {
+        if (client().world.pl.mode == 2) {
             render_showbox(PX(UI_BUTTONS, 4), PY(UI_BUTTONS, 54), 45, 12, (unsigned short)(RED));
-        } else if (pl.mode == 1) {
+        } else if (client().world.pl.mode == 1) {
             render_showbox(PX(UI_BUTTONS, 52), PY(UI_BUTTONS, 54), 45, 12, (unsigned short)(RED));
-        } else if (pl.mode == 0) {
+        } else if (client().world.pl.mode == 0) {
             render_showbox(PX(UI_BUTTONS, 100), PY(UI_BUTTONS, 54), 45, 12, (unsigned short)(RED));
         }
         if (client().settings.pdata.show_proz) {
@@ -386,12 +375,14 @@ void eng_display_win(int plr_sprite, int init)
 
         // inventory
         for (n = 0; n < client().layout.inv_cols * client().layout.inv_rows; n++) {
-            if (pl.item[n + inv_pos]) {
+            if (client().world.pl.item[n + inv_pos]) {
                 if (hightlight == HL_BACKPACK && hightlight_sub == n + (signed)inv_pos) {
-                    copyspritex(pl.item[n + inv_pos], PX(UI_INV, 1 + (n % client().layout.inv_cols) * 35),
+                    copyspritex(client().world.pl.item[n + inv_pos],
+                                PX(UI_INV, 1 + (n % client().layout.inv_cols) * 35),
                                 PY(UI_INV, 2 + (n / client().layout.inv_cols) * 35), 16);
                 } else {
-                    copyspritex(pl.item[n + inv_pos], PX(UI_INV, 1 + (n % client().layout.inv_cols) * 35),
+                    copyspritex(client().world.pl.item[n + inv_pos],
+                                PX(UI_INV, 1 + (n % client().layout.inv_cols) * 35),
                                 PY(UI_INV, 2 + (n / client().layout.inv_cols) * 35), 0);
                 }
             }
@@ -399,9 +390,9 @@ void eng_display_win(int plr_sprite, int init)
 
         // spells (the modern layout has a panel of its own: panels.cpp)
         for (n = 0; n < MAXSPELL && !client().layout.modern; n++) {
-            if (pl.spell[n]) {
-                copyspritex(pl.spell[n], PX(UI_CHAR, 2 + (n % 5) * 24), PY(UI_CHAR, 4 + (n / 5) * 24),
-                            15 - min(15, pl.active[n]));
+            if (client().world.pl.spell[n]) {
+                copyspritex(client().world.pl.spell[n], PX(UI_CHAR, 2 + (n % 5) * 24), PY(UI_CHAR, 4 + (n / 5) * 24),
+                            15 - min(15, client().world.pl.active[n]));
             }
         }
 
@@ -422,21 +413,25 @@ void eng_display_win(int plr_sprite, int init)
         }
 
         // display info-texts
-        render_xputtext(PX(UI_VITALS, 5), PY(UI_VITALS, 4), 1, "Hitpoints         %3d %3d", pl.a_hp, pl.hp[5]);
-        render_xputtext(PX(UI_VITALS, 5), PY(UI_VITALS, 18), 1, "Endurance         %3d %3d", pl.a_end, pl.end[5]);
-        render_xputtext(PX(UI_VITALS, 5), PY(UI_VITALS, 32), 1, "Mana              %3d %3d", pl.a_mana, pl.mana[5]);
+        render_xputtext(PX(UI_VITALS, 5), PY(UI_VITALS, 4), 1, "Hitpoints         %3d %3d", client().world.pl.a_hp,
+                        client().world.pl.hp[5]);
+        render_xputtext(PX(UI_VITALS, 5), PY(UI_VITALS, 18), 1, "Endurance         %3d %3d", client().world.pl.a_end,
+                        client().world.pl.end[5]);
+        render_xputtext(PX(UI_VITALS, 5), PY(UI_VITALS, 32), 1, "Mana              %3d %3d", client().world.pl.a_mana,
+                        client().world.pl.mana[5]);
 
         if (!client().layout.modern) { /* the purse shows it in the modern layout */
-            render_xputtext(PX(UI_CHAR, 3), PY(UI_CHAR, 190), 1, "Money  %8dG %2dS", pl.gold / 100, pl.gold % 100);
+            render_xputtext(PX(UI_CHAR, 3), PY(UI_CHAR, 190), 1, "Money  %8dG %2dS", client().world.pl.gold / 100,
+                            client().world.pl.gold % 100);
         }
         render_xputtext(PX(UI_STATS, 117), PY(UI_STATS, ui_row_top(8 + client().layout.skill_rows) + 2), 1, "Update");
         render_xputtext(PX(UI_STATS, 162 + client().layout.stat_wide),
                         PY(UI_STATS, ui_row_top(8 + client().layout.skill_rows) + 2), 1, "%7d",
-                        pl.points - stat_points_used);
+                        client().world.pl.points - stat_points_used);
 
-        render_xputtext(PX(UI_INFO, 4), PY(UI_INFO, 3), 1, "Weapon value   %10d", pl.weapon);
-        render_xputtext(PX(UI_INFO, 4), PY(UI_INFO, 17), 1, "Armor value    %10d", pl.armor);
-        render_xputtext(PX(UI_INFO, 4), PY(UI_INFO, 31), 1, "Experience     %10d", pl.points_tot);
+        render_xputtext(PX(UI_INFO, 4), PY(UI_INFO, 3), 1, "Weapon value   %10d", client().world.pl.weapon);
+        render_xputtext(PX(UI_INFO, 4), PY(UI_INFO, 17), 1, "Armor value    %10d", client().world.pl.armor);
+        render_xputtext(PX(UI_INFO, 4), PY(UI_INFO, 31), 1, "Experience     %10d", client().world.pl.points_tot);
 
         // display buttons
         for (n = 0; n < 12; n++) {
@@ -446,72 +441,78 @@ void eng_display_win(int plr_sprite, int init)
 
         for (n = 0; n < MAXATTRIB; n++) {
             render_xputtext(PX(UI_STATS, 5), PY(UI_STATS, 4 + n * 14), 1, "%-16.16s  %3d", at_name[n],
-                            pl.attrib[n][5] + stat_raised[n]);
-            if (attrib_needed(n, pl.attrib[n][0] + stat_raised[n]) <= pl.points - stat_points_used) {
+                            client().world.pl.attrib[n][5] + stat_raised[n]);
+            if (attrib_needed(n, client().world.pl.attrib[n][0] + stat_raised[n]) <=
+                client().world.pl.points - stat_points_used) {
                 render_putc(PX(UI_STATS, 136), PY(UI_STATS, 4 + n * 14), 1, '+');
             }
             if (stat_raised[n] > 0) {
                 render_putc(PX(UI_STATS, 150), PY(UI_STATS, 4 + n * 14), 1, '-');
             }
-            if (attrib_needed(n, pl.attrib[n][0] + stat_raised[n]) != HIGH_VAL) {
+            if (attrib_needed(n, client().world.pl.attrib[n][0] + stat_raised[n]) != HIGH_VAL) {
                 render_xputtext(PX(UI_STATS, 162 + client().layout.stat_wide), PY(UI_STATS, 4 + n * 14), 1, "%7d",
-                                attrib_needed(n, pl.attrib[n][0] + stat_raised[n]));
+                                attrib_needed(n, client().world.pl.attrib[n][0] + stat_raised[n]));
             }
         }
 
-        render_xputtext(PX(UI_STATS, 5), PY(UI_STATS, 74), 1, "Hitpoints         %3d", pl.hp[5] + stat_raised[5]);
-        if (hp_needed(pl.hp[0] + stat_raised[5]) <= pl.points - stat_points_used) {
+        render_xputtext(PX(UI_STATS, 5), PY(UI_STATS, 74), 1, "Hitpoints         %3d",
+                        client().world.pl.hp[5] + stat_raised[5]);
+        if (hp_needed(client().world.pl.hp[0] + stat_raised[5]) <= client().world.pl.points - stat_points_used) {
             render_putc(PX(UI_STATS, 136), PY(UI_STATS, 74), 1, '+');
         }
         if (stat_raised[5] > 0) {
             render_putc(PX(UI_STATS, 150), PY(UI_STATS, 74), 1, '-');
         }
-        if (hp_needed(pl.hp[0] + stat_raised[5]) != HIGH_VAL) {
+        if (hp_needed(client().world.pl.hp[0] + stat_raised[5]) != HIGH_VAL) {
             render_xputtext(PX(UI_STATS, 162 + client().layout.stat_wide), PY(UI_STATS, 74), 1, "%7d",
-                            hp_needed(pl.hp[0] + stat_raised[5]));
+                            hp_needed(client().world.pl.hp[0] + stat_raised[5]));
         }
 
-        render_xputtext(PX(UI_STATS, 5), PY(UI_STATS, 88), 1, "Endurance         %3d", pl.end[5] + stat_raised[6]);
-        if (end_needed(pl.end[0] + stat_raised[6]) <= pl.points - stat_points_used) {
+        render_xputtext(PX(UI_STATS, 5), PY(UI_STATS, 88), 1, "Endurance         %3d",
+                        client().world.pl.end[5] + stat_raised[6]);
+        if (end_needed(client().world.pl.end[0] + stat_raised[6]) <= client().world.pl.points - stat_points_used) {
             render_putc(PX(UI_STATS, 136), PY(UI_STATS, 88), 1, '+');
         }
         if (stat_raised[6] > 0) {
             render_putc(PX(UI_STATS, 150), PY(UI_STATS, 88), 1, '-');
         }
-        if (end_needed(pl.end[0] + stat_raised[6]) != HIGH_VAL) {
+        if (end_needed(client().world.pl.end[0] + stat_raised[6]) != HIGH_VAL) {
             render_xputtext(PX(UI_STATS, 162 + client().layout.stat_wide), PY(UI_STATS, 88), 1, "%7d",
-                            end_needed(pl.end[0] + stat_raised[6]));
+                            end_needed(client().world.pl.end[0] + stat_raised[6]));
         }
 
-        render_xputtext(PX(UI_STATS, 5), PY(UI_STATS, 102), 1, "Mana              %3d", pl.mana[5] + stat_raised[7]);
-        if (mana_needed(pl.mana[0] + stat_raised[7]) <= pl.points - stat_points_used) {
+        render_xputtext(PX(UI_STATS, 5), PY(UI_STATS, 102), 1, "Mana              %3d",
+                        client().world.pl.mana[5] + stat_raised[7]);
+        if (mana_needed(client().world.pl.mana[0] + stat_raised[7]) <= client().world.pl.points - stat_points_used) {
             render_putc(PX(UI_STATS, 136), PY(UI_STATS, 102), 1, '+');
         }
         if (stat_raised[7] > 0) {
             render_putc(PX(UI_STATS, 150), PY(UI_STATS, 102), 1, '-');
         }
-        if (mana_needed(pl.mana[0] + stat_raised[7]) != HIGH_VAL) {
+        if (mana_needed(client().world.pl.mana[0] + stat_raised[7]) != HIGH_VAL) {
             render_xputtext(PX(UI_STATS, 162 + client().layout.stat_wide), PY(UI_STATS, 102), 1, "%7d",
-                            mana_needed(pl.mana[0] + stat_raised[7]));
+                            mana_needed(client().world.pl.mana[0] + stat_raised[7]));
         }
 
         for (n = 0; n < client().layout.skill_rows; n++) {
             m = sorted_skill(n + skill_pos).nr;
-            if (!pl.skill[m][0]) {
+            if (!client().world.pl.skill[m][0]) {
                 render_xputtext(PX(UI_STATS, 5), PY(UI_STATS, ui_row_top(8 + n) + 2), 1, "unused");
                 continue;
             }
             render_xputtext(PX(UI_STATS, 5), PY(UI_STATS, ui_row_top(8 + n) + 2), 1, "%-16.16s  %3d",
-                            sorted_skill(n + skill_pos).name, pl.skill[m][5] + stat_raised[n + 8 + skill_pos]);
-            if (skill_needed(m, pl.skill[m][0] + stat_raised[n + 8 + skill_pos]) <= pl.points - stat_points_used) {
+                            sorted_skill(n + skill_pos).name,
+                            client().world.pl.skill[m][5] + stat_raised[n + 8 + skill_pos]);
+            if (skill_needed(m, client().world.pl.skill[m][0] + stat_raised[n + 8 + skill_pos]) <=
+                client().world.pl.points - stat_points_used) {
                 render_putc(PX(UI_STATS, 136), PY(UI_STATS, ui_row_top(8 + n) + 2), 1, '+');
             }
             if (stat_raised[n + 8 + skill_pos] > 0) {
                 render_putc(PX(UI_STATS, 150), PY(UI_STATS, ui_row_top(8 + n) + 2), 1, '-');
             }
-            if (skill_needed(m, pl.skill[m][0] + stat_raised[n + 8 + skill_pos]) != HIGH_VAL) {
+            if (skill_needed(m, client().world.pl.skill[m][0] + stat_raised[n + 8 + skill_pos]) != HIGH_VAL) {
                 render_xputtext(PX(UI_STATS, 162 + client().layout.stat_wide), PY(UI_STATS, ui_row_top(8 + n) + 2), 1,
-                                "%7d", skill_needed(m, pl.skill[m][0] + stat_raised[n + 8 + skill_pos]));
+                                "%7d", skill_needed(m, client().world.pl.skill[m][0] + stat_raised[n + 8 + skill_pos]));
             }
         }
     }
@@ -547,16 +548,16 @@ void eng_display_win(int plr_sprite, int init)
     }
 
     if (init) {
-        if (show_shop) {
-            show_look = 0;
+        if (client().world.show_shop) {
+            client().world.show_look = 0;
         }
-        if (!show_look) {
+        if (!client().world.show_look) {
             for (n = 0; n < 12; n++) {
-                if (pl.worn[wntab[n]]) {
+                if (client().world.pl.worn[wntab[n]]) {
                     if (hightlight == HL_EQUIPMENT && hightlight_sub == wntab[n]) {
-                        copyspritex(pl.worn[wntab[n]], WX(n), WY(n), 16);
+                        copyspritex(client().world.pl.worn[wntab[n]], WX(n), WY(n), 16);
                     } else {
-                        copyspritex(pl.worn[wntab[n]], WX(n), WY(n), 0);
+                        copyspritex(client().world.pl.worn[wntab[n]], WX(n), WY(n), 0);
                     }
                 }
                 if (inv_block[wntab[n]]) {
@@ -567,195 +568,204 @@ void eng_display_win(int plr_sprite, int init)
             if (selected_char) {
                 tmp = lookup(selected_char, 0);
             } else {
-                tmp = pl.name;
+                tmp = client().world.pl.name;
             }
             render_xputtext(PX(UI_CHAR, client().layout.cg.text_x + (client().layout.cg.text_w - strlen(tmp) * 6) / 2),
                             PY(UI_CHAR, client().layout.cg.top_name_y), 1, "%s", tmp);
 
-            if (pl.hp[5] > 0) {
-                n = min(124, pl.hp[5] * 62 / pl.hp[5]);
+            if (client().world.pl.hp[5] > 0) {
+                n = min(124, client().world.pl.hp[5] * 62 / client().world.pl.hp[5]);
             } else {
                 n = 0;
             }
             vital_bar(0, n, (unsigned short)BLUE);
 
-            if (pl.hp[5] > 0) {
-                n = min(124, pl.a_hp * 62 / pl.hp[5]);
+            if (client().world.pl.hp[5] > 0) {
+                n = min(124, client().world.pl.a_hp * 62 / client().world.pl.hp[5]);
             } else {
                 n = 0;
             }
             vital_bar(0, n, (unsigned short)GREEN);
 
-            if (pl.end[5] > 0) {
-                n = min(124, pl.end[5] * 62 / pl.end[5]);
+            if (client().world.pl.end[5] > 0) {
+                n = min(124, client().world.pl.end[5] * 62 / client().world.pl.end[5]);
             } else {
                 n = 0;
             }
             vital_bar(1, n, (unsigned short)BLUE);
-            if (pl.end[5] > 0) {
-                n = min(124, pl.a_end * 62 / pl.end[5]);
+            if (client().world.pl.end[5] > 0) {
+                n = min(124, client().world.pl.a_end * 62 / client().world.pl.end[5]);
             } else {
                 n = 0;
             }
             vital_bar(1, n, (unsigned short)GREEN);
 
-            if (pl.mana[5] > 0) {
-                n = min(124, pl.mana[5] * 62 / pl.mana[5]);
+            if (client().world.pl.mana[5] > 0) {
+                n = min(124, client().world.pl.mana[5] * 62 / client().world.pl.mana[5]);
             } else {
                 n = 0;
             }
             vital_bar(2, n, (unsigned short)BLUE);
 
-            if (pl.mana[5] > 0) {
-                n = min(124, pl.a_mana * 62 / pl.mana[5]);
+            if (client().world.pl.mana[5] > 0) {
+                n = min(124, client().world.pl.a_mana * 62 / client().world.pl.mana[5]);
             } else {
                 n = 0;
             }
             vital_bar(2, n, (unsigned short)GREEN);
 
-            if (!show_shop) {
-                copyspritex(10 + min(20, points2rank(pl.points_tot)), PX(UI_CHAR, client().layout.cg.rank_x),
-                            PY(UI_CHAR, client().layout.cg.rank_spr_y), 0);
+            if (!client().world.show_shop) {
+                copyspritex(10 + min(20, points2rank(client().world.pl.points_tot)),
+                            PX(UI_CHAR, client().layout.cg.rank_x), PY(UI_CHAR, client().layout.cg.rank_spr_y), 0);
                 copyspritex_scaled(plr_sprite, PX(UI_CHAR, client().layout.cg.sprite_x),
                                    PY(UI_CHAR, client().layout.cg.sprite_y), 0, client().layout.cg.sprite_scale);
                 render_xputtext(
-                        PX(UI_CHAR, client().layout.cg.text_x + (client().layout.cg.text_w - strlen(pl.name) * 6) / 2),
-                        PY(UI_CHAR, client().layout.cg.name_y), 1, "%s", pl.name);
-                render_xputtext(PX(UI_CHAR, client().layout.cg.text_x + (client().layout.cg.text_w -
-                                                                         strlen(rank[points2rank(pl.points_tot)]) * 6) /
-                                                                                2),
-                                PY(UI_CHAR, client().layout.cg.rank_y), 1, "%s", rank[points2rank(pl.points_tot)]);
+                        PX(UI_CHAR, client().layout.cg.text_x +
+                                            (client().layout.cg.text_w - strlen(client().world.pl.name) * 6) / 2),
+                        PY(UI_CHAR, client().layout.cg.name_y), 1, "%s", client().world.pl.name);
+                render_xputtext(PX(UI_CHAR, client().layout.cg.text_x +
+                                                    (client().layout.cg.text_w -
+                                                     strlen(rank[points2rank(client().world.pl.points_tot)]) * 6) /
+                                                            2),
+                                PY(UI_CHAR, client().layout.cg.rank_y), 1, "%s",
+                                rank[points2rank(client().world.pl.points_tot)]);
             }
 
         } else {
-            if (look.worn[WN_HEAD]) {
-                copyspritex(look.worn[WN_HEAD], WX(0), WY(0), 0);
+            if (client().world.look.worn[WN_HEAD]) {
+                copyspritex(client().world.look.worn[WN_HEAD], WX(0), WY(0), 0);
             }
-            if (look.worn[WN_CLOAK]) {
-                copyspritex(look.worn[WN_CLOAK], WX(1), WY(1), 0);
+            if (client().world.look.worn[WN_CLOAK]) {
+                copyspritex(client().world.look.worn[WN_CLOAK], WX(1), WY(1), 0);
             }
-            if (look.worn[WN_BODY]) {
-                copyspritex(look.worn[WN_BODY], WX(2), WY(2), 0);
+            if (client().world.look.worn[WN_BODY]) {
+                copyspritex(client().world.look.worn[WN_BODY], WX(2), WY(2), 0);
             }
-            if (look.worn[WN_ARMS]) {
-                copyspritex(look.worn[WN_ARMS], WX(3), WY(3), 0);
+            if (client().world.look.worn[WN_ARMS]) {
+                copyspritex(client().world.look.worn[WN_ARMS], WX(3), WY(3), 0);
             }
-            if (look.worn[WN_BELT]) {
-                copyspritex(look.worn[WN_BELT], WX(5), WY(5), 0);
+            if (client().world.look.worn[WN_BELT]) {
+                copyspritex(client().world.look.worn[WN_BELT], WX(5), WY(5), 0);
             }
-            if (look.worn[WN_NECK]) {
-                copyspritex(look.worn[WN_NECK], WX(4), WY(4), 0);
+            if (client().world.look.worn[WN_NECK]) {
+                copyspritex(client().world.look.worn[WN_NECK], WX(4), WY(4), 0);
             }
-            if (look.worn[WN_RHAND]) {
-                copyspritex(look.worn[WN_RHAND], WX(6), WY(6), 0);
+            if (client().world.look.worn[WN_RHAND]) {
+                copyspritex(client().world.look.worn[WN_RHAND], WX(6), WY(6), 0);
             }
-            if (look.worn[WN_LHAND]) {
-                copyspritex(look.worn[WN_LHAND], WX(7), WY(7), 0);
+            if (client().world.look.worn[WN_LHAND]) {
+                copyspritex(client().world.look.worn[WN_LHAND], WX(7), WY(7), 0);
             }
-            if (look.worn[WN_LEGS]) {
-                copyspritex(look.worn[WN_RRING], WX(8), WY(8), 0);
+            if (client().world.look.worn[WN_LEGS]) {
+                copyspritex(client().world.look.worn[WN_RRING], WX(8), WY(8), 0);
             }
-            if (look.worn[WN_FEET]) {
-                copyspritex(look.worn[WN_LRING], WX(9), WY(9), 0);
+            if (client().world.look.worn[WN_FEET]) {
+                copyspritex(client().world.look.worn[WN_LRING], WX(9), WY(9), 0);
             }
-            if (look.worn[WN_LEGS]) {
-                copyspritex(look.worn[WN_LEGS], WX(10), WY(10), 0);
+            if (client().world.look.worn[WN_LEGS]) {
+                copyspritex(client().world.look.worn[WN_LEGS], WX(10), WY(10), 0);
             }
-            if (look.worn[WN_FEET]) {
-                copyspritex(look.worn[WN_FEET], WX(11), WY(11), 0);
+            if (client().world.look.worn[WN_FEET]) {
+                copyspritex(client().world.look.worn[WN_FEET], WX(11), WY(11), 0);
             }
 
-            if (look.sprite) {
-                copyspritex_scaled(look.sprite, PX(UI_CHAR, client().layout.cg.sprite_x),
+            if (client().world.look.sprite) {
+                copyspritex_scaled(client().world.look.sprite, PX(UI_CHAR, client().layout.cg.sprite_x),
                                    PY(UI_CHAR, client().layout.cg.sprite_y), 0, client().layout.cg.sprite_scale);
             }
 
-            render_xputtext(
-                    PX(UI_CHAR, client().layout.cg.text_x +
-                                        (client().layout.cg.text_w - strlen(rank[points2rank(look.points)]) * 6) / 2),
-                    PY(UI_CHAR, client().layout.cg.rank_y), 1, "%s", rank[points2rank(look.points)]);
-            render_xputtext(
-                    PX(UI_CHAR, client().layout.cg.text_x + (client().layout.cg.text_w - strlen(look.name) * 6) / 2),
-                    PY(UI_CHAR, client().layout.cg.name_y), 1, "%s", look.name);
+            render_xputtext(PX(UI_CHAR,
+                               client().layout.cg.text_x + (client().layout.cg.text_w -
+                                                            strlen(rank[points2rank(client().world.look.points)]) * 6) /
+                                                                   2),
+                            PY(UI_CHAR, client().layout.cg.rank_y), 1, "%s",
+                            rank[points2rank(client().world.look.points)]);
+            render_xputtext(PX(UI_CHAR, client().layout.cg.text_x +
+                                                (client().layout.cg.text_w - strlen(client().world.look.name) * 6) / 2),
+                            PY(UI_CHAR, client().layout.cg.name_y), 1, "%s", client().world.look.name);
 
-            if (pl.hp[5]) {
-                n = min(124, look.hp * 62 / pl.hp[5]);
+            if (client().world.pl.hp[5]) {
+                n = min(124, client().world.look.hp * 62 / client().world.pl.hp[5]);
             } else {
                 n = 0;
             }
             vital_bar(0, n, (unsigned short)BLUE);
 
-            if (pl.hp[5]) {
-                n = min(124, look.a_hp * 62 / pl.hp[5]);
+            if (client().world.pl.hp[5]) {
+                n = min(124, client().world.look.a_hp * 62 / client().world.pl.hp[5]);
             } else {
                 n = 0;
             }
             vital_bar(0, n, (unsigned short)RED);
 
-            if (pl.end[5]) {
-                n = min(124, look.end * 62 / pl.end[5]);
+            if (client().world.pl.end[5]) {
+                n = min(124, client().world.look.end * 62 / client().world.pl.end[5]);
             } else {
                 n = 0;
             }
             vital_bar(1, n, (unsigned short)BLUE);
-            if (pl.end[5]) {
-                n = min(124, look.a_end * 62 / pl.end[5]);
+            if (client().world.pl.end[5]) {
+                n = min(124, client().world.look.a_end * 62 / client().world.pl.end[5]);
             } else {
                 n = 0;
             }
             vital_bar(1, n, (unsigned short)RED);
 
-            if (pl.mana[5]) {
-                n = min(124, look.mana * 62 / pl.mana[5]);
+            if (client().world.pl.mana[5]) {
+                n = min(124, client().world.look.mana * 62 / client().world.pl.mana[5]);
             } else {
                 n = 0;
             }
             vital_bar(2, n, (unsigned short)BLUE);
-            if (pl.mana[5]) {
-                n = min(124, look.a_mana * 62 / pl.mana[5]);
+            if (client().world.pl.mana[5]) {
+                n = min(124, client().world.look.a_mana * 62 / client().world.pl.mana[5]);
             } else {
                 n = 0;
             }
             vital_bar(2, n, (unsigned short)RED);
 
-            copyspritex(10 + min(20, points2rank(look.points)), PX(UI_CHAR, client().layout.cg.rank_x),
+            copyspritex(10 + min(20, points2rank(client().world.look.points)), PX(UI_CHAR, client().layout.cg.rank_x),
                         PY(UI_CHAR, client().layout.cg.rank_spr_y), 0);
         }
 
-        if (show_shop) {
+        if (client().world.show_shop) {
             copyspritex(92, PX(UI_SHOP, 0), PY(UI_SHOP, 0), 0);
             for (n = 0; n < MAXSHOP; n++) {
-                if (!shop.item[n]) {
+                if (!client().world.shop.item[n]) {
                     continue;
                 }
                 if (hightlight == HL_SHOP && hightlight_sub == n) {
-                    copyspritex(shop.item[n], PX(UI_SHOP, 2 + (n % 8) * 35), PY(UI_SHOP, 2 + (n / 8) * 35), 16);
-                    if (shop.price[n]) {
-                        render_xputtext(PX(UI_SHOP, 5), PY(UI_SHOP, 289), 1, "Sell: %dG %dS", shop.price[n] / 100,
-                                        shop.price[n] % 100);
+                    copyspritex(client().world.shop.item[n], PX(UI_SHOP, 2 + (n % 8) * 35),
+                                PY(UI_SHOP, 2 + (n / 8) * 35), 16);
+                    if (client().world.shop.price[n]) {
+                        render_xputtext(PX(UI_SHOP, 5), PY(UI_SHOP, 289), 1, "Sell: %dG %dS",
+                                        client().world.shop.price[n] / 100, client().world.shop.price[n] % 100);
                     }
                 } else {
-                    copyspritex(shop.item[n], PX(UI_SHOP, 2 + (n % 8) * 35), PY(UI_SHOP, 2 + (n / 8) * 35), 0);
+                    copyspritex(client().world.shop.item[n], PX(UI_SHOP, 2 + (n % 8) * 35),
+                                PY(UI_SHOP, 2 + (n / 8) * 35), 0);
                 }
             }
-            if (pl.citem && shop.pl_price) {
-                render_xputtext(PX(UI_SHOP, 5), PY(UI_SHOP, 299), 1, "Buy:  %dG %dS", shop.pl_price / 100,
-                                shop.pl_price % 100);
+            if (client().world.pl.citem && client().world.shop.pl_price) {
+                render_xputtext(PX(UI_SHOP, 5), PY(UI_SHOP, 299), 1, "Buy:  %dG %dS",
+                                client().world.shop.pl_price / 100, client().world.shop.pl_price % 100);
             }
 
-            if (shop.sprite) {
-                copyspritex_scaled(shop.sprite, PX(UI_CHAR, client().layout.cg.sprite_x),
+            if (client().world.shop.sprite) {
+                copyspritex_scaled(client().world.shop.sprite, PX(UI_CHAR, client().layout.cg.sprite_x),
                                    PY(UI_CHAR, client().layout.cg.sprite_y), 0, client().layout.cg.sprite_scale);
             }
-            copyspritex(10 + min(20, points2rank(shop.points)), PX(UI_CHAR, client().layout.cg.rank_x),
+            copyspritex(10 + min(20, points2rank(client().world.shop.points)), PX(UI_CHAR, client().layout.cg.rank_x),
                         PY(UI_CHAR, client().layout.cg.rank_spr_y), 0);
-            render_xputtext(
-                    PX(UI_CHAR, client().layout.cg.text_x +
-                                        (client().layout.cg.text_w - strlen(rank[points2rank(shop.points)]) * 6) / 2),
-                    PY(UI_CHAR, client().layout.cg.rank_y), 1, "%s", rank[points2rank(shop.points)]);
-            render_xputtext(
-                    PX(UI_CHAR, client().layout.cg.text_x + (client().layout.cg.text_w - strlen(shop.name) * 6) / 2),
-                    PY(UI_CHAR, client().layout.cg.name_y), 1, "%s", shop.name);
+            render_xputtext(PX(UI_CHAR,
+                               client().layout.cg.text_x + (client().layout.cg.text_w -
+                                                            strlen(rank[points2rank(client().world.shop.points)]) * 6) /
+                                                                   2),
+                            PY(UI_CHAR, client().layout.cg.rank_y), 1, "%s",
+                            rank[points2rank(client().world.shop.points)]);
+            render_xputtext(PX(UI_CHAR, client().layout.cg.text_x +
+                                                (client().layout.cg.text_w - strlen(client().world.shop.name) * 6) / 2),
+                            PY(UI_CHAR, client().layout.cg.name_y), 1, "%s", client().world.shop.name);
         }
     }
 }
@@ -767,52 +777,48 @@ struct looks {
     unsigned short id;
 };
 
-struct looks *looks = NULL;
-int lookmax = 0;
-int lookat = 0;
-
 const char *lookup(int nr, unsigned short id)
 {
     static char buf[40];
     int n;
 
-    if (nr >= lookmax) {
-        looks = (struct looks *)realloc(looks, sizeof(struct looks) * (nr + 10));
-        for (n = lookmax; n < nr + 10; n++) {
-            strcpy(looks[n].name, "");
-            looks[n].known = 0;
-            looks[n].proz = 0;
+    if (nr >= client().world.lookmax) {
+        client().world.looks = (struct looks *)realloc(client().world.looks, sizeof(struct looks) * (nr + 10));
+        for (n = client().world.lookmax; n < nr + 10; n++) {
+            strcpy(client().world.looks[n].name, "");
+            client().world.looks[n].known = 0;
+            client().world.looks[n].proz = 0;
         }
-        lookmax = nr + 10;
+        client().world.lookmax = nr + 10;
     }
 
-    if (id && id != looks[nr].id) {
-        looks[nr].known = 0;
-        looks[nr].name[0] = 0;
-        looks[nr].proz = 0;
-        looks[nr].id = id;
+    if (id && id != client().world.looks[nr].id) {
+        client().world.looks[nr].known = 0;
+        client().world.looks[nr].name[0] = 0;
+        client().world.looks[nr].proz = 0;
+        client().world.looks[nr].id = id;
     }
 
-    if (!looks[nr].known) {
-        lookat = nr;
+    if (!client().world.looks[nr].known) {
+        client().world.lookat = nr;
     }
 
     if (!id) {
-        return looks[nr].name;
+        return client().world.looks[nr].name;
     }
 
     if (client().settings.pdata.show_names && client().settings.pdata.show_proz) {
-        if (looks[nr].proz) {
-            sprintf(buf, "%s %d%%", looks[nr].name, looks[nr].proz);
+        if (client().world.looks[nr].proz) {
+            sprintf(buf, "%s %d%%", client().world.looks[nr].name, client().world.looks[nr].proz);
             return buf;
         } else {
-            return looks[nr].name;
+            return client().world.looks[nr].name;
         }
     } else if (client().settings.pdata.show_names) {
-        return looks[nr].name;
+        return client().world.looks[nr].name;
     } else if (client().settings.pdata.show_proz) {
-        if (looks[nr].proz) {
-            sprintf(buf, "%d%%", looks[nr].proz);
+        if (client().world.looks[nr].proz) {
+            sprintf(buf, "%d%%", client().world.looks[nr].proz);
             return buf;
         } else {
             return "";
@@ -826,48 +832,48 @@ void add_look(unsigned short nr, char *name, unsigned short id)
 {
     int n;
 
-    if (nr >= lookmax) {
-        looks = (struct looks *)realloc(looks, sizeof(struct looks) * (nr + 10));
-        for (n = lookmax; n < nr + 10; n++) {
-            strcpy(looks[n].name, "");
-            looks[n].known = 0;
-            looks[n].proz = 0;
+    if (nr >= client().world.lookmax) {
+        client().world.looks = (struct looks *)realloc(client().world.looks, sizeof(struct looks) * (nr + 10));
+        for (n = client().world.lookmax; n < nr + 10; n++) {
+            strcpy(client().world.looks[n].name, "");
+            client().world.looks[n].known = 0;
+            client().world.looks[n].proz = 0;
         }
-        lookmax = nr + 10;
+        client().world.lookmax = nr + 10;
     }
 
-    if (id != looks[nr].id) {
-        looks[nr].known = 0;
-        looks[nr].name[0] = 0;
-        looks[nr].proz = 0;
+    if (id != client().world.looks[nr].id) {
+        client().world.looks[nr].known = 0;
+        client().world.looks[nr].name[0] = 0;
+        client().world.looks[nr].proz = 0;
     }
 
-    strncpy(looks[nr].name, name, 16);
-    looks[nr].name[16] = 0;
-    looks[nr].known = 1;
-    looks[nr].proz = 0;
-    looks[nr].id = id;
+    strncpy(client().world.looks[nr].name, name, 16);
+    client().world.looks[nr].name[16] = 0;
+    client().world.looks[nr].known = 1;
+    client().world.looks[nr].proz = 0;
+    client().world.looks[nr].id = id;
 }
 
 void set_look_proz(unsigned short nr, unsigned short id, int proz)
 {
     int n;
 
-    if (nr >= lookmax) {
-        looks = (struct looks *)realloc(looks, sizeof(struct looks) * (nr + 10));
-        for (n = lookmax; n < nr + 10; n++) {
-            strcpy(looks[n].name, "");
-            looks[n].known = 0;
+    if (nr >= client().world.lookmax) {
+        client().world.looks = (struct looks *)realloc(client().world.looks, sizeof(struct looks) * (nr + 10));
+        for (n = client().world.lookmax; n < nr + 10; n++) {
+            strcpy(client().world.looks[n].name, "");
+            client().world.looks[n].known = 0;
         }
-        lookmax = nr + 10;
+        client().world.lookmax = nr + 10;
     }
-    if (id != looks[nr].id) {
-        looks[nr].known = 0;
-        looks[nr].name[0] = 0;
-        looks[nr].proz = 0;
-        looks[nr].id = id;
+    if (id != client().world.looks[nr].id) {
+        client().world.looks[nr].known = 0;
+        client().world.looks[nr].name[0] = 0;
+        client().world.looks[nr].proz = 0;
+        client().world.looks[nr].id = id;
     }
-    looks[nr].proz = (unsigned char)proz;
+    client().world.looks[nr].proz = (unsigned char)proz;
 }
 
 int tile_x = -1, tile_y = -1, tile_type = -1;
@@ -954,12 +960,12 @@ void eng_display(int init) // optimize me!!!!!
         /* the skill list as long as the learned skills (sorted first) */
         int spells = 0;
 
-        for (m = 0; m < UI_SKILLS && pl.skill[sorted_skill(m).nr][0]; m++) {
+        for (m = 0; m < UI_SKILLS && client().world.pl.skill[sorted_skill(m).nr][0]; m++) {
             spells += sorted_skill(m).sortkey == 'R'; /* spells sort last among the learned */
         }
         ui_fit_skills(m, spells);
         for (m = spells = 0; m < MAXSPELL; m++) {
-            spells += pl.spell[m] != 0; /* active spells: their panel's rows move the right column */
+            spells += client().world.pl.spell[m] != 0; /* active spells: their panel's rows move the right column */
         }
         ui_fit_spells(spells);
         if (skill_pos > (unsigned)max(0, client().layout.skill_count - client().layout.skill_rows)) {
@@ -976,12 +982,12 @@ void eng_display(int init) // optimize me!!!!!
         if (client().settings.do_shadow) {
             render_shadow_clear();
         }
-        xoff = -map[(TILEX / 2) + (TILEY / 2) * MAPX].obj_xoff - 176; //-176;
-        yoff = -map[(TILEX / 2) + (TILEY / 2) * MAPX].obj_yoff;       //-176;
-        plr_sprite = map[(TILEX / 2) + (TILEY / 2) * MAPX].obj2;
+        xoff = -client().world.map[(TILEX / 2) + (TILEY / 2) * MAPX].obj_xoff - 176; //-176;
+        yoff = -client().world.map[(TILEX / 2) + (TILEY / 2) * MAPX].obj_yoff;       //-176;
+        plr_sprite = client().world.map[(TILEX / 2) + (TILEY / 2) * MAPX].obj2;
 
-        mapx = map[(TILEX / 2) + (TILEY / 2) * MAPX].x;
-        mapy = map[(TILEX / 2) + (TILEY / 2) * MAPX].y;
+        mapx = client().world.map[(TILEX / 2) + (TILEY / 2) * MAPX].x;
+        mapy = client().world.map[(TILEX / 2) + (TILEY / 2) * MAPX].y;
 
         for (y = TILEY - 1; y >= 0; y--) {
             for (x = 0; x < TILEX; x++) {
@@ -993,26 +999,30 @@ void eng_display(int init) // optimize me!!!!!
                 } else {
                     tmp = 0;
                 }
-                if (map[m].flags & INVIS) {
+                if (client().world.map[m].flags & INVIS) {
                     tmp |= 64;
                 }
-                if (map[m].flags & INFRARED) {
+                if (client().world.map[m].flags & INFRARED) {
                     tmp |= 256;
                 }
-                if (map[m].flags & UWATER) {
+                if (client().world.map[m].flags & UWATER) {
                     tmp |= 512;
                 }
 
-                display_floortile(map[m].back, map[m].light | tmp, x * 32, y * 32, xoff, yoff, map[x + y * MAPX].x,
-                                  map[x + y * MAPX].y);
+                display_floortile(client().world.map[m].back, client().world.map[m].light | tmp, x * 32, y * 32, xoff,
+                                  yoff, client().world.map[x + y * MAPX].x, client().world.map[x + y * MAPX].y);
 
-                if (map[m].x < 1024 && map[m].y < 1024 && !(map[m].flags & INVIS)) {
-                    if (!xmap[map[m].y + map[m].x * 1024] || xmap[map[m].y + map[m].x * 1024] == 0xffff) {
-                        xmap[map[m].y + map[m].x * 1024] = (unsigned short)get_avgcol(map[m].back);
+                if (client().world.map[m].x < 1024 && client().world.map[m].y < 1024 &&
+                    !(client().world.map[m].flags & INVIS)) {
+                    if (!xmap[client().world.map[m].y + client().world.map[m].x * 1024] ||
+                        xmap[client().world.map[m].y + client().world.map[m].x * 1024] == 0xffff) {
+                        xmap[client().world.map[m].y + client().world.map[m].x * 1024] =
+                                (unsigned short)get_avgcol(client().world.map[m].back);
                     }
                 }
 
-                if (pl.goto_x == map[m].x && pl.goto_y == map[m].y) {
+                if (client().world.pl.goto_x == client().world.map[m].x &&
+                    client().world.pl.goto_y == client().world.map[m].y) {
                     copysprite(31, 0, x * 32, y * 32, xoff, yoff);
                 }
             }
@@ -1022,68 +1032,76 @@ void eng_display(int init) // optimize me!!!!!
             for (x = 0; x < TILEX; x++) {
                 m = x + y * MAPX;
 
-                if (map[x + y * MAPX].flags & INVIS) {
+                if (client().world.map[x + y * MAPX].flags & INVIS) {
                     continue; //tmp=128;
                 } else {
                     tmp = 0;
                 }
 
-                if (map[m].flags & INFRARED) {
+                if (client().world.map[m].flags & INFRARED) {
                     tmp |= 256;
                 }
-                if (map[m].flags & UWATER) {
+                if (client().world.map[m].flags & UWATER) {
                     tmp |= 512;
                 }
 
                 // object
-                if (client().settings.pdata.hide == 0 || (map[m].flags & ISITEM) || autohide(x, y)) {
+                if (client().settings.pdata.hide == 0 || (client().world.map[m].flags & ISITEM) || autohide(x, y)) {
                     int tmp2;
 
-                    if (map[m].obj1 > 16335 && map[m].obj1 < 16422 && map[m].obj1 != 16357 && map[m].obj1 != 16365 &&
-                        map[m].obj1 != 16373 && map[m].obj1 != 16381 && map[m].obj1 != 16357 && map[m].obj1 != 16389 &&
-                        map[m].obj1 != 16397 && map[m].obj1 != 16405 && map[m].obj1 != 16413 && map[m].obj1 != 16421 &&
-                        !facing(x, y, pl.dir) && !autohide(x, y) && client().settings.pdata.hide) // mine hack
+                    if (client().world.map[m].obj1 > 16335 && client().world.map[m].obj1 < 16422 &&
+                        client().world.map[m].obj1 != 16357 && client().world.map[m].obj1 != 16365 &&
+                        client().world.map[m].obj1 != 16373 && client().world.map[m].obj1 != 16381 &&
+                        client().world.map[m].obj1 != 16357 && client().world.map[m].obj1 != 16389 &&
+                        client().world.map[m].obj1 != 16397 && client().world.map[m].obj1 != 16405 &&
+                        client().world.map[m].obj1 != 16413 && client().world.map[m].obj1 != 16421 &&
+                        !facing(x, y, client().world.pl.dir) && !autohide(x, y) &&
+                        client().settings.pdata.hide) // mine hack
 
                     {
-                        if (map[m].obj1 < 16358) {
+                        if (client().world.map[m].obj1 < 16358) {
                             tmp2 = 457;
-                        } else if (map[m].obj1 < 16366) {
+                        } else if (client().world.map[m].obj1 < 16366) {
                             tmp2 = 456;
-                        } else if (map[m].obj1 < 16374) {
+                        } else if (client().world.map[m].obj1 < 16374) {
                             tmp2 = 455;
-                        } else if (map[m].obj1 < 16382) {
+                        } else if (client().world.map[m].obj1 < 16382) {
                             tmp2 = 466;
-                        } else if (map[m].obj1 < 16390) {
+                        } else if (client().world.map[m].obj1 < 16390) {
                             tmp2 = 459;
-                        } else if (map[m].obj1 < 16398) {
+                        } else if (client().world.map[m].obj1 < 16398) {
                             tmp2 = 458;
-                        } else if (map[m].obj1 < 16398) {
+                        } else if (client().world.map[m].obj1 < 16398) {
                             tmp2 = 449;
-                        } else if (map[m].obj1 < 16406) {
+                        } else if (client().world.map[m].obj1 < 16406) {
                             tmp2 = 468;
                         } else {
                             tmp2 = 467;
                         }
 
                         if (hightlight == HL_MAP && tile_type == 1 && tile_x == x && tile_y == y) {
-                            copysprite(tmp2, map[m].light | 16 | tmp, x * 32, y * 32, xoff, yoff);
+                            copysprite(tmp2, client().world.map[m].light | 16 | tmp, x * 32, y * 32, xoff, yoff);
                         } else {
-                            copysprite(tmp2, map[m].light | tmp, x * 32, y * 32, xoff, yoff);
+                            copysprite(tmp2, client().world.map[m].light | tmp, x * 32, y * 32, xoff, yoff);
                         }
                     } else {
                         if (hightlight == HL_MAP && tile_type == 1 && tile_x == x && tile_y == y) {
-                            copysprite(map[m].obj1, map[m].light | 16 | tmp, x * 32, y * 32, xoff, yoff);
+                            copysprite(client().world.map[m].obj1, client().world.map[m].light | 16 | tmp, x * 32,
+                                       y * 32, xoff, yoff);
                         } else {
-                            copysprite(map[m].obj1, map[m].light | tmp, x * 32, y * 32, xoff, yoff);
+                            copysprite(client().world.map[m].obj1, client().world.map[m].light | tmp, x * 32, y * 32,
+                                       xoff, yoff);
                         }
                     }
 
-                } else if (map[m].obj1) {
-                    copysprite(map[m].obj1 + 1, map[m].light | tmp, x * 32, y * 32, xoff, yoff);
+                } else if (client().world.map[m].obj1) {
+                    copysprite(client().world.map[m].obj1 + 1, client().world.map[m].light | tmp, x * 32, y * 32, xoff,
+                               yoff);
                 }
 
-                if (map[m].obj1 && map[m].x < 1024 && map[m].y < 1024) {
-                    xmap[map[m].y + map[m].x * 1024] = (unsigned short)get_avgcol(map[m].obj1);
+                if (client().world.map[m].obj1 && client().world.map[m].x < 1024 && client().world.map[m].y < 1024) {
+                    xmap[client().world.map[m].y + client().world.map[m].x * 1024] =
+                            (unsigned short)get_avgcol(client().world.map[m].obj1);
                 }
 
                 // character
@@ -1092,141 +1110,160 @@ void eng_display(int init) // optimize me!!!!!
                 } else {
                     tmp = 0;
                 }
-                if (map[m].ch_nr == selected_char) {
+                if (client().world.map[m].ch_nr == selected_char) {
                     tmp |= 32;
                     selected_visible = 1;
                 }
-                if (map[m].flags & INVIS) {
+                if (client().world.map[m].flags & INVIS) {
                     tmp |= 64;
                 }
-                if (map[m].flags & STONED) {
+                if (client().world.map[m].flags & STONED) {
                     tmp |= 128;
                 }
-                if (map[m].flags & INFRARED) {
+                if (client().world.map[m].flags & INFRARED) {
                     tmp |= 256;
                 }
-                if (map[m].flags & UWATER) {
+                if (client().world.map[m].flags & UWATER) {
                     tmp |= 512;
                 }
 
                 if (client().settings.do_shadow) {
-                    render_shadow(map[m].obj2, x * 32, y * 32, xoff + map[m].obj_xoff, yoff + map[m].obj_yoff + 4);
+                    render_shadow(client().world.map[m].obj2, x * 32, y * 32, xoff + client().world.map[m].obj_xoff,
+                                  yoff + client().world.map[m].obj_yoff + 4);
                 }
-                copysprite(map[m].obj2, map[m].light | tmp, x * 32, y * 32, xoff + map[m].obj_xoff,
-                           yoff + map[m].obj_yoff);
+                copysprite(client().world.map[m].obj2, client().world.map[m].light | tmp, x * 32, y * 32,
+                           xoff + client().world.map[m].obj_xoff, yoff + client().world.map[m].obj_yoff);
 
-                if (pl.attack_cn && pl.attack_cn == map[m].ch_nr) {
-                    copysprite(34, 0, x * 32, y * 32, xoff + map[m].obj_xoff, yoff + map[m].obj_yoff);
-                }
-
-                if (pl.misc_action == DR_GIVE && pl.misc_target1 == map[m].ch_id) {
-                    copysprite(45, 0, x * 32, y * 32, xoff + map[m].obj_xoff, yoff + map[m].obj_yoff);
+                if (client().world.pl.attack_cn && client().world.pl.attack_cn == client().world.map[m].ch_nr) {
+                    copysprite(34, 0, x * 32, y * 32, xoff + client().world.map[m].obj_xoff,
+                               yoff + client().world.map[m].obj_yoff);
                 }
 
-                if ((client().settings.pdata.show_names | client().settings.pdata.show_proz) && map[m].ch_nr) {
-                    set_look_proz(map[m].ch_nr, map[m].ch_id, map[m].ch_proz);
-                    render_gputtext(x * 32, y * 32, 1, lookup(map[m].ch_nr, map[m].ch_id), xoff + map[m].obj_xoff,
-                                    yoff + map[m].obj_yoff);
+                if (client().world.pl.misc_action == DR_GIVE &&
+                    client().world.pl.misc_target1 == client().world.map[m].ch_id) {
+                    copysprite(45, 0, x * 32, y * 32, xoff + client().world.map[m].obj_xoff,
+                               yoff + client().world.map[m].obj_yoff);
                 }
 
-                if (pl.misc_action == DR_DROP && pl.misc_target1 == map[m].x && pl.misc_target2 == map[m].y) {
+                if ((client().settings.pdata.show_names | client().settings.pdata.show_proz) &&
+                    client().world.map[m].ch_nr) {
+                    set_look_proz(client().world.map[m].ch_nr, client().world.map[m].ch_id,
+                                  client().world.map[m].ch_proz);
+                    render_gputtext(x * 32, y * 32, 1, lookup(client().world.map[m].ch_nr, client().world.map[m].ch_id),
+                                    xoff + client().world.map[m].obj_xoff, yoff + client().world.map[m].obj_yoff);
+                }
+
+                if (client().world.pl.misc_action == DR_DROP &&
+                    client().world.pl.misc_target1 == client().world.map[m].x &&
+                    client().world.pl.misc_target2 == client().world.map[m].y) {
                     copysprite(32, 0, x * 32, y * 32, xoff, yoff);
                 }
-                if (pl.misc_action == DR_PICKUP && pl.misc_target1 == map[m].x && pl.misc_target2 == map[m].y) {
+                if (client().world.pl.misc_action == DR_PICKUP &&
+                    client().world.pl.misc_target1 == client().world.map[m].x &&
+                    client().world.pl.misc_target2 == client().world.map[m].y) {
                     copysprite(33, 0, x * 32, y * 32, xoff, yoff);
                 }
-                if (pl.misc_action == DR_USE && pl.misc_target1 == map[m].x && pl.misc_target2 == map[m].y) {
+                if (client().world.pl.misc_action == DR_USE &&
+                    client().world.pl.misc_target1 == client().world.map[m].x &&
+                    client().world.pl.misc_target2 == client().world.map[m].y) {
                     copysprite(45, 0, x * 32, y * 32, xoff, yoff);
                 }
 
                 // effects
-                if (map[m].flags2 & MF_MOVEBLOCK) {
+                if (client().world.map[m].flags2 & MF_MOVEBLOCK) {
                     copysprite(55, 0, x * 32, y * 32, xoff, yoff);
                 }
-                if (map[m].flags2 & MF_SIGHTBLOCK) {
+                if (client().world.map[m].flags2 & MF_SIGHTBLOCK) {
                     copysprite(84, 0, x * 32, y * 32, xoff, yoff);
                 }
-                if (map[m].flags2 & MF_INDOORS) {
+                if (client().world.map[m].flags2 & MF_INDOORS) {
                     copysprite(56, 0, x * 32, y * 32, xoff, yoff);
                 }
-                if (map[m].flags2 & MF_UWATER) {
+                if (client().world.map[m].flags2 & MF_UWATER) {
                     copysprite(75, 0, x * 32, y * 32, xoff, yoff);
                 }
                 //        if (map[m].flags2&MF_NOFIGHT) copysprite(58,0,x*32,y*32,xoff,yoff);
-                if (map[m].flags2 & MF_NOMONST) {
+                if (client().world.map[m].flags2 & MF_NOMONST) {
                     copysprite(59, 0, x * 32, y * 32, xoff, yoff);
                 }
-                if (map[m].flags2 & MF_BANK) {
+                if (client().world.map[m].flags2 & MF_BANK) {
                     copysprite(60, 0, x * 32, y * 32, xoff, yoff);
                 }
-                if (map[m].flags2 & MF_TAVERN) {
+                if (client().world.map[m].flags2 & MF_TAVERN) {
                     copysprite(61, 0, x * 32, y * 32, xoff, yoff);
                 }
-                if (map[m].flags2 & MF_NOMAGIC) {
+                if (client().world.map[m].flags2 & MF_NOMAGIC) {
                     copysprite(62, 0, x * 32, y * 32, xoff, yoff);
                 }
-                if (map[m].flags2 & MF_DEATHTRAP) {
+                if (client().world.map[m].flags2 & MF_DEATHTRAP) {
                     copysprite(73, 0, x * 32, y * 32, xoff, yoff);
                 }
-                if (map[m].flags2 & MF_NOLAG) {
+                if (client().world.map[m].flags2 & MF_NOLAG) {
                     copysprite(57, 0, x * 32, y * 32, xoff, yoff);
                 }
-                if (map[m].flags2 & MF_ARENA) {
+                if (client().world.map[m].flags2 & MF_ARENA) {
                     copysprite(76, 0, x * 32, y * 32, xoff, yoff);
                 }
                 //        if (map[m].flags2&MF_TELEPORT2) copysprite(77,0,x*32,y*32,xoff,yoff);
-                if (map[m].flags2 & MF_NOEXPIRE) {
+                if (client().world.map[m].flags2 & MF_NOEXPIRE) {
                     copysprite(82, 0, x * 32, y * 32, xoff, yoff);
                 }
-                if (map[m].flags2 & 0x80000000) {
+                if (client().world.map[m].flags2 & 0x80000000) {
                     copysprite(72, 0, x * 32, y * 32, xoff, yoff);
                 }
 
-                if ((map[m].flags & (INJURED | INJURED1 | INJURED2)) == INJURED) {
-                    copysprite(1079, 0, x * 32, y * 32, xoff + map[m].obj_xoff, yoff + map[m].obj_yoff);
+                if ((client().world.map[m].flags & (INJURED | INJURED1 | INJURED2)) == INJURED) {
+                    copysprite(1079, 0, x * 32, y * 32, xoff + client().world.map[m].obj_xoff,
+                               yoff + client().world.map[m].obj_yoff);
                 }
-                if ((map[m].flags & (INJURED | INJURED1 | INJURED2)) == (INJURED | INJURED1)) {
-                    copysprite(1080, 0, x * 32, y * 32, xoff + map[m].obj_xoff, yoff + map[m].obj_yoff);
+                if ((client().world.map[m].flags & (INJURED | INJURED1 | INJURED2)) == (INJURED | INJURED1)) {
+                    copysprite(1080, 0, x * 32, y * 32, xoff + client().world.map[m].obj_xoff,
+                               yoff + client().world.map[m].obj_yoff);
                 }
-                if ((map[m].flags & (INJURED | INJURED1 | INJURED2)) == (INJURED | INJURED2)) {
-                    copysprite(1081, 0, x * 32, y * 32, xoff + map[m].obj_xoff, yoff + map[m].obj_yoff);
+                if ((client().world.map[m].flags & (INJURED | INJURED1 | INJURED2)) == (INJURED | INJURED2)) {
+                    copysprite(1081, 0, x * 32, y * 32, xoff + client().world.map[m].obj_xoff,
+                               yoff + client().world.map[m].obj_yoff);
                 }
-                if ((map[m].flags & (INJURED | INJURED1 | INJURED2)) == (INJURED | INJURED1 | INJURED2)) {
-                    copysprite(1082, 0, x * 32, y * 32, xoff + map[m].obj_xoff, yoff + map[m].obj_yoff);
+                if ((client().world.map[m].flags & (INJURED | INJURED1 | INJURED2)) ==
+                    (INJURED | INJURED1 | INJURED2)) {
+                    copysprite(1082, 0, x * 32, y * 32, xoff + client().world.map[m].obj_xoff,
+                               yoff + client().world.map[m].obj_yoff);
                 }
 
-                if (map[m].flags & DEATH) {
-                    if (map[m].obj2) {
-                        copysprite(280 + ((map[m].flags & DEATH) >> 17) - 1, 0, x * 32, y * 32, xoff + map[m].obj_xoff,
-                                   yoff + map[m].obj_yoff);
+                if (client().world.map[m].flags & DEATH) {
+                    if (client().world.map[m].obj2) {
+                        copysprite(280 + ((client().world.map[m].flags & DEATH) >> 17) - 1, 0, x * 32, y * 32,
+                                   xoff + client().world.map[m].obj_xoff, yoff + client().world.map[m].obj_yoff);
                     } else {
-                        copysprite(280 + ((map[m].flags & DEATH) >> 17) - 1, 0, x * 32, y * 32, xoff, yoff);
+                        copysprite(280 + ((client().world.map[m].flags & DEATH) >> 17) - 1, 0, x * 32, y * 32, xoff,
+                                   yoff);
                     }
                 }
-                if (map[m].flags & TOMB) {
-                    copysprite(240 + ((map[m].flags & TOMB) >> 12) - 1, map[m].light, x * 32, y * 32, xoff, yoff);
+                if (client().world.map[m].flags & TOMB) {
+                    copysprite(240 + ((client().world.map[m].flags & TOMB) >> 12) - 1, client().world.map[m].light,
+                               x * 32, y * 32, xoff, yoff);
                 }
 
                 alpha = 0;
                 alphastr = 0;
 
-                if (map[m].flags & EMAGIC) {
+                if (client().world.map[m].flags & EMAGIC) {
                     alpha |= 1;
-                    alphastr = max((unsigned)alphastr, (map[m].flags & EMAGIC) >> 22);
+                    alphastr = max((unsigned)alphastr, (client().world.map[m].flags & EMAGIC) >> 22);
                 }
 
-                if (map[m].flags & GMAGIC) {
+                if (client().world.map[m].flags & GMAGIC) {
                     alpha |= 2;
-                    alphastr = max((unsigned)alphastr, (map[m].flags & GMAGIC) >> 25);
+                    alphastr = max((unsigned)alphastr, (client().world.map[m].flags & GMAGIC) >> 25);
                 }
 
-                if (map[m].flags & CMAGIC) {
+                if (client().world.map[m].flags & CMAGIC) {
                     alpha |= 4;
-                    alphastr = max((unsigned)alphastr, (map[m].flags & CMAGIC) >> 28);
+                    alphastr = max((unsigned)alphastr, (client().world.map[m].flags & CMAGIC) >> 28);
                 }
                 if (alpha) {
-                    render_alphaeffect_magic(alpha, alphastr, x * 32, y * 32, xoff + map[m].obj_xoff,
-                                             yoff + map[m].obj_yoff);
+                    render_alphaeffect_magic(alpha, alphastr, x * 32, y * 32, xoff + client().world.map[m].obj_xoff,
+                                             yoff + client().world.map[m].obj_yoff);
                 }
             }
         }
@@ -1283,11 +1320,11 @@ void eng_display(int init) // optimize me!!!!!
     // display cursors etc.
     // ********************
 
-    if (init && pl.citem) {
+    if (init && client().world.pl.citem) {
         if (cursor_type == CT_DROP || cursor_type == CT_SWAP || cursor_type == CT_USE) {
-            copyspritex(pl.citem, mouse_x - 16, mouse_y - 16, 16);
+            copyspritex(client().world.pl.citem, mouse_x - 16, mouse_y - 16, 16);
         } else {
-            copyspritex(pl.citem, mouse_x - 16, mouse_y - 16, 0);
+            copyspritex(client().world.pl.citem, mouse_x - 16, mouse_y - 16, 0);
         }
     }
 }
@@ -1482,7 +1519,7 @@ static const unsigned char speedsteptab[20][20] = {
 
 int speedo(int n)
 {
-    return speedtab[map[n].ch_speed][ctick];
+    return speedtab[client().world.map[n].ch_speed][client().world.ctick];
 }
 
 int speedstep(int n, int d, int s, int update)
@@ -1494,14 +1531,14 @@ int speedstep(int n, int d, int s, int update)
     int dist;
     int z, m;
 
-    speed = map[n].ch_speed;
-    hard_step = map[n].ch_status - d;
+    speed = client().world.map[n].ch_speed;
+    hard_step = client().world.map[n].ch_status - d;
 
     if (!update) {
         return 32 * hard_step / s;
     }
 
-    z = ctick;
+    z = client().world.ctick;
     soft_step = 0;
     m = hard_step;
 
@@ -1526,7 +1563,7 @@ int speedstep(int n, int d, int s, int update)
         soft_step++;
     }
 
-    z = ctick;
+    z = client().world.ctick;
     total_step = soft_step;
     m = s - hard_step;
 
@@ -1556,98 +1593,106 @@ int eng_char(int n)
 {
     int tmp, update = 1;
 
-    if (map[n].flags & STUNNED) {
+    if (client().world.map[n].flags & STUNNED) {
         update = 0;
     }
 
-    switch (map[n].ch_status) {
+    switch (client().world.map[n].ch_status) {
     // idle up
     case 0:
-        map[n].obj_xoff = 0;
-        map[n].obj_yoff = 0;
-        map[n].idle_ani++;
-        if (map[n].idle_ani > 7) {
-            map[n].idle_ani = 0;
+        client().world.map[n].obj_xoff = 0;
+        client().world.map[n].obj_yoff = 0;
+        client().world.map[n].idle_ani++;
+        if (client().world.map[n].idle_ani > 7) {
+            client().world.map[n].idle_ani = 0;
         }
-        return map[n].ch_sprite + 0 + do_idle(map[n].idle_ani, map[n].ch_sprite);
+        return client().world.map[n].ch_sprite + 0 +
+               do_idle(client().world.map[n].idle_ani, client().world.map[n].ch_sprite);
     // idle down
     case 1:
-        map[n].obj_xoff = 0;
-        map[n].obj_yoff = 0;
+        client().world.map[n].obj_xoff = 0;
+        client().world.map[n].obj_yoff = 0;
         if (speedo(n) && update) {
-            map[n].idle_ani++;
-            if (map[n].idle_ani > 7) {
-                map[n].idle_ani = 0;
+            client().world.map[n].idle_ani++;
+            if (client().world.map[n].idle_ani > 7) {
+                client().world.map[n].idle_ani = 0;
             }
         }
-        return map[n].ch_sprite + 8 + do_idle(map[n].idle_ani, map[n].ch_sprite);
+        return client().world.map[n].ch_sprite + 8 +
+               do_idle(client().world.map[n].idle_ani, client().world.map[n].ch_sprite);
     // idle left
     case 2:
-        map[n].obj_xoff = 0;
-        map[n].obj_yoff = 0;
+        client().world.map[n].obj_xoff = 0;
+        client().world.map[n].obj_yoff = 0;
         if (speedo(n) && update) {
-            map[n].idle_ani++;
-            if (map[n].idle_ani > 7) {
-                map[n].idle_ani = 0;
+            client().world.map[n].idle_ani++;
+            if (client().world.map[n].idle_ani > 7) {
+                client().world.map[n].idle_ani = 0;
             }
         }
-        return map[n].ch_sprite + 16 + do_idle(map[n].idle_ani, map[n].ch_sprite);
+        return client().world.map[n].ch_sprite + 16 +
+               do_idle(client().world.map[n].idle_ani, client().world.map[n].ch_sprite);
     // idle right
     case 3:
-        map[n].obj_xoff = 0;
-        map[n].obj_yoff = 0;
+        client().world.map[n].obj_xoff = 0;
+        client().world.map[n].obj_yoff = 0;
         if (speedo(n) && update) {
-            map[n].idle_ani++;
-            if (map[n].idle_ani > 7) {
-                map[n].idle_ani = 0;
+            client().world.map[n].idle_ani++;
+            if (client().world.map[n].idle_ani > 7) {
+                client().world.map[n].idle_ani = 0;
             }
         }
-        return map[n].ch_sprite + 24 + do_idle(map[n].idle_ani, map[n].ch_sprite);
+        return client().world.map[n].ch_sprite + 24 +
+               do_idle(client().world.map[n].idle_ani, client().world.map[n].ch_sprite);
 
     // idle left-up
     case 4:
-        map[n].obj_xoff = 0;
-        map[n].obj_yoff = 0;
+        client().world.map[n].obj_xoff = 0;
+        client().world.map[n].obj_yoff = 0;
         if (speedo(n) && update) {
-            map[n].idle_ani++;
-            if (map[n].idle_ani > 7) {
-                map[n].idle_ani = 0;
+            client().world.map[n].idle_ani++;
+            if (client().world.map[n].idle_ani > 7) {
+                client().world.map[n].idle_ani = 0;
             }
         }
-        return map[n].ch_sprite + 32 + do_idle(map[n].idle_ani, map[n].ch_sprite);
+        return client().world.map[n].ch_sprite + 32 +
+               do_idle(client().world.map[n].idle_ani, client().world.map[n].ch_sprite);
     // idle left-down
     case 5:
-        map[n].obj_xoff = 0;
-        map[n].obj_yoff = 0;
+        client().world.map[n].obj_xoff = 0;
+        client().world.map[n].obj_yoff = 0;
         if (speedo(n) && update) {
-            map[n].idle_ani++;
-            if (map[n].idle_ani > 7) {
-                map[n].idle_ani = 0;
+            client().world.map[n].idle_ani++;
+            if (client().world.map[n].idle_ani > 7) {
+                client().world.map[n].idle_ani = 0;
             }
         }
-        return map[n].ch_sprite + 40 + do_idle(map[n].idle_ani, map[n].ch_sprite);
+        return client().world.map[n].ch_sprite + 40 +
+               do_idle(client().world.map[n].idle_ani, client().world.map[n].ch_sprite);
     // idle right-up
     case 6:
-        map[n].obj_xoff = 0;
-        map[n].obj_yoff = 0;
+        client().world.map[n].obj_xoff = 0;
+        client().world.map[n].obj_yoff = 0;
         if (speedo(n) && update) {
-            map[n].idle_ani++;
-            if (map[n].idle_ani > 7) {
-                map[n].idle_ani = 0;
+            client().world.map[n].idle_ani++;
+            if (client().world.map[n].idle_ani > 7) {
+                client().world.map[n].idle_ani = 0;
             }
         }
-        return map[n].ch_sprite + 48 + do_idle(map[n].idle_ani, map[n].ch_sprite);
+        return client().world.map[n].ch_sprite + 48 +
+               do_idle(client().world.map[n].idle_ani, client().world.map[n].ch_sprite);
     // idle right-down
     case 7:
-        map[n].obj_xoff = 0;
-        map[n].obj_yoff = 0;
+        client().world.map[n].obj_xoff = 0;
+        client().world.map[n].obj_yoff = 0;
         if (speedo(n) && update) {
-            map[n].idle_ani++;
-            if (map[n].idle_ani > 7) {
-                map[n].idle_ani = 0;
+            client().world.map[n].idle_ani++;
+            if (client().world.map[n].idle_ani > 7) {
+                client().world.map[n].idle_ani = 0;
             }
         }
-        return map[n].ch_sprite + 56 + do_idle(map[n].idle_ani, map[n].ch_sprite);
+        return client().world.map[n].ch_sprite + 56 +
+               do_idle(client().world.map[n].idle_ani, client().world.map[n].ch_sprite);
 
     // walk up
     case 16:
@@ -1657,19 +1702,19 @@ int eng_char(int n)
     case 20:
     case 21:
     case 22:
-        map[n].obj_xoff = -speedstep(n, 16, 8, update) / 2;
-        map[n].obj_yoff = speedstep(n, 16, 8, update) / 4;
-        tmp = map[n].ch_sprite + (map[n].ch_status - 16) + 64;
+        client().world.map[n].obj_xoff = -speedstep(n, 16, 8, update) / 2;
+        client().world.map[n].obj_yoff = speedstep(n, 16, 8, update) / 4;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 16) + 64;
         if (speedo(n) && update) {
-            map[n].ch_status++;
+            client().world.map[n].ch_status++;
         }
         return tmp;
     case 23:
-        map[n].obj_xoff = -speedstep(n, 16, 8, update) / 2;
-        map[n].obj_yoff = speedstep(n, 16, 8, update) / 4;
-        tmp = map[n].ch_sprite + (map[n].ch_status - 16) + 64;
+        client().world.map[n].obj_xoff = -speedstep(n, 16, 8, update) / 2;
+        client().world.map[n].obj_yoff = speedstep(n, 16, 8, update) / 4;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 16) + 64;
         if (speedo(n) && update) {
-            map[n].ch_status = 16;
+            client().world.map[n].ch_status = 16;
         }
         return tmp;
 
@@ -1681,19 +1726,19 @@ int eng_char(int n)
     case 28:
     case 29:
     case 30:
-        map[n].obj_xoff = speedstep(n, 24, 8, update) / 2;
-        map[n].obj_yoff = -speedstep(n, 24, 8, update) / 4;
-        tmp = map[n].ch_sprite + (map[n].ch_status - 24) + 72;
+        client().world.map[n].obj_xoff = speedstep(n, 24, 8, update) / 2;
+        client().world.map[n].obj_yoff = -speedstep(n, 24, 8, update) / 4;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 24) + 72;
         if (speedo(n) && update) {
-            map[n].ch_status++;
+            client().world.map[n].ch_status++;
         }
         return tmp;
     case 31:
-        map[n].obj_xoff = speedstep(n, 24, 8, update) / 2;
-        map[n].obj_yoff = -speedstep(n, 24, 8, update) / 4;
-        tmp = map[n].ch_sprite + (map[n].ch_status - 24) + 72;
+        client().world.map[n].obj_xoff = speedstep(n, 24, 8, update) / 2;
+        client().world.map[n].obj_yoff = -speedstep(n, 24, 8, update) / 4;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 24) + 72;
         if (speedo(n) && update) {
-            map[n].ch_status = 24;
+            client().world.map[n].ch_status = 24;
         }
         return tmp;
 
@@ -1705,19 +1750,19 @@ int eng_char(int n)
     case 36:
     case 37:
     case 38:
-        map[n].obj_xoff = -speedstep(n, 32, 8, update) / 2;
-        map[n].obj_yoff = -speedstep(n, 32, 8, update) / 4;
-        tmp = map[n].ch_sprite + (map[n].ch_status - 32) + 80;
+        client().world.map[n].obj_xoff = -speedstep(n, 32, 8, update) / 2;
+        client().world.map[n].obj_yoff = -speedstep(n, 32, 8, update) / 4;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 32) + 80;
         if (speedo(n) && update) {
-            map[n].ch_status++;
+            client().world.map[n].ch_status++;
         }
         return tmp;
     case 39:
-        map[n].obj_xoff = -speedstep(n, 32, 8, update) / 2;
-        map[n].obj_yoff = -speedstep(n, 32, 8, update) / 4;
-        tmp = map[n].ch_sprite + (map[n].ch_status - 32) + 80;
+        client().world.map[n].obj_xoff = -speedstep(n, 32, 8, update) / 2;
+        client().world.map[n].obj_yoff = -speedstep(n, 32, 8, update) / 4;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 32) + 80;
         if (speedo(n) && update) {
-            map[n].ch_status = 32;
+            client().world.map[n].ch_status = 32;
         }
         return tmp;
 
@@ -1729,19 +1774,19 @@ int eng_char(int n)
     case 44:
     case 45:
     case 46:
-        map[n].obj_xoff = speedstep(n, 40, 8, update) / 2;
-        map[n].obj_yoff = speedstep(n, 40, 8, update) / 4;
-        tmp = map[n].ch_sprite + (map[n].ch_status - 40) + 88;
+        client().world.map[n].obj_xoff = speedstep(n, 40, 8, update) / 2;
+        client().world.map[n].obj_yoff = speedstep(n, 40, 8, update) / 4;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 40) + 88;
         if (speedo(n) && update) {
-            map[n].ch_status++;
+            client().world.map[n].ch_status++;
         }
         return tmp;
     case 47:
-        map[n].obj_xoff = speedstep(n, 40, 8, update) / 2;
-        map[n].obj_yoff = speedstep(n, 40, 8, update) / 4;
-        tmp = map[n].ch_sprite + (map[n].ch_status - 40) + 88;
+        client().world.map[n].obj_xoff = speedstep(n, 40, 8, update) / 2;
+        client().world.map[n].obj_yoff = speedstep(n, 40, 8, update) / 4;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 40) + 88;
         if (speedo(n) && update) {
-            map[n].ch_status = 40;
+            client().world.map[n].ch_status = 40;
         }
         return tmp;
 
@@ -1757,19 +1802,19 @@ int eng_char(int n)
     case 56:
     case 57:
     case 58:
-        map[n].obj_xoff = -speedstep(n, 48, 12, update);
-        map[n].obj_yoff = 0;
-        tmp = map[n].ch_sprite + (map[n].ch_status - 48) * 8 / 12 + 96;
+        client().world.map[n].obj_xoff = -speedstep(n, 48, 12, update);
+        client().world.map[n].obj_yoff = 0;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 48) * 8 / 12 + 96;
         if (speedo(n) && update) {
-            map[n].ch_status++;
+            client().world.map[n].ch_status++;
         }
         return tmp;
     case 59:
-        map[n].obj_xoff = -speedstep(n, 48, 12, update);
-        map[n].obj_yoff = 0;
-        tmp = map[n].ch_sprite + (map[n].ch_status - 48) * 8 / 12 + 96;
+        client().world.map[n].obj_xoff = -speedstep(n, 48, 12, update);
+        client().world.map[n].obj_yoff = 0;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 48) * 8 / 12 + 96;
         if (speedo(n) && update) {
-            map[n].ch_status = 48;
+            client().world.map[n].ch_status = 48;
         }
         return tmp;
 
@@ -1785,19 +1830,19 @@ int eng_char(int n)
     case 68:
     case 69:
     case 70:
-        map[n].obj_xoff = 0;
-        map[n].obj_yoff = -speedstep(n, 60, 12, update) / 2;
-        tmp = map[n].ch_sprite + (map[n].ch_status - 60) * 8 / 12 + 104;
+        client().world.map[n].obj_xoff = 0;
+        client().world.map[n].obj_yoff = -speedstep(n, 60, 12, update) / 2;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 60) * 8 / 12 + 104;
         if (speedo(n) && update) {
-            map[n].ch_status++;
+            client().world.map[n].ch_status++;
         }
         return tmp;
     case 71:
-        map[n].obj_xoff = 0;
-        map[n].obj_yoff = -speedstep(n, 60, 12, update) / 2;
-        tmp = map[n].ch_sprite + (map[n].ch_status - 60) * 8 / 12 + 104;
+        client().world.map[n].obj_xoff = 0;
+        client().world.map[n].obj_yoff = -speedstep(n, 60, 12, update) / 2;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 60) * 8 / 12 + 104;
         if (speedo(n) && update) {
-            map[n].ch_status = 60;
+            client().world.map[n].ch_status = 60;
         }
         return tmp;
 
@@ -1813,19 +1858,19 @@ int eng_char(int n)
     case 80:
     case 81:
     case 82:
-        map[n].obj_xoff = 0;
-        map[n].obj_yoff = speedstep(n, 72, 12, update) / 2;
-        tmp = map[n].ch_sprite + (map[n].ch_status - 72) * 8 / 12 + 112;
+        client().world.map[n].obj_xoff = 0;
+        client().world.map[n].obj_yoff = speedstep(n, 72, 12, update) / 2;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 72) * 8 / 12 + 112;
         if (speedo(n) && update) {
-            map[n].ch_status++;
+            client().world.map[n].ch_status++;
         }
         return tmp;
     case 83:
-        map[n].obj_xoff = 0;
-        map[n].obj_yoff = speedstep(n, 72, 12, update) / 2;
-        tmp = map[n].ch_sprite + (map[n].ch_status - 72) * 8 / 12 + 112;
+        client().world.map[n].obj_xoff = 0;
+        client().world.map[n].obj_yoff = speedstep(n, 72, 12, update) / 2;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 72) * 8 / 12 + 112;
         if (speedo(n) && update) {
-            map[n].ch_status = 72;
+            client().world.map[n].ch_status = 72;
         }
         return tmp;
 
@@ -1841,19 +1886,19 @@ int eng_char(int n)
     case 92:
     case 93:
     case 94:
-        map[n].obj_xoff = speedstep(n, 84, 12, update);
-        map[n].obj_yoff = 0;
-        tmp = map[n].ch_sprite + (map[n].ch_status - 84) * 8 / 12 + 120;
+        client().world.map[n].obj_xoff = speedstep(n, 84, 12, update);
+        client().world.map[n].obj_yoff = 0;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 84) * 8 / 12 + 120;
         if (speedo(n) && update) {
-            map[n].ch_status++;
+            client().world.map[n].ch_status++;
         }
         return tmp;
     case 95:
-        map[n].obj_xoff = speedstep(n, 84, 12, update);
-        map[n].obj_yoff = 0;
-        tmp = map[n].ch_sprite + (map[n].ch_status - 84) * 8 / 12 + 120;
+        client().world.map[n].obj_xoff = speedstep(n, 84, 12, update);
+        client().world.map[n].obj_yoff = 0;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 84) * 8 / 12 + 120;
         if (speedo(n) && update) {
-            map[n].ch_status = 84;
+            client().world.map[n].ch_status = 84;
         }
         return tmp;
 
@@ -1861,19 +1906,19 @@ int eng_char(int n)
     case 96:
     case 97:
     case 98:
-        map[n].obj_xoff = 0;
-        map[n].obj_yoff = 0;
-        tmp = map[n].ch_sprite + (map[n].ch_status - 96) + 128;
+        client().world.map[n].obj_xoff = 0;
+        client().world.map[n].obj_yoff = 0;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 96) + 128;
         if (speedo(n) && update) {
-            map[n].ch_status++;
+            client().world.map[n].ch_status++;
         }
         return tmp;
     case 99:
-        map[n].obj_xoff = 0;
-        map[n].obj_yoff = 0;
-        tmp = map[n].ch_sprite + (map[n].ch_status - 96) + 128;
+        client().world.map[n].obj_xoff = 0;
+        client().world.map[n].obj_yoff = 0;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 96) + 128;
         if (speedo(n) && update) {
-            map[n].ch_status = 96;
+            client().world.map[n].ch_status = 96;
         }
         return tmp;
 
@@ -1881,19 +1926,19 @@ int eng_char(int n)
     case 100:
     case 101:
     case 102:
-        map[n].obj_xoff = 0;
-        map[n].obj_yoff = 0;
-        tmp = map[n].ch_sprite + (map[n].ch_status - 100) + 132;
+        client().world.map[n].obj_xoff = 0;
+        client().world.map[n].obj_yoff = 0;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 100) + 132;
         if (speedo(n) && update) {
-            map[n].ch_status++;
+            client().world.map[n].ch_status++;
         }
         return tmp;
     case 103:
-        map[n].obj_xoff = 0;
-        map[n].obj_yoff = 0;
-        tmp = map[n].ch_sprite + (map[n].ch_status - 100) + 132;
+        client().world.map[n].obj_xoff = 0;
+        client().world.map[n].obj_yoff = 0;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 100) + 132;
         if (speedo(n) && update) {
-            map[n].ch_status = 100;
+            client().world.map[n].ch_status = 100;
         }
         return tmp;
 
@@ -1901,17 +1946,17 @@ int eng_char(int n)
     case 104:
     case 105:
     case 106:
-        map[n].obj_xoff = 0;
-        map[n].obj_yoff = 0;
-        tmp = map[n].ch_sprite + (map[n].ch_status - 104) + 136;
+        client().world.map[n].obj_xoff = 0;
+        client().world.map[n].obj_yoff = 0;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 104) + 136;
         if (speedo(n) && update) {
-            map[n].ch_status++;
+            client().world.map[n].ch_status++;
         }
         return tmp;
     case 107:
-        tmp = map[n].ch_sprite + (map[n].ch_status - 104) + 136;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 104) + 136;
         if (speedo(n) && update) {
-            map[n].ch_status = 104;
+            client().world.map[n].ch_status = 104;
         }
         return tmp;
 
@@ -1919,17 +1964,17 @@ int eng_char(int n)
     case 108:
     case 109:
     case 110:
-        map[n].obj_xoff = 0;
-        map[n].obj_yoff = 0;
-        tmp = map[n].ch_sprite + (map[n].ch_status - 108) + 140;
+        client().world.map[n].obj_xoff = 0;
+        client().world.map[n].obj_yoff = 0;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 108) + 140;
         if (speedo(n) && update) {
-            map[n].ch_status++;
+            client().world.map[n].ch_status++;
         }
         return tmp;
     case 111:
-        tmp = map[n].ch_sprite + (map[n].ch_status - 108) + 140;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 108) + 140;
         if (speedo(n) && update) {
-            map[n].ch_status = 108;
+            client().world.map[n].ch_status = 108;
         }
         return tmp;
 
@@ -1937,17 +1982,17 @@ int eng_char(int n)
     case 112:
     case 113:
     case 114:
-        map[n].obj_xoff = 0;
-        map[n].obj_yoff = 0;
-        tmp = map[n].ch_sprite + (map[n].ch_status - 112) + 144;
+        client().world.map[n].obj_xoff = 0;
+        client().world.map[n].obj_yoff = 0;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 112) + 144;
         if (speedo(n) && update) {
-            map[n].ch_status++;
+            client().world.map[n].ch_status++;
         }
         return tmp;
     case 115:
-        tmp = map[n].ch_sprite + (map[n].ch_status - 112) + 144;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 112) + 144;
         if (speedo(n) && update) {
-            map[n].ch_status = 112;
+            client().world.map[n].ch_status = 112;
         }
         return tmp;
 
@@ -1955,19 +2000,19 @@ int eng_char(int n)
     case 116:
     case 117:
     case 118:
-        map[n].obj_xoff = 0;
-        map[n].obj_yoff = 0;
-        tmp = map[n].ch_sprite + (map[n].ch_status - 116) + 148;
+        client().world.map[n].obj_xoff = 0;
+        client().world.map[n].obj_yoff = 0;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 116) + 148;
         if (speedo(n) && update) {
-            map[n].ch_status++;
+            client().world.map[n].ch_status++;
         }
         return tmp;
     case 119:
-        map[n].obj_xoff = 0;
-        map[n].obj_yoff = 0;
-        tmp = map[n].ch_sprite + (map[n].ch_status - 116) + 148;
+        client().world.map[n].obj_xoff = 0;
+        client().world.map[n].obj_yoff = 0;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 116) + 148;
         if (speedo(n) && update) {
-            map[n].ch_status = 116;
+            client().world.map[n].ch_status = 116;
         }
         return tmp;
 
@@ -1975,17 +2020,17 @@ int eng_char(int n)
     case 120:
     case 121:
     case 122:
-        map[n].obj_xoff = 0;
-        map[n].obj_yoff = 0;
-        tmp = map[n].ch_sprite + (map[n].ch_status - 120) + 152;
+        client().world.map[n].obj_xoff = 0;
+        client().world.map[n].obj_yoff = 0;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 120) + 152;
         if (speedo(n) && update) {
-            map[n].ch_status++;
+            client().world.map[n].ch_status++;
         }
         return tmp;
     case 123:
-        tmp = map[n].ch_sprite + (map[n].ch_status - 120) + 152;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 120) + 152;
         if (speedo(n) && update) {
-            map[n].ch_status = 120;
+            client().world.map[n].ch_status = 120;
         }
         return tmp;
 
@@ -1993,19 +2038,19 @@ int eng_char(int n)
     case 124:
     case 125:
     case 126:
-        map[n].obj_xoff = 0;
-        map[n].obj_yoff = 0;
-        tmp = map[n].ch_sprite + (map[n].ch_status - 124) + 156;
+        client().world.map[n].obj_xoff = 0;
+        client().world.map[n].obj_yoff = 0;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 124) + 156;
         if (speedo(n) && update) {
-            map[n].ch_status++;
+            client().world.map[n].ch_status++;
         }
         return tmp;
     case 127:
-        map[n].obj_xoff = 0;
-        map[n].obj_yoff = 0;
-        tmp = map[n].ch_sprite + (map[n].ch_status - 124) + 156;
+        client().world.map[n].obj_xoff = 0;
+        client().world.map[n].obj_yoff = 0;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 124) + 156;
         if (speedo(n) && update) {
-            map[n].ch_status = 124;
+            client().world.map[n].ch_status = 124;
         }
         return tmp;
 
@@ -2013,17 +2058,17 @@ int eng_char(int n)
     case 128:
     case 129:
     case 130:
-        map[n].obj_xoff = 0;
-        map[n].obj_yoff = 0;
-        tmp = map[n].ch_sprite + (map[n].ch_status - 128) + 160;
+        client().world.map[n].obj_xoff = 0;
+        client().world.map[n].obj_yoff = 0;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 128) + 160;
         if (speedo(n) && update) {
-            map[n].ch_status++;
+            client().world.map[n].ch_status++;
         }
         return tmp;
     case 131:
-        tmp = map[n].ch_sprite + (map[n].ch_status - 128) + 160;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 128) + 160;
         if (speedo(n) && update) {
-            map[n].ch_status = 128;
+            client().world.map[n].ch_status = 128;
         }
         return tmp;
 
@@ -2031,19 +2076,19 @@ int eng_char(int n)
     case 132:
     case 133:
     case 134:
-        map[n].obj_xoff = 0;
-        map[n].obj_yoff = 0;
-        tmp = map[n].ch_sprite + (map[n].ch_status - 132) + 164;
+        client().world.map[n].obj_xoff = 0;
+        client().world.map[n].obj_yoff = 0;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 132) + 164;
         if (speedo(n) && update) {
-            map[n].ch_status++;
+            client().world.map[n].ch_status++;
         }
         return tmp;
     case 135:
-        map[n].obj_xoff = 0;
-        map[n].obj_yoff = 0;
-        tmp = map[n].ch_sprite + (map[n].ch_status - 132) + 164;
+        client().world.map[n].obj_xoff = 0;
+        client().world.map[n].obj_yoff = 0;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 132) + 164;
         if (speedo(n) && update) {
-            map[n].ch_status = 132;
+            client().world.map[n].ch_status = 132;
         }
         return tmp;
 
@@ -2051,17 +2096,17 @@ int eng_char(int n)
     case 136:
     case 137:
     case 138:
-        map[n].obj_xoff = 0;
-        map[n].obj_yoff = 0;
-        tmp = map[n].ch_sprite + (map[n].ch_status - 136) + 168;
+        client().world.map[n].obj_xoff = 0;
+        client().world.map[n].obj_yoff = 0;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 136) + 168;
         if (speedo(n) && update) {
-            map[n].ch_status++;
+            client().world.map[n].ch_status++;
         }
         return tmp;
     case 139:
-        tmp = map[n].ch_sprite + (map[n].ch_status - 136) + 168;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 136) + 168;
         if (speedo(n) && update) {
-            map[n].ch_status = 136;
+            client().world.map[n].ch_status = 136;
         }
         return tmp;
 
@@ -2069,19 +2114,19 @@ int eng_char(int n)
     case 140:
     case 141:
     case 142:
-        map[n].obj_xoff = 0;
-        map[n].obj_yoff = 0;
-        tmp = map[n].ch_sprite + (map[n].ch_status - 140) + 172;
+        client().world.map[n].obj_xoff = 0;
+        client().world.map[n].obj_yoff = 0;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 140) + 172;
         if (speedo(n) && update) {
-            map[n].ch_status++;
+            client().world.map[n].ch_status++;
         }
         return tmp;
     case 143:
-        map[n].obj_xoff = 0;
-        map[n].obj_yoff = 0;
-        tmp = map[n].ch_sprite + (map[n].ch_status - 140) + 172;
+        client().world.map[n].obj_xoff = 0;
+        client().world.map[n].obj_yoff = 0;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 140) + 172;
         if (speedo(n) && update) {
-            map[n].ch_status = 140;
+            client().world.map[n].ch_status = 140;
         }
         return tmp;
 
@@ -2089,17 +2134,17 @@ int eng_char(int n)
     case 144:
     case 145:
     case 146:
-        map[n].obj_xoff = 0;
-        map[n].obj_yoff = 0;
-        tmp = map[n].ch_sprite + (map[n].ch_status - 144) + 176;
+        client().world.map[n].obj_xoff = 0;
+        client().world.map[n].obj_yoff = 0;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 144) + 176;
         if (speedo(n) && update) {
-            map[n].ch_status++;
+            client().world.map[n].ch_status++;
         }
         return tmp;
     case 147:
-        tmp = map[n].ch_sprite + (map[n].ch_status - 144) + 176;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 144) + 176;
         if (speedo(n) && update) {
-            map[n].ch_status = 144;
+            client().world.map[n].ch_status = 144;
         }
         return tmp;
 
@@ -2107,19 +2152,19 @@ int eng_char(int n)
     case 148:
     case 149:
     case 150:
-        map[n].obj_xoff = 0;
-        map[n].obj_yoff = 0;
-        tmp = map[n].ch_sprite + (map[n].ch_status - 148) + 180;
+        client().world.map[n].obj_xoff = 0;
+        client().world.map[n].obj_yoff = 0;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 148) + 180;
         if (speedo(n) && update) {
-            map[n].ch_status++;
+            client().world.map[n].ch_status++;
         }
         return tmp;
     case 151:
-        map[n].obj_xoff = 0;
-        map[n].obj_yoff = 0;
-        tmp = map[n].ch_sprite + (map[n].ch_status - 148) + 180;
+        client().world.map[n].obj_xoff = 0;
+        client().world.map[n].obj_yoff = 0;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 148) + 180;
         if (speedo(n) && update) {
-            map[n].ch_status = 148;
+            client().world.map[n].ch_status = 148;
         }
         return tmp;
 
@@ -2127,17 +2172,17 @@ int eng_char(int n)
     case 152:
     case 153:
     case 154:
-        map[n].obj_xoff = 0;
-        map[n].obj_yoff = 0;
-        tmp = map[n].ch_sprite + (map[n].ch_status - 152) + 184;
+        client().world.map[n].obj_xoff = 0;
+        client().world.map[n].obj_yoff = 0;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 152) + 184;
         if (speedo(n) && update) {
-            map[n].ch_status++;
+            client().world.map[n].ch_status++;
         }
         return tmp;
     case 155:
-        tmp = map[n].ch_sprite + (map[n].ch_status - 152) + 184;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 152) + 184;
         if (speedo(n) && update) {
-            map[n].ch_status = 152;
+            client().world.map[n].ch_status = 152;
         }
         return tmp;
 
@@ -2145,19 +2190,19 @@ int eng_char(int n)
     case 156:
     case 157:
     case 158:
-        map[n].obj_xoff = 0;
-        map[n].obj_yoff = 0;
-        tmp = map[n].ch_sprite + (map[n].ch_status - 156) + 188;
+        client().world.map[n].obj_xoff = 0;
+        client().world.map[n].obj_yoff = 0;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 156) + 188;
         if (speedo(n) && update) {
-            map[n].ch_status++;
+            client().world.map[n].ch_status++;
         }
         return tmp;
     case 159:
-        map[n].obj_xoff = 0;
-        map[n].obj_yoff = 0;
-        tmp = map[n].ch_sprite + (map[n].ch_status - 156) + 188;
+        client().world.map[n].obj_xoff = 0;
+        client().world.map[n].obj_yoff = 0;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 156) + 188;
         if (speedo(n) && update) {
-            map[n].ch_status = 156;
+            client().world.map[n].ch_status = 156;
         }
         return tmp;
 
@@ -2169,19 +2214,21 @@ int eng_char(int n)
     case 164:
     case 165:
     case 166:
-        map[n].obj_xoff = 0;
-        map[n].obj_yoff = 0;
-        tmp = map[n].ch_sprite + (map[n].ch_status - 160) + 192 + ((int)(stattab[map[n].ch_stat_off]) << 5);
+        client().world.map[n].obj_xoff = 0;
+        client().world.map[n].obj_yoff = 0;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 160) + 192 +
+              ((int)(stattab[client().world.map[n].ch_stat_off]) << 5);
         if (speedo(n) && update) {
-            map[n].ch_status++;
+            client().world.map[n].ch_status++;
         }
         return tmp;
     case 167:
-        map[n].obj_xoff = 0;
-        map[n].obj_yoff = 0;
-        tmp = map[n].ch_sprite + (map[n].ch_status - 160) + 192 + ((int)(stattab[map[n].ch_stat_off]) << 5);
+        client().world.map[n].obj_xoff = 0;
+        client().world.map[n].obj_yoff = 0;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 160) + 192 +
+              ((int)(stattab[client().world.map[n].ch_stat_off]) << 5);
         if (speedo(n) && update) {
-            map[n].ch_status = 160;
+            client().world.map[n].ch_status = 160;
         }
         return tmp;
 
@@ -2193,19 +2240,21 @@ int eng_char(int n)
     case 172:
     case 173:
     case 174:
-        map[n].obj_xoff = 0;
-        map[n].obj_yoff = 0;
-        tmp = map[n].ch_sprite + (map[n].ch_status - 168) + 200 + ((int)(stattab[map[n].ch_stat_off]) << 5);
+        client().world.map[n].obj_xoff = 0;
+        client().world.map[n].obj_yoff = 0;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 168) + 200 +
+              ((int)(stattab[client().world.map[n].ch_stat_off]) << 5);
         if (speedo(n) && update) {
-            map[n].ch_status++;
+            client().world.map[n].ch_status++;
         }
         return tmp;
     case 175:
-        map[n].obj_xoff = 0;
-        map[n].obj_yoff = 0;
-        tmp = map[n].ch_sprite + (map[n].ch_status - 168) + 200 + ((int)(stattab[map[n].ch_stat_off]) << 5);
+        client().world.map[n].obj_xoff = 0;
+        client().world.map[n].obj_yoff = 0;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 168) + 200 +
+              ((int)(stattab[client().world.map[n].ch_stat_off]) << 5);
         if (speedo(n) && update) {
-            map[n].ch_status = 168;
+            client().world.map[n].ch_status = 168;
         }
         return tmp;
 
@@ -2217,19 +2266,21 @@ int eng_char(int n)
     case 180:
     case 181:
     case 182:
-        map[n].obj_xoff = 0;
-        map[n].obj_yoff = 0;
-        tmp = map[n].ch_sprite + (map[n].ch_status - 176) + 208 + ((int)(stattab[map[n].ch_stat_off]) << 5);
+        client().world.map[n].obj_xoff = 0;
+        client().world.map[n].obj_yoff = 0;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 176) + 208 +
+              ((int)(stattab[client().world.map[n].ch_stat_off]) << 5);
         if (speedo(n) && update) {
-            map[n].ch_status++;
+            client().world.map[n].ch_status++;
         }
         return tmp;
     case 183:
-        map[n].obj_xoff = 0;
-        map[n].obj_yoff = 0;
-        tmp = map[n].ch_sprite + (map[n].ch_status - 176) + 208 + ((int)(stattab[map[n].ch_stat_off]) << 5);
+        client().world.map[n].obj_xoff = 0;
+        client().world.map[n].obj_yoff = 0;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 176) + 208 +
+              ((int)(stattab[client().world.map[n].ch_stat_off]) << 5);
         if (speedo(n) && update) {
-            map[n].ch_status = 176;
+            client().world.map[n].ch_status = 176;
         }
         return tmp;
 
@@ -2241,160 +2292,162 @@ int eng_char(int n)
     case 188:
     case 189:
     case 190:
-        map[n].obj_xoff = 0;
-        map[n].obj_yoff = 0;
-        tmp = map[n].ch_sprite + (map[n].ch_status - 184) + 216 + ((int)(stattab[map[n].ch_stat_off]) << 5);
+        client().world.map[n].obj_xoff = 0;
+        client().world.map[n].obj_yoff = 0;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 184) + 216 +
+              ((int)(stattab[client().world.map[n].ch_stat_off]) << 5);
         if (speedo(n) && update) {
-            map[n].ch_status++;
+            client().world.map[n].ch_status++;
         }
         return tmp;
     case 191:
-        map[n].obj_xoff = 0;
-        map[n].obj_yoff = 0;
-        tmp = map[n].ch_sprite + (map[n].ch_status - 184) + 216 + ((int)(stattab[map[n].ch_stat_off]) << 5);
+        client().world.map[n].obj_xoff = 0;
+        client().world.map[n].obj_yoff = 0;
+        tmp = client().world.map[n].ch_sprite + (client().world.map[n].ch_status - 184) + 216 +
+              ((int)(stattab[client().world.map[n].ch_stat_off]) << 5);
         if (speedo(n) && update) {
-            map[n].ch_status = 184;
+            client().world.map[n].ch_status = 184;
         }
         return tmp;
 
     default:
-        xlog(0, "Unknown ch_status %d", map[n].ch_status);
-        return map[n].ch_sprite;
+        xlog(0, "Unknown ch_status %d", client().world.map[n].ch_status);
+        return client().world.map[n].ch_sprite;
     }
 }
 
 int eng_item(int n)
 {
-    switch (map[n].it_status) {
+    switch (client().world.map[n].it_status) {
     case 0:
-        return map[n].it_sprite;
+        return client().world.map[n].it_sprite;
     case 1:
-        return map[n].it_sprite;
+        return client().world.map[n].it_sprite;
 
     // four sprite animation, 2-step
     case 2:
-        if (speedtab[10][ctick]) {
-            map[n].it_status++;
+        if (speedtab[10][client().world.ctick]) {
+            client().world.map[n].it_status++;
         }
-        return map[n].it_sprite;
+        return client().world.map[n].it_sprite;
 
     case 3:
-        if (speedtab[10][ctick]) {
-            map[n].it_status++;
+        if (speedtab[10][client().world.ctick]) {
+            client().world.map[n].it_status++;
         }
-        return map[n].it_sprite + 2;
+        return client().world.map[n].it_sprite + 2;
 
     case 4:
-        if (speedtab[10][ctick]) {
-            map[n].it_status++;
+        if (speedtab[10][client().world.ctick]) {
+            client().world.map[n].it_status++;
         }
-        return map[n].it_sprite + 4;
+        return client().world.map[n].it_sprite + 4;
 
     case 5:
-        if (speedtab[10][ctick]) {
-            map[n].it_status = 2;
+        if (speedtab[10][client().world.ctick]) {
+            client().world.map[n].it_status = 2;
         }
-        return map[n].it_sprite + 6;
+        return client().world.map[n].it_sprite + 6;
 
     // two sprite animation, 1-step
     case 6:
-        if (speedtab[10][ctick]) {
-            map[n].it_status++;
+        if (speedtab[10][client().world.ctick]) {
+            client().world.map[n].it_status++;
         }
-        return map[n].it_sprite;
+        return client().world.map[n].it_sprite;
 
     case 7:
-        if (speedtab[10][ctick]) {
-            map[n].it_status = 6;
+        if (speedtab[10][client().world.ctick]) {
+            client().world.map[n].it_status = 6;
         }
-        return map[n].it_sprite + 1;
+        return client().world.map[n].it_sprite + 1;
 
     // eight sprite animation, 1-step
     case 8:
-        if (speedtab[10][ctick]) {
-            map[n].it_status++;
+        if (speedtab[10][client().world.ctick]) {
+            client().world.map[n].it_status++;
         }
-        return map[n].it_sprite;
+        return client().world.map[n].it_sprite;
 
     case 9:
-        if (speedtab[10][ctick]) {
-            map[n].it_status++;
+        if (speedtab[10][client().world.ctick]) {
+            client().world.map[n].it_status++;
         }
-        return map[n].it_sprite + 1;
+        return client().world.map[n].it_sprite + 1;
 
     case 10:
-        if (speedtab[10][ctick]) {
-            map[n].it_status++;
+        if (speedtab[10][client().world.ctick]) {
+            client().world.map[n].it_status++;
         }
-        return map[n].it_sprite + 2;
+        return client().world.map[n].it_sprite + 2;
 
     case 11:
-        if (speedtab[10][ctick]) {
-            map[n].it_status++;
+        if (speedtab[10][client().world.ctick]) {
+            client().world.map[n].it_status++;
         }
-        return map[n].it_sprite + 3;
+        return client().world.map[n].it_sprite + 3;
 
     case 12:
-        if (speedtab[10][ctick]) {
-            map[n].it_status++;
+        if (speedtab[10][client().world.ctick]) {
+            client().world.map[n].it_status++;
         }
-        return map[n].it_sprite + 4;
+        return client().world.map[n].it_sprite + 4;
 
     case 13:
-        if (speedtab[10][ctick]) {
-            map[n].it_status++;
+        if (speedtab[10][client().world.ctick]) {
+            client().world.map[n].it_status++;
         }
-        return map[n].it_sprite + 5;
+        return client().world.map[n].it_sprite + 5;
 
     case 14:
-        if (speedtab[10][ctick]) {
-            map[n].it_status++;
+        if (speedtab[10][client().world.ctick]) {
+            client().world.map[n].it_status++;
         }
-        return map[n].it_sprite + 6;
+        return client().world.map[n].it_sprite + 6;
 
     case 15:
-        if (speedtab[10][ctick]) {
-            map[n].it_status = 8;
+        if (speedtab[10][client().world.ctick]) {
+            client().world.map[n].it_status = 8;
         }
-        return map[n].it_sprite + 7;
+        return client().world.map[n].it_sprite + 7;
 
     // five sprite animation, 1-step, random
     case 16:
-        if (speedtab[10][ctick]) {
-            map[n].it_status++;
+        if (speedtab[10][client().world.ctick]) {
+            client().world.map[n].it_status++;
         }
-        return map[n].it_sprite;
+        return client().world.map[n].it_sprite;
 
     case 17:
-        if (speedtab[10][ctick]) {
-            map[n].it_status++;
+        if (speedtab[10][client().world.ctick]) {
+            client().world.map[n].it_status++;
         }
-        return map[n].it_sprite + 1;
+        return client().world.map[n].it_sprite + 1;
 
     case 18:
-        if (speedtab[10][ctick]) {
-            map[n].it_status++;
+        if (speedtab[10][client().world.ctick]) {
+            client().world.map[n].it_status++;
         }
-        return map[n].it_sprite + 2;
+        return client().world.map[n].it_sprite + 2;
 
     case 19:
-        if (speedtab[10][ctick]) {
-            map[n].it_status++;
+        if (speedtab[10][client().world.ctick]) {
+            client().world.map[n].it_status++;
         }
-        return map[n].it_sprite + 3;
+        return client().world.map[n].it_sprite + 3;
 
     case 20:
-        if (speedtab[10][ctick]) {
-            map[n].it_status = 16;
+        if (speedtab[10][client().world.ctick]) {
+            client().world.map[n].it_status = 16;
         }
-        return map[n].it_sprite + 4;
+        return client().world.map[n].it_sprite + 4;
 
     case 21:
-        return map[n].it_sprite + (ticker & 63);
+        return client().world.map[n].it_sprite + (ticker & 63);
 
     default:
         xlog(0, "Unknown it_status");
-        return map[n].it_sprite;
+        return client().world.map[n].it_sprite;
     }
 }
 
@@ -2405,26 +2458,26 @@ void engine_tick(void)
     ticker++;
 
     for (n = 0; n < TILEX * TILEY; n++) {
-        map[n].back = 0;
-        map[n].obj1 = 0;
-        map[n].obj2 = 0;
-        map[n].ovl_xoff = 0;
-        map[n].ovl_yoff = 0;
+        client().world.map[n].back = 0;
+        client().world.map[n].obj1 = 0;
+        client().world.map[n].obj2 = 0;
+        client().world.map[n].ovl_xoff = 0;
+        client().world.map[n].ovl_yoff = 0;
     }
 
     for (n = 0; n < TILEX * TILEY; n++) {
-        map[n].back = map[n].ba_sprite;
+        client().world.map[n].back = client().world.map[n].ba_sprite;
 
         // item
-        if (map[n].it_sprite) {
+        if (client().world.map[n].it_sprite) {
             tmp = eng_item(n);
-            map[n].obj1 = tmp;
+            client().world.map[n].obj1 = tmp;
         }
 
         // character
-        if (map[n].ch_sprite) {
+        if (client().world.map[n].ch_sprite) {
             tmp = eng_char(n);
-            map[n].obj2 = tmp;
+            client().world.map[n].obj2 = tmp;
         }
     }
 }
@@ -2639,22 +2692,23 @@ void engine(void)
         frame++;
 
         lookstep++;
-        if (lookat && lookstep > QSIZE * 3) {
-            if (lookat >= lookmax || looks[lookat].known == 0) {
-                cmd1s(CL_CMD_AUTOLOOK, lookat);
+        if (client().world.lookat && lookstep > QSIZE * 3) {
+            if (client().world.lookat >= client().world.lookmax ||
+                client().world.looks[client().world.lookat].known == 0) {
+                cmd1s(CL_CMD_AUTOLOOK, client().world.lookat);
             }
-            lookat = 0;
+            client().world.lookat = 0;
             lookstep = 0;
         }
 
         if (look_timer) {
             look_timer--;
         } else {
-            show_look = 0;
+            client().world.show_look = 0;
         }
 
-        if (show_shop && lookstep > QSIZE) {
-            cmd1s(CL_CMD_LOOK, shop.nr);
+        if (client().world.show_shop && lookstep > QSIZE) {
+            cmd1s(CL_CMD_LOOK, client().world.shop.nr);
             lookstep = 0;
         }
 
@@ -2671,16 +2725,16 @@ void engine(void)
         if (xmove && xtimer < 1) {
             switch (xmove) {
             case 1:
-                cmds(CL_CMD_MOVE, map[10 + TILEX * 17].x, map[10 + TILEX * 17].y);
+                cmds(CL_CMD_MOVE, client().world.map[10 + TILEX * 17].x, client().world.map[10 + TILEX * 17].y);
                 break;
             case 3:
-                cmds(CL_CMD_MOVE, map[24 + TILEX * 17].x, map[24 + TILEX * 17].y);
+                cmds(CL_CMD_MOVE, client().world.map[24 + TILEX * 17].x, client().world.map[24 + TILEX * 17].y);
                 break;
             case 2:
-                cmds(CL_CMD_MOVE, map[17 + TILEX * 10].x, map[17 + TILEX * 10].y);
+                cmds(CL_CMD_MOVE, client().world.map[17 + TILEX * 10].x, client().world.map[17 + TILEX * 10].y);
                 break;
             case 4:
-                cmds(CL_CMD_MOVE, map[17 + TILEX * 24].x, map[17 + TILEX * 24].y);
+                cmds(CL_CMD_MOVE, client().world.map[17 + TILEX * 24].x, client().world.map[17 + TILEX * 24].y);
                 break;
             }
             xtimer = 4;
@@ -2705,7 +2759,7 @@ void engine(void)
 
         if (noshop > 0) {
             noshop--;
-            show_shop = 0;
+            client().world.show_shop = 0;
         }
         if (t > plat_ticks_ms() || skipinrow > 100) // display frame only if we've got enough time
         {

@@ -32,9 +32,9 @@ static void spells_track(void)
     int n, v;
 
     for (n = 0; n < MAXSPELL; n++) {
-        v = pl.active[n];
-        if (pl.spell[n] != est[n].sprite) {
-            est[n].sprite = pl.spell[n];
+        v = client().world.pl.active[n];
+        if (client().world.pl.spell[n] != est[n].sprite) {
+            est[n].sprite = client().world.pl.spell[n];
             est[n].value = v;
             est[n].since = ticker;
             est[n].edge = v >= 16; /* seen from its start */
@@ -59,7 +59,7 @@ int spell_ticks_left(int n)
 {
     int left;
 
-    if (!pl.spell[n] || !est[n].step) {
+    if (!client().world.pl.spell[n] || !est[n].step) {
         return -1;
     }
     /* just after a drop to v, (v + 1) sixteenths are left; at 16 exactly 16 */
@@ -77,7 +77,7 @@ void spells_draw(void)
     }
     spells_track();
     for (n = 0; n < MAXSPELL; n++) {
-        active += pl.spell[n] != 0; /* (the panel's height: engine.cpp, before the frame) */
+        active += client().world.pl.spell[n] != 0; /* (the panel's height: engine.cpp, before the frame) */
     }
     per_row = client().layout.panels[UI_SPELLS].w / 53;
     if (!active) {
@@ -86,7 +86,7 @@ void spells_draw(void)
         return;
     }
     for (n = 0; n < MAXSPELL; n++) {
-        if (!pl.spell[n]) {
+        if (!client().world.pl.spell[n]) {
             continue;
         }
         if (k / per_row * 44 + 44 > client().layout.panels[UI_SPELLS].h) {
@@ -95,10 +95,10 @@ void spells_draw(void)
         x = client().layout.panels[UI_SPELLS].x + 2 + (k % per_row) * 53;
         y = client().layout.panels[UI_SPELLS].y + 2 + (k / per_row) * 44;
         k++;
-        copyspritex(pl.spell[n], x + 14, y + 2, 15 - min(15, pl.active[n]));
+        copyspritex(client().world.pl.spell[n], x + 14, y + 2, 15 - min(15, client().world.pl.active[n]));
         /* the sixteenths left */
         render_fillrect(x + 2, y + 28, 49, 4, 0);
-        render_fillrect(x + 2, y + 28, min(16, max(0, pl.active[n])) * 49 / 16, 4,
+        render_fillrect(x + 2, y + 28, min(16, max(0, client().world.pl.active[n])) * 49 / 16, 4,
                         (unsigned short)((6 << 11) | (40 << 5) | 31));
         left = spell_ticks_left(n);
         if (left >= 0) {

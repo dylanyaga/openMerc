@@ -33,9 +33,6 @@
 extern char path[];
 extern int do_exit, init_done;
 extern int mx, my;
-extern struct cplayer pl;
-extern struct cmap *map;
-extern struct look look, shop;
 extern unsigned char tickbuf[];
 extern int ticksize, tickstart, t_size;
 
@@ -148,10 +145,10 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
     size_t n = size < 0x7fff - 2 ? size : 0x7fff - 2;
 
-    memset(map, 0, sizeof(struct cmap) * MAPX * MAPY);
-    memset(&pl, 0, sizeof(pl));
-    memset(&look, 0, sizeof(look));
-    memset(&shop, 0, sizeof(shop));
+    memset(client().world.map, 0, sizeof(struct cmap) * MAPX * MAPY);
+    memset(&client().world.pl, 0, sizeof(client().world.pl));
+    memset(&client().world.look, 0, sizeof(client().world.look));
+    memset(&client().world.shop, 0, sizeof(client().world.shop));
     do_exit = 0;
 
     put_u16(tickbuf, (unsigned short)(n + 2)); /* not compressed */

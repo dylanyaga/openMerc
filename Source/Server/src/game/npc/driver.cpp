@@ -326,30 +326,6 @@ int Character::spell_cost(int spell) const
     return s ? s->npc_cost(*this) : 9999;
 }
 
-static int spellflag(int spell)
-{
-    switch (spell) {
-    case SK_LIGHT:
-        return SP_LIGHT;
-    case SK_PROTECT:
-        return SP_PROTECT;
-    case SK_ENHANCE:
-        return SP_ENHANCE;
-    case SK_BLESS:
-        return SP_BLESS;
-    case SK_HEAL:
-        return SP_HEAL;
-    case SK_CURSE:
-        return SP_CURSE;
-    case SK_STUN:
-        return SP_STUN;
-    case SK_DISPEL:
-        return SP_DISPEL;
-    default:
-        return 0;
-    }
-}
-
 int Npc::try_spell(Character co, int spell) const
 {
     Character cn = *this;
@@ -406,7 +382,8 @@ int Npc::try_spell(Character co, int spell) const
     }
 
     if (n == 20) {
-        tmp = spellflag(spell);
+        const Spell *s = ::spell(spell);
+        tmp = s ? s->queue_flag() : 0;
         if (mana >= Character(cn).spell_cost(spell) && !(co->data[CHD_QUEUEDSPELLS] & tmp)) {
             cn->skill_nr = spell;
             cn->skill_target1 = co.nr();

@@ -180,7 +180,8 @@ static int spell_scroll_use(Character c, Item it)
         return 0;
     }
 
-    if (spell == SK_CURSE || spell == SK_STUN) {
+    const Spell *held = ::spell(spell);
+    if (held && held->hostile()) {
         if (!c.may_attack(target, 1)) {
             chlog(c.nr(), "Prevented from attacking %s (%d)", target->name, target.nr());
             return 0;
@@ -190,39 +191,7 @@ static int spell_scroll_use(Character c, Item it)
         target = c;
     }
 
-    switch (spell) {
-    case SK_LIGHT:
-        ret = ::spell(SK_LIGHT)->cast(c, target, power);
-        break;
-    case SK_ENHANCE:
-        ret = ::spell(SK_ENHANCE)->cast(c, target, power);
-        break;
-    case SK_PROTECT:
-        ret = ::spell(SK_PROTECT)->cast(c, target, power);
-        break;
-    case SK_BLESS:
-        ret = ::spell(SK_BLESS)->cast(c, target, power);
-        break;
-    case SK_MSHIELD:
-        ret = ::spell(SK_MSHIELD)->cast(c, target, power);
-        break;
-    case SK_CURSE:
-        if (c.chance_base(power, 10, target->skill[SK_RESIST][ST_TOTAL])) {
-            ret = 1;
-        } else {
-            ret = ::spell(SK_CURSE)->cast(c, target, power);
-        }
-        break;
-    case SK_STUN:
-        if (c.chance_base(power, 12, target->skill[SK_RESIST][ST_TOTAL])) {
-            ret = 1;
-        } else {
-            ret = ::spell(SK_STUN)->cast(c, target, power);
-        }
-        break;
-    default:
-        ret = 0;
-    }
+    ret = held ? held->scroll_cast(c, target, power) : 0;
 
     if (ret) {
         charges--;

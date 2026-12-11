@@ -31,6 +31,8 @@ class BuffSpell final : public Spell {
   public:
     struct Parts {
         Targeted targeted;
+        /* Spell::queue_flag() */
+        int queue_flag = 0;
         BuffItem item;
         /* what it gives, on the item, at this power */
         void (*apply)(Item it, int power) = nullptr;
@@ -51,6 +53,14 @@ class BuffSpell final : public Spell {
         return p_.targeted.cost;
     }
     int cast(Character c, Character target, int power) const override;
+    int scroll_cast(Character c, Character target, int power) const override
+    {
+        return cast(c, target, power);
+    }
+    int queue_flag() const override
+    {
+        return p_.queue_flag;
+    }
 
   private:
     /* the item's power, duration and what it gives from the caster's power
@@ -143,6 +153,7 @@ const BuffSpell light{{
                      .seen_by_area = true,
                      .chlog_on = "Cast Light on %s",
                      .chlog_self = "Cast Light"},
+        .queue_flag = SP_LIGHT,
         .item = {.name = "Light", .sprite = 85, .where = "skill_light", .capped = false, .duration = minutes(30)},
         .apply = [](Item it, int power) { it->light[1] = min(250, power * 4); },
 }};
@@ -157,6 +168,7 @@ const BuffSpell protect{{
                      .seen = "%s is now protected.\n",
                      .chlog_on = "Cast Protect on %s",
                      .chlog_self = "Cast Protect"},
+        .queue_flag = SP_PROTECT,
         .item = {.name = "Protection", .sprite = 86, .where = "skill_protect"},
         .apply = [](Item it, int power) { it->armor[1] = power / 4 + 4; },
 }};
@@ -171,6 +183,7 @@ const BuffSpell enhance{{
                      .seen = "%s's weapon is now stronger.\n",
                      .chlog_on = "Cast Enhance on %s",
                      .chlog_self = "Cast Enhance"},
+        .queue_flag = SP_ENHANCE,
         .item = {.name = "Enhance Weapon", .sprite = 87, .where = "skill_enhance"},
         .apply = [](Item it, int power) { it->weapon[1] = power / 4 + 4; },
 }};
@@ -185,6 +198,7 @@ const BuffSpell bless{{
                      .seen = "%s was blessed.\n",
                      .chlog_on = "Cast Bless on %s",
                      .chlog_self = "Cast Bless"},
+        .queue_flag = SP_BLESS,
         .item = {.name = "Bless", .sprite = 88, .where = "skill_bless"},
         .apply =
                 [](Item it, int power) {
@@ -228,6 +242,10 @@ class HealSpell final : public Spell {
     int cost() const override
     {
         return targeted_.cost;
+    }
+    int queue_flag() const override
+    {
+        return SP_HEAL;
     }
     int cast(Character c, Character target, int power) const override
     {

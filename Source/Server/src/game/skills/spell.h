@@ -17,6 +17,24 @@ class Spell : public Ability {
        chances of using it (also for scrolls); 1 = it took. The default:
        the spell has no separate effect (returns 0). */
     virtual int cast(Character caster, Character target, int power) const;
+    /* a spell scroll holding this spell, read at target; not 0 = a charge is
+       used up. The default: no scroll casts it */
+    virtual int scroll_cast(Character, Character, int) const
+    {
+        return 0;
+    }
+    /* it goes against an enemy: a scroll asks may_attack, where for other
+       spells it turns away from anyone not a friend */
+    virtual bool hostile() const
+    {
+        return false;
+    }
+    /* the SP_* bit an NPC marks its target with while this spell is queued on
+       it, so that no other NPC casts it too; 0 = none */
+    virtual int queue_flag() const
+    {
+        return 0;
+    }
     /* the mana a cast pays; the default: no fixed cost (9999) */
     virtual int cost() const
     {

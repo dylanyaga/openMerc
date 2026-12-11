@@ -45,6 +45,10 @@ class RecallSpell final : public Spell {
 class DispelSpell final : public Spell {
   public:
     void use(Character c) const override;
+    int queue_flag() const override
+    {
+        return SP_DISPEL;
+    }
     int cost() const override
     {
         return 25;

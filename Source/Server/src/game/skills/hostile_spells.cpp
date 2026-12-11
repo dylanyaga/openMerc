@@ -25,6 +25,8 @@ class AfflictionSpell final : public Spell {
         int cost;
         int d20;
         int exhaust;
+        /* Spell::queue_flag() */
+        int queue_flag;
         /* the order quirks kept: Curse pays its mana before the may-attack check
            (a refused curse costs mana), Stun after; Stun tells and angers the
            target before adding the spell (so even when it doesn't take), Curse
@@ -60,6 +62,22 @@ class AfflictionSpell final : public Spell {
         return p_.cost;
     }
     int cast(Character c, Character target, int power) const override;
+    /* a scroll's focus roll first; a lost focus still uses up a charge */
+    int scroll_cast(Character c, Character target, int power) const override
+    {
+        if (c.chance_base(power, p_.d20, target->skill[SK_RESIST][ST_TOTAL])) {
+            return 1;
+        }
+        return cast(c, target, power);
+    }
+    bool hostile() const override
+    {
+        return true;
+    }
+    int queue_flag() const override
+    {
+        return p_.queue_flag;
+    }
 
   private:
     Parts p_;
@@ -181,6 +199,7 @@ const AfflictionSpell curse{{
         .cost = 35,
         .d20 = 10,
         .exhaust = seconds(4),
+        .queue_flag = SP_CURSE,
         .pay_before_may_attack = true,
         .tell_before_adding = false,
         .item_name = "Curse",
@@ -206,6 +225,7 @@ const AfflictionSpell stun{{
         .cost = 20,
         .d20 = 12,
         .exhaust = seconds(3),
+        .queue_flag = SP_STUN,
         .pay_before_may_attack = false,
         .tell_before_adding = true,
         .item_name = "Stun",

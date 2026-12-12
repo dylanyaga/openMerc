@@ -147,7 +147,7 @@ See [Source/Client/README.MD](Source/Client/README.MD).
 | Tag | What it is |
 |---|---|
 | [`v2-legacy`](https://github.com/dylanyaga/openMerc/tree/v2-legacy) | the original code, untouched: 32-bit, Borland C++ and DirectDraw for the client, as released |
-| `modernized-wirecompatible` | the modernization described above (64-bit Linux and Windows, C++20, SDL3, the modern interface) with the **wire protocol left exactly as it was**: the packet codes, their layouts and the `merc.dat` format did not change, and the tests pin them. In principle this client can talk to a running server that has not changed the protocol, and this server to an original client. In practice only this client and this server have been played together; neither has been tried against the original program or another operator's server. |
+| [`modernized-wirecompatible`](https://github.com/dylanyaga/openMerc/tree/modernized-wirecompatible) | the modernization described above (64-bit Linux and Windows, C++20, SDL3, the modern interface) with the **wire protocol left exactly as it was**: the packet codes, their layouts and the `merc.dat` format did not change, and the tests pin them. In principle this client can talk to a running server that has not changed the protocol, and this server to an original client. In practice only this client and this server have been played together; neither has been tried against the original program or another operator's server. |
 
 Later work that changes the protocol (bigger view, a longer backpack, 64-bit data on the wire) will not be wire-compatible and will get its own tag.
 

@@ -22,6 +22,7 @@
 #define OPENMERC_CLIENT_SCREEN_STATE_H
 
 #include "Common/sizes.h"
+#include "game/draw_list.h"
 
 struct ScreenState {
     unsigned int inv_pos = 0;       /* the backpack's scroll position */
@@ -39,6 +40,8 @@ struct ScreenState {
 
     int tile_x = -1, tile_y = -1, tile_type = -1; /* the world tile under the mouse */
     int xoff = 0, yoff = 0;                       /* the world's drawing offset (the player's step) */
+
+    DrawList draw_list; /* what the world view shows this frame (gather_world) */
 
     char name_label[40] = {}; /* lookup(): a name with its hitpoint percentage */
 };

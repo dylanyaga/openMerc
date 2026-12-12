@@ -1,0 +1,376 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+   openMerc, the 2026 modernization: Dylan Yaga.
+   If you use this version, please credit both: "based on the Mercenaries
+   of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+   Non-commercial use only, as the original licence asks.
+
+ **************************************************************************/
+
+#include "core/compat.h"
+#include <string.h>
+#include <algorithm>
+#include "gfx/render.h"
+#include "core/common.h"
+#include "core/client.h"
+#include "game/draw_list.h"
+#include "game/layout.h"
+#include "game/panel_draw.h"
+#include "app/client_root.h"
+
+void set_look_proz(unsigned short nr, unsigned short id, int proz);
+
+void DrawList::clear(void)
+{
+    items.clear();
+    colours.clear();
+    names.clear();
+    selected_visible = false;
+}
+
+namespace {
+
+/* the original's hiding of what stands in front of the player (the "mine hack") */
+int autohide(int x, int y)
+{
+    if (x >= (TILEX / 2) || (y <= TILEX / 2)) {
+        return 0;
+    }
+    return 1;
+}
+
+int facing(int x, int y, int dir)
+{
+    if (dir == 1 && x == TILEX / 2 + 1 && y == TILEY / 2) {
+        return 1;
+    }
+    if (dir == 2 && x == TILEX / 2 - 1 && y == TILEY / 2) {
+        return 1;
+    }
+    if (dir == 4 && x == TILEX / 2 && y == TILEY / 2 + 1) {
+        return 1;
+    }
+    if (dir == 3 && x == TILEX / 2 && y == TILEY / 2 - 1) {
+        return 1;
+    }
+
+    return 0;
+}
+
+/* a few floor tiles twinkle: the sprite moves on for a moment (by position and time) */
+int mapxy_rand(int x, int y, int dur)
+{
+    int val, tim;
+
+    val = (x * 43 + y * 77 + x * y + x * 17 + y * 39) % 666;
+    tim = (client().world.ticker / dur) % 666;
+
+    if (tim == val) {
+        return client().world.ticker % dur;
+    } else {
+        return 0;
+    }
+}
+
+struct Gatherer {
+    DrawList &list;
+
+    void add(DrawItem::Kind kind, int nr, int effect, int x, int y, int xoff, int yoff)
+    {
+        DrawItem it;
+
+        it.kind = kind;
+        it.nr = nr;
+        it.effect = effect;
+        it.x = x * 32;
+        it.y = y * 32;
+        it.xoff = xoff;
+        it.yoff = yoff;
+        list.items.push_back(it);
+    }
+
+    void sprite(int nr, int effect, int x, int y, int xoff, int yoff)
+    {
+        add(DrawItem::Sprite, nr, effect, x, y, xoff, yoff);
+    }
+
+    void floor(int x, int y);
+    void object(int x, int y);
+};
+
+void Gatherer::floor(int x, int y)
+{
+    const int m = x + y * MAPX;
+    cmap &t = client().world.map[m];
+    int tmp, tile;
+
+    if (client().input.hightlight == HL_MAP && client().screen.tile_type == 0 && client().screen.tile_x == x &&
+        client().screen.tile_y == y) {
+        tmp = 16;
+    } else {
+        tmp = 0;
+    }
+    if (t.flags & INVIS) {
+        tmp |= 64;
+    }
+    if (t.flags & INFRARED) {
+        tmp |= 256;
+    }
+    if (t.flags & UWATER) {
+        tmp |= 512;
+    }
+
+    tile = t.back;
+    if (tile == 16980) {
+        tile += mapxy_rand(t.x, t.y, 10) / 2;
+    }
+    sprite(tile, t.light | tmp, x, y, client().screen.xoff, client().screen.yoff);
+
+    if (t.x < 1024 && t.y < 1024 && !(t.flags & INVIS)) {
+        list.colours.push_back({t.y + t.x * 1024, t.back, true});
+    }
+
+    if (client().world.pl.goto_x == t.x && client().world.pl.goto_y == t.y) {
+        sprite(31, 0, x, y, client().screen.xoff, client().screen.yoff);
+    }
+}
+
+void Gatherer::object(int x, int y)
+{
+    const int m = x + y * MAPX;
+    cmap &t = client().world.map[m];
+    const int xo = client().screen.xoff, yo = client().screen.yoff;
+    const int cxo = xo + t.obj_xoff, cyo = yo + t.obj_yoff; /* where the character stands */
+    int tmp;
+
+    if (t.flags & INVIS) {
+        return;
+    }
+    tmp = 0;
+    if (t.flags & INFRARED) {
+        tmp |= 256;
+    }
+    if (t.flags & UWATER) {
+        tmp |= 512;
+    }
+
+    // object
+    if (client().settings.pdata.hide == 0 || (t.flags & ISITEM) || autohide(x, y)) {
+        const int hl = (client().input.hightlight == HL_MAP && client().screen.tile_type == 1 &&
+                        client().screen.tile_x == x && client().screen.tile_y == y)
+                               ? 16
+                               : 0;
+
+        if (t.obj1 > 16335 && t.obj1 < 16422 && t.obj1 != 16357 && t.obj1 != 16365 && t.obj1 != 16373 &&
+            t.obj1 != 16381 && t.obj1 != 16357 && t.obj1 != 16389 && t.obj1 != 16397 && t.obj1 != 16405 &&
+            t.obj1 != 16413 && t.obj1 != 16421 && !facing(x, y, client().world.pl.dir) && !autohide(x, y) &&
+            client().settings.pdata.hide) // mine hack
+        {
+            int tmp2;
+
+            if (t.obj1 < 16358) {
+                tmp2 = 457;
+            } else if (t.obj1 < 16366) {
+                tmp2 = 456;
+            } else if (t.obj1 < 16374) {
+                tmp2 = 455;
+            } else if (t.obj1 < 16382) {
+                tmp2 = 466;
+            } else if (t.obj1 < 16390) {
+                tmp2 = 459;
+            } else if (t.obj1 < 16398) {
+                tmp2 = 458;
+            } else if (t.obj1 < 16398) {
+                tmp2 = 449;
+            } else if (t.obj1 < 16406) {
+                tmp2 = 468;
+            } else {
+                tmp2 = 467;
+            }
+            sprite(tmp2, t.light | hl | tmp, x, y, xo, yo);
+        } else {
+            sprite(t.obj1, t.light | hl | tmp, x, y, xo, yo);
+        }
+    } else if (t.obj1) {
+        sprite(t.obj1 + 1, t.light | tmp, x, y, xo, yo);
+    }
+
+    if (t.obj1 && t.x < 1024 && t.y < 1024) {
+        list.colours.push_back({t.y + t.x * 1024, t.obj1, false});
+    }
+
+    // character
+    if (client().screen.tile_type == 2 && client().screen.tile_x == x && client().screen.tile_y == y) {
+        tmp = 16;
+    } else {
+        tmp = 0;
+    }
+    if (t.ch_nr == client().input.selected_char) {
+        tmp |= 32;
+        list.selected_visible = true;
+    }
+    if (t.flags & INVIS) {
+        tmp |= 64;
+    }
+    if (t.flags & STONED) {
+        tmp |= 128;
+    }
+    if (t.flags & INFRARED) {
+        tmp |= 256;
+    }
+    if (t.flags & UWATER) {
+        tmp |= 512;
+    }
+
+    if (client().settings.do_shadow) {
+        add(DrawItem::Shadow, t.obj2, 0, x, y, cxo, cyo + 4);
+    }
+    sprite(t.obj2, t.light | tmp, x, y, cxo, cyo);
+
+    if (client().world.pl.attack_cn && client().world.pl.attack_cn == t.ch_nr) {
+        sprite(34, 0, x, y, cxo, cyo);
+    }
+
+    if (client().world.pl.misc_action == DR_GIVE && client().world.pl.misc_target1 == t.ch_id) {
+        sprite(45, 0, x, y, cxo, cyo);
+    }
+
+    if ((client().settings.pdata.show_names | client().settings.pdata.show_proz) && t.ch_nr) {
+        set_look_proz(t.ch_nr, t.ch_id, t.ch_proz);
+        list.names.push_back(lookup(t.ch_nr, t.ch_id));
+        add(DrawItem::Name, (int)list.names.size() - 1, 0, x, y, cxo, cyo);
+    }
+
+    if (client().world.pl.misc_action == DR_DROP && client().world.pl.misc_target1 == t.x &&
+        client().world.pl.misc_target2 == t.y) {
+        sprite(32, 0, x, y, xo, yo);
+    }
+    if (client().world.pl.misc_action == DR_PICKUP && client().world.pl.misc_target1 == t.x &&
+        client().world.pl.misc_target2 == t.y) {
+        sprite(33, 0, x, y, xo, yo);
+    }
+    if (client().world.pl.misc_action == DR_USE && client().world.pl.misc_target1 == t.x &&
+        client().world.pl.misc_target2 == t.y) {
+        sprite(45, 0, x, y, xo, yo);
+    }
+
+    // effects
+    static const struct {
+        unsigned flag;
+        int sprite;
+    } marks[] = {{MF_MOVEBLOCK, 55}, {MF_SIGHTBLOCK, 84}, {MF_INDOORS, 56}, {MF_UWATER, 75},    {MF_NOMONST, 59},
+                 {MF_BANK, 60},      {MF_TAVERN, 61},     {MF_NOMAGIC, 62}, {MF_DEATHTRAP, 73}, {MF_NOLAG, 57},
+                 {MF_ARENA, 76},     {MF_NOEXPIRE, 82},   {0x80000000u, 72}};
+    for (const auto &mark : marks) {
+        if (t.flags2 & mark.flag) {
+            sprite(mark.sprite, 0, x, y, xo, yo);
+        }
+    }
+
+    const unsigned injured = t.flags & (INJURED | INJURED1 | INJURED2);
+    if (injured == INJURED) {
+        sprite(1079, 0, x, y, cxo, cyo);
+    }
+    if (injured == (INJURED | INJURED1)) {
+        sprite(1080, 0, x, y, cxo, cyo);
+    }
+    if (injured == (INJURED | INJURED2)) {
+        sprite(1081, 0, x, y, cxo, cyo);
+    }
+    if (injured == (INJURED | INJURED1 | INJURED2)) {
+        sprite(1082, 0, x, y, cxo, cyo);
+    }
+
+    if (t.flags & DEATH) {
+        if (t.obj2) {
+            sprite(280 + ((t.flags & DEATH) >> 17) - 1, 0, x, y, cxo, cyo);
+        } else {
+            sprite(280 + ((t.flags & DEATH) >> 17) - 1, 0, x, y, xo, yo);
+        }
+    }
+    if (t.flags & TOMB) {
+        sprite(240 + ((t.flags & TOMB) >> 12) - 1, t.light, x, y, xo, yo);
+    }
+
+    int alpha = 0, alphastr = 0;
+
+    if (t.flags & EMAGIC) {
+        alpha |= 1;
+        alphastr = max((unsigned)alphastr, (t.flags & EMAGIC) >> 22);
+    }
+    if (t.flags & GMAGIC) {
+        alpha |= 2;
+        alphastr = max((unsigned)alphastr, (t.flags & GMAGIC) >> 25);
+    }
+    if (t.flags & CMAGIC) {
+        alpha |= 4;
+        alphastr = max((unsigned)alphastr, (t.flags & CMAGIC) >> 28);
+    }
+    if (alpha) {
+        add(DrawItem::Alpha, alpha, alphastr, x, y, cxo, cyo);
+    }
+}
+
+} // namespace
+
+void gather_world(DrawList &list, int init)
+{
+    Gatherer g{list};
+    int x, y;
+
+    list.clear();
+    if (!init) {
+        for (y = TILEY - 1; y >= 0; y--) {
+            for (x = 0; x < TILEX; x++) {
+                g.sprite(SPR_EMPTY, 0, x, y, -176, 0);
+            }
+        }
+        return;
+    }
+
+    for (y = TILEY - 1; y >= 0; y--) {
+        for (x = 0; x < TILEX; x++) {
+            g.floor(x, y);
+        }
+    }
+    for (y = TILEY - 1; y >= 0; y--) {
+        for (x = 0; x < TILEX; x++) {
+            g.object(x, y);
+        }
+    }
+}
+
+void submit_draw_list(const DrawList &list, Renderer &renderer)
+{
+    for (const DrawItem &it : list.items) {
+        switch (it.kind) {
+        case DrawItem::Sprite:
+            renderer.copysprite(it.nr, it.effect, it.x, it.y, it.xoff, it.yoff);
+            break;
+        case DrawItem::Shadow:
+            renderer.shadow(it.nr, it.x, it.y, it.xoff, it.yoff);
+            break;
+        case DrawItem::Alpha:
+            renderer.alphaeffect_magic(it.nr, it.effect, it.x, it.y, it.xoff, it.yoff);
+            break;
+        case DrawItem::Name:
+            renderer.gputtext(it.x, it.y, 1, list.names[(size_t)it.nr].c_str(), it.xoff, it.yoff);
+            break;
+        }
+    }
+}
+
+void apply_map_colours(const DrawList &list, Renderer &renderer)
+{
+    for (const MapColour &c : list.colours) {
+        unsigned short &cell = client().world.xmap[c.index];
+
+        if (!c.only_if_unset || !cell || cell == 0xffff) {
+            cell = (unsigned short)renderer.get_avgcol(c.sprite);
+        }
+    }
+}

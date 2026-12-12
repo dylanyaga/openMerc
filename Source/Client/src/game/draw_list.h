@@ -1,0 +1,65 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+   openMerc, the 2026 modernization: Dylan Yaga.
+   If you use this version, please credit both: "based on the Mercenaries
+   of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+   Non-commercial use only, as the original licence asks.
+
+ **************************************************************************/
+
+/*
+ * What the world view shows this frame, as data: gather_world() reads the
+ * game's state (the map, the settings, the highlight, the player's pending
+ * action) and fills a DrawList in drawing order; submit_draw_list() hands it
+ * to the Renderer. Gathering touches no Renderer, so a GPU renderer batches
+ * the same list the software one walks. The minimap's colours the world
+ * pass used to write while drawing are recorded as MapColour and applied by
+ * apply_map_colours(), in the order the old loop wrote them.
+ */
+#ifndef OPENMERC_DRAW_LIST_H
+#define OPENMERC_DRAW_LIST_H
+
+#include <string>
+#include <vector>
+
+class Renderer;
+
+struct DrawItem {
+    enum Kind : unsigned char {
+        Sprite, /* copysprite(nr, effect, x, y, xoff, yoff) */
+        Shadow, /* shadow(nr, x, y, xoff, yoff) */
+        Alpha,  /* alphaeffect_magic(nr = kinds, effect = strength, x, y, xoff, yoff) */
+        Name    /* gputtext(x, y, font 1, names[nr], xoff, yoff) */
+    };
+    Kind kind = Sprite;
+    int nr = 0;
+    int effect = 0;
+    int x = 0, y = 0; /* the tile's canvas position (tile * 32) */
+    int xoff = 0, yoff = 0;
+};
+
+struct MapColour { /* xmap[index] = the average colour of sprite */
+    int index = 0;
+    int sprite = 0;
+    bool only_if_unset = false; /* floor: only where nothing (or the marker 0xffff) is yet */
+};
+
+struct DrawList {
+    std::vector<DrawItem> items;
+    std::vector<MapColour> colours;
+    std::vector<std::string> names;
+    bool selected_visible = false; /* the selected character is on a visible tile */
+
+    void clear(void);
+};
+
+/* init = 0: the empty world (no map yet); otherwise the map from client().world and client().screen's offset */
+void gather_world(DrawList &list, int init);
+void submit_draw_list(const DrawList &list, Renderer &renderer);
+void apply_map_colours(const DrawList &list, Renderer &renderer);
+
+#endif

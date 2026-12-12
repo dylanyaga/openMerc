@@ -7,7 +7,7 @@ src/game/autowalk_view.cpp draws 2
 src/game/buttons.cpp draws 1
 src/game/buttons_view.cpp draws 7
 src/game/character_view.cpp draws 32
-src/game/engine.cpp draws 49
+src/game/engine.cpp draws 8
 src/game/info_view.cpp draws 4
 src/game/inventory_view.cpp draws 3
 src/game/layout.cpp draws 24

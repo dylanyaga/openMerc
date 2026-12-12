@@ -55,13 +55,6 @@ void save_char(char *name);
 
 static const int field_max[NFIELDS] = {38, 14, 150};
 
-static int active = 0;
-static int focus = F_NAME;
-static int opsound, opshadow, opclassic;
-static volatile int close_requested = 0;
-static int mouse_x = -1, mouse_y = -1;
-static int pressed = -1; /* button held down, acts on release */
-
 /* The server takes a typed name only while the character is new
    (CF_NEWUSER); once it accepts one, it stores exactly that name, only
    re-capitalised. So a typed name equal to the account's name (ignoring
@@ -76,14 +69,10 @@ static int name_locked(void)
 /* keep the focus off a locked Name field */
 static void fix_focus(void)
 {
-    if (focus == F_NAME && name_locked()) {
-        focus = F_PASS;
+    if (app().setup.focus == F_NAME && name_locked()) {
+        app().setup.focus = F_PASS;
     }
 }
-
-static void *lock = NULL;
-static char status[256] = "STATUS: OK";
-static char motd[256] = "";
 
 /* ---- layout ---- */
 
@@ -175,28 +164,28 @@ static int inside(const struct rect *r, int x, int y)
 
 void setup_status(const char *text)
 {
-    app().platform->mutex_lock(lock);
-    strncpy(status, text, sizeof(status) - 1);
-    status[sizeof(status) - 1] = 0;
-    app().platform->mutex_unlock(lock);
+    app().platform->mutex_lock(app().setup.lock);
+    strncpy(app().setup.status, text, sizeof(app().setup.status) - 1);
+    app().setup.status[sizeof(app().setup.status) - 1] = 0;
+    app().platform->mutex_unlock(app().setup.lock);
 }
 
 void setup_motd(const char *text)
 {
-    app().platform->mutex_lock(lock);
-    strncpy(motd, text, sizeof(motd) - 1);
-    motd[sizeof(motd) - 1] = 0;
-    app().platform->mutex_unlock(lock);
+    app().platform->mutex_lock(app().setup.lock);
+    strncpy(app().setup.motd, text, sizeof(app().setup.motd) - 1);
+    app().setup.motd[sizeof(app().setup.motd) - 1] = 0;
+    app().platform->mutex_unlock(app().setup.lock);
 }
 
 void setup_close(void)
 {
-    close_requested = 1;
+    app().setup.close_requested = 1;
 }
 
 int setup_active(void)
 {
-    return active;
+    return app().setup.active;
 }
 
 /* ---- drawing ---- */
@@ -246,7 +235,7 @@ static void draw_field(int f)
     }
 
     app().renderer->fillrect(r->x, r->y, r->w, r->h, COL_FIELD);
-    app().renderer->showbox(r->x, r->y, r->w, r->h, focus == f ? COL_FOCUS : COL_FRAME);
+    app().renderer->showbox(r->x, r->y, r->w, r->h, app().setup.focus == f ? COL_FOCUS : COL_FRAME);
 
     /* empty Name field of an existing account: the character's current name
 	   as a hint in the hint colour. Display only, never stored or sent: the
@@ -259,7 +248,7 @@ static void draw_field(int f)
     for (n = 0; n < len && n < (int)sizeof(buf) - 2; n++) {
         buf[n] = f == F_PASS ? '*' : src[n];
     }
-    if (focus == f && (app().platform->ticks_ms() / 500) % 2) {
+    if (app().setup.focus == f && (app().platform->ticks_ms() / 500) % 2) {
         buf[n++] = '_';
     }
     buf[n] = 0;
@@ -302,8 +291,8 @@ static void draw_button(int b)
 {
     const struct rect *r = &button_rect[b];
     int len = strlen(button_name[b]);
-    int hover = !dlg.on && inside(r, mouse_x, mouse_y);
-    int down = pressed == b && hover;
+    int hover = !dlg.on && inside(r, app().setup.mouse_x, app().setup.mouse_y);
+    int down = app().setup.pressed == b && hover;
 
     app().renderer->fillrect(r->x, r->y, r->w, r->h, down ? COL_PRESSED : hover ? COL_HOVER : COL_BUTTON);
     app().renderer->showbox(r->x, r->y, r->w, r->h, hover ? COL_FOCUS : COL_FRAME);
@@ -354,14 +343,14 @@ static void draw(void)
     draw_option(ALPHA_X, ALPHA_Y + 2 * ROW, 1, client().settings.do_alpha == 0, "No Alpha");
 
     text(OPT_X, OPT_Y - 16, FONT_TITLE, "Options");
-    draw_option(OPT_X, OPT_Y, 0, opsound, "Sound Effects");
-    draw_option(OPT_X, OPT_Y + ROW, 0, opshadow, "Shadows");
-    draw_option(OPT_X, OPT_Y + 2 * ROW, 0, opclassic, "Classic 800x600");
+    draw_option(OPT_X, OPT_Y, 0, app().setup.opsound, "Sound Effects");
+    draw_option(OPT_X, OPT_Y + ROW, 0, app().setup.opshadow, "Shadows");
+    draw_option(OPT_X, OPT_Y + 2 * ROW, 0, app().setup.opclassic, "Classic 800x600");
 
-    app().platform->mutex_lock(lock);
-    strcpy(st, status);
-    strcpy(md, motd);
-    app().platform->mutex_unlock(lock);
+    app().platform->mutex_lock(app().setup.lock);
+    strcpy(st, app().setup.status);
+    strcpy(md, app().setup.motd);
+    app().platform->mutex_unlock(app().setup.lock);
 
     app().renderer->fillrect(130, 375, 540, 50, COL_FIELD);
     app().renderer->showbox(130, 375, 540, 50, COL_FRAME);
@@ -381,9 +370,9 @@ static void draw(void)
 
 static void apply_options(void)
 {
-    client().settings.dosound = opsound;
-    client().settings.do_shadow = opshadow;
-    client().settings.ui_classic = opclassic;
+    client().settings.dosound = app().setup.opsound;
+    client().settings.do_shadow = app().setup.opshadow;
+    client().settings.ui_classic = app().setup.opclassic;
 }
 
 static void do_quit(void)
@@ -391,7 +380,7 @@ static void do_quit(void)
     apply_options();
     client().settings.save();
     app().quit = 1;
-    active = 0;
+    app().setup.active = 0;
 }
 
 static void do_start(void)
@@ -489,8 +478,8 @@ void setup_mouse(int x, int y, int state)
 {
     int n;
 
-    mouse_x = x;
-    mouse_y = y;
+    app().setup.mouse_x = x;
+    app().setup.mouse_y = y;
 
     if (dlg.on) {
         dlg_mouse(x, y, state);
@@ -499,8 +488,8 @@ void setup_mouse(int x, int y, int state)
 
     /* buttons act on release over the same button, like Windows buttons */
     if (state == MS_LB_UP) {
-        n = pressed;
-        pressed = -1;
+        n = app().setup.pressed;
+        app().setup.pressed = -1;
         if (n >= 0 && inside(&button_rect[n], x, y)) {
             button(n);
         }
@@ -513,14 +502,14 @@ void setup_mouse(int x, int y, int state)
     for (n = 0; n < NFIELDS; n++) {
         if (inside(&field_rect[n], x, y)) {
             if (!(n == F_NAME && name_locked())) {
-                focus = n;
+                app().setup.focus = n;
             }
             return;
         }
     }
     for (n = 0; n < NBUTTONS; n++) {
         if (inside(&button_rect[n], x, y)) {
-            pressed = n;
+            app().setup.pressed = n;
             return;
         }
     }
@@ -537,11 +526,11 @@ void setup_mouse(int x, int y, int state)
     } else if (y >= ALPHA_Y - 2 && y < ALPHA_Y - 2 + 3 * ROW && x >= ALPHA_X && x < ALPHA_X + 150) {
         client().settings.do_alpha = 2 - (y - ALPHA_Y + 2) / ROW;
     } else if (y >= OPT_Y - 2 && y < OPT_Y - 2 + ROW && x >= OPT_X && x < OPT_X + 150) {
-        opsound = 1 - opsound;
+        app().setup.opsound = 1 - app().setup.opsound;
     } else if (y >= OPT_Y - 2 + ROW && y < OPT_Y - 2 + 2 * ROW && x >= OPT_X && x < OPT_X + 150) {
-        opshadow = 1 - opshadow;
+        app().setup.opshadow = 1 - app().setup.opshadow;
     } else if (y >= OPT_Y - 2 + 2 * ROW && y < OPT_Y - 2 + 3 * ROW && x >= OPT_X && x < OPT_X + 150) {
-        opclassic = 1 - opclassic;
+        app().setup.opclassic = 1 - app().setup.opclassic;
     }
 }
 
@@ -562,22 +551,22 @@ void setup_key_down(int vk)
         return;
     }
     fix_focus();
-    buf = field_buf(focus);
+    buf = field_buf(app().setup.focus);
     len = strlen(buf);
 
     switch (vk) {
     case 8: /* Backspace */
         if (len) {
             buf[len - 1] = 0;
-            if (focus != F_PASS) {
+            if (app().setup.focus != F_PASS) {
                 client().settings.pdata.changed = 1;
             }
         }
         break;
     case 9: /* Tab, Shift+Tab */
-        focus = (focus + (app().platform->key_down(VK_SHIFT) ? NFIELDS - 1 : 1)) % NFIELDS;
-        if (focus == F_NAME && name_locked()) {
-            focus = (focus + (app().platform->key_down(VK_SHIFT) ? NFIELDS - 1 : 1)) % NFIELDS;
+        app().setup.focus = (app().setup.focus + (app().platform->key_down(VK_SHIFT) ? NFIELDS - 1 : 1)) % NFIELDS;
+        if (app().setup.focus == F_NAME && name_locked()) {
+            app().setup.focus = (app().setup.focus + (app().platform->key_down(VK_SHIFT) ? NFIELDS - 1 : 1)) % NFIELDS;
         }
         break;
     case 27: /* Esc: like the dialog's Cancel */
@@ -596,7 +585,7 @@ void setup_char(int c)
         return;
     }
     fix_focus();
-    buf = field_buf(focus);
+    buf = field_buf(app().setup.focus);
     len = strlen(buf);
 
     if (c == 13) /* Enter: the dialog's default button */
@@ -604,12 +593,12 @@ void setup_char(int c)
         do_start();
         return;
     }
-    if (c < 32 || c > 126 || len >= field_max[focus]) {
+    if (c < 32 || c > 126 || len >= field_max[app().setup.focus]) {
         return;
     }
     buf[len] = (char)c;
     buf[len + 1] = 0;
-    if (focus != F_PASS) {
+    if (app().setup.focus != F_PASS) {
         client().settings.pdata.changed = 1;
     }
 }
@@ -676,7 +665,7 @@ static void dlg_layout(void)
 
 static void dlg_button(const struct rect *r, int which, const char *label)
 {
-    int hover = inside(r, mouse_x, mouse_y);
+    int hover = inside(r, app().setup.mouse_x, app().setup.mouse_y);
     int down = dlg.pressed == which && hover;
     int len = strlen(label);
 
@@ -757,10 +746,10 @@ static int run_dialog(const char *title, const char *t, int confirm, int error)
     dlg.pressed = -1;
     dlg_wrap(t);
     dlg_layout();
-    pressed = -1;
+    app().setup.pressed = -1;
     dlg.on = 1;
 
-    while (dlg.answer < 0 && active && !close_requested) {
+    while (dlg.answer < 0 && app().setup.active && !app().setup.close_requested) {
         while (app().platform->pump_events()) {
         }
         draw();
@@ -774,7 +763,7 @@ static int run_dialog(const char *title, const char *t, int confirm, int error)
 
 void setup_message(const char *title, const char *t, int error)
 {
-    if (!active) {
+    if (!app().setup.active) {
         app().platform->message(title, t, error);
         return;
     }
@@ -783,7 +772,7 @@ void setup_message(const char *title, const char *t, int error)
 
 int setup_confirm(const char *title, const char *t)
 {
-    if (!active) {
+    if (!app().setup.active) {
         return app().platform->confirm(title, t);
     }
     return run_dialog(title, t, 1, 0);
@@ -793,31 +782,31 @@ int setup_confirm(const char *title, const char *t)
 
 void setup_screen_run(void)
 {
-    if (!lock) {
-        lock = app().platform->mutex_create();
+    if (!app().setup.lock) {
+        app().setup.lock = app().platform->mutex_create();
     }
 
-    opsound = client().settings.dosound;
-    opshadow = client().settings.do_shadow;
-    opclassic = client().settings.ui_classic;
+    app().setup.opsound = client().settings.dosound;
+    app().setup.opshadow = client().settings.do_shadow;
+    app().setup.opclassic = client().settings.ui_classic;
     translate_okey2race(&client().login.race, &client().login.sex);
-    focus = F_NAME;
-    close_requested = 0;
-    active = 1;
+    app().setup.focus = F_NAME;
+    app().setup.close_requested = 0;
+    app().setup.active = 1;
     app().platform->set_cursor(CT_NONE);
 
-    while (active && !close_requested) {
+    while (app().setup.active && !app().setup.close_requested) {
         while (app().platform->pump_events()) {
-            if (!active) {
+            if (!app().setup.active) {
                 break;
             }
         }
-        if (!active) {
+        if (!app().setup.active) {
             break;
         }
         draw();
         app().renderer->flip();
         app().platform->sleep(15);
     }
-    active = 0;
+    app().setup.active = 0;
 }

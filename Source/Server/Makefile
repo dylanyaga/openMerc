@@ -43,7 +43,7 @@ CXX     = g++
 DEBUG   = -g
 # The server is C++20. -fwrapv -fno-strict-aliasing keep the semantics the
 # legacy code was written against (wrapping signed overflow, type punning).
-CXXFLAGS = -std=gnu++20 -Wall -Wshadow -O3 $(DEBUG) -fwrapv -fno-strict-aliasing -Isrc -I.. -I$(OBJDIR)/gen -isystem $(SQLITE_DIR) -isystem $(HTTPLIB_GEN) $(EXTRA_CXXFLAGS)
+CXXFLAGS = -std=gnu++20 -Wall -Wshadow -O3 $(DEBUG) -fwrapv -fno-strict-aliasing -Isrc -I.. -I$(OBJDIR)/gen -isystem ../Common/third_party/nanopb -isystem $(SQLITE_DIR) -isystem $(HTTPLIB_GEN) $(EXTRA_CXXFLAGS)
 LDFLAGS = $(DEBUG) $(EXTRA_LDFLAGS)
 LIBS    = -lm -lz -lcrypt -pthread
 
@@ -101,7 +101,11 @@ SERVER_SRCS = src/app/serve.cpp src/app/game_log.cpp src/core/world.cpp src/game
 	src/web/admin/admin_editor.cpp src/web/admin/admin_labels.cpp src/game/items/item_pool.cpp \
 	src/game/session/ban_list.cpp src/game/world/recipes.cpp src/game/session/name_filter.cpp
 # objects under .obj/src/ (.obj/web/ is the built site)
-SERVER_OBJS = $(SERVER_SRCS:%.cpp=$(OBJDIR)/%.o)
+# the code both programs share (Common/): the protocol's framing, the
+# generated messages and the nanopb runtime (third-party and generated files
+# are built as they are, warnings off)
+COMMON_OBJS  = $(addprefix $(OBJDIR)/common/,envelope.o merc.pb.o pb_common.o pb_decode.o pb_encode.o)
+SERVER_OBJS = $(SERVER_SRCS:%.cpp=$(OBJDIR)/%.o) $(COMMON_OBJS)
 
 # header dependencies: each compile writes <object>.d (-MMD -MP: the headers
 # that object includes), read back below. An object without its .d is
@@ -157,6 +161,18 @@ $(DRIVER_INFO): src/core/itemdrivers.h src/web/admin/driver_info.py
 	@mkdir -p $(dir $@)
 	python3 -I src/web/admin/driver_info.py $< $@
 $(OBJDIR)/src/web/admin/admin_labels.o: $(DRIVER_INFO)
+
+$(OBJDIR)/common/envelope.o: ../Common/envelope.cpp ../Common/envelope.h ../Common/proto/gen/merc.pb.h
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS) -o $@ -c $<
+
+$(OBJDIR)/common/merc.pb.o: ../Common/proto/gen/merc.pb.c ../Common/proto/gen/merc.pb.h
+	@mkdir -p $(dir $@)
+	$(CC) -O2 $(DEBUG) -w $(EXTRA_CXXFLAGS) -I../Common/third_party/nanopb -o $@ -c $<
+
+$(OBJDIR)/common/%.o: ../Common/third_party/nanopb/%.c
+	@mkdir -p $(dir $@)
+	$(CC) -O2 $(DEBUG) -w $(EXTRA_CXXFLAGS) -o $@ -c $<
 
 $(OBJDIR)/src/%.o: src/%.cpp $(OBJDIR)/src/%.d $(HTTPLIB_H)
 	@mkdir -p $(dir $@)

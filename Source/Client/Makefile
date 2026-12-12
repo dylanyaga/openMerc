@@ -110,7 +110,7 @@ EXE      = $(PKG)/$(EXE_NAME)
 # EXTRA_CFLAGS, the variant builds' extra flags, stayed from the C client).
 LEGACY   = -std=gnu++20 -fwrapv -fno-strict-aliasing
 CFLAGS   = -O2 -g $(LEGACY) -Wall -Wformat=2 -Wwrite-strings -Wno-unknown-pragmas \
-           -Isrc -I.. -Ithird_party/zlib -Ithird_party/libpng $(PLAT_CFLAGS) $(EXTRA_CFLAGS)
+           -Isrc -I.. -isystem ../Common/third_party/nanopb -Ithird_party/zlib -Ithird_party/libpng $(PLAT_CFLAGS) $(EXTRA_CFLAGS)
 
 # the sources are in src/<folder>/ (README: Source layout); includes are
 # written from src/ ("gfx/render.h"). In link order.
@@ -137,7 +137,11 @@ $(SERVER_STAMP): FORCE
 	@echo '$(SERVER)' | cmp -s - $@ || echo '$(SERVER)' > $@
 $(BUILD)/app/cmdline.o: $(SERVER_STAMP)
 $(BUILD)/app/cmdline.o: CFLAGS += $(SERVER_CFLAGS)
-OBJS     = $(SRCS:src/%.cpp=$(BUILD)/%.o) $(PLAT_OBJS)
+# the code both programs share (Common/): the protocol's framing, the
+# generated messages and the nanopb runtime (third-party and generated files
+# are built as they are, warnings off)
+COMMON_OBJS = $(addprefix $(BUILD)/common/,envelope.o merc.pb.o pb_common.o pb_decode.o pb_encode.o)
+OBJS     = $(SRCS:src/%.cpp=$(BUILD)/%.o) $(COMMON_OBJS) $(PLAT_OBJS)
 HEADERS  = $(wildcard src/*/*.h)
 
 ZLIB_SRCS = adler32.c compress.c crc32.c deflate.c gzclose.c gzlib.c gzread.c \
@@ -180,6 +184,18 @@ $(SDL_STAMP): $(SDL_TGZ)
 $(BUILD)/merc.res.o: res/merc.rc res/merc.rh res/tlb.ico
 	@mkdir -p $(dir $@)
 	$(WINDRES) -O coff -I res -o $@ res/merc.rc
+
+$(BUILD)/common/envelope.o: ../Common/envelope.cpp ../Common/envelope.h ../Common/proto/gen/merc.pb.h
+	@mkdir -p $(dir $@)
+	$(CXX) $(CFLAGS) -o $@ -c $<
+
+$(BUILD)/common/merc.pb.o: ../Common/proto/gen/merc.pb.c ../Common/proto/gen/merc.pb.h
+	@mkdir -p $(dir $@)
+	$(CC) -O2 -g -w -I../Common/third_party/nanopb -o $@ -c $<
+
+$(BUILD)/common/%.o: ../Common/third_party/nanopb/%.c
+	@mkdir -p $(dir $@)
+	$(CC) -O2 -g -w -o $@ -c $<
 
 # third-party libraries: built as-is, warnings off
 $(BUILD)/zlib/%.o: third_party/zlib/%.c

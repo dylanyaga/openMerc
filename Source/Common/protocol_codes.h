@@ -62,6 +62,8 @@ enum ClientCode : uint8_t {
     CL_CMD_UNIQUE = 32,
     CL_PASSWD = 33,
 
+    CL_PROTO = 254, // a framed message (Common/envelope.h): u16 length, then the Envelope
+
     CL_CMD_CTICK = 255,
 };
 
@@ -140,6 +142,7 @@ enum ServerCode : uint8_t {
     SV_SETCHAR_DIR = 71,
     SV_UNIQUE = 72,
     SV_IGNORE = 73,
+    SV_PROTO = 127, // a framed message (Common/envelope.h): u16 length, then the Envelope
 
     SV_SETMAP = 128, // 128-255 are used: the low bits carry flags
 };

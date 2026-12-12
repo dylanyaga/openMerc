@@ -1,0 +1,44 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+   openMerc, the 2026 modernization: Dylan Yaga.
+   If you use this version, please credit both: "based on the Mercenaries
+   of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+   Non-commercial use only, as the original licence asks.
+
+ **************************************************************************/
+
+// The framing of the protocol-buffers messages (Common/proto/merc.proto), the
+// same on both sides: a marker byte (SV_PROTO from the server, CL_PROTO from
+// the client), a little-endian u16 length, then that many bytes of one encoded
+// Envelope.
+
+#ifndef MERC_COMMON_ENVELOPE_H
+#define MERC_COMMON_ENVELOPE_H
+
+#include <stddef.h>
+#include <stdint.h>
+
+#include "Common/proto/gen/merc.pb.h"
+
+constexpr size_t ENVELOPE_HEADER = 3; // marker + u16 length
+constexpr size_t ENVELOPE_MAX = 253;  // the longest payload: the server's input buffer holds 256 bytes
+
+// Writes marker, length and the encoded message into out (cap bytes). Returns
+// the number of bytes written, or 0 when the message does not fit
+// ENVELOPE_MAX or cap.
+size_t envelope_encode(const merc_Envelope &message, uint8_t marker, uint8_t *out, size_t cap);
+
+// Reads one Envelope from exactly len payload bytes (no header). False when
+// the bytes are not a valid message of this schema; message is then unusable.
+bool envelope_decode(const uint8_t *payload, size_t len, merc_Envelope &message);
+
+// The framing alone: how many bytes the message at the start of data takes
+// (header included). 0 = more bytes are needed to know; -1 = a length that
+// can never be valid (longer than ENVELOPE_MAX).
+int envelope_frame_size(const uint8_t *data, size_t have);
+
+#endif

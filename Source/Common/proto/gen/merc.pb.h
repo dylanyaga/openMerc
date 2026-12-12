@@ -62,6 +62,8 @@ typedef struct _merc_LoginResult {
     uint32_t queue_priority;
     uint32_t exit_reason; /* LO_* of the old wire */
     char text[80];
+    uint32_t server_version; /* the server's VERSION, for the client's log */
+    uint64_t unique_id; /* the client's unique id (assigned when Hello's was 0) */
 } merc_LoginResult;
 
 /* Every message on the wire is one Envelope. */
@@ -100,12 +102,12 @@ extern "C" {
 #define merc_Hello_init_default                  {0, 0, 0, 0, 0, 0, 0, "", 0}
 #define merc_Challenge_init_default              {0, ""}
 #define merc_ChallengeAnswer_init_default        {0}
-#define merc_LoginResult_init_default            {_merc_LoginResult_Status_MIN, 0, 0, 0, 0, 0, 0, ""}
+#define merc_LoginResult_init_default            {_merc_LoginResult_Status_MIN, 0, 0, 0, 0, 0, 0, "", 0, 0}
 #define merc_Envelope_init_default               {0, {merc_Hello_init_default}}
 #define merc_Hello_init_zero                     {0, 0, 0, 0, 0, 0, 0, "", 0}
 #define merc_Challenge_init_zero                 {0, ""}
 #define merc_ChallengeAnswer_init_zero           {0}
-#define merc_LoginResult_init_zero               {_merc_LoginResult_Status_MIN, 0, 0, 0, 0, 0, 0, ""}
+#define merc_LoginResult_init_zero               {_merc_LoginResult_Status_MIN, 0, 0, 0, 0, 0, 0, "", 0, 0}
 #define merc_Envelope_init_zero                  {0, {merc_Hello_init_zero}}
 
 /* Field tags (for use in manual encoding/decoding) */
@@ -129,6 +131,8 @@ extern "C" {
 #define merc_LoginResult_queue_priority_tag      6
 #define merc_LoginResult_exit_reason_tag         7
 #define merc_LoginResult_text_tag                8
+#define merc_LoginResult_server_version_tag      9
+#define merc_LoginResult_unique_id_tag           10
 #define merc_Envelope_hello_tag                  1
 #define merc_Envelope_challenge_tag              2
 #define merc_Envelope_challenge_answer_tag       3
@@ -167,7 +171,9 @@ X(a, STATIC,   SINGULAR, UINT32,   pass2,             4) \
 X(a, STATIC,   SINGULAR, UINT32,   queue_place,       5) \
 X(a, STATIC,   SINGULAR, UINT32,   queue_priority,    6) \
 X(a, STATIC,   SINGULAR, UINT32,   exit_reason,       7) \
-X(a, STATIC,   SINGULAR, STRING,   text,              8)
+X(a, STATIC,   SINGULAR, STRING,   text,              8) \
+X(a, STATIC,   SINGULAR, UINT32,   server_version,    9) \
+X(a, STATIC,   SINGULAR, UINT64,   unique_id,        10)
 #define merc_LoginResult_CALLBACK NULL
 #define merc_LoginResult_DEFAULT NULL
 
@@ -200,9 +206,9 @@ extern const pb_msgdesc_t merc_Envelope_msg;
 #define MERC_MERC_PB_H_MAX_SIZE                  merc_Envelope_size
 #define merc_ChallengeAnswer_size                6
 #define merc_Challenge_size                      128
-#define merc_Envelope_size                       131
+#define merc_Envelope_size                       139
 #define merc_Hello_size                          66
-#define merc_LoginResult_size                    119
+#define merc_LoginResult_size                    136
 
 #ifdef __cplusplus
 } /* extern "C" */

@@ -66,6 +66,8 @@ message LoginResult {
     uint32 queue_priority = 6;
     uint32 exit_reason = 7; // LO_* of the old wire
     string text = 8;
+    uint32 server_version = 9; // the server's VERSION, for the client's log
+    uint64 unique_id = 10;     // the client's unique id (assigned when Hello's was 0)
 }
 
 // Every message on the wire is one Envelope.

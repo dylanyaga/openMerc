@@ -29,9 +29,16 @@
  * challenge, and a CL_LOGIN whose pass1 and pass2 are both 0 gets that
  * character's own (any character number: players, NPCs, empty slots). Any
  * other value goes through as sent, so the refusals are fuzzed too.
+ *
+ * With bit 2 of the first byte the rest is framed messages instead
+ * (Common/envelope.h): each piece is a length byte (1..64) and that many
+ * bytes, read as an Envelope when it is one (the same two answers are
+ * filled in) and else sent as a frame of garbage; they go through
+ * read_input like the tick's reads.
  */
 #include "fuzz_world.h"
 
+#include "Common/envelope.h"
 #include "game/session/login_flow.h"
 
 namespace {
@@ -67,7 +74,47 @@ extern "C" int LLVMFuzzerTestOneInput(const unsigned char *data, size_t size)
 
     Connection &c = fuzz::open_connection(slot, home);
     memset(c.passwd, 0, sizeof(c.passwd));
-    while (size > 0 && c.sock) {
+    while ((setup & 4) && size > 1 && c.sock) {
+        size_t n = 1 + data[0] % 64;
+        unsigned char frame[ENVELOPE_HEADER + ENVELOPE_MAX];
+        size_t len = 0;
+        merc_Envelope e;
+
+        data++;
+        size--;
+        if (n > size) {
+            n = size;
+        }
+        if (envelope_decode(data, n, e)) {
+            if (e.which_body == merc_Envelope_challenge_answer_tag && e.body.challenge_answer.answer == 0) {
+                e.body.challenge_answer.answer = xcrypt(c.challenge);
+            }
+            if (e.which_body == merc_Envelope_hello_tag && e.body.hello.pass1 == 0 && e.body.hello.pass2 == 0 &&
+                e.body.hello.cn > 0 && e.body.hello.cn < MAXCHARS) {
+                e.body.hello.pass1 = Character(e.body.hello.cn)->pass1;
+                e.body.hello.pass2 = Character(e.body.hello.cn)->pass2;
+            }
+            len = envelope_encode(e, CL_PROTO, frame, sizeof(frame));
+        }
+        if (!len) {
+            frame[0] = CL_PROTO;
+            put_u16(frame + 1, (uint16_t)n);
+            memcpy(frame + ENVELOPE_HEADER, data, n);
+            len = ENVELOPE_HEADER + n;
+        }
+        data += n;
+        size -= n;
+        memcpy(c.inbuf, frame, len);
+        c.in_len = (int)len;
+        game().client_commands.read_input(c);
+        c.in_len = 0;
+        if (c.sock) {
+            game().login.step(c);
+        }
+        globals()->ticker++;
+        fuzz::drain();
+    }
+    while (size > 0 && c.sock && !(setup & 4)) {
         size_t n = size < 16 ? size : 16;
         memset(c.inbuf, 0, 16);
         memcpy(c.inbuf, data, n);

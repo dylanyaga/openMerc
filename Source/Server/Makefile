@@ -333,7 +333,7 @@ fuzz-bin: $(TESTWORLD)
 # (inside that make: OBJDIR is the fuzz folder)
 $(OBJDIR)/fuzz_%: tests/fuzz/fuzz_%.cpp tests/fuzz/fuzz_world.h $(filter-out $(OBJDIR)/src/app/main.o,$(SERVER_OBJS)) $(THIRD_OBJS)
 	clang++ -std=gnu++20 -O1 -g -fwrapv -fno-strict-aliasing $(FUZZ_SAN) -fsanitize=fuzzer -DMERC_CHECKED \
-		-Isrc -I.. -I$(OBJDIR)/gen -isystem $(SQLITE_DIR) -isystem $(HTTPLIB_GEN) -DMERC_SOURCE_DIR='"$(CURDIR)"' \
+		-Isrc -I.. -I$(OBJDIR)/gen -isystem ../Common/third_party/nanopb -isystem $(SQLITE_DIR) -isystem $(HTTPLIB_GEN) -DMERC_SOURCE_DIR='"$(CURDIR)"' \
 		-o $@ $< $(filter %.o,$^) $(LIBS)
 fuzz: fuzz-bin
 	@mkdir -p $(FUZZ_OBJ)/$(FUZZ_TARGET)/corpus $(FUZZ_OBJ)/$(FUZZ_TARGET)/crash

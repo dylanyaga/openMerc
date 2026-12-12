@@ -264,11 +264,7 @@ void Game::tick_read_commands(void)
         if (!game().net.connection(n).sock) {
             continue;
         }
-        while (game().net.connection(n).in_len >= 16) {
-            game().client_commands.run(game().net.connection(n));
-            game().net.connection(n).in_len -= 16;
-            memmove(game().net.connection(n).inbuf, game().net.connection(n).inbuf + 16, 240);
-        }
+        game().client_commands.read_input(game().net.connection(n));
         game().login.check_idle(game().net.connection(n));
     }
 }

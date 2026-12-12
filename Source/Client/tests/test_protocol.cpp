@@ -36,6 +36,8 @@
 #include "platform/system.h"
 #include "app/app.h"
 #include "app/client_root.h"
+#include "Common/envelope.h"
+#include "net/connection.h"
 
 int sv_cmd(unsigned char *buf);
 unsigned int xcrypt(unsigned int val);
@@ -103,10 +105,10 @@ struct TempDir {
     }
 };
 
-/* one packet, the rest of a 64-byte buffer zero (sv_cmd may read a few
+/* one packet, the rest of a 512-byte buffer zero (sv_cmd may read a few
    bytes past a short packet, as on the real tick buffer) */
 struct Packet {
-    unsigned char b[64] = {};
+    unsigned char b[512] = {}; /* room for the longest framed message (SV_PROTO) */
     explicit Packet(int kind)
     {
         b[0] = (unsigned char)kind;
@@ -115,8 +117,11 @@ struct Packet {
 
 /* the connection while it lives: records the first 16-byte packets sent */
 struct TestSocket final : Socket {
-    unsigned char sent[4][16] = {}; /* what the client sends back, in order */
+    unsigned char sent[4][16] = {}; /* what the client sends back, in order (16-byte sends) */
     int sent_count = 0;
+    std::string everything; /* every byte sent, whatever the sends' sizes */
+    std::string inbound;    /* what recv hands out, in order */
+    size_t inbound_at = 0;
 
     TestSocket()
     {
@@ -146,15 +151,22 @@ struct TestSocket final : Socket {
     }
     int send(const void *buf, int len) override
     {
+        everything.append((const char *)buf, len);
         if (sent_count < 4 && len == 16) {
             memcpy(sent[sent_count], buf, 16);
         }
         sent_count++;
         return len;
     }
-    int recv(void *, int) override
+    int recv(void *buf, int len) override
     {
-        return again;
+        if (inbound_at >= inbound.size()) {
+            return again;
+        }
+        int n = (int)std::min<size_t>(len, inbound.size() - inbound_at);
+        memcpy(buf, inbound.data() + inbound_at, n);
+        inbound_at += n;
+        return n;
     }
     void set_nonblocking(void) override
     {}
@@ -296,22 +308,237 @@ TEST_CASE("protocol: SV_SETMAP keeps a character's speed and animation row insid
     client().world.map = nullptr;
 }
 
-TEST_CASE("protocol: an SV_EXIT at login with an unknown reason says so")
+namespace {
+
+/* a LoginResult as the server sends it */
+merc_Envelope result(merc_LoginResult_Status status)
+{
+    merc_Envelope e = merc_Envelope_init_zero;
+    e.which_body = merc_Envelope_login_result_tag;
+    e.body.login_result.status = status;
+    return e;
+}
+
+/* a message as the server frames it */
+std::string framed(const merc_Envelope &e)
+{
+    unsigned char buf[ENVELOPE_HEADER + ENVELOPE_MAX];
+    size_t n = envelope_encode(e, SV_PROTO, buf, sizeof(buf));
+    REQUIRE(n);
+    return std::string((const char *)buf, n);
+}
+
+} // namespace
+
+TEST_CASE("protocol: a refusal at login with an unknown reason says so")
 {
     /* the unknown-reason text was overwritten by logout_reason[reason],
-       read with any number the packet held */
-    const unsigned bad[] = {15, 100, 0x7fffffff, 0xffffffff};
+       read with any number the message held */
+    const unsigned bad[] = {0, 15, 100, 0x7fffffff, 0xffffffff};
     for (unsigned reason : bad) {
-        Packet p(SV_EXIT);
-        put_u32(p.b + 1, reason);
+        merc_Envelope e = result(merc_LoginResult_Status_STATUS_REFUSED);
+        e.body.login_result.exit_reason = reason;
         last_status[0] = 0;
-        CHECK(client().net.login_packet(p.b) == -1);
+        CHECK(client().net.login_message(e) == -1);
         CHECK(std::string(last_status) == "STATUS: Server demands exit:\nunknown reason");
     }
-    Packet p(SV_EXIT);
-    put_u32(p.b + 1, 9);
-    CHECK(client().net.login_packet(p.b) == -1);
+    merc_Envelope e = result(merc_LoginResult_Status_STATUS_REFUSED);
+    e.body.login_result.exit_reason = 9;
+    CHECK(client().net.login_message(e) == -1);
     CHECK(std::string(last_status) == "STATUS: Server demands exit:\nServer is being shutdown.");
+}
+
+TEST_CASE("protocol: a refusal while playing (SV_PROTO) ends the game with its reason")
+{
+    merc_Envelope e = result(merc_LoginResult_Status_STATUS_REFUSED);
+    e.body.login_result.exit_reason = 9;
+    std::string m = framed(e);
+    Packet p(0);
+    memcpy(p.b, m.data(), m.size());
+    client().logout.do_exit = 0;
+    CHECK(sv_cmd(p.b) == (int)m.size());
+    CHECK(client().logout.do_exit == 1);
+
+    /* the same bytes with a length no message has, or damaged, are refused */
+    client().logout.do_exit = 0;
+    put_u16(p.b + 1, 65535);
+    CHECK(sv_cmd(p.b) == -1);
+    put_u16(p.b + 1, 3);
+    memset(p.b + 3, 0xff, 3);
+    CHECK(sv_cmd(p.b) == -1);
+    CHECK(client().logout.do_exit == 0);
+}
+
+TEST_CASE("protocol: login, a Challenge is answered and shows the message of the day")
+{
+    merc_Envelope e = merc_Envelope_init_zero;
+    e.which_body = merc_Envelope_challenge_tag;
+    e.body.challenge.challenge = 0x12345678;
+    memset(e.body.challenge.motd, 'a', 120);
+    TestSocket net;
+    TestSystem sys;
+    CHECK(client().net.login_message(e) == 0);
+
+    CHECK(strlen(last_motd) == 120);
+    REQUIRE(net.everything.size() > ENVELOPE_HEADER);
+    CHECK((unsigned char)net.everything[0] == CL_PROTO);
+    merc_Envelope answer;
+    REQUIRE(envelope_decode((const unsigned char *)net.everything.data() + ENVELOPE_HEADER,
+                            net.everything.size() - ENVELOPE_HEADER, answer));
+    CHECK(answer.which_body == merc_Envelope_challenge_answer_tag);
+    CHECK(answer.body.challenge_answer.answer == xcrypt(0x12345678));
+
+    /* a message of another kind is ignored */
+    merc_Envelope hello = merc_Envelope_init_zero;
+    hello.which_body = merc_Envelope_hello_tag;
+    CHECK(client().net.login_message(hello) == 0);
+}
+
+TEST_CASE("protocol: login, a new character and an old one end the login")
+{
+    TempDir t; /* a new character saves its keys in merc.dat */
+    TestSystem sys;
+    merc_Envelope e = result(merc_LoginResult_Status_STATUS_NEW_CHARACTER);
+    e.body.login_result.cn = 1234;
+    e.body.login_result.pass1 = 0xdeadbeef;
+    e.body.login_result.pass2 = 0xcafef00d;
+    e.body.login_result.server_version = 0x020e07;
+    CHECK(client().net.login_message(e) == 1);
+    CHECK(client().settings.okey.usnr == 1234);
+    CHECK(client().settings.okey.pass1 == 0xdeadbeef);
+    CHECK(client().settings.okey.pass2 == 0xcafef00d);
+    CHECK(client().net.ser_ver == 0x020e07);
+    CHECK(std::filesystem::exists("merc.dat"));
+
+    merc_Envelope ok = result(merc_LoginResult_Status_STATUS_OK);
+    ok.body.login_result.server_version = 0x020e08;
+    CHECK(client().net.login_message(ok) == 1);
+    CHECK(client().net.ser_ver == 0x020e08);
+}
+
+TEST_CASE("protocol: login, the machine ID the server assigns is kept once")
+{
+    unsigned saved1 = 0, saved2 = 0;
+    struct Keeper final : System {
+        unsigned *a, *b;
+        Keeper(unsigned *x, unsigned *y) : a(x), b(y)
+        {
+            app().system = this;
+        }
+        ~Keeper() override
+        {
+            app().system = nullptr;
+        }
+        int instance_check(void) override
+        {
+            return 0;
+        }
+        void system_info(void (*)(char *)) override
+        {}
+        void load_unique(unsigned int *u1, unsigned int *u2) override
+        {
+            *u1 = *u2 = 0;
+        }
+        void save_unique(unsigned int u1, unsigned int u2) override
+        {
+            *a = u1;
+            *b = u2;
+        }
+    } keeper(&saved1, &saved2);
+    TempDir t;
+    client().net.unique1 = client().net.unique2 = 0;
+    merc_Envelope ok = result(merc_LoginResult_Status_STATUS_OK);
+    ok.body.login_result.unique_id = 0x1122334455667788ull;
+    CHECK(client().net.login_message(ok) == 1);
+    CHECK(saved1 == 0x55667788);
+    CHECK(saved2 == 0x11223344);
+
+    /* one it already has is not replaced */
+    ok.body.login_result.unique_id = 5;
+    CHECK(client().net.login_message(ok) == 1);
+    CHECK(saved1 == 0x55667788);
+    CHECK(saved2 == 0x11223344);
+}
+
+TEST_CASE("protocol: login, a full server shows the queue place, any numbers fit")
+{
+    const unsigned places[][2] = {{3, 10}, {0x80000000u, 0x80000000u}, {0x7fffffff, 0xffffffff}};
+    for (const auto &q : places) {
+        merc_Envelope e = result(merc_LoginResult_Status_STATUS_QUEUED);
+        e.body.login_result.queue_place = q[0];
+        e.body.login_result.queue_priority = q[1];
+        CHECK(client().net.login_message(e) == 0);
+        char want[64];
+        snprintf(want, sizeof(want), "Your place in queue: %d. Priority: %d.", (int)q[0], (int)q[1]);
+        CHECK(std::string(last_status).find(want) != std::string::npos);
+    }
+}
+
+TEST_CASE("protocol: login, connect_thread sends one Hello and follows the server's messages")
+{
+    TempDir t;
+    TestSystem sys;
+    TestSocket net;
+    merc_Envelope challenge = merc_Envelope_init_zero;
+    challenge.which_body = merc_Envelope_challenge_tag;
+    challenge.body.challenge.challenge = 777;
+    strcpy(challenge.body.challenge.motd, "Live long!");
+    merc_Envelope ok = result(merc_LoginResult_Status_STATUS_OK);
+    net.inbound = framed(challenge) + framed(ok);
+
+    client().net = Connection{};
+    client().settings.okey.usnr = 4711;
+    client().settings.okey.pass1 = 0xdeadbeef;
+    client().settings.okey.pass2 = 0x12345678;
+    client().login.race_template = 4;
+    strcpy(client().login.passwd, "secret");
+    snprintf(app().server.host, sizeof(app().server.host), "127.0.0.1");
+    Connection::connect_thread(nullptr);
+
+    /* a Hello, then the answer to the challenge */
+    const unsigned char *p = (const unsigned char *)net.everything.data();
+    size_t have = net.everything.size();
+    int size = envelope_frame_size(p, have);
+    REQUIRE(size > 0);
+    merc_Envelope hello;
+    REQUIRE(envelope_decode(p + ENVELOPE_HEADER, size - ENVELOPE_HEADER, hello));
+    CHECK(hello.which_body == merc_Envelope_hello_tag);
+    CHECK(hello.body.hello.protocol_version == (unsigned)merc_Protocol_PROTOCOL_VERSION);
+    CHECK(hello.body.hello.client_build == VERSION);
+    CHECK(hello.body.hello.new_character == false);
+    CHECK(hello.body.hello.race == 4);
+    CHECK(hello.body.hello.cn == 4711);
+    CHECK(hello.body.hello.pass1 == 0xdeadbeef);
+    CHECK(hello.body.hello.pass2 == 0x12345678);
+    CHECK(std::string(hello.body.hello.password) == "secret");
+    CHECK(hello.body.hello.unique_id == 0);
+
+    merc_Envelope answer;
+    REQUIRE(have > (size_t)size + ENVELOPE_HEADER);
+    REQUIRE(envelope_decode(p + size + ENVELOPE_HEADER, have - size - ENVELOPE_HEADER, answer));
+    CHECK(answer.body.challenge_answer.answer == xcrypt(777));
+    CHECK(client().net.status == 1);
+    CHECK(std::string(last_motd) == "Live long!");
+
+    /* no old character: a new one is asked for */
+    client().net = Connection{};
+    client().settings.okey.usnr = 0;
+    net.everything.clear();
+    net.inbound = framed(ok);
+    net.inbound_at = 0;
+    Connection::connect_thread(nullptr);
+    REQUIRE(envelope_decode((const unsigned char *)net.everything.data() + ENVELOPE_HEADER,
+                            net.everything.size() - ENVELOPE_HEADER, hello));
+    CHECK(hello.body.hello.new_character == true);
+
+    /* a server that closes the connection or sends something else ends the login at once */
+    client().net = Connection{};
+    net.everything.clear();
+    net.inbound = "not a message at all";
+    net.inbound_at = 0;
+    Connection::connect_thread(nullptr);
+    CHECK(client().net.status == 0);
+    CHECK(std::string(last_status).find("ERROR") != std::string::npos);
 }
 
 TEST_CASE("protocol: SV_TICK keeps the tick counter inside speedtab's 20 columns")
@@ -338,76 +565,6 @@ TEST_CASE("protocol: a long SV_LOG line is logged as text, never as a format")
     }
     REQUIRE(last_xlog_format != nullptr);
     CHECK(std::string(last_xlog_format) == "%s");
-}
-
-TEST_CASE("protocol: login, SV_CHALLENGE is answered with the client's version, race and machine ID")
-{
-    Packet p(SV_CHALLENGE);
-    put_u32(p.b + 1, 0x12345678);
-    TestSocket net;
-    TestSystem sys;
-    client().login.race_template = 4;
-    CHECK(client().net.login_packet(p.b) == 0);
-    REQUIRE(net.sent_count == 2);
-    CHECK(net.sent[0][0] == CL_CHALLENGE);
-    CHECK(get_u32(net.sent[0] + 1) == xcrypt(0x12345678));
-    CHECK(get_u32(net.sent[0] + 5) == VERSION);
-    CHECK(get_u32(net.sent[0] + 9) == 4);
-    CHECK(net.sent[1][0] == CL_CMD_UNIQUE);
-    CHECK(get_u32(net.sent[1] + 1) == 0); /* TestSystem: no machine ID yet */
-}
-
-TEST_CASE("protocol: login, SV_NEWPLAYER and SV_LOGIN_OK end the login")
-{
-    TempDir t; /* SV_NEWPLAYER saves the new key in merc.dat */
-    Packet p(SV_NEWPLAYER);
-    put_u32(p.b + 1, 1234);
-    put_u32(p.b + 5, 0xdeadbeef);
-    put_u32(p.b + 9, 0xcafef00d);
-    p.b[13] = 0x07, p.b[14] = 0x0e, p.b[15] = 0x02;
-    CHECK(client().net.login_packet(p.b) == 1);
-    CHECK(client().settings.okey.usnr == 1234);
-    CHECK(client().settings.okey.pass1 == 0xdeadbeef);
-    CHECK(client().settings.okey.pass2 == 0xcafef00d);
-    CHECK(client().net.ser_ver == 0x020e07);
-    CHECK(std::filesystem::exists("merc.dat"));
-
-    Packet ok(SV_LOGIN_OK);
-    put_u32(ok.b + 1, 0x020e07);
-    client().net.ser_ver = 0;
-    CHECK(client().net.login_packet(ok.b) == 1);
-    CHECK(client().net.ser_ver == 0x020e07);
-}
-
-TEST_CASE("protocol: login, SV_CAP shows the queue place, any numbers fit")
-{
-    const int places[][2] = {{3, 10}, {(int)0x80000000, (int)0x80000000}, {0x7fffffff, -1}};
-    for (const auto &q : places) {
-        Packet p(SV_CAP);
-        put_u32(p.b + 1, (unsigned)q[0]);
-        put_u32(p.b + 5, (unsigned)q[1]);
-        CHECK(client().net.login_packet(p.b) == 0);
-        char want[64];
-        snprintf(want, sizeof(want), "Your place in queue: %d. Priority: %d.", q[0], q[1]);
-        CHECK(std::string(last_status).find(want) != std::string::npos);
-    }
-}
-
-TEST_CASE("protocol: login, the message of the day is 8 x 15 bytes and always ends")
-{
-    /* SV_MOD1..8 fill a static 256-byte buffer, SV_MOD8 shows it: with no
-       NUL in any packet the text is exactly 120 characters */
-    for (int part = 0; part < 8; part++) {
-        Packet p(SV_MOD1 + part);
-        memset(p.b + 1, 'a' + part, 15);
-        CHECK(client().net.login_packet(p.b) == 0);
-    }
-    CHECK(strlen(last_motd) == 120);
-    CHECK(last_motd[0] == 'a');
-    CHECK(last_motd[119] == 'h');
-    /* unknown login packets are ignored */
-    Packet other(200);
-    CHECK(client().net.login_packet(other.b) == 0);
 }
 
 namespace {
@@ -515,7 +672,7 @@ TEST_CASE("protocol: every server packet code maps its bytes to the same state (
     client().world.map = nullptr;
     char hex[32];
     snprintf(hex, sizeof(hex), "%016llx", (unsigned long long)d.h);
-    CHECK(std::string(hex) == "bd63fbebd02f4492");
+    CHECK(std::string(hex) == "4cc23a1a0f071b8f");
 }
 
 TEST_CASE("protocol: xcrypt answers the challenge with these values")

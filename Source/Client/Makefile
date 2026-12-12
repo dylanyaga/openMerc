@@ -384,19 +384,19 @@ check-format:
 
 $(TEST_DIR)/options.o: src/app/options.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/app/options.cpp
+	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -isystem ../Common/third_party/nanopb -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/app/options.cpp
 
 $(TEST_DIR)/cmdline.o: src/app/cmdline.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/app/cmdline.cpp
+	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -isystem ../Common/third_party/nanopb -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/app/cmdline.cpp
 
 $(TEST_DIR)/roots.o: src/app/roots.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/app/roots.cpp
+	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -isystem ../Common/third_party/nanopb -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/app/roots.cpp
 
 $(TEST_DIR)/settings.o: src/app/settings.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/app/settings.cpp
+	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -isystem ../Common/third_party/nanopb -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/app/settings.cpp
 
 # ---------------------------------------------------------------- screen replay
 # make check-screens: plays a recorded server session (tests/screens/) through
@@ -506,130 +506,130 @@ endif
 
 $(TEST_DIR)/layout.o: src/game/layout.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/layout.cpp
+	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -isystem ../Common/third_party/nanopb -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/layout.cpp
 
 $(TEST_DIR)/spells.o: src/game/spells.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/spells.cpp
+	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -isystem ../Common/third_party/nanopb -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/spells.cpp
 
 $(TEST_DIR)/spells_view.o: src/game/spells_view.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/spells_view.cpp
+	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -isystem ../Common/third_party/nanopb -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/spells_view.cpp
 
 $(TEST_DIR)/autowalk.o: src/game/autowalk.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/autowalk.cpp
+	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -isystem ../Common/third_party/nanopb -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/autowalk.cpp
 
 $(TEST_DIR)/autowalk_view.o: src/game/autowalk_view.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/autowalk_view.cpp
+	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -isystem ../Common/third_party/nanopb -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/autowalk_view.cpp
 
 $(TEST_DIR)/frame_loop.o: src/game/frame_loop.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/frame_loop.cpp
+	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -isystem ../Common/third_party/nanopb -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/frame_loop.cpp
 
 $(TEST_DIR)/logout.o: src/game/logout.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/logout.cpp
+	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -isystem ../Common/third_party/nanopb -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/logout.cpp
 
 $(TEST_DIR)/tile_animation.o: src/game/tile_animation.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/tile_animation.cpp
+	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -isystem ../Common/third_party/nanopb -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/tile_animation.cpp
 
 $(TEST_DIR)/draw_list.o: src/game/draw_list.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/draw_list.cpp
+	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -isystem ../Common/third_party/nanopb -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/draw_list.cpp
 
 $(TEST_DIR)/log_scroll.o: src/game/log_scroll.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/log_scroll.cpp
+	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -isystem ../Common/third_party/nanopb -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/log_scroll.cpp
 
 $(TEST_DIR)/log_scroll_view.o: src/game/log_scroll_view.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/log_scroll_view.cpp
+	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -isystem ../Common/third_party/nanopb -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/log_scroll_view.cpp
 
 $(TEST_DIR)/stats_view.o: src/game/stats_view.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/stats_view.cpp
+	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -isystem ../Common/third_party/nanopb -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/stats_view.cpp
 
 $(TEST_DIR)/inventory_view.o: src/game/inventory_view.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/inventory_view.cpp
+	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -isystem ../Common/third_party/nanopb -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/inventory_view.cpp
 
 $(TEST_DIR)/buttons_view.o: src/game/buttons_view.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/buttons_view.cpp
+	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -isystem ../Common/third_party/nanopb -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/buttons_view.cpp
 
 $(TEST_DIR)/info_view.o: src/game/info_view.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/info_view.cpp
+	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -isystem ../Common/third_party/nanopb -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/info_view.cpp
 
 $(TEST_DIR)/vitals_view.o: src/game/vitals_view.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/vitals_view.cpp
+	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -isystem ../Common/third_party/nanopb -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/vitals_view.cpp
 
 $(TEST_DIR)/log_view.o: src/game/log_view.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/log_view.cpp
+	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -isystem ../Common/third_party/nanopb -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/log_view.cpp
 
 $(TEST_DIR)/shop_view.o: src/game/shop_view.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/shop_view.cpp
+	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -isystem ../Common/third_party/nanopb -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/shop_view.cpp
 
 $(TEST_DIR)/character_view.o: src/game/character_view.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/character_view.cpp
+	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -isystem ../Common/third_party/nanopb -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/character_view.cpp
 
 $(TEST_DIR)/purse.o: src/game/purse.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/purse.cpp
+	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -isystem ../Common/third_party/nanopb -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/purse.cpp
 
 $(TEST_DIR)/input.o: src/game/input.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/input.cpp
+	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -isystem ../Common/third_party/nanopb -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/input.cpp
 
 $(TEST_DIR)/buttons.o: src/game/buttons.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/buttons.cpp
+	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -isystem ../Common/third_party/nanopb -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/buttons.cpp
 
 $(TEST_DIR)/inventory.o: src/game/inventory.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/inventory.cpp
+	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -isystem ../Common/third_party/nanopb -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/inventory.cpp
 
 $(TEST_DIR)/stats.o: src/game/stats.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/stats.cpp
+	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -isystem ../Common/third_party/nanopb -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/stats.cpp
 
 $(TEST_DIR)/world_mouse.o: src/game/world_mouse.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/world_mouse.cpp
+	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -isystem ../Common/third_party/nanopb -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/world_mouse.cpp
 
 $(TEST_DIR)/shop.o: src/game/shop.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/shop.cpp
+	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -isystem ../Common/third_party/nanopb -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/shop.cpp
 
 $(TEST_DIR)/purse_view.o: src/game/purse_view.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/purse_view.cpp
+	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -isystem ../Common/third_party/nanopb -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/purse_view.cpp
 
 $(TEST_DIR)/panel.o: src/game/panel.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/panel.cpp
+	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -isystem ../Common/third_party/nanopb -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/panel.cpp
 
 $(TEST_DIR)/commands.o: src/net/commands.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/net/commands.cpp
+	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -isystem ../Common/third_party/nanopb -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/net/commands.cpp
 
 $(TEST_DIR)/connection.o: src/net/connection.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/net/connection.cpp
+	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -isystem ../Common/third_party/nanopb -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/net/connection.cpp
 
 $(TEST_DIR)/server_packets.o: src/net/server_packets.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/net/server_packets.cpp
+	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -isystem ../Common/third_party/nanopb -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/net/server_packets.cpp
 
-$(TEST_DIR)/run-tests: tests/test_client.cpp tests/test_protocol.cpp tests/test_interface.cpp tests/test_input.cpp tests/test_frame_loop.cpp tests/test_tile_animation.cpp tests/test_draw_list.cpp tests/interface_doubles.h tests/null_platform.h tests/null_renderer.h $(TEST_DIR)/options.o $(TEST_DIR)/cmdline.o $(TEST_DIR)/roots.o $(TEST_DIR)/settings.o $(TEST_DIR)/connection.o $(TEST_DIR)/server_packets.o $(TEST_DIR)/frame_loop.o $(TEST_DIR)/tile_animation.o $(TEST_DIR)/draw_list.o $(TEST_DIR)/logout.o $(TEST_DIR)/layout.o $(TEST_DIR)/spells.o $(TEST_DIR)/spells_view.o $(TEST_DIR)/autowalk.o $(TEST_DIR)/autowalk_view.o $(TEST_DIR)/log_scroll.o $(TEST_DIR)/log_scroll_view.o $(TEST_DIR)/purse.o $(TEST_DIR)/purse_view.o $(TEST_DIR)/panel.o $(TEST_DIR)/stats_view.o $(TEST_DIR)/inventory_view.o $(TEST_DIR)/buttons_view.o $(TEST_DIR)/info_view.o $(TEST_DIR)/vitals_view.o $(TEST_DIR)/log_view.o $(TEST_DIR)/shop_view.o $(TEST_DIR)/character_view.o $(TEST_DIR)/commands.o $(TEST_DIR)/input.o $(TEST_DIR)/buttons.o $(TEST_DIR)/inventory.o $(TEST_DIR)/stats.o $(TEST_DIR)/world_mouse.o $(TEST_DIR)/shop.o $(HEADERS)
+$(TEST_DIR)/run-tests: tests/test_client.cpp tests/test_protocol.cpp tests/test_interface.cpp tests/test_input.cpp tests/test_frame_loop.cpp tests/test_tile_animation.cpp tests/test_draw_list.cpp tests/interface_doubles.h tests/null_platform.h tests/null_renderer.h $(TEST_DIR)/options.o $(TEST_DIR)/cmdline.o $(TEST_DIR)/roots.o $(TEST_DIR)/settings.o $(TEST_DIR)/connection.o $(TEST_DIR)/server_packets.o $(TEST_DIR)/frame_loop.o $(TEST_DIR)/tile_animation.o $(TEST_DIR)/draw_list.o $(TEST_DIR)/logout.o $(TEST_DIR)/layout.o $(TEST_DIR)/spells.o $(TEST_DIR)/spells_view.o $(TEST_DIR)/autowalk.o $(TEST_DIR)/autowalk_view.o $(TEST_DIR)/log_scroll.o $(TEST_DIR)/log_scroll_view.o $(TEST_DIR)/purse.o $(TEST_DIR)/purse_view.o $(TEST_DIR)/panel.o $(TEST_DIR)/stats_view.o $(TEST_DIR)/inventory_view.o $(TEST_DIR)/buttons_view.o $(TEST_DIR)/info_view.o $(TEST_DIR)/vitals_view.o $(TEST_DIR)/log_view.o $(TEST_DIR)/shop_view.o $(TEST_DIR)/character_view.o $(TEST_DIR)/commands.o $(TEST_DIR)/input.o $(TEST_DIR)/buttons.o $(TEST_DIR)/inventory.o $(TEST_DIR)/stats.o $(TEST_DIR)/world_mouse.o $(TEST_DIR)/shop.o $(COMMON_OBJS) $(HEADERS)
 	@mkdir -p $(TEST_DIR)
-	g++ -std=gnu++20 -O1 -g -Wall -Isrc -I.. -Ithird_party/zlib -I../third_party/doctest $(EXTRA_CFLAGS) -o $@ tests/test_client.cpp tests/test_protocol.cpp tests/test_interface.cpp tests/test_input.cpp tests/test_frame_loop.cpp tests/test_tile_animation.cpp tests/test_draw_list.cpp \
-		$(TEST_DIR)/frame_loop.o $(TEST_DIR)/tile_animation.o $(TEST_DIR)/draw_list.o $(TEST_DIR)/logout.o $(TEST_DIR)/layout.o $(TEST_DIR)/spells.o $(TEST_DIR)/spells_view.o $(TEST_DIR)/autowalk.o $(TEST_DIR)/autowalk_view.o $(TEST_DIR)/log_scroll.o $(TEST_DIR)/log_scroll_view.o $(TEST_DIR)/purse.o $(TEST_DIR)/purse_view.o $(TEST_DIR)/panel.o $(TEST_DIR)/stats_view.o $(TEST_DIR)/inventory_view.o $(TEST_DIR)/buttons_view.o $(TEST_DIR)/info_view.o $(TEST_DIR)/vitals_view.o $(TEST_DIR)/log_view.o $(TEST_DIR)/shop_view.o $(TEST_DIR)/character_view.o $(TEST_DIR)/commands.o $(TEST_DIR)/input.o $(TEST_DIR)/buttons.o $(TEST_DIR)/inventory.o $(TEST_DIR)/stats.o $(TEST_DIR)/world_mouse.o $(TEST_DIR)/shop.o $(TEST_DIR)/options.o $(TEST_DIR)/cmdline.o $(TEST_DIR)/roots.o $(TEST_DIR)/settings.o $(TEST_DIR)/connection.o $(TEST_DIR)/server_packets.o -lz
+	g++ -std=gnu++20 -O1 -g -Wall -Isrc -I.. -isystem ../Common/third_party/nanopb -Ithird_party/zlib -I../third_party/doctest $(EXTRA_CFLAGS) -o $@ tests/test_client.cpp tests/test_protocol.cpp tests/test_interface.cpp tests/test_input.cpp tests/test_frame_loop.cpp tests/test_tile_animation.cpp tests/test_draw_list.cpp \
+		$(TEST_DIR)/frame_loop.o $(TEST_DIR)/tile_animation.o $(TEST_DIR)/draw_list.o $(TEST_DIR)/logout.o $(TEST_DIR)/layout.o $(TEST_DIR)/spells.o $(TEST_DIR)/spells_view.o $(TEST_DIR)/autowalk.o $(TEST_DIR)/autowalk_view.o $(TEST_DIR)/log_scroll.o $(TEST_DIR)/log_scroll_view.o $(TEST_DIR)/purse.o $(TEST_DIR)/purse_view.o $(TEST_DIR)/panel.o $(TEST_DIR)/stats_view.o $(TEST_DIR)/inventory_view.o $(TEST_DIR)/buttons_view.o $(TEST_DIR)/info_view.o $(TEST_DIR)/vitals_view.o $(TEST_DIR)/log_view.o $(TEST_DIR)/shop_view.o $(TEST_DIR)/character_view.o $(TEST_DIR)/commands.o $(TEST_DIR)/input.o $(TEST_DIR)/buttons.o $(TEST_DIR)/inventory.o $(TEST_DIR)/stats.o $(TEST_DIR)/world_mouse.o $(TEST_DIR)/shop.o $(TEST_DIR)/options.o $(TEST_DIR)/cmdline.o $(TEST_DIR)/roots.o $(TEST_DIR)/settings.o $(TEST_DIR)/connection.o $(TEST_DIR)/server_packets.o -lz $(COMMON_OBJS)
 

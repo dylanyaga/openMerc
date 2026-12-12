@@ -40,6 +40,7 @@
 //xlog(1,a)
 
 #include "net/server_packets.h"
+#include "Common/envelope.h"
 
 unsigned int xcrypt(unsigned int val);
 
@@ -74,115 +75,94 @@ void Connection::fail(const char *err)
     app().system->exit(0);
 }
 
-int Connection::login_packet(unsigned char *buf)
+bool Connection::send_message(const merc_Envelope &message)
 {
-    unsigned int tmp, prio;
-    unsigned char obuf[16] = {0};
+    unsigned char buf[ENVELOPE_HEADER + ENVELOPE_MAX];
+    int n = (int)envelope_encode(message, CL_PROTO, buf, sizeof(buf));
+
+    return n > 0 && app().socket->send(buf, n) == n;
+}
+
+bool Connection::recv_message(merc_Envelope &message)
+{
+    unsigned char buf[ENVELOPE_HEADER + ENVELOPE_MAX];
+    int size;
+
+    if (recv_exact(buf, ENVELOPE_HEADER) < (int)ENVELOPE_HEADER || buf[0] != SV_PROTO) {
+        return false;
+    }
+    size = envelope_frame_size(buf, ENVELOPE_HEADER);
+    if (size < 0 || recv_exact(buf + ENVELOPE_HEADER, size - ENVELOPE_HEADER) < size - (int)ENVELOPE_HEADER) {
+        return false;
+    }
+    return envelope_decode(buf + ENVELOPE_HEADER, size - ENVELOPE_HEADER, message);
+}
+
+int Connection::login_message(const merc_Envelope &message)
+{
     char xbuf[128];
 
-    if (buf[0] == SV_CHALLENGE) // answer challenges at once
-    {
+    if (message.which_body == merc_Envelope_challenge_tag) { // answer challenges at once
         setup_status("STATUS: Login Part I");
 
-        tmp = get_u32(buf + 1);
-        tmp = xcrypt(tmp);
+        strncpy(client().net.mod, message.body.challenge.motd, sizeof(client().net.mod) - 1);
+        setup_motd(client().net.mod);
 
-        obuf[0] = CL_CHALLENGE;
-        put_u32(obuf + 1, tmp);
-        put_u32(obuf + 5, VERSION);
-        put_u32(obuf + 9, client().login.race_template);
-        app().socket->send(obuf, 16);
-
-        client().net.load_unique();
-
-        obuf[0] = CL_CMD_UNIQUE;
-        put_u32(obuf + 1, client().net.unique1);
-        put_u32(obuf + 5, client().net.unique2);
-        app().socket->send(obuf, 16);
+        merc_Envelope answer = merc_Envelope_init_zero;
+        answer.which_body = merc_Envelope_challenge_answer_tag;
+        answer.body.challenge_answer.answer = xcrypt(message.body.challenge.challenge);
+        send_message(answer);
 
         client().net.capcnt = 0;
 
         return 0;
     }
-    if (buf[0] == SV_NEWPLAYER) // answer newplayer at once
-    {
-        setup_status("STATUS: Login as New Player OK");
-        client().settings.okey.usnr = get_u32(buf + 1);
-        client().settings.okey.pass1 = get_u32(buf + 5);
-        client().settings.okey.pass2 = get_u32(buf + 9);
-        client().net.ser_ver = *(unsigned char *)(buf + 13);
-        client().net.ser_ver += (int)(*(unsigned char *)(buf + 14)) << 8;
-        client().net.ser_ver += (int)(*(unsigned char *)(buf + 15)) << 16;
-        client().settings.save();
-        return 1;
-    }
-    if (buf[0] == SV_LOGIN_OK) {
-        client().net.ser_ver = get_u32(buf + 1);
-        setup_status("STATUS: Login OK");
-        return 1;
+    if (message.which_body != merc_Envelope_login_result_tag) {
+        return 0;
     }
 
-    if (buf[0] == SV_EXIT) {
-        tmp = get_u32(buf + 1);
-        if (tmp < 1 || tmp > 14) { /* logout_reason[] has 15 */
+    const merc_LoginResult &result = message.body.login_result;
+
+    if (result.unique_id && !client().net.unique1 && !client().net.unique2) { // the server gave this machine its ID
+        client().net.unique1 = (int)(unsigned int)result.unique_id;
+        client().net.unique2 = (int)(unsigned int)(result.unique_id >> 32);
+        client().net.save_unique();
+    }
+
+    switch (result.status) {
+    case merc_LoginResult_Status_STATUS_NEW_CHARACTER: // answer newplayer at once
+        setup_status("STATUS: Login as New Player OK");
+        client().settings.okey.usnr = result.cn;
+        client().settings.okey.pass1 = result.pass1;
+        client().settings.okey.pass2 = result.pass2;
+        client().net.ser_ver = (int)result.server_version;
+        client().settings.save();
+        return 1;
+    case merc_LoginResult_Status_STATUS_OK:
+        client().net.ser_ver = (int)result.server_version;
+        setup_status("STATUS: Login OK");
+        return 1;
+    case merc_LoginResult_Status_STATUS_REFUSED:
+        if (result.exit_reason < 1 || result.exit_reason > 14) { /* logout_reason[] has 15 */
             sprintf(xbuf, "STATUS: Server demands exit:\nunknown reason");
         } else {
-            sprintf(xbuf, "STATUS: Server demands exit:\n%s", logout_reason[tmp]);
+            sprintf(xbuf, "STATUS: Server demands exit:\n%s", logout_reason[result.exit_reason]);
         }
         setup_status(xbuf);
         return -1;
-    }
-
-    if (buf[0] == SV_CAP) {
-        tmp = get_u32(buf + 1);
-        prio = get_u32(buf + 5);
+    case merc_LoginResult_Status_STATUS_QUEUED:
         client().net.capcnt++;
-        sprintf(xbuf, "STATUS: Player limit reached. Your place in queue: %d. Priority: %d. Try: %d", tmp, prio,
-                client().net.capcnt);
+        sprintf(xbuf, "STATUS: Player limit reached. Your place in queue: %d. Priority: %d. Try: %d",
+                (int)result.queue_place, (int)result.queue_priority, client().net.capcnt);
         setup_status(xbuf);
         return 0;
-    }
-
-    if (buf[0] == SV_MOD1) {
-        memcpy(client().net.mod, buf + 1, 15);
+    default:
         return 0;
     }
-    if (buf[0] == SV_MOD2) {
-        memcpy(client().net.mod + 15, buf + 1, 15);
-        return 0;
-    }
-    if (buf[0] == SV_MOD3) {
-        memcpy(client().net.mod + 30, buf + 1, 15);
-        return 0;
-    }
-    if (buf[0] == SV_MOD4) {
-        memcpy(client().net.mod + 45, buf + 1, 15);
-        return 0;
-    }
-    if (buf[0] == SV_MOD5) {
-        memcpy(client().net.mod + 60, buf + 1, 15);
-        return 0;
-    }
-    if (buf[0] == SV_MOD6) {
-        memcpy(client().net.mod + 75, buf + 1, 15);
-        return 0;
-    }
-    if (buf[0] == SV_MOD7) {
-        memcpy(client().net.mod + 90, buf + 1, 15);
-        return 0;
-    }
-    if (buf[0] == SV_MOD8) {
-        memcpy(client().net.mod + 105, buf + 1, 15);
-        setup_motd(client().net.mod);
-        return 0;
-    }
-
-    return 0;
 }
 
 void Connection::connect_thread(void *unused)
 {
-    unsigned char buf[16] = {0};
     uint32_t haddr;
     int tmp;
 
@@ -224,28 +204,23 @@ void Connection::connect_thread(void *unused)
         return;
     }
 
-    if (client().login.passwd[0]) {
-        buf[0] = CL_PASSWD;
-        memcpy(buf + 1, client().login.passwd, 15);
-        setup_status("STATUS: Sending Password");
-        if (app().socket->send(buf, 16) < 16) {
-            setup_status("STATUS: ERROR: Server closed connection (1).");
-            client().net.status = 0;
-            return;
-        }
-    }
+    client().net.load_unique();
 
-    if (client().settings.okey.usnr) {
-        buf[0] = CL_LOGIN;
-        put_u32(buf + 1, client().settings.okey.usnr);
-        put_u32(buf + 5, client().settings.okey.pass1);
-        put_u32(buf + 9, client().settings.okey.pass2);
-    } else {
-        buf[0] = CL_NEWLOGIN;
-    }
+    merc_Envelope hello = merc_Envelope_init_zero;
+    hello.which_body = merc_Envelope_hello_tag;
+    hello.body.hello.protocol_version = merc_Protocol_PROTOCOL_VERSION;
+    hello.body.hello.client_build = VERSION;
+    hello.body.hello.new_character = client().settings.okey.usnr == 0;
+    hello.body.hello.race = client().login.race_template;
+    hello.body.hello.cn = client().settings.okey.usnr;
+    hello.body.hello.pass1 = client().settings.okey.pass1;
+    hello.body.hello.pass2 = client().settings.okey.pass2;
+    snprintf(hello.body.hello.password, sizeof(hello.body.hello.password), "%.15s", client().login.passwd);
+    hello.body.hello.unique_id =
+            (uint64_t)(unsigned int)client().net.unique1 | (uint64_t)(unsigned int)client().net.unique2 << 32;
 
     setup_status("STATUS: Sending Login Info");
-    if (app().socket->send(buf, 16) < 16) {
+    if (!client().net.send_message(hello)) {
         setup_status("STATUS: ERROR: Server closed connection (1).");
         client().net.status = 0;
         return;
@@ -253,12 +228,14 @@ void Connection::connect_thread(void *unused)
     setup_status("STATUS: Waiting for reply");
 
     do {
-        if (client().net.recv_exact(buf, 16) < 16) {
+        merc_Envelope message;
+
+        if (!client().net.recv_message(message)) {
             setup_status("STATUS: ERROR: Server closed connection (2).");
             client().net.status = 0;
             return;
         }
-        tmp = client().net.login_packet(buf);
+        tmp = client().net.login_message(message);
         if (tmp == -1) {
             client().net.status = 0;
             app().socket->close();

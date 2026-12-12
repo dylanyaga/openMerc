@@ -37,12 +37,21 @@
 #ifndef OPENMERC_COMMAND_PARSER_H
 #define OPENMERC_COMMAND_PARSER_H
 
+#include <stddef.h>
+
 struct Connection;
 
 class CommandParser {
   public:
     /* the packet in c.inbuf (was plr_cmd) */
     void run(Connection &c) const;
+    /* everything that has arrived on c: the 16-byte packets and the framed
+       messages, in the order they came, until a partial one is left */
+    void read_input(Connection &c) const;
+    /* one framed message (Common/envelope.h), its payload without the
+       header: only the login's messages exist so far; bytes that are no
+       message of the schema log the client out */
+    void run_message(Connection &c, const unsigned char *payload, size_t len) const;
 };
 
 #endif

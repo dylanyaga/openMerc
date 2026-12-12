@@ -14,7 +14,7 @@
 /*
  * The packets the server sends once the game runs: sv_cmd applies one (a
  * table of packet kinds by code) and returns its length, -1 when the packet
- * is broken. The login's packets are Connection::login_packet's.
+ * is broken. The login's messages are Connection::login_message's.
  */
 #ifndef OPENMERC_CLIENT_SERVER_PACKETS_H
 #define OPENMERC_CLIENT_SERVER_PACKETS_H

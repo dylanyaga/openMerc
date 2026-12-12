@@ -55,6 +55,7 @@ struct Connection {
     unsigned int addr;
     int version;
     int race;
+    bool proto; /* the client speaks the framed messages (Common/envelope.h), not the 16-byte login packets */
 
     unsigned char inbuf[256]; // all incoming packets have 16 bytes
     int in_len;

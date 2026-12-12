@@ -29,6 +29,9 @@
  *   newlogin [slot]                      CL_NEWLOGIN on a new connection
  *   login <cn> <pass1> <pass2> [slot]    CL_LOGIN on a new connection
  *   challenge [version] [race] [slot]    answers the server's challenge
+ *   hello new [race] [slot]              the framed login (Common/envelope.h):
+ *   hello <cn> <pass1> <pass2> [slot]    a Hello on a new connection
+ *   answer [slot]                        the framed answer to the challenge
  *   unique <u1> <u2> [slot]              CL_CMD_UNIQUE
  *   move <x> <y> [slot]                  CL_CMD_MOVE
  *   say <text...>                        a typed line or /command (slot 1)
@@ -74,6 +77,7 @@
 #include "core/world.h"
 #include "app/game_log.h"
 #include "app/serve.h"
+#include "Common/envelope.h"
 
 namespace {
 
@@ -171,6 +175,7 @@ class Simulation {
     void write_hashes(FILE *f, long tick) const;
     int connect(int slot);
     void input(int slot, const unsigned char *pkt);
+    void input_message(int slot, const merc_Envelope &message);
     void drain(int slot);
     int load_script(const char *file);
     void say(int slot, const char *text);
@@ -249,6 +254,25 @@ void Simulation::input(int slot, const unsigned char *pkt)
     }
     memcpy(game().net.connection(n).inbuf + game().net.connection(n).in_len, pkt, 16);
     game().net.connection(n).in_len += 16;
+}
+
+/* queue one framed message */
+void Simulation::input_message(int slot, const merc_Envelope &message)
+{
+    unsigned char buf[ENVELOPE_HEADER + ENVELOPE_MAX];
+    size_t n = envelope_encode(message, CL_PROTO, buf, sizeof(buf));
+    int nr = slot_nr[slot];
+
+    if (!nr || !game().net.connection(nr).sock) {
+        xlog("simulate: slot %d is not connected", slot);
+        return;
+    }
+    if (!n || game().net.connection(nr).in_len + n > 256) {
+        xlog("simulate: input buffer of slot %d full", slot);
+        return;
+    }
+    memcpy(game().net.connection(nr).inbuf + game().net.connection(nr).in_len, buf, n);
+    game().net.connection(nr).in_len += (int)n;
 }
 
 /* drain what the server sent to a simulated player into the capture file */
@@ -389,6 +413,36 @@ void Simulation::run_command(char *line)
             put_u32(pkt + 9, (unsigned)strtoul(argv[3], NULL, 0));
             input(slot, pkt);
         }
+    } else if (!strcmp(argv[0], "hello") && argc >= 2) {
+        merc_Envelope e = merc_Envelope_init_zero;
+        bool fresh = !strcmp(argv[1], "new");
+
+        e.which_body = merc_Envelope_hello_tag;
+        e.body.hello.protocol_version = merc_Protocol_PROTOCOL_VERSION;
+        e.body.hello.client_build = VERSION;
+        e.body.hello.new_character = fresh;
+        if (fresh) {
+            slot = arg_slot(argv, argc, 3);
+            e.body.hello.race = argc > 2 ? (unsigned)strtoul(argv[2], NULL, 0) : 2;
+        } else if (argc >= 4) {
+            slot = arg_slot(argv, argc, 4);
+            e.body.hello.cn = (unsigned)strtoul(argv[1], NULL, 0);
+            e.body.hello.pass1 = (unsigned)strtoul(argv[2], NULL, 0);
+            e.body.hello.pass2 = (unsigned)strtoul(argv[3], NULL, 0);
+        } else {
+            return;
+        }
+        if (connect(slot)) {
+            input_message(slot, e);
+        }
+    } else if (!strcmp(argv[0], "answer")) {
+        merc_Envelope e = merc_Envelope_init_zero;
+
+        slot = arg_slot(argv, argc, 1);
+        n = slot_nr[slot];
+        e.which_body = merc_Envelope_challenge_answer_tag;
+        e.body.challenge_answer.answer = n ? xcrypt(game().net.connection(n).challenge) : 0;
+        input_message(slot, e);
     } else if (!strcmp(argv[0], "challenge")) {
         slot = arg_slot(argv, argc, 3);
         n = slot_nr[slot];

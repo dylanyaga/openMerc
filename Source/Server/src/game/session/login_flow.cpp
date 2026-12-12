@@ -27,6 +27,8 @@
 #include "storage/storage.h"
 #include "app/game_log.h"
 #include "game/god/god.h"
+#include "Common/envelope.h"
+#include "app/game_net.h"
 
 static const char intro_msg1[] = {
         "Welcome to openMerc, based on the Mercenaries of Astonia engine by Daniel Brockhaus, my friend!\n"};
@@ -56,9 +58,154 @@ unsigned int xcrypt(unsigned int val)
     return res;
 }
 
+namespace {
+
+/* one framed message to the client: as it is before the game has started,
+   in the tick's frame while the client plays */
+void send_message(Connection &c, const merc_Envelope &e, bool in_frame)
+{
+    unsigned char buf[ENVELOPE_HEADER + ENVELOPE_MAX];
+    size_t n = envelope_encode(e, SV_PROTO, buf, sizeof(buf));
+
+    if (!n) {
+        plog(c.nr(), "A message does not fit the frame");
+        return;
+    }
+    if (in_frame) {
+        xsend(c.nr(), buf, (int)n);
+    } else {
+        csend(c.nr(), buf, (int)n);
+    }
+}
+
+merc_Envelope result_message(merc_LoginResult_Status status, const Connection &c)
+{
+    merc_Envelope e = merc_Envelope_init_zero;
+
+    e.which_body = merc_Envelope_login_result_tag;
+    e.body.login_result.status = status;
+    e.body.login_result.unique_id = c.unique;
+    return e;
+}
+
+/* the challenge (the framed one carries the message of the day) */
+void send_challenge(Connection &c)
+{
+    if (!c.proto) {
+        unsigned char buf[16] = {};
+
+        buf[0] = SV_CHALLENGE;
+        put_u32(buf + 1, c.challenge);
+        csend(c.nr(), buf, 16);
+        return;
+    }
+    merc_Envelope e = merc_Envelope_init_zero;
+    size_t n = strnlen(game().motd.get(), sizeof(e.body.challenge.motd) - 1);
+
+    e.which_body = merc_Envelope_challenge_tag;
+    e.body.challenge.challenge = c.challenge;
+    memcpy(e.body.challenge.motd, game().motd.get(), n);
+    send_message(c, e, false);
+}
+
+/* the message of the day as eight packets after the challenge (the framed
+   login has it in the challenge) */
+void send_motd(Connection &c)
+{
+    if (!c.proto) {
+        game().motd.send(c.nr());
+    }
+}
+
+/* the server is full: the place in the queue */
+void send_queued(Connection &c, int place)
+{
+    if (!c.proto) {
+        unsigned char buf[16] = {};
+
+        buf[0] = SV_CAP;
+        put_u32(buf + 1, place);
+        put_u32(buf + 5, c.prio);
+        csend(c.nr(), buf, 16);
+        return;
+    }
+    merc_Envelope e = result_message(merc_LoginResult_Status_STATUS_QUEUED, c);
+
+    e.body.login_result.queue_place = place;
+    e.body.login_result.queue_priority = c.prio;
+    send_message(c, e, false);
+}
+
+/* a new character was made */
+void send_new_player(Connection &c, int character, unsigned int pass1, unsigned int pass2)
+{
+    if (!c.proto) {
+        unsigned char buf[16] = {};
+
+        buf[0] = SV_NEWPLAYER;
+        put_u32(buf + 1, character);
+        put_u32(buf + 5, pass1);
+        put_u32(buf + 9, pass2);
+        put_u8(buf + 13, VERSION & 255);
+        put_u8(buf + 14, (VERSION >> 8) & 255);
+        put_u8(buf + 15, VERSION >> 16);
+        csend(c.nr(), buf, 16);
+        return;
+    }
+    merc_Envelope e = result_message(merc_LoginResult_Status_STATUS_NEW_CHARACTER, c);
+
+    e.body.login_result.cn = character;
+    e.body.login_result.pass1 = pass1;
+    e.body.login_result.pass2 = pass2;
+    e.body.login_result.server_version = VERSION;
+    send_message(c, e, false);
+}
+
+/* an existing character is logged in */
+void send_login_ok(Connection &c)
+{
+    if (!c.proto) {
+        unsigned char buf[16] = {};
+
+        buf[0] = SV_LOGIN_OK;
+        put_u32(buf + 1, VERSION);
+        csend(c.nr(), buf, 16);
+        return;
+    }
+    merc_Envelope e = result_message(merc_LoginResult_Status_STATUS_OK, c);
+
+    e.body.login_result.cn = c.usnr;
+    e.body.login_result.server_version = VERSION;
+    send_message(c, e, false);
+}
+
+/* the client is sent away (while it plays, inside the tick's frame) */
+void send_exit(Connection &c, int reason)
+{
+    bool playing = c.state == LoginState::normal;
+
+    if (!c.proto) {
+        unsigned char buf[16] = {};
+
+        buf[0] = SV_EXIT;
+        put_u32(buf + 1, reason);
+        if (playing) {
+            xsend(c.nr(), buf, 16);
+        } else {
+            csend(c.nr(), buf, 16);
+        }
+        return;
+    }
+    merc_Envelope e = result_message(merc_LoginResult_Status_STATUS_REFUSED, c);
+
+    e.body.login_result.exit_reason = reason;
+    send_message(c, e, playing);
+}
+
+} // namespace
+
 void LoginFlow::ask_new(Connection &c) const
 {
-    unsigned char buf[16] = {};
     int tmp;
 
     tmp = RANDOM(0x3fffffff);
@@ -70,18 +217,18 @@ void LoginFlow::ask_new(Connection &c) const
     c.state = LoginState::new_challenge;
     c.lasttick = globals()->ticker;
 
-    buf[0] = SV_CHALLENGE;
-    put_u32(buf + 1, tmp);
-
-    csend(c.nr(), buf, 16);
-
-    game().motd.send(c.nr());
+    send_challenge(c);
+    send_motd(c);
 }
 
 void LoginFlow::ask_existing(Connection &c) const
 {
-    unsigned char buf[16] = {};
-    int tmp, cn;
+    ask_existing(c, get_u32(c.inbuf + 1), get_u32(c.inbuf + 5), get_u32(c.inbuf + 9));
+}
+
+void LoginFlow::ask_existing(Connection &c, int number, unsigned int pass1, unsigned int pass2) const
+{
+    int tmp, cn = number;
 
     plog(c.nr(), "challenge_login");
 
@@ -94,31 +241,29 @@ void LoginFlow::ask_existing(Connection &c) const
     c.state = LoginState::login_challenge;
     c.lasttick = globals()->ticker;
 
-    buf[0] = SV_CHALLENGE;
-    put_u32(buf + 1, tmp);
+    send_challenge(c);
 
-    csend(c.nr(), buf, 16);
-
-    cn = get_u32(c.inbuf + 1);
     if (cn < 1 || cn >= MAXCHARS) {
         plog(c.nr(), "sent wrong cn %d in challenge login", cn);
         log_out(Character(0), c.nr(), LO_CHALLENGE);
         return;
     }
     c.usnr = cn;
-    c.pass1 = get_u32(c.inbuf + 5);
-    c.pass2 = get_u32(c.inbuf + 9);
+    c.pass1 = pass1;
+    c.pass2 = pass2;
 
-    game().motd.send(c.nr());
+    send_motd(c);
 }
 
 void LoginFlow::answer(Connection &c) const
 {
-    unsigned int tmp;
+    answer(c, get_u32(c.inbuf + 1), get_u32(c.inbuf + 5), get_u32(c.inbuf + 9));
+}
 
-    tmp = get_u32(c.inbuf + 1);
-    c.version = get_u32(c.inbuf + 5);
-    c.race = get_u32(c.inbuf + 9);
+void LoginFlow::answer(Connection &c, unsigned int tmp, unsigned int version, unsigned int race) const
+{
+    c.version = version;
+    c.race = race;
 
     if (tmp != xcrypt(c.challenge)) {
         plog(c.nr(), "Challenge failed");
@@ -132,6 +277,73 @@ void LoginFlow::answer(Connection &c) const
     }
 
     plog(c.nr(), "Challenge ok");
+}
+
+void LoginFlow::answer_message(Connection &c, unsigned int answer_value) const
+{
+    answer(c, answer_value, c.version, c.race);
+}
+
+void LoginFlow::set_password(Connection &c, const char *text15) const
+{
+    int n, hash;
+
+    memcpy(c.passwd, text15, 15);
+    c.passwd[15] = 0;
+
+    for (n = hash = 0; n < 15 && c.passwd[n]; n++) {
+        hash ^= (c.passwd[n] << (n * 2));
+    }
+
+    plog(c.nr(), "Received passwd hash %u", hash);
+}
+
+void LoginFlow::set_unique(Connection &c, unsigned long long unique) const
+{
+    c.unique = unique;
+    plog(c.nr(), "received unique %llX", c.unique);
+
+    if (!c.unique) {
+        globals()->unique++;
+        c.unique = globals()->unique;
+
+        if (!c.proto) { /* the framed login returns it in its result */
+            char buf[16] = {};
+
+            buf[0] = SV_UNIQUE;
+            put_u64(buf + 1, c.unique);
+            xsend(c.nr(), (unsigned char *)buf, 9);
+        }
+
+        plog(c.nr(), "sent unique %llX", c.unique);
+    }
+}
+
+void LoginFlow::hello(Connection &c, const merc_Hello &h) const
+{
+    char password[15] = {};
+
+    c.proto = true;
+    if (h.protocol_version != (unsigned int)merc_Protocol_PROTOCOL_VERSION) {
+        plog(c.nr(), "Client speaks protocol %u, not %d. Logout demanded", h.protocol_version,
+             (int)merc_Protocol_PROTOCOL_VERSION);
+        log_out(Character(0), c.nr(), LO_VERSION);
+        return;
+    }
+    c.version = VERSION;
+    c.race = h.race;
+
+    if (h.password[0]) {
+        memcpy(password, h.password, strnlen(h.password, sizeof(password)));
+        set_password(c, password);
+    }
+    set_unique(c, h.unique_id);
+
+    if (h.new_character) {
+        ask_new(c);
+    } else {
+        ask_existing(c, h.cn, h.pass1, h.pass2);
+    }
 }
 
 void LoginFlow::check_idle(Connection &c) const
@@ -186,10 +398,7 @@ void LoginFlow::create_character(Connection &c) const
     if ((tmp = queue_place(Character(), c))) {
         plog(c.nr(), "Reached player cap, returned queue place %d, prio=%d", tmp, c.prio);
 
-        buf[0] = SV_CAP;
-        put_u32(buf + 1, tmp);
-        put_u32(buf + 5, c.prio);
-        csend(c.nr(), buf, 16);
+        send_queued(c, tmp);
 
         c.state = LoginState::newcap;
         c.lasttick = globals()->ticker;
@@ -238,14 +447,7 @@ void LoginFlow::create_character(Connection &c) const
     c.pass1 = ch->pass1;
     c.pass2 = ch->pass2;
 
-    buf[0] = SV_NEWPLAYER;
-    put_u32(buf + 1, cn);
-    put_u32(buf + 5, ch->pass1);
-    put_u32(buf + 9, ch->pass2);
-    put_u8(buf + 13, VERSION & 255);
-    put_u8(buf + 14, (VERSION >> 8) & 255);
-    put_u8(buf + 15, VERSION >> 16);
-    csend(c.nr(), buf, 16);
+    send_new_player(c, cn, ch->pass1, ch->pass2);
 
     c.state = LoginState::normal;
     c.lasttick = globals()->ticker;
@@ -340,10 +542,7 @@ void LoginFlow::log_in(Connection &c) const
     if ((tmp = queue_place(ch, c))) {
         chlog(cn, "Reached player cap, returned queue place %d, prio=%d", tmp, c.prio);
 
-        buf[0] = SV_CAP;
-        put_u32(buf + 1, tmp);
-        put_u32(buf + 5, c.prio);
-        csend(c.nr(), buf, 16);
+        send_queued(c, tmp);
 
         c.state = LoginState::cap;
         c.lasttick = globals()->ticker;
@@ -362,9 +561,7 @@ void LoginFlow::log_in(Connection &c) const
     c.ltick = 0;
     c.ticker_started = 1;
 
-    buf[0] = SV_LOGIN_OK;
-    put_u32(buf + 1, VERSION);
-    csend(c.nr(), buf, 16);
+    send_login_ok(c);
 
     buf[0] = SV_TICK;
     put_u8(buf + 1, (unsigned char)game().tick_counters.cycle());
@@ -427,8 +624,6 @@ void LoginFlow::log_in(Connection &c) const
 
 void LoginFlow::log_out(Character who, int nr, int reason) const
 {
-    unsigned char buf[16] = {};
-
     if (nr < 0 || nr >= MAXPLAYER) {
         nr = 0;
     }
@@ -438,13 +633,7 @@ void LoginFlow::log_out(Character who, int nr, int reason) const
     }
 
     if (nr && reason && reason != LO_USURP) {
-        buf[0] = SV_EXIT;
-        put_u32(buf + 1, reason);
-        if (game().net.connection(nr).state == LoginState::normal) {
-            xsend(nr, buf, 16);
-        } else {
-            csend(nr, buf, 16);
-        }
+        send_exit(game().net.connection(nr), reason);
 
         leave(nr);
     }

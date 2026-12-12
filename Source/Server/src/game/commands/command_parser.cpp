@@ -30,6 +30,8 @@
 #include "game/characters/depot.h"
 #include "storage/storage.h"
 #include "app/game_log.h"
+#include "Common/envelope.h"
+#include "game/session/login_flow.h"
 #include "game/characters/do.h"
 
 static void perf_report(Connection &c)
@@ -60,35 +62,12 @@ static void perf_report(Connection &c)
 
 static void unique_id(Connection &c)
 {
-    char buf[16] = {};
-
-    c.unique = get_u64(c.inbuf + 1);
-    plog(c.nr(), "received unique %llX", c.unique);
-
-    if (!c.unique) {
-        globals()->unique++;
-        c.unique = globals()->unique;
-
-        buf[0] = SV_UNIQUE;
-        put_u64(buf + 1, c.unique);
-        xsend(c.nr(), (unsigned char *)buf, 9);
-
-        plog(c.nr(), "sent unique %llX", c.unique);
-    }
+    game().login.set_unique(c, get_u64(c.inbuf + 1));
 }
 
 static void password(Connection &c)
 {
-    int n, hash;
-
-    memcpy(c.passwd, c.inbuf + 1, 15);
-    c.passwd[15] = 0;
-
-    for (n = hash = 0; n < 15 && c.passwd[n]; n++) {
-        hash ^= (c.passwd[n] << (n * 2));
-    }
-
-    plog(c.nr(), "Received passwd hash %u", hash);
+    game().login.set_password(c, (const char *)c.inbuf + 1);
 }
 
 static void cmd_move(Connection &c)
@@ -974,4 +953,53 @@ void CommandParser::run(Connection &c) const
     }
     // a byte without a row, or a login command from a playing client
     plog(c.nr(), "Unknown CL: %d", c.inbuf[0]);
+}
+
+void CommandParser::run_message(Connection &c, const unsigned char *payload, size_t len) const
+{
+    merc_Envelope message;
+
+    c.proto = true;
+    if (!envelope_decode(payload, len, message)) {
+        plog(c.nr(), "Sent a message that is not valid");
+        game().login.log_out(Character(0), c.nr(), LO_PARAMS);
+        return;
+    }
+    game().command_stats.count(CL_PROTO);
+
+    if (message.which_body == merc_Envelope_hello_tag && c.state != LoginState::normal && c.state != LoginState::exit) {
+        game().login.hello(c, message.body.hello);
+    } else if (message.which_body == merc_Envelope_challenge_answer_tag) {
+        game().login.answer_message(c, message.body.challenge_answer.answer);
+    } else {
+        plog(c.nr(), "Unknown message %d in state %d", (int)message.which_body, (int)c.state);
+    }
+}
+
+void CommandParser::read_input(Connection &c) const
+{
+    for (;;) {
+        if (c.in_len > 0 && c.inbuf[0] == CL_PROTO) { /* a framed message */
+            int size = envelope_frame_size(c.inbuf, c.in_len);
+
+            if (size < 0) {
+                plog(c.nr(), "Sent a message that is too long");
+                game().login.log_out(Character(0), c.nr(), LO_PARAMS);
+                c.in_len = 0;
+                return;
+            }
+            if (size == 0 || size > c.in_len) {
+                return;
+            }
+            run_message(c, c.inbuf + ENVELOPE_HEADER, size - ENVELOPE_HEADER);
+            c.in_len -= size;
+            memmove(c.inbuf, c.inbuf + size, 256 - size);
+        } else if (c.in_len >= 16) {
+            run(c);
+            c.in_len -= 16;
+            memmove(c.inbuf, c.inbuf + 16, 240);
+        } else {
+            return;
+        }
+    }
 }

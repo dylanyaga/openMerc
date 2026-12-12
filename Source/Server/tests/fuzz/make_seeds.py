@@ -73,6 +73,27 @@ def login_seeds(outdir):
     for cmd in list(range(34)) + [255]:
         write(outdir, 'cmd%d' % cmd, bytes([0, cmd]) + bytes(15))
 
+    # the framed login (set-up bit 2): each piece is a length byte and an
+    # encoded Envelope; Hello is oneof field 1 (protocol_version 1, new_character
+    # 3, race 4, cn 5), ChallengeAnswer field 3 (an empty one: the harness fills it)
+    def piece(env):
+        return bytes([len(env)]) + env
+    new_hello = piece(bytes([0x0a, 0x06, 0x08, 0x01, 0x18, 0x01, 0x20, 0x03]))
+    old_hello = piece(bytes([0x0a, 0x04, 0x08, 0x01, 0x28, 0x01]))
+    old_protocol = piece(bytes([0x0a, 0x04, 0x08, 0x00, 0x28, 0x01]))
+    framed_answer = piece(bytes([0x1a, 0x00]))
+    wrong_answer = piece(bytes([0x1a, 0x03, 0x08, 0xb9, 0x60]))
+    framed = {
+        'framed_new': [new_hello, framed_answer],
+        'framed_login_dorun': [old_hello, framed_answer],
+        'framed_old_protocol': [old_protocol, framed_answer],
+        'framed_wrong_answer': [new_hello, wrong_answer],
+        'framed_answer_first': [framed_answer, new_hello],
+    }
+    for setup in range(4, 8):
+        for name, pieces in framed.items():
+            write(outdir, '%s_%d' % (name, setup), bytes([setup]) + b''.join(pieces))
+
 
 def main():
     target, outdir = sys.argv[1], sys.argv[2]

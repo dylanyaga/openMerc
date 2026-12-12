@@ -35,6 +35,8 @@
 #ifndef OPENMERC_LOGIN_FLOW_H
 #define OPENMERC_LOGIN_FLOW_H
 
+#include "Common/proto/gen/merc.pb.h"
+
 struct Connection;
 class Character;
 enum class LoginState : unsigned int; /* (net/connection.h) */
@@ -47,6 +49,15 @@ class LoginFlow {
     void ask_new(Connection &c) const;
     void ask_existing(Connection &c) const;
     void answer(Connection &c) const;
+    /* the same, from the framed messages: a Hello (what CL_PASSWD, CL_NEWLOGIN
+       or CL_LOGIN and CL_CMD_UNIQUE carry together) and the answer to the
+       challenge */
+    void hello(Connection &c, const merc_Hello &h) const;
+    void answer_message(Connection &c, unsigned int answer) const;
+    /* the character password (15 characters) and the client's unique id (0:
+       assign one) */
+    void set_password(Connection &c, const char *text15) const;
+    void set_unique(Connection &c, unsigned long long unique) const;
 
     /* the tick's login step for a connection that isn't playing (was plr_state) */
     void step(Connection &c) const;
@@ -71,6 +82,8 @@ class LoginFlow {
     void log_in(Connection &c) const;
 
   private:
+    void ask_existing(Connection &c, int number, unsigned int pass1, unsigned int pass2) const;
+    void answer(Connection &c, unsigned int answer, unsigned int version, unsigned int race) const;
     /* who's place in the queue, 0 = may come in (was cap) */
     int queue_place(Character who, Connection &c) const;
 };

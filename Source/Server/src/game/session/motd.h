@@ -28,6 +28,11 @@ class MessageOfTheDay {
     void load(void);
     /* to player nr's connection */
     void send(int nr) const;
+    /* the text itself (the framed login sends it with the challenge) */
+    const char *get() const
+    {
+        return text;
+    }
 
   private:
     char text[256] = {};

@@ -53,6 +53,7 @@ bool Connection::open(int fd, unsigned int address)
     iptr = 0;
     optr = 0;
     tptr = 0;
+    proto = false;
     challenge = 0;
     usnr = 0;
     pass1 = 0;

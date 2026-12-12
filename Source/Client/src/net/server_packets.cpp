@@ -20,6 +20,7 @@
 #include <stdlib.h>
 #include <ctype.h>
 #include <zlib.h>
+#include "Common/envelope.h"
 #include "platform/platform.h"
 #include "platform/socket.h"
 #include "app/setup_screen.h"
@@ -545,14 +546,8 @@ void sv_playsound(unsigned char *buf)
     app().sound->play(name, vol, -pan); // add flag to reverse channels!!
 }
 
-void sv_exit(unsigned char *buf)
+static void exit_for(int reason)
 {
-    int reason;
-
-    DEBUG("SV EXIT");
-
-    reason = get_u32(buf + 1);
-
     xlog(1, " ");
     if (reason < 1 || reason > 12) {
         xlog(1, "EXIT: Reason unknown.");
@@ -561,6 +556,30 @@ void sv_exit(unsigned char *buf)
     }
 
     client().logout.do_exit = 1;
+}
+
+void sv_exit(unsigned char *buf)
+{
+    DEBUG("SV EXIT");
+
+    exit_for(get_u32(buf + 1));
+}
+
+/* a framed message while playing (Common/envelope.h): only the server's
+   refusal, so far; its length, -1 when it is broken */
+static int sv_message(unsigned char *buf)
+{
+    merc_Envelope message;
+    int size = envelope_frame_size(buf, ENVELOPE_HEADER);
+
+    if (size < 0 || !envelope_decode(buf + ENVELOPE_HEADER, size - ENVELOPE_HEADER, message)) {
+        return -1;
+    }
+    if (message.which_body == merc_Envelope_login_result_tag &&
+        message.body.login_result.status == merc_LoginResult_Status_STATUS_REFUSED) {
+        exit_for((int)message.body.login_result.exit_reason);
+    }
+    return size;
 }
 
 void sv_load(unsigned char *buf)
@@ -670,6 +689,7 @@ constexpr PacketKind scroll{1, [](unsigned char *, int dir) {
                                 return 0;
                             }};
 constexpr PacketKind ignore{0, [](unsigned char *buf, int) { return sv_ignore(buf); }};
+constexpr PacketKind message{0, [](unsigned char *buf, int) { return sv_message(buf); }};
 
 struct PacketEntry {
     uint8_t code;
@@ -729,6 +749,7 @@ constexpr PacketEntry packet_list[] = {
         {SV_LOAD, load, 0},
         {SV_UNIQUE, unique, 0},
         {SV_IGNORE, ignore, 0},
+        {SV_PROTO, message, 0},
 };
 
 /* the entries by code; a code nobody listed is null */

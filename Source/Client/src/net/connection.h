@@ -21,6 +21,7 @@
 #define OPENMERC_CLIENT_CONNECTION_H
 
 #include <zlib.h>
+#include "Common/proto/gen/merc.pb.h"
 #include "core/client.h" /* struct look */
 
 #define TSIZE (8192 * 16) /* the receive buffer */
@@ -28,10 +29,10 @@
 struct Connection {
     int status = 0;               /* so_status: 1 while connecting and logged in, 0 otherwise */
     bool net_ready = false;       /* the platform's networking is set up (once) */
-    int ser_ver = 0;              /* the server's version (SV_LOGIN_OK) */
-    int unique1 = 0, unique2 = 0; /* the machine ID (SV_UNIQUE, CL_CMD_UNIQUE) */
-    int capcnt = 0;               /* SV_CAP answers this login */
-    char mod[256] = {};           /* the message of the day, 15 bytes per SV_MOD packet */
+    int ser_ver = 0;              /* the server's version (LoginResult) */
+    int unique1 = 0, unique2 = 0; /* the machine ID (Hello, LoginResult) */
+    int capcnt = 0;               /* queued answers this login */
+    char mod[256] = {};           /* the message of the day (up to 120 characters) */
 
     z_stream zs = {};                   /* the session's compressed stream */
     unsigned char tickbuf[TSIZE] = {};  /* received bytes */
@@ -50,10 +51,13 @@ struct Connection {
     int opt_step = 0; /* send_opt: the next piece of the character's settings to send */
 
     /* the login: connect_thread (a thread of its own, started by the setup screen) runs the
-       whole login; login_packet answers one of the server's login packets (0 = go on, 1 =
-       logged in, -1 = refused) */
+       whole login: a Hello, then login_message answers each message the server sends (0 = go
+       on, 1 = logged in, -1 = refused); send_message and recv_message frame one message
+       (Common/envelope.h) */
     static void connect_thread(void *unused);
-    int login_packet(unsigned char *buf);
+    int login_message(const merc_Envelope &message);
+    bool send_message(const merc_Envelope &message);
+    bool recv_message(merc_Envelope &message);
 
     /* the game: send puts one 16-byte packet on the wire; receive reads what the server has
        sent and counts the ticks complete in tickbuf; apply_tick inflates one and applies its

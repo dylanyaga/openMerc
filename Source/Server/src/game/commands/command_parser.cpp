@@ -21,6 +21,7 @@
 
 #include "app/game.h"
 #include "core/server.h"
+#include "Common/legacy_codes.h"
 #include "game/characters/character_rules.h"
 #include "core/helper.h"
 #include "net/connection.h"

@@ -20,6 +20,7 @@
 #include "doctest.h"
 #include "interface_doubles.h"
 #include "game/mouse.h"
+#include "Common/legacy_codes.h"
 
 /* the pieces of the client these panels use but the test build leaves out */
 void Renderer::xputtext(int x, int y, int font, const char *format, ...)

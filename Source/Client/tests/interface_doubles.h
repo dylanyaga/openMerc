@@ -44,6 +44,7 @@
 #include "game/panel.h"
 #include "app/app.h"
 #include "app/client_root.h"
+#include "Common/legacy_codes.h"
 
 namespace {
 

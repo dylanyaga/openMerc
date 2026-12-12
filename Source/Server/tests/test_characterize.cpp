@@ -46,6 +46,7 @@
 #include "game/god/god.h"
 #include "game/skills/skill_driver.h"
 #include "game/skills/spell_steps.h"
+#include "Common/legacy_codes.h"
 
 TEST_CASE("rules: ranks and the experience needed for them")
 {

@@ -23,6 +23,7 @@
 #include "Common/envelope.h"
 #include "Common/packet.h"
 #include "Common/protocol_codes.h"
+#include "Common/legacy_codes.h"
 
 namespace {
 

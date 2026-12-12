@@ -12,7 +12,7 @@
  **************************************************************************/
 
 #include <zlib.h>
-#include "Common/protocol_codes.h" // the CL_* and SV_* packet codes
+#include "Common/protocol_codes.h" // the markers of a framed message
 
 #define TILEX 34
 #define TILEY 34

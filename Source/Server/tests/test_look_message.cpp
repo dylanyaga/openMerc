@@ -28,6 +28,7 @@
 #include "game/characters/depot.h"
 
 #include "characterize.h"
+#include "Common/legacy_codes.h"
 
 namespace {
 

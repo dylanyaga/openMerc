@@ -154,34 +154,6 @@ char *ago_string(int dt)
     return when_string;
 }
 
-/*
- #define SIZE 50
-
-   void test_filesend(int nr,int size)
-   {
-        static char buf[16384];
-        int n,trans;
-        static int sent=0;
-
-        for (n=0; n<sizeof(buf); n++) buf[n]=RANDOM(256);
-
-        sent+=size/3;
-
-        trans=(SIZE*game().net.connection(nr).rtick)-sent;
-
-        if (trans<5) return;
-
-        trans=min(1024,trans);
-
-        plog(nr,"trans=%d, allow=%d, sent=%d",trans,(SIZE*game().net.connection(nr).rtick),sent);
-
-        buf[0]=SV_IGNORE;
- *(unsigned int*)(buf+1)=trans;
-        xsend(nr,buf,trans);
-        sent+=trans;
-
-   }*/
-
 /* read()/write() with the result checked: one call, exactly like the plain
    function (the callers handled no errors), but a failed or short transfer
    is logged instead of silently ignored */

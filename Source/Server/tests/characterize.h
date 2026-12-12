@@ -31,6 +31,7 @@
 #include "Common/packet.h"
 #include "game/commands/command_parser.h"
 #include "net/connection.h"
+#include "Common/legacy_codes.h"
 
 /* FNV-1a over ints */
 struct Digest {

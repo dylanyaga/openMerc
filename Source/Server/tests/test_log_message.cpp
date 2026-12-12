@@ -26,6 +26,7 @@
 #include "app/game.h"
 
 #include "characterize.h"
+#include "Common/legacy_codes.h"
 
 namespace {
 

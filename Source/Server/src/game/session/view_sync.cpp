@@ -20,6 +20,7 @@
 
 #include "app/game.h"
 #include "core/server.h"
+#include "Common/legacy_codes.h"
 #include "net/connection.h"
 #include "game/session/view_sync.h"
 #include "Common/envelope.h"

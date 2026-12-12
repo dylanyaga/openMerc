@@ -21,6 +21,7 @@
 #include "interface_doubles.h"
 #include "null_platform.h"
 #include "game/frame_loop.h"
+#include "Common/legacy_codes.h"
 
 /* what the loop calls in engine.cpp */
 static int drawn, flipped;

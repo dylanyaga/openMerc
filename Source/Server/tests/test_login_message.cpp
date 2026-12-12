@@ -34,6 +34,7 @@
 
 #include "characterize.h"
 #include "game/session/login_flow.h"
+#include "Common/legacy_codes.h"
 
 namespace {
 

@@ -30,7 +30,7 @@
 #define TILEY 34
 
 #include "Common/sizes.h"
-#include "Common/protocol_codes.h" // the CL_* and SV_* packet codes
+#include "Common/protocol_codes.h" // the markers of a framed message
 
 #define TICKS 18
 

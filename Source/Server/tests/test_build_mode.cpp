@@ -36,6 +36,7 @@
 #include "characterize.h"
 #include "game/god/god.h"
 #include "game/items/kinds/item_kind.h"
+#include "Common/legacy_codes.h"
 
 namespace {
 

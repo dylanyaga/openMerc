@@ -84,6 +84,7 @@
 #include "game/layout.h"
 #include "app/client_root.h"
 #include "app/app.h"
+#include "Common/legacy_codes.h"
 
 void eng_display(int init);
 void game_mouse(int x, int y, int state);

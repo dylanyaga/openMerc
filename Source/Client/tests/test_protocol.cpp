@@ -38,6 +38,7 @@
 #include "app/client_root.h"
 #include "Common/envelope.h"
 #include "net/connection.h"
+#include "Common/legacy_codes.h"
 
 int sv_cmd(unsigned char *buf);
 unsigned int xcrypt(unsigned int val);

@@ -1,5 +1,5 @@
 /*
- * Client unit tests for the server packet parser (net/protocol.cpp, linked as
+ * Client unit tests for the server packet parser (net/connection.cpp and server_packets.cpp, linked as
  * it is): what a broken or hostile server can send must be rejected, not
  * followed. The few things protocol.cpp uses from the rest of the client are
  * stubbed here; what the handlers write lands in the stub globals below.

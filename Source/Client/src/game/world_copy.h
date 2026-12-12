@@ -1,6 +1,6 @@
 /*
  * The client's copy of the world: what the server has told it, kept for
- * drawing and for the commands it sends. protocol.cpp's sv_* functions
+ * drawing and for the commands it sends. server_packets.cpp's sv_* functions
  * write it, engine.cpp ticks the map between server ticks.
  */
 #ifndef OPENMERC_CLIENT_WORLD_COPY_H

@@ -2,7 +2,7 @@
  * The connection to the server: its state while connecting and logging in,
  * the zlib stream of the session, the receive buffer with the ticks not yet
  * applied, and what the packet handlers keep between packets
- * (protocol.cpp). client().net.
+ * (server_packets.cpp). client().net.
  */
 #ifndef OPENMERC_CLIENT_CONNECTION_H
 #define OPENMERC_CLIENT_CONNECTION_H

@@ -24,20 +24,19 @@ static void draw_stats(void)
     }
     app().renderer->xputtext(PX(UI_STATS, 117), PY(UI_STATS, ui_row_top(8 + client().layout.skill_rows) + 2), 1,
                              "Update");
-    /* right-aligned in the 7-digit column; 8 digits grow to the left (clear of
-       "Update"), more are shortened ("444.4M") */
+    /* right-aligned at the table's edge and written in full as far left as the
+       box allows (up to just right of "Update"); only a total wider than that
+       is shortened ("444.4M") */
     {
         char pts[16];
         int v = client().world.pl.points - client().screen.stat_points_used;
-        int w;
+        int right = 204 + client().layout.stat_wide, room = (right - (117 + 6 * 6 + 3)) / 6; /* characters */
 
-        if (v >= 100000000) {
+        snprintf(pts, sizeof pts, "%d", v);
+        if ((int)strlen(pts) > room) {
             snprintf(pts, sizeof pts, "%d.%dM", v / 1000000, v / 100000 % 10);
-        } else {
-            snprintf(pts, sizeof pts, "%d", v);
         }
-        w = (int)strlen(pts);
-        app().renderer->xputtext(PX(UI_STATS, 162 + client().layout.stat_wide + 6 * (7 - w)),
+        app().renderer->xputtext(PX(UI_STATS, right - 6 * (int)strlen(pts)),
                                  PY(UI_STATS, ui_row_top(8 + client().layout.skill_rows) + 2), 1, "%s", pts);
     }
 

@@ -106,7 +106,7 @@ CFLAGS   = -O2 -g $(LEGACY) -Wall -Wformat=2 -Wwrite-strings -Wno-unknown-pragma
 # the sources are in src/<folder>/ (README: Source layout); includes are
 # written from src/ ("gfx/render.h"). In link order.
 SRCS     = src/app/main.cpp src/app/options.cpp src/gfx/render.cpp src/game/engine.cpp src/game/input.cpp src/game/layout.cpp src/game/purse.cpp \
-           src/game/panels.cpp src/net/protocol.cpp src/gfx/sprite_files.cpp src/app/setup_screen.cpp src/app/cmdline.cpp src/app/roots.cpp src/app/settings.cpp $(PLAT_SRCS)
+           src/game/panels.cpp src/net/protocol.cpp src/gfx/sprite_files.cpp src/gfx/sprite_cache.cpp src/app/setup_screen.cpp src/app/cmdline.cpp src/app/roots.cpp src/app/settings.cpp $(PLAT_SRCS)
 
 .DEFAULT_GOAL := all
 

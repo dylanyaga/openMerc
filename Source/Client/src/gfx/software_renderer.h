@@ -1,7 +1,7 @@
 /*
  * SoftwareRenderer: the Renderer that draws into memory, the original
  * client's drawing code: an RGB565 back buffer the size of the canvas, the
- * 1024x2048 sprite tile cache (32x64 tiles of 32x32), and as parts the
+ * drawing, and as parts the 1024x2048 sprite tile cache (SpriteCache), the
  * counted allocations and the sprite files (gx00, pnglib) it loads from
  * (gfx/sprite_files.h); flip() hands the frame to app().platform->present().
  */
@@ -10,33 +10,7 @@
 
 #include <stdio.h>
 #include "gfx/render.h"
-#include "gfx/sprite_files.h"
-
-struct memsurf {
-    unsigned short *mem;
-    int w, h; /* pitch == w */
-};
-typedef struct memsurf *SURFACE;
-
-/* one sprite: its image as loaded, and where its tiles are in the cache */
-struct SpriteEntry {
-    unsigned short *image; // null means not loaded
-    unsigned char *alpha;  // null means no alpha information present
-    unsigned short *cache;
-    unsigned char xs; // in tiles
-    unsigned char ys; // in tiles
-    unsigned short alphacnt;
-    unsigned int ticker;
-    unsigned short avgcol;
-};
-
-/* one tile of the cache: which sprite tile with which effect */
-struct CacheEntry {
-    unsigned int sprite;
-    unsigned int ticker;
-    unsigned int effect;
-    unsigned int visible;
-};
+#include "gfx/sprite_cache.h"
 
 class SoftwareRenderer final : public Renderer {
   public:
@@ -78,56 +52,29 @@ class SoftwareRenderer final : public Renderer {
 
   private:
     void render_clear(void);
-    unsigned short *render_get_ptr(SURFACE sur);
-    int render_release_ptr(SURFACE sur);
-    int render_set_background(int color);
     int render_copytile(int nr, int x, int y, SURFACE sur, int mapcheck);
     void render_alphaeffect_magic_1(int nr, int str, int xpos, int ypos, int xoff, int yoff);
     void render_alphaeffect_magic_0(int nr, int str, int xpos, int ypos, int xoff, int yoff);
-    void *load_file(char *file);
-    void *render_load_bitmap(char *name, int *xs, int *ys, SURFACE sur);
-    void free_2nd_cache(void);
-    unsigned short avgcolor(unsigned short *ptr, int xs, int ys);
-    void render_load_sprite(int nr);
-    unsigned short do_effect(unsigned short val, int effect, int seed1, int seed2, int sprite);
-    int tile2cache(int tile, int sprite, int xpos, int ypos, int xs, int effect);
-    int gettile(unsigned int sprite, unsigned int effect, int x, int y, int xs);
     void render_gputc(int xpos, int ypos, int font, int c);
-    void do_rgb8_effect(int *r1, int *g1, int *b1, int effect);
     void display_alpha(unsigned char *alpha, int alphacnt, int xf, int yf, int effect);
     void display_png(unsigned char *png, int xf, int yf, int xs, int ys);
-    unsigned short *render_load_png(FILE *fp, int *xs, int *ys, unsigned char **alpha_ptr, int *alphacnt_ptr);
 
     /* the drawing and the cache (render.cpp) */
-    int maxvid = 2 * 1024 * 1024;
-    int usedvid = 0;
     const char *DDERR = nullptr;
-    int alphapix = 0, fullpix = 0;
-    unsigned short background = 0;
-    int invisible = 0;
     int MAXX = 0, MAXY = 0;
     int MAXX1 = 0, MAXY1 = 0;
-    struct memsurf back_surf = {}, cache_surf = {};
+    struct memsurf back_surf = {};
     /* sur1 (was the visible surface) and sur2 (the back buffer) are the same
        memory now: the frame is copied to the screen by flip() */
-    SURFACE sur1 = nullptr, sur2 = nullptr, suro = nullptr;
-    int MAXCACHE = 0;
-    int MAXXOVER = 0;
-    int cachex = 0, cachey = 0;
-    int usedvidmem = 0; /* kept for the debug output (F11 statistics) */
+    SURFACE sur1 = nullptr, sur2 = nullptr;
     unsigned char *shadowmap = nullptr;
-    void *load_buf = nullptr; /* load_file's buffer */
-    int load_buf_size = 0;
-    struct SpriteEntry *sprtab = nullptr;
-    struct CacheEntry *cachetab = nullptr;
-    int render_cache_hit = 0, render_cache_miss = 0;
-    int gamma_level = 5000;
     int savescreen_last = 0; /* when savescreen() last wrote a file */
 
-    /* the parts (gfx/sprite_files.h): the counted allocations the cache
-       budget is kept by, and the sprite files */
+    /* the parts: the counted allocations the cache budget is kept by and
+       the sprite files (gfx/sprite_files.h), the sprite and tile cache */
     SpriteMemory memory;
     SpriteFiles files{memory};
+    SpriteCache cache{memory, files}; /* gfx/sprite_cache.h */
 };
 
 #endif

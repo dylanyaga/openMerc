@@ -73,8 +73,6 @@ class NullRenderer : public Renderer {
     {}
     void shadow(int, int, int, int, int) override
     {}
-    void show_map(unsigned short *, int, int, int, int, int) override
-    {}
     void show_iso_map(const unsigned short *, int, int, int, int, int, int, int) override
     {}
     int get_avgcol(int) override

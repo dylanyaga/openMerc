@@ -54,8 +54,7 @@
  *                   it changes)
  *   REPLAY_INPUT    optional input script, played through the client's
  *                   real handlers before the frame it names (see input.txt)
- *   REPLAY_SIZE     optional WxH: the modern layout on a canvas of that size
- *                   (default: the classic 800x600 interface)
+ *   REPLAY_SIZE     WxH: the canvas the game's layout is made for (needed)
  *   REPLAY_STOP     optional: stop with exit status 3 at the first line that
  *                   differs from the references REPLAY_REF_OUT,
  *                   REPLAY_REF_EVENTS and REPLAY_REF_SETUP (checked after
@@ -515,14 +514,6 @@ static int play_input(struct script *sc, int frame)
         }
         sc->pending = 0;
         done++;
-        if (!strcmp(what, "modern")) { /* only in the modern layout */
-            int m = 0;
-
-            if (!client().layout.modern || sscanf(sc->line + n, "%15s %n", what, &m) != 1) {
-                continue;
-            }
-            n += m;
-        }
         if (!strcmp(what, "mouse")) {
             static const char *states[] = {"move", "ldown", "rdown", "lup", "rup"}; /* MS_* order */
             char panel[16];
@@ -770,11 +761,12 @@ int game_main(char *cmdline)
     app().init_done = 1;
     client().input.mx = client().input.my = 0; /* the mouse rests in the top left corner */
 
-    if (getenv("REPLAY_SIZE") && *getenv("REPLAY_SIZE")) {
+    {
         int w, h;
 
-        if (sscanf(getenv("REPLAY_SIZE"), "%dx%d", &w, &h) != 2 || app().renderer->resize(w, h, 1)) {
-            fprintf(stderr, "replay: bad REPLAY_SIZE %s\n", getenv("REPLAY_SIZE"));
+        if (!getenv("REPLAY_SIZE") || sscanf(getenv("REPLAY_SIZE"), "%dx%d", &w, &h) != 2 ||
+            app().renderer->resize(w, h, 1)) {
+            fprintf(stderr, "replay: REPLAY_SIZE (WxH) is needed\n");
             return 1;
         }
         layout_modern(w, h);

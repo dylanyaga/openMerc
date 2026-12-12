@@ -189,17 +189,7 @@ uint64_t sweep(int w, int h, int held, int step)
 
 } // namespace
 
-TEST_CASE("input: the mouse at every pixel, classic layout")
-{
-    client().layout = Layout{};
-    layout_classic();
-    CHECK(sweep(800, 600, 0, 1) == 389530849670698225ull);
-    client().layout = Layout{};
-    layout_classic();
-    CHECK(sweep(800, 600, 77, 1) == 9082118526892263409ull);
-}
-
-TEST_CASE("input: the mouse at every pixel, modern layout")
+TEST_CASE("input: the mouse at every pixel")
 {
     modern();
     CHECK(sweep(1920, 1080, 0, 1) == 7826017390789794848ull);

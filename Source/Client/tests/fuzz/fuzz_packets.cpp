@@ -41,6 +41,7 @@
 #include "gfx/software_renderer.h"
 #include "Common/packet.h"
 #include "platform/platform_sdl.h"
+#include "game/layout.h"
 #include "app/client_root.h"
 #include "app/app.h"
 #include "platform/socket.h"
@@ -152,6 +153,12 @@ extern "C" int LLVMFuzzerInitialize(int *argc, char ***argv)
         abort();
     }
     app().renderer->init_sprites();
+    if (app().renderer->resize(UI_MIN_W, UI_MIN_H,
+                               1)) { /* the game's canvas and layout, as apply_layout() makes them */
+        fprintf(stderr, "fuzz_packets: resize failed\n");
+        abort();
+    }
+    layout_modern(UI_MIN_W, UI_MIN_H);
 
     /* what engine() sets up before its loop */
     reset_skill_order();

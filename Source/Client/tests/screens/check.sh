@@ -13,9 +13,8 @@
 #   check.sh [--record|--run-only|--stop] [--twice] <replay binary> <game folder>
 #
 # Plays tests/screens/capture.bin through the client (replay.cpp), with the
-# mouse and keyboard input of tests/screens/input.txt, in each layout: the
-# classic 800x600 interface (reference.txt) and the modern one at 1920x1080
-# and 1366x768 (reference-<size>.txt), and compares the hash of every frame
+# mouse and keyboard input of tests/screens/input.txt, on a canvas of each size
+# (1920x1080 and 1366x768; reference-<size>.txt), and compares the hash of every frame
 # with the reference; the same run's events (what the client sends, which
 # sounds and cursors it uses: events*.txt) are compared the same way;
 # --record writes the references instead (only for a
@@ -41,11 +40,11 @@ done
 HERE=$(cd "$(dirname "$0")" && pwd)
 BIN=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
 GAME=$(cd "$2" && pwd)
-LAYOUTS="classic 1920x1080 1366x768"
+LAYOUTS="1920x1080 1366x768"
 
 run_once() {   # $1 = output file (events: $1.ev), $2 = layout
 	dir=$(mktemp -d "${TMPDIR:-/tmp}/screens.XXXXXX")
-	size=; [ "$2" = classic ] || size=$2
+	size=$2
 	stop=; [ $MODE != stop ] || stop=1
 	(cd "$dir" && REPLAY_STOP="$stop" REPLAY_REF_OUT="$REF" REPLAY_REF_EVENTS="$EVREF" REPLAY_REF_SETUP="$HERE/setup.txt" SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy XDG_DATA_HOME="$dir/data" REPLAY_WORK="$dir" REPLAY_GAME="$GAME" REPLAY_SIZE="$size" \
 		REPLAY_CAPTURE="$HERE/capture.bin" REPLAY_INPUT="$HERE/input.txt" REPLAY_OUT="$1" REPLAY_EVENTS="$1.ev" REPLAY_SETUP="$1.setup" REPLAY_SETUP_INPUT="$HERE/setup-input.txt" "$BIN" > "$dir/replay.log" 2>&1) || {
@@ -56,8 +55,8 @@ run_once() {   # $1 = output file (events: $1.ev), $2 = layout
 
 status=0
 for layout in $LAYOUTS; do
-	if [ "$layout" = classic ]; then REF=$HERE/reference.txt; else REF=$HERE/reference-$layout.txt; fi
-	if [ "$layout" = classic ]; then EVREF=$HERE/events.txt; else EVREF=$HERE/events-$layout.txt; fi
+	REF=$HERE/reference-$layout.txt
+	EVREF=$HERE/events-$layout.txt
 	out=$(mktemp "${TMPDIR:-/tmp}/screens-out.XXXXXX")
 	run_once "$out" "$layout"
 	if [ $TWICE = 1 ]; then

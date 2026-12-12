@@ -1,9 +1,8 @@
 # Screen replay test
 
 `make check-screens` (part of `make test`) plays a recorded server session
-through the Linux client, in three layouts (the classic 800x600 interface, the
-modern one at 1920x1080 and at 1366x768), and compares a hash of every frame it
-draws with `reference.txt` / `reference-<size>.txt`. It proves that a change to the renderer or the interface
+through the Linux client on a canvas of two sizes (1920x1080 and 1366x768), and
+compares a hash of every frame it draws with `reference-<size>.txt`. It proves that a change to the renderer or the interface
 layout leaves the picture exactly as it was.
 
 | File | What it is |
@@ -35,7 +34,7 @@ SDL_VIDEODRIVER=dummy REPLAY_GAME=$OLDPWD/build/linux \
   REPLAY_OUT=/tmp/frames/out.txt REPLAY_FRAMES=/tmp/frames REPLAY_EVERY=50 $OLDPWD/build/obj/screens/replay
 ```
 
-Add `REPLAY_SIZE=1920x1080` for the modern layout. A 1920x1080 frame is 6 MB as
+Add `REPLAY_SIZE=1920x1080` (needed). A 1920x1080 frame is 6 MB as
 PPM: keep `REPLAY_EVERY` large, or pick frames with `REPLAY_PICK=265,273,300`.
 
 The capture depends on the server only when it is re-created: a server

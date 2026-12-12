@@ -12,9 +12,8 @@
 # Ctrl 17, Alt 18), "<frame> tile-set <flags hex> <ch_nr> <ch_status> <ch_sprite> <it_sprite> [<it_status>]" (the
 # tile under the last mouse position gets an item or a character; "tile-restore" puts every poked
 # tile back), "<frame> text <text>", "<frame> packet <hex>" (a 16-byte server packet,
-# handled as if the server had sent it); "<frame> modern <event>" only in the
-# modern layout. Clicks on a panel the layout doesn't have (classic: purse,
-# dialog; modern: money) are left out. Changing this file needs
+# handled as if the server had sent it). Clicks on a panel the layout doesn't
+# have (money) are left out. Changing this file needs
 # make record-screens.
 
 # injected server packets: a full inventory, all twelve worn slots, eight spells and 5000
@@ -858,7 +857,7 @@
 136 expect-tile
 
 # chat: a line sent, then a long one left in the input field
-139 modern key 13
+139 key 13
 140 text hello world
 140 packet 1588130000310000000000000000000000
 143 packet 1588130000320000000000000000000000
@@ -868,16 +867,16 @@
 152 packet 1588130000231300000000000000000000
 155 packet 1588130000241300000000000000000000
 158 packet 1588130000234500000000000000000000
-159 modern key 13
+159 key 13
 160 text a longer line that scrolls the input field past its fifty visible characters
 161 packet 1588130000244500000000000000000000
 
 # the mouse wheel over the chat (modern): back three lines twice, forward
 # once (frames must stay in order: a later frame holds back what follows)
-162 modern mouse @log 100 100 move
-163 modern wheel 1
-163 modern wheel 1
-164 modern wheel -1
+162 mouse @log 100 100 move
+163 wheel 1
+163 wheel 1
+164 wheel -1
 164 packet 158813000035bf00000000000000000000
 
 # attributes and skills: raise Braveness twice and a skill, lower one, Update
@@ -904,12 +903,12 @@
 # modern: the sections move the rows: raise Meditate (first skill row), right
 # click a spell's name (its description goes to the log), click in the gap
 # above the spells (nothing happens)
-187 modern mouse @stats 140 150 ldown
-188 modern mouse @stats 140 150 lup
+187 mouse @stats 140 150 ldown
+188 mouse @stats 140 150 lup
 188 packet 1588130000b9b20b000000000000000000
-189 modern mouse @stats 50 285 rdown
-189 modern mouse @stats 50 285 rup
-189 modern mouse @stats 140 254 lup
+189 mouse @stats 50 285 rdown
+189 mouse @stats 50 285 rup
+189 mouse @stats 140 254 lup
 
 # looking at a character (Karl, look packets as the server sends them)
 190 packet 1d37053c05c805e105b905d205cd0500
@@ -999,36 +998,36 @@
 # the purse (modern): open it on the gold pile, ask for more gold than there
 # is (2G: it stops at 2), Tab to silver, ask for 75 (nothing left: 0),
 # Backspace, hover Take, Cancel; open it on the silver pile, take 5 silver
-262 modern mouse @purse 60 10 lup
+262 mouse @purse 60 10 lup
 263 packet 1588130000e4e6eb020000000000000000
-264 modern text 12
-266 modern key 9
+264 text 12
+266 key 9
 266 packet 15881300001750c1030000000000000000
-268 modern text 75
+268 text 75
 269 packet 15881300001850c1030000000000000000
-270 modern key 8
-272 modern mouse @dialog 90 88 move
+270 key 8
+272 mouse @dialog 90 88 move
 272 packet 1588130000cb9cd3040000000000000000
-274 modern mouse @dialog 190 88 lup
+274 mouse @dialog 190 88 lup
 275 packet 1588130000cc9cd3040000000000000000
-276 modern mouse @purse 200 10 lup
-278 modern text 5
+276 mouse @purse 200 10 lup
+278 text 5
 278 packet 1588130000282300000000000000000000
-280 modern key 13
+280 key 13
 
 # autowalk (modern): hover the East square, click the North one (its arrow
 # lights up: walking north)
-290 modern mouse @autowalk 220 20 move
-292 modern mouse @autowalk 30 20 ldown
-293 modern mouse @autowalk 30 20 lup
+290 mouse @autowalk 220 20 move
+292 mouse @autowalk 30 20 ldown
+293 mouse @autowalk 30 20 lup
 
 # the wheel over the map (modern): closer twice, then back out past the start
-294 modern mouse @minimap 100 100 move
-294 modern wheel 1
-295 modern wheel 1
-296 modern wheel -1
-297 modern wheel -1
-298 modern wheel -1
+294 mouse @minimap 100 100 move
+294 wheel 1
+295 wheel 1
+296 wheel -1
+297 wheel -1
+298 wheel -1
 
 # toggle Names and Hide back, rest the mouse on the world
 300 mouse @buttons 116 75 ldown
@@ -1054,9 +1053,9 @@
 # the chat's scroll bar (modern, once /help has made the chat long):
 # back with the up arrow, forward with the down arrow, then a click on
 # the track near the top (old lines)
-312 modern mouse @logscroll 7 20 lup
-314 modern mouse @logscroll 7 230 lup
-316 modern mouse @logscroll 7 60 lup
+312 mouse @logscroll 7 20 lup
+314 mouse @logscroll 7 230 lup
+316 mouse @logscroll 7 60 lup
 
 # right clicks that answer in the log: every coin button, a skill name, a
 # speed button and a user button of each row

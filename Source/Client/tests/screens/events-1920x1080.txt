@@ -4,7 +4,7 @@ s70 send 21 73 65 63 72 65 00 00 00 00 00 00 00 00 00 00
 s70 send 01 73 65 63 72 65 00 00 00 00 00 00 00 00 00 00
 s70 send 03 48 dc 18 6e 06 0e 02 00 4e 00 00 00 00 00 00
 s70 send 20 00 00 00 00 00 00 00 00 4e 00 00 00 00 00 00
-file merc.dat 85113 bytes 3db492c9441dd66a
+file merc.dat 85109 bytes 3796713e7bfc4cca
 file test.moa 533 bytes 9a8e69302252a21d
 12 cursor 6
 26 sound sfx/click.wav -1000 0

@@ -72,11 +72,8 @@ TEST_CASE("layout: ui_inside takes the top left edge in and the bottom right edg
     CHECK(!ui_inside(UI_INV, 39, 60));
 }
 
-TEST_CASE("layout: over a panel means anywhere that is not the world, in the modern layout only")
+TEST_CASE("layout: over a panel means anywhere that is not the world")
 {
-    layout_classic();
-    CHECK(!ui_over_panel(0, 0));
-    CHECK(!ui_over_panel(5000, 5000));
     modern();
     const struct ui_rect &w = client().layout.world;
     CHECK(!ui_over_panel(w.x + 1, w.y + 1)); /* the middle of the world's corner */
@@ -134,22 +131,16 @@ TEST_CASE("layout: the right column's panels, and the spells' rows move it down"
     CHECK(l.right_spell_rows == 1);
     ui_fit_spells(1000); /* as many as fit above the compass */
     CHECK(l.right_spell_rows == l.right_spell_cap);
-    client().layout = Layout{};
-    layout_classic();
-    ui_fit_spells(7); /* the classic interface has no spell panel */
-    CHECK(l.right_spell_rows == 0);
 }
 
-TEST_CASE("layout: the stats rows, with the modern layout's section gaps")
+TEST_CASE("layout: the stats rows, with the section gaps")
 {
-    layout_classic();
+    modern();
+    Layout &l = client().layout;
     CHECK(ui_row_top(0) == 2);
-    CHECK(ui_row_top(9) == 2 + 9 * 14);
     CHECK(ui_row_at(2) == 0);
     CHECK(ui_row_at(2 + 14) == 1);
     CHECK(ui_row_at(2 + 13) == 0);
-    modern();
-    Layout &l = client().layout;
     ui_fit_skills(10, 0);
     client().screen.skill_pos = 0;
     CHECK(ui_row_top(7) == 2 + 7 * 14);
@@ -171,22 +162,9 @@ TEST_CASE("layout: the stats rows, with the modern layout's section gaps")
 TEST_CASE("layout: the equipment slot under the mouse")
 {
     int tx = -1, ty = -1;
-    layout_classic();
+    modern();
     Layout &l = client().layout;
     int ox = l.panels[UI_WORN].x, oy = l.panels[UI_WORN].y;
-    CHECK(ui_worn_slot(ox + 1, oy + 2, &tx, &ty) == 1);
-    CHECK(tx == 0);
-    CHECK(ty == 0);
-    CHECK(ui_worn_slot(ox + 36, oy + 36, &tx, &ty) == 1);
-    CHECK(tx == 1);
-    CHECK(ty == 1);
-    CHECK(ui_worn_slot(ox, oy + 2, &tx, &ty) == 0);
-    CHECK(ui_worn_slot(ox + 69, oy + 2, &tx, &ty) == 0);
-    CHECK(ui_worn_slot(ox + 1, oy + 1, &tx, &ty) == 0);
-    CHECK(ui_worn_slot(ox + 1, oy + 209, &tx, &ty) == 1);
-    CHECK(ui_worn_slot(ox + 1, oy + 210, &tx, &ty) == 0);
-    modern();
-    ox = l.panels[UI_WORN].x, oy = l.panels[UI_WORN].y;
     int c0 = l.cg.worn_x[0], c1 = l.cg.worn_x[1], y0 = l.cg.worn_y0;
     CHECK(ui_worn_slot(ox + c0 - 1, oy + y0 - 1, &tx, &ty) == 1);
     CHECK(tx == 0);
@@ -248,7 +226,7 @@ TEST_CASE("purse: the table shows gold and silver, in one row or in two")
     purse_panel.draw();
     CHECK(s.rr.said(std::to_string(p.x + 34) + "," + std::to_string(p.y + 11) + ",1 Gold     250"));
     s.rr.texts.clear();
-    client().layout.panels[UI_PURSE] = {p.x, p.y, 0, 0}; /* classic: no purse */
+    client().layout.panels[UI_PURSE] = {p.x, p.y, 0, 0}; /* no room for it */
     purse_panel.draw();
     CHECK(s.rr.texts.empty());
 }

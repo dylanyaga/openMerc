@@ -23,7 +23,7 @@
 struct SetupState {
     int active = 0;
     int focus = 0; /* F_NAME */
-    int opsound = 0, opshadow = 0, opclassic = 0;
+    int opsound = 0, opshadow = 0;
     volatile int close_requested = 0;
     int mouse_x = -1, mouse_y = -1;
     int pressed = -1; /* button held down, acts on release */

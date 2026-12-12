@@ -16,9 +16,8 @@ how it is built, run, saved, administered and tested.
 - **Native 64-bit Linux and Windows** from one code base, on [SDL3](https://www.libsdl.org/).
   It no longer needs DirectDraw, the old Borland compiler or the DLL workarounds that kept the
   original running on Windows 10.
-- **A modern interface layout** (the default): panels docked around the world view, which fills
-  the window and scales in whole-number steps. The original 800x600 interface is one option away
-  (**Classic 800x600** on the setup screen).
+- **A modern interface layout**: panels docked around the world view, which fills
+  the window and scales in whole-number steps. The original 800x600 interface is gone.
 - **An in-game setup screen** replaces the old Win32 dialog. It starts in a window and goes
   fullscreen after login; **Alt+Enter** switches between the two.
 - **Linux desktop install:** `make install` adds the game to your application menu, with its icon.

@@ -55,11 +55,11 @@ static void draw_log(void)
     if (client().chat.cur_pos - 5 < client().chat.view_pos) {
         client().chat.view_pos = max(0, client().chat.cur_pos - 5);
     }
-    /* the line from view_pos, at most the chat's width: input is 128 bytes, a modern
+    /* the line from view_pos, at most the chat's width: input is 128 bytes, the
        chat line is wider (a copy of the whole width read past its end) */
     snprintf(buf, client().layout.log_cols, "%s", client().chat.input + client().chat.view_pos);
 
-    if (client().layout.modern && !client().chat.chat_open) { /* the chat line is closed until Enter */
+    if (!client().chat.chat_open) { /* the chat line is closed until Enter */
         app().renderer->puttext(PX(UI_LOG, 3), PY(UI_LOG, 9 + 10 * LL), 3, "Press Enter to chat");
     } else {
         app().renderer->puttext(PX(UI_LOG, 3), PY(UI_LOG, 9 + 10 * LL), 1, buf);

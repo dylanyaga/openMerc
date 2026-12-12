@@ -49,7 +49,6 @@ class SoftwareRenderer final : public Renderer {
     void alphaeffect_magic(int nr, int str, int xpos, int ypos, int xoff, int yoff) override;
     void shadow_clear(void) override;
     void shadow(int nr, int xpos, int ypos, int xoff, int yoff) override;
-    void show_map(unsigned short *src, int xo, int yo, int sx, int sy, int zoom) override;
     void show_iso_map(const unsigned short *src, int px, int py, int sx, int sy, int w, int h, int zoom) override;
     int get_avgcol(int nr) override;
     void put_char(int xpos, int ypos, char font, int c) override;

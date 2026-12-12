@@ -50,10 +50,6 @@ void Settings::load(void)
         if (read(handle, &do_shadow, sizeof(do_shadow)) != sizeof(do_shadow)) {
             do_shadow = 1;
         }
-        /* added 2026: older files end before it (the modern layout then) */
-        if (read(handle, &ui_classic, sizeof(ui_classic)) != sizeof(ui_classic)) {
-            ui_classic = 0;
-        }
         close(handle);
     } else {
         flag = 1;
@@ -67,7 +63,6 @@ void Settings::load(void)
         dosound = 1;
         do_alpha = 2;
         do_shadow = 1;
-        ui_classic = 0;
         memset(&pdata, 0, sizeof(pdata));
         pdata.show_names = 1;
         for (n = 0; n < 12; n++) {
@@ -91,7 +86,7 @@ void Settings::save(void)
          write_all(handle, words, sizeof(words)) && write_all(handle, &domusic, sizeof(domusic)) &&
          write_all(handle, &dosound, sizeof(dosound)) && write_all(handle, &pdata, sizeof(pdata)) &&
          write_all(handle, &okey, sizeof(okey)) && write_all(handle, &do_alpha, sizeof(do_alpha)) &&
-         write_all(handle, &do_shadow, sizeof(do_shadow)) && write_all(handle, &ui_classic, sizeof(ui_classic));
+         write_all(handle, &do_shadow, sizeof(do_shadow));
     if (close(handle) != 0) {
         ok = 0;
     }

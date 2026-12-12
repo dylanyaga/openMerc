@@ -19,7 +19,7 @@
  *
  * merc.dat is the Borland client's file: its fields are written one after
  * the other in this order, pdata and okey as their packed records
- * (client.h pins their sizes); ui_classic was added at the end in 2026.
+ * (client.h pins their sizes).
  */
 #ifndef OPENMERC_CLIENT_SETTINGS_H
 #define OPENMERC_CLIENT_SETTINGS_H
@@ -37,7 +37,6 @@ class Settings {
     struct pdata pdata = {};
     struct key okey = {};
     int do_alpha = 2, do_shadow = 1;
-    int ui_classic = 0; /* the original 800x600 interface (game/layout.cpp) */
 
     /* reads merc.dat from the current folder; a missing or short file gives
        the defaults (an older file without the display choices keeps the

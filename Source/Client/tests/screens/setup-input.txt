@@ -36,13 +36,11 @@
 23 mouse @screen 340 320 ldown
 24 mouse @screen 340 290 ldown
 
-# sound, shadows, classic layout: each toggled and put back
+# sound and shadows: each toggled and put back
 25 mouse @screen 530 236 ldown
 26 mouse @screen 530 251 ldown
-27 mouse @screen 530 266 ldown
 28 mouse @screen 530 236 ldown
 29 mouse @screen 530 251 ldown
-30 mouse @screen 530 266 ldown
 
 # Save writes test.moa; the name is changed; Load brings the saved one back
 32 mouse @screen 350 534 ldown

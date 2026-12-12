@@ -131,10 +131,10 @@ static void say_line(char *text)
 /* ---- input handlers, called by the platform layer (platform.h) ---- */
 
 /* the chat line's editing keys (Backspace, arrows, history, Tab...) work when
-   the line takes typing: always in the classic layout, after Enter in modern */
+   the line takes typing: after Enter */
 static bool chat_line_open(void)
 {
-    return !client().layout.modern || client().chat.chat_open;
+    return client().chat.chat_open;
 }
 
 void GameScreen::key_down(int vk)
@@ -263,7 +263,7 @@ void GameScreen::key_down(int vk)
         }
         break; //F12
 
-    // text editor: in the modern layout the chat line takes these only once Enter has opened it
+    // text editor: the chat line takes these only once Enter has opened it
     case 9:
         if (!chat_line_open()) {
             break;
@@ -400,7 +400,7 @@ void GameScreen::character(int c)
         modal->character(c);
         return;
     }
-    if (client().layout.modern && !client().chat.chat_open) { /* the modern layout: Enter opens the chat line first */
+    if (!client().chat.chat_open) { /* Enter opens the chat line first */
         if (c == 13) {
             client().chat.chat_open = 1;
         }
@@ -461,11 +461,11 @@ void GameScreen::character(int c)
     }
 }
 
-/* the mouse wheel: over the minimap (modern) it zooms; over the chat it scrolls the chat's history (as Page
+/* the mouse wheel: over the minimap it zooms; over the chat it scrolls the chat's history (as Page
    Up/Down), dir 1 = back */
 void GameScreen::wheel(int dir)
 {
-    if (client().layout.modern && ui_inside(UI_MINIMAP, client().input.mx, client().input.my)) {
+    if (ui_inside(UI_MINIMAP, client().input.mx, client().input.my)) {
         client().layout.map_iso_zoom = max(1, min(8, client().layout.map_iso_zoom + dir)); /* wheel up: closer */
         return;
     }
@@ -487,8 +487,7 @@ void GameScreen::mouse(int x, int y, int state)
 
 /* window close button: same as leaving from the game (tavern rules apply) */
 
-/* the layout for the window: the modern one follows its size (whole-number
-   scale), the classic one stays 800x600, stretched to fit; the setup
+/* the layout follows the window's size (whole-number scale); the setup
    screen is always 800x600 */
 static void apply_layout(void)
 {
@@ -497,10 +496,9 @@ static void apply_layout(void)
     if (!app().game_started) {
         return;
     }
-    if (client().settings.ui_classic || setup_active()) {
+    if (setup_active()) {
         app().platform->window_min_size(0, 0);
-        if (client().layout.modern || app().renderer->width() != MODEX || app().renderer->height() != MODEY) {
-            layout_classic();
+        if (app().renderer->width() != MODEX || app().renderer->height() != MODEY) {
             app().renderer->resize(MODEX, MODEY, 0);
             client().screen.inv_pos = client().screen.skill_pos = 0;
         }
@@ -509,7 +507,7 @@ static void apply_layout(void)
     app().platform->window_min_size(UI_MIN_W, UI_MIN_H);
     app().platform->window_pixels(&ww, &wh);
     ui_canvas_for_window(ww, wh, &cw, &ch);
-    if (client().layout.modern && cw == app().renderer->width() && ch == app().renderer->height()) {
+    if (cw == app().renderer->width() && ch == app().renderer->height()) {
         return;
     }
     if (app().renderer->resize(cw, ch, 1) == 0) {

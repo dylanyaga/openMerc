@@ -19,7 +19,7 @@
 #include "game/layout.h"
 #include "app/client_root.h"
 
-/* the autowalk squares in UI_AUTOWALK (modern: the minimap's box, 256 x 256),
+/* the autowalk squares in UI_AUTOWALK (the minimap's box, 256 x 256),
    each in its direction on the view's diagonals: North (top left), East (top
    right), West (bottom left), South (bottom right); its letter is in the
    corner itself, the square a step along the isometric diagonal (2 across, 1
@@ -38,54 +38,8 @@ void ui_iso_tile(int X, int Y, int zoom, int *dx, int *dy)
     *dy = floor_div(X - 2 * Y, 2 * zoom);
 }
 
-/* the original interface: the panels of the frame picture (sprite 1) */
-void layout_classic(void)
-{
-    Layout &l = client().layout;
-    static const struct ui_rect classic[UI_PANELS] = {
-            /* in enum ui_panel's order; the modern-only panels stay empty */
-            {0, 0, 219, 310},     /* UI_STATS */
-            {0, 266, 158, 44},    /* UI_VITALS */
-            {219, 0, 83, 176},    /* UI_INV */
-            {219, 176, 83, 84},   /* UI_MONEY */
-            {302, 0, 70, 211},    /* UI_WORN */
-            {372, 0, 125, 200},   /* UI_CHAR */
-            {497, 0, 303, 240},   /* UI_LOG */
-            {642, 240, 158, 45},  /* UI_INFO */
-            {604, 500, 196, 100}, /* UI_BUTTONS */
-            {3, 471, 128, 128},   /* UI_MINIMAP */
-            {220, 260, 296, 310}, /* UI_SHOP */
-    };
-    static_assert(UI_SHOP == 10, "the classic table lists the panels up to UI_SHOP in order");
-    int n;
-
-    for (n = 0; n < UI_PANELS; n++) {
-        l.panels[n] = classic[n];
-    }
-    l.skill_rows = 10;
-    l.skill_count = UI_SKILLS;
-    l.inv_cols = 2;
-    l.inv_rows = 5;
-    l.log_lines = 22;
-    l.log_cols = 49;
-    l.map_zoom = 1;
-    l.stat_wide = 0;
-    l.cg = (struct ui_char_geo){{1, 36}, 2, 30, 32, 1, 2, 125, 28, 152, 172, 91, 54 - 16, 1, 127, 7, 6, 62};
-
-    l.modern = 0;
-    l.world = (struct ui_rect){0, 0, MODEX, MODEY}; /* the frame covers all but its hole */
-    client().layout.view_x = 0;
-    client().layout.view_y = 440;
-    client().layout.view_top = 200;
-    /* clicks reach these tiles (the frame's hole is off-centre) */
-    l.map_x0 = 3;
-    l.map_x1 = TILEX - 7;
-    l.map_y0 = 7;
-    l.map_y1 = TILEY - 3;
-}
-
 /*
- * The modern interface for a w x h canvas: the world in the middle, all the
+ * The interface for a w x h canvas: the world in the middle, all the
  * skills on the left, equipment, character, minimap, the whole backpack,
  * money, values and buttons on the right, a wide chat at the bottom.
  * Every panel's picture comes from the classic frame (ui_draw_frame).
@@ -94,7 +48,7 @@ void layout_classic(void)
 #define RIGHT_W 330                    /* the right column */
 #define LEFT_W  276                    /* attributes, skills, spells, the minimap below them */
 #define STATS_W 207                    /* the frame's stats table, to its gold edge */
-#define WIDE    55                     /* modern: the tables as wide as the minimap's frame (262) */
+#define WIDE    55                     /* the tables as wide as the minimap's frame (262) */
 #define MAP_BOX 262                    /* the minimap at 2x (256) in its frame */
 #define TITLE_H 22                     /* a section's title bar */
 #define SECTION 34                     /* a table's closing line, a gap, a title bar (before skills, spells) */
@@ -109,15 +63,12 @@ void layout_modern(int w, int h)
     Layout &l = client().layout;
     int x0 = w - RIGHT_W, log_h;
 
-    l.modern = 1;
-
     /* left: the learned skills, as many as the height allows above the
        minimap, which sits in the bottom left corner as in the original */
     l.stat_wide = WIDE;
     l.skill_cap = min(UI_SKILLS, max(1, (h - MAP_BOX - 266) / 14));
     l.panels[UI_STATS] = (struct ui_rect){7, 6 + TITLE_H + 2, STATS_W + WIDE, 0};
     ui_fit_skills(l.skill_cap, 0);
-    l.map_zoom = 2;
     l.panels[UI_MINIMAP] = (struct ui_rect){10, h - MAP_BOX - 1, 128 * 2, 128 * 2};
 
     /* right: the active spells on top, the character (equipment on both
@@ -176,9 +127,7 @@ void layout_modern(int w, int h)
 void ui_fit_skills(int learned, int spells)
 {
     Layout &l = client().layout;
-    if (!l.modern) {
-        return;
-    }
+
     l.skill_count = learned;
     l.skills_learned = learned - spells;
     l.skill_rows = min(learned, l.skill_cap);
@@ -209,9 +158,6 @@ void ui_fit_spells(int active)
     Layout &l = client().layout;
     int per_row = (RIGHT_W - 8) / SPELL_W, rows = max(1, (active + per_row - 1) / per_row);
 
-    if (!l.modern) {
-        return;
-    }
     rows = min(rows, l.right_spell_cap);
     if (rows != l.right_spell_rows) {
         place_right(rows);
@@ -223,14 +169,6 @@ int ui_worn_slot(int x, int y, int *tx, int *ty)
     Layout &l = client().layout;
     int px = x - l.panels[UI_WORN].x, py = y - l.panels[UI_WORN].y, c;
 
-    if (!l.modern) { /* the frame's two columns */
-        if (px > 0 && px < 69 && py > 1 && py < 175 + 35) {
-            *tx = px / 35;
-            *ty = (py - 1) / 35;
-            return 1;
-        }
-        return 0;
-    }
     for (c = 0; c < 2; c++) { /* a column on each side of the character */
         int lx = px - l.cg.worn_x[c] + 1, ly = py - l.cg.worn_y0 + 1;
 
@@ -253,7 +191,7 @@ int ui_row_top(int row)
 {
     int top = 2 + row * 14;
 
-    if (!client().layout.modern || row < 8) {
+    if (row < 8) {
         return top;
     }
     top += SECTION; /* the skills' title */
@@ -295,15 +233,12 @@ int ui_inside(int p, int x, int y)
            y < l.panels[p].y + l.panels[p].h;
 }
 
-/* over a panel's picture (modern only: there the world is everything else) */
+/* over a panel's picture (the world is everything else) */
 int ui_over_panel(int x, int y)
 {
     Layout &l = client().layout;
     int p;
 
-    if (!l.modern) {
-        return 0;
-    }
     for (p = 0; p < UI_PANELS; p++) {
         /* not the shop (over the world, checked before) nor the purse's
            window (its place is kept while closed; open, it takes all input) */
@@ -489,17 +424,12 @@ static void character_frame(void)
     piece(641, 239, 159, 44, l.panels[UI_INFO].x - 1, l.panels[UI_INFO].y - 1); /* weapon, armor, experience */
 }
 
-/* everything but the world: the classic frame, or the modern panels on the
-   dark blue of the frame */
+/* everything but the world: the panels on the dark blue of the frame */
 void ui_draw_frame(void)
 {
     Layout &l = client().layout;
     int x0;
 
-    if (!l.modern) {
-        app().renderer->copyspritex(FRAME, 0, 0, 0);
-        return;
-    }
     x0 = l.panels[UI_WORN].x - 4;
 
     app().renderer->sprite_rect_navy(FRAME, 505, 5, 270, 204, 0, 0, LEFT_W, app().renderer->height()); /* left column */

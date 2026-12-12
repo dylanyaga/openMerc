@@ -401,7 +401,7 @@ void eng_display(int init) // optimize me!!!!!
     // * map *
     // *******
 
-    if (client().layout.modern) {
+    {
         /* the skill list as long as the learned skills (sorted first) */
         int spells = 0;
 
@@ -418,10 +418,9 @@ void eng_display(int init) // optimize me!!!!!
         }
     }
 
-    if (client().layout.modern) { /* no frame hides the world's edges */
-        app().renderer->fillrect(client().layout.world.x, client().layout.world.y, client().layout.world.w,
-                                 client().layout.world.h, 0);
-    }
+    /* no frame hides the world's edges */
+    app().renderer->fillrect(client().layout.world.x, client().layout.world.y, client().layout.world.w,
+                             client().layout.world.h, 0);
 
     if (init) {
         if (client().settings.do_shadow) {
@@ -450,32 +449,9 @@ void eng_display(int init) // optimize me!!!!!
             client().world.xmap[mapy + mapx * 1024] = 0xffff;
         }
 
-        if (client().layout.modern) { /* the map as the world is seen, filling its box */
-            struct ui_rect &m = client().layout.panels[UI_MINIMAP];
-            app().renderer->show_iso_map(client().world.xmap, mapx, mapy, m.x, m.y, m.w, m.h,
-                                         client().layout.map_iso_zoom);
-        }
-
-        mapx -= 64;
-        if (mapx < 0) {
-            mapx = 0;
-        }
-        if (mapx > 1023 - 128) {
-            mapx = 1023 - 128;
-        }
-
-        mapy = mapy - 64;
-        if (mapy < 0) {
-            mapy = 0;
-        }
-        if (mapy > 1023 - 128) {
-            mapy = 1023 - 128;
-        }
-
-        if (!client().layout.modern) {
-            app().renderer->show_map(client().world.xmap, mapy, mapx, client().layout.panels[UI_MINIMAP].x,
-                                     client().layout.panels[UI_MINIMAP].y, client().layout.map_zoom);
-        }
+        /* the map as the world is seen, filling its box */
+        struct ui_rect &m = client().layout.panels[UI_MINIMAP];
+        app().renderer->show_iso_map(client().world.xmap, mapx, mapy, m.x, m.y, m.w, m.h, client().layout.map_iso_zoom);
     }
 
     eng_display_win(init);
@@ -544,7 +520,6 @@ void xlog(char font, const char *format, ...)
 
 void init_engine(void)
 {
-    layout_classic();
     eng_init_map();
     eng_init_player();
 }

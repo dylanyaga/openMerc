@@ -892,31 +892,6 @@ int SoftwareRenderer::isvisible(void)
     return app().platform->window_visible();
 }
 
-/* the 128x128 minimap from src (1024x1024, at xo/yo) to sx/sy, each map
-   point zoom x zoom pixels */
-void SoftwareRenderer::show_map(unsigned short *src, int xo, int yo, int sx, int sy, int zoom)
-{
-    unsigned short *dst;
-    int x, y, d, s, z;
-
-    dst = render_get_ptr(sur2);
-    if (!dst) {
-        return;
-    }
-
-    for (y = 0; y < 128 * zoom; y++) {
-        d = (y + sy) * MAXX + sx;
-        s = (y / zoom + yo) * 1024 + xo;
-        for (x = 0; x < 128; x++) {
-            for (z = 0; z < zoom; z++) {
-                dst[d++] = src[s];
-            }
-            s++;
-        }
-    }
-    render_release_ptr(sur2);
-}
-
 /* The world's view turns the map 45 degrees and squashes it 2:1: a tile east
    (x + 1) is one tile width right and half a height down, a tile north (y + 1)
    right and up. Each pixel of the box asks which tile lies there, so the box

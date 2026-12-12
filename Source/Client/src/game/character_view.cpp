@@ -26,24 +26,18 @@
 #define WX(n) PX(UI_WORN, client().layout.cg.worn_x[(n) % 2])
 #define WY(n) PY(UI_WORN, client().layout.cg.worn_y0 + ((n) / 2) * 35)
 
-/* bar i (0 hitpoints, 1 endurance, 2 mana) of n pixels in the classic
-   scale (62 = 100%, at most 124): the classic blue (the maximum) and green
-   or red (the current value) bars, or the modern ones: dark grey and red,
-   orange, purple, client().layout.cg.bar_full wide at 100% */
+/* bar i (0 hitpoints, 1 endurance, 2 mana) of n pixels in the original's
+   scale (62 = 100%, at most 124): dark grey for the maximum (the original's
+   blue) and red, orange or purple for the current value,
+   client().layout.cg.bar_full wide at 100% */
 static void vital_bar(int i, int n, unsigned short col)
 {
-    static const unsigned short modern_col[3] = {(23 << 11) | (4 << 5) | 3, (23 << 11) | (26 << 5) | 0,
-                                                 (14 << 11) | (6 << 5) | 21}; /* muted red, orange, purple */
+    static const unsigned short bar_col[3] = {(23 << 11) | (4 << 5) | 3, (23 << 11) | (26 << 5) | 0,
+                                              (14 << 11) | (6 << 5) | 21}; /* muted red, orange, purple */
 
-    if (!client().layout.modern) {
-        app().renderer->showbar(PX(UI_CHAR, client().layout.cg.bar_x),
-                                PY(UI_CHAR, client().layout.cg.bar_y + i * client().layout.cg.bar_dy), n,
-                                client().layout.cg.bar_h, col);
-        return;
-    }
     /* solid (render_showbar blends with what is below), never wider than
        the panel (a value above its maximum doubles the bar at most) */
-    col = col == (unsigned short)BLUE ? (unsigned short)((6 << 11) | (12 << 5) | 6) : modern_col[i];
+    col = col == (unsigned short)BLUE ? (unsigned short)((6 << 11) | (12 << 5) | 6) : bar_col[i];
     app().renderer->fillrect(
             PX(UI_CHAR, client().layout.cg.bar_x),
             PY(UI_CHAR, client().layout.cg.bar_y + i * client().layout.cg.bar_dy),
@@ -59,18 +53,6 @@ static void draw_character(void)
                                   WN_LHAND, WN_RRING, WN_LRING, WN_LEGS, WN_FEET, 0,       0,
                                   0,        0,        0,        0,       0,       0};
     int plr_sprite = client().world.map[(TILEX / 2) + (TILEY / 2) * MAPX].obj2;
-    // spells (the modern layout has a panel of its own: panels.cpp)
-    for (n = 0; n < MAXSPELL && !client().layout.modern; n++) {
-        if (client().world.pl.spell[n]) {
-            app().renderer->copyspritex(client().world.pl.spell[n], PX(UI_CHAR, 2 + (n % 5) * 24),
-                                        PY(UI_CHAR, 4 + (n / 5) * 24), 15 - min(15, client().world.pl.active[n]));
-        }
-    }
-
-    if (!client().layout.modern) { /* the purse shows it in the modern layout */
-        app().renderer->xputtext(PX(UI_CHAR, 3), PY(UI_CHAR, 190), 1, "Money  %8dG %2dS", client().world.pl.gold / 100,
-                                 client().world.pl.gold % 100);
-    }
     if (!client().world.show_look) {
         for (n = 0; n < 12; n++) {
             if (client().world.pl.worn[wntab[n]]) {

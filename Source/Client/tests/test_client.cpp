@@ -177,7 +177,6 @@ TEST_CASE("merc.dat: defaults when there is none")
     CHECK(client().settings.do_alpha == 2);
     CHECK(client().settings.do_shadow == 1);
     CHECK(client().settings.dosound == 1);
-    CHECK(client().settings.ui_classic == 0);
 }
 
 TEST_CASE("merc.dat: the Borland layout, and a save/load round trip")
@@ -196,12 +195,10 @@ TEST_CASE("merc.dat: the Borland layout, and a save/load round trip")
     client().settings.hist_len[3] = 4;
     client().settings.domusic = 1;
     client().settings.do_shadow = 0;
-    client().settings.ui_classic = 1;
     client().settings.save();
 
     std::string f = slurp("merc.dat");
-    REQUIRE(f.size() == 85113);
-    CHECK(get_u32(f.data() + 85109) == 1);               /* ui_classic, added at the end */
+    REQUIRE(f.size() == 85109);
     CHECK(memcmp(f.data() + 84568, "Jokester", 8) == 0); /* pdata.cname */
     CHECK(get_u32(f.data() + 85045) == 2515);            /* okey.usnr */
     CHECK(get_u32(f.data() + 85049) == 0x11223344);      /* okey.pass1 */
@@ -212,7 +209,6 @@ TEST_CASE("merc.dat: the Borland layout, and a save/load round trip")
     memset(client().settings.history, 0, sizeof(client().settings.history));
     client().settings.domusic = 0;
     client().settings.do_shadow = 1;
-    client().settings.ui_classic = 0;
     client().settings.load();
     CHECK(client().settings.okey.usnr == 2515);
     CHECK(client().settings.okey.pass2 == 0x55667788u);
@@ -221,25 +217,6 @@ TEST_CASE("merc.dat: the Borland layout, and a save/load round trip")
     CHECK(std::string(client().settings.history[3]) == "/who");
     CHECK(client().settings.domusic == 1);
     CHECK(client().settings.do_shadow == 0);
-    CHECK(client().settings.ui_classic == 1);
-}
-
-TEST_CASE("merc.dat: a file from before the layout choice gets the modern layout")
-{
-    InTempDir t;
-
-    client().settings.load();
-    client().settings.okey.usnr = 78;
-    client().settings.do_shadow = 0;
-    client().settings.ui_classic = 1;
-    client().settings.save();
-    fs::resize_file("merc.dat", 85109); /* before ui_classic */
-    client().settings.okey.usnr = 0;
-    client().settings.do_shadow = 1;
-    client().settings.load();
-    CHECK(client().settings.okey.usnr == 78);
-    CHECK(client().settings.do_shadow == 0);
-    CHECK(client().settings.ui_classic == 0);
 }
 
 TEST_CASE("merc.dat: an older file without the last two options keeps the rest")

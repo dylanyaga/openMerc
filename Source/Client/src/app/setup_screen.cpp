@@ -358,7 +358,6 @@ static void draw(void)
     text(OPT_X, OPT_Y - 16, FONT_TITLE, "Options");
     draw_option(OPT_X, OPT_Y, 0, app().setup.opsound, "Sound Effects");
     draw_option(OPT_X, OPT_Y + ROW, 0, app().setup.opshadow, "Shadows");
-    draw_option(OPT_X, OPT_Y + 2 * ROW, 0, app().setup.opclassic, "Classic 800x600");
 
     app().platform->mutex_lock(app().setup.lock);
     strcpy(st, app().setup.status);
@@ -385,7 +384,6 @@ static void apply_options(void)
 {
     client().settings.dosound = app().setup.opsound;
     client().settings.do_shadow = app().setup.opshadow;
-    client().settings.ui_classic = app().setup.opclassic;
 }
 
 static void do_quit(void)
@@ -542,8 +540,6 @@ void setup_mouse(int x, int y, int state)
         app().setup.opsound = 1 - app().setup.opsound;
     } else if (y >= OPT_Y - 2 + ROW && y < OPT_Y - 2 + 2 * ROW && x >= OPT_X && x < OPT_X + 150) {
         app().setup.opshadow = 1 - app().setup.opshadow;
-    } else if (y >= OPT_Y - 2 + 2 * ROW && y < OPT_Y - 2 + 3 * ROW && x >= OPT_X && x < OPT_X + 150) {
-        app().setup.opclassic = 1 - app().setup.opclassic;
     }
 }
 
@@ -801,7 +797,6 @@ void setup_screen_run(void)
 
     app().setup.opsound = client().settings.dosound;
     app().setup.opshadow = client().settings.do_shadow;
-    app().setup.opclassic = client().settings.ui_classic;
     translate_okey2race(&client().login.race, &client().login.sex);
     app().setup.focus = F_NAME;
     app().setup.close_requested = 0;

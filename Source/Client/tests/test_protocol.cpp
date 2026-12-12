@@ -1027,7 +1027,7 @@ TEST_CASE("protocol: every server message maps its fields to the same state (dig
                 break;
             case merc_Envelope_look_at_tag: {
                 merc_LookAt &l = e.body.look_at;
-                l.worn_count = (pb_size_t)(next() % 20);
+                l.worn_count = (pb_size_t)(next() % 15);
                 for (unsigned k = 0; k < l.worn_count; k++) {
                     l.worn[k] = number();
                 }
@@ -1092,5 +1092,5 @@ TEST_CASE("protocol: every server message maps its fields to the same state (dig
     client().world.map = nullptr;
     char hex[32];
     snprintf(hex, sizeof(hex), "%016llx", (unsigned long long)d.h);
-    CHECK(std::string(hex) == "d8c12e243343aa8b");
+    CHECK(std::string(hex) == "9ed79fe0c1918cfc");
 }

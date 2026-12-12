@@ -129,14 +129,14 @@ int Connection::login_message(const merc_Envelope &message)
         client().net.save_unique();
     }
 
-    if (result.status == merc_LoginResult_Status_STATUS_NEW_CHARACTER ||
-        result.status == merc_LoginResult_Status_STATUS_OK) {
+    if (sent_value(result.status) == merc_LoginResult_Status_STATUS_NEW_CHARACTER ||
+        sent_value(result.status) == merc_LoginResult_Status_STATUS_OK) {
         /* where the server is in its 20-tick cycle (the column of engine.cpp's speedtab); the first tick
            frame moves it on by one before it is used */
         client().world.ctick = result.tick_cycle > 19 ? 19 : (int)(result.tick_cycle + 19) % 20;
     }
 
-    switch (result.status) {
+    switch (sent_value(result.status)) {
     case merc_LoginResult_Status_STATUS_NEW_CHARACTER: // answer newplayer at once
         setup_status("STATUS: Login as New Player OK");
         client().settings.okey.usnr = result.cn;

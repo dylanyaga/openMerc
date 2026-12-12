@@ -181,7 +181,7 @@ static int sv_message(unsigned char *buf)
         return -1;
     }
     if (message.which_body == merc_Envelope_login_result_tag &&
-        message.body.login_result.status == merc_LoginResult_Status_STATUS_REFUSED) {
+        sent_value(message.body.login_result.status) == merc_LoginResult_Status_STATUS_REFUSED) {
         exit_for((int)message.body.login_result.exit_reason);
     } else if (message.which_body == merc_Envelope_tiles_tag) {
         const merc_Tiles &ts = message.body.tiles;
@@ -259,7 +259,7 @@ static int sv_message(unsigned char *buf)
             if (v.value_count != 6) {
                 continue;
             }
-            switch (st.kind) {
+            switch (sent_value(st.kind)) {
             case merc_Stats_Kind_ATTRIBUTE:
                 if (n < 5) {
                     for (int m = 0; m < 6; m++) {
@@ -299,13 +299,13 @@ static int sv_message(unsigned char *buf)
             const merc_Slot &v = sl.slot[k];
             unsigned n = v.index;
 
-            if (sl.kind == merc_Slots_Kind_BACKPACK && n < (unsigned)MAXINV) {
+            if (sent_value(sl.kind) == merc_Slots_Kind_BACKPACK && n < (unsigned)MAXINV) {
                 client().world.pl.item[n] = (short)v.sprite;
                 client().world.pl.item_p[n] = (short)v.extra;
-            } else if (sl.kind == merc_Slots_Kind_WORN && n < (unsigned)MAXWORN) {
+            } else if (sent_value(sl.kind) == merc_Slots_Kind_WORN && n < (unsigned)MAXWORN) {
                 client().world.pl.worn[n] = (short)v.sprite;
                 client().world.pl.worn_p[n] = (short)v.extra;
-            } else if (sl.kind == merc_Slots_Kind_SPELL && n < (unsigned)MAXSPELL) {
+            } else if (sent_value(sl.kind) == merc_Slots_Kind_SPELL && n < (unsigned)MAXSPELL) {
                 client().world.pl.spell[n] = (short)v.sprite;
                 client().world.pl.active[n] = (short)v.extra;
             } else {

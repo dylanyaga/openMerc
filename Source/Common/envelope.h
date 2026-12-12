@@ -19,6 +19,7 @@
 #ifndef MERC_COMMON_ENVELOPE_H
 #define MERC_COMMON_ENVELOPE_H
 
+#include <string.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -40,5 +41,16 @@ bool envelope_decode(const uint8_t *payload, size_t len, merc_Envelope &message)
 // (header included). 0 = more bytes are needed to know; -1 = a length that
 // can never be valid (longer than ENVELOPE_MAX).
 int envelope_frame_size(const uint8_t *data, size_t have);
+
+/* a field of an enum type as the number that arrived: nanopb stores whatever
+   was sent, and reading a value the enum does not name through its type is
+   undefined (the sanitizers report it) */
+template <class E> inline int sent_value(const E &field)
+{
+    int v;
+
+    memcpy(&v, &field, sizeof(v));
+    return v;
+}
 
 #endif

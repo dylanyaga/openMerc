@@ -28,7 +28,6 @@
 
 #include "net/server_packets.h"
 
-void sv_newplayer(unsigned char *buf);
 unsigned int xcrypt(unsigned int val);
 
 int Connection::recv_exact(unsigned char *buf, int len)
@@ -293,17 +292,6 @@ unsigned int xcrypt(unsigned int val)
     res ^= 0x5a7ce52e;
 
     return res;
-}
-
-void sv_newplayer(unsigned char *buf)
-{
-    DEBUG("SV NEWPLAYER");
-
-    client().settings.okey.usnr = get_u32(buf + 1);
-    client().settings.okey.pass1 = get_u32(buf + 5);
-    client().settings.okey.pass2 = get_u32(buf + 9);
-
-    client().settings.save();
 }
 
 void Connection::send(unsigned char *buf)

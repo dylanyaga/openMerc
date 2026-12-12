@@ -19,6 +19,7 @@
 #include "platform/platform.h"
 #include "platform/socket.h"
 #include "platform/sound.h"
+#include "net/server_packets.h"
 #include "platform/system.h"
 #include "app/app.h"
 #include "app/client_root.h"
@@ -502,4 +503,161 @@ TEST_CASE("protocol: every server packet code maps its bytes to the same state (
     char hex[32];
     snprintf(hex, sizeof(hex), "%016llx", (unsigned long long)d.h);
     CHECK(std::string(hex) == "bd63fbebd02f4492");
+}
+
+TEST_CASE("protocol: xcrypt answers the challenge with these values")
+{
+    /* the challenge's answer: the server computes the same from its table;
+       every byte of the value picks a table entry */
+    Digest d;
+    uint32_t v = 0x9e3779b9;
+    for (int i = 0; i < 64; i++) {
+        v = v * 1664525u + 1013904223u;
+        d.value(xcrypt(v));
+    }
+    char hex[32];
+    snprintf(hex, sizeof(hex), "%016llx", (unsigned long long)d.h);
+    CHECK(std::string(hex) == "330a0330fecae961");
+}
+
+TEST_CASE("protocol: SV_EXIT names reasons 1..12 and calls any other unknown")
+{
+    for (unsigned reason = 0; reason < 16; reason++) {
+        Packet p(SV_EXIT);
+        put_u32(p.b + 1, reason);
+        recorded.clear();
+        CHECK(sv_cmd(p.b) == 16);
+        const std::string want = reason >= 1 && reason <= 12 ? std::string("xlog 1 EXIT: ") + logout_reason[reason]
+                                                             : std::string("xlog 1 EXIT: Reason unknown.");
+        CHECK(recorded == "xlog 1  \n" + want + "\n");
+    }
+}
+
+TEST_CASE("protocol: a slot, tile or skill number at the end of its array is refused")
+{
+    /* the numbers one past the last element wrote just outside the arrays */
+    static struct cmap tiles[TILEX * TILEY + 1];
+    memset(tiles, 0, sizeof(tiles));
+    client().world.map = tiles;
+    const struct cmap canary = tiles[TILEX * TILEY];
+    /* SV_SETMAP with an explicit tile number */
+    Packet map(SV_SETMAP);
+    map.b[1] = 1;
+    put_u16(map.b + 2, TILEX * TILEY);
+    put_u16(map.b + 4, 4321);
+    CHECK(sv_cmd(map.b) == -1);
+    CHECK(memcmp(&canary, &tiles[TILEX * TILEY], sizeof(canary)) == 0);
+    put_u16(map.b + 2, TILEX * TILEY - 1);
+    CHECK(sv_cmd(map.b) == 6);
+    CHECK(tiles[TILEX * TILEY - 1].ba_sprite == 4321);
+    /* SV_SETMAP3 (the light of 2 tiles per byte) */
+    Packet light(SV_SETMAP3);
+    put_u16(light.b + 1, TILEX * TILEY);
+    CHECK(sv_cmd(light.b) == -1);
+    /* the pairs start at tile n+2: 1154 is written (with 1153), 1156 is past the map */
+    put_u16(light.b + 1, TILEX * TILEY - 4);
+    memset(light.b + 3, 0x77, 20);
+    sv_cmd(light.b);
+    CHECK(tiles[TILEX * TILEY - 3].light == 7);
+    CHECK(tiles[TILEX * TILEY - 2].light == 7);
+    CHECK(tiles[TILEX * TILEY - 1].light == 0);
+    CHECK(memcmp(&canary, &tiles[TILEX * TILEY], sizeof(canary)) == 0);
+    client().world.map = nullptr;
+
+    /* SV_SETCHAR_SKILL: 0..MAXSKILL-1 */
+    memset(&client().world.pl, 0x5a, sizeof(client().world.pl));
+    static unsigned char before[sizeof(client().world.pl)];
+    memcpy(before, &client().world.pl, sizeof(before));
+    Packet skill(SV_SETCHAR_SKILL);
+    skill.b[1] = MAXSKILL;
+    memset(skill.b + 2, 1, 6);
+    CHECK(sv_cmd(skill.b) == 8);
+    CHECK(memcmp(before, &client().world.pl, sizeof(before)) == 0);
+    skill.b[1] = MAXSKILL - 1;
+    sv_cmd(skill.b);
+    CHECK(client().world.pl.skill[MAXSKILL - 1][0] == 1);
+}
+
+TEST_CASE("protocol: the name's three pieces are 15, 15 and 10 bytes; the third also sets the race")
+{
+    TempDir t; /* the third piece saves merc.dat */
+    memset(client().world.pl.name, 'Z', sizeof(client().world.pl.name));
+    Packet a(SV_SETCHAR_NAME1), b(SV_SETCHAR_NAME2), c(SV_SETCHAR_NAME3);
+    memset(a.b + 1, 'a', 16);
+    memset(b.b + 1, 'b', 16);
+    memset(c.b + 1, 'c', 10);
+    c.b[10] = 0; /* the server ends the name */
+    put_u32(c.b + 11, 0x04030201);
+    c.b[11] = 1, c.b[12] = 2, c.b[13] = 3, c.b[14] = 4;
+    CHECK(sv_cmd(a.b) == 16);
+    CHECK(client().world.pl.name[14] == 'a');
+    CHECK(client().world.pl.name[15] == 'Z');
+    CHECK(sv_cmd(b.b) == 16);
+    CHECK(client().world.pl.name[15] == 'b');
+    CHECK(client().world.pl.name[29] == 'b');
+    CHECK(client().world.pl.name[30] == 'Z');
+    CHECK(sv_cmd(c.b) == 16);
+    CHECK(client().world.pl.name[30] == 'c');
+    CHECK(client().world.pl.name[38] == 'c');
+    CHECK(client().world.pl.name[39] == 0);
+    CHECK(client().settings.okey.race == 0x04030201);
+}
+
+TEST_CASE("protocol: SV_LOOK6 opens the shop only with its last window of items")
+{
+    client().net = Connection{};
+    memset(&client().world.shop, 0, sizeof(client().world.shop));
+    client().world.show_shop = 0;
+    Packet first(SV_LOOK6);
+    first.b[1] = 0;
+    CHECK(sv_cmd(first.b) == 16);
+    CHECK(client().world.show_shop == 0);
+    for (int s : {60, 61}) {
+        Packet last(SV_LOOK6);
+        last.b[1] = (unsigned char)s;
+        put_u16(last.b + 2, 77);
+        put_u32(last.b + 4, 99);
+        CHECK(sv_cmd(last.b) == 16);
+        CHECK(client().world.show_shop == 1);
+        CHECK(client().world.shop.item[s] == 77);
+        CHECK(client().world.shop.price[s] == 99);
+        client().world.show_shop = 0;
+    }
+}
+
+TEST_CASE("protocol: a long chat line that never ends is logged whole, then the next line starts clean")
+{
+    client().net = Connection{};
+    recorded.clear();
+    for (int n = 0; n < 34; n++) {
+        Packet p(SV_LOG0);
+        memset(p.b + 1, 'a', 15);
+        sv_cmd(p.b);
+    }
+    CHECK(recorded == "xlog 0 sv_log(): client().net.log_cnt too big!\nxlog 1 " + std::string(510, 'a') + "\n");
+    recorded.clear();
+    Packet line(SV_LOG1);
+    memcpy(line.b + 1, "hi\n", 3);
+    sv_cmd(line.b);
+    CHECK(recorded == "tlog 1 hi\n");
+}
+
+TEST_CASE("protocol: SV_IGNORE counts what it skips and reports every 18th")
+{
+    client().net = Connection{};
+    recorded.clear();
+    for (int n = 0; n < 18; n++) {
+        Packet p(SV_IGNORE);
+        put_u32(p.b + 1, 1000000);
+        CHECK(sv_cmd(p.b) == 1000000);
+    }
+    CHECK(client().net.ignore_got == 18000000);
+    CHECK(client().net.ignore_cnt == 0);
+    /* 18000000 bytes in one second (a clock tick in between makes it two, the same text only
+       when the test is slower than that: both are accepted as "tps=17578.12K/s") */
+    CHECK(recorded == "xlog 3 ignore=1000000, client().net.ignore_got=18000000, tps=17578.12K/s\n");
+    Packet p(SV_IGNORE);
+    put_u32(p.b + 1, 5);
+    sv_cmd(p.b);
+    CHECK(client().net.ignore_cnt == 1);
 }

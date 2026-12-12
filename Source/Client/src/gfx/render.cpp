@@ -25,48 +25,6 @@
  * drawing code is unchanged.
  */
 
-/* blocks carry their size in front, for the usedmem accounting the sprite
-   cache uses (was HeapSize() on a Win32 heap) */
-#define XHDR 16
-
-void *SoftwareRenderer::xmalloc(int size)
-{
-    char *ptr;
-
-    blockcnt++;
-    blocktot++;
-
-    ptr = (char *)malloc(size + XHDR);
-    if (!ptr) {
-        xlog(0, "out of memory (%d bytes)", size);
-        abort(); /* the Win32 heap raised an exception here */
-    }
-    *(int *)ptr = size;
-    usedmem += size + 16;
-
-    return ptr + XHDR;
-}
-
-void SoftwareRenderer::xfree(void *ptr)
-{
-    char *p = (char *)ptr - XHDR;
-
-    blockcnt--;
-    usedmem -= *(int *)p + 16;
-
-    free(p);
-}
-
-void *SoftwareRenderer::xcalloc(int size1, int size2)
-{
-    char *ptr;
-
-    ptr = (char *)xmalloc(size1 * size2);
-    memset(ptr, 0, size1 * size2);
-
-    return ptr;
-}
-
 #define TILE 32
 
 #define CACHE_W 1024 /* largest sprite cache the original tried (vtab[0]) */
@@ -679,10 +637,10 @@ void *SoftwareRenderer::load_file(char *file)
     lseek(handle, 0L, SEEK_SET);
     if (size > load_buf_size) {
         if (load_buf) {
-            xfree(load_buf);
+            memory.xfree(load_buf);
         }
         load_buf_size = max(2 * 1024 * 2024, size);
-        load_buf = xmalloc(load_buf_size);
+        load_buf = memory.xmalloc(load_buf_size);
     }
     ptr = (unsigned char *)load_buf;
     if (!ptr) {
@@ -754,7 +712,7 @@ void *SoftwareRenderer::render_load_bitmap(char *name, int *xs, int *ys, SURFACE
     *xs = w;
     *ys = h;
     stride = ((w * bpp + 31) / 32) * 4;
-    target = (unsigned short *)xmalloc(w * h * 2);
+    target = (unsigned short *)memory.xmalloc(w * h * 2);
 
     for (y = 0; y < h; y++) {
         row = bits + (size_t)(topdown ? y : h - 1 - y) * stride;
@@ -816,7 +774,7 @@ void SoftwareRenderer::free_2nd_cache(void)
 
     t = app().platform->ticks_ms();
 
-    while (usedmem + 256 * 1024 > maxmem) {
+    while (memory.usedmem + 256 * 1024 > memory.maxmem) {
         for (n = 0; n < MAXSPRITE; n++) {
             if (!sprtab[n].image) {
                 continue;
@@ -850,10 +808,10 @@ void SoftwareRenderer::free_2nd_cache(void)
                         cachetab[tmp].visible = 0;
                     }
                 }
-                xfree(sprtab[n].cache);
-                blockgc++;
-                xfree(sprtab[n].image);
-                blockgc++;
+                memory.xfree(sprtab[n].cache);
+                memory.blockgc++;
+                memory.xfree(sprtab[n].image);
+                memory.blockgc++;
 
                 if (sprtab[n].alpha) {
                     free(sprtab[n].alpha);
@@ -940,7 +898,7 @@ void SoftwareRenderer::render_load_sprite(int nr)
                           folder app().data_dir longer than ~66 characters */
     FILE *fp;
 
-    if (usedmem > maxmem) {
+    if (memory.usedmem > memory.maxmem) {
         free_2nd_cache();
     }
 
@@ -955,7 +913,7 @@ void SoftwareRenderer::render_load_sprite(int nr)
     }
     if (!optr) // try to load from pnglib
     {
-        fp = load_pnglib(nr);
+        fp = files.pnglib(nr);
         if (fp) {
             optr = render_load_png(fp, &xs, &ys, &alpha, &alphacnt);
         }
@@ -967,7 +925,7 @@ void SoftwareRenderer::render_load_sprite(int nr)
     }
     if (!optr) // try to load from bmplib
     {
-        optr = (unsigned short *)conv_load(nr, &xs, &ys);
+        optr = (unsigned short *)files.gx00(nr, &xs, &ys);
     }
     if (!optr) // not found!
     {
@@ -982,7 +940,7 @@ void SoftwareRenderer::render_load_sprite(int nr)
     sprtab[nr].ys = (unsigned char)(ys / TILE);
     sprtab[nr].avgcol = avgcolor(optr, xs, ys);
 
-    sprtab[nr].cache = (unsigned short *)xcalloc(MAXEFFECT * sizeof(short), sprtab[nr].xs * sprtab[nr].ys);
+    sprtab[nr].cache = (unsigned short *)memory.xcalloc(MAXEFFECT * sizeof(short), sprtab[nr].xs * sprtab[nr].ys);
 }
 
 void SoftwareRenderer::invalidate_cache(void)
@@ -1002,27 +960,26 @@ void SoftwareRenderer::init_sprites(void)
 {
     /* the sprite files first (sprite_files.cpp; were conv_init/init_pnglib
        called before render_init_sprites) */
-    conv_init();
-    init_pnglib();
+    files.open_files();
 
     {
         // Windows caps this at 2 GB for 32-bit programs, which the original
-        // relied on: maxmem is an int. On 64-bit the full RAM size is reported
-        // and wrapped to a negative maxmem, so free_2nd_cache() never finished.
+        // relied on: memory.maxmem is an int. On 64-bit the full RAM size is reported
+        // and wrapped to a negative memory.maxmem, so free_2nd_cache() never finished.
         unsigned long long total = app().platform->total_ram();
 
         if (total > 0x7FFFFFFF) {
             total = 0x7FFFFFFF;
         }
-        maxmem = max(8192 * 1024, (int)(total - 8192 * 1024));
+        memory.maxmem = max(8192 * 1024, (int)(total - 8192 * 1024));
     }
     maxvid = MAXCACHE;
 
     if (!sprtab) {
-        sprtab = (struct SpriteEntry *)xcalloc(MAXSPRITE, sizeof(struct SpriteEntry));
+        sprtab = (struct SpriteEntry *)memory.xcalloc(MAXSPRITE, sizeof(struct SpriteEntry));
     }
     if (!cachetab) {
-        cachetab = (struct CacheEntry *)xcalloc(MAXCACHE, sizeof(struct CacheEntry));
+        cachetab = (struct CacheEntry *)memory.xcalloc(MAXCACHE, sizeof(struct CacheEntry));
     }
 
     render_set_background(RED + BLUE);
@@ -1963,7 +1920,7 @@ unsigned short *SoftwareRenderer::render_load_png(FILE *fp, int *xs, int *ys, un
         return 0;
     }
 
-    bmp = (unsigned short *)xmalloc(x * y * 2);
+    bmp = (unsigned short *)memory.xmalloc(x * y * 2);
 
     for (n = 0; n < y; n++) {
         for (m = 0; m < x; m++) {
@@ -2057,10 +2014,10 @@ void SoftwareRenderer::invalidate_alpha(void)
                 cachetab[tmp].visible = 0;
             }
         }
-        xfree(sprtab[n].cache);
-        blockgc++;
-        xfree(sprtab[n].image);
-        blockgc++;
+        memory.xfree(sprtab[n].cache);
+        memory.blockgc++;
+        memory.xfree(sprtab[n].image);
+        memory.blockgc++;
 
         if (sprtab[n].alpha) {
             free(sprtab[n].alpha);
@@ -2504,8 +2461,8 @@ void SoftwareRenderer::log_stats(void)
     xlog(2, "MAXCACHE=%d", MAXCACHE);
     xlog(2, "Hit=%d, Miss=%d, Invis=%d", render_cache_hit, render_cache_miss, invisible);
     xlog(2, "Ratio=%.2f%%", 100.0 / (render_cache_hit + render_cache_miss) * render_cache_hit);
-    xlog(2, "MaxMem=%dK, UsedMem=%dK", maxmem >> 10, usedmem >> 10);
-    xlog(2, "MemBlocks=%d (T=%d,GC=%d)", blockcnt, blocktot, blockgc);
+    xlog(2, "MaxMem=%dK, UsedMem=%dK", memory.maxmem >> 10, memory.usedmem >> 10);
+    xlog(2, "MemBlocks=%d (T=%d,GC=%d)", memory.blockcnt, memory.blocktot, memory.blockgc);
     xlog(2, "MaxVid=%dK, UsedVid=%dK", (maxvid * 32 * 32 * 2) >> 10, (usedvid * 32 * 32 * 2) >> 10);
     xlog(2, "cachex=%d, cachey=%d, MAXXOVER=%d", cachex, cachey, MAXXOVER);
     xlog(2, "usedvidmemflag=%d", usedvidmem);

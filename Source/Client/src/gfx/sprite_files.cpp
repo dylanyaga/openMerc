@@ -8,12 +8,63 @@
 #include <stdlib.h>
 #include <fcntl.h>
 #pragma hdrstop
-#include "gfx/software_renderer.h"
+#include "gfx/sprite_files.h"
+#include "gfx/render.h"
 #include "core/common.h"
 #include "core/client.h"
 #include "app/client_root.h"
 
-void SoftwareRenderer::conv_init(void)
+/* blocks carry their size in front, for the usedmem accounting the sprite
+   cache uses (was HeapSize() on a Win32 heap) */
+#define XHDR 16
+
+void *SpriteMemory::xmalloc(int size)
+{
+    char *ptr;
+
+    blockcnt++;
+    blocktot++;
+
+    ptr = (char *)malloc(size + XHDR);
+    if (!ptr) {
+        xlog(0, "out of memory (%d bytes)", size);
+        abort(); /* the Win32 heap raised an exception here */
+    }
+    *(int *)ptr = size;
+    usedmem += size + 16;
+
+    return ptr + XHDR;
+}
+
+void SpriteMemory::xfree(void *ptr)
+{
+    char *p = (char *)ptr - XHDR;
+
+    blockcnt--;
+    usedmem -= *(int *)p + 16;
+
+    free(p);
+}
+
+void *SpriteMemory::xcalloc(int size1, int size2)
+{
+    char *ptr;
+
+    ptr = (char *)xmalloc(size1 * size2);
+    memset(ptr, 0, size1 * size2);
+
+    return ptr;
+}
+
+/* ---- SpriteFiles ---- */
+
+void SpriteFiles::open_files(void)
+{
+    open_gx00();
+    open_pnglib();
+}
+
+void SpriteFiles::open_gx00(void)
 {
     int hidx, len;
     char file[sizeof(app().data_dir) + 16];
@@ -22,28 +73,28 @@ void SoftwareRenderer::conv_init(void)
 
     hidx = open(file, O_RDONLY | O_BINARY);
     if (hidx == -1) {
-        deinit();
+        app().renderer->deinit();
         client().settings.save();
         app().platform->message("Error", "Graphics file gx00.idx not found!", 1);
         app().system->exit(1);
     }
 
     len = filelength(hidx);
-    gfx = (struct GfxEntry *)xmalloc(len);
+    gfx = (struct GfxEntry *)memory.xmalloc(len);
     if (!gfx) {
-        deinit();
+        app().renderer->deinit();
         client().settings.save();
         app().platform->message("Error", "Error allocating menory!", 1);
         app().system->exit(1);
     }
     if ((size_t)len < sizeof(struct GfxEntry) * 40000) { /* as C compared: a failed filelength (-1) is not small */
-        deinit();
+        app().renderer->deinit();
         client().settings.save();
         app().platform->message("Error", "Graphics file gx00.idx corrupt!", 1);
         app().system->exit(1);
     }
     if (!read_all(hidx, gfx, len)) {
-        deinit();
+        app().renderer->deinit();
         client().settings.save();
         app().platform->message("Error", "Graphics file gx00.idx could not be read!", 1);
         app().system->exit(1);
@@ -55,14 +106,14 @@ void SoftwareRenderer::conv_init(void)
     hdat = open(file, O_RDONLY | O_BINARY);
     if (hdat == -1) /* was hidx: a missing gx00.dat went unnoticed */
     {
-        deinit();
+        app().renderer->deinit();
         client().settings.save();
         app().platform->message("Error", "Graphics file gx00.dat not found!", 1);
         app().system->exit(1);
     }
 }
 
-void *SoftwareRenderer::conv_load(int nr, int *xs, int *ys)
+void *SpriteFiles::gx00(int nr, int *xs, int *ys)
 {
     int len;
     unsigned short *ptr;
@@ -72,16 +123,16 @@ void *SoftwareRenderer::conv_load(int nr, int *xs, int *ys)
     }
 
     if (gfx[nr].xs < 0 || gfx[nr].xs > 1000 || gfx[nr].ys < 0 || gfx[nr].ys > 1000) {
-        deinit();
+        app().renderer->deinit();
         client().settings.save();
         app().platform->message("Error", "Graphics file gx00.idx is corrupt!", 1);
         app().system->exit(1);
     }
 
     len = gfx[nr].xs * gfx[nr].ys * 2;
-    ptr = (unsigned short *)xmalloc(len);
+    ptr = (unsigned short *)memory.xmalloc(len);
     if (!ptr) {
-        deinit();
+        app().renderer->deinit();
         client().settings.save();
         app().platform->message("Error", "Error allocating memory!", 1);
         app().system->exit(1);
@@ -89,7 +140,7 @@ void *SoftwareRenderer::conv_load(int nr, int *xs, int *ys)
 
     lseek(hdat, gfx[nr].off, SEEK_SET);
     if (!read_all(hdat, ptr, len)) {
-        deinit();
+        app().renderer->deinit();
         client().settings.save();
         app().platform->message("Error", "Graphics file gx00.dat is corrupt!", 1);
         app().system->exit(1);
@@ -103,7 +154,7 @@ void *SoftwareRenderer::conv_load(int nr, int *xs, int *ys)
     return ptr;
 }
 
-int SoftwareRenderer::init_pnglib(void)
+void SpriteFiles::open_pnglib(void)
 {
     int hidx, n;
     char file[sizeof(app().data_dir) + 16];
@@ -113,7 +164,7 @@ int SoftwareRenderer::init_pnglib(void)
     sprintf(file, "%spnglib.idx", app().data_dir);
     hidx = open(file, O_RDONLY | O_BINARY);
     if (hidx == -1) {
-        deinit();
+        app().renderer->deinit();
         client().settings.save();
         app().platform->message("Error", "Graphics file pnglib.idx not found!", 1);
         app().system->exit(1);
@@ -125,7 +176,7 @@ int SoftwareRenderer::init_pnglib(void)
         }
     }
     /*if (n<MAXSPRITE) {
-	   deinit();
+	   app().renderer->deinit();
 	   client().settings.save();
 	   app().platform->message("Error", "Graphics file pnglib.idx corrupt!", 1);
 	   app().system->exit(1);
@@ -133,16 +184,14 @@ int SoftwareRenderer::init_pnglib(void)
     sprintf(file, "%spnglib.dat", app().data_dir);
     fpng = fopen(file, "rb");
     if (fpng == NULL) {
-        deinit();
+        app().renderer->deinit();
         client().settings.save();
         app().platform->message("Error", "Graphics file pnglib.dat not found!", 1);
         app().system->exit(1);
     }
-
-    return 1;
 }
 
-FILE *SoftwareRenderer::load_pnglib(int nr)
+FILE *SpriteFiles::pnglib(int nr)
 {
     int off;
 

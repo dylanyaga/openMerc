@@ -1,16 +1,16 @@
 /*
  * SoftwareRenderer: the Renderer that draws into memory, the original
  * client's drawing code: an RGB565 back buffer the size of the canvas, the
- * 1024x2048 sprite tile cache (32x64 tiles of 32x32) and the sprite files
- * (gx00, pnglib) it loads from; flip() hands the frame to
- * app().platform->present(). render.cpp holds the drawing and the cache,
- * sprite_files.cpp the sprite files.
+ * 1024x2048 sprite tile cache (32x64 tiles of 32x32), and as parts the
+ * counted allocations and the sprite files (gx00, pnglib) it loads from
+ * (gfx/sprite_files.h); flip() hands the frame to app().platform->present().
  */
 #ifndef OPENMERC_SOFTWARE_RENDERER_H
 #define OPENMERC_SOFTWARE_RENDERER_H
 
 #include <stdio.h>
 #include "gfx/render.h"
+#include "gfx/sprite_files.h"
 
 struct memsurf {
     unsigned short *mem;
@@ -37,13 +37,6 @@ struct CacheEntry {
     unsigned int effect;
     unsigned int visible;
 };
-
-/* gx00.idx: one sprite's size and its offset in gx00.dat */
-struct GfxEntry {
-    int xs, ys;
-    int off;
-};
-static_assert(sizeof(struct GfxEntry) == 12, "struct GfxEntry must match the gx00.idx layout");
 
 class SoftwareRenderer final : public Renderer {
   public:
@@ -84,9 +77,6 @@ class SoftwareRenderer final : public Renderer {
     const unsigned short *frame(void);
 
   private:
-    void *xmalloc(int size);
-    void xfree(void *ptr);
-    void *xcalloc(int size1, int size2);
     void render_clear(void);
     unsigned short *render_get_ptr(SURFACE sur);
     int render_release_ptr(SURFACE sur);
@@ -107,16 +97,11 @@ class SoftwareRenderer final : public Renderer {
     void display_alpha(unsigned char *alpha, int alphacnt, int xf, int yf, int effect);
     void display_png(unsigned char *png, int xf, int yf, int xs, int ys);
     unsigned short *render_load_png(FILE *fp, int *xs, int *ys, unsigned char **alpha_ptr, int *alphacnt_ptr);
-    void conv_init(void);
-    void *conv_load(int nr, int *xs, int *ys);
-    int init_pnglib(void);
-    FILE *load_pnglib(int nr);
 
     /* the drawing and the cache (render.cpp) */
-    int maxmem = 16 * 1024 * 1024, maxvid = 2 * 1024 * 1024;
-    int usedmem = 0, usedvid = 0;
+    int maxvid = 2 * 1024 * 1024;
+    int usedvid = 0;
     const char *DDERR = nullptr;
-    int blockcnt = 0, blocktot = 0, blockgc = 0;
     int alphapix = 0, fullpix = 0;
     unsigned short background = 0;
     int invisible = 0;
@@ -129,7 +114,6 @@ class SoftwareRenderer final : public Renderer {
     int MAXCACHE = 0;
     int MAXXOVER = 0;
     int cachex = 0, cachey = 0;
-    unsigned int total = 0, left = 0;
     int usedvidmem = 0; /* kept for the debug output (F11 statistics) */
     unsigned char *shadowmap = nullptr;
     void *load_buf = nullptr; /* load_file's buffer */
@@ -140,12 +124,10 @@ class SoftwareRenderer final : public Renderer {
     int gamma_level = 5000;
     int savescreen_last = 0; /* when savescreen() last wrote a file */
 
-    /* the sprite files (sprite_files.cpp) */
-    struct GfxEntry *gfx = nullptr; /* gx00.idx: each sprite's size and offset in gx00.dat */
-    int gfxlen = 0;
-    int hdat = 0;         /* gx00.dat */
-    FILE *fpng = nullptr; /* pnglib.dat */
-    int *idx = nullptr;   /* pnglib.idx */
+    /* the parts (gfx/sprite_files.h): the counted allocations the cache
+       budget is kept by, and the sprite files */
+    SpriteMemory memory;
+    SpriteFiles files{memory};
 };
 
 #endif

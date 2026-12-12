@@ -64,7 +64,7 @@ SERVER_FUNCTION = re.compile(
     re.M)
 # C and C-style C++ (the client): any return type at column 0 ("static void x(...)", "char *lookup(...)",
 # "unsigned short f(...)"), a trailing // comment allowed
-C_FUNCTION = re.compile(r'^(?:\w+[ \t]+)+\**[ \t]*(\w+)\([^;{]*\)[ \t]*(?://[^\n]*)?\n\{', re.M)
+C_FUNCTION = re.compile(r'^(?:\w+[ \t]+)+\**[ \t]*(?:\w+::)?(\w+)\([^;{]*\)[ \t]*(?://[^\n]*)?\n\{', re.M)
 
 
 class Program:

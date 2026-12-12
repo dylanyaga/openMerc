@@ -19,6 +19,7 @@
 #include "core/client.h"
 #include "game/layout.h"
 #include "game/purse.h"
+#include "game/frame_loop.h"
 #include "game/log_scroll.h"
 #include "game/panel.h"
 #include "app/cmdline.h"
@@ -593,7 +594,7 @@ int game_main(char *cmdline)
 
     app().system->system_info(say_line);
 
-    engine();
+    FrameLoop().run();
 
     app().renderer->deinit();
 

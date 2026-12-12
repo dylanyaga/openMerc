@@ -64,6 +64,8 @@ void reset_block(void);
 void options(void);
 
 void engine_tick(void);
+void eng_display(int init);    /* draw the world and the panels (engine.cpp) */
+void eng_flip(unsigned int t); /* wait for time t, show the frame (engine.cpp) */
 void init_engine(void);
 
 void button_command(int nr);

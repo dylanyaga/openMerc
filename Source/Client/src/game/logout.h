@@ -1,5 +1,5 @@
 /*
- * Leaving the game (engine.cpp cmd_exit): the first exit click warns, the
+ * Leaving the game (request_exit): the first exit click warns, the
  * second asks the server, which then ends the session (SV_EXIT sets
  * do_exit); after the server's answer, or once maynotquit has counted
  * down, the next click quits.
@@ -14,6 +14,8 @@ struct Logout {
     int firstquit = 0;          /* the player was warned */
     int wantquit = 0;           /* the player asked the server (CL_CMD_EXIT) */
     int maynotquit = TICKS * 5; /* frames left before quitting is allowed without the server */
+
+    void request_exit(void); /* the exit button's click (logout.cpp) */
 };
 
 #endif

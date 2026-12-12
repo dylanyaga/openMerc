@@ -9,7 +9,12 @@
 #include "core/common.h"
 #include "core/client.h"
 
-struct looks; /* engine.cpp: a known character's name */
+struct looks { /* a known character's name (lookup() in engine.cpp) */
+    char known;
+    char name[21];
+    char proz;
+    unsigned short id;
+};
 
 struct WorldCopy {
     struct cmap *map = nullptr; /* TILEX * TILEY tiles around the player (eng_init_map) */

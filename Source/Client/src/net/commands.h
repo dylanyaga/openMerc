@@ -12,10 +12,9 @@
  **************************************************************************/
 
 /*
- * What the client tells the server: one typed sender per command. The world
- * actions (move, pick up, drop, use, turn, look, attack, give, mode, reset,
- * exit, the tick count) are framed messages; the rest are still 16-byte
- * packets (the rest zero). The senders
+ * What the client tells the server: one typed sender per command. The
+ * commands are framed messages, except the chat line and the user data (still
+ * 16-byte packets, the rest zero). The senders
  * the player triggers with a click also play the click sound; the `_quiet`
  * ones (the client's own: autowalk, refreshes, the tick count) do not.
  * client().commands.
@@ -68,9 +67,6 @@ class Commands {
     void tile_action(pb_size_t tag, int x, int y, bool click);
     void character_action(pb_size_t tag, int co, bool click);
     void look_at(pb_size_t tag, int co, bool click);
-    void at(int code, int x, int y, bool click);
-    void one(int code, int v, bool click);
-    void three(int code, int a, int b, int c, bool click);
     static void click_sound(void);
 };
 

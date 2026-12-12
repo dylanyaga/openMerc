@@ -48,6 +48,21 @@ PB_BIND(merc_Look, merc_Look, AUTO)
 PB_BIND(merc_AutoLook, merc_AutoLook, AUTO)
 
 
+PB_BIND(merc_Inv, merc_Inv, AUTO)
+
+
+PB_BIND(merc_InvLook, merc_InvLook, AUTO)
+
+
+PB_BIND(merc_Shop, merc_Shop, AUTO)
+
+
+PB_BIND(merc_Stat, merc_Stat, AUTO)
+
+
+PB_BIND(merc_Skill, merc_Skill, AUTO)
+
+
 PB_BIND(merc_Mode, merc_Mode, AUTO)
 
 

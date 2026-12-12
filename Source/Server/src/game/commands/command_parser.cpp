@@ -153,16 +153,13 @@ static void cmd_turn(Connection &c)
 }
 
 // inventory manipulation... moves the hand from/to item or worn - will be done at once
-static void cmd_inv(Connection &c)
+static void do_inv(Connection &c, int what, int n, int arg_co)
 {
-    int what, n, tmp, cn, in, co;
+    int co = arg_co, tmp, cn, in;
 
     cn = c.usnr;
     Character ch(cn);
 
-    what = get_u32(c.inbuf + 1);
-    n = get_u32(c.inbuf + 5);
-    co = get_u32(c.inbuf + 9);
     if (co < 1 || co >= MAXCHARS) {
         co = 0;
     }
@@ -271,14 +268,12 @@ static void cmd_inv(Connection &c)
     plog(c.nr(), "Unknown CMD-INV-what %d", what);
 }
 
-static void cmd_inv_look(Connection &c)
+static void do_inv_look(Connection &c, int n)
 {
-    int n, cn, in;
+    int cn, in;
 
     cn = c.usnr;
     Character ch(cn);
-
-    n = get_u16(c.inbuf + 1);
 
     if (n < 0 || n >= MAXINV) {
         return; // sanity check
@@ -510,13 +505,9 @@ static void do_look(Connection &c, int arg_co, int autoflag)
     }
 }
 
-static void cmd_shop(Connection &c)
+static void do_shop(Connection &c, int arg_co, int n)
 {
-    int cn, co, n;
-
-    co = get_u16(c.inbuf + 1);
-
-    n = get_u16(c.inbuf + 3);
+    int co = arg_co, cn;
 
     cn = c.usnr;
     Character ch(cn);
@@ -558,15 +549,12 @@ static void cmd_look_item(Connection &c)
     do_look_item(c, get_u16(c.inbuf + 1), get_u16(c.inbuf + 3));
 }
 
-static void cmd_stat(Connection &c)
+static void do_stat(Connection &c, int n, int v)
 {
-    int n, v, cn;
+    int cn;
 
     cn = c.usnr;
     Character ch(cn);
-
-    n = get_u16(c.inbuf + 1);
-    v = get_u16(c.inbuf + 3);
 
     /* 0-4 attributes, 5 hp, 6 endurance, 7 mana, 8.. the skills (the
        protocol's range went to 107, past the 50 skills: raise_skill then
@@ -602,15 +590,12 @@ static void cmd_stat(Connection &c)
     ch.update();
 }
 
-static void cmd_skill(Connection &c)
+static void do_skill(Connection &c, int n, int arg_co)
 {
-    int n, cn, co;
+    int co = arg_co, cn;
 
     cn = c.usnr;
     Character ch(cn);
-
-    n = get_u32(c.inbuf + 1);
-    co = get_u32(c.inbuf + 5);
 
     /* the protocol's range went to 99, past the 50 skills (skill[n][0]
        was then read from the fields after the skill array) */
@@ -626,6 +611,31 @@ static void cmd_skill(Connection &c)
 
     ch->skill_nr = n;
     ch->skill_target1 = co;
+}
+
+static void cmd_inv(Connection &c)
+{
+    do_inv(c, get_u32(c.inbuf + 1), get_u32(c.inbuf + 5), get_u32(c.inbuf + 9));
+}
+
+static void cmd_inv_look(Connection &c)
+{
+    do_inv_look(c, get_u16(c.inbuf + 1));
+}
+
+static void cmd_shop(Connection &c)
+{
+    do_shop(c, get_u16(c.inbuf + 1), get_u16(c.inbuf + 3));
+}
+
+static void cmd_stat(Connection &c)
+{
+    do_stat(c, get_u16(c.inbuf + 1), get_u16(c.inbuf + 3));
+}
+
+static void cmd_skill(Connection &c)
+{
+    do_skill(c, get_u32(c.inbuf + 1), get_u32(c.inbuf + 5));
 }
 
 static void cmd_input1(Connection &c)
@@ -1040,6 +1050,22 @@ bool fits(unsigned int x, unsigned int y)
 }
 
 const MessageRow message_rows[] = {
+        {merc_Envelope_stat_tag, CL_CMD_STAT, Stage::playing, true,
+         [](Connection &c, const merc_Envelope &m) { do_stat(c, (int)m.body.stat.which, (int)m.body.stat.times); }},
+        {merc_Envelope_skill_tag, CL_CMD_SKILL, Stage::acting, true,
+         [](Connection &c, const merc_Envelope &m) { do_skill(c, (int)m.body.skill.skill, (int)m.body.skill.cn); }},
+        {merc_Envelope_inv_look_tag, CL_CMD_INV_LOOK, Stage::acting, true,
+         [](Connection &c, const merc_Envelope &m) { do_inv_look(c, (int)m.body.inv_look.slot); }},
+        {merc_Envelope_inv_tag, CL_CMD_INV, Stage::acting, true,
+         [](Connection &c, const merc_Envelope &m) {
+             do_inv(c, (int)m.body.inv.action, (int)m.body.inv.slot, (int)m.body.inv.cn);
+         }},
+        {merc_Envelope_shop_tag, CL_CMD_SHOP, Stage::not_stunned, true,
+         [](Connection &c, const merc_Envelope &m) {
+             if (m.body.shop.cn < 0x8000) {
+                 do_shop(c, m.body.shop.cn | (m.body.shop.depot ? 0x8000 : 0), (int)m.body.shop.slot);
+             }
+         }},
         {merc_Envelope_tick_reply_tag, CL_CMD_CTICK, Stage::playing, false,
          [](Connection &c, const merc_Envelope &m) { do_ctick(c, m.body.tick_reply.ticker); }},
         {merc_Envelope_look_tag, CL_CMD_LOOK, Stage::playing, true,

@@ -87,6 +87,20 @@ message Give { uint32 cn = 1; }
 message Look { uint32 cn = 1; bool depot = 2; }     // from a click
 message AutoLook { uint32 cn = 1; bool depot = 2; } // the client's own, not counted as activity
 
+// The backpack, the shops and the skills. `action` is what a click does with
+// a slot (0 backpack swap, 1 worn swap, 2 take money, 5 and 6 use the hand's
+// item, 7 look at a worn item); `slot` its backpack slot or worn place.
+message Inv { uint32 action = 1; uint32 slot = 2; uint32 cn = 3; }
+message InvLook { uint32 slot = 1; }
+// Buy (slot < the shop's size) or sell (the size + a backpack slot) at a
+// shop; `depot` makes the character's depot the shop.
+message Shop { uint32 cn = 1; bool depot = 2; uint32 slot = 3; }
+// Raise an attribute (0-4), hp (5), endurance (6), mana (7) or a skill (8..)
+// `times` times.
+message Stat { uint32 which = 1; uint32 times = 2; }
+// Use skill `skill` on character `cn`.
+message Skill { uint32 skill = 1; uint32 cn = 2; }
+
 message Mode { uint32 speed = 1; } // 0 slow, 1 normal, 2 fast
 message Reset {}                   // stop what the character is doing
 message Exit {}                    // leave the game (F12)
@@ -113,5 +127,10 @@ message Envelope {
         Reset reset = 16;
         Exit exit = 17;
         TickReply tick_reply = 18;
+        Inv inv = 19;
+        InvLook inv_look = 20;
+        Shop shop = 21;
+        Stat stat = 22;
+        Skill skill = 23;
     }
 }

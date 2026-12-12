@@ -26,47 +26,7 @@ void Commands::click_sound(void)
     app().sound->play("sfx/click.wav", -1000, 0);
 }
 
-/* a position: u16 x, u32 y (the original's layout) */
-void Commands::at(int code, int x, int y, bool click)
-{
-    unsigned char buf[16] = {0};
-
-    if (click) {
-        click_sound();
-    }
-    buf[0] = (char)code;
-    put_u16(buf + 1, (short)x);
-    put_u32(buf + 3, (long)y);
-    client().net.send(buf);
-}
-
-void Commands::one(int code, int v, bool click)
-{
-    unsigned char buf[16] = {0};
-
-    if (click) {
-        click_sound();
-    }
-    buf[0] = (char)code;
-    put_u32(buf + 1, v);
-    client().net.send(buf);
-}
-
-void Commands::three(int code, int a, int b, int c, bool click)
-{
-    unsigned char buf[16] = {0};
-
-    if (click) {
-        click_sound();
-    }
-    buf[0] = (char)code;
-    put_u32(buf + 1, a);
-    put_u32(buf + 5, b);
-    put_u32(buf + 9, c);
-    client().net.send(buf);
-}
-
-/* the world actions are framed messages; the click sound as before */
+/* the commands are framed messages; the click sound as before */
 void Commands::post(const merc_Envelope &message, bool click)
 {
     if (click) {
@@ -176,27 +136,53 @@ void Commands::look(int co)
 
 void Commands::shop(int co, int slot)
 {
-    at(CL_CMD_SHOP, co, slot, true);
+    merc_Envelope e = merc_Envelope_init_zero;
+
+    e.which_body = merc_Envelope_shop_tag;
+    e.body.shop.cn = (uint32_t)co & 0x7fff; /* the number and the depot flag */
+    e.body.shop.depot = (co & 0x8000) != 0;
+    e.body.shop.slot = (uint32_t)slot;
+    post(e, true);
 }
 
 void Commands::stat(int which, int times)
 {
-    at(CL_CMD_STAT, which, times, true);
+    merc_Envelope e = merc_Envelope_init_zero;
+
+    e.which_body = merc_Envelope_stat_tag;
+    e.body.stat.which = (uint32_t)which;
+    e.body.stat.times = (uint32_t)times;
+    post(e, true);
 }
 
-void Commands::skill(int skill, int co, int strength)
+void Commands::skill(int skill, int co, int)
 {
-    three(CL_CMD_SKILL, skill, co, strength, true);
+    merc_Envelope e = merc_Envelope_init_zero;
+
+    e.which_body = merc_Envelope_skill_tag;
+    e.body.skill.skill = (uint32_t)skill;
+    e.body.skill.cn = (uint32_t)co;
+    post(e, true);
 }
 
 void Commands::inv(InvAction what, int slot, int co)
 {
-    three(CL_CMD_INV, (int)what, slot, co, true);
+    merc_Envelope e = merc_Envelope_init_zero;
+
+    e.which_body = merc_Envelope_inv_tag;
+    e.body.inv.action = (uint32_t)what;
+    e.body.inv.slot = (uint32_t)slot;
+    e.body.inv.cn = (uint32_t)co;
+    post(e, true);
 }
 
-void Commands::inv_look(int slot, int co)
+void Commands::inv_look(int slot, int)
 {
-    three(CL_CMD_INV_LOOK, slot, 0, co, true);
+    merc_Envelope e = merc_Envelope_init_zero;
+
+    e.which_body = merc_Envelope_inv_look_tag;
+    e.body.inv_look.slot = (uint32_t)slot;
+    post(e, true);
 }
 
 void Commands::move_quiet(int x, int y)

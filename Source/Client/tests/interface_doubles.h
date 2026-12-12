@@ -149,6 +149,26 @@ inline std::vector<unsigned char> legacy_form(const unsigned char *b, int len)
     case merc_Envelope_auto_look_tag:
         one(CL_CMD_AUTOLOOK, e.body.auto_look.cn | (e.body.auto_look.depot ? 0x8000 : 0));
         break;
+    case merc_Envelope_inv_tag:
+        out[0] = CL_CMD_INV;
+        put_u32(out.data() + 1, e.body.inv.action);
+        put_u32(out.data() + 5, e.body.inv.slot);
+        put_u32(out.data() + 9, e.body.inv.cn);
+        break;
+    case merc_Envelope_inv_look_tag:
+        at(CL_CMD_INV_LOOK, e.body.inv_look.slot, 0);
+        break;
+    case merc_Envelope_shop_tag:
+        at(CL_CMD_SHOP, e.body.shop.cn | (e.body.shop.depot ? 0x8000 : 0), e.body.shop.slot);
+        break;
+    case merc_Envelope_stat_tag:
+        at(CL_CMD_STAT, e.body.stat.which, e.body.stat.times);
+        break;
+    case merc_Envelope_skill_tag:
+        out[0] = CL_CMD_SKILL;
+        put_u32(out.data() + 1, e.body.skill.skill);
+        put_u32(out.data() + 5, e.body.skill.cn);
+        break;
     case merc_Envelope_mode_tag:
         at(CL_CMD_MODE, e.body.mode.speed, 0);
         break;

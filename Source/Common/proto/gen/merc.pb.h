@@ -117,6 +117,40 @@ typedef struct _merc_AutoLook {
     bool depot;
 } merc_AutoLook;
 
+/* The backpack, the shops and the skills. `action` is what a click does with
+ a slot (0 backpack swap, 1 worn swap, 2 take money, 5 and 6 use the hand's
+ item, 7 look at a worn item); `slot` its backpack slot or worn place. */
+typedef struct _merc_Inv {
+    uint32_t action;
+    uint32_t slot;
+    uint32_t cn;
+} merc_Inv;
+
+typedef struct _merc_InvLook {
+    uint32_t slot;
+} merc_InvLook;
+
+/* Buy (slot < the shop's size) or sell (the size + a backpack slot) at a
+ shop; `depot` makes the character's depot the shop. */
+typedef struct _merc_Shop {
+    uint32_t cn;
+    bool depot;
+    uint32_t slot;
+} merc_Shop;
+
+/* Raise an attribute (0-4), hp (5), endurance (6), mana (7) or a skill (8..)
+ `times` times. */
+typedef struct _merc_Stat {
+    uint32_t which;
+    uint32_t times;
+} merc_Stat;
+
+/* Use skill `skill` on character `cn`. */
+typedef struct _merc_Skill {
+    uint32_t skill;
+    uint32_t cn;
+} merc_Skill;
+
 typedef struct _merc_Mode {
     uint32_t speed;
 } merc_Mode;
@@ -155,6 +189,11 @@ typedef struct _merc_Envelope {
         merc_Reset reset;
         merc_Exit exit;
         merc_TickReply tick_reply;
+        merc_Inv inv;
+        merc_InvLook inv_look;
+        merc_Shop shop;
+        merc_Stat stat;
+        merc_Skill skill;
     } body;
 } merc_Envelope;
 
@@ -193,6 +232,11 @@ extern "C" {
 
 
 
+
+
+
+
+
 /* Initializer values for message structs */
 #define merc_Hello_init_default                  {0, 0, 0, 0, 0, 0, 0, "", 0}
 #define merc_Challenge_init_default              {0, ""}
@@ -208,6 +252,11 @@ extern "C" {
 #define merc_Give_init_default                   {0}
 #define merc_Look_init_default                   {0, 0}
 #define merc_AutoLook_init_default               {0, 0}
+#define merc_Inv_init_default                    {0, 0, 0}
+#define merc_InvLook_init_default                {0}
+#define merc_Shop_init_default                   {0, 0, 0}
+#define merc_Stat_init_default                   {0, 0}
+#define merc_Skill_init_default                  {0, 0}
 #define merc_Mode_init_default                   {0}
 #define merc_Reset_init_default                  {0}
 #define merc_Exit_init_default                   {0}
@@ -227,6 +276,11 @@ extern "C" {
 #define merc_Give_init_zero                      {0}
 #define merc_Look_init_zero                      {0, 0}
 #define merc_AutoLook_init_zero                  {0, 0}
+#define merc_Inv_init_zero                       {0, 0, 0}
+#define merc_InvLook_init_zero                   {0}
+#define merc_Shop_init_zero                      {0, 0, 0}
+#define merc_Stat_init_zero                      {0, 0}
+#define merc_Skill_init_zero                     {0, 0}
 #define merc_Mode_init_zero                      {0}
 #define merc_Reset_init_zero                     {0}
 #define merc_Exit_init_zero                      {0}
@@ -274,6 +328,17 @@ extern "C" {
 #define merc_Look_depot_tag                      2
 #define merc_AutoLook_cn_tag                     1
 #define merc_AutoLook_depot_tag                  2
+#define merc_Inv_action_tag                      1
+#define merc_Inv_slot_tag                        2
+#define merc_Inv_cn_tag                          3
+#define merc_InvLook_slot_tag                    1
+#define merc_Shop_cn_tag                         1
+#define merc_Shop_depot_tag                      2
+#define merc_Shop_slot_tag                       3
+#define merc_Stat_which_tag                      1
+#define merc_Stat_times_tag                      2
+#define merc_Skill_skill_tag                     1
+#define merc_Skill_cn_tag                        2
 #define merc_Mode_speed_tag                      1
 #define merc_TickReply_ticker_tag                1
 #define merc_Envelope_hello_tag                  1
@@ -294,6 +359,11 @@ extern "C" {
 #define merc_Envelope_reset_tag                  16
 #define merc_Envelope_exit_tag                   17
 #define merc_Envelope_tick_reply_tag             18
+#define merc_Envelope_inv_tag                    19
+#define merc_Envelope_inv_look_tag               20
+#define merc_Envelope_shop_tag                   21
+#define merc_Envelope_stat_tag                   22
+#define merc_Envelope_skill_tag                  23
 
 /* Struct field encoding specification for nanopb */
 #define merc_Hello_FIELDLIST(X, a) \
@@ -392,6 +462,37 @@ X(a, STATIC,   SINGULAR, BOOL,     depot,             2)
 #define merc_AutoLook_CALLBACK NULL
 #define merc_AutoLook_DEFAULT NULL
 
+#define merc_Inv_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, UINT32,   action,            1) \
+X(a, STATIC,   SINGULAR, UINT32,   slot,              2) \
+X(a, STATIC,   SINGULAR, UINT32,   cn,                3)
+#define merc_Inv_CALLBACK NULL
+#define merc_Inv_DEFAULT NULL
+
+#define merc_InvLook_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, UINT32,   slot,              1)
+#define merc_InvLook_CALLBACK NULL
+#define merc_InvLook_DEFAULT NULL
+
+#define merc_Shop_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, UINT32,   cn,                1) \
+X(a, STATIC,   SINGULAR, BOOL,     depot,             2) \
+X(a, STATIC,   SINGULAR, UINT32,   slot,              3)
+#define merc_Shop_CALLBACK NULL
+#define merc_Shop_DEFAULT NULL
+
+#define merc_Stat_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, UINT32,   which,             1) \
+X(a, STATIC,   SINGULAR, UINT32,   times,             2)
+#define merc_Stat_CALLBACK NULL
+#define merc_Stat_DEFAULT NULL
+
+#define merc_Skill_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, UINT32,   skill,             1) \
+X(a, STATIC,   SINGULAR, UINT32,   cn,                2)
+#define merc_Skill_CALLBACK NULL
+#define merc_Skill_DEFAULT NULL
+
 #define merc_Mode_FIELDLIST(X, a) \
 X(a, STATIC,   SINGULAR, UINT32,   speed,             1)
 #define merc_Mode_CALLBACK NULL
@@ -430,7 +531,12 @@ X(a, STATIC,   ONEOF,    MESSAGE,  (body,auto_look,body.auto_look),  14) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (body,mode,body.mode),  15) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (body,reset,body.reset),  16) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (body,exit,body.exit),  17) \
-X(a, STATIC,   ONEOF,    MESSAGE,  (body,tick_reply,body.tick_reply),  18)
+X(a, STATIC,   ONEOF,    MESSAGE,  (body,tick_reply,body.tick_reply),  18) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (body,inv,body.inv),  19) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (body,inv_look,body.inv_look),  20) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (body,shop,body.shop),  21) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (body,stat,body.stat),  22) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (body,skill,body.skill),  23)
 #define merc_Envelope_CALLBACK NULL
 #define merc_Envelope_DEFAULT NULL
 #define merc_Envelope_body_hello_MSGTYPE merc_Hello
@@ -451,6 +557,11 @@ X(a, STATIC,   ONEOF,    MESSAGE,  (body,tick_reply,body.tick_reply),  18)
 #define merc_Envelope_body_reset_MSGTYPE merc_Reset
 #define merc_Envelope_body_exit_MSGTYPE merc_Exit
 #define merc_Envelope_body_tick_reply_MSGTYPE merc_TickReply
+#define merc_Envelope_body_inv_MSGTYPE merc_Inv
+#define merc_Envelope_body_inv_look_MSGTYPE merc_InvLook
+#define merc_Envelope_body_shop_MSGTYPE merc_Shop
+#define merc_Envelope_body_stat_MSGTYPE merc_Stat
+#define merc_Envelope_body_skill_MSGTYPE merc_Skill
 
 extern const pb_msgdesc_t merc_Hello_msg;
 extern const pb_msgdesc_t merc_Challenge_msg;
@@ -466,6 +577,11 @@ extern const pb_msgdesc_t merc_Attack_msg;
 extern const pb_msgdesc_t merc_Give_msg;
 extern const pb_msgdesc_t merc_Look_msg;
 extern const pb_msgdesc_t merc_AutoLook_msg;
+extern const pb_msgdesc_t merc_Inv_msg;
+extern const pb_msgdesc_t merc_InvLook_msg;
+extern const pb_msgdesc_t merc_Shop_msg;
+extern const pb_msgdesc_t merc_Stat_msg;
+extern const pb_msgdesc_t merc_Skill_msg;
 extern const pb_msgdesc_t merc_Mode_msg;
 extern const pb_msgdesc_t merc_Reset_msg;
 extern const pb_msgdesc_t merc_Exit_msg;
@@ -487,6 +603,11 @@ extern const pb_msgdesc_t merc_Envelope_msg;
 #define merc_Give_fields &merc_Give_msg
 #define merc_Look_fields &merc_Look_msg
 #define merc_AutoLook_fields &merc_AutoLook_msg
+#define merc_Inv_fields &merc_Inv_msg
+#define merc_InvLook_fields &merc_InvLook_msg
+#define merc_Shop_fields &merc_Shop_msg
+#define merc_Stat_fields &merc_Stat_msg
+#define merc_Skill_fields &merc_Skill_msg
 #define merc_Mode_fields &merc_Mode_msg
 #define merc_Reset_fields &merc_Reset_msg
 #define merc_Exit_fields &merc_Exit_msg
@@ -504,6 +625,8 @@ extern const pb_msgdesc_t merc_Envelope_msg;
 #define merc_Exit_size                           0
 #define merc_Give_size                           6
 #define merc_Hello_size                          66
+#define merc_InvLook_size                        6
+#define merc_Inv_size                            18
 #define merc_LoginResult_size                    136
 #define merc_LookItem_size                       12
 #define merc_Look_size                           8
@@ -511,6 +634,9 @@ extern const pb_msgdesc_t merc_Envelope_msg;
 #define merc_Move_size                           12
 #define merc_Pickup_size                         12
 #define merc_Reset_size                          0
+#define merc_Shop_size                           14
+#define merc_Skill_size                          12
+#define merc_Stat_size                           12
 #define merc_TickReply_size                      6
 #define merc_Turn_size                           12
 #define merc_Use_size                            12

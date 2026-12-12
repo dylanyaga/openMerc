@@ -148,6 +148,26 @@ bool run_as_message(Connection &c)
     case CL_CMD_EXIT:
         e.which_body = merc_Envelope_exit_tag;
         break;
+    case CL_CMD_INV:
+        e.which_body = merc_Envelope_inv_tag;
+        e.body.inv = {get_u32(in + 1), get_u32(in + 5), get_u32(in + 9)};
+        break;
+    case CL_CMD_INV_LOOK:
+        e.which_body = merc_Envelope_inv_look_tag;
+        e.body.inv_look.slot = x;
+        break;
+    case CL_CMD_SHOP:
+        e.which_body = merc_Envelope_shop_tag;
+        e.body.shop = {x & 0x7fff, (x & 0x8000) != 0, y};
+        break;
+    case CL_CMD_STAT:
+        e.which_body = merc_Envelope_stat_tag;
+        e.body.stat = {x, y};
+        break;
+    case CL_CMD_SKILL:
+        e.which_body = merc_Envelope_skill_tag;
+        e.body.skill = {get_u32(in + 1), get_u32(in + 5)};
+        break;
     case CL_CMD_CTICK:
         e.which_body = merc_Envelope_tick_reply_tag;
         e.body.tick_reply.ticker = get_u32(in + 1);

@@ -192,7 +192,7 @@ uint64_t sweep(int w, int h, int held, int step)
 TEST_CASE("input: the mouse at every pixel")
 {
     modern();
-    CHECK(sweep(1920, 1080, 0, 1) == 7826017390789794848ull);
+    CHECK(sweep(1920, 1080, 0, 1) == 15759522796660488672ull);
     modern();
-    CHECK(sweep(1920, 1080, 77, 1) == 7890127264222391923ull);
+    CHECK(sweep(1920, 1080, 77, 1) == 7198333379452180659ull);
 }

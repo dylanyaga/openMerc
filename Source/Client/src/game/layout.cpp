@@ -7,9 +7,11 @@
 #include "app/client_root.h"
 
 /* the autowalk squares in UI_AUTOWALK (modern: the minimap's box, 256 x 256),
-   in its corners, each in its direction on the view's diagonals: North (top
-   left), East (top right), West (bottom left), South (bottom right) */
-const struct ui_rect ui_walk_square[4] = {{22, 3, 30, 16}, {204, 3, 30, 16}, {22, 237, 30, 16}, {204, 237, 30, 16}};
+   each in its direction on the view's diagonals: North (top left), East (top
+   right), West (bottom left), South (bottom right); its letter is in the
+   corner itself, the square a step along the isometric diagonal (2 across, 1
+   down) towards the middle (autowalk_view.cpp) */
+const struct ui_rect ui_walk_square[4] = {{19, 13, 30, 16}, {208, 13, 30, 16}, {20, 226, 30, 16}, {209, 226, 30, 16}};
 
 /* floor(a / b) for b > 0 */
 static int floor_div(int a, int b)

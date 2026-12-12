@@ -1018,9 +1018,9 @@
 
 # autowalk (modern): hover the East square, click the North one (its arrow
 # lights up: walking north)
-290 modern mouse @autowalk 210 10 move
-292 modern mouse @autowalk 30 10 ldown
-293 modern mouse @autowalk 30 10 lup
+290 modern mouse @autowalk 220 20 move
+292 modern mouse @autowalk 30 20 ldown
+293 modern mouse @autowalk 30 20 lup
 
 # the wheel over the map (modern): closer twice, then back out past the start
 294 modern mouse @minimap 100 100 move

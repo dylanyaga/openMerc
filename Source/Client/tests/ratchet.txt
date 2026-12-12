@@ -3,7 +3,7 @@ src/app/setup_screen.cpp static 1
 src/platform/platform_sdl.cpp static 1
 src/app/main.cpp draws 10
 src/app/setup_screen.cpp draws 24
-src/game/autowalk_view.cpp draws 1
+src/game/autowalk_view.cpp draws 2
 src/game/buttons.cpp draws 1
 src/game/buttons_view.cpp draws 7
 src/game/character_view.cpp draws 32

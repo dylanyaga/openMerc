@@ -7,6 +7,7 @@
 #include "gfx/render.h"
 #include "game/layout.h"
 #include "game/panel_draw.h"
+#include "game/mouse.h"
 #include "app/client_root.h"
 
 static void draw_stats(void)
@@ -113,4 +114,4 @@ static void draw_stats(void)
     }
 }
 
-const Panel stats_panel = {UI_STATS, nullptr, draw_stats};
+const Panel stats_panel = {UI_STATS, mouse_stats, draw_stats};

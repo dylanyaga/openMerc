@@ -7,6 +7,7 @@
 #include "gfx/render.h"
 #include "game/layout.h"
 #include "game/panel_draw.h"
+#include "game/mouse.h"
 #include "app/client_root.h"
 
 static void draw_inventory(void)
@@ -37,4 +38,4 @@ static void draw_inventory(void)
     }
 }
 
-const Panel inventory_panel = {UI_INV, nullptr, draw_inventory};
+const Panel inventory_panel = {UI_INV, mouse_inventory, draw_inventory};

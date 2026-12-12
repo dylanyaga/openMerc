@@ -7,6 +7,7 @@
 #include "gfx/render.h"
 #include "game/layout.h"
 #include "game/panel_draw.h"
+#include "game/mouse.h"
 #include "app/client_root.h"
 
 static void draw_shop(void)
@@ -38,4 +39,4 @@ static void draw_shop(void)
     }
 }
 
-const Panel shop_panel = {UI_SHOP, nullptr, draw_shop};
+const Panel shop_panel = {UI_SHOP, mouse_shop, draw_shop};

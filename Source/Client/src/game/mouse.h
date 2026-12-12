@@ -1,0 +1,16 @@
+/*
+ * What a click, a right click or a move of the mouse means for each panel:
+ * the logic behind the Panel objects' `mouse` (no drawing). Each returns 1
+ * when the position was the panel's. mouse() (input.cpp) offers the position
+ * to the panels in turn, then to the world.
+ */
+#ifndef OPENMERC_MOUSE_H
+#define OPENMERC_MOUSE_H
+
+int mouse_inventory(int x, int y, int mode);  /* the backpack, the worn items, the character (inventory.cpp) */
+int mouse_shop(int x, int y, int mode);       /* the shop window (shop.cpp) */
+int mouse_buttonbox(int x, int y, int state); /* the button box (buttons.cpp) */
+int mouse_stats(int x, int y, int state);     /* the attributes and skills (stats.cpp) */
+void mouse_mapbox(int x, int y, int state);   /* the world (world_mouse.cpp) */
+
+#endif

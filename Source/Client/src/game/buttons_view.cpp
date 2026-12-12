@@ -7,6 +7,7 @@
 #include "gfx/render.h"
 #include "game/layout.h"
 #include "game/panel_draw.h"
+#include "game/mouse.h"
 #include "app/client_root.h"
 
 static void draw_buttons(void)
@@ -36,4 +37,4 @@ static void draw_buttons(void)
     }
 }
 
-const Panel buttons_panel = {UI_BUTTONS, nullptr, draw_buttons};
+const Panel buttons_panel = {UI_BUTTONS, mouse_buttonbox, draw_buttons};

@@ -6,10 +6,10 @@
 #include "game/log_scroll.h"
 #include "game/spells.h"
 
-const Panel *const ui_panels[] = {&load_panel,   &buttons_panel,     &inventory_panel, &vitals_panel,
-                                  &stats_panel,  &info_panel,        &log_panel,       &character_panel,
-                                  &shop_panel,   &purse_panel,       &autowalk_panel,  &log_scroll_panel,
-                                  &spells_panel, &purse_dialog_panel};
+/* the order is the mouse's: the first panel that takes a click gets it */
+const Panel *const ui_panels[] = {&load_panel,   &vitals_panel,  &info_panel,     &log_panel,         &character_panel,
+                                  &spells_panel, &purse_panel,   &autowalk_panel, &log_scroll_panel,  &inventory_panel,
+                                  &shop_panel,   &buttons_panel, &stats_panel,    &purse_dialog_panel};
 const int ui_panel_count = sizeof(ui_panels) / sizeof(ui_panels[0]);
 
 const Panel *modal_panel(void)

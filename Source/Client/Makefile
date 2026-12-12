@@ -105,7 +105,7 @@ CFLAGS   = -O2 -g $(LEGACY) -Wall -Wformat=2 -Wwrite-strings -Wno-unknown-pragma
 
 # the sources are in src/<folder>/ (README: Source layout); includes are
 # written from src/ ("gfx/render.h"). In link order.
-SRCS     = src/app/main.cpp src/app/options.cpp src/gfx/render.cpp src/game/engine.cpp src/game/input.cpp src/game/layout.cpp src/game/purse.cpp src/game/purse_view.cpp src/game/panel.cpp \
+SRCS     = src/app/main.cpp src/app/options.cpp src/gfx/render.cpp src/game/engine.cpp src/game/input.cpp src/game/buttons.cpp src/game/inventory.cpp src/game/stats.cpp src/game/world_mouse.cpp src/game/shop.cpp src/game/layout.cpp src/game/purse.cpp src/game/purse_view.cpp src/game/panel.cpp \
            src/game/spells.cpp src/game/spells_view.cpp src/game/autowalk.cpp src/game/autowalk_view.cpp src/game/log_scroll.cpp src/game/log_scroll_view.cpp src/game/stats_view.cpp src/game/inventory_view.cpp src/game/buttons_view.cpp src/game/info_view.cpp src/game/vitals_view.cpp src/game/log_view.cpp src/game/shop_view.cpp src/game/character_view.cpp src/net/connection.cpp src/net/server_packets.cpp src/net/commands.cpp src/gfx/sprite_files.cpp src/gfx/sprite_cache.cpp src/app/setup_screen.cpp src/app/cmdline.cpp src/app/roots.cpp src/app/settings.cpp $(PLAT_SRCS)
 
 .DEFAULT_GOAL := all
@@ -535,6 +535,26 @@ $(TEST_DIR)/input.o: src/game/input.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
 	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/input.cpp
 
+$(TEST_DIR)/buttons.o: src/game/buttons.cpp $(HEADERS)
+	@mkdir -p $(TEST_DIR)
+	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/buttons.cpp
+
+$(TEST_DIR)/inventory.o: src/game/inventory.cpp $(HEADERS)
+	@mkdir -p $(TEST_DIR)
+	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/inventory.cpp
+
+$(TEST_DIR)/stats.o: src/game/stats.cpp $(HEADERS)
+	@mkdir -p $(TEST_DIR)
+	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/stats.cpp
+
+$(TEST_DIR)/world_mouse.o: src/game/world_mouse.cpp $(HEADERS)
+	@mkdir -p $(TEST_DIR)
+	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/world_mouse.cpp
+
+$(TEST_DIR)/shop.o: src/game/shop.cpp $(HEADERS)
+	@mkdir -p $(TEST_DIR)
+	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/shop.cpp
+
 $(TEST_DIR)/purse_view.o: src/game/purse_view.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
 	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/purse_view.cpp
@@ -555,8 +575,8 @@ $(TEST_DIR)/server_packets.o: src/net/server_packets.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
 	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/net/server_packets.cpp
 
-$(TEST_DIR)/run-tests: tests/test_client.cpp tests/test_protocol.cpp tests/test_interface.cpp tests/test_input.cpp tests/interface_doubles.h tests/null_platform.h tests/null_renderer.h $(TEST_DIR)/options.o $(TEST_DIR)/cmdline.o $(TEST_DIR)/roots.o $(TEST_DIR)/settings.o $(TEST_DIR)/connection.o $(TEST_DIR)/server_packets.o $(TEST_DIR)/layout.o $(TEST_DIR)/spells.o $(TEST_DIR)/spells_view.o $(TEST_DIR)/autowalk.o $(TEST_DIR)/autowalk_view.o $(TEST_DIR)/log_scroll.o $(TEST_DIR)/log_scroll_view.o $(TEST_DIR)/purse.o $(TEST_DIR)/purse_view.o $(TEST_DIR)/panel.o $(TEST_DIR)/stats_view.o $(TEST_DIR)/inventory_view.o $(TEST_DIR)/buttons_view.o $(TEST_DIR)/info_view.o $(TEST_DIR)/vitals_view.o $(TEST_DIR)/log_view.o $(TEST_DIR)/shop_view.o $(TEST_DIR)/character_view.o $(TEST_DIR)/commands.o $(TEST_DIR)/input.o $(HEADERS)
+$(TEST_DIR)/run-tests: tests/test_client.cpp tests/test_protocol.cpp tests/test_interface.cpp tests/test_input.cpp tests/interface_doubles.h tests/null_platform.h tests/null_renderer.h $(TEST_DIR)/options.o $(TEST_DIR)/cmdline.o $(TEST_DIR)/roots.o $(TEST_DIR)/settings.o $(TEST_DIR)/connection.o $(TEST_DIR)/server_packets.o $(TEST_DIR)/layout.o $(TEST_DIR)/spells.o $(TEST_DIR)/spells_view.o $(TEST_DIR)/autowalk.o $(TEST_DIR)/autowalk_view.o $(TEST_DIR)/log_scroll.o $(TEST_DIR)/log_scroll_view.o $(TEST_DIR)/purse.o $(TEST_DIR)/purse_view.o $(TEST_DIR)/panel.o $(TEST_DIR)/stats_view.o $(TEST_DIR)/inventory_view.o $(TEST_DIR)/buttons_view.o $(TEST_DIR)/info_view.o $(TEST_DIR)/vitals_view.o $(TEST_DIR)/log_view.o $(TEST_DIR)/shop_view.o $(TEST_DIR)/character_view.o $(TEST_DIR)/commands.o $(TEST_DIR)/input.o $(TEST_DIR)/buttons.o $(TEST_DIR)/inventory.o $(TEST_DIR)/stats.o $(TEST_DIR)/world_mouse.o $(TEST_DIR)/shop.o $(HEADERS)
 	@mkdir -p $(TEST_DIR)
 	g++ -std=gnu++20 -O1 -g -Wall -Isrc -I.. -Ithird_party/zlib -I../third_party/doctest $(EXTRA_CFLAGS) -o $@ tests/test_client.cpp tests/test_protocol.cpp tests/test_interface.cpp tests/test_input.cpp \
-		$(TEST_DIR)/layout.o $(TEST_DIR)/spells.o $(TEST_DIR)/spells_view.o $(TEST_DIR)/autowalk.o $(TEST_DIR)/autowalk_view.o $(TEST_DIR)/log_scroll.o $(TEST_DIR)/log_scroll_view.o $(TEST_DIR)/purse.o $(TEST_DIR)/purse_view.o $(TEST_DIR)/panel.o $(TEST_DIR)/stats_view.o $(TEST_DIR)/inventory_view.o $(TEST_DIR)/buttons_view.o $(TEST_DIR)/info_view.o $(TEST_DIR)/vitals_view.o $(TEST_DIR)/log_view.o $(TEST_DIR)/shop_view.o $(TEST_DIR)/character_view.o $(TEST_DIR)/commands.o $(TEST_DIR)/input.o $(TEST_DIR)/options.o $(TEST_DIR)/cmdline.o $(TEST_DIR)/roots.o $(TEST_DIR)/settings.o $(TEST_DIR)/connection.o $(TEST_DIR)/server_packets.o -lz
+		$(TEST_DIR)/layout.o $(TEST_DIR)/spells.o $(TEST_DIR)/spells_view.o $(TEST_DIR)/autowalk.o $(TEST_DIR)/autowalk_view.o $(TEST_DIR)/log_scroll.o $(TEST_DIR)/log_scroll_view.o $(TEST_DIR)/purse.o $(TEST_DIR)/purse_view.o $(TEST_DIR)/panel.o $(TEST_DIR)/stats_view.o $(TEST_DIR)/inventory_view.o $(TEST_DIR)/buttons_view.o $(TEST_DIR)/info_view.o $(TEST_DIR)/vitals_view.o $(TEST_DIR)/log_view.o $(TEST_DIR)/shop_view.o $(TEST_DIR)/character_view.o $(TEST_DIR)/commands.o $(TEST_DIR)/input.o $(TEST_DIR)/buttons.o $(TEST_DIR)/inventory.o $(TEST_DIR)/stats.o $(TEST_DIR)/world_mouse.o $(TEST_DIR)/shop.o $(TEST_DIR)/options.o $(TEST_DIR)/cmdline.o $(TEST_DIR)/roots.o $(TEST_DIR)/settings.o $(TEST_DIR)/connection.o $(TEST_DIR)/server_packets.o -lz
 

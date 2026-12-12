@@ -237,3 +237,125 @@ TEST_CASE("exit button: a warning, then the server's leave, then quit")
     CHECK(app().quit == 1);
     app().quit = 0;
 }
+
+TEST_CASE("frame loop: each autowalk direction moves to its own tile at the view's edge")
+{
+    LoopScene s;
+    for (int n = 0; n < TILEX * TILEY; n++) {
+        client().world.map[n].x = (unsigned short)(1000 + n % TILEX);
+        client().world.map[n].y = (unsigned short)(2000 + n / TILEX);
+    }
+    client().frames.xtime = 1;
+    const int tile[5] = {0, 10 + TILEX * 17, 17 + TILEX * 10, 24 + TILEX * 17, 17 + TILEX * 24}; /* xmove 1..4 */
+    for (int dir = 1; dir <= 4; dir++) {
+        client().input.xmove = dir;
+        s.loop.xtimer = 0;
+        s.loop.autowalk();
+        REQUIRE(s.net.sent.size() == 1);
+        CHECK(s.net.sent[0][0] == CL_CMD_MOVE);
+        CHECK(get_u16(s.net.sent[0].data() + 1) == (unsigned)client().world.map[tile[dir]].x);
+        CHECK(get_u32(s.net.sent[0].data() + 3) == (unsigned)client().world.map[tile[dir]].y);
+        s.net.sent.clear();
+    }
+    client().input.xmove = 5; /* no such direction */
+    s.loop.xtimer = 0;
+    s.loop.autowalk();
+    CHECK(s.net.sent.empty());
+    client().input.xmove = 0;
+}
+
+TEST_CASE("frame loop: the user data goes out as the name in three pieces of 13 characters")
+{
+    LoopScene s;
+    for (int n = 0; n < 40; n++) {
+        client().settings.pdata.cname[n] = (char)('A' + n);
+    }
+    for (int piece = 0; piece < 3; piece++) {
+        s.net.sent.clear();
+        s.loop.send_options();
+        REQUIRE(s.net.sent.size() == 1);
+        const std::vector<unsigned char> &b = s.net.sent[0];
+        CHECK(b.size() == 16);
+        CHECK(b[0] == CL_CMD_SETUSER);
+        CHECK(b[1] == 0);
+        CHECK(b[2] == piece * 13);
+        for (int n = 0; n < 13; n++) {
+            CHECK(b[3 + n] == 'A' + piece * 13 + n);
+        }
+    }
+    CHECK(client().net.opt_step == 3);
+    client().settings.pdata.changed = 1;
+    s.loop.optstep = 4;
+    s.loop.user_data(); /* the fifth frame sends and starts counting again */
+    CHECK(s.loop.optstep == 0);
+}
+
+TEST_CASE("frame loop: the look request waits 24 frames, is skipped for a name already known, then starts over")
+{
+    LoopScene s;
+    static struct looks table[10];
+    client().world.looks = table;
+    client().world.lookmax = 10;
+    client().world.lookat = 5;
+    for (int i = 0; i < 24; i++) {
+        s.loop.look_timers();
+    }
+    CHECK(s.sent().empty());
+    CHECK(client().world.lookat == 5);
+    s.loop.look_timers(); /* the 25th frame: the name is not known yet */
+    CHECK(s.sent() == std::vector<int>{CL_CMD_AUTOLOOK});
+    CHECK(client().world.lookat == 0);
+    CHECK(s.loop.lookstep == 0);
+
+    table[5].known = 1; /* a known name needs no request */
+    client().world.lookat = 5;
+    s.loop.lookstep = 24;
+    s.loop.look_timers();
+    CHECK(s.sent().empty());
+    CHECK(client().world.lookat == 0);
+
+    client().world.lookat = 12; /* past the table: unknown */
+    s.loop.lookstep = 24;
+    s.loop.look_timers();
+    CHECK(s.sent() == std::vector<int>{CL_CMD_AUTOLOOK});
+    client().world.looks = nullptr;
+    client().world.lookmax = 0;
+}
+
+TEST_CASE("frame loop: an open shop is looked at again every 9th frame")
+{
+    LoopScene s;
+    client().world.show_shop = 1;
+    client().world.shop.nr = 7;
+    s.loop.lookstep = 0;
+    for (int i = 0; i < 8; i++) {
+        s.loop.look_timers();
+    }
+    CHECK(s.sent().empty());
+    s.loop.look_timers();
+    CHECK(s.sent() == std::vector<int>{CL_CMD_LOOK});
+    CHECK(s.loop.lookstep == 0);
+    client().world.show_shop = 0;
+}
+
+TEST_CASE("frame loop: the skip percentage is a share of the frames, and the idle counts start again")
+{
+    LoopScene s;
+    s.loop.step = 17;
+    s.loop.skip = 10;
+    client().frames.frame = 10;
+    client().frames.xtime = 100;
+    client().frames.idle = 40;
+    s.loop.statistics();
+    CHECK(client().frames.pskip == 100);
+    CHECK(client().frames.pidle == 40);
+    CHECK(client().frames.idle == 0);
+    CHECK(client().frames.xtime == 0);
+
+    s.loop.step = 17;
+    s.loop.skip = 11;
+    client().frames.frame = 367; /* 2.997 percent of a hundred: 2, not 3 */
+    client().frames.xtime = 100;
+    s.loop.statistics();
+    CHECK(client().frames.pskip == 2);
+}

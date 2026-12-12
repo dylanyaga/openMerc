@@ -180,16 +180,16 @@ TEST_CASE("input: the mouse at every pixel, classic layout")
 {
     client().layout = Layout{};
     layout_classic();
-    CHECK(sweep(800, 600, 0, 1) == 759109760788929311ull);
+    CHECK(sweep(800, 600, 0, 1) == 389530849670698225ull);
     client().layout = Layout{};
     layout_classic();
-    CHECK(sweep(800, 600, 77, 1) == 2958059849725405745ull);
+    CHECK(sweep(800, 600, 77, 1) == 9082118526892263409ull);
 }
 
 TEST_CASE("input: the mouse at every pixel, modern layout")
 {
     modern();
-    CHECK(sweep(1920, 1080, 0, 1) == 8222294192710693056ull);
+    CHECK(sweep(1920, 1080, 0, 1) == 7826017390789794848ull);
     modern();
-    CHECK(sweep(1920, 1080, 77, 1) == 9416210307586355488ull);
+    CHECK(sweep(1920, 1080, 77, 1) == 14870544568059387392ull);
 }

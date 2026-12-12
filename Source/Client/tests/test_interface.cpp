@@ -624,3 +624,31 @@ TEST_CASE("buttons: the toggles, the user buttons and the scroll arrows")
     button_command(15);
     CHECK(client().screen.skill_pos == 5);
 }
+
+TEST_CASE("shop: a click on the grid's cells past the 62 slots does nothing")
+{
+    PurseScene s(0);
+    const struct ui_rect &p = client().layout.panels[UI_SHOP];
+    client().world.show_shop = 1;
+    client().world.shop.nr = 9;
+    memset(client().world.shop.item, 0, sizeof(client().world.shop.item));
+    auto click = [&](int tx, int ty, int state) {
+        s.net.sent.clear();
+        client().input.hightlight = 0;
+        return mouse_shop(p.x + tx * 35 + 5, p.y + 1 + ty * 35 + 5, state);
+    };
+    CHECK(click(5, 7, MS_LB_UP) == 1); /* slot 61: the last one */
+    REQUIRE(s.net.sent.size() == 1);
+    CHECK(get_u32(s.net.sent[0].data() + 3) == 61);
+    CHECK(client().input.hightlight == HL_SHOP);
+    CHECK(click(6, 7, MS_LB_UP) == 1); /* 62 and 63 do not exist */
+    CHECK(s.net.sent.empty());
+    CHECK(client().input.hightlight == 0);
+    CHECK(click(7, 7, MS_RB_UP) == 1);
+    CHECK(s.net.sent.empty());
+    CHECK(click(0, 8, MS_LB_UP) == 1); /* the row below the grid */
+    CHECK(s.net.sent.empty());
+    CHECK(click(3, 8, MS_RB_UP) == 1);
+    CHECK(s.net.sent.empty());
+    client().world.show_shop = 0;
+}

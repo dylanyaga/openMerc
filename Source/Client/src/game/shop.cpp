@@ -35,6 +35,9 @@ int mouse_shop(int x, int y, int mode)
         ty = (y - 1) / 35;
 
         nr = tx + ty * 8;
+        if (nr >= MAXSHOP) { /* the grid's last cells and the row below it hold no item (62 slots, 8 wide) */
+            return 1;
+        }
         if (mode == MS_LB_UP) {
             client().commands.shop(client().world.shop.nr, nr);
         }

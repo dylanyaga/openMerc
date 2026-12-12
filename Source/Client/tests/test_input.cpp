@@ -1,0 +1,189 @@
+/*
+ * Client unit test for the mouse (input.cpp, linked as it is): what a click, a
+ * right click and a plain move do at every pixel of the canvas, in the classic
+ * and the modern layout, with the backpack, shop, skills and map filled in.
+ * The result of each call (the highlight, the cursor, the walk, the selected
+ * character and every packet sent) is folded into one digest per scene.
+ */
+#include "doctest.h"
+#include "interface_doubles.h"
+
+#include <cstdint>
+
+#include "platform/keys.h"
+#include "game/purse.h"
+#include "app/settings.h"
+#include "game/world_copy.h"
+
+/* what input.cpp uses from engine.cpp, and what the rest of the client does for it */
+const char *const at_name[5] = {"Braveness", "Willpower", "Intuition", "Agility", "Strength"};
+static SkillRow test_skill = {7, 'C', "name", "desc", {0, 1, 2}};
+const SkillRow &sorted_skill(int)
+{
+    return test_skill;
+}
+int attrib_needed(int n, int v)
+{
+    return 100 + n + v;
+}
+int hp_needed(int v)
+{
+    return 200 + v;
+}
+int end_needed(int v)
+{
+    return 300 + v;
+}
+int mana_needed(int v)
+{
+    return 400 + v;
+}
+int skill_needed(int n, int v)
+{
+    return 500 + n + v;
+}
+int log_scroll_mouse(int, int, int)
+{
+    return 0;
+}
+static int exits;
+void cmd_exit(void)
+{
+    exits++;
+}
+
+namespace {
+
+struct Hash {
+    uint64_t h = 1469598103934665603ull;
+    void add(long long v)
+    {
+        for (int i = 0; i < 8; i++) {
+            h = (h ^ (unsigned char)(v >> (8 * i))) * 1099511628211ull;
+        }
+    }
+};
+
+/* a world with something everywhere */
+void fill_world(int held)
+{
+    static struct cmap tiles[TILEX * TILEY];
+    uint32_t r = 12345;
+    auto next = [&r](int n) {
+        r = r * 1103515245u + 12345u;
+        return (int)((r >> 16) % n);
+    };
+    for (int n = 0; n < TILEX * TILEY; n++) {
+        memset(&tiles[n], 0, sizeof(tiles[n]));
+        tiles[n].x = n % TILEX;
+        tiles[n].y = n / TILEX;
+        tiles[n].ba_sprite = 1000 + next(50);
+        tiles[n].ch_nr = next(3) ? 0 : 1 + next(500);
+        tiles[n].ch_sprite = tiles[n].ch_nr ? 100 : 0;
+        tiles[n].it_sprite = next(3) ? 0 : 20000 + next(20);
+        tiles[n].flags = next(4) ? 0 : (1u << next(8));
+    }
+    client().world.map = tiles;
+    memset(&client().world.pl, 0, sizeof(client().world.pl));
+    auto &pl = client().world.pl;
+    for (int n = 0; n < 40; n++) {
+        pl.item[n] = next(3) ? 0 : 100 + n;
+        pl.item_p[n] = next(2) ? 0 : 1;
+    }
+    for (int n = 0; n < 20; n++) {
+        pl.worn[n] = next(2) ? 0 : 200 + n;
+    }
+    for (int n = 0; n < MAXSKILL; n++) {
+        pl.skill[n][0] = next(2) ? 0 : 1 + next(60);
+        pl.skill[n][5] = 1;
+    }
+    for (int n = 0; n < 5; n++) {
+        pl.attrib[n][0] = 10 + n;
+    }
+    pl.hp[0] = pl.end[0] = pl.mana[0] = 10;
+    pl.gold = 123456;
+    pl.citem = held;
+    memset(&client().world.shop, 0, sizeof(client().world.shop));
+    client().world.shop.nr = 3;
+    for (int n = 0; n < MAXSHOP; n++) {
+        client().world.shop.item[n] = next(2) ? 0 : 300 + n;
+    }
+    client().world.show_shop = 1;
+    client().world.show_look = 0;
+    client().world.ticker = 1000;
+    client().input = InputState{};
+    client().screen.skill_pos = 0;
+    client().screen.inv_pos = 0;
+    client().screen.noshop = 0;
+    memset(client().screen.stat_raised, 0, sizeof(client().screen.stat_raised));
+}
+
+uint64_t sweep(int w, int h, int held, int step)
+{
+    WithRenderer rr;
+    WithSocket net;
+    WithSound sound;
+    Hash d;
+    purse_key(27); /* an earlier case may have left the purse's window open */
+    autowalk_mouse(-1, -1, MS_MOVE);
+    client().settings = Settings{};
+    client().world = WorldCopy{};
+    fill_world(held);
+    client().screen = ScreenState{};
+    exits = 0;
+    app().init_done = 1;
+    for (int state : {MS_MOVE, MS_LB_UP, MS_RB_UP}) {
+        for (int y = 0; y < h; y += step) {
+            for (int x = 0; x < w; x += step) {
+                net.sent.clear();
+                int shop = client().world.show_shop;
+                mouse(x, y, state);
+                InputState &in = client().input;
+                d.add(in.hightlight);
+                d.add(in.hightlight_sub);
+                d.add(in.cursor_type);
+                d.add(in.xmove);
+                d.add(in.selected_char);
+                d.add(client().world.show_shop);
+                d.add(client().screen.noshop);
+                d.add(client().screen.skill_pos);
+                d.add(client().screen.inv_pos);
+                d.add(client().screen.tile_type);
+                d.add(client().world.pl.citem);
+                d.add(net.sent.size());
+                for (const auto &p : net.sent) {
+                    for (unsigned char c : p) {
+                        d.add(c);
+                    }
+                }
+                if (shop && !client().world.show_shop) {
+                    client().world.show_shop = 1; /* every pixel meets the same shop */
+                    client().screen.noshop = 0;
+                }
+            }
+        }
+    }
+    d.add(sound.played);
+    d.add(exits);
+    return d.h;
+}
+
+} // namespace
+
+TEST_CASE("input: the mouse at every pixel, classic layout")
+{
+    client().layout = Layout{};
+    layout_classic();
+    CHECK(sweep(800, 600, 0, 1) == 759109760788929311ull);
+    client().layout = Layout{};
+    layout_classic();
+    CHECK(sweep(800, 600, 77, 1) == 2958059849725405745ull);
+}
+
+TEST_CASE("input: the mouse at every pixel, modern layout")
+{
+    modern();
+    CHECK(sweep(1920, 1080, 0, 1) == 15880088719331709753ull);
+    modern();
+    CHECK(sweep(1920, 1080, 77, 1) == 839395183165325977ull);
+}

@@ -7,7 +7,7 @@ modernization.
     headers.py --fix       add it (or replace the original banner by it)
 
 Covers the tracked .cpp .h .c .py .sh .js .css .html .rc .rh files and the
-Makefiles, except third_party/ and Resources/. Run from anywhere in the repo.
+Makefiles, except third_party/, generated proto/gen/ and Resources/. Run from anywhere in the repo.
 """
 import os
 import re
@@ -42,7 +42,7 @@ def files():
     top = subprocess.check_output(["git", "rev-parse", "--show-toplevel"], text=True).strip()
     out = subprocess.check_output(["git", "ls-files"], cwd=top, text=True).split("\n")
     for f in out:
-        if not f or "third_party/" in f or f.startswith("Resources/"):
+        if not f or "third_party/" in f or "/proto/gen/" in f or f.startswith("Resources/"):
             continue
         base = os.path.basename(f)
         ext = os.path.splitext(f)[1]

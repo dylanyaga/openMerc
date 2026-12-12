@@ -1,0 +1,79 @@
+// This file is part of 'Mercenaries of Astonia v2'
+// Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+// All rights reserved.
+//
+// openMerc, the 2026 modernization: Dylan Yaga.
+// If you use this version, please credit both: "based on the Mercenaries
+// of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+// Non-commercial use only, as the original licence asks.
+
+// The messages both programs send each other, one schema for the server and
+// the client. Every message travels as: marker byte, u16 length, the encoded
+// Envelope (see docs/protocol.md). Sizes of strings and arrays are in
+// merc.options, so nothing is allocated. Regenerate gen/ with `make proto`.
+
+syntax = "proto3";
+
+package merc;
+
+// The protocol version both sides must share. A different one is refused.
+// (Not the old 24-bit VERSION of the original wire.)
+enum Protocol {
+    PROTOCOL_UNKNOWN = 0;
+    PROTOCOL_VERSION = 1;
+}
+
+// Client -> server, the first message: who is logging in and what it speaks.
+message Hello {
+    uint32 protocol_version = 1;
+    uint32 client_build = 2;
+    // A new character (race = template number) or an existing one (cn, pass1,
+    // pass2 from the client's merc.dat).
+    bool new_character = 3;
+    uint32 race = 4;
+    uint32 cn = 5;
+    uint32 pass1 = 6;
+    uint32 pass2 = 7;
+    string password = 8;  // optional character password
+    uint64 unique_id = 9; // 0 = assign one
+}
+
+// Server -> client: the number to answer.
+message Challenge {
+    uint32 challenge = 1;
+    string motd = 2;
+}
+
+// Client -> server: xcrypt(challenge).
+message ChallengeAnswer {
+    uint32 answer = 1;
+}
+
+// Server -> client: how the login ended.
+message LoginResult {
+    enum Status {
+        STATUS_UNKNOWN = 0;
+        STATUS_OK = 1;
+        STATUS_NEW_CHARACTER = 2; // the keys below are the new ones
+        STATUS_QUEUED = 3;        // server full: queue_place, queue_priority
+        STATUS_REFUSED = 4;       // exit_reason and text say why
+    }
+    Status status = 1;
+    uint32 cn = 2;
+    uint32 pass1 = 3;
+    uint32 pass2 = 4;
+    uint32 queue_place = 5;
+    uint32 queue_priority = 6;
+    uint32 exit_reason = 7; // LO_* of the old wire
+    string text = 8;
+}
+
+// Every message on the wire is one Envelope.
+message Envelope {
+    oneof body {
+        Hello hello = 1;
+        Challenge challenge = 2;
+        ChallengeAnswer challenge_answer = 3;
+        LoginResult login_result = 4;
+    }
+}

@@ -325,7 +325,7 @@ HAVE_CLANG := $(shell command -v clang 2>/dev/null)
 # program (make windows-check: into build/obj/windows-check, never
 # build/windows; warnings are errors; the first run downloads SDL3 into deps/)
 HAVE_MINGW := $(shell command -v x86_64-w64-mingw32-g++ 2>/dev/null)
-test: $(TEST_DIR)/run-tests check-format check-headers check-ratchet check-screens $(if $(HAVE_CLANG),fuzz-check,fuzz-check-skipped) \
+test: $(TEST_DIR)/run-tests check-format check-headers check-proto check-ratchet check-screens $(if $(HAVE_CLANG),fuzz-check,fuzz-check-skipped) \
       $(if $(HAVE_MINGW),windows-check,windows-check-skipped)
 	$(TEST_DIR)/run-tests
 # the variables left outside an object may only fall (tests/ratchet.sh; the
@@ -333,6 +333,14 @@ test: $(TEST_DIR)/run-tests check-format check-headers check-ratchet check-scree
 .PHONY: check-headers
 check-headers:
 	@python3 -I ../tools/headers.py --check && echo "check-headers: OK"
+
+# the protocol's generated files (Common/proto/gen/) are committed; `make proto`
+# regenerates them from merc.proto (needs python3 venv + network once)
+.PHONY: proto check-proto
+proto:
+	@../Common/proto/generate.sh
+check-proto:
+	@../Common/proto/generate.sh --check && echo "check-proto: OK"
 
 .PHONY: check-ratchet
 check-ratchet:
@@ -350,7 +358,7 @@ windows-check-skipped:
 # the code style (../.clang-format), with the pinned clang-format; make test
 # fails on unformatted code
 CLANG_FORMAT = ../tools/clang-format
-FORMAT_FILES = $(shell find src tests ../Common -name '*.c' -o -name '*.cpp' -o -name '*.h' | sort)
+FORMAT_FILES = $(shell find src tests ../Common -not -path '*/third_party/*' -not -path '*/proto/gen/*' \( -name '*.c' -o -name '*.cpp' -o -name '*.h' \) | sort)
 .PHONY: format check-format
 format:
 	$(CLANG_FORMAT) -i $(FORMAT_FILES)

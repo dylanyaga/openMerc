@@ -214,16 +214,24 @@ check:
 	$(MAKE) $(TEST_BIN) $(SERVER_BIN) asan
 	$(MAKE) $(TESTWORLD)
 	$(MAKE) --output-sync=target check-unit check-layout check-api check-site check-admin check-smoke \
-		check-smoke-asan check-format check-headers check-ratchet
+		check-smoke-asan check-format check-headers check-proto check-ratchet
 	@echo "check: all passed"
 
 # the code style (../.clang-format), with the pinned clang-format
 CLANG_FORMAT = ../tools/clang-format
-FORMAT_FILES = $(shell find src tests ../Common -name '*.cpp' -o -name '*.h' -o -name '*.c' | sort)
+FORMAT_FILES = $(shell find src tests ../Common -not -path '*/third_party/*' -not -path '*/proto/gen/*' \( -name '*.cpp' -o -name '*.h' -o -name '*.c' \) | sort)
 format:
 	$(CLANG_FORMAT) -i $(FORMAT_FILES)
 check-headers:
 	@python3 -I ../tools/headers.py --check && echo "check-headers: OK"
+
+# the protocol's generated files (Common/proto/gen/) are committed; `make proto`
+# regenerates them from merc.proto (needs python3 venv + network once)
+.PHONY: proto check-proto
+proto:
+	@../Common/proto/generate.sh
+check-proto:
+	@../Common/proto/generate.sh --check && echo "check-proto: OK"
 
 check-format:
 	@$(CLANG_FORMAT) --dry-run --Werror $(FORMAT_FILES) && echo "check-format: OK" || \

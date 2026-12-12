@@ -1,7 +1,7 @@
 /*
  * The program's entry on SDL3, for every OS: SDL set up, the OS services
  * made and installed in app() (SdlPlatform, the socket, the system services,
- * the sound), then the game (game_main). The screen replay links this too
+ * the sound, the SoftwareRenderer), then the game (game_main). The screen replay links this too
  * and installs its doubles over them in its own game_main; the fuzzer leaves
  * it out (libFuzzer has its own main).
  */
@@ -15,6 +15,7 @@
 #include "platform/system.h"
 #include "platform/sound.h"
 #include "app/app.h"
+#include "gfx/software_renderer.h"
 #include "core/common.h" /* MNAME */
 
 int main(int argc, char *argv[])
@@ -66,11 +67,13 @@ int main(int argc, char *argv[])
     std::unique_ptr<System> system = make_os_system();
     std::unique_ptr<Sound> sound = make_sdl_sound();
     SdlPlatform platform;
+    SoftwareRenderer renderer;
 
     app().socket = socket.get();
     app().system = system.get();
     app().sound = sound.get();
     app().platform = &platform;
+    app().renderer = &renderer;
     ret = game_main(cmdline);
     SDL_Quit();
     return ret;

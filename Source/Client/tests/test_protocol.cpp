@@ -35,8 +35,6 @@ void do_msg(void)
 {}
 void engine_tick(void)
 {}
-void render_deinit(void)
-{}
 void setup_close(void)
 {}
 static char last_motd[256];

@@ -26,15 +26,12 @@ extern int RED, GREEN, BLUE, RGBM, MAXXOVER;
 extern const char *DDERR;
 extern int render_cache_hit, render_cache_miss, MAXCACHE, invisible, cachex, cachey, MAXXOVER;
 extern int maxmem, usedmem, maxvid, usedvid;
-void render_invalidate_cache(void);
 void conv_init(void);
 int init_pnglib(void);
 
 void cmd(int cmd, int x, int y);
 
 void engine(void);
-
-void render_invalidate_alpha(void);
 
 #define xisalpha(a) (((a) == '#') || (isalpha(a)))
 
@@ -244,7 +241,7 @@ void game_key_down(int vk)
         if (client().settings.do_alpha == 3) {
             client().settings.do_alpha = 0;
         }
-        render_invalidate_alpha();
+        app().renderer->invalidate_alpha();
         break;
     case 'u':
         if (keys) {
@@ -269,7 +266,7 @@ void game_key_down(int vk)
         if (keys) {
             button_command(24);
         } else {
-            render_savescreen();
+            app().renderer->savescreen();
         }
         break; //F9
     case 'y':
@@ -281,7 +278,7 @@ void game_key_down(int vk)
                 gamma_level = 5000;
             }
             xlog(2, "Set gamma correction to %1.2f", gamma_level / 5000.0);
-            render_invalidate_cache();
+            app().renderer->invalidate_cache();
         }
         break; // F10
     case 'z':
@@ -533,7 +530,7 @@ static void apply_layout(void)
         app().platform->window_min_size(0, 0);
         if (client().layout.modern || MAXX != MODEX || MAXY != MODEY) {
             layout_classic();
-            render_resize(MODEX, MODEY, 0);
+            app().renderer->resize(MODEX, MODEY, 0);
             client().screen.inv_pos = client().screen.skill_pos = 0;
         }
         return;
@@ -544,7 +541,7 @@ static void apply_layout(void)
     if (client().layout.modern && cw == MAXX && ch == MAXY) {
         return;
     }
-    if (render_resize(cw, ch, 1) == 0) {
+    if (app().renderer->resize(cw, ch, 1) == 0) {
         layout_modern(cw, ch);
         client().screen.inv_pos = client().screen.skill_pos = 0;
     }
@@ -590,7 +587,7 @@ int game_main(char *cmdline)
 
     /* the window and graphics come first: the setup screen is drawn in the
 	   game window with the game's font (the old Win32 dialog came before) */
-    if ((tmp = render_init(MODEX, MODEY)) != 0) {
+    if ((tmp = app().renderer->init(MODEX, MODEY)) != 0) {
         sprintf(buf,
                 "Display init failed with code %d.\n"
                 "Error=%s\n"
@@ -608,7 +605,7 @@ int game_main(char *cmdline)
     init_xalloc();
     conv_init();
     init_pnglib();
-    render_init_sprites();
+    app().renderer->init_sprites();
 
     options();
     if (app().quit) {
@@ -635,7 +632,7 @@ int game_main(char *cmdline)
 
     engine();
 
-    render_deinit();
+    app().renderer->deinit();
 
     client().settings.save();
 

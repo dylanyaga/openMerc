@@ -1,0 +1,76 @@
+/*
+ * The unit tests' Renderer: draws nothing. test_client.cpp's main installs
+ * one as app().renderer for every case.
+ */
+#ifndef OPENMERC_NULL_RENDERER_H
+#define OPENMERC_NULL_RENDERER_H
+
+#include "gfx/render.h"
+
+class NullRenderer : public Renderer {
+  public:
+    int init(int, int) override
+    {
+        return 0;
+    }
+    int resize(int, int, int) override
+    {
+        return 0;
+    }
+    void deinit(void) override
+    {}
+    void init_sprites(void) override
+    {}
+    void invalidate_cache(void) override
+    {}
+    void invalidate_alpha(void) override
+    {}
+    int isvisible(void) override
+    {
+        return 0;
+    }
+    void flip(void) override
+    {}
+    void savescreen(void) override
+    {}
+    void fillrect(int, int, int, int, unsigned short) override
+    {}
+    void dimrect(int, int, int, int, unsigned short) override
+    {}
+    void showbox(int, int, int, int, unsigned short) override
+    {}
+    void showbar(int, int, int, int, unsigned short) override
+    {}
+    void sprite_rect(int, int, int, int, int, int, int, int, int) override
+    {}
+    void sprite_rect_navy(int, int, int, int, int, int, int, int, int) override
+    {}
+    void tile_sprite(int, int, int, int, int, int) override
+    {}
+    void copysprite(int, int, int, int, int, int) override
+    {}
+    void copyspritex(int, int, int, int) override
+    {}
+    void copyspritex_scaled(int, int, int, int, int) override
+    {}
+    void alphaeffect_magic(int, int, int, int, int, int) override
+    {}
+    void shadow_clear(void) override
+    {}
+    void shadow(int, int, int, int, int) override
+    {}
+    void show_map(unsigned short *, int, int, int, int, int) override
+    {}
+    int get_avgcol(int) override
+    {
+        return 0;
+    }
+    void put_char(int, int, char, int) override
+    {}
+    void gputtext(int, int, int, const char *, int, int) override
+    {}
+    void puttext(int, int, int, const char *) override
+    {}
+};
+
+#endif

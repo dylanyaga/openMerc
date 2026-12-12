@@ -134,11 +134,6 @@ void sort_skills(void);
 const SkillRow &sorted_skill(int pos);
 extern const char *const at_name[];
 
-void render_puttext(int x, int y, int font, const char *text);
-void render_gputc(int xpos, int ypos, int font, int c);
-void render_gputtext(int xpos, int ypos, int font, const char *text, int xoff, int yoff);
-void render_putc(int xpos, int ypos, char font, int c);
-void render_xputtext(int x, int y, int font, const char *format, ...) __attribute__((format(printf, 4, 5)));
 void say(char *text);
 void cmd1(int cmd, int x);
 void init_xalloc(void);

@@ -471,7 +471,7 @@ $(TEST_DIR)/protocol.o: src/net/protocol.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
 	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/net/protocol.cpp
 
-$(TEST_DIR)/run-tests: tests/test_client.cpp tests/test_protocol.cpp tests/null_platform.h $(TEST_DIR)/options.o $(TEST_DIR)/cmdline.o $(TEST_DIR)/roots.o $(TEST_DIR)/settings.o $(TEST_DIR)/protocol.o $(HEADERS)
+$(TEST_DIR)/run-tests: tests/test_client.cpp tests/test_protocol.cpp tests/null_platform.h tests/null_renderer.h $(TEST_DIR)/options.o $(TEST_DIR)/cmdline.o $(TEST_DIR)/roots.o $(TEST_DIR)/settings.o $(TEST_DIR)/protocol.o $(HEADERS)
 	@mkdir -p $(TEST_DIR)
 	g++ -std=gnu++20 -O1 -g -Wall -Isrc -I.. -Ithird_party/zlib -I../third_party/doctest $(EXTRA_CFLAGS) -o $@ tests/test_client.cpp tests/test_protocol.cpp \
 		$(TEST_DIR)/options.o $(TEST_DIR)/cmdline.o $(TEST_DIR)/roots.o $(TEST_DIR)/settings.o $(TEST_DIR)/protocol.o -lz

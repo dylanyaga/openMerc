@@ -25,7 +25,7 @@
 #include <string.h>
 #include "core/common.h"
 #include "core/client.h"
-#include "gfx/render.h"
+#include "gfx/software_renderer.h"
 #include "Common/packet.h"
 #include "platform/platform_sdl.h"
 #include "app/client_root.h"
@@ -133,18 +133,20 @@ extern "C" int LLVMFuzzerInitialize(int *argc, char ***argv)
     app().sound = sound.get();
     static SdlPlatform platform;
     app().platform = &platform;
+    static SoftwareRenderer renderer;
+    app().renderer = &renderer;
 
     app().platform->window_create();
     client().settings.load();
     init_engine();
-    if (render_init(MODEX, MODEY)) {
+    if (app().renderer->init(MODEX, MODEY)) {
         fprintf(stderr, "fuzz_packets: render_init failed\n");
         abort();
     }
     init_xalloc();
     conv_init();
     init_pnglib();
-    render_init_sprites();
+    app().renderer->init_sprites();
 
     /* what engine() sets up before its loop */
     reset_skill_order();

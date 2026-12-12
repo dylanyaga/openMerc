@@ -1,6 +1,7 @@
 #!/bin/bash
 # The ratchet for the move to classes: counts, per object of the Linux
-# build, the writable variables that live outside an object, and fails if
+# build, the writable variables that live outside an object (and, per
+# source file, the drawing calls outside the renderer), and fails if
 # any count went up compared with tests/ratchet.txt. It also fails when a
 # count went down but the file wasn't updated (--update), so the numbers
 # are locked in as they fall.
@@ -12,6 +13,10 @@
 # Kinds (read with nm from the compiled objects, so nothing is guessed):
 #   global   writable variables visible to other files (nm B/D)
 #   static   writable file statics and function-local statics (nm b/d)
+#   draws    calls into the renderer (app().renderer->) outside src/gfx/, read
+#            from the source: game, protocol and input logic draw nothing, so
+#            only the display code that still shares a file with logic has
+#            some, and those counts fall as the files are split
 # Constants (nm R/r, and the .data.rel.ro tables that hold addresses), the two roots (the_app, the_client: app/app.h,
 # app/client_root.h), zlib and libpng are not counted.
 set -euo pipefail
@@ -38,6 +43,10 @@ count() {
 				if (s) print f, "static", s
 			}'
 	done
+	find src -name '*.cpp' -not -path 'src/gfx/*' | sort | while read -r f; do
+		n=$({ grep -o 'renderer->' "$f" || true; } | wc -l)
+		if [ "$n" -gt 0 ]; then echo "$f draws $n"; fi
+	done
 }
 
 now=$(mktemp)
@@ -51,7 +60,7 @@ fi
 case $mode in
 update)
 	{
-		echo "# tests/ratchet.sh --update: per file, the variables left to move into objects (only goes down)"
+		echo "# tests/ratchet.sh --update: per file, the variables left to move into objects and the drawing calls outside the renderer (only goes down)"
 		cat "$now"
 	} >"$ref"
 	echo "ratchet: wrote $ref"
@@ -68,7 +77,7 @@ fail=0
 while read -r file kind n; do
 	old=$(awk -v f="$file" -v k="$kind" '$1 == f && $2 == k { print $3 }' "$ref")
 	if [ -z "$old" ]; then
-		echo "ratchet: $file has $n $kind variable(s), none allowed"
+		echo "ratchet: $file has $n $kind, none allowed"
 		fail=1
 	elif [ "$n" -gt "$old" ]; then
 		echo "ratchet: $file $kind rose from $old to $n"

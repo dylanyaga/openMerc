@@ -9,11 +9,41 @@
 #include <time.h>
 #include <math.h>
 #include "platform/platform.h"
-#include "gfx/render.h"
+#include "gfx/software_renderer.h"
 #include "core/common.h"
 #include "core/client.h"
 #include "app/client_root.h"
 #include <png.h>
+
+/* the drawing code, as free functions SoftwareRenderer calls (below) */
+int render_init(int x, int y);
+int render_resize(int w, int h, int integer_scale);
+void render_deinit(void);
+void render_init_sprites(void);
+void render_invalidate_cache(void);
+void render_invalidate_alpha(void);
+int render_isvisible(void);
+void render_flip(void);
+void render_savescreen(void);
+void render_fillrect(int xf, int yf, int xs, int ys, unsigned short col);
+void render_dimrect(int xf, int yf, int xs, int ys, unsigned short bg);
+void render_showbox(int xf, int yf, int xs, int ys, unsigned short col);
+void render_showbar(int xf, int yf, int xs, int ys, unsigned short col);
+void render_sprite_rect(int nr, int sx, int sy, int sw, int sh, int dx, int dy, int w, int h);
+void render_sprite_rect_navy(int nr, int sx, int sy, int sw, int sh, int dx, int dy, int w, int h);
+void render_tile_sprite(int nr, int sx, int sy, int w, int h, int shade);
+void copysprite(int nr, int effect, int xpos, int ypos, int xoff, int yoff);
+void copyspritex(int nr, int xpos, int ypos, int effect);
+void copyspritex_scaled(int nr, int xpos, int ypos, int effect, int scale);
+void render_alphaeffect_magic(int nr, int str, int xpos, int ypos, int xoff, int yoff);
+void render_shadow_clear(void);
+void render_shadow(int nr, int xpos, int ypos, int xoff, int yoff);
+void render_show_map(unsigned short *src, int xo, int yo, int sx, int sy, int zoom);
+int get_avgcol(int nr);
+void render_putc(int xpos, int ypos, char font, int c);
+void render_gputtext(int xpos, int ypos, int font, const char *text, int xoff, int yoff);
+void render_puttext(int x, int y, int font, const char *text);
+void render_gputc(int xpos, int ypos, int font, int c);
 
 /*
  * Renderer. Everything is drawn into memory: the back buffer (sur1/sur2,
@@ -1747,17 +1777,6 @@ void render_puttext(int x, int y, int font, const char *text)
     }
 }
 
-void render_xputtext(int x, int y, int font, const char *format, ...)
-{
-    va_list args;
-    char buf[1024];
-
-    va_start(args, format);
-    vsprintf(buf, format, args);
-    render_puttext(x, y, font, buf);
-    va_end(args);
-}
-
 int render_isvisible(void)
 {
     /* memory surfaces can't be lost; only skip drawing while minimised */
@@ -2560,4 +2579,157 @@ void copyspritex_scaled(int nr, int xpos, int ypos, int effect, int scale)
             }
         }
     }
+}
+
+/* ---- SoftwareRenderer (gfx/software_renderer.h) ---- */
+
+int SoftwareRenderer::init(int x, int y)
+{
+    return ::render_init(x, y);
+}
+
+int SoftwareRenderer::resize(int w, int h, int integer_scale)
+{
+    return ::render_resize(w, h, integer_scale);
+}
+
+void SoftwareRenderer::deinit(void)
+{
+    ::render_deinit();
+}
+
+void SoftwareRenderer::init_sprites(void)
+{
+    ::render_init_sprites();
+}
+
+void SoftwareRenderer::invalidate_cache(void)
+{
+    ::render_invalidate_cache();
+}
+
+void SoftwareRenderer::invalidate_alpha(void)
+{
+    ::render_invalidate_alpha();
+}
+
+int SoftwareRenderer::isvisible(void)
+{
+    return ::render_isvisible();
+}
+
+void SoftwareRenderer::flip(void)
+{
+    ::render_flip();
+}
+
+void SoftwareRenderer::savescreen(void)
+{
+    ::render_savescreen();
+}
+
+void SoftwareRenderer::fillrect(int xf, int yf, int xs, int ys, unsigned short col)
+{
+    ::render_fillrect(xf, yf, xs, ys, col);
+}
+
+void SoftwareRenderer::dimrect(int xf, int yf, int xs, int ys, unsigned short bg)
+{
+    ::render_dimrect(xf, yf, xs, ys, bg);
+}
+
+void SoftwareRenderer::showbox(int xf, int yf, int xs, int ys, unsigned short col)
+{
+    ::render_showbox(xf, yf, xs, ys, col);
+}
+
+void SoftwareRenderer::showbar(int xf, int yf, int xs, int ys, unsigned short col)
+{
+    ::render_showbar(xf, yf, xs, ys, col);
+}
+
+void SoftwareRenderer::sprite_rect(int nr, int sx, int sy, int sw, int sh, int dx, int dy, int w, int h)
+{
+    ::render_sprite_rect(nr, sx, sy, sw, sh, dx, dy, w, h);
+}
+
+void SoftwareRenderer::sprite_rect_navy(int nr, int sx, int sy, int sw, int sh, int dx, int dy, int w, int h)
+{
+    ::render_sprite_rect_navy(nr, sx, sy, sw, sh, dx, dy, w, h);
+}
+
+void SoftwareRenderer::tile_sprite(int nr, int sx, int sy, int w, int h, int shade)
+{
+    ::render_tile_sprite(nr, sx, sy, w, h, shade);
+}
+
+void SoftwareRenderer::copysprite(int nr, int effect, int xpos, int ypos, int xoff, int yoff)
+{
+    ::copysprite(nr, effect, xpos, ypos, xoff, yoff);
+}
+
+void SoftwareRenderer::copyspritex(int nr, int xpos, int ypos, int effect)
+{
+    ::copyspritex(nr, xpos, ypos, effect);
+}
+
+void SoftwareRenderer::copyspritex_scaled(int nr, int xpos, int ypos, int effect, int scale)
+{
+    ::copyspritex_scaled(nr, xpos, ypos, effect, scale);
+}
+
+void SoftwareRenderer::alphaeffect_magic(int nr, int str, int xpos, int ypos, int xoff, int yoff)
+{
+    ::render_alphaeffect_magic(nr, str, xpos, ypos, xoff, yoff);
+}
+
+void SoftwareRenderer::shadow_clear(void)
+{
+    ::render_shadow_clear();
+}
+
+void SoftwareRenderer::shadow(int nr, int xpos, int ypos, int xoff, int yoff)
+{
+    ::render_shadow(nr, xpos, ypos, xoff, yoff);
+}
+
+void SoftwareRenderer::show_map(unsigned short *src, int xo, int yo, int sx, int sy, int zoom)
+{
+    ::render_show_map(src, xo, yo, sx, sy, zoom);
+}
+
+int SoftwareRenderer::get_avgcol(int nr)
+{
+    return ::get_avgcol(nr);
+}
+
+void SoftwareRenderer::put_char(int xpos, int ypos, char font, int c)
+{
+    ::render_putc(xpos, ypos, font, c);
+}
+
+void SoftwareRenderer::gputtext(int xpos, int ypos, int font, const char *text, int xoff, int yoff)
+{
+    ::render_gputtext(xpos, ypos, font, text, xoff, yoff);
+}
+
+void SoftwareRenderer::puttext(int x, int y, int font, const char *text)
+{
+    ::render_puttext(x, y, font, text);
+}
+
+const unsigned short *SoftwareRenderer::frame(void)
+{
+    return render_get_ptr(sur2);
+}
+
+void Renderer::xputtext(int x, int y, int font, const char *format, ...)
+{
+    va_list args;
+    char buf[1024];
+
+    va_start(args, format);
+    vsprintf(buf, format, args);
+    puttext(x, y, font, buf);
+    va_end(args);
 }

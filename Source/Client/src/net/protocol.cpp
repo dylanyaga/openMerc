@@ -70,7 +70,7 @@ void so_error(const char *err)
 {
     char buf[250];
 
-    render_deinit();
+    app().renderer->deinit();
 
     client().settings.save();
 

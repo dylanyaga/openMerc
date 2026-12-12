@@ -1,11 +1,10 @@
 #include "core/compat.h"
+#include "app/app.h"
 #include "core/common.h"
 #include "core/client.h"
 #include "gfx/render.h"
 #include "game/layout.h"
 #include "app/client_root.h"
-
-void copyspritex(int nr, int xpos, int ypos, int effect);
 
 /* the autowalk squares in UI_AUTOWALK: North (top left), East, West, South,
    as the compass letters and the classic squares at the world's corners */
@@ -293,7 +292,7 @@ int ui_over_panel(int x, int y)
 /* a piece of the frame, once */
 static void piece(int sx, int sy, int sw, int sh, int dx, int dy)
 {
-    render_sprite_rect(FRAME, sx, sy, sw, sh, dx, dy, sw, sh);
+    app().renderer->sprite_rect(FRAME, sx, sy, sw, sh, dx, dy, sw, sh);
 }
 
 /* frame rows sx..sx+sw, sy..sy+h at dx/dy, widened by WIDE inside the cost
@@ -328,7 +327,7 @@ static void varied_rows(int first, int dx, int dy, int rows)
 void ui_title(int x, int y, int w, const char *text)
 {
     ui_draw_box(x, y, w, TITLE_H);
-    render_xputtext(x + 8, y + 7, 1, (char *)"%s", text);
+    app().renderer->xputtext(x + 8, y + 7, 1, (char *)"%s", text);
 }
 
 /* a title bar over the left column */
@@ -363,7 +362,7 @@ static void stats_frame(void)
 
     if (l.skill_rows < l.skill_count) { /* the scroll bar: arrows and the track between */
         t = ui_row_top(8) - 2;
-        render_sprite_rect(FRAME, 205, 182, 15, 14, x + 205 + WIDE, y + t, 15, l.skill_rows * 14);
+        app().renderer->sprite_rect(FRAME, 205, 182, 15, 14, x + 205 + WIDE, y + t, 15, l.skill_rows * 14);
         piece(205, 112, 15, 42, x + 205 + WIDE, y + t);
         piece(205, 210, 15, 42, x + 205 + WIDE, y + t + l.skill_rows * 14 - 42);
     }
@@ -377,11 +376,11 @@ static void minimap_frame(void)
     Layout &l = client().layout;
     int x = l.panels[UI_MINIMAP].x - 3, y = l.panels[UI_MINIMAP].y - 3, s = l.panels[UI_MINIMAP].w + 6;
 
-    render_fillrect(x, y, s, s, 0);
-    render_sprite_rect(FRAME, 500, 0, 100, 2, x, y, s, 2);           /* top */
-    render_sprite_rect(FRAME, 500, 239, 100, 2, x, y + s - 2, s, 2); /* bottom */
-    render_sprite_rect(FRAME, 497, 20, 2, 100, x, y, 2, s);          /* left */
-    render_sprite_rect(FRAME, 798, 20, 2, 100, x + s - 2, y, 2, s);  /* right */
+    app().renderer->fillrect(x, y, s, s, 0);
+    app().renderer->sprite_rect(FRAME, 500, 0, 100, 2, x, y, s, 2);           /* top */
+    app().renderer->sprite_rect(FRAME, 500, 239, 100, 2, x, y + s - 2, s, 2); /* bottom */
+    app().renderer->sprite_rect(FRAME, 497, 20, 2, 100, x, y, 2, s);          /* left */
+    app().renderer->sprite_rect(FRAME, 798, 20, 2, 100, x + s - 2, y, 2, s);  /* right */
 }
 
 static void inventory_frame(void)
@@ -390,8 +389,8 @@ static void inventory_frame(void)
     int gx = l.panels[UI_INV].x - 1, gy = l.panels[UI_INV].y, c, r;
 
     for (r = 0; r < l.inv_rows; r++) {
-        render_sprite_rect(FRAME, 218, 0, 35, 35, gx, gy + r * 35, l.inv_cols * 35, 35); /* the slots */
-        piece(288, 0, 2, 35, gx + l.inv_cols * 35, gy + r * 35);                         /* right edge */
+        app().renderer->sprite_rect(FRAME, 218, 0, 35, 35, gx, gy + r * 35, l.inv_cols * 35, 35); /* the slots */
+        piece(288, 0, 2, 35, gx + l.inv_cols * 35, gy + r * 35);                                  /* right edge */
     }
     for (c = 0; c < l.inv_cols; c++) {
         piece(218, 175, 35, 2, gx + c * 35, gy + l.inv_rows * 35); /* bottom edge */
@@ -402,11 +401,12 @@ static void inventory_frame(void)
 /* a panel of the frame's stone with its gold border */
 void ui_draw_box(int x, int y, int w, int h)
 {
-    render_sprite_rect(FRAME, 505, 5, 270, 204, x, y, w, h); /* the stone: 3 x 2 of its 90 x 102 repeat: no seams */
-    render_sprite_rect(FRAME, 500, 0, 100, 2, x, y, w, 2);   /* top */
-    render_sprite_rect(FRAME, 500, 239, 100, 2, x, y + h - 2, w, 2); /* bottom */
-    render_sprite_rect(FRAME, 497, 20, 2, 100, x, y, 2, h);          /* left */
-    render_sprite_rect(FRAME, 798, 20, 2, 100, x + w - 2, y, 2, h);  /* right */
+    app().renderer->sprite_rect(FRAME, 505, 5, 270, 204, x, y, w,
+                                h); /* the stone: 3 x 2 of its 90 x 102 repeat: no seams */
+    app().renderer->sprite_rect(FRAME, 500, 0, 100, 2, x, y, w, 2);           /* top */
+    app().renderer->sprite_rect(FRAME, 500, 239, 100, 2, x, y + h - 2, w, 2); /* bottom */
+    app().renderer->sprite_rect(FRAME, 497, 20, 2, 100, x, y, 2, h);          /* left */
+    app().renderer->sprite_rect(FRAME, 798, 20, 2, 100, x + w - 2, y, 2, h);  /* right */
 }
 
 /* the purse: a pile of gold and a pile of silver (cut from the coin
@@ -417,9 +417,9 @@ static void purse_frame(void)
     int x = l.panels[UI_PURSE].x, y = l.panels[UI_PURSE].y, w = l.panels[UI_PURSE].w;
 
     ui_draw_box(x, y, w, l.panels[UI_PURSE].h);
-    piece(274, 203, 29, 30, x, y + 1);                                                     /* the 1,000 gold pile */
-    piece(246, 175, 30, 30, x + w / 2, y + 1);                                             /* the 10 silver pile */
-    render_sprite_rect(FRAME, 497, 20, 2, 100, x + w / 2 - 2, y, 2, l.panels[UI_PURSE].h); /* between them */
+    piece(274, 203, 29, 30, x, y + 1);         /* the 1,000 gold pile */
+    piece(246, 175, 30, 30, x + w / 2, y + 1); /* the 10 silver pile */
+    app().renderer->sprite_rect(FRAME, 497, 20, 2, 100, x + w / 2 - 2, y, 2, l.panels[UI_PURSE].h); /* between them */
 }
 
 static void log_frame(void)
@@ -427,12 +427,13 @@ static void log_frame(void)
     Layout &l = client().layout;
     int x = l.panels[UI_LOG].x, y = l.panels[UI_LOG].y, w = l.panels[UI_LOG].w, h = l.panels[UI_LOG].h;
 
-    render_sprite_rect(FRAME, 505, 5, 270, 204, x, y, w, h); /* the stone: 3 x 2 of its 90 x 102 repeat: no seams */
-    render_sprite_rect(FRAME, 500, 0, 100, 2, x, y, w, 2);   /* top */
-    render_sprite_rect(FRAME, 500, 239, 100, 2, x, y + h - 2, w, 2);  /* bottom */
-    render_sprite_rect(FRAME, 520, 226, 100, 1, x, y + h - 14, w, 1); /* above the input line */
-    render_sprite_rect(FRAME, 497, 20, 2, 100, x, y, 2, h);           /* left */
-    render_sprite_rect(FRAME, 798, 20, 2, 100, x + w - 2, y, 2, h);   /* right */
+    app().renderer->sprite_rect(FRAME, 505, 5, 270, 204, x, y, w,
+                                h); /* the stone: 3 x 2 of its 90 x 102 repeat: no seams */
+    app().renderer->sprite_rect(FRAME, 500, 0, 100, 2, x, y, w, 2);            /* top */
+    app().renderer->sprite_rect(FRAME, 500, 239, 100, 2, x, y + h - 2, w, 2);  /* bottom */
+    app().renderer->sprite_rect(FRAME, 520, 226, 100, 1, x, y + h - 14, w, 1); /* above the input line */
+    app().renderer->sprite_rect(FRAME, 497, 20, 2, 100, x, y, 2, h);           /* left */
+    app().renderer->sprite_rect(FRAME, 798, 20, 2, 100, x + w - 2, y, 2, h);   /* right */
 }
 
 /* the character panel: its title, the frame's two equipment columns on
@@ -479,8 +480,8 @@ static void autowalk_frame(void)
     static const struct ui_rect square[4] = {
             {149, 307, 30, 16}, {621, 307, 30, 16}, {215, 509, 30, 16}, {555, 509, 30, 16}};
 
-    render_sprite_rect_navy(FRAME, 505, 5, 270, 204, x + 2, y + 2, l.panels[UI_AUTOWALK].w - 4,
-                            l.panels[UI_AUTOWALK].h - 4); /* blue */
+    app().renderer->sprite_rect_navy(FRAME, 505, 5, 270, 204, x + 2, y + 2, l.panels[UI_AUTOWALK].w - 4,
+                                     l.panels[UI_AUTOWALK].h - 4); /* blue */
     for (n = 0; n < 4; n++) {
         if (n == 0) { /* North's top left corner in the frame holds a piece of another line */
             piece(157, 307, 22, 3, x + ui_walk_square[n].x + 8, y + ui_walk_square[n].y);
@@ -500,13 +501,13 @@ void ui_draw_frame(void)
     int x0;
 
     if (!l.modern) {
-        copyspritex(FRAME, 0, 0, 0);
+        app().renderer->copyspritex(FRAME, 0, 0, 0);
         return;
     }
     x0 = l.panels[UI_WORN].x - 4;
 
-    render_sprite_rect_navy(FRAME, 505, 5, 270, 204, 0, 0, LEFT_W, MAXY);     /* left column */
-    render_sprite_rect_navy(FRAME, 505, 5, 270, 204, x0, 0, MAXX - x0, MAXY); /* right column */
+    app().renderer->sprite_rect_navy(FRAME, 505, 5, 270, 204, 0, 0, LEFT_W, MAXY);     /* left column */
+    app().renderer->sprite_rect_navy(FRAME, 505, 5, 270, 204, x0, 0, MAXX - x0, MAXY); /* right column */
     stats_frame();
     minimap_frame();
     character_frame();

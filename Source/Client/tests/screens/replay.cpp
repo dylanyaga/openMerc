@@ -9,7 +9,7 @@
  * sends is an event) and its game_main() (main.cpp's is renamed for this build).
  * It logs in through the normal so_connect(), then repeats what engine()
  * does each frame: read, process one tick, draw. It never calls
- * render_flip(), so nothing is shown (SDL's dummy video driver suffices).
+ * flip(), so nothing is shown (SDL's dummy video driver suffices).
  *
  * Output: one line per frame, "<frame> <tick> <hash of the back buffer>",
  * written to REPLAY_OUT. tests/screens/check.sh compares it with the
@@ -63,7 +63,7 @@
 #include <unistd.h>
 #include "core/common.h"
 #include "core/client.h"
-#include "gfx/render.h"
+#include "gfx/software_renderer.h"
 #include "platform/platform_sdl.h"
 #include "platform/socket.h"
 #include "platform/sound.h"
@@ -79,14 +79,11 @@ void so_connect(void *unused);
 int game_loop(void);
 int tick_do(void);
 void eng_display(int init);
-struct memsurf; /* render.cpp's surface */
-unsigned short *render_get_ptr(struct memsurf *sur);
 void game_mouse(int x, int y, int state);
 void game_char(int c);
 void game_key_down(int vk);
 void game_mouse_wheel(int dir);
 int sv_cmd(unsigned char *buf);
-extern struct memsurf *sur2;
 
 /* ---- the capture, one slot's bytes in order ---- */
 
@@ -697,11 +694,13 @@ int game_main(char *cmdline)
     ReplaySocket socket;
     ReplaySound sound(app().sound);
     ReplayPlatform platform;
+    SoftwareRenderer renderer;
 
     (void)cmdline;
     app().socket = &socket;
     app().sound = &sound;
     app().platform = &platform;
+    app().renderer = &renderer;
     if (!getenv("XDG_DATA_HOME") || !*getenv("XDG_DATA_HOME")) {
         /* the client keeps its machine ID in the user's data folder (and a packet can change it) */
         fprintf(stderr, "replay: set XDG_DATA_HOME to a scratch folder (check.sh does)\n");
@@ -723,14 +722,14 @@ int game_main(char *cmdline)
     app().platform->window_create();
     client().settings.load();
     init_engine();
-    if (render_init(MODEX, MODEY)) {
+    if (app().renderer->init(MODEX, MODEY)) {
         fprintf(stderr, "replay: render_init failed\n");
         return 1;
     }
     init_xalloc();
     conv_init();
     init_pnglib();
-    render_init_sprites();
+    app().renderer->init_sprites();
 
     if (getenv("REPLAY_EVENTS") && !(events_fp = fopen(getenv("REPLAY_EVENTS"), "w"))) {
         perror(getenv("REPLAY_EVENTS"));
@@ -771,7 +770,7 @@ int game_main(char *cmdline)
     if (getenv("REPLAY_SIZE") && *getenv("REPLAY_SIZE")) {
         int w, h;
 
-        if (sscanf(getenv("REPLAY_SIZE"), "%dx%d", &w, &h) != 2 || render_resize(w, h, 1)) {
+        if (sscanf(getenv("REPLAY_SIZE"), "%dx%d", &w, &h) != 2 || app().renderer->resize(w, h, 1)) {
             fprintf(stderr, "replay: bad REPLAY_SIZE %s\n", getenv("REPLAY_SIZE"));
             return 1;
         }
@@ -813,9 +812,9 @@ int game_main(char *cmdline)
         play_input(&game_script, nr);
         eng_display(init);
         fprintf(fp, "%d %d %016llx\n", nr, ticks,
-                (unsigned long long)fnv1a_bytes((const unsigned char *)render_get_ptr(sur2), (size_t)MAXX * MAXY * 2));
+                (unsigned long long)fnv1a_bytes((const unsigned char *)renderer.frame(), (size_t)MAXX * MAXY * 2));
         if (frames && (getenv("REPLAY_PICK") ? picked(getenv("REPLAY_PICK"), nr) : nr % each == 0)) {
-            write_ppm(frames, nr, render_get_ptr(sur2));
+            write_ppm(frames, nr, renderer.frame());
         }
         watch_check(frame_label);
     }

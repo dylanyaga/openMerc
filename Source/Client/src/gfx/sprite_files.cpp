@@ -38,7 +38,7 @@ void conv_init(void)
 
     hidx = open(file, O_RDONLY | O_BINARY);
     if (hidx == -1) {
-        render_deinit();
+        app().renderer->deinit();
         client().settings.save();
         app().platform->message("Error", "Graphics file gx00.idx not found!", 1);
         app().system->exit(1);
@@ -47,19 +47,19 @@ void conv_init(void)
     len = filelength(hidx);
     gfx = (struct gfx *)xmalloc(len);
     if (!gfx) {
-        render_deinit();
+        app().renderer->deinit();
         client().settings.save();
         app().platform->message("Error", "Error allocating menory!", 1);
         app().system->exit(1);
     }
     if ((size_t)len < sizeof(struct gfx) * 40000) { /* as C compared: a failed filelength (-1) is not small */
-        render_deinit();
+        app().renderer->deinit();
         client().settings.save();
         app().platform->message("Error", "Graphics file gx00.idx corrupt!", 1);
         app().system->exit(1);
     }
     if (!read_all(hidx, gfx, len)) {
-        render_deinit();
+        app().renderer->deinit();
         client().settings.save();
         app().platform->message("Error", "Graphics file gx00.idx could not be read!", 1);
         app().system->exit(1);
@@ -71,7 +71,7 @@ void conv_init(void)
     hdat = open(file, O_RDONLY | O_BINARY);
     if (hdat == -1) /* was hidx: a missing gx00.dat went unnoticed */
     {
-        render_deinit();
+        app().renderer->deinit();
         client().settings.save();
         app().platform->message("Error", "Graphics file gx00.dat not found!", 1);
         app().system->exit(1);
@@ -89,7 +89,7 @@ void *conv_load(int nr, int *xs, int *ys)
     }
 
     if (gfx[nr].xs < 0 || gfx[nr].xs > 1000 || gfx[nr].ys < 0 || gfx[nr].ys > 1000) {
-        render_deinit();
+        app().renderer->deinit();
         client().settings.save();
         app().platform->message("Error", "Graphics file gx00.idx is corrupt!", 1);
         app().system->exit(1);
@@ -98,7 +98,7 @@ void *conv_load(int nr, int *xs, int *ys)
     len = gfx[nr].xs * gfx[nr].ys * 2;
     ptr = (unsigned short *)xmalloc(len);
     if (!ptr) {
-        render_deinit();
+        app().renderer->deinit();
         client().settings.save();
         app().platform->message("Error", "Error allocating memory!", 1);
         app().system->exit(1);
@@ -106,7 +106,7 @@ void *conv_load(int nr, int *xs, int *ys)
 
     lseek(hdat, gfx[nr].off, SEEK_SET);
     if (!read_all(hdat, ptr, len)) {
-        render_deinit();
+        app().renderer->deinit();
         client().settings.save();
         app().platform->message("Error", "Graphics file gx00.dat is corrupt!", 1);
         app().system->exit(1);
@@ -153,7 +153,7 @@ int init_pnglib(void)
     sprintf(file, "%spnglib.idx", path);
     hidx = open(file, O_RDONLY | O_BINARY);
     if (hidx == -1) {
-        render_deinit();
+        app().renderer->deinit();
         client().settings.save();
         app().platform->message("Error", "Graphics file pnglib.idx not found!", 1);
         app().system->exit(1);
@@ -165,7 +165,7 @@ int init_pnglib(void)
         }
     }
     /*if (n<MAXSPRITE) {
-	   render_deinit();
+	   app().renderer->deinit();
 	   client().settings.save();
 	   app().platform->message("Error", "Graphics file pnglib.idx corrupt!", 1);
 	   app().system->exit(1);
@@ -173,7 +173,7 @@ int init_pnglib(void)
     sprintf(file, "%spnglib.dat", path);
     fpng = fopen(file, "rb");
     if (fpng == NULL) {
-        render_deinit();
+        app().renderer->deinit();
         client().settings.save();
         app().platform->message("Error", "Graphics file pnglib.dat not found!", 1);
         app().system->exit(1);

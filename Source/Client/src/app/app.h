@@ -13,6 +13,7 @@ class Socket;
 class System;
 class Sound;
 class Platform;
+class Renderer;
 
 struct ServerAddress {
     char host[84];
@@ -31,6 +32,7 @@ class App {
     System *system = nullptr;
     Sound *sound = nullptr;
     Platform *platform = nullptr;
+    Renderer *renderer = nullptr; /* what the game draws through */
 
     int quit = 0;         /* leave the program (setup's Quit, the frame loop's end) */
     int init_done = 0;    /* engine() has set up: the mouse may act on the game */

@@ -1,4 +1,5 @@
 #include "core/compat.h"
+#include "app/app.h"
 #include <string.h>
 #include "core/common.h"
 #include "core/client.h"
@@ -8,7 +9,6 @@
 #include "game/purse.h"
 #include "app/client_root.h"
 
-void render_xputtext(int x, int y, int font, const char *format, ...);
 void cmd3(int cmd, int x, int y, int z);
 
 extern int RED, GREEN, BLUE;
@@ -47,13 +47,13 @@ void purse_draw(void)
         return;
     }
     if (client().layout.panels[UI_PURSE].w > 2 * client().layout.panels[UI_PURSE].h) { /* one row: gold, then silver */
-        render_xputtext(x + 34, y + 11, 1, "Gold %7d", client().world.pl.gold / 100);
-        render_xputtext(x + client().layout.panels[UI_PURSE].w / 2 + 34, y + 11, 1, "Silver %3d",
-                        client().world.pl.gold % 100);
+        app().renderer->xputtext(x + 34, y + 11, 1, "Gold %7d", client().world.pl.gold / 100);
+        app().renderer->xputtext(x + client().layout.panels[UI_PURSE].w / 2 + 34, y + 11, 1, "Silver %3d",
+                                 client().world.pl.gold % 100);
         return;
     }
-    render_xputtext(x + 36, y + 10, 1, "Gold   %7d", client().world.pl.gold / 100);
-    render_xputtext(x + 36, y + 40, 1, "Silver %7d", client().world.pl.gold % 100);
+    app().renderer->xputtext(x + 36, y + 10, 1, "Gold   %7d", client().world.pl.gold / 100);
+    app().renderer->xputtext(x + 36, y + 40, 1, "Silver %7d", client().world.pl.gold % 100);
 }
 
 int purse_mouse(int x, int y, int state)
@@ -111,18 +111,18 @@ static void button(int p, const char *label)
 {
     int x = client().layout.panels[UI_DIALOG].x + part[p].x, y = client().layout.panels[UI_DIALOG].y + part[p].y;
 
-    render_fillrect(x, y, part[p].w, part[p].h, hover == p ? (unsigned short)(RED & 0x7800) : 0);
-    render_showbox(x, y, part[p].w, part[p].h, GOLD_COL);
-    render_xputtext(x + (part[p].w - (int)strlen(label) * 6) / 2, y + 4, 1, (char *)"%s", label);
+    app().renderer->fillrect(x, y, part[p].w, part[p].h, hover == p ? (unsigned short)(RED & 0x7800) : 0);
+    app().renderer->showbox(x, y, part[p].w, part[p].h, GOLD_COL);
+    app().renderer->xputtext(x + (part[p].w - (int)strlen(label) * 6) / 2, y + 4, 1, (char *)"%s", label);
 }
 
 static void field(int p, int value)
 {
     int x = client().layout.panels[UI_DIALOG].x + part[p].x, y = client().layout.panels[UI_DIALOG].y + part[p].y;
 
-    render_fillrect(x, y, part[p].w, part[p].h, 0);
-    render_showbox(x, y, part[p].w, part[p].h, focus == p ? (unsigned short)0xFFE0 : GOLD_COL);
-    render_xputtext(x + part[p].w - 4 - 6 * 7, y + 3, 1, (char *)"%7d", value);
+    app().renderer->fillrect(x, y, part[p].w, part[p].h, 0);
+    app().renderer->showbox(x, y, part[p].w, part[p].h, focus == p ? (unsigned short)0xFFE0 : GOLD_COL);
+    app().renderer->xputtext(x + part[p].w - 4 - 6 * 7, y + 3, 1, (char *)"%7d", value);
 }
 
 void purse_draw_dialog(void)
@@ -133,19 +133,19 @@ void purse_draw_dialog(void)
         return;
     }
     ui_draw_box(x, y, client().layout.panels[UI_DIALOG].w, client().layout.panels[UI_DIALOG].h);
-    render_xputtext(x + 10, y + 8, 1, (char *)"Take money from your purse");
-    render_xputtext(x + 10, y + 26, 1, (char *)"You have %dG %dS", client().world.pl.gold / 100,
-                    client().world.pl.gold % 100);
-    render_xputtext(x + 18, y + 53, 1, (char *)"Gold");
+    app().renderer->xputtext(x + 10, y + 8, 1, (char *)"Take money from your purse");
+    app().renderer->xputtext(x + 10, y + 26, 1, (char *)"You have %dG %dS", client().world.pl.gold / 100,
+                             client().world.pl.gold % 100);
+    app().renderer->xputtext(x + 18, y + 53, 1, (char *)"Gold");
     field(F_GOLD, gold);
-    render_xputtext(x + 150, y + 53, 1, (char *)"Silver");
+    app().renderer->xputtext(x + 150, y + 53, 1, (char *)"Silver");
     field(F_SILVER, silver);
     button(B_TAKE, "Take");
     button(B_CANCEL, "Cancel");
     if (client().world.pl.citem) {
-        render_xputtext(x + 10, y + 106, 0, (char *)"Put down what you hold first.");
+        app().renderer->xputtext(x + 10, y + 106, 0, (char *)"Put down what you hold first.");
     } else {
-        render_xputtext(x + 10, y + 106, 3, (char *)"Tab: next  Enter: take  Esc: cancel");
+        app().renderer->xputtext(x + 10, y + 106, 3, (char *)"Tab: next  Enter: take  Esc: cancel");
     }
 }
 

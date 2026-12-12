@@ -10,8 +10,6 @@
 #include "game/panels.h"
 #include "app/client_root.h"
 
-void render_xputtext(int x, int y, int font, const char *format, ...);
-
 /* ---- active spells ----
 
    The server sends a spell's time left only as sixteenths of its duration
@@ -81,8 +79,8 @@ void spells_draw(void)
     }
     per_row = client().layout.panels[UI_SPELLS].w / 53;
     if (!active) {
-        render_xputtext(client().layout.panels[UI_SPELLS].x + 8, client().layout.panels[UI_SPELLS].y + 16, 3,
-                        (char *)"No spells active.");
+        app().renderer->xputtext(client().layout.panels[UI_SPELLS].x + 8, client().layout.panels[UI_SPELLS].y + 16, 3,
+                                 (char *)"No spells active.");
         return;
     }
     for (n = 0; n < MAXSPELL; n++) {
@@ -95,16 +93,17 @@ void spells_draw(void)
         x = client().layout.panels[UI_SPELLS].x + 2 + (k % per_row) * 53;
         y = client().layout.panels[UI_SPELLS].y + 2 + (k / per_row) * 44;
         k++;
-        copyspritex(client().world.pl.spell[n], x + 14, y + 2, 15 - min(15, client().world.pl.active[n]));
+        app().renderer->copyspritex(client().world.pl.spell[n], x + 14, y + 2,
+                                    15 - min(15, client().world.pl.active[n]));
         /* the sixteenths left */
-        render_fillrect(x + 2, y + 28, 49, 4, 0);
-        render_fillrect(x + 2, y + 28, min(16, max(0, client().world.pl.active[n])) * 49 / 16, 4,
-                        (unsigned short)((6 << 11) | (40 << 5) | 31));
+        app().renderer->fillrect(x + 2, y + 28, 49, 4, 0);
+        app().renderer->fillrect(x + 2, y + 28, min(16, max(0, client().world.pl.active[n])) * 49 / 16, 4,
+                                 (unsigned short)((6 << 11) | (40 << 5) | 31));
         left = spell_ticks_left(n);
         if (left >= 0) {
             left = (left + TICKS - 1) / TICKS;
             snprintf(buf, sizeof(buf), "%d:%02d", left / 60, left % 60);
-            render_xputtext(x + (53 - (int)strlen(buf) * 6) / 2, y + 34, 1, (char *)"%s", buf);
+            app().renderer->xputtext(x + (53 - (int)strlen(buf) * 6) / 2, y + 34, 1, (char *)"%s", buf);
         }
     }
 }
@@ -135,7 +134,7 @@ static void arrow(int n, int cx, int cy, unsigned short col)
             long d3 = (long)(px - bx) * (ay - by) - (long)(ax - bx) * (py - by);
 
             if ((d1 >= 0 && d2 >= 0 && d3 >= 0) || (d1 <= 0 && d2 <= 0 && d3 <= 0)) {
-                render_fillrect(cx + x * fx, cy + y * fy, 1, 1, col);
+                app().renderer->fillrect(cx + x * fx, cy + y * fy, 1, 1, col);
             }
         }
     }

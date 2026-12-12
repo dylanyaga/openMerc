@@ -28,7 +28,6 @@ static const char *const new_msg2 = {"Have you read and understood the previous 
 
 void load_char(char *name);
 void save_char(char *name);
-void copyspritex(int nr, int xpos, int ypos, int effect); /* render.cpp */
 
 #define RGB565(r, g, b) ((unsigned short)((((r) >> 3) << 11) | (((g) >> 2) << 5) | ((b) >> 3)))
 
@@ -204,7 +203,7 @@ int setup_active(void)
 
 static void text(int x, int y, int font, const char *s)
 {
-    render_puttext(x, y, font, (char *)s);
+    app().renderer->puttext(x, y, font, (char *)s);
 }
 
 /* wrapped text in a box: '\n' starts a new line, long lines wrap */
@@ -240,14 +239,14 @@ static void draw_field(int f)
 
     if (f == F_NAME && name_locked()) {
         /* final name: greyed out, not editable */
-        render_fillrect(r->x, r->y, r->w, r->h, COL_PANEL);
-        render_showbox(r->x, r->y, r->w, r->h, COL_BUTTON);
+        app().renderer->fillrect(r->x, r->y, r->w, r->h, COL_PANEL);
+        app().renderer->showbox(r->x, r->y, r->w, r->h, COL_BUTTON);
         text(r->x + 4, r->y + 4, FONT_HINT, src);
         return;
     }
 
-    render_fillrect(r->x, r->y, r->w, r->h, COL_FIELD);
-    render_showbox(r->x, r->y, r->w, r->h, focus == f ? COL_FOCUS : COL_FRAME);
+    app().renderer->fillrect(r->x, r->y, r->w, r->h, COL_FIELD);
+    app().renderer->showbox(r->x, r->y, r->w, r->h, focus == f ? COL_FOCUS : COL_FRAME);
 
     /* empty Name field of an existing account: the character's current name
 	   as a hint in the hint colour. Display only, never stored or sent: the
@@ -295,7 +294,7 @@ static void draw_choice(int x, int y, int on, int choosable, const char *label)
 {
     draw_option(x, y, 1, on, label);
     if (!on && !choosable) {
-        render_dimrect(x, y, (int)(strlen(label) + 4) * CW, 9, COL_PANEL); /* the glyphs are 9 high */
+        app().renderer->dimrect(x, y, (int)(strlen(label) + 4) * CW, 9, COL_PANEL); /* the glyphs are 9 high */
     }
 }
 
@@ -306,8 +305,8 @@ static void draw_button(int b)
     int hover = !dlg.on && inside(r, mouse_x, mouse_y);
     int down = pressed == b && hover;
 
-    render_fillrect(r->x, r->y, r->w, r->h, down ? COL_PRESSED : hover ? COL_HOVER : COL_BUTTON);
-    render_showbox(r->x, r->y, r->w, r->h, hover ? COL_FOCUS : COL_FRAME);
+    app().renderer->fillrect(r->x, r->y, r->w, r->h, down ? COL_PRESSED : hover ? COL_HOVER : COL_BUTTON);
+    app().renderer->showbox(r->x, r->y, r->w, r->h, hover ? COL_FOCUS : COL_FRAME);
     text(r->x + (r->w - len * CW) / 2 + down, r->y + 5 + down, FONT_TEXT, button_name[b]);
 }
 
@@ -318,9 +317,9 @@ static void draw(void)
 
     /* backdrop: a 128x128 seamless tile (res/setup_back.png, shipped as
 	   gfx/00005.png: the client loads a sprite from gfx/<nr>.png first) */
-    render_tile_sprite(SPR_SETUP_BACK, 0, 0, 128, 128, 0);
-    render_sprite_rect_navy(1, 505, 5, 270, 204, 100, 40, 600, 520); /* the game's navy stone */
-    render_showbox(100, 40, 600, 520, COL_FRAME);
+    app().renderer->tile_sprite(SPR_SETUP_BACK, 0, 0, 128, 128, 0);
+    app().renderer->sprite_rect_navy(1, 505, 5, 270, 204, 100, 40, 600, 520); /* the game's navy stone */
+    app().renderer->showbox(100, 40, 600, 520, COL_FRAME);
 
     sprintf(buf, MNAME " v%d.%02d.%02d  --  Game Options", VERSION >> 16, (VERSION >> 8) & 255, VERSION & 255);
     text(400 - strlen(buf) * CW / 2, 55, FONT_TITLE, buf);
@@ -341,9 +340,9 @@ static void draw(void)
         draw_choice(RACE_X, race_y(n), client().login.race == n, race_choosable(n, client().settings.okey.usnr),
                     race_name[n]);
     }
-    render_fillrect(RACE_X, race_y(4) - RACE_DIV / 2 - 2, 16 * CW, 1, COL_DIVIDER);
-    copyspritex(race_sprite(client().login.race, client().login.sex), FIGURE_X, FIGURE_Y,
-                0); /* 0: full light, no border */
+    app().renderer->fillrect(RACE_X, race_y(4) - RACE_DIV / 2 - 2, 16 * CW, 1, COL_DIVIDER);
+    app().renderer->copyspritex(race_sprite(client().login.race, client().login.sex), FIGURE_X, FIGURE_Y,
+                                0); /* 0: full light, no border */
 
     text(SEX_X, SEX_Y - 16, FONT_TITLE, "Gender");
     draw_choice(SEX_X, SEX_Y, client().login.sex == 1, !client().settings.okey.usnr, "Male");
@@ -364,12 +363,12 @@ static void draw(void)
     strcpy(md, motd);
     app().platform->mutex_unlock(lock);
 
-    render_fillrect(130, 375, 540, 50, COL_FIELD);
-    render_showbox(130, 375, 540, 50, COL_FRAME);
+    app().renderer->fillrect(130, 375, 540, 50, COL_FIELD);
+    app().renderer->showbox(130, 375, 540, 50, COL_FRAME);
     text_box(130, 375, 540, 4, strstr(st, "ERROR") || strstr(st, "exit") ? FONT_ERROR : FONT_TEXT, st);
 
-    render_fillrect(130, 440, 540, 50, COL_FIELD);
-    render_showbox(130, 440, 540, 50, COL_FRAME);
+    app().renderer->fillrect(130, 440, 540, 50, COL_FIELD);
+    app().renderer->showbox(130, 440, 540, 50, COL_FRAME);
     text_box(130, 440, 540, 4, FONT_HINT, md);
 
     for (n = 0; n < NBUTTONS; n++) {
@@ -681,8 +680,8 @@ static void dlg_button(const struct rect *r, int which, const char *label)
     int down = dlg.pressed == which && hover;
     int len = strlen(label);
 
-    render_fillrect(r->x, r->y, r->w, r->h, down ? COL_PRESSED : hover ? COL_HOVER : COL_BUTTON);
-    render_showbox(r->x, r->y, r->w, r->h, hover || dlg.sel == which ? COL_FOCUS : COL_FRAME);
+    app().renderer->fillrect(r->x, r->y, r->w, r->h, down ? COL_PRESSED : hover ? COL_HOVER : COL_BUTTON);
+    app().renderer->showbox(r->x, r->y, r->w, r->h, hover || dlg.sel == which ? COL_FOCUS : COL_FRAME);
     text(r->x + (r->w - len * CW) / 2 + down, r->y + 5 + down, FONT_TEXT, label);
 }
 
@@ -691,9 +690,9 @@ static void dlg_draw(void)
     const struct rect *b = &dlg.box;
     int n;
 
-    render_dimrect(0, 0, 800, 600, 0); /* the screen behind, halfway to black */
-    render_fillrect(b->x, b->y, b->w, b->h, COL_PANEL);
-    render_showbox(b->x, b->y, b->w, b->h, COL_FRAME);
+    app().renderer->dimrect(0, 0, 800, 600, 0); /* the screen behind, halfway to black */
+    app().renderer->fillrect(b->x, b->y, b->w, b->h, COL_PANEL);
+    app().renderer->showbox(b->x, b->y, b->w, b->h, COL_FRAME);
     text(400 - (int)strlen(dlg.title) * CW / 2, b->y + 12, dlg.error ? FONT_ERROR : FONT_TITLE, dlg.title);
     for (n = 0; n < dlg.lines; n++) {
         text(b->x + 20, b->y + 36 + n * 11, FONT_TEXT, dlg.line[n]);
@@ -766,7 +765,7 @@ static int run_dialog(const char *title, const char *t, int confirm, int error)
         }
         draw();
         dlg_draw();
-        render_flip();
+        app().renderer->flip();
         app().platform->sleep(15);
     }
     dlg.on = 0;
@@ -817,7 +816,7 @@ void setup_screen_run(void)
             break;
         }
         draw();
-        render_flip();
+        app().renderer->flip();
         app().platform->sleep(15);
     }
     active = 0;

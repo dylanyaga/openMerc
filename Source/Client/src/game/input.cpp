@@ -13,8 +13,6 @@
 #include "app/app.h"
 #include "platform/sound.h"
 
-void render_invalidate_alpha(void);
-
 void cmd(int cmd, int x, int y);
 void cmd3(int cmd, int x, int y, int z);
 
@@ -145,7 +143,7 @@ void button_command(int nr)
         break;
     case 4:
         client().settings.do_alpha = 1 - client().settings.do_alpha;
-        render_invalidate_alpha();
+        app().renderer->invalidate_alpha();
         break;
     case 5:
         client().settings.pdata.hide = 1 - client().settings.pdata.hide;

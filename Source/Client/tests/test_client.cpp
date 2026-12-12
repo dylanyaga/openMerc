@@ -20,6 +20,7 @@
 #include "core/compat.h"
 #include "platform/platform.h"
 #include "null_platform.h"
+#include "null_renderer.h"
 #include "Common/packet.h"
 #include "core/client.h"
 #include "app/setup_screen.h"
@@ -397,12 +398,15 @@ TEST_CASE("command line: the built-in server and -h/-p/-d/-t")
     CHECK(parse_cmd("server") == -2); /* not an option */
 }
 
-/* every case runs on a NullPlatform (null_platform.h) */
+/* every case runs on a NullPlatform and a NullRenderer (null_platform.h,
+   null_renderer.h) */
 int main(int argc, char **argv)
 {
     NullPlatform platform;
+    NullRenderer renderer;
     doctest::Context context(argc, argv);
 
     app().platform = &platform;
+    app().renderer = &renderer;
     return context.run();
 }

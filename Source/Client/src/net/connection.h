@@ -63,6 +63,8 @@ struct Connection {
        sent and counts the ticks complete in tickbuf; apply_tick inflates one and applies its
        packets (1 = a tick done) */
     void send(unsigned char *buf);
+    void send_bytes(const unsigned char *buf, int total); /* all of it, waiting for room */
+    void post(const merc_Envelope &message);              /* one framed message in the game */
     int receive(void);
     int apply_tick(void);
 

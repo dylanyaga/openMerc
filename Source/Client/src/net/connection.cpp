@@ -284,12 +284,12 @@ unsigned int xcrypt(unsigned int val)
     return res;
 }
 
-void Connection::send(unsigned char *buf)
+void Connection::send_bytes(const unsigned char *buf, int total)
 {
     int len = 0, ret;
 
-    while (len < 16) {
-        ret = app().socket->send(buf + len, 16 - len);
+    while (len < total) {
+        ret = app().socket->send(buf + len, total - len);
         if (ret < 0) {
             if (ret == Socket::error) {
                 fail("transmit buffer overflow");
@@ -297,10 +297,25 @@ void Connection::send(unsigned char *buf)
             do_msg();
             continue;
         }
-        if (ret != 16) {
+        len += ret;
+        if (len < total) {
             do_msg();
         }
-        len += ret;
+    }
+}
+
+void Connection::send(unsigned char *buf)
+{
+    send_bytes(buf, 16);
+}
+
+void Connection::post(const merc_Envelope &message)
+{
+    unsigned char buf[ENVELOPE_HEADER + ENVELOPE_MAX];
+    int n = (int)envelope_encode(message, CL_PROTO, buf, sizeof(buf));
+
+    if (n > 0) {
+        send_bytes(buf, n);
     }
 }
 

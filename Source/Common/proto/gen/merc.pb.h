@@ -66,6 +66,73 @@ typedef struct _merc_LoginResult {
     uint64_t unique_id; /* the client's unique id (assigned when Hello's was 0) */
 } merc_LoginResult;
 
+/* A tile on the map (the screen position the player clicked, as the server's
+ map coordinates). */
+typedef struct _merc_Move {
+    uint32_t x;
+    uint32_t y;
+} merc_Move;
+
+typedef struct _merc_Pickup {
+    uint32_t x;
+    uint32_t y;
+} merc_Pickup;
+
+typedef struct _merc_Drop {
+    uint32_t x;
+    uint32_t y;
+} merc_Drop;
+
+typedef struct _merc_Use {
+    uint32_t x;
+    uint32_t y;
+} merc_Use;
+
+typedef struct _merc_Turn {
+    uint32_t x;
+    uint32_t y;
+} merc_Turn;
+
+typedef struct _merc_LookItem {
+    uint32_t x;
+    uint32_t y;
+} merc_LookItem;
+
+/* A character (cn); `depot` asks for the character's depot instead. */
+typedef struct _merc_Attack {
+    uint32_t cn;
+} merc_Attack;
+
+typedef struct _merc_Give {
+    uint32_t cn;
+} merc_Give;
+
+typedef struct _merc_Look {
+    uint32_t cn;
+    bool depot;
+} merc_Look;
+
+typedef struct _merc_AutoLook {
+    uint32_t cn;
+    bool depot;
+} merc_AutoLook;
+
+typedef struct _merc_Mode {
+    uint32_t speed;
+} merc_Mode;
+
+typedef struct _merc_Reset {
+    char dummy_field;
+} merc_Reset;
+
+typedef struct _merc_Exit {
+    char dummy_field;
+} merc_Exit;
+
+typedef struct _merc_TickReply {
+    uint32_t ticker;
+} merc_TickReply;
+
 /* Every message on the wire is one Envelope. */
 typedef struct _merc_Envelope {
     pb_size_t which_body;
@@ -74,6 +141,20 @@ typedef struct _merc_Envelope {
         merc_Challenge challenge;
         merc_ChallengeAnswer challenge_answer;
         merc_LoginResult login_result;
+        merc_Move move;
+        merc_Pickup pickup;
+        merc_Drop drop;
+        merc_Use use;
+        merc_Turn turn;
+        merc_LookItem look_item;
+        merc_Attack attack;
+        merc_Give give;
+        merc_Look look;
+        merc_AutoLook auto_look;
+        merc_Mode mode;
+        merc_Reset reset;
+        merc_Exit exit;
+        merc_TickReply tick_reply;
     } body;
 } merc_Envelope;
 
@@ -98,16 +179,58 @@ extern "C" {
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 /* Initializer values for message structs */
 #define merc_Hello_init_default                  {0, 0, 0, 0, 0, 0, 0, "", 0}
 #define merc_Challenge_init_default              {0, ""}
 #define merc_ChallengeAnswer_init_default        {0}
 #define merc_LoginResult_init_default            {_merc_LoginResult_Status_MIN, 0, 0, 0, 0, 0, 0, "", 0, 0}
+#define merc_Move_init_default                   {0, 0}
+#define merc_Pickup_init_default                 {0, 0}
+#define merc_Drop_init_default                   {0, 0}
+#define merc_Use_init_default                    {0, 0}
+#define merc_Turn_init_default                   {0, 0}
+#define merc_LookItem_init_default               {0, 0}
+#define merc_Attack_init_default                 {0}
+#define merc_Give_init_default                   {0}
+#define merc_Look_init_default                   {0, 0}
+#define merc_AutoLook_init_default               {0, 0}
+#define merc_Mode_init_default                   {0}
+#define merc_Reset_init_default                  {0}
+#define merc_Exit_init_default                   {0}
+#define merc_TickReply_init_default              {0}
 #define merc_Envelope_init_default               {0, {merc_Hello_init_default}}
 #define merc_Hello_init_zero                     {0, 0, 0, 0, 0, 0, 0, "", 0}
 #define merc_Challenge_init_zero                 {0, ""}
 #define merc_ChallengeAnswer_init_zero           {0}
 #define merc_LoginResult_init_zero               {_merc_LoginResult_Status_MIN, 0, 0, 0, 0, 0, 0, "", 0, 0}
+#define merc_Move_init_zero                      {0, 0}
+#define merc_Pickup_init_zero                    {0, 0}
+#define merc_Drop_init_zero                      {0, 0}
+#define merc_Use_init_zero                       {0, 0}
+#define merc_Turn_init_zero                      {0, 0}
+#define merc_LookItem_init_zero                  {0, 0}
+#define merc_Attack_init_zero                    {0}
+#define merc_Give_init_zero                      {0}
+#define merc_Look_init_zero                      {0, 0}
+#define merc_AutoLook_init_zero                  {0, 0}
+#define merc_Mode_init_zero                      {0}
+#define merc_Reset_init_zero                     {0}
+#define merc_Exit_init_zero                      {0}
+#define merc_TickReply_init_zero                 {0}
 #define merc_Envelope_init_zero                  {0, {merc_Hello_init_zero}}
 
 /* Field tags (for use in manual encoding/decoding) */
@@ -133,10 +256,44 @@ extern "C" {
 #define merc_LoginResult_text_tag                8
 #define merc_LoginResult_server_version_tag      9
 #define merc_LoginResult_unique_id_tag           10
+#define merc_Move_x_tag                          1
+#define merc_Move_y_tag                          2
+#define merc_Pickup_x_tag                        1
+#define merc_Pickup_y_tag                        2
+#define merc_Drop_x_tag                          1
+#define merc_Drop_y_tag                          2
+#define merc_Use_x_tag                           1
+#define merc_Use_y_tag                           2
+#define merc_Turn_x_tag                          1
+#define merc_Turn_y_tag                          2
+#define merc_LookItem_x_tag                      1
+#define merc_LookItem_y_tag                      2
+#define merc_Attack_cn_tag                       1
+#define merc_Give_cn_tag                         1
+#define merc_Look_cn_tag                         1
+#define merc_Look_depot_tag                      2
+#define merc_AutoLook_cn_tag                     1
+#define merc_AutoLook_depot_tag                  2
+#define merc_Mode_speed_tag                      1
+#define merc_TickReply_ticker_tag                1
 #define merc_Envelope_hello_tag                  1
 #define merc_Envelope_challenge_tag              2
 #define merc_Envelope_challenge_answer_tag       3
 #define merc_Envelope_login_result_tag           4
+#define merc_Envelope_move_tag                   5
+#define merc_Envelope_pickup_tag                 6
+#define merc_Envelope_drop_tag                   7
+#define merc_Envelope_use_tag                    8
+#define merc_Envelope_turn_tag                   9
+#define merc_Envelope_look_item_tag              10
+#define merc_Envelope_attack_tag                 11
+#define merc_Envelope_give_tag                   12
+#define merc_Envelope_look_tag                   13
+#define merc_Envelope_auto_look_tag              14
+#define merc_Envelope_mode_tag                   15
+#define merc_Envelope_reset_tag                  16
+#define merc_Envelope_exit_tag                   17
+#define merc_Envelope_tick_reply_tag             18
 
 /* Struct field encoding specification for nanopb */
 #define merc_Hello_FIELDLIST(X, a) \
@@ -177,22 +334,142 @@ X(a, STATIC,   SINGULAR, UINT64,   unique_id,        10)
 #define merc_LoginResult_CALLBACK NULL
 #define merc_LoginResult_DEFAULT NULL
 
+#define merc_Move_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, UINT32,   x,                 1) \
+X(a, STATIC,   SINGULAR, UINT32,   y,                 2)
+#define merc_Move_CALLBACK NULL
+#define merc_Move_DEFAULT NULL
+
+#define merc_Pickup_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, UINT32,   x,                 1) \
+X(a, STATIC,   SINGULAR, UINT32,   y,                 2)
+#define merc_Pickup_CALLBACK NULL
+#define merc_Pickup_DEFAULT NULL
+
+#define merc_Drop_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, UINT32,   x,                 1) \
+X(a, STATIC,   SINGULAR, UINT32,   y,                 2)
+#define merc_Drop_CALLBACK NULL
+#define merc_Drop_DEFAULT NULL
+
+#define merc_Use_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, UINT32,   x,                 1) \
+X(a, STATIC,   SINGULAR, UINT32,   y,                 2)
+#define merc_Use_CALLBACK NULL
+#define merc_Use_DEFAULT NULL
+
+#define merc_Turn_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, UINT32,   x,                 1) \
+X(a, STATIC,   SINGULAR, UINT32,   y,                 2)
+#define merc_Turn_CALLBACK NULL
+#define merc_Turn_DEFAULT NULL
+
+#define merc_LookItem_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, UINT32,   x,                 1) \
+X(a, STATIC,   SINGULAR, UINT32,   y,                 2)
+#define merc_LookItem_CALLBACK NULL
+#define merc_LookItem_DEFAULT NULL
+
+#define merc_Attack_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, UINT32,   cn,                1)
+#define merc_Attack_CALLBACK NULL
+#define merc_Attack_DEFAULT NULL
+
+#define merc_Give_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, UINT32,   cn,                1)
+#define merc_Give_CALLBACK NULL
+#define merc_Give_DEFAULT NULL
+
+#define merc_Look_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, UINT32,   cn,                1) \
+X(a, STATIC,   SINGULAR, BOOL,     depot,             2)
+#define merc_Look_CALLBACK NULL
+#define merc_Look_DEFAULT NULL
+
+#define merc_AutoLook_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, UINT32,   cn,                1) \
+X(a, STATIC,   SINGULAR, BOOL,     depot,             2)
+#define merc_AutoLook_CALLBACK NULL
+#define merc_AutoLook_DEFAULT NULL
+
+#define merc_Mode_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, UINT32,   speed,             1)
+#define merc_Mode_CALLBACK NULL
+#define merc_Mode_DEFAULT NULL
+
+#define merc_Reset_FIELDLIST(X, a) \
+
+#define merc_Reset_CALLBACK NULL
+#define merc_Reset_DEFAULT NULL
+
+#define merc_Exit_FIELDLIST(X, a) \
+
+#define merc_Exit_CALLBACK NULL
+#define merc_Exit_DEFAULT NULL
+
+#define merc_TickReply_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, UINT32,   ticker,            1)
+#define merc_TickReply_CALLBACK NULL
+#define merc_TickReply_DEFAULT NULL
+
 #define merc_Envelope_FIELDLIST(X, a) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (body,hello,body.hello),   1) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (body,challenge,body.challenge),   2) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (body,challenge_answer,body.challenge_answer),   3) \
-X(a, STATIC,   ONEOF,    MESSAGE,  (body,login_result,body.login_result),   4)
+X(a, STATIC,   ONEOF,    MESSAGE,  (body,login_result,body.login_result),   4) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (body,move,body.move),   5) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (body,pickup,body.pickup),   6) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (body,drop,body.drop),   7) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (body,use,body.use),   8) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (body,turn,body.turn),   9) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (body,look_item,body.look_item),  10) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (body,attack,body.attack),  11) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (body,give,body.give),  12) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (body,look,body.look),  13) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (body,auto_look,body.auto_look),  14) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (body,mode,body.mode),  15) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (body,reset,body.reset),  16) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (body,exit,body.exit),  17) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (body,tick_reply,body.tick_reply),  18)
 #define merc_Envelope_CALLBACK NULL
 #define merc_Envelope_DEFAULT NULL
 #define merc_Envelope_body_hello_MSGTYPE merc_Hello
 #define merc_Envelope_body_challenge_MSGTYPE merc_Challenge
 #define merc_Envelope_body_challenge_answer_MSGTYPE merc_ChallengeAnswer
 #define merc_Envelope_body_login_result_MSGTYPE merc_LoginResult
+#define merc_Envelope_body_move_MSGTYPE merc_Move
+#define merc_Envelope_body_pickup_MSGTYPE merc_Pickup
+#define merc_Envelope_body_drop_MSGTYPE merc_Drop
+#define merc_Envelope_body_use_MSGTYPE merc_Use
+#define merc_Envelope_body_turn_MSGTYPE merc_Turn
+#define merc_Envelope_body_look_item_MSGTYPE merc_LookItem
+#define merc_Envelope_body_attack_MSGTYPE merc_Attack
+#define merc_Envelope_body_give_MSGTYPE merc_Give
+#define merc_Envelope_body_look_MSGTYPE merc_Look
+#define merc_Envelope_body_auto_look_MSGTYPE merc_AutoLook
+#define merc_Envelope_body_mode_MSGTYPE merc_Mode
+#define merc_Envelope_body_reset_MSGTYPE merc_Reset
+#define merc_Envelope_body_exit_MSGTYPE merc_Exit
+#define merc_Envelope_body_tick_reply_MSGTYPE merc_TickReply
 
 extern const pb_msgdesc_t merc_Hello_msg;
 extern const pb_msgdesc_t merc_Challenge_msg;
 extern const pb_msgdesc_t merc_ChallengeAnswer_msg;
 extern const pb_msgdesc_t merc_LoginResult_msg;
+extern const pb_msgdesc_t merc_Move_msg;
+extern const pb_msgdesc_t merc_Pickup_msg;
+extern const pb_msgdesc_t merc_Drop_msg;
+extern const pb_msgdesc_t merc_Use_msg;
+extern const pb_msgdesc_t merc_Turn_msg;
+extern const pb_msgdesc_t merc_LookItem_msg;
+extern const pb_msgdesc_t merc_Attack_msg;
+extern const pb_msgdesc_t merc_Give_msg;
+extern const pb_msgdesc_t merc_Look_msg;
+extern const pb_msgdesc_t merc_AutoLook_msg;
+extern const pb_msgdesc_t merc_Mode_msg;
+extern const pb_msgdesc_t merc_Reset_msg;
+extern const pb_msgdesc_t merc_Exit_msg;
+extern const pb_msgdesc_t merc_TickReply_msg;
 extern const pb_msgdesc_t merc_Envelope_msg;
 
 /* Defines for backwards compatibility with code written before nanopb-0.4.0 */
@@ -200,15 +477,43 @@ extern const pb_msgdesc_t merc_Envelope_msg;
 #define merc_Challenge_fields &merc_Challenge_msg
 #define merc_ChallengeAnswer_fields &merc_ChallengeAnswer_msg
 #define merc_LoginResult_fields &merc_LoginResult_msg
+#define merc_Move_fields &merc_Move_msg
+#define merc_Pickup_fields &merc_Pickup_msg
+#define merc_Drop_fields &merc_Drop_msg
+#define merc_Use_fields &merc_Use_msg
+#define merc_Turn_fields &merc_Turn_msg
+#define merc_LookItem_fields &merc_LookItem_msg
+#define merc_Attack_fields &merc_Attack_msg
+#define merc_Give_fields &merc_Give_msg
+#define merc_Look_fields &merc_Look_msg
+#define merc_AutoLook_fields &merc_AutoLook_msg
+#define merc_Mode_fields &merc_Mode_msg
+#define merc_Reset_fields &merc_Reset_msg
+#define merc_Exit_fields &merc_Exit_msg
+#define merc_TickReply_fields &merc_TickReply_msg
 #define merc_Envelope_fields &merc_Envelope_msg
 
 /* Maximum encoded size of messages (where known) */
 #define MERC_MERC_PB_H_MAX_SIZE                  merc_Envelope_size
+#define merc_Attack_size                         6
+#define merc_AutoLook_size                       8
 #define merc_ChallengeAnswer_size                6
 #define merc_Challenge_size                      128
+#define merc_Drop_size                           12
 #define merc_Envelope_size                       139
+#define merc_Exit_size                           0
+#define merc_Give_size                           6
 #define merc_Hello_size                          66
 #define merc_LoginResult_size                    136
+#define merc_LookItem_size                       12
+#define merc_Look_size                           8
+#define merc_Mode_size                           6
+#define merc_Move_size                           12
+#define merc_Pickup_size                         12
+#define merc_Reset_size                          0
+#define merc_TickReply_size                      6
+#define merc_Turn_size                           12
+#define merc_Use_size                            12
 
 #ifdef __cplusplus
 } /* extern "C" */

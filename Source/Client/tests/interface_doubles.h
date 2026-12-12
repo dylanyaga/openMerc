@@ -29,6 +29,8 @@
 #include "core/common.h"
 #include "core/client.h"
 #include "Common/packet.h"
+#include "Common/protocol_codes.h"
+#include "Common/envelope.h"
 #include "platform/platform.h"
 #include "platform/socket.h"
 #include "platform/sound.h"
@@ -95,8 +97,79 @@ struct WithRenderer : RecRenderer {
     }
 };
 
+/* a framed message as the 16-byte packet it replaced (the commands' tests
+   read what the client asked for, whatever the wire form); other bytes stay */
+inline std::vector<unsigned char> legacy_form(const unsigned char *b, int len)
+{
+    std::vector<unsigned char> out(b, b + len);
+    merc_Envelope e;
+
+    if (len < (int)ENVELOPE_HEADER || b[0] != CL_PROTO ||
+        !envelope_decode(b + ENVELOPE_HEADER, len - ENVELOPE_HEADER, e)) {
+        return out;
+    }
+    out.assign(16, 0);
+    auto at = [&](int code, uint32_t x, uint32_t y) {
+        out[0] = (unsigned char)code;
+        put_u16(out.data() + 1, (short)x);
+        put_u32(out.data() + 3, y);
+    };
+    auto one = [&](int code, uint32_t v) {
+        out[0] = (unsigned char)code;
+        put_u32(out.data() + 1, v);
+    };
+    switch (e.which_body) {
+    case merc_Envelope_move_tag:
+        at(CL_CMD_MOVE, e.body.move.x, e.body.move.y);
+        break;
+    case merc_Envelope_pickup_tag:
+        at(CL_CMD_PICKUP, e.body.pickup.x, e.body.pickup.y);
+        break;
+    case merc_Envelope_drop_tag:
+        at(CL_CMD_DROP, e.body.drop.x, e.body.drop.y);
+        break;
+    case merc_Envelope_use_tag:
+        at(CL_CMD_USE, e.body.use.x, e.body.use.y);
+        break;
+    case merc_Envelope_turn_tag:
+        at(CL_CMD_TURN, e.body.turn.x, e.body.turn.y);
+        break;
+    case merc_Envelope_look_item_tag:
+        at(CL_CMD_LOOK_ITEM, e.body.look_item.x, e.body.look_item.y);
+        break;
+    case merc_Envelope_attack_tag:
+        one(CL_CMD_ATTACK, e.body.attack.cn);
+        break;
+    case merc_Envelope_give_tag:
+        one(CL_CMD_GIVE, e.body.give.cn);
+        break;
+    case merc_Envelope_look_tag:
+        one(CL_CMD_LOOK, e.body.look.cn | (e.body.look.depot ? 0x8000 : 0));
+        break;
+    case merc_Envelope_auto_look_tag:
+        one(CL_CMD_AUTOLOOK, e.body.auto_look.cn | (e.body.auto_look.depot ? 0x8000 : 0));
+        break;
+    case merc_Envelope_mode_tag:
+        at(CL_CMD_MODE, e.body.mode.speed, 0);
+        break;
+    case merc_Envelope_reset_tag:
+        at(CL_CMD_RESET, 0, 0);
+        break;
+    case merc_Envelope_exit_tag:
+        one(CL_CMD_EXIT, 0);
+        break;
+    case merc_Envelope_tick_reply_tag:
+        one(CL_CMD_CTICK, e.body.tick_reply.ticker);
+        break;
+    default:
+        return std::vector<unsigned char>(b, b + len);
+    }
+    return out;
+}
+
 struct WithSocket final : Socket {
-    std::vector<std::vector<unsigned char>> sent;
+    std::vector<std::vector<unsigned char>> raw;  /* the bytes as sent */
+    std::vector<std::vector<unsigned char>> sent; /* each send, a framed command as its 16-byte form */
     WithSocket()
     {
         app().socket = this;
@@ -126,7 +199,8 @@ struct WithSocket final : Socket {
     int send(const void *buf, int len) override
     {
         const unsigned char *b = (const unsigned char *)buf;
-        sent.emplace_back(b, b + len);
+        raw.emplace_back(b, b + len);
+        sent.push_back(legacy_form(b, len));
         return len;
     }
     int recv(void *, int) override

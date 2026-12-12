@@ -70,13 +70,13 @@ static void password(Connection &c)
     game().login.set_password(c, (const char *)c.inbuf + 1);
 }
 
-static void cmd_move(Connection &c)
+static void do_move(Connection &c, int arg_x, int arg_y)
 {
     int x, y;
     int cn;
 
-    x = get_u16(c.inbuf + 1);
-    y = get_u16(c.inbuf + 3);
+    x = arg_x;
+    y = arg_y;
 
     cn = c.usnr;
     Character ch(cn);
@@ -89,7 +89,12 @@ static void cmd_move(Connection &c)
     ch->data[CHD_FOLLOWSUSPEND] = globals()->ticker;
 }
 
-static void cmd_reset(Connection &c)
+static void cmd_move(Connection &c)
+{
+    do_move(c, get_u16(c.inbuf + 1), get_u16(c.inbuf + 3));
+}
+
+static void do_reset(Connection &c)
 {
     int cn;
 
@@ -106,13 +111,18 @@ static void cmd_reset(Connection &c)
     ch->data[CHD_FOLLOWSUSPEND] = globals()->ticker;
 }
 
-static void cmd_turn(Connection &c)
+static void cmd_reset(Connection &c)
+{
+    do_reset(c);
+}
+
+static void do_turn(Connection &c, int arg_x, int arg_y)
 {
     int x, y;
     int cn;
 
-    x = get_u16(c.inbuf + 1);
-    y = get_u16(c.inbuf + 3);
+    x = arg_x;
+    y = arg_y;
 
     cn = c.usnr;
     Character ch(cn);
@@ -135,6 +145,11 @@ static void cmd_turn(Connection &c)
     ch->misc_target2 = y;
     ch->cerrno = 0;
     ch->data[CHD_FOLLOWSUSPEND] = globals()->ticker;
+}
+
+static void cmd_turn(Connection &c)
+{
+    do_turn(c, get_u16(c.inbuf + 1), get_u16(c.inbuf + 3));
 }
 
 // inventory manipulation... moves the hand from/to item or worn - will be done at once
@@ -279,7 +294,7 @@ static void cmd_inv_look(Connection &c)
     }
 }
 
-static void cmd_mode(Connection &c) // speed change, done at once
+static void do_mode(Connection &c, int arg_mode) // speed change, done at once
 {
     int cn, mode;
     static const char *speedname[3] = {"Slow", "Normal", "Fast"};
@@ -287,7 +302,7 @@ static void cmd_mode(Connection &c) // speed change, done at once
     cn = c.usnr;
     Character ch(cn);
 
-    mode = get_u16(c.inbuf + 1);
+    mode = arg_mode;
     if (mode < 0 || mode > 2) {
         return;
     }
@@ -299,13 +314,18 @@ static void cmd_mode(Connection &c) // speed change, done at once
     plog(c.nr(), "Speed mode: %d (%s)", mode, speedname[mode]);
 }
 
-static void cmd_drop(Connection &c)
+static void cmd_mode(Connection &c)
+{
+    do_mode(c, get_u16(c.inbuf + 1));
+}
+
+static void do_drop(Connection &c, int arg_x, int arg_y)
 {
     int x, y, xs, ys, xe, ye;
     int cn;
 
-    x = get_u16(c.inbuf + 1);
-    y = get_u16(c.inbuf + 3);
+    x = arg_x;
+    y = arg_y;
 
     cn = c.usnr;
     Character ch(cn);
@@ -361,11 +381,16 @@ static void cmd_drop(Connection &c)
     ch->data[CHD_FOLLOWSUSPEND] = globals()->ticker;
 }
 
-static void cmd_give(Connection &c)
+static void cmd_drop(Connection &c)
+{
+    do_drop(c, get_u16(c.inbuf + 1), get_u16(c.inbuf + 3));
+}
+
+static void do_give(Connection &c, int arg_co)
 {
     int cn, co;
 
-    co = get_u32(c.inbuf + 1);
+    co = arg_co;
 
     if (co < 0 || co >= MAXCHARS) {
         return;
@@ -382,13 +407,18 @@ static void cmd_give(Connection &c)
     ch->data[CHD_FOLLOWSUSPEND] = globals()->ticker;
 }
 
-static void cmd_pickup(Connection &c)
+static void cmd_give(Connection &c)
+{
+    do_give(c, get_u32(c.inbuf + 1));
+}
+
+static void do_pickup(Connection &c, int arg_x, int arg_y)
 {
     int x, y;
     int cn;
 
-    x = get_u16(c.inbuf + 1);
-    y = get_u16(c.inbuf + 3);
+    x = arg_x;
+    y = arg_y;
 
     cn = c.usnr;
     Character ch(cn);
@@ -407,7 +437,12 @@ static void cmd_pickup(Connection &c)
     ch->data[CHD_FOLLOWSUSPEND] = globals()->ticker;
 }
 
-static void cmd_use(Connection &c)
+static void cmd_pickup(Connection &c)
+{
+    do_pickup(c, get_u16(c.inbuf + 1), get_u16(c.inbuf + 3));
+}
+
+static void do_use(Connection &c, int arg_x, int arg_y)
 {
     int x, y;
     int cn;
@@ -415,8 +450,8 @@ static void cmd_use(Connection &c)
     cn = c.usnr;
     Character ch(cn);
 
-    x = get_u16(c.inbuf + 1);
-    y = get_u16(c.inbuf + 3);
+    x = arg_x;
+    y = arg_y;
 
     ch->attack_cn = 0;
     ch->goto_x = 0;
@@ -427,11 +462,16 @@ static void cmd_use(Connection &c)
     ch->data[CHD_FOLLOWSUSPEND] = globals()->ticker;
 }
 
-static void cmd_attack(Connection &c)
+static void cmd_use(Connection &c)
+{
+    do_use(c, get_u16(c.inbuf + 1), get_u16(c.inbuf + 3));
+}
+
+static void do_attack(Connection &c, int arg_co)
 {
     int cn, co;
 
-    co = get_u32(c.inbuf + 1);
+    co = arg_co;
     if (co < 0 || co >= MAXCHARS) {
         return;
     }
@@ -449,11 +489,16 @@ static void cmd_attack(Connection &c)
     ch.remember_pvp(Character(co));
 }
 
-static void cmd_look(Connection &c, int autoflag)
+static void cmd_attack(Connection &c)
+{
+    do_attack(c, get_u32(c.inbuf + 1));
+}
+
+static void do_look(Connection &c, int arg_co, int autoflag)
 {
     int cn, co;
 
-    co = get_u16(c.inbuf + 1);
+    co = arg_co;
 
     cn = c.usnr;
     Character ch(cn);
@@ -489,12 +534,12 @@ static void cmd_shop(Connection &c)
     }
 }
 
-static void cmd_look_item(Connection &c)
+static void do_look_item(Connection &c, int arg_x, int arg_y)
 {
     int cn, in, x, y;
 
-    x = get_u16(c.inbuf + 1);
-    y = get_u16(c.inbuf + 3);
+    x = arg_x;
+    y = arg_y;
 
     if (x < 0 || x >= MAPX || y < 0 || y >= MAPY) {
         return;
@@ -506,6 +551,11 @@ static void cmd_look_item(Connection &c)
     Character ch(cn);
 
     ch.look_at(Item(in));
+}
+
+static void cmd_look_item(Connection &c)
+{
+    do_look_item(c, get_u16(c.inbuf + 1), get_u16(c.inbuf + 3));
 }
 
 static void cmd_stat(Connection &c)
@@ -796,27 +846,37 @@ static void cmd_setuser(Connection &c)
     }
 }
 
-static void cmd_exit(Connection &c)
+static void do_exit(Connection &c)
 {
     plog(c.nr(), "Pressed F12");
     game().login.log_out(Character(c.usnr), c.nr(), LO_EXIT);
 }
 
+static void cmd_exit(Connection &c)
+{
+    do_exit(c);
+}
+
+static void do_ctick(Connection &c, unsigned int ticker)
+{
+    c.rtick = ticker;
+    c.lasttick = globals()->ticker;
+}
+
 static void cmd_ctick(Connection &c)
 {
-    c.rtick = get_u32(c.inbuf + 1);
-    c.lasttick = globals()->ticker;
+    do_ctick(c, get_u32(c.inbuf + 1));
 }
 
 /* the look command, from a click (cmd_look) or the client's own (cmd_autolook) */
 static void cmd_autolook(Connection &c)
 {
-    cmd_look(c, 1);
+    do_look(c, get_u16(c.inbuf + 1), 1);
 }
 
 static void cmd_look_click(Connection &c)
 {
-    cmd_look(c, 0);
+    do_look(c, get_u16(c.inbuf + 1), 0);
 }
 
 /* the login commands (LoginFlow) */
@@ -906,16 +966,25 @@ const Row *find_row(unsigned char cmd)
 
 } // namespace
 
-void CommandParser::run(Connection &c) const
+namespace {
+
+/* what decides when a command runs: found in a table at all, its Stage and
+   whether it counts as activity (an unknown one does) */
+struct Gate {
+    bool known;
+    Stage stage;
+    bool activity;
+};
+
+/* the stages of a command that is not a login command, shared by the 16-byte
+   packets and the framed messages: call() runs the handler */
+template <class Call> void run_stages(Connection &c, const Gate &gate, int code, Call call)
 {
     int cn;
-    const Row *row = find_row(c.inbuf[0]);
 
-    game().command_stats.count(c.inbuf[0]);
-
-    if (row && (row->stage == Stage::any_state || row->stage == Stage::any_state_stop)) {
-        row->handler(c);
-        if (row->stage == Stage::any_state_stop) {
+    if (gate.known && (gate.stage == Stage::any_state || gate.stage == Stage::any_state_stop)) {
+        call();
+        if (gate.stage == Stage::any_state_stop) {
             return;
         }
     }
@@ -923,12 +992,12 @@ void CommandParser::run(Connection &c) const
         return;
     }
 
-    if (!row || row->activity) {
+    if (!gate.known || gate.activity) {
         c.lasttick2 = globals()->ticker;
     }
 
-    if (row && row->stage == Stage::playing) {
-        row->handler(c);
+    if (gate.known && gate.stage == Stage::playing) {
+        call();
         return;
     }
 
@@ -938,8 +1007,8 @@ void CommandParser::run(Connection &c) const
         ch.log(2, "You have been stunned. You cannot move.\n");
     }
 
-    if (row && row->stage == Stage::acting) {
-        row->handler(c);
+    if (gate.known && gate.stage == Stage::acting) {
+        call();
         return;
     }
 
@@ -947,19 +1016,122 @@ void CommandParser::run(Connection &c) const
         return;
     }
 
-    if (row && row->stage == Stage::not_stunned) {
-        row->handler(c);
+    if (gate.known && gate.stage == Stage::not_stunned) {
+        call();
         return;
     }
     // a byte without a row, or a login command from a playing client
-    plog(c.nr(), "Unknown CL: %d", c.inbuf[0]);
+    plog(c.nr(), "Unknown CL: %d", code);
+}
+
+/* a framed message: the same stages as the 16-byte command with the old code */
+struct MessageRow {
+    pb_size_t tag;
+    unsigned char code; /* the CL_ code it replaces: counted in the statistics */
+    Stage stage;
+    bool activity;
+    void (*handler)(Connection &c, const merc_Envelope &m);
+};
+
+/* a position the old packet carried in 16 bits each */
+bool fits(unsigned int x, unsigned int y)
+{
+    return x <= 0xffff && y <= 0xffff;
+}
+
+const MessageRow message_rows[] = {
+        {merc_Envelope_tick_reply_tag, CL_CMD_CTICK, Stage::playing, false,
+         [](Connection &c, const merc_Envelope &m) { do_ctick(c, m.body.tick_reply.ticker); }},
+        {merc_Envelope_look_tag, CL_CMD_LOOK, Stage::playing, true,
+         [](Connection &c, const merc_Envelope &m) {
+             if (m.body.look.cn < 0x8000) {
+                 do_look(c, m.body.look.cn | (m.body.look.depot ? 0x8000 : 0), 0);
+             }
+         }},
+        {merc_Envelope_auto_look_tag, CL_CMD_AUTOLOOK, Stage::playing, false,
+         [](Connection &c, const merc_Envelope &m) {
+             if (m.body.auto_look.cn < 0x8000) {
+                 do_look(c, m.body.auto_look.cn | (m.body.auto_look.depot ? 0x8000 : 0), 1);
+             }
+         }},
+
+        {merc_Envelope_look_item_tag, CL_CMD_LOOK_ITEM, Stage::acting, true,
+         [](Connection &c, const merc_Envelope &m) {
+             if (fits(m.body.look_item.x, m.body.look_item.y)) {
+                 do_look_item(c, m.body.look_item.x, m.body.look_item.y);
+             }
+         }},
+        {merc_Envelope_give_tag, CL_CMD_GIVE, Stage::acting, true,
+         [](Connection &c, const merc_Envelope &m) { do_give(c, (int)m.body.give.cn); }},
+        {merc_Envelope_turn_tag, CL_CMD_TURN, Stage::acting, true,
+         [](Connection &c, const merc_Envelope &m) {
+             if (fits(m.body.turn.x, m.body.turn.y)) {
+                 do_turn(c, m.body.turn.x, m.body.turn.y);
+             }
+         }},
+        {merc_Envelope_drop_tag, CL_CMD_DROP, Stage::acting, true,
+         [](Connection &c, const merc_Envelope &m) {
+             if (fits(m.body.drop.x, m.body.drop.y)) {
+                 do_drop(c, m.body.drop.x, m.body.drop.y);
+             }
+         }},
+        {merc_Envelope_pickup_tag, CL_CMD_PICKUP, Stage::acting, true,
+         [](Connection &c, const merc_Envelope &m) {
+             if (fits(m.body.pickup.x, m.body.pickup.y)) {
+                 do_pickup(c, m.body.pickup.x, m.body.pickup.y);
+             }
+         }},
+        {merc_Envelope_attack_tag, CL_CMD_ATTACK, Stage::acting, true,
+         [](Connection &c, const merc_Envelope &m) { do_attack(c, (int)m.body.attack.cn); }},
+        {merc_Envelope_mode_tag, CL_CMD_MODE, Stage::acting, true,
+         [](Connection &c, const merc_Envelope &m) { do_mode(c, (int)m.body.mode.speed); }},
+        {merc_Envelope_move_tag, CL_CMD_MOVE, Stage::acting, true,
+         [](Connection &c, const merc_Envelope &m) {
+             if (fits(m.body.move.x, m.body.move.y)) {
+                 do_move(c, m.body.move.x, m.body.move.y);
+             }
+         }},
+        {merc_Envelope_reset_tag, CL_CMD_RESET, Stage::acting, true,
+         [](Connection &c, const merc_Envelope &) { do_reset(c); }},
+        {merc_Envelope_use_tag, CL_CMD_USE, Stage::acting, true,
+         [](Connection &c, const merc_Envelope &m) {
+             if (fits(m.body.use.x, m.body.use.y)) {
+                 do_use(c, m.body.use.x, m.body.use.y);
+             }
+         }},
+        {merc_Envelope_exit_tag, CL_CMD_EXIT, Stage::acting, true,
+         [](Connection &c, const merc_Envelope &) { do_exit(c); }},
+};
+
+const MessageRow *find_message_row(pb_size_t tag)
+{
+    for (const MessageRow &row : message_rows) {
+        if (row.tag == tag) {
+            return &row;
+        }
+    }
+    return nullptr;
+}
+
+} // namespace
+
+void CommandParser::run(Connection &c) const
+{
+    const Row *row = find_row(c.inbuf[0]);
+
+    game().command_stats.count(c.inbuf[0]);
+
+    run_stages(c, {row != nullptr, row ? row->stage : Stage::playing, row ? row->activity : true}, c.inbuf[0],
+               [&] { row->handler(c); });
 }
 
 void CommandParser::run_message(Connection &c, const unsigned char *payload, size_t len) const
 {
     merc_Envelope message;
 
-    c.proto = true;
+    if (c.state != LoginState::normal) { /* a playing connection keeps the form it logged in with */
+        c.proto = true;
+    }
     if (!envelope_decode(payload, len, message)) {
         plog(c.nr(), "Sent a message that is not valid");
         game().login.log_out(Character(0), c.nr(), LO_PARAMS);
@@ -971,6 +1143,9 @@ void CommandParser::run_message(Connection &c, const unsigned char *payload, siz
         game().login.hello(c, message.body.hello);
     } else if (message.which_body == merc_Envelope_challenge_answer_tag) {
         game().login.answer_message(c, message.body.challenge_answer.answer);
+    } else if (const MessageRow *row = find_message_row(message.which_body)) {
+        game().command_stats.count(row->code);
+        run_stages(c, {true, row->stage, row->activity}, row->code, [&] { row->handler(c, message); });
     } else {
         plog(c.nr(), "Unknown message %d in state %d", (int)message.which_body, (int)c.state);
     }

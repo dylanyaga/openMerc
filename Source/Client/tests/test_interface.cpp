@@ -561,6 +561,56 @@ TEST_CASE("panels: an open window is the modal panel and takes keys, characters 
     CHECK(purse_panel.is_active());
 }
 
+TEST_CASE("commands: the world actions go out as framed messages")
+{
+    PurseScene s(0);
+    auto decode = [&](size_t n, merc_Envelope &e) {
+        REQUIRE(s.net.raw.size() > n);
+        const std::vector<unsigned char> &b = s.net.raw[n];
+        REQUIRE(b.size() > ENVELOPE_HEADER);
+        CHECK(b[0] == CL_PROTO);
+        CHECK(envelope_frame_size(b.data(), (int)b.size()) == (int)b.size());
+        REQUIRE(envelope_decode(b.data() + ENVELOPE_HEADER, b.size() - ENVELOPE_HEADER, e));
+    };
+    merc_Envelope e;
+
+    client().commands.move(1010, 2017);
+    client().commands.pickup(3, 4);
+    client().commands.look(0x8005);
+    client().commands.autolook(77);
+    client().commands.attack(1344);
+    client().commands.mode(2);
+    client().commands.exit_game();
+    client().commands.ctick(4800);
+    REQUIRE(s.net.raw.size() == 8);
+
+    decode(0, e);
+    CHECK(e.which_body == merc_Envelope_move_tag);
+    CHECK(e.body.move.x == 1010);
+    CHECK(e.body.move.y == 2017);
+    decode(1, e);
+    CHECK(e.which_body == merc_Envelope_pickup_tag);
+    decode(2, e);
+    CHECK(e.which_body == merc_Envelope_look_tag);
+    CHECK(e.body.look.cn == 5);
+    CHECK(e.body.look.depot);
+    decode(3, e);
+    CHECK(e.which_body == merc_Envelope_auto_look_tag);
+    CHECK(e.body.auto_look.cn == 77);
+    CHECK(!e.body.auto_look.depot);
+    decode(4, e);
+    CHECK(e.which_body == merc_Envelope_attack_tag);
+    CHECK(e.body.attack.cn == 1344);
+    decode(5, e);
+    CHECK(e.which_body == merc_Envelope_mode_tag);
+    CHECK(e.body.mode.speed == 2);
+    decode(6, e);
+    CHECK(e.which_body == merc_Envelope_exit_tag);
+    decode(7, e);
+    CHECK(e.which_body == merc_Envelope_tick_reply_tag);
+    CHECK(e.body.tick_reply.ticker == 4800);
+}
+
 TEST_CASE("buttons: the toggles, the user buttons and the scroll arrows")
 {
     PurseScene s(0);

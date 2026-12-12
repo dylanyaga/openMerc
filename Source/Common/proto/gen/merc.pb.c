@@ -18,6 +18,48 @@ PB_BIND(merc_ChallengeAnswer, merc_ChallengeAnswer, AUTO)
 PB_BIND(merc_LoginResult, merc_LoginResult, AUTO)
 
 
+PB_BIND(merc_Move, merc_Move, AUTO)
+
+
+PB_BIND(merc_Pickup, merc_Pickup, AUTO)
+
+
+PB_BIND(merc_Drop, merc_Drop, AUTO)
+
+
+PB_BIND(merc_Use, merc_Use, AUTO)
+
+
+PB_BIND(merc_Turn, merc_Turn, AUTO)
+
+
+PB_BIND(merc_LookItem, merc_LookItem, AUTO)
+
+
+PB_BIND(merc_Attack, merc_Attack, AUTO)
+
+
+PB_BIND(merc_Give, merc_Give, AUTO)
+
+
+PB_BIND(merc_Look, merc_Look, AUTO)
+
+
+PB_BIND(merc_AutoLook, merc_AutoLook, AUTO)
+
+
+PB_BIND(merc_Mode, merc_Mode, AUTO)
+
+
+PB_BIND(merc_Reset, merc_Reset, AUTO)
+
+
+PB_BIND(merc_Exit, merc_Exit, AUTO)
+
+
+PB_BIND(merc_TickReply, merc_TickReply, AUTO)
+
+
 PB_BIND(merc_Envelope, merc_Envelope, AUTO)
 
 

@@ -35,6 +35,7 @@
 
 #include "core/server.h"
 #include "Common/packet.h"
+#include "Common/envelope.h"
 #include "app/game.h"
 #include "app/app.h"
 
@@ -88,9 +89,99 @@ const unsigned char commands[] = {CL_EMPTY,
 
 const char *const words[] = {"hello", "Litan", "buy", "Hi there ", "what", "is", "a", "!", "\"q\"", "x1", "Self", "b"};
 
+/* the same command as a framed message, where there is one (the commands
+   that moved to messages); false = not one of them, send the packet */
+bool run_as_message(Connection &c)
+{
+    const unsigned char *in = c.inbuf;
+    merc_Envelope e = merc_Envelope_init_zero;
+    unsigned int x = get_u16(in + 1), y = get_u16(in + 3);
+
+    switch (in[0]) {
+    case CL_CMD_MOVE:
+        e.which_body = merc_Envelope_move_tag;
+        e.body.move = {x, y};
+        break;
+    case CL_CMD_PICKUP:
+        e.which_body = merc_Envelope_pickup_tag;
+        e.body.pickup = {x, y};
+        break;
+    case CL_CMD_DROP:
+        e.which_body = merc_Envelope_drop_tag;
+        e.body.drop = {x, y};
+        break;
+    case CL_CMD_USE:
+        e.which_body = merc_Envelope_use_tag;
+        e.body.use = {x, y};
+        break;
+    case CL_CMD_TURN:
+        e.which_body = merc_Envelope_turn_tag;
+        e.body.turn = {x, y};
+        break;
+    case CL_CMD_LOOK_ITEM:
+        e.which_body = merc_Envelope_look_item_tag;
+        e.body.look_item = {x, y};
+        break;
+    case CL_CMD_ATTACK:
+        e.which_body = merc_Envelope_attack_tag;
+        e.body.attack.cn = get_u32(in + 1);
+        break;
+    case CL_CMD_GIVE:
+        e.which_body = merc_Envelope_give_tag;
+        e.body.give.cn = get_u32(in + 1);
+        break;
+    case CL_CMD_LOOK:
+        e.which_body = merc_Envelope_look_tag;
+        e.body.look = {x & 0x7fff, (x & 0x8000) != 0};
+        break;
+    case CL_CMD_AUTOLOOK:
+        e.which_body = merc_Envelope_auto_look_tag;
+        e.body.auto_look = {x & 0x7fff, (x & 0x8000) != 0};
+        break;
+    case CL_CMD_MODE:
+        e.which_body = merc_Envelope_mode_tag;
+        e.body.mode.speed = x;
+        break;
+    case CL_CMD_RESET:
+        e.which_body = merc_Envelope_reset_tag;
+        break;
+    case CL_CMD_EXIT:
+        e.which_body = merc_Envelope_exit_tag;
+        break;
+    case CL_CMD_CTICK:
+        e.which_body = merc_Envelope_tick_reply_tag;
+        e.body.tick_reply.ticker = get_u32(in + 1);
+        break;
+    default:
+        return false;
+    }
+    unsigned char buf[ENVELOPE_HEADER + ENVELOPE_MAX];
+    size_t n = envelope_encode(e, CL_PROTO, buf, sizeof(buf));
+    REQUIRE(n);
+    bool proto = c.proto;
+
+    game().client_commands.run_message(c, buf + ENVELOPE_HEADER, n - ENVELOPE_HEADER);
+    c.proto = proto; /* the test puts the player back into play after a log out: in the form it had */
+    return true;
+}
+
+void characterize_client_commands(bool framed);
+
 } // namespace
 
 TEST_CASE("characterize: client commands")
+{
+    characterize_client_commands(false);
+}
+
+TEST_CASE("characterize: client commands as framed messages")
+{
+    characterize_client_commands(true); /* the same digest: the messages do what the packets did */
+}
+
+namespace {
+
+void characterize_client_commands(bool framed)
 {
     OpenWorld w;
     srandom(11);
@@ -509,7 +600,9 @@ TEST_CASE("characterize: client commands")
             break;
         }
 
-        game().client_commands.run(ear.c);
+        if (!framed || !run_as_message(ear.c)) {
+            game().client_commands.run(ear.c);
+        }
         if (r.next(4) == 0) { /* the idle checks after the commands */
             if (r.next(3) == 0) {
                 c.lasttick = world.globals->ticker - r.range(TICKS * 60 - 2, TICKS * 60 + 2);
@@ -562,6 +655,8 @@ TEST_CASE("characterize: client commands")
     MESSAGE("client commands digest ", d.h);
     CHECK(d.h == 3544738234368815206ULL);
 }
+
+} // namespace
 
 TEST_CASE("client commands: the stat command raises the 50 skills and nothing past them")
 {

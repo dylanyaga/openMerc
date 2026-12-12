@@ -66,64 +66,112 @@ void Commands::three(int code, int a, int b, int c, bool click)
     client().net.send(buf);
 }
 
+/* the world actions are framed messages; the click sound as before */
+void Commands::post(const merc_Envelope &message, bool click)
+{
+    if (click) {
+        click_sound();
+    }
+    client().net.post(message);
+}
+
 void Commands::mode(int speed)
 {
-    at(CL_CMD_MODE, speed, 0, true);
+    merc_Envelope e = merc_Envelope_init_zero;
+
+    e.which_body = merc_Envelope_mode_tag;
+    e.body.mode.speed = (uint32_t)speed;
+    post(e, true);
 }
 
 void Commands::reset(void)
 {
-    at(CL_CMD_RESET, 0, 0, true);
+    merc_Envelope e = merc_Envelope_init_zero;
+
+    e.which_body = merc_Envelope_reset_tag;
+    post(e, true);
 }
 
 void Commands::exit_game(void)
 {
-    one(CL_CMD_EXIT, 0, true);
+    merc_Envelope e = merc_Envelope_init_zero;
+
+    e.which_body = merc_Envelope_exit_tag;
+    post(e, true);
+}
+
+void Commands::tile_action(pb_size_t tag, int x, int y, bool click)
+{
+    merc_Envelope e = merc_Envelope_init_zero;
+
+    e.which_body = tag;
+    e.body.move.x = (uint32_t)x; /* the six tile messages share one layout */
+    e.body.move.y = (uint32_t)y;
+    post(e, click);
 }
 
 void Commands::move(int x, int y)
 {
-    at(CL_CMD_MOVE, x, y, true);
+    tile_action(merc_Envelope_move_tag, x, y, true);
 }
 
 void Commands::pickup(int x, int y)
 {
-    at(CL_CMD_PICKUP, x, y, true);
+    tile_action(merc_Envelope_pickup_tag, x, y, true);
 }
 
 void Commands::drop(int x, int y)
 {
-    at(CL_CMD_DROP, x, y, true);
+    tile_action(merc_Envelope_drop_tag, x, y, true);
 }
 
 void Commands::use(int x, int y)
 {
-    at(CL_CMD_USE, x, y, true);
+    tile_action(merc_Envelope_use_tag, x, y, true);
 }
 
 void Commands::turn(int x, int y)
 {
-    at(CL_CMD_TURN, x, y, true);
+    tile_action(merc_Envelope_turn_tag, x, y, true);
 }
 
 void Commands::look_item(int x, int y)
 {
-    at(CL_CMD_LOOK_ITEM, x, y, true);
+    tile_action(merc_Envelope_look_item_tag, x, y, true);
+}
+
+void Commands::character_action(pb_size_t tag, int co, bool click)
+{
+    merc_Envelope e = merc_Envelope_init_zero;
+
+    e.which_body = tag;
+    e.body.attack.cn = (uint32_t)co; /* attack, give: just the number */
+    post(e, click);
 }
 
 void Commands::attack(int co)
 {
-    one(CL_CMD_ATTACK, co, true);
+    character_action(merc_Envelope_attack_tag, co, true);
 }
 
 void Commands::give(int co)
 {
-    one(CL_CMD_GIVE, co, true);
+    character_action(merc_Envelope_give_tag, co, true);
+}
+
+void Commands::look_at(pb_size_t tag, int co, bool click)
+{
+    merc_Envelope e = merc_Envelope_init_zero;
+
+    e.which_body = tag;
+    e.body.look.cn = (uint32_t)co & 0x7fff; /* look and auto_look: the number and the depot flag */
+    e.body.look.depot = (co & 0x8000) != 0;
+    post(e, click);
 }
 
 void Commands::look(int co)
 {
-    one(CL_CMD_LOOK, co, true);
+    look_at(merc_Envelope_look_tag, co, true);
 }
 
 void Commands::shop(int co, int slot)
@@ -153,22 +201,26 @@ void Commands::inv_look(int slot, int co)
 
 void Commands::move_quiet(int x, int y)
 {
-    at(CL_CMD_MOVE, x, y, false);
+    tile_action(merc_Envelope_move_tag, x, y, false);
 }
 
 void Commands::look_quiet(int co)
 {
-    one(CL_CMD_LOOK, co, false);
+    look_at(merc_Envelope_look_tag, co, false);
 }
 
 void Commands::autolook(int co)
 {
-    one(CL_CMD_AUTOLOOK, co, false);
+    look_at(merc_Envelope_auto_look_tag, co, false);
 }
 
 void Commands::ctick(int ticker)
 {
-    one(CL_CMD_CTICK, ticker, false);
+    merc_Envelope e = merc_Envelope_init_zero;
+
+    e.which_body = merc_Envelope_tick_reply_tag;
+    e.body.tick_reply.ticker = (uint32_t)ticker;
+    post(e, false);
 }
 
 void Commands::say(const char *text)

@@ -12,14 +12,18 @@
  **************************************************************************/
 
 /*
- * What the client tells the server: one typed sender per command, each
- * building its 16-byte packet (the rest zero) and sending it. The senders
+ * What the client tells the server: one typed sender per command. The world
+ * actions (move, pick up, drop, use, turn, look, attack, give, mode, reset,
+ * exit, the tick count) are framed messages; the rest are still 16-byte
+ * packets (the rest zero). The senders
  * the player triggers with a click also play the click sound; the `_quiet`
  * ones (the client's own: autowalk, refreshes, the tick count) do not.
  * client().commands.
  */
 #ifndef OPENMERC_CLIENT_COMMANDS_H
 #define OPENMERC_CLIENT_COMMANDS_H
+
+#include "Common/proto/gen/merc.pb.h"
 
 /* CL_CMD_INV's first field: what the click does with a backpack slot or a
    worn place (worn places are 0..19 as the server numbers them) */
@@ -60,6 +64,10 @@ class Commands {
     void say(const char *text); /* a chat line: 8 pieces of 15 characters (text has 120) */
 
   private:
+    void post(const merc_Envelope &message, bool click);
+    void tile_action(pb_size_t tag, int x, int y, bool click);
+    void character_action(pb_size_t tag, int co, bool click);
+    void look_at(pb_size_t tag, int co, bool click);
     void at(int code, int x, int y, bool click);
     void one(int code, int v, bool click);
     void three(int code, int a, int b, int c, bool click);

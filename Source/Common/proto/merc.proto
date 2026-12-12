@@ -70,6 +70,28 @@ message LoginResult {
     uint64 unique_id = 10;     // the client's unique id (assigned when Hello's was 0)
 }
 
+// ---- what a playing client asks for (the commands of the old CL_CMD_ packets) ----
+
+// A tile on the map (the screen position the player clicked, as the server's
+// map coordinates).
+message Move { uint32 x = 1; uint32 y = 2; }       // walk there
+message Pickup { uint32 x = 1; uint32 y = 2; }     // take the item there
+message Drop { uint32 x = 1; uint32 y = 2; }       // put the held item there
+message Use { uint32 x = 1; uint32 y = 2; }        // use the item there
+message Turn { uint32 x = 1; uint32 y = 2; }       // face there
+message LookItem { uint32 x = 1; uint32 y = 2; }   // look at the item there
+
+// A character (cn); `depot` asks for the character's depot instead.
+message Attack { uint32 cn = 1; }
+message Give { uint32 cn = 1; }
+message Look { uint32 cn = 1; bool depot = 2; }     // from a click
+message AutoLook { uint32 cn = 1; bool depot = 2; } // the client's own, not counted as activity
+
+message Mode { uint32 speed = 1; } // 0 slow, 1 normal, 2 fast
+message Reset {}                   // stop what the character is doing
+message Exit {}                    // leave the game (F12)
+message TickReply { uint32 ticker = 1; } // the tick frame just received
+
 // Every message on the wire is one Envelope.
 message Envelope {
     oneof body {
@@ -77,5 +99,19 @@ message Envelope {
         Challenge challenge = 2;
         ChallengeAnswer challenge_answer = 3;
         LoginResult login_result = 4;
+        Move move = 5;
+        Pickup pickup = 6;
+        Drop drop = 7;
+        Use use = 8;
+        Turn turn = 9;
+        LookItem look_item = 10;
+        Attack attack = 11;
+        Give give = 12;
+        Look look = 13;
+        AutoLook auto_look = 14;
+        Mode mode = 15;
+        Reset reset = 16;
+        Exit exit = 17;
+        TickReply tick_reply = 18;
     }
 }

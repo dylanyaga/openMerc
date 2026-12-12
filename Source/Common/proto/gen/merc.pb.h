@@ -151,6 +151,18 @@ typedef struct _merc_Skill {
     uint32_t cn;
 } merc_Skill;
 
+/* A line of chat or a #command, up to 120 characters. */
+typedef struct _merc_Say {
+    char text[121];
+} merc_Say;
+
+/* The character's own settings: the name wanted (a new character only) and
+ the description, up to 78 and 156 characters. Checked when it arrives. */
+typedef struct _merc_UserData {
+    char name[79];
+    char description[157];
+} merc_UserData;
+
 typedef struct _merc_Mode {
     uint32_t speed;
 } merc_Mode;
@@ -194,6 +206,8 @@ typedef struct _merc_Envelope {
         merc_Shop shop;
         merc_Stat stat;
         merc_Skill skill;
+        merc_Say say;
+        merc_UserData user_data;
     } body;
 } merc_Envelope;
 
@@ -237,6 +251,8 @@ extern "C" {
 
 
 
+
+
 /* Initializer values for message structs */
 #define merc_Hello_init_default                  {0, 0, 0, 0, 0, 0, 0, "", 0}
 #define merc_Challenge_init_default              {0, ""}
@@ -257,6 +273,8 @@ extern "C" {
 #define merc_Shop_init_default                   {0, 0, 0}
 #define merc_Stat_init_default                   {0, 0}
 #define merc_Skill_init_default                  {0, 0}
+#define merc_Say_init_default                    {""}
+#define merc_UserData_init_default               {"", ""}
 #define merc_Mode_init_default                   {0}
 #define merc_Reset_init_default                  {0}
 #define merc_Exit_init_default                   {0}
@@ -281,6 +299,8 @@ extern "C" {
 #define merc_Shop_init_zero                      {0, 0, 0}
 #define merc_Stat_init_zero                      {0, 0}
 #define merc_Skill_init_zero                     {0, 0}
+#define merc_Say_init_zero                       {""}
+#define merc_UserData_init_zero                  {"", ""}
 #define merc_Mode_init_zero                      {0}
 #define merc_Reset_init_zero                     {0}
 #define merc_Exit_init_zero                      {0}
@@ -339,6 +359,9 @@ extern "C" {
 #define merc_Stat_times_tag                      2
 #define merc_Skill_skill_tag                     1
 #define merc_Skill_cn_tag                        2
+#define merc_Say_text_tag                        1
+#define merc_UserData_name_tag                   1
+#define merc_UserData_description_tag            2
 #define merc_Mode_speed_tag                      1
 #define merc_TickReply_ticker_tag                1
 #define merc_Envelope_hello_tag                  1
@@ -364,6 +387,8 @@ extern "C" {
 #define merc_Envelope_shop_tag                   21
 #define merc_Envelope_stat_tag                   22
 #define merc_Envelope_skill_tag                  23
+#define merc_Envelope_say_tag                    24
+#define merc_Envelope_user_data_tag              25
 
 /* Struct field encoding specification for nanopb */
 #define merc_Hello_FIELDLIST(X, a) \
@@ -493,6 +518,17 @@ X(a, STATIC,   SINGULAR, UINT32,   cn,                2)
 #define merc_Skill_CALLBACK NULL
 #define merc_Skill_DEFAULT NULL
 
+#define merc_Say_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, STRING,   text,              1)
+#define merc_Say_CALLBACK NULL
+#define merc_Say_DEFAULT NULL
+
+#define merc_UserData_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, STRING,   name,              1) \
+X(a, STATIC,   SINGULAR, STRING,   description,       2)
+#define merc_UserData_CALLBACK NULL
+#define merc_UserData_DEFAULT NULL
+
 #define merc_Mode_FIELDLIST(X, a) \
 X(a, STATIC,   SINGULAR, UINT32,   speed,             1)
 #define merc_Mode_CALLBACK NULL
@@ -536,7 +572,9 @@ X(a, STATIC,   ONEOF,    MESSAGE,  (body,inv,body.inv),  19) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (body,inv_look,body.inv_look),  20) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (body,shop,body.shop),  21) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (body,stat,body.stat),  22) \
-X(a, STATIC,   ONEOF,    MESSAGE,  (body,skill,body.skill),  23)
+X(a, STATIC,   ONEOF,    MESSAGE,  (body,skill,body.skill),  23) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (body,say,body.say),  24) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (body,user_data,body.user_data),  25)
 #define merc_Envelope_CALLBACK NULL
 #define merc_Envelope_DEFAULT NULL
 #define merc_Envelope_body_hello_MSGTYPE merc_Hello
@@ -562,6 +600,8 @@ X(a, STATIC,   ONEOF,    MESSAGE,  (body,skill,body.skill),  23)
 #define merc_Envelope_body_shop_MSGTYPE merc_Shop
 #define merc_Envelope_body_stat_MSGTYPE merc_Stat
 #define merc_Envelope_body_skill_MSGTYPE merc_Skill
+#define merc_Envelope_body_say_MSGTYPE merc_Say
+#define merc_Envelope_body_user_data_MSGTYPE merc_UserData
 
 extern const pb_msgdesc_t merc_Hello_msg;
 extern const pb_msgdesc_t merc_Challenge_msg;
@@ -582,6 +622,8 @@ extern const pb_msgdesc_t merc_InvLook_msg;
 extern const pb_msgdesc_t merc_Shop_msg;
 extern const pb_msgdesc_t merc_Stat_msg;
 extern const pb_msgdesc_t merc_Skill_msg;
+extern const pb_msgdesc_t merc_Say_msg;
+extern const pb_msgdesc_t merc_UserData_msg;
 extern const pb_msgdesc_t merc_Mode_msg;
 extern const pb_msgdesc_t merc_Reset_msg;
 extern const pb_msgdesc_t merc_Exit_msg;
@@ -608,6 +650,8 @@ extern const pb_msgdesc_t merc_Envelope_msg;
 #define merc_Shop_fields &merc_Shop_msg
 #define merc_Stat_fields &merc_Stat_msg
 #define merc_Skill_fields &merc_Skill_msg
+#define merc_Say_fields &merc_Say_msg
+#define merc_UserData_fields &merc_UserData_msg
 #define merc_Mode_fields &merc_Mode_msg
 #define merc_Reset_fields &merc_Reset_msg
 #define merc_Exit_fields &merc_Exit_msg
@@ -621,7 +665,7 @@ extern const pb_msgdesc_t merc_Envelope_msg;
 #define merc_ChallengeAnswer_size                6
 #define merc_Challenge_size                      128
 #define merc_Drop_size                           12
-#define merc_Envelope_size                       139
+#define merc_Envelope_size                       243
 #define merc_Exit_size                           0
 #define merc_Give_size                           6
 #define merc_Hello_size                          66
@@ -634,12 +678,14 @@ extern const pb_msgdesc_t merc_Envelope_msg;
 #define merc_Move_size                           12
 #define merc_Pickup_size                         12
 #define merc_Reset_size                          0
+#define merc_Say_size                            122
 #define merc_Shop_size                           14
 #define merc_Skill_size                          12
 #define merc_Stat_size                           12
 #define merc_TickReply_size                      6
 #define merc_Turn_size                           12
 #define merc_Use_size                            12
+#define merc_UserData_size                       239
 
 #ifdef __cplusplus
 } /* extern "C" */

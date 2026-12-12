@@ -63,6 +63,12 @@ PB_BIND(merc_Stat, merc_Stat, AUTO)
 PB_BIND(merc_Skill, merc_Skill, AUTO)
 
 
+PB_BIND(merc_Say, merc_Say, AUTO)
+
+
+PB_BIND(merc_UserData, merc_UserData, AUTO)
+
+
 PB_BIND(merc_Mode, merc_Mode, AUTO)
 
 

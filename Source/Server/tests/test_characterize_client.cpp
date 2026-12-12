@@ -168,6 +168,31 @@ bool run_as_message(Connection &c)
         e.which_body = merc_Envelope_skill_tag;
         e.body.skill = {get_u32(in + 1), get_u32(in + 5)};
         break;
+    case CL_CMD_INPUT8: { /* the last piece: the whole line (the message does not keep the bytes after its end) */
+        char old[sizeof(c.input)];
+        memcpy(old, c.input, sizeof(old));
+        memcpy(old + 105, in + 1, 15);
+        old[105 + 14] = 0;
+        e.which_body = merc_Envelope_say_tag;
+        snprintf(e.body.say.text, sizeof(e.body.say.text), "%.119s", old);
+        unsigned char sbuf[ENVELOPE_HEADER + ENVELOPE_MAX];
+        size_t sn = envelope_encode(e, CL_PROTO, sbuf, sizeof(sbuf));
+        REQUIRE(sn);
+        bool was = c.proto;
+        char first = c.input[0];
+        c.input[0] = 1; /* the line always writes its first byte: tells whether it was run */
+        game().client_commands.run_message(c, sbuf + ENVELOPE_HEADER, sn - ENVELOPE_HEADER);
+        c.proto = was;
+        if (c.input[0] == 1) {
+            c.input[0] = first; /* refused (stunned, not playing): the pieces were not stored either */
+        } else {
+            if (strnlen(old, 119) < 105) { /* the pieces wrote their bytes even after the line's end */
+                memcpy(c.input + 105, old + 105, 15);
+            }
+            c.input[119] = 0;
+        }
+        return true;
+    }
     case CL_CMD_CTICK:
         e.which_body = merc_Envelope_tick_reply_tag;
         e.body.tick_reply.ticker = get_u32(in + 1);
@@ -799,4 +824,46 @@ TEST_CASE("client commands: the account data never writes past the description")
     CHECK(v(world.chars[litan].player) == v(before.player));
     CHECK(v(world.chars[litan].pass1) == v(before.pass1));
     CHECK(v(world.chars[litan].pass2) == v(before.pass2));
+}
+
+TEST_CASE("client commands: the settings message sets the name and the description when it arrives")
+{
+    OpenWorld w;
+    game().item_pool.init();
+    LogTo log("userdata.log");
+
+    const int litan = 1344;
+    Listener ear(MAXPLAYER - 1);
+    ear.attach(litan);
+    ear.c.state = LoginState::normal;
+    struct character &me = world.chars[litan];
+    me.flags |= CF_NEWUSER;
+
+    auto send = [&](const char *name, const char *description) {
+        merc_Envelope e = merc_Envelope_init_zero;
+        e.which_body = merc_Envelope_user_data_tag;
+        snprintf(e.body.user_data.name, sizeof(e.body.user_data.name), "%s", name);
+        snprintf(e.body.user_data.description, sizeof(e.body.user_data.description), "%s", description);
+        unsigned char buf[ENVELOPE_HEADER + ENVELOPE_MAX];
+        size_t n = envelope_encode(e, CL_PROTO, buf, sizeof(buf));
+        REQUIRE(n);
+        game().client_commands.run_message(ear.c, buf + ENVELOPE_HEADER, n - ENVELOPE_HEADER);
+    };
+
+    /* a description without the name is rejected and replaced */
+    send("Zorbazan", "Quite a tall person indeed.");
+    CHECK(strcmp(me.name, "Zorbazan") == 0);
+    CHECK((me.flags & CF_NEWUSER) == 0);
+    CHECK(strstr(me.description, "nondescript") != nullptr);
+
+    /* one with the name stays; the second 78 characters follow the first */
+    std::string long_text = "Zorbazan is " + std::string(66, 'a') + " " + std::string(60, 'b');
+    send("Ignored", long_text.c_str());
+    CHECK(strcmp(me.name, "Zorbazan") == 0); /* a named character keeps its name */
+    CHECK(std::string(me.description) == long_text);
+
+    /* a name that is not a name is refused for a new character */
+    me.flags |= CF_NEWUSER;
+    send("Bad1", "Bad1 is here for a while.");
+    CHECK(strcmp(me.name, "Zorbazan") == 0);
 }

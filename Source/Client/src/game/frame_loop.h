@@ -29,7 +29,7 @@ struct FrameLoop {
     int skip = 0;       /* frames skipped in that span */
     int skipinrow = 0;  /* frames skipped one after the other (100 in a row force a draw) */
     int lookstep = 0;   /* frames since the last look request */
-    int optstep = 0;    /* frames since the last piece of the user data was sent */
+    int optstep = 0;    /* frames since the user data was sent */
     int xtimer = 0;     /* frames until the autowalk may send its next move */
 
     void run(void);   /* start(), then frames until the program quits */
@@ -48,7 +48,7 @@ struct FrameLoop {
     void draw(void);        /* draw and show the frame, or skip it when the clock is behind */
     void clock(void);       /* the next frame's time */
 
-    void send_options(void); /* one piece of the character's settings (CL_CMD_SETUSER) */
+    void send_options(void); /* the character's name and description, in one message */
 };
 
 #endif

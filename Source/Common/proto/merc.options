@@ -1,3 +1,6 @@
 merc.Hello.password max_size:16
 merc.Challenge.motd max_size:121
 merc.LoginResult.text max_size:80
+merc.Say.text max_size:121
+merc.UserData.name max_size:79
+merc.UserData.description max_size:157

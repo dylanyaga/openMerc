@@ -12,11 +12,9 @@
  **************************************************************************/
 
 /*
- * What the client tells the server: one typed sender per command. The
- * commands are framed messages, except the chat line and the user data (still
- * 16-byte packets, the rest zero). The senders
- * the player triggers with a click also play the click sound; the `_quiet`
- * ones (the client's own: autowalk, refreshes, the tick count) do not.
+ * What the client tells the server: one typed sender per command, each a
+ * framed message (Common/envelope.h). The senders the player triggers with a
+ * click also play the click sound; the `_quiet` ones (the client's own: autowalk, refreshes, the tick count) do not.
  * client().commands.
  */
 #ifndef OPENMERC_CLIENT_COMMANDS_H
@@ -60,7 +58,7 @@ class Commands {
     void autolook(int co);         /* the name of a character the client sees */
     void ctick(int ticker);        /* the client's tick count, every 16 ticks */
 
-    void say(const char *text); /* a chat line: 8 pieces of 15 characters (text has 120) */
+    void say(const char *text); /* a chat line (120 characters) */
 
   private:
     void post(const merc_Envelope &message, bool click);

@@ -582,7 +582,8 @@ TEST_CASE("commands: the world actions go out as framed messages")
     client().commands.mode(2);
     client().commands.exit_game();
     client().commands.ctick(4800);
-    REQUIRE(s.net.raw.size() == 8);
+    client().commands.say("Hello, there!");
+    REQUIRE(s.net.raw.size() == 9);
 
     decode(0, e);
     CHECK(e.which_body == merc_Envelope_move_tag);
@@ -609,6 +610,9 @@ TEST_CASE("commands: the world actions go out as framed messages")
     decode(7, e);
     CHECK(e.which_body == merc_Envelope_tick_reply_tag);
     CHECK(e.body.tick_reply.ticker == 4800);
+    decode(8, e);
+    CHECK(e.which_body == merc_Envelope_say_tag);
+    CHECK(std::string(e.body.say.text) == "Hello, there!");
 }
 
 TEST_CASE("buttons: the toggles, the user buttons and the scroll arrows")

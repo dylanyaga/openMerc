@@ -714,11 +714,119 @@ static void cmd_input8(Connection &c)
     Character(c.usnr).say(c.input);
 }
 
-static void cmd_setuser(Connection &c)
+/* the settings have arrived whole: the wanted name (a new character only) and
+   the description are checked */
+static void finish_user_data(Connection &c, Character ch)
 {
-    int n, cn, pos, flag;
+    int n, flag;
     const char *reason = NULL;
     const char *race_name;
+
+    if (strlen(ch->text[0]) > 3 && strlen(ch->text[0]) < 38 && ch.has(CF_NEWUSER)) {
+        flag = 0;
+
+        for (n = 0; ch->text[0][n]; n++) {
+            if (!isalpha(ch->text[0][n])) {
+                flag = 1;
+                break;
+            }
+            ch->text[0][n] = tolower(ch->text[0][n]);
+        }
+        if (flag == 1) {
+            reason = "contains non-letters. Please choose a more normal-looking name.";
+        }
+
+        // check for bad names here when the string is all lowercase
+        if (game().names.is_bad_name(ch->text[0])) {
+            flag = 3;
+        }
+
+        ch->text[0][0] = toupper(ch->text[0][0]);
+
+        /* CS, 991030: Reserve "Self" for self-reference. */
+        if (!strcmp(ch->text[0], "Self")) {
+            flag = 2;
+        }
+        for (n = 1; !flag && n < MAXCHARS; n++) {
+            if (Character(n)->used != USE_EMPTY && strcmp(ch->text[0], Character(n)->name) == 0) {
+                flag = 2;
+                break;
+            }
+        }
+        /* CS, 000301: Check for names of mobs in templates */
+        for (n = 1; !flag && n < MAXTCHARS; n++) {
+            if (!strcmp(ch->text[0], CharTemplate(n)->name)) {
+                flag = 2;
+                break;
+            }
+        }
+        if (flag == 2) {
+            reason = "is already in use. Please try to choose another name.";
+        }
+        if (flag == 3) {
+            reason = "is deemed inapropriate. Please try to choose another name.";
+        }
+
+        if (flag) {
+            ch.log(0, "The name \"%s\" you have chosen for your character %s\n", ch->text[0], reason);
+        } else {
+            copy_text(ch->name, ch->text[0]);
+            copy_text(ch->reference, ch->text[0]);
+            ch->flags &= ~CF_NEWUSER;
+        }
+    }
+    /* text[1], then text[2] if text[1] fills its 78 bytes: at most 156 of
+       the description's 200 (a text that didn't end used to run on into
+       the old bytes after it, past the description) */
+    {
+        size_t len1 = strnlen(ch->text[1], 78), len2 = len1 == 78 ? strnlen(ch->text[2], 78) : 0;
+        memcpy(ch->description, ch->text[1], len1);
+        memcpy(ch->description + len1, ch->text[2], len2);
+        ch->description[len1 + len2] = 0;
+    }
+    reason = NULL;
+    if (strlen(ch->description) < 10) {
+        reason = "is too short";
+    } else if (strstr(ch->description, ch->name) == NULL) {
+        reason = "does not contain your name";
+    } else if (strchr(ch->description, '\"')) {
+        reason = "contains a double quote";
+    } else if (ch.has(CF_NODESC)) {
+        reason = "was blocked because you have been known to enter inappropriate descriptions";
+    }
+    if (reason != NULL) {
+        if (ch->kindred & KIN_TEMPLAR) {
+            race_name = "a Templar";
+        } else if (ch->kindred & KIN_HARAKIM) {
+            race_name = "a Harakim";
+        } else if (ch->kindred & KIN_MERCENARY) {
+            race_name = "a Mercenary";
+        } else if (ch->kindred & KIN_SEYAN_DU) {
+            race_name = "a Seyan'Du";
+        } else if (ch->kindred & KIN_ARCHHARAKIM) {
+            race_name = "an Arch Harakim";
+        } else if (ch->kindred & KIN_ARCHTEMPLAR) {
+            race_name = "an Arch Templar";
+        } else if (ch->kindred & KIN_WARRIOR) {
+            race_name = "a Warrior";
+        } else if (ch->kindred & KIN_SORCERER) {
+            race_name = "a Sorcerer";
+        } else {
+            race_name = "a strange figure";
+        }
+        ch.log(0, "The description you entered for your character %s, so it has been rejected.\n", reason);
+        format_text(ch->description, "%s is %s. %s looks somewhat nondescript.", ch->name, race_name,
+                    ch.he_she_capital());
+    }
+
+    ch.log(1, "Account data received.\n");
+    plog(c.nr(), "Account data received");
+    ch.update();
+}
+
+static void cmd_setuser(Connection &c)
+{
+    int n, cn, pos;
 
     cn = c.usnr;
     Character ch(cn);
@@ -746,114 +854,41 @@ static void cmd_setuser(Connection &c)
             ch->text[2][n + pos] = c.inbuf[n + 3];
         }
         ch->text[2][78] = 0; /* the client fills bytes 0..77; old text may follow */
-        if (pos != 65) {
-            break;
+        if (pos == 65) {
+            finish_user_data(c, ch);
         }
-        if (strlen(ch->text[0]) > 3 && strlen(ch->text[0]) < 38 && ch.has(CF_NEWUSER)) {
-            flag = 0;
-
-            for (n = 0; ch->text[0][n]; n++) {
-                if (!isalpha(ch->text[0][n])) {
-                    flag = 1;
-                    break;
-                }
-                ch->text[0][n] = tolower(ch->text[0][n]);
-            }
-            if (flag == 1) {
-                reason = "contains non-letters. Please choose a more normal-looking name.";
-            }
-
-            // check for bad names here when the string is all lowercase
-            if (game().names.is_bad_name(ch->text[0])) {
-                flag = 3;
-            }
-
-            ch->text[0][0] = toupper(ch->text[0][0]);
-
-            /* CS, 991030: Reserve "Self" for self-reference. */
-            if (!strcmp(ch->text[0], "Self")) {
-                flag = 2;
-            }
-            for (n = 1; !flag && n < MAXCHARS; n++) {
-                if (Character(n)->used != USE_EMPTY && strcmp(ch->text[0], Character(n)->name) == 0) {
-                    flag = 2;
-                    break;
-                }
-            }
-            /* CS, 000301: Check for names of mobs in templates */
-            for (n = 1; !flag && n < MAXTCHARS; n++) {
-                if (!strcmp(ch->text[0], CharTemplate(n)->name)) {
-                    flag = 2;
-                    break;
-                }
-            }
-            if (flag == 2) {
-                reason = "is already in use. Please try to choose another name.";
-            }
-            if (flag == 3) {
-                reason = "is deemed inapropriate. Please try to choose another name.";
-            }
-
-            if (flag) {
-                ch.log(0, "The name \"%s\" you have chosen for your character %s\n", ch->text[0], reason);
-            } else {
-                copy_text(ch->name, ch->text[0]);
-                copy_text(ch->reference, ch->text[0]);
-                ch->flags &= ~CF_NEWUSER;
-            }
-        }
-        /* text[1], then text[2] if text[1] fills its 78 bytes: at most 156 of
-           the description's 200 (a text that didn't end used to run on into
-           the old bytes after it, past the description) */
-        {
-            size_t len1 = strnlen(ch->text[1], 78), len2 = len1 == 78 ? strnlen(ch->text[2], 78) : 0;
-            memcpy(ch->description, ch->text[1], len1);
-            memcpy(ch->description + len1, ch->text[2], len2);
-            ch->description[len1 + len2] = 0;
-        }
-        reason = NULL;
-        if (strlen(ch->description) < 10) {
-            reason = "is too short";
-        } else if (strstr(ch->description, ch->name) == NULL) {
-            reason = "does not contain your name";
-        } else if (strchr(ch->description, '\"')) {
-            reason = "contains a double quote";
-        } else if (ch.has(CF_NODESC)) {
-            reason = "was blocked because you have been known to enter inappropriate descriptions";
-        }
-        if (reason != NULL) {
-            if (ch->kindred & KIN_TEMPLAR) {
-                race_name = "a Templar";
-            } else if (ch->kindred & KIN_HARAKIM) {
-                race_name = "a Harakim";
-            } else if (ch->kindred & KIN_MERCENARY) {
-                race_name = "a Mercenary";
-            } else if (ch->kindred & KIN_SEYAN_DU) {
-                race_name = "a Seyan'Du";
-            } else if (ch->kindred & KIN_ARCHHARAKIM) {
-                race_name = "an Arch Harakim";
-            } else if (ch->kindred & KIN_ARCHTEMPLAR) {
-                race_name = "an Arch Templar";
-            } else if (ch->kindred & KIN_WARRIOR) {
-                race_name = "a Warrior";
-            } else if (ch->kindred & KIN_SORCERER) {
-                race_name = "a Sorcerer";
-            } else {
-                race_name = "a strange figure";
-            }
-            ch.log(0, "The description you entered for your character %s, so it has been rejected.\n", reason);
-            format_text(ch->description, "%s is %s. %s looks somewhat nondescript.", ch->name, race_name,
-                        ch.he_she_capital());
-        }
-
-        ch.log(1, "Account data received.\n");
-        plog(c.nr(), "Account data received");
-        ch.update();
         break;
     default:
         plog(c.nr(), "Unknown setuser subtype %d", c.inbuf[1]);
         break;
     }
+}
+
+/* a line of chat (the connection's buffer keeps what follows its end, as the pieces left it) */
+static void do_say(Connection &c, const char *text)
+{
+    size_t len = strnlen(text, 119);
+
+    memcpy(c.input, text, len);
+    c.input[len] = 0;
+    Character(c.usnr).say(c.input);
+}
+
+/* the settings in one message: the same checks as when the last of the pieces arrived */
+static void do_user_data(Connection &c, const char *name, const char *description)
+{
+    Character ch(c.usnr);
+    size_t len = strnlen(description, 156);
+
+    memset(ch->text[0], 0, 79);
+    memcpy(ch->text[0], name, strnlen(name, 78));
+    memset(ch->text[1], 0, 79);
+    memcpy(ch->text[1], description, min(len, (size_t)78));
+    memset(ch->text[2], 0, 79);
+    if (len > 78) {
+        memcpy(ch->text[2], description + 78, len - 78);
+    }
+    finish_user_data(c, ch);
 }
 
 static void do_exit(Connection &c)
@@ -1065,6 +1100,12 @@ const MessageRow message_rows[] = {
              if (m.body.shop.cn < 0x8000) {
                  do_shop(c, m.body.shop.cn | (m.body.shop.depot ? 0x8000 : 0), (int)m.body.shop.slot);
              }
+         }},
+        {merc_Envelope_say_tag, CL_CMD_INPUT8, Stage::playing, true,
+         [](Connection &c, const merc_Envelope &m) { do_say(c, m.body.say.text); }},
+        {merc_Envelope_user_data_tag, CL_CMD_SETUSER, Stage::playing, true,
+         [](Connection &c, const merc_Envelope &m) {
+             do_user_data(c, m.body.user_data.name, m.body.user_data.description);
          }},
         {merc_Envelope_tick_reply_tag, CL_CMD_CTICK, Stage::playing, false,
          [](Connection &c, const merc_Envelope &m) { do_ctick(c, m.body.tick_reply.ticker); }},

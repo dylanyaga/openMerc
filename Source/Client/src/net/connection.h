@@ -48,8 +48,6 @@ struct Connection {
     int log_cnt = 0;
     int ignore_cnt = 0, ignore_got = 0, ignore_start = 0; /* sv_ignore's statistics */
 
-    int opt_step = 0; /* send_opt: the next piece of the character's settings to send */
-
     /* the login: connect_thread (a thread of its own, started by the setup screen) runs the
        whole login: a Hello, then login_message answers each message the server sends (0 = go
        on, 1 = logged in, -1 = refused); send_message and recv_message frame one message

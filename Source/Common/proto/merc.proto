@@ -101,6 +101,12 @@ message Stat { uint32 which = 1; uint32 times = 2; }
 // Use skill `skill` on character `cn`.
 message Skill { uint32 skill = 1; uint32 cn = 2; }
 
+// A line of chat or a #command, up to 120 characters.
+message Say { string text = 1; }
+// The character's own settings: the name wanted (a new character only) and
+// the description, up to 78 and 156 characters. Checked when it arrives.
+message UserData { string name = 1; string description = 2; }
+
 message Mode { uint32 speed = 1; } // 0 slow, 1 normal, 2 fast
 message Reset {}                   // stop what the character is doing
 message Exit {}                    // leave the game (F12)
@@ -132,5 +138,7 @@ message Envelope {
         Shop shop = 21;
         Stat stat = 22;
         Skill skill = 23;
+        Say say = 24;
+        UserData user_data = 25;
     }
 }

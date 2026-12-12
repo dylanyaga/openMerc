@@ -64,7 +64,6 @@ struct LoopScene {
         client().screen = ScreenState{};
         client().input.xmove = 0;
         client().settings.pdata.changed = 0;
-        client().net.opt_step = 0;
         client().net.t_size = 0;
         app().quit = 0;
         drawn = flipped = 0;
@@ -171,8 +170,7 @@ TEST_CASE("frame loop: changed settings go out in three pieces, one every fifth 
             codes.push_back(c);
         }
     }
-    CHECK(codes == std::vector<int>{CL_CMD_SETUSER, CL_CMD_SETUSER, CL_CMD_SETUSER});
-    CHECK(client().net.opt_step == 3);
+    CHECK(codes == std::vector<int>{CL_PROTO}); /* once: the whole user data in one message */
 }
 
 TEST_CASE("frame loop: the shop stays shut while noshop counts down, the look text goes when its timer ends")
@@ -277,30 +275,27 @@ TEST_CASE("frame loop: each autowalk direction moves to its own tile at the view
     client().input.xmove = 0;
 }
 
-TEST_CASE("frame loop: the user data goes out as the name in three pieces of 13 characters")
+TEST_CASE("frame loop: the user data goes out as one message with the name and the description")
 {
     LoopScene s;
     for (int n = 0; n < 40; n++) {
-        client().settings.pdata.cname[n] = (char)('A' + n);
+        client().settings.pdata.cname[n] = (char)('A' + n % 26);
     }
-    for (int piece = 0; piece < 3; piece++) {
-        s.net.sent.clear();
-        s.loop.send_options();
-        REQUIRE(s.net.sent.size() == 1);
-        const std::vector<unsigned char> &b = s.net.sent[0];
-        CHECK(b.size() == 16);
-        CHECK(b[0] == CL_CMD_SETUSER);
-        CHECK(b[1] == 0);
-        CHECK(b[2] == piece * 13);
-        for (int n = 0; n < 13; n++) {
-            CHECK(b[3 + n] == 'A' + piece * 13 + n);
-        }
-    }
-    CHECK(client().net.opt_step == 3);
+    client().settings.pdata.cname[40] = 0;
+    snprintf(client().settings.pdata.desc, sizeof(client().settings.pdata.desc), "Name is a person.");
     client().settings.pdata.changed = 1;
+    s.net.raw.clear();
     s.loop.optstep = 4;
     s.loop.user_data(); /* the fifth frame sends and starts counting again */
     CHECK(s.loop.optstep == 0);
+    CHECK(client().settings.pdata.changed == 0);
+    REQUIRE(s.net.raw.size() == 1);
+    const std::vector<unsigned char> &b = s.net.raw[0];
+    merc_Envelope e;
+    REQUIRE(envelope_decode(b.data() + ENVELOPE_HEADER, b.size() - ENVELOPE_HEADER, e));
+    REQUIRE(e.which_body == merc_Envelope_user_data_tag);
+    CHECK(std::string(e.body.user_data.name) == std::string(client().settings.pdata.cname));
+    CHECK(std::string(e.body.user_data.description) == "Name is a person.");
 }
 
 TEST_CASE("frame loop: the look request waits 24 frames, is skipped for a name already known, then starts over")

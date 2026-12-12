@@ -194,145 +194,15 @@ void FrameLoop::clock(void)
 
 void FrameLoop::send_options(void)
 {
-    unsigned char buf[16] = {0};
-    int n;
+    merc_Envelope e = merc_Envelope_init_zero;
 
-    buf[0] = CL_CMD_SETUSER;
-
-    switch (client().net.opt_step) {
-    case 0:
-        buf[1] = 0;
-        buf[2] = 0;
-        for (n = 0; n < 13; n++) {
-            buf[n + 3] = client().settings.pdata.cname[n];
-        }
-        xlog(1, "Transfering user data...");
-        break;
-    case 1:
-        buf[1] = 0;
-        buf[2] = 13;
-        for (n = 0; n < 13; n++) {
-            buf[n + 3] = client().settings.pdata.cname[n + 13];
-        }
-        break;
-    case 2:
-        buf[1] = 0;
-        buf[2] = 26;
-        for (n = 0; n < 13; n++) {
-            buf[n + 3] = client().settings.pdata.cname[n + 26];
-        }
-        break;
-    case 3:
-        buf[1] = 0;
-        buf[2] = 39;
-        for (n = 0; n < 13; n++) {
-            buf[n + 3] = client().settings.pdata.cname[n + 39];
-        }
-        break;
-    case 4:
-        buf[1] = 0;
-        buf[2] = 52;
-        for (n = 0; n < 13; n++) {
-            buf[n + 3] = client().settings.pdata.cname[n + 52];
-        }
-        break;
-    case 5:
-        buf[1] = 0;
-        buf[2] = 65;
-        for (n = 0; n < 13; n++) {
-            buf[n + 3] = client().settings.pdata.cname[n + 65];
-        }
-        break;
-
-    case 6:
-        buf[1] = 1;
-        buf[2] = 0;
-        for (n = 0; n < 13; n++) {
-            buf[n + 3] = client().settings.pdata.desc[n];
-        }
-        break;
-    case 7:
-        buf[1] = 1;
-        buf[2] = 13;
-        for (n = 0; n < 13; n++) {
-            buf[n + 3] = client().settings.pdata.desc[n + 13];
-        }
-        break;
-    case 8:
-        buf[1] = 1;
-        buf[2] = 26;
-        for (n = 0; n < 13; n++) {
-            buf[n + 3] = client().settings.pdata.desc[n + 26];
-        }
-        break;
-    case 9:
-        buf[1] = 1;
-        buf[2] = 39;
-        for (n = 0; n < 13; n++) {
-            buf[n + 3] = client().settings.pdata.desc[n + 39];
-        }
-        break;
-    case 10:
-        buf[1] = 1;
-        buf[2] = 52;
-        for (n = 0; n < 13; n++) {
-            buf[n + 3] = client().settings.pdata.desc[n + 52];
-        }
-        break;
-    case 11:
-        buf[1] = 1;
-        buf[2] = 65;
-        for (n = 0; n < 13; n++) {
-            buf[n + 3] = client().settings.pdata.desc[n + 65];
-        }
-        break;
-
-    case 12:
-        buf[1] = 2;
-        buf[2] = 0;
-        for (n = 0; n < 13; n++) {
-            buf[n + 3] = client().settings.pdata.desc[n + 78];
-        }
-        break;
-    case 13:
-        buf[1] = 2;
-        buf[2] = 13;
-        for (n = 0; n < 13; n++) {
-            buf[n + 3] = client().settings.pdata.desc[n + 91];
-        }
-        break;
-    case 14:
-        buf[1] = 2;
-        buf[2] = 26;
-        for (n = 0; n < 13; n++) {
-            buf[n + 3] = client().settings.pdata.desc[n + 104];
-        }
-        break;
-    case 15:
-        buf[1] = 2;
-        buf[2] = 39;
-        for (n = 0; n < 13; n++) {
-            buf[n + 3] = client().settings.pdata.desc[n + 117];
-        }
-        break;
-    case 16:
-        buf[1] = 2;
-        buf[2] = 52;
-        for (n = 0; n < 13; n++) {
-            buf[n + 3] = client().settings.pdata.desc[n + 130];
-        }
-        break;
-    case 17:
-        buf[1] = 2;
-        buf[2] = 65;
-        for (n = 0; n < 13; n++) {
-            buf[n + 3] = client().settings.pdata.desc[n + 143];
-        }
-        client().settings.pdata.changed = 0;
-        client().settings.save();
-        xlog(1, "Transfer done.");
-        break;
-    }
-    client().net.send(buf);
-    client().net.opt_step++;
+    e.which_body = merc_Envelope_user_data_tag;
+    snprintf(e.body.user_data.name, sizeof(e.body.user_data.name), "%.78s", client().settings.pdata.cname);
+    snprintf(e.body.user_data.description, sizeof(e.body.user_data.description), "%.156s",
+             client().settings.pdata.desc);
+    xlog(1, "Transfering user data...");
+    client().net.post(e);
+    client().settings.pdata.changed = 0;
+    client().settings.save();
+    xlog(1, "Transfer done.");
 }

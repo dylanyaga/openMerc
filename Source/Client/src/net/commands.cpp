@@ -211,15 +211,9 @@ void Commands::ctick(int ticker)
 
 void Commands::say(const char *text)
 {
-    static const unsigned char codes[8] = {CL_CMD_INPUT1, CL_CMD_INPUT2, CL_CMD_INPUT3, CL_CMD_INPUT4,
-                                           CL_CMD_INPUT5, CL_CMD_INPUT6, CL_CMD_INPUT7, CL_CMD_INPUT8};
-    unsigned char buf[16];
+    merc_Envelope e = merc_Envelope_init_zero;
 
-    for (int piece = 0; piece < 8; piece++) {
-        buf[0] = codes[piece];
-        for (int n = 0; n < 15; n++) {
-            buf[n + 1] = text[n + piece * 15];
-        }
-        client().net.send(buf);
-    }
+    e.which_body = merc_Envelope_say_tag;
+    snprintf(e.body.say.text, sizeof(e.body.say.text), "%.119s", text);
+    post(e, false);
 }

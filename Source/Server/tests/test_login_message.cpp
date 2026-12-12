@@ -12,10 +12,9 @@
  **************************************************************************/
 
 /*
- * The framed login (Hello, Challenge, ChallengeAnswer, LoginResult) does what
- * the 16-byte login does: each scenario runs once through the old packets and
- * once through the messages, each in a fresh world, and what the client was
- * told and where the connection ends up must be the same.
+ * The login (Hello, Challenge, ChallengeAnswer, LoginResult): each scenario
+ * runs in a fresh world, and what the client was told and where the
+ * connection ends up is checked.
  */
 #include "testutil.h"
 
@@ -148,7 +147,7 @@ void read_output(Connection &c, Outcome &o)
     }
 }
 
-Outcome run(Scenario s, bool framed)
+Outcome run(Scenario s)
 {
     OpenWorld w;
     srandom(5);
@@ -187,51 +186,23 @@ Outcome run(Scenario s, bool framed)
     unsigned version = s == Scenario::old_client ? MINVERSION - 1 : VERSION;
 
     /* the first message: who is logging in */
-    if (framed) {
-        merc_Envelope e = merc_Envelope_init_zero;
-        unsigned char buf[ENVELOPE_HEADER + ENVELOPE_MAX];
-        e.which_body = merc_Envelope_hello_tag;
-        e.body.hello.protocol_version = s == Scenario::old_client ? 0 : merc_Protocol_PROTOCOL_VERSION;
-        e.body.hello.client_build = version;
-        e.body.hello.new_character = fresh;
-        e.body.hello.race = race;
-        e.body.hello.cn = cn;
-        e.body.hello.pass1 = pass1;
-        e.body.hello.pass2 = pass2;
-        size_t n = envelope_encode(e, CL_PROTO, buf, sizeof(buf));
-        REQUIRE(n);
-        game().client_commands.run_message(c, buf + ENVELOPE_HEADER, n - ENVELOPE_HEADER);
-    } else {
-        memset(c.inbuf, 0, 16);
-        c.inbuf[0] = CL_CMD_UNIQUE;
-        game().client_commands.run(c);
-        memset(c.inbuf, 0, 16);
-        c.inbuf[0] = fresh ? CL_NEWLOGIN : CL_LOGIN;
-        put_u32(c.inbuf + 1, cn);
-        put_u32(c.inbuf + 5, pass1);
-        put_u32(c.inbuf + 9, pass2);
-        game().client_commands.run(c);
-    }
+    merc_Envelope hello = merc_Envelope_init_zero;
+    hello.which_body = merc_Envelope_hello_tag;
+    hello.body.hello.protocol_version = s == Scenario::old_client ? 0 : merc_Protocol_PROTOCOL_VERSION;
+    hello.body.hello.client_build = version;
+    hello.body.hello.new_character = fresh;
+    hello.body.hello.race = race;
+    hello.body.hello.cn = cn;
+    hello.body.hello.pass1 = pass1;
+    hello.body.hello.pass2 = pass2;
+    run_envelope(c, hello);
 
     /* the answer to the challenge (when there is one to answer: a wrong number ends it) */
     if (c.state == LoginState::new_challenge || c.state == LoginState::login_challenge) {
-        unsigned answer = xcrypt(c.challenge) ^ (s == Scenario::wrong_answer ? 1 : 0);
-        if (framed) {
-            merc_Envelope e = merc_Envelope_init_zero;
-            unsigned char buf[ENVELOPE_HEADER + ENVELOPE_MAX];
-            e.which_body = merc_Envelope_challenge_answer_tag;
-            e.body.challenge_answer.answer = answer;
-            size_t n = envelope_encode(e, CL_PROTO, buf, sizeof(buf));
-            REQUIRE(n);
-            game().client_commands.run_message(c, buf + ENVELOPE_HEADER, n - ENVELOPE_HEADER);
-        } else {
-            memset(c.inbuf, 0, 16);
-            c.inbuf[0] = CL_CHALLENGE;
-            put_u32(c.inbuf + 1, answer);
-            put_u32(c.inbuf + 5, version);
-            put_u32(c.inbuf + 9, race);
-            game().client_commands.run(c);
-        }
+        merc_Envelope answer = merc_Envelope_init_zero;
+        answer.which_body = merc_Envelope_challenge_answer_tag;
+        answer.body.challenge_answer.answer = xcrypt(c.challenge) ^ (s == Scenario::wrong_answer ? 1 : 0);
+        run_envelope(c, answer);
     }
     game().login.step(c); /* the tick after: the character is made or logged in */
 
@@ -244,57 +215,30 @@ Outcome run(Scenario s, bool framed)
 
 } // namespace
 
-TEST_CASE("framed login: every scenario ends as the 16-byte login does")
+TEST_CASE("login: the results the scenarios must reach")
 {
-    const Scenario all[] = {Scenario::new_character, Scenario::existing,   Scenario::wrong_pass,  Scenario::bad_number,
-                            Scenario::wrong_answer,  Scenario::old_client, Scenario::server_full, Scenario::banned};
-    for (Scenario s : all) {
-        INFO("scenario " << (int)s);
-        Outcome old = run(s, false), framed = run(s, true);
-
-        if (s != Scenario::old_client) { /* the Hello is refused before a challenge is sent */
-            CHECK(framed.challenged == old.challenged);
-        }
-        CHECK(framed.status == old.status);
-        CHECK(framed.cn == old.cn);
-        CHECK(framed.pass1 == old.pass1);
-        CHECK(framed.pass2 == old.pass2);
-        CHECK(framed.place == old.place);
-        CHECK(framed.prio == old.prio);
-        CHECK(framed.reason == old.reason);
-        CHECK((int)framed.state == (int)old.state);
-        CHECK(framed.packets_after == old.packets_after);
-        if (old.challenged) {
-            CHECK(framed.motd == old.motd);
-        }
-        CHECK(framed.status != 0);
-    }
-}
-
-TEST_CASE("framed login: the results the scenarios must reach")
-{
-    Outcome o = run(Scenario::new_character, true);
+    Outcome o = run(Scenario::new_character);
     CHECK(o.challenged);
     CHECK(o.status == 2);
     CHECK(o.cn > 0);
     CHECK(o.unique != 0); /* assigned, since Hello carried none */
     CHECK(o.state == LoginState::normal);
 
-    o = run(Scenario::existing, true);
+    o = run(Scenario::existing);
     CHECK(o.status == 1);
     CHECK(o.state == LoginState::normal);
 
-    CHECK(run(Scenario::wrong_pass, true).reason == LO_PASSWORD);
-    CHECK(run(Scenario::bad_number, true).reason == LO_CHALLENGE);
-    CHECK(run(Scenario::wrong_answer, true).reason == LO_CHALLENGE);
-    CHECK(run(Scenario::old_client, true).reason == LO_VERSION);
-    CHECK(run(Scenario::banned, true).reason == LO_KICKED);
-    o = run(Scenario::server_full, true);
+    CHECK(run(Scenario::wrong_pass).reason == LO_PASSWORD);
+    CHECK(run(Scenario::bad_number).reason == LO_CHALLENGE);
+    CHECK(run(Scenario::wrong_answer).reason == LO_CHALLENGE);
+    CHECK(run(Scenario::old_client).reason == LO_VERSION);
+    CHECK(run(Scenario::banned).reason == LO_KICKED);
+    o = run(Scenario::server_full);
     CHECK(o.status == 3);
     CHECK(o.place >= 1);
 }
 
-TEST_CASE("framed login: bytes that are no message log the client out")
+TEST_CASE("login: bytes that are no message log the client out")
 {
     OpenWorld w;
     srandom(5);
@@ -315,7 +259,7 @@ TEST_CASE("framed login: bytes that are no message log the client out")
     CHECK(c.state == LoginState::exit);
 }
 
-TEST_CASE("framed login: the tick reads messages that arrive in pieces, between 16-byte packets")
+TEST_CASE("login: the tick reads messages that arrive in pieces, and logs out a client that sends anything else")
 {
     OpenWorld w;
     srandom(5);
@@ -345,15 +289,27 @@ TEST_CASE("framed login: the tick reads messages that arrive in pieces, between 
     CHECK(c.in_len == 5);
     CHECK(c.state == LoginState::connect);
 
-    /* the rest, and a 16-byte packet behind it */
+    /* the rest */
     memcpy(c.inbuf + 5, buf + 5, n - 5);
-    memset(c.inbuf + n, 0, 16);
-    c.inbuf[n] = CL_CMD_CTICK;
-    c.in_len = (int)n + 16;
+    c.in_len = (int)n;
     game().client_commands.read_input(c);
     CHECK(c.in_len == 0);
     CHECK(c.state == LoginState::new_challenge);
     CHECK(c.proto);
+
+    /* bytes that start no message */
+    Connection &c2 = game().net.connection(MAXPLAYER - 2);
+    if (!c2.tbuf) {
+        c2.allocate();
+    }
+    c2.sock = 0;
+    REQUIRE(c2.open(open("/dev/null", O_RDWR), home));
+    memset(c2.inbuf, 0, 16);
+    c2.inbuf[0] = CL_CMD_CTICK;
+    c2.in_len = 16;
+    game().client_commands.read_input(c2);
+    CHECK(c2.in_len == 0);
+    CHECK(c2.state == LoginState::exit);
 
     /* a length no message can have */
     c.inbuf[0] = CL_PROTO;

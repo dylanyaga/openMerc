@@ -25,8 +25,8 @@
 #include "core/server.h"
 #include "app/cli.h"
 
-static const char *const script = "0    newlogin\n"
-                                  "2    challenge\n"
+static const char *const script = "0    hello new\n"
+                                  "2    answer\n"
                                   "40   move 520 512\n"
                                   "90   say hello there\n"
                                   "160  say /who\n"

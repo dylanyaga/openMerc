@@ -10,18 +10,18 @@
 
 """Scripted game client for the smoke test.
 
-Speaks the original wire protocol (16-byte little-endian command packets,
-length-prefixed zlib tick frames) the way the Windows client does:
-new-character login, challenge/response, then receives ticks and answers
-with CL_CMD_CTICK. Unused bytes of a 16-byte packet are uninitialised stack
-memory in the original server too, so only the defined fields are checked;
-over-wide writes into the packet buffers are caught by the ASan smoke run.
+Speaks the wire protocol the way the client does: framed messages (a marker
+byte, a u16 length and a protobuf Envelope: Hello, Challenge,
+ChallengeAnswer, LoginResult, TickReply, Exit) and length-prefixed zlib tick
+frames. New-character login, challenge/response, then receives ticks and
+answers each with a TickReply; over-wide writes into the packet buffers are
+caught by the ASan smoke run.
 """
 import socket, struct, sys, time, zlib
 
-CL_NEWLOGIN, CL_LOGIN, CL_CHALLENGE, CL_CMD_EXIT, CL_CMD_CTICK = 1, 2, 3, 31, 255
-SV_CHALLENGE, SV_NEWPLAYER, SV_TICK, SV_LOGIN_OK, SV_MOD1 = 1, 2, 27, 34, 58
+CL_PROTO, SV_PROTO, SV_TICK = 254, 127, 27
 VERSION, MAXCHARS = 0x020E07, 8192
+STATUS_OK, STATUS_NEW_CHARACTER = 1, 2
 
 # copied from tick.cpp (svr_tick.c in the original; xcrypt key); trailing '\' in the C source are line continuations
 SECRET = (
@@ -45,6 +45,55 @@ def fail(msg):
     sys.exit(1)
 
 
+def varint(n):
+    out = bytearray()
+    while True:
+        b = n & 0x7F
+        n >>= 7
+        out.append(b | (0x80 if n else 0))
+        if not n:
+            return bytes(out)
+
+
+def field(num, value):
+    if isinstance(value, (bytes, bytearray)):
+        return varint(num << 3 | 2) + varint(len(value)) + bytes(value)
+    return varint(num << 3) + varint(value)
+
+
+def envelope(tag, body=b""):
+    """a message as it goes on the wire: CL_PROTO, u16 length, the Envelope"""
+    payload = field(tag, body)
+    return bytes([CL_PROTO]) + struct.pack("<H", len(payload)) + payload
+
+
+def parse(data):
+    """the fields of an encoded message as {number: value} (varints and bytes)"""
+    out, at = {}, 0
+    while at < len(data):
+        key, at = read_varint(data, at)
+        if key & 7 == 0:
+            out[key >> 3], at = read_varint(data, at)
+        elif key & 7 == 2:
+            n, at = read_varint(data, at)
+            out[key >> 3] = data[at:at + n]
+            at += n
+        else:
+            fail(f"unexpected wire type {key & 7}")
+    return out
+
+
+def read_varint(data, at):
+    value = shift = 0
+    while True:
+        b = data[at]
+        at += 1
+        value |= (b & 0x7F) << shift
+        shift += 7
+        if not b & 0x80:
+            return value, at
+
+
 class Conn:
     def __init__(self, port):
         deadline = time.time() + 60
@@ -58,10 +107,8 @@ class Conn:
                 time.sleep(0.25)
         self.buf = b""
 
-    def send(self, code, payload=b""):
-        pkt = bytes([code]) + payload
-        assert len(pkt) <= 16
-        self.s.sendall(pkt + b"\0" * (16 - len(pkt)))
+    def send(self, tag, body=b""):
+        self.s.sendall(envelope(tag, body))
 
     def read(self, n):
         while len(self.buf) < n:
@@ -72,20 +119,35 @@ class Conn:
         out, self.buf = self.buf[:n], self.buf[n:]
         return out
 
+    def message(self):
+        """the next framed message from the server: (tag, {fields})"""
+        hdr = self.read(3)
+        if hdr[0] != SV_PROTO:
+            fail(f"expected a framed message, got byte {hdr[0]}")
+        length, = struct.unpack_from("<H", hdr, 1)
+        body = parse(self.read(length))
+        (tag, content), = body.items()
+        return tag, parse(content)
 
-def handshake(c, first_packet, first_payload=b""):
-    """Send the opening packet, read SV_CHALLENGE + 8 x SV_MOD (raw), answer the challenge."""
-    c.send(first_packet, first_payload)
-    pkt = c.read(16)
-    if pkt[0] != SV_CHALLENGE:
-        fail(f"expected SV_CHALLENGE, got {pkt[0]}")
-    challenge, = struct.unpack_from("<I", pkt, 1)
-    for n in range(8):
-        mod = c.read(16)
-        if mod[0] != SV_MOD1 + n:
-            fail(f"expected SV_MOD{n + 1}, got {mod[0]}")
-    # challenge response: xcrypt(challenge), client version, race
-    c.send(CL_CHALLENGE, struct.pack("<III", xcrypt(challenge), VERSION, 2))
+
+HELLO, CHALLENGE, CHALLENGE_ANSWER, LOGIN_RESULT, EXIT, TICK_REPLY = 1, 2, 3, 4, 17, 18
+
+
+def handshake(c, hello):
+    """Send the Hello, read the Challenge, answer it."""
+    c.send(HELLO, hello)
+    tag, challenge = c.message()
+    if tag != CHALLENGE:
+        fail(f"expected a Challenge, got message {tag}")
+    c.send(CHALLENGE_ANSWER, field(1, xcrypt(challenge[1])))
+
+
+def hello(**fields):
+    body = field(1, 1) + field(2, VERSION)  # protocol 1, the client's build
+    for num, key in ((3, "new_character"), (4, "race"), (5, "cn"), (6, "pass1"), (7, "pass2")):
+        if fields.get(key):
+            body += field(num, int(fields[key]))
+    return body
 
 
 TICKS_PER_SECOND = 18
@@ -121,7 +183,7 @@ def tick_stream(c, seconds):
             fail(f"first tick frame does not start with SV_TICK: {data[:16].hex()}")
         raw_bytes += len(data)
         ticks += 1
-        c.send(CL_CMD_CTICK, struct.pack("<I", ticks))
+        c.send(TICK_REPLY, field(1, ticks))
 
     if compressed == 0:
         fail("no compressed tick frames received")
@@ -134,32 +196,31 @@ def main():
 
     # session 1: create a new character
     c = Conn(port)
-    handshake(c, CL_NEWLOGIN)
-    pkt = c.read(16)
-    if pkt[0] != SV_NEWPLAYER:
-        fail(f"expected SV_NEWPLAYER, got {pkt[0]} (challenge rejected?)")
-    cn, pass1, pass2 = struct.unpack_from("<III", pkt, 1)
-    ver = pkt[13] | pkt[14] << 8 | pkt[15] << 16
+    handshake(c, hello(new_character=1, race=2))
+    tag, result = c.message()
+    if tag != LOGIN_RESULT or result.get(1) != STATUS_NEW_CHARACTER:
+        fail(f"expected a new-character LoginResult, got message {tag} {result} (challenge rejected?)")
+    cn, pass1, pass2 = result.get(2, 0), result.get(3, 0), result.get(4, 0)
     if not 0 < cn < MAXCHARS:
-        fail(f"SV_NEWPLAYER character number out of range: {cn}")
-    if ver != VERSION:
-        fail(f"SV_NEWPLAYER version bytes 0x{ver:06X} != 0x{VERSION:06X}")
+        fail(f"LoginResult character number out of range: {cn}")
+    if result.get(9) != VERSION:
+        fail(f"LoginResult server version 0x{result.get(9, 0):06X} != 0x{VERSION:06X}")
     t1 = tick_stream(c, seconds)
-    c.send(CL_CMD_EXIT)
+    c.send(EXIT)
     c.s.close()
     print(f"smoke_client: new login OK - cn={cn}, {t1[0]} ticks ({t1[1]} compressed, {t1[2]} bytes decoded)")
 
     # session 2: log back in to the same character with its 32-bit passwords
     time.sleep(1)
     c = Conn(port)
-    handshake(c, CL_LOGIN, struct.pack("<III", cn, pass1, pass2))
-    pkt = c.read(16)
-    if pkt[0] != SV_LOGIN_OK:
-        fail(f"expected SV_LOGIN_OK on re-login, got {pkt[0]} (passwords not round-tripped?)")
-    if struct.unpack_from("<I", pkt, 1)[0] != VERSION:
-        fail(f"SV_LOGIN_OK payload wrong: {pkt.hex()}")
+    handshake(c, hello(cn=cn, pass1=pass1, pass2=pass2))
+    tag, result = c.message()
+    if tag != LOGIN_RESULT or result.get(1) != STATUS_OK:
+        fail(f"expected an OK LoginResult on re-login, got message {tag} {result} (passwords not round-tripped?)")
+    if result.get(9) != VERSION:
+        fail(f"LoginResult payload wrong: {result}")
     t2 = tick_stream(c, seconds)
-    c.send(CL_CMD_EXIT)
+    c.send(EXIT)
     c.s.close()
     print(f"smoke_client: re-login OK - cn={cn}, {t2[0]} ticks ({t2[1]} compressed, {t2[2]} bytes decoded)")
 

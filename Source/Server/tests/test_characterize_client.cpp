@@ -19,7 +19,7 @@
  * not, holding money or an item, new or named, not playing at all. What
  * the player and a bystander are told, the records, the connection's
  * fields, the tiles around and the log are folded into a digest.
- * The login commands (new login, login, challenge) are in
+ * The login messages are in
  * test_characterize_login.cpp. Recorded on the code before it moved into
  * classes; see test_characterize.cpp for the idea.
  */
@@ -51,182 +51,17 @@ void lift(int cn)
     }
 }
 
-const unsigned char commands[] = {CL_EMPTY,
-                                  CL_PERF_REPORT,
-                                  CL_CMD_MOVE,
-                                  CL_CMD_PICKUP,
-                                  CL_CMD_ATTACK,
-                                  CL_CMD_MODE,
-                                  CL_CMD_INV,
-                                  CL_CMD_STAT,
-                                  CL_CMD_DROP,
-                                  CL_CMD_GIVE,
-                                  CL_CMD_LOOK,
-                                  CL_CMD_INPUT1,
-                                  CL_CMD_INPUT2,
-                                  CL_CMD_INV_LOOK,
-                                  CL_CMD_LOOK_ITEM,
-                                  CL_CMD_USE,
-                                  CL_CMD_SETUSER,
-                                  CL_CMD_TURN,
-                                  CL_CMD_AUTOLOOK,
-                                  CL_CMD_INPUT3,
-                                  CL_CMD_INPUT4,
-                                  CL_CMD_RESET,
-                                  CL_CMD_SHOP,
-                                  CL_CMD_SKILL,
-                                  CL_CMD_INPUT5,
-                                  CL_CMD_INPUT6,
-                                  CL_CMD_INPUT7,
-                                  CL_CMD_INPUT8,
-                                  CL_CMD_EXIT,
-                                  CL_CMD_UNIQUE,
-                                  CL_PASSWD,
-                                  CL_CMD_CTICK,
-                                  34,
-                                  100,
-                                  254};
+const unsigned char commands[] = {
+        CL_CMD_MOVE,   CL_CMD_PICKUP,   CL_CMD_ATTACK, CL_CMD_MODE,   CL_CMD_INV,      CL_CMD_STAT,      CL_CMD_DROP,
+        CL_CMD_GIVE,   CL_CMD_LOOK,     CL_CMD_INPUT1, CL_CMD_INPUT2, CL_CMD_INV_LOOK, CL_CMD_LOOK_ITEM, CL_CMD_USE,
+        CL_CMD_TURN,   CL_CMD_AUTOLOOK, CL_CMD_INPUT3, CL_CMD_INPUT4, CL_CMD_RESET,    CL_CMD_SHOP,      CL_CMD_SKILL,
+        CL_CMD_INPUT5, CL_CMD_INPUT6,   CL_CMD_INPUT7, CL_CMD_INPUT8, CL_CMD_EXIT,     CL_CMD_CTICK};
 
 const char *const words[] = {"hello", "Litan", "buy", "Hi there ", "what", "is", "a", "!", "\"q\"", "x1", "Self", "b"};
-
-/* the same command as a framed message, where there is one (the commands
-   that moved to messages); false = not one of them, send the packet */
-bool run_as_message(Connection &c)
-{
-    const unsigned char *in = c.inbuf;
-    merc_Envelope e = merc_Envelope_init_zero;
-    unsigned int x = get_u16(in + 1), y = get_u16(in + 3);
-
-    switch (in[0]) {
-    case CL_CMD_MOVE:
-        e.which_body = merc_Envelope_move_tag;
-        e.body.move = {x, y};
-        break;
-    case CL_CMD_PICKUP:
-        e.which_body = merc_Envelope_pickup_tag;
-        e.body.pickup = {x, y};
-        break;
-    case CL_CMD_DROP:
-        e.which_body = merc_Envelope_drop_tag;
-        e.body.drop = {x, y};
-        break;
-    case CL_CMD_USE:
-        e.which_body = merc_Envelope_use_tag;
-        e.body.use = {x, y};
-        break;
-    case CL_CMD_TURN:
-        e.which_body = merc_Envelope_turn_tag;
-        e.body.turn = {x, y};
-        break;
-    case CL_CMD_LOOK_ITEM:
-        e.which_body = merc_Envelope_look_item_tag;
-        e.body.look_item = {x, y};
-        break;
-    case CL_CMD_ATTACK:
-        e.which_body = merc_Envelope_attack_tag;
-        e.body.attack.cn = get_u32(in + 1);
-        break;
-    case CL_CMD_GIVE:
-        e.which_body = merc_Envelope_give_tag;
-        e.body.give.cn = get_u32(in + 1);
-        break;
-    case CL_CMD_LOOK:
-        e.which_body = merc_Envelope_look_tag;
-        e.body.look = {x & 0x7fff, (x & 0x8000) != 0};
-        break;
-    case CL_CMD_AUTOLOOK:
-        e.which_body = merc_Envelope_auto_look_tag;
-        e.body.auto_look = {x & 0x7fff, (x & 0x8000) != 0};
-        break;
-    case CL_CMD_MODE:
-        e.which_body = merc_Envelope_mode_tag;
-        e.body.mode.speed = x;
-        break;
-    case CL_CMD_RESET:
-        e.which_body = merc_Envelope_reset_tag;
-        break;
-    case CL_CMD_EXIT:
-        e.which_body = merc_Envelope_exit_tag;
-        break;
-    case CL_CMD_INV:
-        e.which_body = merc_Envelope_inv_tag;
-        e.body.inv = {get_u32(in + 1), get_u32(in + 5), get_u32(in + 9)};
-        break;
-    case CL_CMD_INV_LOOK:
-        e.which_body = merc_Envelope_inv_look_tag;
-        e.body.inv_look.slot = x;
-        break;
-    case CL_CMD_SHOP:
-        e.which_body = merc_Envelope_shop_tag;
-        e.body.shop = {x & 0x7fff, (x & 0x8000) != 0, y};
-        break;
-    case CL_CMD_STAT:
-        e.which_body = merc_Envelope_stat_tag;
-        e.body.stat = {x, y};
-        break;
-    case CL_CMD_SKILL:
-        e.which_body = merc_Envelope_skill_tag;
-        e.body.skill = {get_u32(in + 1), get_u32(in + 5)};
-        break;
-    case CL_CMD_INPUT8: { /* the last piece: the whole line (the message does not keep the bytes after its end) */
-        char old[sizeof(c.input)];
-        memcpy(old, c.input, sizeof(old));
-        memcpy(old + 105, in + 1, 15);
-        old[105 + 14] = 0;
-        e.which_body = merc_Envelope_say_tag;
-        snprintf(e.body.say.text, sizeof(e.body.say.text), "%.119s", old);
-        unsigned char sbuf[ENVELOPE_HEADER + ENVELOPE_MAX];
-        size_t sn = envelope_encode(e, CL_PROTO, sbuf, sizeof(sbuf));
-        REQUIRE(sn);
-        bool was = c.proto;
-        char first = c.input[0];
-        c.input[0] = 1; /* the line always writes its first byte: tells whether it was run */
-        game().client_commands.run_message(c, sbuf + ENVELOPE_HEADER, sn - ENVELOPE_HEADER);
-        c.proto = was;
-        if (c.input[0] == 1) {
-            c.input[0] = first; /* refused (stunned, not playing): the pieces were not stored either */
-        } else {
-            if (strnlen(old, 119) < 105) { /* the pieces wrote their bytes even after the line's end */
-                memcpy(c.input + 105, old + 105, 15);
-            }
-            c.input[119] = 0;
-        }
-        return true;
-    }
-    case CL_CMD_CTICK:
-        e.which_body = merc_Envelope_tick_reply_tag;
-        e.body.tick_reply.ticker = get_u32(in + 1);
-        break;
-    default:
-        return false;
-    }
-    unsigned char buf[ENVELOPE_HEADER + ENVELOPE_MAX];
-    size_t n = envelope_encode(e, CL_PROTO, buf, sizeof(buf));
-    REQUIRE(n);
-    bool proto = c.proto;
-
-    game().client_commands.run_message(c, buf + ENVELOPE_HEADER, n - ENVELOPE_HEADER);
-    c.proto = proto; /* the test puts the player back into play after a log out: in the form it had */
-    return true;
-}
-
-void characterize_client_commands(bool framed);
 
 } // namespace
 
 TEST_CASE("characterize: client commands")
-{
-    characterize_client_commands(false);
-}
-
-TEST_CASE("characterize: client commands as framed messages")
-{
-    characterize_client_commands(true); /* the same digest: the messages do what the packets did */
-}
-
-namespace {
-
-void characterize_client_commands(bool framed)
 {
     OpenWorld w;
     srandom(11);
@@ -342,8 +177,8 @@ void characterize_client_commands(bool framed)
     Rng r(4242);
     Digest d;
     const int rounds = 6000;
-    static const unsigned long long checkpoints[] = {3943843064357209844ULL, 9790270632532589541ULL,
-                                                     16979577493295012251ULL, 16770956420163999094ULL};
+    static const unsigned long long checkpoints[] = {2057627438556098361ULL, 13144048902150451258ULL,
+                                                     7274484402671931643ULL, 11043572338614637932ULL};
 
     for (int round = 0; round < rounds; round++) {
         for (size_t k = 0; k < std::size(who); k++) {
@@ -614,40 +449,11 @@ void characterize_client_commands(bool framed)
             }
             break;
         }
-        case CL_CMD_SETUSER: {
-            in[1] = (unsigned char)r.range(0, 3);
-            static const int poss[] = {0, 13, 26, 39, 52, 65, 66, 255};
-            in[2] = (unsigned char)poss[r.next(8)];
-            if (r.next(2)) { /* the last part: the name and description are checked */
-                in[1] = 2;
-                in[2] = 65;
-                if (r.next(2)) {
-                    me.flags |= CF_NEWUSER;
-                }
-            }
-            static const char *const parts[] = {"Rolfoo",        "Ro",    "Bad1",          "Self",
-                                                "Litan is here", "jamil", "aaaaaaaaaaaaa", ""};
-            memset(in + 3, 0, 13);
-            snprintf((char *)in + 3, 13, "%s", parts[r.next(8)]);
-            break;
-        }
-        case CL_CMD_UNIQUE:
-            if (r.next(2)) {
-                memset(in + 1, 0, 8);
-            }
-            break;
-        case CL_PASSWD:
-            if (r.next(3) == 0) {
-                in[1 + r.next(15)] = 0;
-            }
-            break;
         default:
             break;
         }
 
-        if (!framed || !run_as_message(ear.c)) {
-            game().client_commands.run(ear.c);
-        }
+        run_legacy_packet(ear.c);
         if (r.next(4) == 0) { /* the idle checks after the commands */
             if (r.next(3) == 0) {
                 c.lasttick = world.globals->ticker - r.range(TICKS * 60 - 2, TICKS * 60 + 2);
@@ -698,10 +504,8 @@ void characterize_client_commands(bool framed)
     }
     fold_log_lines(d, log.file);
     MESSAGE("client commands digest ", d.h);
-    CHECK(d.h == 3544738234368815206ULL);
+    CHECK(d.h == 1535337027249265323ULL);
 }
-
-} // namespace
 
 TEST_CASE("client commands: the stat command raises the 50 skills and nothing past them")
 {
@@ -726,7 +530,7 @@ TEST_CASE("client commands: the stat command raises the 50 skills and nothing pa
         put_u16(c.inbuf + 1, (unsigned short)n);
         put_u16(c.inbuf + 3, (unsigned short)v);
         c.in_len = 16;
-        game().client_commands.run(c);
+        run_legacy_packet(c);
         c.in_len = 0;
         Digest told; /* what he is told: not checked here */
         ear.fold(told);
@@ -768,7 +572,7 @@ TEST_CASE("client commands: the skill command takes only the 50 skills")
         put_u32(c.inbuf + 1, (unsigned)n);
         put_u32(c.inbuf + 5, (unsigned)co);
         c.in_len = 16;
-        game().client_commands.run(c);
+        run_legacy_packet(c);
         c.in_len = 0;
         Digest told; /* what he is told: not checked here */
         ear.fold(told);
@@ -787,43 +591,6 @@ TEST_CASE("client commands: the skill command takes only the 50 skills")
     skill(49, 1);
     CHECK(v(world.chars[litan].skill_nr) == 49);
     CHECK(v(world.chars[litan].skill_target1) == 1);
-}
-
-TEST_CASE("client commands: the account data never writes past the description")
-{
-    /* the player templates' text slots hold old bytes after the first 78
-       (what the client fills); with no NUL in those 78, text[1] and text[2]
-       ran on into them, and for template 77 (female Templar) the description
-       came out 212 characters long: strcat wrote past description[200] into
-       kindred, player and pass1 */
-    OpenWorld w;
-    const int litan = 1344;
-    Listener ear(MAXPLAYER - 1);
-    ear.attach(litan);
-    Connection &c = ear.c;
-    c.state = LoginState::normal;
-    memcpy(world.chars[litan].text, CharTemplate(CT_TEMPLAR_F)->text, sizeof(world.chars[litan].text));
-    const struct character before = world.chars[litan];
-
-    for (int slot = 0; slot < 3; slot++) {
-        for (int pos = 0; pos <= 65; pos += 13) {
-            memset(c.inbuf, 0, 16);
-            c.inbuf[0] = CL_CMD_SETUSER;
-            c.inbuf[1] = (unsigned char)slot;
-            c.inbuf[2] = (unsigned char)pos;
-            memset(c.inbuf + 3, slot == 0 ? 'q' : 'x', 13); /* no NUL anywhere */
-            c.in_len = 16;
-            game().client_commands.run(c);
-            c.in_len = 0;
-            Digest told;
-            ear.fold(told);
-        }
-    }
-    CHECK(strlen(world.chars[litan].description) < LENDESC);
-    CHECK(v(world.chars[litan].kindred) == v(before.kindred));
-    CHECK(v(world.chars[litan].player) == v(before.player));
-    CHECK(v(world.chars[litan].pass1) == v(before.pass1));
-    CHECK(v(world.chars[litan].pass2) == v(before.pass2));
 }
 
 TEST_CASE("client commands: the settings message sets the name and the description when it arrives")

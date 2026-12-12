@@ -26,21 +26,16 @@
  * one command per line, "<tick> <command> [args]", executed before that
  * tick (numbered from 0); lines starting with '#' are comments:
  *
- *   newlogin [slot]                      CL_NEWLOGIN on a new connection
- *   login <cn> <pass1> <pass2> [slot]    CL_LOGIN on a new connection
- *   challenge [version] [race] [slot]    answers the server's challenge
- *   hello new [race] [slot]              the framed login (Common/envelope.h):
- *   hello <cn> <pass1> <pass2> [slot]    a Hello on a new connection
- *   answer [slot]                        the framed answer to the challenge
- *   unique <u1> <u2> [slot]              CL_CMD_UNIQUE
- *   move <x> <y> [slot]                  CL_CMD_MOVE
+ *   hello new [race] [slot]              the login (Common/envelope.h): a Hello
+ *   hello <cn> <pass1> <pass2> [slot]    on a new connection; unique=N anywhere: the
+ *                                        client's unique id (default: assigned)
+ *   answer [slot]                        the answer to the challenge
+ *   move <x> <y> [slot]                  a Move
  *   say <text...>                        a typed line or /command (slot 1)
  *   sayto <slot> <text...>               the same on another slot
- *   raw <16 hex bytes> [slot]            any client command
- *   exit [slot]                          CL_CMD_EXIT
+ *   exit [slot]                          an Exit
  *
- * and the other client commands, with the arguments the client sends
- * (32-bit: attack, give, skill, inv; 16-bit: the rest):
+ * and the other client messages, with the arguments the client sends:
  *
  *   attack <cn> [slot]          give <cn> [slot]
  *   skill <nr> <cn> [slot]      inv <what> <nr> <cn> [slot]
@@ -50,7 +45,7 @@
  *   invlook <nr> [slot]         reset [slot]
  *
  * slot = simulated connection 1..9 (default 1). Every simulated player
- * acknowledges each tick frame at once (CL_CMD_CTICK), like a lag-free
+ * acknowledges each tick frame at once (a TickReply), like a lag-free
  * client.
  *
  * --hashes FILE writes "tick <t>" and a hash of each world table and of the
@@ -123,24 +118,93 @@ int arg_slot(char **argv, int argc, int idx)
     return (slot < 1 || slot >= SIM_SLOTS) ? 1 : slot;
 }
 
-/* the client commands that are just a code and numbers */
+/* the client commands that are just numbers: each fills its message from them */
 struct PlainCommand {
     const char *name;
-    unsigned char code;
     int args;
-    bool wide; /* 32-bit arguments, else 16-bit */
+    void (*fill)(merc_Envelope &e, const unsigned *v);
 };
 
+#define XY_COMMAND(name)                                                                                               \
+    {#name, 2, [](merc_Envelope &e, const unsigned *v) {                                                               \
+         e.which_body = merc_Envelope_##name##_tag;                                                                    \
+         e.body.name.x = v[0];                                                                                         \
+         e.body.name.y = v[1];                                                                                         \
+     }}
+
 const PlainCommand plain_commands[] = {
-        {"attack", CL_CMD_ATTACK, 1, true},       {"give", CL_CMD_GIVE, 1, true},
-        {"skill", CL_CMD_SKILL, 2, true},         {"inv", CL_CMD_INV, 3, true},
-        {"pickup", CL_CMD_PICKUP, 2, false},      {"use", CL_CMD_USE, 2, false},
-        {"turn", CL_CMD_TURN, 2, false},          {"drop", CL_CMD_DROP, 2, false},
-        {"lookitem", CL_CMD_LOOK_ITEM, 2, false}, {"stat", CL_CMD_STAT, 2, false},
-        {"shop", CL_CMD_SHOP, 2, false},          {"look", CL_CMD_LOOK, 1, false},
-        {"mode", CL_CMD_MODE, 1, false},          {"invlook", CL_CMD_INV_LOOK, 1, false},
-        {"reset", CL_CMD_RESET, 0, false},
+        {"attack", 1,
+         [](merc_Envelope &e, const unsigned *v) {
+             e.which_body = merc_Envelope_attack_tag;
+             e.body.attack.cn = v[0];
+         }},
+        {"give", 1,
+         [](merc_Envelope &e, const unsigned *v) {
+             e.which_body = merc_Envelope_give_tag;
+             e.body.give.cn = v[0];
+         }},
+        {"skill", 2,
+         [](merc_Envelope &e, const unsigned *v) {
+             e.which_body = merc_Envelope_skill_tag;
+             e.body.skill.skill = v[0];
+             e.body.skill.cn = v[1];
+         }},
+        {"inv", 3,
+         [](merc_Envelope &e, const unsigned *v) {
+             e.which_body = merc_Envelope_inv_tag;
+             e.body.inv.action = v[0];
+             e.body.inv.slot = v[1];
+             e.body.inv.cn = v[2];
+         }},
+        XY_COMMAND(pickup),
+        XY_COMMAND(use),
+        XY_COMMAND(turn),
+        XY_COMMAND(drop),
+        {"lookitem", 2,
+         [](merc_Envelope &e, const unsigned *v) {
+             e.which_body = merc_Envelope_look_item_tag;
+             e.body.look_item.x = v[0];
+             e.body.look_item.y = v[1];
+         }},
+        {"stat", 2,
+         [](merc_Envelope &e, const unsigned *v) {
+             e.which_body = merc_Envelope_stat_tag;
+             e.body.stat.which = v[0];
+             e.body.stat.times = v[1];
+         }},
+        {"shop", 2,
+         [](merc_Envelope &e, const unsigned *v) {
+             e.which_body = merc_Envelope_shop_tag;
+             e.body.shop.cn = v[0] & 0x7fff;
+             e.body.shop.depot = (v[0] & 0x8000) != 0;
+             e.body.shop.slot = v[1];
+         }},
+        {"look", 1,
+         [](merc_Envelope &e, const unsigned *v) {
+             e.which_body = merc_Envelope_look_tag;
+             e.body.look.cn = v[0] & 0x7fff;
+             e.body.look.depot = (v[0] & 0x8000) != 0;
+         }},
+        {"mode", 1,
+         [](merc_Envelope &e, const unsigned *v) {
+             e.which_body = merc_Envelope_mode_tag;
+             e.body.mode.speed = v[0];
+         }},
+        {"invlook", 1,
+         [](merc_Envelope &e, const unsigned *v) {
+             e.which_body = merc_Envelope_inv_look_tag;
+             e.body.inv_look.slot = v[0];
+         }},
+        {"reset", 0, [](merc_Envelope &e, const unsigned *) { e.which_body = merc_Envelope_reset_tag; }},
+        {"exit", 0, [](merc_Envelope &e, const unsigned *) { e.which_body = merc_Envelope_exit_tag; }},
+        {"move", 2,
+         [](merc_Envelope &e, const unsigned *v) {
+             e.which_body = merc_Envelope_move_tag;
+             e.body.move.x = v[0];
+             e.body.move.y = v[1];
+         }},
 };
+#undef XY_COMMAND
 
 const PlainCommand *plain_command(const char *name)
 {
@@ -174,7 +238,6 @@ class Simulation {
 
     void write_hashes(FILE *f, long tick) const;
     int connect(int slot);
-    void input(int slot, const unsigned char *pkt);
     void input_message(int slot, const merc_Envelope &message);
     void drain(int slot);
     int load_script(const char *file);
@@ -237,23 +300,6 @@ int Simulation::connect(int slot)
     slot_nr[slot] = n;
     plog(n, "New connection (simulated, slot %d)", slot);
     return n;
-}
-
-/* queue one 16-byte client command */
-void Simulation::input(int slot, const unsigned char *pkt)
-{
-    int n = slot_nr[slot];
-
-    if (!n || !game().net.connection(n).sock) {
-        xlog("simulate: slot %d is not connected", slot);
-        return;
-    }
-    if (game().net.connection(n).in_len > 256 - 16) {
-        xlog("simulate: input buffer of slot %d full", slot);
-        return;
-    }
-    memcpy(game().net.connection(n).inbuf + game().net.connection(n).in_len, pkt, 16);
-    game().net.connection(n).in_len += 16;
 }
 
 /* queue one framed message */
@@ -338,30 +384,20 @@ int Simulation::load_script(const char *file)
     return 0;
 }
 
-/* a typed line (chat or /command), as the client sends it: 8 packets of 15
-   characters each, CL_CMD_INPUT8 makes the server act on it */
+/* a typed line (chat or /command), as the client sends it: one Say message */
 void Simulation::say(int slot, const char *text)
 {
-    static const int code[8] = {CL_CMD_INPUT1, CL_CMD_INPUT2, CL_CMD_INPUT3, CL_CMD_INPUT4,
-                                CL_CMD_INPUT5, CL_CMD_INPUT6, CL_CMD_INPUT7, CL_CMD_INPUT8};
-    char line[120];
-    unsigned char pkt[16];
-    int n;
+    merc_Envelope e = merc_Envelope_init_zero;
 
-    memset(line, 0, sizeof(line));
-    strncpy(line, text, sizeof(line) - 1);
-    for (n = 0; n < 8; n++) {
-        pkt[0] = code[n];
-        memcpy(pkt + 1, line + n * 15, 15);
-        input(slot, pkt);
-    }
+    e.which_body = merc_Envelope_say_tag;
+    strncpy(e.body.say.text, text, sizeof(e.body.say.text) - 1);
+    input_message(slot, e);
 }
 
 void Simulation::run_command(char *line)
 {
     char *argv[24];
     int argc = 0, slot, n;
-    unsigned char pkt[16];
     char *p;
 
     /* say <text...>: the rest of the line, slot 1 */
@@ -396,24 +432,18 @@ void Simulation::run_command(char *line)
         return;
     }
 
-    memset(pkt, 0, sizeof(pkt));
+    /* "unique=N" anywhere in a hello: the client's unique id (else 0: the server assigns one) */
+    unsigned long long unique_id = 0;
+    for (int i = 1; i < argc; i++) {
+        if (!strncmp(argv[i], "unique=", 7)) {
+            unique_id = strtoull(argv[i] + 7, NULL, 0);
+            memmove(argv + i, argv + i + 1, (argc - i - 1) * sizeof(char *));
+            argc--;
+            i--;
+        }
+    }
 
-    if (!strcmp(argv[0], "newlogin")) {
-        slot = arg_slot(argv, argc, 1);
-        if (connect(slot)) {
-            pkt[0] = CL_NEWLOGIN;
-            input(slot, pkt);
-        }
-    } else if (!strcmp(argv[0], "login") && argc >= 4) {
-        slot = arg_slot(argv, argc, 4);
-        if (connect(slot)) {
-            pkt[0] = CL_LOGIN;
-            put_u32(pkt + 1, (unsigned)strtoul(argv[1], NULL, 0));
-            put_u32(pkt + 5, (unsigned)strtoul(argv[2], NULL, 0));
-            put_u32(pkt + 9, (unsigned)strtoul(argv[3], NULL, 0));
-            input(slot, pkt);
-        }
-    } else if (!strcmp(argv[0], "hello") && argc >= 2) {
+    if (!strcmp(argv[0], "hello") && argc >= 2) {
         merc_Envelope e = merc_Envelope_init_zero;
         bool fresh = !strcmp(argv[1], "new");
 
@@ -421,6 +451,7 @@ void Simulation::run_command(char *line)
         e.body.hello.protocol_version = merc_Protocol_PROTOCOL_VERSION;
         e.body.hello.client_build = VERSION;
         e.body.hello.new_character = fresh;
+        e.body.hello.unique_id = unique_id;
         if (fresh) {
             slot = arg_slot(argv, argc, 3);
             e.body.hello.race = argc > 2 ? (unsigned)strtoul(argv[2], NULL, 0) : 2;
@@ -443,52 +474,19 @@ void Simulation::run_command(char *line)
         e.which_body = merc_Envelope_challenge_answer_tag;
         e.body.challenge_answer.answer = n ? xcrypt(game().net.connection(n).challenge) : 0;
         input_message(slot, e);
-    } else if (!strcmp(argv[0], "challenge")) {
-        slot = arg_slot(argv, argc, 3);
-        n = slot_nr[slot];
-        pkt[0] = CL_CHALLENGE;
-        put_u32(pkt + 1, n ? xcrypt(game().net.connection(n).challenge) : 0);
-        put_u32(pkt + 5, argc > 1 ? (unsigned)strtoul(argv[1], NULL, 0) : VERSION);
-        put_u32(pkt + 9, argc > 2 ? (unsigned)strtoul(argv[2], NULL, 0) : 2);
-        input(slot, pkt);
-    } else if (!strcmp(argv[0], "unique") && argc >= 3) {
-        slot = arg_slot(argv, argc, 3);
-        pkt[0] = CL_CMD_UNIQUE;
-        put_u32(pkt + 1, (unsigned)strtoul(argv[1], NULL, 0));
-        put_u32(pkt + 5, (unsigned)strtoul(argv[2], NULL, 0));
-        input(slot, pkt);
-    } else if (!strcmp(argv[0], "move") && argc >= 3) {
-        slot = arg_slot(argv, argc, 3);
-        pkt[0] = CL_CMD_MOVE;
-        pkt[1] = atoi(argv[1]) & 255;
-        pkt[2] = (atoi(argv[1]) >> 8) & 255;
-        pkt[3] = atoi(argv[2]) & 255;
-        pkt[4] = (atoi(argv[2]) >> 8) & 255;
-        input(slot, pkt);
-    } else if (!strcmp(argv[0], "raw") && argc >= 17) {
-        for (n = 0; n < 16; n++) {
-            pkt[n] = (unsigned char)strtoul(argv[1 + n], NULL, 16);
-        }
-        input(arg_slot(argv, argc, 17), pkt);
-    } else if (!strcmp(argv[0], "exit")) {
-        pkt[0] = CL_CMD_EXIT;
-        input(arg_slot(argv, argc, 1), pkt);
     } else if (const PlainCommand *pc = plain_command(argv[0])) {
         if (argc < 1 + pc->args) {
             xlog("simulate: %s needs %d arguments", pc->name, pc->args);
             return;
         }
-        pkt[0] = pc->code;
-        for (n = 0; n < pc->args; n++) {
-            unsigned v = (unsigned)strtoul(argv[1 + n], NULL, 0);
+        unsigned v[3] = {};
+        merc_Envelope e = merc_Envelope_init_zero;
 
-            if (pc->wide) {
-                put_u32(pkt + 1 + 4 * n, v);
-            } else {
-                put_u16(pkt + 1 + 2 * n, (unsigned short)v);
-            }
+        for (n = 0; n < pc->args; n++) {
+            v[n] = (unsigned)strtoul(argv[1 + n], NULL, 0);
         }
-        input(arg_slot(argv, argc, 1 + pc->args), pkt);
+        pc->fill(e, v);
+        input_message(arg_slot(argv, argc, 1 + pc->args), e);
     } else {
         xlog("simulate: bad script command '%s'", argv[0]);
     }
@@ -501,7 +499,6 @@ int Simulation::run(const SimOptions &opt)
     long t, ticks = opt.ticks;
     unsigned int seed = opt.seed;
     int slot, n, ltimer;
-    unsigned char pkt[16];
     Game &g = game();
 
     if (opt.script && load_script(opt.script)) {
@@ -541,10 +538,11 @@ int Simulation::run(const SimOptions &opt)
             n = slot_nr[slot];
             if (n && game().net.connection(n).sock && game().net.connection(n).ticker_started &&
                 game().net.connection(n).in_len <= 256 - 16) {
-                memset(pkt, 0, sizeof(pkt));
-                pkt[0] = CL_CMD_CTICK;
-                put_u32(pkt + 1, (unsigned)game().net.connection(n).ltick);
-                input(slot, pkt);
+                merc_Envelope e = merc_Envelope_init_zero;
+
+                e.which_body = merc_Envelope_tick_reply_tag;
+                e.body.tick_reply.ticker = (unsigned)game().net.connection(n).ltick;
+                input_message(slot, e);
             }
         }
 

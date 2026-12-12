@@ -19,22 +19,18 @@
  * Once: the test world is loaded (fuzz_world.h). Per input: the records are
  * put back and a fresh connection opened (state connect). The first byte
  * sets up the server: bit 0 the player cap on (with room for nobody), bit 1
- * the connection's address banned. The rest is cut into 16-byte packets;
- * each runs through the command parser, then the login state machine
- * (LoginFlow::step) and the clock moves one tick; one whole world tick at
- * the end.
+ * the connection's address banned. The rest is framed messages
+ * (Common/envelope.h): each piece is a length byte (1..64) and that many
+ * bytes, read as an Envelope when it is one and else sent as a frame of
+ * garbage; they go through read_input like the tick's reads, then the login
+ * state machine (LoginFlow::step) and the clock moves one tick; one whole
+ * world tick at the end.
  *
  * Two answers can't be guessed, so the harness supplies them where the
- * input says 0: a CL_CHALLENGE whose answer is 0 gets xcrypt() of the
- * challenge, and a CL_LOGIN whose pass1 and pass2 are both 0 gets that
+ * input says 0: a ChallengeAnswer whose answer is 0 gets xcrypt() of the
+ * challenge, and a Hello whose pass1 and pass2 are both 0 gets that
  * character's own (any character number: players, NPCs, empty slots). Any
  * other value goes through as sent, so the refusals are fuzzed too.
- *
- * With bit 2 of the first byte the rest is framed messages instead
- * (Common/envelope.h): each piece is a length byte (1..64) and that many
- * bytes, read as an Envelope when it is one (the same two answers are
- * filled in) and else sent as a frame of garbage; they go through
- * read_input like the tick's reads.
  */
 #include "fuzz_world.h"
 
@@ -74,7 +70,7 @@ extern "C" int LLVMFuzzerTestOneInput(const unsigned char *data, size_t size)
 
     Connection &c = fuzz::open_connection(slot, home);
     memset(c.passwd, 0, sizeof(c.passwd));
-    while ((setup & 4) && size > 1 && c.sock) {
+    while (size > 1 && c.sock) {
         size_t n = 1 + data[0] % 64;
         unsigned char frame[ENVELOPE_HEADER + ENVELOPE_MAX];
         size_t len = 0;
@@ -107,32 +103,6 @@ extern "C" int LLVMFuzzerTestOneInput(const unsigned char *data, size_t size)
         memcpy(c.inbuf, frame, len);
         c.in_len = (int)len;
         game().client_commands.read_input(c);
-        c.in_len = 0;
-        if (c.sock) {
-            game().login.step(c);
-        }
-        globals()->ticker++;
-        fuzz::drain();
-    }
-    while (size > 0 && c.sock && !(setup & 4)) {
-        size_t n = size < 16 ? size : 16;
-        memset(c.inbuf, 0, 16);
-        memcpy(c.inbuf, data, n);
-        data += n;
-        size -= n;
-
-        if (c.inbuf[0] == CL_CHALLENGE && get_u32(c.inbuf + 1) == 0) {
-            put_u32(c.inbuf + 1, xcrypt(c.challenge));
-        }
-        if (c.inbuf[0] == CL_LOGIN && get_u32(c.inbuf + 5) == 0 && get_u32(c.inbuf + 9) == 0) {
-            int cn = (int)get_u32(c.inbuf + 1);
-            if (cn > 0 && cn < MAXCHARS) {
-                put_u32(c.inbuf + 5, Character(cn)->pass1);
-                put_u32(c.inbuf + 9, Character(cn)->pass2);
-            }
-        }
-        c.in_len = 16;
-        game().client_commands.run(c);
         c.in_len = 0;
         if (c.sock) {
             game().login.step(c);

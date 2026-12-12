@@ -21,7 +21,7 @@ src/game/characters/inventory.cpp loops 1
 src/game/characters/look.cpp loops 3
 src/game/characters/player_rules.cpp loops 1
 src/game/characters/stats.cpp loops 2
-src/game/commands/command_parser.cpp stat 4
+src/game/commands/command_parser.cpp stat 1
 src/game/commands/imp.cpp flags 1
 src/game/commands/imp.cpp loops 1
 src/game/god/god_build.cpp loops 1

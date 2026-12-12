@@ -27,6 +27,9 @@
 #include <vector>
 
 #include "app/game.h"
+#include "Common/envelope.h"
+#include "Common/packet.h"
+#include "game/commands/command_parser.h"
 #include "net/connection.h"
 
 /* FNV-1a over ints */
@@ -325,6 +328,150 @@ inline int fold_log_lines(Digest &d, const std::string &file)
 inline void fold_log(Digest &d, const std::string &file)
 {
     d.add(fold_log_lines(d, file));
+}
+
+/* a message from the client, framed and handed to the parser as if it arrived */
+inline void run_envelope(Connection &c, const merc_Envelope &e)
+{
+    unsigned char buf[ENVELOPE_HEADER + ENVELOPE_MAX];
+    size_t n = envelope_encode(e, CL_PROTO, buf, sizeof(buf));
+
+    REQUIRE(n);
+    game().client_commands.run_message(c, buf + ENVELOPE_HEADER, n - ENVELOPE_HEADER);
+}
+
+/* A test's command written the way the old client sent it (a 16-byte packet
+   in c.inbuf, the CL_ code first), run as the framed message it is now: the
+   tests' random sweeps and recorded digests stay in this form. The line's
+   pieces (CL_CMD_INPUT1..7) are stored in c.input as the old server did, the
+   last one (INPUT8) runs the whole line as a Say. false: the code has no
+   message. */
+inline bool run_legacy_packet(Connection &c)
+{
+    const unsigned char *in = c.inbuf;
+    merc_Envelope e = merc_Envelope_init_zero;
+    unsigned int x = get_u16(in + 1), y = get_u16(in + 3);
+
+    switch (in[0]) {
+    case CL_CMD_MOVE:
+        e.which_body = merc_Envelope_move_tag;
+        e.body.move = {x, y};
+        break;
+    case CL_CMD_PICKUP:
+        e.which_body = merc_Envelope_pickup_tag;
+        e.body.pickup = {x, y};
+        break;
+    case CL_CMD_DROP:
+        e.which_body = merc_Envelope_drop_tag;
+        e.body.drop = {x, y};
+        break;
+    case CL_CMD_USE:
+        e.which_body = merc_Envelope_use_tag;
+        e.body.use = {x, y};
+        break;
+    case CL_CMD_TURN:
+        e.which_body = merc_Envelope_turn_tag;
+        e.body.turn = {x, y};
+        break;
+    case CL_CMD_LOOK_ITEM:
+        e.which_body = merc_Envelope_look_item_tag;
+        e.body.look_item = {x, y};
+        break;
+    case CL_CMD_ATTACK:
+        e.which_body = merc_Envelope_attack_tag;
+        e.body.attack.cn = get_u32(in + 1);
+        break;
+    case CL_CMD_GIVE:
+        e.which_body = merc_Envelope_give_tag;
+        e.body.give.cn = get_u32(in + 1);
+        break;
+    case CL_CMD_LOOK:
+        e.which_body = merc_Envelope_look_tag;
+        e.body.look = {x & 0x7fff, (x & 0x8000) != 0};
+        break;
+    case CL_CMD_AUTOLOOK:
+        e.which_body = merc_Envelope_auto_look_tag;
+        e.body.auto_look = {x & 0x7fff, (x & 0x8000) != 0};
+        break;
+    case CL_CMD_MODE:
+        e.which_body = merc_Envelope_mode_tag;
+        e.body.mode.speed = x;
+        break;
+    case CL_CMD_RESET:
+        e.which_body = merc_Envelope_reset_tag;
+        break;
+    case CL_CMD_EXIT:
+        e.which_body = merc_Envelope_exit_tag;
+        break;
+    case CL_CMD_INV:
+        e.which_body = merc_Envelope_inv_tag;
+        e.body.inv = {get_u32(in + 1), get_u32(in + 5), get_u32(in + 9)};
+        break;
+    case CL_CMD_INV_LOOK:
+        e.which_body = merc_Envelope_inv_look_tag;
+        e.body.inv_look.slot = x;
+        break;
+    case CL_CMD_SHOP:
+        e.which_body = merc_Envelope_shop_tag;
+        e.body.shop = {x & 0x7fff, (x & 0x8000) != 0, y};
+        break;
+    case CL_CMD_STAT:
+        e.which_body = merc_Envelope_stat_tag;
+        e.body.stat = {x, y};
+        break;
+    case CL_CMD_SKILL:
+        e.which_body = merc_Envelope_skill_tag;
+        e.body.skill = {get_u32(in + 1), get_u32(in + 5)};
+        break;
+    case CL_CMD_INPUT8: { /* the last piece: the whole line (the message does not keep the bytes after its end) */
+        char old[sizeof(c.input)];
+        memcpy(old, c.input, sizeof(old));
+        memcpy(old + 105, in + 1, 15);
+        old[105 + 14] = 0;
+        e.which_body = merc_Envelope_say_tag;
+        snprintf(e.body.say.text, sizeof(e.body.say.text), "%.119s", old);
+        unsigned char sbuf[ENVELOPE_HEADER + ENVELOPE_MAX];
+        size_t sn = envelope_encode(e, CL_PROTO, sbuf, sizeof(sbuf));
+        REQUIRE(sn);
+        bool was = c.proto;
+        char first = c.input[0];
+        c.input[0] = 1; /* the line always writes its first byte: tells whether it was run */
+        game().client_commands.run_message(c, sbuf + ENVELOPE_HEADER, sn - ENVELOPE_HEADER);
+        c.proto = was;
+        if (c.input[0] == 1) {
+            c.input[0] = first; /* refused (stunned, not playing): the pieces were not stored either */
+        } else {
+            if (strnlen(old, 119) < 105) { /* the pieces wrote their bytes even after the line's end */
+                memcpy(c.input + 105, old + 105, 15);
+            }
+            c.input[119] = 0;
+        }
+        return true;
+    }
+    case CL_CMD_CTICK:
+        e.which_body = merc_Envelope_tick_reply_tag;
+        e.body.tick_reply.ticker = get_u32(in + 1);
+        break;
+    case CL_CMD_INPUT1:
+    case CL_CMD_INPUT2:
+    case CL_CMD_INPUT3:
+    case CL_CMD_INPUT4:
+    case CL_CMD_INPUT5:
+    case CL_CMD_INPUT6:
+    case CL_CMD_INPUT7:
+        memcpy(c.input + (in[0] - CL_CMD_INPUT1) * 15, in + 1, 15);
+        return true;
+    default:
+        return false;
+    }
+    unsigned char buf[ENVELOPE_HEADER + ENVELOPE_MAX];
+    size_t n = envelope_encode(e, CL_PROTO, buf, sizeof(buf));
+    REQUIRE(n);
+    bool proto = c.proto;
+
+    game().client_commands.run_message(c, buf + ENVELOPE_HEADER, n - ENVELOPE_HEADER);
+    c.proto = proto; /* the test puts the player back into play after a log out: in the form it had */
+    return true;
 }
 
 #endif

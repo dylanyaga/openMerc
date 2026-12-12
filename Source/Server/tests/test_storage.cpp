@@ -104,8 +104,8 @@ TEST_CASE("storage: a session opens, logs in, saves, logs out and closes through
     int status = -1;
 
     copy_world(d.path);
-    write_file(d.path / "test.sim", "0    newlogin\n"
-                                    "2    challenge\n"
+    write_file(d.path / "test.sim", "0    hello new\n"
+                                    "2    answer\n"
                                     "40   move 520 512\n"
                                     "300  exit\n");
     fflush(nullptr);
@@ -169,8 +169,8 @@ int simulate_in(const fs::path &dir, const char *script, long ticks)
     return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
 }
 
-const char *const session = "0    newlogin\n"
-                            "2    challenge\n"
+const char *const session = "0    hello new\n"
+                            "2    answer\n"
                             "40   move 520 512\n"
                             "90   say hello there\n"
                             "300  exit\n";

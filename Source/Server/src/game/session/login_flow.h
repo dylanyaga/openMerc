@@ -15,8 +15,8 @@
  * Logging in and out: what a connection goes through from its first
  * packet until it plays, and back out.
  *
- * A client asks for a new character (CL_NEWLOGIN: ask_new) or to log one
- * in (CL_LOGIN with its number and passes: ask_existing); either gets a
+ * A client asks for a new character (ask_new) or to log one in (ask_existing
+ * with its number and passes), in its Hello; either gets a
  * challenge, and the client's answer (CL_CHALLENGE: answer) moves the
  * connection on. Each tick, step() (tick_logins) carries a waiting
  * connection on: it creates the new character or logs the old one in,
@@ -43,21 +43,11 @@ enum class LoginState : unsigned int; /* (net/connection.h) */
 
 class LoginFlow {
   public:
-    /* the login commands (CommandParser): a new character, an existing
-	   one, the challenge's answer (were plr_challenge_newlogin,
-	   plr_challenge_login, plr_challenge) */
-    void ask_new(Connection &c) const;
-    void ask_existing(Connection &c) const;
-    void answer(Connection &c) const;
-    /* the same, from the framed messages: a Hello (what CL_PASSWD, CL_NEWLOGIN
-       or CL_LOGIN and CL_CMD_UNIQUE carry together) and the answer to the
-       challenge */
+    /* the login's messages (CommandParser): a Hello (the account's password
+       and unique id, and a new character or an existing one's number and
+       passes) and the answer to the challenge */
     void hello(Connection &c, const merc_Hello &h) const;
     void answer_message(Connection &c, unsigned int answer) const;
-    /* the character password (15 characters) and the client's unique id (0:
-       assign one) */
-    void set_password(Connection &c, const char *text15) const;
-    void set_unique(Connection &c, unsigned long long unique) const;
 
     /* the tick's login step for a connection that isn't playing (was plr_state) */
     void step(Connection &c) const;
@@ -82,6 +72,9 @@ class LoginFlow {
     void log_in(Connection &c) const;
 
   private:
+    void ask_new(Connection &c) const;
+    void set_password(Connection &c, const char *text15) const;
+    void set_unique(Connection &c, unsigned long long unique) const;
     void ask_existing(Connection &c, int number, unsigned int pass1, unsigned int pass2) const;
     void answer(Connection &c, unsigned int answer, unsigned int version, unsigned int race) const;
     /* who's place in the queue, 0 = may come in (was cap) */

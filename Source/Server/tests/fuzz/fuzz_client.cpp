@@ -12,14 +12,15 @@
  **************************************************************************/
 
 /*
- * libFuzzer target: the client command packets (CL_*), the server's main
+ * libFuzzer target: the client's messages, the server's main
  * untrusted input (tests/README.md, "Fuzzing"; make fuzz).
  *
  * Once: the test world is loaded (fuzz_world.h), Litan stands on the map,
  * logged in on a socketpair connection, and every record array is saved.
  * Per input: the arrays are put back; the first byte picks what Litan is (a
  * plain player, a god, a builder, staff, shut up, dead); the rest is cut
- * into 16-byte packets, each run by the command parser as the tick does,
+ * into pieces (a length byte and an encoded Envelope), each run by the command
+ * parser as the tick does,
  * followed by Litan's own part of a tick twice (act, recompute, regenerate);
  * one whole world tick at the end. What the server sends is read off the
  * other end and dropped. Nothing is saved (a storage that does nothing).
@@ -91,7 +92,6 @@ extern "C" int LLVMFuzzerTestOneInput(const unsigned char *data, size_t size)
     static const unsigned long long kinds[] = {
             0, CF_GOD | CF_IMMORTAL, CF_BUILDMODE | CF_GOD, CF_STAFF | CF_IMP, CF_SHUTUP, 0,
     };
-    bool framed = data[0] & 0x80; /* the commands as messages: each piece is a length byte and the encoded Envelope */
     int kind = (data[0] & 0x7f) % 6;
     me->flags |= kinds[kind];
     if (kind == 5) {
@@ -100,26 +100,14 @@ extern "C" int LLVMFuzzerTestOneInput(const unsigned char *data, size_t size)
     data++;
     size--;
 
-    /* each packet as the tick reads it, then Litan's own part of a tick
+    /* each message as the tick reads it, then Litan's own part of a tick
        (act, recompute, regenerate) twice; one whole world tick at the end */
     while (size > 0 && c.sock) {
-        size_t n = size < 16 ? size : 16;
-        if (framed) {
-            n = std::min<size_t>(data[0], size - 1);
-            c.lasttick = c.lasttick2 = globals()->ticker;
-            game().client_commands.run_message(c, data + 1, n);
-            data += n + 1;
-            size -= n + 1;
-        } else {
-            memset(c.inbuf, 0, 16);
-            memcpy(c.inbuf, data, n);
-            c.in_len = 16;
-            data += n;
-            size -= n;
-            c.lasttick = c.lasttick2 = globals()->ticker;
-            game().client_commands.run(c);
-            c.in_len = 0;
-        }
+        size_t n = std::min<size_t>(data[0], size - 1);
+        c.lasttick = c.lasttick2 = globals()->ticker;
+        game().client_commands.run_message(c, data + 1, n);
+        data += n + 1;
+        size -= n + 1;
         for (int t = 0; t < 2 && me->used == USE_ACTIVE; t++) {
             me.act();
             if (me->flags & CF_UPDATE) {

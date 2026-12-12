@@ -4,8 +4,8 @@
 # new character with that seed in the fresh world (Dorun, 1).
 
 # session 1: create a character, walk, talk, use a few commands, leave
-0    newlogin
-2    challenge
+0    hello new unique=1
+2    answer
 40   move 520 512
 90   say hello there
 120  move 505 520
@@ -14,16 +14,16 @@
 260  move 512 512
 400  exit
 
-# session 2: log back in with the keys from SV_NEWPLAYER
-900  login 1 0x2a487cb0 0x1d4ed43b
-902  challenge
+# session 2: log back in with the keys the first session was given
+900  hello 1 0x2a487cb0 0x1d4ed43b unique=1
+902  answer
 940  move 512 500
 1000 say back again
 1100 move 515 515
 1400 exit
 
 # session 3 (slot 2) in parallel with nothing: a second new character
-2000 newlogin 2
-2002 challenge 0x020E06 1 2
+2000 hello new 1 2 unique=1
+2002 answer 2
 2040 move 508 508 2
 2400 exit 2

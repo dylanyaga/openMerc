@@ -24,10 +24,11 @@
 #include "core/server.h"
 #include "net/connection.h"
 #include "app/game.h"
+#include "characterize.h"
 
 namespace {
 
-/* connection 7 on /dev/null in state s, its challenge answered right in inbuf */
+/* connection 7 on /dev/null in state s, its challenge set */
 Connection &prepared(LoginState s)
 {
     Connection &c = game().net.connection(7);
@@ -39,7 +40,6 @@ Connection &prepared(LoginState s)
     }
     c.state = s;
     c.challenge = 12345;
-    put_u32(c.inbuf + 1, xcrypt(c.challenge));
     c.lasttick = globals()->ticker;
     c.ltick = 99;
     return c;
@@ -70,7 +70,12 @@ TEST_CASE("login steps: a right answer moves on only from a challenge")
     for (const auto &r : rows) {
         INFO("state " << r.state);
         Connection &c = prepared((LoginState)r.state);
-        std::string text = logged([&] { game().login.answer(c); });
+        std::string text = logged([&] {
+            merc_Envelope e = merc_Envelope_init_zero;
+            e.which_body = merc_Envelope_challenge_answer_tag;
+            e.body.challenge_answer.answer = xcrypt(c.challenge);
+            run_envelope(c, e);
+        });
         CHECK((unsigned int)c.state == r.after);
         CHECK((text.find("unexpected state") != std::string::npos) == r.unexpected);
         CHECK(text.find("Challenge ok") != std::string::npos);

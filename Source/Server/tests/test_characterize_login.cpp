@@ -82,15 +82,6 @@ void fold_conn(Digest &d, const Connection &c)
     d.add(c.cpl.mode);
 }
 
-void packet(Connection &c, unsigned char cmd, unsigned a, unsigned b, unsigned e)
-{
-    memset(c.inbuf, 0, 16);
-    c.inbuf[0] = cmd;
-    put_u32(c.inbuf + 1, a);
-    put_u32(c.inbuf + 5, b);
-    put_u32(c.inbuf + 9, e);
-}
-
 } // namespace
 
 TEST_CASE("characterize: logging in")
@@ -133,8 +124,8 @@ TEST_CASE("characterize: logging in")
     Rng r(808);
     Digest d;
     const int rounds = 900;
-    static const unsigned long long checkpoints[] = {5383453280456968216ULL, 15127981693297213139ULL,
-                                                     17247090758230534989ULL};
+    static const unsigned long long checkpoints[] = {16536262048702063938ULL, 11253380306478780046ULL,
+                                                     5539496573823960122ULL};
     int body = 0, recall = STATS_ITEM1 + 10;
     std::vector<int> made; /* characters made by new logins here */
 
@@ -206,25 +197,29 @@ TEST_CASE("characterize: logging in")
             world.chars[body].data[CHD_CORPSEOWNER] = cn;
         }
 
-        /* before the login: a unique id, a password */
+        /* the login: a Hello with a unique id and a password sometimes, a new character or an
+           existing one, a race; then the challenge's answer, right or wrong */
+        static const int races[] = {
+                CT_MERCENARY_M, CT_TEMPLAR_M, CT_HARAKIM_M, CT_MERCENARY_F, CT_TEMPLAR_F, CT_HARAKIM_F, 7, 0};
+        merc_Envelope hello = merc_Envelope_init_zero;
+        hello.which_body = merc_Envelope_hello_tag;
+        hello.body.hello.protocol_version = merc_Protocol_PROTOCOL_VERSION;
+        hello.body.hello.client_build = VERSION;
+        hello.body.hello.race = (unsigned)races[r.next(8)];
         if (r.next(4) == 0) {
-            packet(c, CL_CMD_UNIQUE, r.next(2) ? 0 : 0x55, 0, 0);
-            game().client_commands.run(game().net.connection(nr));
+            hello.body.hello.unique_id = r.next(2) ? 0 : 0x55;
         }
         if (r.next(3) == 0) {
-            packet(c, CL_PASSWD, 0, 0, 0);
-            snprintf((char *)c.inbuf + 1, 15, "%s", r.next(2) ? "secret" : "wrong");
-            game().client_commands.run(game().net.connection(nr));
+            snprintf(hello.body.hello.password, sizeof(hello.body.hello.password), "%s",
+                     r.next(2) ? "secret" : "wrong");
         }
         d.add(round);
         fold_conn(d, c);
         fold_sent(d, c);
 
-        /* the login request */
         bool fresh = r.next(3) == 0;
-        if (fresh) {
-            packet(c, CL_NEWLOGIN, 0, 0, 0);
-        } else {
+        hello.body.hello.new_character = fresh;
+        if (!fresh) {
             static const int wrong[] = {0, -1, MAXCHARS, 5}; /* 5: an NPC, refused (it used to be taken over) */
             int who = r.next(8) == 0 ? wrong[r.next(4)] : cn;
             unsigned p1 = who > 0 && who < MAXCHARS ? world.chars[who].pass1 : 0;
@@ -235,22 +230,22 @@ TEST_CASE("characterize: logging in")
             if (r.next(4) == 0) {
                 p2 ^= 7;
             }
-            packet(c, CL_LOGIN, (unsigned)who, p1, p2);
+            hello.body.hello.cn = (unsigned)who;
+            hello.body.hello.pass1 = p1;
+            hello.body.hello.pass2 = p2;
         }
-        game().client_commands.run(game().net.connection(nr));
+        run_envelope(c, hello);
         fold_conn(d, c);
         fold_sent(d, c);
 
-        /* the challenge's answer: right or wrong, an old or a current client, a race */
         if (c.sock && r.next(10)) {
-            static const int races[] = {
-                    CT_MERCENARY_M, CT_TEMPLAR_M, CT_HARAKIM_M, CT_MERCENARY_F, CT_TEMPLAR_F, CT_HARAKIM_F, 7, 0};
-            unsigned answer = xcrypt(c.challenge) ^ (r.next(10) == 0 ? 1 : 0);
+            merc_Envelope answer = merc_Envelope_init_zero;
+            answer.which_body = merc_Envelope_challenge_answer_tag;
+            answer.body.challenge_answer.answer = xcrypt(c.challenge) ^ (r.next(10) == 0 ? 1 : 0);
             if (r.next(20) == 0) { /* a state no code sets any more */
                 c.state = LoginState::challenge;
             }
-            packet(c, CL_CHALLENGE, answer, r.next(8) == 0 ? MINVERSION - 1 : VERSION, (unsigned)races[r.next(8)]);
-            game().client_commands.run(game().net.connection(nr));
+            run_envelope(c, answer);
             fold_conn(d, c);
             fold_sent(d, c);
         }
@@ -336,7 +331,7 @@ TEST_CASE("characterize: logging in")
     game().login.set_limit(Character(), 0);
     fold_log_lines(d, log.file);
     MESSAGE("login digest ", d.h);
-    CHECK(d.h == 4569290169641797653ULL);
+    CHECK(d.h == 2371307220996707744ULL);
 }
 
 TEST_CASE("logging in: only as a player character")

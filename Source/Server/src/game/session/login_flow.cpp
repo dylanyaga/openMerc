@@ -221,11 +221,6 @@ void LoginFlow::ask_new(Connection &c) const
     send_motd(c);
 }
 
-void LoginFlow::ask_existing(Connection &c) const
-{
-    ask_existing(c, get_u32(c.inbuf + 1), get_u32(c.inbuf + 5), get_u32(c.inbuf + 9));
-}
-
 void LoginFlow::ask_existing(Connection &c, int number, unsigned int pass1, unsigned int pass2) const
 {
     int tmp, cn = number;
@@ -253,11 +248,6 @@ void LoginFlow::ask_existing(Connection &c, int number, unsigned int pass1, unsi
     c.pass2 = pass2;
 
     send_motd(c);
-}
-
-void LoginFlow::answer(Connection &c) const
-{
-    answer(c, get_u32(c.inbuf + 1), get_u32(c.inbuf + 5), get_u32(c.inbuf + 9));
 }
 
 void LoginFlow::answer(Connection &c, unsigned int tmp, unsigned int version, unsigned int race) const

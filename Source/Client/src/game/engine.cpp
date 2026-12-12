@@ -2607,7 +2607,7 @@ void cmd_exit(void)
     }
 
     if (!client().logout.wantquit) {
-        cmd1(CL_CMD_EXIT, 0);
+        client().commands.exit_game();
         client().logout.wantquit = 1;
         xlog(0, " ");
         xlog(0, "Exit request acknowledged. Please wait for server to enter exit state.");
@@ -2633,7 +2633,7 @@ void engine(void)
         }
 
         if ((client().world.ticker & 15) == 0) {
-            cmd1s(CL_CMD_CTICK, client().world.ticker);
+            client().commands.ctick(client().world.ticker);
         }
 
         if (step++ > 16) {
@@ -2650,7 +2650,7 @@ void engine(void)
         if (client().world.lookat && lookstep > QSIZE * 3) {
             if (client().world.lookat >= client().world.lookmax ||
                 client().world.looks[client().world.lookat].known == 0) {
-                cmd1s(CL_CMD_AUTOLOOK, client().world.lookat);
+                client().commands.autolook(client().world.lookat);
             }
             client().world.lookat = 0;
             lookstep = 0;
@@ -2663,7 +2663,7 @@ void engine(void)
         }
 
         if (client().world.show_shop && lookstep > QSIZE) {
-            cmd1s(CL_CMD_LOOK, client().world.shop.nr);
+            client().commands.look_quiet(client().world.shop.nr);
             lookstep = 0;
         }
 
@@ -2680,16 +2680,20 @@ void engine(void)
         if (client().input.xmove && xtimer < 1) {
             switch (client().input.xmove) {
             case 1:
-                cmds(CL_CMD_MOVE, client().world.map[10 + TILEX * 17].x, client().world.map[10 + TILEX * 17].y);
+                client().commands.move_quiet(client().world.map[10 + TILEX * 17].x,
+                                             client().world.map[10 + TILEX * 17].y);
                 break;
             case 3:
-                cmds(CL_CMD_MOVE, client().world.map[24 + TILEX * 17].x, client().world.map[24 + TILEX * 17].y);
+                client().commands.move_quiet(client().world.map[24 + TILEX * 17].x,
+                                             client().world.map[24 + TILEX * 17].y);
                 break;
             case 2:
-                cmds(CL_CMD_MOVE, client().world.map[17 + TILEX * 10].x, client().world.map[17 + TILEX * 10].y);
+                client().commands.move_quiet(client().world.map[17 + TILEX * 10].x,
+                                             client().world.map[17 + TILEX * 10].y);
                 break;
             case 4:
-                cmds(CL_CMD_MOVE, client().world.map[17 + TILEX * 24].x, client().world.map[17 + TILEX * 24].y);
+                client().commands.move_quiet(client().world.map[17 + TILEX * 24].x,
+                                             client().world.map[17 + TILEX * 24].y);
                 break;
             }
             xtimer = 4;

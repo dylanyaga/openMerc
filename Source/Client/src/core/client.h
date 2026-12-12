@@ -52,7 +52,6 @@ struct pdata {
 
 void mouse(int x, int y, int state);
 
-void cmd1s(int cmd, int val);
 void add_look(unsigned short nr, char *name, unsigned short id);
 int attrib_needed(int n, int v);
 int hp_needed(int v);
@@ -73,7 +72,6 @@ void init_engine(void);
 
 void button_command(int nr);
 void cmd_exit(void);
-void cmds(int cmd, int x, int y);
 
 struct key {
     unsigned int usnr;
@@ -134,8 +132,6 @@ void sort_skills(void);
 const SkillRow &sorted_skill(int pos);
 extern const char *const at_name[];
 
-void say(char *text);
-void cmd1(int cmd, int x);
 void tlog(char *text, char font);
 void do_msg(void);
 

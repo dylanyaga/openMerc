@@ -13,6 +13,7 @@
 #include "game/layout.h"
 #include "game/world_copy.h"
 #include "net/connection.h"
+#include "net/commands.h"
 #include "game/chat.h"
 #include "game/input_state.h"
 #include "game/logout.h"
@@ -24,6 +25,7 @@ class Client {
     Settings settings;
     Login login;
     Connection net;     /* the connection to the server */
+    Commands commands;  /* what the client tells the server */
     WorldCopy world;    /* what the server has told */
     Chat chat;          /* the line being typed, the log's scrolling */
     InputState input;   /* the mouse, the cursor, what is highlighted or selected */

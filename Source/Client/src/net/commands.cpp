@@ -1,0 +1,174 @@
+#include "core/compat.h"
+#include "core/common.h"
+#include "Common/packet.h"
+#include "Common/protocol_codes.h"
+#include "core/client.h"
+#include "app/app.h"
+#include "app/client_root.h"
+#include "platform/sound.h"
+#include "net/commands.h"
+
+void Commands::click_sound(void)
+{
+    app().sound->play("sfx/click.wav", -1000, 0);
+}
+
+/* a position: u16 x, u32 y (the original's layout) */
+void Commands::at(int code, int x, int y, bool click)
+{
+    unsigned char buf[16] = {0};
+
+    if (click) {
+        click_sound();
+    }
+    buf[0] = (char)code;
+    put_u16(buf + 1, (short)x);
+    put_u32(buf + 3, (long)y);
+    xsend(buf);
+}
+
+void Commands::one(int code, int v, bool click)
+{
+    unsigned char buf[16] = {0};
+
+    if (click) {
+        click_sound();
+    }
+    buf[0] = (char)code;
+    put_u32(buf + 1, v);
+    xsend(buf);
+}
+
+void Commands::three(int code, int a, int b, int c, bool click)
+{
+    unsigned char buf[16] = {0};
+
+    if (click) {
+        click_sound();
+    }
+    buf[0] = (char)code;
+    put_u32(buf + 1, a);
+    put_u32(buf + 5, b);
+    put_u32(buf + 9, c);
+    xsend(buf);
+}
+
+void Commands::mode(int speed)
+{
+    at(CL_CMD_MODE, speed, 0, true);
+}
+
+void Commands::reset(void)
+{
+    at(CL_CMD_RESET, 0, 0, true);
+}
+
+void Commands::exit_game(void)
+{
+    one(CL_CMD_EXIT, 0, true);
+}
+
+void Commands::move(int x, int y)
+{
+    at(CL_CMD_MOVE, x, y, true);
+}
+
+void Commands::pickup(int x, int y)
+{
+    at(CL_CMD_PICKUP, x, y, true);
+}
+
+void Commands::drop(int x, int y)
+{
+    at(CL_CMD_DROP, x, y, true);
+}
+
+void Commands::use(int x, int y)
+{
+    at(CL_CMD_USE, x, y, true);
+}
+
+void Commands::turn(int x, int y)
+{
+    at(CL_CMD_TURN, x, y, true);
+}
+
+void Commands::look_item(int x, int y)
+{
+    at(CL_CMD_LOOK_ITEM, x, y, true);
+}
+
+void Commands::attack(int co)
+{
+    one(CL_CMD_ATTACK, co, true);
+}
+
+void Commands::give(int co)
+{
+    one(CL_CMD_GIVE, co, true);
+}
+
+void Commands::look(int co)
+{
+    one(CL_CMD_LOOK, co, true);
+}
+
+void Commands::shop(int co, int slot)
+{
+    at(CL_CMD_SHOP, co, slot, true);
+}
+
+void Commands::stat(int which, int times)
+{
+    at(CL_CMD_STAT, which, times, true);
+}
+
+void Commands::skill(int skill, int co, int strength)
+{
+    three(CL_CMD_SKILL, skill, co, strength, true);
+}
+
+void Commands::inv(InvAction what, int slot, int co)
+{
+    three(CL_CMD_INV, (int)what, slot, co, true);
+}
+
+void Commands::inv_look(int slot, int co)
+{
+    three(CL_CMD_INV_LOOK, slot, 0, co, true);
+}
+
+void Commands::move_quiet(int x, int y)
+{
+    at(CL_CMD_MOVE, x, y, false);
+}
+
+void Commands::look_quiet(int co)
+{
+    one(CL_CMD_LOOK, co, false);
+}
+
+void Commands::autolook(int co)
+{
+    one(CL_CMD_AUTOLOOK, co, false);
+}
+
+void Commands::ctick(int ticker)
+{
+    one(CL_CMD_CTICK, ticker, false);
+}
+
+void Commands::say(const char *text)
+{
+    static const unsigned char codes[8] = {CL_CMD_INPUT1, CL_CMD_INPUT2, CL_CMD_INPUT3, CL_CMD_INPUT4,
+                                           CL_CMD_INPUT5, CL_CMD_INPUT6, CL_CMD_INPUT7, CL_CMD_INPUT8};
+    unsigned char buf[16];
+
+    for (int piece = 0; piece < 8; piece++) {
+        buf[0] = codes[piece];
+        for (int n = 0; n < 15; n++) {
+            buf[n + 1] = text[n + piece * 15];
+        }
+        xsend(buf);
+    }
+}

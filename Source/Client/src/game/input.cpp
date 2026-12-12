@@ -13,9 +13,6 @@
 #include "app/app.h"
 #include "platform/sound.h"
 
-void cmd(int cmd, int x, int y);
-void cmd3(int cmd, int x, int y, int z);
-
 int trans_button(int x, int y)
 {
     int n;
@@ -130,13 +127,13 @@ void button_command(int nr)
 
     switch (nr) {
     case 0:
-        cmd(CL_CMD_MODE, 2, 0);
+        client().commands.mode(2);
         break;
     case 1:
-        cmd(CL_CMD_MODE, 1, 0);
+        client().commands.mode(1);
         break;
     case 2:
-        cmd(CL_CMD_MODE, 0, 0);
+        client().commands.mode(0);
         break;
     case 3:
         client().settings.pdata.show_proz = 1 - client().settings.pdata.show_proz;
@@ -193,7 +190,7 @@ void button_command(int nr)
     case 26:
     case 27:
         if ((sk = client().settings.pdata.xbutton[nr - 16].skill_nr) != -1) {
-            cmd3(CL_CMD_SKILL, sk, client().input.selected_char, 1); //pdata.xbutton[nr-16].skill_strength);
+            client().commands.skill(sk, client().input.selected_char, 1); //pdata.xbutton[nr-16].skill_strength);
         } else {
             xlog(1, "This button is unassigned. Right click on a skill/spell, then right click on the button to assign "
                     "it.");
@@ -380,7 +377,7 @@ int mouse_inventory(int x, int y, int mode)
     if (py > 0 && py < 27) {
         if (px > 0 && px < 27) {
             if (mode == MS_LB_UP) {
-                cmd3(CL_CMD_INV, 2, 1, client().input.selected_char);
+                client().commands.inv(InvAction::TakeMoney, 1, client().input.selected_char);
             }
             if (mode == MS_RB_UP) {
                 xlog(1, "1 silver coin.");
@@ -392,7 +389,7 @@ int mouse_inventory(int x, int y, int mode)
         }
         if (px > 28 && px < 55) {
             if (mode == MS_LB_UP) {
-                cmd3(CL_CMD_INV, 2, 10, client().input.selected_char);
+                client().commands.inv(InvAction::TakeMoney, 10, client().input.selected_char);
             }
             if (mode == MS_RB_UP) {
                 xlog(1, "10 silver coins.");
@@ -404,7 +401,7 @@ int mouse_inventory(int x, int y, int mode)
         }
         if (px > 56 && px < 82) {
             if (mode == MS_LB_UP) {
-                cmd3(CL_CMD_INV, 2, 100, client().input.selected_char);
+                client().commands.inv(InvAction::TakeMoney, 100, client().input.selected_char);
             }
             if (mode == MS_RB_UP) {
                 xlog(1, "1 gold coin.");
@@ -418,7 +415,7 @@ int mouse_inventory(int x, int y, int mode)
     if (py > 29 && py < 55) {
         if (px > 0 && px < 27) {
             if (mode == MS_LB_UP) {
-                cmd3(CL_CMD_INV, 2, 1000, client().input.selected_char);
+                client().commands.inv(InvAction::TakeMoney, 1000, client().input.selected_char);
             }
             if (mode == MS_RB_UP) {
                 xlog(1, "10 gold coins.");
@@ -430,7 +427,7 @@ int mouse_inventory(int x, int y, int mode)
         }
         if (px > 28 && px < 55) {
             if (mode == MS_LB_UP) {
-                cmd3(CL_CMD_INV, 2, 10000, client().input.selected_char);
+                client().commands.inv(InvAction::TakeMoney, 10000, client().input.selected_char);
             }
             if (mode == MS_RB_UP) {
                 xlog(1, "100 gold coins.");
@@ -442,7 +439,7 @@ int mouse_inventory(int x, int y, int mode)
         }
         if (px > 56 && px < 82) {
             if (mode == MS_LB_UP) {
-                cmd3(CL_CMD_INV, 2, 100000, client().input.selected_char);
+                client().commands.inv(InvAction::TakeMoney, 100000, client().input.selected_char);
             }
             if (mode == MS_RB_UP) {
                 xlog(1, "1,000 gold coins.");
@@ -455,7 +452,7 @@ int mouse_inventory(int x, int y, int mode)
     }
     if (py > 56 && py < 83 && px > 0 && px < 27) {
         if (mode == MS_LB_UP) {
-            cmd3(CL_CMD_INV, 2, 1000000, client().input.selected_char);
+            client().commands.inv(InvAction::TakeMoney, 1000000, client().input.selected_char);
         }
         if (mode == MS_RB_UP) {
             xlog(1, "10,000 gold coins.");
@@ -476,9 +473,10 @@ int mouse_inventory(int x, int y, int mode)
         nr = tx + ty * client().layout.inv_cols;
         if (keys == 1) {
             if (mode == MS_LB_UP) {
-                cmd3(CL_CMD_INV, 0, nr + client().screen.inv_pos, client().input.selected_char);
+                client().commands.inv(InvAction::BackpackSwap, nr + client().screen.inv_pos,
+                                      client().input.selected_char);
             } else if (mode == MS_RB_UP) {
-                cmd3(CL_CMD_INV_LOOK, nr + client().screen.inv_pos, 0, client().input.selected_char);
+                client().commands.inv_look(nr + client().screen.inv_pos, client().input.selected_char);
             }
             if (client().world.pl.item[nr + client().screen.inv_pos]) {
                 if (client().world.pl.citem) {
@@ -495,9 +493,10 @@ int mouse_inventory(int x, int y, int mode)
             }
         } else if (keys == 0) {
             if (mode == MS_LB_UP) {
-                cmd3(CL_CMD_INV, 6, nr + client().screen.inv_pos, client().input.selected_char);
+                client().commands.inv(InvAction::BackpackUse, nr + client().screen.inv_pos,
+                                      client().input.selected_char);
             } else if (mode == MS_RB_UP) {
-                cmd3(CL_CMD_INV_LOOK, nr + client().screen.inv_pos, 0, client().input.selected_char);
+                client().commands.inv_look(nr + client().screen.inv_pos, client().input.selected_char);
             }
             if (client().world.pl.item[nr + client().screen.inv_pos]) {
                 client().input.cursor_type = CT_USE;
@@ -518,9 +517,9 @@ int mouse_inventory(int x, int y, int mode)
         {
             if (keys == 1) {
                 if (mode == MS_LB_UP) {
-                    cmd3(CL_CMD_INV, 1, 1, client().input.selected_char);
+                    client().commands.inv(InvAction::WornSwap, 1, client().input.selected_char);
                 } else if (mode == MS_RB_UP) {
-                    cmd3(CL_CMD_INV, 7, 1, client().input.selected_char);
+                    client().commands.inv(InvAction::WornLook, 1, client().input.selected_char);
                 }
                 if (client().world.pl.worn[1]) {
                     if (client().world.pl.citem) {
@@ -537,9 +536,9 @@ int mouse_inventory(int x, int y, int mode)
                 }
             } else if (keys == 0) {
                 if (mode == MS_LB_UP) {
-                    cmd3(CL_CMD_INV, 5, 1, client().input.selected_char);
+                    client().commands.inv(InvAction::WornUse, 1, client().input.selected_char);
                 } else if (mode == MS_RB_UP) {
-                    cmd3(CL_CMD_INV, 7, 1, client().input.selected_char);
+                    client().commands.inv(InvAction::WornLook, 1, client().input.selected_char);
                 }
                 if (client().world.pl.worn[1]) {
                     client().input.cursor_type = CT_USE;
@@ -557,9 +556,9 @@ int mouse_inventory(int x, int y, int mode)
         {
             if (keys == 1) {
                 if (mode == MS_LB_UP) {
-                    cmd3(CL_CMD_INV, 1, 0, client().input.selected_char);
+                    client().commands.inv(InvAction::WornSwap, 0, client().input.selected_char);
                 } else if (mode == MS_RB_UP) {
-                    cmd3(CL_CMD_INV, 7, 0, client().input.selected_char);
+                    client().commands.inv(InvAction::WornLook, 0, client().input.selected_char);
                 }
                 if (client().world.pl.worn[0]) {
                     if (client().world.pl.citem) {
@@ -576,9 +575,9 @@ int mouse_inventory(int x, int y, int mode)
                 }
             } else if (keys == 0) {
                 if (mode == MS_LB_UP) {
-                    cmd3(CL_CMD_INV, 5, 0, client().input.selected_char);
+                    client().commands.inv(InvAction::WornUse, 0, client().input.selected_char);
                 } else if (mode == MS_RB_UP) {
-                    cmd3(CL_CMD_INV, 7, 0, client().input.selected_char);
+                    client().commands.inv(InvAction::WornLook, 0, client().input.selected_char);
                 }
                 if (client().world.pl.worn[0]) {
                     client().input.cursor_type = CT_USE;
@@ -596,9 +595,9 @@ int mouse_inventory(int x, int y, int mode)
         {
             if (keys == 1) {
                 if (mode == MS_LB_UP) {
-                    cmd3(CL_CMD_INV, 1, 3, client().input.selected_char);
+                    client().commands.inv(InvAction::WornSwap, 3, client().input.selected_char);
                 } else if (mode == MS_RB_UP) {
-                    cmd3(CL_CMD_INV, 7, 3, client().input.selected_char);
+                    client().commands.inv(InvAction::WornLook, 3, client().input.selected_char);
                 }
                 if (client().world.pl.worn[3]) {
                     if (client().world.pl.citem) {
@@ -615,9 +614,9 @@ int mouse_inventory(int x, int y, int mode)
                 }
             } else if (keys == 0) {
                 if (mode == MS_LB_UP) {
-                    cmd3(CL_CMD_INV, 5, 3, client().input.selected_char);
+                    client().commands.inv(InvAction::WornUse, 3, client().input.selected_char);
                 } else if (mode == MS_RB_UP) {
-                    cmd3(CL_CMD_INV, 7, 3, client().input.selected_char);
+                    client().commands.inv(InvAction::WornLook, 3, client().input.selected_char);
                 }
                 if (client().world.pl.worn[3]) {
                     client().input.cursor_type = CT_USE;
@@ -635,9 +634,9 @@ int mouse_inventory(int x, int y, int mode)
         {
             if (keys == 1) {
                 if (mode == MS_LB_UP) {
-                    cmd3(CL_CMD_INV, 1, 7, client().input.selected_char);
+                    client().commands.inv(InvAction::WornSwap, 7, client().input.selected_char);
                 } else if (mode == MS_RB_UP) {
-                    cmd3(CL_CMD_INV, 7, 7, client().input.selected_char);
+                    client().commands.inv(InvAction::WornLook, 7, client().input.selected_char);
                 }
                 if (client().world.pl.worn[7]) {
                     if (client().world.pl.citem) {
@@ -654,9 +653,9 @@ int mouse_inventory(int x, int y, int mode)
                 }
             } else if (keys == 0) {
                 if (mode == MS_LB_UP) {
-                    cmd3(CL_CMD_INV, 5, 7, client().input.selected_char);
+                    client().commands.inv(InvAction::WornUse, 7, client().input.selected_char);
                 } else if (mode == MS_RB_UP) {
-                    cmd3(CL_CMD_INV, 7, 7, client().input.selected_char);
+                    client().commands.inv(InvAction::WornLook, 7, client().input.selected_char);
                 }
                 if (client().world.pl.worn[7]) {
                     client().input.cursor_type = CT_USE;
@@ -674,9 +673,9 @@ int mouse_inventory(int x, int y, int mode)
         {
             if (keys == 1) {
                 if (mode == MS_LB_UP) {
-                    cmd3(CL_CMD_INV, 1, 11, client().input.selected_char);
+                    client().commands.inv(InvAction::WornSwap, 11, client().input.selected_char);
                 } else if (mode == MS_RB_UP) {
-                    cmd3(CL_CMD_INV, 7, 11, client().input.selected_char);
+                    client().commands.inv(InvAction::WornLook, 11, client().input.selected_char);
                 }
                 if (client().world.pl.worn[11]) {
                     if (client().world.pl.citem) {
@@ -693,9 +692,9 @@ int mouse_inventory(int x, int y, int mode)
                 }
             } else if (keys == 0) {
                 if (mode == MS_LB_UP) {
-                    cmd3(CL_CMD_INV, 5, 11, client().input.selected_char);
+                    client().commands.inv(InvAction::WornUse, 11, client().input.selected_char);
                 } else if (mode == MS_RB_UP) {
-                    cmd3(CL_CMD_INV, 7, 11, client().input.selected_char);
+                    client().commands.inv(InvAction::WornLook, 11, client().input.selected_char);
                 }
                 if (client().world.pl.worn[11]) {
                     client().input.cursor_type = CT_USE;
@@ -713,9 +712,9 @@ int mouse_inventory(int x, int y, int mode)
         {
             if (keys == 1) {
                 if (mode == MS_LB_UP) {
-                    cmd3(CL_CMD_INV, 1, 10, client().input.selected_char);
+                    client().commands.inv(InvAction::WornSwap, 10, client().input.selected_char);
                 } else if (mode == MS_RB_UP) {
-                    cmd3(CL_CMD_INV, 7, 10, client().input.selected_char);
+                    client().commands.inv(InvAction::WornLook, 10, client().input.selected_char);
                 }
                 if (client().world.pl.worn[10]) {
                     if (client().world.pl.citem) {
@@ -732,9 +731,9 @@ int mouse_inventory(int x, int y, int mode)
                 }
             } else if (keys == 0) {
                 if (mode == MS_LB_UP) {
-                    cmd3(CL_CMD_INV, 5, 10, client().input.selected_char);
+                    client().commands.inv(InvAction::WornUse, 10, client().input.selected_char);
                 } else if (mode == MS_RB_UP) {
-                    cmd3(CL_CMD_INV, 7, 10, client().input.selected_char);
+                    client().commands.inv(InvAction::WornLook, 10, client().input.selected_char);
                 }
                 if (client().world.pl.worn[11]) {
                     client().input.cursor_type = CT_USE;
@@ -752,9 +751,9 @@ int mouse_inventory(int x, int y, int mode)
         {
             if (keys == 1) {
                 if (mode == MS_LB_UP) {
-                    cmd3(CL_CMD_INV, 1, 5, client().input.selected_char);
+                    client().commands.inv(InvAction::WornSwap, 5, client().input.selected_char);
                 } else if (mode == MS_RB_UP) {
-                    cmd3(CL_CMD_INV, 7, 5, client().input.selected_char);
+                    client().commands.inv(InvAction::WornLook, 5, client().input.selected_char);
                 }
                 if (client().world.pl.worn[5]) {
                     if (client().world.pl.citem) {
@@ -771,9 +770,9 @@ int mouse_inventory(int x, int y, int mode)
                 }
             } else if (keys == 0) {
                 if (mode == MS_LB_UP) {
-                    cmd3(CL_CMD_INV, 5, 5, client().input.selected_char);
+                    client().commands.inv(InvAction::WornUse, 5, client().input.selected_char);
                 } else if (mode == MS_RB_UP) {
-                    cmd3(CL_CMD_INV, 7, 5, client().input.selected_char);
+                    client().commands.inv(InvAction::WornLook, 5, client().input.selected_char);
                 }
                 if (client().world.pl.worn[5]) {
                     client().input.cursor_type = CT_USE;
@@ -791,9 +790,9 @@ int mouse_inventory(int x, int y, int mode)
         {
             if (keys == 1) {
                 if (mode == MS_LB_UP) {
-                    cmd3(CL_CMD_INV, 1, 6, client().input.selected_char);
+                    client().commands.inv(InvAction::WornSwap, 6, client().input.selected_char);
                 } else if (mode == MS_RB_UP) {
-                    cmd3(CL_CMD_INV, 7, 6, client().input.selected_char);
+                    client().commands.inv(InvAction::WornLook, 6, client().input.selected_char);
                 }
                 if (client().world.pl.worn[6]) {
                     if (client().world.pl.citem) {
@@ -810,9 +809,9 @@ int mouse_inventory(int x, int y, int mode)
                 }
             } else if (keys == 0) {
                 if (mode == MS_LB_UP) {
-                    cmd3(CL_CMD_INV, 5, 6, client().input.selected_char);
+                    client().commands.inv(InvAction::WornUse, 6, client().input.selected_char);
                 } else if (mode == MS_RB_UP) {
-                    cmd3(CL_CMD_INV, 7, 6, client().input.selected_char);
+                    client().commands.inv(InvAction::WornLook, 6, client().input.selected_char);
                 }
                 if (client().world.pl.worn[6]) {
                     client().input.cursor_type = CT_USE;
@@ -830,9 +829,9 @@ int mouse_inventory(int x, int y, int mode)
         {
             if (keys == 1) {
                 if (mode == MS_LB_UP) {
-                    cmd3(CL_CMD_INV, 1, 9, client().input.selected_char);
+                    client().commands.inv(InvAction::WornSwap, 9, client().input.selected_char);
                 } else if (mode == MS_RB_UP) {
-                    cmd3(CL_CMD_INV, 7, 9, client().input.selected_char);
+                    client().commands.inv(InvAction::WornLook, 9, client().input.selected_char);
                 }
                 if (client().world.pl.worn[9]) {
                     if (client().world.pl.citem) {
@@ -849,9 +848,9 @@ int mouse_inventory(int x, int y, int mode)
                 }
             } else if (keys == 0) {
                 if (mode == MS_LB_UP) {
-                    cmd3(CL_CMD_INV, 5, 9, client().input.selected_char);
+                    client().commands.inv(InvAction::WornUse, 9, client().input.selected_char);
                 } else if (mode == MS_RB_UP) {
-                    cmd3(CL_CMD_INV, 7, 9, client().input.selected_char);
+                    client().commands.inv(InvAction::WornLook, 9, client().input.selected_char);
                 }
                 if (client().world.pl.worn[9]) {
                     client().input.cursor_type = CT_USE;
@@ -869,9 +868,9 @@ int mouse_inventory(int x, int y, int mode)
         {
             if (keys == 1) {
                 if (mode == MS_LB_UP) {
-                    cmd3(CL_CMD_INV, 1, 8, client().input.selected_char);
+                    client().commands.inv(InvAction::WornSwap, 8, client().input.selected_char);
                 } else if (mode == MS_RB_UP) {
-                    cmd3(CL_CMD_INV, 7, 8, client().input.selected_char);
+                    client().commands.inv(InvAction::WornLook, 8, client().input.selected_char);
                 }
                 if (client().world.pl.worn[8]) {
                     if (client().world.pl.citem) {
@@ -888,9 +887,9 @@ int mouse_inventory(int x, int y, int mode)
                 }
             } else if (keys == 0) {
                 if (mode == MS_LB_UP) {
-                    cmd3(CL_CMD_INV, 5, 8, client().input.selected_char);
+                    client().commands.inv(InvAction::WornUse, 8, client().input.selected_char);
                 } else if (mode == MS_RB_UP) {
-                    cmd3(CL_CMD_INV, 7, 8, client().input.selected_char);
+                    client().commands.inv(InvAction::WornLook, 8, client().input.selected_char);
                 }
                 if (client().world.pl.worn[8]) {
                     client().input.cursor_type = CT_USE;
@@ -908,9 +907,9 @@ int mouse_inventory(int x, int y, int mode)
         {
             if (keys == 1) {
                 if (mode == MS_LB_UP) {
-                    cmd3(CL_CMD_INV, 1, 4, client().input.selected_char);
+                    client().commands.inv(InvAction::WornSwap, 4, client().input.selected_char);
                 } else if (mode == MS_RB_UP) {
-                    cmd3(CL_CMD_INV, 7, 4, client().input.selected_char);
+                    client().commands.inv(InvAction::WornLook, 4, client().input.selected_char);
                 }
                 if (client().world.pl.worn[4]) {
                     if (client().world.pl.citem) {
@@ -927,9 +926,9 @@ int mouse_inventory(int x, int y, int mode)
                 }
             } else if (keys == 0) {
                 if (mode == MS_LB_UP) {
-                    cmd3(CL_CMD_INV, 5, 4, client().input.selected_char);
+                    client().commands.inv(InvAction::WornUse, 4, client().input.selected_char);
                 } else if (mode == MS_RB_UP) {
-                    cmd3(CL_CMD_INV, 7, 4, client().input.selected_char);
+                    client().commands.inv(InvAction::WornLook, 4, client().input.selected_char);
                 }
                 if (client().world.pl.worn[4]) {
                     client().input.cursor_type = CT_USE;
@@ -947,9 +946,9 @@ int mouse_inventory(int x, int y, int mode)
         {
             if (keys == 1) {
                 if (mode == MS_LB_UP) {
-                    cmd3(CL_CMD_INV, 1, 2, client().input.selected_char);
+                    client().commands.inv(InvAction::WornSwap, 2, client().input.selected_char);
                 } else if (mode == MS_RB_UP) {
-                    cmd3(CL_CMD_INV, 7, 2, client().input.selected_char);
+                    client().commands.inv(InvAction::WornLook, 2, client().input.selected_char);
                 }
                 if (client().world.pl.worn[2]) {
                     if (client().world.pl.citem) {
@@ -966,9 +965,9 @@ int mouse_inventory(int x, int y, int mode)
                 }
             } else if (keys == 0) {
                 if (mode == MS_LB_UP) {
-                    cmd3(CL_CMD_INV, 5, 2, client().input.selected_char);
+                    client().commands.inv(InvAction::WornUse, 2, client().input.selected_char);
                 } else if (mode == MS_RB_UP) {
-                    cmd3(CL_CMD_INV, 7, 2, client().input.selected_char);
+                    client().commands.inv(InvAction::WornLook, 2, client().input.selected_char);
                 }
                 if (client().world.pl.worn[2]) {
                     client().input.cursor_type = CT_USE;
@@ -1034,7 +1033,7 @@ int _mouse_statbox(int x, int y, int state)
                 } else {
                     m = n;
                 }
-                cmd(CL_CMD_STAT, m, client().screen.stat_raised[n]);
+                client().commands.stat(m, client().screen.stat_raised[n]);
             }
             client().screen.stat_raised[n] = 0;
         }
@@ -1256,64 +1255,9 @@ int mouse_statbox2(int x, int y, int state)
     } else if (state == MS_LB_UP) {
         /* the last field is the spell level of the original's level picker,
            which it had disabled: always 1 */
-        cmd3(CL_CMD_SKILL, sorted_skill(n + client().screen.skill_pos).nr, client().input.selected_char, 1);
+        client().commands.skill(sorted_skill(n + client().screen.skill_pos).nr, client().input.selected_char, 1);
     }
     return 1;
-}
-
-void cmd(int cmd, int x, int y)
-{
-    unsigned char buf[16] = {0};
-
-    app().sound->play("sfx/click.wav", -1000, 0);
-
-    buf[0] = (char)cmd;
-    put_u16(buf + 1, (short)x);
-    put_u32(buf + 3, (long)y);
-    xsend(buf);
-}
-
-void cmds(int cmd, int x, int y)
-{
-    unsigned char buf[16] = {0};
-
-    buf[0] = (char)cmd;
-    put_u16(buf + 1, (short)x);
-    put_u32(buf + 3, (long)y);
-    xsend(buf);
-}
-
-void cmd3(int cmd, int x, int y, int z)
-{
-    unsigned char buf[16] = {0};
-
-    app().sound->play("sfx/click.wav", -1000, 0);
-
-    buf[0] = (char)cmd;
-    put_u32(buf + 1, x);
-    put_u32(buf + 5, y);
-    put_u32(buf + 9, z);
-    xsend(buf);
-}
-
-void cmd1(int cmd, int x)
-{
-    unsigned char buf[16] = {0};
-
-    app().sound->play("sfx/click.wav", -1000, 0);
-
-    buf[0] = (char)cmd;
-    put_u32(buf + 1, x);
-    xsend(buf);
-}
-
-void cmd1s(int cmd, int x)
-{
-    unsigned char buf[16] = {0};
-
-    buf[0] = (char)cmd;
-    put_u32(buf + 1, x);
-    xsend(buf);
 }
 
 void mouse_mapbox(int x, int y, int state)
@@ -1371,11 +1315,11 @@ void mouse_mapbox(int x, int y, int state)
     {
         if (state == MS_RB_UP) {
             client().input.xmove = 0;
-            cmd(CL_CMD_DROP, client().world.map[m].x, client().world.map[m].y);
+            client().commands.drop(client().world.map[m].x, client().world.map[m].y);
         }
         if (state == MS_LB_UP) {
             client().input.xmove = 0;
-            cmd(CL_CMD_PICKUP, client().world.map[m].x, client().world.map[m].y);
+            client().commands.pickup(client().world.map[m].x, client().world.map[m].y);
         }
         client().screen.tile_type = 0;
         client().screen.tile_x = tx;
@@ -1402,11 +1346,11 @@ void mouse_mapbox(int x, int y, int state)
 
         if (state == MS_RB_UP) {
             client().input.xmove = 0;
-            cmd(CL_CMD_TURN, client().world.map[m].x, client().world.map[m].y);
+            client().commands.turn(client().world.map[m].x, client().world.map[m].y);
         }
         if (state == MS_LB_UP) {
             client().input.xmove = 0;
-            cmd(CL_CMD_MOVE, client().world.map[m].x, client().world.map[m].y);
+            client().commands.move(client().world.map[m].x, client().world.map[m].y);
         }
         client().input.hightlight = HL_MAP;
         client().input.cursor_type = CT_WALK;
@@ -1507,7 +1451,7 @@ void mouse_mapbox(int x, int y, int state)
         if (client().world.pl.citem && !(client().world.map[m].flags & ISITEM)) {
             if (state == MS_LB_UP) {
                 client().input.xmove = 0;
-                cmd(CL_CMD_DROP, client().world.map[m].x, client().world.map[m].y);
+                client().commands.drop(client().world.map[m].x, client().world.map[m].y);
             }
             client().screen.tile_type = 0;
         }
@@ -1515,16 +1459,16 @@ void mouse_mapbox(int x, int y, int state)
             if (state == MS_LB_UP) {
                 if (client().world.map[m].flags & ISUSABLE) {
                     client().input.xmove = 0;
-                    cmd(CL_CMD_USE, client().world.map[m].x, client().world.map[m].y);
+                    client().commands.use(client().world.map[m].x, client().world.map[m].y);
                     client().screen.noshop = 0;
                 } else {
                     client().input.xmove = 0;
-                    cmd(CL_CMD_PICKUP, client().world.map[m].x, client().world.map[m].y);
+                    client().commands.pickup(client().world.map[m].x, client().world.map[m].y);
                 }
             }
             if (state == MS_RB_UP) {
                 client().input.xmove = 0;
-                cmd(CL_CMD_LOOK_ITEM, client().world.map[m].x, client().world.map[m].y);
+                client().commands.look_item(client().world.map[m].x, client().world.map[m].y);
             }
             client().screen.tile_type = 1;
         }
@@ -1639,13 +1583,13 @@ void mouse_mapbox(int x, int y, int state)
         if (client().world.map[m].flags & ISCHAR) {
             if (client().world.pl.citem && state == MS_LB_UP) {
                 client().input.xmove = 0;
-                cmd1(CL_CMD_GIVE, client().world.map[m].ch_nr);
+                client().commands.give(client().world.map[m].ch_nr);
             } else if (state == MS_LB_UP) {
                 client().input.xmove = 0;
-                cmd1(CL_CMD_ATTACK, client().world.map[m].ch_nr);
+                client().commands.attack(client().world.map[m].ch_nr);
             } else if (state == MS_RB_UP) {
                 client().input.xmove = 0;
-                cmd1(CL_CMD_LOOK, client().world.map[m].ch_nr);
+                client().commands.look(client().world.map[m].ch_nr);
                 client().screen.noshop = 0;
             }
             client().screen.tile_type = 2;
@@ -1760,7 +1704,7 @@ void mouse_mapbox(int x, int y, int state)
                 }
             } else if (state == MS_RB_UP) {
                 client().input.xmove = 0;
-                cmd1(CL_CMD_LOOK, client().world.map[m].ch_nr);
+                client().commands.look(client().world.map[m].ch_nr);
                 client().screen.noshop = 0;
             }
             client().screen.tile_type = 2;
@@ -1796,10 +1740,10 @@ int mouse_shop(int x, int y, int mode)
 
         nr = tx + ty * 8;
         if (mode == MS_LB_UP) {
-            cmd(CL_CMD_SHOP, client().world.shop.nr, nr);
+            client().commands.shop(client().world.shop.nr, nr);
         }
         if (mode == MS_RB_UP) {
-            cmd(CL_CMD_SHOP, client().world.shop.nr, nr + MAXSHOP);
+            client().commands.shop(client().world.shop.nr, nr + MAXSHOP);
         }
 
         if (client().world.shop.item[nr]) {

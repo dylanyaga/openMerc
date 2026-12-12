@@ -9,8 +9,6 @@
 #include "game/purse.h"
 #include "app/client_root.h"
 
-void cmd3(int cmd, int x, int y, int z);
-
 #define GOLD_COL ((unsigned short)((25 << 11) | (40 << 5) | 8)) /* the frame's gold lines */
 
 static int win_open, focus, gold, silver; /* the window, its fields */
@@ -100,7 +98,8 @@ static void take(void)
     int amount = gold * 100 + silver;
 
     if (amount > 0 && amount <= client().world.pl.gold && !client().world.pl.citem) {
-        cmd3(CL_CMD_INV, 2, amount, client().input.selected_char); /* the money goes onto the cursor */
+        client().commands.inv(InvAction::TakeMoney, amount,
+                              client().input.selected_char); /* the money goes onto the cursor */
         win_open = 0;
     }
 }

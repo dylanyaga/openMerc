@@ -22,8 +22,6 @@
 #include "app/client_root.h"
 //#include "minilzo.h"
 
-void cmd(int cmd, int x, int y);
-
 void engine(void);
 
 #define xisalpha(a) (((a) == '#') || (isalpha(a)))
@@ -107,57 +105,10 @@ void add_words(void)
     }
 }
 
-void say(char *text)
+/* the system information goes to the chat as lines */
+static void say_line(char *text)
 {
-    int n;
-    unsigned char buf[16];
-    buf[0] = CL_CMD_INPUT1;
-    for (n = 0; n < 15; n++) {
-        buf[n + 1] = text[n];
-    }
-    xsend(buf);
-
-    buf[0] = CL_CMD_INPUT2;
-    for (n = 0; n < 15; n++) {
-        buf[n + 1] = text[n + 15];
-    }
-    xsend(buf);
-
-    buf[0] = CL_CMD_INPUT3;
-    for (n = 0; n < 15; n++) {
-        buf[n + 1] = text[n + 30];
-    }
-    xsend(buf);
-
-    buf[0] = CL_CMD_INPUT4;
-    for (n = 0; n < 15; n++) {
-        buf[n + 1] = text[n + 45];
-    }
-    xsend(buf);
-
-    buf[0] = CL_CMD_INPUT5;
-    for (n = 0; n < 15; n++) {
-        buf[n + 1] = text[n + 60];
-    }
-    xsend(buf);
-
-    buf[0] = CL_CMD_INPUT6;
-    for (n = 0; n < 15; n++) {
-        buf[n + 1] = text[n + 75];
-    }
-    xsend(buf);
-
-    buf[0] = CL_CMD_INPUT7;
-    for (n = 0; n < 15; n++) {
-        buf[n + 1] = text[n + 90];
-    }
-    xsend(buf);
-
-    buf[0] = CL_CMD_INPUT8;
-    for (n = 0; n < 15; n++) {
-        buf[n + 1] = text[n + 105];
-    }
-    xsend(buf);
+    client().commands.say(text);
 }
 
 /* ---- input handlers, called by the platform layer (platform.h) ---- */
@@ -185,7 +136,7 @@ void game_key_down(int vk)
 
     switch (vk) {
     case 27:
-        cmd(CL_CMD_RESET, 0, 0);
+        client().commands.reset();
         client().world.show_shop = 0;
         client().screen.noshop = QSIZE * 12;
         client().input.xmove = 0;
@@ -194,21 +145,21 @@ void game_key_down(int vk)
         if (keys) {
             button_command(16);
         } else {
-            cmd(CL_CMD_MODE, 2, 0);
+            client().commands.mode(2);
         }
         break; //F1
     case 'q':
         if (keys) {
             button_command(17);
         } else {
-            cmd(CL_CMD_MODE, 1, 0);
+            client().commands.mode(1);
         }
         break; //F2
     case 'r':
         if (keys) {
             button_command(18);
         } else {
-            cmd(CL_CMD_MODE, 0, 0);
+            client().commands.mode(0);
         }
         break; //F3
     case 's':
@@ -431,7 +382,7 @@ void game_char(int c)
 
         add_words();
 
-        say(client().chat.input);
+        client().commands.say(client().chat.input);
 
         break;
 
@@ -578,14 +529,14 @@ int game_main(char *cmdline)
 
     /* reported to the server once logged in, as before */
     sprintf(buf, "|R=%04X, G=%04X, B=%04X, RGBM=%d", RED, GREEN, BLUE, RGBM);
-    say(buf);
+    client().commands.say(buf);
 
     if (RGBM == -1) {
         sprintf(buf, "|unknown card: R=%04X G=%04X B=%04X", RED, GREEN, BLUE);
-        say(buf);
+        client().commands.say(buf);
     }
 
-    app().system->system_info(say);
+    app().system->system_info(say_line);
 
     engine();
 

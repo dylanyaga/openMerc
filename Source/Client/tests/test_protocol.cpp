@@ -18,6 +18,7 @@
 #include "Common/packet.h"
 #include "platform/platform.h"
 #include "platform/socket.h"
+#include "platform/sound.h"
 #include "platform/system.h"
 #include "app/app.h"
 #include "app/client_root.h"
@@ -29,8 +30,11 @@ unsigned int xcrypt(unsigned int val);
 /* the client's state protocol.cpp reads and writes (engine.cpp, input.cpp, main.cpp) */
 
 /* what protocol.cpp calls; nothing here is about drawing or the network */
-void add_look(unsigned short, char *, unsigned short)
-{}
+static std::string recorded; /* what the stubs below were asked, in order */
+void add_look(unsigned short nr, char *name, unsigned short id)
+{
+    recorded += "look " + std::to_string(nr) + " " + name + " " + std::to_string(id) + "\n";
+}
 void do_msg(void)
 {}
 void engine_tick(void)
@@ -49,12 +53,20 @@ void setup_status(const char *text)
 }
 void sort_skills(void)
 {}
-void tlog(char *, char)
-{}
+void tlog(char *text, char font)
+{
+    recorded += "tlog " + std::to_string(font) + " " + text + "\n";
+}
 static const char *last_xlog_format;
-void xlog(char, const char *format, ...)
+void xlog(char level, const char *format, ...)
 {
     last_xlog_format = format;
+    char text[1024];
+    va_list args;
+    va_start(args, format);
+    vsnprintf(text, sizeof(text), format, args);
+    va_end(args);
+    recorded += "xlog " + std::to_string(level) + " " + text + "\n";
 }
 namespace {
 
@@ -383,4 +395,112 @@ TEST_CASE("protocol: login, the message of the day is 8 x 15 bytes and always en
     /* unknown login packets are ignored */
     Packet other(200);
     CHECK(so_login(other.b) == 0);
+}
+
+namespace {
+
+/* the sounds the packets ask for */
+struct TestSound final : Sound {
+    TestSound()
+    {
+        app().sound = this;
+    }
+    ~TestSound() override
+    {
+        app().sound = nullptr;
+    }
+    int init(void) override
+    {
+        return 0;
+    }
+    int play(const char *file, int vol, int pan) override
+    {
+        recorded += std::string("sound ") + file + " " + std::to_string(vol) + " " + std::to_string(pan) + "\n";
+        return 0;
+    }
+};
+
+struct Digest {
+    uint64_t h = 1469598103934665603ull;
+    void bytes(const void *p, size_t n)
+    {
+        for (size_t i = 0; i < n; i++) {
+            h = (h ^ ((const unsigned char *)p)[i]) * 1099511628211ull;
+        }
+    }
+    template <class T> void value(const T &v)
+    {
+        bytes(&v, sizeof(v));
+    }
+};
+
+} // namespace
+
+TEST_CASE("protocol: every server packet code maps its bytes to the same state (digest)")
+{
+    /* each code gets 64 packets of mostly-zero, small and a few full-range
+       bytes, so slot numbers, flags and lengths reach their valid branches
+       as well as their rejected ones; the state every one leaves is folded
+       (return value, the player, the map, the looks, the connection's
+       between-packet state, what the stubs were asked) */
+    TempDir t;
+    TestSystem sys;
+    TestSocket net;
+    TestSound sound;
+    static struct cmap tiles[TILEX * TILEY];
+    memset(tiles, 0, sizeof(tiles));
+    client().world.map = tiles;
+    memset(&client().world.pl, 0, sizeof(client().world.pl));
+    memset(&client().world.look, 0, sizeof(client().world.look));
+    memset(&client().world.shop, 0, sizeof(client().world.shop));
+    client().net = Connection{};
+    client().world.show_look = client().world.show_shop = 0;
+    client().world.ctick = client().world.load = 0;
+    client().screen.look_timer = 0;
+    client().logout.do_exit = 0;
+    recorded.clear();
+
+    uint32_t seed = 12345;
+    auto next = [&seed]() {
+        seed = seed * 1664525u + 1013904223u;
+        return seed >> 16;
+    };
+    Digest d;
+    for (int code = 1; code < 256; code++) {
+        if (code == SV_IGNORE) {
+            continue; /* its log line holds the clock; its return value is pinned above */
+        }
+        for (int round = 0; round < 64; round++) {
+            Packet p(code);
+            for (int i = 1; i < 16; i++) {
+                unsigned r = next() % 100;
+                p.b[i] = r < 50 ? 0 : r < 90 ? (unsigned char)(1 + next() % 20) : r < 95 ? 0xff : (unsigned char)next();
+            }
+            const int ret = sv_cmd(p.b);
+            d.value(ret);
+            d.bytes(&client().world.pl, sizeof(client().world.pl));
+            d.bytes(tiles, sizeof(tiles));
+            d.bytes(&client().world.look, sizeof(client().world.look));
+            d.bytes(&client().world.shop, sizeof(client().world.shop));
+            d.value(client().world.show_look);
+            d.value(client().world.show_shop);
+            d.value(client().world.ctick);
+            d.value(client().world.load);
+            d.value(client().screen.look_timer);
+            d.value(client().logout.do_exit);
+            d.bytes(&client().net.tmplook, sizeof(client().net.tmplook));
+            d.value(client().net.lastn);
+            d.value(client().net.log_cnt);
+            d.bytes(client().net.log_text, sizeof(client().net.log_text));
+            d.value(client().net.unique1);
+            d.value(client().net.unique2);
+            d.value(client().net.ignore_got);
+            d.bytes(recorded.data(), recorded.size());
+            recorded.clear();
+        }
+    }
+    client().world.map = nullptr;
+    char hex[32];
+    snprintf(hex, sizeof(hex), "%016llx", (unsigned long long)d.h);
+    CHECK(std::string(hex) == "bd63fbebd02f4492");
 }

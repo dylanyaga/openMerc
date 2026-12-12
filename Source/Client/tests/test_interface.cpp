@@ -6,6 +6,7 @@
  */
 #include "doctest.h"
 #include "interface_doubles.h"
+#include "game/mouse.h"
 
 /* the pieces of the client these panels use but the test build leaves out */
 void Renderer::xputtext(int x, int y, int font, const char *format, ...)
@@ -554,4 +555,72 @@ TEST_CASE("panels: an open window is the modal panel and takes keys, characters 
     CHECK(modal_panel() == nullptr);
     CHECK(!purse_panel.modal);
     CHECK(purse_panel.is_active());
+}
+
+TEST_CASE("buttons: the toggles, the user buttons and the scroll arrows")
+{
+    PurseScene s(0);
+    auto &pd = client().settings.pdata;
+    int h = pd.show_proz, hide = pd.hide, names = pd.show_names;
+    button_command(3);
+    button_command(5);
+    button_command(6);
+    CHECK(int(pd.show_proz) == 1 - h);
+    CHECK(int(pd.hide) == 1 - hide);
+    CHECK(int(pd.show_names) == 1 - names);
+    button_command(7); /* nothing */
+    button_command(99);
+    CHECK(int(pd.show_proz) == 1 - h);
+    /* the modes go to the server */
+    s.net.sent.clear();
+    button_command(0);
+    button_command(1);
+    button_command(2);
+    REQUIRE(s.net.sent.size() == 3);
+    CHECK(s.net.sent[0][0] == CL_CMD_MODE);
+    CHECK(get_u32(s.net.sent[0].data() + 1) == 2);
+    CHECK(get_u32(s.net.sent[1].data() + 1) == 1);
+    CHECK(get_u32(s.net.sent[2].data() + 1) == 0);
+    /* a user button: unassigned says so, a right click assigns the last right-clicked skill, again clears it */
+    pd.xbutton[2].skill_nr = -1;
+    s.net.sent.clear();
+    button_command(18);
+    CHECK(s.net.sent.empty());
+    client().input.last_skill = 3;
+    button_help(18);
+    CHECK(int(pd.xbutton[2].skill_nr) == 7); /* test_input's stub skill row has nr 7 */
+    CHECK(std::string(pd.xbutton[2].name) == "name");
+    button_command(18);
+    REQUIRE(s.net.sent.size() == 1);
+    CHECK(s.net.sent[0][0] == CL_CMD_SKILL);
+    CHECK(get_u32(s.net.sent[0].data() + 1) == 7);
+    button_help(18);
+    CHECK(int(pd.xbutton[2].skill_nr) == -1);
+    CHECK(std::string(pd.xbutton[2].name) == "-");
+    /* the arrows */
+    client().layout.inv_cols = 8;
+    client().layout.inv_rows = 3;
+    client().screen.inv_pos = 8;
+    button_command(12);
+    CHECK(client().screen.inv_pos == 0);
+    button_command(12);
+    CHECK(client().screen.inv_pos == 0);
+    button_command(13);
+    CHECK(client().screen.inv_pos == 8);
+    client().screen.inv_pos = UI_INV_SLOTS - 24;
+    button_command(13);
+    CHECK(client().screen.inv_pos == UI_INV_SLOTS - 24);
+    client().layout.skill_count = 10;
+    client().layout.skill_rows = 5;
+    client().screen.skill_pos = 4;
+    button_command(14);
+    CHECK(client().screen.skill_pos == 2);
+    button_command(14);
+    button_command(14);
+    CHECK(client().screen.skill_pos == 0);
+    button_command(15);
+    CHECK(client().screen.skill_pos == 2);
+    client().screen.skill_pos = 5;
+    button_command(15);
+    CHECK(client().screen.skill_pos == 5);
 }

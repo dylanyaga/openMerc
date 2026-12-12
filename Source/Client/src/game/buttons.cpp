@@ -11,10 +11,178 @@
 #include "app/app.h"
 #include "platform/sound.h"
 
+/*
+ * The buttons: the speed and option buttons, the exit button, the twelve
+ * user buttons (F5.. with Shift) and the four scroll arrows. Each is a row of
+ * Buttons: where it is (inside UI_BUTTONS; the arrows are hit-tested with
+ * their panels), which part of the box is highlighted, what a right click
+ * explains and what a click does.
+ */
+struct Button {
+    int nr;
+    int x, y;                /* top left inside UI_BUTTONS, x = -1: hit-tested by trans_button */
+    int sub;                 /* the highlighted part (HL_BUTTONBOX), -1 none */
+    const char *help;        /* what a right click says, null = nothing */
+    void (*command)(int nr); /* what a click does, null = nothing */
+    void (*explain)(int nr); /* a right click's own code (instead of help) */
+};
+
+static void cmd_fast(int)
+{
+    client().commands.mode(2);
+}
+
+static void cmd_normal(int)
+{
+    client().commands.mode(1);
+}
+
+static void cmd_slow(int)
+{
+    client().commands.mode(0);
+}
+
+static void cmd_health(int)
+{
+    client().settings.pdata.show_proz = 1 - client().settings.pdata.show_proz;
+}
+
+static void cmd_alpha(int)
+{
+    client().settings.do_alpha = 1 - client().settings.do_alpha;
+    app().renderer->invalidate_alpha();
+}
+
+static void cmd_hide(int)
+{
+    client().settings.pdata.hide = 1 - client().settings.pdata.hide;
+}
+
+static void cmd_names(int)
+{
+    client().settings.pdata.show_names = 1 - client().settings.pdata.show_names;
+}
+
+static void cmd_exit_game(int)
+{
+    client().input.xmove = 0;
+    cmd_exit();
+}
+
+static void cmd_inv_up(int)
+{
+    if (client().screen.inv_pos > (unsigned)client().layout.inv_cols - 1) {
+        client().screen.inv_pos -= client().layout.inv_cols;
+    }
+}
+
+static void cmd_inv_down(int)
+{
+    if (client().screen.inv_pos < (unsigned)(UI_INV_SLOTS - client().layout.inv_cols * client().layout.inv_rows)) {
+        client().screen.inv_pos += client().layout.inv_cols;
+    }
+}
+
+static void cmd_skills_up(int)
+{
+    if (client().screen.skill_pos > 1) {
+        client().screen.skill_pos -= 2;
+    }
+}
+
+static void cmd_skills_down(int)
+{
+    if (client().screen.skill_pos < (unsigned)(client().layout.skill_count - client().layout.skill_rows)) {
+        client().screen.skill_pos += 2;
+    }
+}
+
+/* a user button: cast its skill or spell on the selected character */
+static void cmd_user_button(int nr)
+{
+    int sk;
+
+    if ((sk = client().settings.pdata.xbutton[nr - 16].skill_nr) != -1) {
+        client().commands.skill(sk, client().input.selected_char, 1);
+    } else {
+        xlog(1, "This button is unassigned. Right click on a skill/spell, then right click on the button to assign "
+                "it.");
+    }
+}
+
+/* right click on a user button: assign the skill last right-clicked, or clear it */
+static void help_user_button(int nr)
+{
+    if (client().input.last_skill != -1) {
+        if (sorted_skill(client().input.last_skill).nr == client().settings.pdata.xbutton[nr - 16].skill_nr) {
+            client().settings.pdata.xbutton[nr - 16].skill_nr = -1;
+            strcpy(client().settings.pdata.xbutton[nr - 16].name, "-");
+            xlog(1, "Shift-F%d, now unassigned.", nr - 15);
+        } else {
+            client().settings.pdata.xbutton[nr - 16].skill_nr = sorted_skill(client().input.last_skill).nr;
+
+            xlog(1, "Shift-F%d, now %s.", nr - 15, sorted_skill(client().input.last_skill).name);
+            /* the first 7 letters, zero-padded to the end (as strncpy did) */
+            memset(client().settings.pdata.xbutton[nr - 16].name, 0, sizeof(client().settings.pdata.xbutton[0].name));
+            memcpy(client().settings.pdata.xbutton[nr - 16].name, sorted_skill(client().input.last_skill).name,
+                   min(strlen(sorted_skill(client().input.last_skill).name),
+                       sizeof(client().settings.pdata.xbutton[0].name) - 1));
+        }
+    } else {
+        xlog(1, "Right click on a skill/spell first to assign it to a button.");
+    }
+}
+
+/* in the order they are looked for under the mouse (the arrows are not looked for here) */
+static const Button buttons[] = {
+        {0, 0, 52, 0,
+         "F1/FAST: Makes you move faster, but takes a lot more endurance. You will also be seen more easily.", cmd_fast,
+         nullptr},
+        {1, 49, 52, 1, "F2/NORMAL: Move at normal speed. Takes no endurance when not fighting.", cmd_normal, nullptr},
+        {2, 98, 52, 2,
+         "F3/SLOW: Makes you move slower. You regain endurance while not fighting. Decreases chances of being seen.",
+         cmd_slow, nullptr},
+        {3, 147, 52, 3, "F4/HEALTH: Toggle whether the current health of all characters is displayed.", cmd_health,
+         nullptr},
+        {4, 0, 68, 4, nullptr, cmd_alpha, nullptr},
+        {5, 49, 68, 5, "F6/HIDE: Toggle whether walls and other high objects are displayed.", cmd_hide, nullptr},
+        {6, 98, 68, 6, "F7/NAMES: Toggle whether the name of all characters is displayed.", cmd_names, nullptr},
+        {7, 147, 68, 7, nullptr, nullptr, nullptr},
+        {8, 0, 84, 8, nullptr, nullptr, nullptr},
+        {9, 49, 84, 9, nullptr, nullptr, nullptr},
+        {10, 98, 84, 10, nullptr, nullptr, nullptr},
+        {11, 147, 84, 11, "F12/EXIT: Leave the game. Will cost you 50% health and 10% gold.", cmd_exit_game, nullptr},
+        {16, 0, 4, 0, nullptr, cmd_user_button, help_user_button},
+        {17, 49, 4, 1, nullptr, cmd_user_button, help_user_button},
+        {18, 98, 4, 2, nullptr, cmd_user_button, help_user_button},
+        {19, 147, 4, 3, nullptr, cmd_user_button, help_user_button},
+        {20, 0, 19, 4, nullptr, cmd_user_button, help_user_button},
+        {21, 49, 19, 5, nullptr, cmd_user_button, help_user_button},
+        {22, 98, 19, 6, nullptr, cmd_user_button, help_user_button},
+        {23, 147, 19, 7, nullptr, cmd_user_button, help_user_button},
+        {24, 0, 34, 8, nullptr, cmd_user_button, help_user_button},
+        {25, 49, 34, 9, nullptr, cmd_user_button, help_user_button},
+        {26, 98, 34, 10, nullptr, cmd_user_button, help_user_button},
+        {27, 147, 34, 11, nullptr, cmd_user_button, help_user_button},
+        {12, -1, -1, -1, "Scroll inventory contents up.", cmd_inv_up, nullptr},
+        {13, -1, -1, -1, "Scroll inventory contents down", cmd_inv_down, nullptr},
+        {14, -1, -1, -1, "Scroll skill list up", cmd_skills_up, nullptr},
+        {15, -1, -1, -1, "Scroll skill list down", cmd_skills_down, nullptr},
+};
+
+static const Button *find_button(int nr)
+{
+    for (const Button &b : buttons) {
+        if (b.nr == nr) {
+            return &b;
+        }
+    }
+    return nullptr;
+}
+
 int trans_button(int x, int y)
 {
-    int n;
-    int tx, ty, px, py;
+    int px, py;
 
     // backpack scroll arrows
     px = x - client().layout.panels[UI_INV].x;
@@ -44,76 +212,17 @@ int trans_button(int x, int y)
         }
     }
 
-    tx = x - client().layout.panels[UI_BUTTONS].x;
-    ty = y - client().layout.panels[UI_BUTTONS].y - 52;
-    for (n = 0; n < 4; n++) {
-        if (tx >= 0 && tx <= 41 && ty >= 0 && ty <= 14) {
-            client().input.hightlight = HL_BUTTONBOX;
-            client().input.hightlight_sub = n;
-            client().input.cursor_type = CT_NONE;
-            return n;
-        }
-        tx -= 49;
-    }
+    px = x - client().layout.panels[UI_BUTTONS].x;
+    py = y - client().layout.panels[UI_BUTTONS].y;
+    for (const Button &b : buttons) {
+        int tx = px - b.x, ty = py - b.y;
 
-    tx = x - client().layout.panels[UI_BUTTONS].x;
-    ty = y - client().layout.panels[UI_BUTTONS].y - 68;
-    for (n = 0; n < 4; n++) {
-        if (tx >= 0 && tx <= 41 && ty >= 0 && ty <= 14) {
+        if (b.x >= 0 && tx >= 0 && tx <= 41 && ty >= 0 && ty <= 14) {
             client().input.hightlight = HL_BUTTONBOX;
-            client().input.hightlight_sub = n + 4;
+            client().input.hightlight_sub = b.sub;
             client().input.cursor_type = CT_NONE;
-            return n + 4;
+            return b.nr;
         }
-        tx -= 49;
-    }
-
-    tx = x - client().layout.panels[UI_BUTTONS].x;
-    ty = y - client().layout.panels[UI_BUTTONS].y - 84;
-    for (n = 0; n < 4; n++) {
-        if (tx >= 0 && tx <= 41 && ty >= 0 && ty <= 14) {
-            client().input.hightlight = HL_BUTTONBOX;
-            client().input.hightlight_sub = n + 8;
-            client().input.cursor_type = CT_NONE;
-            return n + 8;
-        }
-        tx -= 49;
-    }
-
-    tx = x - client().layout.panels[UI_BUTTONS].x;
-    ty = y - client().layout.panels[UI_BUTTONS].y - 4;
-    for (n = 0; n < 4; n++) {
-        if (tx >= 0 && tx <= 41 && ty >= 0 && ty <= 14) {
-            client().input.hightlight = HL_BUTTONBOX;
-            client().input.hightlight_sub = n;
-            client().input.cursor_type = CT_NONE;
-            return n + 16;
-        }
-        tx -= 49;
-    }
-
-    tx = x - client().layout.panels[UI_BUTTONS].x;
-    ty = y - client().layout.panels[UI_BUTTONS].y - 19;
-    for (n = 0; n < 4; n++) {
-        if (tx >= 0 && tx <= 41 && ty >= 0 && ty <= 14) {
-            client().input.hightlight = HL_BUTTONBOX;
-            client().input.hightlight_sub = n + 4;
-            client().input.cursor_type = CT_NONE;
-            return n + 20;
-        }
-        tx -= 49;
-    }
-
-    tx = x - client().layout.panels[UI_BUTTONS].x;
-    ty = y - client().layout.panels[UI_BUTTONS].y - 34;
-    for (n = 0; n < 4; n++) {
-        if (tx >= 0 && tx <= 41 && ty >= 0 && ty <= 14) {
-            client().input.hightlight = HL_BUTTONBOX;
-            client().input.hightlight_sub = n + 8;
-            client().input.cursor_type = CT_NONE;
-            return n + 24;
-        }
-        tx -= 49;
     }
 
     return -1;
@@ -121,165 +230,24 @@ int trans_button(int x, int y)
 
 void button_command(int nr)
 {
-    int sk;
+    const Button *b = find_button(nr);
 
-    switch (nr) {
-    case 0:
-        client().commands.mode(2);
-        break;
-    case 1:
-        client().commands.mode(1);
-        break;
-    case 2:
-        client().commands.mode(0);
-        break;
-    case 3:
-        client().settings.pdata.show_proz = 1 - client().settings.pdata.show_proz;
-        break;
-    case 4:
-        client().settings.do_alpha = 1 - client().settings.do_alpha;
-        app().renderer->invalidate_alpha();
-        break;
-    case 5:
-        client().settings.pdata.hide = 1 - client().settings.pdata.hide;
-        break;
-    case 6:
-        client().settings.pdata.show_names = 1 - client().settings.pdata.show_names;
-        break;
-    case 7:
-        break;
-    case 11:
-        client().input.xmove = 0;
-        cmd_exit();
-        break; // exit
-
-    case 12:
-        if (client().screen.inv_pos > (unsigned)client().layout.inv_cols - 1) {
-            client().screen.inv_pos -= client().layout.inv_cols;
-        }
-        break;
-    case 13:
-        if (client().screen.inv_pos < (unsigned)(UI_INV_SLOTS - client().layout.inv_cols * client().layout.inv_rows)) {
-            client().screen.inv_pos += client().layout.inv_cols;
-        }
-        break;
-
-    case 14:
-        if (client().screen.skill_pos > 1) {
-            client().screen.skill_pos -= 2;
-        }
-        break;
-    case 15:
-        if (client().screen.skill_pos < (unsigned)(client().layout.skill_count - client().layout.skill_rows)) {
-            client().screen.skill_pos += 2;
-        }
-        break;
-
-    case 16:
-    case 17:
-    case 18:
-    case 19:
-    case 20:
-    case 21:
-    case 22:
-    case 23:
-    case 24:
-    case 25:
-    case 26:
-    case 27:
-        if ((sk = client().settings.pdata.xbutton[nr - 16].skill_nr) != -1) {
-            client().commands.skill(sk, client().input.selected_char, 1); //pdata.xbutton[nr-16].skill_strength);
-        } else {
-            xlog(1, "This button is unassigned. Right click on a skill/spell, then right click on the button to assign "
-                    "it.");
-        }
-        break;
-
-    default:
-        break;
+    if (b && b->command) {
+        b->command(nr);
     }
 }
 
 void button_help(int nr)
 {
-    switch (nr) {
-    case 0:
-        xlog(1, "F1/FAST: Makes you move faster, but takes a lot more endurance. You will also be seen more easily.");
-        break;
-    case 1:
-        xlog(1, "F2/NORMAL: Move at normal speed. Takes no endurance when not fighting.");
-        break;
-    case 2:
-        xlog(1, "F3/SLOW: Makes you move slower. You regain endurance while not fighting. Decreases chances of being "
-                "seen.");
-        break;
-    case 3:
-        xlog(1, "F4/HEALTH: Toggle whether the current health of all characters is displayed.");
-        break;
-    case 4:
-        break;
-    case 5:
-        xlog(1, "F6/HIDE: Toggle whether walls and other high objects are displayed.");
-        break;
-    case 6:
-        xlog(1, "F7/NAMES: Toggle whether the name of all characters is displayed.");
-        break;
-    case 7:
-        break;
-    case 11:
-        xlog(1, "F12/EXIT: Leave the game. Will cost you 50%% health and 10%% gold.");
-        break; // exit
+    const Button *b = find_button(nr);
 
-    case 12:
-        xlog(1, "Scroll inventory contents up.");
-        break;
-    case 13:
-        xlog(1, "Scroll inventory contents down");
-        break;
-
-    case 14:
-        xlog(1, "Scroll skill list up");
-        break;
-    case 15:
-        xlog(1, "Scroll skill list down");
-        break;
-
-    case 16:
-    case 17:
-    case 18:
-    case 19:
-    case 20:
-    case 21:
-    case 22:
-    case 23:
-    case 24:
-    case 25:
-    case 26:
-    case 27:
-        if (client().input.last_skill != -1) {
-            if (sorted_skill(client().input.last_skill).nr == client().settings.pdata.xbutton[nr - 16].skill_nr) {
-                client().settings.pdata.xbutton[nr - 16].skill_nr = -1;
-                strcpy(client().settings.pdata.xbutton[nr - 16].name, "-");
-                xlog(1, "Shift-F%d, now unassigned.", nr - 15);
-            } else {
-                client().settings.pdata.xbutton[nr - 16].skill_nr = sorted_skill(client().input.last_skill).nr;
-                //                    pdata.xbutton[nr-16].skill_strength=1;
-
-                xlog(1, "Shift-F%d, now %s.", nr - 15, sorted_skill(client().input.last_skill).name);
-                /* the first 7 letters, zero-padded to the end (as strncpy did) */
-                memset(client().settings.pdata.xbutton[nr - 16].name, 0,
-                       sizeof(client().settings.pdata.xbutton[0].name));
-                memcpy(client().settings.pdata.xbutton[nr - 16].name, sorted_skill(client().input.last_skill).name,
-                       min(strlen(sorted_skill(client().input.last_skill).name),
-                           sizeof(client().settings.pdata.xbutton[0].name) - 1));
-            }
-        } else {
-            xlog(1, "Right click on a skill/spell first to assign it to a button.");
-        }
-        break;
-
-    default:
-        break;
+    if (!b) {
+        return;
+    }
+    if (b->explain) {
+        b->explain(nr);
+    } else if (b->help) {
+        xlog(1, "%s", b->help);
     }
 }
 

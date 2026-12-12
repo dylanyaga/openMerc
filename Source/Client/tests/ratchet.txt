@@ -4,9 +4,11 @@ src/game/panels.cpp static 2
 src/platform/platform_sdl.cpp static 1
 src/app/main.cpp draws 10
 src/app/setup_screen.cpp draws 24
-src/game/engine.cpp draws 134
+src/game/autowalk_view.cpp draws 1
+src/game/engine.cpp draws 130
 src/game/input.cpp draws 1
 src/game/layout.cpp draws 25
-src/game/panels.cpp draws 6
+src/game/log_scroll_view.cpp draws 4
 src/game/purse_view.cpp draws 16
+src/game/spells_view.cpp draws 5
 src/net/connection.cpp draws 1

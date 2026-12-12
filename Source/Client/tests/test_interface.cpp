@@ -441,22 +441,22 @@ TEST_CASE("panels: a spell's time left is learned from the sixteenth it takes to
     client().world.pl.spell[0] = 5;
     client().world.pl.active[0] = 16;
     client().world.ticker = 100;
-    spells_draw();
-    CHECK(spell_ticks_left(0) == -1); /* not seen a step yet */
+    spells_panel.draw();
+    CHECK(client().spells.ticks_left(0) == -1); /* not seen a step yet */
     client().world.pl.active[0] = 15;
     client().world.ticker = 118; /* one sixteenth took 18 ticks */
-    spells_draw();
-    CHECK(spell_ticks_left(0) == 16 * 18);
+    spells_panel.draw();
+    CHECK(client().spells.ticks_left(0) == 16 * 18);
     client().world.ticker = 118 + 10;
-    CHECK(spell_ticks_left(0) == 16 * 18 - 10);
+    CHECK(client().spells.ticks_left(0) == 16 * 18 - 10);
     client().world.ticker = 118 + 10000; /* long past: never negative */
-    CHECK(spell_ticks_left(0) == 0);
-    CHECK(spell_ticks_left(3) == -1); /* an empty slot */
+    CHECK(client().spells.ticks_left(0) == 0);
+    CHECK(client().spells.ticks_left(3) == -1); /* an empty slot */
     /* cast again at 16: from its start, so the next drop teaches the step */
     client().world.ticker = 500;
     client().world.pl.active[0] = 16;
-    spells_draw();
-    CHECK(spell_ticks_left(0) == -1); /* starts over */
+    spells_panel.draw();
+    CHECK(client().spells.ticks_left(0) == -1); /* starts over */
 }
 
 TEST_CASE("panels: the spell icon fades as the sixteenths run out")
@@ -466,14 +466,14 @@ TEST_CASE("panels: the spell icon fades as the sixteenths run out")
     for (int active : {16, 15, 8, 0}) {
         client().world.pl.active[0] = active;
         s.rr.sprites.clear();
-        spells_draw();
+        spells_panel.draw();
         REQUIRE(s.rr.sprites.size() == 1);
         CHECK(s.rr.sprites[0][0] == 5);
         CHECK(s.rr.sprites[0][3] == 15 - std::min(15, active));
     }
     client().world.pl.spell[0] = 0;
     s.rr.texts.clear();
-    spells_draw();
+    spells_panel.draw();
     CHECK(s.rr.texts.size() == 1); /* "No spells active." */
 }
 
@@ -484,20 +484,20 @@ TEST_CASE("panels: the compass starts the walk and lights the arrow under the mo
     const int hover_col = (31 << 11) | (56 << 5) | 10, walking_col = (31 << 11) | (63 << 5) | 12;
     const int dirs[4] = {1, 4, 2, 3}; /* North, East, West, South */
     client().input.xmove = 0;
-    CHECK(!autowalk_mouse(p.x - 1, p.y + 5, MS_MOVE));
+    CHECK(!client().autowalk.mouse(p.x - 1, p.y + 5, MS_MOVE));
     for (int n = 0; n < 4; n++) {
         const struct ui_rect &q = ui_walk_square[n];
         client().input.xmove = 0;
         s.rr.fills.clear();
-        CHECK(autowalk_mouse(p.x + q.x + q.w / 2, p.y + q.y + q.h / 2, MS_MOVE));
-        autowalk_draw();
+        CHECK(client().autowalk.mouse(p.x + q.x + q.w / 2, p.y + q.y + q.h / 2, MS_MOVE));
+        autowalk_panel.draw();
         CHECK(s.rr.filled_with(hover_col));
         CHECK(client().input.xmove == 0);
         /* the arrow of the direction being walked is the bright one */
         client().input.xmove = dirs[n];
-        autowalk_mouse(p.x, p.y, MS_MOVE); /* no square under it: no hover */
+        client().autowalk.mouse(p.x, p.y, MS_MOVE); /* no square under it: no hover */
         s.rr.fills.clear();
-        autowalk_draw();
+        autowalk_panel.draw();
         CHECK(s.rr.filled_with(walking_col));
         CHECK(!s.rr.filled_with(hover_col));
     }
@@ -512,15 +512,15 @@ TEST_CASE("panels: the compass starts the walk and lights the arrow under the mo
                 }
             }
             client().input.xmove = 0;
-            CHECK(autowalk_mouse(p.x + x, p.y + y, MS_LB_UP));
+            CHECK(client().autowalk.mouse(p.x + x, p.y + y, MS_LB_UP));
             CHECK(client().input.xmove == want);
         }
     }
     CHECK(s.sound.played > 0);
     client().layout.panels[UI_AUTOWALK] = {p.x, p.y, 0, 0}; /* classic: none */
-    CHECK(!autowalk_mouse(p.x + 40, p.y + 40, MS_LB_UP));
+    CHECK(!client().autowalk.mouse(p.x + 40, p.y + 40, MS_LB_UP));
     s.rr.fills.clear();
-    autowalk_draw();
+    autowalk_panel.draw();
     CHECK(s.rr.fills.empty());
 }
 

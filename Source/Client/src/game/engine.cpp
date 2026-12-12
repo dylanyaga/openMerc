@@ -12,7 +12,6 @@
 #include "game/layout.h"
 #include "game/purse.h"
 #include "game/panel.h"
-#include "game/panels.h"
 #include "app/client_root.h"
 #include "app/app.h"
 #include "platform/sound.h"
@@ -1298,10 +1297,7 @@ void eng_display(int init) // optimize me!!!!!
 
     eng_display_win(plr_sprite, init);
     if (init) {
-        purse_panel.draw();
-        log_scroll_draw();
-        spells_draw();
-        autowalk_draw();
+        draw_panels();
         draw_overlays();
     }
 
@@ -1319,56 +1315,6 @@ void eng_display(int init) // optimize me!!!!!
                                         client().input.mouse_y - 16, 0);
         }
     }
-}
-
-// the chat's scroll bar (modern layout): the skill list's arrows and track
-// from the frame, a green marker for where the chat is; only when the chat
-// holds more lines than it shows. logstart: lines back from the newest.
-
-static int log_scroll_max(void)
-{
-    int n;
-
-    for (n = 0; n < XLL && client().chat.logtext[n][0]; n++) {
-    }
-    return max(0, n - LL);
-}
-
-void log_scroll_draw(void)
-{
-    int x = client().layout.panels[UI_LOGSCROLL].x, y = client().layout.panels[UI_LOGSCROLL].y,
-        h = client().layout.panels[UI_LOGSCROLL].h, top = max(0, log_scroll_max());
-
-    if (!client().layout.panels[UI_LOGSCROLL].w || !top) {
-        return;
-    }
-    app().renderer->sprite_rect(1, 205, 182, 15, 14, x, y, 15, h);           /* the track */
-    app().renderer->sprite_rect(1, 205, 112, 15, 42, x, y, 15, 42);          /* up: back */
-    app().renderer->sprite_rect(1, 205, 210, 15, 42, x, y + h - 42, 15, 42); /* down: forward */
-    app().renderer->showbar(x + 2, y + 42 + (h - 84 - 11) * (top - min(client().chat.logstart, top)) / top, 11, 11,
-                            (unsigned short)GREEN);
-}
-
-int log_scroll_mouse(int x, int y, int state)
-{
-    int top = log_scroll_max(), h = client().layout.panels[UI_LOGSCROLL].h;
-
-    if (!client().layout.panels[UI_LOGSCROLL].w || !top || !ui_inside(UI_LOGSCROLL, x, y)) {
-        return 0;
-    }
-    if (state == MS_LB_UP) {
-        y -= client().layout.panels[UI_LOGSCROLL].y;
-        if (y < 42) {
-            client().chat.logstart = min(top, client().chat.logstart + 3);
-        } else if (y >= h - 42) {
-            client().chat.logstart = max(0, client().chat.logstart - 3);
-        } else { /* the track: jump there (top = the oldest) */
-            client().chat.logstart = top - min(top, max(0, (y - 42) * top / max(1, h - 84 - 11)));
-        }
-        client().chat.logtimer = TICKS * 30;
-        app().sound->play("sfx/click.wav", -1000, 0);
-    }
-    return 1;
 }
 
 // DISPLAY: TEXT OUTPUT

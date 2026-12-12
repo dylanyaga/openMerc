@@ -13,14 +13,15 @@
 #define OPENMERC_PANEL_H
 
 struct Panel {
-    int id;                                /* UI_* of layout.h: whose rectangle it uses */
-    int (*mouse)(int x, int y, int state); /* 1 = the click was this panel's; sets the cursor and highlight */
-    void (*draw)(void);                    /* the panel's picture on the world's canvas */
-    bool (*active)(void) = nullptr;        /* shown at all (null = always) */
-    bool overlay = false;                  /* drawn after the panels, over the world */
-    bool modal = false;                    /* while active, takes all the mouse and keys */
-    void (*key)(int vk) = nullptr;         /* a key pressed (modal panels) */
-    void (*character)(int c) = nullptr;    /* a character typed (modal panels) */
+    int id; /* UI_* of layout.h: whose rectangle it uses */
+    int (*mouse)(int x, int y,
+                 int state);            /* 1 = the click was this panel's; sets the cursor and highlight; null = none */
+    void (*draw)(void);                 /* the panel's picture on the world's canvas */
+    bool (*active)(void) = nullptr;     /* shown at all (null = always) */
+    bool overlay = false;               /* drawn after the panels, over the world */
+    bool modal = false;                 /* while active, takes all the mouse and keys */
+    void (*key)(int vk) = nullptr;      /* a key pressed (modal panels) */
+    void (*character)(int c) = nullptr; /* a character typed (modal panels) */
 
     bool is_active() const
     {
@@ -32,7 +33,9 @@ struct Panel {
 extern const Panel *const ui_panels[];
 extern const int ui_panel_count;
 
-const Panel *modal_panel(void); /* the open window that takes all input, or null */
-void draw_overlays(void);       /* the open windows, over everything */
+const Panel *modal_panel(void);            /* the open window that takes all input, or null */
+void draw_overlays(void);                  /* the open windows, over everything */
+void draw_panels(void);                    /* the panels that are not windows, in the table's order */
+int panels_mouse(int x, int y, int state); /* the first of them that takes the click (1), in the table's order */
 
 #endif

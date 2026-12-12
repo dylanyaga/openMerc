@@ -9,7 +9,6 @@
 #include "game/layout.h"
 #include "game/purse.h"
 #include "game/panel.h"
-#include "game/panels.h"
 #include "app/client_root.h"
 #include "app/app.h"
 #include "platform/sound.h"
@@ -1774,11 +1773,7 @@ void mouse(int x, int y, int state)
         modal->mouse(x, y, state);
         return;
     }
-    if (purse_panel.mouse(x, y, state)) {
-        ;
-    } else if (autowalk_mouse(x, y, state)) {
-        ;
-    } else if (log_scroll_mouse(x, y, state)) {
+    if (panels_mouse(x, y, state)) {
         ;
     } else if (mouse_inventory(x, y, state)) {
         ;

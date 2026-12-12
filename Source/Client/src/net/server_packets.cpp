@@ -609,6 +609,124 @@ static int sv_message(unsigned char *buf)
     if (message.which_body == merc_Envelope_login_result_tag &&
         message.body.login_result.status == merc_LoginResult_Status_STATUS_REFUSED) {
         exit_for((int)message.body.login_result.exit_reason);
+    } else if (message.which_body == merc_Envelope_char_name_tag) {
+        const merc_CharName &n = message.body.char_name;
+
+        memset(client().world.pl.name, 0, 40);
+        memcpy(client().world.pl.name, n.name, strnlen(n.name, 39));
+        strcpy(client().settings.okey.name, client().world.pl.name);
+        client().settings.okey.race = n.race;
+        client().settings.save();
+    } else if (message.which_body == merc_Envelope_char_mode_tag) {
+        client().world.pl.mode = (unsigned char)message.body.char_mode.mode;
+    } else if (message.which_body == merc_Envelope_stats_tag) {
+        const merc_Stats &st = message.body.stats;
+
+        for (unsigned k = 0; k < st.stat_count; k++) {
+            const merc_StatValue &v = st.stat[k];
+            unsigned n = v.index;
+
+            if (v.value_count != 6) {
+                continue;
+            }
+            switch (st.kind) {
+            case merc_Stats_Kind_ATTRIBUTE:
+                if (n < 5) {
+                    for (int m = 0; m < 6; m++) {
+                        client().world.pl.attrib[n][m] = (unsigned char)v.value[m];
+                    }
+                }
+                break;
+            case merc_Stats_Kind_SKILL:
+                if (n < (unsigned)MAXSKILL) {
+                    for (int m = 0; m < 6; m++) {
+                        client().world.pl.skill[n][m] = (unsigned char)v.value[m];
+                    }
+                    sort_skills();
+                }
+                break;
+            case merc_Stats_Kind_HP:
+                for (int m = 0; m < 6; m++) {
+                    client().world.pl.hp[m] = (unsigned short)v.value[m];
+                }
+                break;
+            case merc_Stats_Kind_ENDURANCE:
+                for (int m = 0; m < 6; m++) {
+                    client().world.pl.end[m] = (short)v.value[m];
+                }
+                break;
+            case merc_Stats_Kind_MANA:
+                for (int m = 0; m < 6; m++) {
+                    client().world.pl.mana[m] = (short)v.value[m];
+                }
+                break;
+            }
+        }
+    } else if (message.which_body == merc_Envelope_slots_tag) {
+        const merc_Slots &sl = message.body.slots;
+
+        for (unsigned k = 0; k < sl.slot_count; k++) {
+            const merc_Slot &v = sl.slot[k];
+            unsigned n = v.index;
+
+            if (sl.kind == merc_Slots_Kind_BACKPACK && n < (unsigned)MAXINV) {
+                client().world.pl.item[n] = (short)v.sprite;
+                client().world.pl.item_p[n] = (short)v.extra;
+            } else if (sl.kind == merc_Slots_Kind_WORN && n < (unsigned)MAXWORN) {
+                client().world.pl.worn[n] = (short)v.sprite;
+                client().world.pl.worn_p[n] = (short)v.extra;
+            } else if (sl.kind == merc_Slots_Kind_SPELL && n < (unsigned)MAXSPELL) {
+                client().world.pl.spell[n] = (short)v.sprite;
+                client().world.pl.active[n] = (short)v.extra;
+            } else {
+                xlog(0, "Invalid slot in a message");
+            }
+        }
+    } else if (message.which_body == merc_Envelope_hand_tag) {
+        client().world.pl.citem = (short)message.body.hand.sprite;
+        client().world.pl.citem_p = (short)message.body.hand.extra;
+    } else if (message.which_body == merc_Envelope_status_tag) {
+        const merc_Status &st = message.body.status;
+
+        if (st.has_a_hp) {
+            client().world.pl.a_hp = (unsigned short)st.a_hp;
+        }
+        if (st.has_a_end) {
+            client().world.pl.a_end = (unsigned short)st.a_end;
+        }
+        if (st.has_a_mana) {
+            client().world.pl.a_mana = (unsigned short)st.a_mana;
+        }
+        if (st.has_dir) {
+            client().world.pl.dir = (unsigned char)st.dir;
+        }
+        if (st.has_load) {
+            client().world.load = st.load;
+        }
+        if (st.has_points) {
+            client().world.pl.points = st.points.points;
+            client().world.pl.points_tot = st.points.total;
+            client().world.pl.kindred = st.points.kindred;
+        }
+        if (st.has_wealth) {
+            client().world.pl.gold = st.wealth.gold;
+            client().world.pl.armor = st.wealth.armor;
+            client().world.pl.weapon = st.wealth.weapon;
+        }
+        if (st.has_target) {
+            client().world.pl.attack_cn = (unsigned short)st.target.attack_cn;
+            client().world.pl.goto_x = (unsigned short)st.target.goto_x;
+            client().world.pl.goto_y = (unsigned short)st.target.goto_y;
+            client().world.pl.misc_action = (unsigned short)st.target.misc_action;
+            client().world.pl.misc_target1 = (unsigned short)st.target.misc_target1;
+            client().world.pl.misc_target2 = (unsigned short)st.target.misc_target2;
+        }
+    } else if (message.which_body == merc_Envelope_play_sound_tag) {
+        char name[80];
+        const merc_PlaySound &ps = message.body.play_sound;
+
+        snprintf(name, sizeof(name), "sfx/%d.wav", (int)ps.sample);
+        app().sound->play(name, ps.volume, -ps.pan);
     } else if (message.which_body == merc_Envelope_look_at_tag) {
         const merc_LookAt &l = message.body.look_at;
         look &t = client().net.tmplook;

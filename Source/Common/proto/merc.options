@@ -8,3 +8,7 @@ merc.Log.text max_size:121
 merc.LookAt.worn max_count:14
 merc.LookAt.name max_size:16
 merc.LookSlots.slot max_count:12
+merc.CharName.name max_size:41
+merc.StatValue.value max_count:6
+merc.Stats.stat max_count:10
+merc.Slots.slot max_count:16

@@ -142,6 +142,56 @@ message LookSlot { uint32 sprite = 1; uint32 price = 2; }
 // the gold); the window opens when the last of them has arrived.
 message LookSlots { uint32 first = 1; repeated LookSlot slot = 2; }
 
+// Server to client: the player's own character, as it changes.
+// The name (with the race it was made as) and the way it moves.
+message CharName { string name = 1; uint32 race = 2; }
+message CharMode { uint32 mode = 1; }
+
+// Attributes and skills hold six values each (bare, race, now, ...), hp,
+// endurance and mana six too; `index` is the attribute or skill number.
+message StatValue { uint32 index = 1; repeated uint32 value = 2; }
+message Stats {
+    enum Kind { ATTRIBUTE = 0; SKILL = 1; HP = 2; ENDURANCE = 3; MANA = 4; }
+    Kind kind = 1;
+    repeated StatValue stat = 2;
+}
+
+// Slots that changed: the backpack, the worn places (`extra` is the place
+// the item fits) or the active spells (`extra` is how much is left, 0..16).
+message Slot { uint32 index = 1; sint32 sprite = 2; sint32 extra = 3; }
+message Slots {
+    enum Kind { BACKPACK = 0; WORN = 1; SPELL = 2; }
+    Kind kind = 1;
+    repeated Slot slot = 2;
+}
+
+// The item on the mouse cursor (money has its own sprites).
+message Hand { sint32 sprite = 1; sint32 extra = 2; }
+
+message Points { uint32 points = 1; uint32 total = 2; uint32 kindred = 3; }
+message Wealth { uint32 gold = 1; uint32 armor = 2; uint32 weapon = 3; }
+message Target {
+    uint32 attack_cn = 1;
+    uint32 goto_x = 2;
+    uint32 goto_y = 3;
+    uint32 misc_action = 4;
+    uint32 misc_target1 = 5;
+    uint32 misc_target2 = 6;
+}
+// What else changed in a tick, each part only when it did.
+message Status {
+    optional uint32 a_hp = 1;
+    optional uint32 a_end = 2;
+    optional uint32 a_mana = 3;
+    optional uint32 dir = 4;
+    optional uint32 load = 5; // the server's load, for gods
+    optional Points points = 6;
+    optional Wealth wealth = 7;
+    optional Target target = 8;
+}
+
+message PlaySound { sint32 sample = 1; sint32 volume = 2; sint32 pan = 3; }
+
 // Every message on the wire is one Envelope.
 message Envelope {
     oneof body {
@@ -173,5 +223,12 @@ message Envelope {
         Log log = 26;
         LookAt look_at = 27;
         LookSlots look_slots = 28;
+        CharName char_name = 29;
+        CharMode char_mode = 30;
+        Stats stats = 31;
+        Slots slots = 32;
+        Hand hand = 33;
+        Status status = 34;
+        PlaySound play_sound = 35;
     }
 }

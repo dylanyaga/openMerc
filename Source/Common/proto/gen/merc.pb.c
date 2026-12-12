@@ -93,7 +93,47 @@ PB_BIND(merc_LookSlot, merc_LookSlot, AUTO)
 PB_BIND(merc_LookSlots, merc_LookSlots, AUTO)
 
 
-PB_BIND(merc_Envelope, merc_Envelope, AUTO)
+PB_BIND(merc_CharName, merc_CharName, AUTO)
+
+
+PB_BIND(merc_CharMode, merc_CharMode, AUTO)
+
+
+PB_BIND(merc_StatValue, merc_StatValue, AUTO)
+
+
+PB_BIND(merc_Stats, merc_Stats, 2)
+
+
+PB_BIND(merc_Slot, merc_Slot, AUTO)
+
+
+PB_BIND(merc_Slots, merc_Slots, AUTO)
+
+
+PB_BIND(merc_Hand, merc_Hand, AUTO)
+
+
+PB_BIND(merc_Points, merc_Points, AUTO)
+
+
+PB_BIND(merc_Wealth, merc_Wealth, AUTO)
+
+
+PB_BIND(merc_Target, merc_Target, AUTO)
+
+
+PB_BIND(merc_Status, merc_Status, AUTO)
+
+
+PB_BIND(merc_PlaySound, merc_PlaySound, AUTO)
+
+
+PB_BIND(merc_Envelope, merc_Envelope, 2)
+
+
+
+
 
 
 

@@ -25,6 +25,7 @@
 #include "game/characters/character_rules.h"
 #include "net/connection.h"
 #include "app/game_log.h"
+#include "Common/envelope.h"
 
 void Character::play_sound(int sound, int vol, int pan) const
 {
@@ -35,6 +36,15 @@ void Character::play_sound(int sound, int vol, int pan) const
     nr = cn->player;
 
     if (!nr) {
+        return;
+    }
+
+    if (game().net.connection(nr).proto) {
+        merc_Envelope e = merc_Envelope_init_zero;
+
+        e.which_body = merc_Envelope_play_sound_tag;
+        e.body.play_sound = {sound, vol, pan};
+        xsend_message(nr, e);
         return;
     }
 

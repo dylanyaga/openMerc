@@ -25,6 +25,20 @@ typedef enum _merc_LoginResult_Status {
     merc_LoginResult_Status_STATUS_REFUSED = 4 /* exit_reason and text say why */
 } merc_LoginResult_Status;
 
+typedef enum _merc_Stats_Kind {
+    merc_Stats_Kind_ATTRIBUTE = 0,
+    merc_Stats_Kind_SKILL = 1,
+    merc_Stats_Kind_HP = 2,
+    merc_Stats_Kind_ENDURANCE = 3,
+    merc_Stats_Kind_MANA = 4
+} merc_Stats_Kind;
+
+typedef enum _merc_Slots_Kind {
+    merc_Slots_Kind_BACKPACK = 0,
+    merc_Slots_Kind_WORN = 1,
+    merc_Slots_Kind_SPELL = 2
+} merc_Slots_Kind;
+
 /* Struct definitions */
 /* Client -> server, the first message: who is logging in and what it speaks. */
 typedef struct _merc_Hello {
@@ -223,6 +237,98 @@ typedef struct _merc_LookSlots {
     merc_LookSlot slot[12];
 } merc_LookSlots;
 
+/* Server to client: the player's own character, as it changes.
+ The name (with the race it was made as) and the way it moves. */
+typedef struct _merc_CharName {
+    char name[41];
+    uint32_t race;
+} merc_CharName;
+
+typedef struct _merc_CharMode {
+    uint32_t mode;
+} merc_CharMode;
+
+/* Attributes and skills hold six values each (bare, race, now, ...), hp,
+ endurance and mana six too; `index` is the attribute or skill number. */
+typedef struct _merc_StatValue {
+    uint32_t index;
+    pb_size_t value_count;
+    uint32_t value[6];
+} merc_StatValue;
+
+typedef struct _merc_Stats {
+    merc_Stats_Kind kind;
+    pb_size_t stat_count;
+    merc_StatValue stat[10];
+} merc_Stats;
+
+/* Slots that changed: the backpack, the worn places (`extra` is the place
+ the item fits) or the active spells (`extra` is how much is left, 0..16). */
+typedef struct _merc_Slot {
+    uint32_t index;
+    int32_t sprite;
+    int32_t extra;
+} merc_Slot;
+
+typedef struct _merc_Slots {
+    merc_Slots_Kind kind;
+    pb_size_t slot_count;
+    merc_Slot slot[16];
+} merc_Slots;
+
+/* The item on the mouse cursor (money has its own sprites). */
+typedef struct _merc_Hand {
+    int32_t sprite;
+    int32_t extra;
+} merc_Hand;
+
+typedef struct _merc_Points {
+    uint32_t points;
+    uint32_t total;
+    uint32_t kindred;
+} merc_Points;
+
+typedef struct _merc_Wealth {
+    uint32_t gold;
+    uint32_t armor;
+    uint32_t weapon;
+} merc_Wealth;
+
+typedef struct _merc_Target {
+    uint32_t attack_cn;
+    uint32_t goto_x;
+    uint32_t goto_y;
+    uint32_t misc_action;
+    uint32_t misc_target1;
+    uint32_t misc_target2;
+} merc_Target;
+
+/* What else changed in a tick, each part only when it did. */
+typedef struct _merc_Status {
+    bool has_a_hp;
+    uint32_t a_hp;
+    bool has_a_end;
+    uint32_t a_end;
+    bool has_a_mana;
+    uint32_t a_mana;
+    bool has_dir;
+    uint32_t dir;
+    bool has_load;
+    uint32_t load; /* the server's load, for gods */
+    bool has_points;
+    merc_Points points;
+    bool has_wealth;
+    merc_Wealth wealth;
+    bool has_target;
+    merc_Target target;
+} merc_Status;
+
+typedef struct _merc_PlaySound {
+    int32_t sample;
+    int32_t volume;
+    int32_t pan;
+} merc_PlaySound;
+
 /* Every message on the wire is one Envelope. */
 typedef struct _merc_Envelope {
     pb_size_t which_body;
@@ -255,6 +361,13 @@ typedef struct _merc_Envelope {
         merc_Log log;
         merc_LookAt look_at;
         merc_LookSlots look_slots;
+        merc_CharName char_name;
+        merc_CharMode char_mode;
+        merc_Stats stats;
+        merc_Slots slots;
+        merc_Hand hand;
+        merc_Status status;
+        merc_PlaySound play_sound;
     } body;
 } merc_Envelope;
 
@@ -271,6 +384,14 @@ extern "C" {
 #define _merc_LoginResult_Status_MIN merc_LoginResult_Status_STATUS_UNKNOWN
 #define _merc_LoginResult_Status_MAX merc_LoginResult_Status_STATUS_REFUSED
 #define _merc_LoginResult_Status_ARRAYSIZE ((merc_LoginResult_Status)(merc_LoginResult_Status_STATUS_REFUSED+1))
+
+#define _merc_Stats_Kind_MIN merc_Stats_Kind_ATTRIBUTE
+#define _merc_Stats_Kind_MAX merc_Stats_Kind_MANA
+#define _merc_Stats_Kind_ARRAYSIZE ((merc_Stats_Kind)(merc_Stats_Kind_MANA+1))
+
+#define _merc_Slots_Kind_MIN merc_Slots_Kind_BACKPACK
+#define _merc_Slots_Kind_MAX merc_Slots_Kind_SPELL
+#define _merc_Slots_Kind_ARRAYSIZE ((merc_Slots_Kind)(merc_Slots_Kind_SPELL+1))
 
 
 
@@ -295,6 +416,20 @@ extern "C" {
 
 
 
+
+
+
+
+
+
+
+
+
+
+#define merc_Stats_kind_ENUMTYPE merc_Stats_Kind
+
+
+#define merc_Slots_kind_ENUMTYPE merc_Slots_Kind
 
 
 
@@ -334,6 +469,18 @@ extern "C" {
 #define merc_LookAt_init_default                 {0, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "", 0, 0, 0}
 #define merc_LookSlot_init_default               {0, 0}
 #define merc_LookSlots_init_default              {0, 0, {merc_LookSlot_init_default, merc_LookSlot_init_default, merc_LookSlot_init_default, merc_LookSlot_init_default, merc_LookSlot_init_default, merc_LookSlot_init_default, merc_LookSlot_init_default, merc_LookSlot_init_default, merc_LookSlot_init_default, merc_LookSlot_init_default, merc_LookSlot_init_default, merc_LookSlot_init_default}}
+#define merc_CharName_init_default               {"", 0}
+#define merc_CharMode_init_default               {0}
+#define merc_StatValue_init_default              {0, 0, {0, 0, 0, 0, 0, 0}}
+#define merc_Stats_init_default                  {_merc_Stats_Kind_MIN, 0, {merc_StatValue_init_default, merc_StatValue_init_default, merc_StatValue_init_default, merc_StatValue_init_default, merc_StatValue_init_default, merc_StatValue_init_default, merc_StatValue_init_default, merc_StatValue_init_default, merc_StatValue_init_default, merc_StatValue_init_default}}
+#define merc_Slot_init_default                   {0, 0, 0}
+#define merc_Slots_init_default                  {_merc_Slots_Kind_MIN, 0, {merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default}}
+#define merc_Hand_init_default                   {0, 0}
+#define merc_Points_init_default                 {0, 0, 0}
+#define merc_Wealth_init_default                 {0, 0, 0}
+#define merc_Target_init_default                 {0, 0, 0, 0, 0, 0}
+#define merc_Status_init_default                 {false, 0, false, 0, false, 0, false, 0, false, 0, false, merc_Points_init_default, false, merc_Wealth_init_default, false, merc_Target_init_default}
+#define merc_PlaySound_init_default              {0, 0, 0}
 #define merc_Envelope_init_default               {0, {merc_Hello_init_default}}
 #define merc_Hello_init_zero                     {0, 0, 0, 0, 0, 0, 0, "", 0}
 #define merc_Challenge_init_zero                 {0, ""}
@@ -364,6 +511,18 @@ extern "C" {
 #define merc_LookAt_init_zero                    {0, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "", 0, 0, 0}
 #define merc_LookSlot_init_zero                  {0, 0}
 #define merc_LookSlots_init_zero                 {0, 0, {merc_LookSlot_init_zero, merc_LookSlot_init_zero, merc_LookSlot_init_zero, merc_LookSlot_init_zero, merc_LookSlot_init_zero, merc_LookSlot_init_zero, merc_LookSlot_init_zero, merc_LookSlot_init_zero, merc_LookSlot_init_zero, merc_LookSlot_init_zero, merc_LookSlot_init_zero, merc_LookSlot_init_zero}}
+#define merc_CharName_init_zero                  {"", 0}
+#define merc_CharMode_init_zero                  {0}
+#define merc_StatValue_init_zero                 {0, 0, {0, 0, 0, 0, 0, 0}}
+#define merc_Stats_init_zero                     {_merc_Stats_Kind_MIN, 0, {merc_StatValue_init_zero, merc_StatValue_init_zero, merc_StatValue_init_zero, merc_StatValue_init_zero, merc_StatValue_init_zero, merc_StatValue_init_zero, merc_StatValue_init_zero, merc_StatValue_init_zero, merc_StatValue_init_zero, merc_StatValue_init_zero}}
+#define merc_Slot_init_zero                      {0, 0, 0}
+#define merc_Slots_init_zero                     {_merc_Slots_Kind_MIN, 0, {merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero}}
+#define merc_Hand_init_zero                      {0, 0}
+#define merc_Points_init_zero                    {0, 0, 0}
+#define merc_Wealth_init_zero                    {0, 0, 0}
+#define merc_Target_init_zero                    {0, 0, 0, 0, 0, 0}
+#define merc_Status_init_zero                    {false, 0, false, 0, false, 0, false, 0, false, 0, false, merc_Points_init_zero, false, merc_Wealth_init_zero, false, merc_Target_init_zero}
+#define merc_PlaySound_init_zero                 {0, 0, 0}
 #define merc_Envelope_init_zero                  {0, {merc_Hello_init_zero}}
 
 /* Field tags (for use in manual encoding/decoding) */
@@ -446,6 +605,43 @@ extern "C" {
 #define merc_LookSlot_price_tag                  2
 #define merc_LookSlots_first_tag                 1
 #define merc_LookSlots_slot_tag                  2
+#define merc_CharName_name_tag                   1
+#define merc_CharName_race_tag                   2
+#define merc_CharMode_mode_tag                   1
+#define merc_StatValue_index_tag                 1
+#define merc_StatValue_value_tag                 2
+#define merc_Stats_kind_tag                      1
+#define merc_Stats_stat_tag                      2
+#define merc_Slot_index_tag                      1
+#define merc_Slot_sprite_tag                     2
+#define merc_Slot_extra_tag                      3
+#define merc_Slots_kind_tag                      1
+#define merc_Slots_slot_tag                      2
+#define merc_Hand_sprite_tag                     1
+#define merc_Hand_extra_tag                      2
+#define merc_Points_points_tag                   1
+#define merc_Points_total_tag                    2
+#define merc_Points_kindred_tag                  3
+#define merc_Wealth_gold_tag                     1
+#define merc_Wealth_armor_tag                    2
+#define merc_Wealth_weapon_tag                   3
+#define merc_Target_attack_cn_tag                1
+#define merc_Target_goto_x_tag                   2
+#define merc_Target_goto_y_tag                   3
+#define merc_Target_misc_action_tag              4
+#define merc_Target_misc_target1_tag             5
+#define merc_Target_misc_target2_tag             6
+#define merc_Status_a_hp_tag                     1
+#define merc_Status_a_end_tag                    2
+#define merc_Status_a_mana_tag                   3
+#define merc_Status_dir_tag                      4
+#define merc_Status_load_tag                     5
+#define merc_Status_points_tag                   6
+#define merc_Status_wealth_tag                   7
+#define merc_Status_target_tag                   8
+#define merc_PlaySound_sample_tag                1
+#define merc_PlaySound_volume_tag                2
+#define merc_PlaySound_pan_tag                   3
 #define merc_Envelope_hello_tag                  1
 #define merc_Envelope_challenge_tag              2
 #define merc_Envelope_challenge_answer_tag       3
@@ -474,6 +670,13 @@ extern "C" {
 #define merc_Envelope_log_tag                    26
 #define merc_Envelope_look_at_tag                27
 #define merc_Envelope_look_slots_tag             28
+#define merc_Envelope_char_name_tag              29
+#define merc_Envelope_char_mode_tag              30
+#define merc_Envelope_stats_tag                  31
+#define merc_Envelope_slots_tag                  32
+#define merc_Envelope_hand_tag                   33
+#define merc_Envelope_status_tag                 34
+#define merc_Envelope_play_sound_tag             35
 
 /* Struct field encoding specification for nanopb */
 #define merc_Hello_FIELDLIST(X, a) \
@@ -674,6 +877,96 @@ X(a, STATIC,   REPEATED, MESSAGE,  slot,              2)
 #define merc_LookSlots_DEFAULT NULL
 #define merc_LookSlots_slot_MSGTYPE merc_LookSlot
 
+#define merc_CharName_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, STRING,   name,              1) \
+X(a, STATIC,   SINGULAR, UINT32,   race,              2)
+#define merc_CharName_CALLBACK NULL
+#define merc_CharName_DEFAULT NULL
+
+#define merc_CharMode_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, UINT32,   mode,              1)
+#define merc_CharMode_CALLBACK NULL
+#define merc_CharMode_DEFAULT NULL
+
+#define merc_StatValue_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, UINT32,   index,             1) \
+X(a, STATIC,   REPEATED, UINT32,   value,             2)
+#define merc_StatValue_CALLBACK NULL
+#define merc_StatValue_DEFAULT NULL
+
+#define merc_Stats_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, UENUM,    kind,              1) \
+X(a, STATIC,   REPEATED, MESSAGE,  stat,              2)
+#define merc_Stats_CALLBACK NULL
+#define merc_Stats_DEFAULT NULL
+#define merc_Stats_stat_MSGTYPE merc_StatValue
+
+#define merc_Slot_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, UINT32,   index,             1) \
+X(a, STATIC,   SINGULAR, SINT32,   sprite,            2) \
+X(a, STATIC,   SINGULAR, SINT32,   extra,             3)
+#define merc_Slot_CALLBACK NULL
+#define merc_Slot_DEFAULT NULL
+
+#define merc_Slots_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, UENUM,    kind,              1) \
+X(a, STATIC,   REPEATED, MESSAGE,  slot,              2)
+#define merc_Slots_CALLBACK NULL
+#define merc_Slots_DEFAULT NULL
+#define merc_Slots_slot_MSGTYPE merc_Slot
+
+#define merc_Hand_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, SINT32,   sprite,            1) \
+X(a, STATIC,   SINGULAR, SINT32,   extra,             2)
+#define merc_Hand_CALLBACK NULL
+#define merc_Hand_DEFAULT NULL
+
+#define merc_Points_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, UINT32,   points,            1) \
+X(a, STATIC,   SINGULAR, UINT32,   total,             2) \
+X(a, STATIC,   SINGULAR, UINT32,   kindred,           3)
+#define merc_Points_CALLBACK NULL
+#define merc_Points_DEFAULT NULL
+
+#define merc_Wealth_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, UINT32,   gold,              1) \
+X(a, STATIC,   SINGULAR, UINT32,   armor,             2) \
+X(a, STATIC,   SINGULAR, UINT32,   weapon,            3)
+#define merc_Wealth_CALLBACK NULL
+#define merc_Wealth_DEFAULT NULL
+
+#define merc_Target_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, UINT32,   attack_cn,         1) \
+X(a, STATIC,   SINGULAR, UINT32,   goto_x,            2) \
+X(a, STATIC,   SINGULAR, UINT32,   goto_y,            3) \
+X(a, STATIC,   SINGULAR, UINT32,   misc_action,       4) \
+X(a, STATIC,   SINGULAR, UINT32,   misc_target1,      5) \
+X(a, STATIC,   SINGULAR, UINT32,   misc_target2,      6)
+#define merc_Target_CALLBACK NULL
+#define merc_Target_DEFAULT NULL
+
+#define merc_Status_FIELDLIST(X, a) \
+X(a, STATIC,   OPTIONAL, UINT32,   a_hp,              1) \
+X(a, STATIC,   OPTIONAL, UINT32,   a_end,             2) \
+X(a, STATIC,   OPTIONAL, UINT32,   a_mana,            3) \
+X(a, STATIC,   OPTIONAL, UINT32,   dir,               4) \
+X(a, STATIC,   OPTIONAL, UINT32,   load,              5) \
+X(a, STATIC,   OPTIONAL, MESSAGE,  points,            6) \
+X(a, STATIC,   OPTIONAL, MESSAGE,  wealth,            7) \
+X(a, STATIC,   OPTIONAL, MESSAGE,  target,            8)
+#define merc_Status_CALLBACK NULL
+#define merc_Status_DEFAULT NULL
+#define merc_Status_points_MSGTYPE merc_Points
+#define merc_Status_wealth_MSGTYPE merc_Wealth
+#define merc_Status_target_MSGTYPE merc_Target
+
+#define merc_PlaySound_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, SINT32,   sample,            1) \
+X(a, STATIC,   SINGULAR, SINT32,   volume,            2) \
+X(a, STATIC,   SINGULAR, SINT32,   pan,               3)
+#define merc_PlaySound_CALLBACK NULL
+#define merc_PlaySound_DEFAULT NULL
+
 #define merc_Envelope_FIELDLIST(X, a) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (body,hello,body.hello),   1) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (body,challenge,body.challenge),   2) \
@@ -702,7 +995,14 @@ X(a, STATIC,   ONEOF,    MESSAGE,  (body,say,body.say),  24) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (body,user_data,body.user_data),  25) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (body,log,body.log),  26) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (body,look_at,body.look_at),  27) \
-X(a, STATIC,   ONEOF,    MESSAGE,  (body,look_slots,body.look_slots),  28)
+X(a, STATIC,   ONEOF,    MESSAGE,  (body,look_slots,body.look_slots),  28) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (body,char_name,body.char_name),  29) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (body,char_mode,body.char_mode),  30) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (body,stats,body.stats),  31) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (body,slots,body.slots),  32) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (body,hand,body.hand),  33) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (body,status,body.status),  34) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (body,play_sound,body.play_sound),  35)
 #define merc_Envelope_CALLBACK NULL
 #define merc_Envelope_DEFAULT NULL
 #define merc_Envelope_body_hello_MSGTYPE merc_Hello
@@ -733,6 +1033,13 @@ X(a, STATIC,   ONEOF,    MESSAGE,  (body,look_slots,body.look_slots),  28)
 #define merc_Envelope_body_log_MSGTYPE merc_Log
 #define merc_Envelope_body_look_at_MSGTYPE merc_LookAt
 #define merc_Envelope_body_look_slots_MSGTYPE merc_LookSlots
+#define merc_Envelope_body_char_name_MSGTYPE merc_CharName
+#define merc_Envelope_body_char_mode_MSGTYPE merc_CharMode
+#define merc_Envelope_body_stats_MSGTYPE merc_Stats
+#define merc_Envelope_body_slots_MSGTYPE merc_Slots
+#define merc_Envelope_body_hand_MSGTYPE merc_Hand
+#define merc_Envelope_body_status_MSGTYPE merc_Status
+#define merc_Envelope_body_play_sound_MSGTYPE merc_PlaySound
 
 extern const pb_msgdesc_t merc_Hello_msg;
 extern const pb_msgdesc_t merc_Challenge_msg;
@@ -763,6 +1070,18 @@ extern const pb_msgdesc_t merc_Log_msg;
 extern const pb_msgdesc_t merc_LookAt_msg;
 extern const pb_msgdesc_t merc_LookSlot_msg;
 extern const pb_msgdesc_t merc_LookSlots_msg;
+extern const pb_msgdesc_t merc_CharName_msg;
+extern const pb_msgdesc_t merc_CharMode_msg;
+extern const pb_msgdesc_t merc_StatValue_msg;
+extern const pb_msgdesc_t merc_Stats_msg;
+extern const pb_msgdesc_t merc_Slot_msg;
+extern const pb_msgdesc_t merc_Slots_msg;
+extern const pb_msgdesc_t merc_Hand_msg;
+extern const pb_msgdesc_t merc_Points_msg;
+extern const pb_msgdesc_t merc_Wealth_msg;
+extern const pb_msgdesc_t merc_Target_msg;
+extern const pb_msgdesc_t merc_Status_msg;
+extern const pb_msgdesc_t merc_PlaySound_msg;
 extern const pb_msgdesc_t merc_Envelope_msg;
 
 /* Defines for backwards compatibility with code written before nanopb-0.4.0 */
@@ -795,6 +1114,18 @@ extern const pb_msgdesc_t merc_Envelope_msg;
 #define merc_LookAt_fields &merc_LookAt_msg
 #define merc_LookSlot_fields &merc_LookSlot_msg
 #define merc_LookSlots_fields &merc_LookSlots_msg
+#define merc_CharName_fields &merc_CharName_msg
+#define merc_CharMode_fields &merc_CharMode_msg
+#define merc_StatValue_fields &merc_StatValue_msg
+#define merc_Stats_fields &merc_Stats_msg
+#define merc_Slot_fields &merc_Slot_msg
+#define merc_Slots_fields &merc_Slots_msg
+#define merc_Hand_fields &merc_Hand_msg
+#define merc_Points_fields &merc_Points_msg
+#define merc_Wealth_fields &merc_Wealth_msg
+#define merc_Target_fields &merc_Target_msg
+#define merc_Status_fields &merc_Status_msg
+#define merc_PlaySound_fields &merc_PlaySound_msg
 #define merc_Envelope_fields &merc_Envelope_msg
 
 /* Maximum encoded size of messages (where known) */
@@ -803,10 +1134,13 @@ extern const pb_msgdesc_t merc_Envelope_msg;
 #define merc_AutoLook_size                       8
 #define merc_ChallengeAnswer_size                6
 #define merc_Challenge_size                      128
+#define merc_CharMode_size                       6
+#define merc_CharName_size                       48
 #define merc_Drop_size                           12
-#define merc_Envelope_size                       243
+#define merc_Envelope_size                       446
 #define merc_Exit_size                           0
 #define merc_Give_size                           6
+#define merc_Hand_size                           12
 #define merc_Hello_size                          66
 #define merc_InvLook_size                        6
 #define merc_Inv_size                            18
@@ -820,15 +1154,24 @@ extern const pb_msgdesc_t merc_Envelope_msg;
 #define merc_Mode_size                           6
 #define merc_Move_size                           12
 #define merc_Pickup_size                         12
+#define merc_PlaySound_size                      18
+#define merc_Points_size                         18
 #define merc_Reset_size                          0
 #define merc_Say_size                            122
 #define merc_Shop_size                           14
 #define merc_Skill_size                          12
+#define merc_Slot_size                           18
+#define merc_Slots_size                          322
+#define merc_StatValue_size                      42
 #define merc_Stat_size                           12
+#define merc_Stats_size                          442
+#define merc_Status_size                         108
+#define merc_Target_size                         36
 #define merc_TickReply_size                      6
 #define merc_Turn_size                           12
 #define merc_Use_size                            12
 #define merc_UserData_size                       239
+#define merc_Wealth_size                         18
 
 #ifdef __cplusplus
 } /* extern "C" */

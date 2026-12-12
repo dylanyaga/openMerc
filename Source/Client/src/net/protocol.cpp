@@ -326,21 +326,15 @@ void sv_newplayer(unsigned char *buf)
     client().settings.save();
 }
 
-void sv_setchar_name1(unsigned char *buf)
+/* SV_SETCHAR_NAME1..3: the name in 15, 15 and 10 bytes; the last also
+   tells the race and keeps the name and race in merc.dat */
+void sv_setchar_name(unsigned char *buf, int part)
 {
-    DEBUG("SV SETCHAR NAME1");
-    memcpy(client().world.pl.name, buf + 1, 15);
-}
-
-void sv_setchar_name2(unsigned char *buf)
-{
-    DEBUG("SV SETCHAR NAME2");
-    memcpy(client().world.pl.name + 15, buf + 1, 15);
-}
-
-void sv_setchar_name3(unsigned char *buf)
-{
-    DEBUG("SV SETCHAR NAME3");
+    DEBUG("SV SETCHAR NAME");
+    if (part < 2) {
+        memcpy(client().world.pl.name + part * 15, buf + 1, 15);
+        return;
+    }
     memcpy(client().world.pl.name + 30, buf + 1, 10);
     strcpy(client().settings.okey.name, client().world.pl.name);
     client().settings.okey.race = get_u32(buf + 11);
@@ -675,68 +669,28 @@ void sv_log(unsigned char *buf, int font)
     }
 }
 
-#pragma argsused
-void sv_scroll_right(unsigned char *buf)
+/* SV_SCROLL_*: the map moves one tile, one row or both: where its tiles
+   go to and come from, and how many move (the map less the edge) */
+struct Scroll {
+    int to, from, count;
+};
+constexpr Scroll scrolls[] = {
+        {0, 1, TILEX *TILEY - 1},                 // right
+        {1, 0, TILEX *TILEY - 1},                 // left
+        {0, TILEX, TILEX *TILEY - TILEX},         // down
+        {TILEX, 0, TILEX *TILEY - TILEX},         // up
+        {TILEX + 1, 0, TILEX *TILEY - TILEX - 1}, // leftup
+        {0, TILEX - 1, TILEX *TILEY - TILEX + 1}, // leftdown
+        {TILEX - 1, 0, TILEX *TILEY - TILEX + 1}, // rightup
+        {0, TILEX + 1, TILEX *TILEY - TILEX - 1}, // rightdown
+};
+
+void sv_scroll(int dir)
 {
-    DEBUG("SV SCROLL_RIGHT");
+    DEBUG("SV SCROLL");
 
-    memmove(client().world.map, client().world.map + 1, sizeof(struct cmap) * (TILEX * TILEY - 1));
-}
-
-#pragma argsused
-void sv_scroll_left(unsigned char *buf)
-{
-    DEBUG("SV SCROLL_LEFT");
-
-    memmove(client().world.map + 1, client().world.map, sizeof(struct cmap) * (TILEX * TILEY - 1));
-}
-
-#pragma argsused
-void sv_scroll_down(unsigned char *buf)
-{
-    DEBUG("SV SCROLL_DOWN");
-
-    memmove(client().world.map, client().world.map + TILEX, sizeof(struct cmap) * (TILEX * TILEY - TILEX));
-}
-
-#pragma argsused
-void sv_scroll_up(unsigned char *buf)
-{
-    DEBUG("SV SCROLL_UP");
-
-    memmove(client().world.map + TILEX, client().world.map, sizeof(struct cmap) * (TILEX * TILEY - TILEX));
-}
-
-#pragma argsused
-void sv_scroll_leftup(unsigned char *buf)
-{
-    DEBUG("SV SCROLL_LEFTUP");
-
-    memmove(client().world.map + TILEX + 1, client().world.map, sizeof(struct cmap) * (TILEX * TILEY - TILEX - 1));
-}
-
-#pragma argsused
-void sv_scroll_leftdown(unsigned char *buf)
-{
-    DEBUG("SV SCROLL_LEFTDOWN");
-
-    memmove(client().world.map, client().world.map + TILEX - 1, sizeof(struct cmap) * (TILEX * TILEY - TILEX + 1));
-}
-
-#pragma argsused
-void sv_scroll_rightup(unsigned char *buf)
-{
-    DEBUG("SV SCROLL_RIGHTUP");
-
-    memmove(client().world.map + TILEX - 1, client().world.map, sizeof(struct cmap) * (TILEX * TILEY - TILEX + 1));
-}
-
-#pragma argsused
-void sv_scroll_rightdown(unsigned char *buf)
-{
-    DEBUG("SV SCROLL_RIGHTDOWN");
-
-    memmove(client().world.map, client().world.map + TILEX + 1, sizeof(struct cmap) * (TILEX * TILEY - TILEX - 1));
+    const Scroll &s = scrolls[dir];
+    memmove(client().world.map + s.to, client().world.map + s.from, sizeof(struct cmap) * s.count);
 }
 
 void sv_look1(unsigned char *buf)
@@ -922,174 +876,155 @@ int sv_ignore(unsigned char *buf)
     return size;
 }
 
+namespace {
+
+/* One kind of server packet: how long it is and what it does. A fixed
+   length is what the parser steps over after apply; length 0 means apply
+   returns it (-1: broken, the tick stops). arg tells packets that share a
+   procedure apart (the name's part, the log's font, the scroll's direction,
+   the light packet's tile count). */
+struct PacketKind {
+    int length;
+    int (*apply)(unsigned char *buf, int arg);
+};
+
+template <void (*F)(unsigned char *)> int plain(unsigned char *buf, int)
+{
+    F(buf);
+    return 0;
+}
+
+constexpr PacketKind setchar_name{16, [](unsigned char *buf, int part) {
+                                      sv_setchar_name(buf, part);
+                                      return 0;
+                                  }};
+constexpr PacketKind setchar_mode{2, plain<sv_setchar_mode>};
+constexpr PacketKind setchar_attrib{8, plain<sv_setchar_attrib>};
+constexpr PacketKind setchar_skill{8, plain<sv_setchar_skill>};
+constexpr PacketKind setchar_hp{13, plain<sv_setchar_hp>};
+constexpr PacketKind setchar_endur{13, plain<sv_setchar_endur>};
+constexpr PacketKind setchar_mana{13, plain<sv_setchar_mana>};
+constexpr PacketKind setchar_ahp{3, plain<sv_setchar_ahp>};
+constexpr PacketKind setchar_aend{3, plain<sv_setchar_aend>};
+constexpr PacketKind setchar_amana{3, plain<sv_setchar_amana>};
+constexpr PacketKind setchar_dir{2, plain<sv_setchar_dir>};
+constexpr PacketKind setchar_pts{13, plain<sv_setchar_pts>};
+constexpr PacketKind setchar_gold{13, plain<sv_setchar_gold>};
+constexpr PacketKind setchar_item{9, plain<sv_setchar_item>};
+constexpr PacketKind setchar_worn{9, plain<sv_setchar_worn>};
+constexpr PacketKind setchar_spell{9, plain<sv_setchar_spell>};
+constexpr PacketKind setchar_obj{5, plain<sv_setchar_obj>};
+constexpr PacketKind setorigin{5, plain<sv_setorigin>};
+constexpr PacketKind tick{2, plain<sv_tick>};
+constexpr PacketKind look1{16, plain<sv_look1>};
+constexpr PacketKind look2{16, plain<sv_look2>};
+constexpr PacketKind look3{16, plain<sv_look3>};
+constexpr PacketKind look4{16, plain<sv_look4>};
+constexpr PacketKind look5{16, plain<sv_look5>};
+constexpr PacketKind look6{16, plain<sv_look6>};
+constexpr PacketKind settarget{13, plain<sv_settarget>};
+constexpr PacketKind playsound{13, plain<sv_playsound>};
+constexpr PacketKind exit_packet{16, plain<sv_exit>};
+constexpr PacketKind load{5, plain<sv_load>};
+constexpr PacketKind unique{9, plain<sv_unique>};
+constexpr PacketKind setmap3{0, [](unsigned char *buf, int cnt) { return sv_setmap3(buf, cnt); }};
+constexpr PacketKind log_line{16, [](unsigned char *buf, int font) {
+                                  sv_log(buf, font);
+                                  return 0;
+                              }};
+constexpr PacketKind scroll{1, [](unsigned char *, int dir) {
+                                sv_scroll(dir);
+                                return 0;
+                            }};
+constexpr PacketKind ignore{0, [](unsigned char *buf, int) { return sv_ignore(buf); }};
+
+struct PacketEntry {
+    uint8_t code;
+    const PacketKind &kind;
+    int arg;
+};
+
+/* every code the game loop applies (SV_SETMAP and its flag codes, 128 and
+   up, are sv_setmap's; the login's packets are so_login's) */
+constexpr PacketEntry packet_list[] = {
+        {SV_SETCHAR_NAME1, setchar_name, 0},
+        {SV_SETCHAR_NAME2, setchar_name, 1},
+        {SV_SETCHAR_NAME3, setchar_name, 2},
+        {SV_SETCHAR_MODE, setchar_mode, 0},
+        {SV_SETCHAR_ATTRIB, setchar_attrib, 0},
+        {SV_SETCHAR_SKILL, setchar_skill, 0},
+        {SV_SETCHAR_HP, setchar_hp, 0},
+        {SV_SETCHAR_ENDUR, setchar_endur, 0},
+        {SV_SETCHAR_MANA, setchar_mana, 0},
+        {SV_SETCHAR_AHP, setchar_ahp, 0},
+        {SV_SETCHAR_AEND, setchar_aend, 0},
+        {SV_SETCHAR_AMANA, setchar_amana, 0},
+        {SV_SETCHAR_DIR, setchar_dir, 0},
+        {SV_SETCHAR_PTS, setchar_pts, 0},
+        {SV_SETCHAR_GOLD, setchar_gold, 0},
+        {SV_SETCHAR_ITEM, setchar_item, 0},
+        {SV_SETCHAR_WORN, setchar_worn, 0},
+        {SV_SETCHAR_SPELL, setchar_spell, 0},
+        {SV_SETCHAR_OBJ, setchar_obj, 0},
+        {SV_SETMAP3, setmap3, 26},
+        {SV_SETMAP4, setmap3, 0},
+        {SV_SETMAP5, setmap3, 2},
+        {SV_SETMAP6, setmap3, 6},
+        {SV_SETORIGIN, setorigin, 0},
+        {SV_TICK, tick, 0},
+        {SV_LOG0, log_line, 0},
+        {SV_LOG1, log_line, 1},
+        {SV_LOG2, log_line, 2},
+        {SV_LOG3, log_line, 3},
+        {SV_SCROLL_RIGHT, scroll, 0},
+        {SV_SCROLL_LEFT, scroll, 1},
+        {SV_SCROLL_DOWN, scroll, 2},
+        {SV_SCROLL_UP, scroll, 3},
+        {SV_SCROLL_LEFTUP, scroll, 4},
+        {SV_SCROLL_LEFTDOWN, scroll, 5},
+        {SV_SCROLL_RIGHTUP, scroll, 6},
+        {SV_SCROLL_RIGHTDOWN, scroll, 7},
+        {SV_LOOK1, look1, 0},
+        {SV_LOOK2, look2, 0},
+        {SV_LOOK3, look3, 0},
+        {SV_LOOK4, look4, 0},
+        {SV_LOOK5, look5, 0},
+        {SV_LOOK6, look6, 0},
+        {SV_SETTARGET, settarget, 0},
+        {SV_PLAYSOUND, playsound, 0},
+        {SV_EXIT, exit_packet, 0},
+        {SV_LOAD, load, 0},
+        {SV_UNIQUE, unique, 0},
+        {SV_IGNORE, ignore, 0},
+};
+
+/* the entries by code; a code nobody listed is null */
+struct PacketTable {
+    const PacketEntry *by_code[256] = {};
+    constexpr PacketTable()
+    {
+        for (const PacketEntry &e : packet_list) {
+            by_code[e.code] = &e;
+        }
+    }
+};
+constexpr PacketTable packet_table;
+
+} // namespace
+
 int sv_cmd(unsigned char *buf)
 {
     if (buf[0] & SV_SETMAP) {
         return sv_setmap(buf, buf[0] & ~SV_SETMAP);
     }
 
-    switch (buf[0]) {
-    case SV_SETCHAR_NAME1:
-        sv_setchar_name1(buf);
-        break;
-    case SV_SETCHAR_NAME2:
-        sv_setchar_name2(buf);
-        break;
-    case SV_SETCHAR_NAME3:
-        sv_setchar_name3(buf);
-        break;
-    case SV_SETCHAR_MODE:
-        sv_setchar_mode(buf);
-        return 2;
-    case SV_SETCHAR_ATTRIB:
-        sv_setchar_attrib(buf);
-        return 8;
-    case SV_SETCHAR_SKILL:
-        sv_setchar_skill(buf);
-        return 8;
-    case SV_SETCHAR_HP:
-        sv_setchar_hp(buf);
-        return 13;
-    case SV_SETCHAR_ENDUR:
-        sv_setchar_endur(buf);
-        return 13;
-    case SV_SETCHAR_MANA:
-        sv_setchar_mana(buf);
-        return 13;
-    case SV_SETCHAR_AHP:
-        sv_setchar_ahp(buf);
-        return 3;
-    case SV_SETCHAR_AEND:
-        sv_setchar_aend(buf);
-        return 3;
-    case SV_SETCHAR_AMANA:
-        sv_setchar_amana(buf);
-        return 3;
-    case SV_SETCHAR_DIR:
-        sv_setchar_dir(buf);
-        return 2;
-
-    case SV_SETCHAR_PTS:
-        sv_setchar_pts(buf);
-        return 13;
-    case SV_SETCHAR_GOLD:
-        sv_setchar_gold(buf);
-        return 13;
-    case SV_SETCHAR_ITEM:
-        sv_setchar_item(buf);
-        return 9;
-    case SV_SETCHAR_WORN:
-        sv_setchar_worn(buf);
-        return 9;
-    case SV_SETCHAR_SPELL:
-        sv_setchar_spell(buf);
-        return 9;
-    case SV_SETCHAR_OBJ:
-        sv_setchar_obj(buf);
-        return 5;
-
-    case SV_SETMAP3:
-        return sv_setmap3(buf, 26);
-    case SV_SETMAP4:
-        return sv_setmap3(buf, 0);
-    case SV_SETMAP5:
-        return sv_setmap3(buf, 2);
-    case SV_SETMAP6:
-        return sv_setmap3(buf, 6);
-    case SV_SETORIGIN:
-        sv_setorigin(buf);
-        return 5;
-
-    case SV_TICK:
-        sv_tick(buf);
-        return 2;
-
-    case SV_LOG0:
-        sv_log(buf, 0);
-        break;
-    case SV_LOG1:
-        sv_log(buf, 1);
-        break;
-    case SV_LOG2:
-        sv_log(buf, 2);
-        break;
-    case SV_LOG3:
-        sv_log(buf, 3);
-        break;
-
-    case SV_SCROLL_RIGHT:
-        sv_scroll_right(buf);
-        return 1;
-    case SV_SCROLL_LEFT:
-        sv_scroll_left(buf);
-        return 1;
-    case SV_SCROLL_DOWN:
-        sv_scroll_down(buf);
-        return 1;
-    case SV_SCROLL_UP:
-        sv_scroll_up(buf);
-        return 1;
-
-    case SV_SCROLL_RIGHTDOWN:
-        sv_scroll_rightdown(buf);
-        return 1;
-    case SV_SCROLL_RIGHTUP:
-        sv_scroll_rightup(buf);
-        return 1;
-    case SV_SCROLL_LEFTDOWN:
-        sv_scroll_leftdown(buf);
-        return 1;
-    case SV_SCROLL_LEFTUP:
-        sv_scroll_leftup(buf);
-        return 1;
-
-    case SV_LOOK1:
-        sv_look1(buf);
-        break;
-    case SV_LOOK2:
-        sv_look2(buf);
-        break;
-    case SV_LOOK3:
-        sv_look3(buf);
-        break;
-    case SV_LOOK4:
-        sv_look4(buf);
-        break;
-    case SV_LOOK5:
-        sv_look5(buf);
-        break;
-    case SV_LOOK6:
-        sv_look6(buf);
-        break;
-
-    case SV_SETTARGET:
-        sv_settarget(buf);
-        return 13;
-
-    case SV_PLAYSOUND:
-        sv_playsound(buf);
-        return 13;
-
-    case SV_EXIT:
-        sv_exit(buf);
-        break;
-
-    case SV_LOAD:
-        sv_load(buf);
-        return 5;
-
-    case SV_UNIQUE:
-        sv_unique(buf);
-        return 9;
-    case SV_IGNORE:
-        return sv_ignore(buf);
-
-    default:
+    const PacketEntry *e = packet_table.by_code[buf[0]];
+    if (!e) {
         xlog(0, "Unknown SV: %d", buf[0]);
         return -1;
     }
-
-    return 16;
+    const int ret = e->kind.apply(buf, e->arg);
+    return e->kind.length ? e->kind.length : ret;
 }
 
 #pragma argused

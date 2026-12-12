@@ -1,3 +1,16 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+   openMerc, the 2026 modernization: Dylan Yaga.
+   If you use this version, please credit both: "based on the Mercenaries
+   of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+   Non-commercial use only, as the original licence asks.
+
+ **************************************************************************/
+
 /*
  * Player: a character with CF_PLAYER, as a handle derived from Character
  * (methods only: same size, no virtuals). c.as_player() gives an empty

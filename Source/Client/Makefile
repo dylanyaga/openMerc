@@ -1,3 +1,12 @@
+# This file is part of 'Mercenaries of Astonia v2'
+# Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+# All rights reserved.
+#
+# openMerc, the 2026 modernization: Dylan Yaga.
+# If you use this version, please credit both: "based on the Mercenaries
+# of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+# Non-commercial use only, as the original licence asks.
+
 # openMerc client build (replaces Borland C++ 5.5). Both platforms use the
 # SDL3 backend (platform_sdl.cpp, sound_sdl.cpp). The client is C++20; zlib and
 # libpng (third_party/) stay C.
@@ -316,11 +325,15 @@ HAVE_CLANG := $(shell command -v clang 2>/dev/null)
 # program (make windows-check: into build/obj/windows-check, never
 # build/windows; warnings are errors; the first run downloads SDL3 into deps/)
 HAVE_MINGW := $(shell command -v x86_64-w64-mingw32-g++ 2>/dev/null)
-test: $(TEST_DIR)/run-tests check-format check-ratchet check-screens $(if $(HAVE_CLANG),fuzz-check,fuzz-check-skipped) \
+test: $(TEST_DIR)/run-tests check-format check-headers check-ratchet check-screens $(if $(HAVE_CLANG),fuzz-check,fuzz-check-skipped) \
       $(if $(HAVE_MINGW),windows-check,windows-check-skipped)
 	$(TEST_DIR)/run-tests
 # the variables left outside an object may only fall (tests/ratchet.sh; the
 # Linux objects, whatever PLATFORM is)
+.PHONY: check-headers
+check-headers:
+	@python3 -I ../tools/headers.py --check && echo "check-headers: OK"
+
 .PHONY: check-ratchet
 check-ratchet:
 	@$(MAKE) -s PLATFORM=linux package

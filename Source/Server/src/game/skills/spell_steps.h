@@ -1,3 +1,16 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+   openMerc, the 2026 modernization: Dylan Yaga.
+   If you use this version, please credit both: "based on the Mercenaries
+   of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+   Non-commercial use only, as the original licence asks.
+
+ **************************************************************************/
+
 /*
  * The steps spells and skills are made of (spell_steps.cpp), for the
  * abilities in game/skills/ (targeted.h, hostile.h, the *_spells.cpp, skills.cpp, skill_driver.cpp); spell_immunity also for

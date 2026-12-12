@@ -1,3 +1,12 @@
+# This file is part of 'Mercenaries of Astonia v2'
+# Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+# All rights reserved.
+#
+# openMerc, the 2026 modernization: Dylan Yaga.
+# If you use this version, please credit both: "based on the Mercenaries
+# of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+# Non-commercial use only, as the original licence asks.
+
 # openMerc server build
 #
 #   make                 build everything locally (no sudo, nothing installed;
@@ -113,7 +122,7 @@ OLD_WEB_FILES = bugs.html changes.html contact.html creators.html download.html 
 	gfx/back4.gif gfx/barsmall.gif gfx/bullet.gif gfx/garg3.gif gfx/god.png gfx/logo.gif
 USERNAME := $(shell logname 2>/dev/null || id -un)
 
-.PHONY: format check-format all clean distclean asan san-bin test-san pattern-bin fuzz-bin fuzz check-deep run deps install install-data test test-serial test-asan check seed testworld \
+.PHONY: format check-format check-headers all clean distclean asan san-bin test-san pattern-bin fuzz-bin fuzz check-deep run deps install install-data test test-serial test-asan check seed testworld \
 	check-unit check-golden check-layout check-api check-site check-admin check-smoke check-smoke-asan check-ratchet \
 	golden-bin site coverage
 
@@ -206,7 +215,7 @@ check:
 	$(MAKE) $(TEST_BIN) $(SERVER_BIN) golden-bin asan
 	$(MAKE) $(TESTWORLD)
 	$(MAKE) --output-sync=target check-unit check-golden check-layout check-api check-site check-admin check-smoke \
-		check-smoke-asan check-format check-ratchet
+		check-smoke-asan check-format check-headers check-ratchet
 	@echo "check: all passed"
 
 # the code style (../.clang-format), with the pinned clang-format
@@ -214,6 +223,9 @@ CLANG_FORMAT = ../tools/clang-format
 FORMAT_FILES = $(shell find src tests ../Common -name '*.cpp' -o -name '*.h' -o -name '*.c' | sort)
 format:
 	$(CLANG_FORMAT) -i $(FORMAT_FILES)
+check-headers:
+	@python3 -I ../tools/headers.py --check && echo "check-headers: OK"
+
 check-format:
 	@$(CLANG_FORMAT) --dry-run --Werror $(FORMAT_FILES) && echo "check-format: OK" || \
 		{ echo "check-format: run make format"; exit 1; }

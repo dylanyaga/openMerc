@@ -1,4 +1,13 @@
 #!/bin/bash
+# This file is part of 'Mercenaries of Astonia v2'
+# Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+# All rights reserved.
+#
+# openMerc, the 2026 modernization: Dylan Yaga.
+# If you use this version, please credit both: "based on the Mercenaries
+# of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+# Non-commercial use only, as the original licence asks.
+
 # The public web site end to end: build it (site/build.py fails on broken
 # links), serve it from a real merc-server on a copy of the test world (.obj/testworld),
 # fetch every page, follow the old info.cgi addresses, and - if Chrome is

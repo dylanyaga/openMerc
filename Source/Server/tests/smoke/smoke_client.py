@@ -1,4 +1,13 @@
 #!/usr/bin/env python3
+# This file is part of 'Mercenaries of Astonia v2'
+# Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+# All rights reserved.
+#
+# openMerc, the 2026 modernization: Dylan Yaga.
+# If you use this version, please credit both: "based on the Mercenaries
+# of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+# Non-commercial use only, as the original licence asks.
+
 """Scripted game client for the smoke test.
 
 Speaks the original wire protocol (16-byte little-endian command packets,

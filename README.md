@@ -83,12 +83,13 @@ the ones players notice:
   no longer loses your login key when the disk is full.
 
 ### How it stays correct
-- **A golden run:** a scripted, deterministic ten-minute game session (`merc-server simulate`)
-  must reproduce the recorded world and every byte sent to the players. It ran after every
-  refactoring step.
+- **A golden run** (removed once backwards compatibility was dropped; the tag
+  `modernized-wirecompatible` still has it): a scripted, deterministic ten-minute game session
+  (`merc-server simulate`) reproduced the original's world and every byte sent to the players
+  after every refactoring step.
 - **Unit tests** cover both the server and the client: hundreds of server cases, many of them
   characterisation tests that record what the original code does before it is touched. The
-  client replays a recorded server session with scripted mouse and keys in three layouts and
+  client replays a recorded server session with scripted mouse and keys at two window sizes and
   compares every drawn frame, every sound and every command it sends.
 - **Memory safety:** a deeper check runs the tests under AddressSanitizer and UBSan and fuzzes the
   login and the packets of both programs. Mutation testing (a changed line must break a test)

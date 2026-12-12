@@ -5,3 +5,6 @@ merc.Say.text max_size:121
 merc.UserData.name max_size:79
 merc.UserData.description max_size:157
 merc.Log.text max_size:121
+merc.LookAt.worn max_count:14
+merc.LookAt.name max_size:16
+merc.LookSlots.slot max_count:12

@@ -23,6 +23,7 @@
 #include "core/entity.h"
 #include "app/game.h"
 #include "game/characters/depot.h"
+#include "game/characters/look_message.h"
 #include "app/game_log.h"
 
 int Depot::cost(Item it)
@@ -195,6 +196,44 @@ void Depot::show(Character cn) const
     }
 
     nr = cn->player;
+
+    if (look_is_framed(nr)) {
+        merc_LookAt l = merc_LookAt_init_zero;
+
+        l.worn_count = 14;
+        for (n = 0; n < 14; n++) {
+            l.worn[n] = 35;
+        }
+        l.sprite = co->sprite;
+        l.points = co->points_tot;
+        l.hp = co->hp[ST_TOTAL];
+        l.end = (unsigned short)co->end[ST_TOTAL];
+        l.a_hp = (unsigned short)from_milli(co->a_hp);
+        l.a_end = (unsigned short)from_milli(co->a_end);
+        l.cn = co.nr();
+        l.depot = true;
+        l.id = (unsigned short)co.identity();
+        l.mana = (unsigned short)co->mana[ST_TOTAL];
+        l.a_mana = (unsigned short)from_milli(co->a_mana);
+        l.extended = true;
+        if (Item(in = cn.hand().item().nr()).sane()) { // CS, 000205: a sane item (not money)
+            l.pl_price = TICKS * cost(Item(in));
+        }
+        memcpy(l.name, co->name, strnlen(co->name, 15));
+        send_look_message(nr, l);
+
+        unsigned short sprite[MAXDEPOT] = {};
+        unsigned price[MAXDEPOT] = {};
+
+        for (m = 0; m < MAXDEPOT; m++) {
+            if ((in = co->depot[m]) != 0) {
+                sprite[m] = Item(in)->sprite[0];
+                price[m] = TICKS * cost(Item(in));
+            }
+        }
+        send_look_slots(nr, sprite, price, MAXDEPOT);
+        return;
+    }
 
     buf[0] = SV_LOOK1;
     put_u16(buf + 1, 35);

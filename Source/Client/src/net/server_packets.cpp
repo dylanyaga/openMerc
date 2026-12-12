@@ -444,6 +444,9 @@ void sv_scroll(int dir)
     memmove(&client().world.map[s.to], &client().world.map[s.from], sizeof(struct cmap) * s.count);
 }
 
+static void look_shown(void);
+static void look_slots_done(int end);
+
 void sv_look1(unsigned char *buf)
 {
     DEBUG("SV LOOK1");
@@ -505,7 +508,12 @@ void sv_look5(unsigned char *buf)
         client().net.tmplook.name[n] = buf[n + 1];
     }
     client().net.tmplook.name[15] = 0;
+    look_shown();
+}
 
+/* the look is complete (SV_LOOK5 ends it): a plain one is shown, a shop's, body's or depot's waits for its slots */
+static void look_shown(void)
+{
     if (!client().net.tmplook.extended) {
         if (!client().net.tmplook.autoflag) {
             client().world.show_look = 1;
@@ -528,7 +536,13 @@ void sv_look6(unsigned char *buf)
         client().net.tmplook.item[n] = get_u16(buf + 2 + (n - s) * 6);
         client().net.tmplook.price[n] = get_u32(buf + 4 + (n - s) * 6);
     }
-    if (n == MAXSHOP) {
+    look_slots_done(n);
+}
+
+/* the slots up to `end` have arrived: the last of the window opens the shop */
+static void look_slots_done(int end)
+{
+    if (end == MAXSHOP) {
         client().world.show_shop = 1;
         client().world.shop = client().net.tmplook;
     }
@@ -595,6 +609,38 @@ static int sv_message(unsigned char *buf)
     if (message.which_body == merc_Envelope_login_result_tag &&
         message.body.login_result.status == merc_LoginResult_Status_STATUS_REFUSED) {
         exit_for((int)message.body.login_result.exit_reason);
+    } else if (message.which_body == merc_Envelope_look_at_tag) {
+        const merc_LookAt &l = message.body.look_at;
+        look &t = client().net.tmplook;
+
+        for (unsigned w = 0; w < l.worn_count && w < 14; w++) {
+            t.worn[w] = (unsigned short)l.worn[w];
+        }
+        t.autoflag = l.quiet;
+        t.sprite = (unsigned short)l.sprite;
+        t.points = l.points;
+        t.hp = l.hp;
+        t.end = (unsigned short)l.end;
+        t.a_hp = (unsigned short)l.a_hp;
+        t.a_end = (unsigned short)l.a_end;
+        t.nr = (unsigned short)(l.cn | (l.depot ? 0x8000 : 0));
+        t.id = (unsigned short)l.id;
+        t.mana = (unsigned short)l.mana;
+        t.a_mana = (unsigned short)l.a_mana;
+        t.extended = l.extended;
+        t.pl_price = l.pl_price;
+        memset(t.name, 0, 16);
+        memcpy(t.name, l.name, strnlen(l.name, 15));
+        look_shown();
+    } else if (message.which_body == merc_Envelope_look_slots_tag) {
+        const merc_LookSlots &l = message.body.look_slots;
+        unsigned n = l.first;
+
+        for (unsigned k = 0; k < l.slot_count && n < (unsigned)MAXSHOP; k++, n++) {
+            client().net.tmplook.item[n] = (unsigned short)l.slot[k].sprite;
+            client().net.tmplook.price[n] = l.slot[k].price;
+        }
+        look_slots_done((int)n);
     } else if (message.which_body == merc_Envelope_log_tag) {
         const merc_Log &log = message.body.log;
 

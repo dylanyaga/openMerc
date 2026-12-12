@@ -116,6 +116,32 @@ message TickReply { uint32 ticker = 1; } // the tick frame just received
 // colour; a long line comes in pieces, each but the last with `more`.
 message Log { uint32 font = 1; string text = 2; bool more = 3; }
 
+// Server to client: what a look at a character, a shop's owner, a body or the
+// depot shows. `worn` is the sprite of each worn place 0..13 (35 = unseen);
+// `extended` says the slots of a shop, loot or depot follow in LookSlots.
+message LookAt {
+    repeated uint32 worn = 1;
+    uint32 sprite = 2;
+    uint32 points = 3;
+    uint32 hp = 4;
+    uint32 end = 5;
+    uint32 mana = 6;
+    uint32 a_hp = 7;
+    uint32 a_end = 8;
+    uint32 a_mana = 9;
+    uint32 cn = 10;
+    bool depot = 11; // the character is the viewer's depot
+    uint32 id = 12;
+    string name = 13;
+    bool quiet = 14; // the client's own look at a name: nothing is shown
+    bool extended = 15;
+    uint32 pl_price = 16; // what the shop gives for what the viewer holds
+}
+message LookSlot { uint32 sprite = 1; uint32 price = 2; }
+// Slots `first`.. of the shop window (the backpack, the worn places, the hand,
+// the gold); the window opens when the last of them has arrived.
+message LookSlots { uint32 first = 1; repeated LookSlot slot = 2; }
+
 // Every message on the wire is one Envelope.
 message Envelope {
     oneof body {
@@ -145,5 +171,7 @@ message Envelope {
         Say say = 24;
         UserData user_data = 25;
         Log log = 26;
+        LookAt look_at = 27;
+        LookSlots look_slots = 28;
     }
 }

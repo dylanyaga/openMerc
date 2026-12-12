@@ -839,6 +839,63 @@ TEST_CASE("protocol: a framed Log message is a chat line, a long one comes in pi
     CHECK(recorded == "tlog 3 no newline\n");
 }
 
+TEST_CASE("protocol: framed look messages show the character's window and open the shop with the last slots")
+{
+    client().net = Connection{};
+    client().world.show_look = client().world.show_shop = 0;
+    auto feed = [&](const merc_Envelope &e) {
+        std::string m = framed(e);
+        Packet p(0);
+        memcpy(p.b, m.data(), m.size());
+        CHECK(sv_cmd(p.b) == (int)m.size());
+    };
+    merc_Envelope e = merc_Envelope_init_zero;
+    e.which_body = merc_Envelope_look_at_tag;
+    merc_LookAt &l = e.body.look_at;
+    l.worn_count = 14;
+    l.worn[2] = 1525;
+    l.worn[8] = 1500;
+    l.sprite = 5072;
+    l.points = 77;
+    l.hp = 50;
+    l.a_hp = 10;
+    l.cn = 1344;
+    l.id = 28339;
+    snprintf(l.name, sizeof(l.name), "Litan");
+    feed(e);
+    CHECK(client().world.show_look == 1);
+    CHECK(client().world.look.worn[2] == 1525);
+    CHECK(client().world.look.worn[8] == 1500);
+    CHECK(client().world.look.sprite == 5072);
+    CHECK(client().world.look.nr == 1344);
+    CHECK(std::string(client().world.look.name) == "Litan");
+
+    /* a shop: the owner's window waits for its slots */
+    client().world.show_look = 0;
+    l.extended = true;
+    l.pl_price = 99;
+    l.depot = true;
+    feed(e);
+    CHECK(client().world.show_look == 0);
+    CHECK(client().net.tmplook.nr == (1344 | 0x8000));
+    CHECK(client().net.tmplook.pl_price == 99);
+    for (int first = 0; first < MAXSHOP; first += 12) {
+        CHECK(client().world.show_shop == 0);
+        merc_Envelope s = merc_Envelope_init_zero;
+        s.which_body = merc_Envelope_look_slots_tag;
+        s.body.look_slots.first = first;
+        s.body.look_slots.slot_count = (pb_size_t)std::min(12, MAXSHOP - first);
+        for (unsigned k = 0; k < s.body.look_slots.slot_count; k++) {
+            s.body.look_slots.slot[k].sprite = 100 + first + k;
+            s.body.look_slots.slot[k].price = 1000 + first + k;
+        }
+        feed(s);
+    }
+    CHECK(client().world.show_shop == 1);
+    CHECK(client().world.shop.item[0] == 100);
+    CHECK(client().world.shop.price[61] == 1061);
+}
+
 TEST_CASE("protocol: SV_IGNORE counts what it skips and reports every 18th")
 {
     client().net = Connection{};

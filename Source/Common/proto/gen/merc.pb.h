@@ -187,6 +187,42 @@ typedef struct _merc_Log {
     bool more;
 } merc_Log;
 
+/* Server to client: what a look at a character, a shop's owner, a body or the
+ depot shows. `worn` is the sprite of each worn place 0..13 (35 = unseen);
+ `extended` says the slots of a shop, loot or depot follow in LookSlots. */
+typedef struct _merc_LookAt {
+    pb_size_t worn_count;
+    uint32_t worn[14];
+    uint32_t sprite;
+    uint32_t points;
+    uint32_t hp;
+    uint32_t end;
+    uint32_t mana;
+    uint32_t a_hp;
+    uint32_t a_end;
+    uint32_t a_mana;
+    uint32_t cn;
+    bool depot; /* the character is the viewer's depot */
+    uint32_t id;
+    char name[16];
+    bool quiet; /* the client's own look at a name: nothing is shown */
+    bool extended;
+    uint32_t pl_price; /* what the shop gives for what the viewer holds */
+} merc_LookAt;
+
+typedef struct _merc_LookSlot {
+    uint32_t sprite;
+    uint32_t price;
+} merc_LookSlot;
+
+/* Slots `first`.. of the shop window (the backpack, the worn places, the hand,
+ the gold); the window opens when the last of them has arrived. */
+typedef struct _merc_LookSlots {
+    uint32_t first;
+    pb_size_t slot_count;
+    merc_LookSlot slot[12];
+} merc_LookSlots;
+
 /* Every message on the wire is one Envelope. */
 typedef struct _merc_Envelope {
     pb_size_t which_body;
@@ -217,6 +253,8 @@ typedef struct _merc_Envelope {
         merc_Say say;
         merc_UserData user_data;
         merc_Log log;
+        merc_LookAt look_at;
+        merc_LookSlots look_slots;
     } body;
 } merc_Envelope;
 
@@ -238,6 +276,9 @@ extern "C" {
 
 
 #define merc_LoginResult_status_ENUMTYPE merc_LoginResult_Status
+
+
+
 
 
 
@@ -290,6 +331,9 @@ extern "C" {
 #define merc_Exit_init_default                   {0}
 #define merc_TickReply_init_default              {0}
 #define merc_Log_init_default                    {0, "", 0}
+#define merc_LookAt_init_default                 {0, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "", 0, 0, 0}
+#define merc_LookSlot_init_default               {0, 0}
+#define merc_LookSlots_init_default              {0, 0, {merc_LookSlot_init_default, merc_LookSlot_init_default, merc_LookSlot_init_default, merc_LookSlot_init_default, merc_LookSlot_init_default, merc_LookSlot_init_default, merc_LookSlot_init_default, merc_LookSlot_init_default, merc_LookSlot_init_default, merc_LookSlot_init_default, merc_LookSlot_init_default, merc_LookSlot_init_default}}
 #define merc_Envelope_init_default               {0, {merc_Hello_init_default}}
 #define merc_Hello_init_zero                     {0, 0, 0, 0, 0, 0, 0, "", 0}
 #define merc_Challenge_init_zero                 {0, ""}
@@ -317,6 +361,9 @@ extern "C" {
 #define merc_Exit_init_zero                      {0}
 #define merc_TickReply_init_zero                 {0}
 #define merc_Log_init_zero                       {0, "", 0}
+#define merc_LookAt_init_zero                    {0, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "", 0, 0, 0}
+#define merc_LookSlot_init_zero                  {0, 0}
+#define merc_LookSlots_init_zero                 {0, 0, {merc_LookSlot_init_zero, merc_LookSlot_init_zero, merc_LookSlot_init_zero, merc_LookSlot_init_zero, merc_LookSlot_init_zero, merc_LookSlot_init_zero, merc_LookSlot_init_zero, merc_LookSlot_init_zero, merc_LookSlot_init_zero, merc_LookSlot_init_zero, merc_LookSlot_init_zero, merc_LookSlot_init_zero}}
 #define merc_Envelope_init_zero                  {0, {merc_Hello_init_zero}}
 
 /* Field tags (for use in manual encoding/decoding) */
@@ -379,6 +426,26 @@ extern "C" {
 #define merc_Log_font_tag                        1
 #define merc_Log_text_tag                        2
 #define merc_Log_more_tag                        3
+#define merc_LookAt_worn_tag                     1
+#define merc_LookAt_sprite_tag                   2
+#define merc_LookAt_points_tag                   3
+#define merc_LookAt_hp_tag                       4
+#define merc_LookAt_end_tag                      5
+#define merc_LookAt_mana_tag                     6
+#define merc_LookAt_a_hp_tag                     7
+#define merc_LookAt_a_end_tag                    8
+#define merc_LookAt_a_mana_tag                   9
+#define merc_LookAt_cn_tag                       10
+#define merc_LookAt_depot_tag                    11
+#define merc_LookAt_id_tag                       12
+#define merc_LookAt_name_tag                     13
+#define merc_LookAt_quiet_tag                    14
+#define merc_LookAt_extended_tag                 15
+#define merc_LookAt_pl_price_tag                 16
+#define merc_LookSlot_sprite_tag                 1
+#define merc_LookSlot_price_tag                  2
+#define merc_LookSlots_first_tag                 1
+#define merc_LookSlots_slot_tag                  2
 #define merc_Envelope_hello_tag                  1
 #define merc_Envelope_challenge_tag              2
 #define merc_Envelope_challenge_answer_tag       3
@@ -405,6 +472,8 @@ extern "C" {
 #define merc_Envelope_say_tag                    24
 #define merc_Envelope_user_data_tag              25
 #define merc_Envelope_log_tag                    26
+#define merc_Envelope_look_at_tag                27
+#define merc_Envelope_look_slots_tag             28
 
 /* Struct field encoding specification for nanopb */
 #define merc_Hello_FIELDLIST(X, a) \
@@ -572,6 +641,39 @@ X(a, STATIC,   SINGULAR, BOOL,     more,              3)
 #define merc_Log_CALLBACK NULL
 #define merc_Log_DEFAULT NULL
 
+#define merc_LookAt_FIELDLIST(X, a) \
+X(a, STATIC,   REPEATED, UINT32,   worn,              1) \
+X(a, STATIC,   SINGULAR, UINT32,   sprite,            2) \
+X(a, STATIC,   SINGULAR, UINT32,   points,            3) \
+X(a, STATIC,   SINGULAR, UINT32,   hp,                4) \
+X(a, STATIC,   SINGULAR, UINT32,   end,               5) \
+X(a, STATIC,   SINGULAR, UINT32,   mana,              6) \
+X(a, STATIC,   SINGULAR, UINT32,   a_hp,              7) \
+X(a, STATIC,   SINGULAR, UINT32,   a_end,             8) \
+X(a, STATIC,   SINGULAR, UINT32,   a_mana,            9) \
+X(a, STATIC,   SINGULAR, UINT32,   cn,               10) \
+X(a, STATIC,   SINGULAR, BOOL,     depot,            11) \
+X(a, STATIC,   SINGULAR, UINT32,   id,               12) \
+X(a, STATIC,   SINGULAR, STRING,   name,             13) \
+X(a, STATIC,   SINGULAR, BOOL,     quiet,            14) \
+X(a, STATIC,   SINGULAR, BOOL,     extended,         15) \
+X(a, STATIC,   SINGULAR, UINT32,   pl_price,         16)
+#define merc_LookAt_CALLBACK NULL
+#define merc_LookAt_DEFAULT NULL
+
+#define merc_LookSlot_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, UINT32,   sprite,            1) \
+X(a, STATIC,   SINGULAR, UINT32,   price,             2)
+#define merc_LookSlot_CALLBACK NULL
+#define merc_LookSlot_DEFAULT NULL
+
+#define merc_LookSlots_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, UINT32,   first,             1) \
+X(a, STATIC,   REPEATED, MESSAGE,  slot,              2)
+#define merc_LookSlots_CALLBACK NULL
+#define merc_LookSlots_DEFAULT NULL
+#define merc_LookSlots_slot_MSGTYPE merc_LookSlot
+
 #define merc_Envelope_FIELDLIST(X, a) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (body,hello,body.hello),   1) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (body,challenge,body.challenge),   2) \
@@ -598,7 +700,9 @@ X(a, STATIC,   ONEOF,    MESSAGE,  (body,stat,body.stat),  22) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (body,skill,body.skill),  23) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (body,say,body.say),  24) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (body,user_data,body.user_data),  25) \
-X(a, STATIC,   ONEOF,    MESSAGE,  (body,log,body.log),  26)
+X(a, STATIC,   ONEOF,    MESSAGE,  (body,log,body.log),  26) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (body,look_at,body.look_at),  27) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (body,look_slots,body.look_slots),  28)
 #define merc_Envelope_CALLBACK NULL
 #define merc_Envelope_DEFAULT NULL
 #define merc_Envelope_body_hello_MSGTYPE merc_Hello
@@ -627,6 +731,8 @@ X(a, STATIC,   ONEOF,    MESSAGE,  (body,log,body.log),  26)
 #define merc_Envelope_body_say_MSGTYPE merc_Say
 #define merc_Envelope_body_user_data_MSGTYPE merc_UserData
 #define merc_Envelope_body_log_MSGTYPE merc_Log
+#define merc_Envelope_body_look_at_MSGTYPE merc_LookAt
+#define merc_Envelope_body_look_slots_MSGTYPE merc_LookSlots
 
 extern const pb_msgdesc_t merc_Hello_msg;
 extern const pb_msgdesc_t merc_Challenge_msg;
@@ -654,6 +760,9 @@ extern const pb_msgdesc_t merc_Reset_msg;
 extern const pb_msgdesc_t merc_Exit_msg;
 extern const pb_msgdesc_t merc_TickReply_msg;
 extern const pb_msgdesc_t merc_Log_msg;
+extern const pb_msgdesc_t merc_LookAt_msg;
+extern const pb_msgdesc_t merc_LookSlot_msg;
+extern const pb_msgdesc_t merc_LookSlots_msg;
 extern const pb_msgdesc_t merc_Envelope_msg;
 
 /* Defines for backwards compatibility with code written before nanopb-0.4.0 */
@@ -683,6 +792,9 @@ extern const pb_msgdesc_t merc_Envelope_msg;
 #define merc_Exit_fields &merc_Exit_msg
 #define merc_TickReply_fields &merc_TickReply_msg
 #define merc_Log_fields &merc_Log_msg
+#define merc_LookAt_fields &merc_LookAt_msg
+#define merc_LookSlot_fields &merc_LookSlot_msg
+#define merc_LookSlots_fields &merc_LookSlots_msg
 #define merc_Envelope_fields &merc_Envelope_msg
 
 /* Maximum encoded size of messages (where known) */
@@ -700,7 +812,10 @@ extern const pb_msgdesc_t merc_Envelope_msg;
 #define merc_Inv_size                            18
 #define merc_Log_size                            130
 #define merc_LoginResult_size                    136
+#define merc_LookAt_size                         174
 #define merc_LookItem_size                       12
+#define merc_LookSlot_size                       12
+#define merc_LookSlots_size                      174
 #define merc_Look_size                           8
 #define merc_Mode_size                           6
 #define merc_Move_size                           12

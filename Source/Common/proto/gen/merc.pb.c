@@ -84,6 +84,15 @@ PB_BIND(merc_TickReply, merc_TickReply, AUTO)
 PB_BIND(merc_Log, merc_Log, AUTO)
 
 
+PB_BIND(merc_LookAt, merc_LookAt, AUTO)
+
+
+PB_BIND(merc_LookSlot, merc_LookSlot, AUTO)
+
+
+PB_BIND(merc_LookSlots, merc_LookSlots, AUTO)
+
+
 PB_BIND(merc_Envelope, merc_Envelope, AUTO)
 
 

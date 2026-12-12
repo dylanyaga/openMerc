@@ -178,8 +178,7 @@ from `content/` after ten simulated minutes). `make test-asan` runs them under
 AddressSanitizer. The client has its own `make test` (Source/Client).
 
 `make check` runs everything to do before a commit, side by side: the unit tests (each case
-alone, then in shuffled groups), both golden runs (the game still behaves exactly like the
-original server), the on-disk layout check, the web API, site and admin app against recorded
+alone, then in shuffled groups), the on-disk layout check, the web API, site and admin app against recorded
 answers, a real login over the network (also under AddressSanitizer), the code style and the
 ratchet (no new raw record access). It needs gdb and python3. See
 [tests/README.md](tests/README.md).

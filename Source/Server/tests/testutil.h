@@ -42,8 +42,8 @@ template <typename T> T v(T x)
 /* the Source/Server directory (content/, data/badnames.txt, ...) */
 fs::path source_dir(void);
 
-/* the world the tests start from (make testworld: the fresh world after the
-   golden script, .obj/testworld/world.db) */
+/* the world the tests start from (make testworld: the fresh world after
+   tests/world/testworld.sim, .obj/testworld/world.db) */
 fs::path test_world_db(void);
 
 /* a fresh directory under $TMPDIR, removed with everything in it */

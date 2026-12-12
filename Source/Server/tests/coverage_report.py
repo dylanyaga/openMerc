@@ -10,7 +10,7 @@
 """Coverage snapshots and the report for tests/coverage.sh (gcov's JSON output).
 
   coverage_report.py snapshot OBJDIR OUT.json SRC...   what the .gcda files say now
-  coverage_report.py report GOLDEN.json ALL.json REPORT UNRUN
+  coverage_report.py report ALL.json REPORT UNRUN
 
 Only the lines and functions of each source file itself count (not the
 inline functions of the headers it includes).
@@ -49,26 +49,22 @@ def snapshot(objdir, out, srcs):
         json.dump(data, fh)
 
 
-def report(golden_file, all_file, report_file, unrun_file):
-    with open(golden_file) as fh:
-        golden = json.load(fh)
+def report(all_file, report_file, unrun_file):
     with open(all_file) as fh:
         everything = json.load(fh)
 
     def pct(a, b):
         return 100 * a // b if b else 0
 
-    rows = ["%-44s %16s %16s" % ("file", "golden", "golden+unit")]
-    tg = ta = tn = 0
+    rows = ["%-44s %16s" % ("file", "unit tests")]
+    ta = tn = 0
     for src in sorted(everything):
-        g, a = golden.get(src, {"run": 0}), everything[src]
+        a = everything[src]
         n = a["lines"]
-        rows.append("%-44s %6d/%-5d %3d%% %6d/%-5d %3d%%" % (src, g["run"], n, pct(g["run"], n), a["run"], n,
-                                                           pct(a["run"], n)))
-        tg += g["run"]
+        rows.append("%-44s %6d/%-5d %3d%%" % (src, a["run"], n, pct(a["run"], n)))
         ta += a["run"]
         tn += n
-    rows.append("%-44s %6d/%-5d %3d%% %6d/%-5d %3d%%" % ("total", tg, tn, pct(tg, tn), ta, tn, pct(ta, tn)))
+    rows.append("%-44s %6d/%-5d %3d%%" % ("total", ta, tn, pct(ta, tn)))
     with open(report_file, "w") as fh:
         fh.write("\n".join(rows) + "\n")
 
@@ -88,7 +84,7 @@ def report(golden_file, all_file, report_file, unrun_file):
 if __name__ == "__main__":
     if len(sys.argv) >= 4 and sys.argv[1] == "snapshot":
         snapshot(sys.argv[2], sys.argv[3], sys.argv[4:])
-    elif len(sys.argv) == 6 and sys.argv[1] == "report":
+    elif len(sys.argv) == 5 and sys.argv[1] == "report":
         report(*sys.argv[2:])
     else:
         sys.exit(__doc__)

@@ -1,7 +1,7 @@
-# Scripted players for tests/golden/golden.sh (format: see the top of sim.cpp).
-# Seed 1 is assumed: the re-login below uses the character number and keys
-# the server hands out to the first new character with that seed
-# in the fresh world (Dorun, 1). Re-record the reference if this script changes.
+# Scripted players that turn the fresh seed into the test world (make
+# testworld; format: see the top of sim.cpp). Seed 1 is assumed: the re-login
+# below uses the character number and keys the server hands out to the first
+# new character with that seed in the fresh world (Dorun, 1).
 
 # session 1: create a character, walk, talk, use a few commands, leave
 0    newlogin

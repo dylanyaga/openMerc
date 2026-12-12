@@ -13,7 +13,7 @@
 
 /*
  * Characterisation test for the tick's own upkeep of characters
- * (game/world/tick.cpp), which the golden scenarios never reach: a lagging
+ * (game/world/tick.cpp), which the test world script never reaches: a lagging
  * player turned to stone and back (with the companion), the character
  * sanity checks (invalid position, not on its tile, items, depot, worn
  * and spell slots that point at items not theirs, a stoned NPC without a

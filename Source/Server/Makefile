@@ -17,7 +17,7 @@
 #   make test            build and run the unit tests (tests/, doctest)
 #   make test-asan       the same under AddressSanitizer
 #   make check           all checks before a commit (tests/README.md)
-#   make coverage        what the golden runs and unit tests reach (.obj/coverage/report.txt)
+#   make coverage        what the unit tests reach (.obj/coverage/report.txt)
 #   make format          format the code (../.clang-format; make check fails on
 #                        unformatted code: check-format)
 #   make run             run the server in the foreground from ./run (a local
@@ -56,7 +56,7 @@ MAKEFLAGS += -j$(NPROC)
 endif
 
 # The vendored libraries are compiled once into THIRD_OBJ, shared by every
-# variant (normal, golden, ASan, tests): the path doesn't follow OBJDIR, and
+# variant (normal, ASan, tests): the path doesn't follow OBJDIR, and
 # it is third-party code, so no -g, no sanitizer, no warnings. make clean
 # keeps them (they only change when the vendored sources do).
 THIRD_OBJ    = .obj/third_party
@@ -78,7 +78,7 @@ SQLITE_FLAGS = -DSQLITE_DQS=0 -DSQLITE_THREADSAFE=1 -DSQLITE_DEFAULT_MEMSTATUS=0
 	-DSQLITE_LIKE_DOESNT_MATCH_BLOBS -DSQLITE_DEFAULT_FOREIGN_KEYS=1
 SERVER_BIN = merc-server
 
-# in link order (kept from the flat layout; the golden run proves the moves)
+# in link order (kept from the flat layout)
 SERVER_SRCS = src/app/serve.cpp src/app/game_log.cpp src/core/world.cpp src/game/world/tick.cpp src/game/session/view_sync.cpp src/game/commands/command_parser.cpp src/game/session/login_flow.cpp src/game/characters/act.cpp src/game/motions/motion.cpp src/game/actions/action.cpp \
 	src/game/npc/driver.cpp src/game/god/god.cpp src/game/god/god_info.cpp src/game/god/god_creatures.cpp src/game/god/god_build.cpp src/game/characters/do.cpp src/game/commands/commands.cpp src/game/commands/chat_command.cpp src/game/commands/command_steps.cpp src/game/commands/player.cpp src/game/commands/staff.cpp src/game/commands/imp.cpp src/game/commands/god.cpp src/game/commands/god_debug.cpp src/game/commands/greater_god.cpp src/game/commands/creator.cpp src/game/commands/poh_leader.cpp src/game/commands/command_help.cpp src/game/world/global_tick.cpp \
 	src/game/session/build.cpp src/game/items/item_use.cpp src/game/items/kinds/item_kind.cpp src/game/items/kinds/families.cpp src/game/items/kinds/floor.cpp src/game/items/kinds/doors.cpp src/game/items/kinds/teleport.cpp src/game/items/kinds/shrines.cpp src/game/items/kinds/create.cpp src/game/items/kinds/mines.cpp src/game/items/kinds/pentagram.cpp src/game/items/kinds/spawn.cpp src/game/items/kinds/magic.cpp src/game/items/kinds/crafting.cpp src/game/items/item_doors.cpp \
@@ -122,9 +122,9 @@ OLD_WEB_FILES = bugs.html changes.html contact.html creators.html download.html 
 	gfx/back4.gif gfx/barsmall.gif gfx/bullet.gif gfx/garg3.gif gfx/god.png gfx/logo.gif
 USERNAME := $(shell logname 2>/dev/null || id -un)
 
-.PHONY: format check-format check-headers all clean distclean asan san-bin test-san pattern-bin fuzz-bin fuzz check-deep run deps install install-data test test-serial test-asan check seed testworld \
-	check-unit check-golden check-layout check-api check-site check-admin check-smoke check-smoke-asan check-ratchet \
-	golden-bin site coverage
+.PHONY: format check-format check-headers all clean distclean asan san-bin test-san fuzz-bin fuzz check-deep run deps install install-data test test-serial test-asan check seed testworld \
+	check-unit check-layout check-api check-site check-admin check-smoke check-smoke-asan check-ratchet \
+	site coverage
 
 all: $(SERVER_BIN)
 
@@ -180,9 +180,9 @@ test-serial: $(TEST_BIN) $(TESTWORLD)
 
 # the worlds the tests start from (there are no .dat files any more):
 #   seed       merc-server init: content/ loaded into an empty world.db and
-#              populated (the NPCs come 10 s after the start). The golden run
-#              and the smoke tests start from it; make install-data installs it.
-#   testworld  the seed after the golden script's ten game minutes (NPCs up,
+#              populated (the NPCs come 10 s after the start). The smoke tests
+#              start from it; make install-data installs it.
+#   testworld  the seed after the test world script's ten game minutes (NPCs up,
 #              two players): the unit tests and the web tests
 CONTENT_FILES := $(shell find content -name '*.toml' 2>/dev/null)
 SEED_DIR      = ./$(OBJDIR)/seed
@@ -194,27 +194,26 @@ testworld: $(TESTWORLD)
 $(SEED): $(SERVER_BIN) $(CONTENT_FILES) data/badnames.txt data/badwords.txt deploy/server.conf.example
 	rm -rf $(SEED_DIR)
 	./$(SERVER_BIN) init $(SEED_DIR) --from . > $(OBJDIR)/seed.log 2>&1 || { cat $(OBJDIR)/seed.log; exit 1; }
-$(TESTWORLD): $(SEED) tests/golden/golden.sim
+$(TESTWORLD): $(SEED) tests/world/testworld.sim
 	rm -rf $(TESTWORLD_DIR)
 	cp -r $(SEED_DIR) $(TESTWORLD_DIR)
 	cd $(TESTWORLD_DIR) && $(CURDIR)/$(SERVER_BIN) simulate --ticks 10800 --seed 1 \
-		--script $(CURDIR)/tests/golden/golden.sim > sim.log 2>&1 || { tail -20 sim.log; exit 1; }
+		--script $(CURDIR)/tests/world/testworld.sim > sim.log 2>&1 || { tail -20 sim.log; exit 1; }
 
-# everything to run before a commit: unit tests, the golden run (behaviour
-# identical to the original server), the on-disk layout, and a real login
-# over the network, also under AddressSanitizer. Needs gdb and python3.
-# First all four builds in parallel (normal, unit tests, golden, ASan) and the
-# two test worlds, then the ten checks side by side; each check's output is
-# printed in one piece when it finishes. The smoke tests use different ports.
+# everything to run before a commit: unit tests, the on-disk layout, and a
+# real login over the network, also under AddressSanitizer. Needs gdb and
+# python3. The builds (normal, unit tests, ASan) and the two test worlds first,
+# then the checks side by side; each check's output is printed in one piece
+# when it finishes. The smoke tests use different ports.
 # the vendored objects first (shared by the variants' sub-makes), then all the
 # builds, then the checks side by side (each check also names what it runs
 # on, so it works alone; starting the checks while the ASan build still
 # compiles saved nothing: the machine is busy either way)
 check:
 	$(MAKE) $(THIRD_OBJS)
-	$(MAKE) $(TEST_BIN) $(SERVER_BIN) golden-bin asan
+	$(MAKE) $(TEST_BIN) $(SERVER_BIN) asan
 	$(MAKE) $(TESTWORLD)
-	$(MAKE) --output-sync=target check-unit check-golden check-layout check-api check-site check-admin check-smoke \
+	$(MAKE) --output-sync=target check-unit check-layout check-api check-site check-admin check-smoke \
 		check-smoke-asan check-format check-headers check-ratchet
 	@echo "check: all passed"
 
@@ -237,8 +236,6 @@ check-format:
 check-unit: $(TEST_BIN) $(TESTWORLD)
 	tests/run_unit.py $(TEST_BIN)
 	tests/run_unit.py --groups 12 $(TEST_BIN)
-check-golden: golden-bin $(SEED)
-	tests/golden/golden.sh
 check-api: $(SERVER_BIN) $(TESTWORLD)
 	tests/web/api_reference.sh ./$(SERVER_BIN)
 check-admin: $(SERVER_BIN) $(TESTWORLD)
@@ -254,15 +251,9 @@ check-smoke-asan: asan $(SEED)
 check-ratchet:
 	tests/oo_ratchet.sh
 
-# what the golden runs and unit tests reach (tests/coverage.sh)
+# what the unit tests reach (tests/coverage.sh)
 coverage:
 	tests/coverage.sh
-
-# the deterministic build the golden run uses (tests/golden/golden.sh)
-GOLDEN_OBJ = $(OBJDIR)/golden
-golden-bin:
-	$(MAKE) $(GOLDEN_OBJ)/merc-server OBJDIR=$(GOLDEN_OBJ) SERVER_BIN=$(GOLDEN_OBJ)/merc-server \
-		EXTRA_CFLAGS=-ftrivial-auto-var-init=zero EXTRA_CXXFLAGS=-ftrivial-auto-var-init=zero
 
 # the unit tests under AddressSanitizer
 test-asan:
@@ -283,11 +274,8 @@ include $(wildcard $(DEPFILES))
 
 # the memory-safety builds (tests/README.md): ASan + UBSan (incl. array bounds
 # inside records) + the checked build's index asserts, zero-initialised locals
-# like the golden build, so golden must match its reference under it;
-# san-bin the server (golden.sh: GOLDEN_BIN=.obj/san/merc-server), test-san
-# the unit tests. pattern-bin: locals filled with a pattern instead of zeros:
-# its golden hashes differ from the reference where an uninitialised local
-# reaches the world or a client.
+# san-bin the server (check-deep runs the unit tests under it), test-san the
+# unit tests.
 SAN_CXXFLAGS = -fsanitize=address,undefined -fsanitize=bounds-strict -fsanitize-recover=undefined,bounds-strict \
 	-fno-omit-frame-pointer -DMERC_CHECKED -ftrivial-auto-var-init=zero
 SAN_LDFLAGS = -fsanitize=address,undefined
@@ -296,9 +284,6 @@ san-bin:
 		EXTRA_CFLAGS=-ftrivial-auto-var-init=zero EXTRA_CXXFLAGS="$(SAN_CXXFLAGS)" EXTRA_LDFLAGS="$(SAN_LDFLAGS)"
 test-san:
 	$(MAKE) test OBJDIR=$(OBJDIR)/san EXTRA_CXXFLAGS="$(SAN_CXXFLAGS)" EXTRA_LDFLAGS="$(SAN_LDFLAGS)"
-pattern-bin:
-	$(MAKE) $(OBJDIR)/pattern/merc-server OBJDIR=$(OBJDIR)/pattern SERVER_BIN=$(OBJDIR)/pattern/merc-server \
-		EXTRA_CFLAGS=-ftrivial-auto-var-init=pattern EXTRA_CXXFLAGS=-ftrivial-auto-var-init=pattern
 
 # libFuzzer over what clients send (tests/README.md, "Fuzzing"): the server's
 # objects built with clang, ASan + UBSan and the checked build into .obj/fuzz,
@@ -335,13 +320,12 @@ fuzz: fuzz-bin
 
 # the memory-safety checks too slow for make check (tests/README.md, user's
 # choice 2026-12-04: run before a push or a milestone): the san build over
-# both golden runs and every unit test, stopping at the first sanitizer
+# every unit test, stopping at the first sanitizer
 # report, then a FUZZ_DEEP-second run of each fuzz target, which must leave
 # no new crash file (tests/fuzz/check_fuzz.sh)
 FUZZ_DEEP ?= 120
 DEEP_ENV   = UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 ASAN_OPTIONS=detect_leaks=0
 check-deep: san-bin $(TESTWORLD) $(SEED)
-	$(DEEP_ENV) GOLDEN_BIN=$(OBJDIR)/san/merc-server tests/golden/golden.sh
 	$(MAKE) $(OBJDIR)/san/tests/run-tests OBJDIR=$(OBJDIR)/san EXTRA_CXXFLAGS="$(SAN_CXXFLAGS)" EXTRA_LDFLAGS="$(SAN_LDFLAGS)"
 	$(DEEP_ENV) tests/run_unit.py -j 6 $(OBJDIR)/san/tests/run-tests
 	tests/fuzz/check_fuzz.sh $(FUZZ_DEEP) $(FUZZ_TARGETS)

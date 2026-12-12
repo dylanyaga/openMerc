@@ -60,7 +60,7 @@ TEST_CASE("clock: real time is the system clock")
     CHECK(merc_time() <= time(NULL));
 }
 
-/* Game::step() itself is covered by test_sim.cpp and the golden run: the
+/* Game::step() itself is covered by test_sim.cpp: the
    simulation runs every tick through it (it needs the full start-up). */
 
 TEST_CASE("tick counters: the speed table column cycles 0..19, characters are woken in turn")

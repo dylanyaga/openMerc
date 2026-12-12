@@ -134,7 +134,7 @@ class World {
 
     /* the seven arrays as raw files <dir>/{map,char,tchar,item,titem,
 	   effect,global}.dat (the original .dat layout): write_image is what
-	   the golden test hashes; read_image reads an old world's .dat files
+	   --world-out writes; read_image reads an old world's .dat files
 	   (import-dat; a longer file is fine, the repo's global.dat was padded
 	   to 4 KB). false (logged) on failure */
     bool write_image(const char *dir) const;

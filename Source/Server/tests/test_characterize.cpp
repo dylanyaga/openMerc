@@ -12,7 +12,7 @@
  **************************************************************************/
 
 /*
- * Characterisation tests: today's results of game rules that the golden
+ * Characterisation tests: today's results of game rules that the
  * scripts reach rarely or not at all (tests/coverage.sh), pinned before the
  * code moves into classes. Each test folds the results over many inputs
  * into one number; a changed number means changed behaviour (to find out

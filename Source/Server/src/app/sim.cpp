@@ -16,8 +16,7 @@
  * random seed and a simulated clock, optionally with scripted players, and
  * captures everything the server sends them. Two runs from the same data,
  * seed and script produce byte-identical worlds and output, so a run of
- * one server build can be compared against another (a golden test for the
- * refactoring).
+ * one server build can be compared against another.
  *
  *   merc-server simulate --ticks N --seed S [--script FILE] [--capture FILE]
  *                        [--world-out DIR]
@@ -53,8 +52,7 @@
  *
  * --hashes FILE writes "tick <t>" and a hash of each world table and of the
  * output so far every --hash-every ticks (after the tick, and once more at
- * the end): two builds' files show the first tick where they differ
- * (tests/golden/bisect.sh).
+ * the end): two builds' files show the first tick where they differ.
  */
 #include <string>
 #include <vector>

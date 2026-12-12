@@ -123,7 +123,7 @@ OpenWorld::OpenWorld() : cwd((copy_world(dir.path), dir.path))
 
         REQUIRE(db.open("world.db", false));
         REQUIRE(world_db_load(db, tables, msg));
-        /* the bytes sent to each player: they grow with any text the golden
+        /* the bytes sent to each player: they grow with any text the test world
            script makes the server send (#help, say, ...), and tests that
            fold whole records would change for nothing they test */
         for (int cn = 0; cn < MAXCHARS; cn++) {

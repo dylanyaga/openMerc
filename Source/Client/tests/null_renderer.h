@@ -5,6 +5,7 @@
 #ifndef OPENMERC_NULL_RENDERER_H
 #define OPENMERC_NULL_RENDERER_H
 
+#include <stdio.h>
 #include "gfx/render.h"
 
 class NullRenderer : public Renderer {
@@ -71,6 +72,22 @@ class NullRenderer : public Renderer {
     {}
     void puttext(int, int, int, const char *) override
     {}
+    int width(void) override
+    {
+        return 800;
+    }
+    int height(void) override
+    {
+        return 600;
+    }
+    void cycle_gamma(void) override
+    {}
+    void log_stats(void) override
+    {}
+    void init_failure_text(int, char *buf, int len) override
+    {
+        snprintf(buf, len, "NullRenderer");
+    }
 };
 
 #endif

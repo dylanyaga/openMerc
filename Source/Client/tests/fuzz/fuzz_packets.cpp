@@ -34,10 +34,6 @@
 #include "platform/system.h"
 #include "platform/sound.h"
 
-extern char path[];
-
-void conv_init(void);
-void init_pnglib(void);
 int tick_do(void);
 void eng_display(int init);
 
@@ -126,7 +122,7 @@ extern "C" int LLVMFuzzerInitialize(int *argc, char ***argv)
     (void)argv;
     setenv("SDL_VIDEODRIVER", "dummy", 1);
     setenv("SDL_AUDIODRIVER", "dummy", 1);
-    snprintf(path, 256, "%s/", game ? game : MERC_CLIENT_DIR "/build/linux");
+    snprintf(app().data_dir, sizeof(app().data_dir), "%s/", game ? game : MERC_CLIENT_DIR "/build/linux");
     app().socket = &fuzz_socket;
     app().system = &fuzz_system;
     static std::unique_ptr<Sound> sound = make_sdl_sound(); /* never initialised: plays nothing */
@@ -143,9 +139,6 @@ extern "C" int LLVMFuzzerInitialize(int *argc, char ***argv)
         fprintf(stderr, "fuzz_packets: render_init failed\n");
         abort();
     }
-    init_xalloc();
-    conv_init();
-    init_pnglib();
     app().renderer->init_sprites();
 
     /* what engine() sets up before its loop */

@@ -8,12 +8,10 @@
 #ifndef OPENMERC_RENDER_H
 #define OPENMERC_RENDER_H
 
-extern int MAXX, MAXY; /* the canvas (the frame drawn in memory) */
-
-/* where the world is drawn: view_x/view_y place the isometric map (the old
-   XPOS/YPOS), view_top is the first line of the world (the frame covers the
-   lines above it) */
-extern int view_x, view_y, view_top;
+/* the pixel format, RGB565 (RGBM is the original's mode number for it):
+   the game's colours are built from these masks */
+inline constexpr int RED = 0xF800, GREEN = 0x07E0, BLUE = 0x001F;
+inline constexpr int RGBM = 0;
 
 class Renderer {
   public:
@@ -46,6 +44,12 @@ class Renderer {
     virtual void put_char(int xpos, int ypos, char font, int c) = 0;
     virtual void gputtext(int xpos, int ypos, int font, const char *text, int xoff, int yoff) = 0;
     virtual void puttext(int x, int y, int font, const char *text) = 0;
+
+    virtual int width(void) = 0; /* the canvas */
+    virtual int height(void) = 0;
+    virtual void cycle_gamma(void) = 0;                               /* F10: the next gamma step */
+    virtual void log_stats(void) = 0;                                 /* F11: the renderer's numbers, to the chat */
+    virtual void init_failure_text(int code, char *buf, int len) = 0; /* why init() returned code */
 
     /* puttext with printf formatting */
     void xputtext(int x, int y, int font, const char *format, ...) __attribute__((format(printf, 5, 6)));

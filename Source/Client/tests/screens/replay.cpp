@@ -71,10 +71,6 @@
 #include "app/client_root.h"
 #include "app/app.h"
 
-extern char path[];
-
-void conv_init(void);
-void init_pnglib(void);
 void so_connect(void *unused);
 int game_loop(void);
 int tick_do(void);
@@ -453,8 +449,8 @@ static int panel_pos(const char *name, int *x, int *y)
         return 0;
     }
     if (!strcmp(name, "world")) {
-        *x += view_x;
-        *y += view_y;
+        *x += client().layout.view_x;
+        *y += client().layout.view_y;
         return 0;
     }
     for (p = 0; p < UI_PANELS; p++) {
@@ -650,8 +646,8 @@ static void write_ppm(const char *dir, int nr, const unsigned short *pix)
         perror(file);
         return;
     }
-    fprintf(fp, "P6\n%d %d\n255\n", MAXX, MAXY);
-    for (n = 0; n < MAXX * MAXY; n++) {
+    fprintf(fp, "P6\n%d %d\n255\n", app().renderer->width(), app().renderer->height());
+    for (n = 0; n < app().renderer->width() * app().renderer->height(); n++) {
         unsigned char rgb[3] = {(unsigned char)((pix[n] >> 11) << 3), (unsigned char)(((pix[n] >> 5) & 63) << 2),
                                 (unsigned char)((pix[n] & 31) << 3)};
         fwrite(rgb, 1, 3, fp);
@@ -717,7 +713,7 @@ int game_main(char *cmdline)
     if (load_capture(capture, slot ? atoi(slot) : 1)) {
         return 1;
     }
-    snprintf(path, 256, "%s/", game);
+    snprintf(app().data_dir, sizeof(app().data_dir), "%s/", game);
 
     app().platform->window_create();
     client().settings.load();
@@ -726,9 +722,6 @@ int game_main(char *cmdline)
         fprintf(stderr, "replay: render_init failed\n");
         return 1;
     }
-    init_xalloc();
-    conv_init();
-    init_pnglib();
     app().renderer->init_sprites();
 
     if (getenv("REPLAY_EVENTS") && !(events_fp = fopen(getenv("REPLAY_EVENTS"), "w"))) {
@@ -812,7 +805,8 @@ int game_main(char *cmdline)
         play_input(&game_script, nr);
         eng_display(init);
         fprintf(fp, "%d %d %016llx\n", nr, ticks,
-                (unsigned long long)fnv1a_bytes((const unsigned char *)renderer.frame(), (size_t)MAXX * MAXY * 2));
+                (unsigned long long)fnv1a_bytes((const unsigned char *)renderer.frame(),
+                                                (size_t)app().renderer->width() * app().renderer->height() * 2));
         if (frames && (getenv("REPLAY_PICK") ? picked(getenv("REPLAY_PICK"), nr) : nr % each == 0)) {
             write_ppm(frames, nr, renderer.frame());
         }

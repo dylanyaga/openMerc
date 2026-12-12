@@ -19,7 +19,6 @@
 // from render.cpp
 
 const char *lookup(int nr, unsigned short id);
-extern int RED, GREEN, BLUE;
 
 void do_msg(void);
 

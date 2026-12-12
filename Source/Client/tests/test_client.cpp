@@ -48,9 +48,6 @@ void setup_message(const char *, const char *text, int)
 void setup_screen_run(void)
 {}
 
-/* what the command line sets elsewhere (sprite_files.cpp, render.cpp) */
-char path[256];
-int tricky_flag;
 /* so_connect is protocol.cpp's (test_protocol.cpp links it); NullPlatform's thread never runs it */
 
 namespace fs = std::filesystem;
@@ -383,13 +380,13 @@ TEST_CASE("command line: the built-in server and -h/-p/-d/-t")
     CHECK(strlen(app().server.host) == sizeof(app().server.host) - 1);
 
     CHECK(parse_cmd("-d gfx") == 1);
-    CHECK(std::string(path) == "gfx/");
+    CHECK(std::string(app().data_dir) == "gfx/");
     CHECK(parse_cmd("-d gfx/") == 1); /* no second '/' */
-    CHECK(std::string(path) == "gfx/");
+    CHECK(std::string(app().data_dir) == "gfx/");
 
-    tricky_flag = 0;
+    app().tricky = 0;
     CHECK(parse_cmd("-t") == 1);
-    CHECK(tricky_flag == 1);
+    CHECK(app().tricky == 1);
 
     CHECK(parse_cmd("-x") == -1);   /* unknown option */
     CHECK(parse_cmd("-h") == -1);   /* missing value */

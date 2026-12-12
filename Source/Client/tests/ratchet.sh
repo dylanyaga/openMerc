@@ -13,7 +13,8 @@
 # Kinds (read with nm from the compiled objects, so nothing is guessed):
 #   global   writable variables visible to other files (nm B/D)
 #   static   writable file statics and function-local statics (nm b/d)
-#   draws    calls into the renderer (app().renderer->) outside src/gfx/, read
+#   draws    calls into the renderer (app().renderer->, but not the canvas size
+#            width()/height()) outside src/gfx/, read
 #            from the source: game, protocol and input logic draw nothing, so
 #            only the display code that still shares a file with logic has
 #            some, and those counts fall as the files are split
@@ -44,7 +45,7 @@ count() {
 			}'
 	done
 	find src -name '*.cpp' -not -path 'src/gfx/*' | sort | while read -r f; do
-		n=$({ grep -o 'renderer->' "$f" || true; } | wc -l)
+		n=$({ grep -oE 'renderer->[a-z_]+' "$f" || true; } | grep -cvE '>(width|height)$' || true)
 		if [ "$n" -gt 0 ]; then echo "$f draws $n"; fi
 	done
 }

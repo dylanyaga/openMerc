@@ -46,9 +46,9 @@ void layout_classic(void)
 
     l.modern = 0;
     l.world = (struct ui_rect){0, 0, MODEX, MODEY}; /* the frame covers all but its hole */
-    view_x = 0;
-    view_y = 440;
-    view_top = 200;
+    client().layout.view_x = 0;
+    client().layout.view_y = 440;
+    client().layout.view_top = 200;
     /* clicks reach these tiles (the frame's hole is off-centre) */
     l.map_x0 = 3;
     l.map_x1 = TILEX - 7;
@@ -126,9 +126,9 @@ void layout_modern(int w, int h)
        shows him 25 lines below the middle of its hole: sprites reach up) */
     l.world =
             (struct ui_rect){LEFT_W, 0, x0 - LEFT_W, l.panels[UI_LOG].y - 3 - TITLE_H - 4}; /* above the chat's title */
-    view_x = l.world.x + l.world.w / 2 - MODEX / 2;
-    view_y = l.world.y + l.world.h / 2 + 41;
-    view_top = 0;
+    client().layout.view_x = l.world.x + l.world.w / 2 - MODEX / 2;
+    client().layout.view_y = l.world.y + l.world.h / 2 + 41;
+    client().layout.view_top = 0;
     l.map_x0 = 1;
     l.map_x1 = TILEX - 2;
     l.map_y0 = 1;
@@ -506,8 +506,9 @@ void ui_draw_frame(void)
     }
     x0 = l.panels[UI_WORN].x - 4;
 
-    app().renderer->sprite_rect_navy(FRAME, 505, 5, 270, 204, 0, 0, LEFT_W, MAXY);     /* left column */
-    app().renderer->sprite_rect_navy(FRAME, 505, 5, 270, 204, x0, 0, MAXX - x0, MAXY); /* right column */
+    app().renderer->sprite_rect_navy(FRAME, 505, 5, 270, 204, 0, 0, LEFT_W, app().renderer->height()); /* left column */
+    app().renderer->sprite_rect_navy(FRAME, 505, 5, 270, 204, x0, 0, app().renderer->width() - x0,
+                                     app().renderer->height()); /* right column */
     stats_frame();
     minimap_frame();
     character_frame();

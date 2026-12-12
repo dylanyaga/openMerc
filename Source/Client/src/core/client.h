@@ -136,7 +136,6 @@ extern const char *const at_name[];
 
 void say(char *text);
 void cmd1(int cmd, int x);
-void init_xalloc(void);
 void tlog(char *text, char font);
 void do_msg(void);
 

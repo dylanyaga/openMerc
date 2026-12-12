@@ -11,8 +11,6 @@
 
 void cmd3(int cmd, int x, int y, int z);
 
-extern int RED, GREEN, BLUE;
-
 #define GOLD_COL ((unsigned short)((25 << 11) | (40 << 5) | 8)) /* the frame's gold lines */
 
 static int win_open, focus, gold, silver; /* the window, its fields */

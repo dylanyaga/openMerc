@@ -15,67 +15,21 @@
 #include "app/client_root.h"
 #include <png.h>
 
-/* the drawing code, as free functions SoftwareRenderer calls (below) */
-int render_init(int x, int y);
-int render_resize(int w, int h, int integer_scale);
-void render_deinit(void);
-void render_init_sprites(void);
-void render_invalidate_cache(void);
-void render_invalidate_alpha(void);
-int render_isvisible(void);
-void render_flip(void);
-void render_savescreen(void);
-void render_fillrect(int xf, int yf, int xs, int ys, unsigned short col);
-void render_dimrect(int xf, int yf, int xs, int ys, unsigned short bg);
-void render_showbox(int xf, int yf, int xs, int ys, unsigned short col);
-void render_showbar(int xf, int yf, int xs, int ys, unsigned short col);
-void render_sprite_rect(int nr, int sx, int sy, int sw, int sh, int dx, int dy, int w, int h);
-void render_sprite_rect_navy(int nr, int sx, int sy, int sw, int sh, int dx, int dy, int w, int h);
-void render_tile_sprite(int nr, int sx, int sy, int w, int h, int shade);
-void copysprite(int nr, int effect, int xpos, int ypos, int xoff, int yoff);
-void copyspritex(int nr, int xpos, int ypos, int effect);
-void copyspritex_scaled(int nr, int xpos, int ypos, int effect, int scale);
-void render_alphaeffect_magic(int nr, int str, int xpos, int ypos, int xoff, int yoff);
-void render_shadow_clear(void);
-void render_shadow(int nr, int xpos, int ypos, int xoff, int yoff);
-void render_show_map(unsigned short *src, int xo, int yo, int sx, int sy, int zoom);
-int get_avgcol(int nr);
-void render_putc(int xpos, int ypos, char font, int c);
-void render_gputtext(int xpos, int ypos, int font, const char *text, int xoff, int yoff);
-void render_puttext(int x, int y, int font, const char *text);
-void render_gputc(int xpos, int ypos, int font, int c);
-
 /*
  * Renderer. Everything is drawn into memory: the back buffer (sur1/sur2,
  * 800x600 RGB565) and the sprite tile cache (suro, 1024x2048 RGB565, i.e.
- * 32x64 tiles of 32x32). render_flip() hands the finished frame to the platform
+ * 32x64 tiles of 32x32). flip() hands the finished frame to the platform
  * layer once. This replaced DirectDraw surfaces, whose per-draw locks and
  * blits ran at ~1 fps under modern Windows' DirectDraw emulation.
  * The sur1/sur2/suro names and render_get_ptr()/render_release_ptr() are kept so the
  * drawing code is unchanged.
  */
 
-int tricky_flag = 0;
-
-int maxmem = 16 * 1024 * 1024, maxvid = 2 * 1024 * 1024;
-int usedmem = 0, usedvid = 0;
-const char *DDERR;
-
-int blockcnt = 0, blocktot = 0, blockgc = 0;
-int alphapix = 0, fullpix = 0;
-
-unsigned short *render_load_png(FILE *fp, int *xs, int *ys, unsigned char **alpha_ptr, int *alphacnt_ptr);
-void display_alpha(unsigned char *alpha, int alphacnt, int xf, int yf, int effect);
-FILE *load_pnglib(int nr);
-
-void init_xalloc(void)
-{}
-
 /* blocks carry their size in front, for the usedmem accounting the sprite
    cache uses (was HeapSize() on a Win32 heap) */
 #define XHDR 16
 
-void *xmalloc(int size)
+void *SoftwareRenderer::xmalloc(int size)
 {
     char *ptr;
 
@@ -93,7 +47,7 @@ void *xmalloc(int size)
     return ptr + XHDR;
 }
 
-void xfree(void *ptr)
+void SoftwareRenderer::xfree(void *ptr)
 {
     char *p = (char *)ptr - XHDR;
 
@@ -103,7 +57,7 @@ void xfree(void *ptr)
     free(p);
 }
 
-void *xcalloc(int size1, int size2)
+void *SoftwareRenderer::xcalloc(int size1, int size2)
 {
     char *ptr;
 
@@ -114,50 +68,11 @@ void *xcalloc(int size1, int size2)
 }
 
 #define TILE 32
-unsigned short background = 0;
-int invisible = 0;
-
-void one(void);
-void two(void);
-void three(void);
-void four(void);
-void five(void);
-
-int MAXX, MAXY;
-int MAXX1, MAXY1;
-int view_x = 0, view_y = 440, view_top = 200; /* the classic interface's */
-int RED, GREEN, BLUE;
-int RGBM = -1;
-
-struct memsurf {
-    unsigned short *mem;
-    int w, h; /* pitch == w */
-};
-typedef struct memsurf *SURFACE;
-
-static struct memsurf back_surf, cache_surf;
-
-/* sur1 (was the visible surface) and sur2 (the back buffer) are the same
-   memory now: the frame is copied to the screen by render_flip() */
-SURFACE sur1 = NULL, sur2 = NULL, suro = NULL;
 
 #define CACHE_W 1024 /* largest sprite cache the original tried (vtab[0]) */
 #define CACHE_H 2048
 
-void *load_file(char *file);
-void render_invalidate_cache(void);
-unsigned short *render_get_ptr(SURFACE sur);
-int render_release_ptr(SURFACE sur);
-void render_flip(void);
-
-int MAXCACHE;
-int MAXXOVER;
-
-int cachex, cachey;
-
-unsigned int total, left;
-
-void render_clear(void)
+void SoftwareRenderer::render_clear(void)
 {
     unsigned short *ptr;
     int n;
@@ -196,18 +111,10 @@ void render_clear(void)
     render_release_ptr(suro);
 }
 
-int usedvidmem = 0; /* kept for the debug output (F11 statistics) */
-
-int render_init(int x, int y)
+int SoftwareRenderer::init(int x, int y)
 {
     MAXX = MAXX1 = x;
     MAXY = MAXY1 = y;
-
-    /* frames are always RGB565 in memory */
-    RED = 0xF800;
-    GREEN = 0x07E0;
-    BLUE = 0x001F;
-    RGBM = 0;
 
     back_surf.w = x;
     back_surf.h = y;
@@ -240,12 +147,10 @@ int render_init(int x, int y)
     return 0;
 }
 
-static unsigned char *shadowmap;
-
 /* a new canvas size (a layout change or a resized window): the frame
    buffer and the shadow map follow, the platform presents it at a
    whole-number scale (integer_scale) or stretched to fit */
-int render_resize(int w, int h, int integer_scale)
+int SoftwareRenderer::resize(int w, int h, int integer_scale)
 {
     unsigned short *mem;
 
@@ -267,7 +172,7 @@ int render_resize(int w, int h, int integer_scale)
     return app().platform->video_resize(w, h, integer_scale);
 }
 
-void render_deinit(void)
+void SoftwareRenderer::deinit(void)
 {
     app().platform->video_deinit();
     sur1 = sur2 = suro = NULL;
@@ -276,18 +181,18 @@ void render_deinit(void)
     back_surf.mem = NULL;
     cache_surf.mem = NULL;
 }
-unsigned short *render_get_ptr(SURFACE sur)
+unsigned short *SoftwareRenderer::render_get_ptr(SURFACE sur)
 {
     return sur ? sur->mem : NULL;
 }
 
-int render_release_ptr(SURFACE sur)
+int SoftwareRenderer::render_release_ptr(SURFACE sur)
 {
     (void)sur;
     return 0;
 }
 
-void render_showbar(int xf, int yf, int xs, int ys, unsigned short col)
+void SoftwareRenderer::showbar(int xf, int yf, int xs, int ys, unsigned short col)
 {
     unsigned short *ptr;
     int x, y, off;
@@ -347,7 +252,7 @@ void render_showbar(int xf, int yf, int xs, int ys, unsigned short col)
 /* solid rectangle, clipped to the screen (used by the setup screen) */
 /* blend every pixel of a rectangle that isn't bg halfway towards bg: dims
    what was drawn there (e.g. text) without touching the background */
-void render_dimrect(int xf, int yf, int xs, int ys, unsigned short bg)
+void SoftwareRenderer::dimrect(int xf, int yf, int xs, int ys, unsigned short bg)
 {
     unsigned short *ptr, half_bg = (unsigned short)((bg >> 1) & 0x7BEF);
     int x, y;
@@ -382,7 +287,7 @@ void render_dimrect(int xf, int yf, int xs, int ys, unsigned short bg)
     render_release_ptr(sur2);
 }
 
-void render_fillrect(int xf, int yf, int xs, int ys, unsigned short col)
+void SoftwareRenderer::fillrect(int xf, int yf, int xs, int ys, unsigned short col)
 {
     unsigned short *ptr;
     int x, y;
@@ -413,7 +318,7 @@ void render_fillrect(int xf, int yf, int xs, int ys, unsigned short col)
     render_release_ptr(sur2);
 }
 
-void render_showbox(int xf, int yf, int xs, int ys, unsigned short col)
+void SoftwareRenderer::showbox(int xf, int yf, int xs, int ys, unsigned short col)
 {
     unsigned short *ptr;
     int x, y, off;
@@ -439,7 +344,7 @@ void render_showbox(int xf, int yf, int xs, int ys, unsigned short col)
     render_release_ptr(sur2);
 }
 
-int render_set_background(int color)
+int SoftwareRenderer::render_set_background(int color)
 {
     background = (unsigned short)color; /* transparent colour for render_copytile */
 
@@ -447,7 +352,7 @@ int render_set_background(int color)
 }
 
 // copy tile nr from offscreen to x,y at surface sur
-int render_copytile(int nr, int x, int y, SURFACE sur, int mapcheck)
+int SoftwareRenderer::render_copytile(int nr, int x, int y, SURFACE sur, int mapcheck)
 {
     unsigned short *from, *to;
     int left, top, w, h, yy, xx;
@@ -474,7 +379,7 @@ int render_copytile(int nr, int x, int y, SURFACE sur, int mapcheck)
             ye = y - MAXY + 32;
         }
     } else {
-        if (x < -31 || y < view_top - 30 || x >= MAXX || y >= MAXY) {
+        if (x < -31 || y < client().layout.view_top - 30 || x >= MAXX || y >= MAXY) {
             return 0;
         }
 
@@ -482,9 +387,9 @@ int render_copytile(int nr, int x, int y, SURFACE sur, int mapcheck)
             xs = -x;
             x = 0;
         }
-        if (y < view_top) {
-            ys = -y + view_top;
-            y = view_top;
+        if (y < client().layout.view_top) {
+            ys = -y + client().layout.view_top;
+            y = client().layout.view_top;
         }
 
         if (x + 32 >= MAXX) {
@@ -516,21 +421,21 @@ int render_copytile(int nr, int x, int y, SURFACE sur, int mapcheck)
     return 0;
 }
 
-void render_alphaeffect_magic_1(int nr, int str, int xpos, int ypos, int xoff, int yoff)
+void SoftwareRenderer::render_alphaeffect_magic_1(int nr, int str, int xpos, int ypos, int xoff, int yoff)
 {
     int rx, ry;
     unsigned short *dst, d;
     int x, y, dstx, dsty, e;
     int r, g, b, r1, g1, b1, e2;
 
-    rx = (xpos / 2) + (ypos / 2) - (2 * 16) + 32 + view_x;
+    rx = (xpos / 2) + (ypos / 2) - (2 * 16) + 32 + client().layout.view_x;
     if (xpos < 0 && (xpos & 1)) {
         rx--;
     }
     if (ypos < 0 && (ypos & 1)) {
         rx--;
     }
-    ry = (xpos / 4) - (ypos / 4) + view_y - 2 * 32;
+    ry = (xpos / 4) - (ypos / 4) + client().layout.view_y - 2 * 32;
     if (xpos < 0 && (xpos & 3)) {
         ry--;
     }
@@ -547,7 +452,7 @@ void render_alphaeffect_magic_1(int nr, int str, int xpos, int ypos, int xoff, i
     dsty = ry;
 
     for (y = 0; y < 64; y++) {
-        if (dsty + y < view_top || dsty + y >= MAXY) {
+        if (dsty + y < client().layout.view_top || dsty + y >= MAXY) {
             continue;
         }
         for (x = 0; x < 64; x++) {
@@ -628,21 +533,21 @@ void render_alphaeffect_magic_1(int nr, int str, int xpos, int ypos, int xoff, i
     render_release_ptr(sur2);
 }
 
-void render_alphaeffect_magic_0(int nr, int str, int xpos, int ypos, int xoff, int yoff)
+void SoftwareRenderer::render_alphaeffect_magic_0(int nr, int str, int xpos, int ypos, int xoff, int yoff)
 {
     int rx, ry;
     unsigned short *dst, d;
     int x, y, dstx, dsty, e;
     int r, g, b, r1, g1, b1, e2;
 
-    rx = (xpos / 2) + (ypos / 2) - (2 * 16) + 32 + view_x;
+    rx = (xpos / 2) + (ypos / 2) - (2 * 16) + 32 + client().layout.view_x;
     if (xpos < 0 && (xpos & 1)) {
         rx--;
     }
     if (ypos < 0 && (ypos & 1)) {
         rx--;
     }
-    ry = (xpos / 4) - (ypos / 4) + view_y - 2 * 32;
+    ry = (xpos / 4) - (ypos / 4) + client().layout.view_y - 2 * 32;
     if (xpos < 0 && (xpos & 3)) {
         ry--;
     }
@@ -659,7 +564,7 @@ void render_alphaeffect_magic_0(int nr, int str, int xpos, int ypos, int xoff, i
     dsty = ry;
 
     for (y = 0; y < 64; y++) {
-        if (dsty + y < view_top || dsty + y >= MAXY) {
+        if (dsty + y < client().layout.view_top || dsty + y >= MAXY) {
             continue;
         }
         for (x = 0; x < 64; x++) {
@@ -740,7 +645,7 @@ void render_alphaeffect_magic_0(int nr, int str, int xpos, int ypos, int xoff, i
     render_release_ptr(sur2);
 }
 
-void render_alphaeffect_magic(int nr, int str, int xpos, int ypos, int xoff, int yoff)
+void SoftwareRenderer::alphaeffect_magic(int nr, int str, int xpos, int ypos, int xoff, int yoff)
 {
     if (RGBM == 1) {
         render_alphaeffect_magic_1(nr, str, xpos, ypos, xoff, yoff);
@@ -749,7 +654,7 @@ void render_alphaeffect_magic(int nr, int str, int xpos, int ypos, int xoff, int
     }
 }
 
-void render_flip(void)
+void SoftwareRenderer::flip(void)
 {
     app().platform->present(back_surf.mem, MAXX, MAXY);
 }
@@ -760,10 +665,7 @@ void render_flip(void)
    Helper routines for render_load_bitmap
    ------------- */
 
-static void *__mem = NULL;
-static int __msize = 0;
-
-void *load_file(char *file)
+void *SoftwareRenderer::load_file(char *file)
 {
     int handle;
     int size;
@@ -775,14 +677,14 @@ void *load_file(char *file)
     } // xlog(0,"File not found: %s",strerror(errno));
     size = lseek(handle, 0L, SEEK_END);
     lseek(handle, 0L, SEEK_SET);
-    if (size > __msize) {
-        if (__mem) {
-            xfree(__mem);
+    if (size > load_buf_size) {
+        if (load_buf) {
+            xfree(load_buf);
         }
-        __msize = max(2 * 1024 * 2024, size);
-        __mem = xmalloc(__msize);
+        load_buf_size = max(2 * 1024 * 2024, size);
+        load_buf = xmalloc(load_buf_size);
     }
-    ptr = (unsigned char *)__mem;
+    ptr = (unsigned char *)load_buf;
     if (!ptr) {
         xlog(0, "memory low");
         return NULL;
@@ -811,7 +713,7 @@ static unsigned int le32(const unsigned char *p)
 
 /* Load an uncompressed 8/16/24/32-bit .bmp as RGB565 (replaces the GDI
    CreateDIBitmap/GetBitmapBits conversion to the 16-bit display format) */
-void *render_load_bitmap(char *name, int *xs, int *ys, SURFACE sur)
+void *SoftwareRenderer::render_load_bitmap(char *name, int *xs, int *ys, SURFACE sur)
 {
     unsigned char *ptr, *bits, *row, *pal;
     unsigned short *target;
@@ -900,26 +802,6 @@ void *render_load_bitmap(char *name, int *xs, int *ys, SURFACE sur)
 
 #define current_tick app().platform->ticks_ms()
 
-struct sprtab {
-    unsigned short *image; // null means not loaded
-    unsigned char *alpha;  // null means no alpha information present
-    unsigned short *cache;
-    unsigned char xs; // in tiles
-    unsigned char ys; // in tiles
-    unsigned short alphacnt;
-    unsigned int ticker;
-    unsigned short avgcol;
-};
-
-struct cachetab {
-    unsigned int sprite;
-    unsigned int ticker;
-    unsigned int effect;
-    unsigned int visible;
-};
-
-static struct sprtab *sprtab = NULL;
-
 /* sprite numbers come from the server (map tiles, items, characters, looks)
    and from tables; sprtab has MAXSPRITE entries, so every function taking
    a number checks it first */
@@ -927,11 +809,8 @@ static int sprite_nr_ok(int nr)
 {
     return nr >= 0 && nr < MAXSPRITE;
 }
-static struct cachetab *cachetab = NULL;
 
-int render_cache_hit = 0, render_cache_miss = 0;
-
-void free_2nd_cache(void)
+void SoftwareRenderer::free_2nd_cache(void)
 {
     int n, m, old = 0, tmp, t;
 
@@ -990,7 +869,7 @@ void free_2nd_cache(void)
     }
 }
 
-unsigned short avgcolor(unsigned short *ptr, int xs, int ys)
+unsigned short SoftwareRenderer::avgcolor(unsigned short *ptr, int xs, int ys)
 {
     int size = xs * ys, n;
     int r = 0, g = 0, b = 0, c = 0;
@@ -1041,7 +920,7 @@ unsigned short avgcolor(unsigned short *ptr, int xs, int ys)
     }
 }
 
-int get_avgcol(int nr)
+int SoftwareRenderer::get_avgcol(int nr)
 {
     if (!sprite_nr_ok(nr)) {
         return 0;
@@ -1049,11 +928,7 @@ int get_avgcol(int nr)
     return sprtab[nr].avgcol;
 }
 
-void *conv_load(int nr, int *xs, int *ys);
-
-extern char path[];
-
-void render_load_sprite(int nr)
+void SoftwareRenderer::render_load_sprite(int nr)
 {
     if (!sprite_nr_ok(nr)) {
         return;
@@ -1061,8 +936,8 @@ void render_load_sprite(int nr)
     int xs, ys, alphacnt = 0;
     unsigned short *optr = NULL;
     unsigned char *alpha = NULL;
-    char buf[256 + 32]; /* path (256) + "gfx/" + the number + the extension; was 80, overrun from a
-                          folder path longer than ~66 characters */
+    char buf[256 + 32]; /* app().data_dir (256) + "gfx/" + the number + the extension; was 80, overrun from a
+                          folder app().data_dir longer than ~66 characters */
     FILE *fp;
 
     if (usedmem > maxmem) {
@@ -1071,7 +946,7 @@ void render_load_sprite(int nr)
 
     if (!optr) // try to load from single png file
     {
-        snprintf(buf, sizeof(buf), "%sgfx/%05d.png", path, nr);
+        snprintf(buf, sizeof(buf), "%sgfx/%05d.png", app().data_dir, nr);
         fp = fopen(buf, "rb");
         if (fp) {
             optr = render_load_png(fp, &xs, &ys, &alpha, &alphacnt);
@@ -1087,7 +962,7 @@ void render_load_sprite(int nr)
     }
     if (!optr) // try to load from single bmp file
     {
-        snprintf(buf, sizeof(buf), "%sgfx/%05d.bmp", path, nr);
+        snprintf(buf, sizeof(buf), "%sgfx/%05d.bmp", app().data_dir, nr);
         optr = (unsigned short *)render_load_bitmap(buf, &xs, &ys, suro);
     }
     if (!optr) // try to load from bmplib
@@ -1110,7 +985,7 @@ void render_load_sprite(int nr)
     sprtab[nr].cache = (unsigned short *)xcalloc(MAXEFFECT * sizeof(short), sprtab[nr].xs * sprtab[nr].ys);
 }
 
-void render_invalidate_cache(void)
+void SoftwareRenderer::invalidate_cache(void)
 {
     int n;
 
@@ -1123,8 +998,13 @@ void render_invalidate_cache(void)
     usedvid = 0;
 }
 
-void render_init_sprites(void)
+void SoftwareRenderer::init_sprites(void)
 {
+    /* the sprite files first (sprite_files.cpp; were conv_init/init_pnglib
+       called before render_init_sprites) */
+    conv_init();
+    init_pnglib();
+
     {
         // Windows caps this at 2 GB for 32-bit programs, which the original
         // relied on: maxmem is an int. On 64-bit the full RAM size is reported
@@ -1139,10 +1019,10 @@ void render_init_sprites(void)
     maxvid = MAXCACHE;
 
     if (!sprtab) {
-        sprtab = (struct sprtab *)xcalloc(MAXSPRITE, sizeof(struct sprtab));
+        sprtab = (struct SpriteEntry *)xcalloc(MAXSPRITE, sizeof(struct SpriteEntry));
     }
     if (!cachetab) {
-        cachetab = (struct cachetab *)xcalloc(MAXCACHE, sizeof(struct cachetab));
+        cachetab = (struct CacheEntry *)xcalloc(MAXCACHE, sizeof(struct CacheEntry));
     }
 
     render_set_background(RED + BLUE);
@@ -1150,10 +1030,8 @@ void render_init_sprites(void)
 
 #define LEFFECT (gamma_level - 4880) //120
 
-int gamma_level = 5000;
-
 #pragma argsused
-unsigned short do_effect(unsigned short val, int effect, int seed1, int seed2, int sprite)
+unsigned short SoftwareRenderer::do_effect(unsigned short val, int effect, int seed1, int seed2, int sprite)
 {
     int r, g, b, invis = 0, tmp, grey = 0, infra = 0, water = 0, red = 0, green = 0;
 
@@ -1440,7 +1318,7 @@ unsigned short do_effect(unsigned short val, int effect, int seed1, int seed2, i
     }
 }
 
-int tile2cache(int tile, int sprite, int xpos, int ypos, int xs, int effect)
+int SoftwareRenderer::tile2cache(int tile, int sprite, int xpos, int ypos, int xs, int effect)
 {
     int cx, cy, sx, sy, x, y, visible = 0;
     unsigned short *screen, *image;
@@ -1478,7 +1356,7 @@ int tile2cache(int tile, int sprite, int xpos, int ypos, int xs, int effect)
     return visible;
 }
 
-int gettile(unsigned int sprite, unsigned int effect, int x, int y, int xs)
+int SoftwareRenderer::gettile(unsigned int sprite, unsigned int effect, int x, int y, int xs)
 {
     int n, old = 0;
     unsigned int nr, oldrec = 0;
@@ -1527,7 +1405,7 @@ int gettile(unsigned int sprite, unsigned int effect, int x, int y, int xs)
     return old;
 }
 
-void copysprite(int nr, int effect, int xpos, int ypos, int xoff, int yoff)
+void SoftwareRenderer::copysprite(int nr, int effect, int xpos, int ypos, int xoff, int yoff)
 {
     if (!sprite_nr_ok(nr)) {
         return;
@@ -1550,14 +1428,14 @@ void copysprite(int nr, int effect, int xpos, int ypos, int xoff, int yoff)
     ys = sprtab[nr].ys;
     sprtab[nr].ticker = current_tick;
 
-    rx = (xpos / 2) + (ypos / 2) - (xs * 16) + 32 + view_x - ((TILEX - 34) / 2 * 32);
+    rx = (xpos / 2) + (ypos / 2) - (xs * 16) + 32 + client().layout.view_x - ((TILEX - 34) / 2 * 32);
     if (xpos < 0 && (xpos & 1)) {
         rx--;
     }
     if (ypos < 0 && (ypos & 1)) {
         rx--;
     }
-    ry = (xpos / 4) - (ypos / 4) + view_y - ys * 32;
+    ry = (xpos / 4) - (ypos / 4) + client().layout.view_y - ys * 32;
     if (xpos < 0 && (xpos & 3)) {
         ry--;
     }
@@ -1582,7 +1460,7 @@ void copysprite(int nr, int effect, int xpos, int ypos, int xoff, int yoff)
     }
 }
 
-void copyspritex(int nr, int xpos, int ypos, int effect)
+void SoftwareRenderer::copyspritex(int nr, int xpos, int ypos, int effect)
 {
     if (!sprite_nr_ok(nr)) {
         return;
@@ -1619,16 +1497,14 @@ void copyspritex(int nr, int xpos, int ypos, int effect)
     }
 }
 
-void render_savescreen(void)
+void SoftwareRenderer::savescreen(void)
 {
-    static int lasttime = 0;
-
-    if (time(NULL) - lasttime < 10) {
+    if (time(NULL) - savescreen_last < 10) {
         xlog(0, "One moment please, I'm counting my bits!");
         return;
     }
 
-    lasttime = time(NULL);
+    savescreen_last = time(NULL);
 
     if (app().platform->copy_screenshot(back_surf.mem, MAXX, MAXY) != 0) {
         return;
@@ -1637,7 +1513,7 @@ void render_savescreen(void)
     xlog(2, "Placed screenshot in clipboard.");
 }
 
-void render_gputc(int xpos, int ypos, int font, int c)
+void SoftwareRenderer::render_gputc(int xpos, int ypos, int font, int c)
 {
     unsigned short *fptr, *tptr;
     int x, y, off, nr;
@@ -1685,20 +1561,20 @@ void render_gputc(int xpos, int ypos, int font, int c)
     return;
 }
 
-void render_gputtext(int xpos, int ypos, int font, const char *text, int xoff, int yoff)
+void SoftwareRenderer::gputtext(int xpos, int ypos, int font, const char *text, int xoff, int yoff)
 {
     int rx, ry, len;
 
     len = strlen(text);
 
-    rx = (xpos / 2) + (ypos / 2) + 32 - ((len * 5) / 2) + view_x;
+    rx = (xpos / 2) + (ypos / 2) + 32 - ((len * 5) / 2) + client().layout.view_x;
     if (xpos < 0 && (xpos & 1)) {
         rx--;
     }
     if (ypos < 0 && (ypos & 1)) {
         rx--;
     }
-    ry = (xpos / 4) - (ypos / 4) + view_y - 64;
+    ry = (xpos / 4) - (ypos / 4) + client().layout.view_y - 64;
     if (xpos < 0 && (xpos & 3)) {
         ry--;
     }
@@ -1719,7 +1595,7 @@ void render_gputtext(int xpos, int ypos, int font, const char *text, int xoff, i
     }
 }
 
-void render_putc(int xpos, int ypos, char font, int c)
+void SoftwareRenderer::put_char(int xpos, int ypos, char font, int c)
 {
     unsigned short *fptr, *tptr;
     int x, y, off, nr;
@@ -1768,16 +1644,16 @@ void render_putc(int xpos, int ypos, char font, int c)
     return;
 }
 
-void render_puttext(int x, int y, int font, const char *text)
+void SoftwareRenderer::puttext(int x, int y, int font, const char *text)
 {
     while (*text) {
-        render_putc(x, y, (char)font, *text);
+        put_char(x, y, (char)font, *text);
         text++;
         x += 6;
     }
 }
 
-int render_isvisible(void)
+int SoftwareRenderer::isvisible(void)
 {
     /* memory surfaces can't be lost; only skip drawing while minimised */
     return app().platform->window_visible();
@@ -1785,7 +1661,7 @@ int render_isvisible(void)
 
 /* the 128x128 minimap from src (1024x1024, at xo/yo) to sx/sy, each map
    point zoom x zoom pixels */
-void render_show_map(unsigned short *src, int xo, int yo, int sx, int sy, int zoom)
+void SoftwareRenderer::show_map(unsigned short *src, int xo, int yo, int sx, int sy, int zoom)
 {
     unsigned short *dst;
     int x, y, d, s, z;
@@ -1808,7 +1684,7 @@ void render_show_map(unsigned short *src, int xo, int yo, int sx, int sy, int zo
     render_release_ptr(sur2);
 }
 
-void do_rgb8_effect(int *r1, int *g1, int *b1, int effect)
+void SoftwareRenderer::do_rgb8_effect(int *r1, int *g1, int *b1, int effect)
 {
     int r, g, b, invis = 0, tmp, grey = 0, infra = 0, water = 0, red = 0, green = 0;
 
@@ -1920,7 +1796,7 @@ void do_rgb8_effect(int *r1, int *g1, int *b1, int effect)
     *b1 = b;
 }
 
-void display_alpha(unsigned char *alpha, int alphacnt, int xf, int yf, int effect)
+void SoftwareRenderer::display_alpha(unsigned char *alpha, int alphacnt, int xf, int yf, int effect)
 {
     unsigned short *dst, val;
     int x, y, r1, g1, b1, r2, b2, g2, a1, a2, r, g, b, n, pos;
@@ -1972,7 +1848,7 @@ void display_alpha(unsigned char *alpha, int alphacnt, int xf, int yf, int effec
 }
 
 // displays a png in RGBA 8 bit format (memory blocks, not the silly rows-concept)
-void display_png(unsigned char *png, int xf, int yf, int xs, int ys)
+void SoftwareRenderer::display_png(unsigned char *png, int xf, int yf, int xs, int ys)
 {
     unsigned short *dst;
     int x, y, r1, g1, b1, r2, b2, g2, a1, a2, r, g, b;
@@ -2023,7 +1899,8 @@ void display_png(unsigned char *png, int xf, int yf, int xs, int ys)
 // pixel with alpha!=255 (i.e. partially or fully transparent pixels) are marked as the transparent
 // color in the 16 bit RGB data to allow blitting them with FastBLT.
 // the alpha information may be used, but doesnt need to - it just looks better...
-unsigned short *render_load_png(FILE *fp, int *xs, int *ys, unsigned char **alpha_ptr, int *alphacnt_ptr)
+unsigned short *SoftwareRenderer::render_load_png(FILE *fp, int *xs, int *ys, unsigned char **alpha_ptr,
+                                                  int *alphacnt_ptr)
 {
     int x, y, n, m, alphacnt = 0, alphamax = 0, noalpha = 0, mul = 4, tmp, r, g, b, a;
     unsigned char **row, *alpha = NULL;
@@ -2161,7 +2038,7 @@ unsigned short *render_load_png(FILE *fp, int *xs, int *ys, unsigned char **alph
     return bmp;
 }
 
-void render_invalidate_alpha(void)
+void SoftwareRenderer::invalidate_alpha(void)
 {
     int n, tmp, m;
 
@@ -2197,7 +2074,7 @@ void render_invalidate_alpha(void)
     }
 }
 
-void render_shadow_clear(void)
+void SoftwareRenderer::shadow_clear(void)
 {
     if (!shadowmap) {
         shadowmap = (unsigned char *)calloc(MAXX, MAXY);
@@ -2206,7 +2083,7 @@ void render_shadow_clear(void)
     }
 }
 
-void render_shadow(int nr, int xpos, int ypos, int xoff, int yoff)
+void SoftwareRenderer::shadow(int nr, int xpos, int ypos, int xoff, int yoff)
 {
     if (!sprite_nr_ok(nr)) {
         return;
@@ -2243,14 +2120,14 @@ void render_shadow(int nr, int xpos, int ypos, int xoff, int yoff)
     ys = sprtab[nr].ys;
     sprtab[nr].ticker = current_tick;
 
-    rx = (xpos / 2) + (ypos / 2) - (xs * 16) + 32 + view_x - ((TILEX - 34) / 2 * 32);
+    rx = (xpos / 2) + (ypos / 2) - (xs * 16) + 32 + client().layout.view_x - ((TILEX - 34) / 2 * 32);
     if (xpos < 0 && (xpos & 1)) {
         rx--;
     }
     if (ypos < 0 && (ypos & 1)) {
         rx--;
     }
-    ry = (xpos / 4) - (ypos / 4) + view_y - ys * 32;
+    ry = (xpos / 4) - (ypos / 4) + client().layout.view_y - ys * 32;
     if (xpos < 0 && (xpos & 3)) {
         ry--;
     }
@@ -2415,7 +2292,7 @@ void render_shadow(int nr, int xpos, int ypos, int xoff, int yoff)
    in the sprite). For a seamless result the patch must be exactly one
    period of a repeating texture. shade 0..2 darkens by 0%, 25%, 50%
    (used as the setup screen backdrop) */
-void render_tile_sprite(int nr, int sx, int sy, int w, int h, int shade)
+void SoftwareRenderer::tile_sprite(int nr, int sx, int sy, int w, int h, int shade)
 {
     if (!sprite_nr_ok(nr)) {
         return;
@@ -2452,7 +2329,7 @@ void render_tile_sprite(int nr, int sx, int sy, int w, int h, int shade)
 
 /* fills the rectangle dx,dy,w,h with the part sx,sy,sw,sh of sprite nr,
    repeated as often as needed; the colour key (magenta) is left out */
-void render_sprite_rect(int nr, int sx, int sy, int sw, int sh, int dx, int dy, int w, int h)
+void SoftwareRenderer::sprite_rect(int nr, int sx, int sy, int sw, int sh, int dx, int dy, int w, int h)
 {
     if (!sprite_nr_ok(nr)) {
         return;
@@ -2487,7 +2364,7 @@ void render_sprite_rect(int nr, int sx, int sy, int sw, int sh, int dx, int dy, 
    blue (its blue level is the stone's red level less 2, at most 5 of 31);
    the frame has no unbroken piece of the navy as large as the stone's
    90 x 102 repeat, so it is made from the red */
-void render_sprite_rect_navy(int nr, int sx, int sy, int sw, int sh, int dx, int dy, int w, int h)
+void SoftwareRenderer::sprite_rect_navy(int nr, int sx, int sy, int sw, int sh, int dx, int dy, int w, int h)
 {
     if (!sprite_nr_ok(nr)) {
         return;
@@ -2520,7 +2397,7 @@ void render_sprite_rect_navy(int nr, int sx, int sy, int sw, int sh, int dx, int
 /* copyspritex at a whole-number scale (each pixel scale x scale, colour key
    left out); for the modern layout's larger portrait. Alpha parts of a
    sprite are not drawn scaled. */
-void copyspritex_scaled(int nr, int xpos, int ypos, int effect, int scale)
+void SoftwareRenderer::copyspritex_scaled(int nr, int xpos, int ypos, int effect, int scale)
 {
     if (!sprite_nr_ok(nr)) {
         return;
@@ -2581,148 +2458,6 @@ void copyspritex_scaled(int nr, int xpos, int ypos, int effect, int scale)
     }
 }
 
-/* ---- SoftwareRenderer (gfx/software_renderer.h) ---- */
-
-int SoftwareRenderer::init(int x, int y)
-{
-    return ::render_init(x, y);
-}
-
-int SoftwareRenderer::resize(int w, int h, int integer_scale)
-{
-    return ::render_resize(w, h, integer_scale);
-}
-
-void SoftwareRenderer::deinit(void)
-{
-    ::render_deinit();
-}
-
-void SoftwareRenderer::init_sprites(void)
-{
-    ::render_init_sprites();
-}
-
-void SoftwareRenderer::invalidate_cache(void)
-{
-    ::render_invalidate_cache();
-}
-
-void SoftwareRenderer::invalidate_alpha(void)
-{
-    ::render_invalidate_alpha();
-}
-
-int SoftwareRenderer::isvisible(void)
-{
-    return ::render_isvisible();
-}
-
-void SoftwareRenderer::flip(void)
-{
-    ::render_flip();
-}
-
-void SoftwareRenderer::savescreen(void)
-{
-    ::render_savescreen();
-}
-
-void SoftwareRenderer::fillrect(int xf, int yf, int xs, int ys, unsigned short col)
-{
-    ::render_fillrect(xf, yf, xs, ys, col);
-}
-
-void SoftwareRenderer::dimrect(int xf, int yf, int xs, int ys, unsigned short bg)
-{
-    ::render_dimrect(xf, yf, xs, ys, bg);
-}
-
-void SoftwareRenderer::showbox(int xf, int yf, int xs, int ys, unsigned short col)
-{
-    ::render_showbox(xf, yf, xs, ys, col);
-}
-
-void SoftwareRenderer::showbar(int xf, int yf, int xs, int ys, unsigned short col)
-{
-    ::render_showbar(xf, yf, xs, ys, col);
-}
-
-void SoftwareRenderer::sprite_rect(int nr, int sx, int sy, int sw, int sh, int dx, int dy, int w, int h)
-{
-    ::render_sprite_rect(nr, sx, sy, sw, sh, dx, dy, w, h);
-}
-
-void SoftwareRenderer::sprite_rect_navy(int nr, int sx, int sy, int sw, int sh, int dx, int dy, int w, int h)
-{
-    ::render_sprite_rect_navy(nr, sx, sy, sw, sh, dx, dy, w, h);
-}
-
-void SoftwareRenderer::tile_sprite(int nr, int sx, int sy, int w, int h, int shade)
-{
-    ::render_tile_sprite(nr, sx, sy, w, h, shade);
-}
-
-void SoftwareRenderer::copysprite(int nr, int effect, int xpos, int ypos, int xoff, int yoff)
-{
-    ::copysprite(nr, effect, xpos, ypos, xoff, yoff);
-}
-
-void SoftwareRenderer::copyspritex(int nr, int xpos, int ypos, int effect)
-{
-    ::copyspritex(nr, xpos, ypos, effect);
-}
-
-void SoftwareRenderer::copyspritex_scaled(int nr, int xpos, int ypos, int effect, int scale)
-{
-    ::copyspritex_scaled(nr, xpos, ypos, effect, scale);
-}
-
-void SoftwareRenderer::alphaeffect_magic(int nr, int str, int xpos, int ypos, int xoff, int yoff)
-{
-    ::render_alphaeffect_magic(nr, str, xpos, ypos, xoff, yoff);
-}
-
-void SoftwareRenderer::shadow_clear(void)
-{
-    ::render_shadow_clear();
-}
-
-void SoftwareRenderer::shadow(int nr, int xpos, int ypos, int xoff, int yoff)
-{
-    ::render_shadow(nr, xpos, ypos, xoff, yoff);
-}
-
-void SoftwareRenderer::show_map(unsigned short *src, int xo, int yo, int sx, int sy, int zoom)
-{
-    ::render_show_map(src, xo, yo, sx, sy, zoom);
-}
-
-int SoftwareRenderer::get_avgcol(int nr)
-{
-    return ::get_avgcol(nr);
-}
-
-void SoftwareRenderer::put_char(int xpos, int ypos, char font, int c)
-{
-    ::render_putc(xpos, ypos, font, c);
-}
-
-void SoftwareRenderer::gputtext(int xpos, int ypos, int font, const char *text, int xoff, int yoff)
-{
-    ::render_gputtext(xpos, ypos, font, text, xoff, yoff);
-}
-
-void SoftwareRenderer::puttext(int x, int y, int font, const char *text)
-{
-    ::render_puttext(x, y, font, text);
-}
-
-const unsigned short *SoftwareRenderer::frame(void)
-{
-    return render_get_ptr(sur2);
-}
-
 void Renderer::xputtext(int x, int y, int font, const char *format, ...)
 {
     va_list args;
@@ -2732,4 +2467,61 @@ void Renderer::xputtext(int x, int y, int font, const char *format, ...)
     vsprintf(buf, format, args);
     puttext(x, y, font, buf);
     va_end(args);
+}
+
+/* ---- what the game asks of the renderer besides drawing ---- */
+
+int SoftwareRenderer::width(void)
+{
+    return MAXX;
+}
+
+int SoftwareRenderer::height(void)
+{
+    return MAXY;
+}
+
+const unsigned short *SoftwareRenderer::frame(void)
+{
+    return render_get_ptr(sur2);
+}
+
+void SoftwareRenderer::cycle_gamma(void)
+{
+    gamma_level += 250;
+    if (gamma_level > 6000) {
+        gamma_level = 5000;
+    }
+    xlog(2, "Set gamma correction to %1.2f", gamma_level / 5000.0);
+    invalidate_cache();
+}
+
+void SoftwareRenderer::log_stats(void)
+{
+    xlog(2, "MAXX=%d, MAXY=%d, MAXXO=%d", MAXX, MAXY, MAXXOVER);
+    xlog(2, "R=%04X, G=%04X, B=%04X", RED, GREEN, BLUE);
+    xlog(2, "RGBM=%d", RGBM);
+    xlog(2, "MAXCACHE=%d", MAXCACHE);
+    xlog(2, "Hit=%d, Miss=%d, Invis=%d", render_cache_hit, render_cache_miss, invisible);
+    xlog(2, "Ratio=%.2f%%", 100.0 / (render_cache_hit + render_cache_miss) * render_cache_hit);
+    xlog(2, "MaxMem=%dK, UsedMem=%dK", maxmem >> 10, usedmem >> 10);
+    xlog(2, "MemBlocks=%d (T=%d,GC=%d)", blockcnt, blocktot, blockgc);
+    xlog(2, "MaxVid=%dK, UsedVid=%dK", (maxvid * 32 * 32 * 2) >> 10, (usedvid * 32 * 32 * 2) >> 10);
+    xlog(2, "cachex=%d, cachey=%d, MAXXOVER=%d", cachex, cachey, MAXXOVER);
+    xlog(2, "usedvidmemflag=%d", usedvidmem);
+    xlog(2, "alphapix=%d, fullpix=%d, ratio=%.2f", alphapix, fullpix, 100.0 / (alphapix + fullpix + 1) * alphapix);
+}
+
+void SoftwareRenderer::init_failure_text(int code, char *buf, int len)
+{
+    snprintf(buf, len,
+             "Display init failed with code %d.\n"
+             "Error=%s\n"
+             "Client Version %d.%02d.%02d\n"
+             "MAXX=%d, MAXY=%d\n"
+             "R=%04X, G=%04X, B=%04X\n"
+             "RGBM=%d\n"
+             "MAXCACHE=%d\n",
+             -code, DDERR, VERSION >> 16, (VERSION >> 8) & 255, VERSION & 255, MAXX, MAXY, RED, GREEN, BLUE, RGBM,
+             MAXCACHE);
 }

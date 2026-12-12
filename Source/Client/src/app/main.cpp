@@ -22,13 +22,6 @@
 #include "app/client_root.h"
 //#include "minilzo.h"
 
-extern int RED, GREEN, BLUE, RGBM, MAXXOVER;
-extern const char *DDERR;
-extern int render_cache_hit, render_cache_miss, MAXCACHE, invisible, cachex, cachey, MAXXOVER;
-extern int maxmem, usedmem, maxvid, usedvid;
-void conv_init(void);
-int init_pnglib(void);
-
 void cmd(int cmd, int x, int y);
 
 void engine(void);
@@ -114,8 +107,6 @@ void add_words(void)
     }
 }
 
-extern int blockcnt, blocktot, blockgc;
-
 void say(char *text)
 {
     int n;
@@ -168,11 +159,6 @@ void say(char *text)
     }
     xsend(buf);
 }
-
-extern int gamma_level;
-extern int usedvidmem;
-
-extern int alphapix, fullpix;
 
 /* ---- input handlers, called by the platform layer (platform.h) ---- */
 
@@ -273,12 +259,7 @@ void game_key_down(int vk)
         if (keys) {
             button_command(25);
         } else {
-            gamma_level += 250;
-            if (gamma_level > 6000) {
-                gamma_level = 5000;
-            }
-            xlog(2, "Set gamma correction to %1.2f", gamma_level / 5000.0);
-            app().renderer->invalidate_cache();
+            app().renderer->cycle_gamma();
         }
         break; // F10
     case 'z':
@@ -289,20 +270,8 @@ void game_key_down(int vk)
             xlog(2, "Client Version %d.%02d.%02d", VERSION >> 16, (VERSION >> 8) & 255, VERSION & 255);
             xlog(2, "Server Version %d.%02d.%02d", client().net.ser_ver >> 16, (client().net.ser_ver >> 8) & 255,
                  client().net.ser_ver & 255);
-            xlog(2, "MAXX=%d, MAXY=%d, MAXXO=%d", MAXX, MAXY, MAXXOVER);
-            xlog(2, "R=%04X, G=%04X, B=%04X", RED, GREEN, BLUE);
-            xlog(2, "RGBM=%d", RGBM);
-            xlog(2, "MAXCACHE=%d", MAXCACHE);
-            xlog(2, "Hit=%d, Miss=%d, Invis=%d", render_cache_hit, render_cache_miss, invisible);
-            xlog(2, "Ratio=%.2f%%", 100.0 / (render_cache_hit + render_cache_miss) * render_cache_hit);
             xlog(2, "Skip=%d%% Idle=%d%%", client().frames.pskip, client().frames.pidle);
-            xlog(2, "MaxMem=%dK, UsedMem=%dK", maxmem >> 10, usedmem >> 10);
-            xlog(2, "MemBlocks=%d (T=%d,GC=%d)", blockcnt, blocktot, blockgc);
-            xlog(2, "MaxVid=%dK, UsedVid=%dK", (maxvid * 32 * 32 * 2) >> 10, (usedvid * 32 * 32 * 2) >> 10);
-            xlog(2, "cachex=%d, cachey=%d, MAXXOVER=%d", cachex, cachey, MAXXOVER);
-            xlog(2, "usedvidmemflag=%d", usedvidmem);
-            xlog(2, "alphapix=%d, fullpix=%d, ratio=%.2f", alphapix, fullpix,
-                 100.0 / (alphapix + fullpix + 1) * alphapix);
+            app().renderer->log_stats();
         }
         break;
 
@@ -528,7 +497,7 @@ static void apply_layout(void)
     }
     if (client().settings.ui_classic || setup_active()) {
         app().platform->window_min_size(0, 0);
-        if (client().layout.modern || MAXX != MODEX || MAXY != MODEY) {
+        if (client().layout.modern || app().renderer->width() != MODEX || app().renderer->height() != MODEY) {
             layout_classic();
             app().renderer->resize(MODEX, MODEY, 0);
             client().screen.inv_pos = client().screen.skill_pos = 0;
@@ -538,7 +507,7 @@ static void apply_layout(void)
     app().platform->window_min_size(UI_MIN_W, UI_MIN_H);
     app().platform->window_pixels(&ww, &wh);
     ui_canvas_for_window(ww, wh, &cw, &ch);
-    if (client().layout.modern && cw == MAXX && ch == MAXY) {
+    if (client().layout.modern && cw == app().renderer->width() && ch == app().renderer->height()) {
         return;
     }
     if (app().renderer->resize(cw, ch, 1) == 0) {
@@ -588,23 +557,11 @@ int game_main(char *cmdline)
     /* the window and graphics come first: the setup screen is drawn in the
 	   game window with the game's font (the old Win32 dialog came before) */
     if ((tmp = app().renderer->init(MODEX, MODEY)) != 0) {
-        sprintf(buf,
-                "Display init failed with code %d.\n"
-                "Error=%s\n"
-                "Client Version %d.%02d.%02d\n"
-                "MAXX=%d, MAXY=%d\n"
-                "R=%04X, G=%04X, B=%04X\n"
-                "RGBM=%d\n"
-                "MAXCACHE=%d\n",
-                -tmp, DDERR, VERSION >> 16, (VERSION >> 8) & 255, VERSION & 255, MAXX, MAXY, RED, GREEN, BLUE, RGBM,
-                MAXCACHE);
+        app().renderer->init_failure_text(tmp, buf, sizeof(buf));
         app().platform->message("Display init failed.", buf, 1);
         app().system->exit(1);
     }
 
-    init_xalloc();
-    conv_init();
-    init_pnglib();
     app().renderer->init_sprites();
 
     options();

@@ -11,9 +11,6 @@
 ServerAddress::ServerAddress(void) : host(MHOST), port(MPORT)
 {}
 
-extern char path[];
-extern int tricky_flag;
-
 static const char *skip_space(const char *s)
 {
     while (isspace((unsigned char)*s)) {
@@ -54,16 +51,16 @@ int parse_cmd(const char *s)
         s++;
         switch (tolower((unsigned char)*s++)) {
         case 't':
-            tricky_flag = 1;
+            app().tricky = 1;
             break;
         case 'd': {
-            /* the graphics folder, with a '/' at the end (path holds 256) */
+            /* the graphics folder, with a '/' at the end (app().data_dir holds 256) */
             char dir[150];
 
             if (!(s = word(s, dir, sizeof(dir)))) {
                 return -1;
             }
-            snprintf(path, sizeof(dir) + 2, "%s%s", dir, dir[strlen(dir) - 1] == '/' ? "" : "/");
+            snprintf(app().data_dir, sizeof(dir) + 2, "%s%s", dir, dir[strlen(dir) - 1] == '/' ? "" : "/");
             break;
         }
         case 'h':

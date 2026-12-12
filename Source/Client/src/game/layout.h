@@ -54,6 +54,11 @@ extern const struct ui_rect ui_walk_square[4]; /* North, East, West, South in UI
 struct Layout {
     struct ui_rect panels[UI_PANELS] = {};
 
+    /* where the world is drawn: view_x/view_y place the isometric map (the old
+       XPOS/YPOS), view_top is the first line of the world (the frame covers the
+       lines above it); the renderer reads them */
+    int view_x = 0, view_y = 440, view_top = 200; /* the classic interface's */
+
     /* the panels' sizes in rows and columns */
     int skill_rows = 0;              /* skills shown at once */
     int skill_count = 0;             /* skills in the list (classic: all 50, modern: the learned ones) */

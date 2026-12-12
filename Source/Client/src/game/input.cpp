@@ -1323,8 +1323,8 @@ void mouse_mapbox(int x, int y, int state)
     x += 176 - 16;
     y += 8;
 
-    tx = 2 * y + x - (view_y * 2) - view_x + ((TILEX - 34) / 2 * 32);
-    ty = x - 2 * y + (view_y * 2) - view_x + ((TILEX - 34) / 2 * 32);
+    tx = 2 * y + x - (client().layout.view_y * 2) - client().layout.view_x + ((TILEX - 34) / 2 * 32);
+    ty = x - 2 * y + (client().layout.view_y * 2) - client().layout.view_x + ((TILEX - 34) / 2 * 32);
     ;
 
     if (tx < client().layout.map_x0 * 32 + 12 || tx > client().layout.map_x1 * 32 + 20 ||

@@ -26,6 +26,8 @@ class App {
   public:
     ServerAddress server;
 
+    int tricky = 0; /* -t, the original's "tricky" display flag (nothing reads it) */
+
     /* the OS services, installed by the program's entry (platform_sdl.cpp's
        main) or by a test double before game_main */
     Socket *socket = nullptr;
@@ -37,6 +39,11 @@ class App {
     int quit = 0;         /* leave the program (setup's Quit, the frame loop's end) */
     int init_done = 0;    /* engine() has set up: the mouse may act on the game */
     int game_started = 0; /* the game itself runs (after the setup screen) */
+
+    /* the game folder the graphics are read from, with a '/' at the end
+       (-d; empty = the current folder). Last, so gcc's string-length checks
+       bound it by the object's end */
+    char data_dir[256] = "";
 
     /* the one App (app()) replaced by a new one, as at the start of the
        process (the unit tests start a case from it) */

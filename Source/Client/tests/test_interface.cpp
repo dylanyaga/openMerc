@@ -1,0 +1,674 @@
+/*
+ * Client unit tests for the interface's panels (layout.cpp, panels.cpp,
+ * purse.cpp, linked as they are): where each panel sits and takes clicks, the
+ * purse's window, the spell timer and the autowalk compass. The renderer
+ * records what is drawn; the socket records what the client sends.
+ */
+#include "doctest.h"
+
+#include <cstdarg>
+#include <cstdio>
+#include <cstring>
+#include <string>
+#include <vector>
+
+#include "core/compat.h"
+#include "core/common.h"
+#include "core/client.h"
+#include "Common/packet.h"
+#include "platform/platform.h"
+#include "platform/socket.h"
+#include "platform/sound.h"
+#include "gfx/render.h"
+#include "null_renderer.h"
+#include "game/layout.h"
+#include "game/panels.h"
+#include "game/purse.h"
+#include "app/app.h"
+#include "app/client_root.h"
+
+/* the pieces of the client these panels use but the test build leaves out */
+void Renderer::xputtext(int x, int y, int font, const char *format, ...)
+{
+    va_list args;
+    char buf[1024];
+
+    va_start(args, format);
+    vsnprintf(buf, sizeof(buf), format, args);
+    va_end(args);
+    puttext(x, y, font, buf);
+}
+
+namespace {
+
+/* a renderer that remembers the text and the filled rectangles */
+struct RecRenderer : NullRenderer {
+    std::vector<std::string> texts;
+    std::vector<std::vector<int>> fills; /* x, y, w, h, colour */
+    void puttext(int x, int y, int font, const char *text) override
+    {
+        texts.push_back(std::to_string(x) + "," + std::to_string(y) + "," + std::to_string(font) + " " + text);
+    }
+    void fillrect(int x, int y, int w, int h, unsigned short col) override
+    {
+        fills.push_back({x, y, w, h, col});
+    }
+    std::vector<std::vector<int>> sprites; /* copyspritex: sprite, x, y, effect */
+    void copyspritex(int nr, int x, int y, int effect) override
+    {
+        sprites.push_back({nr, x, y, effect});
+    }
+    bool filled_with(int col) const
+    {
+        for (const auto &f : fills) {
+            if (f[4] == col) {
+                return true;
+            }
+        }
+        return false;
+    }
+    bool said(const std::string &s) const
+    {
+        for (const std::string &t : texts) {
+            if (t == s) {
+                return true;
+            }
+        }
+        return false;
+    }
+};
+
+/* installs a RecRenderer as the app's renderer, puts the old one back */
+struct WithRenderer : RecRenderer {
+    Renderer *old = app().renderer;
+    WithRenderer()
+    {
+        app().renderer = this;
+    }
+    ~WithRenderer()
+    {
+        app().renderer = old;
+    }
+};
+
+struct WithSocket final : Socket {
+    std::vector<std::vector<unsigned char>> sent;
+    WithSocket()
+    {
+        app().socket = this;
+    }
+    ~WithSocket() override
+    {
+        app().socket = nullptr;
+    }
+    int init(void) override
+    {
+        return 0;
+    }
+    int parse_ip(const char *, uint32_t *a) override
+    {
+        *a = 0;
+        return 0;
+    }
+    int lookup(const char *, uint32_t *a) override
+    {
+        *a = 0;
+        return 0;
+    }
+    int connect(uint32_t, int) override
+    {
+        return 0;
+    }
+    int send(const void *buf, int len) override
+    {
+        const unsigned char *b = (const unsigned char *)buf;
+        sent.emplace_back(b, b + len);
+        return len;
+    }
+    int recv(void *, int) override
+    {
+        return again;
+    }
+    int last_error(void) override
+    {
+        return 0;
+    }
+    void set_nonblocking(void) override
+    {}
+    void close(void) override
+    {}
+};
+
+struct WithSound final : Sound {
+    int played = 0;
+    WithSound()
+    {
+        app().sound = this;
+    }
+    ~WithSound() override
+    {
+        app().sound = nullptr;
+    }
+    int init(void) override
+    {
+        return 0;
+    }
+    int play(const char *, int, int) override
+    {
+        played++;
+        return 0;
+    }
+};
+
+void modern(int w = 1920, int h = 1080)
+{
+    client().layout = Layout{};
+    layout_modern(w, h);
+    client().layout.world = {300, 0, w - 330 - 300, h - 280}; /* the main loop sets this from the layout */
+}
+
+} // namespace
+
+TEST_CASE("layout: the canvas for a window keeps whole-number scales")
+{
+    int w, h;
+
+    ui_canvas_for_window(1920, 1080, &w, &h);
+    CHECK(w == 1920);
+    CHECK(h == 1080);
+    ui_canvas_for_window(3840, 2160, &w, &h); /* 2x */
+    CHECK(w == 1920);
+    CHECK(h == 1080);
+    ui_canvas_for_window(1024, 768, &w, &h);
+    CHECK(w == 1024);
+    CHECK(h == 768);
+    ui_canvas_for_window(800, 600, &w, &h); /* smaller than the minimum: the minimum */
+    CHECK(w == UI_MIN_W);
+    CHECK(h == UI_MIN_H);
+    ui_canvas_for_window(2100, 1600, &w, &h); /* the scale rounds to 1: no halving */
+    CHECK(w == 2100);
+    CHECK(h == 1600);
+    ui_canvas_for_window(1900, 2000, &w, &h); /* half would be too narrow */
+    CHECK(w == 1900);
+    CHECK(h == 2000);
+    ui_canvas_for_window(2400, 1500, &w, &h);
+    CHECK(w == 2400);
+    CHECK(h == 1500);
+}
+
+TEST_CASE("layout: ui_inside takes the top left edge in and the bottom right edge out")
+{
+    client().layout = Layout{};
+    client().layout.panels[UI_INV] = {10, 20, 30, 40};
+    CHECK(ui_inside(UI_INV, 10, 20));
+    CHECK(ui_inside(UI_INV, 39, 59));
+    CHECK(!ui_inside(UI_INV, 9, 20));
+    CHECK(!ui_inside(UI_INV, 10, 19));
+    CHECK(!ui_inside(UI_INV, 40, 59));
+    CHECK(!ui_inside(UI_INV, 39, 60));
+}
+
+TEST_CASE("layout: over a panel means anywhere that is not the world, in the modern layout only")
+{
+    layout_classic();
+    CHECK(!ui_over_panel(0, 0));
+    CHECK(!ui_over_panel(5000, 5000));
+    modern();
+    const struct ui_rect &w = client().layout.world;
+    CHECK(!ui_over_panel(w.x + 1, w.y + 1)); /* the middle of the world's corner */
+    CHECK(!ui_over_panel(w.x, w.y + 5));
+    CHECK(!ui_over_panel(w.x + 5, w.y));
+    CHECK(ui_over_panel(w.x - 1, w.y + 5));
+    CHECK(ui_over_panel(w.x + w.w, w.y + 5));
+    CHECK(ui_over_panel(w.x + 5, w.y + w.h));
+    CHECK(ui_over_panel(w.x + 5, w.y - 1));
+    /* a panel inside the area counts, the shop and the purse's window do not */
+    client().layout.panels[UI_SHOP] = {w.x + 16, w.y + 16, 50, 50};
+    CHECK(!ui_over_panel(w.x + 20, w.y + 20));
+    client().layout.panels[UI_INV] = {w.x + 100, w.y + 100, 50, 50};
+    CHECK(ui_over_panel(w.x + 100, w.y + 100));
+    CHECK(!ui_over_panel(w.x + 99, w.y + 100));
+}
+
+TEST_CASE("layout: the skill list is as wide as its scroll bar needs")
+{
+    modern();
+    Layout &l = client().layout;
+    int cap = l.skill_cap;
+    REQUIRE(cap > 5);
+    ui_fit_skills(cap, 0);
+    CHECK(l.panels[UI_STATS].w == 207 + 55);
+    ui_fit_skills(cap + 1, 0);
+    CHECK(l.skill_rows == cap);
+    CHECK(l.panels[UI_STATS].w == 207 + 55 + 12);
+    ui_fit_skills(3, 1);
+    CHECK(l.skills_learned == 2);
+    CHECK(l.skill_rows == 3);
+    CHECK(l.panels[UI_STATS].h == ui_row_top(11) + 14);
+}
+
+TEST_CASE("layout: the right column's panels, and the spells' rows move it down")
+{
+    modern();
+    Layout &l = client().layout;
+    int x0 = 1920 - 330;
+    CHECK(l.panels[UI_INFO].w == 158);
+    CHECK(l.panels[UI_INFO].h == 45);
+    CHECK(l.panels[UI_INFO].x == x0 + 168);
+    CHECK(l.panels[UI_VITALS].w == 158);
+    CHECK(l.panels[UI_VITALS].h == 42);
+    CHECK(l.panels[UI_SPELLS].h == 44 + 4);
+    int worn_y = l.panels[UI_WORN].y;
+    ui_fit_spells(6); /* six per row: still one row */
+    CHECK(l.right_spell_rows == 1);
+    CHECK(l.panels[UI_WORN].y == worn_y);
+    ui_fit_spells(7);
+    CHECK(l.right_spell_rows == 2);
+    CHECK(l.panels[UI_SPELLS].h == 2 * 44 + 4);
+    CHECK(l.panels[UI_WORN].y == worn_y + 44);
+    ui_fit_spells(0);
+    CHECK(l.right_spell_rows == 1);
+    ui_fit_spells(1000); /* as many as fit above the compass */
+    CHECK(l.right_spell_rows == l.right_spell_cap);
+    client().layout = Layout{};
+    layout_classic();
+    ui_fit_spells(7); /* the classic interface has no spell panel */
+    CHECK(l.right_spell_rows == 0);
+}
+
+TEST_CASE("layout: the stats rows, with the modern layout's section gaps")
+{
+    layout_classic();
+    CHECK(ui_row_top(0) == 2);
+    CHECK(ui_row_top(9) == 2 + 9 * 14);
+    CHECK(ui_row_at(2) == 0);
+    CHECK(ui_row_at(2 + 14) == 1);
+    CHECK(ui_row_at(2 + 13) == 0);
+    modern();
+    Layout &l = client().layout;
+    ui_fit_skills(10, 0);
+    client().screen.skill_pos = 0;
+    CHECK(ui_row_top(7) == 2 + 7 * 14);
+    CHECK(ui_row_top(8) == 2 + 8 * 14 + 34);
+    CHECK(ui_row_top(9) == 2 + 9 * 14 + 34);
+    CHECK(ui_row_at(ui_row_top(8)) == 8);
+    CHECK(ui_row_at(ui_row_top(8) - 1) == -1); /* the skills' title bar */
+    int update = 8 + l.skill_rows;
+    CHECK(ui_row_at(ui_row_top(update)) == update);
+    CHECK(ui_row_at(ui_row_top(update) + 14) == -1);
+    CHECK(ui_row_at(ui_row_top(update + 1) + 1) == -1); /* nothing below Update */
+    /* scrolled past the learned skills: a spell row, and Update after the spells */
+    ui_fit_skills(3, 0);
+    client().screen.skill_pos = 5;
+    CHECK(ui_row_top(8) == 2 + 8 * 14 + 34 + 34);
+    client().screen.skill_pos = 0;
+}
+
+TEST_CASE("layout: the equipment slot under the mouse")
+{
+    int tx = -1, ty = -1;
+    layout_classic();
+    Layout &l = client().layout;
+    int ox = l.panels[UI_WORN].x, oy = l.panels[UI_WORN].y;
+    CHECK(ui_worn_slot(ox + 1, oy + 2, &tx, &ty) == 1);
+    CHECK(tx == 0);
+    CHECK(ty == 0);
+    CHECK(ui_worn_slot(ox + 36, oy + 36, &tx, &ty) == 1);
+    CHECK(tx == 1);
+    CHECK(ty == 1);
+    CHECK(ui_worn_slot(ox, oy + 2, &tx, &ty) == 0);
+    CHECK(ui_worn_slot(ox + 69, oy + 2, &tx, &ty) == 0);
+    CHECK(ui_worn_slot(ox + 1, oy + 1, &tx, &ty) == 0);
+    CHECK(ui_worn_slot(ox + 1, oy + 209, &tx, &ty) == 1);
+    CHECK(ui_worn_slot(ox + 1, oy + 210, &tx, &ty) == 0);
+    modern();
+    ox = l.panels[UI_WORN].x, oy = l.panels[UI_WORN].y;
+    int c0 = l.cg.worn_x[0], c1 = l.cg.worn_x[1], y0 = l.cg.worn_y0;
+    CHECK(ui_worn_slot(ox + c0 - 1, oy + y0 - 1, &tx, &ty) == 1);
+    CHECK(tx == 0);
+    CHECK(ty == 0);
+    CHECK(ui_worn_slot(ox + c1 + 34 - 1, oy + y0 + 6 * 35 - 2, &tx, &ty) == 1);
+    CHECK(tx == 1);
+    CHECK(ty == 5);
+    CHECK(ui_worn_slot(ox + c0 - 2, oy + y0, &tx, &ty) == 0);
+    CHECK(ui_worn_slot(ox + c1 + 35 - 1, oy + y0, &tx, &ty) == 0);
+    CHECK(ui_worn_slot(ox + c0, oy + y0 + 6 * 35 - 1, &tx, &ty) == 0);
+}
+
+/* ---- the purse ---- */
+
+namespace {
+/* a modern layout, a character with `gold` coins (in silver), nothing held, a socket for the take */
+struct PurseScene {
+    WithRenderer rr;
+    WithSocket net;
+    WithSound sound;
+    PurseScene(int gold)
+    {
+        modern();
+        memset(&client().world.pl, 0, sizeof(client().world.pl));
+        client().world.pl.gold = gold;
+        client().input.selected_char = 0;
+        purse_key(27); /* closed, whatever an earlier case left */
+    }
+    /* the amount the last take asked for, -1 = nothing was sent */
+    int taken()
+    {
+        if (net.sent.empty()) {
+            return -1;
+        }
+        const std::vector<unsigned char> &b = net.sent.back();
+        REQUIRE(b[0] == CL_CMD_INV);
+        CHECK(get_u32(b.data() + 1) == (unsigned)InvAction::TakeMoney);
+        return (int)get_u32(b.data() + 5);
+    }
+};
+} // namespace
+
+TEST_CASE("purse: the table shows gold and silver, in one row or in two")
+{
+    PurseScene s(25050);
+    const struct ui_rect &p = client().layout.panels[UI_PURSE];
+    REQUIRE(p.w > 2 * p.h);
+    purse_draw();
+    CHECK(s.rr.said(std::to_string(p.x + 34) + "," + std::to_string(p.y + 11) + ",1 Gold     250"));
+    CHECK(s.rr.said(std::to_string(p.x + p.w / 2 + 34) + "," + std::to_string(p.y + 11) + ",1 Silver  50"));
+    /* a square panel: two rows. Exactly twice as wide as high is still two rows */
+    s.rr.texts.clear();
+    client().layout.panels[UI_PURSE] = {p.x, p.y, 2 * p.h, p.h};
+    purse_draw();
+    CHECK(s.rr.said(std::to_string(p.x + 36) + "," + std::to_string(p.y + 10) + ",1 Gold       250"));
+    CHECK(s.rr.said(std::to_string(p.x + 36) + "," + std::to_string(p.y + 40) + ",1 Silver      50"));
+    s.rr.texts.clear();
+    client().layout.panels[UI_PURSE] = {p.x, p.y, 2 * p.h + 1, p.h}; /* a hair wider: one row */
+    purse_draw();
+    CHECK(s.rr.said(std::to_string(p.x + 34) + "," + std::to_string(p.y + 11) + ",1 Gold     250"));
+    s.rr.texts.clear();
+    client().layout.panels[UI_PURSE] = {p.x, p.y, 0, 0}; /* classic: no purse */
+    purse_draw();
+    CHECK(s.rr.texts.empty());
+}
+
+TEST_CASE("purse: a click on a pile opens the window with that pile's field")
+{
+    PurseScene s(25050);
+    struct ui_rect p = client().layout.panels[UI_PURSE];
+    CHECK(!purse_mouse(p.x - 1, p.y + 5, MS_LB_UP));
+    CHECK(!purse_active());
+    CHECK(purse_mouse(p.x + 5, p.y + 5, MS_MOVE));
+    CHECK(client().input.cursor_type == CT_TAKE);
+    CHECK(!purse_active()); /* only the button release opens it */
+    /* a wide purse: the left half is the gold */
+    CHECK(purse_mouse(p.x + p.w / 2 - 1, p.y + 5, MS_LB_UP));
+    CHECK(purse_active());
+    purse_char('7');
+    purse_char(13);
+    CHECK(s.taken() == 700);
+    purse_key(27);
+    CHECK(!purse_active());
+    CHECK(purse_mouse(p.x + p.w / 2, p.y + 5, MS_LB_UP)); /* the right half: silver */
+    purse_char('7');
+    purse_char(13);
+    CHECK(s.taken() == 7);
+    /* two rows: the top 30 pixels are the gold, the rest the silver; exactly twice as wide is two rows */
+    purse_key(27);
+    client().layout.panels[UI_PURSE] = {p.x, p.y, 2 * p.h, p.h};
+    REQUIRE(p.h >= 31);
+    CHECK(purse_mouse(p.x + p.h + 5, p.y + 29, MS_LB_UP)); /* the right of a square-ish panel: still the gold */
+    purse_char('3');
+    purse_char(13);
+    CHECK(s.taken() == 300);
+    purse_key(27);
+    CHECK(purse_mouse(p.x + 5, p.y + 30, MS_LB_UP));
+    purse_char('3');
+    purse_char(13);
+    CHECK(s.taken() == 3);
+    purse_key(27);
+    client().layout.panels[UI_PURSE] = {p.x, p.y, 2 * p.h + 1, p.h}; /* a hair wider than twice: one row */
+    CHECK(purse_mouse(p.x + p.h + 5, p.y + 5, MS_LB_UP));
+    purse_char('3');
+    purse_char(13);
+    CHECK(s.taken() == 3); /* the right half: silver */
+    purse_key(27);
+    client().layout.panels[UI_PURSE] = {p.x, p.y, 0, 0};
+    CHECK(!purse_mouse(p.x + 5, p.y + 5, MS_LB_UP)); /* no purse (classic) */
+}
+
+TEST_CASE("purse: typed amounts never exceed the purse, and Take needs something and free hands")
+{
+    PurseScene s(25050); /* 250 gold, 50 silver */
+    struct ui_rect p = client().layout.panels[UI_PURSE];
+    purse_mouse(p.x + 5, p.y + 5, MS_LB_UP);
+    purse_char('9');
+    purse_char('9');
+    purse_char('9');
+    purse_char(13);
+    CHECK(s.taken() == 25000); /* 250 gold, not 248 or 999 */
+    CHECK(!purse_active());
+    /* the silver: at most 99, and not more than what is left of the purse's silver */
+    purse_mouse(p.x + p.w - 5, p.y + 5, MS_LB_UP);
+    purse_char('9');
+    purse_char('9');
+    purse_char('9');
+    purse_char(13);
+    CHECK(s.taken() == 99);
+    purse_key(27);
+    /* both: the sum is cut to the purse */
+    purse_mouse(p.x + 5, p.y + 5, MS_LB_UP);
+    for (int n = 0; n < 3; n++) {
+        purse_char('9');
+    }
+    purse_key(9); /* Tab: the silver */
+    purse_char('9');
+    purse_char('9');
+    purse_char('9');
+    s.net.sent.clear();
+    purse_char(13);
+    CHECK(s.taken() == 25050);
+    /* nothing typed: nothing is taken and the window stays */
+    purse_mouse(p.x + 5, p.y + 5, MS_LB_UP);
+    s.net.sent.clear();
+    purse_char(13);
+    CHECK(s.taken() == -1);
+    CHECK(purse_active());
+    /* an empty purse */
+    client().world.pl.gold = 0;
+    purse_char('5');
+    purse_char(13);
+    CHECK(s.taken() == -1);
+    client().world.pl.gold = 25050;
+    /* money already on the cursor: refused, the window stays and says why */
+    purse_key(27);
+    purse_mouse(p.x + 5, p.y + 5, MS_LB_UP);
+    purse_char('5');
+    client().world.pl.citem = 1234;
+    purse_char(13);
+    CHECK(s.taken() == -1);
+    CHECK(purse_active());
+    s.rr.texts.clear();
+    purse_draw_dialog();
+    CHECK(s.rr.said(std::to_string(client().layout.panels[UI_DIALOG].x + 10) + "," +
+                    std::to_string(client().layout.panels[UI_DIALOG].y + 106) + ",0 Put down what you hold first."));
+    client().world.pl.citem = 0;
+    purse_char(13);
+    CHECK(s.taken() == 500);
+    /* exactly everything is allowed */
+    purse_mouse(p.x + 5, p.y + 5, MS_LB_UP);
+    purse_char('2');
+    purse_char('5');
+    purse_char('0');
+    purse_key(9);
+    purse_char('5');
+    purse_char('0');
+    purse_char(13);
+    CHECK(s.taken() == 25050);
+}
+
+TEST_CASE("purse: digits, Backspace, Tab and the longest number")
+{
+    PurseScene s(2000000000);
+    struct ui_rect p = client().layout.panels[UI_PURSE];
+    purse_mouse(p.x + 5, p.y + 5, MS_LB_UP);
+    for (char c = '0'; c <= '9'; c++) { /* '9' counts, and a 0 first adds nothing */
+        purse_char(c);
+    }
+    purse_char(13);
+    CHECK(s.taken() == 1234567800); /* 8 digits: the 9th is refused */
+    purse_mouse(p.x + 5, p.y + 5, MS_LB_UP);
+    purse_char('a'); /* not a digit */
+    purse_char('/');
+    purse_char(':');
+    purse_char('5');
+    purse_key(65); /* a key the window does not use */
+    purse_key(8);  /* Backspace: 5 -> 0 */
+    purse_key(8);
+    purse_char('4');
+    purse_char('2');
+    purse_char('3');
+    purse_key(8); /* 423 -> 42 */
+    purse_char(13);
+    CHECK(s.taken() == 4200);
+    /* the 9th digit is refused once the number has 8 */
+    purse_mouse(p.x + 5, p.y + 5, MS_LB_UP);
+    purse_char('1');
+    for (int n = 0; n < 7; n++) {
+        purse_char('0');
+    }
+    purse_char('1');
+    purse_char(13);
+    CHECK(s.taken() == 10000000 * 100);
+}
+
+TEST_CASE("purse: the window's buttons and fields")
+{
+    PurseScene s(25050);
+    struct ui_rect p = client().layout.panels[UI_PURSE], d = client().layout.panels[UI_DIALOG];
+    purse_mouse(p.x + 5, p.y + 5, MS_LB_UP);
+    REQUIRE(purse_active());
+    /* a click on the silver field (200,50,40x14) focuses it; its edges count as in at the top left only */
+    purse_dialog_mouse(d.x + 200, d.y + 50, MS_LB_UP);
+    purse_char('4');
+    purse_dialog_mouse(d.x + 199, d.y + 50, MS_LB_UP); /* just left of it: nothing, the focus stays */
+    purse_char('2');
+    purse_dialog_mouse(d.x + 200 + 40, d.y + 50, MS_LB_UP); /* just right of it */
+    purse_char('1');
+    purse_dialog_mouse(d.x + 60, d.y + 50 + 14, MS_LB_UP); /* just below the gold field: the focus stays */
+    purse_char('1');
+    purse_dialog_mouse(d.x + 200, d.y + 50 + 14, MS_LB_UP); /* just below it */
+    purse_dialog_mouse(d.x + 200, d.y + 49, MS_LB_UP);      /* just above it */
+    purse_dialog_mouse(d.x + 60, d.y + 50, MS_LB_UP);       /* the gold field's own corner */
+    purse_char('5');
+    purse_dialog_mouse(d.x + 60 + 71, d.y + 50 + 13, MS_LB_UP); /* its last pixel */
+    purse_char('6');
+    purse_dialog_mouse(d.x + 50, d.y + 80, MS_MOVE); /* hover over Take: nothing is sent */
+    CHECK(s.taken() == -1);
+    s.rr.fills.clear();
+    purse_draw_dialog();
+    CHECK(s.rr.filled_with((unsigned short)(0xF800 & 0x7800))); /* the hovered button's red */
+    s.rr.texts.clear();
+    purse_draw_dialog();
+    CHECK(s.rr.said(std::to_string(d.x + 10) + "," + std::to_string(d.y + 26) + ",1 You have 250G 50S"));
+    CHECK(s.rr.said(std::to_string(d.x + 10) + "," + std::to_string(d.y + 106) +
+                    ",3 Tab: next  Enter: take  Esc: cancel"));
+    purse_dialog_mouse(d.x + 150, d.y + 80, MS_LB_UP); /* Cancel */
+    CHECK(!purse_active());
+    s.rr.texts.clear();
+    purse_draw_dialog();
+    CHECK(s.rr.texts.empty());
+    purse_mouse(p.x + 5, p.y + 5, MS_LB_UP);
+    purse_char('8');
+    purse_dialog_mouse(d.x + 50, d.y + 80, MS_LB_UP); /* Take */
+    CHECK(s.taken() == 800);
+    CHECK(!purse_active());
+}
+
+/* ---- the spells' timer ---- */
+
+TEST_CASE("panels: a spell's time left is learned from the sixteenth it takes to drop")
+{
+    PurseScene s(0);
+    client().world.pl.spell[0] = 5;
+    client().world.pl.active[0] = 16;
+    client().world.ticker = 100;
+    spells_draw();
+    CHECK(spell_ticks_left(0) == -1); /* not seen a step yet */
+    client().world.pl.active[0] = 15;
+    client().world.ticker = 118; /* one sixteenth took 18 ticks */
+    spells_draw();
+    CHECK(spell_ticks_left(0) == 16 * 18);
+    client().world.ticker = 118 + 10;
+    CHECK(spell_ticks_left(0) == 16 * 18 - 10);
+    client().world.ticker = 118 + 10000; /* long past: never negative */
+    CHECK(spell_ticks_left(0) == 0);
+    CHECK(spell_ticks_left(3) == -1); /* an empty slot */
+    /* cast again at 16: from its start, so the next drop teaches the step */
+    client().world.ticker = 500;
+    client().world.pl.active[0] = 16;
+    spells_draw();
+    CHECK(spell_ticks_left(0) == -1); /* starts over */
+}
+
+TEST_CASE("panels: the spell icon fades as the sixteenths run out")
+{
+    PurseScene s(0);
+    client().world.pl.spell[0] = 5;
+    for (int active : {16, 15, 8, 0}) {
+        client().world.pl.active[0] = active;
+        s.rr.sprites.clear();
+        spells_draw();
+        REQUIRE(s.rr.sprites.size() == 1);
+        CHECK(s.rr.sprites[0][0] == 5);
+        CHECK(s.rr.sprites[0][3] == 15 - std::min(15, active));
+    }
+    client().world.pl.spell[0] = 0;
+    s.rr.texts.clear();
+    spells_draw();
+    CHECK(s.rr.texts.size() == 1); /* "No spells active." */
+}
+
+TEST_CASE("panels: the compass starts the walk and lights the arrow under the mouse")
+{
+    PurseScene s(0);
+    const struct ui_rect &p = client().layout.panels[UI_AUTOWALK];
+    const int hover_col = (31 << 11) | (56 << 5) | 10, walking_col = (31 << 11) | (63 << 5) | 12;
+    const int dirs[4] = {1, 4, 2, 3}; /* North, East, West, South */
+    client().input.xmove = 0;
+    CHECK(!autowalk_mouse(p.x - 1, p.y + 5, MS_MOVE));
+    for (int n = 0; n < 4; n++) {
+        const struct ui_rect &q = ui_walk_square[n];
+        client().input.xmove = 0;
+        s.rr.fills.clear();
+        CHECK(autowalk_mouse(p.x + q.x + q.w / 2, p.y + q.y + q.h / 2, MS_MOVE));
+        autowalk_draw();
+        CHECK(s.rr.filled_with(hover_col));
+        CHECK(client().input.xmove == 0);
+        /* the arrow of the direction being walked is the bright one */
+        client().input.xmove = dirs[n];
+        autowalk_mouse(p.x, p.y, MS_MOVE); /* no square under it: no hover */
+        s.rr.fills.clear();
+        autowalk_draw();
+        CHECK(s.rr.filled_with(walking_col));
+        CHECK(!s.rr.filled_with(hover_col));
+    }
+    /* every pixel of the panel: a click counts in a square or within 2 pixels of it (the last square wins) */
+    for (int y = 0; y < p.h; y++) {
+        for (int x = 0; x < p.w; x++) {
+            int want = 0;
+            for (int n = 0; n < 4; n++) {
+                const struct ui_rect &q = ui_walk_square[n];
+                if (x >= q.x - 2 && x < q.x + q.w + 2 && y >= q.y - 2 && y < q.y + q.h + 2) {
+                    want = dirs[n];
+                }
+            }
+            client().input.xmove = 0;
+            CHECK(autowalk_mouse(p.x + x, p.y + y, MS_LB_UP));
+            CHECK(client().input.xmove == want);
+        }
+    }
+    CHECK(s.sound.played > 0);
+    client().layout.panels[UI_AUTOWALK] = {p.x, p.y, 0, 0}; /* classic: none */
+    CHECK(!autowalk_mouse(p.x + 40, p.y + 40, MS_LB_UP));
+    s.rr.fills.clear();
+    autowalk_draw();
+    CHECK(s.rr.fills.empty());
+}

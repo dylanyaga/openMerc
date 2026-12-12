@@ -42,6 +42,16 @@ int skill_needed(int n, int v)
 {
     return 500 + n + v;
 }
+extern const char *const rank[24];
+const char *const rank[24] = {};
+int points2rank(int)
+{
+    return 0;
+}
+const char *lookup(int, unsigned short)
+{
+    return "";
+}
 static int exits;
 void cmd_exit(void)
 {

@@ -12,13 +12,12 @@
 #include "game/layout.h"
 #include "game/purse.h"
 #include "game/panel.h"
+#include "game/panel_draw.h"
 #include "app/client_root.h"
 #include "app/app.h"
 #include "platform/sound.h"
 
 // from render.cpp
-
-const char *lookup(int nr, unsigned short id);
 
 void do_msg(void);
 
@@ -82,30 +81,30 @@ void sort_skills(void)
 
 // ************* CHARACTER ****************
 
-static const char *const rank[24] = {"Private",
-                                     "Private First Class",
-                                     "Lance Corporal",
-                                     "Corporal",
-                                     "Sergeant",
-                                     "Staff Sergeant",
-                                     "Master Sergeant",
-                                     "First Sergeant",
-                                     "Sergeant Major",
-                                     "Second Lieutenant",
-                                     "First Lieutenant",
-                                     "Captain",
-                                     "Major",
-                                     "Lieutenant Colonel",
-                                     "Colonel",
-                                     "Brigadier General",
-                                     "Major General",
-                                     "Lieutenant General",
-                                     "General",
-                                     "Field Marshal",
-                                     "Knight of openMerc",
-                                     "Baron of openMerc",
-                                     "Earl of openMerc",
-                                     "Warlord of openMerc"};
+const char *const rank[24] = {"Private",
+                              "Private First Class",
+                              "Lance Corporal",
+                              "Corporal",
+                              "Sergeant",
+                              "Staff Sergeant",
+                              "Master Sergeant",
+                              "First Sergeant",
+                              "Sergeant Major",
+                              "Second Lieutenant",
+                              "First Lieutenant",
+                              "Captain",
+                              "Major",
+                              "Lieutenant Colonel",
+                              "Colonel",
+                              "Brigadier General",
+                              "Major General",
+                              "Lieutenant General",
+                              "General",
+                              "Field Marshal",
+                              "Knight of openMerc",
+                              "Baron of openMerc",
+                              "Earl of openMerc",
+                              "Warlord of openMerc"};
 
 int points2rank(int v)
 {
@@ -249,499 +248,21 @@ void eng_init_player(void)
 // ************* DISPLAY ******************
 
 /* a position inside a panel (game/layout.h) */
-#define PX(p, dx) (client().layout.panels[p].x + (dx))
-#define PY(p, dy) (client().layout.panels[p].y + (dy))
-
-/* equipment slot n (in wntab order) */
-#define WX(n) PX(UI_WORN, client().layout.cg.worn_x[(n) % 2])
-#define WY(n) PY(UI_WORN, client().layout.cg.worn_y0 + ((n) / 2) * 35)
-
-/* bar i (0 hitpoints, 1 endurance, 2 mana) of n pixels in the classic
-   scale (62 = 100%, at most 124): the classic blue (the maximum) and green
-   or red (the current value) bars, or the modern ones: dark grey and red,
-   orange, purple, client().layout.cg.bar_full wide at 100% */
-static void vital_bar(int i, int n, unsigned short col)
-{
-    static const unsigned short modern_col[3] = {(23 << 11) | (4 << 5) | 3, (23 << 11) | (26 << 5) | 0,
-                                                 (14 << 11) | (6 << 5) | 21}; /* muted red, orange, purple */
-
-    if (!client().layout.modern) {
-        app().renderer->showbar(PX(UI_CHAR, client().layout.cg.bar_x),
-                                PY(UI_CHAR, client().layout.cg.bar_y + i * client().layout.cg.bar_dy), n,
-                                client().layout.cg.bar_h, col);
-        return;
-    }
-    /* solid (render_showbar blends with what is below), never wider than
-       the panel (a value above its maximum doubles the bar at most) */
-    col = col == (unsigned short)BLUE ? (unsigned short)((6 << 11) | (12 << 5) | 6) : modern_col[i];
-    app().renderer->fillrect(
-            PX(UI_CHAR, client().layout.cg.bar_x),
-            PY(UI_CHAR, client().layout.cg.bar_y + i * client().layout.cg.bar_dy),
-            min(n * client().layout.cg.bar_full / 62, client().layout.panels[UI_CHAR].w - 2 * client().layout.cg.bar_x),
-            client().layout.cg.bar_h, col);
-}
 
 extern int inv_object; // object carried with the mouse cursor
 
 #define XS client().layout.log_cols  /* wrap chat lines here (layout.h) */
 #define LL client().layout.log_lines /* lines shown */
 
-#define MAXTS 20
-
-void eng_display_win(int plr_sprite, int init)
+void eng_display_win(int init)
 {
-    int y, n, m;
-    const char *tmp;
-    char buf[UI_LOG_WIDTH];
-    static const int wntab[20] = {WN_HEAD,  WN_CLOAK, WN_BODY,  WN_ARMS, WN_NECK, WN_BELT, WN_RHAND,
-                                  WN_LHAND, WN_RRING, WN_LRING, WN_LEGS, WN_FEET, 0,       0,
-                                  0,        0,        0,        0,       0,       0};
-
-    if (client().world.load) {
-        app().renderer->xputtext(PX(UI_INFO, 28), PY(UI_INFO, 60 + MAXTS), 1, "%3d%%", client().world.load);
-    }
-
     if (init) {
         reset_block();
-
-        if (client().world.pl.mode == 2) {
-            app().renderer->showbox(PX(UI_BUTTONS, 4), PY(UI_BUTTONS, 54), 45, 12, (unsigned short)(RED));
-        } else if (client().world.pl.mode == 1) {
-            app().renderer->showbox(PX(UI_BUTTONS, 52), PY(UI_BUTTONS, 54), 45, 12, (unsigned short)(RED));
-        } else if (client().world.pl.mode == 0) {
-            app().renderer->showbox(PX(UI_BUTTONS, 100), PY(UI_BUTTONS, 54), 45, 12, (unsigned short)(RED));
-        }
-        if (client().settings.pdata.show_proz) {
-            app().renderer->showbox(PX(UI_BUTTONS, 149), PY(UI_BUTTONS, 54), 45, 12, (unsigned short)(RED));
-        }
-        if (client().settings.pdata.show_names) {
-            app().renderer->showbox(PX(UI_BUTTONS, 100), PY(UI_BUTTONS, 69), 45, 12, (unsigned short)(RED));
-        }
-        if (client().settings.pdata.hide) {
-            app().renderer->showbox(PX(UI_BUTTONS, 52), PY(UI_BUTTONS, 69), 45, 12, (unsigned short)(RED));
-        }
-
-        // inventory
-        for (n = 0; n < client().layout.inv_cols * client().layout.inv_rows; n++) {
-            if (client().world.pl.item[n + client().screen.inv_pos]) {
-                if (client().input.hightlight == HL_BACKPACK &&
-                    client().input.hightlight_sub == n + (signed)client().screen.inv_pos) {
-                    app().renderer->copyspritex(client().world.pl.item[n + client().screen.inv_pos],
-                                                PX(UI_INV, 1 + (n % client().layout.inv_cols) * 35),
-                                                PY(UI_INV, 2 + (n / client().layout.inv_cols) * 35), 16);
-                } else {
-                    app().renderer->copyspritex(client().world.pl.item[n + client().screen.inv_pos],
-                                                PX(UI_INV, 1 + (n % client().layout.inv_cols) * 35),
-                                                PY(UI_INV, 2 + (n / client().layout.inv_cols) * 35), 0);
-                }
-            }
-        }
-
-        // spells (the modern layout has a panel of its own: panels.cpp)
-        for (n = 0; n < MAXSPELL && !client().layout.modern; n++) {
-            if (client().world.pl.spell[n]) {
-                app().renderer->copyspritex(client().world.pl.spell[n], PX(UI_CHAR, 2 + (n % 5) * 24),
-                                            PY(UI_CHAR, 4 + (n / 5) * 24), 15 - min(15, client().world.pl.active[n]));
-            }
-        }
-
-        // scroll bar positions (only where not everything fits)
-        if (client().layout.skill_rows < client().layout.skill_count) {
-            app().renderer->showbar(
-                    PX(UI_STATS, 207 + client().layout.stat_wide),
-                    PY(UI_STATS, ui_row_top(8) + 35 +
-                                         (client().screen.skill_pos * (client().layout.skill_rows * 14 - 82)) /
-                                                 (client().layout.skill_count - client().layout.skill_rows)),
-                    11, 11, (unsigned short)GREEN);
-        }
-        if (client().layout.inv_cols * client().layout.inv_rows < UI_INV_SLOTS) {
-            app().renderer->showbar(
-                    PX(UI_INV, client().layout.inv_cols * 35 + 1),
-                    PY(UI_INV, 36 + (client().screen.inv_pos * (client().layout.inv_rows * 35 - 81)) /
-                                               (UI_INV_SLOTS - client().layout.inv_cols * client().layout.inv_rows)),
-                    11, 11, (unsigned short)GREEN);
-        }
-
-        // display info-texts
-        app().renderer->xputtext(PX(UI_VITALS, 5), PY(UI_VITALS, 4), 1, "Hitpoints         %3d %3d",
-                                 client().world.pl.a_hp, client().world.pl.hp[5]);
-        app().renderer->xputtext(PX(UI_VITALS, 5), PY(UI_VITALS, 18), 1, "Endurance         %3d %3d",
-                                 client().world.pl.a_end, client().world.pl.end[5]);
-        app().renderer->xputtext(PX(UI_VITALS, 5), PY(UI_VITALS, 32), 1, "Mana              %3d %3d",
-                                 client().world.pl.a_mana, client().world.pl.mana[5]);
-
-        if (!client().layout.modern) { /* the purse shows it in the modern layout */
-            app().renderer->xputtext(PX(UI_CHAR, 3), PY(UI_CHAR, 190), 1, "Money  %8dG %2dS",
-                                     client().world.pl.gold / 100, client().world.pl.gold % 100);
-        }
-        app().renderer->xputtext(PX(UI_STATS, 117), PY(UI_STATS, ui_row_top(8 + client().layout.skill_rows) + 2), 1,
-                                 "Update");
-        app().renderer->xputtext(PX(UI_STATS, 162 + client().layout.stat_wide),
-                                 PY(UI_STATS, ui_row_top(8 + client().layout.skill_rows) + 2), 1, "%7d",
-                                 client().world.pl.points - client().screen.stat_points_used);
-
-        app().renderer->xputtext(PX(UI_INFO, 4), PY(UI_INFO, 3), 1, "Weapon value   %10d", client().world.pl.weapon);
-        app().renderer->xputtext(PX(UI_INFO, 4), PY(UI_INFO, 17), 1, "Armor value    %10d", client().world.pl.armor);
-        app().renderer->xputtext(PX(UI_INFO, 4), PY(UI_INFO, 31), 1, "Experience     %10d",
-                                 client().world.pl.points_tot);
-
-        // display buttons
-        for (n = 0; n < 12; n++) {
-            app().renderer->xputtext(PX(UI_BUTTONS, 6 + (n % 4) * 49), PY(UI_BUTTONS, 8 + (n / 4) * 15), 1, "%s",
-                                     client().settings.pdata.xbutton[n].name);
-        }
-
-        for (n = 0; n < MAXATTRIB; n++) {
-            app().renderer->xputtext(PX(UI_STATS, 5), PY(UI_STATS, 4 + n * 14), 1, "%-16.16s  %3d", at_name[n],
-                                     client().world.pl.attrib[n][5] + client().screen.stat_raised[n]);
-            if (attrib_needed(n, client().world.pl.attrib[n][0] + client().screen.stat_raised[n]) <=
-                client().world.pl.points - client().screen.stat_points_used) {
-                app().renderer->put_char(PX(UI_STATS, 136), PY(UI_STATS, 4 + n * 14), 1, '+');
-            }
-            if (client().screen.stat_raised[n] > 0) {
-                app().renderer->put_char(PX(UI_STATS, 150), PY(UI_STATS, 4 + n * 14), 1, '-');
-            }
-            if (attrib_needed(n, client().world.pl.attrib[n][0] + client().screen.stat_raised[n]) != HIGH_VAL) {
-                app().renderer->xputtext(
-                        PX(UI_STATS, 162 + client().layout.stat_wide), PY(UI_STATS, 4 + n * 14), 1, "%7d",
-                        attrib_needed(n, client().world.pl.attrib[n][0] + client().screen.stat_raised[n]));
-            }
-        }
-
-        app().renderer->xputtext(PX(UI_STATS, 5), PY(UI_STATS, 74), 1, "Hitpoints         %3d",
-                                 client().world.pl.hp[5] + client().screen.stat_raised[5]);
-        if (hp_needed(client().world.pl.hp[0] + client().screen.stat_raised[5]) <=
-            client().world.pl.points - client().screen.stat_points_used) {
-            app().renderer->put_char(PX(UI_STATS, 136), PY(UI_STATS, 74), 1, '+');
-        }
-        if (client().screen.stat_raised[5] > 0) {
-            app().renderer->put_char(PX(UI_STATS, 150), PY(UI_STATS, 74), 1, '-');
-        }
-        if (hp_needed(client().world.pl.hp[0] + client().screen.stat_raised[5]) != HIGH_VAL) {
-            app().renderer->xputtext(PX(UI_STATS, 162 + client().layout.stat_wide), PY(UI_STATS, 74), 1, "%7d",
-                                     hp_needed(client().world.pl.hp[0] + client().screen.stat_raised[5]));
-        }
-
-        app().renderer->xputtext(PX(UI_STATS, 5), PY(UI_STATS, 88), 1, "Endurance         %3d",
-                                 client().world.pl.end[5] + client().screen.stat_raised[6]);
-        if (end_needed(client().world.pl.end[0] + client().screen.stat_raised[6]) <=
-            client().world.pl.points - client().screen.stat_points_used) {
-            app().renderer->put_char(PX(UI_STATS, 136), PY(UI_STATS, 88), 1, '+');
-        }
-        if (client().screen.stat_raised[6] > 0) {
-            app().renderer->put_char(PX(UI_STATS, 150), PY(UI_STATS, 88), 1, '-');
-        }
-        if (end_needed(client().world.pl.end[0] + client().screen.stat_raised[6]) != HIGH_VAL) {
-            app().renderer->xputtext(PX(UI_STATS, 162 + client().layout.stat_wide), PY(UI_STATS, 88), 1, "%7d",
-                                     end_needed(client().world.pl.end[0] + client().screen.stat_raised[6]));
-        }
-
-        app().renderer->xputtext(PX(UI_STATS, 5), PY(UI_STATS, 102), 1, "Mana              %3d",
-                                 client().world.pl.mana[5] + client().screen.stat_raised[7]);
-        if (mana_needed(client().world.pl.mana[0] + client().screen.stat_raised[7]) <=
-            client().world.pl.points - client().screen.stat_points_used) {
-            app().renderer->put_char(PX(UI_STATS, 136), PY(UI_STATS, 102), 1, '+');
-        }
-        if (client().screen.stat_raised[7] > 0) {
-            app().renderer->put_char(PX(UI_STATS, 150), PY(UI_STATS, 102), 1, '-');
-        }
-        if (mana_needed(client().world.pl.mana[0] + client().screen.stat_raised[7]) != HIGH_VAL) {
-            app().renderer->xputtext(PX(UI_STATS, 162 + client().layout.stat_wide), PY(UI_STATS, 102), 1, "%7d",
-                                     mana_needed(client().world.pl.mana[0] + client().screen.stat_raised[7]));
-        }
-
-        for (n = 0; n < client().layout.skill_rows; n++) {
-            m = sorted_skill(n + client().screen.skill_pos).nr;
-            if (!client().world.pl.skill[m][0]) {
-                app().renderer->xputtext(PX(UI_STATS, 5), PY(UI_STATS, ui_row_top(8 + n) + 2), 1, "unused");
-                continue;
-            }
-            app().renderer->xputtext(PX(UI_STATS, 5), PY(UI_STATS, ui_row_top(8 + n) + 2), 1, "%-16.16s  %3d",
-                                     sorted_skill(n + client().screen.skill_pos).name,
-                                     client().world.pl.skill[m][5] +
-                                             client().screen.stat_raised[n + 8 + client().screen.skill_pos]);
-            if (skill_needed(m, client().world.pl.skill[m][0] +
-                                        client().screen.stat_raised[n + 8 + client().screen.skill_pos]) <=
-                client().world.pl.points - client().screen.stat_points_used) {
-                app().renderer->put_char(PX(UI_STATS, 136), PY(UI_STATS, ui_row_top(8 + n) + 2), 1, '+');
-            }
-            if (client().screen.stat_raised[n + 8 + client().screen.skill_pos] > 0) {
-                app().renderer->put_char(PX(UI_STATS, 150), PY(UI_STATS, ui_row_top(8 + n) + 2), 1, '-');
-            }
-            if (skill_needed(m, client().world.pl.skill[m][0] +
-                                        client().screen.stat_raised[n + 8 + client().screen.skill_pos]) != HIGH_VAL) {
-                app().renderer->xputtext(
-                        PX(UI_STATS, 162 + client().layout.stat_wide), PY(UI_STATS, ui_row_top(8 + n) + 2), 1, "%7d",
-                        skill_needed(m, client().world.pl.skill[m][0] +
-                                                client().screen.stat_raised[n + 8 + client().screen.skill_pos]));
-            }
-        }
-    }
-
-    // logtext
-    if (client().chat.logtimer) {
-        client().chat.logtimer--;
-    } else {
-        client().chat.logstart = 0;
-    }
-
-    for (y = 0; y < LL; y++) {
-        app().renderer->puttext(PX(UI_LOG, 3), PY(UI_LOG, 4 + y * 10),
-                                client().chat.logfont[LL - y - 1 + client().chat.logstart],
-                                client().chat.logtext[LL - y - 1 + client().chat.logstart]);
-    }
-
-    client().chat.input[client().chat.in_len] = 0;
-    if (client().chat.cur_pos - client().chat.view_pos > client().layout.log_cols - 4) {
-        client().chat.view_pos = client().chat.cur_pos - (client().layout.log_cols - 4);
-    }
-    if (client().chat.cur_pos - 5 < client().chat.view_pos) {
-        client().chat.view_pos = max(0, client().chat.cur_pos - 5);
-    }
-    /* the line from view_pos, at most the chat's width: input is 128 bytes, a modern
-       chat line is wider (a copy of the whole width read past its end) */
-    snprintf(buf, client().layout.log_cols, "%s", client().chat.input + client().chat.view_pos);
-
-    if (client().layout.modern && !client().chat.chat_open) { /* the chat line is closed until Enter */
-        app().renderer->puttext(PX(UI_LOG, 3), PY(UI_LOG, 9 + 10 * LL), 3, "Press Enter to chat");
-    } else {
-        app().renderer->puttext(PX(UI_LOG, 3), PY(UI_LOG, 9 + 10 * LL), 1, buf);
-        app().renderer->put_char(PX(UI_LOG, 3 + 6 * (client().chat.cur_pos - client().chat.view_pos)),
-                                 PY(UI_LOG, 9 + 10 * LL), 1, 127);
-    }
-
-    if (init) {
         if (client().world.show_shop) {
             client().world.show_look = 0;
         }
-        if (!client().world.show_look) {
-            for (n = 0; n < 12; n++) {
-                if (client().world.pl.worn[wntab[n]]) {
-                    if (client().input.hightlight == HL_EQUIPMENT && client().input.hightlight_sub == wntab[n]) {
-                        app().renderer->copyspritex(client().world.pl.worn[wntab[n]], WX(n), WY(n), 16);
-                    } else {
-                        app().renderer->copyspritex(client().world.pl.worn[wntab[n]], WX(n), WY(n), 0);
-                    }
-                }
-                if (client().screen.inv_block[wntab[n]]) {
-                    app().renderer->copyspritex(4, WX(n), WY(n), 0);
-                }
-            }
-
-            if (client().input.selected_char) {
-                tmp = lookup(client().input.selected_char, 0);
-            } else {
-                tmp = client().world.pl.name;
-            }
-            app().renderer->xputtext(
-                    PX(UI_CHAR, client().layout.cg.text_x + (client().layout.cg.text_w - strlen(tmp) * 6) / 2),
-                    PY(UI_CHAR, client().layout.cg.top_name_y), 1, "%s", tmp);
-
-            if (client().world.pl.hp[5] > 0) {
-                n = min(124, client().world.pl.hp[5] * 62 / client().world.pl.hp[5]);
-            } else {
-                n = 0;
-            }
-            vital_bar(0, n, (unsigned short)BLUE);
-
-            if (client().world.pl.hp[5] > 0) {
-                n = min(124, client().world.pl.a_hp * 62 / client().world.pl.hp[5]);
-            } else {
-                n = 0;
-            }
-            vital_bar(0, n, (unsigned short)GREEN);
-
-            if (client().world.pl.end[5] > 0) {
-                n = min(124, client().world.pl.end[5] * 62 / client().world.pl.end[5]);
-            } else {
-                n = 0;
-            }
-            vital_bar(1, n, (unsigned short)BLUE);
-            if (client().world.pl.end[5] > 0) {
-                n = min(124, client().world.pl.a_end * 62 / client().world.pl.end[5]);
-            } else {
-                n = 0;
-            }
-            vital_bar(1, n, (unsigned short)GREEN);
-
-            if (client().world.pl.mana[5] > 0) {
-                n = min(124, client().world.pl.mana[5] * 62 / client().world.pl.mana[5]);
-            } else {
-                n = 0;
-            }
-            vital_bar(2, n, (unsigned short)BLUE);
-
-            if (client().world.pl.mana[5] > 0) {
-                n = min(124, client().world.pl.a_mana * 62 / client().world.pl.mana[5]);
-            } else {
-                n = 0;
-            }
-            vital_bar(2, n, (unsigned short)GREEN);
-
-            if (!client().world.show_shop) {
-                app().renderer->copyspritex(10 + min(20, points2rank(client().world.pl.points_tot)),
-                                            PX(UI_CHAR, client().layout.cg.rank_x),
-                                            PY(UI_CHAR, client().layout.cg.rank_spr_y), 0);
-                app().renderer->copyspritex_scaled(plr_sprite, PX(UI_CHAR, client().layout.cg.sprite_x),
-                                                   PY(UI_CHAR, client().layout.cg.sprite_y), 0,
-                                                   client().layout.cg.sprite_scale);
-                app().renderer->xputtext(
-                        PX(UI_CHAR, client().layout.cg.text_x +
-                                            (client().layout.cg.text_w - strlen(client().world.pl.name) * 6) / 2),
-                        PY(UI_CHAR, client().layout.cg.name_y), 1, "%s", client().world.pl.name);
-                app().renderer->xputtext(
-                        PX(UI_CHAR,
-                           client().layout.cg.text_x + (client().layout.cg.text_w -
-                                                        strlen(rank[points2rank(client().world.pl.points_tot)]) * 6) /
-                                                               2),
-                        PY(UI_CHAR, client().layout.cg.rank_y), 1, "%s",
-                        rank[points2rank(client().world.pl.points_tot)]);
-            }
-
-        } else {
-            if (client().world.look.worn[WN_HEAD]) {
-                app().renderer->copyspritex(client().world.look.worn[WN_HEAD], WX(0), WY(0), 0);
-            }
-            if (client().world.look.worn[WN_CLOAK]) {
-                app().renderer->copyspritex(client().world.look.worn[WN_CLOAK], WX(1), WY(1), 0);
-            }
-            if (client().world.look.worn[WN_BODY]) {
-                app().renderer->copyspritex(client().world.look.worn[WN_BODY], WX(2), WY(2), 0);
-            }
-            if (client().world.look.worn[WN_ARMS]) {
-                app().renderer->copyspritex(client().world.look.worn[WN_ARMS], WX(3), WY(3), 0);
-            }
-            if (client().world.look.worn[WN_BELT]) {
-                app().renderer->copyspritex(client().world.look.worn[WN_BELT], WX(5), WY(5), 0);
-            }
-            if (client().world.look.worn[WN_NECK]) {
-                app().renderer->copyspritex(client().world.look.worn[WN_NECK], WX(4), WY(4), 0);
-            }
-            if (client().world.look.worn[WN_RHAND]) {
-                app().renderer->copyspritex(client().world.look.worn[WN_RHAND], WX(6), WY(6), 0);
-            }
-            if (client().world.look.worn[WN_LHAND]) {
-                app().renderer->copyspritex(client().world.look.worn[WN_LHAND], WX(7), WY(7), 0);
-            }
-            if (client().world.look.worn[WN_LEGS]) {
-                app().renderer->copyspritex(client().world.look.worn[WN_RRING], WX(8), WY(8), 0);
-            }
-            if (client().world.look.worn[WN_FEET]) {
-                app().renderer->copyspritex(client().world.look.worn[WN_LRING], WX(9), WY(9), 0);
-            }
-            if (client().world.look.worn[WN_LEGS]) {
-                app().renderer->copyspritex(client().world.look.worn[WN_LEGS], WX(10), WY(10), 0);
-            }
-            if (client().world.look.worn[WN_FEET]) {
-                app().renderer->copyspritex(client().world.look.worn[WN_FEET], WX(11), WY(11), 0);
-            }
-
-            if (client().world.look.sprite) {
-                app().renderer->copyspritex_scaled(client().world.look.sprite, PX(UI_CHAR, client().layout.cg.sprite_x),
-                                                   PY(UI_CHAR, client().layout.cg.sprite_y), 0,
-                                                   client().layout.cg.sprite_scale);
-            }
-
-            app().renderer->xputtext(PX(UI_CHAR, client().layout.cg.text_x +
-                                                         (client().layout.cg.text_w -
-                                                          strlen(rank[points2rank(client().world.look.points)]) * 6) /
-                                                                 2),
-                                     PY(UI_CHAR, client().layout.cg.rank_y), 1, "%s",
-                                     rank[points2rank(client().world.look.points)]);
-            app().renderer->xputtext(
-                    PX(UI_CHAR, client().layout.cg.text_x +
-                                        (client().layout.cg.text_w - strlen(client().world.look.name) * 6) / 2),
-                    PY(UI_CHAR, client().layout.cg.name_y), 1, "%s", client().world.look.name);
-
-            if (client().world.pl.hp[5]) {
-                n = min(124, client().world.look.hp * 62 / client().world.pl.hp[5]);
-            } else {
-                n = 0;
-            }
-            vital_bar(0, n, (unsigned short)BLUE);
-
-            if (client().world.pl.hp[5]) {
-                n = min(124, client().world.look.a_hp * 62 / client().world.pl.hp[5]);
-            } else {
-                n = 0;
-            }
-            vital_bar(0, n, (unsigned short)RED);
-
-            if (client().world.pl.end[5]) {
-                n = min(124, client().world.look.end * 62 / client().world.pl.end[5]);
-            } else {
-                n = 0;
-            }
-            vital_bar(1, n, (unsigned short)BLUE);
-            if (client().world.pl.end[5]) {
-                n = min(124, client().world.look.a_end * 62 / client().world.pl.end[5]);
-            } else {
-                n = 0;
-            }
-            vital_bar(1, n, (unsigned short)RED);
-
-            if (client().world.pl.mana[5]) {
-                n = min(124, client().world.look.mana * 62 / client().world.pl.mana[5]);
-            } else {
-                n = 0;
-            }
-            vital_bar(2, n, (unsigned short)BLUE);
-            if (client().world.pl.mana[5]) {
-                n = min(124, client().world.look.a_mana * 62 / client().world.pl.mana[5]);
-            } else {
-                n = 0;
-            }
-            vital_bar(2, n, (unsigned short)RED);
-
-            app().renderer->copyspritex(10 + min(20, points2rank(client().world.look.points)),
-                                        PX(UI_CHAR, client().layout.cg.rank_x),
-                                        PY(UI_CHAR, client().layout.cg.rank_spr_y), 0);
-        }
-
-        if (client().world.show_shop) {
-            app().renderer->copyspritex(92, PX(UI_SHOP, 0), PY(UI_SHOP, 0), 0);
-            for (n = 0; n < MAXSHOP; n++) {
-                if (!client().world.shop.item[n]) {
-                    continue;
-                }
-                if (client().input.hightlight == HL_SHOP && client().input.hightlight_sub == n) {
-                    app().renderer->copyspritex(client().world.shop.item[n], PX(UI_SHOP, 2 + (n % 8) * 35),
-                                                PY(UI_SHOP, 2 + (n / 8) * 35), 16);
-                    if (client().world.shop.price[n]) {
-                        app().renderer->xputtext(PX(UI_SHOP, 5), PY(UI_SHOP, 289), 1, "Sell: %dG %dS",
-                                                 client().world.shop.price[n] / 100,
-                                                 client().world.shop.price[n] % 100);
-                    }
-                } else {
-                    app().renderer->copyspritex(client().world.shop.item[n], PX(UI_SHOP, 2 + (n % 8) * 35),
-                                                PY(UI_SHOP, 2 + (n / 8) * 35), 0);
-                }
-            }
-            if (client().world.pl.citem && client().world.shop.pl_price) {
-                app().renderer->xputtext(PX(UI_SHOP, 5), PY(UI_SHOP, 299), 1, "Buy:  %dG %dS",
-                                         client().world.shop.pl_price / 100, client().world.shop.pl_price % 100);
-            }
-
-            if (client().world.shop.sprite) {
-                app().renderer->copyspritex_scaled(client().world.shop.sprite, PX(UI_CHAR, client().layout.cg.sprite_x),
-                                                   PY(UI_CHAR, client().layout.cg.sprite_y), 0,
-                                                   client().layout.cg.sprite_scale);
-            }
-            app().renderer->copyspritex(10 + min(20, points2rank(client().world.shop.points)),
-                                        PX(UI_CHAR, client().layout.cg.rank_x),
-                                        PY(UI_CHAR, client().layout.cg.rank_spr_y), 0);
-            app().renderer->xputtext(PX(UI_CHAR, client().layout.cg.text_x +
-                                                         (client().layout.cg.text_w -
-                                                          strlen(rank[points2rank(client().world.shop.points)]) * 6) /
-                                                                 2),
-                                     PY(UI_CHAR, client().layout.cg.rank_y), 1, "%s",
-                                     rank[points2rank(client().world.shop.points)]);
-            app().renderer->xputtext(
-                    PX(UI_CHAR, client().layout.cg.text_x +
-                                        (client().layout.cg.text_w - strlen(client().world.shop.name) * 6) / 2),
-                    PY(UI_CHAR, client().layout.cg.name_y), 1, "%s", client().world.shop.name);
-        }
     }
+    draw_panels(init);
 }
 
 struct looks {
@@ -903,7 +424,7 @@ void display_floortile(int tile, int light, int x, int y, int xoff, int yoff, in
 void eng_display(int init) // optimize me!!!!!
 {
     int x, y, m, tmp, selected_visible = 0, alpha, alphastr;
-    int plr_sprite = 0, mapx = 0, mapy = 0; /* set and used only when init */
+    int mapx = 0, mapy = 0; /* set and used only when init */
 
     if (client().world.xm_flag) {
         for (m = 0; m < 1024 * 1024; m++) {
@@ -952,7 +473,6 @@ void eng_display(int init) // optimize me!!!!!
         }
         client().screen.xoff = -client().world.map[(TILEX / 2) + (TILEY / 2) * MAPX].obj_xoff - 176; //-176;
         client().screen.yoff = -client().world.map[(TILEX / 2) + (TILEY / 2) * MAPX].obj_yoff;       //-176;
-        plr_sprite = client().world.map[(TILEX / 2) + (TILEY / 2) * MAPX].obj2;
 
         mapx = client().world.map[(TILEX / 2) + (TILEY / 2) * MAPX].x;
         mapy = client().world.map[(TILEX / 2) + (TILEY / 2) * MAPX].y;
@@ -1295,9 +815,8 @@ void eng_display(int init) // optimize me!!!!!
                                  client().layout.panels[UI_MINIMAP].y, client().layout.map_zoom);
     }
 
-    eng_display_win(plr_sprite, init);
+    eng_display_win(init);
     if (init) {
-        draw_panels();
         draw_overlays();
     }
 

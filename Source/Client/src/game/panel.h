@@ -22,6 +22,7 @@ struct Panel {
     bool modal = false;                 /* while active, takes all the mouse and keys */
     void (*key)(int vk) = nullptr;      /* a key pressed (modal panels) */
     void (*character)(int c) = nullptr; /* a character typed (modal panels) */
+    bool always = false;                /* drawn also before the game has started (the chat) */
 
     bool is_active() const
     {
@@ -35,7 +36,7 @@ extern const int ui_panel_count;
 
 const Panel *modal_panel(void);            /* the open window that takes all input, or null */
 void draw_overlays(void);                  /* the open windows, over everything */
-void draw_panels(void);                    /* the panels that are not windows, in the table's order */
+void draw_panels(int game_started);        /* the panels that are not windows, in the table's order */
 int panels_mouse(int x, int y, int state); /* the first of them that takes the click (1), in the table's order */
 
 #endif

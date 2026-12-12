@@ -157,3 +157,9 @@ This repository is based on the **Mercenaries of Astonia engine by Daniel Brockh
 (<http://www.brockhaus.org/merc2.html>). His licence
 ([Source/Server/LICENSE.MD](Source/Server/LICENSE.MD)) allows any use that credits him and
 makes no money; for commercial use, contact him.
+
+The openMerc modernization (the 64-bit Linux and Windows builds, the C++20 client and server,
+the redesigned server, the modern interface and the tests) is the work of **Dylan Yaga**. If you
+use this version, please credit both: "based on the Mercenaries of Astonia engine by Daniel
+Brockhaus, modernized as openMerc by Dylan Yaga". Non-commercial use only, as the original
+licence asks.

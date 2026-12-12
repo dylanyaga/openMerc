@@ -488,7 +488,7 @@ TEST_CASE("rules: shops: selling, buying, barter prices, merchants' gold, a full
             d.add(Shop::barter(Character(pa), opr, 1));
         }
     }
-    CHECK(d.h == 17331216343778478053ULL);
+    CHECK(d.h == 10547735264769219734ULL);
 }
 
 TEST_CASE("rules: the depot: depositing, taking, looking, the rent and the bank's forced sales")
@@ -608,7 +608,7 @@ TEST_CASE("rules: the depot: depositing, taking, looking, the rent and the bank'
         la.fold(d);
         forget_made_up(pa);
     });
-    CHECK(d.h == 16590012921156881152ULL);
+    CHECK(d.h == 11869369801196289329ULL);
 }
 
 TEST_CASE("rules: the bank: #deposit and #withdraw, amounts at the edges, outside a bank")
@@ -903,7 +903,7 @@ TEST_CASE("rules: looking at characters: descriptions, deaths, away messages, me
         world.chars[pa].flags &= ~(CF_GOD | CF_IMP | CF_INVISIBLE | CF_SHUTUP);
         world.chars[pb].flags &= ~(CF_POH | CF_POH_LEADER | CF_GOD | CF_INVISIBLE);
     });
-    CHECK(d.h == 11885954891149685360ULL);
+    CHECK(d.h == 13687959495833318164ULL);
 }
 
 TEST_CASE("rules: the gods' views of a player's depot, inventory and equipment, and stealing from them")
@@ -999,7 +999,7 @@ TEST_CASE("rules: a player looking too fast is stopped, an NPC never")
             }
         }
     });
-    CHECK(d.h == 18156947662088070785ULL);
+    CHECK(d.h == 18074592797465045569ULL);
 }
 
 TEST_CASE("rules: looking at a corpse's hand slot describes what it holds")

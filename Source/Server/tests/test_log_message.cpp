@@ -12,9 +12,8 @@
  **************************************************************************/
 
 /*
- * What a player is told in the log goes out as framed Log messages when the
- * player logged in with the framed login (a long line in pieces, each but the
- * last marked), and as 15-byte packets otherwise.
+ * What a player is told in the log goes out as framed Log messages (a long
+ * line in pieces, each but the last marked).
  */
 #include "testutil.h"
 
@@ -55,14 +54,13 @@ std::string told(Listener &ear, std::vector<bool> &more, int &font)
 
 } // namespace
 
-TEST_CASE("log: a framed player gets the line as messages, a long one in pieces")
+TEST_CASE("log: a player gets the line as messages, a long one in pieces")
 {
     OpenWorld w;
     const int litan = 1344;
     Listener ear(MAXPLAYER - 1);
     ear.attach(litan);
     ear.c.state = LoginState::normal;
-    ear.c.proto = true;
     std::vector<bool> more;
     int font = -1;
 
@@ -77,9 +75,4 @@ TEST_CASE("log: a framed player gets the line as messages, a long one in pieces"
     CHECK(told(ear, more, font) == long_line);
     CHECK(more == std::vector<bool>{true, true, false});
     CHECK(font == 1);
-
-    ear.c.proto = false; /* the 16-byte packets as before */
-    Character(litan).log(3, "Old.\n");
-    CHECK(ear.c.tptr == 16);
-    CHECK(ear.c.tbuf[0] == SV_LOG3);
 }

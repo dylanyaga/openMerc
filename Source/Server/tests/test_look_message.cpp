@@ -12,11 +12,9 @@
  **************************************************************************/
 
 /*
- * A look as framed messages shows the client what the packets showed it: each
- * look (a player, a shop's owner, a body, the depot) is made twice from the
- * same state and random numbers, once for a 16-byte player and once for a
- * framed one, and what a client would make of each (the look window, the
- * shop window, the log lines) must be the same.
+ * A look as framed messages: 400 looks (a player, a shop's owner, a body, the
+ * depot) are made from a fixed state and what a client would make of them (the
+ * look window, the shop window, the log lines) is folded into a digest.
  */
 #include "testutil.h"
 
@@ -93,77 +91,6 @@ struct Seen {
     }
 };
 
-/* the 16-byte packets: what the client's sv_look1-6 and sv_log do */
-Seen from_packets(Connection &c)
-{
-    Seen s;
-    for (int p = 0; p + 16 <= c.tptr; p += 16) {
-        const unsigned char *b = c.tbuf + p;
-        SeenLook &t = s.tmp;
-        switch (b[0]) {
-        case SV_LOOK1:
-            t.worn[0] = get_u16(b + 1);
-            t.worn[2] = get_u16(b + 3);
-            t.worn[3] = get_u16(b + 5);
-            t.worn[5] = get_u16(b + 7);
-            t.worn[6] = get_u16(b + 9);
-            t.worn[7] = get_u16(b + 11);
-            t.worn[8] = get_u16(b + 13);
-            t.autoflag = b[15];
-            break;
-        case SV_LOOK2:
-            t.worn[9] = get_u16(b + 1);
-            t.sprite = get_u16(b + 3);
-            t.points = get_u32(b + 5);
-            t.hp = get_u32(b + 9);
-            t.worn[10] = get_u16(b + 13);
-            break;
-        case SV_LOOK3:
-            t.end = get_u16(b + 1);
-            t.a_hp = get_u16(b + 3);
-            t.a_end = get_u16(b + 5);
-            t.nr = get_u16(b + 7);
-            t.id = get_u16(b + 9);
-            t.mana = get_u16(b + 11);
-            t.a_mana = get_u16(b + 13);
-            break;
-        case SV_LOOK4:
-            t.worn[1] = get_u16(b + 1);
-            t.worn[4] = get_u16(b + 3);
-            t.extended = b[5];
-            t.pl_price = get_u32(b + 6);
-            t.worn[11] = get_u16(b + 10);
-            t.worn[12] = get_u16(b + 12);
-            t.worn[13] = get_u16(b + 14);
-            break;
-        case SV_LOOK5:
-            memcpy(t.name, b + 1, 15);
-            t.name[15] = 0;
-            s.look_shown();
-            break;
-        case SV_LOOK6: {
-            int first = b[1], n;
-            for (n = first; n < std::min(MAXSHOP, first + 2); n++) {
-                t.item[n] = get_u16(b + 2 + (n - first) * 6);
-                t.price[n] = get_u32(b + 4 + (n - first) * 6);
-            }
-            s.slots_done(n);
-            break;
-        }
-        case SV_LOG0:
-        case SV_LOG1:
-        case SV_LOG2:
-        case SV_LOG3:
-            s.log_piece((const char *)b + 1, 15, b[0] - SV_LOG0, false);
-            break;
-        default:
-            FAIL("unexpected packet ", (int)b[0]);
-        }
-    }
-    c.tptr = 0;
-    return s;
-}
-
 /* the framed messages: what the client's sv_message does */
 Seen from_messages(Connection &c)
 {
@@ -223,7 +150,7 @@ bool is_merchant(int cn)
 
 } // namespace
 
-TEST_CASE("look: framed players are shown what 16-byte players are, for players, shops, bodies and the depot")
+TEST_CASE("look: players, shops, bodies and the depot are shown from messages")
 {
     OpenWorld w;
     Rng r(0x7007);
@@ -247,6 +174,7 @@ TEST_CASE("look: framed players are shown what 16-byte players are, for players,
     }
     REQUIRE(wares.size() > 10);
     int shown = 0, shops = 0, depots = 0, bodies = 0;
+    Digest d;
 
     capture_stderr([&] {
         Listener ear(MAXPLAYER - 1);
@@ -276,9 +204,8 @@ TEST_CASE("look: framed players are shown what 16-byte players are, for players,
             }
             int seed = r.range(1, 100000);
             int god = r.next(5) == 0, autoflag = r.next(4) == 0, loot = r.next(2);
-            std::string a, b;
-            for (int framed = 0; framed < 2; framed++) {
-                ear.c.proto = framed;
+            std::string a;
+            {
                 ear.c.tptr = 0;
                 srandom(seed);
                 world.chars[pa].data[CHD_SAYCOUNT] = 0;
@@ -291,14 +218,16 @@ TEST_CASE("look: framed players are shown what 16-byte players are, for players,
                 } else {
                     Character(pa).look_at(Character(co), god, autoflag, loot);
                 }
-                Seen s = framed ? from_messages(ear.c) : from_packets(ear.c);
+                Seen s = from_messages(ear.c);
                 std::string all;
                 for (const std::string &e : s.events) {
                     all += e + "\n";
                 }
-                (framed ? b : a) = all;
+                a = all;
             }
-            CHECK(a == b);
+            for (char ch : a) {
+                d.add(ch);
+            }
             if (a.find("look ") != std::string::npos) {
                 shown++;
             }
@@ -314,4 +243,6 @@ TEST_CASE("look: framed players are shown what 16-byte players are, for players,
     CHECK(shops > 5);
     CHECK(bodies > 5);
     CHECK(depots > 5);
+    MESSAGE("looks digest ", d.h);
+    CHECK(d.h == 8707655430759083078ULL);
 }

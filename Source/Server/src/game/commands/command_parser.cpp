@@ -851,9 +851,6 @@ void CommandParser::run_message(Connection &c, const unsigned char *payload, siz
 {
     merc_Envelope message;
 
-    if (c.state != LoginState::normal) { /* a playing connection keeps the form it logged in with */
-        c.proto = true;
-    }
     if (!envelope_decode(payload, len, message)) {
         plog(c.nr(), "Sent a message that is not valid");
         game().login.log_out(Character(0), c.nr(), LO_PARAMS);

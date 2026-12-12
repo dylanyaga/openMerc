@@ -922,8 +922,8 @@ TEST_CASE("rules: the pentagram quest: how many active pentagrams solve it, roun
 
 TEST_CASE("rules: the bytes sent per packet type, and the god command that lists them")
 {
-    /* packet types the server never sends (SV_* are 0..73, 128 and up for
-       the short map updates), with counts far above what other tests sent */
+    /* message types the server never sends (the tags are 1..38), with counts far above
+       what other tests sent */
     const struct {
         int type, bytes;
     } feed[] = {{120, 1600000}, {121, 100016}, {122, 100000}, {123, 50000}, {124, 200000}};
@@ -969,10 +969,7 @@ TEST_CASE("rules: the bytes sent per packet type, and the god command that lists
             d.add(atoi(out.c_str() + at + strlen(head)));
         }
     }
-    /* and the two totals after the types, by their place */
-    d.add(out.find("pkt type 256: ") != std::string::npos);
-    d.add(out.find("pkt type 257: ") != std::string::npos);
-    CHECK(d.h == 17319959887256021797ULL);
+    CHECK(d.h == 891758960222486533ULL);
 }
 
 TEST_CASE("rules: the profiler: the ten busiest tasks every two seconds, to the characters who asked")
@@ -1002,11 +999,11 @@ TEST_CASE("rules: the profiler: the ten busiest tasks every two seconds, to the 
         for (int n = 0; n < 2 * TICKS * 2 && out.empty(); n++) {
             c.tptr = 0;
             game().profiler.tick();
-            std::string line;
-            for (int i = 0; i + 16 <= c.tptr; i += 16) {
-                int font = c.tbuf[i] - SV_LOG;
-                for (int j = 1; j < 16 && c.tbuf[i + j]; j++) {
-                    line += (char)c.tbuf[i + j];
+            std::string line, told = legacy_bytes(c);
+            for (size_t i = 0; i + 16 <= told.size(); i += 16) {
+                int font = (unsigned char)told[i] - SV_LOG;
+                for (size_t j = 1; j < 16 && told[i + j]; j++) {
+                    line += told[i + j];
                 }
                 if (!line.empty() && line.back() == '\n') {
                     out += std::to_string(font) + ":" + line;
@@ -1063,25 +1060,14 @@ TEST_CASE("rules: the profiler: the ten busiest tasks every two seconds, to the 
     CHECK(d.h == 12248984457649450393ULL);
 }
 
-TEST_CASE("rules: the message of the day: read from mod.txt, sent at login")
+TEST_CASE("rules: the message of the day: read from mod.txt, the first 120 bytes go with the challenge")
 {
     TempDir dir;
     Cwd cwd(dir.path);
     Digest d;
-    const int nr = MAXPLAYER - 1;
-    Connection &c = game().net.connection(nr);
-    bool own_buffers = !c.obuf;
-
-    if (own_buffers) {
-        c.allocate();
-    }
-    c.sock = 1000000; /* "connected": nothing here reads or writes it */
     auto sent = [&]() {
-        c.iptr = c.optr = 0;
-        game().motd.send(nr);
-        d.add(c.iptr);
-        for (int i = 0; i < c.iptr; i++) {
-            d.add(c.obuf[i]);
+        for (int i = 0; i < 120; i++) { /* the text as the challenge carries it, up to 120 bytes */
+            d.add((unsigned char)game().motd.get()[i]);
         }
     };
     auto write_mod = [](const std::string &text) {
@@ -1113,14 +1099,7 @@ TEST_CASE("rules: the message of the day: read from mod.txt, sent at login")
     game().motd.load();
     sent();
 
-    c.sock = 0;
-    c.iptr = c.optr = 0;
-    if (own_buffers) {
-        free(c.tbuf);
-        free(c.obuf);
-        c.tbuf = c.obuf = nullptr;
-    }
-    CHECK(d.h == 2535534311650711545ULL);
+    CHECK(d.h == 12015640005181739449ULL);
 }
 
 TEST_CASE("rules: doors, keys, lock picks, levers, the Seyan'du door and the Black Stronghold coins")
@@ -1148,9 +1127,8 @@ TEST_CASE("rules: doors, keys, lock picks, levers, the Seyan'du door and the Bla
     };
     /* what pl was told since the last call */
     auto fold_told = [&]() {
-        for (int i = 0; i + 16 <= c.tptr; i += 16) {
-            fold_bytes(c.tbuf + i, 16);
-        }
+        std::string told = legacy_bytes(c);
+        fold_bytes(told.data(), told.size() / 16 * 16);
         c.tptr = 0;
     };
     auto fold_item = [&](int in) {
@@ -1379,11 +1357,7 @@ TEST_CASE("rules: the map: lights, daylight, and characters stepping on and off 
     c.tptr = 0;
 
     auto fold_told = [&]() {
-        for (int i = 0; i + 16 <= c.tptr; i += 16) {
-            for (int k = 0; k < 16; k++) {
-                d.add(c.tbuf[i + k]);
-            }
-        }
+        fold_whole_units(d, c);
         c.tptr = 0;
     };
     /* light and daylight share of the tiles around (x,y) */
@@ -1667,9 +1641,10 @@ TEST_CASE("rules: messages: to one character, around a place, to staff, imps and
         for (int k = 0; k < nconn; k++) {
             Connection &c = game().net.connection(first_nr + k);
             d.add(k);
-            d.add(c.tptr);
-            for (int i = 0; i < c.tptr; i++) {
-                d.add(c.tbuf[i]);
+            std::string told = legacy_bytes(c);
+            d.add((int)told.size());
+            for (unsigned char b : told) {
+                d.add(b);
             }
             c.tptr = 0;
             d.add(world.chars[listener[k]].player);
@@ -1971,11 +1946,7 @@ TEST_CASE("rules: recomputing a character's values from base, worn items and spe
                     }
                 }
                 d.add(world.map[m].light);
-                for (int i = 0; i + 16 <= c.tptr; i += 16) {
-                    for (int k = 0; k < 16; k++) {
-                        d.add(c.tbuf[i + k]);
-                    }
-                }
+                fold_whole_units(d, c);
             }
             if (player_char) {
                 ch.player = oldplayer;
@@ -2168,11 +2139,7 @@ TEST_CASE("rules: regenerating, tiring and spells running out, tick by tick")
                     d.add(world.items[in].armor[1]);
                     d.add(world.items[in].power);
                 }
-                for (int i = 0; i + 16 <= c.tptr; i += 16) {
-                    for (int k = 0; k < 16; k++) {
-                        d.add(c.tbuf[i + k]);
-                    }
-                }
+                fold_whole_units(d, c);
                 if (companion) {
                     ch.temp = oldtemp;
                 }

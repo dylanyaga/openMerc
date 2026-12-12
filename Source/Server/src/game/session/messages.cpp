@@ -79,8 +79,7 @@ static_assert(spiral_digest() == 12285526274453749391ULL);
 
 void Character::log_text(int font, const char *text) const
 {
-    int n = 0, len, pnr;
-    unsigned char buf[16] = {};
+    int n, len, pnr;
 
     pnr = rec().player;
     if (pnr < 1 || pnr >= MAXPLAYER) {
@@ -94,28 +93,15 @@ void Character::log_text(int font, const char *text) const
 
     len = strlen(text);
 
-    if (game().net.connection(pnr).proto) { /* the framed login: the line in pieces of up to 120 */
-        for (n = 0; n < len; n += 120) {
-            merc_Envelope e = merc_Envelope_init_zero;
+    /* the line in pieces of up to 120 characters */
+    for (n = 0; n < len; n += 120) {
+        merc_Envelope e = merc_Envelope_init_zero;
 
-            e.which_body = merc_Envelope_log_tag;
-            e.body.log.font = font;
-            memcpy(e.body.log.text, text + n, min(120, len - n));
-            e.body.log.more = n + 120 < len;
-            xsend_message(pnr, e);
-        }
-        return;
-    }
-
-    /* 15 bytes of text per packet; the last one is padded with zeros (it
-	   used to copy whatever followed the text, maybe past its end) */
-    while (n < len) {
-        buf[0] = SV_LOG + font;
-        memset(buf + 1, 0, 15);
-        memcpy(buf + 1, text + n, min(15, len - n));
-        xsend(rec().player, buf, 16);
-
-        n += 15;
+        e.which_body = merc_Envelope_log_tag;
+        e.body.log.font = font;
+        memcpy(e.body.log.text, text + n, min(120, len - n));
+        e.body.log.more = n + 120 < len;
+        xsend_message(pnr, e);
     }
 }
 

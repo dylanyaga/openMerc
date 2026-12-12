@@ -20,14 +20,7 @@
 
 void PacketStats::count(unsigned char type, int len)
 {
-    int pnr = type;
-
-    bytes[pnr] += len;
-    if (pnr > 128) {
-        mapshort += len;
-    } else if (pnr == SV_SETMAP3 || pnr == SV_SETMAP4 || pnr == SV_SETMAP5 || pnr == SV_SETMAP6) {
-        light += len;
-    }
+    bytes[type] += len;
 }
 
 void PacketStats::log(void) const
@@ -46,7 +39,4 @@ void PacketStats::log(void) const
             xlog("pkt type %2d: %5d (%.2f%%)", n, bytes[n], 100.0 / tot * bytes[n]);
         }
     }
-    xlog("pkt type %2d: %5d (%.2f%%)", n, mapshort, 100.0 / tot * mapshort);
-    n++;
-    xlog("pkt type %2d: %5d (%.2f%%)", n, light, 100.0 / tot * light);
 }

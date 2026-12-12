@@ -18,7 +18,7 @@ src/game/characters/combat.cpp loops 2
 src/game/characters/creation.cpp loops 13
 src/game/characters/creation.cpp hand 4
 src/game/characters/inventory.cpp loops 1
-src/game/characters/look.cpp loops 3
+src/game/characters/look.cpp loops 1
 src/game/characters/player_rules.cpp loops 1
 src/game/characters/stats.cpp loops 2
 src/game/commands/command_parser.cpp stat 1

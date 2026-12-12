@@ -78,6 +78,7 @@ typedef struct _merc_LoginResult {
     char text[80];
     uint32_t server_version; /* the server's VERSION, for the client's log */
     uint64_t unique_id; /* the client's unique id (assigned when Hello's was 0) */
+    uint32_t tick_cycle; /* where the server's tick counter is in its 20-tick cycle (the client's speed table column) */
 } merc_LoginResult;
 
 /* A tile on the map (the screen position the player clicked, as the server's
@@ -505,7 +506,7 @@ extern "C" {
 #define merc_Hello_init_default                  {0, 0, 0, 0, 0, 0, 0, "", 0}
 #define merc_Challenge_init_default              {0, ""}
 #define merc_ChallengeAnswer_init_default        {0}
-#define merc_LoginResult_init_default            {_merc_LoginResult_Status_MIN, 0, 0, 0, 0, 0, 0, "", 0, 0}
+#define merc_LoginResult_init_default            {_merc_LoginResult_Status_MIN, 0, 0, 0, 0, 0, 0, "", 0, 0, 0}
 #define merc_Move_init_default                   {0, 0}
 #define merc_Pickup_init_default                 {0, 0}
 #define merc_Drop_init_default                   {0, 0}
@@ -553,7 +554,7 @@ extern "C" {
 #define merc_Hello_init_zero                     {0, 0, 0, 0, 0, 0, 0, "", 0}
 #define merc_Challenge_init_zero                 {0, ""}
 #define merc_ChallengeAnswer_init_zero           {0}
-#define merc_LoginResult_init_zero               {_merc_LoginResult_Status_MIN, 0, 0, 0, 0, 0, 0, "", 0, 0}
+#define merc_LoginResult_init_zero               {_merc_LoginResult_Status_MIN, 0, 0, 0, 0, 0, 0, "", 0, 0, 0}
 #define merc_Move_init_zero                      {0, 0}
 #define merc_Pickup_init_zero                    {0, 0}
 #define merc_Drop_init_zero                      {0, 0}
@@ -622,6 +623,7 @@ extern "C" {
 #define merc_LoginResult_text_tag                8
 #define merc_LoginResult_server_version_tag      9
 #define merc_LoginResult_unique_id_tag           10
+#define merc_LoginResult_tick_cycle_tag          11
 #define merc_Move_x_tag                          1
 #define merc_Move_y_tag                          2
 #define merc_Pickup_x_tag                        1
@@ -810,7 +812,8 @@ X(a, STATIC,   SINGULAR, UINT32,   queue_priority,    6) \
 X(a, STATIC,   SINGULAR, UINT32,   exit_reason,       7) \
 X(a, STATIC,   SINGULAR, STRING,   text,              8) \
 X(a, STATIC,   SINGULAR, UINT32,   server_version,    9) \
-X(a, STATIC,   SINGULAR, UINT64,   unique_id,        10)
+X(a, STATIC,   SINGULAR, UINT64,   unique_id,        10) \
+X(a, STATIC,   SINGULAR, UINT32,   tick_cycle,       11)
 #define merc_LoginResult_CALLBACK NULL
 #define merc_LoginResult_DEFAULT NULL
 
@@ -1307,7 +1310,7 @@ extern const pb_msgdesc_t merc_Envelope_msg;
 #define merc_InvLook_size                        6
 #define merc_Inv_size                            18
 #define merc_Log_size                            130
-#define merc_LoginResult_size                    136
+#define merc_LoginResult_size                    142
 #define merc_LookAt_size                         174
 #define merc_LookItem_size                       12
 #define merc_LookSlot_size                       12

@@ -180,8 +180,7 @@ void Depot::use(Character cn, int nr) const
 void Depot::show(Character cn) const
 {
     Character co = owner_;
-    int n, nr, in, pr, spr, m;
-    char buf[16] = {};
+    int n, nr, in, m;
 
     if (!co.sane()) {
         return;
@@ -197,7 +196,7 @@ void Depot::show(Character cn) const
 
     nr = cn->player;
 
-    if (look_is_framed(nr)) {
+    {
         merc_LookAt l = merc_LookAt_init_zero;
 
         l.worn_count = 14;
@@ -232,79 +231,5 @@ void Depot::show(Character cn) const
             }
         }
         send_look_slots(nr, sprite, price, MAXDEPOT);
-        return;
-    }
-
-    buf[0] = SV_LOOK1;
-    put_u16(buf + 1, 35);
-    put_u16(buf + 3, 35);
-    put_u16(buf + 5, 35);
-    put_u16(buf + 7, 35);
-    put_u16(buf + 9, 35);
-    put_u16(buf + 11, 35);
-    put_u16(buf + 13, 35);
-    put_u8(buf + 15, 0);
-    xsend(nr, (unsigned char *)buf, 16);
-
-    buf[0] = SV_LOOK2;
-
-    put_u16(buf + 1, 35);
-    put_u16(buf + 13, 35);
-
-    put_u16(buf + 3, co->sprite);
-    put_u32(buf + 5, co->points_tot);
-
-    put_u32(buf + 9, co->hp[ST_TOTAL]);
-    xsend(nr, (unsigned char *)buf, 16);
-
-    buf[0] = SV_LOOK3;
-    put_u16(buf + 1, co->end[ST_TOTAL]);
-    put_u16(buf + 3, from_milli(co->a_hp));
-    put_u16(buf + 5, from_milli(co->a_end));
-    put_u16(buf + 7, co.nr() | 0x8000);
-    put_u16(buf + 9, (unsigned short)co.identity());
-    put_u16(buf + 11, co->mana[ST_TOTAL]);
-    put_u16(buf + 13, from_milli(co->a_mana));
-
-    xsend(nr, (unsigned char *)buf, 16);
-
-    buf[0] = SV_LOOK4;
-    put_u16(buf + 1, 35);
-    put_u16(buf + 3, 35);
-    put_u16(buf + 10, 35);
-    put_u16(buf + 12, 35);
-    put_u16(buf + 14, 35);
-    put_u8(buf + 5, 1);
-
-    // CS, 000205: Check for sane item (not money)
-    if (Item(in = cn.hand().item().nr()).sane()) {
-        pr = TICKS * cost(Item(in));
-    } else {
-        pr = 0;
-    }
-
-    put_u32(buf + 6, pr);
-    xsend(nr, (unsigned char *)buf, 16);
-
-    buf[0] = SV_LOOK5;
-    for (n = 0; n < 15; n++) {
-        buf[n + 1] = co->name[n];
-    }
-    xsend(nr, (unsigned char *)buf, 16);
-
-    for (n = 0; n < MAXDEPOT; n += 2) {
-        buf[0] = SV_LOOK6;
-        buf[1] = n;
-        for (m = n; m < min(MAXDEPOT, n + 2); m++) {
-            if ((in = co->depot[m]) != 0) {
-                spr = Item(in)->sprite[0];
-                pr = TICKS * cost(Item(in));
-            } else {
-                spr = pr = 0;
-            }
-            put_u16(buf + 2 + (m - n) * 6, spr);
-            put_u32(buf + 4 + (m - n) * 6, pr);
-        }
-        xsend(nr, (unsigned char *)buf, 16);
     }
 }

@@ -260,56 +260,6 @@ static inline int it_base_status(int n)
     return n;
 }
 
-/* a light packet: the light of a run of tiles from n, two 4-bit values a
-   byte after the first (SV_SETMAP3..6); the view picks the size that sends
-   the most changed tiles per byte */
-struct LightRun {
-    /* how many tiles one packet covers */
-    int tiles;
-    unsigned char packet;
-    int bytes;
-    /* how worth it this size is at n: changed tiles per byte, times 50 */
-    int score(int n, const struct cmap *cmap, const struct cmap *smap) const;
-    /* sends it and marks those tiles' light as sent */
-    void send(int n, Connection &to, struct cmap *cmap, const struct cmap *smap) const;
-};
-
-int LightRun::score(int n, const struct cmap *cmap, const struct cmap *smap) const
-{
-    int m, l = 0;
-
-    for (m = n; m < n + tiles && m < TILEX * TILEY; m++) {
-        if (cmap[m].light != smap[m].light) {
-            l++;
-        }
-    }
-    return 50 * l / bytes;
-}
-
-void LightRun::send(int n, Connection &to, struct cmap *cmap, const struct cmap *smap) const
-{
-    char buf[16] = {}, p;
-    int m;
-
-    buf[0] = packet;
-    put_u16(buf + 1, (unsigned short)(n | ((unsigned short)(smap[n].light) << 12)));
-    cmap[n].light = smap[n].light;
-
-    for (m = n + 2, p = 3; m < min(n + tiles + 1, TILEX * TILEY); m += 2, p++) {
-        put_u8(buf + p, smap[m].light | (smap[m - 1].light << 4));
-        cmap[m].light = smap[m].light;
-        cmap[m - 1].light = smap[m - 1].light;
-    }
-    to_client(to, (unsigned char *)buf, bytes);
-}
-
-/* the sizes, tried in this order (on a tie the later one wins) */
-constexpr LightRun light_run1{1, SV_SETMAP4, 3};
-constexpr LightRun light_run3{3, SV_SETMAP5, 4};
-constexpr LightRun light_run7{7, SV_SETMAP6, 6};
-constexpr LightRun light_run27{27, SV_SETMAP3, 16};
-const LightRun *const light_runs[] = {&light_run1, &light_run3, &light_run7, &light_run27};
-
 namespace {
 
 /* the sprite of a builder's terrain marker (the item slot holds a map flag) */
@@ -535,10 +485,6 @@ struct Delta {
     /* the packet of a character change, as a packet or as its message */
     void send(unsigned char *p, int len)
     {
-        if (!c.proto) {
-            to_client(c, p, len);
-            return;
-        }
         merc_Status &st = status;
         unsigned v[6];
 
@@ -1012,23 +958,8 @@ struct Delta {
         // light as special case which sends multiple tiles at once
         for (n = 0; n < TILEX * TILEY; n++) {
             if (cmap[n].light != smap[n].light) {
-                int bp = 0, pe;
-                const LightRun *best = light_runs[0];
-
-                for (const LightRun *run : light_runs) {
-                    pe = run->score(n, cmap, smap);
-                    if (pe >= bp) {
-                        bp = pe;
-                        best = run;
-                    }
-                }
-
-                if (c.proto) {
-                    tile_light(n, smap[n].light);
-                    cmap[n].light = smap[n].light;
-                } else {
-                    best->send(n, c, cmap, smap);
-                }
+                tile_light(n, smap[n].light);
+                cmap[n].light = smap[n].light;
             }
         }
     }
@@ -1119,11 +1050,7 @@ struct Delta {
 
             if (buf[1]) // we found a change (no change found can happen since it_status & ch_status are not transmitted all the time)
             {
-                if (c.proto) {
-                    tile_from_packet(n, buf, hdr);
-                } else {
-                    to_client(c, buf, p);
-                }
+                tile_from_packet(n, buf, hdr);
                 lastn = n;
             }
             mcpy(&cmap[n], &smap[n], sizeof(struct cmap));

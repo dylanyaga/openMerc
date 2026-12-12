@@ -44,7 +44,7 @@ class NetEvents {
     /* c is being dropped for `why`; its socket is closed afterwards */
     virtual void dropping(Connection &, const char *)
     {}
-    /* a packet of len bytes starting with type went into a tick */
+    /* a message (or packet) of len bytes of the given type (a message's tag) went into a tick */
     virtual void queued(unsigned char, int)
     {}
     /* c's tick became a frame: olen = its length word as sent (bit 15 =

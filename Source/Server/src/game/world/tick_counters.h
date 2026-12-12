@@ -21,7 +21,7 @@
  * TickCounters (game().tick_counters) holds the counters tick.cpp keeps
  * from one tick to the next:
  *  - cycle(): 0..19, one step a tick: which column of act.cpp's speed
- *    tables applies this tick; players get it at login (SV_TICK).
+ *    tables applies this tick; players get it in the login result.
  *  - next_to_wake(): every 64 ticks one character is woken (CHD_AWAKE),
  *    in number order 1..MAXCHARS-1 and round again.
  *  - advance(), at the end of every tick: the cycle moves on, and every 18

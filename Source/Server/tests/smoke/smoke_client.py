@@ -19,7 +19,7 @@ caught by the ASan smoke run.
 """
 import socket, struct, sys, time, zlib
 
-CL_PROTO, SV_PROTO, SV_TICK = 254, 127, 27
+CL_PROTO, SV_PROTO = 254, 127
 VERSION, MAXCHARS = 0x020E07, 8192
 STATUS_OK, STATUS_NEW_CHARACTER = 1, 2
 
@@ -179,8 +179,8 @@ def tick_stream(c, seconds):
             except zlib.error as e:
                 fail(f"tick {ticks}: zlib stream corrupt: {e}")
             compressed += 1
-        if ticks == 0 and (not data or data[0] != SV_TICK):
-            fail(f"first tick frame does not start with SV_TICK: {data[:16].hex()}")
+        if ticks == 0 and (not data or data[0] != SV_PROTO):
+            fail(f"first tick frame does not start with a message: {data[:16].hex()}")
         raw_bytes += len(data)
         ticks += 1
         c.send(TICK_REPLY, field(1, ticks))

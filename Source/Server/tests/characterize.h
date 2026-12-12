@@ -146,7 +146,59 @@ constexpr int STATS_ITEM1 = MAXITEM - 2000;
 
 /* ---- characters on the map, and what they are told ---- */
 
+/* What a connection was told this tick (c.tbuf) in the form the old 16-byte side sent the parts that
+   kept their meaning: each log line as log packets (a kind byte and 15 characters each, the last
+   padded with zeros), each sound as its 13-byte packet; every other message as its own bytes. */
+inline std::string legacy_bytes(const Connection &c)
+{
+    std::string out, line;
+    int p = 0;
+
+    while (p < c.tptr) {
+        int size = c.tbuf[p] == SV_PROTO ? envelope_frame_size(c.tbuf + p, c.tptr - p) : 0;
+        merc_Envelope e;
+        bool decoded = size > 0 && envelope_decode(c.tbuf + p + ENVELOPE_HEADER, size - ENVELOPE_HEADER, e);
+
+        if (decoded && e.which_body == merc_Envelope_log_tag) {
+            line += e.body.log.text;
+            if (!e.body.log.more) {
+                for (size_t n = 0; n < line.size(); n += 15) {
+                    out += (char)(SV_LOG + e.body.log.font);
+                    for (size_t k = 0; k < 15; k++) {
+                        out += n + k < line.size() ? line[n + k] : '\0';
+                    }
+                }
+                line.clear();
+            }
+        } else if (decoded && e.which_body == merc_Envelope_play_sound_tag) {
+            unsigned char old[13] = {SV_PLAYSOUND};
+            put_s32(old + 1, e.body.play_sound.sample);
+            put_s32(old + 5, e.body.play_sound.volume);
+            put_s32(old + 9, e.body.play_sound.pan);
+            out.append((const char *)old, sizeof(old));
+        } else {
+            if (size <= 0) {
+                size = c.tptr - p;
+            }
+            out.append((const char *)c.tbuf + p, size);
+        }
+        p += size;
+    }
+    return out;
+}
+
 /* a fake connection on game().net.connection(nr) that collects what its character is told */
+/* the whole 16-byte units of legacy_bytes (the old tests hashed what was told in units of 16
+   bytes and ignored a rest) */
+inline void fold_whole_units(Digest &d, const Connection &c)
+{
+    std::string s = legacy_bytes(c);
+
+    for (size_t i = 0; i < s.size() / 16 * 16; i++) {
+        d.add((unsigned char)s[i]);
+    }
+}
+
 struct Listener {
     int nr;
     Connection &c;
@@ -168,22 +220,39 @@ struct Listener {
         c.usnr = who;
         world.chars[who].player = nr;
     }
+    /* what he was told, folded in and forgotten (legacy_bytes) */
     void fold(Digest &d)
     {
-        for (int i = 0; i < c.tptr; i++) {
-            d.add(c.tbuf[i]);
+        for (unsigned char b : legacy_bytes(c)) {
+            d.add(b);
         }
         c.tptr = 0;
         c.iptr = c.optr = 0;
     }
-    /* the text he was told (the log packets: kind, then 15 characters), then forgotten */
+    /* the text he was told (each log line, padded with zeros to a multiple of 15 characters),
+       then forgotten */
     std::string text()
     {
-        std::string t;
-        for (int p = 0; p + 16 <= c.tptr; p += 16) {
-            if (c.tbuf[p] >= SV_LOG0 && c.tbuf[p] <= SV_LOG3) {
-                t.append((const char *)c.tbuf + p + 1, 15);
+        std::string t, line;
+        int p = 0;
+
+        while (p < c.tptr) {
+            int size = c.tbuf[p] == SV_PROTO ? envelope_frame_size(c.tbuf + p, c.tptr - p) : 0;
+            merc_Envelope e;
+
+            if (size <= 0) {
+                break;
             }
+            if (envelope_decode(c.tbuf + p + ENVELOPE_HEADER, size - ENVELOPE_HEADER, e) &&
+                e.which_body == merc_Envelope_log_tag) {
+                line += e.body.log.text;
+                if (!e.body.log.more) {
+                    line.resize((line.size() + 14) / 15 * 15, '\0');
+                    t += line;
+                    line.clear();
+                }
+            }
+            p += size;
         }
         c.tptr = 0;
         c.iptr = c.optr = 0;
@@ -433,11 +502,9 @@ inline bool run_legacy_packet(Connection &c)
         unsigned char sbuf[ENVELOPE_HEADER + ENVELOPE_MAX];
         size_t sn = envelope_encode(e, CL_PROTO, sbuf, sizeof(sbuf));
         REQUIRE(sn);
-        bool was = c.proto;
         char first = c.input[0];
         c.input[0] = 1; /* the line always writes its first byte: tells whether it was run */
         game().client_commands.run_message(c, sbuf + ENVELOPE_HEADER, sn - ENVELOPE_HEADER);
-        c.proto = was;
         if (c.input[0] == 1) {
             c.input[0] = first; /* refused (stunned, not playing): the pieces were not stored either */
         } else {
@@ -467,10 +534,7 @@ inline bool run_legacy_packet(Connection &c)
     unsigned char buf[ENVELOPE_HEADER + ENVELOPE_MAX];
     size_t n = envelope_encode(e, CL_PROTO, buf, sizeof(buf));
     REQUIRE(n);
-    bool proto = c.proto;
-
     game().client_commands.run_message(c, buf + ENVELOPE_HEADER, n - ENVELOPE_HEADER);
-    c.proto = proto; /* the test puts the player back into play after a log out: in the form it had */
     return true;
 }
 

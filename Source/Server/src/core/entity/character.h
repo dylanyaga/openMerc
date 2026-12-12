@@ -285,8 +285,7 @@ class Character : public Handle<Character, CharId, struct character> {
 	   yellow, 2 green, 3 blue); only players (and lord guards, who have no
 	   connection) are told (was do_char_log) */
     void log(int font, const char *format, ...) const __attribute__((format(printf, 3, 4)));
-    /* send <text> to its connection as SV_LOG packets of 15 bytes, the last
-	   one padded with zeros; a link to a connection that belongs to someone
+    /* send <text> to its connection as Log messages of up to 120 characters; a link to a connection that belongs to someone
 	   else is dropped (was do_log) */
     void log_text(int font, const char *text) const;
     /* a # command it typed (the line after the #): looked up in game/commands/commands.cpp's

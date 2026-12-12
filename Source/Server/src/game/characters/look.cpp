@@ -171,11 +171,6 @@ void Character::look_at(Character co, int godflag, int autoflag, int lootflag) c
     co.describe_to(cn, p, godflag, autoflag, lootflag);
 }
 
-bool look_is_framed(int nr)
-{
-    return nr > 0 && nr < MAXPLAYER && game().net.connection(nr).proto;
-}
-
 void send_look_message(int nr, const merc_LookAt &look)
 {
     merc_Envelope e = merc_Envelope_init_zero;
@@ -272,8 +267,6 @@ static void describe_framed(Character cn, Character co, int p, int autoflag)
 void Character::describe_to(Character cn, int p, int godflag, int autoflag, int lootflag) const
 {
     Character co = *this;
-    int n, nr, hp_diff = 0, end_diff = 0, mana_diff = 0, in, pr, spr, m;
-    char buf[16] = {};
 
     if (!autoflag && !co.has(CF_MERCHANT) && !co.is_body()) {
         if (cn.rules().speech.talks_too_fast(cn)) {
@@ -295,176 +288,7 @@ void Character::describe_to(Character cn, int p, int godflag, int autoflag, int 
         co.rules().look.tell_history(co, cn);
     }
 
-    nr = cn->player;
-
-    if (look_is_framed(nr)) {
-        describe_framed(cn, co, p, autoflag);
-    } else {
-        buf[0] = SV_LOOK1;
-        if (p <= 75) {
-            put_u16(buf + 1, co->worn[WN_HEAD] ? Item(co->worn[WN_HEAD])->sprite[0] : 0);
-            put_u16(buf + 3, co->worn[WN_BODY] ? Item(co->worn[WN_BODY])->sprite[0] : 0);
-            put_u16(buf + 5, co->worn[WN_ARMS] ? Item(co->worn[WN_ARMS])->sprite[0] : 0);
-            put_u16(buf + 7, co->worn[WN_LEGS] ? Item(co->worn[WN_LEGS])->sprite[0] : 0);
-            put_u16(buf + 9, co->worn[WN_FEET] ? Item(co->worn[WN_FEET])->sprite[0] : 0);
-            put_u16(buf + 11, co->worn[WN_LHAND] ? Item(co->worn[WN_LHAND])->sprite[0] : 0);
-            put_u16(buf + 13, co->worn[WN_RHAND] ? Item(co->worn[WN_RHAND])->sprite[0] : 0);
-            put_u8(buf + 15, autoflag);
-        } else {
-            put_u16(buf + 1, 35);
-            put_u16(buf + 3, 35);
-            put_u16(buf + 5, 35);
-            put_u16(buf + 7, 35);
-            put_u16(buf + 9, 35);
-            put_u16(buf + 11, 35);
-            put_u16(buf + 13, 35);
-            put_u8(buf + 15, autoflag);
-        }
-        xsend(nr, (unsigned char *)buf, 16);
-
-        buf[0] = SV_LOOK2;
-
-        if (p <= 75) {
-            put_u16(buf + 1, co->worn[WN_CLOAK] ? Item(co->worn[WN_CLOAK])->sprite[0] : 0);
-            put_u16(buf + 13, co->worn[WN_LRING] ? Item(co->worn[WN_LRING])->sprite[0] : 0);
-        } else {
-            put_u16(buf + 1, 35);
-            put_u16(buf + 13, 35);
-        }
-
-        put_u16(buf + 3, co->sprite);
-        put_u32(buf + 5, co->points_tot);
-        if (p > 75) {
-            hp_diff = co->hp[ST_TOTAL] / 2 - RANDOM(co->hp[ST_TOTAL] + 1);
-            end_diff = co->end[ST_TOTAL] / 2 - RANDOM(co->end[ST_TOTAL] + 1);
-            mana_diff = co->mana[ST_TOTAL] / 2 - RANDOM(co->mana[ST_TOTAL] + 1);
-        }
-        put_u32(buf + 9, co->hp[ST_TOTAL] + hp_diff);
-        xsend(nr, (unsigned char *)buf, 16);
-
-        buf[0] = SV_LOOK3;
-        put_u16(buf + 1, co->end[ST_TOTAL] + end_diff);
-        put_u16(buf + 3, from_milli(co->a_hp) + hp_diff);
-        put_u16(buf + 5, from_milli(co->a_end) + end_diff);
-        put_u16(buf + 7, co.nr());
-        put_u16(buf + 9, (unsigned short)co.identity());
-        put_u16(buf + 11, co->mana[ST_TOTAL] + mana_diff);
-        put_u16(buf + 13, from_milli(co->a_mana) + mana_diff);
-
-        xsend(nr, (unsigned char *)buf, 16);
-
-        buf[0] = SV_LOOK4;
-        if (p <= 75) {
-            put_u16(buf + 1, co->worn[WN_NECK] ? Item(co->worn[WN_NECK])->sprite[0] : 0);
-            put_u16(buf + 3, co->worn[WN_BELT] ? Item(co->worn[WN_BELT])->sprite[0] : 0);
-            put_u16(buf + 10, co->worn[WN_RRING] ? Item(co->worn[WN_RRING])->sprite[0] : 0);
-            put_u16(buf + 12, co->worn[12] ? Item(co->worn[12])->sprite[0] : 0);
-            put_u16(buf + 14, co->worn[13] ? Item(co->worn[13])->sprite[0] : 0);
-        } else {
-            put_u16(buf + 1, 35);
-            put_u16(buf + 3, 35);
-            put_u16(buf + 10, 35);
-            put_u16(buf + 12, 35);
-            put_u16(buf + 14, 35);
-        }
-        if (co.has(CF_MERCHANT | CF_BODY) && !autoflag) {
-            put_u8(buf + 5, 1);
-            if (!cn.hand().empty()) {
-                in = cn.hand().item().nr();
-                if (co.has(CF_MERCHANT)) {
-                    pr = Shop::barter(cn, Item(in).value(), 0);
-                } else {
-                    pr = 0;
-                }
-            } else {
-                pr = 0;
-            }
-            put_u32(buf + 6, pr);
-        } else {
-            put_u8(buf + 5, 0);
-        }
-
-        xsend(nr, (unsigned char *)buf, 16);
-
-        buf[0] = SV_LOOK5;
-        for (n = 0; n < 15; n++) {
-            buf[n + 1] = co->name[n];
-        }
-        xsend(nr, (unsigned char *)buf, 16);
-
-        if (co.has(CF_MERCHANT | CF_BODY) && !autoflag) {
-            for (n = 0; n < MAXINV; n += 2) {
-                buf[0] = SV_LOOK6;
-                buf[1] = n;
-                for (m = n; m < min(MAXINV, n + 2); m++) {
-                    if ((in = co->item[m]) != 0) {
-                        spr = Item(in)->sprite[0];
-                        if (co.has(CF_MERCHANT)) {
-                            pr = Shop::barter(cn, Item(in).value(), 1);
-                        } else {
-                            pr = 0;
-                        }
-                    } else {
-                        spr = pr = 0;
-                    }
-                    put_u16(buf + 2 + (m - n) * 6, spr);
-                    put_u32(buf + 4 + (m - n) * 6, pr);
-                }
-                xsend(nr, (unsigned char *)buf, 16);
-            }
-
-            for (n = 0; n < MAXWORN; n += 2) {
-                buf[0] = SV_LOOK6;
-                buf[1] = n + MAXINV; /* the look's slots: the backpack, then the worn ones */
-                for (m = n; m < min(MAXWORN, n + 2); m++) {
-                    if ((in = co->worn[m]) != 0 && co.is_body()) {
-                        spr = Item(in)->sprite[0];
-                        pr = 0;
-                    } else {
-                        spr = pr = 0;
-                    }
-                    put_u16(buf + 2 + (m - n) * 6, spr);
-                    put_u32(buf + 4 + (m - n) * 6, pr);
-                }
-                xsend(nr, (unsigned char *)buf, 16);
-            }
-
-            buf[0] = SV_LOOK6;
-            buf[1] = 60;
-            if ((in = co.hand().item().nr()) != 0 && co.is_body()) {
-                spr = Item(in)->sprite[0];
-                pr = 0;
-            } else {
-                spr = pr = 0;
-            }
-            put_u16(buf + 2 + 0 * 6, spr);
-            put_u32(buf + 4 + 0 * 6, pr);
-
-            if (co->gold && co.is_body()) {
-                if (co->gold > 999999) {
-                    spr = 121;
-                } else if (co->gold > 99999) {
-                    spr = 120;
-                } else if (co->gold > 9999) {
-                    spr = 41;
-                } else if (co->gold > 999) {
-                    spr = 40;
-                } else if (co->gold > 99) {
-                    spr = 39;
-                } else if (co->gold > 9) {
-                    spr = 38;
-                } else {
-                    spr = 37;
-                }
-                pr = 0;
-            } else {
-                spr = pr = 0;
-            }
-            put_u16(buf + 2 + 1 * 6, spr);
-            put_u32(buf + 4 + 1 * 6, pr);
-            xsend(nr, (unsigned char *)buf, 16);
-        }
-    }
+    describe_framed(cn, co, p, autoflag);
 
     if (cn.has(CF_GOD | CF_IMP | CF_USURP) && !autoflag && !co.has(CF_MERCHANT) && !co.is_body() && !co.is_god()) {
         cn.log(3, "This is char %d, created from template %d, pos %d,%d\n", co.nr(), co->temp, co->x, co->y);

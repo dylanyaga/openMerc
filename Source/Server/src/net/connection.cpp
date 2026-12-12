@@ -25,6 +25,7 @@
 
 #include "core/server.h"
 #include "net/connection.h"
+#include "Common/envelope.h"
 #include "app/game_log.h"
 
 void Connection::allocate(void)
@@ -53,7 +54,6 @@ bool Connection::open(int fd, unsigned int address)
     iptr = 0;
     optr = 0;
     tptr = 0;
-    proto = false;
     challenge = 0;
     usnr = 0;
     pass1 = 0;
@@ -96,7 +96,12 @@ void Connection::queue(const unsigned char *buf, int len)
     memcpy(tbuf + tptr, buf, len);
     tptr += len;
 
-    server->events().queued(buf[0], len);
+    /* a message is counted under its tag (the first field's number), anything else under its first byte */
+    unsigned char type = buf[0];
+    if (type == SV_PROTO && len > (int)ENVELOPE_HEADER) {
+        type = (unsigned char)(buf[ENVELOPE_HEADER] >> 3);
+    }
+    server->events().queued(type, len);
 }
 
 int Connection::send_raw(const unsigned char *buf, int len)

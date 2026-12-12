@@ -86,12 +86,11 @@ void send(Listener &ear, unsigned char cmd, int a, int b)
 std::string told(Listener &ear)
 {
     std::string s;
-    for (int i = 0; i < ear.c.tptr; i++) {
-        if (ear.c.tbuf[i] >= 32 && ear.c.tbuf[i] < 127) {
-            s += (char)ear.c.tbuf[i];
+    for (char ch : ear.text()) {
+        if (ch >= 32 && ch < 127) {
+            s += ch;
         }
     }
-    ear.c.tptr = 0;
     return s;
 }
 

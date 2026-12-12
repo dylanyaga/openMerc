@@ -30,7 +30,6 @@
 void Character::play_sound(int sound, int vol, int pan) const
 {
     Character cn = *this;
-    unsigned char buf[16] = {};
     int nr;
 
     nr = cn->player;
@@ -39,21 +38,11 @@ void Character::play_sound(int sound, int vol, int pan) const
         return;
     }
 
-    if (game().net.connection(nr).proto) {
-        merc_Envelope e = merc_Envelope_init_zero;
+    merc_Envelope e = merc_Envelope_init_zero;
 
-        e.which_body = merc_Envelope_play_sound_tag;
-        e.body.play_sound = {sound, vol, pan};
-        xsend_message(nr, e);
-        return;
-    }
-
-    buf[0] = SV_PLAYSOUND;
-    put_s32(buf + 1, sound);
-    put_s32(buf + 5, vol);
-    put_s32(buf + 9, pan);
-
-    xsend(nr, buf, 13);
+    e.which_body = merc_Envelope_play_sound_tag;
+    e.body.play_sound = {sound, vol, pan};
+    xsend_message(nr, e);
 }
 
 void Character::stone_companion(int mode) const

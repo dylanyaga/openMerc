@@ -35,15 +35,3 @@ void MessageOfTheDay::load(void)
         strcpy(text, "Live long and prosper!");
     }
 }
-
-void MessageOfTheDay::send(int nr) const
-{
-    int n;
-    unsigned char buf[16] = {};
-
-    for (n = 0; n < 8; n++) {
-        buf[0] = SV_MOD1 + n;
-        memcpy(buf + 1, text + n * 15, 15);
-        csend(nr, buf, 16);
-    }
-}

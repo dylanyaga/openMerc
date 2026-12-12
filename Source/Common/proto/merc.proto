@@ -68,6 +68,7 @@ message LoginResult {
     string text = 8;
     uint32 server_version = 9; // the server's VERSION, for the client's log
     uint64 unique_id = 10;     // the client's unique id (assigned when Hello's was 0)
+    uint32 tick_cycle = 11;    // where the server's tick counter is in its 20-tick cycle (the client's speed table column)
 }
 
 // ---- what a playing client asks for (the commands of the old CL_CMD_ packets) ----

@@ -295,7 +295,6 @@ TEST_CASE("login: the tick reads messages that arrive in pieces, and logs out a 
     game().client_commands.read_input(c);
     CHECK(c.in_len == 0);
     CHECK(c.state == LoginState::new_challenge);
-    CHECK(c.proto);
 
     /* bytes that start no message */
     Connection &c2 = game().net.connection(MAXPLAYER - 2);

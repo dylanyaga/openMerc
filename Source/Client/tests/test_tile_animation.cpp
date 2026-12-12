@@ -64,6 +64,11 @@ uint64_t run(int sprite_kind, int ticks)
         tiles[n].it_status = (unsigned char)next(40);
         tiles[n].it_sprite = (short)(next(3) ? 0 : 20000 + next(100));
         tiles[n].idle_ani = next(9);
+        tiles[n].back = next(100); /* what an earlier tick left: the next one starts from nothing */
+        tiles[n].obj1 = next(100);
+        tiles[n].obj2 = next(100);
+        tiles[n].ovl_xoff = next(9) - 4;
+        tiles[n].ovl_yoff = next(9) - 4;
     }
     Digest d;
     for (int t = 0; t < ticks; t++) {
@@ -91,6 +96,6 @@ uint64_t run(int sprite_kind, int ticks)
 
 TEST_CASE("tile animation: forty ticks over every status, speed and sprite")
 {
-    CHECK(run(0, 40) == 11851430931611264772ull);
-    CHECK(run(1, 40) == 14858529023452441254ull);
+    CHECK(run(0, 40) == 16725229939882592834ull);
+    CHECK(run(1, 40) == 15459241685320564435ull);
 }

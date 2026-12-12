@@ -24,7 +24,7 @@ void Commands::at(int code, int x, int y, bool click)
     buf[0] = (char)code;
     put_u16(buf + 1, (short)x);
     put_u32(buf + 3, (long)y);
-    xsend(buf);
+    client().net.send(buf);
 }
 
 void Commands::one(int code, int v, bool click)
@@ -36,7 +36,7 @@ void Commands::one(int code, int v, bool click)
     }
     buf[0] = (char)code;
     put_u32(buf + 1, v);
-    xsend(buf);
+    client().net.send(buf);
 }
 
 void Commands::three(int code, int a, int b, int c, bool click)
@@ -50,7 +50,7 @@ void Commands::three(int code, int a, int b, int c, bool click)
     put_u32(buf + 1, a);
     put_u32(buf + 5, b);
     put_u32(buf + 9, c);
-    xsend(buf);
+    client().net.send(buf);
 }
 
 void Commands::mode(int speed)
@@ -169,6 +169,6 @@ void Commands::say(const char *text)
         for (int n = 0; n < 15; n++) {
             buf[n + 1] = text[n + piece * 15];
         }
-        xsend(buf);
+        client().net.send(buf);
     }
 }

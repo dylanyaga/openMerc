@@ -35,6 +35,25 @@ struct Connection {
     int ignore_cnt = 0, ignore_got = 0, ignore_start = 0; /* sv_ignore's statistics */
 
     int opt_step = 0; /* send_opt: the next piece of the character's settings to send */
+
+    /* the login: connect_thread (a thread of its own, started by the setup screen) runs the
+       whole login; login_packet answers one of the server's login packets (0 = go on, 1 =
+       logged in, -1 = refused) */
+    static void connect_thread(void *unused);
+    int login_packet(unsigned char *buf);
+
+    /* the game: send puts one 16-byte packet on the wire; receive reads what the server has
+       sent and counts the ticks complete in tickbuf; apply_tick inflates one and applies its
+       packets (1 = a tick done) */
+    void send(unsigned char *buf);
+    int receive(void);
+    int apply_tick(void);
+
+    void save_unique(void);
+    void load_unique(void);
+
+    int recv_exact(unsigned char *buf, int len); /* len bytes, however many reads they take */
+    void fail(const char *err);                  /* an error the player is told, then the end */
 };
 
 #endif

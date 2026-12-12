@@ -71,9 +71,6 @@
 #include "app/client_root.h"
 #include "app/app.h"
 
-void so_connect(void *unused);
-int game_loop(void);
-int tick_do(void);
 void eng_display(int init);
 void game_mouse(int x, int y, int state);
 void game_char(int c);
@@ -776,7 +773,7 @@ int game_main(char *cmdline)
             return 1;
         }
         watch_open(1, events_fp, getenv("REPLAY_EVENTS"), "REPLAY_REF_EVENTS");
-        so_connect(NULL);
+        Connection::connect_thread(NULL);
     }
 
     if (input_file && !(game_script.fp = fopen(input_file, "r"))) {
@@ -794,8 +791,8 @@ int game_main(char *cmdline)
 	   (SV_EXIT) or the capture runs dry */
     for (nr = 0; !client().logout.do_exit && idle < 2; nr++) {
         snprintf(frame_label, sizeof(frame_label), "%d", nr);
-        game_loop();
-        if (tick_do()) {
+        client().net.receive();
+        if (client().net.apply_tick()) {
             init = 1;
             ticks++;
             idle = 0;

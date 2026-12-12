@@ -10,4 +10,4 @@ src/game/input.cpp draws 1
 src/game/layout.cpp draws 25
 src/game/panels.cpp draws 6
 src/game/purse.cpp draws 16
-src/net/protocol.cpp draws 1
+src/net/connection.cpp draws 1

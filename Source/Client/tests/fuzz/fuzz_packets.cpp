@@ -5,11 +5,11 @@
  * Once: the client is set up as tests/screens/replay.cpp does it (SDL's dummy
  * video and audio drivers, the graphics from the game folder: FUZZ_GAME, or
  * build/linux). Per input: the world copy (map, pl, look, shop) is cleared,
- * the input becomes one uncompressed tick in tickbuf, tick_do() parses it
+ * the input becomes one uncompressed tick in tickbuf, client().net.apply_tick() parses it
  * packet by packet (sv_cmd) and runs engine_tick(), and eng_display() draws
  * the result.
  *
- * An unknown packet byte makes tick_do() end the program through
+ * An unknown packet byte makes client().net.apply_tick() end the program through
  * app().system->exit (a legitimate end, not a memory error); FuzzSystem's
  * exit jumps back here instead. main_sdl.cpp is left out: libFuzzer brings its
  * own main, and this installs the platform itself (the real SdlPlatform).
@@ -34,7 +34,6 @@
 #include "platform/system.h"
 #include "platform/sound.h"
 
-int tick_do(void);
 void eng_display(int init);
 
 static jmp_buf back;
@@ -163,9 +162,9 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     client().net.ticksize = client().net.tickstart = (int)n + 2;
     client().net.t_size = 1;
     if (setjmp(back)) {
-        return 0; /* tick_do() ended the program: an unknown packet */
+        return 0; /* client().net.apply_tick() ended the program: an unknown packet */
     }
-    if (tick_do()) {
+    if (client().net.apply_tick()) {
         eng_display(1);
     }
     return 0;

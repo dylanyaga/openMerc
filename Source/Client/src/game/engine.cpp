@@ -2587,7 +2587,7 @@ void send_opt(void)
         xlog(1, "Transfer done.");
         break;
     }
-    xsend(buf);
+    client().net.send(buf);
     client().net.opt_step++;
 }
 
@@ -2702,11 +2702,11 @@ void engine(void)
         panic = 0;
         do {
             do_msg();
-            tmp = game_loop();
+            tmp = client().net.receive();
             panic++;
         } while (tmp && panic < 8192);
 
-        tmp = tick_do();
+        tmp = client().net.apply_tick();
         if (tmp) {
             init = 1;
         }

@@ -105,8 +105,6 @@ void save_char(char *name)
     }
 }
 
-void so_connect(void *unused);
-
 /* the server's template for a new character of setup-screen race 1..4
    (Templar, Mercenary, Harakim, Seyan'Du) and gender 1 = male, 2 = female;
    the server only accepts Templar, Mercenary or Harakim, anything else
@@ -172,7 +170,7 @@ void setup_start(void)
     client().login.race_template = race_template(r, s);
 
     client().settings.save();
-    app().platform->thread_start(so_connect, NULL, 16384);
+    app().platform->thread_start(Connection::connect_thread, NULL, 16384);
 }
 
 void options(void)

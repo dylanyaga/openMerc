@@ -24,7 +24,6 @@
 #include "app/client_root.h"
 
 int sv_cmd(unsigned char *buf);
-int so_login(unsigned char *buf);
 unsigned int xcrypt(unsigned int val);
 
 /* the client's state protocol.cpp reads and writes (engine.cpp, input.cpp, main.cpp) */
@@ -292,12 +291,12 @@ TEST_CASE("protocol: an SV_EXIT at login with an unknown reason says so")
         Packet p(SV_EXIT);
         put_u32(p.b + 1, reason);
         last_status[0] = 0;
-        CHECK(so_login(p.b) == -1);
+        CHECK(client().net.login_packet(p.b) == -1);
         CHECK(std::string(last_status) == "STATUS: Server demands exit:\nunknown reason");
     }
     Packet p(SV_EXIT);
     put_u32(p.b + 1, 9);
-    CHECK(so_login(p.b) == -1);
+    CHECK(client().net.login_packet(p.b) == -1);
     CHECK(std::string(last_status) == "STATUS: Server demands exit:\nServer is being shutdown.");
 }
 
@@ -334,7 +333,7 @@ TEST_CASE("protocol: login, SV_CHALLENGE is answered with the client's version, 
     TestSocket net;
     TestSystem sys;
     client().login.race_template = 4;
-    CHECK(so_login(p.b) == 0);
+    CHECK(client().net.login_packet(p.b) == 0);
     REQUIRE(net.sent_count == 2);
     CHECK(net.sent[0][0] == CL_CHALLENGE);
     CHECK(get_u32(net.sent[0] + 1) == xcrypt(0x12345678));
@@ -352,7 +351,7 @@ TEST_CASE("protocol: login, SV_NEWPLAYER and SV_LOGIN_OK end the login")
     put_u32(p.b + 5, 0xdeadbeef);
     put_u32(p.b + 9, 0xcafef00d);
     p.b[13] = 0x07, p.b[14] = 0x0e, p.b[15] = 0x02;
-    CHECK(so_login(p.b) == 1);
+    CHECK(client().net.login_packet(p.b) == 1);
     CHECK(client().settings.okey.usnr == 1234);
     CHECK(client().settings.okey.pass1 == 0xdeadbeef);
     CHECK(client().settings.okey.pass2 == 0xcafef00d);
@@ -362,7 +361,7 @@ TEST_CASE("protocol: login, SV_NEWPLAYER and SV_LOGIN_OK end the login")
     Packet ok(SV_LOGIN_OK);
     put_u32(ok.b + 1, 0x020e07);
     client().net.ser_ver = 0;
-    CHECK(so_login(ok.b) == 1);
+    CHECK(client().net.login_packet(ok.b) == 1);
     CHECK(client().net.ser_ver == 0x020e07);
 }
 
@@ -373,7 +372,7 @@ TEST_CASE("protocol: login, SV_CAP shows the queue place, any numbers fit")
         Packet p(SV_CAP);
         put_u32(p.b + 1, (unsigned)q[0]);
         put_u32(p.b + 5, (unsigned)q[1]);
-        CHECK(so_login(p.b) == 0);
+        CHECK(client().net.login_packet(p.b) == 0);
         char want[64];
         snprintf(want, sizeof(want), "Your place in queue: %d. Priority: %d.", q[0], q[1]);
         CHECK(std::string(last_status).find(want) != std::string::npos);
@@ -387,14 +386,14 @@ TEST_CASE("protocol: login, the message of the day is 8 x 15 bytes and always en
     for (int part = 0; part < 8; part++) {
         Packet p(SV_MOD1 + part);
         memset(p.b + 1, 'a' + part, 15);
-        CHECK(so_login(p.b) == 0);
+        CHECK(client().net.login_packet(p.b) == 0);
     }
     CHECK(strlen(last_motd) == 120);
     CHECK(last_motd[0] == 'a');
     CHECK(last_motd[119] == 'h');
     /* unknown login packets are ignored */
     Packet other(200);
-    CHECK(so_login(other.b) == 0);
+    CHECK(client().net.login_packet(other.b) == 0);
 }
 
 namespace {

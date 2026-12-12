@@ -63,11 +63,7 @@ void reset_block(void);
 
 void options(void);
 
-void xsend(unsigned char *buf);
 void engine_tick(void);
-void so_perf_report(int ticksize, int skip, int idle);
-int game_loop(void);
-int tick_do(void);
 void init_engine(void);
 
 void button_command(int nr);

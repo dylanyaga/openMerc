@@ -5,8 +5,7 @@
   * `make` builds, `make install` deploys to `/home/merc` (sudo): `merc-server`, the systemd service
     `merc`, the website and Caddy in front of it (`deploy/merc.caddy.in`; `SITE_ADDRESS=merc.example.org`
     for HTTPS with an automatic certificate, default `:80`). The world is `world.db` there: an
-    existing one is kept, an old server's `.dat/` files are brought in once (`import-dat`), and
-    a new install gets a fresh world made from `content/`; `make install-data` replaces it with a
+    existing one is kept, and a new install gets a fresh world made from `content/`; `make install-data` replaces it with a
     fresh one (the old one is kept as `world.db.replaced-<time>`).
 * Run it as a service: `sudo systemctl enable --now merc` (starts now and at every boot);
   `merc-server attach` (in `/home/merc`, or with `MERC_DATA_DIR=/home/merc`) gives its console,
@@ -26,14 +25,13 @@ or `--data-dir DIR`, or `$MERC_DATA_DIR` (so e.g. `export MERC_DATA_DIR=/home/me
 | Command | What it does |
 |---|---|
 | `serve` | run the game server in this terminal with a console; the log goes to `server.log` (`--log-file FILE`). `--port N` (default `$MERC_PORT`, else 5555). After a crash it starts from the database's last snapshot (`--allow-dirty` / `--restore-if-dirty` are still accepted and do nothing) |
-| `populate`, `remove`, `wipe`, `lights`, `skills` | maintenance jobs (the server must be stopped); `populate`, `remove`, `wipe`, `import-dat`, `load-content` and `restore` ask you to type their name first (`--yes` skips that, e.g. in scripts) |
+| `populate`, `remove`, `wipe`, `lights`, `skills` | maintenance jobs (the server must be stopped); `populate`, `remove`, `wipe`, `load-content` and `restore` ask you to type their name first (`--yes` skips that, e.g. in scripts) |
 | `status` | is a server running here; its uptime, players, traffic; the newest checkpoint (exit 3 = not running) |
 | `stop [now \| <minutes> [reason] \| cancel]` | shut the running server down (`now` waits until it is down) or plan/cancel a shutdown |
 | `attach` | the console of the running server, from any shell; `detach` (or Ctrl+D) leaves it running |
 | `reset-password <player>` | new login keys for a player (while the server runs, through its console; else in `world.db`) |
 | `respawn <number\|name>` | reset an NPC template now, or list templates matching a name |
 | `init <dir> [--from DIR]` | create a new world in `<dir>`: `content/` loaded into a new `world.db` and populated (the NPCs appear about ten seconds after the server starts), badnames/badwords and `server.conf` (default source: the source tree next to `merc-server`) |
-| `import-dat [dir]` | replace the world in `world.db` by an old world's seven `.dat` files (default `.dat/`; also an old checkpoint from before the database) and its `banlist.dat` |
 | `dump-content [dir]`, `load-content [dir]` | the templates, placed items and map as text files (`content/`, committed), and back |
 | `migrate` | create `world.db` or bring its schema up to date (`serve` does it too) |
 | `api <path>` | print what the web API answers for a path (`status`, `who`, `top`, `char/<n>`, ...) on this world, without a running server |

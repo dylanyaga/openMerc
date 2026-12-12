@@ -80,6 +80,8 @@ TEST_CASE("cli: bad command lines exit 2 with a reason")
     CHECK(has(err, "the per-player backup (.tmp/<cn>.chdat) is gone"));
     CHECK(run_cli({"export-dat"}, nullptr, &err) == 2);
     CHECK(has(err, "the .dat files are gone"));
+    CHECK(run_cli({"import-dat"}, nullptr, &err) == 2);
+    CHECK(has(err, "can no longer be brought in"));
     CHECK(run_cli({"--allow-dirty=yes", "serve"}, nullptr, &err) == 2);
     CHECK(has(err, "takes no value"));
 }
@@ -153,7 +155,7 @@ TEST_CASE("cli: world-changing commands need a confirmation")
     }
     copy_world(d.path);
     std::string before = read_file(d.path / "world.db");
-    for (const char *cmd : {"wipe", "remove", "populate", "import-dat", "load-content", "restore"}) {
+    for (const char *cmd : {"wipe", "remove", "populate", "load-content", "restore"}) {
         CHECK(run_cli({"--data-dir", d.path.string(), cmd}, nullptr, &err) == 2);
         CHECK(has(err, "confirm it with --yes"));
     }

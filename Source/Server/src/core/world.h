@@ -25,9 +25,8 @@
  * The checked build (-DMERC_CHECKED: make san-bin, test-san) stops at any
  * index outside its array (Records::operator[], which every handle uses).
  *
- * The records keep the original i386 layout (data.h): the database's
- * field tables (record_fields.cpp) and import-dat (the old .dat files)
- * rely on it.
+ * The database's field tables (record_fields.cpp) give each field's
+ * place in its record (data.h).
  */
 #ifndef OPENMERC_WORLD_H
 #define OPENMERC_WORLD_H
@@ -133,12 +132,9 @@ class World {
     }
 
     /* the seven arrays as raw files <dir>/{map,char,tchar,item,titem,
-	   effect,global}.dat (the original .dat layout): write_image is what
-	   --world-out writes; read_image reads an old world's .dat files
-	   (import-dat; a longer file is fine, the repo's global.dat was padded
-	   to 4 KB). false (logged) on failure */
+	   effect,global}.dat (the memory of each table as it is): what
+	   --world-out writes. false (logged) on failure */
     bool write_image(const char *dir) const;
-    bool read_image(const char *dir);
 };
 
 /* the world's records are game().world (app/game.h; Game owns the World).

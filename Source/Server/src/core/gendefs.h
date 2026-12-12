@@ -30,7 +30,6 @@ template <typename A, typename B> constexpr auto min(A a, B b)
     return a < b ? a : b;
 }
 #define RANDOM(a) (random() % (a))
-#define DATDIR    ".dat" /* an old world's .dat files (import-dat's default) */
 
 #define VERSION    0x020E07
 #define MINVERSION 0x020E06

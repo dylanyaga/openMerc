@@ -12,8 +12,7 @@
  **************************************************************************/
 
 /*
- * The globals and the ban list as tables of world.db (globals_db.h), and
- * import-dat / export-dat carrying them with the rest of the world.
+ * The globals and the ban list as tables of world.db (globals_db.h).
  */
 #include "testutil.h"
 
@@ -133,76 +132,4 @@ TEST_CASE("bans: positions, holes and maxban come back; changes are one change")
     CHECK(bans.load_all(t.db, &n) == 0);
     CHECK(list.size() == 0);
     CHECK(list.at(5).addr == 0u);
-}
-
-TEST_CASE("import-dat: an old world's .dat files and banlist.dat into world.db, byte for byte")
-{
-    TempDir d;
-    std::string out, err;
-    std::vector<std::string> before;
-    const char *const files[] = {"char.dat",  "item.dat",   "effect.dat", "tchar.dat",
-                                 "titem.dat", "global.dat", "map.dat"};
-
-    /* an old world: the test world as .dat files, global.dat padded to 4 KB
-	   like the old repo's, and a ban list */
-    {
-        OpenWorld w;
-
-        world.globals->flags |= GF_DIRTY; /* left by a crash */
-        REQUIRE(world.write_image((d.path / ".dat").c_str()));
-        world.globals->flags &= ~GF_DIRTY;
-        REQUIRE(world.write_image((d.path / "clean").c_str()));
-    }
-    write_file(d.path / ".dat/global.dat",
-               read_file(d.path / ".dat/global.dat") + std::string(4096 - sizeof(struct global), '\0'));
-    for (const char *f : files) {
-        before.push_back(read_file(d.path / "clean" / f));
-    }
-    {
-        std::string list(sizeof(int) + MAXBAN * sizeof(struct ban), '\0');
-        struct ban b = {};
-        int one = 1;
-
-        snprintf(b.victim, sizeof(b.victim), "Banned");
-        b.addr = 0x0300000a;
-        memcpy(&list[0], &one, sizeof(one));
-        memcpy(&list[sizeof(int)], &b, sizeof(b));
-        write_file(d.path / "banlist.dat", list);
-    }
-
-    CHECK(run_cli({"--data-dir", d.path.string(), "import-dat", "--yes"}, &out, &err) == 0);
-    CHECK(out.find("stored in world.db from .dat: ") == 0);
-    CHECK(out.find("1 ban list places") != std::string::npos);
-    {
-        Db db;
-        REQUIRE(db.open((d.path / "world.db").c_str(), false));
-        Stmt st(db, "SELECT victim FROM bans");
-        REQUIRE(st.step());
-        CHECK(st.text(0) == "Banned");
-    }
-
-    /* the world in the database is the old one (it starts clean) */
-    {
-        Cwd cwd(d.path);
-
-        REQUIRE(storage().open());
-        REQUIRE(world.write_image("after"));
-        CHECK(game().bans.size() == 1);
-        storage().close();
-        game().bans.clear();
-    }
-    size_t i = 0;
-    for (const char *f : files) {
-        INFO(f);
-        CHECK(read_file(d.path / "after" / f) == before[i++]);
-    }
-
-    /* also from another directory (an old .dat checkpoint); short files are refused */
-    fs::create_directories(d.path / "short");
-    for (const char *f : files) {
-        write_file(d.path / "short" / f, "x");
-    }
-    CHECK(run_cli({"--data-dir", d.path.string(), "import-dat", "--yes", "short"}, &out, &err) == 1);
-    CHECK(run_cli({"--data-dir", d.path.string(), "import-dat", "--yes", "clean"}, &out, &err) == 0);
-    CHECK(out.find("from clean: ") != std::string::npos);
 }

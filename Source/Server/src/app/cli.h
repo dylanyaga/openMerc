@@ -70,10 +70,6 @@ int cmd_api(const char *path);
 /* merc-server admin-user list|add|passwd|role|remove (admin_commands.cpp) */
 int cmd_admin_user(const std::vector<std::string> &args);
 
-/* merc-server import-dat [dir]: an old world's .dat files into world.db
-   (admin_commands.cpp) */
-int cmd_import_dat(const char *dir);
-
 /* admin_commands.cpp: the same jobs on the arrays as mapped (used by the console) */
 int admin_reset_password(const char *name, std::string &msg);
 int admin_respawn(const char *what, bool server_running, std::string &msg);

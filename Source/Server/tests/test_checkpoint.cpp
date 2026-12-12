@@ -120,7 +120,7 @@ TEST_CASE("restore: the newest checkpoint back as world.db, the live one moved a
     CHECK(db_count((fs::path(moved) / "world.db").c_str(), "SELECT count(*) FROM characters") == chars - 1);
 }
 
-TEST_CASE("restore: refuses unknown and damaged checkpoints; old .dat ones go to import-dat")
+TEST_CASE("restore: refuses unknown and damaged checkpoints; old .dat ones cannot be restored")
 {
     OpenWorld w;
     std::string err, out;
@@ -134,7 +134,7 @@ TEST_CASE("restore: refuses unknown and damaged checkpoints; old .dat ones go to
     err = capture_stderr([] { CHECK(cmd_restore(nullptr) == 1); });
     CHECK(err.find("no checkpoint of the database") != std::string::npos);
     err = capture_stderr([] { CHECK(cmd_restore("ckpt-20200101-000000Z-t1") == 1); });
-    CHECK(err.find("merc-server import-dat .checkpoint/ckpt-20200101-000000Z-t1") != std::string::npos);
+    CHECK(err.find("cannot be restored") != std::string::npos);
     out = capture_stdout([] { CHECK(cmd_restore("list") == 0); });
     CHECK(out.find("old .dat files") != std::string::npos);
 

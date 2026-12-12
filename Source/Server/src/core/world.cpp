@@ -131,30 +131,3 @@ bool World::write_image(const char *dir) const
     }
     return true;
 }
-
-bool World::read_image(const char *dir)
-{
-    const ImagePart parts[] = {
-            {"map.dat", &map},        {"char.dat", &chars},           {"tchar.dat", &char_templates},
-            {"item.dat", &items},     {"titem.dat", &item_templates}, {"effect.dat", &effects},
-            {"global.dat", &globals},
-    };
-
-    if (!is_open() && !create()) {
-        return false;
-    }
-    for (const auto &p : parts) {
-        std::string path = std::string(dir) + "/" + p.name;
-        FILE *f = fopen(path.c_str(), "rb");
-        size_t got = f ? fread(p.r->data_ptr(), 1, p.r->bytes(), f) : 0;
-
-        if (f) {
-            fclose(f);
-        }
-        if (!f || got != p.r->bytes()) {
-            xlog("ERROR: %s: %s", path.c_str(), !f ? strerror(errno) : "too short (not a world of this server's size)");
-            return false;
-        }
-    }
-    return true;
-}

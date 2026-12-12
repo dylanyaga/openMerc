@@ -72,7 +72,7 @@ TEST_CASE("World: create makes all seven arrays, the map plain ground")
     CHECK(v(world.chars[1].used) == USE_EMPTY);
 }
 
-TEST_CASE("World: write_image and read_image are the .dat files")
+TEST_CASE("World: write_image writes one raw file per table")
 {
     OpenWorld w;
     TempDir d;
@@ -83,22 +83,6 @@ TEST_CASE("World: write_image and read_image are the .dat files")
     CHECK(fs::file_size(dir + "/char.dat") == CHARSIZE);
     CHECK(fs::file_size(dir + "/map.dat") == MAPSIZE);
     CHECK(fs::file_size(dir + "/global.dat") == sizeof(struct global));
-    std::string before = read_file(dir + "/item.dat");
-
-    world.chars[5].gold = 0;
-    world.items[3].value = 99;
-    REQUIRE(world.read_image(dir.c_str()));
-    CHECK(v(world.chars[5].gold) == 12345);
-    CHECK(read_file(dir + "/item.dat") == before);
-    CHECK(v(world.items[3].value) != 99u);
-
-    /* longer files are fine (the old repo's global.dat was 4 KB), short ones not */
-    write_file(dir + "/global.dat", read_file(dir + "/global.dat") + std::string(4096, '\0'));
-    CHECK(world.read_image(dir.c_str()));
-    write_file(dir + "/effect.dat", "short");
-    app().log.open(nullptr, false); /* the log to stdout (another test may have left a file open) */
-    std::string out = capture_stdout([&] { CHECK_FALSE(world.read_image(dir.c_str())); });
-    CHECK(out.find("effect.dat") != std::string::npos);
 }
 
 TEST_CASE("CharId / ItemId: range checks and no implicit conversions")

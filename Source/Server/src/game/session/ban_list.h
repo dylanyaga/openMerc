@@ -66,10 +66,6 @@ class BanList {
     /* no entries */
     void clear(void);
 
-    /* an old world's banlist.dat in the current directory (import-dat:
-	   size, then the whole array); false = no file */
-    bool read_old_file(void);
-
     /* the list as bytes: size(), then the whole array (BansTable) */
     std::vector<unsigned char> bytes(void) const;
 

@@ -49,9 +49,7 @@ bool SqliteStorage::open()
     struct stat st;
 
     if (stat(db_file(), &st)) {
-        xlog("ERROR: no world here: %s does not exist (merc-server init <dir> makes a new world, "
-             "merc-server import-dat brings in an old one's .dat files)",
-             db_file());
+        xlog("ERROR: no world here: %s does not exist (merc-server init <dir> makes a new world)", db_file());
         return false;
     }
     if (!game().world.create()) {
@@ -164,11 +162,6 @@ bool storage_select(void)
 
     if (strcmp(name, "sqlite") == 0) {
         return true;
-    }
-    if (strcmp(name, "dat") == 0) {
-        xlog("ERROR: server.conf: storage = dat is gone: the world lives in world.db now. Bring the .dat "
-             "files in once with merc-server import-dat, then remove the storage line");
-        return false;
     }
     xlog("ERROR: server.conf: unknown storage \"%s\" (only sqlite)", name);
     return false;

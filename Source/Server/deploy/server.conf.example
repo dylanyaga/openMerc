@@ -48,8 +48,7 @@ console_warnings = 1
 log_time_format = classic
 
 # The world: the database (SQLite), relative to the data directory. Made by
-# `merc-server init <dir>` (a new world from content/) or `merc-server
-# import-dat` (an old world's .dat files); brought up to date by
+# `merc-server init <dir>` (a new world from content/); brought up to date by
 # `merc-server migrate` (serve does it too).
 db_file = world.db
 

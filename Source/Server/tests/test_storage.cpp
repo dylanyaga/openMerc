@@ -27,7 +27,7 @@
 #include "storage/storage.h"
 #include "storage/db/db.h"
 
-TEST_CASE("storage: sqlite is the only one; storage = dat explains import-dat")
+TEST_CASE("storage: sqlite is the only one; any other setting is refused")
 {
     TempDir d;
     Cwd cwd(d.path);
@@ -45,7 +45,7 @@ TEST_CASE("storage: sqlite is the only one; storage = dat explains import-dat")
     REQUIRE(app().config.load("server.conf") == 0);
     app().log.open(nullptr, false); /* the log to stdout (another test may have left a file open) */
     std::string out = capture_stdout([] { CHECK_FALSE(storage_select()); });
-    CHECK(out.find("import-dat") != std::string::npos);
+    CHECK(out.find("unknown storage") != std::string::npos);
 
     write_file("server.conf", "storage = floppy\n");
     REQUIRE(app().config.load("server.conf") == 0);

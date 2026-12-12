@@ -14,7 +14,7 @@
 /*
  * merc-server reset-password / respawn (they replace the old `password`
  * and `respawn` programs: while a server runs they are sent to its
- * console, else done on world.db), init, migrate, import-dat, api,
+ * console, else done on world.db), init, migrate, api,
  * admin-user.
  */
 #include <cctype>
@@ -294,65 +294,6 @@ int cmd_migrate(void)
     }
     printf("%s\n", msg.c_str());
     return 0;
-}
-
-/* what the world holds: "N characters (M players), N items, N effects" */
-static std::string world_counts(void)
-{
-    int chars = 0, players = 0, items = 0, effects = 0;
-
-    for (int n = 1; n < MAXCHARS; n++) {
-        if (Character(n)->used != USE_EMPTY) {
-            chars++;
-            players += Character(n).is_player() && !Character(n).is_body();
-        }
-    }
-    for (int n = 1; n < MAXITEM; n++) {
-        items += Item(n)->used != USE_EMPTY;
-    }
-    for (int n = 1; n < MAXEFFECT; n++) {
-        effects += Effect(n)->used != USE_EMPTY;
-    }
-    return std::to_string(chars) + " characters (" + std::to_string(players) + " players), " + std::to_string(items) +
-           " items, " + std::to_string(effects) + " effects, " + std::to_string(game().bans.size()) +
-           " ban list places";
-}
-
-/* merc-server import-dat [dir]: an old world's seven .dat files (and
-   banlist.dat next to the data directory, if any) replace the world in
-   world.db. Also takes an old .dat checkpoint directory. */
-int cmd_import_dat(const char *dir)
-{
-    Db db;
-    std::string msg;
-    bool ok;
-
-    if (!open_db(db, msg)) {
-        fprintf(stderr, "merc-server: %s\n", msg.c_str());
-        return 1;
-    }
-    if (!game().world.read_image(dir)) {
-        return 1;
-    }
-    globals()->flags &= ~GF_DIRTY; /* the database starts clean */
-    WorldTables tables = world_tables();
-
-    /* the recipes were never in the .dat files: keep the database's */
-    if (RecipesTable(game().recipes).load_all(db, nullptr) < 0) {
-        fprintf(stderr, "merc-server: cannot read the recipes: %s\n", db.error().c_str());
-        game().world.close();
-        return 1;
-    }
-
-    game().bans.read_old_file(); /* none = no bans */
-    ok = world_db_save_all(db, tables, msg);
-    if (ok) {
-        msg = "stored in " + db.path() + " from " + dir + ": " + world_counts() +
-              ", the templates, the map and the globals";
-    }
-    game().world.close();
-    fprintf(ok ? stdout : stderr, "%s%s\n", ok ? "" : "merc-server: ", msg.c_str());
-    return ok ? 0 : 1;
 }
 
 /* merc-server api <path>[?key=value&...] */

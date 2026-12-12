@@ -13,11 +13,11 @@
 
 /*
  * The whole world in world.db: the list of SlotTables
- * (record_db.h) that together hold everything the .dat files held, in
+ * (record_db.h) that together hold the whole world, in
  * the order they are loaded and saved:
  *   globals, bans, char_templates, item_templates, map_chunks, characters,
  *   items, effects, recipes.
- * SqliteStorage and import-dat use this list; a new kind of
+ * SqliteStorage uses this list; a new kind of
  * state is one more entry (and a migration).
  */
 #ifndef OPENMERC_WORLD_DB_H
@@ -38,7 +38,7 @@ WorldTables world_tables(void);
    the globals zero). msg says what came from where. */
 bool world_db_load(Db &db, WorldTables &tables, std::string &msg);
 
-/* replaces every table with the world (import-dat), in one transaction */
+/* replaces every table with the world, in one transaction */
 bool world_db_save_all(Db &db, WorldTables &tables, std::string &msg);
 
 #endif

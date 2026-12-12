@@ -22,14 +22,13 @@
 #                        unformatted code: check-format)
 #   make run             run the server in the foreground from ./run (a local
 #                        world, kept between runs: the first time a fresh one
-#                        from content/, or an old run/.dat imported); the web
+#                        from content/); the web
 #                        site at http://127.0.0.1:8080/ (web_port in server.conf)
 #   make site            build the web site (site/) into .obj/web
 #   make deps            install the packages needed to build, run and test (apt, sudo)
 #   make install         deploy the server, the systemd service, the website and
 #                        Caddy in front of it (sudo). The world: an existing
-#                        $(SERVERDIR)/world.db stays; else an old server's
-#                        $(SERVERDIR)/.dat is imported once; else the fresh world
+#                        $(SERVERDIR)/world.db stays; else the fresh world
 #                        (.obj/seed). SITE_ADDRESS=merc.example.org for HTTPS
 #                        (default :80, plain HTTP)
 #   make install-data    replace $(SERVERDIR)/world.db with the fresh world (the old
@@ -370,15 +369,10 @@ site: $(SITE_OUT)/index.html
 $(SITE_OUT)/index.html: $(SITE_SRC)
 	python3 -I site/build.py site $(SITE_OUT)
 
-# The first time: an old world's .dat files are brought in if all seven are
-# there (they stay), else a new world from content/. An old server.conf's
+# The first time: a new world from content/. An old server.conf's
 # "storage = dat" is commented out (it would stop the server).
-OLD_DAT = $(foreach f,map char tchar item titem effect global,$(RUNDIR)/.dat/$(f).dat)
 run: $(SERVER_BIN) site
-	@if [ ! -f $(RUNDIR)/world.db ]; then \
-		if [ "$$(ls $(OLD_DAT) 2>/dev/null | wc -l)" = 7 ]; then \
-			cd $(RUNDIR) && $(CURDIR)/$(SERVER_BIN) import-dat --yes; \
-		else ./$(SERVER_BIN) init $(RUNDIR); fi; fi
+	@if [ ! -f $(RUNDIR)/world.db ]; then ./$(SERVER_BIN) init $(RUNDIR); fi
 	@[ ! -f $(RUNDIR)/server.conf ] || \
 		sed -i 's/^storage *= *dat *$$/# storage = dat (gone: the world is in world.db)/' $(RUNDIR)/server.conf
 	cp data/badnames.txt data/badwords.txt $(RUNDIR)/
@@ -459,13 +453,9 @@ install: site all seed
 		cd $(OLD_WEB) && sudo rm -f $(OLD_WEB_FILES) && \
 		{ sudo rmdir gfx 2>/dev/null; sudo rmdir $(OLD_WEB) 2>/dev/null; true; }; fi
 	sudo chown -R $(USERNAME):$(USERNAME) $(SERVERDIR)
-	@# the world: world.db stays; an old server's .dat files are brought in
-	@# once (import-dat; .dat/ stays as it was, unused); else the fresh world
+	@# the world: world.db stays; else the fresh world
 	@if [ -f $(SERVERDIR)/world.db ]; then \
 		echo "Keeping the world in $(SERVERDIR)/world.db (make install-data replaces it)"; \
-	elif [ -f $(SERVERDIR)/.dat/char.dat ]; then \
-		cd $(SERVERDIR) && ./merc-server import-dat --yes && \
-		echo "The old world from $(SERVERDIR)/.dat is in world.db now; .dat/ is no longer used"; \
 	else $(MAKE) install-data; fi
 
 # the fresh world (content/, populated) as the server's world; a world.db

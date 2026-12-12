@@ -19,7 +19,7 @@
  * "ticker N", "storage sqlite"). Being written: <checkpoint_dir>/.tmp-<name>/.
  * Files replaced by a restore are moved to <checkpoint_dir>/replaced-<time>/
  * (never deleted automatically). Checkpoints from before the database hold
- * the seven .dat files instead: restore points to import-dat for those.
+ * the seven .dat files instead: restore refuses those.
  */
 #include <algorithm>
 #include <atomic>
@@ -393,7 +393,7 @@ int cmd_restore(const char *which, char *moved_to, int movedsize)
 
             if (stat((dir + "/" + c).c_str(), &st) == 0) {
                 printf("%s  (%ld min ago%s)\n", c.c_str(), (long)(now - st.st_mtime) / 60,
-                       is_db_checkpoint(dir + "/" + c) ? "" : ", old .dat files: merc-server import-dat <it>");
+                       is_db_checkpoint(dir + "/" + c) ? "" : ", old .dat files: cannot be restored");
             }
         }
         return 0;
@@ -422,10 +422,8 @@ int cmd_restore(const char *which, char *moved_to, int movedsize)
     }
     src = dir + "/" + name;
     if (!is_db_checkpoint(src)) {
-        fprintf(stderr,
-                "merc-server: %s holds .dat files from before the database; bring it in with "
-                "merc-server import-dat %s\n",
-                name.c_str(), src.c_str());
+        fprintf(stderr, "merc-server: %s holds .dat files from before the database; they cannot be restored\n",
+                name.c_str());
         return 1;
     }
     return restore_db(dir, src, name, now, moved_to, movedsize);

@@ -96,7 +96,6 @@ enum class Cmd {
     respawn,
     restore,
     migrate,
-    import_dat,
     dump_content,
     load_content,
     api,
@@ -222,16 +221,6 @@ const Command commands[] = {
          "create the database (world.db) or bring its schema up to date",
          true,
          nullptr},
-        {"import-dat",
-         Cmd::import_dat,
-         {},
-         O_YES,
-         0,
-         1,
-         "[dir]",
-         "replace the world in world.db by an old world's .dat files (dir: default .dat; also an old checkpoint)",
-         true,
-         "import"},
         {"dump-content",
          Cmd::dump_content,
          {},
@@ -314,6 +303,7 @@ const struct {
         {"save", GONE_CHARS},
         {"export-dat", "the .dat files are gone: the world lives in world.db (merc-server dump-content writes its "
                        "content as text)"},
+        {"import-dat", "old .dat worlds can no longer be brought in (the tag modernized-wirecompatible still can)"},
 };
 
 const Command *find_command(const char *name)
@@ -678,8 +668,6 @@ static int run_command(const Command *c, const CommandLine &cl, const char *log_
         return cmd_admin_user(args);
     case Cmd::api:
         return cmd_api(args[1].c_str());
-    case Cmd::import_dat:
-        return cmd_import_dat(args.size() > 1 ? args[1].c_str() : DATDIR);
     case Cmd::init: /* handled before the world checks */
     case Cmd::completion:
     case Cmd::help:
@@ -777,14 +765,13 @@ int cli_main(int argc, char *argv[])
         return 1;
     }
     app().config.load_quiet(); /* db_file */
-    /* import-dat and migrate make one; restore can bring one back */
-    if (c->cmd != Cmd::import_dat && c->cmd != Cmd::migrate && c->cmd != Cmd::restore &&
-        (stat(db_file(), &st) || !S_ISREG(st.st_mode))) {
+    /* migrate makes one; restore can bring one back */
+    if (c->cmd != Cmd::migrate && c->cmd != Cmd::restore && (stat(db_file(), &st) || !S_ISREG(st.st_mode))) {
         char cwd[PATH_MAX];
 
         fprintf(stderr,
                 "merc-server: no world here: %s/%s does not exist (use --data-dir; merc-server init <dir> "
-                "makes a new world, import-dat brings in an old one's .dat files)\n",
+                "makes a new world)\n",
                 getcwd(cwd, sizeof(cwd)) ? cwd : ".", db_file());
         return 1;
     }

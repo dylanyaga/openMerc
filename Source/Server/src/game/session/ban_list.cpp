@@ -71,23 +71,6 @@ void BanList::clear(void)
     max_ = 0;
 }
 
-bool BanList::read_old_file(void)
-{
-    int handle;
-
-    handle = open("banlist.dat", O_RDONLY);
-    if (handle == -1) {
-        return false;
-    }
-
-    xread(handle, &max_, sizeof(max_));
-    xread(handle, list_, sizeof(list_));
-
-    close(handle);
-
-    return true;
-}
-
 std::vector<unsigned char> BanList::bytes(void) const
 {
     std::vector<unsigned char> out(sizeof(int) + sizeof(list_));

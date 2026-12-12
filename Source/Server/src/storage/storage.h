@@ -21,8 +21,7 @@
  * (tests put their own in with storage_override).
  *
  * SqliteStorage, the one implementation: the whole world in world.db
- * (world_db.h; a new one is made by merc-server init, an old .dat world
- * brought in by import-dat). At start-up every table is loaded into an
+ * (world_db.h; a new one is made by merc-server init). At start-up every table is loaded into an
  * empty World; while the game runs, a snapshot of everything that changed
  * is taken between ticks every snapshot_seconds (server.conf, 10) and
  * within a second of a login, logout, transfer or ban change, and written
@@ -137,8 +136,8 @@ class SqliteStorage : public Storage {
 /* the storage the server uses */
 Storage &storage();
 
-/* checks server.conf's `storage` (only "sqlite" is left; "dat" explains
-   import-dat); false (logged) otherwise */
+/* checks server.conf's `storage` (only "sqlite" is left); false (logged)
+   otherwise */
 bool storage_select(void);
 
 /* tests: use <s> instead (nullptr: back to the selected one) */

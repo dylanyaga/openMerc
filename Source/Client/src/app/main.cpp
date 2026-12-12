@@ -13,6 +13,7 @@
 #include "platform/keys.h"
 #include "platform/sound.h"
 #include "app/setup_screen.h"
+#include "app/screen.h"
 #include "gfx/render.h"
 #include "core/common.h"
 #include "core/client.h"
@@ -114,14 +115,10 @@ static void say_line(char *text)
 
 /* ---- input handlers, called by the platform layer (platform.h) ---- */
 
-void game_key_down(int vk)
+void GameScreen::key_down(int vk)
 {
     int keys;
 
-    if (setup_active()) {
-        setup_key_down(vk);
-        return;
-    }
     if (const Panel *modal = modal_panel()) {
         modal->key(vk);
         return;
@@ -339,12 +336,8 @@ void game_key_down(int vk)
     }
 }
 
-void game_char(int c)
+void GameScreen::character(int c)
 {
-    if (setup_active()) {
-        setup_char(c);
-        return;
-    }
     if (const Panel *modal = modal_panel()) {
         modal->character(c);
         return;
@@ -412,9 +405,9 @@ void game_char(int c)
 
 /* the mouse wheel: over the chat it scrolls the chat's history (as Page
    Up/Down), dir 1 = back */
-void game_mouse_wheel(int dir)
+void GameScreen::wheel(int dir)
 {
-    if (setup_active() || !ui_inside(UI_LOG, client().input.mx, client().input.my)) {
+    if (!ui_inside(UI_LOG, client().input.mx, client().input.my)) {
         return;
     }
     client().chat.logstart = max(0, min(22 * 10 - client().layout.log_lines,
@@ -422,13 +415,9 @@ void game_mouse_wheel(int dir)
     client().chat.logtimer = TICKS * 30;
 }
 
-void game_mouse(int x, int y, int state)
+void GameScreen::mouse(int x, int y, int state)
 {
-    if (setup_active()) {
-        setup_mouse(x, y, state);
-        return;
-    }
-    mouse(x, y, state);
+    ::mouse(x, y, state);
     if (state == MS_MOVE) {
         client().input.mx = x;
         client().input.my = y;
@@ -473,13 +462,35 @@ void game_window_resized(void)
     apply_layout();
 }
 
+void GameScreen::close_request(void)
+{
+    cmd_exit();
+}
+
+/* the platform's events go to the screen that has the input */
+void game_key_down(int vk)
+{
+    current_screen().key_down(vk);
+}
+
+void game_char(int c)
+{
+    current_screen().character(c);
+}
+
+void game_mouse_wheel(int dir)
+{
+    current_screen().wheel(dir);
+}
+
+void game_mouse(int x, int y, int state)
+{
+    current_screen().mouse(x, y, state);
+}
+
 void game_close_request(void)
 {
-    if (setup_active()) {
-        setup_close_request();
-        return;
-    }
-    cmd_exit();
+    current_screen().close_request();
 }
 
 /* program entry, called by the platform backend */

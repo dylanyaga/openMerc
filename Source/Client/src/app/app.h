@@ -7,6 +7,7 @@
 #define OPENMERC_CLIENT_APP_H
 
 #include "app/setup_state.h"
+#include "app/screen.h"
 
 /* the server to connect to: built in (make SERVER=host[:port], set by the
    constructor in cmdline.cpp, the one file the Makefile passes it to),
@@ -39,6 +40,8 @@ class App {
     Renderer *renderer = nullptr; /* what the game draws through */
 
     SetupState setup; /* the setup screen's own state */
+    SetupScreen setup_screen;
+    GameScreen game_screen;
 
     int quit = 0;         /* leave the program (setup's Quit, the frame loop's end) */
     int init_done = 0;    /* engine() has set up: the mouse may act on the game */

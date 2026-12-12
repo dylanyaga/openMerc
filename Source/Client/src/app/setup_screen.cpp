@@ -810,3 +810,33 @@ void setup_screen_run(void)
     }
     app().setup.active = 0;
 }
+
+/* ---- the Screen the platform's events go to ---- */
+
+void SetupScreen::key_down(int vk)
+{
+    setup_key_down(vk);
+}
+
+void SetupScreen::character(int c)
+{
+    setup_char(c);
+}
+
+void SetupScreen::mouse(int x, int y, int state)
+{
+    setup_mouse(x, y, state);
+}
+
+void SetupScreen::close_request(void)
+{
+    setup_close_request();
+}
+
+Screen &current_screen(void)
+{
+    if (setup_active()) {
+        return app().setup_screen;
+    }
+    return app().game_screen;
+}

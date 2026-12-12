@@ -24,6 +24,7 @@
 #include "Common/packet.h"
 #include "core/client.h"
 #include "app/setup_screen.h"
+#include "app/screen.h"
 #include "app/cmdline.h"
 #include "app/app.h"
 #include "core/common.h"
@@ -46,6 +47,26 @@ void setup_message(const char *, const char *text, int)
     snprintf(last_message, sizeof(last_message), "%s", text);
 }
 void setup_screen_run(void)
+{}
+
+/* the screens' events: nothing runs them in the unit tests */
+void SetupScreen::key_down(int)
+{}
+void SetupScreen::character(int)
+{}
+void SetupScreen::mouse(int, int, int)
+{}
+void SetupScreen::close_request(void)
+{}
+void GameScreen::key_down(int)
+{}
+void GameScreen::character(int)
+{}
+void GameScreen::mouse(int, int, int)
+{}
+void GameScreen::wheel(int)
+{}
+void GameScreen::close_request(void)
 {}
 
 /* so_connect is protocol.cpp's (test_protocol.cpp links it); NullPlatform's thread never runs it */

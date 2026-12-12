@@ -15,9 +15,8 @@
  * The first bytes of the old 16-byte packets: CL_* from the client to the
  * server, SV_* from the server to the client. Neither program sends or reads
  * them any more (every message is framed, see protocol_codes.h). What is left
- * of them: the server counts its commands by these numbers, the view sync
- * names the changes it finds with them before it turns them into messages,
- * and the tests build old-form packets and turn them into messages.
+ * of them: the server counts its commands by these numbers, and the tests
+ * build old-form packets and turn them into messages.
  *
  * Unscoped enums with a one-byte base: the names convert to int where
  * code switches on a byte, stores one in a buffer or adds to one

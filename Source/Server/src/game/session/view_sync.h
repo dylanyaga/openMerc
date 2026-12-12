@@ -18,8 +18,8 @@
  * Connection::smap (every field the client draws: light, flags, sprites,
  * who stands there, which item lies there), then send_changes(): what
  * differs from what the client was last sent (Connection::cpl for the
- * character's values, cmap for the tiles) as messages (found as old-form packet
- * records, turned into Tiles, Scroll, Origin, Stats, Slots, Hand and Status).
+ * character's values, cmap for the tiles) as messages (Tiles, Scroll, Origin,
+ * Stats, Slots, Hand, Status and the name and mode).
  *
  * Under heavy load (GF_SPEEDY and a load average above 8000, until it
  * drops below 6500) update() takes the speed-saving variant, which leaves

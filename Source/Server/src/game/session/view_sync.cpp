@@ -20,7 +20,6 @@
 
 #include "app/game.h"
 #include "core/server.h"
-#include "Common/legacy_codes.h"
 #include "net/connection.h"
 #include "game/session/view_sync.h"
 #include "Common/envelope.h"
@@ -77,49 +76,6 @@ static inline unsigned int _mcpy(unsigned char *a, const unsigned char *b, unsig
 static inline unsigned int mcpy(void *a, const void *b, unsigned int len)
 {
     return _mcpy((unsigned char *)a, (const unsigned char *)b, len);
-}
-
-template <class Sender>
-static void change_stat(Sender &c, unsigned char *a, unsigned char *b, unsigned char code, unsigned char n)
-{
-    unsigned char buf[16] = {};
-
-    //if (a[0]!=b[0] || a[1]!=b[1] || a[2]!=b[2] || a[3]!=b[3] || a[4]!=b[4] || a[5]!=b[5]) {
-    if (memcmp(a, b, 6)) {
-        buf[0] = code;
-        buf[1] = n;
-
-        buf[2] = b[0];
-        buf[3] = b[1];
-        buf[4] = b[2];
-        buf[5] = b[3];
-        buf[6] = b[4];
-        buf[7] = b[5];
-
-        c.send(buf, 8);
-        mcpy(a, b, 6);
-    }
-}
-
-template <class Sender> static void change_power(Sender &c, unsigned short *a, const void *bp, unsigned char code)
-{
-    unsigned char buf[16] = {};
-    unsigned short b[6];
-
-    memcpy(b, bp, sizeof(b)); // bp points into the packed struct character
-
-    if (mcmp(a, b, 12)) {
-        buf[0] = code;
-        put_u16(buf + 1, b[0]);
-        put_u16(buf + 3, b[1]);
-        put_u16(buf + 5, b[2]);
-        put_u16(buf + 7, b[3]);
-        put_u16(buf + 9, b[4]);
-        put_u16(buf + 11, b[5]);
-
-        c.send(buf, 13);
-        mcpy(a, b, 12);
-    }
 }
 
 int ch_base_status(int n)
@@ -296,24 +252,18 @@ int marker_sprite(int flag)
     }
 }
 
-/* what one call of send_changes sends to one client; the packet buffer is shared by
-   all its parts (bytes a packet doesn't set stay what the one before left: the
-   client's packets must stay byte for byte as they were) */
+/* what one call of send_changes sends to one client: the changes of what the client
+   has (cpl, cmap) against what it should see, each found as before and put into its
+   message */
 struct Delta {
     Connection &c;
     Character ch;
     struct cplayer *cpl;
     struct cmap *cmap;
     struct cmap *smap;
-    unsigned char buf[256] = {};
-
     explicit Delta(Connection &conn) : c(conn), ch(conn.usnr), cpl(&conn.cpl), cmap(conn.cmap), smap(conn.smap)
     {}
 
-    /* ---- the character's changes for a player on the framed login: the packet each
-       change makes below is turned into the message that carries it, several
-       changes of a kind to a message ---- */
-    char name_part[40] = {};
     merc_Envelope stats_env = merc_Envelope_init_zero;
     merc_Envelope slots_env = merc_Envelope_init_zero;
     merc_Status status = merc_Status_init_zero;
@@ -412,53 +362,6 @@ struct Delta {
             tiles_env.body.tiles.tile_count = 1;
         }
     }
-    /* the packet of tile n (flags in buf[1], its fields from `at`) as a Tile */
-    void tile_from_packet(int n, const unsigned char *b, int at)
-    {
-        merc_Tile &t = next_tile(n);
-        int q = at;
-
-        if (b[1] & 1) {
-            t.has_ba_sprite = true;
-            t.ba_sprite = get_u16(b + q);
-            q += 2;
-        }
-        if (b[1] & 2) {
-            t.has_flags = true;
-            t.flags = get_u32(b + q);
-            q += 4;
-        }
-        if (b[1] & 4) {
-            t.has_flags2 = true;
-            t.flags2 = get_u32(b + q);
-            q += 4;
-        }
-        if (b[1] & 8) {
-            t.has_it_sprite = true;
-            t.it_sprite = get_u16(b + q);
-            q += 2;
-        }
-        if (b[1] & 16) {
-            t.has_it_status = true;
-            t.it_status = b[q];
-            q += 1;
-        }
-        if (b[1] & 32) {
-            t.has_character = true;
-            t.character = {get_u16(b + q), b[q + 2], b[q + 3]};
-            q += 4;
-        }
-        if (b[1] & 64) {
-            t.has_who = true;
-            t.who = {get_u16(b + q), get_u16(b + q + 2), b[q + 4]};
-            q += 5;
-        }
-        if (b[1] & 128) {
-            t.has_ch_proz = true;
-            t.ch_proz = b[q];
-        }
-        tile_done();
-    }
     void tile_light(int n, int light)
     {
         merc_Tile &t = next_tile(n);
@@ -483,149 +386,36 @@ struct Delta {
         }
     }
 
-    /* the packet of a character change, as a packet or as its message */
-    void send(unsigned char *p, int len)
+    /* ---- the character's changes: several changes of a kind go into one message ---- */
+    /* attribute or skill n, when its six values changed */
+    void stat_changed(unsigned char *a, unsigned char *b, merc_Stats_Kind kind, unsigned char n)
     {
-        merc_Status &st = status;
-        unsigned v[6];
+        if (memcmp(a, b, 6)) {
+            unsigned v[6];
 
-        switch (p[0]) {
-        case SV_SCROLL_RIGHT:
-        case SV_SCROLL_LEFT:
-        case SV_SCROLL_DOWN:
-        case SV_SCROLL_UP:
-        case SV_SCROLL_LEFTUP:
-        case SV_SCROLL_LEFTDOWN:
-        case SV_SCROLL_RIGHTUP:
-        case SV_SCROLL_RIGHTDOWN: {
-            static const unsigned char order[] = {SV_SCROLL_RIGHT,   SV_SCROLL_LEFT,     SV_SCROLL_DOWN,
-                                                  SV_SCROLL_UP,      SV_SCROLL_LEFTUP,   SV_SCROLL_LEFTDOWN,
-                                                  SV_SCROLL_RIGHTUP, SV_SCROLL_RIGHTDOWN};
-            merc_Envelope e = merc_Envelope_init_zero;
-
-            flush_tiles();
-            e.which_body = merc_Envelope_scroll_tag;
-            for (unsigned k = 0; k < sizeof(order); k++) {
-                if (order[k] == p[0]) {
-                    e.body.scroll.direction = k;
-                }
-            }
-            post(e);
-            break;
-        }
-        case SV_SETORIGIN: {
-            merc_Envelope e = merc_Envelope_init_zero;
-
-            flush_tiles();
-            e.which_body = merc_Envelope_origin_tag;
-            e.body.origin = {get_s16(p + 1), get_s16(p + 3)};
-            post(e);
-            break;
-        }
-        case SV_SETCHAR_NAME1:
-            memcpy(name_part, p + 1, 15);
-            break;
-        case SV_SETCHAR_NAME2:
-            memcpy(name_part + 15, p + 1, 15);
-            break;
-        case SV_SETCHAR_NAME3: {
-            merc_Envelope e = merc_Envelope_init_zero;
-
-            memcpy(name_part + 30, p + 1, 10);
-            e.which_body = merc_Envelope_char_name_tag;
-            memcpy(e.body.char_name.name, name_part, strnlen(name_part, 40));
-            e.body.char_name.race = get_u32(p + 11);
-            post(e);
-            break;
-        }
-        case SV_SETCHAR_MODE: {
-            merc_Envelope e = merc_Envelope_init_zero;
-
-            e.which_body = merc_Envelope_char_mode_tag;
-            e.body.char_mode.mode = p[1];
-            post(e);
-            break;
-        }
-        case SV_SETCHAR_ATTRIB:
-        case SV_SETCHAR_SKILL:
             for (int k = 0; k < 6; k++) {
-                v[k] = p[2 + k];
+                v[k] = b[k];
             }
-            add_stat(p[0] == SV_SETCHAR_ATTRIB ? merc_Stats_Kind_ATTRIBUTE : merc_Stats_Kind_SKILL, p[1], v);
-            break;
-        case SV_SETCHAR_HP:
-        case SV_SETCHAR_ENDUR:
-        case SV_SETCHAR_MANA:
-            for (int k = 0; k < 6; k++) {
-                v[k] = get_u16(p + 1 + k * 2);
-            }
-            add_stat(p[0] == SV_SETCHAR_HP      ? merc_Stats_Kind_HP
-                     : p[0] == SV_SETCHAR_ENDUR ? merc_Stats_Kind_ENDURANCE
-                                                : merc_Stats_Kind_MANA,
-                     0, v);
-            break;
-        case SV_SETCHAR_ITEM:
-            add_slot(merc_Slots_Kind_BACKPACK, get_u32(p + 1), get_s16(p + 5), get_s16(p + 7));
-            break;
-        case SV_SETCHAR_WORN:
-            add_slot(merc_Slots_Kind_WORN, get_u32(p + 1), get_s16(p + 5), get_s16(p + 7));
-            break;
-        case SV_SETCHAR_SPELL:
-            add_slot(merc_Slots_Kind_SPELL, get_u32(p + 1), get_s16(p + 5), get_s16(p + 7));
-            break;
-        case SV_SETCHAR_OBJ: {
-            merc_Envelope e = merc_Envelope_init_zero;
-
-            e.which_body = merc_Envelope_hand_tag;
-            e.body.hand.sprite = get_s16(p + 1);
-            e.body.hand.extra = get_s16(p + 3);
-            post(e);
-            break;
+            add_stat(kind, n, v);
+            mcpy(a, b, 6);
         }
-        case SV_SETCHAR_AHP:
-            st.has_a_hp = true;
-            st.a_hp = get_u16(p + 1);
-            status_used = true;
-            break;
-        case SV_SETCHAR_AEND:
-            st.has_a_end = true;
-            st.a_end = get_u16(p + 1);
-            status_used = true;
-            break;
-        case SV_SETCHAR_AMANA:
-            st.has_a_mana = true;
-            st.a_mana = get_u16(p + 1);
-            status_used = true;
-            break;
-        case SV_SETCHAR_DIR:
-            st.has_dir = true;
-            st.dir = p[1];
-            status_used = true;
-            break;
-        case SV_SETCHAR_PTS:
-            st.has_points = true;
-            st.points = {get_u32(p + 1), get_u32(p + 5), get_u32(p + 9)};
-            status_used = true;
-            break;
-        case SV_SETCHAR_GOLD:
-            st.has_wealth = true;
-            st.wealth = {get_u32(p + 1), get_u32(p + 5), get_u32(p + 9)};
-            status_used = true;
-            break;
-        case SV_LOAD:
-            st.has_load = true;
-            st.load = get_u32(p + 1);
-            status_used = true;
-            break;
-        case SV_SETTARGET:
-            st.has_target = true;
-            st.target = {get_u16(p + 1), get_u16(p + 3), get_u16(p + 5),
-                         get_u16(p + 7), get_u16(p + 9), get_u16(p + 11)};
-            status_used = true;
-            break;
-        default:
-            to_client(c, p, len);
-            break;
+    }
+
+    /* hitpoints, endurance or mana (six values) */
+    void power_changed(unsigned short *a, const void *bp, merc_Stats_Kind kind)
+    {
+        unsigned short b[6];
+
+        memcpy(b, bp, sizeof(b)); // bp points into the packed struct character
+
+        if (mcmp(a, b, 12)) {
+            unsigned v[6];
+
+            for (int k = 0; k < 6; k++) {
+                v[k] = b[k];
+            }
+            add_stat(kind, 0, v);
+            mcpy(a, b, 12);
         }
     }
 
@@ -633,22 +423,22 @@ struct Delta {
     void name_and_mode()
     {
         if (strcmp(cpl->name, ch->name)) {
-            buf[0] = SV_SETCHAR_NAME1;
-            mcpy(buf + 1, ch->name, 15);
-            send(buf, 16);
-            buf[0] = SV_SETCHAR_NAME2;
-            mcpy(buf + 1, ch->name + 15, 15);
-            send(buf, 16);
-            buf[0] = SV_SETCHAR_NAME3;
-            mcpy(buf + 1, ch->name + 30, 10);
-            put_u32(buf + 11, ch->temp);
-            send(buf, 16);
+            merc_Envelope e = merc_Envelope_init_zero;
+            char name[40];
+
+            memcpy(name, ch->name, 40);
+            e.which_body = merc_Envelope_char_name_tag;
+            memcpy(e.body.char_name.name, name, strnlen(name, 40));
+            e.body.char_name.race = ch->temp;
+            post(e);
             mcpy(cpl->name, ch->name, 40);
         }
         if (cpl->mode != ch->mode) {
-            buf[0] = SV_SETCHAR_MODE;
-            buf[1] = ch->mode;
-            send(buf, 2);
+            merc_Envelope e = merc_Envelope_init_zero;
+
+            e.which_body = merc_Envelope_char_mode_tag;
+            e.body.char_mode.mode = ch->mode;
+            post(e);
 
             cpl->mode = ch->mode;
         }
@@ -659,15 +449,15 @@ struct Delta {
     {
         int n;
         for (n = 0; n < MAXATTRIB; n++) {
-            change_stat(*this, cpl->attrib[n], ch->attrib[n], SV_SETCHAR_ATTRIB, n);
+            stat_changed(cpl->attrib[n], ch->attrib[n], merc_Stats_Kind_ATTRIBUTE, n);
         }
 
-        change_power(*this, cpl->hp, ch->hp, SV_SETCHAR_HP);
-        change_power(*this, cpl->end, ch->end, SV_SETCHAR_ENDUR);
-        change_power(*this, cpl->mana, ch->mana, SV_SETCHAR_MANA);
+        power_changed(cpl->hp, ch->hp, merc_Stats_Kind_HP);
+        power_changed(cpl->end, ch->end, merc_Stats_Kind_ENDURANCE);
+        power_changed(cpl->mana, ch->mana, merc_Stats_Kind_MANA);
 
         for (n = 0; n < MAXSKILL; n++) {
-            change_stat(*this, cpl->skill[n], ch->skill[n], SV_SETCHAR_SKILL, n);
+            stat_changed(cpl->skill[n], ch->skill[n], merc_Stats_Kind_SKILL, n);
         }
     }
 
@@ -677,35 +467,25 @@ struct Delta {
         int n, in;
         for (n = 0; n < MAXINV; n++) {
             if (cpl->item[n] != (in = ch->item[n]) || (!ch.is_building() && Item(in)->flags & IF_UPDATE)) {
-                buf[0] = SV_SETCHAR_ITEM;
-                put_u32(buf + 1, n);
+                short sprite = 0, extra = 0;
+
                 if (in) {
                     if (ch.is_building()) {
                         if (in & 0x40000000) {
-                            put_s16(buf + 5, marker_sprite(in & 0xfffffff));
-                            put_s16(buf + 7, 0);
+                            sprite = marker_sprite(in & 0xfffffff);
                         } else if (in & 0x20000000) {
-                            put_s16(buf + 5, in & 0xfffffff);
-                            put_s16(buf + 7, 0);
+                            sprite = in & 0xfffffff;
                         } else {
-                            put_s16(buf + 5, ItemTemplate(in)->sprite[0]);
-                            put_s16(buf + 7, 0);
+                            sprite = ItemTemplate(in)->sprite[0];
                         }
                     } else {
-                        if (Item(in)->active) {
-                            put_s16(buf + 5, Item(in)->sprite[1]);
-                        } else {
-                            put_s16(buf + 5, Item(in)->sprite[0]);
-                        }
-                        put_s16(buf + 7, Item(in)->placement);
+                        sprite = Item(in)->active ? Item(in)->sprite[1] : Item(in)->sprite[0];
+                        extra = Item(in)->placement;
 
                         Item(in)->flags &= ~IF_UPDATE;
                     }
-                } else {
-                    put_s16(buf + 5, 0);
-                    put_s16(buf + 7, 0);
                 }
-                send(buf, 9);
+                add_slot(merc_Slots_Kind_BACKPACK, n, sprite, extra);
 
                 cpl->item[n] = in;
             }
@@ -718,20 +498,13 @@ struct Delta {
         int n, in;
         for (n = 0; n < MAXWORN; n++) {
             if (cpl->worn[n] != (in = ch->worn[n]) || (Item(in)->flags & IF_UPDATE)) {
-                buf[0] = SV_SETCHAR_WORN;
-                put_u32(buf + 1, n);
+                short sprite = 0, extra = 0;
+
                 if (in) {
-                    if (Item(in)->active) {
-                        put_s16(buf + 5, Item(in)->sprite[1]);
-                    } else {
-                        put_s16(buf + 5, Item(in)->sprite[0]);
-                    }
-                    put_s16(buf + 7, Item(in)->placement);
-                } else {
-                    put_s16(buf + 5, 0);
-                    put_s16(buf + 7, 0);
+                    sprite = Item(in)->active ? Item(in)->sprite[1] : Item(in)->sprite[0];
+                    extra = Item(in)->placement;
                 }
-                send(buf, 9);
+                add_slot(merc_Slots_Kind_WORN, n, sprite, extra);
 
                 cpl->worn[n] = in;
                 Item(in)->flags &= ~IF_UPDATE;
@@ -747,21 +520,19 @@ struct Delta {
             if (cpl->spell[n] != (in = ch->spell[n]) ||
                 ((unsigned int)cpl->active[n] != Item(in)->active * 16 / max(1u, Item(in)->duration)) ||
                 (Item(in)->flags & IF_UPDATE)) {
-                buf[0] = SV_SETCHAR_SPELL;
-                put_u32(buf + 1, n);
+                short sprite = 0, extra = 0;
+
                 if (in) {
-                    put_s16(buf + 5, Item(in)->sprite[1]);
-                    put_s16(buf + 7, Item(in)->active * 16 / max(1u, Item(in)->duration));
+                    sprite = Item(in)->sprite[1];
+                    extra = Item(in)->active * 16 / max(1u, Item(in)->duration);
                     cpl->spell[n] = in;
                     cpl->active[n] = (Item(in)->active * 16 / max(1u, Item(in)->duration));
                     Item(in)->flags &= ~IF_UPDATE;
                 } else {
-                    put_s16(buf + 5, 0);
-                    put_s16(buf + 7, 0);
                     cpl->spell[n] = 0;
                     cpl->active[n] = 0;
                 }
-                send(buf, 9);
+                add_slot(merc_Slots_Kind_SPELL, n, sprite, extra);
             }
         }
     }
@@ -772,43 +543,40 @@ struct Delta {
         int in;
         if (cpl->citem != (in = ch.hand().raw()) ||
             (!ch.is_building() && !(in & 0x80000000) && Item(in)->flags & IF_UPDATE)) {
-            buf[0] = SV_SETCHAR_OBJ;
+            short sprite = 0, extra = 0;
+
             if (in & 0x80000000) {
                 if ((in & 0x7fffffff) > 999999) {
-                    put_s16(buf + 1, 121);
+                    sprite = 121;
                 } else if ((in & 0x7fffffff) > 99999) {
-                    put_s16(buf + 1, 120);
+                    sprite = 120;
                 } else if ((in & 0x7fffffff) > 9999) {
-                    put_s16(buf + 1, 41);
+                    sprite = 41;
                 } else if ((in & 0x7fffffff) > 999) {
-                    put_s16(buf + 1, 40);
+                    sprite = 40;
                 } else if ((in & 0x7fffffff) > 99) {
-                    put_s16(buf + 1, 39);
+                    sprite = 39;
                 } else if ((in & 0x7fffffff) > 9) {
-                    put_s16(buf + 1, 38);
+                    sprite = 38;
                 } else {
-                    put_s16(buf + 1, 37);
+                    sprite = 37;
                 }
-                put_s16(buf + 3, 0);
             } else if (in) {
                 if (ch.is_building()) {
-                    put_s16(buf + 1, 46);
-                    put_s16(buf + 3, 0);
+                    sprite = 46;
                 } else {
-                    if (Item(in)->active) {
-                        put_s16(buf + 1, Item(in)->sprite[1]);
-                    } else {
-                        put_s16(buf + 1, Item(in)->sprite[0]);
-                    }
-                    put_s16(buf + 3, Item(in)->placement);
+                    sprite = Item(in)->active ? Item(in)->sprite[1] : Item(in)->sprite[0];
+                    extra = Item(in)->placement;
 
                     Item(in)->flags &= ~IF_UPDATE;
                 }
-            } else {
-                put_s16(buf + 1, 0);
-                put_s16(buf + 3, 0);
             }
-            send(buf, 5);
+            merc_Envelope e = merc_Envelope_init_zero;
+
+            e.which_body = merc_Envelope_hand_tag;
+            e.body.hand.sprite = sprite;
+            e.body.hand.extra = extra;
+            post(e);
 
             cpl->citem = in;
         }
@@ -818,25 +586,25 @@ struct Delta {
     void pools()
     {
         if (cpl->a_hp != from_milli(ch->a_hp)) {
-            buf[0] = SV_SETCHAR_AHP;
-            put_u16(buf + 1, (unsigned short)(from_milli(ch->a_hp)));
-            send(buf, 3);
+            status.has_a_hp = true;
+            status.a_hp = (unsigned short)(from_milli(ch->a_hp));
+            status_used = true;
 
             cpl->a_hp = from_milli(ch->a_hp);
         }
 
         if (cpl->a_end != from_milli(ch->a_end)) {
-            buf[0] = SV_SETCHAR_AEND;
-            put_u16(buf + 1, (unsigned short)(from_milli(ch->a_end)));
-            send(buf, 3);
+            status.has_a_end = true;
+            status.a_end = (unsigned short)(from_milli(ch->a_end));
+            status_used = true;
 
             cpl->a_end = from_milli(ch->a_end);
         }
 
         if (cpl->a_mana != from_milli(ch->a_mana)) {
-            buf[0] = SV_SETCHAR_AMANA;
-            put_u16(buf + 1, (unsigned short)(from_milli(ch->a_mana)));
-            send(buf, 3);
+            status.has_a_mana = true;
+            status.a_mana = (unsigned short)(from_milli(ch->a_mana));
+            status_used = true;
 
             cpl->a_mana = from_milli(ch->a_mana);
         }
@@ -846,9 +614,9 @@ struct Delta {
     void direction()
     {
         if (cpl->dir != ch->dir) {
-            buf[0] = SV_SETCHAR_DIR;
-            put_u8(buf + 1, ch->dir);
-            send(buf, 2);
+            status.has_dir = true;
+            status.dir = (unsigned char)ch->dir;
+            status_used = true;
 
             cpl->dir = ch->dir;
         }
@@ -858,11 +626,9 @@ struct Delta {
     void points()
     {
         if (cpl->points != ch->points || cpl->points_tot != ch->points_tot || cpl->kindred != ch->kindred) {
-            buf[0] = SV_SETCHAR_PTS;
-            put_u32(buf + 1, ch->points);
-            put_u32(buf + 5, ch->points_tot);
-            put_u32(buf + 9, ch->kindred);
-            send(buf, 13);
+            status.has_points = true;
+            status.points = {(uint32_t)ch->points, (uint32_t)ch->points_tot, (uint32_t)ch->kindred};
+            status_used = true;
 
             cpl->points = ch->points;
             cpl->points_tot = ch->points_tot;
@@ -874,11 +640,9 @@ struct Delta {
     void gold_armor_weapon()
     {
         if (cpl->gold != ch->gold || cpl->armor != ch->armor || cpl->weapon != ch->weapon) {
-            buf[0] = SV_SETCHAR_GOLD;
-            put_u32(buf + 1, ch->gold);
-            put_u32(buf + 5, ch->armor);
-            put_u32(buf + 9, ch->weapon);
-            send(buf, 13);
+            status.has_wealth = true;
+            status.wealth = {(uint32_t)ch->gold, (uint32_t)ch->armor, (uint32_t)ch->weapon};
+            status_used = true;
 
             cpl->gold = ch->gold;
             cpl->weapon = ch->weapon;
@@ -890,54 +654,58 @@ struct Delta {
     void load()
     {
         if (ch.is_god() && (globals()->ticker & 31) == 0) {
-            buf[0] = SV_LOAD;
-            put_u32(buf + 1, globals()->load);
-            send(buf, 5);
+            status.has_load = true;
+            status.load = (uint32_t)globals()->load;
+            status_used = true;
         }
+    }
+
+    /* the window moves one step (the client's copy of the map moves with it) */
+    void scroll(unsigned direction)
+    {
+        merc_Envelope e = merc_Envelope_init_zero;
+
+        flush_tiles();
+        e.which_body = merc_Envelope_scroll_tag;
+        e.body.scroll.direction = direction;
+        post(e);
     }
 
     /* the map scrolls with the character, and the new origin */
     void scroll_map()
     {
         if (cpl->x != ch->x || cpl->y != ch->y) {
+            // the directions are those of the client's table: right, left, down, up, leftup, leftdown, rightup, rightdown
             if (cpl->x == ch->x - 1 && cpl->y == ch->y) {
-                buf[0] = SV_SCROLL_RIGHT;
-                send(buf, 1);
+                scroll(0);
 
                 memmove(cmap, cmap + 1, sizeof(struct cmap) * (TILEX * TILEY - 1));
             } else if (cpl->x == ch->x + 1 && cpl->y == ch->y) {
-                buf[0] = SV_SCROLL_LEFT;
-                send(buf, 1);
+                scroll(1);
 
                 memmove(cmap + 1, cmap, sizeof(struct cmap) * (TILEX * TILEY - 1));
             } else if (cpl->x == ch->x && cpl->y == ch->y - 1) {
-                buf[0] = SV_SCROLL_DOWN;
-                send(buf, 1);
+                scroll(2);
 
                 memmove(cmap, cmap + TILEX, sizeof(struct cmap) * (TILEX * TILEY - TILEX));
             } else if (cpl->x == ch->x && cpl->y == ch->y + 1) {
-                buf[0] = SV_SCROLL_UP;
-                send(buf, 1);
+                scroll(3);
 
                 memmove(cmap + TILEX, cmap, sizeof(struct cmap) * (TILEX * TILEY - TILEX));
             } else if (cpl->x == ch->x + 1 && cpl->y == ch->y + 1) {
-                buf[0] = SV_SCROLL_LEFTUP;
-                send(buf, 1);
+                scroll(4);
 
                 memmove(cmap + TILEX + 1, cmap, sizeof(struct cmap) * (TILEX * TILEY - TILEX - 1));
             } else if (cpl->x == ch->x + 1 && cpl->y == ch->y - 1) {
-                buf[0] = SV_SCROLL_LEFTDOWN;
-                send(buf, 1);
+                scroll(5);
 
                 memmove(cmap, cmap + TILEX - 1, sizeof(struct cmap) * (TILEX * TILEY - TILEX + 1));
             } else if (cpl->x == ch->x - 1 && cpl->y == ch->y + 1) {
-                buf[0] = SV_SCROLL_RIGHTUP;
-                send(buf, 1);
+                scroll(6);
 
                 memmove(cmap + TILEX - 1, cmap, sizeof(struct cmap) * (TILEX * TILEY - TILEX + 1));
             } else if (cpl->x == ch->x - 1 && cpl->y == ch->y - 1) {
-                buf[0] = SV_SCROLL_RIGHTDOWN;
-                send(buf, 1);
+                scroll(7);
 
                 memmove(cmap, cmap + TILEX + 1, sizeof(struct cmap) * (TILEX * TILEY - TILEX - 1));
             }
@@ -945,18 +713,19 @@ struct Delta {
             cpl->x = ch->x;
             cpl->y = ch->y;
 
-            buf[0] = SV_SETORIGIN;
-            put_s16(buf + 1, ch->x - TMIDDLEX); //smap[0].x;
-            put_s16(buf + 3, ch->y - TMIDDLEY); //smap[0].y;
-            send(buf, 5);
+            merc_Envelope e = merc_Envelope_init_zero;
+
+            flush_tiles();
+            e.which_body = merc_Envelope_origin_tag;
+            e.body.origin = {(short)(ch->x - TMIDDLEX), (short)(ch->y - TMIDDLEY)};
+            post(e);
         }
     }
 
-    /* light changes, sent several tiles at once by the best run */
+    /* light changes, tile by tile */
     void lights()
     {
         int n;
-        // light as special case which sends multiple tiles at once
         for (n = 0; n < TILEX * TILEY; n++) {
             if (cmap[n].light != smap[n].light) {
                 tile_light(n, smap[n].light);
@@ -968,8 +737,7 @@ struct Delta {
     /* every other tile that differs from what the client has */
     void changed_tiles()
     {
-        int n, p, lastn = -1;
-        n = 0;
+        int n = 0;
         while (1) {
             unsigned char *tmp;
 
@@ -981,78 +749,55 @@ struct Delta {
             // calculate index of difference found
             n = (tmp - (unsigned char *)(cmap + n)) / sizeof(struct cmap) + n;
 
-            //for (f=0; (n=c.changed_field[f])!=-1; f++) {
-            if (n > lastn && n - lastn < 127) {
-                buf[0] = SV_SETMAP | (n - lastn);
-                buf[1] = 0;
-                p = 2;
-            } else {
-                buf[0] = SV_SETMAP;
-                buf[1] = 0;
-                put_u16(buf + 2, (short)n);
-                p = 4;
-            }
-            const int hdr = p; // where the tile's fields start
+            merc_Tile t = merc_Tile_init_zero;
+            bool any = false;
 
             if (cmap[n].ba_sprite != smap[n].ba_sprite) {
-                buf[1] |= 1;
-                put_u16(buf + p, smap[n].ba_sprite);
-                p += 2;
+                t.has_ba_sprite = any = true;
+                t.ba_sprite = (unsigned short)smap[n].ba_sprite;
             }
             if (cmap[n].flags != smap[n].flags) {
-                buf[1] |= 2;
-                put_u32(buf + p, smap[n].flags);
-                p += 4;
+                t.has_flags = any = true;
+                t.flags = smap[n].flags;
             }
             if (cmap[n].flags2 != smap[n].flags2) {
-                buf[1] |= 4;
-                put_u32(buf + p, smap[n].flags2);
-                p += 4;
+                t.has_flags2 = any = true;
+                t.flags2 = smap[n].flags2;
             }
             if (cmap[n].it_sprite != smap[n].it_sprite) {
-                buf[1] |= 8;
-                put_u16(buf + p, smap[n].it_sprite);
-                p += 2;
+                t.has_it_sprite = any = true;
+                t.it_sprite = (unsigned short)smap[n].it_sprite;
             }
             if (cmap[n].it_status != smap[n].it_status &&
                 it_base_status(cmap[n].it_status) != it_base_status(smap[n].it_status)) {
-                buf[1] |= 16;
-                put_u8(buf + p, smap[n].it_status);
-                p += 1;
+                t.has_it_status = any = true;
+                t.it_status = (unsigned char)smap[n].it_status;
             }
             if (cmap[n].ch_sprite != smap[n].ch_sprite ||
                 (cmap[n].ch_status != smap[n].ch_status &&
                  ch_base_status(cmap[n].ch_status) != ch_base_status(smap[n].ch_status)) ||
                 cmap[n].ch_status2 != smap[n].ch_status2) {
-                buf[1] |= 32;
-                put_u16(buf + p, smap[n].ch_sprite);
-                p += 2;
-                put_u8(buf + p, smap[n].ch_status);
-                p += 1;
-                put_u8(buf + p, smap[n].ch_status2);
-                p += 1;
+                t.has_character = any = true;
+                t.character = {(unsigned short)smap[n].ch_sprite, (unsigned char)smap[n].ch_status,
+                               (unsigned char)smap[n].ch_status2};
             }
             if (cmap[n].ch_speed != smap[n].ch_speed || cmap[n].ch_nr != smap[n].ch_nr ||
                 cmap[n].ch_id != smap[n].ch_id) {
-                buf[1] |= 64;
-                put_u16(buf + p, smap[n].ch_nr);
-                p += 2;
-                put_u16(buf + p, smap[n].ch_id);
-                p += 2;
-                put_u8(buf + p, smap[n].ch_speed);
-                p += 1;
+                t.has_who = any = true;
+                t.who = {(unsigned short)smap[n].ch_nr, (unsigned short)smap[n].ch_id, (unsigned char)smap[n].ch_speed};
             }
-
             if (cmap[n].ch_proz != smap[n].ch_proz) {
-                buf[1] |= 128;
-                put_u8(buf + p, smap[n].ch_proz);
-                p += 1;
+                t.has_ch_proz = any = true;
+                t.ch_proz = (unsigned char)smap[n].ch_proz;
             }
 
-            if (buf[1]) // we found a change (no change found can happen since it_status & ch_status are not transmitted all the time)
+            if (any) // no change found can happen since it_status & ch_status are not transmitted all the time
             {
-                tile_from_packet(n, buf, hdr);
-                lastn = n;
+                merc_Tile &slot = next_tile(n);
+
+                slot = t;
+                slot.index = n;
+                tile_done();
             }
             mcpy(&cmap[n], &smap[n], sizeof(struct cmap));
 
@@ -1069,21 +814,18 @@ struct Delta {
         if (ch->attack_cn != cpl->attack_cn || ch->goto_x != cpl->goto_x || ch->goto_y != cpl->goto_y ||
             ch->misc_action != cpl->misc_action || ch->misc_target1 != cpl->misc_target1 ||
             ch->misc_target2 != cpl->misc_target2) {
-            buf[0] = SV_SETTARGET;
             /* cpl keeps the 16-bit values sent (as the old chained casts did) */
-            put_u16(buf + 1, ch->attack_cn);
-            cpl->attack_cn = get_u16(buf + 1);
-            put_u16(buf + 3, ch->goto_x);
-            cpl->goto_x = get_u16(buf + 3);
-            put_u16(buf + 5, ch->goto_y);
-            cpl->goto_y = get_u16(buf + 5);
-            put_u16(buf + 7, ch->misc_action);
-            cpl->misc_action = get_u16(buf + 7);
-            put_u16(buf + 9, ch->misc_target1);
-            cpl->misc_target1 = get_u16(buf + 9);
-            put_u16(buf + 11, ch->misc_target2);
-            cpl->misc_target2 = get_u16(buf + 11);
-            send(buf, 13);
+            cpl->attack_cn = (unsigned short)ch->attack_cn;
+            cpl->goto_x = (unsigned short)ch->goto_x;
+            cpl->goto_y = (unsigned short)ch->goto_y;
+            cpl->misc_action = (unsigned short)ch->misc_action;
+            cpl->misc_target1 = (unsigned short)ch->misc_target1;
+            cpl->misc_target2 = (unsigned short)ch->misc_target2;
+            status.has_target = true;
+            status.target = {(unsigned short)cpl->attack_cn,    (unsigned short)cpl->goto_x,
+                             (unsigned short)cpl->goto_y,       (unsigned short)cpl->misc_action,
+                             (unsigned short)cpl->misc_target1, (unsigned short)cpl->misc_target2};
+            status_used = true;
         }
     }
 };

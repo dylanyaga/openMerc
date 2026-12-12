@@ -410,7 +410,7 @@ void sv_scroll(int dir)
     DEBUG("SV SCROLL");
 
     const Scroll &s = scrolls[dir];
-    memmove(client().world.map + s.to, client().world.map + s.from, sizeof(struct cmap) * s.count);
+    memmove(&client().world.map[s.to], &client().world.map[s.from], sizeof(struct cmap) * s.count);
 }
 
 void sv_look1(unsigned char *buf)

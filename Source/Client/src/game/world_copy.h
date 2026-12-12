@@ -8,6 +8,7 @@
 
 #include "core/common.h"
 #include "core/client.h"
+#include "game/client_map.h"
 
 struct looks { /* a known character's name (lookup() in engine.cpp) */
     char known;
@@ -17,10 +18,10 @@ struct looks { /* a known character's name (lookup() in engine.cpp) */
 };
 
 struct WorldCopy {
-    struct cmap *map = nullptr; /* TILEX * TILEY tiles around the player (eng_init_map) */
-    struct cplayer pl = {};     /* the player's character */
-    struct look look = {};      /* the character or item looked at */
-    struct look shop = {};      /* the shop, depot or corpse open */
+    ClientMap map;          /* TILEX * TILEY tiles around the player (eng_init_map) */
+    struct cplayer pl = {}; /* the player's character */
+    struct look look = {};  /* the character or item looked at */
+    struct look shop = {};  /* the shop, depot or corpse open */
     unsigned int show_look = 0, show_shop = 0;
 
     /* the names the server told (engine.cpp lookup/add_look) */

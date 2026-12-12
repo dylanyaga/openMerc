@@ -151,7 +151,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
     size_t n = size < 0x7fff - 2 ? size : 0x7fff - 2;
 
-    memset(client().world.map, 0, sizeof(struct cmap) * MAPX * MAPY);
+    memset(client().world.map.data(), 0, sizeof(struct cmap) * MAPX * MAPY);
     memset(&client().world.pl, 0, sizeof(client().world.pl));
     memset(&client().world.look, 0, sizeof(client().world.look));
     memset(&client().world.shop, 0, sizeof(client().world.shop));

@@ -45,10 +45,76 @@ def write(outdir, name, data):
         f.write(data)
 
 
+def varint(n):
+    out = bytearray()
+    n &= (1 << 64) - 1
+    while True:
+        b = n & 0x7f
+        n >>= 7
+        out.append(b | (0x80 if n else 0))
+        if not n:
+            return bytes(out)
+
+
+def field(num, value):
+    if isinstance(value, (bytes, bytearray)):
+        return varint(num << 3 | 2) + varint(len(value)) + bytes(value)
+    return varint(num << 3) + varint(value)
+
+
+def command(tag, body=b''):
+    """a client message as the fuzzer reads it: a length byte, then the encoded Envelope"""
+    payload = field(tag, body)
+    return bytes([len(payload)]) + payload
+
+
+def client_messages():
+    """every client message (Common/proto/merc.proto's Envelope tags 5-25), plain and at the edges"""
+    xy = lambda x, y: field(1, x) + field(2, y)
+    return {
+        'move': command(5, xy(588, 503)),
+        'pickup': command(6, xy(589, 503)),
+        'drop': command(7, xy(589, 504)),
+        'use': command(8, xy(590, 503)),
+        'turn': command(9, xy(587, 503)),
+        'look_item': command(10, xy(588, 502)),
+        'attack': command(11, field(1, 1)),
+        'give': command(12, field(1, 1)),
+        'look': command(13, field(1, 1344)),
+        'look_depot': command(13, field(1, 1344) + field(2, 1)),
+        'auto_look': command(14, field(1, 1) + field(2, 1)),
+        'mode': command(15, field(1, 2)),
+        'reset': command(16),
+        'exit': command(17),
+        'tick_reply': command(18, field(1, 4800)),
+        'inv': command(19, field(1, 0) + field(2, 5) + field(3, 0)),
+        'inv_worn': command(19, field(1, 1) + field(2, 3)),
+        'inv_use': command(19, field(1, 6) + field(2, 3) + field(3, 1)),
+        'inv_look': command(20, field(1, 4)),
+        'shop': command(21, field(1, 1) + field(3, 5)),
+        'shop_depot': command(21, field(1, 1344) + field(2, 1) + field(3, 7)),
+        'stat': command(22, field(1, 3) + field(2, 2)),
+        'stat_skill': command(22, field(1, 12) + field(2, 99)),
+        'skill': command(23, field(1, 5) + field(2, 1)),
+        'say': command(24, field(1, b'Hello there!')),
+        'say_command': command(24, field(1, b'#help')),
+        'say_long': command(24, field(1, b'a' * 120)),
+        'user_data': command(25, field(1, b'Zorbazan') + field(2, b'Zorbazan is a person of some note.')),
+        'user_data_long': command(25, field(1, b'n' * 78) + field(2, b'd' * 156)),
+        'huge_numbers': command(5, xy(4000000000, 4000000000)),
+        'huge_cn': command(11, field(1, 4000000000)) + command(13, field(1, 40000)),
+        'unknown': command(60, field(1, 1)),
+        'login_in_play': command(1, field(1, 1)),
+    }
+
+
 def client_seeds(outdir):
     for role in range(6):
         for cmd in list(range(34)) + [255]:
             write(outdir, 'r%dc%d' % (role, cmd), bytes([role, cmd]) + bytes(15))
+        for name, data in client_messages().items():
+            write(outdir, 'm%d_%s' % (role, name), bytes([0x80 | role]) + data)
+        write(outdir, 'm%d_all' % role, bytes([0x80 | role]) + b''.join(client_messages().values()))
 
 
 def login_seeds(outdir):

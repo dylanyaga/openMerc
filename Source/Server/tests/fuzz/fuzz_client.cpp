@@ -24,6 +24,8 @@
  * one whole world tick at the end. What the server sends is read off the
  * other end and dropped. Nothing is saved (a storage that does nothing).
  */
+#include <algorithm>
+
 #include "fuzz_world.h"
 #include "game/characters/character_rules.h"
 
@@ -89,7 +91,8 @@ extern "C" int LLVMFuzzerTestOneInput(const unsigned char *data, size_t size)
     static const unsigned long long kinds[] = {
             0, CF_GOD | CF_IMMORTAL, CF_BUILDMODE | CF_GOD, CF_STAFF | CF_IMP, CF_SHUTUP, 0,
     };
-    int kind = data[0] % 6;
+    bool framed = data[0] & 0x80; /* the commands as messages: each piece is a length byte and the encoded Envelope */
+    int kind = (data[0] & 0x7f) % 6;
     me->flags |= kinds[kind];
     if (kind == 5) {
         me->a_hp = 0; /* about to die */
@@ -101,14 +104,22 @@ extern "C" int LLVMFuzzerTestOneInput(const unsigned char *data, size_t size)
        (act, recompute, regenerate) twice; one whole world tick at the end */
     while (size > 0 && c.sock) {
         size_t n = size < 16 ? size : 16;
-        memset(c.inbuf, 0, 16);
-        memcpy(c.inbuf, data, n);
-        c.in_len = 16;
-        data += n;
-        size -= n;
-        c.lasttick = c.lasttick2 = globals()->ticker;
-        game().client_commands.run(c);
-        c.in_len = 0;
+        if (framed) {
+            n = std::min<size_t>(data[0], size - 1);
+            c.lasttick = c.lasttick2 = globals()->ticker;
+            game().client_commands.run_message(c, data + 1, n);
+            data += n + 1;
+            size -= n + 1;
+        } else {
+            memset(c.inbuf, 0, 16);
+            memcpy(c.inbuf, data, n);
+            c.in_len = 16;
+            data += n;
+            size -= n;
+            c.lasttick = c.lasttick2 = globals()->ticker;
+            game().client_commands.run(c);
+            c.in_len = 0;
+        }
         for (int t = 0; t < 2 && me->used == USE_ACTIVE; t++) {
             me.act();
             if (me->flags & CF_UPDATE) {

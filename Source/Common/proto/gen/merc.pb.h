@@ -179,6 +179,14 @@ typedef struct _merc_TickReply {
     uint32_t ticker;
 } merc_TickReply;
 
+/* Server to client: a line of the log (chat, game text). `font` 0..3 is its
+ colour; a long line comes in pieces, each but the last with `more`. */
+typedef struct _merc_Log {
+    uint32_t font;
+    char text[121];
+    bool more;
+} merc_Log;
+
 /* Every message on the wire is one Envelope. */
 typedef struct _merc_Envelope {
     pb_size_t which_body;
@@ -208,6 +216,7 @@ typedef struct _merc_Envelope {
         merc_Skill skill;
         merc_Say say;
         merc_UserData user_data;
+        merc_Log log;
     } body;
 } merc_Envelope;
 
@@ -229,6 +238,7 @@ extern "C" {
 
 
 #define merc_LoginResult_status_ENUMTYPE merc_LoginResult_Status
+
 
 
 
@@ -279,6 +289,7 @@ extern "C" {
 #define merc_Reset_init_default                  {0}
 #define merc_Exit_init_default                   {0}
 #define merc_TickReply_init_default              {0}
+#define merc_Log_init_default                    {0, "", 0}
 #define merc_Envelope_init_default               {0, {merc_Hello_init_default}}
 #define merc_Hello_init_zero                     {0, 0, 0, 0, 0, 0, 0, "", 0}
 #define merc_Challenge_init_zero                 {0, ""}
@@ -305,6 +316,7 @@ extern "C" {
 #define merc_Reset_init_zero                     {0}
 #define merc_Exit_init_zero                      {0}
 #define merc_TickReply_init_zero                 {0}
+#define merc_Log_init_zero                       {0, "", 0}
 #define merc_Envelope_init_zero                  {0, {merc_Hello_init_zero}}
 
 /* Field tags (for use in manual encoding/decoding) */
@@ -364,6 +376,9 @@ extern "C" {
 #define merc_UserData_description_tag            2
 #define merc_Mode_speed_tag                      1
 #define merc_TickReply_ticker_tag                1
+#define merc_Log_font_tag                        1
+#define merc_Log_text_tag                        2
+#define merc_Log_more_tag                        3
 #define merc_Envelope_hello_tag                  1
 #define merc_Envelope_challenge_tag              2
 #define merc_Envelope_challenge_answer_tag       3
@@ -389,6 +404,7 @@ extern "C" {
 #define merc_Envelope_skill_tag                  23
 #define merc_Envelope_say_tag                    24
 #define merc_Envelope_user_data_tag              25
+#define merc_Envelope_log_tag                    26
 
 /* Struct field encoding specification for nanopb */
 #define merc_Hello_FIELDLIST(X, a) \
@@ -549,6 +565,13 @@ X(a, STATIC,   SINGULAR, UINT32,   ticker,            1)
 #define merc_TickReply_CALLBACK NULL
 #define merc_TickReply_DEFAULT NULL
 
+#define merc_Log_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, UINT32,   font,              1) \
+X(a, STATIC,   SINGULAR, STRING,   text,              2) \
+X(a, STATIC,   SINGULAR, BOOL,     more,              3)
+#define merc_Log_CALLBACK NULL
+#define merc_Log_DEFAULT NULL
+
 #define merc_Envelope_FIELDLIST(X, a) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (body,hello,body.hello),   1) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (body,challenge,body.challenge),   2) \
@@ -574,7 +597,8 @@ X(a, STATIC,   ONEOF,    MESSAGE,  (body,shop,body.shop),  21) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (body,stat,body.stat),  22) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (body,skill,body.skill),  23) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (body,say,body.say),  24) \
-X(a, STATIC,   ONEOF,    MESSAGE,  (body,user_data,body.user_data),  25)
+X(a, STATIC,   ONEOF,    MESSAGE,  (body,user_data,body.user_data),  25) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (body,log,body.log),  26)
 #define merc_Envelope_CALLBACK NULL
 #define merc_Envelope_DEFAULT NULL
 #define merc_Envelope_body_hello_MSGTYPE merc_Hello
@@ -602,6 +626,7 @@ X(a, STATIC,   ONEOF,    MESSAGE,  (body,user_data,body.user_data),  25)
 #define merc_Envelope_body_skill_MSGTYPE merc_Skill
 #define merc_Envelope_body_say_MSGTYPE merc_Say
 #define merc_Envelope_body_user_data_MSGTYPE merc_UserData
+#define merc_Envelope_body_log_MSGTYPE merc_Log
 
 extern const pb_msgdesc_t merc_Hello_msg;
 extern const pb_msgdesc_t merc_Challenge_msg;
@@ -628,6 +653,7 @@ extern const pb_msgdesc_t merc_Mode_msg;
 extern const pb_msgdesc_t merc_Reset_msg;
 extern const pb_msgdesc_t merc_Exit_msg;
 extern const pb_msgdesc_t merc_TickReply_msg;
+extern const pb_msgdesc_t merc_Log_msg;
 extern const pb_msgdesc_t merc_Envelope_msg;
 
 /* Defines for backwards compatibility with code written before nanopb-0.4.0 */
@@ -656,6 +682,7 @@ extern const pb_msgdesc_t merc_Envelope_msg;
 #define merc_Reset_fields &merc_Reset_msg
 #define merc_Exit_fields &merc_Exit_msg
 #define merc_TickReply_fields &merc_TickReply_msg
+#define merc_Log_fields &merc_Log_msg
 #define merc_Envelope_fields &merc_Envelope_msg
 
 /* Maximum encoded size of messages (where known) */
@@ -671,6 +698,7 @@ extern const pb_msgdesc_t merc_Envelope_msg;
 #define merc_Hello_size                          66
 #define merc_InvLook_size                        6
 #define merc_Inv_size                            18
+#define merc_Log_size                            130
 #define merc_LoginResult_size                    136
 #define merc_LookItem_size                       12
 #define merc_Look_size                           8

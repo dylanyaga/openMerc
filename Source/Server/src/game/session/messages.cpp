@@ -25,6 +25,7 @@
 #include "net/connection.h"
 #include "core/entity.h"
 #include "app/game.h"
+#include "Common/envelope.h"
 #include "game/npc/brains/npc_brain.h"
 
 #define AREASIZE   12
@@ -92,6 +93,19 @@ void Character::log_text(int font, const char *text) const
     }
 
     len = strlen(text);
+
+    if (game().net.connection(pnr).proto) { /* the framed login: the line in pieces of up to 120 */
+        for (n = 0; n < len; n += 120) {
+            merc_Envelope e = merc_Envelope_init_zero;
+
+            e.which_body = merc_Envelope_log_tag;
+            e.body.log.font = font;
+            memcpy(e.body.log.text, text + n, min(120, len - n));
+            e.body.log.more = n + 120 < len;
+            xsend_message(pnr, e);
+        }
+        return;
+    }
 
     /* 15 bytes of text per packet; the last one is padded with zeros (it
 	   used to copy whatever followed the text, maybe past its end) */

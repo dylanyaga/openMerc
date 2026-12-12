@@ -4,3 +4,4 @@ merc.LoginResult.text max_size:80
 merc.Say.text max_size:121
 merc.UserData.name max_size:79
 merc.UserData.description max_size:157
+merc.Log.text max_size:121

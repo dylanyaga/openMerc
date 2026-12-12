@@ -112,6 +112,10 @@ message Reset {}                   // stop what the character is doing
 message Exit {}                    // leave the game (F12)
 message TickReply { uint32 ticker = 1; } // the tick frame just received
 
+// Server to client: a line of the log (chat, game text). `font` 0..3 is its
+// colour; a long line comes in pieces, each but the last with `more`.
+message Log { uint32 font = 1; string text = 2; bool more = 3; }
+
 // Every message on the wire is one Envelope.
 message Envelope {
     oneof body {
@@ -140,5 +144,6 @@ message Envelope {
         Skill skill = 23;
         Say say = 24;
         UserData user_data = 25;
+        Log log = 26;
     }
 }

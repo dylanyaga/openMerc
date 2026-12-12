@@ -19,6 +19,7 @@
 #include "app/game.h"
 #include "app/game_net.h"
 #include "app/game_log.h"
+#include "Common/envelope.h"
 
 unsigned int GameNetEvents::now(void)
 {
@@ -73,6 +74,18 @@ void xsend(int nr, unsigned char *buf, int len)
         return;
     }
     game().net.connection(nr).queue(buf, len);
+}
+
+void xsend_message(int nr, const merc_Envelope &message)
+{
+    unsigned char buf[ENVELOPE_HEADER + ENVELOPE_MAX];
+    size_t n = envelope_encode(message, SV_PROTO, buf, sizeof(buf));
+
+    if (!n) {
+        plog(nr, "A message does not fit the frame");
+        return;
+    }
+    xsend(nr, buf, (int)n);
 }
 
 int csend(int nr, unsigned char *buf, int len)

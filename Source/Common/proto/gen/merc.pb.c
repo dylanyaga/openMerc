@@ -81,6 +81,9 @@ PB_BIND(merc_Exit, merc_Exit, AUTO)
 PB_BIND(merc_TickReply, merc_TickReply, AUTO)
 
 
+PB_BIND(merc_Log, merc_Log, AUTO)
+
+
 PB_BIND(merc_Envelope, merc_Envelope, AUTO)
 
 

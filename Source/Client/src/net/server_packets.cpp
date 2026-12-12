@@ -376,15 +376,19 @@ void sv_tick(unsigned char *buf)
     }
 }
 
-void sv_log(unsigned char *buf, int font)
+/* a piece of a log line: the line is complete at its newline (or, in a
+   message, at the piece without `more`) */
+static void log_piece(const char *piece, int size, int font, bool end)
 {
     int n;
 
-    DEBUG("SV LOG");
+    if (client().net.log_cnt + size >= (int)sizeof(client().net.log_text)) {
+        client().net.log_cnt = 0;
+        return;
+    }
+    memcpy(client().net.log_text + client().net.log_cnt, piece, size);
 
-    memcpy(client().net.log_text + client().net.log_cnt, buf + 1, 15);
-
-    for (n = client().net.log_cnt; n < client().net.log_cnt + 15; n++) {
+    for (n = client().net.log_cnt; n < client().net.log_cnt + size; n++) {
         if (client().net.log_text[n] == 10) {
             client().net.log_text[n] = 0;
             tlog(client().net.log_text, font);
@@ -392,8 +396,14 @@ void sv_log(unsigned char *buf, int font)
             return;
         }
     }
-    client().net.log_cnt += 15;
+    client().net.log_cnt += size;
 
+    if (end) {
+        client().net.log_text[client().net.log_cnt] = 0;
+        tlog(client().net.log_text, font);
+        client().net.log_cnt = 0;
+        return;
+    }
     if (client().net.log_cnt > 500) {
         xlog(0, "sv_log(): client().net.log_cnt too big!");
 
@@ -401,6 +411,13 @@ void sv_log(unsigned char *buf, int font)
         xlog(1, "%s", client().net.log_text); /* the server's client().net.log_text: never the format */
         client().net.log_cnt = 0;
     }
+}
+
+void sv_log(unsigned char *buf, int font)
+{
+    DEBUG("SV LOG");
+
+    log_piece((const char *)buf + 1, 15, font, false);
 }
 
 /* SV_SCROLL_*: the map moves one tile, one row or both: where its tiles
@@ -578,6 +595,10 @@ static int sv_message(unsigned char *buf)
     if (message.which_body == merc_Envelope_login_result_tag &&
         message.body.login_result.status == merc_LoginResult_Status_STATUS_REFUSED) {
         exit_for((int)message.body.login_result.exit_reason);
+    } else if (message.which_body == merc_Envelope_log_tag) {
+        const merc_Log &log = message.body.log;
+
+        log_piece(log.text, (int)strnlen(log.text, sizeof(log.text)), (int)log.font & 3, !log.more);
     }
     return size;
 }

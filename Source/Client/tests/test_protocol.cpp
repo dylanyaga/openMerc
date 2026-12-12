@@ -812,6 +812,33 @@ TEST_CASE("protocol: a long chat line that never ends is logged whole, then the 
     CHECK(recorded == "tlog 1 hi\n");
 }
 
+TEST_CASE("protocol: a framed Log message is a chat line, a long one comes in pieces")
+{
+    client().net = Connection{};
+    recorded.clear();
+    auto send = [&](const std::string &text, int font, bool more) {
+        merc_Envelope e = merc_Envelope_init_zero;
+        e.which_body = merc_Envelope_log_tag;
+        e.body.log.font = font;
+        snprintf(e.body.log.text, sizeof(e.body.log.text), "%s", text.c_str());
+        e.body.log.more = more;
+        std::string m = framed(e);
+        Packet p(0);
+        memcpy(p.b, m.data(), m.size());
+        CHECK(sv_cmd(p.b) == (int)m.size());
+    };
+    send("Hello there.\n", 2, false);
+    CHECK(recorded == "tlog 2 Hello there.\n"); /* the text up to the newline */
+    recorded.clear();
+    send(std::string(120, 'a'), 1, true);
+    CHECK(recorded.empty());
+    send(std::string(30, 'b') + "\n", 1, false);
+    CHECK(recorded == "tlog 1 " + std::string(120, 'a') + std::string(30, 'b') + "\n");
+    recorded.clear();
+    send("no newline", 3, false); /* the end of the message ends the line */
+    CHECK(recorded == "tlog 3 no newline\n");
+}
+
 TEST_CASE("protocol: SV_IGNORE counts what it skips and reports every 18th")
 {
     client().net = Connection{};

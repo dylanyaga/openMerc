@@ -45,6 +45,10 @@ class GameNetEvents : public NetEvents {
    connected (the old entry points; callers move to the Connection
    methods as they are touched) */
 void xsend(int nr, unsigned char *buf, int len);
+
+struct _merc_Envelope;
+/* one framed message into the tick's frame (for a player who logged in with the framed login) */
+void xsend_message(int nr, const struct _merc_Envelope &message);
 int csend(int nr, unsigned char *buf, int len);
 
 #endif

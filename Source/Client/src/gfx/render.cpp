@@ -904,6 +904,41 @@ void SoftwareRenderer::show_map(unsigned short *src, int xo, int yo, int sx, int
     render_release_ptr(sur2);
 }
 
+/* The world's view turns the map 45 degrees and squashes it 2:1: a tile east
+   (x + 1) is one tile width right and half a height down, a tile north (y + 1)
+   right and up. Each pixel of the box asks which tile lies there, so the box
+   is full whatever the zoom; what is off the map is black. */
+void SoftwareRenderer::show_iso_map(const unsigned short *src, int px, int py, int sx, int sy, int w, int h, int zoom)
+{
+    unsigned short *dst;
+    int x, y;
+
+    dst = render_get_ptr(sur2);
+    if (!dst) {
+        return;
+    }
+
+    zoom = max(1, zoom);
+    for (y = 0; y < h; y++) {
+        if (sy + y < 0 || sy + y >= MAXY) {
+            continue;
+        }
+        for (x = 0; x < w; x++) {
+            int dx, dy, wx, wy;
+
+            ui_iso_tile(x - w / 2, y - h / 2, zoom, &dx, &dy);
+            wx = px + dx;
+            wy = py + dy;
+
+            if (sx + x < 0 || sx + x >= MAXX) {
+                continue;
+            }
+            dst[(y + sy) * MAXX + sx + x] = wx >= 0 && wx < 1024 && wy >= 0 && wy < 1024 ? src[wy + wx * 1024] : 0;
+        }
+    }
+    render_release_ptr(sur2);
+}
+
 void SoftwareRenderer::display_alpha(unsigned char *alpha, int alphacnt, int xf, int yf, int effect)
 {
     unsigned short *dst, val;

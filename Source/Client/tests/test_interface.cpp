@@ -486,6 +486,18 @@ TEST_CASE("panels: the compass starts the walk and lights the arrow under the mo
     const int dirs[4] = {1, 4, 2, 3}; /* North, East, West, South */
     client().input.xmove = 0;
     CHECK(!client().autowalk.mouse(p.x - 1, p.y + 5, MS_MOVE));
+    CHECK(p.x == client().layout.panels[UI_MINIMAP].x); /* the compass is the map's box */
+    CHECK(p.w == client().layout.panels[UI_MINIMAP].w);
+    CHECK(p.h == client().layout.panels[UI_MINIMAP].h);
+    for (int n = 0; n < 4; n++) { /* one square in each corner, inside the box */
+        const struct ui_rect &q = ui_walk_square[n];
+        CHECK(q.x >= 0);
+        CHECK(q.y >= 0);
+        CHECK(q.x + q.w <= p.w);
+        CHECK(q.y + q.h <= p.h);
+        CHECK((q.x < p.w / 2) == (n % 2 == 0)); /* north and west on the left, east and south on the right */
+        CHECK((q.y < p.h / 2) == (n < 2));      /* north and east on top */
+    }
     for (int n = 0; n < 4; n++) {
         const struct ui_rect &q = ui_walk_square[n];
         client().input.xmove = 0;
@@ -513,7 +525,8 @@ TEST_CASE("panels: the compass starts the walk and lights the arrow under the mo
                 }
             }
             client().input.xmove = 0;
-            CHECK(client().autowalk.mouse(p.x + x, p.y + y, MS_LB_UP));
+            CHECK(client().autowalk.mouse(p.x + x, p.y + y, MS_LB_UP) ==
+                  (want != 0)); /* the rest of the box is the map */
             CHECK(client().input.xmove == want);
         }
     }
@@ -714,4 +727,33 @@ TEST_CASE("purse: holding something, a click on a pile opens nothing")
     CHECK(client().purse.mouse(p.x + 5, p.y + 5, MS_LB_UP) == 1);
     CHECK(client().purse.active());
     client().purse.key(27);
+}
+
+TEST_CASE("minimap: a tile east is right and down, a tile north right and up, whatever the zoom")
+{
+    for (int zoom = 1; zoom <= 8; zoom++) {
+        int dx, dy;
+        /* a tile's middle: X = zoom * (dx + dy), Y = zoom * (dx - dy) / 2 */
+        for (int tx = -5; tx <= 5; tx++) {
+            for (int ty = -5; ty <= 5; ty++) {
+                ui_iso_tile(zoom * (tx + ty), zoom * (tx - ty) / 2, zoom, &dx, &dy);
+                if ((tx - ty) % 2 == 0) { /* an odd zoom puts the middle between two pixel rows */
+                    CHECK(dx == tx);
+                    CHECK(dy == ty);
+                }
+            }
+        }
+        ui_iso_tile(0, 0, zoom, &dx, &dy);
+        CHECK(dx == 0);
+        CHECK(dy == 0);
+        ui_iso_tile(2 * zoom, 0, zoom, &dx, &dy); /* right: east and north together */
+        CHECK(dx == 1);
+        CHECK(dy == 1);
+        ui_iso_tile(0, zoom, zoom, &dx, &dy); /* down: east, and south */
+        CHECK(dx == 1);
+        CHECK(dy == -1);
+        ui_iso_tile(-1, 0, zoom, &dx, &dy); /* one pixel left of the middle: the tile behind */
+        CHECK(dx == -1);
+        CHECK(dy == -1);
+    }
 }

@@ -151,7 +151,7 @@ struct WithSound final : Sound {
     }
 };
 
-void modern(int w = 1920, int h = 1080)
+[[maybe_unused]] void modern(int w = 1920, int h = 1080)
 {
     client().layout = Layout{};
     layout_modern(w, h);

@@ -7,10 +7,10 @@ src/game/autowalk_view.cpp draws 1
 src/game/buttons.cpp draws 1
 src/game/buttons_view.cpp draws 7
 src/game/character_view.cpp draws 32
-src/game/engine.cpp draws 48
+src/game/engine.cpp draws 49
 src/game/info_view.cpp draws 4
 src/game/inventory_view.cpp draws 3
-src/game/layout.cpp draws 25
+src/game/layout.cpp draws 24
 src/game/log_scroll_view.cpp draws 4
 src/game/log_view.cpp draws 4
 src/game/purse_view.cpp draws 16

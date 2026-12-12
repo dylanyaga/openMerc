@@ -448,10 +448,14 @@ void GameScreen::character(int c)
     }
 }
 
-/* the mouse wheel: over the chat it scrolls the chat's history (as Page
+/* the mouse wheel: over the minimap (modern) it zooms; over the chat it scrolls the chat's history (as Page
    Up/Down), dir 1 = back */
 void GameScreen::wheel(int dir)
 {
+    if (client().layout.modern && ui_inside(UI_MINIMAP, client().input.mx, client().input.my)) {
+        client().layout.map_iso_zoom = max(1, min(8, client().layout.map_iso_zoom + dir)); /* wheel up: closer */
+        return;
+    }
     if (!ui_inside(UI_LOG, client().input.mx, client().input.my)) {
         return;
     }

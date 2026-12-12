@@ -6,9 +6,22 @@
 #include "game/layout.h"
 #include "app/client_root.h"
 
-/* the autowalk squares in UI_AUTOWALK: North (top left), East, West, South,
-   as the compass letters and the classic squares at the world's corners */
-const struct ui_rect ui_walk_square[4] = {{32, 35, 30, 16}, {66, 35, 30, 16}, {32, 53, 30, 16}, {66, 53, 30, 16}};
+/* the autowalk squares in UI_AUTOWALK (modern: the minimap's box, 256 x 256),
+   in its corners, each in its direction on the view's diagonals: North (top
+   left), East (top right), West (bottom left), South (bottom right) */
+const struct ui_rect ui_walk_square[4] = {{22, 3, 30, 16}, {204, 3, 30, 16}, {22, 237, 30, 16}, {204, 237, 30, 16}};
+
+/* floor(a / b) for b > 0 */
+static int floor_div(int a, int b)
+{
+    return a >= 0 ? a / b : -((-a + b - 1) / b);
+}
+
+void ui_iso_tile(int X, int Y, int zoom, int *dx, int *dy)
+{
+    *dx = floor_div(X + 2 * Y, 2 * zoom);
+    *dy = floor_div(X - 2 * Y, 2 * zoom);
+}
 
 /* the original interface: the panels of the frame picture (sprite 1) */
 void layout_classic(void)
@@ -108,7 +121,7 @@ void layout_modern(int w, int h)
     l.right_spell_cap = max(1, (h - 100 - TITLE_H - 2 - 8 - 575) / SPELL_H);
     place_right(1);
     /* the compass and the buttons end where the chat does (h - 4) */
-    l.panels[UI_AUTOWALK] = (struct ui_rect){x0 + 2, h - 100, 128, 96}; /* as tall as the buttons' art */
+    l.panels[UI_AUTOWALK] = l.panels[UI_MINIMAP]; /* the compass is drawn over the map */
     /* the buttons' art (194 x 96, drawn at +2/+3, its own gold border)
        beside the compass, under a title of the same width */
     l.panels[UI_BUTTONS] = (struct ui_rect){x0 + 132, h - 100 - 3, 196, 100};
@@ -461,39 +474,6 @@ static void character_frame(void)
     piece(641, 239, 159, 44, l.panels[UI_INFO].x - 1, l.panels[UI_INFO].y - 1); /* weapon, armor, experience */
 }
 
-/* the autowalk compass: the four brown squares (the classic ones at the
-   corners of the world) around its centre, each in its direction (the
-   view's diagonals: North top left, East top right, West bottom left,
-   South bottom right) with its letter from the frame's compass outside;
-   the triangles in them are drawn by panels.cpp */
-static void autowalk_frame(void)
-{
-    Layout &l = client().layout;
-    int x = l.panels[UI_AUTOWALK].x, y = l.panels[UI_AUTOWALK].y, n;
-
-    ui_title(x, y - TITLE_H - 2, l.panels[UI_AUTOWALK].w, "AUTOWALK");
-    ui_draw_box(x, y, l.panels[UI_AUTOWALK].w, l.panels[UI_AUTOWALK].h);
-    /* the frame's compass letters, each outside its square */
-    static const struct ui_rect letter[4] = {
-            {278, 566, 14, 13}, {319, 566, 11, 13}, {276, 582, 17, 13}, {320, 583, 10, 13}};
-    static const int letter_x[4] = {14, 102, 13, 102}, letter_y[4] = {24, 24, 68, 68};
-    /* each direction's own brown square, from its corner of the classic world */
-    static const struct ui_rect square[4] = {
-            {149, 307, 30, 16}, {621, 307, 30, 16}, {215, 509, 30, 16}, {555, 509, 30, 16}};
-
-    app().renderer->sprite_rect_navy(FRAME, 505, 5, 270, 204, x + 2, y + 2, l.panels[UI_AUTOWALK].w - 4,
-                                     l.panels[UI_AUTOWALK].h - 4); /* blue */
-    for (n = 0; n < 4; n++) {
-        if (n == 0) { /* North's top left corner in the frame holds a piece of another line */
-            piece(157, 307, 22, 3, x + ui_walk_square[n].x + 8, y + ui_walk_square[n].y);
-            piece(149, 310, 30, 13, x + ui_walk_square[n].x, y + ui_walk_square[n].y + 3);
-        } else {
-            piece(square[n].x, square[n].y, 30, 16, x + ui_walk_square[n].x, y + ui_walk_square[n].y);
-        }
-        piece(letter[n].x, letter[n].y, letter[n].w, letter[n].h, x + letter_x[n], y + letter_y[n]);
-    }
-}
-
 /* everything but the world: the classic frame, or the modern panels on the
    dark blue of the frame */
 void ui_draw_frame(void)
@@ -520,10 +500,9 @@ void ui_draw_frame(void)
     purse_frame();
     ui_title(x0 + 2, l.panels[UI_SPELLS].y - TITLE_H - 2, RIGHT_W - 4, "ACTIVE SPELLS");
     ui_draw_box(l.panels[UI_SPELLS].x, l.panels[UI_SPELLS].y, l.panels[UI_SPELLS].w, l.panels[UI_SPELLS].h);
-    autowalk_frame();
     piece(606, 503, 194, 96, l.panels[UI_BUTTONS].x + 2, l.panels[UI_BUTTONS].y + 3); /* buttons */
     log_frame();
     /* the chat's and the buttons' titles, level with the map's and the compass's */
     ui_title(l.panels[UI_LOG].x, l.panels[UI_LOG].y - TITLE_H - 4, l.panels[UI_LOG].w, "CHAT");
-    ui_title(l.panels[UI_BUTTONS].x + 2, l.panels[UI_AUTOWALK].y - TITLE_H - 2, 194, "HOTKEYS");
+    ui_title(l.panels[UI_BUTTONS].x + 2, l.panels[UI_BUTTONS].y + 3 - TITLE_H - 2, 194, "HOTKEYS");
 }

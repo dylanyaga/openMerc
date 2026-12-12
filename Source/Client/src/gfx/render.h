@@ -40,6 +40,9 @@ class Renderer {
     virtual void shadow_clear(void) = 0;
     virtual void shadow(int nr, int xpos, int ypos, int xoff, int yoff) = 0;
     virtual void show_map(unsigned short *src, int xo, int yo, int sx, int sy, int zoom) = 0;
+    /* the minimap in the isometric view of the world (modern layout): the w x h box at sx/sy shows the 1024x1024
+       map src (indexed y + x * 1024, like show_map) around tile px/py, a tile 2 * zoom pixels wide and zoom high */
+    virtual void show_iso_map(const unsigned short *src, int px, int py, int sx, int sy, int w, int h, int zoom) = 0;
     virtual int get_avgcol(int nr) = 0;
     virtual void put_char(int xpos, int ypos, char font, int c) = 0;
     virtual void gputtext(int xpos, int ypos, int font, const char *text, int xoff, int yoff) = 0;

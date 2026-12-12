@@ -32,6 +32,29 @@ static void arrow(int n, int cx, int cy, unsigned short col)
     }
 }
 
+/* the compass's art from the frame picture (sprite 1): each direction's own
+   brown square (the classic ones at the corners of the world) with its
+   letter beside it, on the inner side */
+static void square_art(int n)
+{
+    static const struct ui_rect square[4] = {
+            {149, 307, 30, 16}, {621, 307, 30, 16}, {215, 509, 30, 16}, {555, 509, 30, 16}};
+    static const struct ui_rect letter[4] = {
+            {278, 566, 14, 13}, {319, 566, 11, 13}, {276, 582, 17, 13}, {320, 583, 10, 13}};
+    static const int letter_x[4] = {5, 237, 3, 237}; /* in the panel: N and W left of their squares, E and S right */
+    const struct ui_rect &p = client().layout.panels[UI_AUTOWALK], &q = ui_walk_square[n];
+    Renderer &r = *app().renderer;
+
+    if (n == 0) { /* North's top left corner in the frame holds a piece of another line */
+        r.sprite_rect(1, 157, 307, 22, 3, p.x + q.x + 8, p.y + q.y, 22, 3);
+        r.sprite_rect(1, 149, 310, 30, 13, p.x + q.x, p.y + q.y + 3, 30, 13);
+    } else {
+        r.sprite_rect(1, square[n].x, square[n].y, 30, 16, p.x + q.x, p.y + q.y, 30, 16);
+    }
+    r.sprite_rect(1, letter[n].x, letter[n].y, letter[n].w, letter[n].h, p.x + letter_x[n], p.y + q.y + 1, letter[n].w,
+                  letter[n].h);
+}
+
 static void draw_autowalk(void)
 {
     int n;
@@ -39,6 +62,9 @@ static void draw_autowalk(void)
 
     if (!client().layout.panels[UI_AUTOWALK].w) {
         return;
+    }
+    for (n = 0; n < 4; n++) {
+        square_art(n);
     }
     for (n = 0; n < 4; n++) {
         if (client().input.xmove == Autowalk::dir[n]) {

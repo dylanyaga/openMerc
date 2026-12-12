@@ -43,6 +43,11 @@ struct ui_char_geo {
     int rank_x, rank_spr_y;                    /* the rank insignia */
     int bar_x, bar_y, bar_dy, bar_h, bar_full; /* hitpoints, endurance, mana; full = 100% */
 };
+/* The isometric minimap: the tile (dx, dy) from the player's, east (x + 1) and
+   north (y + 1) as the world view turns them, under the pixel X/Y from the
+   box's middle, a tile being 2 * zoom pixels wide and zoom high. */
+void ui_iso_tile(int X, int Y, int zoom, int *dx, int *dy);
+
 extern const struct ui_rect ui_walk_square[4]; /* North, East, West, South in UI_AUTOWALK */
 
 #define UI_SKILLS    50  /* skill list entries (skill_order) */
@@ -64,7 +69,8 @@ struct Layout {
     int skill_count = 0;             /* skills in the list (classic: all 50, modern: the learned ones) */
     int inv_cols = 0, inv_rows = 0;  /* backpack slots shown (of 40) */
     int log_lines = 0, log_cols = 0; /* chat lines shown, characters per line */
-    int map_zoom = 0;                /* minimap: pixels per map point */
+    int map_zoom = 0;                /* classic minimap: pixels per map point */
+    int map_iso_zoom = 2;            /* modern minimap (isometric): the tile's height in pixels; the wheel changes it */
 
     struct ui_char_geo cg = {};
     int stat_wide = 0; /* modern: the tables are this much wider (in the cost column) */

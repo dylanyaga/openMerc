@@ -787,6 +787,12 @@ void eng_display(int init) // optimize me!!!!!
             client().world.xmap[mapy + mapx * 1024] = 0xffff;
         }
 
+        if (client().layout.modern) { /* the map as the world is seen, filling its box */
+            struct ui_rect &m = client().layout.panels[UI_MINIMAP];
+            app().renderer->show_iso_map(client().world.xmap, mapx, mapy, m.x, m.y, m.w, m.h,
+                                         client().layout.map_iso_zoom);
+        }
+
         mapx -= 64;
         if (mapx < 0) {
             mapx = 0;
@@ -803,8 +809,10 @@ void eng_display(int init) // optimize me!!!!!
             mapy = 1023 - 128;
         }
 
-        app().renderer->show_map(client().world.xmap, mapy, mapx, client().layout.panels[UI_MINIMAP].x,
-                                 client().layout.panels[UI_MINIMAP].y, client().layout.map_zoom);
+        if (!client().layout.modern) {
+            app().renderer->show_map(client().world.xmap, mapy, mapx, client().layout.panels[UI_MINIMAP].x,
+                                     client().layout.panels[UI_MINIMAP].y, client().layout.map_zoom);
+        }
     }
 
     eng_display_win(init);

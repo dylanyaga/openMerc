@@ -27,5 +27,5 @@ int Autowalk::mouse(int x, int y, int state)
             }
         }
     }
-    return 1;
+    return hover >= 0; /* the rest of the box is the map */
 }

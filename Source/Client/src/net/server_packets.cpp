@@ -350,14 +350,9 @@ int sv_setmap3(unsigned char *buf, int cnt)
     return p;
 }
 
-void sv_setorigin(unsigned char *buf)
+static void set_origin(int xp, int yp)
 {
-    int x, y, xp, yp, n;
-
-    DEBUG("SV SETORIGIN");
-
-    xp = get_s16(buf + 1);
-    yp = get_s16(buf + 3);
+    int x, y, n;
 
     for (y = n = 0; y < TILEY; y++) {
         for (x = 0; x < TILEX; x++, n++) {
@@ -365,6 +360,13 @@ void sv_setorigin(unsigned char *buf)
             client().world.map[n].y = (unsigned short)(y + yp);
         }
     }
+}
+
+void sv_setorigin(unsigned char *buf)
+{
+    DEBUG("SV SETORIGIN");
+
+    set_origin(get_s16(buf + 1), get_s16(buf + 3));
 }
 
 void sv_tick(unsigned char *buf)
@@ -609,6 +611,62 @@ static int sv_message(unsigned char *buf)
     if (message.which_body == merc_Envelope_login_result_tag &&
         message.body.login_result.status == merc_LoginResult_Status_STATUS_REFUSED) {
         exit_for((int)message.body.login_result.exit_reason);
+    } else if (message.which_body == merc_Envelope_tiles_tag) {
+        const merc_Tiles &ts = message.body.tiles;
+
+        for (unsigned k = 0; k < ts.tile_count; k++) {
+            const merc_Tile &t = ts.tile[k];
+
+            if (t.index >= (unsigned)(TILEX * TILEY)) {
+                xlog(0, "corrupt tile!");
+                continue;
+            }
+            struct cmap &m = client().world.map[t.index];
+
+            if (t.has_ba_sprite) {
+                m.ba_sprite = (unsigned short)t.ba_sprite;
+            }
+            if (t.has_flags) {
+                m.flags = t.flags;
+            }
+            if (t.has_flags2) {
+                m.flags2 = t.flags2;
+            }
+            if (t.has_it_sprite) {
+                m.it_sprite = (unsigned short)t.it_sprite;
+            }
+            if (t.has_it_status) {
+                m.it_status = (unsigned char)t.it_status;
+            }
+            if (t.has_character) {
+                m.ch_sprite = (unsigned short)t.character.sprite;
+                m.ch_status = (unsigned char)t.character.status;
+                m.ch_stat_off = (unsigned char)t.character.status2;
+                if (m.ch_stat_off > 10) { /* engine.cpp's stattab has 11 (the server sends 0..10) */
+                    m.ch_stat_off = 0;
+                }
+            }
+            if (t.has_who) {
+                m.ch_nr = (unsigned short)t.who.cn;
+                m.ch_id = (unsigned short)t.who.id;
+                m.ch_speed = (unsigned char)t.who.speed;
+                if (m.ch_speed > 19) { /* engine.cpp's speedtab has 20 rows (the server sends 0..19) */
+                    m.ch_speed = 0;
+                }
+            }
+            if (t.has_ch_proz) {
+                m.ch_proz = (unsigned char)t.ch_proz;
+            }
+            if (t.has_light) {
+                m.light = (unsigned char)(t.light & 15);
+            }
+        }
+    } else if (message.which_body == merc_Envelope_scroll_tag) {
+        if (message.body.scroll.direction < 8) {
+            sv_scroll((int)message.body.scroll.direction);
+        }
+    } else if (message.which_body == merc_Envelope_origin_tag) {
+        set_origin(message.body.origin.x, message.body.origin.y);
     } else if (message.which_body == merc_Envelope_char_name_tag) {
         const merc_CharName &n = message.body.char_name;
 

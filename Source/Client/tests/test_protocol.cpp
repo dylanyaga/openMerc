@@ -896,6 +896,66 @@ TEST_CASE("protocol: framed look messages show the character's window and open t
     CHECK(client().world.shop.price[61] == 1061);
 }
 
+TEST_CASE("protocol: framed tiles change only the fields they carry, scroll and origin move the window")
+{
+    client().net = Connection{};
+    static struct cmap tiles[TILEX * TILEY];
+    memset(tiles, 0, sizeof(tiles));
+    client().world.map = tiles;
+    auto feed = [&](const merc_Envelope &e) {
+        std::string m = framed(e);
+        Packet p(0);
+        memcpy(p.b, m.data(), m.size());
+        CHECK(sv_cmd(p.b) == (int)m.size());
+    };
+    merc_Envelope e = merc_Envelope_init_zero;
+    e.which_body = merc_Envelope_tiles_tag;
+    merc_Tile &a = e.body.tiles.tile[0];
+    a.index = 5;
+    a.has_ba_sprite = true;
+    a.ba_sprite = 1234;
+    a.has_flags = true;
+    a.flags = 0x80000001u;
+    a.has_character = true;
+    a.character = {777, 3, 99}; /* a status offset past the table is 0 */
+    a.has_who = true;
+    a.who = {1344, 28339, 25}; /* a speed past the table is 0 */
+    merc_Tile &b = e.body.tiles.tile[1];
+    b.index = 6;
+    b.has_light = true;
+    b.light = 9;
+    e.body.tiles.tile_count = 2;
+    feed(e);
+    struct cmap *m = client().world.map.data();
+    CHECK(m[5].ba_sprite == 1234);
+    CHECK(m[5].flags == 0x80000001u);
+    CHECK(m[5].flags2 == 0);
+    CHECK(m[5].ch_sprite == 777);
+    CHECK(m[5].ch_status == 3);
+    CHECK(m[5].ch_stat_off == 0);
+    CHECK(m[5].ch_nr == 1344);
+    CHECK(m[5].ch_id == 28339);
+    CHECK(m[5].ch_speed == 0);
+    CHECK(m[6].light == 9);
+    CHECK(m[6].ba_sprite == 0);
+
+    merc_Envelope o = merc_Envelope_init_zero;
+    o.which_body = merc_Envelope_origin_tag;
+    o.body.origin = {-3, 700};
+    feed(o);
+    CHECK((short)m[0].x == -3);
+    CHECK(m[0].y == 700);
+    CHECK(m[TILEX + 1].x == (unsigned short)(1 - 3));
+    CHECK(m[TILEX + 1].y == 701);
+
+    m[0].ba_sprite = 4242;
+    merc_Envelope sc = merc_Envelope_init_zero;
+    sc.which_body = merc_Envelope_scroll_tag;
+    sc.body.scroll.direction = 1; /* left: the tiles move one place right */
+    feed(sc);
+    CHECK(m[1].ba_sprite == 4242);
+}
+
 TEST_CASE("protocol: SV_IGNORE counts what it skips and reports every 18th")
 {
     client().net = Connection{};

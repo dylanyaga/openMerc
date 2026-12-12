@@ -12,3 +12,4 @@ merc.CharName.name max_size:41
 merc.StatValue.value max_count:6
 merc.Stats.stat max_count:10
 merc.Slots.slot max_count:16
+merc.Tiles.tile max_count:12

@@ -129,6 +129,24 @@ PB_BIND(merc_Status, merc_Status, AUTO)
 PB_BIND(merc_PlaySound, merc_PlaySound, AUTO)
 
 
+PB_BIND(merc_TileCharacter, merc_TileCharacter, AUTO)
+
+
+PB_BIND(merc_TileWho, merc_TileWho, AUTO)
+
+
+PB_BIND(merc_Tile, merc_Tile, AUTO)
+
+
+PB_BIND(merc_Tiles, merc_Tiles, 2)
+
+
+PB_BIND(merc_Scroll, merc_Scroll, AUTO)
+
+
+PB_BIND(merc_Origin, merc_Origin, AUTO)
+
+
 PB_BIND(merc_Envelope, merc_Envelope, 2)
 
 

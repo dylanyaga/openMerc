@@ -421,8 +421,104 @@ struct Delta {
         v.sprite = sprite;
         v.extra = extra;
     }
+    merc_Envelope tiles_env = merc_Envelope_init_zero;
+
+    void flush_tiles()
+    {
+        if (tiles_env.body.tiles.tile_count) {
+            post(tiles_env);
+        }
+        tiles_env = merc_Envelope_init_zero;
+    }
+    /* a tile of the window: put into the batch; a message that would not fit goes first */
+    merc_Tile &next_tile(int index)
+    {
+        merc_Tiles &t = tiles_env.body.tiles;
+
+        tiles_env.which_body = merc_Envelope_tiles_tag;
+        if (t.tile_count >= 12) {
+            flush_tiles();
+            tiles_env.which_body = merc_Envelope_tiles_tag;
+        }
+        merc_Tile &tile = tiles_env.body.tiles.tile[tiles_env.body.tiles.tile_count++];
+        tile = merc_Tile_init_zero;
+        tile.index = index;
+        return tile;
+    }
+    /* the tile just filled is complete: when the batch does not fit a message, it goes without it */
+    void tile_done()
+    {
+        unsigned char frame[ENVELOPE_HEADER + ENVELOPE_MAX];
+        merc_Tiles &t = tiles_env.body.tiles;
+
+        if (!envelope_encode(tiles_env, SV_PROTO, frame, sizeof(frame)) && t.tile_count > 1) {
+            merc_Tile last = t.tile[t.tile_count - 1];
+
+            t.tile_count--;
+            flush_tiles();
+            tiles_env.which_body = merc_Envelope_tiles_tag;
+            tiles_env.body.tiles.tile[0] = last;
+            tiles_env.body.tiles.tile_count = 1;
+        }
+    }
+    /* the packet of tile n (flags in buf[1], its fields from `at`) as a Tile */
+    void tile_from_packet(int n, const unsigned char *b, int at)
+    {
+        merc_Tile &t = next_tile(n);
+        int q = at;
+
+        if (b[1] & 1) {
+            t.has_ba_sprite = true;
+            t.ba_sprite = get_u16(b + q);
+            q += 2;
+        }
+        if (b[1] & 2) {
+            t.has_flags = true;
+            t.flags = get_u32(b + q);
+            q += 4;
+        }
+        if (b[1] & 4) {
+            t.has_flags2 = true;
+            t.flags2 = get_u32(b + q);
+            q += 4;
+        }
+        if (b[1] & 8) {
+            t.has_it_sprite = true;
+            t.it_sprite = get_u16(b + q);
+            q += 2;
+        }
+        if (b[1] & 16) {
+            t.has_it_status = true;
+            t.it_status = b[q];
+            q += 1;
+        }
+        if (b[1] & 32) {
+            t.has_character = true;
+            t.character = {get_u16(b + q), b[q + 2], b[q + 3]};
+            q += 4;
+        }
+        if (b[1] & 64) {
+            t.has_who = true;
+            t.who = {get_u16(b + q), get_u16(b + q + 2), b[q + 4]};
+            q += 5;
+        }
+        if (b[1] & 128) {
+            t.has_ch_proz = true;
+            t.ch_proz = b[q];
+        }
+        tile_done();
+    }
+    void tile_light(int n, int light)
+    {
+        merc_Tile &t = next_tile(n);
+
+        t.has_light = true;
+        t.light = light;
+        tile_done();
+    }
     void flush_all()
     {
+        flush_tiles();
         flush_stats();
         flush_slots();
         if (status_used) {
@@ -447,6 +543,38 @@ struct Delta {
         unsigned v[6];
 
         switch (p[0]) {
+        case SV_SCROLL_RIGHT:
+        case SV_SCROLL_LEFT:
+        case SV_SCROLL_DOWN:
+        case SV_SCROLL_UP:
+        case SV_SCROLL_LEFTUP:
+        case SV_SCROLL_LEFTDOWN:
+        case SV_SCROLL_RIGHTUP:
+        case SV_SCROLL_RIGHTDOWN: {
+            static const unsigned char order[] = {SV_SCROLL_RIGHT,   SV_SCROLL_LEFT,     SV_SCROLL_DOWN,
+                                                  SV_SCROLL_UP,      SV_SCROLL_LEFTUP,   SV_SCROLL_LEFTDOWN,
+                                                  SV_SCROLL_RIGHTUP, SV_SCROLL_RIGHTDOWN};
+            merc_Envelope e = merc_Envelope_init_zero;
+
+            flush_tiles();
+            e.which_body = merc_Envelope_scroll_tag;
+            for (unsigned k = 0; k < sizeof(order); k++) {
+                if (order[k] == p[0]) {
+                    e.body.scroll.direction = k;
+                }
+            }
+            post(e);
+            break;
+        }
+        case SV_SETORIGIN: {
+            merc_Envelope e = merc_Envelope_init_zero;
+
+            flush_tiles();
+            e.which_body = merc_Envelope_origin_tag;
+            e.body.origin = {get_s16(p + 1), get_s16(p + 3)};
+            post(e);
+            break;
+        }
         case SV_SETCHAR_NAME1:
             memcpy(name_part, p + 1, 15);
             break;
@@ -827,42 +955,42 @@ struct Delta {
         if (cpl->x != ch->x || cpl->y != ch->y) {
             if (cpl->x == ch->x - 1 && cpl->y == ch->y) {
                 buf[0] = SV_SCROLL_RIGHT;
-                to_client(c, buf, 1);
+                send(buf, 1);
 
                 memmove(cmap, cmap + 1, sizeof(struct cmap) * (TILEX * TILEY - 1));
             } else if (cpl->x == ch->x + 1 && cpl->y == ch->y) {
                 buf[0] = SV_SCROLL_LEFT;
-                to_client(c, buf, 1);
+                send(buf, 1);
 
                 memmove(cmap + 1, cmap, sizeof(struct cmap) * (TILEX * TILEY - 1));
             } else if (cpl->x == ch->x && cpl->y == ch->y - 1) {
                 buf[0] = SV_SCROLL_DOWN;
-                to_client(c, buf, 1);
+                send(buf, 1);
 
                 memmove(cmap, cmap + TILEX, sizeof(struct cmap) * (TILEX * TILEY - TILEX));
             } else if (cpl->x == ch->x && cpl->y == ch->y + 1) {
                 buf[0] = SV_SCROLL_UP;
-                to_client(c, buf, 1);
+                send(buf, 1);
 
                 memmove(cmap + TILEX, cmap, sizeof(struct cmap) * (TILEX * TILEY - TILEX));
             } else if (cpl->x == ch->x + 1 && cpl->y == ch->y + 1) {
                 buf[0] = SV_SCROLL_LEFTUP;
-                to_client(c, buf, 1);
+                send(buf, 1);
 
                 memmove(cmap + TILEX + 1, cmap, sizeof(struct cmap) * (TILEX * TILEY - TILEX - 1));
             } else if (cpl->x == ch->x + 1 && cpl->y == ch->y - 1) {
                 buf[0] = SV_SCROLL_LEFTDOWN;
-                to_client(c, buf, 1);
+                send(buf, 1);
 
                 memmove(cmap, cmap + TILEX - 1, sizeof(struct cmap) * (TILEX * TILEY - TILEX + 1));
             } else if (cpl->x == ch->x - 1 && cpl->y == ch->y + 1) {
                 buf[0] = SV_SCROLL_RIGHTUP;
-                to_client(c, buf, 1);
+                send(buf, 1);
 
                 memmove(cmap + TILEX - 1, cmap, sizeof(struct cmap) * (TILEX * TILEY - TILEX + 1));
             } else if (cpl->x == ch->x - 1 && cpl->y == ch->y - 1) {
                 buf[0] = SV_SCROLL_RIGHTDOWN;
-                to_client(c, buf, 1);
+                send(buf, 1);
 
                 memmove(cmap, cmap + TILEX + 1, sizeof(struct cmap) * (TILEX * TILEY - TILEX - 1));
             }
@@ -873,7 +1001,7 @@ struct Delta {
             buf[0] = SV_SETORIGIN;
             put_s16(buf + 1, ch->x - TMIDDLEX); //smap[0].x;
             put_s16(buf + 3, ch->y - TMIDDLEY); //smap[0].y;
-            to_client(c, buf, 5);
+            send(buf, 5);
         }
     }
 
@@ -895,7 +1023,12 @@ struct Delta {
                     }
                 }
 
-                best->send(n, c, cmap, smap);
+                if (c.proto) {
+                    tile_light(n, smap[n].light);
+                    cmap[n].light = smap[n].light;
+                } else {
+                    best->send(n, c, cmap, smap);
+                }
             }
         }
     }
@@ -927,6 +1060,7 @@ struct Delta {
                 put_u16(buf + 2, (short)n);
                 p = 4;
             }
+            const int hdr = p; // where the tile's fields start
 
             if (cmap[n].ba_sprite != smap[n].ba_sprite) {
                 buf[1] |= 1;
@@ -985,7 +1119,11 @@ struct Delta {
 
             if (buf[1]) // we found a change (no change found can happen since it_status & ch_status are not transmitted all the time)
             {
-                to_client(c, buf, p);
+                if (c.proto) {
+                    tile_from_packet(n, buf, hdr);
+                } else {
+                    to_client(c, buf, p);
+                }
                 lastn = n;
             }
             mcpy(&cmap[n], &smap[n], sizeof(struct cmap));

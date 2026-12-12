@@ -192,6 +192,29 @@ message Status {
 
 message PlaySound { sint32 sample = 1; sint32 volume = 2; sint32 pan = 3; }
 
+// Server to client: the map window. A tile carries only what changed; its
+// index counts along the window's rows. `light` is 0..15.
+message TileCharacter { uint32 sprite = 1; uint32 status = 2; uint32 status2 = 3; }
+message TileWho { uint32 cn = 1; uint32 id = 2; uint32 speed = 3; }
+message Tile {
+    uint32 index = 1;
+    optional uint32 ba_sprite = 2;
+    optional uint32 flags = 3;
+    optional uint32 flags2 = 4;
+    optional uint32 it_sprite = 5;
+    optional uint32 it_status = 6;
+    optional TileCharacter character = 7;
+    optional TileWho who = 8;
+    optional uint32 ch_proz = 9;
+    optional uint32 light = 10;
+}
+message Tiles { repeated Tile tile = 1; }
+// The window moves one step: 0 right, 1 left, 2 down, 3 up, 4 left-up,
+// 5 left-down, 6 right-up, 7 right-down; the origin is the map position of its
+// top left tile.
+message Scroll { uint32 direction = 1; }
+message Origin { sint32 x = 1; sint32 y = 2; }
+
 // Every message on the wire is one Envelope.
 message Envelope {
     oneof body {
@@ -230,5 +253,8 @@ message Envelope {
         Hand hand = 33;
         Status status = 34;
         PlaySound play_sound = 35;
+        Tiles tiles = 36;
+        Scroll scroll = 37;
+        Origin origin = 38;
     }
 }

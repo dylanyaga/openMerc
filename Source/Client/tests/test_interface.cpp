@@ -199,7 +199,7 @@ struct PurseScene {
         memset(&client().world.pl, 0, sizeof(client().world.pl));
         client().world.pl.gold = gold;
         client().input.selected_char = 0;
-        purse_key(27); /* closed, whatever an earlier case left */
+        client().purse.key(27); /* closed, whatever an earlier case left */
     }
     /* the amount the last take asked for, -1 = nothing was sent */
     int taken()
@@ -220,22 +220,22 @@ TEST_CASE("purse: the table shows gold and silver, in one row or in two")
     PurseScene s(25050);
     const struct ui_rect &p = client().layout.panels[UI_PURSE];
     REQUIRE(p.w > 2 * p.h);
-    purse_draw();
+    purse_panel.draw();
     CHECK(s.rr.said(std::to_string(p.x + 34) + "," + std::to_string(p.y + 11) + ",1 Gold     250"));
     CHECK(s.rr.said(std::to_string(p.x + p.w / 2 + 34) + "," + std::to_string(p.y + 11) + ",1 Silver  50"));
     /* a square panel: two rows. Exactly twice as wide as high is still two rows */
     s.rr.texts.clear();
     client().layout.panels[UI_PURSE] = {p.x, p.y, 2 * p.h, p.h};
-    purse_draw();
+    purse_panel.draw();
     CHECK(s.rr.said(std::to_string(p.x + 36) + "," + std::to_string(p.y + 10) + ",1 Gold       250"));
     CHECK(s.rr.said(std::to_string(p.x + 36) + "," + std::to_string(p.y + 40) + ",1 Silver      50"));
     s.rr.texts.clear();
     client().layout.panels[UI_PURSE] = {p.x, p.y, 2 * p.h + 1, p.h}; /* a hair wider: one row */
-    purse_draw();
+    purse_panel.draw();
     CHECK(s.rr.said(std::to_string(p.x + 34) + "," + std::to_string(p.y + 11) + ",1 Gold     250"));
     s.rr.texts.clear();
     client().layout.panels[UI_PURSE] = {p.x, p.y, 0, 0}; /* classic: no purse */
-    purse_draw();
+    purse_panel.draw();
     CHECK(s.rr.texts.empty());
 }
 
@@ -243,114 +243,115 @@ TEST_CASE("purse: a click on a pile opens the window with that pile's field")
 {
     PurseScene s(25050);
     struct ui_rect p = client().layout.panels[UI_PURSE];
-    CHECK(!purse_mouse(p.x - 1, p.y + 5, MS_LB_UP));
-    CHECK(!purse_active());
-    CHECK(purse_mouse(p.x + 5, p.y + 5, MS_MOVE));
+    CHECK(!client().purse.mouse(p.x - 1, p.y + 5, MS_LB_UP));
+    CHECK(!client().purse.active());
+    CHECK(client().purse.mouse(p.x + 5, p.y + 5, MS_MOVE));
     CHECK(client().input.cursor_type == CT_TAKE);
-    CHECK(!purse_active()); /* only the button release opens it */
+    CHECK(!client().purse.active()); /* only the button release opens it */
     /* a wide purse: the left half is the gold */
-    CHECK(purse_mouse(p.x + p.w / 2 - 1, p.y + 5, MS_LB_UP));
-    CHECK(purse_active());
-    purse_char('7');
-    purse_char(13);
+    CHECK(client().purse.mouse(p.x + p.w / 2 - 1, p.y + 5, MS_LB_UP));
+    CHECK(client().purse.active());
+    client().purse.character('7');
+    client().purse.character(13);
     CHECK(s.taken() == 700);
-    purse_key(27);
-    CHECK(!purse_active());
-    CHECK(purse_mouse(p.x + p.w / 2, p.y + 5, MS_LB_UP)); /* the right half: silver */
-    purse_char('7');
-    purse_char(13);
+    client().purse.key(27);
+    CHECK(!client().purse.active());
+    CHECK(client().purse.mouse(p.x + p.w / 2, p.y + 5, MS_LB_UP)); /* the right half: silver */
+    client().purse.character('7');
+    client().purse.character(13);
     CHECK(s.taken() == 7);
     /* two rows: the top 30 pixels are the gold, the rest the silver; exactly twice as wide is two rows */
-    purse_key(27);
+    client().purse.key(27);
     client().layout.panels[UI_PURSE] = {p.x, p.y, 2 * p.h, p.h};
     REQUIRE(p.h >= 31);
-    CHECK(purse_mouse(p.x + p.h + 5, p.y + 29, MS_LB_UP)); /* the right of a square-ish panel: still the gold */
-    purse_char('3');
-    purse_char(13);
+    CHECK(client().purse.mouse(p.x + p.h + 5, p.y + 29,
+                               MS_LB_UP)); /* the right of a square-ish panel: still the gold */
+    client().purse.character('3');
+    client().purse.character(13);
     CHECK(s.taken() == 300);
-    purse_key(27);
-    CHECK(purse_mouse(p.x + 5, p.y + 30, MS_LB_UP));
-    purse_char('3');
-    purse_char(13);
+    client().purse.key(27);
+    CHECK(client().purse.mouse(p.x + 5, p.y + 30, MS_LB_UP));
+    client().purse.character('3');
+    client().purse.character(13);
     CHECK(s.taken() == 3);
-    purse_key(27);
+    client().purse.key(27);
     client().layout.panels[UI_PURSE] = {p.x, p.y, 2 * p.h + 1, p.h}; /* a hair wider than twice: one row */
-    CHECK(purse_mouse(p.x + p.h + 5, p.y + 5, MS_LB_UP));
-    purse_char('3');
-    purse_char(13);
+    CHECK(client().purse.mouse(p.x + p.h + 5, p.y + 5, MS_LB_UP));
+    client().purse.character('3');
+    client().purse.character(13);
     CHECK(s.taken() == 3); /* the right half: silver */
-    purse_key(27);
+    client().purse.key(27);
     client().layout.panels[UI_PURSE] = {p.x, p.y, 0, 0};
-    CHECK(!purse_mouse(p.x + 5, p.y + 5, MS_LB_UP)); /* no purse (classic) */
+    CHECK(!client().purse.mouse(p.x + 5, p.y + 5, MS_LB_UP)); /* no purse (classic) */
 }
 
 TEST_CASE("purse: typed amounts never exceed the purse, and Take needs something and free hands")
 {
     PurseScene s(25050); /* 250 gold, 50 silver */
     struct ui_rect p = client().layout.panels[UI_PURSE];
-    purse_mouse(p.x + 5, p.y + 5, MS_LB_UP);
-    purse_char('9');
-    purse_char('9');
-    purse_char('9');
-    purse_char(13);
+    client().purse.mouse(p.x + 5, p.y + 5, MS_LB_UP);
+    client().purse.character('9');
+    client().purse.character('9');
+    client().purse.character('9');
+    client().purse.character(13);
     CHECK(s.taken() == 25000); /* 250 gold, not 248 or 999 */
-    CHECK(!purse_active());
+    CHECK(!client().purse.active());
     /* the silver: at most 99, and not more than what is left of the purse's silver */
-    purse_mouse(p.x + p.w - 5, p.y + 5, MS_LB_UP);
-    purse_char('9');
-    purse_char('9');
-    purse_char('9');
-    purse_char(13);
+    client().purse.mouse(p.x + p.w - 5, p.y + 5, MS_LB_UP);
+    client().purse.character('9');
+    client().purse.character('9');
+    client().purse.character('9');
+    client().purse.character(13);
     CHECK(s.taken() == 99);
-    purse_key(27);
+    client().purse.key(27);
     /* both: the sum is cut to the purse */
-    purse_mouse(p.x + 5, p.y + 5, MS_LB_UP);
+    client().purse.mouse(p.x + 5, p.y + 5, MS_LB_UP);
     for (int n = 0; n < 3; n++) {
-        purse_char('9');
+        client().purse.character('9');
     }
-    purse_key(9); /* Tab: the silver */
-    purse_char('9');
-    purse_char('9');
-    purse_char('9');
+    client().purse.key(9); /* Tab: the silver */
+    client().purse.character('9');
+    client().purse.character('9');
+    client().purse.character('9');
     s.net.sent.clear();
-    purse_char(13);
+    client().purse.character(13);
     CHECK(s.taken() == 25050);
     /* nothing typed: nothing is taken and the window stays */
-    purse_mouse(p.x + 5, p.y + 5, MS_LB_UP);
+    client().purse.mouse(p.x + 5, p.y + 5, MS_LB_UP);
     s.net.sent.clear();
-    purse_char(13);
+    client().purse.character(13);
     CHECK(s.taken() == -1);
-    CHECK(purse_active());
+    CHECK(client().purse.active());
     /* an empty purse */
     client().world.pl.gold = 0;
-    purse_char('5');
-    purse_char(13);
+    client().purse.character('5');
+    client().purse.character(13);
     CHECK(s.taken() == -1);
     client().world.pl.gold = 25050;
     /* money already on the cursor: refused, the window stays and says why */
-    purse_key(27);
-    purse_mouse(p.x + 5, p.y + 5, MS_LB_UP);
-    purse_char('5');
+    client().purse.key(27);
+    client().purse.mouse(p.x + 5, p.y + 5, MS_LB_UP);
+    client().purse.character('5');
     client().world.pl.citem = 1234;
-    purse_char(13);
+    client().purse.character(13);
     CHECK(s.taken() == -1);
-    CHECK(purse_active());
+    CHECK(client().purse.active());
     s.rr.texts.clear();
     purse_draw_dialog();
     CHECK(s.rr.said(std::to_string(client().layout.panels[UI_DIALOG].x + 10) + "," +
                     std::to_string(client().layout.panels[UI_DIALOG].y + 106) + ",0 Put down what you hold first."));
     client().world.pl.citem = 0;
-    purse_char(13);
+    client().purse.character(13);
     CHECK(s.taken() == 500);
     /* exactly everything is allowed */
-    purse_mouse(p.x + 5, p.y + 5, MS_LB_UP);
-    purse_char('2');
-    purse_char('5');
-    purse_char('0');
-    purse_key(9);
-    purse_char('5');
-    purse_char('0');
-    purse_char(13);
+    client().purse.mouse(p.x + 5, p.y + 5, MS_LB_UP);
+    client().purse.character('2');
+    client().purse.character('5');
+    client().purse.character('0');
+    client().purse.key(9);
+    client().purse.character('5');
+    client().purse.character('0');
+    client().purse.character(13);
     CHECK(s.taken() == 25050);
 }
 
@@ -358,34 +359,34 @@ TEST_CASE("purse: digits, Backspace, Tab and the longest number")
 {
     PurseScene s(2000000000);
     struct ui_rect p = client().layout.panels[UI_PURSE];
-    purse_mouse(p.x + 5, p.y + 5, MS_LB_UP);
+    client().purse.mouse(p.x + 5, p.y + 5, MS_LB_UP);
     for (char c = '0'; c <= '9'; c++) { /* '9' counts, and a 0 first adds nothing */
-        purse_char(c);
+        client().purse.character(c);
     }
-    purse_char(13);
+    client().purse.character(13);
     CHECK(s.taken() == 1234567800); /* 8 digits: the 9th is refused */
-    purse_mouse(p.x + 5, p.y + 5, MS_LB_UP);
-    purse_char('a'); /* not a digit */
-    purse_char('/');
-    purse_char(':');
-    purse_char('5');
-    purse_key(65); /* a key the window does not use */
-    purse_key(8);  /* Backspace: 5 -> 0 */
-    purse_key(8);
-    purse_char('4');
-    purse_char('2');
-    purse_char('3');
-    purse_key(8); /* 423 -> 42 */
-    purse_char(13);
+    client().purse.mouse(p.x + 5, p.y + 5, MS_LB_UP);
+    client().purse.character('a'); /* not a digit */
+    client().purse.character('/');
+    client().purse.character(':');
+    client().purse.character('5');
+    client().purse.key(65); /* a key the window does not use */
+    client().purse.key(8);  /* Backspace: 5 -> 0 */
+    client().purse.key(8);
+    client().purse.character('4');
+    client().purse.character('2');
+    client().purse.character('3');
+    client().purse.key(8); /* 423 -> 42 */
+    client().purse.character(13);
     CHECK(s.taken() == 4200);
     /* the 9th digit is refused once the number has 8 */
-    purse_mouse(p.x + 5, p.y + 5, MS_LB_UP);
-    purse_char('1');
+    client().purse.mouse(p.x + 5, p.y + 5, MS_LB_UP);
+    client().purse.character('1');
     for (int n = 0; n < 7; n++) {
-        purse_char('0');
+        client().purse.character('0');
     }
-    purse_char('1');
-    purse_char(13);
+    client().purse.character('1');
+    client().purse.character(13);
     CHECK(s.taken() == 10000000 * 100);
 }
 
@@ -393,24 +394,24 @@ TEST_CASE("purse: the window's buttons and fields")
 {
     PurseScene s(25050);
     struct ui_rect p = client().layout.panels[UI_PURSE], d = client().layout.panels[UI_DIALOG];
-    purse_mouse(p.x + 5, p.y + 5, MS_LB_UP);
-    REQUIRE(purse_active());
+    client().purse.mouse(p.x + 5, p.y + 5, MS_LB_UP);
+    REQUIRE(client().purse.active());
     /* a click on the silver field (200,50,40x14) focuses it; its edges count as in at the top left only */
-    purse_dialog_mouse(d.x + 200, d.y + 50, MS_LB_UP);
-    purse_char('4');
-    purse_dialog_mouse(d.x + 199, d.y + 50, MS_LB_UP); /* just left of it: nothing, the focus stays */
-    purse_char('2');
-    purse_dialog_mouse(d.x + 200 + 40, d.y + 50, MS_LB_UP); /* just right of it */
-    purse_char('1');
-    purse_dialog_mouse(d.x + 60, d.y + 50 + 14, MS_LB_UP); /* just below the gold field: the focus stays */
-    purse_char('1');
-    purse_dialog_mouse(d.x + 200, d.y + 50 + 14, MS_LB_UP); /* just below it */
-    purse_dialog_mouse(d.x + 200, d.y + 49, MS_LB_UP);      /* just above it */
-    purse_dialog_mouse(d.x + 60, d.y + 50, MS_LB_UP);       /* the gold field's own corner */
-    purse_char('5');
-    purse_dialog_mouse(d.x + 60 + 71, d.y + 50 + 13, MS_LB_UP); /* its last pixel */
-    purse_char('6');
-    purse_dialog_mouse(d.x + 50, d.y + 80, MS_MOVE); /* hover over Take: nothing is sent */
+    client().purse.dialog_mouse(d.x + 200, d.y + 50, MS_LB_UP);
+    client().purse.character('4');
+    client().purse.dialog_mouse(d.x + 199, d.y + 50, MS_LB_UP); /* just left of it: nothing, the focus stays */
+    client().purse.character('2');
+    client().purse.dialog_mouse(d.x + 200 + 40, d.y + 50, MS_LB_UP); /* just right of it */
+    client().purse.character('1');
+    client().purse.dialog_mouse(d.x + 60, d.y + 50 + 14, MS_LB_UP); /* just below the gold field: the focus stays */
+    client().purse.character('1');
+    client().purse.dialog_mouse(d.x + 200, d.y + 50 + 14, MS_LB_UP); /* just below it */
+    client().purse.dialog_mouse(d.x + 200, d.y + 49, MS_LB_UP);      /* just above it */
+    client().purse.dialog_mouse(d.x + 60, d.y + 50, MS_LB_UP);       /* the gold field's own corner */
+    client().purse.character('5');
+    client().purse.dialog_mouse(d.x + 60 + 71, d.y + 50 + 13, MS_LB_UP); /* its last pixel */
+    client().purse.character('6');
+    client().purse.dialog_mouse(d.x + 50, d.y + 80, MS_MOVE); /* hover over Take: nothing is sent */
     CHECK(s.taken() == -1);
     s.rr.fills.clear();
     purse_draw_dialog();
@@ -420,16 +421,16 @@ TEST_CASE("purse: the window's buttons and fields")
     CHECK(s.rr.said(std::to_string(d.x + 10) + "," + std::to_string(d.y + 26) + ",1 You have 250G 50S"));
     CHECK(s.rr.said(std::to_string(d.x + 10) + "," + std::to_string(d.y + 106) +
                     ",3 Tab: next  Enter: take  Esc: cancel"));
-    purse_dialog_mouse(d.x + 150, d.y + 80, MS_LB_UP); /* Cancel */
-    CHECK(!purse_active());
+    client().purse.dialog_mouse(d.x + 150, d.y + 80, MS_LB_UP); /* Cancel */
+    CHECK(!client().purse.active());
     s.rr.texts.clear();
     purse_draw_dialog();
     CHECK(s.rr.texts.empty());
-    purse_mouse(p.x + 5, p.y + 5, MS_LB_UP);
-    purse_char('8');
-    purse_dialog_mouse(d.x + 50, d.y + 80, MS_LB_UP); /* Take */
+    client().purse.mouse(p.x + 5, p.y + 5, MS_LB_UP);
+    client().purse.character('8');
+    client().purse.dialog_mouse(d.x + 50, d.y + 80, MS_LB_UP); /* Take */
     CHECK(s.taken() == 800);
-    CHECK(!purse_active());
+    CHECK(!client().purse.active());
 }
 
 /* ---- the spells' timer ---- */

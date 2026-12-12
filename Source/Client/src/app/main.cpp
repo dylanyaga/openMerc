@@ -121,8 +121,8 @@ void game_key_down(int vk)
         setup_key_down(vk);
         return;
     }
-    if (purse_active()) {
-        purse_key(vk);
+    if (client().purse.active()) {
+        client().purse.key(vk);
         return;
     }
 
@@ -344,8 +344,8 @@ void game_char(int c)
         setup_char(c);
         return;
     }
-    if (purse_active()) {
-        purse_char(c);
+    if (client().purse.active()) {
+        client().purse.character(c);
         return;
     }
     if (client().layout.modern && !client().chat.chat_open) { /* the modern layout: Enter opens the chat line first */

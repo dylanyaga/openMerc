@@ -19,6 +19,7 @@
 #include "game/logout.h"
 #include "game/screen_state.h"
 #include "game/frame_stats.h"
+#include "game/purse.h"
 
 class Client {
   public:
@@ -33,6 +34,7 @@ class Client {
     ScreenState screen; /* the game screen between frames */
     FrameStats frames;  /* the frame loop's counts */
     Layout layout;      /* display: where the panels are */
+    Purse purse;        /* the purse's window: amounts typed, what is focused */
 
     /* the one Client (client()) replaced by a new one, as at the start of
        the process (the unit tests start a case from it) */

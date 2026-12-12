@@ -1,7 +1,6 @@
 # tests/ratchet.sh --update: per file, the variables left to move into objects and the drawing calls outside the renderer (only goes down)
 src/app/setup_screen.cpp static 13
 src/game/panels.cpp static 2
-src/game/purse.cpp static 5
 src/platform/platform_sdl.cpp static 1
 src/app/main.cpp draws 10
 src/app/setup_screen.cpp draws 24
@@ -9,5 +8,5 @@ src/game/engine.cpp draws 134
 src/game/input.cpp draws 1
 src/game/layout.cpp draws 25
 src/game/panels.cpp draws 6
-src/game/purse.cpp draws 16
+src/game/purse_view.cpp draws 16
 src/net/connection.cpp draws 1

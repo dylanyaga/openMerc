@@ -4,16 +4,57 @@
  * window to take an amount of gold and silver onto the mouse cursor, never
  * more than the character has (the server checks too: CL_CMD_INV 2).
  * The classic interface keeps the original coin buttons.
+ *
+ * Purse is the state and what clicks and keys mean (client().purse); the
+ * drawing is purse_view.cpp (purse_panel, the two draw functions).
  */
 #ifndef OPENMERC_PURSE_H
 #define OPENMERC_PURSE_H
 
-void purse_draw(void);                            /* the table (modern) */
-int purse_mouse(int x, int y, int state);         /* 1 = the click was the purse's */
-void purse_draw_dialog(void);                     /* the window, if open */
-int purse_active(void);                           /* the window is open: it takes all input */
-void purse_dialog_mouse(int x, int y, int state); /* while open */
-void purse_char(int c);                           /* typed characters while open (Enter takes) */
-void purse_key(int vk);                           /* keys while open: Esc, Tab, Backspace */
+#include "game/panel.h"
+
+/* the window's parts, relative to UI_DIALOG */
+struct PursePart {
+    int x, y, w, h;
+};
+
+class Purse {
+  public:
+    enum Part {
+        F_GOLD,
+        F_SILVER,
+        B_TAKE,
+        B_CANCEL,
+        PARTS
+    };
+    static constexpr PursePart parts[PARTS] = {
+            {60, 50, 72, 14},  /* F_GOLD */
+            {200, 50, 40, 14}, /* F_SILVER */
+            {50, 80, 80, 18},  /* B_TAKE */
+            {150, 80, 80, 18}, /* B_CANCEL */
+    };
+
+    bool open = false; /* the window */
+    int focus = F_GOLD;
+    int gold = 0, silver = 0; /* the amounts typed */
+    int hover = -1;           /* the button under the mouse */
+
+    bool active() const /* the window is open: it takes all input */
+    {
+        return open;
+    }
+    int mouse(int x, int y, int state);         /* the table: 1 = the click was the purse's */
+    void dialog_mouse(int x, int y, int state); /* while open */
+    void character(int c);                      /* typed characters while open (Enter takes) */
+    void key(int vk);                           /* keys while open: Esc, Tab, Backspace */
+
+  private:
+    bool in_part(int p, int x, int y) const;
+    void clamp();
+    void take();
+};
+
+extern const Panel purse_panel; /* the table (modern) */
+void purse_draw_dialog(void);   /* the window, if open */
 
 #endif

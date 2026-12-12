@@ -1297,7 +1297,7 @@ void eng_display(int init) // optimize me!!!!!
 
     eng_display_win(plr_sprite, init);
     if (init) {
-        purse_draw();
+        purse_panel.draw();
         log_scroll_draw();
         spells_draw();
         autowalk_draw();

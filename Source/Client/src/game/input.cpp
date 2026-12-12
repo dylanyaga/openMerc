@@ -1769,11 +1769,11 @@ void mouse(int x, int y, int state)
 
     client().input.mouse_x = x;
     client().input.mouse_y = y;
-    if (purse_active()) { /* the purse's window takes the mouse until closed */
-        purse_dialog_mouse(x, y, state);
+    if (client().purse.active()) { /* the purse's window takes the mouse until closed */
+        client().purse.dialog_mouse(x, y, state);
         return;
     }
-    if (purse_mouse(x, y, state)) {
+    if (purse_panel.mouse(x, y, state)) {
         ;
     } else if (autowalk_mouse(x, y, state)) {
         ;

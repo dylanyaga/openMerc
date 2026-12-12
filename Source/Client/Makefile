@@ -105,7 +105,7 @@ CFLAGS   = -O2 -g $(LEGACY) -Wall -Wformat=2 -Wwrite-strings -Wno-unknown-pragma
 
 # the sources are in src/<folder>/ (README: Source layout); includes are
 # written from src/ ("gfx/render.h"). In link order.
-SRCS     = src/app/main.cpp src/app/options.cpp src/gfx/render.cpp src/game/engine.cpp src/game/input.cpp src/game/layout.cpp src/game/purse.cpp \
+SRCS     = src/app/main.cpp src/app/options.cpp src/gfx/render.cpp src/game/engine.cpp src/game/input.cpp src/game/layout.cpp src/game/purse.cpp src/game/purse_view.cpp \
            src/game/panels.cpp src/net/connection.cpp src/net/server_packets.cpp src/net/commands.cpp src/gfx/sprite_files.cpp src/gfx/sprite_cache.cpp src/app/setup_screen.cpp src/app/cmdline.cpp src/app/roots.cpp src/app/settings.cpp $(PLAT_SRCS)
 
 .DEFAULT_GOAL := all
@@ -483,6 +483,10 @@ $(TEST_DIR)/input.o: src/game/input.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
 	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/input.cpp
 
+$(TEST_DIR)/purse_view.o: src/game/purse_view.cpp $(HEADERS)
+	@mkdir -p $(TEST_DIR)
+	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/game/purse_view.cpp
+
 $(TEST_DIR)/commands.o: src/net/commands.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
 	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/net/commands.cpp
@@ -495,8 +499,8 @@ $(TEST_DIR)/server_packets.o: src/net/server_packets.cpp $(HEADERS)
 	@mkdir -p $(TEST_DIR)
 	g++ -O2 -g $(LEGACY) -Wall -Wno-unknown-pragmas -Isrc -I.. -Ithird_party/zlib $(EXTRA_CFLAGS) -o $@ -c src/net/server_packets.cpp
 
-$(TEST_DIR)/run-tests: tests/test_client.cpp tests/test_protocol.cpp tests/test_interface.cpp tests/test_input.cpp tests/interface_doubles.h tests/null_platform.h tests/null_renderer.h $(TEST_DIR)/options.o $(TEST_DIR)/cmdline.o $(TEST_DIR)/roots.o $(TEST_DIR)/settings.o $(TEST_DIR)/connection.o $(TEST_DIR)/server_packets.o $(TEST_DIR)/layout.o $(TEST_DIR)/panels.o $(TEST_DIR)/purse.o $(TEST_DIR)/commands.o $(TEST_DIR)/input.o $(HEADERS)
+$(TEST_DIR)/run-tests: tests/test_client.cpp tests/test_protocol.cpp tests/test_interface.cpp tests/test_input.cpp tests/interface_doubles.h tests/null_platform.h tests/null_renderer.h $(TEST_DIR)/options.o $(TEST_DIR)/cmdline.o $(TEST_DIR)/roots.o $(TEST_DIR)/settings.o $(TEST_DIR)/connection.o $(TEST_DIR)/server_packets.o $(TEST_DIR)/layout.o $(TEST_DIR)/panels.o $(TEST_DIR)/purse.o $(TEST_DIR)/purse_view.o $(TEST_DIR)/commands.o $(TEST_DIR)/input.o $(HEADERS)
 	@mkdir -p $(TEST_DIR)
 	g++ -std=gnu++20 -O1 -g -Wall -Isrc -I.. -Ithird_party/zlib -I../third_party/doctest $(EXTRA_CFLAGS) -o $@ tests/test_client.cpp tests/test_protocol.cpp tests/test_interface.cpp tests/test_input.cpp \
-		$(TEST_DIR)/layout.o $(TEST_DIR)/panels.o $(TEST_DIR)/purse.o $(TEST_DIR)/commands.o $(TEST_DIR)/input.o $(TEST_DIR)/options.o $(TEST_DIR)/cmdline.o $(TEST_DIR)/roots.o $(TEST_DIR)/settings.o $(TEST_DIR)/connection.o $(TEST_DIR)/server_packets.o -lz
+		$(TEST_DIR)/layout.o $(TEST_DIR)/panels.o $(TEST_DIR)/purse.o $(TEST_DIR)/purse_view.o $(TEST_DIR)/commands.o $(TEST_DIR)/input.o $(TEST_DIR)/options.o $(TEST_DIR)/cmdline.o $(TEST_DIR)/roots.o $(TEST_DIR)/settings.o $(TEST_DIR)/connection.o $(TEST_DIR)/server_packets.o -lz
 

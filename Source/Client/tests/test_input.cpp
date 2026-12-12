@@ -124,7 +124,7 @@ uint64_t sweep(int w, int h, int held, int step)
     WithSocket net;
     WithSound sound;
     Hash d;
-    purse_key(27); /* an earlier case may have left the purse's window open */
+    client().purse.key(27); /* an earlier case may have left the purse's window open */
     autowalk_mouse(-1, -1, MS_MOVE);
     client().settings = Settings{};
     client().world = WorldCopy{};

@@ -522,3 +522,15 @@ TEST_CASE("panels: the compass starts the walk and lights the arrow under the mo
     autowalk_draw();
     CHECK(s.rr.fills.empty());
 }
+
+TEST_CASE("layout: a shop opens in the middle of the world")
+{
+    for (auto size : {std::pair<int, int>{1920, 1080}, {1366, 768}, {1024, 768}}) {
+        client().layout = Layout{};
+        layout_modern(size.first, size.second);
+        const Layout &l = client().layout;
+        const struct ui_rect &s = l.panels[UI_SHOP];
+        CHECK(s.x == l.world.x + (l.world.w - s.w) / 2);
+        CHECK(s.y == l.world.y + (l.world.h - s.h) / 2);
+    }
+}

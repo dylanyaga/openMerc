@@ -26,7 +26,8 @@ file test.moa 533 bytes 9a8e69302252a21d
 162 cursor 1
 200 cursor 4
 230 cursor 2
-251 cursor 1
+251 cursor 6
+260 cursor 1
 274 cursor 6
 276 cursor 1
 280 sound sfx/click.wav -1000 0

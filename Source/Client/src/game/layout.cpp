@@ -138,8 +138,9 @@ void layout_modern(int w, int h)
     l.panels[UI_DIALOG] =
             (struct ui_rect){l.world.x + (l.world.w - 280) / 2, l.world.y + (l.world.h - 124) / 2, 280, 124};
 
-    /* a shop opens over the world, at its lower left */
-    l.panels[UI_SHOP] = (struct ui_rect){l.world.x + 16, max(0, l.world.y + l.world.h - 326), 296, 310};
+    /* a shop opens over the world, in its middle (the original's place) */
+    l.panels[UI_SHOP] =
+            (struct ui_rect){l.world.x + (l.world.w - 296) / 2, l.world.y + (l.world.h - 310) / 2, 296, 310};
 }
 
 /* the skill list shows the learned skills (skill_order is sorted with them

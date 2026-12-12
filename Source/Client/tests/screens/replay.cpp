@@ -128,7 +128,7 @@ static void watch_open(int k, FILE *out, const char *path, const char *ref_env)
 {
     const char *ref = getenv(ref_env);
 
-    if (!getenv("REPLAY_STOP") || !out) {
+    if (!getenv("REPLAY_STOP") || !*getenv("REPLAY_STOP") || !out) {
         return;
     }
     if (!ref || !(watches[k].ref = fopen(ref, "rb")) || !(watches[k].back = fopen(path, "rb"))) {

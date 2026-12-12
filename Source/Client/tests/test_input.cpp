@@ -183,7 +183,7 @@ TEST_CASE("input: the mouse at every pixel, classic layout")
 TEST_CASE("input: the mouse at every pixel, modern layout")
 {
     modern();
-    CHECK(sweep(1920, 1080, 0, 1) == 15880088719331709753ull);
+    CHECK(sweep(1920, 1080, 0, 1) == 8222294192710693056ull);
     modern();
-    CHECK(sweep(1920, 1080, 77, 1) == 839395183165325977ull);
+    CHECK(sweep(1920, 1080, 77, 1) == 9416210307586355488ull);
 }

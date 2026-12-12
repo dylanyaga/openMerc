@@ -652,3 +652,66 @@ TEST_CASE("shop: a click on the grid's cells past the 62 slots does nothing")
     CHECK(s.net.sent.empty());
     client().world.show_shop = 0;
 }
+
+/* ---- the chat's lines ---- */
+
+namespace {
+/* the log holds `texts` (the newest first) and the chat is `cols` characters wide */
+void set_log(const std::vector<std::string> &texts, int cols, int lines = 4)
+{
+    memset(client().chat.logtext, 0, sizeof(client().chat.logtext));
+    for (size_t i = 0; i < texts.size(); i++) {
+        snprintf(client().chat.logtext[i], UI_LOG_WIDTH, "%s", texts[i].c_str());
+    }
+    client().layout.log_cols = cols;
+    client().layout.log_lines = lines;
+    client().chat.logstart = 0;
+}
+/* the wrapped lines as text, the newest first */
+std::vector<std::string> wrapped()
+{
+    std::vector<std::string> out;
+    for (const LogLine &l : log_wrap()) {
+        out.push_back(std::string(client().chat.logtext[l.entry] + l.off, (size_t)l.len));
+    }
+    return out;
+}
+} // namespace
+
+TEST_CASE("chat: lines are cut to the chat's width, and cut again when the width changes")
+{
+    using V = std::vector<std::string>;
+    /* an entry's pieces read top to bottom; the list runs newest first */
+    set_log({"one two three four five", "short"}, 12); /* 11 characters a line */
+    CHECK(wrapped() == V{"five", "three four", "one two", "short"});
+    set_log({"one two three four five", "short"}, 30); /* a wider chat: the same entries, fewer lines */
+    CHECK(wrapped() == V{"one two three four five", "short"});
+    set_log({"abcdefghijklmnopqrstuvwxyz"}, 12); /* no space to cut at: the word is cut */
+    CHECK(wrapped() == V{"wxyz", "lmnopqrstuv", "abcdefghijk"});
+    set_log({"abcdefghijk", "abcdefghijkl"}, 12); /* 11 fit, 12 do not */
+    CHECK(wrapped() == V{"abcdefghijk", "l", "abcdefghijk"});
+    set_log({}, 12);
+    CHECK(wrapped().empty());
+}
+
+TEST_CASE("chat: the log scrolls back only to its oldest line")
+{
+    set_log({"a b c d e f g h i j", "x"}, 8, 2); /* seven characters a line: "i j", "e f g h", "a b c d", then "x" */
+    CHECK(log_wrap().size() == 4);
+    CHECK(log_scroll_max() == 2);
+    set_log({"x"}, 6, 2);
+    CHECK(log_scroll_max() == 0);
+}
+
+TEST_CASE("purse: holding something, a click on a pile opens nothing")
+{
+    PurseScene s(25050);
+    struct ui_rect p = client().layout.panels[UI_PURSE];
+    client().world.pl.citem = 1234;
+    CHECK(client().purse.mouse(p.x + 5, p.y + 5, MS_LB_UP) == 1); /* the click is still the purse's */
+    CHECK(!client().purse.active());
+    client().world.pl.citem = 0;
+    CHECK(client().purse.mouse(p.x + 5, p.y + 5, MS_LB_UP) == 1);
+    CHECK(client().purse.active());
+    client().purse.key(27);
+}

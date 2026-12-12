@@ -20,6 +20,9 @@ int Purse::mouse(int x, int y, int state)
     if (!client().layout.panels[UI_PURSE].w || !ui_inside(UI_PURSE, x, y)) {
         return 0;
     }
+    if (client().world.pl.citem) { /* the cursor already holds something (the money just taken): no window */
+        return 1;
+    }
     client().input.cursor_type = CT_TAKE;
     if (state == MS_LB_UP) {
         open = true;

@@ -7,6 +7,7 @@
 #include "gfx/render.h"
 #include "game/layout.h"
 #include "game/panel_draw.h"
+#include "game/log_scroll.h"
 #include "app/client_root.h"
 
 #define LL client().layout.log_lines /* lines shown */
@@ -22,10 +23,16 @@ static void draw_log(void)
         client().chat.logstart = 0;
     }
 
+    const std::vector<LogLine> lines = log_wrap();
+    client().chat.logstart = min(client().chat.logstart, max(0, (int)lines.size() - LL)); /* a wider chat holds fewer */
     for (y = 0; y < LL; y++) {
-        app().renderer->puttext(PX(UI_LOG, 3), PY(UI_LOG, 4 + y * 10),
-                                client().chat.logfont[LL - y - 1 + client().chat.logstart],
-                                client().chat.logtext[LL - y - 1 + client().chat.logstart]);
+        size_t i = (size_t)(LL - y - 1 + client().chat.logstart);
+        if (i >= lines.size()) {
+            continue;
+        }
+        char piece[UI_LOG_WIDTH];
+        snprintf(piece, sizeof piece, "%.*s", lines[i].len, client().chat.logtext[lines[i].entry] + lines[i].off);
+        app().renderer->puttext(PX(UI_LOG, 3), PY(UI_LOG, 4 + y * 10), client().chat.logfont[lines[i].entry], piece);
     }
 
     client().chat.input[client().chat.in_len] = 0;

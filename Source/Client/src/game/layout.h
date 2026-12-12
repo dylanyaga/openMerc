@@ -47,7 +47,7 @@ extern const struct ui_rect ui_walk_square[4]; /* North, East, West, South in UI
 
 #define UI_SKILLS    50  /* skill list entries (skill_order) */
 #define UI_INV_SLOTS 40  /* backpack slots (pl.item) */
-#define UI_LOG_WIDTH 256 /* longest stored chat line, with the 0 */
+#define UI_LOG_WIDTH 512 /* longest stored chat entry, with the 0 */
 
 /* the layout in use: client().layout (app/client_root.h); layout_classic()
    and layout_modern() set it */

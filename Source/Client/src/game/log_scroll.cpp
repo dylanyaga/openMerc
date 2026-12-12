@@ -7,13 +7,44 @@
 #include "game/log_scroll.h"
 #include "app/client_root.h"
 
+std::vector<LogLine> log_wrap(void)
+{
+    std::vector<LogLine> lines;
+    int fit = max(8, client().layout.log_cols) - 1; /* characters per line */
+
+    for (int e = 0; e < XLL && client().chat.logtext[e][0]; e++) {
+        const char *s = client().chat.logtext[e];
+        std::vector<LogLine> pieces; /* in reading order */
+        int off = 0, left = (int)strlen(s);
+
+        while (true) {
+            int n = fit;
+
+            if (left <= fit) {
+                pieces.push_back({e, off, left});
+                break;
+            }
+            while (n > 0 && s[off + n] != ' ') { /* cut at the last space that fits */
+                n--;
+            }
+            if (n == 0) { /* no space: cut the word */
+                pieces.push_back({e, off, fit});
+                off += fit;
+                left -= fit;
+            } else {
+                pieces.push_back({e, off, n});
+                off += n + 1;
+                left -= n + 1;
+            }
+        }
+        lines.insert(lines.end(), pieces.rbegin(), pieces.rend());
+    }
+    return lines;
+}
+
 int log_scroll_max(void)
 {
-    int n;
-
-    for (n = 0; n < XLL && client().chat.logtext[n][0]; n++) {
-    }
-    return max(0, n - client().layout.log_lines);
+    return max(0, (int)log_wrap().size() - client().layout.log_lines);
 }
 
 int log_scroll_mouse(int x, int y, int state)

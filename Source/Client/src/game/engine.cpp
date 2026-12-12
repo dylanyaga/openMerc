@@ -251,7 +251,6 @@ void eng_init_player(void)
 
 extern int inv_object; // object carried with the mouse cursor
 
-#define XS client().layout.log_cols  /* wrap chat lines here (layout.h) */
 #define LL client().layout.log_lines /* lines shown */
 
 void eng_display_win(int init)
@@ -838,9 +837,12 @@ void eng_display(int init) // optimize me!!!!!
 
 // DISPLAY: TEXT OUTPUT
 
+/* one chat entry: the text as the server sent it (up to UI_LOG_WIDTH - 1
+   characters); the lines are cut to the chat's width when drawn (log_wrap), so
+   a resized window re-wraps the old text */
 void tlog(char *text, char font)
 {
-    int n, panic = 0;
+    int n;
     if (!client().chat.log_ready) {
         // was a flattened loop over logtext[0][n] for n < XLL*width (out of bounds
         // of row 0 by the letter of C, so gcc may shorten it); same effect:
@@ -855,28 +857,12 @@ void tlog(char *text, char font)
         return;
     }
 
-    while (panic++ < XLL) {
-        do_msg();
-        memmove(client().chat.logtext[1], client().chat.logtext[0], XLL * UI_LOG_WIDTH - UI_LOG_WIDTH);
-        memmove(&client().chat.logfont[1], &client().chat.logfont[0], XLL - 1);
-        memcpy(client().chat.logtext[0], text, min((size_t)UI_LOG_WIDTH - 1, strlen(text) + 1));
-        client().chat.logfont[0] = font;
-        client().chat.logtext[0][UI_LOG_WIDTH - 1] = 0;
-        if (strlen(text) < (size_t)(XS - 1)) {
-            return;
-        }
-        for (n = XS - 1; n > 0; n--) {
-            if (client().chat.logtext[0][n] == ' ') {
-                break;
-            }
-        }
-        if (n != 0) {
-            client().chat.logtext[0][n] = 0;
-            text += n + 1;
-        } else {
-            text += XS - 1;
-        }
-    }
+    do_msg();
+    memmove(client().chat.logtext[1], client().chat.logtext[0], XLL * UI_LOG_WIDTH - UI_LOG_WIDTH);
+    memmove(&client().chat.logfont[1], &client().chat.logfont[0], XLL - 1);
+    memcpy(client().chat.logtext[0], text, min((size_t)UI_LOG_WIDTH - 1, strlen(text) + 1));
+    client().chat.logfont[0] = font;
+    client().chat.logtext[0][UI_LOG_WIDTH - 1] = 0;
 }
 
 void xlog(char font, const char *format, ...)

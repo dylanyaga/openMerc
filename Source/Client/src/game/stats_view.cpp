@@ -24,9 +24,22 @@ static void draw_stats(void)
     }
     app().renderer->xputtext(PX(UI_STATS, 117), PY(UI_STATS, ui_row_top(8 + client().layout.skill_rows) + 2), 1,
                              "Update");
-    app().renderer->xputtext(PX(UI_STATS, 162 + client().layout.stat_wide),
-                             PY(UI_STATS, ui_row_top(8 + client().layout.skill_rows) + 2), 1, "%7d",
-                             client().world.pl.points - client().screen.stat_points_used);
+    /* right-aligned in the 7-digit column; 8 digits grow to the left (clear of
+       "Update"), more are shortened ("444.4M") */
+    {
+        char pts[16];
+        int v = client().world.pl.points - client().screen.stat_points_used;
+        int w;
+
+        if (v >= 100000000) {
+            snprintf(pts, sizeof pts, "%d.%dM", v / 1000000, v / 100000 % 10);
+        } else {
+            snprintf(pts, sizeof pts, "%d", v);
+        }
+        w = (int)strlen(pts);
+        app().renderer->xputtext(PX(UI_STATS, 162 + client().layout.stat_wide + 6 * (7 - w)),
+                                 PY(UI_STATS, ui_row_top(8 + client().layout.skill_rows) + 2), 1, "%s", pts);
+    }
 
     for (n = 0; n < MAXATTRIB; n++) {
         app().renderer->xputtext(PX(UI_STATS, 5), PY(UI_STATS, 4 + n * 14), 1, "%-16.16s  %3d", at_name[n],

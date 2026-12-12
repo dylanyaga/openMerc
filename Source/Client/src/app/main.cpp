@@ -19,6 +19,7 @@
 #include "core/client.h"
 #include "game/layout.h"
 #include "game/purse.h"
+#include "game/log_scroll.h"
 #include "game/panel.h"
 #include "app/cmdline.h"
 #include "app/client_root.h"
@@ -115,13 +116,22 @@ static void say_line(char *text)
 
 /* ---- input handlers, called by the platform layer (platform.h) ---- */
 
+/* the chat line's editing keys (Backspace, arrows, history, Tab...) work when
+   the line takes typing: always in the classic layout, after Enter in modern */
+static bool chat_line_open(void)
+{
+    return !client().layout.modern || client().chat.chat_open;
+}
+
 void GameScreen::key_down(int vk)
 {
     int keys;
 
     if (const Panel *modal = modal_panel()) {
         modal->key(vk);
-        return;
+        if (vk != 27) {
+            return;
+        }
     }
 
     keys = 0;
@@ -133,11 +143,18 @@ void GameScreen::key_down(int vk)
     }
 
     switch (vk) {
-    case 27:
+    case 27: /* ESC: the panic key: whatever keeps the player from the character stops */
         client().commands.reset();
         client().world.show_shop = 0;
         client().screen.noshop = QSIZE * 12;
         client().input.xmove = 0;
+        client().chat.chat_open = 0; /* the chat line closes and forgets what was typed */
+        client().chat.in_len = client().chat.cur_pos = client().chat.view_pos = 0;
+        client().chat.input[0] = 0;
+        client().chat.hist_nr = 0;
+        client().chat.tabmode = client().chat.tabstart = 0;
+        client().chat.logstart = 0; /* the chat shows its newest lines again */
+        client().chat.logtimer = 0;
         break; //ESC
     case 'p':
         if (keys) {
@@ -232,12 +249,18 @@ void GameScreen::key_down(int vk)
         }
         break; //F12
 
-    // text editor
+    // text editor: in the modern layout the chat line takes these only once Enter has opened it
     case 9:
+        if (!chat_line_open()) {
+            break;
+        }
         complete_word();
         break;
 
     case 8:
+        if (!chat_line_open()) {
+            break;
+        }
         if (client().chat.cur_pos && client().chat.in_len) //BACKSPACE
         {
             if (client().chat.tabmode) {
@@ -255,6 +278,9 @@ void GameScreen::key_down(int vk)
         }
         break;
     case 46:
+        if (!chat_line_open()) {
+            break;
+        }
         if (client().chat.in_len) // DEL
         {
             if (client().chat.tabmode) {
@@ -269,8 +295,8 @@ void GameScreen::key_down(int vk)
         }
         break;
     case 33:
-        if (client().chat.logstart < 22 * 10 - 2 * client().layout.log_lines) { /* the log keeps 22 * 10 lines */
-            client().chat.logstart += client().layout.log_lines / 2;
+        if (client().chat.logstart < log_scroll_max()) { /* up to the oldest line kept */
+            client().chat.logstart = min(log_scroll_max(), client().chat.logstart + client().layout.log_lines / 2);
             client().chat.logtimer = TICKS * 30;
         }
         break;
@@ -281,16 +307,25 @@ void GameScreen::key_down(int vk)
         }
         break;
     case 36:
+        if (!chat_line_open()) {
+            break;
+        }
         client().chat.cur_pos = 0;
         client().chat.tabmode = 0;
         client().chat.tabstart = 0;
         break; // HOME
     case 35:
+        if (!chat_line_open()) {
+            break;
+        }
         client().chat.cur_pos = client().chat.in_len;
         client().chat.tabmode = 0;
         client().chat.tabstart = 0;
         break; // END
     case 37:
+        if (!chat_line_open()) {
+            break;
+        }
         if (client().chat.cur_pos) {
             client().chat.cur_pos--;
         }
@@ -298,6 +333,9 @@ void GameScreen::key_down(int vk)
         client().chat.tabstart = 0;
         break;
     case 39:
+        if (!chat_line_open()) {
+            break;
+        }
         if (client().chat.cur_pos < 115) {
             client().chat.cur_pos++;
         }
@@ -305,6 +343,9 @@ void GameScreen::key_down(int vk)
         client().chat.tabstart = 0;
         break;
     case 38:
+        if (!chat_line_open()) {
+            break;
+        }
         if (client().chat.hist_nr < 19) {
             memcpy(client().settings.history[client().chat.hist_nr], client().chat.input, 128);
             client().settings.hist_len[client().chat.hist_nr] = client().chat.in_len;
@@ -318,6 +359,9 @@ void GameScreen::key_down(int vk)
         }
         break;
     case 40:
+        if (!chat_line_open()) {
+            break;
+        }
         if (client().chat.hist_nr > 0) {
             memcpy(client().settings.history[client().chat.hist_nr], client().chat.input, 128);
             client().settings.hist_len[client().chat.hist_nr] = client().chat.in_len;
@@ -410,8 +454,7 @@ void GameScreen::wheel(int dir)
     if (!ui_inside(UI_LOG, client().input.mx, client().input.my)) {
         return;
     }
-    client().chat.logstart = max(0, min(22 * 10 - client().layout.log_lines,
-                                        client().chat.logstart + dir * 3)); /* the log keeps 22 * 10 lines */
+    client().chat.logstart = max(0, min(log_scroll_max(), client().chat.logstart + dir * 3));
     client().chat.logtimer = TICKS * 30;
 }
 

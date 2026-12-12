@@ -12,16 +12,16 @@
  **************************************************************************/
 
 /*
- * The packets the server sends once the game runs: sv_cmd applies one (a
- * table of packet kinds by code) and returns its length, -1 when the packet
- * is broken. The login's messages are Connection::login_message's.
+ * The messages the server sends once the game runs: sv_cmd applies the next
+ * one in a tick and returns its length, -1 when it is broken. The login's
+ * messages are Connection::login_message's.
  */
 #ifndef OPENMERC_CLIENT_SERVER_PACKETS_H
 #define OPENMERC_CLIENT_SERVER_PACKETS_H
 
 int sv_cmd(unsigned char *buf);
 
-/* why the server sent SV_EXIT, by reason number */
+/* why the server refused the client, by reason number */
 extern const char *const logout_reason[15];
 
 #endif

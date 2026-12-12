@@ -311,11 +311,6 @@ void Connection::send_bytes(const unsigned char *buf, int total)
     }
 }
 
-void Connection::send(unsigned char *buf)
-{
-    send_bytes(buf, 16);
-}
-
 void Connection::post(const merc_Envelope &message)
 {
     unsigned char buf[ENVELOPE_HEADER + ENVELOPE_MAX];
@@ -414,7 +409,6 @@ int Connection::apply_tick(void)
         }
     }
 
-    client().net.lastn = -1; // reset sv_setmap
     client().world.ctick++;
     if (client().world.ctick > 19) {
         client().world.ctick = 0;

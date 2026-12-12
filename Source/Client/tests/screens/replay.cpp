@@ -75,6 +75,8 @@
 #include <unistd.h>
 #include "core/common.h"
 #include "core/client.h"
+#include "Common/envelope.h"
+#include "Common/packet.h"
 #include "gfx/software_renderer.h"
 #include "platform/platform_sdl.h"
 #include "platform/socket.h"
@@ -89,6 +91,166 @@ void game_char(int c);
 void game_key_down(int vk);
 void game_mouse_wheel(int dir);
 int sv_cmd(unsigned char *buf);
+
+/* ---- the injected packets ----
+   input.txt's "packet" lines are written in the server's old 16-byte form;
+   they are turned into the messages the server sends now (one Envelope each;
+   the pieces of a look wait for the name, which ends it), then handled by
+   sv_cmd() as if they had come in a tick */
+
+static void send_message(const merc_Envelope &e)
+{
+    unsigned char buf[ENVELOPE_HEADER + ENVELOPE_MAX];
+    int n = envelope_encode(e, SV_PROTO, buf, sizeof(buf));
+
+    if (n <= 0) {
+        fprintf(stderr, "replay: a message does not encode\n");
+        exit(1);
+    }
+    sv_cmd(buf);
+}
+
+static void slot_message(merc_Slots_Kind kind, const unsigned char *b)
+{
+    merc_Envelope e = merc_Envelope_init_zero;
+
+    e.which_body = merc_Envelope_slots_tag;
+    e.body.slots.kind = kind;
+    e.body.slots.slot_count = 1;
+    e.body.slots.slot[0].index = get_u32(b + 1);
+    e.body.slots.slot[0].sprite = get_s16(b + 5);
+    e.body.slots.slot[0].extra = get_s16(b + 7);
+    send_message(e);
+}
+
+static void status_message(const unsigned char *b)
+{
+    merc_Envelope e = merc_Envelope_init_zero;
+
+    e.which_body = merc_Envelope_status_tag;
+    switch (b[0]) {
+    case 21: // points
+        e.body.status.has_points = true;
+        e.body.status.points.points = get_u32(b + 1);
+        e.body.status.points.total = get_u32(b + 5);
+        e.body.status.points.kindred = get_u32(b + 9);
+        break;
+    case 56: // load
+        e.body.status.has_load = true;
+        e.body.status.load = get_u32(b + 1);
+        break;
+    }
+    send_message(e);
+}
+
+static merc_LookAt pending_look;
+
+static void legacy_packet(const unsigned char *b)
+{
+    merc_Envelope e = merc_Envelope_init_zero;
+    merc_LookAt &l = pending_look;
+    static const int scroll_of[] = {0, 1, 3, 2, -1, 6, 7, 4, 5};
+
+    switch (b[0]) {
+    case 23:
+        slot_message(merc_Slots_Kind_BACKPACK, b);
+        break;
+    case 24:
+        slot_message(merc_Slots_Kind_WORN, b);
+        break;
+    case 46:
+        slot_message(merc_Slots_Kind_SPELL, b);
+        break;
+    case 21:
+    case 56:
+        status_message(b);
+        break;
+    case 25:
+        e.which_body = merc_Envelope_hand_tag;
+        e.body.hand.sprite = get_s16(b + 1);
+        e.body.hand.extra = get_s16(b + 3);
+        send_message(e);
+        break;
+    case 30:
+    case 31:
+    case 32:
+    case 33:
+    case 35:
+    case 36:
+    case 37:
+    case 38:
+        e.which_body = merc_Envelope_scroll_tag;
+        e.body.scroll.direction = (uint32_t)scroll_of[b[0] - 30];
+        send_message(e);
+        break;
+    case 47:
+        e.which_body = merc_Envelope_play_sound_tag;
+        e.body.play_sound.sample = get_u32(b + 1);
+        e.body.play_sound.volume = get_s32(b + 5);
+        e.body.play_sound.pan = get_s32(b + 9);
+        send_message(e);
+        break;
+    case 29: // the look's first piece starts it again
+        l = merc_LookAt{};
+        l.worn_count = 14;
+        l.worn[0] = get_u16(b + 1);
+        l.worn[2] = get_u16(b + 3);
+        l.worn[3] = get_u16(b + 5);
+        l.worn[5] = get_u16(b + 7);
+        l.worn[6] = get_u16(b + 9);
+        l.worn[7] = get_u16(b + 11);
+        l.worn[8] = get_u16(b + 13);
+        l.quiet = b[15] != 0;
+        break;
+    case 39:
+        l.worn[9] = get_u16(b + 1);
+        l.sprite = get_u16(b + 3);
+        l.points = get_u32(b + 5);
+        l.hp = get_u32(b + 9);
+        l.worn[10] = get_u16(b + 13);
+        break;
+    case 40: {
+        unsigned nr = get_u16(b + 7);
+
+        l.end = get_u16(b + 1);
+        l.a_hp = get_u16(b + 3);
+        l.a_end = get_u16(b + 5);
+        l.cn = nr & 0x7fff;
+        l.depot = (nr & 0x8000) != 0;
+        l.id = get_u16(b + 9);
+        l.mana = get_u16(b + 11);
+        l.a_mana = get_u16(b + 13);
+        break;
+    }
+    case 41:
+        l.worn[1] = get_u16(b + 1);
+        l.worn[4] = get_u16(b + 3);
+        l.extended = b[5] != 0;
+        l.pl_price = get_u32(b + 6);
+        l.worn[11] = get_u16(b + 10);
+        l.worn[12] = get_u16(b + 12);
+        l.worn[13] = get_u16(b + 14);
+        break;
+    case 50:
+        memcpy(l.name, b + 1, 15);
+        e.which_body = merc_Envelope_look_at_tag;
+        e.body.look_at = l;
+        send_message(e);
+        break;
+    case 51:
+        e.which_body = merc_Envelope_look_slots_tag;
+        e.body.look_slots.first = b[1];
+        e.body.look_slots.slot_count = (pb_size_t)(b[1] + 2 <= MAXSHOP ? 2 : MAXSHOP - b[1]);
+        for (unsigned k = 0; k < e.body.look_slots.slot_count; k++) {
+            e.body.look_slots.slot[k].sprite = get_u16(b + 2 + k * 6);
+            e.body.look_slots.slot[k].price = get_u32(b + 4 + k * 6);
+        }
+        send_message(e);
+        break;
+    default: // the packets the server no longer sends
+        break;
+    }
+}
 
 /* ---- the capture, one slot's bytes in order ---- */
 
@@ -552,7 +714,7 @@ static int play_input(struct script *sc, int frame)
                 }
                 buf[i] = (unsigned char)b;
             }
-            sv_cmd(buf);
+            legacy_packet(buf);
         } else if (!strcmp(what, "expect-tile")) {
             /* the last mouse position must be over a tile of the world
                (a click there moves; tile_x/tile_y come from mouse_mapbox) */

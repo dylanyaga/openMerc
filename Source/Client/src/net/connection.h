@@ -42,11 +42,9 @@ struct Connection {
     unsigned char inflated[65536] = {}; /* one tick, uncompressed */
 
     /* what packet handlers keep between packets */
-    struct look tmplook = {}; /* SV_LOOK1..6 fill it; the last one makes it the look */
-    int lastn = 0;            /* sv_setmap: the last tile changed (-1 at a new tick) */
-    char log_text[512] = {};  /* sv_log: a chat line, 15 bytes per packet */
+    struct look tmplook = {}; /* a LookAt fills it; the last of its slots makes it the look */
+    char log_text[512] = {};  /* a chat line, joined from the pieces of its Log messages */
     int log_cnt = 0;
-    int ignore_cnt = 0, ignore_got = 0, ignore_start = 0; /* sv_ignore's statistics */
 
     /* the login: connect_thread (a thread of its own, started by the setup screen) runs the
        whole login: a Hello, then login_message answers each message the server sends (0 = go
@@ -60,7 +58,6 @@ struct Connection {
     /* the game: send puts one 16-byte packet on the wire; receive reads what the server has
        sent and counts the ticks complete in tickbuf; apply_tick inflates one and applies its
        packets (1 = a tick done) */
-    void send(unsigned char *buf);
     void send_bytes(const unsigned char *buf, int total); /* all of it, waiting for room */
     void post(const merc_Envelope &message);              /* one framed message in the game */
     int receive(void);

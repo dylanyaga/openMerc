@@ -204,110 +204,6 @@ struct TestSystem final : System {
 
 } // namespace
 
-TEST_CASE("protocol: SV_IGNORE skips its length, but never less than its own 5 bytes")
-{
-    /* a length below 5 left the parser in place (0: tick_do looped forever)
-       or moved it back before the tick buffer (negative) */
-    const int bad[] = {0, 1, 4, -1, -5, (int)0x80000000};
-    for (int len : bad) {
-        Packet p(SV_IGNORE);
-        put_u32(p.b + 1, (unsigned)len);
-        CHECK(sv_cmd(p.b) == -1);
-    }
-    const int good[] = {5, 16, 1024};
-    for (int len : good) {
-        Packet p(SV_IGNORE);
-        put_u32(p.b + 1, (unsigned)len);
-        CHECK(sv_cmd(p.b) == len);
-    }
-}
-
-TEST_CASE("protocol: SV_SETCHAR_ITEM, _WORN and _SPELL write only their own slots")
-{
-    /* a slot number outside the array was logged as invalid, then written
-       anyway: anywhere relative to pl */
-    struct Kind {
-        int sv, slots;
-    };
-    const Kind kinds[] = {{SV_SETCHAR_ITEM, 40}, {SV_SETCHAR_WORN, 20}, {SV_SETCHAR_SPELL, 20}};
-    const int bad[] = {-1, -100000, (int)0x80000000, 0x7fffffff};
-    for (const Kind &k : kinds) {
-        for (int slot : bad) {
-            memset(&client().world.pl, 0x5a, sizeof(client().world.pl));
-            static unsigned char before[sizeof(client().world.pl)];
-            memcpy(before, &client().world.pl, sizeof(client().world.pl));
-            Packet p(k.sv);
-            put_u32(p.b + 1, (unsigned)slot);
-            put_u16(p.b + 5, 1234);
-            put_u16(p.b + 7, 77);
-            CHECK(sv_cmd(p.b) == 9);
-            CHECK(memcmp(before, &client().world.pl, sizeof(client().world.pl)) == 0);
-        }
-        /* the slot right after the last one, then the first and last ones */
-        memset(&client().world.pl, 0, sizeof(client().world.pl));
-        Packet past(k.sv);
-        put_u32(past.b + 1, (unsigned)k.slots);
-        put_u16(past.b + 5, 1234);
-        sv_cmd(past.b);
-        static const unsigned char zero[sizeof(client().world.pl)] = {};
-        CHECK(memcmp(zero, &client().world.pl, sizeof(client().world.pl)) == 0);
-        const int ends[] = {0, k.slots - 1};
-        for (int slot : ends) {
-            Packet p(k.sv);
-            put_u32(p.b + 1, (unsigned)slot);
-            put_u16(p.b + 5, 1234);
-            put_u16(p.b + 7, 77);
-            sv_cmd(p.b);
-        }
-        int *nr = k.sv == SV_SETCHAR_ITEM   ? client().world.pl.item
-                  : k.sv == SV_SETCHAR_WORN ? client().world.pl.worn
-                                            : client().world.pl.spell;
-        int *second = k.sv == SV_SETCHAR_ITEM   ? client().world.pl.item_p
-                      : k.sv == SV_SETCHAR_WORN ? client().world.pl.worn_p
-                                                : nullptr;
-        CHECK(nr[0] == 1234);
-        CHECK(nr[k.slots - 1] == 1234);
-        if (second) {
-            CHECK(second[0] == 77);
-            CHECK(second[k.slots - 1] == 77);
-        } else {
-            CHECK(client().world.pl.active[0] == 77);
-            CHECK(client().world.pl.active[19] == 77);
-        }
-    }
-}
-
-TEST_CASE("protocol: SV_SETMAP keeps a character's speed and animation row inside engine.cpp's tables")
-{
-    /* ch_speed indexes speedtab[20][20] and ch_stat_off stattab[11]; any
-       byte was taken (the server sends 0..19 and 0..10) */
-    static struct cmap tiles[TILEX * TILEY];
-    client().world.map = tiles;
-    auto send = [](int tile, int stat_off, int speed) {
-        Packet p(SV_SETMAP);
-        p.b[1] = 32 | 64;
-        put_u16(p.b + 2, (unsigned)tile);
-        put_u16(p.b + 4, 1000); /* ch_sprite */
-        p.b[6] = 1;             /* ch_status */
-        p.b[7] = (unsigned char)stat_off;
-        put_u16(p.b + 8, 5);  /* ch_nr */
-        put_u16(p.b + 10, 6); /* ch_id */
-        p.b[12] = (unsigned char)speed;
-        CHECK(sv_cmd(p.b) == 13);
-    };
-    send(100, 10, 19);
-    CHECK(client().world.map[100].ch_stat_off == 10);
-    CHECK(client().world.map[100].ch_speed == 19);
-    send(101, 11, 20);
-    CHECK(client().world.map[101].ch_stat_off == 0);
-    CHECK(client().world.map[101].ch_speed == 0);
-    send(102, 255, 255);
-    CHECK(client().world.map[102].ch_stat_off == 0);
-    CHECK(client().world.map[102].ch_speed == 0);
-    CHECK(client().world.map[102].ch_sprite == 1000);
-    client().world.map = nullptr;
-}
-
 namespace {
 
 /* a LoginResult as the server sends it */
@@ -348,7 +244,7 @@ TEST_CASE("protocol: a refusal at login with an unknown reason says so")
     CHECK(std::string(last_status) == "STATUS: Server demands exit:\nServer is being shutdown.");
 }
 
-TEST_CASE("protocol: a refusal while playing (SV_PROTO) ends the game with its reason")
+TEST_CASE("protocol: a refusal while playing ends the game with its reason")
 {
     merc_Envelope e = result(merc_LoginResult_Status_STATUS_REFUSED);
     e.body.login_result.exit_reason = 9;
@@ -541,32 +437,6 @@ TEST_CASE("protocol: login, connect_thread sends one Hello and follows the serve
     CHECK(std::string(last_status).find("ERROR") != std::string::npos);
 }
 
-TEST_CASE("protocol: SV_TICK keeps the tick counter inside speedtab's 20 columns")
-{
-    /* ctick indexes speedtab[speed][ctick]; the server counts 0..19 */
-    const int cases[][2] = {{0, 0}, {19, 19}, {20, 0}, {255, 0}};
-    for (const auto &c : cases) {
-        Packet p(SV_TICK);
-        p.b[1] = (unsigned char)c[0];
-        CHECK(sv_cmd(p.b) == 2);
-        CHECK(client().world.ctick == c[1]);
-    }
-}
-
-TEST_CASE("protocol: a long SV_LOG line is logged as text, never as a format")
-{
-    /* after 34 log packets without a newline sv_log() logs what it has; it
-       passed the server's text to xlog() as the format string, so "%s" or
-       "%n" in it read or wrote through whatever lay on the stack */
-    for (int n = 0; n < 34; n++) {
-        Packet p(SV_LOG0);
-        memcpy(p.b + 1, "%s%s%s%s%s%s%s%", 15);
-        CHECK(sv_cmd(p.b) == 16);
-    }
-    REQUIRE(last_xlog_format != nullptr);
-    CHECK(std::string(last_xlog_format) == "%s");
-}
-
 namespace {
 
 /* the sounds the packets ask for */
@@ -606,75 +476,6 @@ struct Digest {
 
 } // namespace
 
-TEST_CASE("protocol: every server packet code maps its bytes to the same state (digest)")
-{
-    /* each code gets 64 packets of mostly-zero, small and a few full-range
-       bytes, so slot numbers, flags and lengths reach their valid branches
-       as well as their rejected ones; the state every one leaves is folded
-       (return value, the player, the map, the looks, the connection's
-       between-packet state, what the stubs were asked) */
-    TempDir t;
-    TestSystem sys;
-    TestSocket net;
-    TestSound sound;
-    static struct cmap tiles[TILEX * TILEY];
-    memset(tiles, 0, sizeof(tiles));
-    client().world.map = tiles;
-    memset(&client().world.pl, 0, sizeof(client().world.pl));
-    memset(&client().world.look, 0, sizeof(client().world.look));
-    memset(&client().world.shop, 0, sizeof(client().world.shop));
-    client().net = Connection{};
-    client().world.show_look = client().world.show_shop = 0;
-    client().world.ctick = client().world.load = 0;
-    client().screen.look_timer = 0;
-    client().logout.do_exit = 0;
-    recorded.clear();
-
-    uint32_t seed = 12345;
-    auto next = [&seed]() {
-        seed = seed * 1664525u + 1013904223u;
-        return seed >> 16;
-    };
-    Digest d;
-    for (int code = 1; code < 256; code++) {
-        if (code == SV_IGNORE) {
-            continue; /* its log line holds the clock; its return value is pinned above */
-        }
-        for (int round = 0; round < 64; round++) {
-            Packet p(code);
-            for (int i = 1; i < 16; i++) {
-                unsigned r = next() % 100;
-                p.b[i] = r < 50 ? 0 : r < 90 ? (unsigned char)(1 + next() % 20) : r < 95 ? 0xff : (unsigned char)next();
-            }
-            const int ret = sv_cmd(p.b);
-            d.value(ret);
-            d.bytes(&client().world.pl, sizeof(client().world.pl));
-            d.bytes(tiles, sizeof(tiles));
-            d.bytes(&client().world.look, sizeof(client().world.look));
-            d.bytes(&client().world.shop, sizeof(client().world.shop));
-            d.value(client().world.show_look);
-            d.value(client().world.show_shop);
-            d.value(client().world.ctick);
-            d.value(client().world.load);
-            d.value(client().screen.look_timer);
-            d.value(client().logout.do_exit);
-            d.bytes(&client().net.tmplook, sizeof(client().net.tmplook));
-            d.value(client().net.lastn);
-            d.value(client().net.log_cnt);
-            d.bytes(client().net.log_text, sizeof(client().net.log_text));
-            d.value(client().net.unique1);
-            d.value(client().net.unique2);
-            d.value(client().net.ignore_got);
-            d.bytes(recorded.data(), recorded.size());
-            recorded.clear();
-        }
-    }
-    client().world.map = nullptr;
-    char hex[32];
-    snprintf(hex, sizeof(hex), "%016llx", (unsigned long long)d.h);
-    CHECK(std::string(hex) == "4cc23a1a0f071b8f");
-}
-
 TEST_CASE("protocol: xcrypt answers the challenge with these values")
 {
     /* the challenge's answer: the server computes the same from its table;
@@ -688,128 +489,6 @@ TEST_CASE("protocol: xcrypt answers the challenge with these values")
     char hex[32];
     snprintf(hex, sizeof(hex), "%016llx", (unsigned long long)d.h);
     CHECK(std::string(hex) == "330a0330fecae961");
-}
-
-TEST_CASE("protocol: SV_EXIT names reasons 1..12 and calls any other unknown")
-{
-    for (unsigned reason = 0; reason < 16; reason++) {
-        Packet p(SV_EXIT);
-        put_u32(p.b + 1, reason);
-        recorded.clear();
-        CHECK(sv_cmd(p.b) == 16);
-        const std::string want = reason >= 1 && reason <= 12 ? std::string("xlog 1 EXIT: ") + logout_reason[reason]
-                                                             : std::string("xlog 1 EXIT: Reason unknown.");
-        CHECK(recorded == "xlog 1  \n" + want + "\n");
-    }
-}
-
-TEST_CASE("protocol: a slot, tile or skill number at the end of its array is refused")
-{
-    /* the numbers one past the last element wrote just outside the arrays */
-    static struct cmap tiles[TILEX * TILEY + 1];
-    memset(tiles, 0, sizeof(tiles));
-    client().world.map = tiles;
-    const struct cmap canary = tiles[TILEX * TILEY];
-    /* SV_SETMAP with an explicit tile number */
-    Packet map(SV_SETMAP);
-    map.b[1] = 1;
-    put_u16(map.b + 2, TILEX * TILEY);
-    put_u16(map.b + 4, 4321);
-    CHECK(sv_cmd(map.b) == -1);
-    CHECK(memcmp(&canary, &tiles[TILEX * TILEY], sizeof(canary)) == 0);
-    put_u16(map.b + 2, TILEX * TILEY - 1);
-    CHECK(sv_cmd(map.b) == 6);
-    CHECK(tiles[TILEX * TILEY - 1].ba_sprite == 4321);
-    /* SV_SETMAP3 (the light of 2 tiles per byte) */
-    Packet light(SV_SETMAP3);
-    put_u16(light.b + 1, TILEX * TILEY);
-    CHECK(sv_cmd(light.b) == -1);
-    /* the pairs start at tile n+2: 1154 is written (with 1153), 1156 is past the map */
-    put_u16(light.b + 1, TILEX * TILEY - 4);
-    memset(light.b + 3, 0x77, 20);
-    sv_cmd(light.b);
-    CHECK(tiles[TILEX * TILEY - 3].light == 7);
-    CHECK(tiles[TILEX * TILEY - 2].light == 7);
-    CHECK(tiles[TILEX * TILEY - 1].light == 0);
-    CHECK(memcmp(&canary, &tiles[TILEX * TILEY], sizeof(canary)) == 0);
-    client().world.map = nullptr;
-
-    /* SV_SETCHAR_SKILL: 0..MAXSKILL-1 */
-    memset(&client().world.pl, 0x5a, sizeof(client().world.pl));
-    static unsigned char before[sizeof(client().world.pl)];
-    memcpy(before, &client().world.pl, sizeof(before));
-    Packet skill(SV_SETCHAR_SKILL);
-    skill.b[1] = MAXSKILL;
-    memset(skill.b + 2, 1, 6);
-    CHECK(sv_cmd(skill.b) == 8);
-    CHECK(memcmp(before, &client().world.pl, sizeof(before)) == 0);
-    skill.b[1] = MAXSKILL - 1;
-    sv_cmd(skill.b);
-    CHECK(client().world.pl.skill[MAXSKILL - 1][0] == 1);
-}
-
-TEST_CASE("protocol: the name's three pieces are 15, 15 and 10 bytes; the third also sets the race")
-{
-    TempDir t; /* the third piece saves merc.dat */
-    memset(client().world.pl.name, 'Z', sizeof(client().world.pl.name));
-    Packet a(SV_SETCHAR_NAME1), b(SV_SETCHAR_NAME2), c(SV_SETCHAR_NAME3);
-    memset(a.b + 1, 'a', 16);
-    memset(b.b + 1, 'b', 16);
-    memset(c.b + 1, 'c', 10);
-    c.b[10] = 0; /* the server ends the name */
-    put_u32(c.b + 11, 0x04030201);
-    c.b[11] = 1, c.b[12] = 2, c.b[13] = 3, c.b[14] = 4;
-    CHECK(sv_cmd(a.b) == 16);
-    CHECK(client().world.pl.name[14] == 'a');
-    CHECK(client().world.pl.name[15] == 'Z');
-    CHECK(sv_cmd(b.b) == 16);
-    CHECK(client().world.pl.name[15] == 'b');
-    CHECK(client().world.pl.name[29] == 'b');
-    CHECK(client().world.pl.name[30] == 'Z');
-    CHECK(sv_cmd(c.b) == 16);
-    CHECK(client().world.pl.name[30] == 'c');
-    CHECK(client().world.pl.name[38] == 'c');
-    CHECK(client().world.pl.name[39] == 0);
-    CHECK(client().settings.okey.race == 0x04030201);
-}
-
-TEST_CASE("protocol: SV_LOOK6 opens the shop only with its last window of items")
-{
-    client().net = Connection{};
-    memset(&client().world.shop, 0, sizeof(client().world.shop));
-    client().world.show_shop = 0;
-    Packet first(SV_LOOK6);
-    first.b[1] = 0;
-    CHECK(sv_cmd(first.b) == 16);
-    CHECK(client().world.show_shop == 0);
-    for (int s : {60, 61}) {
-        Packet last(SV_LOOK6);
-        last.b[1] = (unsigned char)s;
-        put_u16(last.b + 2, 77);
-        put_u32(last.b + 4, 99);
-        CHECK(sv_cmd(last.b) == 16);
-        CHECK(client().world.show_shop == 1);
-        CHECK(client().world.shop.item[s] == 77);
-        CHECK(client().world.shop.price[s] == 99);
-        client().world.show_shop = 0;
-    }
-}
-
-TEST_CASE("protocol: a long chat line that never ends is logged whole, then the next line starts clean")
-{
-    client().net = Connection{};
-    recorded.clear();
-    for (int n = 0; n < 34; n++) {
-        Packet p(SV_LOG0);
-        memset(p.b + 1, 'a', 15);
-        sv_cmd(p.b);
-    }
-    CHECK(recorded == "xlog 0 sv_log(): client().net.log_cnt too big!\nxlog 1 " + std::string(510, 'a') + "\n");
-    recorded.clear();
-    Packet line(SV_LOG1);
-    memcpy(line.b + 1, "hi\n", 3);
-    sv_cmd(line.b);
-    CHECK(recorded == "tlog 1 hi\n");
 }
 
 TEST_CASE("protocol: a framed Log message is a chat line, a long one comes in pieces")
@@ -956,22 +635,461 @@ TEST_CASE("protocol: framed tiles change only the fields they carry, scroll and 
     CHECK(m[1].ba_sprite == 4242);
 }
 
-TEST_CASE("protocol: SV_IGNORE counts what it skips and reports every 18th")
+namespace {
+
+/* a message from the server through the tick's parser: its length */
+int feed_message(const merc_Envelope &e)
+{
+    std::string m = framed(e);
+    Packet p(0);
+    memcpy(p.b, m.data(), m.size());
+    CHECK(sv_cmd(p.b) == (int)m.size());
+    return (int)m.size();
+}
+
+merc_Envelope slots_message(merc_Slots_Kind kind, unsigned index, int sprite, int extra)
+{
+    merc_Envelope e = merc_Envelope_init_zero;
+    e.which_body = merc_Envelope_slots_tag;
+    e.body.slots.kind = kind;
+    e.body.slots.slot_count = 1;
+    e.body.slots.slot[0] = {index, sprite, extra};
+    return e;
+}
+
+merc_Envelope stat_message(merc_Stats_Kind kind, unsigned index)
+{
+    merc_Envelope e = merc_Envelope_init_zero;
+    e.which_body = merc_Envelope_stats_tag;
+    e.body.stats.kind = kind;
+    e.body.stats.stat_count = 1;
+    e.body.stats.stat[0].index = index;
+    e.body.stats.stat[0].value_count = 6;
+    for (int m = 0; m < 6; m++) {
+        e.body.stats.stat[0].value[m] = 1 + m;
+    }
+    return e;
+}
+
+} // namespace
+
+TEST_CASE("protocol: a slot message writes only its own slots")
+{
+    /* a slot number outside the array is refused, not written anywhere relative to pl */
+    struct Kind {
+        merc_Slots_Kind kind;
+        int slots;
+    };
+    const Kind kinds[] = {
+            {merc_Slots_Kind_BACKPACK, MAXINV}, {merc_Slots_Kind_WORN, MAXWORN}, {merc_Slots_Kind_SPELL, MAXSPELL}};
+    const unsigned bad[] = {0xffffffffu, 0x80000000u, 0x7fffffffu};
+    for (const Kind &k : kinds) {
+        for (unsigned slot : bad) {
+            memset(&client().world.pl, 0x5a, sizeof(client().world.pl));
+            static unsigned char before[sizeof(client().world.pl)];
+            memcpy(before, &client().world.pl, sizeof(client().world.pl));
+            feed_message(slots_message(k.kind, slot, 1234, 77));
+            CHECK(memcmp(before, &client().world.pl, sizeof(client().world.pl)) == 0);
+        }
+        /* the slot right after the last one, then the first and last ones */
+        memset(&client().world.pl, 0, sizeof(client().world.pl));
+        feed_message(slots_message(k.kind, (unsigned)k.slots, 1234, 77));
+        static const unsigned char zero[sizeof(client().world.pl)] = {};
+        CHECK(memcmp(zero, &client().world.pl, sizeof(client().world.pl)) == 0);
+        for (unsigned slot : {0u, (unsigned)k.slots - 1}) {
+            feed_message(slots_message(k.kind, slot, 1234, 77));
+        }
+        auto first = [&](int n) -> int {
+            return k.kind == merc_Slots_Kind_BACKPACK ? client().world.pl.item[n]
+                   : k.kind == merc_Slots_Kind_WORN   ? client().world.pl.worn[n]
+                                                      : client().world.pl.spell[n];
+        };
+        auto second = [&](int n) -> int {
+            return k.kind == merc_Slots_Kind_BACKPACK ? client().world.pl.item_p[n]
+                   : k.kind == merc_Slots_Kind_WORN   ? client().world.pl.worn_p[n]
+                                                      : client().world.pl.active[n];
+        };
+        CHECK(first(0) == 1234);
+        CHECK(first(k.slots - 1) == 1234);
+        CHECK(second(0) == 77);
+        CHECK(second(k.slots - 1) == 77);
+    }
+}
+
+TEST_CASE("protocol: an attribute or skill number at the end of its array is refused")
+{
+    memset(&client().world.pl, 0x5a, sizeof(client().world.pl));
+    static unsigned char before[sizeof(client().world.pl)];
+    memcpy(before, &client().world.pl, sizeof(before));
+    feed_message(stat_message(merc_Stats_Kind_SKILL, MAXSKILL));
+    feed_message(stat_message(merc_Stats_Kind_ATTRIBUTE, 5));
+    feed_message(stat_message(merc_Stats_Kind_SKILL, 0xffffffffu));
+    CHECK(memcmp(before, &client().world.pl, sizeof(before)) == 0);
+    feed_message(stat_message(merc_Stats_Kind_SKILL, MAXSKILL - 1));
+    CHECK(client().world.pl.skill[MAXSKILL - 1][0] == 1);
+    CHECK(client().world.pl.skill[MAXSKILL - 1][5] == 6);
+    feed_message(stat_message(merc_Stats_Kind_ATTRIBUTE, 4));
+    CHECK(client().world.pl.attrib[4][0] == 1);
+
+    /* a value list that is not six long is left alone */
+    merc_Envelope e = stat_message(merc_Stats_Kind_HP, 0);
+    e.body.stats.stat[0].value_count = 5;
+    memset(&client().world.pl, 0, sizeof(client().world.pl));
+    feed_message(e);
+    CHECK(client().world.pl.hp[0] == 0);
+    e.body.stats.stat[0].value_count = 6;
+    feed_message(e);
+    CHECK(client().world.pl.hp[0] == 1);
+}
+
+TEST_CASE("protocol: a tile number at the end of the map is refused")
+{
+    static struct cmap tiles[TILEX * TILEY + 1];
+    memset(tiles, 0, sizeof(tiles));
+    client().world.map = tiles;
+    const struct cmap canary = tiles[TILEX * TILEY];
+    merc_Envelope e = merc_Envelope_init_zero;
+    e.which_body = merc_Envelope_tiles_tag;
+    e.body.tiles.tile_count = 2;
+    e.body.tiles.tile[0].index = TILEX * TILEY;
+    e.body.tiles.tile[0].has_ba_sprite = true;
+    e.body.tiles.tile[0].ba_sprite = 4321;
+    e.body.tiles.tile[1].index = TILEX * TILEY - 1;
+    e.body.tiles.tile[1].has_ba_sprite = true;
+    e.body.tiles.tile[1].ba_sprite = 4321;
+    recorded.clear();
+    feed_message(e);
+    CHECK(recorded == "xlog 0 corrupt tile!\n");
+    CHECK(memcmp(&canary, &tiles[TILEX * TILEY], sizeof(canary)) == 0);
+    CHECK(tiles[TILEX * TILEY - 1].ba_sprite == 4321);
+
+    /* a light value keeps its 4 bits; a scroll that does not exist moves nothing */
+    e.body.tiles.tile_count = 1;
+    e.body.tiles.tile[0] = {};
+    e.body.tiles.tile[0].index = 3;
+    e.body.tiles.tile[0].has_light = true;
+    e.body.tiles.tile[0].light = 0xff;
+    feed_message(e);
+    CHECK(tiles[3].light == 15);
+    tiles[0].ba_sprite = 4242;
+    merc_Envelope sc = merc_Envelope_init_zero;
+    sc.which_body = merc_Envelope_scroll_tag;
+    sc.body.scroll.direction = 8;
+    feed_message(sc);
+    CHECK(tiles[1].ba_sprite == 0);
+    client().world.map = nullptr;
+}
+
+TEST_CASE("protocol: the login result's tick cycle stays inside speedtab's 20 columns")
+{
+    /* ctick indexes speedtab[speed][ctick]; the server counts 0..19; the first tick frame steps it on */
+    TempDir t;
+    TestSystem sys;
+    const int cases[][2] = {{0, 19}, {1, 0}, {19, 18}, {20, 19}, {255, 19}};
+    for (const auto &c : cases) {
+        merc_Envelope e = result(merc_LoginResult_Status_STATUS_OK);
+        e.body.login_result.tick_cycle = (unsigned)c[0];
+        CHECK(client().net.login_message(e) == 1);
+        CHECK(client().world.ctick == c[1]);
+    }
+}
+
+TEST_CASE("protocol: the name message sets the name and the race")
+{
+    TempDir t; /* it saves merc.dat */
+    memset(client().world.pl.name, 'Z', sizeof(client().world.pl.name));
+    merc_Envelope e = merc_Envelope_init_zero;
+    e.which_body = merc_Envelope_char_name_tag;
+    memset(e.body.char_name.name, 'n', 39);
+    e.body.char_name.race = 0x04030201;
+    feed_message(e);
+    CHECK(client().world.pl.name[0] == 'n');
+    CHECK(client().world.pl.name[38] == 'n');
+    CHECK(client().world.pl.name[39] == 0);
+    CHECK(client().settings.okey.race == 0x04030201);
+    snprintf(e.body.char_name.name, sizeof(e.body.char_name.name), "Short");
+    feed_message(e);
+    CHECK(std::string(client().world.pl.name) == "Short");
+    CHECK(client().world.pl.name[6] == 0); /* nothing of the longer name is left */
+}
+
+TEST_CASE("protocol: a long chat line is logged as text, never as a format")
+{
+    /* after pieces that never end the client logs what it has; the text must never be the format
+       ("%s" or "%n" in it read or wrote through whatever lay on the stack) */
+    client().net = Connection{};
+    recorded.clear();
+    for (int n = 0; n < 5; n++) {
+        merc_Envelope e = merc_Envelope_init_zero;
+        e.which_body = merc_Envelope_log_tag;
+        e.body.log.more = true;
+        for (int k = 0; k < 101; k++) {
+            e.body.log.text[k] = "%s%n"[k % 4];
+        }
+        feed_message(e);
+    }
+    REQUIRE(last_xlog_format != nullptr);
+    CHECK(std::string(last_xlog_format) == "%s");
+    CHECK(recorded.find("xlog 0 sv_log(): client().net.log_cnt too big!\nxlog 1 ") == 0);
+}
+
+TEST_CASE("protocol: a long chat line that never ends is logged whole, then the next line starts clean")
 {
     client().net = Connection{};
     recorded.clear();
-    for (int n = 0; n < 18; n++) {
-        Packet p(SV_IGNORE);
-        put_u32(p.b + 1, 1000000);
-        CHECK(sv_cmd(p.b) == 1000000);
+    for (int n = 0; n < 5; n++) {
+        merc_Envelope e = merc_Envelope_init_zero;
+        e.which_body = merc_Envelope_log_tag;
+        e.body.log.more = true;
+        memset(e.body.log.text, 'a', 101);
+        feed_message(e);
     }
-    CHECK(client().net.ignore_got == 18000000);
-    CHECK(client().net.ignore_cnt == 0);
-    /* 18000000 bytes in one second (a clock tick in between makes it two, the same text only
-       when the test is slower than that: both are accepted as "tps=17578.12K/s") */
-    CHECK(recorded == "xlog 3 ignore=1000000, client().net.ignore_got=18000000, tps=17578.12K/s\n");
-    Packet p(SV_IGNORE);
-    put_u32(p.b + 1, 5);
-    sv_cmd(p.b);
-    CHECK(client().net.ignore_cnt == 1);
+    CHECK(recorded == "xlog 0 sv_log(): client().net.log_cnt too big!\nxlog 1 " + std::string(505, 'a') + "\n");
+    recorded.clear();
+    merc_Envelope line = merc_Envelope_init_zero;
+    line.which_body = merc_Envelope_log_tag;
+    line.body.log.font = 1;
+    snprintf(line.body.log.text, sizeof(line.body.log.text), "hi\n");
+    feed_message(line);
+    CHECK(recorded == "tlog 1 hi\n");
+}
+
+TEST_CASE("protocol: a refusal names reasons 1..12 and calls any other unknown")
+{
+    for (unsigned reason = 0; reason < 16; reason++) {
+        merc_Envelope e = result(merc_LoginResult_Status_STATUS_REFUSED);
+        e.body.login_result.exit_reason = reason;
+        recorded.clear();
+        feed_message(e);
+        const std::string want = reason >= 1 && reason <= 12 ? std::string("xlog 1 EXIT: ") + logout_reason[reason]
+                                                             : std::string("xlog 1 EXIT: Reason unknown.");
+        CHECK(recorded == "xlog 1  \n" + want + "\n");
+    }
+}
+
+TEST_CASE("protocol: a sound message plays its sample")
+{
+    TestSound sound;
+    recorded.clear();
+    merc_Envelope e = merc_Envelope_init_zero;
+    e.which_body = merc_Envelope_play_sound_tag;
+    e.body.play_sound = {12, -150, 40};
+    feed_message(e);
+    CHECK(recorded == "sound sfx/12.wav -150 -40\n");
+}
+
+TEST_CASE("protocol: bytes that are no server message end the tick")
+{
+    Packet p(0);
+    for (int kind : {1, 27, 52, 128, 200}) { /* codes of the old 16-byte packets */
+        p.b[0] = (unsigned char)kind;
+        CHECK(sv_cmd(p.b) == -1);
+    }
+}
+
+TEST_CASE("protocol: every server message maps its fields to the same state (digest)")
+{
+    /* each kind of message is made 64 times from mostly-zero, small and a few full-range numbers, so
+       slot numbers, flags and counts reach their valid branches as well as their rejected ones; the
+       state every one leaves is folded (the player, the map, the looks, the connection's
+       between-message state, what the stubs were asked) */
+    TempDir t;
+    TestSystem sys;
+    TestSocket net;
+    TestSound sound;
+    static struct cmap tiles[TILEX * TILEY];
+    memset(tiles, 0, sizeof(tiles));
+    client().world.map = tiles;
+    memset(&client().world.pl, 0, sizeof(client().world.pl));
+    memset(&client().world.look, 0, sizeof(client().world.look));
+    memset(&client().world.shop, 0, sizeof(client().world.shop));
+    client().net = Connection{};
+    client().world.show_look = client().world.show_shop = 0;
+    client().world.ctick = client().world.load = 0;
+    client().screen.look_timer = 0;
+    client().logout.do_exit = 0;
+    recorded.clear();
+
+    uint32_t seed = 12345;
+    auto next = [&seed]() {
+        seed = seed * 1664525u + 1013904223u;
+        return seed >> 16;
+    };
+    auto number = [&]() -> uint32_t {
+        unsigned r = next() % 100;
+        return r < 40 ? 0 : r < 85 ? 1 + next() % 70 : r < 92 ? 0xffffffffu : r < 96 ? next() % 20000 : next();
+    };
+    Digest d;
+    const pb_size_t kinds[] = {
+            merc_Envelope_login_result_tag, merc_Envelope_char_name_tag,  merc_Envelope_char_mode_tag,
+            merc_Envelope_stats_tag,        merc_Envelope_slots_tag,      merc_Envelope_hand_tag,
+            merc_Envelope_status_tag,       merc_Envelope_play_sound_tag, merc_Envelope_tiles_tag,
+            merc_Envelope_scroll_tag,       merc_Envelope_origin_tag,     merc_Envelope_look_at_tag,
+            merc_Envelope_look_slots_tag,   merc_Envelope_log_tag};
+    for (pb_size_t kind : kinds) {
+        for (int round = 0; round < 64; round++) {
+            merc_Envelope e = merc_Envelope_init_zero;
+            e.which_body = kind;
+            switch (kind) {
+            case merc_Envelope_login_result_tag:
+                e.body.login_result.status = merc_LoginResult_Status_STATUS_REFUSED;
+                e.body.login_result.exit_reason = number();
+                break;
+            case merc_Envelope_char_name_tag:
+                for (int k = 0; k < 39; k++) {
+                    e.body.char_name.name[k] = next() % 5 ? (char)('a' + next() % 26) : 0;
+                }
+                e.body.char_name.race = number();
+                break;
+            case merc_Envelope_char_mode_tag:
+                e.body.char_mode.mode = number();
+                break;
+            case merc_Envelope_stats_tag:
+                e.body.stats.kind = (merc_Stats_Kind)(1 + next() % 5);
+                e.body.stats.stat_count = (pb_size_t)(1 + next() % 3);
+                for (unsigned k = 0; k < e.body.stats.stat_count; k++) {
+                    e.body.stats.stat[k].index = number() % (MAXSKILL + 3);
+                    e.body.stats.stat[k].value_count = next() % 8 == 0 ? 3 : 6;
+                    for (unsigned m = 0; m < e.body.stats.stat[k].value_count; m++) {
+                        e.body.stats.stat[k].value[m] = number();
+                    }
+                }
+                break;
+            case merc_Envelope_slots_tag:
+                e.body.slots.kind = (merc_Slots_Kind)(1 + next() % 4);
+                e.body.slots.slot_count = (pb_size_t)(1 + next() % 4);
+                for (unsigned k = 0; k < e.body.slots.slot_count; k++) {
+                    e.body.slots.slot[k] = {number() % (MAXINV + 3), (int32_t)number(), (int32_t)number()};
+                }
+                break;
+            case merc_Envelope_hand_tag:
+                e.body.hand = {(int32_t)number(), (int32_t)number()};
+                break;
+            case merc_Envelope_status_tag: {
+                merc_Status &st = e.body.status;
+                st.has_a_hp = next() % 2;
+                st.a_hp = number();
+                st.has_a_end = next() % 2;
+                st.a_end = number();
+                st.has_a_mana = next() % 2;
+                st.a_mana = number();
+                st.has_dir = next() % 2;
+                st.dir = number();
+                st.has_load = next() % 2;
+                st.load = number();
+                st.has_points = next() % 2;
+                st.points = {number(), number(), number()};
+                st.has_wealth = next() % 2;
+                st.wealth = {number(), number(), number()};
+                st.has_target = next() % 2;
+                st.target.attack_cn = number();
+                st.target.goto_x = number();
+                st.target.goto_y = number();
+                st.target.misc_action = number();
+                st.target.misc_target1 = number();
+                st.target.misc_target2 = number();
+                break;
+            }
+            case merc_Envelope_play_sound_tag:
+                e.body.play_sound = {(int32_t)(number() % 100), (int32_t)number() - 100, (int32_t)number() % 50};
+                break;
+            case merc_Envelope_tiles_tag:
+                e.body.tiles.tile_count = (pb_size_t)(1 + next() % 3);
+                for (unsigned k = 0; k < e.body.tiles.tile_count; k++) {
+                    merc_Tile &tl = e.body.tiles.tile[k];
+                    tl.index = next() % 4 ? number() % (TILEX * TILEY + 2) : number();
+                    tl.has_ba_sprite = next() % 2;
+                    tl.ba_sprite = number();
+                    tl.has_flags = next() % 2;
+                    tl.flags = number();
+                    tl.has_flags2 = next() % 2;
+                    tl.flags2 = number();
+                    tl.has_it_sprite = next() % 2;
+                    tl.it_sprite = number();
+                    tl.has_it_status = next() % 2;
+                    tl.it_status = number();
+                    tl.has_character = next() % 2;
+                    tl.character = {number(), number(), number()};
+                    tl.has_who = next() % 2;
+                    tl.who = {number(), number(), number()};
+                    tl.has_ch_proz = next() % 2;
+                    tl.ch_proz = number();
+                    tl.has_light = next() % 2;
+                    tl.light = number();
+                }
+                break;
+            case merc_Envelope_scroll_tag:
+                e.body.scroll.direction = number() % 10;
+                break;
+            case merc_Envelope_origin_tag:
+                e.body.origin = {(int32_t)number(), (int32_t)number()};
+                break;
+            case merc_Envelope_look_at_tag: {
+                merc_LookAt &l = e.body.look_at;
+                l.worn_count = (pb_size_t)(next() % 20);
+                for (unsigned k = 0; k < l.worn_count; k++) {
+                    l.worn[k] = number();
+                }
+                l.sprite = number();
+                l.points = number();
+                l.hp = number();
+                l.end = number();
+                l.a_hp = number();
+                l.a_end = number();
+                l.cn = number();
+                l.depot = next() % 2;
+                l.id = number();
+                l.mana = number();
+                l.a_mana = number();
+                l.quiet = next() % 2;
+                l.extended = next() % 2;
+                l.pl_price = number();
+                for (int k = 0; k < 15; k++) {
+                    l.name[k] = next() % 4 ? (char)('a' + next() % 26) : 0;
+                }
+                break;
+            }
+            case merc_Envelope_look_slots_tag:
+                e.body.look_slots.first = number() % (MAXSHOP + 4);
+                e.body.look_slots.slot_count = (pb_size_t)(1 + next() % 12);
+                for (unsigned k = 0; k < e.body.look_slots.slot_count; k++) {
+                    e.body.look_slots.slot[k] = {number(), number()};
+                }
+                break;
+            case merc_Envelope_log_tag:
+                e.body.log.font = number();
+                e.body.log.more = next() % 3 == 0;
+                for (int k = 0, n = (int)(next() % 40); k < n; k++) {
+                    e.body.log.text[k] = next() % 12 ? (char)('a' + next() % 26) : '\n';
+                }
+                break;
+            }
+            unsigned char buf[ENVELOPE_HEADER + ENVELOPE_MAX + 8] = {};
+            size_t n = envelope_encode(e, SV_PROTO, buf, sizeof(buf));
+            if (!n) {
+                continue;
+            }
+            const int ret = sv_cmd(buf);
+            d.value(ret);
+            d.bytes(&client().world.pl, sizeof(client().world.pl));
+            d.bytes(tiles, sizeof(tiles));
+            d.bytes(&client().world.look, sizeof(client().world.look));
+            d.bytes(&client().world.shop, sizeof(client().world.shop));
+            d.value(client().world.show_look);
+            d.value(client().world.show_shop);
+            d.value(client().world.ctick);
+            d.value(client().world.load);
+            d.value(client().screen.look_timer);
+            d.value(client().logout.do_exit);
+            d.bytes(&client().net.tmplook, sizeof(client().net.tmplook));
+            d.value(client().net.log_cnt);
+            d.bytes(client().net.log_text, sizeof(client().net.log_text));
+            d.bytes(recorded.data(), recorded.size());
+            recorded.clear();
+        }
+    }
+    client().world.map = nullptr;
+    char hex[32];
+    snprintf(hex, sizeof(hex), "%016llx", (unsigned long long)d.h);
+    CHECK(std::string(hex) == "d8c12e243343aa8b");
 }

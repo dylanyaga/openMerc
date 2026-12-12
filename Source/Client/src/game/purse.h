@@ -15,7 +15,7 @@
  * The purse (modern layout): a table with a pile of gold and a pile of
  * silver and the amounts the character has. Clicking a pile opens a small
  * window to take an amount of gold and silver onto the mouse cursor, never
- * more than the character has (the server checks too: CL_CMD_INV 2).
+ * more than the character has (the server checks too).
  * The classic interface keeps the original coin buttons.
  *
  * Purse is the state and what clicks and keys mean (client().purse); the

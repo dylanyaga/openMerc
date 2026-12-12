@@ -13,8 +13,8 @@
 
 /*
  * The client's copy of the world: what the server has told it, kept for
- * drawing and for the commands it sends. server_packets.cpp's sv_* functions
- * write it, engine.cpp ticks the map between server ticks.
+ * drawing and for the commands it sends. server_packets.cpp's
+ * message handlers write it, engine.cpp ticks the map between server ticks.
  */
 #ifndef OPENMERC_CLIENT_WORLD_COPY_H
 #define OPENMERC_CLIENT_WORLD_COPY_H
@@ -42,9 +42,9 @@ struct WorldCopy {
     int lookmax = 0; /* entries allocated */
     int lookat = 0;  /* the last name asked for */
 
-    int ticker = 0; /* ticks applied (engine_tick): animations, CL_CMD_CTICK */
+    int ticker = 0; /* ticks applied (engine_tick): animations, the tick reply */
     int ctick = 0;  /* the server's tick within its second, 0..19 (speedtab's column) */
-    int load = 0;   /* the server's load in percent (SV_LOAD) */
+    int load = 0;   /* the server's load in percent (the Status message) */
 
     /* the map seen so far, for the minimap (engine.cpp eng_display) */
     unsigned short xmap[1024 * 1024] = {};

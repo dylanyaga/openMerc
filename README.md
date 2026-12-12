@@ -135,9 +135,9 @@ See [Source/Client/README.MD](Source/Client/README.MD).
 |---|---|
 | [`Source/Server`](Source/Server/README.MD) | the game server: `src/` (by part: `core`, `game`, `net`, `storage`, `web`, `app`), `content/` (the world as text), `site/` (the web site), `tests/` |
 | [`Source/Client`](Source/Client/README.MD) | the game client: `src/` (by part: `core`, `app`, `game`, `gfx`, `net`, `platform`), `res/`, `tests/` |
-| `Source/Common` | the headers the server and the client share: packet codes, field helpers, array sizes, the skill table |
-| `Source/third_party`, `Source/Client/third_party` | vendored libraries: SQLite, cpp-httplib, doctest; zlib and libpng for the client |
-| `Resources` | the game's graphics and sounds, and the original archives |
+| [`Source/Common`](Source/Common) | the headers the server and the client share: packet codes, field helpers, array sizes, the skill table |
+| [`Source/third_party`](Source/third_party), [`Source/Client/third_party`](Source/Client/third_party) | vendored libraries: SQLite, cpp-httplib, doctest; zlib and libpng for the client |
+| [`Resources`](Resources) | the game's graphics and sounds, and the original archives |
 | [`Resources/Graphics`](Resources/Graphics/README.md) | tools that extract the original sprites from the source archive and convert them to RGBA PNGs |
 | [`docs/original-notes`](docs/original-notes/README.md) | the original developers' notes: animations, sprite sets, NPC groups, item use, equipment |
 | [`NEWS.md`](NEWS.md) | what changed, by date |

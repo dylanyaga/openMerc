@@ -18,6 +18,7 @@
 #include "core/client.h"
 #include "game/layout.h"
 #include "game/purse.h"
+#include "game/panel.h"
 #include "app/cmdline.h"
 #include "app/client_root.h"
 //#include "minilzo.h"
@@ -121,8 +122,8 @@ void game_key_down(int vk)
         setup_key_down(vk);
         return;
     }
-    if (client().purse.active()) {
-        client().purse.key(vk);
+    if (const Panel *modal = modal_panel()) {
+        modal->key(vk);
         return;
     }
 
@@ -344,8 +345,8 @@ void game_char(int c)
         setup_char(c);
         return;
     }
-    if (client().purse.active()) {
-        client().purse.character(c);
+    if (const Panel *modal = modal_panel()) {
+        modal->character(c);
         return;
     }
     if (client().layout.modern && !client().chat.chat_open) { /* the modern layout: Enter opens the chat line first */

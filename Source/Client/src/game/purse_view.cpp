@@ -57,13 +57,10 @@ static void field(int p, int value)
     app().renderer->xputtext(x + part.w - 4 - 6 * 7, y + 3, 1, (char *)"%7d", value);
 }
 
-void purse_draw_dialog(void)
+static void draw_dialog(void)
 {
     int x = client().layout.panels[UI_DIALOG].x, y = client().layout.panels[UI_DIALOG].y;
 
-    if (!client().purse.open) {
-        return;
-    }
     ui_draw_box(x, y, client().layout.panels[UI_DIALOG].w, client().layout.panels[UI_DIALOG].h);
     app().renderer->xputtext(x + 10, y + 8, 1, (char *)"Take money from your purse");
     app().renderer->xputtext(x + 10, y + 26, 1, (char *)"You have %dG %dS", client().world.pl.gold / 100,
@@ -80,3 +77,27 @@ void purse_draw_dialog(void)
         app().renderer->xputtext(x + 10, y + 106, 3, (char *)"Tab: next  Enter: take  Esc: cancel");
     }
 }
+
+static bool dialog_active(void)
+{
+    return client().purse.active();
+}
+
+static int dialog_mouse(int x, int y, int state)
+{
+    client().purse.dialog_mouse(x, y, state);
+    return 1;
+}
+
+static void dialog_key(int vk)
+{
+    client().purse.key(vk);
+}
+
+static void dialog_character(int c)
+{
+    client().purse.character(c);
+}
+
+const Panel purse_dialog_panel = {UI_DIALOG, dialog_mouse, draw_dialog, dialog_active,
+                                  true,      true,         dialog_key,  dialog_character};

@@ -24,6 +24,7 @@
 #include "game/layout.h"
 #include "game/panels.h"
 #include "game/purse.h"
+#include "game/panel.h"
 #include "app/app.h"
 #include "app/client_root.h"
 

@@ -11,6 +11,7 @@
 #include "core/client.h"
 #include "game/layout.h"
 #include "game/purse.h"
+#include "game/panel.h"
 #include "game/panels.h"
 #include "app/client_root.h"
 #include "app/app.h"
@@ -1301,7 +1302,7 @@ void eng_display(int init) // optimize me!!!!!
         log_scroll_draw();
         spells_draw();
         autowalk_draw();
-        purse_draw_dialog();
+        draw_overlays();
     }
 
     // ********************

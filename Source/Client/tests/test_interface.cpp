@@ -337,7 +337,7 @@ TEST_CASE("purse: typed amounts never exceed the purse, and Take needs something
     CHECK(s.taken() == -1);
     CHECK(client().purse.active());
     s.rr.texts.clear();
-    purse_draw_dialog();
+    draw_overlays();
     CHECK(s.rr.said(std::to_string(client().layout.panels[UI_DIALOG].x + 10) + "," +
                     std::to_string(client().layout.panels[UI_DIALOG].y + 106) + ",0 Put down what you hold first."));
     client().world.pl.citem = 0;
@@ -414,17 +414,17 @@ TEST_CASE("purse: the window's buttons and fields")
     client().purse.dialog_mouse(d.x + 50, d.y + 80, MS_MOVE); /* hover over Take: nothing is sent */
     CHECK(s.taken() == -1);
     s.rr.fills.clear();
-    purse_draw_dialog();
+    draw_overlays();
     CHECK(s.rr.filled_with((unsigned short)(0xF800 & 0x7800))); /* the hovered button's red */
     s.rr.texts.clear();
-    purse_draw_dialog();
+    draw_overlays();
     CHECK(s.rr.said(std::to_string(d.x + 10) + "," + std::to_string(d.y + 26) + ",1 You have 250G 50S"));
     CHECK(s.rr.said(std::to_string(d.x + 10) + "," + std::to_string(d.y + 106) +
                     ",3 Tab: next  Enter: take  Esc: cancel"));
     client().purse.dialog_mouse(d.x + 150, d.y + 80, MS_LB_UP); /* Cancel */
     CHECK(!client().purse.active());
     s.rr.texts.clear();
-    purse_draw_dialog();
+    draw_overlays();
     CHECK(s.rr.texts.empty());
     client().purse.mouse(p.x + 5, p.y + 5, MS_LB_UP);
     client().purse.character('8');
@@ -534,4 +534,24 @@ TEST_CASE("layout: a shop opens in the middle of the world")
         CHECK(s.x == l.world.x + (l.world.w - s.w) / 2);
         CHECK(s.y == l.world.y + (l.world.h - s.h) / 2);
     }
+}
+
+TEST_CASE("panels: an open window is the modal panel and takes keys, characters and the mouse")
+{
+    PurseScene s(25050);
+    struct ui_rect p = client().layout.panels[UI_PURSE];
+    CHECK(modal_panel() == nullptr);
+    s.rr.texts.clear();
+    draw_overlays();
+    CHECK(s.rr.texts.empty());
+    purse_panel.mouse(p.x + 5, p.y + 5, MS_LB_UP);
+    REQUIRE(modal_panel() == &purse_dialog_panel);
+    modal_panel()->character('4');
+    modal_panel()->key(9); /* Tab */
+    modal_panel()->character('2');
+    modal_panel()->character(13);
+    CHECK(s.taken() == 402);
+    CHECK(modal_panel() == nullptr);
+    CHECK(!purse_panel.modal);
+    CHECK(purse_panel.is_active());
 }

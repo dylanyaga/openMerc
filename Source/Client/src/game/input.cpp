@@ -8,6 +8,7 @@
 #include "gfx/render.h"
 #include "game/layout.h"
 #include "game/purse.h"
+#include "game/panel.h"
 #include "game/panels.h"
 #include "app/client_root.h"
 #include "app/app.h"
@@ -1769,8 +1770,8 @@ void mouse(int x, int y, int state)
 
     client().input.mouse_x = x;
     client().input.mouse_y = y;
-    if (client().purse.active()) { /* the purse's window takes the mouse until closed */
-        client().purse.dialog_mouse(x, y, state);
+    if (const Panel *modal = modal_panel()) { /* an open window takes the mouse until closed */
+        modal->mouse(x, y, state);
         return;
     }
     if (purse_panel.mouse(x, y, state)) {

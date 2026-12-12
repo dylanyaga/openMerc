@@ -6,7 +6,7 @@
  * The classic interface keeps the original coin buttons.
  *
  * Purse is the state and what clicks and keys mean (client().purse); the
- * drawing is purse_view.cpp (purse_panel, the two draw functions).
+ * drawing is purse_view.cpp (purse_panel and purse_dialog_panel).
  */
 #ifndef OPENMERC_PURSE_H
 #define OPENMERC_PURSE_H
@@ -54,7 +54,7 @@ class Purse {
     void take();
 };
 
-extern const Panel purse_panel; /* the table (modern) */
-void purse_draw_dialog(void);   /* the window, if open */
+extern const Panel purse_panel;        /* the table (modern) */
+extern const Panel purse_dialog_panel; /* the window over the world, while open */
 
 #endif

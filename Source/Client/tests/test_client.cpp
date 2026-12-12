@@ -1,6 +1,6 @@
 /*
  * Client unit tests (make test): packet field helpers (packet.h), the
- * Borland random() (compat.h), merc.dat and .moa files (options.cpp), and
+ * Borland-style borland_random() (compat.h), merc.dat and .moa files (options.cpp), and
  * the setup screen's Name rule. options.cpp is linked as it is; the few
  * globals and functions it uses from the rest of the client are stubbed
  * here.
@@ -133,11 +133,11 @@ TEST_CASE("proto: little-endian fields at any alignment")
     CHECK(get_u16(buf) == 0x2345);
 }
 
-TEST_CASE("compat: random(n) scales rand() like Borland's (0..n-1)")
+TEST_CASE("compat: borland_random(n) scales rand() like Borland's (0..n-1)")
 {
     srand(12345);
     for (int i = 0; i < 10000; i++) {
-        int r = random(37);
+        int r = borland_random(37);
 
         CHECK(r >= 0);
         CHECK(r < 37);
@@ -145,8 +145,8 @@ TEST_CASE("compat: random(n) scales rand() like Borland's (0..n-1)")
     srand(99);
     int expect = (int)(((long long)rand() * 1000) / ((long long)RAND_MAX + 1));
     srand(99);
-    CHECK(random(1000) == expect);
-    CHECK(random(1) == 0);
+    CHECK(borland_random(1000) == expect);
+    CHECK(borland_random(1) == 0);
 }
 
 TEST_CASE("merc.dat: defaults when there is none")

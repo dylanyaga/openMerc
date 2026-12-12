@@ -159,13 +159,13 @@ void setup_start(void)
 {
     int r = client().login.race, s = client().login.sex;
 
-    randomize();
+    srand((unsigned)time(NULL));
 
     if (s == 0) {
-        s = random(2) + 1;
+        s = borland_random(2) + 1;
     }
     if (r == 0) {
-        r = random(4) + 1;
+        r = borland_random(4) + 1;
     }
     client().login.race_template = race_template(r, s);
 

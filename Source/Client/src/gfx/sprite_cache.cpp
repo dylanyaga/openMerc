@@ -744,7 +744,7 @@ int SpriteCache::gettile(unsigned int sprite, unsigned int effect, int x, int y,
 
     cachetab[old].visible = tile2cache(old, sprite, x, y, xs, effect);
     cachetab[old].sprite = nr;
-    cachetab[old].ticker = random(1024) + 24;
+    cachetab[old].ticker = borland_random(1024) + 24;
     cachetab[old].effect = effect;
     sprtab[sprite].cache[(x + y * xs) * MAXEFFECT + effect] = (short)old;
 

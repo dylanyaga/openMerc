@@ -23,12 +23,13 @@
 #include <sys/stat.h>
 #endif
 
-/* Borland <stdlib.h>: random(n) scales rand() rather than taking a modulo */
-#define random(num) ((int)(((long long)rand() * (num)) / ((long long)RAND_MAX + 1)))
-#define randomize() srand((unsigned)time(NULL))
-
-/* Borland <fcntl.h> share flag; MSVCRT open() shares by default */
-#define O_DENYNONE 0
+/* Borland's random(n), kept on purpose (a legacy quirk): it scales rand() into
+   0..n-1 rather than taking a modulo, so the old client's random choices
+   (the setup screen's race pick, the sprite cache's ticker) fall the same way */
+static inline int borland_random(int num)
+{
+    return (int)(((long long)rand() * num) / ((long long)RAND_MAX + 1));
+}
 
 /* Borland's <stdlib.h> max/min macros, as functions (like the server's
    gendefs.h): each argument is evaluated once (no call relied on the macros'
@@ -77,9 +78,6 @@ static inline int write_all(int fd, const void *buf, size_t len)
     }
     return 1;
 }
-
-/* Win16-era export keyword, meaningless for Win32 */
-#define _export
 
 #ifndef _WIN32 /* POSIX */
 

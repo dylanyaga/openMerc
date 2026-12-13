@@ -216,3 +216,39 @@ TEST_CASE("view: the zones' weather goes out once, and a tile's zone with the ti
     }
     CHECK(weather == 2);
 }
+
+TEST_CASE("view: a tile indoors is sent with the roofed flag, one outdoors without")
+{
+    OpenWorld w;
+    ensure_see_map();
+    const int litan = 1344, x = 500, y = 500;
+
+    Listener ear(MAXPLAYER - 1);
+    ear.attach(litan);
+    Connection &c = ear.c;
+    memset(&c.cpl, 0, sizeof(c.cpl));
+    memset(c.cmap, 0, sizeof(c.cmap));
+    memset(c.smap, 0, sizeof(c.smap));
+    memset(c.xmap, 0, sizeof(c.xmap));
+    memset(c.visi, 0, sizeof(c.visi));
+    c.vx = c.vy = 0;
+    c.state = LoginState::normal;
+
+    world.chars[litan].used = USE_ACTIVE;
+    world.chars[litan].x = world.chars[litan].tox = x;
+    world.chars[litan].y = world.chars[litan].toy = y;
+    world.chars[litan].flags &= ~CF_BUILDMODE;
+    world.globals->load_avg = 0;
+    world.globals->dlight = 255;
+
+    const int indoors = XY2M(x + 2, y), outdoors = XY2M(x - 2, y);
+
+    world.map[indoors].flags |= MF_INDOORS;
+    world.map[outdoors].flags &= ~MF_INDOORS;
+    world.map[indoors].dlight = world.map[outdoors].dlight = 256;
+    game().view.update(c);
+    const int ni = (2 + TILEX / 2) + (TILEY / 2) * TILEX, no = (-2 + TILEX / 2) + (TILEY / 2) * TILEX;
+
+    CHECK((c.smap[ni].flags & ROOFED) != 0);
+    CHECK((c.smap[no].flags & ROOFED) == 0);
+}

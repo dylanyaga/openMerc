@@ -23,6 +23,7 @@
 #define STONED   (1u << 3)
 #define INFRARED (1u << 4)
 #define UWATER   (1u << 5)
+#define ROOFED   (1u << 6) /* the tile is indoors: weather does not reach it */
 
 #define ISUSABLE (1u << 7)
 #define ISITEM   (1u << 8)

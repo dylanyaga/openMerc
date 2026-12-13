@@ -1134,6 +1134,10 @@ void ViewArea::update(Connection &c) const
                 }
             }
 
+            if (Tile(m)->flags & MF_INDOORS) {
+                smap[n].flags |= ROOFED;
+            }
+
             if (infra) {
                 smap[n].flags |= INFRARED;
             }

@@ -64,6 +64,8 @@ class GpuRenderer final : public Renderer {
     void cycle_gamma(void) override;
     void log_stats(void) override;
     void init_failure_text(int code, char *buf, int len) override;
+    /* the canvas as width() x height() RGB bytes (waits for the GPU: the screen comparison and the screenshot) */
+    bool read_canvas(std::vector<unsigned char> &rgb);
 
   private:
     struct Vertex {
@@ -117,5 +119,9 @@ class GpuRenderer final : public Renderer {
     int gamma_level = 5000;
     int frames = 0, dump_at = -1, want_dump = 0;
 };
+
+/* starts app().renderer; when that is the GPU renderer and it cannot start (no Vulkan, say), says why on stderr
+   and starts app().fallback_renderer (software) instead. 0 = fine, else the failure code, with its text in buf */
+int start_renderer(int x, int y, char *buf, int len);
 
 #endif

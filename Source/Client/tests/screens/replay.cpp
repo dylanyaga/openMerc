@@ -78,6 +78,8 @@
 #include "Common/envelope.h"
 #include "Common/packet.h"
 #include "gfx/software_renderer.h"
+#include "gfx/gpu_renderer.h"
+#include <vector>
 #include "platform/platform_sdl.h"
 #include "platform/socket.h"
 #include "platform/sound.h"
@@ -472,6 +474,7 @@ uint64_t fnv1a_bytes(const unsigned char *p, size_t n);
 uint64_t fnv1a_step(uint64_t h, const unsigned char *p, size_t n);
 static int picked(const char *list, int nr);
 static void write_ppm(const char *dir, int nr, const unsigned short *pix);
+static void write_rgb_ppm(const char *dir, int nr, const unsigned char *rgb);
 
 /* the setup frame is hashed instead of shown */
 void ReplayPlatform::present(const uint16_t *fb, int w, int h)
@@ -812,10 +815,27 @@ static void write_ppm(const char *dir, int nr, const unsigned short *pix)
     }
     fprintf(fp, "P6\n%d %d\n255\n", app().renderer->width(), app().renderer->height());
     for (n = 0; n < app().renderer->width() * app().renderer->height(); n++) {
-        unsigned char rgb[3] = {(unsigned char)((pix[n] >> 11) << 3), (unsigned char)(((pix[n] >> 5) & 63) << 2),
-                                (unsigned char)((pix[n] & 31) << 3)};
+        const int r5 = pix[n] >> 11, g6 = (pix[n] >> 5) & 63, b5 = pix[n] & 31; /* widened as the screen shows it */
+        unsigned char rgb[3] = {(unsigned char)((r5 << 3) | (r5 >> 2)), (unsigned char)((g6 << 2) | (g6 >> 4)),
+                                (unsigned char)((b5 << 3) | (b5 >> 2))};
         fwrite(rgb, 1, 3, fp);
     }
+    fclose(fp);
+}
+
+static void write_rgb_ppm(const char *dir, int nr, const unsigned char *rgb)
+{
+    char file[512];
+    FILE *fp;
+
+    snprintf(file, sizeof(file), "%s/frame-%04d.ppm", dir, nr);
+    fp = fopen(file, "wb");
+    if (!fp) {
+        perror(file);
+        return;
+    }
+    fprintf(fp, "P6\n%d %d\n255\n", app().renderer->width(), app().renderer->height());
+    fwrite(rgb, 3, (size_t)app().renderer->width() * app().renderer->height(), fp);
     fclose(fp);
 }
 
@@ -855,12 +875,16 @@ int game_main(char *cmdline)
     ReplaySound sound(app().sound);
     ReplayPlatform platform;
     SoftwareRenderer renderer;
+    GpuRenderer gpu_renderer;
+    /* REPLAY_GPU=1: the same session drawn by the GPU renderer (a real window and a GPU are needed, not the
+       dummy video driver); its frames are written as pictures and not hashed (tests/screens/compare_gpu.sh) */
+    const bool use_gpu = getenv("REPLAY_GPU") && *getenv("REPLAY_GPU") == '1';
 
     (void)cmdline;
     app().socket = &socket;
     app().sound = &sound;
     app().platform = &platform;
-    app().renderer = &renderer;
+    app().renderer = use_gpu ? static_cast<Renderer *>(&gpu_renderer) : &renderer;
     if (!getenv("XDG_DATA_HOME") || !*getenv("XDG_DATA_HOME")) {
         /* the client keeps its machine ID in the user's data folder (and a packet can change it) */
         fprintf(stderr, "replay: set XDG_DATA_HOME to a scratch folder (check.sh does)\n");
@@ -969,11 +993,23 @@ int game_main(char *cmdline)
         }
         play_input(&game_script, nr);
         eng_display(init);
-        fprintf(fp, "%d %d %016llx\n", nr, ticks,
-                (unsigned long long)fnv1a_bytes((const unsigned char *)renderer.frame(),
-                                                (size_t)app().renderer->width() * app().renderer->height() * 2));
-        if (frames && (getenv("REPLAY_PICK") ? picked(getenv("REPLAY_PICK"), nr) : nr % each == 0)) {
-            write_ppm(frames, nr, renderer.frame());
+        const bool pick = frames && (getenv("REPLAY_PICK") ? picked(getenv("REPLAY_PICK"), nr) : nr % each == 0);
+
+        if (use_gpu) {
+            std::vector<unsigned char> rgb;
+
+            fprintf(fp, "%d %d gpu\n", nr, ticks);
+            app().renderer->flip(); /* the software frame is read from memory; the GPU's quads are drawn by flip() */
+            if (pick && gpu_renderer.read_canvas(rgb)) {
+                write_rgb_ppm(frames, nr, rgb.data());
+            }
+        } else {
+            fprintf(fp, "%d %d %016llx\n", nr, ticks,
+                    (unsigned long long)fnv1a_bytes((const unsigned char *)renderer.frame(),
+                                                    (size_t)app().renderer->width() * app().renderer->height() * 2));
+            if (pick) {
+                write_ppm(frames, nr, renderer.frame());
+            }
         }
         watch_check(frame_label);
     }

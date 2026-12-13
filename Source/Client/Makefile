@@ -302,7 +302,7 @@ GAMEFILES = openmerc openmerc.png gx00.dat gx00.idx pnglib.dat pnglib.idx
 install: package
 	mkdir -p $(GAMEDIR) $(APPDIR)
 	cd $(PKG) && cp -f $(GAMEFILES) $(GAMEDIR)/
-	cp -rf $(PKG)/sfx $(PKG)/cursors $(PKG)/gfx $(GAMEDIR)/
+	cp -rf $(PKG)/sfx $(PKG)/cursors $(PKG)/gfx $(PKG)/gfx32 $(GAMEDIR)/
 	sed 's|@GAMEDIR@|$(GAMEDIR)|g' res/openmerc.desktop.in > $(APPDIR)/openmerc.desktop
 	for s in 32 64 128 256; do \
 		mkdir -p $(ICONDIR)/$${s}x$${s}/apps; \
@@ -314,7 +314,7 @@ install: package
 
 uninstall:
 	cd $(GAMEDIR) && rm -f $(GAMEFILES)
-	cd $(GAMEDIR) && rm -rf sfx cursors gfx
+	cd $(GAMEDIR) && rm -rf sfx cursors gfx gfx32
 	rm -f $(APPDIR)/openmerc.desktop
 	for s in 32 64 128 256; do rm -f $(ICONDIR)/$${s}x$${s}/apps/openmerc.png; done
 	-update-desktop-database $(APPDIR) 2>/dev/null

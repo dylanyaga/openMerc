@@ -83,10 +83,16 @@ int main(int argc, char *argv[])
     SdlPlatform platform;
     SoftwareRenderer software;
     GpuRenderer gpu;
-    int use_gpu = 0;
+    /* the GPU renderer is the default when the full-colour sprites are there (gfx32/) and falls back to the
+       software one if it cannot start (game_main); -s asks for software, -g insists on the GPU */
+    int use_gpu = SDL_GetPathInfo("gfx32", NULL);
 
-    for (n = 1; n < argc; n++) { /* -g: the GPU renderer */
-        use_gpu |= !strcmp(argv[n], "-g");
+    for (n = 1; n < argc; n++) {
+        if (!strcmp(argv[n], "-s")) {
+            use_gpu = 0;
+        } else if (!strcmp(argv[n], "-g")) {
+            use_gpu = 1;
+        }
     }
 
     app().socket = socket.get();
@@ -95,6 +101,7 @@ int main(int argc, char *argv[])
     app().platform = &platform;
     if (use_gpu) {
         app().renderer = &gpu;
+        app().fallback_renderer = &software;
     } else {
         app().renderer = &software;
     }

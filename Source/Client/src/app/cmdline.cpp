@@ -66,6 +66,9 @@ int parse_cmd(const char *s)
         case 'g':
             app().gpu = 1;
             break;
+        case 's': /* chosen by main(), which scans the arguments first */
+            app().gpu = 0;
+            break;
         case 't':
             app().tricky = 1;
             break;

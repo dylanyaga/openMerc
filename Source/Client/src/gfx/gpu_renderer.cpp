@@ -295,9 +295,11 @@ void GpuRenderer::deinit(void)
         }
         if (pipeline) {
             SDL_ReleaseGPUGraphicsPipeline(device, pipeline);
-            SDL_ReleaseGPUGraphicsPipeline(device, pipeline_add);
-            SDL_ReleaseGPUGraphicsPipeline(device, pipeline_sub);
-            SDL_ReleaseGPUGraphicsPipeline(device, pipeline_mul);
+        }
+        for (SDL_GPUGraphicsPipeline *p : {pipeline_add, pipeline_sub, pipeline_mul}) {
+            if (p) {
+                SDL_ReleaseGPUGraphicsPipeline(device, p);
+            }
         }
         if (window) {
             SDL_ReleaseWindowFromGPUDevice(device, window);
@@ -702,7 +704,7 @@ void GpuRenderer::flip(void)
 
 /* the canvas as a PNG (screenshot.png: the screenshot key, and OPENMERC_GPU_DUMP=<frame> to look at a frame
    of a run); waits for the GPU, so only for these */
-void GpuRenderer::dump_canvas(void)
+bool GpuRenderer::read_canvas(std::vector<unsigned char> &rgb)
 {
     SDL_GPUCommandBuffer *cmd = SDL_AcquireGPUCommandBuffer(device);
     SDL_GPUTransferBufferCreateInfo ti = {};
@@ -711,18 +713,14 @@ void GpuRenderer::dump_canvas(void)
     SDL_GPUTextureRegion reg = {};
     SDL_GPUTextureTransferInfo dst = {};
     SDL_GPUFence *fence;
-    SDL_GPUTextureFormat f = SDL_GetGPUSwapchainTextureFormat(device, window);
-    const SDL_PixelFormat pf =
-            (f == SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM || f == SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM_SRGB)
-                    ? SDL_PIXELFORMAT_BGRA32
-                    : SDL_PIXELFORMAT_RGBA32;
+    const bool bgra = swapchain_is_bgra(device, window);
+    bool ok = false;
 
-    want_dump = 0;
     ti.usage = SDL_GPU_TRANSFERBUFFERUSAGE_DOWNLOAD;
     ti.size = (Uint32)(canvas_w * canvas_h * 4);
     tb = SDL_CreateGPUTransferBuffer(device, &ti);
     if (!tb || !cmd) {
-        return;
+        return false;
     }
     cp = SDL_BeginGPUCopyPass(cmd);
     reg.texture = canvas;
@@ -735,18 +733,37 @@ void GpuRenderer::dump_canvas(void)
     fence = SDL_SubmitGPUCommandBufferAndAcquireFence(cmd);
     SDL_WaitForGPUFences(device, true, &fence, 1);
     SDL_ReleaseGPUFence(device, fence);
-    void *map = SDL_MapGPUTransferBuffer(device, tb, false);
+    const unsigned char *map = (const unsigned char *)SDL_MapGPUTransferBuffer(device, tb, false);
 
     if (map) {
-        SDL_Surface *s = SDL_CreateSurfaceFrom(canvas_w, canvas_h, pf, map, canvas_w * 4);
+        const size_t n = (size_t)canvas_w * canvas_h;
+
+        rgb.resize(n * 3);
+        for (size_t i = 0; i < n; i++) {
+            rgb[i * 3 + 0] = map[i * 4 + (bgra ? 2 : 0)];
+            rgb[i * 3 + 1] = map[i * 4 + 1];
+            rgb[i * 3 + 2] = map[i * 4 + (bgra ? 0 : 2)];
+        }
+        SDL_UnmapGPUTransferBuffer(device, tb);
+        ok = true;
+    }
+    SDL_ReleaseGPUTransferBuffer(device, tb);
+    return ok;
+}
+
+void GpuRenderer::dump_canvas(void)
+{
+    std::vector<unsigned char> rgb;
+
+    want_dump = 0;
+    if (read_canvas(rgb)) {
+        SDL_Surface *s = SDL_CreateSurfaceFrom(canvas_w, canvas_h, SDL_PIXELFORMAT_RGB24, rgb.data(), canvas_w * 3);
 
         if (s) {
             SDL_SavePNG(s, "screenshot.png");
             SDL_DestroySurface(s);
         }
-        SDL_UnmapGPUTransferBuffer(device, tb);
     }
-    SDL_ReleaseGPUTransferBuffer(device, tb);
 }
 
 void GpuRenderer::init_failure_text(int code, char *buf, int len)
@@ -911,3 +928,21 @@ void GpuRenderer::cycle_gamma(void)
 }
 void GpuRenderer::log_stats(void)
 {}
+
+int start_renderer(int x, int y, char *buf, int len)
+{
+    int code = app().renderer->init(x, y);
+
+    if (code != 0 && app().fallback_renderer) {
+        app().renderer->init_failure_text(code, buf, len);
+        fprintf(stderr, "%s", buf);
+        app().renderer->deinit();
+        app().renderer = app().fallback_renderer;
+        app().fallback_renderer = nullptr;
+        code = app().renderer->init(x, y);
+    }
+    if (code != 0) {
+        app().renderer->init_failure_text(code, buf, len);
+    }
+    return code;
+}

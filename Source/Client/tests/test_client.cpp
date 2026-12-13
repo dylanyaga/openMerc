@@ -402,7 +402,8 @@ TEST_CASE("command line: the built-in server and -h/-p/-d/-t")
     app().gpu = 0;
     CHECK(parse_cmd("-g") == 1);
     CHECK(app().gpu == 1);
-    app().gpu = 0;
+    CHECK(parse_cmd("-s") == 1);
+    CHECK(app().gpu == 0);
 
     CHECK(parse_cmd("-x") == -1);   /* unknown option */
     CHECK(parse_cmd("-h") == -1);   /* missing value */

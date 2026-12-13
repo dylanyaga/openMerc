@@ -28,6 +28,7 @@
 #include "app/setup_screen.h"
 #include "app/screen.h"
 #include "gfx/render.h"
+#include "gfx/gpu_renderer.h"
 #include "core/common.h"
 #include "core/client.h"
 #include "game/layout.h"
@@ -578,8 +579,7 @@ int game_main(char *cmdline)
 
     /* the window and graphics come first: the setup screen is drawn in the
 	   game window with the game's font (the old Win32 dialog came before) */
-    if ((tmp = app().renderer->init(MODEX, MODEY)) != 0) {
-        app().renderer->init_failure_text(tmp, buf, sizeof(buf));
+    if ((tmp = start_renderer(MODEX, MODEY, buf, sizeof(buf))) != 0) {
         app().platform->message("Display init failed.", buf, 1);
         app().system->exit(1);
     }

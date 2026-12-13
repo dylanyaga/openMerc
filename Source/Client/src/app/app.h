@@ -42,7 +42,7 @@ class App {
   public:
     ServerAddress server;
 
-    int gpu = 0;    /* -g: draw on the GPU (GpuRenderer) */
+    int gpu = 0;    /* -g / -s as parsed (main() picks the renderer from the arguments itself) */
     int tricky = 0; /* -t, the original's "tricky" display flag (nothing reads it) */
 
     /* the OS services, installed by the program's entry (platform_sdl.cpp's
@@ -51,7 +51,8 @@ class App {
     System *system = nullptr;
     Sound *sound = nullptr;
     Platform *platform = nullptr;
-    Renderer *renderer = nullptr; /* what the game draws through */
+    Renderer *renderer = nullptr;          /* what the game draws through */
+    Renderer *fallback_renderer = nullptr; /* used when the GPU renderer cannot start (software) */
 
     SetupState setup; /* the setup screen's own state */
     SetupScreen setup_screen;

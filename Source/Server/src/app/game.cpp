@@ -91,6 +91,7 @@ void Game::step(void)
 
     if (globals()->ticker % TICKS == 0) {
         wetness.advance(zones.list);
+        snow_cover.advance(zones.list);
     }
     prof = game().profiler.start();
     tick();

@@ -175,7 +175,7 @@ TEST_CASE("view: the zones' weather goes out once, and a tile's zone with the ti
                 CHECK(z.effect[0].strength == 60);
             } else if (z.zone == 2) { /* Aston */
                 REQUIRE(z.effect_count == 1);
-                CHECK(z.effect[0].kind == ZE_RAIN);
+                CHECK(z.effect[0].kind == ZE_SNOW);
                 CHECK(z.effect[0].strength == 80);
             } else {
                 CHECK(z.zone == 9);
@@ -274,6 +274,11 @@ TEST_CASE("view: a zone's wetness is told with its weather, and again when it ch
     round = sent_messages(ear);
     CHECK(wetness_of(2) == -1); /* nothing changed: not told again */
 
+    for (Zone &z : game().zones.list) { /* it rains over Aston */
+        if (z.id == 2) {
+            z.effects = {{ZE_RAIN, 80}};
+        }
+    }
     for (int s = 0; s < 50; s++) { /* Aston's rain wets the ground */
         game().wetness.advance(game().zones.list);
     }
@@ -318,6 +323,60 @@ TEST_CASE("view: a tile indoors is sent with the roofed flag, one outdoors witho
 
     CHECK((c.smap[ni].flags & ROOFED) != 0);
     CHECK((c.smap[no].flags & ROOFED) == 0);
+}
+
+TEST_CASE("view: an item that gives light is sent with the warm flag, one that does not without")
+{
+    OpenWorld w;
+    ensure_see_map();
+    const int litan = 1344, x = 500, y = 500;
+
+    Listener ear(MAXPLAYER - 1);
+    ear.attach(litan);
+    Connection &c = ear.c;
+    memset(&c.cpl, 0, sizeof(c.cpl));
+    memset(c.cmap, 0, sizeof(c.cmap));
+    memset(c.smap, 0, sizeof(c.smap));
+    memset(c.xmap, 0, sizeof(c.xmap));
+    memset(c.visi, 0, sizeof(c.visi));
+    c.vx = c.vy = 0;
+    c.state = LoginState::normal;
+
+    world.chars[litan].used = USE_ACTIVE;
+    world.chars[litan].x = world.chars[litan].tox = x;
+    world.chars[litan].y = world.chars[litan].toy = y;
+    world.chars[litan].flags &= ~CF_BUILDMODE;
+    world.globals->load_avg = 0;
+    world.globals->dlight = 255;
+
+    /* a torch (light when lit, none when out) and a sign, in daylight on open ground, east of the character */
+    const int lamp_at = XY2M(x + 2, y), sign_at = XY2M(x + 3, y);
+    Item lamp = Item::create(IT_BLANK), sign = Item::create(IT_BLANK);
+
+    for (int m : {lamp_at, sign_at}) {
+        world.map[m].flags &= ~(MF_INDOORS | MF_SIGHTBLOCK | MF_MOVEBLOCK);
+        world.map[m].fsprite = 0;
+        world.map[m].dlight = 256;
+    }
+    lamp->sprite[0] = lamp->sprite[1] = sign->sprite[0] = sign->sprite[1] = 20000;
+    lamp->light[0] = 0;
+    lamp->light[1] = 9;
+    sign->light[0] = sign->light[1] = 0;
+    lamp->flags &= ~IF_TAKE;
+    sign->flags &= ~IF_TAKE;
+    world.map[lamp_at].it = (unsigned)lamp.nr();
+    world.map[sign_at].it = (unsigned)sign.nr();
+
+    const int nl = (2 + TILEX / 2) + (TILEY / 2) * TILEX, ns = (3 + TILEX / 2) + (TILEY / 2) * TILEX;
+
+    lamp->active = 0; /* out */
+    game().view.update(c);
+    CHECK((c.smap[nl].flags & WARM) == 0);
+    lamp->active = 1; /* lit */
+    game().view.update(c);
+    CHECK((c.smap[nl].flags & WARM) != 0);
+    CHECK((c.smap[ns].flags & WARM) == 0);
+    CHECK(v(c.smap[nl].it_sprite) == 20000);
 }
 
 TEST_CASE("view: what the character cannot see is not sent")

@@ -38,6 +38,7 @@
 #define GMAGIC1  (1U << 25)
 #define CMAGIC   ((1U << 28) | (1U << 29) | (1U << 30))
 #define CMAGIC1  (1U<<28
+#define WARM (1u << 31) /* the item here gives light: snow does not settle on it */
 
 struct cmap {
     // for background

@@ -141,7 +141,15 @@ class Game {
     BanList bans;
     Recipes recipes;
     Zones zones;
-    ZoneWetness wetness; /* how wet each zone's ground is (rain), moved once a second */
+    ZoneGround wetness{ZE_RAIN, ZE_WET, 10, 150}; /* how wet each zone's ground is (rain), moved once a second */
+    /* how deep the snow lies in each zone: snow 80 piles up in about 20 minutes, melts in about 40 */
+    ZoneGround snow_cover{ZE_SNOW, ZE_SNOWCOVER, 1, 40};
+
+    /* moves when what a zone's ground is told as changes: a client is told the zones again */
+    unsigned weather_version() const
+    {
+        return wetness.version() + snow_cover.version();
+    }
     NameFilter names;
     Riddles riddles;
     Visibility visibility;

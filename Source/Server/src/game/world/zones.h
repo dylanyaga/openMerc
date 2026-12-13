@@ -43,6 +43,7 @@ inline constexpr ZoneEffectName zone_effect_names[] = {
         {ZE_FOG, "fog"},
         {ZE_CLOUDS, "clouds"},
         {ZE_RAIN, "rain"},
+        {ZE_SNOW, "snow"},
 };
 
 /* the name of a kind ("" when there is none) and the kind of a name (0 when there is none) */
@@ -92,15 +93,25 @@ struct Zone {
     bool operator==(const Zone &) const = default;
 };
 
-/* How wet the ground of each zone is, 0..100: a state, not content. It rises while rain falls over the zone and
-   dries slowly after (advance(), once a second); version() counts the changes of a whole percent, so a client is
-   told again when it moves. It is told as the zone's ZE_WET strength. Not stored: a restart starts dry. */
-class ZoneWetness {
+/* How much the ground of each zone has taken of a falling effect, 0..100: a state, not content. It rises while the
+   effect (rain, snow) falls over the zone and falls slowly after (advance(), once a second); version() counts the
+   changes of a whole percent, so a client is told again when it moves. It is told as a strength of its own kind
+   (ZE_WET for the wet ground, ZE_SNOWCOVER for the snow on it). Not stored: a restart starts bare. */
+class ZoneGround {
   public:
-    static constexpr int RISE =
-            10; /* thousandths of a percent a second, per percent of rain (rain 100: 100 s to wet) */
-    static constexpr int DRY = 150; /* thousandths of a percent a second the ground dries (about 11 minutes) */
+    /* thousandths of a percent a second, per percent of the effect, and thousandths a second it goes away */
+    ZoneGround(int source, int told_as, int rise, int fall)
+        : source_(source), told_as_(told_as), rise_(rise), fall_(fall)
+    {}
 
+    int source() const /* the effect that fills it */
+    {
+        return source_;
+    }
+    int told_as() const /* the kind its percent is told as */
+    {
+        return told_as_;
+    }
     int percent(int zone) const
     {
         auto it = milli_.find(zone);
@@ -114,11 +125,11 @@ class ZoneWetness {
     void advance(const std::vector<Zone> &zones)
     {
         for (const Zone &z : zones) {
-            const ZoneEffect *rain = z.effect(ZE_RAIN);
+            const ZoneEffect *fills = z.effect(source_);
             int &m = milli_[z.id];
             const int before = m / 1000;
 
-            m = rain && rain->strength > 0 ? m + rain->strength * RISE : m - DRY;
+            m = fills && fills->strength > 0 ? m + fills->strength * rise_ : m - fall_;
             m = m < 0 ? 0 : m > 100000 ? 100000 : m;
             version_ += m / 1000 != before;
         }
@@ -130,6 +141,7 @@ class ZoneWetness {
     }
 
   private:
+    int source_, told_as_, rise_, fall_;
     std::map<int, int> milli_;
     unsigned version_ = 0;
 };

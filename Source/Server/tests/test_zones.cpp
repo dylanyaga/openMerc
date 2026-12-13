@@ -60,7 +60,7 @@ TEST_CASE("zones: the world made from content/ has the Strange Forest")
     CHECK(game().zones.list.size() == 2);
     REQUIRE(game().zones.find(2));
     CHECK(game().zones.find(2)->name == "Aston");
-    CHECK(game().zones.find(2)->effect(ZE_RAIN)->strength == 80);
+    CHECK(game().zones.find(2)->effect(ZE_SNOW)->strength == 80);
     CHECK(game().zones.find(3) == nullptr);
     CHECK(game().zones.find(0) == nullptr);
 }
@@ -176,7 +176,7 @@ TEST_CASE("zones: the ground gets wet in rain, dries after it, and the version m
     std::vector<Zone> zones;
     zones.push_back({1, "Dry", {}});
     zones.push_back({2, "Rainy", {{ZE_RAIN, 80}}});
-    ZoneWetness wet;
+    ZoneGround wet{ZE_RAIN, ZE_WET, 10, 150};
 
     CHECK(wet.percent(2) == 0);
     CHECK(wet.version() == 0);
@@ -204,4 +204,29 @@ TEST_CASE("zones: the ground gets wet in rain, dries after it, and the version m
     CHECK(wet.percent(2) == 0); /* and not below */
     wet.clear();
     CHECK(wet.percent(2) == 0);
+}
+
+TEST_CASE("zones: snow piles up slowly, melts more slowly after it stops, and is told as its own kind")
+{
+    std::vector<Zone> zones;
+    zones.push_back({1, "Bare", {}});
+    zones.push_back({2, "Snowy", {{ZE_SNOW, 80}}});
+    ZoneGround snow{ZE_SNOW, ZE_SNOWCOVER, 1, 40};
+
+    CHECK(snow.told_as() == ZE_SNOWCOVER);
+    for (int s = 0; s < 600; s++) { /* ten minutes of snow 80: 0.08% a second */
+        snow.advance(zones);
+    }
+    CHECK(snow.percent(1) == 0);
+    CHECK(snow.percent(2) == 48);
+    for (int s = 0; s < 1000; s++) {
+        snow.advance(zones);
+    }
+    CHECK(snow.percent(2) == 100);
+
+    zones[1].effects.clear(); /* the snow stops: 0.04% a second */
+    for (int s = 0; s < 1000; s++) {
+        snow.advance(zones);
+    }
+    CHECK(snow.percent(2) == 60);
 }

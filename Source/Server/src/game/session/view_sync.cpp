@@ -373,11 +373,11 @@ struct Delta {
     /* what lies over each weather zone: after login, and again when the ground got wetter or drier */
     void zones()
     {
-        if (c.zones_sent && c.zones_version == game().wetness.version()) {
+        if (c.zones_sent && c.zones_version == game().weather_version()) {
             return;
         }
         c.zones_sent = true;
-        c.zones_version = game().wetness.version();
+        c.zones_version = game().weather_version();
         for (const Zone &z : game().zones.list) {
             merc_Envelope e = merc_Envelope_init_zero;
             merc_ZoneWeather &w = e.body.zone_weather;
@@ -389,8 +389,10 @@ struct Delta {
                     w.effect[w.effect_count++] = {(uint32_t)f.kind, (uint32_t)f.strength};
                 }
             }
-            if (game().wetness.percent(z.id) > 0 && w.effect_count < sizeof(w.effect) / sizeof(w.effect[0])) {
-                w.effect[w.effect_count++] = {ZE_WET, (uint32_t)game().wetness.percent(z.id)};
+            for (const ZoneGround *g : {&game().wetness, &game().snow_cover}) {
+                if (g->percent(z.id) > 0 && w.effect_count < sizeof(w.effect) / sizeof(w.effect[0])) {
+                    w.effect[w.effect_count++] = {(uint32_t)g->told_as(), (uint32_t)g->percent(z.id)};
+                }
             }
             post(e);
         }
@@ -1261,6 +1263,9 @@ void ViewArea::update(Connection &c) const
                 } else {
                     smap[n].it_sprite = Item(co)->sprite[0];
                     smap[n].it_status = Item(co)->status[0];
+                }
+                if (Item(co)->light[Item(co)->active ? 1 : 0] > 0) {
+                    smap[n].flags |= WARM;
                 }
                 if ((Item(co)->flags & IF_LOOK) || (Item(co)->flags & IF_LOOKSPECIAL)) {
                     smap[n].flags |= ISITEM;

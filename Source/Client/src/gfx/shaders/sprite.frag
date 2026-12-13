@@ -4,7 +4,7 @@ layout(location = 1) in vec4 v_col;
 layout(location = 2) flat in uint v_fx;
 layout(location = 0) out vec4 out_col;
 layout(set = 2, binding = 0) uniform sampler2D tex;
-layout(set = 3, binding = 0) uniform Gamma { float gamma; float leff; float time; float world_x; float world_y; } g;
+layout(set = 3, binding = 0) uniform Gamma { float gamma; float leff; float time; float world_x; float world_y; float zoom; float zoom_x; float zoom_y; float ground_x; float ground_y; float pad0; float pad1; } g;
 
 // The software renderer's effect (SpriteCache::do_rgb8_effect) on 0..1 channels.
 // fx: light level in the low four bits, flags above: 16 red, 32 green, 64 invisible,
@@ -179,6 +179,61 @@ vec4 clouds()
     return vec4(0.0, 0.02, 0.06, a);
 }
 
+// Puddles (GpuRenderer::puddles): green holds how wet the ground is. The puddles are the places where a noise
+// laid over the ground (in tiles) is above a level that falls as the ground gets wetter, so they come, grow and
+// join as it rains. The same shape is used by the reflections in them (reflect_char).
+float puddle_mask(vec2 pw, float wet)
+{
+    vec2 t = vec2(pw.x / 16.0 + pw.y / 8.0, pw.x / 16.0 - pw.y / 8.0) * 0.5; // tile coordinates
+    float n = 0.65 * value_noise(t * 0.55) + 0.35 * value_noise(t * 1.4 + 7.0);
+    float level = 0.78 - 0.4 * wet;
+    return smoothstep(level, level + 0.025, n) * smoothstep(0.05, 0.2, wet);
+}
+
+vec4 puddles()
+{
+    vec2 size = vec2(textureSize(tex, 0));
+    vec2 tiles = v_uv * size;
+    vec2 p = tiles - 0.5;
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    vec2 hi = size - 1.0;
+    vec4 t00 = texelFetch(tex, ivec2(clamp(i, vec2(0.0), hi)), 0);
+    vec4 t10 = texelFetch(tex, ivec2(clamp(i + vec2(1.0, 0.0), vec2(0.0), hi)), 0);
+    vec4 t01 = texelFetch(tex, ivec2(clamp(i + vec2(0.0, 1.0), vec2(0.0), hi)), 0);
+    vec4 t11 = texelFetch(tex, ivec2(clamp(i + vec2(1.0, 1.0), vec2(0.0), hi)), 0);
+    vec4 t = mix(mix(t00, t10, f.x), mix(t01, t11, f.x), f.y);
+    float level = t.a * 15.0;
+    float bright = level > 0.0 ? g.leff / (level * level + g.leff) : 1.0;
+    vec2 a2 = tiles + vec2(g.world_x, g.world_y);
+    vec2 pw = vec2(16.0 * (a2.x + a2.y), 8.0 * (a2.x - a2.y));
+    float m = puddle_mask(pw, t.g);
+    // a paler rim where the puddle is shallow
+    vec2 tt = vec2(pw.x / 16.0 + pw.y / 8.0, pw.x / 16.0 - pw.y / 8.0) * 0.5;
+    float n = 0.65 * value_noise(tt * 0.55) + 0.35 * value_noise(tt * 1.4 + 7.0);
+    float lv = 0.78 - 0.4 * t.g;
+    float rim = 1.0 - smoothstep(lv + 0.03, lv + 0.11, n);
+    vec3 col = mix(vec3(0.07, 0.10, 0.15), vec3(0.28, 0.33, 0.42), rim * 0.6) * max(bright, 0.35);
+    float a = m * 0.55;
+    a *= 1.0 - smoothstep(0.35, 0.65, t.b);
+    return vec4(col, a);
+}
+
+// The reflection of a character in the puddles (GpuRenderer::reflect): the sprite upside down, its alpha the
+// puddle's shape at the pixel's world position (the uniform undoes the zoom and moves to the world), fading with
+// the distance from the feet (v_uv.y is 1 there); the wetness of the character's tile is in the vertex alpha.
+vec4 reflect_char()
+{
+    vec4 t = texture(tex, v_uv);
+    t.rgb = effect(t.rgb, v_fx, float(v_fx & 15u));
+    vec2 zc = vec2(g.zoom_x, g.zoom_y);
+    vec2 pw = zc + (gl_FragCoord.xy - zc) / g.zoom + vec2(g.ground_x, g.ground_y);
+    float m = puddle_mask(pw, v_col.a);
+    float fade = smoothstep(0.0, 1.0, v_uv.y);
+    return vec4(mix(t.rgb, vec3(0.1, 0.15, 0.25), 0.35), t.a * m * fade * 0.6);
+}
+
 // Rain (GpuRenderer::rain): green holds how hard it rains, blue the shelter, alpha the light level. The drops are
 // laid out on the world (cells of its pixels, the same ones the sprites are drawn in at zoom 1), so the rain scales
 // with the zoom and stays put as the window scrolls. Each cell may hold a drop, on its own cycle: it falls as a
@@ -272,6 +327,14 @@ void main()
         vec4 t = texture(tex, v_uv);
         t.rgb = effect(t.rgb, v_fx, lit_level());
         out_col = t;
+        return;
+    }
+    if ((v_fx & 8912896u) == 8912896u) { // bits 19 and 23: a reflection
+        out_col = reflect_char();
+        return;
+    }
+    if ((v_fx & 1572864u) == 1572864u) { // bits 19 and 20: puddles
+        out_col = puddles();
         return;
     }
     if ((v_fx & 524288u) != 0u && (v_fx & 6291456u) != 0u) { // rain: bit 21 the streaks, 22 the rings

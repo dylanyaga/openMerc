@@ -274,6 +274,41 @@ TEST_CASE("draw list: clouds and rain are items of the list, the rings on the gr
     CHECK(l.items[rain].yoff == 5);
 }
 
+TEST_CASE("draw list: wet ground has puddles before the rings, and a character in it a reflection")
+{
+    DrawList l;
+    cmap *t = fresh_map();
+    const int m = 6 + 6 * MAPX;
+
+    client().settings.do_shadow = 0;
+    std::array<unsigned char, ZE_KINDS> wet = {};
+    wet[ZE_WET] = 70;
+    client().world.zones.set(4, wet);
+    for (int n = 0; n < TILEX * TILEY; n++) {
+        t[n].ba_sprite = 500;
+        t[n].zone = 4;
+    }
+    t[m].ch_nr = 9;
+    t[m].obj2 = 3000;
+    client().world.puddles.update(client().world.map, client().world.zones);
+    gather_world(l, 1);
+    CHECK(count(l, DrawItem::Puddles) == 1);
+    CHECK(count(l, DrawItem::Splash) == 0); /* wet but not raining */
+    REQUIRE(count(l, DrawItem::Reflect) == 1);
+    for (const DrawItem &it : l.items) {
+        if (it.kind == DrawItem::Reflect) {
+            CHECK(it.nr == 3000);
+            CHECK(it.wet == 179); /* 70% of 255 */
+            CHECK(it.ch == 9);    /* it moves with the character */
+        }
+    }
+
+    t[m].flags |= ROOFED; /* under a roof there is no wet ground, so no reflection */
+    client().world.puddles.update(client().world.map, client().world.zones);
+    gather_world(l, 1);
+    CHECK(count(l, DrawItem::Reflect) == 0);
+}
+
 TEST_CASE("draw list: submit calls the renderer in the list's order, colours go in afterwards")
 {
     DrawList l;

@@ -68,6 +68,9 @@ class GpuRenderer final : public Renderer {
     void world_zoom(float zoom, int cx, int cy) override;
     void clouds(const unsigned char *cover, const unsigned char *light, const unsigned char *sheltered, int xoff,
                 int yoff) override;
+    void puddles(const unsigned char *wetness, const unsigned char *light, const unsigned char *sheltered, int xoff,
+                 int yoff) override;
+    void reflect(int nr, int effect, int xpos, int ypos, int xoff, int yoff, int wet) override;
     void rain(const unsigned char *strength, const unsigned char *light, const unsigned char *sheltered, int xoff,
               int yoff, bool ground) override;
     void fog(const unsigned char *density, const unsigned char *light, const unsigned char *sheltered, int xoff,
@@ -133,9 +136,13 @@ class GpuRenderer final : public Renderer {
     float zoom_ = 1.0f;     /* the world's scale (world_zoom) about zoom_cx_/zoom_cy_ */
     float zoom_now_ = 1.0f; /* what quad() applies: zoom_, or 1 while text is put on the world */
     float zoom_cx_ = 0, zoom_cy_ = 0;
-    float fog_world[2] = {0, 0}; /* the map position of the view's first tile, for the fog's noise */
-    Sprite rain_map;             /* the rain's strength */
-    Sprite cloud_map;            /* the same for the clouds' cover */
+    float fog_world[2] = {0, 0};       /* the map position of the view's first tile, for the fog's noise */
+    Sprite puddle_map;                 /* the ground's wetness per tile */
+    int reflect_wet_ = 0;              /* a reflection is being drawn (copysprite): the wetness at its tile */
+    float ground_c_[2] = {0, 0};       /* what the shader adds to a screen pixel (at zoom 1) to get the world pixel */
+    float ground_zoom_[3] = {1, 0, 0}; /* the world zoom and its centre when the weather was drawn */
+    Sprite rain_map;                   /* the rain's strength */
+    Sprite cloud_map;                  /* the same for the clouds' cover */
     void weather_grid(Sprite &map, const unsigned char *density, const unsigned char *light,
                       const unsigned char *sheltered, int xoff, int yoff, unsigned int fx);
     Sprite fog_map;     /* the fog's density per tile of the view, remade every frame it is drawn */

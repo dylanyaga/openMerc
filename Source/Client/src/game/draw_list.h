@@ -30,14 +30,17 @@ class Renderer;
 
 struct DrawItem {
     enum Kind : unsigned char {
-        Sprite, /* copysprite(nr, effect, x, y, xoff, yoff) */
-        Shadow, /* shadow(nr, x, y, xoff, yoff) */
-        Alpha,  /* alphaeffect_magic(nr = kinds, effect = strength, x, y, xoff, yoff) */
-        Name,   /* gputtext(x, y, font 1, names[nr], xoff, yoff) */
-        Clouds, /* clouds(the world's cloud cover, xoff, yoff): their shadows on the ground, under the fog */
-        Fog,    /* fog(the world's fog, xoff, yoff): over everything the world drew */
-        Rain,   /* rain(the world's rain, xoff, yoff): last, the drops falling over everything */
-        Splash  /* the rings where the rain lands (xoff, yoff): after the floors, before the objects */
+        Sprite,  /* copysprite(nr, effect, x, y, xoff, yoff) */
+        Shadow,  /* shadow(nr, x, y, xoff, yoff) */
+        Alpha,   /* alphaeffect_magic(nr = kinds, effect = strength, x, y, xoff, yoff) */
+        Name,    /* gputtext(x, y, font 1, names[nr], xoff, yoff) */
+        Clouds,  /* clouds(the world's cloud cover, xoff, yoff): their shadows on the ground, under the fog */
+        Fog,     /* fog(the world's fog, xoff, yoff): over everything the world drew */
+        Rain,    /* rain(the world's rain, xoff, yoff): last, the drops falling over everything */
+        Splash,  /* the rings where the rain lands (xoff, yoff): after the floors, before the objects */
+        Puddles, /* puddles(the world's wetness, xoff, yoff): on the ground, before the rings and the objects */
+        Reflect  /* reflect(nr, effect, x, y, xoff, yoff, wet = wet): a character's reflection in the puddles, drawn
+                   with the character (the objects in front of it are drawn later) */
     };
     Kind kind = Sprite;
     int nr = 0;
@@ -46,6 +49,7 @@ struct DrawItem {
     int xoff = 0, yoff = 0;
     bool lit = false; /* the floor's light is blended across the tile: corner[] is the light at its corners */
     unsigned char corner[4] = {}; /* left, top, bottom, right (render.h copysprite_lit) */
+    int wet = 0;                  /* Reflect: the wetness of the tile, 1..255 */
     int ch = 0; /* the character this belongs to (it moves with it between ticks), 0 = the tile's own */
 };
 

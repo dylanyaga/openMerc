@@ -133,6 +133,31 @@ class Renderer {
         (void)xoff;
         (void)yoff;
     }
+    /* puddles on the ground drawn so far: wetness is how wet the ground is at each tile (0..255; the other
+       arguments as fog's). The shape of the puddles comes from a noise on the world: more wetness makes more and
+       larger puddles that join. Only the GPU renderer draws it. */
+    virtual void puddles(const unsigned char *wetness, const unsigned char *light, const unsigned char *sheltered,
+                         int xoff, int yoff)
+    {
+        (void)wetness;
+        (void)light;
+        (void)sheltered;
+        (void)xoff;
+        (void)yoff;
+    }
+    /* the reflection of a character's sprite in the puddles below it: like copysprite, drawn upside down under
+       the feet and only where the ground is a puddle; wet (1..255) is the wetness at its tile. Only the GPU
+       renderer draws it. */
+    virtual void reflect(int nr, int effect, int xpos, int ypos, int xoff, int yoff, int wet)
+    {
+        (void)nr;
+        (void)effect;
+        (void)xpos;
+        (void)ypos;
+        (void)xoff;
+        (void)yoff;
+        (void)wet;
+    }
     /* rain over the world drawn so far: strength is how hard it rains over each tile (0..255; the other
        arguments as fog's). ground false draws the falling drops, true the rings where they land (drawn on the
        ground, before the objects). Only the GPU renderer draws it. */

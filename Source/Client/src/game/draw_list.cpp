@@ -273,6 +273,10 @@ void Gatherer::object(int x, int y)
         cadd(DrawItem::Shadow, t.obj2, 0, x, y, cxo, cyo + 4);
     }
     csprite(t.obj2, t.light | tmp, x, y, cxo, cyo);
+    if (t.obj2 && t.ch_nr && client().world.puddles.at(m) > 8 && !(t.flags & ROOFED)) {
+        cadd(DrawItem::Reflect, t.obj2, t.light | tmp, x, y, cxo, cyo);
+        list.items.back().wet = client().world.puddles.at(m);
+    }
 
     if (client().world.pl.attack_cn && client().world.pl.attack_cn == t.ch_nr) {
         csprite(34, 0, x, y, cxo, cyo);
@@ -380,6 +384,9 @@ void gather_world(DrawList &list, int init)
             g.floor(x, y);
         }
     }
+    if (client().world.puddles.any()) { /* puddles lie on the ground, the rings of the rain on them */
+        g.add(DrawItem::Puddles, 0, 0, 0, 0, client().screen.xoff, client().screen.yoff);
+    }
     if (client().world.rain.any()) { /* the rings where the rain lands lie on the ground, under what stands on it */
         g.add(DrawItem::Splash, 0, 0, 0, 0, client().screen.xoff, client().screen.yoff);
     }
@@ -430,6 +437,13 @@ void submit_draw_list(const DrawList &list, Renderer &renderer)
         case DrawItem::Rain:
             renderer.rain(client().world.rain.data(), client().world.rain.light_data(),
                           client().world.rain.sheltered_data(), it.xoff, it.yoff, false);
+            break;
+        case DrawItem::Puddles:
+            renderer.puddles(client().world.puddles.data(), client().world.puddles.light_data(),
+                             client().world.puddles.sheltered_data(), it.xoff, it.yoff);
+            break;
+        case DrawItem::Reflect:
+            renderer.reflect(it.nr, it.effect, it.x, it.y, it.xoff, it.yoff, it.wet);
             break;
         case DrawItem::Splash:
             renderer.rain(client().world.rain.data(), client().world.rain.light_data(),

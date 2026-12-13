@@ -561,8 +561,21 @@ void GpuRenderer::copysprite(int nr, int effect, int xpos, int ypos, int xoff, i
         fx_now |= (1u << 18) | ((unsigned)lit_now[0] << 12) | ((unsigned)lit_now[1] << 20) |
                   ((unsigned)lit_now[2] << 24) | ((unsigned)lit_now[3] << 28);
     }
-    quad(sp->texture, (float)rx, (float)ry, (float)sp->w, (float)sp->h, 0, 0, 1, 1, 0xFFFFFF, 255);
+    if (reflect_wet_) { /* upside down below the feet (the sprite's bottom edge), a little squashed */
+        fx_now |= (1u << 19) | (1u << 23);
+        quad(sp->texture, (float)rx, (float)(ry + sp->h), (float)sp->w, (float)sp->h * 0.85f, 0, 1, 1, 0, 0xFFFFFF,
+             reflect_wet_);
+    } else {
+        quad(sp->texture, (float)rx, (float)ry, (float)sp->w, (float)sp->h, 0, 0, 1, 1, 0xFFFFFF, 255);
+    }
     fx_now = 0;
+}
+
+void GpuRenderer::reflect(int nr, int effect, int xpos, int ypos, int xoff, int yoff, int wet)
+{
+    reflect_wet_ = wet < 1 ? 1 : wet > 255 ? 255 : wet;
+    copysprite(nr, effect, xpos, ypos, xoff, yoff);
+    reflect_wet_ = 0;
 }
 
 void GpuRenderer::copysprite_lit(int nr, int effect, int xpos, int ypos, int xoff, int yoff,
@@ -659,7 +672,18 @@ void GpuRenderer::flip(void)
     SDL_GPUTextureSamplerBinding tb = {};
     SDL_GPUTransferBufferLocation src = {};
     SDL_GPUBufferRegion dst = {};
-    float size[2], gamma[5] = {(float)gamma_level, (float)(gamma_level - 4880), 0, fog_world[0], fog_world[1]};
+    float size[2], gamma[12] = {(float)gamma_level,
+                                (float)(gamma_level - 4880),
+                                0,
+                                fog_world[0],
+                                fog_world[1],
+                                ground_zoom_[0],
+                                ground_zoom_[1],
+                                ground_zoom_[2],
+                                ground_c_[0],
+                                ground_c_[1],
+                                0,
+                                0};
     int ww, wh, px, py, pw, ph;
     size_t canvas_batches = batches.size();
 
@@ -974,6 +998,12 @@ void GpuRenderer::clouds(const unsigned char *cover, const unsigned char *light,
     weather_grid(cloud_map, cover, light, sheltered, xoff, yoff, 1u << 19);
 }
 
+void GpuRenderer::puddles(const unsigned char *wetness, const unsigned char *light, const unsigned char *sheltered,
+                          int xoff, int yoff)
+{
+    weather_grid(puddle_map, wetness, light, sheltered, xoff, yoff, (1u << 19) | (1u << 20));
+}
+
 void GpuRenderer::rain(const unsigned char *strength, const unsigned char *light, const unsigned char *sheltered,
                        int xoff, int yoff, bool ground)
 {
@@ -1008,6 +1038,12 @@ void GpuRenderer::weather_grid(Sprite &map, const unsigned char *density, const 
     /* tile (x, y) has its centre at 16 (x + y) + 32 + vx, 8 (x - y) + vy - 8 (the floor sprite's diamond) */
     const float vx = (float)(client().layout.view_x + xoff - ((TILEX - 34) / 2 * 32));
     const float vy = (float)(client().layout.view_y + yoff);
+    /* the shader finds the world pixel of a screen pixel (the reflections need it): undo the zoom, then add this */
+    ground_c_[0] = 16.0f * (fog_world[0] + fog_world[1]) - 16.0f - vx;
+    ground_c_[1] = 8.0f * (fog_world[0] - fog_world[1]) + 8.0f - vy;
+    ground_zoom_[0] = zoom_now_;
+    ground_zoom_[1] = zoom_cx_;
+    ground_zoom_[2] = zoom_cy_;
     auto screen = [&](float tx, float ty, float *sx, float *sy) {
         *sx = 16.0f * (tx + ty - 1.0f) + 32.0f + vx;
         *sy = 8.0f * (tx - ty) + vy - 8.0f;

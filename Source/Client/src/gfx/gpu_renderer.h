@@ -71,6 +71,10 @@ class GpuRenderer final : public Renderer {
     void puddles(const unsigned char *wetness, const unsigned char *light, const unsigned char *sheltered, int xoff,
                  int yoff) override;
     void reflect(int nr, int effect, int xpos, int ypos, int xoff, int yoff, int wet) override;
+    void snow(const unsigned char *strength, const unsigned char *light, const unsigned char *sheltered, int xoff,
+              int yoff) override;
+    void snow_ground(const unsigned char *depth, const unsigned char *light, const unsigned char *sheltered, int xoff,
+                     int yoff) override;
     void rain(const unsigned char *strength, const unsigned char *light, const unsigned char *sheltered, int xoff,
               int yoff, bool ground) override;
     void fog(const unsigned char *density, const unsigned char *light, const unsigned char *sheltered, int xoff,
@@ -148,6 +152,8 @@ class GpuRenderer final : public Renderer {
     int reflect_wet_ = 0;              /* a reflection is being drawn (copysprite): the wetness at its tile */
     float ground_c_[2] = {0, 0};       /* what the shader adds to a screen pixel (at zoom 1) to get the world pixel */
     float ground_zoom_[3] = {1, 0, 0}; /* the world zoom and its centre when the weather was drawn */
+    Sprite snow_map;                   /* the snow's strength */
+    Sprite snow_ground_map;            /* how deep the snow lies */
     Sprite rain_map;                   /* the rain's strength */
     Sprite cloud_map;                  /* the same for the clouds' cover */
     void weather_grid(Sprite &map, const unsigned char *density, const unsigned char *light,

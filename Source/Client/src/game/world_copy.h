@@ -40,6 +40,8 @@ struct WorldCopy {
     ClientMap map;                  /* TILEX * TILEY tiles around the player (eng_init_map) */
     ZoneWeather zones;              /* the effects over each weather zone (ZoneWeather messages) */
     Fog puddles{ZE_WET, 2};         /* how wet the ground is over each tile (puddles) */
+    Fog snow{ZE_SNOW, 3};           /* how hard it snows over each tile */
+    Fog snowcover{ZE_SNOWCOVER, 2}; /* how deep the snow lies over each tile */
     Fog rain{ZE_RAIN, 3};           /* how hard it rains over each tile */
     Fog clouds{ZE_CLOUDS, 6, true}; /* the cloud cover over each tile: a wide tent, clouds blend slowly */
     Fog fog;                        /* the fog over each tile of the view, from the zones (engine_tick) */

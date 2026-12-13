@@ -646,10 +646,35 @@ static int panel_pos(const char *name, int *x, int *y)
    "<frame> packet <32 hex digits>" (a server packet, handled by sv_cmd()
    as if it had arrived in a tick) ---- */
 
+struct ZoneEffectLine {
+    int zone, kind, percent, x0, x1;
+};
+static std::vector<ZoneEffectLine> zone_effects; /* the zone-effect lines so far, in force each frame */
+
+static void apply_zone_effects(void)
+{
+    for (const ZoneEffectLine &z : zone_effects) {
+        std::array<unsigned char, ZE_KINDS> strengths = {};
+
+        for (int k = 1; k < ZE_KINDS; k++) {
+            strengths[(size_t)k] = (unsigned char)client().world.zones.strength(z.zone, k);
+        }
+        strengths[(size_t)z.kind] = (unsigned char)z.percent;
+        client().world.zones.set(z.zone, strengths);
+        for (int ty = 0; ty < TILEY; ty++) {
+            for (int tx = z.x0; tx < z.x1 && tx < TILEX; tx++) {
+                client().world.map[tx + ty * TILEX].zone = (unsigned short)z.zone;
+            }
+        }
+    }
+}
+
 /* plays the lines due at this frame; returns how many it consumed */
 static int play_input(struct script *sc, int frame)
 {
     int done = 0;
+
+    apply_zone_effects();
 
     while (sc->fp) {
         int at, x, y, vk, n = 0;
@@ -771,6 +796,20 @@ static int play_input(struct script *sc, int frame)
                     client().world.map[tx + ty * TILEX].zone = (unsigned short)zone;
                 }
             }
+        } else if (!strcmp(what, "zone-effect")) {
+            /* zone-effect <zone> <kind> <percent> <first column> <end column>: like zone-fog for any kind of
+               Common/zone_effects.h (5 snow falling, 6 the snow's depth, 3 rain, 4 wet ground); what the zone
+               already has stays, and it holds from then on (what the capture's server says about the zone later
+               is put over again each frame) */
+            ZoneEffectLine z;
+
+            if (sscanf(sc->line + n, "%d %d %d %d %d", &z.zone, &z.kind, &z.percent, &z.x0, &z.x1) != 5 || z.zone < 1 ||
+                z.zone > 65535 || z.kind < 1 || z.kind >= ZE_KINDS) {
+                fprintf(stderr, "replay: bad zone-effect: %s", sc->line);
+                exit(1);
+            }
+            zone_effects.push_back(z);
+            apply_zone_effects();
         } else if (!strcmp(what, "wheel") && sscanf(sc->line + n, "%d", &vk) == 1) {
             game_mouse_wheel(vk);
         } else if (!strcmp(what, "text")) {

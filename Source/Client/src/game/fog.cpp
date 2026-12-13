@@ -23,7 +23,9 @@
 int Fog::cover(const ZoneWeather &zones, int zone) const
 {
     int v = zones.strength(zone, kind_);
-    const int rain = rain_covers_ ? zones.strength(zone, ZE_RAIN) : 0;
+    const int falling = rain_covers_ ? zones.strength(zone, ZE_RAIN) : 0;
+    const int snow = rain_covers_ ? zones.strength(zone, ZE_SNOW) : 0;
+    const int rain = falling > snow ? falling : snow; /* rain or snow: heavy cloud cover over it */
 
     return rain > 0 && rain + 30 > v ? (rain + 30 > 100 ? 100 : rain + 30) : v;
 }

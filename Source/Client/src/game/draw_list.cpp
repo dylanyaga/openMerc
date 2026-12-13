@@ -78,7 +78,8 @@ int mapxy_rand(int x, int y, int dur)
 
 struct Gatherer {
     DrawList &list;
-    int ch_now = 0; /* (add() leaves items to the tile) the character number of the tile object() is gathering */
+    bool snowy = false; /* snow lies somewhere in the view (GPU only: the sprites carry how much in their effect) */
+    int ch_now = 0;     /* (add() leaves items to the tile) the character number of the tile object() is gathering */
 
     void add(DrawItem::Kind kind, int nr, int effect, int x, int y, int xoff, int yoff)
     {
@@ -198,6 +199,12 @@ void Gatherer::object(int x, int y)
     }
     if (t.flags & UWATER) {
         tmp |= 512;
+    }
+
+    /* snow settles on what stands outdoors and is cold: not under a roof, not on what gives light. The effect word
+       carries a flag (bit 10) and how deep the snow lies (bits 20..27); sprite.frag whitens the sprite's top. */
+    if (snowy && !(t.flags & (ROOFED | WARM)) && client().world.snowcover.at(m) >= 10) {
+        tmp |= (1 << 10) | (client().world.snowcover.at(m) << 20);
     }
 
     // object
@@ -367,6 +374,8 @@ void Gatherer::object(int x, int y)
 void gather_world(DrawList &list, int init, bool with_margin)
 {
     Gatherer g{list};
+
+    g.snowy = with_margin && client().world.snowcover.any();
     int x, y;
     const int lo = with_margin ? 0 : VIEW_MARGIN, hix = TILEX - lo, hiy = TILEY - lo;
 
@@ -388,6 +397,9 @@ void gather_world(DrawList &list, int init, bool with_margin)
     if (client().world.puddles.any()) { /* puddles lie on the ground, the rings of the rain on them */
         g.add(DrawItem::Puddles, 0, 0, 0, 0, client().screen.xoff, client().screen.yoff);
     }
+    if (with_margin && client().world.snowcover.any()) { /* snow lies on the ground, under what stands on it */
+        g.add(DrawItem::SnowGround, 0, 0, 0, 0, client().screen.xoff, client().screen.yoff);
+    }
     if (client().world.rain.any()) { /* the rings where the rain lands lie on the ground, under what stands on it */
         g.add(DrawItem::Splash, 0, 0, 0, 0, client().screen.xoff, client().screen.yoff);
     }
@@ -404,6 +416,9 @@ void gather_world(DrawList &list, int init, bool with_margin)
     }
     if (client().world.rain.any()) {
         g.add(DrawItem::Rain, 0, 0, 0, 0, client().screen.xoff, client().screen.yoff);
+    }
+    if (with_margin && client().world.snow.any()) {
+        g.add(DrawItem::Snow, 0, 0, 0, 0, client().screen.xoff, client().screen.yoff);
     }
     if (with_margin) {
         /* the window stays where the player is on the screen: the world's offset follows the player's step within
@@ -449,6 +464,14 @@ void submit_draw_list(const DrawList &list, Renderer &renderer)
         case DrawItem::Puddles:
             renderer.puddles(client().world.puddles.data(), client().world.puddles.light_data(),
                              client().world.puddles.sheltered_data(), it.xoff, it.yoff);
+            break;
+        case DrawItem::Snow:
+            renderer.snow(client().world.snow.data(), client().world.snow.light_data(),
+                          client().world.snow.sheltered_data(), it.xoff, it.yoff);
+            break;
+        case DrawItem::SnowGround:
+            renderer.snow_ground(client().world.snowcover.data(), client().world.snowcover.light_data(),
+                                 client().world.snowcover.sheltered_data(), it.xoff, it.yoff);
             break;
         case DrawItem::Reflect:
             renderer.reflect(it.nr, it.effect, it.x, it.y, it.xoff, it.yoff, it.wet);

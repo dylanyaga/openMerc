@@ -443,6 +443,88 @@ TEST_CASE("draw list: the world is zoomed while it is drawn, and only then")
     CHECK(r.zooms[1] == 1.0f);
 }
 
+TEST_CASE("draw list: snow lies on the ground, whitens what stands in it outdoors, and spares roofs and warm things")
+{
+    DrawList l, plain;
+    cmap *t = fresh_map();
+    const int open_at = 6 + 6 * MAPX, roofed_at = 7 + 6 * MAPX, warm_at = 8 + 6 * MAPX;
+
+    client().settings.do_shadow = 0;
+    std::array<unsigned char, ZE_KINDS> snow = {};
+    snow[ZE_SNOW] = 60;
+    snow[ZE_SNOWCOVER] = 100;
+    client().world.zones.set(5, snow);
+    for (int n = 0; n < TILEX * TILEY; n++) {
+        t[n].ba_sprite = 500;
+        t[n].zone = 5;
+    }
+    for (int m : {open_at, roofed_at, warm_at}) {
+        t[m].obj1 = 20000;
+    }
+    t[roofed_at].flags |= ROOFED;
+    t[warm_at].flags |= WARM;
+    client().world.snow.update(client().world.map, client().world.zones);
+    client().world.snowcover.update(client().world.map, client().world.zones);
+    gather_world(l, 1);
+
+    CHECK(count(l, DrawItem::SnowGround) == 1);
+    CHECK(count(l, DrawItem::Snow) == 1);
+    /* the ground's snow is under the objects, the flakes over them and under the mask */
+    size_t ground = 0, flakes = 0, mask = 0, first_object = l.items.size();
+    for (size_t k = 0; k < l.items.size(); k++) {
+        const DrawItem &it = l.items[k];
+
+        ground = it.kind == DrawItem::SnowGround ? k : ground;
+        flakes = it.kind == DrawItem::Snow ? k : flakes;
+        mask = it.kind == DrawItem::Mask ? k : mask;
+        if (it.kind == DrawItem::Sprite && it.nr == 20000 && first_object == l.items.size()) {
+            first_object = k;
+        }
+    }
+    CHECK(ground < first_object);
+    CHECK(flakes > first_object);
+    CHECK(flakes < mask);
+
+    int snowy = 0, bare = 0;
+    for (const DrawItem &it : l.items) {
+        if (it.kind != DrawItem::Sprite || it.nr != 20000) {
+            continue;
+        }
+        const bool white = (it.effect & (1 << 10)) != 0;
+
+        if (white) {
+            CHECK(((it.effect >> 20) & 255) > 200); /* deep: the zone has 100%, only its tent thins it */
+        }
+        snowy += white;
+        bare += !white;
+    }
+    CHECK(snowy == 1); /* the open tile only: not the one under a roof, not the one with a fire */
+    CHECK(bare == 2);
+
+    /* with no snow over the zone there is nothing to draw and the sprites carry no snow */
+    snow[ZE_SNOW] = snow[ZE_SNOWCOVER] = 0;
+    client().world.zones.set(5, snow);
+    client().world.snow.update(client().world.map, client().world.zones);
+    client().world.snowcover.update(client().world.map, client().world.zones);
+    gather_world(plain, 1);
+    CHECK(count(plain, DrawItem::SnowGround) == 0);
+    CHECK(count(plain, DrawItem::Snow) == 0);
+    for (const DrawItem &it : plain.items) {
+        CHECK((it.effect & (1 << 10)) == 0);
+    }
+
+    /* a renderer that cannot clip the world (no margin) is not given snow either: its sprites are cached by effect */
+    snow[ZE_SNOW] = snow[ZE_SNOWCOVER] = 100;
+    client().world.zones.set(5, snow);
+    client().world.snow.update(client().world.map, client().world.zones);
+    client().world.snowcover.update(client().world.map, client().world.zones);
+    gather_world(plain, 1, false);
+    CHECK(count(plain, DrawItem::SnowGround) == 0);
+    for (const DrawItem &it : plain.items) {
+        CHECK((it.effect & (1 << 10)) == 0);
+    }
+}
+
 TEST_CASE("draw list: the margin around the window is drawn and masked, or left out where nothing can mask it")
 {
     DrawList l, bare;

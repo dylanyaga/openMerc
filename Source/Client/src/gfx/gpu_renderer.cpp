@@ -1016,6 +1016,18 @@ void GpuRenderer::rain(const unsigned char *strength, const unsigned char *light
     weather_grid(rain_map, strength, light, sheltered, xoff, yoff, (1u << 19) | (1u << (ground ? 22 : 21)));
 }
 
+void GpuRenderer::snow(const unsigned char *strength, const unsigned char *light, const unsigned char *sheltered,
+                       int xoff, int yoff)
+{
+    weather_grid(snow_map, strength, light, sheltered, xoff, yoff, (1u << 19) | (1u << 24));
+}
+
+void GpuRenderer::snow_ground(const unsigned char *depth, const unsigned char *light, const unsigned char *sheltered,
+                              int xoff, int yoff)
+{
+    weather_grid(snow_ground_map, depth, light, sheltered, xoff, yoff, (1u << 19) | (1u << 25));
+}
+
 void GpuRenderer::weather_grid(Sprite &map, const unsigned char *density, const unsigned char *light,
                                const unsigned char *sheltered, int xoff, int yoff, unsigned int fx)
 {

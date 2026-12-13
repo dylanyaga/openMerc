@@ -301,6 +301,110 @@ vec4 rain()
     return vec4(vec3(0.8, 0.88, 1.0) * max(bright, 0.6), a);
 }
 
+
+// Falling snow (GpuRenderer::snow): green holds how hard it snows, blue the shelter, alpha the light level. Cells of
+// the world's pixels each may hold a flake that drifts down slowly, swaying, and repeats; slower and softer than
+// the rain, flakes round and white. Seen at night (a little dimmer), none where it does not snow or under a roof.
+float flakes(vec2 pw, float amount)
+{
+    const vec2 size = vec2(30.0, 26.0);
+    float best = 0.0;
+    for (int layer = 0; layer < 2; layer++) {
+        float depth = layer == 0 ? 1.0 : 0.6; // the far layer falls slower and is smaller
+        vec2 q = pw + vec2(17.0 * float(layer), 0.0);
+        q.y -= g.time * 26.0 * depth; // falls
+        vec2 base = floor(q / size);
+        for (int dy = -1; dy <= 1; dy++) {
+            for (int dx = -1; dx <= 1; dx++) {
+                vec2 cell = base + vec2(float(dx), float(dy)) + float(layer) * 101.0;
+                if (hash(cell + 3.0) >= 0.1 + 0.4 * amount) {
+                    continue;
+                }
+                float t = g.time * (0.6 + 0.8 * hash(cell + 7.0)) + hash(cell + 13.0) * 6.28;
+                vec2 c = (floor(q / size) + vec2(float(dx), float(dy)) + 0.15 + 0.7 * vec2(hash(cell + 11.0), hash(cell + 17.0))) * size;
+                c.x += sin(t) * 5.0;
+                float r = (layer == 0 ? 1.5 : 1.0) * (0.8 + 0.5 * hash(cell + 23.0));
+                float d = length(q - c);
+                best = max(best, (1.0 - smoothstep(r - 0.6, r + 0.4, d)) * (layer == 0 ? 0.9 : 0.6));
+            }
+        }
+    }
+    return best;
+}
+
+vec4 snowfall()
+{
+    vec2 size = vec2(textureSize(tex, 0));
+    vec2 tiles = v_uv * size;
+    vec2 p = tiles - 0.5;
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    vec2 hi = size - 1.0;
+    vec4 t00 = texelFetch(tex, ivec2(clamp(i, vec2(0.0), hi)), 0);
+    vec4 t10 = texelFetch(tex, ivec2(clamp(i + vec2(1.0, 0.0), vec2(0.0), hi)), 0);
+    vec4 t01 = texelFetch(tex, ivec2(clamp(i + vec2(0.0, 1.0), vec2(0.0), hi)), 0);
+    vec4 t11 = texelFetch(tex, ivec2(clamp(i + vec2(1.0, 1.0), vec2(0.0), hi)), 0);
+    vec4 t = mix(mix(t00, t10, f.x), mix(t01, t11, f.x), f.y);
+    float level = t.a * 15.0;
+    float bright = level > 0.0 ? g.leff / (level * level + g.leff) : 1.0;
+    float amount = t.g;
+    vec2 a2 = tiles + vec2(g.world_x, g.world_y);
+    vec2 pw = vec2(16.0 * (a2.x + a2.y), 8.0 * (a2.x - a2.y));
+    float a = flakes(pw, amount) * smoothstep(0.0, 0.25, amount) * max(bright, 0.7);
+    a *= 1.0 - smoothstep(0.35, 0.65, t.b);
+    return vec4(vec3(0.95, 0.97, 1.0) * max(bright, 0.65), a);
+}
+
+// Snow lying on the ground (GpuRenderer::snow_ground): green holds how deep it lies. It starts as patches where a
+// noise over the ground is high (the north sides first, if you like), spreads and joins as the cover grows and ends as
+// an even white blanket; a little blue shadow where it is thin, speckled so it does not look flat.
+vec4 snow_ground()
+{
+    vec2 size = vec2(textureSize(tex, 0));
+    vec2 tiles = v_uv * size;
+    vec2 p = tiles - 0.5;
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    vec2 hi = size - 1.0;
+    vec4 t00 = texelFetch(tex, ivec2(clamp(i, vec2(0.0), hi)), 0);
+    vec4 t10 = texelFetch(tex, ivec2(clamp(i + vec2(1.0, 0.0), vec2(0.0), hi)), 0);
+    vec4 t01 = texelFetch(tex, ivec2(clamp(i + vec2(0.0, 1.0), vec2(0.0), hi)), 0);
+    vec4 t11 = texelFetch(tex, ivec2(clamp(i + vec2(1.0, 1.0), vec2(0.0), hi)), 0);
+    vec4 t = mix(mix(t00, t10, f.x), mix(t01, t11, f.x), f.y);
+    float level = t.a * 15.0;
+    float bright = level > 0.0 ? g.leff / (level * level + g.leff) : 1.0;
+    vec2 a2 = tiles + vec2(g.world_x, g.world_y);
+    vec2 pw = vec2(16.0 * (a2.x + a2.y), 8.0 * (a2.x - a2.y));
+    vec2 tt = vec2(pw.x / 16.0 + pw.y / 8.0, pw.x / 16.0 - pw.y / 8.0) * 0.5; // tile coordinates
+    float n = 0.5 * value_noise(tt * 0.9) + 0.3 * value_noise(tt * 2.3 + 5.0) + 0.2 * value_noise(tt * 6.0 + 11.0);
+    float cover = t.g;
+    float edge = 1.05 - 1.35 * cover; // noise above this is snow: all of it at full cover
+    float m = smoothstep(edge, edge + 0.12, n) * smoothstep(0.0, 0.08, cover);
+    float speckle = hash(floor(pw / 2.0)) * 0.08;
+    vec3 col = mix(vec3(0.80, 0.86, 0.95), vec3(0.96, 0.98, 1.0), smoothstep(0.2, 1.0, n)) - speckle;
+    float a = m * (0.35 + 0.6 * cover);
+    a *= 1.0 - smoothstep(0.35, 0.65, t.b);
+    return vec4(col * max(bright, 0.3), a);
+}
+
+// A sprite with snow settled on it (the effect word has bit 10 and the depth 0..255 in bits 20..27): the pixels
+// near the top of the picture turn white to a depth that grows with the snow and wavers along the edge.
+vec4 snowy(vec4 t)
+{
+    vec2 px = v_uv * vec2(textureSize(tex, 0));
+    float amount = float((v_fx >> 20) & 255u) / 255.0;
+    float h = float(textureSize(tex, 0).y);
+    float n = 0.5 * hash(vec2(floor(px.x / 2.0), 3.0)) + 0.5 * hash(vec2(floor(px.x / 5.0), 9.0));
+    float depth = amount * (3.0 + 0.3 * h) * (0.55 + 0.9 * n);
+    float s = (1.0 - smoothstep(depth - 1.5, depth, px.y)) * step(0.1, t.a);
+    float lum = dot(t.rgb, vec3(0.3, 0.59, 0.11));
+    vec3 white = vec3(0.93, 0.96, 1.0) * (0.84 + 0.16 * lum);
+    t.rgb = mix(t.rgb, white, s * 0.94);
+    return t;
+}
+
 // A floor tile's light blended across the tile (copysprite_lit): the light level at the diamond's corners is in
 // the effect word (left bits 12.., top 20.., bottom 24.., right 28.., four bits each).
 // The diamond is the bottom 32 x 16 pixels of the sprite; the blend is bilinear between the corners in the tile
@@ -337,6 +441,14 @@ void main()
         out_col = puddles();
         return;
     }
+    if ((v_fx & 524288u) != 0u && (v_fx & 16777216u) != 0u) { // bits 19 and 24: snow falling
+        out_col = snowfall();
+        return;
+    }
+    if ((v_fx & 524288u) != 0u && (v_fx & 33554432u) != 0u) { // bits 19 and 25: snow on the ground
+        out_col = snow_ground();
+        return;
+    }
     if ((v_fx & 524288u) != 0u && (v_fx & 6291456u) != 0u) { // rain: bit 21 the streaks, 22 the rings
         out_col = rain();
         return;
@@ -354,6 +466,9 @@ void main()
         return;
     }
     vec4 t = texture(tex, v_uv);
+    if ((v_fx & 1024u) != 0u) { // snow settled on the sprite
+        t = snowy(t);
+    }
     if (v_fx != 0u) {
         t.rgb = effect(t.rgb, v_fx, float(v_fx & 15u));
     }

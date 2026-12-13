@@ -30,15 +30,17 @@ class Renderer;
 
 struct DrawItem {
     enum Kind : unsigned char {
-        Sprite,  /* copysprite(nr, effect, x, y, xoff, yoff) */
-        Shadow,  /* shadow(nr, x, y, xoff, yoff) */
-        Alpha,   /* alphaeffect_magic(nr = kinds, effect = strength, x, y, xoff, yoff) */
-        Name,    /* gputtext(x, y, font 1, names[nr], xoff, yoff) */
-        Clouds,  /* clouds(the world's cloud cover, xoff, yoff): their shadows on the ground, under the fog */
-        Fog,     /* fog(the world's fog, xoff, yoff): over everything the world drew */
-        Rain,    /* rain(the world's rain, xoff, yoff): last, the drops falling over everything */
-        Splash,  /* the rings where the rain lands (xoff, yoff): after the floors, before the objects */
-        Puddles, /* puddles(the world's wetness, xoff, yoff): on the ground, before the rings and the objects */
+        Sprite,     /* copysprite(nr, effect, x, y, xoff, yoff) */
+        Shadow,     /* shadow(nr, x, y, xoff, yoff) */
+        Alpha,      /* alphaeffect_magic(nr = kinds, effect = strength, x, y, xoff, yoff) */
+        Name,       /* gputtext(x, y, font 1, names[nr], xoff, yoff) */
+        Clouds,     /* clouds(the world's cloud cover, xoff, yoff): their shadows on the ground, under the fog */
+        Fog,        /* fog(the world's fog, xoff, yoff): over everything the world drew */
+        Rain,       /* rain(the world's rain, xoff, yoff): last, the drops falling over everything */
+        Splash,     /* the rings where the rain lands (xoff, yoff): after the floors, before the objects */
+        Puddles,    /* puddles(the world's wetness, xoff, yoff): on the ground, before the rings and the objects */
+        Snow,       /* snow(the world's snow, xoff, yoff): last, the flakes falling over everything */
+        SnowGround, /* snow_ground(the world's snow cover, xoff, yoff): on the ground, before the objects */
         Mask, /* view_mask(xoff, yoff, the world's area): the margin tiles' picture cut away; not moved between ticks */
         Reflect /* reflect(nr, effect, x, y, xoff, yoff, wet = wet): a character's reflection in the puddles, drawn
                    with the character (the objects in front of it are drawn later) */

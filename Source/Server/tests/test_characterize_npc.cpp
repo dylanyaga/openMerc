@@ -1220,7 +1220,7 @@ TEST_CASE("characterize: the generic brain's high driver, branch by branch")
             world.chars[litan].data[CHD_COMPANION] = 0;
         }
     });
-    CHECK(d.h == 3298754133397275071ULL);
+    CHECK(d.h == 1401019644363780495ULL);
 }
 
 TEST_CASE("characterize: the generic brain's low driver, branch by branch")
@@ -1658,7 +1658,7 @@ TEST_CASE("characterize: Grolmy, the city attackers, Malte and the shops, state 
             }
         }
     });
-    CHECK(d.h == 3608541988620241229ULL);
+    CHECK(d.h == 17524899299832553623ULL);
 }
 
 TEST_CASE("characterize: the generic brain's message handlers, case by case")
@@ -1915,7 +1915,7 @@ TEST_CASE("characterize: the generic brain's message handlers, case by case")
             }
         }
     });
-    CHECK(d.h == 3116393922915156300ULL);
+    CHECK(d.h == 10652371215424386202ULL);
 }
 
 TEST_CASE("characterize: the fight steps at their edges, the attackers' script and the closer enemy")

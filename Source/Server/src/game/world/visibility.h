@@ -37,6 +37,8 @@
 
 #include <vector>
 
+#include "Common/sizes.h"
+
 class Character; /* core/entity.h */
 
 class Visibility {
@@ -81,8 +83,8 @@ class Visibility {
 
     /* a wide sight map for what a player's view shows: the same rings as a character's map, out to WIDE_RINGS, around
        the spot x, y it was filled for. Only players have one (it costs 5 KB), it is not used for gameplay sight. */
-    static constexpr int WIDE_SIZE = 78;  /* WIDE_RINGS + 1 each way, and a tile's neighbours, around the spot */
-    static constexpr int WIDE_RINGS = 36; /* the window's half (32) + its margin + 1 */
+    static constexpr int WIDE_RINGS = TILEX / 2 + 1;       /* the grid's half (the window's and its margin) + 1 */
+    static constexpr int WIDE_SIZE = 2 * (WIDE_RINGS + 3); /* WIDE_RINGS + 1 each way, and a tile's neighbours */
     struct Wide {
         int x = 0, y = 0;
         char vis[WIDE_SIZE * WIDE_SIZE] = {};

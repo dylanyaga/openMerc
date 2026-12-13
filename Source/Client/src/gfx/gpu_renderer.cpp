@@ -221,6 +221,8 @@ int GpuRenderer::init(int x, int y)
     si.mipmap_mode = SDL_GPU_SAMPLERMIPMAPMODE_NEAREST;
     si.address_mode_u = si.address_mode_v = si.address_mode_w = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE;
     sampler = SDL_CreateGPUSampler(device, &si);
+    si.address_mode_u = si.address_mode_v = si.address_mode_w = SDL_GPU_SAMPLERADDRESSMODE_REPEAT;
+    sampler_repeat = SDL_CreateGPUSampler(device, &si);
 
     bi.usage = SDL_GPU_BUFFERUSAGE_VERTEX;
     bi.size = (Uint32)(MAX_VERTICES * sizeof(Vertex));
@@ -289,6 +291,9 @@ void GpuRenderer::deinit(void)
         }
         if (vertex_buffer) {
             SDL_ReleaseGPUBuffer(device, vertex_buffer);
+        }
+        if (sampler_repeat) {
+            SDL_ReleaseGPUSampler(device, sampler_repeat);
         }
         if (sampler) {
             SDL_ReleaseGPUSampler(device, sampler);
@@ -734,6 +739,7 @@ void GpuRenderer::flip(void)
     SDL_PushGPUFragmentUniformData(cmd, 0, gamma, sizeof(gamma));
     for (size_t i = 0; i < canvas_batches; i++) {
         tb.texture = batches[i].texture;
+        tb.sampler = batches[i].mode == 4 ? sampler_repeat : sampler;
         SDL_BindGPUGraphicsPipeline(pass, batches[i].mode == 1   ? pipeline_add
                                           : batches[i].mode == 2 ? pipeline_sub
                                           : batches[i].mode == 3 ? pipeline_mul
@@ -1082,6 +1088,13 @@ void GpuRenderer::view_mask(int xoff, int yoff, int rx, int ry, int rw, int rh)
     };
     P d[4];
     P mid = {0, 0};
+    char path[256 + 32];
+    Sprite &stone = stones[1];
+
+    snprintf(path, sizeof(path), "%sgfx32/stone_navy.png", app().data_dir);
+    const bool stone_ok = load_sprite(stone, path);
+    SDL_GPUTexture *const stone_tex = stone_ok ? stone.texture : white;
+    const int stone_mode = stone_ok ? 4 : 0;
 
     for (int k = 0; k < 4; k++) {
         const float sx = 16.0f * (cornertile[k][0] + cornertile[k][1] - 1.0f) + 32.0f + vx;
@@ -1124,15 +1137,17 @@ void GpuRenderer::view_mask(int xoff, int yoff, int rx, int ry, int rw, int rh)
         if (m < 3 || vertices.size() + (size_t)(m - 2) * 3 > (size_t)MAX_VERTICES) {
             continue;
         }
-        if (batches.empty() || batches.back().texture != white || batches.back().mode != 0) {
-            batches.push_back({white, (int)vertices.size(), 0, 0});
+        if (batches.empty() || batches.back().texture != stone_tex || batches.back().mode != stone_mode) {
+            batches.push_back({stone_tex, (int)vertices.size(), 0, stone_mode});
         }
         for (int i = 1; i + 1 < m; i++) {
             const P tri[3] = {clipped[0], clipped[i], clipped[i + 1]};
+            const unsigned char shade = stone_ok ? 255 : 0;
 
             for (const P &t : tri) {
-                vertices.push_back(
-                        {t.x, t.y, 0.5f, 0.5f, 255, 0, 255, 110, 0}); /* translucent pink: the margin shows through */
+                /* the stone repeats over the canvas as behind the side panels; black where it is missing */
+                vertices.push_back({t.x, t.y, stone_ok ? t.x / (float)stone.w : 0.5f,
+                                    stone_ok ? t.y / (float)stone.h : 0.5f, shade, shade, shade, 255, 0});
             }
             batches.back().count += 3;
         }

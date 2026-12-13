@@ -22,8 +22,8 @@
 /* the window of tiles a client is shown, around its character (who stands on tile TILEX/2, TILEY/2): the
    server sends it and the client draws it; both sides' loops, indexes (x + y * TILEX) and the isometric
    placement are written from these two */
-inline constexpr int VIEWX = 64; /* the part of it a player sees: the window (a diamond on the screen) */
-inline constexpr int VIEWY = 64;
+inline constexpr int VIEWX = 48; /* the part of it a player sees: the window (a diamond on the screen) */
+inline constexpr int VIEWY = 48;
 inline constexpr int VIEW_MARGIN = 3; /* tiles sent around the window, drawn but clipped away, so tiles are
                                          already there when the window scrolls onto them (no pop-in) */
 inline constexpr int TILEX = VIEWX + 2 * VIEW_MARGIN;

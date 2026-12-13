@@ -101,7 +101,8 @@ class GpuRenderer final : public Renderer {
     struct Batch { /* consecutive quads with one texture */
         SDL_GPUTexture *texture;
         int first, count;
-        int mode; /* 0 blended, 1 added, 2 subtracted (the spell glow), 3 multiplied (showbar) */
+        int mode; /* 0 blended, 1 added, 2 subtracted (the spell glow), 3 multiplied (showbar), 4 blended with the
+                 texture repeating (the stone behind the world) */
     };
     struct Sprite {
         SDL_GPUTexture *texture = nullptr;
@@ -127,6 +128,7 @@ class GpuRenderer final : public Renderer {
     SDL_GPUGraphicsPipeline *pipeline = nullptr, *pipeline_add = nullptr, *pipeline_sub = nullptr,
                             *pipeline_mul = nullptr;
     SDL_GPUSampler *sampler = nullptr;
+    SDL_GPUSampler *sampler_repeat = nullptr; /* the same, the texture repeating */
     SDL_GPUTexture *canvas = nullptr, *white = nullptr;
     SDL_GPUBuffer *vertex_buffer = nullptr;
     SDL_GPUTransferBuffer *transfer = nullptr;

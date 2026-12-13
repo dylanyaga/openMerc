@@ -39,7 +39,8 @@ struct DrawItem {
         Rain,    /* rain(the world's rain, xoff, yoff): last, the drops falling over everything */
         Splash,  /* the rings where the rain lands (xoff, yoff): after the floors, before the objects */
         Puddles, /* puddles(the world's wetness, xoff, yoff): on the ground, before the rings and the objects */
-        Reflect  /* reflect(nr, effect, x, y, xoff, yoff, wet = wet): a character's reflection in the puddles, drawn
+        Mask, /* view_mask(xoff, yoff, the world's area): the margin tiles' picture cut away; not moved between ticks */
+        Reflect /* reflect(nr, effect, x, y, xoff, yoff, wet = wet): a character's reflection in the puddles, drawn
                    with the character (the objects in front of it are drawn later) */
     };
     Kind kind = Sprite;
@@ -69,7 +70,8 @@ struct DrawList {
 };
 
 /* init = 0: the empty world (no map yet); otherwise the map from client().world and client().screen's offset */
-void gather_world(DrawList &list, int init);
+/* with_margin false (the software renderer cannot clip the picture to the window): the tiles around the window are left out */
+void gather_world(DrawList &list, int init, bool with_margin = true);
 void submit_draw_list(const DrawList &list, Renderer &renderer);
 void apply_map_colours(const DrawList &list, Renderer &renderer);
 

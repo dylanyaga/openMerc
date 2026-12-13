@@ -26,6 +26,7 @@
 #include "game/purse.h"
 #include "game/panel.h"
 #include "game/draw_list.h"
+#include "gfx/smooth.h"
 #include "game/panel_draw.h"
 #include "app/client_root.h"
 #include "app/app.h"
@@ -433,7 +434,7 @@ void eng_display(int init) // optimize me!!!!!
         mapy = client().world.map[(TILEX / 2) + (TILEY / 2) * MAPX].y;
     }
 
-    gather_world(client().screen.draw_list, init);
+    gather_world(client().screen.draw_list, init, renderer_clips_view());
     if (init && client().screen.interp_f < 1.0f) {
         client().interp.apply(client().screen.draw_list, client().screen.interp_f);
     }

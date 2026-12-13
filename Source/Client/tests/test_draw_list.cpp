@@ -129,7 +129,8 @@ TEST_CASE("draw list: an empty map is every tile's floor, then its object and ch
     fresh_map();
     client().settings.do_shadow = 0;
     gather_world(l, 1);
-    CHECK(l.items.size() == (size_t)TILEX * TILEY * 3);
+    CHECK(l.items.size() == (size_t)TILEX * TILEY * 3 + 1); /* and the mask over the margin */
+    CHECK(l.items.back().kind == DrawItem::Mask);
     CHECK(count(l, DrawItem::Shadow) == 0);
     CHECK(l.items[(size_t)TILEX * TILEY].y == (TILEY - 1) * 32); /* the object pass starts at the top row too */
 }
@@ -321,7 +322,7 @@ TEST_CASE("draw list: submit calls the renderer in the list's order, colours go 
     t[m].obj1 = 22;
     gather_world(l, 1);
     submit_draw_list(l, r);
-    REQUIRE(r.calls.size() == l.items.size());
+    REQUIRE(r.calls.size() + 1 == l.items.size()); /* the mask is not one of the recorded calls */
     for (size_t i = 0; i < r.calls.size(); i++) {
         CHECK(r.calls[i].what == 's');
         CHECK(r.calls[i].a == l.items[i].nr);
@@ -376,16 +377,18 @@ TEST_CASE("draw list: fog is the last item, only when some tile has fog, with th
     client().world.fog.update(client().world.map, client().world.zones);
     gather_world(l, 1);
     REQUIRE(count(l, DrawItem::Fog) == 1);
-    REQUIRE(l.items.back().kind == DrawItem::Fog); /* over everything the world drew */
-    CHECK(l.items.back().xoff == -176);
-    CHECK(l.items.back().yoff == 5);
-    CHECK(l.items.back().ch == 0); /* it moves with the camera only */
+    REQUIRE(l.items.back().kind == DrawItem::Mask); /* only the mask is after it */
+    const DrawItem &fog_item = l.items[l.items.size() - 2];
+    REQUIRE(fog_item.kind == DrawItem::Fog); /* over everything the world drew */
+    CHECK(fog_item.xoff == -176);
+    CHECK(fog_item.yoff == 5);
+    CHECK(fog_item.ch == 0); /* it moves with the camera only */
 
     gather_world(l, 0); /* no map yet: no fog either */
     CHECK(count(l, DrawItem::Fog) == 0);
     gather_world(l, 1);
     submit_draw_list(l, r);
-    REQUIRE(r.calls.size() == l.items.size());
+    REQUIRE(r.calls.size() + 1 == l.items.size()); /* the mask makes no recorded call */
     CHECK(r.calls.back().what == 'f');
     CHECK(r.calls.back().a == -176);
     CHECK(r.calls.back().b == 5);
@@ -438,4 +441,19 @@ TEST_CASE("draw list: the world is zoomed while it is drawn, and only then")
     REQUIRE(r.zooms.size() == 2);
     CHECK(r.zooms[0] == 2.0f);
     CHECK(r.zooms[1] == 1.0f);
+}
+
+TEST_CASE("draw list: the margin around the window is drawn and masked, or left out where nothing can mask it")
+{
+    DrawList l, bare;
+
+    fresh_map();
+    client().settings.do_shadow = 0;
+    gather_world(l, 1, true);
+    gather_world(bare, 1, false);
+    CHECK(l.items.back().kind == DrawItem::Mask);
+    CHECK(count(l, DrawItem::Mask) == 1);
+    CHECK(count(bare, DrawItem::Mask) == 0);
+    /* the window's tiles only: floor, object and character of each */
+    CHECK(bare.items.size() == (size_t)VIEWX * VIEWY * 3);
 }

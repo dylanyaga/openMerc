@@ -193,9 +193,9 @@ uint64_t sweep(int w, int h, int held, int step)
 TEST_CASE("input: the mouse at every pixel")
 {
     modern();
-    CHECK(sweep(1920, 1080, 0, 1) == 2535531592100057307ull);
+    CHECK(sweep(1920, 1080, 0, 1) == 13458391655331333063ull);
     modern();
-    CHECK(sweep(1920, 1080, 77, 1) == 16573843015838566882ull);
+    CHECK(sweep(1920, 1080, 77, 1) == 17677201429327472819ull);
 }
 
 TEST_CASE("input: a zoomed world is clicked where it is drawn")

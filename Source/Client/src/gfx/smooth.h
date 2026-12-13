@@ -33,6 +33,12 @@ inline bool renderer_can_zoom(void)
     return app().renderer->can_zoom();
 }
 
+/* whether the renderer clips the world to the window, so the tiles around it are drawn (render.h clips_view) */
+inline bool renderer_clips_view(void)
+{
+    return app().renderer->clips_view();
+}
+
 inline void renderer_show(void)
 {
     app().renderer->flip();

@@ -1069,6 +1069,75 @@ void GpuRenderer::weather_grid(Sprite &map, const unsigned char *density, const 
     batches.back().count += 6;
 }
 
+void GpuRenderer::view_mask(int xoff, int yoff, int rx, int ry, int rw, int rh)
+{
+    /* the window's diamond: the tiles VIEW_MARGIN..TILEX-VIEW_MARGIN, placed as weather_grid places the grid, zoomed
+       like the world */
+    const float vx = (float)(client().layout.view_x + xoff - ((TILEX - 34) / 2 * 32));
+    const float vy = (float)(client().layout.view_y + yoff);
+    const float lo = (float)VIEW_MARGIN, hi = (float)(TILEX - VIEW_MARGIN);
+    const float cornertile[4][2] = {{lo, lo}, {hi, lo}, {hi, hi}, {lo, hi}};
+    struct P {
+        float x, y;
+    };
+    P d[4];
+    P mid = {0, 0};
+
+    for (int k = 0; k < 4; k++) {
+        const float sx = 16.0f * (cornertile[k][0] + cornertile[k][1] - 1.0f) + 32.0f + vx;
+        const float sy = 8.0f * (cornertile[k][0] - cornertile[k][1]) + vy - 8.0f;
+
+        d[k] = {zoom_cx_ + (sx - zoom_cx_) * zoom_now_, zoom_cy_ + (sy - zoom_cy_) * zoom_now_};
+        mid.x += d[k].x / 4.0f;
+        mid.y += d[k].y / 4.0f;
+    }
+    /* the world's area minus the diamond: for each edge the part of the area on the far side of it (they overlap
+       at the corners, which is no harm: it is all black) */
+    for (int k = 0; k < 4; k++) {
+        const P a = d[k], b = d[(k + 1) % 4];
+        const float ex = b.x - a.x, ey = b.y - a.y;
+        const float inside = ex * (mid.y - a.y) - ey * (mid.x - a.x); /* the side the middle is on */
+        auto out = [&](const P &p) {                                  /* > 0: beyond the edge */
+                                     const float v = ex * (p.y - a.y) - ey * (p.x - a.x);
+                                     return inside > 0 ? -v : v;
+        };
+        P poly[8], clipped[8];
+        int n = 0, m = 0;
+
+        poly[n++] = {(float)rx, (float)ry};
+        poly[n++] = {(float)(rx + rw), (float)ry};
+        poly[n++] = {(float)(rx + rw), (float)(ry + rh)};
+        poly[n++] = {(float)rx, (float)(ry + rh)};
+        for (int i = 0; i < n; i++) { /* Sutherland-Hodgman against the edge's outer half-plane */
+            const P p = poly[i], q = poly[(i + 1) % n];
+            const float vp = out(p), vq = out(q);
+
+            if (vp >= 0) {
+                clipped[m++] = p;
+            }
+            if ((vp >= 0) != (vq >= 0)) {
+                const float t = vp / (vp - vq);
+
+                clipped[m++] = {p.x + (q.x - p.x) * t, p.y + (q.y - p.y) * t};
+            }
+        }
+        if (m < 3 || vertices.size() + (size_t)(m - 2) * 3 > (size_t)MAX_VERTICES) {
+            continue;
+        }
+        if (batches.empty() || batches.back().texture != white || batches.back().mode != 0) {
+            batches.push_back({white, (int)vertices.size(), 0, 0});
+        }
+        for (int i = 1; i + 1 < m; i++) {
+            const P tri[3] = {clipped[0], clipped[i], clipped[i + 1]};
+
+            for (const P &t : tri) {
+                vertices.push_back({t.x, t.y, 0.5f, 0.5f, 0, 0, 0, 255, 0});
+            }
+            batches.back().count += 3;
+        }
+    }
+}
+
 void GpuRenderer::cycle_gamma(void)
 {
     gamma_level += 250;

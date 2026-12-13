@@ -186,6 +186,25 @@ class Renderer {
         (void)yoff;
     }
 
+    /* true: the renderer clips the world's picture to the window (view_mask), so the tiles around it (VIEW_MARGIN)
+       are drawn and only the window shows; false: the picture shows what is drawn */
+    virtual bool clips_view(void)
+    {
+        return false;
+    }
+    /* blacks out the world outside the window: the diamond of the tiles VIEW_MARGIN..TILEX-VIEW_MARGIN, inside the
+       rectangle rx, ry, rw, rh (the world's area; xoff/yoff as fog's). Last of the world's items. Only the GPU
+       renderer draws it. */
+    virtual void view_mask(int xoff, int yoff, int rx, int ry, int rw, int rh)
+    {
+        (void)xoff;
+        (void)yoff;
+        (void)rx;
+        (void)ry;
+        (void)rw;
+        (void)rh;
+    }
+
     virtual int width(void) = 0; /* the canvas */
     virtual int height(void) = 0;
     virtual void cycle_gamma(void) = 0;                               /* F10: the next gamma step */

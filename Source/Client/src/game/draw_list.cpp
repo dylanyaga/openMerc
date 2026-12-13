@@ -364,23 +364,24 @@ void Gatherer::object(int x, int y)
 
 } // namespace
 
-void gather_world(DrawList &list, int init)
+void gather_world(DrawList &list, int init, bool with_margin)
 {
     Gatherer g{list};
     int x, y;
+    const int lo = with_margin ? 0 : VIEW_MARGIN, hix = TILEX - lo, hiy = TILEY - lo;
 
     list.clear();
     if (!init) {
-        for (y = TILEY - 1; y >= 0; y--) {
-            for (x = 0; x < TILEX; x++) {
+        for (y = hiy - 1; y >= lo; y--) {
+            for (x = lo; x < hix; x++) {
                 g.sprite(SPR_EMPTY, 0, x, y, -176, 0);
             }
         }
         return;
     }
 
-    for (y = TILEY - 1; y >= 0; y--) {
-        for (x = 0; x < TILEX; x++) {
+    for (y = hiy - 1; y >= lo; y--) {
+        for (x = lo; x < hix; x++) {
             g.floor(x, y);
         }
     }
@@ -390,8 +391,8 @@ void gather_world(DrawList &list, int init)
     if (client().world.rain.any()) { /* the rings where the rain lands lie on the ground, under what stands on it */
         g.add(DrawItem::Splash, 0, 0, 0, 0, client().screen.xoff, client().screen.yoff);
     }
-    for (y = TILEY - 1; y >= 0; y--) {
-        for (x = 0; x < TILEX; x++) {
+    for (y = hiy - 1; y >= lo; y--) {
+        for (x = lo; x < hix; x++) {
             g.object(x, y);
         }
     }
@@ -403,6 +404,9 @@ void gather_world(DrawList &list, int init)
     }
     if (client().world.rain.any()) {
         g.add(DrawItem::Rain, 0, 0, 0, 0, client().screen.xoff, client().screen.yoff);
+    }
+    if (with_margin) {
+        g.add(DrawItem::Mask, 0, 0, 0, 0, client().screen.xoff, client().screen.yoff);
     }
 }
 
@@ -448,6 +452,10 @@ void submit_draw_list(const DrawList &list, Renderer &renderer)
         case DrawItem::Splash:
             renderer.rain(client().world.rain.data(), client().world.rain.light_data(),
                           client().world.rain.sheltered_data(), it.xoff, it.yoff, true);
+            break;
+        case DrawItem::Mask:
+            renderer.view_mask(it.xoff, it.yoff, client().layout.world.x, client().layout.world.y,
+                               client().layout.world.w, client().layout.world.h);
             break;
         case DrawItem::Fog:
             renderer.fog(client().world.fog.data(), client().world.fog.light_data(),

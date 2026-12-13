@@ -86,6 +86,9 @@ void Interp::apply(DrawList &list, float f) const
     for (DrawItem &it : list.items) {
         int dx, dy;
 
+        if (it.kind == DrawItem::Mask) { /* the window stays with the camera: the world moves under it */
+            continue;
+        }
         shift(it.ch, f, &dx, &dy);
         it.xoff += dx;
         it.yoff += dy;

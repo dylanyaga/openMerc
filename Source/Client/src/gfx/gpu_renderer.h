@@ -75,6 +75,11 @@ class GpuRenderer final : public Renderer {
               int yoff, bool ground) override;
     void fog(const unsigned char *density, const unsigned char *light, const unsigned char *sheltered, int xoff,
              int yoff) override;
+    bool clips_view(void) override
+    {
+        return true;
+    }
+    void view_mask(int xoff, int yoff, int rx, int ry, int rw, int rh) override;
     int width(void) override;
     int height(void) override;
     void cycle_gamma(void) override;

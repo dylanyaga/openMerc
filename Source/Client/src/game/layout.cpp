@@ -110,10 +110,10 @@ void layout_modern(int w, int h)
     client().layout.view_x = l.world.x + l.world.w / 2 - MODEX / 2;
     client().layout.view_y = l.world.y + l.world.h / 2 + 41;
     client().layout.view_top = 0;
-    l.map_x0 = 1;
-    l.map_x1 = TILEX - 2;
-    l.map_y0 = 1;
-    l.map_y1 = TILEY - 2;
+    l.map_x0 = VIEW_MARGIN + 1; /* the margin is not shown, so it takes no clicks */
+    l.map_x1 = TILEX - VIEW_MARGIN - 2;
+    l.map_y0 = VIEW_MARGIN + 1;
+    l.map_y1 = TILEY - VIEW_MARGIN - 2;
 
     /* a window (the purse's) in the middle of the world */
     l.panels[UI_DIALOG] =

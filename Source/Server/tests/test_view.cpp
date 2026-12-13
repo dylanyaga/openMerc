@@ -158,7 +158,7 @@ TEST_CASE("view: the zones' weather goes out once, and a tile's zone with the ti
     world.chars[litan].flags &= ~CF_BUILDMODE;
     world.globals->load_avg = 0;
     world.globals->dlight = 255;
-    game().zones.list.push_back({2, "Second", {}}); /* a zone with no effects is told too */
+    game().zones.list.push_back({9, "Second", {}}); /* a zone with no effects is told too */
 
     game().view.update(c);
     game().view.send_changes(c);
@@ -173,8 +173,12 @@ TEST_CASE("view: the zones' weather goes out once, and a tile's zone with the ti
                 REQUIRE(z.effect_count == 1);
                 CHECK(z.effect[0].kind == ZE_FOG);
                 CHECK(z.effect[0].strength == 60);
+            } else if (z.zone == 2) { /* Aston */
+                REQUIRE(z.effect_count == 1);
+                CHECK(z.effect[0].kind == ZE_RAIN);
+                CHECK(z.effect[0].strength == 80);
             } else {
-                CHECK(z.zone == 2);
+                CHECK(z.zone == 9);
                 CHECK(z.effect_count == 0);
             }
         } else if (e.which_body == merc_Envelope_tiles_tag) {
@@ -191,7 +195,7 @@ TEST_CASE("view: the zones' weather goes out once, and a tile's zone with the ti
             }
         }
     }
-    CHECK(weather == 2);
+    CHECK(weather == 3);    /* the forest, Aston and the added one */
     CHECK(with_zone > 100); /* the forest's half of the window */
     CHECK(bad == 0);
 
@@ -214,7 +218,7 @@ TEST_CASE("view: the zones' weather goes out once, and a tile's zone with the ti
     for (const merc_Envelope &e : sent_messages(ear)) {
         weather += e.which_body == merc_Envelope_zone_weather_tag;
     }
-    CHECK(weather == 2);
+    CHECK(weather == 3); /* the forest, Aston and the added one */
 }
 
 TEST_CASE("view: a tile indoors is sent with the roofed flag, one outdoors without")

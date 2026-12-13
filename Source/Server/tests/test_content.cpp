@@ -267,6 +267,7 @@ TEST_CASE("content: the zone layer paints the Strange Forest; a chunk without on
     CHECK(zone(635, 300) == 0);
     CHECK(zone(557, 233) == 0);
     CHECK(zone(557, 406) == 0);
+    CHECK(zone(557, 407) == 2); /* Aston (the area table's rectangle 481,407 .. 633,596) is its own zone */
     CHECK(zone(10, 10) == 0);
     CHECK(read_file("content/map/00-00.toml").find("zone") == std::string::npos);
     CHECK(read_file("content/map/17-09.toml").find("zone = [") != std::string::npos);
@@ -317,7 +318,7 @@ TEST_CASE("content: the zone files are the zones; bad ones are refused before an
     write_file("content/zones/00007-the-moor.toml", "# a comment\nname = \"The \\\"Moor\\\"\"\n");
     REQUIRE(load() == 0);
     REQUIRE(storage().open());
-    REQUIRE(game().zones.list.size() == 2);
+    REQUIRE(game().zones.list.size() == 3);
     CHECK(game().zones.find(1)->effect(ZE_FOG)->strength == 25);
     CHECK(game().zones.find(7)->name == "The \"Moor\"");
     CHECK(game().zones.find(7)->effects.empty());
@@ -327,7 +328,7 @@ TEST_CASE("content: the zone files are the zones; bad ones are refused before an
     fs::remove("content/zones/00007-the-moor.toml");
     REQUIRE(load() == 0);
     REQUIRE(storage().open());
-    CHECK(game().zones.list.size() == 1);
+    CHECK(game().zones.list.size() == 2);
     storage().close();
 
     /* bad files change nothing */

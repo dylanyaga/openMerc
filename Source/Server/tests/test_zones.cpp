@@ -57,8 +57,11 @@ TEST_CASE("zones: the world made from content/ has the Strange Forest")
     CHECK(z->effects[0].strength == 60);
     CHECK(z->effect(ZE_FOG) == &z->effects[0]);
     CHECK(z->effect(0) == nullptr);
-    CHECK(game().zones.list.size() == 1);
-    CHECK(game().zones.find(2) == nullptr);
+    CHECK(game().zones.list.size() == 2);
+    REQUIRE(game().zones.find(2));
+    CHECK(game().zones.find(2)->name == "Aston");
+    CHECK(game().zones.find(2)->effect(ZE_RAIN)->strength == 80);
+    CHECK(game().zones.find(3) == nullptr);
     CHECK(game().zones.find(0) == nullptr);
 }
 

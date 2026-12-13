@@ -135,9 +135,8 @@ vec4 fog()
     return vec4(vec3(0.784, 0.816, 0.831) * bright, a);
 }
 
-// A floor tile's light and shade blended across the tile (copysprite_lit): the light level at the diamond's
-// corners is in the effect word (left bits 12.., top 20.., bottom 24.., right 28.., four bits each), the shade
-// (a multiplier of the colour, 128 = 1) in the vertex colour (top red, right green, bottom blue, left alpha).
+// A floor tile's light blended across the tile (copysprite_lit): the light level at the diamond's corners is in
+// the effect word (left bits 12.., top 20.., bottom 24.., right 28.., four bits each).
 // The diamond is the bottom 32 x 16 pixels of the sprite; the blend is bilinear between the corners in the tile
 // grid's own directions.
 float lit_blend(float left, float top, float bottom, float right)
@@ -156,19 +155,10 @@ float lit_level()
     return lit_blend(float((v_fx >> 12) & 15u), float((v_fx >> 20) & 15u), float((v_fx >> 24) & 15u), float(v_fx >> 28));
 }
 
-float lit_shade()
-{
-    return lit_blend(v_col.a, v_col.r, v_col.b, v_col.g) * 255.0 / 128.0;
-}
-
 void main()
 {
     if ((v_fx & 262144u) != 0u) {
         vec4 t = texture(tex, v_uv);
-        if ((v_fx & 524288u) != 0u) { // OPENMERC_LIGHT_DEBUG: plain grey ground, only the blended light shows
-            t.rgb = vec3(0.7);
-        }
-        t.rgb = min(t.rgb * lit_shade(), 1.0);
         t.rgb = effect(t.rgb, v_fx, lit_level());
         out_col = t;
         return;

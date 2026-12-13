@@ -396,70 +396,13 @@ void gather_world(DrawList &list, int init)
     }
 }
 
-/* The shade of a floor tile's four corners (render.h copysprite_lit): inside fog the ground's own colour is drawn
-   toward the average brightness of the tiles that meet at each corner, so the different kinds of grass blend into
-   each other instead of ending in a hard edge along the tile; all the way where the fog is more than thin, fading
-   out at the edge of a fog zone. 128 = the sprite as it is. */
-static void floor_shade(const DrawItem &it, Renderer &renderer, unsigned char shade[4])
-{
-    const int x = it.x / 32, y = it.y / 32;
-    const int cx[4] = {x, x, x + 1, x + 1}, cy[4] = {y, y + 1, y, y + 1}; /* left, top, bottom, right */
-
-    for (int k = 0; k < 4; k++) {
-        shade[k] = 128;
-    }
-    if (x < 0 || y < 0 || x >= TILEX || y >= TILEY || client().world.fog.at(x + y * TILEX) == 0) {
-        return;
-    }
-    auto luma = [&](int sprite) {
-        return renderer.sprite_luma(sprite);
-    };
-    const int own = luma(client().world.map[x + y * MAPX].back);
-
-    if (own == 0) {
-        return;
-    }
-    for (int k = 0; k < 4; k++) {
-        int sum = 0, dens = 0, n = 0;
-
-        for (int dy = -1; dy <= 0; dy++) {
-            for (int dx = -1; dx <= 0; dx++) {
-                const int tx = cx[k] + dx, ty = cy[k] + dy;
-
-                if (tx < 0 || ty < 0 || tx >= TILEX || ty >= TILEY ||
-                    client().world.map[tx + ty * MAPX].ba_sprite == SPR_EMPTY) {
-                    continue;
-                }
-                const int l = luma(client().world.map[tx + ty * MAPX].back);
-
-                if (l > 0) {
-                    sum += l;
-                    dens += client().world.fog.at(tx + ty * TILEX);
-                    n++;
-                }
-            }
-        }
-        if (n > 0) {
-            const double ratio = (double)sum / n / own,
-                         strength =
-                                 std::min(1.0, (double)dens / n /
-                                                       60.0); /* all the way once the fog is thicker than a thin edge */
-
-            shade[k] = (unsigned char)std::clamp((int)((1.0 + (ratio - 1.0) * strength) * 128.0 + 0.5), 0, 255);
-        }
-    }
-}
-
 void submit_draw_list(const DrawList &list, Renderer &renderer)
 {
     for (const DrawItem &it : list.items) {
         switch (it.kind) {
         case DrawItem::Sprite:
             if (it.lit) {
-                unsigned char shade[4];
-
-                floor_shade(it, renderer, shade);
-                renderer.copysprite_lit(it.nr, it.effect, it.x, it.y, it.xoff, it.yoff, it.corner, shade);
+                renderer.copysprite_lit(it.nr, it.effect, it.x, it.y, it.xoff, it.yoff, it.corner);
             } else {
                 renderer.copysprite(it.nr, it.effect, it.x, it.y, it.xoff, it.yoff);
             }

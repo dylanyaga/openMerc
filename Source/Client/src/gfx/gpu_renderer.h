@@ -49,8 +49,8 @@ class GpuRenderer final : public Renderer {
     void stone_rect(Stone stone, int dx, int dy, int w, int h) override;
     void tile_sprite(int nr, int sx, int sy, int w, int h, int shade) override;
     void copysprite(int nr, int effect, int xpos, int ypos, int xoff, int yoff) override;
-    void copysprite_lit(int nr, int effect, int xpos, int ypos, int xoff, int yoff, const unsigned char corner[4],
-                        const unsigned char shade[4]) override;
+    void copysprite_lit(int nr, int effect, int xpos, int ypos, int xoff, int yoff,
+                        const unsigned char corner[4]) override;
     void copyspritex(int nr, int xpos, int ypos, int effect) override;
     void copyspritex_scaled(int nr, int xpos, int ypos, int effect, int scale) override;
     void alphaeffect_magic(int nr, int str, int xpos, int ypos, int xoff, int yoff) override;
@@ -58,7 +58,6 @@ class GpuRenderer final : public Renderer {
     void shadow(int nr, int xpos, int ypos, int xoff, int yoff) override;
     void show_iso_map(const color_t *src, int px, int py, int sx, int sy, int w, int h, int zoom) override;
     color_t get_avgcol(int nr) override;
-    int sprite_luma(int nr) override;
     void put_char(int xpos, int ypos, char font, int c) override;
     void gputtext(int xpos, int ypos, int font, const char *text, int xoff, int yoff) override;
     void puttext(int x, int y, int font, const char *text) override;
@@ -126,11 +125,8 @@ class GpuRenderer final : public Renderer {
     Sprite stones[2];            /* Stone::Red, Stone::Navy: gfx32/stone_red.png, stone_navy.png */
     bool vsync = false;          /* the window is paced by the display: the game draws between ticks */
     int mode_now = 0;
-    bool no_fog = false, no_blend = false, no_lit = false; /* OPENMERC_NO_FOG / _NO_BLEND / _NO_LIT: look for a layer */
-    bool light_debug = false; /* OPENMERC_LIGHT_DEBUG: floors as plain grey with only their blended light, no fog */
-    const unsigned char *lit_now = nullptr,
-                        *shade_now = nullptr; /* the corner light of the sprite being drawn (copysprite_lit) */
-    unsigned int fx_now = 0;                  /* the effect of the quads being added */
+    const unsigned char *lit_now = nullptr; /* the corner light of the sprite being drawn (copysprite_lit) */
+    unsigned int fx_now = 0;                /* the effect of the quads being added */
     int gamma_level = 5000;
     int frames = 0, dump_at = -1, want_dump = 0;
 };

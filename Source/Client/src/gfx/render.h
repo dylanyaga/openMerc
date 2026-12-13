@@ -90,14 +90,12 @@ class Renderer {
     virtual void tile_sprite(int nr, int sx, int sy, int w, int h, int shade) = 0;
     virtual void copysprite(int nr, int effect, int xpos, int ypos, int xoff, int yoff) = 0;
     /* a floor tile's sprite with the light level (0..15) at the corners of its diamond (left, top, bottom, right as
-       the tile grid lies: grid corners (x,y), (x,y+1), (x+1,y), (x+1,y+1)) and the shade there (how much the
-       sprite's colour is multiplied: 128 = as it is, 0..255 = 0..2x); the GPU renderer blends both across the tile,
-       the others draw it flat with the effect's own light as copysprite does */
+       the tile grid lies: grid corners (x,y), (x,y+1), (x+1,y), (x+1,y+1)); the GPU renderer blends the light across
+       the tile, the others draw it flat with the effect's own light as copysprite does */
     virtual void copysprite_lit(int nr, int effect, int xpos, int ypos, int xoff, int yoff,
-                                const unsigned char corner[4], const unsigned char shade[4])
+                                const unsigned char corner[4])
     {
         (void)corner;
-        (void)shade;
         copysprite(nr, effect, xpos, ypos, xoff, yoff);
     }
     virtual void copyspritex(int nr, int xpos, int ypos, int effect) = 0;
@@ -108,13 +106,6 @@ class Renderer {
     /* the minimap in the isometric view of the world: the w x h box at sx/sy shows the 1024x1024
        map src (indexed y + x * 1024) around tile px/py, a tile 2 * zoom pixels wide and zoom high */
     virtual void show_iso_map(const color_t *src, int px, int py, int sx, int sy, int w, int h, int zoom) = 0;
-    /* the sprite's average brightness 0..255 (weighted green 6, red 3, blue 1), 0 = unknown: only the GPU renderer
-       says, for the shade of floors (copysprite_lit) */
-    virtual int sprite_luma(int nr)
-    {
-        (void)nr;
-        return 0;
-    }
     virtual color_t get_avgcol(int nr) = 0; /* the sprite's average colour, 0 = none */
     virtual void put_char(int xpos, int ypos, char font, int c) = 0;
     virtual void gputtext(int xpos, int ypos, int font, const char *text, int xoff, int yoff) = 0;

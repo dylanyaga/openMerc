@@ -1171,3 +1171,34 @@ TEST_CASE("protocol: every server message maps its fields to the same state (dig
     snprintf(hex, sizeof(hex), "%016llx", (unsigned long long)d.h);
     CHECK(std::string(hex) == "cd6bbe563eaa54df");
 }
+
+TEST_CASE("protocol: a tick of more than 64 KB (the whole grid on a first update) is applied")
+{
+    /* many small messages, compressed as the server does it (one deflate stream, a sync flush per tick) */
+    std::string payload;
+    const merc_Envelope e = slots_message(merc_Slots_Kind(0), 1, 2, 3);
+
+    while (payload.size() < 100000) {
+        payload += framed(e);
+    }
+    REQUIRE(payload.size() < (size_t)MAX_TICK_BYTES);
+
+    z_stream out = {};
+    REQUIRE(deflateInit(&out, 9) == Z_OK);
+    static unsigned char packed[MAX_TICK_BYTES];
+    out.next_in = (unsigned char *)payload.data();
+    out.avail_in = (uInt)payload.size();
+    out.next_out = packed;
+    out.avail_out = sizeof(packed);
+    REQUIRE(deflate(&out, Z_SYNC_FLUSH) == Z_OK);
+    const int clen = (int)(sizeof(packed) - out.avail_out);
+    deflateEnd(&out);
+    REQUIRE(clen + 2 < 0x8000); /* the length field has 15 bits */
+
+    REQUIRE(inflateInit(&client().net.zs) == Z_OK);
+    put_u16(client().net.tickbuf, (unsigned short)(0x8000 | (clen + 2)));
+    memcpy(client().net.tickbuf + 2, packed, (size_t)clen);
+    client().net.ticksize = client().net.tickstart = clen + 2;
+    CHECK(client().net.apply_tick() != 0); /* and the program was not ended by a message it could not read */
+    inflateEnd(&client().net.zs);
+}

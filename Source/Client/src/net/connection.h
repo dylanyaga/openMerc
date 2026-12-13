@@ -21,6 +21,7 @@
 #define OPENMERC_CLIENT_CONNECTION_H
 
 #include <zlib.h>
+#include "Common/sizes.h"
 #include "Common/proto/gen/merc.pb.h"
 #include "core/client.h" /* struct look */
 
@@ -34,12 +35,12 @@ struct Connection {
     int capcnt = 0;               /* queued answers this login */
     char mod[256] = {};           /* the message of the day (up to 120 characters) */
 
-    z_stream zs = {};                   /* the session's compressed stream */
-    unsigned char tickbuf[TSIZE] = {};  /* received bytes */
-    int ticksize = 0;                   /* bytes in tickbuf */
-    int tickstart = 0;                  /* where the next tick starts in tickbuf */
-    int t_size = 0;                     /* complete ticks in tickbuf */
-    unsigned char inflated[65536] = {}; /* one tick, uncompressed */
+    z_stream zs = {};                            /* the session's compressed stream */
+    unsigned char tickbuf[TSIZE] = {};           /* received bytes */
+    int ticksize = 0;                            /* bytes in tickbuf */
+    int tickstart = 0;                           /* where the next tick starts in tickbuf */
+    int t_size = 0;                              /* complete ticks in tickbuf */
+    unsigned char inflated[MAX_TICK_BYTES] = {}; /* one tick, uncompressed */
 
     /* what packet handlers keep between packets */
     struct look tmplook = {}; /* a LookAt fills it; the last of its slots makes it the look */

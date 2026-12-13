@@ -391,7 +391,7 @@ int Connection::apply_tick(void)
         client().net.zs.avail_in = len - 2;
 
         client().net.zs.next_out = client().net.inflated;
-        client().net.zs.avail_out = 65536;
+        client().net.zs.avail_out = MAX_TICK_BYTES;
 
         ret = inflate(&client().net.zs, Z_SYNC_FLUSH);
         if (ret != Z_OK) {
@@ -402,7 +402,7 @@ int Connection::apply_tick(void)
             xlog(0, "uncompress: avail is %d!!\n", client().net.zs.avail_in);
         }
 
-        csize = 65536 - client().net.zs.avail_out;
+        csize = MAX_TICK_BYTES - client().net.zs.avail_out;
     } else {
         csize = len - 2;
         if (csize) {

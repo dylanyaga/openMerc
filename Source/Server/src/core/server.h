@@ -17,7 +17,7 @@
 
 /* per-connection tick and output buffer sizes (server.c, sim.c) */
 /* one tick's messages to a client, before compression: the first update of the whole 70x70 grid is the biggest */
-#define TBUFSIZE (4096 * 64)
+#define TBUFSIZE MAX_TICK_BYTES
 /* what goes out (compressed) */
 #define OBUFSIZE (4096 * 16)
 

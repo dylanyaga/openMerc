@@ -29,6 +29,10 @@ inline constexpr int VIEW_MARGIN = 3; /* tiles sent around the window, drawn but
 inline constexpr int TILEX = VIEWX + 2 * VIEW_MARGIN;
 inline constexpr int TILEY = VIEWY + 2 * VIEW_MARGIN;
 
+/* the most one tick's messages to a client add up to, before compression: the server's buffer and the client's
+   inflate buffer (the first update of the whole TILEX x TILEY grid is about 50 KB; the buffers were 64 KB) */
+inline constexpr int MAX_TICK_BYTES = 256 * 1024;
+
 inline constexpr int MAXSKILL = 50; /* skill[] (the client's pl.skill has room for 100 on the wire) */
 inline constexpr int MAXATTRIB = 5; /* attrib[]: braveness .. strength */
 inline constexpr int MAXINV = 40;   /* item[]: the backpack */

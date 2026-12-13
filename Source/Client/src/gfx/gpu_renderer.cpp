@@ -1131,7 +1131,8 @@ void GpuRenderer::view_mask(int xoff, int yoff, int rx, int ry, int rw, int rh)
             const P tri[3] = {clipped[0], clipped[i], clipped[i + 1]};
 
             for (const P &t : tri) {
-                vertices.push_back({t.x, t.y, 0.5f, 0.5f, 0, 0, 0, 255, 0});
+                vertices.push_back(
+                        {t.x, t.y, 0.5f, 0.5f, 255, 0, 255, 110, 0}); /* translucent pink: the margin shows through */
             }
             batches.back().count += 3;
         }

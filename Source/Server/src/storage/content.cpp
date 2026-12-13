@@ -371,6 +371,53 @@ bool is_placed(int in)
     return x.used != USE_EMPTY && x.carried == 0 && (x.x || x.y);
 }
 
+/* Item `in` is held by a character: give it a free number that no content file
+   claims and point the holder at the new number. False when it has no holder or
+   no number is free. */
+bool move_carried_item(int in, const std::map<size_t, struct item> &claimed)
+{
+    int to = 0;
+
+    for (int n = 1; n < MAXITEM; n++) {
+        if (Item(n)->used == USE_EMPTY && !claimed.count((size_t)n)) {
+            to = n;
+            break;
+        }
+    }
+    if (!to) {
+        return false;
+    }
+    for (Character c : Character::all()) {
+        unsigned int *slot = nullptr;
+
+        for (unsigned int &s : c->item) {
+            slot = s == (unsigned)in ? &s : slot;
+        }
+        for (unsigned int &s : c->worn) {
+            slot = s == (unsigned)in ? &s : slot;
+        }
+        for (unsigned int &s : c->spell) {
+            slot = s == (unsigned)in ? &s : slot;
+        }
+        for (unsigned int &s : c->depot) {
+            slot = s == (unsigned)in ? &s : slot;
+        }
+        if (c.hand().holds(Item(in))) {
+            c.hand().hold(Item(to));
+            Item(to).rec() = Item(in).rec();
+            Item(in).rec() = {};
+            return true;
+        }
+        if (slot) {
+            Item(to).rec() = Item(in).rec();
+            Item(in).rec() = {};
+            *slot = (unsigned)to;
+            return true;
+        }
+    }
+    return false;
+}
+
 struct Layers {
     std::vector<int64_t> sprite, fsprite, flags, zone;
 };
@@ -886,12 +933,19 @@ int load_content(const char *dir_arg, LoadCounts &n_out)
     if (!open_world()) {
         return 1;
     }
+    /* a content file's number may be taken by something a character carries
+       (new items fill the free numbers): the carried item moves to a free
+       number outside the files' */
     for (auto &kv : placed) {
-        if (game().world.items[kv.first].used != USE_EMPTY && !is_placed((int)kv.first)) {
-            fprintf(stderr, "merc-server: %s: item %zu is in use elsewhere (carried); give the file a free number\n",
-                    files[2][kv.first].c_str(), kv.first);
-            storage().close();
-            return 1;
+        if (Item((int)kv.first)->used != USE_EMPTY && !is_placed((int)kv.first)) {
+            if (!move_carried_item((int)kv.first, placed)) {
+                fprintf(stderr,
+                        "merc-server: %s: item %zu is in use elsewhere (not carried by a character); give the file a "
+                        "free number\n",
+                        files[2][kv.first].c_str(), kv.first);
+                storage().close();
+                return 1;
+            }
         }
     }
 

@@ -172,6 +172,47 @@ TEST_CASE("content: loading again keeps a nest's guards")
     });
 }
 
+TEST_CASE("content: a carried item in a content file's number moves out of the way")
+{
+    TempDir d;
+    Cwd cwd(d.path);
+    int slot = 0, holder = 0, moved = 0;
+
+    copy_world(d.path);
+    REQUIRE(dump() == 0);
+    with_world([&] {
+        for (Item it : Item::all()) {
+            if (it->used == USE_ACTIVE && !it->carried && (it->x || it->y)) {
+                slot = it.nr();
+                break;
+            }
+        }
+        REQUIRE(slot != 0);
+        /* the placed item is gone from the map and a character's item has its number */
+        Tile(XY2M(Item(slot)->x, Item(slot)->y))->it = 0;
+        for (Character c : Character::all()) {
+            if (c.is_player()) {
+                holder = c.nr();
+                break;
+            }
+        }
+        REQUIRE(holder != 0);
+        Item(slot)->carried = (unsigned short)holder;
+        Item(slot)->x = Item(slot)->y = 0;
+        Character(holder)->item[MAXINV - 1] = (unsigned)slot;
+    });
+    REQUIRE(load() == 0);
+    with_world([&] {
+        moved = (int)Character(holder)->item[MAXINV - 1];
+        CHECK(moved != slot);
+        CHECK(Item(moved)->carried == holder);
+        CHECK(Item(slot)->carried == 0);
+        CHECK(Item(slot)->used != USE_EMPTY);
+        bool on_map = Item(slot)->x || Item(slot)->y;
+        CHECK(on_map);
+    });
+}
+
 TEST_CASE("content: edits arrive; bad files are refused before anything changes")
 {
     TempDir d;
@@ -222,23 +263,6 @@ TEST_CASE("content: edits arrive; bad files are refused before anything changes"
     CHECK(err.find("unknown key nmae") != std::string::npos);
     CHECK(dat_files(d.path) == before);
     fs::remove("content/item_templates/0001-blank-template.toml");
-
-    /* a placed item may not take the number of a carried item */
-    int carried = 0;
-    with_world([&] {
-        for (int n = 1; n < MAXITEM && !carried; n++) {
-            if (world.items[n].used != USE_EMPTY && world.items[n].carried) {
-                carried = n;
-            }
-        }
-    });
-    REQUIRE(carried > 0);
-    snprintf(name, sizeof(name), "content/items/%06d-thief.toml", carried);
-    write_file(name, "used = 1\nname = \"Thief\"\nx = 11\ny = 11\n");
-    CHECK(load(&err) == 1);
-    CHECK(err.find("in use elsewhere") != std::string::npos);
-    CHECK(dat_files(d.path) == before);
-    fs::remove(name);
 
     REQUIRE(load(&err) == 0);
     with_world([&] {

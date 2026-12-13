@@ -30,7 +30,8 @@ static void draw_log(void)
     int y;
     char buf[UI_LOG_WIDTH];
     // logtext
-    if (client().chat.logtimer) {
+    if (client().screen.subframe) { /* an extra draw between ticks: the timer counts ticks */
+    } else if (client().chat.logtimer) {
         client().chat.logtimer--;
     } else {
         client().chat.logstart = 0;

@@ -41,6 +41,9 @@ struct ScreenState {
     int tile_x = -1, tile_y = -1, tile_type = -1; /* the world tile under the mouse */
     int xoff = 0, yoff = 0;                       /* the world's drawing offset (the player's step) */
 
+    float interp_f = 1;    /* how far between the previous tick's state and this one this draw is (1 = at it) */
+    bool subframe = false; /* an extra draw between ticks: no timers or counters may run in it */
+
     DrawList draw_list; /* what the world view shows this frame (gather_world) */
 
     char name_label[40] = {}; /* lookup(): a name with its hitpoint percentage */

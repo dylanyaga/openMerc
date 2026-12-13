@@ -30,7 +30,9 @@ static void draw_spells(void)
     if (!client().layout.panels[UI_SPELLS].w) {
         return;
     }
-    client().spells.track();
+    if (!client().screen.subframe) {
+        client().spells.track();
+    }
     for (n = 0; n < MAXSPELL; n++) {
         active += client().world.pl.spell[n] != 0; /* (the panel's height: engine.cpp, before the frame) */
     }

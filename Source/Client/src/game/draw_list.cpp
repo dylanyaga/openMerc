@@ -78,6 +78,7 @@ int mapxy_rand(int x, int y, int dur)
 
 struct Gatherer {
     DrawList &list;
+    int ch_now = 0; /* (add() leaves items to the tile) the character number of the tile object() is gathering */
 
     void add(DrawItem::Kind kind, int nr, int effect, int x, int y, int xoff, int yoff)
     {
@@ -91,6 +92,18 @@ struct Gatherer {
         it.xoff = xoff;
         it.yoff = yoff;
         list.items.push_back(it);
+    }
+
+    /* the character standing on the tile being gathered: what it draws moves with it (interp.h) */
+    void cadd(DrawItem::Kind kind, int nr, int effect, int x, int y, int xoff, int yoff)
+    {
+        add(kind, nr, effect, x, y, xoff, yoff);
+        list.items.back().ch = ch_now;
+    }
+
+    void csprite(int nr, int effect, int x, int y, int xoff, int yoff)
+    {
+        cadd(DrawItem::Sprite, nr, effect, x, y, xoff, yoff);
     }
 
     void sprite(int nr, int effect, int x, int y, int xoff, int yoff)
@@ -204,6 +217,7 @@ void Gatherer::object(int x, int y)
     }
 
     // character
+    ch_now = t.ch_nr;
     if (client().screen.tile_type == 2 && client().screen.tile_x == x && client().screen.tile_y == y) {
         tmp = 16;
     } else {
@@ -227,22 +241,22 @@ void Gatherer::object(int x, int y)
     }
 
     if (client().settings.do_shadow) {
-        add(DrawItem::Shadow, t.obj2, 0, x, y, cxo, cyo + 4);
+        cadd(DrawItem::Shadow, t.obj2, 0, x, y, cxo, cyo + 4);
     }
-    sprite(t.obj2, t.light | tmp, x, y, cxo, cyo);
+    csprite(t.obj2, t.light | tmp, x, y, cxo, cyo);
 
     if (client().world.pl.attack_cn && client().world.pl.attack_cn == t.ch_nr) {
-        sprite(34, 0, x, y, cxo, cyo);
+        csprite(34, 0, x, y, cxo, cyo);
     }
 
     if (client().world.pl.misc_action == DR_GIVE && client().world.pl.misc_target1 == t.ch_id) {
-        sprite(45, 0, x, y, cxo, cyo);
+        csprite(45, 0, x, y, cxo, cyo);
     }
 
     if ((client().settings.pdata.show_names | client().settings.pdata.show_proz) && t.ch_nr) {
         set_look_proz(t.ch_nr, t.ch_id, t.ch_proz);
         list.names.push_back(lookup(t.ch_nr, t.ch_id));
-        add(DrawItem::Name, (int)list.names.size() - 1, 0, x, y, cxo, cyo);
+        cadd(DrawItem::Name, (int)list.names.size() - 1, 0, x, y, cxo, cyo);
     }
 
     if (client().world.pl.misc_action == DR_DROP && client().world.pl.misc_target1 == t.x &&
@@ -273,21 +287,21 @@ void Gatherer::object(int x, int y)
 
     const unsigned injured = t.flags & (INJURED | INJURED1 | INJURED2);
     if (injured == INJURED) {
-        sprite(1079, 0, x, y, cxo, cyo);
+        csprite(1079, 0, x, y, cxo, cyo);
     }
     if (injured == (INJURED | INJURED1)) {
-        sprite(1080, 0, x, y, cxo, cyo);
+        csprite(1080, 0, x, y, cxo, cyo);
     }
     if (injured == (INJURED | INJURED2)) {
-        sprite(1081, 0, x, y, cxo, cyo);
+        csprite(1081, 0, x, y, cxo, cyo);
     }
     if (injured == (INJURED | INJURED1 | INJURED2)) {
-        sprite(1082, 0, x, y, cxo, cyo);
+        csprite(1082, 0, x, y, cxo, cyo);
     }
 
     if (t.flags & DEATH) {
         if (t.obj2) {
-            sprite(280 + ((t.flags & DEATH) >> 17) - 1, 0, x, y, cxo, cyo);
+            csprite(280 + ((t.flags & DEATH) >> 17) - 1, 0, x, y, cxo, cyo);
         } else {
             sprite(280 + ((t.flags & DEATH) >> 17) - 1, 0, x, y, xo, yo);
         }
@@ -311,7 +325,7 @@ void Gatherer::object(int x, int y)
         alphastr = max((unsigned)alphastr, (t.flags & CMAGIC) >> 28);
     }
     if (alpha) {
-        add(DrawItem::Alpha, alpha, alphastr, x, y, cxo, cyo);
+        cadd(DrawItem::Alpha, alpha, alphastr, x, y, cxo, cyo);
     }
 }
 

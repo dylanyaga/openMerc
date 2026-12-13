@@ -31,6 +31,7 @@ struct FrameLoop {
     int lookstep = 0;   /* frames since the last look request */
     int optstep = 0;    /* frames since the user data was sent */
     int xtimer = 0;     /* frames until the autowalk may send its next move */
+    int tick_ms = 55;   /* the length of the tick being shown (the clock's step) */
 
     void run(void);   /* start(), then frames until the program quits */
     void start(void); /* the skill order, init_done, the clock */

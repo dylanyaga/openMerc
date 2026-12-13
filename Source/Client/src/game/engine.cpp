@@ -434,6 +434,9 @@ void eng_display(int init) // optimize me!!!!!
     }
 
     gather_world(client().screen.draw_list, init);
+    if (init && client().screen.interp_f < 1.0f) {
+        client().interp.apply(client().screen.draw_list, client().screen.interp_f);
+    }
     submit_draw_list(client().screen.draw_list, *app().renderer);
     apply_map_colours(client().screen.draw_list, *app().renderer);
     selected_visible = client().screen.draw_list.selected_visible;

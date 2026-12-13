@@ -107,6 +107,12 @@ class Renderer {
     virtual void cycle_gamma(void) = 0;                               /* F10: the next gamma step */
     virtual void log_stats(void) = 0;                                 /* F11: the renderer's numbers, to the chat */
     virtual void init_failure_text(int code, char *buf, int len) = 0; /* why init() returned code */
+    /* true: the renderer is paced by the display (vsync) and the game draws extra frames between ticks, with the
+       characters and the camera moved part of the way (interp.h) */
+    virtual bool smooth(void)
+    {
+        return false;
+    }
 
     /* puttext with printf formatting */
     void xputtext(int x, int y, int font, const char *format, ...) __attribute__((format(printf, 5, 6)));

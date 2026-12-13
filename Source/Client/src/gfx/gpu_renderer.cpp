@@ -151,10 +151,8 @@ int GpuRenderer::init(int x, int y)
         snprintf(error, sizeof(error), "the window cannot be drawn on by the GPU: %s", SDL_GetError());
         return -4;
     }
-    /* the game paces its own frames */
-    if (SDL_WindowSupportsGPUPresentMode(device, window, SDL_GPU_PRESENTMODE_IMMEDIATE)) {
-        SDL_SetGPUSwapchainParameters(device, window, SDL_GPU_SWAPCHAINCOMPOSITION_SDR, SDL_GPU_PRESENTMODE_IMMEDIATE);
-    }
+    /* the display paces the frames (vsync, always there); the game draws extra frames between its ticks */
+    vsync = SDL_SetGPUSwapchainParameters(device, window, SDL_GPU_SWAPCHAINCOMPOSITION_SDR, SDL_GPU_PRESENTMODE_VSYNC);
 
     vs = make_shader(device, SDL_GPU_SHADERSTAGE_VERTEX, sprite_vert_spv, sizeof(sprite_vert_spv), 0, 1);
     fs = make_shader(device, SDL_GPU_SHADERSTAGE_FRAGMENT, sprite_frag_spv, sizeof(sprite_frag_spv), 1, 1);
@@ -383,6 +381,10 @@ const GpuRenderer::Sprite *GpuRenderer::load_sprite(Sprite &sp, const char *path
 
 color_t GpuRenderer::get_avgcol(int nr)
 {
+    if (nr == SPR_EMPTY) { /* the unseen floor has no colour (in software it is all colour key): the minimap's
+                              floors are only set where nothing is yet, so a colour here would block the real floor */
+        return 0;
+    }
     const Sprite *sp = sprite(nr);
 
     return sp ? sp->avg : 0;

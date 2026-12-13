@@ -64,6 +64,10 @@ class GpuRenderer final : public Renderer {
     void cycle_gamma(void) override;
     void log_stats(void) override;
     void init_failure_text(int code, char *buf, int len) override;
+    bool smooth(void) override
+    {
+        return vsync;
+    }
     /* the canvas as width() x height() RGB bytes (waits for the GPU: the screen comparison and the screenshot) */
     bool read_canvas(std::vector<unsigned char> &rgb);
 
@@ -111,9 +115,10 @@ class GpuRenderer final : public Renderer {
     std::vector<Vertex> vertices;
     std::vector<Batch> batches;
     std::vector<Sprite> sprites;
-    Sprite borders[5]; /* Border: gfx32/border_top.png, ..., divider.png */
-    Sprite iso_map;    /* the minimap's picture, remade every frame it is drawn */
-    Sprite stones[2];  /* Stone::Red, Stone::Navy: gfx32/stone_red.png, stone_navy.png */
+    Sprite borders[5];  /* Border: gfx32/border_top.png, ..., divider.png */
+    Sprite iso_map;     /* the minimap's picture, remade every frame it is drawn */
+    Sprite stones[2];   /* Stone::Red, Stone::Navy: gfx32/stone_red.png, stone_navy.png */
+    bool vsync = false; /* the window is paced by the display: the game draws between ticks */
     int mode_now = 0;
     unsigned int fx_now = 0; /* the effect of the quads being added */
     int gamma_level = 5000;

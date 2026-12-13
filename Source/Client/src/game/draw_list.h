@@ -40,6 +40,7 @@ struct DrawItem {
     int effect = 0;
     int x = 0, y = 0; /* the tile's canvas position (tile * 32) */
     int xoff = 0, yoff = 0;
+    int ch = 0; /* the character this belongs to (it moves with it between ticks), 0 = the tile's own */
 };
 
 struct MapColour { /* xmap[index] = the average colour of sprite */

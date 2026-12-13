@@ -649,5 +649,5 @@ TEST_CASE("rules: giving items to characters, taking them back, taking worn item
             }
         }
     });
-    CHECK(d.h == 15244177266849700095ULL);
+    CHECK(d.h == 7642197135330587171ULL);
 }

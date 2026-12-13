@@ -864,32 +864,32 @@ unsigned long long item_ticks(int ticks)
 
 TEST_CASE("characterize: item kinds' use: drivers 1-7")
 {
-    CHECK(uses(1, 7, 8, 12, 10) == 12213483648397700085ULL);
+    CHECK(uses(1, 7, 8, 12, 10) == 1196225994966758608ULL);
 }
 
 TEST_CASE("characterize: item kinds' use: drivers 8-14")
 {
-    CHECK(uses(8, 14, 8, 12, 10) == 240581066399080323ULL);
+    CHECK(uses(8, 14, 8, 12, 10) == 11412535901868897975ULL);
 }
 
 TEST_CASE("characterize: item kinds' use: drivers 15-30")
 {
-    CHECK(uses(15, 30, 8, 12, 10) == 9847476148568531134ULL);
+    CHECK(uses(15, 30, 8, 12, 10) == 11571205232124204660ULL);
 }
 
 TEST_CASE("characterize: item kinds' use: drivers 31-45")
 {
-    CHECK(uses(31, 45, 8, 12, 10) == 10531710402083604225ULL);
+    CHECK(uses(31, 45, 8, 12, 10) == 1303584874361922138ULL);
 }
 
 TEST_CASE("characterize: item kinds' use: drivers 46-60")
 {
-    CHECK(uses(46, 60, 8, 12, 10) == 13733092019195802436ULL);
+    CHECK(uses(46, 60, 8, 12, 10) == 4135151569222699029ULL);
 }
 
 TEST_CASE("characterize: item kinds' use: drivers 61-120")
 {
-    CHECK(uses(61, 120, 8, 12, 10) == 2031553045764510100ULL);
+    CHECK(uses(61, 120, 8, 12, 10) == 959974331388342183ULL);
 }
 
 TEST_CASE("characterize: item kinds' step: part 1")

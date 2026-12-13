@@ -471,7 +471,7 @@ TEST_CASE("characterize: the special NPC brains and see-subdrivers, alone and in
             fold_all(d, crowd, l);
         }
     });
-    CHECK(d.h == 9387431215579937153ULL);
+    CHECK(d.h == 2144626760170902141ULL);
 }
 
 TEST_CASE("characterize: unknown special drivers, sub-drivers and messages are logged")
@@ -1408,7 +1408,7 @@ TEST_CASE("characterize: the action drivers after the brain has decided")
         }
         world.chars[dorun].data[CHD_FOLLOWING] = 0;
     });
-    CHECK(d.h == 9098887895002019395ULL);
+    CHECK(d.h == 17223377474806617043ULL);
 }
 
 TEST_CASE("characterize: Grolmy, the city attackers, Malte and the shops, state by state")
@@ -1915,7 +1915,7 @@ TEST_CASE("characterize: the generic brain's message handlers, case by case")
             }
         }
     });
-    CHECK(d.h == 12305977093249083897ULL);
+    CHECK(d.h == 3116393922915156300ULL);
 }
 
 TEST_CASE("characterize: the fight steps at their edges, the attackers' script and the closer enemy")

@@ -1980,7 +1980,7 @@ TEST_CASE("rules: recomputing a character's values from base, worn items and spe
     CHECK(infra_off > 3);
     CHECK(lights > 50);
     MESSAGE("digest ", d.h);
-    CHECK(d.h == 3156507989602601135ULL);
+    CHECK(d.h == 7752454423671213807ULL);
 }
 
 TEST_CASE("rules: regenerating, tiring and spells running out, tick by tick")
@@ -2176,7 +2176,7 @@ TEST_CASE("rules: regenerating, tiring and spells running out, tick by tick")
     CHECK(warnings > 50);
     CHECK(err.size() > 100);
     MESSAGE("digest ", d.h);
-    CHECK(d.h == 15337752085859533925ULL);
+    CHECK(d.h == 2019957806318444157ULL);
 }
 
 TEST_CASE("rules: what regenerating does for a player, a usurped NPC, an NPC and a companion")

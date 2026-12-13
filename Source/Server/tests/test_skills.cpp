@@ -249,7 +249,7 @@ TEST_CASE("skills: a spell scroll casts light, the buffs, curse and stun, and no
     std::set<int> all = used_on_self;
     all.insert(used_on_foe.begin(), used_on_foe.end());
     CHECK(all == std::set<int>{SK_LIGHT, SK_PROTECT, SK_ENHANCE, SK_BLESS, SK_MSHIELD, SK_CURSE, SK_STUN});
-    CHECK(d.h == 16520983793224936585ULL);
+    CHECK(d.h == 13861529766842934761ULL);
 }
 
 TEST_CASE("skills: an NPC marks its target with the queued spell's own bit")

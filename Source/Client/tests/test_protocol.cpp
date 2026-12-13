@@ -576,6 +576,81 @@ TEST_CASE("protocol: framed look messages show the character's window and open t
     CHECK(client().world.shop.price[61] == 1061);
 }
 
+TEST_CASE("protocol: a tile's zone is kept and moves with the window; a zone past 16 bits is dropped")
+{
+    client().net = Connection{};
+    static struct cmap tiles[TILEX * TILEY];
+    memset(tiles, 0, sizeof(tiles));
+    client().world.map = tiles;
+    merc_Envelope e = merc_Envelope_init_zero;
+    e.which_body = merc_Envelope_tiles_tag;
+    e.body.tiles.tile_count = 3;
+    e.body.tiles.tile[0].index = 5;
+    e.body.tiles.tile[0].has_zone = true;
+    e.body.tiles.tile[0].zone = 65535;
+    e.body.tiles.tile[1].index = 6;
+    e.body.tiles.tile[1].has_zone = true;
+    e.body.tiles.tile[1].zone = 65536; /* cannot be a zone */
+    e.body.tiles.tile[2].index = 7;
+    e.body.tiles.tile[2].has_ba_sprite = true; /* a tile without the field keeps its zone */
+    e.body.tiles.tile[2].ba_sprite = 9;
+    tiles[7].zone = 3;
+    std::string m = framed(e);
+    Packet p(0);
+    memcpy(p.b, m.data(), m.size());
+    CHECK(sv_cmd(p.b) == (int)m.size());
+    CHECK(tiles[5].zone == 65535);
+    CHECK(tiles[6].zone == 0);
+    CHECK(tiles[7].zone == 3);
+
+    merc_Envelope sc = merc_Envelope_init_zero;
+    sc.which_body = merc_Envelope_scroll_tag;
+    sc.body.scroll.direction = 1; /* left: the tiles move one place right */
+    m = framed(sc);
+    memcpy(p.b, m.data(), m.size());
+    CHECK(sv_cmd(p.b) == (int)m.size());
+    CHECK(tiles[6].zone == 65535);
+}
+
+TEST_CASE("protocol: the zones' weather is kept per zone and replaced by the next word about it")
+{
+    client().net = Connection{};
+    client().world.zones.clear();
+    auto feed = [&](const merc_Envelope &e) {
+        std::string m = framed(e);
+        Packet p(0);
+        memcpy(p.b, m.data(), m.size());
+        CHECK(sv_cmd(p.b) == (int)m.size());
+    };
+    merc_Envelope e = merc_Envelope_init_zero;
+    e.which_body = merc_Envelope_zone_weather_tag;
+    e.body.zone_weather.zone = 1;
+    e.body.zone_weather.effect_count = 3;
+    e.body.zone_weather.effect[0] = {ZE_FOG, 60};
+    e.body.zone_weather.effect[1] = {99, 50}; /* a kind this client does not know */
+    e.body.zone_weather.effect[2] = {0, 50};  /* not a kind */
+    feed(e);
+    CHECK(client().world.zones.strength(1, ZE_FOG) == 60);
+    CHECK(client().world.zones.strength(1, 99) == 0);
+    CHECK(client().world.zones.strength(1, 0) == 0);
+    CHECK(client().world.zones.strength(2, ZE_FOG) == 0);
+    CHECK(client().world.zones.size() == 1);
+
+    e.body.zone_weather.effect_count = 1;
+    e.body.zone_weather.effect[0] = {ZE_FOG, 400}; /* more than 100 is 100 */
+    feed(e);
+    CHECK(client().world.zones.strength(1, ZE_FOG) == 100);
+    e.body.zone_weather.effect_count = 0; /* the fog lifted */
+    feed(e);
+    CHECK(client().world.zones.strength(1, ZE_FOG) == 0);
+
+    e.body.zone_weather.zone = 0; /* no such zone */
+    feed(e);
+    e.body.zone_weather.zone = 65536;
+    feed(e);
+    CHECK(client().world.zones.size() == 1);
+}
+
 TEST_CASE("protocol: framed tiles change only the fields they carry, scroll and origin move the window")
 {
     client().net = Connection{};
@@ -1017,6 +1092,8 @@ TEST_CASE("protocol: every server message maps its fields to the same state (dig
                     tl.ch_proz = number();
                     tl.has_light = next() % 2;
                     tl.light = number();
+                    tl.has_zone = next() % 2;
+                    tl.zone = number();
                 }
                 break;
             case merc_Envelope_scroll_tag:
@@ -1092,5 +1169,5 @@ TEST_CASE("protocol: every server message maps its fields to the same state (dig
     client().world.map = nullptr;
     char hex[32];
     snprintf(hex, sizeof(hex), "%016llx", (unsigned long long)d.h);
-    CHECK(std::string(hex) == "9ed79fe0c1918cfc");
+    CHECK(std::string(hex) == "2111de57690bf56a");
 }

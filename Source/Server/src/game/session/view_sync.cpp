@@ -370,6 +370,27 @@ struct Delta {
         t.light = light;
         tile_done();
     }
+    /* what lies over each weather zone: once after login */
+    void zones()
+    {
+        if (c.zones_sent) {
+            return;
+        }
+        c.zones_sent = true;
+        for (const Zone &z : game().zones.list) {
+            merc_Envelope e = merc_Envelope_init_zero;
+            merc_ZoneWeather &w = e.body.zone_weather;
+
+            e.which_body = merc_Envelope_zone_weather_tag;
+            w.zone = (uint32_t)z.id;
+            for (const ZoneEffect &f : z.effects) {
+                if (w.effect_count < sizeof(w.effect) / sizeof(w.effect[0])) {
+                    w.effect[w.effect_count++] = {(uint32_t)f.kind, (uint32_t)f.strength};
+                }
+            }
+            post(e);
+        }
+    }
     void flush_all()
     {
         flush_tiles();
@@ -764,6 +785,10 @@ struct Delta {
                 t.has_flags2 = any = true;
                 t.flags2 = smap[n].flags2;
             }
+            if (cmap[n].zone != smap[n].zone) {
+                t.has_zone = any = true;
+                t.zone = smap[n].zone;
+            }
             if (cmap[n].it_sprite != smap[n].it_sprite) {
                 t.has_it_sprite = any = true;
                 t.it_sprite = (unsigned short)smap[n].it_sprite;
@@ -849,6 +874,7 @@ void ViewSync::send_changes(Connection &c)
     d.points();
     d.gold_armor_weapon();
     d.load();
+    d.zones();
     d.scroll_map();
     d.lights();
     d.changed_tiles();
@@ -861,6 +887,7 @@ static void inline empty_field(struct cmap *smap, int n)
     smap[n].ba_sprite = SPR_EMPTY;
     smap[n].flags = 0;
     smap[n].flags2 = 0;
+    smap[n].zone = 0;
     smap[n].light = 0;
 
     smap[n].ch_sprite = 0;
@@ -1111,6 +1138,7 @@ void ViewArea::update(Connection &c) const
                 smap[n].flags |= INFRARED;
             }
 
+            smap[n].zone = Tile(m)->zone;
             if (ch.is_building()) {
                 smap[n].flags2 = (unsigned int)Tile(m)->flags;
             } else {

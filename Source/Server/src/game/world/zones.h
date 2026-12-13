@@ -31,9 +31,7 @@
 #include <string>
 #include <vector>
 
-enum ZoneEffectKind {
-    ZE_FOG = 1,
-};
+#include "Common/zone_effects.h"
 
 struct ZoneEffectName {
     int kind;

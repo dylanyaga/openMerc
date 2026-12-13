@@ -134,6 +134,7 @@ int Connection::login_message(const merc_Envelope &message)
         /* where the server is in its 20-tick cycle (the column of engine.cpp's speedtab); the first tick
            frame moves it on by one before it is used */
         client().world.ctick = result.tick_cycle > 19 ? 19 : (int)(result.tick_cycle + 19) % 20;
+        client().world.zones.clear(); /* the server tells every zone again */
     }
 
     switch (sent_value(result.status)) {

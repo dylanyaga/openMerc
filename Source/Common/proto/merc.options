@@ -13,3 +13,4 @@ merc.StatValue.value max_count:6
 merc.Stats.stat max_count:10
 merc.Slots.slot max_count:16
 merc.Tiles.tile max_count:12
+merc.ZoneWeather.effect max_count:8

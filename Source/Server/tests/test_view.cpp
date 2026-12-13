@@ -22,10 +22,13 @@
 #include <string.h>
 
 #include <string>
+#include <vector>
 
 #include "core/server.h"
 #include "net/connection.h"
 #include "app/game.h"
+#include "game/world/zones.h"
+#include "Common/envelope.h"
 
 #include "characterize.h"
 
@@ -101,4 +104,115 @@ TEST_CASE("view: fields above the map are drawn empty, in both variants")
     world.globals->load_avg = 0; /* leave the speed-saving mode again */
     game().view.update(ear.c);
     ear.c.tptr = 0;
+}
+
+namespace {
+
+/* every message a client was sent so far, then forgotten */
+std::vector<merc_Envelope> sent_messages(Listener &ear)
+{
+    std::vector<merc_Envelope> all;
+    Connection &c = ear.c;
+    int p = 0;
+
+    while (p < c.tptr) {
+        int size = c.tbuf[p] == SV_PROTO ? envelope_frame_size(c.tbuf + p, c.tptr - p) : 0;
+        merc_Envelope e;
+
+        if (size <= 0) {
+            break;
+        }
+        if (envelope_decode(c.tbuf + p + ENVELOPE_HEADER, size - ENVELOPE_HEADER, e)) {
+            all.push_back(e);
+        }
+        p += size;
+    }
+    c.tptr = 0;
+    c.iptr = c.optr = 0;
+    return all;
+}
+
+} // namespace
+
+TEST_CASE("view: the zones' weather goes out once, and a tile's zone with the tiles that have one")
+{
+    OpenWorld w;
+    ensure_see_map();
+    const int litan = 1344, x = 484, y = 320; /* the forest's western edge is x 480 */
+
+    Listener ear(MAXPLAYER - 1);
+    ear.attach(litan);
+    Connection &c = ear.c;
+    memset(&c.cpl, 0, sizeof(c.cpl));
+    memset(c.cmap, 0, sizeof(c.cmap));
+    memset(c.smap, 0, sizeof(c.smap));
+    memset(c.xmap, 0, sizeof(c.xmap));
+    memset(c.visi, 0, sizeof(c.visi));
+    c.vx = c.vy = 0;
+    c.state = LoginState::normal;
+    c.zones_sent = false;
+
+    world.chars[litan].used = USE_ACTIVE;
+    world.chars[litan].x = world.chars[litan].tox = x;
+    world.chars[litan].y = world.chars[litan].toy = y;
+    world.chars[litan].flags &= ~CF_BUILDMODE;
+    world.globals->load_avg = 0;
+    world.globals->dlight = 255;
+    game().zones.list.push_back({2, "Second", {}}); /* a zone with no effects is told too */
+
+    game().view.update(c);
+    game().view.send_changes(c);
+    std::vector<merc_Envelope> first = sent_messages(ear);
+    int weather = 0, with_zone = 0, bad = 0;
+    for (const merc_Envelope &e : first) {
+        if (e.which_body == merc_Envelope_zone_weather_tag) {
+            const merc_ZoneWeather &z = e.body.zone_weather;
+
+            weather++;
+            if (z.zone == 1) {
+                REQUIRE(z.effect_count == 1);
+                CHECK(z.effect[0].kind == ZE_FOG);
+                CHECK(z.effect[0].strength == 60);
+            } else {
+                CHECK(z.zone == 2);
+                CHECK(z.effect_count == 0);
+            }
+        } else if (e.which_body == merc_Envelope_tiles_tag) {
+            for (unsigned k = 0; k < e.body.tiles.tile_count; k++) {
+                const merc_Tile &t = e.body.tiles.tile[k];
+
+                if (!t.has_zone) {
+                    continue;
+                }
+                int mx = x - TILEX / 2 + (int)t.index % TILEX, my = y - TILEY / 2 + (int)t.index / TILEX;
+
+                with_zone++;
+                bad += t.zone != 1 || mx < 480 || mx > 634 || my < 234 || my > 405;
+            }
+        }
+    }
+    CHECK(weather == 2);
+    CHECK(with_zone > 100); /* the forest's half of the window */
+    CHECK(bad == 0);
+
+    /* nothing changed: neither the weather nor the zones are sent again */
+    game().view.update(c);
+    game().view.send_changes(c);
+    for (const merc_Envelope &e : sent_messages(ear)) {
+        CHECK(e.which_body != merc_Envelope_zone_weather_tag);
+        if (e.which_body == merc_Envelope_tiles_tag) {
+            for (unsigned k = 0; k < e.body.tiles.tile_count; k++) {
+                CHECK_FALSE(e.body.tiles.tile[k].has_zone);
+            }
+        }
+    }
+
+    /* a client that logs in again is told again */
+    c.zones_sent = false;
+    game().view.send_changes(c);
+    weather = 0;
+    for (const merc_Envelope &e : sent_messages(ear)) {
+        weather += e.which_body == merc_Envelope_zone_weather_tag;
+    }
+    CHECK(weather == 2);
 }

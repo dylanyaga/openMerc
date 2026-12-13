@@ -46,6 +46,7 @@ struct cmap {
     unsigned char light;
     unsigned int flags;
     unsigned int flags2;
+    unsigned short zone; // weather zone of the tile (0 = none)
 
     // for character
     short int ch_sprite; // basic sprite of character

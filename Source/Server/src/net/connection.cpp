@@ -63,6 +63,7 @@ bool Connection::open(int fd, unsigned int address)
     lasttick2 = server->events().now();
     prio = 0;
     ticker_started = 0;
+    zones_sent = false;
 
     memset(&cpl, 0, sizeof(struct cplayer));
     memset(cmap, 0, sizeof(struct cmap) * TILEX * TILEY);

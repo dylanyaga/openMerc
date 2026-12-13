@@ -22,6 +22,7 @@
 #include "core/common.h"
 #include "core/client.h"
 #include "game/client_map.h"
+#include "game/zone_weather.h"
 #include "gfx/render.h"
 
 /* the minimap's marker for the player's own tile (white) */
@@ -36,6 +37,7 @@ struct looks { /* a known character's name (lookup() in engine.cpp) */
 
 struct WorldCopy {
     ClientMap map;          /* TILEX * TILEY tiles around the player (eng_init_map) */
+    ZoneWeather zones;      /* the effects over each weather zone (ZoneWeather messages) */
     struct cplayer pl = {}; /* the player's character */
     struct look look = {};  /* the character or item looked at */
     struct look shop = {};  /* the shop, depot or corpse open */

@@ -204,6 +204,9 @@ static int sv_message(unsigned char *buf)
             if (t.has_flags2) {
                 m.flags2 = t.flags2;
             }
+            if (t.has_zone && t.zone <= 0xffff) {
+                m.zone = (unsigned short)t.zone;
+            }
             if (t.has_it_sprite) {
                 m.it_sprite = (unsigned short)t.it_sprite;
             }
@@ -236,6 +239,19 @@ static int sv_message(unsigned char *buf)
     } else if (message.which_body == merc_Envelope_scroll_tag) {
         if (message.body.scroll.direction < 8) {
             sv_scroll((int)message.body.scroll.direction);
+        }
+    } else if (message.which_body == merc_Envelope_zone_weather_tag) {
+        const merc_ZoneWeather &w = message.body.zone_weather;
+        std::array<unsigned char, ZE_KINDS> strengths = {};
+
+        for (unsigned k = 0; k < w.effect_count; k++) {
+            if (w.effect[k].kind > 0 &&
+                w.effect[k].kind < ZE_KINDS) { /* kinds this client does not know are left out */
+                strengths[w.effect[k].kind] = (unsigned char)(w.effect[k].strength > 100 ? 100 : w.effect[k].strength);
+            }
+        }
+        if (w.zone >= 1 && w.zone <= 0xffff) {
+            client().world.zones.set((int)w.zone, strengths);
         }
     } else if (message.which_body == merc_Envelope_origin_tag) {
         set_origin(message.body.origin.x, message.body.origin.y);

@@ -364,6 +364,9 @@ typedef struct _merc_Tile {
     uint32_t ch_proz;
     bool has_light;
     uint32_t light;
+    /* the weather zone of the tile (0 = none); see ZoneWeather */
+    bool has_zone;
+    uint32_t zone;
 } merc_Tile;
 
 typedef struct _merc_Tiles {
@@ -382,6 +385,21 @@ typedef struct _merc_Origin {
     int32_t x;
     int32_t y;
 } merc_Origin;
+
+/* What lies over a weather zone: its effects, each a kind (1 fog; unknown
+ kinds are ignored) and a strength in percent. Sent for every zone after
+ login (and again when a zone's weather changes); a zone with no effects
+ has none. */
+typedef struct _merc_ZoneEffect {
+    uint32_t kind;
+    uint32_t strength;
+} merc_ZoneEffect;
+
+typedef struct _merc_ZoneWeather {
+    uint32_t zone;
+    pb_size_t effect_count;
+    merc_ZoneEffect effect[8];
+} merc_ZoneWeather;
 
 /* Every message on the wire is one Envelope. */
 typedef struct _merc_Envelope {
@@ -425,6 +443,7 @@ typedef struct _merc_Envelope {
         merc_Tiles tiles;
         merc_Scroll scroll;
         merc_Origin origin;
+        merc_ZoneWeather zone_weather;
     } body;
 } merc_Envelope;
 
@@ -502,6 +521,8 @@ extern "C" {
 
 
 
+
+
 /* Initializer values for message structs */
 #define merc_Hello_init_default                  {0, 0, 0, 0, 0, 0, 0, "", 0}
 #define merc_Challenge_init_default              {0, ""}
@@ -546,10 +567,12 @@ extern "C" {
 #define merc_PlaySound_init_default              {0, 0, 0}
 #define merc_TileCharacter_init_default          {0, 0, 0}
 #define merc_TileWho_init_default                {0, 0, 0}
-#define merc_Tile_init_default                   {0, false, 0, false, 0, false, 0, false, 0, false, 0, false, merc_TileCharacter_init_default, false, merc_TileWho_init_default, false, 0, false, 0}
+#define merc_Tile_init_default                   {0, false, 0, false, 0, false, 0, false, 0, false, 0, false, merc_TileCharacter_init_default, false, merc_TileWho_init_default, false, 0, false, 0, false, 0}
 #define merc_Tiles_init_default                  {0, {merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default}}
 #define merc_Scroll_init_default                 {0}
 #define merc_Origin_init_default                 {0, 0}
+#define merc_ZoneEffect_init_default             {0, 0}
+#define merc_ZoneWeather_init_default            {0, 0, {merc_ZoneEffect_init_default, merc_ZoneEffect_init_default, merc_ZoneEffect_init_default, merc_ZoneEffect_init_default, merc_ZoneEffect_init_default, merc_ZoneEffect_init_default, merc_ZoneEffect_init_default, merc_ZoneEffect_init_default}}
 #define merc_Envelope_init_default               {0, {merc_Hello_init_default}}
 #define merc_Hello_init_zero                     {0, 0, 0, 0, 0, 0, 0, "", 0}
 #define merc_Challenge_init_zero                 {0, ""}
@@ -594,10 +617,12 @@ extern "C" {
 #define merc_PlaySound_init_zero                 {0, 0, 0}
 #define merc_TileCharacter_init_zero             {0, 0, 0}
 #define merc_TileWho_init_zero                   {0, 0, 0}
-#define merc_Tile_init_zero                      {0, false, 0, false, 0, false, 0, false, 0, false, 0, false, merc_TileCharacter_init_zero, false, merc_TileWho_init_zero, false, 0, false, 0}
+#define merc_Tile_init_zero                      {0, false, 0, false, 0, false, 0, false, 0, false, 0, false, merc_TileCharacter_init_zero, false, merc_TileWho_init_zero, false, 0, false, 0, false, 0}
 #define merc_Tiles_init_zero                     {0, {merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero}}
 #define merc_Scroll_init_zero                    {0}
 #define merc_Origin_init_zero                    {0, 0}
+#define merc_ZoneEffect_init_zero                {0, 0}
+#define merc_ZoneWeather_init_zero               {0, 0, {merc_ZoneEffect_init_zero, merc_ZoneEffect_init_zero, merc_ZoneEffect_init_zero, merc_ZoneEffect_init_zero, merc_ZoneEffect_init_zero, merc_ZoneEffect_init_zero, merc_ZoneEffect_init_zero, merc_ZoneEffect_init_zero}}
 #define merc_Envelope_init_zero                  {0, {merc_Hello_init_zero}}
 
 /* Field tags (for use in manual encoding/decoding) */
@@ -734,10 +759,15 @@ extern "C" {
 #define merc_Tile_who_tag                        8
 #define merc_Tile_ch_proz_tag                    9
 #define merc_Tile_light_tag                      10
+#define merc_Tile_zone_tag                       11
 #define merc_Tiles_tile_tag                      1
 #define merc_Scroll_direction_tag                1
 #define merc_Origin_x_tag                        1
 #define merc_Origin_y_tag                        2
+#define merc_ZoneEffect_kind_tag                 1
+#define merc_ZoneEffect_strength_tag             2
+#define merc_ZoneWeather_zone_tag                1
+#define merc_ZoneWeather_effect_tag              2
 #define merc_Envelope_hello_tag                  1
 #define merc_Envelope_challenge_tag              2
 #define merc_Envelope_challenge_answer_tag       3
@@ -776,6 +806,7 @@ extern "C" {
 #define merc_Envelope_tiles_tag                  36
 #define merc_Envelope_scroll_tag                 37
 #define merc_Envelope_origin_tag                 38
+#define merc_Envelope_zone_weather_tag           39
 
 /* Struct field encoding specification for nanopb */
 #define merc_Hello_FIELDLIST(X, a) \
@@ -1091,7 +1122,8 @@ X(a, STATIC,   OPTIONAL, UINT32,   it_status,         6) \
 X(a, STATIC,   OPTIONAL, MESSAGE,  character,         7) \
 X(a, STATIC,   OPTIONAL, MESSAGE,  who,               8) \
 X(a, STATIC,   OPTIONAL, UINT32,   ch_proz,           9) \
-X(a, STATIC,   OPTIONAL, UINT32,   light,            10)
+X(a, STATIC,   OPTIONAL, UINT32,   light,            10) \
+X(a, STATIC,   OPTIONAL, UINT32,   zone,             11)
 #define merc_Tile_CALLBACK NULL
 #define merc_Tile_DEFAULT NULL
 #define merc_Tile_character_MSGTYPE merc_TileCharacter
@@ -1113,6 +1145,19 @@ X(a, STATIC,   SINGULAR, SINT32,   x,                 1) \
 X(a, STATIC,   SINGULAR, SINT32,   y,                 2)
 #define merc_Origin_CALLBACK NULL
 #define merc_Origin_DEFAULT NULL
+
+#define merc_ZoneEffect_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, UINT32,   kind,              1) \
+X(a, STATIC,   SINGULAR, UINT32,   strength,          2)
+#define merc_ZoneEffect_CALLBACK NULL
+#define merc_ZoneEffect_DEFAULT NULL
+
+#define merc_ZoneWeather_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, UINT32,   zone,              1) \
+X(a, STATIC,   REPEATED, MESSAGE,  effect,            2)
+#define merc_ZoneWeather_CALLBACK NULL
+#define merc_ZoneWeather_DEFAULT NULL
+#define merc_ZoneWeather_effect_MSGTYPE merc_ZoneEffect
 
 #define merc_Envelope_FIELDLIST(X, a) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (body,hello,body.hello),   1) \
@@ -1152,7 +1197,8 @@ X(a, STATIC,   ONEOF,    MESSAGE,  (body,status,body.status),  34) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (body,play_sound,body.play_sound),  35) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (body,tiles,body.tiles),  36) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (body,scroll,body.scroll),  37) \
-X(a, STATIC,   ONEOF,    MESSAGE,  (body,origin,body.origin),  38)
+X(a, STATIC,   ONEOF,    MESSAGE,  (body,origin,body.origin),  38) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (body,zone_weather,body.zone_weather),  39)
 #define merc_Envelope_CALLBACK NULL
 #define merc_Envelope_DEFAULT NULL
 #define merc_Envelope_body_hello_MSGTYPE merc_Hello
@@ -1193,6 +1239,7 @@ X(a, STATIC,   ONEOF,    MESSAGE,  (body,origin,body.origin),  38)
 #define merc_Envelope_body_tiles_MSGTYPE merc_Tiles
 #define merc_Envelope_body_scroll_MSGTYPE merc_Scroll
 #define merc_Envelope_body_origin_MSGTYPE merc_Origin
+#define merc_Envelope_body_zone_weather_MSGTYPE merc_ZoneWeather
 
 extern const pb_msgdesc_t merc_Hello_msg;
 extern const pb_msgdesc_t merc_Challenge_msg;
@@ -1241,6 +1288,8 @@ extern const pb_msgdesc_t merc_Tile_msg;
 extern const pb_msgdesc_t merc_Tiles_msg;
 extern const pb_msgdesc_t merc_Scroll_msg;
 extern const pb_msgdesc_t merc_Origin_msg;
+extern const pb_msgdesc_t merc_ZoneEffect_msg;
+extern const pb_msgdesc_t merc_ZoneWeather_msg;
 extern const pb_msgdesc_t merc_Envelope_msg;
 
 /* Defines for backwards compatibility with code written before nanopb-0.4.0 */
@@ -1291,6 +1340,8 @@ extern const pb_msgdesc_t merc_Envelope_msg;
 #define merc_Tiles_fields &merc_Tiles_msg
 #define merc_Scroll_fields &merc_Scroll_msg
 #define merc_Origin_fields &merc_Origin_msg
+#define merc_ZoneEffect_fields &merc_ZoneEffect_msg
+#define merc_ZoneWeather_fields &merc_ZoneWeather_msg
 #define merc_Envelope_fields &merc_Envelope_msg
 
 /* Maximum encoded size of messages (where known) */
@@ -1302,7 +1353,7 @@ extern const pb_msgdesc_t merc_Envelope_msg;
 #define merc_CharMode_size                       6
 #define merc_CharName_size                       48
 #define merc_Drop_size                           12
-#define merc_Envelope_size                       1084
+#define merc_Envelope_size                       1156
 #define merc_Exit_size                           0
 #define merc_Give_size                           6
 #define merc_Hand_size                           12
@@ -1337,12 +1388,14 @@ extern const pb_msgdesc_t merc_Envelope_msg;
 #define merc_TickReply_size                      6
 #define merc_TileCharacter_size                  18
 #define merc_TileWho_size                        18
-#define merc_Tile_size                           88
-#define merc_Tiles_size                          1080
+#define merc_Tile_size                           94
+#define merc_Tiles_size                          1152
 #define merc_Turn_size                           12
 #define merc_Use_size                            12
 #define merc_UserData_size                       239
 #define merc_Wealth_size                         18
+#define merc_ZoneEffect_size                     12
+#define merc_ZoneWeather_size                    118
 
 #ifdef __cplusplus
 } /* extern "C" */

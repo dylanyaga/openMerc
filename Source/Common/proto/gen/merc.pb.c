@@ -147,6 +147,12 @@ PB_BIND(merc_Scroll, merc_Scroll, AUTO)
 PB_BIND(merc_Origin, merc_Origin, AUTO)
 
 
+PB_BIND(merc_ZoneEffect, merc_ZoneEffect, AUTO)
+
+
+PB_BIND(merc_ZoneWeather, merc_ZoneWeather, AUTO)
+
+
 PB_BIND(merc_Envelope, merc_Envelope, 2)
 
 

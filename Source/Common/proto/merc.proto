@@ -208,6 +208,8 @@ message Tile {
     optional TileWho who = 8;
     optional uint32 ch_proz = 9;
     optional uint32 light = 10;
+    // the weather zone of the tile (0 = none); see ZoneWeather
+    optional uint32 zone = 11;
 }
 message Tiles { repeated Tile tile = 1; }
 // The window moves one step: 0 right, 1 left, 2 down, 3 up, 4 left-up,
@@ -215,6 +217,15 @@ message Tiles { repeated Tile tile = 1; }
 // top left tile.
 message Scroll { uint32 direction = 1; }
 message Origin { sint32 x = 1; sint32 y = 2; }
+// What lies over a weather zone: its effects, each a kind (1 fog; unknown
+// kinds are ignored) and a strength in percent. Sent for every zone after
+// login (and again when a zone's weather changes); a zone with no effects
+// has none.
+message ZoneEffect { uint32 kind = 1; uint32 strength = 2; }
+message ZoneWeather {
+    uint32 zone = 1;
+    repeated ZoneEffect effect = 2;
+}
 
 // Every message on the wire is one Envelope.
 message Envelope {
@@ -257,5 +268,6 @@ message Envelope {
         Tiles tiles = 36;
         Scroll scroll = 37;
         Origin origin = 38;
+        ZoneWeather zone_weather = 39;
     }
 }
